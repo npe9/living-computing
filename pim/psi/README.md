@@ -6916,6 +6916,31 @@ None of the 10 is an espc code-generation bug.
   - `count_element/5.11#1` has arity 3.
 - The injections and their observed failures are in the class header.
 
+## The ESP class census per archive (`esp_census.py`, 2026-11-28)
+
+E5 of `../docs/apps_plan.md`: espc's parser and compiler over every held
+ESP application archive (41 rows: 25 PIMOS archives with `.esp` files,
+pax, whose 8 ESP files have no `.esp` name, and the 15 SIMPOS-only
+applications), and the SIMPOS classes and built-ins each calls that kl0
+and `standin/` do not provide. Census only: espc and kl0 are not
+changed, the archives are read in memory, and only counts and names are
+committed.
+
+    python3 -I psi/esp_census.py --markdown | --detail | --check | --write
+    python3 -I psi/esp_census.py --row chal
+
+The table is in `apps_plan.md` §1 E5 (between generated markers), the
+names per row in `../docs/esp_census.md`; `--check` (about 35 s) runs in
+`run_tests.sh`. The method (files by content, the compile as
+`mendels.compile_package`, what the source calls read from the parsed
+source, the resolution order, the cost) is the script's docstring.
+`test_esp_census.py` pins the MENDELS row to `mendels.py compile` (121,
+17 dropped, 371 refused) and removes the stand-in `string.esp`
+in-process: `string` moves from provided to missing in exactly the rows
+that name it (its header has the injections, OBSERVED). Found on the way:
+espc raises KeyError (not a CompileRefusal) on 17 held classes; the
+census reports them as failed classes.
+
 ## Open
 
 - **espc drops a method named `div` or `mod` silently.** `:div(C,X) :-
