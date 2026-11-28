@@ -48,8 +48,9 @@ the archive under docs/nonlocal/ifs (committed, IFS_MANIFEST.md), never
 from an extraction; then the documentation's own lines are typed at the
 shell or the Listener.  Sources are served as distributed: no plain
 row edits a file (unlike R8's NAME_r8.kl1); some serve one under a
-second name as well (aya+alt's ayaparse.k1l as .kl1, cohlex's Makefile.
-as Makefile, each OURS in ifs_rows.py); a refusal of the distributed text is the
+second name as well (aya+alt's ayaparse.k1l as .kl1, pmonitor+alt's
+chart_ctrl.kl1 as chart_ctl.kl1, cohlex's Makefile. as Makefile, each
+OURS in ifs_rows.py); a refusal of the distributed text is the
 recorded stop.  One variant row serves a file mended (mend():
 ldlib_mended, the two stray characters `1w` at misc.kl1:10 removed,
 OURS), its plain row keeping the stop.  Files are served where the

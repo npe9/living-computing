@@ -146,6 +146,17 @@ def define_rows(row0, archive):
     def row(name, **kw):
         if name in ALTS:
             kw['alt'] = ALTS[name]
+        if name == 'pmonitor':
+            # pm_kl1.com:24 compiles "chart_ctl" (and pm_esp.com:12 names
+            # "pm:chart_ctl.esp"); the release holds chart_ctrl.kl1 and
+            # chart_ctrl.esp (README:23-24 lists them so, the inner
+            # pmonitor.tar.Z the same), module pm_chart_ctrl (pm.kl1:30
+            # calls pm_chart_ctrl:do; the file name is not the module's).
+            # pm_esp.com:18
+            # slips the other way, "pm:select_ctrl.esp" for the shipped
+            # select_ctl.esp.  The second try serves chart_ctrl.kl1 as
+            # chart_ctl.kl1 too (OURS, as aya+alt's ayaparse)
+            kw['serve_alt'] = [(r'^pmonitor/chart_ctrl\.kl1$', 'chart_ctl.kl1')]
         if name in ('consort', 'desq'):
             # comp_4p.com:1 cd ">sys>user>desq": the files are served
             # below the home, so the cd is not typed (OURS)
