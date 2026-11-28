@@ -174,8 +174,15 @@ size-4 free list `start` writes, so the two-variable suspend runs whole
 and picks; the next stop is `collect_value`. Cell 70 is a PIMM.PARAM
 value; cell 10 is written only by the cold start's ECR set-up, which
 stops on a memory operation not yet modelled; no writer of cell 33 was found; the carry condition stays
-undecided (`ref/pu/README.md`, "U3d, third step"). This
-concerns neither `PimKL1B` nor `PimmCore`. The paragraph below is the
+undecided (`ref/pu/README.md`, "U3d, third step"). *Fourth step*
+(2026-11-28): `collect_value` gets its set-up and runs on the hooked
+variable, writing nothing, as `pimm.py`. The bind `X = []` then runs the
+held wake of a two-variable suspension, the MHOOK ring walk, and stops on
+a tag condition (CNDF f) whose field packing no held source decodes. The
+cold start's unifying write and R0c stay unexplained (census only). The
+multiply behind the priority cannot settle the carry condition, because
+the product is the same either way (`ref/pu/README.md`, "U3d, fourth
+step"). This concerns neither `PimKL1B` nor `PimmCore`. The paragraph below is the
 bench model's state.
 
 The model can execute a hand-assembled KL1-B program that builds heap
