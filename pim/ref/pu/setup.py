@@ -201,6 +201,19 @@ FORMS = {
     # path c), stopping at 1d94.  Injection 'prio_form_off': STOP at the
     # builtin ('no set-up form').
     'calculate_priority_from_minimum': ('x', None),
+    # U3d fourth step (2026-11-28): collect_value x (entry 3000, ODPF 6,
+    # tag immediate INTo; nano-code ACF 5, OS1F 4, ODSF 2, as get_nil's
+    # and wait_nil's): the S-stage test on x.  OURS (pimm.py's
+    # i_collect_value reads r[x]; TR's "reclaim storage area pointed from
+    # A_i if A_i is an SRP", docs/literature_gaps.md), with support: the
+    # through-pointer rows 4 and 6 (3010, 3018, the same word) read opd9,
+    # x, and test it for REFo (CNDF 8); rows 5 and 7 (an MRB on: not an
+    # SRP) are bare ends.  Executed in 'twovar' (u3_goals.py): x a REFo to
+    # a hooked variable, 3010 -> 303a -> 30c5-30c9 (the tag cases EXVAL,
+    # HOOK, MGHOK, none met) -> 303b, the end: nothing written, as
+    # pimm.py's no-op.  Rows 0-3 (3000-300d, INTo held directly) are read,
+    # not run.  Injection 'collect_value_form_off' (STOP 'no set-up form').
+    'collect_value': ('s_tag', 'x'),
 }
 ENQ_HEAD = {2: 'MAR2'}
 LABEL_ODSF = {2: 'MDR2'}    # 'label_mdr2': ODSF -> register (an injection changes it)
@@ -436,8 +449,9 @@ S_CHAIN_ODPF4 = True
 #   S_TDAR_ODPF4 (U3d second step, 2026-11-28; INFERRED): an ODPF 4 entry
 #   reached through pointers loads TDAR as S_TDAR does (column 7 - TDPF,
 #   the dereferenced tag), for pu.RULES['jmpf3_s_tdar'].  Executed at
-#   wait_atom's 3979 (TDPF 1, column 6, UNDF -> 16, 3950 -> 3a38).
-#   Injection 'tdar_odpf4_off' (no TDAR: STOP at 3979).
+#   wait_atom's 3979 (TDPF 1, column 6, UNDF -> 16, 3950 -> 3a38); since
+#   U3d's fourth step (S_COL_ONE_UNBOUND) at row 4's 3972, the same base.
+#   Injection 'tdar_odpf4_off' (no TDAR: STOP at 3972, was 3979).
 S_TDAR_ODPF4 = True
 # The injection 'chain_row_srp' (CHAIN_SRP_TRUE: the row from SRP true,
 # row 4 = 3310 for a REFx chain) changes nothing on the suspend program's
@@ -457,9 +471,41 @@ def last_pointer(mem, own):
     return w
 
 
-def chain_reports(mem, own, data):
+# U3d fourth step (2026-11-28):
+#
+#   S_COL_ONE_UNBOUND (INFERENCE): COL is false when the dereference
+#   followed ONE pointer and reached an unbound word (TGT column 5's row
+#   12: UNDF, the hooks HOOKo/x, MHOOK, MGHOK, the exported forms EUNDF /
+#   EHOOK / EMHOK, EXREF, EXVAL, RHOOK).  The cell reached is then the
+#   variable itself, live, not a pointer cell to collect.  From the held
+#   words: (1) row 6's (COL) unbound arm, 0d52 (behind get_nil's 0cda
+#   multiway, column 5), goes to 0cf8, which pushes the cell the operand
+#   points at on the R19 free list; under COL true for REFo -> {MHOOK, r}
+#   it frees the hooked variable X and the bind at 0c26 then reads the
+#   free list's link (0c26 -> 09fa -> 0a2e -> 6c21, the illegal-
+#   instruction trap); its other entry, 0cf1-0cf7, reads [[MAR2]], a
+#   chain of two pointer cells; (2) row 4's (no COL) unbound arm, 0d32
+#   behind 0cd8, returns with nothing freed; (3) row 4's first word tests
+#   the operand's own tag for REFo (get_nil 3830, wait_atom 3970,
+#   collect_value 3010: CNDF 8 EM1 REFo), which only means something if
+#   row 4 is also reached through one pointer.  It also fits S_CHAIN_MATCH's
+#   open tension: get_nil on {REFo, UNDF} takes row 0, not row 2 (3828,
+#   0cf1): the same COL-false reading on the match side.  Claimed for the
+#   unbound class only; a bound word reached through one REFo (Fig. 3-23's
+#   'ref o -> list o', COL yes) is unchanged.  Executed: twovar's two
+#   wait_atoms (3970-3972, where 3978-3979 ran before; both match
+#   pimm.py), collect_value (3010) and get_nil (3830 -> 0cd8 -> 0d32 ->
+#   3832 -> 0c02: the bind and the MHOOK ring walk).  Injection
+#   'col_one_unbound_off' (the literal pointer-MRB reading): twovar STOP
+#   11 at 6c21.
+S_COL_ONE_UNBOUND = True
+UNBOUND_ROW5 = 0x12     # TGT column 5's row of the unbound tags (pu_sysinit.tgt)
+
+
+def chain_reports(mem, own, data, tgt5=None):
     """The S stage's two dereference reports (Fig. 3-23) for the operand
-    own, dereferenced to data: (SRP, COL)."""
+    own, dereferenced to data: (SRP, COL).  tgt5: TGT column 5, for
+    S_COL_ONE_UNBOUND."""
     ptrs = []
     w = own
     while w[0] & ~1 == 0x06:
@@ -468,6 +514,9 @@ def chain_reports(mem, own, data):
     words = ptrs + [data]
     srp = not any(x[0] & 1 for x in words)
     col = bool(ptrs) and not any(x[0] & 1 for x in words[:2])
+    if S_COL_ONE_UNBOUND and tgt5 is not None and len(ptrs) == 1 \
+            and tgt5[data[0] & 63] == UNBOUND_ROW5:
+        col = False
     return srp, col
 
 
@@ -580,7 +629,7 @@ def setup(pu, name):
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             if odpf6 and S_CHAIN_MATCH and last is not None and S_ENTRY == 0:
                 # S_CHAIN_MATCH (U3d, below): a chain with an MRB on
-                srp, col = chain_reports(pu.mem, own, data)
+                srp, col = chain_reports(pu.mem, own, data, pu.tgt[5])
                 if not srp:
                     pu.flags.update(MRP=srp, COL=col)
                     return start | (1 | (2 if col else 0)) << 2
@@ -594,7 +643,7 @@ def setup(pu, name):
         if (odpf6 or nc['ODPF'] == 4 and S_CHAIN_ODPF4) and S_CHAIN_ROW \
                 and data[0] & ~1 != imm & ~1 and last is not None:
             # S_CHAIN_ROW (U3 third step, above): through pointers
-            srp, col = chain_reports(pu.mem, own, data)
+            srp, col = chain_reports(pu.mem, own, data, pu.tgt[5])
             if CHAIN_SRP_TRUE:          # injection 'chain_row_srp'
                 srp = True
             pu.flags.update(MRP=srp, COL=col)

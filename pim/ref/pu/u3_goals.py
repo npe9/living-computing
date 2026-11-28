@@ -279,8 +279,8 @@ the observed point is the first STOP / FAIL line.
                      discriminated)
   alt_first_skip     twovar FAIL 6 (R04 {REFo, alt} against COD)
   susp_push_undeclared  twovar FAIL 8 (heap a0000400 since U3d third step; was 10000400)
-  jmpf3_s_tdar_off   twovar STOP 6 at 3979
-  tdar_odpf4_off     twovar STOP 6 at 3979
+  jmpf3_s_tdar_off   twovar STOP 6 at 3979 (3972 since U3d fourth step)
+  tdar_odpf4_off     twovar STOP 6 at 3979 (3972 since U3d fourth step)
   wide_em1_raise     twovar STOP 9 at 3334
   wide_em1_16        twovar MOVED: reads cell 11a4 for 1a4 (same stop)
   U3d third step (2026-11-28; README "U3d, third step"): the boot loads PIMM.PARAM's values
@@ -316,6 +316,20 @@ the observed point is the first STOP / FAIL line.
   16, on append2's first goal (APPEND16_PINNED: pick 2 reads only
   firmware-written state).  reseed_r14: MOVED (0 of 16, FAIL at 8);
   r13_harness: MOVED (16 of 16, pick residual R13).
+  U3d fourth step (2026-11-28; README "U3d, fourth step"), path (i):
+  collect_value's set-up form (setup.FORMS, OURS), CNDF d (pu.RULES
+  ['cndd_tag5'], HELD-SOURCE rassy arm d) and setup.S_COL_ONE_UNBOUND
+  (INFERENCE): twovar runs collect_value (matched, nothing written) and
+  get_nil's bind of X and MHOOK ring walk, 11 matched, STOP 11 at 0ae2
+  (CNDF f).  Observed (append2 / suspend / stream / slice / crr_proceed
+  / prio unchanged by all):
+  collect_value_form_off  twovar STOP 10 'no set-up form' (the old stop)
+  col_one_unbound_off     twovar STOP 11 at 6c21 (row 6: 0d52 -> 0cf8
+                          frees the hooked X; the bind reads the link)
+  cndd_off                twovar STOP 10 at 30c5 (CNDF d, rule off)
+  cndd_exact              unchanged: the MRB mask is NOT discriminated
+  cndf_f_true / _false    twovar STOP 11 at 33a4 (R05 never set), 190 /
+                          188 words: probes, CNDF f not told apart
 """
 import os
 import sys
@@ -577,9 +591,22 @@ CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=289,
 # next stop: collect_value (instruction 10, the picked goal's), which
 # setup.FORMS has no form for.  pimm.py's suspend hooks two distinct
 # variable cells.
-TWOVAR_PINNED = dict(steps=18, matched=10, slices=0, picks=1, words=149,
-                     stop=(10, "'no set-up form for collect_value'"),
-                     residual=([('suspend', [])],
+# U3d fourth step: collect_value has a set-up form (setup.FORMS, OURS) and
+# runs (3010 -> 303a -> 30c5-30c9 -> 303b: CNDF d, pu.RULES['cndd_tag5'],
+# nothing written, as pimm.py's no-op); setup.S_COL_ONE_UNBOUND
+# (INFERENCE) sends the REFo -> unbound operands to row 4 (the two
+# wait_atoms now 3970-3972, one word more each).  get_nil 0 (X = [])
+# binds X through row 4 (3830 -> 0cd8 -> 0d32) and 0c26 -> 09fa ([X] :=
+# nil), then walks the MHOOK ring (0a05-0ab1: X's record, its cell 3 the
+# next record, Y's, whose cell 0 DREF-points to Y, [Y] = {MHOOK, record})
+# and stops at 0ae2: CNDF f, rassy's arm f (a tag compare whose mask and
+# value EM1 packs: not decoded).  0ae2's JMPF 6 jumps either way; the COND
+# picks what 0af7 writes into Y's cell, {UNDF, 0} or (0ace) {EUNDFo, 0}.
+# The probes 'cndf_f_true' / 'cndf_f_false' both reach 33a4, a read of
+# R05 (no held boot word writes it): not told apart.
+TWOVAR_PINNED = dict(steps=18, matched=11, slices=0, picks=1, words=181,
+                     stop=(11, '0ae2: CNDF f (condition not known)'),
+                     residual=([('suspend', []), ('wake (get_nil)', [])],
                                ['R17', 'R18', 'R19', 'cell f2000000', 'cell f2000001'], []))
 TWOVAR_PIMM_HOOKS = [2]
 # 'prio' (path c): two instructions matched, the stop inside the builtin.
@@ -2503,6 +2530,13 @@ INJECT = {
     'cnd1_borrow': lambda: PU.RULES.update(cnd1_carry='borrow'),
     'area_shift_24': lambda: _area_shift_24(),
     'msr_poke': lambda: globals().update(MSR_POKE=True),
+    # U3d fourth step
+    'collect_value_form_off': lambda: SU.FORMS.pop('collect_value'),
+    'col_one_unbound_off': lambda: setattr(SU, 'S_COL_ONE_UNBOUND', False),
+    'cndd_exact': lambda: PU.CNDD_MASK.__setitem__(0, 63),
+    'cndd_off': lambda: PU.RULES.update(cndd_tag5=False),
+    'cndf_f_true': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: True}),
+    'cndf_f_false': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: False}),
 }
 
 

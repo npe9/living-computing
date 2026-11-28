@@ -1055,8 +1055,21 @@ RULES = {
     # words, every EM1 an 'o' tag (REFo 51, INTo 15, VECTo 11, ...), 12
     # with neither an S1 destination nor an ALU operation; all 232 CNDF
     # d words have an ALU input.  Executed at 38b2 (get_value: A[y], a
-    # REF either way).  CNDF d is not run and raises.
+    # REF either way).  CNDF d: RULES['cndd_tag5'] below (U3d fourth step).
     'cnd8_s1': True,
+    # U3d fourth step (2026-11-28): CNDF d, COND := the tag of the ALU's AS1
+    # input with the MRB ignored == EM1 (tag / 5).  HELD-SOURCE: rassy's
+    # cndf/7 arm d (@8f2, asm/ptfdump.py pimmutil rassy --list) prints
+    # 'cond' '/' 5 'tag' '=' EM1 on the second operand, the arm that
+    # is arm c's (the S1 value, cnd8_s1) as arm 9 is arm 8's; the operand
+    # as CNDF 9's (the AS1 input), INFERENCE.  Census (scratch, image 2,
+    # words not JMPF 1): all 232 CNDF d words have an ALU input; their EM1
+    # values are 'o' tags but one (KLB, 1 word): INTo 78, STRGo 38, REFo
+    # 33, VECTo 17, EXVALo 9, ...  Executed at collect_value's 30c5 and
+    # 30c8 (EM1 EXVALo, false on {MHOOK, record}: the twovar program).
+    # Injections 'cndd_exact' (the whole tag: unchanged there, so the mask
+    # is NOT discriminated) and 'cndd_off' (raises again).
+    'cndd_tag5': True,
     # SD1F 2 / 3: the S1 value goes to MDR1 and MAR1 / MDR2 and MAR2 at
     # once.  rassy's sd1f/2 (@2959): 0 nop, 1 xr, 2 the pair ', mdr1
     # mar1', 3 ', mdr2 mar2' (the two pool constants just before the
@@ -1116,7 +1129,9 @@ RULES = {
     # 'jump 3a38', inside the noting words 3a22-3a3f, the even bytes 0-10
     # on 3a38 and the odd on 3a2c (tag bit 0, the MRB, as in the noting).
     # Executed at 3979 (the two-variable suspend, U3d second step, path
-    # b).  Injection 'jmpf3_s_tdar_off' (raises again).
+    # b); since U3d's fourth step (setup.S_COL_ONE_UNBOUND: row 4, not 6)
+    # at 3972, row 4's JMPF 3 to the same base.  Injection
+    # 'jmpf3_s_tdar_off' (raises again: twovar STOP 6 at 3972).
     'jmpf3_s_tdar': True,
     # U3d second step (2026-11-28): WRBF switches only selects 10-1f to the
     # W bank; a select 0-f with WRBF set names R0-Rf as without it.
@@ -1235,14 +1250,24 @@ CJUMP_TAKEN_ON[0xc] = False
 # branch on it the next); it stands until a word forms a new one.  key:
 # CNDF.  A rule returns a bool from the ALU's first input as the word
 # saw it (the tag of a register compared with an immediate, M92 p.428).
-def _cnd_tag_eq(which):
+def _cnd_tag_eq(which, mask=None):
+    """CNDF 9 / b (mask None, RULES['cnd9_link']) and CNDF d (mask 62,
+    RULES['cndd_tag5']: the MRB ignored)."""
     def rule(pu, upc, x, a):
-        if not RULES['cnd9_link']:
+        if not RULES['cnd9_link' if mask is None else 'cndd_tag5']:
             raise Unmodelled(upc, 'CNDF %x (rule off)' % field(x, 'CNDF'))
         if a is None:
             raise Unmodelled(upc, 'CNDF %x with no ALU input' % field(x, 'CNDF'))
-        return a[0] == field(x, which)
+        if mask is None:
+            return a[0] == field(x, which)
+        if is_stale(a):
+            return STALE
+        m = CNDD_MASK[0]
+        return a[0] & m == field(x, which) & m
     return rule
+
+
+CNDD_MASK = [62]        # CNDF d's tag mask (the injection 'cndd_exact': 63)
 
 
 # CNDF 9: tag of the ALU's AS1 input == EM1.  CNDF b: == EM2.
@@ -1398,7 +1423,7 @@ def _cnd1(pu, upc, x, a):
 
 COND_RULES = {1: _cnd1, 9: _cnd_tag_eq('EM1'), 0xb: _cnd_tag_eq('EM2'), 5: _cnd5, 7: _cnd7, 2: _cnd2,
               3: _cnd3, 8: _cnd_s1_tag_eq('EM1'), 0xa: _cnd_s1_tag_eq('EM2'),
-              0xc: _cnd_s1_tag_eq('EM1', 62)}
+              0xc: _cnd_s1_tag_eq('EM1', 62), 0xd: _cnd_tag_eq('EM1', 62)}
 
 
 def em1_other_use(x):
