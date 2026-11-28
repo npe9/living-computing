@@ -3925,10 +3925,62 @@ class Machine:
             self.nsusp += 1
             self.hook(g, w[1])
             return pc + 2
-        if w[0] & ~1 != INT or n > 11:
+        # A goal of more than 11 arguments (2026-11-28, the IFS sweep's
+        # mmi: initializeBlockDB/13 @node(No), DIS/SIM/sim_init.kl1
+        # 113-115, No bound later by the PE server's get_node(No)).  The
+        # compiler packs it as any goal, arguments 11 on in a vector in
+        # the 11th (library/compiler/newnorm.kl1 907-909, pack.kl1
+        # 13-29), and the arity in the instruction is the unpacked
+        # goal's (newnorm.kl1 893-901), as for enqueue_goal_with_priority
+        # (ref_prio_list.py).  An integer node: spread and made here, as
+        # enqueue_goal makes it.  An unbound one: the stubs go to 11
+        # (TO_PROCESSOR_MAX; the table is fixed, shared with the core and
+        # held by every saved machine), so the goal waits PACKED on the
+        # stub to_processor 11, its 11 slots as the compiler left them,
+        # and the code word, r12, is the 2-vector {code, arity} where it
+        # is otherwise the integer code: i_to_processor spreads the 11th
+        # when P is bound.  OURS, the form of the waiting goal only
+        # (VPIM too makes the arguments a vector for the wait,
+        # klb_fork.psl.c 406-447); unambiguous, the code word of an
+        # 11-argument goal being an integer.  The core has no such form:
+        # it refuses more than 11 arguments here
+        if self.unbound(w):
+            if self.vsize(self.argv[11]) != n - 10:
+                raise Unimplemented('enqueue_goal_to_processor %d without its argument vector' % n)
+            k = pimm_stubs.TO_PROCESSOR_MAX
+            cw, ca = self.vnew(2)
+            self.mem[ca] = (INT, self.load + pc + 2 + sx16(c16))
+            self.mem[ca + 1] = (INT, n)
+            self.argv[k + 1], self.argv[k + 2] = w, cw
+            g = self.record(SUSPENDED, self.stubs['$to_processor%d' % k]['addr'], self.argv[1:k + 3])
+            self.nsusp += 1
+            self.hook(g, w[1])
+            return pc + 2
+        if w[0] & ~1 != INT:
             raise Unimplemented('enqueue_goal_to_processor %r, %d arguments' % (w, n))
+        self.spread_args(n, 'enqueue_goal_to_processor')
         self.record(READY, pc + 2 + sx16(c16), self.argv[1:n + 1])
         return pc + 2
+
+    def to_processor_goal(self, y, z):
+        """(code, arguments) of the goal waiting at the stub
+        to_processor z, r[y] its code word: the integer code address, or
+        the packed form {code, arity} of a goal of more than 11
+        arguments (i_enqueue_goal_to_processor), whose 11th slot is then
+        spread as enqueue_goal spreads it"""
+        c = self.deref(self.reg[y])
+        if c[0] & ~1 == INT:
+            return c[1] - self.load, self.reg[:z]
+        if self.vsize(c) != 2 or z != pimm_stubs.TO_PROCESSOR_MAX:
+            raise Unimplemented('to_processor with the code word %r' % (c,))
+        b = self.vbase(c)
+        code, n = self.mem[b][1], self.mem[b + 1][1]
+        args = list(self.reg[:z])
+        v = self.deref(args[10])
+        if self.vsize(v) != n - 10:
+            raise Unimplemented('to_processor %d without its argument vector' % n)
+        args[10:] = [self.taken(self.vbase(v) + i) for i in range(n - 10)]
+        return code - self.load, args
 
     def i_to_processor(self, pc, x, y, z, c16):
         """Ours, only at its stub: the waiting goal of Goal@processor(P),
@@ -3948,7 +4000,7 @@ class Machine:
             return None
         if w[0] & ~1 != INT:
             raise Unimplemented('enqueue_goal_to_processor %r' % (w,))
-        self.record(READY, self.reg[y][1] - self.load, self.reg[:z])
+        self.record(READY, *self.to_processor_goal(y, z))
         return None
 
     # collect_garbage, 23:77, no operands (inst_tab.kl1; the shell's
