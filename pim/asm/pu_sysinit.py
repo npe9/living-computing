@@ -346,8 +346,10 @@ PINNED = {'header': (20480, 8286, 20480),
                # NUMB? (a hit) and jmpUNUM (no hit: the e0-eb names start
                # jmpU, as e0 and e1's do); 160, 130 since pmi 30
                # get_vector_0 (MENDELS, 2026-11-28): the table names it
-               # GVCT0 (beside GVCT1, GVCT2 and PVCT0 at b0)
-               'kl0': (160, 130, 53, 64),
+               # GVCT0 (beside GVCT1, GVCT2 and PVCT0 at b0); 161, 131
+               # since blt 14 atomic (MENDELS's create step drives,
+               # 2026-11-28): the table names it ATMIC? (a hit)
+               'kl0': (161, 131, 53, 64),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),
