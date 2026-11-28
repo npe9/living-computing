@@ -1185,6 +1185,17 @@ LOAD_PARAMS = True            # injection 'params_off'
 # COLD_ECR): STOP at 203a, CCF 1b not modelled.  No plain-write reading
 # is taken: the name says a unifying write, whose rule on the cell's old
 # contents no held source gives; and 2039 loads R0c, which nothing gives.
+# U3d fourth step (census, scratch, image 2 words not JMPF 1): CCF 1b is
+# the only unify_write code used (18 / 19 / 1a: 0 words; undo 05 and
+# reset_TRB 06: 0; read_TRB_top 07: 6 words), in 20 words (0325, 2015,
+# 2016, 203a-203d, 2159, 2913, 2a16, 2a17, 2a24, 2a26, 583b, 5937, 594c,
+# 5959, 596f, 5999, 6330), each with MAR2 the S1 immediate EM1 (R05,
+# pu.S1_IMM) or a register / the previous MAR2: the ECR cells (10, 11,
+# 3a, 3c, ...), area 5's 'Extended Control Registers', not the heap.
+# R0c: 26 writers in image 2 (05c2, 071e-0722, 1a5b, 2219-2223 (the
+# suspend's 2209 routine), 222d-222e, 26b1-26b5, 37f0, 5750-5754), none in
+# start (2000-21ff): at 2039 R0c holds what the hardware or the CSP left,
+# which no held source gives.  The stop stays (ECR_PINNED).
 COLD_ECR = False
 ECR_PINNED = '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
 SIZED_REFILLS = True          # injection 'refills_off'
@@ -2380,6 +2391,18 @@ def _answer_poke(p):
 ANSWER_CELL = [None]          # set by run(): the firmware cell of A's first element
 
 
+def _prio_loop(mode):
+    # U3d fourth step: a probe, not a rule.  CNDF 1 read one way, and the
+    # multiply loop's shift_left words (1d9d, 1da0, 1da2: shift_left by
+    # EM3 / the old MDR2, as the GSET words) and JMPF 8 with CNDF 6 (lc_one,
+    # as JMPF8_GOTO_CNDF's 2 / 3) admitted: both readings stop at 1da3, a
+    # JMPF 1 multiway whose low bits' source is not known (1da1 masks the
+    # multiplier with YR = 15 first).  README "U3d, fourth step".
+    PU.RULES.update(cnd1_carry=mode)
+    PU.GSET_SHIFT_WORDS.update((0x1d9d, 0x1da0, 0x1da2))
+    PU.JMPF8_GOTO_CNDF.add(0x6)
+
+
 def _reseed():
     globals().update(RESEED=7)           # after the second enqueue_goal
 
@@ -2537,6 +2560,8 @@ INJECT = {
     'cndd_off': lambda: PU.RULES.update(cndd_tag5=False),
     'cndf_f_true': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: True}),
     'cndf_f_false': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: False}),
+    'prio_loop_carry': lambda: _prio_loop('carry'),
+    'prio_loop_borrow': lambda: _prio_loop('borrow'),
 }
 
 

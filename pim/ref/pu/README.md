@@ -1581,3 +1581,68 @@ A slit_check MCF rule was tried and removed: no run executes it.
   - `enq_head_mar1`: FAIL 3.
   - `free_undeclared`, `r16_queue_only`: also twovar FAIL 9.
   - `tgif3_em1`, `write_same_word`: also FAIL in the alloc case.
+
+## U3d, fourth step: past `collect_value` (2026-11-28)
+
+Each path was carried one rule at a time, in the order of the brief.
+
+**(i) `twovar`: 11 of 18 matched, stop `0ae2`.**
+- `collect_value x` runs (`3010` -> `303a` -> `30c5`-`30c9` -> `303b`, 8
+  words). The operand is a REFo to the hooked Y; the tag cases at `30c5`-`30c8` (EXVAL, HOOK,
+  MGHOK) all miss, so the run writes nothing, as `pimm.py`'s no-op. The
+  compare checks every register and heap write.
+- `get_nil 0` (X = []) binds X (`3830` -> `0cd8` -> `0d32` -> `0c26` ->
+  `09fa`). Then it walks the MHOOK ring (`0a05`-`0ab1`): X's record, then
+  cell 3 (the next record, Y's), then its DREF to Y, where [Y] = {MHOOK, record}.
+- The stop is `0ae2`, on CNDF f, rassy's cndf/7 arm f. That arm compares a
+  tag under a mask, and both the mask and the value come from EM1; how
+  EM1 packs them is not decoded. Census: 16 words, all with an ALU input.
+- `0ae2`'s JMPF 6 jumps whatever the COND. The COND picks what `0af7`
+  writes into Y: {UNDF, 0}, or {EUNDFo, 0} through `0ace`. The probes
+  `cndf_f_true` and `cndf_f_false` both reach `33a4`, which reads R05
+  (W05 with WRBF set). No held word in `start` writes R05.
+
+| rule | label | injection: observed |
+|---|---|---|
+| `setup.FORMS['collect_value']` = ('s_tag', 'x') | OURS (support: `3010`/`3018` read opd9 and test REFo; rows 5 and 7 are bare ends) | `collect_value_form_off`: twovar STOP 10 (no set-up form) |
+| CNDF d: tag / 5 of the AS1 input == EM1 (`pu.RULES['cndd_tag5']`) | HELD-SOURCE (rassy arm d, @8f2); the operand INFERENCE, as for CNDF 9 | `cndd_off`: STOP 10 at `30c5`; `cndd_exact`: unchanged (the mask is NOT discriminated) |
+| `setup.S_COL_ONE_UNBOUND`: COL is false for one pointer to a TGT column 5 row 12 word | INFERENCE (`0d52` -> `0cf8` frees the cell the operand points at; `0d32` frees nothing; row 4 tests the operand for REFo) | `col_one_unbound_off`: STOP 11 at `6c21` (X's cell is freed, so the bind reads the free-list link) |
+
+- Side effect: both of twovar's wait_atoms now take row 4 (`3970`-`3972`,
+  one word more each, still matched).
+- `tdar_odpf4_off` and `jmpf3_s_tdar_off` now STOP at `3972` (was
+  `3979`).
+- The rule also settles S_CHAIN_MATCH's open tension for {REFo, UNDF}:
+  the entry row is the COL-false reading.
+
+**(ii) cell 10: still pinned (`ECR_PINNED`).**
+- CCF 1b ('unify_write mar2 mdr2') is the only unify_write code in image
+  2: 20 words, every one addressing the ECR cells (8-3f) through the S1
+  immediate. CCF 18-1a, undo and reset_TRB have no words.
+- R0c has 26 writers, none in `start`. At `2039` it holds what the
+  hardware or the CSP left, and no held source gives that value.
+
+**(iii) `prio`: still `1d94`.**
+- The probes `prio_loop_carry` / `_borrow` read CNDF 1 one way each.
+  Each admits shift_left at `1d9d`/`1da0`/`1da2` and JMPF 8 with CNDF 6.
+  Both stop at `1da3` (22 / 24 words), a JMPF 1 multiway whose low-bit
+  source is unknown.
+- CNDF 1 only chooses whether the factors are swapped (`1d9b`-`1d9c`),
+  so W15 is the smaller factor under 'carry' and the larger under
+  'borrow'. The product is the same either way, and lc = 6 radix-16
+  digits holds both factors here. So this run cannot decide CNDF 1 by
+  value. 'carry' fits the design (the smaller factor as the multiplier),
+  but that reading by use is not adopted.
+
+**(iv) cell 33:** no new lead.
+
+**Re-diff:** all 192 existing injections (check_pu, u2_append,
+u3_goals) were re-run against e107947c. No injection lost its catch.
+- 89 runs are unchanged.
+- 100 u3_goals runs differ only in the twovar section, which now has a
+  new pin and stop. Their verdicts are the same.
+- In 3 runs a CNDF d stop moves on, still caught:
+  - `ccf_bits` (append2): STOP 8 now at `2267`, was `2250`;
+  - u2_append `parent_other` and `jmpf9_cndf_off` (proceed side cases):
+    STOP now at `2258`, was `2250`.
+
