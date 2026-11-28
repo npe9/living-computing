@@ -44,7 +44,7 @@
 % item_id as the input (basic_window.esp delivered/5), to the
 % superior's buffer when the menu shares it.
 % NOT STOOD IN (fail loud): scrolling, add_item/4, the documentation on
-% the status line, retrieve_item/3, change_item/3.
+% the status line, change_item/3.
 
 class as_menu has
 
@@ -139,6 +139,20 @@ attribute menu := yes, item_status := [];
 % LABEL: INFERENCE (USAGE MENDELS turn_down.esp, kwic; the status not
 % merged in, OURS)
 :retrieve_all_items(W, Items) :- Items = W!items;
+
+% INTERPOLATED (selector and arguments USAGE `(M, Id, ^Vector)`, window.md
+% §2.9, cal-esp astree.esp:216; MENDELS extern.esp:131, :344
+% `not(:retrieve_item(E_i_w,String,_))`, garnet_ed.esp:349, graph_sel.esp
+% :1584 `{Title,_,_,_,_}`; body OURS): the item whose item_id is Id, as
+% given; fails when no item has it (extern.esp:344's not/1 reads so).  An
+% id that is a string is matched by its characters (INFERENCE: the ESP
+% manual's macro table, program-e.tex:7159-7162, says `==` compares
+% strings by character codes; MENDELS's port ids are the names typed,
+% extern.esp chk1/1's example `chk1("pi!")`, a new string each time).
+% LABEL: INFERENCE (USAGE MENDELS, cal-esp; the status not merged in, OURS,
+% as retrieve_all_items/2)
+% MENDELS's create step drives (2026-11-28) met it first.
+:retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);
 
 local
 
@@ -239,6 +253,16 @@ find([_ | Cs], Id, I) :- find(Cs, Id, I);
 
 find_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), K == Id, !;
 find_in([_ | Is], Id, I) :- find_in(Is, Id, I);
+
+% retrieve_item/3's search: a string id by its characters (see there)
+found([C | _], Id, I) :- found_in(C, Id, I), !;
+found([_ | Cs], Id, I) :- found(Cs, Id, I);
+
+found_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
+
+same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
+same_id(K, Id) :- K == Id;
 
 key_of([[K, S] | _], Id, S) :- K == Id, !;
 key_of([_ | R], Id, S) :- key_of(R, Id, S);

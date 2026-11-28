@@ -1,0 +1,132 @@
+{
+ "about": "psi/test_mendels_drive.py's head, psi/test_espc.py NotIncrementAtomic and psi/README.md \"The create step's drives\": not/1, increment/2, decrement/2, atomic/1 in espc and kl0; retrieve_item/3 (as_menu.esp), get_mouse_dot_position/3 (pmacs_window.esp) and `$` in an atom (esp_reader.py); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py",
+  "psi/test_espc.py::NotIncrementAtomic,test_kappa2,test_fep_census",
+  "psi/test_mendels.py::test_package,test_replay"
+ ],
+ "injections": [
+  {
+   "name": "not_left_refused",
+   "file": "psi/espc.py",
+   "old": "    if t[0] == 'cmp' and t[1] in ('not', '\\\\+') and len(t[2]) == 1:\n        g = expand_not(t[2][0])",
+   "new": "    if t[0] == 'cmp' and t[1] in ('not_', '\\\\+_') and len(t[2]) == 1:\n        g = expand_not(t[2][0])",
+   "expect": [
+    "test_cells",
+    "test_extern",
+    "test_kappa2",
+    "test_on_kl0",
+    "test_package",
+    "test_seeds",
+    "test_shrink",
+    "test_slot_init"
+   ]
+  },
+  {
+   "name": "not_without_cut",
+   "file": "psi/espc.py",
+   "old": "        return ['cmp', ';', [['cmp', ',', [g, ['cmp', ',', [['atom', '!'] + ln, ['atom', 'fail'] + ln]] + ln]] + ln,",
+   "new": "        return ['cmp', ';', [['cmp', ',', [g, ['cmp', ',', [['atom', 'true'] + ln, ['atom', 'fail'] + ln]] + ln]] + ln,",
+   "expect": [
+    "test_cells",
+    "test_on_kl0",
+    "test_slot_init"
+   ]
+  },
+  {
+   "name": "increment_subtracts",
+   "file": "psi/espc.py",
+   "old": "ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}",
+   "new": "ARITH_BUILTINS = {('increment', 2): '-', ('decrement', 2): '-'}",
+   "expect": [
+    "test_cells",
+    "test_on_kl0"
+   ]
+  },
+  {
+   "name": "atomic_takes_a_list",
+   "file": "psi/kl0.py",
+   "old": "        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool)) else self.fail()",
+   "new": "        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt, Cons)) and not isinstance(t, bool)) else self.fail()",
+   "expect": [
+    "test_on_kl0"
+   ]
+  },
+  {
+   "name": "retrieve_item_removed",
+   "file": "psi/standin/as_menu.esp",
+   "old": ":retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);",
+   "new": "",
+   "expect": [
+    "test_extern",
+    "test_retrieve_item",
+    "test_seeds"
+   ]
+  },
+  {
+   "name": "mouse_dot_removed",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":get_mouse_dot_position(Window, X, Y) :- inner(Window, I), !,\n        :get_mouse_dot_position(I, X, Y);\n",
+   "new": "",
+   "expect": [
+    "test_mouse"
+   ]
+  },
+  {
+   "name": "dollar_not_in_atoms",
+   "file": "psi/esp_reader.py",
+   "old": " | (?P<atom>[a-z][A-Za-z0-9_$]*",
+   "new": " | (?P<atom>[a-z][A-Za-z0-9_]*",
+   "expect": [
+    "test_extern",
+    "test_seeds"
+   ]
+  },
+  {
+   "name": "decrement_adds",
+   "file": "psi/espc.py",
+   "old": "ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}",
+   "new": "ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '+'}",
+   "expect": [
+    "test_cells",
+    "test_on_kl0"
+   ]
+  },
+  {
+   "name": "not_only_in_clauses",
+   "file": "psi/espc.py",
+   "old": "                    goals_t = expand_not(goals_t)\n",
+   "new": "",
+   "expect": [
+    "test_slot_init"
+   ]
+  },
+  {
+   "name": "retrieve_item_finds_nothing",
+   "file": "psi/standin/as_menu.esp",
+   "old": "found_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;",
+   "new": "found_in([I | _], Id, I) :- fail, !;",
+   "expect": [
+    "test_retrieve_item"
+   ]
+  },
+  {
+   "name": "retrieve_item_strings_by_storage",
+   "file": "psi/standin/as_menu.esp",
+   "old": "same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);\n",
+   "new": "",
+   "expect": [
+    "test_retrieve_item"
+   ]
+  },
+  {
+   "name": "mouse_dot_top_form_fails",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":get_mouse_dot_position(Window, _, _) :-\n        :not_stood_in(Window, get_mouse_dot_position_of_a_top_pmacs_window);\n",
+   "new": "",
+   "expect": [
+    "test_fep_census"
+   ]
+  }
+ ]
+}

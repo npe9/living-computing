@@ -409,6 +409,18 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :get_position(Window, X, Y) :- inner(Window, I), !, :get_position(I, X, Y);
 :get_position(Window, X, Y) :-
         X = Window!x, Y = Window!y;
+% INTERPOLATED (selector USAGE MENDELS mendel_win.esp read_window/2
+% :1118-1119, on the window read/3 names as the source, here the system
+% window mendel_pmacs; garnet_win.esp:733, :744 on the base; window.md
+% §2.6, owner as_mouse_input INFERENCE; body OURS): the inferior form's
+% inner window's (basic_window.esp: the mouse's dot in its inside, else
+% nil, nil); the top form's is not stood in (refused loudly).
+% LABEL: INFERENCE (USAGE; the delegation OURS)
+% MENDELS's create step drives (2026-11-28) met it first.
+:get_mouse_dot_position(Window, X, Y) :- inner(Window, I), !,
+        :get_mouse_dot_position(I, X, Y);
+:get_mouse_dot_position(Window, _, _) :-
+        :not_stood_in(Window, get_mouse_dot_position_of_a_top_pmacs_window);
 % INTERPOLATED from: window.md §2.1 set_size/3 (TM-125 p15).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :set_size(Window, W, H) :- inner(Window, I), !,

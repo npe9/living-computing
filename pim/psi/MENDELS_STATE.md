@@ -11,6 +11,6 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 - PIMOS instructions to the stop: 7406240
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)
-- next: the owner draws the net in the live view from the open `create` menu (manual.j section 5, :326-373; owner decision 2026-11-28): simpos_live.py live --program mendels --pre psi/live_sessions/mendels_create.script --pimos COPY.pkl
-- waits in bind_win.esp bind_window/2, the `create` menu's read (:110-115)
-- equal/2 compiles as `==` (blt 62): PRINTED program-e.tex:7161, KNOWN-PLAINTEXT kappaMDM_parse @1073, @10be
+- next: drawing any part of a net stops at set_marker_size/4 (marker.esp read_marker/4), then a read_sense/2 polling loop: needs a decision on read_sense/2 under the simulator (psi/README.md "The create step's drives")
+- drive gaps, ranked: set_marker_size/4 (1 seed + the fixed net), directory:delete/4 (2), gett/2 on unreadable text (2; the held callers expect a failure), max_other/3 a slot inside a structure (1)
+- drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8 --shrink (OURS input); the owner's live view: simpos_live.py live --program mendels --pre psi/live_sessions/mendels_create.script --pimos COPY.pkl

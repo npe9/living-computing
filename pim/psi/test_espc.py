@@ -461,6 +461,88 @@ end.'''
         self.assertEqual(len(ok(a, b)), 1)
 
 
+class NotIncrementAtomic(unittest.TestCase):
+    """not/1 as `(G, !, fail ; true)`, a $or$ of its own (espc.expand_not;
+    KNOWN-PLAINTEXT kappa##kappaFLM_LOGICAL_volume initialize/5's $or$0/1
+    @313-319, VOL2.ESP:40), and increment/2, decrement/2 as `Y = X + 1`,
+    `Y = X - 1` (espc.ARITH_BUILTINS; increment KNOWN-PLAINTEXT
+    kappa##pb_hash_stack @242 `blt 45 00 01 00`, hash.esp:312; decrement
+    INFERENCE), and atomic/1 as blt 14 (KNOWN-PLAINTEXT kappa##pb_hash_stack
+    stack_hash/2 @198, hash.esp:145; which terms INFERENCE), 2026-11-28,
+    MENDELS's create step drives.  Injections,
+    OBSERVED: psi/README.md "The create step's drives"."""
+    T = '''class t has
+:n(C,X) :- not(X == a);
+:n2(C,X) :- \\+ X == a;
+:alt(C,X) :- (X == a, !, fail ; true);
+:inc(C,X,Y) :- increment(X,Y);
+:inc2(C,X,Y) :- Y = X + 1;
+:dec(C,X,Y) :- decrement(X,Y);
+:dec2(C,X,Y) :- Y = X - 1;
+:at(C,X) :- atomic(X);
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def test_cells(self):
+        t = self.t
+        self.assertEqual(t.refusals, [])
+        # not/1 is the hand-written disjunction, cell for cell
+        self.assertEqual(code(t, 'n'), code(t, 'alt'))
+        self.assertEqual(code(t, 'n2'), code(t, 'alt'))
+        cells = {p.name: [c[3] >> 24 for c in p.cells if c[1] in (0x20, 0x21)]
+                 for p in t.preds() if p is not None}
+        self.assertEqual(cells['$or$0'], cells['$or$2'])
+        self.assertEqual(code(t, 'inc'), code(t, 'inc2'))
+        self.assertEqual(code(t, 'inc')[0], (0x21, 0x45, 0, 1))
+        self.assertEqual(code(t, 'dec'), code(t, 'dec2'))
+        self.assertEqual(code(t, 'dec')[0], (0x21, 0x46, 0, 1))
+        self.assertEqual(code(t, 'at')[0], (0x21, 0x14, 0, 0))
+
+    def test_on_kl0(self):
+        call = lambda sel, *xs: K.call_class_method(self.m, 'user##t', sel, list(xs))
+        a, b = K.Atom('a'), K.Atom('b')
+        self.assertEqual(call('n', a), [])
+        self.assertEqual(len(call('n', b)), 1)
+        v = K.Var()
+        self.assertEqual(len(call('n', v)), 1)      # X == a fails on unbound X
+        self.assertIsInstance(K.deref(v), K.Var)
+        self.assertEqual(repr(call('inc', 4, K.Var())), '[[4, 5]]')
+        self.assertEqual(repr(call('dec', 4, K.Var())), '[[4, 3]]')
+        for x in (a, 3, K.Flt.of(1.5)):
+            self.assertEqual(len(call('at', x)), 1, x)
+        for x in (K.Var(), K.Cons(a, K.NIL), K.Vec([a, b])):
+            self.assertEqual(call('at', x), [], x)
+        self.assertEqual(len(call('at', K.NIL)), 1)      # [] is an atom here
+
+    def test_slot_init(self):
+        # not/1 in a slot-initialisation body (espc's second expand_not
+        # call): not(fail) lets new/2 go on, not(true) makes it fail
+        ts, failed = espc.compile_text('''class w has
+instance
+attribute (b := Y :- not(fail), Y = 2);
+:get(O, B) :- B = O!b;
+end.
+class w2 has
+instance
+attribute (b := Y :- not(true), Y = 2);
+end.''', 'user')
+        self.assertFalse(failed)
+        self.assertEqual([t.refusals for t in ts], [[], []])
+        m = K.Machine(espc.library(ts))
+
+        def new(cid):
+            return [K.resolve(m.x[0]) for _ in m.solve_send(K.ClassRef(cid), 'new',
+                                                           [K.Var(), K.ClassRef(cid)])]
+        (o,) = new('user##w')
+        regs = [K.Var(), o]
+        self.assertEqual([K.resolve(regs[0]) for _ in m.solve_send(o, 'get', regs)], [2])
+        self.assertEqual(new('user##w2'), [])
+
+
 class RegisterCache(unittest.TestCase):
     """espc's register cache after a register is overwritten (2026-11-25).
     A free register may still be recorded as holding a cached copy of a
@@ -619,8 +701,12 @@ class Structure(unittest.TestCase):
         # go/2 and make_data_list/6 and what_manipulator_shell extend/3
         # and history_exe/4 compile (refused before); their $or$s are
         # compared (2 'held uses an unwitnessed opcode' -> 1 other, 1
-        # moves and environment); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1717, 281))
+        # moves and environment); no exact row lost.  not/1 and atomic/1
+        # (MENDELS's create step drives, 2026-11-28; row by row against the
+        # equal/2 commit): 1,717 -> 1,722 compared, 281 exact (1 refused
+        # row and 4 $or$s of a refused predicate now compared: 3 moves and
+        # environment, 2 other); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1722, 281))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1082,8 +1168,24 @@ end.'''
         # predicate are compared (4 other, 1 moves and environment, 1
         # held uses an unwitnessed opcode); they now stop at list/1 (+1)
         # and =\= (+1).  No exact row lost; paragraph and utter unchanged
-        self.assertEqual((c['pred compared'], c['pred exact']), (15132, 1783))
+        # not/1 as `(G, !, fail ; true)`, increment/2 as `Y = X + 1` and
+        # atomic/1 as blt 14 (the create step drives, 2026-11-28; row by
+        # row against the equal/2 commit): 15,181 compared, 1,785 exact
+        # (kappaFLM_file illegal_check/2, FILE.ESP `not(integer(Page)),!`,
+        # and pb_pool_object get_all_sheet_name/2 refused -> exact);
+        # 'not/1' refusals 11 -> 0, 'built-in increment/2' 6 -> 0,
+        # 'built-in atomic/1' 4 -> 0; 31 refused rows and 18 $or$s of a
+        # refused predicate now compared (2 exact, 16 moves and
+        # environment, 5 indexing and other, 3 unwitnessed, 2 clause
+        # order, 3 other; the $or$s 15 other, 1 each moves, registers,
+        # unwitnessed); 17 more source disjunctions; no exact row lost.
+        # paragraph 1,717 -> 1,722 compared, 281 exact; utter 649 -> 685
+        # compared, 133 -> 139 exact (qxt##objterm's six)
+        self.assertEqual((c['pred compared'], c['pred exact']), (15181, 1785))
         self.assertNotIn('built-in equal/2', r['refusals'])
+        self.assertNotIn('not/1', r['refusals'])
+        self.assertNotIn('built-in increment/2', r['refusals'])
+        self.assertNotIn('built-in atomic/1', r['refusals'])
         # 116 -> 119 with MENDELS's built-ins: check_index_conditions/9.11#1
         # and check_search_index_value/11.11#2 ($or$ of a refused predicate
         # before) and the new #3; 119 -> 123 with the temporary_menu step:
@@ -1118,6 +1220,8 @@ end.'''
         self.assertIn(('kappa##kappaFMP_editor2', 'command/3 35'), exact)
         self.assertIn(('kappa##kappaFMP_dump', 'dumpLine/6.11#1 12'), exact)
         self.assertIn(('kappa##kappaMDM_parse', 'check_daisuu_operator/1 11'), exact)
+        self.assertIn(('kappa##kappaFLM_file', 'illegal_check/2 11'), exact)
+        self.assertIn(('kappa##pb_pool_object', 'get_all_sheet_name/2 11'), exact)
         self.assertEqual([c['%s agree' % a] for a in ('natures', 'slots', 'methods', 'locals')],
                          [738, 738, 736, 736])
         # internal: 2 before step 3c (the PCM add_to_ele_by_search/10
@@ -2068,7 +2172,11 @@ end.''', 'simpos')
         # row changes outcome: pimos_window get_superior/2 success,
         # get_inside_size/3 refused (a top pmacs_window's is not stood in):
         # 1,560 rows, 842 / 247 / 454
-        self.assertEqual((len(rows), out), (1560, {'success': 842, 'failure': 247, 'refused': 454, 'exception': 16,
+        # MENDELS's create step drives (2026-11-28): 1 new inherited row,
+        # pimos_window get_mouse_dot_position/3, refused (a top
+        # pmacs_window's is not stood in); no row changes outcome: 1,561
+        # rows, 842 / 247 / 455
+        self.assertEqual((len(rows), out), (1561, {'success': 842, 'failure': 247, 'refused': 455, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -2232,8 +2340,10 @@ end.''', 'simpos')
         # (the recipe's window has an interpreter): 1,558 rows, 894 / 268 /
         # 379; no other row changes outcome.  MENDELS's system window
         # (2026-11-27, row by row against 59939246): the 2 rows of
-        # test_fep_census, the same outcomes: 1,560 rows, 895 / 268 / 380
-        self.assertEqual((len(rows), out), (1560, {'success': 895, 'failure': 268, 'refused': 380,
+        # test_fep_census, the same outcomes: 1,560 rows, 895 / 268 / 380.
+        # MENDELS's create step drives (2026-11-28): test_fep_census's new
+        # row, refused here too: 1,561 rows, 895 / 268 / 381
+        self.assertEqual((len(rows), out), (1561, {'success': 895, 'failure': 268, 'refused': 381,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -2471,8 +2581,9 @@ end.''', 'simpos')
             # M4/M6: 15 (test_fep_census)
             # window M10: 36 inherited methods; the Pmacs reconstruction
             # (2026-11-27): 30 (test_fep_census); MENDELS's getl/2: 1;
-            # MENDELS's method editor (2026-11-27): 6; its system window: 2
-            self.assertEqual(len(fwd), 1560)
+            # MENDELS's method editor (2026-11-27): 6; its system window: 2;
+            # its create step drives (2026-11-28): 1
+            self.assertEqual(len(fwd), 1561)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

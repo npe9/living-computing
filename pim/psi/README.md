@@ -6655,6 +6655,151 @@ Open: the net itself (the owner's, in the live view). kl0's string and
 vector `==` (above). not_equal/2 (above). Raising a frame itself, and the take_off/2 kills
 (not on this path).
 
+**The create step's drives (2026-11-28).** The owner (2026-11-28,
+in-session): "I think it's fine to write quickcheck style drives to
+exercise the system and figure out what we need to implement. Better
+than playing around with a half implemented gui." So `mendels_drive.py`
+(OURS) drives MENDELS's bind phase from the create step's stop, one
+action at each moment both sides are idle (mendels.PsiSide's `source`):
+a click on a Top Menu item or a BIND-line item, a click on row K of the
+pop-up last opened (the stand-in's temporary_menu opens at the mouse, 16
+dots a row, OBSERVED), a name typed with RETURN, a click in the graphic
+pane. Every action sequence and name is OURS input; the items are the
+held menus'. Three uses:
+
+    python3 -I psi/mendels_drive.py net                 the fixed net
+    python3 -I psi/mendels_drive.py random SEED [N]     one seeded drive
+    python3 -I psi/mendels_drive.py census FIRST COUNT [N] [--shrink]
+
+The fixed net (`mendels_drive.NET`): an internal port p1, then a state s1,
+each as manual.j §5 says ("[1] 図形エディタのcreateを★し，portを★ [2]
+システムウィンドウで名前を入力 [3] 図形エディタ内の位置を決める", :338-340;
+the state :346-348). A generated drive: N actions from
+`random.Random(SEED)`. Its outcome is the stop's signature (process and
+variable numbers dropped; for a run where every process waits, the
+MENDELS frames the ESP device process waits in), and `--shrink` drops
+actions greedily while the signature holds.
+
+**What the drives found, and what was implemented.** Each of the same
+kind as equal/2 (a built-in, a stand-in method, the reader), labelled:
+
+- not/1 (and `\+`): espc refused it (19 MENDELS rows at the root, 11
+  of kappa2, 7 of utter). KNOWN-PLAINTEXT: kappa2 VOL2.ESP:40
+  `not(:mounted(Obj))` is kappa##kappaFLM_LOGICAL_volume $or$0/1
+  @313-319, `c4 01 00 02` (try_me_else), `5f`, the send, `d6`
+  (cut_env_fail), `c0` (trust_me), `f0`: `(G, !, fail ; true)` as a
+  `$or$` of its own, numbered with the disjunctions in source order.
+  `espc.expand_not` rewrites it so before split_repeat and number_ors.
+- increment/2 and decrement/2: `Y = X + 1`, `Y = X - 1`
+  (`espc.ARITH_BUILTINS`). increment KNOWN-PLAINTEXT: kappa2 hash.esp:312
+  `increment(N,N1)` is pb_hash_stack reenter_one_by_one/6 @241-242 `a2
+  00 02`, `blt 45 00 01 00` (add_constant), espc's cells for `N1 = N +
+  1`; decrement INFERENCE, the mirror (subtract_constant, row 46).
+- atomic/1: blt 14, a new kl0_opcodes.tsv row (167 rows). KNOWN-PLAINTEXT:
+  kappa2 hash.esp:145 `atomic(Key),!,` is pb_hash_stack stack_hash/2
+  @198 `14 00 00 00`; the held microcode's mnemonic table names 114
+  ATMIC? (after NUMB? 113); the name PRINTED (program-e.tex:8916). Which
+  terms it takes is INFERENCE (an atom or a number, DEC-10's atomic/1;
+  not a string, OURS).
+- retrieve_item/3 in the as_menu stand-in (extern.esp:131, :344
+  `not(:retrieve_item(E_i_w,String,_))`): the item whose id is Id, failing
+  when none has it; a string id matched by its characters (INFERENCE:
+  the ESP manual's macro table says `==` compares strings by codes, and
+  MENDELS's port ids are the names typed). USAGE selector, body OURS.
+- get_mouse_dot_position/3 on the inferior pmacs_window: mendel_win.esp
+  read_window/2 (:1118-1119) asks it of the window read/3 names as the
+  source, here the system window mendel_pmacs (garnet_win.esp:733 asks
+  the base). Its inner window's; a top pmacs_window's refused loudly
+  (pimos_window inherits the row: the FEP census 1,560 -> 1,561 rows, the
+  new one refused). INFERENCE, body OURS.
+- `$` inside an atom in the stand-in reader (`test$p2` one atom).
+  INFERENCE: extern.esp testname/2 (:408-414) reads `"test$"` joined to
+  the name typed and goes on only when that reads; the ESP manual's
+  notation table (program-e.tex:237-239) would not read it.
+
+kappa2 against kappa.ptf, row by row against the equal/2 commit: 15,132
+-> 15,181 compared, 1,783 -> 1,785 exact (kappaFLM_file illegal_check/2,
+pb_pool_object get_all_sheet_name/2), no exact row lost; 'not/1',
+'built-in increment/2' and 'built-in atomic/1' refusals 11, 6, 4 -> 0.
+paragraph 1,717 -> 1,722 compared, 281 exact; utter 649 -> 685 compared,
+133 -> 139 exact (qxt##objterm's six), none lost. MENDELS's package: 356
+-> 209 refused. The scripted run, its tape and the live view are
+unchanged (106 exchanges).
+
+**The ranked gap list** (`census 1 40 8 --shrink`, 40 seeds of 8
+actions, after the above). 34 seeds take all 8 actions and end with
+MENDELS waiting: in a window's read (piping/2, bind_window/2,
+system_io's name prompt, tsl_input), which is input, no gap; or, 3 seeds,
+on a stream read straight from mendel_main, after the Top Menu's exit or
+a phase change, whose menus (mendelmain.esp:465-470 `exit?`, :69-72
+`Change phase ?`) are read as a last call. That those 3 are menu reads
+and not the KL1 half's answer past the tape's end is INFERENCE; the
+signature does not tell them apart. Ranked by what they block, the marker
+loop first:
+
+| stop | seeds | shortest |
+|---|---|---|
+| `set_marker_size/4` on the graphic window, from marker.esp read_marker/4 (:58-90) after create_marker. as_markers' set_marker_size/4, set_marker_position/4, draw_marker/2, erase_marker/2 and warp_mouse/3 are not stood in for an inferior window. Read from the source, not run: read_marker/4 then polls read_sense/2 in a `repeat` loop, as garnet_win.esp read_window/3 does (mendel_win.esp read_window/2 has the same poll commented out, :1115-1116, and reads with read/3) | 1, and the fixed net | pop-up row 4 (or), type `s1` |
+| `directory:delete/4` not in the stand-in (path_name.esp delete_path_name/2 :116, from med_remake under garnet) | 2 | bind garnet, bind garnet, pop-up row 0 |
+| gett/2 on text it cannot read: the stand-in reader refuses `in!` and `out?` loudly. The held code expects a failure: bind_win.esp buffer/2's second clause (`:error(#system_io,bind,2,[String]), !, fail`) and extern.esp testname/2 (:408-414, a name tested by reading it) go on to MENDELS's own error message when gett/2 fails. The names are OURS | 2 | pop-up row 0, type `in!`; pop-up row 5, type `out?` |
+| setting.esp max_other/3 refused by espc: `MaxOther = (Class!x, Class!y)`, a slot inside a structure (the 'head term' refusals, 17 MENDELS rows at the root, the largest kind left) | 1 | pop-up row 0 (extern_port), type `p2` |
+
+The fixed net stops at the first after its second action (the port's
+name typed): **drawing any part of a net stops at set_marker_size/4**,
+in the drives and for the owner in the live view alike.
+
+**Decisions for the owner.** (1) Standing in the marker methods alone
+would turn the loud stop into a read_sense/2 loop that never lets the
+run go idle (a poll is always ready, so the drives' and the live view's
+idle moments never come). Either read_sense/2 with nothing pending gives
+the coordinator a turn (OURS), or the stand-in blocks until an event,
+mouse moves included (INFERENCE that the screen is the same). Not done
+here. (2) gett/2 on unreadable text: fail, as the held callers above
+expect (INFERENCE), or keep refusing loudly; the reader is shared with
+the login files' path, so not changed here.
+
+The rest of MENDELS's refusals by root: 'head term' 17,
+new_stack_vector/2 6, unbound input 4, minus/2 3, value 3, `=\=` 2,
+divide_with_remainder/4 2 (blt 44 is a kl0 row; espc does not emit its
+two cells), dynamic slot name 2, float constant 2, frozen/2 1,
+arithmetic immediate 1.
+
+Tests: `test_mendels_drive.py` (9 tests, about 45 s): the fixed net and
+four shortest sequences pinned to their stops (EXTERN, GARNET,
+BAD_NAME, MOUSE), seeds 4 and 15, the generator's determinism and its
+actions' ranges, shrink() on a three-action sequence, retrieve_item/3 on
+the extern port window's class (an atom id, a new string by its
+characters, two misses); test_espc NotIncrementAtomic (not/1 and `\+`
+cell for cell the hand-written `$or$`, increment and decrement as `+ 1`,
+`- 1`, atomic/1 `blt 14`; on kl0, `[]` atomic; not/1 in a
+slot-initialisation body) and test_kappa2, test_counts (the counts
+above), test_fep_census and the two census tests after it (1,561 rows);
+test_kl0 (167 rows); test_mendels test_package (209). psi/esp_census.py's
+refused counts move with espc (not changed here). Injections, OBSERVED 2026-11-28
+(`tools/inject_run.py tools/injections/mendels_drives.json`):
+
+| injection | failed |
+|---|---|
+| not/1 left refused | test_cells, test_extern, test_kappa2, test_on_kl0, test_package, test_seeds, test_shrink, test_slot_init |
+| not/1 without its cut (`G, true, fail ; true`) | test_cells, test_on_kl0, test_slot_init |
+| increment/2 subtracts | test_cells, test_on_kl0 |
+| decrement/2 adds | test_cells, test_on_kl0 |
+| not/1 not expanded in slot-initialisation bodies | test_slot_init |
+| atomic/1 takes a list | test_on_kl0 |
+| retrieve_item/3 removed | test_extern, test_retrieve_item, test_seeds |
+| retrieve_item/3 finds nothing | test_retrieve_item |
+| retrieve_item/3: string ids by `==` (storage) | test_retrieve_item |
+| pmacs_window get_mouse_dot_position/3 removed | test_mouse |
+| its top form fails instead of refusing | test_fep_census |
+| `$` not in atoms | test_extern, test_seeds |
+
+Labels: the drives, the net, the names and the generator OURS; the
+signatures and the shrink OURS; not/1 and increment/2 KNOWN-PLAINTEXT,
+decrement/2 INFERENCE; atomic/1 KNOWN-PLAINTEXT (the terms INFERENCE);
+retrieve_item/3, get_mouse_dot_position/3 and `$` INFERENCE.
+
+Open: the four stops above, the marker loop first (it is the drawing).
+
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 
 `winfb.py` is the Python device layer under the planned SIMPOS window

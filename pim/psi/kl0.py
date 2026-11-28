@@ -2828,6 +2828,15 @@ class Machine:
         t = deref(self.x[a])
         self.nxt(code, off) if (isinstance(t, int) and not isinstance(t, bool)) or isinstance(t, Flt) else self.fail()
 
+    def op_atomic(self, code, off, a, b, c, v):
+        # blt 14 (MENDELS's create step drives, 2026-11-28), KNOWN-PLAINTEXT
+        # (kl0_opcodes.tsv: kappa hash.esp:145 @198; the held microcode
+        # names it ATMIC?); an atom or a number (INFERENCE, DEC-10 atomic/1)
+        if b or c:
+            raise Refusal('operand', 'atomic second/third byte %02x %02x: unwitnessed' % (b, c))
+        t = deref(self.x[a])
+        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool)) else self.fail()
+
     def op_atom(self, code, off, a, b, c, v):
         # blt 00 (step 3i): g_window.esp:148 @709 (A0), bar2_h.esp:135 @574 (A2)
         self.nxt(code, off) if isinstance(deref(self.x[a]), Atom) else self.fail()

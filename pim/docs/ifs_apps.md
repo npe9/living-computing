@@ -855,6 +855,19 @@ From the sweep, not from the documentation alone:
      (owner decision 2026-11-28): `tools/simpos_live.py live --program
      mendels --pre psi/live_sessions/mendels_create.script --pimos
      COPY.pkl`.
+   - **The create step's drives (2026-11-28; owner: "quickcheck style
+     drives to exercise the system").** `psi/mendels_drive.py` (OURS
+     input): a fixed net and seeded, shrinkable drives of the bind phase.
+     They found, and espc and the stand-ins now have, not/1 and
+     increment/2 (KNOWN-PLAINTEXT, kappa2 VOL2.ESP and hash.esp),
+     decrement/2 (INFERENCE), atomic/1 (blt 14, KNOWN-PLAINTEXT
+     hash.esp:145), retrieve_item/3, an inferior pmacs_window's
+     get_mouse_dot_position/3 and `$` in an atom (INFERENCE); MENDELS
+     refused 356 -> 209. Left, ranked: directory delete/4, gett/2 on a
+     syntax error, a slot inside a structure (setting.esp max_other/3),
+     and the marker loop (set_marker_size/4, then read_sense/2 polling),
+     where **drawing any part of a net stops**, the fixed net and the
+     owner's live view alike (`psi/README.md` "The create step's drives").
    The stand-ins added for it are listed in `psi/README.md` "MENDELS".
 2. **aligndp (No.55) and logisim (No.69).** Each has one ESP file
    (`dna3d.esp`, 503 lines; `simulation.esp`, 1,691) that reaches the
