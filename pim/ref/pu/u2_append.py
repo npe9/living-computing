@@ -84,6 +84,8 @@ Injections (in-process, no file edited), observed:
                   1e, never written (POISON since 2026-11-27): the
                   contract STOPs at 204f (the ALU input) on all 5
                   parameters, and the run STOPs in the boot
+                  SUPERSEDED (u3_goals' rassy-decoding step: pu.RULES
+                  sc2_imm decides SC2F b; covered by u3_goals sc2_imm_6bit)
   cnd2_nonzero    CNDF 2 read as "not zero": the contract FAILs on all
                   5 (aligned +16, unaligned rounded down); the program
                   part is unchanged (2 of 16)
@@ -494,15 +496,21 @@ def pimm_run():
 # loader's memory map (PIMM.PARAM's ihp, "Initial Heap Top Pointer",
 # 16'E0000000 on the held Pseudo Multi-PSI): OURS, pimm.py's own heap
 # pointer for the same program, so both models' heaps start together.
-PARAM_BASE = 0x1a0      # the wide immediate start's words add to (204c, 2032, 2071, ...)
-PARAM_HP = PARAM_BASE + 0x4a
+# Since the rassy-decoding step the base is a0000000, PIMM.PARAM's
+# '(10 : 0)' (PU.param_base(), RULES['sc2_imm']); 1a0 under the old
+# 6-bit reading (the injection 'sc2_imm_6bit').
+PARAM_BASE = 0x1a0      # the old reading's base (kept for the injection)
 HEAP_TOP = 0x204b
+
+
+def param_hp():
+    return PU.param_base() + 0x4a
 
 
 def boot_heap_top(p, hp):
     """Run start's held 204b-2052 as a microsubroutine with the parameter
     cell = hp.  Returns the words executed; R1f is left set."""
-    p.mem[PARAM_HP] = (pimm.INT, hp)
+    p.mem[param_hp()] = (pimm.INT, hp)
     return p.call(HEAP_TOP)
 
 
@@ -1278,6 +1286,12 @@ def _e_mdr2_col():
         return start
     SU.setup = setup
 
+
+# Injections a later rule made moot (tools/inject_rediff.sh prints them
+# SUPERSEDED, not LOST): {name: what now covers their words}.
+SUPERSEDED = {
+    'wide_em1em2': "u3_goals sc2_imm_6bit (pu.RULES sc2_imm decides SC2F b)",
+}
 
 INJECT = {
     's_no_mar1': _no_mar1,

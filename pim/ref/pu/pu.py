@@ -419,6 +419,13 @@ FLAG_CONDS[0x20] = 'interrupt'
 # hardware flag whose value is the harness's (OURS, as interrupt: no
 # console break set, false).  Formed at execute's slow path 4cf7.
 FLAG_CONDS[0x23] = 'csbrk'
+# The rassy-decoding step (2026-11-28): EM1 22 is 'cond trcmd' (position
+# 34 of the same list, HELD-SOURCE), read as a trace-command flag
+# (INFERENCE from the name).  A hardware flag whose value is the
+# harness's (OURS, as csbrk: no trace command pending, false).  Formed at
+# execute's slow path 4cf8 on its PMPF-set arm only (u3_goals, entered at
+# 2003 with RCNT_SHORT; no pinned run, no injection).
+FLAG_CONDS[0x22] = 'trcmd'
 # U3 second session (2026-11-27): PMPF, key 26 of the same two
 # sub-switches (HELD-SOURCE: ptfdump.py pimmutil rassy --pairs: under mc2
 # key 2 'reset_' 21 exsw00 .. 25 slit_check, 26 PMPF, .. 31 COL; under key
@@ -1184,7 +1191,111 @@ RULES = {
     'alu_sources': 'rassy',
     'alu_const': 'EM2',
     'as1f3_mar_xr': True,
+    # The rassy-decoding step (2026-11-28): rassy's own field printers run
+    # (held pimmutil##rassy under psi/kl0.py, SIMPOS sends stubbed and
+    # convert_to_hex_atom/2 stood in; README "The rassy-decoding step").
+    # SC2F 8 / 9 / a / b / c: the S2-bus immediate is assembled from 4-bit
+    # pieces of the emit fields and rotated right by 8 x the top two bits
+    # of one of them (sc2_imm_rassy below).  HELD-SOURCE: sc2f/8 arms 8-c
+    # (@25e3-@266e) print 'v >> 8k' (k = EM1 >> 4 for 8, a, c; EM2 >> 4
+    # for 9, b), v = EM1 & f (8), EM2 & f (9), (EM2 & f) << 4 | EM1 & f
+    # (a), (EM2 & f) << 4 | EM3 (b), (EM1 & f) << 8 | (EM2 & f) << 4 | EM3
+    # (c).  '>>' a ROTATE right: INFERENCE (PSI-II, thesis pp.113-118:
+    # "constants from emit fields, concatenated, byte-rotated",
+    # psi_microword.md 2, DOCUMENTED for PSI-II), corroborated twice: (1)
+    # the 223 SC2F b words 'EM2 1a, EM3 0' (the old '1a0') are a0 ror 8 =
+    # a0000000, area_address(10, 0) of PIMM.PARAM's '(10 : N)' cells
+    # (csp area_address/3, A << 28 | N, HELD-SOURCE), so the old
+    # INFERENCE '(10 : N) sits at 1a0 + N' is the held encoding; (2) 2085's
+    # 'SC2F 8 EM1 31' is 1 ror 24 = 100: the boot's 2070 loop calls 2089
+    # 58 times, 12 + 8 + 10 + 10 hex (bets 1200, bits 800, wets 1000, wits
+    # 1000 >> 8), each a 100-cell chunk, the tables' sizes exactly (the old
+    # 6-bit reading gave 49 = 0x31 cells a chunk).  Census (image 2, words
+    # with SD2F): EM1 >> 4 non-zero in 105 of 718 SC2F 8 words, EM2 >> 4 in
+    # 39 of 211 SC2F 9, EM1 >> 4 in 39 of 84 SC2F a, EM2 >> 4 in 370 of 704
+    # SC2F b, EM1 >> 4 in 15 of 72 SC2F c; EM2 >> 4 is 0 in every SC2F a
+    # and c word (the bits rassy drops are never set).  Injection
+    # 'sc2_imm_6bit': the old readings (8 / 9 the whole EM1 / EM2, a EM2 <<
+    # 4 | EM1, b EM2:EM3, c a register).
+    'sc2_imm': 'rassy',
+    # The rassy-decoding step: S1 selects 5 / 6 / 7 are the immediates EM1 /
+    # EM2 / EM3 with WRBF set too (not W05-W07).  HELD-SOURCE: rassy's
+    # sc1f/7 run for every select with WRBF 0 and 1 prints the same text
+    # for 0-7 and c-f (dr sr gr lc pc, the three numbers, @(++(rfar)), and
+    # by EM1 for d-f); WRBF changes only 8-b (@(r0).. / @(r1a0)..) and 10-1f
+    # (cgp .. hp / wr10 .. pstr).  Census: of the image-2 words with WRBF
+    # set, SC1F 5 in 77, 6 in 25, 7 in 5 (scratch).  Executed at 33a4
+    # (twovar: SC1F 5, EM1 25, the old 'W05'; rassy prints '25').
+    # Injection 's1_imm_wrbf_off': W05-W07 again (the old wrbf reading).
+    's1_imm_wrbf': True,
+    # The rassy-decoding step: CNDF e / f, a masked compare of a tag's top
+    # bits (COND_RULES, _cnd_tag_upper).  HELD-SOURCE: rassy's cndf/7 arms e
+    # (@907) and f (@922), run on every EM1, print 'cond tag(OPD = EM1 &
+    # 1c) / (4 - (EM1 & 3))', e on the operand of arms 8 / a / c (the S1
+    # value) and f on that of 9 / b / d (the ALU input), the '/ n' of arms
+    # c / d (tag / 5); DOCUMENTED for PSI-II (thesis p.116, psi_microword.md
+    # 2: CNDF does a "masked upper-bit compare" of a tag immediate).  The
+    # compare is the tag's top 4 - k bits against EM1's (k = EM1 & 3, the
+    # low 2 tag bits never compared): INFERENCE, with EM1 bit 5 part of the
+    # value although rassy's mask 1c drops it.  Census (image 2, scratch;
+    # all 16 CNDF f words have an ALU input, both CNDF e words an S1
+    # source): EM1 12 / 1e (k 2: tags 10-1f, the vectors) 8 words, 00 (k 0:
+    # 00-03, INT and ATOM) 4, 1c (1c-1f) 1, 03 (k 3: tags under 20) 1, and
+    # the two with bit 5 set: 23 (k 3: tags 20-3f, the exported and other
+    # high tags) at 0ae2, beside 0ae4 / 0ae6's EMHOKo / EMHOKx tests, where
+    # COND picks EUNDFo over UNDF for the variable's reset (0af7 -> 0ace);
+    # and 2c (k 0: 2c-2f, EHOOKo .. EMHOKx) at 1814, the HOOKo row of a tag
+    # table whose UNDF row 1810 tests EUNDFo (CNDF 9 2a).  Read without bit
+    # 5 (rassy's literal mask) 23 and 03 would be one test and 2c would be
+    # 0c-0f (MHOOK, VDESC, STRGo, STRGx) in the HOOK row.  Executed at
+    # 0ae2 (twovar: Y's {MHOOK, record}, COND false, {UNDF, 0}).
+    # Injections 'cndf_ef_rassy_literal' (EM1 & 1c) and 'cndf_ef_off'.
+    'cndf_ef_upper': 'em1',
+    # The rassy-decoding step: ALU operation 13, rassy's 'shift_left_rotate'
+    # (HELD-SOURCE, the name), a 32-bit rotate left by the second input
+    # (INFERENCE from the name).  Corroborated by the general allocator's
+    # 14 entries 33a1-33b5: each puts a size code (S1 immediate EM1 1d, 25,
+    # .., 3d, or SC2F a 45, 55, 5d, 65, 6d) through 33af's rotate left by
+    # 1d (29), which gives a0000000 | code >> 3, (10 : 3) .. (10 : d): the
+    # CSP's f3p .. f256p cells, the heads the boot's refills write
+    # (u3_goals sized_check), as 33b6 then reads.  Executed at 33af (twovar,
+    # 33a4's 25: f4p).  Injection 'alu_rotate_off'.
+    'alu_rotate': True,
 }
+
+
+def param_base():
+    """Where the firmware's '(10 : N)' parameter cells start: SC2F b 'EM2
+    1a, EM3 0' as RULES['sc2_imm'] reads it (a0000000; 1a0 under the old
+    reading)."""
+    return 0xa0000000 if RULES['sc2_imm'] == 'rassy' else 0x1a0
+
+
+def ror32(v, n):
+    v &= M32
+    n &= 31
+    return (v >> n | v << (32 - n)) & M32 if n else v
+
+
+def sc2_imm_rassy(x, sc2):
+    """The S2-bus immediate of SC2F 8-c as rassy's sc2f/8 prints it
+    (RULES['sc2_imm'] 'rassy'), or None for another select."""
+    e1, e2, e3 = field(x, 'EM1'), field(x, 'EM2'), field(x, 'EM3')
+    if sc2 == 8:
+        v, k = e1 & 15, e1 >> 4
+    elif sc2 == 9:
+        v, k = e2 & 15, e2 >> 4
+    elif sc2 == 0xa:
+        v, k = (e2 & 15) << 4 | e1 & 15, e1 >> 4
+    elif sc2 == 0xb:
+        v, k = (e2 & 15) << 4 | e3, e2 >> 4
+    elif sc2 == 0xc:
+        v, k = (e1 & 15) << 8 | (e2 & 15) << 4 | e3, e1 >> 4
+    else:
+        return None
+    return ror32(v, 8 * k)
+
+
 # rassy's sc1f/7 (@21bf; set_up_sc1f/3 @c68 passes SC1F, WRBF, EM1, EM2,
 # EM3 in that order) names S1 selects 0-4 dr, sr, gr, lc, pc, and for 5,
 # 6, 7 prints a hex number from EM1, EM2, EM3 (convert_to_hex_atom @d74):
@@ -1422,9 +1533,32 @@ def _cnd1(pu, upc, x, a):
     return va >= vb if mode == 'carry' else va < vb
 
 
+def _cnd_tag_upper(on_s1):
+    """CNDF e (the S1-bus value) / f (the ALU's AS1 input), RULES
+    ['cndf_ef_upper']: the tag's top 4 - k bits equal EM1's, k = EM1 & 3
+    (tag >> (2 + k) == EM1 >> (2 + k)); 'rassy': EM1 & 1c as rassy prints
+    it (the injection 'cndf_ef_rassy_literal')."""
+    def rule(pu, upc, x, a):
+        mode = RULES['cndf_ef_upper']
+        if not mode:
+            raise Unmodelled(upc, 'CNDF %x (condition not known)' % field(x, 'CNDF'))
+        v = pu.s1_seen if on_s1 else a
+        if v is None or is_poison(v):
+            raise Unmodelled(upc, 'CNDF %x with no %s' % (field(x, 'CNDF'),
+                                                          'S1-bus value' if on_s1 else 'ALU input'))
+        if is_stale(v):
+            return STALE
+        em1 = field(x, 'EM1')
+        sh = 2 + (em1 & 3)
+        pat = em1 if mode == 'em1' else em1 & 0x1c
+        return (v[0] & 63) >> sh == pat >> sh
+    return rule
+
+
 COND_RULES = {1: _cnd1, 9: _cnd_tag_eq('EM1'), 0xb: _cnd_tag_eq('EM2'), 5: _cnd5, 7: _cnd7, 2: _cnd2,
               3: _cnd3, 8: _cnd_s1_tag_eq('EM1'), 0xa: _cnd_s1_tag_eq('EM2'),
-              0xc: _cnd_s1_tag_eq('EM1', 62), 0xd: _cnd_tag_eq('EM1', 62)}
+              0xc: _cnd_s1_tag_eq('EM1', 62), 0xd: _cnd_tag_eq('EM1', 62),
+              0xe: _cnd_tag_upper(True), 0xf: _cnd_tag_upper(False)}
 
 
 def em1_other_use(x):
@@ -1550,7 +1684,7 @@ class PU:
         if sel == 0 and not bit(x, mekbn.WRB_BIT):
             return (0, 0)
         imm = (S1_IMM if bus == 1 else S2_IMM).get(sel) if EM_IMM else None
-        if imm and not bit(x, mekbn.WRB_BIT):
+        if imm and (not bit(x, mekbn.WRB_BIT) or (bus == 1 and RULES['s1_imm_wrbf'])):
             # an EM-field immediate on the bus (S1_IMM / S2_IMM, rassy)
             v = (0, field(x, imm))
             self._reads.append((imm, v))
@@ -1726,6 +1860,8 @@ class PU:
             elif op == 'shift_right_32m' and RULES['alu_gset']:
                 n = 32 - (b[1] & 63) if RULES['alu_gset'] != 'shr_by_b' else b[1] & 63
                 v = (a[1] & M32) >> n if 0 <= n < 32 else 0
+            elif op == 'shift_left_rotate' and RULES['alu_rotate']:
+                v = ror32(a[1], 32 - (b[1] & 31))       # RULES['alu_rotate']: rotate left
             elif op == 'shift_left' and RULES['alu_gset'] and upc in GSET_SHIFT_WORDS:
                 v = (a[1] << (b[1] & 31)) if b[1] & 63 < 32 else 0
             else:
@@ -1811,7 +1947,8 @@ class PU:
                 v = (self.stamp_tag(x), v[1])
             for r in pair or (sd1,):
                 new[r] = v
-        elif field(x, 'CNDF') in (8, 0xa, 0xc) and cndf_free(x) and RULES['cnd8_s1']:
+        elif (field(x, 'CNDF') in (8, 0xa, 0xc) and cndf_free(x) and RULES['cnd8_s1']) \
+                or (field(x, 'CNDF') == 0xe and cndf_free(x) and RULES['cndf_ef_upper']):
             # the S1 bus read for the condition alone ('read X', RULES['cnd8_s1'])
             self.s1_seen = self.read_sel(upc, x, sc1)
         elif field(x, 'CNDF') == 7 and field(x, 'EM1') == 0x28 and cndf_free(x) \
@@ -1820,7 +1957,10 @@ class PU:
             self.s1_seen = self.read_sel(upc, x, sc1)
         sc2, sd2 = field(x, 'SC2F'), field(x, 'SD2F')
         if sd2:
-            if sc2 in (mekbn.SC2_EM1, mekbn.SC2_EM2, mekbn.SC2_WIDE):
+            if RULES['sc2_imm'] == 'rassy' and 8 <= sc2 <= 0xc:
+                # RULES['sc2_imm']: rassy's assembled, byte-rotated immediate
+                v = (0, sc2_imm_rassy(x, sc2))
+            elif sc2 in (mekbn.SC2_EM1, mekbn.SC2_EM2, mekbn.SC2_WIDE):
                 v = self.imm2(upc, x, sc2)
             elif sc2 == 1 and RULES['sc2f1_ir'] and (RULES['sc2f1_ir'] == 'ext_ir'
                                                 or not bit(x, mekbn.WRB_BIT)):

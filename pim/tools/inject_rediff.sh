@@ -24,7 +24,10 @@
 #            (a new stop) cancels out
 # Kinds printed: LOST (caught on REF, not here), GAINED (the reverse),
 # CHANGED (caught in both, delta differs), ADDED / REMOVED (names only on
-# one side).  Exit 0 when nothing is LOST and nothing is REMOVED.
+# one side), SUPERSEDED (caught on REF, not here, and named in this
+# tree's runner's SUPERSEDED dict {name: the rule / injection that now
+# covers its words}: documented, not counted as lost).  Exit 0 when
+# nothing is LOST and nothing is REMOVED.
 set -u
 PIM=$(cd "$(dirname "$0")/.." && pwd)
 REPO=$(git -C "$PIM" rev-parse --show-toplevel) || exit 2
@@ -93,7 +96,14 @@ def run(tree, s, name):
              and not (name and l.startswith('injection %s:' % name))]
     return p.returncode, lines, out.splitlines()
 
+def superseded(tree, s):
+    code = ('import sys; sys.path[:0] = ["ref/pu", "ref/pimm", "asm"]; import %s as M; '
+            'print("\\n".join(sorted(getattr(M, "SUPERSEDED", {}))))' % s)
+    return set(subprocess.run([sys.executable, '-c', code], cwd=tree, capture_output=True,
+                              text=True, check=True).stdout.split())
+
 trees = {'ref': ref, 'here': here}
+sup = {s: superseded(here, s) for s in SCRIPTS}
 jobs_list = []
 inj = {}
 for t, tree in trees.items():
@@ -118,7 +128,7 @@ def outcome(t, s, n):
     bset = set(base)
     return caught, (rc, [l for l in full if l not in bset and not l.startswith('injected: ')])
 
-counts = dict(both=0, neither=[], lost=0, gained=0, changed=0)
+counts = dict(both=0, neither=[], lost=0, gained=0, changed=0, superseded=0)
 total = 0
 for s in SCRIPTS:
     a, b = set(inj['ref', s]), set(inj['here', s])
@@ -131,7 +141,10 @@ for s in SCRIPTS:
         total += 1
         c0, d0 = outcome('ref', s, n)
         c1, d1 = outcome('here', s, n)
-        if c0 and not c1:
+        if c0 and not c1 and n in sup[s]:
+            counts['superseded'] += 1
+            print('SUPERSEDED %s %s: caught on %s, not here (documented)' % (s, n, sha))
+        elif c0 and not c1:
             counts['lost'] += 1
             print('LOST    %s %s: caught on %s, not here' % (s, n, sha))
         elif c1 and not c0:
@@ -149,11 +162,13 @@ for s in SCRIPTS:
             counts['neither'].append('%s %s' % (s, n))
 removed = sum(len(set(inj['ref', s]) - set(inj['here', s])) for s in SCRIPTS)
 added = sum(len(set(inj['here', s]) - set(inj['ref', s])) for s in SCRIPTS)
-moved = counts['lost'] + counts['gained'] + counts['changed'] + removed + added
+moved = (counts['lost'] + counts['gained'] + counts['changed'] + removed + added
+         + counts['superseded'])
 print('inject_rediff: %d injections re-run vs %s: %s (caught in both %d; uncaught in both %d%s)'
       % (total, sha, 'none changed' if not moved else
-         '%d lost, %d gained, %d changed, %d added, %d removed'
-         % (counts['lost'], counts['gained'], counts['changed'], added, removed),
+         '%d lost, %d superseded, %d gained, %d changed, %d added, %d removed'
+         % (counts['lost'], counts['superseded'], counts['gained'], counts['changed'],
+            added, removed),
          counts['both'], len(counts['neither']),
          ': ' + ', '.join(counts['neither']) if counts['neither'] else ''))
 sys.exit(1 if counts['lost'] or removed else 0)
