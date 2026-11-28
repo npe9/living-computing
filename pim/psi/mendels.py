@@ -304,11 +304,9 @@ def asks_return(m):
 # ネット作成）": make a MENDEL net, which §4 does not name, and the section
 # it points to (:326-373, outside §4) names no port, method or state, no
 # name to type ([2] of each: "システムウィンドウで名前を入力") and no
-# position ([3]): the run stops before it (the brief: where the manual
-# names no object or data, stop).  (A probe past it, OBSERVED, not
-# taken: a click on the bind title's `create` is refused, the held
-# bind_window/2 being refused by espc through compare_name/2's built-in
-# equal/2, which has no witnessed opcode.)  So the user's next batch is
+# position ([3]): the net is the owner's to draw (owner decision
+# 2026-11-28), so the run stops at the first choice of it (below,
+# BIND_CREATE_AT).  So the user's next batch is
 # one left click on the Top Menu's `bind`, at its place as the held
 # create_phase_window/6 lays the menu out (mendel_win.esp:522-539, a
 # multi_column_menu_with_superior_input_buffer of 12 one-item columns in
@@ -319,10 +317,36 @@ def asks_return(m):
 # reverses after the click; its centre (491, 29).  Typed at the next
 # moment both sides are idle after the RETURN, and only while the held
 # read waits (top_menu_waits/1)
-MANUAL_PROCEDURE = ('manual.j:221', '§4 (1) 《一般のオブジェクトの作成》 [1] bindフェーズへ移動するため，'
-                    'Top Menuのbindを★（change faze?にはYesを★）')
+MANUAL_PROCEDURE = ('manual.j:222', '§4 (1) 《一般のオブジェクトの作成》 [2] 図形エディタのcreate等により，'
+                    'MENDELネットを作成: its first click, 図形エディタのcreateを★ (§5 :329 ...), '
+                    'after [1] (:221) Top Menuのbindを★')
 TOP_MENU_BIND_AT = (491, 29)
-TOP_PICKS = [(['mouse', 'l', TOP_MENU_BIND_AT[0], TOP_MENU_BIND_AT[1]], 'top_menu')]
+# The graphic editor's `create` (2026-11-28; OURS input).  Step [2]
+# (manual.j:222) "図形エディタのcreate等により，MENDELネットを作成": the graphic
+# editor's title is the BIND line, `BIND clear create flash garnet utility
+# exit` (manual.j:135, :324: every element but a subobject is made "by the
+# BIND window's title commands"), and each recipe of section 5 starts with
+# the same click, "[1] 図形エディタのcreateを★" (:329, :338, :346, :354,
+# :371), before it names what to create.  So the run gives that one click,
+# and stops at the menu it opens (bind_win.esp:15-23, 110-115: the
+# temporary_menu `create` with extern_port, extern_method, port, method,
+# or, state, read by bind_window/2): the item chosen there, its name and
+# its place are the net, the owner's to draw (owner decision 2026-11-28:
+# the owner draws the net in the live view; agents do not choose one).
+# The place: the bind title is a multi-column menu (create_bind_title/6,
+# make_bind_items(normal, ...), mendel_win.esp:556-603) whose inside is
+# (338, 42), 938 x 16 (OBSERVED at the bind step's stop, the stand-in's
+# inside_rectangle/5); in the as_menu stand-in's look (each column its
+# longest item plus one cell each side, test_11's 11-dot cell) "BIND ",
+# "clear" and " " are 77, 77 and 33 dots, so `create` is x 525-612, y
+# 42-57; its centre (569, 50).  Given at the next idle moment after the
+# bind pick, while piping/2's read waits (bind_waits).  It reaches
+# bind_window/2 only since espc compiles equal/2 (compare_name/2,
+# bind_win.esp:447-452; espc.COMPARE_BUILTINS): before, espc refused
+# bind_window/2 and the click was refused
+BIND_CREATE_AT = (569, 50)
+TOP_PICKS = [(['mouse', 'l', TOP_MENU_BIND_AT[0], TOP_MENU_BIND_AT[1]], 'top_menu'),
+             (['mouse', 'l', BIND_CREATE_AT[0], BIND_CREATE_AT[1]], 'bind')]
 
 
 def chain(regs, depth=80):
@@ -367,6 +391,18 @@ def bind_waits(m):
     """The gate of a pick in the bind phase (OURS): the held read of
     piping.esp piping/2 (:25-27) in mendel##piping"""
     return read_waits(m, 'mendel##piping')
+
+
+def bind_menu_waits(m):
+    """A menu of the graphic editor's title is open and its read waits
+    (bind_win.esp bind_window/2, :104-136: show/1, then read/2 of the
+    temporary_menu; the create step's stop, not a gate): a process waits
+    in a stream's get called from mendel##bind_window, under piping/2"""
+    for c in waiting_chains(m):
+        own = [x for x in c if isinstance(x, str) and x.startswith('mendel##')]
+        if own[:3] == ['mendel##bind_window', 'mendel##bind_window', 'mendel##piping']:
+            return True
+    return False
 
 
 GATES = dict(top_menu=top_menu_waits, bind=bind_waits)

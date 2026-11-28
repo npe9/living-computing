@@ -295,6 +295,30 @@ def if_then(t):
     return t
 
 
+def expand_not(t):
+    """`not(G)` (and `\\+ G`) -> `(G, !, fail ; true)`, in every goal
+    position (inside `,`, `;` and `->`), before the disjunctions are
+    numbered, so it is a $or$ of its own in source order.  KNOWN-PLAINTEXT
+    (MENDELS's create step drives, 2026-11-28): kappa2 VOL2.ESP:39-40
+    `:initialize(Obj, ...):- not(:mounted(Obj)), ...` is held as
+    kappa##kappaFLM_LOGICAL_volume initialize/5 calling $or$0/1 @41, whose
+    cells @313-319 are `c4 01 00 02` (try_me_else), `5f 00`, the send
+    mounted/1, `d6` (cut_env_fail), `c0` (trust_me), `f0` (proceed): the
+    goal, `!, fail`, else true (espc emits d5 for `!, fail`, as before).
+    The meaning: negation as failure (TM-388)."""
+    if t[0] == 'cmp' and t[1] in ('not', '\\+') and len(t[2]) == 1:
+        g = expand_not(t[2][0])
+        ln = list(t[3:])                # the not/1's source line, kept
+        return ['cmp', ';', [['cmp', ',', [g, ['cmp', ',', [['atom', '!'] + ln, ['atom', 'fail'] + ln]] + ln]] + ln,
+                             ['atom', 'true'] + ln]] + ln
+    if t[0] == 'cmp' and t[1] in (',', ';', '->') and len(t[2]) == 2:
+        a, b = expand_not(t[2][0]), expand_not(t[2][1])
+        if a is t[2][0] and b is t[2][1]:
+            return t                    # no not/1 inside: the term itself
+        return ['cmp', t[1], [a, b]] + list(t[3:])
+    return t
+
+
 def split_repeat(t):
     """`G1, ..., repeat, Rest` -> `G1, ..., '$repeat'(Rest)`: the goals
     after a `repeat` become a $or$ of one clause whose code begins with the
@@ -767,6 +791,10 @@ BUILTINS = {
     # MENDELS (2026-11-27), KNOWN-PLAINTEXT (kl0_opcodes.tsv row 13:
     # paragraph p_wshell.esp:181; the held microcode names it NUMB?)
     ('number', 1): ('13', ('in',)),
+    # MENDELS's create step drives (2026-11-28), KNOWN-PLAINTEXT
+    # (kl0_opcodes.tsv row 14: kappa hash.esp:145; the held microcode names
+    # it ATMIC?; the name PRINTED, program-e.tex:8916)
+    ('atomic', 1): ('14', ('in',)),
 }
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
@@ -774,6 +802,27 @@ BUILTINS = {
 COMPARE = {'==': ('62', False), '\\==': ('65', False), '<': ('66', False),
            '>': ('66', True), '=<': ('67', True), '>=': ('67', False)}
 UNWITNESSED_GOALS = {'=:=', '=\\=', '@<', '@>', '@=<', '@>=', '=..'}
+# built-ins written by name that are a comparison macro's generated
+# predicate: compiled as that operator.  equal/2 (MENDELS's bind_win.esp
+# compare_name/2, 2026-11-28): PRINTED, program-e.tex:7161 (the
+# collating-sequence table: pattern `X == Y`, predicate for generation
+# `equal(X,Y)`) and overview-e.tex:2808 ("Check whether X and Y are
+# logically equivalent"); KNOWN-PLAINTEXT, kappa##kappaMDM_parse (kappa2
+# KP_MDMPAS.ESP): :1338's `equal(OPE,'\=')`, the last alternative of
+# $or$85/1, is `put r1 '\='; blt 62 00 01` @1072-1073, and :1349's
+# `equal(OPE , '=')` is `put r1 '='; blt 62 02 01` @10bd-10be (row 62's
+# `==`, the first argument first).  In the held test-and-branch form,
+# :786/:790's `equal(OPE,'='),!,` give `blt f0 03 07 09` @bb0/@bbc next to
+# :782's `OPE == 'and',!,` as `blt f2 03 07 09` @ba4 (espc emits no f0/f2)
+COMPARE_BUILTINS = {('equal', 2): '=='}
+# built-ins written by name that are an arithmetic macro: Y = X op 1.
+# increment/2 KNOWN-PLAINTEXT (MENDELS's create step drives, 2026-11-28):
+# kappa2 hash.esp:312 `increment(N,N1)` is held as kappa##pb_hash_stack
+# reenter_one_by_one/6 @241-242 `a2 00 02` (N copied), `blt 45 00 01 00`
+# (add_constant 1, kl0_opcodes.tsv row 45), as espc compiles `N1 = N + 1`.
+# decrement/2: INFERENCE, the mirror (subtract_constant, row 46); no held
+# use compiled (MENDELS extern.esp decrement_type_count/1)
+ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}
 
 
 class Goal:
@@ -2083,6 +2132,14 @@ class ClassCompiler:
         if f in COMPARE and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
             return [Goal('compare', op=f, left=l, right=r, vars=self.vcount([l, r]))]
+        if (f, len(args)) in ARITH_BUILTINS:
+            x, y = classify(args[0], u), classify(args[1], u)
+            r = ('arith', ARITH_BUILTINS[(f, len(args))], x, ('int', 1))
+            return [Goal('unify', left=y, right=r, vars=self.vcount([y, r]))]
+        if (f, len(args)) in COMPARE_BUILTINS:
+            l, r = classify(args[0], u), classify(args[1], u)
+            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,
+                         vars=self.vcount([l, r]))]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             if num_value(args[0]) != 1:
                 raise CompileRefusal('relative_cut_and_fail/1', 'only Level 1 witnessed')
@@ -2211,7 +2268,7 @@ class ClassCompiler:
             unlifted = vals
             vals = [lift(v) for v in vals]
             if body is not None:
-                body = split_repeat(body)
+                body = split_repeat(expand_not(body))
                 self.number_ors(body, '%s/%d.%02x' % (name, len(head_terms), kind))
             # the variables of a lifted head expression are used by its
             # unification after the body, so a disjunction shares them:
@@ -2363,6 +2420,7 @@ class ClassCompiler:
                 vals = [classify(x, u) for x in head]
                 hv = vars_of(head[0])
                 if goals_t is not None:
+                    goals_t = expand_not(goals_t)
                     self.number_ors(goals_t, '%s/1.%02x' % (name, kind))
                 goals = self.goals(goals_t, hv) if goals_t is not None else []
                 pred.clauses.append(Clause(vals, goals))

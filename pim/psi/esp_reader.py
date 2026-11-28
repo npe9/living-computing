@@ -21,6 +21,14 @@ held login files' clause syntax (shell.md §4.2.2) and nothing more:
 read_terms(text) -> [term, ...] with kl0 terms (Atom, int, Str, Var,
 Cons, Vec).  A syntax error raises ValueError.
 
+MENDELS's create step drives (2026-11-28): `$` after an atom's first
+letter is part of the atom (`test$p2` one atom).  INFERENCE: MENDELS
+extern.esp testname/2 (:408-414) reads `"test$"` joined to the name typed
+with string_to_term/2 and goes on only when that reads, so SIMPOS's reader
+read it; the ESP manual's notation table (program-e.tex:237-239) names
+lower-case-initial alphanumerics and gives `$$$$` as a symbolic atom, and
+no system operator is `$` (:7816-7850), so the manual alone would not.
+
 MENDELS (2026-11-27): the infix `::` (200, xfx, OURS priority; not an ESP
 system operator), see INFIX.
 
@@ -40,7 +48,7 @@ TOKEN = re.compile(r'''
  | (?P<qatom>'(?:[^']|'')*')
  | (?P<num>\d+)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
- | (?P<atom>[a-z][A-Za-z0-9_]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
+ | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
  | (?P<end>\.(?=\s|$))
  | (?P<op>:-|:=|::|\#\#)
  | (?P<pre>[:\#])

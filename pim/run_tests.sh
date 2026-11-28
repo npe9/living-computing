@@ -59,6 +59,9 @@ python3 -I psi/test_mendels.py
 echo "=== PSI side: the ESP class census per archive (apps_plan.md E5; the committed table equals a fresh run, about 35 s) ==="
 python3 -I psi/esp_census.py --check
 
+echo "=== PSI side: MENDELS's bind-phase drives (OURS input, quickcheck-style: a fixed net, seeded drives, shrinking), the stops they found pinned ==="
+python3 -I psi/test_mendels_drive.py
+
 echo "=== PSI side: the SIMPOS top level, the debugger's listener starts a held program in a new process (step 3o) ==="
 python3 -I psi/test_boot_route.py
 
