@@ -43,8 +43,8 @@ function Action flagW(FlIx f);
   endcase
 endfunction
 
-// the stop reasons (the codes of PimKl1Pu.bsv)
-function Action stopW(Stop s);
+// the stop reasons (the bits of PimKl1Pu.bsv's Stop)
+function Action stopW(Bit#(8) s);
   case (s)
     1: $write("micro_pc outside the control store");
     2: $write("illegal-instruction trap");
@@ -172,7 +172,10 @@ module mkPimKl1PuTb(Empty);
     let r <- pu.result;
     waiting <= False;
     if (r.stop != 0) begin
-      $write("X %h ", r.upc); stopW(r.stop); $display("");
+      $write("X %h", r.upc);
+      for (Integer i = 0; i < 96; i = i + 1)
+        if (r.stop[i] == 1) begin $write(" #%0d ", i); stopW(fromInteger(i)); $write(";"); end
+      $display("");
     end
     else begin
       $write("W %0d %h r[", r.cycle, r.upc);

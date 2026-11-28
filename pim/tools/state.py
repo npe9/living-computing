@@ -93,11 +93,14 @@ def pu_lines():
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
+    runs = dict((k, v) for k, v in lp.items() if k != 'sweep')
     out += ['', '## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in'
             ' ref/pu/u4_lockstep.py)',
             '- lockstep: %d runs, %d held words matched word for word, stops %s matched'
-            % (len(lp), sum(v[0] for v in lp.values()),
-               ', '.join(sorted(v[2] for v in lp.values() if v[2]))),
+            % (len(runs), sum(v[0] for v in runs.values()),
+               ', '.join(sorted(v[2] for v in runs.values() if v[2]))),
+            '- sweep of the whole WCS (each non-zero word once): %d records and %d stops'
+            ' identical' % lp['sweep'][:2],
             '- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 %d of %d non-zero'
             ' words (%.1f%%), syspsi %d of %d' % (c['img2_run'], c['img2_nz'],
                                                   100.0 * c['img2_run'] / c['img2_nz'],

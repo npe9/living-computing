@@ -1797,16 +1797,27 @@ micro-PC the PU computed itself) is compared as text. Pinned in
 | prio | 17154 | `1d94` CNDF 1, undecided | 37 |
 | ECR probe | 3 | `203a` CCF 1b, not modelled | 2 |
 | append2, PMPF set | 17312 | none | 212 |
+| sweep (every non-zero WCS word once) | 20761 | 2794 stops, ref's reason among the PU's each | 44712 |
+
+The sweep (`u4_lockstep.sweep`) runs each of the 23,555 non-zero WCS
+words but `6c21` once, from a synthetic state (OURS: every register,
+An, IR and flag set, COND and TDAR the S stage's), restored after each
+word: it checks the whitelist on the whole store, not only on the 515
+words the pinned runs reach. A stop matches when the microaddress is the
+same and ref's reason (its message, mapped by `u4_lockstep.REASONS`) is
+among the stop bits the PU set.
 
 The pokes are the harness's: the S stage's set-up (IR, the operand
 registers, MDR / MAR loads, TDAR 'S', COND 'S', the MRP / COL reports),
 the calls' -1 sentinel on the micro stack, the boot's OURS cells and
 flags; none is a value a held word wrote. The boot is about 17,000 of
 each run's words. Injections into a private copy of the Bluespec PU
-(`u4_lockstep.py inject`, OBSERVED in its docstring): SC2F rotate by 4k
-(10 runs FAIL at `204c`), CNDF 5 inverted (8 at `2214`), JMPF a / b
-polarity reversed (10 at `336e`), case_tag_setup column k (5, at `0c0c`
-and `1c65`).
+(`u4_lockstep.py inject`, OBSERVED in its docstring, each also caught by
+the sweep): SC2F rotate by 4k (the boot runs FAIL at `204c`), CNDF 5
+inverted (8 runs at `2214`), JMPF a / b polarity reversed (`336e`),
+case_tag_setup column k (`0c0c`, `1c65`), and the stop path: CNDF 1
+forming False instead of stopping (prio at `1d94`). Select d's EM1 upper
+bound, removed, is not caught (no held word reaches it).
 
 Coverage (`ref/pu/pu_coverage.py`, pinned, shown by `tools/state.py`):
 the pinned ref/pu runs execute 565 of the 18,343 non-zero image-2 words

@@ -37,18 +37,33 @@ Usage: u4_lockstep.py record DIR    (scripts, expected lines, wcs/tgt hex)
        u4_lockstep.py compare DIR SIMOUT
        u4_lockstep.py inject [NAME ...]   (INJECT, into a private copy of bsv/)
 
+The sweep (sweep()): every non-zero word of the WCS once, from a
+synthetic state (OURS), restored after each: 20761 words form a record
+and 2794 stop, all identical to ref/pu's, each stop with ref's reason
+among the PU's (REASONS).  So the whitelist is checked on the whole
+store, not only on the 515 words the pinned runs reach.
+
 Injections into the Bluespec PU, OBSERVED (2026-11-28; the first word
-that differs, in every run that reaches it; the ECR probe's 3 words reach
-none of them):
-  sc2_rotate_4k      10 runs FAIL at 204c (line 3: the boot's SC2F b
-                     immediate a0000000, the parameter base)
-  cnd5_inverted      8 runs FAIL at 2214 (proceed's CNDF 5 foster-parent
-                     test; slice_short and prio stop before it)
-  cjump_ab_reversed  10 runs FAIL at 336e (line 15: the refill's counted
-                     loop, JMPF b)
-  cts_column_k       5 runs FAIL: append2 and append2_pmpf_set at 0c0c
-                     (get_value's case_tag_setup mdr2 7), suspend,
-                     stream and twovar at 1c65
+that differs, in every run that reaches it, and the field that differs;
+the ECR probe's 3 words reach none of them):
+  sc2_rotate_4k      11 runs FAIL: the 10 boot runs at 204c (line 3, YR
+                     0000000a for the SC2F b parameter base a0000000),
+                     the sweep at 0146 (MDR2)
+  cnd5_inverted      9 runs FAIL: 8 at 2214 (c=, proceed's CNDF 5
+                     foster-parent test; slice_short and prio never
+                     reach 2214), the sweep at 0550
+  cjump_ab_reversed  11 runs FAIL: 10 at 336e (n= 336f for 336e, the
+                     refill's counted loop, JMPF b), the sweep at 0100
+  cts_column_k       6 runs FAIL (t=): append2 and append2_pmpf_set at
+                     0c0c (get_value's case_tag_setup mdr2 7), suspend,
+                     stream and twovar at 1c65 (its own set-up), the
+                     sweep at 01de
+  cnd1_no_stop       2 runs FAIL: prio at 1d94 (ref stops, the PU runs
+                     on), the sweep at 0105: the stop path
+  wsel_d_no_upper    NOT caught (UNCAUGHT): no held word selects d with
+                     WRBF clear and EM1 20-3f while EM1 is otherwise
+                     free; the bound is kept as pu.py has it, but no
+                     run discriminates it
 """
 import contextlib
 import io
@@ -62,7 +77,7 @@ import pu as PU  # noqa: E402
 
 M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
-        'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set')
+        'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep')
 # The pinned lockstep table (compare FAILs on any change): run -> (held
 # words matched, stops matched, the upc of the stop, the harness's pokes
 # between held words).  U4a, 2026-11-28: every word of every run matched.
@@ -84,6 +99,9 @@ PINNED = {
     'prio': (17154, 1, '1d94', 37),
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 212),
+    # every non-zero word of the WCS once from a synthetic state (sweep());
+    # 20761 + 2794 = the 23555 non-zero words but 6c21; last stop 7fff
+    'sweep': (20761, 2794, '7fff', 44712),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (u3_goals'
 # runs only; pu_coverage.COVERAGE_PINNED counts check_pu and u2_append too)
@@ -104,6 +122,68 @@ FLAGS = sorted(set(PU.FLAG_CONDS.values()) | {n for n, _ in PU.MCF_FLAG_OPS.valu
                | {n for d in PU.SUSP_FLAG_OPS.values() for n, _ in d.values()}
                | {n for n, _ in PU.MCF_SUB_FLAGS.values()})
 FLAG_ID = {n: i for i, n in enumerate(FLAGS)}
+
+
+# pu.py's Unmodelled messages -> the Bluespec PU's stop-reason bit
+# (PimKl1Pu.bsv Stop, PimKl1PuTb.bsv stopW).  A STOP matches when the
+# upc is the same and ref's reason is among the bits the PU set; a
+# message with no row here FAILs.  First match wins.
+REASONS = [
+    (r'micro_pc outside the control store', 1), (r'illegal-instruction trap', 2),
+    (r'zero microinstruction', 3), (r'DBGF set', 4),
+    (r'select d \(WRBF\) with EM1', 20), (r'select d \(WRBF clear\) with EM1', 21),
+    (r'select c \(\+\+ rfar\) read with RFAR unset', 23),
+    (r'read of A[0-9a-f]+ \(\+\+ rfar\), never set', 25),
+    (r'read of [RWA][0-9a-f]+, never set', 26), (r'SC2F 1: no instruction in IR', 28),
+    (r'SC2F e with EM2', 29), (r'SD1F and SD2F load one register', 30),
+    (r'ALU constant: EM1 and EM2 both in use', 31),
+    (r'ALU input from a read of memory never written', 32), (r'ALU input never set', 33),
+    (r'MRB \w+ with a TGIF stamp', 34), (r'ALU operation ', 35),
+    (r'case_tag_setup in a JMPF', 40), (r'case_tag_setup on ', 41), (r'no set_alf latch', 42),
+    (r'lc condition with R03', 43), (r'dereference set-up with no ALU input', 44),
+    (r'dereference set-up on a value the harness', 45),
+    (r'dereference set-up EM1 .* takes the', 46), (r'flag \w+, value not given', 47),
+    (r'TGT column or condition UNKNOWN', 48), (r'CNDF 1 \(condition not known\)', 50),
+    (r'CNDF [0-9a-f] \(condition not known\)', 49),
+    (r'CNDF [9bd] with no ALU input', 51), (r'CNDF 5 with no ALU operation', 52),
+    (r'CNDF 7 EM1 [0-9a-f]+ with no ALU operation', 53), (r'\(lt\) without a subtract', 54),
+    (r'CNDF 7 EM1 29 with no ALU input', 55), (r'\(overflow\) without an add', 56),
+    (r'CNDF 7 EM1 [0-9a-f]+ \(condition UNKNOWN\)', 57),
+    (r'CNDF [0-9a-f] with no S1-bus value', 58), (r'CNDF f with no ALU input', 59),
+    (r'ADF 3$', 60), (r'ADF and a bus load one register', 61),
+    (r'DSTF c \(\+\+ rfar\) with RFAR unset', 62), (r'MCF set_alf with no ALU', 64),
+    (r'MCF -- lc with R03', 65), (r'MCF with EM1', 66), (r'MCF 20 with R02', 67),
+    (r'CCF [0-9a-f]+ \(rassy .*\): not modelled', 70), (r'CCF: MAR[12] never set', 71),
+    (r'CCF: MAR[12] holds a value the harness does not know', 72),
+    (r'CCF: write of ', 74), (r'read data and a load meet', 75),
+    (r'JMPF 2 case_branch without a set-up', 80), (r'JMPF 2 case_branch base', 81),
+    (r'JMPF [89df] conditional (goto|call) with no usable condition', 82),
+    (r'JMPF [0-9a-f] \(bit 26 with this kind not decided\)', 83),
+    (r'JMPF 1 EM 7fff', 84),
+    (r'JMPF [0-9a-f] conditional (with no condition|tests)', 85),
+    (r'JMPF 3 case_branch without a set-up in the word before', 86),
+    (r'JMPF 3 (case_branch base .* overlaps|TGT byte)', 87),
+    (r'JMPF 1 EM bit 2: multiway', 88), (r'JMPF 1 \w+\? ', 89),
+    (r'JMPF 1 \w+ with EM bit 0', 90), (r'conditional \w+ \(not decided\)', 91),
+    (r'return with an empty micro stack', 92), (r'\+\+ rfar read twice', 94),
+]
+
+
+def reason_bit(msg):
+    import re
+    for rx, b in REASONS:
+        if re.search(rx, msg):
+            return b
+    return None
+
+
+def stop_match(e, g):
+    """ref's 'X upc message' against the bench's 'X upc #n text; ...'."""
+    if g[:2] != 'X ' or e.split()[1] != g.split()[1]:
+        return False
+    b = reason_bit(e[7:])
+    bits = set(int(t[1:]) for t in g.split() if t[:1] == '#' and t[1:].isdigit())
+    return b is not None and b in bits
 
 
 class Bad(Exception):
@@ -245,6 +325,7 @@ class Rec:
         self.pokes = 0          # pokes between held words (the harness's)
         self.init = 0           # pokes before the first word (initial state)
         self.kinds = {}         # the pokes between held words, by kind
+        self.errs = []          # words ref/pu fails on with a Python error (not played)
         self.next = None        # the previous committed word's next
         self.mem = p.mem
 
@@ -340,6 +421,13 @@ def install():
             r.expect.append('X %04x %s' % (upc & 0xffff, e))
             r.next = None
             raise
+        except Exception as e:
+            # ref/pu itself fails (a Python error, not a stop: the sweep's
+            # synthetic state only): the word is not played
+            r.words.pop()
+            r.errs.append('%04x %s: %s' % (upc & 0xffff, type(e).__name__, e))
+            r.next = None
+            raise
         r.pending = c
         return c
 
@@ -376,10 +464,54 @@ def record():
     U3.run = run
     with contextlib.redirect_stdout(io.StringIO()):
         U3.main(['u3_goals.py'])
+    sweep()
     got = [r.label for r in RECS]
     if tuple(got) != RUNS:
         raise Bad('PU instances %s, expected one per run %s' % (got, RUNS))
     return RECS
+
+
+def sweep_state(p):
+    """The sweep's synthetic state (OURS): every register, work register,
+    An, IR and flag set to a distinct value, COND and TDAR the S stage's,
+    one return address on the micro stack."""
+    for n in range(32):
+        p.r[n] = ((5 * n + 3) & 63, 0x10 + n)     # R06 (rfar) under the bench's 64 An
+        p.w[n] = ((7 * n + 1) & 63, 0x80 + n)
+    for n in range(64):
+        p.an[n] = ((3 * n + 2) & 63, 0x100 + n)
+    for k, (t, v) in zip(WR_ORDER, ((0x04, 0x11), (0x06, 0x12), (0x02, 0x13), (0x08, 0x14),
+                                    (0x00, 0x20), (0x06, 0x30))):
+        p.wr[k] = (t, v)
+    p.ir = (0x23, 0x7b010203)
+    for f in FLAGS:
+        p.flags[f] = False
+    p.cond, p.cond_cycle = True, 'S'
+    p.tdar = ('S', 4)
+    p.mstk[:] = [0x100]
+
+
+def sweep():
+    """Every non-zero word of the WCS once, from sweep_state, the state
+    restored after each (the restores are pokes): the Bluespec PU must
+    form the same record or stop at the same words as ref/pu, so its
+    whitelist is checked on the 97 % of the store no pinned run reaches."""
+    LABEL[0] = 'sweep'
+    p = PU.PU()
+    sweep_state(p)
+    for upc, x in enumerate(p.img):
+        if not x or upc == PU.TRAP_ILLEGAL:
+            continue
+        n0 = len(p.cycles)
+        try:
+            p.step(upc)
+        except Exception:
+            pass
+        for c in p.cycles[n0:]:
+            for a, _v in c['mem_writes']:
+                del p.mem[a]
+        sweep_state(p)
+    LABEL[0] = '?'
 
 
 def write(d):
@@ -414,6 +546,10 @@ def write(d):
           ', '.join('%s %d words %d pokes' % (r.label, sum(1 for e in r.expect if e[0] == 'W'),
                                               r.pokes) for r in recs)))
     print('(pokes: script words between held words; initial-state words apart)')
+    for r in recs:
+        if r.errs:
+            print('%s: %d words not played (ref/pu raises a Python error): %s'
+                  % (r.label, len(r.errs), '; '.join(r.errs[:5])))
 
 
 def compare(d, simout):
@@ -438,13 +574,14 @@ def compare(d, simout):
         stop, why = None, None
         for k, e in enumerate(ref):
             g = got[k] if k < len(got) else '(nothing)'
-            if e[:2] == 'X ' and g[:2] == 'X ' and e.split()[1] == g.split()[1]:
+            if e[:2] == 'X ' and stop_match(e, g):
                 stop = (e.split()[1], e[7:], g[7:])
                 continue
             if e != g:
                 why = (k, e, g)
                 break
-            ex.add(int(e.split()[2], 16))
+            if name != 'sweep':
+                ex.add(int(e.split()[2], 16))
         if why is None and len(got) > len(ref):
             why = (len(ref), '(end of ref)', got[len(ref)])
         words = sum(1 for e in ref if e[:2] == 'W ')
@@ -465,7 +602,8 @@ def compare(d, simout):
             print('FAIL lockstep %s moved: %s, pinned %s' % (name, got_pin, PINNED.get(name)))
     cov = dict(img2_run=len([u for u in ex if u < 0x6800]),
                psi_run=len([u for u in ex if u >= 0x6800]))
-    print('Bluespec PU in lockstep: image 2: %d distinct words executed, syspsi: %d'
+    print('Bluespec PU in lockstep on the pinned runs: image 2: %d distinct words executed,'
+          ' syspsi: %d'
           % (cov['img2_run'], cov['psi_run']))
     if not bad and cov != BSV_COVERAGE_PINNED:
         bad += 1
@@ -490,7 +628,16 @@ INJECT = {
     # case_tag_setup's TGT column k instead of 7 - k
     'cts_column_k': ('PimKl1Pu.bsv', "Bit#(3) col = 7 - truncate((em1 - 'h30) >> 1);",
                      "Bit#(3) col = truncate((em1 - 'h30) >> 1);"),
+    # the stop path: CNDF 1 (undecided) forms False instead of stopping
+    'cnd1_no_stop': ('PimKl1Pu.bsv', 'else if (cnd == 1) s = s | sb(50);',
+                     'else if (cnd == 1) c = CFalse;'),
+    # select d (WRBF clear) without its upper bound EM1 <= 1f
+    'wsel_d_no_upper': ('PimKl1Pu.bsv', "fEM1(x) < 'h10 || fEM1(x) > 'h1f || em1OtherField(x)",
+                        "fEM1(x) < 'h10 || em1OtherField(x)"),
 }
+
+
+UNCAUGHT = {'wsel_d_no_upper'}
 
 
 def inject(name):
@@ -512,13 +659,17 @@ def inject(name):
                PU_LOCKSTEP_OBJ=os.path.join(tmp, 'obj'))
     r = subprocess.run([os.path.join(pim, 'bsv', 'run_pu_lockstep.sh')], env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
-    fails = [ln for ln in r.stdout.splitlines() if ln.startswith('FAIL')]
+    lines = r.stdout.splitlines()
+    fails = [ln for ln in lines if ln.startswith('FAIL')]
+    shown = [ln for i, ln in enumerate(lines) if ln.startswith('FAIL') or
+             (ln.startswith('  ') and i and (lines[i - 1].startswith('FAIL')
+                                             or lines[i - 2].startswith('FAIL')))]
     shutil.rmtree(tmp)
     print('injection %s: %s' % (name, 'caught, %d run(s) FAIL' % len(fails) if fails
                                  else 'NOT caught'))
-    for ln in fails:
-        print('  ' + ln)
-    return 0 if fails else 1
+    for ln in shown:
+        print('  ' + ln[:240])
+    return 0 if bool(fails) != (name in UNCAUGHT) else 1
 
 
 def main(argv):

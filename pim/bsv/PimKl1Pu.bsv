@@ -71,7 +71,12 @@ FlIx fCGCF = 0; FlIx fCOL = 1; FlIx fMRP = 2; FlIx fPMPF = 3; FlIx fSUSPF = 4; F
 FlIx fInterrupt = 6; FlIx fInterruptAll = 7; FlIx fSlit = 8; FlIx fSw00 = 9; FlIx fSw01 = 10;
 FlIx fSw02 = 11; FlIx fTrcmd = 12;
 
-typedef Bit#(8) Stop;           // 0: none; the reasons are stopText's
+// the stop reasons met in a word, one bit each (bsv/PimKl1PuTb.bsv's
+// stopW names them; ref/pu/u4_lockstep.REASONS maps pu.py's messages to
+// them): a set, not a first-wins code, so that no stop test depends on
+// another (bsc's transform of a chained priority code is exponential)
+typedef Bit#(96) Stop;
+function Stop sb(Integer n) = 1 << n;
 
 typedef struct {
   Bit#(32) cycle; Bit#(16) upc;
@@ -334,19 +339,19 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Stop s = 0; RN f = NR; Bit#(8) n = zeroExtend(sel);
     if (fWRB(x)) begin
       if (sel == 'hd) begin                  // RULES['wsel_d_em1']: R(10 | EM1)
-        if (fEM1(x) > 'hf || em1OtherUse(x)) s = 20;
+        if (fEM1(x) > 'hf || em1OtherUse(x)) s = s | sb(20);
         n = 'h10 | zeroExtend(fEM1(x));
       end
       else if (sel < 'h10) f = NR;           // RULES['wrbf_low_r']
       else f = NW;
     end
     else if (sel == 'hd) begin               // RULES['wsel_d_w_em1']: W(EM1)
-      if (fEM1(x) < 'h10 || em1OtherField(x)) s = 21;
+      if (fEM1(x) < 'h10 || fEM1(x) > 'h1f || em1OtherField(x)) s = s | sb(21);
       f = NW; n = zeroExtend(fEM1(x));
     end
     else if (sel >= 8 && sel <= 'hb) begin   // RULES['opd_fields']: A[op / x / y / z]
       f = NA;
-      if (ir.k != KVal) s = 22;
+      if (ir.k != KVal) s = s | sb(22);
       Bit#(32) i = ir.v;
       n = case (sel) 8: zeroExtend(i[28:24]); 9: i[23:16]; 'ha: i[15:8]; default: i[7:0]; endcase;
     end
@@ -375,9 +380,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     end
     else if (sel == 'hc && !fWRB(x)) begin     // RULES['src_c_rfar']: A[rfar], RFAR stepped
       PV rf = rr[6];
-      if (rf.k == KNone || rf.k == KStale) r.stop = 23;
-      else if (rf.k != KVal) r.stop = 24;
-      else if (rf.v >= 64 || an[rf.v[5:0]].k == KNone) r.stop = 25;
+      if (rf.k == KNone || rf.k == KStale) r.stop = r.stop | sb(23);
+      else if (rf.k != KVal) r.stop = r.stop | sb(24);
+      else if (rf.v >= 64 || an[rf.v[5:0]].k == KNone) r.stop = r.stop | sb(25);
       else begin
         r.v = an[rf.v[5:0]];
         r.log = tagged Valid RdE { n: NA, i: rf.v[7:0], v: r.v };
@@ -389,7 +394,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (s != 0) r.stop = s;
       else begin
         PV v = regRead(f, n);
-        if (v.k == KNone) r.stop = 26;      // read of a register never set
+        if (v.k == KNone) r.stop = r.stop | sb(26);      // read of a register never set
         r.v = v;
         r.log = tagged Valid RdE { n: f, i: n, v: v };
       end
@@ -421,7 +426,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       o.s1 = tagged Valid r.v;
       PV v = r.v;
       if (fTGI(x)[0] == 1 && v.k != KStale) begin
-        if (v.k != KVal) o.stop = 27;
+        if (v.k != KVal) o.stop = o.stop | sb(27);
         v = PV { k: v.k, tag: stampTag(x), v: v.v };
       end
       if (sd1 == 2) begin o.nw = setW(o.nw, wMDR1, v); o.nw = setW(o.nw, wMAR1, v); end  // RULES['sd1_pairs']
@@ -440,14 +445,14 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV v = pv(0, 0); Stop s = 0;
       if (sc2 >= 8 && sc2 <= 'hc) v = pv(0, sc2Imm(x));                       // RULES['sc2_imm']
       else if (sc2 == 1) begin                                                // RULES['sc2f1_ir']
-        if (ir.k != KVal) s = 28;
+        if (ir.k != KVal) s = s | sb(28);
         v = pv(0, extIr(ir.v, fEM2(x)[3:0]));
         o.reads = addRd(o.reads, tagged Valid RdE { n: NIR, i: 0, v: v });
       end
       else if (sc2 == 'he && fWRB(x)) begin                                   // RULES['sc2_e_em2']
         Bit#(5) n = {1'b1, fEM2(x)[3:0]};
-        if (em2Busy(x) || fEM2(x) > 'hf) s = 29;
-        else if (rr[n].k == KNone) s = 26;
+        if (em2Busy(x) || fEM2(x) > 'hf) s = s | sb(29);
+        else if (rr[n].k == KNone) s = s | sb(26);
         v = rr[n];
         o.reads = addRd(o.reads, tagged Valid RdE { n: NR, i: zeroExtend(n), v: v });
       end
@@ -456,9 +461,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         s = r.stop; v = r.v; o.reads = addRd(o.reads, r.log); o.rfar = addStep(o.rfar, r.step);
       end
       WrIx d = sd2 == 1 ? wYR : sd2 == 2 ? wMDR1 : wMDR2;
-      if (isValid(o.nw[d])) s = 30;
+      if (isValid(o.nw[d])) s = s | sb(30);
       o.nw = setW(o.nw, d, v);
-      if (s != 0) o.stop = s;
+      o.stop = o.stop | s;
     end
     return o;
   endfunction
@@ -478,11 +483,11 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     function PV regOf(Bit#(3) c) = wr[c];
     if (as1 == 2) begin
       WrIx c = case (as2) 0: wMDR1; 1: wMDR2; 2: wMAR1; default: wMAR2; endcase;
-      a = wr[c]; b = k; tagA = True; if (kErr) s = 31;
+      a = wr[c]; b = k; tagA = True; if (kErr) s = s | sb(31);
     end
     else if (as1 == 3) begin
-      if (as2 == 0) begin a = pv(0, 0); b = k; tagA = False; if (kErr) s = 31; end
-      else if (as2 == 1) begin a = wr[wXR]; b = k; tagA = True; if (kErr) s = 31; end
+      if (as2 == 0) begin a = pv(0, 0); b = k; tagA = False; if (kErr) s = s | sb(31); end
+      else if (as2 == 1) begin a = wr[wXR]; b = k; tagA = True; if (kErr) s = s | sb(31); end
       else begin a = wr[as2 == 2 ? wMAR1 : wMAR2]; b = wr[wXR]; tagA = True; end  // RULES['as1f3_mar_xr']
     end
     else begin
@@ -493,8 +498,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     PV res = pv(0, 0);
     Maybe#(PV) as1s = Invalid;
     Maybe#(AluSeen) seen = Invalid;
-    if (a.k == KPoison || b.k == KPoison) s = 32;   // ALU input from a read of memory never written
-    else if (a.k == KNone || b.k == KNone) s = 33;       // ALU input never set
+    if (a.k == KPoison || b.k == KPoison) s = s | sb(32);   // ALU input from a read of memory never written
+    else if (a.k == KNone || b.k == KNone) s = s | sb(33);       // ALU input never set
     else if (a.k == KStale || b.k == KStale) begin
       as1s = tagged Valid a; seen = tagged Valid AluSeen { a: a, b: b, v: pvStale }; res = pvStale;
     end
@@ -506,7 +511,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       Bit#(32) av = a.v; Bit#(32) bv = b.v;
       if (mrbOff || mrbOn) begin
         seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, av) };
-        if (fTGI(x)[1] == 1) s = 34;
+        if (fTGI(x)[1] == 1) s = s | sb(34);
         res = pv(mrbOff ? (a.tag & ~1) : (a.tag | 1), av);
       end
       else begin
@@ -525,8 +530,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           13: v = ror32(av, 0 - bv[4:0]);                // (32 - b) & 31: RULES['alu_rotate']: rotate left
           12: if (upc == 'h4d3d || upc == 'h4c28 || upc == 'h219c || upc == 'h2093)
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
-              else s = 35;
-          default: s = 35;                                // ALU operation not modelled
+              else s = s | sb(35);
+          default: s = s | sb(35);                                // ALU operation not modelled
         endcase
         seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, v) };
         Bit#(8) t = tagA ? a.tag : b.tag;
@@ -550,16 +555,16 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Bool aluStale = isValid(as1s) && validValue(as1s).k == KStale
                     || isValid(seen) && validValue(seen).v.k == KStale;
     if (cnd == 7 && em1 >= 'h30 && free) begin              // CASE_TAG_SETUP
-      if (jk(x) == 5 || fJMP(x) == 9 || fJMP(x) == 'hd) s = 40;
+      if (jk(x) == 5 || fJMP(x) == 9 || fJMP(x) == 'hd) s = s | sb(40);
       PV src = em1[0] == 0 ? wr[wMDR1] : wr[wMDR2];
-      if (src.k != KVal) s = 41;
+      if (src.k != KVal) s = s | sb(41);
       Bit#(3) col = 7 - truncate((em1 - 'h30) >> 1);
       tNew.b = tgt.sub({col, src.tag[5:0]});
       t = tNew;
     end
     else if (cnd == 7 && free && em1 <= 8) begin             // ALF_CONDS on the set_alf latch
       formed = True;
-      if (alf.k == ANone) s = 42;
+      if (alf.k == ANone) s = s | sb(42);
       else if (alf.k == APoison) c = CPoison;
       else if (alf.a.k == KStale || alf.b.k == KStale || alf.v.k == KStale) c = CStale;
       else if (em1 == 0) c = cvOf(alf.v.v == 0);              // alf_zero
@@ -569,17 +574,17 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     else if ((cnd == 7 && free && em1 == 'h0d) || (cnd == 6 && free)) begin   // lc_zero / lc_one
       formed = True;                                          // (RULES['lc_ops'] 'old')
       PV lc = rr[3];
-      if (lc.k == KNone || lc.k == KStale) s = 43;
-      else if (lc.k != KVal) s = 43;
+      if (lc.k == KNone || lc.k == KStale) s = s | sb(43);
+      else if (lc.k != KVal) s = s | sb(43);
       c = cvOf(lc.v == (cnd == 6 ? 1 : 0));
     end
     else if (cnd == 7 && jk(x) == 0 && em1 == 'h2d) begin    // DEREF_SETUP, code 'other' only
-      if (!isValid(as1s)) s = 44;
+      if (!isValid(as1s)) s = s | sb(44);
       else begin
         PV a = validValue(as1s);
-        if (a.k == KStale) s = 45;
+        if (a.k == KStale) s = s | sb(45);
         Bit#(6) tg = a.tag[5:0]; Bit#(6) imm = fEM2(x);
-        if ((tg & ~1) == 6 || (tg & ~1) == (imm & ~1)) s = 46;   // ref / imm rows: read, not run
+        if ((tg & ~1) == 6 || (tg & ~1) == (imm & ~1)) s = s | sb(46);   // ref / imm rows: read, not run
       end
       tNew.b = 4;                                             // code 1 << DEREF_SHIFT
       t = tNew;
@@ -599,49 +604,49 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         'h12: fSw02; 'h1a: fPMPF; 'h13: fCGCF; 'h14: fSUSPF; 'h20: fInterrupt; 'h23: fCsbrk;
         default: fTrcmd; endcase;
       formed = True;
-      if (!isValid(flags[f])) s = 47;
+      if (!isValid(flags[f])) s = s | sb(47);
       c = cvOf(fromMaybe(False, flags[f]));
     end
-    else if (cnd == 7 && jk(x) == 0 && em1 != 9 && em1 != 'ha && em1 != 'h29) s = 48;
+    else if (cnd == 7 && jk(x) == 0 && em1 != 9 && em1 != 'ha && em1 != 'h29) s = s | sb(48);
     else if (cnd != 0 && free) begin                          // COND_RULES
       formed = True;
       AluSeen al = fromMaybe(?, seen);
       PV a = fromMaybe(pvNone, as1s);
-      if (cnd == 4) s = 49;                                   // no rule
-      else if (cnd == 1) s = 50;                              // RULES['cnd1_carry'] None: undecided
-      else if (aluStale) c = CStale;
+      if (cnd == 4) s = s | sb(49);                                   // no rule
+      else if (aluStale) c = CStale;                          // before the rule, as evaluate
+      else if (cnd == 1) s = s | sb(50);                              // RULES['cnd1_carry'] None: undecided
       else case (cnd)
         9, 'hb, 'hd: begin                                    // tag of the AS1 input == EM1 / EM2
-          if (!isValid(as1s)) s = 51;
+          if (!isValid(as1s)) s = s | sb(51);
           Bit#(8) e = zeroExtend(cnd == 'hb ? fEM2(x) : fEM1(x));
           c = cvOf(cnd == 'hd ? ((a.tag & 62) == (e & 62)) : a.tag == e);
         end
         5: begin                                              // the ALU result is zero
-          if (!isValid(seen)) s = 52;
+          if (!isValid(seen)) s = s | sb(52);
           c = cvOf(al.v.v == 0);
         end
         2: c = isValid(seen) ? cvOf(al.v.v == 0) : CTrue;      // RULES['cnd2_zero'], 'cnd_noalu_poison'
         3: c = isValid(seen) ? cvOf(al.v.v[31] == 1) : CFalse; // RULES['cnd3_sign']
         7: begin                                              // _cnd7
-          if (!isValid(seen)) s = 53;
+          if (!isValid(seen)) s = s | sb(53);
           else if (em1 == 'ha) begin
-            if (fALF(x) != 1) s = 54;
+            if (fALF(x) != 1) s = s | sb(54);
             c = cvOf(signedLT(al.a.v, al.b.v));
           end
           else if (em1 == 'h29) begin                         // RULES['em1_29_mrb'] 'on'
-            if (al.a.k != KVal) s = 55;
+            if (al.a.k != KVal) s = s | sb(55);
             c = cvOf(al.a.tag[0] == 1);
           end
           else if (em1 == 9) begin
-            if (fALF(x) > 1) s = 56;
+            if (fALF(x) > 1) s = s | sb(56);
             Bit#(34) sa = signExtend(al.a.v); Bit#(34) sb = signExtend(al.b.v);
             Bit#(34) r = fALF(x) == 0 ? sa + sb : sa - sb;
             c = cvOf(r != signExtend(r[31:0]));
           end
-          else s = 57;
+          else s = s | sb(57);
         end
         8, 'ha, 'hc, 'he: begin                               // on the S1-bus value
-          if (!isValid(s1) || s1v.k == KPoison || s1v.k == KNone) s = 58;
+          if (!isValid(s1) || s1v.k == KPoison || s1v.k == KNone) s = s | sb(58);
           else if (s1v.k == KStale) c = CStale;
           else if (cnd == 'he) begin                          // RULES['cndf_ef_upper'] 'em1'
             Bit#(3) sh = 2 + zeroExtend(em1[1:0]);
@@ -654,11 +659,11 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           end
         end
         'hf: begin                                            // on the AS1 input
-          if (!isValid(as1s) || a.k != KVal) s = 59;
+          if (!isValid(as1s) || a.k != KVal) s = s | sb(59);
           Bit#(3) sh = 2 + zeroExtend(em1[1:0]);
           c = cvOf((a.tag[5:0] >> sh) == (em1 >> sh));
         end
-        default: s = 49;
+        default: s = s | sb(49);
       endcase
     end
     return tuple4(s, c, formed, t);
@@ -667,10 +672,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   rule doFetch (st == Fetch);
     MW x = wcs.sub(truncate(upc));
     Stop s = 0;
-    if (upc[15] == 1) s = 1;                    // outside the control store
-    else if (upc == 'h6c21) s = 2;              // TRAP_ILLEGAL
-    else if (x == 0) s = 3;                     // zero microinstruction
-    else if (fDBG(x)) s = 4;
+    if (upc[15] == 1) s = s | sb(1);                    // outside the control store
+    else if (upc == 'h6c21) s = s | sb(2);              // TRAP_ILLEGAL
+    else if (x == 0) s = s | sb(3);                     // zero microinstruction
+    else if (fDBG(x)) s = s | sb(4);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin xw <= x; st <= Ph1; end
   endrule
@@ -696,23 +701,23 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       s = as; as1s = a1; seen = sn;
       if (dst == 2) nw = setW(nw, wYR, res);                   // RULES['adf2'] 'yr'
       else if (dst != 0) begin
-        if (dst == 3) s = 60;                           // ADF 3
-        if (isValid(nw[dst])) s = 61;
+        if (dst == 3) s = s | sb(60);                           // ADF 3
+        if (isValid(nw[dst])) s = s | sb(61);
         nw = setW(nw, dst, res);
       end
       if (d != 0) begin
         if (d == 'hc && !fWRB(x)) begin                           // RULES['dstf_c_rfar']
           PV rf = rr[6];
-          if ((rf.k == KNone || rf.k == KStale)) s = 62;
-          if (rf.k == KVal && rf.v >= 64) s = 63;      // bench: An index over 63
+          if ((rf.k == KNone || rf.k == KStale)) s = s | sb(62);
+          if (rf.k == KVal && rf.v >= 64) s = s | sb(63);      // bench: An index over 63
           regw = addW(regw, RdE { n: NA, i: rf.v[7:0], v: res });
           regw = addW(regw, RdE { n: NR, i: 6, v: pv(rf.tag, rf.v + 1) });
           r6w = True;
         end
         else begin
           match {.ss, .f, .n} = selName(x, d);
-          if (ss != 0) s = ss;
-          if (f == NA && n >= 64) s = 63;
+          s = s | ss;
+          if (f == NA && n >= 64) s = s | sb(63);
           regw = addW(regw, RdE { n: f, i: n, v: res });
           if (f == NR && n == 6) r6w = True;
         end
@@ -734,14 +739,14 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           mcf = tagged Valid me1;
         end
         'h01: begin                                              // set_alf
-          if (!isValid(seen)) s = 64;
+          if (!isValid(seen)) s = s | sb(64);
           let sn = validValue(seen);
           alfN = Alf { k: ALatch, a: sn.a, b: sn.b, v: sn.v };
           mcf = tagged Valid me1;
         end
         'h10: begin                                              // -- lc (RULES['lc_ops'])
           PV lc = rr[3];
-          if (lc.k != KVal) s = 65;
+          if (lc.k != KVal) s = s | sb(65);
           regw = addW(regw, RdE { n: NR, i: 3, v: pv(lc.tag, lc.v - 1) });
           mcf = tagged Valid me1;
         end
@@ -751,15 +756,15 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           end
           else if (sub == 2 || (me1 == 2 && sub == 4))          // MCF_SUB: rf_lock / unlock, f_jump
             mcf = tagged Valid me1;
-          else s = 66;
+          else s = s | sb(66);
         end
         'h20: begin                                              // ++ gr (RULES['mcf_20_sp'])
           PV gr = rr[2];
-          if (gr.k != KVal) s = 67;
+          if (gr.k != KVal) s = s | sb(67);
           regw = addW(regw, RdE { n: NR, i: 2, v: pv(gr.tag, gr.v + 1) });
         end
         'h08: mcf = tagged Valid me1;                            // pipeline_cancel, recorded only
-        default: s = 66;                             // MCF not modelled
+        default: s = s | sb(66);                             // MCF not modelled
       endcase
     end
     // memory (RULES['ccf_rassy'], pu.CCF_RASSY)
@@ -780,21 +785,21 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (!isValid(nw[wMDR2])) nw = setW(nw, wMDR2, pvStale);
       end
       else if (ccf == 'h04) begin end                             // wait
-      else s = 70;                                    // CCF not modelled
+      else s = s | sb(70);                                    // CCF not modelled
     end
     PV ma = wr[mar];
     Bit#(32) addr = ma.v;
     Maybe#(Tuple2#(Bit#(32), PV)) memw = Invalid;
     if (rd || wrt) begin
-      if (ma.k == KNone) s = 71;
-      if (ma.k == KStale) s = 72;
-      if (ma.k != KVal) s = 73;
+      if (ma.k == KNone) s = s | sb(71);
+      if (ma.k == KStale) s = s | sb(72);
+      if (ma.k != KVal) s = s | sb(73);
       if (wrt) begin
         PV dt = wr[mdr];                                          // RULES['write_old_mdr']
-        if (dt.k != KVal) s = 74;
+        if (dt.k != KVal) s = s | sb(74);
         memw = tagged Valid tuple2(addr, dt);
       end
-      if (rd && isValid(nw[mdr])) s = 75;
+      if (rd && isValid(nw[mdr])) s = s | sb(75);
       if (step && !isValid(nw[mar])) nw = setW(nw, mar, pv(ma.tag, addr + 1));  // RULES['ccf_load_over_step']
     end
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
@@ -813,7 +818,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     let regw = q.regw;
     // the condition, from the old state
     match {.cs, .condN, .formed, .tdarN} = condition(x, o.s1, q.as1s, q.seen);
-    if (cs != 0) s = cs;
+    s = s | cs;
     CCyc ccN = formed ? CCyc { k: TE, cyc: cycle } : condCyc;
     // sequencing (mekbn.flow, then evaluate's overrides)
     let j = jk(x); let jf = fJMP(x); let em = fEM(x); let cnd = fCND(x); let em1 = fEM1(x);
@@ -838,23 +843,23 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Bool prevT = cond == CTrue;
     if (isJ2) begin                                               // RULES['jmpf2_case'] 'signed'
       Bit#(16) base = upc + sgn4(fEM3(x));
-      if (tdarN.k == TNone || (tdarN.k == TE && tdarN.cyc != cycle - 1)) begin s = 80; end
-      else if ((base[3:0] & tdarN.b[3:0]) != 0 || tdarN.b > 15) begin s = 81; end
+      if (tdarN.k == TNone || (tdarN.k == TE && tdarN.cyc != cycle - 1)) begin s = s | sb(80); end
+      else if ((base[3:0] & tdarN.b[3:0]) != 0 || tdarN.b > 15) begin s = s | sb(81); end
       kind = 1; target = base | zeroExtend(tdarN.b); conditional = False;
     end
     if (jf == 8 && cnd == 7 && em1 == 'h2d) begin end             // RULES['jmpf8_setup']
     else if (jf == 9) begin                                       // RULES['jmpf9_call_if'], jmpf9_vlong
-      if (!prevOk) s = 82;
+      if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 2; target = em; end else kind = 0;
       conditional = False;
     end
     else if (jf == 'hd) begin                                     // RULES['jmpf_d_call_ifnot']
-      if (!prevOk) s = 82;
+      if (!prevOk) s = s | sb(82);
       if (prevT) kind = 0; else begin kind = 2; target = em; end
       conditional = False;
     end
     else if (jf == 'hf) begin                                     // RULES['jmpf_f_call_ifnot']
-      if (!prevOk) s = 82;
+      if (!prevOk) s = s | sb(82);
       if (prevT) kind = 0; else begin kind = 2; target = pgT; end
       conditional = False;
     end
@@ -862,23 +867,23 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)))) begin
-      if (!prevOk) s = 82;
+      if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 1; target = upc + sgn4(fEM3(x)); end else kind = 0;
       conditional = False;
     end
-    else if (jf == 8) s = 83;
-    if (j == 1 && em == 'h7fff) s = 84;                 // SPECIAL_EM
+    else if (jf == 8) s = s | sb(83);
+    if (j == 1 && em == 'h7fff) s = s | sb(84);                 // SPECIAL_EM
     Maybe#(Bool) cj = Invalid;
     if (kind == 5 || (jf[3] == 1 && (j == 3 || j == 4 || j == 6))) begin   // RULES['cjump_time'] 'prev'
-      if (!prevOk) s = 85;
+      if (!prevOk) s = s | sb(85);
       Bool on = jf == 'hb || jf == 'ha;                           // CJUMP_TAKEN_ON
       cj = tagged Valid (prevT == on);
     end
     if (jf == 3) begin                                            // case_branch
       if (tdarN.k == TS) begin end                                // RULES['jmpf3_s_tdar']
       else if (tdarN.k == TNone || !(tdarN.cyc == cycle - 1
-               || (tdarN.cyc < cycle && tdarClean))) begin s = 86; end
-      if ((target[5:0] & tdarN.b[5:0]) != 0 || tdarN.b > 63) begin s = 87; end  // RULES['case_wide']
+               || (tdarN.cyc < cycle && tdarClean))) begin s = s | sb(86); end
+      if ((target[5:0] & tdarN.b[5:0]) != 0 || tdarN.b > 63) begin s = s | sb(87); end  // RULES['case_wide']
       target = target | zeroExtend(tdarN.b);
     end
     if (jf == 'hb && kind == 1) kind = 2;                         // RULES['jmpf_b_call']
@@ -886,28 +891,28 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (kind == 5 && isValid(cj)) begin kind = 1; conditional = False; end
     Bool taken = fromMaybe(True, cj);
     if (j == 1 && (kind == 1 || kind == 3 || kind == 4)) begin
-      if (kind == 1 && em[2] == 1) s = 88;              // S2b multiway
+      if (kind == 1 && em[2] == 1) s = s | sb(88);              // S2b multiway
       if (conditional) begin
-        if (!prevOk) s = 89;
+        if (!prevOk) s = s | sb(89);
         taken = em[0] == 1 ? !prevT : prevT;                      // RULES['j1_bit0_false'], ..clear_true
       end
-      else if (em[0] == 1) s = 90;
+      else if (em[0] == 1) s = s | sb(90);
     end
-    else if (conditional) s = 91;
+    else if (conditional) s = s | sb(91);
     Maybe#(Bit#(16)) nxt = Invalid; Bool push = False; Bool pop = False;
     if (!taken || kind == 0) nxt = tagged Valid (upc + 1);
     else if (kind == 1) nxt = tagged Valid target;
     else if (kind == 2) begin nxt = tagged Valid target; push = True; end
     else if (kind == 3) begin
-      if (sp == 0) s = 92;
+      if (sp == 0) s = s | sb(92);
       nxt = tagged Valid stk[sp - 1]; pop = True;
     end
     else if (kind == 4) nxt = Invalid;
-    else s = 93;
+    else s = s | sb(93);
     // '++ rfar' (RULES['src_c_rfar'])
-    if (isValid(o.rfar[1]) || (isValid(o.rfar[0]) && q.r6w)) begin s = 94; end
+    if (isValid(o.rfar[1]) || (isValid(o.rfar[0]) && q.r6w)) begin s = s | sb(94); end
     else if (isValid(o.rfar[0])) regw = addW(regw, RdE { n: NR, i: 6, v: validValue(o.rfar[0]) });
-    if (push && sp == 32) s = 95;                       // bench: micro stack depth
+    if (push && sp == 32) s = s | sb(95);                       // bench: micro stack depth
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p3 <= P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop };

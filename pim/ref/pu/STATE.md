@@ -18,6 +18,7 @@ Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "Th
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
 - lockstep: 11 runs, 174455 held words matched word for word, stops 1d94, 203a, 219f matched
+- sweep of the whole WCS (each non-zero word once): 20761 records and 2794 stops identical
 - coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 565 of 18343 non-zero words (3.1%), syspsi 0 of 5213
 - coverage, Bluespec PU in lockstep: image 2 515 of 18343, syspsi 0 of 5213
 
