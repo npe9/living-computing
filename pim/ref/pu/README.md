@@ -1599,8 +1599,11 @@ Each path was carried one rule at a time, in the order of the brief.
   EM1 packs them is not decoded. Census: 16 words, all with an ALU input.
 - `0ae2`'s JMPF 6 jumps whatever the COND. The COND picks what `0af7`
   writes into Y: {UNDF, 0}, or {EUNDFo, 0} through `0ace`. The probes
-  `cndf_f_true` and `cndf_f_false` both reach `33a4`, which reads R05
-  (W05 with WRBF set). No held word in `start` writes R05.
+  `cndf_f_true` and `cndf_f_false` both reach `33a4`. That word reads
+  SC1F 5 with WRBF set (W05), which `RULES['wrbf_low_r']` takes as the
+  register R05, never written. With WRBF clear (`33a3`) the same select
+  is the EM1 immediate; whether `S1_IMM` holds with WRBF set is not
+  decided.
 
 | rule | label | injection: observed |
 |---|---|---|
@@ -1617,22 +1620,29 @@ Each path was carried one rule at a time, in the order of the brief.
 
 **(ii) cell 10: still pinned (`ECR_PINNED`).**
 - CCF 1b ('unify_write mar2 mdr2') is the only unify_write code in image
-  2: 20 words, every one addressing the ECR cells (8-3f) through the S1
-  immediate. CCF 18-1a, undo and reset_TRB have no words.
-- R0c has 26 writers, none in `start`. At `2039` it holds what the
-  hardware or the CSP left, and no held source gives that value.
+  2: 20 words, all dumped. Their MAR2 is an S1 immediate (EM1, or EM3)
+  naming cells 08-3c (the ECR area), set in the word or the one before,
+  except `2a24` (W05). CCF 18-1a, undo and reset_TRB have no words.
+- "R0c" at `2039` (and `2057`) is SC2F c. rassy's sc2f/8 arm c (@264d)
+  prints it as a hex immediate built from EM1, EM2 and EM3, not as a
+  register (HELD-SOURCE that it is an immediate; the bit assembly is not
+  decoded, so the model is unchanged). So R0c needs no writer; the gap
+  is CCF 1b's rule alone.
 
 **(iii) `prio`: still `1d94`.**
 - The probes `prio_loop_carry` / `_borrow` read CNDF 1 one way each.
   Each admits shift_left at `1d9d`/`1da0`/`1da2` and JMPF 8 with CNDF 6.
   Both stop at `1da3` (22 / 24 words), a JMPF 1 multiway whose low-bit
   source is unknown.
-- CNDF 1 only chooses whether the factors are swapped (`1d9b`-`1d9c`),
-  so W15 is the smaller factor under 'carry' and the larger under
-  'borrow'. The product is the same either way, and lc = 6 radix-16
-  digits holds both factors here. So this run cannot decide CNDF 1 by
-  value. 'carry' fits the design (the smaller factor as the multiplier),
-  but that reading by use is not adopted.
+- Run: CNDF 1 only chooses whether the factors are swapped (`1d9b`-
+  `1d9c`): W15 is 100 (the smaller) under 'carry', 1048575 under
+  'borrow'; lc (R03) := 6 at `1d9a`.
+- Read, not run (`1d9f`/`1da0` never execute): the loop looks like a
+  radix-16 shift-and-add (W15 shifted right and masked with 15, W16
+  shifted left by 4), which would give the same product either way, 6
+  digits holding both factors here. So this run is not expected to
+  decide CNDF 1 by value. 'carry' fits the design (the smaller factor as
+  the multiplier), but that reading by use is not adopted.
 
 **(iv) cell 33:** no new lead.
 
@@ -1641,6 +1651,11 @@ u3_goals) were re-run against e107947c. No injection lost its catch.
 - 89 runs are unchanged.
 - 100 u3_goals runs differ only in the twovar section, which now has a
   new pin and stop. Their verdicts are the same.
+- Compared per run on the twovar outcome too (stop, fail): beyond the
+  new stop, 4 runs change, all still caught: `jmpf3_s_tdar_off` and
+  `tdar_odpf4_off` (STOP 6 at `3972`, was `3979`), `c_on_true` (FAIL 6,
+  wait_atom's R04, was STOP 10), `f_jump_raise` (STOP 6 at `3971`, was
+  `3978`).
 - In 3 runs a CNDF d stop moves on, still caught:
   - `ccf_bits` (append2): STOP 8 now at `2267`, was `2250`;
   - u2_append `parent_other` and `jmpf9_cndf_off` (proceed side cases):

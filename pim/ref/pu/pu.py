@@ -947,7 +947,8 @@ RULES = {
     # minimum's multiply set-up, 1d92-1d9c: VPIM's kblt_b_calculate_
     # priority_from_minimum, klb_body_blt_cont.psl.c, multiplies (max -
     # min) >> 12 by the ratio) both readings reach 1d9d, the multiply
-    # loop's first shift_left (unmodelled there), 'carry' through 1d95,
+    # loop's first shift_left (unmodelled there), 'carry' through 1d9a
+    # (1d95 before U3d's third step),
     # 'borrow' through 1d9a: the run does not tell them apart.  None
     # raises (the pinned stop); the probes are u3_goals.py's injections
     # 'cnd1_carry' and 'cnd1_borrow'.
