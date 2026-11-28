@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Short STATE files, generated from the pins so they cannot drift.
+
+    python3 tools/state.py pu        print ref/pu's state (ref/pu/STATE.md)
+    python3 tools/state.py mendels   print MENDELS's state (psi/MENDELS_STATE.md)
+    python3 tools/state.py --write   regenerate both files
+    python3 tools/state.py --check   both files equal what the pins give, each
+                                     under 40 lines, and each hand-kept item
+                                     still found in its README section
+
+Everything but the hand-kept lists (PU_OPEN, MENDELS_NEXT below) is read
+from pin constants and the committed tape by import: nothing is run.  A
+pin that moves without `--write` makes `--check` print STALE with the
+first differing line; quick_checks.sh runs `--check`.
+
+The hand-kept lists say what the pins cannot (an undecoded field, the
+manual's next step).  `--check` requires each item's KEY to appear in
+the README section it was read from, so an item the README drops is
+flagged too.
+"""
+import json
+import os
+import sys
+
+PIM = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+PU_STATE = os.path.join(PIM, 'ref', 'pu', 'STATE.md')
+MENDELS_STATE = os.path.join(PIM, 'psi', 'MENDELS_STATE.md')
+MAX_LINES = 40
+
+# Hand-kept: the open undecoded fields, read from ref/pu/README.md "U3d,
+# fourth step".  (key that must appear in that section, the line.)
+PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
+PU_SECTION = '## U3d, fourth step'
+PU_OPEN = [
+    ('0ae2', '0ae2 CNDF f: rassy arm f packs mask and value in EM1, not decoded (twovar stop)'),
+    ('33a4', '33a4 SC1F 5 with WRBF set (W05): R05 or the EM1 immediate, not decided'),
+    ('CCF 1b', '203a CCF 1b unify_write mar2 mdr2: semantics undecided (cell 10, ECR probe)'),
+    ('SC2F c', '2039 SC2F c: an immediate (HELD-SOURCE); its bit assembly not decoded'),
+    ('1da3', '1da3 JMPF 1 multiway: the low-bit source unknown (prio probes)'),
+    ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
+    ('cell 33', 'cell 33: no lead (slice stop)'),
+]
+
+# Hand-kept: where MENDELS goes next, read from psi/README.md "The Top
+# Menu's first pick".  (key that must appear in that section, the line.)
+PSI_README = os.path.join(PIM, 'psi', 'README.md')
+MENDELS_SECTION = "**The Top Menu's first pick"
+MENDELS_NEXT = [
+    ('(:222)', 'next: manual.j:222 step [2], create a MENDEL net; section 4 names no net'
+     ' (owner decision, or drive it in the live view)'),
+    ('equal/2', 'blocker past [2]: espc equal/2 has no witnessed opcode (BIND `create` refused)'),
+    ('piping/2', 'waits in piping.esp piping/2 :read_window (:25-27), the bind phase'),
+]
+
+
+def _path(*parts):
+    for p in parts:
+        p = os.path.join(PIM, p)
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+def pu_lines():
+    _path('asm', 'ref/pimm', 'ref/pu')
+    import check_pu
+    import u2_append
+    import u3_goals as U
+
+    def stop(p):
+        return 'stop %d %s' % p['stop'] if p.get('stop') else 'no stop'
+    a16 = U.APPEND16_PINNED
+    out = ['# ref/pu STATE (generated: python3 tools/state.py --write; do not edit)', '',
+           'Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
+           ' "U3d, fourth step".', '',
+           '## Runs (pinned)',
+           '- append2 (U3): %d of %d matched, %d picks, %s' % (
+               U.PINNED['matched'], U.PINNED['steps'], U.PICKS_PINNED,
+               'no stop' if U.PINNED['stop'] is None else 'stop %s' % U.PINNED['stop']),
+           '- APPEND16: %d/%d (%s .. %s, pick %d reads only firmware-written state)' % (
+               a16['matched'], a16['instructions'], a16['first'], a16['last'], a16['pick']),
+           '- u2_append standalone: %d/%d, %d words, stop at instruction %d (seeds the scheduler)'
+           % (u2_append.PINNED['matched'], u2_append.PINNED['steps'], u2_append.PINNED['words'],
+              u2_append.PINNED['stop'])]
+    for name, p in (('suspend', U.SUSP_PINNED), ('stream', U.STREAM_PINNED)):
+        out.append('- %s: %d of %d matched (%d skipped), %d picks, %d suspends, %d wakes, %s' % (
+            name, p['matched'], p['steps'], p['skipped'], p['picks'], p['suspends'], p['wakes'],
+            'no stop' if p['stop'] is None else 'stop %s' % (p['stop'],)))
+    for name in ('slice', 'crr_proceed', 'twovar', 'prio'):
+        p = U.STOP_PINS[name]()
+        out.append('- %s: %d/%d, %d words, %s' % (name, p['matched'], p['steps'], p['words'],
+                                                 stop(p)))
+    out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
+    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT))
+    out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
+            '- %d in all: check_pu %d, u2_append %d, u3_goals %d' % ((sum(n),) + n), '',
+            '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
+    out += ['- ' + line for _k, line in PU_OPEN]
+    return out
+
+
+def mendels_lines():
+    _path('psi')
+    import mendels as M
+    import test_mendels as T
+    with open(os.path.join(PIM, 'psi', 'mendels_tapes', 'doc.json')) as f:
+        tape = json.load(f)
+    res = tape['result']
+    where, text = M.MANUAL_PROCEDURE
+    screen = os.path.relpath(T.BIND, PIM)
+    out = ['# MENDELS STATE (generated: python3 tools/state.py --write; do not edit)', '',
+           'Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story:'
+           ' psi/README.md "The Top Menu\'s first pick".', '',
+           '## Where it is',
+           '- last step done: %s %s' % (where, text),
+           '- the pick: %s at exchange %d (TOP_PICKS)' % (
+               ', '.join('%s %s' % (' '.join(map(str, ev)), gate) for ev, gate in M.TOP_PICKS),
+               T.TOP_AT),
+           '- tape: %d exchanges (test pin %d), title RETURN at %s, picks at %s, route %s' % (
+               len(tape['exchanges']), T.EXCHANGES, res['title_at'], res['picks_at'], tape['route']),
+           '- stop: %s' % res['stop'],
+           '- screen: %s, sha256 %s.., %d dots' % (screen, T.BIND_FRAME[0][:12], T.BIND_FRAME[1]),
+           '- PIMOS instructions to the stop: %d' % res['instructions'],
+           '', '## Next (hand-kept in tools/state.py MENDELS_NEXT)']
+    out += ['- ' + line for _k, line in MENDELS_NEXT]
+    # pins that must agree with each other (a tape re-recorded without
+    # the test's pin moved, or the other way round)
+    agree = [('tape exchanges', len(tape['exchanges']), T.EXCHANGES),
+             ('tape stop', res['stop'], T.STOP),
+             ('tape title_at', res['title_at'], T.TITLE_AT),
+             ('tape picks_at', res['picks_at'], [T.TOP_AT]),
+             ('tape screen', (res['screen']['sha256'], res['screen']['dots']), tuple(T.BIND_FRAME))]
+    return out, [k for k, a, b in agree if a != b]
+
+
+def section(path, head):
+    text = open(path, encoding='utf-8').read()
+    i = text.find(head)
+    if i < 0:
+        return None
+    j = text.find('\n## ', i + len(head))
+    return text[i:j if j > 0 else len(text)]
+
+
+def check():
+    bad = []
+    pl = pu_lines()
+    ml, disagree = mendels_lines()
+    for path, lines, readme, head, items in (
+            (PU_STATE, pl, PU_README, PU_SECTION, PU_OPEN),
+            (MENDELS_STATE, ml, PSI_README, MENDELS_SECTION, MENDELS_NEXT)):
+        rel = os.path.relpath(path, PIM)
+        want = '\n'.join(lines) + '\n'
+        try:
+            have = open(path, encoding='utf-8').read()
+        except OSError:
+            bad.append('MISSING %s (python3 tools/state.py --write)' % rel)
+            continue
+        if have != want:
+            hl, wl = have.splitlines(), want.splitlines()
+            k = next((i for i in range(max(len(hl), len(wl)))
+                      if i >= len(hl) or i >= len(wl) or hl[i] != wl[i]), 0)
+            bad.append('STALE %s line %d: has %r, the pins give %r' % (
+                rel, k + 1, hl[k] if k < len(hl) else None, wl[k] if k < len(wl) else None))
+        if len(lines) > MAX_LINES:
+            bad.append('LONG %s: %d lines (max %d)' % (rel, len(lines), MAX_LINES))
+        sec = section(readme, head)
+        if sec is None:
+            bad.append('README section gone: %s %r' % (os.path.relpath(readme, PIM), head))
+        else:
+            for key, _line in items:
+                if key not in sec:
+                    bad.append('HAND-KEPT %s item %r not in %s %r' % (
+                        rel, key, os.path.relpath(readme, PIM), head))
+    for k in disagree:
+        bad.append('DISAGREE MENDELS pins: %s (tape vs psi/test_mendels.py)' % k)
+    for b in bad:
+        print(b)
+    print('state: %s' % ('PASS (ref/pu/STATE.md %d lines, psi/MENDELS_STATE.md %d lines)'
+                         % (len(pl), len(ml)) if not bad else 'FAIL (%d)' % len(bad)))
+    return 1 if bad else 0
+
+
+def main(argv):
+    if argv[1:] == ['pu']:
+        print('\n'.join(pu_lines()))
+    elif argv[1:] == ['mendels']:
+        print('\n'.join(mendels_lines()[0]))
+    elif argv[1:] == ['--write']:
+        for path, lines in ((PU_STATE, pu_lines()), (MENDELS_STATE, mendels_lines()[0])):
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines) + '\n')
+            print('wrote %s (%d lines)' % (os.path.relpath(path, PIM), len(lines)))
+    elif argv[1:] == ['--check']:
+        return check()
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
