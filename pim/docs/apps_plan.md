@@ -261,9 +261,16 @@ per row by E5 from the source (the table's last two columns; rule:
 Ordered:
 1. **MENDELS** (No.61), in progress: `ifs_apps.md` §6 item 1 and
    `psi/README.md` "MENDELS". Next: manual.j §4 step [2], which needs a
-   MENDEL net the manual does not name. The owner drives that in the
-   live view (`tools/simpos_live.py live --program mendels`; owner
-   decision 2026-11-28). Then espc's `equal/2` (blocks `create`).
+   MENDEL net the manual does not name, and espc's `equal/2` (blocks
+   `create`). Owner decision 2026-11-28, superseding "the owner drives
+   it in the live view" of the same day: "it's fine to write quickcheck
+   style drives to exercise the system and figure out what we need to
+   implement. Better than playing around with a half implemented gui."
+   So the net and the clicks are scripted drives (a fixed net, and
+   seeded random sequences of the menu picks the held code offers,
+   shrunk to the shortest failing one), each labelled OURS, kept as
+   pinned tests, and the gaps they hit are ranked by how many seeds hit
+   them.
 2. **Kind (a), by E5's cost** (missing SIMPOS classes beyond the ones
    MENDELS names / built-ins beyond MENDELS's) after E3's string I/O
    link: aligndp 1/1, alignsa 1/1, colodex 2/0, lsirout 5/0,
@@ -422,8 +429,8 @@ oracles where they are one.**
    microcode rassy-decoding step, then U4 (`ref/pu/README.md`;
    `pu_microcode_plan.md`). Not application work, but first by the
    owner's priority.
-2. MENDELS (§3 item 1), driven by the owner in the live view where the
-   manual names no input.
+2. MENDELS (§3 item 1), by scripted and seeded random drives where the
+   manual names no input (owner, 2026-11-28).
 3. E5, the ESP class census: done 2026-11-28 (§1 E5; §3 and §4 are ordered by it).
 4. §5 and the five contract-research candidates (reading only; may add
    sweep rows).
