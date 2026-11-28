@@ -172,8 +172,8 @@ CSP gives them and runs three more of `start`'s held calls (the sized
 free lists, the export table, the GSET; 4924 words). Cell 1a4 is the
 size-4 free list `start` writes, so the two-variable suspend runs whole
 and picks; the next stop is `collect_value`. Cell 70 is a PIMM.PARAM
-value; cell 10 is written only by the cold start, which the harness does
-not enter; no writer of cell 33 was found; the carry condition stays
+value; cell 10 is written only by the cold start's ECR set-up, which
+stops on a memory operation not yet modelled; no writer of cell 33 was found; the carry condition stays
 undecided (`ref/pu/README.md`, "U3d, third step"). This
 concerns neither `PimKL1B` nor `PimmCore`. The paragraph below is the
 bench model's state.
