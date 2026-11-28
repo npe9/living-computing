@@ -129,6 +129,11 @@ independent trees. WP1.3's pim runner is in place.
 
 ### Ordered work plan
 
+**Applications (2026-11-28).** Every ICOT application known from the
+documents and the archives (100 IFS entries, 88 contract-research
+projects, the SIMPOS programs not held), its track and its order:
+`docs/apps_plan.md`.
+
 **The held microprogram (2026-11-26).** ICOT's own KL1 microcode
 (`pimm.MEkbn` image 2) now executes: `ref/pu/` runs it and matches
 `pimm.py` on 22 instructions (rung U1). The rungs from there to a
