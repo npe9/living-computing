@@ -155,7 +155,7 @@ attribute permission := out;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (the selector, TM-125 p16; the body OURS)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :deactivate(W) :- inner(W, I), !, W!active := 0, :deactivate(I);
-:deactivate(W) :- W!active := 0, erased(W), :remove_window(#coordinator, W);
+:deactivate(W) :- W!active := 0, gone(W), :remove_window(#coordinator, W);
 
 % MENDELS (2026-11-27): the window's name, distinct from its title
 % (window.md §2.2: TM-125 Fig. 4 has separate LABEL and NAME attributes).
@@ -381,7 +381,19 @@ attribute units := [], background := white;
 % window's is not stood in (refused loudly).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p16; handed to the form, OURS)
 :hide(W) :- inner(W, I), !, W!active := 0, :hide(I);
-:hide(W) :- :not_stood_in(W, hide_of_a_top_window);
+% a top window (MENDELS, the title step, 2026-11-28; title.esp:58 hides
+% its title screen after the RETURN): TM-125 PDF p16 (printed page 15,
+% PRINTED-INTERFACE) "hide the window on the superior window.  The part
+% where no other window is exist will be kept as displayed", read as the
+% manipulator's HIDE (TM-125 p8, folio 7: "Put the partially shown window
+% to the bottom of the list of windows"): the coordinator's hide/2 (body
+% OURS: lowered to the bottom of the stack, its uncovered dots left as
+% they are; if it was selected, the new top window is selected).  The
+% window stays active and keeps its pane (not deactivate/1).  One not
+% drawn (no pane), or killed, is refused loudly (not stood in).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p16 and p8; the body OURS)
+:hide(W) :- W!killed == 0, W!pane \== 0, !, :hide_window(#coordinator, W);
+:hide(W) :- :not_stood_in(W, hide_of_a_window_not_drawn);
 % INTERPOLATED (see the block above: the selector held, the body OURS)
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p16; handed to the form, OURS)
 :clear_line(W) :- inner(W, I), !, :clear_line(I);
@@ -442,7 +454,7 @@ attribute superior := 0;
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :kill(W) :- inner(W, I), !, W!killed := 1, W!active := 0, :kill(I);
 :kill(W) :-
-        W!killed := 1, W!active := 0, erased(W),
+        W!killed := 1, W!active := 0, gone(W),
         :remove_window(#coordinator, W);
 
 % :right_click(W, X, Y) -- window M10 (selector and body OURS): the
@@ -920,6 +932,13 @@ pane_do(deselect, P) :- :deselect(P);
 erased(W) :- P = W!pane, P \== 0, P!surface \== 0, !, :free(P), W!pane := 0;
 erased(W) :- W!pane \== 0, !, :take_off(#coordinator, W);
 erased(_);
+
+% the title step (MENDELS, 2026-11-28; OURS): erased/1 for a window that
+% leaves the screen for good (kill/1, deactivate/1): off the stack before
+% the windows above it are laid back (coordinator.esp take_away/2)
+gone(W) :- P = W!pane, P \== 0, P!surface \== 0, !, :free(P), W!pane := 0;
+gone(W) :- W!pane \== 0, !, :take_away(#coordinator, W);
+gone(_);
 
 % the cells of size C that fit in N dots, at least 1
 cells(N, C, 1) :- N < C + C, !;

@@ -790,6 +790,30 @@ From the sweep, not from the documentation alone:
      the answer by about eight FEP round trips; that the real system,
      too, showed "not exist" at that point is INFERENCE (the order here
      is still the bridge's, OURS).
+   - **title step (2026-11-28): the RETURN, on to the Top Menu.** The
+     title screen asks for RETURN itself (title.esp:55-57), so one RETURN
+     is typed (`mendels.TITLE_LINES`, OURS input) on the coordinator's
+     event stream, the live view's keyboard path, at the next moment both
+     sides are idle and only while the selected window shows "please
+     return" (`mendels.asks_return`). The coordinator gives it to the
+     title screen; its `:read` takes it. title.esp:58's `:hide` of the top
+     standard_io_window now runs: TM-125 PDF p16 (PRINTED-INTERFACE, "the
+     part where no other window is exist will be kept as displayed"), read
+     as the manipulator's HIDE (TM-125 p8, INFERENCE). The screen is
+     lowered under the base, and the base is selected. `:kill` follows,
+     and the title process ends. A killed standard_io_window now leaves
+     the stack before the windows above it are laid back
+     (coordinator.esp take_away/2, OURS). Before, the base kept 4,564
+     words of empty screen. **Stop:** every process waits, and MENDELS's
+     ESP device process is in phase.esp top_menu/0's `:read_window`
+     (:91): the Top Menu waits for a click (manual.j:127, 158). Screen:
+     `docs/simpos/screens/mendels_zone.png` byte for byte (live =
+     replay). Save memory peaks at 13,692 words as before and is empty at
+     the stop. Tape 103 -> 104 exchanges (the first 103 identical; the
+     new one empty both ways). No held document scripts a session.
+     manual.e narrates the demonstration video, and manual.j §4 gives
+     procedures ("Top Menuのbindを★ ...") but no run; the first pick is
+     the lead's choice.
    The stand-ins added for it are listed in `psi/README.md` "MENDELS".
 2. **aligndp (No.55) and logisim (No.69).** Each has one ESP file
    (`dna3d.esp`, 503 lines; `simulation.esp`, 1,691) that reaches the

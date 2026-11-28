@@ -948,28 +948,26 @@
     "0000004a000000000000000100000000"
    ],
    "to_psi": []
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
   }
  ],
  "result": {
   "route": "doc",
   "answers": [],
-  "stop": "would suspend: no process is ready: <simpos##process> is suspended",
+  "stop": "would suspend: no process is ready: <simpos##process> has ended",
   "where": [
-   "simpos##process:suspend/2 + dispatcher @4",
-   "simpos##stream @78",
-   "simpos##stream @54",
-   "pimfep##fep_scsi_output @1a9",
-   "pimfep##fep_scsi_output:goal/1 @4",
-   "simpos##as_program @73",
-   "simpos##as_program @69",
    "<simpos##process> ends @0"
   ],
   "window": "Shell>>  The value of task: package is mendel . \nShell>>  The value of task: directory is \">sys>user>MENDEL>KL1\" . \nShell>>  The value of task: home is \">sys>user>MENDEL>KL1\" . \nShell>> Load File : >sys>user>MENDEL>mendel.exe.1\n\"mendel:: graph\" Loaded\n\"mendel:: net\" Loaded\n\"mendel:: execute_main\" Loaded\n\"mendel:: tableau_main\" Loaded\n\"mendel:: esp_utility\" Loaded\n\"mendel:: mendel_package\" Loaded\n\"mendel:: mdl_compiler\" Loaded\n\"mendel:: decomp\" Loaded\n\"mendel:: mendel\" Loaded\n\"mendel:: fmnet\" Loaded\n\"mendel:: common\" Loaded\n\"mendel:: mlib\" Loaded\n\"mendel:: interface\" Loaded\n\"mendel:: scc\" Loaded\n\"mendel:: prim\" Loaded\n\"mendel:: fmparts\" Loaded\nLoad Succeeded\nShell>> \"mendel:: graph\" Updated\n\"mendel:: net\" Updated\n\"mendel:: execute_main\" Updated\n\"mendel:: tableau_main\" Updated\n\"mendel:: esp_utility\" Updated\n\"mendel:: mendel_package\" Updated\n\"mendel:: mdl_compiler\" Updated\n\"mendel:: decomp\" Updated\n\"mendel:: mendel\" Updated\n\"mendel:: scc\" Updated\n\"mendel:: prim\" Updated\nRelink Succeeded\nShell>> ",
   "instructions": 7406240,
-  "exchanges": 103,
+  "exchanges": 104,
+  "title_at": 103,
   "screen": {
-   "sha256": "e78ce6f9e63c1a18c29c027e1d2e64f0bd85896286f618c56486e14b9da2b8ee",
-   "dots": 157381
+   "sha256": "8bc533270609bf46346276d88c386f5a488821558d5f0f89541df3d3a1999cde",
+   "dots": 151723
   }
  }
 }
