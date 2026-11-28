@@ -1,0 +1,11 @@
+# MENDELS's Top Menu by the person's mouse (psi/test_live.py
+# test_live_mendels; the pin docs/simpos/screens/mendels_bind.png, the
+# frame psi/test_mendels.py test_replay pins for the scripted pick
+# mendels.TOP_PICKS): `start mendels` runs MENDELS as mendels.py does
+# (the path dialog's two lines and the title screen's RETURN scripted,
+# PIMOS from psi/mendels_tapes/doc.json); then a left click on the Top
+# Menu's `bind` (manual.j:221), through the viewer's raw events and the
+# adapter to the coordinator's event stream
+start mendels
+click l 491 29
+quiet

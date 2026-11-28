@@ -53,12 +53,24 @@ wait; and `quiet`, `start PROGRAM`) compiles to it (`compile`).
 PROGRAMS (`--program`, `start`): the HELD disc/exshow.esp etc. on the
 Pmacs stand-ins, by test_espc.py Window's M10 harness (an as_program heir,
 the substitute kanji_28 font entry, a menu item `M10`): OURS, as there.
+`--program mendels` (2026-11-28) is a session of its own (MendelsSession):
+MENDELS run as psi/mendels.py runs it, its path dialog's two lines and the
+title screen's RETURN scripted, PIMOS's packets from the tape
+psi/mendels_tapes/doc.json (or, with --pimos PROMPT.pkl, PIMOS itself,
+about 90 s to the Top Menu); about 5 s after the launch the viewer shows
+MENDELS's zone with the Top Menu waiting, and the person's clicks go on
+the coordinator's event stream at idle moments, where the scripted pick
+(mendels.TOP_PICKS) would.  Once the PSI's packets leave the tape's,
+PIMOS sends nothing and the viewer's title says so.  Its event file
+starts `S mendels`.
 
 Use:
     tools/winview/build.sh                    # once: SDL2 (brew install sdl2)
     python3 -I tools/simpos_live.py live [--start debugger|login|none]
             [--program exshow|cal|select] [--record F.events] [--scale N]
-    python3 -I tools/simpos_live.py replay F.events OUT.pbm [--view SOCKET]
+    python3 -I tools/simpos_live.py live --program mendels [--pimos PROMPT.pkl]
+            [--record F.events] [--scale N]
+    python3 -I tools/simpos_live.py replay F.events OUT.pbm [--view SOCKET] [--pimos PROMPT.pkl]
     python3 -I tools/simpos_live.py compile F.script OUT.events
     python3 -I tools/simpos_live.py shots F.script DIR   (screenshots, headless)
 `live` starts the viewer itself (bsv/build-win/winview/winview, else
@@ -415,6 +427,77 @@ class Session:
         return stop
 
 
+MENDELS_TAPE = os.path.join(PSI, 'mendels_tapes', 'doc.json')
+
+
+class MendelsSession:
+    """MENDELS (psi/mendels.py, `--program mendels`): its PSI side on kl0
+    with its screen teed to SCREEN, run as mendels.py runs it: the
+    scripted batches first (the path dialog's two lines, the title
+    screen's RETURN), then NEXT()'s batches, the person's, given on the
+    same coordinator event stream at each idle moment (mendels.PsiSide
+    source), in place of the scripted Top Menu pick (mendels.TOP_PICKS).
+    PIMOS: the tape's packets (MENDELS_TAPE) while the PSI's packets are
+    the tape's, then nothing (mendels.tape_exchange, lenient; the viewer's
+    title says so); or, with --pimos PROMPT.pkl, PIMOS itself (mendels.
+    PimSide, from a copy the caller made; about 90 s to the Top Menu).
+    OURS."""
+
+    def __init__(self, screen, pimos=None, tape=MENDELS_TAPE):
+        import json
+        import mendels
+        self.mendels = mendels
+        self.psi = mendels.PsiSide(picks=(), source=self.source)
+        self.m = self.psi.m
+        self.screen = screen
+        self.dev = windev.device(self.m)
+        self.dev.tees.append(screen.tee)
+        self.batches = []
+        self.next_batch = None
+        if pimos:
+            self.pim = mendels.PimSide(pimos, mendels.row_for('doc'))
+            self.tape = []
+            self.exchange = mendels.pim_exchange(self.pim, self.tape)
+        else:
+            with open(tape) as f:
+                self.left = list(json.load(f)['exchanges'])
+            self.exchange = mendels.tape_exchange(self.psi, self.left, True)
+        self.told = False
+
+    def source(self):
+        self.screen.flush()
+        if getattr(self.psi, 'diverged', None) is not None and not self.told:
+            self.told = True
+            self.screen.set_title('MENDELS: past the tape, PIMOS sends nothing (--pimos PROMPT.pkl runs it)')
+        while True:
+            b = self.next_batch()
+            if b is None:
+                return None
+            if isinstance(b, tuple):
+                if b[1] != 'mendels':
+                    raise SystemExit('simpos_live: start %s in a MENDELS session' % b[1])
+                continue
+            if b:
+                self.batches.append(b)
+                return [FB.event(e) for e in b]
+
+    def run(self, next_batch):
+        self.next_batch = next_batch
+        stop = self.psi.run(self.exchange)
+        self.screen.flush()
+        return stop
+
+
+def make_session(screen, programs=(), pimos=None):
+    """A Session, or with the program mendels a MendelsSession (MENDELS
+    is the whole session: no other program beside it)."""
+    if 'mendels' in programs:
+        if len(set(programs)) > 1:
+            raise SystemExit('simpos_live: --program mendels runs alone')
+        return MendelsSession(screen, pimos)
+    return Session(screen, programs)
+
+
 def file_source(events, inp):
     """NEXT for a list of parsed event lines (replay)."""
     it = iter(events)
@@ -431,13 +514,13 @@ def file_source(events, inp):
     return next_batch
 
 
-def replay(events, sink=None, programs=None):
-    """Run parsed EVENTS headless through a Session.  -> (session, stop,
-    the Input)."""
+def replay(events, sink=None, programs=None, pimos=None):
+    """Run parsed EVENTS headless through a Session (a MendelsSession when
+    they start mendels).  -> (session, stop, the Input)."""
     if programs is None:
         programs = sorted({a[0] for _t, typ, a in events if typ == 'S'})
     inp = Input()
-    sess = Session(Screen(sink), programs)
+    sess = make_session(Screen(sink), programs, pimos)
     stop = sess.run(file_source(events, inp))
     return sess, stop, inp
 
@@ -549,7 +632,16 @@ def live(argv):
     programs = [argv[i + 1] for i, a in enumerate(argv) if a == '--program']
     # a program's window over the debugger's two does not fit the save
     # memory (winfb BADSAVE): with --program the start is Login PIMOS
-    start = argv[argv.index('--start') + 1] if '--start' in argv else ('login' if programs else 'debugger')
+    # MENDELS is a session of its own (psi/mendels.py's boot): no start
+    pimos = argv[argv.index('--pimos') + 1] if '--pimos' in argv else None
+    if pimos and 'mendels' not in programs:
+        raise SystemExit('simpos_live: --pimos is for --program mendels')
+    if 'mendels' in programs:
+        start = argv[argv.index('--start') + 1] if '--start' in argv else 'none'
+        if start != 'none':
+            raise SystemExit('simpos_live: --program mendels has its own start: --start none')
+    else:
+        start = argv[argv.index('--start') + 1] if '--start' in argv else ('login' if programs else 'debugger')
     if programs and start == 'debugger':
         raise SystemExit('simpos_live: --program with --start debugger does not fit the save memory '
                          '(winfb BADSAVE): use --start login or none')
@@ -580,7 +672,7 @@ def live(argv):
     taken = list(pre)       # the session's events so far, all of them taken well
     head = '# a live session (--start %s%s)\n' % (start, ''.join(' --program ' + p for p in programs))
     try:
-        sessions(v, taken, programs)
+        sessions(v, taken, programs, pimos)
     finally:
         if record:
             write_events(record, taken, head)
@@ -593,7 +685,7 @@ def live(argv):
     return 0
 
 
-def sessions(v, taken, programs):
+def sessions(v, taken, programs, pimos=None):
     """Run the session on viewer V until it closes.  A refusal (a menu
     item whose class is not stood in, a goal the stand-ins refuse) takes
     back the batch that met it: the session runs again from the boot
@@ -601,7 +693,7 @@ def sessions(v, taken, programs):
     -> the number of take-backs."""
     backs = 0
     while True:
-        stop, sess, screen, failed_from = live_run(v, taken, programs)
+        stop, sess, screen, failed_from = live_run(v, taken, programs, pimos)
         if stop is None or v.closed or stop.cause == 'would suspend':
             return backs
         msg = '%s: %s' % (stop.cause, stop.detail)
@@ -619,7 +711,7 @@ def sessions(v, taken, programs):
         v.send(message('T', ('SIMPOS: refused (%s) - taken back' % msg[:80]).encode()))
 
 
-def live_run(v, taken, programs):
+def live_run(v, taken, programs, pimos=None):
     """One run of the session: TAKEN replayed (the screen held), then the
     viewer's events, appended to TAKEN as they are taken.  -> (the stop,
     the session, its screen, the index in TAKEN of the batch the stop met,
@@ -627,7 +719,7 @@ def live_run(v, taken, programs):
     inp = Input()
     screen = Screen(None)
     say('booting the stand-in SIMPOS (kl0)%s...' % (', replaying %d events' % len(taken) if taken else ''))
-    sess = Session(screen, programs)
+    sess = make_session(screen, programs, pimos)
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
 
@@ -746,7 +838,8 @@ def main(argv):
             peer(data)
             if sink:
                 sink(data)
-        sess, stop, inp = replay(events, both)
+        pimos = argv[argv.index('--pimos') + 1] if '--pimos' in argv else None
+        sess, stop, inp = replay(events, both, pimos=pimos)
         with open(argv[2], 'wb') as f:
             f.write(peer.pbm())
         same = peer.pbm() == sess.dev.frame.pbm()
