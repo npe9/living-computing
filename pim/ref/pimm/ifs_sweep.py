@@ -77,6 +77,10 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
   compiler        the held 3.6 compiler's first `!ERROR!` (a construct
                   of PIMOS 3.0-3.5 it rejects, a missing macro library):
                   STOPS(compile: TEXT)
+  failure         the Listener's report of a goal's failure (`Failure>`,
+                  then `!! Exception`): the application's own failure,
+                  STOPS(failure: TEXT) (dpool's pool asked for node 1 of
+                  one PE, 2026-11-28)
   dependency      `undefined module` / `non existent module` / a file the
                   FEP does not have: STOPS(missing: WHAT)
   fep             `FepError` from fep.py, the FEP stand-in (a service it
@@ -631,7 +635,7 @@ FLOAT = re.compile(r'float', re.I)
 # !ERROR!, the shell's syntax error and its `Module not found !!` (a goal
 # whose module is not loaded), the loader's `Load Failed`
 ERROR_MARK = re.compile(r'!ERROR!|Illegal|\*\*\* Syntax Error|Syntax error !!|Module not found !!|'
-                        r'Load Failed|unable to open')
+                        r'Load Failed|unable to open|Failure> ')
 
 
 def is_error(ln):
@@ -668,8 +672,15 @@ def classify(row, res):
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
-        if re.search(r'undefined module|non existent module|not found|cannot open|no such|'
-                     r'unable to open', err, re.I):
+        if 'Failure> ' in err:
+            # the Listener's failure report (debugger/listener/exception.kl1
+            # 239-247 ` Failure>
+            # M: P/N`, `Goal>`, `!! Exception`), a goal of the
+            # application failing (2026-11-28: no row of the summary
+            # before had one)
+            first = 'failure: ' + err
+        elif re.search(r'undefined module|non existent module|not found|cannot open|no such|'
+                       r'unable to open', err, re.I):
             first = 'missing: ' + err
         else:
             first = 'compile: ' + err
@@ -928,7 +939,11 @@ def injections(results):
     base, bad0 = table(results)
     assert not bad0, bad0
     matches = [n for n, o, _f in base if o == 'RUNS-MATCHES']
-    stops = [n for n, o, f in base if f.startswith('model: ') and not n.endswith('+alt')]
+    # the first row with a model stop, or with a float stop when none
+    # is left (2026-11-28: dpool's and mmi's model stops gone, mmi's
+    # next a float stop), so that the float case below still runs
+    stops = [n for n, o, f in base if f.startswith('model: ') and not n.endswith('+alt')] \
+        or [n for n, o, f in base if f.startswith('float: ') and not n.endswith('+alt')]
     cases = []
     if matches:
         n = matches[0]
@@ -961,7 +976,7 @@ def injections(results):
     cases.append(('needs simpos dropped from %s' % n, rows, results, {n}))
     # the classifier blind to the window's error lines: every row whose
     # first stop is one (compile:, missing:) and only those
-    win_err = {n for n, _o, f in base if f.startswith(('compile:', 'missing:'))}
+    win_err = {n for n, _o, f in base if f.startswith(('compile:', 'missing:', 'failure:'))}
     cases.append(('ERROR_MARK made to match nothing', ROWS, results, win_err, 'blind'))
     ok = True
     global ERROR_MARK

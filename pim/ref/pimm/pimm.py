@@ -2366,6 +2366,31 @@ class Machine:
         self.argv[x] = self.cells[pc + 1]
         return pc + 2
 
+    def i_clause_info(self, pc, x, y, z, c16):
+        # clause_info(CN), 23:1B c24 (library/assembler/inst_tab.kl1
+        # 29), one cell: the assembler writes c24 as one word, the
+        # number in the low 24 bits (klb_opr.kl1 50-54), and in
+        # dpool.sav each of its 387 is followed by the next instruction
+        # one cell on (asm/unlsav.py --disasm: `0093: clause_info 1`,
+        # `0096: execute_external`).  The Pseudo PIM/m firmware's decode
+        # table has an entry for it (23:1B, asm/psdpim.py --table 3),
+        # so it is an instruction there.  The compiler writes
+        # it, with compile:profile on, before a clause's execute,
+        # execute_external or proceed (library/compiler/com3.kl1
+        # 315-331), the committed clause's number (1 origin) for the
+        # tracer: "DebugInfo is debugging data added by the compiler,
+        # and is currently used to report the clause number ... that
+        # was committed" in a trace exception (PIMOS manual e-shoen.tex
+        # 691-693; e-compiler.tex 667-674; the tracer's `#N`,
+        # e-listener.tex 4543-4546, debugger/listener/tr_output.kl1
+        # 383).  This model traces no goal (no apply_tracing), so the
+        # number has no reader here and the instruction does nothing
+        # (INFERENCE; the microcode at 1bb3 is not decoded).  Met by
+        # Distributed Pool's dpool.sav (1995) at dp_bench:test_pool
+        # (docs/ifs_apps.md 4); no 3.6 object has it.  bsv/ names no
+        # case for it (no lockstep reaches it)
+        pass
+
     def i_collect_vector(self, pc, x, y, z, c16):
         pass        # MRB reclamation of the vector r[x] of c16 cells: no GC here
 
