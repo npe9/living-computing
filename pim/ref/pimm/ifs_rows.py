@@ -46,6 +46,7 @@ PINNED = {
     'dpool': ('STOPS', 'model: clause_info at N'),
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
+    'ldlib_mended': ('BUDGET', 'budget'),
     'ppss': ('BUDGET', 'budget'),
     'colodex': ('BUDGET', 'budget'),
     'colodex+alt': ('BUDGET', 'budget'),
@@ -287,6 +288,23 @@ def define_rows(row0, archive):
         serve=[(r'^src/[^/]+/[^/]+$', None)],
         typed=['listener', 'take("Make.com").', 'compile_all.'],
         note='Make.com names files bare: src/ served flat (INSTALL:11-24 copies them so)',
+        budget=80_000_000)
+    # The plain row's first stop is the archive's own text: misc.kl1:10
+    # is `1w%----...`, two stray characters before a comment line (an
+    # editor's keystrokes, INFERENCE), which the compiler reads as
+    # `1w :- with_macro pimos` (`**** Here ****`, OBSERVED), so the
+    # batch has one error and none of its 13 modules is loaded (the
+    # loader flushes only a batch whose status is normal, PIMOS
+    # library/loader/dstrbt.kl1 677-687): klib.mac's
+    # `inherit_macro pimosx` then fails, `This module can't be accessed
+    # :pimosx` (OBSERVED 2026-11-27, gone with the mend, 2026-11-28).
+    # The variant serves misc.kl1 with the two characters removed (OURS)
+    row('ldlib_mended', alt_of='ldlib', no=74, archive='symbolic-proc/pimos/ldlib.tar.Z',
+        doc='INSTALL:11-24, with src/util/misc.kl1:10 mended',
+        serve=[(r'^src/[^/]+/[^/]+$', None)],
+        mend=[('src/util/misc.kl1', b'\n1w%-----', b'\n%-----')],
+        typed=['listener', 'take("Make.com").', 'compile_all.'],
+        note='the plain row with misc.kl1:10\'s stray `1w` removed (OURS)',
         budget=80_000_000)
     row('ppss', no=30, archive='solver-prover/pimos/ppss.tar.Z',
         doc='INSTALL:45-47; README:53-66',

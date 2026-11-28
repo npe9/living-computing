@@ -46,11 +46,14 @@ files (longrun_ipl.add_home_file for text, HOME>NAME; an object file is
 served byte for byte, as the held pimos: set is), read at run time from
 the archive under docs/nonlocal/ifs (committed, IFS_MANIFEST.md), never
 from an extraction; then the documentation's own lines are typed at the
-shell or the Listener.  Sources are served as distributed: no row edits
-a file (unlike R8's NAME_r8.kl1); two serve one under a second name as
-well (aya+alt's ayaparse.k1l as .kl1, cohlex's Makefile. as Makefile,
-each OURS in ifs_rows.py); a refusal of the distributed text is the
-recorded stop.  Files are served where the documentation puts them:
+shell or the Listener.  Sources are served as distributed: no plain
+row edits a file (unlike R8's NAME_r8.kl1); some serve one under a
+second name as well (aya+alt's ayaparse.k1l as .kl1, cohlex's Makefile.
+as Makefile, each OURS in ifs_rows.py); a refusal of the distributed text is the
+recorded stop.  One variant row serves a file mended (mend():
+ldlib_mended, the two stray characters `1w` at misc.kl1:10 removed,
+OURS), its plain row keeping the stop.  Files are served where the
+documentation puts them:
 flat in HOME, as a tree below it (HOME>prog>compile>X) or in an absolute
 directory it names (serve(), install_listing()); text in 7-bit JIS is
 served as EUC (jis_to_euc).  What the runner adds, each OURS and in
@@ -400,6 +403,20 @@ def expand_take(name, depth=0, cwd=None):
     return ['take("%s").' % name]
 
 
+def mend(row, member, raw):
+    """the member's bytes, with a row's `mend` applied: (member, old,
+    new), each `old` found exactly once.  OURS, for a variant row only
+    (alt_of): its plain row serves the file as distributed and keeps
+    the stop the distributed text gives (ldlib_mended: misc.kl1:10's
+    stray `1w`).  Applied as the file is served, never to archive(),
+    whose bytes the oracle check reads"""
+    for m_member, old, new in row.get('mend', ()):
+        if m_member == member:
+            assert raw.count(old) == 1, (row['name'], member, old)
+            raw = raw.replace(old, new)
+    return raw
+
+
 def serve(row):
     """the row's files as home files; returns the names served"""
     served = []
@@ -414,7 +431,7 @@ def serve(row):
             # ending in '/' is a root, the path below it served with '>'
             # (HOME>DIR>NAME, as the documentation's relative paths name
             # it; fep.py's kernel_file passes it to home_file whole)
-            raw = files[n]
+            raw = mend(row, n, files[n])
             if rename and rename.startswith('>'):
                 # an absolute directory the documentation installs into
                 # (">sys>user>cgs>"): the file served flat there
