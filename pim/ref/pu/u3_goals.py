@@ -278,11 +278,37 @@ the observed point is the first STOP / FAIL line.
   gset_4c28_off      slice STOP 15 at 4c28 (needed; the value 0 is not
                      discriminated)
   alt_first_skip     twovar FAIL 6 (R04 {REFo, alt} against COD)
-  susp_push_undeclared  twovar FAIL 8 (heap 10000400)
+  susp_push_undeclared  twovar FAIL 8 (heap a0000400 since U3d third step; was 10000400)
   jmpf3_s_tdar_off   twovar STOP 6 at 3979
   tdar_odpf4_off     twovar STOP 6 at 3979
   wide_em1_raise     twovar STOP 9 at 3334
   wide_em1_16        twovar MOVED: reads cell 11a4 for 1a4 (same stop)
+  U3d third step (2026-11-28; README "U3d, third step"): the boot loads PIMM.PARAM's values
+  (PARAMS: placed by the CSP's csp_system_address_table, init_reg,
+  area_address) and runs start's 2065 refills, 2070 BET and 208e GSET
+  (4924 held words).  Cell 1a4 (f4p) is 3384's, so twovar's suspend runs
+  whole (1d20-1d61, two MHOOK records; cmp_suspend's MSR projection,
+  OURS) and picks: 10 matched, STOP 10 at collect_value (no set-up form).
+  Cells 70 (PARAM), b4/b6/b7 (PARAM) leave every residual; cells 10 and
+  33 unchanged (slice, crr_proceed stops pinned as before); prio still
+  1d94.  New, observed:
+  step_over_load     boot FAIL on all runs (size-3 / 4 lists broken)
+  gset_2093_off      boot STOP at 2093 on all runs
+  params_off         boot STOP at 2082 on all runs (witb never written)
+  refills_off        twovar STOP 9 at 3343 (the U3d stop); others same
+  msr_undeclared     twovar FAIL 9 (variable holds MHOOK, no HOOK chain)
+  cnd1_carry         prio STOP at 1d9d (via 1d95, 19 words): a probe
+  cnd1_borrow        prio STOP at 1d9d (via 1d9a, 21 words): a probe;
+                     the two are not told apart, so CNDF 1 stays open
+                     (of the image's 357 CNDF 1 words only 1d94 runs)
+  area_shift_24      unchanged on every run: NOT discriminated (the area
+                     bits meet no test; A << 28 rests on area_address/3)
+  msr_poke           twovar FAIL 9 (the ring cut: 'ring e00080dc')
+  The ECR probe: crr_proceed with 2038 run stops at 203a (ECR_PINNED).
+  Withdrawn by this step: the observations above for sc2_a_opd,
+  adf2_none, adf2_pair, gset_ops_off, wide_em1_raise,
+  wide_em1_16, wsel_d_off (now boot STOPs), shr_by_b (now caught) and
+  the others the README "U3d, third step" lists.
   wrbf_low_w         twovar STOP 9 at 3335 (W06 never set)
   jmpf8_cndf3_off    prio STOP at 1d93
   prio_form_off      prio STOP at the builtin (no set-up form)
@@ -320,22 +346,93 @@ OP_SET_VALUE, OP_ENQUEUE, OP_PROCEED = 0x14, 0x63, 0x60
 PMPF_ENTRY = 0x2021           # entry 2001's word: reset_PMPF (2000's path resets at 2014)
 PMPF_SET_ENTRY = 0x2022       # entry 2003's word: set_PMPF (the second run)
 START_CELL = (0x23, 0x7b << 24)   # start (decode 37b), operands 0: OURS
-GSEB = 0x1000b800             # [b6]: PIMM.PARAM gseb (10 : 16'B800) as area << 24 | address (OURS)
-PARAM_A0 = (pimm.INT, 0)      # [a0]: a parameter cell, meaning not read (OURS)
-# [b4]: the parameter cell the first noting (3a3c-3a3e, SC2F a's
-# immediate b4) and suspend (1c60-1c63) read: taken as PIMM.PARAM's sspb
-# (10 : 16'400), the suspension stack base, written as GSEB is (area << 24
-# | address, OURS / INFERENCE on the encoding).  3a3f makes R17 (ssp) :=
-# [b4] - 1, the empty stack; 1c64 tests [b4] above R17.  Discriminated
-# only as 'not ffffffff + 1': [b4] = 0 makes R17 ffffffff and 1c65 takes
-# the many-variable path (the injection 'sspb_zero').
-SSPB = 0x10000400
+
+
+# U3d third step (2026-11-28): the parameter cells are PIMM.PARAM's, placed and
+# encoded as the Pseudo PIM/m console (pimmcsp.ptf) loads them.
+#   - values: SYSTEM.DIR/PIMM.PARAM (psdpim.tar.Z; PRINTED, JIS text),
+#     each '(name, value)';
+#   - cells: pimmcsp##csp_system_address_table mreg/2 (asm/ptfdump.py
+#     pimmcsp csp_system_address_table --list): a hash switch from each
+#     name to a cell, 'pmi 27 01 00 cc' (a plain cell cc: sspb b4, gseb
+#     b6, gsesh b7, mpqtb be, rpkbb ba, ...) or a '(10 : N)' term of the
+#     class's trailer (61 names, 61 terms, in order: peno 0, atomc 1, f3p
+#     3, f4p 4, fmsp 4, .., ihp 74, stadr 75, dmfp 79), and
+#     pimmcsp##csp_csbreak_address_table (mode_control_word 70 ..
+#     mm_compare_control_2b 97, all plain);  HELD-SOURCE;
+#   - the loader: csp_sys_init init_reg/3 (area_address/3, then put/3, for
+#     every pair; witb, wits and pmp_ncas are also kept in the class's
+#     slots, and onptb and kl1_heap_limit are computed (number_of_feps,
+#     set_kl1_heap_limit/2): those two are left out here);  HELD-SOURCE;
+#   - the encoding of '(Area : Address)': csp_command_method_utility
+#     area_address/3, A << 28 | N (a7 1c, blt 54 shift_left, blt 51 or;
+#     psi/kl0_opcodes.tsv, KNOWN-PLAINTEXT).  So (10 : 16'B800) is
+#     a000b800; U3's 1000b800 (area << 24) is withdrawn;
+#   - a '(10 : N)' name sits at cell 1a0 + N in the firmware's view:
+#     INFERENCE, from four held uses that fit the names: the heap top
+#     204b-204d reads 1a0 + 4a (ihp), the boot's 20fc-20fe writes the
+#     foster parent at 1a0 + 4f (dmfp), the refills 3382-338e write the
+#     free lists of sizes 3..8 at 1a0 + 3..8 (f3p..f8p) and 338f-3395
+#     those at 1a0 + a..d (f32p, f64p, f128p, f256p);
+#   - the tag: INT (OURS; nothing read tests it).
+def area_address(area, addr):
+    return (area << 28 | addr) & 0xffffffff
+
+
+PARAM_PLAIN = {   # cell: (PIMM.PARAM name, value)
+    0xbe: ('mpqtb', area_address(10, 0x180)), 0xbc: ('pusb', area_address(10, 0x200)),
+    0xbd: ('pusl', area_address(10, 0x400)), 0xb4: ('sspb', area_address(10, 0x400)),
+    0xb5: ('sspl', area_address(10, 0x800)), 0xba: ('rpkbb', area_address(10, 0x3000)),
+    0xbb: ('rpkbl', area_address(10, 0xafff)), 0xc8: ('srhtb', area_address(10, 0xb000)),
+    0xc9: ('srhmsk', 0x3ff), 0xca: ('sridhtb', area_address(10, 0xb400)),
+    0xcb: ('sridhmsk', 0x3ff), 0xb6: ('gseb', area_address(10, 0xb800)), 0xb7: ('gsesh', 0x18),
+    0xa8: ('behtb', area_address(10, 0xbc00)), 0xa9: ('behmsk', 0x7ff),
+    0xaa: ('betb', area_address(10, 0xc400)), 0xab: ('bets', 0x1200),
+    0xac: ('bihtb', area_address(10, 0x10c00)), 0xad: ('bihmsk', 0x7ff),
+    0xae: ('bitb', area_address(10, 0x11400)), 0xaf: ('bits', 0x800),
+    0xb0: ('wetb', area_address(10, 0x13c00)), 0xb1: ('wets', 0x1000),
+    0xb2: ('witb', area_address(10, 0x14c00)), 0xb3: ('wits', 0x1000), 0xa2: ('pmp_ncas', 0x1800),
+    0xc0: ('wtctu', 0x400), 0xc1: ('wtcsu', 0x1000000), 0xc2: ('rsctu', 0x1000),
+    0xc3: ('rscsu', 0x10000), 0xc4: ('rsclm', 0x20000), 0xc5: ('pfhmsk', 0xff),
+    0xd2: ('cmdrecn', 5), 0xd3: ('screcb', area_address(10, 0x15c00)),
+    # the Console Break Control Table (csp_csbreak_address_table; PIMM.PARAM's
+    # 'A:000070 Console Break Control Table (constant area)')
+    0x70: ('mode_control_word', 0), 0x71: ('step_control_word', 0),
+    0x72: ('step_control_table', 0x3000), 0x73: ('address_trace_offset', 0),
+    0x74: ('ir_trace_offset', 0), 0x75: ('data_trace_control_word', 0),
+    0x76: ('data_trace_offset', 0)}
+PARAM_PLAIN.update((0x80 + k, (n, 0)) for k, n in enumerate(
+    '%s_compare%s_%s' % (w, c, i) for w, c in (('address', ''), ('ir', '_control'),
+                                              ('op', '_control')) for i in ('1', '1a', '2', '2a')))
+PARAM_PLAIN.update((0x8c + k, (n, 0)) for k, n in enumerate(
+    '%s_compare_control_%s' % (w, i) for w in ('rf', 'mm')
+    for i in ('1', '1a', '1b', '2', '2a', '2b')))
+# The '(10 : N)' values PIMM.PARAM gives (atomc 200, rqwd, clwd, gccnt 0,
+# bmadr 2e6, stadr 204) are NOT loaded: no run reads 1a0 + N for them,
+# and their placement is the INFERENCE above, not reconciled with the
+# pseudo CSP's csbreak table ((10 : 112) ..).  A misplaced value would
+# turn an honest 'never written' stop into a silent read.  ihp (1a0 + 4a,
+# 16'E0000000) stays the harness's: pimm.py's heap pointer, as U2 (OURS).
+# Read by some run (observed, 2026-11-28, over the eight runs main()
+# makes): 70 (4d02), aa
+# ab ae af b0 b1 b2 b3 (2070's BET, 2072-2082), b4 (1c62 1d24 3a3e), b6
+# (2090 2102 4d3d), b7 (2091 4d3a), c0 (20a3); the other 57 are loaded,
+# never read.
+PARAMS = dict((a, v) for a, (_n, v) in PARAM_PLAIN.items())
+GSEB = PARAMS[0xb6]
+# [a0]: the CSP's table names it pmp_pes; PIMM.PARAM has no such line:
+# OURS, {INT, 0} (20e7 reads it into W1a, the foster parent's cell 15).
+PARAM_A0 = (pimm.INT, 0)
+# [b4]: sspb, the suspension stack base (the first noting, 3a3c-3a3f, and
+# suspend, 1c60-1c63, read it); 3a3f makes R17 (ssp) := [b4] - 1, the
+# empty stack; 1c64 tests [b4] above R17.  Discriminated only as 'not
+# ffffffff + 1': [b4] = 0 makes R17 ffffffff and 1c65 takes the
+# many-variable path (the injection 'sspb_zero').
+SSPB = PARAMS[0xb4]
 PARAM_B4 = (pimm.INT, SSPB)
-# [b7]: PIMM.PARAM's gsesh 16'18, the Goal Stack Entry Table's shift count
-# (U2's "b7 / b6 = gsesh / gseb by place", INFERENCE; the boot reads [b6]
-# as gseb).  Read by the wake path at 4d3a.  OURS; NOT discriminated
-# (the woken goal's priority is 0).
-GSESH = 0x18
+# [b7]: gsesh 16'18, the Goal Stack Entry Table's shift count, read by the
+# wake path at 4d3a; NOT discriminated (the woken goal's priority is 0).
+GSESH = PARAMS[0xb7]
 CRR_ARM_END = 0x20a9          # 209f-20a8 run; 20a9-20c0 read, not run
 R1B_REFILL, CRR_ARM, FP_GOAL, START_TAIL = 0x3380, 0x209f, 0x20e7, 0x202d
 POST_BOOT = {}                # injections: registers the harness rewrites after the boot
@@ -362,8 +459,8 @@ PINNED = dict(steps=41, matched=41, stop=None)
 # (the provenance walk, RESIDUAL_PINNED[1] = []).  u2_append's standalone
 # pin stays at 15 of 16: it seeds the scheduler.  Still OURS for this
 # count: the driver clause (driver_cells), the boot entry (2021,
-# reset_PMPF, PMPF_ENTRY), and the parameter cell values b4 (PARAM_B4),
-# b6 (gseb) and b7 (GSESH).  Injections, observed: 'reseed_r14' (R14
+# reset_PMPF, PMPF_ENTRY); the parameter cells b4, b6, b7 were OURS here
+# until U3d third step, now PIMM.PARAM's (PARAMS).  Injections, observed: 'reseed_r14' (R14
 # rewritten by the harness): FAIL at 8, the provenance of pick 1, so the
 # goal never runs (the pin moves: 0 of 16); 'r13_harness' (R13 rewritten,
 # same value): all 16 still match, but pick 2 reads R13 last written by
@@ -382,18 +479,27 @@ def append16_got(out):
                 last=goal[-1] if goal else None, pick=2 if len(goal) and goal[-1] == 'proceed'
                 and out['picks'] >= 2 else None, pick_residual=res)
 PICKS_PINNED = 3              # 2 compared with pimm.py + the boot goal's (firmware only)
-BOOT_PINNED = {'2021': 1, '204b': 8, '3380': 132, '209f-20a8': 6, '20e7': 45, '202d-2030': 7}
+# U3d third step: 2065's calls (3380 and the sized refills, 610 words), 2070 (the
+# black export table, 3216) and 208e (the GSET, 1031) where 3380 alone ran.
+BOOT_PINNED = {'2021': 1, '204b': 8, '2065': 610, '2070': 3216, '208e': 1031, '209f-20a8': 6,
+               '20e7': 45, '202d-2030': 7}
 # With PMPF set (entry 2003's 2022): the boot takes 20a2, MAR1 := R05 +
-# b0 (20a1's SC2F a immediate, pu.RULES['sc2_a_imm'], U3 third step;
-# before, start's operand a, STALE, and the stop was the read at 20a3):
-# 20a3 reads parameter cell b0, the reduction limit, which no harness
-# gives: STOP at 20a4 (the compare on it).
-PINNED_PMPF_SET = '20a4'
+# b0 (20a1's SC2F a immediate, pu.RULES['sc2_a_imm']); 20a3 reads cell
+# c0.  Until U3d third step no harness gave it and the boot stopped at
+# 20a4.  Now c0 is wtctu, PIMM.PARAM 16'400 (the CSP's table): crr :=
+# min([c0], 17).  20a4 forms the sign of [c0] - 17 (CNDF 3), 20a5 R15 :=
+# {INTo, [c0]} and branches to 20a8 (keeping it) only when negative;
+# 400 >= 17, so 20a6-20a7 make R15 := {INTo, 17} = 00:00000011, the reset
+# path's value (traced).  append2 then runs as with PMPF reset, 41 of 41
+# matched, 3 picks (pinned).
+PINNED_PMPF_SET = dict(boot_crr=(pimm.INT, 0x11), steps=41, matched=41, picks=3, stop=None,
+                       arm=10)
 # At each pick, the registers and memory cells proceed's words read whose
 # last writer is the harness, in order of the picks (Prov.reads).
 RESIDUAL_PINNED = [[], [], []]
 # The same walk over the boot's words.
-BOOT_RESIDUAL_PINNED = ['W1c', 'cell 1ea', 'cell a0', 'cell b6']
+# U3d third step: b6 is PIMM.PARAM's gseb now (PARAMS, sourced).
+BOOT_RESIDUAL_PINNED = ['W1c', 'cell 1ea', 'cell a0']
 # And over every other instruction's words (pimm.py's cells, the memory
 # stand-in, and R04, the A stage's, left out).
 PROG_RESIDUAL_PINNED = ['R19', 'cell 0', 'cell 123', 'cell 124', 'cell f2000000',
@@ -410,13 +516,14 @@ PROG_RESIDUAL_PINNED = ['R19', 'cell 0', 'cell 123', 'cell 124', 'cell f2000000'
 SUSP_PINNED = dict(steps=23, matched=22, skipped=1, stop=None, picks=4, dispatched=3,
                    boot_pick=1, suspends=1, wakes=1)
 # What the suspend and the wake read whose last writer is the harness:
-# the parameter cells b4 (sspb), b6 (gseb), b7 (gsesh), OURS values.
-SUSP_RESIDUAL_PINNED = [('suspend', ['cell b4']), ('wake (get_value)', ['cell b6', 'cell b7'])]
+# nothing since U3d third step (the parameter cells b4 (sspb), b6 (gseb), b7
+# (gsesh) were OURS values; now PIMM.PARAM's, PARAMS).
+SUSP_RESIDUAL_PINNED = [('suspend', []), ('wake (get_value)', [])]
 # Every instruction but proceed's: R17 / R18 (SUSP_STALE, read by the
 # first noting's 3a33 / 3a3c before 3a3e / 3a3f write them; the STALE
 # compare at 3a3c is tested by nothing), R19 (check_pu.seed_lists' cell
 # list, the resumed wait_nil's 3980), and the three parameter cells.
-SUSP_PROG_RESIDUAL_PINNED = ['R17', 'R18', 'R19', 'cell b4', 'cell b6', 'cell b7']
+SUSP_PROG_RESIDUAL_PINNED = ['R17', 'R18', 'R19']
 SUSP_PICK_RESIDUAL_PINNED = [[], [], []]
 
 
@@ -434,41 +541,46 @@ STREAM_PINNED = dict(steps=68, matched=64, skipped=4, stop=None, picks=5, dispat
                      boot_pick=1, suspends=2, wakes=2)
 # The first suspend reads A01, go's A (the program's input, OURS, as the
 # driver's arguments), and b4; the wake b6 / b7, as in 'suspend'.
-STREAM_RESIDUAL_PINNED = [('suspend', ['A01', 'cell b4']), ('suspend', ['cell b4']),
-                          ('wake (get_bound_value)', ['cell b6', 'cell b7'])]
+STREAM_RESIDUAL_PINNED = [('suspend', ['A01']), ('suspend', []),
+                          ('wake (get_bound_value)', [])]
 # R17 / R18 (SUSP_STALE), the seeded free lists R19 and R1a
 # (check_pu.seed_lists: R1a since the consumers' put_reused_structure
 # takes two-cell lists from it) and their cells' links, and the three
 # parameter cells.
-STREAM_PROG_RESIDUAL_PINNED = ['R17', 'R18', 'R19', 'R1a', 'cell b4', 'cell b6', 'cell b7',
-                               'cell f2000000', 'cell f2000001', 'cell f2000002',
+STREAM_PROG_RESIDUAL_PINNED = ['R17', 'R18', 'R19', 'R1a', 'cell f2000000', 'cell f2000001', 'cell f2000002',
                                'cell f2000003', 'cell f3000000', 'cell f3000002']
 STREAM_PICK_RESIDUAL_PINNED = [[], [], []]
 # U3d second step, path (a) (README "U3d, second step"): both runs stop,
 # pinned, before b(A) runs, so neither has an answer to compare.
 # 'slice': 15 enqueue_goals (the 5th's refill 3380 declared, 141 words),
 # then execute meets crr 2: its slow path (31 words) is compared as the
-# requeue of the goal (cmp_execute_slice); the stop is cell 33.  The one
-# residual: cell 70 (4cf7-4d02's read, area 5's Console Break Control
-# Table, PIMM.PARAM PRINTED; its value meets nothing tested: csbrk, the
-# COND 4d02 tests, is a hardware flag, pu.FLAG_CONDS, OURS false).
+# requeue of the goal (cmp_execute_slice); the stop is cell 33.  U3d third step:
+# no residual.  Cell 70 (4cf7-4d02's read) is PIMM.PARAM's
+# mode_control_word, 16'0, the first cell of the Console Break Control
+# Table (csp_csbreak_address_table: 70; PARAMS); its value still meets
+# nothing tested (csbrk, the COND 4d02 tests, is a hardware flag,
+# pu.FLAG_CONDS, OURS false).
 SLICE_PINNED = dict(steps=33, matched=16, slices=1, picks=0, words=417,
-                    stop=(16, 'cell 33'), residual=([], ['cell 70'], []))
+                    stop=(16, 'cell 33'), residual=([], [], []))
 # 'crr_proceed': 11 enqueue_goals, an execute (crr 5: the fast path), three
 # proceeds that pick, the fourth meets crr 1 and stops at 219f, the test
 # of cell 10 that 219e read.
 CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=289,
                    stop=(16, '219f: ALU input from a read of memory never written'),
                    residual=([], [], [[], [], [], ['cell 10']]))
-# 'twovar' (path b): 9 instructions matched (the two notings, the second
-# pushing X on the suspension stack, declared), the suspend stops at
-# 3335 (W06); pimm.py's suspend hooks two distinct variable cells.
-TWOVAR_PINNED = dict(steps=18, matched=9, slices=0, picks=0, words=76,
-                     stop=(9, '3343: ALU input from a read of memory never written'
-                           ' (AS1F 6, AS2F 2)'),
-                     residual=([('suspend', ['cell 1a4', 'cell b4'])],
-                               ['R17', 'R18', 'R19', 'cell 1a4', 'cell b4', 'cell f2000000',
-                                'cell f2000001'], []))
+# 'twovar' (path b): the two notings (the second pushing X on the
+# suspension stack, declared).  U3d third step: cell 1a4 is f4p, the size-4 free
+# list, written by start's 3384 (2065's calls), so the suspend runs whole
+# (107 words: 1c08-1c65, the many-variable path 1d20-1d61, two 4-cell
+# records off [1a4], each variable {MHOOK, its record}; cmp_suspend's
+# MSR projection) and picks (compared with pimm.py: 10 matched).  The
+# next stop: collect_value (instruction 10, the picked goal's), which
+# setup.FORMS has no form for.  pimm.py's suspend hooks two distinct
+# variable cells.
+TWOVAR_PINNED = dict(steps=18, matched=10, slices=0, picks=1, words=149,
+                     stop=(10, "'no set-up form for collect_value'"),
+                     residual=([('suspend', [])],
+                               ['R17', 'R18', 'R19', 'cell f2000000', 'cell f2000001'], []))
 TWOVAR_PIMM_HOOKS = [2]
 # 'prio' (path c): two instructions matched, the stop inside the builtin.
 PRIO_WORDS = 17
@@ -965,7 +1077,7 @@ class Prov:
                     if reg.get(key, 'harness') != 'firmware':
                         res.add('%s%02x' % key)
             for a, _v in c['mem_reads']:
-                if mem.get(a, 'harness') != 'firmware':
+                if mem.get(a, 'harness') not in ('firmware', 'param'):
                     res.add('cell %x' % a)
             for (f, n), _v in c['reg_writes']:
                 if f in files:
@@ -1002,7 +1114,10 @@ def boot(p, hp, entry=None):
     docstring "The boot").  Returns [(what, words)]; raises Unmodelled."""
     p.ir = START_CELL                               # OURS: start's cell
     p.an[0] = PU.STALE                              # OURS: its operand a (A0), not known
-    p.mem[0xa0] = PARAM_A0                          # OURS: parameter cells
+    if LOAD_PARAMS:
+        for a, v in PARAMS.items():                 # PIMM.PARAM, as the CSP loads it
+            p.mem[a] = (pimm.INT, v)
+    p.mem[0xa0] = PARAM_A0                          # OURS: pmp_pes, no PARAM line
     p.mem[0xb6] = (pimm.INT, GSEB)
     p.mem[0xb4] = PARAM_B4
     p.mem[0xb7] = (pimm.INT, GSESH)
@@ -1015,15 +1130,40 @@ def boot(p, hp, entry=None):
     done = []
     p.step(PMPF_ENTRY if entry is None else entry)  # the entry's flag word (OURS: which)
     done.append(('%04x PMPF' % (PMPF_ENTRY if entry is None else entry), 1))
+    if COLD_ECR:
+        # the cold start's ECR set-up (200b's call 2038, the writer of
+        # cell 10), run where the harness enters: ECR_PINNED
+        done.append(('2038 ECR', p.call(0x2038, limit=200)))
     done.append(('204b heap top', U2.boot_heap_top(p, hp)))
-    done.append(('3380 R1b refill', p.call(R1B_REFILL)))
+    # U3d third step: 2053's calls from 2065 on (R1b's 3380, then the sized free lists
+    # 3382-3395), 2070 (the black export table) and 208e (the GSET).  Not
+    # run: 2063 / 2064 (R19's and R1a's refills: check_pu.seed_lists stands
+    # in, OURS) and 2056-2062 (2057 reads R0c, which nothing gives).
+    if SIZED_REFILLS:
+        done.append(('2065 refills', p.call(REFILLS_FROM, limit=4000)))
+        done.append(('2070 BET', p.call(BET_INIT, limit=8000)))
+        done.append(('208e GSET', p.call(GSET_INIT, limit=4000)))
+    else:
+        done.append(('3380 R1b refill', p.call(R1B_REFILL)))
     done.append(('209f-20a8 R11 R16 R15 W1f', run_upto(p, CRR_ARM, CRR_ARM_END)))
     done.append(('20e7 R13 R12 R14', p.call(FP_GOAL)))
     done.append(('202d-2030 R10', p.run(START_TAIL)))
     return done
 
 
+LOAD_PARAMS = True            # injection 'params_off'
+# Cell 10's writer: the cold start 2000 -> 200b -> call 2038, whose
+# 203a-203d write [38], [3c], [3a] and [10] := 318 through CCF 1b, rassy's
+# 'unify_write mar2 mdr2' (each word reads [MAR2] too).  Run (main(),
+# COLD_ECR): STOP at 203a, CCF 1b not modelled.  No plain-write reading
+# is taken: the name says a unifying write, whose rule on the cell's old
+# contents no held source gives; and 2039 loads R0c, which nothing gives.
+COLD_ECR = False
+ECR_PINNED = '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
+SIZED_REFILLS = True          # injection 'refills_off'
+REFILLS_FROM, BET_INIT, GSET_INIT = 0x2065, 0x2070, 0x208e
 W1C_STALE = True              # injection 'w1c_unset'
+BOOT_CRR = [None]             # R15 after the boot (run() sets it)
 REFILL_RECORDS = 8            # 3380's records (observed); the boot pops 3 (R13, R14, R10)
 
 
@@ -1045,6 +1185,33 @@ def boot_check(p, hp):
     if rest != recs[3:] or a != NIL:
         fails.append('boot: R1b\'s list %s (end %s), want %s'
                      % (' '.join('%x' % r for r in rest), fmt(a), ' '.join('%x' % r for r in recs[3:])))
+    if SIZED_REFILLS:
+        fails += sized_check(p, hp + 16 * REFILL_RECORDS)
+    return fails
+
+
+# U3d third step: the sized free lists 2065's calls leave (observed, pinned): the list
+# head at 1a0 + N (f3p .. f8p, f32p .. f256p, the CSP's names), records of
+# N cells carved in order from the heap top R1b's left, each cell 0 the
+# link to the next (3367's write_stack: RULES['ccf_load_over_step']), nil
+# at the end.  N: (records, cells each).
+SIZED_PINNED = {3: (8, 3), 4: (8, 4), 5: (8, 5), 6: (8, 6), 7: (8, 7), 8: (8, 8),
+                0xa: (4, 0x20), 0xb: (1, 0x40), 0xc: (1, 0x80), 0xd: (1, 0x100)}
+
+
+def sized_check(p, top):
+    fails = []
+    for n, (count, size) in sorted(SIZED_PINNED.items()):
+        want = [top + size * k for k in range(count)]
+        top += size * count
+        got, a = [], p.mem.get(0x1a0 + n)
+        while isinstance(a, tuple) and a != NIL and len(got) < 64:
+            got.append(a[1])
+            a = p.mem.get(a[1])
+        if got != want or a != NIL:
+            fails.append('boot: the size-%d free list [%x] %s (end %s), want %s'
+                         % (size, 0x1a0 + n, ' '.join('%x' % r for r in got), fmt(a),
+                            ' '.join('%x' % r for r in want)))
     return fails
 
 
@@ -1098,6 +1265,8 @@ def run(verbose=False, entry=None, prog=None):
     INDIRECT.clear()
     del REFILLS[:]
     del SUSP_PUSHES[:]
+    if LOAD_PARAMS:                                 # PIMM.PARAM's cells: sourced (PARAMS)
+        prov.mem.update((a, 'param') for a in PARAMS)
     try:
         done = boot(p, m.hp, entry)
     except PU.Unmodelled as e:
@@ -1105,6 +1274,7 @@ def run(verbose=False, entry=None, prog=None):
         print('STOP boot: %s' % e)
         return out, len(steps)
     out['boot'] = done
+    BOOT_CRR[0] = p.r.get(0x15)
     out['boot_words'] = dict((w.split()[0], k) for w, k in done)
     out['boot_residual'] = sorted(prov.reads(p, 0, ('R', 'W', 'A')))
     prov.firmware(p, 0)
@@ -1714,6 +1884,12 @@ def cmp_pick(p, m, rn, lines, after, an0, fw2pg, pg2fw, next_pc, n0):
 
 
 HOOKX = 0x0b
+MHOOK = 0x0c                  # U3d third step: the many-variable suspension's tag (1d3d-1d5e)
+MSR_VAR_TAG = 0x3b            # its records' cell 0: DREF (1d3d's stamp, the rtl's name;
+                              # VPIM's suspendrecord: DREF to its suspendflag)
+MSR_POKE = False              # injection 'msr_poke'
+MSR_FREE = 0x1a4              # f4p (fmsp), the size-4 free list (PARAMS)
+MSR_COMPARE = True            # injection 'msr_undeclared'
 SUSP_CHAIN_LINK = True        # injection 'chain_link_nil' (U3d: cell 15 always nil)
 SUSP_WAITERS_ONCE = True      # injection 'waiters_raw' (U3d: pimm.py's hook list as it is)
 DECLARE_DOUBLE_HOOK = True    # injection 'double_hook_undeclared'
@@ -1795,6 +1971,7 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
     if not vars_:
         fails.append('pimm.py hooks no variable')
     allowed = set(range(rec, rec + 1 + n)) | {rec + 12, rec + 13, rec + 14, rec + 15}
+    msr = []                              # U3d third step: the goal's multiple-suspension records
     for v in vars_:
         fva = rn.p2f.get(v, v)            # the firmware's cell for pimm.py's variable
         allowed.add(fva)
@@ -1803,6 +1980,23 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
         # firmware's chain (the variable's hook, then each record's cell
         # 15), records named as pimm.py's (fw2pg, this goal's rec -> g)
         fwch, w = [], p.mem.get(fva)
+        if w and w[0] & ~1 == MHOOK and MSR_COMPARE:
+            # U3d third step: a goal waiting on several variables (1d20-1d61): the
+            # variable holds {MHOOK, r}, r a 4-cell record off the size-4
+            # free list (3334, [1a4]): cell 0 {DREF, the variable}, cell 1
+            # the next waiter (nil: none), cell 2 {HOOKo, the goal's
+            # record}, cell 3 {MHOOK, the goal's next record}, a ring.
+            # Shape INFERENCE (the words' writes, read off this run);
+            # compared as a projection of pimm.py's hooks (OURS).
+            r = w[1]
+            msr.append(r)
+            allowed.update(range(r, r + 4))
+            for c, want in ((0, (MSR_VAR_TAG, fva)), (2, (HOOKO, rec))):
+                if p.mem.get(r + c) != want:
+                    fails.append('suspend record %x cell %d %s, want %s'
+                                 % (r, c, fmt(p.mem.get(r + c)), fmt(want)))
+            fwch.append(g if p.mem.get(r + 2) == (HOOKO, rec) else ('unmapped', p.mem.get(r + 2)))
+            w = p.mem.get(r + 1)
         while w and w[0] & ~1 == HOOKO and len(fwch) < 64:
             fwch.append(g if w[1] == rec else fw2pg.get(w[1], ('unmapped', w[1])))
             w = p.mem.get(w[1] + 15)
@@ -1821,10 +2015,41 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
         # that reaches the variable gives it
         refs = [w for w in (m.mem[g + G_ARGS + i] for i in range(n))
                 if w[0] & ~1 == pimm.REF and w[1] == v]
-        want = (HOOKO | (refs[0][0] & 1) if refs else None, rec)
+        kind_tag, to = (MHOOK, msr[-1]) if msr and p.mem.get(fva, (0,))[0] & ~1 == MHOOK \
+            else (HOOKO, rec)
+        want = (kind_tag | (refs[0][0] & 1) if refs else None, to)
         if p.mem.get(fva) != want:
-            fails.append('variable %x: %s, want {HOOK%s, %x} (the noted reference\'s MRB)'
-                         % (v, fmt(p.mem.get(fva)), 'x' if want[0] == HOOKX else 'o', rec))
+            fails.append('variable %x: %s, want {%s%s, %x} (the noted reference\'s MRB)'
+                         % (v, fmt(p.mem.get(fva)), 'MHOOK' if kind_tag == MHOOK else 'HOOK',
+                            'x' if want[0] & 1 else 'o', to))
+    if msr and MSR_POKE:
+        p.mem[msr[0] + 3] = (MHOOK, msr[0])    # injection 'msr_poke': the ring cut
+    if msr:
+        # the ring through cell 3 holds exactly this goal's records, and
+        # they are the first len(msr) records of the size-4 free list
+        ring, r = [], msr[0]
+        while len(ring) < 16:
+            ring.append(r)
+            nx = p.mem.get(r + 3)
+            if not nx or nx[0] & ~1 != MHOOK:
+                fails.append('suspend record %x cell 3 %s, want {MHOOK, next}' % (r, fmt(nx)))
+                break
+            r = nx[1]
+            if r == msr[0]:
+                break
+        if sorted(ring) != sorted(msr):
+            fails.append('suspend records: ring %s, the variables\' %s'
+                         % (' '.join('%x' % a for a in ring), ' '.join('%x' % a for a in msr)))
+        free, a = [], mem0.get(MSR_FREE)
+        while a and a[0] != pimm.ATOM and len(free) < len(msr) + 1:
+            free.append(a[1])
+            a = mem0.get(a[1])
+        allowed.add(MSR_FREE)
+        if sorted(free[:len(msr)]) != sorted(msr) or p.mem.get(MSR_FREE, (0, None))[1] != \
+                (free[len(msr)] if len(free) > len(msr) else None):
+            fails.append('size-4 free list [%x] %s: the records %s are not its first %d (%s)'
+                         % (MSR_FREE, fmt(p.mem.get(MSR_FREE)), ' '.join('%x' % a for a in msr),
+                            len(msr), ' '.join('%x' % a for a in free)))
     # the record 1c09 popped goes back on R1b (2209 -> 339f): no net allocation
     pop = r0.get(0x1b)
     if not pop or not p.r.get(0x1b) or p.r[0x1b][1] != pop[1]:
@@ -2108,6 +2333,16 @@ def _wait_atom_plus1():
     SU.setup = setup
 
 
+def _area_shift_24():
+    """Injection 'area_shift_24': U3's (A : N) = A << 24 | N in place of
+    area_address's A << 28."""
+    g = globals()
+    for a, v in list(PARAMS.items()):
+        if v >> 28 == 0xa:
+            PARAMS[a] = (0xa << 24 | v & 0xffffff)
+    g.update(GSEB=PARAMS[0xb6], SSPB=PARAMS[0xb4], PARAM_B4=(pimm.INT, PARAMS[0xb4]))
+
+
 def _answer_poke(p):
     """Injection 'answer_poke' (U3d): one firmware-written cell of the
     answer changed after the run, the car of A's list (2 for 1)."""
@@ -2258,6 +2493,16 @@ INJECT = {
     'fresh_mrb_carried_off': lambda: globals().update(CARRY_FRESH_MRB=False),
     'read_indirect_carried_off': lambda: globals().update(CARRY_READ_INDIRECT=False),
     'setvar_form_op': lambda: SU.FORMS.update(set_marked_variable=(None, 'arg_op')),
+    # U3d third step
+    'step_over_load': lambda: PU.RULES.update(ccf_load_over_step='step'),
+    'gset_2093_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x2093),
+    'params_off': lambda: globals().update(LOAD_PARAMS=False),
+    'refills_off': lambda: globals().update(SIZED_REFILLS=False),
+    'msr_undeclared': lambda: globals().update(MSR_COMPARE=False),
+    'cnd1_carry': lambda: PU.RULES.update(cnd1_carry='carry'),
+    'cnd1_borrow': lambda: PU.RULES.update(cnd1_carry='borrow'),
+    'area_shift_24': lambda: _area_shift_24(),
+    'msr_poke': lambda: globals().update(MSR_POKE=True),
 }
 
 
@@ -2340,11 +2585,21 @@ def main(argv):
     # PMPF's other value (entry 2003's set_PMPF, 2022): the boot's crr arm
     # reads the reduction limit at R05 + b0, a parameter cell no harness
     # gives: pinned at that stop.
+    print('--- crr_proceed with the cold start\'s ECR set-up 2038 (cell 10\'s writer)')
+    globals().update(COLD_ECR=True)
+    oe, _ = run(False, prog='crr_proceed')
+    globals().update(COLD_ECR=False)
+    print('boot stop: %s' % oe['boot_stop'])
+    if oe['boot_stop'] != ECR_PINNED:
+        print('FAIL the ECR probe moved: %r, pinned %r' % (oe['boot_stop'], ECR_PINNED))
+        return 1
     print('--- the same run entered at 2003 (2022 set_PMPF)')
-    out1, _ = run(False, entry=PMPF_SET_ENTRY)
-    if not (out1['boot_stop'] or '').startswith(PINNED_PMPF_SET + ':'):
-        print('FAIL the PMPF-set run moved: boot stop %r, pinned at %s'
-              % (out1['boot_stop'], PINNED_PMPF_SET))
+    out1, n1 = run(False, entry=PMPF_SET_ENTRY)
+    got1 = dict(boot_crr=BOOT_CRR[0], steps=n1, matched=out1['matched'], picks=out1['picks'],
+                stop=out1['stop'], arm=(out1['boot_words'] or {}).get('209f-20a8'))
+    if got1 != PINNED_PMPF_SET or out1['boot_stop'] or out1['fail']:
+        print('FAIL the PMPF-set run moved: %s (boot stop %r), pinned %s'
+              % (got1, out1['boot_stop'], PINNED_PMPF_SET))
         return 1
     return 0
 

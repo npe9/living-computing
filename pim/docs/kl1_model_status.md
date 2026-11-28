@@ -166,7 +166,15 @@ stops at cell 33. Crr runs out in `proceed`: the run stops at cell 10. A
 suspend on two variables pushes the first onto the suspension stack, takes
 the many-variable path to the allocator `3334`, and stops at cell 1a4. An
 `@priority` goal stops inside `calculate_priority_from_minimum` (`1d94`,
-the carry condition) (`ref/pu/README.md`, "U3d, second step"). This
+the carry condition) (`ref/pu/README.md`, "U3d, second step"). *Third
+step* (2026-11-28): the boot loads PIMM.PARAM's values at the cells the
+CSP gives them and runs three more of `start`'s held calls (the sized
+free lists, the export table, the GSET; 4924 words). Cell 1a4 is the
+size-4 free list `start` writes, so the two-variable suspend runs whole
+and picks; the next stop is `collect_value`. Cell 70 is a PIMM.PARAM
+value; cell 10 is written only by the cold start's ECR set-up, which
+stops on a memory operation not yet modelled; no writer of cell 33 was found; the carry condition stays
+undecided (`ref/pu/README.md`, "U3d, third step"). This
 concerns neither `PimKL1B` nor `PimmCore`. The paragraph below is the
 bench model's state.
 
