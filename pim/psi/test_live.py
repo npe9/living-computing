@@ -224,6 +224,63 @@ class Live(unittest.TestCase):
         self.assertEqual([b for b in sess.batches if any(e[0] == 'key' for e in b)],
                          [[['key', c] for c in K_codes(':create(#process,P).') + [13]]])
 
+    def test_live_mendels(self):
+        # MENDELS in the live view (`--program mendels`): the session
+        # mendels_top_menu (start mendels, then the person's left click on
+        # the Top Menu's `bind`) through the live path (the viewer's raw
+        # events, the adapter, the coordinator's event stream at the idle
+        # moment after the scripted RETURN); the frame rebuilt from the
+        # protocol's messages is the scripted pick's (psi/test_mendels.py
+        # test_replay: BIND_FRAME, docs/simpos/screens/mendels_bind.png),
+        # PIMOS's packets the tape's to its end
+        import test_mendels as TM
+        import windev
+        events = compiled('mendels_top_menu', os.path.join(self.tmp, 'm.events'))
+        peer = L.Peer()
+        sess, stop, inp = L.replay(events, peer)
+        self.assertIsInstance(sess, L.MendelsSession)
+        self.assertEqual('%s: %s' % (stop.cause, stop.detail), TM.STOP)
+        self.assertEqual(inp.errors, 0)
+        self.assertEqual(sess.batches, [[['mouse', 'l', 491, 29]]])
+        self.assertEqual((sess.psi.diverged, sess.left), (None, []))
+        self.assertEqual(sess.psi.pick_at, [])
+        got = peer.pbm()
+        self.assertEqual(got, sess.dev.frame.pbm())
+        self.assertEqual((hashlib.sha256(got).hexdigest(), dots(peer.rows)), TM.BIND_FRAME)
+        with open(TM.BIND, 'rb') as f:
+            self.assertEqual(windev.png_bytes(sess.dev.frame), f.read())
+        self.assertGreater(peer.counts.get('R', 0), 0)
+
+    def test_live_mendels_winview(self):
+        # the same click through the real viewer (headless, as
+        # test_live_winview): `live --program mendels`, the click pushed
+        # by winview's --events; its own --dump of the last frame is the
+        # pin, and the launcher's --record replays to it
+        if subprocess.run(['pkg-config', '--exists', 'sdl2']).returncode != 0:
+            self.skipTest('pkg-config finds no sdl2: the winview leg is not run')
+        import test_mendels as TM
+        viewer = os.path.join(self.tmp, 'winview')
+        r = subprocess.run([os.path.join(TOOLS, 'winview', 'build.sh'), viewer],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        evs, _t, _p = L.compile_script(['click l 491 29', 'quiet'], 10)
+        events = os.path.join(self.tmp, 'm.events')
+        L.write_events(events, evs)
+        dump, rec = os.path.join(self.tmp, 'dump.pbm'), os.path.join(self.tmp, 'm.rec')
+        env = dict(os.environ, SDL_VIDEODRIVER='dummy', WINVIEW=viewer)
+        r = subprocess.run([sys.executable, '-I', os.path.join(TOOLS, 'simpos_live.py'), 'live',
+                            '--program', 'mendels', '--viewer-arg', '--events', '--viewer-arg', events,
+                            '--viewer-arg', '--dump', '--viewer-arg', dump, '--viewer-arg', '--linger',
+                            '--viewer-arg', '20000', '--record', rec],
+                           env=env, capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertNotIn('refused', r.stderr)
+        with open(dump, 'rb') as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), TM.BIND_FRAME[0])
+        peer = L.Peer()
+        sess, stop, inp = L.replay(L.read_events(rec), peer)
+        self.assertEqual(hashlib.sha256(peer.pbm()).hexdigest(), TM.BIND_FRAME[0])
+
     def test_live_winview(self):
         if subprocess.run(['pkg-config', '--exists', 'sdl2']).returncode != 0:
             self.skipTest('pkg-config finds no sdl2: the winview leg is not run')

@@ -1531,6 +1531,19 @@ path: after the hide the base is already on top. Still open:
 basic_window's, pmacs_window's and the choice windows' kills use
 take_off/2.
 
+**The Top Menu step (MENDELS, 2026-11-28; `psi/README.md`).** One left
+click on the Top Menu's `bind` (manual.j:221), on the coordinator's event
+stream. The base's shared buffer takes it (with_superior_input_buffer;
+as_menu's hit test answers the item_id), and mendel_window's held
+read_window/2 reads it. The phase menu's set_item_status/3 then reverses
+the item, its 66 x 16 rectangle (as_menu, INFERENCE). No window is made,
+raised or killed, and no save is made: the stack is the base alone,
+selected, and save memory is empty at the stop. The same click from the
+live view (`tools/simpos_live.py live --program mendels`) takes the same
+path and gives the same frame, both through the Python Peer and through
+the real winview's dump (`psi/test_live.py`). Still open, not on this
+path: raising a frame itself, and the take_off/2 kills above.
+
 ---
 
 ## 8. Coverage

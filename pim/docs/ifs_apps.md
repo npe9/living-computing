@@ -814,6 +814,31 @@ From the sweep, not from the documentation alone:
      manual.e narrates the demonstration video, and manual.j §4 gives
      procedures ("Top Menuのbindを★ ...") but no run; the first pick is
      the lead's choice.
+   - **Top Menu step (2026-11-28): the first pick, and MENDELS in the
+     live view.** The lead's choice: manual.j §4 in its printed order,
+     its first procedure. That is §4 (1) 《一般のオブジェクトの作成》 step [1]
+     (:221), "Top Menuのbindを★（change faze?にはYesを★）". So one left
+     click on the Top Menu's `bind` is given (`mendels.TOP_PICKS`, OURS
+     input, at the item's place (491, 29)) on the coordinator's event
+     stream at the next idle moment after the RETURN, and only while the
+     held read of phase.esp:91 waits (`mendels.top_menu_waits`). From the
+     top phase no "change phase?" menu comes: check(top, _, 1) at
+     mendelmain.esp:305 sets the phase without asking, so no Yes is
+     clicked. **Stop:** every process waits, and MENDELS's ESP device
+     process is in piping.esp piping/2's `:read_window` (:25-27), the
+     bind phase's loop. Screen: `docs/simpos/screens/mendels_bind.png`,
+     the zone with `bind` reversed (live = replay). Step [2] (:222) asks
+     for "a MENDEL net" made with create etc. §4 names no net, and the
+     section it points to (:326-373) names no item, name or position, so
+     the run stops there. A probe past it, not taken: a click on `create`
+     is refused, because espc refuses the held bind_window/2 through
+     compare_name/2's built-in equal/2, which has no witnessed opcode.
+     Tape 104 -> 105 exchanges (the first 104 identical; the new one is
+     empty both ways). MENDELS also runs in the live view
+     (`tools/simpos_live.py live --program mendels`). There a person
+     clicks the Top Menu, PIMOS is played from the tape (or run itself
+     with `--pimos PROMPT.pkl`), and the clicks take the scripted pick's
+     path.
    The stand-ins added for it are listed in `psi/README.md` "MENDELS".
 2. **aligndp (No.55) and logisim (No.69).** Each has one ESP file
    (`dna3d.esp`, 503 lines; `simulation.esp`, 1,691) that reaches the

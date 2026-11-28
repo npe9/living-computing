@@ -6422,10 +6422,101 @@ asks_return); hide/1 of a top window RECONSTRUCTED-FROM-MANUAL (TM-125
 PDF p16; the reading as HIDE INFERENCE from p8; the body OURS);
 hide_window/2 and take_away/2 INTERPOLATED (selectors and bodies OURS); 2 HELD (title.esp:57-59 run, phase.esp:91's read waiting).
 
-Open: the Top Menu's first pick (manual.j §4, the lead's choice).
-Raising a frame itself still lifts it whole (not on this path). The
-other stand-ins' kills (basic_window, pmacs_window, choice windows)
-still use take_off/2. remove/3 and undelete/3.
+Open: the Top Menu's first pick (manual.j §4, the lead's choice; done
+in the next step). Raising a frame itself still lifts it whole (not on
+this path). The other stand-ins' kills (basic_window, pmacs_window,
+choice windows) still use take_off/2. remove/3 and undelete/3.
+
+**The Top Menu's first pick, and MENDELS in the live view (2026-11-28).**
+The lead's decision is manual.j §4 (:212-294) in its printed order, its
+first procedure: §4 (1) 原子オブジェクト作成, 《一般のオブジェクトの作成》,
+step [1] (:221) "bindフェーズへ移動するため，Top Menuのbindを★（change
+faze?にはYesを★）". `mendels.TOP_PICKS` (OURS input, as TITLE_LINES is)
+is one left click on the Top Menu's `bind`, at (491, 29). That is the
+item's place as the held create_phase_window/6 (mendel_win.esp:522-539)
+lays the menu out in the as_menu stand-in's look: the second column,
+x 459-524, y 22-37. The click is given on the coordinator's event stream
+at the next idle moment after the RETURN, and only while the held read
+of phase.esp:91 waits (`mendels.top_menu_waits`, OURS gate). The base's
+buffer takes it, and phase(phase, bind) moves to the bind phase. No
+"change phase?" menu comes from the top phase: check(top, _, 1)
+(mendelmain.esp:305) and chk_shori(_, _, 1) (:348-351) set the phase
+without asking, so no Yes is clicked. phase(bind) sets the item on (the
+stand-in reverses it) and enters piping/2.
+
+**The new stop:**
+
+    would suspend: no process is ready: <simpos##process> is suspended
+
+MENDELS's ESP device process waits in piping.esp piping/2's
+`:read_window` (:25-27), the bind phase's loop (`mendels.bind_waits`).
+The screen is `../docs/simpos/screens/mendels_bind.png`: the zone with
+`bind` reversed and nothing else changed. No save is made, the stack is
+the base alone, and save memory is empty. Tape re-recorded live from a
+copy of PROMPT.pkl: **104 -> 105 exchanges**. The first 104 are
+identical, and the new one is empty both ways (the bind phase asks PIMOS
+nothing). The live screen is the replay's, PNG byte for byte.
+
+**Why it stops here.** Step [2] (:222) is "図形エディタのcreate等により，
+MENDELネットを作成（→MENDELネット作成）". §4 names no net, and the section
+it points to (:326-373, outside §4) names no port, method or state, no
+name ("システムウィンドウで名前を入力") and no position. A probe past it,
+OBSERVED and not taken: a click on BIND's `create` is refused, because
+espc refuses the held bind_window/2 (`calls a refused local`) through
+compare_name/2's built-in equal/2, which has no witnessed opcode. Note
+for the lead: the brief named the example libraries (example1-3), but
+§4's first procedure does not touch the library. Its second,
+《作成中のオブジェクトの修正》 (:225-231), does: "[2] 部品ライブラリ中に作成
+されたオブジェクトを★ [3] メニューの中のselectを★".
+
+**The live view.** `../tools/simpos_live.py live --program mendels`
+runs MENDELS on the viewer (`MendelsSession`, OURS). The path dialog's
+two lines and the RETURN are scripted as in `mendels.py`. After about
+5 s the viewer shows the zone with the Top Menu waiting. The person's
+clicks then go on the same event stream at the same idle moments
+(`mendels.PsiSide`'s `source`, in place of TOP_PICKS). PIMOS is played
+from the tape while the PSI's packets match it; past that PIMOS sends
+nothing, and the viewer's title says so. With `--pimos PROMPT.pkl`
+(give it a copy), PIMOS itself runs (about 90 s to the Top Menu). Its
+event file starts `S mendels`. Session `live_sessions/mendels_top_menu.
+script` is the smoke check.
+
+Tests: test_mendels test_replay (the pick at exchange 104 on the zone;
+the stop's frame, which differs from the zone exactly in the item's
+rectangle; no save; the piping read waiting, none in phase_window; the
+item's status [[bind,on]]), test_tape (105, picks_at, the two empty
+exchanges), test_top_menu_gate (the gate true at the title step's stop,
+false at the path dialog and at the new stop), test_live (MENDELS_LIVE:
+picks_at and the frames). test_live.py test_live_mendels runs the
+session through the live path: the frame rebuilt from the protocol
+equals BIND_FRAME and the PNG. test_live_mendels_winview does the same
+through the real winview, headless: its --dump and the --record's
+replay.
+
+Injections, OBSERVED (`test_mendels.py` and `test_live.py` run whole for
+each, the file restored by copy and compared with cmp; also in
+`test_mendels.py`'s header). The tape is static, so test_tape catches
+none, and the first is caught only by the direct gate test:
+
+| injection | failed |
+|---|---|
+| top_menu_waits always true | test_top_menu_gate |
+| top_menu_waits always false (the pick never given) | test_replay, test_top_menu_gate |
+| the pick on the `Top Menu:` label (no_select, (400, 29)) | test_replay, test_top_menu_gate |
+| PsiSide: the live source's batch dropped | test_live_mendels, test_live_mendels_winview |
+| simpos_live make_session: mendels run as a plain Session | test_live_mendels, test_live_mendels_winview |
+| as_menu set_item_status/3 kept, not drawn (no reversal) | test_replay, test_live_mendels, test_live_mendels_winview |
+
+Labels of this step: 1 OURS input (TOP_PICKS, and its gate
+top_menu_waits; the position OBSERVED from the stand-in's layout);
+MendelsSession and the source hook OURS; 2 HELD (phase.esp:91's read
+takes the item_id, mendelmain.esp check/3 and phase(bind) run,
+piping.esp:25-27's read waiting); set_item_status/3's reversal INFERENCE
+(as_menu, as before).
+
+Open: §4 (1) step [2] (no net named), and with it equal/2 (espc: no
+witnessed opcode; it refuses bind_window/2). Raising a frame itself, and
+the take_off/2 kills (not on this path).
 
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 

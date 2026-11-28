@@ -81,6 +81,29 @@ and cmp):
 | asks_return always true (the RETURN at any idle moment) | test_path_dialog |
 | asks_return: another prompt (the RETURN never typed) | test_replay |
 
+The Top Menu step (2026-11-28): one left click on the Top Menu's `bind`
+(mendels.TOP_PICKS, OURS input: manual.j §4 (1) step [1], :221), given at
+exchange 104 on the coordinator's event stream, gated on the held read of
+phase.esp:91 waiting (mendels.top_menu_waits); no "change phase?" from
+the top phase (mendelmain.esp:305 check(top, _, 1)); the stop (STOP):
+MENDELS's ESP device process waits in piping.esp piping/2's read
+(:25-27), the bind phase; frame BIND (the zone with `bind` reversed).
+Re-recorded live from a copy of PROMPT.pkl: 105 exchanges (the first 104
+identical, the last empty).  test_top_menu_gate checks the gate at three
+moments.  The same click through tools/simpos_live.py's live path is
+psi/test_live.py test_live_mendels and _winview.  Injections, OBSERVED
+2026-11-28 (each made from a backup, this file and psi/test_live.py run
+whole, restored by copy and cmp):
+
+| injection | failed |
+|---|---|
+| top_menu_waits always true | test_top_menu_gate |
+| top_menu_waits always false (the pick never given) | test_replay, test_top_menu_gate |
+| the pick on the `Top Menu:` label (no_select, (400, 29)) | test_replay, test_top_menu_gate |
+| PsiSide: the live source's batch dropped | test_live_mendels, test_live_mendels_winview |
+| simpos_live make_session: mendels run as a plain Session | test_live_mendels, test_live_mendels_winview |
+| as_menu set_item_status/3 kept, not drawn (no reversal) | test_replay, test_live_mendels, test_live_mendels_winview |
+
 Mixins (the window mixins step) runs the mixins through two other held
 users on the coordinator, with the mouse: icotext's whole held class
 kakari_super_window and ki_window.esp's held command bar
@@ -417,13 +440,27 @@ FILES_IO = [
 # /1's STD), read from the PSI's tree after the replay
 COMPILER_MSG = ('Load File : >sys>user>MENDELuser>SYSTEM>mdllibrary.exe.1\n"mendel:: example2" Loaded\n'
                 '"mendel:: example1" Loaded\n"mendel:: example3" Loaded\n')
-# since the title step (2026-11-28): the mendel_title process, its screen
-# hidden and killed after the RETURN, ends; every other process waits
-STOP = 'would suspend: no process is ready: <simpos##process> has ended'
-EXCHANGES = 104
+# the title step's stop (2026-11-28): the mendel_title process, its screen
+# hidden and killed after the RETURN, ended; every other process waited
+STOP_TITLE = 'would suspend: no process is ready: <simpos##process> has ended'
+# since the Top Menu step (2026-11-28): the mendel_main process, after the
+# pick, waits in piping/2's read (the last to wait); every process waits
+STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
+EXCHANGES = 105
 # the exchange the RETURN was typed at (mendels.TITLE_LINES): the one
 # whose answer is the FEP store step's last, empty (exchange 103)
 TITLE_AT = 103
+# the exchange the Top Menu's pick was given at (mendels.TOP_PICKS): the
+# title step's last, empty (exchange 104)
+TOP_AT = 104
+# the Top Menu step's stop frame (OBSERVED 2026-11-28, the live run's the
+# same, PNG byte for byte, and the real winview's dump through
+# tools/simpos_live.py, psi/test_live.py): the zone with the Top Menu's
+# `bind` reversed, docs/simpos/screens/mendels_bind.png
+BIND = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_bind.png')
+BIND_FRAME = ('1bfbcddadce266ce0ca420ee071ba3b9510f8ce5be8d93c56a187e14dfbe01b4', 152483)
+# the Top Menu's `bind` item: x 459-524, y 22-37 (mendels.TOP_MENU_BIND_AT)
+BIND_ITEM = (459, 22, 66, 16)
 # the stop before the load adapter (2026-11-27), which the run still gives
 # with mendels.LOAD_ADAPTER off (test_adapter_off)
 STOP_NO_ADAPTER = ('mendels: held mendel##mendel_main phase/2 has no clause for {loaded_library,{normal,'
@@ -493,8 +530,11 @@ class Run(unittest.TestCase):
         self.assertEqual(len(tape['exchanges']), EXCHANGES)
         self.assertEqual(tape['result']['title_at'], TITLE_AT)
         # the title step: the exchange after the RETURN, PIMOS given nothing
-        # and sending nothing (the KL1 half waits for the ESP half)
-        self.assertEqual(tape['exchanges'][TITLE_AT:], [dict(from_psi=[], to_psi=[])])
+        # and sending nothing (the KL1 half waits for the ESP half); the
+        # Top Menu step: the pick given at the next (TOP_AT), and the
+        # exchange after it empty too (the bind phase asks PIMOS nothing)
+        self.assertEqual(tape['result']['picks_at'], [TOP_AT])
+        self.assertEqual(tape['exchanges'][TITLE_AT:], [dict(from_psi=[], to_psi=[])] * 2)
         self.assertEqual(mendels.files_io(tape), FILES_IO)
         # PIMOS's console at the end (OBSERVED): the relink, and nothing
         # after it.  Before the FEP store step the runner's FEP answered
@@ -587,23 +627,47 @@ class Run(unittest.TestCase):
         after = [a for op, a in d.log[psi.title_log:] if op >> 4 == winfb.SAVE]
         self.assertEqual(after, TITLE_SAVES)
         self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in after), 13692)
-        # the stop's frame: the zone again, PNG byte for byte (the title
-        # screen gone under the base and killed; the base selected, its
-        # name in the status band as before the raise)
+        # the frame when the Top Menu's pick was given (exchange TOP_AT):
+        # the zone again, PNG byte for byte (the title screen gone under the
+        # base and killed; the base selected, its name in the status band as
+        # before the raise): the title step's stop
+        self.assertEqual(psi.pick_at, [TOP_AT])
+        self.assertEqual(psi.pick_frames[0], zone_png)
+        # the Top Menu step (2026-11-28): the left click on `bind`
+        # (mendels.TOP_PICKS; manual.j:221) reaches the held read as the
+        # phase menu's item_id, phase/2's phase(phase, bind) sets the next
+        # phase, check(top, bind, 1) moves to it with no "change phase?"
+        # menu, and phase(bind) sets the item's status on (the stand-in
+        # reverses it) and enters piping/2, whose :read_window waits.  The
+        # stop's frame is the zone but for the `bind` item's rectangle,
+        # reversed (exclusive_or over it, every dot of it flipped), and no
+        # save is made after the pick
         fr = d.frame
-        self.assertEqual(windev.png_bytes(fr), zone_png)
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), BIND_FRAME)
+        with open(BIND, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        x0, y0, w, h = BIND_ITEM
+        item = ((1 << w) - 1) << (1280 - x0 - w)
+        rows = windev.png_rows(windev.png_bytes(fr))
+        self.assertEqual([y for y in range(1024) if rows[y] ^ zone[y] != (item if y0 <= y < y0 + h else 0)], [])
+        self.assertEqual([a for op, a in d.log[psi.pick_logs[0]:] if op >> 4 == winfb.SAVE], [])
         # the stop by the held method: the mendel_main process waits in
-        # phase.esp top_menu/0's :read_window(#mendel_window, ...) (phase.esp
-        # :91; manual.j:127, 158: every command a mouse click, the Top
-        # Menu's phase names), the title process has ended, and every
-        # other process waits
-        chains = [mendels_chain(regs) for _p, regs in m.saved.values()]
-        top = [c for c in chains if 'mendel##phase_window' in c]
-        self.assertEqual(len(top), 1)
-        self.assertEqual([x for x in top[0] if x.startswith('mendel##')][:4],
-                         ['mendel##mendel_window', 'mendel##mendel_window', 'mendel##phase_window',
-                          'mendel##mendel_main'])
-        self.assertFalse([c for c in chains if 'mendel##mendel_title' in c])
+        # piping.esp piping/2's :read_window(#mendel_window, ...) (:25-27,
+        # the bind phase's loop; manual.j:222's step [2] next, which names
+        # no object), no process waits in the Top Menu's read any more, the
+        # title process has ended, and every other process waits
+        chains = mendels.waiting_chains(m)
+        own = [[x for x in c if x.startswith('mendel##')] for c in chains]
+        bind = [c for c in own if 'mendel##piping' in c]
+        self.assertEqual(len(bind), 1)
+        self.assertEqual(bind[0][:5], ['mendel##mendel_window', 'mendel##mendel_window', 'mendel##piping',
+                                       'mendel##piping', 'mendel##mendel_main'])
+        self.assertFalse([c for c in own if 'mendel##phase_window' in c])
+        self.assertFalse([c for c in own if 'mendel##mendel_title' in c])
+        # the phase menu's `bind` set on by phase(bind) (mendelmain.esp
+        # set_item_status/3), the status the stand-in draws reversed
+        ph = K.deref(m.get_slot(K.ClassRef('mendel##mendel_window'), 'mendel##mendel_window$phase_window'))
+        self.assertEqual(str(K.resolve(m.get_slot(ph, 'item_status'))), '[[bind,on]]')
         # the stack: the base alone, selected, its under the cut form with
         # nothing under it; save memory empty (before take_away/2 took the
         # killed window off the stack first, the base kept the empty
@@ -657,17 +721,39 @@ class Run(unittest.TestCase):
         with open(SCREEN, 'rb') as f:
             self.assertEqual(windev.png_bytes(windev.device(psi.m).frame), f.read())
 
+    def test_top_menu_gate(self):
+        # the Top Menu pick's gate (mendels.top_menu_waits, OURS): true at
+        # the title step's stop (the run with no pick: the held read of
+        # phase.esp:91 waits, frame ZONE), false at the path dialog (before
+        # the RETURN: MENDELS's main process is not yet past create/1) and
+        # false at the Top Menu step's stop (test_replay: piping/2's read
+        # waits instead, bind_waits)
+        import windev
+        stop, psi, left = mendels.replay(TAPE, picks=(), lenient=True)
+        self.assertEqual('%s: %s' % (stop.cause, stop.detail), STOP_TITLE)
+        self.assertEqual(psi.pick_at, [])
+        with open(ZONE, 'rb') as f:
+            self.assertEqual(windev.png_bytes(windev.device(psi.m).frame), f.read())
+        self.assertEqual((mendels.top_menu_waits(psi.m), mendels.bind_waits(psi.m)), (True, False))
+        stop, psi, left = mendels.replay(TAPE, keys=['>sys>user>MENDELuser'], lenient=True)
+        self.assertEqual((mendels.top_menu_waits(psi.m), mendels.bind_waits(psi.m)), (False, False))
+        stop, psi, left = mendels.replay(TAPE)
+        self.assertEqual((mendels.top_menu_waits(psi.m), mendels.bind_waits(psi.m)), (False, True))
+
     @unittest.skipUnless(os.environ.get('MENDELS_LIVE'), 'MENDELS_LIVE=PROMPT.pkl runs PIMOS (~80 s)')
     def test_live(self):
         result, psi, _pim = mendels.live(os.environ['MENDELS_LIVE'], record=None)
         self.assertEqual(result['stop'], STOP)
         self.assertEqual(result['exchanges'], EXCHANGES)
         self.assertEqual(result['title_at'], TITLE_AT)
+        self.assertEqual(result['picks_at'], [TOP_AT])
         self.assertEqual([n.hex() for _r, n in psi.adapted], [LOAD_ANSWER_PACKET])
         import windev
         with open(RAISED, 'rb') as f:
             self.assertEqual(psi.title_frame, f.read())
         with open(ZONE, 'rb') as f:
+            self.assertEqual(psi.pick_frames[0], f.read())
+        with open(BIND, 'rb') as f:
             self.assertEqual(windev.png_bytes(windev.device(psi.m).frame), f.read())
 
     def test_adapter_off(self):

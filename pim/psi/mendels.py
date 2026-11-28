@@ -284,6 +284,94 @@ def asks_return(m):
     return isinstance(t, K.Cons) and getattr(K.deref(t.args[0]), 'text', None) == TITLE_PROMPT
 
 
+# The Top Menu's first pick (2026-11-28; OURS input, as TITLE_LINES is).
+# After the title step MENDELS waits in phase.esp top_menu/0's
+# :read_window(#mendel_window, ...) (:91), a read of the base's shared
+# buffer (mendel_win.esp read_window/2, :1112-1126).  manual.j:127:
+# "コマンドは，全てマウスクリックによって入力します．以降★はマウスの左ボタン
+# によるクリック，選択を表します" (every command is a mouse click; a star is
+# a left click); :158: a phase name of the Top Menu clicked moves to that
+# phase.  The procedure followed (the lead's decision): manual.j §4
+# (:212-294) in its printed order, its first, §4 (1) 原子オブジェクト作成
+# (ｂｉｎｄフェーズ), 《一般のオブジェクトの作成》 (:215-223), step [1] (:221):
+# "bindフェーズへ移動するため，Top Menuのbindを★（change faze?にはYesを★）"
+# (to move to the bind phase, click bind of the Top Menu; Yes at
+# "change phase?").  No "change phase?" menu comes from the top phase:
+# mendel_main check_phase/2 finds check(top, Next, 1) (mendelmain.esp
+# :305), and chk_shori(_, _, 1) (:348-351) sets the phase without asking
+# (only Shori 2, :353-360, shows chk_phase); so no Yes is clicked.  Step
+# [2] (:222) is "図形エディタのcreate等により，MENDELネットを作成（→MENDEL
+# ネット作成）": make a MENDEL net, which §4 does not name, and the section
+# it points to (:326-373, outside §4) names no port, method or state, no
+# name to type ([2] of each: "システムウィンドウで名前を入力") and no
+# position ([3]): the run stops before it (the brief: where the manual
+# names no object or data, stop).  (A probe past it, OBSERVED, not
+# taken: a click on the bind title's `create` is refused, the held
+# bind_window/2 being refused by espc through compare_name/2's built-in
+# equal/2, which has no witnessed opcode.)  So the user's next batch is
+# one left click on the Top Menu's `bind`, at its place as the held
+# create_phase_window/6 lays the menu out (mendel_win.esp:522-539, a
+# multi_column_menu_with_superior_input_buffer of 12 one-item columns in
+# the phase window; the stand-in's look, standin/as_menu.esp: each column
+# its longest item plus one cell each side): `bind` is the second column,
+# x 459-524 (after "Top Menu:", 121 dots from the inside's x 338), y 22-37
+# (one test_11 line plus 2), OBSERVED as the rectangle set_item_status/3
+# reverses after the click; its centre (491, 29).  Typed at the next
+# moment both sides are idle after the RETURN, and only while the held
+# read waits (top_menu_waits/1)
+MANUAL_PROCEDURE = ('manual.j:221', '§4 (1) 《一般のオブジェクトの作成》 [1] bindフェーズへ移動するため，'
+                    'Top Menuのbindを★（change faze?にはYesを★）')
+TOP_MENU_BIND_AT = (491, 29)
+TOP_PICKS = [(['mouse', 'l', TOP_MENU_BIND_AT[0], TOP_MENU_BIND_AT[1]], 'top_menu')]
+
+
+def chain(regs, depth=80):
+    """A process's registers (kl0 Machine.registers()) as the code ids of
+    its instruction and continuations, innermost first"""
+    pc, k = regs[0], regs[3]
+    out = [getattr(pc[0], 'id', pc[0])] if pc and pc[0] != 'halt' else []
+    while k and k != ('halt',) and len(out) < depth:
+        out.append(getattr(k[0], 'id', k[0]))
+        env = k[2]
+        k = env.cont if env is not None else None
+    return out
+
+
+def waiting_chains(m):
+    """The chains of every waiting process: the saved ones, and the one
+    whose wait called the idle hook (its registers still the machine's)"""
+    out = [chain(regs) for _p, regs in m.saved.values()]
+    if m.pc and m.pc[0] != 'halt':
+        out.append(chain(m.registers()))
+    return out
+
+
+def read_waits(m, caller):
+    """A process waits in mendel_window's read_window (mendel_win.esp
+    :1112-1126, the base's shared buffer) called from CALLER's class (its
+    innermost MENDELS frames)"""
+    for c in waiting_chains(m):
+        own = [x for x in c if isinstance(x, str) and x.startswith('mendel##')]
+        if own[:3] == ['mendel##mendel_window', 'mendel##mendel_window', caller]:
+            return True
+    return False
+
+
+def top_menu_waits(m):
+    """The gate of the Top Menu pick (OURS): the held read of the Top
+    Menu, phase.esp top_menu/0's (:91) in mendel##phase_window"""
+    return read_waits(m, 'mendel##phase_window')
+
+
+def bind_waits(m):
+    """The gate of a pick in the bind phase (OURS): the held read of
+    piping.esp piping/2 (:25-27) in mendel##piping"""
+    return read_waits(m, 'mendel##piping')
+
+
+GATES = dict(top_menu=top_menu_waits, bind=bind_waits)
+
+
 # The fonts MENDELS opens that no held file holds (OURS substitution):
 # `font:kanji_16.font` (mendel_win.esp create_kanji_font/1, title.esp,
 # lib_win.esp, ...) is not in psdpim's FONT.DIR, whose seven fonts have no
@@ -385,7 +473,8 @@ class PsiSide(FB.PsiSide):
     added to the library; since the FEP store step the route's KL1 files
     (row_files) in its tree, where PIMOS reads them"""
 
-    def __init__(self, keys=USER_LINES, max_steps=50_000_000, route='doc', then=TITLE_LINES):
+    def __init__(self, keys=USER_LINES, max_steps=50_000_000, route='doc', then=TITLE_LINES,
+                 picks=TOP_PICKS, source=None):
         ts, failed = espc.compile_text(FB.BOOT, 'simpos')
         assert not failed
         mts, self.report = compile_package()
@@ -423,6 +512,16 @@ class PsiSide(FB.PsiSide):
         # selected then (the coordinator's, which the keys go to)
         self.later = [FB.event(j) for j in FB.key_script(*then)] if then else []
         self.later_at = self.title_window = self.title_frame = self.title_log = None
+        # the batches after it (TOP_PICKS), one click each, each given at
+        # the next idle moment while the held read it is for waits (its
+        # gate, GATES); the exchange each was given at, the frame and the
+        # device log's length then
+        self.picks = [(FB.event(j), gate) for j, gate in picks] if picks else []
+        self.pick_at, self.pick_frames, self.pick_logs = [], [], []
+        # the live view's events (tools/simpos_live.py --program mendels):
+        # SOURCE() is asked for a batch at each idle moment once the
+        # scripted batches are given, and answers [event] or None (the end)
+        self.source = source
         self.windows, self.getl, self.exchanges = set(), False, 0
         self.m, self.prog = m, prog
         if PHASE_WATCH:
@@ -452,6 +551,24 @@ class PsiSide(FB.PsiSide):
                 import windev
                 self.title_frame = windev.png_bytes(windev.device(self.m).frame)
                 self.title_log = len(windev.device(self.m).log)
+            elif (not out and not self.user and not self.later and self.picks
+                  and self.later_at is not None and GATES[self.picks[0][1]](self.m)):
+                # idle again after the RETURN (or the pick before), and the
+                # held read the next pick is for waits (OURS, TOP_PICKS):
+                # the pick goes on the same stream
+                ev, _gate = self.picks.pop(0)
+                self.user = [ev]
+                import windev
+                self.pick_at.append(self.exchanges + 1)
+                self.pick_frames.append(windev.png_bytes(windev.device(self.m).frame))
+                self.pick_logs.append(len(windev.device(self.m).log))
+            elif (not out and not self.user and not self.later and not self.picks
+                  and self.source is not None):
+                # the live view (OURS): the viewer's events, on the same
+                # stream; None ends the run as the PSI waits
+                b = self.source()
+                if b:
+                    self.user = list(b)
             return out
         return super().run(adapted)
 
@@ -567,24 +684,14 @@ def live(pkl, route='doc', answers=(), record=None):
     pim = PimSide(pkl, row_for(route, answers))
     psi = PsiSide(route=route)
     tape = []
-
-    def exchange(from_psi):
-        for raw in from_psi:
-            say('psi > pim %r' % (FB.show(raw),))
-            pim.dev.from_psi(raw)
-        to_psi = pim.run()
-        for raw in to_psi:
-            say('pim > psi %r' % (FB.show(raw),))
-        tape.append(dict(from_psi=[r.hex() for r in from_psi], to_psi=[r.hex() for r in to_psi]))
-        return to_psi
     try:
-        stop = psi.run(exchange)
+        stop = psi.run(pim_exchange(pim, tape))
         stop = '%s: %s' % (stop.cause, stop.detail) if stop else None
     except Exception as e:      # the PIM/m side's stop (a FepError, the budget)
         stop = '%s: %s' % (type(e).__name__, e)
     result = dict(route=route, answers=list(answers), stop=stop, where=psi.where(),
                   window=pim.window()[-4000:], instructions=pim.m.tr.instructions,
-                  exchanges=len(tape), title_at=psi.later_at, screen=FB.screen(psi))
+                  exchanges=len(tape), title_at=psi.later_at, picks_at=psi.pick_at, screen=FB.screen(psi))
     if record:
         with open(record, 'w') as f:
             json.dump(dict(route=route, answers=list(answers), exchanges=tape, result=result),
@@ -592,7 +699,8 @@ def live(pkl, route='doc', answers=(), record=None):
     return result, psi, pim
 
 
-def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES):
+def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES,
+           picks=TOP_PICKS, source=None):
     """the PSI side alone, fed the tape's packets from PIMOS; each packet
     the PSI sends checked against the live run's.  KEYS: the user's lines
     (the tape's run typed USER_LINES).  LENIENT: where the PSI's packets
@@ -604,9 +712,8 @@ def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES):
     if tape is None:
         with open(path) as f:
             tape = json.load(f)
-    psi = PsiSide(keys=keys, route=tape.get('route', 'doc'), then=then)
+    psi = PsiSide(keys=keys, route=tape.get('route', 'doc'), then=then, picks=picks, source=source)
     left = list(tape['exchanges'])
-    psi.diverged = None
     if os.environ.get('MENDELS_TRACE'):
         trail = psi.trail = []
 
@@ -616,6 +723,16 @@ def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES):
                 trail.append(cid)
                 del trail[:-400]
         psi.m.trace = tr
+
+    stop = psi.run(tape_exchange(psi, left, lenient))
+    return stop, psi, left
+
+
+def tape_exchange(psi, left, lenient):
+    """PIMOS played from LEFT, a tape's exchanges (taken from it as they
+    are used): replay()'s exchange (its LENIENT above; psi.diverged the
+    exchange where the tape was left)"""
+    psi.diverged = None
 
     def exchange(from_psi):
         if lenient and (psi.diverged is not None or not left
@@ -632,8 +749,22 @@ def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES):
                                  % ([FB.show(r) for r in from_psi],
                                     [FB.show(bytes.fromhex(r)) for r in e['from_psi']]))
         return [bytes.fromhex(r) for r in e['to_psi']]
-    stop = psi.run(exchange)
-    return stop, psi, left
+    return exchange
+
+
+def pim_exchange(pim, tape):
+    """PIMOS run live (PIM, a PimSide): live()'s exchange; each exchange
+    appended to TAPE"""
+    def exchange(from_psi):
+        for raw in from_psi:
+            say('psi > pim %r' % (FB.show(raw),))
+            pim.dev.from_psi(raw)
+        to_psi = pim.run()
+        for raw in to_psi:
+            say('pim > psi %r' % (FB.show(raw),))
+        tape.append(dict(from_psi=[r.hex() for r in from_psi], to_psi=[r.hex() for r in to_psi]))
+        return to_psi
+    return exchange
 
 
 def strings_io(tape):
