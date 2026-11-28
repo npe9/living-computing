@@ -1,0 +1,17 @@
+# MENDELS's graphic editor ready for the owner's net (psi/test_live.py
+# test_live_mendels_create; the pin docs/simpos/screens/mendels_create.png,
+# the frame psi/test_mendels.py test_replay pins for the scripted picks
+# mendels.TOP_PICKS): `start mendels` runs MENDELS as mendels.py does
+# (the path dialog's two lines and the title screen's RETURN scripted,
+# PIMOS from psi/mendels_tapes/doc.json); a left click on the Top Menu's
+# `bind` (manual.j:221), then one on the graphic editor's `create`
+# (manual.j:222; section 5's "[1] 図形エディタのcreateを★", :329 ...), which
+# opens the menu extern_port .. state.  What to create there, its name and
+# its place are the net: the owner's (decision 2026-11-28).  Given to
+# `tools/simpos_live.py live --program mendels --pre` the session goes on
+# live from that menu
+start mendels
+click l 491 29
+quiet
+click l 569 50
+quiet

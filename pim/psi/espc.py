@@ -774,6 +774,19 @@ BUILTINS = {
 COMPARE = {'==': ('62', False), '\\==': ('65', False), '<': ('66', False),
            '>': ('66', True), '=<': ('67', True), '>=': ('67', False)}
 UNWITNESSED_GOALS = {'=:=', '=\\=', '@<', '@>', '@=<', '@>=', '=..'}
+# built-ins written by name that are a comparison macro's generated
+# predicate: compiled as that operator.  equal/2 (MENDELS's bind_win.esp
+# compare_name/2, 2026-11-28): PRINTED, program-e.tex:7161 (the
+# collating-sequence table: pattern `X == Y`, predicate for generation
+# `equal(X,Y)`) and overview-e.tex:2808 ("Check whether X and Y are
+# logically equivalent"); KNOWN-PLAINTEXT, kappa##kappaMDM_parse (kappa2
+# KP_MDMPAS.ESP): :1338's `equal(OPE,'\=')`, the last alternative of
+# $or$85/1, is `put r1 '\='; blt 62 00 01` @1072-1073, and :1349's
+# `equal(OPE , '=')` is `put r1 '='; blt 62 02 01` @10bd-10be (row 62's
+# `==`, the first argument first).  In the held test-and-branch form,
+# :786/:790's `equal(OPE,'='),!,` give `blt f0 03 07 09` @bb0/@bbc next to
+# :782's `OPE == 'and',!,` as `blt f2 03 07 09` @ba4 (espc emits no f0/f2)
+COMPARE_BUILTINS = {('equal', 2): '=='}
 
 
 class Goal:
@@ -2083,6 +2096,10 @@ class ClassCompiler:
         if f in COMPARE and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
             return [Goal('compare', op=f, left=l, right=r, vars=self.vcount([l, r]))]
+        if (f, len(args)) in COMPARE_BUILTINS:
+            l, r = classify(args[0], u), classify(args[1], u)
+            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,
+                         vars=self.vcount([l, r]))]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             if num_value(args[0]) != 1:
                 raise CompileRefusal('relative_cut_and_fail/1', 'only Level 1 witnessed')

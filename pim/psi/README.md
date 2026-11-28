@@ -6516,7 +6516,144 @@ piping.esp:25-27's read waiting); set_item_status/3's reversal INFERENCE
 
 Open: §4 (1) step [2] (no net named), and with it equal/2 (espc: no
 witnessed opcode; it refuses bind_window/2). Raising a frame itself, and
-the take_off/2 kills (not on this path).
+the take_off/2 kills (not on this path). (Both of the first two taken
+up in the next step.)
+
+**The graphic editor's `create`, and equal/2 (2026-11-28).** The owner's
+decision (2026-11-28): the owner draws the MENDEL net in the live view;
+agents do not choose one. So this step makes `create` usable and stops
+where the drawing begins.
+
+*equal/2.* bind_win.esp compare_name/2 (:447-452) is
+`equal(Name,Atom), :error(...), !, fail; compare_name(_,_):-!;`, and
+every bind_window/2 clause reaches it (select_create/2 through
+loop_port_name/3, loop_method_name/2, loop_state_name/2), so espc
+refused 15 rows of the class bind_window (bind_window/2 itself,
+compare_name/2, and the predicates and `$or$`s between). What it means, PRINTED: the 1990 ESP manual's macro
+table (IFS manuals/esp ESPtex program-e.tex:7159-7162, "Collating
+sequence": pattern `X == Y`, "predicate for generation" `equal(X,Y)`;
+`X \== Y` is not_equal(X,Y), `X =:= Y` identical(X,Y)), and
+overview-e.tex:2808 ("Check whether X and Y are logically equivalent").
+How it compiles, KNOWN-PLAINTEXT (`ptfread.py kappa kappaMDM_parse`
+against kappa2 KP_MDMPAS.ESP): :1338's `equal(OPE,'\=')`, the last
+alternative of `$or$85/1`, is `put r1 '\='; blt 62 00 01` @1072-1073,
+and :1349's `equal(OPE , '=')` is `put r1 '='; blt 62 02 01` @10bd-10be:
+row 62 of kl0_opcodes.tsv, the row `==` already compiles to, the first
+argument first. In the held test-and-branch form :786 and :790's
+`equal(OPE,'='),!,` give `blt f0 03 07 09` @bb0, @bbc beside :782's
+`OPE == 'and',!,` as `blt f2 03 07 09` @ba4 (espc emits no f0/f2; its
+`(X == Y, !, A ; B)` is a `$or$`). So equal/2 is no new opcode: espc
+compiles it as `==` (`espc.COMPARE_BUILTINS`), and kl0 runs it on the
+existing op_identical. Held uses: 23 source lines of kappa2 hold an
+`equal(` goal, and MENDELS the one. not_equal/2 (43 lines of kappa2,
+none in MENDELS) is left refused: its compiled form is not checked here. Note (open, not changed here): kl0's row 62 compares
+strings by storage (TM-388 p79, p119), where the manual's table says
+`==` compares strings by character codes and vectors element by element;
+compare_name/2 compares atoms, where every reading agrees.
+
+kappa2 against kappa.ptf, row by row against 300a0768: 15,115 -> 15,132
+compared, 1,782 -> 1,783 exact (kappaMDM_parse check_daisuu_operator/1
+refused -> exact), 10 refused -> moves and environment, 6 `$or$`s of a
+refused predicate compared; 'built-in equal/2' refusals 13 -> 0; no exact
+row lost; paragraph and utter unchanged. MENDELS's package: 371 -> 356
+refused, the 15 bind_window rows.
+
+*The click.* Step [2] (manual.j:222) is "図形エディタのcreate等により，
+MENDELネットを作成". The graphic editor's title is the BIND line,
+`BIND clear create flash garnet utility exit` (:135; :324 every element
+but a subobject is made by "the BIND window's title commands"), and every
+recipe of §5 starts with the same click, "[1] 図形エディタのcreateを★"
+(:329, :338, :346, :354, :371), before it names what to make. So the run
+gives that click (`mendels.BIND_CREATE_AT`, the second of TOP_PICKS,
+OURS input), at the next idle moment after the bind pick while
+piping/2's read waits (`bind_waits`). Its place: the bind title's inside
+is (338, 42), 938 x 16, OBSERVED at the bind step's stop
+(inside_rectangle/5 of the stand-in); in the as_menu stand-in's look
+(each column its longest item plus one cell each side, 11-dot cells)
+`BIND `, `clear` and ` ` are 77, 77 and 33 dots, so `create` is x
+525-612, y 42-57, centre (569, 50). piping.esp push_window_process(bind,
+create) sends bind_window(#bind_window, create) (:63-66), which shows
+the component `create`, a temporary_menu titled `create` with
+extern_port, extern_method, port, method, or, state (bind_win.esp:15-23),
+and reads it (:110-113).
+
+**The new stop:**
+
+    would suspend: no process is ready: <simpos##process> is suspended
+
+MENDELS's ESP device process waits in bind_window/2's read of the
+`create` menu, under piping/2 (`mendels.bind_menu_waits`). The screen is
+`../docs/simpos/screens/mendels_create.png`: the bind step's frame with
+the pop-up at the click, (569, 50), 169 x 119, and nothing else changed;
+one save (the pop-up's under, 1,309 words). Tape re-recorded live from a
+copy of PROMPT.pkl: **105 -> 106 exchanges**, the first 105 identical,
+the new one empty both ways; live = replay (the tape's screen is the
+replay's frame).
+
+**Why it stops here.** The item chosen in that menu, the name typed for
+it in the system window ("[2] システムウィンドウで名前を入力") and its place
+("[3] 図形エディタ内の表示位置を決める") are the net: the owner's. Nothing
+further was needed to open the editor and take a click.
+
+**The owner's command** (from `pim/`; give it a copy of PROMPT.pkl):
+
+    python3 -I tools/simpos_live.py live --program mendels \
+        --pre psi/live_sessions/mendels_create.script --pimos COPY.pkl
+
+`--pre` replays the session `live_sessions/mendels_create.script` (start
+mendels, the bind click, the create click) before the viewer's own
+events, so the viewer opens on the `create` menu and the owner's clicks
+go on from there. Without `--pimos`, PIMOS is played from the tape, and
+past its end it sends nothing (the viewer's title says so); drawing a
+net asks the system window for a name, which is the PSI's, but anything
+that reaches the KL1 half needs `--pimos`.
+
+Tests: test_espc EqualBuiltin (cells equal to `==`'s and `blt 62 X Y`;
+on kl0: equal atoms succeed, unequal and unbound fail, binding nothing;
+compare_name/2's shape) and test_kappa2 (the counts above,
+check_daisuu_operator/1 exact). test_mendels test_replay (picks at 104
+and 105, BIND at the second pick, CREATE_FRAME and the PNG, the pop-up
+the only change, its one save, the menu's item ids, the read waiting),
+test_bind_stop (the bind step's stop, given the first pick alone),
+test_tape (106, picks_at, three empty exchanges), test_top_menu_gate
+(bind_waits true at the bind stop, false at the create stop), test_live
+(MENDELS_LIVE). test_live.py test_live_mendels_create (the session
+through the live path: CREATE_FRAME and the PNG) and
+test_live_mendels_create_winview (the owner's command above through the
+real winview, headless: its --dump and the --record's replay).
+
+Injections, OBSERVED 2026-11-28 (`tools/inject_run.py` on
+`tools/injections/espc_equal.json`, test_espc and test_mendels run whole
+for each; and `mendels_create.json`, test_mendels and test_live run
+whole):
+
+| injection | failed |
+|---|---|
+| equal/2 as `\==` (blt 65) | test_cells, test_compare_name, test_on_kl0 |
+| equal/2 with its operands swapped | test_cells |
+| equal/2 as unification `=` | test_cells, test_on_kl0 |
+| equal/2 removed (refused again) | test_cells, test_compare_name, test_kappa2, test_on_kl0, test_package, test_replay |
+| the create click on `clear` ((453, 50)) | test_replay |
+| the create click gated on top_menu_waits | test_replay, test_top_menu_gate |
+| bind_menu_waits always false | test_live_mendels_create, test_replay |
+| temporary_menu read/2 answers abort | test_disc_loop, test_euod_pick, test_live_mendels_create, test_replay, test_top_menu_gate |
+
+test_kappa2 does not see equal/2's opcode: kappa2's equal/2 goals sit in
+`$or$`s that are not exact either way. The Top Menu step's three
+injections (`mendels_top_menu.json`) re-run: all caught, test_bind_stop
+now among the failed (psi/test_mendels.py's head).
+
+Labels of this step: equal/2's meaning PRINTED (program-e.tex:7161,
+overview-e.tex:2808), its compiled form KNOWN-PLAINTEXT (kappaMDM_parse
+@1072-1073, @10bd-10be); the create click OURS input (BIND_CREATE_AT, its
+place OBSERVED from the stand-in's layout, as the bind click's), its gate
+bind_waits OURS; bind_menu_waits OURS (a test probe); HELD:
+push_window_process/2, bind_window/2 and the `create` component run, the
+menu's read waiting.
+
+Open: the net itself (the owner's, in the live view). kl0's string and
+vector `==` (above). not_equal/2 (above). Raising a frame itself, and the take_off/2 kills
+(not on this path).
 
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 

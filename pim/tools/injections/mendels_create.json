@@ -1,0 +1,51 @@
+{
+ "about": "psi/test_mendels.py header and psi/README.md \"The graphic editor's create\": the create step's injections, OBSERVED 2026-11-28, test_mendels.py and test_live.py run whole for each; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels.py",
+  "psi/test_live.py"
+ ],
+ "injections": [
+  {
+   "name": "create_pick_on_clear",
+   "file": "psi/mendels.py",
+   "old": "BIND_CREATE_AT = (569, 50)",
+   "new": "BIND_CREATE_AT = (453, 50)",
+   "expect": [
+    "test_replay"
+   ]
+  },
+  {
+   "name": "create_pick_gated_on_top_menu",
+   "file": "psi/mendels.py",
+   "old": "             (['mouse', 'l', BIND_CREATE_AT[0], BIND_CREATE_AT[1]], 'bind')]",
+   "new": "             (['mouse', 'l', BIND_CREATE_AT[0], BIND_CREATE_AT[1]], 'top_menu')]",
+   "expect": [
+    "test_replay",
+    "test_top_menu_gate"
+   ]
+  },
+  {
+   "name": "bind_menu_waits_false",
+   "file": "psi/mendels.py",
+   "old": "        if own[:3] == ['mendel##bind_window', 'mendel##bind_window', 'mendel##piping']:\n            return True",
+   "new": "        if own[:3] == ['mendel##bind_window', 'mendel##bind_window', 'mendel##piping']:\n            return False",
+   "expect": [
+    "test_live_mendels_create",
+    "test_replay"
+   ]
+  },
+  {
+   "name": "temporary_menu_read_answers_abort",
+   "file": "psi/standin/temporary_menu.esp",
+   "old": ":read(M, Code) :- :get(M!answers, Code);",
+   "new": ":read(M, Code) :- Code = abort;",
+   "expect": [
+    "test_disc_loop",
+    "test_euod_pick",
+    "test_live_mendels_create",
+    "test_replay",
+    "test_top_menu_gate"
+   ]
+  }
+ ]
+}

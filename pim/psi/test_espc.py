@@ -399,6 +399,68 @@ end.''')
         self.assertEqual(K.resolve(r[2]), 12)
 
 
+class EqualBuiltin(unittest.TestCase):
+    """equal/2 (MENDELS bind_win.esp compare_name/2, 2026-11-28) compiles
+    as `==`: PRINTED, program-e.tex:7161 (`X == Y` generates `equal(X,Y)`);
+    KNOWN-PLAINTEXT, kappa##kappaMDM_parse @1072-1073 and @10bd-10be
+    (KP_MDMPAS.ESP:1338, :1349: `blt 62`, the first argument first).
+    espc.COMPARE_BUILTINS.  Injections, OBSERVED 2026-11-28
+    (tools/inject_run.py tools/injections/espc_equal.json: this file and
+    test_mendels.py run whole for each):
+      equal/2 as `\\==` (blt 65)        -> test_cells, test_compare_name,
+                                         test_on_kl0
+      equal/2 with its operands swapped -> test_cells
+      equal/2 as unification `=`        -> test_cells, test_on_kl0
+      equal/2 removed (refused again)   -> test_cells, test_compare_name,
+                                         test_kappa2, test_on_kl0,
+                                         test_mendels test_package,
+                                         test_replay
+    test_kappa2 does not see the opcode: kappa2's equal/2 goals sit in
+    `$or$`s that are not exact either way (the row that became exact,
+    check_daisuu_operator/1, only calls one)."""
+    T = '''class t has
+:eq(C,X,Y) :- equal(X,Y);
+:same(C,X,Y) :- X == Y;
+:eqc(C,X) :- equal(X,'='), !;
+:samec(C,X) :- X == '=', !;
+:ok(C,N,A) :- compare_name(N,A);
+local
+compare_name(Name,Atom):- equal(Name,Atom), !, fail;
+compare_name(_,_):- !;
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def test_cells(self):
+        t = self.t
+        self.assertEqual(t.refusals, [])
+        # receiver last: X in A0, Y in A1; `62 X Y`, as `==`
+        self.assertEqual(code(t, 'eq'), [(0x21, 0x62, 0, 1), (0x20, 0xf0, 0, 0)])
+        self.assertEqual(code(t, 'eq'), code(t, 'same'))
+        self.assertEqual(code(t, 'eqc'), code(t, 'samec'))
+
+    def test_on_kl0(self):
+        a, b = K.Atom('a'), K.Atom('b')
+        call = lambda *xs: K.call_class_method(self.m, 'user##t', 'eq', list(xs))
+        self.assertEqual(len(call(a, a)), 1)
+        self.assertEqual(call(a, b), [])
+        self.assertEqual(len(call(3, 3)), 1)
+        v = K.Var()
+        self.assertEqual(call(v, a), [])          # unbound: fails, binds nothing
+        self.assertIsInstance(K.deref(v), K.Var)
+
+    def test_compare_name(self):
+        # bind_win.esp:447-452 without its :error/4: fails when the names
+        # are the same, succeeds otherwise
+        a, b = K.Atom('aa'), K.Atom('a')
+        ok = lambda n, x: K.call_class_method(self.m, 'user##t', 'ok', [n, x])
+        self.assertEqual(ok(a, a), [])
+        self.assertEqual(len(ok(a, b)), 1)
+
+
 class RegisterCache(unittest.TestCase):
     """espc's register cache after a register is overwritten (2026-11-25).
     A free register may still be recorded as holding a cached copy of a
@@ -1013,7 +1075,15 @@ end.'''
         # 14bfb013): number/1 (blt 13) is a row: kappaFMP_editor and
         # kappaFMP_editor2 get_number/3 compile (refused -> moves and
         # environment): 15,115 compared, 1,782 exact; no other row changes
-        self.assertEqual((c['pred compared'], c['pred exact']), (15115, 1782))
+        # equal/2 as `==` (2026-11-28; row by row against 300a0768): 15,132
+        # compared, 1,783 exact.  'built-in equal/2' refusals 13 -> 0; 11
+        # refused rows compile (kappaMDM_parse check_daisuu_operator/1 ->
+        # exact, 10 -> moves and environment) and 6 $or$s of a refused
+        # predicate are compared (4 other, 1 moves and environment, 1
+        # held uses an unwitnessed opcode); they now stop at list/1 (+1)
+        # and =\= (+1).  No exact row lost; paragraph and utter unchanged
+        self.assertEqual((c['pred compared'], c['pred exact']), (15132, 1783))
+        self.assertNotIn('built-in equal/2', r['refusals'])
         # 116 -> 119 with MENDELS's built-ins: check_index_conditions/9.11#1
         # and check_search_index_value/11.11#2 ($or$ of a refused predicate
         # before) and the new #3; 119 -> 123 with the temporary_menu step:
@@ -1047,6 +1117,7 @@ end.'''
         exact = {(x[0], x[1]) for x in r['rows'] if x[2] == 'exact'}
         self.assertIn(('kappa##kappaFMP_editor2', 'command/3 35'), exact)
         self.assertIn(('kappa##kappaFMP_dump', 'dumpLine/6.11#1 12'), exact)
+        self.assertIn(('kappa##kappaMDM_parse', 'check_daisuu_operator/1 11'), exact)
         self.assertEqual([c['%s agree' % a] for a in ('natures', 'slots', 'methods', 'locals')],
                          [738, 738, 736, 736])
         # internal: 2 before step 3c (the PCM add_to_ele_by_search/10
