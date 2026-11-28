@@ -258,6 +258,30 @@ INSTALLED_DIRS = ['>sys>user>MENDEL', '>sys>user>MENDEL>ESP', '>sys>user>MENDEL>
 # "please input a parent directory of user files like
 # >sys>user>MENDELuser"; then `y` to init_path.esp's "OK?(y/n)>")
 USER_LINES = ['>sys>user>MENDELuser', 'y']
+# The title step (2026-11-28; OURS input, as a driver clause is): the
+# title screen writes "please return" and reads one code (title.esp:55-57,
+# HELD), so the user's next batch is one RETURN (13), typed at the next
+# moment both sides are idle after the lines above (no process ready, and
+# PIMOS has nothing for the PSI) while the selected window shows that
+# prompt (asks_return/1), on the coordinator's event stream, the
+# path the live view's keyboard takes (tools/simpos_live.py); the
+# coordinator gives a key to the selected window (coordinator.esp key/3),
+# here the title screen (PsiSide.title_window records which).  No held
+# document scripts it (readme.e:33-39, manual.e, install.e: the user path
+# only); the screen's own prompt asks for it
+TITLE_LINES = ['']
+TITLE_PROMPT = 'please return'
+
+
+def asks_return(m):
+    """The gate for TITLE_LINES (OURS): the coordinator's selected window
+    is a standard_io_window whose newest line is TITLE_PROMPT (title.esp:55
+    putl/2), so the keys go to the screen that asks for them"""
+    w = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'selected'))
+    if getattr(w, 'cid', None) != 'simpos##standard_io_window':
+        return False
+    t = K.deref(m.get_slot(w, 'transcript'))
+    return isinstance(t, K.Cons) and getattr(K.deref(t.args[0]), 'text', None) == TITLE_PROMPT
 
 
 # The fonts MENDELS opens that no held file holds (OURS substitution):
@@ -361,7 +385,7 @@ class PsiSide(FB.PsiSide):
     added to the library; since the FEP store step the route's KL1 files
     (row_files) in its tree, where PIMOS reads them"""
 
-    def __init__(self, keys=USER_LINES, max_steps=50_000_000, route='doc'):
+    def __init__(self, keys=USER_LINES, max_steps=50_000_000, route='doc', then=TITLE_LINES):
         ts, failed = espc.compile_text(FB.BOOT, 'simpos')
         assert not failed
         mts, self.report = compile_package()
@@ -394,6 +418,11 @@ class PsiSide(FB.PsiSide):
         self.user = [FB.event(j) for j in self.script['login']]
         self.shell = [FB.event(j) for j in self.script['shell']]
         self.user_at = self.shell_at = None
+        # the next batch (TITLE_LINES), given at the next idle moment
+        # after the first; the exchange it was given at and the window
+        # selected then (the coordinator's, which the keys go to)
+        self.later = [FB.event(j) for j in FB.key_script(*then)] if then else []
+        self.later_at = self.title_window = self.title_frame = self.title_log = None
         self.windows, self.getl, self.exchanges = set(), False, 0
         self.m, self.prog = m, prog
         if PHASE_WATCH:
@@ -411,6 +440,18 @@ class PsiSide(FB.PsiSide):
                 if new != raw:
                     self.adapted.append((raw, new))
                 out.append(new)
+            if (not out and not self.user and self.later and self.user_at is not None
+                    and asks_return(self.m)):
+                # both sides idle again and the selected window asks for
+                # RETURN (OURS, TITLE_LINES): the idle hook gives self.user
+                # next, as it gave the first batch
+                self.user, self.later = self.later, []
+                self.later_at = self.exchanges + 1
+                self.title_window = K.deref(self.m.get_slot(K.ClassRef('simpos##coordinator'),
+                                                            'selected'))
+                import windev
+                self.title_frame = windev.png_bytes(windev.device(self.m).frame)
+                self.title_log = len(windev.device(self.m).log)
             return out
         return super().run(adapted)
 
@@ -543,7 +584,7 @@ def live(pkl, route='doc', answers=(), record=None):
         stop = '%s: %s' % (type(e).__name__, e)
     result = dict(route=route, answers=list(answers), stop=stop, where=psi.where(),
                   window=pim.window()[-4000:], instructions=pim.m.tr.instructions,
-                  exchanges=len(tape), screen=FB.screen(psi))
+                  exchanges=len(tape), title_at=psi.later_at, screen=FB.screen(psi))
     if record:
         with open(record, 'w') as f:
             json.dump(dict(route=route, answers=list(answers), exchanges=tape, result=result),
@@ -551,17 +592,19 @@ def live(pkl, route='doc', answers=(), record=None):
     return result, psi, pim
 
 
-def replay(path, tape=None, keys=USER_LINES, lenient=False):
+def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES):
     """the PSI side alone, fed the tape's packets from PIMOS; each packet
     the PSI sends checked against the live run's.  KEYS: the user's lines
     (the tape's run typed USER_LINES).  LENIENT: where the PSI's packets
     differ from the tape's, or the tape has no more, PIMOS is taken to
     send nothing (for a screen of a shorter dialogue, KEYS a prefix of the
-    tape's); the run then ends as the PSI waits.  -> (stop, psi, left)"""
+    tape's); the run then ends as the PSI waits.  THEN: the next batch of
+    lines (TITLE_LINES), typed at the next idle moment; () none.
+    -> (stop, psi, left)"""
     if tape is None:
         with open(path) as f:
             tape = json.load(f)
-    psi = PsiSide(keys=keys, route=tape.get('route', 'doc'))
+    psi = PsiSide(keys=keys, route=tape.get('route', 'doc'), then=then)
     left = list(tape['exchanges'])
     psi.diverged = None
     if os.environ.get('MENDELS_TRACE'):

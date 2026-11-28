@@ -57,6 +57,29 @@ tree (COMPILER_MSG, test_replay) and the MENDELS job no longer aborts
 before, none of them identical now: the first carries mendel.exe's 201);
 FILES_IO, STRINGS_IO; same stop and frame, the live screen equals the
 replay's.  FepStore tests the handlers on scripted packets.
+The title step (2026-11-28): one RETURN (mendels.TITLE_LINES, OURS input)
+typed on the coordinator's event stream at exchange 103, gated on the
+selected window showing "please return" (mendels.asks_return); title.esp
+:58's :hide (standard_io_window.esp hide/1 of a top window, TM-125 PDF p16,
+read as the manipulator's HIDE: coordinator hide_window/2) and :kill
+(take_away/2: off the stack before the base is laid back) run; the stop
+(STOP): the title process ended, MENDELS's ESP device process waits in
+phase.esp top_menu/0's read_window (:91), the Top Menu; frame ZONE byte
+for byte, save memory empty.  Re-recorded live from a copy of PROMPT.pkl:
+104 exchanges (the first 103 identical, the last empty).  test_hide_top
+runs hide/1 on a harness window over a frame.  Injections, OBSERVED
+2026-11-28 (each made from a backup, this whole file run, restored by copy
+and cmp):
+
+| injection | failed |
+|---|---|
+| take_away/2: W left on the stack until remove_window/2 (as take_off/2) | test_hide_top, test_replay |
+| hide/1 of a top window refused (as before) | test_hide_top, test_replay |
+| hide/1 a no-op | test_hide_top, test_replay |
+| hide/1 as deactivate/1 (off the screen) | test_hide_top, test_replay |
+| hide_window/2: lowered, the selection kept | test_hide_top, test_replay |
+| asks_return always true (the RETURN at any idle moment) | test_path_dialog |
+| asks_return: another prompt (the RETURN never typed) | test_replay |
 
 Mixins (the window mixins step) runs the mixins through two other held
 users on the coordinator, with the mouse: icotext's whole held class
@@ -394,8 +417,13 @@ FILES_IO = [
 # /1's STD), read from the PSI's tree after the replay
 COMPILER_MSG = ('Load File : >sys>user>MENDELuser>SYSTEM>mdllibrary.exe.1\n"mendel:: example2" Loaded\n'
                 '"mendel:: example1" Loaded\n"mendel:: example3" Loaded\n')
-STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
-EXCHANGES = 103
+# since the title step (2026-11-28): the mendel_title process, its screen
+# hidden and killed after the RETURN, ends; every other process waits
+STOP = 'would suspend: no process is ready: <simpos##process> has ended'
+EXCHANGES = 104
+# the exchange the RETURN was typed at (mendels.TITLE_LINES): the one
+# whose answer is the FEP store step's last, empty (exchange 103)
+TITLE_AT = 103
 # the stop before the load adapter (2026-11-27), which the run still gives
 # with mendels.LOAD_ADAPTER off (test_adapter_off)
 STOP_NO_ADAPTER = ('mendels: held mendel##mendel_main phase/2 has no clause for {loaded_library,{normal,'
@@ -425,6 +453,32 @@ RAISED = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_title_ra
 RAISED_FRAME = ('e78ce6f9e63c1a18c29c027e1d2e64f0bd85896286f618c56486e14b9da2b8ee', 157381)
 
 
+# the title step's saves after the RETURN (OBSERVED; test_replay)
+TITLE_SAVES = [[1, 417, 390, 446, 163, 4564], [0, 417, 390, 446, 163, 0],
+               [2, 417, 390, 446, 163, 9128], [1, 417, 390, 446, 163, 4564],
+               [0, 417, 390, 446, 163, 0]]
+
+
+def mendels_chain(regs, depth=80):
+    """A waiting process's saved registers (kl0 Machine.saved) as the code
+    ids of its instruction and continuations, innermost first"""
+    pc, k = regs[0], regs[3]
+    out = [getattr(pc[0], 'id', pc[0])] if pc and pc[0] != 'halt' else []
+    while k and k != ('halt',) and len(out) < depth:
+        out.append(getattr(k[0], 'id', k[0]))
+        env = k[2]
+        k = env.cont if env is not None else None
+    return out
+
+
+def FB_walk(m, t):
+    out, t = [], K.deref(t)
+    while isinstance(t, K.Cons):
+        out.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return out
+
+
 def load_tape():
     with open(TAPE) as f:
         return json.load(f)
@@ -437,6 +491,10 @@ class Run(unittest.TestCase):
         self.assertEqual(mendels.strings_io(tape), STRINGS_IO)
         self.assertEqual(tape['result']['stop'], STOP)
         self.assertEqual(len(tape['exchanges']), EXCHANGES)
+        self.assertEqual(tape['result']['title_at'], TITLE_AT)
+        # the title step: the exchange after the RETURN, PIMOS given nothing
+        # and sending nothing (the KL1 half waits for the ESP half)
+        self.assertEqual(tape['exchanges'][TITLE_AT:], [dict(from_psi=[], to_psi=[])])
         self.assertEqual(mendels.files_io(tape), FILES_IO)
         # PIMOS's console at the end (OBSERVED): the relink, and nothing
         # after it.  Before the FEP store step the runner's FEP answered
@@ -473,62 +531,92 @@ class Run(unittest.TestCase):
         # PIMOS, given the last answers, sends nothing more
         # the adapter changed one packet, into the no-file branch's
         self.assertEqual([n.hex() for _r, n in psi.adapted], [LOAD_ANSWER_PACKET])
-        # the stop's frame: the zone (every pane of show_all_window/1,
-        # mendel_win.esp; the system window with system_io's two messages,
-        # field_tree restore/2's "file not exist" (field_tree.esp:446-447)
-        # and mdl_check open_file/3's (mdl_check.esp:131-134)) with the
-        # title screen raised over the base and selected (its name in the
-        # status band)
+        # the RETURN (mendels.TITLE_LINES, OURS input): typed at exchange
+        # TITLE_AT, when both sides were idle and the selected window, the
+        # title screen (446 x 163 at (417, 390)), showed "please return"
+        # (mendels.asks_return); the frame then was the title raise step's
+        # stop: the zone (every pane of show_all_window/1, mendel_win.esp;
+        # the system window with system_io's two messages, field_tree
+        # restore/2's "file not exist" (field_tree.esp:446-447) and
+        # mdl_check open_file/3's (mdl_check.esp:131-134)) with the title
+        # screen raised over the base and selected (its name in the status
+        # band), docs/simpos/screens/mendels_title_raised.png
         import windev
         import winfb
-        d = windev.device(psi.m)
-        fr = d.frame
-        self.assertEqual((windev.pbm_sha256(fr), fr.count()), RAISED_FRAME)
+        m = psi.m
+        self.assertEqual(psi.later_at, TITLE_AT)
+        tw = psi.title_window
+        self.assertEqual(tw.cid, 'simpos##standard_io_window')
+        tp = K.deref(m.get_slot(tw, 'pane'))
+        self.assertEqual([K.resolve(m.get_slot(tp, k)) for k in ('x', 'y', 'w', 'h')], [417, 390, 446, 163])
         with open(RAISED, 'rb') as f:
-            self.assertEqual(windev.png_bytes(fr), f.read())
-        # and it is the load answer step's last frame (ZONE, the zone with
+            self.assertEqual(psi.title_frame, f.read())
+        # and that is the load answer step's last frame (ZONE, the zone with
         # the title screen under the base) but for the title screen's
         # rectangle and the status band's window name (rows 950-967): the
         # raise changed nothing else
         with open(ZONE, 'rb') as f:
-            zone = windev.png_rows(f.read())
-        now = windev.png_rows(windev.png_bytes(fr))
+            zone_png = f.read()
+        zone = windev.png_rows(zone_png)
+        raised = windev.png_rows(psi.title_frame)
         title = ((1 << 446) - 1) << (1280 - 417 - 446)
-        changed = [y for y in range(1024) if (zone[y] ^ now[y]) & ~(title if 390 <= y < 553 else 0)]
+        changed = [y for y in range(1024) if (zone[y] ^ raised[y]) & ~(title if 390 <= y < 553 else 0)]
         self.assertEqual((changed[0], changed[-1], len(changed)), (950, 967, 18))
-        # the stack: the title screen on top, its under its own 4,564
-        # words; the base under it, its under the cut form with nothing
-        # under it (the title screen has left it)
-        m = psi.m
-        C = K.ClassRef('simpos##coordinator')
-        ws, c = [], K.deref(m.get_slot(C, 'windows'))
-        while isinstance(c, K.Cons):
-            ws.append(K.deref(c.args[0]))
-            c = K.deref(c.args[1])
-        self.assertEqual([w.cid for w in ws], ['simpos##standard_io_window', 'mendel##base'])
-        panes = [K.deref(m.get_slot(w, 'pane')) for w in ws]
-        self.assertEqual([[K.resolve(m.get_slot(p, k)) for k in ('x', 'y', 'w', 'h')] for p in panes],
-                         [[417, 390, 446, 163], [0, 0, 1280, 944]])
-        self.assertEqual([str(K.resolve(m.get_slot(p, 'under'))) for p in panes],
-                         ['[0,0,4564]',
-                          '[cut,0 (a slot constant),0 (a slot constant),1280,944,0,none]'])
-        # save memory at the stop (OBSERVED): one area, the title screen's
-        # under; over the run no save reached past word 13,692 (three areas
-        # of 4,564 at once during the raise: the base's part, the title
-        # screen's image and its under)
-        used, c = [], K.deref(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))
-        while isinstance(c, K.Cons):
-            used.append(str(K.resolve(c.args[0])))
-            c = K.deref(c.args[1])
-        self.assertEqual(used, ['[0,0,4564]'])
-        saves = [a for op, a in d.log if op >> 4 == winfb.SAVE]
-        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in saves), 13692)
         # the raise's three saves, each the title screen's rectangle: the
         # base's part (slot 2), the title screen's image (slot 1, while
-        # lifted) and its new under (slot 0)
-        self.assertEqual([a for a in saves[-3:]], [[2, 417, 390, 446, 163, 9128],
-                                                   [1, 417, 390, 446, 163, 4564],
-                                                   [0, 417, 390, 446, 163, 0]])
+        # lifted) and its new under (slot 0); save memory's high-water mark
+        # before the RETURN 13,692 words
+        d = windev.device(m)
+        before = [a for op, a in d.log[:psi.title_log] if op >> 4 == winfb.SAVE]
+        self.assertEqual(before[-3:], [[2, 417, 390, 446, 163, 9128],
+                                       [1, 417, 390, 446, 163, 4564],
+                                       [0, 417, 390, 446, 163, 0]])
+        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in before), 13692)
+        # after it (the title step): title.esp:57's read takes the RETURN;
+        # :hide (title.esp:58; standard_io_window.esp hide/1, the
+        # coordinator's hide/2: the title screen lowered under the base,
+        # whose part over it is drawn back, and the base selected), then
+        # :kill (title.esp:59: its rectangle restored under the base, which
+        # is lifted over the part and laid back again).  Each save is the
+        # title screen's rectangle, none past word 13,692: hide's lift of
+        # the title screen (its image, slot 1) and of the base's part (slot
+        # 0), the title screen laid at the bottom (its under, slot 2) and
+        # the base laid over it (its under's inner, over the title screen,
+        # slot 1); the kill's lift of the base's part (slot 0).  No save
+        # follows the kill: nothing is below the base
+        after = [a for op, a in d.log[psi.title_log:] if op >> 4 == winfb.SAVE]
+        self.assertEqual(after, TITLE_SAVES)
+        self.assertEqual(max(a[5] + (a[3] + 15) // 16 * a[4] for a in after), 13692)
+        # the stop's frame: the zone again, PNG byte for byte (the title
+        # screen gone under the base and killed; the base selected, its
+        # name in the status band as before the raise)
+        fr = d.frame
+        self.assertEqual(windev.png_bytes(fr), zone_png)
+        # the stop by the held method: the mendel_main process waits in
+        # phase.esp top_menu/0's :read_window(#mendel_window, ...) (phase.esp
+        # :91; manual.j:127, 158: every command a mouse click, the Top
+        # Menu's phase names), the title process has ended, and every
+        # other process waits
+        chains = [mendels_chain(regs) for _p, regs in m.saved.values()]
+        top = [c for c in chains if 'mendel##phase_window' in c]
+        self.assertEqual(len(top), 1)
+        self.assertEqual([x for x in top[0] if x.startswith('mendel##')][:4],
+                         ['mendel##mendel_window', 'mendel##mendel_window', 'mendel##phase_window',
+                          'mendel##mendel_main'])
+        self.assertFalse([c for c in chains if 'mendel##mendel_title' in c])
+        # the stack: the base alone, selected, its under the cut form with
+        # nothing under it; save memory empty (before take_away/2 took the
+        # killed window off the stack first, the base kept the empty
+        # screen where the title screen had been: 4,564 words)
+        C = K.ClassRef('simpos##coordinator')
+        ws = FB_walk(m, m.get_slot(C, 'windows'))
+        self.assertEqual([w.cid for w in ws], ['mendel##base'])
+        self.assertIs(K.deref(m.get_slot(C, 'selected')), ws[0])
+        p = K.deref(m.get_slot(ws[0], 'pane'))
+        self.assertEqual(str(K.resolve(m.get_slot(p, 'under'))),
+                         '[cut,0 (a slot constant),0 (a slot constant),1280,944,0,none]')
+        self.assertEqual(K.deref(m.get_slot(K.ClassRef('simpos##save_memory'), 'used')), K.NIL)
+        self.assertEqual(K.resolve(m.get_slot(tw, 'killed')), 1)
         # the FEP store step: PIMOS's compiler.msg is in the PSI's TEMP, the
         # one file there, with the loader's messages; nothing is left
         # deleted (235)
@@ -574,9 +662,12 @@ class Run(unittest.TestCase):
         result, psi, _pim = mendels.live(os.environ['MENDELS_LIVE'], record=None)
         self.assertEqual(result['stop'], STOP)
         self.assertEqual(result['exchanges'], EXCHANGES)
+        self.assertEqual(result['title_at'], TITLE_AT)
         self.assertEqual([n.hex() for _r, n in psi.adapted], [LOAD_ANSWER_PACKET])
         import windev
         with open(RAISED, 'rb') as f:
+            self.assertEqual(psi.title_frame, f.read())
+        with open(ZONE, 'rb') as f:
             self.assertEqual(windev.png_bytes(windev.device(psi.m).frame), f.read())
 
     def test_adapter_off(self):
@@ -1749,6 +1840,10 @@ end.
     # run on master 7528e34e's stand-ins (every frame lifted whole) gives
     # the same ten frames, its largest saves 74, 74, 1,521, 0, 5,000,
     # 5,000, 2,850, 0, 0, 0 words
+    # test_hide_top after the hide (OBSERVED): f's and w's rectangles, and
+    # save memory: f's under the cut form over its overlap with w (90 x 70,
+    # 420 words), w's under its whole rectangle (204 x 79, 1,027 words)
+    HIDE_AFTER = ([250, 250, 400, 200], [560, 380, 204, 79], '[[1,420,420],[2,2054,1027]]')
     PART_STEPS = [
         ('low2', '9c1dbe526eb4843b', 245, 74, '[[0,0,74]]'),
         ('low', '762a1b050c59c74e', 483, 74, '[[0,0,74],[1,74,74]]'),
@@ -1823,6 +1918,76 @@ end.
         self.assertEqual(len(send(far, 'kill')), 1)
         step('killfar')
         self.assertEqual(got, self.PART_STEPS)
+
+    def test_hide_top(self):
+        # the title step (2026-11-28): hide/1 of a top standard_io_window
+        # (title.esp:58; TM-125 PDF p16 "hide the window on the superior
+        # window.  The part where no other window is exist will be kept as
+        # displayed", read as the manipulator's HIDE, TM-125 p8: to the
+        # bottom of the window list, INFERENCE): a window `w`, selected,
+        # over a frame `f` (a temporary_superior_window, save_memory's cut
+        # form) and half outside it, hidden: it goes under f, which is
+        # drawn over it (its dots inside f's rectangle are f's again), its
+        # dots outside f stay as they were, and f is selected.  Then w is
+        # killed: the screen is as before w was made, and f's under holds
+        # nothing (coordinator.esp take_away/2 takes w off the stack before
+        # f is laid back)
+        import fep_bridge as FB
+        import windev
+        m = FB.PsiSide().m
+        A = K.Atom
+        C = K.ClassRef('simpos##coordinator')
+
+        def send(obj, name, *args):
+            m.reset()
+            return [[K.resolve(a) for a in args] for _ in m.solve_send(obj, name, list(args) + [obj])]
+
+        def make(cid, x, y, w, h):
+            m.reset()
+            opts = K.Cons(K.Vec([A('size'), w, h]), K.Cons(K.Vec([A('position'), x, y]), K.NIL))
+            ((_o, win),) = K.call_class_method(m, cid, 'create', [opts, K.Var()])
+            self.assertEqual(len(send(win, 'activate')), 1)
+            return win
+
+        def stack():
+            return [w.cid for w in FB.walk(m.get_slot(C, 'windows'))]
+
+        def used():
+            return str(K.resolve(m.get_slot(K.ClassRef('simpos##save_memory'), 'used')))
+
+        def rect(win):
+            p = K.deref(m.get_slot(win, 'pane'))
+            return [K.resolve(m.get_slot(p, k)) for k in ('x', 'y', 'w', 'h')]
+
+        def mask(x, y, w, h):
+            bits = ((1 << w) - 1) << (1280 - x - w)
+            return [bits if y <= r < y + h else 0 for r in range(944)]
+        d = windev.device(m)
+        f = make('simpos##temporary_superior_window', 250, 250, 400, 200)
+        rows0, used0 = list(d.frame.rows[:944]), used()
+        w = make('simpos##standard_io_window', 560, 380, 200, 60)
+        self.assertEqual(len(send(w, 'write_line', K.Str('hidden'))), 1)
+        m.reset()
+        self.assertTrue(list(m.solve_send(C, 'select_window', [w, C])))
+        rows1 = list(d.frame.rows[:944])
+        self.assertEqual(stack(), ['simpos##standard_io_window', 'simpos##temporary_superior_window'])
+        self.assertEqual(len(send(w, 'hide')), 1)
+        self.assertEqual(stack(), ['simpos##temporary_superior_window', 'simpos##standard_io_window'])
+        self.assertIs(K.deref(m.get_slot(C, 'selected')), f)
+        fm, wm = mask(*rect(f)), mask(*rect(w))
+        rows2 = d.frame.rows[:944]
+        # inside f: f's dots, as before w was made; elsewhere (w's part
+        # outside f included) as w left it
+        self.assertEqual([r & fm[y] for y, r in enumerate(rows2)], [r & fm[y] for y, r in enumerate(rows0)])
+        self.assertEqual([r & ~fm[y] for y, r in enumerate(rows2)], [r & ~fm[y] for y, r in enumerate(rows1)])
+        # and w's part outside f is not blank (it holds w's border)
+        self.assertTrue(any(r & wm[y] & ~fm[y] for y, r in enumerate(rows2)))
+        self.assertEqual((rect(f), rect(w), used()), self.HIDE_AFTER)
+        self.assertEqual(len(send(w, 'kill')), 1)
+        self.assertEqual(stack(), ['simpos##temporary_superior_window'])
+        self.assertEqual(list(d.frame.rows[:944]), rows0)
+        self.assertEqual(used(), used0)
+        self.assertEqual(str(K.resolve(m.get_slot(K.deref(m.get_slot(f, 'pane')), 'under')))[:4], '[cut')
 
     def test_title_shown(self):
         # the held mendel_title's screen: a standard_io_window, black

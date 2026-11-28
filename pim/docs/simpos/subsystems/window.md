@@ -1513,6 +1513,24 @@ base, say) lifts it whole, as before (coordinator raised/2; the base's
 75,520 words). lift_under/6 refuses loudly an under whose box is not
 inside the part (a guard: part_of/3 grows the part by every frame's box).
 
+**The title step (MENDELS, 2026-11-28; `psi/README.md`).** After the
+RETURN, title.esp hides its top standard_io_window and kills it. hide/1
+of a top window is now stood in. TM-125 PDF p16 (PRINTED-INTERFACE)
+reads "hide the window on the superior window. The part where no other
+window is exist will be kept as displayed". This is taken as the
+manipulator's HIDE (TM-125 p8: to the bottom of the window list;
+INFERENCE): coordinator.esp hide_window/2, then hide/2 (OURS). The
+window's uncovered dots stay, and the new top window is selected. A
+standard_io_window killed or deactivated leaves the stack before the
+windows above it are laid back (take_away/2, OURS). Otherwise a frame laid
+over it saves the empty screen where it was: 4,564 words of the base,
+OBSERVED. On MENDELS's path the five saves after the RETURN are each the
+title screen's rectangle, the peak stays at 13,692 words, and save
+memory is empty at the stop. Raising a frame itself is still not on the
+path: after the hide the base is already on top. Still open:
+basic_window's, pmacs_window's and the choice windows' kills use
+take_off/2.
+
 ---
 
 ## 8. Coverage

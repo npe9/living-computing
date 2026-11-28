@@ -267,6 +267,14 @@ attribute sheet := [];
         Class!waiters := Vs,
         unselect(Class, W);
 
+% :hide_window(#coordinator, W) -- MENDELS, the title step (2026-11-28;
+% selector and body OURS): a program's hide/1 of the top window W
+% (standard_io_window.esp; TM-125 PDF p16), as the manipulator's HIDE
+% (hide/2 below: to the bottom of the stack; if W was selected, the new
+% top window is selected).
+% INTERPOLATED (selector and body OURS): see above.
+:hide_window(Class, W) :- hide(Class, W);
+
 % :editor_menu(#coordinator, W, Columns) -- window M10 (selector and body
 % OURS): a Pmacs window's EDITOR MENU (standard_editor show_menu/1), a
 % pop-up at the mouse as the system menu is; a left click on an item gives
@@ -329,6 +337,26 @@ attribute sheet := [];
         above(Class!windows, W, Above),
         peel(W!pane, Above, Lifted),
         :erase(W!pane),
+        unpeel(Lifted),
+        wake(Class);
+
+% :take_away(#coordinator, W) -- MENDELS, the title step (2026-11-28;
+% selector and body OURS): take_off/2 for a window leaving the screen for
+% good (standard_io_window.esp kill/1, deactivate/1; remove_window/2
+% follows): W leaves the stack before the windows above it are laid
+% back, so a frame among them (save_memory save_under_below/7: the
+% windows below it) does not save the screen where W was.  With
+% take_off/2 MENDELS's base, laid back over the killed title screen, kept
+% that empty rectangle in its under: 4,564 words (OBSERVED).  take_off/2
+% itself keeps W on the stack: a reshape (erased/1, then drawn again in
+% its place) needs its place in the stack.
+% INTERPOLATED (selector and body OURS): see above.
+:take_away(Class, W) :-
+        above(Class!windows, W, Above),
+        peel(W!pane, Above, Lifted),
+        :erase(W!pane),
+        without(Class!windows, W, Ws),
+        Class!windows := Ws,
         unpeel(Lifted),
         wake(Class);
 

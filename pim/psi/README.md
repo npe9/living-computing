@@ -6332,8 +6332,100 @@ date form); OURS: the routing by code, the tree's placement of the
 archive's bytes, the two readings of end_of_input, the `deleted` list.
 
 Open: remove/3 and undelete/3 (a write over an existing file) are not
-stood in and refuse. The RETURN at the title screen. Raising a frame
-itself still lifts it whole.
+stood in and refuse. The RETURN at the title screen (settled by the
+next step). Raising a frame itself still lifts it whole.
+
+**The title step: the RETURN, and on to the Top Menu (2026-11-28).** The
+lead's decision: the title screen asks for RETURN itself ("please
+return", title.esp:55-57), so the user gives one. `mendels.TITLE_LINES`
+(OURS input, as a driver clause is) is a second batch of keys, one
+RETURN (13). It is typed at the next moment both sides are idle (no
+process ready, PIMOS with nothing for the PSI), and only while the
+coordinator's selected window is a standard_io_window whose newest line
+is "please return" (`mendels.asks_return`, OURS). It goes on the
+coordinator's event stream, the path the live view's keyboard takes
+(`../tools/simpos_live.py`), and the coordinator gives it to the selected
+window (coordinator.esp key/3): the read is not poked.
+
+title.esp:58 then hides the screen. TM-125 PDF p16 (printed page 15,
+PRINTED-INTERFACE): "hide the window on the superior window. The part
+where no other window is exist will be kept as displayed". The stand-in
+reads this as the manipulator's HIDE (TM-125 p8: "Put the partially
+shown window to the bottom of the list of windows"; INFERENCE).
+standard_io_window.esp hide/1 of a top window sends the new
+`:hide_window(#coordinator, W)`, the coordinator's hide/2 (body OURS:
+lowered, its uncovered dots left as they are, the new top window
+selected). title.esp:59 kills it. One fix on the way (OURS): a
+standard_io_window killed or deactivated now leaves the stack before the
+windows above it are laid back (coordinator.esp take_away/2, sent by
+standard_io_window.esp gone/1). With take_off/2, a frame laid over it
+(save_under_below/7) still saved the empty screen where it had been
+(4,564 words of the base, OBSERVED). take_off/2 itself is unchanged: a
+reshape draws the window again in its place in the stack.
+
+**The run now.** The RETURN is typed at exchange 103. The title screen
+goes under the base and is killed, the base is selected, and the title
+process ends. **The new stop:**
+
+    would suspend: no process is ready: <simpos##process> has ended
+
+MENDELS's ESP device process (mendel_esp_device io/4, in mendel_main)
+waits in phase.esp top_menu/0's `:read_window(#mendel_window, ...)`
+(:91; manual.j:127, 158: every command is a mouse click, and the Top
+Menu's phase names change the phase). The others wait as before: the
+loader's device, three med_pmacs_input processes, the coordinator and
+the FEP. The screen
+is `../docs/simpos/screens/mendels_zone.png`, byte for byte: the zone
+with the base selected. The moment of the RETURN is still
+`mendels_title_raised.png`. Save memory: the five saves after the RETURN
+are each the title screen's 4,564-word rectangle. The peak stays at
+13,692 words, and at the stop save memory is empty (the base's under is
+`[cut, ..., 0, none]`). SAVE_WORDS is unchanged. Raising a frame itself
+is not on this path: after the hide the base is already on top, so
+raise/2 does nothing. Tape re-recorded live from a copy of PROMPT.pkl:
+**103 -> 104 exchanges**. The first 103 are identical, and the new one
+is empty both ways (the KL1 half waits for the ESP half). The live
+screen is the replay's, PNG byte for byte.
+
+**Why it stops here.** readme.e/.j and manual.e (a narration of the
+demonstration video) script no session. manual.j §4 (lines 212-294)
+gives procedures, for example "[1] Top Menuのbindを★ (change phase?にはYesを★)",
+but it names no object, data or order for a run. Which one to follow is
+the lead's choice.
+
+Tests: test_replay (the RETURN's exchange and window, the frame then, the
+saves after it, the stop's frame, the held method waiting, the stack,
+save memory), test_tape (104, TITLE_AT, the empty last exchange),
+test_hide_top (a top standard_io_window over a frame and half outside
+it: hidden, then killed; frame, stack, selection and save memory).
+
+Injections, OBSERVED (`test_mendels.py` run whole for each, the file
+restored by copy and compared with cmp; also in `test_mendels.py`'s
+header):
+
+| injection | failed |
+|---|---|
+| take_away/2: W left on the stack until remove_window/2 (as take_off/2) | test_hide_top, test_replay |
+| hide/1 of a top window refused (as before) | test_hide_top, test_replay |
+| hide/1 a no-op | test_hide_top, test_replay |
+| hide/1 as deactivate/1 (off the screen) | test_hide_top, test_replay |
+| hide_window/2: lowered, the selection kept | test_hide_top, test_replay |
+| asks_return always true (the RETURN at any idle moment) | test_path_dialog |
+| asks_return: another prompt (the RETURN never typed) | test_replay |
+
+Weak spot: the key's code is not told apart (title.esp:57's `:read(Screen,_)`
+takes any code), and the tape is static, so test_tape catches none of
+these; the live test (MENDELS_LIVE) re-runs PIMOS.
+
+Labels of this step: 1 OURS input (TITLE_LINES, and its gate
+asks_return); hide/1 of a top window RECONSTRUCTED-FROM-MANUAL (TM-125
+PDF p16; the reading as HIDE INFERENCE from p8; the body OURS);
+hide_window/2 and take_away/2 INTERPOLATED (selectors and bodies OURS); 2 HELD (title.esp:57-59 run, phase.esp:91's read waiting).
+
+Open: the Top Menu's first pick (manual.j §4, the lead's choice).
+Raising a frame itself still lifts it whole (not on this path). The
+other stand-ins' kills (basic_window, pmacs_window, choice windows)
+still use take_off/2. remove/3 and undelete/3.
 
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 
