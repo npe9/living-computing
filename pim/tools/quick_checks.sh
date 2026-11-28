@@ -1,6 +1,6 @@
 #!/bin/sh
-# The pim checks that run in about a minute: the ten generated-doc checks
-# and the PSI tests.  Run from anywhere; prints one line per failing check
+# The pim checks that run in about a minute: the ten generated-doc checks,
+# the STATE files (tools/state.py --check) and the PSI tests.  Run from anywhere; prints one line per failing check
 # and a final verdict line.  Output of each check goes to $QC_LOG
 # (default: a mktemp file, printed at the end on failure).
 #
@@ -30,6 +30,7 @@ for c in gen_isa_table census namemap kbn kbndis inventory bltdir pimm_stubs \
     run python3 "asm/$c.py" --check
 done
 run python3 ref/pu/check_pu.py
+run python3 tools/state.py --check
 run python3 asm/fep_services/savpreds.py --check
 run python3 asm/ptfdump.py --check
 run python3 psi/fepread/check.py

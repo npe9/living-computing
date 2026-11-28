@@ -1,0 +1,21 @@
+{
+ "about": "psi/test_mendels.py header, the Top Menu step's injections (OBSERVED 2026-11-28, this file and psi/test_live.py run whole): the first three rows, re-run by tools/inject_run.py",
+ "tests": ["psi/test_mendels.py", "psi/test_live.py"],
+ "injections": [
+  {"name": "top_menu_waits_true",
+   "file": "psi/mendels.py",
+   "old": "    return read_waits(m, 'mendel##phase_window')",
+   "new": "    return True",
+   "expect": ["test_top_menu_gate"]},
+  {"name": "top_menu_waits_false",
+   "file": "psi/mendels.py",
+   "old": "    return read_waits(m, 'mendel##phase_window')",
+   "new": "    return False",
+   "expect": ["test_replay", "test_top_menu_gate"]},
+  {"name": "pick_on_label",
+   "file": "psi/mendels.py",
+   "old": "TOP_MENU_BIND_AT = (491, 29)",
+   "new": "TOP_MENU_BIND_AT = (400, 29)",
+   "expect": ["test_replay", "test_top_menu_gate"]}
+ ]
+}
