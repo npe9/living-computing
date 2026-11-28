@@ -439,6 +439,18 @@ class Machine:
             if a[1] != b[1]:
                 raise unify_fail('unify %r %r' % (a, b), a, b)
             return
+        if a[0] & ~1 == VECT0:
+            # Two null vectors {} (the size, 0, in the tag; no cells,
+            # put_vector_0): unified, nothing to compare.  VPIM's active
+            # unification of two vectors compares their sizes and, equal,
+            # forks the element unifier for that many elements, here none
+            # (functions/f_reduce_active_unify.psl.c 446-471,
+            # f_Unify_Vect_Vect); pimm.py's passive form already takes
+            # them so (equal_other, `the null vector`).  Refused
+            # here before (`unify of (17, 0) and (16, 0)`, the IFS
+            # sweep's gdcc in its algebraic solver after the query,
+            # OBSERVED 2026-11-28)
+            return
         if a[0] & ~1 == STRG:
             # Only the same string object: comparing contents is not
             # modelled (the Bluespec core stops there too).

@@ -247,8 +247,11 @@ def define_rows(row0, archive):
         doc='README:37-56',
         serve=[(r'^[a-z_]+\.sav$', None), (r'^gdcc\.(init|com)$', None),
                (r'^compile\.param$', None)],
+        # the query into GDCC's own window, where README:41-50 types it
+        # (ifs_sweep.install_window, OURS; typed to the shell's window
+        # it was the shell's syntax error, OBSERVED 2026-11-28)
         typed=['take("gdcc.init")',
-               'alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.'],
+               '{WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.'],
         printed=[('Y = -X + 1', 'README:55'), ('X**2 = X', 'README:56')],
         budget=150_000_000)
     row('laputa', no=51, archive='natural-lang/pimos/laputa.tar.Z',

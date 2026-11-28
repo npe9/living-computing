@@ -61,8 +61,10 @@ docs/ifs_apps.md 1: the package work typed first (WORK), R7G's collector
 with a 50M-cell limit (run_row), FEP services fep.py lacks
 (install_write_files; since 2026-11-27 also the root and the
 directories on the way, 237 with any wildcard, versioned opens, "..",
-221 on a written file: install_listing, checked by services_check), and for a Listener take the file's commands typed
-one by one (expand_take, the +alt rows).  Downloads are untrusted: nothing in
+221 on a written file: install_listing, checked by services_check), for a Listener take the file's commands typed
+one by one (expand_take, the +alt rows), and since 2026-11-28 a typed
+line marked {WINDOW} answered in the newest window the row's run made
+(install_window: GDCC's query, typed in its own window).  Downloads are untrusted: nothing in
 them is executed on the host; they are data given to the model.
 
 Each run has a BUDGET of instructions (not seconds, so the outcome does
@@ -553,6 +555,45 @@ def install_write_files(f):
     f.request = request
 
 
+WINDOW = '{WINDOW}'   # a typed line's prefix: into the row's own window (install_window)
+
+
+def install_window(f):
+    """A typed line marked WINDOW goes to the newest window the row's
+    run created (104) that holds a line request (110), not to the
+    lowest-numbered one, which is fep.Fep.idle's choice and the shell's
+    window (OURS: fep.py's script has one keyboard).  For an
+    application that opens a window of its own and is typed at there:
+    GDCC's `gdcc:go` opens "the GDCC shell window" (README:41-47), a
+    Listener of its own (Shell/gdcc.kl1 20-21, listener:go/4 with the
+    take gdcc.com), and the query is input there (README:42-50).
+    Typed to the shell's window instead it is the shell's syntax error,
+    the shell having no infix `#` (OBSERVED 2026-11-28: `X = (a#b).`
+    typed after the take is the shell's `*** Syntax Error ***` and
+    `Shell>>`, as the query was, while a Listener with the operators
+    GDCC's expander sets reads the query, `Nonexistent command>>
+    alloc(0,X,Y)`).  With no such window holding a request the line
+    waits, and the run ends when nothing else is left to do"""
+    orig_request, orig_idle, made = f.request, f.idle, []
+
+    def request(dev, msg):
+        if msg and msg[0] == fepm.CREATE_WINDOW and len(msg) == 4 and not f.known(dev):
+            made.append(dev)
+        return orig_request(dev, msg)
+
+    def idle():
+        if f.script and f.script[0][0] == 'getl' and f.script[0][1].startswith(WINDOW):
+            held = [d for d in made if f.held.get(d) == 'getl']
+            if not held:
+                return False
+            dev, line = held[-1], f.script.pop(0)[1][len(WINDOW):]
+            del f.held[dev]
+            f.answer(dev, [fepm.NORMAL, fepm.jis(line)])
+            return True
+        return orig_idle()
+    f.request, f.idle = request, idle
+
+
 def run_row(m, loaded, kind, row):
     # R7G's collection when memory runs out (pimm_gc.py), on: the prompt
     # machine has 56,367,129 free cells of 134,217,728, and a compile of
@@ -572,6 +613,7 @@ def run_row(m, loaded, kind, row):
     served = serve(row)
     install_listing()
     install_write_files(m.fep)
+    install_window(m.fep)
     log0 = len(m.fep.log)
     sink = Capped(row.get('budget', 50_000_000))
     kl1 = ','.join('"%s"' % n[:-4] for n in sorted(served) if n.endswith('.kl1'))

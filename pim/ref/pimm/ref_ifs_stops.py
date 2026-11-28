@@ -22,6 +22,11 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    i_enqueue_goal_to_processor and to_processor_goal), and the 11th
    slot is spread when P is bound; with P an integer the goal is
    spread and made at once, as enqueue_goal makes it.
+3. A body unification of two null vectors {} (gdcc, its query in
+   GDCC's window: `unify of (17, 0) and (16, 0)`): unified, nothing to
+   compare (the size, 0, is in the tag), as VPIM's active unification
+   of two vectors of one size unifies their elements, here none
+   (functions/f_reduce_active_unify.psl.c 446-471).
 
 The code, cells in the heap of a bare machine of each model:
   c(R, S) :- true | R = 1, S = 2, with clause_info before each unify:
@@ -37,6 +42,7 @@ The code, cells in the heap of a bare machine of each model:
   e(P, V) :- true | u(1, .., 10, V)@node(P), arity 11 (V a vector in
       the 11th slot, NOT packed): u(.., A11) :- true | A11 = 11:
       get_integer r10, 11; proceed
+  g(X, Y) :- true | X = Y: get_value r1, r0
 The parts, worked by hand:
   c(R, S)                      R = 1, S = 2, one reduction
   q(0, {11, 12, R})            R = 1 at once
@@ -44,6 +50,8 @@ The parts, worked by hand:
   q(P, {11, 13, R})            P = 0: t fails (A12 = 12 against 13)
   e(P, {11, 12, 13})           P = 0: u fails (A11 the vector, not 11:
                                an 11-argument goal is not spread)
+  g({}, {}) g({}, {} MRB on)   unified
+  g({}, {a}) g({}, a)          fail
   q(P, {11, 12, R}) parked, a collection (pimm_gc.collect; q and t
       placed below the heap, a ready goal holding P and R the root),
       then P = 0                R = 1: the packed code word's code
@@ -67,6 +75,11 @@ this script run on it, the copy restored from a backup and cmp'd,
                                         {11, 13, R} part fails either way)
   an 11-argument goal's vector spread   e(P), P = 0: u succeeds, each
     too                                 model (2 lines)
+  null vectors not unified (the old     g({}, {}) and g({}, {} MRB on)
+    refusal)                            refused, `unify of (16, 0) and
+                                        (16, 0)`, each model (4 lines)
+  null vectors: the MRB compared        g({}, {} MRB on) fails, each
+                                        model (2 lines)
   pimm_gc.py: the packed code word      the collection part: `pc .. is not
     relocated as an integer code        an instruction` (the vector's
     (the old rule)                      address taken for the code), each
@@ -119,6 +132,10 @@ ECODE = ([klb(0x11, k, c16=k) for k in range(1, 11)]
             klb(0x60)])
 ENAMES = ['set_integer'] * 10 + ['set_value', 'enqueue_goal_to_processor', None, 'proceed',
                                  'get_integer', 'proceed']
+GCODE = [klb(0xbc, 1, 0),                   # get_value r1, r0
+         klb(0x60)]                          # proceed
+GNAMES = ['get_value', 'proceed']
+NULLV = (pimm.VECT0, 0)                     # {} (put_vector_0's word)
 
 
 def pe():
@@ -235,6 +252,15 @@ def check(name, make):
         if not (out or '').startswith('failed'):
             bad.append((name, 'e(P), P = 0: u must fail', out))
 
+    g = place(m, GCODE, GNAMES)
+    for label, x, y, fails in (('g({}, {})', NULLV, NULLV, False),
+                               ('g({}, {} MRB on)', NULLV, (NULLV[0] | 1, 0), False),
+                               ('g({}, {a})', NULLV, vector(m, [(pimm.ATOM, 0x55)]), True),
+                               ('g({}, a)', NULLV, (pimm.ATOM, 0x55), True)):
+        out = go(m, g, [x, y])
+        if (out is not None and out.startswith('failed')) != fails \
+                or (out is not None and not fails):
+            bad.append((name, label, out))
     return bad
 
 
@@ -248,7 +274,8 @@ def main():
     print('ref ifs stops: PASS (clause_info does nothing and is one cell; Goal@node(P) of 13 '
           'arguments made at once for an integer P, and waiting packed for an unbound P, '
           'spread when P is bound, a mismatch still failing; an 11-argument goal\'s vector '
-          'not spread, and through a collection; on pimm.py and pimm_pe.py, 12 parts)')
+          'not spread, and through a collection; two null vectors unified, {} against {a} '
+          'and a failing; on pimm.py and pimm_pe.py, 20 parts)')
     return 0
 
 
