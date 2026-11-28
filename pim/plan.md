@@ -140,7 +140,10 @@ projects, the SIMPOS programs not held), its track and its order:
 Bluespec PU with the held WCS that replaces `mkPimmExec`'s hand-written
 sequencer, and to the PSI-III ESP store on the same PU, are U2-U5 of
 `docs/pu_microcode_plan.md`; the next step for U2 is in
-`ref/pu/README.md`.
+`ref/pu/README.md`. Since 2026-11-28 (U4a) the Bluespec PU exists:
+`bsv/PimKl1Pu.bsv` runs the held WCS in lockstep with `ref/pu/`, word
+for word, on every pinned run (`bsv/run_pu_lockstep.sh`); the sequencer
+stays until U3's coverage (565 of 18,343 image-2 words) grows.
 
 Each work package states a deliverable and the check that closes it.
 Do not start a later package before the earlier one's check is observed.

@@ -23,3 +23,5 @@ PimmFepEmuTb.o
 fpga_build_fepemu/
 # the lockstep from a saved machine (run_pimm_shell.sh)
 build_shell/
+# the U4a lockstep's C object, if bsc ever links beside the source
+PimKl1PuMem.o

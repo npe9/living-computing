@@ -27,7 +27,7 @@ PATH=$(dirname "$BSC"):$PATH
 export PATH
 
 B=build/pu
-O=$B/obj
+O=${PU_LOCKSTEP_OBJ:-$B/obj}      # a fault injection builds its private copy elsewhere
 if [ -z "${PU_LOCKSTEP_KEEP:-}" ] || [ ! -f $B/script.hex ]; then
   python3 ref/pu/u4_lockstep.py record $B
 fi
@@ -35,7 +35,10 @@ mkdir -p $O
 SRC=${PU_LOCKSTEP_SRC:-bsv}
 "$BSC" -sim -u -g mkPimKl1PuTb -p "$SRC":+ -bdir $O -simdir $O -info-dir $O \
   "$SRC/PimKl1PuTb.bsv" > $O/bsc.log 2>&1 || { cat $O/bsc.log; exit 1; }
-"$BSC" -sim -e mkPimKl1PuTb -bdir $O -simdir $O -o $O/sim_pu \
-  "$SRC/PimKl1PuMem.c" > $O/link.log 2>&1 || { cat $O/link.log; exit 1; }
-$O/sim_pu > $B/sim.out
-python3 ref/pu/u4_lockstep.py compare $B $B/sim.out
+# bsc puts the C object beside its source's name in the current
+# directory: link from inside $O
+SRCA=$(cd "$SRC" && pwd)
+(cd $O && "$BSC" -sim -e mkPimKl1PuTb -bdir . -simdir . -o sim_pu \
+  "$SRCA/PimKl1PuMem.c" > link.log 2>&1) || { cat $O/link.log; exit 1; }
+$O/sim_pu > $O/sim.out
+python3 ref/pu/u4_lockstep.py compare $B $O/sim.out

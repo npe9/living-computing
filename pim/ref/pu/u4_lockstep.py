@@ -35,6 +35,20 @@ stops for the same reason.
 
 Usage: u4_lockstep.py record DIR    (scripts, expected lines, wcs/tgt hex)
        u4_lockstep.py compare DIR SIMOUT
+       u4_lockstep.py inject [NAME ...]   (INJECT, into a private copy of bsv/)
+
+Injections into the Bluespec PU, OBSERVED (2026-11-28; the first word
+that differs, in every run that reaches it; the ECR probe's 3 words reach
+none of them):
+  sc2_rotate_4k      10 runs FAIL at 204c (line 3: the boot's SC2F b
+                     immediate a0000000, the parameter base)
+  cnd5_inverted      8 runs FAIL at 2214 (proceed's CNDF 5 foster-parent
+                     test; slice_short and prio stop before it)
+  cjump_ab_reversed  10 runs FAIL at 336e (line 15: the refill's counted
+                     loop, JMPF b)
+  cts_column_k       5 runs FAIL: append2 and append2_pmpf_set at 0c0c
+                     (get_value's case_tag_setup mdr2 7), suspend,
+                     stream and twovar at 1c65
 """
 import contextlib
 import io
@@ -461,7 +475,55 @@ def compare(d, simout):
     return bad
 
 
+# Fault injections into a PRIVATE COPY of the Bluespec PU (the sources in
+# bsv/ are never touched): name -> (file, old text, new text).  OBSERVED
+# results are in the module docstring.
+INJECT = {
+    # SC2F 8-c: rotate by 4k instead of rassy's 8k
+    'sc2_rotate_4k': ('PimKl1Pu.bsv', "return ror32(v, {k, 3'b0});",
+                      "return ror32(v, {1'b0, k, 2'b0});"),
+    # CNDF 5 (the ALU result is zero) inverted
+    'cnd5_inverted': ('PimKl1Pu.bsv', 'c = cvOf(al.v.v == 0);', 'c = cvOf(al.v.v != 0);'),
+    # JMPF a / b taken on a false COND (CJUMP_TAKEN_ON reversed for a, b)
+    'cjump_ab_reversed': ('PimKl1Pu.bsv', "Bool on = jf == 'hb || jf == 'ha;",
+                          "Bool on = !(jf == 'hb || jf == 'ha);"),
+    # case_tag_setup's TGT column k instead of 7 - k
+    'cts_column_k': ('PimKl1Pu.bsv', "Bit#(3) col = 7 - truncate((em1 - 'h30) >> 1);",
+                     "Bit#(3) col = truncate((em1 - 'h30) >> 1);"),
+}
+
+
+def inject(name):
+    import shutil
+    import subprocess
+    import tempfile
+    pim = os.path.join(HERE, '..', '..')
+    f, old, new = INJECT[name]
+    tmp = tempfile.mkdtemp(prefix='pu_inject_', dir=os.path.join(pim, 'build', 'pu'))
+    src = os.path.join(tmp, 'src')
+    os.makedirs(src)
+    for fn in ('PimKl1Pu.bsv', 'PimKl1PuTb.bsv', 'PimKl1PuMem.c'):
+        shutil.copy(os.path.join(pim, 'bsv', fn), src)
+    text = open(os.path.join(src, f)).read()
+    if text.count(old) != 1:
+        raise Bad('injection %s: the text is not in %s once' % (name, f))
+    open(os.path.join(src, f), 'w').write(text.replace(old, new))
+    env = dict(os.environ, PU_LOCKSTEP_KEEP='1', PU_LOCKSTEP_SRC=src,
+               PU_LOCKSTEP_OBJ=os.path.join(tmp, 'obj'))
+    r = subprocess.run([os.path.join(pim, 'bsv', 'run_pu_lockstep.sh')], env=env,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    fails = [ln for ln in r.stdout.splitlines() if ln.startswith('FAIL')]
+    shutil.rmtree(tmp)
+    print('injection %s: %s' % (name, 'caught, %d run(s) FAIL' % len(fails) if fails
+                                 else 'NOT caught'))
+    for ln in fails:
+        print('  ' + ln)
+    return 0 if fails else 1
+
+
 def main(argv):
+    if argv[1] == 'inject':
+        return max(inject(n) for n in (argv[2:] or sorted(INJECT)))
     if argv[1] == 'record':
         write(argv[2])
         return 0
