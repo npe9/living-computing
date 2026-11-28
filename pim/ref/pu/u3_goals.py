@@ -184,6 +184,7 @@ the observed point is the first STOP / FAIL line.
   pmpf_cond_off      STOP in the boot, 209f (cond PMPF unknown)
   mcf_pmpf_off       STOP in the boot, 2021 (MCF EM1 02 raises)
   wide_mcf_off       STOP in the boot, 20a8 (SC2F b with MCF's EM1 07)
+                     SUPERSEDED (rassy step): covered by sc2_imm_6bit
   with_one_plain     add_with_one as a + b: FAIL at the boot check (R10
                      STALE, R1b's list e00080b0 e00080c0 e00080cf 0: the
                      links one short)
@@ -212,6 +213,7 @@ the observed point is the first STOP / FAIL line.
   chain_mar1_bare    FAIL 10: A0 written untagged
   interrupt_pending  STOP 12, 1c18
   sc2_a_opd          STOP 12, 3334 (ssp ffffffff: the many-variable path)
+                     SUPERSEDED (rassy step): covered by sc2_imm_6bit
   sspb_zero          STOP 12, 3334 (the same)
   long_em1_busy      STOP 16, 4d1b
   adf2_none          STOP 16, 4d20 (the GSET path)
@@ -272,7 +274,8 @@ the observed point is the first STOP / FAIL line.
   jmpf8_fall         slice MOVED (the fast path runs on, STOP 17 at 219f)
   jmpf_d_off         crr_proceed STOP 16 at 217d; prio STOP at 1ddc
   refill_undeclared  slice FAIL 4, crr_proceed FAIL 5 (refill writes)
-  wide_cndf7_off     slice STOP 15 at 4cf6
+  wide_cndf7_off     slice STOP 15 at 4cf6; SUPERSEDED (rassy step):
+                     covered by sc2_imm_6bit
   csbrk_set          slice STOP 15 at 4d03 (reads cell 70's value)
   gset_219c_off      crr_proceed STOP 16 at 219c
   gset_4c28_off      slice STOP 15 at 4c28 (needed; the value 0 is not
@@ -283,6 +286,7 @@ the observed point is the first STOP / FAIL line.
   tdar_odpf4_off     twovar STOP 6 at 3979 (3972 since U3d fourth step)
   wide_em1_raise     twovar STOP 9 at 3334
   wide_em1_16        twovar MOVED: reads cell 11a4 for 1a4 (same stop)
+                     (both SUPERSEDED, rassy step: covered by sc2_imm_6bit)
   U3d third step (2026-11-28; README "U3d, third step"): the boot loads PIMM.PARAM's values
   (PARAMS: placed by the CSP's csp_system_address_table, init_reg,
   area_address) and runs start's 2065 refills, 2070 BET and 208e GSET
@@ -309,7 +313,8 @@ the observed point is the first STOP / FAIL line.
   adf2_none, adf2_pair, gset_ops_off, wide_em1_raise,
   wide_em1_16, wsel_d_off (now boot STOPs), shr_by_b (now caught) and
   the others the README "U3d, third step" lists.
-  wrbf_low_w         twovar STOP 9 at 3335 (W06 never set)
+  wrbf_low_w         twovar STOP 9 at 3335 (W06 never set); SUPERSEDED
+                     (rassy step): covered by s1_imm_wrbf_off
   jmpf8_cndf3_off    prio STOP at 1d93
   prio_form_off      prio STOP at the builtin (no set-up form)
   Owner decision (2026-11-28): append's 16th instruction counted, 16 of
@@ -356,7 +361,9 @@ the observed point is the first STOP / FAIL line.
   msr_release_undeclared  twovar FAIL 11 (f4p and the ring records)
   col_free_undeclared     twovar FAIL 14 (wait_atom frees f2000000)
   cndf_f_true             twovar FAIL 11 (as cndf_ef_rassy_literal)
-  cndf_f_false            unchanged: it is the adopted reading at 0ae2
+  cndf_f_false            unchanged: SUPERSEDED, the same run as the
+                          adopted reading at 0ae2 (cndf_ef_rassy_literal
+                          and cndf_ef_off are the injections that bite)
 """
 import os
 import sys
@@ -2630,6 +2637,19 @@ def _post_boot(n, v):
 def _r13_harness():
     POST_BOOT[0x13] = None                # placeholder: the same value, rewritten (run)
 
+
+# Injections a later rule made moot (tools/inject_rediff.sh prints them
+# SUPERSEDED, not LOST): {name: what now covers their words}.
+SUPERSEDED = {
+    'wide_em1_raise': 'sc2_imm_6bit (pu.RULES sc2_imm, the rassy-decoding step)',
+    'wide_em1_16': 'sc2_imm_6bit',
+    'wide_mcf_off': 'sc2_imm_6bit',
+    'wide_cndf7_off': 'sc2_imm_6bit',
+    'sc2_a_opd': 'sc2_imm_6bit',
+    'wrbf_low_w': 's1_imm_wrbf_off (pu.RULES s1_imm_wrbf)',
+    'cndf_f_false': 'the adopted reading (cndf_ef_upper em1) gives the same run;'
+                    ' cndf_ef_off, cndf_ef_rassy_literal',
+}
 
 INJECT = {
     # U3d second step (2026-11-28)

@@ -84,6 +84,8 @@ Injections (in-process, no file edited), observed:
                   1e, never written (POISON since 2026-11-27): the
                   contract STOPs at 204f (the ALU input) on all 5
                   parameters, and the run STOPs in the boot
+                  SUPERSEDED (u3_goals' rassy-decoding step: pu.RULES
+                  sc2_imm decides SC2F b; covered by u3_goals sc2_imm_6bit)
   cnd2_nonzero    CNDF 2 read as "not zero": the contract FAILs on all
                   5 (aligned +16, unaligned rounded down); the program
                   part is unchanged (2 of 16)
@@ -1284,6 +1286,12 @@ def _e_mdr2_col():
         return start
     SU.setup = setup
 
+
+# Injections a later rule made moot (tools/inject_rediff.sh prints them
+# SUPERSEDED, not LOST): {name: what now covers their words}.
+SUPERSEDED = {
+    'wide_em1em2': "u3_goals sc2_imm_6bit (pu.RULES sc2_imm decides SC2F b)",
+}
 
 INJECT = {
     's_no_mar1': _no_mar1,

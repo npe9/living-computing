@@ -1734,12 +1734,17 @@ Observed (pins in `u3_goals.py`):
 - The probe `cndf_f_false` now gives the adopted reading's run (0ae2 is
   false under it), so it is no longer caught; `cndf_f_true` FAILs 11.
 
-Superseded injections: `wide_em1_raise`, `wide_em1_16`, `wide_mcf_off`,
-`wide_cndf7_off`, `sc2_a_opd` (u3_goals) and `wide_em1em2` (u2_append)
-turn off the old 6/10-bit SC2F a/b readings, and `wrbf_low_w` the R
-reading of SC1F 6 with WRBF set. `pu.RULES['sc2_imm']` and
-`['s1_imm_wrbf']` now decide those words, so these no longer change a
-run; `sc2_imm_6bit` and `s1_imm_wrbf_off` are the injections that do.
+Injections marked SUPERSEDED (kept; each runner's `SUPERSEDED` dict, which
+`tools/inject_rediff.sh` prints as SUPERSEDED rather than LOST):
+
+| injection | what it turned off | now covered by |
+|---|---|---|
+| `wide_em1_raise`, `wide_em1_16`, `wide_mcf_off`, `wide_cndf7_off` (u3_goals) | the old 10-bit SC2F b reading's EM1 cases | `sc2_imm_6bit` (`RULES['sc2_imm']`) |
+| `sc2_a_opd` (u3_goals) | the old SC2F a immediate EM2 << 4 \| EM1 | `sc2_imm_6bit` |
+| `wide_em1em2` (u2_append) | the old SC2F b EM1:EM2 reading | `sc2_imm_6bit` |
+| `wrbf_low_w` (u3_goals) | the R reading of SC1F 6 with WRBF set | `s1_imm_wrbf_off` (`RULES['s1_imm_wrbf']`) |
+| `cndf_f_false` (u3_goals, a probe) | CNDF f forced false | the adopted reading gives the same run at `0ae2`; `cndf_ef_off`, `cndf_ef_rassy_literal` bite |
+
 `csbrk_set` and `gset_219c_off` are caught again through the `_short`
 runs.
 

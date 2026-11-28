@@ -27,18 +27,18 @@ PU_STATE = os.path.join(PIM, 'ref', 'pu', 'STATE.md')
 MENDELS_STATE = os.path.join(PIM, 'psi', 'MENDELS_STATE.md')
 MAX_LINES = 40
 
-# Hand-kept: the open undecoded fields, read from ref/pu/README.md "U3d,
-# fourth step".  (key that must appear in that section, the line.)
+# Hand-kept: the open undecoded fields, read from ref/pu/README.md "The
+# rassy-decoding step".  (key that must appear in that section, the line.)
 PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
-PU_SECTION = '## U3d, fourth step'
+PU_SECTION = '## The rassy-decoding step'
 PU_OPEN = [
-    ('0ae2', '0ae2 CNDF f: rassy arm f packs mask and value in EM1, not decoded (twovar stop)'),
-    ('33a4', '33a4 SC1F 5 with WRBF set (W05): R05 or the EM1 immediate, not decided'),
-    ('CCF 1b', '203a CCF 1b unify_write mar2 mdr2: semantics undecided (cell 10, ECR probe)'),
-    ('SC2F c', '2039 SC2F c: an immediate (HELD-SOURCE); its bit assembly not decoded'),
-    ('1da3', '1da3 JMPF 1 multiway: the low-bit source unknown (prio probes)'),
+    ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
+     ' crr_proceed_short)'),
+    ('1da3', '1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided'
+     ' (prio probes)'),
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
-    ('cell 33', 'cell 33: no lead (slice stop)'),
+    ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
+     ' PMPF-set only; not pinned)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/README.md "The Top
@@ -71,7 +71,7 @@ def pu_lines():
     a16 = U.APPEND16_PINNED
     out = ['# ref/pu STATE (generated: python3 tools/state.py --write; do not edit)', '',
            'Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
-           ' "U3d, fourth step".', '',
+           ' "The rassy-decoding step".', '',
            '## Runs (pinned)',
            '- append2 (U3): %d of %d matched, %d picks, %s' % (
                U.PINNED['matched'], U.PINNED['steps'], U.PICKS_PINNED,
@@ -85,7 +85,7 @@ def pu_lines():
         out.append('- %s: %d of %d matched (%d skipped), %d picks, %d suspends, %d wakes, %s' % (
             name, p['matched'], p['steps'], p['skipped'], p['picks'], p['suspends'], p['wakes'],
             'no stop' if p['stop'] is None else 'stop %s' % (p['stop'],)))
-    for name in ('slice', 'crr_proceed', 'twovar', 'prio'):
+    for name in ('slice', 'crr_proceed', 'slice_short', 'crr_proceed_short', 'twovar', 'prio'):
         p = U.STOP_PINS[name]()
         out.append('- %s: %d/%d, %d words, %s' % (name, p['matched'], p['steps'], p['words'],
                                                  stop(p)))
