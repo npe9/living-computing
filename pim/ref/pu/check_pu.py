@@ -352,10 +352,21 @@ def main(argv):
         w1c = p.w.get(0x1c)
         good = (n > 1 and w1c == (pimm.REF, FREE1) and p.mem[FREE1] == m.mem[ref[1]]
                 and p.r[0x19][1] == FREE1 + 1 and [a for _, a, _ in p.writes] == [FREE1])
+        # U3d third step: the last cell (n = 1) now runs R19's refill (3376 -> 3365-336a,
+        # pu.RULES['ccf_load_over_step']): 16 one-cell records carved from
+        # hp, each linked to the next ({VECT0x, next}), the last nil; R19
+        # the new list, R1f hp + 16; the cell handed out is FREE1, as pimm.py's
+        good1 = (n == 1 and w1c == (pimm.REF, FREE1) and p.mem[FREE1] == m.mem[ref[1]]
+                 and p.r[0x19] == (PU.REF, 0xf4000000) and p.r[0x1f][1] == 0xf4000010
+                 and all(p.mem[0xf4000000 + i] == (PU.VECT0x, 0xf4000001 + i)
+                         for i in range(15)) and p.mem[0xf400000f] == (PU.ATOM, 0))
         words += k
         if good:
             print('ok   alloc 3320         %d words: W1c {REFo, cell}, cell UNDF 0, R19 the link'
                   % k)
+        elif good1:
+            print('ok   alloc 3320         %d words: last cell: R19\'s refill runs (16 cells'
+                  ' from hp, linked, nil-ended; R1f + 16), W1c {REFo, cell}, cell UNDF 0' % k)
         else:
             bad += 1
             print('FAIL alloc 3320         %d words: W1c %s, writes %s' % (k, fmt(w1c), p.writes))
@@ -382,8 +393,10 @@ def main(argv):
         bad += 1
         print('STOP call 615e        at %s' % e)
     # The refill with an HP given (OURS): AS1F 3 runs at 3378 and the
-    # refill stops at 3367, the carving loop (MAR1 := W1d and a stepping
-    # write in one word: 'step and a load meet in MAR1', not modelled).
+    # refill stopped at 3367, the carving loop (MAR1 := W1d and a stepping
+    # write in one word: 'step and a load meet in MAR1'), until U3d third step
+    # (pu.RULES['ccf_load_over_step']): now the loop runs and the stop is
+    # 336a, which reads W1c, never set in this harness.
     # Until U3 (2026-11-27) it stopped at 3365 on "W0d"; since
     # pu.RULES['wsel_d_em1'] that select is R1f, the heap pointer (3365
     # MAR1 := {STRGx, R1f}, 3366 the same): the held-out test of the rule.
@@ -400,7 +413,7 @@ def main(argv):
         bad += 1
         print('FAIL refill with hp     ran to an end')
     except PU.Unmodelled as e:
-        good = e.upc == 0x3367 and 'step and a load meet in MAR1' in e.what
+        good = e.upc == 0x336a and 'read of W1c, never set' in e.what
         bad += not good
         words += e.words
         print('%s refill with hp     %d words, stops at %s'

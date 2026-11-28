@@ -1343,7 +1343,7 @@ further. No scheduler state is seeded. The stops:
 |---|---|---|---|
 | (a) crr run out in `execute` | `slice`: `go(A) :- b(A), a` x 15 | 15 `enqueue_goal`s (the 5th's refill `4c0b` -> `3380`, 141 words, declared), then `execute` at crr 2: `4cc0`-`4cc2`, `4cc4`, `4cd3`, `4cf4`, `1c2c`-`1c32`, `4cf6`-`4cf7`, `4d02`, `4d00`-`4d01`, `4cd4`, the goal switch `4c11`-`4c12`, `4c25`-`4c2e`, `4c13`-`4c15` (31 words) | cell 33: `4c15` ends with R04 = 33 (`4d00`-`4d01`) and nothing writes that cell or gives it |
 | (a) crr run out in `proceed` | `crr_proceed`: `go(A) :- a` x 11`, b(A)` | 3 proceeds that pick; the 4th at crr 1: `216d`-`217d`, `217d`'s JMPF d calls `219b`, `219c` makes 10, and `219e` reads it | `219f`: cell 10 (area 5's Extended Control Registers, constant area) was never written |
-| (b) suspend on two variables | `twovar`: `p([], _, A)`, `p(_, [], A)`, `q(X, _)` | the first `wait_atom` notes X (`3978`-`3979` -> `3950` -> `3a38`-`3a3f`); the second notes Y and pushes X onto the suspension stack (`3a3c`, `3a41`-`3a43`, `[10000400] := X`, declared); then `suspend` runs `1c08`-`1c10` and `1c60`-`1c65` (stack not empty), the many-variable path `1d20`-`1d21`, `1d3a` "call 3334", and the allocator `3334`-`3336` | `3343`: cell 1a4 (size 4 in a table at 1a0, area 5's MPQ) was never written |
+| (b) suspend on two variables | `twovar`: `p([], _, A)`, `p(_, [], A)`, `q(X, _)` | the first `wait_atom` notes X (`3978`-`3979` -> `3950` -> `3a38`-`3a3f`); the second notes Y and pushes X onto the suspension stack (`3a3c`, `3a41`-`3a43`, `[10000400] := X`, declared); then `suspend` runs `1c08`-`1c10` and `1c60`-`1c65` (stack not empty), the many-variable path `1d20`-`1d21`, `1d3a` "call 3334", and the allocator `3334`-`3336` | `3343`: cell 1a4 (the size-4 free list, f4p, in the table at 1a0; not the MPQ, which PIMM.PARAM puts at 180; U3d third step: written by start's `3384`) was never written |
 | (c) another priority | `prio`: `q(X)@priority(*, 100)` | `put_integer`, then the builtin `calculate_priority_from_minimum` (entry `1dda`): `1dda`-`1de6` (range check, cells 9 and 10 of R13's record, the shoen's range, written by the boot), "call 1d92", `1d92`-`1d93` | `1d94`: CNDF 1, rassy's "cond carry", whose value for that ALU operation no rule gives |
 
 Of the words the brief names, these ran: `4c11` and `3334`, plus
@@ -1484,3 +1484,112 @@ still caught:
 
 Of the existing `u3_goals` injections, 25 also move one or more of the
 new programs (the re-diff's summary, scratch).
+
+## U3d, third step: the cells the boot never wrote (2026-11-28)
+
+The four U3d stops were memory that the held boot never wrote. For each
+cell, this step looked for a writer: first in `start`'s unrun parts, then
+in image 2 (scanned for writers, including MAR loads from R05-R07), and
+last in the held PIMOS sources (PIMM.PARAM, the CSP `pimmcsp`). Those
+sources are third-party and stay on disk only; their names and numbers
+are cited here.
+
+**Parameters, now sourced.** The boot loads PIMM.PARAM's values
+(`u3_goals.PARAMS`, labelled `param` in the provenance walk), each placed
+by the CSP:
+- plain cells from `csp_system_address_table` `mreg/2`, e.g. sspb b4,
+  gseb b6, gsesh b7, witb b2, wtctu c0;
+- the `(10:N)` entries at 1a0 + N (INFERENCE, corroborated by ihp 1ea,
+  f3p..f8p 1a3..1a8, fbep 1bc);
+- the console-break words from `csp_csbreak_address_table` (70-76,
+  80-97).
+
+Values go through `csp_sys_init init_reg/3` and `area_address/3`, which
+gives (A:N) as A<<28 | N (KL0 `shift_left` / `or`). So sspb is a0000400
+and gseb a000b800. U3's 10000400 / 1000b800 (area << 24) are withdrawn.
+
+The pseudo-CSP's console-break table puts entries at (10:112)..., which
+conflicts with the 1a0 + N reading. This is not reconciled.
+
+wpkbb (b8) is named only in the CSP table and has no PIMM.PARAM value. So
+`start`'s 20a9-20c0 (and its 20ac reset_slit_check) stays unrun.
+
+**`start`, further.** The boot now runs three more of `start`'s calls:
+- 2065's refills (610 words);
+- 2070, the black export table (3216 words);
+- 208e, the GSET clear (1031 words).
+
+That makes 4924 held words. Two rules made this possible:
+- `pu.RULES['ccf_load_over_step']` (INFERENCE): in a word that both loads
+  a MAR and steps it, the load wins. Under that reading the 3367 loop
+  carves each sized list as N-cell records, linked and nil-ended (pinned
+  by `u3_goals.sized_check`). With the step winning, the lists break.
+  There are 24 such words in the image.
+- `GSET_SHIFT_WORDS` gains 2093.
+
+Not run: 2063/2064 (R19/R1a: `seed_lists` stands in, OURS); 2056-2062
+(2057 reads R0c); 20c2 (reads start's operand).
+
+| cell | finding |
+|---|---|
+| 1a4 | f4p, the size-4 free list. Its writer is `start`'s 3384 (2053 -> 2063 -> 2067), now RUN. |
+| 70 | Source cited: PIMM.PARAM mode_control_word 16'0, placed at 70 by `csp_csbreak_address_table`. Loaded as a parameter. |
+| 10 | Writer found, not run: the cold start 2000 -> 200b -> call 2038, where 203c writes [10] := 318 (with [38], [3a], [3c]) under CCF unify_write mar2 mdr2. That CCF is undecided, and the harness enters at 2001 (OURS). No CSP name. |
+| 33 | Not found. Searched: image 2 (immediates 33/34, writers of 30-3f), the CSP tables, PIMM.PARAM, the IPL (loads at E0000000), boot.init. Its patch file `pimm_patch.com` is not held. |
+
+**Programs.**
+- `twovar`: the suspend now runs whole (107 words). The many-variable
+  path 1d20-1d61 takes two 4-cell records off [1a4]. Each record holds:
+  cell 0 {3b, the variable}; cell 1 the next waiter; cell 2 {HOOKo, goal};
+  cell 3 {MHOOK, next record}, forming a ring. Each variable becomes
+  {MHOOK, its record}. `cmp_suspend` compares this as a projection of
+  `pimm.py`'s hooks (OURS; the shape is read off the words' writes).
+  VPIM's 2-word suspendrecord differs. The run then picks and matches 10
+  of 18 instructions. New stop: `collect_value`, which has no set-up form.
+- `slice` (cell 33) and `crr_proceed` (cell 10): stops unchanged. Their
+  residuals lose cell 70 and the parameter cells.
+- `prio`: the stop stays at 1d94. VPIM's `kblt_b_calculate_priority_from_
+  minimum` (klb_body_blt_cont.psl.c) computes ((max - min) >> 12) * ratio
+  + min. 1d92-1d9c set up that multiply. `RULES['cnd1_carry']` holds both
+  readings of CNDF 1 (rassy "cond carry"), but neither tells them apart:
+  'carry' and 'borrow' both reach 1d9d, the multiply loop's first
+  shift_left (1d9d-1da3 with the 1d80 table, unmodelled). So the rule
+  stays None.
+- The PMPF-set run (entry 2003) no longer stops at 20a4. Cell c0 (wtctu
+  400) is given, crr = 17, and append2 runs 41 of 41.
+- check_pu: the last-cell allocation now runs R19's refill. The refill
+  with an HP given stops at 336a (W1c) instead of 3367.
+
+| rule / check | label | injection: observed |
+|---|---|---|
+| `ccf_load_over_step` | INFERENCE | `step_over_load`: boot FAIL on every run (sized lists broken) |
+| GSET shift_left at 2093 | INFERENCE | `gset_2093_off`: boot STOP 2093, every run |
+| PARAMS (PIMM.PARAM + CSP placement) | HELD-SOURCE values, INFERENCE 1a0 + N | `params_off`: boot STOP 2082 (witb) |
+| `start`'s 2065 / 2070 / 208e run | held code | `refills_off`: twovar STOP 9 at 3343 (the old stop) |
+| MSR projection in `cmp_suspend` | OURS | `msr_undeclared`: twovar FAIL 9 |
+| `cnd1_carry` | HELD-SOURCE name, undecided | `cnd1_carry` / `cnd1_borrow`: prio STOP 1d9d (19 / 21 words), not told apart |
+
+A slit_check MCF sub-flag (rassy 25) was tried and removed as
+undiscriminated: no run executes it.
+
+**Existing injections, re-diffed** against a clean 43bc194d snapshot
+(186 runs; `FAIL` / `STOP` lines, normalised). 122 are unchanged; 46
+differ only by twovar's clean stop moving to `collect_value`, and 3 (the
+clean runs, check_pu `em_imm_off`) only by word counts. The other 15 are below. Every injection that
+was caught is still caught. The real changes:
+- Now caught (were not): `shr_by_b` (boot STOP 208b) and check_pu
+  `const_em3` (refill with hp: step limit at 3367).
+- Now stop in the boot, because the boot runs the code these rules
+  govern:
+  - `adf2_none`, `adf2_pair`: 2095, step limit;
+  - `gset_ops_off`: 2084;
+  - `sc2_a_opd`: 3374;
+  - `wide_em1_16`: 2082;
+  - `wide_em1_raise`: 3382;
+  - `wsel_d_off`: 3367.
+- Other moves:
+  - `c_on_true`: past the boot; FAIL 16 (suspend) and FAIL 24 (stream).
+  - `enq_head_mar1`: FAIL 3 instead of STOP 0.
+  - `free_undeclared`, `r16_queue_only`: also twovar FAIL 9.
+  - check_pu `tgif3_em1`, `write_same_word`: also FAIL in the alloc
+    last-cell case.

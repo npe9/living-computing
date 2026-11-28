@@ -252,6 +252,11 @@ GSET_SHIFT_WORDS.add(0x4c28)
 # of it.  Discriminated only as an address (u3_goals 'crr_proceed' pins
 # 'cell 10'); injection 'gset_219c_off' (219c raising again): STOP 219c.
 GSET_SHIFT_WORDS.add(0x219c)
+# U3d third step (2026-11-28): 2093, start's GSET set-up (208e-2098): 2092 w2 := XR -
+# MDR2 forms 20 - [b7] on the latch, 2093 R03 := XR shift_left YR, the
+# entry count the clear loop 2095-2098 counts down (lc).  INFERENCE (as
+# 4d3d).  Executed in u3_goals.py's boot; injection 'gset_2093_off'.
+GSET_SHIFT_WORDS.add(0x2093)
 # U3 third step (2026-11-27): alf_high (rassy position 7) is formed from the
 # latch as well: the ALU's first input above its second, unsigned (the
 # 'high' of a compare, the result of a - b taken without borrow and not
@@ -924,6 +929,29 @@ RULES = {
     # run: 3888 / 388a (row 4), 0cf8 (W1d, which 3889 writes).  EM1 under
     # 10 raises.  Off (the injection 'wsel_d_w_off'): R0d again.
     'wsel_d_w_em1': True,
+    # U3d third step (2026-11-28): a word that loads the MAR its CCF also steps
+    # (write_stack, CCF 16, with DSTF MAR1) leaves the load in the MAR: the
+    # step is lost.  INFERENCE (the sized refills' loop 3367, MAR1 := W1d,
+    # the next record, while [MAR1++] := MDR1 writes the link into the
+    # record's cell 0: with the step winning, the link of a size-N record
+    # would land in its cell 1 and the chain's next record one cell on).
+    # For size 1 (R19's refill) both readings agree.  Executed at 3367 and
+    # 3369 in start's refills (2063-206f).  Injection 'step_over_load'
+    # (u3_goals.py, the step wins): see the header there.
+    'ccf_load_over_step': True,
+    # U3d third step (2026-11-28): CNDF 1, rassy's 'cond carry' (HELD-SOURCE: the
+    # name, first of the short condition table, as 'cnd3_sign' says).  For
+    # a subtract a - b the carry of a + ~b + 1, i.e. a >= b unsigned
+    # ('carry'), or its complement, the borrow ('borrow').  NOT DECIDED:
+    # rassy gives the name only, and at 1d94 (calculate_priority_from_
+    # minimum's multiply set-up, 1d92-1d9c: VPIM's kblt_b_calculate_
+    # priority_from_minimum, klb_body_blt_cont.psl.c, multiplies (max -
+    # min) >> 12 by the ratio) both readings reach 1d9d, the multiply
+    # loop's first shift_left (unmodelled there), 'carry' through 1d95,
+    # 'borrow' through 1d9a: the run does not tell them apart.  None
+    # raises (the pinned stop); the probes are u3_goals.py's injections
+    # 'cnd1_carry' and 'cnd1_borrow'.
+    'cnd1_carry': None,
     # U3 third step (2026-11-27): a page-relative JMPF 3 / 6 / 7 / b / e / f
     # (rassy jmpf/9 prints their target with long/4, @32cd: upc & fc00 |
     # EM2 << 4 | EM3, HELD-SOURCE) leaves EM1 to the other fields:
@@ -1354,7 +1382,21 @@ def _cnd_s1_tag_eq(which, mask=63):
     return rule
 
 
-COND_RULES = {9: _cnd_tag_eq('EM1'), 0xb: _cnd_tag_eq('EM2'), 5: _cnd5, 7: _cnd7, 2: _cnd2,
+def _cnd1(pu, upc, x, a):
+    """CNDF 1, rassy's 'cond carry' (RULES['cnd1_carry']): the carry out of
+    the word's add / subtract."""
+    mode = RULES['cnd1_carry']
+    if not mode:
+        raise Unmodelled(upc, 'CNDF 1 (condition not known)')
+    if pu.alu_seen is None or pu.alu_seen[2] is None or field(x, 'ALF') not in (0, 1):
+        raise Unmodelled(upc, 'CNDF 1 without an add / subtract')
+    va, vb = pu.alu_seen[0][1] & M32, pu.alu_seen[1][1] & M32
+    if field(x, 'ALF') == 0:
+        return va + vb > M32
+    return va >= vb if mode == 'carry' else va < vb
+
+
+COND_RULES = {1: _cnd1, 9: _cnd_tag_eq('EM1'), 0xb: _cnd_tag_eq('EM2'), 5: _cnd5, 7: _cnd7, 2: _cnd2,
               3: _cnd3, 8: _cnd_s1_tag_eq('EM1'), 0xa: _cnd_s1_tag_eq('EM2'),
               0xc: _cnd_s1_tag_eq('EM1', 62)}
 
@@ -1892,9 +1934,10 @@ class PU:
                 new[mdr] = self.mem.get(addr, POISON)
                 memr.append((addr, new[mdr]))
             if step:
-                if mar in new:
+                if mar in new and not RULES['ccf_load_over_step']:
                     raise Unmodelled(upc, 'CCF: step and a load meet in %s' % WNAME[mar])
-                new[mar] = (old[mar][0], (addr + 1) & M32)
+                if mar not in new or RULES['ccf_load_over_step'] == 'step':
+                    new[mar] = (old[mar][0], (addr + 1) & M32)
         elif step:
             raise Unmodelled(upc, 'CCF: bit 60 without a strobe')
         # condition generation (from the old state) and use
