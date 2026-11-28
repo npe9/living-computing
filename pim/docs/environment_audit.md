@@ -320,6 +320,10 @@ KL1 files otherwise is undercounted.
 - 18 hold none: `consort`, `editalign`, `mssd`, `multialign`,
   `qxt_motif`, `rodin`, `mmi`, `gdcc`, `p-chal`, `robot`, `laputa`, `pax`,
   both `mgtp` archives, `MGTP-N-KL1`, `ppss`, `aya`, `ldlib`.
+  By content (2026-11-28, `psi/esp_census.py`, a line-initial `class
+  NAME has`): `pax` holds 8 ESP files under other names (its DCG
+  translator); the other 17 hold none. Counted by content, the 25 also
+  hold more than by name in places (examds 262, not 182).
 - **PIMOS-format object files are in the IFS tree.** Sixteen `.sav`
   members begin with `55 02` or `56 02` (the IPL's `check_magic_num/13`
   handles 5502h and 5702h files, `gap_analysis.md` §B, lines 148-150; that
