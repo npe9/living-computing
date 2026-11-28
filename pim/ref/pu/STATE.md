@@ -8,14 +8,14 @@ Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "U3
 - u2_append standalone: 15/16, 49 words, stop at instruction 15 (seeds the scheduler)
 - suspend: 22 of 23 matched (1 skipped), 4 picks, 1 suspends, 1 wakes, no stop
 - stream: 64 of 68 matched (4 skipped), 5 picks, 2 suspends, 2 wakes, no stop
-- slice: 16/33, 417 words, stop 16 cell 33
-- crr_proceed: 16/26, 289 words, stop 16 219f: ALU input from a read of memory never written
-- twovar: 11/18, 181 words, stop 11 0ae2: CNDF f (condition not known)
+- slice: 33/33, 664 words, no stop
+- crr_proceed: 26/26, 432 words, no stop
+- twovar: 18/18, 283 words, no stop
 - prio: 2/15, 17 words, stop 2 1d94: CNDF 1 (condition not known)
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 200 in all: check_pu 10, u2_append 81, u3_goals 109
+- 207 in all: check_pu 10, u2_append 81, u3_goals 116
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 0ae2 CNDF f: rassy arm f packs mask and value in EM1, not decoded (twovar stop)

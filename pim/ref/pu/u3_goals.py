@@ -336,6 +336,27 @@ the observed point is the first STOP / FAIL line.
   Re-diffed (changed only): c_on_true twovar FAIL 6 (wait_atom R04; was
   STOP 10), f_jump_raise twovar STOP 6 at 3971 (was 3978), ccf_bits
   append2 STOP 8 at 2267 (was 2250, CNDF d).
+  The rassy-decoding step (2026-11-28; README "The rassy-decoding step"):
+  SC2F 8-c rotated immediates (pu.RULES['sc2_imm']; parameter cells at
+  a0000000 + N, PU.param_base()), SC1F 5 with WRBF set the EM1
+  immediate, CNDF e / f the tag's top bits, ALU shift_left_rotate, trcmd
+  (OURS false), declare_msr_release and declare_col_free (OURS
+  projections).  twovar 18 of 18, no stop; slice / crr_proceed run whole
+  under the held quota; their run-out paths kept as slice_short (STOP 16
+  cell 201, was 33) and crr_proceed_short (STOP 16 at 219f, cell 10),
+  with crr 17 after the boot (CRR_SHORT, OURS).  The PMPF-set run sets
+  rcnt (10 : 16) to RCNT_SHORT (OURS).  Superseded (no longer change a
+  run; README): wide_em1_raise, wide_em1_16, wide_mcf_off,
+  wide_cndf7_off, sc2_a_opd, wrbf_low_w.  Observed:
+  sc2_imm_6bit            every program MOVED (boot words, stops)
+  s1_imm_wrbf_off         twovar STOP 11 at 33a4 (read of R05, never set)
+  cndf_ef_off             twovar STOP 11 at 0ae2 (the old stop)
+  cndf_ef_rassy_literal   twovar FAIL 11 (Y := {EUNDFo, 0}: EM1 bit 5 out)
+  alu_rotate_off          twovar STOP 11 at 33af
+  msr_release_undeclared  twovar FAIL 11 (f4p and the ring records)
+  col_free_undeclared     twovar FAIL 14 (wait_atom frees f2000000)
+  cndf_f_true             twovar FAIL 11 (as cndf_ef_rassy_literal)
+  cndf_f_false            unchanged: it is the adopted reading at 0ae2
 """
 import os
 import sys
@@ -388,7 +409,10 @@ START_CELL = (0x23, 0x7b << 24)   # start (decode 37b), operands 0: OURS
 #     area_address/3, A << 28 | N (a7 1c, blt 54 shift_left, blt 51 or;
 #     psi/kl0_opcodes.tsv, KNOWN-PLAINTEXT).  So (10 : 16'B800) is
 #     a000b800; U3's 1000b800 (area << 24) is withdrawn;
-#   - a '(10 : N)' name sits at cell 1a0 + N in the firmware's view:
+#   - a '(10 : N)' name sits at cell 1a0 + N in the firmware's view
+#     (superseded by the rassy-decoding step: 1a0 was the 6-bit reading
+#     of a rotated immediate, a0 ror 8 = a0000000 = (10 : 0) itself, so
+#     the cell is a0000000 + N, PU.param_base(); the uses below hold):
 #     INFERENCE, from four held uses that fit the names: the heap top
 #     204b-204d reads 1a0 + 4a (ihp), the boot's 20fc-20fe writes the
 #     foster parent at 1a0 + 4f (dmfp), the refills 3382-338e write the
@@ -466,7 +490,7 @@ POST_BOOT = {}                # injections: registers the harness rewrites after
 SUSP_STALE = (0x17, 0x18)
 # 'cond interrupt' (pu.FLAG_CONDS 20), read by suspend: OURS, false (a
 # single PE, nothing pending), as U2's interrupt_all.
-SUSP_FLAGS = {'interrupt': False, 'csbrk': False}
+SUSP_FLAGS = {'interrupt': False, 'csbrk': False, 'trcmd': False}
 AFTER_BOOT = []               # injections: rule changes made after the boot
 
 PINNED = dict(steps=41, matched=41, stop=None)
@@ -501,7 +525,10 @@ def append16_got(out):
 PICKS_PINNED = 3              # 2 compared with pimm.py + the boot goal's (firmware only)
 # U3d third step: 2065's calls (3380 and the sized refills, 610 words), 2070 (the
 # black export table, 3216) and 208e (the GSET, 1031) where 3380 alone ran.
-BOOT_PINNED = {'2021': 1, '204b': 8, '2065': 610, '2070': 3216, '208e': 1031, '209f-20a8': 6,
+# The rassy-decoding step: SC2F 8-c immediates are rotated (pu.RULES
+# ['sc2_imm']), so 2085's EM1 31 is 0x100 and 2070 writes the export
+# tables in 100-cell chunks, 58 calls (15222 words); 2065's refills 817.
+BOOT_PINNED = {'2021': 1, '204b': 8, '2065': 817, '2070': 15222, '208e': 1031, '209f-20a8': 6,
                '20e7': 45, '202d-2030': 7}
 # With PMPF set (entry 2003's 2022): the boot takes 20a2, MAR1 := R05 +
 # b0 (20a1's SC2F a immediate, pu.RULES['sc2_a_imm']); 20a3 reads cell
@@ -512,14 +539,21 @@ BOOT_PINNED = {'2021': 1, '204b': 8, '2065': 610, '2070': 3216, '208e': 1031, '2
 # 400 >= 17, so 20a6-20a7 make R15 := {INTo, 17} = 00:00000011, the reset
 # path's value (traced).  append2 then runs as with PMPF reset, 41 of 41
 # matched, 3 picks (pinned).
+# The rassy-decoding step: 20a1's immediate is (10 : 16), rcnt (the
+# CSP's csp_system_address_table, HELD-SOURCE), which PIMM.PARAM gives no
+# value: this run sets it to RCNT_SHORT (OURS), 17, so crr := {INT, 17}
+# through 20a5 -> 20a8 (8 arm words).
 PINNED_PMPF_SET = dict(boot_crr=(pimm.INT, 0x11), steps=41, matched=41, picks=3, stop=None,
-                       arm=10)
+                       arm=8)
 # At each pick, the registers and memory cells proceed's words read whose
 # last writer is the harness, in order of the picks (Prov.reads).
 RESIDUAL_PINNED = [[], [], []]
 # The same walk over the boot's words.
 # U3d third step: b6 is PIMM.PARAM's gseb now (PARAMS, sourced).
-BOOT_RESIDUAL_PINNED = ['W1c', 'cell 1ea', 'cell a0']
+# The rassy-decoding step: (10 : 4a) ihp is read where 1ea was (its
+# address is a0000000 + 4a now, PU.param_base()); the harness writes it
+# (U2.boot_heap_top), as before.
+BOOT_RESIDUAL_PINNED = ['W1c', 'cell a0', 'cell a000004a']
 # And over every other instruction's words (pimm.py's cells, the memory
 # stand-in, and R04, the A stage's, left out).
 PROG_RESIDUAL_PINNED = ['R19', 'cell 0', 'cell 123', 'cell 124', 'cell f2000000',
@@ -580,14 +614,28 @@ STREAM_PICK_RESIDUAL_PINNED = [[], [], []]
 # Table (csp_csbreak_address_table: 70; PARAMS); its value still meets
 # nothing tested (csbrk, the COND 4d02 tests, is a hardware flag,
 # pu.FLAG_CONDS, OURS false).
+# The rassy-decoding step: under the held quota (crr 1000000) execute
+# never runs out, so 'slice' is run twice: under the held quota
+# (SLICE_HELD_PINNED: 33 of 33, 16 picks, no stop) and with crr := 17
+# after the boot (CRR_SHORT, OURS: the residual R15; 'slice_short', this
+# pin): the slow path as before (31 words), R04 := 201 (4d00's #50 is
+# SC2F 9's 2 ror 24 = 200: cell 33 was the 6-bit reading's artifact);
+# the stop is cell 201.  (Entered at 2003 with rcnt 17 instead, the
+# Pseudo-Multi-PSI arm: 4cf6's PMPF sends the slow path to 4cf8, trcmd,
+# 32 words, the same stop; not pinned.)
 SLICE_PINNED = dict(steps=33, matched=16, slices=1, picks=0, words=417,
-                    stop=(16, 'cell 33'), residual=([], [], []))
+                    stop=(16, 'cell 201'), residual=([], ['R15'], []))
 # 'crr_proceed': 11 enqueue_goals, an execute (crr 5: the fast path), three
 # proceeds that pick, the fourth meets crr 1 and stops at 219f, the test
 # of cell 10 that 219e read.
+# The rassy-decoding step: under the held quota 26 of 26 (CRRP_HELD_PINNED);
+# with crr := 17 after the boot (CRR_SHORT, OURS: the residual R15;
+# 'crr_proceed_short', this pin) the old stop, 219f on cell 10.  (Entered
+# at 2003 with rcnt 17 instead: the run-out arm reads (10 : 16), rcnt,
+# and stops at 2269, ALU operation em2_01, not decoded; not pinned.)
 CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=289,
                    stop=(16, '219f: ALU input from a read of memory never written'),
-                   residual=([], [], [[], [], [], ['cell 10']]))
+                   residual=([], ['R15'], [[], [], [], ['cell 10']]))
 # 'twovar' (path b): the two notings (the second pushing X on the
 # suspension stack, declared).  U3d third step: cell 1a4 is f4p, the size-4 free
 # list, written by start's 3384 (2065's calls), so the suspend runs whole
@@ -612,17 +660,29 @@ CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=289,
 # WRBF set (W05), which RULES['wrbf_low_r'] reads as the register R05,
 # never written (with WRBF clear, 33a3, it is the EM1 immediate; whether
 # S1_IMM holds with WRBF set is not decided): not told apart.
-TWOVAR_PINNED = dict(steps=18, matched=11, slices=0, picks=1, words=181,
-                     stop=(11, '0ae2: CNDF f (condition not known)'),
+# The rassy-decoding step: 0ae2's CNDF f is a tag compare (pu.RULES
+# ['cndf_ef_upper']): false, so 0af7 writes {UNDF, 0} into Y; 33a4's W05
+# is the EM1 immediate 25 (pu.RULES['s1_imm_wrbf']); 33af rotates it left
+# 29 (pu.RULES['alu_rotate']) to (10 : 4), f4p, and the two ring records
+# go back on it (declare_msr_release, OURS projection).  Then proceed
+# picks the woken goal: its wait_atom frees A0's single-reference cell
+# (declare_col_free, OURS projection), and it runs to its end, then the
+# boot goal: 18 of 18, no stop.
+TWOVAR_PINNED = dict(steps=18, matched=18, slices=0, picks=3, words=283, stop=None,
                      residual=([('suspend', []), ('wake (get_nil)', [])],
-                               ['R17', 'R18', 'R19', 'cell f2000000', 'cell f2000001'], []))
+                               ['R17', 'R18', 'R19', 'cell f2000000', 'cell f2000001'], [[], []]))
+SLICE_HELD_PINNED = dict(steps=33, matched=33, slices=0, picks=16, words=664, stop=None,
+                         residual=([], [], [[]] * 16))
+CRRP_HELD_PINNED = dict(steps=26, matched=26, slices=0, picks=12, words=432, stop=None,
+                        residual=([], [], [[]] * 12))
 TWOVAR_PIMM_HOOKS = [2]
 # 'prio' (path c): two instructions matched, the stop inside the builtin.
 PRIO_WORDS = 17
 PRIO_PINNED = dict(steps=15, matched=2, slices=0, picks=0, words=PRIO_WORDS,
                    stop=(2, '1d94: CNDF 1 (condition not known)'),
                    residual=([], [], []))
-STOP_PINS = {'slice': lambda: SLICE_PINNED, 'crr_proceed': lambda: CRRP_PINNED,
+STOP_PINS = {'slice': lambda: SLICE_HELD_PINNED, 'crr_proceed': lambda: CRRP_HELD_PINNED,
+             'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED,
              'twovar': lambda: TWOVAR_PINNED, 'prio': lambda: PRIO_PINNED}
 
 
@@ -1152,6 +1212,12 @@ def boot(p, hp, entry=None):
     if LOAD_PARAMS:
         for a, v in PARAMS.items():                 # PIMM.PARAM, as the CSP loads it
             p.mem[a] = (pimm.INT, v)
+    if RCNT[0] is not None:
+        # rcnt, the reduction-count limit the PMPF-set boot reads at
+        # (10 : 16) (20a1-20a3, the rassy-decoding step: csp_system_address_table
+        # names (10 : 16) rcnt, HELD-SOURCE); PIMM.PARAM gives no value:
+        # OURS (RCNT_SHORT, a short quota to reach the run-out paths).
+        p.mem[PU.param_base() + 16] = (pimm.INT, RCNT[0])
     p.mem[0xa0] = PARAM_A0                          # OURS: pmp_pes, no PARAM line
     p.mem[0xb6] = (pimm.INT, GSEB)
     p.mem[0xb4] = PARAM_B4
@@ -1175,9 +1241,9 @@ def boot(p, hp, entry=None):
     # run: 2063 / 2064 (R19's and R1a's refills: check_pu.seed_lists stands
     # in, OURS) and 2056-2062 (2057 reads SC2F c, an immediate by rassy's sc2f/8 arm c, not decoded).
     if SIZED_REFILLS:
-        done.append(('2065 refills', p.call(REFILLS_FROM, limit=4000)))
-        done.append(('2070 BET', p.call(BET_INIT, limit=8000)))
-        done.append(('208e GSET', p.call(GSET_INIT, limit=4000)))
+        done.append(('2065 refills', p.call(REFILLS_FROM, limit=40000)))
+        done.append(('2070 BET', p.call(BET_INIT, limit=40000)))
+        done.append(('208e GSET', p.call(GSET_INIT, limit=40000)))
     else:
         done.append(('3380 R1b refill', p.call(R1B_REFILL)))
     done.append(('209f-20a8 R11 R16 R15 W1f', run_upto(p, CRR_ARM, CRR_ARM_END)))
@@ -1187,6 +1253,12 @@ def boot(p, hp, entry=None):
 
 
 LOAD_PARAMS = True            # injection 'params_off'
+RCNT = [None]                 # rcnt at (10 : 16), OURS when set (boot())
+RCNT_SHORT = 0x11             # the old crr: slice and crr_proceed run out of it
+CRR_SHORT = [None]            # crr after the boot's arm, OURS when set (boot())
+# The rassy-decoding step: 2039's SC2F c is decoded (pu.sc2_imm_rassy),
+# so the probe no longer reads a register R0c; CCF 1b's rule stays the
+# gap (rassy names it only).  The earlier record follows.
 # Cell 10's writer: the cold start 2000 -> 200b -> call 2038, whose
 # 203a-203d write [38], [3c], [3a] and [10] := 318 through CCF 1b, rassy's
 # 'unify_write mar2 mdr2' (each word reads [MAR2] too).  Run (main(),
@@ -1253,13 +1325,13 @@ def sized_check(p, top):
     for n, (count, size) in sorted(SIZED_PINNED.items()):
         want = [top + size * k for k in range(count)]
         top += size * count
-        got, a = [], p.mem.get(0x1a0 + n)
+        got, a = [], p.mem.get(PU.param_base() + n)
         while isinstance(a, tuple) and a != NIL and len(got) < 64:
             got.append(a[1])
             a = p.mem.get(a[1])
         if got != want or a != NIL:
             fails.append('boot: the size-%d free list [%x] %s (end %s), want %s'
-                         % (size, 0x1a0 + n, ' '.join('%x' % r for r in got), fmt(a),
+                         % (size, PU.param_base() + n, ' '.join('%x' % r for r in got), fmt(a),
                             ' '.join('%x' % r for r in want)))
     return fails
 
@@ -1333,6 +1405,13 @@ def run(verbose=False, entry=None, prog=None):
     for n in SUSP_STALE:                            # OURS: not known (SUSP_STALE)
         p.r[n] = PU.STALE
         prov.reg[('R', n)] = 'harness'
+    if CRR_SHORT[0] is not None:
+        # the rassy-decoding step: the reset arm's crr is 20a6's immediate,
+        # 1000000 (wtcsu), which these programs never run out of; the
+        # run-out paths are reached with crr := CRR_SHORT after the boot
+        # (OURS, the harness's write: a residual R15)
+        p.r[0x15] = (pimm.INT, CRR_SHORT[0])
+        prov.reg[('R', 0x15)] = 'harness'
     for f in AFTER_BOOT:                            # injections
         f()
     for n, v in POST_BOOT.items():                  # injections
@@ -1444,8 +1523,10 @@ def run(verbose=False, entry=None, prog=None):
             base = 'wake'
         else:
             fails = U2.compare(p, m, rn, rl, after, name, an0, mem0)
+            if DECLARE_COL_FREE and base in GUARD_OPS:
+                fails = declare_col_free(p, an0, mem0, r0, fails)
             if DECLARE_DEREF_REG and base in GUARD_OPS:
-                fails = declare_deref_reg(p, an0, fails)
+                fails = declare_deref_reg(p, an0, fails, mem0)
             if base in GUARD_OPS:
                 fails = declare_susp_push(p, r0, fails)
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
@@ -1487,16 +1568,16 @@ def run(verbose=False, entry=None, prog=None):
             prov.reg[('R', 0x14)] = 'harness'
         prev_after = after
         if base == 'slice':
-            # the firmware's next KL1 instruction is at cell 33 (R04, 4d01)
-            if SLICE_R04 in p.mem:              # the pin's claim: nothing wrote cell 33
-                out['fail'] = (k + 1, None, SLICE_STOP, ['cell 33 written: %s'
-                                                         % fmt(p.mem[SLICE_R04])])
-                print('FAIL    cell 33 was written (%s): the pin does not hold'
-                      % fmt(p.mem[SLICE_R04]))
+            # the firmware's next KL1 instruction is at cell 201 (R04, 4d01)
+            if SLICE_R04 in p.mem:              # the pin's claim: nothing wrote cell 201
+                out['fail'] = (k + 1, None, SLICE_STOP, ['cell %x written: %s'
+                                                         % (SLICE_R04, fmt(p.mem[SLICE_R04]))])
+                print('FAIL    cell %x was written (%s): the pin does not hold'
+                      % (SLICE_R04, fmt(p.mem[SLICE_R04])))
                 break
             out['stop'] = (k + 1, steps[k + 1][0] if k + 1 < len(steps) else None,
-                           SLICE_STOP, '4c15 ends with R04 = 33: the next KL1 instruction'
-                           ' is at cell 33, which no held source gives (pinned)')
+                           SLICE_STOP, '4c15 ends with R04 = 201: the next KL1 instruction'
+                           ' is at cell 201, which no held source gives (pinned)')
             print('STOP %2d %5s %-22s %s' % (k + 1, out['stop'][1], SLICE_STOP,
                                              out['stop'][3]))
             break
@@ -1809,8 +1890,8 @@ REFILLS = []                  # (old R1f, new R1f) of each refill met (run() emp
 # run-out arm, the 219e stop of 'crr_proceed' below: the quota's reload
 # is the code at 33's work (as the boot's, 20a6, from R05 + b0).
 SLICE_SLOW = 0x4cc4           # execute's slow path's first word
-SLICE_STOP = 'cell 33'        # the pinned stop's reason (no held code there)
-SLICE_R04 = 0x33
+SLICE_STOP = 'cell 201'       # the pinned stop's reason (no held code there)
+SLICE_R04 = 0x201             # the rassy-decoding step: 4d00's SC2F 9 #50 is 2 ror 24 = 200 (was 32)
 
 
 def cmp_execute_slice(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0):
@@ -1846,7 +1927,7 @@ def cmp_execute_slice(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0):
         fails.append('slice: R10 %s, want the popped record {HOOKo, %x}'
                      % (fmt(p.r.get(0x10)), r0[0x1b][1]))
     if p.r.get(R_PC, (0, None))[1] != SLICE_R04:
-        fails.append('slice: R04 %s, want 33 (4d00-4d01)' % fmt(p.r.get(R_PC)))
+        fails.append('slice: R04 %s, want %x (4d00-4d01)' % (fmt(p.r.get(R_PC)), SLICE_R04))
     if p.r.get(0x15, (0, None))[1] != (r0[0x15][1] - 2 + 1) & 0xffffffff:
         fails.append('slice: R15 %s, want 4cc0\'s crr - 2, + 1 (4d01, 4cd4)' % fmt(p.r.get(0x15)))
     fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14, rec + 15}
@@ -1937,7 +2018,7 @@ MHOOK = 0x0c                  # U3d third step: the many-variable suspension's t
 MSR_VAR_TAG = 0x3b            # its records' cell 0: DREF (1d3d's stamp, the rtl's name;
                               # VPIM's suspendrecord: DREF to its suspendflag)
 MSR_POKE = False              # injection 'msr_poke'
-MSR_FREE = 0x1a4              # f4p (fmsp), the size-4 free list (PARAMS)
+MSR_FREE_N = 4                # f4p (fmsp), the size-4 free list, (10 : 4) (PU.param_base())
 MSR_COMPARE = True            # injection 'msr_undeclared'
 SUSP_CHAIN_LINK = True        # injection 'chain_link_nil' (U3d: cell 15 always nil)
 SUSP_WAITERS_ONCE = True      # injection 'waiters_raw' (U3d: pimm.py's hook list as it is)
@@ -2089,6 +2170,7 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
         if sorted(ring) != sorted(msr):
             fails.append('suspend records: ring %s, the variables\' %s'
                          % (' '.join('%x' % a for a in ring), ' '.join('%x' % a for a in msr)))
+        MSR_FREE = PU.param_base() + MSR_FREE_N
         free, a = [], mem0.get(MSR_FREE)
         while a and a[0] != pimm.ATOM and len(free) < len(msr) + 1:
             free.append(a[1])
@@ -2158,7 +2240,43 @@ def declare_susp_push(p, r0, fails):
 SUSP_PUSHES = []
 
 
-def declare_deref_reg(p, an0, fails):
+DECLARE_COL_FREE = True       # injection 'col_free_undeclared'
+
+
+def declare_col_free(p, an0, mem0, r0, fails):
+    """The rassy-decoding step (twovar's resumed wait_atom): a guard that
+    dereferences an argument through a single reference (a REFo: MRB off)
+    gives the cell it reached back to the one-cell free list R19 (cell :=
+    {VECT0x, the old head}, R19 := the cell), as setup.S_COL_ONE_UNBOUND's
+    0d52 -> 0cf8 does for an unbound one (INFERENCE there).  pimm.py
+    collects nothing.  Declared (OURS, a projection): the freed cell is
+    the end of an A register's REFo chain before the instruction, its new
+    content links to R19's old head, and R19 names it."""
+    head0, head = r0.get(0x19), p.r.get(0x19)
+    if not head0 or not head or PU.is_stale(head0) or PU.is_stale(head):
+        return fails
+    c = head[1]
+    if p.mem.get(c) != (VECT0X, head0[1]):
+        return fails
+    for i, w in an0.items():
+        n = 0
+        while w and not PU.is_stale(w) and w[0] == pimm.REF and n < 16:
+            if w[1] == c:
+                tag = 'heap %x: firmware wrote ' % c
+                out = [f for f in fails if not f.startswith(tag)]
+                if len(out) < len(fails):
+                    print('      declared: cell %x (A%d\'s single reference) back on R19'
+                          ' (pimm.py collects nothing)' % (c, i))
+                    FREED.append(c)
+                return out
+            w, n = mem0.get(w[1]), n + 1
+    return fails
+
+
+FREED = []
+
+
+def declare_deref_reg(p, an0, fails, mem0=None):
     """The declared difference 'deref_reg' (U3 third step): a guard
     that dereferenced its argument register leaves the value it reached
     there, MRB off (the resumed goal's switch_on_non_list on {REFx, X},
@@ -2175,7 +2293,7 @@ def declare_deref_reg(p, an0, fails):
             w, n, on = an0.get(i), 0, False
             while w and w[0] & ~1 == pimm.REF and n < 16:
                 on = on or bool(w[0] & 1)
-                w, n = p.mem.get(w[1]), n + 1
+                w, n = (mem0 if mem0 is not None else p.mem).get(w[1]), n + 1
             v = p.an.get(i)
             # U3d: or MRB on when a reference on the way had it on (pimm.py's
             # deref marks the result so; the firmware's 3304 re-stamps a list
@@ -2364,8 +2482,68 @@ def cmp_wake(p, m, rn, lines, woken, an0, mem0, r0, fw2pg, pg2fw):
         head = (HOOKO, rec)
     if p.r.get(0x14) != head:
         fails.append('R14 %s, want the woken record %s' % (fmt(p.r.get(0x14)), fmt(head)))
+    if DECLARE_MSR_RELEASE:
+        fails += declare_msr_release(p, m, rn, mem0, ml, allowed)
     fails += other_writes(p, mem0, allowed)
     fails += an_unchanged(p, an0, 'wake')
+    return fails
+
+
+DECLARE_MSR_RELEASE = True    # injection 'msr_release_undeclared'
+
+
+def declare_msr_release(p, m, rn, mem0, ml, allowed):
+    """The rassy-decoding step (twovar's get_nil): waking a goal that
+    waited on several variables releases its multiple-suspension records
+    (the ring cmp_suspend compares) and resets each other variable of the
+    ring.  The firmware (0a05-0ab1, then 0ae2-0af8 per variable) pushes
+    every ring record back on the size-4 free list f4p ((10 : 4), cell 0
+    := {VECT0x, next}, the free-cell link) and writes {UNDF, 0} into each
+    ring variable left (or {EUNDFo, 0} through 0ace for one whose tag is
+    in 20-3f: CNDF f at 0ae2, RULES['cndf_ef_upper']).  pimm.py keeps no
+    records and its variables stay unbound under their hook lists.
+    Declared (OURS, a projection): each released record is on f4p's new
+    chain, which ends in the old head; each reset variable is unbound in
+    pimm.py (UNDF or a hook).  Returns the failures; widens allowed."""
+    fails = []
+    f4p = PU.param_base() + MSR_FREE_N
+    rings = set()
+    for v, w in mem0.items():
+        if w and w[0] == MHOOK:
+            r, ring = w[1], []
+            while r not in ring and len(ring) < 16:
+                ring.append(r)
+                nx = mem0.get(r + 3)
+                if not nx or nx[0] != MHOOK:
+                    break
+                r = nx[1]
+            rings.add(tuple(sorted(ring)))
+    for ring in rings:
+        if not all(p.mem.get(r) != mem0.get(r) for r in ring):
+            continue                      # not released by this instruction
+        chain, a = [], p.mem.get(f4p)
+        while a and a != mem0.get(f4p) and a[0] == VECT0X and len(chain) < len(ring) + 1:
+            chain.append(a[1])
+            a = p.mem.get(a[1])
+        if sorted(chain) != list(ring) or a != mem0.get(f4p):
+            fails.append('released records %s: f4p [%x] chain %s, end %s, old head %s'
+                         % (' '.join('%x' % r for r in ring), f4p,
+                            ' '.join('%x' % r for r in chain), fmt(a), fmt(mem0.get(f4p))))
+            continue
+        allowed.add(f4p)
+        allowed.update(ring)
+        for r in ring:
+            d = mem0.get(r)
+            if not d or d[0] != MSR_VAR_TAG or d[1] in allowed:
+                continue
+            fv, pv = p.mem.get(d[1]), ml.get(rn.f2p.get(d[1], d[1]),
+                                             m.mem.get(rn.f2p.get(d[1], d[1])))
+            if fv == (pimm.UNDF, 0) and pv and (pv[0] == pimm.UNDF or pv[0] & ~1 == pimm.HOOK):
+                allowed.add(d[1])
+                print('      declared: variable %x := %s, its waiter woken (pimm.py %s)'
+                      % (d[1], fmt(fv), fmt(pv)))
+        print('      declared: suspend records %s back on f4p [%x] (pimm.py keeps none)'
+              % (' '.join('%x' % r for r in ring), f4p))
     return fails
 
 
@@ -2571,6 +2749,14 @@ INJECT = {
     'cndd_off': lambda: PU.RULES.update(cndd_tag5=False),
     'cndf_f_true': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: True}),
     'cndf_f_false': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: False}),
+    # the rassy-decoding step (README "The rassy-decoding step")
+    'sc2_imm_6bit': lambda: PU.RULES.update(sc2_imm=None),
+    's1_imm_wrbf_off': lambda: PU.RULES.update(s1_imm_wrbf=False),
+    'cndf_ef_rassy_literal': lambda: PU.RULES.update(cndf_ef_upper='rassy'),
+    'cndf_ef_off': lambda: PU.RULES.update(cndf_ef_upper=None),
+    'alu_rotate_off': lambda: PU.RULES.update(alu_rotate=False),
+    'msr_release_undeclared': lambda: globals().update(DECLARE_MSR_RELEASE=False),
+    'col_free_undeclared': lambda: globals().update(DECLARE_COL_FREE=False),
     'prio_loop_carry': lambda: _prio_loop('carry'),
     'prio_loop_borrow': lambda: _prio_loop('borrow'),
 }
@@ -2629,12 +2815,22 @@ def main(argv):
                  STREAM_RESIDUAL_PINNED, STREAM_PROG_RESIDUAL_PINNED, STREAM_PICK_RESIDUAL_PINNED))
     bad3 = bool(tmoved or out3['fail'] or out3['stop'] or out3['boot_stop'])
     bad4 = {}
-    for prog, what in (('slice', 'execute\'s slow path, crr run out'),
-                       ('crr_proceed', 'proceed with crr run out'),
+    for prog, what in (('slice', 'execute under the held quota'),
+                       ('crr_proceed', 'proceed under the held quota'),
+                       ('slice_short', 'execute\'s slow path, crr run out'),
+                       ('crr_proceed_short', 'proceed with crr run out'),
                        ('twovar', 'a suspend on two variables'),
                        ('prio', 'a goal of another priority')):
         print('--- the program %s (U3d second step: %s; a pinned stop)' % (prog, what))
-        o4, n4 = run('-v' in argv, prog=prog)
+        if prog.endswith('_short'):
+            # the rassy-decoding step: under the held quota (crr 1000000,
+            # 20a6's wtcsu) neither runs out; with crr := 17 after the
+            # boot (CRR_SHORT, OURS), the old value, they do
+            CRR_SHORT[0] = RCNT_SHORT
+            o4, n4 = run('-v' in argv, prog=prog[:-len('_short')])
+            CRR_SHORT[0] = None
+        else:
+            o4, n4 = run('-v' in argv, prog=prog)
         bad4[prog] = stop_moved(o4, n4, prog)
         if bad4[prog]:
             print('%s the %s run moved: %s, fail %s; pinned %s'
@@ -2642,11 +2838,13 @@ def main(argv):
                      STOP_PINS[prog]()))
     if inj:
         print('injection %s: append2 %s, suspend %s, stream %s, slice %s, crr_proceed %s,'
-              ' twovar %s, prio %s'
+              ' slice_short %s, crr_proceed_short %s, twovar %s, prio %s'
               % (nm, 'MOVED' if bad else 'unchanged', 'MOVED' if bad2 else 'unchanged',
                  'MOVED' if bad3 else 'unchanged',
                  'MOVED' if bad4['slice'] else 'unchanged',
                  'MOVED' if bad4['crr_proceed'] else 'unchanged',
+                 'MOVED' if bad4['slice_short'] else 'unchanged',
+                 'MOVED' if bad4['crr_proceed_short'] else 'unchanged',
                  'MOVED' if bad4['twovar'] else 'unchanged',
                  'MOVED' if bad4['prio'] else 'unchanged'))
         return 1 if bad or bad2 or bad3 or any(bad4.values()) else 0
@@ -2663,8 +2861,10 @@ def main(argv):
     if oe['boot_stop'] != ECR_PINNED:
         print('FAIL the ECR probe moved: %r, pinned %r' % (oe['boot_stop'], ECR_PINNED))
         return 1
-    print('--- the same run entered at 2003 (2022 set_PMPF)')
+    print('--- the same run entered at 2003 (2022 set_PMPF), rcnt RCNT_SHORT (OURS)')
+    RCNT[0] = RCNT_SHORT
     out1, n1 = run(False, entry=PMPF_SET_ENTRY)
+    RCNT[0] = None
     got1 = dict(boot_crr=BOOT_CRR[0], steps=n1, matched=out1['matched'], picks=out1['picks'],
                 stop=out1['stop'], arm=(out1['boot_words'] or {}).get('209f-20a8'))
     if got1 != PINNED_PMPF_SET or out1['boot_stop'] or out1['fail']:

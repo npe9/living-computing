@@ -494,15 +494,21 @@ def pimm_run():
 # loader's memory map (PIMM.PARAM's ihp, "Initial Heap Top Pointer",
 # 16'E0000000 on the held Pseudo Multi-PSI): OURS, pimm.py's own heap
 # pointer for the same program, so both models' heaps start together.
-PARAM_BASE = 0x1a0      # the wide immediate start's words add to (204c, 2032, 2071, ...)
-PARAM_HP = PARAM_BASE + 0x4a
+# Since the rassy-decoding step the base is a0000000, PIMM.PARAM's
+# '(10 : 0)' (PU.param_base(), RULES['sc2_imm']); 1a0 under the old
+# 6-bit reading (the injection 'sc2_imm_6bit').
+PARAM_BASE = 0x1a0      # the old reading's base (kept for the injection)
 HEAP_TOP = 0x204b
+
+
+def param_hp():
+    return PU.param_base() + 0x4a
 
 
 def boot_heap_top(p, hp):
     """Run start's held 204b-2052 as a microsubroutine with the parameter
     cell = hp.  Returns the words executed; R1f is left set."""
-    p.mem[PARAM_HP] = (pimm.INT, hp)
+    p.mem[param_hp()] = (pimm.INT, hp)
     return p.call(HEAP_TOP)
 
 
