@@ -45,7 +45,10 @@ WHAT IS MEASURED, per row:
   package); a class of the six held packages kl0.load_six reads (by
   qualified id, or by name); a SIMPOS stand-in (psi/standin/) or a
   kl0.SIMPOS_MODELS class ("provided"); defined in another census
-  archive; otherwise MISSING.  A missing class is tagged with its tier in
+  archive, unless classes.tsv confirms the name as SIMPOS (tier A, B, M
+  or C: `error`, `sash`, ... are also application class names);
+  otherwise MISSING.  "Held by name" (a bare name) is only the link
+  class and classes.tsv's tier P names.  A missing class is tagged with its tier in
   docs/simpos/required/classes.tsv (A: simpos## in a compiled package,
   certain; D: one program, unconfirmed, perhaps an application class not
   in its archive; '-': not in that census, which covered the SIMPOS-only
@@ -153,6 +156,12 @@ NO_ESP_BY_NAME = [
 PLAN_KIND_A = {'aligndp', 'alignsa', 'logisim', 'colodex', 'dulcinea', 'lsirout'}
 
 ESP_HEADER = re.compile(r'(^|\n)[ \t]*(class|macro_bank)[ \t\n]+\S+[ \t\n]+(has|with_macro)')
+# a class defined in another census archive counts as that archive's
+# only when classes.tsv does not confirm it as SIMPOS (tier X: defined in
+# another IFS app; D: one program, unconfirmed; '-': not in that census);
+# a tier A/B/M/C name (e.g. `error`, `sash`) defined by some application
+# too is still a missing SIMPOS class
+OTHER_TIERS = ('X', 'D', '-')
 KNOWN_KINDS = ('builtin', 'control', 'meta-call (variable goal)')
 NESTED = ('.tar', '.tar.z', '.tar.gz', '.tgz')
 LINK = 'as_pimos_string_io_device'
@@ -337,6 +346,28 @@ def walk(defs):
     return defined, names, calls, sends, natures
 
 
+def window_classes(defs, res):
+    """The archive's own classes that inherit a window-family SIMPOS class,
+    directly or through the archive's own classes (natures closed)"""
+    nat = collections.defaultdict(set)
+    for d in defs:
+        if d['kw'] == 'class':
+            for n in d['natures'] or []:
+                if n[1] != '*':
+                    nat[d['name']].add(n[1])
+    memo = {}
+
+    def win(c, stack=()):
+        if c in memo:
+            return memo[c]
+        if c in stack:
+            return False
+        memo[c] = any((res.get(n) in ('provided', 'missing') and WINDOWISH.search(n))
+                      or (n in nat and win(n, stack + (c,))) for n in nat.get(c, ()))
+        return memo[c]
+    return sorted(c for c in nat if win(c))
+
+
 def compile_classes(defs, package):
     """espc.compile_classes, except that an internal error of espc (not a
     CompileRefusal) fails its class with the exception's name instead of
@@ -435,11 +466,11 @@ def census(provided=None, rows=ROWS):
                 how = 'held'
             elif c in defined and (pkg is None or pkg in defined[c] or '' in defined[c]):
                 how = 'local'
-            elif pkg is None and P.held_by_name.get(c):
+            elif pkg is None and P.held_by_name.get(c) and (c == LINK or TI.get(c) == 'P'):
                 how = 'held'
             elif pkg in (None, 'simpos') and 'simpos##' + c in P.simpos:
                 how = 'provided'
-            elif elsewhere.get(c, set()) - {name}:
+            elif elsewhere.get(c, set()) - {name} and TI.get(q, '-') in OTHER_TIERS:
                 how = 'other:' + ','.join(sorted(elsewhere[c] - {name}))
             else:
                 how = 'missing'
@@ -448,9 +479,7 @@ def census(provided=None, rows=ROWS):
         simpos_named = sorted(q for q, h in res.items() if h in ('provided', 'missing'))
         lacks = sorted(c for c in calls if c not in espc.BUILTINS and BK.get(c) in KNOWN_KINDS)
         unknown = sorted(c for c in calls if c not in espc.BUILTINS and BK.get(c) not in KNOWN_KINDS)
-        own_windows = sorted(d['name'] for d in r['defs'] if d['kw'] == 'class' and any(
-            n[1] != '*' and n[0] in (None, '', 'simpos') and res.get(n[1]) in ('provided', 'missing')
-            and WINDOWISH.search(n[1]) for n in d['natures'] or []))
+        own_windows = window_classes(r['defs'], res)
         no_method = sorted('%s:%s/%d' % (c[1], m, n) for c, m, n in sends
                            if c[0] in (None, 'simpos') and res.get(c[1]) == 'provided'
                            and not P.class_method('simpos##' + c[1], m, n))
