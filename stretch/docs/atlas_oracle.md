@@ -723,6 +723,36 @@ How each column fares:
   - The fix makes the cases faithful to the page, but it does not
     explain any residual.
 
+### The crossing store, PDF 143-169 (A6 step 1, 2026-11-30)
+
+The whole of PDF 143-169 (10,188 cases) was measured before and after
+`bsv/StretchStoreTiming.bsv` (the crossing store's second store level
+through the one LAAR; `fidelity_plan.md` A6 has the sources, the fit and
+the per-family table). Own build directories; before on `a1757974`'s
+stretch/, after on the step-1 tree.
+
+| column | before w1 / w3 / median | after |
+|---|---|---|
+| ni_ext_wbx (896) | 0% / 2% / +4.97 | 20% / 25% / +4.97 |
+| ix_ext_wbx (896) | 0% / 2% / +4.96 | 20% / 25% / +4.96 |
+| ni_int_wbx (898) | 1% / 4% / −9.10 | 20% / 27% / −9.03 |
+| ix_int_wbx (898) | 1% / 4% / −9.26 | 5% / 26% / −9.03 |
+| every other column | unchanged, cell for cell | |
+| all 10,188 | 46% / 56% / −0.03 | 51% / 65% / −0.01 |
+
+- 940 cells moved: the four WB XOVR columns of ST, SRD, M+, M+MG, M+1
+  and CM0101, from −18 … −23 to medians −0.2 (EXTERNL, INTERNL unindexed)
+  and −2.2 (INTERNL indexed); M+1 +1.6.
+- The column medians do not move because the fetch-only families are
+  most of each column and are untouched: +5.0 EXTERNL, −9.0 INTERNL
+  (−13 for LFT, LTRS, LTRCV). That is the second operand word fetched at
+  removal instead of in look-ahead (`fidelity_plan.md` A6, "Not built in
+  step 1").
+- The "I-BOX stores are short by 14-18 clocks" finding of the first
+  forwarding run (above) no longer holds: ni_ibox and ix_ibox are 93%
+  within 3 on the same run (StretchCore's `redecodeAfterHold`,
+  2026-11-17).
+
 ## The new generators: residuals (2026-11-16/17)
 
 Each generator was run on its own pages only, with `--pdf` and, for the

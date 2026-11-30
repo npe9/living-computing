@@ -30,6 +30,7 @@ import StretchLaParts::*;    // laParts: Table A-2's levels of an instruction
 import StretchTiming::*;     // iboxCycles/eboxClocks/budgetClocks
 import StretchXmitTiming::*; // xmitFirstBudget: a transmit's time, by destination
 import StretchBranchTiming::*; // branchBudget: CB and index-indicator branches (A7 part 2)
+import StretchStoreTiming::*;  // xoverStoreClocks: a crossing store's second LAAR period (A6)
 
 interface StretchCore;
   // step() advances the core exactly one clock: every rule in
@@ -314,6 +315,31 @@ module mkStretchCore(StretchCore);
   // (printed p.3-21).
   Reg#(Bit#(32)) laarFreeAt   <- mkReg(0);
   Reg#(Bit#(32)) xstoreFreeAt <- mkReg(0);
+  // >>> A CROSSING VFL STORE: TWO STORE LEVELS THROUGH THE ONE LAAR,
+  // 2026-11-30 (fidelity_plan.md A6 step 1). <<<  A store whose field
+  // crosses a word boundary has two store levels (Table A-2's note), and
+  // the one LAAR takes store levels one at a time (printed p.3-20;
+  // Buchholz §15.4-15.5, Fig. 15.7).  StretchStoreTiming has the sources
+  // and the numbers.  Two holds, both set by laarRetire:
+  //   xoverLoadFreeAt -- the first word's LAAR release.  Until then the
+  //     instruction's second store level is still waiting for the LAAR,
+  //     and the instruction-unit counter, which loads levels in order and
+  //     waits at a store level for the LAAR (Fig. 15.7), loads nothing
+  //     behind it: rl_prepare starts nothing while a crossing store is in
+  //     a level (xoverPending) or before this clock.  RECONSTRUCTION of
+  //     the scope (the counter's wait stops every later load, not only
+  //     later stores); the alternative is the bench injection in
+  //     decks/vfl_cross_store_laar.strap.
+  //   xoverLaarFreeAt -- the second word's release, xoverStoreClocks
+  //     later.  A level that needs the LAAR (a store of any class, or an
+  //     internal fetch) is not loaded before it.
+  // Separate from laarFreeAt, which only FP levels wait on: a VFL store's
+  // own (first) period is inside the VFL E-box fits (StretchIBox's
+  // laarInternal note), the second word's is not.  This is NOT the
+  // ruled-out "hold store levels until laarFreeAt" (A5 part 4): no level
+  // is held at removal; only later loads wait.
+  Reg#(Bit#(32)) xoverLoadFreeAt <- mkReg(0);
+  Reg#(Bit#(32)) xoverLaarFreeAt <- mkReg(0);
   // >>> AFTER THE INDEX-STORE HOLD, THE NEXT INSTRUCTION IS DECODED,
   // 2026-11-17. <<<  "the I-box does no further decoding until the new
   // index contents arrives" (printed p.3-21): the decode of the
@@ -553,6 +579,13 @@ module mkStretchCore(StretchCore);
   // covers but which are internal registers.  Until 2026-11-17 the hold
   // tested storeWaitWord (decks/vfl_cross_special_words.strap: 404 with
   // it, 389 with this set).
+  // A crossing store waiting in a level (xoverLoadFreeAt's note).
+  function Bool xoverPending(Vector#(4, LaLevel) lv);
+    Bool r = False;
+    for (Integer k = 0; k < 4; k = k + 1)
+      if (lv[k].valid && isValid(lv[k].storeAddr2)) r = True;
+    return r;
+  endfunction
   function Bool indexStorageWord(WordAddr w) = (w == 1 || w == 2 || (w >= 16 && w <= 31));
 
   function Action laarRetire(LaLevel h, Bit#(16) e) =
@@ -572,6 +605,11 @@ module mkStretchCore(StretchCore);
         Bit#(32) t = clk + zeroExtend(e) + 1 + fromInteger(laarCheckClocks)
                    + ((fp && (!isValid(h.da) || indexDest || isFpLft(h.di))) ? zeroExtend(laarStorePost(sa)) : 0);   // LFT: see above
         if (fp) laarFreeAt <= t;
+        if (h.storeAddr2 matches tagged Valid .sb)
+          begin
+            xoverLoadFreeAt <= t;
+            xoverLaarFreeAt <= t + zeroExtend(xoverStoreClocks(sb));
+          end
         if (indexStorageWord(sa)) xstoreFreeAt <= t;
         if (indexStorageWord(sa) && !fp) redecodeAfterHold <= True;
       end
@@ -2245,6 +2283,10 @@ module mkStretchCore(StretchCore);
       noAction;
     else if (!st.writeReady())
       noAction;   // a storing instruction could find the queue full: wait
+    else if (xoverPending(nl) || clk < xoverLoadFreeAt)
+      // A crossing store's second store level waits for the LAAR, and
+      // nothing is loaded behind it (xoverLoadFreeAt's note).
+      noAction;
     else if (storeWait(nl) || clk < xstoreFreeAt)
       // STORE WAIT (R23-9732 Figs 3.1.13, 3.1.20, 3.1.24; StretchIBox's
       // storeWait): a pending level stores into an index register, the
@@ -2318,6 +2360,8 @@ module mkStretchCore(StretchCore);
         if (isFpInstr(di) && !lftDeferredLaar(di, da)
             && needsLaar(fpLaarStore(di, prep.storeAddr), da) && laarBusy)
           noAction;
+        else if (needsLaar(fpLaarStore(di, prep.storeAddr), da) && clk < xoverLaarFreeAt)
+          noAction;   // a crossing store's second word holds the LAAR (xoverLaarFreeAt)
         else if (serialNow != 0) begin
           // Out of the index-store hold: the indexed I-box operand's reads
           // first (xholdPc above), then the load.

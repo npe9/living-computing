@@ -10811,6 +10811,26 @@ run "BRANCH TIME: CB AND INDEX-INDICATOR BIND (Table 8; PDF 112; literal)" "$TES
 # either way); the data checks still pass.  Reverted by the inverse patch.
 run "BRANCH TIME, A SUCCESSFUL BRANCH TO THE NEXT INSTRUCTION (Table 8; PDF 112)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/branch_time_cb_bxl.strap" StretchBranchTimeTb \
     "X2:addrIndex(2)=0x8061a600000" "X3:addrIndex(3)=0" "PC=81" "CYCLES=269+-0"
+# 2026-11-30 (fidelity_plan.md A6 step 1): the second store word of a VFL
+# field that crosses a word boundary holds the one LAAR after the first
+# (Perf. Char. Vol. 1 printed pp.3-20/3-21, Table A-2's note; Buchholz
+# §15.4-15.5), 9 clocks to memory and 21 to an internal register (FITS on
+# Vol. 2 PDF 151).  8 literal vectors; injections and their observed
+# failure sets: bsv/StretchStoreTiming.bsv.
+run "CROSSING STORE: THE SECOND WORD'S LAAR PERIOD (pp.3-20/3-21; PDF 151; literal)" "$TESTS_DIR/run_store_timing_test.sh"
+# The two holds end to end: four crossing stores each followed by a fetch
+# (block A), four each followed by a non-crossing store (block B); data
+# hand-derived in the deck header.  CYCLES is a model pin.
+# INJECTIONS, observed 2026-11-30 (StretchCore; data checks pass under
+# each; reverted by the inverse patch, file byte-identical):
+#   the load stall dropped (rl_prepare's `xoverPending(nl) || clk <
+#     xoverLoadFreeAt` -> False; the "later stores only" reading): 472;
+#   the second word's period dropped (xoverLaarFreeAt <= t): 545;
+#   the LAAR gate on later store levels dropped (-> False): 545;
+#   the model before step 1 (HEAD's StretchCore, 2026-11-30): 463.
+run "CROSSING STORE: NOTHING LOADS BEHIND IT, LATER STORES WAIT FOR ITS SECOND WORD (A6)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/vfl_cross_store_laar.strap" StretchVflCrossLaarTb \
+    "PC=2034" "A1:1101=0xBE" "A1b:1102=0xEF00000000000000" "B1:1109=0xBE" "B1b:1110=0xEF00000000000000" \
+    "BS:1117=0xBEEF000000000000" "CYCLES=581+-0"
 
 # fpStoreClass with NO STORAGE INSTANTIATED -- step 2's first family.
 # Absolute path for the same reason the divbox line uses one: this block

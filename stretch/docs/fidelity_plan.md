@@ -1399,6 +1399,95 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 - p.3-22's 0.9-1.2 µs per I-box store level.
 - Exit: the WB XOVR columns and the forwarding pages, PDF 143-169,
   meet the rule.
+- **Measured first, 2026-11-30** (full PDF 143-169, 10,188 cases, own
+  build dir, on `a1757974`'s stretch/; TSV in the session scratchpad):
+  - **The I-box store columns already meet the rule.** ni_ibox 80% within
+    1, 93% within 3, median −0.00; ix_ibox 82% / 93% / −0.01. ST and SRD
+    100% within 3, CM 100%, M+ 83%, M+MG 81%, M+1 87%. The "13-16 clocks
+    short" above predates StretchCore's `redecodeAfterHold` (2026-11-17,
+    printed p.3-21's index-store hold); this plan's bullet was not
+    updated then. Nothing to build for it.
+  - **What the WB XOVR columns are.** Printed, by `tests/atlas_data.py`
+    (block "-", row medians, clocks), the crossing costs a constant of
+    the destination, not of the field: fetch-only instructions +4.0 on
+    EXTERNL (both page sets) and +10.0 on INTERNL; the to-memory family
+    (ST, SRD, M+, M+MG, CM) +30.2 EXTERNL with forwarding, +33.2 without,
+    +22.2 INTERNL. With and without forwarding print the same figure in
+    every other column, so forwarding as such costs or saves nothing the
+    pages show.
+  - **The model before:** store family −20.2 (EXTERNL) and −21 to −23
+    (INTERNL) on every crossing cell; fetch-only +5.0 (EXTERNL) and −9.0
+    (INTERNL, −13 for LFT, LTRS, LTRCV).
+- **Step 1 BUILT 2026-11-30: the crossing store's second store level.**
+  - Sources, each read on the page image: Vol. 1 Table A-2's note
+    (printed A-12, PDF 71: a crossing field doubles the store levels);
+    printed p.3-20 (PDF 38: the LAAR busy until the operand is "fetched,
+    checked, and accepted by the MBCU"); p.3-21 (PDF 39: one LAAR, a
+    LAAR-requiring instruction waits); p.3-18 (PDF 36: crossover is
+    "inefficient use of LA levels"); p.2-3 (PDF 10) Specifics 6-7;
+    Buchholz §15.4-15.5 (printed pp.241-242, Fig. 15.7: one store-type
+    operation at a time; the instruction-unit counter loads in order and
+    waits at a store level for the LAAR).
+  - Model: `bsv/StretchStoreTiming.bsv` holds the constants and
+    `xoverStoreClocks`. StretchCore's `laarRetire` sets two holds for a
+    store level with `storeAddr2`: `xoverLoadFreeAt` (the first word's
+    release; with `xoverPending`, rl_prepare starts nothing while a
+    crossing store is in a level or before that clock) and
+    `xoverLaarFreeAt` (the second word's release; a level needing the LAAR
+    is not loaded before it). The scope of the first hold (every later
+    load, not only stores) is RECONSTRUCTION from Fig. 15.7's in-order
+    counter. This is not A5 part 4's unsourced "hold store levels until
+    laarFreeAt": no level is held at removal.
+  - Numbers, FITS on PDF 151 (ST, forwarding), block "-": memory 9
+    (ni_ext_wbx; = laarCheckClocks 2 + memCycleClocks 7, a split that is
+    RECONSTRUCTION), internal register 21 (ni_int_wbx; no split). Fit
+    trace in the scratch copy: memory 20 under a hold on later stores
+    only gave −4.7; the in-order hold with 20 gave +10.8, with 9 −0.19;
+    internal 10 / 20 / 21 gave −11.2 / −1.23 / −0.23.
+  - Atlas PDF 143-169, before → after (within 1 / within 3 / median). Only
+    940 cells moved, all four WB XOVR columns of the six to-memory
+    families; every other cell's model time is identical (TSV join on
+    page, instruction, block, row, column):
+
+    | family | ni_ext_wbx | ix_ext_wbx | ni_int_wbx | ix_int_wbx |
+    |---|---|---|---|---|
+    | ST (40) | 0/0/−20.20 → 38/40/−0.19 | 0/0/−20.23 → 38/40/−0.23 | 0/0/−21.24 → 34/40/−0.23 | 0/0/−23.24 → 2/36/−2.23 |
+    | SRD (40) | 0/0/−20.20 → 38/40/−0.19 | 0/0/−20.23 → 38/40/−0.23 | 0/0/−21.24 → 34/40/−0.23 | 0/0/−23.24 → 2/36/−2.23 |
+    | M+ (40) | 0/0/−20.23 → 34/36/−0.22 | 0/0/−20.27 → 34/36/−0.26 | 0/0/−21.24 → 30/34/−0.23 | 0/0/−23.27 → 1/31/−2.26 |
+    | M+MG (40) | 0/0/−20.28 → 26/28/−0.28 | 0/0/−20.33 → 26/28/−0.33 | 0/0/−21.30 → 26/31/−0.30 | 0/0/−23.27 → 1/27/−2.27 |
+    | M+1 (40) | 0/0/−18.39 → 10/32/+1.61 | 0/0/−18.43 → 10/32/+1.58 | 0/0/−19.43 → 10/34/+1.57 | 0/0/−21.43 → 24/34/−0.43 |
+    | CM0101 (35) | 0/0/−20.20 → 29/35/−0.19 | 0/0/−20.23 → 29/35/−0.23 | 0/0/−21.24 → 29/35/−0.23 | 0/0/−23.24 → 6/35/−2.23 |
+
+    All 10,188 cells: 46% / 56% / −0.03 → 51% / 65% / −0.01.
+  - Left on the store family: ix_int_wbx −2.2 (the page's indexed
+    internal crossing is 2 more than its unindexed one; the model's is
+    not); M+1 +1.6 (the page prints M+1's crossing 4 less than ST's); the
+    M+MG and M+ INVERT SIGN tails (A3); the no-forwarding pages' extra 3
+    (their field position is the generator's FL//2 ASSUMPTION; not
+    re-measured here).
+  - Checks: `tests/run_store_timing_test.sh` (8 literal vectors, four
+    observed injections in the package header);
+    `decks/vfl_cross_store_laar.strap` (four crossing stores each followed
+    by a fetch, four each followed by a store; CYCLES 581; observed: 472
+    with the load stall dropped, 545 with the second word's period or the
+    store gate dropped, 463 on the model before step 1).
+  - Suite effect: below, with the run.
+- **Not built in step 1, and why:**
+  - **The fetch-only crossing (+5.0 EXTERNL, −9.0 INTERNL), 19 of the 25
+    families.** The model fetches a level's first word in look-ahead and
+    the second only when the E-box bails for it at removal; Table A-2
+    gives a crossing fetch two operand levels, so the 7030 fetches both
+    ahead. Fixing it means a second operand fetch per level (StretchLookAhead
+    and StretchStorage's per-level fetch slots), which is look-ahead work
+    (`ebox_roadmap.md` step 7) more than store-path work. No page prints
+    the second level's own time; p.3-18's "each additional level requires
+    an additional 0.6 µs" is the only number near it.
+  - **Data forwarding (cases (2)-(3)).** The atlas cannot see it: every
+    forwarding page prints its no-forwarding twin's figure (above), so
+    there is no cell to fit; a model of it would be a behaviour change
+    with no timing oracle. Not built.
+  - **p.3-22's 0.9-1.2 µs per I-box store level.** Not attempted in this
+    step.
 
 **A7. Transmit and branches.**
 - Transmit. DIAGNOSED 2026-11-23 (`atlas_oracle.md` "furthest off"
