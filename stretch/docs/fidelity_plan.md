@@ -1942,6 +1942,136 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 conflicts** (Blosk p.15; Perf. Char. p.3-19). Exit: a deck that
 injects a single-bit error in a storage word, sees it corrected and
 the indicator set, and a double-bit error detected.
+- **Correction and MK BUILT 2026-11-30.** Every page below was read in
+  its image, not the OCR.
+  - The word: 64 data bits and 8 check bits, single-error correction,
+    double-error detection (Ref. Manual printed p.7, PDF 10; p.16,
+    PDF 19).
+  - The code: R23-9695 (CE Intro. to Programming Vol. 3) §7.5, printed
+    pp.43-45 (PDF 43-45) and Figure 7.5-1 (PDF 46).
+    - Check bits C0, C1, C2, C4, C8, C16, C32 and CT. C1-C32 are the
+      binary number of the data position. C0 covers positions 0-32.
+      Position 0 adds C32, and position 32 adds C1. CT is odd parity
+      over all 71 other bits.
+    - A single error, in data or in a check bit, is corrected. A double
+      error is one where "the ECC bits differ but the parity bits are
+      alike".
+    - Inferred, and labelled so in `bsv/StretchEcc.bsv`: odd polarity
+      for C0-C32 (p.44's example uses odd), the bits' order in positions
+      64-71, and three-or-more errors reported as uncorrectable.
+  - The indicators:
+    - **There is no program indicator for a corrected error.** R23-9695
+      printed p.43: "Single-bit errors which occur during data
+      transmission are automatically corrected and no indication is
+      made". Ref. Manual printed p.128 (PDF 131) says the same of the
+      exchange. **So the plan's exit, "the indicator set", has no source
+      for a single error.** The machine "recorded [it] on a maintenance
+      output device" (Buchholz §14.5, printed p.216, PDF 241). The
+      model stands in
+      for that device with an `ECC CORRECTED` console line and a count
+      (OURS), which gen_tb's `ECCCOR=` pins.
+    - **A double error sets MK.** R23-9695 printed p.43 says "results in
+      the setting of the machine check indicator". R23-9732 printed 7-1
+      (PDF 205) says MK is set from NIDC, item b, "A conditional
+      uncorrectable error (refer to table 3.7.2)".
+    - Table 3.7.2 (printed 7-6, PDF 210), first column, ANDs four
+      rows: "TMTD + TMTI + SWPD + SWPI", "LDX3 E", "EMF3 M" and
+      "UNCORR ERROR".
+    - Our reading, labelled: TMTD/TMTI/SWPD/SWPI are TRANSMIT and SWAP,
+      direct and immediate. LDX3 E / EMF3 M is the step at which
+      TRANSMIT's data word is checked. Table 3.7.7 (the IJ route) has
+      no TRANSMIT row.
+    - So TRANSMIT is the path the pages come closest to settling, and
+      the deck uses it.
+  - Model:
+    - `bsv/StretchEcc.bsv`: `eccGen` and `eccCheck`, pure functions.
+    - `StretchMemory.bsv`: a unit holds 72 bits. The MBCU generates the
+      check bits on a write and checks them in `route` on every read
+      channel. The check adds no clock, because the I checker's 0.6 µs
+      was already inside the I-box and look-ahead charges.
+    - The stored word is not rewritten with the correction. Each unit
+      regenerates from its own register (Buchholz §14.1), and the
+      checker is downstream (Blosk printed pp.15-16, PDF 17-18).
+    - `StretchStorage.commitIndicators` ORs MK on. No change to
+      StretchCore or StretchExecute.
+    - The check is `eccCheck` applied to each unit's output inside
+      `route`: six copies of a combinational function, not one shared
+      I-checker box with request/response methods. A shared box is what
+      the conflicts (below) would need.
+    - Channels observed in the deck run: TRANSMIT's data words came on
+      channel 0 (the operand channel), not through 1Y/2Y. The LOADs'
+      channel was not printed. The instruction-word fault is in word
+      1287 position 20, which is the LX half of that word (the T
+      starts at 1287.32).
+    - Board cost, inferred and not measured: a unit packs as one
+      DP16KD per data bit (`fpga_feasibility.md`, 64 per unit), so 72
+      bits make 72 per unit, 432 for six units against 384 before (208
+      on the 85F).
+  - Power-on (OURS): Bluesim's BRAM powers on to 'hAA... in all 72 bits
+    (measured). That pattern is not a codeword, so the stored check byte
+    is XORed with a constant that makes it one.
+    - Unwritten reads therefore deliver exactly the data they did
+      before, and they are clean.
+    - A synthesized core powers on at zero instead, and needs the
+      constant recomputed (`eccPowerOnBias`).
+    - The constant is load-bearing. With it zeroed (injection,
+      2026-11-30) the deck saw an unplanted uncorrectable word at 1295,
+      a channel-1 read one word past PASS, and failed on `ECCUNC` 2
+      against 1.
+  - Test hook (OURS): `StretchStorage.writeWordFault`, which gen_tb
+    calls for `ECCFLIP=WORD:P,...`. It plants a word with the named
+    72-bit positions inverted after its check bits are generated.
+  - Decks and tests:
+    - `decks/ecc_storage_word.strap` corrects single errors at data
+      positions 0, 32 and 33 (VFL LOAD, the look-ahead), at C2 and at
+      CT (TRANSMIT, the I-box), and in an instruction word. Its result
+      words equal the words as written, and MK stays off.
+    - In the same deck, a double error at positions 1 and 33 met by
+      TRANSMIT turns MK on, and the word arrives unaltered (inferred
+      from the exchange's rule, p.128). Its syndrome is position 0's,
+      so a checker that took it for a single error would visibly
+      invert a third bit. `ECCCOR=6`, `ECCUNC=1`.
+    - Every other deck asserts `ECCCOR=0 ECCUNC=0` by default (gen_tb),
+      so no run meets a fault it did not plant.
+    - `tests/run_ecc_test.sh` (`bsv/StretchEccTest.bsv`) sweeps four
+      data words exhaustively: all 72 single errors are corrected, all
+      2,556 double errors are detected, and p.45's coverage facts hold.
+    - The injections and their observed failure sets are in
+      `tests/run_tests.sh`.
+  - NOT BUILT. Each uncorrectable word prints "the IJ/IK routes are NOT
+    BUILT" on the console.
+    - The IDC → IJ route for an uncorrectable error (R23-9732 7-1, IJ
+      item b; Table 3.7.7, printed 7-11, PDF 215: EXID, R, RCZ, EX/EXID
+      OP, ICR, PX and SIC rows). Its columns are I-unit sequence
+      triggers (LDX3 E, EMF4 M, ...) that the model does not have.
+    - The E-box operand's route. No Error Analysis table covers it, and
+      Ref. Manual p.128 says only "an instruction-reject or an
+      instruction-check indication". The model sets MK there too, after
+      R23-9695 p.43's general statement.
+    - The time MK rises. It rises when the word leaves storage, even for
+      a fetch made ahead and never used.
+    - The exchange's double error, which should end the operation at the
+      end of the block (p.128). An exchange WRITE reads through the
+      operand channel and gets MK instead.
+    - The memory check (the unit's own check bit, Blosk printed p.10,
+      PDF 12; R23-9732 Tables 3.7.4 and 3.7.5, PDF 212-213).
+    - The maintenance error scan. R23-9732 printed 11-1 to 11-2 (PDF
+      49-50): with the stop-on-single-error switch on, an error stops
+      the machine and is scanned to a punched card. Table 2.11.1,
+      "Sigma Errors", lists UNCOR ECC and ECC PERM error triggers with
+      their scan-card positions.
+  - **I-checker conflicts: not settled by the sources, and not
+    modelled.**
+    - Perf. Char. Vol. 1 printed p.3-19 (PDF 37): "The situation has not
+      been completely studied ... When an I-Checker conflict occurs, the
+      processing of one piece of data may have to be delayed by 0.3 to
+      0.6 µs". That is a range with no rule for which side waits.
+    - R23-9732 Figs 3.2.3 and 3.2.26 print the checker priorities 3 and
+      4 only (§1a). Blosk p.16 (PDF 18) says only that "a fast priority
+      system" exists.
+    - Building it needs the priorities 1-2 page or a timed listing
+      that separates the conflict. Timing is also A6's ground this
+      round.
 
 **A11a. The memory cycle, before the exchange.** `memCycleClocks = 7`
 (2.1 µs, Buchholz) against the CE procedure's Busy trigger of 1800 ns =
@@ -1969,7 +2099,9 @@ goes as far as the pages specify, as testbench-visible controls.
 
 **A13. The rest of the interrupt and execute rules** (rows §1a had no
 milestone for, found by the 2026-11-24 refresh; Ref. Manual pp.43-51):
-- MK, IK, IJ and EK are defined and never set, and CBJ is never set.
+- IK, IJ and EK are defined and never set, and CBJ is never set. (MK is
+  set since A10, 2026-11-30, by an uncorrectable storage word. No deck
+  takes an MK interruption with the system enabled.)
 - An E-box-class instruction at the interruption address (p.49, "may be
   of any type"; `rl_prepare` says it is unbuilt).
 - p.50's two disabled-state exceptions.

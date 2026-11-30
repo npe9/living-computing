@@ -339,6 +339,20 @@ interface StretchStorage;
   // (StretchMemory's MBCU.readCount): test observation only, read by
   // gen_tb's MEMREADS= check.
   method Bit#(32) memReads();
+
+  // >>> A STORAGE WORD WITH BAD CHECK BITS: A TEST HOOK (OURS), 2026-11-30
+  // (fidelity_plan.md A10). <<<  Stores `v` at core-storage word `a` with
+  // its 72 bits XORed with `flip` after the check bits are generated
+  // (IBM position n, 0-71, is flip bit 71-n; 64-71 are C0, C1, C2, C4,
+  // C8, C16, C32, CT, StretchEcc.bsv).  The stand-in for a core plane
+  // that dropped a bit; no instruction reaches it.  Only for words 32
+  // and up: words 0-31 are registers here and carry no ECC bits.
+  // gen_tb's ECCFLIP= calls it in place of the word's pre-load.
+  method Action writeWordFault(WordAddr a, Word64 v, Bit#(72) flip);
+  // The ECC check's counts (StretchMemory's MBCU): test observation
+  // only, for gen_tb's ECCCOR= / ECCUNC=.
+  method Bit#(32) eccCorrected();
+  method Bit#(32) eccUncorrectable();
 endinterface
 
 // mkStretchStorage: the CPU's view of storage. Addresses 0-31 are
@@ -379,6 +393,7 @@ module mkStretchStorage(StretchStorage);
   Vector#(4, RWire#(Bool))                 fpReqW    <- replicateM(mkRWire);
   Vector#(NumTags, PulseWire)              takeW     <- replicateM(mkPulseWire);
   RWire#(MemReq)   storeW <- mkRWire;   // writeWord (core storage) this clock
+  RWire#(MemReq)   faultW <- mkRWire;   // writeWordFault (test hook) this clock
   // The crossing-field tail: the wire a writeWordTail call lands on,
   // and the register memCtl parks it in for one clock.  memCtl is the
   // ONLY writer of the register -- the same discipline every other
@@ -697,6 +712,27 @@ module mkStretchStorage(StretchStorage);
     // answer a single committing rule can give.
     Bit#(6) tsIndex = 63 - ind_TS;
     if (tsFired) ind[tsIndex] = 1;
+    // >>> AN UNCORRECTABLE STORAGE WORD SETS MK, 2026-11-30
+    // (fidelity_plan.md A10). <<<  R23-9695 (CE Intro. Pgmg Vol. 3)
+    // printed p.43 (PDF 43): "The detection of a double-bit error during
+    // data transmission results in the setting of the machine check
+    // indicator."  R23-9732 (7101 CPU, 2/1/62) printed 7-1 (PDF 205):
+    // MK "is set directly from the nonidentifiable check (NIDC) trigger
+    // in the I unit", item b "A conditional uncorrectable error (refer to
+    // table 3.7.2)"; Table 3.7.2 (printed 7-6, PDF 210) gives it for
+    // TRANSMIT and SWAP among others.  OR-ed on for TS's reason: the
+    // check is not the instruction's doing.  NOT BUILT, and every
+    // uncorrectable word says so on the console (StretchMemory's
+    // "ECC UNCORRECTABLE" line): the IDENTIFIABLE route, where the
+    // uncorrectable error sets IDC and so IJ instead (R23-9732 printed
+    // 7-1 item b of IJ, Table 3.7.7, printed 7-11, PDF 215: EXID, R,
+    // RCZ, EX/EXID OP, ICR, PX, SIC rows), the E-box operand's route
+    // (no Error Analysis table covers it; Ref. Manual printed p.128, PDF
+    // 131, says only "an instruction-reject or an instruction-check
+    // indication"), and the time MK is raised: here when the word leaves
+    // storage, even for a fetch made ahead and never used.  See
+    // fidelity_plan.md A10.
+    if (mbcu.uncorrectedNow()) ind[63 - ind_MK] = 1;
     // AN INPUT-OUTPUT STATUS REPORT IS OR-ED ON TOP TOO, for TS's reason:
     // the exchange is independent of the instruction being executed.
     // EPGK..CS are indicators 9-13, consecutive, in p.113's order.
@@ -768,7 +804,7 @@ module mkStretchStorage(StretchStorage);
     // this clock's core-storage write is kept in its slot's register
     // instead of being queued, or a held one is released and queued as
     // this clock's write.  `newStore` stands for storeW below.
-    Maybe#(MemReq) newStore = storeW.wget;
+    Maybe#(MemReq) newStore = isValid(storeW.wget) ? storeW.wget : faultW.wget;
     Vector#(4, Maybe#(MemReq)) capNext = readVReg(capSt);
     if (capW.wget matches tagged Valid {.cs, .ca}) begin
       capNext[cs] = tagged Invalid;
@@ -917,7 +953,7 @@ module mkStretchStorage(StretchStorage);
       if (!busUsed && !issued && !fpYields && !storeQ.notEmpty && !isValid(storeTail)
           && !isValid(newStore) && !isValid(storeTailW.wget)) begin
         if (pr matches tagged Valid .a &&& mbcu.canAccept(a)) begin
-          mbcu.put(MemReq{ write: False, addr: a, data: 0, tag: fromInteger(c) });
+          mbcu.put(MemReq{ write: False, addr: a, data: 0, tag: fromInteger(c), flip: 0 });
           issued = True;
           busUsed = True;
         end
@@ -1062,7 +1098,7 @@ module mkStretchStorage(StretchStorage);
   endmethod
 
   method Action writeWordTail(WordAddr a, Word64 v);
-    storeTailW.wset(MemReq{ write: True, addr: a, data: v, tag: 0 });
+    storeTailW.wset(MemReq{ write: True, addr: a, data: v, tag: 0, flip: 0 });
   endmethod
 
   method Bool storeTailPending();
@@ -1192,7 +1228,7 @@ module mkStretchStorage(StretchStorage);
         if (a >= addrIndexBase && a < addrIndexBase + 16)
           xreg[a - addrIndexBase] <= v;
         else
-          storeW.wset(MemReq{ write: True, addr: a, data: v, tag: 0 }); // nonexistent
+          storeW.wset(MemReq{ write: True, addr: a, data: v, tag: 0, flip: 0 }); // nonexistent
                                                                 // addresses are
                                                                 // dropped by the MBCU
     endcase
@@ -1273,6 +1309,14 @@ module mkStretchStorage(StretchStorage);
   endmethod
 
   method Bit#(32) memReads() = mbcu.readCount();
+  method Action writeWordFault(WordAddr a, Word64 v, Bit#(72) flip);
+    if (a >= 32)
+      faultW.wset(MemReq{ write: True, addr: a, data: v, tag: 0, flip: flip });
+    else
+      $display("StretchStorage: writeWordFault to register word %0d REFUSED (no ECC bits there)", a);
+  endmethod
+  method Bit#(32) eccCorrected() = mbcu.eccCorrectedCount();
+  method Bit#(32) eccUncorrectable() = mbcu.eccUncorrectableCount();
 
 
 

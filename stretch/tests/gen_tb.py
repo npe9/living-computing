@@ -54,7 +54,8 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
              pc_trail_check=None, op_trail=False,
              max_steps_check=None, stop_at_pc=None, wait_for_io=False,
              stop_at_pc_hits=1, pc_log=None, mem_reads=None,
-             operator_signal=None, tape_ready=None):
+             operator_signal=None, tape_ready=None,
+             ecc_flips=None, ecc_counts=None):
     """operator_signal: optional (half-word, channel) -- THE OPERATOR AT
     A UNIT, Reference Manual printed p.116 (PDF 119, read in the ink):
     channel signal "comes on when the SIGNAL key on the unit is
@@ -72,6 +73,19 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     its own half-word's first arrival, and an action may be (half-word,
     channel, unit): the operator readies that TAPE unit
     (StretchIO.operatorReadyTape: the unit turns ready and CS comes on).
+
+    ecc_flips: optional {word_addr: [IBM positions 0-71]} -- STORAGE
+    WORDS WITH BAD CHECK BITS, a test hook (OURS; fidelity_plan.md A10).
+    The word's pre-load goes through core.mem.writeWordFault instead of
+    writeWord: its 72 bits (64 data, then C0 C1 C2 C4 C8 C16 C32 CT,
+    bsv/StretchEcc.bsv) are stored with these positions inverted.  The
+    word must be in the program image, at 32 or above.
+
+    ecc_counts: optional (corrected, uncorrectable) -- check, exactly, the
+    single errors the storage check corrected and the uncorrectable
+    words it passed on during the RUN (setStart to afterRun; the loader
+    makes no reads, the checks' own reads come after).  Either may be
+    None to leave it unchecked.
 
     tape_ready: optional 8-bit mask, the tape control's units that are
     ready at the start (StretchIO.setTapeUnitsReady; bit u = unit u).
@@ -157,6 +171,9 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         # own reads after the run are in it.
         lines.append("  Reg#(Bit#(32)) memReadsAtStart <- mkReg(0);")
         lines.append("  Reg#(Bit#(32)) memReadsRun <- mkReg(0);")
+    if ecc_counts is not None:
+        lines.append("  Reg#(Bit#(32)) eccCorRun <- mkReg(0);")
+        lines.append("  Reg#(Bit#(32)) eccUncRun <- mkReg(0);")
     if stop_at_pc is not None and stop_at_pc_hits != 1:
         lines.append("  Reg#(Bit#(32)) stopHits <- mkReg(0);")
         lines.append("  Reg#(HWordAddr) stopLastPc <- mkReg(0);")
@@ -254,6 +271,16 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     # if the IPL read moved nothing -- the whole point is that core
     # storage starts empty and the tape fills it.
     words = [] if ipl else words
+    ecc_flips = ecc_flips or {}
+    if ecc_flips:
+        loaded = {a for a, _ in words}
+        for a, pos in ecc_flips.items():
+            if a < 32 or a not in loaded:
+                raise SystemExit(f"ECCFLIP word {a}: must be a pre-loaded word at 32 or above")
+            if not pos or any(not (0 <= q <= 71) for q in pos):
+                raise SystemExit(f"ECCFLIP word {a}: positions must be 0-71, got {pos}")
+        if fast_load:
+            raise SystemExit("ECCFLIP is not supported with FASTLOAD")
     n_load = len(words)
     # With ipl=True there is nothing to load, and an empty `case` is a
     # bsc error (P0075, "Case statement with no clauses"), so the rule
@@ -283,6 +310,12 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         for i, (addr, val) in enumerate(words):
             # Word 4 by loadWord4, as in the FASTLOAD rule above.
             meth = "loadWord4(" if addr == 4 else f"writeWord({addr}, "
+            if addr in ecc_flips:
+                m = 0
+                for q in ecc_flips[addr]:
+                    m |= 1 << (71 - q)
+                lines.append(f"      {i}: core.mem.writeWordFault({addr}, 64'h{val:016x}, 72'h{m:018x});")
+                continue
             lines.append(f"      {i}: core.mem.{meth}64'h{val:016x});")
         lines.append("    endcase")
         lines.append("    phase <= phase + 1;")
@@ -450,6 +483,9 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append('      $display("OP TRAIL: operation invalid never set");')
     if mem_reads is not None:
         lines.append("    memReadsRun <= core.mem.memReads() - memReadsAtStart;")
+    if ecc_counts is not None:
+        lines.append("    eccCorRun <= core.mem.eccCorrected();")
+        lines.append("    eccUncRun <= core.mem.eccUncorrectable();")
     # STRETCH_HALT_REPORT=1: print every program's halt clock and total
     # read count, pinned or not, so that a behaviour-preserving change can
     # be diffed against a baseline suite log on the clocks NO check pins
@@ -646,6 +682,22 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("  endrule")
         lines.append("")
         pccheck_phase += 1
+    if ecc_counts is not None:
+        for nm, reg, want in (("corrected single errors", "eccCorRun", ecc_counts[0]),
+                              ("uncorrectable words", "eccUncRun", ecc_counts[1])):
+            if want is None:
+                continue
+            lines.append(f"  rule ecccheck{reg} (phase == {pccheck_phase});")
+            lines.append(f"    if ({reg} == {want})")
+            lines.append(f'      $display("PASS ECC {nm} = %0d (want {want})", {reg});')
+            lines.append("    else begin")
+            lines.append(f'      $display("FAIL ECC {nm} = %0d, want {want}", {reg});')
+            lines.append("      fails <= fails + 1;")
+            lines.append("    end")
+            lines.append(f"    phase <= {pccheck_phase + 1};")
+            lines.append("  endrule")
+            lines.append("")
+            pccheck_phase += 1
     if pc_check is not None:
         lines.append(f"  rule pccheck (phase == {pccheck_phase});")
         lines.append(f'    check("PC (half-word address)", zeroExtend(core.getPC()), {pc_check});')
@@ -749,6 +801,15 @@ if __name__ == '__main__':
     #                             storage read requests (the MBCU's
     #                             count, setStart to afterRun): pins
     #                             whether an operation fetched at all
+    #   ECCFLIP=WORD:P,P,...   -- pre-load storage word WORD (a plain
+    #                             word address) with IBM positions P
+    #                             (0-71; 64-71 the check bits) inverted
+    #                             after its check bits are generated: a
+    #                             TEST HOOK (OURS), fidelity_plan.md A10.
+    #                             May be given once per word
+    #   ECCCOR=N / ECCUNC=N    -- check that the run's storage reads met
+    #                             exactly N corrected single errors / N
+    #                             uncorrectable words
     #   WAITIO                 -- stop when the core is IDLE (halted and
     #                             nothing can interrupt it), not merely
     #                             halted: a BEW,$ waiting on I/O runs on
@@ -817,6 +878,8 @@ if __name__ == '__main__':
     stop_at_pc_hits = 1
     operator_signal = None
     tape_ready = None
+    ecc_flips = {}
+    ecc_cor = ecc_unc = None
     for spec in sys.argv[3:]:
         if spec == 'ASM=strap2':
             continue
@@ -861,6 +924,15 @@ if __name__ == '__main__':
             cycle_window = (int(n, 0), int(t, 0))
         elif spec.startswith('MEMREADS='):
             mem_reads = int(spec[9:], 0)
+        elif spec.startswith('ECCFLIP='):
+            w, ps = spec[8:].split(':', 1)
+            if int(w, 0) in ecc_flips:
+                raise SystemExit(f"ECCFLIP given twice for word {w}")
+            ecc_flips[int(w, 0)] = [int(x, 0) for x in ps.split(',')]
+        elif spec.startswith('ECCCOR='):
+            ecc_cor = int(spec[7:], 0)
+        elif spec.startswith('ECCUNC='):
+            ecc_unc = int(spec[7:], 0)
         elif spec.startswith('FASTLOAD='):
             fast_load = spec[9:]
         elif spec.startswith('DUMP='):
@@ -882,6 +954,15 @@ if __name__ == '__main__':
             label, rest = spec.split(':', 1)
             addr_expr, expected = rest.split('=', 1)
             checks.append((label, addr_expr, int(expected, 0)))
+    # A RUN WITH NO PLANTED FAULT MUST MEET NONE (fidelity_plan.md A10):
+    # without ECCFLIP= the counts default to 0 and 0, so every deck in the
+    # suite asserts that the check bits never correct or flag a word it
+    # did not plant -- the power-on pattern included (StretchMemory.bsv,
+    # eccPowerOnBias).
+    if ecc_cor is None and ecc_unc is None:
+        ecc_counts = None if ecc_flips else (0, 0)
+    else:
+        ecc_counts = (ecc_cor, ecc_unc)
     print(generate(module_name, prog, checks, step_cap=step_cap,
                     reader_image=reader_image,
                     printer_checks=printer_checks, tape_image=tape_image,
@@ -891,4 +972,5 @@ if __name__ == '__main__':
                     mem_dump=mem_dump, fast_load=fast_load,
                     stop_at_pc=stop_at_pc, stop_at_pc_hits=stop_at_pc_hits,
                     mem_reads=mem_reads, operator_signal=operator_signal,
-                    tape_ready=tape_ready))
+                    tape_ready=tape_ready, ecc_flips=ecc_flips,
+                    ecc_counts=ecc_counts))

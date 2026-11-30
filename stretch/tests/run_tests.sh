@@ -2697,6 +2697,46 @@ run "COMPLETES WITHOUT FETCH: DF suppression, VFL/connective/FP (printed p.45 it
     "MEMREADS=69" \
     "whigh:2241=3002399751580320"
 
+# ECC ON THE STORAGE WORD (fidelity_plan.md A10, 2026-11-30).  The deck's
+# header has the pages.  ECCFLIP= plants a word whose 72 bits are inverted
+# at the named IBM positions after its check bits are generated (a TEST
+# HOOK, OURS: StretchStorage.writeWordFault).  Six single errors are
+# corrected (data 0, 32 and 33 by a VFL LOAD, C2 and CT by TRANSMIT, and
+# one instruction word), and the program is told nothing.  One double
+# error (positions 1 and 33, whose syndrome is position 0's),
+# met by TRANSMIT (R23-9732 Table 3.7.2, PDF 210), sets MK, and the word
+# arrives unaltered (inferred).  Every OTHER deck asserts ECCCOR=0 and
+# ECCUNC=0 by default (gen_tb.py), so no run meets a fault it did not
+# plant.
+# INJECTIONS, OBSERVED 2026-11-30 (each reverted by the inverse patch):
+#   correction disabled (eccCheck never inverts the bit, StretchEcc.bsv)
+#     -> step cap, R0 R32 R33 RCK RCT RDBL, PC 2577: the uncorrected
+#        instruction word (1287, position 20) wrecks the LX that sets
+#        TRANSMIT's count, and the runaway TRANSMIT overwrites the
+#        results (8 TEST(S) FAILED; the counts still PASS)
+#   MK never set by an uncorrectable word (StretchStorage.commitIndicators)
+#     -> PC 2585, the BZB,$MK,$ wait (1 TEST(S) FAILED)
+#   a double error taken for a single (eccCheck's parity test skipped)
+#     -> RDBL 0xC1234567C9ABCDEF (position 0 inverted too), ECCCOR 7,
+#        ECCUNC 0, PC 2585 (4 TEST(S) FAILED)
+#   C0 covers 0-31, not 0-32 (eccC0Covers)
+#     -> R33 0x5A5A5A5A65A5A5A5 (position 32 inverted too) (1 TEST(S)
+#        FAILED)
+#   no power-on bias (eccPowerOnBias = 0, StretchMemory.bsv), so a word
+#   never written reads as Bluesim's 'hAA.. pattern, not a codeword
+#     -> ECCUNC 2, want 1: an unplanted UNCORRECTABLE at word 1295 (a
+#        channel-1 read one word past PASS, 1294) (1 TEST(S) FAILED)
+run "ECC: SINGLE ERRORS CORRECTED, A DOUBLE ERROR SETS MK (R23-9695 p.43)" ./run_program.sh ../decks/ecc_storage_word.strap StretchEccWordTb \
+    "PC=2588" \
+    "ECCFLIP=1152:0" "ECCFLIP=1153:32" "ECCFLIP=1154:66" "ECCFLIP=1155:71" \
+    "ECCFLIP=1156:1,33" "ECCFLIP=1163:33" "ECCFLIP=1287:20" \
+    "ECCCOR=6" "ECCUNC=1" \
+    "R0:1157=0x0123456789ABCDEF" \
+    "R32:1158=0xFEDCBA9876543210" \
+    "RCK:1159=0x5A5A5A5AA5A5A5A5" \
+    "RCT:1160=0x0F0F0F0FF0F0F0F0" \
+    "RDBL:1161=0x41234567C9ABCDEF" "R33:1164=0x5A5A5A5AA5A5A5A5"
+
 # A NEGATIVE EFFECTIVE ADDRESS IS USED BY ITS MAGNITUDE (RefMan printed
 # p.21 PDF 24, p.45 PDF 48; BR "absolute value" p.40 PDF 43), and LVE
 # stores it with its sign (p.28 PDF 31).  Fixed 2026-11-18 in
@@ -10907,6 +10947,18 @@ run "THE FP COMMIT RECORD: BOTH CLASSES PURE, 128 OPCODES SWEPT (no storage inst
 # masks and the held read are pinned here, alone.  Absolute path, as
 # above.  Injections and observed failure sets: StretchFixtureTest.bsv.
 run "DISK AND CONSOLE FIXTURES AS BLOCK RAM: ZERO UNTIL WRITTEN, READ HELD ACROSS A WRITE" "$TESTS_DIR/run_fixture_test.sh"
+# THE STORAGE WORD'S ECC CODE, SWEPT (fidelity_plan.md A10, 2026-11-30):
+# StretchEcc.bsv's eccGen/eccCheck alone, four data words, every single
+# error (72) corrected and every double (2,556) detected, and p.45's
+# coverage facts.  Absolute path, as above.  INJECTIONS, OBSERVED (the
+# same four as the ecc_storage_word deck's):
+#   correction disabled        -> 256 FAILED (every data single, 4 words)
+#   MK never set               -> passes (MK is not this test's)
+#   double taken for a single  -> 2984 FAILED (the doubles whose syndrome
+#                                 is some single's)
+#   C0 covers 0-31             -> 8 FAILED (single 33, double 32,33, each
+#                                 word)
+run "ECC: THE STORAGE WORD'S CODE, EVERY SINGLE CORRECTED, EVERY DOUBLE DETECTED (R23-9695 7.5)" "$TESTS_DIR/run_ecc_test.sh"
 # -- 1b. StretchDecode's instruction formats swept against the length
 # tag jb_ax3a p.140 states, over all 2^14 half-words (both with the
 # address field zeroed and all ones).  Not a program: it drives
