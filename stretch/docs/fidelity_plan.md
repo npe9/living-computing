@@ -1928,8 +1928,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
   `serialPaid`, `serialPc`) and `mkIndexStore` (the index write-back
   port, the old `pendingIdxWrite`). rl_prepare now calls them
   (`microarchitecture_plan.md` §1c 5g). Verified: schedule identical
-  modulo instance names; every `HALTREPORT_ALL` line of the full suite
-  identical, in order, to 580bea6b's `a6s2.log` (439 lines). Not part of
+  modulo instance names; full suite on `a21cfb06` (`a8s1.log`) GREEN,
+  "All regression tests passed.", no FAIL lines but the two expected
+  UNREPRODUCED ones (printed twice); its 439 `HALTREPORT_ALL` lines
+  byte-identical, in order, to 580bea6b's `a6s2.log` (`cmp`). Not part of
   (a): the stages do not yet take their own clocks; they all still act in
   the level's load clock, with their time charged afterwards
   (`pseq.remaining`, StretchTiming's `iboxCycles`).
