@@ -111,6 +111,11 @@ the code where it is done:
   `chart_ctrl.kl1` as `chart_ctl.kl1` too, the name the release's own
   `pm_kl1.com` compiles (as aya+alt serves `ayaparse.k1l` as `.kl1`;
   each OURS in `ifs_rows.py`).
+- **Files from a second archive (2026-11-30).** A serve entry may name
+  another archive: robot and p_chal are GDCC programs, and GDCC's held
+  objects and command files come from row gdcc's archive beside theirs
+  (p_chal's `shell.com` loads them from `>sys>user>ksatoh>gdcc`, where
+  they are served). OURS, the rows' only.
 
 ## 2. Outcomes
 
@@ -150,16 +155,16 @@ the `+alt` rows and the variants `h907_nogc`, `h907_shell`,
 2026-11-27, with its partial reruns to 2026-11-28, beside the first
 sweep's counts:
 
-| Outcome | Applications (2026-11-28) | First sweep (2026-11-26) |
+| Outcome | Applications (2026-11-30) | First sweep (2026-11-26) |
 |---|---|---|
 | RUNS-MATCHES | 0 | 0 |
 | RUNS-DIFFERS | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
 | RUNS-NO-ORACLE | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
-| STOPS | 3 (`aya`, `dpool`, `ldlib`) | 10 |
+| STOPS | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
 | STOPS(float) | 1 (`mmi`) | 2 |
-| BUDGET | 7 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`) | 1 |
+| BUDGET | 8 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`) | 1 |
 | NEEDS-SIMPOS | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
-| NEEDS-OTHER | 7 | 7 |
+| NEEDS-OTHER | 5 (robot and p_chal now run) | 7 |
 
 No row stops at `set_constant` or at a float built-in any more: of
 the 14 behind set_constant and the 5 behind float, 9 now spend their
@@ -257,13 +262,20 @@ pmonitor+alt`, five at once, 462 s) and merged with `--summary
 pmonitor+alt 60,000,001, gdcc 44,536,540). ldlib and ldlib+alt are not
 rerun: the archive's stop is theirs. aya stays at its missing
 `ayaparse`, decided misnamed (section 4). The new first stops: gdcc
-answers the documented query (RUNS-DIFFERS, `X^2 = X` for README's
-`X**2 = X`); dpool the application's own failure on one PE (its query
+answers the documented query (RUNS-DIFFERS: `X^2 = X` for README's
+`X**2 = X`, the two answers in the other order); dpool the application's own failure on one PE (its query
 asks for nodes 1 and 2); mmi `b_floating_point_multiply` waiting with
 no stub (STOPS(float)); ldlib_mended and pmonitor+alt their budgets.
 Counts: RUNS-DIFFERS 3, STOPS 3, STOPS(float) 1, the rest unchanged;
 the undetermined are 27 (ldlib_mended and pmonitor+alt are second
 tries).
+
+**The GDCC programs' rows, 2026-11-30** (section 4): robot, p_chal and
+p_chal_gdcc3 run from the same checkpoint (`--run ... p_chal_gdcc3
+robot p_chal`, 720 s) and merged. robot BUDGET (150M), p_chal STOPS at
+the model's `processor_profile`, p_chal_gdcc3 at the model's refusal of
+`set_vector_element`'s exception. Counts: STOPS 4, BUDGET 8, NEEDS-OTHER
+5; the undetermined are 28.
 
 **No application matches its printed result.** MGTP/G (No.22) runs to
 the end and prints the four 6-Queens models, all of them and each
@@ -337,8 +349,9 @@ from the committed results.
 | mssd | 84 | `exper-apps/pimos/mssd.tar.Z` | NEEDS-OTHER | float: b_floating_point_multiply waiting on an unbound input (no stub) |  | `compile; cp1,wavelet,geometric1,data,calcH5,main5_p,socket5; !exit` | none | 50,539,275 instr.; =>  :- module main .; doc parallel/compile.me:5; test.me:5; socket5.kl1:186-224 |
 | quixote | 11 | `kbms-clp/pimos/quixote.tar.gz` | NEEDS-OTHER | other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:50-70) |  | (not run) | none |  |
 | qxt_motif | 83 | `exper-apps/pimos/qxt_motif.tar.Z` | NEEDS-OTHER | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) |  | (not run) | none |  |
-| robot | 16 | `kbms-clp/pimos/robot.tar.Z` | NEEDS-OTHER | other: GDCC source only (3 .gdcc files, no .kl1); needs GDCC's shell and alg solver (row gdcc) and its save file not shi |  | (not run) | none |  |
-| p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | NEEDS-OTHER | other: GDCC v2.5 programs (pchal.gdcc); needs GDCC's shell (row gdcc), loads from >sys>user>ksatoh>gdcc (shell.com:12-19 |  | (not run) | none |  |
+| robot | 16 | `kbms-clp/pimos/robot.tar.Z` | BUDGET | budget |  | `take("gdcc.init"); {WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).` | none | 150,000,001 instr.; [det.gdcc] Compile Module : det; doc INSTALL:3-6 |
+| p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: processor_profile at 78474928 |  | `take("shell.com"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).; {WINDOW}gear: gear(16,R1,R2,R3...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 32,545,916 instr.;   8 --> running compile(">sys>user>ksatoh>gdc?? ") ; doc INSTALL:5-6; README:26-118 |
+| p_chal_gdcc3 | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: built-in exception: set_vector_element |  | `take("gdcc.init"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 73,135,054 instr.; [12] ; doc README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22) |
 | pax | 39 | `natural-lang/pimos/pax.tar.Z` | NEEDS-SIMPOS | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no translated grammar |  | (not run) | none |  |
 | helic2 | 54 | `exper-apps/pimos/helic2.tar.Z` | NEEDS-OTHER | damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav  |  | (not run) | none |  |
 
@@ -387,18 +400,18 @@ of applications each stands in front of. Generated by `--markdown`
 | 5 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
 | 6 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
 | 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
-| 8 | `other: GDCC source only ` | 1 | robot |
-| 9 | `other: GDCC v2.5 programs ` | 1 | p_chal |
-| 10 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 11 | `other: a UNIX client ` | 1 | quixote |
-| 12 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 8 | `model: processor_profile at N` | 1 | p_chal (next: model: built-in exception: set_vector_element) |
+| 9 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 10 | `other: a UNIX client ` | 1 | quixote |
+| 11 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
-undetermined, the budget spent with no stop (27): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p
+undetermined, the budget spent with no stop (28): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, robot
 
 every stop met, first or next (applications it stands in front of):
 - `float: b_floating_point_multiply waiting on an unbound input `: 2 (mmi, mssd)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
 - `memory: the heap full`: 1 (rodin)
+- `model: built-in exception: set_vector_element`: 1 (p_chal)
 
 What each is:
 
@@ -552,12 +565,50 @@ What each is:
   (`functions/f_reduce_active_unify.psl.c` 446-471), on both models
   (`ref_ifs_stops.py`). Then GDCC answers in its window `[12] X^2 = X`,
   `Y = -X + 1`, 4,149 reductions, 44,536,540 instructions: README:55-56
-  prints `Y = -X + 1` and `X**2 = X`, and the held solver prints a power
-  as `^` (`Alg/poly_filter.kl1` 159, `putb("^")`), so the row is
-  RUNS-DIFFERS by that notation (INFERENCE that the README's line was
-  written by hand or by another version of the printer). robot and
-  p_chal, GDCC programs with no KL1 of their own, stay NEEDS-OTHER:
-  rows that load their `.gdcc` files in this window are not written.
+  prints `Y = -X + 1` then `X**2 = X`. Two differences: the held
+  solver prints a power as `^` (`Alg/poly_filter.kl1` 159, `putb("^")`;
+  INFERENCE that README's line came from another version of the
+  printer: the held GDCC is v3.0, README:19-22), which makes the row
+  RUNS-DIFFERS (each printed value is looked for in the window, in any
+  order); and the two answers come in the other order, not separated
+  (the solver's output order, or the model's one-PE scheduling). The
+  commit that made the query run (54ffa6b0) says "by that notation
+  alone": the order was missed there.
+- **The GDCC programs, robot and p_chal** (2026-11-30; were NEEDS-OTHER,
+  "needs GDCC's shell"). Now rows: GDCC's held objects and command
+  files served from row gdcc's archive beside each program's files
+  (OURS). The held GDCC is v3.0 (gdcc README:19-22, Apr 1993); p_chal
+  names itself a v2.5 program. robot (INSTALL:3-6: set up GDCC, compile
+  the three `.gdcc` files; no query documented): GDCC's translator
+  compiles in GDCC's window, in `det.gdcc` at the 150M budget (BUDGET,
+  undetermined; at best RUNS-NO-ORACLE). p_chal, as INSTALL:5-6 says,
+  with its own `shell.com` (GDCC loaded from `>sys>user>ksatoh>gdcc`):
+  the take loads shell, alg and parser, compiles `copy.kl1`, starts
+  `gdcc:go(at(0,0),mouse,..) &` and ends `rmonitor &` (:26); the model
+  then refuses `processor_profile` (22:FC, `inst_tab.kl1` 364-369; its
+  callers are PIMOS's profiler, `server/profiler/process.kl1` 160, and
+  `rmonitor`'s processor meter reads the profiling node,
+  `debugger/paragraph/processor/rmonitorio.kl1` 28-42: INFERENCE that
+  `rmonitor &` asks it). A new model stop, not built: a performance
+  display, not the application. Probes behind it (OBSERVED, not rows):
+  with the lines typed out and `rmonitor` left off, GDCC's window
+  asks FEP 124 and 120 (`set_position`, `set_size`: the window placed
+  by the mouse), which the stand-in lacks; answered normal in a private
+  copy, the window opens and its `#set_mode(go)` raises `Nonexistent
+  package (simplex)`: v3.0's expander registers alg, simplex and bool
+  (`Shell/expander.kl1` 18), and p_chal's `shell.com` defines and loads
+  no simplex. The version gap is the block for p_chal as shipped. The
+  second try `p_chal_gdcc3` (OURS) installs GDCC v3.0 as row gdcc does
+  (its `gdcc.init` and `compile.param`: p_chal's `$USER_POOL$` has no
+  `solver_bool`, and with it `pchal.gdcc` fails `No solver registered
+  for bool`, OBSERVED) and takes p_chal's `gdcc.com` in GDCC's window:
+  `pchal.gdcc` (1,113,718 reductions; README:66 prints 1,752,444 on the
+  PSI) and `gear.gdcc` compile, and README:93-97's query in v3.0's form
+  (alloc a goal of the query, gdcc `Manual.tex` 571-574, 721-722; the
+  printed `alg# alloc(..)` fails in `alg::solver:std_con/4`, OBSERVED)
+  meets the model's refusal of a built-in exception,
+  `set_vector_element` out of range or on a non-vector (not
+  separated: the model's, or the v2.5 program on v3.0).
 - **`clause_info`** (dpool; done 2026-11-28 on both models,
   `ref_ifs_stops.py`): 23:1B c24, one cell (`library/assembler/
   inst_tab.kl1` 29, `klb_opr.kl1` 50-54; in `dpool.sav` each of its 387
@@ -585,8 +636,9 @@ What each is:
   stub there changes every checkpoint. A model-only way exists:
   stubs for the 22:CE/22:CF family placed in the unused cells between
   the code area (18,584 cells) and the heap (0x8000), which the
-  collector already treats as static (`pimm_gc.where`) and no
-  checkpoint holds. It is an owner decision which (section 9); not
+  collector already treats as static (`pimm_gc.where`) and the prompt
+  checkpoint holds none of (no memory word between them, OBSERVED
+  2026-11-30; other saved machines not checked). It is an owner decision which (section 9); not
   done here.
 - **ldlib's `misc.kl1` syntax error** (ldlib, ldlib+alt; separated
   2026-11-28, the archive's): `src/util/misc.kl1`:10 is `1w%----...`,
@@ -1047,14 +1099,15 @@ checkpoint.
 `--check` (in `run_tests.sh`) makes these, in its own process, against
 the committed summary; each must be reported for exactly the rows
 named. OBSERVED 2026-11-28, against the summary after the fourth
-partial rerun (the stop rows are the first row with a model stop, or
-with a float stop when none is left, now mmi: no row has a model stop
-since the fourth rerun):
+partial rerun and the GDCC programs' rows (the stop rows are the first
+row with a model stop, or with a float stop when none is left: now
+p_chal; between the fourth rerun and those rows no row had a model stop
+and it was mmi, OBSERVED with the same reports):
 
 | Injection | Reported |
 |---|---|
-| mmi's stop removed (`nothing left to run`) | mmi |
-| mmi's stop made a float stop (and classified `float:`) | mmi |
+| p_chal's stop removed (`nothing left to run`) | p_chal |
+| p_chal's stop made a float stop (and classified `float:`) | p_chal |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
 | ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, pmonitor |
@@ -1126,7 +1179,8 @@ rows cite.
   no null-vector case in its unify): no lockstep reaches them.
 - **Owner decision: the float wait.** A float built-in waiting on an
   unbound input (mmi, mssd; rank 1) needs a stub: either model-only
-  stubs in the unused cells below the heap (no checkpoint holds them;
+  stubs in the unused cells below the heap (the prompt checkpoint
+  holds none of them;
   the Bluespec hex unchanged) or a revision of `asm/pimm_stubs.py`'s
   fixed table (every checkpoint and the core's hex rebuilt). Not done.
 - **Owner decision: a mended file.** `ldlib_mended` is the only row that
@@ -1143,12 +1197,20 @@ rows cite.
 - The multi-PE five (mgtp_n, mmi, H9-07, multialign, and dpool, whose
   benchmark asks for nodes 1 and 2) run on one PE now
   (their `@node` goals made here); on the multi-PE model (`pimm_pe.py`),
-  whose agent owns that code, they are still to be run as placed.
+  whose agent owns that code, they are still to be run as placed. A
+  packed `@node` goal of more than 11 arguments (mmi's) whose node is
+  bound to another PE is thrown spread through `pimm_pe.throw`, which
+  takes any number of arguments; not run (`ref_ifs_stops.py` binds the
+  node to 0 on a one-PE System).
 - mgtp's reduction count (R9's open item).
 - GDCC: separated 2026-11-28, the runner typed into the wrong window
-  (section 4); the query now runs (RUNS-DIFFERS by `^` for `**`). robot
-  and p_chal, GDCC programs, could be rows typing into GDCC's window;
-  not written.
+  (section 4); the query now runs (RUNS-DIFFERS: `^` for `**`, and
+  the two answers in the other order). robot and p_chal are rows since
+  2026-11-30 (section 4): p_chal as shipped is a GDCC v2.5 program and
+  the held GDCC is v3.0 (no simplex package in its `shell.com`); its
+  stops `processor_profile` (rmonitor) and, on v3.0,
+  `set_vector_element`'s exception are the model's and not built; the
+  FEP's 120 and 124 (a window placed by the mouse) are not served.
 - cohlex: separated (section 4): the runner's directory service had no
   root; the model's own refusal of the failure is gone too.
 - The runner's directory services are INFERENCE in form: what a PSI's

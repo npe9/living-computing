@@ -89,8 +89,9 @@ PINNED = {
     'mssd': ('NEEDS-OTHER', 'float: b_floating_point_multiply waiting on an unbound input '),
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
-    'robot': ('NEEDS-OTHER', 'other: GDCC source only '),
-    'p_chal': ('NEEDS-OTHER', 'other: GDCC v2.5 programs '),
+    'robot': ('BUDGET', 'budget'),
+    'p_chal': ('STOPS', 'model: processor_profile at N'),
+    'p_chal_gdcc3': ('STOPS', 'model: built-in exception: set_vector_element'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
     'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
 }
@@ -474,12 +475,63 @@ def define_rows(row0, archive):
     row('qxt_motif', no=83, archive='exper-apps/pimos/qxt_motif.tar.Z',
         static=('NEEDS-OTHER', 'other: Quixote Ver.III (quixote.sav, not held) and its UNIX '
                 'client (INSTALL:33-64)'))
+    # The GDCC programs (2026-11-30): GDCC itself is row gdcc's archive,
+    # its held objects and command files served beside the program's
+    # files (a serve entry's third element, the archive).  The held GDCC
+    # is v3.0 (gdcc README:19-22, "Apr 30, 1993: GDCC v3.0 release.
+    # Revision of Shell, Compiler and Algebraic constraint solvers").
+    # robot: INSTALL:3-6 "set up GDCC ... compile three source files";
+    # typed in GDCC's window as row gdcc opens it, the three in one
+    # compile (OURS); no query is documented
     row('robot', no=16, archive='kbms-clp/pimos/robot.tar.Z',
-        static=('NEEDS-OTHER', 'other: GDCC source only (3 .gdcc files, no .kl1); needs '
-                'GDCC\'s shell and alg solver (row gdcc) and its save file not shipped'))
+        doc='INSTALL:3-6',
+        serve=[(r'^[a-z_]+\.sav$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^gdcc\.(init|com)$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^compile\.param$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^[a-z]+\.gdcc$', None)],
+        typed=['take("gdcc.init")',
+               '{WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).'],
+        budget=150_000_000)
+    # p_chal: INSTALL:5-6, GDCC invoked with its shell.com, which loads
+    # GDCC from >sys>user>ksatoh>gdcc (shell.com:12-22: shell, alg and
+    # parser, the held ones served there with p_chal's copy.kl1) and
+    # opens GDCC's window with p_chal's gdcc.com (it compiles pchal.gdcc,
+    # gdcc.com:17); then README:69-118's gear session in that window.
+    # Its shell.com ends `rmonitor &` (:26)
+    _pchal_q = ['{WINDOW}compile("gear.gdcc").', '{WINDOW}# use(alg).']
+    _pchal_v = 'R1,R2,R3,R4,R5,R6,R7,R8,X1,X2'
+    _pchal_p = [('R1 = 3', 'README:98'), ('R6 = (16/5)', 'README:103'), ('X2 = 4', 'README:107')]
     row('p_chal', no=17, archive='kbms-clp/pimos/p-chal.tar.Z',
-        static=('NEEDS-OTHER', 'other: GDCC v2.5 programs (pchal.gdcc); needs GDCC\'s '
-                'shell (row gdcc), loads from >sys>user>ksatoh>gdcc (shell.com:12-19)'))
+        doc='INSTALL:5-6; README:26-118',
+        serve=[(r'^(pchal|gear|meeting)\.gdcc$', None), (r'^(gdcc|shell)\.com$', None),
+               (r'^compile\.param$', None),
+               (r'^copy\.kl1$', '>sys>user>ksatoh>gdcc>'),
+               (r'^(shell|alg|parser|bool)\.sav$', '>sys>user>ksatoh>gdcc>', 'kbms-clp/pimos/gdcc.tar.gz')],
+        typed=['take("shell.com")'] + _pchal_q +
+              ['{WINDOW}alg# alloc(100,%s).' % _pchal_v,
+               '{WINDOW}gear: gear(16,%s).' % _pchal_v],
+        printed=_pchal_p,
+        budget=150_000_000)
+    # p_chal on the held GDCC v3.0 (OURS, a second try): README's
+    # session is GDCC v2.5's (its package list, gdcc.com's register of
+    # bool, `alg# alloc(..)`).  Installed as row gdcc installs it
+    # (gdcc.init: simplex and bool loaded too; its compile.param, whose
+    # $USER_POOL$ names solver_bool: p_chal's names alg and simplex only,
+    # and pchal.gdcc then fails `No solver registered for bool`,
+    # OBSERVED 2026-11-30), p_chal's gdcc.com taken in GDCC's window, and
+    # the query in v3.0's form, alloc a goal of the query (gdcc
+    # Manual.tex 571-574, 721-722; `alg# alloc(..)` fails in the alg
+    # solver's std_con/4, OBSERVED)
+    row('p_chal_gdcc3', alt_of='p_chal', no=17, archive='kbms-clp/pimos/p-chal.tar.Z',
+        doc='README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22)',
+        serve=[(r'^(pchal|gear|meeting)\.gdcc$', None), (r'^gdcc\.com$', None),
+               (r'^[a-z_]+\.sav$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^(gdcc\.init|compile\.param)$', None, 'kbms-clp/pimos/gdcc.tar.gz')],
+        typed=['take("gdcc.init")'] + _pchal_q +
+              ['{WINDOW}alloc(100,%s), gear:gear(16,%s).' % (_pchal_v, _pchal_v)],
+        printed=_pchal_p,
+        note='GDCC v3.0 as row gdcc installs it, p_chal\'s gdcc.com in its window (OURS)',
+        budget=600_000_000)
     row('pax', no=39, archive='natural-lang/pimos/pax.tar.Z',
         static=('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), '
                 'run in the SIMPOS debugger (README:23-25); no translated grammar is shipped'))

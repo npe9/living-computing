@@ -1023,6 +1023,73 @@
 "window": "\n...\ned\n\"work:: pe_server\" Loaded\n\"work:: calset\" Loaded\n\"work:: deep_super\" Loaded\n\"work:: lmtTBL\" Loaded\n\"work:: sim_init\" Loaded\n\"work:: sis_filter\" Loaded\n\"work:: qcbp\" Loaded\n\"work:: sis_super\" Loaded\n\"work:: calc_qual\" Loaded\n\"work:: symbolizer\" Loaded\n\"work:: sequ_util\" Loaded\n\"work:: sequ_pid\" Loaded\n\"work:: sequ_pub\" Loaded\n\"work:: sim_constraint\" Loaded\n\"work:: deep_forward\" Loaded\n\"work:: deep_backward\" Loaded\n\"work:: lup_quality\" Loaded\n\"work:: sequ_p4\" Loaded\n\"work:: sim_rule\" Loaded\n\"work:: deep_model\" Loaded\n\"work:: deep_init\" Loaded\n\"work:: sequ_p2\" Loaded\n\"work:: sim_start\" Loaded\n\"work:: sequ_pre\" Loaded\n\"work:: util\" Loaded\n\"work:: sequ_c\" Loaded\n\"work:: utility\" Loaded\n\"work:: sequ_symbol\" Loaded\n\"work:: sequ_post\" Loaded\n\"work:: diag_init\" Loaded\n\"work:: deep_utility\" Loaded\n\"work:: sim_check\" Loaded\n\"work:: sequ_main\" Loaded\n\"work:: bipar\" Loaded\n\"work:: demand_super\" Loaded\n\"work:: func\" Loaded\n\"work:: diag_data\" Loaded\n\"work:: sequ_init\" Loaded\n\"work:: search\" Loaded\n\"work:: sis_init\" Loaded\n\"work:: sim_super\" Loaded\n\"work:: inf_env\" Loaded\n\"work:: sequ_pesvr\" Loaded\n\"work:: diag_super\" Loaded\n\"work:: sequ_super\" Loaded\n\"work:: main\" Updated\n\"work:: sequ_action\" Loaded\n\"work:: io\" Loaded\n\"work:: offline\" Loaded\nLoad Succeeded\n\n[12] Load File : PSI::>sys>user>pmpsi>rf.exe.1\n\"work:: dp_block_iterative_1\" Loaded\n\"work:: remove_allgap_c\" Loaded\n\"work:: dp_iterative_1\" Loaded\n\"work:: dp_new\" Loaded\n\"work:: paircost\" Loaded\n\"work:: iterative_1\" Loaded\n\"work:: remove_allgap\" Loaded\n\"work:: output_barton\" Loaded\n\"work:: dp_2d_paircost\" Loaded\n\"work:: alignment_barton_cluster\" Loaded\n\"work:: check_outgap\" Loaded\n\"work:: cp\" Loaded\n\"work:: vector_paircost_4\" Loaded\n\"work:: dayhoff\" Loaded\n\"work:: energy_table\" Loaded\n\"work:: new_align\" Loaded\n\"work:: cluster_block\" Loaded\n\"work:: vector_paircost_first\" Loaded\n\"work:: energy\" Loaded\n\"work:: outgap\" Loaded\n\"work:: rechange_outgap\" Loaded\n\"work:: vector_gapcost_4_A\" Loaded\n\"work:: dp_tree_based\" Loaded\n\"work:: output_barton_c\" Loaded\n\"work:: dp_tree_iterative_1\" Loaded\n\"work:: vector_gapcost_4_B\" Loaded\n\"work:: dp_block_based\" Loaded\n\"work:: dp_aligned_list3_new\" Loaded\nLoad Succeeded\n\n[13] Load File : PSI::>sys>user>pmpsi>pia_s2.exe.1\n\"work:: remove_allgap\" Updated\n\"work:: check_outgap\" Updated\n\"work:: cp\" Updated\n\"work:: file_out\" Loaded\n\"work:: vector_paircost_4\" Updated\n\"work:: dayhoff\" Updated\n\"work:: pia_s2\" Loaded\n\"work:: vector_paircost_first\" Updated\n\"work:: energy\" Updated\n\"work:: outgap\" Updated\n\"work:: rechange_outgap\" Updated\n\"work:: vector_gapcost_4_A\" Updated\n\"work:: vector_gapcost_4_B\" Updated\n\"work:: dp_aligned_list3_new\" Updated\nLoad Succeeded\n\n[14] Load File : PSI::>sys>user>pmpsi>tpia_s2.exe.1\n\"work:: paircost\" Updated\n\"work:: munson_new_2_new_barton\" Loaded\n\"work:: rechange_outgap_v\" Loaded\n\"work:: remove_allgap\" Updated\n\"work:: output_barton\" Updated\n\"work:: dp_2d_paircost\" Updated\n\"work:: alignment_barton_cluster\" Updated\n\"work:: check_outgap\" Updated\n\"work:: cp\" Updated\n\"work:: file_out\" Updated\n\"work:: vector_paircost_4\" Updated\n\"work:: dayhoff\" Updated\n\"work:: vector_paircost_first\" Updated\n\"work:: tpia_s2\" Loaded\n\"work:: energy\" Updated\n\"work:: check_outgap_v\" Loaded\n\"work:: outgap\" Updated\n\"work:: rechange_outgap\" Updated\n\"work:: vector_gapcost_4_A\" Updated\n\"work:: vector_gapcost_4_B\" Updated\n\"work:: dp_aligned_list3_new\" Updated\nLoad Succeeded\n\n[15] Load File : PSI::>sys>user>pmpsi>mdllibrary.exe.1\n\"work:: example1\" Loaded\n\"work:: example3\" Loaded\n\"work:: example2\" Loaded\nLoad Succeeded\n\n[16] Load File : PSI::>sys>user>pmpsi>mendel.exe.1\n\"work:: decomp\" Loaded\n\"work:: fmnet\" Loaded\n\"work:: common\" Loaded\n\"work:: interface\" Loaded\n\"work:: scc\" Loaded\n\"work:: mendel\" Loaded\n\"work:: prim\" Loaded\n\"work:: graph\" Loaded\n\"work:: mlib\" Loaded\n\"work:: net\" Loaded\n\"work:: execute_main\" Loaded\n\"work:: tableau_main\" Loaded\n\"work:: esp_utility\" Loaded\n\"work:: fmparts\" Loaded\n\"work:: mendel_package\" Loaded\n\"work:: mdl_compiler\" Loaded\nLoad Succeeded\n\n[17] ",
 "written": {}
 },
+"p_chal": {
+"errors": [],
+"instructions": 32545916,
+"loads": [
+[
+">sys>user>ksatoh>gdcc>shell.sav",
+"Load Succeeded"
+],
+[
+">sys>user>ksatoh>gdcc>alg.sav",
+"Load Succeeded"
+],
+[
+">sys>user>ksatoh>gdcc>parser.sav",
+"Load Succeeded"
+]
+],
+"name": "p_chal",
+"stop": "refused: processor_profile at 78474928",
+"typed": [
+"setenv task:package=work",
+"take(\"shell.com\")",
+"{WINDOW}compile(\"gear.gdcc\").",
+"{WINDOW}# use(alg).",
+"{WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).",
+"{WINDOW}gear: gear(16,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2)."
+],
+"window": "\n...\n The value of task: package is work . \nShell>>  The value of task: package is gdcc . \nLoad File : PSI::>sys>user>ksatoh>gdcc>shell.sav.1\n\"gdcc:: trans_block\" Loaded\n\"gdcc:: set\" Loaded\n\"gdcc:: expander_sub\" Loaded\n\"gdcc:: ground_term\" Updated\n\"gdcc:: expander_commands\" Loaded\n\"gdcc:: var\" Loaded\n\"gdcc:: query\" Loaded\n\"gdcc:: exp_cs\" Loaded\n\"gdcc:: wconvert\" Loaded\n\"gdcc:: pe_spec\" Loaded\n\"gdcc:: rule_project\" Loaded\n\"gdcc:: gdcc_expander\" Loaded\n\"gdcc:: gdcc\" Loaded\n\"gdcc:: override_pool\" Loaded\n\"gdcc:: expand_options\" Loaded\n\"gdcc:: gdcc_mac\" Loaded\n\"gdcc:: list\" Loaded\n\"gdcc:: expand_utility\" Loaded\n\"gdcc:: gdcc_expander_main\" Loaded\n\"gdcc:: convert\" Updated\n\"gdcc:: std_block\" Loaded\nLoad Succeeded\n\"gdcc:: trans_block\" Updated\n\"gdcc:: set\" Updated\n\"gdcc:: expander_sub\" Updated\n\"gdcc:: ground_term\" Updated\n\"gdcc:: expander_commands\" Updated\n\"gdcc:: var\" Updated\n\"gdcc:: query\" Updated\n\"gdcc:: exp_cs\" Updated\n\"gdcc:: wconvert\" Updated\n\"gdcc:: pe_spec\" Updated\n\"gdcc:: rule_project\" Updated\n\"gdcc:: gdcc_expander\" Updated\n\"gdcc:: gdcc\" Updated\n\"gdcc:: override_pool\" Updated\n\"gdcc:: expand_options\" Updated\n\"gdcc:: gdcc_mac\" Updated\n\"gdcc:: list\" Updated\n\"gdcc:: expand_utility\" Updated\n\"gdcc:: gdcc_expander_main\" Updated\n\"gdcc:: convert\" Updated\n\"gdcc:: std_block\" Updated\nRelink Succeeded\n The value of task: package is alg . \nLoad File : PSI::>sys>user>ksatoh>gdcc>alg.sav.1\n\"alg:: mole\" Loaded\n\"alg:: find\" Loaded\n\"alg:: for_debug\" Loaded\n\"alg:: std_con\" Loaded\n\"alg:: solver\" Loaded\n\"alg:: wombat\" Loaded\n\"alg:: poly_filter\" Loaded\n\"alg:: poly\" Loaded\n\"alg:: criteria\" Loaded\n\"alg:: ask_daemon\" Loaded\n\"alg:: pe_spec\" Updated\n\"alg:: rule_project\" Updated\n\"alg:: interface\" Loaded\n\"alg:: maze\" Loaded\n\"alg:: otter\" Loaded\n\"alg:: rule_db\" Loaded\n\"alg:: platypus\" Loaded\n\"alg:: rewrite\" Loaded\nLoad Succeeded\n The value of task: package is parser . \nLoad File : PSI::>sys>user>ksatoh>gdcc>parser.sav.1\n\"parser:: reader\" Loaded\n\"parser:: variable\" Updated\n\"parser:: kl1cmp_wrap\" Updated\n\"parser:: transform\" Loaded\n\"parser:: var_util\" Loaded\n\"parser:: parms\" Loaded\n\"parser:: analyze\" Loaded\n\"parser:: translator\" Loaded\n\"parser:: output\" Loaded\n\"parser:: normalize\" Loaded\nLoad Succeeded\n The value of task: package is gdcc . \n** KL1 Compiler **\nParameter File : \"PSI::>sys>user>pmpsi>compile.param.1\"\n\nCompile File : PSI::>sys>user>ksatoh>gdcc>copy.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[copy.kl1@0] Compile Module : copy\n=>  :- module copy .\nCompile Succeeded : copy\n\n\"gdcc:: copy\" Updated\nTotal Number of Warning : 1\nCompilation Time = 248 [MSEC]\n  9 --> running gdcc: go(at(0,0),mouse,\"font:kanji_28.font\") \n  8 --> running compile(\">sys>user>ksatoh>gdc?? \") \n",
+"written": {}
+},
+"p_chal_gdcc3": {
+"errors": [],
+"instructions": 73135054,
+"loads": [
+[
+"shell.sav",
+"Load Succeeded"
+],
+[
+"alg.sav",
+"Load Succeeded"
+],
+[
+"simplex_if.sav",
+"Load Succeeded"
+],
+[
+"bool.sav",
+"Load Succeeded"
+],
+[
+"parser.sav",
+"Load Succeeded"
+]
+],
+"name": "p_chal_gdcc3",
+"stop": "refused: built-in exception: set_vector_element",
+"typed": [
+"setenv task:package=work",
+"take(\"gdcc.init\")",
+"{WINDOW}compile(\"gear.gdcc\").",
+"{WINDOW}# use(alg).",
+"{WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2)."
+],
+"window": "\n...\n The value of task: package is work . \nShell>>  The value of task: package is gdcc . \nLoad File : PSI::>sys>user>pmpsi>shell.sav.1\n\"gdcc:: set\" Loaded\n\"gdcc:: expander_sub\" Loaded\n\"gdcc:: expander_commands\" Loaded\n\"gdcc:: ground_term\" Updated\n\"gdcc:: exp_cs\" Loaded\n\"gdcc:: var\" Loaded\n\"gdcc:: query\" Loaded\n\"gdcc:: wconvert\" Loaded\n\"gdcc:: pe_spec\" Loaded\n\"gdcc:: rule_project\" Loaded\n\"gdcc:: gdcc_expander\" Loaded\n\"gdcc:: gdcc\" Loaded\n\"gdcc:: override_pool\" Loaded\n\"gdcc:: expand_options\" Loaded\n\"gdcc:: gdcc_mac\" Loaded\n\"gdcc:: expand_utility\" Loaded\n\"gdcc:: list\" Loaded\n\"gdcc:: gdcc_expander_main\" Loaded\n\"gdcc:: std_block\" Loaded\n\"gdcc:: trans_block\" Loaded\n\"gdcc:: convert\" Updated\nLoad Succeeded\n The value of task: package is alg . \nLoad File : PSI::>sys>user>pmpsi>alg.sav.1\n\"alg:: mole\" Loaded\n\"alg:: find\" Loaded\n\"alg:: std_con\" Loaded\n\"alg:: solver\" Loaded\n\"alg:: for_debug\" Loaded\n\"alg:: wombat\" Loaded\n\"alg:: poly_filter\" Loaded\n\"alg:: poly\" Loaded\n\"alg:: criteria\" Loaded\n\"alg:: ask_daemon\" Loaded\n\"alg:: pe_spec\" Updated\n\"alg:: rule_project\" Updated\n\"alg:: interface\" Loaded\n\"alg:: maze\" Loaded\n\"alg:: otter\" Loaded\n\"alg:: rule_db\" Loaded\n\"alg:: platypus\" Loaded\n\"alg:: rewrite\" Loaded\nLoad Succeeded\n The value of task: package is simplex . \nLoad File : PSI::>sys>user>pmpsi>simplex_if.sav.1\n\"simplex:: std_con\" Loaded\n\"simplex:: solver\" Loaded\n\"simplex:: std\" Loaded\n\"simplex:: ground_term\" Updated\n\"simplex:: var\" Updated\n\"simplex:: smp_util\" Loaded\n\"simplex:: poly_filter1\" Loaded\n\"simplex:: poly\" Loaded\n\"simplex:: rule_project1\" Loaded\n\"simplex:: smplx_if\" Loaded\n\"simplex:: simplex\" Loaded\n\"simplex:: contents\" Loaded\n\"simplex:: defns\" Loaded\n\"simplex:: list\" Updated\n\"simplex:: smplx\" Loaded\nLoad Succeeded\n The value of task: package is bool . \nLoad File : PSI::>sys>user>pmpsi>bool.sav.1\n\"bool:: solver\" Loaded\n\"bool:: bool\" Loaded\n\"bool:: bool_if\" Loaded\nLoad Succeeded\n The value of task: package is parser . \nLoad File : PSI::>sys>user>pmpsi>parser.sav.1\n\"parser:: reader\" Loaded\n\"parser:: variable\" Updated\n\"parser:: var_util\" Loaded\n\"parser:: kl1cmp_wrap\" Updated\n\"parser:: transform\" Loaded\n\"parser:: parms\" Loaded\n\"parser:: analyze\" Loaded\n\"parser:: translator\" Loaded\n\"parser:: output\" Loaded\n\"parser:: normalize\" Loaded\nLoad Succeeded\n The value of task: package is gdcc . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : gdcc\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] change_macro(gdcc:: gdcc_expander) .\n [pimos] => [gdcc:: gdcc_expander]\n\n[2]  # set_mode(go) .\n\n[3] default_package gdcc .\n\n[4] display_variables(no) .\n\n[5] remember .\n\n[6]  # register(alg,alg) .\n\n[7]  # register(bool,bool) .\n\n[8] statistics .\n 1295 reductions\n 12 msec\n\n[9] compile\"pchal.gdcc\" .\n** KL1 Compiler **\nParameter File : \"PSI::>sys>user>pmpsi>compile.param.1\"\n\nCompile File : PSI::>sys>user>pmpsi>pchal.gdcc.1\n*** Translating module pchal ***\n*** Analyzing ***\n*** Normalizing ***\n*** Transforming ***\n*** Output ***\n[pchal.gdcc] Compile Module : pchal\nCompile Succeeded : pchal\n\n\"gdcc:: pchal\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 3049 [MSEC]\n 1113718 reductions\n 3062 msec\n\n % End of take ( PSI::>sys>user>pmpsi>gdcc.com.1 ) %\n\n[10] ** KL1 Compiler **\nParameter File : \"PSI::>sys>user>pmpsi>compile.param.1\"\n\nCompile File : PSI::>sys>user>pmpsi>gear.gdcc.1\n*** Translating module gear ***\n*** Analyzing ***\n*** Normalizing ***\n*** Transforming ***\n*** Output ***\n[gear.gdcc] Compile Module : gear\nCompile Succeeded : gear\n\n\"gdcc:: gear\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 581 [MSEC]\n 208025 reductions\n 595 msec\n\n[11]  4 reductions\n 0 msec\n\n[12] ",
+"written": {}
+},
 "pmonitor": {
 "errors": [
 "!ERROR! unable to open file : chart_ctl"
@@ -1066,6 +1133,41 @@
 "andor_top:go([\"compute.ar2\",\"cycle.ar2\"])."
 ],
 "window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>utandor.kl1.1\n[utandor.kl1@0] Compile Module : utandor\n=>  :- module utandor .\nCompile Succeeded : utandor\n\nCompile File : PSI::>sys>user>pmpsi>top.kl1.1\n[top.kl1@0] Compile Module : andor_top\n=>  :- module andor_top .\n",
+"written": {}
+},
+"robot": {
+"errors": [],
+"instructions": 150000001,
+"loads": [
+[
+"shell.sav",
+"Load Succeeded"
+],
+[
+"alg.sav",
+"Load Succeeded"
+],
+[
+"simplex_if.sav",
+"Load Succeeded"
+],
+[
+"bool.sav",
+"Load Succeeded"
+],
+[
+"parser.sav",
+"Load Succeeded"
+]
+],
+"name": "robot",
+"stop": "BUDGET: budget of 150000000 instructions spent",
+"typed": [
+"setenv task:package=work",
+"take(\"gdcc.init\")",
+"{WINDOW}compile([\"kinematics.gdcc\",\"statics.gdcc\",\"det.gdcc\"])."
+],
+"window": "\n...\n The value of task: package is work . \nShell>>  The value of task: package is gdcc . \nLoad File : PSI::>sys>user>pmpsi>shell.sav.1\n\"gdcc:: set\" Loaded\n\"gdcc:: expander_sub\" Loaded\n\"gdcc:: expander_commands\" Loaded\n\"gdcc:: ground_term\" Updated\n\"gdcc:: exp_cs\" Loaded\n\"gdcc:: var\" Loaded\n\"gdcc:: query\" Loaded\n\"gdcc:: wconvert\" Loaded\n\"gdcc:: pe_spec\" Loaded\n\"gdcc:: rule_project\" Loaded\n\"gdcc:: gdcc_expander\" Loaded\n\"gdcc:: gdcc\" Loaded\n\"gdcc:: override_pool\" Loaded\n\"gdcc:: expand_options\" Loaded\n\"gdcc:: gdcc_mac\" Loaded\n\"gdcc:: expand_utility\" Loaded\n\"gdcc:: list\" Loaded\n\"gdcc:: gdcc_expander_main\" Loaded\n\"gdcc:: std_block\" Loaded\n\"gdcc:: trans_block\" Loaded\n\"gdcc:: convert\" Updated\nLoad Succeeded\n The value of task: package is alg . \nLoad File : PSI::>sys>user>pmpsi>alg.sav.1\n\"alg:: mole\" Loaded\n\"alg:: find\" Loaded\n\"alg:: std_con\" Loaded\n\"alg:: solver\" Loaded\n\"alg:: for_debug\" Loaded\n\"alg:: wombat\" Loaded\n\"alg:: poly_filter\" Loaded\n\"alg:: poly\" Loaded\n\"alg:: criteria\" Loaded\n\"alg:: ask_daemon\" Loaded\n\"alg:: pe_spec\" Updated\n\"alg:: rule_project\" Updated\n\"alg:: interface\" Loaded\n\"alg:: maze\" Loaded\n\"alg:: otter\" Loaded\n\"alg:: rule_db\" Loaded\n\"alg:: platypus\" Loaded\n\"alg:: rewrite\" Loaded\nLoad Succeeded\n The value of task: package is simplex . \nLoad File : PSI::>sys>user>pmpsi>simplex_if.sav.1\n\"simplex:: std_con\" Loaded\n\"simplex:: solver\" Loaded\n\"simplex:: std\" Loaded\n\"simplex:: ground_term\" Updated\n\"simplex:: var\" Updated\n\"simplex:: smp_util\" Loaded\n\"simplex:: poly_filter1\" Loaded\n\"simplex:: poly\" Loaded\n\"simplex:: rule_project1\" Loaded\n\"simplex:: smplx_if\" Loaded\n\"simplex:: simplex\" Loaded\n\"simplex:: contents\" Loaded\n\"simplex:: defns\" Loaded\n\"simplex:: list\" Updated\n\"simplex:: smplx\" Loaded\nLoad Succeeded\n The value of task: package is bool . \nLoad File : PSI::>sys>user>pmpsi>bool.sav.1\n\"bool:: solver\" Loaded\n\"bool:: bool\" Loaded\n\"bool:: bool_if\" Loaded\nLoad Succeeded\n The value of task: package is parser . \nLoad File : PSI::>sys>user>pmpsi>parser.sav.1\n\"parser:: reader\" Loaded\n\"parser:: variable\" Updated\n\"parser:: var_util\" Loaded\n\"parser:: kl1cmp_wrap\" Updated\n\"parser:: transform\" Loaded\n\"parser:: parms\" Loaded\n\"parser:: analyze\" Loaded\n\"parser:: translator\" Loaded\n\"parser:: output\" Loaded\n\"parser:: normalize\" Loaded\nLoad Succeeded\n The value of task: package is gdcc . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : gdcc\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] change_macro(gdcc:: gdcc_expander) .\n [pimos] => [gdcc:: gdcc_expander]\n\n[2]  # set_mode(go) .\n\n[3] default_package gdcc .\n\n[4] display_variables(all) .\n\n[5] display_alloc(all) .\n\n[6] display_constraints(all) .\n\n[7]  # use(alg), # register(alg,alg) .\n\n[8] remember .\n\n[9] print_depth 16 .\n\n[10] print_length 128 .\n\n[11] st .\n 1297 reductions\n 12 msec\n\n % End of take ( PSI::>sys>user>pmpsi>gdcc.com.1 ) %\n\n[12] ** KL1 Compiler **\nParameter File : \"PSI::>sys>user>pmpsi>compile.param.1\"\n\nCompile File : PSI::>sys>user>pmpsi>det.gdcc.1\n*** Translating module det ***\n*** Analyzing ***\n*** Normalizing ***\n*** Transforming ***\n*** Output ***\n[det.gdcc] Compile Module : det\n",
 "written": {}
 },
 "rodin": {

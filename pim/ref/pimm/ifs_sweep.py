@@ -956,10 +956,11 @@ def injections(results):
     """INJECTIONS: each a change to the rows or to a result, in this
     process only; each must make table() report exactly the rows named.
     OBSERVED 2026-11-28 against the committed summary after the fourth
-    partial rerun (docs/ifs_apps.md 8; the first row with a model stop,
-    or with a float stop when none is left: mmi):
-      mmi's stop removed                             -> mmi
-      mmi's stop made a float stop                   -> mmi, and
+    partial rerun and the GDCC programs' rows (docs/ifs_apps.md 8; the
+    first row with a model stop, or with a float stop when none is
+    left: p_chal):
+      p_chal's stop removed                          -> p_chal
+      p_chal's stop made a float stop                -> p_chal, and
         classified `float:` (the float branch's own case)
       mgtp's printed value made its own window line
         ('21497 reductions': the match path)         -> mgtp
@@ -985,8 +986,9 @@ def injections(results):
     assert not bad0, bad0
     matches = [n for n, o, _f in base if o == 'RUNS-MATCHES']
     # the first row with a model stop, or with a float stop when none
-    # is left (2026-11-28: dpool's and mmi's model stops gone, mmi's
-    # next a float stop), so that the float case below still runs
+    # is left (2026-11-28 dpool's and mmi's model stops went, and for a
+    # while only float stops were left), so that the float case below
+    # still runs
     stops = [n for n, o, f in base if f.startswith('model: ') and not n.endswith('+alt')] \
         or [n for n, o, f in base if f.startswith('float: ') and not n.endswith('+alt')]
     cases = []
