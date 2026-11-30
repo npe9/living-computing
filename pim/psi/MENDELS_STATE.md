@@ -11,6 +11,6 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 - PIMOS instructions to the stop: 7406240
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)
-- next: drawing any part of a net stops at set_marker_size/4 (marker.esp read_marker/4), then a read_sense/2 polling loop: needs a decision on read_sense/2 under the simulator (psi/README.md "The create step's drives")
-- drive gaps, ranked: set_marker_size/4 (1 seed + the fixed net), directory:delete/4 (2), gett/2 on unreadable text (2; the held callers expect a failure), max_other/3 a slot inside a structure (1)
-- drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8 --shrink (OURS input); the owner's live view: simpos_live.py live --program mendels --pre psi/live_sessions/mendels_create.script --pimos COPY.pkl
+- next: the fixed net (port p1, state s1) is drawn (docs/simpos/screens/mendels_net.png); the drives' one loud stop left is standard_output_file:create/3, MENDELS writing a file (psi/README.md "The marker stop and after")
+- drive gaps, ranked (100 seeds): standard_output_file:create/3 (3); the rest wait for input or polls for a place; gett/2 failures are named in the signature
+- drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8 --shrink (OURS input); the owner's live view: simpos_live.py live --program mendels --pre psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl

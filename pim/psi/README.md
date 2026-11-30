@@ -6800,6 +6800,60 @@ retrieve_item/3, get_mouse_dot_position/3 and `$` INFERENCE.
 
 Open: the four stops above, the marker loop first (it is the drawing).
 
+**The marker stop and after (2026-11-30).** The owner's two decisions
+("Go"), carried out; narrative in the commit messages a29355b3, 222acd96
+and the next.
+
+- read_sense/2 (basic_window.esp, RECONSTRUCTED-FROM-MANUAL TM-125 p18):
+  the next input's data, else `:give_way(#process)` (kl0.py
+  process_give_way, OURS scheduling) and `'$$nil'`; MENDELS's polling
+  loops run as written. No input from the idle hook: stop 'would
+  suspend', signature `polls: ...`.
+- Marker methods (as_markers.esp, INFERENCE): set_marker_size/4,
+  set_marker_position/4, draw_marker/2, erase_marker/2, warp_mouse/3
+  (coordinator.esp, OURS). Not done: a shown marker is not redrawn with
+  its window; the live view does not warp the host pointer.
+- gett/2 on unreadable text FAILS (mendels_simpos.py, INFERENCE from
+  bind_win.esp buffer/2, extern.esp testname/2), the text named in the
+  drive's signature. The login reader still refuses (test
+  test_login_reader_still_loud); tape re-recorded identical, 106 of 106.
+- as_graphics.esp (INFERENCE, drawing OURS): the graphic window's draw_*
+  methods, draw_polygon/5, paint/5, kept and redrawn with the window.
+- wildcard string/4 (mendels_simpos.py, INFERENCE), directory delete/4
+  (simpos_files.py, HELD-SOURCE path_name.esp:116), espc hoist_slots (a
+  slot read inside a structure, setting.esp:273, KNOWN-PLAINTEXT: two
+  kappa2 predicates now exact, kappa2 15,181 -> 15,210 compared, 1,785 ->
+  1,787 exact, paragraph 1,722 -> 1,728 compared, none lost): MENDELS
+  refused 209 -> 193. not_equal/2 is not called; `=\=` stays refused
+  (no witnessed cells).
+
+The fixed net draws (port p1, state s1): docs/simpos/screens/
+mendels_net.png. Live: `python3 tools/simpos_live.py live --program
+mendels --pre psi/live_sessions/mendels_net.script --pimos COPY.pkl`.
+
+Ranked gaps (census, 100 seeds, after the above): standard_output_file
+create/3, MENDELS writing a file (3 seeds; med_util.esp:120); every other
+seed waits for input or polls for a place.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_marker.json`):
+
+| injection | failed |
+|---|---|
+| read_sense_no_give_way | test_in, test_move, test_net, test_or, test_poll, test_seeds |
+| read_sense_blocks_until_event | test_in, test_move, test_poll, test_seeds |
+| give_way_no_hook | test_move, test_net, test_or |
+| warp_mouse_no_move | test_warp_mouse |
+| marker_not_drawn | test_move |
+| gett_refuses_again | test_bad_name, test_gett_fails, test_in, test_or |
+| drawings_not_kept | test_net |
+| arc_negative_angle_kept | test_net |
+| wildcard_matches_all | test_wildcard |
+| slot_hoist_off | test_compiled, test_extern, test_on_kl0, test_package, test_seeds |
+| delete_removed | test_garnet |
+| polygon_removed | test_or |
+| paint_not_drawn | test_or |
+
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 
 `winfb.py` is the Python device layer under the planned SIMPOS window

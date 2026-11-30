@@ -88,6 +88,7 @@ IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind
            "mendel##piping [gett/2 failed on 'in!\\n']")
 OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
 OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!\\n']"
+OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 154084)
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # seed -> (signature, actions given before the stop), 8 actions each
@@ -135,7 +136,10 @@ class Drives(unittest.TestCase):
         self.assertEqual(D.run(IN)[:2], (IN_STOP, 2))
 
     def test_or(self):
-        self.assertEqual(D.run(OR)[:2], (OR_STOP, 4))
+        sig, given, psi = D.run(OR)
+        self.assertEqual((sig, given), (OR_STOP, 4))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), OR_FRAME)
 
     def test_mouse(self):
         self.assertEqual(D.run(MOUSE)[:2], (MOUSE_STOP, 2))
@@ -225,6 +229,40 @@ class StandIns(unittest.TestCase):
         send('putl', s('p1'))
         (got,) = send('gett', K.Var())
         self.assertEqual(K.deref(got[0]), K.Atom('p1'))
+
+    def test_wildcard(self):
+        # :string(#wildcard, Pattern, Strings, ^Matching), mendels_simpos.py
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def match(pat, names):
+            lst = K.NIL
+            for n in reversed(names):
+                lst = K.Cons(s(n), lst)
+            regs = [s(pat), lst, K.Var(), K.ClassRef('simpos##wildcard')]
+            (r,) = [K.resolve(regs[2]) for _ in m.solve_send(regs[3], 'string', regs)]
+            out, t = [], K.deref(r)
+            while isinstance(t, K.Cons):
+                out.append(K.deref(t.args[0]).text)
+                t = K.deref(t.args[1])
+            return out
+        self.assertEqual(match('$e*', ['$e1', 's1', 'x$e', '$e']), ['$e1', '$e'])
+        self.assertEqual(match('sys_*', ['p1', 's1']), [])
+
+    def test_warp_mouse(self):
+        # coordinator.esp warp_mouse/3 moves the coordinator's mouse
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+        K.call_class_method(m, 'simpos##coordinator', 'warp_mouse', [123, 45])
+        co = K.ClassRef('simpos##coordinator')
+        self.assertEqual((m.get_slot(co, 'mouse_x'), m.get_slot(co, 'mouse_y')), (123, 45))
 
     def test_login_reader_still_loud(self):
         # the login files' reader (standard_input_file gett/2, kl0.py

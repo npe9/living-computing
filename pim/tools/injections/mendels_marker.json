@@ -10,79 +10,135 @@
    "name": "read_sense_no_give_way",
    "file": "psi/standin/basic_window.esp",
    "old": ":read_sense(_, '$$nil') :- :give_way(#process);",
-   "new": ":read_sense(_, '$$nil');"
+   "new": ":read_sense(_, '$$nil');",
+   "expect": [
+    "test_in",
+    "test_move",
+    "test_net",
+    "test_or",
+    "test_poll",
+    "test_seeds"
+   ]
   },
   {
    "name": "read_sense_blocks_until_event",
    "file": "psi/standin/basic_window.esp",
    "old": ":read_sense(_, '$$nil') :- :give_way(#process);",
-   "new": ":read_sense(W, Code) :- owner_of_buffer(W, O), :get(O!buffer, {_, Code, _, _, _});"
+   "new": ":read_sense(W, Code) :- owner_of_buffer(W, O), :get(O!buffer, {_, Code, _, _, _});",
+   "expect": [
+    "test_in",
+    "test_move",
+    "test_poll",
+    "test_seeds"
+   ]
   },
   {
    "name": "give_way_no_hook",
    "file": "psi/kl0.py",
    "old": "        puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:",
-   "new": "        puts = None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:"
+   "new": "        puts = None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:",
+   "expect": [
+    "test_move",
+    "test_net",
+    "test_or"
+   ]
   },
   {
    "name": "warp_mouse_no_move",
    "file": "psi/standin/coordinator.esp",
    "old": ":warp_mouse(Class, X, Y) :- Class!mouse_x := X, Class!mouse_y := Y;",
-   "new": ":warp_mouse(Class, X, Y);"
+   "new": ":warp_mouse(Class, X, Y);",
+   "expect": [
+    "test_warp_mouse"
+   ]
   },
   {
    "name": "marker_not_drawn",
    "file": "psi/standin/as_markers.esp",
    "old": ":draw_marker(W, M) :- xored(W, M), M!shown := 1;",
-   "new": ":draw_marker(W, M) :- M!shown := 1;"
+   "new": ":draw_marker(W, M) :- M!shown := 1;",
+   "expect": [
+    "test_move"
+   ]
   },
   {
    "name": "gett_refuses_again",
    "file": "psi/mendels_simpos.py",
    "old": "            m.unread.append((rest, str(e)))\n            return m.fail()",
-   "new": "            raise K.Refusal('simpos', 'standard_io_buffer gett/2: %s' % e)"
+   "new": "            raise K.Refusal('simpos', 'standard_io_buffer gett/2: %s' % e)",
+   "expect": [
+    "test_bad_name",
+    "test_gett_fails",
+    "test_in",
+    "test_or"
+   ]
   },
   {
    "name": "drawings_not_kept",
    "file": "psi/standin/basic_window.esp",
    "old": "drawings(W) :- :drawings_again(W);",
-   "new": "drawings(W);"
+   "new": "drawings(W);",
+   "expect": [
+    "test_net"
+   ]
   },
   {
    "name": "arc_negative_angle_kept",
    "file": "psi/standin/as_graphics.esp",
    "old": "degrees(A, B) :- A < 0, !, B = A + 180 + 180;",
-   "new": "degrees(A, B) :- A < 0, !, B = 0;"
+   "new": "degrees(A, B) :- A < 0, !, B = 0;",
+   "expect": [
+    "test_net"
+   ]
   },
   {
    "name": "wildcard_matches_all",
    "file": "psi/mendels_simpos.py",
    "old": "            if rx.match(e.text):",
-   "new": "            if True:"
+   "new": "            if True:",
+   "expect": [
+    "test_wildcard"
+   ]
   },
   {
    "name": "slot_hoist_off",
    "file": "psi/espc.py",
    "old": "            y = self.hoist_slots(y)\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_compiled",
+    "test_extern",
+    "test_on_kl0",
+    "test_package",
+    "test_seeds"
+   ]
   },
   {
    "name": "delete_removed",
    "file": "psi/simpos_files.py",
    "old": "        (('simpos##directory', 'class', 'delete', 4), class_delete),\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_garnet"
+   ]
   },
   {
    "name": "polygon_removed",
    "file": "psi/standin/as_graphics.esp",
    "old": ":draw_polygon(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,\n        kept(W, [polygon, Ps, Wd, Op]);\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_or"
+   ]
   },
   {
    "name": "paint_not_drawn",
    "file": "psi/standin/as_graphics.esp",
    "old": "shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,\n        :paint_in(P, X + DX, Y + DY, Pt, Op);",
-   "new": "shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !;"
+   "new": "shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !;",
+   "expect": [
+    "test_or"
+   ]
   }
  ]
 }

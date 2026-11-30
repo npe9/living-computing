@@ -1920,10 +1920,12 @@ class ClauseCompiler:
             # first, left to right, into a register the structure's
             # unify_value (pmi 45) then reads, as a structure put with a
             # slot element reads its pre-evaluated register (put_value
-            # above).  INFERENCE: no held cells for a slot inside a
-            # structure got against a bound variable were found; the
-            # meaning, the slot's value, is the ESP manual's (`!` the
-            # slot access, program-e.tex)
+            # above).  KNOWN-PLAINTEXT: with it two kappa2 predicates
+            # compile to their held cells exactly (kappa##pb_manager
+            # create_all_window/1, kappa##kappaBCM_read_object
+            # get_access_type/2; test_espc test_kappa2); the meaning, the
+            # slot's value, is the ESP manual's (`!` the slot access,
+            # program-e.tex)
             y = self.hoist_slots(y)
             rx = self.to_reg(x, scratch=True)
             self.consume(x, rx)

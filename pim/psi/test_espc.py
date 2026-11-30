@@ -743,8 +743,12 @@ class Structure(unittest.TestCase):
         # (MENDELS's create step drives, 2026-11-28; row by row against the
         # equal/2 commit): 1,717 -> 1,722 compared, 281 exact (1 refused
         # row and 4 $or$s of a refused predicate now compared: 3 moves and
-        # environment, 2 other); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1722, 281))
+        # environment, 2 other); no exact row lost.  A slot read inside a
+        # structure (espc hoist_slots, 2026-11-30; row by row against the
+        # hoist off): 1,722 -> 1,728 compared, 281 exact (paragraph##v
+        # init_graph/6 and four *_scale_* refused -> compared, 1 $or$);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1728, 281))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1218,8 +1222,13 @@ end.'''
         # order, 3 other; the $or$s 15 other, 1 each moves, registers,
         # unwitnessed); 17 more source disjunctions; no exact row lost.
         # paragraph 1,717 -> 1,722 compared, 281 exact; utter 649 -> 685
-        # compared, 133 -> 139 exact (qxt##objterm's six)
-        self.assertEqual((c['pred compared'], c['pred exact']), (15181, 1785))
+        # compared, 133 -> 139 exact (qxt##objterm's six).  A slot read
+        # inside a structure (espc hoist_slots, 2026-11-30; row by row
+        # against the hoist off): 15,181 -> 15,210 compared, 1,785 ->
+        # 1,787 exact (kappa##pb_manager create_all_window/1 and
+        # kappa##kappaBCM_read_object get_access_type/2 refused -> exact;
+        # 21 other refused rows and 6 $or$s now compared); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (15210, 1787))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

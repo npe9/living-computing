@@ -1,0 +1,30 @@
+# MENDELS's fixed net, live (psi/mendels_drive.py NET, OURS input;
+# manual.j §5 :338-348; the owner's decisions of 2026-11-30 "Go"):
+# mendels_create.script's start and picks, then port (row 2 of the create
+# menu), named p1, placed at (600, 300); create again, state (row 5),
+# named s1, placed at (800, 300).  While MENDELS reads a place
+# (marker.esp read_marker/4) its marker follows the mouse: each move is
+# an event, and read_sense/2 gives way to it (psi/README.md "The marker
+# stop and after").  Given to `tools/simpos_live.py live --program
+# mendels --pre` the session goes on live with p1 and s1 drawn
+start mendels
+click l 491 29
+quiet
+click l 569 50
+quiet
+click l 589 110
+quiet
+type p1
+key enter
+quiet
+click l 600 300
+quiet
+click l 569 50
+quiet
+click l 589 158
+quiet
+type s1
+key enter
+quiet
+click l 800 300
+quiet
