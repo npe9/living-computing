@@ -6633,6 +6633,11 @@ whole):
 | equal/2 with its operands swapped | test_cells |
 | equal/2 as unification `=` | test_cells, test_on_kl0 |
 | equal/2 removed (refused again) | test_cells, test_compare_name, test_kappa2, test_on_kl0, test_package, test_replay |
+
+(Re-run 2026-11-30, MENDELS's recommended gaps, two patches moved to the
+current espc lines: each injection also fails test_never_bound (its
+`equal(Free,[])` clause, since 2026-11-30) except the operands swap, and
+"removed" also test_divide_cells; nothing lost.)
 | the create click on `clear` ((453, 50)) | test_replay |
 | the create click gated on top_menu_waits | test_replay, test_top_menu_gate |
 | bind_menu_waits always false | test_live_mendels_create, test_replay |
@@ -6911,8 +6916,8 @@ test_io_buffer_putt are new):
 | putl_newline_after | test_mdl, test_output_file |
 | putl_newline_on_empty_file | test_mdl, test_output_file |
 | putt_ascii_codes | test_garnet, test_mdl, test_output_file |
-| putt_comma_always_bracketed | test_garnet, test_io_buffer_putt, test_mdl, test_output_file, test_putt_known_plaintext |
-| putt_comma_never_bracketed | test_io_buffer_putt, test_output_file, test_putt_known_plaintext |
+| putt_comma_always_bracketed | test_garnet, test_io_buffer_putt, test_mdl, test_output_file, test_putt_known_plaintext, test_putt_save (2026-11-30) |
+| putt_comma_never_bracketed | test_io_buffer_putt, test_output_file, test_putt_known_plaintext, test_putt_save (2026-11-30) |
 | putt_symbol_atom_quoted | test_garnet, test_io_buffer_putt, test_mdl, test_output_file |
 | close_writes_nothing | test_garnet, test_mdl, test_output_file |
 
@@ -7010,6 +7015,75 @@ census, test_mendels's package and adapter_off, test_mendels_drive.py):
 | putc_not_stood_in | test_mdl, test_output_file |
 | io_buffer_putt_comma_bracketed | test_io_buffer_putt |
 | functor_symbol_bare | test_adapter_off, test_io_buffer_putt |
+
+(2026-11-30, the round below: never_bound_also_not_identical is dropped,
+`\==` taking the form is now the real behaviour; never_bound_refused's
+patch moved to the NEVER_BOUND_OPS line.)
+
+**MENDELS's recommended gaps (2026-11-30).** The owner's six decisions
+("Do recommended"), each with its evidence class:
+
+| # | change | evidence |
+|---|---|---|
+| 1 | two EMPTY strings of one element type unify (kl0.Machine.unify); `==` keeps the storage rule | INFERENCE from KNOWN-PLAINTEXT: the held mendels/example3.mdl's junk section (junk [""]) has no line for its string, so object_mdl.esp wt_string([""],_) matched a fresh [""] on ICOT's system |
+| 2 | minus(X, Y) is blt 47 X ^Y (espc.BUILTINS, kl0 op_minus, kl0_opcodes.tsv row 47) | the instruction KNOWN-PLAINTEXT (asked for as an inference; a witness turned up): kappa2 ROEDIT.ESP:92-94 `-Length` is kappa##kappaRDO_edit get_substring/4 @97 `47 00 04 00`, @9b `47 00 00 00`; 30 held blt 47 cells, all `47 X R 00`.  Name HELD-SOURCE (cil src/cil_kl0.esp:166,377) and the held microcode's mnemonic MINUS at 147.  The call by name compiling to it INFERENCE; floats INFERENCE |
+| 3 | standard_input_file get/set_parsing_operator/2 (standin/standard_input_file.esp) | OURS body, as standard_io_buffer's; selector USAGE (mdl_ckutil.esp:230-288 from mdl_check.esp:66; window.md §3) |
+| 4 | a never-bound `\==` side is put as a new variable (pmi a1 R R), then blt 65: it succeeds (espc NEVER_BOUND_OPS) | the form KNOWN-PLAINTEXT for `==` (KP_UPTSTR.ESP:95); for `\==` INFERENCE: no held singleton (kappa2, paragraph, utter rows unchanged) |
+| 5 | the held example1-3.save are a second unparse check, read back byte for byte (test_putt_save); esp_reader reads `-N` | KNOWN-PLAINTEXT (MENDELS's own files; `(0,-1)`); they end with no `.`; which predicate wrote them is not located in the held source (their body is data_io.esp save_data/2's), so putt/2 as their writer is INFERENCE from the layout |
+| 6 | standard_io_buffer putl/2 writes the newline BEFORE its line, none on an empty buffer | the layout KNOWN-PLAINTEXT for standard_output_file (the held .mdl); for the buffer INFERENCE.  Every held MENDELS caller resets the buffer before one putl/2 (bind_win.esp:347, esp_device.esp:158,165, extern.esp:717,1236,1438, ...).  The PRINTED example (program-e.tex 6733-6745) still holds |
+
+Results.  MENDELS refused 136 -> 123 (all from minus/2; `\==` moves
+none); kappa2 exact 1,797 -> 1,797 (4 rows move from "held uses an
+unwitnessed opcode" to "other"), paragraph 282, utter 144: no exact row
+lost, by row set.  esp_census rows examds, seqanal, euod, fuzclust and
+cil move with minus/2 (--write).  The tape re-recorded: 106 exchanges,
+identical to psi/mendels_tapes/doc.json byte for byte.
+
+Stops now (test_mendels_drive.py): GARNET runs the garnet command to its
+end (display_data_manager refresh_data/1 compiles) and MENDELS waits in
+bind's read (GARNET_STOP); test_shrink moved to EXTERN, since GARNET's
+first two actions now reach the same wait.  MDL (seed 75 shrunk) writes
+the .mdl (284 bytes, its end example3.mdl's: MDL_HELD_JUNK), passes
+get_parsing_operator/2 and set_mdl_operator/1's pool, and stops in
+gett/4: psi/esp_reader.py has no `;` (or `object`, `dec`, ...), a loud
+refusal.  The next gap there is an operator-aware reader that consults
+the pool.
+
+Not done here: `-X` on a non-constant still refuses in espc.classify
+(espc.py "unary minus on a non-constant"), though the witness above shows
+ICOT compiled it to blt 47.  asm/pu_sysinit.py's mnemonic-table pin moves
+kl0 (161, 131, 53, 64) -> (162, 132, 53, 64) with row 47 (MINUS a hit);
+asm/ was out of this round's scope, so that one-line pin is the lead's.
+
+Ranked gaps (census, `mendels_drive.py census 1 100 8 --shrink`, after
+the above): one loud stop is left, standard_input_file gett/4 on the .mdl
+(1 seed, 75: psi/esp_reader.py without the operator pool, `;` the first
+token it cannot read).  The other 99 seeds end waiting for input or
+polling: piping/2's read (46), system_io in bind (15), bind's read (12,
+GARNET's now among them), e_i_w_controler (8), phase_window (5),
+mendel_main (3), gett/2 failing on OURS names (`in!`, `out?`: 6), and
+one each elsewhere.  No seed stops at one_all_data refresh_data/1 or at
+get_parsing_operator/2 any more.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_recommended.json`; test_espc.py's MendelsMinus,
+MendelsNextGaps, test_kappa2, test_counts, test_census, test_mendels_drive.py,
+test_mendels's io_buffer_printed, package and adapter_off, test_kl0's
+census and StringIdentity, test_esp_census.py):
+
+| injection | failed |
+|---|---|
+| empty_strings_by_storage | test_empty_strings_unify, test_mdl |
+| empty_strings_any_type | test_empty_strings_unify |
+| minus_not_a_builtin | test_garnet, test_mendels_anchor, test_minus_cells, test_minus_values, test_package |
+| minus_no_negation | test_minus_values |
+| minus_float_refused | test_minus_values |
+| never_bound_ne_refused | test_divide_cells, test_never_bound |
+| input_file_no_parsing_operator | test_mdl |
+| reader_no_negative | test_putt_save |
+| buffer_putl_newline_after | test_bad_name, test_gett_fails, test_in, test_io_buffer_printed, test_or |
+
+(9 of 9 caught; the tree byte-identical after, `git status` clean.)
 
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 

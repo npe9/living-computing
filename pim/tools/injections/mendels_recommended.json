@@ -12,55 +12,92 @@
    "name": "empty_strings_by_storage",
    "file": "psi/kl0.py",
    "old": "        if (isinstance(a, Str) and isinstance(b, Str) and a.type == b.type\n                and not a.code_list() and not b.code_list()):\n            return True\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_empty_strings_unify",
+    "test_mdl"
+   ]
   },
   {
    "name": "empty_strings_any_type",
    "file": "psi/kl0.py",
    "old": "        if (isinstance(a, Str) and isinstance(b, Str) and a.type == b.type\n",
-   "new": "        if (isinstance(a, Str) and isinstance(b, Str)\n"
+   "new": "        if (isinstance(a, Str) and isinstance(b, Str)\n",
+   "expect": [
+    "test_empty_strings_unify"
+   ]
   },
   {
    "name": "minus_not_a_builtin",
    "file": "psi/espc.py",
    "old": "    ('minus', 2): ('47', ('in', 'out')),\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_garnet",
+    "test_mendels_anchor",
+    "test_minus_cells",
+    "test_minus_values",
+    "test_package"
+   ]
   },
   {
    "name": "minus_no_negation",
    "file": "psi/kl0.py",
    "old": "            self.x[b] = -self._int(x, 'minus')\n",
-   "new": "            self.x[b] = self._int(x, 'minus')\n"
+   "new": "            self.x[b] = self._int(x, 'minus')\n",
+   "expect": [
+    "test_minus_values"
+   ]
   },
   {
    "name": "minus_float_refused",
    "file": "psi/kl0.py",
    "old": "        if isinstance(x, Flt):\n            self.x[b] = Flt.of(-x.value)\n        else:\n            self.x[b] = -self._int(x, 'minus')\n",
-   "new": "        self.x[b] = -self._int(x, 'minus')\n"
+   "new": "        self.x[b] = -self._int(x, 'minus')\n",
+   "expect": [
+    "test_minus_values"
+   ]
   },
   {
    "name": "never_bound_ne_refused",
    "file": "psi/espc.py",
    "old": "NEVER_BOUND_OPS = ('==', '\\\\==')\n",
-   "new": "NEVER_BOUND_OPS = ('==',)\n"
+   "new": "NEVER_BOUND_OPS = ('==',)\n",
+   "expect": [
+    "test_divide_cells",
+    "test_never_bound"
+   ]
   },
   {
    "name": "input_file_no_parsing_operator",
    "file": "psi/standin/standard_input_file.esp",
    "old": ":get_parsing_operator(In, P) :- In!operators \\== 0, !, P = In!operators;\n:get_parsing_operator(In, P) :- :create(#operator_pool, P), In!operators := P;\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_mdl"
+   ]
   },
   {
    "name": "reader_no_negative",
    "file": "psi/esp_reader.py",
    "old": " | (?P<num>-?\\d+)\n",
-   "new": " | (?P<num>\\d+)\n"
+   "new": " | (?P<num>\\d+)\n",
+   "expect": [
+    "test_putt_save"
+   ]
   },
   {
    "name": "buffer_putl_newline_after",
    "file": "psi/mendels_simpos.py",
    "old": "        set_text(m, b, old + ('\\n' if old else '') + string_arg(m, 0, 'putl/2'))\n",
-   "new": "        set_text(m, b, old + string_arg(m, 0, 'putl/2') + '\\n')\n"
+   "new": "        set_text(m, b, old + string_arg(m, 0, 'putl/2') + '\\n')\n",
+   "expect": [
+    "test_bad_name",
+    "test_gett_fails",
+    "test_in",
+    "test_io_buffer_printed",
+    "test_or"
+   ]
   }
  ]
 }

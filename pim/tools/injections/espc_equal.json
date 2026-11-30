@@ -13,6 +13,7 @@
    "expect": [
     "test_cells",
     "test_compare_name",
+    "test_never_bound",
     "test_on_kl0"
    ]
   },
@@ -32,6 +33,7 @@
    "new": "            return [Goal('unify', left=l, right=r, vars=self.vcount([l, r]))]",
    "expect": [
     "test_cells",
+    "test_never_bound",
     "test_on_kl0"
    ]
   },
@@ -43,7 +45,9 @@
    "expect": [
     "test_cells",
     "test_compare_name",
+    "test_divide_cells",
     "test_kappa2",
+    "test_never_bound",
     "test_on_kl0",
     "test_package",
     "test_replay"

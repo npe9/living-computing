@@ -415,6 +415,9 @@ class EqualBuiltin(unittest.TestCase):
                                          test_kappa2, test_on_kl0,
                                          test_mendels test_package,
                                          test_replay
+    Re-run 2026-11-30 (two patches moved to the current lines): as `\\==`,
+    as `=` and removed each also fail MendelsNextGaps test_never_bound,
+    removed test_divide_cells too (equal(Free,[]) in that class).
     test_kappa2 does not see the opcode: kappa2's equal/2 goals sit in
     `$or$`s that are not exact either way (the row that became exact,
     check_daisuu_operator/1, only calls one)."""
