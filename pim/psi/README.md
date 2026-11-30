@@ -5531,7 +5531,7 @@ the form OURS). **esp_reader.py**: the infix `::` (PIMOS writes
 
 | class | file | methods | labels |
 |---|---|---|---|
-| standard_io_buffer | `standin/standard_io_buffer.esp`, `mendels_simpos.py` | create/2; reset/1, reread/1, putl/2, putt/2, gett/2, getl/2 (models) | PRINTED: create and the ESP manual's Example 3 (program-e.tex 6733-6745); INFERENCE: reset, reread, the end-of-text term, putl's newline; OURS: the writer |
+| standard_io_buffer | `standin/standard_io_buffer.esp`, `mendels_simpos.py` | create/2; reset/1, reread/1, putl/2, putt/2, gett/2, getl/2 (models) | PRINTED: create and the ESP manual's Example 3 (program-e.tex 6733-6745); INFERENCE: reset, reread, the end-of-text term, putl's newline; the writer simpos_files.unparse since 2026-11-30 (layout KNOWN-PLAINTEXT, the held example*.med; rest OURS) |
 | library_utility | `standin/library_utility.esp`, `mendels_simpos.py` | create/2, set_output/2, load/2; get_packages_with_wildcard/3, get_classes/4, get_classes_with_wildcard/5 (models) | HELD-SOURCE: set_output/2 and load/2 (cil ds_bep.esp, a COPY of the class); INTERPOLATED: create/2 and the queries (USAGE) |
 | as_event_handler | `standin/as_event_handler.esp` | get_instance/3 | INTERPOLATED (body OURS) |
 | symbolizer | `mendels_simpos.py` | is_object/2 (model) | INFERENCE |
@@ -6876,7 +6876,7 @@ searched; morphana's `_simpos/` has only a Unix `#standard_out`).
   wrote, are reproduced byte for byte from their read terms: no spaces,
   the comma term bare at the top and bracketed as a list element, the
   `.` bare.  Other atoms quoted, `-N`, `_`: OURS.  standard_io_buffer
-  putt/2 (mendels_simpos.py) is NOT changed to it (open item).
+  putt/2 (mendels_simpos.py) uses it too since 2026-11-30 (below).
 
 What GARNET writes (test_mendels_drive.py GARNET_FILES):
 `>sys>user>MENDELuser>TEMP>$current.med.1`, 28 bytes (14 codes),
@@ -6895,20 +6895,121 @@ unwitnessed opcode, as `=\=`; `==` on an unbound variable), not a
 stand-in.
 
 Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
-tools/injections/mendels_output_file.json`):
+tools/injections/mendels_output_file.json`; re-run after the next gaps
+below, putl's newline now before the line, so putl_no_newline's old
+text, putl_newline_after (the earlier layout) and
+putl_newline_on_empty_file are of that code; test_mdl and
+test_io_buffer_putt are new):
 
 | injection | failed |
 |---|---|
-| create_not_stood_in | test_garnet, test_models_labelled, test_output_file |
+| create_not_stood_in | test_garnet, test_mdl, test_models_labelled, test_output_file |
 | create_same_version | test_output_file |
 | create_missing_parent_refuses | test_output_file |
-| putl_no_newline | test_output_file |
+| putl_no_newline | test_mdl, test_output_file |
 | putl1_writes_nothing | test_output_file |
-| putt_ascii_codes | test_garnet, test_output_file |
-| putt_comma_always_bracketed | test_garnet, test_output_file, test_putt_known_plaintext |
-| putt_comma_never_bracketed | test_output_file, test_putt_known_plaintext |
-| putt_symbol_atom_quoted | test_garnet, test_output_file |
-| close_writes_nothing | test_garnet, test_output_file |
+| putl_newline_after | test_mdl, test_output_file |
+| putl_newline_on_empty_file | test_mdl, test_output_file |
+| putt_ascii_codes | test_garnet, test_mdl, test_output_file |
+| putt_comma_always_bracketed | test_garnet, test_io_buffer_putt, test_mdl, test_output_file, test_putt_known_plaintext |
+| putt_comma_never_bracketed | test_io_buffer_putt, test_output_file, test_putt_known_plaintext |
+| putt_symbol_atom_quoted | test_garnet, test_io_buffer_putt, test_mdl, test_output_file |
+| close_writes_nothing | test_garnet, test_mdl, test_output_file |
+
+**MENDELS's next gaps (2026-11-30).** The owner's five decisions ("Go"):
+
+1. divide_with_remainder(X, Y, Q, R) compiles (espc.BUILTINS) to blt 44
+   X Y Q and a cell whose high byte is R.  The brief called it
+   unwitnessed; it is not: name and order PRINTED (program-e.tex
+   :7194-7195, `X div Y` / `X mod Y`), the instruction KNOWN-PLAINTEXT
+   (kl0_opcodes.tsv row 44, bar_v.esp:333), and the call form
+   KNOWN-PLAINTEXT: with it espc's cells equal the held ones for kappa2
+   tbd.esp:525-526 get_line_column/8 (Q and R named) and KP_BFMBHT.ESP
+   :506 get_hash_value/3, eight kappa2 predicates exact in all.  kl0's
+   signs: the quotient truncated toward zero, the remainder with the
+   dividend's sign (INFERENCE: nothing held or printed states it; KLIC's
+   C `/` and `%`, a hardware signed divide); a zero divisor refuses.
+   (divide/3 and divide_constant still refuse a negative operand.)
+2. A float in a head is a pool constant got by pmi 29 (espc.pool_term,
+   kl0.build): KNOWN-PLAINTEXT inside a structure (kappa2 pb/kcm.esp:2756
+   `{3.14}`, `29 01 ed 41` to the pool's svec [flt 0x4048f5c3]); a bare
+   float the same, INFERENCE.  draw_graph.esp my_cos/2 and its $or$32/3
+   compile; held paragraph##wshell_buffer create/2 (a pool float) runs.
+3. `X == Y` with X found nowhere else (object_mdl.esp:88 `FreeMethL ==
+   []`) puts X as a new variable (pmi a1 R R) and compares, so it fails.
+   KNOWN-PLAINTEXT form: ICOT's compiler gave the same slip in
+   KP_UPTSTR.ESP:95-98 (search_ch_loop/6's [a|List] clause) `pmi a1 06
+   06` then the compare (@2af-2b1).  Ten kappa2 slips compile; `\==` and
+   a variable bound later still refuse.
+4. Owner-confirmed: the contents are written on close_output/1, and an
+   existing name gets a new version (simpos_files.py labels, the
+   stand-in's header).  No "G8" tag is written anywhere in pim/.
+5. standard_io_buffer putt/2 writes simpos_files.unparse's text.  A
+   functor that is no plain name is quoted (`'::'(mendel,example1)`,
+   OURS): written bare, psi/esp_reader.py cannot read it back and the
+   PIMOS-string path (test_adapter_off) took another branch.  The tape
+   re-recorded (tools/mendels_retape.py) after all of this: 106
+   exchanges, identical to psi/mendels_tapes/doc.json byte for byte.
+
+Found on the way (both needed by the drives, both labelled):
+
+- `==` (blt 62/65, kl0.same_term) compares lists and vectors element by
+  element: vectors PRINTED (program-e.tex:7176-7177, "'==' succeeds
+  only if the number of elements is equal and each element is '=='"),
+  lists INFERENCE.  Before, kl0 compared them by storage, so
+  tsl_input.esp:1000 `AllTSLString \== [empty]` held for a fresh
+  [empty] and MENDELS wrote the atom `empty` as a TSL string.  Strings
+  keep TM-388's storage rule.  The kl0 census moves only by the pool
+  float (wshell_buffer create/2).
+- standard_output_file putl writes the newline BEFORE its line, none on
+  an empty file (simpos_files.output_line): KNOWN-PLAINTEXT, the held
+  mendels/example1-3.mdl that write_mdl/3 wrote (`;\n\ndec\n
+  fmethods(`, method lines `):-\n                true |`, `\nend.` with
+  no newline after); the empty-file rule INFERENCE (the files begin
+  `object` although write_mdl's first write is `:nl`).  putb/3 (the
+  first Len characters, window.md :447 USAGE) and putc/2 (one
+  character, PRINTED Giho 8609 p20) stood in.
+
+Stops now (test_mendels_drive.py): GARNET past setting_refresh/2 to
+`no method: instance mendel##one_all_data:refresh_data/1` (display_data
+_manager's refresh_data/1 refused: start_xy_width_xy/4 calls minus/2);
+MDL (seed 75 shrunk) writes `TEMP>$current.mdl.1`, 286 bytes, the empty
+net's module, then mdl_check reads it back and stops at
+standard_input_file get_parsing_operator/2.  Its junk section has one
+empty line more than the held example3.mdl (junk [""] too): wt_string
+([""],_) does not match a fresh [""] since strings unify by storage, so
+ICOT's system matched it (open: an empty string, or the junk's origin).
+
+Ranked gaps (census, `mendels_drive.py census 1 100 8 --shrink`, after
+the above): one_all_data refresh_data/1 (2 seeds, GARNET's: minus/2, a
+built-in with no row), standard_input_file get_parsing_operator/2 (1
+seed, 75: mdl_check reading the .mdl back); the other 97 seeds wait for
+input (piping/2, system_io, bind_window, ...) or poll for a place.
+
+MENDELS refused 193 -> 136 (divide_with_remainder 193 -> 189, floats
+-> 141, `==` -> 136).  kappa2 exact 1,787 -> 1,797, paragraph 281 ->
+282, utter 139 -> 144; no exact predicate lost.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_next_gaps.json`; test_espc.py's
+MendelsNextGaps, test_kappa2, test_counts, test_census, test_kl0's
+census, test_mendels's package and adapter_off, test_mendels_drive.py):
+
+| injection | failed |
+|---|---|
+| dwr_not_a_builtin | test_divide_cells, test_divide_held, test_divide_signs, test_garnet, test_kappa2, test_package |
+| dwr_floor | test_divide_signs |
+| dwr_outputs_swapped | test_divide_signs |
+| flt_not_ground | test_census, test_counts, test_divide_cells, test_float_head, test_garnet, test_kappa2, test_package |
+| flt_pool_not_built | test_census, test_float_head |
+| never_bound_refused | test_divide_cells, test_kappa2, test_mdl, test_never_bound, test_package |
+| never_bound_also_not_identical | test_never_bound |
+| never_bound_any_first_use | test_adapter_off, test_bad_name, test_extern, test_garnet, test_in, test_kappa2, test_mdl, test_mouse, test_move, test_net, test_never_bound, test_or, test_poll, test_retrieve_item, test_same_term, test_seeds, test_shrink |
+| same_term_lists_by_storage | test_mdl, test_same_term |
+| putb_whole_string | test_output_file |
+| putc_not_stood_in | test_mdl, test_output_file |
+| io_buffer_putt_comma_bracketed | test_io_buffer_putt |
+| functor_symbol_bare | test_adapter_off, test_io_buffer_putt |
 
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 

@@ -18,10 +18,15 @@
 % docs/simpos/subsystems/window.md §2.8 and the table at :607.
 %
 % The methods are kl0 models (Python, psi/simpos_files.py, LABELS there):
-% create/3 (class), putl/2, putl/1, putt/2, close_output/1.  putt/2's text
-% is KNOWN-PLAINTEXT: the held example*.med files MENDELS's save_file/7
-% wrote (med_remake.esp:411-418), simpos_files.unparse.  A selector not stood
-% in refuses loudly (the class is flagged stand-in).
+% create/3 (class), putl/2, putl/1, putt/2, putb/3, putc/2 (MENDELS's
+% next gaps, 2026-11-30), close_output/1.  putt/2's text is
+% KNOWN-PLAINTEXT: the held example*.med files MENDELS's save_file/7
+% wrote (med_remake.esp:411-418), simpos_files.unparse; putl's newline
+% comes BEFORE its line (KNOWN-PLAINTEXT, the held example*.mdl files
+% object_mdl.esp write_mdl/3 wrote; none on an empty file, INFERENCE).
+% Confirmed by the owner (2026-11-30): the contents are written on
+% close_output/1, and an existing name gets a new version.  A selector
+% not stood in refuses loudly (the class is flagged stand-in).
 % Representation (OURS): `file` the simpos##binary_file the stream writes,
 % `text` the 16-bit codes written so far, `closed` 1 after close_output/1.
 

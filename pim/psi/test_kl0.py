@@ -1576,8 +1576,12 @@ class Census(unittest.TestCase):
         # paragraph##graph_status_element create/3 itself (p_MAIN.esp:202):
         # its create/3, get/2 and set/2 refused -> success.  The census's
         # unbound arguments take the get_vector's write mode: unbound
-        # probing, but past an opcode that was missing
-        self.assertEqual(out, {'refused': 195, 'success': 322, 'failure': 12, 'step limit': 1})
+        # probing, but past an opcode that was missing.  MENDELS's next
+        # gaps (2026-11-30, row by row): kl0.build makes a float pool
+        # constant a Flt: paragraph##wshell_buffer create/2 refused
+        # ('pool', kind 'flt') -> success; blt 62/65 comparing lists and
+        # vectors element by element (kl0.same_term) moves no row
+        self.assertEqual(out, {'refused': 194, 'success': 323, 'failure': 12, 'step limit': 1})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
@@ -1642,7 +1646,9 @@ class Census(unittest.TestCase):
             # step 3i: pmi c8: mpsicsp csp_user_command create/5 goes on to
             # pmi a6 ('operand' 8 -> 9), graphics_item match/2 to an
             # equal_string on an unbound argument (22 -> 23)
-            'receiver a slot constant': 9, 'unbound argument': 30, 'operand': 7, 'pool': 1,
+            # MENDELS's next gaps (2026-11-30): the one 'pool' row
+            # (wshell_buffer create/2, a float constant) succeeds
+            'receiver a slot constant': 9, 'unbound argument': 30, 'operand': 7,
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes

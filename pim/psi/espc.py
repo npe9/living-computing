@@ -688,7 +688,10 @@ def classify(t, unit):
 
 def ground(v):
     k = v[0]
-    if k in ('atom', 'int', 'str', 'class'):
+    if k in ('atom', 'int', 'str', 'class', 'flt'):
+        # a float is a constant (MENDELS's next gaps, 2026-11-30): a
+        # pool constant when it is got in a head or inside a structure
+        # (pool_term); put in a body it stays pmi a8 (Body.to_reg)
         return True
     if k == 'list':
         return all(ground(x) for x in v[1]) and ground(v[2])
@@ -708,6 +711,20 @@ def pool_term(v):
         return ('str', v[1])
     if k == 'class':
         return ('classref', v[1])
+    if k == 'flt':
+        # MENDELS's next gaps (owner decision 2026-11-30, "Go"): a float
+        # constant in the pool is one 32-bit cell of tag 0a
+        # (librarian._term's 'flt').  KNOWN-PLAINTEXT inside a structure:
+        # kappa##pb_kappa_command_manager get_value_with_type/2 (kappa2
+        # pb/kcm.esp:2756 `get_value_with_type(type(floating),{3.14}):-!;`)
+        # gets its second argument with `29 01 ed 41` @12f5, the pool
+        # constant {3.14} (svec [flt 0x4048f5c3]).  INFERENCE: a bare
+        # float in a head is got the same way, a pool constant by
+        # get_constant (pmi 29), as an integer too large for get_integer
+        # is (no held head with a bare float compiled; MENDELS
+        # draw_graph.esp:1583 `my_cos(0.0,1.0)` needs it)
+        import struct
+        return ('flt', struct.unpack('>I', struct.pack('>f', v[1]))[0])
     if k == 'vec':
         return ('vec', [pool_term(x) for x in v[1]])
     if k == 'list':
@@ -795,6 +812,20 @@ BUILTINS = {
     # (kl0_opcodes.tsv row 14: kappa hash.esp:145; the held microcode names
     # it ATMIC?; the name PRINTED, program-e.tex:8916)
     ('atomic', 1): ('14', ('in',)),
+    # MENDELS's next gaps (owner decision 2026-11-30, "Go"):
+    # divide_with_remainder(X, Y, Q, R).  The name and argument order are
+    # PRINTED (ESP manual program-e.tex:7194-7195: `X div Y` generates
+    # divide_with_remainder(X,Y,Z,_), `X mod Y` divide_with_remainder(X,
+    # Y,_,Z)) and HELD-SOURCE (cil src/cil_kl0.esp:219 maps
+    # remainder_constant(_0,_1,_2) to divide_with_remainder(_0,_1,_,_2)).
+    # The instruction is KNOWN-PLAINTEXT (kl0_opcodes.tsv row 44:
+    # paragraph bar_v set_pattern/2 @211-214, `44 00 02 02` and the cell
+    # `03000000`, the remainder's register in the cell's high byte): the
+    # same layout as substring/4's fourth operand.  INFERENCE: a call
+    # written by name compiles to the same blt 44 as the `mod` macro, with
+    # a named quotient (the witness's is void) in the third byte; espc's
+    # register choice for a void quotient is its own (OURS)
+    ('divide_with_remainder', 4): ('44', ('in', 'in', 'out', 'out')),
 }
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
@@ -823,6 +854,36 @@ COMPARE_BUILTINS = {('equal', 2): '=='}
 # decrement/2: INFERENCE, the mirror (subtract_constant, row 46); no held
 # use compiled (MENDELS extern.esp decrement_type_count/1)
 ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}
+
+
+def never_bound_identity(t, outside):
+    """The names of the sides of the goal T, `X == Y` (or equal(X,Y)),
+    that are a named variable occurring nowhere else: not in OUTSIDE (the
+    enclosing head and the other goals of its conjunction,
+    ClassCompiler.goals) and not on the other side.  Such a variable is
+    unbound when the test runs, and an unbound variable is identical to
+    nothing but itself, so the test fails (Prolog's semantics; `==` is
+    "logically equivalent", overview-e.tex:2808, PRINTED).
+
+    MENDELS's next gaps (owner decision 2026-11-30, "Go"):
+    object_mdl.esp:88 `( FreeMethL == [], ... ; ... )`, FreeMethL written
+    nowhere else in write_mdl/3 (a slip in the held source: FreeNameL is
+    what it writes).  The variable is put as a new variable (pmi a1 R R)
+    and compared, so the test fails at run time.  KNOWN-PLAINTEXT, the
+    form ICOT's compiler gave the same slip: kappa2 KP_UPTSTR.ESP:95-98
+    (search_ch_loop/6's [a|List] clause, Element bound nowhere in it) is
+    held as kappa##kappaUPT_STRING_OPE search_ch_loop/6.11#2 @2af-2b1
+    `pmi a1 06 06`, `pmi a7 07 2147`, `blt f2 06 07 01` (a new variable
+    in A6, then the test-and-branch compare; @2b4-2b6 the same for
+    8521).  Only a singleton of `==` is taken: a variable bound later in
+    the clause, and `\\==` (which would succeed), still refuse as an
+    unbound input."""
+    a, b = t[2]
+    out = set()
+    for x, y in ((a, b), (b, a)):
+        if x[0] == 'var' and x[1] != '_' and x[1] not in outside and x[1] not in vars_of(y):
+            out.add(x[1])
+    return out
 
 
 class Goal:
@@ -1690,7 +1751,23 @@ class ClauseCompiler:
         if k == 'compare':
             op, swap = COMPARE[g.op]
             x, y = (g.right, g.left) if swap else (g.left, g.right)
-            rx = self.to_reg(x, scratch=True)
+            fresh = getattr(g, 'fresh', set())
+
+            def side(v):
+                if v[0] == 'var' and v[1] in fresh:
+                    # a never-bound variable (never_bound_identity): a new
+                    # variable put as pmi a1 R R, as the held search_ch_loop
+                    r = self.R.lowest()
+                    self.asm.pmi(0xa1, r, r)
+                    return r
+                return self.to_reg(v, scratch=True)
+
+            def done(v, r):
+                if v[0] == 'var' and v[1] in fresh:
+                    self.R.drop(r)
+                else:
+                    self.consume(v, r)
+            rx = side(x)
             hx = self.R.holder.get(rx)
             # as in arith(): a variable's own register keeps its record
             # (a temporary, or a head argument not yet saved), so Y may
@@ -1698,11 +1775,11 @@ class ClauseCompiler:
             # for a head argument, a TypeError at the allocate)
             if not (x[0] == 'var' and hx in (('var', x[1]), ('pvar', x[1]))):
                 self.R.set(rx, ('val', 'cmp'))
-            ry = self.to_reg(y, scratch=True)
+            ry = side(y)
             self.R.set(rx, hx)
             self.asm.blt(int(op, 16), rx, ry, 0)
-            self.consume(x, rx)
-            self.consume(y, ry)
+            done(x, rx)
+            done(y, ry)
             return
         if k == 'slotset':
             vr = self.to_reg(g.value, scratch=True)
@@ -2168,15 +2245,19 @@ class ClassCompiler:
             return [Goal('unify', left=l, right=r, vars=self.vcount([l, r]))]
         if f in COMPARE and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
-            return [Goal('compare', op=f, left=l, right=r, vars=self.vcount([l, r]))]
+            fresh = never_bound_identity(t, outside) if f == '==' else set()
+            return [Goal('compare', op=f, left=l, right=r, fresh=fresh,
+                         vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
         if (f, len(args)) in ARITH_BUILTINS:
             x, y = classify(args[0], u), classify(args[1], u)
             r = ('arith', ARITH_BUILTINS[(f, len(args))], x, ('int', 1))
             return [Goal('unify', left=y, right=r, vars=self.vcount([y, r]))]
         if (f, len(args)) in COMPARE_BUILTINS:
             l, r = classify(args[0], u), classify(args[1], u)
-            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,
-                         vars=self.vcount([l, r]))]
+            op = COMPARE_BUILTINS[(f, len(args))]
+            fresh = never_bound_identity(t, outside) if op == '==' else set()
+            return [Goal('compare', op=op, left=l, right=r, fresh=fresh,
+                         vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             if num_value(args[0]) != 1:
                 raise CompileRefusal('relative_cut_and_fail/1', 'only Level 1 witnessed')
@@ -2476,7 +2557,9 @@ class ClassCompiler:
         except CompileRefusal as e:
             self.refusals.append(((name, 1, 'slot'), e.construct, e.detail))
             return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))
-        if not ground(v):
+        if not ground(v) or v[0] == 'flt':
+            # (a float slot value: not modelled, as before floats were
+            # constants, 2026-11-30)
             self.refusals.append(((name, 1, 'slot'), 'slot value', 'not a constant'))
             return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))
         term = pool_term(v)
