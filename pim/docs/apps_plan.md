@@ -205,7 +205,8 @@ Ordered:
    ldlib's `misc.kl1` syntax error; gdcc's query syntax (the Listener's
    reader vs GDCC's operators: separate the two first); `clause_info`
    (dpool); `enqueue_goal_to_processor` with 13 arguments and the node
-   unbound (mmi); the float built-in waiting with no stub (mssd);
+   unbound (mmi); the float built-in waiting with no stub (mssd, mmi;
+   done 2026-11-30, the float stubs: both now spend their budgets);
    rodin+alt's heap limit; h907_nseq+alt's shell syntax error;
    aya's missing `ayaparse`, pmonitor's missing `chart_ctl` (check for
    each whether the file was in the release or is the user's to build).

@@ -50,7 +50,10 @@ PINNED = {
     'ppss': ('BUDGET', 'budget'),
     'colodex': ('BUDGET', 'budget'),
     'colodex+alt': ('BUDGET', 'budget'),
-    'mmi': ('STOPS(float)', 'float: b_floating_point_multiply waiting on an unbound input '),
+    # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
+    # waits on its unbound input (asm/pimm_stubs.py FLOAT_FORMS) and the
+    # runs spend their budgets; before, both stopped there (no stub)
+    'mmi': ('BUDGET', 'budget'),
     'rodin': ('BUDGET', 'budget'),
     'rodin+alt': ('STOPS', 'memory: the heap full'),
     'dulcinea': ('BUDGET', 'budget'),
@@ -86,7 +89,7 @@ PINNED = {
     'objects': ('RUNS-NO-ORACLE', '-'),
     'editalign': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'editalign+alt': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
-    'mssd': ('NEEDS-OTHER', 'float: b_floating_point_multiply waiting on an unbound input '),
+    'mssd': ('NEEDS-OTHER', 'budget'),
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('BUDGET', 'budget'),
