@@ -1346,6 +1346,17 @@ wildcard matched against the whole entry, version and all (1:
 (1). Each is written in `services_check`'s docstring. The oracle check finds all 19 printed values in the archive files their
 rows cite.
 
+`set_vector_element`'s exception is no longer on the reference model
+alone (2026-11-30, owner decision item 4): the Bluespec core reports it
+the same way (`bsv/PimmStages.bsv` rules `svScan`..`svOut2`,
+`bsv/PimmShBox.bsv` `exception5`), and `ref/pimm/lockstep_svex.py` (8
+parts, 6998 trace lines, in `bsv/run_pimm_lockstep.sh`) runs each kind
+on both models, its Bluespec injections in its header. The sweep
+itself is model-only (`ifs_sweep.py`): p_chal_gdcc3's row is not run
+on the core. The IPL image's own `exception_table:translate1/4` reads
+a kind-2 (out_of_bounds) Info only as `{Pe, Mod, Offs, ArgV}` and fails
+on the five-slot form; PIMOS's `excpt_tbl.kl1` takes both.
+
 ## 9. Open
 
 - set_constant and float: done (the float merge); the rerun of

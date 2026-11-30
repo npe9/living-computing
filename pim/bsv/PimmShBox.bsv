@@ -67,6 +67,11 @@
 //                 reduction failure (argn > 0) ArgV, a vector of
 //                 r[0..argn); Info {0, b, c}; the message {2, num, Info,
 //                 NewCode, NewArgv} on the found shoen's stream
+//   exception5    the same with Info {0, b, c, d, e}: a body built-in's
+//                 exception (2026-11-30, set_vector_element; pimm.py
+//                 Machine.builtin_exception: {Pe, Pos, Mod, Offs, ArgV},
+//                 PIMOS kernel/builtin/excpt_tbl.kl1 "FIRMWARE FORMAT"),
+//                 ArgV made by the caller before
 //   stop(h)       11, then STARTED becomes STOPPED
 //   abort(h)      a shoen at or above the current one: ok = False; 1,
 //                 then, unless it has terminated, it terminates as at an
@@ -126,6 +131,7 @@ interface PimmShBox;
   method Action allowReport(Cell handle);   // 2026-11-24
   // stage 3
   method Action exception(Bit#(32) num, Bit#(32) tag, Cell b, Cell c, Bit#(8) argn);
+  method Action exception5(Bit#(32) num, Bit#(32) tag, Cell b, Cell c, Cell d, Cell e);  // 2026-11-30
   method Action stop(Cell handle);
   method Action abort(Cell handle);
   method Action check(Addr g);
@@ -140,7 +146,7 @@ typedef union tagged {
   Cell Remove;
   struct { Cell h; Bit#(32) hi; Bit#(32) lo; } AddRes;
   Cell AllowRep;
-  struct { Bit#(32) num; Bit#(32) tag; Cell b; Cell c; Bit#(8) argn; } Exception;
+  struct { Bit#(32) num; Bit#(32) tag; Cell b; Cell c; Bit#(8) argn; Bool five; Cell d; Cell e; } Exception;
   Cell Stop;
   Cell Abort;
   Addr Check;
@@ -154,7 +160,7 @@ typedef enum { ShIdle, ShC1, ShC2, ShC3, ShC4, ShC5, ShC6, ShC7,
                ShV1, ShV2, ShV3, ShV4, ShK1, ShK2, ShK3, ShK4, ShK5,
                ShC10, ShS6,
                ShX1, ShX2, ShX3, ShX4, ShX5, ShX6, ShX7, ShX8, ShX9, ShX10, ShX11, ShX12,
-               ShX13, ShX14, ShX15, ShX16,
+               ShX13, ShX14, ShX15, ShX16, ShX17, ShX18,
                ShP1, ShP2, ShA1, ShA2, ShA3, ShA4,
                ShH1, ShH2, ShH3, ShH4, ShH5, ShH6,
                // R7L: the resource
@@ -185,6 +191,9 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
   Reg#(Cell)     xb     <- mkRegU;
   Reg#(Cell)     xc     <- mkRegU;
   Reg#(Bit#(8))  xn     <- mkRegU;     // ... ArgV's size (0: c as given)
+  Reg#(Bool)     x5     <- mkRegU;     // ... Info of five, {0, b, c, d, e} (exception5)
+  Reg#(Cell)     xd     <- mkRegU;
+  Reg#(Cell)     xe     <- mkRegU;
   Reg#(Bit#(8))  xi     <- mkRegU;
   Reg#(Addr)     xt     <- mkRegU;     // ... the shoen it goes to
   Reg#(Cell)     xnc    <- mkRegU;     // ... NewCode, NewArgv
@@ -313,6 +322,9 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
         xb <= q.b;
         xc <= q.c;
         xn <= q.argn;
+        x5 <= q.five;
+        xd <= q.d;
+        xe <= q.e;
         if (gbox.shoen == 0) answer(?, ?, False);    // outside every shoen
         else begin
           xt <= gbox.shoen;
@@ -617,7 +629,7 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
 
   rule exc5 (st == ShX5);
     gbox.done;
-    if (xn == 0) gbox.alloc(3);
+    if (xn == 0) gbox.alloc(x5 ? 5 : 3);
     else gbox.alloc(zeroExtend(xn));
     st <= xn == 0 ? ShX8 : ShX6;
   endrule
@@ -643,7 +655,7 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
     end
   endrule
 
-  // Info {Pe, b, c}: one processor, Pe = 0
+  // Info {Pe, b, c} (or {Pe, b, c, d, e}): one processor, Pe = 0
   rule exc8 (st == ShX8);
     let a <- gbox.allocResult;
     xa <= a;
@@ -658,6 +670,20 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
 
   rule exc10 (st == ShX10);
     mem.write(xa + 2, xc);
+    if (x5) st <= ShX17;
+    else begin
+      gbox.alloc(5);
+      st <= ShX11;
+    end
+  endrule
+
+  rule exc17 (st == ShX17);
+    mem.write(xa + 3, xd);
+    st <= ShX18;
+  endrule
+
+  rule exc18 (st == ShX18);
+    mem.write(xa + 4, xe);
     gbox.alloc(5);
     st <= ShX11;
   endrule
@@ -676,7 +702,7 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
   endrule
 
   rule exc13 (st == ShX13);
-    mem.write(vaddr + 2, mkCell(tag_VECT0o + 6, absAddr(xa)));
+    mem.write(vaddr + 2, mkCell(tag_VECT0o + (x5 ? 10 : 6), absAddr(xa)));
     st <= ShX14;
   endrule
 
@@ -1109,7 +1135,9 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
   method Action allowReport(Cell handle) = reqQ.enq(tagged AllowRep handle);
   method Action remove(Cell handle) = reqQ.enq(tagged Remove handle);
   method Action exception(Bit#(32) num, Bit#(32) tag, Cell b, Cell c, Bit#(8) argn) =
-    reqQ.enq(tagged Exception { num: num, tag: tag, b: b, c: c, argn: argn });
+    reqQ.enq(tagged Exception { num: num, tag: tag, b: b, c: c, argn: argn, five: False, d: ?, e: ? });
+  method Action exception5(Bit#(32) num, Bit#(32) tag, Cell b, Cell c, Cell d, Cell e) =
+    reqQ.enq(tagged Exception { num: num, tag: tag, b: b, c: c, argn: 0, five: True, d: d, e: e });
   method Action stop(Cell handle) = reqQ.enq(tagged Stop handle);
   method Action abort(Cell handle) = reqQ.enq(tagged Abort handle);
   method Action check(Addr goal) = reqQ.enq(tagged Check goal);
