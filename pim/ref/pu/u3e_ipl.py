@@ -175,8 +175,8 @@ def main(argv):
     fail = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),)
     ok = got == IPL_PINNED and fail == IPL_FAIL
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
-          ' FAIL %s as pinned: %s'
-          % (got['matched'], n, got['words'], got['stop'], IPL_FAIL[0], 'PASS' if ok else
+          ' fail in %s: %s'
+          % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else
              'FAIL (pinned %s; fail %s)' % (IPL_PINNED, out['fail'])))
     return 0 if ok else 1
 
