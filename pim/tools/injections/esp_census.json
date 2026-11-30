@@ -1,0 +1,25 @@
+{
+ "tests": [
+  "psi/test_esp_census.py"
+ ],
+ "injections": [
+  {
+   "name": "standins_ignored",
+   "file": "psi/esp_census.py",
+   "old": "        ts = espc.standins(standins)\n",
+   "new": "        ts = espc.standins()\n",
+   "expect": [
+    "test_standin_removed"
+   ]
+  },
+  {
+   "name": "simpos_not_normalised",
+   "file": "psi/esp_census.py",
+   "old": "            q = '%s##%s' % (pkg, c) if pkg not in (None, 'simpos') else c\n",
+   "new": "            q = '%s##%s' % (pkg, c) if pkg else c\n",
+   "expect": [
+    "test_simpos_qualified"
+   ]
+  }
+ ]
+}

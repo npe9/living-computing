@@ -956,6 +956,10 @@
   {
    "from_psi": [],
    "to_psi": []
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
   }
  ],
  "result": {
@@ -966,9 +970,9 @@
    "simpos##process:suspend/2 + dispatcher @4",
    "simpos##stream @78",
    "simpos##stream @54",
-   "mendel##mendel_window @c73",
-   "mendel##mendel_window @8d",
-   "mendel##piping @32",
+   "mendel##bind_window @75",
+   "mendel##bind_window @50",
+   "mendel##piping @6c",
    "mendel##piping @1a",
    "mendel##mendel_main @3cd",
    "mendel##mendel_main @23b",
@@ -978,14 +982,15 @@
   ],
   "window": "Shell>>  The value of task: package is mendel . \nShell>>  The value of task: directory is \">sys>user>MENDEL>KL1\" . \nShell>>  The value of task: home is \">sys>user>MENDEL>KL1\" . \nShell>> Load File : >sys>user>MENDEL>mendel.exe.1\n\"mendel:: graph\" Loaded\n\"mendel:: net\" Loaded\n\"mendel:: execute_main\" Loaded\n\"mendel:: tableau_main\" Loaded\n\"mendel:: esp_utility\" Loaded\n\"mendel:: mendel_package\" Loaded\n\"mendel:: mdl_compiler\" Loaded\n\"mendel:: decomp\" Loaded\n\"mendel:: mendel\" Loaded\n\"mendel:: fmnet\" Loaded\n\"mendel:: common\" Loaded\n\"mendel:: mlib\" Loaded\n\"mendel:: interface\" Loaded\n\"mendel:: scc\" Loaded\n\"mendel:: prim\" Loaded\n\"mendel:: fmparts\" Loaded\nLoad Succeeded\nShell>> \"mendel:: graph\" Updated\n\"mendel:: net\" Updated\n\"mendel:: execute_main\" Updated\n\"mendel:: tableau_main\" Updated\n\"mendel:: esp_utility\" Updated\n\"mendel:: mendel_package\" Updated\n\"mendel:: mdl_compiler\" Updated\n\"mendel:: decomp\" Updated\n\"mendel:: mendel\" Updated\n\"mendel:: scc\" Updated\n\"mendel:: prim\" Updated\nRelink Succeeded\nShell>> ",
   "instructions": 7406240,
-  "exchanges": 105,
+  "exchanges": 106,
   "title_at": 103,
   "picks_at": [
-   104
+   104,
+   105
   ],
   "screen": {
-   "sha256": "1bfbcddadce266ce0ca420ee071ba3b9510f8ce5be8d93c56a187e14dfbe01b4",
-   "dots": 152483
+   "sha256": "f1b08ee91b2b417157a252a5e1a125372111d4fa62b69df9bb35ff06e87e03c0",
+   "dots": 153815
   }
  }
 }

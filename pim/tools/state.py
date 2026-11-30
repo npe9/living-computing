@@ -41,15 +41,20 @@ PU_OPEN = [
      ' PMPF-set only; not pinned)'),
 ]
 
-# Hand-kept: where MENDELS goes next, read from psi/README.md "The Top
-# Menu's first pick".  (key that must appear in that section, the line.)
+# Hand-kept: where MENDELS goes next, read from psi/README.md "The graphic
+# editor's create".  (key that must appear in that section, the line.)
 PSI_README = os.path.join(PIM, 'psi', 'README.md')
-MENDELS_SECTION = "**The Top Menu's first pick"
+MENDELS_SECTION = "**The create step's drives"
 MENDELS_NEXT = [
-    ('(:222)', 'next: manual.j:222 step [2], create a MENDEL net; section 4 names no net'
-     ' (owner decision, or drive it in the live view)'),
-    ('equal/2', 'blocker past [2]: espc equal/2 has no witnessed opcode (BIND `create` refused)'),
-    ('piping/2', 'waits in piping.esp piping/2 :read_window (:25-27), the bind phase'),
+    ('set_marker_size/4', 'next: drawing any part of a net stops at set_marker_size/4 (marker.esp'
+     ' read_marker/4), then a read_sense/2 polling loop: needs a decision on read_sense/2 under the'
+     ' simulator (psi/README.md "The create step\'s drives")'),
+    ('directory:delete/4', 'drive gaps, ranked: set_marker_size/4 (1 seed + the fixed net),'
+     ' directory:delete/4 (2), gett/2 on unreadable text (2; the held callers expect a failure),'
+     ' max_other/3 a slot inside a structure (1)'),
+    ('mendels_drive.py', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
+     ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
+     ' psi/live_sessions/mendels_create.script --pimos COPY.pkl'),
 ]
 
 
@@ -123,19 +128,19 @@ def mendels_lines():
         tape = json.load(f)
     res = tape['result']
     where, text = M.MANUAL_PROCEDURE
-    screen = os.path.relpath(T.BIND, PIM)
+    screen = os.path.relpath(T.CREATE, PIM)
     out = ['# MENDELS STATE (generated: python3 tools/state.py --write; do not edit)', '',
            'Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story:'
-           ' psi/README.md "The Top Menu\'s first pick".', '',
+           ' psi/README.md "The graphic editor\'s create".', '',
            '## Where it is',
            '- last step done: %s %s' % (where, text),
-           '- the pick: %s at exchange %d (TOP_PICKS)' % (
+           '- the picks: %s at exchanges %s (TOP_PICKS)' % (
                ', '.join('%s %s' % (' '.join(map(str, ev)), gate) for ev, gate in M.TOP_PICKS),
-               T.TOP_AT),
+               [T.TOP_AT, T.CREATE_AT]),
            '- tape: %d exchanges (test pin %d), title RETURN at %s, picks at %s, route %s' % (
                len(tape['exchanges']), T.EXCHANGES, res['title_at'], res['picks_at'], tape['route']),
            '- stop: %s' % res['stop'],
-           '- screen: %s, sha256 %s.., %d dots' % (screen, T.BIND_FRAME[0][:12], T.BIND_FRAME[1]),
+           '- screen: %s, sha256 %s.., %d dots' % (screen, T.CREATE_FRAME[0][:12], T.CREATE_FRAME[1]),
            '- PIMOS instructions to the stop: %d' % res['instructions'],
            '', '## Next (hand-kept in tools/state.py MENDELS_NEXT)']
     out += ['- ' + line for _k, line in MENDELS_NEXT]
@@ -144,8 +149,8 @@ def mendels_lines():
     agree = [('tape exchanges', len(tape['exchanges']), T.EXCHANGES),
              ('tape stop', res['stop'], T.STOP),
              ('tape title_at', res['title_at'], T.TITLE_AT),
-             ('tape picks_at', res['picks_at'], [T.TOP_AT]),
-             ('tape screen', (res['screen']['sha256'], res['screen']['dots']), tuple(T.BIND_FRAME))]
+             ('tape picks_at', res['picks_at'], [T.TOP_AT, T.CREATE_AT]),
+             ('tape screen', (res['screen']['sha256'], res['screen']['dots']), tuple(T.CREATE_FRAME))]
     return out, [k for k, a, b in agree if a != b]
 
 
