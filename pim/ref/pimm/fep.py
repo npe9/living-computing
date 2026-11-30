@@ -64,6 +64,11 @@ OURS, each for want of the FEP's own code:
     bios/fep_module/win_dvc.kl1:307-312), and abort (70) answering a held request with status 6 (6.7).
     Each answer's marks (SOURCED, READ, HELD FILE, OURS) are at its
     constant below;
+  - (2026-11-30, the IFS sweep's GDCC window) set_position (124) and
+    set_size (120), a window placed at X, Y and sized by the mouse:
+    {Id, 1} each, at once, no mouse asked (OURS); PIMOS reads the
+    status alone (bios/fep_module/win_dvc.kl1 334-344); the position
+    kept in Fep.placed (ref_scsi.py jis_table checks both);
   - (2026-11-25, R7) pathname (221) and attributes (222) on a read
     file that open_file gave as a FileData (a home file,
     longrun_ipl.home_file): [1, its pathname in JIS] and [1, its
@@ -108,6 +113,18 @@ WINDOW_ANSWERED = (126, 127, 130, 132, 141, 142, 143, PUTB, FLUSH)  # reshape_by
 # answer taken to be the class's {Id, 1} as 6.8 reads for the three
 # (INFERENCE); where the operator puts the window with the mouse is
 # not a value PIMOS is told
+# 124 set_position(X, Y) and 120 set_size (pimos.vmac 42, 46; the
+# arity counted with the command): a window placed at X, Y with the
+# mouse to give its size, GDCC's window (2026-11-30, the IFS sweep's
+# p_chal).  PIMOS's side reads the reply's status alone
+# (bios/fep_module/win_dvc.kl1 334-344); the PSI's handlers,
+# pimos_window_editor set_size/3 and set_position/5 (fep_services.md
+# 6.2), are not decoded: {Id, 1} taken as 6.8 reads it for the class
+# (INFERENCE, as for 126).  No mouse here: set_size is answered at once,
+# the window's size what it was made with (OURS); the position kept in
+# Fep.placed, not asked again by anything run
+SET_SIZE, SET_POSITION = 120, 124
+WINDOW_PLACED = {SET_SIZE: 1, SET_POSITION: 3}
 ABORTED = 6                        # fep#aborted (pimos.vmac)
 # Text as the PSI keeps it: 16-bit JIS X 0208, two bytes a character,
 # the high byte first (fep_services.md 7.5): the letters and digits in
@@ -182,6 +199,24 @@ REPLIER, SERVER, USER_DEVICE = ('pimos_remote_login_replier', 'pimos_remote_logi
 # su_body.kl1:51): its io/4 takes window codes (fep_services.md 2.6,
 # 6.4), PSI side, not held
 STD_WINDOW = 'pimos_standard_io_window'
+# rmonitor's meter (2026-11-30, the IFS sweep's p_chal: its shell.com's
+# `rmonitor &`): PIMOS makes a string I/O of this PSI program
+# (debugger/paragraph/processor/rmonitorio.kl1 275, hmonitorio.kl1 273)
+# and talks to it in r_monitor:p_meter0/7 and out/2 (rmonitor.kl1
+# 25-45, 264-268).  Its PSI half is HELD-SOURCE: pimos.tar.Z
+# src_util/pmeter/rmonitor.esp, class performance_meter, nature
+# pimfep##as_pimos_string_io_device, :io(O, Command, ToFEP, FromFEP)
+# -> execute/4: command 3 the meter's type (element 0: 0 rmonitor,
+# 1 pmeter, 2 amonitor, 3 hmonitor), answers ""; command 1 its
+# PEx, PEy, Interval, Info and Color: makes the meter's window and
+# answers "" (or "abnormal" when the screen is too small, set_rec_size/6
+# and check_width/4, or a runtime_monitor cannot be made); command 2 a
+# draw of one sample, answers ""; any other command answers "".
+# OURS: no screen, nothing drawn; command 1 answered "" (a PSI screen
+# wide enough, rmonitor.esp set_rec_size/6 for one PE: 16x15, cycle
+# 30); command 2's count kept in Fep.meter_draws, its last data in
+# Fep.meter_last
+PMETER = 'paragraph##performance_meter'
 # The scripted login (fep_services.md 7.5): Node "local" (SOURCED,
 # login.kl1:1256), RN "pmpsi" and RP "" (OURS; the name HELD in
 # login.com), UN "pimos" and UP "" (HELD FILE, pimos.logins), the ID 0
@@ -372,6 +407,12 @@ class Fep:
             # (Fep.idle answers it [1, LINE], the form of 620's reply)
             self.held[dev] = 'getl'
             return None
+        if name == PMETER:
+            # rmonitor.esp execute/4 (above, PMETER): "" to every command
+            if command == 2:
+                self.meter_draws = getattr(self, 'meter_draws', 0) + 1
+                self.meter_last = data
+            return [NORMAL, b'']
         if name == USER_DEVICE and command == 0:
             # [len Name, len Pass] ++ Name ++ Pass: the user's home,
             # ">sys>user>" ++ Name, PIMOS's own default (SOURCED,
@@ -576,7 +617,7 @@ class Fep:
             # program named (fep_services.md 6.4); the three a login
             # uses
             name = unjis(msg[4])
-            if name not in (REPLIER, SERVER, USER_DEVICE, STD_WINDOW):
+            if name not in (REPLIER, SERVER, USER_DEVICE, STD_WINDOW, PMETER):
                 raise FepError('device %d: create_string_io of %r' % (dev, name))
             self.strio[dev] = name
             return [NORMAL]
@@ -585,6 +626,17 @@ class Fep:
         if cmd == CREATE_WINDOW and len(msg) == 4 and not self.known(dev):
             # {W, 104, Node, User, Password} (fep_services.md 7.3 row 7)
             self.windows.add(dev)
+            return [NORMAL]
+        if cmd in WINDOW_PLACED and len(msg) == WINDOW_PLACED[cmd] \
+                and dev in self.windows and dev not in self.held:
+            # 124 {W, 124, X, Y} then 120 {W, 120}: a window placed at
+            # X, Y and its size left to the mouse (GDCC's
+            # gdcc:go(at(X,Y), mouse, ..)); each answered {W, Status}
+            # alone (bios/fep_module/win_dvc.kl1 334-344: no position or
+            # size comes back).  Kept as the window's state, OURS
+            if cmd == SET_POSITION:
+                # (a Fep pickled before 2026-11-30 has no `placed`)
+                self.__dict__.setdefault('placed', {})[dev] = (msg[1], msg[2])
             return [NORMAL]
         if cmd in WINDOW_ANSWERED and dev in self.windows and dev not in self.held:
             if cmd == PUTB:

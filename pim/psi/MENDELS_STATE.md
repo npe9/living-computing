@@ -11,6 +11,6 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 - PIMOS instructions to the stop: 7406240
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)
-- next: the fixed net (port p1, state s1) is drawn (docs/simpos/screens/mendels_net.png); the drives' one loud stop left is standard_output_file:create/3, MENDELS writing a file (psi/README.md "The marker stop and after")
-- drive gaps, ranked (100 seeds): standard_output_file:create/3 (3); the rest wait for input or polls for a place; gett/2 failures are named in the signature
+- next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file: putl/putb/putc/putt; the held example*.mdl layout); espc compiles divide_with_remainder/4, floats in heads, `==` on a never-bound variable (psi/README.md "MENDELS's next gaps"); next loud stops: minus/2 (display_data_manager refresh_data/1), standard_input_file get_parsing_operator/2
+- drive gaps, ranked (100 seeds): one_all_data refresh_data/1 (2; minus/2 refused), standard_input_file get_parsing_operator/2 (1, seed 75: mdl_check reading the .mdl back); the rest wait for input or polls for a place
 - drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8 --shrink (OURS input); the owner's live view: simpos_live.py live --program mendels --pre psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl

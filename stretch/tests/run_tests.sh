@@ -2585,9 +2585,14 @@ run "LFT and *+ (VFL) -- MCP's MOVE lays out its tables with them" ./run_program
 # RE-PINNED 2026-11-16 (145 -> 164): VFL E-box time now depends on the
 # operation (bsv/StretchTiming.bsv eboxClocks, from the Perf. Char. Vol. 2
 # atlas, L PDF 120, ST PDF 124); every result check unchanged.  The deck's header says why.
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 164 -> 180 (step 1) -> 184 (step 2).
+# Cause: ST(BU,6,6),TA+.60 crosses into TA+1.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
 run "PROGRESSIVE INDEXING WITH X0 is OP (RefMan printed p.21)" ./run_program.sh ../decks/vfl_progressive_index0.strap StretchVflProgX0Tb \
     "PC=394" \
-    "CYCLES=164+-0" \
+    "CYCLES=184+-0" \
     "control_head:264=18446744073709551609" \
     "control_tail:265=13835058055282163711" \
     "refused_head:272=18446744073709551615" \
@@ -3645,9 +3650,14 @@ run "BINARY M+ M+MG M+1 M-1 LC PF; *+ LC; LCV LTRCV data flags, PF, transit widt
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 223 again, memreads unchanged.
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 254 -> 265 (step 1) -> 261 (step 2).
+# Cause: ST(BU,32,8),TA+.48 crosses into TA+1.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
 run "DECIMAL VFL: the model's refusal is gone; decimal LFT executes (was: refused)" ./run_program.sh ../decks/vfl_decimal_refused.strap StretchVflDecRefTb \
     "PC=395" \
-    "CYCLES=254+-0" \
+    "CYCLES=261+-0" \
     "control_head:264=18446744073709490740" \
     "control_tail:265=6231011559443791871" \
     "refused_head:272=18446744073709551615" \
@@ -5191,7 +5201,12 @@ run "VFL time by operation: L, M+, K, *, / at (BU,64,8) (Perf. Char. Vol. 2 atla
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
-run "VFL pack loop across words: BZXCZ after a progressive ST waits for its XCZ" ./run_program.sh ../decks/vfl_pack_cross.strap StretchVflPackCrossTb "PC=2007" "CYCLES=866+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 866 -> 953 (step 1) -> 969 (step 2).
+# Cause: the progressive ST(BU,20) fields cross words.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "VFL pack loop across words: BZXCZ after a progressive ST waits for its XCZ" ./run_program.sh ../decks/vfl_pack_cross.strap StretchVflPackCrossTb "PC=2007" "CYCLES=969+-0" \
     "ANS_w0:1210=0xB07F0B12F1B2DF2B" "ANS_w1:1211=0x30F3B49F4B5FF5B6" "ANS_w2:1212=0x4F6B7BF7B81F8B9E" \
     "ANS_w3:1213=0xF9BA6FABB3FBBCCF" "ANS_w4:1214=0xCBD8FDBE5FEBFAFF"
 
@@ -5214,7 +5229,12 @@ run "VFL pack loop across words: BZXCZ after a progressive ST waits for its XCZ"
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
-run "VFL crossing store: a level fetching its second word waits for it" ./run_program.sh ../decks/vfl_store_cross_fetch.strap StretchVflStoreCrossFetchTb "PC=2019" "CYCLES=263+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 263 -> 291 (step 1) -> 282 (step 2).
+# Cause: ST(BU,13),W0+.62 and W2+.62 cross.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "VFL crossing store: a level fetching its second word waits for it" ./run_program.sh ../decks/vfl_store_cross_fetch.strap StretchVflStoreCrossFetchTb "PC=2019" "CYCLES=282+-0" \
     "W0:1101=0x0000000000000003" "W1_second_word:1102=0xFFE1800000000000" \
     "W2_control:1103=0x0000000000000003" "W3_control:1104=0xFFE1800000000000"
 
@@ -5336,7 +5356,12 @@ run "VFL store into \$X1: the next decode waits for the index store (printed p.3
 # CHOSEN, StretchIBox's storeWait).  INJECTION, observed: storeWait
 # without its storeAddr2 clause -> FAIL S1 = 0x5A5A5A0A5A5A5A5A and
 # cycles = 268, nothing else; S2 is the control.  CYCLES 283 a model pin.
-run "VFL crossing store: STORE WAIT on its second word, an index register" ./run_program.sh ../decks/vfl_cross_storewait.strap StretchVflCrossStoreWaitTb "PC=2017" "CYCLES=283+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 283 -> 329 (step 1) -> 335 (step 2).
+# Cause: its crossing store.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "VFL crossing store: STORE WAIT on its second word, an index register" ./run_program.sh ../decks/vfl_cross_storewait.strap StretchVflCrossStoreWaitTb "PC=2017" "CYCLES=335+-0" \
     "S1:1103=0xEF5A5A0A5A5A5A5A" "S2_control:1104=0xEF5A5A0A5A5A5A5A"
 # (2) PROTECTION (printed p.31, the straddling rule; p.32, DS: "storing in
 # core storage is always suppressed, and the operation is always
@@ -5369,7 +5394,12 @@ run "VFL crossing store: STORE WAIT on its second word, an index register" ./run
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
-run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32)" ./run_program.sh ../decks/vfl_cross_protect.strap StretchVflCrossProtectTb "PC=2129" "CYCLES=1612+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 1612 -> 1634 (step 1) -> 1646 (step 2).
+# Cause: its crossing M+ and CM.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32)" ./run_program.sh ../decks/vfl_cross_protect.strap StretchVflCrossProtectTb "PC=2129" "CYCLES=1646+-0" \
     "P1_PW0:1600=0xA5A5A5A5A5A5A5AF" "P1_PW1:1601=0xF5A5A5A5A5A5A5A5" "I1:1700=0" "D1:1705=0x8000000000000000" \
     "P2_UW0:1505=0xA5A5A5A5A5A5A5A0" "P2_UW1:1506=0x05A5A5A5A5A5A5A5" "I2:1701=0x20000000140" "D2:1706=0" \
     "I3:1702=0" "D3:1707=0x8000000000000000" "I4:1703=0" "D4:1708=0x8000000000000000" "X7_P4:1712=0x01905800000405DD" \
@@ -5392,7 +5422,12 @@ run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole op
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 377 again, memreads unchanged.
-run "VFL crossing into the indicators and the connective counts (printed pp.37, 76)" ./run_program.sh ../decks/vfl_cross_special_words.strap StretchVflCrossSpecialTb "PC=2043" "CYCLES=557+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 557 -> 661 (step 1) -> 697 (step 2).
+# Cause: M+(BU,48,8),10.40 and the like cross word boundaries.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "VFL crossing into the indicators and the connective counts (printed pp.37, 76)" ./run_program.sh ../decks/vfl_cross_special_words.strap StretchVflCrossSpecialTb "PC=2043" "CYCLES=697+-0" \
     "I1:1700=0x10000000000" "I2:1701=0" "I3:1702=0xBE" \
     "K1:1703=0x10000" "K2:1704=0x40000008000" "K2X:1705=0x01348000013405dc" "K3:1706=0x80000008000"
 # STORES INTO LOCATION 7 (2026-11-17).  printed p.36: the counters are bits
@@ -5417,7 +5452,12 @@ run "VFL crossing into the indicators and the connective counts (printed pp.37, 
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 292 again, memreads unchanged.
-run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./run_program.sh ../decks/vfl_word7_store.strap StretchVflWord7StoreTb "PC=2029" "CYCLES=405+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 405 -> 437 (step 1) -> 446 (step 2).
+# Cause: ST(BU,64,8),6.40 crosses into word 7.  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./run_program.sh ../decks/vfl_word7_store.strap StretchVflWord7StoreTb "PC=2029" "CYCLES=446+-0" \
     "W1:1700=0x30000010000" "W2:1701=0x7F00000FE000" "W3:1702=0x1500000FE000" "W4:1703=0x10000"
 # A DS-SUPPRESSED VFL STORE RAISES NO DF FOR ITS REFILL (2026-11-17).
 # printed p.22: an exception in the VFL portion suppresses "the entire
@@ -5452,7 +5492,12 @@ run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
-run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1497+-0" \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 1497 -> 1497 (step 1) -> 1501 (step 2).
+# Cause: a crossing field (INFERRED from the gating on da2 / storeAddr2).  Step 1: the second store level's LAAR period and
+# the in-order load hold behind it (StretchStoreTiming, laarRetire);
+# step 2: the second operand word fetched ahead and xoverFetchClocks,
+# with the store term refitted.  Every value check unchanged.
+run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1501+-0" \
     "I1:1700=0" "I2:1701=0" "I3:1702=0" "I4:1703=0" "I5:1704=0x80000009120" \
     "D1:1705=0x8000000000000000" "D2:1706=0x8000000000000000" "D3:1707=0x8000000000000000" "D4:1708=0x8000000000000000" "D5:1709=0" \
     "X7A:1710=0x0190580000040642" "X6A:1711=0x0190680000040642" "X5A:1712=0x0190480000040642" "X4A:1713=0x0190380000040642" "X3A:1714=0x01348000013405dc"
@@ -10851,6 +10896,44 @@ run "BRANCH TIME: CB AND INDEX-INDICATOR BIND (Table 8; PDF 112; literal)" "$TES
 # either way); the data checks still pass.  Reverted by the inverse patch.
 run "BRANCH TIME, A SUCCESSFUL BRANCH TO THE NEXT INSTRUCTION (Table 8; PDF 112)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/branch_time_cb_bxl.strap" StretchBranchTimeTb \
     "X2:addrIndex(2)=0x8061a600000" "X3:addrIndex(3)=0" "PC=81" "CYCLES=269+-0"
+# 2026-11-30 (fidelity_plan.md A6 step 1): the second store word of a VFL
+# field that crosses a word boundary holds the one LAAR after the first
+# (Perf. Char. Vol. 1 printed pp.3-20/3-21, Table A-2's note; Buchholz
+# §15.4-15.5), 9 clocks to memory and 21 to an internal register (FITS on
+# Vol. 2 PDF 151).  8 literal vectors; injections and their observed
+# failure sets: bsv/StretchStoreTiming.bsv.
+run "CROSSING STORE: THE SECOND WORD'S LAAR PERIOD (pp.3-20/3-21; PDF 151; literal)" "$TESTS_DIR/run_store_timing_test.sh"
+# The two holds end to end: four crossing stores each followed by a fetch
+# (block A), four each followed by a non-crossing store (block B); data
+# hand-derived in the deck header.  CYCLES is a model pin.
+# INJECTIONS, observed 2026-11-30 (StretchCore; data checks pass under
+# each; reverted by the inverse patch, file byte-identical):
+#   the load stall dropped (rl_prepare's `xoverPending(nl) || clk <
+#     xoverLoadFreeAt` -> False; the "later stores only" reading): 472;
+#   the second word's period dropped (xoverLaarFreeAt <= t): 545;
+#   the LAAR gate on later store levels dropped (-> False): 545;
+#   the model before step 1 (HEAD's StretchCore, 2026-11-30): 463.
+# RE-PINNED 2026-11-30 (fidelity_plan.md A6 step 2): CYCLES 581 -> 553.
+# Cause: step 2 fetches each crossing store's second word ahead (it was
+# read by the E-box at removal) and the store term was refitted 9 -> 5.
+# Injections re-observed on step 2: no load stall 464, no second-word
+# period 533, later LAAR levels not held 533, the operand term dropped
+# 521 (each FAIL cycles only); 463 on the model before step 1.
+run "CROSSING STORE: NOTHING LOADS BEHIND IT, LATER STORES WAIT FOR ITS SECOND WORD (A6)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/vfl_cross_store_laar.strap" StretchVflCrossLaarTb \
+    "PC=2034" "A1:1101=0xBE" "A1b:1102=0xEF00000000000000" "B1:1109=0xBE" "B1b:1110=0xEF00000000000000" \
+    "BS:1117=0xBEEF000000000000" "CYCLES=553+-0"
+
+# A CROSSING FIELD'S SECOND WORD, FETCHED AHEAD, WAITS FOR AN OLDER STORE
+# TO IT (fidelity_plan.md A6 step 2, 2026-11-30; printed p.3-21, PDF 39,
+# "Store Close to Fetch"; Table A-2's note, PDF 71).  ST(BU,8) puts (A5)16
+# in W1 bits 0-7 while slow LTRS holds the levels; the crossing
+# L(BU,16,8),W0+.56 must read it: RES = (3CA5)16.  INJECTION, observed
+# 2026-11-30: StretchCore's second-word clause in the store-close-to-fetch
+# test (`isValid(da2) && (levelStores(..., a + 1) ...)`) dropped gives
+# FAIL RES = 15377 (0x3c11) and nothing else (CYCLES 153 unchanged);
+# reverted, the file byte-identical.
+run "CROSSING FETCH: THE SECOND WORD WAITS FOR AN OLDER STORE TO IT (A6 step 2)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/vfl_cross_fetch_second_word.strap" StretchVflCrossFetch2Tb \
+    "PC=2010" "W0:1101=0x3C" "W1:1102=0xA500000000000000" "RES:1103=15525" "CYCLES=153+-0"
 
 # fpStoreClass with NO STORAGE INSTANTIATED -- step 2's first family.
 # Absolute path for the same reason the divbox line uses one: this block

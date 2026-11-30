@@ -28,8 +28,21 @@ is a stop the drives found, kept so that a change that moves it shows
     extern port window's read;
   - GARNET, garnet twice then the first item of its menu: past
     path_name.esp delete_path_name/2's `:delete(#directory, ...)`
-    (simpos_files.py, new here) to standard_output_file create/3, not
-    stood in;
+    (simpos_files.py) and med_remake.esp save_file/7, which writes
+    TEMP>$current.med through the standard_output_file stand-in
+    (standin/standard_output_file.esp, simpos_files.py; 2026-11-30, the
+    owner's "go"; GARNET_FILE, its bytes in the simulated store), past
+    bind_win.esp's :setting_refresh(#draw_graphics, ..) (compiled since
+    MENDELS's next gaps, 2026-11-30: divide_with_remainder/4, a float in
+    a head) to draw_graph.esp's :refresh_data(#data_main), whose
+    one_all_data has no refresh_data/1: display_data_manager's refuses
+    (start_xy_width_xy/4 calls minus/2, a built-in espc has no row for);
+  - MDL, seed 75's shrunk drive (a graphic click, bind's utility, its
+    third item): object_mdl.esp write_mdl/1 (`FreeMethL == []` compiled
+    since 2026-11-30) writes TEMP>$current.mdl through cpro_sys.esp
+    tell/2 and the standard_output_file stand-in (putl/2, putb/3, putc/2,
+    putt/2; MDL_FILES), then mdl_check reads it back and stops at
+    standard_input_file get_parsing_operator/2 (not stood in);
   - BAD_NAME, a state named `out?` (OURS name): gett/2 FAILS on it
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
@@ -45,7 +58,10 @@ is a stop the drives found, kept so that a change that moves it shows
   - MOUSE, a click in the graphic pane then the or item: MENDELS waits
     in piping/2's read again.
 
-StandIns tests retrieve_item/3 (as_menu.esp) on the extern port window's
+StandIns tests the standard_output_file stand-in directly (create/3's
+versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
+putt/2 text against the held example*.med files (KNOWN-PLAINTEXT, the
+files MENDELS's own save_file/7 wrote); retrieve_item/3 (as_menu.esp) on the extern port window's
 class directly; gett/2 failing on unreadable text while the login files'
 reader (standard_input_file gett/2) still refuses it loudly.
 
@@ -54,7 +70,8 @@ Seeded generated drives: the same seed gives the same actions
 2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/README.md "The marker stop and after".
+Injections, OBSERVED: psi/README.md "The marker stop and after" and
+"MENDELS writes a file" (tools/injections/mendels_output_file.json).
 """
 import os
 import sys
@@ -80,7 +97,26 @@ MOVE_DIFF = (618, 888, 353, 463)
 EXTERN = [('popup', 0), ('type', 'p2')]
 EXTERN_STOP = 'waits: mendel##e_i_w_controler < mendel##bind_window'
 GARNET = [('bind', 'garnet'), ('bind', 'garnet'), ('popup', 0)]
-GARNET_STOP = 'simpos: send simpos##standard_output_file:create/3 (class class not loaded)'
+GARNET_STOP = 'no method: instance mendel##one_all_data:refresh_data/1 is not in the class'
+# what GARNET writes: (full name, size in bytes, text) of each file
+# standard_output_file made in the simulated store (save_file/7 of an
+# empty net: no methods, one junk string, no subports, no slots)
+GARNET_FILES = [('>sys>user>MENDELuser>TEMP>$current.med.1', 28, '[],[""],[],[].')]
+MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
+MDL_STOP = 'simpos: send simpos##standard_input_file:get_parsing_operator/2 (not in the stand-in)'
+# the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
+# layout is the held example*.mdl files' (MDL_HELD_SEPARATORS), the
+# junk section's extra empty line aside (wt_string([""],_) does not match
+# the junk [""] here: strings unify by storage, psi/README.md "MENDELS's
+# next gaps"; the held example3.mdl, junk [""] too, has none)
+MDL_TEXT = ("object  '$current'([],[],[]);\n\ndec\n        fmethods([]);\n        states([],[]);\n"
+            "        slots([]);\n        ports([]);\n\nbody\n\nmeth\n\njunk\n\n\n\nend.")
+MDL_FILES = sorted([('>sys>user>MENDELuser>TEMP>$current.mdl.1', 2 * len(MDL_TEXT),
+                     MDL_TEXT.replace('\n', '<000a>'))] + GARNET_FILES)
+# what every held mendels/example*.mdl and MDL_TEXT share: the newline
+# before each line (standard_output_file putl/2, simpos_files.output_line)
+MDL_HELD_SEPARATORS = (');\n\ndec\n        fmethods(', ';\n        states(', ';\n        slots([',
+                       ';\n        ports(', '\n\nmeth\n', '\n\njunk\n\n\n')
 BAD_NAME = [('popup', 5), ('type', 'out?')]
 BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?\\n']"
 IN = [('popup', 0), ('type', 'in!')]
@@ -96,6 +132,23 @@ SEEDS = {
     4: ('polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main', 8),
     15: ('waits: mendel##mendel_window < mendel##piping', 8),
 }
+
+
+def written(m):
+    """(full name, size, text) of every file a standard_output_file made,
+    found in the store by walking it from the root"""
+    outs, todo = [], [m.get_slot(K.ClassRef('simpos##directory'), 'root')]
+    while todo:
+        t = K.deref(m.get_slot(todo.pop(), 'entries'))
+        while isinstance(t, K.Cons):
+            node = K.deref(K.deref(t.args[0]).args[1])
+            t = K.deref(t.args[1])
+            if node.cid == 'simpos##directory':
+                todo.append(node)
+            elif any(node is f for f in getattr(m, 'output_files', ())):
+                outs.append((m.get_slot(node, 'full_name').text, m.get_slot(node, 'size'),
+                             K.deref(m.get_slot(node, 'contents')).text))
+    return sorted(outs)
 
 
 class Drives(unittest.TestCase):
@@ -127,7 +180,14 @@ class Drives(unittest.TestCase):
         self.assertEqual(D.run(EXTERN)[:2], (EXTERN_STOP, 2))
 
     def test_garnet(self):
-        self.assertEqual(D.run(GARNET)[:2], (GARNET_STOP, 3))
+        sig, given, psi = D.run(GARNET)
+        self.assertEqual((sig, given), (GARNET_STOP, 3))
+        self.assertEqual(written(psi.m), GARNET_FILES)
+
+    def test_mdl(self):
+        sig, given, psi = D.run(MDL)
+        self.assertEqual((sig, given), (MDL_STOP, 3))
+        self.assertEqual(written(psi.m), MDL_FILES)
 
     def test_bad_name(self):
         self.assertEqual(D.run(BAD_NAME)[:2], (BAD_NAME_STOP, 2))
@@ -263,6 +323,104 @@ class StandIns(unittest.TestCase):
         K.call_class_method(m, 'simpos##coordinator', 'warp_mouse', [123, 45])
         co = K.ClassRef('simpos##coordinator')
         self.assertEqual((m.get_slot(co, 'mouse_x'), m.get_slot(co, 'mouse_y')), (123, 45))
+
+    def test_output_file(self):
+        # the standard_output_file stand-in (simpos_files.py): create/3
+        # makes a new version in the store, the text written on close
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def create(path):
+            regs = [K.Var(), s(path), K.ClassRef('simpos##standard_output_file')]
+            return [K.deref(regs[0]) for _ in m.solve_send(regs[2], 'create', regs)]
+
+        def send(o, sel, *args):
+            regs = list(args) + [o]
+            return len(list(m.solve_send(o, sel, regs)))
+
+        def files(path):
+            node = m.fs_lookup(m.get_slot(K.ClassRef('simpos##directory'), 'root'), path, 0)
+            return (m.get_slot(node, 'full_name').text, m.get_slot(node, 'size'),
+                    K.deref(m.get_slot(node, 'contents')).text)
+        d = '>sys>user>MENDELuser>TEMP>'
+        (o,) = create(d + 'out.kl1')
+        self.assertEqual(files(d + 'out.kl1'), (d + 'out.kl1.1', 0, ''))   # empty until closed
+        self.assertEqual(send(o, 'putl', s(':- module x.')), 1)
+        self.assertEqual(send(o, 'putl'), 1)
+        t = K.Vec([K.Atom(','), K.Cons(K.Vec([K.Atom(','), K.Atom('a'), 1]), K.NIL), K.Atom('b')])
+        self.assertEqual(send(o, 'putt', t), 1)
+        self.assertEqual(send(o, 'putt', K.Atom('.')), 1)
+        self.assertEqual(send(o, 'close_output'), 1)
+        # putl/2 on the empty file: no newline; putl/1 a newline, before
+        # its empty line (simpos_files.output_line, the held .mdl files)
+        text = ':- module x.<000a>[(a,1)],b.'
+        self.assertEqual(files(d + 'out.kl1'), (d + 'out.kl1.1', 46, text))
+        with self.assertRaises(K.Refusal):
+            send(o, 'putl')                                   # after close
+        (o2,) = create(d + 'out.kl1')                          # a new version
+        send(o2, 'close_output')
+        self.assertEqual(files(d + 'out.kl1')[:2], (d + 'out.kl1.2', 0))
+        self.assertEqual(create('>sys>user>no_such>x.kl1'), [])  # no parent: fails
+        # putb/3 (the first Len characters), putc/2 (one character), putl/1
+        # and putl/2 after text (a newline first)
+        (o3,) = create(d + 'b.mdl')
+        self.assertEqual(send(o3, 'putl'), 1)
+        self.assertEqual(send(o3, 'putb', s('object  x'), 8), 1)
+        self.assertEqual(send(o3, 'putc', 0x214a), 1)        # JIS `(`
+        self.assertEqual(send(o3, 'putt', K.Atom('$current')), 1)
+        self.assertEqual(send(o3, 'putl', s('dec')), 1)
+        self.assertEqual(send(o3, 'putl'), 1)
+        self.assertEqual(send(o3, 'putb', s('end.'), 4), 1)
+        with self.assertRaises(K.Refusal):
+            send(o3, 'putb', s('ab'), 3)                      # beyond the string
+        with self.assertRaises(K.Refusal):
+            send(o3, 'putc', K.Atom('a'))
+        send(o3, 'close_output')
+        self.assertEqual(files(d + 'b.mdl')[2], "object  ('$current'<000a>dec<000a>end.")
+
+    def test_io_buffer_putt(self):
+        # standard_io_buffer putt/2 writes simpos_files.unparse's text
+        # (2026-11-30, one writer for both classes): the comma term bare at
+        # the top and bracketed in a list, a symbol atom bare, a functor
+        # that is no plain name quoted (OURS), so gett/2 reads it back
+        import mendels_simpos
+        t = K.Vec([K.Atom(','), K.Cons(K.Vec([K.Atom(','), K.Atom('a'), 1]), K.NIL), K.Atom('.')])
+        self.assertEqual(mendels_simpos.write(K, t), '[(a,1)],.')
+        t = K.Vec([K.Atom('::'), K.Atom('mendel'), K.Atom('example1')])
+        self.assertEqual(mendels_simpos.write(K, t), "'::'(mendel,example1)")
+
+    def test_mdl_held_layout(self):
+        # the held example*.mdl (KNOWN-PLAINTEXT, write_mdl/3's own files)
+        # and MDL_TEXT share the newline-before-the-line layout: no newline
+        # first or last
+        import ifs_sweep
+        files = ifs_sweep.archive(mendels.ARCHIVE)
+        mdls = sorted(n for n in files if n.endswith('.mdl'))
+        self.assertEqual(len(mdls), 3)
+        for text in [files[n].decode('euc-jp') for n in mdls] + [MDL_TEXT]:
+            self.assertTrue(text.startswith('object  ') and text.endswith('\nend.'), text[:20])
+            for sep in MDL_HELD_SEPARATORS:
+                self.assertIn(sep, text)
+
+    def test_putt_known_plaintext(self):
+        # putt/2's text (simpos_files.unparse) is the held example*.med
+        # files', byte for byte, each read back by psi/esp_reader.py
+        import esp_reader
+        import ifs_sweep
+        import simpos_files
+        files = ifs_sweep.archive(mendels.ARCHIVE)
+        meds = sorted(n for n in files if n.endswith('.med'))
+        self.assertEqual(len(meds), 3)
+        for n in meds:
+            text = files[n].decode('euc-jp')
+            (t,) = esp_reader.read_terms(K, text)
+            self.assertEqual(simpos_files.unparse(K, t) + '.', text, n)
 
     def test_login_reader_still_loud(self):
         # the login files' reader (standard_input_file gett/2, kl0.py

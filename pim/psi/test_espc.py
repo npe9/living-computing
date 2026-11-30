@@ -581,6 +581,142 @@ end.''', 'user')
         self.assertEqual(new('user##w2'), [])
 
 
+class MendelsNextGaps(unittest.TestCase):
+    """MENDELS's next gaps (owner decisions 2026-11-30, "Go" on all five;
+    psi/README.md "MENDELS's next gaps"):
+
+      - divide_with_remainder(X, Y, Q, R) is blt 44 X Y Q and a cell whose
+        high byte is R (espc.BUILTINS).  Name and order PRINTED
+        (program-e.tex:7194-7195, the div/mod macros); the instruction
+        KNOWN-PLAINTEXT (kl0_opcodes.tsv row 44, bar_v.esp:333); the call
+        form KNOWN-PLAINTEXT too: espc's cells equal the held ones for
+        kappa2 tbd.esp:525-526 get_line_column/8 (named Q and R) and
+        KP_BFMBHT.ESP:506 get_hash_value/3 (void Q).  kl0 truncates the
+        quotient toward zero, the remainder takes the dividend's sign
+        (INFERENCE, kl0.op_divide_with_remainder);
+      - a float in a head is a pool constant got by pmi 29 (espc.pool_term;
+        KNOWN-PLAINTEXT inside a structure: kappa2 pb/kcm.esp:2756
+        get_value_with_type/2's {3.14}; a bare float INFERENCE), built by
+        kl0.build as a Flt;
+      - `X == Y` with X a variable found nowhere else puts X as a new
+        variable (pmi a1 R R) and compares, so it fails (Prolog's meaning;
+        espc.never_bound_identity), as object_mdl.esp:88 needs; the form
+        KNOWN-PLAINTEXT (kappa##kappaUPT_STRING_OPE search_ch_loop/6.11#2
+        @2af, KP_UPTSTR.ESP:95, the same slip); a variable bound later,
+        and `\\==`, still refuse;
+      - `==` (blt 62/65, kl0.same_term) compares lists and vectors element
+        by element (vectors PRINTED, program-e.tex:7176-7177; lists
+        INFERENCE, tsl_input.esp:1000 `AllTSLString \\== [empty]`).
+
+    Injections, OBSERVED 2026-11-30 (tools/inject_run.py
+    tools/injections/mendels_next_gaps.json): psi/README.md "MENDELS's
+    next gaps"."""
+    T = '''class t has
+:dwr(C,X,Y,Q,R) :- divide_with_remainder(X,Y,Q,R);
+:md(C,X,Y,R) :- divide_with_remainder(X,Y,_,R);
+:cos(C,A,F) :- my_cos(A,F);
+:vf(C,V) :- vflt(V);
+:free(C,X) :- ( Free == [], X = 1 ; X = 2 );
+:free2(C,X) :- ( equal(Free,[]), X = 1 ; X = 2 );
+:same(C,X,Y) :- X == Y;
+local
+my_cos(0.0,1.0) :- !;
+my_cos(_,0.5);
+vflt({3.14});
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def call(self, sel, *xs):
+        return K.call_class_method(self.m, 'user##t', sel, list(xs))
+
+    def test_divide_cells(self):
+        t = self.t
+        self.assertEqual(t.refusals, [])
+        (p,) = [p for p in t.preds() if p is not None and p.name == 'dwr']
+        cells = [(c[1], c[3]) for c in p.cells]
+        # receiver last: X A0, Y A1: `44 00 01 Q`, then a cell `R 00 00 00`
+        # (Q and R espc's own registers, then got into A2, A3)
+        (i,) = [k for k, c in enumerate(cells) if c[0] == 0x21 and c[1] >> 24 == 0x44]
+        self.assertEqual(cells[i][1] >> 8 & 0xffff, 0x0001)
+        self.assertEqual((cells[i + 1][0], cells[i + 1][1] & 0xffffff), (0x00, 0))
+        self.assertNotEqual(cells[i][1] & 0xff, cells[i + 1][1] >> 24)
+
+    def test_divide_signs(self):
+        got = {}
+        for x, y in ((7, 2), (-7, 2), (7, -2), (-7, -2), (6, 3), (0, 5)):
+            (sol,) = self.call('dwr', x, y, K.Var(), K.Var())
+            got[(x, y)] = (K.deref(sol[2]), K.deref(sol[3]))
+        self.assertEqual(got, {(7, 2): (3, 1), (-7, 2): (-3, -1), (7, -2): (-3, 1),
+                               (-7, -2): (3, -1), (6, 3): (2, 0), (0, 5): (0, 0)})
+        (sol,) = self.call('md', 17, 5, K.Var())
+        self.assertEqual(K.deref(sol[2]), 2)
+        with self.assertRaises(K.Refusal):
+            self.call('dwr', 7, 0, K.Var(), K.Var())
+
+    def test_divide_held(self):
+        _lib, r = kappa2()
+        rows = {(x[0], x[1]): x[2] for x in r['rows']}
+        self.assertEqual(rows[('kappa##pb_table_display_definition_manager', 'get_line_column/8 25')], 'exact')
+        self.assertEqual(rows[('kappa##kappaBFM_buffer_hash_table', 'get_hash_value/3 11')], 'exact')
+        self.assertNotIn('built-in divide_with_remainder/4', r['refusals'])
+
+    def test_float_head(self):
+        bits = lambda x: K.deref(x).bits
+        (sol,) = self.call('cos', K.Flt.of(0.0), K.Var())
+        self.assertEqual(bits(sol[1]), K.Flt.of(1.0).bits)
+        (sol,) = self.call('cos', K.Flt.of(0.5), K.Var())
+        self.assertEqual(bits(sol[1]), K.Flt.of(0.5).bits)
+        self.assertEqual(len(self.call('cos', K.Flt.of(0.0), K.Flt.of(1.0))), 1)
+        # my_cos(0.0,1.0) gets both floats from the pool (pmi 29), as
+        # my_cos(_,0.5) its one
+        ops = [c[1] for c in code(self.t, 'my_cos')]
+        self.assertEqual(ops.count(0x29), 3)
+        self.assertNotIn(0xa8, ops)
+        (sol,) = self.call('vf', K.Var())
+        v = K.deref(sol[0])
+        self.assertEqual(bits(v.args[0]), K.Flt.of(3.14).bits)
+
+    def test_float_pool_held(self):
+        # the held {3.14}: kcm.esp:2756, `29 01 ed 41` @12f5
+        lib, _r = kappa2()
+        ht = lib.templates['kappa##pb_kappa_command_manager']
+        self.assertEqual(espc._pool_held(ht, 0x12f5 + 0xed41 - 0x10000), ('svec', [('flt', 0x4048f5c3)]))
+        self.assertEqual(espc.pool_term(('vec', [('flt', 3.14)])), ('vec', [('flt', 0x4048f5c3)]))
+
+    def test_never_bound(self):
+        self.assertEqual(repr(self.call('free', K.Var())), '[[2]]')
+        self.assertEqual(repr(self.call('free2', K.Var())), '[[2]]')
+        ors = [p.name for p in self.t.preds() if p is not None and p.name.startswith('$or$')]
+        # the never-bound side is a new variable (pmi a1 R R), then blt 62
+        for n in ors:
+            ops = [c[1:] for c in code(self.t, n)]
+            (a1,) = [c for c in ops if c[0] == 0xa1]
+            self.assertEqual(a1[1], a1[2])
+            (cmp,) = [c for c in ops if c[0] == 0x62]
+            self.assertIn(a1[1], cmp[1:3])
+        for src in (':b(C,X) :- X2 == [], X2 = 1, X = X2;', ':n(C,X) :- Free \\== [], X = 1;'):
+            ts, _failed = espc.compile_text('class u has\n%s\nend.' % src, 'user')
+            self.assertEqual([r[1] for r in ts[0].refusals], ['unbound input'], src)
+
+    def test_same_term(self):
+        a = K.Atom('a')
+        s = lambda x, y: len(self.call('same', x, y))
+        self.assertEqual(s(K.Cons(a, K.NIL), K.Cons(a, K.NIL)), 1)
+        self.assertEqual(s(K.Cons(a, K.NIL), K.Cons(K.Atom('b'), K.NIL)), 0)
+        self.assertEqual(s(K.Vec([a, 1]), K.Vec([a, 1])), 1)
+        self.assertEqual(s(K.Vec([a, 1]), K.Vec([a, 1, 2])), 0)
+        self.assertEqual(s(K.Flt.of(2.5), K.Flt.of(2.5)), 1)
+        x, y = K.Str(''), K.Str('')
+        x.text = y.text = 'ab'
+        self.assertEqual(s(x, y), 0)                     # strings: storage
+        self.assertEqual(s(K.Cons(x, K.NIL), K.Cons(x, K.NIL)), 1)
+        self.assertEqual(s(K.Var(), K.Var()), 0)
+
+
 class RegisterCache(unittest.TestCase):
     """espc's register cache after a register is overwritten (2026-11-25).
     A free register may still be recorded as holding a cached copy of a
@@ -747,8 +883,12 @@ class Structure(unittest.TestCase):
         # structure (espc hoist_slots, 2026-11-30; row by row against the
         # hoist off): 1,722 -> 1,728 compared, 281 exact (paragraph##v
         # init_graph/6 and four *_scale_* refused -> compared, 1 $or$);
-        # no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1728, 281))
+        # no exact row lost.  A float in a head a pool constant (MENDELS's
+        # next gaps, 2026-11-30; row by row against floats refused there):
+        # 1,728 -> 1,730 compared, 281 -> 282 exact (wshell_buffer
+        # create/2, which gets a float constant from the pool); no exact
+        # row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1730, 282))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1085,8 +1225,11 @@ class Behaviour(unittest.TestCase):
         # array_index_buffer's and wshell_buffer's set_all_at/2 and
         # reset_all_at/2 now run the held code too, and agree.  Step 3n
         # (pmi 36 rowed): graph_status_element create/3, get/2 and set/2
-        # run the held code too and agree: 'refused held only' 3 -> 0
-        self.assertEqual(dict(self.r['census']), {'same outcome': 101, 'both refused': 86,
+        # run the held code too and agree: 'refused held only' 3 -> 0.
+        # MENDELS's next gaps (2026-11-30): kl0 builds a float pool
+        # constant, so wshell_buffer create/2 runs on both sides and
+        # agrees: 'both refused' 86 -> 85, 'same outcome' 101 -> 102
+        self.assertEqual(dict(self.r['census']), {'same outcome': 102, 'both refused': 85,
                                                   'refused compiled only': 40})
 
 
@@ -1227,8 +1370,20 @@ end.'''
         # against the hoist off): 15,181 -> 15,210 compared, 1,785 ->
         # 1,787 exact (kappa##pb_manager create_all_window/1 and
         # kappa##kappaBCM_read_object get_access_type/2 refused -> exact;
-        # 21 other refused rows and 6 $or$s now compared); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (15210, 1787))
+        # 21 other refused rows and 6 $or$s now compared); no exact row lost.
+        # MENDELS's next gaps (2026-11-30; row by row, each change alone
+        # against the one before): divide_with_remainder/4 as blt 44
+        # (100 refusals -> 0): 15,210 -> 15,399 compared, 1,787 -> 1,795
+        # exact (get_line_column/8, get_hash_value/3, set_volume_size/2,
+        # access_mdu_to_mdm/6 and the BCK/LUU read_file/3, write_file/3);
+        # a float in a head a pool constant: 15,402 compared, no exact
+        # change; `==` on a never-bound variable put as a new variable
+        # ('unbound input' 50 -> 41, ten slips such as KP_UPTSTR.ESP:95):
+        # 15,443 compared, 1,797 exact (search_ch/5, search_ch/6, whose
+        # search_ch_loop/6 compiles now), 2 more rows under an inlined ->.
+        # No exact row lost; utter 685 -> 718 compared, 139 -> 144 exact
+        # (the floats: tour##tt_* five)
+        self.assertEqual((c['pred compared'], c['pred exact']), (15443, 1797))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1239,7 +1394,7 @@ end.'''
         # kappaIXM_insert_rsr_data maintenance_STR/12.11#1 and #2 ($or$ of
         # a refused predicate before), kappaIXM_RSR_string_search
         # binary_search_RID_ele/8.11#2 and .35#2 (new rows)
-        self.assertEqual(c['pred under an inlined ->'], 123)
+        self.assertEqual(c['pred under an inlined ->'], 125)
         self.assertEqual(c['pred compiled only'], 89)
         # 21 before the nesting fix; the three gone are copy_table/1.11#2#1
         # (held arity 2, ours 3) and the two search_enzan_code #...#2#2#1
@@ -1254,8 +1409,15 @@ end.'''
         # get_substring_value/6, set_item/2, get_table_option/3); one,
         # merge_occ_element/11.11#6, follows a clause espc's reader cannot
         # parse (PCPROPMG.ESP:508: `!` then a goal with no comma), so the later
-        # $or$s shift by one.  None is an espc code generation bug
-        self.assertEqual(c['$or$ paired with another arity'], 10)
+        # $or$s shift by one.  None is an espc code generation bug.
+        # 10 -> 14 with MENDELS's next gaps (2026-11-30), the same held
+        # code order: divide_with_remainder/4 compiles the LUU index and
+        # record loaders' get_next_lpn/5 (LUULOAD1.ESP:531), whose
+        # first clause's $or$ (ours #1, 3 arguments) pairs with the held
+        # #1, the second clause's (4); `==` on a never-bound variable
+        # compiles KP_UPTSTR.ESP search_ch_loop/6, whose #1 and #2 pair
+        # crosswise (6 and 7 arguments)
+        self.assertEqual(c['$or$ paired with another arity'], 14)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
@@ -1391,7 +1553,9 @@ class Standins(unittest.TestCase):
             'simpos##standard_editor',
             'simpos##standard_input_file',
             'simpos##standard_io_buffer',   # MENDELS (2026-11-27)
-            'simpos##standard_io_window', 'simpos##status_band',
+            'simpos##standard_io_window',
+            'simpos##standard_output_file',  # MENDELS writes a file (2026-11-30)
+            'simpos##status_band',
             'simpos##stream', 'simpos##string', 'simpos##symbolizer',
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',

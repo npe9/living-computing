@@ -159,14 +159,19 @@ guard or body):
   argument x becomes the whole next cell. The compiler writes it for a
   float argument of a goal (PDSS `compiler/outp.kl1:429-432` maps
   `set_constant` to `set_float` there). Nothing before floats used it.
-- **Not modelled, refused loudly on both models:**
-  - a body form whose input is unbound. It should suspend, but no
-    built-in of the `f_r_r` forms has a stub (`asm/pimm_stubs.py`
-    takes none), and a new stub would change the stub table that saved
-    machines hold;
-  - a body form's exception (as `b_divide`'s).
-
-  Neither occurs in the runs below.
+- **A body form whose input is unbound suspends** (2026-11-30, owner
+  "go"; refused before): it becomes a goal of its stub, as every body
+  built-in does (`asm/pimm_stubs.py` FLOAT_FORMS: `f_r_r(F)` and
+  `f_r_r_r(F)` stubs for the 35 float body built-ins of `blt.kl1`,
+  22:BE, BF, CE, CF, after the 83 earlier stubs, which do not move; 118
+  stubs, 397 cells). The stub is `OP F, 0, 1 {, INT 2+1 << 24}`,
+  `get_value`, `proceed`. Both models load the same table
+  (`pimm.py` `builtin`; `PimmStages.bsv` `fWait` and `stubOf(op, x)`).
+  The extended-float stubs are table entries only: neither model runs
+  an extended-float body built-in. Every saved machine made before the
+  table changed lacks the new stubs and must be made afresh.
+- **Not modelled, refused loudly on both models:** a body form's
+  exception (as `b_divide`'s). It does not occur in the runs below.
 
 ## 4. The checks
 
@@ -176,7 +181,9 @@ guard or body):
   `23:E6` type guard: its success on a float is exercised only by the
   `float_klic` row (outside the suite), its failure by `lockstep_run.py`.
   The `passive` and `active` parts unify floats by their bits (vectors
-  of floats included). The expected
+  of floats included). The `bwait0-3`, `bwtoint` and `bwtoflt` parts run
+  the body forms with an input unbound, then bound: 28 goals of their
+  stubs, woken (`Machine.builtin_waits`, checked). The expected
   words are IEEE single constants written by hand, not computed by
   either model. The cases cover:
   - rounding to nearest even (1/3, 2^24 + 1, 2^24 + 2 + 1, the integer

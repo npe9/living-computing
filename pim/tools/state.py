@@ -30,7 +30,7 @@ MAX_LINES = 40
 # Hand-kept: the open undecoded fields, read from ref/pu/README.md "The
 # rassy-decoding step".  (key that must appear in that section, the line.)
 PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
-PU_SECTION = '## The rassy-decoding step'
+PU_SECTION = ('## The rassy-decoding step', '## U3e')     # an item's key in either
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -39,6 +39,8 @@ PU_OPEN = [
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
+    ('ALF 2', '4c52 ALF 2 special operations: not ALF 3, undecided (the u3e_ipl stop;'
+     ' 4c52/4c53 split an entry-table slot {INT, count|offset})'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/README.md "The graphic
@@ -46,11 +48,13 @@ PU_OPEN = [
 PSI_README = os.path.join(PIM, 'psi', 'README.md')
 MENDELS_SECTION = "**The create step's drives"
 MENDELS_NEXT = [
-    ('standard_output_file', 'next: the fixed net (port p1, state s1) is drawn (docs/simpos/screens/'
-     'mendels_net.png); the drives\' one loud stop left is standard_output_file:create/3, MENDELS'
-     ' writing a file (psi/README.md "The marker stop and after")'),
-    ('polls', 'drive gaps, ranked (100 seeds): standard_output_file:create/3 (3); the rest wait'
-     ' for input or polls for a place; gett/2 failures are named in the signature'),
+    ('standard_output_file', 'next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file:'
+     ' putl/putb/putc/putt; the held example*.mdl layout); espc compiles divide_with_remainder/4, floats in'
+     ' heads, `==` on a never-bound variable (psi/README.md "MENDELS\'s next gaps"); next loud stops:'
+     ' minus/2 (display_data_manager refresh_data/1), standard_input_file get_parsing_operator/2'),
+    ('polls', 'drive gaps, ranked (100 seeds): one_all_data refresh_data/1 (2; minus/2 refused),'
+     ' standard_input_file get_parsing_operator/2 (1, seed 75: mdl_check reading the .mdl back); the rest'
+     ' wait for input or polls for a place'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
      ' psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl'),
@@ -74,7 +78,7 @@ def pu_lines():
         return 'stop %d %s' % p['stop'] if p.get('stop') else 'no stop'
     a16 = U.APPEND16_PINNED
     out = ['# ref/pu STATE (generated: python3 tools/state.py --write; do not edit)', '',
-           'Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
+           'Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
            ' "The rassy-decoding step".', '',
            '## Runs (pinned)',
            '- append2 (U3): %d of %d matched, %d picks, %s' % (
@@ -94,6 +98,10 @@ def pu_lines():
         out.append('- %s: %d/%d, %d words, %s' % (name, p['matched'], p['steps'], p['words'],
                                                  stop(p)))
     out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
+    import u3e_ipl as E
+    e = E.IPL_PINNED
+    out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, stop %s'
+               % (e['matched'], e['steps'], e['words'], e['stop']))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -111,9 +119,10 @@ def pu_lines():
                                                   c['psi_run'], c['psi_nz']),
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
-    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT))
+    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
-            '- %d in all: check_pu %d, u2_append %d, u3_goals %d' % ((sum(n),) + n), '',
+            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d'
+            % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out
@@ -154,6 +163,9 @@ def mendels_lines():
 
 
 def section(path, head):
+    if isinstance(head, tuple):
+        secs = [section(path, h) for h in head]
+        return None if None in secs else ''.join(secs)
     text = open(path, encoding='utf-8').read()
     i = text.find(head)
     if i < 0:

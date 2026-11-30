@@ -127,10 +127,10 @@ the code where it is done:
   compare with.
 - **STOPS / STOPS(float)**: the first stop named. A refused floating-point
   operation is marked STOPS(float); floating point is on master since
-  the float merge. Since the second partial rerun mssd (a NEEDS-OTHER
-  row) has a `float:` stop, a float built-in waiting on an unbound
-  input, which has no stub; since the fourth, mmi (STOPS(float)) the
-  same.
+  the float merge. mssd (a NEEDS-OTHER row, since the second partial
+  rerun) and mmi (STOPS(float), since the fourth) had a `float:` stop,
+  a float built-in waiting on an unbound input with no stub; since the
+  float stubs (2026-11-30) no row has.
 - **BUDGET**: still running, without an error, when its instruction
   budget was spent.
 - **NEEDS-SIMPOS**: the application has an ESP half that runs on the
@@ -161,8 +161,8 @@ sweep's counts:
 | RUNS-DIFFERS | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
 | RUNS-NO-ORACLE | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
 | STOPS | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
-| STOPS(float) | 1 (`mmi`) | 2 |
-| BUDGET | 8 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`) | 1 |
+| STOPS(float) | 0 (`mmi` until the float stubs, 2026-11-30) | 2 |
+| BUDGET | 9 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`, `mmi`) | 1 |
 | NEEDS-SIMPOS | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
 | NEEDS-OTHER | 5 (robot and p_chal now run) | 7 |
 
@@ -277,6 +277,49 @@ the model's `processor_profile`, p_chal_gdcc3 at the model's refusal of
 `set_vector_element`'s exception. Counts: STOPS 4, BUDGET 8, NEEDS-OTHER
 5; the undetermined are 28.
 
+**processor_profile and FEP 120/124, 2026-11-30** (owner's decision,
+"go"; section 4): the model's `processor_profile` (ref/pimm/pimm.py,
+`ref_ifs_stops.py`) and the FEP stand-in's 124 and 120 (fep.py,
+`ref_scsi.py`). p_chal, gdcc, robot and p_chal_gdcc3 rerun (`--run ...
+--jobs 4`, 1,092 s), p_chal again after PIM/m's record sizes (416 s),
+and a new second try `p_chal_normon` (334 s); merged. p_chal goes past
+`processor_profile` and STOPS at the FEP: rmonitor's meter is a PSI
+program (601 `paragraph##performance_meter`) the stand-in lacks.
+p_chal_normon (shell.com typed without `rmonitor &`, OURS): GDCC's
+window placed and sized (124, 120), then GDCC's own `Raised>`
+`Nonexistent package (simplex)` (v2.5 against v3.0). gdcc, robot and
+p_chal_gdcc3 unchanged (same stop, same instruction counts). Counts
+unchanged: STOPS 4, BUDGET 8, NEEDS-OTHER 5.
+
+**The float stubs, 2026-11-30** (owner's decision, "go": revise the
+stub table; section 4): `asm/pimm_stubs.py` FLOAT_FORMS gives the 35
+float body built-ins waiting stubs, after the 83 earlier ones (118
+stubs, 397 cells), on both models. The link and prompt checkpoints were
+made afresh with the new table (the link's heap 73,594,186 cells and
+the prompt's 8,595,408 instructions, both as before). mmi and mssd
+rerun from the new prompt (`--run ... mmi mssd --jobs 2`) and merged:
+mmi no longer stops at `b_floating_point_multiply` (34,859,172
+instructions before) and spends its 80M budget, its window still at
+`" Now intializing DIS?? "` (BUDGET, undetermined); mssd no longer
+stops there either (50,539,275 before), compiles past `main5_p` into
+`calcH5` and spends its 60M budget (NEEDS-OTHER, undetermined).
+Counts: STOPS(float) 1 -> 0, BUDGET 8 -> 9; the undetermined are 30
+(28 before, by `--report`).
+
+**rmonitor's meter and set_vector_element's exception, 2026-11-30**
+(owner's decision, "GDCC defaults stand"; section 4): fep.py serves 601
+`paragraph##performance_meter` (OURS, after its held ESP half,
+`src_util/pmeter/rmonitor.esp`), and the reference model reports
+`set_vector_element`'s exception to the shoen (Info in PIM/m's firmware
+format, `kernel/builtin/excpt_tbl.kl1`). p_chal, p_chal_gdcc3 and
+p_chal_normon rerun (`--run ... --jobs 3`, 543 s). p_chal passes the
+meter, meets GDCC's `Raised> 'Nonexistent package'(simplex)` as
+p_chal_normon does, and STOPS in PIMOS's profiler at `string index -1`
+(33,103,607 instructions); p_chal_gdcc3 now ends in the Listener's
+` Exception> out_of_bounds_at_arg2` in `std_block:code_divide_local/4`
+(73,190,239); p_chal_normon unchanged (32,993,053). Counts unchanged:
+STOPS 4, BUDGET 9, NEEDS-OTHER 5.
+
 **No application matches its printed result.** MGTP/G (No.22) runs to
 the end and prints the four 6-Queens models, all of them and each
 correct, with 21,497 reductions where the manual prints 18,759; R9
@@ -319,7 +362,7 @@ from the committed results.
 | ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | BUDGET | budget |  | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.;        & stream<<=[info(Message,Args)] .; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
 | ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | BUDGET | budget |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 80,000,001 instr.; =>  :- module andor_top .; doc INSTALL:45-47; README:53-66 |
 | colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | BUDGET | budget | budget | `listener; take("s.com").; test_ex:t.` | none | 80,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>process2.kl1.1; doc install:23-25; Par-Par/test_ex.kl1:14 |
-| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS(float) | float: b_floating_point_multiply waiting on an unbound input (no stub) |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 34,859,172 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
+| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | BUDGET | budget |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 80,000,001 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | BUDGET | budget | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 150,000,001 instr.; [7] ProgFile =["prog>move>from_conf","prog>move>from_exp","prog>move>find_util","prog>move; doc INSTALL:122-135; USAGE:31-64 |
 | dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | BUDGET | budget | budget | `listener; take "install.com".` | none | 150,000,001 instr.; =>  :- module belief .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
@@ -346,12 +389,13 @@ from the committed results.
 | kappa_p | 13 | `kbms-clp/pimos/kappa-p.tar.Z` | NEEDS-SIMPOS | budget |  | `take("KL1comp.com")` | none | 60,000,001 instr.; Compilation Time = 3054 [MSEC]; doc INSTALL:18-66; 7 .esp catalogued as a required step |
 | objects | - | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("gc").; load("SYN002-1-020dom_merc").; load("SYN009-1dom_merc").; load("SYN036-4dom_merc").; load("test2_445").; loa...` | none | 72,652,650 instr.; [17] ; doc the object files of the IFS tree whose magic is 5502h/5602h (asm/unlsav.py decodes each): load(...) at the Listener, one after another |
 | editalign | 76 | `exper-apps/pimos/editalign.tar.Z` | NEEDS-OTHER | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] | fep: FepError: device 39: request [801, b'', b'#p#m#p#s#i', b''] | `setenv task:package=work; listener; take"load.com".; dp_new:go.` | none | 9,278,947 instr.; [3] ; doc INSTALL:50-79; socket.kl1:10-46 |
-| mssd | 84 | `exper-apps/pimos/mssd.tar.Z` | NEEDS-OTHER | float: b_floating_point_multiply waiting on an unbound input (no stub) |  | `compile; cp1,wavelet,geometric1,data,calcH5,main5_p,socket5; !exit` | none | 50,539,275 instr.; =>  :- module main .; doc parallel/compile.me:5; test.me:5; socket5.kl1:186-224 |
+| mssd | 84 | `exper-apps/pimos/mssd.tar.Z` | NEEDS-OTHER | budget |  | `compile; cp1,wavelet,geometric1,data,calcH5,main5_p,socket5; !exit` | none | 60,000,001 instr.; =>  :- module calcH .; doc parallel/compile.me:5; test.me:5; socket5.kl1:186-224 |
 | quixote | 11 | `kbms-clp/pimos/quixote.tar.gz` | NEEDS-OTHER | other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:50-70) |  | (not run) | none |  |
 | qxt_motif | 83 | `exper-apps/pimos/qxt_motif.tar.Z` | NEEDS-OTHER | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) |  | (not run) | none |  |
 | robot | 16 | `kbms-clp/pimos/robot.tar.Z` | BUDGET | budget |  | `take("gdcc.init"); {WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).` | none | 150,000,001 instr.; [det.gdcc] Compile Module : det; doc INSTALL:3-6 |
-| p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: processor_profile at 78474928 |  | `take("shell.com"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).; {WINDOW}gear: gear(16,R1,R2,R3...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 32,545,916 instr.;   8 --> running compile(">sys>user>ksatoh>gdc?? ") ; doc INSTALL:5-6; README:26-118 |
-| p_chal_gdcc3 | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: built-in exception: set_vector_element |  | `take("gdcc.init"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 73,135,054 instr.; [12] ; doc README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22) |
+| p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: built-in exception: string index -1 |  | `take("shell.com"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).; {WINDOW}gear: gear(16,R1,R2,R3...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 33,103,607 instr.;  !! Exception (16 msec)? ; doc INSTALL:5-6; README:26-118 |
+| p_chal_normon | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) |  | `package:define(gdcc,pimos); package:define(alg,gdcc); package:define(parser,gdcc); setenv task:package=gdcc; load(">sys>user>ksatoh>gdcc>shell.sav").; relink...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 32,993,053 instr.;  !! --------- (16 msec)? ; doc INSTALL:5-6; README:26-118; shell.com:7-24 typed, rmonitor (:26) left off |
+| p_chal_gdcc3 | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: code_divide_local/ 4 |  | `take("gdcc.init"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 73,190,239 instr.;  !! Exception (587 msec)? ; doc README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22) |
 | pax | 39 | `natural-lang/pimos/pax.tar.Z` | NEEDS-SIMPOS | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no translated grammar |  | (not run) | none |  |
 | helic2 | 54 | `exper-apps/pimos/helic2.tar.Z` | NEEDS-OTHER | damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav  |  | (not run) | none |  |
 
@@ -393,25 +437,24 @@ of applications each stands in front of. Generated by `--markdown`
 
 | Rank | First stop | Applications | Each, with its next stop (second try) |
 |---|---|---|---|
-| 1 | `float: b_floating_point_multiply waiting on an unbound input ` | 2 | mmi, mssd |
-| 2 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
-| 3 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 4 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 5 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 6 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
-| 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
-| 8 | `model: processor_profile at N` | 1 | p_chal (next: model: built-in exception: set_vector_element) |
-| 9 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 10 | `other: a UNIX client ` | 1 | quixote |
-| 11 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
+| 2 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
+| 3 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 4 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 5 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
+| 6 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 7 | `model: built-in exception: string index -1` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
+| 8 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 9 | `other: a UNIX client ` | 1 | quixote |
+| 10 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
-undetermined, the budget spent with no stop (28): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, robot
+undetermined, the budget spent with no stop (30): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), mmi, rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd, robot
 
 every stop met, first or next (applications it stands in front of):
-- `float: b_floating_point_multiply waiting on an unbound input `: 2 (mmi, mssd)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
+- `failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c`: 1 (p_chal)
+- `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'`: 1 (p_chal)
 - `memory: the heap full`: 1 (rodin)
-- `model: built-in exception: set_vector_element`: 1 (p_chal)
 
 What each is:
 
@@ -476,10 +519,10 @@ What each is:
   is `!ERROR![misc.kl1@0] *** Syntax Error ***` (earlier in the take,
   there before but behind the model stop), then past `xia.mac`
   `!ERROR! This module can't be accessed :pimosx` at `klib.mac`, then
-  its 80M budget spent; mssd compiles all seven files and stops
+  its 80M budget spent; mssd compiles all seven files and stopped
   at `b_floating_point_multiply waiting on an unbound input (no stub)`
   (a float built-in with no waiting stub: a `float:` stop, the row
-  NEEDS-OTHER); h907_nogc and
+  NEEDS-OTHER; gone with the float stubs, 2026-11-30); h907_nogc and
   h907_nseq+alt compile the problem, load `mgtpNS7` and meet the
   12-argument goal; aya+alt compiles `ayagen.kl1` (where it waited
   before, after 371,289,179 instructions) and is in `cllib.kl1` at its
@@ -545,8 +588,9 @@ What each is:
   goal is spread and made at once, as `enqueue_goal` makes it. The
   compiler packs the goal as any goal (`newnorm.kl1` 907-909,
   `pack.kl1` 13-29). Next: mmi is past `" Now intializing DIS?? "` and
-  stops at `b_floating_point_multiply waiting on an unbound input (no
-  stub)`, mssd's stop (below): STOPS(float).
+  stopped at `b_floating_point_multiply waiting on an unbound input (no
+  stub)`, mssd's stop (below): STOPS(float), until the float stubs
+  (2026-11-30); it now spends its budget.
 - **GDCC's documented query, a syntax error: the wrong window**
   (gdcc; separated and gone 2026-11-28). Not the reader: from the
   prompt checkpoint a plain Listener reads `X = (a#b**2).`, and with
@@ -584,20 +628,38 @@ What each is:
   undetermined; at best RUNS-NO-ORACLE). p_chal, as INSTALL:5-6 says,
   with its own `shell.com` (GDCC loaded from `>sys>user>ksatoh>gdcc`):
   the take loads shell, alg and parser, compiles `copy.kl1`, starts
-  `gdcc:go(at(0,0),mouse,..) &` and ends `rmonitor &` (:26); the model
-  then refuses `processor_profile` (22:FC, `inst_tab.kl1` 364-369; its
-  callers are PIMOS's profiler, `server/profiler/process.kl1` 160, and
-  `rmonitor`'s processor meter reads the profiling node,
-  `debugger/paragraph/processor/rmonitorio.kl1` 28-42: INFERENCE that
-  `rmonitor &` asks it). A new model stop, not built: a performance
-  display, not the application. Probes behind it (OBSERVED, not rows):
-  with the lines typed out and `rmonitor` left off, GDCC's window
-  asks FEP 124 and 120 (`set_position`, `set_size`: the window placed
-  by the mouse), which the stand-in lacks; answered normal in a private
-  copy, the window opens and its `#set_mode(go)` raises `Nonexistent
-  package (simplex)`: v3.0's expander registers alg, simplex and bool
-  (`Shell/expander.kl1` 18), and p_chal's `shell.com` defines and loads
-  no simplex. The version gap is the block for p_chal as shipped. The
+  `gdcc:go(at(0,0),mouse,..) &` and ends `rmonitor &` (:26). rmonitor
+  asks the profiler for a profiling device (`debugger/paragraph/
+  processor/rmonitorio.kl1` 240-262, `server/profiler/device.kl1` 61,
+  `handler.kl1` 22-27), whose process calls `processor_profile` (22:FC,
+  `inst_tab.kl1` 372; `server/profiler/process.kl1` 160): the chain
+  read in the source, so no longer INFERENCE. Built 2026-11-30 on the
+  reference model (pimm.py `i_processor_profile`; semantics HELD-SOURCE
+  from VPIM, `interpreter/klb_body_blt_profile.psl.c`, `functions/
+  f_reduce_processor_profiler.psl.c` 59-123, 415-533: Next `{}` turns
+  the profile off, a vector of at most 7 records turns it on; Current
+  `{}` if it was off, else the records installed until then); the
+  record's PIM/m shape (a slot holds the record, not VPIM's one per
+  processor: `converter.kl1` 18-27) and its sizes (`device.kl1`
+  `case(mpsi,pimm)`: message_handling_time 2, gevc measured) are
+  INFERENCE for the PIM/m firmware; nothing is measured (OURS: the
+  records come back as given). The first run met the size: VPIM's
+  bound for message_handling_time is 4, PIM/m's profiler asks 2
+  (refused, then mended). p_chal then STOPS at the FEP: rmonitor's
+  meter opens a string I/O of the PSI program
+  `paragraph##performance_meter` (`rmonitorio.kl1` 262), which the
+  stand-in does not have (a performance display, not the
+  application). The second try `p_chal_normon` (OURS) types shell.com's
+  lines 7-24 at the shell and leaves `rmonitor &` off: GDCC's window
+  asks FEP 124 and 120 (`set_position`, `set_size`: placed at (0,0),
+  sized by the mouse), now served by fep.py (`[1]` each, at once, no
+  mouse: OURS; PIMOS reads the status alone, `win_dvc.kl1` 334-344),
+  the window opens and its `#set_mode(go)` raises `Nonexistent package
+  (simplex)`, classified as GDCC's own failure (the Listener's
+  `Raised>`/`Data>` report, `debugger/listener/exception.kl1` 453-458;
+  a new classification rule, its injection in section 8): v3.0's
+  expander registers alg, simplex and bool (`Shell/expander.kl1` 18),
+  and p_chal's `shell.com` defines and loads no simplex. The version gap is the block for p_chal as shipped. The
   second try `p_chal_gdcc3` (OURS) installs GDCC v3.0 as row gdcc does
   (its `gdcc.init` and `compile.param`: p_chal's `$USER_POOL$` has no
   `solver_bool`, and with it `pchal.gdcc` fails `No solver registered
@@ -606,9 +668,63 @@ What each is:
   PSI) and `gear.gdcc` compile, and README:93-97's query in v3.0's form
   (alloc a goal of the query, gdcc `Manual.tex` 571-574, 721-722; the
   printed `alg# alloc(..)` fails in `alg::solver:std_con/4`, OBSERVED)
-  meets the model's refusal of a built-in exception,
-  `set_vector_element` out of range or on a non-vector (not
-  separated: the model's, or the v2.5 program on v3.0).
+  met the model's refusal of a built-in exception,
+  `set_vector_element` out of range or on a non-vector.
+  **Since 2026-11-30** (owner, "GDCC defaults stand"): (1) fep.py
+  serves 601 `paragraph##performance_meter` (OURS). Its PSI half is
+  held: `pimos.tar.Z` `src_util/pmeter/rmonitor.esp`, class
+  `performance_meter`, nature `pimfep##as_pimos_string_io_device`, whose
+  `execute/4` answers `""` to command 3 (the meter's type), 1 (PEx,
+  PEy, Interval, Info, Color: the meter's window made; `"abnormal"`
+  only for a screen too small, `set_rec_size/6`), 2 (one sample drawn)
+  and any other (HELD-SOURCE); PIMOS's side sends 3, 1, then 2 per
+  sample (`debugger/paragraph/processor/rmonitor.kl1` 25-45, 264-268).
+  The stand-in answers `[1, ""]` to each, draws nothing and counts the
+  draws (OURS: a screen wide enough taken). `ref_scsi.py` checks the
+  clauses against the ESP text. p_chal then goes on: GDCC's window
+  raises `Nonexistent package (simplex)` as in p_chal_normon, and the
+  run STOPS in PIMOS's profiler, `server/profiler/converter.kl1`
+  `get_time1/4` (370-371): `string_element(Gc, Idx-1, ..)` with the
+  local_gc record's element 0, its index, still 0, so -1. That is the
+  model's processor_profile (OURS: nothing measured, the records come
+  back as given): VPIM's firmware writes each record's index and start
+  time when it installs it (`str_processor_profiler.psl.c`
+  `s_InitLocalGCLogMeasurementRecord` 1168-1194: index 5, the start
+  time, the heap top; the idle and message records likewise), not
+  modelled. (2) The model reports `set_vector_element`'s exception
+  (pimm.py `Machine.builtin_exception`): the kinds and their order
+  HELD-SOURCE from VPIM (`klb_body_blt_struct.psl.c` 487-640: Position
+  not an integer, illegal_input; negative or past the end,
+  out_of_bounds; Vector not a vector or `{}`, illegal_input); Info
+  `{Pe, Pos, Mod, Offs, ArgV}`, KNOWN from PIM/m's own reader of it,
+  PIMOS's `kernel/builtin/excpt_tbl.kl1` ("FIRMWARE FORMAT", 36-62;
+  `translate/6`; the positions 1-origin in register order,
+  `replace_position/5` 553-554; the built-in's name read back from
+  `module_element(Mod, Offs-1)`, `get_builtin_name/5` 495-512);
+  out_of_bounds given its position form (INFERENCE: the header lists
+  only `{Pe,Mod,Offs,ArgV}`, translate takes both, the manual's
+  out_of_bounds names "the structure index (ArgPos'th argument)",
+  `e-shoen.tex` 512-521); Old and V1 fresh variables, in ArgV too
+  (VPIM `f_MakeExcp5ArgVect_IIOIO_Sub`). The Bluespec core still
+  refuses it (no lockstep reaches it). p_chal_gdcc3 then ends in the
+  Listener's report, ` Exception> out_of_bounds_at_arg2`, `Builtin>
+  set_vector_element({K},15,{L,M},M,N)`, `Caller> std_block:
+  code_divide_local/4` (a new classification rule, `failure:`, its
+  injections in section 8). Not separated: the vector is `std_block`'s
+  per-node code streams, one per node of `current_node`'s total, 1
+  here (`Shell/std_block.kl1` 59-60, 241-243), and the index 15 is the
+  last node `gear:gear(16, ..)` (README:97, a 16-PE query) distributes
+  to (`pchal.gdcc` `distribute_task`/`next`, 92-112: solvers placed
+  `@node(0..15)`, which the model makes here, any node number, since
+  2026-11-27). That the 15 reaches `code_divide_local/4` from the
+  `@node` number is INFERENCE: in the held source `std_block` takes
+  its Node only from `current_node` (52, 371), which the model answers
+  0, and the path the 15 takes in the held `shell.sav` was not traced;
+  a model fault is not excluded. Where a 16-PE query would surface on
+  one real PE is unsourced too (the manual's `enqueue_goal_to_node`
+  hints, `e-shoen.tex`, suggest an exception at the pragma itself).
+  For the owner: 16 PEs (a multi-PE row, as dpool), or `gear(1, ..)`,
+  not the documentation's.
 - **`clause_info`** (dpool; done 2026-11-28 on both models,
   `ref_ifs_stops.py`): 23:1B c24, one cell (`library/assembler/
   inst_tab.kl1` 29, `klb_opr.kl1` 50-54; in `dpool.sav` each of its 387
@@ -625,21 +741,22 @@ What each is:
   dp_bench: wait_pool_request_device/ 2` (a `failure:` stop, CLASSIFY).
   Correct for one PE; the query needs three (nodes 0 to 2), so dpool
   joins the multi-PE rows (section 9).
-- **A float built-in waiting on an unbound input** (mssd, mmi; now
-  rank 1, two applications; recorded, not built). `b_floating_point_
-  multiply` (22:CF, the body form) with an input not yet bound should
-  suspend (PIMOS manual `e-builtin.tex`:18, PRINTED); the model refuses
-  it, `need_float` in `pimm.py`, because a suspended built-in resumes
-  through a stub of its operand form and `asm/pimm_stubs.py` has no
-  `f_r_r` form: the table is fixed (83 stubs, 284 cells), shared with
-  the Bluespec core's hex and held by every saved machine, so a new
-  stub there changes every checkpoint. A model-only way exists:
-  stubs for the 22:CE/22:CF family placed in the unused cells between
-  the code area (18,584 cells) and the heap (0x8000), which the
-  collector already treats as static (`pimm_gc.where`) and the prompt
-  checkpoint holds none of (no memory word between them, OBSERVED
-  2026-11-30; other saved machines not checked). It is an owner decision which (section 9); not
-  done here.
+- **A float built-in waiting on an unbound input** (mssd, mmi; done
+  2026-11-30 on both models, owner's decision "go": the stub table
+  revised). `b_floating_point_multiply` (22:CF, the body form) with an
+  input not yet bound suspends (PIMOS manual `e-builtin.tex`:18,
+  PRINTED); the model refused it (`need_float` in `pimm.py`, "no
+  stub") because a suspended built-in resumes through a stub of its
+  operand form and `asm/pimm_stubs.py` had no `f_r_r` form. Now
+  FLOAT_FORMS gives every float body built-in whose encoding and
+  directions are known (`kl1_encoding.md`, `bltdir.py`: 22:BE, BF, CE,
+  CF, 35) a stub after the 83 earlier ones, which do not move (118
+  stubs, 397 cells; OURS, as the other stubs). Both models load it
+  (`pimm.py` `builtin`, `PimmStages.bsv` `fWait`); checked by
+  `lockstep_float.py` (bwait parts, both models) with its injections.
+  Every saved machine was made afresh. The model-only alternative
+  (stubs in the free cells below the heap) was not taken. mmi and
+  mssd now spend their budgets (section 2).
 - **ldlib's `misc.kl1` syntax error** (ldlib, ldlib+alt; separated
   2026-11-28, the archive's): `src/util/misc.kl1`:10 is `1w%----...`,
   two stray characters before a comment line, read as `1w :-
@@ -1100,17 +1217,23 @@ checkpoint.
 the committed summary; each must be reported for exactly the rows
 named. OBSERVED 2026-11-28, against the summary after the fourth
 partial rerun and the GDCC programs' rows (the stop rows are the first
-row with a model stop, or with a float stop when none is left: now
-p_chal; between the fourth rerun and those rows no row had a model stop
-and it was mmi, OBSERVED with the same reports):
+row with a model stop, or with a float stop when none is left: p_chal
+then; between the fourth rerun and those rows no row had a model stop
+and it was mmi, OBSERVED with the same reports). Since processor_profile
+(2026-11-30) p_chal stops at the FEP and the first model stop is
+p_chal_gdcc3's: the first two injections report p_chal_gdcc3, and
+ERROR_MARK's adds p_chal_normon (OBSERVED 2026-11-30). Since the meter
+and set_vector_element's exception (2026-11-30) p_chal stops at a model
+stop again and is the stop row, and ERROR_MARK's adds p_chal_gdcc3
+(OBSERVED 2026-11-30):
 
 | Injection | Reported |
 |---|---|
-| p_chal's stop removed (`nothing left to run`) | p_chal |
-| p_chal's stop made a float stop (and classified `float:`) | p_chal |
+| the stop row's stop removed (`nothing left to run`) | p_chal (p_chal_gdcc3 for a while on 2026-11-30) |
+| the stop row's stop made a float stop (and classified `float:`) | p_chal (p_chal_gdcc3 for a while) |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
-| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, pmonitor |
+| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, p_chal_gdcc3, p_chal_normon, pmonitor |
 | mgtp's printed value altered (the archive lookup, `oracles`) | mgtp |
 
 And one in the source (applied, run, reverted from a copy, `--check`
@@ -1127,7 +1250,18 @@ After the second partial rerun the summary has a float stop again
 alone (OBSERVED 2026-11-27, a private copy; again after the third
 partial rerun). After the fourth it FAILs on the pins of mmi and mssd,
 the two float stops, and nothing else (OBSERVED 2026-11-30, a private
-copy of the tree).
+copy of the tree). Since the float stubs no row has a float stop, and
+the injection FAILs `--check` on the float-stop case alone (`stop of
+p_chal_gdcc3 made a float stop`, NOT as predicted; OBSERVED 2026-11-30,
+a backup restored with `cp` and `cmp`).
+
+And `Raised> ` taken out of ERROR_MARK (a private copy, restored with
+`cp` and `cmp`, 2026-11-30): `--check` FAILs on p_chal_normon alone
+(RUNS-DIFFERS, the GDCC shell's exception unseen).
+`Exception> ` taken out of ERROR_MARK (a backup restored with `cp` and
+`cmp`, 2026-11-30): `--check` FAILs on p_chal_gdcc3 alone
+(RUNS-DIFFERS); `Exception> ` taken out of classify's `failure:` rule:
+FAILs on p_chal_gdcc3 alone (classified `compile:`).
 
 `--check` also runs `services_check`: the runner's directory and
 written-file services (section 1) on a bare `fep.Fep`, no checkpoint,
@@ -1177,22 +1311,19 @@ rows cite.
   rerun, section 2). The Bluespec core has none of the three model
   cases (no `clause_info`, more than 11 arguments at `@node` refused,
   no null-vector case in its unify): no lockstep reaches them.
-- **Owner decision: the float wait.** A float built-in waiting on an
-  unbound input (mmi, mssd; rank 1) needs a stub: either model-only
-  stubs in the unused cells below the heap (the prompt checkpoint
-  holds none of them;
-  the Bluespec hex unchanged) or a revision of `asm/pimm_stubs.py`'s
-  fixed table (every checkpoint and the core's hex rebuilt). Not done.
+- **The float wait: done 2026-11-30** (owner's decision "go": the
+  revision of `asm/pimm_stubs.py`'s table, both models, every checkpoint
+  and the core's hex rebuilt; section 4). mmi and mssd spend their
+  budgets.
 - **Owner decision: a mended file.** `ldlib_mended` is the only row that
   serves a file changed from the archive (two characters, section 1);
   the plain rows keep the archive's stop. Whether the sweep should hold
   such variants at all.
-- The first stops now, ranked (section 4): the float wait (mmi, mssd);
-  ldlib's `misc.kl1` (the archive's); dpool's failure on one PE (needs
+- The first stops now, ranked (section 4): ldlib's `misc.kl1` (the archive's); dpool's failure on one PE (needs
   three PEs); aya's and pmonitor's misnamed files (the release's; their
   second tries spend their budgets); the heap limit (rodin+alt);
   h907_nseq+alt's shell syntax error on `take("Nseq")`.
-- The undetermined twenty-seven: a longer run each (`--budget`), hours apiece
+- The undetermined thirty (mmi and mssd among them since 2026-11-30): a longer run each (`--budget`), hours apiece
   at the measured rate; or the Bluesim core, if faster.
 - The multi-PE five (mgtp_n, mmi, H9-07, multialign, and dpool, whose
   benchmark asks for nodes 1 and 2) run on one PE now
@@ -1207,10 +1338,20 @@ rows cite.
   (section 4); the query now runs (RUNS-DIFFERS: `^` for `**`, and
   the two answers in the other order). robot and p_chal are rows since
   2026-11-30 (section 4): p_chal as shipped is a GDCC v2.5 program and
-  the held GDCC is v3.0 (no simplex package in its `shell.com`); its
-  stops `processor_profile` (rmonitor) and, on v3.0,
-  `set_vector_element`'s exception are the model's and not built; the
-  FEP's 120 and 124 (a window placed by the mouse) are not served.
+  the held GDCC is v3.0 (no simplex package in its `shell.com`).
+  `processor_profile` and the FEP's 120 and 124 are built (2026-11-30,
+  reference model and fep.py); the Bluespec core still has no
+  processor_profile (no lockstep reaches it), and the Bluespec FEP
+  emulator (`bsv/PimmFepEmu.bsv`) does not serve 120 or 124. p_chal
+  passes rmonitor's PSI meter (601 `paragraph##performance_meter`,
+  OURS, 2026-11-30) and stops in PIMOS's profiler (`string index -1`:
+  the model's processor_profile does not initialise the records it
+  installs as VPIM's firmware does; next for p_chal as shipped, a
+  model step); p_chal_normon at the v2.5/v3.0 gap; p_chal_gdcc3 ends
+  in `set_vector_element`'s out_of_bounds, now reported (reference
+  model alone; the Bluespec core still refuses it), index 15 of a
+  1-node vector: the 16-PE query on one PE (INFERENCE, the path of the
+  15 not traced, section 4).
 - cohlex: separated (section 4): the runner's directory service had no
   root; the model's own refusal of the failure is gone too.
 - The runner's directory services are INFERENCE in form: what a PSI's

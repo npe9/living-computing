@@ -653,7 +653,7 @@ class PE(pimm.Machine):
         red = self.mem[sh + SH_REDUCTIONS][1]
         self.report3(sh, REPORT_STATISTICS, red >> 31, red << 1)
 
-    def exception(self, num, tag, b, c):
+    def exception(self, num, tag, *slots):
         """pimm.py's, Info's Pe this PE; from inside a foster parent
         before any shoen here accepts it, %exception to the shoen
         (VPIM f_Send_IntClMsg_Exception: kind, shoen ID, WTC, the type,
@@ -671,18 +671,18 @@ class PE(pimm.Machine):
             raise Unimplemented('an exception (tag %x) no shoen accepts' % tag)
         nc, na = self.new_var(), self.new_var()
         self.record(READY, self.stubs['apply']['addr'], [nc, na])
-        if callable(c):
-            c = c()
-        info = self.alloc(3)
+        slots = [c() if callable(c) else c for c in slots]
+        info = self.alloc(1 + len(slots))
         self.mem[info] = (INT, self.pe)
-        self.mem[info + 1] = b
-        self.mem[info + 2] = c
+        for k, c in enumerate(slots):
+            self.mem[info + 1 + k] = c
+        iw = (VECT0 + 2 + 2 * len(slots), info)
         if target:
-            self.exception_report(target, num, (VECT0 + 6, info), nc, na)
+            self.exception_report(target, num, iw, nc, na)
             return
         self.ran('exception to the shoen')
         home = id_pe(self.fpi[fp]['sid'])
-        self.fp_send(fp, M_EXCEPTION, [(INT, tag), (INT, num)] + self.level0((VECT0 + 6, info), home)
+        self.fp_send(fp, M_EXCEPTION, [(INT, tag), (INT, num)] + self.level0(iw, home)
                      + self.level0(nc, home) + self.level0(na, home))
 
     def exception_report(self, target, num, info, nc, na):

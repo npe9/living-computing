@@ -33,7 +33,8 @@ gated by it, because the IFS sweep runs with it off, and not on the
 core (no lockstep reaches them): wait_value on a module, a code or a
 shoen's handle (ref_wait_value.py), and wait_value of one variable
 twice, Goal@node(N) for N other than 0 and set_heap_alert
-(ref_node_alert.py), 2026-11-27.  The core has
+(ref_node_alert.py), 2026-11-27; processor_profile, waiting on a slot
+of its vector too (ref_ifs_stops.py), 2026-11-30.  The core has
 since been given read_eagerly, not_equal and wait_vector_1/4/6
 (lockstep_alt.py), b_divide, b_modulo, b_string and
 enqueue_goal_to_processor (lockstep_body.py), string_operation
@@ -129,6 +130,9 @@ def unify_fail(text, a, b):
 # 56, translate 209-215; VPIM functions/f_reduce_exception_handler.psl.c
 # 79-96 and the number, 2257, its tag bit 0x04000000, 2283)
 EXC_UNIFICATION_FAILURE = 10
+# illegal_input 0 and out_of_bounds 2, Info {Pe, Pos, Mod, Offs, ArgV}
+# (excpt_tbl.kl1 "FIRMWARE FORMAT" 41-45; Machine.builtin_exception)
+EXC_ILLEGAL_INPUT, EXC_OUT_OF_BOUNDS = 0, 2
 # the one-cell body unifications whose failure inside a shoen is reported
 # and the body goes on (Machine.reduce)
 UNIFY_GOES_ON = ('get_atom', 'get_integer', 'get_value', 'get_bound_value', 'get_nil')
@@ -735,7 +739,7 @@ class Machine:
             yield sh
             sh = self.mem[sh + SH_PARENT][1]
 
-    def exception(self, num, tag, b, c):
+    def exception(self, num, tag, *slots):
         """An exception: reported to the innermost shoen, from the
         current one up, whose mask AND tag is not 0 (PIM/m-sourced: the
         PIMOS manual e-shoen.tex:57 "the innermost parent shoen for
@@ -751,12 +755,14 @@ class Machine:
         two fresh variables NewCode and NewArgv; a READY goal
         apply(NewCode, NewArgv) of the CURRENT shoen, counted there (so
         the shoen does not terminate until the handler binds them: the
-        manual, e-shoen.tex:59-60); the Info vector {Pe, b, c}, Pe = 0,
+        manual, e-shoen.tex:59-60); the Info vector {Pe, Slot, ..}
+        (three slots for a reduction or unification failure and a
+        raise, five for a built-in's exception: builtin_exception), Pe = 0,
         the one processor (OURS; the image's exception_table:translate/4
         turns it into a node number); then the message {2, num, Info,
         NewCode, NewArgv} (pimos.vmac shoen#exception, the image's
-        report/2) on the report stream of the shoen found.  c may be a
-        function that makes it, called after the goal (the ArgV of a
+        report/2) on the report stream of the shoen found.  A slot may be
+        a function that makes it, called after the goal (the ArgV of a
         reduction failure: VPIM makes it there)."""
         target = 0
         for sh in self.chain_of(self.shoen):
@@ -767,19 +773,71 @@ class Machine:
             raise Unimplemented('an exception (tag %x) no shoen accepts' % tag)
         nc, na = self.new_var(), self.new_var()
         self.record(READY, self.stubs['apply']['addr'], [nc, na])
-        if callable(c):
-            c = c()
-        info = self.alloc(3)
+        slots = [c() if callable(c) else c for c in slots]
+        info = self.alloc(1 + len(slots))
         self.mem[info] = (INT, 0)
-        self.mem[info + 1] = b
-        self.mem[info + 2] = c
+        for k, c in enumerate(slots):
+            self.mem[info + 1 + k] = c
+        iw = (VECT0 + 2 + 2 * len(slots), info)
         m = self.alloc(5)
         self.mem[m] = (INT, REPORT_EXCEPTION)
         self.mem[m + 1] = (INT, num)
-        self.mem[m + 2] = (VECT0 + 6, info)
+        self.mem[m + 2] = iw
         self.mem[m + 3] = nc
         self.mem[m + 4] = na
         self.report(target, None, car=(VECT0 + 10, m))
+
+    def builtin_exception(self, num, pos, pc, argv):
+        """A body built-in's exception (2026-11-30, the IFS sweep's
+        p_chal_gdcc3: set_vector_element), number num, its tag bit
+        16 + num (PIMOS manual e-shoen.tex 818-830: illegal_input 16,
+        out_of_bounds 18), by the path of the others (exception()).
+        Info in PIM/m's FIRMWARE FORMAT, KNOWN from its one reader,
+        PIMOS's kernel/builtin/excpt_tbl.kl1 (exception_table, "for
+        PIM/m (Multi-PSI)", 36-62, translate/6 74-117):
+        {Pe, Pos, Mod, Offs, ArgV} for illegal_input ("Pos is 1
+        origin") and for out_of_bounds' form with a position (the form
+        without one, {Pe, Mod, Offs, ArgV}, is not made here: INFERENCE,
+        the manual's out_of_bounds names "the structure index (ArgPos'th
+        argument)", e-shoen.tex 512-521, and VPIM passes a position,
+        klb_body_blt_struct.psl.c 487-640).  Mod and Offs: the module
+        holding the built-in's instruction and its offset, read back as
+        module_element(Mod, Offs - 1) (excpt_tbl.kl1 get_builtin_name/5,
+        495-512, the opcode's top byte then the name from
+        builtin_table/6: a module address is negative there, as here,
+        0xE0000000 up).  ArgV: the operands in the instruction's
+        register order (excpt_tbl.kl1 replace_argument/5 reorders them
+        to the predicate's), each output a fresh variable that the
+        output register gets too (VPIM f_MakeExcp5ArgVect_IIOIO_Sub,
+        f_reduce_exception_handler.psl.c 1498-1506): the handler's
+        goal stands for the built-in and binds them.  Returns the
+        output variables.  A built-in resumed from its stub (VPIM's
+        D-code; excpt_tbl.kl1 names it `unknown`) is refused, not
+        modelled.  The Bluespec core still refuses the built-in's
+        exception (bsv/PimmStages.bsv set_vector_element, EndUnimp): on
+        this model alone, as processor_profile (docs/ifs_apps.md 9)"""
+        a = self.load + pc
+        if len(self.im.cells) <= pc < len(self.cells):
+            raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
+        h = a
+        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
+            h -= 1
+        m = h - (self.mem.get(h, (0, 0))[1] & 0xffffff)
+        if self.mem.get(h, (0, 0))[0] != PREDH or self.mem.get(m, (0, 0))[0] != CDESC:
+            raise Unimplemented('built-in exception %d: no module before %x' % (num, a))
+        outs = []
+        words = []
+        for w in argv:
+            if w is None:
+                w = self.new_var()
+                outs.append(w)
+            words.append(w)
+        av = self.alloc(len(words))
+        for k, w in enumerate(words):
+            self.mem[av + k] = w
+        self.exception(num, 1 << 16 + num, (INT, pos), (MOD, m), (INT, a - m),
+                       (VECT0 + 2 * len(words), av))
+        return outs
 
     def rsc_left(self, sh):
         """The resource left of shoen sh, a signed 64-bit integer from
@@ -946,6 +1004,12 @@ class Machine:
             elif pc < len(self.cells):       # a built-in's stub
                 t, v = self.cells[pc]
                 name = self.optab[(t, v >> 24)][0]
+                # an f_r_r / f_r_r_r stub (the float forms): numbered by x
+                fn = kbndis.functions().get((t, v >> 24))
+                if fn:
+                    if (v >> 16) & 255 not in fn:
+                        raise Unimplemented('%s function %d at %d' % (name, (v >> 16) & 255, pc))
+                    name = fn[(v >> 16) & 255][0]
             else:
                 # code in the heap, named as asm/kbndis.py names the
                 # image's: the atom forms carry a register in the
@@ -1065,7 +1129,9 @@ class Machine:
         inputs once they are all bound, it returns the addresses of
         the unbound cells among the elements it needs, and the
         built-in waits on the first of those the same way."""
-        stub = self.stubs[name]
+        stub = self.stubs.get(name)
+        if stub is None:
+            raise Unimplemented('%s: no stub in asm/pimm_stubs.py' % name)
         dirs = stub['dirs']
         ins = [r for r, d in zip(operands, dirs) if d == 'i']
         outs = [r for r, d in zip(operands, dirs) if d == 'o']
@@ -1073,7 +1139,7 @@ class Machine:
         wait = [w[1] for k, w in enumerate(vals) if self.unbound(w) and k not in nowait]
         if not wait and elements is not None:
             wait = elements(*vals)
-            if wait and name not in ('string_operation', 'scsi_command'):
+            if wait and name not in ('string_operation', 'scsi_command', 'processor_profile'):
                 self.alone(name + ' waiting on a vector element')
         if not wait:
             for r, w in zip(outs, f(*vals)):
@@ -1708,37 +1774,38 @@ class Machine:
     # same operands.  What fails a guard is the built-in's exception
     # in a body (invalid_floating_point_operation, e-shoen.tex:544,
     # or illegal_input / integer_overflow): not modelled, refused, as
-    # b_divide's.  An unbound input should suspend the built-in
-    # (e-builtin.tex:18); these have no stub (asm/pimm_stubs.py takes
-    # no f_r_r forms, and a new stub would change the table that saved
-    # machines hold): refused.
-    def need_float(self, name, r):
-        w = self.deref(self.reg[r])
-        if self.unbound(w):
-            raise Unimplemented('%s waiting on an unbound input (no stub)' % name)
+    # b_divide's.  An unbound input suspends the built-in
+    # (e-builtin.tex:18, PRINTED): a goal of its stub, as every body
+    # built-in's (asm/pimm_stubs.py FLOAT_FORMS, since 2026-11-30;
+    # before, refused "waiting on an unbound input (no stub)").  The
+    # operands are y, z and for f_r_r_r the next cell's top byte.
+    def need_float(self, name, w):
         if w[0] & ~1 != FLT:
             raise Unimplemented('built-in exception: %s of a non-float %r' % (name, w))
         return w[1]
 
     def i_b_floating_point_to_integer(self, pc, x, y, z, c16):
-        v = f32_to_int(self.need_float('b_floating_point_to_integer', y))
-        if v is None:
-            raise Unimplemented('built-in exception: floating_point_to_integer overflow')
-        self.reg[z] = (INT, v & M32)
+        def f(a):
+            v = f32_to_int(self.need_float('b_floating_point_to_integer', a))
+            if v is None:
+                raise Unimplemented('built-in exception: floating_point_to_integer overflow')
+            return [(INT, v & M32)]
+        self.builtin('b_floating_point_to_integer', [y, z], f)
 
     def i_b_integer_to_floating_point(self, pc, x, y, z, c16):
-        w = self.deref(self.reg[y])
-        if self.unbound(w):
-            raise Unimplemented('b_integer_to_floating_point waiting on an unbound input (no stub)')
-        self.reg[z] = (FLT, int_to_f32(self.need_int(w)))
+        self.builtin('b_integer_to_floating_point', [y, z],
+                     lambda a: [(FLT, int_to_f32(self.need_int(a)))])
 
     def i_b_floating_point_add(self, pc, x, y, z, c16):
         name = ('b_floating_point_add', 'b_floating_point_subtract',
                 'b_floating_point_multiply', 'b_floating_point_divide')[x]
-        r = f32_op(x, self.need_float(name, y), self.need_float(name, z))
-        if r is None:
-            raise Unimplemented('built-in exception: invalid_floating_point_operation')
-        self.reg[self.cells[pc + 1][1] >> 24] = (FLT, r)
+
+        def f(a, b):
+            r = f32_op(x, self.need_float(name, a), self.need_float(name, b))
+            if r is None:
+                raise Unimplemented('built-in exception: invalid_floating_point_operation')
+            return [(FLT, r)]
+        self.builtin(name, [y, z, self.cells[pc + 1][1] >> 24], f)
         return pc + 2
 
     i_b_floating_point_subtract = i_b_floating_point_add
@@ -3877,10 +3944,27 @@ class Machine:
         # is never overwritten (Old would become New); that copies.
         w4, w5 = self.cells[pc + 1][1] >> 24, self.cells[pc + 1][1] >> 16 & 0xff
 
-        def f(v, i, e):
-            n, i = self.vsize(v), self.need_int(i)
-            if n is None or not 0 <= i < n:
-                raise Unimplemented('built-in exception: set_vector_element')
+        def f(v, iw, e):
+            # the built-in's exception (2026-11-30, met in the IFS
+            # sweep's p_chal_gdcc3; refused before), in VPIM's order
+            # (HELD-SOURCE, klb_body_blt_struct.psl.c
+            # kblt_b_set_vector_element 487-640): Position not an
+            # integer, illegal_input at 2; negative, out_of_bounds at
+            # 2; Vector not a vector (the null vector {} too),
+            # illegal_input at 1; Position past its end, out_of_bounds
+            # at 2.  The positions 1-origin, in register order, as
+            # excpt_tbl.kl1 reads them (replace_position/5 553-554 maps
+            # the firmware's 3 and 4, New and Old, to the predicate's 4
+            # and 3); Info PIM/m's (Machine.builtin_exception); Old and
+            # V1 fresh variables, in ArgV too
+            n = self.vsize(v)
+            bad = (EXC_ILLEGAL_INPUT, 2) if iw[0] & ~1 != INT else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) < 0 else \
+                (EXC_ILLEGAL_INPUT, 1) if not n else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) >= n else None
+            if bad:
+                return self.builtin_exception(bad[0], bad[1], pc, [v, iw, e, None, None])
+            i = iw[1]
             src = self.vbase(v)
             if not v[0] & 1 and self.mem[src + i][0] & ~1 not in self.VAR_TAGS:
                 old = self.mem[src + i]
@@ -4119,6 +4203,103 @@ class Machine:
         """get_heap_size's (Size, Used), above."""
         return ((self.size - HEAP) // 2,
                 self.hp - (getattr(self, 'heap_lo', None) or self.load + HEAP))
+
+    # processor_profile's measurement record installed: None while the
+    # profile is off, else the seven slots' words (2026-11-30, the IFS
+    # sweep's p_chal).  A class attribute, so that a machine pickled
+    # before has none; a collection root (pimm_gc.py run)
+    profile_record = None
+    # the slots (server/profiler/process.kl1 152-158, item_index/2) and
+    # each one's record: a 32-bit string ('s'), a vector ('v'), its
+    # element count's bounds: VPIM's (structures/
+    # str_processor_profiler.psl.c 42, 57-70) but where PIM/m's profiler
+    # asks otherwise (server/profiler/device.kl1, `case(mpsi,pimm)`):
+    # gevc, a NOP on VPIM, is measured there (gevc(4) and more, 207-219:
+    # kept here, its bounds INFERENCE), and message_handling_time is 2
+    # elements there, 4 on VPIM (263-271: bounds 2 to 4, INFERENCE;
+    # met in p_chal's run, 2026-11-30)
+    PROFILE_SLOTS = {0: ('s', 6, 0x100000),      # idling_time
+                     1: ('s', 4, 0x100000),      # gevc
+                     2: ('s', 32, 32),           # encoded_message_frequency
+                     3: ('s', 32, 32),           # decoded_message_frequency
+                     4: ('s', 6, 0x100000),      # local_gc
+                     5: ('v', 2, 0x100000),      # log_event
+                     6: ('s', 2, 4)}             # message_handling_time
+
+    def i_processor_profile(self, pc, x, y, z, c16):
+        # processor_profile(Next, ^Current), 22:FC r_r (inst_tab.kl1
+        # 372; blt.kl1 651-652: input X1, output X2; excpt_tbl.kl1 740).
+        # Its callers: PIMOS's profiler (server/profiler/process.kl1
+        # 160, prof/2, Next the 7-vector make_measurement_record builds;
+        # handler.kl1 64 and pmeterio.kl1 29, Next = {}): p_chal's
+        # `rmonitor &` asks it through request(profiling_device)
+        # (debugger/paragraph/processor/rmonitorio.kl1 240-262,
+        # server/profiler/device.kl1 61, handler.kl1 22-27).
+        # Semantics HELD-SOURCE from VPIM (interpreter/
+        # klb_body_blt_profile.psl.c 48-120, functions/
+        # f_reduce_processor_profiler.psl.c 59-123, 415-533): "turns the
+        # processor profile on or off".  Next unbound: wait.  Next {}:
+        # the profile off.  Next a vector of at most 7 slots, each 0 or
+        # a record (an unbound slot: wait): the slots' records installed
+        # (slots past its end 0) and the profile on.  Current: {} if the
+        # profile was off, else a new 7-vector of the records installed
+        # until now (0 where none).  On PIM/m a slot holds the record
+        # itself, a 32-bit string (a vector for log_event), not VPIM's
+        # vector of one record per processor of the cluster
+        # (converter.kl1 18-27, "MPSI,PIM/m"; process.kl1 116-129):
+        # INFERENCE that PIM/m's firmware takes that form.  A 7-vector
+        # is a long vector here (vsize; VPIM refuses a long one, which on
+        # PIM/m would refuse the profiler's own call): checked by size,
+        # INFERENCE.  Illegal input and range overflow are exceptions,
+        # refused here (not modelled).  OURS: nothing is measured; the
+        # records come back as they were given (the firmware writes idle
+        # times, message counts and GC times into them, and copies a
+        # record whose MRB is on: neither modelled).  The Bluespec core
+        # has no processor_profile (refused there, docs/ifs_apps.md 9)
+        def elements(nxt):
+            return self.unbound_elements(nxt) if self.vsize(nxt) else []
+
+        def f(nxt):
+            n = self.vsize(nxt)
+            if n is None:
+                raise Unimplemented('built-in exception: processor_profile of %r: '
+                                    'illegal_input, not modelled' % (nxt,))
+            if n > 7:
+                raise Unimplemented('built-in exception: processor_profile of %d slots: '
+                                    'range_overflow, not modelled' % n)
+            new = None
+            if n:
+                new = [(INT, 0)] * 7
+                for i in range(n):
+                    w = self.deref(self.taken(self.vbase(nxt) + i))
+                    if i in self.PROFILE_SLOTS and not (w[0] & ~1 == INT and w[1] == 0):
+                        if not self.profile_record_ok(w, *self.PROFILE_SLOTS[i]):
+                            raise Unimplemented('built-in exception: processor_profile slot '
+                                                '%d %r: illegal_input, not modelled' % (i, w))
+                        new[i] = w
+                new = tuple(new)
+            old = self.profile_record
+            self.profile_record = new
+            if old is None:
+                return [(VECT0, 0)]
+            w, a = self.vnew(7)
+            for i, r in enumerate(old):
+                self.mem[a + i] = r
+            return [w]
+        self.builtin('processor_profile', [x, y], f, elements=elements)
+
+    def profile_record_ok(self, w, kind, lo, hi):
+        """A processor_profile record: a string of 32-bit elements or a
+        vector, its element count in [lo, hi]."""
+        t = w[0] & ~1
+        if kind == 'v':
+            n = self.vsize(w)
+            return n is not None and lo <= n <= hi
+        if t != STRG:
+            return False
+        d = self.mem[w[1]][1]
+        typ, words, pad = (d >> 24) & 7, d & 0xffffff, (d >> 27) & 3
+        return typ == 5 and lo <= words - pad <= hi
 
     def i_read_eagerly(self, pc, x, y, z, c16):
         # What the compiler writes for `alternatively.` (library/

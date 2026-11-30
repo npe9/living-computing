@@ -50,7 +50,10 @@ PINNED = {
     'ppss': ('BUDGET', 'budget'),
     'colodex': ('BUDGET', 'budget'),
     'colodex+alt': ('BUDGET', 'budget'),
-    'mmi': ('STOPS(float)', 'float: b_floating_point_multiply waiting on an unbound input '),
+    # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
+    # waits on its unbound input (asm/pimm_stubs.py FLOAT_FORMS) and the
+    # runs spend their budgets; before, both stopped there (no stub)
+    'mmi': ('BUDGET', 'budget'),
     'rodin': ('BUDGET', 'budget'),
     'rodin+alt': ('STOPS', 'memory: the heap full'),
     'dulcinea': ('BUDGET', 'budget'),
@@ -86,12 +89,14 @@ PINNED = {
     'objects': ('RUNS-NO-ORACLE', '-'),
     'editalign': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'editalign+alt': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
-    'mssd': ('NEEDS-OTHER', 'float: b_floating_point_multiply waiting on an unbound input '),
+    'mssd': ('NEEDS-OTHER', 'budget'),
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('BUDGET', 'budget'),
-    'p_chal': ('STOPS', 'model: processor_profile at N'),
-    'p_chal_gdcc3': ('STOPS', 'model: built-in exception: set_vector_element'),
+    'p_chal': ('STOPS', 'model: built-in exception: string index -1'),
+    'p_chal_normon': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
+    'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
+                     'Caller> std_block: c'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
     'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
 }
@@ -511,6 +516,35 @@ def define_rows(row0, archive):
               ['{WINDOW}alg# alloc(100,%s).' % _pchal_v,
                '{WINDOW}gear: gear(16,%s).' % _pchal_v],
         printed=_pchal_p,
+        budget=150_000_000)
+    # p_chal without its performance meter (OURS, a second try,
+    # 2026-11-30): shell.com's lines 7-24 typed one by one at the shell,
+    # its last, `rmonitor &` (:26), left off.  As shipped, rmonitor's
+    # meter is a PSI program (601 "paragraph##performance_meter",
+    # debugger/paragraph/processor/rmonitorio.kl1 262), which the FEP
+    # stand-in serves since 2026-11-30 (OURS, fep.py PMETER, after the
+    # held rmonitor.esp); the meter displays the processor profile, it
+    # is not the application.  GDCC's window, placed at (0,0) and sized by
+    # the mouse (FEP 124, 120: fep.py), then the gear session as p_chal's
+    _pchal_shell = ['package:define(gdcc,pimos)', 'package:define(alg,gdcc)',
+                    'package:define(parser,gdcc)',
+                    'setenv task:package=gdcc', 'load(">sys>user>ksatoh>gdcc>shell.sav").',
+                    'relink:package',
+                    'setenv task:package=alg', 'load(">sys>user>ksatoh>gdcc>alg.sav").',
+                    'setenv task:package=parser', 'load(">sys>user>ksatoh>gdcc>parser.sav").',
+                    'setenv task:package=gdcc', 'compile(">sys>user>ksatoh>gdcc>copy.kl1").',
+                    'gdcc:go(at(0,0),mouse,"font:kanji_28.font") &', 'status']
+    row('p_chal_normon', alt_of='p_chal', no=17, archive='kbms-clp/pimos/p-chal.tar.Z',
+        doc='INSTALL:5-6; README:26-118; shell.com:7-24 typed, rmonitor (:26) left off',
+        serve=[(r'^(pchal|gear|meeting)\.gdcc$', None), (r'^gdcc\.com$', None),
+               (r'^compile\.param$', None),
+               (r'^copy\.kl1$', '>sys>user>ksatoh>gdcc>'),
+               (r'^(shell|alg|parser|bool)\.sav$', '>sys>user>ksatoh>gdcc>', 'kbms-clp/pimos/gdcc.tar.gz')],
+        typed=_pchal_shell + _pchal_q +
+              ['{WINDOW}alg# alloc(100,%s).' % _pchal_v,
+               '{WINDOW}gear: gear(16,%s).' % _pchal_v],
+        printed=_pchal_p,
+        note='shell.com typed without rmonitor (OURS)',
         budget=150_000_000)
     # p_chal on the held GDCC v3.0 (OURS, a second try): README's
     # session is GDCC v2.5's (its package list, gdcc.com's register of

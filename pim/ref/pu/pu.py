@@ -396,6 +396,11 @@ JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
 # builtin's step routine 1d92: 1d92's CNDF 3 tested, false, fall through
 # to 1d94).  Injection 'jmpf8_cndf3_off': STOP at 1d93 (the 'prio' run).
 JMPF8_GOTO_CNDF.add(0x3)
+# U3e (2026-11-30): CNDF c too, by the same reading (HELD-SOURCE for the
+# kind, the timing 'prev' INFERRED).  Executed at 4c34
+# (enqueue_goal_external's module walk, ref/pu/u3e_ipl.py).  Injection
+# (u3e_ipl.py) 'jmpf8_cndfc_off': STOP at 4c34.
+JMPF8_GOTO_CNDF.add(0xc)
 SUSP_FLAG_OPS = {
     'usage': {0x07: ('SUSPF', False), 0x0f: ('SUSPF', True),
               0x06: ('CGCF', False), 0x0e: ('CGCF', True)},
@@ -836,6 +841,18 @@ RULES = {
     # then 2440 writes it to x: nil stays {ATOMo, 0}).  Injection
     # 'mrb_swapped' (20 = on): the firmware writes A0 := {ATOMx, 0}, FAIL.
     'em2_mrb': {0x20: 'off', 0x30: 'on'},
+    # U3e (2026-11-30): ALF 2 is not ALF 3.  Every special operation the
+    # pinned runs had executed (18 words: 3370 .. 4d3d, 2447, 09d0, 0a5c)
+    # is ALF 3; the first ALF 2 words met are 4c52 / 4c53
+    # (enqueue_goal_external's entry-table walk, ref/pu/u3e_ipl.py).  Read
+    # as ALF 3's rassy table they take the slot word {INT, 10001} (a count
+    # and an offset, both 1) whole: lc := 10002 and MAR1 += 10001, a
+    # 65537-turn loop off the table.  The image's census also differs
+    # (ALF 2: EM2 0-10, mostly 0, 1, 2, 4, 7; ALF 3: mostly 8, 9, c, e,
+    # 20, 30).  So an ALF 2 operation is undecided and stops (False); True
+    # restores the old reading (ALF 2 read as ALF 3), the injection
+    # 'alf2_as_alf3' (u3e_ipl.py).
+    'alf2_as_alf3': False,
     # JMPF 9: a call taken "if cond" (rassy's jmpf/9 arm 9: 'call',
     # em1_not_free and em2_not_free, the absolute 16-bit form of arm 5,
     # and the 'if cond' constant; CJUMP_TAKEN_ON's evidence).  INFERRED
@@ -1831,6 +1848,9 @@ class PU:
         self.as1_seen = a
         self.alu_seen = (a, b, None)
         alf = field(x, 'ALF')
+        if alf == 2 and not RULES['alf2_as_alf3']:
+            raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x): ALF 2 against ALF 3'
+                             ' not decided' % field(x, 'EM2'))
         mrb = RULES['em2_mrb'].get(field(x, 'EM2')) if alf in (2, 3) and RULES['em2_mrb'] else None
         if mrb:
             # MRB off / on (RULES['em2_mrb']): the AS1 input, tag bit 0 set or cleared

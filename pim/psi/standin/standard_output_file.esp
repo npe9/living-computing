@@ -1,0 +1,39 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_output_file`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no body of
+% it is printed or held (no held archive defines the class: every IFS
+% archive searched 2026-11-30; morphana's _simpos/ copies have only
+% `#standard_out`, a Unix stream).  The MENDELS drives (2026-11-30, the
+% owner's decision "go"): MENDELS writing a file.
+%
+% USAGE (HELD-SOURCE callers, the MENDELS archive): interf.esp:31-40
+% (`:delete_path_name(#path, File)`, then
+% `:create(#standard_output_file, WriteFile, File)`, File the TEMP
+% directory's pathname and "interface.kl1"; then putl/2, putl/1 and
+% close_output/1, interf.esp:17-27); med_util.esp:117-122 and
+% tsl_input.esp:1144-1150 (a pathname string; a second clause tries the
+% bare name, a third fails or reports :error(#system_io, file, 2, ..):
+% create/3 FAILS when it cannot make the file); cpro_sys.esp:157-162 (the
+% name from :get_atom_string/3).  Beyond MENDELS: cal-esp
+% cal2.12/control.esp:356-360 (create, putt/2, putb/3, close_output/1);
+% docs/simpos/subsystems/window.md §2.8 and the table at :607.
+%
+% The methods are kl0 models (Python, psi/simpos_files.py, LABELS there):
+% create/3 (class), putl/2, putl/1, putt/2, putb/3, putc/2 (MENDELS's
+% next gaps, 2026-11-30), close_output/1.  putt/2's text is
+% KNOWN-PLAINTEXT: the held example*.med files MENDELS's save_file/7
+% wrote (med_remake.esp:411-418), simpos_files.unparse; putl's newline
+% comes BEFORE its line (KNOWN-PLAINTEXT, the held example*.mdl files
+% object_mdl.esp write_mdl/3 wrote; none on an empty file, INFERENCE).
+% Confirmed by the owner (2026-11-30): the contents are written on
+% close_output/1, and an existing name gets a new version.  A selector
+% not stood in refuses loudly (the class is flagged stand-in).
+% Representation (OURS): `file` the simpos##binary_file the stream writes,
+% `text` the 16-bit codes written so far, `closed` 1 after close_output/1.
+
+class standard_output_file has
+
+instance
+
+attribute file := 0, text := 0, closed := 0;
+
+end.

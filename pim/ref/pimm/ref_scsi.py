@@ -503,6 +503,77 @@ def jis_table():
             bad.append(('126',))
     except fepm.FepError as e:
         bad.append(('126', str(e)))
+    # 124 set_position(X, Y) then 120 set_size, GDCC's window placed at
+    # (0, 0) and sized by the mouse (2026-11-30): {Id, 1} each, the
+    # position kept; a 124 without its Y refused
+    try:
+        if f.request(34, [fepm.SET_POSITION, 0, 0]) != [fepm.NORMAL] \
+                or f.request(34, [fepm.SET_SIZE]) != [fepm.NORMAL] or f.placed != {34: (0, 0)}:
+            bad.append(('124 120',))
+    except (fepm.FepError, AttributeError) as e:
+        bad.append(('124 120', str(e)))
+    try:
+        f.request(34, [fepm.SET_POSITION, 0])
+        bad.append(('124 of one argument answered',))
+    except fepm.FepError:
+        pass
+    except Exception as e:      # noqa: BLE001 (an injection's crash, reported)
+        bad.append(('124 of one argument', type(e).__name__))
+    return bad
+
+
+def pmeter():
+    """rmonitor's meter, the PSI program paragraph##performance_meter
+    (fep.py PMETER, 2026-11-30): its class's execute/4 read from the
+    held ESP source (pimos.tar.Z src_util/pmeter/rmonitor.esp, class
+    performance_meter): the commands it takes (3, 1, 2 and a catch-all)
+    and that each clause's FromFEP is "" (or "abnormal" only where the
+    screen is too small, which the stand-in takes not to be so, OURS).
+    Then 601 of the name is accepted, io 3, 1 and 2 (in r_monitor:
+    p_meter0/7's order, debugger/paragraph/processor/rmonitor.kl1
+    25-45, 264-268) and another command answered [1, ""], the draws
+    counted, and the device closed by 60.
+
+    Observed injection (2026-11-30): PMETER taken out of 601's names
+    in fep.py; this check then gave exactly [('601', "device 52:
+    create_string_io of 'paragraph##performance_meter'")] and nothing
+    else; fep.py restored from a copy (cmp clean)."""
+    import io
+    import re
+    import subprocess
+    import tarfile
+    bad = []
+    tar = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'pimos.tar.Z')
+    raw = subprocess.run(['gzip', '-dc', tar], stdout=subprocess.PIPE, check=True).stdout
+    text = None
+    with tarfile.open(fileobj=io.BytesIO(raw)) as tf:
+        for e in tf.getmembers():
+            if e.name.endswith('src_util/pmeter/rmonitor.esp'):
+                text = tf.extractfile(e).read().decode('latin1')
+    if text is None or 'class performance_meter has' not in text \
+            or 'pimfep##as_pimos_string_io_device' not in text:
+        return [('rmonitor.esp: class performance_meter not found',)]
+    cmds = re.findall(r'^execute\((\w+), String, O, FromFEP\)', text, re.M)
+    if cmds != ['3', '1', '2', '_']:
+        bad.append(('execute/4 commands', cmds))
+    answers = set(re.findall(r'FromFEP = string#"(\w*)"', text))
+    if answers != {'', 'abnormal'}:
+        bad.append(('FromFEP answers', sorted(answers)))
+    f = fepm.Fep(None)
+    try:
+        if f.request(52, [fepm.CREATE_STRING_IO, b'', fepm.jis('pmpsi'), b'',
+                          fepm.jis(fepm.PMETER)]) != [fepm.NORMAL]:
+            bad.append(('601',))
+        for code, data in ((3, bytes(2)), (1, bytes.fromhex('00010001000a006f0001')),
+                           (2, bytes(4)), (2, bytes(4)), (7, b'')):
+            if f.request(52, [fepm.IO, code, data]) != [fepm.NORMAL, b'']:
+                bad.append(('620', code))
+        if getattr(f, 'meter_draws', None) != 2:
+            bad.append(('draws', getattr(f, 'meter_draws', None)))
+        if f.request(52, [fepm.CLOSE]) != [fepm.NORMAL]:
+            bad.append(('60',))
+    except fepm.FepError as e:
+        bad.append(('601', str(e)))
     return bad
 
 
@@ -512,6 +583,7 @@ def main(argv):
     bad = [('event list',) + x for x in event_list()]
     bad += [('shutdown window',) + x for x in shutdown_window()]
     bad += [('jis table',) + x for x in jis_table()]
+    bad += [('performance meter',) + x for x in pmeter()]
     for label, files, device in PARTS:
         m, v, opened = boot(listing(files), **device)
         b = check(label, files, device, m, v, opened)

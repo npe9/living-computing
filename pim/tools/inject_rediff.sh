@@ -1,5 +1,5 @@
 #!/bin/sh
-# Re-run every ref/pu --inject (check_pu, u2_append, u3_goals) on this
+# Re-run every ref/pu --inject (check_pu, u2_append, u3_goals, u3e_ipl) on this
 # tree and on a clean checkout of REF (default master), and print only the
 # injections whose outcome changed, then one summary line.  This is the
 # "N existing injections re-run vs <sha>, none lost" claim, automated.
@@ -60,7 +60,12 @@ python3 - "$PIM" "$WT/pim" "$SHA" "$JOBS" "$TMP" <<'EOF' &
 import os, signal, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 here, ref, sha, jobs, tmp = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
-SCRIPTS = ('check_pu', 'u2_append', 'u3_goals')
+SCRIPTS = ('check_pu', 'u2_append', 'u3_goals', 'u3e_ipl')
+
+def has(tree, s):
+    # a runner REF does not have yet (u3e_ipl before U3e): its injections
+    # are ADDED, nothing of it is run there
+    return os.path.exists(os.path.join(tree, 'ref', 'pu', s + '.py'))
 live = set()
 
 def terminate(*_a):
@@ -74,6 +79,8 @@ signal.signal(signal.SIGTERM, terminate)
 signal.signal(signal.SIGINT, terminate)
 
 def names(tree, s):
+    if not has(tree, s):
+        return []
     code = ('import sys; sys.path[:0] = ["ref/pu", "ref/pimm", "asm"]; import %s as M; '
             'print("\\n".join(sorted(M.INJECT)))' % s)
     return subprocess.run([sys.executable, '-c', code], cwd=tree, capture_output=True,
@@ -97,6 +104,8 @@ def run(tree, s, name):
     return p.returncode, lines, out.splitlines()
 
 def superseded(tree, s):
+    if not has(tree, s):
+        return set()
     code = ('import sys; sys.path[:0] = ["ref/pu", "ref/pimm", "asm"]; import %s as M; '
             'print("\\n".join(sorted(getattr(M, "SUPERSEDED", {}))))' % s)
     return set(subprocess.run([sys.executable, '-c', code], cwd=tree, capture_output=True,
@@ -109,12 +118,16 @@ inj = {}
 for t, tree in trees.items():
     for s in SCRIPTS:
         inj[t, s] = names(tree, s)
+        if not has(tree, s):
+            continue
         jobs_list.append((t, s, None))
         jobs_list += [(t, s, n) for n in inj[t, s]]
 with ThreadPoolExecutor(max_workers=jobs) as ex:
     res = dict(zip(jobs_list, ex.map(lambda j: run(trees[j[0]], j[1], j[2]), jobs_list)))
 for t in trees:
     for s in SCRIPTS:
+        if (t, s, None) not in res:
+            continue
         rc = res[t, s, None][0]
         if rc != 0:
             print('inject_rediff: the uninjected %s run exits %d in %s; nothing compared'

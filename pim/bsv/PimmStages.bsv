@@ -189,15 +189,19 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
 
   // as a body built-in: register operands, three in the first cell and
   // the rest from the top byte of the second (klb_opr.kl1 p(r4..r7))
+  // The float body built-ins (f_r_r, f_r_r_r: 22:BE, BF, CE, CF) carry
+  // their function number in x and their registers in y, z and the
+  // next cell's top byte (klb_opr.kl1; asm/pimm_stubs.py FLOAT_FORMS)
+  Bool fForm = op == 16'h22be || op == 16'h22bf || op == 16'h22ce || op == 16'h22cf;
   Vector#(7, Bit#(8)) operand = newVector;
-  operand[0] = x;
-  operand[1] = y;
-  operand[2] = z;
+  operand[0] = fForm ? y : x;
+  operand[1] = fForm ? z : y;
+  operand[2] = fForm ? ins2.val[31:24] : z;
   operand[3] = ins2.val[31:24];
   operand[4] = ins2.val[23:16];
   operand[5] = ins2.val[15:8];
   operand[6] = ins2.val[7:0];
-  Stub stub = fromMaybe(?, stubOf(op));
+  Stub stub = fromMaybe(?, stubOf(op, x));
   Bool arithHere = op == op_b_add || op == op_b_subtract || op == op_b_and || op == op_b_or
                 || op == op_b_exclusive_or
                 || op == op_b_shift_left || op == op_b_shift_right;
@@ -228,8 +232,8 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   // _multiply, _divide(F1, F2, ^F), inputs y, z, the output the next
   // cell's top byte (klb_opr.kl1 f_r_r_r).  22:CE and 22:CF: the body
   // forms b_*, the same operands; what fails a guard is their
-  // exception, and an unbound input should suspend them: both refused,
-  // as pimm.py does (no stub for an f_r_r form)
+  // exception, refused as pimm.py does; an unbound input suspends them,
+  // a goal of their stub (asm/pimm_stubs.py FLOAT_FORMS: fWait)
   Bool isFCmp = op == 16'h23fc && x <= 3;
   Bool isFConv = (op == 16'h23fc && (x == 4 || x == 5)) || (op == 16'h22ce && x <= 1);
   Bool isFArith = (op == 16'h23fd || op == 16'h22cf) && x <= 3;
@@ -247,13 +251,25 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   function Bool isLongVec(Cell c) = (c.tag & 8'hfe) == 8'h1e;
   function Bool isList(Cell c) = (c.tag & 8'hfe) == tag_LISTo;
   function Bit#(32) sizeOf(Cell c) = zeroExtend(vectorSize(c));
-  Addr afterBuiltin = pc + (stub.n > 3 ? 2 : 1);
+  Addr afterBuiltin = pc + (stub.words == 2 ? 2 : 1);
 
   function Action finish(Step s);
     action
       inQ.deq;
       outQ.enq(s);
       st <= XDecode;
+    endaction
+  endfunction
+
+  // A float body built-in with an unbound input (the first of a, b, its
+  // inputs as dereferenced): a goal of its stub, hooked on it, as the
+  // other body built-ins wait (rules bWait1, bWait2; pimm.py builtin)
+  function Action fWait(Cell a, Cell b);
+    action
+      vals[0] <= a;
+      vals[1] <= b;
+      gbox.waitRecord(stub.addr, stub.n, operand, stub.outs);
+      st <= XBWait1;
     endaction
   endfunction
 
@@ -770,7 +786,7 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
       Bool ok = fToInteger ? (a.tag & 8'hfe) == tag_FLTo : isInt(a);
       Maybe#(Bit#(32)) i = fToInt(a.val);
       if (isRef(a) && !fBody) note(a);
-      if (isRef(a) && fBody) stop(EndUnimp);
+      if (isRef(a) && fBody) fWait(a, a);
       else if (!ok || (fToInteger && !isValid(i))) begin
         if (fBody) stop(EndUnimp);
         else guardFail;
@@ -780,7 +796,7 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
         next;
       end
     end
-    else if (isFArith && fBody && isRef(a)) stop(EndUnimp);
+    else if (isFArith && fBody && isRef(a)) fWait(a, a);
     else if (isExtFloat) begin
       // the type test (pimm.py i_extended_floating_point): tag 3Fh;
       // anything else fails, an unbound X noted; an extended float is
@@ -1016,7 +1032,7 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     if (op == op_wait_value && isRef(a) && isRef(b) && a.val == b.val)
       stop(EndUnimp);              // one variable twice: not modelled
     else if (fBody && (isRef(a) || isRef(b)))
-      stop(EndUnimp);              // a body float built-in waiting: no stub
+      fWait(a, b);                 // a body float built-in waiting: its stub
     else if (isRef(a) && isRef(b)) begin
       note(a);
       opA <= b;

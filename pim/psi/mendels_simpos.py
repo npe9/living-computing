@@ -50,47 +50,28 @@ falls through to mk_dat/2's last clause, `:error(#system_io, extern, 1,
 (standard_input_file gett/2, kl0.py input_gett) and psi/esp_reader.py
 itself are unchanged, and still refuse loudly.
 
-The writer (putt) is OURS: integers in decimal, atoms bare (quoted when
-they are not a plain name), strings in double quotes, lists [..], and a
-vector whose first element is an atom and which has more elements as
-F(A, ...), as the printed p(1,2) (a compound term is a vector in KL0,
-psi/esp_reader.py's convention); any other vector {..}.  A variable is
-written _ (OURS).  The reader is psi/esp_reader.py's (OURS).
+The writer (putt) is simpos_files.unparse (2026-11-30, owner decision:
+one writer with standard_output_file's): its layout KNOWN-PLAINTEXT
+against the held mendels/example1-3.med (no spaces, the comma term bare
+at the top, a symbol atom bare), the rest OURS as labelled there; it
+writes the printed p(1,2) as `p(1,2)` (a compound term is a vector in
+KL0, psi/esp_reader.py's convention).  The reader is psi/esp_reader.py's
+(OURS).
 """
-import re
-
 import esp_reader
-
-NAME = re.compile(r'^[a-z][A-Za-z0-9_]*$')
 
 
 def write(K, t):
-    t = K.deref(t)
-    if isinstance(t, K.Var):
-        return '_'
-    if isinstance(t, bool):
-        raise K.Refusal('simpos', 'standard_io_buffer putt/2 of %r' % (t,))
-    if isinstance(t, int):
-        return str(t)
-    if isinstance(t, K.Str):
-        return '"%s"' % t.text.replace('"', '""')
-    if isinstance(t, K.Atom):
-        if t is K.NIL or t.name == '[]':
-            return '[]'
-        return t.name if NAME.match(t.name) else "'%s'" % t.name.replace("'", "''")
-    if isinstance(t, K.Cons):
-        items = []
-        while isinstance(t, K.Cons):
-            items.append(write(K, t.args[0]))
-            t = K.deref(t.args[1])
-        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + write(K, t)
-        return '[%s%s]' % (','.join(items), tail)
-    if isinstance(t, K.Vec):
-        el = [K.deref(e) for e in t.elements()] if hasattr(t, 'elements') else [K.deref(e) for e in t.args]
-        if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
-            return '%s(%s)' % (write(K, el[0]), ','.join(write(K, e) for e in el[1:]))
-        return '{%s}' % ','.join(write(K, e) for e in el)
-    raise K.Refusal('simpos', 'standard_io_buffer putt/2 of %r' % (t,))
+    """putt/2's text: simpos_files.unparse, standard_output_file's writer
+    (MENDELS's next gaps, owner decision 2026-11-30, "Go": one writer for
+    both classes).  Its layout is KNOWN-PLAINTEXT (the held
+    mendels/example1-3.med, which save_file/7 wrote with :putt; see
+    unparse): no spaces, the comma term bare at the top and bracketed as
+    an argument, a symbol-character atom bare.  Before 2026-11-30 this
+    buffer had its own OURS writer (`'.'` quoted, `$` names quoted, the
+    comma term written as ','(A,B))."""
+    import simpos_files
+    return simpos_files.unparse(K, t, who='standard_io_buffer')
 
 
 def read_one(K, text):
@@ -128,7 +109,7 @@ def read_one(K, text):
 # RECONSTRUCTED-FROM-MANUAL: the ESP manual's Example 3 (module doc)
 LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline INFERENCE)',
-    ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; rest OURS)',
     ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
     ('simpos##standard_io_buffer', 'instance', 'reset', 1): 'INFERENCE',

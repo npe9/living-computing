@@ -28,6 +28,22 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    of two vectors of one size unifies their elements, here none
    (functions/f_reduce_active_unify.psl.c 446-471).
 
+4. `processor_profile` (p_chal, its shell.com's `rmonitor &`:
+   `processor_profile at ..`, 2026-11-30), 22:FC r_r, processor_profile(
+   Next, ^Current): the profile on with Next's records installed, off
+   with {}; Current {} if it was off, else the 7-vector of the records
+   installed until now (VPIM klb_body_blt_profile.psl.c, functions/
+   f_reduce_processor_profiler.psl.c; the record shape PIM/m's,
+   server/profiler/converter.kl1 18-27; pimm.py i_processor_profile).
+5. `set_vector_element`'s exception (p_chal_gdcc3: `built-in exception:
+   set_vector_element`, 2026-11-30): reported to the shoen as PIM/m's
+   firmware gives it (pimm.py Machine.builtin_exception: Info {Pe, Pos,
+   Mod, Offs, ArgV}, PIMOS kernel/builtin/excpt_tbl.kl1 36-117; the
+   kinds and their order VPIM's, klb_body_blt_struct.psl.c 487-640):
+   Position not an integer illegal_input at 2, negative or past the end
+   out_of_bounds at 2, Vector not a vector (or {}) illegal_input at 1;
+   Old and V1 fresh variables, in ArgV too; the handler's goal waits.
+
 The code, cells in the heap of a bare machine of each model:
   c(R, S) :- true | R = 1, S = 2, with clause_info before each unify:
       clause_info 3; get_integer r0, 1; clause_info 4; get_integer r1, 2;
@@ -43,6 +59,12 @@ The code, cells in the heap of a bare machine of each model:
       the 11th slot, NOT packed): u(.., A11) :- true | A11 = 11:
       get_integer r10, 11; proceed
   g(X, Y) :- true | X = Y: get_value r1, r0
+  p(N, C) :- true | processor_profile(N, C0), C = C0, below the heap:
+      processor_profile r0, r2; get_value r2, r1; proceed
+  s(V, I, New, Old, V1) :- true | set_vector_element(V, I, Old, New, V1),
+      in a module of its own in the heap (place_module):
+      set_vector_element r0, r1, r2, r5, r6; get_value r5, r3;
+      get_value r6, r4; proceed
 The parts, worked by hand:
   c(R, S)                      R = 1, S = 2, one reduction
   q(0, {11, 12, R})            R = 1 at once
@@ -52,6 +74,32 @@ The parts, worked by hand:
                                an 11-argument goal is not spread)
   g({}, {}) g({}, {} MRB on)   unified
   g({}, {a}) g({}, a)          fail
+  p({}, C)                     C = {}, the profile off
+  p({Idle, Gevc, 0, 0, Gc, Log, Mes}, C)   C = {} (it was off); on
+                               (Gevc of 4 and Mes of 2: PIM/m's sizes)
+  p({Idle, 0}, C)              C = the seven records of the call before
+  p({}, C)                     C = {Idle, 0, 0, 0, 0, 0, 0}; off
+  p(P, C)                      waits on P; P = {}: C = {}
+  p({X, 0}, C)                 waits on X; X = 0: C = {}, on, all slots 0
+  p({a}), p(8 slots), p({Idle of 16-bit elements}), p({Idle of 5}),
+    p({0, 0, 0, 0, 0, {0}}) (log_event of 1), p({.., Mes of 1}), p(a)
+                               refused, `built-in exception` (illegal
+                               input or range overflow, not modelled)
+  p({Idle}, C), a collection, p({}, C)   C = {Idle, 0, ..}, Idle's
+                               elements kept (the records a root,
+                               pimm_gc.py run)
+  s({1,2,3}, 1, x) in a shoen  Old = 2, V1 = {1, x, 3}, no report
+  s({1,2,3}, 3, x), s({1,2,3}, -1, x)   the shoen's report {2, 2, {0, 2,
+                               Mod, Offs, {V, I, x, Old, V1}}, NewCode,
+                               NewArgv} (out_of_bounds at 2), Mod the
+                               module, module_element(Mod, Offs - 1) the
+                               instruction, Old and V1 unbound and the
+                               caller's; the handler's goal waits
+  s(a, 0, x), s({}, 0, x)       {2, 0, {0, 1, ..}, ..} (illegal_input at 1)
+  s({1}, a, x)                  {2, 0, {0, 2, ..}, ..} (illegal_input at 2)
+  s({1,2,3}, 3, x) in a shoen whose mask lacks bit 18, and outside a
+      shoen                     refused, `an exception (tag 40000) no
+                               shoen accepts`
   q(P, {11, 12, R}) parked, a collection (pimm_gc.collect; q and t
       placed below the heap, a ready goal holding P and R the root),
       then P = 0                R = 1: the packed code word's code
@@ -84,6 +132,45 @@ this script run on it, the copy restored from a backup and cmp'd,
     relocated as an integer code        an instruction` (the vector's
     (the old rule)                      address taken for the code), each
                                         model (2 lines)
+processor_profile (2026-11-30, after the slot sizes of PIM/m, the same way, by a script that restores
+each file from a backup and cmp's it; the failures listed are all):
+  i_processor_profile not there (the    every p part refused, `processor_
+    sweep's stop)                       profile at ..`, each model (28
+                                        lines)
+  Current the records just given (old  p(7 records), p({Idle, 0}), p({}),
+    and new swapped)                    p({X, 0}) and the collection part,
+                                        each model (10 lines)
+  no wait on an unbound slot           p({X, 0}) refused, illegal_input
+                                        (the slot an unbound variable),
+                                        each model (2 lines)
+  7 slots refused (VPIM's long-vector  p(7 records) and p({.., Mes of 1})
+    rule; here 7 is a long vector)      refused range_overflow, and so
+                                        p({Idle, 0}) gives {}, each model
+                                        (6 lines)
+  the slots' records unchecked         p({a}), p({16-bit Idle}), p({Idle
+                                        of 5}), p(log_event of 1), p({..,
+                                        Mes of 1}) answered, each model
+                                        (10 lines)
+  pimm_gc.py: the records not roots    the collection part, `KeyError`
+                                        (the record left in the from-space),
+                                        each model (2 lines)
+set_vector_element's exception (2026-11-30, the same way, into a private
+copy of ref/pimm, restored from a backup and cmp'd; the failures listed
+are all, parts named once for both models):
+  the old refusal                       s({1,2,3}, 3), s({1,2,3}, -1),
+                                        s(a, 0), s({}, 0), s({1}, a)
+                                        refused; the mask and root parts
+                                        refused with the old text, each
+                                        model (14 lines)
+  out_of_bounds numbered 1             s({1,2,3}, 3), s({1,2,3}, -1) the
+    (range_overflow)                    number; the mask and root parts
+                                        the tag (20000), each model (8)
+  a non-vector at 0 (VPIM's 0-origin)  s(a, 0), s({}, 0), each model (4)
+  Old not a fresh variable in ArgV     the five reported parts, each
+                                        model (10)
+  Offs one on                          the five reported parts (the
+                                        instruction not at Offs - 1),
+                                        each model (10)
 """
 import os
 import sys
@@ -136,6 +223,10 @@ GCODE = [klb(0xbc, 1, 0),                   # get_value r1, r0
          klb(0x60)]                          # proceed
 GNAMES = ['get_value', 'proceed']
 NULLV = (pimm.VECT0, 0)                     # {} (put_vector_0's word)
+PCODE = [(0x22, 0xfc << 24 | 0 << 16 | 2 << 8),  # processor_profile r0, r2
+         klb(0xbc, 2, 1),                   # get_value r2, r1
+         klb(0x60)]                          # proceed
+PNAMES = ['processor_profile', 'get_value', 'proceed']
 
 
 def pe():
@@ -264,10 +355,203 @@ def check(name, make):
     return bad
 
 
+def record(m, n, size, first=1):
+    """a measurement record: a string of n 32-bit elements first, first+1, .."""
+    return m.make_string(size, list(range(first, first + n)))
+
+
+def check_profile(name, make):
+    """processor_profile(Next, ^Current), p(N, C): processor_profile(N,
+    C0), C = C0, part 4 of the header"""
+    bad = []
+    m = make()
+    pp = place_static(m, PCODE, PNAMES)
+
+    def call(nxt):
+        c = m.new_var()
+        return go(m, pp, [nxt, c]), c
+
+    zeros = (0,) * 7
+    out, c = call(NULLV)
+    if out is not None or term(m, c) != () or m.profile_record is not None:
+        bad.append((name, 'pp({}) off', out, term(m, c)))
+    # the sizes PIM/m's profiler asks (device.kl1 case(mpsi,pimm)):
+    # gevc 4, message_handling_time 2
+    idle, gc, mes = record(m, 7, 32), record(m, 8, 32, 11), record(m, 2, 32, 21)
+    gevc, log = record(m, 4, 32, 31), vector(m, [I(0), I(0)])
+    out, c = call(vector(m, [idle, gevc, I(0), I(0), gc, log, mes]))
+    if out is not None or term(m, c) != ():
+        bad.append((name, 'pp(7 records): {} (was off)', out, term(m, c)))
+    out, c = call(vector(m, [idle, I(0)]))
+    want = (term(m, idle), term(m, gevc), 0, 0, term(m, gc), (0, 0), term(m, mes))
+    if out is not None or term(m, c) != want:
+        bad.append((name, 'pp({Idle, 0}): the seven records back', out, term(m, c)))
+    out, c = call(NULLV)
+    if out is not None or term(m, c) != (term(m, idle),) + zeros[1:] \
+            or m.profile_record is not None:
+        bad.append((name, 'pp({}): {Idle, 0, ..}, then off', out, term(m, c)))
+    p = m.new_var()
+    out, c = call(p)
+    if not (out or '').startswith('Suspend'):
+        bad.append((name, 'pp(P): waiting', out))
+    else:
+        m.unify(p, NULLV)
+        out = go(m, None, [])
+        if out is not None or term(m, c) != ():
+            bad.append((name, 'pp(P), P = {}', out, term(m, c)))
+    x = m.new_var()
+    out, c = call(vector(m, [x, I(0)]))
+    if not (out or '').startswith('Suspend'):
+        bad.append((name, 'pp({X, 0}): waiting on X', out))
+    else:
+        m.unify(x, I(0))
+        out = go(m, None, [])
+        if out is not None or term(m, c) != () or m.profile_record != ((pimm.INT, 0),) * 7:
+            bad.append((name, 'pp({X, 0}), X = 0: on, nothing kept', out, term(m, c)))
+    for label, nxt, want in (('pp({a})', lambda: vector(m, [(pimm.ATOM, 0x55)]), 'illegal_input'),
+                             ('pp(8 slots)', lambda: vector(m, [I(0)] * 8), 'range_overflow'),
+                             ('pp({16-bit Idle})', lambda: vector(m, [record(m, 6, 16)]),
+                              'illegal_input'),
+                             ('pp({Idle of 5})', lambda: vector(m, [record(m, 5, 32)]),
+                              'illegal_input'),
+                             ('pp({0, 0, 0, 0, 0, {0}})',
+                              lambda: vector(m, [I(0)] * 5 + [vector(m, [I(0)])]),
+                              'illegal_input'),
+                             ('pp({.., Mes of 1})',
+                              lambda: vector(m, [I(0)] * 6 + [record(m, 1, 32)]),
+                              'illegal_input'),
+                             ('pp(a)', lambda: (pimm.ATOM, 0x55), 'illegal_input')):
+        out, c = call(nxt())
+        if not (out or '').startswith('refused: built-in exception') or want not in out:
+            bad.append((name, label, out))
+    # the records through a collection (pimm_gc.py run: a root while on)
+    m = make()
+    pp = place_static(m, PCODE, PNAMES)
+    out, c = call(vector(m, [record(m, 6, 32, 7)]))
+    pimm_gc.collect(m)
+    try:
+        out2, c = call(NULLV)
+        got = term(m, c)
+    except Exception as e:      # noqa: BLE001 (a record left in the from-space)
+        out2, got = None, '%s: %s' % (type(e).__name__, e)
+    if out or out2 or got != ((32, [7, 8, 9, 10, 11, 12]),) + zeros[1:] \
+            or getattr(m, "gc_count", 0) != 1:
+        bad.append((name, 'pp({Idle}), a collection, pp({})', out, out2, got))
+    return bad
+
+
+# s(V, I, New, Old, V1) :- true | set_vector_element(V, I, Old, New, V1):
+# set_vector_element r0, r1, r2, r5, r6 (22:D0, its outputs Old and V1
+# in r5 and r6 by the next cell's top bytes); get_value r5, r3;
+# get_value r6, r4; proceed.  In a module of its own (builtin_exception
+# reads the module back from the predicate head before the code)
+SCODE = [(0x22, 0xd0 << 24 | 0 << 16 | 1 << 8 | 2),
+         (pimm.INT, 5 << 24 | 6 << 16),
+         klb(0xbc, 5, 3),
+         klb(0xbc, 6, 4),
+         klb(0x60)]
+SNAMES = ['set_vector_element', None, 'get_value', 'get_value', 'proceed']
+
+
+def place_module(m, code, names):
+    """code in a module of its own in the heap: {CDESC, length}, the GC
+    size, then Name, 0, {PREDH, arity << 24 | offset}, the length, then
+    the code (pimm.py i_code_to_predicate's layout); the code's pc and
+    the module's address"""
+    md = m.alloc(6 + len(code))
+    m.mem[md] = (pimm.CDESC, 6 << 24 | 5 + len(code))
+    m.mem[md + 1] = I(0)
+    m.mem[md + 2] = (pimm.ATOM, 0x57)
+    m.mem[md + 3] = I(0)
+    m.mem[md + 4] = (pimm.PREDH, 5 << 24 | 4)
+    m.mem[md + 5] = I(len(code))
+    for i, c in enumerate(code):
+        m.mem[md + 6 + i] = c
+    pc = md + 6 - m.load
+    got = [m.opname(pc + i) for i, n in enumerate(names) if n]
+    assert got == [n for n in names if n], got
+    return pc, md
+
+
+def shoen(m, mask):
+    """a started shoen of the root, as ref_prio_list.py's: its record
+    and the report stream's variable"""
+    sh = m.alloc(pimm.SH_SIZE)
+    for k, v in ((pimm.SH_COUNT, 0), (pimm.SH_STATUS, pimm.STARTED), (pimm.SH_PARENT, 0),
+                 (pimm.SH_GOAL, 0), (pimm.SH_REDUCTIONS, 0), (pimm.SH_REMOVE, 0),
+                 (pimm.SH_MASK, mask), (pimm.SH_RSC_HI, 0), (pimm.SH_RSC_LO, 1 << 30),
+                 (pimm.SH_RSC_FLAGS, 0)):
+        m.mem[sh + k] = I(v)
+    rep = m.new_var()
+    m.mem[sh + pimm.SH_REPORT] = rep
+    return sh, rep
+
+
+def check_sve(name, make):
+    """set_vector_element's exception, part 5 of the header"""
+    bad = []
+    m = make()
+    sc, md = place_module(m, SCODE, SNAMES)
+    X = (pimm.ATOM, 0x58)
+    for label, v, i, want in (
+            ('s({1,2,3}, 1)', [1, 2, 3], I(1), None),
+            ('s({1,2,3}, 3)', [1, 2, 3], I(3), (2, 2)),
+            ('s({1,2,3}, -1)', [1, 2, 3], I(-1), (2, 2)),
+            ('s(a, 0)', 'a', I(0), (0, 1)),
+            ('s({}, 0)', 'null', I(0), (0, 1)),
+            ('s({1}, a)', [1], (pimm.ATOM, 0x55), (0, 2)),
+            ('s({1,2,3}, 3), the mask without bit 18', [1, 2, 3], I(3), 'refused'),
+            ('s({1,2,3}, 3) outside a shoen', [1, 2, 3], I(3), 'root')):
+        vw = (pimm.ATOM, 0x55) if v == 'a' else NULLV if v == 'null' else \
+            vector(m, [I(k) for k in v])
+        old, v1 = m.new_var(), m.new_var()
+        if want == 'root':
+            out = go(m, sc, [vw, i, X, old, v1])
+            if not (out or '').startswith('refused: an exception (tag 40000) no shoen'):
+                bad.append((name, label, out))
+            continue
+        sh, rep = shoen(m, 1 << 25 if want == 'refused' else 0xffffffff)
+        m.record(pimm.READY, sc, [vw, i, X, old, v1], shoen=sh)
+        m.mem[sh + pimm.SH_COUNT] = I(1)
+        out = go(m, None, [])
+        if want == 'refused':
+            if not (out or '').startswith('refused: an exception (tag 40000) no shoen'):
+                bad.append((name, label, out))
+            continue
+        r = m.deref(rep)
+        if want is None:
+            # no exception: Old = 2, V1 = {1, X, 3} (X atom 0x58, its
+            # name as the image's atom table has it)
+            if out is not None or term(m, old) != 2 \
+                    or term(m, v1) != (1, m.term(X), 3):
+                bad.append((name, label, term(m, old), term(m, v1), out))
+            continue
+        if m.unbound(r) or r[0] & ~1 != pimm.LIST:
+            bad.append((name, label, 'no report', out))
+            continue
+        msg = m.deref(m.mem[r[1]])
+        el = [m.deref(m.mem[m.vbase(msg) + k]) for k in range(m.vsize(msg) or 0)]
+        info = [m.deref(m.mem[m.vbase(el[2]) + k]) for k in range(m.vsize(el[2]) or 0)] \
+            if len(el) == 5 else []
+        num, pos = want
+        argv = [m.deref(m.mem[m.vbase(info[4]) + k]) for k in range(m.vsize(info[4]) or 0)] \
+            if len(info) == 5 else []
+        if len(el) != 5 or el[0] != I(2) or el[1] != I(num) or len(info) != 5 \
+                or info[:4] != [I(0), I(pos), (pimm.MOD, md), I(m.load + sc - md)] \
+                or m.mem[md + 1 + info[3][1] - 1] != SCODE[0] \
+                or len(argv) != 5 or argv[:3] != [vw, i, X] \
+                or not all(m.unbound(w) for w in argv[3:]) \
+                or m.deref(old) != argv[3] or m.deref(v1) != argv[4] \
+                or not (out or '').startswith('Suspend'):
+            bad.append((name, label, el, info, argv, out))
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
-        bad += check(name, make) + check_gc(name, make)
+        bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
+            + check_sve(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -275,7 +559,10 @@ def main():
           'arguments made at once for an integer P, and waiting packed for an unbound P, '
           'spread when P is bound, a mismatch still failing; an 11-argument goal\'s vector '
           'not spread, and through a collection; two null vectors unified, {} against {a} '
-          'and a failing; on pimm.py and pimm_pe.py, 20 parts)')
+          'and a failing; processor_profile on and off, waiting, its slots checked, its '
+          'records through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
+          'firmware gives them, Old and V1 left to the handler; on pimm.py and pimm_pe.py, '
+          '64 parts)')
     return 0
 
 

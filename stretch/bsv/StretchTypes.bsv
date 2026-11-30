@@ -800,6 +800,9 @@ typedef struct {
   Maybe#(WordAddr) da;
   Maybe#(Word64)   data;
   Bool             fetchIssued;
+  Maybe#(WordAddr) da2;         // a crossing field's SECOND operand word (Table A-2: opnd levels doubled)
+  Maybe#(Word64)   data2;
+  Bool             fetch2Issued;
   Maybe#(Bit#(2))  waitFor;
   Bool             branch;      // a guessed (not-taken) branch on an arithmetic indicator
   HWordAddr        target;      // its target, computed at preparation

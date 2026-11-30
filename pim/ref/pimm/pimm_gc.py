@@ -38,7 +38,9 @@ Ours, each for want of PIM/m's:
   - Roots, in this order: the ready queue, the merger's list and the
     goals made ready since the last pickup (each list in its order),
     the armed alarm's variable, set_heap_alert's armed Alarm (none
-    before 2026-11-27, and none on any lockstep run), each SCSI
+    before 2026-11-27, and none on any lockstep run), processor_profile's
+    installed records while the profile is on (2026-11-30; none on any
+    lockstep run), each SCSI
     command that waits for the device (its buffer, its CDB, its three output variables), then the
     current shoen (the last goal's: a unification the alarm makes
     before the next goal is taken makes its goal there).  Nothing else
@@ -455,6 +457,14 @@ class Collector:
         # 2.11, s_CopyGCRootHeapAlertVar); copied after the alarm's
         halert = self.word(m.heap_alert_var) if m.heap_alert_var is not None else None
         self.counts['heap_alert'] = int(halert is not None)
+        # processor_profile's installed records (pimm.py
+        # i_processor_profile): roots, as VPIM's measurement record
+        # pointer area is the firmware's (INFERENCE: str_gc_pre_post.psl.c
+        # not read for it); copied after the heap alert's, and only
+        # while the profile is on, so no other collection changes
+        prof = getattr(m, 'profile_record', None)
+        if prof is not None:
+            prof = tuple(self.word(w) for w in prof)
         waiting = []
         for c in m.scsi_waiting:
             waiting.append((self.word(c['word']), self.word(c['cdbw']),
@@ -478,6 +488,8 @@ class Collector:
             m.alarm_var = alarm
         if halert is not None:
             m.heap_alert_var = halert
+        if prof is not None:
+            m.profile_record = prof
         for c, (w, cdbw, outs) in zip(m.scsi_waiting, waiting):
             c['word'], c['cdbw'], c['outs'] = w, cdbw, outs
         m.shoen = cur

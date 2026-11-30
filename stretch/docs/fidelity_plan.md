@@ -1399,6 +1399,228 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 - p.3-22's 0.9-1.2 µs per I-box store level.
 - Exit: the WB XOVR columns and the forwarding pages, PDF 143-169,
   meet the rule.
+- **Measured first, 2026-11-30** (full PDF 143-169, 10,188 cases, own
+  build dir, on `a1757974`'s stretch/; TSV in the session scratchpad):
+  - **The I-box store columns already meet the rule.** ni_ibox 80% within
+    1, 93% within 3, median −0.00; ix_ibox 82% / 93% / −0.01. ST and SRD
+    100% within 3, CM 100%, M+ 83%, M+MG 81%, M+1 87%. The "13-16 clocks
+    short" above predates StretchCore's `redecodeAfterHold` (2026-11-17,
+    printed p.3-21's index-store hold); this plan's bullet was not
+    updated then. Nothing to build for it.
+  - **What the WB XOVR columns are.** Printed, by `tests/atlas_data.py`
+    (block "-", row medians, clocks), the crossing costs a constant of
+    the destination, not of the field: fetch-only instructions +4.0 on
+    EXTERNL (both page sets) and +10.0 on INTERNL; the to-memory family
+    (ST, SRD, M+, M+MG, CM) +30.2 EXTERNL with forwarding, +33.2 without,
+    +22.2 INTERNL. With and without forwarding print the same figure in
+    every other column, so forwarding as such costs or saves nothing the
+    pages show.
+  - **The model before:** store family −20.2 (EXTERNL) and −21 to −23
+    (INTERNL) on every crossing cell; fetch-only +5.0 (EXTERNL) and −9.0
+    (INTERNL, −13 for LFT, LTRS, LTRCV).
+- **Step 1 BUILT 2026-11-30: the crossing store's second store level.**
+  - Sources, each read on the page image: Vol. 1 Table A-2's note
+    (printed A-12, PDF 71: a crossing field doubles the store levels);
+    printed p.3-20 (PDF 38: the LAAR busy until the operand is "fetched,
+    checked, and accepted by the MBCU"); p.3-21 (PDF 39: one LAAR, a
+    LAAR-requiring instruction waits); p.3-18 (PDF 36: crossover is
+    "inefficient use of LA levels"); p.2-3 (PDF 10) Specifics 6-7;
+    Buchholz §15.4-15.5 (printed pp.241-242, Fig. 15.7: one store-type
+    operation at a time; the instruction-unit counter loads in order and
+    waits at a store level for the LAAR).
+  - Model: `bsv/StretchStoreTiming.bsv` holds the constants and
+    `xoverStoreClocks`. StretchCore's `laarRetire` sets two holds for a
+    store level with `storeAddr2`: `xoverLoadFreeAt` (the first word's
+    release; with `xoverPending`, rl_prepare starts nothing while a
+    crossing store is in a level or before that clock) and
+    `xoverLaarFreeAt` (the second word's release; a level needing the LAAR
+    is not loaded before it). The scope of the first hold (every later
+    load, not only stores) is RECONSTRUCTION from Fig. 15.7's in-order
+    counter. This is not A5 part 4's unsourced "hold store levels until
+    laarFreeAt": no level is held at removal.
+  - Numbers, FITS on PDF 151 (ST, forwarding), block "-": memory 9
+    (ni_ext_wbx; = laarCheckClocks 2 + memCycleClocks 7, a split that is
+    RECONSTRUCTION), internal register 21 (ni_int_wbx; no split). Fit
+    trace in the scratch copy: memory 20 under a hold on later stores
+    only gave −4.7; the in-order hold with 20 gave +10.8, with 9 −0.19;
+    internal 10 / 20 / 21 gave −11.2 / −1.23 / −0.23.
+  - Atlas PDF 143-169, before → after (within 1 / within 3 / median). Only
+    940 cells moved, all four WB XOVR columns of the six to-memory
+    families; every other cell's model time is identical (TSV join on
+    page, instruction, block, row, column):
+
+    | family | ni_ext_wbx | ix_ext_wbx | ni_int_wbx | ix_int_wbx |
+    |---|---|---|---|---|
+    | ST (40) | 0/0/−20.20 → 38/40/−0.19 | 0/0/−20.23 → 38/40/−0.23 | 0/0/−21.24 → 34/40/−0.23 | 0/0/−23.24 → 2/36/−2.23 |
+    | SRD (40) | 0/0/−20.20 → 38/40/−0.19 | 0/0/−20.23 → 38/40/−0.23 | 0/0/−21.24 → 34/40/−0.23 | 0/0/−23.24 → 2/36/−2.23 |
+    | M+ (40) | 0/0/−20.23 → 34/36/−0.22 | 0/0/−20.27 → 34/36/−0.26 | 0/0/−21.24 → 30/34/−0.23 | 0/0/−23.27 → 1/31/−2.26 |
+    | M+MG (40) | 0/0/−20.28 → 26/28/−0.28 | 0/0/−20.33 → 26/28/−0.33 | 0/0/−21.30 → 26/31/−0.30 | 0/0/−23.27 → 1/27/−2.27 |
+    | M+1 (40) | 0/0/−18.39 → 10/32/+1.61 | 0/0/−18.43 → 10/32/+1.58 | 0/0/−19.43 → 10/34/+1.57 | 0/0/−21.43 → 24/34/−0.43 |
+    | CM0101 (35) | 0/0/−20.20 → 29/35/−0.19 | 0/0/−20.23 → 29/35/−0.23 | 0/0/−21.24 → 29/35/−0.23 | 0/0/−23.24 → 6/35/−2.23 |
+
+    All 10,188 cells: 46% / 56% / −0.03 → 51% / 65% / −0.01.
+  - Left on the store family: ix_int_wbx −2.2 (the page's indexed
+    internal crossing is 2 more than its unindexed one; the model's is
+    not); M+1 +1.6 (the page prints M+1's crossing 4 less than ST's); the
+    M+MG and M+ INVERT SIGN tails (A3); the no-forwarding pages' extra 3
+    (their field position is the generator's FL//2 ASSUMPTION; not
+    re-measured here).
+  - Checks: `tests/run_store_timing_test.sh` (8 literal vectors, four
+    observed injections in the package header);
+    `decks/vfl_cross_store_laar.strap` (four crossing stores each followed
+    by a fetch, four each followed by a store; CYCLES 581; observed: 472
+    with the load stall dropped, 545 with the second word's period or the
+    store gate dropped, 463 on the model before step 1).
+  - Suite effect, MEASURED: `suite_bg.sh` run on `77de7a02`, RED on
+    eight cycle pins and nothing else (each printed twice; plus the two
+    expected UNREPRODUCED lines): vfl_progressive_index0 164 → 180,
+    vfl_decimal_refused 254 → 265, vfl_pack_cross 866 → 953,
+    vfl_store_cross_fetch 263 → 291, the crossing STORE WAIT deck 283 →
+    329, vfl_cross_protect 1612 → 1634, vfl_cross_special_words 557 → 661,
+    vfl_word7_store 405 → 437. `HALTREPORT_ALL` against b63's 437 lines:
+    408 identical, 1 added (the new deck), 29 moved: the five MCP boot/IPL
+    sections (+291 to +1284; MCP's p.43 card converter stores
+    `ST(V+I)(BU,6,6),.6($5)`, a crossing field, `StretchStorage`'s
+    crossing note), five MCP loader sections (+12 to +413), six C22-6578
+    problems (+20 to +1546), Buchholz B.5 (+66), and twelve crossing
+    decks: the eight above and `vfl_crossing_store` (+99),
+    `cm_crossing_field` (+66), `vfl_cross_tomemory` (+236), `vfl_refill_df`
+    (MEMREADS only). Cause, by the code's
+    structure: both holds are set only in `laarRetire` for a level with
+    `storeAddr2`, so a section moves only if it retires a crossing store.
+    MEMREADS moved in two: vfl_cross_protect 120 → 116 and vfl_refill_df
+    115 → 113, fewer reads by levels that the DS/DF termination then
+    discards, since nothing is loaded behind the crossing store before its
+    first word's release (INFERRED from the hold's scope; not traced). The
+    pins were re-pinned once, with step 2 (below).
+- **Step 2 BUILT 2026-11-30: the crossing fetch's second operand level.**
+  - Source: Table A-2's note again (printed A-12, PDF 71: "if opnd crosses
+    over full word boundary, the no. of LA opnd and/or store levels is
+    doubled") -- the second word is a look-ahead operand level, fetched
+    ahead like the first. The model read it by an E-box bail at removal.
+  - Model: `LaLevel` gains `da2` / `data2` / `fetch2Issued`
+    (StretchTypes); rl_prepare sets `da2` for a crossing field;
+    StretchLookAhead fetches it on the level's channel once the first word
+    is in; the head waits for both (`headReady`); rl_au_remove hands both
+    words to the E-box as prefetch slots 0 and 1. The store-close-to-fetch
+    wait (`waitFor`) also tests the second word against older store
+    levels (printed p.3-21, PDF 39). Its time is
+    `StretchStoreTiming.xoverFetchClocks`, added to the level's E-box
+    charge at both charge sites.
+  - Numbers, all FITS: second operand level 4 (memory) / 10 (internal),
+    on PDF 147 L ni_ext_wbx / ni_int_wbx (with no term every row was
+    −4.00 / −10.0); the 4 matches two 0.6 µs steps (p.3-18's "each
+    additional level ... 0.6 µs" and the I-Checker's fetch-operand check,
+    p.3-19 item 4), a RECONSTRUCTION split; the 10 has none. The store
+    term refitted with it, 9 / 21 → 5 / 11 on the same PDF 151 cells,
+    residual unchanged; step 1's "9 = check 2 + memory cycle 7" split is
+    WITHDRAWN. The 11 equals the VFL decode charge 2·iboxCycles − 1, and
+    the store family's ix_int_wbx is left at −2.2, the indexed decode's 2
+    more: a redecode after the internal LAAR release might fit both
+    (UNTESTED), but no page says the next decode waits for it, so it is a
+    candidate, not built. The other 18 fetch-only families, the indexed columns and the
+    INVERT blocks were held out of both fits.
+  - Atlas PDF 143-169, step 1 → step 2, the WB XOVR cells of each family
+    (n / median / % within 3; only the four wbx columns moved, 3,588
+    cells; every other cell identical):
+
+    | family | step 1 | step 2 |
+    |---|---|---|
+    | + | 160 / −2.02 / 0% | 160 / −0.01 / 100% |
+    | +MG | 158 / −8.98 / 0% | 158 / −0.03 / 97% |
+    | L, LWF | 160 / −2.03 / 0% | 160 / −0.00 / 100% |
+    | LFT, LTRS | 144 / −4.02 / 0% | 144 / −2.02 / 50% |
+    | K, KR | 160 / +3.29 / 4% | 160 / −0.03 / 82% |
+    | KE, KFE | 160 / +4.93 / 5-8% | 160 / −0.00 / 65-68% |
+    | KF, KFR | 160 / +2.90 / 5% | 160 / −0.07 / 82% |
+    | * | 80 / −2.02 / 0% | 80 / −0.00 / 100% |
+    | / | 60 / +12.96 / 0% | 60 / +13.96 / 13% |
+    | *+ | 38 / −3.04 / 0% | 38 / −8.04 / 16% |
+    | LCV | 144 / +4.45 / 25% | 144 / +0.96 / 64% |
+    | LTRCV | 160 / −5.03 / 5% | 160 / −3.03 / 50% |
+    | C0011 | 140 / −2.03 / 0% | 140 / −0.00 / 100% |
+    | CT0111 | 140 / −1.08 / 0% | 140 / −0.01 / 100% |
+    | ST, SRD, CM, M+, M+MG, M+1 | as step 1 | ±0.01 |
+
+    All 10,188 cells: 51% / 65% / −0.01 (step 1) → 69% / 84% / −0.03.
+    PDF 116-142 (no forwarding), the two EXTERNL WB XOVR columns, 1,802
+    cells, block "-": +, +MG, L, LWF, LFT, LTRS, M+1, *, LCV, LTRCV,
+    C0011 meet the rule; the to-memory families sit at −3.22 (the page's
+    extra 3, below); the K family at 65-70% within 3; `/` +52.
+  - Checks: the bench (`tests/run_store_timing_test.sh`) has 13 vectors
+    and six observed injections in the package header;
+    `decks/vfl_cross_fetch_second_word.strap` (a crossing L reads a word an
+    older ST is still storing; dropping the second-word clause of the
+    store-close-to-fetch test gives FAIL RES = 0x3c11 and nothing else);
+    `vfl_cross_store_laar` re-observed (553; injections 464 / 533 / 533,
+    and 521 with the operand term dropped). Before the port, every
+    crossing and DF deck's value checks passed on the prototype (only
+    cycle pins moved).
+  - Suite effect, MEASURED: `suite_bg.sh` run on `f328b3e3` (step 2 with
+    every re-pin), GREEN: "All regression tests passed.", no FAIL lines but
+    the two expected UNREPRODUCED ones (printed twice). `HALTREPORT_ALL`
+    against step 1's run: 387 identical, 1 added (the new deck), 51
+    moved, −153 to +379 clocks: the MCP boot/IPL and p.17-19 IOCD
+    sections, the C22-6578 and Buchholz App. B programs, the crossing and
+    DF decks, and a few others (the PAU's CHKSSR −126, whose
+    CT0110(BU,48),SMANL1+.50 crosses; Figure 7 +2, progressive fields;
+    I-Box 1 WEN/VEN +12 and a guessed branch +1, crossing INFERRED from
+    the gating below, not located in the deck text).
+    Cause, by the code's structure: every step-2 change is gated on
+    `da2` (a crossing fetch) and the store term only on `storeAddr2`, so
+    a section moves only if it fetches or stores a crossing field. MEMREADS
+    rose in 19 of them (+1 to +20, never down): reads of a second word
+    the E-box used to skip -- a level a guessed branch or an interrupt
+    discarded, or an operation that ended before the second word
+    (INFERRED; not traced). Against b63 (before step 1): 386 identical, 1
+    + 1 added, the rest moved.
+- **The exit, measured on the step-2 TSV** (per family = per page, all
+  cells; the rule: median within 1 and 90% within 3). 12 of 27 families
+  meet it (+, +MG, L, LWF, ST, SRD, *, CV, DCV, C0011, CM0101, CT0111);
+  before step 1, 2 (CV, DCV). The exit is NOT met. Each family that
+  fails, and why:
+  - M+, M+MG (83%, 77%), and the K family (KE/KFE 69-73%, K/KR/KF/KFR
+    82-83%): the INVERT SIGN blocks. With block "-" alone each meets (95-
+    99%). That is A3's unlike-sign work.
+  - M+1 (79%): block "-" meets on spread but its median is +1.56; the
+    page prints M+1's crossing about 4 less than ST's, and the model
+    charges M+1's crossing like the other to-memory operations.
+  - LFT, LTRS, LTRCV (61%): their INTERNL columns, crossing (−4.0, the
+    pages' internal crossing 4 more than L's) and not (the non-crossing
+    INTERNL medians this plan already lists). No source for the 4.
+  - LCV (67%): INTERNL WB XOVR +8.5, the page's internal crossing that
+    much less than L's. No source.
+  - `/` (61%): EXTERNL WB XOVR +52 / +14; the divide page atlas_oracle.md
+    disowns.
+  - `*+` (63%): WB XOVR, the model SHORT by 4 (EXTERNL) and 8 (INTERNL)
+    after step 2; step 2 made this family worse (−3.04 → −8.04 on the
+    mixed median). Cause not found.
+  - Store family ix_int_wbx −2.2 (above), and the no-forwarding pages'
+    −3.2 on the to-memory crossing (below).
+- **Not built, and why:**
+  - **The no-forwarding pages' extra 3 clocks** on the to-memory crossing
+    (PDF 116-142). Their field position is the generator's ASSUMPTION
+    (FL//2 before the boundary; `atlas_oracle.md` "What is assumed") and
+    their external operand rotates over four addresses; no page says
+    which of these costs the 3. Not fitted.
+  - **Data forwarding (cases (2)-(3)).** The atlas cannot see it: every
+    forwarding page prints its no-forwarding twin's figure outside the
+    crossing columns, so there is no cell to fit; a model of it would be
+    a behaviour change with no timing oracle. Not built.
+  - **The LAAR for every store level.** Only the crossing holds were
+    added. The VFL E-box charges (`eboxClocks`) are fits to the atlas
+    that already contain the one-word store's LAAR queuing, so a LAAR
+    period on every VFL store level would count it twice; and A5 part 4
+    ruled out holding store levels until `laarFreeAt` without a source.
+  - **p.3-22's 0.9-1.2 µs per I-box store level.** Not built: the I-box
+    store columns (ni_ibox, ix_ibox) already meet the rule (93% within 3,
+    median −0.00; "Measured first" above), so there is no residual left
+    to fit it against.
+  - **A5 part 4 "what is left" item 2, the termination's rule-of-arms
+    hold.** Not measured here; it is still open, against the same WB
+    XOVR columns.
+  - **A second word in index storage (16-31) or words 13-15** gets the
+    memory figures; no atlas cell crosses there; NO SOURCE.
 
 **A7. Transmit and branches.**
 - Transmit. DIAGNOSED 2026-11-23 (`atlas_oracle.md` "furthest off"

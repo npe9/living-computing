@@ -1109,6 +1109,13 @@ def pimm_run():
             m.mem[c + 2 * i + 1] = (pimm.LIST, c + 2 * i + 2) if i + 1 < len(atoms) else pimm.NIL
         return (pimm.LIST, c)
     args = PROGRAM_ARGS(m, lst)
+    return pimm_trace(m, lambda: m.run(pc0, args)) + (pc0,)
+
+
+def pimm_trace(m, go):
+    """Run go() on pimm.py's machine m and return (machine, state at the
+    first instruction, steps) as pimm_run describes them (U3e: the IPL's
+    run, ref/pu/u3e_ipl.py, is traced the same way)."""
     m.tr = []
     steps, snap, marks = [], {}, []
 
@@ -1130,14 +1137,19 @@ def pimm_run():
             marks.append(len(m.tr) + 1)
         orig(text)
     m.event = event
-    m.run(pc0, args)
+    go()
     if not steps[-1][3].get('reg'):
         steps[-1][3].update(state())
     for k, st in enumerate(steps):
         end = marks[k + 1] - 1 if k + 1 < len(marks) else len(m.tr)
         st[2].extend(ln for ln in m.tr[marks[k]:end]
                      if ln[:2] in ('R ', 'M ', 'A ', 'G ', 'W ') or ln == 'Q')
-    return m, snap, steps, pc0
+    return m, snap, steps
+
+
+# U3e: programs whose pimm.py trace is made elsewhere (ref/pu/u3e_ipl.py
+# registers the IPL's): prog -> a function returning pimm_run's tuple
+PIMM_RUNS = {}
 
 
 class Prov:
@@ -1375,7 +1387,7 @@ def r16_check(p, what, susp=0):
 def run(verbose=False, entry=None, prog=None):
     globals().update(PROGRAM_ARGS=PROGRAMS[prog or 'append2'][0],
                      PROGRAM_CODE=PROGRAMS[prog or 'append2'][1])
-    m, s0, steps, pc0 = pimm_run()
+    m, s0, steps, pc0 = PIMM_RUNS.get(prog, pimm_run)()
     p = PU.PU()
     p.mem.update(s0['mem'])
     check_pu.seed_lists(p, U2.NFREE)
@@ -1460,7 +1472,8 @@ def run(verbose=False, entry=None, prog=None):
         # put_reused_structure always sets sp (U3d: the new cells can lie
         # where the old sp pointed, so a compare of the values misses it)
         after['sp_moved'] = after.get('sp') != prev_after.get('sp') or \
-            (SP_SET_REUSED and cell_name(p, cellv) == 'put_reused_structure')
+            (SP_SET_REUSED and cell_name(p, cellv) == 'put_reused_structure') or \
+            (SP_SET_FRESH and cell_name(p, cellv) in FRESH_CELLS)
         after['r02_0'] = p.r.get(SU.R_SP)
         name = '?'
         n0 = len(p.trace)
@@ -1498,8 +1511,8 @@ def run(verbose=False, entry=None, prog=None):
             break
         out['done'] += 1
         rl = [ln for ln in lines if ln[:2] in ('R ', 'M ')]
-        if base == 'set_value':
-            fails = cmp_set_value(p, rn, lines, an0, mem0, r0)
+        if base in SET_ONE:
+            fails = cmp_set_value(p, rn, lines, an0, mem0, r0, base)
         elif base in ('set_variable', 'set_marked_variable'):
             fails = cmp_set_variable(p, m, rn, lines, after, name, an0, mem0, r0)
         elif base == 'enqueue_goal':
@@ -1538,6 +1551,11 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_susp_push(p, r0, fails)
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
                 fails = declare_fresh_mrb(p, rn, lines, after, fails)
+            if base in FRESH_CELLS:                 # U3e: U1's 'mrb' and the sized pop
+                if DECLARE_FRESH_MRB:
+                    fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
+                if DECLARE_SIZED_POP:
+                    fails = declare_sized_pop(p, mem0, fails)
             if (DECLARE_FRESH_MRB and FRESH) or (DECLARE_READ_INDIRECT and INDIRECT):
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
@@ -1716,6 +1734,8 @@ def cell_name(p, cell):
     p.ir = cell
     try:
         return SU.base(SU.decode(p))
+    except KeyError:            # U3e: pimm.py's stubs (merge_in 22:00 ..) have no entry
+        return None
     finally:
         p.ir = ir
 
@@ -1737,18 +1757,42 @@ def check_provenance(p, prov):
     return bad
 
 
-def cmp_set_value(p, rn, lines, an0, mem0, r0):
-    """set_value x, y: argv[x] is the record's cell R10 + x."""
-    x = p.ir_field('x')
+# U3e: the set_* whose argument is one cell, and the field naming it
+# (set_atom's argument is the opcode's low four bits, setup.FORMS 'arg_op')
+SET_ONE = {'set_value': 'x', 'set_integer': 'x', 'set_nil': 'x', 'set_atom': 'op'}
+
+
+CARRY_SAME = True             # injection 'same_carried_off' (u3e_ipl.py)
+
+
+def same_carried(rn, fv, pv, what):
+    """rn.same, or the declared 'mrb' carried (U3e): fv a pointer to a
+    structure declared 'mrb' (FRESH), pv pimm.py's MRB-on pointer to the
+    paired cells, in a set_* argument (cmp_set_value) or an
+    enqueue_goal record cell (cmp_enqueue); the pick and suspend
+    compares do not take it (no run meets a fresh pointer there)."""
+    if CARRY_SAME and CARRY_FRESH_MRB and fv and pv and fv[1] in FRESH and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
+        print('      declared: %s holds %s, pimm.py %s (mrb, carried)' % (what, fmt(fv), fmt(pv)))
+        return True
+    return rn.same(fv, pv, False, [], what)
+
+
+def cmp_set_value(p, rn, lines, an0, mem0, r0, base='set_value'):
+    """set_value x, y: argv[x] is the record's cell R10 + x (U3e: also
+    set_integer, set_nil and set_atom, SET_ONE)."""
+    x = p.ir_field(SET_ONE[base])
+    if SET_ONE[base] == 'op':
+        x &= 15
     cell = r0[0x10][1] + x
     al = [ln.split() for ln in lines if ln.startswith('A ')]
     fails = []
     if len(al) != 1 or int(al[0][1]) != x:
         return ['set_value: pimm.py A lines %s' % al]
     pv = (int(al[0][2][:2], 16), int(al[0][2][2:], 16))
-    if not rn.same(p.mem.get(cell), pv, False, [], 'argv'):
+    fv = p.mem.get(cell)
+    if not same_carried(rn, fv, pv, 'argv[%d]' % x):
         fails.append('cell R10+%d (%x): firmware %s, pimm.py argv[%d] %s'
-                     % (x, cell, fmt(p.mem.get(cell)), x, fmt(pv)))
+                     % (x, cell, fmt(fv), x, fmt(pv)))
     fails += other_writes(p, mem0, {cell})
     fails += an_unchanged(p, an0, 'set_value')
     if [ln for ln in lines if ln[:2] in ('R ', 'M ')]:
@@ -1813,7 +1857,7 @@ def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=No
         fails.append('cell 0 %s, want {GOAL, %d}' % (fmt(p.mem.get(rec)), n))
     for i in range(n):
         pv = m.mem[g + G_ARGS + i]
-        if not rn.same(p.mem.get(rec + 1 + i), pv, False, [], 'arg'):
+        if not same_carried(rn, p.mem.get(rec + 1 + i), pv, 'record cell %d' % (1 + i)):
             fails.append('cell %d %s, pimm.py argument %s' % (1 + i, fmt(p.mem.get(rec + 1 + i)), fmt(pv)))
     if p.mem.get(rec + 12) != (COD, m.mem[g + G_CODE][1]):
         fails.append('cell 12 %s, pimm.py code {COD, %x}' % (fmt(p.mem.get(rec + 12)),
@@ -2358,7 +2402,7 @@ def carried_fresh_mrb(p, rn, fails):
     return out
 
 
-def declare_fresh_mrb(p, rn, lines, after, fails):
+def declare_fresh_mrb(p, rn, lines, after, fails, cells=None):
     """The declared difference 'mrb' of U1 (check_pu.py: put_list,
     put_vector_N), met in put_reused_structure (U3d): on a structure it
     may not reuse (the stream program's consumer, A0 a LISTx: 31ec-31ed
@@ -2378,7 +2422,8 @@ def declare_fresh_mrb(p, rn, lines, after, fails):
             pv = (int(pv[0][:2], 16), int(pv[0][2:], 16)) if pv else None
             if fv and pv and fv[0] in check_pu.POINTER_TAGS and not fv[0] & 1 \
                     and pv[0] == fv[0] | 1 and fv[1] not in rn.f2p and pv[1] not in rn.p2f:
-                for k in range(p.ir_field('z')):      # the z new cells, cell by cell
+                for k in range(p.ir_field('z') if cells is None else cells):
+                    # the z new cells (put_vector_N: N, put_list: 2), cell by cell
                     rn.pair(fv[1] + k, pv[1] + k)
                 FRESH.add(fv[1])
                 paired = True
@@ -2389,6 +2434,44 @@ def declare_fresh_mrb(p, rn, lines, after, fails):
         r02 = p.r.get(SU.R_SP)
         out = [f for f in out if not (f.startswith('sp: ') and '->' not in f and r02
                                       and rn.f2p.get(r02[1]) == after.get('sp'))]
+    return out
+
+
+# U3e (2026-11-30): the put_* that build a new structure, and its cells.
+# The firmware takes them off a free list and gives x the pointer MRB off;
+# pimm.py takes them at hp and marks the pointer MRB on: U1's declared
+# 'mrb' (check_pu.py), declared here as at put_reused_structure.
+FRESH_CELLS = {'put_list': 2, 'put_vector_1': 1, 'put_vector_2': 2, 'put_vector_3': 3,
+               'put_vector_4': 4, 'put_vector_5': 5, 'put_vector_6': 6}
+DECLARE_SIZED_POP = True      # injection 'sized_pop_undeclared' (u3e_ipl.py)
+# put_list / put_vector_N always set sp to the new structure (as
+# put_reused_structure, SP_SET_REUSED): pimm.py's sp can equal its old
+# value (the new cells at hp where the last write_* left sp); U3e
+SP_SET_FRESH = True           # injection 'sp_set_fresh_off' (u3e_ipl.py)
+
+
+def declare_sized_pop(p, mem0, fails):
+    """The declared difference 'sized_pop' (U3e, OURS): a structure of
+    three cells or more comes off the size-N free list whose head is the
+    parameter cell (10 : N) (pu.param_base() + N; start's 3384 links
+    them, sized_check): the firmware moves the head to the popped
+    record's link, pimm.py keeps no such list.  Drops 'heap h' for h a
+    (10 : 3..8) cell when its old value pointed at the cell x now points
+    at and its new value is that cell's old content (the link)."""
+    x = p.ir_field('x')
+    xv = p.an.get(x)
+    out = []
+    for f in fails:
+        w = f.split()
+        if f.startswith('heap ') and 'pimm.py no write' in f and xv:
+            h = int(w[1].rstrip(':'), 16)
+            old = mem0.get(h)
+            if 3 <= h - PU.param_base() <= 8 and old and old[1] == xv[1] \
+                    and p.mem.get(h) == mem0.get(old[1]):
+                print('      declared: (10 : %d) %x := %s, the size-%d list popped (sized_pop)'
+                      % (h - PU.param_base(), h, fmt(p.mem.get(h)), h - PU.param_base()))
+                continue
+        out.append(f)
     return out
 
 

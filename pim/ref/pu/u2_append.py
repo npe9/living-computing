@@ -1116,6 +1116,13 @@ def run(verbose=False):
     return out, len(steps)
 
 
+# the instructions whose sp pimm.py moves and the firmware's R02 must pair
+# with (U3e adds the put_* that build a new structure)
+SP_SETTERS = ('switch_on_non_list', 'read_variable', 'put_reused_structure', 'put_list',
+              'put_vector_1', 'put_vector_2', 'put_vector_3', 'put_vector_4', 'put_vector_5',
+              'put_vector_6')
+
+
 def compare(p, m, rn, lines, after, name, an0, mem0):
     fails, notes = [], []
     base = SU.base(name)
@@ -1162,7 +1169,7 @@ def compare(p, m, rn, lines, after, name, an0, mem0):
         if r11 is None or r11 != (pimm.REF, want):
             fails.append('R11: firmware %s, pimm.py alt {REF, %x}' % (check_pu.fmt(r11), want))
     if after.get('sp') is not None and after.get('sp_moved', True) \
-            and base in ('switch_on_non_list', 'read_variable', 'put_reused_structure'):
+            and base in SP_SETTERS:
         r02 = p.r.get(SU.R_SP)
         if r02 is None or rn.f2p.get(r02[1], r02[1]) != after['sp']:
             fails.append('sp: firmware R02 %s, pimm.py %x' % (check_pu.fmt(r02), after['sp']))
