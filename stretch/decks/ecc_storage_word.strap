@@ -1,0 +1,108 @@
+! ECC ON THE STORAGE WORD: a single error is corrected, a double error
+! is detected and turns on MK.  fidelity_plan.md A10, 2026-11-30.
+!
+! THE PAGES.
+!   Reference Manual printed p.7 (PDF 10): "A word consists of 64
+!   information bits and 8 non-addressable redundancy bits.  Storage and
+!   bus action is checked, and any single-bit errors are automatically
+!   corrected without slowing the speed of operation."  printed p.16
+!   (PDF 19): the 8 check bits "permit single-error correction and
+!   double-error detection."
+!   R23-9695 (7030 CE Intro. to Programming Vol. 3) §7.5, printed
+!   pp.43-45 (PDF 43-45), and Figure 7.5-1 (PDF 46): the code
+!   (bsv/StretchEcc.bsv).  p.43: "The detection of a double-bit error
+!   during data transmission results in the setting of the machine check
+!   indicator.  Single-bit errors which occur during data transmission
+!   are automatically corrected and no indication is made."  p.45: "The
+!   7030 does correct single ECC bit errors."
+!   R23-9732 (7101 CPU, 2/1/62) printed 7-1 (PDF 205): MK "is set
+!   directly from the nonidentifiable check (NIDC) trigger in the I
+!   unit", item b "A conditional uncorrectable error (refer to table
+!   3.7.2)"; Table 3.7.2, printed 7-6 (PDF 210, read in the image): its
+!   first column ANDs "TMTD + TMTI + SWPD + SWPI" (TRANSMIT and SWAP,
+!   direct or immediate) with UNCORR ERROR -- so an uncorrectable word
+!   met by TRANSMIT sets MK.  Table 3.7.7 (printed 7-11, PDF 215), the
+!   IDC -> IJ route, has no TRANSMIT row.  The double error is therefore
+!   met by TRANSMIT here: the one CPU path whose indicator the pages
+!   settle.
+!
+! THE FAULTS ARE PLANTED BY A TEST HOOK (OURS), not by the program: the
+! suite's ECCFLIP= pre-loads a word through StretchStorage.writeWordFault,
+! which stores its 72 bits with the named positions inverted AFTER the
+! check bits are generated -- the stand-in for a core plane that dropped
+! a bit.  Positions are IBM 0-71; 64-71 are C0 C1 C2 C4 C8 C16 C32 CT.
+!   D0   data position 0   (single)  -- covered by C0 and C32 (p.45)
+!   D32  data position 32  (single)  -- p.45's special case, C1 added to
+!                                       tell it from position 0
+!   D33  data position 33  (single)  -- 33's code differs from 32's only
+!                                       by C0 (C0 covers 0-32, p.45)
+!   DCK  check bit C2 = 66 (single)  -- a check bit alone, corrected
+!   DCT  check bit CT = 71 (single)  -- the total parity bit alone
+!   DDBL data 1 and 33     (double)  -- detected, not corrected (T).
+!                                       Chosen so that its syndrome is
+!                                       position 0's: a checker that took
+!                                       it for a single error would invert
+!                                       a third bit and report it fixed
+!   and the instruction word holding the first T (position 20): an
+!   instruction fetch passes the same checker (Perf. Char. Vol. 1
+!   printed p.3-19, PDF 37, "Instruction word error check").
+! Three paths read them: a VFL LOAD (an E-box operand through the
+! look-ahead), TRANSMIT (an I-box data fetch through 1Y/2Y), and the
+! instruction fetch itself.
+!
+! THE PROGRAM TELLS NOTHING OF A CORRECTED ERROR, so the single-error
+! half is checked by the RESULT words (each copied word equals the word
+! as written) and by MK staying OFF; the corrections themselves are
+! counted by the suite's ECCCOR= (the maintenance record, OURS).  The
+! double error is checked by MK turning ON and by ECCUNC=1.
+!
+! WHAT IS INFERRED AND PINNED: the uncorrectable word reaches the
+! program UNALTERED (RDBL = DDBL with positions 1 and 33 inverted).  The
+! Ref. Manual says so of the exchange (printed p.128, PDF 131, "the bits
+! of the word, including the ECC bits, are not altered"); no page says
+! what the CPU does with the word, and MK's own definition, "There is no
+! guarantee that any specific element in the machine is in either its
+! original or correct state" (Ref. Manual printed p.44, PDF 47), leaves
+! it open.
+! Interruptions stay disabled, so MK only waits in the indicator
+! register (it is in 0-19, whose mask bits are always one: Blosk,
+! TR00.722 printed p.16, PDF 18).
+!
+! WEAKER STANDARD, STATED: hand-written from the pages, not transcribed.
+!
+! INJECTIONS, OBSERVED: see tests/run_tests.sh above this deck's run line.
+
+        SLC, (8)2200.0
+D0      DD(BU,64,8), 81985529216486895       ! 0x0123456789ABCDEF
+D32     DD(BU,64,8), 18364758544493064720    ! 0xFEDCBA9876543210
+DCK     DD(BU,64,8), 6510615556690126245     ! 0x5A5A5A5AA5A5A5A5
+DCT     DD(BU,64,8), 1085102596360827120     ! 0x0F0F0F0FF0F0F0F0
+DDBL    DD(BU,64,8), 81985529216486895       ! 0x0123456789ABCDEF
+R0      DD(BU,64,8), 0
+R32     DD(BU,64,8), 0
+RCK     DD(BU,64,8), 0
+RCT     DD(BU,64,8), 0
+RDBL    DD(BU,64,8), 0
+CNT1    XW, 0, 1, 0                          ! count field = 1 (RefMan p.30)
+D33     DD(BU,64,8), 6510615556690126245     ! 0x5A5A5A5AA5A5A5A5
+R33     DD(BU,64,8), 0
+
+        SLC, (8)2400.0
+START   BB, $MK, $                   ! hang up if MK on -- it must start off
+        L(BU,64,8), D0, 0            ! single error, data position 0
+        ST(BU,64,8), R0, 0
+        L(BU,64,8), D32, 0           ! single error, data position 32
+        ST(BU,64,8), R32, 0
+        L(BU,64,8), D33, 0           ! single error, data position 33
+        ST(BU,64,8), R33, 0
+        LX,  $X1, CNT1               ! TRANSMIT's count: X1's count field
+TWORD   T,   1, DCK, RCK             ! single error in C2, I-box path
+        LX,  $X1, CNT1
+        T,   1, DCT, RCT             ! single error in CT, I-box path
+        BB, $MK, $                   ! hang up if a corrected error set MK
+        LX,  $X1, CNT1
+        T,   1, DDBL, RDBL           ! double error, positions 1 and 33
+        BZB, $MK, $                  ! wait here until MK is on
+        B, PASS
+PASS    BEW, $
+        END, START

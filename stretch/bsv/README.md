@@ -45,7 +45,8 @@ pulled from bitsavers.org):
 |---|---|
 | `StretchTypes.bsv` | Word/format types, bit-numbering convention, Special Storage Assignment addresses, indicator names, `DecodedInstr`. |
 | `StretchDecode.bsv` | Half/full-word length + format decode. |
-| `StretchMemory.bsv` | The six interleaved 16K-word memory units (2.1 µs cycle, read data after ~1.6 µs) and the memory bus control unit — stage 1 of `../docs/microarchitecture_plan.md`. |
+| `StretchMemory.bsv` | The six interleaved 16K-word memory units (2.1 µs cycle, read data after ~1.6 µs) and the memory bus control unit — stage 1 of `../docs/microarchitecture_plan.md`. A unit holds the 72-bit word (64 data + 8 check bits); the MBCU generates the check bits on a write and corrects a single error / flags an uncorrectable word on every read (2026-11-30, `../docs/fidelity_plan.md` A10). |
+| `StretchEcc.bsv` | The storage word's ECC code (R23-9695 §7.5, Fig. 7.5-1): `eccGen`, `eccCheck`. Tested exhaustively by `StretchEccTest.bsv` (`../tests/run_ecc_test.sh`). |
 | `StretchStorage.bsv` | The CPU's side of storage: the special-register words 0-31, an in-order store queue and one outstanding read to the MBCU, with the `responseReady`/`writeReady` handshake every caller polls. |
 | `StretchVFL.bsv` | Variable-field-length bit extract/insert. |
 | `StretchALU.bsv` | Sign-and-magnitude arithmetic primitives. |
@@ -1642,6 +1643,34 @@ its own loop with `mkXmitPacer`. A SWAP keeps its old charge and its
 three-phase per-word clocks; an internal-register source is charged as
 core (PDF 107's 22 / 18 a word against Table 9's 24 is not generated).
 `../docs/fidelity_plan.md` A7 has the atlas before and after.
+
+### The storage word's check bits (2026-11-30)
+
+A core word is 72 bits, 64 data and 8 check bits (Ref. Manual printed
+p.7 and p.16). The code is R23-9695's §7.5 and Figure 7.5-1 (printed
+pp.43-45, PDF 43-46), in `StretchEcc.bsv`.
+- The MBCU generates the check bits on every write.
+- It checks them on every read, on every channel, in `route`. The
+  check adds no clock: the I checker's time was already inside the
+  I-box and look-ahead charges.
+- A single error, in data or in a check bit, is corrected, and the
+  program is told nothing (p.43). The console prints
+  `ECC CORRECTED single error, word N`, a stand-in (OURS) for the
+  machine's maintenance record.
+- An uncorrectable word passes on unaltered and sets MK
+  (`StretchStorage.commitIndicators`; R23-9695 p.43; R23-9732 Table
+  3.7.2). The console prints `ECC UNCORRECTABLE ...: MK set (the IJ/IK
+  routes are NOT BUILT ...)`.
+
+Faults are planted only by the test hook `writeWordFault` (gen_tb
+`ECCFLIP=`). The stored check byte is XORed with `eccPowerOnBias`, so
+the BRAM's power-on pattern ('hAA..., measured) reads back clean as
+the same data it always gave. No deck without `ECCFLIP` corrects or
+flags anything.
+
+Not built: the IJ route, the E-box operand's own route, the exchange's
+block termination, and the I-checker conflicts.
+`../docs/fidelity_plan.md` A10 gives the sources for each.
 
 ### Documented simplifications (deliberate, not oversights)
 
