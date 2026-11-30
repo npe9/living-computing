@@ -763,8 +763,12 @@ What each is:
   only `{Pe,Mod,Offs,ArgV}`, translate takes both, the manual's
   out_of_bounds names "the structure index (ArgPos'th argument)",
   `e-shoen.tex` 512-521); Old and V1 fresh variables, in ArgV too
-  (VPIM `f_MakeExcp5ArgVect_IIOIO_Sub`). The Bluespec core still
-  refuses it (no lockstep reaches it). p_chal_gdcc3 then ends in the
+  (VPIM `f_MakeExcp5ArgVect_IIOIO_Sub`). The Bluespec core reports
+  it too since 174ff86d (lockstep part `ref/pimm/lockstep_svex.py`,
+  section 8); there the image's own `exception_table:translate1/4`
+  takes out_of_bounds only in the four-slot form (the five-slot Info
+  fails on both models), evidence against the five-slot INFERENCE,
+  raised to the owner. p_chal_gdcc3 then ends in the
   Listener's report, ` Exception> out_of_bounds_at_arg2`, `Builtin>
   set_vector_element({K},15,{L,M},M,N)`, `Caller> std_block:
   code_divide_local/4` (a new classification rule, `failure:`, its
@@ -1431,7 +1435,7 @@ on the five-slot form; PIMOS's `excpt_tbl.kl1` takes both.
   index past the stop pair, VPIM's terminate does not move it: an
   owner decision, section 4); p_chal_normon at the v2.5/v3.0 gap; p_chal_gdcc3 ends
   in `set_vector_element`'s out_of_bounds, now reported (reference
-  model alone; the Bluespec core still refuses it), index 15 of a
+  model and, since 174ff86d, the Bluespec core: `lockstep_svex`), index 15 of a
   1-node vector: the 16-PE query on one PE (INFERENCE, the path of the
   15 not traced, section 4); a deferred multi-PE row (owner,
   2026-11-30), with the multi-PE six below.

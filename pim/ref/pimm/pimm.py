@@ -814,9 +814,10 @@ class Machine:
         goal stands for the built-in and binds them.  Returns the
         output variables.  A built-in resumed from its stub (VPIM's
         D-code; excpt_tbl.kl1 names it `unknown`) is refused, not
-        modelled.  The Bluespec core still refuses the built-in's
-        exception (bsv/PimmStages.bsv set_vector_element, EndUnimp): on
-        this model alone, as processor_profile (docs/ifs_apps.md 9)"""
+        modelled.  The Bluespec core reports the same exception since
+        174ff86d (bsv/PimmStages.bsv svScan..svOut2; lockstep part
+        ref/pimm/lockstep_svex.py); processor_profile is still on this
+        model alone (docs/ifs_apps.md 9)"""
         a = self.load + pc
         if len(self.im.cells) <= pc < len(self.cells):
             raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
