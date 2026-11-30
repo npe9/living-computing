@@ -461,6 +461,44 @@ end.'''
         self.assertEqual(len(ok(a, b)), 1)
 
 
+class SlotInStructure(unittest.TestCase):
+    """A slot read inside a structure got against a bound variable (MENDELS
+    setting.esp max_other/3 :273 `MaxOther = (Class!max_other_x_normal,
+    Class!max_other_y_normal)`, 2026-11-30): espc.hoist_slots reads each
+    slot first into a register the structure's unify_value reads.
+    INFERENCE (no held cells found).  Run on kl0: with MaxOther unbound,
+    bound to the slots' values, bound to other values, and a list form.
+    Injections, OBSERVED: psi/README.md "The marker stop and after"."""
+    T = '''class t has
+attribute x := 3, y := 4;
+:m(C,X) :- X = (C!x, C!y);
+:l(C,X) :- X = [C!x, a | C!y];
+:p(C,X) :- A = C!x, B = C!y, X = (A, B);
+:s(C) :- C!x := 3, C!y := 4;
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def test_compiled(self):
+        self.assertEqual(self.t.refusals, [])
+
+    def test_on_kl0(self):
+        call = lambda sel, *xs: K.call_class_method(self.m, 'user##t', sel, list(xs))
+        comma = lambda a, b: K.Vec([K.Atom(','), a, b])
+        call('s')
+        self.assertEqual(repr(call('m', K.Var())), repr(call('p', K.Var())))
+        (r,) = call('m', K.Var())
+        self.assertEqual(repr(K.deref(r[0])), repr(comma(3, 4)))
+        self.assertEqual(len(call('m', comma(3, 4))), 1)
+        self.assertEqual(call('m', comma(3, 5)), [])
+        self.assertEqual(call('m', comma(4, 3)), [])
+        (r,) = call('l', K.Var())
+        self.assertEqual(repr(K.deref(r[0])), repr(K.Cons(3, K.Cons(K.Atom('a'), 4))))
+
+
 class NotIncrementAtomic(unittest.TestCase):
     """not/1 as `(G, !, fail ; true)`, a $or$ of its own (espc.expand_not;
     KNOWN-PLAINTEXT kappa##kappaFLM_LOGICAL_volume initialize/5's $or$0/1
@@ -705,8 +743,12 @@ class Structure(unittest.TestCase):
         # (MENDELS's create step drives, 2026-11-28; row by row against the
         # equal/2 commit): 1,717 -> 1,722 compared, 281 exact (1 refused
         # row and 4 $or$s of a refused predicate now compared: 3 moves and
-        # environment, 2 other); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1722, 281))
+        # environment, 2 other); no exact row lost.  A slot read inside a
+        # structure (espc hoist_slots, 2026-11-30; row by row against the
+        # hoist off): 1,722 -> 1,728 compared, 281 exact (paragraph##v
+        # init_graph/6 and four *_scale_* refused -> compared, 1 $or$);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1728, 281))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1180,8 +1222,13 @@ end.'''
         # order, 3 other; the $or$s 15 other, 1 each moves, registers,
         # unwitnessed); 17 more source disjunctions; no exact row lost.
         # paragraph 1,717 -> 1,722 compared, 281 exact; utter 649 -> 685
-        # compared, 133 -> 139 exact (qxt##objterm's six)
-        self.assertEqual((c['pred compared'], c['pred exact']), (15181, 1785))
+        # compared, 133 -> 139 exact (qxt##objterm's six).  A slot read
+        # inside a structure (espc hoist_slots, 2026-11-30; row by row
+        # against the hoist off): 15,181 -> 15,210 compared, 1,785 ->
+        # 1,787 exact (kappa##pb_manager create_all_window/1 and
+        # kappa##kappaBCM_read_object get_access_type/2 refused -> exact;
+        # 21 other refused rows and 6 $or$s now compared); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (15210, 1787))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1317,6 +1364,7 @@ class Standins(unittest.TestCase):
         self.assertEqual(sorted(t.id for t in self.ts), sorted([
             'simpos##abort_handler', 'simpos##alarm_watch', 'simpos##as_boot_program', 'simpos##as_class_with_lock',
             'simpos##as_event_handler',     # MENDELS (2026-11-27)
+            'simpos##as_graphics',          # MENDELS's fixed net drive (2026-11-30)
             'simpos##as_message', 'simpos##as_program', 'simpos##as_resource',
             'simpos##binary_file', 'simpos##bitmap', 'simpos##boot_process',
             'simpos##bounded_channel', 'simpos##bounded_post_queue', 'simpos##buffer_region', 'simpos##channel',

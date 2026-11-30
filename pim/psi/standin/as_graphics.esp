@@ -1,0 +1,226 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_graphics`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class body
+% is lost (docs/simpos/subsystems/window.md §0.3, §1.3, §2.5).  MENDELS
+% (IFS No.61), 2026-11-30, the fixed net drive (psi/mendels_drive.py NET):
+% once a port's place is read (marker.esp read_marker/4), display.esp
+% draws the port on the graphic window (win_class.esp:94-104: labeled_sash,
+% with_superior_input_buffer, as_scroll, as_output, as_graphics,
+% as_markers, as_mouse_input, inferior_window), an inferior of `base`; a
+% nature of 12 held programs' classes (window.md §1.3).
+%
+% THE MANUALS: TM-125 p10 (4.2, 2)) as_graphics "the class for supplying
+% the function of graphics output"; TM-125 p17 and TM-785 p40 the drawing
+% selectors (window.md §2.5, PRINTED-INTERFACE).  The forms here are the
+% ones standard_io_window.esp stands in (window M8, its argument orders
+% and the held call sites cited there), and MENDELS's (USAGE: draw_line/8
+% display.esp, `(W, X1, Y1, X2, Y2, Width, solid, Op)`; draw_rectangle/8,
+% draw_filled_rectangle/6, /8, draw_circle/7, draw_filled_circle/5, /7,
+% draw_arc/9, draw_filled_fan/9, draw_font/6, draw_polygon/5, paint/5
+% in display.esp and draw_graph.esp).
+%
+% THE BODIES, OURS: the window's coordinates are dots of its inside; a
+% shape is drawn by its top window's pane (window_pane.esp draw_line_in/7,
+% frame_in/7, fill_in/6, pattern_in/7, shape_in/9), its coordinates moved
+% by the window's inside origin less the pane's, so an inferior draws
+% where it lies in its top window.  It is cut at the top window's inside,
+% not at the inferior's (OURS); a slanted line leaving the top window's
+% inside is refused loudly, as the pane refuses it.  What is drawn is
+% kept, newest first, in the window's `drawings` (basic_window.esp's
+% slot) and drawn again, oldest first, whenever the window is drawn again
+% (basic_window.esp contents/1: after its text); as_output.esp clear/1
+% empties it (OURS: the PSI kept a window's dots, TM-225 p10; how is not
+% modelled).  A window not on the screen keeps what is drawn for when it
+% is shown.  A top window with this nature draws on its own pane (offset
+% 0).
+% standard_io_window.esp's own drawing methods come first in its
+% inheritance order and are not shadowed.
+% NOT STOOD IN (fail loud): any other selector of the class (draw_string,
+% draw_characters, transfer, copy, ...), a style other
+% than solid, a pattern that is neither fix nor a window_pane pattern.
+% LABEL (each method): INFERENCE (the forms from the manuals and the held
+% callers; the drawing OURS).
+
+class as_graphics has
+
+instance
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
+% window.md §2.5; USAGE MENDELS display.esp; body OURS): draw_line/8.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
+        kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
+:draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
+% OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
+% the outline Line dots wide inward, or filled.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- drawing(L, Op), !,
+        kept(W, [frame, X, Y, Wd, Ht, L, Op]);
+:draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
+        kept(W, [fill, X, Y, Wd, Ht, Op]);
+:draw_rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
+% OURS): draw_filled_rectangle/6 `(W, X, Y, Width, Height, Op)` and /8
+% `(W, X, Y, Width, Height, _, Pattern, Op)`.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
+        kept(W, [fill, X, Y, Wd, Ht, Op]);
+:draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
+:draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
+        kept(W, [fill, X, Y, Wd, Ht, Op]);
+:draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :-
+        op_name(Op), :pattern(#window_pane, Pt), !,
+        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]);
+:draw_filled_rectangle(W, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
+% body OURS): draw_circle/7 `(W, CX, CY, R, Width, Style, Op)`.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_circle(W, CX, CY, R, Wd, solid, Op) :- drawing(Wd, Op), !,
+        kept(W, [shape, CX, CY, R, Wd, all, fix, Op]);
+:draw_circle(W, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
+% body OURS): draw_arc/9 `(W, CX, CY, R, A1, A2, Width, Style, Op)`.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_arc(W, CX, CY, R, A1, A2, Wd, solid, Op) :- angles(A1, A2, B1, B2), drawing(Wd, Op), !,
+        kept(W, [arc, CX, CY, R, Wd, B1, B2, Op]);
+:draw_arc(W, _, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
+% body OURS): draw_filled_circle/5 `(W, CX, CY, R, Op)` and /7 `(W, CX,
+% CY, R, _, Pattern, Op)`.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_filled_circle(W, CX, CY, R, Op) :- op_name(Op), !,
+        kept(W, [shape, CX, CY, R, 0, all, fix, Op]);
+:draw_filled_circle(W, _, _, _, Op) :- :graphics_refused(W, Op);
+:draw_filled_circle(W, CX, CY, R, _, Pt, Op) :- op_name(Op), fill_pattern(Pt), !,
+        kept(W, [shape, CX, CY, R, 0, all, Pt, Op]);
+:draw_filled_circle(W, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
+% body OURS): draw_filled_fan/9 `(W, CX, CY, R, A1, A2, _, Pattern, Op)`.
+% LABEL: INFERENCE (the drawing OURS)
+:draw_filled_fan(W, CX, CY, R, A1, A2, _, Pt, Op) :-
+        angles(A1, A2, B1, B2), op_name(Op), fill_pattern(Pt), !,
+        kept(W, [fan, CX, CY, R, B1, B2, Pt, Op]);
+:draw_filled_fan(W, _, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
+
+% INTERPOLATED (selector and arguments USAGE MENDELS display.esp:537,
+% :1629 `(W, [(X1,Y1),(X2,Y2),(X3,Y3)], Width, solid, Op)`, a method's
+% arrow head; standard_io_window.esp's /9 has the same points and width;
+% body OURS): the closed polyline through the points (window_pane.esp
+% lines_in/5, Close 1).
+% LABEL: INFERENCE (from MENDELS; the drawing OURS)
+:draw_polygon(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,
+        kept(W, [polygon, Ps, Wd, Op]);
+:draw_polygon(W, _, _, St, _) :- :graphics_refused(W, St);
+
+% INTERPOLATED (selector and arguments as standard_io_window.esp's paint/5
+% `(W, X, Y, Pattern, Op)`, window.md §2.5; USAGE MENDELS display.esp;
+% body OURS): the region around (X, Y) filled (window_pane.esp
+% paint_in/5, a seed fill).
+% LABEL: INFERENCE (the fill OURS)
+:paint(W, X, Y, Pt, Op) :- op_name(Op), fill_pattern(Pt), !,
+        kept(W, [paint, X, Y, Pt, Op]);
+:paint(W, _, _, Pt, _) :- :graphics_refused(W, Pt);
+
+% INTERPOLATED (selector and arguments USAGE MENDELS display.esp:828
+% `(W, X, Y, Code, Op, Font)`, one character of a port's name; not in
+% window.md §2.5; body OURS): the character Code drawn in Font with its
+% cell's top-left at (X, Y) (INFERENCE: display.esp port_type/7 puts the
+% second row at Y1 + H + 2, H the font's height), as window_pane.esp
+% string_in/6 draws a cell.  `#font_13`, the window's default font
+% (display.esp font_type/2, TM-115 p41), is the pane's font (windev.py's
+% test_11 substitute, OURS).
+% LABEL: INFERENCE (from MENDELS; the drawing OURS)
+:draw_font(W, X, Y, C, Op, Font) :- integer(C), op_name(Op), !,
+        font_arg(Font, F),
+        kept(W, [font, X, Y, C, F, Op]);
+:draw_font(W, _, _, C, _, _) :- :graphics_refused(W, C);
+
+% :drawings_again(W) -- INTERPOLATED (selector and body OURS): what was drawn, drawn
+% again in order, after the window is drawn again (basic_window.esp
+% contents/1 sends it when the window's drawings are not []).
+% LABEL: OURS
+:drawings_again(W) :- reversed(W!drawings, [], Ds), again(W, Ds);
+
+local
+
+% a drawing kept (newest first) and drawn when the window is on the
+% screen (OURS: a window off the screen keeps it for when it is shown)
+kept(W, D) :- W!drawings := [D | W!drawings], drawn(W, D);
+
+again(_, []) :- !;
+again(W, [D | Ds]) :- drawn(W, D), again(W, Ds);
+
+drawn(W, D) :- at(W, P, DX, DY), !, shape(P, DX, DY, D);
+drawn(_, _);
+
+shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
+        :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);
+shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
+        :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
+shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,
+        :fill_in(P, X + DX, Y + DY, Wd, Ht, Op);
+shape(P, DX, DY, [pattern, X, Y, Wd, Ht, Pt, Op]) :- !,
+        :pattern_in(P, X + DX, Y + DY, Wd, Ht, Pt, Op);
+shape(P, DX, DY, [shape, CX, CY, R, Wd, As, Pt, Op]) :- !,
+        :shape_in(P, CX + DX, CY + DY, R, R, Wd, As, Pt, Op);
+shape(P, DX, DY, [arc, CX, CY, R, Wd, A1, A2, Op]) :- !,
+        :shape_in(P, CX + DX, CY + DY, R, R, Wd, {A1, A2}, fix, Op);
+shape(P, DX, DY, [fan, CX, CY, R, A1, A2, Pt, Op]) :- !,
+        :shape_in(P, CX + DX, CY + DY, R, R, 0, {A1, A2}, Pt, Op);
+shape(P, DX, DY, [polygon, Ps, Wd, Op]) :- !,
+        shifted(Ps, DX, DY, Qs),
+        :lines_in(P, Qs, 1, Wd, Op);
+shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,
+        :paint_in(P, X + DX, Y + DY, Pt, Op);
+shape(P, DX, DY, [font, X, Y, C, F, Op]) :-
+        new_string(S, 1, 16), set_string_element(S, 0, C),
+        :string_in(P, X + DX, Y + DY, S, F, Op);
+
+shifted([], _, _, []);
+shifted([Pt | R], DX, DY, [Q | S]) :- Pt = (X, Y),
+        X1 = X + DX, Y1 = Y + DY, Q = (X1, Y1),
+        shifted(R, DX, DY, S);
+
+reversed([], R, R);
+reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
+
+font_arg(F, 0) :- F == #font_13, !;
+font_arg(F, F);
+
+% the window's top pane and the offset from the pane's inside to the
+% window's; fails when the window is not on the screen (OURS)
+at(W, P, DX, DY) :- :on_screen(W), top(W, T), P = T!pane, P \== 0,
+        :inside_rectangle(W, AX, AY, _, _), !,
+        DX = AX - P!left, DY = AY - P!top;
+
+top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
+top(W, W);
+
+fill_pattern(fix) :- !;
+fill_pattern(Pt) :- :pattern(#window_pane, Pt);
+
+drawing(Wd, Op) :- integer(Wd), Wd >= 1, op_name(Op);
+
+% whole degrees (window_pane.esp shape_in/9); a negative angle is the same
+% direction as the angle plus 360: MENDELS display.esp:226-227 draws a
+% port's two ends as arcs 153..206 and -26..27, the second the first's
+% mirror about the vertical (INFERENCE)
+angles(A1, A2, B1, B2) :- integer(A1), integer(A2), A1 >= -360, A2 >= -360, !,
+        degrees(A1, B1), degrees(A2, B2);
+
+degrees(A, B) :- A < 0, !, B = A + 180 + 180;
+degrees(A, A);
+
+op_name(set);
+op_name(reset);
+op_name(exclusive_or);
+op_name(copy);
+op_name(reverse);
+
+end.

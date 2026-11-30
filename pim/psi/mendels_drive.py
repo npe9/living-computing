@@ -30,6 +30,9 @@ to its end, then sends nothing (mendels.replay lenient).  An ACTION:
                         base: its inferiors share its buffer)
     ('graphic', X, Y)   a left click at (X, Y) in the graphic editor's
                         pane (GRAPHIC: its rectangle, OBSERVED)
+    ('move', X, Y)      the mouse moved to (X, Y), no button (fixed
+                        sequences only: generated() does not make it, so
+                        the seeds' drives are those of 2026-11-28)
 
 The places are the as_menu stand-in's layout (mendels.py TOP_MENU_BIND_AT,
 BIND_CREATE_AT: each column its longest item plus one cell each side, the
@@ -85,6 +88,8 @@ def events(action, last_click):
         x, y = action[1], action[2]
     elif kind == 'type':
         return FB.key_script(action[1]), last_click
+    elif kind == 'move':
+        return [['move', action[1], action[2]]], last_click
     else:
         raise ValueError('an action %r' % (action,))
     return [['mouse', 'l', x, y]], (x, y)
@@ -110,10 +115,26 @@ _NUM = re.compile(r'_G\d+|#\d+|0x[0-9a-f]+')
 
 
 def signature(stop, psi):
-    """a stop's signature (see the head)"""
+    """a stop's signature (see the head), with the texts gett/2 could not
+    read on the way, if any (mendels_simpos: gett/2 fails on them, so a
+    reader gap would otherwise end as an ordinary wait)"""
+    sig = _signature(stop, psi)
+    unread = getattr(psi.m, 'unread', None) if psi is not None else None
+    if unread:
+        sig += ' [gett/2 failed on %s]' % ', '.join(repr(t) for t, _why in unread)
+    return sig
+
+
+def _signature(stop, psi):
     if stop is None:
         return 'ended'
     detail = _NUM.sub('_', str(stop.detail))
+    if stop.cause == 'would suspend' and detail.startswith('polls'):
+        # a process gives way in a poll and no input comes (kl0.py
+        # process_give_way): the MENDELS frames it polls in
+        own = [x for x in mendels.chain(psi.m.registers())
+               if isinstance(x, str) and x.startswith('mendel##')]
+        return 'polls: %s' % ' < '.join(list(dict.fromkeys(own))[:4])
     if stop.cause == 'would suspend':
         for c in mendels.waiting_chains(psi.m):
             own = [x for x in c if isinstance(x, str) and x.startswith('mendel##')]

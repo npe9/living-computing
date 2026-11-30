@@ -1333,6 +1333,10 @@ class ClauseCompiler:
                     else:
                         a.pmi(0x45, self.R.where[name])
                         self.use(name)
+            elif k == 'reg':
+                # a slot read hoisted before the get (hoist_slots)
+                a.pmi(0x45, e[1])
+                self.R.drop(e[1])
             elif k == 'atom':
                 a.atom('unify', 0, e[1])
             elif k == 'int' and small(e[1]):
@@ -1450,6 +1454,26 @@ class ClauseCompiler:
         if k in ('list', 'vec'):
             return self.build(v, prefer, avoid)
         raise CompileRefusal('value', 'cannot put a %s' % k)
+
+    def hoist_slots(self, v):
+        """V with every slot read among its elements (at any depth)
+        replaced by ('reg', R, slot): the read done now into R, which
+        unify_seq reads with unify_value (see unify/2's bound case)."""
+        k = v[0]
+        if k == 'slot':
+            r = self.to_reg(v, scratch=False)
+            self.R.set(r, ('val', ('hoisted', id(v))))
+            return ('reg', r, v)
+        if k == 'vec':
+            els = [self.hoist_slots(e) for e in v[1]]
+            return v if all(a is b for a, b in zip(els, v[1])) else ('vec', els)
+        if k == 'list':
+            els = [self.hoist_slots(e) for e in v[1]]
+            tail = self.hoist_slots(v[2])
+            if tail is v[2] and all(a is b for a, b in zip(els, v[1])):
+                return v
+            return ('list', els, tail)
+        return v
 
     def consume(self, v, r):
         """V (just read from register R) has been used once."""
@@ -1890,6 +1914,19 @@ class ClauseCompiler:
             self.R.drop(r)
             return
         if x[0] == 'var':
+            # a slot read inside the structure (MENDELS setting.esp
+            # max_other/3 :273 `MaxOther = (Class!max_other_x_normal,
+            # Class!max_other_y_normal)`, 2026-11-30): each slot read
+            # first, left to right, into a register the structure's
+            # unify_value (pmi 45) then reads, as a structure put with a
+            # slot element reads its pre-evaluated register (put_value
+            # above).  KNOWN-PLAINTEXT: with it two kappa2 predicates
+            # compile to their held cells exactly (kappa##pb_manager
+            # create_all_window/1, kappa##kappaBCM_read_object
+            # get_access_type/2; test_espc test_kappa2); the meaning, the
+            # slot's value, is the ESP manual's (`!` the slot access,
+            # program-e.tex)
+            y = self.hoist_slots(y)
             rx = self.to_reg(x, scratch=True)
             self.consume(x, rx)
             later = []
