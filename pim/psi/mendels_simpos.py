@@ -20,11 +20,15 @@ PRINTED, the 1990 ESP manual (IFS manuals/esp ESPtex program-e.tex
 (the manual's `put1`/`get1` are putl/getl in the TeX's font, as every
 held caller spells them).  So what putl and putt write is what gett and
 getl read: one buffer, written at its end and read from its front.
-INFERENCE from the example: putl/2 ends the line it writes (a newline
-after the string: `p(1,2).` then `[1,2].` must read as two terms, and the
-end `.` needs layout after it), and gett/2 takes the one layout character
-after a term's `.` with it (as a Prolog read does), so the getl/2 after
-the two putt/2s reads "[1,2]p(1,2)", not the empty rest of a line.
+putl/2 writes a newline BEFORE its line, none on an empty buffer (MENDELS's
+recommended gaps, owner decision 2026-11-30: the layout of
+standard_output_file putl/2, KNOWN-PLAINTEXT from the held
+mendels/example1-3.mdl; for the buffer INFERENCE), so `p(1,2).` then
+`[1,2].` are two lines and read as two terms (the end `.` of the last one
+at the end of the text), and gett/2 takes the one layout character after
+a term's `.` with it (as a Prolog read does), so the getl/2 after the two
+putt/2s reads "[1,2]p(1,2)".  Before 2026-11-30 the newline came after
+the line (INFERENCE from the example, which both layouts satisfy).
 
 INFERENCE from the held caller, MENDELS esp_device.esp:146-170 (to_string/
 3, to_term/3) and esp_util.esp:28-33: `:reset(B)` empties the buffer
@@ -108,7 +112,7 @@ def read_one(K, text):
 # test_models_labelled checks every model installed has one):
 # RECONSTRUCTED-FROM-MANUAL: the ESP manual's Example 3 (module doc)
 LABELS = {
-    ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline INFERENCE)',
+    ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline before the line: INFERENCE from the held .mdl layout)',
     ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; rest OURS)',
     ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
@@ -161,8 +165,18 @@ def install(models, K):
         m.proceed()
 
     def putl(m):
+        # the newline BEFORE the line, none on an empty buffer (MENDELS's
+        # recommended gaps, owner decision 2026-11-30): the layout of
+        # standard_output_file putl/2 (simpos_files.output_line,
+        # KNOWN-PLAINTEXT, the held mendels/example1-3.mdl); for the buffer
+        # INFERENCE.  Every held MENDELS caller resets the buffer before
+        # one putl/2 (bind_win.esp:347, esp_device.esp:158,165,
+        # extern.esp:717,1236,1438, comp_kl1.esp:38, flat_mdl.esp:1491,
+        # fmparts.esp:166, esp_util.esp:36), so the empty-buffer rule is
+        # what they meet
         b = recv(m, 1)
-        set_text(m, b, text(m, b) + string_arg(m, 0, 'putl/2') + '\n')
+        old = text(m, b)
+        set_text(m, b, old + ('\n' if old else '') + string_arg(m, 0, 'putl/2'))
         m.proceed()
 
     def putt(m):

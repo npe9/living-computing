@@ -826,6 +826,13 @@ BUILTINS = {
     # a named quotient (the witness's is void) in the third byte; espc's
     # register choice for a void quotient is its own (OURS)
     ('divide_with_remainder', 4): ('44', ('in', 'in', 'out', 'out')),
+    # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
+    # minus(X, Y), Y := -X.  The name HELD-SOURCE (cil src/cil_kl0.esp:166,
+    # 377; the held microcode's mnemonic table names blt 47 MINUS); the
+    # instruction KNOWN-PLAINTEXT (kl0_opcodes.tsv row 47: kappa2
+    # ROEDIT.ESP:93-94 `-Length` compiled `47 00 04 00`); that the call by
+    # name compiles to it INFERENCE (as divide_with_remainder/4's)
+    ('minus', 2): ('47', ('in', 'out')),
 }
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
@@ -856,6 +863,11 @@ COMPARE_BUILTINS = {('equal', 2): '=='}
 ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}
 
 
+# the comparisons whose never-bound side compiles as a new variable
+# (never_bound_identity)
+NEVER_BOUND_OPS = ('==', '\\==')
+
+
 def never_bound_identity(t, outside):
     """The names of the sides of the goal T, `X == Y` (or equal(X,Y)),
     that are a named variable occurring nowhere else: not in OUTSIDE (the
@@ -875,9 +887,15 @@ def never_bound_identity(t, outside):
     held as kappa##kappaUPT_STRING_OPE search_ch_loop/6.11#2 @2af-2b1
     `pmi a1 06 06`, `pmi a7 07 2147`, `blt f2 06 07 01` (a new variable
     in A6, then the test-and-branch compare; @2b4-2b6 the same for
-    8521).  Only a singleton of `==` is taken: a variable bound later in
-    the clause, and `\\==` (which would succeed), still refuse as an
-    unbound input."""
+    8521).  Only a singleton is taken: a variable bound later in the
+    clause still refuses as an unbound input.
+
+    `X \\== Y` the same (MENDELS's next gaps, owner decision 2026-11-30,
+    "Do recommended"): the never-bound side put as a new variable, then
+    blt 65, so the test SUCCEEDS.  The form is the `==` one's
+    (KNOWN-PLAINTEXT, KP_UPTSTR.ESP:95 above); that ICOT's compiler gave
+    `\\==` the same form is INFERENCE (no held `\\==` singleton is
+    witnessed)."""
     a, b = t[2]
     out = set()
     for x, y in ((a, b), (b, a)):
@@ -2245,7 +2263,7 @@ class ClassCompiler:
             return [Goal('unify', left=l, right=r, vars=self.vcount([l, r]))]
         if f in COMPARE and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
-            fresh = never_bound_identity(t, outside) if f == '==' else set()
+            fresh = never_bound_identity(t, outside) if f in NEVER_BOUND_OPS else set()
             return [Goal('compare', op=f, left=l, right=r, fresh=fresh,
                          vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
         if (f, len(args)) in ARITH_BUILTINS:
@@ -2255,7 +2273,7 @@ class ClassCompiler:
         if (f, len(args)) in COMPARE_BUILTINS:
             l, r = classify(args[0], u), classify(args[1], u)
             op = COMPARE_BUILTINS[(f, len(args))]
-            fresh = never_bound_identity(t, outside) if op == '==' else set()
+            fresh = never_bound_identity(t, outside) if op in NEVER_BOUND_OPS else set()
             return [Goal('compare', op=op, left=l, right=r, fresh=fresh,
                          vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
         if f == 'relative_cut_and_fail' and len(args) == 1:

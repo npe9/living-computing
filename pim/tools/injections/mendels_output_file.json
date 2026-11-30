@@ -95,7 +95,8 @@
     "test_io_buffer_putt",
     "test_mdl",
     "test_output_file",
-    "test_putt_known_plaintext"
+    "test_putt_known_plaintext",
+    "test_putt_save"
    ]
   },
   {
@@ -106,7 +107,8 @@
    "expect": [
     "test_io_buffer_putt",
     "test_output_file",
-    "test_putt_known_plaintext"
+    "test_putt_known_plaintext",
+    "test_putt_save"
    ]
   },
   {

@@ -348,8 +348,10 @@ PINNED = {'header': (20480, 8286, 20480),
                # get_vector_0 (MENDELS, 2026-11-28): the table names it
                # GVCT0 (beside GVCT1, GVCT2 and PVCT0 at b0); 161, 131
                # since blt 14 atomic (MENDELS's create step drives,
-               # 2026-11-28): the table names it ATMIC? (a hit)
-               'kl0': (161, 131, 53, 64),
+               # 2026-11-28): the table names it ATMIC? (a hit); 162, 132
+               # since blt 47 minus (MENDELS's recommended gaps,
+               # 2026-11-30): the table names it MINUS (a hit)
+               'kl0': (162, 132, 53, 64),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

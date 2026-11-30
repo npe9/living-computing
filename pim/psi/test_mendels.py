@@ -916,8 +916,9 @@ class Compile(unittest.TestCase):
         # the archive's ESP half, its 108 .esp/.es files, as one package
         # (install.e Step 5-6): 17
         # items the parser drops (mdl_ckpred, mdl_cksyn, mendelmain :476
-        # `****`, obj_editor, tsl_input), no class refused whole, 136
-        # predicates refused (193 before MENDELS's next gaps, 2026-11-30:
+        # `****`, obj_editor, tsl_input), no class refused whole, 123
+        # predicates refused (136 before minus/2 as blt 47, MENDELS's
+        # recommended gaps, 2026-11-30; 193 before MENDELS's next gaps, 2026-11-30:
         # divide_with_remainder/4 -> 189, a float in a head -> 141, `==`
         # on a never-bound variable -> 136; 209 before espc's slot inside a structure
         # got against a bound variable, the marker stop step, 2026-11-30;
@@ -933,7 +934,7 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         self.assertEqual(len(rep['dropped']), 17)
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(len(rep['refused']), 136)
+        self.assertEqual(len(rep['refused']), 123)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):
@@ -1142,6 +1143,12 @@ class Simpos(unittest.TestCase):
         self.send(b, 'putt', read('p(1,2)'))
         (s,) = self.send(b, 'getl', K.Var())
         self.assertEqual(K.deref(s[0]).text, '[1,2]p(1,2)')
+        # putl/2 writes the newline before its line, none on an empty
+        # buffer (2026-11-30, the held .mdl layout; INFERENCE for the buffer)
+        self.send(b, 'reset')
+        self.send(b, 'putl', self.string('ab'))
+        self.send(b, 'putl', self.string('cd'))
+        self.assertEqual(K.deref(self.m.get_slot(b, 'text')).text, 'ab\ncd')
         with self.subTest('end-of-text term (INFERENCE, MENDELS main.kl1 call_loop/3)'):
             self.send(b, 'reset')
             self.send(b, 'putl', self.string('load_library'))
@@ -1190,11 +1197,12 @@ class Simpos(unittest.TestCase):
         ((_, _, _, ids),) = self.send(ut, 'get_classes_with_wildcard', self.string('mendel'),
                                       self.string('mendel_er*'), K.Atom('all'), K.Var())
         self.assertEqual(repr(ids), '[mendel##mendel_error]')
-        # the output here a standard_io_buffer (its putl/2 a line)
+        # the output here a standard_io_buffer (its putl/2 a line, the
+        # newline before it since 2026-11-30: none in an empty buffer)
         out = self.buffer()
         self.send(ut, 'set_output', out)
         self.assertEqual(len(self.send(ut, 'load', ids)), 1)
-        self.assertEqual(K.deref(m.get_slot(out, 'text')).text, 'Loading mendel##mendel_error...\n')
+        self.assertEqual(K.deref(m.get_slot(out, 'text')).text, 'Loading mendel##mendel_error...')
 
     def test_io_window_title_and_object(self):
         # loader.esp:12-15: create/3's option title("WAIT !") is the

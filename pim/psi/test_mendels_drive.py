@@ -34,15 +34,18 @@ is a stop the drives found, kept so that a change that moves it shows
     owner's "go"; GARNET_FILE, its bytes in the simulated store), past
     bind_win.esp's :setting_refresh(#draw_graphics, ..) (compiled since
     MENDELS's next gaps, 2026-11-30: divide_with_remainder/4, a float in
-    a head) to draw_graph.esp's :refresh_data(#data_main), whose
-    one_all_data has no refresh_data/1: display_data_manager's refuses
-    (start_xy_width_xy/4 calls minus/2, a built-in espc has no row for);
+    a head) and draw_graph.esp's :refresh_data(#data_main) (compiled
+    since minus/2 is blt 47, 2026-11-30: display_data_manager
+    start_xy_width_xy/4) back to bind's read: MENDELS waits for the next
+    pick;
   - MDL, seed 75's shrunk drive (a graphic click, bind's utility, its
     third item): object_mdl.esp write_mdl/1 (`FreeMethL == []` compiled
     since 2026-11-30) writes TEMP>$current.mdl through cpro_sys.esp
     tell/2 and the standard_output_file stand-in (putl/2, putb/3, putc/2,
-    putt/2; MDL_FILES), then mdl_check reads it back and stops at
-    standard_input_file get_parsing_operator/2 (not stood in);
+    putt/2; MDL_FILES), then mdl_check reads it back: past
+    standard_input_file get_parsing_operator/2 (stood in 2026-11-30, OURS)
+    and mdl_ckutil.esp set_mdl_operator/1's operator pool to gett/4,
+    whose reader (psi/esp_reader.py) has no `;` and refuses, loudly;
   - BAD_NAME, a state named `out?` (OURS name): gett/2 FAILS on it
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
@@ -97,20 +100,30 @@ MOVE_DIFF = (618, 888, 353, 463)
 EXTERN = [('popup', 0), ('type', 'p2')]
 EXTERN_STOP = 'waits: mendel##e_i_w_controler < mendel##bind_window'
 GARNET = [('bind', 'garnet'), ('bind', 'garnet'), ('popup', 0)]
-GARNET_STOP = 'no method: instance mendel##one_all_data:refresh_data/1 is not in the class'
+# since minus/2 (MENDELS's recommended gaps, 2026-11-30) GARNET's command
+# runs to its end and MENDELS waits in bind's read for the next pick
+GARNET_STOP = 'waits: mendel##bind_window < mendel##piping'
+# the frame at that wait (OBSERVED 2026-11-30): it differs from the frame
+# of GARNET's first two actions alone (bba1b2bd.., 153071 dots), which
+# reach the same wait, so the pin shows the third action's work
+GARNET_FRAME = ('dad5b9c38b135a8dd75d7495641b8fb0c4cfddd06aab8b48b8ca51be293ae9f8', 153439)
 # what GARNET writes: (full name, size in bytes, text) of each file
 # standard_output_file made in the simulated store (save_file/7 of an
 # empty net: no methods, one junk string, no subports, no slots)
 GARNET_FILES = [('>sys>user>MENDELuser>TEMP>$current.med.1', 28, '[],[""],[],[].')]
 MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
-MDL_STOP = 'simpos: send simpos##standard_input_file:get_parsing_operator/2 (not in the stand-in)'
+# since standard_input_file get_parsing_operator/2 (2026-11-30, OURS stand-in)
+# the read itself: psi/esp_reader.py has no `;` (mdl_ckutil.esp's operators)
+MDL_STOP = "simpos: standard_input_file: reader: cannot read ';\\n\\ndec\\n        fmeth' at 28"
 # the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
-# layout is the held example*.mdl files' (MDL_HELD_SEPARATORS), the
-# junk section's extra empty line aside (wt_string([""],_) does not match
-# the junk [""] here: strings unify by storage, psi/README.md "MENDELS's
-# next gaps"; the held example3.mdl, junk [""] too, has none)
+# layout is the held example*.mdl files' (MDL_HELD_SEPARATORS); its junk
+# section, junk [""], is the held example3.mdl's (MDL_HELD_JUNK) since two
+# empty strings unify (2026-11-30, psi/README.md "MENDELS's recommended
+# gaps": wt_string([""],_) matches the fresh [""]; before, one empty line
+# more)
 MDL_TEXT = ("object  '$current'([],[],[]);\n\ndec\n        fmethods([]);\n        states([],[]);\n"
-            "        slots([]);\n        ports([]);\n\nbody\n\nmeth\n\njunk\n\n\n\nend.")
+            "        slots([]);\n        ports([]);\n\nbody\n\nmeth\n\njunk\n\n\nend.")
+MDL_HELD_JUNK = '\n\nmeth\n\njunk\n\n\nend.'
 MDL_FILES = sorted([('>sys>user>MENDELuser>TEMP>$current.mdl.1', 2 * len(MDL_TEXT),
                      MDL_TEXT.replace('\n', '<000a>'))] + GARNET_FILES)
 # what every held mendels/example*.mdl and MDL_TEXT share: the newline
@@ -118,12 +131,12 @@ MDL_FILES = sorted([('>sys>user>MENDELuser>TEMP>$current.mdl.1', 2 * len(MDL_TEX
 MDL_HELD_SEPARATORS = (');\n\ndec\n        fmethods(', ';\n        states(', ';\n        slots([',
                        ';\n        ports(', '\n\nmeth\n', '\n\njunk\n\n\n')
 BAD_NAME = [('popup', 5), ('type', 'out?')]
-BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?\\n']"
+BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?']"
 IN = [('popup', 0), ('type', 'in!')]
 IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < "
-           "mendel##piping [gett/2 failed on 'in!\\n']")
+           "mendel##piping [gett/2 failed on 'in!']")
 OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
-OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!\\n']"
+OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!']"
 OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 154084)
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
@@ -183,6 +196,8 @@ class Drives(unittest.TestCase):
         sig, given, psi = D.run(GARNET)
         self.assertEqual((sig, given), (GARNET_STOP, 3))
         self.assertEqual(written(psi.m), GARNET_FILES)
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), GARNET_FRAME)
 
     def test_mdl(self):
         sig, given, psi = D.run(MDL)
@@ -229,8 +244,10 @@ class Drives(unittest.TestCase):
                 self.assertTrue(x0 <= act[1] < x1 and y0 <= act[2] < y1)
 
     def test_shrink(self):
-        acts = [('bind', 'create')] + GARNET
-        self.assertEqual(D.shrink(acts), GARNET)
+        # (GARNET's until 2026-11-30; its stop is now bind's read, which
+        # its first two actions reach too)
+        acts = [('bind', 'create')] + EXTERN
+        self.assertEqual(D.shrink(acts), EXTERN)
 
 
 class StandIns(unittest.TestCase):
@@ -284,7 +301,7 @@ class StandIns(unittest.TestCase):
             self.assertEqual(len(send('reset')), 1)
             self.assertEqual(len(send('putl', s(text))), 1)
             self.assertEqual(send('gett', K.Var()), [], text)
-        self.assertEqual([t for t, _why in m.unread], ['out?\n', 'in!\n'])
+        self.assertEqual([t for t, _why in m.unread], ['out?', 'in!'])   # putl: no newline in an empty buffer
         send('reset')
         send('putl', s('p1'))
         (got,) = send('gett', K.Var())
@@ -407,6 +424,9 @@ class StandIns(unittest.TestCase):
             self.assertTrue(text.startswith('object  ') and text.endswith('\nend.'), text[:20])
             for sep in MDL_HELD_SEPARATORS:
                 self.assertIn(sep, text)
+        # example3.mdl (junk [""], no meth) and MDL_TEXT end alike
+        ex3 = files['mendels/example3.mdl'].decode('euc-jp')
+        self.assertTrue(ex3.endswith(MDL_HELD_JUNK) and MDL_TEXT.endswith(MDL_HELD_JUNK))
 
     def test_putt_known_plaintext(self):
         # putt/2's text (simpos_files.unparse) is the held example*.med
@@ -421,6 +441,26 @@ class StandIns(unittest.TestCase):
             text = files[n].decode('euc-jp')
             (t,) = esp_reader.read_terms(K, text)
             self.assertEqual(simpos_files.unparse(K, t) + '.', text, n)
+
+    def test_putt_save(self):
+        # a second KNOWN-PLAINTEXT check of putt/2's text (MENDELS's next
+        # gaps, owner decision 2026-11-30): the held example*.save, read by
+        # psi/esp_reader.py (a negative integer `-1` in them) and written
+        # by simpos_files.unparse, are their own text; they end with no `.`
+        import esp_reader
+        import ifs_sweep
+        import simpos_files
+        files = ifs_sweep.archive(mendels.ARCHIVE)
+        saves = sorted(n for n in files if n.endswith('.save'))
+        self.assertEqual(len(saves), 3)
+        for n in saves:
+            text = files[n].decode('euc-jp')
+            self.assertIn(',-1)', text)
+            (t,) = esp_reader.read_terms(K, text + '.')
+            self.assertEqual(simpos_files.unparse(K, t), text, n)
+        (t,) = esp_reader.read_terms(K, '[-12,(0,-1),{"a",-3}].')
+        self.assertEqual(K.deref(t.args[0]), -12)
+        self.assertEqual(simpos_files.unparse(K, t), '[-12,(0,-1),{"a",-3}]')
 
     def test_login_reader_still_loud(self):
         # the login files' reader (standard_input_file gett/2, kl0.py
