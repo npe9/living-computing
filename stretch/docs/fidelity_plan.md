@@ -1920,6 +1920,19 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 - Done as (a) structure, byte-identical, then (b) the timing.
 - Exit: the I-box atlas pages (PDF 106-112) hold. The `ja_ax*` /
   `jb_ax*` I-box diagnostics pass on the model.
+- **Part (a) BUILT 2026-11-30 (structure, byte-identical).**
+  `bsv/StretchIBoxStages.bsv`: `mkYZTransfer` (Y-to-Z transfer and
+  decode), `mkIndexModify` (index fetch, modification, word-boundary
+  crossing: one `ZMod` bundle), `mkPrepSequencer` (the preparation time
+  and its holds, the core's old `ibusy`, `redecodeAfterHold`, `xholdPc`,
+  `serialPaid`, `serialPc`) and `mkIndexStore` (the index write-back
+  port, the old `pendingIdxWrite`). rl_prepare now calls them
+  (`microarchitecture_plan.md` §1c 5g). Verified: schedule identical
+  modulo instance names; every `HALTREPORT_ALL` line of the full suite
+  identical, in order, to 580bea6b's `a6s2.log` (439 lines). Not part of
+  (a): the stages do not yet take their own clocks; they all still act in
+  the level's load clock, with their time charged afterwards
+  (`pseq.remaining`, StretchTiming's `iboxCycles`).
 
 **A9. Recovery by levels, as the machine did it.**
 - Branch wrong-way recovery and interruption recovery come from
