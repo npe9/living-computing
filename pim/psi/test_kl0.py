@@ -562,6 +562,23 @@ class StringIdentity(unittest.TestCase):
         self.assertFalse(m.unify(K.Vec([a]), K.Vec([b])))
         self.assertTrue(m.unify(K.Vec([a]), K.Vec([a])))
 
+    def test_empty_strings_unify(self):
+        # MENDELS's recommended gaps (owner decision 2026-11-30): two EMPTY
+        # strings of one element type unify (INFERENCE from the held
+        # mendels/example3.mdl's junk section; psi/README.md "MENDELS's
+        # recommended gaps"); `==` keeps the storage rule
+        m = machine()
+        m.reset()
+        e1, e2 = K.Str(''), K.Str('')
+        self.assertTrue(m.unify(e1, e2))
+        self.assertTrue(m.unify(K.Cons(e1, K.NIL), K.Cons(K.Str(''), K.NIL)))
+        self.assertFalse(m.unify(K.Str(''), K.Str('a')))
+        self.assertFalse(m.unify(K.Str('', 8), K.Str('')))
+        e3 = K.Str('x')
+        e3.set_codes([])                                # emptied in place
+        self.assertTrue(m.unify(e3, K.Str('')))
+        self.assertFalse(K.same_term(K.Str(''), K.Str('')))
+
     def test_string_is_a_type_test(self):
         m = machine()
         for x, ok in ((K.Str('ab'), True), (K.Var(), False), (3, False), (K.Atom('ab'), False)):

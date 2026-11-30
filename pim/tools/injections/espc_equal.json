@@ -19,8 +19,8 @@
   {
    "name": "equal_operands_swapped",
    "file": "psi/espc.py",
-   "old": "            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,",
-   "new": "            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=r, right=l,",
+   "old": "            return [Goal('compare', op=op, left=l, right=r, fresh=fresh,",
+   "new": "            return [Goal('compare', op=op, left=r, right=l, fresh=fresh,",
    "expect": [
     "test_cells"
    ]
@@ -28,7 +28,7 @@
   {
    "name": "equal_as_unify",
    "file": "psi/espc.py",
-   "old": "            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,\n                         vars=self.vcount([l, r]))]",
+   "old": "            return [Goal('compare', op=op, left=l, right=r, fresh=fresh,\n                         vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]",
    "new": "            return [Goal('unify', left=l, right=r, vars=self.vcount([l, r]))]",
    "expect": [
     "test_cells",

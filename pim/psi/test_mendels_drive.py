@@ -112,12 +112,14 @@ MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
 # the read itself: psi/esp_reader.py has no `;` (mdl_ckutil.esp's operators)
 MDL_STOP = "simpos: standard_input_file: reader: cannot read ';\\n\\ndec\\n        fmeth' at 28"
 # the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
-# layout is the held example*.mdl files' (MDL_HELD_SEPARATORS), the
-# junk section's extra empty line aside (wt_string([""],_) does not match
-# the junk [""] here: strings unify by storage, psi/README.md "MENDELS's
-# next gaps"; the held example3.mdl, junk [""] too, has none)
+# layout is the held example*.mdl files' (MDL_HELD_SEPARATORS); its junk
+# section, junk [""], is the held example3.mdl's (MDL_HELD_JUNK) since two
+# empty strings unify (2026-11-30, psi/README.md "MENDELS's recommended
+# gaps": wt_string([""],_) matches the fresh [""]; before, one empty line
+# more)
 MDL_TEXT = ("object  '$current'([],[],[]);\n\ndec\n        fmethods([]);\n        states([],[]);\n"
-            "        slots([]);\n        ports([]);\n\nbody\n\nmeth\n\njunk\n\n\n\nend.")
+            "        slots([]);\n        ports([]);\n\nbody\n\nmeth\n\njunk\n\n\nend.")
+MDL_HELD_JUNK = '\n\nmeth\n\njunk\n\n\nend.'
 MDL_FILES = sorted([('>sys>user>MENDELuser>TEMP>$current.mdl.1', 2 * len(MDL_TEXT),
                      MDL_TEXT.replace('\n', '<000a>'))] + GARNET_FILES)
 # what every held mendels/example*.mdl and MDL_TEXT share: the newline
@@ -125,12 +127,12 @@ MDL_FILES = sorted([('>sys>user>MENDELuser>TEMP>$current.mdl.1', 2 * len(MDL_TEX
 MDL_HELD_SEPARATORS = (');\n\ndec\n        fmethods(', ';\n        states(', ';\n        slots([',
                        ';\n        ports(', '\n\nmeth\n', '\n\njunk\n\n\n')
 BAD_NAME = [('popup', 5), ('type', 'out?')]
-BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?\\n']"
+BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?']"
 IN = [('popup', 0), ('type', 'in!')]
 IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < "
-           "mendel##piping [gett/2 failed on 'in!\\n']")
+           "mendel##piping [gett/2 failed on 'in!']")
 OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
-OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!\\n']"
+OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!']"
 OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 154084)
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
@@ -293,7 +295,7 @@ class StandIns(unittest.TestCase):
             self.assertEqual(len(send('reset')), 1)
             self.assertEqual(len(send('putl', s(text))), 1)
             self.assertEqual(send('gett', K.Var()), [], text)
-        self.assertEqual([t for t, _why in m.unread], ['out?\n', 'in!\n'])
+        self.assertEqual([t for t, _why in m.unread], ['out?', 'in!'])   # putl: no newline in an empty buffer
         send('reset')
         send('putl', s('p1'))
         (got,) = send('gett', K.Var())
@@ -416,6 +418,9 @@ class StandIns(unittest.TestCase):
             self.assertTrue(text.startswith('object  ') and text.endswith('\nend.'), text[:20])
             for sep in MDL_HELD_SEPARATORS:
                 self.assertIn(sep, text)
+        # example3.mdl (junk [""], no meth) and MDL_TEXT end alike
+        ex3 = files['mendels/example3.mdl'].decode('euc-jp')
+        self.assertTrue(ex3.endswith(MDL_HELD_JUNK) and MDL_TEXT.endswith(MDL_HELD_JUNK))
 
     def test_putt_known_plaintext(self):
         # putt/2's text (simpos_files.unparse) is the held example*.med

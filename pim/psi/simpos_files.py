@@ -623,9 +623,9 @@ def install(models, K):
         with no newline after it: the newline comes BEFORE the line.  The
         files begin `object` although write_mdl/3's first write is `:nl`:
         no newline on an empty file (INFERENCE, the one fitted rule).
-        Before 2026-11-30 this was the string then a newline (INFERENCE,
-        as standard_io_buffer putl/2, which keeps that: it is read back by
-        gett/2 at once)."""
+        Before 2026-11-30 this was the string then a newline (INFERENCE);
+        standard_io_buffer putl/2 follows this layout too since MENDELS's
+        recommended gaps (2026-11-30, mendels_simpos.py)."""
         text = K.deref(m.get_slot(s, 'text'))
         output_add(m, s, ([0x0a] if text.codes() else []) + codes)
 
