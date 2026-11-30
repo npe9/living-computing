@@ -46,11 +46,15 @@ files (longrun_ipl.add_home_file for text, HOME>NAME; an object file is
 served byte for byte, as the held pimos: set is), read at run time from
 the archive under docs/nonlocal/ifs (committed, IFS_MANIFEST.md), never
 from an extraction; then the documentation's own lines are typed at the
-shell or the Listener.  Sources are served as distributed: no row edits
-a file (unlike R8's NAME_r8.kl1); two serve one under a second name as
-well (aya+alt's ayaparse.k1l as .kl1, cohlex's Makefile. as Makefile,
-each OURS in ifs_rows.py); a refusal of the distributed text is the
-recorded stop.  Files are served where the documentation puts them:
+shell or the Listener.  Sources are served as distributed: no plain
+row edits a file (unlike R8's NAME_r8.kl1); some serve one under a
+second name as well (aya+alt's ayaparse.k1l as .kl1, pmonitor+alt's
+chart_ctrl.kl1 as chart_ctl.kl1, cohlex's Makefile. as Makefile, each
+OURS in ifs_rows.py); a refusal of the distributed text is the
+recorded stop.  One variant row serves a file mended (mend():
+ldlib_mended, the two stray characters `1w` at misc.kl1:10 removed,
+OURS), its plain row keeping the stop.  Files are served where the
+documentation puts them:
 flat in HOME, as a tree below it (HOME>prog>compile>X) or in an absolute
 directory it names (serve(), install_listing()); text in 7-bit JIS is
 served as EUC (jis_to_euc).  What the runner adds, each OURS and in
@@ -58,8 +62,10 @@ docs/ifs_apps.md 1: the package work typed first (WORK), R7G's collector
 with a 50M-cell limit (run_row), FEP services fep.py lacks
 (install_write_files; since 2026-11-27 also the root and the
 directories on the way, 237 with any wildcard, versioned opens, "..",
-221 on a written file: install_listing, checked by services_check), and for a Listener take the file's commands typed
-one by one (expand_take, the +alt rows).  Downloads are untrusted: nothing in
+221 on a written file: install_listing, checked by services_check), for a Listener take the file's commands typed
+one by one (expand_take, the +alt rows), and since 2026-11-28 a typed
+line marked {WINDOW} answered in the newest window the row's run made
+(install_window: GDCC's query, typed in its own window).  Downloads are untrusted: nothing in
 them is executed on the host; they are data given to the model.
 
 Each run has a BUDGET of instructions (not seconds, so the outcome does
@@ -74,6 +80,10 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
   compiler        the held 3.6 compiler's first `!ERROR!` (a construct
                   of PIMOS 3.0-3.5 it rejects, a missing macro library):
                   STOPS(compile: TEXT)
+  failure         the Listener's report of a goal's failure (`Failure>`,
+                  then `!! Exception`): the application's own failure,
+                  STOPS(failure: TEXT) (dpool's pool asked for node 1 of
+                  one PE, 2026-11-28)
   dependency      `undefined module` / `non existent module` / a file the
                   FEP does not have: STOPS(missing: WHAT)
   fep             `FepError` from fep.py, the FEP stand-in (a service it
@@ -400,6 +410,20 @@ def expand_take(name, depth=0, cwd=None):
     return ['take("%s").' % name]
 
 
+def mend(row, member, raw):
+    """the member's bytes, with a row's `mend` applied: (member, old,
+    new), each `old` found exactly once.  OURS, for a variant row only
+    (alt_of): its plain row serves the file as distributed and keeps
+    the stop the distributed text gives (ldlib_mended: misc.kl1:10's
+    stray `1w`).  Applied as the file is served, never to archive(),
+    whose bytes the oracle check reads"""
+    for m_member, old, new in row.get('mend', ()):
+        if m_member == member:
+            assert raw.count(old) == 1, (row['name'], member, old)
+            raw = raw.replace(old, new)
+    return raw
+
+
 def serve(row):
     """the row's files as home files; returns the names served"""
     served = []
@@ -414,7 +438,7 @@ def serve(row):
             # ending in '/' is a root, the path below it served with '>'
             # (HOME>DIR>NAME, as the documentation's relative paths name
             # it; fep.py's kernel_file passes it to home_file whole)
-            raw = files[n]
+            raw = mend(row, n, files[n])
             if rename and rename.startswith('>'):
                 # an absolute directory the documentation installs into
                 # (">sys>user>cgs>"): the file served flat there
@@ -532,6 +556,45 @@ def install_write_files(f):
     f.request = request
 
 
+WINDOW = '{WINDOW}'   # a typed line's prefix: into the row's own window (install_window)
+
+
+def install_window(f):
+    """A typed line marked WINDOW goes to the newest window the row's
+    run created (104) that holds a line request (110), not to the
+    lowest-numbered one, which is fep.Fep.idle's choice and the shell's
+    window (OURS: fep.py's script has one keyboard).  For an
+    application that opens a window of its own and is typed at there:
+    GDCC's `gdcc:go` opens "the GDCC shell window" (README:41-47), a
+    Listener of its own (Shell/gdcc.kl1 20-21, listener:go/4 with the
+    take gdcc.com), and the query is input there (README:42-50).
+    Typed to the shell's window instead it is the shell's syntax error,
+    the shell having no infix `#` (OBSERVED 2026-11-28: `X = (a#b).`
+    typed after the take is the shell's `*** Syntax Error ***` and
+    `Shell>>`, as the query was, while a Listener with the operators
+    GDCC's expander sets reads the query, `Nonexistent command>>
+    alloc(0,X,Y)`).  With no such window holding a request the line
+    waits, and the run ends when nothing else is left to do"""
+    orig_request, orig_idle, made = f.request, f.idle, []
+
+    def request(dev, msg):
+        if msg and msg[0] == fepm.CREATE_WINDOW and len(msg) == 4 and not f.known(dev):
+            made.append(dev)
+        return orig_request(dev, msg)
+
+    def idle():
+        if f.script and f.script[0][0] == 'getl' and f.script[0][1].startswith(WINDOW):
+            held = [d for d in made if f.held.get(d) == 'getl']
+            if not held:
+                return False
+            dev, line = held[-1], f.script.pop(0)[1][len(WINDOW):]
+            del f.held[dev]
+            f.answer(dev, [fepm.NORMAL, fepm.jis(line)])
+            return True
+        return orig_idle()
+    f.request, f.idle = request, idle
+
+
 def run_row(m, loaded, kind, row):
     # R7G's collection when memory runs out (pimm_gc.py), on: the prompt
     # machine has 56,367,129 free cells of 134,217,728, and a compile of
@@ -551,6 +614,7 @@ def run_row(m, loaded, kind, row):
     served = serve(row)
     install_listing()
     install_write_files(m.fep)
+    install_window(m.fep)
     log0 = len(m.fep.log)
     sink = Capped(row.get('budget', 50_000_000))
     kl1 = ','.join('"%s"' % n[:-4] for n in sorted(served) if n.endswith('.kl1'))
@@ -614,7 +678,7 @@ FLOAT = re.compile(r'float', re.I)
 # !ERROR!, the shell's syntax error and its `Module not found !!` (a goal
 # whose module is not loaded), the loader's `Load Failed`
 ERROR_MARK = re.compile(r'!ERROR!|Illegal|\*\*\* Syntax Error|Syntax error !!|Module not found !!|'
-                        r'Load Failed|unable to open')
+                        r'Load Failed|unable to open|Failure> ')
 
 
 def is_error(ln):
@@ -651,8 +715,15 @@ def classify(row, res):
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
-        if re.search(r'undefined module|non existent module|not found|cannot open|no such|'
-                     r'unable to open', err, re.I):
+        if 'Failure> ' in err:
+            # the Listener's failure report (debugger/listener/exception.kl1
+            # 239-247 ` Failure>
+            # M: P/N`, `Goal>`, `!! Exception`), a goal of the
+            # application failing (2026-11-28: no row of the summary
+            # before had one)
+            first = 'failure: ' + err
+        elif re.search(r'undefined module|non existent module|not found|cannot open|no such|'
+                       r'unable to open', err, re.I):
             first = 'missing: ' + err
         else:
             first = 'compile: ' + err
@@ -884,18 +955,20 @@ def oracles(rows=None):
 def injections(results):
     """INJECTIONS: each a change to the rows or to a result, in this
     process only; each must make table() report exactly the rows named.
-    OBSERVED 2026-11-27 against the committed summary after the second
-    partial rerun (docs/ifs_apps.md 8; the first row with a model stop,
-    h907_nseq since mgtp_n runs to its budget):
-      h907_nseq's stop removed                       -> h907_nseq
-      h907_nseq's stop made a float stop             -> h907_nseq, and
+    OBSERVED 2026-11-28 against the committed summary after the fourth
+    partial rerun and the GDCC programs' rows (docs/ifs_apps.md 8; the
+    first row with a model stop, or with a float stop when none is
+    left: p_chal):
+      p_chal's stop removed                          -> p_chal
+      p_chal's stop made a float stop                -> p_chal, and
         classified `float:` (the float branch's own case)
       mgtp's printed value made its own window line
         ('21497 reductions': the match path)         -> mgtp
       `needs simpos` dropped from aligndp            -> aligndp
-      ERROR_MARK made to match nothing               -> aya, gdcc, ldlib,
-                                                        ldlib+alt, pmonitor,
-                                                        pmonitor+alt
+      ERROR_MARK made to match nothing               -> aya, dpool,
+                                                        h907_nseq+alt,
+                                                        ldlib, ldlib+alt,
+                                                        pmonitor
     and in check(): mgtp's printed value altered, the archive lookup
     (oracles())                                      -> mgtp.
     A source injection, applied by hand and reverted from a copy:
@@ -905,13 +978,19 @@ def injections(results):
     --check PASS until the float case above checked the class, and with
     it fails that one case (OBSERVED 2026-11-27); after the second
     partial rerun mssd is a float stop again, and the injection fails
-    --check on mssd's pin alone (OBSERVED 2026-11-27)."""
+    --check on mssd's pin alone (OBSERVED 2026-11-27); after the
+    fourth, on the pins of mmi and mssd alone (OBSERVED 2026-11-30)."""
     import copy
     got = []
     base, bad0 = table(results)
     assert not bad0, bad0
     matches = [n for n, o, _f in base if o == 'RUNS-MATCHES']
-    stops = [n for n, o, f in base if f.startswith('model: ') and not n.endswith('+alt')]
+    # the first row with a model stop, or with a float stop when none
+    # is left (2026-11-28 dpool's and mmi's model stops went, and for a
+    # while only float stops were left), so that the float case below
+    # still runs
+    stops = [n for n, o, f in base if f.startswith('model: ') and not n.endswith('+alt')] \
+        or [n for n, o, f in base if f.startswith('float: ') and not n.endswith('+alt')]
     cases = []
     if matches:
         n = matches[0]
@@ -944,7 +1023,7 @@ def injections(results):
     cases.append(('needs simpos dropped from %s' % n, rows, results, {n}))
     # the classifier blind to the window's error lines: every row whose
     # first stop is one (compile:, missing:) and only those
-    win_err = {n for n, _o, f in base if f.startswith(('compile:', 'missing:'))}
+    win_err = {n for n, _o, f in base if f.startswith(('compile:', 'missing:', 'failure:'))}
     cases.append(('ERROR_MARK made to match nothing', ROWS, results, win_err, 'blind'))
     ok = True
     global ERROR_MARK

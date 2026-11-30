@@ -172,6 +172,7 @@ class Collector:
         # which paths ran, for the tests (not machine state)
         self.counts = dict.fromkeys(('goal', 'susp', 'shoen', 'parked', 'module', 'code', 'string',
                                      'long_vector', 'mixed', 'merge_in', 'to_processor',
+                                     'to_processor_packed',
                                      'mq', 'mwh', 'alarm', 'heap_alert', 'scsi',
                                      'cur_shoen'), 0)
         stubs = m.stubs
@@ -367,7 +368,18 @@ class Collector:
             elif code in self.to_processor:             # arg N + 1: {INT, the code}
                 self.counts['to_processor'] += 1
                 i = r + G_ARGS + self.to_processor[code] + 1
-                put(i, (pimm.INT, self.code(get(i)[1])))
+                w = get(i)
+                if w[0] & ~1 == pimm.INT:
+                    put(i, (pimm.INT, self.code(w[1])))
+                else:
+                    # the packed form of a goal of more than 11 arguments,
+                    # {{INT, the code}, {INT, the arity}} (pimm.py
+                    # i_enqueue_goal_to_processor, 2026-11-28): the
+                    # vector was copied with the arguments above; its
+                    # first element is the code
+                    self.counts['to_processor_packed'] += 1
+                    b = w[1]
+                    put(b, (pimm.INT, self.code(get(b)[1])))
         elif kind == K_SUSP:
             nx = get(r + S_NEXT)[1]
             if nx:

@@ -16,10 +16,25 @@ the practices learned in pim sessions.
   a `Claude-Session:` line when the reminder includes one).
   Do not push; the parent merges with `pim/tools/merge_agent.sh`.
 
+## Token economy (owner, 2026-11-30, in-session, on "What is burning so many tokens?")
+- Read the STATE files first (`ref/pu/STATE.md`, `psi/MENDELS_STATE.md`;
+  `tools/state.py`), then only the README section your brief names.
+  Never read `psi/README.md` or `ref/pu/README.md` whole.
+- Filter command output (grep/tail/wc, `--row`, one-line tools such as
+  `suite_verdict.py`, `inject_rediff.sh`, `inject_run.py`); never dump
+  long logs or tables into your context.
+- Run the full suite ONCE, at the end, on your final commit. Between
+  steps, quick checks are enough. If you rebase or merge master after the
+  run, rerun quick checks; rerun the full suite only if the merge had a
+  conflict in code.
+- Append history to a README sparingly: the current state belongs in the
+  STATE file and a short current-state section; long step narratives go
+  in the commit message.
+
 ## Verification
 - Quick checks (about 1 min): `pim/tools/quick_checks.sh`. Set `QC_WIN=1`
   to add the window benches when you touched `bsv/Win*` or `psi/win*`.
-- Full suite before your final commit: `cd pim && ./run_tests.sh >LOG 2>&1`
+- Full suite once, on your final commit: `cd pim && ./run_tests.sh >LOG 2>&1`
   in the background, then `python3 pim/tools/suite_verdict.py LOG`. It must
   print `PASS (21 expected FAIL lines)`. Never run two suites in one tree.
   Write the log to a path unique to your worktree (e.g. under

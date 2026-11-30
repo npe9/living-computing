@@ -30,7 +30,9 @@ labelled there.  In brief:
   486-514), not modelled: refused (the one-PE pimm.py makes any
   integer's goal here, as PDSS and KLIC on one node do: its
   i_enqueue_goal_to_processor).  A node that is a variable waits for
-  it (to_processor, the stub), then the goal goes there.
+  it (to_processor, the stub), then the goal goes there.  A goal of
+  more than 11 arguments is spread as enqueue_goal spreads it, and
+  waits packed (pimm.Machine.to_processor_goal, 2026-11-28).
 - The arguments of a thrown goal are copied at level 0 (TM-1044 9.2;
   VPIM f_int_cl_msg_type.psl.c section 4): an integer, an atom or the
   null vector as it is; anything else is EXPORTED, an entry of this
@@ -373,8 +375,9 @@ class PE(pimm.Machine):
         if self.unbound(w):
             return pimm.Machine.i_enqueue_goal_to_processor(self, pc, x, y, z, c16)
         k = self.node_number(w)
-        if n > 11:
-            raise Unimplemented('enqueue_goal_to_processor, %d arguments' % n)
+        # more than 11: the packed 11th spread, as enqueue_goal spreads
+        # it (pimm.Machine.i_enqueue_goal_to_processor, 2026-11-28)
+        self.spread_args(n, 'enqueue_goal_to_processor')
         code = pc + 2 + sx16(c16)
         if k == self.pe:
             self.system.placed.append((self.pe, self.pe, code))
@@ -391,13 +394,15 @@ class PE(pimm.Machine):
         if self.unbound(w):
             return pimm.Machine.i_to_processor(self, pc, x, y, z, c16)
         k = self.node_number(w)
-        code = self.reg[y][1] - self.load
+        # the code word an integer, or the packed form of a goal of more
+        # than 11 arguments (pimm.Machine.to_processor_goal, 2026-11-28)
+        code, args = self.to_processor_goal(y, z)
         if k == self.pe:
             self.system.placed.append((self.pe, self.pe, code))
-            self.record(pimm.READY, code, self.reg[:z])
+            self.record(pimm.READY, code, args)
         else:
             self.system.placed.append((self.pe, k, code))
-            self.throw(k, code, self.reg[:z])
+            self.throw(k, code, args)
         return None
 
     # ---- sending -----------------------------------------------------
