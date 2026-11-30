@@ -2734,6 +2734,21 @@ class Machine:
         self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
 
+    def op_minus(self, code, off, a, b, c, v):
+        # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
+        # blt 47 X ^R (kl0_opcodes.tsv; KNOWN-PLAINTEXT, kappa2 ROEDIT.ESP
+        # :93-94 `-Length` @97 `47 00 04 00`, @9b `47 00 00 00`).  An
+        # integer negated; a float negated (INFERENCE: the witnesses are
+        # integers, MENDELS's callers pass floats)
+        if c:
+            raise Refusal('operand', 'minus third byte %02x: unwitnessed' % c)
+        x = deref(self.x[a])
+        if isinstance(x, Flt):
+            self.x[b] = Flt.of(-x.value)
+        else:
+            self.x[b] = -self._int(x, 'minus')
+        self.nxt(code, off)
+
     def op_add_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (bar_v.esp:384 `45 00 01 06`, step 3d)
         self.x[c] = self._int(self.x[a], 'add') + b

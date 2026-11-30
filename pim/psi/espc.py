@@ -826,6 +826,13 @@ BUILTINS = {
     # a named quotient (the witness's is void) in the third byte; espc's
     # register choice for a void quotient is its own (OURS)
     ('divide_with_remainder', 4): ('44', ('in', 'in', 'out', 'out')),
+    # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
+    # minus(X, Y), Y := -X.  The name HELD-SOURCE (cil src/cil_kl0.esp:166,
+    # 377; the held microcode's mnemonic table names blt 47 MINUS); the
+    # instruction KNOWN-PLAINTEXT (kl0_opcodes.tsv row 47: kappa2
+    # ROEDIT.ESP:93-94 `-Length` compiled `47 00 04 00`); that the call by
+    # name compiles to it INFERENCE (as divide_with_remainder/4's)
+    ('minus', 2): ('47', ('in', 'out')),
 }
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,

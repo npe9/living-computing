@@ -34,9 +34,10 @@ is a stop the drives found, kept so that a change that moves it shows
     owner's "go"; GARNET_FILE, its bytes in the simulated store), past
     bind_win.esp's :setting_refresh(#draw_graphics, ..) (compiled since
     MENDELS's next gaps, 2026-11-30: divide_with_remainder/4, a float in
-    a head) to draw_graph.esp's :refresh_data(#data_main), whose
-    one_all_data has no refresh_data/1: display_data_manager's refuses
-    (start_xy_width_xy/4 calls minus/2, a built-in espc has no row for);
+    a head) and draw_graph.esp's :refresh_data(#data_main) (compiled
+    since minus/2 is blt 47, 2026-11-30: display_data_manager
+    start_xy_width_xy/4) back to bind's read: MENDELS waits for the next
+    pick;
   - MDL, seed 75's shrunk drive (a graphic click, bind's utility, its
     third item): object_mdl.esp write_mdl/1 (`FreeMethL == []` compiled
     since 2026-11-30) writes TEMP>$current.mdl through cpro_sys.esp
@@ -97,7 +98,9 @@ MOVE_DIFF = (618, 888, 353, 463)
 EXTERN = [('popup', 0), ('type', 'p2')]
 EXTERN_STOP = 'waits: mendel##e_i_w_controler < mendel##bind_window'
 GARNET = [('bind', 'garnet'), ('bind', 'garnet'), ('popup', 0)]
-GARNET_STOP = 'no method: instance mendel##one_all_data:refresh_data/1 is not in the class'
+# since minus/2 (MENDELS's recommended gaps, 2026-11-30) GARNET's command
+# runs to its end and MENDELS waits in bind's read for the next pick
+GARNET_STOP = 'waits: mendel##bind_window < mendel##piping'
 # what GARNET writes: (full name, size in bytes, text) of each file
 # standard_output_file made in the simulated store (save_file/7 of an
 # empty net: no methods, one junk string, no subports, no slots)
@@ -229,8 +232,10 @@ class Drives(unittest.TestCase):
                 self.assertTrue(x0 <= act[1] < x1 and y0 <= act[2] < y1)
 
     def test_shrink(self):
-        acts = [('bind', 'create')] + GARNET
-        self.assertEqual(D.shrink(acts), GARNET)
+        # (GARNET's until 2026-11-30; its stop is now bind's read, which
+        # its first two actions reach too)
+        acts = [('bind', 'create')] + EXTERN
+        self.assertEqual(D.shrink(acts), EXTERN)
 
 
 class StandIns(unittest.TestCase):
