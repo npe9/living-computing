@@ -1935,6 +1935,39 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
   (a): the stages do not yet take their own clocks; they all still act in
   the level's load clock, with their time charged afterwards
   (`pseq.remaining`, StretchTiming's `iboxCycles`).
+- **Part (b) step 1 BUILT 2026-11-30: the modification's cycle (PDF 109's
+  effective columns).** `bsv/StretchModifyTiming.bsv`: an index-arithmetic
+  instruction whose address is indexed (DirIndex, idx ≠ 0, not LVE) takes
+  `dirIndexModifyClocks` = 2 more I-box clocks, added at StretchCore's
+  `iboxBudget`. The cycle is the MOD sequencer's (R23-9732 Figs 3.1.10,
+  3.1.15, PDF 72, 79), after the Y-to-Z transfer that read the index word
+  (Fig 3.1.6; Blosk Fig 6, PDF 30); its length is Perf. Char. Vol. 1
+  printed p.3-18 (PDF 36), "each indexing operation requires 0.6 us",
+  the sentence A7 part 2 used for the branch-address index. LVE is
+  excluded by its own page: PDF 110 prints LVE's effective columns +0.5 /
+  0 / 0 clocks over direct.
+  - Atlas PDF 106, 107, 109, 110, 112, own build dir, before → after:
+    only PDF 109's 36 effective cells move, every one by +2 (SX external
+    +0.88, SV / SC / SR external +0.50: the model's store queue already
+    hides that much), every one closer to the page. PDF 109 within 1 /
+    within 3 / median: 25 / 53 / −2.55 → 40 / 62 / −1.05. The five pages:
+    90 / 119 / −0.72 → 105 / 128 / −0.55. PDF 106, 107, 112 unchanged in
+    every cell. The A7 leftover "PDF 109's effective-address columns" is
+    therefore closed for LX, LV, LC, LR, V+, V+C, KV, KC (effective minus
+    direct now equal to the page's to 0.5 clock) and for every index
+    operand column.
+  - Left, recorded and not modelled: the store rows' hiding of the cycle.
+    The page prints SX +0.5 / +1 and SV / SC / SR (and SVA, PDF 110) +0 /
+    +0 on the external and internal operands; the model gives SX +0.88 /
+    +2 and SV +0.50 / +2. Those rows' direct cells are already 2-9 clocks
+    short (−2.02, −3.02; −7.52, −9.08): the store path A6 did not build
+    (the LAAR / store-level time of an I-box store, p.3-22's 0.9-1.2 µs per
+    I-box store level). Once that time exists the cycle can be made to hide
+    under it; without it there is nothing to hide under, and no page
+    splits the 7.81 µs.
+  - Suite effect: recorded below when the run on this commit is in.
+  - Bench `mkModifyTimingTb` (`tests/run_modify_timing_test.sh`), six
+    literal vectors; observed injections in its header.
 
 **A9. Recovery by levels, as the machine did it.**
 - Branch wrong-way recovery and interruption recovery come from

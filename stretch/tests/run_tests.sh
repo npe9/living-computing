@@ -10845,6 +10845,13 @@ run "TRANSMIT TIME, CORE TO INDEX STORAGE (Table 9 EM->XS, 14 clocks a word)" "$
 # indexed, taken).  Injections and their observed failure sets:
 # bsv/StretchBranchTiming.bsv.
 run "BRANCH TIME: CB AND INDEX-INDICATOR BIND (Table 8; PDF 112; literal)" "$TESTS_DIR/run_branch_timing_test.sh"
+# 2026-11-30 (fidelity_plan.md A8 part (b) step 1): the MOD sequencer's
+# cycle of an indexed index-arithmetic instruction -- 2 clocks (Perf.
+# Char. Vol. 1 printed p.3-18, "each indexing operation requires 0.6 us";
+# R23-9732 Figs 3.1.10, 3.1.15), not for LVE (Vol. 2 PDF 110) -- 6
+# literal vectors.  Injections and their observed failure sets (observed
+# 2026-11-30): bsv/StretchModifyTiming.bsv.
+run "MODIFY TIME: AN INDEXED INDEX-ARITHMETIC INSTRUCTION (p.3-18; PDF 109-110; literal)" "$TESTS_DIR/run_modify_timing_test.sh"
 # The same terms end to end, every taken branch to the NEXT instruction
 # as PDF 112 timed them (printed p.104, PDF 111).  CYCLES is a model pin.
 # The data checks: $X2's count down by eight (99992), $X3 untouched, halt

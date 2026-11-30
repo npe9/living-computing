@@ -32,6 +32,7 @@ import StretchXmitTiming::*; // xmitFirstBudget: a transmit's time, by destinati
 import StretchBranchTiming::*; // branchBudget: CB and index-indicator branches (A7 part 2)
 import StretchStoreTiming::*;  // xoverStoreClocks: a crossing store's second LAAR period (A6)
 import StretchIBoxStages::*;   // A8 (a): the I-box's register stages as modules
+import StretchModifyTiming::*; // A8 (b): modifyClocks, the MOD sequencer's cycle
 
 interface StretchCore;
   // step() advances the core exactly one clock: every rule in
@@ -207,6 +208,8 @@ module mkStretchCore(StretchCore);
       r = branchBudget(BtCountBranch, x.idx == 1, tk);
     else if (d matches tagged BranchInd .x &&& indexIndicator(x.indNum))
       r = branchBudget(BtIndexIndicator, x.idx == 1, tk);
+    else
+      r = r + modifyClocks(d);   // A8 (b): the MOD sequencer's cycle (StretchModifyTiming)
     return r;
   endfunction
 
