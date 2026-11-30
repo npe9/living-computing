@@ -20,7 +20,13 @@ merge 39e705f8).  Where each thing comes from:
                 excpt_tbl.kl1 "FIRMWARE FORMAT" 36-62 (PIM/m's reader);
                 the tag bit 16 + kind (e-shoen.tex 818-830)
   INFERENCE     out_of_bounds in that five-slot form (owner-accepted;
-                the header lists {Pe, Mod, Offs, ArgV} for it)
+                the header lists {Pe, Mod, Offs, ArgV} for it); kept
+                after the comparison of 2026-11-30 (owner's decision,
+                "Yes to all"; docs/ifs_apps.md section 8): the IPL
+                image's translate1/4 below serves the IPL's shoens
+                only; PIMOS's kernel translator, which user programs
+                reach (pimm_kernel360E.sav, HELD object: the source's
+                16 predicates), reads both forms
   OURS          Pe = 0; the bench's shoens and arguments
 
 The site is the image's ipl_module:deref_and_set/4, last clause
@@ -41,9 +47,13 @@ illegal_input | out_of_bounds.  Eight parts:
                 the bench funding the shoen): [8, 6, 5, {2, 2, Info,
                 NewCode, NewArgv} | _], nobody answering.  Not through
                 the image: the IPL image's translate1/4 takes a kind it
-                does not list (2 among them) only as {Pe, Mod, Offs,
-                ArgV} (its last clause) and FAILS on the five-slot form
-                (tried: the root goal fails, `E fail`, in both models)
+                does not list (1 to 6) only as {Pe, Mod, Offs, ArgV}
+                (its last clause, the kind named by kind_table/2) and
+                FAILS on the five-slot form (tried: the root goal
+                fails, `E fail`, in both models).  It lists kind 0
+                (five slots), 7 (three forms), 8, 9, 10, 11, 12, 13,
+                14, 15, 16 (asm/kl1decomp.py exception_table
+                translate1/4)
 check() takes the expected Info from this header, not from a model:
 Pe 0, the position, Mod ipl_module's module object, Offs the
 set_vector_element instruction's distance from it, ArgV {V, I, 77,
