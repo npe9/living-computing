@@ -723,6 +723,63 @@ How each column fares:
   - The fix makes the cases faithful to the page, but it does not
     explain any residual.
 
+### The crossing store, PDF 143-169 (A6 step 1, 2026-11-30)
+
+The whole of PDF 143-169 (10,188 cases) was measured before and after
+`bsv/StretchStoreTiming.bsv` (the crossing store's second store level
+through the one LAAR; `fidelity_plan.md` A6 has the sources, the fit and
+the per-family table). Own build directories; before on `a1757974`'s
+stretch/, after on the step-1 tree.
+
+| column | before w1 / w3 / median | after |
+|---|---|---|
+| ni_ext_wbx (896) | 0% / 2% / +4.97 | 20% / 25% / +4.97 |
+| ix_ext_wbx (896) | 0% / 2% / +4.96 | 20% / 25% / +4.96 |
+| ni_int_wbx (898) | 1% / 4% / −9.10 | 20% / 27% / −9.03 |
+| ix_int_wbx (898) | 1% / 4% / −9.26 | 5% / 26% / −9.03 |
+| every other column | unchanged, cell for cell | |
+| all 10,188 | 46% / 56% / −0.03 | 51% / 65% / −0.01 |
+
+- 940 cells moved: the four WB XOVR columns of ST, SRD, M+, M+MG, M+1
+  and CM0101, from −18 … −23 to medians −0.2 (EXTERNL, INTERNL unindexed)
+  and −2.2 (INTERNL indexed); M+1 +1.6.
+- The column medians do not move because the fetch-only families are
+  most of each column and are untouched: +5.0 EXTERNL, −9.0 INTERNL
+  (−13 for LFT, LTRS, LTRCV). That is the second operand word fetched at
+  removal instead of in look-ahead (built in step 2, below).
+- The "I-BOX stores are short by 14-18 clocks" finding of the first
+  forwarding run (above) no longer holds: ni_ibox and ix_ibox are 93%
+  within 3 on the same run (StretchCore's `redecodeAfterHold`,
+  2026-11-17).
+
+### The crossing fetch, PDF 143-169 and 116-142 (A6 step 2, 2026-11-30)
+
+The same 10,188 cases after step 2 (a crossing field's second word
+fetched ahead by look-ahead, with `xoverFetchClocks`; the store term
+refitted; `fidelity_plan.md` A6 step 2). Own build directory, on the step-2
+tree.
+
+| column | step 1 w1 / w3 / median | step 2 |
+|---|---|---|
+| ni_ext_wbx (896) | 20% / 25% / +4.97 | 78% / 89% / −0.03 |
+| ix_ext_wbx (896) | 20% / 25% / +4.96 | 78% / 89% / −0.03 |
+| ni_int_wbx (898) | 20% / 27% / −9.03 | 63% / 74% / −0.07 |
+| ix_int_wbx (898) | 5% / 26% / −9.03 | 48% / 72% / −0.10 |
+| every other column | unchanged, cell for cell | |
+| all 10,188 | 51% / 65% / −0.01 | 69% / 84% / −0.03 |
+
+- 3,588 cells moved, all in the four WB XOVR columns; the store family's
+  cells within ±0.01 of step 1.
+- What is left in the WB XOVR columns: LFT, LTRS and LTRCV INTERNL −4.0;
+  LCV INTERNL +8.5; `*+` −4 / −8; `/` EXTERNL +52 (the disowned divide
+  page); the INVERT SIGN blocks of M+, M+MG, M+1 and KE/KFE (A3); the
+  store family's indexed INTERNL −2.2; M+1 +2.2 unindexed.
+- PDF 116-142, the two EXTERNL WB XOVR columns (1,802 cells, block "-"):
+  the fetch-only families within 0.1 at the median except the K family
+  (median −0.03 to −0.07 but 65-70% within 3), `*+` (−4.0) and `/` (+52);
+  M+1 −0.78; the other to-memory families −3.22, the no-forwarding pages'
+  extra 3, not modelled.
+
 ## The new generators: residuals (2026-11-16/17)
 
 Each generator was run on its own pages only, with `--pdf` and, for the

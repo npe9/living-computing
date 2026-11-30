@@ -56,6 +56,7 @@ module mkLookAhead #(StretchStorage st) (LookAhead);
   // explicit.
   Vector#(4, Array#(Reg#(LaLevel))) la <- replicateM(mkCReg(2, LaLevel{valid: False, kind: Whole, ibox: False, di: tagged Invalid,
         pc: 0, len: Half, da: tagged Invalid, data: tagged Invalid, fetchIssued: False,
+        da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False,
         waitFor: tagged Invalid, branch: False, target: 0, storeAddr: tagged Invalid,
         storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}}));
   function Vector#(4, LaLevel) laRead(Integer port);
@@ -78,6 +79,10 @@ module mkLookAhead #(StretchStorage st) (LookAhead);
         let d <- st.laResp(fromInteger(k));
         nl[k].data = tagged Valid d;
       end
+      else if (nl[k].valid && nl[k].fetch2Issued && !isValid(nl[k].data2) && st.laReady(fromInteger(k))) begin
+        let d <- st.laResp(fromInteger(k));
+        nl[k].data2 = tagged Valid d;
+      end
     Bool issuedLa = False;
     for (Integer k = 0; k < 4; k = k + 1)
       if (!issuedLa && nl[k].valid && isValid(nl[k].da) && !nl[k].fetchIssued && !isValid(nl[k].waitFor)) begin
@@ -87,6 +92,13 @@ module mkLookAhead #(StretchStorage st) (LookAhead);
         if (nl[k].di matches tagged Fp .*) isFp = True;
         st.laReq(fromInteger(k), validValue(nl[k].da), isFp);
         nl[k].fetchIssued = True;
+        issuedLa = True;
+      end
+      // A crossing field's second operand word (`da2`, StretchCore's A6
+      // step 2 note), on the same channel once the first has arrived.
+      else if (!issuedLa && nl[k].valid && isValid(nl[k].da2) && isValid(nl[k].data) && !nl[k].fetch2Issued) begin
+        st.laReq(fromInteger(k), validValue(nl[k].da2), False);
+        nl[k].fetch2Issued = True;
         issuedLa = True;
       end
     laWrite(0, nl);

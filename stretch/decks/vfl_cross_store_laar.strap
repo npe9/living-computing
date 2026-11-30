@@ -1,0 +1,76 @@
+! vfl_cross_store_laar.strap -- a VFL store across a word boundary has two
+! store levels, and the one look-ahead address register takes them one at
+! a time (docs/fidelity_plan.md A6 step 1, 2026-11-30;
+! bsv/StretchStoreTiming.bsv has the sources and the numbers).
+!
+! WHAT IT PINS.  The model's two holds after a crossing store
+! (StretchCore's xoverLoadFreeAt / xoverLaarFreeAt notes):
+!   * the instruction-unit counter loads nothing behind the crossing
+!     store until its first word has released the LAAR (Buchholz Fig.
+!     15.7's in-order counter, waiting at the second store level) --
+!     RECONSTRUCTION of the scope: the atlas's homogeneous runs cannot
+!     tell it from a hold on later STORES only, so this deck is where the
+!     two readings differ;
+!   * a later level that needs the LAAR (here a non-crossing ST) is not
+!     loaded until the second word's own period, xoverStoreClocks (9 to
+!     memory, a FIT on Vol. 2 PDF 151), has run.
+!
+! THE PROGRAM.  Block A: four crossing stores ST(BU,16,8) at .56 (bits
+! 56-63 of one word and 0-7 of the next), each followed by a FETCH, L of
+! an unrelated word -- a level that needs no LAAR.  Block B: the same four
+! crossing stores, each followed by a non-crossing ST into an unrelated
+! word -- a level that does.  The accumulator holds (BEEF)16 in its
+! 16-bit field throughout, so every crossing store writes BE into the
+! low byte of its first word and EF into the high byte of its second;
+! every target starts as zero.
+!
+! CHECKS.  The data (hand-derived above): A1 = (BE)16, A1+1 =
+! (EF00000000000000)16; the same for B1 and B1+1; the plain store BS =
+! (BEEF000000000000)16 (16 bits at bit 0).  CYCLES is a model pin.
+! CYCLES 553 since A6 step 2 (581 at step 1).  INJECTIONS, observed
+! 2026-11-30 (StretchCore; each reverted by the inverse patch; the data
+! checks pass under all of them), step 1 -> step 2:
+!   the load stall dropped (only later STORES wait):      472 -> 464
+!   the second word's period dropped:                     545 -> 533
+!   the gate on later store levels dropped:               545 -> 533
+!   step 2's second operand term dropped at removal:        -  -> 521
+!   the model before step 1:                              463
+        SLC, 1000.0
+START   L(BU,16,8), HBEEF
+        ST(BU,16,8), A1+.56
+        L(BU,16,8), HBEEF
+        ST(BU,16,8), A2+.56
+        L(BU,16,8), HBEEF
+        ST(BU,16,8), A3+.56
+        L(BU,16,8), HBEEF
+        ST(BU,16,8), A4+.56
+        L(BU,16,8), HBEEF
+        ST(BU,16,8), B1+.56
+        ST(BU,16,8), BS
+        ST(BU,16,8), B2+.56
+        ST(BU,16,8), BS
+        ST(BU,16,8), B3+.56
+        ST(BU,16,8), BS
+        ST(BU,16,8), B4+.56
+        ST(BU,16,8), BS
+DONE    BEW, $
+        SLC, 1100.0
+HBEEF   DD(BU,64), (16)BEEF000000000000
+A1      DD(BU,64), 0
+        DD(BU,64), 0
+A2      DD(BU,64), 0
+        DD(BU,64), 0
+A3      DD(BU,64), 0
+        DD(BU,64), 0
+A4      DD(BU,64), 0
+        DD(BU,64), 0
+B1      DD(BU,64), 0
+        DD(BU,64), 0
+B2      DD(BU,64), 0
+        DD(BU,64), 0
+B3      DD(BU,64), 0
+        DD(BU,64), 0
+B4      DD(BU,64), 0
+        DD(BU,64), 0
+BS      DD(BU,64), 0
+        END, START
