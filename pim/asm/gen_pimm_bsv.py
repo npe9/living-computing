@@ -57,15 +57,27 @@ def main(argv):
         for name, _typ, tag in ents:
             enc.setdefault(name, (tag, op))
     _stubs, table = pimm_stubs.build(len(kbn.decode(kbn.image())[1]))
-    lines += ['', 'typedef struct { Bit#(AddrBits) addr; Bit#(3) n; Bit#(7) outs; } Stub',
+    # the stub's instruction is one cell or two (words); an f_r_r /
+    # f_r_r_r form (the float built-ins) is numbered by its x field, so
+    # its stubs are found by opcode and x
+    lines += ['', 'typedef struct { Bit#(AddrBits) addr; Bit#(3) n; Bit#(7) outs; Bit#(2) words; } Stub',
               '  deriving (Bits);', '',
-              'function Maybe#(Stub) stubOf(Bit#(16) op);', '  case (op)']
+              'function Maybe#(Stub) stubOf(Bit#(16) op, Bit#(8) x);', '  case (op)']
+    byfn = {}
     for name, e in table.items():
         if name.startswith('$'):
             continue
         outs = sum(1 << k for k, d in enumerate(e['dirs']) if d == 'o')
-        lines.append("    16'h%02x%02x: return tagged Valid Stub { addr: %d, n: %d, outs: 7'h%02x };  // %s"
-                     % (enc[name][0], enc[name][1], e['addr'], len(e['dirs']), outs, name))
+        arm = "Stub { addr: %d, n: %d, outs: 7'h%02x, words: %d };  // %s" % (
+            e['addr'], len(e['dirs']), outs, e['words'], name)
+        if 'fn' in e:
+            byfn.setdefault(enc[name], []).append((e['fn'], arm))
+        else:
+            lines.append("    16'h%02x%02x: return tagged Valid %s" % (enc[name][0], enc[name][1], arm))
+    for (tag, op), arms in byfn.items():
+        lines += ["    16'h%02x%02x: case (x)" % (tag, op)]
+        lines += ["        8'h%02x: return tagged Valid %s" % a for a in sorted(arms)]
+        lines += ['        default: return tagged Invalid;', '      endcase']
     lines += ['    default: return tagged Invalid;', '  endcase', 'endfunction', '',
               '// the merger step (asm/pimm_stubs.py: ours, not a PIM/m instruction)',
               "Bit#(16) op_merge_in = 16'h2200;",

@@ -32,6 +32,9 @@ Code of OURS, in the heap as lockstep_sord.py's:
   body   b(X, Y, R) :- true | b_floating_point_OP(X, Y, Z), R = Z.
          (22:CF fn, 0, 1; {INT, 3 << 24}; get_value 2, 3; proceed)
   bconv  w(X, R) :- true | b_CONV(X, Z), R = Z.
+  bwait  body and bconv with an input a fresh variable, bound after the
+         first run: the built-in waits as a goal of its stub
+         (asm/pimm_stubs.py FLOAT_FORMS, 2026-11-30), woken by the binding
 
 The expected words are IEEE single constants written here by hand, not
 computed by either model.
@@ -51,6 +54,28 @@ with cp and checked with cmp):
   PimmStages.bsv the conversion's cell tag_INTo for tag_FLTo: the
     trace differs at R 2 004b800000 against 304b800000 (toflt's first
     row)
+
+Observed fault injections for the waiting body forms (2026-11-30; each
+into a backup restored with cp and checked with cmp; --reference and
+asm/pimm_stubs.py --check, the lockstep for the Bluespec one):
+  pimm_stubs.py without b_floating_point_multiply's stub: --check FAIL
+    {stubs 117, cells 393}; --reference stops `b_floating_point_multiply:
+    no stub in asm/pimm_stubs.py' (body2, the first multiply)
+  pimm_stubs.py without b_integer_to_floating_point's stub: --check FAIL
+    {stubs 117, cells 394}; --reference stops `b_integer_to_floating_point:
+    no stub in asm/pimm_stubs.py' (btoflt)
+  pimm_stubs.py encode_f, the f_r_r_r stub's third register at << 16
+    for << 24: --check passes (counts and addresses); --reference fails
+    bwait0-3, the result never bound (None for each row)
+  pimm.py opname, a stub's function number ignored: --reference stops
+    `built-in exception: b_floating_point_to_integer of a non-float
+    (0, 16777217)': bwtoflt's woken stub taken as function 0
+  pimm_stubs.py, the float stubs made in the compiler table's order
+    (before merge_in): --check FAIL, stubs moved ($merge_in 256 -> 369,
+    ...); --reference passes (a layout change only)
+  PimmStages.bsv, the f-form operands not shifted (x, y, z for y, z and
+    the next cell): FAIL at part 18 (bwait0), line 31 of its trace,
+    the stub goal's argument M 34236 07e00085ae for 3040400000
 """
 import os
 import sys
@@ -61,7 +86,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=18, lines=4299)
+PINNED = dict(parts=24, lines=5739)   # parts=18, lines=4299 before the bwait parts (2026-11-30)
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 F = lambda h: (pimm.FLT, h)                         # noqa: E731
 KLB, BLT = 0x23, 0x22
@@ -120,7 +145,17 @@ TOFLT = [(I(16777217), F(0x4b800000)), (I(16777219), F(0x4b800002)), (I(-1), F(0
 
 PARTS = (['arith%d' % fn for fn in range(4)] + ['cmp%d' % fn for fn in range(4)]
          + ['toint', 'toflt'] + ['body%d' % fn for fn in range(4)] + ['btoint', 'btoflt']
-         + ['passive', 'active'])
+         + ['passive', 'active'] + ['bwait%d' % fn for fn in range(4)]
+         + ['bwtoint', 'bwtoflt'])
+# The body forms waiting (2026-11-30): an unbound input suspends the
+# built-in as a goal of its stub (asm/pimm_stubs.py FLOAT_FORMS; PIMOS
+# manual e-builtin.tex:18).  Each row runs the body code with X, then Y
+# unbound (bwaitN), or X unbound (bwtoint, bwtoflt): the output is
+# not yet bound after the first run (the goal waits: builtin_waits
+# counted, WAITS), the input is bound and the stub's goal is woken and
+# run, then the output is the result.  Two outputs a row for the
+# arithmetic (one per unbound input), one for a conversion.
+BWAIT = [(F(ONE), F(THREE)), (F(P15), F(P225))]
 # unification by bit pattern (e-syntax.tex:247): (X, Y, R) for the guard
 # X = Y (wait_value; R 1 if it succeeds); a vector given as a list of
 # its elements
@@ -147,7 +182,18 @@ def expect():
     e['btoflt'] = [r for _x, r in TOFLT if r != NO]
     e['passive'] = [I(r) for _x, _y, r in PASSIVE]
     e['active'] = [I(1) for _x in ACTIVE]
+    for fn in range(4):
+        e['bwait%d' % fn] = []
+        for x, y in BWAIT:
+            r = [rr for xx, yy, rr in ARITH if (xx, yy) == (x, y)][0][fn]
+            e['bwait%d' % fn] += [r, r]
+    e['bwtoint'] = [r for _x, r in TOINT if r != NO]
+    e['bwtoflt'] = [r for _x, r in TOFLT if r != NO]
     return {k: [I(NO) if w == NO else w for w in v] for k, v in e.items()}
+
+
+# the stub goals made, each woken once (Machine.builtin_waits)
+WAITS = 4 * 2 * len(BWAIT) + sum(r != NO for _x, r in TOINT) + sum(r != NO for _x, r in TOFLT)
 
 
 def heap_code(s, words, names):
@@ -263,7 +309,55 @@ def script():
                      ['get_value', 'get_integer', 'proceed'])
     for x, y in ACTIVE:
         run_u(code, x, y)
+
+    def late(code, n, given, slot, v):
+        # the goal's arguments: given (slot or constant) per input, the
+        # input in `slot` a fresh variable; the output slot 2.  Run
+        # (the built-in waits: Machine.builtin_waits, checked), bind
+        # the input, run (the stub's goal), out.
+        s.newvar(slot)
+        for k, g in enumerate(given):
+            if g is None:
+                s.arg(k + 1, slot)
+            else:
+                s.argc(k + 1, g)
+        s.newvar(2)
+        s.arg(n, 2)
+        s.spawn(code, n)
+        s.run()
+        s.unifyc(slot, v)
+        s.run()
+        s.out(2)
+    for fn in range(4):
+        s.label('bwait%d' % fn)
+        code = heap_code(s, [(BLT, 0xcf << 24 | fn << 16 | 0 << 8 | 1), I(3 << 24),
+                             GETV(2, 3), PROCEED],
+                         ['b_floating_point_' + FNAMES[fn], 'get_value', 'proceed'])
+        for x, y in BWAIT:
+            late(code, 3, [None, y], 4, x)
+            late(code, 3, [x, None], 4, y)
+    for part, fn, rows, name in (('bwtoint', 0, TOINT, 'b_floating_point_to_integer'),
+                                 ('bwtoflt', 1, TOFLT, 'b_integer_to_floating_point')):
+        s.label(part)
+        code = heap_code(s, [(BLT, 0xce << 24 | fn << 16 | 0 << 8 | 2), GETV(1, 2), PROCEED],
+                         [name, 'get_value', 'proceed'])
+        for x, r in rows:
+            if r != NO:
+                late2(s, code, x)
     return s
+
+
+def late2(s, code, x):
+    # v(X, R) with X a fresh variable: the conversion waits; X bound
+    s.newvar(4)
+    s.arg(1, 4)
+    s.newvar(1)
+    s.arg(2, 1)
+    s.spawn(code, 2)
+    s.run()
+    s.unifyc(4, x)
+    s.run()
+    s.out(1)
 
 
 def check(s, m, parts):
@@ -279,8 +373,11 @@ def check(s, m, parts):
             got = outs.get(k) or []
             diff = [(i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w]
             bad.append((k, diff[:3] or (len(got), len(want))))
-        if 'E fail' in parts[k] or 'E unimp' in parts[k] or 'E susp' in parts[k]:
+        if 'E fail' in parts[k] or 'E unimp' in parts[k] or (
+                'E susp' in parts[k] and not k.startswith('bw')):
             bad.append((k, 'a reduction failed, suspended or was refused'))
+    if m.builtin_waits != WAITS:
+        bad.append(('builtin waits %d, not %d' % (m.builtin_waits, WAITS),))
     if m.nsusp:
         bad.append(('%d goals left waiting' % m.nsusp,))
     return bad
@@ -315,7 +412,8 @@ def main(argv):
           'core (mkPimmFBox), %d parts, %d trace lines identical to the reference model: '
           'add, subtract, multiply, divide, the four comparisons and the two conversions, '
           'guard and body, rounding to nearest even, overflow, x/0, the invalid cases '
-          'failing, subnormal results)' % (s.counts['parts'], s.counts['lines']))
+          'failing, subnormal results; the body forms waiting on an unbound input, %d '
+          'goals of their stubs, woken)' % (s.counts['parts'], s.counts['lines'], WAITS))
     return 0
 
 
