@@ -1516,9 +1516,9 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     residual unchanged; step 1's "9 = check 2 + memory cycle 7" split is
     WITHDRAWN. The 11 equals the VFL decode charge 2·iboxCycles − 1, and
     the store family's ix_int_wbx is left at −2.2, the indexed decode's 2
-    more: a redecode after the internal LAAR release would fit both, but
-    no page says the next decode waits for it, so it is a candidate, not
-    built. The other 18 fetch-only families, the indexed columns and the
+    more: a redecode after the internal LAAR release might fit both
+    (UNTESTED), but no page says the next decode waits for it, so it is a
+    candidate, not built. The other 18 fetch-only families, the indexed columns and the
     INVERT blocks were held out of both fits.
   - Atlas PDF 143-169, step 1 → step 2, the WB XOVR cells of each family
     (n / median / % within 3; only the four wbx columns moved, 3,588
@@ -1562,8 +1562,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     against step 1's run: 387 identical, 1 added (the new deck), 51
     moved, −153 to +379 clocks: the MCP boot/IPL and p.17-19 IOCD
     sections, the C22-6578 and Buchholz App. B programs, the crossing and
-    DF decks, and a few others that fetch a crossing field (the PAU's
-    CHKSSR −126, I-Box 1 WEN/VEN +12, Figure 7 +2, a guessed branch +1).
+    DF decks, and a few others (the PAU's CHKSSR −126, whose
+    CT0110(BU,48),SMANL1+.50 crosses; Figure 7 +2, progressive fields;
+    I-Box 1 WEN/VEN +12 and a guessed branch +1, crossing INFERRED from
+    the gating below, not located in the deck text).
     Cause, by the code's structure: every step-2 change is gated on
     `da2` (a crossing fetch) and the store term only on `storeAddr2`, so
     a section moves only if it fetches or stores a crossing field. MEMREADS
@@ -1590,9 +1592,9 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     much less than L's. No source.
   - `/` (61%): EXTERNL WB XOVR +52 / +14; the divide page atlas_oracle.md
     disowns.
-  - `*+` (63%): WB XOVR −4 (EXTERNL) and −8 (INTERNL) after step 2 (−3 on
-    the mixed median before): the cumulative multiply's crossing is
-    charged the second-operand term the page does not show. Not resolved.
+  - `*+` (63%): WB XOVR, the model SHORT by 4 (EXTERNL) and 8 (INTERNL)
+    after step 2; step 2 made this family worse (−3.04 → −8.04 on the
+    mixed median). Cause not found.
   - Store family ix_int_wbx −2.2 (above), and the no-forwarding pages'
     −3.2 on the to-memory crossing (below).
 - **Not built, and why:**
@@ -1605,7 +1607,15 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     forwarding page prints its no-forwarding twin's figure outside the
     crossing columns, so there is no cell to fit; a model of it would be
     a behaviour change with no timing oracle. Not built.
-  - **p.3-22's 0.9-1.2 µs per I-box store level.** Not attempted.
+  - **The LAAR for every store level.** Only the crossing holds were
+    added. The VFL E-box charges (`eboxClocks`) are fits to the atlas
+    that already contain the one-word store's LAAR queuing, so a LAAR
+    period on every VFL store level would count it twice; and A5 part 4
+    ruled out holding store levels until `laarFreeAt` without a source.
+  - **p.3-22's 0.9-1.2 µs per I-box store level.** Not built: the I-box
+    store columns (ni_ibox, ix_ibox) already meet the rule (93% within 3,
+    median −0.00; "Measured first" above), so there is no residual left
+    to fit it against.
   - **A5 part 4 "what is left" item 2, the termination's rule-of-arms
     hold.** Not measured here; it is still open, against the same WB
     XOVR columns.

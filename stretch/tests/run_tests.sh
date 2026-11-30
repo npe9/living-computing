@@ -5383,7 +5383,7 @@ run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole op
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 377 again, memreads unchanged.
 # RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 557 -> 661 (step 1) -> 697 (step 2).
-# Cause: its fields crossing into the indicators and word 7.  Step 1: the second store level's LAAR period and
+# Cause: M+(BU,48,8),10.40 and the like cross word boundaries.  Step 1: the second store level's LAAR period and
 # the in-order load hold behind it (StretchStoreTiming, laarRetire);
 # step 2: the second operand word fetched ahead and xoverFetchClocks,
 # with the store term refitted.  Every value check unchanged.
@@ -5413,7 +5413,7 @@ run "VFL crossing into the indicators and the connective counts (printed pp.37, 
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 292 again, memreads unchanged.
 # RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 405 -> 437 (step 1) -> 446 (step 2).
-# Cause: its fields crossing into word 7.  Step 1: the second store level's LAAR period and
+# Cause: ST(BU,64,8),6.40 crosses into word 7.  Step 1: the second store level's LAAR period and
 # the in-order load hold behind it (StretchStoreTiming, laarRetire);
 # step 2: the second operand word fetched ahead and xoverFetchClocks,
 # with the store term refitted.  Every value check unchanged.
@@ -5453,7 +5453,7 @@ run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
 # RE-PINNED 2026-11-30 (fidelity_plan.md A6): CYCLES 1497 -> 1497 (step 1) -> 1501 (step 2).
-# Cause: its crossing field.  Step 1: the second store level's LAAR period and
+# Cause: a crossing field (INFERRED from the gating on da2 / storeAddr2).  Step 1: the second store level's LAAR period and
 # the in-order load hold behind it (StretchStoreTiming, laarRetire);
 # step 2: the second operand word fetched ahead and xoverFetchClocks,
 # with the store term refitted.  Every value check unchanged.
