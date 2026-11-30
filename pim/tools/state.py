@@ -48,11 +48,12 @@ PU_OPEN = [
 PSI_README = os.path.join(PIM, 'psi', 'README.md')
 MENDELS_SECTION = "**The create step's drives"
 MENDELS_NEXT = [
-    ('standard_output_file', 'next: the fixed net (port p1, state s1) is drawn (docs/simpos/screens/'
-     'mendels_net.png); the drives\' one loud stop left is standard_output_file:create/3, MENDELS'
-     ' writing a file (psi/README.md "The marker stop and after")'),
-    ('polls', 'drive gaps, ranked (100 seeds): standard_output_file:create/3 (3); the rest wait'
-     ' for input or polls for a place; gett/2 failures are named in the signature'),
+    ('standard_output_file', 'next: MENDELS writes files (standard_output_file stood in, the PSI\'s'
+     ' store; GARNET writes TEMP>$current.med); the drives\' loud stops left are espc refusals'
+     ' (psi/README.md "MENDELS writes a file"), owner decisions'),
+    ('polls', 'drive gaps, ranked (100 seeds): draw_graphics setting_refresh/2 (2; divide_with_remainder/4'
+     ' unwitnessed, a float in a head), object_mdl write_mdl/1 (1; `==` on an unbound variable); the rest'
+     ' wait for input or polls for a place'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
      ' psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl'),

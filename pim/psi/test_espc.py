@@ -1391,7 +1391,9 @@ class Standins(unittest.TestCase):
             'simpos##standard_editor',
             'simpos##standard_input_file',
             'simpos##standard_io_buffer',   # MENDELS (2026-11-27)
-            'simpos##standard_io_window', 'simpos##status_band',
+            'simpos##standard_io_window',
+            'simpos##standard_output_file',  # MENDELS writes a file (2026-11-30)
+            'simpos##status_band',
             'simpos##stream', 'simpos##string', 'simpos##symbolizer',
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
