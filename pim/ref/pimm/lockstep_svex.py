@@ -49,7 +49,31 @@ Pe 0, the position, Mod ipl_module's module object, Offs the
 set_vector_element instruction's distance from it, ArgV {V, I, 77,
 Old, V1} with Old and V1 unbound, and D unbound after.
 
-INJECTIONS
+Observed fault injections into the Bluespec, 2026-11-30, one at a
+time (backup cp, restore cp, cmp), `run_pimm_lockstep.sh svex`, the
+first difference (part, line of its trace).  All twelve caught:
+  illegal_input 2 at position 1             part 0, line 606 (Pos 1 for 2)
+  out_of_bounds negative as illegal_input   part 4, line 230 (kind 0 for 2)
+  out_of_bounds past the end as ill._input  part 5, line 230
+  past a long vector's end refused (as before)  part 6, line 222 (E unimp)
+  illegal_input 1 at position 2             part 1, line 600
+  {} not illegal_input (falls to oob)       part 2, line 600 (kind 2 for 0)
+  V checked before I                        part 3, line 600 (Pos 1 for 2)
+  Offs one on                               part 0, line 608 (467 for 466)
+  Old not fresh in ArgV (New there)         part 0, line 594
+  Old and V1 to the output registers swapped  part 0, line 619 (R 0)
+  Info tagged as three slots (PimmShBox)    part 0, line 612
+  tag bit 1 << kind, not 16 + kind          part 0, line 596 (E unimp: no
+                                            shoen accepts it)
+All are trace mismatches, met before check() runs.
+
+Not run: a built-in resumed from its stub (both models refuse it; the
+reference raises, so no lockstep part can hold it); an exception no
+shoen accepts (refused on both); a Mod/Offs lookup from code with no
+module before it (bench code in the heap); the IPL image's handling of
+the five-slot out_of_bounds (it fails, above); PIMOS's own
+excpt_tbl.kl1 (not in the IPL image); the IFS sweep's p_chal_gdcc3 row
+(the sweep is model-only, ifs_sweep.py)
 """
 import os
 import sys
