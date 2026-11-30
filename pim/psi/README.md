@@ -6854,6 +6854,62 @@ tools/injections/mendels_marker.json`):
 | polygon_removed | test_or |
 | paint_not_drawn | test_or |
 
+**MENDELS writes a file (2026-11-30).** The owner's decision ("go"):
+standard_output_file stood in, writing into the PSI's simulated file
+store (psi/simpos_fs.py's tree, the one the FEP bridge serves; ref/pimm
+untouched).  No held archive defines the class (every IFS archive
+searched; morphana's `_simpos/` has only a Unix `#standard_out`).
+
+- psi/standin/standard_output_file.esp (attributes only) and kl0 models
+  in psi/simpos_files.py, each with its LABELS entry: create/3 (a
+  pathname string: absolute, `alias:name` or a bare name; a NEW
+  binary_file, the next version of the name, INFERENCE TR-524 PDF p9; a
+  missing parent FAILS, INFERENCE from the callers' next clauses,
+  med_util.esp:117-124, tsl_input.esp:1144-1153), putl/2 and putl/1
+  (newline 0x000a, INFERENCE as standard_io_buffer putl/2), putt/2 and
+  close_output/1 (the text becomes the file's contents on close,
+  INFERENCE window.md :1663; bodies OURS).  Callers: interf.esp:31-40,
+  med_util.esp:117-136, tsl_input.esp:1147, cpro_sys.esp:159.
+- putt/2's text (simpos_files.unparse) is KNOWN-PLAINTEXT: the held
+  mendels/example1-3.med, which MENDELS's own save_file/7
+  (med_remake.esp:411-418, `:putt(File, SaveData)`, `:putt(File, '.')`)
+  wrote, are reproduced byte for byte from their read terms: no spaces,
+  the comma term bare at the top and bracketed as a list element, the
+  `.` bare.  Other atoms quoted, `-N`, `_`: OURS.  standard_io_buffer
+  putt/2 (mendels_simpos.py) is NOT changed to it (open item).
+
+What GARNET writes (test_mendels_drive.py GARNET_FILES):
+`>sys>user>MENDELuser>TEMP>$current.med.1`, 28 bytes (14 codes),
+`[],[""],[],[].` (an empty net; the same shape as example3.med).  It
+then stops at bind_win.esp's `:setting_refresh(#draw_graphics, ..)`,
+which espc refuses (draw_graph.esp: divide_with_remainder/4 has no
+witnessed opcode; a float in a clause head).
+
+Ranked gaps (census, 100 seeds, 8 actions, --shrink, after the above):
+setting_refresh/2 (2 seeds, GARNET), object_mdl write_mdl/1 (1 seed, 75:
+espc refuses `FreeMethL == []` with FreeMethL never bound, object_mdl.esp
+:88, a slip in the held source; write_mdl/1 writes the .mdl through
+cpro_sys tell/2, a standard_output_file); every other seed waits for
+input or polls for a place.  Both need an owner decision on espc (an
+unwitnessed opcode, as `=\=`; `==` on an unbound variable), not a
+stand-in.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_output_file.json`):
+
+| injection | failed |
+|---|---|
+| create_not_stood_in | test_garnet, test_models_labelled, test_output_file |
+| create_same_version | test_output_file |
+| create_missing_parent_refuses | test_output_file |
+| putl_no_newline | test_output_file |
+| putl1_writes_nothing | test_output_file |
+| putt_ascii_codes | test_garnet, test_output_file |
+| putt_comma_always_bracketed | test_garnet, test_output_file, test_putt_known_plaintext |
+| putt_comma_never_bracketed | test_output_file, test_putt_known_plaintext |
+| putt_symbol_atom_quoted | test_garnet, test_output_file |
+| close_writes_nothing | test_garnet, test_output_file |
+
 ## The window framebuffer layer (`winfb.py`, 2026-11-25)
 
 `winfb.py` is the Python device layer under the planned SIMPOS window
