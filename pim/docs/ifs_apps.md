@@ -652,8 +652,9 @@ What each is:
   record's PIM/m shape (a slot holds the record, not VPIM's one per
   processor: `converter.kl1` 18-27) and its sizes (`device.kl1`
   `case(mpsi,pimm)`: message_handling_time 2, gevc measured) are
-  INFERENCE for the PIM/m firmware; nothing is measured (OURS: the
-  records come back as given). The first run met the size: VPIM's
+  INFERENCE for the PIM/m firmware; nothing is measured (OURS; until
+  2026-11-30 the records came back as given, since then they are
+  installed as VPIM's firmware installs them, below). The first run met the size: VPIM's
   bound for message_handling_time is 4, PIM/m's profiler asks 2
   (refused, then mended). p_chal then STOPS at the FEP: rmonitor's
   meter opens a string I/O of the PSI program
@@ -738,10 +739,16 @@ What each is:
   `Gc[Idx-1]` as the stop time; `gc/4` needs `Idx >= 7`; `idle/4`
   likewise reads `S[Idx]` as the stop): INFERENCE that PIM/m's
   firmware moved the index past the pair it writes at termination,
-  which VPIM's does not. **For the owner:** model that (PIM/m's
-  terminate moves the index by 2 for local_gc and by 1 for idle,
-  INFERENCE from PIMOS's reader) and see p_chal's next stop; or keep
-  VPIM's rule and p_chal's stop here. (2) The model reports `set_vector_element`'s exception
+  which VPIM's does not. PIMOS's own comments say so too
+  (`merge_data3`, 194-199: "Index indicates time of stop", the stop
+  read at the index; `merge_data4`, 242-246: the stop time and heap
+  top read at Idx-1 and Idx): where the index points at read time is
+  PIM/m's reader's, the same kind of evidence as the 5-slot
+  out_of_bounds form; that terminate is what moves it is INFERENCE.
+  **Recommended to the owner:** PIM/m's terminate moves the index past
+  the pair it writes (by 2 for local_gc, by 1 for idle), INFERENCE from
+  PIMOS's reader; p_chal's stop after that is unknown. The other way:
+  keep VPIM's rule and p_chal's stop here. (2) The model reports `set_vector_element`'s exception
   (pimm.py `Machine.builtin_exception`): the kinds and their order
   HELD-SOURCE from VPIM (`klb_body_blt_struct.psl.c` 487-640: Position
   not an integer, illegal_input; negative or past the end,

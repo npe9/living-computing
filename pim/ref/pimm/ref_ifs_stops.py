@@ -155,7 +155,8 @@ this script run on it, the copy restored from a backup and cmp'd,
     relocated as an integer code        an instruction` (the vector's
     (the old rule)                      address taken for the code), each
                                         model (2 lines)
-processor_profile (2026-11-30, after the slot sizes of PIM/m, the same way, by a script that restores
+processor_profile (2026-11-30, after the slot sizes of PIM/m and BEFORE the records were
+installed as VPIM's firmware installs them: re-run counts below; the same way, by a script that restores
 each file from a backup and cmp's it; the failures listed are all):
   i_processor_profile not there (the    every p part refused, `processor_
     sweep's stop)                       profile at ..`, each model (28
