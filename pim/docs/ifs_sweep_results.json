@@ -1027,7 +1027,7 @@
 "errors": [
 "Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex)"
 ],
-"instructions": 33103607,
+"instructions": 33104046,
 "loads": [
 [
 ">sys>user>ksatoh>gdcc>shell.sav",
@@ -1043,7 +1043,7 @@
 ]
 ],
 "name": "p_chal",
-"stop": "refused: built-in exception: string index -1",
+"stop": "refused: built-in exception: string index 6",
 "typed": [
 "setenv task:package=work",
 "take(\"shell.com\")",

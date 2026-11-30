@@ -222,15 +222,19 @@ Ordered:
    float wait (mmi, mssd; an owner decision on stubs, `ifs_apps.md` §9),
    rodin+alt's heap limit, h907_nseq+alt's shell syntax error. robot and
    p_chal are rows since 2026-11-30 (robot BUDGET; p_chal a v2.5 program
-   on the held GDCC v3.0, stops at `processor_profile` and, in its
-   second try, at `set_vector_element`'s exception: `ifs_apps.md` §4).
+   on the held GDCC v3.0, stops in PIMOS's profiler converter, `gc/4`,
+   since its records are installed as VPIM's firmware does (2026-11-30;
+   an owner decision on the index rule, `ifs_apps.md` §4); its second
+   try p_chal_gdcc3, a 16-PE query, is a deferred multi-PE row, owner
+   2026-11-30).
 2. **The 27 undetermined**, after E1.
 3. **MGTP's reduction count** (21,497 vs the manual's 18,759; R9's open
    item): the first candidate for RUNS-MATCHES.
 4. **The documented results** where one is printed: mgtp_n, H9-07
    (`Number of Failed Branches = 43782`), multialign_run (`Count = 33`),
    aya (`2 3 5 7 11 13 17 19`), gdcc (`Y = -X + 1`).
-5. **The multi-PE four** as placed (E6, deferred).
+5. **The multi-PE rows** as placed (E6, deferred; `ifs_apps.md` §9,
+   p_chal_gdcc3 among them since 2026-11-30).
 
 GDCC's dependants, robot (No.16) and p_chal (No.17), follow gdcc's
 query. pax (No.39) needs its ESP DCG translator (§3). helic2 (No.54) is
