@@ -843,7 +843,8 @@ module mkStretchCore(StretchCore);
                      && clk < laarFreeAt;
   Bool headReady   = la.count() != 0 && ebox.unitsTerminated() && !ebox.busy() && !intWait && !lftWait
                      && !la.headLevel().ibox              // rl_store_retire's
-                     && (!isValid(la.headLevel().da) || isValid(la.headLevel().data));
+                     && (!isValid(la.headLevel().da) || isValid(la.headLevel().data))
+                     && (!isValid(la.headLevel().da2) || isValid(la.headLevel().data2));
   Bool armRemoveBase = !armRecover && !busyXfer && !isValid(pendingIdxWrite)
                        && !resumeReady && headReady;
 
@@ -1234,7 +1235,7 @@ module mkStretchCore(StretchCore);
   function Action holdStoreInLevel(HWordAddr pc, InstrLen len, DecodedInstr d, WordAddr w) =
     action
       la.load(LaLevel{valid: True, kind: LaStore, ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
-                      data: tagged Invalid, fetchIssued: False, waitFor: tagged Invalid,
+                      data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
                       branch: False, target: 0, storeAddr: tagged Valid w,
                       storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
       st.captureStore(la.tail(), w);
@@ -2033,6 +2034,8 @@ module mkStretchCore(StretchCore);
                      pc, boxK, ebudget);
           ebn = (boxK >= ebudget) ? 0 : ebudget - boxK;
         end
+        // + the second operand level of a crossing field (A6 step 2)
+        ebn = ebn + xoverFetchClocks(la.headLevel().da2);
         laarRetire(la.headLevel(), ebn);
         noteRetired(la.headLevel(), o);
         la.retireHead();
@@ -2076,6 +2079,7 @@ module mkStretchCore(StretchCore);
     Vector#(NPrefetch, Word64) pf = replicate(0);
     Bit#(2) cnt = 0;
     if (h.data matches tagged Valid .d) begin pf[0] = d; cnt = 1; end
+    if (h.data2 matches tagged Valid .d2) begin pf[1] = d2; cnt = 2; end
     // THE INSTRUCTION AS THE LEVEL CARRIES IT: the indexing the I-box
     // did when the level was loaded, not a second indexing against the
     // registers as they are now (LaCarry, StretchTypes; Buchholz §15.3).
@@ -2113,7 +2117,9 @@ module mkStretchCore(StretchCore);
       if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
       if (o.xmitStart matches tagged Valid .xs &&& xs.swap)
         $display("StretchCore: SWAP started at half-word %0d, %0d words", h.pc, xs.remaining);
-      ebn = eboxClocks(h.di);
+      // + the second operand level of a crossing field (A6 step 2,
+      // StretchStoreTiming's xoverFetchClocks)
+      ebn = eboxClocks(h.di) + xoverFetchClocks(h.da2);
       charged = True;
       laarRetire(h, ebn);
       noteRetired(h, o);
@@ -2352,6 +2358,19 @@ module mkStretchCore(StretchCore);
         Maybe#(WordAddr) da = tagged Invalid;
         if (fetchesOperand(di) && !prep.completesWithoutFetch)
           da = prep.operandAddr;
+        // >>> A CROSSING FIELD'S SECOND WORD IS FETCHED AHEAD TOO, 2026-11-30
+        // (fidelity_plan.md A6 step 2). <<<  Table A-2's note (printed
+        // A-12, PDF 71): "if opnd crosses over full word boundary, the no.
+        // of LA opnd and/or store levels is doubled" -- the second word is
+        // an operand level of its own, fetched by look-ahead like the
+        // first, not read by the E-box when the level is removed.  `da2`
+        // is that word; StretchLookAhead fetches it after the first, the
+        // head waits for both (headReady), and rl_au_remove hands both to
+        // the E-box (prefetch slots 0 and 1, the order vflFetchOperand and
+        // vflRmwNextRead read them in).  Its time is xoverFetchClocks
+        // (StretchStoreTiming).
+        Maybe#(WordAddr) da2 = tagged Invalid;
+        if (da matches tagged Valid .a0 &&& prep.crosses) da2 = tagged Valid (a0 + 1);
         // THE ONE LAAR (StretchIBox's laarInternal note): a level that
         // stores, or fetches an internal register, is not loaded while
         // another holds it or its last store is not yet accepted.
@@ -2432,7 +2451,11 @@ module mkStretchCore(StretchCore);
               Bit#(2) pos = la.tail() - 1 - fromInteger(i);
               Bool hz = nl[pos].valid
                         && (levelStores(nl[pos], a)
-                            || eboxRegister(a));
+                            || eboxRegister(a)
+                            // and the second word of a crossing field
+                            // (da2), fetched ahead since A6 step 2:
+                            // decks/vfl_cross_fetch_second_word.strap
+                            || (isValid(da2) && (levelStores(nl[pos], a + 1) || eboxRegister(a + 1))));
               if (!wfound && hz) begin wf = tagged Valid pos; wfound = True; end
             end
           end
@@ -2447,7 +2470,7 @@ module mkStretchCore(StretchCore);
           LaKind lkind = Whole;
           if (lparts matches tagged Valid .lp &&& lp.n == 1) lkind = lp.kinds[0];
           la.load(LaLevel{valid: True, kind: lkind, ibox: False, di: di, pc: pc, len: len, da: da,
-                          data: tagged Invalid, fetchIssued: False, waitFor: wf,
+                          data: tagged Invalid, fetchIssued: False, da2: da2, data2: tagged Invalid, fetch2Issued: False, waitFor: wf,
                           branch: False, target: 0, storeAddr: prep.storeAddr,
                           storeAddr2: prep.storeAddr2, carry: carry});
           ixRec[la.tail()] <= IxRecov{x: st.snapshotIndex(), ind: st.readIndicators(), adv: advSeq, sto: storeSeq, oth: otherSeq};
@@ -2476,7 +2499,7 @@ module mkStretchCore(StretchCore);
       // through path. One guess at a time.
       if (!guessPending && la.count() < 4 && !progressivePending) begin
         la.load(LaLevel{valid: True, kind: Whole, ibox: False, di: di, pc: pc, len: len, da: tagged Invalid,
-                        data: tagged Invalid, fetchIssued: False, waitFor: tagged Invalid,
+                        data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
                         branch: True, target: effAddr19(st, bi.addr, {3'b0, bi.idx}),
                         storeAddr: tagged Invalid, storeAddr2: tagged Invalid,
                         carry: LaCarry{addr: 0, lbo: 0}});

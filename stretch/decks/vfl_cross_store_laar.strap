@@ -27,11 +27,13 @@
 ! CHECKS.  The data (hand-derived above): A1 = (BE)16, A1+1 =
 ! (EF00000000000000)16; the same for B1 and B1+1; the plain store BS =
 ! (BEEF000000000000)16 (16 bits at bit 0).  CYCLES is a model pin.
-! CYCLES 581.  INJECTIONS, observed 2026-11-30 (StretchCore; each
-! reverted by the inverse patch; the data checks pass under all of them):
-!   the load stall dropped (only later STORES wait):      472
-!   the second word's period dropped:                     545
-!   the gate on later store levels dropped:               545
+! CYCLES 553 since A6 step 2 (581 at step 1).  INJECTIONS, observed
+! 2026-11-30 (StretchCore; each reverted by the inverse patch; the data
+! checks pass under all of them), step 1 -> step 2:
+!   the load stall dropped (only later STORES wait):      472 -> 464
+!   the second word's period dropped:                     545 -> 533
+!   the gate on later store levels dropped:               545 -> 533
+!   step 2's second operand term dropped at removal:        -  -> 521
 !   the model before step 1:                              463
         SLC, 1000.0
 START   L(BU,16,8), HBEEF
