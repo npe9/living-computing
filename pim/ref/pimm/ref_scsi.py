@@ -503,6 +503,22 @@ def jis_table():
             bad.append(('126',))
     except fepm.FepError as e:
         bad.append(('126', str(e)))
+    # 124 set_position(X, Y) then 120 set_size, GDCC's window placed at
+    # (0, 0) and sized by the mouse (2026-11-30): {Id, 1} each, the
+    # position kept; a 124 without its Y refused
+    try:
+        if f.request(34, [fepm.SET_POSITION, 0, 0]) != [fepm.NORMAL] \
+                or f.request(34, [fepm.SET_SIZE]) != [fepm.NORMAL] or f.placed != {34: (0, 0)}:
+            bad.append(('124 120',))
+    except (fepm.FepError, AttributeError) as e:
+        bad.append(('124 120', str(e)))
+    try:
+        f.request(34, [fepm.SET_POSITION, 0])
+        bad.append(('124 of one argument answered',))
+    except fepm.FepError:
+        pass
+    except Exception as e:      # noqa: BLE001 (an injection's crash, reported)
+        bad.append(('124 of one argument', type(e).__name__))
     return bad
 
 

@@ -972,6 +972,15 @@ are in PIMOS's source (§3), not in `pimfep.ptf`.
 - 60: one reply `[1]`; no 903 (§6.6, with its one INFERENCE). 70: no reply; a pending timer, `io`
   or `getl` on that device is answered `[6]`. 80: `[11]`.
 - No 900-903 ever.
+- (2026-11-30, the IFS sweep's GDCC window, `gdcc:go(at(0,0),mouse,..)`)
+  124 `{W, 124, X, Y}` and 120 `{W, 120}`: `[1]` each, at once.
+  PIMOS reads the status alone (`bios/fep_module/win_dvc.kl1`:334-344:
+  no position or size comes back). The PSI's handlers,
+  `pimos_window_editor set_position/5` and `set_size/3` (§6.2), are not
+  decoded: `{Id, 1}` as §6.8 reads it for the class, INFERENCE (as for
+  126). With no mouse the size is not asked of anyone (OURS); the
+  position is kept (`Fep.placed`). Checked by `ref/pimm/ref_scsi.py`
+  `jis_table`. The Bluespec FEP emulator does not serve them.
 
 In rows U6-U10 the second column is now the result and the third what
 stays open (2026-11-24).
