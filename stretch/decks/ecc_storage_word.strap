@@ -19,9 +19,11 @@
 !   directly from the nonidentifiable check (NIDC) trigger in the I
 !   unit", item b "A conditional uncorrectable error (refer to table
 !   3.7.2)"; Table 3.7.2, printed 7-6 (PDF 210, read in the image): its
-!   first column ANDs "TMTD + TMTI + SWPD + SWPI" (TRANSMIT and SWAP,
-!   direct or immediate) with UNCORR ERROR -- so an uncorrectable word
-!   met by TRANSMIT sets MK.  Table 3.7.7 (printed 7-11, PDF 215), the
+!   first column ANDs four rows, "TMTD + TMTI + SWPD + SWPI", "LDX3 E",
+!   "EMF3 M" and "UNCORR ERROR".  OUR READING (inferred): the first row
+!   is TRANSMIT and SWAP, direct or immediate, and LDX3 E / EMF3 M the
+!   step at which TRANSMIT's data word is checked -- so an
+!   uncorrectable word met by TRANSMIT sets MK.  Table 3.7.7 (printed 7-11, PDF 215), the
 !   IDC -> IJ route, has no TRANSMIT row.  The double error is therefore
 !   met by TRANSMIT here: the one CPU path whose indicator the pages
 !   settle.
@@ -43,12 +45,16 @@
 !                                       position 0's: a checker that took
 !                                       it for a single error would invert
 !                                       a third bit and report it fixed
-!   and the instruction word holding the first T (position 20): an
-!   instruction fetch passes the same checker (Perf. Char. Vol. 1
-!   printed p.3-19, PDF 37, "Instruction word error check").
+!   and word 1287, the instruction word that holds the first T at
+!   1287.32 (position 20, which lies in its OTHER half, the LX $X1
+!   at 1287.0): an instruction fetch passes the same checker
+!   (Perf. Char. Vol. 1 printed p.3-19, PDF 37, "Instruction word
+!   error check").
 ! Three paths read them: a VFL LOAD (an E-box operand through the
-! look-ahead), TRANSMIT (an I-box data fetch through 1Y/2Y), and the
-! instruction fetch itself.
+! look-ahead), TRANSMIT (an I-box data fetch; R23-9732 names 1Y/2Y, but
+! in this model its words were OBSERVED to arrive on MBCU channel 0 --
+! the model's channel numbering, not IBM's), and the instruction fetch
+! itself.
 !
 ! THE PROGRAM TELLS NOTHING OF A CORRECTED ERROR, so the single-error
 ! half is checked by the RESULT words (each copied word equals the word

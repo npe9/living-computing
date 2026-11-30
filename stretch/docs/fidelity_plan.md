@@ -1744,15 +1744,23 @@ the indicator set, and a double-bit error detected.
       made". Ref. Manual printed p.128 (PDF 131) says the same of the
       exchange. **So the plan's exit, "the indicator set", has no source
       for a single error.** The machine "recorded [it] on a maintenance
-      output device" (Buchholz §14.5; Bloch 1959). The model stands in
+      output device" (Buchholz §14.5, printed p.216, PDF 241). The
+      model stands in
       for that device with an `ECC CORRECTED` console line and a count
       (OURS), which gen_tb's `ECCCOR=` pins.
     - **A double error sets MK.** R23-9695 printed p.43 says "results in
       the setting of the machine check indicator". R23-9732 printed 7-1
       (PDF 205) says MK is set from NIDC, item b, "A conditional
-      uncorrectable error (refer to table 3.7.2)". Table 3.7.2 (printed
-      7-6, PDF 210) ANDs TMTD/TMTI/SWPD/SWPI with UNCORR ERROR. So
-      TRANSMIT is the path the pages settle, and the deck uses it.
+      uncorrectable error (refer to table 3.7.2)".
+    - Table 3.7.2 (printed 7-6, PDF 210), first column, ANDs four
+      rows: "TMTD + TMTI + SWPD + SWPI", "LDX3 E", "EMF3 M" and
+      "UNCORR ERROR".
+    - Our reading, labelled: TMTD/TMTI/SWPD/SWPI are TRANSMIT and SWAP,
+      direct and immediate. LDX3 E / EMF3 M is the step at which
+      TRANSMIT's data word is checked. Table 3.7.7 (the IJ route) has
+      no TRANSMIT row.
+    - So TRANSMIT is the path the pages come closest to settling, and
+      the deck uses it.
   - Model:
     - `bsv/StretchEcc.bsv`: `eccGen` and `eccCheck`, pure functions.
     - `StretchMemory.bsv`: a unit holds 72 bits. The MBCU generates the
@@ -1764,6 +1772,19 @@ the indicator set, and a double-bit error detected.
       checker is downstream (Blosk printed pp.15-16, PDF 17-18).
     - `StretchStorage.commitIndicators` ORs MK on. No change to
       StretchCore or StretchExecute.
+    - The check is `eccCheck` applied to each unit's output inside
+      `route`: six copies of a combinational function, not one shared
+      I-checker box with request/response methods. A shared box is what
+      the conflicts (below) would need.
+    - Channels observed in the deck run: TRANSMIT's data words came on
+      channel 0 (the operand channel), not through 1Y/2Y. The LOADs'
+      channel was not printed. The instruction-word fault is in word
+      1287 position 20, which is the LX half of that word (the T
+      starts at 1287.32).
+    - Board cost, inferred and not measured: a unit packs as one
+      DP16KD per data bit (`fpga_feasibility.md`, 64 per unit), so 72
+      bits make 72 per unit, 432 for six units against 384 before (208
+      on the 85F).
   - Power-on (OURS): Bluesim's BRAM powers on to 'hAA... in all 72 bits
     (measured). That pattern is not a codeword, so the stored check byte
     is XORed with a constant that makes it one.
@@ -1771,6 +1792,10 @@ the indicator set, and a double-bit error detected.
       before, and they are clean.
     - A synthesized core powers on at zero instead, and needs the
       constant recomputed (`eccPowerOnBias`).
+    - The constant is load-bearing. With it zeroed (injection,
+      2026-11-30) the deck saw an unplanted uncorrectable word at 1295,
+      a channel-1 read one word past PASS, and failed on `ECCUNC` 2
+      against 1.
   - Test hook (OURS): `StretchStorage.writeWordFault`, which gen_tb
     calls for `ECCFLIP=WORD:P,...`. It plants a word with the named
     72-bit positions inverted after its check bits are generated.
@@ -1852,7 +1877,9 @@ goes as far as the pages specify, as testbench-visible controls.
 
 **A13. The rest of the interrupt and execute rules** (rows §1a had no
 milestone for, found by the 2026-11-24 refresh; Ref. Manual pp.43-51):
-- MK, IK, IJ and EK are defined and never set, and CBJ is never set.
+- IK, IJ and EK are defined and never set, and CBJ is never set. (MK is
+  set since A10, 2026-11-30, by an uncorrectable storage word. No deck
+  takes an MK interruption with the system enabled.)
 - An E-box-class instruction at the interruption address (p.49, "may be
   of any type"; `rl_prepare` says it is unbuilt).
 - p.50's two disabled-state exceptions.

@@ -2717,6 +2717,10 @@ run "COMPLETES WITHOUT FETCH: DF suppression, VFL/connective/FP (printed p.45 it
 #   C0 covers 0-31, not 0-32 (eccC0Covers)
 #     -> R33 0x5A5A5A5A65A5A5A5 (position 32 inverted too) (1 TEST(S)
 #        FAILED)
+#   no power-on bias (eccPowerOnBias = 0, StretchMemory.bsv), so a word
+#   never written reads as Bluesim's 'hAA.. pattern, not a codeword
+#     -> ECCUNC 2, want 1: an unplanted UNCORRECTABLE at word 1295 (a
+#        channel-1 read one word past PASS, 1294) (1 TEST(S) FAILED)
 run "ECC: SINGLE ERRORS CORRECTED, A DOUBLE ERROR SETS MK (R23-9695 p.43)" ./run_program.sh ../decks/ecc_storage_word.strap StretchEccWordTb \
     "PC=2588" \
     "ECCFLIP=1152:0" "ECCFLIP=1153:32" "ECCFLIP=1154:66" "ECCFLIP=1155:71" \
