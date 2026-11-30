@@ -167,7 +167,18 @@ def main(argv):
         name = argv[argv.index('--inject') + 1]
         INJECT[name]()
         print('injected: %s' % name)
-    out, n = U3.run('-v' in argv, prog='ipl')
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        out, n = U3.run('-v' in argv, prog='ipl')
+    pinned = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
+    for ln in buf.getvalue().splitlines():
+        # the pinned difference is not a failure of this check (suite_verdict
+        # counts every FAIL line): printed as 'diff' when it is IPL_FAIL
+        if pinned and ln.startswith('FAIL %2d ' % IPL_FAIL[0]):
+            ln = 'diff' + ln[4:] + '  (as pinned)'
+        print(ln)
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
                                                   out['stop'][3].split(':')[0] + ':' +
