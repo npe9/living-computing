@@ -1,0 +1,53 @@
+{
+ "about": "psi/test_espc.py EqualBuiltin's header and psi/README.md \"The graphic editor's create\": equal/2 compiled as `==` (espc.COMPARE_BUILTINS), OBSERVED 2026-11-28, test_espc.py and test_mendels.py run whole for each; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_espc.py",
+  "psi/test_mendels.py"
+ ],
+ "injections": [
+  {
+   "name": "equal_as_not_identical",
+   "file": "psi/espc.py",
+   "old": "COMPARE_BUILTINS = {('equal', 2): '=='}",
+   "new": "COMPARE_BUILTINS = {('equal', 2): '\\\\=='}",
+   "expect": [
+    "test_cells",
+    "test_compare_name",
+    "test_on_kl0"
+   ]
+  },
+  {
+   "name": "equal_operands_swapped",
+   "file": "psi/espc.py",
+   "old": "            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,",
+   "new": "            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=r, right=l,",
+   "expect": [
+    "test_cells"
+   ]
+  },
+  {
+   "name": "equal_as_unify",
+   "file": "psi/espc.py",
+   "old": "            return [Goal('compare', op=COMPARE_BUILTINS[(f, len(args))], left=l, right=r,\n                         vars=self.vcount([l, r]))]",
+   "new": "            return [Goal('unify', left=l, right=r, vars=self.vcount([l, r]))]",
+   "expect": [
+    "test_cells",
+    "test_on_kl0"
+   ]
+  },
+  {
+   "name": "equal_removed",
+   "file": "psi/espc.py",
+   "old": "COMPARE_BUILTINS = {('equal', 2): '=='}",
+   "new": "COMPARE_BUILTINS = {}",
+   "expect": [
+    "test_cells",
+    "test_compare_name",
+    "test_kappa2",
+    "test_on_kl0",
+    "test_package",
+    "test_replay"
+   ]
+  }
+ ]
+}

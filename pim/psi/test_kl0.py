@@ -339,8 +339,9 @@ class Table(unittest.TestCase):
         # PLAINTEXT on paragraph p_wshell.esp:181 and p_tgraph.esp:46-47,
         # 2026-11-27), 165 before MENDELS's pmi 30 get_vector_0
         # (KNOWN-PLAINTEXT on utter sancho1.esp:60 and kappa2
-        # BCMLOGSEQ.ESP:541, 2026-11-28)
-        self.assertEqual(len(rows), 166)
+        # BCMLOGSEQ.ESP:541, 2026-11-28), 166 before blt 14 atomic
+        # (KNOWN-PLAINTEXT on kappa2 pb/hash.esp:145, 2026-11-28)
+        self.assertEqual(len(rows), 167)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

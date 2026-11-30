@@ -957,6 +957,35 @@ From the sweep, not from the documentation alone:
      clicks the Top Menu, PIMOS is played from the tape (or run itself
      with `--pimos PROMPT.pkl`), and the clicks take the scripted pick's
      path.
+   - **Create step (2026-11-28): equal/2, and the graphic editor's
+     `create`.** espc compiles equal/2 as `==` (blt 62): PRINTED, the ESP
+     manual's macro table (program-e.tex:7161, `X == Y` generates
+     `equal(X,Y)`); KNOWN-PLAINTEXT, kappa2's kappaMDM_parse
+     (KP_MDMPAS.ESP:1338, :1349 -> `blt 62` @1073, @10be). bind_window/2
+     compiles, and a second scripted click, on the graphic editor's
+     `create` (569, 50) (manual.j:222; each section 5 recipe's first
+     click, :329 ...), opens the temporary_menu `create` (extern_port ..
+     state). **Stop:** MENDELS's ESP device process waits in that menu's
+     read (bind_window/2, bind_win.esp:110-115). Screen:
+     `docs/simpos/screens/mendels_create.png` (live = replay). Tape 105
+     -> 106 exchanges (the first 105 identical). The item, its name and
+     its place are the net, which the owner draws in the live view
+     (owner decision 2026-11-28): `tools/simpos_live.py live --program
+     mendels --pre psi/live_sessions/mendels_create.script --pimos
+     COPY.pkl`.
+   - **The create step's drives (2026-11-28; owner: "quickcheck style
+     drives to exercise the system").** `psi/mendels_drive.py` (OURS
+     input): a fixed net and seeded, shrinkable drives of the bind phase.
+     They found, and espc and the stand-ins now have, not/1 and
+     increment/2 (KNOWN-PLAINTEXT, kappa2 VOL2.ESP and hash.esp),
+     decrement/2 (INFERENCE), atomic/1 (blt 14, KNOWN-PLAINTEXT
+     hash.esp:145), retrieve_item/3, an inferior pmacs_window's
+     get_mouse_dot_position/3 and `$` in an atom (INFERENCE); MENDELS
+     refused 356 -> 209. Left, ranked: directory delete/4, gett/2 on a
+     syntax error, a slot inside a structure (setting.esp max_other/3),
+     and the marker loop (set_marker_size/4, then read_sense/2 polling),
+     where **drawing any part of a net stops**, the fixed net and the
+     owner's live view alike (`psi/README.md` "The create step's drives").
    The stand-ins added for it are listed in `psi/README.md` "MENDELS".
 2. **aligndp (No.55) and logisim (No.69).** Each has one ESP file
    (`dna3d.esp`, 503 lines; `simulation.esp`, 1,691) that reaches the
