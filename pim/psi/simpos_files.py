@@ -124,10 +124,20 @@ def unparse(K, t, prec=1200, who='standard_output_file'):
     comma's priority 1000 xfy and an argument's 999 (Prolog's, as
     psi/esp_reader.py reads it), so `(a,b)` is bracketed exactly where a
     reader needs it; a symbol-character atom bare (the `.` above).
-    OURS: a negative integer `-N` (example1.save shows `-1`, a file of
-    another writer); other atoms quoted with '' unless a plain name; a
-    compound (a vector whose first element is an atom) F(A,..), any
-    other vector {..}; a variable `_`; anything else refuses."""
+    KNOWN-PLAINTEXT too (MENDELS's next gaps, owner decision 2026-11-30,
+    "Do recommended"): the held mendels/example1-3.save, read by
+    psi/esp_reader.py and written back by this function, are their own
+    text byte for byte (test_mendels_drive.py test_putt_save): a
+    negative integer `-N` (`(0,-1)`), a vector whose first element is
+    not an atom `{..}` (`{"** empty **",common,empty,"",off}`), a tuple
+    as a bracketed comma term inside a list.  The .save files end with
+    no `.`; which MENDELS predicate wrote them is not located in the
+    held source (their eight-element body is data_io.esp save_data/2's,
+    :117-124), so that their writer was putt/2 is INFERENCE from the
+    layout, which is the .med files'.
+    OURS: other atoms quoted with '' unless a plain name; a compound (a
+    vector whose first element is an atom) F(A,..); a variable `_`;
+    anything else refuses."""
     t = K.deref(t)
     if isinstance(t, K.Var):
         return '_'
@@ -613,9 +623,9 @@ def install(models, K):
         with no newline after it: the newline comes BEFORE the line.  The
         files begin `object` although write_mdl/3's first write is `:nl`:
         no newline on an empty file (INFERENCE, the one fitted rule).
-        Before 2026-11-30 this was the string then a newline (INFERENCE,
-        as standard_io_buffer putl/2, which keeps that: it is read back by
-        gett/2 at once)."""
+        Before 2026-11-30 this was the string then a newline (INFERENCE);
+        standard_io_buffer putl/2 follows this layout too since MENDELS's
+        recommended gaps (2026-11-30, mendels_simpos.py)."""
         text = K.deref(m.get_slot(s, 'text'))
         output_add(m, s, ([0x0a] if text.codes() else []) + codes)
 

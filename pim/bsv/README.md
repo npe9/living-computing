@@ -73,7 +73,7 @@ instruction and is tested by trace comparison with it.
 | `PimmSBox.bsv` | string box: length and size, element, new string, set element; elements of 1, 8, 16 or 32 bits (1 since 2026-11-25, `lockstep_s1.py`); the order of two strings for `string_less_than` and `string_not_less_than` (R7L, `lockstep_sord.py`) |
 | `PimmPBox.bsv` | passive-unification box: `wait_value` on two structures, VPIM's general passive unification with an explicit stack of 512 frames (a register file), on its own memory port (`port[10]`, `MemClients` 11) and the data box for each dereference; answers equal, not equal, wait (the variable to note) or refused (2026-11-25, `lockstep_pstruct.py`) |
 | `PimmGcBox.bsv` | garbage-collection box (R7G, 2026-11-25, INFERENCE/OURS): `ref/pimm/pimm_gc.py`'s copying collector step for step, one StmtFSM per routine (block, data, word, module, code, goal, goals, shoen) and the main one: the roots (the goal box's queues, the timer box's alarm variable, the SCSI box's waiting commands, the current shoen), the scan, the links, the FNV-1 checksum and the `K gc` line; `collect_garbage` asks (exec stage), `PimmCore` `pick_or_fire` collects before the alarm; its own memory port (`port[11]`, `MemClients` 12), writes untraced (`MemPort.quiet`) |
-| `PimmShBox.bsv` | shoen box (stages 1 to 3): the shoen record, the report stream, start, the count and the reductions at the end of a reduction, termination, statistics, remove (and a remove pending until termination); the exception message (the mask walk, the handler's `apply` goal, Info), stop, abort, and the check of each goal taken inside a shoen (run, park, discard); (R7L) the resource: left at create 0, taken at the end of each run from the shoen and those above it, a goal parked when none is left with `resource_low` once until allowed, `add_shoen_resource` releasing them, `allow_shoen_resource_report`, `return_resource` of what is left |
+| `PimmShBox.bsv` | shoen box (stages 1 to 3): the shoen record, the report stream, start, the count and the reductions at the end of a reduction, termination, statistics, remove (and a remove pending until termination); the exception message (the mask walk, the handler's `apply` goal, Info; a body built-in's five-slot Info, `exception5`, 2026-11-30), stop, abort, and the check of each goal taken inside a shoen (run, park, discard); (R7L) the resource: left at create 0, taken at the end of each run from the shoen and those above it, a goal parked when none is left with `resource_low` once until allowed, `add_shoen_resource` releasing them, `allow_shoen_resource_report`, `return_resource` of what is left |
 | `PimmTBox.bsv` | timer box (R7L): the processor's one alarm, `set_timer` to a time still to come; checked at each goal switch by the core's `pick_or_fire`, fired with the time, the waiting goals woken (`lockstep_timer.py`) |
 | `PimmScsiBox.bsv` | SCSI box: `scsi_init` and `scsi_command` (OURS, as the reference model's: the firmware is lost), the device OUTSIDE the core on its port `scsiReq`/`scsiResp`; the commands that wait for the device, and the poll (`scsiPoll`) when the machine has run dry |
 | `PimmFBox.bsv` | float box (2026-11-26, `../docs/float.md`): IEEE single add, subtract, multiply and divide by Flute's FPU (`vendor/flute/`, Apache-2.0, see its README), request/response; the invalid cases and x/0 decided from the operands; the conversions and compares as functions (`lockstep_float.py`) |
@@ -190,7 +190,21 @@ a mask of `reduction_failure` alone (`execute/7`), and `raise/3`'s Tag 3 under m
 `control/2` on an illegal control message; `stop` with a woken goal
 parked and released by `start`; `abort` of an inner shoen by its
 control stream and of an outer one by `top_level_monitor/4`, the
-woken goals discarded. `alt`: `read_eagerly` (what the compiler
+woken goals discarded. `svex` (2026-11-30): `set_vector_element`'s
+exception, as `pimm.py` `Machine.builtin_exception` reports it (rules
+`svScan` .. `svOut2` in `PimmStages.bsv`, `exception5` in
+`PimmShBox.bsv`): illegal_input at 2 (Position not an integer), at 1
+(Vector not a vector, `{}`), out_of_bounds at 2 (negative, past the
+end, past a long vector's end from the vector box), in VPIM's order
+(`klb_body_blt_struct.psl.c` 487-640); Info `{Pe, Pos, Mod, Offs,
+ArgV}` (PIMOS `excpt_tbl.kl1` "FIRMWARE FORMAT"; the five-slot
+out_of_bounds an owner-accepted INFERENCE), Old and V1 fresh variables,
+in ArgV too; the illegal_input parts through the image's
+`exception_table:translate/4` and `top:bios_monitor/3`, the
+out_of_bounds parts on a raw Report (the IPL image's `translate1/4`
+reads a kind-2 Info only in the four-slot form and fails on this
+one). A built-in resumed from its stub is refused, as on the model.
+`alt`: `read_eagerly` (what the compiler
 writes for `alternatively`), the guard `not_equal` and
 `wait_vector_1`, `_4`, `_6`, on `scsi_fep_util`,
 `scsi_fep_file:reply_with_attention/4`, `scsi:request_manager/3` and
@@ -273,13 +287,13 @@ updates in place on it (`PimmVBox.bsv`); nothing is reclaimed and strings are al
 (`../docs/pimm_semantics.md` "The MRB"). The shoen: `create_shoen`, `start_shoen`, termination, `shoen_statistics` and `remove_shoen`
 (a goal knows its shoen, a shoen counts its goals and children and its reductions, and reports `started`,
 `terminated`, `statistics_started`, `statistics`, `return_resource` and its close),
-the exception message for a reduction failure and `raise`, `stop_shoen`, `abort_shoen`,
+the exception message for a reduction failure, `raise` and `set_vector_element`'s exception, `stop_shoen`, `abort_shoen`,
 `add_shoen_resource` and `allow_shoen_resource_report` (acknowledged, no resource counted);
 its profile built-ins and a unification failure inside a shoen stop the model, `resource_low` is never reported.
 Not modelled: priorities (garbage collection is in since R7G,
 `PimmGcBox.bsv`, below: when `collect_garbage` asks and when the heap
 reaches its limit; not MRB reclamation or the free pools), built-in
-exceptions (they stop the model). The bench model and its benches are
+exceptions other than `set_vector_element`'s (they stop the model). The bench model and its benches are
 untouched and still run.
 
 ### The lockstep from a saved machine (`run_pimm_shell.sh`)

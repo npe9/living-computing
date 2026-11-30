@@ -681,6 +681,17 @@ class Machine:
         # unify rule (iii)b and Table 4-3; p169 (folio 157), ESP's "ABC" =
         # "ABC" fails; TM-115 PDF p97 (folio 92).  A Str object is one stored
         # string here, so identity is `is` (tested above).
+        # Two EMPTY strings of one element type unify (MENDELS's recommended
+        # gaps, owner decision 2026-11-30, "Do recommended"): INFERENCE from
+        # the held mendels/example3.mdl (KNOWN-PLAINTEXT, write_mdl/3's own
+        # file), whose junk section, junk [""], has no line for its one
+        # string: object_mdl.esp's wt_string([""],_) clause matched a fresh
+        # [""] on ICOT's system.  A string of no elements has no element to
+        # address, so its storage cannot tell two apart (OURS reading of
+        # TM-388's rule).  `==` (same_term) keeps the storage rule.
+        if (isinstance(a, Str) and isinstance(b, Str) and a.type == b.type
+                and not a.code_list() and not b.code_list()):
+            return True
         if isinstance(a, ClassRef) and a == b:
             return True
         return False
@@ -2733,6 +2744,21 @@ class Machine:
         self.x[c] = q
         self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
+
+    def op_minus(self, code, off, a, b, c, v):
+        # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
+        # blt 47 X ^R (kl0_opcodes.tsv; KNOWN-PLAINTEXT, kappa2 ROEDIT.ESP
+        # :93-94 `-Length` @97 `47 00 04 00`, @9b `47 00 00 00`).  An
+        # integer negated; a float negated (INFERENCE: the witnesses are
+        # integers, MENDELS's callers pass floats)
+        if c:
+            raise Refusal('operand', 'minus third byte %02x: unwitnessed' % c)
+        x = deref(self.x[a])
+        if isinstance(x, Flt):
+            self.x[b] = Flt.of(-x.value)
+        else:
+            self.x[b] = -self._int(x, 'minus')
+        self.nxt(code, off)
 
     def op_add_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (bar_v.esp:384 `45 00 01 06`, step 3d)

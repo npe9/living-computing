@@ -306,6 +306,30 @@ stops there either (50,539,275 before), compiles past `main5_p` into
 Counts: STOPS(float) 1 -> 0, BUDGET 8 -> 9; the undetermined are 30
 (28 before, by `--report`).
 
+**rmonitor's meter and set_vector_element's exception, 2026-11-30**
+(owner's decision, "GDCC defaults stand"; section 4): fep.py serves 601
+`paragraph##performance_meter` (OURS, after its held ESP half,
+`src_util/pmeter/rmonitor.esp`), and the reference model reports
+`set_vector_element`'s exception to the shoen (Info in PIM/m's firmware
+format, `kernel/builtin/excpt_tbl.kl1`). p_chal, p_chal_gdcc3 and
+p_chal_normon rerun (`--run ... --jobs 3`, 543 s). p_chal passes the
+meter, meets GDCC's `Raised> 'Nonexistent package'(simplex)` as
+p_chal_normon does, and STOPS in PIMOS's profiler at `string index -1`
+(33,103,607 instructions); p_chal_gdcc3 now ends in the Listener's
+` Exception> out_of_bounds_at_arg2` in `std_block:code_divide_local/4`
+(73,190,239); p_chal_normon unchanged (32,993,053). Counts unchanged:
+STOPS 4, BUDGET 9, NEEDS-OTHER 5.
+
+**processor_profile's records as VPIM installs them, 2026-11-30**
+(owner's decision, "Do recommended"; section 4): the model copies,
+initialises and terminates the records as VPIM's firmware does.
+p_chal, p_chal_gdcc3 and p_chal_normon rerun (`--run ... --jobs 3`,
+551 s) and merged: p_chal past `get_time1/4`, STOPS at `string index
+6` in the converter's `gc/4` (33,104,046 instructions); p_chal_gdcc3
+and p_chal_normon unchanged (the same stops and instruction counts).
+p_chal_gdcc3 is now a deferred multi-PE row (owner), its pin the
+one-PE stop. Counts unchanged: STOPS 4, BUDGET 9, NEEDS-OTHER 5.
+
 **No application matches its printed result.** MGTP/G (No.22) runs to
 the end and prints the four 6-Queens models, all of them and each
 correct, with 21,497 reductions where the manual prints 18,759; R9
@@ -379,9 +403,9 @@ from the committed results.
 | quixote | 11 | `kbms-clp/pimos/quixote.tar.gz` | NEEDS-OTHER | other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:50-70) |  | (not run) | none |  |
 | qxt_motif | 83 | `exper-apps/pimos/qxt_motif.tar.Z` | NEEDS-OTHER | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) |  | (not run) | none |  |
 | robot | 16 | `kbms-clp/pimos/robot.tar.Z` | BUDGET | budget |  | `take("gdcc.init"); {WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).` | none | 150,000,001 instr.; [det.gdcc] Compile Module : det; doc INSTALL:3-6 |
-| p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | fep: FepError: device 52: create_string_io of 'paragraph##performance_meter' |  | `take("shell.com"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).; {WINDOW}gear: gear(16,R1,R2,R3...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 32,587,958 instr.;   8 --> running compile(">sys>user>ksatoh>gdc?? ") ; doc INSTALL:5-6; README:26-118 |
+| p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: built-in exception: string index 6 |  | `take("shell.com"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).; {WINDOW}gear: gear(16,R1,R2,R3...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 33,104,046 instr.;  !! Exception (16 msec)? ; doc INSTALL:5-6; README:26-118 |
 | p_chal_normon | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) |  | `package:define(gdcc,pimos); package:define(alg,gdcc); package:define(parser,gdcc); setenv task:package=gdcc; load(">sys>user>ksatoh>gdcc>shell.sav").; relink...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 32,993,053 instr.;  !! --------- (16 msec)? ; doc INSTALL:5-6; README:26-118; shell.com:7-24 typed, rmonitor (:26) left off |
-| p_chal_gdcc3 | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | model: built-in exception: set_vector_element |  | `take("gdcc.init"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 73,135,054 instr.; [12] ; doc README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22) |
+| p_chal_gdcc3 | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: code_divide_local/ 4 |  | `take("gdcc.init"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 73,190,239 instr.;  !! Exception (587 msec)? ; doc README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22) |
 | pax | 39 | `natural-lang/pimos/pax.tar.Z` | NEEDS-SIMPOS | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no translated grammar |  | (not run) | none |  |
 | helic2 | 54 | `exper-apps/pimos/helic2.tar.Z` | NEEDS-OTHER | damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav  |  | (not run) | none |  |
 
@@ -426,10 +450,10 @@ of applications each stands in front of. Generated by `--markdown`
 | 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
 | 2 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
 | 3 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 4 | `fep: FepError: device N: create_string_io of 'paragraph##performance_meter'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; model: built-in exception: set_vector_element) |
-| 5 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 6 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
-| 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 4 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 5 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
+| 6 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 7 | `model: built-in exception: string index 6` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
 | 8 | `other: Quixote Ver.III ` | 1 | qxt_motif |
 | 9 | `other: a UNIX client ` | 1 | quixote |
 | 10 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
@@ -438,9 +462,9 @@ undetermined, the budget spent with no stop (30): mgtp_n, h907_nseq (next: compi
 
 every stop met, first or next (applications it stands in front of):
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
+- `failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c`: 1 (p_chal)
 - `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'`: 1 (p_chal)
 - `memory: the heap full`: 1 (rodin)
-- `model: built-in exception: set_vector_element`: 1 (p_chal)
 
 What each is:
 
@@ -628,8 +652,9 @@ What each is:
   record's PIM/m shape (a slot holds the record, not VPIM's one per
   processor: `converter.kl1` 18-27) and its sizes (`device.kl1`
   `case(mpsi,pimm)`: message_handling_time 2, gevc measured) are
-  INFERENCE for the PIM/m firmware; nothing is measured (OURS: the
-  records come back as given). The first run met the size: VPIM's
+  INFERENCE for the PIM/m firmware; nothing is measured (OURS; until
+  2026-11-30 the records came back as given, since then they are
+  installed as VPIM's firmware installs them, below). The first run met the size: VPIM's
   bound for message_handling_time is 4, PIM/m's profiler asks 2
   (refused, then mended). p_chal then STOPS at the FEP: rmonitor's
   meter opens a string I/O of the PSI program
@@ -654,9 +679,121 @@ What each is:
   PSI) and `gear.gdcc` compile, and README:93-97's query in v3.0's form
   (alloc a goal of the query, gdcc `Manual.tex` 571-574, 721-722; the
   printed `alg# alloc(..)` fails in `alg::solver:std_con/4`, OBSERVED)
-  meets the model's refusal of a built-in exception,
-  `set_vector_element` out of range or on a non-vector (not
-  separated: the model's, or the v2.5 program on v3.0).
+  met the model's refusal of a built-in exception,
+  `set_vector_element` out of range or on a non-vector.
+  **Since 2026-11-30** (owner, "GDCC defaults stand"): (1) fep.py
+  serves 601 `paragraph##performance_meter` (OURS). Its PSI half is
+  held: `pimos.tar.Z` `src_util/pmeter/rmonitor.esp`, class
+  `performance_meter`, nature `pimfep##as_pimos_string_io_device`, whose
+  `execute/4` answers `""` to command 3 (the meter's type), 1 (PEx,
+  PEy, Interval, Info, Color: the meter's window made; `"abnormal"`
+  only for a screen too small, `set_rec_size/6`), 2 (one sample drawn)
+  and any other (HELD-SOURCE); PIMOS's side sends 3, 1, then 2 per
+  sample (`debugger/paragraph/processor/rmonitor.kl1` 25-45, 264-268).
+  The stand-in answers `[1, ""]` to each, draws nothing and counts the
+  draws (OURS: a screen wide enough taken). `ref_scsi.py` checks the
+  clauses against the ESP text. p_chal then goes on: GDCC's window
+  raises `Nonexistent package (simplex)` as in p_chal_normon, and the
+  run stopped in PIMOS's profiler, `server/profiler/converter.kl1`
+  `get_time1/4` (370-371): `string_element(Gc, Idx-1, ..)` with the
+  local_gc record's element 0, its index, still 0, so -1: the model's
+  processor_profile gave the records back as given.
+  **Since 2026-11-30 (owner, "Do recommended")** the model installs
+  each record as VPIM's firmware does (HELD-SOURCE, `vpim.tar.Z`
+  `functions/f_reduce_processor_profiler.psl.c` 672-750, the swap; the
+  `s_Init..`/`s_Terminate..` routines of
+  `structures/str_processor_profiler.psl.c`; pimm.py `profile_copy`,
+  `profile_init`, `profile_terminate`): every record copied first
+  (VPIM copies one whose MRB is on; here all, the same to PIMOS, whose
+  records are fresh `new_string`s reached only through Next), then
+  slot 6 down to 0 the new record initialised and the one it replaces
+  terminated. Initialised: idle `{3, 0, 0, Now, ..}` (Offset 3, the PE
+  running; 639-668), the message counts 32 zeros (964-974), local_gc
+  `{5, 0, 0, 0, Now, HeapTop, ..}` (index, GC count, GC time, the
+  largest heap top after a GC, the start time, the heap top;
+  1168-1194), log_event all zeros (1333-1353), message_handling_time
+  `{0, 0}` (1561-1574 writes the start time at 2 too; PIM/m's record
+  has 2 elements, so not written: INFERENCE), gevc as given (VPIM does
+  not measure it; OURS). Terminated: idle the stop time after its
+  index and the run time added (670-735), local_gc the stop time and
+  heap top after its index, or at the length rounded down to 4 less 2
+  when it has overflowed (1196-1249); neither moves the index. Now is
+  the model's clock (`timer()`, low 32 bits), HeapTop the heap used in
+  cells (INFERENCE: VPIM's unit is its address). Still OURS: nothing
+  is measured while the profile is on (no idle, message or GC event
+  logged). `ref_ifs_stops.py` part 4 checks it, injections in its
+  header. p_chal (as shipped) then STOPS at `model: built-in
+  exception: string index 6` (33,104,046 instructions, OBSERVED with a
+  diagnostic wrapper: `set_string_element` at 6 of the 6-element
+  string `{0, 0, 0, 0, Start, HeapTop}`): `converter.kl1` `gc/4`
+  (475-484), `new_string(New, Idx+1, 32)` with the local_gc index 5,
+  then the stop pair copied to 6 and 7. The profile was on for 557,291
+  instructions (rmonitor installs idle, local_gc and
+  message_handling_time, then swaps them), and no collection fell in
+  that window (the collector's count 1 before and after, OBSERVED), so
+  the index is 5 as initialised. That is VPIM's firmware too: with no
+  GC in the window its index stays 5 (the GC log moves it by 2 per
+  start and stop, 1040-1080, 1086-1166) and its terminate writes the
+  stop pair after the index without moving it. PIMOS's PIM/m reader
+  expects the index to point at the stop pair (`get_time1/4` takes
+  `Gc[Idx-1]` as the stop time; `gc/4` needs `Idx >= 7`; `idle/4`
+  likewise reads `S[Idx]` as the stop): INFERENCE that PIM/m's
+  firmware moved the index past the pair it writes at termination,
+  which VPIM's does not. PIMOS's own comments say so too
+  (`merge_data3`, 194-199: "Index indicates time of stop", the stop
+  read at the index; `merge_data4`, 242-246: the stop time and heap
+  top read at Idx-1 and Idx): where the index points at read time is
+  PIM/m's reader's, the same kind of evidence as the 5-slot
+  out_of_bounds form; that terminate is what moves it is INFERENCE.
+  **Recommended to the owner:** PIM/m's terminate moves the index past
+  the pair it writes (by 2 for local_gc, by 1 for idle), INFERENCE from
+  PIMOS's reader; p_chal's stop after that is unknown. The other way:
+  keep VPIM's rule and p_chal's stop here. (2) The model reports `set_vector_element`'s exception
+  (pimm.py `Machine.builtin_exception`): the kinds and their order
+  HELD-SOURCE from VPIM (`klb_body_blt_struct.psl.c` 487-640: Position
+  not an integer, illegal_input; negative or past the end,
+  out_of_bounds; Vector not a vector or `{}`, illegal_input); Info
+  `{Pe, Pos, Mod, Offs, ArgV}`, KNOWN from PIM/m's own reader of it,
+  PIMOS's `kernel/builtin/excpt_tbl.kl1` ("FIRMWARE FORMAT", 36-62;
+  `translate/6`; the positions 1-origin in register order,
+  `replace_position/5` 553-554; the built-in's name read back from
+  `module_element(Mod, Offs-1)`, `get_builtin_name/5` 495-512);
+  out_of_bounds given its position form (INFERENCE, accepted by the
+  owner 2026-11-30, "Do recommended": the header lists
+  only `{Pe,Mod,Offs,ArgV}`, translate takes both, the manual's
+  out_of_bounds names "the structure index (ArgPos'th argument)",
+  `e-shoen.tex` 512-521); Old and V1 fresh variables, in ArgV too
+  (VPIM `f_MakeExcp5ArgVect_IIOIO_Sub`). The Bluespec core reports
+  it too since 174ff86d (lockstep part `ref/pimm/lockstep_svex.py`,
+  section 8); there the image's own `exception_table:translate1/4`
+  takes out_of_bounds only in the four-slot form (the five-slot Info
+  fails on both models), evidence against the five-slot INFERENCE,
+  raised to the owner. p_chal_gdcc3 then ends in the
+  Listener's report, ` Exception> out_of_bounds_at_arg2`, `Builtin>
+  set_vector_element({K},15,{L,M},M,N)`, `Caller> std_block:
+  code_divide_local/4` (a new classification rule, `failure:`, its
+  injections in section 8). Not separated: the vector is `std_block`'s
+  per-node code streams, one per node of `current_node`'s total, 1
+  here (`Shell/std_block.kl1` 59-60, 241-243), and the index 15 is the
+  last node `gear:gear(16, ..)` (README:97, a 16-PE query) distributes
+  to (`pchal.gdcc` `distribute_task`/`next`, 92-112: solvers placed
+  `@node(0..15)`, which the model makes here, any node number, since
+  2026-11-27). That the 15 reaches `code_divide_local/4` from the
+  `@node` number is INFERENCE: in the held source `std_block` takes
+  its Node only from `current_node` (52, 371), which the model answers
+  0, and the path the 15 takes in the held `shell.sav` was not traced;
+  a model fault is not excluded. Where a 16-PE query would surface on
+  one real PE is unsourced too (the manual's `enqueue_goal_to_node`
+  hints, `e-shoen.tex`, suggest an exception at the pragma itself).
+  **Owner's decision 2026-11-30 ("Do recommended"):** p_chal_gdcc3 is
+  a deferred multi-PE row, as dpool: its pin stays the one-PE stop
+  above (STOPS, `failure:`), and it is to be run on the multi-PE model
+  with 16 PEs (section 9); no `gear(1, ..)` variant. A correction to
+  the record: commit 834fa7a5's message states the mechanism as fact
+  ("gear(16,..) places solvers @node(0..15), std_block's per-node
+  vector has current_node's total, 1: the 16-PE query on one PE"); it
+  is INFERENCE, as written here (the path of the 15 not traced, a
+  model fault not excluded).
 - **`clause_info`** (dpool; done 2026-11-28 on both models,
   `ref_ifs_stops.py`): 23:1B c24, one cell (`library/assembler/
   inst_tab.kl1` 29, `klb_opr.kl1` 50-54; in `dpool.sav` each of its 387
@@ -1154,15 +1291,20 @@ then; between the fourth rerun and those rows no row had a model stop
 and it was mmi, OBSERVED with the same reports). Since processor_profile
 (2026-11-30) p_chal stops at the FEP and the first model stop is
 p_chal_gdcc3's: the first two injections report p_chal_gdcc3, and
-ERROR_MARK's adds p_chal_normon (OBSERVED 2026-11-30):
+ERROR_MARK's adds p_chal_normon (OBSERVED 2026-11-30). Since the meter
+and set_vector_element's exception (2026-11-30) p_chal stops at a model
+stop again and is the stop row, and ERROR_MARK's adds p_chal_gdcc3
+(OBSERVED 2026-11-30); still so since the records are installed as
+VPIM's firmware installs them (p_chal's stop `string index 6`,
+`--check` PASS, 2026-11-30):
 
 | Injection | Reported |
 |---|---|
-| the stop row's stop removed (`nothing left to run`) | p_chal_gdcc3 (p_chal before 2026-11-30) |
-| the stop row's stop made a float stop (and classified `float:`) | p_chal_gdcc3 (p_chal before) |
+| the stop row's stop removed (`nothing left to run`) | p_chal (p_chal_gdcc3 for a while on 2026-11-30) |
+| the stop row's stop made a float stop (and classified `float:`) | p_chal (p_chal_gdcc3 for a while) |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
-| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, p_chal_normon, pmonitor |
+| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, p_chal_gdcc3, p_chal_normon, pmonitor |
 | mgtp's printed value altered (the archive lookup, `oracles`) | mgtp |
 
 And one in the source (applied, run, reverted from a copy, `--check`
@@ -1187,6 +1329,10 @@ a backup restored with `cp` and `cmp`).
 And `Raised> ` taken out of ERROR_MARK (a private copy, restored with
 `cp` and `cmp`, 2026-11-30): `--check` FAILs on p_chal_normon alone
 (RUNS-DIFFERS, the GDCC shell's exception unseen).
+`Exception> ` taken out of ERROR_MARK (a backup restored with `cp` and
+`cmp`, 2026-11-30): `--check` FAILs on p_chal_gdcc3 alone
+(RUNS-DIFFERS); `Exception> ` taken out of classify's `failure:` rule:
+FAILs on p_chal_gdcc3 alone (classified `compile:`).
 
 `--check` also runs `services_check`: the runner's directory and
 written-file services (section 1) on a bare `fep.Fep`, no checkpoint,
@@ -1203,6 +1349,17 @@ wildcard matched against the whole entry, version and all (1:
 `..` not resolved (2: 5, and 221 FepError); no 221 on a written file
 (1). Each is written in `services_check`'s docstring. The oracle check finds all 19 printed values in the archive files their
 rows cite.
+
+`set_vector_element`'s exception is no longer on the reference model
+alone (2026-11-30, owner decision item 4): the Bluespec core reports it
+the same way (`bsv/PimmStages.bsv` rules `svScan`..`svOut2`,
+`bsv/PimmShBox.bsv` `exception5`), and `ref/pimm/lockstep_svex.py` (8
+parts, 6998 trace lines, in `bsv/run_pimm_lockstep.sh`) runs each kind
+on both models, its Bluespec injections in its header. The sweep
+itself is model-only (`ifs_sweep.py`): p_chal_gdcc3's row is not run
+on the core. The IPL image's own `exception_table:translate1/4` reads
+a kind-2 (out_of_bounds) Info only as `{Pe, Mod, Offs, ArgV}` and fails
+on the five-slot form; PIMOS's `excpt_tbl.kl1` takes both.
 
 ## 9. Open
 
@@ -1250,8 +1407,10 @@ rows cite.
   h907_nseq+alt's shell syntax error on `take("Nseq")`.
 - The undetermined thirty (mmi and mssd among them since 2026-11-30): a longer run each (`--budget`), hours apiece
   at the measured rate; or the Bluesim core, if faster.
-- The multi-PE five (mgtp_n, mmi, H9-07, multialign, and dpool, whose
-  benchmark asks for nodes 1 and 2) run on one PE now
+- The multi-PE six (mgtp_n, mmi, H9-07, multialign, dpool, whose
+  benchmark asks for nodes 1 and 2, and p_chal_gdcc3, whose `gear(16,
+  ..)` query places solvers on 16 nodes: owner's decision 2026-11-30)
+  run on one PE now
   (their `@node` goals made here); on the multi-PE model (`pimm_pe.py`),
   whose agent owns that code, they are still to be run as placed. A
   packed `@node` goal of more than 11 arguments (mmi's) whose node is
@@ -1268,10 +1427,18 @@ rows cite.
   reference model and fep.py); the Bluespec core still has no
   processor_profile (no lockstep reaches it), and the Bluespec FEP
   emulator (`bsv/PimmFepEmu.bsv`) does not serve 120 or 124. p_chal
-  now stops at rmonitor's PSI meter (601 `paragraph##performance_meter`,
-  not served: a decision for the owner whether to stand one in);
-  p_chal_normon at the v2.5/v3.0 gap; p_chal_gdcc3 at the model's
-  refusal of `set_vector_element`'s exception (not built).
+  passes rmonitor's PSI meter (601 `paragraph##performance_meter`,
+  OURS, 2026-11-30) and, since the records are installed as VPIM's
+  firmware installs them (2026-11-30), stops in PIMOS's profiler
+  converter's `gc/4` (`string index 6`: the local_gc index 5, no
+  collection in the profile's window; PIMOS's reader expects the
+  index past the stop pair, VPIM's terminate does not move it: an
+  owner decision, section 4); p_chal_normon at the v2.5/v3.0 gap; p_chal_gdcc3 ends
+  in `set_vector_element`'s out_of_bounds, now reported (reference
+  model and, since 174ff86d, the Bluespec core: `lockstep_svex`), index 15 of a
+  1-node vector: the 16-PE query on one PE (INFERENCE, the path of the
+  15 not traced, section 4); a deferred multi-PE row (owner,
+  2026-11-30), with the multi-PE six below.
 - cohlex: separated (section 4): the runner's directory service had no
   root; the model's own refusal of the failure is gone too.
 - The runner's directory services are INFERENCE in form: what a PSI's

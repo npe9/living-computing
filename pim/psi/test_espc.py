@@ -415,6 +415,9 @@ class EqualBuiltin(unittest.TestCase):
                                          test_kappa2, test_on_kl0,
                                          test_mendels test_package,
                                          test_replay
+    Re-run 2026-11-30 (two patches moved to the current lines): as `\\==`,
+    as `=` and removed each also fail MendelsNextGaps test_never_bound,
+    removed test_divide_cells too (equal(Free,[]) in that class).
     test_kappa2 does not see the opcode: kappa2's equal/2 goals sit in
     `$or$`s that are not exact either way (the row that became exact,
     check_daisuu_operator/1, only calls one)."""
@@ -602,8 +605,9 @@ class MendelsNextGaps(unittest.TestCase):
         variable (pmi a1 R R) and compares, so it fails (Prolog's meaning;
         espc.never_bound_identity), as object_mdl.esp:88 needs; the form
         KNOWN-PLAINTEXT (kappa##kappaUPT_STRING_OPE search_ch_loop/6.11#2
-        @2af, KP_UPTSTR.ESP:95, the same slip); a variable bound later,
-        and `\\==`, still refuse;
+        @2af, KP_UPTSTR.ESP:95, the same slip); a variable bound later
+        still refuses; `\\==` (2026-11-30, "Do recommended") takes the
+        same form and succeeds (that form for `\\==` INFERENCE);
       - `==` (blt 62/65, kl0.same_term) compares lists and vectors element
         by element (vectors PRINTED, program-e.tex:7176-7177; lists
         INFERENCE, tsl_input.esp:1000 `AllTSLString \\== [empty]`).
@@ -618,6 +622,7 @@ class MendelsNextGaps(unittest.TestCase):
 :vf(C,V) :- vflt(V);
 :free(C,X) :- ( Free == [], X = 1 ; X = 2 );
 :free2(C,X) :- ( equal(Free,[]), X = 1 ; X = 2 );
+:nfree(C,X) :- ( Free \\== [], X = 1 ; X = 2 );
 :same(C,X,Y) :- X == Y;
 local
 my_cos(0.0,1.0) :- !;
@@ -690,15 +695,22 @@ end.'''
     def test_never_bound(self):
         self.assertEqual(repr(self.call('free', K.Var())), '[[2]]')
         self.assertEqual(repr(self.call('free2', K.Var())), '[[2]]')
+        # `\\==` on a never-bound variable (2026-11-30, "Do recommended"):
+        # the same form, so it succeeds
+        self.assertEqual(repr(self.call('nfree', K.Var())), '[[1], [2]]')   # no cut: both
         ors = [p.name for p in self.t.preds() if p is not None and p.name.startswith('$or$')]
         # the never-bound side is a new variable (pmi a1 R R), then blt 62
+        # (65 for `\\==`)
+        got = []
         for n in ors:
             ops = [c[1:] for c in code(self.t, n)]
             (a1,) = [c for c in ops if c[0] == 0xa1]
             self.assertEqual(a1[1], a1[2])
-            (cmp,) = [c for c in ops if c[0] == 0x62]
+            (cmp,) = [c for c in ops if c[0] in (0x62, 0x65)]
             self.assertIn(a1[1], cmp[1:3])
-        for src in (':b(C,X) :- X2 == [], X2 = 1, X = X2;', ':n(C,X) :- Free \\== [], X = 1;'):
+            got.append(cmp[0])
+        self.assertEqual(sorted(got), [0x62, 0x62, 0x65])
+        for src in (':b(C,X) :- X2 == [], X2 = 1, X = X2;', ':n(C,X) :- X2 \\== [], X2 = 1, X = X2;'):
             ts, _failed = espc.compile_text('class u has\n%s\nend.' % src, 'user')
             self.assertEqual([r[1] for r in ts[0].refusals], ['unbound input'], src)
 
@@ -715,6 +727,66 @@ end.'''
         self.assertEqual(s(x, y), 0)                     # strings: storage
         self.assertEqual(s(K.Cons(x, K.NIL), K.Cons(x, K.NIL)), 1)
         self.assertEqual(s(K.Var(), K.Var()), 0)
+
+
+class MendelsMinus(unittest.TestCase):
+    """minus/2 (MENDELS's next gaps, owner decision 2026-11-30, "Do
+    recommended"; psi/README.md "MENDELS's recommended gaps"): minus(X, Y)
+    is blt 47 X Y 00, Y := -X.  The name HELD-SOURCE (cil
+    src/cil_kl0.esp:166, 377) and the held microcode's mnemonic MINUS at
+    147; the instruction KNOWN-PLAINTEXT (kappa2 ROEDIT.ESP:93-94, `-Length`
+    held as `47 00 04 00` @97 and `47 00 00 00` @9b of
+    kappa##kappaRDO_edit get_substring/4); the call by name compiling to it
+    INFERENCE; floats INFERENCE (MENDELS's callers, sin_cos.esp:71
+    `minus(Theta - 180.0, Theta2)`, pass them).
+
+    Injections, OBSERVED 2026-11-30 (tools/inject_run.py
+    tools/injections/mendels_recommended.json): psi/README.md "MENDELS's
+    recommended gaps"."""
+    T = '''class t has
+:neg(C,X,Y) :- minus(X,Y);
+:negx(C,X,Y) :- minus(X - 180.0,Y);
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def call(self, sel, *xs):
+        return K.call_class_method(self.m, 'user##t', sel, list(xs))
+
+    def test_minus_cells(self):
+        self.assertEqual(self.t.refusals, [])
+        # receiver last: X in A0, the result in a register of espc's own
+        # (then got into A1): `47 00 R 00`
+        (blt,) = [c for c in code(self.t, 'neg') if c[0] == 0x21 and c[1] == 0x47]
+        self.assertEqual(blt[2], 0)
+        (p,) = [p for p in self.t.preds() if p is not None and p.name == 'neg']
+        (w,) = [c[3] for c in p.cells if c[1] == 0x21 and c[3] >> 24 == 0x47]
+        self.assertEqual(w & 0xff, 0)
+
+    def test_minus_values(self):
+        (sol,) = self.call('neg', 7, K.Var())
+        self.assertEqual(K.deref(sol[1]), -7)
+        (sol,) = self.call('neg', -3, K.Var())
+        self.assertEqual(K.deref(sol[1]), 3)
+        (sol,) = self.call('neg', K.Flt.of(2.5), K.Var())
+        self.assertEqual(K.deref(sol[1]).bits, K.Flt.of(-2.5).bits)
+        (sol,) = self.call('negx', K.Flt.of(200.0), K.Var())
+        self.assertEqual(K.deref(sol[1]).bits, K.Flt.of(-20.0).bits)
+        self.assertEqual(len(self.call('neg', 4, -4)), 1)
+        self.assertEqual(len(self.call('neg', 4, 4)), 0)
+        with self.assertRaises(K.Refusal):
+            self.call('neg', K.Atom('a'), K.Var())
+
+    def test_minus_held(self):
+        # every held blt 47 is `47 X R 00`: the witness's clause
+        lib, _r = kappa2()
+        ht = lib.templates['kappa##kappaRDO_edit']
+        ws = [c[3] for p in ht.preds() if p is not None and p.name == 'get_substring'
+              for c in p.cells if c[1] == 0x21 and c[3] >> 24 == 0x47]
+        self.assertEqual(ws, [0x47000400, 0x47000000])
 
 
 class RegisterCache(unittest.TestCase):

@@ -130,6 +130,9 @@ def unify_fail(text, a, b):
 # 56, translate 209-215; VPIM functions/f_reduce_exception_handler.psl.c
 # 79-96 and the number, 2257, its tag bit 0x04000000, 2283)
 EXC_UNIFICATION_FAILURE = 10
+# illegal_input 0 and out_of_bounds 2, Info {Pe, Pos, Mod, Offs, ArgV}
+# (excpt_tbl.kl1 "FIRMWARE FORMAT" 41-45; Machine.builtin_exception)
+EXC_ILLEGAL_INPUT, EXC_OUT_OF_BOUNDS = 0, 2
 # the one-cell body unifications whose failure inside a shoen is reported
 # and the body goes on (Machine.reduce)
 UNIFY_GOES_ON = ('get_atom', 'get_integer', 'get_value', 'get_bound_value', 'get_nil')
@@ -736,7 +739,7 @@ class Machine:
             yield sh
             sh = self.mem[sh + SH_PARENT][1]
 
-    def exception(self, num, tag, b, c):
+    def exception(self, num, tag, *slots):
         """An exception: reported to the innermost shoen, from the
         current one up, whose mask AND tag is not 0 (PIM/m-sourced: the
         PIMOS manual e-shoen.tex:57 "the innermost parent shoen for
@@ -752,12 +755,14 @@ class Machine:
         two fresh variables NewCode and NewArgv; a READY goal
         apply(NewCode, NewArgv) of the CURRENT shoen, counted there (so
         the shoen does not terminate until the handler binds them: the
-        manual, e-shoen.tex:59-60); the Info vector {Pe, b, c}, Pe = 0,
+        manual, e-shoen.tex:59-60); the Info vector {Pe, Slot, ..}
+        (three slots for a reduction or unification failure and a
+        raise, five for a built-in's exception: builtin_exception), Pe = 0,
         the one processor (OURS; the image's exception_table:translate/4
         turns it into a node number); then the message {2, num, Info,
         NewCode, NewArgv} (pimos.vmac shoen#exception, the image's
-        report/2) on the report stream of the shoen found.  c may be a
-        function that makes it, called after the goal (the ArgV of a
+        report/2) on the report stream of the shoen found.  A slot may be
+        a function that makes it, called after the goal (the ArgV of a
         reduction failure: VPIM makes it there)."""
         target = 0
         for sh in self.chain_of(self.shoen):
@@ -768,19 +773,73 @@ class Machine:
             raise Unimplemented('an exception (tag %x) no shoen accepts' % tag)
         nc, na = self.new_var(), self.new_var()
         self.record(READY, self.stubs['apply']['addr'], [nc, na])
-        if callable(c):
-            c = c()
-        info = self.alloc(3)
+        slots = [c() if callable(c) else c for c in slots]
+        info = self.alloc(1 + len(slots))
         self.mem[info] = (INT, 0)
-        self.mem[info + 1] = b
-        self.mem[info + 2] = c
+        for k, c in enumerate(slots):
+            self.mem[info + 1 + k] = c
+        iw = (VECT0 + 2 + 2 * len(slots), info)
         m = self.alloc(5)
         self.mem[m] = (INT, REPORT_EXCEPTION)
         self.mem[m + 1] = (INT, num)
-        self.mem[m + 2] = (VECT0 + 6, info)
+        self.mem[m + 2] = iw
         self.mem[m + 3] = nc
         self.mem[m + 4] = na
         self.report(target, None, car=(VECT0 + 10, m))
+
+    def builtin_exception(self, num, pos, pc, argv):
+        """A body built-in's exception (2026-11-30, the IFS sweep's
+        p_chal_gdcc3: set_vector_element), number num, its tag bit
+        16 + num (PIMOS manual e-shoen.tex 818-830: illegal_input 16,
+        out_of_bounds 18), by the path of the others (exception()).
+        Info in PIM/m's FIRMWARE FORMAT, KNOWN from its one reader,
+        PIMOS's kernel/builtin/excpt_tbl.kl1 (exception_table, "for
+        PIM/m (Multi-PSI)", 36-62, translate/6 74-117):
+        {Pe, Pos, Mod, Offs, ArgV} for illegal_input ("Pos is 1
+        origin") and for out_of_bounds' form with a position (the form
+        without one, {Pe, Mod, Offs, ArgV}, is not made here: INFERENCE,
+        accepted by the owner 2026-11-30 ("Do recommended"; the
+        manual's out_of_bounds names "the structure index (ArgPos'th
+        argument)", e-shoen.tex 512-521, and VPIM passes a position,
+        klb_body_blt_struct.psl.c 487-640).  Mod and Offs: the module
+        holding the built-in's instruction and its offset, read back as
+        module_element(Mod, Offs - 1) (excpt_tbl.kl1 get_builtin_name/5,
+        495-512, the opcode's top byte then the name from
+        builtin_table/6: a module address is negative there, as here,
+        0xE0000000 up).  ArgV: the operands in the instruction's
+        register order (excpt_tbl.kl1 replace_argument/5 reorders them
+        to the predicate's), each output a fresh variable that the
+        output register gets too (VPIM f_MakeExcp5ArgVect_IIOIO_Sub,
+        f_reduce_exception_handler.psl.c 1498-1506): the handler's
+        goal stands for the built-in and binds them.  Returns the
+        output variables.  A built-in resumed from its stub (VPIM's
+        D-code; excpt_tbl.kl1 names it `unknown`) is refused, not
+        modelled.  The Bluespec core reports the same exception since
+        174ff86d (bsv/PimmStages.bsv svScan..svOut2; lockstep part
+        ref/pimm/lockstep_svex.py); processor_profile is still on this
+        model alone (docs/ifs_apps.md 9)"""
+        a = self.load + pc
+        if len(self.im.cells) <= pc < len(self.cells):
+            raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
+        h = a
+        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
+            h -= 1
+        m = h - (self.mem.get(h, (0, 0))[1] & 0xffffff)
+        if self.mem.get(h, (0, 0))[0] != PREDH or self.mem.get(m, (0, 0))[0] != CDESC:
+            raise Unimplemented('built-in exception %d: no module before %x' % (num, a))
+        outs = []
+        words = []
+        for w in argv:
+            if w is None:
+                w = self.new_var()
+                outs.append(w)
+            words.append(w)
+        av = self.alloc(len(words))
+        for k, w in enumerate(words):
+            self.mem[av + k] = w
+        self.exception(num, 1 << 16 + num, (INT, pos), (MOD, m), (INT, a - m),
+                       (VECT0 + 2 * len(words), av))
+        return outs
 
     def rsc_left(self, sh):
         """The resource left of shoen sh, a signed 64-bit integer from
@@ -3887,10 +3946,27 @@ class Machine:
         # is never overwritten (Old would become New); that copies.
         w4, w5 = self.cells[pc + 1][1] >> 24, self.cells[pc + 1][1] >> 16 & 0xff
 
-        def f(v, i, e):
-            n, i = self.vsize(v), self.need_int(i)
-            if n is None or not 0 <= i < n:
-                raise Unimplemented('built-in exception: set_vector_element')
+        def f(v, iw, e):
+            # the built-in's exception (2026-11-30, met in the IFS
+            # sweep's p_chal_gdcc3; refused before), in VPIM's order
+            # (HELD-SOURCE, klb_body_blt_struct.psl.c
+            # kblt_b_set_vector_element 487-640): Position not an
+            # integer, illegal_input at 2; negative, out_of_bounds at
+            # 2; Vector not a vector (the null vector {} too),
+            # illegal_input at 1; Position past its end, out_of_bounds
+            # at 2.  The positions 1-origin, in register order, as
+            # excpt_tbl.kl1 reads them (replace_position/5 553-554 maps
+            # the firmware's 3 and 4, New and Old, to the predicate's 4
+            # and 3); Info PIM/m's (Machine.builtin_exception); Old and
+            # V1 fresh variables, in ArgV too
+            n = self.vsize(v)
+            bad = (EXC_ILLEGAL_INPUT, 2) if iw[0] & ~1 != INT else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) < 0 else \
+                (EXC_ILLEGAL_INPUT, 1) if not n else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) >= n else None
+            if bad:
+                return self.builtin_exception(bad[0], bad[1], pc, [v, iw, e, None, None])
+            i = iw[1]
             src = self.vbase(v)
             if not v[0] & 1 and self.mem[src + i][0] & ~1 not in self.VAR_TAGS:
                 old = self.mem[src + i]
@@ -4177,11 +4253,17 @@ class Machine:
         # is a long vector here (vsize; VPIM refuses a long one, which on
         # PIM/m would refuse the profiler's own call): checked by size,
         # INFERENCE.  Illegal input and range overflow are exceptions,
-        # refused here (not modelled).  OURS: nothing is measured; the
-        # records come back as they were given (the firmware writes idle
-        # times, message counts and GC times into them, and copies a
-        # record whose MRB is on: neither modelled).  The Bluespec core
-        # has no processor_profile (refused there, docs/ifs_apps.md 9)
+        # refused here (not modelled).  Since 2026-11-30 (owner's
+        # decision, "Do recommended") each record is installed as VPIM's
+        # firmware installs it, HELD-SOURCE: a copy (VPIM copies a record
+        # whose MRB is on, f_MakeWhiteMeasurementRecordOnTempArea_Sub;
+        # here always, the same to the caller, whose record is a fresh
+        # new_string reached only through Next: server/profiler/
+        # process.kl1 set_record), initialised, and the record it
+        # replaces terminated (profile_copy, profile_init, profile_terminate,
+        # below).  OURS still: nothing is measured while the profile is
+        # on (no idle, message or GC events are logged).  The Bluespec
+        # core has no processor_profile (refused there, docs/ifs_apps.md 9)
         def elements(nxt):
             return self.unbound_elements(nxt) if self.vsize(nxt) else []
 
@@ -4203,16 +4285,143 @@ class Machine:
                             raise Unimplemented('built-in exception: processor_profile slot '
                                                 '%d %r: illegal_input, not modelled' % (i, w))
                         new[i] = w
-                new = tuple(new)
             old = self.profile_record
-            self.profile_record = new
+            # VPIM's order (f_DoProcessorProfileBuiltin_Sub): every new
+            # record copied first (f_MakeWhiteMeasurementRecordOnTemp
+            # Area_Sub), then Current made (when the profile was on), then
+            # slot 6 down to 0 each new record initialised and the one it
+            # replaces terminated (f_ReplaceMeasuremetRecordAndCreate
+            # CurrentVect_Sub, f_MoveFromTempAreaToMeasurementRecord
+            # PointerArea_Sub 672-750); off ({}) too
+            if new is not None:
+                new = [r if r[0] & ~1 == INT else self.profile_copy(r) for r in new]
             if old is None:
-                return [(VECT0, 0)]
-            w, a = self.vnew(7)
-            for i, r in enumerate(old):
-                self.mem[a + i] = r
-            return [w]
+                cur = (VECT0, 0)
+            else:
+                cur, a = self.vnew(7)
+                for i, r in enumerate(old):
+                    self.mem[a + i] = r
+            for i in range(6, -1, -1):
+                if new is not None and new[i][0] & ~1 != INT:
+                    self.profile_init(i, new[i])
+                if old is not None and old[i][0] & ~1 != INT:
+                    self.profile_terminate(i, old[i])
+            self.profile_record = None if new is None else tuple(new)
+            return [cur]
         self.builtin('processor_profile', [x, y], f, elements=elements)
+
+    def profile_put(self, w, i, v):
+        """Element i of a 32-bit string record set to v, in place (the
+        firmware's s_Put32BitStringElement)."""
+        if not 0 <= i < self.profile_len(w):
+            raise Unimplemented('processor_profile: record element %d of %d' % (i, self.profile_len(w)))
+        self.mem[w[1] + 1 + i] = (INT, v & 0xffffffff)
+
+    def profile_get(self, w, i):
+        return self.mem[w[1] + 1 + i][1]
+
+    def profile_len(self, w):
+        return len(self.string(w)[1])
+
+    def profile_copy(self, w):
+        """A record's copy, its MRB off (VPIM copies a record whose MRB
+        is on, f_CopyStringMRB, f_Copy..VectorMRB; here every record:
+        the caller's records are fresh and reached only through Next,
+        server/profiler/process.kl1 set_record, so the two are one to
+        the caller)."""
+        n = self.vsize(w)
+        if n is not None:
+            c, a = self.vnew(n)
+            for k in range(n):
+                self.mem[a + k] = self.mem[self.vbase(w) + k]
+        else:
+            c = self.make_string(32, self.string(w)[1])
+        return (c[0] & ~1, c[1])
+
+    def profile_init(self, slot, c):
+        """processor_profile's record c for slot, initialised as VPIM's
+        firmware initialises it when it installs it (HELD-SOURCE,
+        vpim.tar.Z src/functions/f_reduce_processor_profiler.psl.c
+        672-750, the s_Init.. routines of structures/
+        str_processor_profiler.psl.c), in place.  `now` is
+        b_GetCurrentTime, the model's clock (self.timer(), its low 32
+        bits, as fire_alarm reads it); the heap top
+        s_GetCurrentLogicalHeapTop's, the heap used (heap_size, in
+        cells: INFERENCE, VPIM's unit is its address), after the copies
+        and Current are made (VPIM's order)."""
+        now = self.timer() & 0xffffffff
+        if self.PROFILE_SLOTS[slot][0] == 'v':
+            # log_event (s_InitLogEventLogMeasurementRecord 1333-1353):
+            # every element integer 0
+            for k in range(self.vsize(c)):
+                self.mem[self.vbase(c) + k] = (INT, 0)
+            return
+        n = self.profile_len(c)
+        if slot == 0:
+            # idle (s_InitIdleLogMeasurementRecord 639-668): Offset 3
+            # (the PE running: it is executing the built-in; 4 for an
+            # idling PE), total running and idling time 0, the start
+            # time now
+            for k, v in enumerate((3, 0, 0, now)):
+                self.profile_put(c, k, v)
+        elif slot in (2, 3):
+            # the message counts (s_InitMsgCountLogMeasurementRecord
+            # 964-974): the 32 elements 0
+            for k in range(32):
+                self.profile_put(c, k, 0)
+        elif slot == 4:
+            # local_gc (s_InitLocalGCLogMeasurementRecord 1168-1194):
+            # index 5, GC count, GC time and the largest heap top after
+            # a GC 0, the start time, the heap top
+            for k, v in enumerate((5, 0, 0, 0, now, self.heap_size()[1])):
+                self.profile_put(c, k, v)
+        elif slot == 6:
+            # message_handling_time (s_InitMsgEncDecTimeMeasurementRecord
+            # 1561-1574): encode and decode time 0, the start time at 2.
+            # PIM/m's record has 2 elements (device.kl1 case(mpsi,pimm)):
+            # the start time is written only where there is room
+            # (INFERENCE)
+            for k in range(min(2, n)):
+                self.profile_put(c, k, 0)
+            if n > 2:
+                self.profile_put(c, 2, now)
+        # slot 1, gevc: VPIM does not measure it (a Multi-PSI hardware
+        # count, str_processor_profiler.psl.c "GEVC") and writes nothing;
+        # PIM/m's firmware for it is lost: the copy as given (OURS)
+
+    def profile_terminate(self, slot, w):
+        """The record slot had installed, terminated as VPIM's firmware
+        terminates it when it is replaced (HELD-SOURCE, as
+        profile_init): idle, local_gc and message_handling_time get
+        their stop times; the others nothing."""
+        now = self.timer() & 0xffffffff
+        if slot == 0:
+            # s_TerminateIdleLogMeasurementRecord 670-735, the PE
+            # running: the stop time after the last time recorded (or
+            # over the last element when the index has overflowed), the
+            # time since added to the total running time; the index is
+            # not moved
+            idx, n = self.profile_get(w, 0), self.profile_len(w)
+            if n - 1 > idx:
+                prev = self.profile_get(w, idx)
+                self.profile_put(w, idx + 1, now)
+            else:
+                prev = self.profile_get(w, n - 1)
+                self.profile_put(w, n - 1, now)
+            self.profile_put(w, 1, self.profile_get(w, 1) + now - prev)
+        elif slot == 4:
+            # s_TerminateLocalGCLogMeasurementRecord 1196-1222 with
+            # s_GetIndexOfLocalGCLogStart 1236-1249: the stop time and
+            # the heap top after the index (on overflow at the length
+            # rounded down to 4, less 2); the index is not moved
+            idx, n = self.profile_get(w, 0), self.profile_len(w)
+            idx = (n & ~3) - 2 if idx >= n - 2 else idx + 1
+            self.profile_put(w, idx, now)
+            self.profile_put(w, idx + 1, self.heap_size()[1])
+        elif slot == 6 and self.profile_len(w) > 3:
+            # s_TerminateMsgEncDecTimeMeasurementRecord 1576-1583: the
+            # stop time at 3 (PIM/m's 2 elements have no room: INFERENCE)
+            self.profile_put(w, 3, now)
 
     def profile_record_ok(self, w, kind, lo, hi):
         """A processor_profile record: a string of 32-bit elements or a

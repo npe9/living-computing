@@ -679,7 +679,7 @@ FLOAT = re.compile(r'float', re.I)
 # !ERROR!, the shell's syntax error and its `Module not found !!` (a goal
 # whose module is not loaded), the loader's `Load Failed`
 ERROR_MARK = re.compile(r'!ERROR!|Illegal|\*\*\* Syntax Error|Syntax error !!|Module not found !!|'
-                        r'Load Failed|unable to open|Failure> |Raised> ')
+                        r'Load Failed|unable to open|Failure> |Raised> |Exception> ')
 
 
 def is_error(ln):
@@ -696,6 +696,16 @@ def error_lines(win):
             if 'Raised> ' in ln and 'Data> ' not in ln and k + 1 < len(lines) \
                     and lines[k + 1].strip().startswith('Data> '):
                 out.append(ln.strip() + ' ' + lines[k + 1].strip())
+            elif 'Exception> ' in ln and k + 2 < len(lines) \
+                    and lines[k + 1].strip().startswith(('Builtin> ', 'Library> ')) \
+                    and lines[k + 2].strip().startswith('Caller> '):
+                # a built-in's exception in an application goal, `
+                # Exception> Kind_at_argN`, `Builtin> Goal`, `Caller>
+                # M: P/N` (exception.kl1 464-520; p_chal_gdcc3,
+                # 2026-11-30): the goal's name, not its arguments, and
+                # not the Listener's query number before it
+                out.append(' '.join([ln[ln.index('Exception> '):].strip(), lines[k + 1].strip().split('(')[0],
+                                     lines[k + 2].strip()]))
             else:
                 out.append(ln.strip())
     return out
@@ -729,7 +739,7 @@ def classify(row, res):
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
-        if 'Failure> ' in err or 'Raised> ' in err:
+        if 'Failure> ' in err or 'Raised> ' in err or 'Exception> ' in err:
             # the Listener's failure report (debugger/listener/exception.kl1
             # 239-247 ` Failure>
             # M: P/N`, `Goal>`, `!! Exception`), a goal of the
@@ -737,7 +747,11 @@ def classify(row, res):
             # before had one); or the Listener's report of an exception
             # the application raised (` Raised> Info`, `Data> ..`,
             # exception.kl1 453-458; p_chal_normon's GDCC shell,
-            # 2026-11-30: no row before had one)
+            # 2026-11-30: no row before had one); or its report of a
+            # built-in's exception in an application goal (` Exception>
+            # Kind_at_argN`, `Builtin>`, `Caller>`, exception.kl1
+            # 464-520; p_chal_gdcc3, 2026-11-30, since the model reports
+            # set_vector_element's exception)
             first = 'failure: ' + err
         elif re.search(r'undefined module|non existent module|not found|cannot open|no such|'
                        r'unable to open', err, re.I):
@@ -998,7 +1012,14 @@ def injections(results):
     --check on mssd's pin alone (OBSERVED 2026-11-27); after the
     fourth, on the pins of mmi and mssd alone (OBSERVED 2026-11-30);
     since the float stubs (mmi, mssd BUDGET) on the float-stop case
-    alone, p_chal_gdcc3's (OBSERVED 2026-11-30)."""
+    alone, p_chal_gdcc3's (OBSERVED 2026-11-30).  Since rmonitor's meter
+    and set_vector_element's exception (2026-11-30) the stop row is
+    p_chal again (`string index -1`; `string index 6` since its records
+    are installed as VPIM's firmware installs them) and ERROR_MARK's case adds
+    p_chal_gdcc3 (its ` Exception>` report); `Exception> ` taken out of
+    ERROR_MARK, or out of classify's failure rule, FAILs --check on
+    p_chal_gdcc3's pin alone (OBSERVED 2026-11-30, a backup restored
+    with cp and cmp)."""
     import copy
     got = []
     base, bad0 = table(results)

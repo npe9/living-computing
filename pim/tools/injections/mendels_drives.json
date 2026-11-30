@@ -14,8 +14,12 @@
    "expect": [
     "test_cells",
     "test_extern",
+    "test_garnet",
+    "test_in",
     "test_kappa2",
+    "test_net",
     "test_on_kl0",
+    "test_or",
     "test_package",
     "test_seeds",
     "test_shrink",
@@ -59,6 +63,7 @@
    "new": "",
    "expect": [
     "test_extern",
+    "test_in",
     "test_retrieve_item",
     "test_seeds"
    ]
@@ -79,6 +84,7 @@
    "new": " | (?P<atom>[a-z][A-Za-z0-9_]*",
    "expect": [
     "test_extern",
+    "test_in",
     "test_seeds"
    ]
   },

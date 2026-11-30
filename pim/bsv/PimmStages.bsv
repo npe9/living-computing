@@ -103,7 +103,8 @@ typedef enum { XDecode, XDeref1, XDeref2, XNote2, XUnify, XWake, XHash,
                XNode, XSan, XMvL, XMv1, XMv2, XMv3, XMv4,
                XShF, XCPr1, XCPr2,
                XReuse3,
-               XScI1, XScI2, XScC, XScW, XScO1, XScO2, XScO3, XScO4 } XState deriving (Bits, Eq);
+               XScI1, XScI2, XScC, XScW, XScO1, XScO2, XScO3, XScO4,
+               XSvS, XSvM, XSv1, XSv2, XSv3, XSv4, XSv5, XSv6, XSv7 } XState deriving (Bits, Eq);
 
 module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
                    PimmSBox sbox, PimmVBox vbox, PimmMBox mbox, PimmNBox nbox,
@@ -127,6 +128,16 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   Reg#(Bit#(5))      sI      <- mkRegU;     // suspending: the variable being hooked
   // a body built-in: its inputs, dereferenced, by operand position
   Vector#(4, Reg#(Cell)) vals <- replicateM(mkRegU);
+  // a body built-in's exception (set_vector_element, 2026-11-30):
+  // its number, the position, the module found, ArgV's address and
+  // cell being written, the two output variables
+  Reg#(Bit#(32))     svKind  <- mkRegU;
+  Reg#(Bit#(32))     svPos   <- mkRegU;
+  Reg#(Addr)         svH     <- mkRegU;
+  Reg#(Addr)         svA     <- mkRegU;
+  Reg#(Bit#(3))      svI     <- mkRegU;
+  Reg#(Cell)         svOld   <- mkRegU;
+  Reg#(Cell)         svV1    <- mkRegU;
   Reg#(Bit#(3))      bK      <- mkRegU;
   // the structure pointer: where the next write_* stores
   Reg#(Addr)         sp      <- mkRegU;
@@ -289,6 +300,27 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
         EndError: $display("E error");
       endcase
       finish(tagged Stop e);
+    endaction
+  endfunction
+
+  // A body built-in's exception, number kind (pimm.py EXC_*:
+  // illegal_input 0, out_of_bounds 2), at operand position pos
+  // (1-origin, register order): pimm.py Machine.builtin_exception.
+  // One resumed from its stub (VPIM's D-code) is refused, as there.
+  // The module holding the instruction: the predicate head before it
+  // (tag PREDH, its low 24 bits the offset from the module), which must
+  // be the module's descriptor (CDESC); none is refused.  Then rules
+  // svScan .. svOut
+  function Action svExc(Bit#(32) kind, Bit#(32) pos);
+    action
+      if (pc == stub.addr) stop(EndUnimp);
+      else begin
+        svKind <= kind;
+        svPos <= pos;
+        svH <= pc;
+        smem.read(pc);
+        st <= XSvS;
+      end
     endaction
   endfunction
 
@@ -1972,8 +2004,16 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
       end
     end
     else if (op == op_set_vector_element) begin
-      // set_vector_element(V, I, New, ^Old, ^V1)
-      if (!isVec(a) || !isInt(b) || (!isLongVec(a) && b.val >= sizeOf(a))) stop(EndUnimp);
+      // set_vector_element(V, I, New, ^Old, ^V1).  Its exception
+      // (2026-11-30; pimm.py i_set_vector_element), in VPIM's order
+      // (klb_body_blt_struct.psl.c 487-640, HELD-SOURCE): I not an
+      // integer, illegal_input at 2; negative, out_of_bounds at 2; V
+      // not a vector or {}, illegal_input at 1; I past the end,
+      // out_of_bounds at 2 (a long vector's end: the vector box, bVec)
+      if (!isInt(b)) svExc(0, 2);
+      else if (b.val[31] == 1) svExc(2, 2);
+      else if (!isVec(a) || (!isLongVec(a) && sizeOf(a) == 0)) svExc(0, 1);
+      else if (!isLongVec(a) && b.val >= sizeOf(a)) svExc(2, 2);
       else begin
         vbox.setElement(a, b.val, c);
         st <= XBVec;
@@ -3272,7 +3312,8 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
 
   rule bVec (st == XBVec);
     let r <- vbox.result;
-    if (!r.ok) stop(EndUnimp);
+    if (!r.ok && op == op_set_vector_element) svExc(2, 2);   // past a long vector's end
+    else if (!r.ok) stop(EndUnimp);
     else if (op == op_new_vector) begin
       regs.wr(y, r.a);
       finish(tagged Next afterBuiltin);
@@ -3286,6 +3327,92 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
 
   rule bVec2 (st == XBVec2);
     regs.wr(operand[4], vnew);
+    finish(tagged Next afterBuiltin);
+  endrule
+
+  // ---- a body built-in's exception (svExc) ----------------------------------
+  // back from the instruction to the predicate head (reads only)
+  rule svScan (st == XSvS);
+    let c <- smem.data;
+    if (c.tag == tag_PREDH) begin
+      Addr m = svH - truncate(c.val & 32'h00ffffff);
+      svH <= m;
+      smem.read(m);
+      st <= XSvM;
+    end
+    else if (svH == 0) stop(EndUnimp);
+    else begin
+      svH <= svH - 1;
+      smem.read(svH - 1);
+    end
+  endrule
+
+  // the module's descriptor; then Old and V1, fresh variables
+  rule svMod (st == XSvM);
+    let c <- smem.data;
+    if (c.tag != tag_CDESC) stop(EndUnimp);
+    else begin
+      gbox.newVar;
+      st <= XSv1;
+    end
+  endrule
+
+  rule svVar1 (st == XSv1);
+    let v <- gbox.newVarResult;
+    svOld <= v;
+    gbox.newVar;
+    st <= XSv2;
+  endrule
+
+  // ArgV: the operands in register order, the inputs as dereferenced,
+  // Old and V1 the variables
+  rule svVar2 (st == XSv2);
+    let v <- gbox.newVarResult;
+    svV1 <= v;
+    gbox.alloc(5);
+    st <= XSv3;
+  endrule
+
+  rule svArgv (st == XSv3);
+    let a <- gbox.allocResult;
+    svA <= a;
+    smem.write(a, vals[0]);
+    svI <= 1;
+    st <= XSv4;
+  endrule
+
+  rule svArgv2 (st == XSv4);
+    Cell w = case (svI)
+               1: vals[1];
+               2: vals[2];
+               3: svOld;
+               default: svV1;
+             endcase;
+    smem.write(svA + zeroExtend(svI), w);
+    if (svI == 4) st <= XSv5;
+    else svI <= svI + 1;
+  endrule
+
+  // Info {Pe, Pos, Mod, Offs, ArgV}, the tag bit 16 + kind
+  rule svReport (st == XSv5);
+    shbox.exception5(svKind, 32'h1 << (16 + svKind), intC(svPos), mkCell(tag_MOD, absAddr(svH)),
+                     intC(zeroExtend(pc - svH)), mkCell(tag_VECT0o + 10, absAddr(svA)));
+    st <= XSv6;
+  endrule
+
+  // refused if no shoen takes it; else Old and V1 to the output
+  // registers and the goal goes on
+  rule svOut (st == XSv6);
+    let r <- shbox.result;
+    if (!r.ok) stop(EndUnimp);
+    else begin
+      regs.wr(operand[3], svOld);
+      st <= XSv7;
+    end
+  endrule
+
+  rule svOut2 (st == XSv7);
+    regs.wr(operand[4], svV1);
     finish(tagged Next afterBuiltin);
   endrule
 

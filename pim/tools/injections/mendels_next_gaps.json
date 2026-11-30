@@ -67,7 +67,7 @@
   {
    "name": "never_bound_refused",
    "file": "psi/espc.py",
-   "old": "            fresh = never_bound_identity(t, outside) if f == '==' else set()\n",
+   "old": "            fresh = never_bound_identity(t, outside) if f in NEVER_BOUND_OPS else set()\n",
    "new": "            fresh = set()\n",
    "expect": [
     "test_divide_cells",
@@ -75,15 +75,6 @@
     "test_mdl",
     "test_never_bound",
     "test_package"
-   ]
-  },
-  {
-   "name": "never_bound_also_not_identical",
-   "file": "psi/espc.py",
-   "old": "            fresh = never_bound_identity(t, outside) if f == '==' else set()\n",
-   "new": "            fresh = never_bound_identity(t, outside) if f in ('==', '\\\\==') else set()\n",
-   "expect": [
-    "test_never_bound"
    ]
   },
   {

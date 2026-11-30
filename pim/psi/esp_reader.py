@@ -18,6 +18,12 @@ held login files' clause syntax (shell.md §4.2.2) and nothing more:
   - `%` comments to the end of the line; a clause ends with `.` followed
     by white space or the end.
 
+MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"): a
+negative integer `-N` (a `-` right before the digits) is one number
+token.  KNOWN-PLAINTEXT: the held mendels/example1-3.save hold `(0,-1)`
+(simpos_files.unparse reads them back byte for byte); the reader has no
+infix `-`, so nothing read before reads differently.
+
 read_terms(text) -> [term, ...] with kl0 terms (Atom, int, Str, Var,
 Cons, Vec).  A syntax error raises ValueError.
 
@@ -46,7 +52,7 @@ TOKEN = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
- | (?P<num>\d+)
+ | (?P<num>-?\d+)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
  | (?P<end>\.(?=\s|$))

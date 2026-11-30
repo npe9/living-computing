@@ -340,8 +340,10 @@ class Table(unittest.TestCase):
         # 2026-11-27), 165 before MENDELS's pmi 30 get_vector_0
         # (KNOWN-PLAINTEXT on utter sancho1.esp:60 and kappa2
         # BCMLOGSEQ.ESP:541, 2026-11-28), 166 before blt 14 atomic
-        # (KNOWN-PLAINTEXT on kappa2 pb/hash.esp:145, 2026-11-28)
-        self.assertEqual(len(rows), 167)
+        # (KNOWN-PLAINTEXT on kappa2 pb/hash.esp:145, 2026-11-28), 167
+        # before blt 47 minus (KNOWN-PLAINTEXT on kappa2 ROEDIT.ESP:93-94,
+        # MENDELS's recommended gaps, 2026-11-30)
+        self.assertEqual(len(rows), 168)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -559,6 +561,23 @@ class StringIdentity(unittest.TestCase):
         # a structure holding them: element-wise, so the same rule
         self.assertFalse(m.unify(K.Vec([a]), K.Vec([b])))
         self.assertTrue(m.unify(K.Vec([a]), K.Vec([a])))
+
+    def test_empty_strings_unify(self):
+        # MENDELS's recommended gaps (owner decision 2026-11-30): two EMPTY
+        # strings of one element type unify (INFERENCE from the held
+        # mendels/example3.mdl's junk section; psi/README.md "MENDELS's
+        # recommended gaps"); `==` keeps the storage rule
+        m = machine()
+        m.reset()
+        e1, e2 = K.Str(''), K.Str('')
+        self.assertTrue(m.unify(e1, e2))
+        self.assertTrue(m.unify(K.Cons(e1, K.NIL), K.Cons(K.Str(''), K.NIL)))
+        self.assertFalse(m.unify(K.Str(''), K.Str('a')))
+        self.assertFalse(m.unify(K.Str('', 8), K.Str('')))
+        e3 = K.Str('x')
+        e3.set_codes([])                                # emptied in place
+        self.assertTrue(m.unify(e3, K.Str('')))
+        self.assertFalse(K.same_term(K.Str(''), K.Str('')))
 
     def test_string_is_a_type_test(self):
         m = machine()

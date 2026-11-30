@@ -30,7 +30,7 @@ MAX_LINES = 40
 # Hand-kept: the open undecoded fields, read from ref/pu/README.md "The
 # rassy-decoding step".  (key that must appear in that section, the line.)
 PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
-PU_SECTION = ('## The rassy-decoding step', '## U3e')     # an item's key in either
+PU_SECTION = ('## The rassy-decoding step', '## U3e', '## U3e, second step')  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -39,8 +39,11 @@ PU_OPEN = [
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
-    ('ALF 2', '4c52 ALF 2 special operations: not ALF 3, undecided (the u3e_ipl stop;'
-     ' 4c52/4c53 split an entry-table slot {INT, count|offset})'),
+    ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
+     ' named, not modelled (the sweep\'s ALF 2 stops); EM2 1-7, 9-f decided (byte_operation),'
+     ' EM2 3\'s half NOT discriminated by a run'),
+    ('IPL_FAIL', 'u3e FAIL 32 enqueue_goal_external: the goal record from R10\'s list'
+     ' (e000c830..) and the descriptor writes (4c33, 4c3a) not declared against pimm.py'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/README.md "The graphic
@@ -49,12 +52,12 @@ PSI_README = os.path.join(PIM, 'psi', 'README.md')
 MENDELS_SECTION = "**The create step's drives"
 MENDELS_NEXT = [
     ('standard_output_file', 'next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file:'
-     ' putl/putb/putc/putt; the held example*.mdl layout); espc compiles divide_with_remainder/4, floats in'
-     ' heads, `==` on a never-bound variable (psi/README.md "MENDELS\'s next gaps"); next loud stops:'
-     ' minus/2 (display_data_manager refresh_data/1), standard_input_file get_parsing_operator/2'),
-    ('polls', 'drive gaps, ranked (100 seeds): one_all_data refresh_data/1 (2; minus/2 refused),'
-     ' standard_input_file get_parsing_operator/2 (1, seed 75: mdl_check reading the .mdl back); the rest'
-     ' wait for input or polls for a place'),
+     ' putl/putb/putc/putt; the held example*.mdl layout, its junk section now example3.mdl\'s); espc'
+     ' compiles minus/2 (blt 47, KNOWN-PLAINTEXT) and a never-bound `\\==` (psi/README.md "MENDELS\'s'
+     ' recommended gaps"); next loud stop: standard_input_file gett/4 reading the .mdl back (an'
+     ' operator-aware reader using the pool get_parsing_operator/2 gives)'),
+    ('polls', 'drive gaps, ranked (100 seeds): standard_input_file gett/4 on the .mdl (1, seed 75: `;` not'
+     ' read); the other 99 wait for input or poll for a place (GARNET now ends in bind\'s read)'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
      ' psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl'),
@@ -100,8 +103,10 @@ def pu_lines():
     out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
     import u3e_ipl as E
     e = E.IPL_PINNED
-    out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, stop %s'
-               % (e['matched'], e['steps'], e['words'], e['stop']))
+    out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, %s'
+               % (e['matched'], e['steps'], e['words'],
+                  'stop %s' % e['stop'] if e['stop'] else 'FAIL %d %s (pinned, IPL_FAIL: %s)'
+                  % (E.IPL_FAIL[0], E.IPL_FAIL[2], E.IPL_FAIL[3][0].split(':')[0])))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED

@@ -59,6 +59,31 @@ attribute chars := 0;
 % LABEL: INFERENCE (the form USAGE; the table not kept, OURS)
 :gett(In, Term, Vars, Vars) :- :gett(In, Term);
 
+% MENDELS's recommended gaps (owner decision 2026-11-30, "Do
+% recommended"): the operator pool (0 until asked for), as
+% standard_io_buffer.esp's.
+attribute operators := 0;
+
+% :get_parsing_operator(In, ^Pool) -- INTERPOLATED (selector and arguments
+% USAGE: MENDELS mdl_ckutil.esp:230-288 set_mdl_operator/1, sent from
+% mdl_check.esp:66 ck_gett/4 on the .mdl file opened for reading, the pool
+% then receives add_operator/4 and remove_operator/2; docs/simpos/
+% subsystems/window.md §3 lists set/get_parsing_operator/2 among
+% standard_input_file's methods; body OURS, as standard_io_buffer's): the
+% file's operator pool, made empty the first time (operator_pool.esp).
+% The reader of gett/2 (kl0.py input_gett, psi/esp_reader.py) does not
+% consult it: a term that needs an added operator is refused there,
+% loudly.
+% LABEL: OURS (the selector USAGE; the pool OURS)
+:get_parsing_operator(In, P) :- In!operators \== 0, !, P = In!operators;
+:get_parsing_operator(In, P) :- :create(#operator_pool, P), In!operators := P;
+
+% :set_parsing_operator(In, Pool) -- INTERPOLATED (selector and arguments
+% USAGE window.md §3, MENDELS io_win.esp:154 on a buffer; body OURS): the
+% pool kept.
+% LABEL: OURS (the selector USAGE)
+:set_parsing_operator(In, P) :- In!operators := P;
+
 local
 
 file_of(Source, File) :- string(Source, _, _), !, :retrieve(#directory, File, Source);
