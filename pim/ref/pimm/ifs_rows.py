@@ -38,18 +38,19 @@ PINNED = {
     'h907_shell': ('BUDGET', 'budget'),
     'aya': ('STOPS', 'missing: !ERROR! unable to open file : ayaparse'),
     'aya+alt': ('BUDGET', 'budget'),
-    'gdcc': ('STOPS', 'compile: [12] *** Syntax Error ***'),
+    'gdcc': ('RUNS-DIFFERS', '-'),
     'laputa': ('BUDGET', 'budget'),
     'multialign': ('RUNS-NO-ORACLE', '-'),
     'multialign+alt': ('RUNS-NO-ORACLE', '-'),
     'multialign_run': ('BUDGET', 'budget'),
-    'dpool': ('STOPS', 'model: clause_info at N'),
+    'dpool': ('STOPS', 'failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2'),
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
+    'ldlib_mended': ('BUDGET', 'budget'),
     'ppss': ('BUDGET', 'budget'),
     'colodex': ('BUDGET', 'budget'),
     'colodex+alt': ('BUDGET', 'budget'),
-    'mmi': ('STOPS', 'model: enqueue_goal_to_processor '),
+    'mmi': ('STOPS(float)', 'float: b_floating_point_multiply waiting on an unbound input '),
     'rodin': ('BUDGET', 'budget'),
     'rodin+alt': ('STOPS', 'memory: the heap full'),
     'dulcinea': ('BUDGET', 'budget'),
@@ -72,7 +73,7 @@ PINNED = {
     'lsirout': ('NEEDS-SIMPOS', 'budget'),
     'mendels': ('NEEDS-SIMPOS', '-'),
     'pmonitor': ('NEEDS-SIMPOS', 'missing: !ERROR! unable to open file : chart_ctl'),
-    'pmonitor+alt': ('NEEDS-SIMPOS', 'missing: !ERROR! unable to open file : chart_ctl'),
+    'pmonitor+alt': ('NEEDS-SIMPOS', 'budget'),
     'seqanal': ('NEEDS-SIMPOS', 'budget'),
     'seqanal+alt': ('NEEDS-SIMPOS', 'budget'),
     'sme': ('NEEDS-SIMPOS', 'budget'),
@@ -88,8 +89,9 @@ PINNED = {
     'mssd': ('NEEDS-OTHER', 'float: b_floating_point_multiply waiting on an unbound input '),
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
-    'robot': ('NEEDS-OTHER', 'other: GDCC source only '),
-    'p_chal': ('NEEDS-OTHER', 'other: GDCC v2.5 programs '),
+    'robot': ('BUDGET', 'budget'),
+    'p_chal': ('STOPS', 'model: processor_profile at N'),
+    'p_chal_gdcc3': ('STOPS', 'model: built-in exception: set_vector_element'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
     'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
 }
@@ -145,6 +147,17 @@ def define_rows(row0, archive):
     def row(name, **kw):
         if name in ALTS:
             kw['alt'] = ALTS[name]
+        if name == 'pmonitor':
+            # pm_kl1.com:24 compiles "chart_ctl" (and pm_esp.com:12 names
+            # "pm:chart_ctl.esp"); the release holds chart_ctrl.kl1 and
+            # chart_ctrl.esp (README:23-24 lists them so, the inner
+            # pmonitor.tar.Z the same), module pm_chart_ctrl (pm.kl1:30
+            # calls pm_chart_ctrl:do; the file name is not the module's).
+            # pm_esp.com:18
+            # slips the other way, "pm:select_ctrl.esp" for the shipped
+            # select_ctl.esp.  The second try serves chart_ctrl.kl1 as
+            # chart_ctl.kl1 too (OURS, as aya+alt's ayaparse)
+            kw['serve_alt'] = [(r'^pmonitor/chart_ctrl\.kl1$', 'chart_ctl.kl1')]
         if name in ('consort', 'desq'):
             # comp_4p.com:1 cd ">sys>user>desq": the files are served
             # below the home, so the cd is not typed (OURS)
@@ -246,8 +259,11 @@ def define_rows(row0, archive):
         doc='README:37-56',
         serve=[(r'^[a-z_]+\.sav$', None), (r'^gdcc\.(init|com)$', None),
                (r'^compile\.param$', None)],
+        # the query into GDCC's own window, where README:41-50 types it
+        # (ifs_sweep.install_window, OURS; typed to the shell's window
+        # it was the shell's syntax error, OBSERVED 2026-11-28)
         typed=['take("gdcc.init")',
-               'alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.'],
+               '{WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.'],
         printed=[('Y = -X + 1', 'README:55'), ('X**2 = X', 'README:56')],
         budget=150_000_000)
     row('laputa', no=51, archive='natural-lang/pimos/laputa.tar.Z',
@@ -287,6 +303,23 @@ def define_rows(row0, archive):
         serve=[(r'^src/[^/]+/[^/]+$', None)],
         typed=['listener', 'take("Make.com").', 'compile_all.'],
         note='Make.com names files bare: src/ served flat (INSTALL:11-24 copies them so)',
+        budget=80_000_000)
+    # The plain row's first stop is the archive's own text: misc.kl1:10
+    # is `1w%----...`, two stray characters before a comment line (an
+    # editor's keystrokes, INFERENCE), which the compiler reads as
+    # `1w :- with_macro pimos` (`**** Here ****`, OBSERVED), so the
+    # batch has one error and none of its 13 modules is loaded (the
+    # loader flushes only a batch whose status is normal, PIMOS
+    # library/loader/dstrbt.kl1 677-687): klib.mac's
+    # `inherit_macro pimosx` then fails, `This module can't be accessed
+    # :pimosx` (OBSERVED 2026-11-27, gone with the mend, 2026-11-28).
+    # The variant serves misc.kl1 with the two characters removed (OURS)
+    row('ldlib_mended', alt_of='ldlib', no=74, archive='symbolic-proc/pimos/ldlib.tar.Z',
+        doc='INSTALL:11-24, with src/util/misc.kl1:10 mended',
+        serve=[(r'^src/[^/]+/[^/]+$', None)],
+        mend=[('src/util/misc.kl1', b'\n1w%-----', b'\n%-----')],
+        typed=['listener', 'take("Make.com").', 'compile_all.'],
+        note='the plain row with misc.kl1:10\'s stray `1w` removed (OURS)',
         budget=80_000_000)
     row('ppss', no=30, archive='solver-prover/pimos/ppss.tar.Z',
         doc='INSTALL:45-47; README:53-66',
@@ -442,12 +475,63 @@ def define_rows(row0, archive):
     row('qxt_motif', no=83, archive='exper-apps/pimos/qxt_motif.tar.Z',
         static=('NEEDS-OTHER', 'other: Quixote Ver.III (quixote.sav, not held) and its UNIX '
                 'client (INSTALL:33-64)'))
+    # The GDCC programs (2026-11-30): GDCC itself is row gdcc's archive,
+    # its held objects and command files served beside the program's
+    # files (a serve entry's third element, the archive).  The held GDCC
+    # is v3.0 (gdcc README:19-22, "Apr 30, 1993: GDCC v3.0 release.
+    # Revision of Shell, Compiler and Algebraic constraint solvers").
+    # robot: INSTALL:3-6 "set up GDCC ... compile three source files";
+    # typed in GDCC's window as row gdcc opens it, the three in one
+    # compile (OURS); no query is documented
     row('robot', no=16, archive='kbms-clp/pimos/robot.tar.Z',
-        static=('NEEDS-OTHER', 'other: GDCC source only (3 .gdcc files, no .kl1); needs '
-                'GDCC\'s shell and alg solver (row gdcc) and its save file not shipped'))
+        doc='INSTALL:3-6',
+        serve=[(r'^[a-z_]+\.sav$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^gdcc\.(init|com)$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^compile\.param$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^[a-z]+\.gdcc$', None)],
+        typed=['take("gdcc.init")',
+               '{WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).'],
+        budget=150_000_000)
+    # p_chal: INSTALL:5-6, GDCC invoked with its shell.com, which loads
+    # GDCC from >sys>user>ksatoh>gdcc (shell.com:12-22: shell, alg and
+    # parser, the held ones served there with p_chal's copy.kl1) and
+    # opens GDCC's window with p_chal's gdcc.com (it compiles pchal.gdcc,
+    # gdcc.com:17); then README:69-118's gear session in that window.
+    # Its shell.com ends `rmonitor &` (:26)
+    _pchal_q = ['{WINDOW}compile("gear.gdcc").', '{WINDOW}# use(alg).']
+    _pchal_v = 'R1,R2,R3,R4,R5,R6,R7,R8,X1,X2'
+    _pchal_p = [('R1 = 3', 'README:98'), ('R6 = (16/5)', 'README:103'), ('X2 = 4', 'README:107')]
     row('p_chal', no=17, archive='kbms-clp/pimos/p-chal.tar.Z',
-        static=('NEEDS-OTHER', 'other: GDCC v2.5 programs (pchal.gdcc); needs GDCC\'s '
-                'shell (row gdcc), loads from >sys>user>ksatoh>gdcc (shell.com:12-19)'))
+        doc='INSTALL:5-6; README:26-118',
+        serve=[(r'^(pchal|gear|meeting)\.gdcc$', None), (r'^(gdcc|shell)\.com$', None),
+               (r'^compile\.param$', None),
+               (r'^copy\.kl1$', '>sys>user>ksatoh>gdcc>'),
+               (r'^(shell|alg|parser|bool)\.sav$', '>sys>user>ksatoh>gdcc>', 'kbms-clp/pimos/gdcc.tar.gz')],
+        typed=['take("shell.com")'] + _pchal_q +
+              ['{WINDOW}alg# alloc(100,%s).' % _pchal_v,
+               '{WINDOW}gear: gear(16,%s).' % _pchal_v],
+        printed=_pchal_p,
+        budget=150_000_000)
+    # p_chal on the held GDCC v3.0 (OURS, a second try): README's
+    # session is GDCC v2.5's (its package list, gdcc.com's register of
+    # bool, `alg# alloc(..)`).  Installed as row gdcc installs it
+    # (gdcc.init: simplex and bool loaded too; its compile.param, whose
+    # $USER_POOL$ names solver_bool: p_chal's names alg and simplex only,
+    # and pchal.gdcc then fails `No solver registered for bool`,
+    # OBSERVED 2026-11-30), p_chal's gdcc.com taken in GDCC's window, and
+    # the query in v3.0's form, alloc a goal of the query (gdcc
+    # Manual.tex 571-574, 721-722; `alg# alloc(..)` fails in the alg
+    # solver's std_con/4, OBSERVED)
+    row('p_chal_gdcc3', alt_of='p_chal', no=17, archive='kbms-clp/pimos/p-chal.tar.Z',
+        doc='README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22)',
+        serve=[(r'^(pchal|gear|meeting)\.gdcc$', None), (r'^gdcc\.com$', None),
+               (r'^[a-z_]+\.sav$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
+               (r'^(gdcc\.init|compile\.param)$', None, 'kbms-clp/pimos/gdcc.tar.gz')],
+        typed=['take("gdcc.init")'] + _pchal_q +
+              ['{WINDOW}alloc(100,%s), gear:gear(16,%s).' % (_pchal_v, _pchal_v)],
+        printed=_pchal_p,
+        note='GDCC v3.0 as row gdcc installs it, p_chal\'s gdcc.com in its window (OURS)',
+        budget=600_000_000)
     row('pax', no=39, archive='natural-lang/pimos/pax.tar.Z',
         static=('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), '
                 'run in the SIMPOS debugger (README:23-25); no translated grammar is shipped'))
