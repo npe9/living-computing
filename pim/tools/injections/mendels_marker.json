@@ -108,6 +108,7 @@
    "expect": [
     "test_compiled",
     "test_extern",
+    "test_garnet",
     "test_on_kl0",
     "test_package",
     "test_seeds"
@@ -119,7 +120,8 @@
    "old": "        (('simpos##directory', 'class', 'delete', 4), class_delete),\n",
    "new": "",
    "expect": [
-    "test_garnet"
+    "test_garnet",
+    "test_mdl"
    ]
   },
   {

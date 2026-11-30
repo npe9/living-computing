@@ -103,6 +103,10 @@ GARNET = [('bind', 'garnet'), ('bind', 'garnet'), ('popup', 0)]
 # since minus/2 (MENDELS's recommended gaps, 2026-11-30) GARNET's command
 # runs to its end and MENDELS waits in bind's read for the next pick
 GARNET_STOP = 'waits: mendel##bind_window < mendel##piping'
+# the frame at that wait (OBSERVED 2026-11-30): it differs from the frame
+# of GARNET's first two actions alone (bba1b2bd.., 153071 dots), which
+# reach the same wait, so the pin shows the third action's work
+GARNET_FRAME = ('dad5b9c38b135a8dd75d7495641b8fb0c4cfddd06aab8b48b8ca51be293ae9f8', 153439)
 # what GARNET writes: (full name, size in bytes, text) of each file
 # standard_output_file made in the simulated store (save_file/7 of an
 # empty net: no methods, one junk string, no subports, no slots)
@@ -192,6 +196,8 @@ class Drives(unittest.TestCase):
         sig, given, psi = D.run(GARNET)
         self.assertEqual((sig, given), (GARNET_STOP, 3))
         self.assertEqual(written(psi.m), GARNET_FILES)
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), GARNET_FRAME)
 
     def test_mdl(self):
         sig, given, psi = D.run(MDL)

@@ -6798,6 +6798,11 @@ refused counts move with espc (not changed here). Injections, OBSERVED 2026-11-2
 | its top form fails instead of refusing | test_fep_census |
 | `$` not in atoms | test_extern, test_seeds |
 
+(Re-run 2026-11-30, MENDELS's recommended gaps: all 12 caught; three gain
+tests added since: "not/1 left refused" also test_garnet, test_in,
+test_net, test_or; "retrieve_item/3 removed" and "`$` not in atoms" also
+test_in.  Nothing lost.)
+
 Labels: the drives, the net, the names and the generator OURS; the
 signatures and the shrink OURS; not/1 and increment/2 KNOWN-PLAINTEXT,
 decrement/2 INFERENCE; atomic/1 KNOWN-PLAINTEXT (the terms INFERENCE);
@@ -6858,6 +6863,10 @@ tools/injections/mendels_marker.json`):
 | delete_removed | test_garnet |
 | polygon_removed | test_or |
 | paint_not_drawn | test_or |
+
+(Re-run 2026-11-30, MENDELS's recommended gaps: 13/13 caught; two gain:
+slot_hoist_off also test_garnet, delete_removed also test_mdl.  Nothing
+lost.)
 
 **MENDELS writes a file (2026-11-30).** The owner's decision ("go"):
 standard_output_file stood in, writing into the PSI's simulated file
@@ -7049,9 +7058,21 @@ gett/4: psi/esp_reader.py has no `;` (or `object`, `dec`, ...), a loud
 refusal.  The next gap there is an operator-aware reader that consults
 the pool.
 
+GARNET_FRAME pins the frame at that wait (153,439 dots); GARNET's first
+two actions alone reach the same wait with another frame (153,071), so
+the pin shows the third action's work.  The empty net does not give
+minus/2 a value that shows: of the minus injections only the refusal
+(minus_not_a_builtin) fails test_garnet; minus_no_negation and
+minus_float_refused fail MendelsMinus only (OBSERVED).  `\==` moves no
+MENDELS refusal: its three "unbound input" refusals are db realloc/1,
+flat_mdl get_port_name_list/2 and switch_data chkLink/2, none a `\==`;
+no MENDELS predicate needs the `\==` form today.
+
 Not done here: `-X` on a non-constant still refuses in espc.classify
 (espc.py "unary minus on a non-constant"), though the witness above shows
-ICOT compiled it to blt 47.  asm/pu_sysinit.py's mnemonic-table pin moves
+ICOT compiled it to blt 47; the two kappa2 rows that moved to "other"
+(kappaMDM_table_update delete_table/3.35#2, kappaRDO_term_converter
+get_integer_info/2) hold blt 47 where espc emits something else.  asm/pu_sysinit.py's mnemonic-table pin moves
 kl0 (161, 131, 53, 64) -> (162, 132, 53, 64) with row 47 (MINUS a hit);
 asm/ was out of this round's scope, so that one-line pin is the lead's.
 
