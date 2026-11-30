@@ -38,10 +38,10 @@ Usage: u4_lockstep.py record DIR    (scripts, expected lines, wcs/tgt hex)
        u4_lockstep.py inject [NAME ...]   (INJECT, into a private copy of bsv/)
 
 The sweep (sweep()): every non-zero word of the WCS once, from a
-synthetic state (OURS), restored after each: 20642 words form a record
-and 2913 stop, all identical to ref/pu's, each stop with ref's reason
+synthetic state (OURS), restored after each: 21119 words form a record
+and 2436 stop, all identical to ref/pu's, each stop with ref's reason
 among the PU's (REASONS).  So the whitelist is checked on the whole
-store, not only on the 596 words the pinned runs reach.
+store, not only on the 609 words the pinned runs reach.
 
 Injections into the Bluespec PU, OBSERVED (2026-11-28; the first word
 that differs, in every run that reaches it, and the field that differs;
@@ -60,9 +60,11 @@ the ECR probe's 3 words reach none of them):
                      sweep at 01de
   cnd1_no_stop       2 runs FAIL: prio at 1d94 (ref stops, the PU runs
                      on), the sweep at 0105: the stop path
-  alf2_no_stop       2 runs FAIL (U3e, 2026-11-30): ipl at 4c52 (ref
-                     stops, the PU computes R03 := 10002), the sweep at
-                     0126
+  alf2_all_stop      2 runs FAIL (U3e second step, 2026-11-30; replaces
+                     the first step's alf2_no_stop): ipl at 4c52 (the PU
+                     stops, ref computes R03 := 1), the sweep at 0126
+  alf2_em2_9_high    2 runs FAIL: ipl at 4c59 (XR 0 for the entry's code
+                     offset 5), the sweep at 2439 (MDR1)
   jmpf8_cndfc_off    2 runs FAIL: ipl at 4c34, the sweep at 42e9
   wsel_d_no_upper    NOT caught (UNCAUGHT): no held word selects d with
                      WRBF clear and EM1 20-3f while EM1 is otherwise
@@ -107,11 +109,13 @@ PINNED = {
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 212),
     # every non-zero word of the WCS once from a synthetic state (sweep());
-    # 20642 + 2913 = the 23555 non-zero words but 6c21; last stop 7fff
+    # 21119 + 2436 = the 23555 non-zero words but 6c21; last stop 7fff
     # U3e: 119 words more stop (ALF 2 special operations, RULES
     # ['alf2_as_alf3'], less the JMPF 8 CNDF c words now run); was
-    # (20761, 2794, '7fff', 44712)
-    'sweep': (20642, 2913, '7fff', 44486),
+    # (20761, 2794, '7fff', 44712).  U3e second step (ALF 2 decoded,
+    # RULES['alf2'] 'byte_operation'): 477 fewer stop (EM2 1-7, 9-f
+    # computed; 0, 8, 10 still stop); was (20642, 2913, '7fff', 44486)
+    'sweep': (21119, 2436, '7fff', 45408),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -123,13 +127,16 @@ PINNED = {
     # FLOAT_FORMS, 284 -> 397); words, stops unchanged
     'u2_append': (388, 4, '216c,21b3,31ee', 18869),
     # U3e (ref/pu/u3e_ipl.py): the IPL's stream, 32 instructions after the
-    # boot, the stop at 4c52 (the first ALF 2 special operation) matched
-    'ipl': (17241, 1, '4c52', 147),
+    # boot; was (17241, 1, '4c52', 147), the stop at 4c52 (the first ALF 2
+    # special operation).  Second step: ALF 2 decoded, instruction 32 runs
+    # to its end (24 words more) and ref FAILs it against pimm.py (a
+    # harness comparison, not a PU stop): no stop here
+    'ipl': (17265, 0, None, 147),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=596, psi_run=0)
+BSV_COVERAGE_PINNED = dict(img2_run=609, psi_run=0)   # 596 before ALF 2
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -743,9 +750,12 @@ INJECT = {
     # the stop path: CNDF 1 (undecided) forms False instead of stopping
     'cnd1_no_stop': ('PimKl1Pu.bsv', 'else if (cnd == 1) s = s | sb(50);',
                      'else if (cnd == 1) c = CFalse;'),
-    # U3e: an ALF 2 special operation computed as ALF 3 (no stop)
-    'alf2_no_stop': ('PimKl1Pu.bsv', "if (alf == 2) s = s | sb(36);",
-                     "if (False) s = s | sb(36);"),
+    # U3e second step: every ALF 2 word stops (the first step's reading)
+    'alf2_all_stop': ('PimKl1Pu.bsv', "if (!one || em2 == 0 || em2 == 8 || em2 > 15) s = s | sb(36);",
+                      "if (True) s = s | sb(36);"),
+    # ALF 2 EM2 9 read as EM2 b (s16 of the high half, not the low)
+    'alf2_em2_9_high': ('PimKl1Pu.bsv', "Bit#(32) v = extIr(av, em2[3:0]);",
+                        "Bit#(32) v = extIr(av, em2[3:0] == 9 ? 4'hb : em2[3:0]);"),
     # JMPF 8 with CNDF c not a goto (the U3e word 4c34)
     'jmpf8_cndfc_off': ('PimKl1Pu.bsv', "cnd == 3 || cnd == 'hc", "cnd == 3"),
     # select d (WRBF clear) without its upper bound EM1 <= 1f

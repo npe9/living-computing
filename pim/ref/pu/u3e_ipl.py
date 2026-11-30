@@ -46,8 +46,31 @@ PIMM_WAITING = 8
 # held microinstructions, the stop in the 33rd, enqueue_goal_external
 # ipl_link_table:link/1, at 4c52: the first ALF 2 special operation met
 # (pu.RULES['alf2_as_alf3']), in the walk of the module's entry table.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=32, words=106,
-                  stop='32 enqueue_goal_external 4c52: ALF 2 special operation (EM2 3)')
+#
+# Second step (2026-11-30): ALF 2 decoded (pu.RULES['alf2']
+# 'byte_operation', rassy alf/7 -> byte_operation/3).  4c52 is lc :=
+# the slot's high half (count), 4c53 / 4c59 s16 of the low half (the
+# offset, then the entry's code offset 5): the walk finds the entry and
+# the firmware's code address e00025ba is pimm.py's.  Instruction 32
+# now runs to its end (51 held words, 130 in all) and FAILs against
+# pimm.py: pinned below (IPL_FAIL).  The firmware writes the
+# descriptor's cached code ({DREF, ..} at 4c3a, e0002753) and the
+# dereferenced module (4c33, e0002754), and its goal record is taken
+# from R10's list (e000c830 ..; 4c0f-4c2e) where pimm.py allocates
+# e000821a-e000821e on the heap: neither is declared yet.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=32, words=130, stop=None)
+IPL_FAIL = (32, 10154, 'enqueue_goal_external', [
+    'heap e0002753: firmware wrote 3b:e00025ba, pimm.py no write',
+    'heap e0002754: firmware wrote 27:e0002599, pimm.py no write',
+    'heap e000c830: firmware wrote 3c:00000001, pimm.py no write',
+    'heap e000c83c: firmware wrote 26:e00025ba, pimm.py no write',
+    'heap e000c83e: firmware wrote 39:e000c7f0, pimm.py no write',
+    'heap e000c83f: firmware wrote 0a:e000c820, pimm.py no write',
+    'heap e000821a: firmware None, pimm.py 00:e0008215',
+    'heap e000821b: firmware None, pimm.py 00:00000000',
+    'heap e000821c: firmware None, pimm.py 00:e00025ba',
+    'heap e000821d: firmware None, pimm.py 00:00000001',
+    'heap e000821e: firmware None, pimm.py 06:e0008206'])
 
 
 def ipl_machine():
@@ -122,8 +145,19 @@ INJECT = {
     'same_carried_off': _set(U3, CARRY_SAME=False),
     # JMPF 8 with CNDF c not a goto: STOP 32 at 4c34
     'jmpf8_cndfc_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0xc),
-    # ALF 2 read as ALF 3 (the old reading): STOP 32 at 4c56 (off the table)
+    # ALF 2 read as ALF 3 (the old reading): STOP 32 at 4c56 (off the
+    # table: ALU input from a read of memory never written), 110 words
     'alf2_as_alf3': lambda: PU.RULES.update(alf2_as_alf3=True),
+    # ALF 2 not decoded (the first step's reading): STOP 32 at 4c52, 106 words
+    'alf2_off': lambda: PU.RULES.update(alf2=False),
+    # EM2 3 the low half (count and offset swapped at 4c52): NOT
+    # discriminated (PASS: the slot is {INT, 10001}, both halves 1)
+    'alf2_em2_3_low': lambda: PU.ALF2_FIELDS.update({3: (0, 16, False)}),
+    # EM2 9 the high half (4c53's offset, 4c59's code offset): FAIL 32,
+    # the firmware's code address e00025b5 where pimm.py's is e00025ba
+    'alf2_em2_9_high': lambda: PU.ALF2_FIELDS.update({9: (16, 16, True)}),
+    # EM2 9 a byte (s8, as EM2 c): NOT discriminated (PASS: 1 and 5)
+    'alf2_em2_9_byte': lambda: PU.ALF2_FIELDS.update({9: (0, 8, True)}),
 }
 SUPERSEDED = {}
 
@@ -133,14 +167,27 @@ def main(argv):
         name = argv[argv.index('--inject') + 1]
         INJECT[name]()
         print('injected: %s' % name)
-    out, n = U3.run('-v' in argv, prog='ipl')
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        out, n = U3.run('-v' in argv, prog='ipl')
+    pinned = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
+    for ln in buf.getvalue().splitlines():
+        # the pinned difference is not a failure of this check (suite_verdict
+        # counts every FAIL line): printed as 'diff' when it is IPL_FAIL
+        if pinned and ln.startswith('FAIL %2d ' % IPL_FAIL[0]):
+            ln = 'diff' + ln[4:] + '  (as pinned)'
+        print(ln)
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
                                                   out['stop'][3].split(':')[0] + ':' +
                                                   out['stop'][3].split(':')[1]))
-    ok = got == IPL_PINNED and not out['fail']
-    print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s: %s'
-          % (got['matched'], n, got['words'], got['stop'], 'PASS' if ok else
+    fail = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),)
+    ok = got == IPL_PINNED and fail == IPL_FAIL
+    print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
+          ' fail in %s: %s'
+          % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else
              'FAIL (pinned %s; fail %s)' % (IPL_PINNED, out['fail'])))
     return 0 if ok else 1
 

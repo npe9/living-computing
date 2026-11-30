@@ -318,11 +318,22 @@ RASSY_ALU = {0: '+', 2: 'add_with_carry', 3: 'add_with_one', 4: '-', 5: 'reverse
              15: 'shift_right_arithmetic'}
 
 
+# ALF 2: rassy's alf/7 arm 2 (@2a05): EM2 0 / 20 'tag_to_value', 10 / 30
+# 'value_to_tag', the rest byte_operation/3 (@2f3c), one operand, keys as
+# ext_ir/2's (8 'prior'); only ALF 3 takes special_operation/4 (RASSY_ALU).
+RASSY_BYTE = {0: 'tag_to_value', 0x10: 'value_to_tag', 1: '/16', 2: '/24', 3: '>>16/16',
+              4: '/8', 5: '>>8/8', 6: '>>16/8', 7: '>>24/8', 8: 'prior', 9: '/s16',
+              10: '/s24', 11: '>>16/s16', 12: '/s8', 13: '>>8/s8', 14: '>>16/s8',
+              15: '>>24/s8'}
+
+
 def alu_op(x):
     alf = field(x, 'ALF')
     if alf < 2:
         return '+-'[alf]
     em2 = field(x, 'EM2')
+    if alf == 2:
+        return RASSY_BYTE.get(em2, 'byte_%02x' % em2)
     return RASSY_ALU.get(em2, 'em2_%02x' % em2)
 
 
@@ -628,7 +639,9 @@ def rtl(a, x):
               MAR1: 'MAR1', MAR2: 'MAR2'}[as1]
         a2 = {0: '', AS2_YR: 'YR', 2: 'MDR1', 3: 'MDR2'}[as2]
         op = alu_op(x)
-        if op == '+':
+        if alf == 2 and not as2:            # byte_operation: one operand
+            e = '(%s)%s' % (a1 or '0', op) if op[0] in '/>' else '%s(%s)' % (op, a1 or '0')
+        elif op == '+':
             e = '+'.join(t for t in (a1, a2) if t) or '0'
         else:
             e = ' '.join(t for t in (a1 or '0', op, a2 or '0'))

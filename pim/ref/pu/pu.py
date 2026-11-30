@@ -832,7 +832,8 @@ RULES = {
     # 2440 | 0).  Injections: 'jmpf2_off' (raises), 'jmpf2_unsigned'
     # (EM3 unsigned: 2447 -> 2450).
     'jmpf2_case': 'signed',
-    # ALF 2/3 with EM2 20 / 30: the MRB off / on operations, the result
+    # ALF 3 with EM2 20 / 30 (ALF 2 returns before it: RULES['alf2']; no
+    # ALF 2 word has them): the MRB off / on operations, the result
     # the AS1 input with its tag's bit 0 cleared / set.  rassy's
     # special_operation/4 (@3030, a switch on EM2): 0 '+', 2
     # add_with_carry, ... 15 shift_right_arithmetic, 32 (20) 'mrb_off',
@@ -853,6 +854,28 @@ RULES = {
     # restores the old reading (ALF 2 read as ALF 3), the injection
     # 'alf2_as_alf3' (u3e_ipl.py).
     'alf2_as_alf3': False,
+    # U3e, second step (2026-11-30): ALF 2 decoded.  rassy (HELD-SOURCE,
+    # ptfdump.py pimmutil rassy --list): set_up_alf/5 (@d34) passes ALF
+    # (bits 28-27), EM1 and EM2 (bits 9-4) to alf/7 (@2a05), a switch on
+    # ALF whose arm 3 alone calls special_operation/4 (@3030, ALF 3's
+    # table).  Arm 2 is five clauses on EM2: 0 and 20 print
+    # 'tag_to_value', 10 and 30 'value_to_tag', every other EM2 goes to
+    # byte_operation/3 (@2f3c), one operand: 1 '/16', 2 '/24', 3 '>>16
+    # /16', 4 '/8', 5 '>>8 /8', 6 '>>16 /8', 7 '>>24 /8', 8 'prior', 9-f
+    # the same with s16 / s24 / s8 (signed); 11-1f as 1-f, 2x / 3x
+    # wrapped in mrb_off / mrb_on.  Keys 1-7, 9-f are ext_ir/2's
+    # numbering arm for arm (EXT_IR, executed at 4c00, 32f0), so ALF 2
+    # is a field extract of the AS1 input by EXT_IR.  Census (image 2):
+    # all 438 ALF 2 words have AS2F 0 and AS1F XR / MDR1 / MDR2 / MAR1
+    # / MAR2, EM2 only 0-c and 10 (ALF 3: 2-f, 19, 20, 30, 34).
+    # 'byte_operation': EM2 1-7, 9-f executed (ALF2_FIELDS); the result
+    # tag is AS1's or the TGIF stamp, as for every ALU word (INFERENCE,
+    # rassy prints no tag).  EM2 0 / 10 (tag_to_value / value_to_tag),
+    # 8 (prior), anything above f or with an AS2 input still stop.
+    # Executed at 4c52 (lc := MDR1 >> 16, the slot's count) and 4c53 /
+    # 4c57 / 4c59 (s16 of MDR1, the offset).  False (injection
+    # 'alf2_off'): every ALF 2 word stops, the old reading.
+    'alf2': 'byte_operation',
     # JMPF 9: a call taken "if cond" (rassy's jmpf/9 arm 9: 'call',
     # em1_not_free and em2_not_free, the absolute 16-bit form of arm 5,
     # and the 'if cond' constant; CJUMP_TAKEN_ON's evidence).  INFERRED
@@ -1330,6 +1353,10 @@ EXT_IR = {0: (0, 32, False), 1: (0, 16, False), 2: (0, 24, False), 3: (16, 16, F
           8: (0, 32, False), 9: (0, 16, True), 0xa: (0, 24, True), 0xb: (16, 16, True),
           0xc: (0, 8, True), 0xd: (8, 8, True), 0xe: (16, 8, True), 0xf: (24, 8, True)}
 S2_IMM = {0xd: 'EM3'}
+# ALF 2's byte_operation (RULES['alf2']): EM2 -> (shift, width, signed),
+# rassy's keys 1-7 and 9-f, EXT_IR's rows; 0 and 8 are not field
+# extracts (tag_to_value, prior) and are left out.
+ALF2_FIELDS = {k: v for k, v in EXT_IR.items() if k not in (0, 8)}
 EM_IMM = True
 # The conditional page-relative / relative jumps JMPF a/b/c/e
 # (RULES['cjump_time'] above).  U2, 2026-11-27, fifth session: 'prev',
@@ -1849,8 +1876,7 @@ class PU:
         self.alu_seen = (a, b, None)
         alf = field(x, 'ALF')
         if alf == 2 and not RULES['alf2_as_alf3']:
-            raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x): ALF 2 against ALF 3'
-                             ' not decided' % field(x, 'EM2'))
+            return self._alf2(upc, x, a, b, tag_a)
         mrb = RULES['em2_mrb'].get(field(x, 'EM2')) if alf in (2, 3) and RULES['em2_mrb'] else None
         if mrb:
             # MRB off / on (RULES['em2_mrb']): the AS1 input, tag bit 0 set or cleared
@@ -1864,7 +1890,8 @@ class PU:
         elif alf == 1:
             v = a[1] - b[1]
         else:
-            op = mekbn.alu_op(x)
+            em2 = field(x, 'EM2')       # ALF 3's table (ALF 2 only by 'alf2_as_alf3')
+            op = mekbn.RASSY_ALU.get(em2, 'em2_%02x' % em2)
             if op == 'pass_as2':
                 v = b[1]
             elif op == 'and':
@@ -1887,6 +1914,31 @@ class PU:
             else:
                 raise Unmodelled(upc, 'ALU operation %s' % op)
         self.alu_seen = (a, b, v)
+        tag = a[0] if tag_a else b[0]
+        if field(x, 'TGIF') & 2:
+            tag = self.stamp_tag(x)
+        return (tag, v & M32)
+
+    def _alf2(self, upc, x, a, b, tag_a):
+        """ALF 2 (RULES['alf2'] 'byte_operation'): the field of the AS1
+        input that EM2 names (ALF2_FIELDS); other EM2 values stop."""
+        em2 = field(x, 'EM2')
+        as1, as2 = mekbn.alu_in(x)
+        if not RULES['alf2']:
+            raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x): ALF 2 against ALF 3'
+                             ' not decided' % em2)
+        if as2 != 0 or as1 not in (XR, MDR1, MDR2, MAR1, MAR2):
+            raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x) with AS1F %d AS2F %d:'
+                             ' not a one-operand byte_operation' % (em2, as1, as2))
+        if em2 not in ALF2_FIELDS:
+            name = {0: 'tag_to_value', 0x10: 'value_to_tag', 8: 'prior'}.get(em2, 'unnamed')
+            raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x, rassy %s): not modelled'
+                             % (em2, name))
+        shift, width, signed = ALF2_FIELDS[em2]
+        v = a[1] >> shift & ((1 << width) - 1)
+        if signed and v >> (width - 1):
+            v -= 1 << width
+        self.alu_seen = (a, b, v & M32)
         tag = a[0] if tag_a else b[0]
         if field(x, 'TGIF') & 2:
             tag = self.stamp_tag(x)
