@@ -14,10 +14,25 @@
 % create_marker/7 `(W, X, Y, Width, Height, Type, ^M)` is MENDELS's form
 % (marker.esp:48, 55) and the CESP substitute's (linguist
 % with_marker.esp:21-25, window.md §2.6), as standard_io_window.esp's.
-% The marker object is marker.esp's (window M8).  Only the making and the
-% list are stood in: drawing a marker in an inferior window
-% (draw_marker/2, erase_marker/2, move_marker/4) is not, and a send to it
-% is refused loudly.
+% The marker object is marker.esp's (window M8).
+%
+% The MENDELS marker stop (the owner's decision, 2026-11-30, "Go"):
+% marker.esp read_marker/4 (:76-137) and read_part_marker/4 (:389-427)
+% size, place, draw and erase a marker on the graphic window, an inferior,
+% and warp the mouse to it.  Stood in here for any window with this
+% nature: set_marker_size/4, draw_marker/2, erase_marker/2 (selectors
+% PRINTED-INTERFACE TM-125 p17), set_marker_position/4 and warp_mouse/3
+% (selectors and arguments USAGE MENDELS marker.esp:112-114, 547; not on
+% TM-125 p17's list).  The bodies are OURS, as standard_io_window.esp's
+% markers (whose own methods come first in its inheritance order, so they
+% are not shadowed): a marker is drawn with exclusive_or, a box as its
+% 1-dot outline, a line from its top-left to its bottom-right corner (as
+% a 1-dot run of fills: OURS), both in the window's inside and cut at its
+% right and bottom edges (basic_window.esp clip_inside/5), so drawing it
+% twice takes it off.  A window drawn again over a shown marker loses
+% the marker's dots (OURS: the marker is not part of the window's
+% contents).  move_marker/4 is not stood in here, and a send to it is
+% refused loudly.
 
 class as_markers has
 
@@ -47,7 +62,82 @@ attribute markers := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p17 get_marker_list/2)
 :get_marker_list(W, Ms) :- Ms = W!markers;
 
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
+% `(W, M, Width, Height)` USAGE marker.esp:108; body OURS): the marker's
+% size; a shown marker is taken off and drawn again.
+% LABEL: INFERENCE (the arguments from MENDELS; the body OURS)
+:set_marker_size(W, M, Wd, Ht) :- S = M!shown,
+        :erase_marker(W, M), M!w := Wd, M!h := Ht, again(W, M, S);
+
+% INTERPOLATED (selector and arguments USAGE MENDELS marker.esp:112, 547
+% `(W, M, X, Y)`, the marker's top-left in the window's inside, dots:
+% marker.esp:105-110 sets the inside units to 1; body OURS): the
+% marker's place; a shown marker is taken off and drawn again.
+% LABEL: INFERENCE (from MENDELS read_marker/4 and warp_marker/6; the
+% body OURS)
+:set_marker_position(W, M, X, Y) :- S = M!shown,
+        :erase_marker(W, M), M!x := X, M!y := Y, again(W, M, S);
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
+% OURS, see the head): draw the marker (exclusive_or).
+% LABEL: INFERENCE (the drawing OURS)
+:draw_marker(W, M) :- M!shown == 1, !;
+:draw_marker(W, M) :- xored(W, M), M!shown := 1;
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
+% OURS, see the head): erase the marker (the same exclusive_or again).
+% LABEL: INFERENCE (the drawing OURS)
+:erase_marker(W, M) :- M!shown == 0, !;
+:erase_marker(W, M) :- xored(W, M), M!shown := 0;
+
+% INTERPOLATED (selector and arguments USAGE MENDELS marker.esp:114,
+% :415 `(W, X, Y)`, a dot of the window's inside; body OURS): the mouse
+% cursor moved to that dot (the coordinator's mouse, coordinator.esp
+% warp_mouse/3), as if the mouse had moved there.  In the live view the
+% host's pointer is not moved (OURS).
+% LABEL: INFERENCE (from MENDELS: read_marker/4 reads the mouse with
+% get_mouse_dot_position/3 after it; the body OURS)
+:warp_mouse(W, X, Y) :- :inside_rectangle(W, AX, AY, _, _), !,
+        :warp_mouse(#coordinator, AX + X, AY + Y);
+:warp_mouse(_, _, _);
+
 local
+
+% the marker's dots, exclusive_or, cut at the inside's right and bottom
+% edges; nothing when the window is not on the screen (OURS)
+xored(W, M) :- :clip_inside(W, _, _, X1, Y1), :inside_rectangle(W, AX, AY, _, _), !,
+        X = AX + M!x, Y = AY + M!y,
+        shape(M!type, X, Y, M!w, M!h, X1, Y1);
+xored(_, _);
+
+shape(box, X, Y, Wd, Ht, X1, Y1) :- Wd > 2, Ht > 2, !,
+        filled(X, Y, Wd, 1, X1, Y1),
+        filled(X, Y + Ht - 1, Wd, 1, X1, Y1),
+        filled(X, Y + 1, 1, Ht - 2, X1, Y1),
+        filled(X + Wd - 1, Y + 1, 1, Ht - 2, X1, Y1);
+shape(box, X, Y, Wd, Ht, X1, Y1) :- !, filled(X, Y, Wd, Ht, X1, Y1);
+shape(line, X, Y, Wd, Ht, X1, Y1) :- dots(X, Y, Wd, Ht, 0, X1, Y1);
+
+% a line's dots: one per column of the longer side (OURS)
+dots(_, _, Wd, Ht, I, _, _) :- I >= Wd, I >= Ht, !;
+dots(X, Y, Wd, Ht, I, X1, Y1) :- Wd >= Ht, !,
+        filled(X + I, Y + (I * Ht) / Wd, 1, 1, X1, Y1),
+        dots(X, Y, Wd, Ht, I + 1, X1, Y1);
+dots(X, Y, Wd, Ht, I, X1, Y1) :-
+        filled(X + (I * Wd) / Ht, Y + I, 1, 1, X1, Y1),
+        dots(X, Y, Wd, Ht, I + 1, X1, Y1);
+
+filled(X, Y, Wd, Ht, X1, Y1) :-
+        low(X + Wd, X1, R), low(Y + Ht, Y1, B),
+        X < R, Y < B, !,
+        :fill(#bitmap_display, X, Y, R - X, B - Y, exclusive_or);
+filled(_, _, _, _, _, _);
+
+low(A, B, A) :- A =< B, !;
+low(_, B, B);
+
+again(W, M, 1) :- !, :draw_marker(W, M);
+again(_, _, _);
 
 marker_type(box);
 marker_type(line);

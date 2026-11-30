@@ -1285,6 +1285,36 @@ class Machine:
             self.saved[id(leaving)] = (leaving, self.registers())
         self.switch_to(nxt)
 
+    def process_give_way(self):
+        """:give_way(#process) -- OURS (selector and body; the owner's
+        decision, 2026-11-30, for read_sense/2 with nothing pending: it
+        "yields to the coordinator and answers nothing pending", the held
+        polling loops kept as written, no block until an event).  The
+        running process stays ready and gives up the processor: to the
+        next ready process if there is one (the dispatcher above, the
+        running one passed over); else, every other process waiting, to
+        the idle hook, as when every process waits (the drives', the live
+        view's and PIMOS's turn), and the process goes on after the
+        input the hook gives has been put.  When the hook gives nothing,
+        nothing can change what the poll sees: refused, cause 'would
+        suspend', the detail starting `polls`.  No time slice: a process
+        that polls without giving way still holds the processor."""
+        self.proceed()
+        run = self.running_process()
+        if not isinstance(run, Instance):
+            return
+        nxt = [p for p in self.ready_processes()
+               if p is not run and isinstance(p, Instance) and self.get_slot(p, 'status') == ATOM_READY]
+        if nxt:
+            self.saved[id(run)] = (run, self.registers())
+            return self.switch_to(nxt[0])
+        puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None
+        if puts:
+            self.saved[id(run)] = (run, self.registers())
+            return self.interrupt(puts)
+        raise Refusal('would suspend', 'polls: %r gives way with nothing pending, and no input comes'
+                      % (run,))
+
     # -- the idle interrupt (step 3n, OURS) ----------------------------------
     # When every process waits, Machine.idle_hook (a function of the
     # machine, set by psi/fep_bridge.py) may give (stream, object) pairs:
@@ -3487,6 +3517,9 @@ SIMPOS_MODELS = {
     # step 3o: the debugger's reader and Variable Window (standin/debugger.esp)
     ('simpos##debugger', 'class', 'read_goal', 4): Machine.debugger_read_goal,
     ('simpos##debugger', 'class', 'variable_lines', 3): Machine.debugger_variable_lines,
+    # the MENDELS marker stop (2026-11-30, OURS): a poll gives way
+    # (standin/as_input.esp read_sense/2)
+    ('simpos##process', 'class', 'give_way', 1): Machine.process_give_way,
 }
 # window M0/M3/M5 (OURS): the display device's simpos##bitmap_display
 # selectors (psi/windev.py; the window stand-ins draw through them)

@@ -215,6 +215,13 @@ attribute sheet := [];
         :close_input(In);
 :read_login_file(Class);
 
+% :warp_mouse(#coordinator, X, Y) -- the MENDELS marker stop (2026-11-30;
+% INTERPOLATED, selector and body OURS): the mouse cursor's place set to the device's
+% (X, Y), as a {move, X, Y} sets it, with nothing under the mouse acted on
+% (as_markers.esp warp_mouse/3 sends it).
+% LABEL: OURS
+:warp_mouse(Class, X, Y) :- Class!mouse_x := X, Class!mouse_y := Y;
+
 % :event(#coordinator, Event) -- INTERPOLATED (OURS selector): one event,
 % as the coordinator process takes it from its stream.
 :event(Class, Event) :- handle(Class, Event), !, settled(Class);

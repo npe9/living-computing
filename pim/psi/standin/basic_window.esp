@@ -128,6 +128,10 @@ attribute output := no;
 % standard_io_window whose inferior form this window is
 % (inferior_io_form.esp, OURS)
 attribute outer := 0;
+% what was drawn in the window by as_graphics.esp, newest first, drawn
+% again after the window's text whenever the window is drawn (OURS, the
+% fixed net drive, 2026-11-30)
+attribute drawings := [];
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): activate, scheduled for display on the superior: a top window
@@ -275,6 +279,40 @@ attribute outer := 0;
         inside_origin(W, AX, AY), !,
         mouse_in(W, C!mouse_x - AX, C!mouse_y - AY, X, Y);
 :get_mouse_dot_position(_, nil, nil);
+
+% :read_sense(W, ^Code) -- the MENDELS marker stop (the owner's decision,
+% 2026-11-30).  INTERPOLATED (selector and arguments PRINTED-INTERFACE
+% TM-125 p18 5.6, "like read but does not block", the atom '$$nil' when
+% nothing is pending: window.md §2.7; USAGE MENDELS marker.esp:120, 466,
+% mendel_win.esp:1569, draw_graph.esp:1668, each a `repeat` loop that
+% polls it; body OURS): the next input's data from the buffer the
+% window's input goes to (its own, or its superior's when it shares it:
+% with_superior_input_buffer.esp, TM-125 p11), as read/2 answers it
+% (as_input.esp); with none, the process gives way (kl0.py
+% process_give_way: the coordinator, the drives and the live view get
+% their turn, OURS scheduling) and the answer is '$$nil'.  The held loops
+% run as written: they poll again.  Here, not in as_input, so that an
+% inferior without as_input (MENDELS's graphic, win_class.esp:94-104)
+% reads the buffer it shares (OURS placement).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18; giving way OURS)
+:read_sense(W, Code) :- owner_of_buffer(W, O),
+        :try_to_get(O!buffer, {_, Data, _, _, _}), !, Code = Data;
+:read_sense(_, '$$nil') :- :give_way(#process);
+
+% :clear_buffer(W) -- the MENDELS marker stop (2026-11-30).  INTERPOLATED
+% (selector USAGE MENDELS marker.esp:115, 416 on the graphic window, as
+% as_input.esp's; body OURS): the inputs waiting in the buffer the
+% window's input goes to dropped.  as_input.esp's (its own buffer) comes
+% first in the inheritance order where a window has both.
+% LABEL: INFERENCE (discard pending input, USAGE; the body OURS)
+:clear_buffer(W) :- owner_of_buffer(W, O), drained(O!buffer);
+
+% :on_screen(W) -- INTERPOLATED (selector and body OURS, the fixed net drive,
+% 2026-11-30): W is drawn on the screen (a top window with a pane, an
+% inferior active in a superior on the screen); as_graphics.esp draws
+% only then.
+% LABEL: OURS
+:on_screen(W) :- on_screen(W);
 
 % THE COORDINATOR'S SIDE (selectors and bodies OURS, as
 % standard_io_window.esp's: coordinator.esp sends these to the windows on
@@ -575,8 +613,11 @@ glyphs(T, I, N, Id, Cw, X, Y, R) :-
 % (as_output.esp draw_text/1), then the shown inferiors in the order they
 % were shown (as_superior.esp)
 contents(W) :- W!menu == yes, !, :draw_items(W), inferiors_drawn(W);
-contents(W) :- W!output == yes, !, :draw_text(W), inferiors_drawn(W);
-contents(W) :- inferiors_drawn(W);
+contents(W) :- W!output == yes, !, :draw_text(W), drawings(W), inferiors_drawn(W);
+contents(W) :- drawings(W), inferiors_drawn(W);
+
+drawings(W) :- W!drawings == [], !;
+drawings(W) :- :drawings_again(W);
 
 inferiors_drawn(W) :- W!has_inferiors == yes, !, :draw_inferiors(W);
 inferiors_drawn(_);
@@ -626,6 +667,9 @@ source(W, W);
 owner_of_buffer(W, O) :- W!input_to == superior, W!superior \== 0, !,
         owner_of_buffer(W!superior, O);
 owner_of_buffer(W, W);
+
+drained(S) :- :try_to_get(S, _), !, drained(S);
+drained(_);
 
 raised(W) :- W!superior == 0, !;
 raised(W) :- :inferior_raised(W!superior, W);

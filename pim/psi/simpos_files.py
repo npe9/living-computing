@@ -23,6 +23,9 @@ expunge), and expunge/1 empties that list.
 LABELS = {
     ('simpos##directory', 'instance', 'delete_with_wildcard', 3):
         'INTERPOLATED (selector and order HELD, pimos_directory delete/4 @e8-ef; body OURS)',
+    ('simpos##directory', 'class', 'delete', 4):
+        'INTERPOLATED (selector and order HELD-SOURCE MENDELS path_name.esp:116, retrieve/4\'s order; TR-524 '
+        'Table 3 :delete/i; a miss failing INFERENCE; body OURS)',
     ('simpos##directory', 'instance', 'expunge', 1):
         'INTERPOLATED (selector HELD, pimos_directory expunge/3 @13f-142; TR-524 Table 3 :expunge/i; body OURS)',
     ('simpos##directory', 'class', 'parent_directory', 5):
@@ -139,6 +142,38 @@ def install(models, K):
             old = m.get_slot(d, 'deleted')
             m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(K.deref(old), K.Cons) else [])))
         return m.proceed() if m.unify(m.x[1], as_list([K.deref(e.args[1]) for e in gone])) else m.fail()
+
+    def class_delete(m):
+        """:delete(#directory, Obj, Pathname, FullPathname) -- the MENDELS
+        drives (2026-11-30).  HELD-SOURCE call site: MENDELS path_name.esp
+        delete_path_name/2 (:115-121, from med_remake under garnet):
+        `:delete(#directory,Obj,Path,Full_path)`, then the file's
+        directory retrieved and :expunge(Obj2) sent to it; its second
+        clause `delete_path_name(_,_):-!` takes a failure.  The order is
+        retrieve/4's (kl0.py directory_retrieve, TR-524 App. A); delete is
+        a file's (TR-524 PDF p36 Table 3 :delete/i, PRINTED name only).
+        OURS: the file Pathname names (as retrieve/4 finds it) moved from
+        its directory's entries to its deleted list, as
+        delete_with_wildcard/3; Obj the file, FullPathname its full name.
+        A miss fails (INFERENCE, as retrieve/4's); a directory is refused
+        loudly (not stood in)."""
+        path = string_arg(m, 1, 'delete/4 pathname')
+        node = m.fs_lookup(root(m), path, 0)
+        if node is None:
+            return m.fail()
+        if node.cid != 'simpos##binary_file':
+            raise K.Refusal('simpos', 'directory delete/4 of %r: not a file (a directory is not stood in)' % path)
+        full = m.get_slot(node, 'full_name').text
+        d = m.fs_walk(root(m), full.rsplit('>', 1)[0][1:])
+        keep, gone = [], []
+        for e in items(m.get_slot(d, 'entries')):
+            (gone if K.deref(e.args[1]) is node else keep).append(e)
+        m.set_slot(d, 'entries', as_list(keep))
+        old = m.get_slot(d, 'deleted')
+        m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(K.deref(old), K.Cons) else [])))
+        v = K.Str('')
+        v.text = full
+        return m.proceed() if (m.unify(m.x[0], node) and m.unify(m.x[2], v)) else m.fail()
 
     def expunge(m):
         """:expunge(Dir).  HELD call site: pimos_directory expunge/3
@@ -425,6 +460,7 @@ def install(models, K):
         (('simpos##standard_input_file', 'instance', 'end_of_input', 1), input_end),
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
+        (('simpos##directory', 'class', 'delete', 4), class_delete),
         (('simpos##directory', 'class', 'parent_directory', 5), parent_directory),
         (('simpos##binary_file', 'class', 'make_only', 3), make_only),
         (('simpos##binary_file', 'instance', 'open', 3), file_open),

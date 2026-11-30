@@ -1,44 +1,55 @@
 #!/usr/bin/env python3
-"""MENDELS's bind-phase drives (psi/mendels_drive.py), pinned (2026-11-28).
+"""MENDELS's bind-phase drives (psi/mendels_drive.py), pinned (2026-11-28;
+moved 2026-11-30, the owner's two decisions, "Go").
 
 The owner (2026-11-28): "quickcheck style drives to exercise the system
 and figure out what we need to implement".  OURS: every action sequence
 here is OURS input (mendels_drive.py's head); each starts where the
 scripted run stops, the `create` menu open (mendels.TOP_PICKS).  Each pin
 is a stop the drives found, kept so that a change that moves it shows
-(psi/README.md "The create step's drives", the ranked list):
+(psi/README.md "The marker stop and after", the ranked list):
 
   - NET, the fixed net (an internal port p1, then a state s1, manual.j
-    §5 :338-348): stops after its second action, the name of the port
-    typed, at marker.esp read_marker/4's set_marker_size/4 on the graphic
-    window (as_markers' marker methods past create_marker are not stood
-    in; read from the source, read_marker/4 then polls read_sense/2);
-  - EXTERN, an extern_port named p2: past extern.esp chk1/1's
-    retrieve_item/3 (as_menu.esp, new here) and testname/2's `test$p2`
-    (esp_reader.py, `$` in an atom, new here), to setting.esp max_other/3,
-    refused by espc (`MaxOther = (Class!x, Class!y)`, a slot inside a
-    structure);
-  - GARNET, garnet twice then the first item of its menu: the directory
-    stand-in has no delete/4 (path_name.esp delete_path_name/2 :116);
-  - BAD_NAME, a state named `out?` (OURS name): the stand-in reader
-    refuses `out?` loudly, where the held callers expect gett/2 to fail
-    (bind_win.esp buffer/2's second clause, extern.esp testname/2): a
-    decision, psi/README.md;
-  - MOUSE, a click in the graphic pane then the or item: past
-    mendel_win.esp read_window/2's get_mouse_dot_position/3 (:1119) on
-    the window read/3 names, the system window mendel_pmacs, an inferior
-    pmacs_window (pmacs_window.esp, new here), MENDELS waits in
-    piping/2's read again.
+    §5 :338-348): all seven actions taken, the port and the state drawn
+    (NET_FRAME, docs/simpos/screens/mendels_net.png), MENDELS waits in
+    piping/2's read for the next pick.  On the way: marker.esp
+    read_marker/4's marker methods (as_markers.esp), its read_sense/2
+    poll giving way (basic_window.esp, kl0.py process_give_way), the
+    port and the state drawn on the inferior graphic window
+    (as_graphics.esp), draw_graph.esp's `:string(#wildcard, ...)`
+    (mendels_simpos.py);
+  - POLL, the port's name typed and nothing more: MENDELS polls in
+    read_marker/4 and no input comes (the 'polls' signature, not a hang);
+  - MOVE, POLL then a mouse move with no button: the marker follows the
+    mouse (read_sense/2 does not block until an event; MOVE_DIFF, the
+    rectangle of dots that differ from POLL's frame, OBSERVED);
+  - EXTERN, an extern_port named p2: past setting.esp max_other/3 (a slot
+    inside a structure, espc hoist_slots, new here) to a wait in the
+    extern port window's read;
+  - GARNET, garnet twice then the first item of its menu: past
+    path_name.esp delete_path_name/2's `:delete(#directory, ...)`
+    (simpos_files.py, new here) to standard_output_file create/3, not
+    stood in;
+  - BAD_NAME, a state named `out?` (OURS name): gett/2 FAILS on it
+    (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
+    second clause gives MENDELS's own error message, MENDELS waits for
+    the next name; the signature names the text gett/2 failed on;
+  - IN, an extern_port named `in!`: gett/2 fails on `in!` (extern.esp
+    testname/2), extern.esp goes on with the name `in`, an inport, and
+    polls in read_marker/4 for its place;
+  - MOUSE, a click in the graphic pane then the or item: MENDELS waits
+    in piping/2's read again.
 
-StandIns tests retrieve_item/3 (as_menu.esp, new here) on the extern
-port window's class directly: an atom id found, a string id found by its
-characters with a new string, a missing id failing.
+StandIns tests retrieve_item/3 (as_menu.esp) on the extern port window's
+class directly; gett/2 failing on unreadable text while the login files'
+reader (standard_input_file gett/2) still refuses it loudly.
 
 Seeded generated drives: the same seed gives the same actions
-(random.Random); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
+(random.Random; generated() makes no `move`, so the seeds are those of
+2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/README.md "The create step's drives".
+Injections, OBSERVED: psi/README.md "The marker stop and after".
 """
 import os
 import sys
@@ -49,28 +60,60 @@ sys.path.insert(0, HERE)
 import kl0 as K  # noqa: E402
 import mendels  # noqa: E402
 import mendels_drive as D  # noqa: E402
+import windev  # noqa: E402
 
-MARKER = ('simpos: send mendel##graphic:set_marker_size/4 (not in the held classes; ancestors '
-          'simpos##as_scroll simpos##as_graphics simpos##as_mouse_input simpos##as_inferior)')
+NET_STOP = 'waits: mendel##mendel_window < mendel##piping'
+NET_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_net.png')
+NET_FRAME = ('bc9a6a11943788faa5091898df29cff05429dfc61ad44590d014051e934ee619', 154478)
+POLL = [('popup', 2), ('type', 'p1')]
+POLL_STOP = 'polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main'
+MOVE = POLL + [('move', 700, 400)]
+# (x0, x1, y0, y1) of the dots MOVE's frame changes against POLL's: the
+# port marker (164 x 110) taken off at the inside's centre and drawn
+# centred on (700, 400)
+MOVE_DIFF = (618, 888, 353, 463)
 EXTERN = [('popup', 0), ('type', 'p2')]
-EXTERN_STOP = 'no method: class mendel##setting:max_other/3 is not in the class'
+EXTERN_STOP = 'waits: mendel##e_i_w_controler < mendel##bind_window'
 GARNET = [('bind', 'garnet'), ('bind', 'garnet'), ('popup', 0)]
-GARNET_STOP = 'simpos: send simpos##directory:delete/4 (not in the stand-in)'
+GARNET_STOP = 'simpos: send simpos##standard_output_file:create/3 (class class not loaded)'
 BAD_NAME = [('popup', 5), ('type', 'out?')]
-BAD_NAME_STOP = "simpos: standard_io_buffer gett/2: reader: cannot read '?\\n' at 3"
+BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?\\n']"
+IN = [('popup', 0), ('type', 'in!')]
+IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < "
+           "mendel##piping [gett/2 failed on 'in!\\n']")
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # seed -> (signature, actions given before the stop), 8 actions each
 SEEDS = {
-    4: (MARKER, 8),
-    15: (EXTERN_STOP, 6),
+    4: ('polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main', 8),
+    15: ('waits: mendel##mendel_window < mendel##piping', 8),
 }
 
 
 class Drives(unittest.TestCase):
     def test_net(self):
-        sig, given, _psi = D.run(D.NET)
-        self.assertEqual((sig, given), (MARKER, 2))
+        sig, given, psi = D.run(D.NET)
+        self.assertEqual((sig, given), (NET_STOP, 7))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), NET_FRAME)
+        with open(NET_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+
+    def test_poll(self):
+        self.assertEqual(D.run(POLL)[:2], (POLL_STOP, 2))
+
+    def test_move(self):
+        sa, _ga, pa = D.run(POLL)
+        sb, gb, pb = D.run(MOVE)
+        self.assertEqual((sb, gb), (POLL_STOP, 3))
+        fa, fb = windev.device(pa.m).frame, windev.device(pb.m).frame
+        xs, ys = [], []
+        for y in range(len(fa.rows)):
+            d = fa.rows[y] ^ fb.rows[y]
+            if d:
+                ys.append(y)
+                xs += [x for x in range(1280) if (d >> (1279 - x)) & 1]
+        self.assertEqual((min(xs), max(xs), min(ys), max(ys)), MOVE_DIFF)
 
     def test_extern(self):
         self.assertEqual(D.run(EXTERN)[:2], (EXTERN_STOP, 2))
@@ -80,6 +123,9 @@ class Drives(unittest.TestCase):
 
     def test_bad_name(self):
         self.assertEqual(D.run(BAD_NAME)[:2], (BAD_NAME_STOP, 2))
+
+    def test_in(self):
+        self.assertEqual(D.run(IN)[:2], (IN_STOP, 2))
 
     def test_mouse(self):
         self.assertEqual(D.run(MOUSE)[:2], (MOUSE_STOP, 2))
@@ -109,8 +155,8 @@ class Drives(unittest.TestCase):
                 self.assertTrue(x0 <= act[1] < x1 and y0 <= act[2] < y1)
 
     def test_shrink(self):
-        acts = [('bind', 'create')] + EXTERN
-        self.assertEqual(D.shrink(acts), EXTERN)
+        acts = [('bind', 'create')] + GARNET
+        self.assertEqual(D.shrink(acts), GARNET)
 
 
 class StandIns(unittest.TestCase):
@@ -141,6 +187,42 @@ class StandIns(unittest.TestCase):
         self.assertEqual(retrieve(s('pi!')), ['pi!'])       # a new string
         self.assertEqual(retrieve(K.Atom('no')), [])
         self.assertEqual(retrieve(s('pj!')), [])
+
+    def test_gett_fails(self):
+        # standard_io_buffer gett/2 FAILS on text the reader cannot read
+        # (the owner's decision, 2026-11-30), and keeps the text on the
+        # machine; a readable term after reset/1 still reads
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+        (r,) = K.call_class_method(m, 'simpos##standard_io_buffer', 'create', [K.Var()])
+        b = K.deref(r[0])
+
+        def send(sel, *args):
+            regs = list(args) + [b]
+            return [list(regs) for _ in m.solve_send(b, sel, regs)]
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+        for text in ('out?', 'in!'):
+            self.assertEqual(len(send('reset')), 1)
+            self.assertEqual(len(send('putl', s(text))), 1)
+            self.assertEqual(send('gett', K.Var()), [], text)
+        self.assertEqual([t for t, _why in m.unread], ['out?\n', 'in!\n'])
+        send('reset')
+        send('putl', s('p1'))
+        (got,) = send('gett', K.Var())
+        self.assertEqual(K.deref(got[0]), K.Atom('p1'))
+
+    def test_login_reader_still_loud(self):
+        # the login files' reader (standard_input_file gett/2, kl0.py
+        # input_gett, the same psi/esp_reader.py) is unchanged: a file it
+        # cannot read is still refused loudly
+        import esp_reader
+        with self.assertRaises(ValueError):
+            esp_reader.read_terms(K, 'out?')
 
 
 if __name__ == '__main__':

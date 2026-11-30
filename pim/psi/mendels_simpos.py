@@ -39,6 +39,17 @@ INFERENCE from the same caller: a term is read from text with no ending
 esp_device.esp esp_control/2), strings with no period, by putl then
 gett, on both sides; here the end of the text ends the last term.
 
+INFERENCE from the held callers (the owner's decision, 2026-11-30: "Go"):
+gett/2 on text the reader cannot read FAILS, it does not refuse.  MENDELS
+bind_win.esp buffer/2 (:345-354) reads a name typed by putl then gett,
+and its second clause, reached when gett/2 fails, gives MENDELS's own
+message (`:error(#system_io,bind,2,[String]), !, fail`); extern.esp
+testname/2 (:408-414) tests a name by reading it (string_to_term/2) and
+falls through to mk_dat/2's last clause, `:error(#system_io, extern, 1,
+[String])`.  Only this buffer's gett/2 fails: the login files' reader
+(standard_input_file gett/2, kl0.py input_gett) and psi/esp_reader.py
+itself are unchanged, and still refuse loudly.
+
 The writer (putt) is OURS: integers in decimal, atoms bare (quoted when
 they are not a plain name), strings in double quotes, lists [..], and a
 vector whose first element is an atom and which has more elements as
@@ -118,7 +129,7 @@ def read_one(K, text):
 LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline INFERENCE)',
     ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer OURS)',
-    ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; the reader OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
     ('simpos##standard_io_buffer', 'instance', 'reset', 1): 'INFERENCE',
     ('simpos##standard_io_buffer', 'instance', 'reread', 1): 'INFERENCE',
@@ -128,6 +139,7 @@ LABELS = {
     ('simpos##library_utility', 'instance', 'get_classes_with_wildcard', 5): 'INFERENCE',
     ('simpos##library_utility', 'class', 'loading_lines', 3): 'OURS (the line HELD-SOURCE)',
     ('simpos##process', 'instance', 'refute_in', 5): 'INFERENCE (the catchers not installed: OURS)',
+    ('simpos##wildcard', 'class', 'string', 4): 'INFERENCE (from MENDELS; the matcher OURS)',
 }
 
 
@@ -186,7 +198,15 @@ def install(models, K):
         try:
             got = read_one(sys_K(), rest)
         except ValueError as e:
-            raise K.Refusal('simpos', 'standard_io_buffer gett/2: %s' % e)
+            # text the reader cannot read: gett/2 fails (the owner's
+            # decision, 2026-11-30; INFERENCE from the held callers, module
+            # doc), the read position left where it was; the text and why
+            # kept on the machine (m.unread, OURS) so that a drive which
+            # ends here still names it (psi/mendels_drive.py outcome)
+            if not hasattr(m, 'unread'):
+                m.unread = []
+            m.unread.append((rest, str(e)))
+            return m.fail()
         if got is None:
             return m.fail()
         t, after = got
@@ -267,6 +287,40 @@ def install(models, K):
         ids = classes(m, name_of(m, 0, 'get_classes_with_wildcard/5'),
                       name_of(m, 1, 'get_classes_with_wildcard/5'))
         return m.proceed() if m.unify(m.x[3], klist(ids)) else m.fail()
+
+    def wildcard_string(m):
+        """:string(#wildcard, Pattern, Strings, ^Matching) -- the fixed net
+        drive (2026-11-30).  The class `wildcard` is lost.  INFERENCE from
+        MENDELS's held callers (USAGE): draw_graph.esp line_color/3
+        (:1298, `"$e*"` against [the state's name], then `CkEdge = [_]`:
+        one string matched), mdl_ckgp.esp ck_systemname/4 (:224, `"sys_*"`,
+        then `SystemNm == []`: none matched), sel_search.esp
+        select_command/4 (:69-75, a typed pattern against every object's
+        name, the list then the names found): the strings of the list
+        that the pattern matches, in the list's order.  The matcher is
+        OURS: `*` any characters, none included (as the Librarian's
+        "name*", "*_type", docs/simpos/subsystems/librarian.md), every
+        other character itself (`$` too: draw_graph.esp's "$e*" picks
+        the edge states MENDELS names `$e...`, INFERENCE)."""
+        import re as _re
+        pat = K.deref(m.x[0])
+        if not isinstance(pat, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(pat, K.Var) else 'simpos',
+                            'wildcard string/4: pattern %r' % (pat,))
+        rx = _re.compile('^' + '.*'.join(_re.escape(x) for x in pat.text.split('*')) + '$', _re.S)
+        out, t = [], K.deref(m.x[1])
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            if not isinstance(e, K.Str):
+                raise K.Refusal('simpos', 'wildcard string/4: %r in the list' % (e,))
+            if rx.match(e.text):
+                out.append(e)
+            t = K.deref(t.args[1])
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('simpos', 'wildcard string/4: the list ends in %r' % (t,))
+        return m.proceed() if m.unify(m.x[2], klist(out)) else m.fail()
+
+    models[('simpos##wildcard', 'class', 'string', 4)] = wildcard_string
 
     def loading_lines(m):
         """:loading_lines(#library_utility, Ids, Lines): OURS helper of
