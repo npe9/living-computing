@@ -130,6 +130,9 @@ def unify_fail(text, a, b):
 # 56, translate 209-215; VPIM functions/f_reduce_exception_handler.psl.c
 # 79-96 and the number, 2257, its tag bit 0x04000000, 2283)
 EXC_UNIFICATION_FAILURE = 10
+# illegal_input 0 and out_of_bounds 2, Info {Pe, Pos, Mod, Offs, ArgV}
+# (excpt_tbl.kl1 "FIRMWARE FORMAT" 41-45; Machine.builtin_exception)
+EXC_ILLEGAL_INPUT, EXC_OUT_OF_BOUNDS = 0, 2
 # the one-cell body unifications whose failure inside a shoen is reported
 # and the body goes on (Machine.reduce)
 UNIFY_GOES_ON = ('get_atom', 'get_integer', 'get_value', 'get_bound_value', 'get_nil')
@@ -736,7 +739,7 @@ class Machine:
             yield sh
             sh = self.mem[sh + SH_PARENT][1]
 
-    def exception(self, num, tag, b, c):
+    def exception(self, num, tag, *slots):
         """An exception: reported to the innermost shoen, from the
         current one up, whose mask AND tag is not 0 (PIM/m-sourced: the
         PIMOS manual e-shoen.tex:57 "the innermost parent shoen for
@@ -752,12 +755,14 @@ class Machine:
         two fresh variables NewCode and NewArgv; a READY goal
         apply(NewCode, NewArgv) of the CURRENT shoen, counted there (so
         the shoen does not terminate until the handler binds them: the
-        manual, e-shoen.tex:59-60); the Info vector {Pe, b, c}, Pe = 0,
+        manual, e-shoen.tex:59-60); the Info vector {Pe, Slot, ..}
+        (three slots for a reduction or unification failure and a
+        raise, five for a built-in's exception: builtin_exception), Pe = 0,
         the one processor (OURS; the image's exception_table:translate/4
         turns it into a node number); then the message {2, num, Info,
         NewCode, NewArgv} (pimos.vmac shoen#exception, the image's
-        report/2) on the report stream of the shoen found.  c may be a
-        function that makes it, called after the goal (the ArgV of a
+        report/2) on the report stream of the shoen found.  A slot may be
+        a function that makes it, called after the goal (the ArgV of a
         reduction failure: VPIM makes it there)."""
         target = 0
         for sh in self.chain_of(self.shoen):
@@ -768,19 +773,71 @@ class Machine:
             raise Unimplemented('an exception (tag %x) no shoen accepts' % tag)
         nc, na = self.new_var(), self.new_var()
         self.record(READY, self.stubs['apply']['addr'], [nc, na])
-        if callable(c):
-            c = c()
-        info = self.alloc(3)
+        slots = [c() if callable(c) else c for c in slots]
+        info = self.alloc(1 + len(slots))
         self.mem[info] = (INT, 0)
-        self.mem[info + 1] = b
-        self.mem[info + 2] = c
+        for k, c in enumerate(slots):
+            self.mem[info + 1 + k] = c
+        iw = (VECT0 + 2 + 2 * len(slots), info)
         m = self.alloc(5)
         self.mem[m] = (INT, REPORT_EXCEPTION)
         self.mem[m + 1] = (INT, num)
-        self.mem[m + 2] = (VECT0 + 6, info)
+        self.mem[m + 2] = iw
         self.mem[m + 3] = nc
         self.mem[m + 4] = na
         self.report(target, None, car=(VECT0 + 10, m))
+
+    def builtin_exception(self, num, pos, pc, argv):
+        """A body built-in's exception (2026-11-30, the IFS sweep's
+        p_chal_gdcc3: set_vector_element), number num, its tag bit
+        16 + num (PIMOS manual e-shoen.tex 818-830: illegal_input 16,
+        out_of_bounds 18), by the path of the others (exception()).
+        Info in PIM/m's FIRMWARE FORMAT, KNOWN from its one reader,
+        PIMOS's kernel/builtin/excpt_tbl.kl1 (exception_table, "for
+        PIM/m (Multi-PSI)", 36-62, translate/6 74-117):
+        {Pe, Pos, Mod, Offs, ArgV} for illegal_input ("Pos is 1
+        origin") and for out_of_bounds' form with a position (the form
+        without one, {Pe, Mod, Offs, ArgV}, is not made here: INFERENCE,
+        the manual's out_of_bounds names "the structure index (ArgPos'th
+        argument)", e-shoen.tex 512-521, and VPIM passes a position,
+        klb_body_blt_struct.psl.c 487-640).  Mod and Offs: the module
+        holding the built-in's instruction and its offset, read back as
+        module_element(Mod, Offs - 1) (excpt_tbl.kl1 get_builtin_name/5,
+        495-512, the opcode's top byte then the name from
+        builtin_table/6: a module address is negative there, as here,
+        0xE0000000 up).  ArgV: the operands in the instruction's
+        register order (excpt_tbl.kl1 replace_argument/5 reorders them
+        to the predicate's), each output a fresh variable that the
+        output register gets too (VPIM f_MakeExcp5ArgVect_IIOIO_Sub,
+        f_reduce_exception_handler.psl.c 1498-1506): the handler's
+        goal stands for the built-in and binds them.  Returns the
+        output variables.  A built-in resumed from its stub (VPIM's
+        D-code; excpt_tbl.kl1 names it `unknown`) is refused, not
+        modelled.  The Bluespec core still refuses the built-in's
+        exception (bsv/PimmStages.bsv set_vector_element, EndUnimp): on
+        this model alone, as processor_profile (docs/ifs_apps.md 9)"""
+        a = self.load + pc
+        if len(self.im.cells) <= pc < len(self.cells):
+            raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
+        h = a
+        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
+            h -= 1
+        m = h - (self.mem.get(h, (0, 0))[1] & 0xffffff)
+        if self.mem.get(h, (0, 0))[0] != PREDH or self.mem.get(m, (0, 0))[0] != CDESC:
+            raise Unimplemented('built-in exception %d: no module before %x' % (num, a))
+        outs = []
+        words = []
+        for w in argv:
+            if w is None:
+                w = self.new_var()
+                outs.append(w)
+            words.append(w)
+        av = self.alloc(len(words))
+        for k, w in enumerate(words):
+            self.mem[av + k] = w
+        self.exception(num, 1 << 16 + num, (INT, pos), (MOD, m), (INT, a - m),
+                       (VECT0 + 2 * len(words), av))
+        return outs
 
     def rsc_left(self, sh):
         """The resource left of shoen sh, a signed 64-bit integer from
@@ -3887,10 +3944,27 @@ class Machine:
         # is never overwritten (Old would become New); that copies.
         w4, w5 = self.cells[pc + 1][1] >> 24, self.cells[pc + 1][1] >> 16 & 0xff
 
-        def f(v, i, e):
-            n, i = self.vsize(v), self.need_int(i)
-            if n is None or not 0 <= i < n:
-                raise Unimplemented('built-in exception: set_vector_element')
+        def f(v, iw, e):
+            # the built-in's exception (2026-11-30, met in the IFS
+            # sweep's p_chal_gdcc3; refused before), in VPIM's order
+            # (HELD-SOURCE, klb_body_blt_struct.psl.c
+            # kblt_b_set_vector_element 487-640): Position not an
+            # integer, illegal_input at 2; negative, out_of_bounds at
+            # 2; Vector not a vector (the null vector {} too),
+            # illegal_input at 1; Position past its end, out_of_bounds
+            # at 2.  The positions 1-origin, in register order, as
+            # excpt_tbl.kl1 reads them (replace_position/5 553-554 maps
+            # the firmware's 3 and 4, New and Old, to the predicate's 4
+            # and 3); Info PIM/m's (Machine.builtin_exception); Old and
+            # V1 fresh variables, in ArgV too
+            n = self.vsize(v)
+            bad = (EXC_ILLEGAL_INPUT, 2) if iw[0] & ~1 != INT else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) < 0 else \
+                (EXC_ILLEGAL_INPUT, 1) if not n else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) >= n else None
+            if bad:
+                return self.builtin_exception(bad[0], bad[1], pc, [v, iw, e, None, None])
+            i = iw[1]
             src = self.vbase(v)
             if not v[0] & 1 and self.mem[src + i][0] & ~1 not in self.VAR_TAGS:
                 old = self.mem[src + i]
