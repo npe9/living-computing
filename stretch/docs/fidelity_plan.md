@@ -1556,7 +1556,22 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     and 521 with the operand term dropped). Before the port, every
     crossing and DF deck's value checks passed on the prototype (only
     cycle pins moved).
-  - Suite effect: below, with the run.
+  - Suite effect, MEASURED: `suite_bg.sh` run on `f328b3e3` (step 2 with
+    every re-pin), GREEN: "All regression tests passed.", no FAIL lines but
+    the two expected UNREPRODUCED ones (printed twice). `HALTREPORT_ALL`
+    against step 1's run: 387 identical, 1 added (the new deck), 51
+    moved, −153 to +379 clocks: the MCP boot/IPL and p.17-19 IOCD
+    sections, the C22-6578 and Buchholz App. B programs, the crossing and
+    DF decks, and a few others that fetch a crossing field (the PAU's
+    CHKSSR −126, I-Box 1 WEN/VEN +12, Figure 7 +2, a guessed branch +1).
+    Cause, by the code's structure: every step-2 change is gated on
+    `da2` (a crossing fetch) and the store term only on `storeAddr2`, so
+    a section moves only if it fetches or stores a crossing field. MEMREADS
+    rose in 19 of them (+1 to +20, never down): reads of a second word
+    the E-box used to skip -- a level a guessed branch or an interrupt
+    discarded, or an operation that ended before the second word
+    (INFERRED; not traced). Against b63 (before step 1): 386 identical, 1
+    + 1 added, the rest moved.
 - **The exit, measured on the step-2 TSV** (per family = per page, all
   cells; the rule: median within 1 and 90% within 3). 12 of 27 families
   meet it (+, +MG, L, LWF, ST, SRD, *, CV, DCV, C0011, CM0101, CT0111);
