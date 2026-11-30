@@ -41,7 +41,7 @@ The sweep (sweep()): every non-zero word of the WCS once, from a
 synthetic state (OURS), restored after each: 20761 words form a record
 and 2794 stop, all identical to ref/pu's, each stop with ref's reason
 among the PU's (REASONS).  So the whitelist is checked on the whole
-store, not only on the 515 words the pinned runs reach.
+store, not only on the 566 words the pinned runs reach.
 
 Injections into the Bluespec PU, OBSERVED (2026-11-28; the first word
 that differs, in every run that reaches it, and the field that differs;
@@ -77,7 +77,10 @@ import pu as PU  # noqa: E402
 
 M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
-        'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep')
+        'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep',
+        'check_pu', 'u2_append')
+# runs made of several PU instances (one per case), labelled GROUP.k
+GROUPS = ('check_pu', 'u2_append')
 # The pinned lockstep table (compare FAILs on any change): run -> (held
 # words matched, stops matched, the upc of the stop, the harness's pokes
 # between held words).  U4a, 2026-11-28: every word of every run matched.
@@ -102,10 +105,17 @@ PINNED = {
     # every non-zero word of the WCS once from a synthetic state (sweep());
     # 20761 + 2794 = the 23555 non-zero words but 6c21; last stop 7fff
     'sweep': (20761, 2794, '7fff', 44712),
+    # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
+    # runs, one PU each; every word matched, their stops too (the
+    # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
+    # side cases' 21b3, the case_branch probe's 31ee)
+    'check_pu': (128, 5, '336a,3378,337d', 9),
+    'u2_append': (388, 4, '216c,21b3,31ee', 18756),
 }
-# distinct microaddresses the Bluespec PU executed in lockstep (u3_goals'
-# runs only; pu_coverage.COVERAGE_PINNED counts check_pu and u2_append too)
-BSV_COVERAGE_PINNED = dict(img2_run=515, psi_run=0)
+# distinct microaddresses the Bluespec PU executed in lockstep (every run
+# but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
+# u2_append are replayed, U3e first item)
+BSV_COVERAGE_PINNED = dict(img2_run=566, psi_run=0)
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -392,6 +402,41 @@ RECS = []
 LABEL = ['?']
 
 
+def uncommitted(p, r):
+    """ref evaluated a word and did not commit it (check_pu's step
+    contract: evaluate twice, commit the first; its case_branch landings:
+    evaluate only).  The bench commits every EXEC, so its line is expected
+    here, and the next pokes restore ref's state: the base becomes the
+    state the bench holds after that commit."""
+    c = r.pending
+    r.pending = None
+    r.expect.append(canon(c))
+    b = snap(p)
+    b['wr'].update(c['wr'])
+    for (f, n), v in c['reg_writes']:
+        b[{'W': 'w', 'A': 'an', 'R': 'r'}[f]][n] = v
+    b['cond'], b['cc'], b['tdar'] = c['cond'], c['cond_cycle'], c['tdar']
+    b['flags'].update(c.get('flags') or {})
+    if 'alf' in c:
+        b['alf'] = c['alf']
+    if c['push'] is not None:
+        b['mstk'].append(c['push'])
+    if c['pop']:
+        b['mstk'].pop()
+    b['ntr'] += 1
+    for a, _d in c['mem_writes']:
+        p.mem.dirty.add(a)              # the bench wrote it: poke ref's value back
+    r.base = b
+    r.next = c['next']
+
+
+def finish(r):
+    """A run whose last word was evaluated and not committed."""
+    if getattr(r, 'pending', None) is not None:
+        r.expect.append(canon(r.pending))
+        r.pending = None
+
+
 def install():
     oinit, oeval, ocommit = PU.PU.__init__, PU.PU.evaluate, PU.PU.commit
 
@@ -403,6 +448,8 @@ def install():
 
     def evaluate(self, upc):
         r = self._ls
+        if getattr(r, 'pending', None) is not None:
+            uncommitted(self, r)
         pk = r.pokes_for(self)
         items = [w for w in pk if w >> 56 != OP['MEMV']]     # a cell is MEMA + MEMV
         if r.words:
@@ -434,7 +481,8 @@ def install():
     def commit(self, c):
         nxt = ocommit(self, c)
         r = self._ls
-        if c is not getattr(r, 'pending', None):
+        pend = getattr(r, 'pending', None)
+        if c is not pend and (pend is None or canon(c) != canon(pend)):
             raise Bad('a commit of a record this evaluate did not make')
         r.pending = None
         r.expect.append(canon(c))
@@ -465,10 +513,34 @@ def record():
     with contextlib.redirect_stdout(io.StringIO()):
         U3.main(['u3_goals.py'])
     sweep()
-    got = [r.label for r in RECS]
-    if tuple(got) != RUNS:
+    # check_pu's cases and u2_append's runs (U3e first item): one PU per
+    # case, each its own RESET, labelled GROUP.k and pinned as a group
+    import check_pu
+    import u2_append
+    for mod in (check_pu, u2_append):
+        LABEL[0] = mod.__name__
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                mod.main([mod.__name__])
+            except SystemExit:
+                pass
+        LABEL[0] = '?'
+    k = {}
+    for r in RECS:
+        finish(r)
+        if r.label in GROUPS:
+            k[r.label] = k.get(r.label, 0) + 1
+            r.label = '%s.%02d' % (r.label, k[r.label] - 1)
+    got = tuple(dict.fromkeys(group(r.label) for r in RECS))
+    if got != RUNS:
         raise Bad('PU instances %s, expected one per run %s' % (got, RUNS))
+    if len(RECS) > 255:
+        raise Bad('%d PU instances: the RESET index is 8 bits' % len(RECS))
     return RECS
+
+
+def group(label):
+    return label.split('.')[0]
 
 
 def sweep_state(p):
@@ -535,6 +607,8 @@ def write(d):
         with open(os.path.join(d, r.label + '.ref'), 'w') as f:
             f.write('\n'.join(r.expect) + '\n')
     ws.append(word('END'))
+    with open(os.path.join(d, 'runs.txt'), 'w') as f:
+        f.write('\n'.join(r.label for r in recs) + '\n')
     with open(os.path.join(d, 'script.hex'), 'w') as f:
         for w in ws:
             f.write('%016x\n' % w)
@@ -553,12 +627,13 @@ def write(d):
 
 
 def compare(d, simout):
+    labels = open(os.path.join(d, 'runs.txt')).read().split()
     runs, cur = {}, None
     with open(simout) as f:
         for ln in f:
             ln = ln.rstrip('\n')
             if ln.startswith('RUN '):
-                cur = RUNS[int(ln.split()[1])]
+                cur = labels[int(ln.split()[1])]
                 runs[cur] = []
             elif cur and ln[:2] in ('W ', 'X '):
                 runs[cur].append(ln)
@@ -568,35 +643,54 @@ def compare(d, simout):
         pokes[f[0]] = (int(f[2]), f[3] if len(f) > 3 else '')
     bad = 0
     ex = set()
-    for name in RUNS:
+    tot = {}                    # group -> [words, stops, stop upcs, pokes, kinds, instances, failed]
+    for name in labels:
         ref = open(os.path.join(d, name + '.ref')).read().split('\n')[:-1]
         got = runs.get(name, [])
-        stop, why = None, None
+        stops, why = [], None
         for k, e in enumerate(ref):
             g = got[k] if k < len(got) else '(nothing)'
             if e[:2] == 'X ' and stop_match(e, g):
-                stop = (e.split()[1], e[7:], g[7:])
+                stops.append((e.split()[1], e[7:], g[7:]))
                 continue
             if e != g:
                 why = (k, e, g)
                 break
-            if name != 'sweep':
+            if group(name) != 'sweep':
                 ex.add(int(e.split()[2], 16))
         if why is None and len(got) > len(ref):
             why = (len(ref), '(end of ref)', got[len(ref)])
-        words = sum(1 for e in ref if e[:2] == 'W ')
-        nstops = sum(1 for e in ref if e[:2] == 'X ')
+        t = tot.setdefault(group(name), [0, 0, [], 0, {}, 0, 0])
+        t[0] += sum(1 for e in ref if e[:2] == 'W ')
+        t[1] += sum(1 for e in ref if e[:2] == 'X ')
+        t[2] += stops
+        t[3] += pokes[name][0]
+        for kv in pokes[name][1].split(','):
+            if kv:
+                kk, vv = kv.split(':')
+                t[4][kk] = t[4].get(kk, 0) + int(vv)
+        t[5] += 1
         if why:
+            t[6] += 1
             bad += 1
             print('FAIL lockstep %s: line %d of %d differs (word %s)\n  ref %s\n  bsv %s'
                   % (name, why[0] + 1, len(ref), why[1].split()[2] if why[1][:2] == 'W ' else
                      why[1][2:6], why[1][:300], why[2][:300]))
+    for name in RUNS:
+        words, nstops, stops, npk, kinds, ninst, failed = tot.get(name, [0, 0, [], 0, {}, 0, 0])
+        if failed:
             continue
-        got_pin = (words, nstops, stop and stop[0], pokes[name][0])
-        print('lockstep %-17s %5d words, %d stop%s matched%s; %d pokes (%s)'
+        upcs = sorted(set(st[0] for st in stops))
+        # a run: the upc of its last stop; a group: every stop's upc
+        got_pin = (words, nstops, (','.join(upcs) or None) if name in GROUPS
+                   else stops[-1][0] if stops else None, npk)
+        print('lockstep %-17s %5d words, %d stop%s matched%s; %d pokes (%s)%s'
               % (name, words, nstops, '' if nstops == 1 else 's',
-                 ' at %s (ref: %s; bsv: %s)' % stop if stop else '', pokes[name][0],
-                 pokes[name][1]))
+                 ' at %s (ref: %s; bsv: %s)' % stops[-1] if len(stops) == 1 else
+                 ' at %s' % (', '.join(upcs) if name in GROUPS else stops[-1][0]) if stops
+                 else '', npk,
+                 ','.join('%s:%d' % kv for kv in sorted(kinds.items())),
+                 '; %d PU instances' % ninst if name in GROUPS else ''))
         if PINNED.get(name) != got_pin:
             bad += 1
             print('FAIL lockstep %s moved: %s, pinned %s' % (name, got_pin, PINNED.get(name)))

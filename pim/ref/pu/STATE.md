@@ -17,10 +17,10 @@ Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "Th
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
-- lockstep: 11 runs, 174455 held words matched word for word, stops 1d94, 203a, 219f matched
+- lockstep: 13 runs, 174971 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
 - sweep of the whole WCS (each non-zero word once): 20761 records and 2794 stops identical
-- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 565 of 18343 non-zero words (3.1%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 515 of 18343, syspsi 0 of 5213
+- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 566 of 18343 non-zero words (3.1%), syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 566 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
 - 207 in all: check_pu 10, u2_append 81, u3_goals 116
