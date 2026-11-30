@@ -1,0 +1,39 @@
+! vfl_cross_fetch_second_word.strap -- a crossing field's SECOND word is
+! fetched ahead by look-ahead, so it must wait for an older level that
+! stores that word (docs/fidelity_plan.md A6 step 2, 2026-11-30).
+!
+! WHY.  Since step 2 a look-ahead level whose field crosses a word
+! boundary fetches both words ahead (Perf. Char. Vol. 1 Table A-2's note,
+! printed A-12, PDF 71: "if opnd crosses over full word boundary, the no.
+! of LA opnd and/or store levels is doubled"), instead of the E-box
+! reading the second when the level is removed.  A fetch ahead must not
+! pass a store to the same word: "Whenever I-box requests a memory fetch,
+! a comparison is made with the contents of LAAR to avoid logical
+! conflicts.  In all cases, logical conflicts will not produce wrong
+! results" (printed p.3-21, PDF 39, "Store Close to Fetch").  StretchCore's
+! store-close-to-fetch wait (`waitFor`) now tests the second word too.
+!
+! THE PROGRAM.  LTRS of a zero is slow enough that the levels behind it
+! are loaded and their fetches issued while it runs.  ST(BU,8) puts (A5)16
+! in bits 0-7 of W1 -- a store level still pending -- and the crossing
+! L(BU,16,8) at W0+.56 then reads bits 56-63 of W0 and bits 0-7 of W1.
+! W0 holds (3C)16 in bits 56-63 and W1 starts as (11)16 in bits 0-7.
+!
+! CHECKS, hand-derived:  W1 = (A500000000000000)16 after the store;
+! RES = the 16-bit field (3CA5)16 = 15525 if the fetch waited for the
+! store, (3C11)16 = 15377 if it read W1 stale.  W0 is unchanged.
+! CYCLES is a model pin.
+! INJECTION, observed: recorded at this deck's run in tests/run_tests.sh.
+        SLC, 1000.0
+START   LTRS(BU,64,8), SLOW
+        LI(BU,8), 165
+        ST(BU,8), W1
+        L(BU,16,8), W0+.56
+        ST(BU,64,8), RES
+DONE    BEW, $
+        SLC, 1100.0
+SLOW    DD(BU,64), 0
+W0      DD(BU,64), (16)3C
+W1      DD(BU,64), (16)1100000000000000
+RES     DD(BU,64), 0
+        END, START
