@@ -509,7 +509,20 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       Bool mrbOff = alf >= 2 && em2 == 32;               // RULES['em2_mrb']
       Bool mrbOn = alf >= 2 && em2 == 48;
       Bit#(32) av = a.v; Bit#(32) bv = b.v;
-      if (alf == 2) s = s | sb(36);                      // RULES['alf2_as_alf3'] False: undecided
+      if (alf == 2) begin
+        // RULES['alf2'] 'byte_operation' (pu._alf2; rassy alf/7 arm 2 ->
+        // byte_operation/3): EM2 1-7, 9-f the field of AS1 by ext_ir's
+        // numbering (extIr); EM2 0, 8, 10 and above, or an AS2 input, stop
+        Bool one = as2 == 0 && (as1 == 1 || as1 >= 4);
+        if (!one || em2 == 0 || em2 == 8 || em2 > 15) s = s | sb(36);
+        else begin
+          Bit#(32) v = extIr(av, em2[3:0]);
+          seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, v) };
+          Bit#(8) t = tagA ? a.tag : b.tag;
+          if (fTGI(x)[1] == 1) t = stampTag(x);
+          res = pv(t, v);
+        end
+      end
       else if (mrbOff || mrbOn) begin
         seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, av) };
         if (fTGI(x)[1] == 1) s = s | sb(34);

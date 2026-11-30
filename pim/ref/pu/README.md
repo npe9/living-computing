@@ -403,7 +403,7 @@ write both FAIL at instruction 0).
 | `setup.S_TDAR`: the S stage loads TDAR with the TGT byte of the dereferenced operand's tag from column 7 - TDPF | INFERRED (mechanism DOCUMENTED, thesis printed p.134 (2) and Fig. 3-22's TDPF) | `2447` | table shapes (image 2): TDPF 4 (`switch_on_non_vector`, `2400`) column 3, VECT1..6 = 8..18 on the six rows `2408`-`2412` that differ only in EM1 1..6; TDPF 2 (`write_marked_value` `3240`, `put_marked_value` `3280`) column 5 byte for byte (INTx 4 .. VECT0x 7 re-stamped o at `3244`-`3247`); TDPF 0 (`switch_on_constant` `2420`, `hash_on_constant` `2430`, the label branch `2440`) column 7: constants 0, structures 2, UNDF 4, hooks 6, EXREF 8, MGHOK/EXMRF 10 (those four to `24b1`), REF and the rest 12. Cross-check, HELD-SOURCE: rassy names CNDF 7 EM1 `3a` `case_tag_setup mdr1 5` and it is the column-2 set-up VERIFIED at `2d3e`, so `case_tag_setup` k reads column 7 - k too. Injections: `tdar_col_tdpf` STOPs at `2444` (MRP); `tdar_col6` passes append (ATOMo 0 in both) and only the side case `switch_label_case` ({VECT0o, 0}: 6 in column 6) STOPs at `2446` |
 | `setup.S_MDR2_OWN`: the S stage leaves the operand as it was before the dereference in MDR2 (ODSF 2) | OURS, with support | `3310` | the free-a-cell rows put MDR2 on the R19 list (`3309` R19 := MDR2, [MAR1] := the old head): the REF the dereference went through; `3310` tests it for REFo. Injection `mdr2_own_off`: append passes (the old MDR2 is not a REFo either); the VECT0o case STOPs at `3310`: that MDR2 is loaded is discriminated, its value (the operand before the dereference) NOT |
 | `CJUMP_TAKEN_ON` a: on COND, e: on not COND (b: on COND, as before) | HELD-SOURCE (the polarity); INFERRED that rassy reads the field as the hardware does | `2440`, `2461` (e), `3980` (a) | rassy's `jmpf/9` arms 8-f each take one more pool constant through a relative `pmi 49` operand; resolved, arms 8-f land on slots `00af`-`00b6`: `00af`-`00b2` 'if cond', `00b3`-`00b6` [if, [not, cond]] (one slot each; `jmpf/10` on `00b7`-`00be`), so 8-b are taken if cond and c-f if not. Joint: e's polarity, `S_MDR2_OWN` and COL are tied in append (`e_mdr2_col`, all three flipped: e on COND, MDR2 a REFo, COL true, passes 14 of 16 and the VECT0o case); rassy breaks the tie. Injections `e_on_true`: FAIL at 12 (`2441`-`2445` write [MAR1]); `a_on_false`: FAIL at 13 (`3981` writes [MAR1]); since the seventh session a STOP at that write, MAR1 being STALE for an operand held directly; the old FAIL wrote through the previous instruction's carried MAR1: STOP at `2445` and `3981`. A STOP on STALE is weaker evidence than a FAIL against `pimm.py`: it shows the wrong polarity uses a value the harness does not know. The same table makes b "call long if cond": adopted in the seventh session (`RULES['jmpf_b_call']`, below), the S7 conflict decided. (`e_mdr2_col` passes 15 of 16 since then: the tie stands through `get_value`.) |
-| `RULES['em2_mrb']`: ALF 2/3 with EM2 20 = MRB off, 30 = MRB on (the AS1 input with tag bit 0 cleared / set) | INFERRED (names HELD-SOURCE) | `2447` | rassy's `special_operation/4` (@3030, a switch on EM2): 0 '+' .. 15 shift_right_arithmetic, 32 'mrb_off', 48 'mrb_on'. The rows agree: `32e4`/`32ec` (an integer or atom marked) clear the MRB where the list rows `3304`/`330c` stamp LISTx. Injection `mrb_swapped`: FAIL at 12 (A0 := `{ATOMx, 0}`) |
+| `RULES['em2_mrb']`: ALF 3 with EM2 20 = MRB off, 30 = MRB on (the AS1 input with tag bit 0 cleared / set; ALF 2 never has them, see "U3e, second step") | INFERRED (names HELD-SOURCE) | `2447` | rassy's `special_operation/4` (@3030, a switch on EM2, ALF 3's): 0 '+' .. 15 shift_right_arithmetic, 32 'mrb_off', 48 'mrb_on'. The rows agree: `32e4`/`32ec` (an integer or atom marked) clear the MRB where the list rows `3304`/`330c` stamp LISTx. Injection `mrb_swapped`: FAIL at 12 (A0 := `{ATOMx, 0}`) |
 | `FLAG_CONDS` 1e MRP, 1f COL; `setup.S_REPORTS_DIRECT` COL false for an operand held directly | INFERRED (names HELD-SOURCE: rassy `cndf_others` keys 1e, 1f; the flag tables' set_/reset_MRP 30, _COL 31); the value OURS | `2440`, `2461` | thesis printed p.138 Fig. 3-23: the S stage's dereference reports two chain bits (every MRB off; the first two pointers' MRBs off) to E. With no pointer followed there is nothing to collect. Injection `col_true`: FAIL at 12 (`2462`, `247b`-`2480` put a cell on the R19 list) |
 | `MCF_NAMED` 08 = pipeline_cancel, recorded only | INFERRED (rassy's flag-control table, position 8, between reset_CGCF 7 and set_cc 9) | `2461` | the MCF 08 words load R04 (`2453`, `245d`, `2461`, `31ee`, `2035`): a branch discards the prefetched instructions; this simulator has no pipeline. Injection `mcf08_raise`: STOP at `2461` |
 | `RULES['cnd8_s1']`: CNDF 8 / a: the S1-bus value's tag == EM1 / EM2; CNDF c: the same with the MRB ignored | INFERRED (HELD-SOURCE arms, MEASURED source) | `38b0` (8), `38b2` (c) | rassy's `cndf/7`: arms 8, 9 'tag =' EM1, a, b 'tag =' EM2, c, d 'tag / 5 =' EM1, 8/a/c on one operand and 9/b/d on the other. Census: all 217 CNDF 8 and 20 CNDF a words read an S1 source (114 / 9 for the condition alone), every CNDF 9 / b / d word has an ALU input; CNDF c's 100 EM1 are all 'o' tags. Needed to reach `0c0c`, NOT discriminated (no comparison before the stop): `cnd8_off` STOPs at `38b0` |
@@ -1882,3 +1882,60 @@ pimm.py writes nothing there.
 Bluespec lockstep: run `ipl` 17,241 words, stop `4c52` matched; check_pu
 (34 PUs) and u2_append (26) replayed too. Coverage 566 -> 596 of 18,343
 (ref/pu and the Bluespec PU equal). Sweep: 119 more words stop (ALF 2).
+
+## U3e, second step: ALF 2 decoded (2026-11-30)
+
+**ALF 2 is rassy's `byte_operation`, a one-operand field extract of the
+AS1 input** (`RULES['alf2']` 'byte_operation'; HELD-SOURCE for the
+names and numbering, INFERRED that the hardware does what rassy prints).
+`ptfdump.py pimmutil rassy --list`: `set_up_alf/5` (@d34) takes ALF
+(bits 28-27), EM1 and EM2 (bits 9-4) to `alf/7` (@2a05), a switch on
+ALF: 0 '+', 1 '-', 3 `special_operation/4` (@3030, ALF 3's table,
+`RASSY_ALU`), and 2 five clauses on EM2: 0 and 20 print `tag_to_value`,
+10 and 30 `value_to_tag`, every other EM2 goes to `byte_operation/3`
+(@2f3c): 1 `/16`, 2 `/24`, 3 `>>16 /16`, 4 `/8`, 5 `>>8 /8`, 6
+`>>16 /8`, 7 `>>24 /8`, 8 `prior`, 9-f the same with `s16` / `s24` /
+`s8`; 11-1f as 1-f, 2x / 3x wrapped in `mrb_off` / `mrb_on`. Keys 1-7
+and 9-f are `ext_ir/2`'s numbering arm for arm (`pu.EXT_IR`, executed
+for SC2F 1 at `4c00`, `32f0`). Census (image 2): all 438 ALF 2 words
+have AS2F 0 and AS1F XR / MDR1 / MDR2 / MAR1 / MAR2 (one operand, never
+a constant form); EM2 only 0-c and 10 (ALF 3: 2-f, 19, 20, 30, 34). No
+TM/TR in `docs/` names ALF's values beyond "ALF 0 add, 1 subtract, 2/3
+the operation in EM2" (`docs/pim_architecture.md`).
+
+At `4c52`, R03 (lc) := the slot's high half (EM2 3, the count); `4c53`
+and `4c59` take s16 of the low half (EM2 9: the offset, then the
+entry's code offset 5). The walk finds the entry, and the code address
+the firmware forms, `e00025ba`, is the one pimm.py's goal record holds.
+Executed: EM2 1-7, 9-f (the result tag AS1's or the TGIF stamp, as for
+every ALU word: INFERENCE, rassy prints no tag; NOT discriminated).
+Still stopping, named: EM2 0 / 10 `tag_to_value` / `value_to_tag`, 8
+`prior`, anything above f or with an AS2 input. The `em2_mrb` row
+above is ALF 3's only (ALF 2 never has EM2 20 / 30; rassy would print
+them `tag_to_value` / `value_to_tag`). `mekbn.rtl` prints ALF 2 words
+by `RASSY_BYTE` (`R03<-(MDR1)>>16/16`).
+
+**Pinned: 32 of 1,173 matched, 130 held words, FAIL in instruction 32**
+(`u3e_ipl.IPL_FAIL`): `enqueue_goal_external` now runs to its end (51
+words) and its writes differ from pimm.py's: the descriptor's cached
+code `{DREF, ..}` (`4c3a`, `e0002753`) and the dereferenced module
+(`4c33`, `e0002754`), and a goal record taken from R10's list
+(`e000c830` .., `4c0f`-`4c2e`) where pimm.py allocates `e000821a`-`e`
+on the heap. Neither is declared yet: that is the next item (open,
+`IPL_FAIL`).
+
+| injection | observed |
+|---|---|
+| `alf2_off` (every ALF 2 word stops, the first step) | STOP 32 at `4c52`, 106 words |
+| `alf2_as_alf3` | STOP 32 at `4c56` (ALU input from a read never written), 110 words |
+| `alf2_em2_9_high` (EM2 9 the high half) | FAIL 32: code address `e00025b5`, pimm.py's `e00025ba` |
+| `alf2_em2_3_low` (EM2 3 the low half) | PASS: NOT discriminated (the slot is `{INT, 10001}`) |
+| `alf2_em2_9_byte` (EM2 9 as s8) | PASS: NOT discriminated (values 1 and 5) |
+
+So which half is the count rests on rassy's table alone; no pinned run
+has an asymmetric slot. Bluespec PU (`PimKl1Pu.bsv`, the same rule via
+`extIr`): lockstep PASS, run `ipl` 17,265 words, no stop (ref's FAIL is
+the harness's comparison with pimm.py); sweep 21,119 records and 2,436
+stops (was 20,642 / 2,913: 477 fewer stop); coverage 596 -> 609 of
+18,343 (equal). Bluespec injections: `alf2_all_stop` caught (ipl `4c52`,
+sweep `0126`), `alf2_em2_9_high` caught (ipl `4c59`, sweep `2439`).

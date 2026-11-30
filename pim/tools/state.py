@@ -30,7 +30,7 @@ MAX_LINES = 40
 # Hand-kept: the open undecoded fields, read from ref/pu/README.md "The
 # rassy-decoding step".  (key that must appear in that section, the line.)
 PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
-PU_SECTION = ('## The rassy-decoding step', '## U3e')     # an item's key in either
+PU_SECTION = ('## The rassy-decoding step', '## U3e', '## U3e, second step')  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -39,8 +39,11 @@ PU_OPEN = [
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
-    ('ALF 2', '4c52 ALF 2 special operations: not ALF 3, undecided (the u3e_ipl stop;'
-     ' 4c52/4c53 split an entry-table slot {INT, count|offset})'),
+    ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
+     ' named, not modelled (the sweep\'s ALF 2 stops); EM2 1-7, 9-f decided (byte_operation),'
+     ' EM2 3\'s half NOT discriminated by a run'),
+    ('IPL_FAIL', 'u3e FAIL 32 enqueue_goal_external: the goal record from R10\'s list'
+     ' (e000c830..) and the descriptor writes (4c33, 4c3a) not declared against pimm.py'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/README.md "The graphic
@@ -100,8 +103,10 @@ def pu_lines():
     out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
     import u3e_ipl as E
     e = E.IPL_PINNED
-    out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, stop %s'
-               % (e['matched'], e['steps'], e['words'], e['stop']))
+    out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, %s'
+               % (e['matched'], e['steps'], e['words'],
+                  'stop %s' % e['stop'] if e['stop'] else 'FAIL %d %s (pinned, IPL_FAIL: %s)'
+                  % (E.IPL_FAIL[0], E.IPL_FAIL[2], E.IPL_FAIL[3][0].split(':')[0])))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
