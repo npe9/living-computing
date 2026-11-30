@@ -199,6 +199,24 @@ REPLIER, SERVER, USER_DEVICE = ('pimos_remote_login_replier', 'pimos_remote_logi
 # su_body.kl1:51): its io/4 takes window codes (fep_services.md 2.6,
 # 6.4), PSI side, not held
 STD_WINDOW = 'pimos_standard_io_window'
+# rmonitor's meter (2026-11-30, the IFS sweep's p_chal: its shell.com's
+# `rmonitor &`): PIMOS makes a string I/O of this PSI program
+# (debugger/paragraph/processor/rmonitorio.kl1 275, hmonitorio.kl1 273)
+# and talks to it in r_monitor:p_meter0/7 and out/2 (rmonitor.kl1
+# 25-45, 264-268).  Its PSI half is HELD-SOURCE: pimos.tar.Z
+# src_util/pmeter/rmonitor.esp, class performance_meter, nature
+# pimfep##as_pimos_string_io_device, :io(O, Command, ToFEP, FromFEP)
+# -> execute/4: command 3 the meter's type (element 0: 0 rmonitor,
+# 1 pmeter, 2 amonitor, 3 hmonitor), answers ""; command 1 its
+# PEx, PEy, Interval, Info and Color: makes the meter's window and
+# answers "" (or "abnormal" when the screen is too small, set_rec_size/6
+# and check_width/4, or a runtime_monitor cannot be made); command 2 a
+# draw of one sample, answers ""; any other command answers "".
+# OURS: no screen, nothing drawn; command 1 answered "" (a PSI screen
+# wide enough, rmonitor.esp set_rec_size/6 for one PE: 16x15, cycle
+# 30); command 2's count kept in Fep.meter_draws, its last data in
+# Fep.meter_last
+PMETER = 'paragraph##performance_meter'
 # The scripted login (fep_services.md 7.5): Node "local" (SOURCED,
 # login.kl1:1256), RN "pmpsi" and RP "" (OURS; the name HELD in
 # login.com), UN "pimos" and UP "" (HELD FILE, pimos.logins), the ID 0
@@ -389,6 +407,12 @@ class Fep:
             # (Fep.idle answers it [1, LINE], the form of 620's reply)
             self.held[dev] = 'getl'
             return None
+        if name == PMETER:
+            # rmonitor.esp execute/4 (above, PMETER): "" to every command
+            if command == 2:
+                self.meter_draws = getattr(self, 'meter_draws', 0) + 1
+                self.meter_last = data
+            return [NORMAL, b'']
         if name == USER_DEVICE and command == 0:
             # [len Name, len Pass] ++ Name ++ Pass: the user's home,
             # ">sys>user>" ++ Name, PIMOS's own default (SOURCED,
@@ -593,7 +617,7 @@ class Fep:
             # program named (fep_services.md 6.4); the three a login
             # uses
             name = unjis(msg[4])
-            if name not in (REPLIER, SERVER, USER_DEVICE, STD_WINDOW):
+            if name not in (REPLIER, SERVER, USER_DEVICE, STD_WINDOW, PMETER):
                 raise FepError('device %d: create_string_io of %r' % (dev, name))
             self.strio[dev] = name
             return [NORMAL]

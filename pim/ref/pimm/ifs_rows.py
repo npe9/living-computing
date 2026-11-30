@@ -93,9 +93,10 @@ PINNED = {
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('BUDGET', 'budget'),
-    'p_chal': ('STOPS', "fep: FepError: device N: create_string_io of 'paragraph##performance_meter'"),
+    'p_chal': ('STOPS', 'model: built-in exception: string index -1'),
     'p_chal_normon': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
-    'p_chal_gdcc3': ('STOPS', 'model: built-in exception: set_vector_element'),
+    'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
+                     'Caller> std_block: c'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
     'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
 }
@@ -520,9 +521,10 @@ def define_rows(row0, archive):
     # 2026-11-30): shell.com's lines 7-24 typed one by one at the shell,
     # its last, `rmonitor &` (:26), left off.  As shipped, rmonitor's
     # meter is a PSI program (601 "paragraph##performance_meter",
-    # debugger/paragraph/processor/rmonitorio.kl1 262) the FEP stand-in
-    # does not have; the meter displays the processor profile, it is
-    # not the application.  GDCC's window, placed at (0,0) and sized by
+    # debugger/paragraph/processor/rmonitorio.kl1 262), which the FEP
+    # stand-in serves since 2026-11-30 (OURS, fep.py PMETER, after the
+    # held rmonitor.esp); the meter displays the processor profile, it
+    # is not the application.  GDCC's window, placed at (0,0) and sized by
     # the mouse (FEP 124, 120: fep.py), then the gear session as p_chal's
     _pchal_shell = ['package:define(gdcc,pimos)', 'package:define(alg,gdcc)',
                     'package:define(parser,gdcc)',
