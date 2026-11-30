@@ -209,6 +209,16 @@ Ordered:
    rodin+alt's heap limit; h907_nseq+alt's shell syntax error;
    aya's missing `ayaparse`, pmonitor's missing `chart_ctl` (check for
    each whether the file was in the release or is the user's to build).
+   **Status 2026-11-28 (fourth partial rerun, `ifs_apps.md` §2, §4):**
+   ldlib's stop is the archive's (a stray `1w` in `misc.kl1`; the variant
+   `ldlib_mended` spends its budget); gdcc's query was typed in the
+   shell's window, not GDCC's (runner fix), then null vectors (model
+   fix), and GDCC answers it (RUNS-DIFFERS, `^` for `**`); `clause_info`
+   done, dpool now fails on one PE by design (needs three PEs); mmi's
+   13-argument `@node` waits packed, mmi now at the float wait;
+   aya's and pmonitor's files were in the release, misnamed. Left: the
+   float wait (mmi, mssd; an owner decision on stubs, `ifs_apps.md` §9),
+   rodin+alt's heap limit, h907_nseq+alt's shell syntax error.
 2. **The 27 undetermined**, after E1.
 3. **MGTP's reduction count** (21,497 vs the manual's 18,759; R9's open
    item): the first candidate for RUNS-MATCHES.

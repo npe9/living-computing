@@ -95,6 +95,22 @@ the code where it is done:
   tried the files at the shell; the shell reads a command file line by
   line, so a command spread over lines is a `*** Syntax Error ***`
   (OBSERVED, superseded).
+- **A line typed in the application's own window (2026-11-28, in the
+  runner only).** `fep.Fep.idle` answers the lowest-numbered window
+  holding a line request, the shell's; a typed line marked `{WINDOW}`
+  goes instead to the newest window the row's run created (FEP
+  `create_window`, 104) that holds one (`install_window`). gdcc's query
+  is so marked: `gdcc:go` opens "the GDCC shell window" (README:41-50),
+  a Listener of its own (`Shell/gdcc.kl1` 20-21), and the query typed
+  in the shell's window was the shell's syntax error (section 4).
+- **A row serving a mended file (2026-11-28), and second names.** No
+  plain row edits a file. One variant, `ldlib_mended`, serves ldlib's
+  `src/util/misc.kl1` with a stray `1w` at the start of a comment line
+  removed (row `mend`, each text found exactly once; section 4); the
+  plain ldlib rows keep the archive's stop. `pmonitor+alt` serves
+  `chart_ctrl.kl1` as `chart_ctl.kl1` too, the name the release's own
+  `pm_kl1.com` compiles (as aya+alt serves `ayaparse.k1l` as `.kl1`;
+  each OURS in `ifs_rows.py`).
 
 ## 2. Outcomes
 
@@ -106,9 +122,10 @@ the code where it is done:
   compare with.
 - **STOPS / STOPS(float)**: the first stop named. A refused floating-point
   operation is marked STOPS(float); floating point is on master since
-  the float merge, and no row of the rerun has such a stop (since the
-  second partial rerun mssd, a NEEDS-OTHER row, has a `float:` stop:
-  a float built-in waiting on an unbound input, which has no stub).
+  the float merge. Since the second partial rerun mssd (a NEEDS-OTHER
+  row) has a `float:` stop, a float built-in waiting on an unbound
+  input, which has no stub; since the fourth, mmi (STOPS(float)) the
+  same.
 - **BUDGET**: still running, without an error, when its instruction
   budget was spent.
 - **NEEDS-SIMPOS**: the application has an ESP half that runs on the
@@ -120,23 +137,26 @@ The rules, in order (`ifs_sweep.py` header, CLASSIFY): a memory shortage;
 a refused instruction (float if it names floating point); a FEP error; a
 model failure; the window's first error line (`!ERROR!`, `Illegal`,
 the shell's and the Listener's syntax errors, `Module not found`,
-`Load Failed`, `unable to open`) as `missing:` or `compile:`; the
+`Load Failed`, `unable to open`) as `missing:` or `compile:`, and the
+Listener's report of a goal's failure (` Failure>`, since 2026-11-28)
+as `failure:`, the application's own; the
 budget; else the printed values. A row's `ignore` patterns skip errors
 its documentation shows as expected (MGTP's manual order compiles
 `otter` before the module it calls).
 
 Counted once per application (46 rows that are no other row's variant;
 the `+alt` rows and the variants `h907_nogc`, `h907_shell`,
-`multialign_run` are second tries). The rerun of 2026-11-27 beside the
-first sweep's counts:
+`multialign_run` are second tries; `ldlib_mended` too). The rerun of
+2026-11-27, with its partial reruns to 2026-11-28, beside the first
+sweep's counts:
 
-| Outcome | Applications (2026-11-27) | First sweep (2026-11-26) |
+| Outcome | Applications (2026-11-28) | First sweep (2026-11-26) |
 |---|---|---|
 | RUNS-MATCHES | 0 | 0 |
-| RUNS-DIFFERS | 2 (`mgtp` and its second archive `mgtp_tarZ`) | 2 |
+| RUNS-DIFFERS | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
 | RUNS-NO-ORACLE | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
-| STOPS | 5 | 10 |
-| STOPS(float) | 0 | 2 |
+| STOPS | 3 (`aya`, `dpool`, `ldlib`) | 10 |
+| STOPS(float) | 1 (`mmi`) | 2 |
 | BUDGET | 7 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`) | 1 |
 | NEEDS-SIMPOS | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
 | NEEDS-OTHER | 7 | 7 |
@@ -225,6 +245,26 @@ mmi, past `list` after `" Now intializing DIS?? "`, meets
 (section 4). Counts: STOPS 5, BUDGET 7 (h907_nseq, dulcinea),
 NEEDS-SIMPOS 23 (20 undetermined); the undetermined are 27.
 
+**Fourth partial rerun, 2026-11-28, after the one-row stops of
+section 4** (`clause_info`, `Goal@node(P)` of 13 arguments waiting,
+null vectors, `ref_ifs_stops.py`; the runner's `{WINDOW}` line, the
+`ldlib_mended` variant, pmonitor+alt's second name and the `failure:`
+rule; section 1). The rows pinned at those stops were rerun from the
+same prompt checkpoint (`--run ... ldlib_mended gdcc dpool mmi
+pmonitor+alt`, five at once, 462 s) and merged with `--summary
+--update`; each run repeats an earlier one of the same code exactly
+(instructions, stop and window: dpool 14,822,099, mmi 34,859,172,
+pmonitor+alt 60,000,001, gdcc 44,536,540). ldlib and ldlib+alt are not
+rerun: the archive's stop is theirs. aya stays at its missing
+`ayaparse`, decided misnamed (section 4). The new first stops: gdcc
+answers the documented query (RUNS-DIFFERS, `X^2 = X` for README's
+`X**2 = X`); dpool the application's own failure on one PE (its query
+asks for nodes 1 and 2); mmi `b_floating_point_multiply` waiting with
+no stub (STOPS(float)); ldlib_mended and pmonitor+alt their budgets.
+Counts: RUNS-DIFFERS 3, STOPS 3, STOPS(float) 1, the rest unchanged;
+the undetermined are 27 (ldlib_mended and pmonitor+alt are second
+tries).
+
 **No application matches its printed result.** MGTP/G (No.22) runs to
 the end and prints the four 6-Queens models, all of them and each
 correct, with 21,497 reductions where the manual prints 18,759; R9
@@ -258,15 +298,16 @@ from the committed results.
 | h907_nogc | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | BUDGET | budget |  | `listener; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; main:main(50,ns,A).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 400,000,001 instr.; [3] ; doc aitec19980402.log:1-33 (the session as logged, Nseq.com's gc step left out) |
 | h907_shell | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | BUDGET | budget |  | `package:define(mgtp,pimos); setenv task:package=mgtp; load("SYN002-1-020dom_merc"); load("mgtpNS7"); relink(main,problem); listener; default_package(mgtp).; ...` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 400,000,001 instr.; [2] ; doc aitec19980402.log:1-33 with the held objects: the problem's compile stops at the shell as at the Listener (wait_value of a variable with itself, OBSERVED 2026-11-26), so the held SYN002-1-020dom_merc.sav is loaded instead (aliases.com l_syn2), then mgtpNS7.sav, relink(main,problem) (aliases.com r), and the query at the Listener |
 | aya | 73 | `symbolic-proc/pimos/aya.tar.Z` | STOPS | missing: !ERROR! unable to open file : ayaparse | budget | `take("ayainst.com"); compile; prime.aya; !exit; listener; prime:top(20).` | `2 3 5 7 11 13 17 19` (doc/INSTALL:55-63) | 150,000,001 instr.; =>  :- module sceneCl .; doc doc/INSTALL:18-63 |
-| gdcc | 18 | `kbms-clp/pimos/gdcc.tar.gz` | STOPS | compile: [12] *** Syntax Error *** |  | `take("gdcc.init"); alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.` | `Y = -X + 1` (README:55); `X**2 = X` (README:56) | 44,162,140 instr.; Shell>> ; doc README:37-56 |
+| gdcc | 18 | `kbms-clp/pimos/gdcc.tar.gz` | RUNS-DIFFERS | - |  | `take("gdcc.init"); {WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.` | `Y = -X + 1` (README:55); `X**2 = X` (README:56) | 44,536,540 instr.; [13] ; doc README:37-56 |
 | laputa | 51 | `natural-lang/pimos/laputa.tar.Z` | BUDGET | budget |  | `compile([{KL1}])` | none | 200,000,001 instr.; Shell>> ; doc INSTALL:23; jikken.data:5-60 |
 | multialign | 75 | `exper-apps/pimos/multialign.tar.Z` | RUNS-NO-ORACLE | - | - | `setenv task:package=work; listener; take"load.pia".` | none | 4,811,047 instr.; [3] ; doc INSTALL:32-34; DOC.pia:27-123 |
 | multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | BUDGET | budget |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 60,000,001 instr.; [1] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
-| dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | STOPS | model: clause_info at 83600795 |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 14,774,768 instr.; [3] ; doc INSTALL:28-35; test/eval_access.com:14 |
+| dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | STOPS | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 14,822,099 instr.;  !! Exception (2 msec)? ; doc INSTALL:28-35; test/eval_access.com:14 |
 | ldlib | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.; !ERROR! This module can't be accessed :pimosx; doc INSTALL:11-24 |
+| ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | BUDGET | budget |  | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.;        & stream<<=[info(Message,Args)] .; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
 | ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | BUDGET | budget |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 80,000,001 instr.; =>  :- module andor_top .; doc INSTALL:45-47; README:53-66 |
 | colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | BUDGET | budget | budget | `listener; take("s.com").; test_ex:t.` | none | 80,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>process2.kl1.1; doc install:23-25; Par-Par/test_ex.kl1:14 |
-| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS | model: enqueue_goal_to_processor (7, 3860442298), 13 arguments |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 33,908,393 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
+| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS(float) | float: b_floating_point_multiply waiting on an unbound input (no stub) |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 34,859,172 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | BUDGET | budget | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 150,000,001 instr.; [7] ProgFile =["prog>move>from_conf","prog>move>from_exp","prog>move>find_util","prog>move; doc INSTALL:122-135; USAGE:31-64 |
 | dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | BUDGET | budget | budget | `listener; take "install.com".` | none | 150,000,001 instr.; =>  :- module belief .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
@@ -282,7 +323,7 @@ from the committed results.
 | logisim | 59 | `exper-apps/pimos/logisim.tar.Z` | NEEDS-SIMPOS | budget | budget | `listener; take("compile.com").` | none | 60,000,001 instr.; [2] compile["batch","block","data","dbms","demo_io","diag","dsp_lib","engine","expand","fi; doc README:34-51; interface.kl1:335-341 string_io |
 | lsirout | 58 | `exper-apps/pimos/lsirout.tar.Z` | NEEDS-SIMPOS | budget |  | `compile(["top_l","part1","part2","part3","top_p","dists","masters","lines","terminals","utilities"])` | none | 60,000,001 instr.; [terminals.kl1@0] Compile Module : terminals; doc INSTALL:53-67; part1.kl1:37 string_io |
 | mendels | 61 | `exper-apps/pimos/mendels.tar.Z` | NEEDS-SIMPOS | - |  | `package:define(mendel,user) .; setenv task:package = mendel .; load(">sys>user>MENDEL>mendel.exe") .; relink([mendel,tableau_main,execute_main,mdl_compiler,m...` | none | 6,157,417 instr.; Shell>> package>>; doc readme.e:33-39; shell.com1:20-21, 39-44 typed (the system ships prebuilt as mendel.exe) |
-| pmonitor | 62 | `exper-apps/pimos/pmonitor.tar.Z` | NEEDS-SIMPOS | missing: !ERROR! unable to open file : chart_ctl | missing: !ERROR! unable to open file : chart_ctl | `listener; take("pm_kl1.com").` | none | 60,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>select.kl1.1; doc INSTALL:11-13; pm.tex:65-78 |
+| pmonitor | 62 | `exper-apps/pimos/pmonitor.tar.Z` | NEEDS-SIMPOS | missing: !ERROR! unable to open file : chart_ctl | budget | `listener; take("pm_kl1.com").` | none | 60,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>select.kl1.1; doc INSTALL:11-13; pm.tex:65-78 |
 | seqanal | 68 | `exper-apps/pimos/seqanal.tar.Z` | NEEDS-SIMPOS | budget | budget | `listener; take(cmpfiles).` | none | 60,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>print.kl1.1; doc INSTALL:11-44; ga.kl1:14-19 string_io |
 | sme | 32 | `solver-prover/pimos/sme.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module util2 .; doc INSTALL:20-79; sme.doc:21; sm_dev_mg.esp:4-5 |
 | exreps | 6 | `symbolic-proc/pimos/exreps.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; Shell>> ; doc README:29-31; scrio92.kl1:20-22 string_io |
@@ -339,24 +380,23 @@ of applications each stands in front of. Generated by `--markdown`
 
 | Rank | First stop | Applications | Each, with its next stop (second try) |
 |---|---|---|---|
-| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
-| 2 | `compile: [12] *** Syntax Error ***` | 1 | gdcc |
+| 1 | `float: b_floating_point_multiply waiting on an unbound input ` | 2 | mmi, mssd |
+| 2 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
 | 3 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 4 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 5 | `float: b_floating_point_multiply waiting on an unbound input ` | 1 | mssd |
+| 4 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 5 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
 | 6 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
-| 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: missing: !ERROR! unable to open file : chart_ctl) |
-| 8 | `model: clause_info at N` | 1 | dpool |
-| 9 | `model: enqueue_goal_to_processor ` | 1 | mmi |
-| 10 | `other: GDCC source only ` | 1 | robot |
-| 11 | `other: GDCC v2.5 programs ` | 1 | p_chal |
-| 12 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 13 | `other: a UNIX client ` | 1 | quixote |
-| 14 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 8 | `other: GDCC source only ` | 1 | robot |
+| 9 | `other: GDCC v2.5 programs ` | 1 | p_chal |
+| 10 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 11 | `other: a UNIX client ` | 1 | quixote |
+| 12 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
 undetermined, the budget spent with no stop (27): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p
 
 every stop met, first or next (applications it stands in front of):
+- `float: b_floating_point_multiply waiting on an unbound input `: 2 (mmi, mssd)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
 - `memory: the heap full`: 1 (rodin)
 
@@ -474,23 +514,91 @@ What each is:
   `ref_prio_list.py`): 23:E3, "Succeeds if X is a list", suspends on an
   unbound X, fails on anything else (PIMOS manual `e-builtin.tex`
   62-68, PRINTED); `[]` is not a list (PDSS `emulate.c` 685, VPIM
-  `klb_index.psl.c` 117-127). Next: **`enqueue_goal_to_processor` of
-  13 arguments with the node unbound** (mmi, now first): `Goal@node(P)`
-  with P not yet bound waits on P through the stub `to_processor N`,
-  which `asm/pimm_stubs.py` has for N up to 11 (`TO_PROCESSOR_MAX`);
-  a packed goal of 13 does not fit it. Not built here (the stubs are
-  shared with the Bluespec core's layout).
-- **A syntax error on GDCC's documented query** (gdcc, new): after the
-  take, GDCC's window is a KL1 Listener with `change_macro(gdcc::
-  gdcc_expander)` and the rest of `gdcc.com` (OBSERVED: `End of take`);
-  the query of README:51-53 typed there is `[12] *** Syntax Error ***`
-  with the mark after `alg #`, before `X **2`, and the echo shows
-  `(X-1)` read as `(Xmint(1))`. INFERENCE, not separated: the
-  Listener's reader lacks an operator GDCC declares (`**` or the infix
-  `#`), or the query belongs in a reader GDCC's shell installs.
-- **`clause_info`** (dpool): an instruction the model lacks, met at
-  `dp_bench:test_pool` after Distributed Pool's objects and benchmark
-  have loaded and compiled.
+  `klb_index.psl.c` 117-127). Next: `enqueue_goal_to_processor` of
+  13 arguments with the node unbound (below).
+- **`enqueue_goal_to_processor` of 13 arguments with the node
+  unbound** (mmi; done 2026-11-28 on both models, `ref_ifs_stops.py`).
+  mmi's `initializeBlockDB/13` is placed `@node(No)` with No bound later
+  by its PE server's `get_node(No)` (`DIS/SIM/sim_init.kl1` 113-115,
+  HELD-SOURCE). A goal waiting on its node goes through the stub
+  `to_processor N`, which `asm/pimm_stubs.py` has for N up to 11
+  (`TO_PROCESSOR_MAX`, a fixed table shared with the Bluespec core and
+  held by every saved machine), so the table is unchanged: the goal
+  waits on `to_processor 11` packed, its code word the 2-vector
+  `{code, arity}` where an 11-argument goal's is the integer code, and
+  the 11th slot is spread when the node is bound (OURS,
+  `Machine.to_processor_goal`); the collector relocates the packed
+  form's code (`pimm_gc.py` fix_record). With the node an integer the
+  goal is spread and made at once, as `enqueue_goal` makes it. The
+  compiler packs the goal as any goal (`newnorm.kl1` 907-909,
+  `pack.kl1` 13-29). Next: mmi is past `" Now intializing DIS?? "` and
+  stops at `b_floating_point_multiply waiting on an unbound input (no
+  stub)`, mssd's stop (below): STOPS(float).
+- **GDCC's documented query, a syntax error: the wrong window**
+  (gdcc; separated and gone 2026-11-28). Not the reader: from the
+  prompt checkpoint a plain Listener reads `X = (a#b**2).`, and with
+  the operators GDCC's expander declares (`Shell/expander.kl1` 56-67:
+  `#` 950 xfx and 850 fx, `**` and `^` 80 xfx) the whole query
+  (OBSERVED, probes). The runner typed it into the shell's window, the
+  lowest-numbered one holding a line request, and the shell has no
+  infix `#`: after the take `X = (a#b).` there is the same `*** Syntax
+  Error ***` and `Shell>>` (OBSERVED). `gdcc:go` opens GDCC's own
+  window, a Listener (`Shell/gdcc.kl1` 20-21); the query now goes
+  there (section 1, `{WINDOW}`). Next, in the model: a body
+  unification of two null vectors `{}` in GDCC's algebraic solver
+  (`unify of (17, 0) and (16, 0)`), refused by the active unify, which
+  had no case for them; now unified, nothing to compare, as VPIM's
+  `f_Unify_Vect_Vect` does for two vectors of one size
+  (`functions/f_reduce_active_unify.psl.c` 446-471), on both models
+  (`ref_ifs_stops.py`). Then GDCC answers in its window `[12] X^2 = X`,
+  `Y = -X + 1`, 4,149 reductions, 44,536,540 instructions: README:55-56
+  prints `Y = -X + 1` and `X**2 = X`, and the held solver prints a power
+  as `^` (`Alg/poly_filter.kl1` 159, `putb("^")`), so the row is
+  RUNS-DIFFERS by that notation (INFERENCE that the README's line was
+  written by hand or by another version of the printer). robot and
+  p_chal, GDCC programs with no KL1 of their own, stay NEEDS-OTHER:
+  rows that load their `.gdcc` files in this window are not written.
+- **`clause_info`** (dpool; done 2026-11-28 on both models,
+  `ref_ifs_stops.py`): 23:1B c24, one cell (`library/assembler/
+  inst_tab.kl1` 29, `klb_opr.kl1` 50-54; in `dpool.sav` each of its 387
+  is followed by the next instruction one cell on, `asm/unlsav.py
+  --disasm`), written with `compile:profile` on before a clause's
+  execute or proceed (`com3.kl1` 315-331), the clause number read only
+  by a trace exception's DebugInfo (PIMOS manual `e-shoen.tex`
+  691-693). No goal is traced here, so it does nothing (INFERENCE).
+  Next: **the application's own failure on one PE**: `dp_bench:
+  test_pool(2, ...)` (`eval_access.com`:14) asks the pool for nodes
+  `[1,2]` ("for pimos", `test/dp_bench.kl1` 228-238), and on the one PE
+  the request answers `abnormal(out_of_bounds(1))`, which
+  `wait_pool_request_device` has no clause for: the Listener's ` Failure>
+  dp_bench: wait_pool_request_device/ 2` (a `failure:` stop, CLASSIFY).
+  Correct for one PE; the query needs three (nodes 0 to 2), so dpool
+  joins the multi-PE rows (section 9).
+- **A float built-in waiting on an unbound input** (mssd, mmi; now
+  rank 1, two applications; recorded, not built). `b_floating_point_
+  multiply` (22:CF, the body form) with an input not yet bound should
+  suspend (PIMOS manual `e-builtin.tex`:18, PRINTED); the model refuses
+  it, `need_float` in `pimm.py`, because a suspended built-in resumes
+  through a stub of its operand form and `asm/pimm_stubs.py` has no
+  `f_r_r` form: the table is fixed (83 stubs, 284 cells), shared with
+  the Bluespec core's hex and held by every saved machine, so a new
+  stub there changes every checkpoint. A model-only way exists:
+  stubs for the 22:CE/22:CF family placed in the unused cells between
+  the code area (18,584 cells) and the heap (0x8000), which the
+  collector already treats as static (`pimm_gc.where`) and no
+  checkpoint holds. It is an owner decision which (section 9); not
+  done here.
+- **ldlib's `misc.kl1` syntax error** (ldlib, ldlib+alt; separated
+  2026-11-28, the archive's): `src/util/misc.kl1`:10 is `1w%----...`,
+  two stray characters before a comment line, read as `1w :-
+  with_macro pimos` (HELD-SOURCE; `**** Here ****`, OBSERVED). The
+  batch then has an error, so the loader flushes none of its 13
+  modules (`library/loader/dstrbt.kl1` 677-687), and `klib.mac`'s
+  `inherit_macro pimosx` fails with `This module can't be accessed
+  :pimosx`, the same cause. The plain rows keep the archive's stop; the
+  variant `ldlib_mended` (section 1) loads every module, compiles
+  `xia.mac` and `klib.mac` with no window error and spends its 80M
+  budget (undetermined).
 - **`a goal failed inside a shoen`** (cohlex, dulcinea; separated and
   gone 2026-11-27). OBSERVED from a private copy logging the failure:
   a body unification of the 4-vector `normal(Dir,_,_)` with the atom
@@ -526,11 +634,21 @@ What each is:
 - **FEP `fep#create_socket` (801)** (editalign, now first; its take
   loads and `dp_new:go` asks for the socket): the X/Motif front end
   over TCP; NEEDS-OTHER anyway.
-- **Missing files** (the archives' own): aya's parser is shipped as
-  `src/ayaparse.k1l` (a one for the ell; served as `ayaparse.kl1` in the
-  second try, OURS); pmonitor's `pm_kl1.com` compiles a `chart_ctl` the
-  archive does not hold (now its first stop: the `!ERROR!` line, then
-  the budget spent on the other compiles).
+- **Missing files: misnamed in the release, decided 2026-11-28**
+  (HELD-SOURCE, both): neither is built by a skipped step nor the
+  user's to write. aya's parser is in README:26's list of "the 21 source
+  program files" as `ayaparse.k1l` and shipped so (a one for the ell),
+  while `ayainst.com`:4 compiles `ayaparse`; aya+alt serves it as
+  `ayaparse.kl1` (OURS) and spends its budget. pmonitor's `pm_kl1.com`:24
+  compiles `chart_ctl` and `pm_esp.com`:12 names `pm:chart_ctl.esp`,
+  while the archive holds `chart_ctrl.kl1` and `chart_ctrl.esp`
+  (README:23-24 lists them so), module `pm_chart_ctrl`, which `pm.kl1`:30
+  calls; `pm_esp.com`:18 slips the other way (`pm:select_ctrl.esp` for
+  the shipped `select_ctl.esp`). pmonitor+alt now serves
+  `chart_ctrl.kl1` as `chart_ctl.kl1` too (OURS): it compiles
+  `pm_chart_ctrl` and the rest of `pm_kl1.com` and spends its 60M
+  budget (NEEDS-SIMPOS, its KL1 half undetermined); the plain row keeps
+  the release's stop.
 - **Memory, `heap full: past the heap limit`** (rodin+alt, new): the
   take typed out compiles rodin's library and is in its eighth file
   (`prog>input>exclusion.kl1`) at 62,322,163 instructions when the
@@ -899,18 +1017,18 @@ checkpoint.
 
 `--check` (in `run_tests.sh`) makes these, in its own process, against
 the committed summary; each must be reported for exactly the rows
-named. OBSERVED 2026-11-27, against the summary after the third
-partial rerun (the stop rows are the first row with a model stop, now
-dpool: mgtp_n and the H9-07 rows have none since their queries run to
-their budgets):
+named. OBSERVED 2026-11-28, against the summary after the fourth
+partial rerun (the stop rows are the first row with a model stop, or
+with a float stop when none is left, now mmi: no row has a model stop
+since the fourth rerun):
 
 | Injection | Reported |
 |---|---|
-| dpool's stop removed (`nothing left to run`) | dpool |
-| dpool's stop made a float stop (and classified `float:`) | dpool |
+| mmi's stop removed (`nothing left to run`) | mmi |
+| mmi's stop made a float stop (and classified `float:`) | mmi |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
-| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, gdcc, h907_nseq+alt, ldlib, ldlib+alt, pmonitor, pmonitor+alt |
+| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, pmonitor |
 | mgtp's printed value altered (the archive lookup, `oracles`) | mgtp |
 
 And one in the source (applied, run, reverted from a copy, `--check`
@@ -925,7 +1043,9 @@ the branch removed `--check` FAILs on that case alone (OBSERVED).
 After the second partial rerun the summary has a float stop again
 (mssd), and the same injection makes `--check` FAIL on mssd's pin
 alone (OBSERVED 2026-11-27, a private copy; again after the third
-partial rerun).
+partial rerun). After the fourth it FAILs on the pins of mmi and mssd,
+the two float stops, and nothing else (OBSERVED 2026-11-30, a private
+copy of the tree).
 
 `--check` also runs `services_check`: the runner's directory and
 written-file services (section 1) on a bare `fep.Fep`, no checkpoint,
@@ -968,24 +1088,38 @@ rows cite.
   is not the sweep's 50M heap limit, so H9-07's 80% alert cannot fire
   before the runner collects; whether Size should report the limit
   when one is set is open (OURS either way).
-- The first stops now, ranked (section 4), not built here: one each,
-  among them `enqueue_goal_to_processor` of 13 arguments with the node
-  unbound (mmi: the stub `to_processor N` goes to 11, `asm/pimm_stubs.py`
-  `TO_PROCESSOR_MAX`; the packed goal would need its arity carried
-  through the wait), a float built-in waiting with no stub (mssd),
-  ldlib's syntax error on `misc.kl1`, `clause_info` (dpool), the heap
-  limit (rodin+alt), GDCC's query syntax, h907_nseq+alt's shell syntax
-  error on `take("Nseq")` (behind the model stop until now).
+- `clause_info`, `Goal@node(P)` of more than 11 arguments with P
+  unbound (waiting packed, `{code, arity}` as the code word, OURS), two
+  null vectors unified, the runner's `{WINDOW}` line, `ldlib_mended`
+  and pmonitor+alt's second name: done 2026-11-28 (fourth partial
+  rerun, section 2). The Bluespec core has none of the three model
+  cases (no `clause_info`, more than 11 arguments at `@node` refused,
+  no null-vector case in its unify): no lockstep reaches them.
+- **Owner decision: the float wait.** A float built-in waiting on an
+  unbound input (mmi, mssd; rank 1) needs a stub: either model-only
+  stubs in the unused cells below the heap (no checkpoint holds them;
+  the Bluespec hex unchanged) or a revision of `asm/pimm_stubs.py`'s
+  fixed table (every checkpoint and the core's hex rebuilt). Not done.
+- **Owner decision: a mended file.** `ldlib_mended` is the only row that
+  serves a file changed from the archive (two characters, section 1);
+  the plain rows keep the archive's stop. Whether the sweep should hold
+  such variants at all.
+- The first stops now, ranked (section 4): the float wait (mmi, mssd);
+  ldlib's `misc.kl1` (the archive's); dpool's failure on one PE (needs
+  three PEs); aya's and pmonitor's misnamed files (the release's; their
+  second tries spend their budgets); the heap limit (rodin+alt);
+  h907_nseq+alt's shell syntax error on `take("Nseq")`.
 - The undetermined twenty-seven: a longer run each (`--budget`), hours apiece
   at the measured rate; or the Bluesim core, if faster.
-- The multi-PE four (mgtp_n, mmi, H9-07, multialign) run on one PE now
+- The multi-PE five (mgtp_n, mmi, H9-07, multialign, and dpool, whose
+  benchmark asks for nodes 1 and 2) run on one PE now
   (their `@node` goals made here); on the multi-PE model (`pimm_pe.py`),
   whose agent owns that code, they are still to be run as placed.
 - mgtp's reduction count (R9's open item).
-- GDCC: `gdcc:go` does open its window (a Listener with GDCC's macro
-  expander) and the query typed there is a syntax error; whether the
-  Listener's reader lacks GDCC's operators or the runner types the
-  query into the wrong reader is not separated.
+- GDCC: separated 2026-11-28, the runner typed into the wrong window
+  (section 4); the query now runs (RUNS-DIFFERS by `^` for `**`). robot
+  and p_chal, GDCC programs, could be rows typing into GDCC's window;
+  not written.
 - cohlex: separated (section 4): the runner's directory service had no
   root; the model's own refusal of the failure is gone too.
 - The runner's directory services are INFERENCE in form: what a PSI's

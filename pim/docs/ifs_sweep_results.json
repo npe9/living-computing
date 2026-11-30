@@ -243,8 +243,10 @@
 }
 },
 "dpool": {
-"errors": [],
-"instructions": 14774768,
+"errors": [
+"[3]  Failure> dp_bench: wait_pool_request_device/ 2"
+],
+"instructions": 14822099,
 "loads": [
 [
 "obj>owner-migration>dpool.sav",
@@ -252,7 +254,7 @@
 ]
 ],
 "name": "dpool",
-"stop": "refused: clause_info at 83600795",
+"stop": "nothing left to run, 1704 goals waiting",
 "typed": [
 "setenv task:package=work",
 "listener",
@@ -260,7 +262,7 @@
 "compile([\"dp_bench\",\"dp_bench_main_int\"]).",
 "dp_bench:test_pool(2,int,put_cc,10,0,1000)."
 ],
-"window": "\n...\n The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] Load File : PSI::>sys>user>pmpsi>obj>owner-migration>dpool.sav.1\n\"work:: cache\" Loaded\n\"work:: dpool_util\" Loaded\n\"work:: distributed_pool\" Loaded\n\"work:: directory\" Loaded\nLoad Succeeded\n\n[2] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>dp_bench_main_int.kl1.1\n[dp_bench_main_int.kl1@0] Compile Module : main\n=>  :- module main .\nCompile Succeeded : main\n\nCompile File : PSI::>sys>user>pmpsi>dp_bench.kl1.1\n[dp_bench.kl1@0] Compile Module : dp_bench\n=>  :- module dp_bench .\nCompile Succeeded : dp_bench\n\n\"work:: dp_bench\" Loaded\n\"work:: main\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 1462 [MSEC]\n\n[3] ",
+"window": "[3]  Failure> dp_bench: wait_pool_request_device/ 2\n...\n The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] Load File : PSI::>sys>user>pmpsi>obj>owner-migration>dpool.sav.1\n\"work:: cache\" Loaded\n\"work:: dpool_util\" Loaded\n\"work:: distributed_pool\" Loaded\n\"work:: directory\" Loaded\nLoad Succeeded\n\n[2] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>dp_bench_main_int.kl1.1\n[dp_bench_main_int.kl1@0] Compile Module : main\n=>  :- module main .\nCompile Succeeded : main\n\nCompile File : PSI::>sys>user>pmpsi>dp_bench.kl1.1\n[dp_bench.kl1@0] Compile Module : dp_bench\n=>  :- module dp_bench .\nCompile Succeeded : dp_bench\n\n\"work:: dp_bench\" Loaded\n\"work:: main\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 1462 [MSEC]\n\n[3]  Failure> dp_bench: wait_pool_request_device/ 2\n    Goal> wait_pool_request_device(abnormal(out_of_bounds(1)),{A,[create(0,2000,2000,B)]})\n    Node> 0\n      Pe> 0\n !! Exception (2 msec)? ",
 "written": {}
 },
 "dulcinea": {
@@ -408,10 +410,8 @@
 "written": {}
 },
 "gdcc": {
-"errors": [
-"[12] *** Syntax Error ***"
-],
-"instructions": 44162140,
+"errors": [],
+"instructions": 44536540,
 "loads": [
 [
 "shell.sav",
@@ -439,9 +439,9 @@
 "typed": [
 "setenv task:package=work",
 "take(\"gdcc.init\")",
-"alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1."
+"{WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1."
 ],
-"window": "[12] *** Syntax Error ***\n...\n The value of task: package is work . \nShell>>  The value of task: package is gdcc . \nLoad File : PSI::>sys>user>pmpsi>shell.sav.1\n\"gdcc:: set\" Loaded\n\"gdcc:: expander_sub\" Loaded\n\"gdcc:: expander_commands\" Loaded\n\"gdcc:: ground_term\" Updated\n\"gdcc:: exp_cs\" Loaded\n\"gdcc:: var\" Loaded\n\"gdcc:: query\" Loaded\n\"gdcc:: wconvert\" Loaded\n\"gdcc:: pe_spec\" Loaded\n\"gdcc:: rule_project\" Loaded\n\"gdcc:: gdcc_expander\" Loaded\n\"gdcc:: gdcc\" Loaded\n\"gdcc:: override_pool\" Loaded\n\"gdcc:: expand_options\" Loaded\n\"gdcc:: gdcc_mac\" Loaded\n\"gdcc:: expand_utility\" Loaded\n\"gdcc:: list\" Loaded\n\"gdcc:: gdcc_expander_main\" Loaded\n\"gdcc:: std_block\" Loaded\n\"gdcc:: trans_block\" Loaded\n\"gdcc:: convert\" Updated\nLoad Succeeded\n The value of task: package is alg . \nLoad File : PSI::>sys>user>pmpsi>alg.sav.1\n\"alg:: mole\" Loaded\n\"alg:: find\" Loaded\n\"alg:: std_con\" Loaded\n\"alg:: solver\" Loaded\n\"alg:: for_debug\" Loaded\n\"alg:: wombat\" Loaded\n\"alg:: poly_filter\" Loaded\n\"alg:: poly\" Loaded\n\"alg:: criteria\" Loaded\n\"alg:: ask_daemon\" Loaded\n\"alg:: pe_spec\" Updated\n\"alg:: rule_project\" Updated\n\"alg:: interface\" Loaded\n\"alg:: maze\" Loaded\n\"alg:: otter\" Loaded\n\"alg:: rule_db\" Loaded\n\"alg:: platypus\" Loaded\n\"alg:: rewrite\" Loaded\nLoad Succeeded\n The value of task: package is simplex . \nLoad File : PSI::>sys>user>pmpsi>simplex_if.sav.1\n\"simplex:: std_con\" Loaded\n\"simplex:: solver\" Loaded\n\"simplex:: std\" Loaded\n\"simplex:: ground_term\" Updated\n\"simplex:: var\" Updated\n\"simplex:: smp_util\" Loaded\n\"simplex:: poly_filter1\" Loaded\n\"simplex:: poly\" Loaded\n\"simplex:: rule_project1\" Loaded\n\"simplex:: smplx_if\" Loaded\n\"simplex:: simplex\" Loaded\n\"simplex:: contents\" Loaded\n\"simplex:: defns\" Loaded\n\"simplex:: list\" Updated\n\"simplex:: smplx\" Loaded\nLoad Succeeded\n The value of task: package is bool . \nLoad File : PSI::>sys>user>pmpsi>bool.sav.1\n\"bool:: solver\" Loaded\n\"bool:: bool\" Loaded\n\"bool:: bool_if\" Loaded\nLoad Succeeded\n The value of task: package is parser . \nLoad File : PSI::>sys>user>pmpsi>parser.sav.1\n\"parser:: reader\" Loaded\n\"parser:: variable\" Updated\n\"parser:: var_util\" Loaded\n\"parser:: kl1cmp_wrap\" Updated\n\"parser:: transform\" Loaded\n\"parser:: parms\" Loaded\n\"parser:: analyze\" Loaded\n\"parser:: translator\" Loaded\n\"parser:: output\" Loaded\n\"parser:: normalize\" Loaded\nLoad Succeeded\n The value of task: package is gdcc . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : gdcc\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] change_macro(gdcc:: gdcc_expander) .\n [pimos] => [gdcc:: gdcc_expander]\n\n[2]  # set_mode(go) .\n\n[3] default_package gdcc .\n\n[4] display_variables(all) .\n\n[5] display_alloc(all) .\n\n[6] display_constraints(all) .\n\n[7]  # use(alg), # register(alg,alg) .\n\n[8] remember .\n\n[9] print_depth 16 .\n\n[10] print_length 128 .\n\n[11] st .\n 1297 reductions\n 12 msec\n\n % End of take ( PSI::>sys>user>pmpsi>gdcc.com.1 ) %\n\n[12] *** Syntax Error ***\nalloc(0,X,Y),alg #\n**** Here ****\nX **2 +Y **2 =1,alg #(Xmint(1)) **2 +(Ymint(1)) **2 =1\nShell>> ",
+"window": "\n...\n The value of task: package is work . \nShell>>  The value of task: package is gdcc . \nLoad File : PSI::>sys>user>pmpsi>shell.sav.1\n\"gdcc:: set\" Loaded\n\"gdcc:: expander_sub\" Loaded\n\"gdcc:: expander_commands\" Loaded\n\"gdcc:: ground_term\" Updated\n\"gdcc:: exp_cs\" Loaded\n\"gdcc:: var\" Loaded\n\"gdcc:: query\" Loaded\n\"gdcc:: wconvert\" Loaded\n\"gdcc:: pe_spec\" Loaded\n\"gdcc:: rule_project\" Loaded\n\"gdcc:: gdcc_expander\" Loaded\n\"gdcc:: gdcc\" Loaded\n\"gdcc:: override_pool\" Loaded\n\"gdcc:: expand_options\" Loaded\n\"gdcc:: gdcc_mac\" Loaded\n\"gdcc:: expand_utility\" Loaded\n\"gdcc:: list\" Loaded\n\"gdcc:: gdcc_expander_main\" Loaded\n\"gdcc:: std_block\" Loaded\n\"gdcc:: trans_block\" Loaded\n\"gdcc:: convert\" Updated\nLoad Succeeded\n The value of task: package is alg . \nLoad File : PSI::>sys>user>pmpsi>alg.sav.1\n\"alg:: mole\" Loaded\n\"alg:: find\" Loaded\n\"alg:: std_con\" Loaded\n\"alg:: solver\" Loaded\n\"alg:: for_debug\" Loaded\n\"alg:: wombat\" Loaded\n\"alg:: poly_filter\" Loaded\n\"alg:: poly\" Loaded\n\"alg:: criteria\" Loaded\n\"alg:: ask_daemon\" Loaded\n\"alg:: pe_spec\" Updated\n\"alg:: rule_project\" Updated\n\"alg:: interface\" Loaded\n\"alg:: maze\" Loaded\n\"alg:: otter\" Loaded\n\"alg:: rule_db\" Loaded\n\"alg:: platypus\" Loaded\n\"alg:: rewrite\" Loaded\nLoad Succeeded\n The value of task: package is simplex . \nLoad File : PSI::>sys>user>pmpsi>simplex_if.sav.1\n\"simplex:: std_con\" Loaded\n\"simplex:: solver\" Loaded\n\"simplex:: std\" Loaded\n\"simplex:: ground_term\" Updated\n\"simplex:: var\" Updated\n\"simplex:: smp_util\" Loaded\n\"simplex:: poly_filter1\" Loaded\n\"simplex:: poly\" Loaded\n\"simplex:: rule_project1\" Loaded\n\"simplex:: smplx_if\" Loaded\n\"simplex:: simplex\" Loaded\n\"simplex:: contents\" Loaded\n\"simplex:: defns\" Loaded\n\"simplex:: list\" Updated\n\"simplex:: smplx\" Loaded\nLoad Succeeded\n The value of task: package is bool . \nLoad File : PSI::>sys>user>pmpsi>bool.sav.1\n\"bool:: solver\" Loaded\n\"bool:: bool\" Loaded\n\"bool:: bool_if\" Loaded\nLoad Succeeded\n The value of task: package is parser . \nLoad File : PSI::>sys>user>pmpsi>parser.sav.1\n\"parser:: reader\" Loaded\n\"parser:: variable\" Updated\n\"parser:: var_util\" Loaded\n\"parser:: kl1cmp_wrap\" Updated\n\"parser:: transform\" Loaded\n\"parser:: parms\" Loaded\n\"parser:: analyze\" Loaded\n\"parser:: translator\" Loaded\n\"parser:: output\" Loaded\n\"parser:: normalize\" Loaded\nLoad Succeeded\n The value of task: package is gdcc . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : gdcc\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] change_macro(gdcc:: gdcc_expander) .\n [pimos] => [gdcc:: gdcc_expander]\n\n[2]  # set_mode(go) .\n\n[3] default_package gdcc .\n\n[4] display_variables(all) .\n\n[5] display_alloc(all) .\n\n[6] display_constraints(all) .\n\n[7]  # use(alg), # register(alg,alg) .\n\n[8] remember .\n\n[9] print_depth 16 .\n\n[10] print_length 128 .\n\n[11] st .\n 1297 reductions\n 12 msec\n\n % End of take ( PSI::>sys>user>pmpsi>gdcc.com.1 ) %\n\n[12] X^2 = X\nY = -X + 1\n^X = '$gvar'(\"<0000>\",0)\n^Y = '$gvar'(\"<0001>\",0)\n 4149 reductions\n 22 msec\n\n[13] ",
 "written": {}
 },
 "gog_kl1": {
@@ -835,7 +835,7 @@
 },
 "mmi": {
 "errors": [],
-"instructions": 33908393,
+"instructions": 34859172,
 "loads": [
 [
 "system.sav",
@@ -843,7 +843,7 @@
 ]
 ],
 "name": "mmi",
-"stop": "refused: enqueue_goal_to_processor (7, 3860442298), 13 arguments",
+"stop": "refused: b_floating_point_multiply waiting on an unbound input (no stub)",
 "typed": [
 "setenv task:package=work",
 "listener",
@@ -1040,9 +1040,7 @@
 "written": {}
 },
 "pmonitor+alt": {
-"errors": [
-"!ERROR! unable to open file : chart_ctl"
-],
+"errors": [],
 "instructions": 60000001,
 "loads": [],
 "name": "pmonitor+alt",
@@ -1052,7 +1050,7 @@
 "listener",
 "compile([ \"pm\", \"trans\", \"sim\", \"count\", \"node_red\", \"pred_red\", \"node_sus\", \"pred_sus\", \"node_ref\", \"pred_ref\", \"n_n_ref\", \"g_g_ref\", \"method\", \"method_ctl\", \"select\", \"selectpm\", \"select_ctl\", \"scroll\", \"scrollpm\", \"scroll_ctl\", \"color\", \"chart\", \"chart_ctl\", \"string\", \"util\" ])."
 ],
-"window": "!ERROR! unable to open file : chart_ctl\n...\n The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ** KL1 Compiler **\n!ERROR! unable to open file : chart_ctl\nCompile File : PSI::>sys>user>pmpsi>util.kl1.1\n[util.kl1@0] Compile Module : util\n=>  :- module util .\nCompile Succeeded : util\n\nCompile File : PSI::>sys>user>pmpsi>string.kl1.1\n[string.kl1@0] Compile Module : pm_string\n=>  :- module pm_string .\nCompile Succeeded : pm_string\n\nCompile File : PSI::>sys>user>pmpsi>chart.kl1.1\n[chart.kl1@0] Compile Module : pm_chart\n=>  :- module pm_chart .\nCompile Succeeded : pm_chart\n\nCompile File : PSI::>sys>user>pmpsi>color.kl1.1\n[color.kl1@0] Compile Module : color\n=>  :- module color .\nCompile Succeeded : color\n\nCompile File : PSI::>sys>user>pmpsi>scroll_ctl.kl1.1\n[scroll_ctl.kl1@0] Compile Module : pm_scroll_ctrl\n=>  :- module pm_scroll_ctrl .\nCompile Succeeded : pm_scroll_ctrl\n\nCompile File : PSI::>sys>user>pmpsi>scrollpm.kl1.1\n[scrollpm.kl1@0] Compile Module : pm_scroll\n=>  :- module pm_scroll .\nCompile Succeeded : pm_scroll\n\nCompile File : PSI::>sys>user>pmpsi>scroll.kl1.1\n[scroll.kl1@0] Compile Module : scroll\n=>  :- module scroll .\nCompile Succeeded : scroll\n\nCompile File : PSI::>sys>user>pmpsi>select_ctl.kl1.1\n[select_ctl.kl1@0] Compile Module : pm_select_ctrl\n=>  :- module pm_select_ctrl .\nCompile Succeeded : pm_select_ctrl\n\nCompile File : PSI::>sys>user>pmpsi>selectpm.kl1.1\n[selectpm.kl1@0] Compile Module : pm_select\n=>  :- module pm_select .\nCompile Succeeded : pm_select\n\nCompile File : PSI::>sys>user>pmpsi>select.kl1.1\n",
+"window": "\n...\n The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>util.kl1.1\n[util.kl1@0] Compile Module : util\n=>  :- module util .\nCompile Succeeded : util\n\nCompile File : PSI::>sys>user>pmpsi>string.kl1.1\n[string.kl1@0] Compile Module : pm_string\n=>  :- module pm_string .\nCompile Succeeded : pm_string\n\nCompile File : PSI::>sys>user>pmpsi>chart_ctl.kl1.1\n[chart_ctl.kl1@0] Compile Module : pm_chart_ctrl\n=>  :- module pm_chart_ctrl .\nCompile Succeeded : pm_chart_ctrl\n\nCompile File : PSI::>sys>user>pmpsi>chart.kl1.1\n[chart.kl1@0] Compile Module : pm_chart\n=>  :- module pm_chart .\nCompile Succeeded : pm_chart\n\nCompile File : PSI::>sys>user>pmpsi>color.kl1.1\n[color.kl1@0] Compile Module : color\n=>  :- module color .\nCompile Succeeded : color\n\nCompile File : PSI::>sys>user>pmpsi>scroll_ctl.kl1.1\n[scroll_ctl.kl1@0] Compile Module : pm_scroll_ctrl\n=>  :- module pm_scroll_ctrl .\nCompile Succeeded : pm_scroll_ctrl\n\nCompile File : PSI::>sys>user>pmpsi>scrollpm.kl1.1\n[scrollpm.kl1@0] Compile Module : pm_scroll\n=>  :- module pm_scroll .\nCompile Succeeded : pm_scroll\n\nCompile File : PSI::>sys>user>pmpsi>scroll.kl1.1\n[scroll.kl1@0] Compile Module : scroll\n=>  :- module scroll .\nCompile Succeeded : scroll\n\nCompile File : PSI::>sys>user>pmpsi>select_ctl.kl1.1\n[select_ctl.kl1@0] Compile Module : pm_select_ctrl\n=>  :- module pm_select_ctrl .\nCompile Succeeded : pm_select_ctrl\n\nCompile File : PSI::>sys>user>pmpsi>selectpm.kl1.1\n[selectpm.kl1@0] Compile Module : pm_select\n",
 "written": {}
 },
 "ppss": {
