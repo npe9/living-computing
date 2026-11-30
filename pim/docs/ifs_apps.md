@@ -710,15 +710,21 @@ What each is:
   Listener's report, ` Exception> out_of_bounds_at_arg2`, `Builtin>
   set_vector_element({K},15,{L,M},M,N)`, `Caller> std_block:
   code_divide_local/4` (a new classification rule, `failure:`, its
-  injections in section 8). It is the application's own, on one PE:
-  `gear:gear(16, ..)` (README:97) solves on 16 PEs, `pchal.gdcc`
-  `distribute_task` places solvers `@node(0..15)` (92-112), which the
-  model makes here (any node number, since 2026-11-27), and GDCC's
-  `std_block` keeps one stream per node in a vector of
-  `current_node`'s total, 1 here, indexed by the node number
-  (`Shell/std_block.kl1` 59-60, 241-243). Correct for one PE, as
-  dpool; the query needs 16 PEs (or `gear(1, ..)`, not the
-  documentation's: an owner decision).
+  injections in section 8). Not separated: the vector is `std_block`'s
+  per-node code streams, one per node of `current_node`'s total, 1
+  here (`Shell/std_block.kl1` 59-60, 241-243), and the index 15 is the
+  last node `gear:gear(16, ..)` (README:97, a 16-PE query) distributes
+  to (`pchal.gdcc` `distribute_task`/`next`, 92-112: solvers placed
+  `@node(0..15)`, which the model makes here, any node number, since
+  2026-11-27). That the 15 reaches `code_divide_local/4` from the
+  `@node` number is INFERENCE: in the held source `std_block` takes
+  its Node only from `current_node` (52, 371), which the model answers
+  0, and the path the 15 takes in the held `shell.sav` was not traced;
+  a model fault is not excluded. Where a 16-PE query would surface on
+  one real PE is unsourced too (the manual's `enqueue_goal_to_node`
+  hints, `e-shoen.tex`, suggest an exception at the pragma itself).
+  For the owner: 16 PEs (a multi-PE row, as dpool), or `gear(1, ..)`,
+  not the documentation's.
 - **`clause_info`** (dpool; done 2026-11-28 on both models,
   `ref_ifs_stops.py`): 23:1B c24, one cell (`library/assembler/
   inst_tab.kl1` 29, `klb_opr.kl1` 50-54; in `dpool.sav` each of its 387
@@ -1343,8 +1349,9 @@ rows cite.
   installs as VPIM's firmware does; next for p_chal as shipped, a
   model step); p_chal_normon at the v2.5/v3.0 gap; p_chal_gdcc3 ends
   in `set_vector_element`'s out_of_bounds, now reported (reference
-  model alone; the Bluespec core still refuses it), the 16-PE query on
-  one PE (multi-PE, section 4).
+  model alone; the Bluespec core still refuses it), index 15 of a
+  1-node vector: the 16-PE query on one PE (INFERENCE, the path of the
+  15 not traced, section 4).
 - cohlex: separated (section 4): the runner's directory service had no
   root; the model's own refusal of the failure is gone too.
 - The runner's directory services are INFERENCE in form: what a PSI's
