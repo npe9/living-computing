@@ -422,6 +422,26 @@ class StandIns(unittest.TestCase):
             (t,) = esp_reader.read_terms(K, text)
             self.assertEqual(simpos_files.unparse(K, t) + '.', text, n)
 
+    def test_putt_save(self):
+        # a second KNOWN-PLAINTEXT check of putt/2's text (MENDELS's next
+        # gaps, owner decision 2026-11-30): the held example*.save, read by
+        # psi/esp_reader.py (a negative integer `-1` in them) and written
+        # by simpos_files.unparse, are their own text; they end with no `.`
+        import esp_reader
+        import ifs_sweep
+        import simpos_files
+        files = ifs_sweep.archive(mendels.ARCHIVE)
+        saves = sorted(n for n in files if n.endswith('.save'))
+        self.assertEqual(len(saves), 3)
+        for n in saves:
+            text = files[n].decode('euc-jp')
+            self.assertIn(',-1)', text)
+            (t,) = esp_reader.read_terms(K, text + '.')
+            self.assertEqual(simpos_files.unparse(K, t), text, n)
+        (t,) = esp_reader.read_terms(K, '[-12,(0,-1),{"a",-3}].')
+        self.assertEqual(K.deref(t.args[0]), -12)
+        self.assertEqual(simpos_files.unparse(K, t), '[-12,(0,-1),{"a",-3}]')
+
     def test_login_reader_still_loud(self):
         # the login files' reader (standard_input_file gett/2, kl0.py
         # input_gett, the same psi/esp_reader.py) is unchanged: a file it
