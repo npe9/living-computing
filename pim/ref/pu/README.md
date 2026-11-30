@@ -1832,3 +1832,53 @@ network paths), and the D/A/R/S stages are still the harness's stand-ins
 (`setup.py`, OURS), not Bluespec stages. Next: replay check_pu and
 u2_append as well; a Bluespec S stage in place of `setup.py`'s pokes;
 U3e (the PIMOS boot) for coverage.
+
+## U3e, first step: the IPL's own stream (2026-11-30)
+
+`u3e_ipl.py` (in `run_tests.sh`, about 1 s): `ipl_loader:load/4` on the
+held `pimos.ipl` list (20 files), the goal made as
+`lockstep_link.one` makes it (OURS), run on a fresh `pimm.Machine` to
+its first open request (1,173 instructions, 8 goals waiting), then the
+same stream through `u3_goals.run` after the held boot. Nothing of the
+IPL image or the list is committed. `go_pimos1` (after the link) needs
+the 1.1 GB link checkpoint and is not run.
+
+**Pinned: 32 of 1,173 matched, 106 held words, stop in instruction 32**
+(`enqueue_goal_external ipl_link_table:link/1`) at `4c52`: **ALF 2**.
+Every special operation the pinned runs had run (18 words) is ALF 3;
+`4c52`/`4c53` are the first ALF 2 words. Read as ALF 3 they take the
+entry-table slot `{INT, 10001}` (count and offset, both 1) whole: lc :=
+10002, MAR1 += 10001, off the table (stop `4c56`). The image census
+differs too (ALF 2 EM2 mostly 0-7, ALF 3 mostly 8-e, 20, 30). So ALF 2
+is undecided and stops (`RULES['alf2_as_alf3']` False; the Bluespec PU
+stops too, bit 36). This instance (count = offset = 1) cannot say which
+half goes where. Open: ALF 2.
+
+Before it, held: `put_structured_constant` (`31db`-`31dc`), `put_vector_4`
+(`3203` -> the size-4 list), `write_*`, `put_list`, `set_*`, two
+`enqueue_goal`s, and `enqueue_goal_external`'s cache-field read and
+module dereference (`4c0d`-`4c34`, `0e20`-`0e36`, `4d70`-`4d7b`).
+
+| rule / declaration | label | injection: observed |
+|---|---|---|
+| FORMS `put_structured_constant` ('label_cell': MDR1 := [label]) | OURS (pimm.py the only witness; ODPF 4 / tag 05 not used, NOT discriminated) | `psc_form_label`: FAIL 0 |
+| `LABEL_CELL_MAR1` (the fetch leaves MAR1 = label; `31dc` rewrites it MRB on) | INFERENCE (as S_ENTRY's MAR1) | `psc_mar1_off`: FAIL 0 (stale write) |
+| FORMS `put_vector_4` (none) | OURS, as put_vector_1/2 | `pv4_form_off`: STOP 1 |
+| `FRESH_CELLS`: U1's 'mrb' declared at put_list / put_vector_N, cells paired | OURS (declared) | `fresh_cells_undeclared`: FAIL 1 |
+| `declare_sized_pop`: the (10 : N) head moved to the popped record's link | OURS (declared) | `sized_pop_undeclared`: FAIL 1 |
+| `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 |
+| `SET_ONE` (set_atom / set_integer / set_nil compared as argv) | OURS | `set_one_value_only`: FAIL 18 |
+| `CARRY_FRESH_MRB` ('mrb' carried in registers and cells, U3d's) | OURS (declared) | `carried_mrb_off`: FAIL 7 |
+| `same_carried` ('mrb' carried into set_* argv and enqueue_goal records) | OURS (declared) | `same_carried_off`: FAIL 29 |
+| FORMS `enqueue_goal_external` ('label_odsf': ODSF 1 -> MAR1; MDR2 STALE) | INFERENCE (ODSF_MAR's reading) | `ege_label_mar2`: FAIL 32; `ege_form_off`: STOP 32 |
+| `JMPF8_GOTO_CNDF` + c | kind HELD-SOURCE (rassy arm 8), timing INFERENCE | `jmpf8_cndfc_off`: STOP 32 at `4c34` |
+| `RULES['alf2_as_alf3']` False | INFERENCE (use and census) | `alf2_as_alf3`: STOP 32 at `4c56` |
+
+Routed, not executed: `set_integer`, `put_vector_1/2/3/5/6`. The 106 held
+words include 27 of the unmatched instruction 32. Seen, not yet declared (after the stop): `4c33` writes the dereferenced
+module `{MOD, ..}` back into the descriptor's module field (label + 1);
+pimm.py writes nothing there.
+
+Bluespec lockstep: run `ipl` 17,241 words, stop `4c52` matched; check_pu
+(34 PUs) and u2_append (26) replayed too. Coverage 566 -> 596 of 18,343
+(ref/pu and the Bluespec PU equal). Sweep: 119 more words stop (ALF 2).

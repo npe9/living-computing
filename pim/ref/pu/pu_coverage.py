@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """How much of the held control store the pinned ref/pu runs execute:
-distinct microaddresses executed by check_pu.py, u2_append.py and
-u3_goals.py (every PU they make), against the non-zero words of image 2
+distinct microaddresses executed by check_pu.py, u2_append.py,
+u3_goals.py and u3e_ipl.py (every PU they make; a word evaluated and not committed, as
+check_pu's case_branch landing 2d3f, counts: U3e first item, so that the
+Bluespec PU's count, which commits every word, can equal it), against the non-zero words of image 2
 (0..67ff of the KL1 WCS) and of syspsi (6800 up).  The gate U4 puts on
 removing mkPimmExec's sequencer (docs/pu_microcode_plan.md, U4) is read
 against this.  About 15 s.
@@ -23,7 +25,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import pu  # noqa: E402
 
-COVERAGE_PINNED = dict(img2_run=565, img2_nz=18343, psi_run=0, psi_nz=5213)
+COVERAGE_PINNED = dict(img2_run=596, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 
@@ -34,25 +36,32 @@ def nonzero(img):
 
 def measure():
     inst = []
-    orig = pu.PU.__init__
+    orig, oeval = pu.PU.__init__, pu.PU.evaluate
+    evaluated = set()
 
     def init(self, *a, **k):
         orig(self, *a, **k)
         inst.append(self)
-    pu.PU.__init__ = init
+
+    def evaluate(self, upc):
+        c = oeval(self, upc)
+        evaluated.add(c['micro_pc'])        # also a word evaluated and not committed
+        return c
+    pu.PU.__init__, pu.PU.evaluate = init, evaluate
     try:
         import check_pu
         import u2_append
         import u3_goals
-        for m in (check_pu, u2_append, u3_goals):
+        import u3e_ipl
+        for m in (check_pu, u2_append, u3_goals, u3e_ipl):
             with contextlib.redirect_stdout(io.StringIO()):
                 try:
                     m.main([m.__name__])
                 except SystemExit:
                     pass
     finally:
-        pu.PU.__init__ = orig
-    ex = set()
+        pu.PU.__init__, pu.PU.evaluate = orig, oeval
+    ex = set(evaluated)
     for p in inst:
         ex.update(u for u, _ in p.trace)
     kl1, psi = nonzero(inst[0].img)
