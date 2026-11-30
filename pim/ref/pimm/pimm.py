@@ -33,7 +33,8 @@ gated by it, because the IFS sweep runs with it off, and not on the
 core (no lockstep reaches them): wait_value on a module, a code or a
 shoen's handle (ref_wait_value.py), and wait_value of one variable
 twice, Goal@node(N) for N other than 0 and set_heap_alert
-(ref_node_alert.py), 2026-11-27.  The core has
+(ref_node_alert.py), 2026-11-27; processor_profile, waiting on a slot
+of its vector too (ref_ifs_stops.py), 2026-11-30.  The core has
 since been given read_eagerly, not_equal and wait_vector_1/4/6
 (lockstep_alt.py), b_divide, b_modulo, b_string and
 enqueue_goal_to_processor (lockstep_body.py), string_operation
@@ -1073,7 +1074,7 @@ class Machine:
         wait = [w[1] for k, w in enumerate(vals) if self.unbound(w) and k not in nowait]
         if not wait and elements is not None:
             wait = elements(*vals)
-            if wait and name not in ('string_operation', 'scsi_command'):
+            if wait and name not in ('string_operation', 'scsi_command', 'processor_profile'):
                 self.alone(name + ' waiting on a vector element')
         if not wait:
             for r, w in zip(outs, f(*vals)):
@@ -4119,6 +4120,103 @@ class Machine:
         """get_heap_size's (Size, Used), above."""
         return ((self.size - HEAP) // 2,
                 self.hp - (getattr(self, 'heap_lo', None) or self.load + HEAP))
+
+    # processor_profile's measurement record installed: None while the
+    # profile is off, else the seven slots' words (2026-11-30, the IFS
+    # sweep's p_chal).  A class attribute, so that a machine pickled
+    # before has none; a collection root (pimm_gc.py run)
+    profile_record = None
+    # the slots (server/profiler/process.kl1 152-158, item_index/2) and
+    # each one's record: a 32-bit string ('s'), a vector ('v'), its
+    # element count's bounds: VPIM's (structures/
+    # str_processor_profiler.psl.c 42, 57-70) but where PIM/m's profiler
+    # asks otherwise (server/profiler/device.kl1, `case(mpsi,pimm)`):
+    # gevc, a NOP on VPIM, is measured there (gevc(4) and more, 207-219:
+    # kept here, its bounds INFERENCE), and message_handling_time is 2
+    # elements there, 4 on VPIM (263-271: bounds 2 to 4, INFERENCE;
+    # met in p_chal's run, 2026-11-30)
+    PROFILE_SLOTS = {0: ('s', 6, 0x100000),      # idling_time
+                     1: ('s', 4, 0x100000),      # gevc
+                     2: ('s', 32, 32),           # encoded_message_frequency
+                     3: ('s', 32, 32),           # decoded_message_frequency
+                     4: ('s', 6, 0x100000),      # local_gc
+                     5: ('v', 2, 0x100000),      # log_event
+                     6: ('s', 2, 4)}             # message_handling_time
+
+    def i_processor_profile(self, pc, x, y, z, c16):
+        # processor_profile(Next, ^Current), 22:FC r_r (inst_tab.kl1
+        # 372; blt.kl1 651-652: input X1, output X2; excpt_tbl.kl1 740).
+        # Its callers: PIMOS's profiler (server/profiler/process.kl1
+        # 160, prof/2, Next the 7-vector make_measurement_record builds;
+        # handler.kl1 64 and pmeterio.kl1 29, Next = {}): p_chal's
+        # `rmonitor &` asks it through request(profiling_device)
+        # (debugger/paragraph/processor/rmonitorio.kl1 240-262,
+        # server/profiler/device.kl1 61, handler.kl1 22-27).
+        # Semantics HELD-SOURCE from VPIM (interpreter/
+        # klb_body_blt_profile.psl.c 48-120, functions/
+        # f_reduce_processor_profiler.psl.c 59-123, 415-533): "turns the
+        # processor profile on or off".  Next unbound: wait.  Next {}:
+        # the profile off.  Next a vector of at most 7 slots, each 0 or
+        # a record (an unbound slot: wait): the slots' records installed
+        # (slots past its end 0) and the profile on.  Current: {} if the
+        # profile was off, else a new 7-vector of the records installed
+        # until now (0 where none).  On PIM/m a slot holds the record
+        # itself, a 32-bit string (a vector for log_event), not VPIM's
+        # vector of one record per processor of the cluster
+        # (converter.kl1 18-27, "MPSI,PIM/m"; process.kl1 116-129):
+        # INFERENCE that PIM/m's firmware takes that form.  A 7-vector
+        # is a long vector here (vsize; VPIM refuses a long one, which on
+        # PIM/m would refuse the profiler's own call): checked by size,
+        # INFERENCE.  Illegal input and range overflow are exceptions,
+        # refused here (not modelled).  OURS: nothing is measured; the
+        # records come back as they were given (the firmware writes idle
+        # times, message counts and GC times into them, and copies a
+        # record whose MRB is on: neither modelled).  The Bluespec core
+        # has no processor_profile (refused there, docs/ifs_apps.md 9)
+        def elements(nxt):
+            return self.unbound_elements(nxt) if self.vsize(nxt) else []
+
+        def f(nxt):
+            n = self.vsize(nxt)
+            if n is None:
+                raise Unimplemented('built-in exception: processor_profile of %r: '
+                                    'illegal_input, not modelled' % (nxt,))
+            if n > 7:
+                raise Unimplemented('built-in exception: processor_profile of %d slots: '
+                                    'range_overflow, not modelled' % n)
+            new = None
+            if n:
+                new = [(INT, 0)] * 7
+                for i in range(n):
+                    w = self.deref(self.taken(self.vbase(nxt) + i))
+                    if i in self.PROFILE_SLOTS and not (w[0] & ~1 == INT and w[1] == 0):
+                        if not self.profile_record_ok(w, *self.PROFILE_SLOTS[i]):
+                            raise Unimplemented('built-in exception: processor_profile slot '
+                                                '%d %r: illegal_input, not modelled' % (i, w))
+                        new[i] = w
+                new = tuple(new)
+            old = self.profile_record
+            self.profile_record = new
+            if old is None:
+                return [(VECT0, 0)]
+            w, a = self.vnew(7)
+            for i, r in enumerate(old):
+                self.mem[a + i] = r
+            return [w]
+        self.builtin('processor_profile', [x, y], f, elements=elements)
+
+    def profile_record_ok(self, w, kind, lo, hi):
+        """A processor_profile record: a string of 32-bit elements or a
+        vector, its element count in [lo, hi]."""
+        t = w[0] & ~1
+        if kind == 'v':
+            n = self.vsize(w)
+            return n is not None and lo <= n <= hi
+        if t != STRG:
+            return False
+        d = self.mem[w[1]][1]
+        typ, words, pad = (d >> 24) & 7, d & 0xffffff, (d >> 27) & 3
+        return typ == 5 and lo <= words - pad <= hi
 
     def i_read_eagerly(self, pc, x, y, z, c16):
         # What the compiler writes for `alternatively.` (library/

@@ -81,7 +81,8 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
                   of PIMOS 3.0-3.5 it rejects, a missing macro library):
                   STOPS(compile: TEXT)
   failure         the Listener's report of a goal's failure (`Failure>`,
-                  then `!! Exception`): the application's own failure,
+                  then `!! Exception`), or of an exception it raised
+                  (`Raised>`, `Data>`, 2026-11-30): the application's own failure,
                   STOPS(failure: TEXT) (dpool's pool asked for node 1 of
                   one PE, 2026-11-28)
   dependency      `undefined module` / `non existent module` / a file the
@@ -678,18 +679,31 @@ FLOAT = re.compile(r'float', re.I)
 # !ERROR!, the shell's syntax error and its `Module not found !!` (a goal
 # whose module is not loaded), the loader's `Load Failed`
 ERROR_MARK = re.compile(r'!ERROR!|Illegal|\*\*\* Syntax Error|Syntax error !!|Module not found !!|'
-                        r'Load Failed|unable to open|Failure> ')
+                        r'Load Failed|unable to open|Failure> |Raised> ')
 
 
 def is_error(ln):
     return bool(ERROR_MARK.search(ln))
 
 
-def first_error(win):
-    for ln in win.split('\n'):
+def error_lines(win):
+    """the window's error lines, stripped; a raise's report, ` Raised>
+    Info` then `Data> ..` (debugger/listener/exception.kl1 453-458), as
+    one line"""
+    lines, out = win.split('\n'), []
+    for k, ln in enumerate(lines):
         if is_error(ln):
-            return ln.strip()
-    return None
+            if 'Raised> ' in ln and 'Data> ' not in ln and k + 1 < len(lines) \
+                    and lines[k + 1].strip().startswith('Data> '):
+                out.append(ln.strip() + ' ' + lines[k + 1].strip())
+            else:
+                out.append(ln.strip())
+    return out
+
+
+def first_error(win):
+    errs = error_lines(win)
+    return errs[0] if errs else None
 
 
 def classify(row, res):
@@ -715,12 +729,15 @@ def classify(row, res):
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
-        if 'Failure> ' in err:
+        if 'Failure> ' in err or 'Raised> ' in err:
             # the Listener's failure report (debugger/listener/exception.kl1
             # 239-247 ` Failure>
             # M: P/N`, `Goal>`, `!! Exception`), a goal of the
             # application failing (2026-11-28: no row of the summary
-            # before had one)
+            # before had one); or the Listener's report of an exception
+            # the application raised (` Raised> Info`, `Data> ..`,
+            # exception.kl1 453-458; p_chal_normon's GDCC shell,
+            # 2026-11-30: no row before had one)
             first = 'failure: ' + err
         elif re.search(r'undefined module|non existent module|not found|cannot open|no such|'
                        r'unable to open', err, re.I):
@@ -780,7 +797,7 @@ def summarize(res):
     window's last 4,000 characters (every printed value of a row is in
     it, OBSERVED)"""
     win = res['window']
-    errs = [ln.strip() for ln in win.split('\n') if is_error(ln)][:20]
+    errs = error_lines(win)[:20]
     return dict(name=res['name'], instructions=res['instructions'], stop=res['stop'],
                 typed=res['typed'], errors=errs,
                 window='\n'.join(errs) + '\n...\n' + win[-4000:],
