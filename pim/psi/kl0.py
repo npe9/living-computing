@@ -536,11 +536,48 @@ def build(code, x):
         return Str(x[1])
     if k == 'classref':
         return ClassRef(code.lib.resolve(x[1], code.t.package)[1])
+    if k == 'flt':
+        # a float pool constant (MENDELS's next gaps, 2026-11-30): its 32
+        # bits, as pmi a8's cell (Flt above; kappa2 pb/kcm.esp:2756 {3.14})
+        return Flt(x[1])
     if k in ('vec', 'svec'):
         return Vec([build(code, e) for e in x[1]])
     if k == 'list':
         return Cons(build(code, x[1]), build(code, x[2]))
     raise Refusal('pool', '%s: constant of kind %r not modelled' % (code.id, k))
+
+
+def same_term(x, y):
+    """`X == Y` (blt 62, and 65 its negation).  Strings: the same storage
+    only (TM-388 PDF p79, p119 Table 4-3), so `is`.  Vectors and lists
+    (MENDELS's next gaps, 2026-11-30): PRINTED, the ESP manual
+    program-e.tex:7176-7177, "If X and Y are vectors, their lengths are
+    compared ... '==' succeeds only if the number of elements is equal and
+    each element is '=='" (before, kl0 compared them by storage, so
+    tsl_input.esp:1000 `AllTSLString \\== [empty]` held for a fresh
+    [empty] and MENDELS wrote the atom `empty` as a TSL string).  Floats:
+    the same 32 bits (INFERENCE, as unify's).  Atoms are interned, so `is`;
+    an unbound variable is identical only to itself."""
+    todo = [(x, y)]                  # (a list's cdr chain without recursion)
+    while todo:
+        x, y = todo.pop()
+        x, y = deref(x), deref(y)
+        if x is y:
+            continue
+        if isinstance(x, int) and isinstance(y, int):
+            if x != y or isinstance(x, bool) or isinstance(y, bool):
+                return False
+        elif isinstance(x, ClassRef):
+            if not x == y:
+                return False
+        elif isinstance(x, Flt) and isinstance(y, Flt):
+            if x.bits != y.bits:
+                return False
+        elif isinstance(x, (Cons, Vec)) and type(x) is type(y) and len(x.args) == len(y.args):
+            todo.extend(zip(x.args, y.args))
+        else:
+            return False
+    return True
 
 
 # --------------------------------------------------------------------------
@@ -2229,11 +2266,7 @@ class Machine:
             self.pc = (code, off + 2 + s16(v))
 
     def identical(self, a, b):
-        x, y = deref(self.x[a]), deref(self.x[b])
-        # strings: the same storage only (TM-388 PDF p79, p119 Table 4-3),
-        # so `is`, above
-        return x is y or (isinstance(x, int) and isinstance(y, int) and x == y) or \
-            (isinstance(x, ClassRef) and x == y)
+        return same_term(self.x[a], self.x[b])
 
     def op_identical(self, code, off, a, b, c, v):
         self.nxt(code, off) if self.identical(a, b) else self.fail()
@@ -2676,17 +2709,29 @@ class Machine:
         # window M8: blt 44 (paragraph bar_v.esp:333 `N mod 6 = 0`, @212
         # `44 00 02 02` + `03000000`, then A3 got as 0).  The quotient goes
         # to the third byte's register, the remainder to the register in
-        # the next cell's high byte (INFERENCE from the witness); integers
-        # only, a negative or zero operand refused as divide's
+        # the next cell's high byte (INFERENCE from the witness; the call
+        # form divide_with_remainder(X,Y,Q,R) KNOWN-PLAINTEXT since
+        # MENDELS's next gaps, 2026-11-30: kappa2 tbd.esp:525-526 compiled
+        # by espc equals the held cells).  Integers only.  The sign
+        # convention (2026-11-30, owner decision "Go"): the quotient is
+        # TRUNCATED toward zero and the remainder takes the dividend's
+        # sign, X = Q*Y + R, |R| < |Y|.  INFERENCE: no held source or
+        # manual states it (program-e.tex:7194-7195 gives only the
+        # div/mod macros); truncation is what a hardware signed divide and
+        # the KL1 sibling KLIC (bb.h bblt_div/bblt_mod: C's `/` and `%`)
+        # give.  Python's // and % FLOOR, so the truncation is coded
+        # explicitly.  A zero divisor is refused (unwitnessed)
         x, y = self._int(self.x[a], 'divide_with_remainder'), self._int(self.x[b], 'divide_with_remainder')
-        if x < 0 or y <= 0:
-            raise Refusal('operand', 'divide_with_remainder %d / %d: a negative or zero operand is unwitnessed'
-                          % (x, y))
+        if y == 0:
+            raise Refusal('operand', 'divide_with_remainder %d / 0: a zero divisor is unwitnessed' % x)
         ext = self.operand(code, off)
         if ext[1] != 0x00 or ext[3] & 0xffffff:
             raise Refusal('code', '%s @%x: divide_with_remainder extension cell %r unwitnessed' % (code.id, off, ext))
-        self.x[c] = x // y
-        self.x[ext[3] >> 24] = x % y
+        q = abs(x) // abs(y)
+        if (x < 0) != (y < 0):
+            q = -q
+        self.x[c] = q
+        self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
 
     def op_add_constant(self, code, off, a, b, c, v):

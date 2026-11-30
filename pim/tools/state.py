@@ -48,11 +48,12 @@ PU_OPEN = [
 PSI_README = os.path.join(PIM, 'psi', 'README.md')
 MENDELS_SECTION = "**The create step's drives"
 MENDELS_NEXT = [
-    ('standard_output_file', 'next: MENDELS writes files (standard_output_file stood in, the PSI\'s'
-     ' store; GARNET writes TEMP>$current.med); the drives\' loud stops left are espc refusals'
-     ' (psi/README.md "MENDELS writes a file"), owner decisions'),
-    ('polls', 'drive gaps, ranked (100 seeds): draw_graphics setting_refresh/2 (2; divide_with_remainder/4'
-     ' unwitnessed, a float in a head), object_mdl write_mdl/1 (1; `==` on an unbound variable); the rest'
+    ('standard_output_file', 'next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file:'
+     ' putl/putb/putc/putt; the held example*.mdl layout); espc compiles divide_with_remainder/4, floats in'
+     ' heads, `==` on a never-bound variable (psi/README.md "MENDELS\'s next gaps"); next loud stops:'
+     ' minus/2 (display_data_manager refresh_data/1), standard_input_file get_parsing_operator/2'),
+    ('polls', 'drive gaps, ranked (100 seeds): one_all_data refresh_data/1 (2; minus/2 refused),'
+     ' standard_input_file get_parsing_operator/2 (1, seed 75: mdl_check reading the .mdl back); the rest'
      ' wait for input or polls for a place'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'

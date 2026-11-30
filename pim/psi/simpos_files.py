@@ -71,19 +71,26 @@ LABELS = {
         'readings OURS)',
     ('simpos##standard_output_file', 'class', 'create', 3):
         'INTERPOLATED (selector and order HELD-SOURCE MENDELS interf.esp:39, med_util.esp:120; a new version '
-        'INFERENCE from TR-524 PDF p9; a missing parent failing INFERENCE from the callers\' next clauses; '
+        'INFERENCE from TR-524 PDF p9, owner-confirmed 2026-11-30; a missing parent failing INFERENCE from the callers\' next clauses; '
         'body OURS)',
     ('simpos##standard_output_file', 'instance', 'putl', 2):
-        'INTERPOLATED (selector HELD-SOURCE MENDELS interf.esp:47; the newline INFERENCE, as standard_io_buffer '
-        'putl/2; body OURS)',
+        'INTERPOLATED (selector HELD-SOURCE MENDELS interf.esp:47; the newline BEFORE the line KNOWN-PLAINTEXT, '
+        'the held example*.mdl; none on an empty file INFERENCE; body OURS)',
     ('simpos##standard_output_file', 'instance', 'putl', 1):
-        'INTERPOLATED (selector HELD-SOURCE MENDELS interf.esp:53; a newline alone INFERENCE; body OURS)',
+        'INTERPOLATED (selector HELD-SOURCE MENDELS interf.esp:53; an empty line, as putl(Out, "") INFERENCE; '
+        'body OURS)',
     ('simpos##standard_output_file', 'instance', 'putt', 2):
         'INTERPOLATED (selector HELD-SOURCE MENDELS med_util.esp:171; the text KNOWN-PLAINTEXT from the held '
         'example*.med, simpos_files.unparse; body OURS)',
+    ('simpos##standard_output_file', 'instance', 'putb', 3):
+        'INTERPOLATED (selector and order HELD-SOURCE MENDELS cpro_sys.esp:33; the first Len characters, no '
+        'newline, INFERENCE from window.md :447 USAGE and the callers; body OURS)',
+    ('simpos##standard_output_file', 'instance', 'putc', 2):
+        'INTERPOLATED (selector HELD-SOURCE MENDELS cpro_sys.esp:32, :242; one character PRINTED Giho 8609 p20; '
+        'body OURS)',
     ('simpos##standard_output_file', 'instance', 'close_output', 1):
         'INTERPOLATED (selector HELD-SOURCE MENDELS interf.esp:26; written out on close INFERENCE, window.md '
-        ':1663 USAGE; body OURS)',
+        ':1663 USAGE, owner-confirmed 2026-11-30; body OURS)',
 }
 
 
@@ -105,7 +112,7 @@ PUTT_NAME = re.compile(r'^[a-z][A-Za-z0-9_$]*$')
 PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 
 
-def unparse(K, t, prec=1200):
+def unparse(K, t, prec=1200, who='standard_output_file'):
     """The text standard_output_file putt/2 writes for T.  KNOWN-PLAINTEXT
     (the held files MENDELS's save_file/7 wrote, med_remake.esp:411-418,
     `:putt(File, SaveData)` then `:putt(File, '.')`: the archive's
@@ -125,7 +132,7 @@ def unparse(K, t, prec=1200):
     if isinstance(t, K.Var):
         return '_'
     if isinstance(t, bool):
-        raise K.Refusal('simpos', 'standard_output_file putt/2 of %r' % (t,))
+        raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
     if isinstance(t, int):
         return str(t)
     if isinstance(t, K.Str):
@@ -139,19 +146,26 @@ def unparse(K, t, prec=1200):
     if isinstance(t, K.Cons):
         items = []
         while isinstance(t, K.Cons):
-            items.append(unparse(K, t.args[0], 999))
+            items.append(unparse(K, t.args[0], 999, who))
             t = K.deref(t.args[1])
-        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999)
+        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who)
         return '[%s%s]' % (','.join(items), tail)
     if isinstance(t, K.Vec):
         el = [K.deref(e) for e in t.args]
         if len(el) == 3 and isinstance(el[0], K.Atom) and el[0].name == ',':
-            s = '%s,%s' % (unparse(K, el[1], 999), unparse(K, el[2], 1000))
+            s = '%s,%s' % (unparse(K, el[1], 999, who), unparse(K, el[2], 1000, who))
             return s if prec >= 1000 else '(%s)' % s
         if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
-            return '%s(%s)' % (unparse(K, el[0], 0), ','.join(unparse(K, e, 999) for e in el[1:]))
-        return '{%s}' % ','.join(unparse(K, e, 999) for e in el)
-    raise K.Refusal('simpos', 'standard_output_file putt/2 of %r' % (t,))
+            f = el[0].name
+            # a functor that is not a plain name is quoted, `'::'(a,b)`
+            # (OURS, 2026-11-30: no held file shows one; written bare,
+            # psi/esp_reader.py cannot read it back, and standard_io_buffer
+            # putt/2 then gett/2 round-trip MENDELS's terms, e.g. PIMOS's
+            # loaded_library(normal([mendel::example1, ...])))
+            fs = f if PUTT_NAME.match(f) else "'%s'" % f.replace("'", "''")
+            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who) for e in el[1:]))
+        return '{%s}' % ','.join(unparse(K, e, 999, who) for e in el)
+    raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
 
 
 def install(models, K):
@@ -530,7 +544,7 @@ def install(models, K):
         binary_file in the parent directory, the next version of its name
         (TR-524 PDF p9, folio 8: "The version ... is assigned by the file
         system and incremented every time a file is newly created", as
-        kl0 file_new_version); a parent that is not there FAILS.  OURS:
+        kl0 file_new_version; confirmed by the owner, 2026-11-30); a parent that is not there FAILS.  OURS:
         the file entered at create, empty until close_output/1 (window.md
         :607, :1663 USAGE "close (and write out)"); a pathname that gives
         a version, or anything but a string, refuses loudly."""
@@ -586,26 +600,44 @@ def install(models, K):
         new.set_codes(K.deref(m.get_slot(s, 'text')).codes() + codes)
         m.set_slot(s, 'text', new)
 
+    def output_line(m, s, codes):
+        """putl's line: a newline (0x000a) and then the line's codes, the
+        newline left out while the file is still empty.  KNOWN-PLAINTEXT
+        (2026-11-30, MENDELS's next gaps): the held mendels/example1-3.mdl,
+        which object_mdl.esp write_mdl/3 wrote through cpro_sys.esp's nl/1
+        (`:putl(Obj, "")`), write_string/2 (`:putl(Obj, X)`) and
+        put_string/3 (putb/3): `...;` nl, write_string("dec"), nl,
+        put_string("        fmethods(") is held as `;\n\ndec\n
+        fmethods(`, the method lines `):-` wt_string ... as `):-\n
+        true |\n                true;`, and each file ends `\nend.`
+        with no newline after it: the newline comes BEFORE the line.  The
+        files begin `object` although write_mdl/3's first write is `:nl`:
+        no newline on an empty file (INFERENCE, the one fitted rule).
+        Before 2026-11-30 this was the string then a newline (INFERENCE,
+        as standard_io_buffer putl/2, which keeps that: it is read back by
+        gett/2 at once)."""
+        text = K.deref(m.get_slot(s, 'text'))
+        output_add(m, s, ([0x0a] if text.codes() else []) + codes)
+
     def output_putl2(m):
         """:putl(Out, String).  HELD-SOURCE: MENDELS interf.esp (45 sends,
         e.g. :47-52 the module header), cpro_sys.esp:209; window.md :851
-        (98 uses).  INFERENCE: the string then a newline (0x000a), as
-        standard_io_buffer putl/2 (mendels_simpos.py, RECONSTRUCTED-FROM-
-        MANUAL); OURS: anything but a string refuses."""
+        (98 uses).  The line: output_line (KNOWN-PLAINTEXT, the held .mdl
+        files); OURS: anything but a string refuses."""
         s = output_stream(m, 1, 'putl/2')
         t = K.deref(m.x[0])
         if not isinstance(t, K.Str):
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'standard_output_file putl/2 of %r' % (t,))
-        output_add(m, s, t.codes() + [0x0a])
+        output_line(m, s, t.codes())
         return m.proceed()
 
     def output_putl1(m):
         """:putl(Out).  HELD-SOURCE: MENDELS interf.esp:53-55 (three after
         the header), cal-esp control.esp:346 (to a window).  INFERENCE: an
-        empty line, a newline (0x000a) alone."""
+        empty line, as putl(Out, "") (output_line)."""
         s = output_stream(m, 0, 'putl/1')
-        output_add(m, s, [0x0a])
+        output_line(m, s, [])
         return m.proceed()
 
     def output_putt(m):
@@ -619,11 +651,46 @@ def install(models, K):
         output_add(m, s, v.codes())
         return m.proceed()
 
+    def output_putb(m):
+        """:putb(Out, String, Len).  HELD-SOURCE: MENDELS cpro_sys.esp:33
+        put_string/3 (object_mdl.esp write_mdl/3, e.g. `"object  ",8`),
+        cal-esp control.esp:359; window.md :447 (79 uses, USAGE
+        cal-esp deb2.12/pmod.esp:68): the first Len characters of the
+        string, no newline (INFERENCE from the usage: every MENDELS call
+        gives the string's own length).  OURS: Len beyond the string, a
+        negative Len, or a non-string refuses loudly.  MENDELS's next gaps
+        (2026-11-30): seed 75's write_mdl/1."""
+        s = output_stream(m, 2, 'putb/3')
+        t, n = K.deref(m.x[0]), K.deref(m.x[1])
+        if not isinstance(t, K.Str) or not isinstance(n, int) or isinstance(n, bool):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) or isinstance(n, K.Var) else 'simpos',
+                            'standard_output_file putb/3 of %r, %r' % (t, n))
+        codes = t.codes()
+        if not 0 <= n <= len(codes):
+            raise K.Refusal('simpos', 'standard_output_file putb/3: length %d of a %d-character string'
+                            % (n, len(codes)))
+        output_add(m, s, codes[:n])
+        return m.proceed()
+
+    def output_putc(m):
+        """:putc(Out, Code).  HELD-SOURCE: MENDELS cpro_sys.esp:32 put/2 and
+        :242 list_process/1 (write/2 of an atom, its name's codes one by
+        one); window.md :448, PRINTED Giho 8609 p20 (one character).
+        OURS: anything but an integer code 0..0xffff refuses loudly."""
+        s = output_stream(m, 1, 'putc/2')
+        c = K.deref(m.x[0])
+        if not isinstance(c, int) or isinstance(c, bool) or not 0 <= c <= 0xffff:
+            raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
+                            'standard_output_file putc/2 of %r' % (c,))
+        output_add(m, s, [c])
+        return m.proceed()
+
     def output_close(m):
         """:close_output(Out).  HELD-SOURCE: MENDELS interf.esp:20, :26,
         med_util.esp:136, cpro_sys.esp told/1; cal-esp control.esp:360.
-        INFERENCE (window.md :1663, USAGE "close (and write out)"): the
-        text written becomes the file's contents (16-bit codes, as
+        INFERENCE (window.md :1663, USAGE "close (and write out)";
+        confirmed by the owner, 2026-11-30): the text written becomes the
+        file's contents (16-bit codes, as
         psi/simpos_fs.py's text files, size two bytes a code); OURS: a
         second close, or a put after it, refuses loudly."""
         s = output_stream(m, 0, 'close_output/1')
@@ -641,6 +708,8 @@ def install(models, K):
         (('simpos##standard_output_file', 'instance', 'putl', 2), output_putl2),
         (('simpos##standard_output_file', 'instance', 'putl', 1), output_putl1),
         (('simpos##standard_output_file', 'instance', 'putt', 2), output_putt),
+        (('simpos##standard_output_file', 'instance', 'putb', 3), output_putb),
+        (('simpos##standard_output_file', 'instance', 'putc', 2), output_putc),
         (('simpos##standard_output_file', 'instance', 'close_output', 1), output_close),
         (('simpos##binary_file', 'instance', 'owner_name', 2), file_user),
         (('simpos##binary_file', 'instance', 'update_user_name', 2), file_user),
