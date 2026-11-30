@@ -95,30 +95,34 @@ def _set(mod, **kw):
 
 
 # Fault injections (each a rule or declaration of this run turned off),
-# OBSERVED results in ref/pu/README.md "U3e".
+# OBSERVED 2026-11-30 (the first STOP / FAIL; README "U3e, first step").
 INJECT = {
-    # put_structured_constant's MDR1 the label's address (try_me_else's form)
+    # put_structured_constant's MDR1 the label's address (try_me_else's
+    # form): FAIL 0 (reg 4 01:e0002751, and the label cell rewritten)
     'psc_form_label': _set(SU, LABEL_CELL_ADDR=True),
-    # its MAR1 left as the harness had it (not the label)
+    # its MAR1 left as the harness had it: FAIL 0 (31dc writes e000c810)
     'psc_mar1_off': _set(SU, LABEL_CELL_MAR1=False),
-    # no set-up form for put_vector_4 / enqueue_goal_external
+    # no set-up form for put_vector_4: STOP 1; for enqueue_goal_external: STOP 32
     'pv4_form_off': lambda: SU.FORMS.pop('put_vector_4'),
     'ege_form_off': lambda: SU.FORMS.pop('enqueue_goal_external'),
-    # enqueue_goal_external's label in MAR2 for ODSF 1 (MAR1 as it stood)
+    # enqueue_goal_external's label in MAR2 for ODSF 1: FAIL 32 (writes
+    # through the stale MAR1)
     'ege_label_mar2': _set(SU, LABEL_ODSF_MAR={1: 'MAR2'}),
-    # U1's 'mrb' not declared at put_list / put_vector_N
+    # U1's 'mrb' not declared at put_list / put_vector_N: FAIL 1
     'fresh_cells_undeclared': _set(U3, FRESH_CELLS={}),
-    # the (10 : N) pop not declared
+    # the (10 : N) pop not declared: FAIL 1 (heap a0000004)
     'sized_pop_undeclared': _set(U3, DECLARE_SIZED_POP=False),
-    # put_list / put_vector_N's sp compared only when pimm.py's moved
+    # put_list / put_vector_N's sp compared only when pimm.py's moved: FAIL 6
     'sp_set_fresh_off': _set(U3, SP_SET_FRESH=False),
-    # set_atom compared by the generic compare (no argv)
+    # set_atom compared by the generic compare (no argv): FAIL 18
     'set_one_value_only': _set(U3, SET_ONE={'set_value': 'x'}),
-    # the declared 'mrb' not carried into argv and records
+    # the declared 'mrb' not carried at all (U3d's switch): FAIL 7 (write_value)
     'carried_mrb_off': _set(U3, CARRY_FRESH_MRB=False),
-    # JMPF 8 with CNDF c not a goto
+    # not carried into set_* argv / enqueue_goal records (same_carried): FAIL 29
+    'same_carried_off': _set(U3, CARRY_SAME=False),
+    # JMPF 8 with CNDF c not a goto: STOP 32 at 4c34
     'jmpf8_cndfc_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0xc),
-    # ALF 2 read as ALF 3 (the old reading)
+    # ALF 2 read as ALF 3 (the old reading): STOP 32 at 4c56 (off the table)
     'alf2_as_alf3': lambda: PU.RULES.update(alf2_as_alf3=True),
 }
 SUPERSEDED = {}

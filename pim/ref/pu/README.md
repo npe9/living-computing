@@ -1845,7 +1845,7 @@ the 1.1 GB link checkpoint and is not run.
 
 **Pinned: 32 of 1,173 matched, 106 held words, stop in instruction 32**
 (`enqueue_goal_external ipl_link_table:link/1`) at `4c52`: **ALF 2**.
-Every special operation the pinned runs had run (21 words) is ALF 3;
+Every special operation the pinned runs had run (18 words) is ALF 3;
 `4c52`/`4c53` are the first ALF 2 words. Read as ALF 3 they take the
 entry-table slot `{INT, 10001}` (count and offset, both 1) whole: lc :=
 10002, MAR1 += 10001, off the table (stop `4c56`). The image census
@@ -1868,12 +1868,14 @@ module dereference (`4c0d`-`4c34`, `0e20`-`0e36`, `4d70`-`4d7b`).
 | `declare_sized_pop`: the (10 : N) head moved to the popped record's link | OURS (declared) | `sized_pop_undeclared`: FAIL 1 |
 | `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 |
 | `SET_ONE` (set_atom / set_integer / set_nil compared as argv) | OURS | `set_one_value_only`: FAIL 18 |
-| `same_carried` ('mrb' carried into argv, records, picks) | OURS (declared) | `carried_mrb_off`: FAIL 7 |
+| `CARRY_FRESH_MRB` ('mrb' carried in registers and cells, U3d's) | OURS (declared) | `carried_mrb_off`: FAIL 7 |
+| `same_carried` ('mrb' carried into set_* argv and enqueue_goal records) | OURS (declared) | `same_carried_off`: FAIL 29 |
 | FORMS `enqueue_goal_external` ('label_odsf': ODSF 1 -> MAR1; MDR2 STALE) | INFERENCE (ODSF_MAR's reading) | `ege_label_mar2`: FAIL 32; `ege_form_off`: STOP 32 |
 | `JMPF8_GOTO_CNDF` + c | kind HELD-SOURCE (rassy arm 8), timing INFERENCE | `jmpf8_cndfc_off`: STOP 32 at `4c34` |
 | `RULES['alf2_as_alf3']` False | INFERENCE (use and census) | `alf2_as_alf3`: STOP 32 at `4c56` |
 
-Seen, not yet declared (after the stop): `4c33` writes the dereferenced
+Routed, not executed: `set_integer`, `put_vector_1/2/3/5/6`. The 106 held
+words include 27 of the unmatched instruction 32. Seen, not yet declared (after the stop): `4c33` writes the dereferenced
 module `{MOD, ..}` back into the descriptor's module field (label + 1);
 pimm.py writes nothing there.
 

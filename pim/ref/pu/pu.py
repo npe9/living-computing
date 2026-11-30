@@ -842,7 +842,7 @@ RULES = {
     # 'mrb_swapped' (20 = on): the firmware writes A0 := {ATOMx, 0}, FAIL.
     'em2_mrb': {0x20: 'off', 0x30: 'on'},
     # U3e (2026-11-30): ALF 2 is not ALF 3.  Every special operation the
-    # pinned runs had executed (21 words: 3370 .. 4d3d, 2447, 09d0, 0a5c)
+    # pinned runs had executed (18 words: 3370 .. 4d3d, 2447, 09d0, 0a5c)
     # is ALF 3; the first ALF 2 words met are 4c52 / 4c53
     # (enqueue_goal_external's entry-table walk, ref/pu/u3e_ipl.py).  Read
     # as ALF 3's rassy table they take the slot word {INT, 10001} (a count

@@ -1762,11 +1762,16 @@ def check_provenance(p, prov):
 SET_ONE = {'set_value': 'x', 'set_integer': 'x', 'set_nil': 'x', 'set_atom': 'op'}
 
 
+CARRY_SAME = True             # injection 'same_carried_off' (u3e_ipl.py)
+
+
 def same_carried(rn, fv, pv, what):
     """rn.same, or the declared 'mrb' carried (U3e): fv a pointer to a
     structure declared 'mrb' (FRESH), pv pimm.py's MRB-on pointer to the
-    paired cells, in an argument, a record cell or a register."""
-    if CARRY_FRESH_MRB and fv and pv and fv[1] in FRESH and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
+    paired cells, in a set_* argument (cmp_set_value) or an
+    enqueue_goal record cell (cmp_enqueue); the pick and suspend
+    compares do not take it (no run meets a fresh pointer there)."""
+    if CARRY_SAME and CARRY_FRESH_MRB and fv and pv and fv[1] in FRESH and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
         print('      declared: %s holds %s, pimm.py %s (mrb, carried)' % (what, fmt(fv), fmt(pv)))
         return True
     return rn.same(fv, pv, False, [], what)
@@ -2050,7 +2055,7 @@ def cmp_pick(p, m, rn, lines, after, an0, fw2pg, pg2fw, next_pc, n0):
     rl = {int(ln.split()[1]): (int(ln.split()[2][:2], 16), int(ln.split()[2][2:], 16))
           for ln in lines if ln.startswith('R ')}
     for i in range(n):
-        if not same_carried(rn, p.an.get(i), rl.get(i), 'A%d' % i):
+        if not rn.same(p.an.get(i), rl.get(i), False, [], 'A%d' % i):
             fails.append('A%d %s, pimm.py %s' % (i, fmt(p.an.get(i)), fmt(rl.get(i))))
     for i in sorted(set(p.an) | set(an0)):
         if i >= n and p.an.get(i) != an0.get(i) \
@@ -2125,7 +2130,7 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
         fails.append('cell 0 %s, want {GOAL, %d}' % (fmt(p.mem.get(rec)), n))
     for i in range(n):
         pv = m.mem[g + G_ARGS + i]
-        if not same_carried(rn, p.mem.get(rec + 1 + i), pv, 'record cell %d' % (1 + i)):
+        if not rn.same(p.mem.get(rec + 1 + i), pv, False, [], 'arg'):
             fails.append('cell %d %s, pimm.py argument %s' % (1 + i, fmt(p.mem.get(rec + 1 + i)), fmt(pv)))
     if p.mem.get(rec + 12) != (COD, m.mem[g + G_CODE][1]):
         fails.append('cell 12 %s, pimm.py code {COD, %x}' % (fmt(p.mem.get(rec + 12)),
