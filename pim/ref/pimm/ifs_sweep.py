@@ -1014,7 +1014,8 @@ def injections(results):
     since the float stubs (mmi, mssd BUDGET) on the float-stop case
     alone, p_chal_gdcc3's (OBSERVED 2026-11-30).  Since rmonitor's meter
     and set_vector_element's exception (2026-11-30) the stop row is
-    p_chal again (`string index -1`) and ERROR_MARK's case adds
+    p_chal again (`string index -1`; `string index 6` since its records
+    are installed as VPIM's firmware installs them) and ERROR_MARK's case adds
     p_chal_gdcc3 (its ` Exception>` report); `Exception> ` taken out of
     ERROR_MARK, or out of classify's failure rule, FAILs --check on
     p_chal_gdcc3's pin alone (OBSERVED 2026-11-30, a backup restored

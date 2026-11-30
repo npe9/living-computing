@@ -35,6 +35,18 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    installed until now (VPIM klb_body_blt_profile.psl.c, functions/
    f_reduce_processor_profiler.psl.c; the record shape PIM/m's,
    server/profiler/converter.kl1 18-27; pimm.py i_processor_profile).
+   Since 2026-11-30 each record is installed as VPIM's firmware
+   installs it (HELD-SOURCE, f_MoveFromTempAreaToMeasurementRecord
+   PointerArea_Sub 672-750 and the s_Init../s_Terminate.. routines of
+   structures/str_processor_profiler.psl.c): a copy, initialised (idle
+   {3, 0, 0, Now, ..}, the message counts 32 zeros, local_gc {5, 0, 0,
+   0, Now, HeapTop, ..}, log_event zeros, message_handling_time {0, 0}
+   (PIM/m's 2 elements: VPIM's start time at 2 has no room), gevc as
+   given), and the record it replaces terminated (idle: the stop time
+   after its index, the run time added; local_gc: the stop time and
+   heap top after its index, or at the length rounded down to 4 less 2
+   when it has overflowed).  The clock is set well off 0 (tick_skip)
+   so that a time not written shows.
 5. `set_vector_element`'s exception (p_chal_gdcc3: `built-in exception:
    set_vector_element`, 2026-11-30): reported to the shoen as PIM/m's
    firmware gives it (pimm.py Machine.builtin_exception: Info {Pe, Pos,
@@ -75,10 +87,20 @@ The parts, worked by hand:
   g({}, {}) g({}, {} MRB on)   unified
   g({}, {a}) g({}, a)          fail
   p({}, C)                     C = {}, the profile off
-  p({Idle, Gevc, 0, 0, Gc, Log, Mes}, C)   C = {} (it was off); on
-                               (Gevc of 4 and Mes of 2: PIM/m's sizes)
-  p({Idle, 0}, C)              C = the seven records of the call before
-  p({}, C)                     C = {Idle, 0, 0, 0, 0, 0, 0}; off
+  p({Idle, Gevc, Enc, Dec, Gc, Log, Mes}, C)   C = {} (it was off); on
+                               (Gevc of 4 and Mes of 2: PIM/m's sizes),
+                               the records installed copies, initialised
+                               at T1 (Idle {3, 0, 0, T1, 5, 6, 7}, Gc
+                               {5, 0, 0, 0, T1, H1, 17, 18}, Enc and Dec
+                               32 zeros, Log {0, 0}, Mes {0, 0}, Gevc as
+                               given); the caller's records untouched
+  p({Idle, 0}, C) at T2        C = the seven records of the call before,
+                               terminated: Idle {3, T2-T1, 0, T1, T2, 6,
+                               7}, Gc {5, 0, 0, 0, T1, H1, T2, H2}
+  p({}, C) at T3               C = {Idle', 0, 0, 0, 0, 0, 0}; off
+  p({0, 0, 0, 0, Gc of 6}, C) at T4, p({}, C) at T5   C = {0, 0, 0, 0,
+                               {5, 0, T5, H5, T4, H4}, 0, 0} (the stop
+                               overflowed: written at 2)
   p(P, C)                      waits on P; P = {}: C = {}
   p({X, 0}, C)                 waits on X; X = 0: C = {}, on, all slots 0
   p({a}), p(8 slots), p({Idle of 16-bit elements}), p({Idle of 5}),
@@ -86,7 +108,8 @@ The parts, worked by hand:
                                refused, `built-in exception` (illegal
                                input or range overflow, not modelled)
   p({Idle}, C), a collection, p({}, C)   C = {Idle, 0, ..}, Idle's
-                               elements kept (the records a root,
+                               elements kept, initialised and
+                               terminated (the records a root,
                                pimm_gc.py run)
   s({1,2,3}, 1, x) in a shoen  Old = 2, V1 = {1, x, 3}, no report
   s({1,2,3}, 3, x), s({1,2,3}, -1, x)   the shoen's report {2, 2, {0, 2,
@@ -132,7 +155,8 @@ this script run on it, the copy restored from a backup and cmp'd,
     relocated as an integer code        an instruction` (the vector's
     (the old rule)                      address taken for the code), each
                                         model (2 lines)
-processor_profile (2026-11-30, after the slot sizes of PIM/m, the same way, by a script that restores
+processor_profile (2026-11-30, after the slot sizes of PIM/m and BEFORE the records were
+installed as VPIM's firmware installs them: re-run counts below; the same way, by a script that restores
 each file from a backup and cmp's it; the failures listed are all):
   i_processor_profile not there (the    every p part refused, `processor_
     sweep's stop)                       profile at ..`, each model (28
@@ -154,6 +178,35 @@ each file from a backup and cmp's it; the failures listed are all):
   pimm_gc.py: the records not roots    the collection part, `KeyError`
                                         (the record left in the from-space),
                                         each model (2 lines)
+processor_profile's record installation (2026-11-30, VPIM's firmware's;
+each into a private copy of ref/pimm/pimm.py, restored from a backup and
+cmp'd; the failures listed are all, line counts both models):
+  init absent (the records as given)   7 records installed, {Idle, 0}
+                                        terminated, {} then off, the Gc of
+                                        6 overflow, the collection part
+                                        (10)
+  local_gc index 0 (the sweep's old    7 records installed, {Idle, 0}
+    stop)                               terminated, the Gc of 6 overflow
+                                        (6)
+  idle Offset 4 (an idling PE)         7 records installed, {Idle, 0}
+                                        terminated, {} then off, the
+                                        collection part (8)
+  idle start time not written          the same four (8)
+  terminate absent                     {Idle, 0} terminated, {} then off,
+                                        the Gc of 6 overflow, the
+                                        collection part (8)
+  local_gc's overflowed stop written   the Gc of 6 overflow (refused,
+    after the index                     element 6 of 6), and so pp(P),
+                                        P = {} and pp({X, 0}), X = 0 (6)
+  no copy (installed in place)         the caller's records untouched,
+                                        {Idle, 0} terminated (4)
+  pimm_gc.py: the records not roots    the collection part, KeyError (2)
+The earlier processor_profile injections re-run on it (the same way,
+2026-11-30): i_processor_profile not there, every p part (32); Current
+the records just given, {Idle, 0} terminated (2); no wait on an unbound
+slot, pp({X, 0}) waiting (2); 7 slots refused, 7 records installed and
+{} (was off), {.., Mes of 1}, {Idle, 0} terminated (8); the slots
+unchecked, the five refusal parts (10).
 set_vector_element's exception (2026-11-30, the same way, into a private
 copy of ref/pimm, restored from a backup and cmp'd; the failures listed
 are all, parts named once for both models):
@@ -372,24 +425,62 @@ def check_profile(name, make):
         return go(m, pp, [nxt, c]), c
 
     zeros = (0,) * 7
+
+    def now():
+        return m.timer() & 0xffffffff
+
+    # the clock well off 0, so that a time not written shows (the
+    # instructions of one call are fewer than a tick, 423)
+    m.tick_skip = 0x12345
     out, c = call(NULLV)
     if out is not None or term(m, c) != () or m.profile_record is not None:
         bad.append((name, 'pp({}) off', out, term(m, c)))
     # the sizes PIM/m's profiler asks (device.kl1 case(mpsi,pimm)):
-    # gevc 4, message_handling_time 2
+    # gevc 4, message_handling_time 2; the message counts 32
     idle, gc, mes = record(m, 7, 32), record(m, 8, 32, 11), record(m, 2, 32, 21)
-    gevc, log = record(m, 4, 32, 31), vector(m, [I(0), I(0)])
-    out, c = call(vector(m, [idle, gevc, I(0), I(0), gc, log, mes]))
+    gevc, log = record(m, 4, 32, 31), vector(m, [I(5), I(6)])
+    enc, dec = record(m, 32, 32, 41), record(m, 32, 32, 81)
+    given = [term(m, r) for r in (idle, gevc, enc, dec, gc, log, mes)]
+    out, c = call(vector(m, [idle, gevc, enc, dec, gc, log, mes]))
+    t1, h1 = now(), m.heap_size()[1]
     if out is not None or term(m, c) != ():
         bad.append((name, 'pp(7 records): {} (was off)', out, term(m, c)))
+    # installed as VPIM's firmware installs them (pimm.py profile_copy, profile_init):
+    # copies, initialised; the caller's records untouched
+    inst = m.profile_record and tuple(term(m, r) for r in m.profile_record)
+    want = ((32, [3, 0, 0, t1, 5, 6, 7]), (32, [31, 32, 33, 34]), (32, [0] * 32),
+            (32, [0] * 32), (32, [5, 0, 0, 0, t1, h1, 17, 18]), (0, 0), (32, [0, 0]))
+    if inst != want:
+        bad.append((name, 'pp(7 records): installed initialised', inst, want))
+    if [term(m, r) for r in (idle, gevc, enc, dec, gc, log, mes)] != given:
+        bad.append((name, 'pp(7 records): the caller\'s records untouched'))
+    m.tick_skip += 100
     out, c = call(vector(m, [idle, I(0)]))
-    want = (term(m, idle), term(m, gevc), 0, 0, term(m, gc), (0, 0), term(m, mes))
-    if out is not None or term(m, c) != want:
-        bad.append((name, 'pp({Idle, 0}): the seven records back', out, term(m, c)))
+    t2, h2 = now(), m.heap_size()[1]
+    # the records replaced, terminated (pimm.py profile_terminate): idle's
+    # stop time after its index (3), the run time added; local_gc's stop
+    # time and heap top after its index (5); the others as installed
+    want = ((32, [3, t2 - t1, 0, t1, t2, 6, 7]), (32, [31, 32, 33, 34]), (32, [0] * 32),
+            (32, [0] * 32), (32, [5, 0, 0, 0, t1, h1, t2, h2]), (0, 0), (32, [0, 0]))
+    if out is not None or term(m, c) != want or t2 - t1 < 100:
+        bad.append((name, 'pp({Idle, 0}): the seven records back, terminated', out,
+                    term(m, c), want))
+    m.tick_skip += 100
     out, c = call(NULLV)
-    if out is not None or term(m, c) != (term(m, idle),) + zeros[1:] \
+    t3 = now()
+    if out is not None or term(m, c) != ((32, [3, t3 - t2, 0, t2, t3, 6, 7]),) + zeros[1:] \
             or m.profile_record is not None:
         bad.append((name, 'pp({}): {Idle, 0, ..}, then off', out, term(m, c)))
+    # local_gc of 6 (VPIM's least): its stop overflows (s_GetIndexOf
+    # LocalGCLogStart: the length rounded down to 4, less 2, so 2)
+    out, c = call(vector(m, [I(0)] * 4 + [record(m, 6, 32, 51)]))
+    t4, h4 = now(), m.heap_size()[1]
+    m.tick_skip += 100
+    out2, c = call(NULLV)
+    t5, h5 = now(), m.heap_size()[1]
+    if out or out2 or term(m, c) != zeros[:4] + ((32, [5, 0, t5, h5, t4, h4]),) + zeros[5:]:
+        bad.append((name, 'pp({0, 0, 0, 0, Gc of 6}), pp({}): the stop overflowed', out, out2,
+                    term(m, c)))
     p = m.new_var()
     out, c = call(p)
     if not (out or '').startswith('Suspend'):
@@ -427,14 +518,18 @@ def check_profile(name, make):
     # the records through a collection (pimm_gc.py run: a root while on)
     m = make()
     pp = place_static(m, PCODE, PNAMES)
+    m.tick_skip = 0x12345
     out, c = call(vector(m, [record(m, 6, 32, 7)]))
+    t1 = now()
     pimm_gc.collect(m)
+    m.tick_skip += 100
     try:
         out2, c = call(NULLV)
         got = term(m, c)
     except Exception as e:      # noqa: BLE001 (a record left in the from-space)
         out2, got = None, '%s: %s' % (type(e).__name__, e)
-    if out or out2 or got != ((32, [7, 8, 9, 10, 11, 12]),) + zeros[1:] \
+    t2 = now()
+    if out or out2 or got != ((32, [3, t2 - t1, 0, t1, t2, 12]),) + zeros[1:] \
             or getattr(m, "gc_count", 0) != 1:
         bad.append((name, 'pp({Idle}), a collection, pp({})', out, out2, got))
     return bad
@@ -560,9 +655,9 @@ def main():
           'spread when P is bound, a mismatch still failing; an 11-argument goal\'s vector '
           'not spread, and through a collection; two null vectors unified, {} against {a} '
           'and a failing; processor_profile on and off, waiting, its slots checked, its '
-          'records through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
+          'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; on pimm.py and pimm_pe.py, '
-          '64 parts)')
+          '70 parts)')
     return 0
 
 
