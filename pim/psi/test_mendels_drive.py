@@ -37,6 +37,11 @@ is a stop the drives found, kept so that a change that moves it shows
   - IN, an extern_port named `in!`: gett/2 fails on `in!` (extern.esp
     testname/2), extern.esp goes on with the name `in`, an inport, and
     polls in read_marker/4 for its place;
+  - OR, an or-method named `in!` then `m1` (OURS names): gett/2 fails on
+    `in!` and MENDELS writes its own `ERR: 'in!' not match`, asks again;
+    `m1` is placed at the mouse and drawn, a triangle (draw_polygon/5)
+    painted rough_dotted (paint/5) (as_graphics.esp); MENDELS waits in
+    piping/2's read;
   - MOUSE, a click in the graphic pane then the or item: MENDELS waits
     in piping/2's read again.
 
@@ -81,6 +86,8 @@ BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed o
 IN = [('popup', 0), ('type', 'in!')]
 IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < "
            "mendel##piping [gett/2 failed on 'in!\\n']")
+OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
+OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!\\n']"
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # seed -> (signature, actions given before the stop), 8 actions each
@@ -126,6 +133,9 @@ class Drives(unittest.TestCase):
 
     def test_in(self):
         self.assertEqual(D.run(IN)[:2], (IN_STOP, 2))
+
+    def test_or(self):
+        self.assertEqual(D.run(OR)[:2], (OR_STOP, 4))
 
     def test_mouse(self):
         self.assertEqual(D.run(MOUSE)[:2], (MOUSE_STOP, 2))

@@ -15,8 +15,8 @@
 % and the held call sites cited there), and MENDELS's (USAGE: draw_line/8
 % display.esp, `(W, X1, Y1, X2, Y2, Width, solid, Op)`; draw_rectangle/8,
 % draw_filled_rectangle/6, /8, draw_circle/7, draw_filled_circle/5, /7,
-% draw_arc/9, draw_filled_fan/9, draw_font/6 in display.esp and
-% draw_graph.esp).
+% draw_arc/9, draw_filled_fan/9, draw_font/6, draw_polygon/5, paint/5
+% in display.esp and draw_graph.esp).
 %
 % THE BODIES, OURS: the window's coordinates are dots of its inside; a
 % shape is drawn by its top window's pane (window_pane.esp draw_line_in/7,
@@ -35,7 +35,7 @@
 % standard_io_window.esp's own drawing methods come first in its
 % inheritance order and are not shadowed.
 % NOT STOOD IN (fail loud): any other selector of the class (draw_string,
-% draw_characters, transfer, copy, draw_polygon, ...), a style other
+% draw_characters, transfer, copy, ...), a style other
 % than solid, a pattern that is neither fix nor a window_pane pattern.
 % LABEL (each method): INFERENCE (the forms from the manuals and the held
 % callers; the drawing OURS).
@@ -108,6 +108,25 @@ instance
         kept(W, [fan, CX, CY, R, B1, B2, Pt, Op]);
 :draw_filled_fan(W, _, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
 
+% INTERPOLATED (selector and arguments USAGE MENDELS display.esp:537,
+% :1629 `(W, [(X1,Y1),(X2,Y2),(X3,Y3)], Width, solid, Op)`, a method's
+% arrow head; standard_io_window.esp's /9 has the same points and width;
+% body OURS): the closed polyline through the points (window_pane.esp
+% lines_in/5, Close 1).
+% LABEL: INFERENCE (from MENDELS; the drawing OURS)
+:draw_polygon(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,
+        kept(W, [polygon, Ps, Wd, Op]);
+:draw_polygon(W, _, _, St, _) :- :graphics_refused(W, St);
+
+% INTERPOLATED (selector and arguments as standard_io_window.esp's paint/5
+% `(W, X, Y, Pattern, Op)`, window.md §2.5; USAGE MENDELS display.esp;
+% body OURS): the region around (X, Y) filled (window_pane.esp
+% paint_in/5, a seed fill).
+% LABEL: INFERENCE (the fill OURS)
+:paint(W, X, Y, Pt, Op) :- op_name(Op), fill_pattern(Pt), !,
+        kept(W, [paint, X, Y, Pt, Op]);
+:paint(W, _, _, Pt, _) :- :graphics_refused(W, Pt);
+
 % INTERPOLATED (selector and arguments USAGE MENDELS display.esp:828
 % `(W, X, Y, Code, Op, Font)`, one character of a port's name; not in
 % window.md §2.5; body OURS): the character Code drawn in Font with its
@@ -154,9 +173,19 @@ shape(P, DX, DY, [arc, CX, CY, R, Wd, A1, A2, Op]) :- !,
         :shape_in(P, CX + DX, CY + DY, R, R, Wd, {A1, A2}, fix, Op);
 shape(P, DX, DY, [fan, CX, CY, R, A1, A2, Pt, Op]) :- !,
         :shape_in(P, CX + DX, CY + DY, R, R, 0, {A1, A2}, Pt, Op);
+shape(P, DX, DY, [polygon, Ps, Wd, Op]) :- !,
+        shifted(Ps, DX, DY, Qs),
+        :lines_in(P, Qs, 1, Wd, Op);
+shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,
+        :paint_in(P, X + DX, Y + DY, Pt, Op);
 shape(P, DX, DY, [font, X, Y, C, F, Op]) :-
         new_string(S, 1, 16), set_string_element(S, 0, C),
         :string_in(P, X + DX, Y + DY, S, F, Op);
+
+shifted([], _, _, []);
+shifted([Pt | R], DX, DY, [Q | S]) :- Pt = (X, Y),
+        X1 = X + DX, Y1 = Y + DY, Q = (X1, Y1),
+        shifted(R, DX, DY, S);
 
 reversed([], R, R);
 reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
