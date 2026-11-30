@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""How much of the held control store the pinned ref/pu runs execute:
+distinct microaddresses executed by check_pu.py, u2_append.py and
+u3_goals.py (every PU they make), against the non-zero words of image 2
+(0..67ff of the KL1 WCS) and of syspsi (6800 up).  The gate U4 puts on
+removing mkPimmExec's sequencer (docs/pu_microcode_plan.md, U4) is read
+against this.  About 15 s.
+
+  pu_coverage.py          print the counts
+  pu_coverage.py --check  FAIL if they differ from COVERAGE_PINNED
+                          (tools/state.py prints the pin)
+
+The Bluespec PU's own count (the words it executed in lockstep) is
+u4_lockstep.BSV_COVERAGE_PINNED, measured from the bench's output.
+"""
+import contextlib
+import io
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
+import pu  # noqa: E402
+
+COVERAGE_PINNED = dict(img2_run=565, img2_nz=18343, psi_run=0, psi_nz=5213)
+PSI_FROM = 0x6800
+
+
+def nonzero(img):
+    kl1 = sum(1 for i in range(min(len(img), PSI_FROM)) if img[i])
+    return kl1, sum(1 for i in range(PSI_FROM, len(img)) if img[i])
+
+
+def measure():
+    inst = []
+    orig = pu.PU.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        inst.append(self)
+    pu.PU.__init__ = init
+    try:
+        import check_pu
+        import u2_append
+        import u3_goals
+        for m in (check_pu, u2_append, u3_goals):
+            with contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    m.main([m.__name__])
+                except SystemExit:
+                    pass
+    finally:
+        pu.PU.__init__ = orig
+    ex = set()
+    for p in inst:
+        ex.update(u for u, _ in p.trace)
+    kl1, psi = nonzero(inst[0].img)
+    return dict(img2_run=len([u for u in ex if u < PSI_FROM]), img2_nz=kl1,
+                psi_run=len([u for u in ex if u >= PSI_FROM]), psi_nz=psi)
+
+
+def line(c):
+    return ('image 2: %d of %d non-zero words executed (%.1f%%); syspsi: %d of %d'
+            % (c['img2_run'], c['img2_nz'], 100.0 * c['img2_run'] / c['img2_nz'],
+               c['psi_run'], c['psi_nz']))
+
+
+def main(argv):
+    c = measure()
+    print('ref/pu pinned runs: ' + line(c))
+    if '--check' in argv and c != COVERAGE_PINNED:
+        print('FAIL coverage moved: %s, pinned %s' % (c, COVERAGE_PINNED))
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

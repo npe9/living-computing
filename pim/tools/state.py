@@ -95,6 +95,23 @@ def pu_lines():
         out.append('- %s: %d/%d, %d words, %s' % (name, p['matched'], p['steps'], p['words'],
                                                  stop(p)))
     out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
+    import pu_coverage as C
+    import u4_lockstep as L
+    c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
+    runs = dict((k, v) for k, v in lp.items() if k != 'sweep')
+    out += ['', '## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in'
+            ' ref/pu/u4_lockstep.py)',
+            '- lockstep: %d runs, %d held words matched word for word, stops %s matched'
+            % (len(runs), sum(v[0] for v in runs.values()),
+               ', '.join(sorted(v[2] for v in runs.values() if v[2]))),
+            '- sweep of the whole WCS (each non-zero word once): %d records and %d stops'
+            ' identical' % lp['sweep'][:2],
+            '- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 %d of %d non-zero'
+            ' words (%.1f%%), syspsi %d of %d' % (c['img2_run'], c['img2_nz'],
+                                                  100.0 * c['img2_run'] / c['img2_nz'],
+                                                  c['psi_run'], c['psi_nz']),
+            '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
+            % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d' % ((sum(n),) + n), '',

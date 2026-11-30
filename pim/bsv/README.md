@@ -1078,6 +1078,18 @@ LEDs: 7 the PLL lock, 0 the self-test done, 1 a self-test error (a
 command status not OK), 2 toggles every 16 frames of the pixel domain
 (a period of about 1.07 s at 29.9 Hz), 3 the link's line in is low.
 
+## The held KL1 control store on a Bluespec PU (`PimKl1Pu.bsv`, U4a)
+
+`mkKl1Pu` is the PU's E stage executing ICOT's held microprogram from a
+WCS and TGT loaded from `../build/pu/` (generated from the held archive
+by `../ref/pu/u4_lockstep.py record`; never committed).
+`run_pu_lockstep.sh` builds `mkPimKl1PuTb` into `../build/pu/obj/`,
+plays the harness's pokes recorded from `ref/pu`'s pinned runs, and
+compares every microcycle with `ref/pu` (`../ref/pu/README.md` "U4a").
+The memory behind `PuMem` is a Bluesim-only BDPI store
+(`PimKl1PuMem.c`). Fault injections: `../ref/pu/u4_lockstep.py inject`.
+It does not replace `mkPimmExec` yet.
+
 ## Regression
 
 `../run_tests.sh` chains the assembler selftest, the ISA table check,
