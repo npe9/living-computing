@@ -127,10 +127,10 @@ the code where it is done:
   compare with.
 - **STOPS / STOPS(float)**: the first stop named. A refused floating-point
   operation is marked STOPS(float); floating point is on master since
-  the float merge. Since the second partial rerun mssd (a NEEDS-OTHER
-  row) has a `float:` stop, a float built-in waiting on an unbound
-  input, which has no stub; since the fourth, mmi (STOPS(float)) the
-  same.
+  the float merge. mssd (a NEEDS-OTHER row, since the second partial
+  rerun) and mmi (STOPS(float), since the fourth) had a `float:` stop,
+  a float built-in waiting on an unbound input with no stub; since the
+  float stubs (2026-11-30) no row has.
 - **BUDGET**: still running, without an error, when its instruction
   budget was spent.
 - **NEEDS-SIMPOS**: the application has an ESP half that runs on the
@@ -161,8 +161,8 @@ sweep's counts:
 | RUNS-DIFFERS | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
 | RUNS-NO-ORACLE | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
 | STOPS | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
-| STOPS(float) | 1 (`mmi`) | 2 |
-| BUDGET | 8 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`) | 1 |
+| STOPS(float) | 0 (`mmi` until the float stubs, 2026-11-30) | 2 |
+| BUDGET | 9 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`, `mmi`) | 1 |
 | NEEDS-SIMPOS | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
 | NEEDS-OTHER | 5 (robot and p_chal now run) | 7 |
 
@@ -291,6 +291,21 @@ window placed and sized (124, 120), then GDCC's own `Raised>`
 p_chal_gdcc3 unchanged (same stop, same instruction counts). Counts
 unchanged: STOPS 4, BUDGET 8, NEEDS-OTHER 5.
 
+**The float stubs, 2026-11-30** (owner's decision, "go": revise the
+stub table; section 4): `asm/pimm_stubs.py` FLOAT_FORMS gives the 35
+float body built-ins waiting stubs, after the 83 earlier ones (118
+stubs, 397 cells), on both models. The link and prompt checkpoints were
+made afresh with the new table (the link's heap 73,594,186 cells and
+the prompt's 8,595,408 instructions, both as before). mmi and mssd
+rerun from the new prompt (`--run ... mmi mssd --jobs 2`) and merged:
+mmi no longer stops at `b_floating_point_multiply` (34,859,172
+instructions before) and spends its 80M budget, its window still at
+`" Now intializing DIS?? "` (BUDGET, undetermined); mssd no longer
+stops there either (50,539,275 before), compiles past `main5_p` into
+`calcH5` and spends its 60M budget (NEEDS-OTHER, undetermined).
+Counts: STOPS(float) 1 -> 0, BUDGET 8 -> 9; the undetermined are 30
+(28 before, by `--report`).
+
 **No application matches its printed result.** MGTP/G (No.22) runs to
 the end and prints the four 6-Queens models, all of them and each
 correct, with 21,497 reductions where the manual prints 18,759; R9
@@ -333,7 +348,7 @@ from the committed results.
 | ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | BUDGET | budget |  | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.;        & stream<<=[info(Message,Args)] .; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
 | ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | BUDGET | budget |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 80,000,001 instr.; =>  :- module andor_top .; doc INSTALL:45-47; README:53-66 |
 | colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | BUDGET | budget | budget | `listener; take("s.com").; test_ex:t.` | none | 80,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>process2.kl1.1; doc install:23-25; Par-Par/test_ex.kl1:14 |
-| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS(float) | float: b_floating_point_multiply waiting on an unbound input (no stub) |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 34,859,172 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
+| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | BUDGET | budget |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 80,000,001 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | BUDGET | budget | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 150,000,001 instr.; [7] ProgFile =["prog>move>from_conf","prog>move>from_exp","prog>move>find_util","prog>move; doc INSTALL:122-135; USAGE:31-64 |
 | dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | BUDGET | budget | budget | `listener; take "install.com".` | none | 150,000,001 instr.; =>  :- module belief .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
@@ -360,7 +375,7 @@ from the committed results.
 | kappa_p | 13 | `kbms-clp/pimos/kappa-p.tar.Z` | NEEDS-SIMPOS | budget |  | `take("KL1comp.com")` | none | 60,000,001 instr.; Compilation Time = 3054 [MSEC]; doc INSTALL:18-66; 7 .esp catalogued as a required step |
 | objects | - | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("gc").; load("SYN002-1-020dom_merc").; load("SYN009-1dom_merc").; load("SYN036-4dom_merc").; load("test2_445").; loa...` | none | 72,652,650 instr.; [17] ; doc the object files of the IFS tree whose magic is 5502h/5602h (asm/unlsav.py decodes each): load(...) at the Listener, one after another |
 | editalign | 76 | `exper-apps/pimos/editalign.tar.Z` | NEEDS-OTHER | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] | fep: FepError: device 39: request [801, b'', b'#p#m#p#s#i', b''] | `setenv task:package=work; listener; take"load.com".; dp_new:go.` | none | 9,278,947 instr.; [3] ; doc INSTALL:50-79; socket.kl1:10-46 |
-| mssd | 84 | `exper-apps/pimos/mssd.tar.Z` | NEEDS-OTHER | float: b_floating_point_multiply waiting on an unbound input (no stub) |  | `compile; cp1,wavelet,geometric1,data,calcH5,main5_p,socket5; !exit` | none | 50,539,275 instr.; =>  :- module main .; doc parallel/compile.me:5; test.me:5; socket5.kl1:186-224 |
+| mssd | 84 | `exper-apps/pimos/mssd.tar.Z` | NEEDS-OTHER | budget |  | `compile; cp1,wavelet,geometric1,data,calcH5,main5_p,socket5; !exit` | none | 60,000,001 instr.; =>  :- module calcH .; doc parallel/compile.me:5; test.me:5; socket5.kl1:186-224 |
 | quixote | 11 | `kbms-clp/pimos/quixote.tar.gz` | NEEDS-OTHER | other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:50-70) |  | (not run) | none |  |
 | qxt_motif | 83 | `exper-apps/pimos/qxt_motif.tar.Z` | NEEDS-OTHER | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) |  | (not run) | none |  |
 | robot | 16 | `kbms-clp/pimos/robot.tar.Z` | BUDGET | budget |  | `take("gdcc.init"); {WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).` | none | 150,000,001 instr.; [det.gdcc] Compile Module : det; doc INSTALL:3-6 |
@@ -408,22 +423,20 @@ of applications each stands in front of. Generated by `--markdown`
 
 | Rank | First stop | Applications | Each, with its next stop (second try) |
 |---|---|---|---|
-| 1 | `float: b_floating_point_multiply waiting on an unbound input ` | 2 | mmi, mssd |
-| 2 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
-| 3 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 4 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 5 | `fep: FepError: device N: create_string_io of 'paragraph##performance_meter'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; model: built-in exception: set_vector_element) |
-| 6 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 7 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
-| 8 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
-| 9 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 10 | `other: a UNIX client ` | 1 | quixote |
-| 11 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
+| 2 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
+| 3 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 4 | `fep: FepError: device N: create_string_io of 'paragraph##performance_meter'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; model: built-in exception: set_vector_element) |
+| 5 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 6 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
+| 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 8 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 9 | `other: a UNIX client ` | 1 | quixote |
+| 10 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
-undetermined, the budget spent with no stop (28): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, robot
+undetermined, the budget spent with no stop (30): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), mmi, rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd, robot
 
 every stop met, first or next (applications it stands in front of):
-- `float: b_floating_point_multiply waiting on an unbound input `: 2 (mmi, mssd)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
 - `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'`: 1 (p_chal)
 - `memory: the heap full`: 1 (rodin)
@@ -492,10 +505,10 @@ What each is:
   is `!ERROR![misc.kl1@0] *** Syntax Error ***` (earlier in the take,
   there before but behind the model stop), then past `xia.mac`
   `!ERROR! This module can't be accessed :pimosx` at `klib.mac`, then
-  its 80M budget spent; mssd compiles all seven files and stops
+  its 80M budget spent; mssd compiles all seven files and stopped
   at `b_floating_point_multiply waiting on an unbound input (no stub)`
   (a float built-in with no waiting stub: a `float:` stop, the row
-  NEEDS-OTHER); h907_nogc and
+  NEEDS-OTHER; gone with the float stubs, 2026-11-30); h907_nogc and
   h907_nseq+alt compile the problem, load `mgtpNS7` and meet the
   12-argument goal; aya+alt compiles `ayagen.kl1` (where it waited
   before, after 371,289,179 instructions) and is in `cllib.kl1` at its
@@ -561,8 +574,9 @@ What each is:
   goal is spread and made at once, as `enqueue_goal` makes it. The
   compiler packs the goal as any goal (`newnorm.kl1` 907-909,
   `pack.kl1` 13-29). Next: mmi is past `" Now intializing DIS?? "` and
-  stops at `b_floating_point_multiply waiting on an unbound input (no
-  stub)`, mssd's stop (below): STOPS(float).
+  stopped at `b_floating_point_multiply waiting on an unbound input (no
+  stub)`, mssd's stop (below): STOPS(float), until the float stubs
+  (2026-11-30); it now spends its budget.
 - **GDCC's documented query, a syntax error: the wrong window**
   (gdcc; separated and gone 2026-11-28). Not the reader: from the
   prompt checkpoint a plain Listener reads `X = (a#b**2).`, and with
@@ -659,21 +673,22 @@ What each is:
   dp_bench: wait_pool_request_device/ 2` (a `failure:` stop, CLASSIFY).
   Correct for one PE; the query needs three (nodes 0 to 2), so dpool
   joins the multi-PE rows (section 9).
-- **A float built-in waiting on an unbound input** (mssd, mmi; now
-  rank 1, two applications; recorded, not built). `b_floating_point_
-  multiply` (22:CF, the body form) with an input not yet bound should
-  suspend (PIMOS manual `e-builtin.tex`:18, PRINTED); the model refuses
-  it, `need_float` in `pimm.py`, because a suspended built-in resumes
-  through a stub of its operand form and `asm/pimm_stubs.py` has no
-  `f_r_r` form: the table is fixed (83 stubs, 284 cells), shared with
-  the Bluespec core's hex and held by every saved machine, so a new
-  stub there changes every checkpoint. A model-only way exists:
-  stubs for the 22:CE/22:CF family placed in the unused cells between
-  the code area (18,584 cells) and the heap (0x8000), which the
-  collector already treats as static (`pimm_gc.where`) and the prompt
-  checkpoint holds none of (no memory word between them, OBSERVED
-  2026-11-30; other saved machines not checked). It is an owner decision which (section 9); not
-  done here.
+- **A float built-in waiting on an unbound input** (mssd, mmi; done
+  2026-11-30 on both models, owner's decision "go": the stub table
+  revised). `b_floating_point_multiply` (22:CF, the body form) with an
+  input not yet bound suspends (PIMOS manual `e-builtin.tex`:18,
+  PRINTED); the model refused it (`need_float` in `pimm.py`, "no
+  stub") because a suspended built-in resumes through a stub of its
+  operand form and `asm/pimm_stubs.py` had no `f_r_r` form. Now
+  FLOAT_FORMS gives every float body built-in whose encoding and
+  directions are known (`kl1_encoding.md`, `bltdir.py`: 22:BE, BF, CE,
+  CF, 35) a stub after the 83 earlier ones, which do not move (118
+  stubs, 397 cells; OURS, as the other stubs). Both models load it
+  (`pimm.py` `builtin`, `PimmStages.bsv` `fWait`); checked by
+  `lockstep_float.py` (bwait parts, both models) with its injections.
+  Every saved machine was made afresh. The model-only alternative
+  (stubs in the free cells below the heap) was not taken. mmi and
+  mssd now spend their budgets (section 2).
 - **ldlib's `misc.kl1` syntax error** (ldlib, ldlib+alt; separated
   2026-11-28, the archive's): `src/util/misc.kl1`:10 is `1w%----...`,
   two stray characters before a comment line, read as `1w :-
@@ -1164,7 +1179,10 @@ After the second partial rerun the summary has a float stop again
 alone (OBSERVED 2026-11-27, a private copy; again after the third
 partial rerun). After the fourth it FAILs on the pins of mmi and mssd,
 the two float stops, and nothing else (OBSERVED 2026-11-30, a private
-copy of the tree).
+copy of the tree). Since the float stubs no row has a float stop, and
+the injection FAILs `--check` on the float-stop case alone (`stop of
+p_chal_gdcc3 made a float stop`, NOT as predicted; OBSERVED 2026-11-30,
+a backup restored with `cp` and `cmp`).
 
 And `Raised> ` taken out of ERROR_MARK (a private copy, restored with
 `cp` and `cmp`, 2026-11-30): `--check` FAILs on p_chal_normon alone
@@ -1218,22 +1236,19 @@ rows cite.
   rerun, section 2). The Bluespec core has none of the three model
   cases (no `clause_info`, more than 11 arguments at `@node` refused,
   no null-vector case in its unify): no lockstep reaches them.
-- **Owner decision: the float wait.** A float built-in waiting on an
-  unbound input (mmi, mssd; rank 1) needs a stub: either model-only
-  stubs in the unused cells below the heap (the prompt checkpoint
-  holds none of them;
-  the Bluespec hex unchanged) or a revision of `asm/pimm_stubs.py`'s
-  fixed table (every checkpoint and the core's hex rebuilt). Not done.
+- **The float wait: done 2026-11-30** (owner's decision "go": the
+  revision of `asm/pimm_stubs.py`'s table, both models, every checkpoint
+  and the core's hex rebuilt; section 4). mmi and mssd spend their
+  budgets.
 - **Owner decision: a mended file.** `ldlib_mended` is the only row that
   serves a file changed from the archive (two characters, section 1);
   the plain rows keep the archive's stop. Whether the sweep should hold
   such variants at all.
-- The first stops now, ranked (section 4): the float wait (mmi, mssd);
-  ldlib's `misc.kl1` (the archive's); dpool's failure on one PE (needs
+- The first stops now, ranked (section 4): ldlib's `misc.kl1` (the archive's); dpool's failure on one PE (needs
   three PEs); aya's and pmonitor's misnamed files (the release's; their
   second tries spend their budgets); the heap limit (rodin+alt);
   h907_nseq+alt's shell syntax error on `take("Nseq")`.
-- The undetermined twenty-seven: a longer run each (`--budget`), hours apiece
+- The undetermined thirty (mmi and mssd among them since 2026-11-30): a longer run each (`--budget`), hours apiece
   at the measured rate; or the Bluesim core, if faster.
 - The multi-PE five (mgtp_n, mmi, H9-07, multialign, and dpool, whose
   benchmark asks for nodes 1 and 2) run on one PE now

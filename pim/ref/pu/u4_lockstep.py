@@ -117,7 +117,11 @@ PINNED = {
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
     # side cases' 21b3, the case_branch probe's 31ee)
     'check_pu': (128, 5, '336a,3378,337d', 9),
-    'u2_append': (388, 4, '216c,21b3,31ee', 18756),
+    # pokes 18756 -> 18869 (2026-11-30): u2_append's snapshot seeds the PU
+    # with pimm.py's whole memory (u2_append.py snap['mem']), image and
+    # stubs, and the stub table grew by 113 cells (asm/pimm_stubs.py
+    # FLOAT_FORMS, 284 -> 397); words, stops unchanged
+    'u2_append': (388, 4, '216c,21b3,31ee', 18869),
     # U3e (ref/pu/u3e_ipl.py): the IPL's stream, 32 instructions after the
     # boot, the stop at 4c52 (the first ALF 2 special operation) matched
     'ipl': (17241, 1, '4c52', 147),

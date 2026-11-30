@@ -947,6 +947,12 @@ class Machine:
             elif pc < len(self.cells):       # a built-in's stub
                 t, v = self.cells[pc]
                 name = self.optab[(t, v >> 24)][0]
+                # an f_r_r / f_r_r_r stub (the float forms): numbered by x
+                fn = kbndis.functions().get((t, v >> 24))
+                if fn:
+                    if (v >> 16) & 255 not in fn:
+                        raise Unimplemented('%s function %d at %d' % (name, (v >> 16) & 255, pc))
+                    name = fn[(v >> 16) & 255][0]
             else:
                 # code in the heap, named as asm/kbndis.py names the
                 # image's: the atom forms carry a register in the
@@ -1066,7 +1072,9 @@ class Machine:
         inputs once they are all bound, it returns the addresses of
         the unbound cells among the elements it needs, and the
         built-in waits on the first of those the same way."""
-        stub = self.stubs[name]
+        stub = self.stubs.get(name)
+        if stub is None:
+            raise Unimplemented('%s: no stub in asm/pimm_stubs.py' % name)
         dirs = stub['dirs']
         ins = [r for r, d in zip(operands, dirs) if d == 'i']
         outs = [r for r, d in zip(operands, dirs) if d == 'o']
@@ -1709,37 +1717,38 @@ class Machine:
     # same operands.  What fails a guard is the built-in's exception
     # in a body (invalid_floating_point_operation, e-shoen.tex:544,
     # or illegal_input / integer_overflow): not modelled, refused, as
-    # b_divide's.  An unbound input should suspend the built-in
-    # (e-builtin.tex:18); these have no stub (asm/pimm_stubs.py takes
-    # no f_r_r forms, and a new stub would change the table that saved
-    # machines hold): refused.
-    def need_float(self, name, r):
-        w = self.deref(self.reg[r])
-        if self.unbound(w):
-            raise Unimplemented('%s waiting on an unbound input (no stub)' % name)
+    # b_divide's.  An unbound input suspends the built-in
+    # (e-builtin.tex:18, PRINTED): a goal of its stub, as every body
+    # built-in's (asm/pimm_stubs.py FLOAT_FORMS, since 2026-11-30;
+    # before, refused "waiting on an unbound input (no stub)").  The
+    # operands are y, z and for f_r_r_r the next cell's top byte.
+    def need_float(self, name, w):
         if w[0] & ~1 != FLT:
             raise Unimplemented('built-in exception: %s of a non-float %r' % (name, w))
         return w[1]
 
     def i_b_floating_point_to_integer(self, pc, x, y, z, c16):
-        v = f32_to_int(self.need_float('b_floating_point_to_integer', y))
-        if v is None:
-            raise Unimplemented('built-in exception: floating_point_to_integer overflow')
-        self.reg[z] = (INT, v & M32)
+        def f(a):
+            v = f32_to_int(self.need_float('b_floating_point_to_integer', a))
+            if v is None:
+                raise Unimplemented('built-in exception: floating_point_to_integer overflow')
+            return [(INT, v & M32)]
+        self.builtin('b_floating_point_to_integer', [y, z], f)
 
     def i_b_integer_to_floating_point(self, pc, x, y, z, c16):
-        w = self.deref(self.reg[y])
-        if self.unbound(w):
-            raise Unimplemented('b_integer_to_floating_point waiting on an unbound input (no stub)')
-        self.reg[z] = (FLT, int_to_f32(self.need_int(w)))
+        self.builtin('b_integer_to_floating_point', [y, z],
+                     lambda a: [(FLT, int_to_f32(self.need_int(a)))])
 
     def i_b_floating_point_add(self, pc, x, y, z, c16):
         name = ('b_floating_point_add', 'b_floating_point_subtract',
                 'b_floating_point_multiply', 'b_floating_point_divide')[x]
-        r = f32_op(x, self.need_float(name, y), self.need_float(name, z))
-        if r is None:
-            raise Unimplemented('built-in exception: invalid_floating_point_operation')
-        self.reg[self.cells[pc + 1][1] >> 24] = (FLT, r)
+
+        def f(a, b):
+            r = f32_op(x, self.need_float(name, a), self.need_float(name, b))
+            if r is None:
+                raise Unimplemented('built-in exception: invalid_floating_point_operation')
+            return [(FLT, r)]
+        self.builtin(name, [y, z, self.cells[pc + 1][1] >> 24], f)
         return pc + 2
 
     i_b_floating_point_subtract = i_b_floating_point_add

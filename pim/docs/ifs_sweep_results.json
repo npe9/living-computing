@@ -835,7 +835,7 @@
 },
 "mmi": {
 "errors": [],
-"instructions": 34859172,
+"instructions": 80000001,
 "loads": [
 [
 "system.sav",
@@ -843,7 +843,7 @@
 ]
 ],
 "name": "mmi",
-"stop": "refused: b_floating_point_multiply waiting on an unbound input (no stub)",
+"stop": "BUDGET: budget of 80000000 instructions spent",
 "typed": [
 "setenv task:package=work",
 "listener",
@@ -857,17 +857,17 @@
 },
 "mssd": {
 "errors": [],
-"instructions": 50539275,
+"instructions": 60000001,
 "loads": [],
 "name": "mssd",
-"stop": "refused: b_floating_point_multiply waiting on an unbound input (no stub)",
+"stop": "BUDGET: budget of 60000000 instructions spent",
 "typed": [
 "setenv task:package=work",
 "compile",
 "cp1,wavelet,geometric1,data,calcH5,main5_p,socket5",
 "!exit"
 ],
-"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>socket5.kl1.1\n[socket5.kl1@0] Compile Module : socket\n=>  :- module socket .\nCompile Succeeded : socket\n\n!WARNING![socket5.kl1@9] unused predicate found : get_data/ 8\n=> get_data(T,N,L0,L1,L2,L3,L4,L5) :-\n    vector_element(T,0,T0) ,\n    vector_element(T,1,T1) ,\n    vector_element(T,2,T2) ,\n    vector_element(T,3,T3) ,\n    vector_element(T,4,T4) ,\n    vector_element(T,5,T5) ,\n    vector(T0,X) ,\n    X1 := X  + 4 |\n      N := X1  ,\n      L0 = T0  ,\n      L1 = T1  ,\n      L2 = T2  ,\n      L3 = T3  ,\n      L4 = T4  ,\n      L5 = T5  .\nCompile File : PSI::>sys>user>pmpsi>main5_p.kl1.1\n[main5_p.kl1@0] Compile Module : main\n=>  :- module main .\n",
+"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>socket5.kl1.1\n[socket5.kl1@0] Compile Module : socket\n=>  :- module socket .\nCompile Succeeded : socket\n\n!WARNING![socket5.kl1@9] unused predicate found : get_data/ 8\n=> get_data(T,N,L0,L1,L2,L3,L4,L5) :-\n    vector_element(T,0,T0) ,\n    vector_element(T,1,T1) ,\n    vector_element(T,2,T2) ,\n    vector_element(T,3,T3) ,\n    vector_element(T,4,T4) ,\n    vector_element(T,5,T5) ,\n    vector(T0,X) ,\n    X1 := X  + 4 |\n      N := X1  ,\n      L0 = T0  ,\n      L1 = T1  ,\n      L2 = T2  ,\n      L3 = T3  ,\n      L4 = T4  ,\n      L5 = T5  .\nCompile File : PSI::>sys>user>pmpsi>main5_p.kl1.1\n[main5_p.kl1@0] Compile Module : main\n=>  :- module main .\nCompile Succeeded : main\n\nCompile File : PSI::>sys>user>pmpsi>calcH5.kl1.1\n[calcH5.kl1@0] Compile Module : calcH\n=>  :- module calcH .\n",
 "written": {}
 },
 "multialign": {

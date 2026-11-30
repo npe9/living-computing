@@ -996,7 +996,9 @@ def injections(results):
     it fails that one case (OBSERVED 2026-11-27); after the second
     partial rerun mssd is a float stop again, and the injection fails
     --check on mssd's pin alone (OBSERVED 2026-11-27); after the
-    fourth, on the pins of mmi and mssd alone (OBSERVED 2026-11-30)."""
+    fourth, on the pins of mmi and mssd alone (OBSERVED 2026-11-30);
+    since the float stubs (mmi, mssd BUDGET) on the float-stop case
+    alone, p_chal_gdcc3's (OBSERVED 2026-11-30)."""
     import copy
     got = []
     base, bad0 = table(results)

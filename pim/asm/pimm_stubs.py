@@ -21,9 +21,30 @@ whose encoding and operand directions are both known
 table: the reference model calls build(), the Bluespec loads it as
 part of generated/pimm_ipl.hex.
 
+The floating-point body built-ins (2026-11-30, owner "go"; the IFS
+sweep's mmi and mssd stopped at b_floating_point_multiply waiting on
+an unbound input) have stubs too.  Their operands are not x, y, z:
+an f_r_r(F) or f_r_r_r(F) instruction carries the function number F
+in x and its registers in y, z and, for f_r_r_r, the top byte of a
+second cell, an integer word (klb_opr.kl1:268-282, docs/float.md 2,
+PRINTED/HELD-SOURCE).  Their stubs are FLOAT_FORMS below, placed after
+every other stub so that no stub made before them moves (OURS).  That
+an unbound input suspends them is PRINTED (PIMOS manual
+e-builtin.tex:18); that it is by a stub is the design above (OURS).
+
     python3 asm/pimm_stubs.py --check
+
+--check: the counts (PINNED) and the addresses PINNED_ADDR.  The
+waiting float forms are run, on both models, by ref/pimm/lockstep_float.py
+(parts bwait0-3, bwtoint, bwtoflt), whose header has the injections
+(2026-11-30, OBSERVED): this table without the multiply stub ({117, 393})
+or without integer_to_floating_point's ({117, 394}) fails --check and
+the run; the float stubs made in the compiler table's order fail
+--check (the stubs after them moved); the f_r_r_r stub's third register
+at the wrong byte fails only the run.
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +56,14 @@ REGS = {'r': 1, 'r_r': 2, 'r_r_r': 3, 'r4': 4, 'r5': 5, 'r6': 6, 'r7': 7}
 GET_VALUE = (0x23, 0xbc)
 PROCEED = (0x23, 0x60)
 
-PINNED = dict(stubs=83, cells=284)
+PINNED = dict(stubs=118, cells=397)   # 83, 284 before the float forms (2026-11-30)
+# Where stubs are (cell index from the table's start): the stubs made
+# before the float forms stay where they were (83 stubs in 284 cells),
+# the float forms after them
+PINNED_ADDR = {'apply': 75, 'extended_floating_point_to_binary': 250, '$merge_in': 256,
+               '$unify_step': 258, '$to_processor0': 260, '$to_processor11': 282,
+               'b_floating_point_to_integer': 284, 'b_floating_point_multiply': 298,
+               'extended_floating_point_atanh': 394}
 
 # The merger's step.  NOT a PIM/m instruction: the machine's merger is a
 # cell with its own tag (MGHOK) that acts when it is unified; here a
@@ -72,6 +100,29 @@ UNIFY_STEP = (0x22, 0x01)
 TO_PROCESSOR = (0x22, 0x02)
 TO_PROCESSOR_MAX = 11
 
+# The operand forms with a function number (klb_opr.kl1 f_r_r, f_r_r_r):
+# how many register operands.  Their stubs follow the to_processor ones.
+FLOAT_FORMS = {'f_r_r': 2, 'f_r_r_r': 3}
+
+
+def form(typ):
+    """(form, F) of a type such as f_r_r_r(2) or f_r_r(16#"22"), else
+    (typ, None)"""
+    m = re.fullmatch(r'(f_r_r(?:_r)?)\((?:(\d+)|16#"([0-9a-fA-F]+)")\)', typ)
+    if not m:
+        return typ, None
+    return m.group(1), int(m.group(2)) if m.group(2) else int(m.group(3), 16)
+
+
+def encode_f(tag, op, fn, regs):
+    """The cells of an f_r_r(fn) or f_r_r_r(fn) instruction: fn and two
+    registers in the first cell, a third in the top byte of a second,
+    an integer word (docs/float.md 2: 22:cf000207 then 01000000)."""
+    cells = [(tag, op << 24 | fn << 16 | regs[0] << 8 | regs[1])]
+    if len(regs) > 2:
+        cells.append((0x00, regs[2] << 24))
+    return cells
+
 
 def encode(tag, op, regs):
     """The cells of an instruction with register operands (klb_opr.kl1
@@ -94,13 +145,8 @@ def build(base):
             enc.setdefault(name, (tag, op, typ))
     cells, table = [], {}
     rows, _count = bltdir.table()
-    for kind, name, dirs, _src in rows:
-        if kind != 'body' or name not in enc or name in table:
-            continue
-        tag, op, typ = enc[name]
-        n = REGS.get(typ)
-        if n is None or n != len(dirs) or '?' in dirs or 'i' not in dirs:
-            continue
+
+    def stub(name, dirs, n, enc1):
         regs, outs = [], []
         for k, d in enumerate(dirs):
             if d == 'i':
@@ -108,12 +154,21 @@ def build(base):
             else:
                 regs.append(n + len(outs))
                 outs.append((n + len(outs), k))
-        ins = encode(tag, op, regs)
+        ins = enc1(regs)
         table[name] = dict(addr=base + len(cells), dirs=dirs, words=len(ins))
-        cells += ins
+        cells.extend(ins)
         for r, k in outs:
             cells.append((GET_VALUE[0], GET_VALUE[1] << 24 | r << 16 | k << 8))
         cells.append((PROCEED[0], PROCEED[1] << 24))
+
+    for kind, name, dirs, _src in rows:
+        if kind != 'body' or name not in enc or name in table:
+            continue
+        tag, op, typ = enc[name]
+        n = REGS.get(typ)
+        if n is None or n != len(dirs) or '?' in dirs or 'i' not in dirs:
+            continue
+        stub(name, dirs, n, lambda regs: encode(tag, op, regs))
     # merge_in 0, 1: the input stream, the merger's record
     table['$merge_in'] = dict(addr=base + len(cells), dirs='ii', words=1)
     cells.append((MERGE_IN[0], MERGE_IN[1] << 24 | 0 << 16 | 1 << 8))
@@ -127,6 +182,18 @@ def build(base):
         table['$to_processor%d' % n] = dict(addr=base + len(cells), dirs='i' * (n + 2), words=1)
         cells.append((TO_PROCESSOR[0], TO_PROCESSOR[1] << 24 | n << 16 | (n + 1) << 8 | n))
         cells.append((PROCEED[0], PROCEED[1] << 24))
+    # the f_r_r and f_r_r_r forms (the floating-point body built-ins),
+    # in the compiler table's order, after everything else
+    for kind, name, dirs, _src in rows:
+        if kind != 'body' or name not in enc or name in table:
+            continue
+        tag, op, typ = enc[name]
+        f, fn = form(typ)
+        n = FLOAT_FORMS.get(f)
+        if n is None or n != len(dirs) or '?' in dirs or 'i' not in dirs:
+            continue
+        stub(name, dirs, n, lambda regs: encode_f(tag, op, fn, regs))
+        table[name]['fn'] = fn
     return cells, table
 
 
@@ -140,6 +207,11 @@ def main(argv):
         return 0
     if got != PINNED:
         print('pimm_stubs: FAIL %r, pinned %r' % (got, PINNED))
+        return 1
+    moved = {k: table.get(k, {}).get('addr') for k, a in PINNED_ADDR.items()
+             if table.get(k, {}).get('addr') != a}
+    if moved:
+        print('pimm_stubs: FAIL stubs moved %r, pinned %r' % (moved, PINNED_ADDR))
         return 1
     print('pimm_stubs: PASS (%d built-in stubs, %d cells)' % (got['stubs'], got['cells']))
     return 0
