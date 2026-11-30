@@ -509,7 +509,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       Bool mrbOff = alf >= 2 && em2 == 32;               // RULES['em2_mrb']
       Bool mrbOn = alf >= 2 && em2 == 48;
       Bit#(32) av = a.v; Bit#(32) bv = b.v;
-      if (mrbOff || mrbOn) begin
+      if (alf == 2) s = s | sb(36);                      // RULES['alf2_as_alf3'] False: undecided
+      else if (mrbOff || mrbOn) begin
         seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, av) };
         if (fTGI(x)[1] == 1) s = s | sb(34);
         res = pv(mrbOff ? (a.tag & ~1) : (a.tag | 1), av);
@@ -863,7 +864,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (prevT) kind = 0; else begin kind = 2; target = pgT; end
       conditional = False;
     end
-    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3         // RULES['jmpf8_goto_if'], _cndf, _flag
+    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 'hc        // RULES['jmpf8_goto_if'], _cndf, _flag
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)))) begin

@@ -214,7 +214,37 @@ FORMS = {
     # pimm.py's no-op.  Rows 0-3 (3000-300d, INTo held directly) are read,
     # not run.  Injection 'collect_value_form_off' (STOP 'no set-up form').
     'collect_value': ('s_tag', 'x'),
+    # U3e (2026-11-30): put_structured_constant x, label (entry 31db;
+    # nano-code DFF 2, ODPF 4, EMO2 5): MDR1 := the cell AT the label,
+    # pc + 2 + c16, as pimm.py's i_put_structured_constant (a cell of the
+    # module's GC area that points at the constant).  OURS (the A stage's
+    # address and the D stage's fetch; pimm.py the only witness): DFF 2 is
+    # put_value's (its operand fetched into MDR1), and 31db writes x :=
+    # mrb_on(MDR1).  The entry's ODPF 4 and tag immediate 05 (LISTx) are
+    # not used: the two constants met are strings {STRGx}, so a tag test
+    # is NOT discriminated
+    # (RULES['em2_mrb'] 30), then 31dc [MAR1] := MDR1 (LABEL_CELL_MAR1,
+    # below).  Injection 'psc_form_label' (u3e_ipl.py:
+    # MDR1 := the label's address, try_me_else's form).
+    'put_structured_constant': ('label_cell', None),
+    # U3e: put_vector_4 x (entry 3203; nano-code ODPF 0): no operand, as
+    # put_vector_1 / _2.  OURS; the routine takes four cells off the size-4
+    # list at (10 : 4) itself (3203 -> 3334, as the many-variable suspend)
+    # and gives x {VECT4o, the cells}.  Injection 'pv4_form_off'.
+    'put_vector_4': (None, None),
+    # U3e: enqueue_goal_external n, label (entry 4c0d; nano-code DFF 1,
+    # ODPF 0, ODSF 1, EMO1 5).  The label's address in MAR1
+    # ('label_odsf'): INFERENCE, ODSF 1 read as ODSF_MAR reads it for
+    # NANO_ODPF1; support: 4c0d reads [MAR1++] (the descriptor's cache
+    # field, {INT, 0}, as pimm.py's external() requires) and keeps MAR1 in
+    # W15, and 4c31 reads the module field at label + 1.  What the S stage
+    # puts in MDR2 (4c0e: R15 := MDR2 - 1) is not decided: STALE.
+    # Injection 'ege_label_mar2' (MAR2 for ODSF 1: STALE MAR1).
+    'enqueue_goal_external': ('label_odsf', None),
 }
+LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
+LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
+LABEL_ODSF_MAR = {1: 'MAR1'}  # 'label_odsf' (U3e); injection 'ege_label_mar2' (u3e_ipl.py)
 ENQ_HEAD = {2: 'MAR2'}
 LABEL_ODSF = {2: 'MDR2'}    # 'label_mdr2': ODSF -> register (an injection changes it)
 # execute's MDR1 after the S stage: STALE (OURS; U2 eighth session, in
@@ -578,6 +608,29 @@ def setup(pu, name):
             if reg is None:
                 raise SStageUnknown('label set-up with a pop, ODSF %d: not run here' % nc['ODSF'])
             pu.wr[reg] = (0, pu.r[0x10 | nc['EMO1']][1])
+        return start
+    if mdr == 'label_odsf':
+        # U3e: the label's address into the register ODSF names, read as
+        # ODSF_MAR names it (1: MAR1)
+        reg = {'MAR1': mekbn.MAR1, 'MAR2': mekbn.MAR2}.get(LABEL_ODSF_MAR.get(nc['ODSF']))
+        if reg is None:
+            raise SStageUnknown('label set-up for %s with ODSF %d: not run here'
+                                % (name, nc['ODSF']))
+        pu.wr[reg] = (0, (pu.pc + 2 + sx16(v)) & 0xffffffff)
+        pu.wr[mekbn.MDR2] = _pu.STALE   # what the S stage leaves there: not decided
+        return start
+    if mdr == 'label_cell':
+        a = (pu.pc + 2 + sx16(v)) & 0xffffffff
+        pu.wr[mekbn.MDR1] = (0, a) if LABEL_CELL_ADDR else pu.mem.get(a, _pu.POISON)
+        if LABEL_CELL_MAR1:
+            # INFERENCE: the fetch leaves its address in MAR1, as the S
+            # stage's dereference leaves the last cell read (S_ENTRY); 31dc
+            # writes [MAR1] := mrb_on(the cell), the constant's pointer
+            # re-stamped MRB on in place (pimm.py's cell already is, so the
+            # write changes nothing).  The injection tells a stale MAR1
+            # from the label, not the label from another address holding
+            # the same value: that is NOT discriminated
+            pu.wr[mekbn.MAR1] = (0, a)
         return start
     if mdr == 'label_mdr2':
         reg = {'MDR1': mekbn.MDR1, 'MDR2': mekbn.MDR2}.get(LABEL_ODSF.get(nc['ODSF']))

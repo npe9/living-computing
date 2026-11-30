@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How much of the held control store the pinned ref/pu runs execute:
-distinct microaddresses executed by check_pu.py, u2_append.py and
-u3_goals.py (every PU they make; a word evaluated and not committed, as
+distinct microaddresses executed by check_pu.py, u2_append.py,
+u3_goals.py and u3e_ipl.py (every PU they make; a word evaluated and not committed, as
 check_pu's case_branch landing 2d3f, counts: U3e first item, so that the
 Bluespec PU's count, which commits every word, can equal it), against the non-zero words of image 2
 (0..67ff of the KL1 WCS) and of syspsi (6800 up).  The gate U4 puts on
@@ -25,7 +25,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import pu  # noqa: E402
 
-COVERAGE_PINNED = dict(img2_run=566, img2_nz=18343, psi_run=0, psi_nz=5213)
+COVERAGE_PINNED = dict(img2_run=596, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 
@@ -52,7 +52,8 @@ def measure():
         import check_pu
         import u2_append
         import u3_goals
-        for m in (check_pu, u2_append, u3_goals):
+        import u3e_ipl
+        for m in (check_pu, u2_append, u3_goals, u3e_ipl):
             with contextlib.redirect_stdout(io.StringIO()):
                 try:
                     m.main([m.__name__])

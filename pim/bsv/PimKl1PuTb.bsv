@@ -66,6 +66,7 @@ function Action stopW(Bit#(8) s);
     33: $write("ALU input never set");
     34: $write("MRB with a TGIF stamp");
     35: $write("ALU operation not modelled");
+    36: $write("ALF 2 special operation not decided");
     40: $write("case_tag_setup in a JMPF word whose EM1 is not free");
     41: $write("case_tag_setup on an MDR that is not a value");
     42: $write("cond alf_*: no set_alf latch");

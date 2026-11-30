@@ -30,7 +30,7 @@ MAX_LINES = 40
 # Hand-kept: the open undecoded fields, read from ref/pu/README.md "The
 # rassy-decoding step".  (key that must appear in that section, the line.)
 PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
-PU_SECTION = '## The rassy-decoding step'
+PU_SECTION = ('## The rassy-decoding step', '## U3e')     # an item's key in either
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -39,6 +39,8 @@ PU_OPEN = [
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
+    ('ALF 2', '4c52 ALF 2 special operations: not ALF 3, undecided (the u3e_ipl stop;'
+     ' 4c52/4c53 split an entry-table slot {INT, count|offset})'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/README.md "The graphic
@@ -75,7 +77,7 @@ def pu_lines():
         return 'stop %d %s' % p['stop'] if p.get('stop') else 'no stop'
     a16 = U.APPEND16_PINNED
     out = ['# ref/pu STATE (generated: python3 tools/state.py --write; do not edit)', '',
-           'Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
+           'Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
            ' "The rassy-decoding step".', '',
            '## Runs (pinned)',
            '- append2 (U3): %d of %d matched, %d picks, %s' % (
@@ -95,6 +97,10 @@ def pu_lines():
         out.append('- %s: %d/%d, %d words, %s' % (name, p['matched'], p['steps'], p['words'],
                                                  stop(p)))
     out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
+    import u3e_ipl as E
+    e = E.IPL_PINNED
+    out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, stop %s'
+               % (e['matched'], e['steps'], e['words'], e['stop']))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -112,9 +118,10 @@ def pu_lines():
                                                   c['psi_run'], c['psi_nz']),
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
-    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT))
+    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
-            '- %d in all: check_pu %d, u2_append %d, u3_goals %d' % ((sum(n),) + n), '',
+            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d'
+            % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out
@@ -155,6 +162,9 @@ def mendels_lines():
 
 
 def section(path, head):
+    if isinstance(head, tuple):
+        secs = [section(path, h) for h in head]
+        return None if None in secs else ''.join(secs)
     text = open(path, encoding='utf-8').read()
     i = text.find(head)
     if i < 0:

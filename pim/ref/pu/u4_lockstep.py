@@ -38,10 +38,10 @@ Usage: u4_lockstep.py record DIR    (scripts, expected lines, wcs/tgt hex)
        u4_lockstep.py inject [NAME ...]   (INJECT, into a private copy of bsv/)
 
 The sweep (sweep()): every non-zero word of the WCS once, from a
-synthetic state (OURS), restored after each: 20761 words form a record
-and 2794 stop, all identical to ref/pu's, each stop with ref's reason
+synthetic state (OURS), restored after each: 20642 words form a record
+and 2913 stop, all identical to ref/pu's, each stop with ref's reason
 among the PU's (REASONS).  So the whitelist is checked on the whole
-store, not only on the 566 words the pinned runs reach.
+store, not only on the 596 words the pinned runs reach.
 
 Injections into the Bluespec PU, OBSERVED (2026-11-28; the first word
 that differs, in every run that reaches it, and the field that differs;
@@ -60,6 +60,10 @@ the ECR probe's 3 words reach none of them):
                      sweep at 01de
   cnd1_no_stop       2 runs FAIL: prio at 1d94 (ref stops, the PU runs
                      on), the sweep at 0105: the stop path
+  alf2_no_stop       2 runs FAIL (U3e, 2026-11-30): ipl at 4c52 (ref
+                     stops, the PU computes R03 := 10002), the sweep at
+                     0126
+  jmpf8_cndfc_off    2 runs FAIL: ipl at 4c34, the sweep at 42e9
   wsel_d_no_upper    NOT caught (UNCAUGHT): no held word selects d with
                      WRBF clear and EM1 20-3f while EM1 is otherwise
                      free; the bound is kept as pu.py has it, but no
@@ -78,7 +82,7 @@ import pu as PU  # noqa: E402
 M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
         'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep',
-        'check_pu', 'u2_append')
+        'check_pu', 'u2_append', 'ipl')
 # runs made of several PU instances (one per case), labelled GROUP.k
 GROUPS = ('check_pu', 'u2_append')
 # The pinned lockstep table (compare FAILs on any change): run -> (held
@@ -103,19 +107,25 @@ PINNED = {
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 212),
     # every non-zero word of the WCS once from a synthetic state (sweep());
-    # 20761 + 2794 = the 23555 non-zero words but 6c21; last stop 7fff
-    'sweep': (20761, 2794, '7fff', 44712),
+    # 20642 + 2913 = the 23555 non-zero words but 6c21; last stop 7fff
+    # U3e: 119 words more stop (ALF 2 special operations, RULES
+    # ['alf2_as_alf3'], less the JMPF 8 CNDF c words now run); was
+    # (20761, 2794, '7fff', 44712)
+    'sweep': (20642, 2913, '7fff', 44486),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
     # side cases' 21b3, the case_branch probe's 31ee)
     'check_pu': (128, 5, '336a,3378,337d', 9),
     'u2_append': (388, 4, '216c,21b3,31ee', 18756),
+    # U3e (ref/pu/u3e_ipl.py): the IPL's stream, 32 instructions after the
+    # boot, the stop at 4c52 (the first ALF 2 special operation) matched
+    'ipl': (17241, 1, '4c52', 147),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=566, psi_run=0)
+BSV_COVERAGE_PINNED = dict(img2_run=596, psi_run=0)
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -149,6 +159,7 @@ REASONS = [
     (r'ALU constant: EM1 and EM2 both in use', 31),
     (r'ALU input from a read of memory never written', 32), (r'ALU input never set', 33),
     (r'MRB \w+ with a TGIF stamp', 34), (r'ALU operation ', 35),
+    (r'ALF 2 special operation', 36),
     (r'case_tag_setup in a JMPF', 40), (r'case_tag_setup on ', 41), (r'no set_alf latch', 42),
     (r'lc condition with R03', 43), (r'dereference set-up with no ALU input', 44),
     (r'dereference set-up on a value the harness', 45),
@@ -525,6 +536,9 @@ def record():
             except SystemExit:
                 pass
         LABEL[0] = '?'
+    import u3e_ipl                      # U3e: the IPL's stream (its run is labelled 'ipl')
+    with contextlib.redirect_stdout(io.StringIO()):
+        u3e_ipl.main(['u3e_ipl.py'])
     k = {}
     for r in RECS:
         finish(r)
@@ -725,6 +739,11 @@ INJECT = {
     # the stop path: CNDF 1 (undecided) forms False instead of stopping
     'cnd1_no_stop': ('PimKl1Pu.bsv', 'else if (cnd == 1) s = s | sb(50);',
                      'else if (cnd == 1) c = CFalse;'),
+    # U3e: an ALF 2 special operation computed as ALF 3 (no stop)
+    'alf2_no_stop': ('PimKl1Pu.bsv', "if (alf == 2) s = s | sb(36);",
+                     "if (False) s = s | sb(36);"),
+    # JMPF 8 with CNDF c not a goto (the U3e word 4c34)
+    'jmpf8_cndfc_off': ('PimKl1Pu.bsv', "cnd == 3 || cnd == 'hc", "cnd == 3"),
     # select d (WRBF clear) without its upper bound EM1 <= 1f
     'wsel_d_no_upper': ('PimKl1Pu.bsv', "fEM1(x) < 'h10 || fEM1(x) > 'h1f || em1OtherField(x)",
                         "fEM1(x) < 'h10 || em1OtherField(x)"),

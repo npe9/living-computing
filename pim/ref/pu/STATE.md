@@ -1,6 +1,6 @@
 # ref/pu STATE (generated: python3 tools/state.py --write; do not edit)
 
-Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "The rassy-decoding step".
+Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "The rassy-decoding step".
 
 ## Runs (pinned)
 - append2 (U3): 41 of 41 matched, 3 picks, no stop
@@ -15,18 +15,20 @@ Pins: ref/pu/u3_goals.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "Th
 - twovar: 18/18, 283 words, no stop
 - prio: 2/15, 17 words, stop 2 1d94: CNDF 1 (condition not known)
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
+- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 32/1173, 106 words, stop 32 enqueue_goal_external 4c52: ALF 2 special operation (EM2 3)
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
-- lockstep: 13 runs, 174971 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
-- sweep of the whole WCS (each non-zero word once): 20761 records and 2794 stops identical
-- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 566 of 18343 non-zero words (3.1%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 566 of 18343, syspsi 0 of 5213
+- lockstep: 14 runs, 192212 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d, 4c52 matched
+- sweep of the whole WCS (each non-zero word once): 20642 records and 2913 stops identical
+- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 596 of 18343 non-zero words (3.2%), syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 596 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 207 in all: check_pu 10, u2_append 81, u3_goals 116
+- 219 in all: check_pu 10, u2_append 81, u3_goals 116, u3e_ipl 12
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)
 - 1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided (prio probes)
 - 1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)
 - 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned)
+- 4c52 ALF 2 special operations: not ALF 3, undecided (the u3e_ipl stop; 4c52/4c53 split an entry-table slot {INT, count|offset})
