@@ -42,8 +42,10 @@ is a stop the drives found, kept so that a change that moves it shows
     third item): object_mdl.esp write_mdl/1 (`FreeMethL == []` compiled
     since 2026-11-30) writes TEMP>$current.mdl through cpro_sys.esp
     tell/2 and the standard_output_file stand-in (putl/2, putb/3, putc/2,
-    putt/2; MDL_FILES), then mdl_check reads it back and stops at
-    standard_input_file get_parsing_operator/2 (not stood in);
+    putt/2; MDL_FILES), then mdl_check reads it back: past
+    standard_input_file get_parsing_operator/2 (stood in 2026-11-30, OURS)
+    and mdl_ckutil.esp set_mdl_operator/1's operator pool to gett/4,
+    whose reader (psi/esp_reader.py) has no `;` and refuses, loudly;
   - BAD_NAME, a state named `out?` (OURS name): gett/2 FAILS on it
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
@@ -106,7 +108,9 @@ GARNET_STOP = 'waits: mendel##bind_window < mendel##piping'
 # empty net: no methods, one junk string, no subports, no slots)
 GARNET_FILES = [('>sys>user>MENDELuser>TEMP>$current.med.1', 28, '[],[""],[],[].')]
 MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
-MDL_STOP = 'simpos: send simpos##standard_input_file:get_parsing_operator/2 (not in the stand-in)'
+# since standard_input_file get_parsing_operator/2 (2026-11-30, OURS stand-in)
+# the read itself: psi/esp_reader.py has no `;` (mdl_ckutil.esp's operators)
+MDL_STOP = "simpos: standard_input_file: reader: cannot read ';\\n\\ndec\\n        fmeth' at 28"
 # the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
 # layout is the held example*.mdl files' (MDL_HELD_SEPARATORS), the
 # junk section's extra empty line aside (wt_string([""],_) does not match
