@@ -118,7 +118,7 @@ def _set(mod, **kw):
 
 
 # Fault injections (each a rule or declaration of this run turned off),
-# OBSERVED 2026-11-30 (the first STOP / FAIL; README "U3e, first step").
+# OBSERVED 2026-11-30 (the first STOP / FAIL; ref/pu/readme/u3e.md "U3e, first step").
 INJECT = {
     # put_structured_constant's MDR1 the label's address (try_me_else's
     # form): FAIL 0 (reg 4 01:e0002751, and the label cell rewritten)

@@ -1,5 +1,5 @@
 {
- "about": "psi/test_mendels.py header and psi/README.md \"The graphic editor's create\": the create step's injections, OBSERVED 2026-11-28, test_mendels.py and test_live.py run whole for each; re-run by tools/inject_run.py",
+ "about": "psi/test_mendels.py header and psi/readme/mendels_title.md \"The graphic editor's create\": the create step's injections, OBSERVED 2026-11-28, test_mendels.py and test_live.py run whole for each; re-run by tools/inject_run.py",
  "tests": [
   "psi/test_mendels.py",
   "psi/test_live.py"

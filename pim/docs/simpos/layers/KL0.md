@@ -223,7 +223,7 @@ element-wise for both; neither is settled by a witness yet.
   (`g_window.esp:15`, `( Display == color,!, ... ; true )`: `f2 02 03 00`). The difference from f0
   is UNKNOWN.
 - Step 3e also witnesses, each on held kappa or paragraph code beside its source
-  (`psi/README.md`, "the interrupt brackets, the vector puts, the bit operations"):
+  (`psi/readme/espc_steps_3c-3e.md`, "the interrupt brackets, the vector puts, the bit operations"):
   - `inhibit_interrupt` / `allow_interrupt` are blt 9a / 9b, no operands (`TERMCODE.ESP:181-193`).
     They are no-ops in the interpreter (OURS: no interrupts are modelled);
   - vectors of one, five and six elements are pmi b1, b5, b6; `b7 A 0 n` puts an n-element vector

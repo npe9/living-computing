@@ -645,7 +645,7 @@ cal_pmacs.esp, my_select.esp.1, exshow.esp compile whole.
 **A bug found on the way**: `pmacs_window input_data/2` first wrapped
 its datum as the term `{data, X}`. The held `pimos_window_process` loop
 backtracks after putting it, and the binding of the term's elements was
-undone (the README "Open" item on vectors in slots). The console tape's
+undone (the psi/readme/open.md "Open" item on vectors in slots). The console tape's
 replay met `{_, _}` and diverged at exchange 11. The datum is now a heap
 vector (`new_heap_vector/2`, as list_index.esp's entries); injection X1
 puts the term back.

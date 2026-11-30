@@ -21,8 +21,10 @@ python3 tools/state.py --write    # after moving a pin, regenerate both
 - `--check` is one of `tools/quick_checks.sh`'s checks, so a pin moved
   without `--write` fails the quick checks (and merge_agent.sh).
 - The hand-kept parts are `PU_OPEN` and `MENDELS_NEXT` in
-  `tools/state.py`. Each item's key must appear in its README section
-  (ref/pu/README.md "U3d, fourth step"; psi/README.md "The Top Menu's
-  first pick"). When a new step's README section replaces that one,
-  update the section names and the lists in the same commit.
+  `tools/state.py`. Each item's key must appear in its README page
+  section, `PU_SECTION` / `MENDELS_SECTION`, (page, head) pairs
+  (ref/pu/readme/rassy.md "The rassy-decoding step" and
+  ref/pu/readme/u3e.md "U3e"; psi/readme/mendels_drives.md "The create
+  step's drives" and after). When a new step's section replaces that
+  one, update the section names and the lists in the same commit.
 - Never edit the STATE files by hand: `--check` flags it.

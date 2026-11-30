@@ -478,7 +478,7 @@ attribute superior := 0;
 
 % :has_been_reshaped(W) -- window M7, INTERPOLATED (body OURS) from
 % window.md §2.1, §2.12: the reshape notifier's callback, sent after the
-% geometry is set; its default primary is not printed (psi/README.md
+% geometry is set; its default primary is not printed (psi/readme/open.md
 % "Open").  OURS here: when the kept rectangle is not the pane's (a
 % RESHAPE; a MOVE has moved the pane already), the pane is made again
 % there, as many cells of its font as fit inside (at least 1 x 1), with

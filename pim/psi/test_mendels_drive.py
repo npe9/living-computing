@@ -7,7 +7,7 @@ and figure out what we need to implement".  OURS: every action sequence
 here is OURS input (mendels_drive.py's head); each starts where the
 scripted run stops, the `create` menu open (mendels.TOP_PICKS).  Each pin
 is a stop the drives found, kept so that a change that moves it shows
-(psi/README.md "The marker stop and after", the ranked list):
+(psi/readme/mendels_drives.md "The marker stop and after", the ranked list):
 
   - NET, the fixed net (an internal port p1, then a state s1, manual.j
     §5 :338-348): all seven actions taken, the port and the state drawn
@@ -73,7 +73,7 @@ Seeded generated drives: the same seed gives the same actions
 2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/README.md "The marker stop and after" and
+Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after" and
 "MENDELS writes a file" (tools/injections/mendels_output_file.json).
 """
 import os
@@ -118,7 +118,7 @@ MDL_STOP = "simpos: standard_input_file: reader: cannot read ';\\n\\ndec\\n     
 # the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
 # layout is the held example*.mdl files' (MDL_HELD_SEPARATORS); its junk
 # section, junk [""], is the held example3.mdl's (MDL_HELD_JUNK) since two
-# empty strings unify (2026-11-30, psi/README.md "MENDELS's recommended
+# empty strings unify (2026-11-30, psi/readme/mendels_drives.md "MENDELS's recommended
 # gaps": wt_string([""],_) matches the fresh [""]; before, one empty line
 # more)
 MDL_TEXT = ("object  '$current'([],[],[]);\n\ndec\n        fmethods([]);\n        states([],[]);\n"

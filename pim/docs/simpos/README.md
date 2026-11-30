@@ -346,7 +346,7 @@ and stand-in `simpos##` classes. In order:
        source), pmi b0 29, pmi b4 21, the SIMPOS calls above, and
        `alarm_watch:create/2`.
    - *2026-11-24, step 3d, opcodes:* all three blockers have witnesses
-     in kappa2, paragraph and utter (`../../psi/README.md` "Step 3d").
+     in kappa2, paragraph and utter (`../../psi/readme/espc_steps_3c-3e.md` "Step 3d").
      - `vector_to_list` (blt 6e; only the tail `[]` runs),
        `set_subvector` (blt 34, two cells), `{}` (pmi b0) and a
        four-element vector (pmi b4);
@@ -364,7 +364,7 @@ and stand-in `simpos##` classes. In order:
      alternative, from kappa2 `LOADER.ESP:133-153`), `as_message` and
      `message` (TR-056 p.12), `trace`, `common_network`,
      `network_listener_buffer`, `alarm_watch`, `time` and a minimal
-     `pmacs_window` (`../../psi/README.md` "Step 3d's stand-ins").
+     `pmacs_window` (`../../psi/readme/espc_steps_3c-3e.md` "Step 3d's stand-ins").
      - Census: 1,265 methods (36 inherited lock methods), 665 succeed,
        113 fail, 487 refuse; no method moved out of success.
      - Not stood in: `undefined_method:raise/2` (an exception, TM-388
@@ -373,7 +373,7 @@ and stand-in `simpos##` classes. In order:
      - The next blockers: pmi ca 23, pmi c6 18, blt 9a 12, blt 54 12;
        `undefined_method:raise/2` 16, `library:assign/1` 9,
        `network_node_name` 10.
-   - *2026-11-24, step 3e* (`../../psi/README.md`, the "Step 3e" sections):
+   - *2026-11-24, step 3e* (`../../psi/readme/espc_steps_3c-3e.md`, the "Step 3e" sections):
      - Opcode rows: pmi ca (a first-clause guard), blt f2 (`==`, read
        as f0), blt 9a/9b (interrupt brackets, no-ops here), pmi b1, b5,
        b6, b7 (vectors of 1, 5, 6 and n elements), blt 50, 51, 54, 55
@@ -429,7 +429,7 @@ and stand-in `simpos##` classes. In order:
        row. With the type test, FEP is 789 / 154 / 443 / 16 / 1 step
        limit; one method leaves success, a census order effect
        (`psi/README.md`).
-   - *2026-11-25, step 3f* (`../../psi/README.md`, the "Step 3f"
+   - *2026-11-25, step 3f* (`../../psi/readme/espc_steps_3f.md`, the "Step 3f"
      sections):
      - The slot constants (142, not 139: the string type test moved
        three rows onto one) were traced slot by slot to their held
@@ -469,7 +469,7 @@ and stand-in `simpos##` classes. In order:
        (the outputs are not settled). Not stood in: `process:status/3`
        (it would only move rows to `entry_of_invoke/2`),
        `node_full_name/3`, and `stream:see/2` (no source).
-     - Recomputed row by row from the final TSVs (`psi/README.md`, "the
+     - Recomputed row by row from the final TSVs (`psi/readme/espc_steps_3f.md`, "the
        census accounting, recomputed"). Master plain to HEAD plain:
        1,403 to 1,420 methods, 789 to 807 successes, but 17 of these are
        the new inherited rows and only 1 is a real move
@@ -481,7 +481,7 @@ and stand-in `simpos##` classes. In order:
        real success was checked alone on a fresh machine; the two
        `resign_core/1` successes are order effects (both fail alone).
        The six-package census is identical to master.
-   - *2026-11-25, step 3g* (`../../psi/README.md`, the "Step 3g"
+   - *2026-11-25, step 3g* (`../../psi/readme/espc_steps_3g-3i.md`, the "Step 3g"
      sections):
      - `stream` `see/2`, `try_to_see/2` and `try_to_get/2` stood in
        (INTERPOLATED from their pimfep, pimmcsp, fuzclust and icotext
@@ -511,7 +511,7 @@ and stand-in `simpos##` classes. In order:
        printed or held.
      - Step 3f's INTERPOLATED and OURS parts re-checked against their
        sources (`source_check_2026-11-24.md` §7).
-   - *2026-11-25, step 3h* (`../../psi/README.md`, the "Step 3h"
+   - *2026-11-25, step 3h* (`../../psi/readme/espc_steps_3g-3i.md`, the "Step 3h"
      sections):
      - The six untraced pimscsi failures are held behaviour: initiator
        methods on a target-mode receiver (lun 0) fail at
@@ -533,7 +533,7 @@ and stand-in `simpos##` classes. In order:
        (`source_check_2026-11-24.md` §8). One cross-reference, §6.1
        step 4's `{Id, 5}`, is still unread. The TM-115 `get_position` page is fixed in the generated
        tables.
-   - *2026-11-25, step 3i* (`../../psi/README.md`, the "Step 3i"
+   - *2026-11-25, step 3i* (`../../psi/readme/espc_steps_3g-3i.md`, the "Step 3i"
      sections):
      - The census is order-independent: class slots are dropped before
        each row. Plain FEP 810 / 165 / 428 becomes 757 / 219 / 427, with
@@ -552,7 +552,7 @@ and stand-in `simpos##` classes. In order:
        first clause, or a template slot constant), not progress; the new
        real stop is `as_resource assigned/1`. A fault in pmi c9 was found
        and fixed: its first target is `[]` only (cts_post.esp:18-21).
-   - *2026-11-25, step 3j* (`../../psi/README.md`, "Step 3j"):
+   - *2026-11-25, step 3j* (`../../psi/readme/boot_route.md`, "Step 3j"):
      - `boot_route.md` B3 is done as a stand-in. The boot process comes
        under the supervisor, and a second process runs and hands back a
        stream message. The stand-ins are `process:status/3`,
@@ -567,11 +567,11 @@ and stand-in `simpos##` classes. In order:
      - Plain FEP has 1,466 rows (46 added, all stand-in): 801 / 233 /
        415. With recipes, 826 / 234 / 389. No held row changed outcome.
        Six packages are unchanged.
-   - *2026-11-25, steps 3k to 3m* (`../../psi/README.md`, "Step 3k" to
+   - *2026-11-25, steps 3k to 3m* (`../../psi/readme/boot_route.md`, "Step 3k" to
      "Step 3m"; `boot_route.md` §4.3 to §4.5): B4 for the FEP timer, B5
      to B8 as stand-ins, the login requester's dialogue and a local login
      to the held server, with a probe standing in for PIMOS.
-   - *2026-11-25, step 3n* (`../../psi/README.md`, "Step 3n";
+   - *2026-11-25, step 3n* (`../../psi/readme/boot_route.md`, "Step 3n";
      `boot_route.md` §4.6 and §6.5; `source_check_2026-11-24.md` §13):
      - The held requester logs into the real PIMOS. PIMOS runs on
        `ref/pimm/pimm.py` from the IPL's link checkpoint. The PSI side
@@ -594,7 +594,7 @@ and stand-in `simpos##` classes. In order:
        with recipes 837 / 239 / 375. Two held rows really move (the
        front end's `create/6`, the replier's `io/5`); the rest is census
        probing, as listed there.
-   - *2026-11-26, step 3o* (`../../psi/README.md`, "Step 3o";
+   - *2026-11-26, step 3o* (`../../psi/readme/boot_route.md`, "Step 3o";
      `boot_route.md` §4.9; `source_check_2026-11-24.md` §14): the
      second top level, the debugger as the ESP listener. The held
      login.com's `debugger` item starts a stand-in (`debugger_1`, prompt

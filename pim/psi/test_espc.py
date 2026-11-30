@@ -471,7 +471,7 @@ class SlotInStructure(unittest.TestCase):
     slot first into a register the structure's unify_value reads.
     INFERENCE (no held cells found).  Run on kl0: with MaxOther unbound,
     bound to the slots' values, bound to other values, and a list form.
-    Injections, OBSERVED: psi/README.md "The marker stop and after"."""
+    Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after"."""
     T = '''class t has
 attribute x := 3, y := 4;
 :m(C,X) :- X = (C!x, C!y);
@@ -511,7 +511,7 @@ class NotIncrementAtomic(unittest.TestCase):
     INFERENCE), and atomic/1 as blt 14 (KNOWN-PLAINTEXT kappa##pb_hash_stack
     stack_hash/2 @198, hash.esp:145; which terms INFERENCE), 2026-11-28,
     MENDELS's create step drives.  Injections,
-    OBSERVED: psi/README.md "The create step's drives"."""
+    OBSERVED: psi/readme/mendels_drives.md "The create step's drives"."""
     T = '''class t has
 :n(C,X) :- not(X == a);
 :n2(C,X) :- \\+ X == a;
@@ -586,7 +586,7 @@ end.''', 'user')
 
 class MendelsNextGaps(unittest.TestCase):
     """MENDELS's next gaps (owner decisions 2026-11-30, "Go" on all five;
-    psi/README.md "MENDELS's next gaps"):
+    psi/readme/mendels_drives.md "MENDELS's next gaps"):
 
       - divide_with_remainder(X, Y, Q, R) is blt 44 X Y Q and a cell whose
         high byte is R (espc.BUILTINS).  Name and order PRINTED
@@ -613,7 +613,7 @@ class MendelsNextGaps(unittest.TestCase):
         INFERENCE, tsl_input.esp:1000 `AllTSLString \\== [empty]`).
 
     Injections, OBSERVED 2026-11-30 (tools/inject_run.py
-    tools/injections/mendels_next_gaps.json): psi/README.md "MENDELS's
+    tools/injections/mendels_next_gaps.json): psi/readme/mendels_drives.md "MENDELS's
     next gaps"."""
     T = '''class t has
 :dwr(C,X,Y,Q,R) :- divide_with_remainder(X,Y,Q,R);
@@ -731,7 +731,7 @@ end.'''
 
 class MendelsMinus(unittest.TestCase):
     """minus/2 (MENDELS's next gaps, owner decision 2026-11-30, "Do
-    recommended"; psi/README.md "MENDELS's recommended gaps"): minus(X, Y)
+    recommended"; psi/readme/mendels_drives.md "MENDELS's recommended gaps"): minus(X, Y)
     is blt 47 X Y 00, Y := -X.  The name HELD-SOURCE (cil
     src/cil_kl0.esp:166, 377) and the held microcode's mnemonic MINUS at
     147; the instruction KNOWN-PLAINTEXT (kappa2 ROEDIT.ESP:93-94, `-Length`
@@ -741,7 +741,7 @@ class MendelsMinus(unittest.TestCase):
     `minus(Theta - 180.0, Theta2)`, pass them).
 
     Injections, OBSERVED 2026-11-30 (tools/inject_run.py
-    tools/injections/mendels_recommended.json): psi/README.md "MENDELS's
+    tools/injections/mendels_recommended.json): psi/readme/mendels_drives.md "MENDELS's
     recommended gaps"."""
     T = '''class t has
 :neg(C,X,Y) :- minus(X,Y);
@@ -1470,7 +1470,7 @@ end.'''
         self.assertEqual(c['pred compiled only'], 89)
         # 21 before the nesting fix; the three gone are copy_table/1.11#2#1
         # (held arity 2, ours 3) and the two search_enzan_code #...#2#2#1
-        # (9, 6).  18 -> 10 with `->`, examined (psi/README.md
+        # (9, 6).  18 -> 10 with `->`, examined (psi/readme/espc.md
         # "If-then-else"): 4 were under an inlined `->` (now not paired),
         # 2 under an `unbound/1` test inlined (check_search_index_value/11
         # #1), 2 were espc's lifted-head bug (count_element/5.11#1,
@@ -1632,7 +1632,7 @@ class Standins(unittest.TestCase):
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
             'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [
-            # MENDELS's window mixins (2026-11-27, psi/README.md MENDELS):
+            # MENDELS's window mixins (2026-11-27, psi/readme/mendels_link.md MENDELS):
             # the mixins, composites, menus and helpers its start-up reaches
             'simpos##' + n for n in (
                 'array', 'as_input', 'as_markers', 'as_menu', 'as_output', 'as_scrolling_menu',
@@ -2304,7 +2304,7 @@ end.''', 'simpos')
         # step 3i: every row from freshly generated class objects (kl0
         # census_of; test_step3i_census_order): 810 / 165 / 428 -> 757 /
         # 219 / 427.  70 rows move, all order effects (each checked alone
-        # on a new machine, psi/README.md "Step 3i"): 54 resign/1 and
+        # on a new machine, psi/readme/espc_steps_3g-3i.md "Step 3i"): 54 resign/1 and
         # resign_core/1 rows fail on the row's own empty program stack;
         # two locked/1 fail unlocked; pseudo_scsi shutdown/1 and three
         # remote_login_replier rows refuse; create_socket/9 fails (no
@@ -2342,7 +2342,7 @@ end.''', 'simpos')
         # handler_dead to its nil target (@121 `d2`, past the get_nil @120);
         # it now takes the other target @125 and raises (scsi_error
         # raise/5, not held).  The success was the c9 fault, not progress
-        # step 3j (psi/README.md "Step 3j"): 1,420 -> 1,466 rows: 46
+        # step 3j (psi/readme/boot_route.md "Step 3j"): 1,420 -> 1,466 rows: 46
         # inherited stand-in methods are new rows (as_program
         # entry_of_invoke/2 in 28 classes, all success; as_resource
         # assign/1, assigned/1 and resign/1 in 6, 6 success and 12
@@ -5293,7 +5293,7 @@ end.
         # top (INFERENCE, TM-225 p11: the selected window is the top of
         # the stack).  Until M7 every requester read the coordinator's one
         # keyboard stream, so after `create` the first key of `local` went
-        # to the older requester, already waiting in get/2 (README "Open").
+        # to the older requester, already waiting in get/2 (psi/readme/open.md "Open").
         # Keys typed while no window is selected go to the next one
         # selected (coordinator type_ahead/2, OURS).
         # Injections, OBSERVED: see test_win_m7_manip's header (F1b, F1,
@@ -5349,7 +5349,7 @@ end.
         #     box from `before`, window 2's block cursor off;
         #   - SHOW after HIDE: exactly `two` (the plan's pin: HIDE then
         #     SHOW restores the covered window's dots);
-        #   - kill window 2 while it lies under window 1 (README "Open"
+        #   - kill window 2 while it lies under window 1 (psi/readme/open.md "Open"
         #     until M7: its save area put stale dots over window 1): the
         #     frame of a run that never made window 2, with the same line
         #     typed into window 1;
@@ -5648,7 +5648,7 @@ end.
 
     def test_win_m7_popup_over_writer(self):
         # M7, a window that writes under an open pop-up or a sweep's
-        # outline (README "Open" until this test: the windows lifted for
+        # outline (psi/readme/open.md "Open" until this test: the windows lifted for
         # the write drew back their under-areas over the menu, and text
         # was drawn into the exclusive_or outline).  Window 2 (permission
         # out) echoes `local` while window 1 covers it (manip_events'
@@ -6507,7 +6507,7 @@ end."""
     def put_line(self, want, x1, y1, x2, y2, wd, op=0):
         # draw_line_in/7's line, op OP (0 set, 2 exclusive_or): a fill when level or upright, else
         # the device line (windev line/7, style all ones).  The PSI's geometry
-        # (psi/README.md "The PSI's line geometry", since 2026-11-26): an
+        # (psi/readme/window_m8-m11.md "The PSI's line geometry", since 2026-11-26): an
         # x-major line widens upward (the device's downward, so it is sent
         # Wd - 1 rows up), and a slanted line is sent from its second end
         # point, so the device's Bresenham rounds ties toward the first
@@ -6767,7 +6767,7 @@ end."""
         #     word (since 2026-11-26: the PSI's line geometry, the saved
         #     words' 1 = white, light_paint, the image origin (3, 8), the
         #     glyph bias and exclusive_or between areas, re-derived from
-        #     these images: psi/README.md "The PSI's line geometry");
+        #     these images: psi/readme/window_m8-m11.md "The PSI's line geometry");
         #   - kappa2 pdim.esp:579-606's order: a 61 x 64 window painted at
         #     (1, 1) before activate (light_paint), then activated: the shown
         #     inside holds the painted dots (cut to the cells that fit);
@@ -6970,7 +6970,7 @@ end."""
         #   - get_point_value/4 on a black and a white dot; set_point_value/4
         #     0 then 1 (TM-125 p17, PRINTED-INTERFACE: 0/1); since
         #     2026-11-26 the words and values are 1 = white (INFERENCE from
-        #     the held paragraph images, psi/README.md "The PSI's line
+        #     the held paragraph images, psi/readme/window_m8-m11.md "The PSI's line
         #     geometry");
         #   - paint/5: gog DISPPBMS.esp:116-118's filled triangle
         #     (draw_polygon/2, then `:paint(W, X+10, Y+10, fix, set)`) and

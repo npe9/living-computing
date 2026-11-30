@@ -195,7 +195,7 @@ the observed point is the first STOP / FAIL line.
   ccf_wait_raise     CCF 04 'wait' raises: STOP in the boot, 202f
   U3 third step (2026-11-28): c_on_true now STOPs at 20a4 (20a1's SC2F a
   immediate b0, 20a3 reads cell b0); every other append2 result above is
-  unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, README
+  unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, ref/pu/readme/u3.md
   "U3, third step"); the new injections, observed on it (append2
   unchanged by all but sc2_a_opd, whose boot residual gains A00):
   cnd_noalu_poison   STOP 19, 2440 (the resumed switch's COND POISON)
@@ -228,7 +228,7 @@ the observed point is the first STOP / FAIL line.
   deref_reg_undeclared  FAIL 19: A0 := nil, pimm.py no write
   U3d first step (2026-11-28): main() also runs the program 'stream'
   (STREAM_CELLS, compiled by the held PIMOS 3.6 compiler from
-  STREAM_SOURCE, re-made by ref/pu/u3d_compile.py; README "U3d, first
+  STREAM_SOURCE, re-made by ref/pu/u3d_compile.py; ref/pu/readme/u3d.md "U3d, first
   step"): go([1], A, B), 64 of 68 matched + 4 declared skips, 407 held
   words, 5 picks (4 compared), 2 suspends, 1 bind waking 2, answer A = B
   = [1] = pimm.py's.  Every append2 / suspend result above is unchanged
@@ -262,7 +262,7 @@ the observed point is the first STOP / FAIL line.
                      discriminated
   free_undeclared    FAIL 11 on stream (the given-back record's cell 0)
   U3d second step (2026-11-28): main() also runs four compiled programs
-  to pinned stops (README "U3d, second step"): slice (crr out in execute:
+  to pinned stops (ref/pu/readme/u3d.md "U3d, second step"): slice (crr out in execute:
   the slow path and goal switch 4c11, stop at cell 33), crr_proceed
   (crr out in proceed: stop at 219f, cell 10), twovar (a suspend on two
   variables: the suspension-stack push, 1c60-1c65 -> 1d20 -> 1d3a ->
@@ -287,7 +287,7 @@ the observed point is the first STOP / FAIL line.
   wide_em1_raise     twovar STOP 9 at 3334
   wide_em1_16        twovar MOVED: reads cell 11a4 for 1a4 (same stop)
                      (both SUPERSEDED, rassy step: covered by sc2_imm_6bit)
-  U3d third step (2026-11-28; README "U3d, third step"): the boot loads PIMM.PARAM's values
+  U3d third step (2026-11-28; ref/pu/readme/u3d.md "U3d, third step"): the boot loads PIMM.PARAM's values
   (PARAMS: placed by the CSP's csp_system_address_table, init_reg,
   area_address) and runs start's 2065 refills, 2070 BET and 208e GSET
   (4924 held words).  Cell 1a4 (f4p) is 3384's, so twovar's suspend runs
@@ -312,7 +312,7 @@ the observed point is the first STOP / FAIL line.
   Withdrawn by this step: the observations above for sc2_a_opd,
   adf2_none, adf2_pair, gset_ops_off, wide_em1_raise,
   wide_em1_16, wsel_d_off (now boot STOPs), shr_by_b (now caught) and
-  the others the README "U3d, third step" lists.
+  the others the ref/pu/readme/u3d.md "U3d, third step" lists.
   wrbf_low_w         twovar STOP 9 at 3335 (W06 never set); SUPERSEDED
                      (rassy step): covered by s1_imm_wrbf_off
   jmpf8_cndf3_off    prio STOP at 1d93
@@ -321,7 +321,7 @@ the observed point is the first STOP / FAIL line.
   16, on append2's first goal (APPEND16_PINNED: pick 2 reads only
   firmware-written state).  reseed_r14: MOVED (0 of 16, FAIL at 8);
   r13_harness: MOVED (16 of 16, pick residual R13).
-  U3d fourth step (2026-11-28; README "U3d, fourth step"), path (i):
+  U3d fourth step (2026-11-28; ref/pu/readme/u3d.md "U3d, fourth step"), path (i):
   collect_value's set-up form (setup.FORMS, OURS), CNDF d (pu.RULES
   ['cndd_tag5'], HELD-SOURCE rassy arm d) and setup.S_COL_ONE_UNBOUND
   (INFERENCE): twovar runs collect_value (matched, nothing written) and
@@ -341,7 +341,7 @@ the observed point is the first STOP / FAIL line.
   Re-diffed (changed only): c_on_true twovar FAIL 6 (wait_atom R04; was
   STOP 10), f_jump_raise twovar STOP 6 at 3971 (was 3978), ccf_bits
   append2 STOP 8 at 2267 (was 2250, CNDF d).
-  The rassy-decoding step (2026-11-28; README "The rassy-decoding step"):
+  The rassy-decoding step (2026-11-28; ref/pu/readme/rassy.md "The rassy-decoding step"):
   SC2F 8-c rotated immediates (pu.RULES['sc2_imm']; parameter cells at
   a0000000 + N, PU.param_base()), SC1F 5 with WRBF set the EM1
   immediate, CNDF e / f the tag's top bits, ALU shift_left_rotate, trcmd
@@ -611,7 +611,7 @@ STREAM_RESIDUAL_PINNED = [('suspend', ['A01']), ('suspend', []),
 STREAM_PROG_RESIDUAL_PINNED = ['R17', 'R18', 'R19', 'R1a', 'cell f2000000', 'cell f2000001', 'cell f2000002',
                                'cell f2000003', 'cell f3000000', 'cell f3000002']
 STREAM_PICK_RESIDUAL_PINNED = [[], [], []]
-# U3d second step, path (a) (README "U3d, second step"): both runs stop,
+# U3d second step, path (a) (ref/pu/readme/u3d.md "U3d, second step"): both runs stop,
 # pinned, before b(A) runs, so neither has an answer to compare.
 # 'slice': 15 enqueue_goals (the 5th's refill 3380 declared, 141 words),
 # then execute meets crr 2: its slow path (31 words) is compared as the
@@ -854,7 +854,7 @@ STREAM_LIST = [1]             # go([1], A, B): the input (OURS); A = B = [1]
 # 'slice': go(A) :- b(A), a x 15.  The compiler enqueues the fifteen a's
 # and executes b(A), so execute meets crr 2: 4cc0 makes it 0 and 4cc1's
 # CNDF 3 (2 - 3 negative) is tested by 4cc2's JMPF 8 (RULES['jmpf8_flag']
-# 'goto'): execute's slow path, through the goal switch 4c11 (README "U3d,
+# 'goto'): execute's slow path, through the goal switch 4c11 (ref/pu/readme/u3d.md "U3d,
 # second step").
 SLICE_SOURCE = """\
 :- module sl2.
@@ -2676,7 +2676,7 @@ def _prio_loop(mode):
     # EM3 / the old MDR2, as the GSET words) and JMPF 8 with CNDF 6 (lc_one,
     # as JMPF8_GOTO_CNDF's 2 / 3) admitted: both readings stop at 1da3, a
     # JMPF 1 multiway whose low bits' source is not known (1da1 masks the
-    # multiplier with YR = 15 first).  README "U3d, fourth step".
+    # multiplier with YR = 15 first).  ref/pu/readme/u3d.md "U3d, fourth step".
     PU.RULES.update(cnd1_carry=mode)
     PU.GSET_SHIFT_WORDS.update((0x1d9d, 0x1da0, 0x1da2))
     PU.JMPF8_GOTO_CNDF.add(0x6)
@@ -2852,7 +2852,7 @@ INJECT = {
     'cndd_off': lambda: PU.RULES.update(cndd_tag5=False),
     'cndf_f_true': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: True}),
     'cndf_f_false': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: False}),
-    # the rassy-decoding step (README "The rassy-decoding step")
+    # the rassy-decoding step (ref/pu/readme/rassy.md "The rassy-decoding step")
     'sc2_imm_6bit': lambda: PU.RULES.update(sc2_imm=None),
     's1_imm_wrbf_off': lambda: PU.RULES.update(s1_imm_wrbf=False),
     'cndf_ef_rassy_literal': lambda: PU.RULES.update(cndf_ef_upper='rassy'),

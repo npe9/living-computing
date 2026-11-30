@@ -667,7 +667,7 @@ its writer stays suspended, since its output has no pane to go to, and
 no notify window is offered for it, so `show` can never select a dead
 window.
 
-**A pop-up over a writing window** (README "Open" until now). `uncover/3`
+**A pop-up over a writing window** (psi/readme/open.md "Open" until now). `uncover/3`
 lifts an open pop-up first, when it overlaps the pane or a window being
 lifted (`menu_pane` `lift/1`, `lay/1`), and lays it back last. So output
 under a menu goes into the menu's save area: a temporary window "is never

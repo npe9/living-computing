@@ -554,7 +554,7 @@ RULES = {
     # JMPF bit 26 (codes b, c, e) makes a page-relative or relative jump
     # conditional; codes 3, 4, 6 jump unconditionally whatever CNDF holds,
     # and their CNDF only forms COND for a later word.  INFERRED from a
-    # measurement (ref/pu/README.md "Conditions"): the word after a JMPF
+    # measurement (ref/pu/readme/u1.md "Conditions"): the word after a JMPF
     # 3/4/6 word is zero or an explicit target in 47-83% of cases with or
     # without CNDF (image 2 and syspsi alike), after a b/c/e word in
     # 3-17%; all 23 self-jumping words of image 2 are c or e, 36 of 37 of
@@ -592,7 +592,7 @@ RULES = {
     # the words that load R03 (rassy's lc) this way carry EM2 13 beside
     # the one-cell list (3321, 3378) and 5 beside the two-cell list (332f,
     # 337b): 16 / 1 - 3 and 16 / 2 - 3, the refill's loop count for a
-    # 16-word chunk (README "First routine that would not run").
+    # 16-word chunk (ref/pu/readme/u1.md "First routine that would not run").
     'as1f3_em2': True,
     # SC2F b, the "wide" immediate (704 words of image 2; layout open in
     # mekbn): the 10 bits EM2:EM3, zero-extended.  INFERRED.  Static
@@ -781,7 +781,7 @@ RULES = {
     # 'cond zero', 'cond sign', 'cond same_tag', 'cond equal', 'cond
     # lc_one', read as CNDF 1..6: 2 (zero, RULES['cnd2_zero'], decided at
     # 204f-2052), 5 (eq, pu_smt) and 6 (the counted loops on lc,
-    # README "Conditions") fit it independently.  Executed at 4cc1 on a
+    # ref/pu/readme/u1.md "Conditions") fit it independently.  Executed at 4cc1 on a
     # STALE input, where nothing tests it (cjump_time 'prev'): NOT
     # discriminated.
     'cnd3_sign': True,
@@ -1233,7 +1233,7 @@ RULES = {
     'as1f3_mar_xr': True,
     # The rassy-decoding step (2026-11-28): rassy's own field printers run
     # (held pimmutil##rassy under psi/kl0.py, SIMPOS sends stubbed and
-    # convert_to_hex_atom/2 stood in; README "The rassy-decoding step").
+    # convert_to_hex_atom/2 stood in; ref/pu/readme/rassy.md "The rassy-decoding step").
     # SC2F 8 / 9 / a / b / c: the S2-bus immediate is assembled from 4-bit
     # pieces of the emit fields and rotated right by 8 x the top two bits
     # of one of them (sc2_imm_rassy below).  HELD-SOURCE: sc2f/8 arms 8-c

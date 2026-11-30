@@ -3185,7 +3185,7 @@ class Machine:
     def op_object(self, code, off, a, b, c, v):
         # step 3n: blt 0d, object/3 (kappa2 user_if/pb/som.esp:191-194
         # `object(Sheet,_,_)` compiles to `0d 00 01 02`, Sheet in A0;
-        # psi/README.md "Reattempted, still blocked").  INFERENCE: it
+        # psi/readme/espc_steps_3g-3i.md "Reattempted, still blocked").  INFERENCE: it
         # succeeds when A_A is an object (an instance or a class), fails
         # otherwise, as the other type tests (atom/1, integer/1) do.  What
         # the two outputs receive is NOT settled (every held source call
@@ -3943,7 +3943,7 @@ def census_of(m, classes, recipes=None, reverse=False):
     (pimfep_message_log dump_log/1 read the `log_table` that
     set_log_table/2 had set to an unbound variable; resign/1 and
     resign_core/1 popped a program that an earlier row's assign/1 had
-    pushed on the shared process's stack; psi/README.md "Step 3i").  REVERSE runs
+    pushed on the shared process's stack; psi/readme/espc_steps_3g-3i.md "Step 3i").  REVERSE runs
     the classes and each class's methods in the opposite order (the test
     of that independence, test_espc.py test_step3i_census_order)."""
     rows = []

@@ -45,7 +45,7 @@ argument order here is OURS, as the plan §4.1 says it would be):
                                                     (f822 word 6): rows from
                                                     draw_string's Y to the
                                                     glyph's top (2026-11-26,
-                                                    INFERENCE, psi/README.md
+                                                    INFERENCE, psi/readme/window_m8-m11.md
                                                     "The PSI's line geometry")
   :get_size(#bitmap_display, ^W, ^H)                1280 x 944
 

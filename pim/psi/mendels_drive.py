@@ -13,7 +13,7 @@ held code's menus offer.
 
 A drive starts where the scripted run stops (mendels.TOP_PICKS: the Top
 Menu's `bind`, then the graphic editor's `create`, the `create` menu open;
-psi/README.md "The graphic editor's create") and gives one ACTION at each
+psi/readme/mendels_title.md "The graphic editor's create") and gives one ACTION at each
 moment both sides are idle (mendels.PsiSide's source).  PIMOS is the tape's
 to its end, then sends nothing (mendels.replay lenient).  An ACTION:
 

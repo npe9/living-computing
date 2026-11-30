@@ -29,7 +29,7 @@ Observed 2026-11-26: PASS, 31 cases, 80 held microinstructions (44 in
 the 22 compared cases; the three *_marked_variable cases held out; 17
 in the four last-cell cases; 8 in the two allocator 3320 runs; 5 in the
 held call 615e; 6 in the refill with an HP; the step contract).
-Injections (INJECT below; observed in full in ref/pu/README.md):
+Injections (INJECT below; observed in full in ref/pu/readme/u1.md):
 tgif3_em1 FAILs write_nil only; w59_mdr1 put_variable and
 put_marked_variable; write_same_word set_/write_variable and their marked
 forms; opd_a_is_z set_/put_variable and their marked forms;
@@ -119,7 +119,7 @@ CASES = [
     ('put_marked_variable', (4, 11, 0), {}, ()),
     # The pop of the LAST free cell: the exhaustion test must fire and the
     # routine go on to the refill (3378 for the one-cell list, 337d for the
-    # two-cell list), which is not run (README "First routine that would
+    # two-cell list), which is not run (ref/pu/readme/u1.md "First routine that would
     # not run").  These cases pass when the run stops inside 3365-337f.
     ('set_variable', (2, 9, 0), {}, ('exhaust',)),
     ('put_variable', (3, 8, 0), {}, ('exhaust',)),

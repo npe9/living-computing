@@ -231,7 +231,7 @@ class Held(unittest.TestCase):
         self.assertEqual(len(t.dynamic), 19)
 
     def test_cell_numbering(self):
-        """psi/README.md "Cell numbering": with tables spanning
+        """psi/readme/loader.md "Cell numbering": with tables spanning
         mask+1 + 2*keys + 2 cells, every predicate's first cell is numbered
         its header's offset and every local call (pmi 60/61/62, target
         cell + 2 + signed 16 bits) lands on a predicate's code."""

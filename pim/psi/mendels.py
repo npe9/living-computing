@@ -29,7 +29,7 @@ Name "mendel##mendel_esp_device", "mendel##mendel_loader",
 "mendel##esp_utility" (package.kl1:105-117, 124-133; main.kl1:24-36):
 PIMOS sends the FEP 601 with that name, and the PSI's held
 pimfep##pimos_string_io_invoker makes an instance of the class it names
-(psi/README.md "The string-I/O recipe").  Each class is an heir of
+(psi/readme/espc_steps_3f.md "The string-I/O recipe").  Each class is an heir of
 pimfep##as_pimos_string_io_device (esp_device.esp:7-8, loader.esp:7-8,
 esp_util.esp:7-8) and answers io(Code, String) by its :io/4.  The bridge
 (psi/fep_bridge.py's, OURS) carries 601 and every later message to such

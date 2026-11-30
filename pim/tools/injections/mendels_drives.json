@@ -1,5 +1,5 @@
 {
- "about": "psi/test_mendels_drive.py's head, psi/test_espc.py NotIncrementAtomic and psi/README.md \"The create step's drives\": not/1, increment/2, decrement/2, atomic/1 in espc and kl0; retrieve_item/3 (as_menu.esp), get_mouse_dot_position/3 (pmacs_window.esp) and `$` in an atom (esp_reader.py); re-run by tools/inject_run.py",
+ "about": "psi/test_mendels_drive.py's head, psi/test_espc.py NotIncrementAtomic and psi/readme/mendels_drives.md \"The create step's drives\": not/1, increment/2, decrement/2, atomic/1 in espc and kl0; retrieve_item/3 (as_menu.esp), get_mouse_dot_position/3 (pmacs_window.esp) and `$` in an atom (esp_reader.py); re-run by tools/inject_run.py",
  "tests": [
   "psi/test_mendels_drive.py",
   "psi/test_espc.py::NotIncrementAtomic,test_kappa2,test_fep_census",

@@ -735,7 +735,7 @@ applied as proposed unless the note says otherwise.
 
 ## §7 Step 3f's INTERPOLATED and OURS parts, re-checked (2026-11-25)
 
-Step 3f (`../../psi/README.md`, the "Step 3f" sections) added kl0's
+Step 3f (`../../psi/readme/espc_steps_3f.md`, the "Step 3f" sections) added kl0's
 library and symbolizer models, 17 `pmacs_window` methods and the
 census recipes. Each was labelled INTERPOLATED or OURS from cited
 pages and lines. Step 3g re-read the citations in the table below
@@ -984,7 +984,7 @@ added to §6.1 step 4: after replying, the local fails. Its caller
 
 Every page and line cited by the step 3j stand-ins was re-read in this step. That covers `psi/standin/process.esp`,
 `boot_process.esp`, `context.esp`, `as_program.esp` and `as_resource.esp`, the dispatcher in `kl0.py`, and the basis
-table of `psi/README.md` "Step 3j", checked against these tables citation by citation.
+table of `psi/readme/boot_route.md` "Step 3j", checked against these tables citation by citation.
 Page images were read where a PDF has no usable text layer (`pdftoppm -r 150`). TR-044, TM-444 and TM-388 were also
 OCR'd with tesseract so they could be searched. Held cells were re-listed with `psi/librarian.py class X --listing`,
 and held pool strings with `asm/ptfread.py <pkg> --strings`.
@@ -1069,7 +1069,7 @@ Step 3l works under the owner's rule of 2026-11-25, "It's okay to infer what you
 INFERENCE the step makes, with its basis, and the OURS choices beside them. Each is also labelled where it is made
 (the file named). Held cells were read with `psi/fepread/ptfread.py` and `psi/librarian.py class X --listing`; held
 source by path and line; page images with `pdftoppm -r 150`. The tests are `psi/test_espc.py` `test_step3l_b5`,
-`test_step3l_b7` and `test_step3l_b6_b8`. The census effect is in `psi/README.md` "Step 3l".
+`test_step3l_b7` and `test_step3l_b6_b8`. The census effect is in `psi/readme/boot_route.md` "Step 3l".
 
 ### §11.1 INFERENCE
 
@@ -1126,7 +1126,7 @@ KNOWN from held source, not inference: a compound term `f(a, b)` is the vector `
 
 Step 3m works under the same rule as §11. Held cells were read with `psi/fepread/ptfread.py` (pimfep, paragraph),
 and held source by path and line. The tests are `psi/test_espc.py` `test_step3m_keyboard` and
-`test_step3m_local_login`, and the `psi/test_kl0.py` row tests. The census effect is in `psi/README.md`
+`test_step3m_local_login`, and the `psi/test_kl0.py` row tests. The census effect is in `psi/readme/boot_route.md`
 "Step 3m". The path is in `boot_route.md` §4.5 and §6.
 
 ### §12.1 INFERENCE (and INTERPOLATED behaviour)
@@ -1183,7 +1183,7 @@ Step 3n works under the same rule as §11 and §12. Held cells were read with `p
 pimscsi, paragraph), held source by path and line. The tests are `psi/test_fep_bridge.py` (the assembler against
 `ref/pimm/fep.py`, a scripted PSI run, the live run's tape, and an opt-in live run) and the `psi/test_kl0.py` row
 tests (`Step3nRows`) and `psi/test_espc.py` (`test_step3n_exterminate`, `test_step3n_monogyny_list_index`).
-The path is in `boot_route.md` §4.6 and §6.5; the census effect is in `psi/README.md` "Step 3n".
+The path is in `boot_route.md` §4.6 and §6.5; the census effect is in `psi/readme/boot_route.md` "Step 3n".
 
 ### §13.1 INFERENCE (and INTERPOLATED behaviour)
 
