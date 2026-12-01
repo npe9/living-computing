@@ -45,6 +45,43 @@ Step 3o (2026-11-26), for the debugger's goals (standin/debugger.esp):
     the term form OURS);
   - read_goal(K, text) -> (term, [(name, Var), ...]): one goal ended by
     `.`, with its named variables in the order they first appear (OURS).
+
+MENDELS's operator pool (2026-11-30, handoff pim-2026-11-30b item 2):
+read_terms(K, text, pool) with POOL a list of (Op, Type, Priority), as a
+standard_input_file's operator pool holds them (standin/operator_pool.esp,
+kl0.py input_terms), reads with those operators.  The held tables are
+MENDELS's own (HELD-SOURCE): mdl_ckutil.esp:230-288 set_mdl_operator/1,
+57 operators, which mdl_check.esp:65-67 ck_gett/4 adds to the .mdl file's
+pool before `:gett(File, MDL, [], CVI)`, and mdl_input.esp:50-62 set_op/1,
+which takes those, removes object, dec, body, junk, meth and adds them
+again as fx 1180 / fy 1120 (54 operators) before read/3's gett/4 (the one
+seed 75 reaches, phase.esp:67-75).  With a pool:
+  - the operators are prefix (fx, fy), infix (xfx, xfy, yfx) and postfix
+    (xf, yf), one name may hold one of each (`;` xfy and xf; `body`,
+    `meth`, `junk` xfx and fx; `-` yfx and fx); the pool's entry wins over
+    INFIX's for the same name and kind;
+  - symbol-character atoms (`-->`, `=\\=`, `/`, ...) and the solo `;`, `!`
+    are tokens; `|` is an infix operator outside a list's tail;
+  - `-N` right after an operand is the infix `-` and N (INFERENCE: the
+    Edinburgh rule; no held text has `a-1`);
+  - an operator name read as an atom has the priority of its highest
+    definition (OURS, close to ISO's), so `ports([]); body` reads `;` as
+    postfix: `body` (1180) cannot be the right operand of `;` (1120);
+  - the parse is the standard operator-precedence one, with backtracking
+    between infix and postfix and between a prefix operator and an atom
+    (OURS; INFERENCE that SIMPOS's reader parsed as DEC-10 Prolog's).
+  The term shapes are KNOWN from held source: mdl_ckutil.esp:39-61
+  mdl_to_division/3 takes `{Op, L, R}` for an infix and `{Op, A}` for a
+  prefix term (`{object, {dec, Dv, _}}`, `{body, _, {meth, _}}`), and
+  mdl_input.esp:121-180 set_data/4 takes object(';'({_,OM,IP,OP},Tail)),
+  dec(Dec), ';'(fmethods(F),Tail), body(SubObj) under set_op/1's pool:
+  what the three held mendels/example*.mdl read to with each pool
+  (test_mendels_drive.py test_mdl_held_read).  The pool's default (before set_mdl_operator/1) is
+  empty here (OURS): SIMPOS's default is not held; INFERENCE that it was
+  not empty: mdl_ckutil.esp:290-294 add_operator/4 falls back to
+  remove_operator then add_operator.
+Without a pool (the login files, the debugger, standard_io_buffer)
+nothing changes.
 """
 import re
 
@@ -180,15 +217,154 @@ class Reader:
         raise ValueError('reader: unexpected %r' % (v,))
 
 
-def read_terms(K, text):
-    toks, out, i = tokens(text), [], 0
+# -- with an operator pool (module doc, MENDELS's operator pool) ------------
+
+TOKEN_OPS = re.compile(r'''
+   (?P<ws>\s+|%[^\n]*)
+ | (?P<str>"(?:[^"]|"")*")
+ | (?P<qatom>'(?:[^']|'')*')
+ | (?P<num>-?\d+)
+ | (?P<var>[A-Z_][A-Za-z0-9_]*)
+ | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
+ | (?P<end>\.(?=\s|$))
+ | (?P<sym>[-+*/\\^<>=~:.?@\#&$]+|[;!])
+ | (?P<punct>[()\[\]{},|])
+''', re.X)
+
+PREFIX_TYPES, INFIX_TYPES, POSTFIX_TYPES = ('fx', 'fy'), ('xfx', 'xfy', 'yfx'), ('xf', 'yf')
+
+
+def tokens_ops(text):
+    """tokens of TEXT read with an operator pool: symbol-character atoms
+    are tokens, and `-N` after an operand is `-` and N (module doc)"""
+    i, out = 0, []
+    while i < len(text):
+        mt = TOKEN_OPS.match(text, i)
+        if not mt:
+            raise ValueError('reader: cannot read %r at %d' % (text[i:i + 20], i))
+        i = mt.end()
+        k = mt.lastgroup
+        if k == 'ws':
+            continue
+        v = mt.group(k)
+        if (k == 'num' and v.startswith('-') and out
+                and (out[-1][0] in ('atom', 'qatom', 'var', 'num', 'str')
+                     or out[-1][1] in (')', ']', '}'))):
+            out.append(('sym', '-'))
+            v = v[1:]
+        out.append((k, v))
+    return out
+
+
+def op_table(pool):
+    """{name: {'prefix'|'infix'|'postfix': (priority, type)}} of POOL
+    [(Op, Type, Priority), ...], newest first, over INFIX (module doc)"""
+    ops = {}
+    for name, (p, typ) in INFIX.items():
+        ops.setdefault(name, {})['infix'] = (p, typ)
+    seen = set()
+    for name, typ, p in pool:
+        kind = ('prefix' if typ in PREFIX_TYPES else 'infix' if typ in INFIX_TYPES
+                else 'postfix' if typ in POSTFIX_TYPES else None)
+        if kind is None:
+            raise ValueError('reader: operator %r of type %r' % (name, typ))
+        if (name, kind) in seen:
+            continue
+        seen.add((name, kind))
+        ops.setdefault(name, {})[kind] = (p, typ)
+    return ops
+
+
+class OpReader(Reader):
+    """The reader with an operator table (module doc): the standard
+    operator-precedence parse, OURS"""
+    START = ('num', 'str', 'qatom', 'var', 'atom', 'sym')
+
+    def __init__(self, K, toks, ops):
+        Reader.__init__(self, K, toks)
+        self.ops = ops
+
+    def op(self, tok, kind):
+        k, v = tok
+        if k not in ('atom', 'sym', 'punct'):
+            return None
+        return self.ops.get(v, {}).get(kind)
+
+    def term(self, maxp):
+        return self.parse(maxp)[0]
+
+    def parse(self, maxp):
+        left, lp = self.primary_p(maxp)
+        while True:
+            tok = self.peek()
+            inf, post = self.op(tok, 'infix'), self.op(tok, 'postfix')
+            done = False
+            if inf is not None:
+                p, typ = inf
+                lmax = p if typ[0] == 'y' else p - 1
+                rmax = p if typ[-1] == 'y' else p - 1
+                if p <= maxp and lp <= lmax:
+                    save = self.i
+                    self.take()
+                    try:
+                        right = self.parse(rmax)[0]
+                        left, lp, done = self.K.Vec([self.K.Atom(tok[1]), left, right]), p, True
+                    except ValueError:
+                        self.i = save
+            if not done and post is not None:
+                p, typ = post
+                lmax = p if typ[0] == 'y' else p - 1
+                if p <= maxp and lp <= lmax:
+                    self.take()
+                    left, lp, done = self.K.Vec([self.K.Atom(tok[1]), left]), p, True
+            if not done:
+                return left, lp
+
+    def can_start(self, tok):
+        k, v = tok
+        return k in self.START or v in ('(', '[', '{')
+
+    def primary_p(self, maxp):
+        K = self.K
+        k, v = self.peek()
+        if k in ('atom', 'sym') and v in self.ops:
+            defs = self.ops[v]
+            nxt = self.t[self.i + 1] if self.i + 1 < len(self.t) else ('eof', None)
+            if k == 'atom' and nxt[1] == '(':
+                return Reader.primary(self), 0
+            pre = defs.get('prefix')
+            if pre is not None and pre[0] <= maxp and self.can_start(nxt):
+                p, typ = pre
+                save = self.i
+                self.take()
+                try:
+                    arg = self.parse(p if typ == 'fy' else p - 1)[0]
+                    return K.Vec([K.Atom(v), arg]), p
+                except ValueError:
+                    self.i = save
+            # the operator as an atom: its highest priority (module doc)
+            ap = max(d[0] for d in defs.values())
+            if ap > maxp:
+                raise ValueError('reader: operator %r as an atom where %d is the most' % (v, maxp))
+            self.take()
+            return K.Atom(v), ap
+        if k == 'sym':
+            self.take()
+            return K.Atom(v), 0
+        return Reader.primary(self), 0
+
+
+def read_terms(K, text, pool=None):
+    """POOL: None, or [(Op, Type, Priority), ...] (module doc)"""
+    ops = None if pool is None else op_table(pool)
+    toks, out, i = (tokens(text) if ops is None else tokens_ops(text)), [], 0
     while i < len(toks):
         j = i
         while j < len(toks) and toks[j][0] != 'end':
             j += 1
         if j == len(toks):
             raise ValueError('reader: a clause without its end')
-        r = Reader(K, toks[i:j])
+        r = Reader(K, toks[i:j]) if ops is None else OpReader(K, toks[i:j], ops)
         t = r.term(1200)
         if r.i != len(r.t):
             raise ValueError('reader: trailing %r' % (r.t[r.i:],))

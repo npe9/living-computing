@@ -71,9 +71,11 @@ attribute operators := 0;
 % subsystems/window.md §3 lists set/get_parsing_operator/2 among
 % standard_input_file's methods; body OURS, as standard_io_buffer's): the
 % file's operator pool, made empty the first time (operator_pool.esp).
-% The reader of gett/2 (kl0.py input_gett, psi/esp_reader.py) does not
-% consult it: a term that needs an added operator is refused there,
-% loudly.
+% Since MENDELS's operator pool (2026-11-30) the reader of gett/2 (kl0.py
+% input_terms/input_pool, psi/esp_reader.py) reads with the pool's
+% operators once one was asked for (the tables HELD-SOURCE, MENDELS
+% mdl_ckutil.esp:230-288, mdl_input.esp:50-62; the parse OURS); a file
+% with no pool reads as before.
 % LABEL: OURS (the selector USAGE; the pool OURS)
 :get_parsing_operator(In, P) :- In!operators \== 0, !, P = In!operators;
 :get_parsing_operator(In, P) :- :create(#operator_pool, P), In!operators := P;

@@ -452,3 +452,73 @@ census and StringIdentity, test_esp_census.py):
 (9 of 9 caught; the tree byte-identical after, `git status` clean.)
 
 <!-- end verbatim -->
+
+**MENDELS's operator pool (2026-11-30).** Handoff pim-2026-11-30b item
+2: standard_input_file gett reads with the file's operator pool.
+
+- The pool: kl0.py input_pool hands the reader the entries of the file's
+  pool (standin/operator_pool.esp, newest first) once
+  get_parsing_operator/2 made one; psi/esp_reader.py read_terms(K, text,
+  pool) reads with them (OpReader: prefix fx/fy, infix xfx/xfy/yfx,
+  postfix xf/yf, one name holding several; symbol-character atoms; `-N`
+  after an operand is the infix `-`, INFERENCE; an operator read as an
+  atom has its highest priority, OURS; the parse the standard
+  operator-precedence one with backtracking, OURS).  Without a pool
+  nothing changes (the login files, the debugger, standard_io_buffer).
+- The tables HELD-SOURCE, MENDELS's own: mdl_ckutil.esp:230-288
+  set_mdl_operator/1 (57 operators, `;` both xfy and xf) and
+  mdl_input.esp:50-62 set_op/1 (those, with object/dec/body/junk/meth
+  replaced by fx 1180 / fy 1120: 54).  Seed 75 reaches set_op/1's:
+  phase.esp:67-75 expand_mdl/0 is write_mdl, `:set(#mdl_input)` (read/3:
+  gett/4 on the .mdl), `:expand_mdl(#expand_mdl)`.  (The stop was
+  described above as mdl_check's read; it is mdl_input's, which sends
+  mdl_check's set_mdl_operator/1 first.)
+- The term shapes KNOWN from held source: mdl_ckutil.esp:39-61
+  mdl_to_division/3 (`{object,{dec,Dv,_}}`, `{body,_,{meth,_}}`) under the
+  first pool, mdl_input.esp:121-180 set_data/4 (`object(';'({_,OM,IP,OP},
+  Tail))`, `dec(Dec)`, `';'(fmethods(F),Tail)`, `body(SubObj)`) under the
+  second; the three held example*.mdl and the empty net's .mdl read to
+  them (test_mendels_drive.py test_mdl_held_read, MDL_READ,
+  MDL_INPUT_READ).
+- The default pool stays empty (OURS): no held SIMPOS body gives it and
+  the ESP manual's system-operator table is not on disk here.  INFERENCE
+  that SIMPOS's was not empty: mdl_ckutil.esp:290-294 add_operator/4 falls
+  back to remove_operator then add_operator.
+- Open: standard_io_buffer gett/2 does not consult its pool (extern.esp
+  :99-102 adds `!`, `?`, `$` there; consulting it would move the pinned
+  `gett/2 failed on 'in!'` stops: an owner decision); a syntax error with
+  a pool still refuses loudly (mdl_check.esp ck_gett/4's second clause
+  suggests gett/4 fails there: an owner decision).
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.
+
+Stop now (test_mendels_drive.py MDL_STOP, seed 75 shrunk, 3 actions):
+gett/4 reads the .mdl with set_op/1's pool (test_mdl checks the pool),
+set_data/4 takes it, and MENDELS stops at `no method: class
+mendel##expand_mdl:expand_mdl/1 is not in the class`: espc refuses
+expand_mdl/1, which calls sub_obj/9 -> subObj/10 -> mk_pipe_meth/5
+(expand_mdl.esp:291-296, a backquoted `(Name/_)` in a head, `N+1` as an
+argument: "cannot put a void").
+
+Ranked gaps (census, `mendels_drive.py census 1 100 8 --shrink`, after
+the above): one loud stop, expand_mdl/1 refused by espc (1 seed, 75).
+The other 99 as before: piping/2's read (46), system_io in bind (15),
+bind's read (12), e_i_w_controler (8), phase_window (5), mendel_main (3),
+gett/2 failing on OURS names (`in!`, `out?`: 6), one each elsewhere.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_operator_pool.json`; test_mendels_drive.py,
+test_mendels's package and adapter_off):
+
+| injection | failed |
+|---|---|
+| pool_ignored | test_mdl |
+| postfix_dropped | test_mdl_held_read, test_reader_operators |
+| xfy_read_as_yfx | test_mdl, test_mdl_held_read, test_reader_operators |
+| priorities_ignored | test_mdl, test_mdl_held_read, test_reader_operators |
+| oldest_entry_wins | test_reader_operators |
+| minus_digits_always_a_number | test_reader_operators |
+| pool_applied_without_pool | test_mdl_no_pool_still_loud |
+
+(7 of 7 caught; the tree byte-identical after.)

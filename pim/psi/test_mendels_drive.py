@@ -42,10 +42,12 @@ is a stop the drives found, kept so that a change that moves it shows
     third item): object_mdl.esp write_mdl/1 (`FreeMethL == []` compiled
     since 2026-11-30) writes TEMP>$current.mdl through cpro_sys.esp
     tell/2 and the standard_output_file stand-in (putl/2, putb/3, putc/2,
-    putt/2; MDL_FILES), then mdl_check reads it back: past
+    putt/2; MDL_FILES), then mdl_input.esp read/3 reads it back: past
     standard_input_file get_parsing_operator/2 (stood in 2026-11-30, OURS)
-    and mdl_ckutil.esp set_mdl_operator/1's operator pool to gett/4,
-    whose reader (psi/esp_reader.py) has no `;` and refuses, loudly;
+    and set_op/1's operator pool (mdl_ckutil.esp set_mdl_operator/1, five
+    replaced) to gett/4, which reads it with that pool (psi/esp_reader.py,
+    MENDELS's operator pool, 2026-11-30); set_data/4 takes the term, and
+    MENDELS stops at expand_mdl, whose expand_mdl/1 espc refuses;
   - BAD_NAME, a state named `out?` (OURS name): gett/2 FAILS on it
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
@@ -66,7 +68,10 @@ versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
 putt/2 text against the held example*.med files (KNOWN-PLAINTEXT, the
 files MENDELS's own save_file/7 wrote); retrieve_item/3 (as_menu.esp) on the extern port window's
 class directly; gett/2 failing on unreadable text while the login files'
-reader (standard_input_file gett/2) still refuses it loudly.
+reader (standard_input_file gett/2) still refuses it loudly; the reader
+with an operator pool (test_mdl_held_read: the held example*.mdl read with
+both held pools to the shapes mdl_to_division/3 and set_data/4 take;
+test_reader_operators; test_mdl_no_pool_still_loud).
 
 Seeded generated drives: the same seed gives the same actions
 (random.Random; generated() makes no `move`, so the seeds are those of
@@ -112,9 +117,23 @@ GARNET_FRAME = ('dad5b9c38b135a8dd75d7495641b8fb0c4cfddd06aab8b48b8ca51be293ae9f
 # empty net: no methods, one junk string, no subports, no slots)
 GARNET_FILES = [('>sys>user>MENDELuser>TEMP>$current.med.1', 28, '[],[""],[],[].')]
 MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
-# since standard_input_file get_parsing_operator/2 (2026-11-30, OURS stand-in)
-# the read itself: psi/esp_reader.py has no `;` (mdl_ckutil.esp's operators)
-MDL_STOP = "simpos: standard_input_file: reader: cannot read ';\\n\\ndec\\n        fmeth' at 28"
+# phase.esp:67-75 expand_mdl/0: write_mdl, then `:set(#mdl_input)` reads
+# the .mdl back (mdl_input.esp read/3: set_op/1, mdl_check's
+# set_mdl_operator/1 and five operators replaced, then gett/4), then
+# `:expand_mdl(#expand_mdl)`.  Since the reader consults the file's
+# operator pool (2026-11-30, MENDELS's operator pool, HELD-SOURCE tables)
+# gett/4 reads the .mdl, set_data/4 takes it, and MENDELS stops at
+# expand_mdl, whose expand_mdl/1 espc refuses (it calls mk_pipe_meth/5,
+# expand_mdl.esp:291-296: "cannot put a void").  Before: "simpos:
+# standard_input_file: reader: cannot read ';\n\ndec\n        fmeth' at 28"
+# (psi/esp_reader.py had no `;`)
+MDL_STOP = 'no method: class mendel##expand_mdl:expand_mdl/1 is not in the class'
+# the operators of set_mdl_operator/1 (mdl_ckutil.esp:230-288), `;` both
+# xfy and xf, and of mdl_input.esp:50-62 set_op/1 (those 57, less the 8
+# entries of object, dec, body, junk and meth, plus their 5): what the
+# pool holds at gett/4 (test_mdl, OBSERVED)
+MDL_POOL_SIZE = 57
+MDL_INPUT_POOL_SIZE = 54
 # the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
 # layout is the held example*.mdl files' (MDL_HELD_SEPARATORS); its junk
 # section, junk [""], is the held example3.mdl's (MDL_HELD_JUNK) since two
@@ -164,6 +183,65 @@ def written(m):
     return sorted(outs)
 
 
+def held_mdl_pool():
+    """[(Op, Type, Priority), ...] of the held mdl_ckutil.esp
+    set_mdl_operator/1 (:230-288, HELD-SOURCE), newest first as the pool
+    keeps them: read from the archive's text, not retyped"""
+    import re
+    src = mendels.esp_sources()['mdl_ckutil.esp']
+    body = src[src.index('set_mdl_operator(StdObject) :-'):src.index('add_operator(Pool,Operator,')]
+    pool = [(m.group(1), m.group(2), int(m.group(3))) for m in
+            re.finditer(r"add_operator\(Pool,\( '(.*?)'\s*\),\s*(\w+)\s*,\s*(\d+)\)", body)]
+    return pool[::-1]
+
+
+def held_mdl_input_pool():
+    """the pool mdl_input.esp:50-62 set_op/1 leaves (HELD-SOURCE): that of
+    held_mdl_pool() with every entry of the five removed names gone and
+    their five add_operator/4 added, newest first"""
+    import re
+    src = mendels.esp_sources()['mdl_input.esp']
+    body = src[src.index('set_op(Obj) :-'):src.index('clear(Class) :-')]
+    gone = re.findall(r':remove_operator\(Pool,(\w+)\)', body)
+    added = [(m.group(1), m.group(2), int(m.group(3))) for m in
+             re.finditer(r':add_operator\(Pool,(\w+),(\w+),(\d+)\)', body)]
+    return added[::-1] + [e for e in held_mdl_pool() if e[0] not in gone]
+
+
+# the held mendels/example*.mdl and MDL_TEXT read with that pool (OBSERVED
+# 2026-11-30): the shapes mdl_ckutil.esp:39-61 mdl_to_division/3 takes,
+# {object, {dec, Head, {body, Dec, ...}}}, `;` postfix before each division
+MDL_READ = {
+    'mendels/example1.mdl':
+        '{object,{dec,{;,{example1,[],[],[]}},{body,{;,{fmethods,[]},{;,{states,[s0],[s0]},'
+        '{;,{slots,[]},{;,{ports,[]}}}}},{meth,{junk,{;,{:-,{method,t1,[s0],[s0],[],[],[],[],exp},'
+        '{|,true,true}},{;,{:-,{method,t2,[s0],[s0],[],[],[],[],nor},{|,true,true}}}},end}}}}}',
+    'mendels/example3.mdl':
+        '{object,{dec,{;,{example3,[mid],[],[]}},{body,{;,{fmethods,[mid]},{;,{states,[],[]},'
+        '{;,{slots,[]},{;,{ports,[]}}}}},{meth,{;,{example2,[{/,mid,t1}],[],[]},'
+        '{;,{example2,[{/,mid,t1}],[],[]}}},{junk,end}}}}}',
+    'MDL_TEXT':
+        '{object,{dec,{;,{$current,[],[],[]}},{body,{;,{fmethods,[]},{;,{states,[],[]},'
+        '{;,{slots,[]},{;,{ports,[]}}}}},{meth,{junk,end}}}}}',
+}
+# the same read with mdl_input's pool (OBSERVED 2026-11-30): the shapes
+# mdl_input.esp:121-180 set_data/4 takes, object(';'({_,OM,IP,OP},Tail)),
+# dec(Dec), ';'(fmethods(F),Tail), ';'({ports,L},Tail), body(SubObj)
+MDL_INPUT_READ = {
+    'mendels/example1.mdl':
+        '{object,{;,{example1,[],[],[]},{dec,{;,{fmethods,[]},{;,{states,[s0],[s0]},{;,{slots,[]},'
+        '{;,{ports,[]},{body,{meth,{;,{:-,{method,t1,[s0],[s0],[],[],[],[],exp},{|,true,true}},'
+        '{;,{:-,{method,t2,[s0],[s0],[],[],[],[],nor},{|,true,true}},{junk,end}}}}}}}}}}}}',
+    'mendels/example3.mdl':
+        '{object,{;,{example3,[mid],[],[]},{dec,{;,{fmethods,[mid]},{;,{states,[],[]},{;,{slots,[]},'
+        '{;,{ports,[]},{body,{;,{example2,[{/,mid,t1}],[],[]},{;,{example2,[{/,mid,t1}],[],[]},'
+        '{meth,{junk,end}}}}}}}}}}}}',
+    'MDL_TEXT':
+        '{object,{;,{$current,[],[],[]},{dec,{;,{fmethods,[]},{;,{states,[],[]},{;,{slots,[]},'
+        '{;,{ports,[]},{body,{meth,{junk,end}}}}}}}}}}',
+}
+
+
 class Drives(unittest.TestCase):
     def test_net(self):
         sig, given, psi = D.run(D.NET)
@@ -200,9 +278,23 @@ class Drives(unittest.TestCase):
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), GARNET_FRAME)
 
     def test_mdl(self):
-        sig, given, psi = D.run(MDL)
+        pools = []
+        orig = K.Machine.input_pool
+
+        def spy(m, inp):
+            r = orig(m, inp)
+            pools.append(r)
+            return r
+        K.Machine.input_pool = spy
+        try:
+            sig, given, psi = D.run(MDL)
+        finally:
+            K.Machine.input_pool = orig
         self.assertEqual((sig, given), (MDL_STOP, 3))
         self.assertEqual(written(psi.m), MDL_FILES)
+        # the .mdl was read once with a pool, mdl_input set_op/1's
+        self.assertEqual([p for p in pools if p is not None], [held_mdl_input_pool()])
+        self.assertEqual(len(pools[-1]), MDL_INPUT_POOL_SIZE)
 
     def test_bad_name(self):
         self.assertEqual(D.run(BAD_NAME)[:2], (BAD_NAME_STOP, 2))
@@ -469,6 +561,70 @@ class StandIns(unittest.TestCase):
         import esp_reader
         with self.assertRaises(ValueError):
             esp_reader.read_terms(K, 'out?')
+
+    def test_mdl_held_read(self):
+        # the held example*.mdl (KNOWN-PLAINTEXT, write_mdl/3's own files)
+        # and MDL_TEXT read with set_mdl_operator/1's pool (HELD-SOURCE) to
+        # the shapes mdl_to_division/3 takes (psi/esp_reader.py module doc)
+        import esp_reader
+        import ifs_sweep
+        files = ifs_sweep.archive(mendels.ARCHIVE)
+        pool = held_mdl_pool()
+        self.assertEqual(len(pool), MDL_POOL_SIZE)
+        texts = dict((n, files[n].decode('euc-jp')) for n in MDL_READ if n in files)
+        texts['MDL_TEXT'] = MDL_TEXT
+        self.assertEqual(sorted(texts), sorted(MDL_READ))
+        for n, text in sorted(texts.items()):
+            (t,) = esp_reader.read_terms(K, text, pool)
+            self.assertEqual(repr(t), MDL_READ[n], n)
+        # example2.mdl is example1.mdl with its name, [t1] and the two
+        # methods swapped
+        (t,) = esp_reader.read_terms(K, files['mendels/example2.mdl'].decode('euc-jp'), pool)
+        self.assertIn('{object,{dec,{;,{example2,[t1],[],[]}}', repr(t))
+        self.assertIn('{meth,{junk,{;,{:-,{method,t2,', repr(t))
+        # and with mdl_input set_op/1's pool, as read/3 reads it
+        pool = held_mdl_input_pool()
+        self.assertEqual(len(pool), MDL_INPUT_POOL_SIZE)
+        for n, text in sorted(texts.items()):
+            (t,) = esp_reader.read_terms(K, text, pool)
+            self.assertEqual(repr(t), MDL_INPUT_READ[n], n)
+
+    def test_mdl_no_pool_still_loud(self):
+        # without a pool (the login files, standard_io_buffer) the reader
+        # is the one before: the .mdl's `;` refused
+        import esp_reader
+        with self.assertRaises(ValueError):
+            esp_reader.read_terms(K, MDL_TEXT)
+        # and step 3o's prefix `:` and `#` read as before (a pool's reader
+        # has no such prefixes unless the pool holds them)
+        self.assertEqual(repr(esp_reader.read_terms(K, ':f(a). #c.')), '[{:,{f,a}}, {#,c}]')
+
+    def test_reader_operators(self):
+        # the operator-precedence parse with a pool (OURS, esp_reader.py
+        # module doc): yfx to the left, xfy to the right, priorities,
+        # `-N` after an operand an infix minus, prefix or atom, postfix
+        import esp_reader
+        pool = held_mdl_pool()
+
+        def rd(text):
+            (t,) = esp_reader.read_terms(K, text, pool)
+            return repr(t)
+        self.assertEqual(rd('a-b-c.'), '{-,{-,a,b},c}')
+        self.assertEqual(rd('a-1.'), '{-,a,1}')
+        self.assertEqual(rd('f(-1).'), '{f,-1}')
+        self.assertEqual(rd('a->b->c.'), '{->,a,{->,b,c}}')
+        self.assertEqual(rd('a+b*c.'), '{+,a,{*,b,c}}')
+        self.assertEqual(rd('x=a:-b,c.'), '{:-,{=,x,a},{,,b,c}}')
+        self.assertEqual(rd('f(-,a).'), '{f,-,a}')
+        self.assertEqual(rd('- a.'), '{-,a}')
+        self.assertEqual(rd('a;b;.'), '{;,a,{;,b}}')
+        self.assertEqual(rd('[a|b].'), '[a|b]')
+        self.assertEqual(rd('x++ .'), '{++,x}')
+        with self.assertRaises(ValueError):
+            esp_reader.read_terms(K, 'a = b = c.', pool)
+        # the newest entry of a name and kind wins (the pool newest first)
+        (t,) = esp_reader.read_terms(K, 'a&&b&&c.', [('&&', 'xfy', 100), ('&&', 'yfx', 100)])
+        self.assertEqual(repr(t), '{&&,a,{&&,b,c}}')
 
 
 if __name__ == '__main__':
