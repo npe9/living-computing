@@ -121,7 +121,9 @@ PINNED = {
     # shift_left at 0ed5 / 2983, CNDF 1 at 2981, all word-scoped); was
     # (21121, 2434, '7fff', 45412).  U3e eighth step: 14 fewer stop (CNDF
     # 1 at 1e7e, shift_left at 1ee8 / 1ef7, JMPF 8 on CNDF b, the CNDF of
-    # the JMPF 1 words 1ef6 / 1ef8); was (21128, 2427, '7fff', 45414)
+    # the JMPF 1 words 1ef6 / 1ef8); was (21128, 2427, '7fff', 45414).  U3e
+    # ninth step: the 40 SC2F e WRBF-clear and 11 SC2F 4-7 words read
+    # W(EM2) / A[field] now, in both; the counts are unchanged
     'sweep': (21142, 2413, '7fff', 45461),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
@@ -155,8 +157,11 @@ PINNED = {
     # more; was (17765, 0, None, 718).  Eighth step ((10 : 42), CNDF 1 at
     # 1e7e, new_vector's page loop): 165 runs to its end, 1075 words more,
     # no PU stop (ref FAILs 165 against pimm.py, a harness comparison,
-    # pinned in u3e_ipl.IPL_FAIL); was (17775, 1, '1e7e', 725)
-    'ipl': (18850, 0, None, 725),
+    # pinned in u3e_ipl.IPL_FAIL); was (17775, 1, '1e7e', 725).  Ninth step
+    # (SC2F e WRBF clear = W(EM2), SC2F 4-7 = A[op/x/y/z], mirrored): 165
+    # matches, 166 put_variable and 167 merge run (38 words, 5 pokes more),
+    # no PU stop (ref FAILs 167, pinned); was (18850, 0, None, 725)
+    'ipl': (18888, 0, None, 730),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -164,7 +169,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=747, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8
+BSV_COVERAGE_PINNED = dict(img2_run=771, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value

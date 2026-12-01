@@ -457,6 +457,23 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         v = rr[n];
         o.reads = addRd(o.reads, tagged Valid RdE { n: NR, i: zeroExtend(n), v: v });
       end
+      else if (sc2 == 'he && !fWRB(x)) begin                                  // RULES['sc2_e_w_em2']
+        Bit#(5) n = fEM2(x)[4:0];
+        if (em2Busy(x) || fEM2(x) < 'h10 || fEM2(x) > 'h1f) s = s | sb(29);
+        else if (ww[n].k == KNone) s = s | sb(26);
+        v = ww[n];
+        o.reads = addRd(o.reads, tagged Valid RdE { n: NW, i: zeroExtend(n), v: v });
+      end
+      else if (sc2 >= 4 && sc2 <= 7 && !fWRB(x)) begin                     // RULES['sc2_opd_4_7']
+        Bit#(32) i = ir.v;
+        Bit#(8) n = case (sc2) 4: zeroExtend(i[28:24]); 5: i[23:16]; 6: i[15:8]; default: i[7:0]; endcase;
+        PV a = pvNone;
+        if (n < 64) a = an[n[5:0]];
+        if (ir.k != KVal) s = s | sb(22);
+        else if (a.k == KNone) s = s | sb(26);
+        v = a;
+        o.reads = addRd(o.reads, tagged Valid RdE { n: NA, i: n, v: v });
+      end
       else begin
         let r = readSel(x, sc2, False);
         s = r.stop; v = r.v; o.reads = addRd(o.reads, r.log); o.rfar = addStep(o.rfar, r.step);

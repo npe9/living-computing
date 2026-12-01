@@ -37,7 +37,7 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
-              (PU_U3E, '## U3e, eighth step'))  # an item's key in any
+              (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -63,8 +63,13 @@ PU_OPEN = [
      ' other S9 words raise, other DSTF e still R0e; WCS word assembly OURS'),
     ('VECTOR_LIMIT', 'u3e (10 : 42) = new_vector\'s size limit (VECTOR_LIMIT: meaning'
      ' INFERENCE, VPIM; value 800000 OURS), only >= 400 discriminated; JMPF 1 CNDF a condition'
-     ' at 1ef6 / 1ef8 (J1_CNDF_WORDS, INFERENCE, rassy), pass count NOT discriminated; FAIL 165'
-     ' pinned: the firmware\'s vector (header off f3p, {INTo, 10}; body at R1f) vs pimm.py\'s'),
+     ' at 1ef6 / 1ef8 (J1_CNDF_WORDS, INFERENCE, rassy), pass count NOT discriminated.'
+     ' 165 matched (ninth step): header {VDESC, body}, n, n (kbnheap.kl1) off f3p,'
+     ' body at R1f, paired with pimm.py\'s cell by cell (vector_layout, OURS projection,'
+     ' discriminated); the cell past the body at R1f ({02, 400}, nv_top, OURS): reader UNDECIDED.'
+     ' SC2F e WRBF clear = W(EM2), SC2F 4-7 = A[op/x/y/z] (rassy names, INFERENCE; merge'
+     ' x = y = 3: x vs y NOT discriminated). FAIL 167 merge pinned: the firmware\'s MHOOK cell +'
+     ' 5-cell merger record (VPIM ANALOGY) vs pimm.py\'s merge_in goal (OURS)'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

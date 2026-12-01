@@ -1165,7 +1165,41 @@ RULES = {
     # (EM2 4: MDR1 := R14, gsp, the ready queue) and read, not run, at
     # 1d28 (EM2 8: YR := R18, sst, the end of the many-variable walk).
     # Injection 'sc2_e_off': STOP at 4d1c (read of W0e, never set).
+    # (Corrected U3e ninth step: the arm is a 32-way switch on EM2, below.)
     'sc2_e_em2': True,
+    # U3e ninth step (2026-12-01): SC2F e with WRBF CLEAR reads the work
+    # register W(EM2), EM2 10-1f.  rassy's sc2f/8 arm e (@2675-2794,
+    # asm/ptfdump.py pimmutil rassy --list) is a 32-way switch: each
+    # clause tests r0 = e and r3 (EM2; set_up_sc2f/3's argument order
+    # SC2F, WRBF, EM1, EM2, EM3) = 0 .. 1f, names cgp .. hp for 0-f and
+    # wr10 .. wr1e, pstr for 10-1f, marks em2_not_free, and tests no WRBF:
+    # HELD-SOURCE for the names and the field.  INFERRED that WRBF picks
+    # the half: census of image 2, the 16 SC2F e words with an S2
+    # destination and WRBF set all carry EM2 0-f, the 40 with WRBF clear
+    # all carry EM2 10-1f (none em2_busy), as select d's W(EM1) /
+    # R(10 | EM1) (RULES['wsel_d_w_em1'], 'wsel_d_em1').  pu.py read R0e
+    # before (sel_name's default).  Decided at new_vector's 1e85 (EM2 19:
+    # MDR1 := W19 = {VDESC, body}, 1e83's, the vector header's first word
+    # as kbnheap.kl1 116-124 writes it; R0e there held the boot's 202e
+    # constant {INTo, 10}, the eighth step's 'header word').  Injection
+    # 'sc2_e_w_off' (u3e_ipl.py): R0e again.
+    'sc2_e_w_em2': True,
+    # U3e ninth step (2026-12-01): SC2F 4-7 with WRBF CLEAR read the
+    # operand registers A[op], A[x], A[y], A[z].  rassy's sc2f/8 keys 4-7
+    # (@253b-2541 -> 25bb-25e1) are two clauses each, on WRBF 0 / 1, that
+    # take pool slots a3-aa (slot = cell + c16, kl0.read_pool, k - 13):
+    # '@ r0', '@ r1a0', '@ r1', '@ r1a1', '@ r2', '@ r1b0', '@ r3', '@ r1b1'
+    # (HELD-SOURCE), the names dstf/5 gives its selects 8-b, which pu.py
+    # reads as A[op / x / y / z] (RULES['opd_fields'], decided at 318f,
+    # 31d7, 3a69): on the S2 bus selects 8-c are immediates
+    # (RULES['sc2_imm']), and the operand registers sit at 4-7.  INFERRED
+    # (the parallel names).  Census of image 2: 11 words, all WRBF clear
+    # (SC2F 4 at 1abf / 37ec, 5 at 3e5f, 6 at 2895 / 2896 / 30ad / 353c /
+    # 355e / 5011 / 5058, 7 at 505f); pu.py read R04-R07 before.  Decided
+    # at merge's 3e5f (MDR1 := '@ r1' = A[x], the output stream, written
+    # into the merger record at 3e60).  Injection 'sc2_opd_off'
+    # (u3e_ipl.py): R05 again.
+    'sc2_opd_4_7': True,
     # U3 third step: SC2F a (WRBF clear) on the S2 bus is an immediate,
     # EM2 << 4 | EM1, not the operand register y.  rassy's sc2f/8 arm a
     # (@2613-261a) marks em1_not_free and em2_not_free (HELD-SOURCE: it
@@ -2195,6 +2229,23 @@ class PU:
                     raise Unmodelled(upc, 'read of R%02x, never set' % n)
                 self._reads.append(('R%02x' % n, self.r[n]))
                 v = self.r[n]
+            elif sc2 == 0xe and not bit(x, mekbn.WRB_BIT) and RULES['sc2_e_w_em2']:
+                # RULES['sc2_e_w_em2']: the work register W(EM2), EM2 10-1f
+                n = field(x, 'EM2')
+                if em2_busy(x) or not 0x10 <= n <= 0x1f:
+                    raise Unmodelled(upc, 'SC2F e with EM2 %02x (WRBF clear) in use or under 10'
+                                     % n)
+                if n not in self.w:
+                    raise Unmodelled(upc, 'read of W%02x, never set' % n)
+                self._reads.append(('W%02x' % n, self.w[n]))
+                v = self.w[n]
+            elif 4 <= sc2 <= 7 and not bit(x, mekbn.WRB_BIT) and RULES['sc2_opd_4_7']:
+                # RULES['sc2_opd_4_7']: the operand register A[op / x / y / z]
+                n = self.ir_field(('op', 'x', 'y', 'z')[sc2 - 4])
+                if n not in self.an:
+                    raise Unmodelled(upc, 'read of A%02x, never set' % n)
+                self._reads.append(('A%02x' % n, self.an[n]))
+                v = self.an[n]
             else:
                 v = self.read_sel(upc, x, sc2, bus=2)
             d = {1: 'YR', 2: MDR1, 3: MDR2}[sd2]
