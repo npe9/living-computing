@@ -1085,13 +1085,23 @@ module mkStretchCore(StretchCore);
   // p.3-24 (PDF 42), "All changes in the index registers ... due to the
   // advance processing by the I-box must now be undone".  So it is not
   // counted as a store MADE ahead (storeSeq), and an interruption behind
-  // it is recovered: decks/int_recovery_levels.strap case A.  Until A9 (b)
-  // it was counted, and the interruption was taken late.  NOT the
-  // machine's whole story: R23-9732 Fig 3.2.27 (PDF 119) has such stores
-  // go through store levels made by the SCC, a later pseudo-store
-  // nullifying them (microarchitecture_plan.md row "I-box instructions
-  // load index-recovery pseudo-store levels"); the model makes the store
-  // at once and undoes it.  `indexStoresByLevels` is the switch.
+  // it is recovered: decks/int_recovery_levels.strap case A, and
+  // decks/int_recovery_index_stores.strap for SV, SC, SR, SVA, Z and SIC.
+  // Until A9 (b) it was counted, and the interruption was taken late.
+  // THE MECHANISM IS THE MACHINE'S (A9 (b) step 2, 2026-12-01; each page
+  // read in its image): the I box writes index storage itself, at once --
+  // Perf. Char. Vol. 1 Tables 4, 6, 7, 8 (printed pp.3-11..3-14, PDF 29-32)
+  // time every one of these "to XS" with no LAAR term, and R23-9732 Fig
+  // 3.2.27 (PDF 119) routes no I-box store (LAOP 33) into index storage --
+  // and a pseudo-store level holds the old contents.  The SCC steps past it
+  // (LF on, Fig 3.2.25, PDF 117) unless it was no-op'd or housecleaned
+  // (LF reset, Figs 3.2.19, 3.2.22; PDF 111, 114), and then writes the old
+  // contents back, the oldest first, nullifying the younger ones to the
+  // same index word (Fig 3.2.27, 35.31.03.1): StretchRecovery's `since`.
+  // What stays MODEL: the old contents sit in a recovery level, not in a
+  // look-ahead slot, and are stored back in one clock, not by the SCC
+  // level by level (fidelity_plan.md §A9).  `indexStoresByLevels` is the
+  // switch.
   Bool indexStoresByLevels = True;
   function Bool storeGivenBack(DecodedInstr d);
     Bool r = False;
@@ -1408,7 +1418,8 @@ module mkStretchCore(StretchCore);
   // SR, SVA, Z, SIC) is in a store level since 2026-11-20 (the note at
   // deferIboxStores) and is housecleaned with the younger levels: never
   // made.  A store into an index word (16-31) is given back by the
-  // recovery levels since A9 (b) (storeGivenBack).  NOT GIVEN BACK: an
+  // recovery levels since A9 (b) (storeGivenBack; the machine's own
+  // pseudo-store route, R23-9732 Figs 3.2.19-3.2.27).  NOT GIVEN BACK: an
   // I-box store MADE ahead -- into words 0-15, T/SWAP, any other store
   // isIboxStore counts (T reaches it: decks/int_recovery_levels.strap
   // case B), or any store while

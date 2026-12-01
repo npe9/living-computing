@@ -191,7 +191,13 @@ module mkRecoveryLevels #(StretchStorage st) (RecoveryLevels);
     for (Integer k = 0; k <= depth; k = k + 1)
       if (in[k] && e[k].lost) u.lost = True;
     // For each word the OLDEST level after the position that holds it:
-    // the walk back from the youngest ends there.
+    // the walk back from the youngest ends there.  This is the machine's
+    // NULLIFY rule: the SCC writes the housecleaned pseudo-stores back
+    // oldest first, and each "NULLIFY[S] ANY OTHER STORE LEVELS THAT ARE
+    // ADDRESSED TO THIS SAME IX ADDRESS BY SETTING OP BIT 0" (R23-9732 Fig
+    // 3.2.27, PDF 119, 35.31.03.1), so the oldest old contents stay.
+    // Pinned by decks/int_recovery_index_stores.strap case 7 (one word
+    // changed twice ahead).
     for (Integer j = 0; j < 16; j = j + 1) begin
       Maybe#(Word64) w = tagged Invalid;
       for (Integer k = 0; k <= depth; k = k + 1) begin

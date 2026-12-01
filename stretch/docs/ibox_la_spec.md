@@ -355,12 +355,42 @@ The full per-figure lists are in reader D's and reader E's LAOP tables
 
 ### 2.4 Stores, the LAAR, store wait and index storage
 
-- **The I box stores through the look-ahead, in order.** Every index-register
-  write made ahead by the I box is carried through the LA as a level. These are
-  the pseudo-stores, LAOP 02/04/06 (Fig 3.2.19 legend: "I BOX PSEUDO STORE",
-  "PX PSEUDO STORE"). The SCC writes them into index storage in program order
-  (Fig 3.2.27). A real store into an index word (LAOP 13, 17, 23, X2) takes the
-  same SCC path.
+- **The I box writes index storage itself; a pseudo-store holds the old
+  contents, and the SCC writes it only on recovery.** CORRECTED 2026-12-01
+  (A9 (b) step 2, each page read in its image; this bullet said until then
+  that the SCC writes every pseudo-store, which read Fig 3.2.27 without the LF
+  tag):
+  - an index-register write made ahead by the I box loads a pseudo-store
+    level, LAOP 02/04/06 (Fig 3.2.19 legend: "I BOX PSEUDO STORE", "PX PSEUDO
+    STORE"), holding the OLD contents (Buchholz §15.6, `spec_lookahead.md`
+    §2.6);
+  - the SCC steps past a level whose LF tag is on: Fig 3.2.25 (PDF 117), "LF
+    ON ?" YES -> "SCC DEC ADV. COND" (38.51.05.1), no store; NO -> the store
+    branches ("WRITE INDEX LA M 02, 04, 06, 13, 17, 23, X2");
+  - the ABC resets a pseudo-store's LF tag only when it is NO-OP'D or in NOOP
+    MODE: Fig 3.2.19 (PDF 111), "LAOP 02, 04" YES -> "NOOP'D ?" YES -> "02" YES,
+    or "NOOP MODE ?" YES -> "RESET ABC LF TAG" (36.01.09.1); and the HSCLN
+    timer resets it for every pseudo-store it walks: Fig 3.2.22 (PDF 114),
+    "PSEUDO STORE ?" YES -> "RESET ABC LF TAG";
+  - so in the normal flow the pseudo-store is stepped past, and on recovery
+    the SCC writes the old contents back (Fig 3.2.27, PDF 119), the oldest
+    first, NULLIFYING the other store levels to the same index address (op
+    bit 0: 02/04/06 become 42/44/46, "ILLEGAL PS STORE", stepped past, Fig
+    3.2.25). The oldest pseudo-store's old contents are what stays (the SCC
+    takes levels in order; DERIVED).
+  - Fig 3.2.26 (PDF 118) agrees: the SCC requests the I checker for a
+    pseudo-store only under "HSCLN MODE" YES -> "PS STORE OR BR RCY LEVEL".
+  - The I box's own STORES into index storage (SX, SV, SC, SR, SVA, Z, SIC
+    into words 16-31) are I-box writes of this kind (DERIVED: no page prints
+    the LAOP they load), not SCC stores: LAOP 33
+    (I BOX REAL STORE) is not among Fig 3.2.27's index-storage LAOPs (13, 17,
+    23, X2, 02, 04, 06) and goes to the BCU or the E box (Fig 3.2.25 "EXT
+    STORE"; Fig 3.2.13), and Perf. Char. Vol. 1 Tables 4, 6, 7, 8 (printed
+    pp.3-11..3-14, PDF 29-32) give every one of them, "Address in XS" / "SIC
+    to XS", with NO LAAR term (SX 4.2 µs + dec, against 1.2 µs + dec + LAAR
+    to core).
+  - A real store into an index word from the E box (LAOP 13, 17, 23, X2) is
+    the one that takes the SCC path into index storage.
 - **Index address of a store into index storage** (Fig 3.2.27, PDF 119, phase
   M of "LA TO I TIMER INDEX TRANS."):
   - pseudo-store: "GO OP CODE BITS 1-4 TO I BOX (IX ADDR)" (35.30.01.1);
@@ -1439,9 +1469,10 @@ STORES; 06 PS STORES. PRINTS NO TIME.
 | write, M | -- | ADVANCE SCC IF NOT INTLKD BY ABC | 38.51.06.1 |
 | write, E·M | hex PS STORE ? NO (13, 17, 23, X2) | RESET LAAR BUSY TRIG (38.53.03.1); RESET FROM TAG H2 (36.16.01.1) | |
 
-[KEY] Pseudo-store (PS STORE, LAOP 02/04/06): the I box's index-register
-writes are carried through the look-ahead as levels and written into index
-storage by the SCC, in program order. The index address of a pseudo-store
+[KEY] Pseudo-store (PS STORE, LAOP 02/04/06): the old contents of an index
+word the I box changed ahead, carried through the look-ahead as a level and
+written back into index storage by the SCC only when its LF tag was reset, that
+is on recovery (Figs 3.2.19, 3.2.22, 3.2.25; §2.4, corrected 2026-12-01). The index address of a pseudo-store
 is in the level's op-code bits 1-4; of an arithmetic store to an index word
 (13, 17, 23, X2), LAAR bits 13-17. A pseudo-store nullifies any other store
 level addressed to the same index word (OP BIT 0). An arithmetic store frees
@@ -1736,7 +1767,9 @@ Blosk designs to a 0.5 µs I-unit cycle ("one machine cycle of approximately
   ..."). LAOP 42, 44, 46 are "ILLEGAL PS STORE".
 - **Housecleaning, per level** (Fig 3.2.22):
   - the ABC walks every level with the HSCLN timer;
-  - it drops each level's LF tag except a pseudo-store's;
+  - it resets the LF tag of each pseudo-store level, and only of those, so the
+    SCC writes them back and steps past every other level (Fig 3.2.25: LF on
+    -> stepped past; wording corrected 2026-12-01);
   - it frees the LAAR;
   - it copies the CNIDC indicator to the mask indicator.
 
