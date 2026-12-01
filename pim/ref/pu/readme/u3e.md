@@ -472,3 +472,85 @@ CND1, shift_left and JMPF 8 lists): lockstep `ipl` (18850, 0, None, 725),
 was (17775, 1, '1e7e', 725), every word matched; sweep (21142, 2413,
 '7fff', 45461), 14 fewer stops; coverage 708 -> 747 (both sides).
 put_marked_value's REFo row `3278` is not reached (the run ends in 165).
+
+## U3e, ninth step: the vector's header and layout, and on to merge (2026-12-01)
+
+**Pinned: 167 of 1,173 matched, 1,753 held words, FAIL in instruction 167**
+(`merge 3, 3`: 20 differences, the merger's representation; pinned as
+`IPL_FAIL` by count and digest). Was 165 / 1,715, FAIL in 165
+(`new_vector`: 2,056 differences, the vector's layout).
+
+**Correction to the eighth step: the header word was pu.py's misreading.**
+`1e85` is SC2F e, WRBF clear, EM2 19. pu.py read select e as R0e, which
+held the boot's `202e` constant {INTo, 10}: the eighth step's "header word
+{INTo, 10} named by no source". rassy's `sc2f/8` arm e (`@2675`-`2794`,
+`asm/ptfdump.py pimmutil rassy --list`) is a 32-way switch on EM2 (each
+clause tests r0 = e and r3 = EM2; `set_up_sc2f/3` passes SC2F, WRBF, EM1,
+EM2, EM3) naming cgp .. hp for EM2 0-f and wr10 .. wr1e, pstr for 10-1f;
+each marks em2_not_free, none tests WRBF (HELD-SOURCE). The census of
+image 2 splits exactly on WRBF: the 16 SC2F e words with an S2
+destination and WRBF set all carry EM2 0-f (the U3 third step's
+R(10 | EM2), `sc2_e_em2`), the 40 with WRBF clear all carry EM2 10-1f, none
+em2_busy. So `pu.RULES['sc2_e_w_em2']`: SC2F e with WRBF clear reads
+W(EM2) (INFERENCE, as select d's W(EM1)). At `1e85` that is W19 =
+{VDESC, body}, which `1e83` set from `1ef2`'s W1c.
+
+**The header is the linker's.** With W19 the firmware's header is {VDESC,
+body}, {INTo, n}, {INTo, n}: what `library/kbn/kbnheap.kl1` 116-124
+(`pimos.tar.Z`, the linker's heap writer, HELD-SOURCE) writes for a vector
+of 7 or more, `{VDESCTag,Addr1},{IntTag,Len},{IntTag,Len}` with
+`Vect = {VectTag,Addr0}`. Addr1 = Addr0 + 3 there is the writer's choice;
+pimm.py's `vnew` copies it, and its `vbase` / `vsize` read the body
+address and the size through the header, as the firmware's code must.
+The firmware takes the header off the size-3 list (10 : 3) and the body
+from R1f: a layout, not a different term.
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 165 | SC2F e, WRBF clear = W(EM2), EM2 10-1f (`pu.RULES['sc2_e_w_em2']`) | names HELD-SOURCE; WRBF picks the half INFERENCE (census 40 / 40, 16 / 16) | rassy `sc2f/8` arm e | `sc2_e_w_off` FAIL 165 (header `e000c870` {INTo, 10}: the eighth step's lines) |
+| 165 | **vector_layout** (`u3_goals.DECLARE_NEW_VECTOR`, `pair_new_vector`): when A[y] is {VECTo, h} on both sides and both headers' first words are VDESC, the 3 header cells pair by position and the n body cells (pimm.py's n) pair by position from the address each header names, BEFORE the generic compare, which then checks both sizes, every element and A[y]; the first word {VDESC, b} is taken as equal when b pairs with pimm.py's (VDESC is no pointer tag of `check_pu.Rename`). new_vector only; a failed guard or an already-paired cell pairs nothing | OURS projection (the header HELD-SOURCE, kbnheap.kl1) | `1e85`-`1e88`, `1ef2`; pimm.py `vnew` / `vbase` | `nv_layout_undeclared` FAIL 165 (the unpaired writes); `nv_body_poke` (element 5 := {INTo, 1}) FAIL 165 (heap `e000823b`); `nv_size1_poke`, `nv_size2_poke` (3ff) FAIL 165 (heap `e0008234` / `e0008235`); `nv_header_poke` (body address + 1) FAIL 165 (`e000cbb8` unpaired, pimm.py's last element against the mark) |
+| 165 | the header off (10 : 3): `declare_sized_pop` on y (`NV_SIZED_POP`) | OURS (the sized_pop declaration) | `3331`-`3346` | `nv_pop_undeclared` FAIL 165 (heap `a0000003`) |
+| 165 | the cell past the body, b + n = R1f after (`e000cfb8` := {02, 400}, the page loop's last mark), `DECLARE_NV_TOP` | OURS (a write to the free area past the allocation pointer); what reads it UNDECIDED | `1eef` | `nv_top_undeclared` FAIL 165 (heap `e000cfb8`); `nv_stray_poke` (a write at b + n + 1) FAIL 165 |
+| 166 `put_variable 2, 3` | a cell declare_col_free put back on R19 ends its pairing (`UNPAIR_FREED`) | OURS projection (follows from col_free; `FREED` had no reader) | `31d4`-`31d8` | `freed_pairing_kept` FAIL 166 (reg 2 / 3 and the cell) |
+| 166 | the R lines' new cells pair before the heap compare (`REG_PAIR_FIRST` = {put_variable}) | OURS (the harness's compare order) | `u2_append.compare` | `pv_pair_first_off` FAIL 166 (heap `f2000006`, `e0008636`) |
+| 167 `merge 3, 3` | no set-up (`3e5f` reads A[x] itself) | OURS, with support | `3e54`-`3e5f` | `merge_form_off` STOP 167 (no set-up form) |
+| 167 | SC2F 4-7, WRBF clear = A[op / x / y / z] (`pu.RULES['sc2_opd_4_7']`) | names HELD-SOURCE (rassy `sc2f/8` keys 4-7, pool slots a3-aa by WRBF: `@ r0`, `@ r1a0`, `@ r1`, `@ r1a1`, `@ r2`, `@ r1b0`, `@ r3`, `@ r1b1`; `kl0.read_pool`, slot k = pool k - 13); A[field] INFERENCE (dstf/5's selects 8-b carry the same names, read as `opd_fields`) | `3e5f` | `sc2_opd_off` STOP 167 at `3e5f` (read of R05). x against y NOT discriminated (x = y = 3) |
+| 167 | **FAIL**: the merger | not decided | | |
+
+**166.** `put_variable 2, 3` pops R19 (`31d4`-`31d8`): the cell is
+`f2000006`, which 163's `wait` gave back to R19 (declare_col_free). Its
+pairing with pimm.py's `e000822c` (A1's old chain cell) outlived the free,
+so pimm.py's new cell `e0008636` was compared against the wrong one. With
+the pairing ended at the free and the registers' new cells paired first,
+the cell ({UNDF, 0}) and A2 = A3 = {REFo, cell} match.
+
+**167, the merger (not decided).** `merge 3, 3` (GMI 22:f0, entry `3e54`;
+nano-code ACF 0, DFF 2, ODPF 0, EMO2 0f) walks the code back from R04 to
+the predicate's header (`3e54`-`3e59`: W10 the predicate, W11 the offset
+43), takes a 5-cell record off (10 : 5) and a cell off R19, writes the
+cell {MGHOK, record}, A3 := {REFo, cell}, and the record: A[x] (the output
+`f2000006`), {goal, 1}, {FPREC, R13}, {MOD, e00031f4}, {INTo, 3f}; R16 + 1.
+VPIM's merger record (ANALOGY, `vpim.tar.Z`
+`src/structures/str_merger_record.psl.c` 73-84) has the same fields: ref
+count / goal type, output stream, FP record, module pointer, offset in
+module (then processor id, priority, attribute; size 8). pimm.py's merger
+is its own (OURS, its `i_merge` comment: "HERE a merger input is a GOAL
+waiting on the input stream"): a 3-cell record {output}{count}{input
+variable} and a suspended `$merge_in` goal hooked on the variable, whose
+later steps are pimm.py instructions the firmware never runs. All 20
+differences are that representation (the record and the hook cell:
+firmware {MGHOK, record} at `f2000007`, pimm.py {HOOKo, goal} at
+`e0008639`). A declaration would have to map pimm.py's `merge_in` steps
+onto the firmware's unify-time merger (VPIM `f_reduce_merger_unify`):
+not made here.
+
+**Other runs.** No other pinned ref/pu run executes an SC2F e WRBF-clear
+or SC2F 4-7 word (u2_append, u3_goals, check_pu unchanged). Under
+`nv_limit_small` / `nv_cnd1_borrow` the exception path now stops at `19c0`
+(SC2F e EM2 12: W12, never set), was `6c81`.
+
+The Bluespec PU mirrors both rules (`phase1`'s S2 bus: W(EM2), and
+A[field] from the IR, stop bits 29 / 26 / 22): lockstep `ipl` (18888, 0,
+None, 730), was (18850, 0, None, 725), every word matched; sweep
+unchanged (21142, 2413, '7fff', 45461: the 51 words read the new
+registers in both); coverage 747 -> 771 (both sides).

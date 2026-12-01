@@ -145,8 +145,31 @@ PIMM_WAITING = 8
 # at R1f, and a second page mark {02, 400} is written at body + 400, past
 # the body.  No declaration maps one onto the other (pimm.py's layout is its
 # own, the firmware's header word 0 named by no source): pinned (IPL_FAIL).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=165, words=1715, stop=None)
-IPL_FAIL = (165, 12849, 'new_vector', ['2056 differences, sha1 ebfaac474911'])
+#
+# Ninth step (2026-12-01; ref/pu/readme/u3e.md "U3e, ninth step"): the
+# eighth step's header word {INTo, 10} was pu.py's misreading: 1e85's
+# SC2F e with WRBF clear and EM2 19 is rassy's 'wr19' (sc2f/8 arm e, a
+# 32-way switch on EM2), W19 = {VDESC, body} (1e83), not R0e (the boot's
+# 202e constant 10): pu.RULES['sc2_e_w_em2'] (names HELD-SOURCE; WRBF
+# picks the half, INFERENCE from the census, 40 of 40).  The header is
+# then {VDESC, body}, n, n, as library/kbn/kbnheap.kl1 116-124 writes a
+# vector (HELD-SOURCE), pimm.py's vnew too; only the body's place
+# differs, and both sides read it through the header.  Declared
+# (u3_goals 'vector_layout', OURS projection): the header and body cells
+# pair with pimm.py's cell by cell before the compare; the (10 : 3) pop
+# (sized_pop on y) and the one cell past the body at R1f (nv_top, OURS)
+# declared apart.  165 matches; 166 put_variable matches once the cell
+# 163's wait freed is unpaired (UNPAIR_FREED, OURS) and the new cells pair
+# first (REG_PAIR_FIRST, OURS: the compare's order).  167 merge (no
+# set-up, OURS; 3e5f's SC2F 5 = rassy '@ r1' = A[x], pu.RULES
+# ['sc2_opd_4_7'], INFERENCE) runs to its end (34 words) and FAILs on the
+# merger: the firmware's MHOOK cell {MGHOK, record} in A3 and a 5-cell
+# record off (10 : 5) (output, {goal, 1}, {FPREC, R13}, {MOD, code},
+# {INTo, 3f}: VPIM str_merger_record's fields, ANALOGY), pimm.py's own
+# merge_in goal hooked on a 3-cell record (OURS, by its own comment).  No
+# declaration maps one merger onto the other: pinned (IPL_FAIL).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=167, words=1753, stop=None)
+IPL_FAIL = (167, 12851, 'merge', ['20 differences, sha1 16deee03417b'])
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
 # new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
@@ -367,7 +390,9 @@ INJECT = {
     'nv_form_off': lambda: SU.FORMS.pop('new_vector'),
     # U3e eighth step (2026-12-01), OBSERVED (ref/pu/readme/u3e.md "U3e,
     # eighth step"): the (10 : 42) limit unset, or below the size (3ff);
-    # 1e7e's CNDF 1 undecided, or the borrow
+    # 1e7e's CNDF 1 undecided, or the borrow.  Since the ninth step the
+    # exception path of 'nv_limit_small' / 'nv_cnd1_borrow' stops at 19c0
+    # (SC2F e EM2 12: W12, never set), was 6c81 (CCF 0e)
     'nv_limit_off': lambda: VECTOR_LIMIT.__setitem__(0, None),
     'nv_limit_small': lambda: VECTOR_LIMIT.__setitem__(0, 0x3ff),
     'nv_cnd1_off': lambda: PU.CND1_WORDS.discard(0x1e7e),
@@ -377,8 +402,49 @@ INJECT = {
     'nv_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update({0x1ee8, 0x1ef7}),
     'jmpf8_cndfb_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0xb),
     'j1_cndf_off': lambda: PU.J1_CNDF_WORDS.clear(),
+    # U3e ninth step (2026-12-01), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # ninth step"): SC2F e (WRBF clear) read as R0e again; the vector
+    # layout, the (10 : 3) pop or the cell past the body undeclared; the
+    # firmware's vector corrupted after the held run (one body element, a
+    # size cell, the header's body address + 1, a stray write past the
+    # top); the freed cell's pairing kept; put_variable's pairing not first
+    'sc2_e_w_off': lambda: PU.RULES.update(sc2_e_w_em2=False),
+    'nv_layout_undeclared': _set(U3, DECLARE_NEW_VECTOR=False),
+    'nv_pop_undeclared': _set(U3, NV_SIZED_POP=False),
+    'nv_top_undeclared': _set(U3, DECLARE_NV_TOP=False),
+    'nv_body_poke': lambda: U3.STEP_POKES.append(_nv_poke('body')),
+    'nv_size1_poke': lambda: U3.STEP_POKES.append(_nv_poke('size1')),
+    'nv_size2_poke': lambda: U3.STEP_POKES.append(_nv_poke('size2')),
+    'nv_header_poke': lambda: U3.STEP_POKES.append(_nv_poke('header')),
+    'nv_stray_poke': lambda: U3.STEP_POKES.append(_nv_poke('stray')),
+    'freed_pairing_kept': _set(U3, UNPAIR_FREED=False),
+    'pv_pair_first_off': _set(U3, REG_PAIR_FIRST=set()),
+    # merge's set-up form off; SC2F 4-7 read as R04-R07 again
+    'merge_form_off': lambda: SU.FORMS.pop('merge'),
+    'sc2_opd_off': lambda: PU.RULES.update(sc2_opd_4_7=False),
 }
 SUPERSEDED = {}
+
+
+def _nv_poke(kind):
+    """An injection's corruption of new_vector's firmware vector, made
+    after the held run and before the compare (u3_goals.STEP_POKES)."""
+    def f(p, name):
+        if SU.base(name) != 'new_vector':
+            return
+        h = p.an[p.ir_field('y')][1]
+        b, n = p.mem[h][1], p.mem[h + 1][1]
+        if kind == 'body':
+            p.mem[b + 5] = (0, 1)
+        elif kind == 'size1':
+            p.mem[h + 1] = (0, n - 1)
+        elif kind == 'size2':
+            p.mem[h + 2] = (0, n - 1)
+        elif kind == 'header':
+            p.mem[h] = (p.mem[h][0], b + 1)
+        elif kind == 'stray':
+            p.mem[b + n + 1] = (0, 0)
+    return f
 
 
 def end_word_case():

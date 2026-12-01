@@ -1408,6 +1408,7 @@ def run(verbose=False, entry=None, prog=None):
     prov = Prov()
     prov.harness(p)
     FRESH.clear()
+    del FREED[:]
     INDIRECT.clear()
     CARRIED.clear()
     del REFILLS[:]
@@ -1497,6 +1498,8 @@ def run(verbose=False, entry=None, prog=None):
             stop = str(e)
         nw = len(p.trace) - n0
         out['words'] += nw
+        for f in STEP_POKES:                        # injections
+            f(p, name)
         if base == 'proceed':
             out['residual'].append(sorted(prov.reads(p, n0)))
         elif base == 'suspend' or any(ln.startswith('W ') for ln in lines):
@@ -1556,7 +1559,15 @@ def run(verbose=False, entry=None, prog=None):
             fails += U2.compare_next_pc(p, m, pc, after, name, r04_0)
             base = 'wake'
         else:
+            nv = pair_new_vector(p, m, rn, lines) \
+                if DECLARE_NEW_VECTOR and base == 'new_vector' and not stop else None
+            if base in REG_PAIR_FIRST:
+                reg_pair_first(p, rn, lines)
             fails = U2.compare(p, m, rn, rl, after, name, an0, mem0)
+            if nv:
+                fails = declare_new_vector(p, rn, nv, fails)
+            if base == 'new_vector' and DECLARE_SIZED_POP and NV_SIZED_POP:
+                fails = declare_sized_pop(p, mem0, fails, 'y')
             if DECLARE_COL_FREE and base in GUARD_OPS:
                 fails = declare_col_free(p, an0, mem0, r0, fails)
             if DECLARE_DEREF_REG and base in GUARD_OPS:
@@ -1589,6 +1600,15 @@ def run(verbose=False, entry=None, prog=None):
         if base in ('enqueue_goal', 'enqueue_goal_external', 'proceed', 'suspend', 'wake',
                     'slice'):
             fails += r16_check(p, name, out['suspends'] - out['wakes'])
+        if UNPAIR_FREED:
+            # the freed cells' pairings end (UNPAIR_FREED)
+            for c in FREED:
+                pa = rn.f2p.pop(c, None)
+                if pa is not None and rn.p2f.get(pa) == c:
+                    del rn.p2f[pa]
+                    print('      declared: cell %x unpaired from pimm.py %x (freed, unpair_freed)'
+                          % (c, pa))
+            del FREED[:]
         if fails:
             out['fail'] = (k, pc, name, fails)
             print('FAIL %2d %5d %-22s %d words: %s' % (k, pc, name, nw, '; '.join(fails)))
@@ -2546,6 +2566,15 @@ def declare_col_free(p, an0, mem0, r0, fails):
 
 
 FREED = []
+# U3e ninth step (2026-12-01): a cell declare_col_free gave back to R19 ends
+# its pairing with pimm.py's cell under the renaming, at the end of the
+# instruction that freed it (OURS projection, the consequence of the
+# declared col_free: the firmware's cell is free, pimm.py's is garbage that
+# nothing of the firmware's names; FREED had no reader before).  Met at 166
+# put_variable, which takes f2000006 (freed at 163's wait) off R19 again
+# where pimm.py takes e0008636 at hp: the old pairing (pimm.py's e000822c)
+# made the compare FAIL.  Injection 'freed_pairing_kept' (u3e_ipl.py).
+UNPAIR_FREED = True
 
 
 def declare_deref_reg(p, an0, fails, mem0=None):
@@ -2712,15 +2741,16 @@ DECLARE_SIZED_POP = True      # injection 'sized_pop_undeclared' (u3e_ipl.py)
 SP_SET_FRESH = True           # injection 'sp_set_fresh_off' (u3e_ipl.py)
 
 
-def declare_sized_pop(p, mem0, fails):
+def declare_sized_pop(p, mem0, fails, reg='x'):
     """The declared difference 'sized_pop' (U3e, OURS): a structure of
     three cells or more comes off the size-N free list whose head is the
     parameter cell (10 : N) (pu.param_base() + N; start's 3384 links
     them, sized_check): the firmware moves the head to the popped
     record's link, pimm.py keeps no such list.  Drops 'heap h' for h a
     (10 : 3..8) cell when its old value pointed at the cell x now points
-    at and its new value is that cell's old content (the link)."""
-    x = p.ir_field('x')
+    at and its new value is that cell's old content (the link).
+    new_vector's header (U3e ninth step) is popped so too, into y."""
+    x = p.ir_field(reg)
     xv = p.an.get(x)
     out = []
     for f in fails:
@@ -2733,6 +2763,121 @@ def declare_sized_pop(p, mem0, fails):
                 print('      declared: (10 : %d) %x := %s, the size-%d list popped (sized_pop)'
                       % (h - PU.param_base(), h, fmt(p.mem.get(h)), h - PU.param_base()))
                 continue
+        out.append(f)
+    return out
+
+
+# U3e ninth step (2026-12-01; ref/pu/readme/u3e.md "U3e, ninth step"):
+# new_vector's vector, the declared correspondence 'vector_layout' (OURS
+# projection; its parts labelled below).  The firmware's vector is a
+# three-cell header taken off the size-3 list (10 : 3) (1e84 -> 3331),
+# written {VDESC, body}, {INTo, n}, {INTo, n} (1e85-1e88: W19, 1e83's
+# {VDESC, R1f's block}), and n cells of {INTo, 0} at the body (1f0e-1f17),
+# a block cut from R1f (1ee8-1ef3); pimm.py's (i_new_vector -> vnew) is
+# the same header at hp with the body right after it (hp + 3).  The header
+# is DOCUMENTED / HELD-SOURCE: library/kbn/kbnheap.kl1 116-124 (the
+# linker's heap writer) writes a vector of 7 or more as {vect, A} ->
+# {vdesc, A1}, {integer, Len}, {integer, Len}, the elements at A1; that
+# A1 = A + 3 there is the writer's choice, which nothing reads:
+# pimm.py's vbase / vsize go through the header (the descriptor's
+# address, the first size cell) as the firmware's must.  So the two are
+# one vector when A[y] is {VECTo, header} on both sides, both headers'
+# first words are VDESC, and then the header cells pair by position and
+# the n body cells (n pimm.py's size) pair by position from the address
+# each header names.  Only then: the cells are paired (rn.pair) BEFORE the
+# generic compare, which then checks every cell (both sizes, each element,
+# A[y]); the header's first word, {VDESC, b} (VDESC is no pointer tag of
+# check_pu.Rename), is taken as equal when b pairs with pimm.py's address.
+# Nothing is paired when a guard fails, or when a cell is already paired
+# (the generic FAIL stands).  Applies to new_vector only.
+DECLARE_NEW_VECTOR = True     # injection 'nv_layout_undeclared' (u3e_ipl.py)
+# The one cell the firmware writes past the body, at b + n, which is R1f
+# after the instruction (the block's end, the new free-area start): the
+# page loop 1eef-1ef8's last mark ({02, 400} at e000cfb8 in the ipl run).
+# What reads it is not known (UNDECIDED; PU_OPEN); declared as a write to
+# the free area past the allocation pointer, which pimm.py has no
+# counterpart for: OURS.  Exactly that address; any other stray write FAILs.
+DECLARE_NV_TOP = True         # injection 'nv_top_undeclared' (u3e_ipl.py)
+# new_vector's header off (10 : 3): declare_sized_pop on y (the vector)
+NV_SIZED_POP = True           # injection 'nv_pop_undeclared' (u3e_ipl.py)
+STEP_POKES = []               # injections: f(p, name) after the held run, before the compare
+# U3e ninth step (2026-12-01): put_variable's new cell.  The firmware takes
+# it off R19 (f2000006 at 166), pimm.py at hp (e0008636); both write
+# {UNDF, 0} there and give x and y {REFo, cell}.  The generic compare
+# (u2_append.compare) checks the firmware's heap writes before the R
+# lines pair the cells, so a new cell on both sides FAILs as 'firmware
+# wrote, pimm.py no write'.  For the instructions here the R lines'
+# pointers pair first (cells new to the renaming on both sides, the same
+# tag): the order of the compare, which then checks the cell and the
+# registers as before (OURS, the harness).  Injection 'pv_pair_first_off'.
+REG_PAIR_FIRST = {'put_variable'}
+
+
+def reg_pair_first(p, rn, lines):
+    for ln in lines:
+        if not ln.startswith('R '):
+            continue
+        i, w = int(ln.split()[1]), ln.split()[2]
+        pv, fv = (int(w[:2], 16), int(w[2:], 16)), p.an.get(i)
+        if fv and not PU.is_stale(fv) and fv[0] == pv[0] and fv[0] in check_pu.POINTER_TAGS \
+                and fv[1] not in rn.f2p and pv[1] not in rn.p2f:
+            rn.pair(fv[1], pv[1])
+            print('      declared: A%d %s, pimm.py %s: the new cells paired first (reg_pair_first)'
+                  % (i, fmt(fv), fmt(pv)))
+
+
+def pair_new_vector(p, m, rn, lines):
+    """Pair new_vector's firmware vector with pimm.py's (DECLARE_NEW_VECTOR).
+    Returns (header, pimm.py's header, body, pimm.py's body, n) or None."""
+    y = p.ir_field('y')
+    fv = p.an.get(y)
+    pr = [ln.split()[2] for ln in lines if ln.startswith('R %d ' % y)]
+    if not fv or not pr:
+        return None
+    pv = (int(pr[0][:2], 16), int(pr[0][2:], 16))
+    vecto = pimm.VECT0 + 14
+    if fv[0] != vecto or pv[0] != vecto:
+        return None
+    pm = {}
+    for ln in lines:
+        if ln.startswith('M '):
+            w = ln.split()[2]
+            pm[m.load + int(ln.split()[1])] = (int(w[:2], 16), int(w[2:], 16))
+    h, ph = fv[1], pv[1]
+    hw, phw, psz = p.mem.get(h), pm.get(ph), pm.get(ph + 1)
+    if not hw or not phw or not psz or hw[0] != pimm.VDESC or phw[0] != pimm.VDESC:
+        return None
+    n = psz[1]
+    cells = [(h + k, ph + k) for k in range(3)] + [(hw[1] + k, phw[1] + k) for k in range(n)]
+    if any(a in rn.f2p or b in rn.p2f for a, b in cells):
+        return None
+    for a, b in cells:
+        rn.pair(a, b)
+    return (h, ph, hw[1], phw[1], n)
+
+
+def declare_new_vector(p, rn, nv, fails):
+    """After the compare: drop the header's first word ({VDESC, b} where
+    pimm.py has {VDESC, b'}, b paired with b') and, with DECLARE_NV_TOP,
+    the firmware's write at b + n when that is R1f after the instruction."""
+    h, ph, b, pb, n = nv
+    print('      declared: new_vector A%d: header %x (3 cells) + body %x (%d cells) ='
+          ' pimm.py %x + %x, paired cell by cell (vector_layout)' % (p.ir_field('y'), h, b, n, ph, pb))
+    out = []
+    r1f = p.r.get(0x1f)
+    for f in fails:
+        w = f.split()
+        if f.startswith('heap %x: firmware ' % ph) and 'write' not in w:
+            fw = p.mem.get(h)
+            if fw and fw[0] == pimm.VDESC and rn.f2p.get(fw[1]) == pb and fw[1] == b:
+                print('      declared: header word 0 %x = %s, pimm.py {VDESC, %x} (vector_layout)'
+                      % (h, fmt(fw), pb))
+                continue
+        if DECLARE_NV_TOP and f.startswith('heap %x: firmware wrote ' % (b + n)) \
+                and f.endswith('pimm.py no write') and r1f and r1f[1] == b + n:
+            print('      declared: %x := %s, past the body at R1f (the free area; nv_top, OURS)'
+                  % (b + n, fmt(p.mem.get(b + n))))
+            continue
         out.append(f)
     return out
 

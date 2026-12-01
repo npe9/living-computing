@@ -359,6 +359,16 @@ FORMS = {
     # on the path run (A2 = {INTo, 400} held directly).  Injection
     # 'nv_form_off' (u3e_ipl.py).
     'new_vector': (None, None),
+    # U3e ninth step (2026-12-01): merge x, y (GMI 22:f0, entry 3e54;
+    # nano-code ACF 0, DFF 2, ODPF 0, OS1F 0, ODSF 0, EMO2 0f, new_vector's
+    # but for the immediate): no set-up.  OURS, with support: 3e54-3e5c
+    # walk the code back from R04 to the predicate's header (W10, and W11
+    # the offset), and 3e5f reads the output stream itself, SC2F 5 = '@ r1'
+    # = A[x] (pu.RULES['sc2_opd_4_7']), before anything reads MDR1 / MAR1.
+    # DFF 2's dereference is not used (A3 is {REFo, f2000006}, the fresh
+    # variable, written into the record as it is).  Injection
+    # 'merge_form_off' (u3e_ipl.py).
+    'merge': (None, None),
 }
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
 ODPF0_TDAR = True       # injection 'pmv_tdar_off'

@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 415 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit |
+| [`readme/u3e.md`](readme/u3e.md) | 415 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge |
 
 ## Current state, per topic
 
@@ -93,7 +93,10 @@ special registers; less_than, b_shift_left; seventh step:
 put_marked_value's ODPF 0 other row, on to 165, `new_vector`, which reads
 the parameter cell (10 : 42) no held source names; eighth step: (10 : 42)
 the size limit (INFERENCE / OURS value), 165 runs to its end and FAILs on
-the vector's layout, pinned). Story: [`readme/u3e.md`](readme/u3e.md).
+the vector's layout, pinned; ninth step: SC2F e (WRBF clear) = W(EM2) gives
+the header {VDESC, body} (kbnheap.kl1), the vector declared equal to
+pimm.py's cell by cell, 165-166 match, 167 `merge` (SC2F 4-7 = A[op/x/y/z])
+runs to its end and FAILs on the merger's representation, pinned). Story: [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
 with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
@@ -133,3 +136,5 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, fifth step: the end word's R04, and on to display_console (2026-11-30): [`readme/u3e.md`](readme/u3e.md)
 - U3e, sixth step: display_console's console request, and on to put_marked_value (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, seventh step: put_marked_value's other row, and on to new_vector (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- U3e, eighth step: new_vector's size limit, and the instruction to its end (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- U3e, ninth step: the vector's header and layout, and on to merge (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
