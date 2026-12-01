@@ -29,8 +29,8 @@ on two registers (blt 43 is witnessed only with its result over the second
 operand, not emitted), a vector of one, or of five or
 more, elements built in a body (not emitted yet: `{}`, two, three and four
 are pmi b0, b2, b3, b4; kl0 has rows for b1, b5, b6, b7 since step 3e, but
-espc does not use them), `=\\=` (no witness of
-what it compiles to), a negative integer immediate (sign unwitnessed).
+espc does not use them), a negative integer immediate (sign
+unwitnessed).  (`=\\=` compiles to blt 65 since 2026-12-01: see COMPARE.)
 
 THE LANGUAGE (layers/ESP.md; TM-388 App. A grammar)
 
@@ -356,7 +356,9 @@ def split_repeat(t):
 
 
 # the tests the held compiler compiles as a test-and-branch (blt f0/f2 ==,
-# f4 <, f5 >=, e0 atom/1, e1 integer/1, e6 unbound/1, and their mirrors)
+# f4 <, f5 >=, e0 atom/1, e1 integer/1, e6 unbound/1, and their mirrors).
+# `=\=` has one (f3, held paragraph dev string_to_term/3 @b6, dev.esp:71)
+# but no held `C -> T` with it peeled into its caller, so it is not here
 BRANCH_TESTS = {'==', '\\==', '<', '>', '=<', '>=', 'atom', 'integer', 'unbound'}
 
 
@@ -894,9 +896,16 @@ BUILTINS = {
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
 # 65, 66, 67; `X =< Y` compiles to `67 Y X`, p_icon.esp `Y=<Icon!height/2`)
-COMPARE = {'==': ('62', False), '\\==': ('65', False), '<': ('66', False),
-           '>': ('66', True), '=<': ('67', True), '>=': ('67', False)}
-UNWITNESSED_GOALS = {'=:=', '=\\=', '@<', '@>', '@=<', '@>=', '=..'}
+# `X =\\= Y` (TM-388 p.67 table: generating predicate not_identical(X, Y),
+# PRINTED) compiles to blt 65 as `\\==` does: KNOWN-PLAINTEXT, paragraph
+# as_pred.esp (class as_draw_predicate) has ten `=\\=` goals and no `\\==`
+# or `==`, and its held code ten blt 65 and no other compare; bar_v.esp:245
+# `Count =\\= 0,!,` is held as bar_v draw_element/8 @38b-38c `pmi a7 0a 00
+# 00`, `blt 65 09 0a 00` (MENDELS's phase drives, 2026-12-01: top_down.esp
+# :244 read_load_menu/3's `Command2 =\\= abort`, the library part's expand)
+COMPARE = {'==': ('62', False), '\\==': ('65', False), '=\\=': ('65', False),
+           '<': ('66', False), '>': ('66', True), '=<': ('67', True), '>=': ('67', False)}
+UNWITNESSED_GOALS = {'=:=', '@<', '@>', '@=<', '@>=', '=..'}
 # built-ins written by name that are a comparison macro's generated
 # predicate: compiled as that operator.  equal/2 (MENDELS's bind_win.esp
 # compare_name/2, 2026-11-28): PRINTED, program-e.tex:7161 (the
@@ -922,7 +931,7 @@ ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}
 
 # the comparisons whose never-bound side compiles as a new variable
 # (never_bound_identity)
-NEVER_BOUND_OPS = ('==', '\\==')
+NEVER_BOUND_OPS = ('==', '\\==', '=\\=')
 
 
 def never_bound_identity(t, outside):
@@ -952,7 +961,12 @@ def never_bound_identity(t, outside):
     blt 65, so the test SUCCEEDS.  The form is the `==` one's
     (KNOWN-PLAINTEXT, KP_UPTSTR.ESP:95 above); that ICOT's compiler gave
     `\\==` the same form is INFERENCE (no held `\\==` singleton is
-    witnessed)."""
+    witnessed).  `X =\\= Y` the same, KNOWN-PLAINTEXT (MENDELS's phase
+    drives, 2026-12-01): paragraph dev.esp:71 `S=\\="",!,`, S written
+    nowhere else in string_to_term/3, is held as dev string_to_term/3
+    @b4-b6 `pmi a1 03 03`, `pmi a9 04 ff 59` (""), `blt f3 03 04 13`
+    (a new variable, then the test-and-branch form, which espc does not
+    emit: it emits blt 65)."""
     a, b = t[2]
     out = set()
     for x, y in ((a, b), (b, a)):

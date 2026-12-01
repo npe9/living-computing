@@ -18,7 +18,8 @@ Anything else is refused as `CompileRefusal(construct, detail)`, and a
 predicate that calls a refused local is refused with it. The largest
 refusals over paragraph are: calls a refused local (215), `X+Y` on two
 registers (157), `heap_vector/2` (101), `X/Y` (41), the
-`double_bytes#` macro (37), a head term (35) and `=\=` (34). Over kappa2,
+`double_bytes#` macro (37) and a head term (35) (`=\=`, 34, compiles as
+blt 65 since 2026-12-01). Over kappa2,
 all 739 classes with source compile now that `with_macro` is expanded
 (below); before, 404 were refused whole for it.
 

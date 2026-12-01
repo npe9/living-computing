@@ -64,7 +64,21 @@ is a stop the drives found, kept so that a change that moves it shows
     painted rough_dotted (paint/5) (as_graphics.esp); MENDELS waits in
     piping/2's read;
   - MOUSE, a click in the graphic pane then the or item: MENDELS waits
-    in piping/2's read again.
+    in piping/2's read again;
+  - EXPAND (MENDELS's phase drives, 2026-12-01), manual.j:226-230
+    《作成中のオブジェクトの修正》 with the library's example1: a click
+    in the graphic pane closes the open `create` menu (OURS), [2] the
+    library's first row (`library` 0, example1), [3] select (its menu's
+    first item), [4] a click in the graphic editor places the part, [5]
+    the part, then expand (its menu's fourth item, graph_win.esp:27-35
+    subobj).  Past top_down.esp:238-246 read_load_menu/3 (`Command2 =\\=
+    abort`, compiled since `=\\=` is blt 65: KNOWN-PLAINTEXT paragraph
+    bar_v draw_element/8 @38c) and setting.esp:2932-2936
+    compute_extmethod_line/5 (`UpF >= MaxMLnsCntF` on two floats, blt 67
+    by value since the same step) to the loud stop EXPAND_STOP: the
+    method editor (med_show.esp:371-373 editor_strings/2, med_pmacs.esp
+    :288-300 reread/1) creates a standard_input_text_buffer_accessor,
+    a SIMPOS class whose body no held source gives (the ranked gap).
 
 StandIns tests the standard_output_file stand-in directly (create/3's
 versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
@@ -173,6 +187,15 @@ OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # seed -> (signature, actions given before the stop), 8 actions each
+# MENDELS's phase drives (2026-12-01): manual.j:226-230 (see the head).
+# Before: "no method: class mendel##top_down:expand/3 is not in the
+# class" (espc refused read_load_menu/3's `=\=`), then "built-in:
+# not_less_than on 0, 3" (blt 67 on two floats, setting.esp:2933)
+EXPAND = [('graphic', 1271, 437), ('library', 0), ('popup', 0), ('graphic', 700, 400),
+          ('graphic', 700, 400), ('popup', 3)]
+EXPAND_STOP = ('simpos: send simpos##standard_input_text_buffer_accessor:create/3 '
+               '(class class not loaded)')
+
 SEEDS = {
     4: ('polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main', 8),
     15: ('waits: mendel##mendel_window < mendel##piping', 8),
@@ -331,6 +354,15 @@ class Drives(unittest.TestCase):
 
     def test_mouse(self):
         self.assertEqual(D.run(MOUSE)[:2], (MOUSE_STOP, 2))
+
+    def test_expand(self):
+        self.assertEqual(D.run(EXPAND)[:2], (EXPAND_STOP, 6))
+
+    def test_library_fixed_only(self):
+        # `library` clicks are fixed sequences only: generated() never
+        # makes one, so the seeds' drives stay those of 2026-11-28
+        self.assertNotIn('library', {a[0] for a in D.generated(1, 400)})
+        self.assertEqual(D.events(('library', 2), None)[0], [['mouse', 'l', 60, 325]])
 
     def test_seeds(self):
         for seed, pin in sorted(SEEDS.items()):
