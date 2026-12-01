@@ -851,3 +851,115 @@ added to its tests):
 | no_pool_also_fails (no pool: read up to the error too) | test_pool_syntax_error_fails |
 
 (3 of 3 caught, with (a)'s 2: 5 of 5; the tree byte-identical after.)
+
+
+**The EXPAND drive's accessor and census-30 seed 40 (2026-12-01).**
+Two gaps: the EXPAND drive's stop and the last loud stop of census 30.
+
+(1) `standard_input_text_buffer_accessor` (psi/standin/, new).  The
+method editor saves its PMACS buffers on expand (med_show.esp:371-373
+editor_strings/2 -> med_pmacs.esp:288-300 reread/1, then getb/2's
+getl/2, end_of_input/1, close_input/1).  No body is printed or held.
+The stand-in reads a text buffer as standard_input_file reads a file:
+from position 0 (the buffer's point not moved), one line per getl/2
+without its code 10, as a new 16-bit string (editor_text_buffer.esp's
+search/5 and see_position/4), the last line the rest of the text, then
+getl/2 FAILS; end_of_input/1 true at the buffer's end; close_input/1
+releases nothing.  LABEL: INFERENCE.  USAGE: MENDELS med_pmacs.esp
+:222-300 (create/3 with the buffer FIRST; a getl loop ended by getl's
+failure, getb/2's third clause); euod DEF/def.esp:851 print_buffer/3
+puts the accessor in the slot print_file/2 fills with a
+standard_input_file (:791-793, :844), and get_print_lines1/3 (:874-880)
+reads it with getl/2 until that fails, `string(Line, Length, 16)` on
+each line, printed with no newline of its own; papyrus
+demo/EDITOR/my_reader.esp.1:21-37 (create/3 on current_buffer/2, gett/2
+until it fails, close_input/1).  INFERENCE noted: MENDELS
+line_string/3's first clause strips a code 10 from a line read at the
+end of input, so SIMPOS's getl/2 may have given one there; this one
+never does, so that clause never applies.  Not stood in: gett/2 and
+set_parsing_operator/2 (papyrus only; refused loudly if sent).
+
+EXPAND (test_mendels_drive.py EXPAND_STOP) now passes the reread (the
+buffers are empty in this drive: getl/2 fails at once, OBSERVED with a
+probe) and waits in piping/2's read with the part expanded (`waits:
+mendel##mendel_window < mendel##piping`, 6 of 6 actions): no loud stop.
+manual.j:231 [6] (edit the expanded object as a general one) and
+:242-245 (utility, reduce) are next by the manual; `bind utility`,
+`popup 0` (reduce) after EXPAND waits in graphic_select under
+bind_register (OBSERVED, not pinned).  The output twin
+(standard_output_text_buffer_accessor, med_pmacs.esp:201 putb/2) is
+not reached.  test_text_buffer_accessor tests the stand-in directly
+(empty, `ab LF cd`, `ab LF cd LF`, `LF LF x`).
+
+(2) Census 30 seed 40: kl0 blt 5c `search_character` with B > E.
+The save the Top Menu bind makes (key_tree.esp save/2) reaches
+pathname get_last/4 (HELD-SOURCE pathname.esp:53 searches End down to 0
+for `>`).  blt 5c with B > E now searches from the rear, B down to E,
+both included: the highest position holding the code; none found
+fails, as forwards.  PRINTED for KL1's built-in of the same name and
+arguments: the PIMOS manual (pimosman.tar.Z Eman/e-builtin.tex:928-933)
+"If End is less than Start, it searches from the rear"; HELD VPIM
+(vpim.tar.Z src/functions/f_reduce_string_ope.psl.c f_SearchCharacter,
+1991: start > end -> f_SearchCharBackward_Sub).  For KL0 INFERENCE by
+that analogy, which the held SIMPOS pathname.esp needs: get_local_last/4
+takes the text after the LAST `>` as the name, and its next clauses
+(`LN:Name`, `Name`) are reached only when the search fails (test_espc
+test_held_source: `a>b>c` -> `a>b`, `c`; `>c` -> `>`, `c`; `LN:x` ->
+`LN:`, `x`; `abc` -> ``, `abc`).  KLIC's search_character (End
+excluded, klic.tex) is a later, different built-in, not used.
+
+The same save then needed two more methods, both stood in:
+- symbolizer get_variable/5 (standin/symbolizer.esp): Var the variable
+  Name already has in the table, VarsOut = VarsIn; else a new entry
+  {Name, Var} at the table's head.  LABEL: INFERENCE.  USAGE: MENDELS
+  key_tree.esp:884-893 and :929-933, field_tree.esp:761-764 (`"N"` +
+  the number, then writeq/4 with the table); cal-esp deb2.12/dmenu.esp
+  :992-994 (`X = Args` after: the table holds the variable) and
+  :806-809 (a name taken by another value fails); knov
+  src/system/assum_n.esp:356-359.  The entry's shape OURS (cal's
+  variable-list items `{Str, Val}`, dmenu.esp:721, the nearest held).
+- standard_output_file putt/4 (psi/simpos_files.py output_putt4): the
+  term as putt/2 writes it, the table's variables as their names,
+  VarsOut = VarsIn.  KNOWN-PLAINTEXT: the drive writes tree.key and
+  tree.obj byte for byte as the held mendels/tree.key (`[(root,N0),[]]`)
+  and tree.obj (test_key_tree_save).
+
+Results.  Census 30 (100 seeds of 30, seed by seed before and after,
+OURS input): loud stops 1 -> 0; seed 40 now polls in the garnet window
+(`polls: mendel##garnet_window < mendel##library_window <
+mendel##bind_window < mendel##piping`), every other seed's signature
+unchanged (piping/2's read 48, bind's read 12, system_io in bind 11,
+mendel_main 9, tsl_input 5, ...).  Census 8 (100 seeds): unchanged,
+signature for signature, no loud stop.  CENSUS30 search_backwards is
+pinned at the new stop.  espc unchanged (no ESP compile changed):
+MENDELS refusals 75, esp_census refused 12,718, kappa2 1,801 exact.
+esp_census (--write): classes provided 71 -> 72 distinct, missing 269
+-> 268 (the accessor); five rows' sends to a provided class with no
+such method one fewer each (get_variable/5); unspecified SIMPOS methods
+276 distinct, unchanged.
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_expand_seed40.json`; test_mendels_drive.py
+test_text_buffer_accessor, test_expand, test_census30_gaps,
+test_key_tree_save, test_symbolizer_get_variable; test_espc.py
+test_held_source):
+
+| injection | failed |
+|---|---|
+| accessor_keeps_newline (getl/2 keeps the code 10) | test_text_buffer_accessor |
+| accessor_starts_at_point (reads from the buffer's point) | test_text_buffer_accessor |
+| accessor_end_always (end_of_input/1 always true) | test_text_buffer_accessor |
+| accessor_missing (no create/3) | test_expand, test_text_buffer_accessor |
+| backwards_refused (blt 5c B > E refused, as before) | test_census30_gaps, test_held_source, test_key_tree_save |
+| backwards_end_excluded (E not searched) | test_held_source |
+| backwards_lowest_first (the lowest match from the rear range) | test_held_source |
+| get_variable_always_new (a known name gets a new variable) | test_symbolizer_get_variable |
+| putt4_names_ignored (named variables written `_`) | test_key_tree_save |
+
+(9 of 9 caught; the tree byte-identical after.)  The accessor's
+behaviour is caught only by the direct test: the EXPAND drive's buffers
+are empty.  get_variable_always_new does not move the save (each name
+is asked once there), so only the direct test catches it.

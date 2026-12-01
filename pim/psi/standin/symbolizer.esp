@@ -92,7 +92,35 @@ class symbolizer has
 :get_number_string(Class, Number, S) :-
         :float_number(Class, Number, S);
 
+% :get_variable(#symbolizer, Var, Name, VarsIn, VarsOut) -- MENDELS's
+% census-30 seed 40 (2026-12-01).  The variable named Name (a string) in
+% the variable-name table VarsIn, the table gett/4 and putt/4 take
+% (standard_input_file.esp gett/4): Var unified with the variable Name
+% already has there, VarsOut = VarsIn; a Name not there gets Var
+% itself, VarsOut the table with {Name, Var} added.
+% USAGE (held source): MENDELS key_tree.esp:886-891 save_tree2/4 and
+% :929-933, field_tree.esp:761-764 (`:get_variable(#symbolizer, V,
+% "N"+Number, CVI, NVI)` then `:writeq(#c_pro_sys_j, Term, NVI, _)`,
+% cpro_sys.esp:31 putt/4: the term written with its variables named);
+% knov src/system/assum_n.esp:356-359 string_to_var/6 (a table threaded
+% through, Var a fresh variable); cal-esp deb2.12/dmenu.esp:992-994
+% (`:get_variable(#symbolizer, X, string#"Args", [], Temp), X = Args`,
+% then exclude_bound_variable/3 of Temp: the table holds the variable
+% itself) and :806-809 do_input/6 (Value bound, the name typed: it fails
+% when the name is taken by another value, then a warning bell).
+% INTERPOLATED (selector and form USAGE, the sites above).
+% LABEL: INFERENCE (the form and the lookup USAGE; the entry {Name, Var}
+% and its place at the table's head OURS: cal's variable list items
+% {Str, Val}, dmenu.esp:721, are the nearest held shape)
+:get_variable(Class, Var, Name, Vi, Vo) :-
+        named(Vi, Name, V), !,
+        Var = V,
+        Vo = Vi;
+:get_variable(Class, Var, Name, Vi, [{Name, Var} | Vi]);
+
 local
+named([{N, V} | _], Name, V) :- string(N, _, _), equal_string(N, Name), !;
+named([_ | R], Name, V) :- named(R, Name, V);
 to_list(S, N, N, []) :- !;
 to_list(S, I, N, [E|R]) :- string_element(S, I, E), to_list(S, I+1, N, R);
 count([], L, L);

@@ -241,11 +241,16 @@ CENSUS30 = {
     # :911 reset_mouse_marker/2) and get_mouse_position/3 (:745)
     'mouse_marker': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2), ('bind', 'garnet')],
                      'waits: mendel##library_window', 4),
-    # the one loud stop census 30 finds after this step (seed 40): blt 5c
-    # search_character searching backwards, unwitnessed (kl0.py), the
-    # recorded next gap
+    # seed 40 (the census-30 seed 40 step, 2026-12-01): the Top Menu bind
+    # saves the key tree (key_tree.esp save/2): pathname get_last/4's blt
+    # 5c searching backwards (before: 'built-in: search_character
+    # backwards 35..0: unwitnessed'), symbolizer get_variable/5 and
+    # standard_output_file putt/4 (before: each 'not in the stand-in');
+    # it writes tree.key and tree.obj as the held files (test_key_tree_save)
+    # and polls in the garnet window again
     'search_backwards': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2), ('top', 'bind')],
-                         'built-in: search_character backwards 35..0: unwitnessed', 4),
+                         'polls: mendel##garnet_window < mendel##library_window < mendel##bind_window '
+                         '< mendel##piping', 4),
 }
 
 SEEDS = {
@@ -413,6 +418,19 @@ class Drives(unittest.TestCase):
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
             self.assertEqual(D.run(acts)[:2], (stop, given), name)
+
+    def test_key_tree_save(self):
+        # the census-30 seed 40 step (2026-12-01): the save the Top Menu
+        # bind makes writes tree.key and tree.obj byte for byte as the
+        # held mendels/tree.key and tree.obj (KNOWN-PLAINTEXT: `(root,N0)`
+        # the variable get_variable/5 named, written by putt/4)
+        _sig, _given, psi = D.run(CENSUS30['search_backwards'][0])
+        import ifs_sweep as X
+        fs = X.archive(mendels.ARCHIVE)
+        got = {n.split('>')[-1]: t.replace('<000a>', '\n') for n, _sz, t in written(psi.m)}
+        self.assertEqual(sorted(got), ['tree.key.1', 'tree.obj.1'])
+        for n, t in got.items():
+            self.assertEqual(t, fs['mendels/' + n[:-2]].decode('latin-1'), n)
 
     def test_library_fixed_only(self):
         # `library` clicks are fixed sequences only: generated() never
@@ -613,6 +631,43 @@ class StandIns(unittest.TestCase):
         self.assertEqual(lines('ab' + lf + 'cd'), [('ab', 0), ('cd', 1)])
         self.assertEqual(lines('ab' + lf + 'cd' + lf), [('ab', 0), ('cd', 1)])
         self.assertEqual(lines(lf + lf + 'x'), [('', 0), ('', 0), ('x', 1)])
+
+    def test_symbolizer_get_variable(self):
+        # the census-30 seed 40 step (2026-12-01): get_variable/5 gives the
+        # variable a name already has in the table, else a new entry
+        # {Name, Var} (INFERENCE, USAGE MENDELS key_tree.esp:884-893, cal-esp
+        # dmenu.esp:992-994 and :806-809); a name taken by another value
+        # fails (dmenu.esp do_input/6's warning bell)
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def get(var, name, table):
+            out = K.Var()
+            r = list(K.call_class_method(m, 'simpos##symbolizer', 'get_variable',
+                                         [var, s(name), table, out]))
+            return (K.deref(r[0][3]), K.deref(r[0][0])) if r else None
+
+        t1, a = get(K.Var(), 'N0', K.NIL)
+        self.assertIsInstance(a, K.Var)
+        t2, b = get(K.Var(), 'N1', t1)
+        t3, a2 = get(K.Var(), 'N0', t2)
+        self.assertEqual(repr(a2), repr(a))        # the same variable
+        self.assertEqual(repr(t3), repr(t2))       # the table unchanged
+        self.assertNotEqual(repr(b), repr(a))
+        n, t = 0, t3
+        while isinstance(t, K.Cons):
+            n, t = n + 1, K.deref(t.args[1])
+        self.assertEqual(n, 2)
+        # a name bound to a value: that value, or failure for another
+        t4, _c = get(1, 'X', K.NIL)
+        self.assertEqual(get(1, 'X', t4)[1], 1)
+        self.assertIsNone(get(2, 'X', t4))
 
     def test_window_activity_and_offsets(self):
         # MENDELS's census-30 gaps (2026-12-01): get_activity/2 is 0 before

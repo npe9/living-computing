@@ -2311,11 +2311,14 @@ class Standins(unittest.TestCase):
             self.assertEqual(self.call('simpos##e_string', 'split', [K.Str(s), sep, K.Var()]),
                              [["string#'%s'" % s, str(sep), '[string#%s]' % want]])
         # pathname get_last/4 searches backwards (pathname.esp:53,
-        # search_character from End down to 0): the direction is not
-        # witnessed, so kl0 refuses rather than guess
-        with self.assertRaises(K.Refusal) as e:
-            self.call('simpos##pathname', 'get_last', [K.Str('a>b>c'), K.Var(), K.Var()])
-        self.assertIn('backwards', e.exception.detail)
+        # search_character from End down to 0): from the rear, the last
+        # `>` (PRINTED for KL1, PIMOS manual e-builtin.tex:928-933; KL0
+        # INFERENCE, MENDELS's census-30 seed 40 step, 2026-12-01); no `>`:
+        # it fails, then `:` (a logical name), then the name alone
+        for s, parent, name in (('a>b>c', 'a>b', 'c'), ('>c', '>', 'c'),
+                                ('LN:x', 'LN:', 'x'), ('abc', '', 'abc')):
+            self.assertEqual(self.call('simpos##pathname', 'get_last', [K.Str(s), K.Var(), K.Var()]),
+                             [["string#'%s'" % x for x in (s, parent, name)]], s)
 
     def test_step3d_lock(self):
         # as_class_with_lock (INTERPOLATED from kappa2 LOADER.ESP:133-153):

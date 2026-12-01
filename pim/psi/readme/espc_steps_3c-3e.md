@@ -172,7 +172,10 @@ method.
     - `e_string`'s `split/4`.
   - What does not:
     - `pathname`'s `get_last/4` refuses. It searches backwards (B > E),
-      which no witness shows.
+      which no witness shows. (Runs since 2026-12-01: kl0 blt 5c
+      searches from the rear when B > E, PRINTED for KL1's built-in,
+      INFERENCE for KL0; `mendels_drives.md` "The EXPAND drive's
+      accessor and census-30 seed 40".)
     - `set_names/3` (`set_substring/4`) is refused, and pinned. The
       `qsort`/`partition` pair (`->`) compiles since 2026-11-26
       (section "If-then-else").
