@@ -1,0 +1,105 @@
+{
+ "about": "psi/readme/mendels_drives.md \"The EXPAND drive's accessor and census-30 seed 40\" (2026-12-01): standard_input_text_buffer_accessor (INFERENCE, USAGE med_pmacs.esp:222-300, euod def.esp:851-880, papyrus my_reader.esp.1); kl0 blt 5c search_character backwards (PRINTED for KL1 e-builtin.tex:928-933; KL0 INFERENCE, pathname.esp:53); symbolizer get_variable/5 (INFERENCE, USAGE); standard_output_file putt/4 (KNOWN-PLAINTEXT held tree.key); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_text_buffer_accessor,test_expand,test_census30_gaps,test_key_tree_save,test_symbolizer_get_variable",
+  "psi/test_espc.py::test_held_source,test_search_character_backwards"
+ ],
+ "injections": [
+  {
+   "name": "accessor_keeps_newline",
+   "file": "psi/standin/standard_input_text_buffer_accessor.esp",
+   "old": "        :see_position(B, P, Pos - P, Line),\n",
+   "new": "        :see_position(B, P, Pos + 1 - P, Line),\n",
+   "expect": [
+    "test_text_buffer_accessor"
+   ]
+  },
+  {
+   "name": "accessor_starts_at_point",
+   "file": "psi/standin/standard_input_text_buffer_accessor.esp",
+   "old": "        In!position := 0;\n",
+   "new": "        In!position := Buffer!point;\n",
+   "expect": [
+    "test_text_buffer_accessor"
+   ]
+  },
+  {
+   "name": "accessor_end_always",
+   "file": "psi/standin/standard_input_text_buffer_accessor.esp",
+   "old": "        In!position >= E;\n",
+   "new": "        E >= 0;\n",
+   "expect": [
+    "test_text_buffer_accessor"
+   ]
+  },
+  {
+   "name": "accessor_missing",
+   "file": "psi/standin/standard_input_text_buffer_accessor.esp",
+   "old": ":create(Class, Buffer, In) :-\n",
+   "new": ":create_not(Class, Buffer, In) :-\n",
+   "expect": [
+    "test_expand",
+    "test_text_buffer_accessor"
+   ]
+  },
+  {
+   "name": "backwards_refused",
+   "file": "psi/kl0.py",
+   "old": "        if i > e:\n            # B > E searches from the rear",
+   "new": "        if i > e:\n            raise Refusal('built-in', 'search_character backwards %d..%d: unwitnessed' % (i, e))\n            # B > E searches from the rear",
+   "expect": [
+    "test_census30_gaps",
+    "test_held_source",
+    "test_key_tree_save",
+    "test_search_character_backwards"
+   ]
+  },
+  {
+   "name": "backwards_end_excluded",
+   "file": "psi/kl0.py",
+   "old": "            while i >= e:\n",
+   "new": "            while i > e:\n",
+   "expect": [
+    "test_held_source",
+    "test_search_character_backwards"
+   ]
+  },
+  {
+   "name": "backwards_lowest_first",
+   "file": "psi/kl0.py",
+   "old": "            while i >= e:\n                if cs[i] == k:\n                    self.x[r] = i\n                    return self.nxt(code, off, 2)\n                i -= 1\n",
+   "new": "            while e <= i:\n                if cs[e] == k:\n                    self.x[r] = e\n                    return self.nxt(code, off, 2)\n                e += 1\n",
+   "expect": [
+    "test_held_source",
+    "test_search_character_backwards"
+   ]
+  },
+  {
+   "name": "bounds_forward_only",
+   "file": "psi/kl0.py",
+   "old": "        if min(i, e) < 0 or max(i, e) >= len(cs):\n",
+   "new": "        if i < 0 or e >= len(cs):\n",
+   "expect": [
+    "test_search_character_backwards"
+   ]
+  },
+  {
+   "name": "get_variable_always_new",
+   "file": "psi/standin/symbolizer.esp",
+   "old": "        named(Vi, Name, V), !,\n",
+   "new": "        fail, named(Vi, Name, V), !,\n",
+   "expect": [
+    "test_symbolizer_get_variable"
+   ]
+  },
+  {
+   "name": "putt4_names_ignored",
+   "file": "psi/simpos_files.py",
+   "old": "        v.text = unparse(K, m.x[0], names=names)\n",
+   "new": "        v.text = unparse(K, m.x[0])\n",
+   "expect": [
+    "test_key_tree_save"
+   ]
+  }
+ ]
+}

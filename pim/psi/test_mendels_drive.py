@@ -78,18 +78,26 @@ is a stop the drives found, kept so that a change that moves it shows
     abort`, compiled since `=\\=` is blt 65: KNOWN-PLAINTEXT paragraph
     bar_v draw_element/8 @38c) and setting.esp:2932-2936
     compute_extmethod_line/5 (`UpF >= MaxMLnsCntF` on two floats, blt 67
-    by value since the same step) to the loud stop EXPAND_STOP: the
-    method editor (med_show.esp:371-373 editor_strings/2, med_pmacs.esp
-    :288-300 reread/1) creates a standard_input_text_buffer_accessor,
-    a SIMPOS class whose body no held source gives (the ranked gap).
+    by value since the same step) and the method editor's reread of its
+    PMACS buffers (med_show.esp:371-373 editor_strings/2, med_pmacs.esp
+    :288-300 reread/1: a standard_input_text_buffer_accessor, the
+    INFERENCE stand-in since the second EXPAND step; the buffers are
+    empty here, so getl/2 fails at once) to EXPAND_STOP: MENDELS waits
+    in piping/2's read with the part expanded (no loud stop).
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
     on `empty`, get_activity/2, slots_command/1, get_offsets/3) each
     past its stop; seed 40's further stops (the mouse marker, then blt
-    5c searching backwards, the recorded next gap).
+    5c searching backwards; since the census-30 seed 40 step the save
+    the Top Menu bind makes, through blt 5c backwards, symbolizer
+    get_variable/5 and standard_output_file putt/4, to a poll in the
+    garnet window: census 30 has no loud stop).  test_key_tree_save: that
+    save writes tree.key and tree.obj byte for byte as the held files.
 
-StandIns tests the standard_output_file stand-in directly (create/3's
+StandIns tests standard_input_text_buffer_accessor (test_text_buffer_accessor)
+and symbolizer get_variable/5 (test_symbolizer_get_variable) directly, and
+the standard_output_file stand-in (create/3's
 versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
 putt/2 text against the held example*.med files (KNOWN-PLAINTEXT, the
 files MENDELS's own save_file/7 wrote); retrieve_item/3 (as_menu.esp) on the extern port window's
@@ -107,7 +115,9 @@ Seeded generated drives: the same seed gives the same actions
 2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after",
+Injections, OBSERVED: psi/readme/mendels_drives.md "The EXPAND drive's
+accessor and census-30 seed 40" (tools/injections/mendels_expand_seed40.json),
+"The marker stop and after",
 "MENDELS writes a file" (tools/injections/mendels_output_file.json) and
 "MENDELS's phase drives" (tools/injections/mendels_phase_drives.json),
 "MENDELS's census-30 gaps" (tools/injections/mendels_census30_gaps.json;
@@ -207,8 +217,12 @@ MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # not_less_than on 0, 3" (blt 67 on two floats, setting.esp:2933)
 EXPAND = [('graphic', 1271, 437), ('library', 0), ('popup', 0), ('graphic', 700, 400),
           ('graphic', 700, 400), ('popup', 3)]
-EXPAND_STOP = ('simpos: send simpos##standard_input_text_buffer_accessor:create/3 '
-               '(class class not loaded)')
+# The EXPAND drive (2026-12-01, second step): before, "simpos: send
+# simpos##standard_input_text_buffer_accessor:create/3 (class class not
+# loaded)"; with the INFERENCE stand-in (standin/) the method editor's
+# empty PMACS buffers reread (getl/2 fails at once, close_input/1), expand
+# completes and MENDELS waits in piping/2's read on the expanded part
+EXPAND_STOP = 'waits: mendel##mendel_window < mendel##piping'
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -235,11 +249,16 @@ CENSUS30 = {
     # :911 reset_mouse_marker/2) and get_mouse_position/3 (:745)
     'mouse_marker': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2), ('bind', 'garnet')],
                      'waits: mendel##library_window', 4),
-    # the one loud stop census 30 finds after this step (seed 40): blt 5c
-    # search_character searching backwards, unwitnessed (kl0.py), the
-    # recorded next gap
+    # seed 40 (the census-30 seed 40 step, 2026-12-01): the Top Menu bind
+    # saves the key tree (key_tree.esp save/2): pathname get_last/4's blt
+    # 5c searching backwards (before: 'built-in: search_character
+    # backwards 35..0: unwitnessed'), symbolizer get_variable/5 and
+    # standard_output_file putt/4 (before: each 'not in the stand-in');
+    # it writes tree.key and tree.obj as the held files (test_key_tree_save)
+    # and polls in the garnet window again
     'search_backwards': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2), ('top', 'bind')],
-                         'built-in: search_character backwards 35..0: unwitnessed', 4),
+                         'polls: mendel##garnet_window < mendel##library_window < mendel##bind_window '
+                         '< mendel##piping', 4),
 }
 
 SEEDS = {
@@ -408,6 +427,19 @@ class Drives(unittest.TestCase):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
             self.assertEqual(D.run(acts)[:2], (stop, given), name)
 
+    def test_key_tree_save(self):
+        # the census-30 seed 40 step (2026-12-01): the save the Top Menu
+        # bind makes writes tree.key and tree.obj byte for byte as the
+        # held mendels/tree.key and tree.obj (KNOWN-PLAINTEXT: `(root,N0)`
+        # the variable get_variable/5 named, written by putt/4)
+        _sig, _given, psi = D.run(CENSUS30['search_backwards'][0])
+        import ifs_sweep as X
+        fs = X.archive(mendels.ARCHIVE)
+        got = {n.split('>')[-1]: t.replace('<000a>', '\n') for n, _sz, t in written(psi.m)}
+        self.assertEqual(sorted(got), ['tree.key.1', 'tree.obj.1'])
+        for n, t in got.items():
+            self.assertEqual(t, fs['mendels/' + n[:-2]].decode('latin-1'), n)
+
     def test_library_fixed_only(self):
         # `library` clicks are fixed sequences only: generated() never
         # makes one, so the seeds' drives stay those of 2026-11-28
@@ -559,6 +591,91 @@ class StandIns(unittest.TestCase):
             self.assertEqual(labels(), ['pi!'], cid)
             self.assertEqual(len(send('delete_item', K.Atom('pi!'))), 1, cid)     # an atom: no id is it
             self.assertEqual(labels(), ['pi!'], cid)
+
+    def test_text_buffer_accessor(self):
+        # MENDELS's EXPAND drive (2026-12-01): standard_input_text_buffer_
+        # accessor (standin/, INFERENCE, USAGE MENDELS med_pmacs.esp:
+        # 222-300, euod def.esp:851-880, papyrus my_reader.esp.1:21-37)
+        # reads its buffer from the start, a line per getl/2 without its
+        # code 10 (16-bit), the last line the rest of the text, then getl/2
+        # fails; end_of_input/1 true once every code is read; the buffer's
+        # point not moved
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def lines(text):
+            (r,) = K.call_class_method(m, 'simpos##editor_text_buffer', 'new_buffer',
+                                       [s(''), K.Var()])
+            b = K.deref(r[1])
+            if text:
+                self.assertEqual(len(list(m.solve_send(b, 'insert_string', [s(text), b]))), 1)
+            point = m.get_slot(b, 'point')
+            (r,) = K.call_class_method(m, 'simpos##standard_input_text_buffer_accessor',
+                                       'create', [b, K.Var()])
+            acc = K.deref(r[1])
+            out = []
+            while True:
+                regs = [K.Var(), acc]
+                if not list(m.solve_send(acc, 'getl', regs)):
+                    break
+                line = K.deref(regs[0])
+                ends = len(list(m.solve_send(acc, 'end_of_input', [acc])))
+                out.append((line.text, line.type, ends))
+                self.assertLess(len(out), 10)
+            self.assertEqual(len(list(m.solve_send(acc, 'end_of_input', [acc]))), 1)
+            self.assertEqual(len(list(m.solve_send(acc, 'close_input', [acc]))), 1)
+            self.assertEqual(m.get_slot(b, 'point'), point)
+            self.assertEqual({w for _t, w, _e in out} | {16}, {16})
+            return [(t, e) for t, _w, e in out]
+
+        lf = '<000a>'           # code 10, the line end (key#lf)
+        self.assertEqual(lines(''), [])
+        self.assertEqual(lines('ab' + lf + 'cd'), [('ab', 0), ('cd', 1)])
+        self.assertEqual(lines('ab' + lf + 'cd' + lf), [('ab', 0), ('cd', 1)])
+        self.assertEqual(lines(lf + lf + 'x'), [('', 0), ('', 0), ('x', 1)])
+
+    def test_symbolizer_get_variable(self):
+        # the census-30 seed 40 step (2026-12-01): get_variable/5 gives the
+        # variable a name already has in the table, else a new entry
+        # {Name, Var} (INFERENCE, USAGE MENDELS key_tree.esp:884-893, cal-esp
+        # dmenu.esp:992-994 and :806-809); a name taken by another value
+        # fails (dmenu.esp do_input/6's warning bell)
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def get(var, name, table):
+            out = K.Var()
+            r = list(K.call_class_method(m, 'simpos##symbolizer', 'get_variable',
+                                         [var, s(name), table, out]))
+            return (K.deref(r[0][3]), K.deref(r[0][0])) if r else None
+
+        t1, a = get(K.Var(), 'N0', K.NIL)
+        self.assertIsInstance(a, K.Var)
+        t2, b = get(K.Var(), 'N1', t1)
+        t3, a2 = get(K.Var(), 'N0', t2)
+        self.assertEqual(repr(a2), repr(a))        # the same variable
+        self.assertEqual(repr(t3), repr(t2))       # the table unchanged
+        self.assertNotEqual(repr(b), repr(a))
+        n, t = 0, t3
+        while isinstance(t, K.Cons):
+            n, t = n + 1, K.deref(t.args[1])
+        self.assertEqual(n, 2)
+        # a name bound to a value: that value, or failure for another
+        t4, _c = get(1, 'X', K.NIL)
+        self.assertEqual(get(1, 'X', t4)[1], 1)
+        self.assertIsNone(get(2, 'X', t4))
 
     def test_window_activity_and_offsets(self):
         # MENDELS's census-30 gaps (2026-12-01): get_activity/2 is 0 before

@@ -3133,12 +3133,30 @@ class Machine:
         cs = self._str(self.x[a], 'search_character').codes()
         i, e = self._int(self.x[b], 'search_character'), self._int(self.x[c], 'search_character')
         k = self._int(self.x[ch], 'search_character')
-        if i < 0 or e >= len(cs):
+        # both bounds inside the string, either direction (the KL1 manual's
+        # exception, e-builtin.tex:936-937; refused here)
+        if min(i, e) < 0 or max(i, e) >= len(cs):
             raise Refusal('built-in', 'search_character %d..%d of %d' % (i, e, len(cs)))
         if i > e:
-            # pathname.esp:53 searches from End down to 0 (the last `>`):
-            # a backward search, its result not witnessed in a trace
-            raise Refusal('built-in', 'search_character backwards %d..%d: unwitnessed' % (i, e))
+            # B > E searches from the rear, B down to E (both included):
+            # the first found from B's side, i.e. the highest position;
+            # none found fails, as forwards.  PRINTED for KL1's built-in of
+            # the same name and arguments (PIMOS manual e-builtin.tex:928-933
+            # "If End is less than Start, it searches from the rear"; held
+            # VPIM f_SearchCharacter, f_reduce_string_ope.psl.c, 1991:
+            # start > end -> f_SearchCharBackward_Sub over end..start);
+            # for KL0 an INFERENCE (ANALOGY), which the held SIMPOS
+            # pathname.esp:53 get_local_last/4 needs: searching End down to
+            # 0 for `>`, its Name is the text after the LAST `>`, and its
+            # next clauses (`LN:Name`, `Name`) are reached when none is found;
+            # so do cbcdss psData.esp:74-78 and gog-esp CGS_UTIL.ESP:237-241
+            # (USAGE)
+            while i >= e:
+                if cs[i] == k:
+                    self.x[r] = i
+                    return self.nxt(code, off, 2)
+                i -= 1
+            return self.fail()
         while i <= e:
             if cs[i] == k:
                 self.x[r] = i

@@ -82,6 +82,9 @@ LABELS = {
     ('simpos##standard_output_file', 'instance', 'putt', 2):
         'INTERPOLATED (selector HELD-SOURCE MENDELS med_util.esp:171; the text KNOWN-PLAINTEXT from the held '
         'example*.med, simpos_files.unparse; body OURS)',
+    ('simpos##standard_output_file', 'instance', 'putt', 4):
+        'INTERPOLATED (selector and form HELD-SOURCE MENDELS cpro_sys.esp:31, window.md §2.4; the named '
+        'variables KNOWN-PLAINTEXT the held mendels/tree.key; the table\'s entries INFERENCE/OURS; body OURS)',
     ('simpos##standard_output_file', 'instance', 'putb', 3):
         'INTERPOLATED (selector and order HELD-SOURCE MENDELS cpro_sys.esp:33; the first Len characters, no '
         'newline, INFERENCE from window.md :447 USAGE and the callers; body OURS)',
@@ -112,7 +115,7 @@ PUTT_NAME = re.compile(r'^[a-z][A-Za-z0-9_$]*$')
 PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 
 
-def unparse(K, t, prec=1200, who='standard_output_file'):
+def unparse(K, t, prec=1200, who='standard_output_file', names=None):
     """The text standard_output_file putt/2 writes for T.  KNOWN-PLAINTEXT
     (the held files MENDELS's save_file/7 wrote, med_remake.esp:411-418,
     `:putt(File, SaveData)` then `:putt(File, '.')`: the archive's
@@ -137,9 +140,16 @@ def unparse(K, t, prec=1200, who='standard_output_file'):
     layout, which is the .med files'.
     OURS: other atoms quoted with '' unless a plain name; a compound (a
     vector whose first element is an atom) F(A,..); a variable `_`;
-    anything else refuses."""
+    anything else refuses.
+    NAMES (putt/4, MENDELS's census-30 seed 40, 2026-12-01): [(Var,
+    name)], a variable in it written as its name, KNOWN-PLAINTEXT the held
+    mendels/tree.key (`[(root,N0),[]]`, key_tree.esp save_tree2/4's
+    writeq/4 with the table get_variable/5 made); other variables `_`."""
     t = K.deref(t)
     if isinstance(t, K.Var):
+        for v, name in names or ():
+            if v is t:
+                return name
         return '_'
     if isinstance(t, bool):
         raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
@@ -156,14 +166,14 @@ def unparse(K, t, prec=1200, who='standard_output_file'):
     if isinstance(t, K.Cons):
         items = []
         while isinstance(t, K.Cons):
-            items.append(unparse(K, t.args[0], 999, who))
+            items.append(unparse(K, t.args[0], 999, who, names))
             t = K.deref(t.args[1])
-        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who)
+        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who, names)
         return '[%s%s]' % (','.join(items), tail)
     if isinstance(t, K.Vec):
         el = [K.deref(e) for e in t.args]
         if len(el) == 3 and isinstance(el[0], K.Atom) and el[0].name == ',':
-            s = '%s,%s' % (unparse(K, el[1], 999, who), unparse(K, el[2], 1000, who))
+            s = '%s,%s' % (unparse(K, el[1], 999, who, names), unparse(K, el[2], 1000, who, names))
             return s if prec >= 1000 else '(%s)' % s
         if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
             f = el[0].name
@@ -173,8 +183,8 @@ def unparse(K, t, prec=1200, who='standard_output_file'):
             # putt/2 then gett/2 round-trip MENDELS's terms, e.g. PIMOS's
             # loaded_library(normal([mendel::example1, ...])))
             fs = f if PUTT_NAME.match(f) else "'%s'" % f.replace("'", "''")
-            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who) for e in el[1:]))
-        return '{%s}' % ','.join(unparse(K, e, 999, who) for e in el)
+            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names) for e in el[1:]))
+        return '{%s}' % ','.join(unparse(K, e, 999, who, names) for e in el)
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
 
 
@@ -661,6 +671,33 @@ def install(models, K):
         output_add(m, s, v.codes())
         return m.proceed()
 
+    def output_putt4(m):
+        """:putt(Out, Term, VarsIn, VarsOut).  HELD-SOURCE: MENDELS
+        cpro_sys.esp:31 writeq/4, from key_tree.esp save_tree2/4 (:884-893,
+        the table from symbolizer get_variable/5) and field_tree.esp; the
+        form window.md §2.4 (gett/4's table).  The text: unparse() with
+        the table's variables written as their names (KNOWN-PLAINTEXT, the
+        held mendels/tree.key `[(root,N0),[]]`).  OURS: the table's entries
+        {Name, Var} (standin/symbolizer.esp get_variable/5), VarsOut =
+        VarsIn (an unnamed variable is written `_`, not added)."""
+        s = output_stream(m, 3, 'putt/4')
+        names, t = [], K.deref(m.x[1])
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            if not (isinstance(e, K.Vec) and len(e.args) == 2 and isinstance(K.deref(e.args[0]), K.Str)):
+                raise K.Refusal('simpos', 'standard_output_file putt/4: table entry %r' % (e,))
+            v = K.deref(e.args[1])
+            if isinstance(v, K.Var):
+                names.append((v, K.deref(e.args[0]).text))
+            t = K.deref(t.args[1])
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'standard_output_file putt/4: table %r' % (t,))
+        v = K.Str('')
+        v.text = unparse(K, m.x[0], names=names)
+        output_add(m, s, v.codes())
+        return m.proceed() if m.unify(m.x[2], m.x[1]) else m.fail()
+
     def output_putb(m):
         """:putb(Out, String, Len).  HELD-SOURCE: MENDELS cpro_sys.esp:33
         put_string/3 (object_mdl.esp write_mdl/3, e.g. `"object  ",8`),
@@ -718,6 +755,7 @@ def install(models, K):
         (('simpos##standard_output_file', 'instance', 'putl', 2), output_putl2),
         (('simpos##standard_output_file', 'instance', 'putl', 1), output_putl1),
         (('simpos##standard_output_file', 'instance', 'putt', 2), output_putt),
+        (('simpos##standard_output_file', 'instance', 'putt', 4), output_putt4),
         (('simpos##standard_output_file', 'instance', 'putb', 3), output_putb),
         (('simpos##standard_output_file', 'instance', 'putc', 2), output_putc),
         (('simpos##standard_output_file', 'instance', 'close_output', 1), output_close),

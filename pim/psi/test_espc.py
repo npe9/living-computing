@@ -1893,6 +1893,7 @@ class Standins(unittest.TestCase):
             'simpos##standard_choice_window',       # window M9 (2026-11-26)
             'simpos##standard_editor',
             'simpos##standard_input_file',
+            'simpos##standard_input_text_buffer_accessor',   # MENDELS's EXPAND drive (2026-12-01)
             'simpos##standard_io_buffer',   # MENDELS (2026-11-27)
             'simpos##standard_io_window',
             'simpos##standard_output_file',  # MENDELS writes a file (2026-11-30)
@@ -2310,11 +2311,43 @@ class Standins(unittest.TestCase):
             self.assertEqual(self.call('simpos##e_string', 'split', [K.Str(s), sep, K.Var()]),
                              [["string#'%s'" % s, str(sep), '[string#%s]' % want]])
         # pathname get_last/4 searches backwards (pathname.esp:53,
-        # search_character from End down to 0): the direction is not
-        # witnessed, so kl0 refuses rather than guess
-        with self.assertRaises(K.Refusal) as e:
-            self.call('simpos##pathname', 'get_last', [K.Str('a>b>c'), K.Var(), K.Var()])
-        self.assertIn('backwards', e.exception.detail)
+        # search_character from End down to 0): from the rear, the last
+        # `>` (PRINTED for KL1, PIMOS manual e-builtin.tex:928-933; KL0
+        # INFERENCE, MENDELS's census-30 seed 40 step, 2026-12-01); no `>`:
+        # it fails, then `:` (a logical name), then the name alone
+        for s, parent, name in (('a>b>c', 'a>b', 'c'), ('>c', '>', 'c'),
+                                ('LN:x', 'LN:', 'x'), ('abc', '', 'abc')):
+            self.assertEqual(self.call('simpos##pathname', 'get_last', [K.Str(s), K.Var(), K.Var()]),
+                             [["string#'%s'" % x for x in (s, parent, name)]], s)
+
+    def test_search_character_backwards(self):
+        # the census-30 seed 40 step (2026-12-01): blt 5c with B > E
+        # searches B down to E, both included, the highest match; none
+        # fails; a bound outside the string refuses in either direction
+        # (PRINTED for KL1, e-builtin.tex:928-937; KL0 INFERENCE)
+        ts, failed = espc.compile_text('''class sc_driver has
+:sc(C,S,B,E,P) :- search_character(S,B,E,#">",P);
+end.''', 'simpos')
+        self.assertFalse(failed)
+        lib = K.load_six()
+        for t in list(self.ts) + ts:
+            lib.add(t)
+        m = K.Machine(lib)
+        c = K.ClassRef('simpos##sc_driver')
+
+        def sc(s, b, e):
+            m.reset()
+            p = K.Var()
+            r = [K.resolve(p) for _ in m.solve_send(c, 'sc', [K.Str(s), b, e, p, c])]
+            return r[0] if r else None
+        self.assertEqual(sc('a>b>c', 4, 0), 3)
+        self.assertEqual(sc('a>b>c', 3, 1), 3)       # B included
+        self.assertEqual(sc('a>b>c', 2, 1), 1)       # E included
+        self.assertIsNone(sc('abc', 2, 0))
+        self.assertEqual(sc('a>b>c', 0, 4), 1)       # forwards, the lowest
+        for b, e in ((5, 0), (4, -1), (-1, 4), (0, 5)):
+            with self.assertRaises(K.Refusal):
+                sc('a>b>c', b, e)
 
     def test_step3d_lock(self):
         # as_class_with_lock (INTERPOLATED from kappa2 LOADER.ESP:133-153):
