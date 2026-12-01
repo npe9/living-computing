@@ -71,7 +71,8 @@ MENDELS_NEXT = [
      ' med_pmacs.esp:288-300; no held body: a stand-in would be INFERENCE);'
      ' psi/readme/mendels_drives.md "MENDELS\'s phase drives"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
-     ' (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...); of 30: 1 loud (seed 40: blt 5c search_character backwards, unwitnessed; 7 before the census-30 gaps step: equal_string on empty 3, get_activity/2 2, slots_command/1 1, get_offsets/3 1)'),
+     ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'
+     ' annotations 4, each group\'s shortest drive at mendel##buffer\'s pool-less buffer); of 30: 1 loud (seed 40: blt 5c search_character backwards, unwitnessed; 7 before the census-30 gaps step: equal_string on empty 3, get_activity/2 2, slots_command/1 1, get_offsets/3 1)'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
      ' psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl'),

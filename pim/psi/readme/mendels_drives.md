@@ -784,17 +784,27 @@ gett/2 (:1238 string_to_term, :719 listChk).  psi/mendels_simpos.py
 read_one now takes the pool (kl0 input_pool, the same table
 standard_input_file uses, psi/esp_reader.py), so `in!` reads as `!(in)`
 and `out?` as `?(out)`; a buffer whose pool was never asked for reads as
-before (bind_win.esp:349, garnet_ed.esp:457, esp_device.esp:161 never ask
-for one: `in!` typed there still fails gett, annotated as before).
+before.  MENDELS's shared buffer, mendel##buffer's (buffer.esp:10-12
+`:create(#standard_io_buffer,Buffer)`, read through `:buffer(#buffer,
+Buf)` by bind_win.esp:346-349, system_io.esp:130, garnet_ed.esp:453 and
+others), never asks for one (the held get_parsing_operator/2 sends are
+extern.esp:99 and flat_data.esp:50 only): `in!` or `out?` typed there
+still fails gett, annotated as before.
 LABEL: HELD-SOURCE (extern.esp:99-102), the reader OURS.
 
 Results.  The IN drive (extern_port `in!`) stops at the same place
 without the `[gett/2 failed on 'in!']` annotation (test_in).  Census 8:
 the seeds annotated `gett/2 failed` 6 -> 4 (piping's read `in!` 3 -> 2;
 the marker_input poll's `out?` now plain), the rest signature for
-signature unchanged, no loud stop.  Census 30: annotated seeds 18 -> 11
-(the remaining all at pool-less buffers), loud stops unchanged (1, seed
-40, search_character backwards).  The tape: 106 exchanges, byte-identical.
+signature unchanged, no loud stop.  Census 30: annotated seeds 17 -> 11,
+loud stops unchanged (1, seed 40, search_character backwards).  Where
+the remaining annotations come from, OBSERVED (a spy on kl0 input_pool,
+the buffer whose read failed found among the class slots) on census 8's
+three shortest annotated drives (the OR-method `in!` drive and two
+bind-window `out?` drives): every failed read is at mendel##buffer's
+buffer, with no pool; e_i_w_controler's buffer, read with its pool of
+3, no longer fails.  (The commit that made this change, 20fd583e, says
+18 -> 11: miscounted, 17.)  The tape: 106 exchanges, byte-identical.
 esp_census unchanged (no ESP code changed).
 
 Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
