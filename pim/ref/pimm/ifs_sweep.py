@@ -748,7 +748,8 @@ def classify(row, res):
         # the runner's guard (lockstep_shell.play, OURS), not a model
         # gap: only a periodic alarm left (p_chal's rmonitor meter,
         # 2026-11-30), the application quiet at the Listener's report:
-        # read as `nothing left to run`, the report the stop
+        # read as `nothing left to run`, the report the stop (rule
+        # confirmed by the owner 2026-11-30, in-session)
         first = None
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop

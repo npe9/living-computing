@@ -341,7 +341,8 @@ rmonitor's meter still re-arming its alarm, until the runner's guard
 (`100 alarms in a row with nothing else to do`, OURS) ends it at
 33,635,274 instructions. That guard is not a model gap: classify()
 reads it, with an error in the window, as `nothing left to run`
-(`ifs_sweep.py` ALARM_GUARD), so p_chal STOPS at that `failure:`, as
+(`ifs_sweep.py` ALARM_GUARD; rule confirmed by the owner
+2026-11-30, in-session), so p_chal STOPS at that `failure:`, as
 p_chal_normon does. No model or float stop is left in the summary.
 Counts unchanged: STOPS 4, BUDGET 9, NEEDS-OTHER 5.
 
