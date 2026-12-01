@@ -95,8 +95,9 @@ Seeded generated drives: the same seed gives the same actions
 2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after" and
-"MENDELS writes a file" (tools/injections/mendels_output_file.json).
+Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after",
+"MENDELS writes a file" (tools/injections/mendels_output_file.json) and
+"MENDELS's phase drives" (tools/injections/mendels_phase_drives.json).
 """
 import os
 import sys

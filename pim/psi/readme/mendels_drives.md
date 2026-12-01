@@ -649,8 +649,8 @@ compared, 1,798 -> 1,800 exact (kappaDBI_int_window item_input/2,
 pb_controller command/5.11#18#1); utter 718 -> 731 compared, 144 -> 146
 exact (qxt##objterm create/3, create/4).  No exact row lost.  Six $or$s
 compared before are now '$or$ of a refused predicate' (4 kappa2, 2
-paragraph: their compiled $or$ now calls a chain refused deeper, e.g.
-view_selector update/4's 'head term').  MENDELS's package refusals 92 ->
+paragraph; checked on view_selector make_com/3.11#19 only: its compiled
+$or$ now calls a chain refused deeper, update/4's 'head term').  MENDELS's package refusals 92 ->
 79.  esp_census (--write): refused 13,931 -> 12,725 over all rows
 (comparison `=\=` gone from every row; mendels 92 -> 79, gog_kl1 767 ->
 434, celplace 147 -> 110, ...; kappa_p 69 -> 71, refusals met deeper).  Pins moved: test_espc test_counts (1,821, 292), test_kappa2
@@ -671,8 +671,8 @@ read 41, bind's read 11, system_io in bind 7, ...):
 | seeds | stop | shortest (shrunk) | where |
 |---|---|---|---|
 | 3 (78, 73, 1) | `built-in: equal_string on empty` | `popup` 0 (extern_port), a name, a click | equal_string/2 given the atom `empty`, not a string (kl0.py _str refuses; whether blt 68 fails or errs on a non-string is not witnessed) |
-| 2 (61, ...) | `send mendel##med_pmacs_window:get_activity/2` (no stand-in) | a click, bind utility, method_editor (`popup` 3), bind clear | the window's get_activity/2: MENDELS calls it from marker.esp:464, graph_sel.esp:3221, med_mesg.esp:86, lib_win.esp:878, garnet_win.esp:774; no window stand-in has it, no held body |
-| 1 (68) | `no method: med_meth_command:slots_command/1` (espc refuses it) | a click, bind utility, method_editor, Top Menu bind | espc's refusal in med_meth_command (not yet read) |
+| 2 (first 61) | `send mendel##med_pmacs_window:get_activity/2` (no stand-in) | a click, bind utility, method_editor (`popup` 3), bind clear | the window's get_activity/2: MENDELS calls it from marker.esp:464, graph_sel.esp:3221, med_mesg.esp:86, lib_win.esp:878, garnet_win.esp:774; no window stand-in has it, no held body |
+| 1 (68) | `no method: med_meth_command:slots_command/1` (espc refuses it) | a click, bind utility, method_editor, Top Menu bind | espc refuses slots_command/1 via $or$6/2 -> items_to_slots/2, which calls frozen/2 (med_comm.esp:407; 'built-in frozen/2': no witnessed opcode) |
 | 1 (40) | `send essential_window_with_superior_input_buffer:get_offsets/3` | a click, garnet, its third item | a SIMPOS window method with no stand-in |
 
 The EXPAND stop (standard_input_text_buffer_accessor) is reached by no
