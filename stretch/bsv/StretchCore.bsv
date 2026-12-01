@@ -1045,9 +1045,9 @@ module mkStretchCore(StretchCore);
   // AN I-BOX STORE'S STORE LEVEL: the switch and the word (the note at
   // storeNeedsLevel, below).
   Bool deferIboxStores = True;
-  // The core-storage word an I-box store writes, as indexed now; Invalid
-  // for every other instruction and for a word below 32.
-  function Maybe#(WordAddr) iboxStoreWord(DecodedInstr d);
+  // The word an I-box store writes, as indexed now, any word; Invalid for
+  // every other instruction (iboxStoreWord below drops words 0-31).
+  function Maybe#(WordAddr) iboxStoreAddr(DecodedInstr d);
     Maybe#(WordAddr) w = tagged Invalid;
     case (d) matches
       tagged DirIndex .x:
@@ -1065,8 +1065,38 @@ module mkStretchCore(StretchCore);
       end
       default: w = tagged Invalid;
     endcase
+    return w;
+  endfunction
+  // The core-storage word an I-box store writes, as indexed now; Invalid
+  // for every other instruction and for a word below 32.
+  function Maybe#(WordAddr) iboxStoreWord(DecodedInstr d);
+    Maybe#(WordAddr) w = iboxStoreAddr(d);
     if (w matches tagged Valid .a &&& a < 32) w = tagged Invalid;
     return w;
+  endfunction
+  // >>> A STORE INTO AN INDEX WORD IS GIVEN BACK BY THE RECOVERY LEVELS
+  // (fidelity_plan.md A9 part (b), 2026-11-30). <<<  An I-box store whose
+  // word is 16-31 (SX, SV, SC, SR, SVA, Z or SIC into $X0-$X15) changes
+  // an index register, and a recovery level holds the old contents
+  // (StretchRecovery's journal loads one for every change of the index
+  // words): Perf. Char. Vol. 1 printed p.3-22 (PDF 40), "an index
+  // recovery level containing the old contents of an index register to
+  // enable the restoration in case of unexpected interruptions"; printed
+  // p.3-24 (PDF 42), "All changes in the index registers ... due to the
+  // advance processing by the I-box must now be undone".  So it is not
+  // counted as a store MADE ahead (storeSeq), and an interruption behind
+  // it is recovered: decks/int_recovery_levels.strap case A.  Until A9 (b)
+  // it was counted, and the interruption was taken late.  NOT the
+  // machine's whole story: R23-9732 Fig 3.2.27 (PDF 119) has such stores
+  // go through store levels made by the SCC, a later pseudo-store
+  // nullifying them (microarchitecture_plan.md row "I-box instructions
+  // load index-recovery pseudo-store levels"); the model makes the store
+  // at once and undoes it.  `indexStoresByLevels` is the switch.
+  Bool indexStoresByLevels = True;
+  function Bool storeGivenBack(DecodedInstr d);
+    Bool r = False;
+    if (iboxStoreAddr(d) matches tagged Valid .a &&& a >= 16 &&& a <= 31) r = indexStoresByLevels;
+    return r;
   endfunction
   // LVE READS A CHAIN OF WORDS (Ref. Manual printed p.29), and iboxHazard
   // tests only the first, so while a store level is pending an LVE could
@@ -1377,8 +1407,11 @@ module mkStretchCore(StretchCore);
   // A STORE TO CORE STORAGE an I-box instruction made ahead (SX, SV, SC,
   // SR, SVA, Z, SIC) is in a store level since 2026-11-20 (the note at
   // deferIboxStores) and is housecleaned with the younger levels: never
-  // made.  NOT GIVEN BACK: an I-box store MADE ahead -- into words 0-31,
-  // T/SWAP, RNX, KC/LVE (isIboxStore counts them), or any store while
+  // made.  A store into an index word (16-31) is given back by the
+  // recovery levels since A9 (b) (storeGivenBack).  NOT GIVEN BACK: an
+  // I-box store MADE ahead -- into words 0-15, T/SWAP, any other store
+  // isIboxStore counts (T reaches it: decks/int_recovery_levels.strap
+  // case B), or any store while
   // deferIboxStores is off -- so when one has started since the level's
   // load there is no recovery at all (`stored`, below); and any indicator
   // other than the index ones.  No time is charged for the housecleaning: no page found
@@ -1404,7 +1437,8 @@ module mkStretchCore(StretchCore);
       // recovery: the interruption is taken after the levels drain, late,
       // as before 2026-11-20 (the wrong-way recovery never meets this:
       // iboxHazard holds an I-box store while a guess is pending).  The
-      // backstop since the store level (docs/NEXT.md).
+      // backstop since the store level (docs/NEXT.md); REACHED by
+      // decks/int_recovery_levels.strap case B (a TI), A9 (b).
       $display("StretchCore: interruption at half-word %0d NOT recovered: an I-box store ran ahead", nxt);
     else if (advanced || la.count() != 0 || pcReg != nxt) begin
       if (advanced) undoAdvance(r.rec, r.keepX, r.ownInd);
@@ -2585,7 +2619,7 @@ module mkStretchCore(StretchCore);
           // completes (rl_exec_resume).
           if (completed &&& sw matches tagged Valid .w &&& storeNeedsLevel)
             holdStoreInLevel(pc, len, di, w);
-          else if (isIboxStore(di) && (completed || !isValid(sw)))
+          else if (isIboxStore(di) && (completed || !isValid(sw)) && !storeGivenBack(di))
             storeSeq <= storeSeq + 1;
           pseq.discard;
         end

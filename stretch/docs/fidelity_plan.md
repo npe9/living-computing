@@ -2122,6 +2122,69 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       passed.", no FAIL lines but the two expected UNREPRODUCED ones
       (printed twice); its 440 `HALTREPORT_ALL` lines byte-identical, in
       order, to master b1daf5a8's `a8s3.log` (`cmp`).
+- **Part (b) step 1 BUILT 2026-11-30: a store into an index word is given
+  back, and the `stored` backstop is REACHED by a deck.** No clock moves:
+  the change is which interruptions are recovered.
+  - The rule. An I-box store whose word is 16-31 (SX, SV, SC, SR, SVA, Z
+    or SIC into an index word) changes an index register. A recovery level
+    holds the old contents, because the journal loads one for every change
+    of the index words. Perf. Char. Vol. 1 printed p.3-22 (PDF 40): "an
+    index recovery level containing the old contents of an index register
+    to enable the restoration in case of unexpected interruptions"; printed
+    p.3-24 (PDF 42): "All changes in the index registers ... due to the
+    advance processing by the I-box must now be undone". So such a store
+    is no longer counted as MADE ahead (`storeSeq`), and an interruption
+    behind it is recovered (StretchCore `storeGivenBack`, switch
+    `indexStoresByLevels`).
+  - Before step 1 the store was counted, and the interruption was taken
+    late, after the trail.
+  - The machine does it differently. R23-9732 Fig 3.2.27 (PDF 119) sends
+    such stores through store levels made by the SCC, with a later
+    pseudo-store nullifying them (microarchitecture_plan.md, row "I-box
+    instructions load index-recovery pseudo-store levels"). The model
+    makes the store at once and undoes it. Same effect at the
+    interruption, but not the same levels; recorded, not built.
+  - New deck `decks/int_recovery_levels.strap` (census 894 -> 895 in
+    check_strap2_punch / check_strap2_vletable).
+    - Case A: SX,$X6,$X5 ahead of an interrupting multiply. The
+      interruption lands at NEXTA (4237), X5 keeps 5, and X6 and X7 stay
+      0.
+    - Case B: a one-word TI ahead. The `stored` backstop is reached ("NOT
+      recovered: an I-box store ran ahead" at 4253), and the interruption
+      is taken after the drain: WHEREB 4256, X8 1, DSTB 7.
+  - Injections (observed, scratch copy, exact inverse, cmp IDENTICAL):
+    - J1, `indexStoresByLevels := False`: case A back at the backstop
+      (wherea 4242, x5 x6 x7 1, CYCLES 482, MEMREADS 48).
+    - J2, the journal loads no index word: the recovery is made but gives
+      nothing back (x5 x6 x7 1).
+    - J3, `stored := False`: case B recovers to 4253 (x8 0, MEMREADS 51),
+      but DSTB keeps the transmit's 7, the trace the backstop exists to
+      avoid.
+  - The exit's first half is met: the backstop is reached, not deleted.
+    It still guards stores into words 0-15, T/SWAP and the rest of what
+    isIboxStore counts.
+  - FOUND on the way: the first draft of case A had no NOPs before its BD
+    and LOST the interruption (WHEREA 0). That is NEXT.md item 3 ("A BD IN
+    THE LATCH CLOCKS") met again; the deck carries two NOPs, as
+    div_box_release case L does.
+  - Full suite: SUITE_B.
+- **Left, in the order of the list above (measured stop):**
+  - interruptions from other sources (NEXT.md item 4);
+  - the BD in the latch clocks (item 3; reached again by this deck's
+    first draft);
+  - the housecleaning time: no page gives a number (Perf. Char. Vol. 1
+    PDF 11 and 63 list the steps only; R23-9732 Figs 3.2.22-3.2.23 print
+    no duration, ibox_la_spec.md §11 item 4). Recorded as no-source, not
+    charged;
+  - stores made ahead into words 0-15 or by T/SWAP/RNX (still the
+    backstop; a store level for them, or a recovery level holding a
+    storage word, would be the next step);
+  - the two untraced +1 moves (NEXT.md item 9);
+  - the not-taken SIC's empty store level (NEXT.md item 1, backed out
+    2026-11-23 because no deck could see it).
+  - Part (a)'s own leftovers: every writer loads a level, where Buchholz
+    names only the I-box's changes; the levels' occupancy (NEXT.md item
+    6).
 
 ## Phase 5: the rest of the machine
 

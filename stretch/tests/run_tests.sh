@@ -3306,6 +3306,37 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
     "stwg:3330=0" "stwh:3331=0" "stwi:3333=0" \
     "x6:22=0" "x7:23=0" "x8:24=0" "x9:25=0" "x10:26=0" "x11:27=0"
 
+# >>> INTERRUPTION RECOVERY BY LEVELS: A STORE INTO AN INDEX WORD IS GIVEN
+# BACK; A TRANSMIT RUN AHEAD STILL REACHES THE BACKSTOP, 2026-11-30
+# (fidelity_plan.md A9 part (b)). <<<  Perf. Char. Vol. 1 printed p.3-22
+# (PDF 40): an I-box level "may be an index recovery level containing the
+# old contents of an index register"; printed p.3-24 (PDF 42): every change
+# the I-box made to the index registers is undone.  Case A: SX,$X6,$X5 run
+# ahead of the interrupting multiply changes index register 5; the recovery
+# levels (bsv/StretchRecovery.bsv) give it back: WHEREA = NEXTA (4237), X5
+# keeps 5, X6 and X7 stay 0.  Case B: a one-word TI run ahead is a store no
+# level holds, so StretchCore's `stored` backstop refuses the recovery
+# ("NOT recovered: an I-box store ran ahead" at 4253) and the interruption
+# is taken after the levels drain: WHEREB 4256 (the LVI after the TI), X8 1,
+# DSTB 7 (MODEL behaviour, the backstop's, not a page's).  CYCLES and
+# MEMREADS are MODEL behaviour.
+# OBSERVED injections (scratch copy of the tree, exact inverse edit, cmp
+# IDENTICAL):
+#   J1 indexStoresByLevels := False   wherea 4242, x5 x6 x7 1, CYCLES 482,
+#      (StretchCore)                  MEMREADS 48; "NOT recovered" at 4237
+#                                     too (case A back at the backstop)
+#   J2 the journal loads no index     x5 x6 x7 1 (the recovery is made, to
+#      word (StretchRecovery chg = 0) 4237, but gives nothing back)
+#   J3 `stored` := False (the         whereb 4253, x8 0, MEMREADS 51; DSTB
+#      backstop removed)              still 7: the transmit's store stays,
+#                                     the trace the backstop exists to avoid
+run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
+    "PC=4260" \
+    "CYCLES=483+-0" \
+    "MEMREADS=49" \
+    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0214000000000000" "dstb:3331=7" \
+    "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0x0000200000000000" "x9:25=0"
+
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
 # (Reference Manual printed p.21, PDF 24, in the ink).  Decoded and

@@ -626,7 +626,7 @@ keeps the write, the core loads an `LaStore` level, `rl_store_retire`
 releases it at the head outside the latch clocks, and housecleaning
 cancels it unmade (Perf. Char. Vol. 1 printed p.3-20, Table A-2; Buchholz
 §15.3, §15.5; `decks/int_recovery_store.strap`). Not when a store was MADE
-ahead (words 0-31, T/SWAP, RNX: taken late, as before, and said), and not
+ahead (words 0-15, T/SWAP, RNX: taken late, as before, and said; a store into an index word 16-31 is given back by the recovery levels since A9 (b), `decks/int_recovery_levels.strap`), and not
 for other interruption sources. `decks/fp_box_interrupt_landing.strap` lands at the printed
 4234 / 4249 with no trail register set; `decks/int_recovery_undo.strap`
 and `decks/int_recovery_resume.strap` pin the younger level, a VFL level,

@@ -150,7 +150,10 @@ STILL OPEN, in order:
    StretchStorage `captureStore`); `decks/int_recovery_store.strap`, and
    `int_recovery_resume` case F now recovers. LEFT: a store MADE ahead --
    into words 0-31 (1-6 are in no record), T/SWAP, RNX -- still blocks
-   recovery (the `stored` backstop, unreached by the suite); the LAAR and
+   recovery (the `stored` backstop; since A9 (b), 2026-11-30, a store
+   into an index word 16-31 is given back by the recovery levels instead,
+   and the backstop is REACHED by decks/int_recovery_levels.strap case B,
+   a TI run ahead); the LAAR and
    p.3-22's 0.9-1.2 us per I-box level are not modelled for store levels;
    a not-taken SIC gets an empty store level (Table A-2 says none: tried
    2026-11-23 with its own switch and backed out, because no deck could see
