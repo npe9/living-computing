@@ -175,6 +175,7 @@ lockstep comparison (U4a) will read:
 | `alf` | the set_alf latch after the word (`pu.ALF_CONDS` reads it; POISON when latched from an UNKNOWN result) |
 | `sregw` | `[(name, value)]` special-register writes (`pu.SPECIAL_REGS`: jr by an S9 load_jr, wcs0-wcs2 and mcr by DSTF e; word-scoped, U3e sixth step); committed into `PU.sreg` and logged in `PU.sreg_log` |
 | `alu_res` | the word's ALU result (`None` with no ALU operation); the next word's special-register write takes it (`pu.SPECIAL_DST_WORDS`) |
+| `alu_seen` | the word's ALU inputs and result `(a, b, v)` (`None` with no ALU operation); the next word's `cond alf_*` reads it at `pu.ALF_PREV_WORDS` (U3e twelfth step) |
 | `push`, `pop` | micro-stack activity |
 | `next` | the next micro_pc (`None` at an end, `-1` a return to the caller) |
 

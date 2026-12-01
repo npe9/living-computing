@@ -37,8 +37,10 @@ import pu  # noqa: E402
 # (U3e tenth step: b_subtract 2938-293a at 170, and to 176's switch_on_non_list
 # suspend path 2447, 2444, 24b1, 24b2, 24b8, 3a33-3a40); 781 -> 793 (U3e
 # eleventh step: MRP_SOME_ON, instructions 177-338 and 339's merger
-# unify path to 3c46, and the stream program's changed paths)
-COVERAGE_PINNED = dict(img2_run=793, img2_nz=18343, psi_run=0, psi_nz=5213)
+# unify path to 3c46, and the stream program's changed paths); 793 -> 837
+# (U3e twelfth step: 339's merger unify-time half to its end, 3c46-3d8a,
+# 0df6, 0e12, 3c4d-3c51, 3c10, 3cca / 3ccb)
+COVERAGE_PINNED = dict(img2_run=837, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

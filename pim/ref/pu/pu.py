@@ -290,6 +290,90 @@ GSET_SHIFT_WORDS.add(0x2983)
 # test, the same reading; W1f 0, NOT discriminated.  Injection 'nv_shl_off'
 # turns both off.
 GSET_SHIFT_WORDS.update({0x1ee8, 0x1ef7})
+# U3e twelfth step (2026-12-01): get_value's merger arm, 3c44-3c46 (the
+# input cell {MGHOK, R} read at 3c42, R + 2 at 3c43).  rassy (the held
+# pimmutil##rassy basic_mode/4, run on these words under psi/kl0.py with a
+# hex printer standing in for convert_to_hex_atom/2, OURS runner) prints
+# 3c44 sc1f 'istr' (SC1F e, EM1 22: rassy's special register 34, the
+# interrupt status register, 16 bits in the CSP's pimmcsp##pe_registers),
+# no destination; 3c45 sd1f xr from sc1f 'dr'; 3c46 'xr shift_left 10'
+# (AS1F 3 / AS2F 1: XR with the constant EM1 = 10h, as alu_pair reads
+# it; the word's 'YR <- cfpp' is 3c47's operand), cond(sign).  So 3c46 is
+# XR << 16, the sign its bit 15: with XR the 16-bit istr (DR_WORDS
+# below), COND := istr's top bit.  The shift as 4d3d's (INFERENCE, the
+# name HELD-SOURCE); the amount and source HELD-SOURCE (rassy's form).
+# 3c47's JMPF a takes 3c49 on it (3c49 -> 3c57 .. 3c5a jump 0350, the arm
+# 3c48 also takes when 3c47's cond slit_check holds): istr 0 (the
+# harness's, u3_goals.SREG_OURS, OURS) gives COND false and the run goes
+# on at 3c48 / 3cff.  Discriminated only by injection ('istr_bit15':
+# istr 8000 turns the path to 3c49, STOP 339 at 3c57, the next shift_left;
+# 'mg_shl_off': STOP 339 at 3c46).  The shift amount (16 against any other
+# with XR = 0) is NOT discriminated by the pinned run.
+GSET_SHIFT_WORDS.add(0x3c46)
+# U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
+# HELD-SOURCE) is DR, the phase-1 register "that is the interface when
+# the sequence controller's and the other stages' registers are accessed"
+# (Nakashima's thesis, printed p.129, Fig. 3-21 'DR: Data Reg', read from
+# the page image).  INFERENCE (DR_SREG): a word with SC1F e (WRBF clear)
+# and no S1 destination reads the special register EM1 names into DR, and
+# the next word's select 0 takes it.  Static support: of the 326 image-2
+# words that load a register from select 0, 278 directly follow such a
+# read (special registers 8 .. 34 by EM1; 14 of them istr, as 3c44 /
+# 3c45, and 3e3f / 3e40 before 3c4c's same test); the 48 others follow
+# WRBF-set reads or nothing named.  Word-scoped: select 0 is DR at
+# DR_WORDS only (elsewhere still 0: no pinned run met another).
+# Read as 0 (RULES['dr_sreg'] False), the run is the same with istr 0: NOT
+# discriminated by the pinned run alone; the injections 'istr_unset' (STOP
+# 339 at 3c45) and 'istr_bit15' (STOP 339 at 3c57) show 3c45 reads istr.
+DR_WORDS = {0x3c45}
+# rassy's special_registers/3 names by EM1 (binary_reverse_engineering.md
+# section 3, HELD-SOURCE): those a DR read may name
+SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10: 'jr',
+                   0x11: 'mstkar', 0x12: 'mstkdr', 0x13: 'mstk', 0x14: 'mpc',
+                   0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
+                   0x1c: 'gevc_low', 0x1d: 'gevc_high', 0x1e: 'mcr', 0x1f: 'msr',
+                   0x20: 'bpr', 0x21: 'imskr', 0x22: 'istr'}
+# U3e twelfth step: 3cff's 'cond alf_zero' (CNDF 7 EM1 0), tested by 3d00's
+# JMPF d (call 3de7 if NOT cond).  3de7-3dee read the merger record's word
+# 2 (the foster parent, {FPREC, p}), then p's word 16 and test its fields
+# (/16 = 0, /8 = 5) and may end: the foster parent's status, PDSS's
+# IsParentAborted(PrecOf(merger->parent)) at the head of every
+# active_unify_stream_* (unify.c 531, 611; HELD-SOURCE, lineage).  The
+# sibling arms decide the same call on p = cfpp: 3c4e (the LISTx arm)
+# forms CNDF 2 zero of 3c4d's YR := p - cfpp and 3c4f's JMPF d calls 3c54
+# -> 3de8 unless it holds; the slit-check arm's 3c5c-3c5f recomputes p -
+# cfpp with MCF set_alf before 3c4a jumps to 3cff; proceed's 2214 / 2215
+# call 2250 unless a goal's foster parent equals cfpp (the same shape).
+# On the direct arm (3c47 YR := p - cfpp, 3c48 alu <- YR, CNDF 2, JMPF e
+# to 3cff) no word sets the latch since 0802 (MAR1 - XR, XR from the S
+# stage's STALE MAR1): read on it 3d00 has no condition.  INFERENCE
+# (ALF_PREV_WORDS): at these words 'cond alf_*' reads the flags of the
+# previous word's ALU operation when it had one (3c48's 0 + YR, so
+# alf_zero = p is cfpp), else the set_alf latch (3c5f's, the slit-check
+# arm).  Whether the hardware's ALF follows every ALU operation (and what
+# MCF set_alf then adds) is NOT decided; word-scoped.  Injection
+# 'alf_prev_off' (STOP 339 at 3d00, no usable condition).  The call's other
+# side (p not cfpp: 3de7, the parent's status) is NOT run.
+ALF_PREV_WORDS = {0x3cff}
+# U3e twelfth step: ADF 3 writes MDR1 and MAR1 both.  HELD-SOURCE: rassy's
+# adf/2 prints ADF 3 as the pair ','(mdr1, mar1) (basic_mode/4 run on
+# 3d02), as SD1F 2's pair (RULES['sd1_pairs']).  71 image-2 words; scoped
+# to ADF3_WORDS (the words a pinned run executes).  3d02: MDR1, MAR1 :=
+# {UNDF, R19}, the head of the one-cell free list (R19, rassy 'fvp') made
+# a fresh variable (PDSS active_unify_stream_list's AllocUndef(tailvar),
+# unify.c 685).  Injection 'adf3_off' (STOP 339 at 3d02).
+ADF3_WORDS = {0x3d02, 0x3d64}
+# U3e twelfth step: 3d8a, a JMPF 3 case_branch whose own CNDF 7 is a
+# case_tag_setup (rassy: case_tag_setup(mdr1, 2), the word's 'wait_mdr1'
+# on the cell 3d83 reads).  INFERENCE (CASE_OLD_TDAR): the branch takes
+# the TDAR the word before set up (3d83's case_tag_setup(mdr1, 7) on the
+# pointer it reads through), and the word's own set-up stands for the
+# next case_branch, as a JMPF tests the COND formed before it
+# (RULES['cjump_time'] 'prev').  3d80 / 3d83 / 3d86 / 3d87 (each W.. :=
+# MAR1; MDR1 := [MAR1]; set-up; call 3d8a) and 3d8a (dispatch, set-up of
+# the cell read) read so as a dereference loop.  Scoped to these words.
+# Injection 'case_old_tdar_off' (STOP 339 at 3d8a).
+CASE_OLD_TDAR_WORDS = {0x3d8a}
 # U3e sixth step (2026-12-01): the console service request (S9 and the
 # special registers), word-scoped to the console routines' tail 0f1f-0f33.
 #
@@ -768,6 +852,14 @@ RULES = {
     # raising.  Injections: 'reverse_sub_plain' (a - b), 'shr_by_b'
     # (shift by b): both change nothing on the path (recorded).
     'alu_gset': True,
+    # U3e twelfth step: S1 select 0 is DR at DR_WORDS (read_dr), and 'cond
+    # alf_*' reads the previous word's ALU flags at ALF_PREV_WORDS (both
+    # INFERENCE, word-scoped; see the notes at DR_WORDS / ALF_PREV_WORDS).
+    # Injections 'istr_unset', 'istr_bit15', 'alf_prev_off' (u3e_ipl.py).
+    'dr_sreg': True,
+    'adf3_pair': True,
+    'case_old_tdar': True,
+    'alf_prev': True,
     # A conditional JMPF 1 with EM bit 0 CLEAR is taken when COND holds:
     # the static agent's INFERRED polarity (pu_microcode_inference.md 6.3
     # item 4, "EM bit 0 = 0 ends if the condition holds"), now EXECUTED on
@@ -1863,6 +1955,7 @@ class PU:
         self.sreg = {}          # special registers (SPECIAL_REGS names): jr, wcs0-3, mcr
         self.sreg_log = []      # (upc, name, value, jr) of each special-register write
         self.alu_prev = None    # the previous word's ALU result (SPECIAL_DST_PREV_ALU)
+        self.alu_seen_prev = None   # its (a, b, result) (ALF_PREV_WORDS)
         self.cycles = []        # one record per microcycle (README "Trace format")
         self._reads = []
         self._rfar_step = []
@@ -1900,6 +1993,8 @@ class PU:
 
     def read_sel(self, upc, x, sel, bus=1):
         if sel == 0 and not bit(x, mekbn.WRB_BIT):
+            if bus == 1 and upc in DR_WORDS and RULES['dr_sreg']:
+                return self.read_dr(upc)
             return (0, 0)
         imm = (S1_IMM if bus == 1 else S2_IMM).get(sel) if EM_IMM else None
         if imm and (not bit(x, mekbn.WRB_BIT) or (bus == 1 and RULES['s1_imm_wrbf'])):
@@ -1923,6 +2018,24 @@ class PU:
             raise Unmodelled(upc, 'read of %s%02x, never set' % (f, n))
         self._reads.append(('%s%02x' % (f, n), store[n]))
         return store[n]
+
+    def read_dr(self, upc):
+        """S1 select 0 at DR_WORDS (RULES['dr_sreg']): DR, the special
+        register the previous word read (SC1F e, WRBF clear, no S1
+        destination; SREG_READ_NAMES by its EM1)."""
+        if not self.trace:
+            raise Unmodelled(upc, 'DR read with no previous word')
+        y = self.trace[-1][1]
+        if field(y, 'SC1F') != 0xe or bit(y, mekbn.WRB_BIT) or field(y, 'SD1F'):
+            raise Unmodelled(upc, 'DR read not after a special-register read')
+        name = SREG_READ_NAMES.get(field(y, 'EM1'))
+        if name is None:
+            raise Unmodelled(upc, 'DR: special register %02x not named' % field(y, 'EM1'))
+        if name not in self.sreg:
+            raise Unmodelled(upc, 'DR: special register %s never set' % name)
+        v = self.sreg[name]
+        self._reads.append((name, v))
+        return v
 
     def ir_s2(self, upc, x=None):
         """The IR field SC2F 1 puts on the S2 bus (RULES['sc2f1_ir'])."""
@@ -2269,6 +2382,8 @@ class PU:
                 pass
             elif dst == 2 and RULES['adf2'] == 'yr':
                 new['YR'] = res     # RULES['adf2']: YR
+            elif dst == 3 and upc in ADF3_WORDS and RULES['adf3_pair']:
+                new[MDR1] = new[MAR1] = res     # ADF3_WORDS: rassy's (mdr1, mar1)
             elif dst:
                 if dst not in WNAME:
                     raise Unmodelled(upc, 'ADF %d' % dst)
@@ -2414,10 +2529,13 @@ class PU:
             tdar = (cycle, self.tgt[CTS_COLUMN((em1 - 0x30) >> 1)][src[0] & 63])
         elif cnd == 7 and cndf_free(x) and em1 in ALF_CONDS:
             # 'cond alf_*' on the set_alf latch (ALF_CONDS, ALF_LATCHED)
-            if self.alf is None:
+            latch = self.alf
+            if upc in ALF_PREV_WORDS and RULES['alf_prev'] and self.alu_seen_prev is not None:
+                latch = self.alu_seen_prev      # ALF_PREV_WORDS: the previous word's ALU flags
+            if latch is None:
                 raise Unmodelled(upc, 'CNDF 7 EM1 %02x (%s): no set_alf latch'
                                  % (em1, ALF_CONDS[em1]))
-            cond_new, cond_cycle = alf_cond(self.alf, ALF_CONDS[em1]), cycle
+            cond_new, cond_cycle = alf_cond(latch, ALF_CONDS[em1]), cycle
         elif cnd == 7 and cndf_free(x) and em1 == 0x0d and RULES['lc_ops']:
             cond_new, cond_cycle = lc_cond(self, upc, 0, old_r3), cycle      # lc_zero
         elif cnd == 6 and cndf_free(x) and RULES['lc_ops']:
@@ -2549,16 +2667,19 @@ class PU:
         if jf == 3:
             # S8 case_branch: base | the TGT byte's low 4 bits, set up by
             # the word just before (a CNDF 7, JMPF 0 word)
-            if tdar is not None and tdar[0] == 'S' and RULES['jmpf3_s_tdar']:
+            btd = tdar          # the TDAR the branch reads
+            if upc in CASE_OLD_TDAR_WORDS and RULES['case_old_tdar'] and tdar is not self.tdar:
+                btd = self.tdar         # CASE_OLD_TDAR_WORDS: this word's set-up is for later
+            if btd is not None and btd[0] == 'S' and RULES['jmpf3_s_tdar']:
                 pass                    # the S stage's TDAR (RULES['jmpf3_s_tdar'])
-            elif tdar is None or not self._tdar_reaches(tdar, cycle):
+            elif btd is None or not self._tdar_reaches(btd, cycle):
                 raise Unmodelled(upc, 'JMPF 3 case_branch without a set-up in the word before')
-            if target & (63 if RULES['case_wide'] else 15) & tdar[1]:
+            if target & (63 if RULES['case_wide'] else 15) & btd[1]:
                 raise Unmodelled(upc, 'JMPF 3 case_branch base %04x overlaps TDAR %02x'
-                                 % (target, tdar[1]))
-            if tdar[1] > 15 and not RULES['case_wide']:
-                raise Unmodelled(upc, 'JMPF 3 TGT byte %02x over 15' % tdar[1])
-            target |= tdar[1] & 15 if RULES['case_wide'] == 'low4' else tdar[1]
+                                 % (target, btd[1]))
+            if btd[1] > 15 and not RULES['case_wide']:
+                raise Unmodelled(upc, 'JMPF 3 TGT byte %02x over 15' % btd[1])
+            target |= btd[1] & 15 if RULES['case_wide'] == 'low4' else btd[1]
         if jf == 0xb and RULES['jmpf_b_call'] and kind == 'jump':
             kind = 'call'               # RULES['jmpf_b_call']: taken, it pushes upc + 1
         if mekbn.jk(x) in (3, 4, 6):
@@ -2622,6 +2743,7 @@ class PU:
                 'mem_reads': memr, 'mem_writes': memw,
                 'cond': cond_new, 'cond_cycle': cond_cycle, 'tdar': tdar, 'mcf': mcf,
                 'flags': flagw, 'alf': alf, 'sregw': sregw, 'alu_res': res,
+                'alu_seen': self.alu_seen,
                 'push': upc + 1 if push else None, 'pop': pop,
                 'next': nxt}
 
@@ -2643,6 +2765,7 @@ class PU:
             self.sreg_log.append((c['micro_pc'], name, v, self.sreg.get('jr')))
             self.sreg[name] = v
         self.alu_prev = c.get('alu_res')
+        self.alu_seen_prev = c.get('alu_seen')
         if c['push'] is not None:
             self.mstk.append(c['push'])
         if c['pop']:
