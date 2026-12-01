@@ -200,7 +200,8 @@ Part of `psi/`; the index and the current state per topic are in
   `enter_atom/3`, are modelled (OURS, INTERPOLATED). The run-time
   lookup order is an INFERENCE.
 - **The compiler's unwitnessed constructs.** These have no witnessed
-  compiled form yet: `=\=` and `not` (`->` since 2026-11-26, section
+  compiled form yet: `not` (`=\=` since 2026-12-01, blt 65,
+  psi/readme/mendels_drives.md "MENDELS's phase drives"; `->` since 2026-11-26, section
   "If-then-else"; a bare `(C -> T)` with no `;` still refuses); of `with_macro`, the
   rules with a tail and `==>`. Vectors of one, five, six or n elements
   now have interpreter rows (pmi b1, b5, b6, b7, step 3e), but

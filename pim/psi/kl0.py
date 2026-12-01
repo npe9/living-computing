@@ -2381,8 +2381,22 @@ class Machine:
             self.pc = (code, off + 2 + c)
 
     def op_less_than(self, code, off, a, b, c, v):
+        # blt 66 and 67 on two integers, or (MENDELS's phase drives,
+        # 2026-12-01) on two floats, compared by value.  PRINTED: the
+        # comparison macros are the collating sequence (program-e.tex
+        # 7155-7179; TM-388 p.68 (iv) orders floating-point numbers among
+        # the types, comparing within a type).  KNOWN-PLAINTEXT that the
+        # held compiler emits blt 67 on floats: paragraph grade_h
+        # set_ge_position1/5 @2c5-2cd (grade_h_n.esp:192 `MaxF*(DNumF-
+        # 1.0)/DNumF =< CountF`: pmi a8 float 1.0, blt 41, 42, 43, then
+        # `blt 67 01 00 00`).  That the machine compares two floats by
+        # value INFERENCE; a float with an integer still refuses (no
+        # witness, as _floats).  The test-and-branch forms (f4, f5) stay
+        # integer-only: no float use of them is reached or witnessed
         x, y = deref(self.x[a]), deref(self.x[b])
-        if not (isinstance(x, int) and isinstance(y, int)):
+        if isinstance(x, Flt) and isinstance(y, Flt):
+            x, y = x.value, y.value
+        elif not (isinstance(x, int) and isinstance(y, int)):
             raise Refusal('built-in', 'less_than on %r, %r' % (x, y))
         if x < y:
             self.nxt(code, off)
@@ -2391,7 +2405,9 @@ class Machine:
 
     def op_not_less_than(self, code, off, a, b, c, v):
         x, y = deref(self.x[a]), deref(self.x[b])
-        if not (isinstance(x, int) and isinstance(y, int)):
+        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than
+            x, y = x.value, y.value
+        elif not (isinstance(x, int) and isinstance(y, int)):
             raise Refusal('unbound argument' if isinstance(x, Var) or isinstance(y, Var) else 'built-in',
                           'not_less_than on %r, %r' % (x, y))
         if x >= y:

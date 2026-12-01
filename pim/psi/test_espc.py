@@ -9,8 +9,8 @@
    has a row in psi/kl0_opcodes.tsv, and nothing is refused as an
    internal error.
 2. The language questions the compiler settled: `X =< Y` is blt 67 with
-   the operands swapped (`>=` not); `X+Y` on two registers, `=\\=` and an
-   unknown built-in refuse, naming the construct.
+   the operands swapped (`>=` not); `X =\\= Y` is blt 65 X Y (since
+   2026-12-01); `=:=` and an unknown built-in refuse, naming the construct.
 3. Structure against paragraph.ptf (`espc.py check paragraph`): class
    aspects, the predicate counts and named exact matches pinned; no two
    predicates under one comparison key; every paired `$or$` has the
@@ -322,6 +322,9 @@ class Language(unittest.TestCase):
 :ge(C,X,Y) :- X >= Y;
 :add(C,X,Y,Z) :- Z = X+Y;
 :ne(C,X,Y) :- X =\\= Y;
+:id(C,X,Y) :- X =:= Y;
+:lt(C,X,Y) :- X < Y;
+:nb(C,X) :- S =\\= X;
 :inc(C,X,Z) :- Z = X+1;
 :mul(C,X,Y,Z) :- Z = X*Y;
 :quo(C,X,Y,Z) :- Z = X/Y;
@@ -354,6 +357,45 @@ end.''')
         self.assertEqual(code(t, 'le'), [(0x21, 0x67, 1, 0), (0x20, 0xf0, 0, 0)])
         self.assertEqual(code(t, 'ge'), [(0x21, 0x67, 0, 1), (0x20, 0xf0, 0, 0)])
         self.assertEqual(code(t, 'inc')[0], (0x21, 0x45, 0, 1))
+        # X =\\= Y is `65 X Y`, as `\\==` (MENDELS's phase drives,
+        # 2026-12-01; TM-388 p.67 not_identical(X, Y); KNOWN-PLAINTEXT
+        # paragraph bar_v draw_element/8 @38c `blt 65 09 0a 00` for
+        # bar_v.esp:245 `Count =\\= 0`)
+        self.assertEqual(code(t, 'ne'), [(0x21, 0x65, 0, 1), (0x20, 0xf0, 0, 0)])
+        # S =\\= X with S written nowhere else: S put as a new variable
+        # first (KNOWN-PLAINTEXT paragraph dev string_to_term/3 @b4
+        # `pmi a1 03 03` for dev.esp:71 `S=\\=""`, where S is a singleton)
+        nb = code(t, 'nb')
+        self.assertEqual(nb[0][:2], (0x20, 0xa1))
+        self.assertEqual(nb[1][:2], (0x21, 0x65))
+
+    def test_compare_floats(self):
+        # MENDELS's phase drives (2026-12-01): blt 67 (and 66) on two
+        # floats compares their values (the collating sequence,
+        # program-e.tex 7155-7179, PRINTED; INFERENCE that the machine
+        # compares floats by value; KNOWN-PLAINTEXT that the held compiler
+        # emits blt 67 on floats, paragraph grade_h set_ge_position1/5
+        # @2cd); setting.esp:2933 compute_extmethod_line/5's `UpF >=
+        # MaxMLnsCntF` met in the expand drive.  A float with an integer
+        # still refuses.  `=\\=` runs as blt 65: atoms differ or not
+        t = compile_one(self.T)
+        m = K.Machine(espc.library([t]))
+        f = K.Flt.of
+
+        def ok(name, *args):
+            return len(K.call_class_method(m, 'user##t', name, list(args))) == 1
+        self.assertTrue(ok('ge', f(3.0), f(0.0)))
+        self.assertFalse(ok('ge', f(0.0), f(3.0)))
+        self.assertTrue(ok('ge', f(2.5), f(2.5)))
+        self.assertTrue(ok('le', f(0.0), f(3.0)))
+        self.assertTrue(ok('lt', f(0.5), f(3.0)))
+        self.assertFalse(ok('lt', f(3.0), f(3.0)))
+        self.assertFalse(ok('le', f(3.5), f(3.0)))
+        self.assertTrue(ok('ge', 3, 0))
+        with self.assertRaises(K.Refusal):
+            ok('ge', f(3.0), 0)
+        self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
+        self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
 
     def test_refusals_name_the_construct(self):
         t = compile_one(self.T)
@@ -362,7 +404,9 @@ end.''')
         # 2026-11-25 (blt 42), X/Y since MENDELS's temporary_menu step
         # (2026-11-27; blt 43 with the quotient over the first operand,
         # KNOWN-PLAINTEXT paragraph color_line_v @3f6)
-        self.assertEqual(got, {'ne': 'comparison =\\=', 'foo': 'built-in frob/1'})
+        # `=\\=` compiles since MENDELS's phase drives (2026-12-01); `=:=`
+        # still has no witness
+        self.assertEqual(got, {'id': 'comparison =:=', 'foo': 'built-in frob/1'})
         self.assertEqual(code(t, 'quo')[0], (0x21, 0x43, 0, 1))
 
     def test_add_and_shared_operand(self):
@@ -928,11 +972,11 @@ end.'''
         # the held chain compiles: expand_mdl/1 -> sub_obj/9 -> subObj/10
         # -> mk_pipe_meth/5 (expand_mdl.esp:291-296); MENDELS's package
         # refusals 123 -> 92 (expand_mdl.esp's chain and the
-        # mdl_check classes' ``((OrNm/or)) heads)
+        # mdl_check classes' ``((OrNm/or)) heads); 92 -> 79 with `=\=` as blt 65
         import mendels
         _ts, r = mendels.compile_package()
         self.assertEqual([x for x in r['refused'] if x[0] == 'mendel##expand_mdl'], [])
-        self.assertEqual(len(r['refused']), 92)
+        self.assertEqual(len(r['refused']), 79)
 
 
 class RegisterCache(unittest.TestCase):
@@ -1105,8 +1149,14 @@ class Structure(unittest.TestCase):
         # next gaps, 2026-11-30; row by row against floats refused there):
         # 1,728 -> 1,730 compared, 281 -> 282 exact (wshell_buffer
         # create/2, which gets a float constant from the pool); no exact
-        # row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1730, 282))
+        # row lost.  `=\\=` as blt 65 (MENDELS's phase drives, 2026-12-01;
+        # row by row against the mapping removed): 1,730 -> 1,821
+        # compared, 282 -> 292 exact (profiler_view_monitor goal/1 and
+        # read/2, history_manipulator next_one/1, previous_one/1,
+        # set_item/2 and update_pos/4, what_manipulator_shell analyze/3,
+        # view_selector check_reshape/3 refused -> exact; grade_h
+        # init/3.35#1 and #2 -> exact); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1821, 292))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1625,8 +1675,15 @@ end.'''
         # `Condition = ``(key = Key_string)`, refused -> exact: the held
         # cells build the structure {=, key, Key_string}, KNOWN-PLAINTEXT
         # for ``); 33 refused rows and 70 $or$s of a refused predicate now
-        # compared; no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (15555, 1798))
+        # compared; no exact row lost.  `=\\=` as blt 65 (MENDELS's phase
+        # drives, 2026-12-01; row by row against the mapping removed):
+        # 15,926 compared, 1,800 exact (kappaDBI_int_window item_input/2
+        # refused -> exact, pb_controller command/5.11#18#1 -> exact); six
+        # $or$s compared before are now '$or$ of a refused predicate'
+        # (their callee chains now reach a deeper refusal, e.g. 'head
+        # term'), 4 in kappa2; no exact row lost; utter 718 -> 731
+        # compared, 144 -> 146 exact (qxt##objterm create/3, create/4)
+        self.assertEqual((c['pred compared'], c['pred exact']), (15926, 1800))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

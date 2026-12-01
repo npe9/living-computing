@@ -1,4 +1,4 @@
-# `psi/`: MENDELS: the create step's drives and after (2026-11-28 to 2026-11-30, newest last)
+# `psi/`: MENDELS: the create step's drives and after (2026-11-28 to 2026-12-01, newest last)
 
 Part of `psi/`; the index and the current state per topic are in
 [`../README.md`](../README.md). Moved verbatim from the old `psi/README.md`
@@ -609,3 +609,93 @@ test_esp_census.py's test_mendels_anchor):
 bank_double_backquote_expanded (MacroBank.expand expanding inside ``(T)
 as if it were `(T)) fails nothing: no kappa2 bank rule matches inside a
 held `` term, so no test can catch it on the held source.
+
+
+**MENDELS's phase drives (2026-12-01).** The 100-seed census (8
+actions) had no loud stop; seed 75 waited in phase.esp resume_graph/5's
+`exit?` menu after expand_mdl.  Drives that follow the manual further:
+
+- After expand_mdl, the `exit?` menu's `yes` (a screen prompt, OURS
+  input: `popup` 0) returns to piping/2's read; manual.j:223 [3] the
+  graphic editor's exit then reaches the Top Menu (phase.esp top_menu/0);
+  manual.j:279-284 (5) execute there writes MENDELS's own `ERR: Current
+  is root` (mendelmain.esp phase/2 execute's second clause: the empty net
+  has no current part) and the Top Menu waits again; manual.j:260 (3) tsl, `Change
+  phase?` yes, waits in tsl_input.  No loud stop on these.
+- EXPAND (test_mendels_drive.py, pinned), manual.j:226-230
+  《作成中のオブジェクトの修正》 with the library's example1: a click in
+  the graphic pane closes the open `create` menu (OURS), [2] the
+  library's first row (the new fixed-only action `('library', K)`,
+  mendels_drive.py; rows OBSERVED at (60, 293 + 16 K)), [3] select (its
+  menu's first item, lib_win.esp:17-23), [4] a click places the part
+  (drawn: a circle named example1), [5] the part, then expand
+  (graph_win.esp:27-35 subobj's fourth item).  manual.j:236-240 ((2):
+  a part reused is made "exactly as" an atomic object) is why a library
+  part is a fair first object.
+
+| # | stop | change | evidence |
+|---|---|---|---|
+| 1 | `no method: class mendel##top_down:expand/3 is not in the class` (espc refused top_down.esp:238-246 read_load_menu/3's `Command2 =\= abort`, 'no witness of what it compiles to', and expand/3, expand_process/3, set_expand_display_data/4 with it) | `X =\= Y` compiles to blt 65 X Y, as `X \== Y`; its never-bound side (a variable written nowhere else) is put as a new variable first, as for `==`/`\==` | PRINTED: TM-388 p.67 (PDF p.79, page image) table: `X =\= Y` generating predicate not_identical(X, Y); program-e.tex:7161-7168.  KNOWN-PLAINTEXT: paragraph bar_v.esp:245 `Count =\= 0,!,` is held as bar_v draw_element/8 @38b-38c `pmi a7 0a 00 00`, `blt 65 09 0a 00`; as_pred.esp (as_draw_predicate) has ten `=\=` and no `\==`/`==`, and its held code ten blt 65 and no other compare.  The never-bound form: paragraph dev.esp:71 `S=\="",!,` (S a singleton) held as dev string_to_term/3 @b4-b6 `pmi a1 03 03`, `pmi a9 04 ff 59`, `blt f3 03 04 13` (the test-and-branch form, which espc does not emit; not added to BRANCH_TESTS: no held `C -> T` with `=\=` peeled) |
+| 2 | `built-in: not_less_than on 0, 3` (mendel##setting @2690: setting.esp:2932-2936 compute_extmethod_line/5, `UpF >= MaxMLnsCntF` on two floats) | blt 66 and 67 on two floats compare their values; a float with an integer still refuses; f4/f5 stay integer-only (no float use reached) | PRINTED: the comparison macros are the collating sequence (program-e.tex:7155-7179; TM-388 p.68 (iv) lists floating-point numbers in the order of types).  KNOWN-PLAINTEXT that ICOT's compiler emits blt 67 on floats: paragraph grade_h set_ge_position1/5 @2c5-2cd (grade_h_n.esp:192 `MaxF*(DNumF-1.0)/DNumF =< CountF`: pmi a8 float 1.0, blt 41, 42, 43, `blt 67 01 00 00`).  Comparing by value INFERENCE.  blt 66 on floats is reached too (setting.esp:2936 `MCntF > ...`: float_less_than_refused fails test_expand) |
+| 3 | `simpos: send simpos##standard_input_text_buffer_accessor:create/3 (class class not loaded)` | recorded, not passed: the ranked gap | the method editor saves its PMACS buffers on expand (med_show.esp:371-373 editor_strings/2 -> med_pmacs.esp:288-300 reread/1, then getb/2's getl/2, end_of_input/1, close_input/1); no held source or template gives the class body (docs/simpos/required/classes.tsv: create/3; close_input/1, gett/2, set_parsing_operator/2; the librarian's 1,455 held templates have none); its output twin (med_pmacs.esp:201 standard_output_text_buffer_accessor) likely sits right behind it.  A stand-in over the pmacs_window stand-in's current_buffer/2 would be INFERENCE |
+
+Results.  espc, row by row against the `=\=` mapping removed:
+paragraph 1,730 -> 1,821 compared, 282 -> 292 exact (8 refused rows
+and 2 $or$s -> exact: profiler_view_monitor goal/1, read/2,
+history_manipulator next_one/1, previous_one/1, set_item/2,
+update_pos/4, what_manipulator_shell analyze/3, view_selector
+check_reshape/3, grade_h init/3.35#1 and #2); kappa2 15,555 -> 15,926
+compared, 1,798 -> 1,800 exact (kappaDBI_int_window item_input/2,
+pb_controller command/5.11#18#1); utter 718 -> 731 compared, 144 -> 146
+exact (qxt##objterm create/3, create/4).  No exact row lost.  Six $or$s
+compared before are now '$or$ of a refused predicate' (4 kappa2, 2
+paragraph; checked on view_selector make_com/3.11#19 only: its compiled
+$or$ now calls a chain refused deeper, update/4's 'head term').  MENDELS's package refusals 92 ->
+79.  esp_census (--write): refused 13,931 -> 12,725 over all rows
+(comparison `=\=` gone from every row; mendels 92 -> 79, gog_kl1 767 ->
+434, celplace 147 -> 110, ...; kappa_p 69 -> 71, refusals met deeper).  Pins moved: test_espc test_counts (1,821, 292), test_kappa2
+(15,926, 1,800), Language (`=\=` compiles, `=:=` the refused comparison),
+BackQuote test_mendels_expand_mdl and test_mendels test_package and
+test_esp_census test_mendels_anchor (79).
+
+Census (`census 1 100 8 --shrink`) after: unchanged, no loud stop, every
+seed waits or polls (piping/2's read 46, system_io in bind 15, bind's read
+12, e_i_w_controler 8, phase_window under mendel_main 5, mendel_main 3,
+`in!` 3, one each elsewhere).  A longer census (`census 1 100 30
+--shrink`) finds loud stops the 8-action one
+cannot reach:
+7 of 100 seeds stop loudly, 4 gaps, ranked (the same seeds and
+signatures after this step's changes; the rest wait or poll: piping/2's
+read 41, bind's read 11, system_io in bind 7, ...):
+
+| seeds | stop | shortest (shrunk) | where |
+|---|---|---|---|
+| 3 (78, 73, 1) | `built-in: equal_string on empty` | `popup` 0 (extern_port), a name, a click | equal_string/2 given the atom `empty`, not a string (kl0.py _str refuses; whether blt 68 fails or errs on a non-string is not witnessed) |
+| 2 (first 61) | `send mendel##med_pmacs_window:get_activity/2` (no stand-in) | a click, bind utility, method_editor (`popup` 3), bind clear | the window's get_activity/2: MENDELS calls it from marker.esp:464, graph_sel.esp:3221, med_mesg.esp:86, lib_win.esp:878, garnet_win.esp:774; no window stand-in has it, no held body |
+| 1 (68) | `no method: med_meth_command:slots_command/1` (espc refuses it) | a click, bind utility, method_editor, Top Menu bind | espc refuses slots_command/1 via $or$6/2 -> items_to_slots/2, which calls frozen/2 (med_comm.esp:407; 'built-in frozen/2': no witnessed opcode) |
+| 1 (40) | `send essential_window_with_superior_input_buffer:get_offsets/3` | a click, garnet, its third item | a SIMPOS window method with no stand-in |
+
+The EXPAND stop (standard_input_text_buffer_accessor) is reached by no
+seed: it needs the library pane, which generated() does not click.
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_phase_drives.json`; test_espc.py's Language,
+test_kappa2, test_counts, test_mendels_expand_mdl; test_mendels_drive.py
+test_expand, test_mdl; test_mendels test_package; test_esp_census
+test_mendels_anchor):
+
+| injection | failed |
+|---|---|
+| neq_refused | test_compare, test_compare_floats, test_counts, test_expand, test_kappa2, test_mendels_anchor, test_mendels_expand_mdl, test_package, test_refusals_name_the_construct |
+| neq_as_62 | test_compare, test_compare_floats |
+| neq_never_bound_not_fresh | test_compare, test_counts, test_kappa2, test_refusals_name_the_construct |
+| float_not_less_than_refused | test_compare_floats, test_expand |
+| float_not_less_than_inverted | test_compare_floats |
+| float_less_than_refused | test_compare_floats, test_expand |
+
+(6 of 6 caught; the tree byte-identical after.)
+
+Not done here: `X = f(A+1)` ('head term') unchanged.

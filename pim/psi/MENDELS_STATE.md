@@ -11,6 +11,6 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 - PIMOS instructions to the stop: 7406240
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)
-- next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file: putl/putb/putc/putt), reads it back (gett/4 with the file's operator pool) and runs expand_mdl/1 to its end (espc reads the back-quote as TM-388 p.71 and `-X` as blt 47, p.69; psi/readme/mendels_drives.md "expand_mdl/1 and unary minus"); seed 75 now waits in the phase window's read; no loud stop in 100 seeds: the next needs other drives
-- drive gaps, ranked (100 seeds): no loud stop; all wait for input or poll for a place (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...)
+- next: the EXPAND drive (manual.j:226-230, the library's example1: select, place, expand) passes `=\=` as blt 65 and blt 66/67 on floats and stops at standard_input_text_buffer_accessor:create/3 (the method editor rereading its PMACS buffer, med_pmacs.esp:288-300; no held body: a stand-in would be INFERENCE); psi/readme/mendels_drives.md "MENDELS's phase drives"
+- drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...); of 30: 7 loud (equal_string on empty 3, get_activity/2 2, slots_command/1 1, get_offsets/3 1)
 - drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8 --shrink (OURS input); the owner's live view: simpos_live.py live --program mendels --pre psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl

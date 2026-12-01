@@ -1,0 +1,79 @@
+{
+ "about": "psi/readme/mendels_drives.md \"MENDELS's phase drives\" (2026-12-01): `X =\\= Y` as blt 65 (TM-388 p.67 not_identical; KNOWN-PLAINTEXT paragraph bar_v draw_element/8 @38c, as_draw_predicate's ten), its never-bound side a new variable (paragraph dev string_to_term/3 @b4), and blt 66/67 on two floats by value (grade_h set_ge_position1/5 @2cd); the EXPAND drive's stop; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_espc.py::Language,test_kappa2,test_counts,test_mendels_expand_mdl",
+  "psi/test_mendels_drive.py::test_expand,test_mdl",
+  "psi/test_mendels.py::test_package",
+  "psi/test_esp_census.py::test_mendels_anchor"
+ ],
+ "injections": [
+  {
+   "name": "neq_refused",
+   "file": "psi/espc.py",
+   "old": "COMPARE = {'==': ('62', False), '\\\\==': ('65', False), '=\\\\=': ('65', False),\n",
+   "new": "COMPARE = {'==': ('62', False), '\\\\==': ('65', False),\n",
+   "expect": [
+    "test_compare",
+    "test_compare_floats",
+    "test_counts",
+    "test_expand",
+    "test_kappa2",
+    "test_mendels_anchor",
+    "test_mendels_expand_mdl",
+    "test_package",
+    "test_refusals_name_the_construct"
+   ]
+  },
+  {
+   "name": "neq_as_62",
+   "file": "psi/espc.py",
+   "old": "'=\\\\=': ('65', False),\n",
+   "new": "'=\\\\=': ('62', False),\n",
+   "expect": [
+    "test_compare",
+    "test_compare_floats"
+   ]
+  },
+  {
+   "name": "neq_never_bound_not_fresh",
+   "file": "psi/espc.py",
+   "old": "NEVER_BOUND_OPS = ('==', '\\\\==', '=\\\\=')\n",
+   "new": "NEVER_BOUND_OPS = ('==', '\\\\==')\n",
+   "expect": [
+    "test_compare",
+    "test_counts",
+    "test_kappa2",
+    "test_refusals_name_the_construct"
+   ]
+  },
+  {
+   "name": "float_not_less_than_refused",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than\n",
+   "new": "        if False:\n",
+   "expect": [
+    "test_compare_floats",
+    "test_expand"
+   ]
+  },
+  {
+   "name": "float_not_less_than_inverted",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than\n            x, y = x.value, y.value\n",
+   "new": "        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than\n            x, y = y.value, x.value\n",
+   "expect": [
+    "test_compare_floats"
+   ]
+  },
+  {
+   "name": "float_less_than_refused",
+   "file": "psi/kl0.py",
+   "old": "        # integer-only: no float use of them is reached or witnessed\n        x, y = deref(self.x[a]), deref(self.x[b])\n        if isinstance(x, Flt) and isinstance(y, Flt):\n",
+   "new": "        # integer-only: no float use of them is reached or witnessed\n        x, y = deref(self.x[a]), deref(self.x[b])\n        if False:\n",
+   "expect": [
+    "test_compare_floats",
+    "test_expand"
+   ]
+  }
+ ]
+}
