@@ -1100,7 +1100,7 @@ WCS and TGT loaded from `../build/pu/` (generated from the held archive
 by `../ref/pu/u4_lockstep.py record`; never committed).
 `run_pu_lockstep.sh` builds `mkPimKl1PuTb` into `../build/pu/obj/`,
 plays the harness's pokes recorded from `ref/pu`'s pinned runs, and
-compares every microcycle with `ref/pu` (`../ref/pu/README.md` "U4a").
+compares every microcycle with `ref/pu` (`../ref/pu/readme/u4a.md` "U4a").
 The memory behind `PuMem` is a Bluesim-only BDPI store
 (`PimKl1PuMem.c`). Fault injections: `../ref/pu/u4_lockstep.py inject`.
 It does not replace `mkPimmExec` yet.
