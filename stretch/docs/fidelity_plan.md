@@ -2118,7 +2118,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       only. The logical execution order differs only among rules with no
       ordering constraint between them (the new rule sits before
       `mem_writeWord`). The gate's HALTREPORT lines all match `a8s3.log`.
-    - Full suite: SUITE_RESULT.
+    - Full suite on `81065161` (`a9s1.log`): GREEN, "All regression tests
+      passed.", no FAIL lines but the two expected UNREPRODUCED ones
+      (printed twice); its 440 `HALTREPORT_ALL` lines byte-identical, in
+      order, to master b1daf5a8's `a8s3.log` (`cmp`).
 
 ## Phase 5: the rest of the machine
 
