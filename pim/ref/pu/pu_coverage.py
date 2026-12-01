@@ -26,8 +26,8 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import pu  # noqa: E402
 
 # 596 -> 609 (U3e second step, 2026-11-30: ALF 2 decoded, instruction 32
-# runs to its end)
-COVERAGE_PINNED = dict(img2_run=609, img2_nz=18343, psi_run=0, psi_nz=5213)
+# runs to its end); 609 -> 635 (U3e fourth step: instructions 34-44)
+COVERAGE_PINNED = dict(img2_run=635, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

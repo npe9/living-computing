@@ -38,8 +38,8 @@ Usage: u4_lockstep.py record DIR    (scripts, expected lines, wcs/tgt hex)
        u4_lockstep.py inject [NAME ...]   (INJECT, into a private copy of bsv/)
 
 The sweep (sweep()): every non-zero word of the WCS once, from a
-synthetic state (OURS), restored after each: 21119 words form a record
-and 2436 stop, all identical to ref/pu's, each stop with ref's reason
+synthetic state (OURS), restored after each: 21121 words form a record
+and 2434 stop, all identical to ref/pu's, each stop with ref's reason
 among the PU's (REASONS).  So the whitelist is checked on the whole
 store, not only on the 609 words the pinned runs reach.
 
@@ -109,13 +109,15 @@ PINNED = {
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 212),
     # every non-zero word of the WCS once from a synthetic state (sweep());
-    # 21119 + 2436 = the 23555 non-zero words but 6c21; last stop 7fff
+    # 21121 + 2434 = the 23555 non-zero words but 6c21; last stop 7fff
     # U3e: 119 words more stop (ALF 2 special operations, RULES
     # ['alf2_as_alf3'], less the JMPF 8 CNDF c words now run); was
     # (20761, 2794, '7fff', 44712).  U3e second step (ALF 2 decoded,
     # RULES['alf2'] 'byte_operation'): 477 fewer stop (EM2 1-7, 9-f
-    # computed; 0, 8, 10 still stop); was (20642, 2913, '7fff', 44486)
-    'sweep': (21119, 2436, '7fff', 45408),
+    # computed; 0, 8, 10 still stop); was (20642, 2913, '7fff', 44486).  U3e
+    # fourth step: string's shift_left at 3ae3 / 3ae7 modelled, 2 fewer
+    # stop; was (21119, 2436, '7fff', 45408)
+    'sweep': (21121, 2434, '7fff', 45412),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -133,13 +135,15 @@ PINNED = {
     # harness comparison, not a PU stop): no stop here.  Third step:
     # instruction 32's writes declared, 33 (set_value) runs, ref stops in
     # 34 (execute_external: no set-up form, a harness stop): 2 words, 5
-    # pokes more, still no PU stop
-    'ipl': (17267, 0, None, 152),
+    # pokes more, still no PU stop.  Fourth step: ref FAILs
+    # in 44 (wait_integer's fail exit, a harness comparison), 90 words, 52
+    # pokes more, no PU stop; was (17267, 0, None, 152)
+    'ipl': (17357, 0, None, 204),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=609, psi_run=0)   # 596 before ALF 2
+BSV_COVERAGE_PINNED = dict(img2_run=635, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
