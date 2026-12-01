@@ -130,8 +130,11 @@ PINNED = {
     # boot; was (17241, 1, '4c52', 147), the stop at 4c52 (the first ALF 2
     # special operation).  Second step: ALF 2 decoded, instruction 32 runs
     # to its end (24 words more) and ref FAILs it against pimm.py (a
-    # harness comparison, not a PU stop): no stop here
-    'ipl': (17265, 0, None, 147),
+    # harness comparison, not a PU stop): no stop here.  Third step:
+    # instruction 32's writes declared, 33 (set_value) runs, ref stops in
+    # 34 (execute_external: no set-up form, a harness stop): 2 words, 5
+    # pokes more, still no PU stop
+    'ipl': (17267, 0, None, 152),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and

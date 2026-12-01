@@ -34,7 +34,7 @@ them):
   words, which is wrong for these and is not used here).
 
   Hash-switch tables.  A table spans mask+1 + 2*keys + 2 cells
-  (table_span(); the hypothesis of psi/README.md "Cell numbering").
+  (table_span(); the hypothesis of psi/readme/loader.md "Cell numbering").
   span_check(): with that span every predicate of the six packages,
   142 of them holding a table, ends four cells before the next
   predicate's entry and every local call lands on an entry.  The
@@ -225,7 +225,7 @@ def _renumber(p, spans):
 
 def table_span(tab):
     """Cells a hash-switch table occupies: mask+1 index cells, two per
-    key, and two more (the hypothesis of psi/README.md "Cell numbering";
+    key, and two more (the hypothesis of psi/readme/loader.md "Cell numbering";
     span_check() counts how often it holds)."""
     mask, _miss, ents = tab
     return mask + 1 + 2 * len(ents) + 2

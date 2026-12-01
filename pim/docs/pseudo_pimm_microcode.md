@@ -1174,7 +1174,7 @@ fits elsewhere; and `R14`'s new value passes through an unidentified
 ALU operation. If it holds, the newest goal of a priority runs first,
 which is what the reference model does by choice
 (`pimm_semantics.md`); this pass does not establish it.
-*2026-11-27 (U3, `ref/pu/README.md` "U3"): EXECUTED. The two writes
+*2026-11-27 (U3, `ref/pu/readme/u3.md` "U3"): EXECUTED. The two writes
 against bit 59 are CCF 15, rassy's 'write ++ mar2 mdr2' (its `ccf/2`
 value table, HELD-SOURCE), so cells 13 and 14 get R12 and R13; and
 `proceed` takes the records back through cell 15 in a run where
@@ -1385,5 +1385,5 @@ instruction; it adds SC2F b = EM2:EM3 (section 16's "wider immediate", layout no
 read), CNDF 2 = ALU result zero, and the S stage's start at the
 entry with COND when the operand has the immediate's tag (decided by
 `get_atom` at `3800`-`3801`; thesis pp.134-137), each INFERRED with its
-address in `ref/pu/README.md` "U2", which also records the boot
+address in `ref/pu/readme/u2.md` "U2", which also records the boot
 (`start` `2028`) and the S12 row-entry readings tried.

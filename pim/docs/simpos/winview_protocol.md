@@ -8,7 +8,7 @@ test look and feel".
 keyboard and mouse. It is a separate program so that two kinds of client can use it:
 - the Bluesim window hardware, through `../../bsv/WinHostDev.c`, which this repo already has;
 - the fast software window stack, kl0 with `../../psi/windev.py`: `../../tools/simpos_live.py`
-  (window M11, 2026-11-26; `../../psi/README.md` "Window M11: the live view").
+  (window M11, 2026-11-26; `../../psi/readme/window_m8-m11.md` "Window M11: the live view").
 
 `../../tools/winview_client.py` is a 70-line stdlib client. It is the protocol's check, and the
 pattern for the software stack's client.

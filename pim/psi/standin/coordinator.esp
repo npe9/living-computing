@@ -138,7 +138,7 @@
 % Window M7's rest (2026-11-26): EXPAND, MENU, PERMISSION and EXIT added
 % in TM-125 p8's order (HARDCOPY, SUPERIOR, INFERIOR not offered: no
 % printer or window hierarchy; ATTRIBUTE, not offered until window M9, is
-% a choice window: manipulate/3; psi/README.md "Window M7's rest", "Window
+% a choice window: manipulate/3; psi/readme/window_m0-m7.md "Window M7's rest", window_m8-m11.md "Window
 % M9"); the four output permissions ("OUTPUT PERMISSION"
 % below); an open pop-up and a sweep's outline kept on top of a writing
 % window (uncover/3); has_been_selected/1 sent after a selection.

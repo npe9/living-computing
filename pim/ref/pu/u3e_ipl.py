@@ -58,19 +58,20 @@ PIMM_WAITING = 8
 # dereferenced module (4c33, e0002754), and its goal record is taken
 # from R10's list (e000c830 ..; 4c0f-4c2e) where pimm.py allocates
 # e000821a-e000821e on the heap: neither is declared yet.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=32, words=130, stop=None)
-IPL_FAIL = (32, 10154, 'enqueue_goal_external', [
-    'heap e0002753: firmware wrote 3b:e00025ba, pimm.py no write',
-    'heap e0002754: firmware wrote 27:e0002599, pimm.py no write',
-    'heap e000c830: firmware wrote 3c:00000001, pimm.py no write',
-    'heap e000c83c: firmware wrote 26:e00025ba, pimm.py no write',
-    'heap e000c83e: firmware wrote 39:e000c7f0, pimm.py no write',
-    'heap e000c83f: firmware wrote 0a:e000c820, pimm.py no write',
-    'heap e000821a: firmware None, pimm.py 00:e0008215',
-    'heap e000821b: firmware None, pimm.py 00:00000000',
-    'heap e000821c: firmware None, pimm.py 00:e00025ba',
-    'heap e000821d: firmware None, pimm.py 00:00000001',
-    'heap e000821e: firmware None, pimm.py 06:e0008206'])
+#
+# Third step (2026-11-30): instruction 32 compared as enqueue_goal is
+# (u3_goals.cmp_enqueue_external): the record is R10's (pimm.py's heap
+# record mapped to it, the U3 declaration), cells 13 / 14 R12 / R13, and
+# the descriptor's cache field ({DREF, code}, 4c3a; TM-662 p. 2) and
+# module field (the dereferenced {MOD, ..}, 4c33; held words only)
+# declared, each checked against pimm.py's lookup.  It matches, so does
+# 33 (set_value); the run stops in 34, execute_external, which has no
+# set-up form yet (setup.FORMS).  R15 (crr) is STALE after 32: 4c0e's
+# R15 := MDR2 - 1 reads the S stage's MDR2, not decided (nothing reads
+# R15 before the stop).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=34, words=132,
+                  stop="34 execute_external 'no set-up form for execute_external'")
+IPL_FAIL = None
 
 
 def ipl_machine():
@@ -118,7 +119,7 @@ def _set(mod, **kw):
 
 
 # Fault injections (each a rule or declaration of this run turned off),
-# OBSERVED 2026-11-30 (the first STOP / FAIL; README "U3e, first step").
+# OBSERVED 2026-11-30 (the first STOP / FAIL; ref/pu/readme/u3e.md "U3e, first step").
 INJECT = {
     # put_structured_constant's MDR1 the label's address (try_me_else's
     # form): FAIL 0 (reg 4 01:e0002751, and the label cell rewritten)
@@ -158,6 +159,20 @@ INJECT = {
     'alf2_em2_9_high': lambda: PU.ALF2_FIELDS.update({9: (16, 16, True)}),
     # EM2 9 a byte (s8, as EM2 c): NOT discriminated (PASS: 1 and 5)
     'alf2_em2_9_byte': lambda: PU.ALF2_FIELDS.update({9: (0, 8, True)}),
+    # U3e third step (instruction 32 compared as enqueue_goal, the
+    # descriptor's two writes declared; u3_goals.cmp_enqueue_external):
+    # the generic compare (the second step's pin): FAIL 32
+    'ege_generic_compare': _set(U3, EGE_AS_ENQUEUE=False),
+    # the cache field's write not declared: FAIL 32 (heap e0002753)
+    'ege_cache_undeclared': _set(U3, EGE_CACHE=False),
+    # the cache field wanted {COD, code}: FAIL 32
+    'ege_cache_cod': _set(U3, EGE_CACHE_TAG=0x26),
+    # the module field's write-back not declared: FAIL 32 (heap e0002754)
+    'ege_module_undeclared': _set(U3, EGE_MODULE=False),
+    # the module field wanted unchanged (no dereference): FAIL 32
+    'ege_module_raw': _set(U3, EGE_MODULE_DEREF=False),
+    # cells 13 / 14 wanted R13 / R12 (swapped): FAIL 32
+    'ege_cells_13_14_swapped': _set(U3, EGE_CELLS_13_14=((13, 0x13), (14, 0x12))),
 }
 SUPERSEDED = {}
 
@@ -172,7 +187,7 @@ def main(argv):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         out, n = U3.run('-v' in argv, prog='ipl')
-    pinned = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
+    pinned = out['fail'] and IPL_FAIL and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
     for ln in buf.getvalue().splitlines():
         # the pinned difference is not a failure of this check (suite_verdict
         # counts every FAIL line): printed as 'diff' when it is IPL_FAIL
@@ -181,8 +196,7 @@ def main(argv):
         print(ln)
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
-                                                  out['stop'][3].split(':')[0] + ':' +
-                                                  out['stop'][3].split(':')[1]))
+                                                  ':'.join(out['stop'][3].split(':')[:2])))
     fail = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),)
     ok = got == IPL_PINNED and fail == IPL_FAIL
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'

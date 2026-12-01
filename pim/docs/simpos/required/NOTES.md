@@ -22,7 +22,7 @@ To re-run everything (about 1 minute): `sh <B>/bin/run_all.sh`.
   - `kappa.ptf`, utter's four packages and papyrus's ten `.pak.1`;
   - psdpim's five packages and pimosobj's `paragraph`, which have no source.
   - *Note 2026-11-24: this scan predates the fix to ptfdump's cell numbering
-    (`../../../psi/README.md`, "Cell numbering"). Before it, cells after some hash tables
+    (`../../../psi/readme/loader.md`, "Cell numbering"). Before it, cells after some hash tables
     were numbered too high and the cell walk stopped short of the class end. Measured over
     the eleven held packages (ad hoc probe, old walk against new): the predicate sets
     `ptfside.py` reads differ in 43 classes (2,516 predicates, almost all locals and `$or`;

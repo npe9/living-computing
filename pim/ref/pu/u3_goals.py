@@ -195,7 +195,7 @@ the observed point is the first STOP / FAIL line.
   ccf_wait_raise     CCF 04 'wait' raises: STOP in the boot, 202f
   U3 third step (2026-11-28): c_on_true now STOPs at 20a4 (20a1's SC2F a
   immediate b0, 20a3 reads cell b0); every other append2 result above is
-  unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, README
+  unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, ref/pu/readme/u3.md
   "U3, third step"); the new injections, observed on it (append2
   unchanged by all but sc2_a_opd, whose boot residual gains A00):
   cnd_noalu_poison   STOP 19, 2440 (the resumed switch's COND POISON)
@@ -228,13 +228,13 @@ the observed point is the first STOP / FAIL line.
   deref_reg_undeclared  FAIL 19: A0 := nil, pimm.py no write
   U3d first step (2026-11-28): main() also runs the program 'stream'
   (STREAM_CELLS, compiled by the held PIMOS 3.6 compiler from
-  STREAM_SOURCE, re-made by ref/pu/u3d_compile.py; README "U3d, first
+  STREAM_SOURCE, re-made by ref/pu/u3d_compile.py; ref/pu/readme/u3d.md "U3d, first
   step"): go([1], A, B), 64 of 68 matched + 4 declared skips, 407 held
   words, 5 picks (4 compared), 2 suspends, 1 bind waking 2, answer A = B
   = [1] = pimm.py's.  Every append2 / suspend result above is unchanged
   but for the boot residual W1c (was R0d) and double_hook_undeclared's
   message ("once per goal").  The existing injections' stream results
-  are in the README; chain_row_srp, unchanged on suspend, STOPs stream at
+  are in ref/pu/readme/u3d.md; chain_row_srp, unchanged on suspend, STOPs stream at
   24 (0c74: row 4 instead of 5 at get_bound_value), so it is no longer
   WEAK.  New, observed on stream (append2 / suspend unchanged unless said):
   rvwd_form_arg      FAIL 19 (reg 2)
@@ -262,14 +262,14 @@ the observed point is the first STOP / FAIL line.
                      discriminated
   free_undeclared    FAIL 11 on stream (the given-back record's cell 0)
   U3d second step (2026-11-28): main() also runs four compiled programs
-  to pinned stops (README "U3d, second step"): slice (crr out in execute:
+  to pinned stops (ref/pu/readme/u3d.md "U3d, second step"): slice (crr out in execute:
   the slow path and goal switch 4c11, stop at cell 33), crr_proceed
   (crr out in proceed: stop at 219f, cell 10), twovar (a suspend on two
   variables: the suspension-stack push, 1c60-1c65 -> 1d20 -> 1d3a ->
   3334, stop at 3343, cell 1a4), prio (@priority: stop in
   calculate_priority_from_minimum at 1d94, CNDF 1).  Existing injections
   re-diffed against 1a4c11ba: 152 of 166 unchanged on append2 / suspend
-  / stream; the 14 that changed are listed in the README, each still
+  / stream; the 14 that changed are listed in ref/pu/readme/u3d.md, each still
   caught.  New (append2 / suspend / stream unchanged by all):
   jmpf8_fall         slice MOVED (the fast path runs on, STOP 17 at 219f)
   jmpf_d_off         crr_proceed STOP 16 at 217d; prio STOP at 1ddc
@@ -287,7 +287,7 @@ the observed point is the first STOP / FAIL line.
   wide_em1_raise     twovar STOP 9 at 3334
   wide_em1_16        twovar MOVED: reads cell 11a4 for 1a4 (same stop)
                      (both SUPERSEDED, rassy step: covered by sc2_imm_6bit)
-  U3d third step (2026-11-28; README "U3d, third step"): the boot loads PIMM.PARAM's values
+  U3d third step (2026-11-28; ref/pu/readme/u3d.md "U3d, third step"): the boot loads PIMM.PARAM's values
   (PARAMS: placed by the CSP's csp_system_address_table, init_reg,
   area_address) and runs start's 2065 refills, 2070 BET and 208e GSET
   (4924 held words).  Cell 1a4 (f4p) is 3384's, so twovar's suspend runs
@@ -312,7 +312,7 @@ the observed point is the first STOP / FAIL line.
   Withdrawn by this step: the observations above for sc2_a_opd,
   adf2_none, adf2_pair, gset_ops_off, wide_em1_raise,
   wide_em1_16, wsel_d_off (now boot STOPs), shr_by_b (now caught) and
-  the others the README "U3d, third step" lists.
+  the others the ref/pu/readme/u3d.md "U3d, third step" lists.
   wrbf_low_w         twovar STOP 9 at 3335 (W06 never set); SUPERSEDED
                      (rassy step): covered by s1_imm_wrbf_off
   jmpf8_cndf3_off    prio STOP at 1d93
@@ -321,7 +321,7 @@ the observed point is the first STOP / FAIL line.
   16, on append2's first goal (APPEND16_PINNED: pick 2 reads only
   firmware-written state).  reseed_r14: MOVED (0 of 16, FAIL at 8);
   r13_harness: MOVED (16 of 16, pick residual R13).
-  U3d fourth step (2026-11-28; README "U3d, fourth step"), path (i):
+  U3d fourth step (2026-11-28; ref/pu/readme/u3d.md "U3d, fourth step"), path (i):
   collect_value's set-up form (setup.FORMS, OURS), CNDF d (pu.RULES
   ['cndd_tag5'], HELD-SOURCE rassy arm d) and setup.S_COL_ONE_UNBOUND
   (INFERENCE): twovar runs collect_value (matched, nothing written) and
@@ -341,7 +341,7 @@ the observed point is the first STOP / FAIL line.
   Re-diffed (changed only): c_on_true twovar FAIL 6 (wait_atom R04; was
   STOP 10), f_jump_raise twovar STOP 6 at 3971 (was 3978), ccf_bits
   append2 STOP 8 at 2267 (was 2250, CNDF d).
-  The rassy-decoding step (2026-11-28; README "The rassy-decoding step"):
+  The rassy-decoding step (2026-11-28; ref/pu/readme/rassy.md "The rassy-decoding step"):
   SC2F 8-c rotated immediates (pu.RULES['sc2_imm']; parameter cells at
   a0000000 + N, PU.param_base()), SC1F 5 with WRBF set the EM1
   immediate, CNDF e / f the tag's top bits, ALU shift_left_rotate, trcmd
@@ -351,7 +351,7 @@ the observed point is the first STOP / FAIL line.
   cell 201, was 33) and crr_proceed_short (STOP 16 at 219f, cell 10),
   with crr 17 after the boot (CRR_SHORT, OURS).  The PMPF-set run sets
   rcnt (10 : 16) to RCNT_SHORT (OURS).  Superseded (no longer change a
-  run; README): wide_em1_raise, wide_em1_16, wide_mcf_off,
+  run; ref/pu/readme/u3d.md): wide_em1_raise, wide_em1_16, wide_mcf_off,
   wide_cndf7_off, sc2_a_opd, wrbf_low_w.  Observed:
   sc2_imm_6bit            every program MOVED (boot words, stops)
   s1_imm_wrbf_off         twovar STOP 11 at 33a4 (read of R05, never set)
@@ -611,7 +611,7 @@ STREAM_RESIDUAL_PINNED = [('suspend', ['A01']), ('suspend', []),
 STREAM_PROG_RESIDUAL_PINNED = ['R17', 'R18', 'R19', 'R1a', 'cell f2000000', 'cell f2000001', 'cell f2000002',
                                'cell f2000003', 'cell f3000000', 'cell f3000002']
 STREAM_PICK_RESIDUAL_PINNED = [[], [], []]
-# U3d second step, path (a) (README "U3d, second step"): both runs stop,
+# U3d second step, path (a) (ref/pu/readme/u3d.md "U3d, second step"): both runs stop,
 # pinned, before b(A) runs, so neither has an answer to compare.
 # 'slice': 15 enqueue_goals (the 5th's refill 3380 declared, 141 words),
 # then execute meets crr 2: its slow path (31 words) is compared as the
@@ -854,7 +854,7 @@ STREAM_LIST = [1]             # go([1], A, B): the input (OURS); A = B = [1]
 # 'slice': go(A) :- b(A), a x 15.  The compiler enqueues the fifteen a's
 # and executes b(A), so execute meets crr 2: 4cc0 makes it 0 and 4cc1's
 # CNDF 3 (2 - 3 negative) is tested by 4cc2's JMPF 8 (RULES['jmpf8_flag']
-# 'goto'): execute's slow path, through the goal switch 4c11 (README "U3d,
+# 'goto'): execute's slow path, through the goal switch 4c11 (ref/pu/readme/u3d.md "U3d,
 # second step").
 SLICE_SOURCE = """\
 :- module sl2.
@@ -1517,6 +1517,9 @@ def run(verbose=False, entry=None, prog=None):
             fails = cmp_set_variable(p, m, rn, lines, after, name, an0, mem0, r0)
         elif base == 'enqueue_goal':
             fails = cmp_enqueue(p, m, rn, lines, after, prev_after, an0, mem0, r0, fw2pg, pg2fw, n0)
+        elif base == 'enqueue_goal_external' and EGE_AS_ENQUEUE:
+            fails = cmp_enqueue_external(p, m, rn, lines, after, prev_after, an0, mem0, r0,
+                                         fw2pg, pg2fw, n0, pc, cellv)
         elif base == 'proceed':
             out['picks'] += 1
             kind, fails = cmp_proceed(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw,
@@ -1565,7 +1568,8 @@ def run(verbose=False, entry=None, prog=None):
                 skip_to = j
             else:
                 fails += U2.compare_next_pc(p, m, pc, after, name, r04_0)
-        if base in ('enqueue_goal', 'proceed', 'suspend', 'wake', 'slice'):
+        if base in ('enqueue_goal', 'enqueue_goal_external', 'proceed', 'suspend', 'wake',
+                    'slice'):
             fails += r16_check(p, name, out['suspends'] - out['wakes'])
         if fails:
             out['fail'] = (k, pc, name, fails)
@@ -1845,7 +1849,8 @@ def same_link(fw, pg):
     return fw == pg or (fw == 'boot' and pg == 0)
 
 
-def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=None):
+def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=None,
+                extra=frozenset()):
     fails = []
     g = after['rq']                       # pimm.py's new record: the queue's head
     rec = r0[0x10][1]                     # the firmware's: the record being built
@@ -1874,8 +1879,69 @@ def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=No
         fails.append('R10 %s, want the popped record {HOOKo, %x}' % (fmt(p.r.get(0x10)), r0[0x1b][1]))
     allowed, more = declare_refill(p, r0, mem0, n0)
     fails += more
-    fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14, rec + 15} | allowed)
+    fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14, rec + 15} | allowed
+                          | set(extra))
     fails += an_unchanged(p, an0, 'enqueue_goal')
+    return fails
+
+
+# U3e third step: enqueue_goal_external n, label (4c0d-4c3a, 4c0f-4c2e)
+# compared as enqueue_goal is (EGE_AS_ENQUEUE): the record is the firmware's
+# R10 (popped off R1b; pimm.py has no goal-record free list, allocates on
+# the heap: the U3 declaration, mapped through fw2pg / pg2fw), {GOAL, n},
+# cells 1..n pimm.py's arguments, 12 {COD, the code pimm.py found}, 15
+# the old R14; and here also 13 = R12 (cpr) and 14 = R13, as the slice's
+# requeue (4c25-4c2e build both records).  Two more cells, the label's
+# four-cell predicate descriptor (TM-662 p. 2 sec. 2.3, fig. 2: cache,
+# module, predicate name, module name), are the firmware's alone and
+# declared, each checked against pimm.py's own lookup (external()):
+#   - label + 0, the cache field := {DREF, the code address} (4c38 stamps
+#     DREF, 4c3a writes; CCF 12 'write mar1 mdr2', rassy).  PRINTED for
+#     Multi-PSI/V2 (TM-662 p. 2: the cache field holds the called
+#     predicate's code address directly, cached at the first call so that
+#     later calls are fast, cleared at GC), HELD-SOURCE for PIM/m (these
+#     words); the DREF tag is the held word's (4c38).  pimm.py looks up at
+#     every call and writes nothing there (OURS, kept: its traces are the
+#     oracle of the other runs).  Injections 'ege_cache_undeclared',
+#     'ege_cache_cod'.
+#   - label + 1, the module field := the module object it dereferences to
+#     ({MOD, ..}; 4c31 reads it, 4d70 dereferences, 4c33 writes it back,
+#     CCF 12).  HELD-SOURCE only: TM-662 p. 2 says only that the field
+#     holds "the pointer to the called module", which {MOD, ..} still is
+#     (INFERENCE: a shortening of the reference chain, the module the
+#     same).  pimm.py dereferences and writes nothing (OURS).  Injections
+#     'ege_module_undeclared', 'ege_module_raw'.
+EGE_AS_ENQUEUE = True         # injection 'ege_generic_compare' (U2.compare, the old FAIL)
+EGE_CACHE = True              # injection 'ege_cache_undeclared'
+EGE_CACHE_TAG = DREF = 0x3b   # injection 'ege_cache_cod' (the record's COD instead)
+EGE_MODULE = True             # injection 'ege_module_undeclared'
+EGE_MODULE_DEREF = True       # injection 'ege_module_raw' (want the field as it was)
+EGE_CELLS_13_14 = ((13, 0x12), (14, 0x13))   # injection 'ege_cells_13_14_swapped'
+
+
+def cmp_enqueue_external(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, pc,
+                         cellv):
+    e = m.load + pc + 2 + pimm.sx16(cellv[1] & 0xffff)      # the descriptor (pimm.py's external())
+    g = after['rq']
+    fails, extra = [], set()
+    if EGE_CACHE:
+        want = (EGE_CACHE_TAG, m.mem[g + G_CODE][1])
+        if p.mem.get(e) != want:
+            fails.append('descriptor %x cache field %s, want %s (pimm.py\'s code)'
+                         % (e, fmt(p.mem.get(e)), fmt(want)))
+        extra.add(e)
+    if EGE_MODULE:
+        via = mem0.get(e + 1)
+        want = m.deref(via) if EGE_MODULE_DEREF else via
+        if p.mem.get(e + 1) != want:
+            fails.append('descriptor %x module field %s, want %s (pimm.py\'s dereference)'
+                         % (e + 1, fmt(p.mem.get(e + 1)), fmt(want)))
+        extra.add(e + 1)
+    fails += cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, extra)
+    rec = r0[0x10][1]
+    for c, r in EGE_CELLS_13_14:
+        if p.mem.get(rec + c) != r0.get(r):
+            fails.append('cell %d %s, R%02x %s' % (c, fmt(p.mem.get(rec + c)), r, fmt(r0.get(r))))
     return fails
 
 
@@ -2676,7 +2742,7 @@ def _prio_loop(mode):
     # EM3 / the old MDR2, as the GSET words) and JMPF 8 with CNDF 6 (lc_one,
     # as JMPF8_GOTO_CNDF's 2 / 3) admitted: both readings stop at 1da3, a
     # JMPF 1 multiway whose low bits' source is not known (1da1 masks the
-    # multiplier with YR = 15 first).  README "U3d, fourth step".
+    # multiplier with YR = 15 first).  ref/pu/readme/u3d.md "U3d, fourth step".
     PU.RULES.update(cnd1_carry=mode)
     PU.GSET_SHIFT_WORDS.update((0x1d9d, 0x1da0, 0x1da2))
     PU.JMPF8_GOTO_CNDF.add(0x6)
@@ -2852,7 +2918,7 @@ INJECT = {
     'cndd_off': lambda: PU.RULES.update(cndd_tag5=False),
     'cndf_f_true': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: True}),
     'cndf_f_false': lambda: PU.COND_RULES.update({0xf: lambda pu, upc, x, a: False}),
-    # the rassy-decoding step (README "The rassy-decoding step")
+    # the rassy-decoding step (ref/pu/readme/rassy.md "The rassy-decoding step")
     'sc2_imm_6bit': lambda: PU.RULES.update(sc2_imm=None),
     's1_imm_wrbf_off': lambda: PU.RULES.update(s1_imm_wrbf=False),
     'cndf_ef_rassy_literal': lambda: PU.RULES.update(cndf_ef_upper='rassy'),

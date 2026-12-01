@@ -123,7 +123,7 @@ empty) with R16 (ccc) started at 1; started at 0, the other open
 reading, it makes 1 pick and stops at `12e3`. The goal queue (R14, the
 records, R10, R1b) is written by held words only; R13 and W1f, read at
 the picks, are still the declared stand-in, as is the rest of the state
-before the first instruction (`ref/pu/README.md`, "U3"). *Second step,
+before the first instruction (`ref/pu/readme/u3.md`, "U3"). *Second step,
 same day:* that state is now written by start's own held boot words
 (R1b's refill `3380`, `209f`-`20a8`, `20e7`-`210b`, `202d`-`2030`: 199
 words) instead of the stand-in (8 stand-ins before, 0 after); the boot
@@ -132,7 +132,7 @@ not compared), and R16 = 2 from `20a0`-`20a1` settles ccc as the queue's
 length + 1. The PMPF flag `209f` stopped on is found (rassy's
 `cond PMPF`, set / reset by the entry vector's `2022` / `2021`); which
 entry the held system takes is not, so the harness takes the reset
-(OURS) and pins the set as a second run (`ref/pu/README.md`, "U3, second
+(OURS) and pins the set as a second run (`ref/pu/readme/u3.md`, "U3, second
 step"). By owner decision (2026-11-28), append's 16th instruction counts
 there: append2's first goal matches `pimm.py` 16 of 16, and its `proceed`
 picks from state that only the held words wrote after the boot
@@ -147,7 +147,7 @@ matched with `pimm.py`'s suspended record). The second goal binds X in
 `get_value` and wakes the first through held code (`4d1a`-`4d1e`: the
 GSET entry by priority, a push on R14). The woken goal runs to its end:
 22 of 23 instructions matched with 1 declared skip, and 4 picks, 3
-compared with `pimm.py` (`ref/pu/README.md`, "U3, third step"). *U3d, first
+compared with `pimm.py` (`ref/pu/readme/u3.md`, "U3, third step"). *U3d, first
 step, 2026-11-28:* a program compiled by ICOT's own compiler runs on the
 held firmware to its answer. PIMOS 3.6's KL1 compiler, run on `pimm.py`,
 compiled a producer and two consumers of one stream (`go(L, A, B) :-
@@ -157,7 +157,7 @@ variable already hooked, a chain of goal records through cell 15), the
 producer's `get_bound_value` binds S and wakes both, and all three run
 to their ends. 64 of 68 instructions matched with 4 declared skips, 5
 picks (4 compared), and the answer A = B = [1], read out of the
-firmware's memory, is `pimm.py`'s (`ref/pu/README.md`, "U3d, first
+firmware's memory, is `pimm.py`'s (`ref/pu/readme/u3d.md`, "U3d, first
 step"). *U3d, second step* (2026-11-28): four more compiled programs take
 the held paths U3 had not run, each to a pinned stop where no held source
 gives the next value. Crr runs out in `execute`: the slow path and the
@@ -166,7 +166,7 @@ stops at cell 33. Crr runs out in `proceed`: the run stops at cell 10. A
 suspend on two variables pushes the first onto the suspension stack, takes
 the many-variable path to the allocator `3334`, and stops at cell 1a4. An
 `@priority` goal stops inside `calculate_priority_from_minimum` (`1d94`,
-the carry condition) (`ref/pu/README.md`, "U3d, second step"). *Third
+the carry condition) (`ref/pu/readme/u3d.md`, "U3d, second step"). *Third
 step* (2026-11-28): the boot loads PIMM.PARAM's values at the cells the
 CSP gives them and runs three more of `start`'s held calls (the sized
 free lists, the export table, the GSET; 4924 words). Cell 1a4 is the
@@ -174,14 +174,14 @@ size-4 free list `start` writes, so the two-variable suspend runs whole
 and picks; the next stop is `collect_value`. Cell 70 is a PIMM.PARAM
 value; cell 10 is written only by the cold start's ECR set-up, which
 stops on a memory operation not yet modelled; no writer of cell 33 was found; the carry condition stays
-undecided (`ref/pu/README.md`, "U3d, third step"). *Fourth step*
+undecided (`ref/pu/readme/u3d.md`, "U3d, third step"). *Fourth step*
 (2026-11-28): `collect_value` gets its set-up and runs on the hooked
 variable, writing nothing, as `pimm.py`. The bind `X = []` then runs the
 held wake of a two-variable suspension, the MHOOK ring walk, and stops on
 a tag condition (CNDF f) whose field packing no held source decodes. The
 cold start's unifying write and R0c stay unexplained (census only). The
 multiply behind the priority cannot settle the carry condition, because
-the product is the same either way (`ref/pu/README.md`, "U3d, fourth
+the product is the same either way (`ref/pu/readme/u3d.md`, "U3d, fourth
 step"). This concerns neither `PimKL1B` nor `PimmCore`. The paragraph below is the
 bench model's state.
 

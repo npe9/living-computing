@@ -14,7 +14,7 @@
 %   - pimscsi's cmt and scsi (natures ... `simpos##message`), whose
 %     return/1 sends `:get_sender(Self, Sender)` to the message itself.
 % Model (OURS): the two slots as attributes, initially 0 (a slot declared
-% without a value compiles to 0, psi/README.md "Slot flags").
+% without a value compiles to 0, psi/readme/loader.md "Slot flags").
 
 class as_message has
 

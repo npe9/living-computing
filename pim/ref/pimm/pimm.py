@@ -801,7 +801,13 @@ class Machine:
         accepted by the owner 2026-11-30 ("Do recommended"; the
         manual's out_of_bounds names "the structure index (ArgPos'th
         argument)", e-shoen.tex 512-521, and VPIM passes a position,
-        klb_body_blt_struct.psl.c 487-640).  Mod and Offs: the module
+        klb_body_blt_struct.psl.c 487-640).  Kept after the comparison
+        of 2026-11-30 (owner's decision, "Yes to all";
+        docs/ifs_apps.md 8): the IPL image's exception_table:
+        translate1/4 reads out_of_bounds only as four slots, but it
+        serves the IPL's own shoens; the translator user programs
+        reach is the kernel's (pimm_kernel360E.sav, the source's 16
+        predicates, both out_of_bounds forms).  Mod and Offs: the module
         holding the built-in's instruction and its offset, read back as
         module_element(Mod, Offs - 1) (excpt_tbl.kl1 get_builtin_name/5,
         495-512, the opcode's top byte then the name from
@@ -814,9 +820,10 @@ class Machine:
         goal stands for the built-in and binds them.  Returns the
         output variables.  A built-in resumed from its stub (VPIM's
         D-code; excpt_tbl.kl1 names it `unknown`) is refused, not
-        modelled.  The Bluespec core still refuses the built-in's
-        exception (bsv/PimmStages.bsv set_vector_element, EndUnimp): on
-        this model alone, as processor_profile (docs/ifs_apps.md 9)"""
+        modelled.  The Bluespec core reports the same exception since
+        174ff86d (bsv/PimmStages.bsv svScan..svOut2; lockstep part
+        ref/pimm/lockstep_svex.py); processor_profile is still on this
+        model alone (docs/ifs_apps.md 9)"""
         a = self.load + pc
         if len(self.im.cells) <= pc < len(self.cells):
             raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
@@ -2549,10 +2556,14 @@ class Machine:
         # the off cell + off.  Read from the image and checked on all
         # 59 entries of its 20 modules (docs/pimm_semantics.md).
         #
-        # TM-662 (Multi-PSI/V2) says the cache field is filled with the
-        # code address on the first call.  What is written there is not
-        # known: this model looks the predicate up at every call and
-        # writes nothing, and refuses a cache field that is not 0.
+        # TM-662 (Multi-PSI/V2, p. 2 sec. 2.3) says the cache field is
+        # filled with the code address on the first call.  The held PIM/m
+        # microcode writes {DREF, the code address} there (enqueue_goal_
+        # external 4c38-4c3a) and writes the module field back as the
+        # module object it dereferences to (4c33); ref/pu/u3_goals.py
+        # declares both (ref/pu/readme/u3e.md "U3e, third step").  This
+        # model looks the predicate up at every call and writes nothing
+        # (OURS), and refuses a cache field that is not 0.
         target = self.external(pc, c16, 'execute_external')
         self.reductions += 1
         self.chain += 1
@@ -4392,18 +4403,25 @@ class Machine:
         """The record slot had installed, terminated as VPIM's firmware
         terminates it when it is replaced (HELD-SOURCE, as
         profile_init): idle, local_gc and message_handling_time get
-        their stop times; the others nothing."""
+        their stop times; the others nothing.  Idle's and local_gc's
+        index then moved past what was written (1, 2), which VPIM's
+        does not do (INFERENCE, owner's decision 2026-11-30)."""
         now = self.timer() & 0xffffffff
         if slot == 0:
             # s_TerminateIdleLogMeasurementRecord 670-735, the PE
             # running: the stop time after the last time recorded (or
             # over the last element when the index has overflowed), the
-            # time since added to the total running time; the index is
-            # not moved
+            # time since added to the total running time.  VPIM does not
+            # move the index; here it is moved onto the stop time
+            # (owner's decision 2026-11-30, "Yes to all"; INFERENCE from
+            # PIM/m's reader, server/profiler/converter.kl1 merge_data3
+            # 194-199, "Index indicates time of stop", read at the
+            # index); not on overflow (the reader takes the last element)
             idx, n = self.profile_get(w, 0), self.profile_len(w)
             if n - 1 > idx:
                 prev = self.profile_get(w, idx)
                 self.profile_put(w, idx + 1, now)
+                self.profile_put(w, 0, idx + 1)
             else:
                 prev = self.profile_get(w, n - 1)
                 self.profile_put(w, n - 1, now)
@@ -4412,11 +4430,19 @@ class Machine:
             # s_TerminateLocalGCLogMeasurementRecord 1196-1222 with
             # s_GetIndexOfLocalGCLogStart 1236-1249: the stop time and
             # the heap top after the index (on overflow at the length
-            # rounded down to 4, less 2); the index is not moved
+            # rounded down to 4, less 2).  VPIM does not move the index;
+            # here it is moved by 2, onto the heap top (owner's decision
+            # 2026-11-30, "Yes to all"; INFERENCE from PIM/m's reader,
+            # converter.kl1 get_time1 Gc[Idx-1] the stop time, gc/4
+            # Idx >= 7, merge_data4 242-246 the stop at Idx-1 and Idx);
+            # not on overflow (the reader takes the last two elements)
             idx, n = self.profile_get(w, 0), self.profile_len(w)
-            idx = (n & ~3) - 2 if idx >= n - 2 else idx + 1
+            over = idx >= n - 2
+            idx = (n & ~3) - 2 if over else idx + 1
             self.profile_put(w, idx, now)
             self.profile_put(w, idx + 1, self.heap_size()[1])
+            if not over:
+                self.profile_put(w, 0, idx + 1)
         elif slot == 6 and self.profile_len(w) > 3:
             # s_TerminateMsgEncDecTimeMeasurementRecord 1576-1583: the
             # stop time at 3 (PIM/m's 2 elements have no room: INFERENCE)

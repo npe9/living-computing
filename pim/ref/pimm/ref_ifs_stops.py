@@ -45,12 +45,18 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    given), and the record it replaces terminated (idle: the stop time
    after its index, the run time added; local_gc: the stop time and
    heap top after its index, or at the length rounded down to 4 less 2
-   when it has overflowed).  The clock is set well off 0 (tick_skip)
+   when it has overflowed).  Since 2026-11-30 (owner's decision, "Yes
+   to all") the index is then moved past what terminate wrote, idle's
+   by 1 and local_gc's by 2, not on overflow: INFERENCE from PIM/m's
+   reader (server/profiler/converter.kl1 get_time1, gc/4, merge_data3
+   194-199, merge_data4 242-246); VPIM's terminate does not move it.  The clock is set well off 0 (tick_skip)
    so that a time not written shows.
 5. `set_vector_element`'s exception (p_chal_gdcc3: `built-in exception:
    set_vector_element`, 2026-11-30): reported to the shoen as PIM/m's
    firmware gives it (pimm.py Machine.builtin_exception: Info {Pe, Pos,
-   Mod, Offs, ArgV}, PIMOS kernel/builtin/excpt_tbl.kl1 36-117; the
+   Mod, Offs, ArgV}, PIMOS kernel/builtin/excpt_tbl.kl1 36-117, kept
+   after the comparison with the IPL image's translator, 2026-11-30,
+   docs/ifs_apps.md 8; the
    kinds and their order VPIM's, klb_body_blt_struct.psl.c 487-640):
    Position not an integer illegal_input at 2, negative or past the end
    out_of_bounds at 2, Vector not a vector (or {}) illegal_input at 1;
@@ -95,12 +101,15 @@ The parts, worked by hand:
                                32 zeros, Log {0, 0}, Mes {0, 0}, Gevc as
                                given); the caller's records untouched
   p({Idle, 0}, C) at T2        C = the seven records of the call before,
-                               terminated: Idle {3, T2-T1, 0, T1, T2, 6,
-                               7}, Gc {5, 0, 0, 0, T1, H1, T2, H2}
-  p({}, C) at T3               C = {Idle', 0, 0, 0, 0, 0, 0}; off
+                               terminated: Idle {4, T2-T1, 0, T1, T2, 6,
+                               7}, Gc {7, 0, 0, 0, T1, H1, T2, H2} (the
+                               index past the stop: 3+1, 5+2)
+  p({}, C) at T3               C = {Idle', 0, 0, 0, 0, 0, 0}, Idle' {4,
+                               T3-T2, 0, T2, T3, 6, 7}; off
   p({0, 0, 0, 0, Gc of 6}, C) at T4, p({}, C) at T5   C = {0, 0, 0, 0,
                                {5, 0, T5, H5, T4, H4}, 0, 0} (the stop
-                               overflowed: written at 2)
+                               overflowed: written at 2, the index not
+                               moved)
   p(P, C)                      waits on P; P = {}: C = {}
   p({X, 0}, C)                 waits on X; X = 0: C = {}, on, all slots 0
   p({a}), p(8 slots), p({Idle of 16-bit elements}), p({Idle of 5}),
@@ -207,6 +216,15 @@ the records just given, {Idle, 0} terminated (2); no wait on an unbound
 slot, pp({X, 0}) waiting (2); 7 slots refused, 7 records installed and
 {} (was off), {.., Mes of 1}, {Idle, 0} terminated (8); the slots
 unchecked, the five refusal parts (10).
+processor_profile's terminate moving the index (2026-11-30, owner's
+decision "Yes to all"; the same way, into ref/pimm/pimm.py restored from
+a backup and cmp'd; the failures listed are all, both models):
+  idle's index not moved (VPIM's)      {Idle, 0} terminated, {} then off,
+                                        the collection part (6)
+  idle's index moved by 2              the same three (6)
+  local_gc's index not moved (VPIM's)  {Idle, 0} terminated (2)
+  local_gc's index moved by 1          {Idle, 0} terminated (2)
+  local_gc's index moved on overflow   the Gc of 6 overflow (2)
 set_vector_element's exception (2026-11-30, the same way, into a private
 copy of ref/pimm, restored from a backup and cmp'd; the failures listed
 are all, parts named once for both models):
@@ -458,17 +476,19 @@ def check_profile(name, make):
     out, c = call(vector(m, [idle, I(0)]))
     t2, h2 = now(), m.heap_size()[1]
     # the records replaced, terminated (pimm.py profile_terminate): idle's
-    # stop time after its index (3), the run time added; local_gc's stop
-    # time and heap top after its index (5); the others as installed
-    want = ((32, [3, t2 - t1, 0, t1, t2, 6, 7]), (32, [31, 32, 33, 34]), (32, [0] * 32),
-            (32, [0] * 32), (32, [5, 0, 0, 0, t1, h1, t2, h2]), (0, 0), (32, [0, 0]))
+    # stop time after its index (3), the run time added, the index moved
+    # onto it (4); local_gc's stop time and heap top after its index (5),
+    # the index moved by 2 (7: INFERENCE, owner 2026-11-30); the others
+    # as installed
+    want = ((32, [4, t2 - t1, 0, t1, t2, 6, 7]), (32, [31, 32, 33, 34]), (32, [0] * 32),
+            (32, [0] * 32), (32, [7, 0, 0, 0, t1, h1, t2, h2]), (0, 0), (32, [0, 0]))
     if out is not None or term(m, c) != want or t2 - t1 < 100:
         bad.append((name, 'pp({Idle, 0}): the seven records back, terminated', out,
                     term(m, c), want))
     m.tick_skip += 100
     out, c = call(NULLV)
     t3 = now()
-    if out is not None or term(m, c) != ((32, [3, t3 - t2, 0, t2, t3, 6, 7]),) + zeros[1:] \
+    if out is not None or term(m, c) != ((32, [4, t3 - t2, 0, t2, t3, 6, 7]),) + zeros[1:] \
             or m.profile_record is not None:
         bad.append((name, 'pp({}): {Idle, 0, ..}, then off', out, term(m, c)))
     # local_gc of 6 (VPIM's least): its stop overflows (s_GetIndexOf
@@ -529,7 +549,7 @@ def check_profile(name, make):
     except Exception as e:      # noqa: BLE001 (a record left in the from-space)
         out2, got = None, '%s: %s' % (type(e).__name__, e)
     t2 = now()
-    if out or out2 or got != ((32, [3, t2 - t1, 0, t1, t2, 12]),) + zeros[1:] \
+    if out or out2 or got != ((32, [4, t2 - t1, 0, t1, t2, 12]),) + zeros[1:] \
             or getattr(m, "gc_count", 0) != 1:
         bad.append((name, 'pp({Idle}), a collection, pp({})', out, out2, got))
     return bad

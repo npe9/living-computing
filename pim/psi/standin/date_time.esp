@@ -79,7 +79,7 @@ attribute date := 0, time := 0;
 local
 
 % espc refuses an arithmetic immediate above 255 and X/Y on two registers
-% (psi/README.md, the register-cache section), so the constants are facts
+% (psi/readme/espc.md, the register-cache section), so the constants are facts
 % and a quotient is counted by subtraction (as in status_band.esp).
 hour_ms(3600000);
 minute_ms(60000);

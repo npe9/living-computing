@@ -1,5 +1,5 @@
 {
- "about": "psi/test_espc.py EqualBuiltin's header and psi/README.md \"The graphic editor's create\": equal/2 compiled as `==` (espc.COMPARE_BUILTINS), OBSERVED 2026-11-28, test_espc.py and test_mendels.py run whole for each; re-run by tools/inject_run.py",
+ "about": "psi/test_espc.py EqualBuiltin's header and psi/readme/mendels_title.md \"The graphic editor's create\": equal/2 compiled as `==` (espc.COMPARE_BUILTINS), OBSERVED 2026-11-28, test_espc.py and test_mendels.py run whole for each; re-run by tools/inject_run.py",
  "tests": [
   "psi/test_espc.py",
   "psi/test_mendels.py"

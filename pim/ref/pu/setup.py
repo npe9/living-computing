@@ -95,7 +95,7 @@ FORMS = {
     'try_me_else': ('label', None),
     # read_variable: the structure element's address, R02 (sp), in MAR1,
     # as write_value's; 34a0 reads [MAR1] itself.  OURS, with support
-    # (ref/pu/README.md "U2"): OS1F 6 is source (6), the structure
+    # (ref/pu/readme/u2.md "U2"): OS1F 6 is source (6), the structure
     # pointer, in the thesis's numbered list of S-stage set-up sources
     # (printed p.128), whose (4) WR fits OS1F 4 in every ODPF 1 entry run;
     # not fitted (read_atom has OS1F 5).  DFF 2's fetch is not used on
@@ -168,7 +168,7 @@ FORMS = {
     # (no operand set-up), U2 seventh session: it moves append's last stop
     # from "no set-up form" into the held routine, at 216c's read of R1b
     # (the goal-record free list, never set: scheduler state the harness
-    # does not hold; ref/pu/README.md "Next, for U2").
+    # does not hold; ref/pu/readme/u2.md "Next, for U2").
     'proceed': (None, None),
     # U3 (2026-11-27, first session): enqueue_goal n, label (entry 4c00;
     # nano-code DFF 1, ODPF 1, EMO1 b, ODSF 2).  INFERRED, two parts:

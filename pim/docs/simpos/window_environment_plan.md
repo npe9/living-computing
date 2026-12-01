@@ -218,7 +218,7 @@ layer (§4.2).
 ### 2.1 What the FEP route needs: measured on the held packages
 
 `python3 -I psi/kl0.py census --fep` and `--fep --recipes` were re-run 2026-11-25 on this tree. The
-results match the step 3l figures in `../../psi/README.md`:
+results match the step 3l figures in `../../psi/readme/boot_route.md`:
 - plain: 802 success, 234 failure, 413 refused;
 - recipes: 829, 235, 385.
 
@@ -484,7 +484,7 @@ primitives as a frozen command stream, PBM P4, test_11 glyphs; tests `../../psi/
 written first for the hardware plan's H0.
 
 **Status (2026-11-25, later): M0 done; M3's core and M5's window drawing done for the Login PIMOS
-window, from a live run** (`../../psi/README.md` "Window M0, M3, M5"; tests `test_espc.py` class
+window, from a live run** (`../../psi/readme/window_m0-m7.md` "Window M0, M3, M5"; tests `test_espc.py` class
 `Window`):
 - **M0.** `../../psi/simpos_fs.py` places FONT.DIR's seven files in `>sys>font` with a system
   alias `font` (the INSTALL line is HELD; the directory and alias are OURS). `font:create/3`
@@ -513,7 +513,7 @@ window, from a live run** (`../../psi/README.md` "Window M0, M3, M5"; tests `tes
   tape; `test_win_m5_bridged_screen`). The status band is not drawn yet.
 
 **Status (2026-11-25, window M4 and M6): PIMOS's console runs on the PSI, and the screen has its
-chrome** (`../../psi/README.md` "Window M4 and M6"; tests `test_espc.py` `Window`
+chrome** (`../../psi/readme/window_m0-m7.md` "Window M4 and M6"; tests `test_espc.py` `Window`
 `test_win_m4_console`, `test_win_m6_system_menu`, `test_fep_bridge.py` `Console`):
 - **M4, done, on real PIMOS.** `../../psi/fep_bridge.py` now routes PIMOS's 104 (create_window)
   devices to the PSI. A live run (PIMOS on pimm.py from the link checkpoint, 28 s) recorded
@@ -549,7 +549,7 @@ chrome** (`../../psi/README.md` "Window M4 and M6"; tests `test_espc.py` `Window
   `login_pimos_*.png` re-rendered with the band. The M5 frames with the band's rows cleared
   still equal M5's pins.
 
-**Status (2026-11-25, window M6's rest and M7's save areas)** (`../../psi/README.md` "Window
+**Status (2026-11-25, window M6's rest and M7's save areas)** (`../../psi/readme/window_m0-m7.md` "Window
 M6's rest and M7's save areas"; tests `test_win_m7_save_areas`, `test_win_m6_date`,
 `test_win_m6_create_kill`, `test_standin_refusals_loud`):
 - **M7, partly done: the save areas.** A pop-up (the menu) and a window save the dots under
@@ -575,7 +575,7 @@ M6's rest and M7's save areas"; tests `test_win_m7_save_areas`, `test_win_m6_dat
 - espc now refuses loud when a stand-in predicate is refused (nine known HELD-SOURCE
   refusals listed in `espc.KNOWN_STANDIN_REFUSALS`).
 
-**Status (2026-11-25, window M7: the manipulator and keyboard focus)** (`../../psi/README.md`
+**Status (2026-11-25, window M7: the manipulator and keyboard focus)** (`../../psi/readme/window_m0-m7.md`
 "Window M7: the manipulator and keyboard focus"; tests `test_win_m7_manip`,
 `test_win_m7_keyboard_focus`, `test_espc_swallowed_head`):
 - **M7, done but the other permissions and items.**
@@ -598,7 +598,7 @@ M6's rest and M7's save areas"; tests `test_win_m7_save_areas`, `test_win_m6_dat
   (TM-225 p11). A selection brings its window to the top (INFERENCE, TM-225 p11).
 - Screens: `screens/window_manipulator.png`, `manipulator_hide.png`, `manipulator_reshape.png`.
 
-**Status (2026-11-26, window M7's rest: M7 done but three items)** (`../../psi/README.md` "Window
+**Status (2026-11-26, window M7's rest: M7 done but three items)** (`../../psi/readme/window_m0-m7.md` "Window
 M7's rest"; tests `test_win_m7_permissions`, `test_win_m7_popup_over_writer`, `test_win_m7_items`,
 `test_win_m7_has_been_selected`, and `test_win_m7_console_move` changed):
 - **Output permission**, all four (PROSE TM-125 p5-6, TM-225 p10-11; Fig. 4's `out / wait / show /
@@ -621,7 +621,7 @@ M7's rest"; tests `test_win_m7_permissions`, `test_win_m7_popup_over_writer`, `t
   `window_manipulator.png` re-rendered (eight items).
 
 **Status (2026-11-26, window M8, partial at merge 20efface: lines, rectangles, strings, transfers,
-markers; the rest below)** (`../../psi/README.md` "Window M8"; tests `test_win_m8_graphics`,
+markers; the rest below)** (`../../psi/readme/window_m8-m11.md` "Window M8"; tests `test_win_m8_graphics`,
 `test_win_m8_forms`, `test_win_m8_markers`):
 - `draw_line/5-8`, `draw_rectangle/5,7,8`, `draw_filled_rectangle/6,8` (pattern `fix`),
   `draw_string/4-6`, `transfer/8`, `execute_graphics_command/2` and `get_mouse_position/3` are
@@ -638,7 +638,7 @@ markers; the rest below)** (`../../psi/README.md` "Window M8"; tests `test_win_m
   or is not stood in.
 - Screen: `screens/window_graphics.png`.
 
-**Status (2026-11-26, window M8's rest: done but for `paint/5`, a STOP)** (`../../psi/README.md`
+**Status (2026-11-26, window M8's rest: done but for `paint/5`, a STOP)** (`../../psi/readme/window_m8-m11.md`
 "Window M8's rest"; tests `test_win_m8_patterns`, `test_win_m8_images`, `test_win_m8_shapes`,
 `test_win_m8_copy`, `test_win_m8_rest_screen`):
 - Fill patterns: the named ones (`light_paint` HELD-DERIVED from paragraph's saved images, the
@@ -660,7 +660,7 @@ markers; the rest below)** (`../../psi/README.md` "Window M8"; tests `test_win_m
   added, so the hardware contract (§4.1) is unchanged.
 - Screen: `screens/window_graphics_rest.png`.
 
-**Status (2026-11-26, window M9: choice windows)** (`../../psi/README.md` "Window M9"; tests
+**Status (2026-11-26, window M9: choice windows)** (`../../psi/readme/window_m8-m11.md` "Window M9"; tests
 `test_win_m9_choice`, `test_win_m9_attribute`, `test_win_m9_choice_screen`):
 - A `standard_choice_window` stand-in serves the HELD pimfep superviser's error mode menu
   (`create_error_mode_menu/1` on the .ptf, then `refute_sub_command/2`'s sends). Its fields are
@@ -676,7 +676,7 @@ markers; the rest below)** (`../../psi/README.md` "Window M8"; tests `test_win_m
   (`temporary_choice_window`, `..._with_no_execute`).
 - Screens: `screens/choice_window.png`, `screens/manipulator_attribute.png`.
 
-**Status (2026-11-26, window M10: Pmacs proper)** (`../../psi/README.md` "Window M10"; tests
+**Status (2026-11-26, window M10: Pmacs proper)** (`../../psi/readme/window_m8-m11.md` "Window M10"; tests
 `test_win_m10_exshow`, `test_win_m10_keys`, `test_win_m10_menu`, `test_win_m10_cal`,
 `test_win_m10_select`, `test_win_m10_scroll`, `test_win_m10_dedit_compiles`):
 - Three held programs run whole: disc `exshow.esp` (a file read into a pooled buffer, edited,
@@ -695,7 +695,7 @@ markers; the rest below)** (`../../psi/README.md` "Window M8"; tests `test_win_m
   set, so the frame interface (§4.1) is unchanged.
 - Found, fixed after M10 (2026-11-26): espc flattened `(A ; B) ; C` into one `$or$`, where the
   held compiler keeps the inner one. Cuts make it behavioural. kl0 also let a cut in a `$or$` cut
-  the whole clause (`../../psi/README.md` "Nested disjunctions and the cut in a `$or$`").
+  the whole clause (`../../psi/readme/espc.md` "Nested disjunctions and the cut in a `$or$`").
 - Found and fixed: a term vector put on a stream lost its elements to the sender's backtracking
   (the console replay diverged); the datum is now a heap vector.
 
@@ -710,7 +710,7 @@ the stand-ins. Two views of a window, a shared yank buffer, a `Find File:` promp
   attempted (a second ATTRIBUTE while a sheet is up; editing a choice window's text field).
 - Screens: `screens/pmacs_editor.png`, `screens/editor_menu.png`.
 
-**Status (2026-11-26, window M11's first half: the live view)** (`../../psi/README.md` "Window
+**Status (2026-11-26, window M11's first half: the live view)** (`../../psi/readme/window_m8-m11.md` "Window
 M11: the live view"; test `../../psi/test_live.py`):
 - **The canvas changed.** M11 planned a browser canvas. The SDL2 viewer `../../tools/winview`
   (`winview_protocol.md`), made for the window hardware's H7s, is used instead: it already speaks

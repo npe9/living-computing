@@ -49,7 +49,9 @@
 ! at SSW (PC 1410), SEN = 0, $X0 = refill 777777 octal only (0x3FFFF,
 ! the top 18 bits of 148DMP's right half), $X1 = 148XW1's word
 ! (0x04BEFF0000000000), 148DMP = all ones (SX of the all-ones X1).
-! CYCLES 340 is MODEL BEHAVIOUR; no time is printed.  IBM's listing and
+! CYCLES 342 (340 before A8 (b), 2026-11-30: the indexed SX/LX now pay
+! the MOD cycle, bsv/StretchModifyTiming.bsv) is MODEL BEHAVIOUR; no time
+! is printed.  IBM's listing and
 ! the model AGREE.
 !
 ! INJECTIONS, each in a scratch copy of bsv/, OBSERVED for this deck:

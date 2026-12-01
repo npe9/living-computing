@@ -193,7 +193,7 @@ instance
 % and whether it is drawn now, and the title drawn.  The cursor's dot is
 % kept beside its cell, and every position is a sum, because espc refused
 % X*Y on two registers when this was written (it emits blt 42 since
-% 2026-11-25; psi/README.md, the register-cache section).
+% 2026-11-25; psi/readme/espc.md, the register-cache section).
 attribute x := 0, y := 0, w := 0, h := 0, left := 0, top := 0,
           iw := 0, ih := 0, cw := 0, ch := 0, font := 0, cols := 0,
           rows := 0, col := 0, row := 0, cx := 0, cy := 0, want := off,
@@ -607,7 +607,7 @@ attribute inverted := no;
 % is 112 words for its 16 x 112, p_m_image3.esp and p_imag.esp h3 := 112;
 % the row order and the bit order are INFERENCE: the frame's own).  A 1
 % in the string is a WHITE dot (INFERENCE, 2026-11-26: read_in/6 and
-% psi/README.md "The PSI's line geometry"), the frame's 0.  OURS look:
+% psi/readme/window_m8-m11.md "The PSI's line geometry"), the frame's 0.  OURS look:
 % the image is opaque (the area set, then the 1 dots reset); each
 % row is sent as styled lines of the frozen device line (windev line/8),
 % one for each run of equal non-zero words.  The image must lie wholly
@@ -742,7 +742,7 @@ attribute inverted := no;
 % uncover/3 and unpeel/2 and takes the block cursor off, as a drawing does,
 % so the dots read are the window's own.  The device reads 1 = black (the
 % frame's); the words given to the program are 1 = WHITE (INFERENCE,
-% 2026-11-26, psi/README.md "The PSI's line geometry": the HELD
+% 2026-11-26, psi/readme/window_m8-m11.md "The PSI's line geometry": the HELD
 % profiler_icon_image1..6 and profiler_mono_selector_image were saved by
 % save_image/6 from drawings whose `set` lines, `set` strings and `reset`
 % fills are known; in all seven the `set` dots are 0 and the `reset` dots
@@ -986,7 +986,7 @@ weight(15, 1);
 % exclusive_or between two areas acts on the PSI's dots, 1 = white
 % (INFERENCE, 2026-11-26: paragraph p_imag.esp draw_label/5's mono path,
 % copy, light_paint reset, then exclusive_or, gives the HELD
-% profiler_icon_image1 and 2 only so: psi/README.md "The PSI's line
+% profiler_icon_image1 and 2 only so: psi/readme/window_m8-m11.md "The PSI's line
 % geometry").  On the frame (1 = black) that is the complement of the
 % device's exclusive_or, so the destination is inverted after it.  The
 % other ops between areas are the device's (OURS: no held dot decides
@@ -1197,7 +1197,7 @@ value(V, V);
 % window M8 (see "Window M8" above).  The PSI's line geometry, re-derived
 % 2026-11-26 from the HELD profiler_icon_image1..6 (paragraph p_imag.esp
 % go1-go6) and checked on the HELD profiler_mono_selector_image
-% (psi/README.md "The PSI's line geometry"):
+% (psi/readme/window_m8-m11.md "The PSI's line geometry"):
 %   - both end points are drawn (INFERENCE, image 4);
 %   - a slanted line's dots are the nearest to the true line, and a dot
 %     exactly half-way between two rounds TOWARD THE FIRST END POINT
