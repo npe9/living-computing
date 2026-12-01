@@ -376,9 +376,13 @@ The full per-figure lists are in reader D's and reader E's LAOP tables
     the SCC writes the old contents back (Fig 3.2.27, PDF 119), the oldest
     first, NULLIFYING the other store levels to the same index address (op
     bit 0: 02/04/06 become 42/44/46, "ILLEGAL PS STORE", stepped past, Fig
-    3.2.25). The oldest pseudo-store's old contents are what stays.
+    3.2.25). The oldest pseudo-store's old contents are what stays (the SCC
+    takes levels in order; DERIVED).
+  - Fig 3.2.26 (PDF 118) agrees: the SCC requests the I checker for a
+    pseudo-store only under "HSCLN MODE" YES -> "PS STORE OR BR RCY LEVEL".
   - The I box's own STORES into index storage (SX, SV, SC, SR, SVA, Z, SIC
-    into words 16-31) are I-box writes of this kind, not SCC stores: LAOP 33
+    into words 16-31) are I-box writes of this kind (DERIVED: no page prints
+    the LAOP they load), not SCC stores: LAOP 33
     (I BOX REAL STORE) is not among Fig 3.2.27's index-storage LAOPs (13, 17,
     23, X2, 02, 04, 06) and goes to the BCU or the E box (Fig 3.2.25 "EXT
     STORE"; Fig 3.2.13), and Perf. Char. Vol. 1 Tables 4, 6, 7, 8 (printed

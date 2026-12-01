@@ -2218,14 +2218,25 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       or "NOOP MODE ?" YES;
     - Fig 3.2.22 (PDF 114, printed 2-31): the HSCLN timer, per level,
       "PSEUDO STORE ?" YES -> "RESET ABC LF TAG".
+    - Fig 3.2.26 (PDF 118, printed 2-35): the SCC sends a level to the I
+      checker and the LA TO I timer only for "LAOP 51", a "REAL STORE INST."
+      whose "LAAR DEC IX ADR", or, under "HSCLN MODE" YES, a "PS STORE OR BR
+      RCY LEVEL" (38.52.08.1).
     So in the normal flow the SCC steps past it; on housecleaning the SCC
-    writes the old contents back.
+    writes the old contents back. (`docs/reading_notes/7101_memory_lookahead.md`
+    reached the same reading independently, labelled "NOT printed".)
   - The nullify. On that write the SCC "NULLIF[IES] ANY OTHER STORE LEVELS
     THAT ARE ADDRESSED TO THIS SAME IX ADDRESS BY SETTING OP BIT 0" (Fig
     3.2.27, 35.31.03.1). Op bit 0 turns 02/04/06 into 42/44/46, which Fig
     3.2.25 steps past as "ILLEGAL PS STORE". The SCC walks the levels in
     order (a ring counter, Fig 3.2.25's "ADV. SCC"; DERIVED), so the OLDEST
     pseudo-store's old contents are the ones that stay.
+  - DERIVED, not printed: that an I-box store into an index word loads a
+    pseudo-store (LAOP 02) holding the word's old contents. What is printed
+    is the absence of a LAAR term, the absence of LAOP 33 from the
+    index-storage list, the LF / HSCLN-mode flow above, and Perf. Char.
+    p.3-22's "index recovery level containing the old contents of an index
+    register" for I-box instructions in general.
   - So the machine does make the store at once and undo it on recovery.
     Step 1's "make-then-undo is MODEL" and "the machine routes these through
     SCC store levels" were both a misreading (the LF tag was missed), and
@@ -2233,15 +2244,24 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     note said the SCC writes every pseudo-store; corrected.
   - What the model already does, matched to the pages:
     - the store is made at once (StretchExecute's SX/SV/SC/SR/SVA/Z/SIC
-      arms), as Table 4 times it;
+      arms), with no store level, as Table 4's missing LAAR term says (the
+      model's clocks for these "to XS" rows were NOT compared with Table 4's
+      times in this step);
     - a recovery level holds the old contents (StretchRecovery's journal);
     - recovery stores back, for each word, the OLDEST level after the
       position (`since`): that is the nullify rule's outcome.
-  - What stays MODEL, not built because it moves clocks with no page to time
-    it: the old contents sit in a recovery level, not in a look-ahead slot
-    (the occupancy, part (a)'s leftover), and they go back in one clock in
-    `rl_int_recover`, not by the SCC level by level after the HSCLN walk (no
-    page gives the housecleaning time, above).
+  - What stays MODEL (the remaining block-level gap):
+    - the old contents sit in a recovery level, not in a look-ahead slot.
+      The slot HAS a page time: "It takes 0.9 to 1.2 µs to process an LA
+      level corresponding to I-box instructions. This time cannot be
+      overlapped by concurrent E-box action" (Perf. Char. Vol. 1 printed
+      pp.3-22/3-23, PDF 40-41). Not built in this step because loading a
+      level per I-box index change moves clocks across the suite, and each
+      move would need its cause shown section by section (as A6-A8 did),
+      a step of its own (part (a)'s leftover, NEXT.md item 6);
+    - they go back in one clock in `rl_int_recover`, not by the SCC level
+      by level after the HSCLN walk: no page gives the housecleaning or
+      write-back time (above).
   - Nothing was retired: the make-then-undo path IS the machine's route.
     `indexStoresByLevels` stays as the injection switch J1 uses.
   - New deck `decks/int_recovery_index_stores.strap` (census 895 -> 896 in
@@ -2274,6 +2294,15 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       refill. A first form of this injection (`!isValid(w)` in the loop)
       was stopped after 32 minutes of bsc elaboration, unfinished; the
       loop-order form built in the usual time.
+  - Full suite on `8eef6991` (`a9s4.log`): GREEN, "All regression tests
+    passed.", no FAIL lines but the two expected UNREPRODUCED ones (printed
+    twice). 445 `HALTREPORT_ALL` lines: the 444 of master ab99be09's
+    `a9s3.log` byte-identical, in order, plus the one new
+    int_recovery_index_stores line (cycles=1469 memreads=156), right after
+    int_recovery_levels' (`diff`: one added line, none changed). The bsv/
+    changes of this step are comments only. The doc corrections after the
+    run (the DERIVED labels, Fig 3.2.26, the slot's page time) are docs
+    only.
 - **Left, in the order of the list above (measured stop):**
   - interruptions from other sources (NEXT.md item 4);
   - the BD in the latch clocks (item 3; reached again by this deck's
