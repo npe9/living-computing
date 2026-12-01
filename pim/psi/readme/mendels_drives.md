@@ -484,11 +484,13 @@ census and StringIdentity, test_esp_census.py):
   the ESP manual's system-operator table is not on disk here.  INFERENCE
   that SIMPOS's was not empty: mdl_ckutil.esp:290-294 add_operator/4 falls
   back to remove_operator then add_operator.
-- Open: standard_io_buffer gett/2 does not consult its pool (extern.esp
+- Open then: standard_io_buffer gett/2 does not consult its pool (extern.esp
   :99-102 adds `!`, `?`, `$` there; consulting it would move the pinned
   `gett/2 failed on 'in!'` stops: an owner decision); a syntax error with
   a pool still refuses loudly (mdl_check.esp ck_gett/4's second clause
-  suggests gett/4 fails there: an owner decision).
+  suggests gett/4 fails there: an owner decision).  Both decided
+  2026-12-01 (owner, in-session: "Yes to both"): see "The two
+  operator-pool decisions" at the end of this page.
 
 The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
 to psi/mendels_tapes/doc.json byte for byte.
@@ -699,3 +701,153 @@ test_mendels_anchor):
 (6 of 6 caught; the tree byte-identical after.)
 
 Not done here: `X = f(A+1)` ('head term') unchanged.
+
+
+**MENDELS's census-30 gaps (2026-12-01).** The longer census
+(`mendels_drive.py census 1 100 30 --shrink`, OURS input) on 2eb566f1
+had 7 loud stops in 100 seeds, 4 gaps.  Each, from its shrunk drive
+(test_mendels_drive.py CENSUS30, test_census30_gaps):
+
+| gap (seeds) | cause | change | evidence |
+|---|---|---|---|
+| `built-in: equal_string on empty` (3: 78, 73, 1) | not kl0: the as_menu stand-in's delete_item/2 compared the item labels with the atom `empty` | delete_item/2 (as_menu.esp, temporary_menu.esp) removes by label when given a string, by item id otherwise; nothing matching, it succeeds and keeps the menu | PRINTED-INTERFACE TM-125 p15 `:delete_item(Menu,Item_string)`; the id match INFERENCE (USAGE): extern.esp:167 `:delete_item(E_i_w,empty)` before every add, med_comm.esp:401-403 `:retrieve_item(Menu,empty,_), :delete_item(Menu,empty)` (its item `{"** empty **",common,empty,_,off}`, :396), obj_editor.esp:520, draw_style.esp:520 `'$empty'`.  blt 68 on a non-string still refuses (unwitnessed) |
+| `send med_pmacs_window:get_activity/2` (2: 61) | no stand-in had get_activity/2 | get_activity/2: 1 while activated, else 0 (basic_window.esp and standard_io_window.esp from their `active` slot; pmacs_window.esp from being on the screen, the inner window's for the inferior form; its `activity` slot, which held pimfep sets, is not read) | INFERENCE (USAGE): MENDELS marker.esp:464, :489, graph_sel.esp:3221, garnet_win.esp:774, lib_win.esp:878, med_mesg.esp:86, :95, :104 test `== 1` / `== 0`; knov src/system/cg.esp:158, eg.esp:146, :174 `( :get_activity(W,0), :activate(W) ; :show(W) )`; classes.tsv lists it under standard_io_window.  No printed or held body (gaps.md G12) |
+| `no method: med_meth_command:slots_command/1` (1: 68) | espc refused `frozen(F,_)` (med_comm.esp:407 items_to_slots/2) | frozen/2 compiles to blt 04 (in, out); kl0 blt 04 succeeds on what freeze/2 made of a list or a stack vector (the copy marked, OURS), fails on anything else, the second operand a new variable.  Then the slots list (a temporary_menu, med_comm.esp:13-30) needed retrieve_all_items/2 (:237) and retrieve_item/3 (:401): added as as_menu.esp's | KNOWN-PLAINTEXT: kappa2 user_if/pb/pcn.esp:3955-3960 `( frozen(Value,_l),!, melt(Value,Value1) ; Value1 = Value )` is held as kappa##pb_controller $or$122/2 @4491 `blt 04 00 02 00`, `pmi d0`, `blt 3f 00 00 00`, the only blt 04 in the eleven held templates (MEASURED); espc now emits the same cells.  PRINTED that freeze/2 converts a list or stack vector to "a special format on the heap" (program-e.tex:1913); the type test INFERENCE (as blt 05, 0d) |
+| `send essential_window_with_superior_input_buffer:get_offsets/3` (1: 40) | no stand-in had get_offsets/3, nor (the next send) get_margins/5 | basic_window.esp get_offsets/3: the inside's left and top inset (border + margin; border + label + margin); get_margins/5: each margin, 1 dot when on.  Then, on the same drive: as_graphics.esp draw_string/6 (draw_style.esp:225), as_superior.esp read_sense/6 (garnet_win.esp:743, read/6 without waiting, Source '$$nil' when nothing is pending), basic_window.esp get_mouse_marker/2 and reset_mouse_marker/2 (garnet_win.esp:829-843, :911, :966-970; the number kept, 1 at first) and get_mouse_position/3 (:745; the dot divided by the inside units) | get_offsets/3 INFERENCE from its two held uses: kwic-esp src/inEditor1.esp:54-56 sizes a superior as inside + 2 OX wide and inside + OX + OY high; MENDELS draw_style.esp:470-476 fxfy_to_xy/3 subtracts the border and the margin from OX, OY.  get_margins/5 PRINTED-INTERFACE TM-125 p16 set_margins/5 and Table 1 (1 dot), the getter's order the CESP substitute with_margin.esp:21-34.  draw_string/6 USAGE (window.md §2.5, paragraph c_p_meter).  read_sense/6 INFERENCE (read/6 as read_sense/2 is read/2).  The mouse marker numbering is unknown (gaps.md G13): kept, not drawn.  get_mouse_position/3 window units, window.md §2 (IPSJ 36239 p5) |
+
+Results.  Census 30 (`census 1 100 30 --shrink`): 7 loud stops (4 gaps)
+-> 1 loud stop (1 gap): seed 40, which went
+furthest, now stops at `built-in: search_character backwards 35..0:
+unwitnessed` (kl0 blt 5c searching backwards, no held witness of that
+direction; shortest: a graphic click, garnet, its third item, Top Menu
+bind; pinned as CENSUS30 search_backwards, the recorded next gap).  The
+other 99 seeds wait or poll (piping/2's read 41, bind's read 11,
+system_io in bind 7, mendel_main 6, tsl_input 5, the method editor's
+med_window 3 (new: the get_activity/2 and slots seeds), ...; the
+`gett/2 failed on 'in!'`/`'out?'` annotations unchanged).  Census 8 (`census 1 100 8 --shrink`): unchanged,
+signature for signature (no loud stop; piping 46, system_io in bind 15,
+bind's read 12, e_i_w_controler 8, phase_window 5, mendel_main 3, ...).
+espc: kappa2 15,926 -> 15,932 compared, 1,800 -> 1,801 exact
+(pb_controller command/5.11#61, the held $or$122/2, refused -> exact;
+#62-#65, #64#1, #65#1, '$or$ of a refused predicate' before, now
+compared, not exact); paragraph (1,821 / 292) and utter (731 / 146)
+unchanged; no exact row lost (row by row against the mapping removed).
+MENDELS's package refusals 79 -> 75 (med_meth_command items_to_slots/2,
+its $or$6/2, slots_command/1's two).  esp_census (--write): refused
+12,725 -> 12,718 (mendels 79 -> 75, papyrus 370 -> 367); unspecified
+SIMPOS methods 277 -> 276 distinct.  The FEP census gains one inherited
+row, pimfep##pimos_window get_activity/2, success (1,561 -> 1,562 rows;
+842 -> 843 success); kl0_opcodes.tsv 168 -> 169 rows.  Pins moved:
+test_espc test_kappa2, test_fep_census, test_step3f_census_recipes,
+test_step3i_census_order, test_mendels_expand_mdl; test_kl0
+test_handlers_are_the_table; test_mendels test_package; test_esp_census
+test_mendels_anchor.
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_census30_gaps.json`; test_mendels_drive.py
+test_census30_gaps, test_menu_delete_item,
+test_window_activity_and_offsets; test_espc.py test_frozen, test_kappa2,
+test_mendels_expand_mdl; test_kl0.py test_handlers_are_the_table):
+
+| injection | failed |
+|---|---|
+| delete_item_label_only (as_menu.esp) | test_menu_delete_item |
+| temporary_menu_delete_label_only | test_menu_delete_item |
+| activity_always_1 (basic_window.esp) | test_census30_gaps, test_window_activity_and_offsets |
+| pmacs_activity_missing | test_census30_gaps |
+| frozen_never (kl0 blt 04 always fails) | test_frozen |
+| frozen_on_any_vector | test_frozen |
+| frozen_refused_by_espc | test_census30_gaps, test_frozen, test_kappa2, test_mendels_expand_mdl |
+| offsets_without_label | test_window_activity_and_offsets |
+| draw_string6_refused | test_census30_gaps |
+| mouse_marker_missing | test_census30_gaps, test_window_activity_and_offsets |
+| mouse_position_in_dots | test_window_activity_and_offsets |
+| read_sense6_missing | test_census30_gaps |
+
+(12 of 12 caught; the tree byte-identical after.)  The delete_item and
+frozen_never injections do not move the drives' stops (MENDELS goes on
+with the empty item kept, or with no slots), so only the direct tests
+catch them.
+
+
+**The two operator-pool decisions (owner-confirmed 2026-12-01).** The
+owner, in-session 2026-12-01, "Yes to both", on the two questions left
+open above.
+
+(a) standard_io_buffer gett/2 reads with its operator pool.  Held
+extern.esp:99-102 asks e_i_w_controler's buffer for its pool and adds
+`!` and `?` (xf 200) and `$` (xfx 200) before reading a port name with
+gett/2 (:1238 string_to_term, :719 listChk).  psi/mendels_simpos.py
+read_one now takes the pool (kl0 input_pool, the same table
+standard_input_file uses, psi/esp_reader.py), so `in!` reads as `!(in)`
+and `out?` as `?(out)`; a buffer whose pool was never asked for reads as
+before.  MENDELS's shared buffer, mendel##buffer's (buffer.esp:10-12
+`:create(#standard_io_buffer,Buffer)`, read through `:buffer(#buffer,
+Buf)` by bind_win.esp:346-349, system_io.esp:130, garnet_ed.esp:453 and
+others), never asks for one (the held get_parsing_operator/2 sends are
+extern.esp:99 and flat_data.esp:50 only): `in!` or `out?` typed there
+still fails gett, annotated as before.
+LABEL: HELD-SOURCE (extern.esp:99-102), the reader OURS.
+
+Results.  The IN drive (extern_port `in!`) stops at the same place
+without the `[gett/2 failed on 'in!']` annotation (test_in).  Census 8:
+the seeds annotated `gett/2 failed` 6 -> 4 (piping's read `in!` 3 -> 2;
+the marker_input poll's `out?` now plain), the rest signature for
+signature unchanged, no loud stop.  Census 30: annotated seeds 17 -> 11,
+loud stops unchanged (1, seed 40, search_character backwards).  Where
+the remaining annotations come from, OBSERVED (a spy on kl0 input_pool,
+the buffer whose read failed found among the class slots) on census 8's
+three shortest annotated drives (the OR-method `in!` drive and two
+bind-window `out?` drives): every failed read is at mendel##buffer's
+buffer, with no pool; e_i_w_controler's buffer, read with its pool of
+3, no longer fails.  (The commit that made this change, 20fd583e, says
+18 -> 11: miscounted, 17.)  The tape: 106 exchanges, byte-identical.
+esp_census unchanged (no ESP code changed).
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_gett_pool.json`; test_mendels_drive.py
+test_gett_pool, test_in, test_gett_fails, test_login_reader_still_loud,
+test_mdl_no_pool_still_loud, test_mdl):
+
+| injection | failed |
+|---|---|
+| buffer_pool_not_read (gett reads with no pool) | test_gett_pool, test_in |
+| buffer_pool_ops_ignored (the pool's operators dropped) | test_gett_pool, test_in |
+
+(2 of 2 caught; the tree byte-identical after.)
+
+(b) A syntax error read with a pool FAILS gett/2.  Held MENDELS
+mdl_check.esp:65-76 ck_gett/4 reads the .mdl with set_mdl_operator/1's
+pool; its second clause, reached when gett/4 fails, closes the file and
+reports MENDELS's own syntax message (`:situation_message(#mendel_error,
+Message)`, `:put_error(..., gett, [], [Message])`, Gett_Fg = 1).  kl0.py
+input_terms now reads a pooled file up to its first term that does not
+read (psi/esp_reader.py read_terms(..., upto_error=True)); gett/2 returns
+the terms before it, then fails (the error kept in m.unread, so a drive
+that ends there names it), and end_of_input/1 is not true at it.  A file
+read with no pool asked for (the login files, the debugger) is still
+refused loudly.  LABEL: HELD-SOURCE (ck_gett/4's second clause);
+INFERENCE that SIMPOS's gett/4 failed there rather than raising an
+exception MENDELS caught (no held body); the reader OURS.
+
+Results.  No drive reads a pooled file with a syntax error yet (the held
+example*.mdl and MDL_TEXT read whole): census 8 and census 30
+unchanged signature for signature (as after (a)); the tape 106 exchanges, byte-identical; esp_census unchanged
+(no ESP code changed).  test_pool_syntax_error_fails: a file `a. b c.
+d.` with a pool gives `a`, then gett/2 fails, end_of_input/1 fails; the
+same file without a pool is refused.
+
+Injections, OBSERVED 2026-12-01 (the same file,
+tools/injections/mendels_gett_pool.json, test_pool_syntax_error_fails
+added to its tests):
+
+| injection | failed |
+|---|---|
+| pool_syntax_error_refused (a pooled syntax error refused, as before) | test_pool_syntax_error_fails |
+| pool_syntax_error_at_end (end_of_input/1 true at the error) | test_pool_syntax_error_fails |
+| no_pool_also_fails (no pool: read up to the error too) | test_pool_syntax_error_fails |
+
+(3 of 3 caught, with (a)'s 2: 5 of 5; the tree byte-identical after.)

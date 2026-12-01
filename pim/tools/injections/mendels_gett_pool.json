@@ -1,0 +1,55 @@
+{
+ "about": "psi/readme/mendels_drives.md \"The two operator-pool decisions\" (owner-confirmed 2026-12-01, \"Yes to both\"): (a) standard_io_buffer gett/2 reads with its operator pool (HELD-SOURCE extern.esp:99-102); (b) a standard_input_file read with a pool FAILS gett at a syntax error (mdl_check.esp:65-76 ck_gett/4's second clause); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_gett_pool,test_in,test_gett_fails,test_pool_syntax_error_fails,test_login_reader_still_loud,test_mdl_no_pool_still_loud,test_mdl"
+ ],
+ "injections": [
+  {
+   "name": "buffer_pool_not_read",
+   "file": "psi/mendels_simpos.py",
+   "old": "            got = read_one(sys_K(), rest, m.input_pool(b))\n",
+   "new": "            got = read_one(sys_K(), rest, None)\n",
+   "expect": [
+    "test_gett_pool",
+    "test_in"
+   ]
+  },
+  {
+   "name": "buffer_pool_ops_ignored",
+   "file": "psi/mendels_simpos.py",
+   "old": "    ops = None if pool is None else esp_reader.op_table(pool)\n",
+   "new": "    ops = None if pool is None else esp_reader.op_table([])\n",
+   "expect": [
+    "test_gett_pool",
+    "test_in"
+   ]
+  },
+  {
+   "name": "pool_syntax_error_refused",
+   "file": "psi/kl0.py",
+   "old": "            if err is not None:\n",
+   "new": "            if err is not None:\n                raise Refusal('simpos', 'standard_input_file: %s' % err)\n",
+   "expect": [
+    "test_pool_syntax_error_fails"
+   ]
+  },
+  {
+   "name": "pool_syntax_error_at_end",
+   "file": "psi/kl0.py",
+   "old": "        return self.proceed() if pos >= len(terms) and err is None else self.fail()",
+   "new": "        return self.proceed() if pos >= len(terms) else self.fail()",
+   "expect": [
+    "test_pool_syntax_error_fails"
+   ]
+  },
+  {
+   "name": "no_pool_also_fails",
+   "file": "psi/kl0.py",
+   "old": "pool, upto_error=pool is not None), None\n        except ValueError as e:\n            raise Refusal('simpos', 'standard_input_file: %s' % e)\n        if pool is not None:\n            terms, err = terms\n",
+   "new": "pool, upto_error=True), None\n        except ValueError as e:\n            raise Refusal('simpos', 'standard_input_file: %s' % e)\n        if True:\n            terms, err = terms\n",
+   "expect": [
+    "test_pool_syntax_error_fails"
+   ]
+  }
+ ]
+}

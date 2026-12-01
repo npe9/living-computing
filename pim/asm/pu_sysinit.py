@@ -350,8 +350,10 @@ PINNED = {'header': (20480, 8286, 20480),
                # since blt 14 atomic (MENDELS's create step drives,
                # 2026-11-28): the table names it ATMIC? (a hit); 162, 132
                # since blt 47 minus (MENDELS's recommended gaps,
-               # 2026-11-30): the table names it MINUS (a hit)
-               'kl0': (162, 132, 53, 64),
+               # 2026-11-30): the table names it MINUS (a hit); 163, 132
+               # since blt 04 frozen (MENDELS's census-30 gaps, 2026-12-01):
+               # the table names no row 04 (no hit)
+               'kl0': (163, 132, 53, 64),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

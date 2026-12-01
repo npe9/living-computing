@@ -50,7 +50,21 @@ and its second clause, reached when gett/2 fails, gives MENDELS's own
 message (`:error(#system_io,bind,2,[String]), !, fail`); extern.esp
 testname/2 (:408-414) tests a name by reading it (string_to_term/2) and
 falls through to mk_dat/2's last clause, `:error(#system_io, extern, 1,
-[String])`.  Only this buffer's gett/2 fails: the login files' reader
+[String])`.  The buffer's operator pool (the owner's decision, 2026-12-01, in-session:
+"Yes to both"): gett/2 reads with the pool get_parsing_operator/2 gave
+(standin/standard_io_buffer.esp), as standard_input_file gett/2 reads
+with its own (psi/esp_reader.py module doc, OpReader): HELD-SOURCE,
+MENDELS extern.esp:99-102 initialize/1 adds `!` and `?` (xf 200) and `$`
+(xfx 200) to the pool of #e_i_w_controler!buf, the buffer extern.esp
+string_to_term/2 (:1235-1240) and listChk/2 (:716-720) read with; so a
+port name `in!` reads as the term `!(in)` there, not an atom, and
+mk_dat/2 (:393-405) takes its second clause (the name `in`, an inport)
+without gett/2 failing.  A buffer whose pool was never asked for reads
+as before.  Before 2026-12-01 the pool was kept and not read (an owner
+decision pending, psi/readme/mendels_drives.md "MENDELS's operator
+pool").
+
+Only this buffer's gett/2 fails: the login files' reader
 (standard_input_file gett/2, kl0.py input_gett) and psi/esp_reader.py
 itself are unchanged, and still refuse loudly.
 
@@ -78,16 +92,20 @@ def write(K, t):
     return simpos_files.unparse(K, t, who='standard_io_buffer')
 
 
-def read_one(K, text):
+def read_one(K, text, pool=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
-    text's end (module doc).  None when TEXT holds no term."""
-    toks = esp_reader.tokens(text)
+    text's end (module doc).  None when TEXT holds no term.  POOL: None,
+    or the buffer's operator pool [(Op, Type, Priority), ...] newest
+    first (kl0 Machine.input_pool), read as psi/esp_reader.py reads a
+    standard_input_file with one (module doc, "the operator pool")"""
+    ops = None if pool is None else esp_reader.op_table(pool)
+    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text)
     if not toks:
         return None
     j = 0
     while j < len(toks) and toks[j][0] != 'end':
         j += 1
-    r = esp_reader.Reader(K, toks[:j])
+    r = esp_reader.Reader(K, toks[:j]) if ops is None else esp_reader.OpReader(K, toks[:j], ops)
     t = r.term(1200)
     if r.i != len(r.t):
         raise ValueError('reader: trailing %r' % (r.t[r.i:],))
@@ -97,8 +115,9 @@ def read_one(K, text):
         return t, ''
     n = 0
     pos = 0
+    token = esp_reader.TOKEN if ops is None else esp_reader.TOKEN_OPS
     while n <= j:
-        mt = esp_reader.TOKEN.match(text, pos)
+        mt = token.match(text, pos)
         pos = mt.end()
         if mt.lastgroup != 'ws':
             n += 1
@@ -114,7 +133,7 @@ def read_one(K, text):
 LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline before the line: INFERENCE from the held .mdl layout)',
     ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; rest OURS)',
-    ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the reader OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the operator pool read HELD-SOURCE extern.esp:99-102, owner-confirmed 2026-12-01; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
     ('simpos##standard_io_buffer', 'instance', 'reset', 1): 'INFERENCE',
     ('simpos##standard_io_buffer', 'instance', 'reread', 1): 'INFERENCE',
@@ -191,7 +210,9 @@ def install(models, K):
         b = recv(m, 1)
         rest = unread(m, b)
         try:
-            got = read_one(sys_K(), rest)
+            # the buffer's operator pool, when one was asked for (owner
+            # decision 2026-12-01, "Yes to both"; module doc)
+            got = read_one(sys_K(), rest, m.input_pool(b))
         except ValueError as e:
             # text the reader cannot read: gett/2 fails (the owner's
             # decision, 2026-11-30; INFERENCE from the held callers, module

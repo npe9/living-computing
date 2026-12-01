@@ -55,9 +55,12 @@ is a stop the drives found, kept so that a change that moves it shows
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
     the next name; the signature names the text gett/2 failed on;
-  - IN, an extern_port named `in!`: gett/2 fails on `in!` (extern.esp
-    testname/2), extern.esp goes on with the name `in`, an inport, and
-    polls in read_marker/4 for its place;
+  - IN, an extern_port named `in!`: since 2026-12-01 (the owner's
+    decision, "Yes to both") gett/2 reads it with the buffer's pool,
+    where extern.esp:99-102 put `!` (xf 200), as `!(in)`, not an atom
+    (extern.esp testname/2 fails on it, no gett/2 failure); extern.esp
+    goes on with the name `in`, an inport, and polls in read_marker/4 for
+    its place (before: gett/2 failed on `in!`, the same place);
   - OR, an or-method named `in!` then `m1` (OURS names): gett/2 fails on
     `in!` and MENDELS writes its own `ERR: 'in!' not match`, asks again;
     `m1` is placed at the mouse and drawn, a triangle (draw_polygon/5)
@@ -80,12 +83,21 @@ is a stop the drives found, kept so that a change that moves it shows
     :288-300 reread/1) creates a standard_input_text_buffer_accessor,
     a SIMPOS class whose body no held source gives (the ranked gap).
 
+  - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
+    of the four loud stops `census 1 100 30 --shrink` found (equal_string
+    on `empty`, get_activity/2, slots_command/1, get_offsets/3) each
+    past its stop; seed 40's further stops (the mouse marker, then blt
+    5c searching backwards, the recorded next gap).
+
 StandIns tests the standard_output_file stand-in directly (create/3's
 versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
 putt/2 text against the held example*.med files (KNOWN-PLAINTEXT, the
 files MENDELS's own save_file/7 wrote); retrieve_item/3 (as_menu.esp) on the extern port window's
 class directly; gett/2 failing on unreadable text while the login files'
-reader (standard_input_file gett/2) still refuses it loudly; the reader
+reader (standard_input_file gett/2 with no pool) still refuses it loudly,
+and fails gett/2 at it with a pool (test_pool_syntax_error_fails, the
+owner's decision 2026-12-01); standard_io_buffer gett/2 with its pool
+(test_gett_pool); the reader
 with an operator pool (test_mdl_held_read: the held example*.mdl read with
 both held pools to the shapes mdl_to_division/3 and set_data/4 take;
 test_reader_operators; test_mdl_no_pool_still_loud).
@@ -97,7 +109,9 @@ three-action sequence whose first action does not matter.
 
 Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after",
 "MENDELS writes a file" (tools/injections/mendels_output_file.json) and
-"MENDELS's phase drives" (tools/injections/mendels_phase_drives.json).
+"MENDELS's phase drives" (tools/injections/mendels_phase_drives.json),
+"MENDELS's census-30 gaps" (tools/injections/mendels_census30_gaps.json;
+test_menu_delete_item, test_window_activity_and_offsets, test_census30_gaps).
 """
 import os
 import sys
@@ -180,8 +194,7 @@ MDL_HELD_SEPARATORS = (');\n\ndec\n        fmethods(', ';\n        states(', ';\
 BAD_NAME = [('popup', 5), ('type', 'out?')]
 BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?']"
 IN = [('popup', 0), ('type', 'in!')]
-IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < "
-           "mendel##piping [gett/2 failed on 'in!']")
+IN_STOP = "polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < mendel##piping"
 OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
 OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!']"
 OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 154084)
@@ -196,6 +209,38 @@ EXPAND = [('graphic', 1271, 437), ('library', 0), ('popup', 0), ('graphic', 700,
           ('graphic', 700, 400), ('popup', 3)]
 EXPAND_STOP = ('simpos: send simpos##standard_input_text_buffer_accessor:create/3 '
                '(class class not loaded)')
+
+# MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
+# loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
+# 68, 40; psi/readme/mendels_drives.md "MENDELS's census-30 gaps"), each
+# with the stop it reaches now
+CENSUS30 = {
+    # delete_item/2 by an item id (extern.esp:167 `empty`): as_menu.esp
+    'equal_string_on_empty': ([('popup', 0), ('type', 'p1'), ('popup', 0), ('popup', 1)],
+                              'waits: mendel##mendel_window < mendel##piping', 4),
+    # get_activity/2 on the method editor's message window (med_mesg.esp:86)
+    'get_activity': ([('graphic', 643, 382), ('bind', 'utility'), ('popup', 3), ('bind', 'clear')],
+                     'waits: mendel##med_window < mendel##method_editor', 4),
+    # frozen/2 (blt 04) in items_to_slots/2 (med_comm.esp:407), then the
+    # temporary_menu's retrieve_all_items/2, retrieve_item/3, delete_item/2
+    'slots_command': ([('graphic', 732, 505), ('bind', 'utility'), ('popup', 3), ('top', 'bind')],
+                      'waits: mendel##med_meth_command < mendel##method_editor', 4),
+    # get_offsets/3 and get_margins/5 (draw_style.esp:472-474), then
+    # draw_string/6 (:225) and the superior's read_sense/6 (garnet_win.esp:743)
+    'get_offsets': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2)],
+                    'polls: mendel##garnet_window < mendel##library_window < mendel##bind_window '
+                    '< mendel##piping', 3),
+    # seed 40's next stop after those (the census on this step's first
+    # changes): the garnet window's mouse marker (garnet_win.esp:829-843,
+    # :911 reset_mouse_marker/2) and get_mouse_position/3 (:745)
+    'mouse_marker': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2), ('bind', 'garnet')],
+                     'waits: mendel##library_window', 4),
+    # the one loud stop census 30 finds after this step (seed 40): blt 5c
+    # search_character searching backwards, unwitnessed (kl0.py), the
+    # recorded next gap
+    'search_backwards': ([('graphic', 1210, 138), ('bind', 'garnet'), ('popup', 2), ('top', 'bind')],
+                         'built-in: search_character backwards 35..0: unwitnessed', 4),
+}
 
 SEEDS = {
     4: ('polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main', 8),
@@ -359,6 +404,10 @@ class Drives(unittest.TestCase):
     def test_expand(self):
         self.assertEqual(D.run(EXPAND)[:2], (EXPAND_STOP, 6))
 
+    def test_census30_gaps(self):
+        for name, (acts, stop, given) in sorted(CENSUS30.items()):
+            self.assertEqual(D.run(acts)[:2], (stop, given), name)
+
     def test_library_fixed_only(self):
         # `library` clicks are fixed sequences only: generated() never
         # makes one, so the seeds' drives stay those of 2026-11-28
@@ -424,6 +473,138 @@ class StandIns(unittest.TestCase):
         self.assertEqual(retrieve(s('pi!')), ['pi!'])       # a new string
         self.assertEqual(retrieve(K.Atom('no')), [])
         self.assertEqual(retrieve(s('pj!')), [])
+
+    def test_gett_pool(self):
+        # standard_io_buffer gett/2 reads with the buffer's operator pool
+        # once one was asked for (the owner's decision, 2026-12-01, "Yes to
+        # both"; HELD-SOURCE extern.esp:99-102 adds `!`, `?` xf 200 and `$`
+        # xfx 200): `in!` reads as !(in), `out?` as ?(out), a plain name
+        # as before; a buffer whose pool was never asked for still fails
+        # on `in!`
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def buffer():
+            (r,) = K.call_class_method(m, 'simpos##standard_io_buffer', 'create', [K.Var()])
+            return K.deref(r[0])
+
+        def send(b, sel, *args):
+            regs = list(args) + [b]
+            return [list(regs) for _ in m.solve_send(b, sel, regs)]
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+        b = buffer()
+        ((pool, _b),) = send(b, 'get_parsing_operator', K.Var())
+        pool = K.deref(pool)
+        for op, typ in (('!', 'xf'), ('?', 'xf'), ('$', 'xfx')):
+            self.assertEqual(len(send(pool, 'add_operator', K.Atom(op), K.Atom(typ), 200)), 1)
+
+        def read(b, text):
+            send(b, 'reset')
+            send(b, 'putl', s(text))
+            got = send(b, 'gett', K.Var())
+            return repr(K.deref(got[0][0])) if got else None
+        self.assertEqual(read(b, 'in!'), '{!,in}')
+        self.assertEqual(read(b, 'out?'), '{?,out}')
+        self.assertEqual(read(b, 'p1'), 'p1')
+        self.assertEqual(read(buffer(), 'in!'), None)
+
+    def test_menu_delete_item(self):
+        # MENDELS's census-30 gaps (2026-12-01): delete_item/2 removes by
+        # label when given a string (TM-125 p15), by item id otherwise
+        # (INFERENCE, USAGE extern.esp:167, med_comm.esp:401-403); none
+        # matching, it succeeds and keeps the menu.  The temporary_menu
+        # also answers retrieve_all_items/2 and retrieve_item/3
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def item(label, value):
+            return K.Vec([s(label), K.Atom('common'), value, K.Var()])
+
+        for cid in ('simpos##essential_scrolling_menu_with_superior_input_buffer',
+                    'simpos##temporary_menu'):
+            items = K.Cons(item('** empty **', K.Atom('empty')),
+                           K.Cons(item('pi!', s('pi!')), K.Cons(item('Yes', K.Atom('yes')), K.NIL)))
+            opts = K.Cons(K.Vec([K.Atom('items_list'), items]), K.NIL)
+            (r,) = K.call_class_method(m, cid, 'create', [opts, K.Var()])
+            menu = K.deref(r[1])
+
+            def send(sel, *args):
+                regs = list(args) + [menu]
+                return [list(regs) for _ in m.solve_send(menu, sel, regs)]
+
+            def labels():
+                (got,) = send('retrieve_all_items', K.Var())
+                out, t = [], K.deref(got[0])
+                while isinstance(t, K.Cons):
+                    out.append(K.deref(K.deref(t.args[0]).args[0]).text)
+                    t = K.deref(t.args[1])
+                return out
+            self.assertEqual(len(send('retrieve_item', K.Atom('empty'), K.Var())), 1, cid)
+            self.assertEqual(len(send('delete_item', K.Atom('empty'))), 1, cid)
+            self.assertEqual(labels(), ['pi!', 'Yes'], cid)
+            self.assertEqual(send('retrieve_item', K.Atom('empty'), K.Var()), [], cid)
+            self.assertEqual(len(send('delete_item', K.Atom('empty'))), 1, cid)   # none: kept
+            self.assertEqual(len(send('delete_item', s('Yes'))), 1, cid)          # by label
+            self.assertEqual(labels(), ['pi!'], cid)
+            self.assertEqual(len(send('delete_item', K.Atom('pi!'))), 1, cid)     # an atom: no id is it
+            self.assertEqual(labels(), ['pi!'], cid)
+
+    def test_window_activity_and_offsets(self):
+        # MENDELS's census-30 gaps (2026-12-01): get_activity/2 is 0 before
+        # activate/1 and after deactivate/1, 1 between (INFERENCE, USAGE
+        # MENDELS and knov cg.esp:158); get_offsets/3 the inside's inset
+        # (border + margin, border + label + margin) and get_margins/5 the
+        # margin (INFERENCE, USAGE kwic inEditor1.esp:54-56, MENDELS
+        # draw_style.esp:470-476)
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+        (r,) = K.call_class_method(m, 'simpos##essential_window_with_superior_input_buffer',
+                                   'create', [K.NIL, K.Var()])
+        w = K.deref(r[1])
+
+        def send(sel, *args):
+            regs = list(args) + [w]
+            return [[K.deref(x) for x in regs] for _ in m.solve_send(w, sel, regs)]
+        self.assertEqual(send('get_activity', K.Var())[0][0], 0)
+        send('activate')
+        self.assertEqual(send('get_activity', K.Var())[0][0], 1)
+        send('deactivate')
+        self.assertEqual(send('get_activity', K.Var())[0][0], 0)
+        (bw,) = send('get_border_width', K.Var())
+        (lh,) = send('get_label_height', K.Var())
+        ((ox, oy, _w),) = send('get_offsets', K.Var(), K.Var())
+        ((lm, rm, hm, tm, _w),) = send('get_margins', K.Var(), K.Var(), K.Var(), K.Var())
+        self.assertEqual((bw[0], lh[0] > 0, lm, rm, hm, tm), (2, True, 1, 1, 1, 1))
+        self.assertEqual((ox, oy), (bw[0] + lm, bw[0] + lh[0] + hm))
+        ((iw, ih, _w),) = send('get_inside_size', K.Var(), K.Var())
+        ((ww, wh, _w),) = send('get_size', K.Var(), K.Var())
+        self.assertEqual((ww - iw, wh - ih), (2 * ox, ox + oy))   # kwic's sizing
+        # get_mouse_position/3 in inside units (window.md §2, IPSJ 36239
+        # p5), get_mouse_marker/2 1 until reset_mouse_marker/2 (USAGE
+        # MENDELS garnet_win.esp:745, :829-843)
+        send('activate')
+        send('set_inside_units', 8, 16)
+        c = K.ClassRef('simpos##coordinator')
+        m.set_slot(c, 'mouse_x', 100)
+        m.set_slot(c, 'mouse_y', 100)
+        ((dx, dy, _w),) = send('get_mouse_dot_position', K.Var(), K.Var())
+        ((ux, uy, _w),) = send('get_mouse_position', K.Var(), K.Var())
+        self.assertEqual((ux, uy), (dx // 8, dy // 16))
+        self.assertEqual(send('get_mouse_marker', K.Var())[0][0], 1)
+        send('reset_mouse_marker', 17)
+        self.assertEqual(send('get_mouse_marker', K.Var())[0][0], 17)
 
     def test_gett_fails(self):
         # standard_io_buffer gett/2 FAILS on text the reader cannot read
@@ -607,6 +788,49 @@ class StandIns(unittest.TestCase):
         (t,) = esp_reader.read_terms(K, '[-12,(0,-1),{"a",-3}].')
         self.assertEqual(K.deref(t.args[0]), -12)
         self.assertEqual(simpos_files.unparse(K, t), '[-12,(0,-1),{"a",-3}]')
+
+    def test_pool_syntax_error_fails(self):
+        # a standard_input_file read with an operator pool FAILS gett/2 at
+        # a term that does not read, after the terms before it (the
+        # owner's decision, 2026-12-01, "Yes to both"; HELD-SOURCE
+        # mdl_check.esp:65-76 ck_gett/4's second clause, its own syntax
+        # message; kl0.py input_terms); end_of_input/1 is not true there;
+        # the same file with no pool asked for is still refused loudly
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def send(o, sel, *args):
+            regs = list(args) + [o]
+            return [[K.deref(x) for x in regs] for _ in m.solve_send(o, sel, regs)]
+        path = '>sys>user>MENDELuser>TEMP>bad.mdl'
+        out = K.ClassRef('simpos##standard_output_file')
+        ((o, _p, _c),) = send(out, 'create', K.Var(), s(path))
+        send(o, 'putl', s('a. b c. d.'))
+        send(o, 'close_output')
+
+        def open_input():
+            c = K.ClassRef('simpos##standard_input_file')
+            ((i, _p, _c),) = send(c, 'create', K.Var(), s(path))
+            return i
+        i = open_input()
+        ((pool, _i),) = send(i, 'get_parsing_operator', K.Var())
+        send(pool, 'add_operator', K.Atom('!'), K.Atom('xf'), 200)
+        m.unread = []
+        ((t, _i),) = send(i, 'gett', K.Var())
+        self.assertEqual(repr(t), 'a')
+        self.assertEqual(send(i, 'gett', K.Var()), [])          # fails at `b c`
+        self.assertEqual([w for w, _e in m.unread], ['standard_input_file'])
+        self.assertEqual(send(i, 'end_of_input'), [])
+        i = open_input()
+        with self.assertRaises(K.Refusal):
+            send(i, 'gett', K.Var())
+            send(i, 'gett', K.Var())
 
     def test_login_reader_still_loud(self):
         # the login files' reader (standard_input_file gett/2, kl0.py

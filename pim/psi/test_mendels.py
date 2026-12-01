@@ -916,8 +916,10 @@ class Compile(unittest.TestCase):
         # the archive's ESP half, its 108 .esp/.es files, as one package
         # (install.e Step 5-6): 17
         # items the parser drops (mdl_ckpred, mdl_cksyn, mendelmain :476
-        # `****`, obj_editor, tsl_input), no class refused whole, 79
-        # predicates refused (92 before `=\=` as blt 65, MENDELS's phase
+        # `****`, obj_editor, tsl_input), no class refused whole, 75
+        # predicates refused (79 before frozen/2 as blt 04, MENDELS's
+        # census-30 gaps, 2026-12-01: med_meth_command items_to_slots/2,
+        # its $or$6/2 and slots_command/1's two; 92 before `=\=` as blt 65, MENDELS's phase
         # drives, 2026-12-01, top_down read_load_menu/3's chain among
         # them; 123 before the back-quote, TM-388 p.71,
         # MENDELS's expand_mdl step, 2026-11-30: `(Name/_) -> 101, ``(T)
@@ -938,7 +940,7 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         self.assertEqual(len(rep['dropped']), 17)
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(len(rep['refused']), 79)
+        self.assertEqual(len(rep['refused']), 75)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):

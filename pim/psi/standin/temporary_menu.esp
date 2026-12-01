@@ -184,8 +184,29 @@ attribute alive := yes;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): delete_item, the first item whose item_string is the string.
-% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+% MENDELS's census-30 gaps (2026-12-01): any other argument removes the
+% first item whose item_id it is, as as_menu.esp's delete_item/2 (the
+% held call med_comm.esp:401-403 `:retrieve_item(Menu,empty,_),
+% :delete_item(Menu,empty)` on its slots list, this class: med_comm.esp
+% :13-30 creates `list` as a temporary_menu); no such item, the menu kept.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS); the id
+% match INFERENCE (USAGE MENDELS)
 :delete_item(M, String) :- without_label(M!items, String, Is), M!items := Is;
+
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE
+% MENDELS med_comm.esp:237 slots_command/1 `:retrieve_all_items(Win,
+% Items2)`, :398 add_empty_item/1; as as_menu.esp's; body OURS): the item
+% vectors as given.
+% LABEL: INFERENCE (USAGE MENDELS; the status not merged in, OURS)
+:retrieve_all_items(M, Items) :- Items = M!items;
+
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector and
+% arguments USAGE `(M, Id, ^Vector)`, MENDELS med_comm.esp:401
+% del_empty_item/1; as as_menu.esp's retrieve_item/3; body OURS): the
+% item whose item_id is Id, fails when none has it (del_empty_item/1's
+% second clause reads so); a string id matched by its characters.
+% LABEL: INFERENCE (USAGE MENDELS; the body OURS)
+:retrieve_item(M, Id, I) :- found_in(M!items, Id, I);
 
 % INTERPOLATED (selector USAGE, window.md §2.9 `(M,Id,on|off)`; body
 % OURS): set_item_status, kept (not drawn: see the head).
@@ -245,8 +266,21 @@ appended([], L, L);
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);
-without_label([I | Is], S, Is) :- vector_element(I, 0, L), equal_string(L, S), !;
+without_label([I | Is], S, Is) :- labelled(I, S), !;
 without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
+
+% delete_item/2's match: a string by the item's label (TM-125 p15), any
+% other argument by the item's id (INFERENCE, see delete_item/2)
+labelled(I, S) :- string(S, _, _), !, vector_element(I, 0, L),
+        string(L, _, _), equal_string(L, S);
+labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;
+
+% retrieve_item/3's search, as as_menu.esp's
+found_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
+
+same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
+same_id(K, Id) :- K == Id;
 
 without_key([], _, []);
 without_key([[K, _] | R], K, R) :- !;

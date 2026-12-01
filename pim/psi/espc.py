@@ -859,6 +859,10 @@ BUILTINS = {
     ('atom', 1): ('00', ('in',)),
     ('heap_vector', 2): ('05', ('in', 'out')),
     ('object', 3): ('0d', ('in', 'out', 'out')),
+    # MENDELS's census-30 gaps (2026-12-01), KNOWN-PLAINTEXT
+    # (kl0_opcodes.tsv row 04: kappa2 pcn.esp:3956 held as pb_controller
+    # $or$122/2 @4491 `blt 04 00 02 00`)
+    ('frozen', 2): ('04', ('in', 'out')),
     ('not_equal_string', 2): ('69', ('in', 'in')),
     # MENDELS (2026-11-27), KNOWN-PLAINTEXT (kl0_opcodes.tsv rows 6c, 6d):
     # the ESP manual's conversions (overview-e.tex 2833-2838, PRINTED)
