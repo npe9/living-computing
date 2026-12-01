@@ -1487,8 +1487,13 @@ module mkStretchCore(StretchCore);
       // (printed p.21 line 31's "X DCW 2  CW,X LR IN,3,0"), so
       // nothing on the boot path depends on that choice -- but
       // something had to be chosen and this says so.
+      // WITH THE KEYBOARD ENABLED there is no such limit (2026-11-30):
+      // printed p.154, "When the keyboard is enabled, a console block may
+      // be of any length; the length is not defined by the unit" -- the
+      // words after the third come from the keyboard (the arm below).
       : (kind == DevConsole && !x.isWrite)
-          ? fromInteger(valueOf(ConsoleSwitchWords))
+          ? (ioDev.consoleKbdInUse() ? '1
+                                        : fromInteger(valueOf(ConsoleSwitchWords)))
       // and the WRITE never runs out.  A 7152 typewriter's paper is
       // continuous, so a console write never ends in End Exception
       // for lack of paper.  Until 2026-11-07 it ended at ConsoleWords,
@@ -1563,6 +1568,14 @@ module mkStretchCore(StretchCore);
       cw.seop = 0;   // completion: see rl_io's other terminal arm
       ioDev.writeChanCW(x.ch, cw);
       ioPending <= tagged Invalid;
+    end else if (kind == DevConsole && !x.isWrite && x.devIdx >= 3
+                 && !ioDev.consoleKbdReady()) begin
+      // A KEYBOARD WORD NOT YET KEYED (2026-11-30): the READ waits for the
+      // operator, as long as it takes -- printed p.154, "the length is not
+      // defined by the unit".  Reachable only with the keyboard enabled
+      // (the capacity above is 3 otherwise), so no keyboard-disabled READ
+      // and no WRITE ever takes this arm.
+      noAction;
     end else if (!st.writeReady()) begin
       // The store queue is full: the exchange waits for the memory
       // bus before moving the next word (a RD-direction word is a
@@ -1631,6 +1644,9 @@ module mkStretchCore(StretchCore);
       // clock, and the termination test twenty lines down has to see
       // it in THIS rule firing.
       Bool markJustRead = False;
+      // Set by the console arm when the keyboard word just stored closed
+      // on END or ERASE (a local for the same reason as markJustRead).
+      KbdTerm kbdT = KbdTermNone;
       if (kind == DevDisk) begin
         DiskIndex di = truncate(x.devIdx); // safe: checked against
                                             // diskCapacity above
@@ -1715,8 +1731,28 @@ module mkStretchCore(StretchCore);
           // above, not a cursor.  SKIP is honoured the way every
           // other READ honours it (p.107: the flag suppresses the
           // core-storage write, not the device).
-          if (!x.skip)
-            devStore(x.memAddr, ioDev.consoleSwitchWord(truncate(x.devIdx)));
+          //
+          // THE KEYBOARD (2026-11-30, docs/console.md §1.5).  Past the
+          // third word the READ is reading what the operator keys
+          // (printed p.154: the READ, "after scanning the three words
+          // from the console switches, then makes the keyboard active so
+          // that a message can be keyed"); the wait arm above has made
+          // sure a word is ready.  END and ERASE end the operation below.
+          // DOES THIS WORD END THE READ?  Its count runs out with no
+          // chain to follow, or (keyboard) it closed on END or ERASE.
+          Bool conLast = (x.remaining == 1)
+                         && (ioDev.readChanCW(x.ch).chain == 0);
+          if (x.devIdx < 3) begin
+            if (!x.skip)
+              devStore(x.memAddr, ioDev.consoleSwitchWord(truncate(x.devIdx)));
+            if (x.devIdx == 2) ioDev.consoleSwitchesRead(conLast);
+            if (conLast) ioDev.consoleReadEnded();
+          end else begin
+            if (!x.skip) devStore(x.memAddr, ioDev.consoleKbdWord());
+            ioDev.consoleKbdTake();
+            kbdT = ioDev.consoleKbdTerm();
+            if (conLast || kbdT != KbdTermNone) ioDev.consoleReadEnded();
+          end
         end else begin
           if (!x.skip)
             devStore(x.memAddr, ioDev.readerWord(di));
@@ -1777,6 +1813,22 @@ module mkStretchCore(StretchCore);
           devIdx: x.devIdx + 1, remaining: 19'h40000,
           suppressEop: x.suppressEop, skip: x.skip, untilMark: True,
           zeroFill: False };
+      end else if (kbdT != KbdTermNone) begin
+        // THE OPERATOR ENDED THE MESSAGE (2026-11-30).  Printed p.150,
+        // END: "In the single-block mode this causes the operation to be
+        // terminated with an end-of-operation indication"; ERASE
+        // "terminates the READ operation with an end-exception
+        // indication ... accompanied by end-of-operation unless the
+        // multiple block flag in the control word is on".  The multiple
+        // flag is not modelled anywhere in this exchange (docs/console.md
+        // §3), so this is the single-block row.  The word holding the
+        // code was stored, its missing bytes zero (printed p.109), and the
+        // control word counts it like any other.
+        if (kbdT == KbdTermErase) cw.ee = 1;
+        if (!x.suppressEop) cw.eop = 1;
+        cw.seop = 0;   // completion, as rl_io's other terminal arms
+        ioDev.writeChanCW(x.ch, cw);
+        ioPending <= tagged Invalid;
       end else if (rem1 == 0 && kind == DevDisk && x.isWrite
                    && !x.zeroFill && arcOff != 0) begin
         // THE SHORT WRITE OWES ITS ARC A TAIL.  Reference Manual

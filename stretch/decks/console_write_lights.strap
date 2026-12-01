@@ -1,0 +1,77 @@
+! console_write_lights.strap -- THE 7152'S LIGHTS AND NUMERICAL DISPLAY:
+! the first three words of a console WRITE go to the binary key-lights,
+! the numerical display and the binary lights, and the rest to the
+! printer; the key-lights read back as word 1 of a READ, through the
+! keys' latched and neutral positions; the third input word composed by
+! the console; the reserved and check lights and the gong under CONTROL.
+! docs/console.md §1.1, §1.3, §1.4, §1.6.
+!
+! SOURCES, Reference Manual 22-6530-2 (PDF = printed + 3), read in the ink:
+!   printed p.155 (PDF 158): "The first three words of the output message
+!     addressed to the console are interpreted by the binary lights and
+!     the numerical display.  The remainder of the message, regardless of
+!     its length, is always used to actuate the console printer
+!     mechanism."  Figure 48: word 1 key-lights, word 2 numerical display,
+!     word 3 bytes 0-3 binary lights, "NOT DISPLAYED" after.
+!   printed p.151 (PDF 154): a key "When latched in either position, it
+!     holds the light on or off so that it cannot be changed by the
+!     computer.  When the key is in the neutral position, the
+!     corresponding light can be set on or off by a WRITE instruction";
+!     "The bits corresponding to the states of the 64 binary key-lights
+!     make up the first input word when a READ instruction is issued and
+!     the first output word when a WRITE instruction is issued."
+!   printed p.152 (PDF 155): the binary switches are bytes 0-3 of the third
+!     input word; the potentiometers "the rightmost seven bits of the
+!     fifth, sixth, and seventh bytes ... The leftmost bit in each byte is
+!     zero."  printed p.156 (PDF 159): "For the unused byte, the console
+!     provides all ones when the keyboard is enabled and the end code, bits
+!     1111 1110 when it is disabled."
+!   printed p.150 (PDF 153): CONTROL 016 Reserved Light Off, 017 Reserved
+!     Light On, 116 Check Light On, 177 Sound Gong.
+!
+! THE OPERATOR'S SETTINGS (OURS, bench inputs; tests/run_tests.sh):
+!   CSW=0  0xF0F0F0F0F0F0F0F0  keys latched on/off in that pattern ...
+!   CNEUTRAL 0x00000000FFFFFFFF ... except keys 32-63, left neutral
+!   CSW=1  0x0123456789FFFFFF  numerical switches: digits 0-9, then six
+!                              columns with no digit key down (1111)
+!   CSW=2  0xDEADBEEFFFFFFFFF  binary switches DEADBEEF; potentiometers and
+!                              the last byte as the bench left them -- the
+!                              console overrides those bits
+!
+! EXPECTED, derived from the pages before the run:
+!   R0 = (F0F0F0F0F0F0F0F0 & FFFFFFFF00000000)
+!        | (W0 = 123456789ABCDEF0 & 00000000FFFFFFFF) = F0F0F0F09ABCDEF0
+!   R1 = 0123456789FFFFFF (as set)
+!   R2 = DEADBEEF, 0+7F, 0+7F, 0+7F, FE (keyboard not enabled)
+!      = DEADBEEF7F7F7FFE
+!   lamps: key-lights F0F0F0F09ABCDEF0, display 0123456789ABCDEF,
+!          binary lights CAFEF00D, reserved off (017 then 016), check on,
+!          two gong strokes, keyboard not enabled, wait and enter off.
+!   paper (the bench's record of what the console received, all five
+!   words at positions 0-4): words 3 and 4 are the printed text.
+!
+! INJECTIONS (OBSERVED, see the commit that added this deck): the
+! failure set of each is recorded in tests/run_tests.sh beside the run.
+
+        SLC, (8)300.0
+START   BD,  $+.32                   ! disabled: no status report runs
+        LVI, $1, 35                  ! the console's channel (value 35<<5)
+        W,   0($1), CWA              ! three display words, two printed
+        RD,  0($1), CWR              ! the three input words
+        CTL, 0($1), 15               ! 017 reserved light on
+        CTL, 0($1), 78               ! 116 check light on
+        CTL, 0($1), 127              ! 177 sound gong
+        CTL, 0($1), 127              ! 177 sound gong
+        CTL, 0($1), 14               ! 016 reserved light off
+PASS    BEW, $
+        CNOP
+        SLC, (8)500.0
+CWA     CW, OUT, 5, 0
+CWR     CW, IN, 3, 0
+OUT     DD(BU,64), (16)123456789ABCDEF0
+        DD(BU,64), (16)0123456789ABCDEF
+        DD(BU,64), (16)CAFEF00D11223344
+        DD(BU,64), (16)1112131415161718
+        DD(BU,64), (16)2122232425262728
+IN      DD(BU,64), 0,0,0
+        END, START

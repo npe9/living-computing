@@ -294,6 +294,30 @@ typedef 256 ConsoleWords;
 typedef Bit#(TLog#(ConsoleWords)) ConsoleIndex;
 typedef Bit#(TAdd#(TLog#(ConsoleWords), 1)) ConsolePos;
 
+// THE 7152'S KEYS THAT REACH THE MACHINE (2026-11-30, docs/console.md
+// §1.2).  Reference Manual printed p.150 (PDF 153), "Keys": Signal,
+// Enter, End and Erase.  Ready / Not Ready / Power / Ribbon Shift are
+// not built (console.md says why).  A key is a TESTBENCH input -- the
+// operator -- labelled OURS wherever a bench presses one.
+typedef enum { ConKeySignal, ConKeyEnter, ConKeyEnd, ConKeyErase }
+  ConsoleKey deriving (Bits, Eq, FShow);
+
+// The two keyboard function codes that end a READ, printed p.151's
+// table: "1111 1110 ... End" and "1111 0111 ... Erase".
+Bit#(8) conCodeEnd   = 8'hFE;
+Bit#(8) conCodeErase = 8'hF7;
+
+// How a keyboard word ended: still open (8 characters), on END, or on
+// ERASE (printed p.150 and p.154).
+typedef enum { KbdTermNone, KbdTermEnd, KbdTermErase }
+  KbdTerm deriving (Bits, Eq, FShow);
+
+// The operator's typing, queued by the bench ahead of the enter light
+// (OURS; the pages give no typing rate).  64 keystrokes is a chosen
+// bench buffer, not a 7152 number.
+typedef 64 KbdQueueLen;
+typedef Bit#(TLog#(KbdQueueLen)) KbdQueueIdx;
+
 // TapeWords / TapeIndex / TapePos are no longer defined here: they
 // moved to StretchTapeSource.bsv along with the TapeSource interface,
 // so that an implementation of that interface -- an SD-backed one, say
@@ -556,15 +580,111 @@ interface StretchIO;
   // p.22 line 12 is "KFI(BU,24),0,40  -NO TIME ENTERED", so all-zero
   // switches are the documented "the operator entered nothing" case.
   //
-  // WHICH OF WORDS 1 AND 2 THE NUMERIC SWITCHES SCAN INTO IS NOT
-  // SETTLED.  p.29 describes them (columns 7-8 the channel number,
-  // 15-16 the tape unit number, read by printed p.23 line 44's
-  // second RD) but does not say where they land, and nothing this
-  // project has read does.  They are zero here and that is recorded
-  // rather than guessed.
+  // THE NUMERICAL SWITCHES ARE WORD 1 (the second word), SETTLED
+  // 2026-11-30 by Reference Manual printed p.151 (PDF 154): "the
+  // setting of the 16 numerical switches makes up the 64 bits of the
+  // second input word, from left to right, the four bits of the
+  // leftmost column occupying bit positions 0 through 3", digits
+  // 0000-1001 and "When no digit key is depressed, the output for the
+  // column is encoded 1111."  MCP printed p.23 lines 49/53/55 read
+  // XLRIN+1.24 (columns 7-8, the channel) and XLRIN+1.60/.61 (column
+  // 16, the unit; a blank column's 1111 sets bit 60, "ENTIRE CHANNEL
+  // DOWN").  docs/console.md §1.1.  Word 1 is returned as the bench
+  // set it: which digit keys are down is the operator's business.
+  //
+  // WORD 2 (the third) IS COMPOSED BY THE CONSOLE, and the bench sets
+  // only its switch parts.  Printed p.152: bytes 0-3 are the 32 binary
+  // switches; the three digital potentiometers "constitute the
+  // rightmost seven bits of the fifth, sixth, and seventh bytes of the
+  // third input word.  The leftmost bit in each byte is zero."  Printed
+  // p.156: "For the unused byte, the console provides all ones when the
+  // keyboard is enabled and the end code, bits 1111 1110 when it is
+  // disabled."  So bits 32, 40, 48 read 0 and byte 7 reads FF or FE
+  // whatever the bench wrote there.
+  //
+  // WORD 0 IS THE 64 KEY-LIGHTS, printed p.151: a key latched on or off
+  // "holds the light on or off so that it cannot be changed by the
+  // computer.  When the key is in the neutral position, the
+  // corresponding light can be set on or off by a WRITE instruction",
+  // and "The bits corresponding to the states of the 64 binary
+  // key-lights make up the first input word".  setConsoleSwitchWord(0,v)
+  // LATCHES every key not marked neutral (on where v is 1, off where 0)
+  // -- exactly the register it was before 2026-11-30, since power-on
+  // has no key neutral -- and setConsoleKeysNeutral marks keys neutral.
   // ---------------------------------------------------------------
   method Word64 consoleSwitchWord(ConsoleSwitchIndex i);
   method Action setConsoleSwitchWord(ConsoleSwitchIndex i, Word64 v);
+  method Action setConsoleKeysNeutral(Word64 mask);
+
+  // ---------------------------------------------------------------
+  // THE OPERATOR AT THE 7152 (2026-11-30, docs/console.md §1).
+  //
+  // operatorConsoleKey -- TESTBENCH ONLY (OURS: the operator).  Printed
+  //   p.150: SIGNAL "generates a channel-signal and disables the
+  //   keyboard"; ENTER "enables the keyboard and generates a
+  //   channel-signal indication"; both turn the WAIT light on.  END and
+  //   ERASE with the keyboard ACTIVE enter their function codes (they
+  //   join the typed stream, in order); END at any other time "disables
+  //   the keyboard if it previously has been enabled, but does not send
+  //   the end function code or any other signal"; ERASE is inoperative
+  //   when the keyboard is not active (the WRITE-side ERASE is not built).
+  // operatorType -- TESTBENCH ONLY (OURS): one keystroke.  "All of the
+  //   keys ... are locked whenever the console is in the ready status but
+  //   the keyboard is not active" (printed p.153), so a keystroke queued
+  //   early is the operator waiting for the enter light; the model takes
+  //   them only while the keyboard is active, one per clock.  No typing
+  //   rate is printed, so the pacing is the bench's, not the 7152's.
+  method Action operatorConsoleKey(ConsoleKey k);
+  method Action operatorType(Bit#(8) code);
+
+  // rl_io's side of a console READ (StretchCore.bsv, the DevConsole arm).
+  //   consoleSwitchesRead -- the third switch word has gone: the WAIT
+  //     light goes off (printed p.150, "turned off by completion of the
+  //     first three words of a READ operation"), and an ENABLED keyboard
+  //     becomes ACTIVE (p.150, "it becomes active when the subsequent
+  //     READ operation has completed reading of the three words") unless
+  //     the READ ends here.
+  //   consoleReadEnded -- the READ terminated: "The keyboard is disabled
+  //     by the termination of the subsequent READ operation" (p.154).
+  //   consoleKbdReady / consoleKbdWord / consoleKbdTerm / consoleKbdTake
+  //     -- the next keyboard word: up to eight 8-bit codes, the first in
+  //     bits 0-7, closed early by END or ERASE with "the missing bytes of
+  //     the last word ... filled with zeros" (printed p.109).
+  method Action consoleSwitchesRead(Bool readEnds);
+  method Action consoleReadEnded();
+  method Bool consoleKbdReady();
+  method Word64 consoleKbdWord();
+  method KbdTerm consoleKbdTerm();
+  method Action consoleKbdTake();
+  method Bool consoleKbdEnabled();
+  // The READ is (or may yet be) reading the keyboard: enabled, active, or
+  // a keyed word -- the last one, closed by END or ERASE, which also
+  // disabled the keyboard -- still waiting to be taken.
+  method Bool consoleKbdInUse();
+
+  // THE OUTPUT SIDE, printed pp.151-152, 155-156.
+  //   consoleWriteBegin -- StretchExecute, at the start of a console W:
+  //     "At the start of every WRITE operation, all the display positions
+  //     and lights are turned off" (p.156), and the operation's word
+  //     count restarts, since "The first three words of the output
+  //     message addressed to the console are interpreted by the binary
+  //     lights and the numerical display" (p.155).
+  //   consoleControl -- StretchExecute's console CONTROL arm (p.150):
+  //     016 Reserved Light Off, 017 Reserved Light On, 116 Check Light
+  //     On, 177 Sound Gong (one stroke counted; p.151's "approximately
+  //     once per second" is a rate, not a busy time, and the EOP "is
+  //     given immediately", so nothing waits for it).
+  //   the rest -- what an operator would see, read by the bench.
+  method Action consoleWriteBegin();
+  method Action consoleControl(Bit#(9) code);
+  method Word64 consoleKeyLights();    // word 0's lights, as READ sees them
+  method Word64 consoleNumDisplay();   // 16 digit codes, p.152's table
+  method Bit#(32) consoleBinLights();  // the 32 binary lights
+  method Bool consoleWaitLight();
+  method Bool consoleEnterLight();
+  method Bool consoleReservedLight();
+  method Bool consoleCheckLight();
+  method Bit#(16) consoleGongs();
 
   // Per-channel control word (Figure 35): what COPY CONTROL WORD reads
   // back, and what a RD/W/REL/CTL updates. This is the EXCHANGE's own
@@ -697,6 +817,135 @@ module mkStretchIO(StretchIO);
   // the interface above.
   Vector#(ConsoleSwitchWords, Reg#(Word64)) switchImg <- replicateM(mkReg(0));
 
+  // THE 7152'S OWN STATE (2026-11-30, docs/console.md §1).  Every
+  // register here has ONE writer, commitConsole below, fed by wires --
+  // the commitCW arrangement and for the same reason: rl_io, the
+  // execute rules and the bench all reach the console, and a second
+  // writer would make them conflict and cost rl_io clocks.
+  Reg#(Word64)   keyNeutral   <- mkReg(0);  // 1 = key in its neutral position
+  Reg#(Word64)   keyLightReg  <- mkReg(0);  // what WRITE word 0 last set
+  Reg#(Word64)   numDisplay   <- mkReg(0);  // WRITE word 1
+  Reg#(Bit#(32)) binLights    <- mkReg(0);  // WRITE word 2, bytes 0-3
+  Reg#(Bit#(2))  conOutWord   <- mkReg(3);  // words of this WRITE so far, saturating
+  Reg#(Bool)     kbdEnabled   <- mkReg(False);
+  Reg#(Bool)     kbdActive    <- mkReg(False);  // = the ENTER light
+  Reg#(Bool)     waitLight    <- mkReg(False);
+  Reg#(Bool)     reservedLt   <- mkReg(False);
+  Reg#(Bool)     checkLt      <- mkReg(False);
+  Reg#(Bit#(16)) gongCount    <- mkReg(0);
+  // The operator's keystrokes, a ring the bench fills (operatorType) and
+  // the keyboard drains while active.
+  Vector#(KbdQueueLen, Reg#(Bit#(8))) kbdQ <- replicateM(mkReg(0));
+  Reg#(KbdQueueIdx) kbdHead  <- mkReg(0);
+  Reg#(KbdQueueIdx) kbdTail  <- mkReg(0);
+  // The word being keyed: codes so far, how many, and how it closed.
+  Reg#(Word64)   kbdWordReg   <- mkReg(0);
+  Reg#(Bit#(4))  kbdCount     <- mkReg(0);
+  Reg#(KbdTerm)  kbdTermReg   <- mkReg(KbdTermNone);
+  Reg#(Bool)     kbdWordDone  <- mkReg(False);
+  RWire#(ConsoleKey) conKeyW   <- mkRWire;
+  RWire#(Bit#(8))    conTypeW  <- mkRWire;
+  RWire#(Bool)       conSwRdW  <- mkRWire;   // consoleSwitchesRead(readEnds)
+  PulseWire          conRdEndW <- mkPulseWire;
+  PulseWire          conTakeW  <- mkPulseWire;
+  PulseWire          conBeginW <- mkPulseWire;
+  RWire#(Word64)     conOutW   <- mkRWire;   // a word the console received
+  RWire#(Bit#(9))    conCtlW   <- mkRWire;
+  RWire#(Word64)     conNeutW  <- mkRWire;
+  RWire#(Tuple2#(ConsoleSwitchIndex, Word64)) conSwW <- mkRWire;
+
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule commitConsole;
+    // ---- keys and typing (the operator) -----------------------------
+    Bool en  = kbdEnabled;
+    Bool act = kbdActive;
+    Bool wt  = waitLight;
+    // One keystroke joins the queue per clock (a bench presses one key at
+    // a time; a function key wins if it ever did both).
+    Maybe#(Bit#(8)) enq = conTypeW.wget;
+    if (conKeyW.wget matches tagged Valid .k) begin
+      case (k)
+        ConKeySignal: begin en = False; wt = True; end
+        ConKeyEnter:  begin en = True;  wt = True; end
+        ConKeyEnd:    if (act) enq = tagged Valid conCodeEnd;
+                      else en = False;
+        ConKeyErase:  if (act) enq = tagged Valid conCodeErase;
+      endcase
+    end
+    if (enq matches tagged Valid .c) begin
+      kbdQ[kbdTail] <= c;
+      kbdTail <= kbdTail + 1;
+    end
+    // ---- the READ's side (rl_io) ------------------------------------
+    if (conSwRdW.wget matches tagged Valid .ends) begin
+      wt = False;
+      if (en && !ends) act = True;
+    end
+    // ---- the keyboard word: one keystroke per clock while active ----
+    Word64  w    = kbdWordReg;
+    Bit#(4) n    = kbdCount;
+    KbdTerm term = kbdTermReg;
+    Bool    done = kbdWordDone;
+    KbdQueueIdx hd = kbdHead;
+    if (conTakeW) begin
+      w = 0; n = 0; term = KbdTermNone; done = False;
+    end
+    if (kbdActive && !done && hd != kbdTail) begin
+      Bit#(8) c = kbdQ[hd];
+      hd = hd + 1;
+      // The first code of a word in bits 0-7 (IBM numbering; Bluespec
+      // [63:56]), the exchange's left-to-right byte order.
+      Bit#(6) sh = 56 - 8 * zeroExtend(n[2:0]);
+      w = w | (zeroExtend(c) << sh);
+      n = n + 1;
+      if (c == conCodeEnd)        begin term = KbdTermEnd;   done = True; end
+      else if (c == conCodeErase) begin term = KbdTermErase; done = True; end
+      else if (n == 8)            done = True;
+      // END and ERASE also lock and disable the keyboard and put the
+      // enter light out, printed p.150.
+      if (term != KbdTermNone) begin act = False; en = False; end
+    end
+    if (conRdEndW) begin
+      act = False; en = False;
+      w = 0; n = 0; term = KbdTermNone; done = False;
+    end
+    kbdHead <= hd;
+    kbdWordReg <= w; kbdCount <= n; kbdTermReg <= term; kbdWordDone <= done;
+    kbdEnabled <= en; kbdActive <= act; waitLight <= wt;
+    // ---- the output side --------------------------------------------
+    Bit#(2) ow = conOutWord;
+    Word64 kl = keyLightReg;
+    Word64 nd = numDisplay;
+    Bit#(32) bl = binLights;
+    if (conBeginW) begin
+      ow = 0; kl = 0; nd = 0; bl = 0;
+    end
+    if (conOutW.wget matches tagged Valid .v) begin
+      case (ow)
+        0: kl = v;
+        1: nd = v;
+        2: bl = v[63:32];   // "The second half of the third word is ignored."
+      endcase
+      if (ow != 3) ow = ow + 1;
+    end
+    conOutWord <= ow; keyLightReg <= kl; numDisplay <= nd; binLights <= bl;
+    if (conCtlW.wget matches tagged Valid .c) begin
+      case (c)
+        9'o016: reservedLt <= False;
+        9'o017: reservedLt <= True;
+        9'o116: checkLt <= True;
+        9'o177: gongCount <= gongCount + 1;
+      endcase
+    end
+    if (conNeutW.wget matches tagged Valid .m) keyNeutral <= m;
+    if (conSwW.wget matches tagged Valid {.si, .sv} &&&
+        si < fromInteger(valueOf(ConsoleSwitchWords)))
+      switchImg[si] <= sv;
+  endrule
+
+  // Word 0 as READ sees it and as the lights show it (printed p.151).
+  Word64 keyLightsNow = (switchImg[0] & ~keyNeutral) | (keyLightReg & keyNeutral);
+
   // unitReady is fixed at 1 (installed) for all three simulated
   // devices; there is no not-ready/busy state to model without real
   // device timing. All channels power on with every other status/flag/
@@ -827,6 +1076,8 @@ module mkStretchIO(StretchIO);
   method Action writeConsoleWord(ConsoleIndex i, Word64 v);
     consoleImg.a.put(True, i, v);
     consoleWritten[i] <= 1;
+    // and the first three of each WRITE light the lamps (commitConsole).
+    conOutW.wset(v);
   endmethod
   method Action readConsoleReq(ConsoleIndex i);
     consoleImg.b.put(False, i, ?);
@@ -842,11 +1093,64 @@ module mkStretchIO(StretchIO);
   // three words scanned from the switches", and a second READ gets
   // the same three.  So there is no position to advance here, which
   // is the whole difference from the card reader two methods up.
-  method Word64 consoleSwitchWord(ConsoleSwitchIndex i) =
-    (i < fromInteger(valueOf(ConsoleSwitchWords))) ? switchImg[i] : 0;
-  method Action setConsoleSwitchWord(ConsoleSwitchIndex i, Word64 v);
-    if (i < fromInteger(valueOf(ConsoleSwitchWords))) switchImg[i] <= v;
+  method Word64 consoleSwitchWord(ConsoleSwitchIndex i);
+    Word64 s2 = switchImg[2];
+    case (i)
+      0: return keyLightsNow;
+      1: return switchImg[1];
+      // p.152 and p.156: the pot bytes' leading zeros, and the byte the
+      // console provides itself.
+      2: return { s2[63:32], 1'b0, s2[30:24], 1'b0, s2[22:16], 1'b0, s2[14:8],
+                  kbdEnabled ? 8'hFF : conCodeEnd };
+      default: return 0;
+    endcase
   endmethod
+  // THROUGH commitConsole SINCE 2026-11-30, so an operator can change a
+  // switch in the middle of a run (the bench's rule also reads the PC,
+  // which a direct register write here would conflict with).
+  method Action setConsoleSwitchWord(ConsoleSwitchIndex i, Word64 v);
+    conSwW.wset(tuple2(i, v));
+  endmethod
+
+  method Action setConsoleKeysNeutral(Word64 mask);
+    conNeutW.wset(mask);
+  endmethod
+  method Action operatorConsoleKey(ConsoleKey k);
+    conKeyW.wset(k);
+    // p.150: SIGNAL and ENTER generate a channel signal; END and ERASE do not.
+    if (k == ConKeySignal || k == ConKeyEnter) sigW.wset(chanConsole);
+  endmethod
+  method Action operatorType(Bit#(8) code);
+    conTypeW.wset(code);
+  endmethod
+  method Action consoleSwitchesRead(Bool readEnds);
+    conSwRdW.wset(readEnds);
+  endmethod
+  method Action consoleReadEnded();
+    conRdEndW.send;
+  endmethod
+  method Bool consoleKbdReady() = kbdWordDone;
+  method Word64 consoleKbdWord() = kbdWordReg;
+  method KbdTerm consoleKbdTerm() = kbdTermReg;
+  method Action consoleKbdTake();
+    conTakeW.send;
+  endmethod
+  method Bool consoleKbdEnabled() = kbdEnabled;
+  method Bool consoleKbdInUse() = kbdEnabled || kbdActive || kbdWordDone;
+  method Action consoleWriteBegin();
+    conBeginW.send;
+  endmethod
+  method Action consoleControl(Bit#(9) code);
+    conCtlW.wset(code);
+  endmethod
+  method Word64 consoleKeyLights() = keyLightsNow;
+  method Word64 consoleNumDisplay() = numDisplay;
+  method Bit#(32) consoleBinLights() = binLights;
+  method Bool consoleWaitLight() = waitLight;
+  method Bool consoleEnterLight() = kbdActive;
+  method Bool consoleReservedLight() = reservedLt;
+  method Bool consoleCheckLight() = checkLt;
+  method Bit#(16) consoleGongs() = gongCount;
 
   method ControlWord readChanCW(WordAddr ch);
     case (kindOf(ch))

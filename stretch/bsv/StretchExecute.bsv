@@ -7266,9 +7266,8 @@ function ActionValue#(IoOutcome)
               //   116  Check Light On
               //   177  "Sound Gong.  This function causes a clearly
               //        audible gong to sound a single stroke."
-              // None of the four has an observable effect in a model
-              // with no lights and no gong, so all four are ACCEPTED
-              // and nothing else happens.  THE ACCEPTANCE IS THE
+              // All four are ACCEPTED (their lamp and gong state is
+              // below).  THE ACCEPTANCE IS THE
               // POINT: MCP's ERROR ROUTINE identifies the console by
               // issuing GONG and checking that EPGK did NOT come on
               // (printed p.5 lines 45-51, "IF CONSOLE * NO EPGK"), so
@@ -7278,8 +7277,18 @@ function ActionValue#(IoOutcome)
               // different device -- which is what a per-device
               // control table means and why this arm dispatches on
               // the unit before the code.
+              // SINCE 2026-11-30 THE LIGHTS AND THE GONG HAVE STATE
+              // (StretchIO's consoleControl; docs/console.md §1.4): the
+              // reserved and check lights, and a count of gong strokes.
+              // The EOP is still given at once -- p.151, "given
+              // immediately upon the initiation of the operation, even
+              // though the striking of the gong takes place some time
+              // later" -- so nothing here waits.
               case (effA2)
-                18'o16, 18'o17, 18'o116, 18'o177: acceptControl();
+                18'o16, 18'o17, 18'o116, 18'o177: begin
+                  acceptControl();
+                  io.consoleControl(truncate(effA2));
+                end
                 default: programCheck();
               endcase
             end else if (!tapeCh) begin
@@ -7592,6 +7601,14 @@ function ActionValue#(IoOutcome)
               // p.107 "Zero Initial Word Count": count==0 means 2^18,
               // representable here since `remaining` is 19 bits.
               Bit#(19) rem0 = (cw0.count == 0) ? 19'd262144 : zeroExtend(cw0.count);
+              // A CONSOLE WRITE STARTS WITH ITS LIGHTS OUT (2026-11-30).
+              // Reference Manual printed p.156: "At the start of every
+              // WRITE operation, all the display positions and lights are
+              // turned off", and printed p.155: "The first three words of
+              // the output message addressed to the console are
+              // interpreted by the binary lights and the numerical
+              // display."  StretchIO counts the operation's words from here.
+              if (consoleCh && base == 3'b001) io.consoleWriteBegin();
               ioStart = tagged Valid IoXfer {
                 ch: chAddr, isWrite: (base == 3'b001),
                 memAddr: cw0.dataAddr,

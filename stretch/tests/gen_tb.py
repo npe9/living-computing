@@ -55,8 +55,27 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
              max_steps_check=None, stop_at_pc=None, wait_for_io=False,
              stop_at_pc_hits=1, pc_log=None, mem_reads=None,
              operator_signal=None, tape_ready=None,
-             ecc_flips=None, ecc_counts=None):
-    """operator_signal: optional (half-word, channel) -- THE OPERATOR AT
+             ecc_flips=None, ecc_counts=None,
+             console_actions=None, console_neutral=None, lamp_checks=None):
+    """console_actions: optional list of (half-word, nth, action) -- THE
+    OPERATOR AT THE 7152 (OURS; docs/console.md §1).  At the instruction
+    counter's nth ARRIVAL at the half-word the bench does `action`, one of
+      ('key', 'ENTER'|'SIGNAL'|'END'|'ERASE')  StretchIO.operatorConsoleKey
+      ('type', [codes])   one keystroke per clock from then on
+                          (StretchIO.operatorType; the keyboard takes them
+                          only while active, Ref. Man. printed p.153)
+      ('sw', i, value)    set console switch word i
+                          (StretchIO.setConsoleSwitchWord)
+    Two actions at the same arrival must not both be keys.
+
+    console_neutral: optional 64-bit mask of key-lights whose keys are in
+    the NEUTRAL position (printed p.151), set before the run.
+
+    lamp_checks: optional list of (label, what, expected) checked after the
+    run against what the operator would see: what is one of keylights,
+    display, binlights, wait, enter, reserved, check, gongs, kbd.
+
+    operator_signal: optional (half-word, channel) -- THE OPERATOR AT
     A UNIT, Reference Manual printed p.116 (PDF 119, read in the ink):
     channel signal "comes on when the SIGNAL key on the unit is
     depressed, and whenever the unit changes from not-ready to ready
@@ -237,6 +256,15 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         operator_signal = [operator_signal]
     for k, _a in enumerate(operator_signal or []):
         lines.append(f"  Reg#(Bool) opSigDone{k} <- mkReg(False);")
+    console_actions = console_actions or []
+    lamp_checks = lamp_checks or []
+    if console_actions:
+        lines.append("  Reg#(HWordAddr) conLastPc <- mkReg(0);")
+    for k, _a in enumerate(console_actions):
+        lines.append(f"  Reg#(Bit#(16)) conHits{k} <- mkReg(0);")
+        if _a[2][0] == 'type':
+            lines.append(f"  Reg#(Bool) conTypeGo{k} <- mkReg(False);")
+            lines.append(f"  Reg#(Bit#(8)) conTypeIdx{k} <- mkReg(0);")
     lines.append("  Reg#(Bit#(32)) fails <- mkReg(0);")
     if mem_dump:
         lines.append("  Reg#(Bit#(32)) dumpI <- mkReg(0);")
@@ -334,13 +362,15 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("  endrule")
         lines.append("")
 
-    n_switch = len(console_switches)
+    n_switch = len(console_switches) + (1 if console_neutral is not None else 0)
     switch_load_phase = reader_load_phase + n_reader
     if n_switch:
         lines.append(f"  rule loadSwitches (phase >= {switch_load_phase} && phase < {switch_load_phase + n_switch});")
         lines.append(f"    case (phase - {switch_load_phase})")
         for i, val in enumerate(console_switches):
             lines.append(f"      {i}: core.io.setConsoleSwitchWord({i}, 64'h{val & ((1<<64)-1):016x});")
+        if console_neutral is not None:
+            lines.append(f"      {len(console_switches)}: core.io.setConsoleKeysNeutral(64'h{console_neutral & ((1<<64)-1):016x});")
         lines.append("    endcase")
         lines.append("    phase <= phase + 1;")
         lines.append("  endrule")
@@ -412,6 +442,28 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("    pcLogLast <= core.getPC();")
         lines.append(f"    if (core.getPC() != pcLogLast && ({cond})) "
                      '$display("PCLOG %0d %0d", core.getPC(), stepCount);')
+    if console_actions:
+        lines.append("    conLastPc <= core.getPC();")
+    for k, (hw, nth, act) in enumerate(console_actions):
+        lines.append(f"    if (core.getPC() == {hw} && conLastPc != {hw}) begin")
+        # saturating: a 16-bit count that wrapped fired the action again
+        # every 65,536 arrivals (seen in a spinning MCP loop, 2026-11-30)
+        lines.append(f"      if (conHits{k} != '1) conHits{k} <= conHits{k} + 1;")
+        lines.append(f"      if (conHits{k} + 1 == {nth}) begin")
+        if act[0] == 'key':
+            lines.append(f"        core.io.operatorConsoleKey(ConKey{act[1].capitalize()});")
+            what = f"presses {act[1]}"
+        elif act[0] == 'type':
+            lines.append(f"        conTypeGo{k} <= True;")
+            what = f"starts typing {len(act[1])} codes"
+        elif act[0] == 'sw':
+            lines.append(f"        core.io.setConsoleSwitchWord({act[1]}, 64'h{act[2] & ((1<<64)-1):016x});")
+            what = f"sets console switch word {act[1]} to {act[2]:016x}"
+        else:
+            raise SystemExit(f"unknown console action {act!r}")
+        lines.append(f'        $display("OPERATOR ACTION (OURS): console operator {what} at half-word {hw} (arrival {nth}), step %0d", stepCount);')
+        lines.append("      end")
+        lines.append("    end")
     for k, act in enumerate(operator_signal or []):
         hw, ch = act[0], act[1]
         lines.append(f"    if (!opSigDone{k} && core.getPC() == {hw}) begin")
@@ -458,6 +510,18 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     lines.append("  endrule")
     lines.append("")
     stop_or = " || stoppedAtPc" if stop_at_pc is not None else ""
+    for k, (hw, nth, act) in enumerate(console_actions):
+        if act[0] != 'type':
+            continue
+        codes = act[1]
+        lines.append(f"  rule conType{k} (phase == {run_phase} && conTypeGo{k} && conTypeIdx{k} < {len(codes)});")
+        lines.append(f"    case (conTypeIdx{k})")
+        for j, c in enumerate(codes):
+            lines.append(f"      {j}: core.io.operatorType(8'h{c:02x});")
+        lines.append("    endcase")
+        lines.append(f"    conTypeIdx{k} <= conTypeIdx{k} + 1;")
+        lines.append("  endrule")
+        lines.append("")
     lines.append(f"  rule afterRun (phase == {run_phase} && ({halt_pred} || stepCount == {step_cap}{stop_or}));")
     if stop_at_pc is not None:
         # A DELIBERATE STOP IS NOT A FAILURE, but it must announce
@@ -608,7 +672,27 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     # for a test whose expected memory is too large for one rule per
     # word (the 7030 SMAC's output cards, docs/smac_7030.md).  One
     # request/response pair of rules, looping on a counter.
-    dump_phase = tcheck_phase0 + len(tape_checks)
+    # LAMP CHECKS -- what the console operator would see (docs/console.md
+    # §1.3, §1.6), read after the run like the tape checks.
+    lamp_expr = {
+        'keylights': "core.io.consoleKeyLights()",
+        'display':   "core.io.consoleNumDisplay()",
+        'binlights': "zeroExtend(core.io.consoleBinLights())",
+        'wait':      "(core.io.consoleWaitLight() ? 64'd1 : 64'd0)",
+        'enter':     "(core.io.consoleEnterLight() ? 64'd1 : 64'd0)",
+        'reserved':  "(core.io.consoleReservedLight() ? 64'd1 : 64'd0)",
+        'check':     "(core.io.consoleCheckLight() ? 64'd1 : 64'd0)",
+        'gongs':     "zeroExtend(core.io.consoleGongs())",
+        'kbd':       "(core.io.consoleKbdEnabled() ? 64'd1 : 64'd0)",
+    }
+    lcheck_phase0 = tcheck_phase0 + len(tape_checks)
+    for i, (label, what, expected) in enumerate(lamp_checks):
+        lines.append(f"  rule lcheck{i} (phase == {lcheck_phase0 + i});")
+        lines.append(f'    check("{label}", {lamp_expr[what]}, 64\'h{expected & ((1<<64)-1):016x});')
+        lines.append(f"    phase <= {lcheck_phase0 + i + 1};")
+        lines.append("  endrule")
+        lines.append("")
+    dump_phase = lcheck_phase0 + len(lamp_checks)
     if mem_dump:
         d_start, d_count = mem_dump
         lines.append(f"  rule dumpReq (phase == {dump_phase});")
@@ -878,6 +962,10 @@ if __name__ == '__main__':
     stop_at_pc_hits = 1
     operator_signal = None
     tape_ready = None
+    console_switches = []
+    console_neutral = None
+    console_actions = []
+    lamp_checks = []
     ecc_flips = {}
     ecc_cor = ecc_unc = None
     for spec in sys.argv[3:]:
@@ -905,6 +993,36 @@ if __name__ == '__main__':
             # OPSIG=HW,CH,UNIT: the operator readies tape unit UNIT
             # (StretchIO.operatorReadyTape)
             operator_signal = tuple(int(x, 0) for x in spec[6:].split(','))
+        elif spec.startswith('CSW='):
+            # CSW=I,VALUE: console switch word I before the run
+            i, v = (int(x, 0) for x in spec[4:].split(','))
+            while len(console_switches) <= i:
+                console_switches.append(0)
+            console_switches[i] = v
+        elif spec.startswith('CNEUTRAL='):
+            console_neutral = int(spec[9:], 0)
+        elif spec.startswith('CON='):
+            # CON=HW[@N],ENTER|SIGNAL|END|ERASE
+            # CON=HW[@N],TYPE,HEXBYTES    (e.g. TYPE,1c1d1e)
+            # CON=HW[@N],SW,I,VALUE
+            parts = spec[4:].split(',')
+            where = parts[0]
+            hw, nth = (where.split('@') + ['1'])[:2]
+            hw, nth = int(hw, 0), int(nth, 0)
+            if parts[1] in ('ENTER', 'SIGNAL', 'END', 'ERASE'):
+                act = ('key', parts[1])
+            elif parts[1] == 'TYPE':
+                hx = parts[2]
+                act = ('type', [int(hx[j:j + 2], 16) for j in range(0, len(hx), 2)])
+            elif parts[1] == 'SW':
+                act = ('sw', int(parts[2], 0), int(parts[3], 0))
+            else:
+                raise SystemExit(f"CON= action not understood: {spec!r}")
+            console_actions.append((hw, nth, act))
+        elif spec.startswith('CL:'):
+            label, rest = spec[3:].split(':', 1)
+            what, expected = rest.split('=', 1)
+            lamp_checks.append((label, what, int(expected, 0)))
         elif spec.startswith('TAPEREADY='):
             # TAPEREADY=MASK: the tape units ready at the start (bit u =
             # unit u; generate()'s tape_ready)
@@ -973,4 +1091,8 @@ if __name__ == '__main__':
                     stop_at_pc=stop_at_pc, stop_at_pc_hits=stop_at_pc_hits,
                     mem_reads=mem_reads, operator_signal=operator_signal,
                     tape_ready=tape_ready, ecc_flips=ecc_flips,
-                    ecc_counts=ecc_counts))
+                    ecc_counts=ecc_counts,
+                    console_switches=console_switches,
+                    console_actions=console_actions,
+                    console_neutral=console_neutral,
+                    lamp_checks=lamp_checks))

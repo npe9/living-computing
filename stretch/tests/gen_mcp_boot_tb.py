@@ -322,6 +322,69 @@ def main():
                        mem_dump=(0, 98304) if os.environ.get("MCP_START_MEM_DUMP")
                        else None))
         return
+    if module_name.endswith("McpIplOptionsTb"):
+        # >>> MCP'S IPL WITH THE OPERATOR'S OPTIONS SET, 2026-11-30. <<<
+        # docs/console.md §1.9.  The P1 deck's machine and stop (J COMD),
+        # with the console switches an operator would set before pressing
+        # IPL -- C22-6678-1 printed p.29: "Set up the time in binary keys
+        # 0-23, and the date in binary keys 32-55", key 29 "I/O Status
+        # Report" -- and the numerical switches naming a unit that is not
+        # available: columns 7-8 the channel, column 16 the unit (MCP
+        # printed p.23 lines 49-55; Reference Manual printed p.151, the
+        # second input word).  Then MCP's status-report loop (printed
+        # p.23 lines 32-48): it types "MAKE YOUR IO STATUS REPORT IF ANY"
+        # (printed p.25 line 2) and spins on CS at X IO A; the operator
+        # unlatches key 29 and presses ENTER, MCP reads the switches
+        # again and line 48's "IF DONE OUT" leaves the loop.
+        # Every switch setting and key press is OURS (a scripted operator).
+        #
+        # THE REPORT TAKES A UNIT THE DECK NEEDS, SO IPL STOPS WITH MCP'S
+        # OWN ASSIGNMENT ERROR, AND THAT IS THE CHECK.  Columns 7-8 = 34,
+        # column 16 = 3: channel 34 unit 3 (printed p.24 line 3, X IO 4
+        # "UNIT NOT AVAILABLE", CM1111 of UST bit 28).  The P1 deck asks
+        # for four tape units (strap/prosa.py TAPE_UNITS_P1_DECK), so
+        # printed p.27 line 12-13 (X ERR 24, "IF ASSIGNMENT ERROR")
+        # branches to X ERROR, which types p.11's X MSG 24 "IO
+        # ASSIGNMENTS CAN NOT BE MADE" with the error address 001471.40
+        # in its slot.  OBSERVED 2026-11-30.  Without the report (key 29
+        # off) the same tape reaches J COMD: the P1 deck bench.
+        assert prosa.IOD_DECK == "P1", prosa.IOD_DECK
+        prosa.set_tape_units(prosa.TAPE_UNITS_P1_DECK)
+        write_tape(src)
+        import prosa_dict
+        jcomd = prosa_dict.overlay_program(361, 380).symtab["JCOMD"]
+        ipl_prog, _, _, _ = build_mcp_ipl()
+        ihw = lambda n: ipl_prog.symtab[n] // 32
+        time_keys = 0x103000           # 10:30:00, two BCD digits each
+        date_keys = 0x113063           # 11/30/63, month, day, year
+        # MCP_OPT_DATE (hex BCD) overrides it, for the injection that
+        # proves the bench's DATE/TIME INVALID check can fail.
+        date_keys = int(os.environ.get("MCP_OPT_DATE", hex(date_keys)), 16)
+        key29 = 1 << (63 - 29)
+        opts = (time_keys << 40) | (date_keys << 8)
+        numeric = int(os.environ.get("MCP_OPT_NUMERIC", "0xFFFFFF34FFFFFFF3"), 0)
+        print(generate(module_name, prog,
+                       [("mcp_opts_assign_error_at_xerr24",
+                         str(prog.symtab["XERRAD"] // 64), 0x00CE600000000000),
+                        # the second READ (printed p.23 line 44) brought
+                        # the operator's last settings into X LR IN
+                        ("mcp_opts_second_read_keys",
+                         str(ihw("XLRIN") // 2), opts),
+                        ("mcp_opts_second_read_numeric",
+                         str(ihw("XLRIN") // 2 + 1), numeric)],
+                       step_cap=40000000,
+                       stop_at_pc=jcomd // 32,
+                       wait_for_io=True,
+                       pc_trail=True,
+                       console_dump=128,
+                       ipl=True,
+                       console_switches=[opts | key29, numeric, 0],
+                       console_actions=[
+                           (ihw("XIOA"), 1, ('sw', 0, opts)),
+                           (ihw("XIOA"), 1, ('key', 'ENTER'))],
+                       lamp_checks=[("mcp_opts_kbd_disabled_after_read", 'kbd', 0),
+                                    ("mcp_opts_wait_light_off", 'wait', 0)]))
+        return
     if module_name.endswith("P1DeckTb"):
         assert prosa.IOD_DECK == "P1", prosa.IOD_DECK
         prosa.set_tape_units(prosa.TAPE_UNITS_P1_DECK)
@@ -939,8 +1002,18 @@ def main():
         # were zero.  With the markers it fails on these two words.
         ("mcp_switch_word1_arrived",
          str(ipl_hw("XLRIN") // 2 + 1), 0x5A5A5A5A5A5A5A5A),
+        # RE-PINNED 2026-11-30, 0xA5A5A5A5A5A5A5A5 -> 0xA5A5A5A5252525FE,
+        # because the console now COMPOSES the third word (docs/console.md
+        # §1.1): Reference Manual printed p.152, the potentiometers are
+        # "the rightmost seven bits of the fifth, sixth, and seventh bytes
+        # ... The leftmost bit in each byte is zero" (A5 -> 25, three
+        # times), and printed p.156, "For the unused byte, the console
+        # provides ... the end code, bits 1111 1110 when [the keyboard] is
+        # disabled" (A5 -> FE).  Bytes 0-3, the binary switches, arrive as
+        # set.  The bench still writes the all-A5 marker; the device is
+        # what changed.
         ("mcp_switch_word2_arrived",
-         str(ipl_hw("XLRIN") // 2 + 2), 0xA5A5A5A5A5A5A5A5),
+         str(ipl_hw("XLRIN") // 2 + 2), 0xA5A5A5A5252525FE),
 
         # >>> AND S YPRCH NOW HOLDS 33, WHICH RESOLVES THE PUZZLE THE
         # PARAGRAPH ABOVE RECORDED, 2026-10-28. <<<  That paragraph
