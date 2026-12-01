@@ -24,4 +24,5 @@ tree the script is in).
   baseline's. CHANGED compares the lines not in each tree's own baseline,
   so a pin that moved everywhere (a new stop) cancels out.
 - It exits 1 on any LOST or REMOVED, or when a baseline fails in either
-  tree. CHANGED and GAINED are for the README's re-diff paragraph.
+  tree. CHANGED and GAINED are for the re-diff paragraph of the step's
+  page (ref/pu/readme/*.md).

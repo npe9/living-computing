@@ -279,7 +279,7 @@ per row by E5 from the source (the table's last two columns; rule:
 
 Ordered:
 1. **MENDELS** (No.61), in progress: `ifs_apps.md` §6 item 1 and
-   `psi/README.md` "MENDELS". Next: manual.j §4 step [2], which needs a
+   `psi/readme/mendels_link.md` "MENDELS". Next: manual.j §4 step [2], which needs a
    MENDEL net the manual does not name, and espc's `equal/2` (blocks
    `create`). Owner decision 2026-11-28, superseding "the owner drives
    it in the live view" of the same day: "it's fine to write quickcheck

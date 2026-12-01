@@ -58,7 +58,7 @@
 %   sees them; the coordinator stand-in models only the system menu
 %   (coordinator.esp), so every key reaches the editor here, and C-a, C-b
 %   and C-k bind as Emacs's.  How Pmacs shared those keys with the
-%   coordinator is UNKNOWN (open in psi/README.md "Window M10").
+%   coordinator is UNKNOWN (open in psi/readme/window_m8-m11.md "Window M10").
 %   THE COMMANDS: each an editor method of one argument (the editor), as
 %   cal_menu/1; their names are Emacs's (OURS), some HELD as selectors
 %   (USAGE, window.md §2.11's table): beginning_of_line/1,

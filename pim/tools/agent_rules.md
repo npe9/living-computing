@@ -19,7 +19,11 @@ the practices learned in pim sessions.
 ## Token economy (owner, 2026-11-30, in-session, on "What is burning so many tokens?")
 - Read the STATE files first (`ref/pu/STATE.md`, `psi/MENDELS_STATE.md`;
   `tools/state.py`), then only the README section your brief names.
-  Never read `psi/README.md` or `ref/pu/README.md` whole.
+  `psi/README.md` and `ref/pu/README.md` are short indexes (current state
+  per topic, an old-heading-to-page map); the detail is in their
+  `readme/*.md` pages (split 2026-11-30). Read the index, then only the
+  page and section your brief names, never a whole history page.
+  Cite a section as `psi/readme/PAGE.md "heading"`.
 - Filter command output (grep/tail/wc, `--row`, one-line tools such as
   `suite_verdict.py`, `inject_rediff.sh`, `inject_run.py`); never dump
   long logs or tables into your context.
@@ -28,8 +32,10 @@ the practices learned in pim sessions.
   run, rerun quick checks; rerun the full suite only if the merge had a
   conflict in code.
 - Append history to a README sparingly: the current state belongs in the
-  STATE file and a short current-state section; long step narratives go
-  in the commit message.
+  STATE file and the index's short current-state lines; a dated step
+  section goes at the end of its topic page in `readme/` (a new page when
+  a topic starts), never back into the index; long step narratives go in
+  the commit message.
 
 ## Verification
 - Quick checks (about 1 min): `pim/tools/quick_checks.sh`. Set `QC_WIN=1`

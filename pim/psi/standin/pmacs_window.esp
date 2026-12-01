@@ -50,7 +50,7 @@
 %   - has_been_reshaped/1 (reshape/7 @21e, set_size/3 @84,
 %     set_inside_size/5 @271, reshape_by_mouse/3 @351, local $or$9/1
 %     @55b), after the geometry is set: the default primary is not
-%     printed (psi/README.md "Open": 23 held files define their own, a
+%     printed (psi/readme/open.md "Open": 23 held files define their own, a
 %     layout of their own windows).  INFERENCE here: a window on the
 %     screen is drawn again at its new place and size, its text redrawn;
 %     one not yet drawn is left alone;

@@ -386,14 +386,14 @@ The test also pinned the B3 blockers, as they were before step 3j:
 - The held `pseudo_pe_process release/1` stops at `status/3` with
   `(dormant, on_release)`.
 
-The census effect and the fault injections are in `../../psi/README.md`
+The census effect and the fault injections are in `../../psi/readme/espc_steps_3g-3i.md`
 ("Step 3i: the boot process").
 
 ### 4.2 B3 (step 3j)
 
 The four gates of §B3 are stood in, each from its call sites and the
 printed prose, each method labelled in its file (the basis table is
-`../../psi/README.md`, "Step 3j"):
+`../../psi/readme/boot_route.md`, "Step 3j"):
 
 - `process.esp`: `status/3` and `clear_masks/1` (INTERPOLATED);
   `create/3` now makes a context as the printed `create/2` does;
@@ -416,7 +416,7 @@ stopped at blt 6f.
 
 ### 4.3 B4 for the FEP timer (step 3k)
 
-The basis table is `../../psi/README.md`, "Step 3k". What was added:
+The basis table is `../../psi/readme/boot_route.md`, "Step 3k". What was added:
 
 - **blt 6f `list_to_vector(L, ^V, ^Tail)`** (`psi/kl0_opcodes.tsv`,
   KNOWN-PLAINTEXT). Four held source clauses with held cells settle the
@@ -496,7 +496,7 @@ not change it.
 
 Under the owner's rule of 2026-11-25 ("It's okay to infer what you don't
 have"). The basis table, the injections and the census are in
-`../../psi/README.md`, "Step 3l"; every inference is listed in
+`../../psi/readme/boot_route.md`, "Step 3l"; every inference is listed in
 `source_check_2026-11-24.md` §11.
 
 - **B5** (`test_step3l_b5`). `psi/simpos_fs.py` mounts a file tree
@@ -543,7 +543,7 @@ stand-ins. Until step 3m keyboard input to a window was not modelled
 
 ### 4.5 The login requester's dialogue and a local login (step 3m)
 
-The basis, the injections and the census are in `../../psi/README.md`,
+The basis, the injections and the census are in `../../psi/readme/boot_route.md`,
 "Step 3m"; every inference is listed in `source_check_2026-11-24.md` §12.
 
 - **Keyboard input** (`test_step3m_keyboard`, OURS path). Coordinator
@@ -591,7 +591,7 @@ missing was the wire: the real PIMOS on the far side of
 
 ### 4.6 The wire: the held requester logs into PIMOS (step 3n)
 
-The basis, the injections and the census are in `../../psi/README.md`,
+The basis, the injections and the census are in `../../psi/readme/boot_route.md`,
 "Step 3n"; every inference is listed in `source_check_2026-11-24.md` §13.
 The path is §6.5.
 
@@ -626,7 +626,7 @@ answer is the one the held `simpos_user_device` gave PIMOS.
 ### 4.7 The window drawn (window milestones M0, M3, M5; 2026-11-25)
 
 The same run now draws. The basis, the injections and the census are in
-`../../psi/README.md`, "Window M0, M3, M5"; the plan is
+`../../psi/readme/window_m0-m7.md`, "Window M0, M3, M5"; the plan is
 `window_environment_plan.md` §5.
 
 - **The font is read** (M0). `font:test_11.font`, which the held
@@ -702,7 +702,7 @@ The status band, the SYSTEM MENU drawn at `mouse#rr` with the item under
 the mouse boxed, and selection by `mouse#l` are M6
 (`test_win_m6_system_menu`, `test_win_m6_selection`;
 `screens/system_menu.png`). The basis, injections and census are in
-`../../psi/README.md`, "Window M4 and M6".
+`../../psi/readme/window_m0-m7.md`, "Window M4 and M6".
 
 Since then (the README's "Window M6's rest and M7's save areas"):
 - the band's right end shows the date, `20-May-93 Thursday 00:00:00`,
@@ -727,7 +727,7 @@ Since then (the README's "Window M7: the manipulator and keyboard focus"):
 
 ### 4.9 The debugger's listener, and the 1.0 dialogue typed (step 3o, 2026-11-26)
 
-The basis, the injections and the census are in `../../psi/README.md`,
+The basis, the injections and the census are in `../../psi/readme/boot_route.md`,
 "Step 3o"; every inference is listed in `source_check_2026-11-24.md` §14.
 The tests are `../../psi/test_boot_route.py`.
 
@@ -838,7 +838,7 @@ login run (§4.5). Open, in order:
      (`blt 94` @349-38a), never 15, so the firmware keeps it, and the
      dispatcher's ready queue here is OURS. BLOCKED. (`create/3`'s `instance_array` entry was measured in
    step 3l: it breaks every census row that creates a process outside
-   the supervisor, so it stays out; `../../psi/README.md` "Step 3k".)
+   the supervisor, so it stays out; `../../psi/readme/boot_route.md` "Step 3k".)
 3. B4's SIMPOS device handlers (lost).
 
 **B5's `directory`, examined in step 3i (PARTIAL; stood in by step 3l,

@@ -565,7 +565,7 @@ class StringIdentity(unittest.TestCase):
     def test_empty_strings_unify(self):
         # MENDELS's recommended gaps (owner decision 2026-11-30): two EMPTY
         # strings of one element type unify (INFERENCE from the held
-        # mendels/example3.mdl's junk section; psi/README.md "MENDELS's
+        # mendels/example3.mdl's junk section; psi/readme/mendels_drives.md "MENDELS's
         # recommended gaps"); `==` keeps the storage rule
         m = machine()
         m.reset()
@@ -1470,7 +1470,7 @@ class Step3mRows(unittest.TestCase):
     50000>=X_Max,!, X_Unit=5000; 50000<X_Max, 100000>=X_Max,!,
     X_Unit=10000; ...`).  Each boundary takes the clause the source
     says.  Injections, observed (2026-11-25, from a backup of kl0.py,
-    restored by copy, cmp clean): see psi/README.md "Step 3m" (C8, C11,
+    restored by copy, cmp clean): see psi/readme/boot_route.md "Step 3m" (C8, C11,
     C15)."""
 
     def unit(self, x):

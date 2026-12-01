@@ -161,7 +161,7 @@ SIMPOS loader/librarian, not by the compiler. It must be reconstructed as part o
   - `!` = `relative_cut(0)`, and cut prunes only to the enclosing OR, unlike Prolog (TM-388 §4.6
     p.111, Example 2; App. G pp.161-162). kl0 has done this since 2026-11-26; before, a `$or$` kept
     its caller's barrier. The nesting is MEASURED on the held rows, which the manual does not state:
-    `(A ; B) ; C` is two ORs and `A ; (B ; C)` is one (`psi/README.md` "Nested disjunctions and the
+    `(A ; B) ; C` is two ORs and `A ; (B ; C)` is one (`psi/readme/espc.md` "Nested disjunctions and the
     cut in a `$or$`").
   - TH p.244: PSI-II/III compile a method as `m :- load_choice_point(C), p(C)`, and a cut inside a
     primary becomes `method_cut(C)`. It must prune the *other classes'* primaries too.
@@ -329,9 +329,9 @@ expression in a head becomes a fresh variable, unified after the last body goal.
   No predicate that matched exactly before stopped matching.
 - **Still refused.** `X * Y`, `X / Y` on two registers, `divide_with_remainder/4`,
   `set_substring/4` and `->` have no row and are refused. (Later: `X * Y` is blt 42
-  `multiply` since the step 3m row and is emitted since 2026-11-25, `../../../psi/README.md`
+  `multiply` since the step 3m row and is emitted since 2026-11-25, `../../../psi/readme/espc.md`
   "espc's register cache after an overwrite"; `divide_with_remainder/4` is blt 44 and its
-  cell since 2026-11-30, KNOWN-PLAINTEXT against kappa2 tbd.esp:525-526, psi/README.md
+  cell since 2026-11-30, KNOWN-PLAINTEXT against kappa2 tbd.esp:525-526, psi/readme/mendels_drives.md
   "MENDELS's next gaps".)
 - **Number conversion.** The stand-in symbolizer's `get_number/3` and
   `get_number_string/3` (INTERPOLATED) are written on the immediate forms with a register-held
@@ -339,7 +339,7 @@ expression in a head becomes a fresh variable, unified after the last body goal.
 - **Atoms.** cil's KL0 list (`cil/src/cil_kl0.esp`, 176 names) has only `new_atom/1` for
   atoms. So no witnessed built-in turns a string into an atom or back.
 
-*Step 3d (2026-11-24), `../../../psi/README.md` "Step 3d's opcode rows".*
+*Step 3d (2026-11-24), `../../../psi/readme/espc_steps_3c-3e.md` "Step 3d's opcode rows".*
 
 - **Vectors in a body.** `{}` compiles to pmi b0 (typewin.esp:259 `:refute(PBEDIT,Item,{})`
   → `b0 01`), not to a pool constant; a four-element vector to pmi b4 (p_tgraph.esp:299).

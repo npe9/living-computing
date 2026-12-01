@@ -35,7 +35,7 @@ screens/mendels_zone.png); then esp_go/3, whose exec/3 calls the held
 phase/2.  Since the load answer step (2026-11-28) the PSI is given
 loaded_library(normal) in place of PIMOS's loaded_library(normal([...]))
 (mendels.adapt_load_answer, OURS: the PIMOS V3.0 manual's load:do/4
-answer, the packet MENDELS's no-file branch makes; psi/README.md "The
+answer, the packet MENDELS's no-file branch makes; psi/readme/mendels_title.md "The
 load answer step"), so phase/2 succeeds; mdl_check reports the missing
 TEMP>compiler.msg in the system window, phase(top) waits in top_menu,
 and the mendel_title process writes to its permission(show) screen under
@@ -295,7 +295,7 @@ test_sys_refused gained the input and font checks that catch them):
 The new stop (test_replay): the held phase/2 fails on
 loaded_library(normal([...])), stopped there by mendels.watch_phase
 (OURS) before call_esp/3's repeat would retry the same message over what
-the retry undoes (psi/README.md "The system window step").  The cut
+the retry undoes (psi/readme/mendels_link.md "The system window step").  The cut
 form's put_back/2 (NONE in the method editor step) is caught by
 test_cut_move.  Weak spots: the forwarding clauses deactivate, hide,
 kill, set_title, set_size, set_position, get_size and get_position of

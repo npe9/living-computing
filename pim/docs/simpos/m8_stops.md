@@ -2,7 +2,7 @@
 
 Window M8's rest (merge f825683e) refused five forms loudly. This page gathers what the primary
 sources say about each, what the PSI did where that is known, and a recommended resolution with
-its grade. It is research only: no code changed. It extends `../../psi/README.md` "Window M8's
+its grade. It is research only: no code changed. It extends `../../psi/readme/window_m8-m11.md` "Window M8's
 rest", `window_environment_plan.md` M8 status, `window_hardware_plan.md` §1-§2 and
 `subsystems/window.md` §2.5.
 
@@ -109,7 +109,7 @@ documented either way.
   is drawn, then `save_image` reads it (item 2).
 
 The stand-in refuses all three: "drawing on a window not on the screen" is a loud refusal
-(`../../psi/README.md` Window M8), and `copy/9` refuses a source that is not shown.
+(`../../psi/readme/window_m8-m11.md` Window M8), and `copy/9` refuses a source that is not shown.
 
 **What the PSI did** (PROSE, §1): an inactive or hidden window's image is its save area in the
 display's bitmap memory, and output to it writes there (TM-225 p10, the OUTPUT permission ②). The
@@ -386,7 +386,7 @@ Each step changes the hardware contract, so each updates `window_hardware_plan.m
 and the winfb/RTL lockstep bench, and records the change as OURS.
 
 **Status (2026-11-26, implementation):** the owner said "do it"; progress is recorded step by step
-in `../../psi/README.md` "Window M8's stops resolved".
+in `../../psi/readme/window_m8-m11.md` "Window M8's stops resolved".
 - Step 1 DONE: `/8`, `/6` and `rough_dotted` stood in (`test_win_m8_stops_ellipse`).
 - Step 2 DONE:
   - the read primitive in `psi/winfb.py` and `bsv/WinFbBox.bsv`, in lockstep (`run_win_tb.sh`);
@@ -402,7 +402,7 @@ in `../../psi/README.md` "Window M8's stops resolved".
   - paragraph `make/3` runs go1-go6, and since 2026-11-26 its six images equal the held
     `profiler_icon_image1..6` word for word (the line geometry, the saved words' 1 = white,
     `light_paint`, the image origin, the glyph bias and `exclusive_or` between areas re-derived
-    from them: `psi/README.md` "The PSI's line geometry");
+    from them: `psi/readme/window_m8-m11.md` "The PSI's line geometry");
   - icotext's 2000 x 2000 canvas refuses loudly (H8).
 - Step 4 DONE (`test_win_m8_stops_matrix`): the axis-aligned whole-scale matrix `copy/9`, nearest
   dot, above the line (a read, then rows drawn as images). Rotation, shear, offsets and fractional

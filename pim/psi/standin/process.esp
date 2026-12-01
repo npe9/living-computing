@@ -33,7 +33,7 @@
 % `current`, made on first use.  Since step 3i it is the boot process,
 % an instance of the stand-in boot_process.esp.  create/3 makes further
 % process objects, dormant.  Since step 3j the printed activate/2 makes
-% one ready, and kl0's dispatcher (OURS, psi/README.md "Step 3j") runs it
+% one ready, and kl0's dispatcher (OURS, psi/readme/boot_route.md "Step 3j") runs it
 % when the running process suspends or ends; that needs the boot process
 % to have come under the supervisor (its own create/2 and activate/2).
 
@@ -87,7 +87,7 @@
     % printed stream:get/2 (TM-100 Fig. 3.6, PDF p15) and in the printed
     % process:create_core/3 (TM-100 Fig. 3.1, PDF p8), both of which use P
     % as a process instance; the class-predicate form matches TR-056 p25's
-    % `:world(#process,World)`; 46 pimfep methods send it (psi/README.md,
+    % `:world(#process,World)`; 46 pimfep methods send it (psi/readme/espc.md,
     % "The ESP compiler").  The body is not printed anywhere held.
     % Step 3i: when no process exists yet, the one made is the boot
     % process (INTERPOLATED: TM-100 p6, "created and activated by the

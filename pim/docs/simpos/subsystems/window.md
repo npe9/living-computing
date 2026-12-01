@@ -1394,7 +1394,7 @@ Everything in this section is INFERENCE: a plan derived from the use counts abov
 
 Keep every unimplemented selector failing loud. The 56 UNSPECIFIED selectors (Appendix A) are the first candidates.
 
-**Built 2026-11-27 for MENDELS (the window mixins step; `psi/README.md`
+**Built 2026-11-27 for MENDELS (the window mixins step; `psi/readme/mendels_link.md`
 "MENDELS").** The §1.2 base and the §1.3 mixins, labelled per method in
 their files: basic_window (inferior_window and temporary_window are it,
 with no method of their own), labeled_sash, as_input, as_superior,
@@ -1413,7 +1413,7 @@ stop). Screens: `../screens/mendels_mixins_icotext.png` (icotext's held
 kakari_super_window and command bar) and `../screens/mendels_mixins_disc.png`
 (disc's held menu inside MENDELS's held base).
 
-**Built 2026-11-27 for MENDELS (the method editor step; `psi/README.md`
+**Built 2026-11-27 for MENDELS (the method editor step; `psi/readme/mendels_link.md`
 "MENDELS").** standard_io_window as an inferior: a window given a
 superior before it is drawn makes its inferior form (`inferior_io_form`,
 a name OURS: labeled_sash, as_output, as_input, inferior_window) and
@@ -1430,7 +1430,7 @@ Screens: `../screens/mendels_inferior_titles.png`,
 zone resume/0 shows). Not built: pmacs_window as an inferior (MENDELS's
 next stop, mendel_win.esp show_all_window/1's system_window).
 
-**Built 2026-11-27 for MENDELS (the system window step; `psi/README.md`
+**Built 2026-11-27 for MENDELS (the system window step; `psi/readme/mendels_link.md`
 "MENDELS").** pmacs_window as an inferior: a pmacs_window made with
 superior(S) (TM-125 p13-14 Table 1 makes it an initiation option of
 every window) makes at create/3 its inferior form, an inferior_io_form in
@@ -1476,7 +1476,7 @@ words; e.g. under a full-screen window or the system menu's moves); then
 the size goes to SDRAM with the format change, citing TM-225 p10.
 
 **The need arrived 2026-11-28 (MENDELS, the load answer step;
-`psi/README.md`).** Past phase/2, the mendel_title process writes " end"
+`psi/readme/mendels_title.md`).** Past phase/2, the mendel_title process writes " end"
 to its title screen, a standard_io_window made with `permission(show)`
 (title.esp create_screen/1, show/1) that now lies under the base. The
 coordinator raises a covered `show` window before the write (TM-225 p11
@@ -1492,7 +1492,7 @@ title window's 4,564 words but changes the restack mechanism (lift/lay
 save and restore whole panes today).
 
 **Decided 2026-11-28 (the lead): option (b), built (MENDELS, the title
-raise step; `psi/README.md`).** A restack for a pane P (raise, HIDE,
+raise step; `psi/readme/mendels_title.md`).** A restack for a pane P (raise, HIDE,
 kill, output to a covered window) changes dots only inside P's
 rectangle, so a frame (a pane whose under is save memory's cut form,
 create_frame/8) is lifted only over the PART: P's rectangle, grown by
@@ -1513,7 +1513,7 @@ base, say) lifts it whole, as before (coordinator raised/2; the base's
 75,520 words). lift_under/6 refuses loudly an under whose box is not
 inside the part (a guard: part_of/3 grows the part by every frame's box).
 
-**The title step (MENDELS, 2026-11-28; `psi/README.md`).** After the
+**The title step (MENDELS, 2026-11-28; `psi/readme/mendels_title.md`).** After the
 RETURN, title.esp hides its top standard_io_window and kills it. hide/1
 of a top window is now stood in. TM-125 PDF p16 (PRINTED-INTERFACE)
 reads "hide the window on the superior window. The part where no other
@@ -1531,7 +1531,7 @@ path: after the hide the base is already on top. Still open:
 basic_window's, pmacs_window's and the choice windows' kills use
 take_off/2.
 
-**The Top Menu step (MENDELS, 2026-11-28; `psi/README.md`).** One left
+**The Top Menu step (MENDELS, 2026-11-28; `psi/readme/mendels_title.md`).** One left
 click on the Top Menu's `bind` (manual.j:221), on the coordinator's event
 stream. The base's shared buffer takes it (with_superior_input_buffer;
 as_menu's hit test answers the item_id), and mendel_window's held

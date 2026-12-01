@@ -309,7 +309,7 @@ class Live(unittest.TestCase):
             self.assertEqual(windev.png_bytes(sess.dev.frame), f.read())
 
     def test_live_mendels_create_winview(self):
-        # the owner's command (psi/README.md "The graphic editor's
+        # the owner's command (psi/readme/mendels_title.md "The graphic editor's
         # create"): `live --program mendels --pre
         # psi/live_sessions/mendels_create.script` through the real viewer
         # (headless): the session's events replayed before the viewer's,

@@ -51,7 +51,7 @@ in its own $or$ clause), `relative_cut_and_fail(L)` for L other than 1,
 `not`/`\\+`, `Class:m(...)` and `:Class:m(...)`, other constant macros
 (`key#`, `mouse#`, ...), floats.
 
-CODE SHAPE (OURS, shaped on the held code; see psi/README.md "The ESP
+CODE SHAPE (OURS, shaped on the held code; see psi/readme/espc.md "The ESP
 compiler" for what was measured)
 
 - Registers: a method's receiver is the last argument register (A n-1)
@@ -259,7 +259,7 @@ def alternatives(t):
     but a parenthesised disjunction in the LEFT argument, `(A ; B) ; C`,
     is a goal of the first alternative and becomes its own $or$.
     MEASURED on the held code: all seven left-nested disjunctions in the
-    census sources get the held $or$ paths and arities (psi/README.md
+    census sources get the held $or$ paths and arities (psi/readme/espc.md
     "Nested disjunctions and the cut in a `$or$`"), e.g. kappa2 stwin.esp
     `:get_number/3` (`((equal_string(N,""),!,fail ; ...) ; N = abort)`:
     held get_number/3.35#1 is c4 / call #1#1 / c0 / get abort, and #1#1
@@ -360,7 +360,7 @@ BRANCH_TESTS = {'==', '\\==', '<', '>', '=<', '>=', 'atom', 'integer', 'unbound'
 
 
 def peels_into_caller(t):
-    """True when the held compiler (MEASURED on kappa2, psi/README.md
+    """True when the held compiler (MEASURED on kappa2, psi/readme/espc.md
     "If-then-else") inlines disjunction T into its caller: T is the last
     goal of its clause and its first alternative is `C -> Then` with C a
     single test that has a test-and-branch form.  The test then branches
@@ -2359,7 +2359,7 @@ class ClassCompiler:
         self.preds[pred.key] = pred
         head = [('var', v) for v in shared]
         # `C -> T` as the last alternative: when C fails the disjunction
-        # succeeds, as if `; true` followed (MEASURED, psi/README.md
+        # succeeds, as if `; true` followed (MEASURED, psi/readme/espc.md
         # "If-then-else")
         if alts[-1][0] == 'cmp' and alts[-1][1] == '->' and len(alts[-1][2]) == 2:
             alts = alts + [['atom', 'true']]
@@ -2846,7 +2846,7 @@ def source_refusals(defs, path):
     parsed as an item of their part (a local clause outside the local
     part, a method head in it, ...) and clauses headed by a control
     construct.  Until 2026-11-25 both were dropped or compiled with no
-    complaint (README "espc fails loud on a swallowed head")."""
+    complaint (psi/readme/window_m0-m7.md "espc fails loud on a swallowed head")."""
     bad = []
     for d in defs:
         for line, why in d['unparsed']:

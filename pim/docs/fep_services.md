@@ -562,7 +562,7 @@ What a SIMPOS call *returns* is never known here: `simpos##` classes
 are not held. Such values are named by the call that produces them.
 
 **Mechanics found on the way** (MEASURED on the six PIM packages;
-for `psi/README.md` "Cell numbering" and the KL0 interpreter):
+for `psi/readme/loader.md` "Cell numbering" and the KL0 interpreter):
 
 - A hash-switch table spans `mask+1 + 2*keys + 2` cells. With that
   span all 9,815 predicates end four cells before the next entry and

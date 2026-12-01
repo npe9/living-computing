@@ -62,7 +62,7 @@ on both models (x, R02 and every memory write compared).  It is the
 case that tells the dereference set-up at 34a1 (pu.DEREF_SETUP) from a
 TGT column.
 
-Observed 2026-11-27 (ref/pu/README.md "U2"): get_atom ok (3800-3801);
+Observed 2026-11-27 (ref/pu/readme/u2.md "U2"): get_atom ok (3800-3801);
 the list-element case ok (34a0-34a2, 3494); the boot contract ok on 5
 parameters; 4 of 16 instructions executed and matched (try_me_else
 216a, switch_on_non_list on a list 3300-3301, read_variable 3 and 4,
@@ -275,7 +275,7 @@ returning; 0c0d, 0c0e, 0802, 0840, 0841, 0864, the binding [cell] :=
 nil; 09d0, the end with sw01 clear), and the cell pimm.py binds (its
 M line) is compared.  The first stop is proceed (6657), given a set-up
 form (setup.FORMS, OURS: no operand), at 216c: R1b (the goal-record
-list) never set.  proceed is left there with a reason (README "Next,
+list) never set.  proceed is left there with a reason (ref/pu/readme/u2.md "Next,
 for U2"): pimm.py's proceed writes no register or cell and is the last
 instruction (no next PC), and the routine is the goal scheduler (R1b,
 R14, R0d, R15), state neither model holds.
@@ -343,7 +343,7 @@ results (STOP at 4cc0, 10 of 16; STOP at 0802, 14 of 16).
   execute_mdr1_carried  MDR1 as left: 15 of 16
   ext_ir_off      SC2F 1 the old c16s reading: 15 of 16 (31ec's value is
                   loaded into MDR2 and not used)
-The proceed side cases (proceed_cases; eighth session; README "Next,
+The proceed side cases (proceed_cases; eighth session; ref/pu/readme/u2.md "Next,
 for U2"): proceed's routine on a ready queue built by pimm.py's own
 record() and laid out as the firmware's records (seed_proceed,
 fw_record: OURS mapping, layout INFERRED), compared with pimm.py's
@@ -746,7 +746,7 @@ def seed_execute(p):
 
 # ---------------------------------------------------------------- proceed
 # U2, eighth session: proceed (entry 216c) is the goal scheduler.  What
-# the held words do with the state (README "U2", the proceed rows; each
+# the held words do with the state (ref/pu/readme/u2.md "U2", the proceed rows; each
 # rule in pu.py):
 #   216c-216d  push the finished goal's record (MAR1 = R10, NANO_ODPF1)
 #              on R1b's list (rassy fgp): its cell 0 := {VECT0x, old R1b},
@@ -1217,7 +1217,7 @@ def declare_reuse(p, rn, lines, an0, mem0):
     return []
 
 
-# The declared difference 'indirect' (U1's, check_pu.py; README "What
+# The declared difference 'indirect' (U1's, check_pu.py; ref/pu/readme/u1.md "What
 # the held words answered" item 1): write_variable (3195-3199) puts in
 # the structure element a {REF, c} to a NEW cell c, popped from the
 # one-cell list and made UNDF, and gives x {REF, c}; pimm.py makes the

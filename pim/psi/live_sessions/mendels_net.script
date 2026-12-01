@@ -4,7 +4,7 @@
 # menu), named p1, placed at (600, 300); create again, state (row 5),
 # named s1, placed at (800, 300).  While MENDELS reads a place
 # (marker.esp read_marker/4) its marker follows the mouse: each move is
-# an event, and read_sense/2 gives way to it (psi/README.md "The marker
+# an event, and read_sense/2 gives way to it (psi/readme/mendels_drives.md "The marker
 # stop and after").  Given to `tools/simpos_live.py live --program
 # mendels --pre` the session goes on live with p1 and s1 drawn
 start mendels

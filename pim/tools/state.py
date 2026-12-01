@@ -6,7 +6,7 @@
     python3 tools/state.py --write   regenerate both files
     python3 tools/state.py --check   both files equal what the pins give, each
                                      under 40 lines, and each hand-kept item
-                                     still found in its README section
+                                     still found in its README page section
 
 Everything but the hand-kept lists (PU_OPEN, MENDELS_NEXT below) is read
 from pin constants and the committed tape by import: nothing is run.  A
@@ -15,8 +15,9 @@ first differing line; quick_checks.sh runs `--check`.
 
 The hand-kept lists say what the pins cannot (an undecoded field, the
 manual's next step).  `--check` requires each item's KEY to appear in
-the README section it was read from, so an item the README drops is
-flagged too.
+the README page section it was read from (ref/pu/readme/*.md,
+psi/readme/*.md: the READMEs' detail since the 2026-11-30 split), so
+an item the page drops is flagged too.
 """
 import json
 import os
@@ -27,10 +28,13 @@ PU_STATE = os.path.join(PIM, 'ref', 'pu', 'STATE.md')
 MENDELS_STATE = os.path.join(PIM, 'psi', 'MENDELS_STATE.md')
 MAX_LINES = 40
 
-# Hand-kept: the open undecoded fields, read from ref/pu/README.md "The
-# rassy-decoding step".  (key that must appear in that section, the line.)
-PU_README = os.path.join(PIM, 'ref', 'pu', 'README.md')
-PU_SECTION = ('## The rassy-decoding step', '## U3e', '## U3e, second step')  # an item's key in any
+# Hand-kept: the open undecoded fields, read from ref/pu/readme/rassy.md "The
+# rassy-decoding step" and ref/pu/readme/u3e.md.  (key that must appear in
+# one of those sections, the line.)  A section is (page, head).
+PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
+PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
+PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
+              (PU_U3E, '## U3e, second step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -46,15 +50,16 @@ PU_OPEN = [
      ' (e000c830..) and the descriptor writes (4c33, 4c3a) not declared against pimm.py'),
 ]
 
-# Hand-kept: where MENDELS goes next, read from psi/README.md "The graphic
-# editor's create".  (key that must appear in that section, the line.)
-PSI_README = os.path.join(PIM, 'psi', 'README.md')
-MENDELS_SECTION = "**The create step's drives"
+# Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
+# "The create step's drives" and after.  (key that must appear in that
+# section, the line.)
+MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
+                    "**The create step's drives"),)
 MENDELS_NEXT = [
     ('standard_output_file', 'next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file:'
      ' putl/putb/putc/putt; the held example*.mdl layout, its junk section now example3.mdl\'s); espc'
-     ' compiles minus/2 (blt 47, KNOWN-PLAINTEXT) and a never-bound `\\==` (psi/README.md "MENDELS\'s'
-     ' recommended gaps"); next loud stop: standard_input_file gett/4 reading the .mdl back (an'
+     ' compiles minus/2 (blt 47, KNOWN-PLAINTEXT) and a never-bound `\\==` (psi/readme/mendels_drives.md'
+     ' "MENDELS\'s recommended gaps"); next loud stop: standard_input_file gett/4 reading the .mdl back (an'
      ' operator-aware reader using the pool get_parsing_operator/2 gives)'),
     ('polls', 'drive gaps, ranked (100 seeds): standard_input_file gett/4 on the .mdl (1, seed 75: `;` not'
      ' read); the other 99 wait for input or poll for a place (GARNET now ends in bind\'s read)'),
@@ -81,8 +86,8 @@ def pu_lines():
         return 'stop %d %s' % p['stop'] if p.get('stop') else 'no stop'
     a16 = U.APPEND16_PINNED
     out = ['# ref/pu STATE (generated: python3 tools/state.py --write; do not edit)', '',
-           'Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/README.md'
-           ' "The rassy-decoding step".', '',
+           'Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/readme/rassy.md'
+           ' "The rassy-decoding step", then ref/pu/readme/u3e.md.', '',
            '## Runs (pinned)',
            '- append2 (U3): %d of %d matched, %d picks, %s' % (
                U.PINNED['matched'], U.PINNED['steps'], U.PICKS_PINNED,
@@ -144,7 +149,8 @@ def mendels_lines():
     screen = os.path.relpath(T.CREATE, PIM)
     out = ['# MENDELS STATE (generated: python3 tools/state.py --write; do not edit)', '',
            'Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story:'
-           ' psi/README.md "The graphic editor\'s create".', '',
+           ' psi/readme/mendels_title.md "The graphic editor\'s create", then'
+           ' psi/readme/mendels_drives.md.', '',
            '## Where it is',
            '- last step done: %s %s' % (where, text),
            '- the picks: %s at exchanges %s (TOP_PICKS)' % (
@@ -167,9 +173,11 @@ def mendels_lines():
     return out, [k for k, a, b in agree if a != b]
 
 
-def section(path, head):
-    if isinstance(head, tuple):
-        secs = [section(path, h) for h in head]
+def section(path, head=None):
+    """The text from HEAD to the next '## ' heading in PATH; called with a
+    tuple of (path, head) pairs, their sections joined."""
+    if isinstance(path, tuple):
+        secs = [section(p, h) for p, h in path]
         return None if None in secs else ''.join(secs)
     text = open(path, encoding='utf-8').read()
     i = text.find(head)
@@ -183,9 +191,10 @@ def check():
     bad = []
     pl = pu_lines()
     ml, disagree = mendels_lines()
-    for path, lines, readme, head, items in (
-            (PU_STATE, pl, PU_README, PU_SECTION, PU_OPEN),
-            (MENDELS_STATE, ml, PSI_README, MENDELS_SECTION, MENDELS_NEXT)):
+    for path, lines, secs, items in (
+            (PU_STATE, pl, PU_SECTION, PU_OPEN),
+            (MENDELS_STATE, ml, MENDELS_SECTION, MENDELS_NEXT)):
+        where = ' + '.join('%s %r' % (os.path.relpath(p, PIM), h) for p, h in secs)
         rel = os.path.relpath(path, PIM)
         want = '\n'.join(lines) + '\n'
         try:
@@ -201,14 +210,13 @@ def check():
                 rel, k + 1, hl[k] if k < len(hl) else None, wl[k] if k < len(wl) else None))
         if len(lines) > MAX_LINES:
             bad.append('LONG %s: %d lines (max %d)' % (rel, len(lines), MAX_LINES))
-        sec = section(readme, head)
+        sec = section(secs)
         if sec is None:
-            bad.append('README section gone: %s %r' % (os.path.relpath(readme, PIM), head))
+            bad.append('README section gone: %s' % where)
         else:
             for key, _line in items:
                 if key not in sec:
-                    bad.append('HAND-KEPT %s item %r not in %s %r' % (
-                        rel, key, os.path.relpath(readme, PIM), head))
+                    bad.append('HAND-KEPT %s item %r not in %s' % (rel, key, where))
     for k in disagree:
         bad.append('DISAGREE MENDELS pins: %s (tape vs psi/test_mendels.py)' % k)
     for b in bad:

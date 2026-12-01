@@ -1,6 +1,6 @@
 # ref/pu STATE (generated: python3 tools/state.py --write; do not edit)
 
-Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/README.md "The rassy-decoding step".
+Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/readme/rassy.md "The rassy-decoding step", then ref/pu/readme/u3e.md.
 
 ## Runs (pinned)
 - append2 (U3): 41 of 41 matched, 3 picks, no stop
