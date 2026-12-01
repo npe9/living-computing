@@ -966,9 +966,9 @@ test_held_source, test_search_character_backwards):
 | accessor_starts_at_point (reads from the buffer's point) | test_text_buffer_accessor |
 | accessor_end_always (end_of_input/1 always true) | test_text_buffer_accessor |
 | accessor_missing (no create/3) | test_expand, test_text_buffer_accessor |
-| backwards_refused (blt 5c B > E refused, as before) | test_census30_gaps, test_held_source, test_key_tree_save |
-| backwards_end_excluded (E not searched) | test_held_source |
-| backwards_lowest_first (the lowest match from the rear range) | test_held_source |
+| backwards_refused (blt 5c B > E refused, as before) | test_census30_gaps, test_held_source, test_key_tree_save, test_search_character_backwards |
+| backwards_end_excluded (E not searched) | test_held_source, test_search_character_backwards |
+| backwards_lowest_first (the lowest match from the rear range) | test_held_source, test_search_character_backwards |
 | bounds_forward_only (the old guard: B >= length or E < 0 with B > E not refused) | test_search_character_backwards |
 | get_variable_always_new (a known name gets a new variable) | test_symbolizer_get_variable |
 | putt4_names_ignored (named variables written `_`) | test_key_tree_save |

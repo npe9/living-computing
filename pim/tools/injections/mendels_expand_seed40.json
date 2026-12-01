@@ -50,7 +50,8 @@
    "expect": [
     "test_census30_gaps",
     "test_held_source",
-    "test_key_tree_save"
+    "test_key_tree_save",
+    "test_search_character_backwards"
    ]
   },
   {
@@ -59,7 +60,8 @@
    "old": "            while i >= e:\n",
    "new": "            while i > e:\n",
    "expect": [
-    "test_held_source"
+    "test_held_source",
+    "test_search_character_backwards"
    ]
   },
   {
@@ -68,7 +70,8 @@
    "old": "            while i >= e:\n                if cs[i] == k:\n                    self.x[r] = i\n                    return self.nxt(code, off, 2)\n                i -= 1\n",
    "new": "            while e <= i:\n                if cs[e] == k:\n                    self.x[r] = e\n                    return self.nxt(code, off, 2)\n                e += 1\n",
    "expect": [
-    "test_held_source"
+    "test_held_source",
+    "test_search_character_backwards"
    ]
   },
   {
