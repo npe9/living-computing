@@ -2303,6 +2303,65 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     changes of this step are comments only. The doc corrections after the
     run (the DERIVED labels, Fig 3.2.26, the slot's page time) are docs
     only.
+- **Step 3, part 1, 2026-12-01: MEASURED FIRST, then the structure, switched
+  off.** The page: Perf. Char. Vol. 1 printed pp.3-22/3-23 (PDF 40-41),
+  "I-box Instructions" item 2 (quoted in StretchCore at `iboxLevels`).
+  - The clock is 0.3 µs (`atlas_oracle.md`: residuals "in clocks of 0.3
+    µs"; Table 9's 3.0 µs loop = 10 clocks, A7), so 0.9-1.2 µs is 3-4
+    clocks.
+  - WHERE THE MODEL CHARGED IT: nowhere. No I-box instruction loaded a
+    level except an I-box store into core behind a pending level
+    (`holdStoreInLevel`), and that level retired in its one arm clock; the
+    note at `storeNeedsLevel` said the page's time "is not charged for any
+    I-box level". Every I-box instruction completed in its dispatch clock
+    and took no slot.
+  - IS IT INSIDE THE FITTED BUDGETS? No, and it cannot be, by structure.
+    The budgets (`iboxBudget`: `budgetClocks`, `branchBudget`,
+    `modifyClocks`, `xmitFirstBudget`) are I-box time (`pseq`), serial with
+    the NEXT I-box instruction. The page's time is head-side time, serial
+    with E-box action, and says nothing about the I-box. The atlas cannot
+    see it either: GENER repeats ONE instruction (`atlas_oracle.md`), so on
+    PDF 102-112 there is never an E-box level next to an I-box level, and
+    the smallest I-box budget, 6 clocks (`iboxCycles` 3, doubled), is longer
+    than the level's 3-4. So each level is processed before the next
+    dispatch and nothing waits on it. (PDF 102-112 before and after: part 2.)
+    The A6 note "no residual left to fit" is right for the same reason: the
+    I-box store columns are I-box-limited. The A8 (b) note that the SX / SV
+    / SC / SR direct cells are 2-9 clocks short "until that time exists" is
+    therefore not closed by this time: on those pages it is hidden too.
+  - So there was no time to move out of a budget, and no structure with a
+    live level can be byte-identical: a live level occupies a slot, and the
+    suite's recovery decks run I-box instructions ahead of pending levels by
+    design (int_recovery_levels case A's SX ahead of a multiply), where a
+    slot taken changes when the next level loads.
+  - THE STRUCTURE (StretchCore, `iboxLevels`, `iboxLevelClocks`,
+    `loadIboxLevel`, `rl_ilev_timer`): every I-box instruction completed
+    outside the interruption instruction loads one level at the tail (its
+    held store level, or a level with no store, kind LaIxRec / LaNoop,
+    descriptive); with the look-ahead full it does not dispatch; at the head,
+    once no level is in the E-box and the units have terminated, the level is
+    processed for `iboxLevelClocks` = 3 (CHOSEN: the page's lower figure; no
+    page splits 0.9-1.2 by level) clocks, the last its retirement, and no
+    E-box level is removed meanwhile. The old index contents stay in
+    StretchRecovery's levels (part (a)). Refactors that apply with the switch
+    either way: `lveBehindStore` and the E-box register `waitFor` scan skip a
+    level with no store; `rl_store_retire` releases a captured store only for
+    a level that has one. This milestone lands it with `iboxLevels = False`.
+  - FOUND on the way: the first build starved `rl_prepare` (the timer, more
+    urgent, conflicted with it through `ilevFrom`; the deck ran to the step
+    cap). `ilevFrom` is a ConfigReg; `bsv/check_schedule.py` passes.
+  - New deck `decks/ibox_level_time.strap` (census 896 -> 897 in
+    check_strap2_punch / check_strap2_vletable; strap2_compare `same`):
+    eight FP divides, each followed by an LVI, an E-box-limited stream.
+    Switch off: CYCLES 243, the divides removed at 51, 77, ..., 233, every
+    26 clocks. Switch on (scratch build, traced): removed every 29 clocks
+    (+3, the level between them; the look-ahead fills and the I-box waits
+    for a slot, LVI at 2054 dispatched only after the level at 2050
+    retired), CYCLES 284: +21 over the seven gaps, +20 at the end. The end:
+    with the switch off the halt (`BEW, $`, which drains the levels) is
+    taken 9 clocks after the last divide's removal, while the divide is
+    still terminating, because no level is left to wait for it; switched on,
+    the last LVI's level waits for the divide to finish (26) and takes its 3.
 - **Left, in the order of the list above (measured stop):**
   - interruptions from other sources (NEXT.md item 4);
   - the BD in the latch clocks (item 3; reached again by this deck's

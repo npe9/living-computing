@@ -3371,6 +3371,18 @@ run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word
     "w1:3328=0x0212800000000000" "w2:3329=0x0214800000000000" "w3:3330=0x0216800000000000" "w4:3331=0x0218800000000000" "w5:3332=0x021a800000000000" "w6:3333=0x021c800000000000" "w7:3334=0x021ea00000000000" \
     "x1:17=0x000065000324012d" "x2:18=0x000066000328012e" "x3:19=0x00006700032c012f" "x4:20=0x0000680003300130" "x5:21=0x0000690003340131" "x6:22=0" "x7:23=0" "x8:24=0x00006c0003400134" "x9:25=0x00006d0003440135"
 
+# >>> AN I-BOX INSTRUCTION'S LOOK-AHEAD LEVEL TAKES E-BOX TIME, 2026-12-01
+# (fidelity_plan.md A9 step 3). <<<  Perf. Char. Vol. 1 printed pp.3-22/3-23
+# (PDF 40-41), I-box Instructions item 2: "It takes 0.9 to 1.2 us to process
+# an LA level corresponding to I-box instructions. This time cannot be
+# overlapped by concurrent E-box action."  Eight FP divides, each followed by
+# an LVI: an E-box-limited stream, so each LVI's level sits between two
+# divides at the head.  CYCLES is MODEL behaviour; X1, X8 and PC are the
+# program's.  With StretchCore's `iboxLevels` False (A9 step 2, the
+# structure switched off) CYCLES is 243.
+run "I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1 pp.3-22/3-23; MODEL)" ./run_program.sh ../decks/ibox_level_time.strap StretchIboxLevelTimeTb \
+    "PC=2065" "CYCLES=243+-0" "X1:17=0x200000000000" "X8:24=0x1000000000000"
+
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
 # (Reference Manual printed p.21, PDF 24, in the ink).  Decoded and

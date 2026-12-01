@@ -1045,6 +1045,36 @@ module mkStretchCore(StretchCore);
   // AN I-BOX STORE'S STORE LEVEL: the switch and the word (the note at
   // storeNeedsLevel, below).
   Bool deferIboxStores = True;
+  // >>> EVERY I-BOX INSTRUCTION LOADS A LOOK-AHEAD LEVEL, AND THE LEVEL
+  // TAKES E-BOX TIME (fidelity_plan.md A9 step 3, 2026-12-01). <<<
+  // Perf. Char. Vol. 1 printed pp.3-22/3-23 (PDF 40-41), "I-box
+  // Instructions" item 2: "Each I-box instruction results in one (sometimes
+  // more) level of LA being loaded.  This is done to enable the convenient
+  // up-dating of certain indicators and to allow interruption action (if
+  // needed) to take place in step with other interruptions.  The loaded
+  // level may be an index recovery level containing the old contents of an
+  // index register ...  It takes 0.9 to 1.2 us to process an LA level
+  // corresponding to I-box instructions.  This time cannot be overlapped by
+  // concurrent E-box action."  Item 1: "Some I-box instructions require the
+  // emptying of the LA" (iboxHazard's drain now waits for these levels too).
+  // THE MODEL.  An I-box instruction completed outside the interruption
+  // instruction (intPC) loads ONE level at the tail when it completes
+  // (loadIboxLevel): its held store level if it has one (holdStoreInLevel),
+  // otherwise a level holding no store, kind LaIxRec or LaNoop (Table A-2's
+  // names; descriptive, iboxLevelKind).  The old index contents stay in
+  // StretchRecovery's levels (A9 (a)); the slot carries the occupancy and the
+  // time only.  No slot, no dispatch: an I-box instruction waits while the
+  // look-ahead is full.  At the head, once the E-box has finished every
+  // older level (no LA-owned instruction in the E-box, units terminated), the
+  // level is processed for `iboxLevelClocks` clocks, the last of them its
+  // retirement (rl_store_retire), and no E-box level is removed meanwhile.
+  // 3 clocks = 0.9 us, the page's lower figure: CHOSEN.  No page splits the
+  // 0.9-1.2 us by level kind; R23-9732 Fig 3.2.19 (PDF 111) draws the I-box
+  // levels' transfer-indicator timer phases (E.M-bar, E.M, M) without a
+  // duration (docs/ibox_la_spec.md, the Fig 3.2.19 table).
+  // `iboxLevels` is the switch (False: the levels as before A9 step 3).
+  Bool iboxLevels = False;
+  Bit#(32) iboxLevelClocks = 3;
   // The word an I-box store writes, as indexed now, any word; Invalid for
   // every other instruction (iboxStoreWord below drops words 0-31).
   function Maybe#(WordAddr) iboxStoreAddr(DecodedInstr d);
@@ -1121,7 +1151,7 @@ module mkStretchCore(StretchCore);
   function Bool lveBehindStore(DecodedInstr d, Vector#(4, LaLevel) nl);
     Bool st_ = False;
     for (Integer k = 0; k < 4; k = k + 1)
-      if (nl[k].valid && nl[k].ibox) st_ = True;
+      if (nl[k].valid && nl[k].ibox && isValid(nl[k].storeAddr)) st_ = True;   // a store level, not an I-box level (iboxLevels)
     Bool lve = False;
     if (d matches tagged DirIndex .x &&& x.code == dixop_LVE) lve = True;
     return lve && st_;
@@ -1137,6 +1167,7 @@ module mkStretchCore(StretchCore);
       if (!isEboxClass(di) && !branchLevel)
         r = !iboxHazard(st, guessPending, di, prepNl)
             && !(deferIboxStores && isValid(iboxStoreWord(di)) && la.count() == 4)
+            && !(iboxLevels && la.count() == 4)   // its level needs a slot (A9 step 3)
             && !lveBehindStore(di, prepNl);
     end
     return r;
@@ -1255,8 +1286,9 @@ module mkStretchCore(StretchCore);
   // when it reaches the head, outside the window, as the E-box removal
   // waits.  No E-box time, and no I-box time beyond the arm clock: the
   // "0.9 to 1.2 us to process an LA level corresponding to I-box
-  // instructions" (printed p.3-22, PDF 40) is not charged for any I-box
-  // level in this model, and is not started here.  NOT HELD: a store into
+  // instructions" (printed p.3-22, PDF 40) was not charged for any I-box
+  // level until A9 step 3; it is now `iboxLevelClocks` at the head
+  // (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
   // level by iboxHazard, the index words 16-31 are given back by the
   // recovery levels, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled
@@ -1274,10 +1306,44 @@ module mkStretchCore(StretchCore);
                       storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
       st.captureStore(la.tail(), w);
     endaction;
+  // THE I-BOX LEVEL WITH NO STORE (iboxLevels, the note at deferIboxStores).
+  // Its kind is descriptive only (LaLevel's note): IX Rec. for an
+  // instruction that can change an index word, NOOP (indicator transfer
+  // only) otherwise.  Table A-2 (printed A-10..A-12, PDF 69-71) is not
+  // transcribed row by row here: the split is by instruction class.
+  function LaKind iboxLevelKind(DecodedInstr d);
+    LaKind k = LaNoop;
+    case (d) matches
+      tagged DirIndex .x:   k = (x.code == dixop_SX || x.code == dixop_SV || x.code == dixop_SC
+                                 || x.code == dixop_SR || x.code == dixop_SVA) ? LaNoop : LaIxRec;
+      tagged ImmIndex .x:   k = LaIxRec;
+      tagged CountBranch .x: k = LaIxRec;
+      tagged Sic .x:        k = LaIxRec;
+      default:              k = LaNoop;
+    endcase
+    // a store into an index word changes an index register
+    if (iboxStoreAddr(d) matches tagged Valid .a &&& a >= 16 &&& a <= 31) k = LaIxRec;
+    return k;
+  endfunction
+  function Action loadIboxLevel(HWordAddr pc, InstrLen len, DecodedInstr d) =
+    action
+      la.load(LaLevel{valid: True, kind: iboxLevelKind(d), ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
+                      data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                      branch: False, target: 0, storeAddr: tagged Invalid,
+                      storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
+    endaction;
+  // The clock the head I-box level began its processing (rl_ilev_timer).
+  // A ConfigReg: rl_prepare reads it (armStoreRetire is in armPrepare) and
+  // the timer, which reads registers rl_prepare writes, writes it; a plain
+  // Reg made the two conflict and the timer starved rl_prepare.
+  Reg#(Maybe#(Bit#(32))) ilevFrom <- mkConfigReg(tagged Invalid);
+  Bool ilevDone = !iboxLevels
+                  || (isValid(ilevFrom) && clk - validValue(ilevFrom) + 1 >= iboxLevelClocks);
   Bool headStore = la.count() != 0 && la.headLevel().ibox;
   Bool armStoreRetire = !armRecover && !busyXfer && !ixs.pending
                         && !resumeReady && headStore && !intWin && !intRecWanted
-                        && st.writeReady();
+                        && (st.writeReady() || !isValid(la.headLevel().storeAddr))
+                        && ilevDone;
   Bool armIntRecover = intRecWanted && !armRecover && !busyXfer && !ixs.pending
                        && !ebox.busy();
   Bool armRemove   = armRemoveBase && !intWin && !intRecWanted;
@@ -1299,6 +1365,20 @@ module mkStretchCore(StretchCore);
   endrule
   rule rl_term_hold (!eArmPrev);
     ebox.holdTerm();
+  endrule
+
+  // THE I-BOX LEVEL'S PROCESSING AT THE HEAD (iboxLevels, the note at
+  // deferIboxStores): it starts when the level is the head and the E-box has
+  // finished every older level, and cannot overlap E-box action.  Writes only
+  // ilevFrom; never in rl_store_retire's clock, which clears it.
+  rule rl_ilev_timer (running && iboxLevels && !armStoreRetire);
+    Bool headI = la.count() != 0 && la.headLevel().ibox;
+    if (!headI) begin
+      if (isValid(ilevFrom)) ilevFrom <= tagged Invalid;
+    end
+    else if (!isValid(ilevFrom) && !ebox.busyFor(OwnerLA) && ebox.unitsTerminated()
+             && !intWin && !intRecWanted && !armRecover)
+      ilevFrom <= tagged Valid clk;
   endrule
 
   rule rl_clock (running);
@@ -1479,8 +1559,9 @@ module mkStretchCore(StretchCore);
   // clocks after a level completed, nor with a recovery owed: the level
   // ahead of it may yet be the one an interruption belongs to.
   rule rl_store_retire (running && armStoreRetire);
-    st.releaseCaptured(la.head());
+    if (isValid(la.headLevel().storeAddr)) st.releaseCaptured(la.head());   // a no-op / IX Rec. level holds no store
     la.retireHead();
+    if (iboxLevels) ilevFrom <= tagged Invalid;
     eArm.send;
     pseq.runOn;
     haltedReg <= False;
@@ -2143,9 +2224,18 @@ module mkStretchCore(StretchCore);
         commitNext(pc, len, o);
         // An I-box store that read its word first (SV, SC, SR, SVA, SIC)
         // completes here: held in a store level, or counted as made.
-        if (iboxStoreWord(di) matches tagged Valid .w) begin
-          if (storeNeedsLevel) holdStoreInLevel(pc, len, di, w);
-          else storeSeq <= storeSeq + 1;
+        if (iboxStoreWord(di) matches tagged Valid .w &&& storeNeedsLevel)
+          holdStoreInLevel(pc, len, di, w);
+        else begin
+          if (isValid(iboxStoreWord(di))) storeSeq <= storeSeq + 1;
+          // ITS LEVEL (iboxLevels), as at a dispatch that completes.  The
+          // slot was free at the dispatch, and nothing is loaded while the
+          // read is out (rl_prepare waits on busyFor(OwnerIbox)).
+          if (iboxLevels && !isValid(intPC)) begin
+            if (la.count() == 4)
+              $display("FAIL StretchCore: an I-box level at %0d finds the look-ahead full", pc);
+            else loadIboxLevel(pc, len, di);
+          end
         end
         Bool taken = branchTaken(pc, len, o);
         Bit#(32) elapsed = clk - startClk;
@@ -2545,7 +2635,10 @@ module mkStretchCore(StretchCore);
             Bool wfound = False;
             for (Integer i = 0; i < 4; i = i + 1) begin
               Bit#(2) pos = la.tail() - 1 - fromInteger(i);
+              // (An I-box level with no store (iboxLevels) is not waited
+              // for: the I-box instruction did its work at its dispatch.)
               Bool hz = nl[pos].valid
+                        && !(nl[pos].ibox && !isValid(nl[pos].storeAddr))
                         && (levelStores(nl[pos], a)
                             || eboxRegister(a)
                             // and the second word of a crossing field
@@ -2617,6 +2710,7 @@ module mkStretchCore(StretchCore);
       if ((!ebox.busyFor(OwnerLA) || yieldToPrepare || besideHold)
           && !iboxHazard(st, guessPending, di, nl)
           && !(isValid(sw) && storeNeedsLevel && la.count() == 4)
+          && !(iboxLevels && !isValid(intPC) && la.count() == 4)   // LA full stalls the I-box (A9 step 3)
           && !lveBehindStore(di, nl)) begin
         match {.completed, .d1} <- startExecute(pc, len, di,
                               isValid(intPC) ? tagged Valid pcReg : tagged Invalid);
@@ -2630,8 +2724,13 @@ module mkStretchCore(StretchCore);
           // completes (rl_exec_resume).
           if (completed &&& sw matches tagged Valid .w &&& storeNeedsLevel)
             holdStoreInLevel(pc, len, di, w);
-          else if (isIboxStore(di) && (completed || !isValid(sw)) && !storeGivenBack(di))
-            storeSeq <= storeSeq + 1;
+          else begin
+            if (isIboxStore(di) && (completed || !isValid(sw)) && !storeGivenBack(di))
+              storeSeq <= storeSeq + 1;
+            // ITS LEVEL (iboxLevels): loaded at completion; one that reads
+            // first loads it in rl_exec_resume.
+            if (completed && iboxLevels && !isValid(intPC)) loadIboxLevel(pc, len, di);
+          end
           pseq.discard;
         end
       end
