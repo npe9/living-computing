@@ -789,6 +789,152 @@ end.'''
         self.assertEqual(ws, [0x47000400, 0x47000000])
 
 
+class UnaryMinus(unittest.TestCase):
+    """`-X` on a non-constant (MENDELS's expand_mdl step, 2026-11-30;
+    psi/readme/mendels_drives.md "expand_mdl/1 and unary minus"): the
+    macro `-X` has the generating predicate minus(X, Y) and the expanded
+    pattern Y (TM-388 §3.7.2 (2) table, p.69, PRINTED), so it is blt 47
+    X R 00.  The witness KNOWN-PLAINTEXT: kappa2 ROEDIT.ESP:92-94, clause
+    2 of kappa##kappaRDO_edit get_substring/4, held @97-@a0.  The register
+    for R (X's own at its last use, else a fresh one, no copy first) is
+    fitted to those two cells (OURS beyond them).  Before, espc refused
+    it ('arithmetic -X', 7 kappa2 refusals).
+
+    Injections, OBSERVED 2026-11-30 (tools/inject_run.py
+    tools/injections/mendels_expand_mdl.json): see
+    psi/readme/mendels_drives.md "expand_mdl/1 and unary minus"."""
+    T = '''class t has
+:neg(C,X,Y) :- Y = -X;
+:neg2(C,X,Y) :- p(-X, X, Y);
+:negs(C,X,Y) :- Y = -(X * 2);
+local
+get_substring(Length,String,Normalized_offset,Substring) :-
+    new_string(Substring,-Length,16),
+    get_substring_minus(-Length,0,Normalized_offset - 1,String,Substring);
+get_substring_minus(_,_,_,_,_);
+p(A, B, {A, B});
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def call(self, sel, *xs):
+        return K.call_class_method(self.m, 'user##t', sel, list(xs))
+
+    def test_compiled(self):
+        self.assertEqual(self.t.refusals, [])
+
+    def test_witness_cells(self):
+        # the held clause, @97-@a0: 47000400 a7050010 1c040405 23040300
+        # 47000000 46020102 a3040300 a3030100 a7010000 61......; espc
+        # matches every cell but new_string's (`1c 05 04 05`: its S = T
+        # form, psi/espc.py Body.builtin, an older open choice)
+        (p,) = [p for p in self.t.preds() if p is not None and p.name == 'get_substring']
+        ws = [c[3] for c in p.cells]
+        self.assertEqual(ws[0], 0x47000400)
+        self.assertEqual(ws[1], 0xa7050010)
+        self.assertEqual(ws[3:9], [0x23050300, 0x47000000, 0x46020102,
+                                   0xa3040300, 0xa3030100, 0xa7010000])
+
+    def test_values(self):
+        (sol,) = self.call('neg', 7, K.Var())
+        self.assertEqual(K.deref(sol[1]), -7)
+        (sol,) = self.call('neg', -3, K.Var())
+        self.assertEqual(K.deref(sol[1]), 3)
+        (sol,) = self.call('neg', K.Flt.of(2.5), K.Var())
+        self.assertEqual(K.deref(sol[1]).bits, K.Flt.of(-2.5).bits)
+        (sol,) = self.call('neg2', 5, K.Var())
+        self.assertEqual(repr(K.deref(sol[1])), repr(K.Vec([-5, 5])))
+        (sol,) = self.call('negs', 4, K.Var())
+        self.assertEqual(K.deref(sol[1]), -8)
+
+
+class BackQuote(unittest.TestCase):
+    """The back-quote (MENDELS's expand_mdl step, 2026-11-30;
+    psi/readme/mendels_drives.md "expand_mdl/1 and unary minus").
+    TM-388 §3.7.2 (5) p.71, PRINTED: `(term) suppresses only the
+    top-level macro of the term (the deeper ones are expanded); ``(term)
+    suppresses every macro in it.  So `(Name/_) is the structure
+    '/'(Name, _), not a division whose operand is void: espc refused
+    MENDELS's held expand_mdl.esp:291-296 mk_pipe_meth/5 with "cannot put
+    a void".  The reader gives `` as two nested back-quotes, read as one
+    (OURS).  Before, espc made `(T) the structure {'`', T}.
+
+    Injections, OBSERVED 2026-11-30: see the readme section above."""
+    T = '''class t has
+:mk(C,N,T,N2,Z,L) :- mk_pipe_meth(N,T,N2,Z,L);
+:sq(C,A,B,X) :- X = `(A+B);
+:sq_deep(C,A,X) :- same(`(f(A+1)), X);
+:dq(C,A,X) :- X = ``(f(A+1));
+:dq2(C,A,B,X) :- X = ``((A/B));
+:hd(C,`(A/B),A,B);
+local
+same(X, X);
+mk_pipe_meth(N, [], N, [], []);
+mk_pipe_meth(N, [`(Name/_)|T], N2, [method(Name, [pipe(N)])|Z],
+                                [{Name, N}|L]) :-
+        !,
+        mk_pipe_meth(N+1, T, N2, Z, L),
+        !;
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def call(self, sel, *xs):
+        return K.call_class_method(self.m, 'user##t', sel, list(xs))
+
+    def s(self, *xs):
+        return K.Vec([K.Atom(x) if isinstance(x, str) else x for x in xs])
+
+    def test_compiled(self):
+        self.assertEqual(self.t.refusals, [])
+
+    def test_mk_pipe_meth(self):
+        a, b = K.Atom('a'), K.Atom('b')
+        ports = K.Cons(self.s('/', 'a', 'x'), K.Cons(self.s('/', 'b', 'y'), K.NIL))
+        (sol,) = self.call('mk', 3, ports, K.Var(), K.Var(), K.Var())
+        n2, z, ll = (K.deref(x) for x in sol[2:5])
+        self.assertEqual(n2, 5)
+        meth = lambda nm, n: self.s('method', nm, K.Cons(self.s('pipe', n), K.NIL))
+        self.assertEqual(repr(z), repr(K.Cons(meth(a, 3), K.Cons(meth(b, 4), K.NIL))))
+        self.assertEqual(repr(ll), repr(K.Cons(K.Vec([a, 3]), K.Cons(K.Vec([b, 4]), K.NIL))))
+        # a port that is not Name/_ does not match
+        self.assertEqual(self.call('mk', 0, K.Cons(self.s('-', 'a', 'x'), K.NIL),
+                                   K.Var(), K.Var(), K.Var()), [])
+
+    def test_top_level_only(self):
+        (sol,) = self.call('sq', 1, 2, K.Var())
+        self.assertEqual(repr(K.deref(sol[2])), repr(self.s('+', 1, 2)))
+        # the deeper macro is expanded: f(A+1) with A+1 computed
+        (sol,) = self.call('sq_deep', 1, K.Var())
+        self.assertEqual(repr(K.deref(sol[1])), repr(self.s('f', 2)))
+
+    def test_double(self):
+        (sol,) = self.call('dq', 1, K.Var())
+        self.assertEqual(repr(K.deref(sol[1])), repr(self.s('f', self.s('+', 1, 1))))
+        (sol,) = self.call('dq2', 6, 3, K.Var())
+        self.assertEqual(repr(K.deref(sol[2])), repr(self.s('/', 6, 3)))
+
+    def test_head(self):
+        (sol,) = self.call('hd', self.s('/', 'p', 'q'), K.Var(), K.Var())
+        self.assertEqual((repr(K.deref(sol[1])), repr(K.deref(sol[2]))), ("p", "q"))
+
+    def test_mendels_expand_mdl(self):
+        # the held chain compiles: expand_mdl/1 -> sub_obj/9 -> subObj/10
+        # -> mk_pipe_meth/5 (expand_mdl.esp:291-296); MENDELS's package
+        # refusals 123 -> 92 (expand_mdl.esp's chain and the
+        # mdl_check classes' ``((OrNm/or)) heads)
+        import mendels
+        _ts, r = mendels.compile_package()
+        self.assertEqual([x for x in r['refused'] if x[0] == 'mendel##expand_mdl'], [])
+        self.assertEqual(len(r['refused']), 92)
+
+
 class RegisterCache(unittest.TestCase):
     """espc's register cache after a register is overwritten (2026-11-25).
     A free register may still be recorded as holding a cached copy of a
@@ -1455,7 +1601,32 @@ end.'''
         # search_ch_loop/6 compiles now), 2 more rows under an inlined ->.
         # No exact row lost; utter 685 -> 718 compared, 139 -> 144 exact
         # (the floats: tour##tt_* five)
-        self.assertEqual((c['pred compared'], c['pred exact']), (15443, 1797))
+        # MENDELS's expand_mdl step (2026-11-30; row by row, each change
+        # alone against the one before): the back-quote as TM-388 p.71
+        # (`(T) suppresses T's top-level macro, ``(T) all of them):
+        # 15,443 compared, 1,797 exact; 25 rows closer to the held cells
+        # (pb_make_search_condition and_loop/4's $or$s 9 other ->
+        # registers, 5 other -> moves and environment; the
+        # kappaSDT/kappaSDT_process search_*_table/7 $or$s with
+        # ``(... = ...) 3 other -> moves and environment, 3 other ->
+        # clause order; kappa_update_tool goal/5 and four
+        # pb_kappa_command_manager rows other -> moves and environment).
+        # `-X` on a non-constant as blt 47 (TM-388 p.69; 'arithmetic -X'
+        # refusals 7 -> 0): 15,452 compared, 1,797 exact (cut_extent/4,
+        # delete_table/3 refused -> other; search_before/9 -> indexing
+        # and other, its four $or$s compared, other; page_up/5 and its
+        # $or$ -> moves and environment); move_string_elements/4
+        # refusals 20 -> 22 (predicates that get further).  No exact row
+        # lost; paragraph and utter unchanged.  The back-quote in a
+        # with_macro class (MacroBank.expand: ``(T) left alone, `(T)
+        # expanded below its functor, p.71; before, every such predicate
+        # was refused, 'macro rule' 40 -> 0): 15,555 compared, 1,798 exact
+        # (kp_kappa_pool make_condition_from_key/2, KP_POOLDSK.ESP:284-285
+        # `Condition = ``(key = Key_string)`, refused -> exact: the held
+        # cells build the structure {=, key, Key_string}, KNOWN-PLAINTEXT
+        # for ``); 33 refused rows and 70 $or$s of a refused predicate now
+        # compared; no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (15555, 1798))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1503,13 +1674,16 @@ end.'''
         self.assertIn(('kappa##kappaMDM_parse', 'check_daisuu_operator/1 11'), exact)
         self.assertIn(('kappa##kappaFLM_file', 'illegal_check/2 11'), exact)
         self.assertIn(('kappa##pb_pool_object', 'get_all_sheet_name/2 11'), exact)
+        self.assertIn(('kappa##kp_kappa_pool', 'make_condition_from_key/2 11'), exact)
         self.assertEqual([c['%s agree' % a] for a in ('natures', 'slots', 'methods', 'locals')],
                          [738, 738, 736, 736])
         # internal: 2 before step 3c (the PCM add_to_ele_by_search/10
         # pair); with substring/4 two IXM pic_up_log_data clauses reach the
         # same `temporary ... lost its register` (it is there with the
         # step 3c register fixes reverted too, so not theirs)
-        self.assertEqual((r['refusals']['macro rule'], r['refusals']['internal']), (40, 4))
+        # 'macro rule' 40 -> 0 with the back-quote read as TM-388 p.71
+        # (every one was a back-quoted term), MENDELS's expand_mdl step
+        self.assertEqual((r['refusals'].get('macro rule'), r['refusals']['internal']), (None, 4))
         self.assertNotIn('with_macro', r['refusals'])
 
 

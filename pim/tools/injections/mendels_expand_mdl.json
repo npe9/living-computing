@@ -1,0 +1,103 @@
+{
+ "about": "psi/readme/mendels_drives.md \"expand_mdl/1 and unary minus\" (2026-11-30): the back-quote as TM-388 p.71 (`(T) suppresses T's top-level macro, ``(T) every macro), and `-X` on a non-constant as blt 47 (TM-388 p.69; KNOWN-PLAINTEXT kappa2 ROEDIT.ESP:93-94); the back-quote in a with_macro class too (MacroBank.expand); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_espc.py::UnaryMinus,BackQuote,MendelsMinus,test_kappa2",
+  "psi/test_mendels_drive.py::test_mdl,test_seeds,test_garnet",
+  "psi/test_mendels.py::test_package",
+  "psi/test_esp_census.py::test_mendels_anchor"
+ ],
+ "injections": [
+  {
+   "name": "backquote_kept_as_structure",
+   "file": "psi/espc.py",
+   "old": "        if f in ('`', '``') and len(args) == 1:\n",
+   "new": "        if False:\n",
+   "expect": [
+    "test_compiled",
+    "test_double",
+    "test_head",
+    "test_kappa2",
+    "test_mdl",
+    "test_mendels_anchor",
+    "test_mendels_expand_mdl",
+    "test_mk_pipe_meth",
+    "test_package",
+    "test_top_level_only"
+   ]
+  },
+  {
+   "name": "double_backquote_read_as_two",
+   "file": "psi/espc.py",
+   "old": "            if f == '`' and a[0] == 'cmp' and a[1] == '`' and len(a[2]) == 1:\n",
+   "new": "            if False:\n",
+   "expect": [
+    "test_compiled",
+    "test_double",
+    "test_kappa2",
+    "test_mendels_anchor",
+    "test_mendels_expand_mdl",
+    "test_package"
+   ]
+  },
+  {
+   "name": "double_backquote_shallow",
+   "file": "psi/espc.py",
+   "old": "    sub = (lambda x: quoted(x, unit, True)) if deep else (lambda x: classify(x, unit))\n",
+   "new": "    sub = lambda x: classify(x, unit)\n",
+   "expect": [
+    "test_compiled",
+    "test_double"
+   ]
+  },
+  {
+   "name": "single_backquote_deep",
+   "file": "psi/espc.py",
+   "old": "            return quoted(a, unit, f == '``')\n",
+   "new": "            return quoted(a, unit, True)\n",
+   "expect": [
+    "test_top_level_only"
+   ]
+  },
+  {
+   "name": "bank_backquote_refused",
+   "file": "psi/espc.py",
+   "old": "        if k == 'cmp' and t[1] in ('`', '``') and len(t[2]) == 1:\n",
+   "new": "        if k == 'cmp' and t[1] in ('`', '``') and len(t[2]) == 1:\n            raise CompileRefusal('macro rule', 'back-quoted term (expansion suppressed)')\n",
+   "expect": [
+    "test_kappa2"
+   ]
+  },
+  {
+   "name": "unary_minus_refused",
+   "file": "psi/espc.py",
+   "old": "            return ('arith', 'neg', v, ('int', 0))\n",
+   "new": "            raise CompileRefusal('arithmetic -X', 'unary minus on a non-constant (no witnessed opcode)')\n",
+   "expect": [
+    "test_compiled",
+    "test_kappa2",
+    "test_values",
+    "test_witness_cells"
+   ]
+  },
+  {
+   "name": "unary_minus_copies_first",
+   "file": "psi/espc.py",
+   "old": "        if op == 'neg':\n            return self.negate(x, prefer, avoid)\n",
+   "new": "        if op == 'neg':\n            r = self.dest(x, prefer, avoid)\n            self.asm.blt(0x47, r, r, 0)\n            return r\n",
+   "expect": [
+    "test_witness_cells"
+   ]
+  },
+  {
+   "name": "unary_minus_never_in_place",
+   "file": "psi/espc.py",
+   "old": "            if R.free(r) and (prefer is None or r == prefer or not R.free(prefer)):\n                out = r\n            else:\n                out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)\n        elif x[0] == 'var':\n            r = self.to_reg(x)\n            if R.holder.get(r) == ('perm', x[1]):\n                out = r      # a cached copy of Y: take it over, as dest()",
+   "new": "            R.set(r, ('val', 'neg-in'))\n            out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)\n            R.drop(r)\n        elif x[0] == 'var':\n            r = self.to_reg(x)\n            if R.holder.get(r) == ('perm', x[1]):\n                out = r      # a cached copy of Y: take it over, as dest()",
+   "expect": [
+    "setUpClass",
+    "test_kappa2",
+    "test_minus_held"
+   ]
+  }
+ ]
+}

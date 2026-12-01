@@ -32,7 +32,9 @@ inherits its `nature` banks' rules; its own are tried first
 held; its standard macros are the compiler's own. Not modelled, and
 refused by name as `macro rule` for the predicate that meets one: a
 rule with a `when`/`where`/`with`/`by`/`:-` tail (15 in kappa2's
-banks), `==>` (one), and a backquote. Measured over kappa2's banks:
+banks), and `==>` (one); a backquote was refused too until MENDELS's
+expand_mdl step (2026-11-30), which reads it as TM-388 p.71 (see
+psi/readme/mendels_drives.md "expand_mdl/1 and unary minus"). Measured over kappa2's banks:
 about 3,811 rules, nearly all `@name => constant`. A bank whose source
 is not held refuses the class as `with_macro` (utter: `cil_macro`,
 `travel_fts_macro`, 10 classes). The structural witness: of kappa2's

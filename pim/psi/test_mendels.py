@@ -916,8 +916,10 @@ class Compile(unittest.TestCase):
         # the archive's ESP half, its 108 .esp/.es files, as one package
         # (install.e Step 5-6): 17
         # items the parser drops (mdl_ckpred, mdl_cksyn, mendelmain :476
-        # `****`, obj_editor, tsl_input), no class refused whole, 123
-        # predicates refused (136 before minus/2 as blt 47, MENDELS's
+        # `****`, obj_editor, tsl_input), no class refused whole, 92
+        # predicates refused (123 before the back-quote, TM-388 p.71,
+        # MENDELS's expand_mdl step, 2026-11-30: `(Name/_) -> 101, ``(T)
+        # read as one `` -> 92; 136 before minus/2 as blt 47, MENDELS's
         # recommended gaps, 2026-11-30; 193 before MENDELS's next gaps, 2026-11-30:
         # divide_with_remainder/4 -> 189, a float in a head -> 141, `==`
         # on a never-bound variable -> 136; 209 before espc's slot inside a structure
@@ -934,7 +936,7 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         self.assertEqual(len(rep['dropped']), 17)
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(len(rep['refused']), 123)
+        self.assertEqual(len(rep['refused']), 92)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):
