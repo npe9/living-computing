@@ -554,3 +554,118 @@ A[field] from the IR, stop bits 29 / 26 / 22): lockstep `ipl` (18888, 0,
 None, 730), was (18850, 0, None, 725), every word matched; sweep
 unchanged (21142, 2413, '7fff', 45461: the 51 words read the new
 registers in both); coverage 747 -> 771 (both sides).
+
+## U3e, tenth step: the merger record, and on to switch_on_non_list (2026-12-01)
+
+**Pinned: 176 of 1,173 matched, 1,792 held words, FAIL in instruction 176**
+(`switch_on_non_list 0`: 1 difference; `IPL_FAIL` by count and digest).
+Was 167 / 1,753, FAIL in 167 (`merge 3, 3`: 20 differences, the merger).
+
+**The merger record, from sources (not VPIM).** The firmware's record at
+`merge` (3e54-3e7x) is R = {output, {GOAL, n}, {FPREC, R13}, {MOD, m},
+{INTo, pc - m}}, five cells off (10 : 5), and the input cell off R19 holds
+{MGHOK, R}. The order output-then-count is TR-466's (Inamura et al.,
+Multi-PSI/V2; Fig. 2 "Representation of merger process", printed p. 4,
+`docs/nonlocal/lit/trtm/tr0466.pdf` PDF p. 5: MHV -> MR {pointer to the
+output VAR; N}, page image read) and PDSS's (`pdss.tar.Z`
+`emulator/cell.h` 138-146 `merger_record` {output, count, priority, parent,
+pcode, input, next}; `emulator/blt_system.c` 242-259 `blt_b_merge`: count
+= 1, parent, pcode = current_predicate, `number_of_children++` at 258), not
+VPIM's / TM-1044's (`str_merger_record.psl.c` 73-84, TM-1044 s7:899-927:
+the count first, GOAL black). The PIM/m firmware keeps no priority,
+processor or attribute word (five cells, not eight). TR-466 is Multi-PSI/V2's
+and PDSS is ICOT's emulator: for PIM/m they corroborate by lineage; the
+firmware's own writes are the authority. PDSS's `pcode` is a predicate and
+it makes the output variable itself, so it backs the order and the child
+count, not words 3-4.
+
+| word | firmware | label | source | checked against |
+|---|---|---|---|---|
+| input cell | {MGHOK (28), R} | HELD-SOURCE (tag name) | PIMOS `src/debugger/inspector/tagtbl.kl1:56`; TM-1044 s7:928-932 (MHV cell) | the guard of `pair_merger` |
+| 0 | A[x], the output ({REFo, f2000006}) | the firmware's write; order PRINTED for Multi-PSI/V2 (TR-466 Fig. 2) and HELD-SOURCE for PDSS (`output`), lineage corroboration for PIM/m | as above | pimm.py's rec + 0 (paired, generic compare) |
+| 1 | {GOAL (3c), 1}, the input count | the firmware's write; PRINTED for Multi-PSI/V2 (N), HELD-SOURCE for PDSS (`count = 1`); the tag GOAL as the goal record's word 0 (u3_goals GOAL; TM-1044 s12: GOAL in a merger record's first slot, black there) | | pimm.py's rec + 1 {INT, 1}, the value |
+| 2 | {FPREC, R13}, the foster parent | HELD-SOURCE (PDSS `parent`), TM-1044 s7:907-908 | | R13 after the instruction |
+| 3 | {MOD, e00031f4} | value checked; ROLE INFERENCE: the {Mod, Offs} pair of PIMOS's merger exceptions' Info vector (HELD-SOURCE for the Info vector, not the record: `kernel/builtin/excpt_tbl.kl1:54,63`, illegal_merger_input {Pe,Mod,Offs,..}, merger_deadlock {Pe,Type,Mod,Offs,..}), whose get_builtin_name (excpt_tbl.kl1:497-503, read) takes module_element(Mod, Offset - 1) for a module address < 0 | | pimm.py's module walk (builtin_exception's, `u3_goals.code_module`) |
+| 4 | {INTo, 3f} = pc - m, the merge instruction's offset | value checked; role INFERENCE as word 3 (module_element(Mod, Offs - 1) is then the merge instruction itself) | | e0003233 - e00031f4 = 3f |
+| R16 | + 1 | INFERENCE, with HELD-SOURCE support (PDSS `number_of_children++`; TM-1044 s11 counts a merger record among its foster parent's children) | | `r16_check` at merge (MERGERS_IN_R16) |
+
+Every firmware-only word is compared with an independent value, so pu.py's
+reads of 3e5f-3e7x (SC2F 4-7, the ninth step's rule; R13; the module walk
+3e54-3e59) are confirmed by value. **x against y**: the six merge sites in
+the IPL image are 5425 (`f0000700`: x and y differ), 5427, 5429, 12851,
+14773, 17393 (x = y); only 12851 runs in pimm.py's 1,173 (at 167 and
+338), so x vs y stays NOT discriminated. **Searches**: pimos
+(`tagtbl.kl1`, `excpt_tbl.kl1`, `pimos.vmac`, `bios.kl1` merger_close) and
+pdss gave the layout above; the 395 TR/TM PDFs held have no text layer,
+so a text grep of them is no result either way (TR-466 was read as an
+image).
+
+**Declared, not replaced: `merger_layout` (OURS projection).** pimm.py's
+`$merge_in` is NOT replaced. Its merger differs in two halves: at creation
+(the record and the input cell, 167, now decoded) and at the unification of
+an input, where the firmware acts inside the unify (TM-1044 s7:976-1380;
+PDSS `unify.c`) and pimm.py wakes a `$merge_in` goal whose steps are stub
+instructions no firmware runs (pimm.py's stream: 338 makes a second merger,
+339 binds its input to a list and wakes the goal; 350-351, 534-537 and
+944-946 are `$merge_in` steps). The unify-time half has never executed on
+the held microcode here, so pimm.py's merge cannot be made the firmware's
+from what is decoded; replacing it would also move pimm.py's Bluespec core
+(`ref/pimm/lockstep_merge.py`), the long-run pins and the PSI tapes.
+**Owner decision** (before the run can pass 339): replace pimm.py's merger
+by the machine's (an MGHOK cell acting at unification, the record above),
+or keep `$merge_in` and declare the unify-time half too.
+
+The declaration at merge (`u3_goals.pair_merger` / `declare_merger`): when
+the firmware's A[y] cell holds {MGHOK, R}, pimm.py's A[y] is rec + 2 for its
+reg 254 = rec, that cell holds {HOOKo, s} and s's goal has `$merge_in`'s
+code and the arguments ({REF, cell}, {INT, rec}), the input cells pair, R
+with rec and R + 1 with rec + 1, before the generic compare; words 2-4 are
+checked as in the table; pimm.py's goal and suspension records, its {UNDF}
+first write of the cell and reg 254 are dropped; the (10 : 5) pop by
+sized_pop. merge only: no general MGHOK ~ HOOKo equivalence.
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 167 `merge` | merger_layout (`DECLARE_MERGER`) | OURS projection; fields as the table | above | `merger_undeclared` FAIL 167 (the 20 lines); `merger_out_poke` FAIL 167 (heap e0008637); `merger_count_poke` FAIL 167 (heap e0008638, {GOAL, 2}); `merger_fprec_poke` / `merger_mod_poke` / `merger_offset_poke` FAIL 167 (e000c8aa / ab / ac); `merger_stray_poke` FAIL 167 (e000c8ad); `merger_hook_tag_poke` (MGHOK -> HOOKo) FAIL 167 (the guard: nothing declared) |
+| 167 | R16 + 1 (`MERGERS_IN_R16`, `r16_check` now also at merge) | INFERENCE (PDSS number_of_children++) | | `merger_r16_off` FAIL 167 (R16 6, queue 4 + 1 + 0) |
+| 170 `b_subtract 1, 0, 1` | set-up `('x', None)`: b_shift_left's nano-code but ACF 4 | OURS | entry 2938 | `bsub_form_off` STOP 170 |
+| 170 | the ODPF 2 entry's JMPF f ('call if not cond', rassy jmpf/9 arm f) tests the S stage's tag test of A[x] against the immediate (`setup.ODPF2_S_COND`, cond_cycle 'S', as the s_tag forms) | INFERENCE | 2938 / 2980 / 2928 | `odpf2_s_cond_off` STOP 170 at 1927 (2938's call to 2979 taken on a COND an earlier instruction left, then the exception path) |
+| 171-175 | put_value, put_integer x2, execute, try_me_else | existing rules | | |
+| 176 `switch_on_non_list 0` | **FAIL**: A0 = {REFo, f2000006}, the merger's output, unbound; the firmware's path (3310-3311, 2447, 2444, 24b1, 24b8, 24b2, 3a34, 3a33, 3a3c-3a40) writes A0 := {REFx, f2000006}, pimm.py writes nothing | not decided | | |
+
+**A latent reading fixed.** Before `ODPF2_S_COND`, b_shift_left's entry
+2980 JMPF f tested whatever COND an earlier instruction had left: True at
+every b_shift_left of the run (79-158), by chance. The S-stage test gives
+the same True there (x is INTo: the other row raises), so 79-158 are
+unchanged.
+
+**176 (not decided).** Observed only: on A0 = {REFo, f2000006} with
+f2000006 {UNDF, 0}, the firmware's held words (from row 3310, the S-stage
+set-up's S_CHAIN_ROW, whose srp / col reports are themselves INFERENCE and
+not confirmed for an all-white REFo -> UNDF chain) end with A0 = {REFx,
+f2000006}; pimm.py writes nothing. Whether this path is the suspension and
+what sets the MRB is NOT read yet: the next step checks the row entered
+first, then 2447-24b8 and 3a33-3a40, before any declaration. No existing
+declaration covers it (`deref_reg` covers a bound end of chain).
+
+**Not discriminated here.** ODPF2_S_COND against the entry word's own
+CNDF (both operands are INTo at 170); the pimm.py side of `pair_merger`'s
+guard (no injection corrupts pimm.py's merge_in goal). **Hazard for
+later**: at 339 pimm.py's W line (the merge_in goal woken) would route
+to `cmp_wake` and count a wake while the merger stays counted in
+MERGERS_IN_R16. **The owner decision does not block now**: 176 is the
+blocker, and firmware evidence for the unify-time half only comes when
+the run reaches 339.
+
+The Bluespec PU needs no change (the S-stage COND reaches it as the
+script's CC poke): lockstep `ipl` (18927, 0, None, 780), was (18888, 0,
+None, 730), every word matched, 16 PASS; coverage 771 -> 781 (both sides).
+
+Injections: 294 -> 305 (u3e_ipl 87 -> 98; the 11 added all caught).
+`tools/inject_rediff.sh 8d041717`: 0 lost, 0 gained, 11 added, 83 changed
+(all u3e_ipl; the tool's truncated lines, so the catch point of all 87
+old injections was re-run on both trees: every caught one stops or fails
+at the same instruction with the same first line, bsl_* / cnd1_2981_*
+included; only the 4 documented-uncaught ones, alf2_em2_3_low,
+console_undeclared, ipl_tdar_tdpf1_col7, lt_tested_x, move with the pin
+167 -> 176), 22 uncaught in both (as documented). Quick checks PASS (27).

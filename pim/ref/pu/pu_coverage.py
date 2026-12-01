@@ -33,8 +33,10 @@ import pu  # noqa: E402
 # put_marked_value 327c / 3282 / 3283, new_vector 1e7a-1e7d with 0d87's);
 # 708 -> 747 (U3e eighth step: new_vector 1e7e-1e88, 1ee8-1ef8, 1f0e-,
 # 3331-3346, to its end); 747 -> 771 (U3e ninth step: put_variable 31d4-31d8
-# at 166, merge 3e54-3e64 with 3325-3328 / 3337-3339 at 167)
-COVERAGE_PINNED = dict(img2_run=771, img2_nz=18343, psi_run=0, psi_nz=5213)
+# at 166, merge 3e54-3e64 with 3325-3328 / 3337-3339 at 167); 771 -> 781
+# (U3e tenth step: b_subtract 2938-293a at 170, and to 176's switch_on_non_list
+# suspend path 2447, 2444, 24b1, 24b2, 24b8, 3a33-3a40)
+COVERAGE_PINNED = dict(img2_run=781, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

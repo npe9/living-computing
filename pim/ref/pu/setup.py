@@ -136,6 +136,11 @@ FORMS = {
     'less_than': ('s_odpf3_xy', None),
     'not_less_than': ('s_odpf3_xy', None),
     'b_shift_left': ('x', None),
+    # U3e tenth step (2026-12-01): b_subtract x, y, z (entry 2938):
+    # b_shift_left's nano-code but ACF 4 (DFF 2, ODPF 2, OS1F 4, ODSF 2,
+    # TDPF 0, no immediate): the same set-up, MDR1 := A[x].  OURS (pimm.py's
+    # i_b_subtract: r[x] - r[y]).  Injection 'bsub_form_off'.
+    'b_subtract': ('x', None),
     'get_atom': ('s_tag', 'op'),
     # U2 (2026-11-27, third session): get_bound_value x, y (entry 3880,
     # ODPF 4, tag immediate UNDF, like get_atom): the S-stage test on
@@ -612,6 +617,17 @@ S_CHAIN_ROW = True
 #   effect here.  Injections 'direct_mrb_row_off' (None: the old raise,
 #   STOP 39), 'direct_mrb_row4' (PASS, as said).
 S_DIRECT_MRB_ROW = 1
+# U3e tenth step (2026-12-01): an ODPF 2 entry with a tag immediate
+# (b_shift_left 2980, b_subtract 2938, b_add 2928: each a JMPF f 'call if
+# not cond' to the operand's dereference, 29b8 / 2979) tests the S stage's
+# tag test of A[x] against the immediate, as the s_tag forms' entries do
+# (pu.cond, cond_cycle 'S').  INFERENCE (the S stage's test, s_tag's;
+# the call's arm rassy jmpf/9 arm f HELD-SOURCE).  Before it the entry's
+# JMPF f tested a COND some EARLIER instruction left: True at every
+# b_shift_left of the ipl run (79-158, by chance), False at 170's
+# b_subtract (the call to 2979 taken, then the exception path to 1927).
+# Injection 'odpf2_s_cond_off' (u3e_ipl.py).
+ODPF2_S_COND = True
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -934,6 +950,12 @@ def setup(pu, name):
             # row for the immediate's tag is run (FORMS 'b_shift_left')
             raise SStageUnknown('ODPF 2 start for %s on tag %02x: the other row not decided'
                                 % (name, pu.wr[mekbn.MDR1][0]))
+        if nc['ODPF'] == 2 and imm is not None and ODPF2_S_COND:
+            # ODPF2_S_COND (U3e tenth step): the S stage's tag test, as
+            # s_tag's: COND := A[x]'s tag == the immediate (true here: the
+            # other row raises above), which the entry word's JMPF f (rassy
+            # jmpf/9 arm f, 'call if not cond') tests
+            pu.cond, pu.cond_cycle = True, 'S'
     elif mdr:
         val = {'c16': sx16(v), 'c24': sx24(v), 'a24': v & 0xffffff}[mdr]
         pu.wr[mekbn.MDR1] = (nc['EMO2'], val & 0xffffffff)
