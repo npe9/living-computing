@@ -342,8 +342,10 @@ class Table(unittest.TestCase):
         # BCMLOGSEQ.ESP:541, 2026-11-28), 166 before blt 14 atomic
         # (KNOWN-PLAINTEXT on kappa2 pb/hash.esp:145, 2026-11-28), 167
         # before blt 47 minus (KNOWN-PLAINTEXT on kappa2 ROEDIT.ESP:93-94,
-        # MENDELS's recommended gaps, 2026-11-30)
-        self.assertEqual(len(rows), 168)
+        # MENDELS's recommended gaps, 2026-11-30), 168 before blt 04
+        # frozen (KNOWN-PLAINTEXT on kappa2 pcn.esp:3956, MENDELS's
+        # census-30 gaps, 2026-12-01)
+        self.assertEqual(len(rows), 169)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

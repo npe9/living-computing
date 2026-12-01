@@ -12,5 +12,5 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)
 - next: the EXPAND drive (manual.j:226-230, the library's example1: select, place, expand) passes `=\=` as blt 65 and blt 66/67 on floats and stops at standard_input_text_buffer_accessor:create/3 (the method editor rereading its PMACS buffer, med_pmacs.esp:288-300; no held body: a stand-in would be INFERENCE); psi/readme/mendels_drives.md "MENDELS's phase drives"
-- drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...); of 30: 7 loud (equal_string on empty 3, get_activity/2 2, slots_command/1 1, get_offsets/3 1)
+- drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...); of 30: 1 loud (seed 40: blt 5c search_character backwards, unwitnessed; 7 before the census-30 gaps step: equal_string on empty 3, get_activity/2 2, slots_command/1 1, get_offsets/3 1)
 - drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8 --shrink (OURS input); the owner's live view: simpos_live.py live --program mendels --pre psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl

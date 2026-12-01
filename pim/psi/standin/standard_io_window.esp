@@ -156,6 +156,14 @@ attribute permission := out;
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :deactivate(W) :- inner(W, I), !, W!active := 0, :deactivate(I);
 :deactivate(W) :- W!active := 0, gone(W), :remove_window(#coordinator, W);
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE,
+% docs/simpos/required/classes.tsv lists get_activity/2 under
+% standard_io_window: knov src/system/cg.esp:158; the values as
+% basic_window.esp's get_activity/2; body OURS): 1 while activated (this
+% stand-in's `active` slot), else 0.
+% LABEL: INFERENCE (USAGE; no printed or held body)
+:get_activity(W, A) :- W!active == 1, !, A = 1;
+:get_activity(_, 0);
 
 % MENDELS (2026-11-27): the window's name, distinct from its title
 % (window.md §2.2: TM-125 Fig. 4 has separate LABEL and NAME attributes).

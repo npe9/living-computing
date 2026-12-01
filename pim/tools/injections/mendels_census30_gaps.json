@@ -1,0 +1,94 @@
+{
+ "about": "psi/readme/mendels_drives.md \"MENDELS's census-30 gaps\" (2026-12-01): delete_item/2 by item id (as_menu.esp, temporary_menu.esp; USAGE extern.esp:167, med_comm.esp:401-403), get_activity/2 (basic_window, standard_io_window, pmacs_window; USAGE MENDELS, knov cg.esp:158), frozen/2 as blt 04 (KNOWN-PLAINTEXT kappa2 pb_controller $or$122/2 @4491), the temporary_menu's retrieve_all_items/2 and retrieve_item/3, get_offsets/3 and get_margins/5 (USAGE kwic inEditor1.esp:54-56, draw_style.esp:470-476), as_graphics draw_string/6, as_superior read_sense/6; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_census30_gaps,test_menu_delete_item,test_window_activity_and_offsets",
+  "psi/test_espc.py::test_frozen,test_kappa2,test_mendels_expand_mdl",
+  "psi/test_kl0.py::test_handlers_are_the_table"
+ ],
+ "injections": [
+  {
+   "name": "delete_item_label_only",
+   "file": "psi/standin/as_menu.esp",
+   "old": "labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;\n",
+   "new": "labelled(I, S) :- fail;\n",
+   "expect": ["test_menu_delete_item"]
+  },
+  {
+   "name": "temporary_menu_delete_label_only",
+   "file": "psi/standin/temporary_menu.esp",
+   "old": "labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;\n",
+   "new": "labelled(I, S) :- fail;\n",
+   "expect": ["test_menu_delete_item"]
+  },
+  {
+   "name": "activity_always_1",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":get_activity(W, A) :- W!active == 1, !, A = 1;\n",
+   "new": ":get_activity(W, A) :- !, A = 1;\n",
+   "expect": ["test_census30_gaps", "test_window_activity_and_offsets"]
+  },
+  {
+   "name": "pmacs_activity_missing",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": ":get_activity(Window, A) :- inner(Window, I), !, :get_activity(I, A);\n:get_activity(Window, A) :- Window!pane \\== 0, !, A = 1;\n:get_activity(_, 0);\n",
+   "new": "",
+   "expect": ["test_census30_gaps"]
+  },
+  {
+   "name": "frozen_never",
+   "file": "psi/kl0.py",
+   "old": "        if getattr(t, 'frozen', False):\n            self.x[b] = Var()\n",
+   "new": "        if False:\n            self.x[b] = Var()\n",
+   "expect": ["test_frozen"]
+  },
+  {
+   "name": "frozen_on_any_vector",
+   "file": "psi/kl0.py",
+   "old": "        if getattr(t, 'frozen', False):\n            self.x[b] = Var()\n",
+   "new": "        if isinstance(t, (Vec, Cons)):\n            self.x[b] = Var()\n",
+   "expect": ["test_frozen"]
+  },
+  {
+   "name": "frozen_refused_by_espc",
+   "file": "psi/espc.py",
+   "old": "    ('frozen', 2): ('04', ('in', 'out')),\n",
+   "new": "",
+   "expect": ["test_census30_gaps", "test_frozen", "test_kappa2", "test_mendels_expand_mdl"]
+  },
+  {
+   "name": "offsets_without_label",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":get_offsets(W, OX, OY) :- insets(W, L, T, _, _), OX = L, OY = T;\n",
+   "new": ":get_offsets(W, OX, OY) :- insets(W, L, _, _, B), OX = L, OY = B;\n",
+   "expect": ["test_window_activity_and_offsets"]
+  },
+  {
+   "name": "draw_string6_refused",
+   "file": "psi/standin/as_graphics.esp",
+   "old": ":draw_string(W, X, Y, S, Font, Op) :- string(S, _, _), op_name(Op), !,\n",
+   "new": ":draw_string(W, X, Y, S, Font, Op) :- fail, !,\n",
+   "expect": ["test_census30_gaps"]
+  },
+  {
+   "name": "mouse_marker_missing",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":reset_mouse_marker(W, N) :- W!mouse_marker := N;\n",
+   "new": ":reset_mouse_marker_gone(W, N) :- W!mouse_marker := N;\n",
+   "expect": ["test_census30_gaps", "test_window_activity_and_offsets"]
+  },
+  {
+   "name": "mouse_position_in_dots",
+   "file": "psi/standin/basic_window.esp",
+   "old": "        X = DX / UX, Y = DY / UY;\n",
+   "new": "        X = DX, Y = DY, UX = UX, UY = UY;\n",
+   "expect": ["test_window_activity_and_offsets"]
+  },
+  {
+   "name": "read_sense6_missing",
+   "file": "psi/standin/as_superior.esp",
+   "old": ":read_sense(S, Source, Data, Code, X, Y) :-\n        :try_to_get(S!buffer, {Source0, Data0, Code0, X0, Y0}), !,\n        Source = Source0, Data = Data0, Code = Code0, X = X0, Y = Y0;\n:read_sense(_, '$$nil', '$$nil', '$$nil', nil, nil) :- :give_way(#process);\n",
+   "new": "",
+   "expect": ["test_census30_gaps"]
+  }
+ ]
+}

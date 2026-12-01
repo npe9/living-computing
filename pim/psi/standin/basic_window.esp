@@ -124,6 +124,9 @@ attribute label_flag := off, border_flag := off, margin_flag := off,
           has_inferiors := no;
 % whether the window has text (as_output.esp: yes)
 attribute output := no;
+% the mouse marker's number (MENDELS's census-30 gaps, 2026-12-01; see
+% get_mouse_marker/2): 1 until reset_mouse_marker/2 sets another
+attribute mouse_marker := 1;
 % the window named as the input's source (0: this window itself): the
 % standard_io_window whose inferior form this window is
 % (inferior_io_form.esp, OURS)
@@ -164,6 +167,35 @@ attribute drawings := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18 5.7; the body OURS)
 :kill(W) :- taken_off(W), W!killed := 1, left(W);
 
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE:
+% MENDELS marker.esp:464, :489, graph_sel.esp:3221, garnet_win.esp:774,
+% lib_win.esp:878, med_mesg.esp:86 test the value `== 1` / `== 0`; knov
+% src/system/cg.esp:158 and eg.esp:146 `(:get_activity(W,0),
+% :activate(W) ; :show(W))`; window.md §2.1 get_activity/2, gaps.md G12;
+% body OURS): 1 while the window is activated, 0 before activate/1 and
+% after deactivate/1, hide/1 or kill/1 (this stand-in's `active` slot).
+% LABEL: INFERENCE (the values 0 and 1 and what they mean, USAGE; no
+% printed or held body)
+:get_activity(W, A) :- W!active == 1, !, A = 1;
+:get_activity(_, 0);
+
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selectors USAGE:
+% MENDELS garnet_win.esp:829-843 ck_window/7 reads get_mouse_marker/2
+% and tests `ID == 1` (the plain pointer) else position_type/2 and
+% `:reset_mouse_marker(Source_win,1)`; :911 mouse_controler/3 and :966-970
+% change_mouse_id/2 set 3, 4, 16, 17 (up, down, right, left: mouse_id/5's
+% comments) and 1 back; window.md §2 set_mouse_marker/2 "mouse-cursor
+% shape number", the numbering unknown (gaps.md G13); body OURS): the
+% number kept, 1 at first (INFERENCE: mouse_id/5's default and
+% ck_window/7's plain case); the cursor's shape is not drawn (OURS).
+% LABEL: INFERENCE (USAGE MENDELS; kept only, OURS)
+:get_mouse_marker(W, N) :- N = W!mouse_marker;
+
+% INTERPOLATED (selector USAGE MENDELS garnet_win.esp:835, :911, :970; see
+% get_mouse_marker/2; body OURS): the number kept, not drawn.
+% LABEL: INFERENCE (USAGE MENDELS; kept only, OURS)
+:reset_mouse_marker(W, N) :- W!mouse_marker := N;
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-115 p50, p64
 % get_size/3, window.md §2.1; body OURS): the outer size.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64; the body OURS)
@@ -200,6 +232,28 @@ attribute drawings := [];
 :get_inside_size(W, Iw, Ih) :-
         insets(W, L, T, R, B),
         Iw = W!w - L - R, Ih = W!h - T - B;
+
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE:
+% kwic-esp src/inEditor1.esp:54-56 sizes a superior as inside width +
+% 2 OX and inside height + OX + OY; MENDELS draw_style.esp:470-476
+% fxfy_to_xy/3 adds OX less the border and the left margin to an x, OY
+% less the border and the upper margin to a y; body OURS): the offsets in
+% dots of the inside's top-left from the outer top-left, OX the left
+% inset (border and margin), OY the top inset (border, label and margin).
+% LABEL: INFERENCE (what the two values are, from the two held uses; no
+% printed or held body)
+:get_offsets(W, OX, OY) :- insets(W, L, T, _, _), OX = L, OY = T;
+
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector and
+% arguments PRINTED-INTERFACE TM-125 p16 set_margins/5 (W, Left, Right,
+% Head, Tail), default 1 dot (Table 1); the getter's argument order the
+% CESP substitute with_margin's get_margins(W, ^Left, ^Right, ^Head,
+% ^Tail), linguist prog/with_margin.esp:21-34 (window.md §2.2); USAGE
+% MENDELS draw_style.esp:474 `:get_margins(Win,LM,_,UM,_)`; body OURS):
+% each margin in dots, 0 when the margins are off.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 and Table 1; the getter
+% INFERENCE from the CESP substitute)
+:get_margins(W, M, M, M, M) :- flag(W!margin_flag, 1, M);
 
 % INTERPOLATED (selector USAGE window.md §2.14, MENDELS mendel_win.esp:309,
 % icotext ki_window.esp:216; body OURS): the font for the window's text
@@ -279,6 +333,21 @@ attribute drawings := [];
         inside_origin(W, AX, AY), !,
         mouse_in(W, C!mouse_x - AX, C!mouse_y - AY, X, Y);
 :get_mouse_dot_position(_, nil, nil);
+
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector and
+% arguments window.md §2 get_mouse_position/3 `(W, ^X, ^Y)` "mouse
+% position in window units", SCREENSHOT IPSJ 36239 p5, the CESP port
+% divides by the unit (IPSJ 122601); USAGE MENDELS garnet_win.esp:745
+% read_window/3 on the window read_sense/6 names, then ck_window/7's
+% `integer(UX), integer(UY)`; body OURS): get_mouse_dot_position/3's dot
+% divided by the inside units, nil, nil off the window.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (window units, IPSJ 36239 p5; the
+% rounding down OURS)
+:get_mouse_position(W, X, Y) :-
+        :get_mouse_dot_position(W, DX, DY), integer(DX), integer(DY), !,
+        :get_inside_units(W, UX, UY),
+        X = DX / UX, Y = DY / UY;
+:get_mouse_position(_, nil, nil);
 
 % :read_sense(W, ^Code) -- the MENDELS marker stop (the owner's decision,
 % 2026-11-30).  INTERPOLATED (selector and arguments PRINTED-INTERFACE

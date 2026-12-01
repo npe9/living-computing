@@ -487,6 +487,17 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :deactivate(Window) :- inner(Window, I), !, :deactivate(I);
 :deactivate(Window) :- taken_off(Window);
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE:
+% MENDELS med_mesg.esp:86, :95, :104 on its message window, a
+% med_pmacs_window, `Activity == 1` before show/hide/getl_med; the values
+% as basic_window.esp's get_activity/2; body OURS): 1 while the window is
+% on the screen (activated or shown, not deactivated or killed), else 0;
+% the inferior form asks its inner window.  The slot `activity` (held
+% pimfep sets it, see the head) is not read: what it means is UNKNOWN.
+% LABEL: INFERENCE (USAGE; no printed or held body)
+:get_activity(Window, A) :- inner(Window, I), !, :get_activity(I, A);
+:get_activity(Window, A) :- Window!pane \== 0, !, A = 1;
+:get_activity(_, 0);
 % INTERPOLATED from: window.md §2.1 show/1 (TM-125 p16).  Window M4: the
 % window is drawn and selected (TM-225 p10-11, PROSE: SHOW changes the
 % selected window; as standard_io_window.esp).

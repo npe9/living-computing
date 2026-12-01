@@ -115,8 +115,17 @@ attribute menu := yes, item_status := [];
         inserted(W!items, Items, Position, Is), W!items := Is, :redraw(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
-% OURS): the first item whose item_string is String removed.
-% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 delete_item/2; the body OURS)
+% OURS): the first item whose item_string is String removed.  MENDELS's
+% census-30 gaps (2026-12-01): an argument that is not a string removes
+% the first item whose item_id it is (as retrieve_item/3 finds it): the
+% held MENDELS calls pass item ids, extern.esp:167 `:delete_item(E_i_w,
+% empty)` and med_comm.esp:401-403 `:retrieve_item(Menu,empty,_),
+% :delete_item(Menu,empty)` (the item {"** empty **",common,empty,_,off},
+% med_comm.esp:396), obj_editor.esp:520, draw_style.esp:520 '$empty'.  No
+% such item: the menu is kept and delete_item/2 succeeds (extern.esp:167
+% sends it before every add, the empty item gone after the first).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 delete_item/2; the body
+% OURS); the id match INFERENCE (USAGE MENDELS)
 :delete_item(W, String) :-
         without_label(W!items, String, Is), W!items := Is, :redraw(W);
 
@@ -286,8 +295,14 @@ appended([], L, L);
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);
-without_label([I | Is], S, Is) :- vector_element(I, 0, L), equal_string(L, S), !;
+without_label([I | Is], S, Is) :- labelled(I, S), !;
 without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
+
+% delete_item/2's match: a string by the item's label (TM-125 p15), any
+% other argument by the item's id (INFERENCE, see delete_item/2)
+labelled(I, S) :- string(S, _, _), !, vector_element(I, 0, L),
+        string(L, _, _), equal_string(L, S);
+labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;
 
 without_key([], _, []);
 without_key([[K, _] | R], K, R) :- !;

@@ -179,7 +179,9 @@ class Functor:
 
 
 class Cons:
-    __slots__ = ('args',)
+    # `frozen` is set (True) only on the list blt 3e freeze makes (see
+    # Machine.op_frozen); unset elsewhere, read with getattr
+    __slots__ = ('args', 'frozen')
 
     def __init__(self, car, cdr):
         self.args = [car, cdr]
@@ -193,7 +195,8 @@ class Cons:
 
 
 class Vec:
-    __slots__ = ('args', 'heap')
+    # `frozen`: as Cons's
+    __slots__ = ('args', 'heap', 'frozen')
 
     def __init__(self, args, heap=False):
         self.args, self.heap = list(args), heap
@@ -3358,9 +3361,37 @@ class Machine:
 
     def op_freeze(self, code, off, a, b, c, v):
         """blt 3e (kl0_opcodes.tsv): a copy with new variables, its
-        vectors heap vectors (OURS form of PRINTED freeze/2)"""
-        self.x[b] = copy_fresh(self.x[a], {}, True)
+        vectors heap vectors (OURS form of PRINTED freeze/2).  A list or a
+        stack vector is "converted to a special format on the heap"
+        (PRINTED, program-e.tex:1913): its copy is marked frozen, which
+        blt 04 frozen/2 tests (the mark OURS)"""
+        t = deref(self.x[a])
+        f = copy_fresh(t, {}, True)
+        if isinstance(t, Cons) or (isinstance(t, Vec) and not t.heap):
+            f.frozen = True
+        self.x[b] = f
         self.nxt(code, off)
+
+    def op_frozen(self, code, off, a, b, c, v):
+        """blt 04 (kl0_opcodes.tsv), frozen(X, ^Y), MENDELS's census-30
+        gaps (2026-12-01).  KNOWN-PLAINTEXT: kappa2 user_if/pb/pcn.esp:3956
+        `frozen(Value,_l),!, melt(Value,Value1)` is held as
+        kappa##pb_controller $or$122/2 @4491 `blt 04 00 02 00`, then cut
+        and `blt 3f 00 00 00` (the only blt 04 in the held templates).
+        INFERENCE: a type test, as blt 05 heap_vector/2 and blt 0d
+        object/3: it succeeds on what freeze/2 made of a list or a stack
+        vector, and fails on anything else (MENDELS med_comm.esp:406-412
+        items_to_slots/2 tells a frozen (SlotName, SlotDt) from the empty
+        item's id `empty`).  What Y receives is NOT settled (both held
+        source calls pass `_`): it is left a fresh unbound variable.  A
+        frozen variable is not marked (OURS: copy_fresh gives a plain new
+        variable), so frozen/2 fails on it"""
+        t = deref(self.x[a])
+        if getattr(t, 'frozen', False):
+            self.x[b] = Var()
+            self.nxt(code, off)
+        else:
+            self.fail()
 
     def op_melt(self, code, off, a, b, c, v):
         """blt 3f (kl0_opcodes.tsv): a copy with new variables (OURS form

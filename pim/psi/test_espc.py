@@ -397,6 +397,37 @@ end.''')
         self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
         self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
 
+    def test_frozen(self):
+        # MENDELS's census-30 gaps (2026-12-01): frozen(X, _) is blt 04,
+        # KNOWN-PLAINTEXT kappa2 pcn.esp:3956 held as pb_controller
+        # $or$122/2 @4491 `blt 04 00 02 00` (X in A0, the second operand a
+        # fresh register).  INFERENCE: a type test that succeeds on what
+        # freeze/2 made of a list or a stack vector, fails on anything else
+        # (MENDELS med_comm.esp:406-412 items_to_slots/2 tells a frozen
+        # (SlotName, SlotDt) from the atom `empty`)
+        t = compile_one('''class fz has
+:ff(C,X,R) :- freeze(X,F), frozen(F,_), !, R = yes;
+:ff(C,_,no);
+:fv(C,X,R) :- frozen(X,_), !, R = yes;
+:fv(C,_,no);
+:fm(C,X,R) :- freeze(X,F), melt(F,M), frozen(M,_), !, R = yes;
+:fm(C,_,no);
+end.''')
+        fv = code(t, 'fv')
+        self.assertIn((0x21, 0x04, 0), [c[:3] for c in fv])
+        m = K.Machine(espc.library([t]))
+
+        def ask(sel, x):
+            (r,) = K.call_class_method(m, 'user##fz', sel, [x, K.Var()])
+            return K.deref(r[1]).name
+        lst = K.Cons(K.Atom('s'), K.Cons(1, K.NIL))
+        vec = K.Vec([K.Atom('s'), K.Var()])
+        self.assertEqual([ask('ff', x) for x in (lst, vec, K.Atom('empty'), K.Vec([1], heap=True))],
+                         ['yes', 'yes', 'no', 'no'])
+        self.assertEqual([ask('fv', x) for x in (lst, vec, K.Atom('empty'))], ['no', 'no', 'no'])
+        # melt's copy is not frozen data
+        self.assertEqual([ask('fm', x) for x in (lst, vec)], ['no', 'no'])
+
     def test_refusals_name_the_construct(self):
         t = compile_one(self.T)
         got = {r[0][0]: r[1] for r in t.refusals}
@@ -972,11 +1003,13 @@ end.'''
         # the held chain compiles: expand_mdl/1 -> sub_obj/9 -> subObj/10
         # -> mk_pipe_meth/5 (expand_mdl.esp:291-296); MENDELS's package
         # refusals 123 -> 92 (expand_mdl.esp's chain and the
-        # mdl_check classes' ``((OrNm/or)) heads); 92 -> 79 with `=\=` as blt 65
+        # mdl_check classes' ``((OrNm/or)) heads); 92 -> 79 with `=\=` as blt 65; 79 -> 75
+        # with frozen/2 as blt 04 (med_meth_command items_to_slots/2, its
+        # $or$6/2 and slots_command/1's two, MENDELS's census-30 gaps)
         import mendels
         _ts, r = mendels.compile_package()
         self.assertEqual([x for x in r['refused'] if x[0] == 'mendel##expand_mdl'], [])
-        self.assertEqual(len(r['refused']), 79)
+        self.assertEqual(len(r['refused']), 75)
 
 
 class RegisterCache(unittest.TestCase):
@@ -1682,8 +1715,13 @@ end.'''
         # $or$s compared before are now '$or$ of a refused predicate'
         # (their callee chains now reach a deeper refusal, e.g. 'head
         # term'), 4 in kappa2; no exact row lost; utter 718 -> 731
-        # compared, 144 -> 146 exact (qxt##objterm create/3, create/4)
-        self.assertEqual((c['pred compared'], c['pred exact']), (15926, 1800))
+        # compared, 144 -> 146 exact (qxt##objterm create/3, create/4).
+        # frozen/2 as blt 04 (MENDELS's census-30 gaps, 2026-12-01; row by
+        # row against the mapping removed): 15,932 compared, 1,801 exact
+        # (pb_controller command/5.11#61, held $or$122/2 @4491, refused ->
+        # exact; #62-#65 and #64#1, #65#1, '$or$ of a refused predicate'
+        # before, now compared, not exact); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (15932, 1801))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -2690,8 +2728,11 @@ end.''', 'simpos')
         # MENDELS's create step drives (2026-11-28): 1 new inherited row,
         # pimos_window get_mouse_dot_position/3, refused (a top
         # pmacs_window's is not stood in); no row changes outcome: 1,561
-        # rows, 842 / 247 / 455
-        self.assertEqual((len(rows), out), (1561, {'success': 842, 'failure': 247, 'refused': 455, 'exception': 16,
+        # rows, 842 / 247 / 455.  MENDELS's census-30 gaps (2026-12-01): 1
+        # new inherited row, pimos_window get_activity/2, success
+        # (pmacs_window.esp's: 0, not on the screen); no row changes
+        # outcome: 1,562 rows, 843 / 247 / 455
+        self.assertEqual((len(rows), out), (1562, {'success': 843, 'failure': 247, 'refused': 455, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -2857,8 +2898,10 @@ end.''', 'simpos')
         # (2026-11-27, row by row against 59939246): the 2 rows of
         # test_fep_census, the same outcomes: 1,560 rows, 895 / 268 / 380.
         # MENDELS's create step drives (2026-11-28): test_fep_census's new
-        # row, refused here too: 1,561 rows, 895 / 268 / 381
-        self.assertEqual((len(rows), out), (1561, {'success': 895, 'failure': 268, 'refused': 381,
+        # row, refused here too: 1,561 rows, 895 / 268 / 381.  MENDELS's
+        # census-30 gaps (2026-12-01): test_fep_census's new row, success
+        # here too: 1,562 rows, 896 / 268 / 381
+        self.assertEqual((len(rows), out), (1562, {'success': 896, 'failure': 268, 'refused': 381,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3097,8 +3140,9 @@ end.''', 'simpos')
             # window M10: 36 inherited methods; the Pmacs reconstruction
             # (2026-11-27): 30 (test_fep_census); MENDELS's getl/2: 1;
             # MENDELS's method editor (2026-11-27): 6; its system window: 2;
-            # its create step drives (2026-11-28): 1
-            self.assertEqual(len(fwd), 1561)
+            # its create step drives (2026-11-28): 1; its census-30 gaps
+            # (2026-12-01): 1
+            self.assertEqual(len(fwd), 1562)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

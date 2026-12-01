@@ -34,8 +34,8 @@
 % 0).
 % standard_io_window.esp's own drawing methods come first in its
 % inheritance order and are not shadowed.
-% NOT STOOD IN (fail loud): any other selector of the class (draw_string,
-% draw_characters, transfer, copy, ...), a style other
+% NOT STOOD IN (fail loud): any other selector of the class (draw_string
+% other than /6, draw_characters, transfer, copy, ...), a style other
 % than solid, a pattern that is neither fix nor a window_pane pattern.
 % LABEL (each method): INFERENCE (the forms from the manuals and the held
 % callers; the drawing OURS).
@@ -141,6 +141,19 @@ instance
         kept(W, [font, X, Y, C, F, Op]);
 :draw_font(W, _, _, C, _, _) :- :graphics_refused(W, C);
 
+% MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector and
+% arguments window.md §2.5 draw_string/6 `(W, X, Y, String, Font, Op)`,
+% USAGE paragraph c_p_meter (ptf.md W5); USAGE MENDELS draw_style.esp:225
+% `:draw_string(Class!window,DwX,DwY,DwNameS,Class!font,set)`, the
+% library's part names; body OURS): the string drawn as
+% standard_io_window.esp's draw_string/6 draws it (window_pane.esp
+% draw_string_in/6), kept with the other drawings.
+% LABEL: INFERENCE (the form USAGE; the drawing OURS)
+:draw_string(W, X, Y, S, Font, Op) :- string(S, _, _), op_name(Op), !,
+        font_arg(Font, F),
+        kept(W, [string, X, Y, S, F, Op]);
+:draw_string(W, _, _, S, _, _) :- :graphics_refused(W, S);
+
 % :drawings_again(W) -- INTERPOLATED (selector and body OURS): what was drawn, drawn
 % again in order, after the window is drawn again (basic_window.esp
 % contents/1 sends it when the window's drawings are not []).
@@ -178,6 +191,8 @@ shape(P, DX, DY, [polygon, Ps, Wd, Op]) :- !,
         :lines_in(P, Qs, 1, Wd, Op);
 shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,
         :paint_in(P, X + DX, Y + DY, Pt, Op);
+shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,
+        :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [font, X, Y, C, F, Op]) :-
         new_string(S, 1, 16), set_string_element(S, 0, C),
         :string_in(P, X + DX, Y + DY, S, F, Op);
