@@ -2102,8 +2102,8 @@ goes as far as the pages specify, as testbench-visible controls.
   `bsv/StretchMaintConsoleTest.bsv` (tests/run_maint_console_test.sh):
   panel keys with the set-up switches (p.24's nine positions), address
   keys, Maintenance Mode, Display, Consecutive Display, Store,
-  Consecutive Store (external, index and internal storage through
-  `core.mem`), Enter Instruction (into 1Y only, as p.27 says), Start
+  Consecutive Store (through
+  `core.mem`; external and index storage checked), Enter Instruction (into 1Y only, as p.27 says), Start
   Clock and Stop Clock (the core's run latch), with registers W, 1Y, 2Y
   and X visible to the bench.
 - NOT BUILT, each with its reason:

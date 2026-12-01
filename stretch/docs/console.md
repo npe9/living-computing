@@ -110,10 +110,10 @@ not cite each other.
 | Key | What the page says | Model |
 |---|---|---|
 | Power On / Power Off | "These keys are standard." | NOT BUILT: no power model |
-| Signal | "when the unit is ready generates a channel-signal and disables the keyboard ... inoperative when the unit is in the not-ready status." p.149: "A READ operation following depression of the signal key is terminated by the console when the words of switch inputs have been read." BUILT 2026-11-30: `operatorConsoleKey(ConKeySignal)`, CS and keyboard disabled, wait light on (decks/console_keyboard.strap) |
+| Signal | "when the unit is ready generates a channel-signal and disables the keyboard ... inoperative when the unit is in the not-ready status." p.149: "A READ operation following depression of the signal key is terminated by the console when the words of switch inputs have been read." | BUILT 2026-11-30: `operatorConsoleKey(ConKeySignal)`, CS and keyboard disabled, wait light on (decks/console_keyboard.strap) |
 | Ready | "puts the unit in the ready status ... same function as the start key on standard units, except that it does not automatically generate a channel-signal indication." | NOT BUILT: console is always ready |
 | Not Ready | "the same as the stop key on standard units ... If the console is reading or writing at the time ... the operation is interrupted, but no interrupt indication is sent ... resumed again when the unit returns to the ready status." | NOT BUILT |
-| Enter | "*enables* the keyboard and generates a channel-signal indication. If the keyboard has been enabled, it becomes *active* when the subsequent READ operation has completed reading of the three words from the console switches." "enables the keyboard and generates a channel-signal regardless of any reading or writing currently taking place ... ineffective when the console is in the not-ready status." BUILT 2026-11-30: `operatorConsoleKey(ConKeyEnter)`, CS, keyboard enabled, active after the READ's three switch words (decks/console_keyboard.strap) |
+| Enter | "*enables* the keyboard and generates a channel-signal indication. If the keyboard has been enabled, it becomes *active* when the subsequent READ operation has completed reading of the three words from the console switches." "enables the keyboard and generates a channel-signal regardless of any reading or writing currently taking place ... ineffective when the console is in the not-ready status."  | BUILT 2026-11-30: `operatorConsoleKey(ConKeyEnter)`, CS, keyboard enabled, active after the READ's three switch words (decks/console_keyboard.strap) |
 | End | "when the keyboard is active (the enter light is on) enters the END function code, locks and disables the keyboard, and turns off the enter light. In the single-block mode this causes the operation to be terminated with an end-of-operation indication, while in the multiple-block mode subsequent reading is limited to repeated scanning of the console switches. Depression of the key at any other time disables the keyboard if it previously has been enabled, but does not send the end function code or any other signal." | BUILT 2026-11-30 for the single-block mode (FE closes the word, zero fill, EOP); the multiple-block mode is NOT BUILT (no control word bit for it in the model) |
 | Erase | "when the keyboard is active enters an ERASE function code, terminates the READ operation with an end-exception indication, locks and disables the keyboard, and turns off the enter light. During writing on the console printer, the key immediately terminates the WRITE operation with an end-exception indication. In both cases the end-exception is accompanied by end-of-operation unless the multiple block flag in the control word is on." Inoperative otherwise. | BUILT 2026-11-30 for READ (F7, EE+EOP, single-block); ERASE during a WRITE is NOT BUILT (the console WRITE is instant in the model) |
 | Ribbon Shift | modifies the character code (three high-order bits, character-dependent; Figure 47, printed p.154) so it prints in the ribbon-shift colour | NOT BUILT: character codes are OURS-typed bytes; the RS table is not transcribed |
@@ -143,7 +143,10 @@ jack "furnishes a momentary current whenever the gong is sounded".
 
 Model: `StretchExecute.bsv`'s console CONTROL arm accepts all four (EOP
 immediately) and program-checks any other code; MCP's console hunt depends
-on that (MCP printed p.5 lines 45-51). No light or gong state.
+on that (MCP printed p.5 lines 45-51). Since 2026-11-30 the reserved and
+check lights and a gong-stroke count are kept (`consoleControl`,
+decks/console_write_lights.strap); the once-per-second gong rate and the
+jack are NOT BUILT.
 
 ### 1.5 READ (printed pp.150, 153-154)
 
@@ -256,7 +259,16 @@ OURS).
 
 Model: the boot bench (`tests/gen_mcp_boot_tb.py`) runs the all-zero
 options case (MCP's "NO TIME ENTERED", printed p.22 line 12) with markers
-in words 2 and 3. No bench drives nonzero options or the status-report loop.
+in words 2 and 3. Since 2026-11-30 `tests/run_mcp_ipl_options_test.sh`
+drives nonzero options: time 10:30:00 and date 11/30/63 in the keys, key 29,
+numerical switches channel 34 unit 3; the operator (OURS) answers the
+request by unlatching key 29 and pressing ENTER. MCP marks the unit not
+available and, since the P1 deck needs it, stops with "IO ASSIGNMENTS CAN
+NOT BE MADE" (printed p.27 lines 12-13). Option keys 28, 30 and 31 are not
+exercised; which routine reads them, and whether it runs before this
+bench's stop, was not traced. The date/time acceptance check
+(no "DATE/TIME INVALID") has not been seen to fail: no run with an invalid
+date has been made, so that check is UNPROVEN.
 
 ---
 
@@ -282,20 +294,20 @@ operations"; one pulse per press, 0.750 µs).
 
 | Control | What the page says | Model |
 |---|---|---|
-| Panel keys D29-D60, B29-B60 (64) | p.19: "64 telephone-type switches ... a zero when in the normal (straight out) position and a one when in the down position. The panel key set-up switches (F65 and F66) override panel switches in the zero position." "used as the data input when storing into core storage, as an instruction source for enter instruction operations, and as a data source for storage address 4 when in the test mode." | NOT BUILT |
-| Panel Key Set-up 10 / 01 (F65, F66), three positions each | p.24's table: up/up zeros; down/down ones; 10 down (01 up or normal): OR with 1010...; 01 down (10 up or normal): OR with 0101...; every other combination "No effect." Pattern origin: "starting with the panel key zero, the information is 1010....etc." | NOT BUILT |
-| Address keys F31-F48 (18) | p.19: "used to enter the address into the CPU during manual display and store operations. The outputs of these switches are gated into register W" | NOT BUILT |
-| Maintenance Mode F49 | p.19: "supplies voltage to the pulse switches ... enables the panel key gating controls in the storage bus control for manual operations, the program controlled references to storage address 04, and the error injection circuits. This switch disables the boundary compare circuits." | NOT BUILT |
+| Panel keys D29-D60, B29-B60 (64) | p.19: "64 telephone-type switches ... a zero when in the normal (straight out) position and a one when in the down position. The panel key set-up switches (F65 and F66) override panel switches in the zero position." "used as the data input when storing into core storage, as an instruction source for enter instruction operations, and as a data source for storage address 4 when in the test mode." | BUILT 2026-11-30: `setPanelKeys` (StretchMaintConsole.bsv) |
+| Panel Key Set-up 10 / 01 (F65, F66), three positions each | p.24's table: up/up zeros; down/down ones; 10 down (01 up or normal): OR with 1010...; 01 down (10 up or normal): OR with 0101...; every other combination "No effect." Pattern origin: "starting with the panel key zero, the information is 1010....etc." | BUILT 2026-11-30: `setPanelKeySetup`, all nine rows checked |
+| Address keys F31-F48 (18) | p.19: "used to enter the address into the CPU during manual display and store operations. The outputs of these switches are gated into register W" | BUILT 2026-11-30: `setAddressKeys`, into W |
+| Maintenance Mode F49 | p.19: "supplies voltage to the pulse switches ... enables the panel key gating controls in the storage bus control for manual operations, the program controlled references to storage address 04, and the error injection circuits. This switch disables the boundary compare circuits." | BUILT 2026-11-30: no pulse switch acts with it off (checked) |
 
 ### 2.2 Display and store (printed p.27, first-hand)
 
 | Control | What the page says | Model |
 |---|---|---|
-| Display A18 | address keys "to the storage bus addressing controls via register W"; the word into register 1Y "with its ECC bits", through the I checker into register X "corrected ... with the instruction unit parity"; "The previous contents of register X have entered register 2Y." "Index storage words are displayed in a similar manner, but internal storage addresses are not displayed since they have individual indicators on the console panel." | NOT BUILT |
-| Consecutive Display A20 | as Display, but "the contents of register W is increased by 1"; "the contents of register X is gated into register 2Y before the new word is received" | NOT BUILT |
-| Store A22 | address from the address keys; "The contents of the panel switches ... are gated to the storage-out bus, into register 1Y, through the I checker, and into register X"; then to index storage, or "through the I checker to a level of lookahead with ECC bits" and stored, or for internal storage "from the lookahead level to the transfer-out bus and, with VFL parity, into the desired register" | NOT BUILT |
-| Consecutive Store A24 | "the same as store except that the address ... is obtained by increasing the contents of register W [and] by 1" | NOT BUILT |
-| Enter Instruction A26 | "The contents of the panel switches are set into register 1Y with instruction unit parity. No other action is produced by this switch. The instruction may be executed by depressing the single operation start switch ... The left half of register 1Y is operated upon first." | NOT BUILT |
+| Display A18 | address keys "to the storage bus addressing controls via register W"; the word into register 1Y "with its ECC bits", through the I checker into register X "corrected ... with the instruction unit parity"; "The previous contents of register X have entered register 2Y." "Index storage words are displayed in a similar manner, but internal storage addresses are not displayed since they have individual indicators on the console panel." | BUILT 2026-11-30: 1Y, X, 2Y = old X, W (checked); 1Y's ECC bits NOT BUILT |
+| Consecutive Display A20 | as Display, but "the contents of register W is increased by 1"; "the contents of register X is gated into register 2Y before the new word is received" | BUILT 2026-11-30 (checked) |
+| Store A22 | address from the address keys; "The contents of the panel switches ... are gated to the storage-out bus, into register 1Y, through the I checker, and into register X"; then to index storage, or "through the I checker to a level of lookahead with ECC bits" and stored, or for internal storage "from the lookahead level to the transfer-out bus and, with VFL parity, into the desired register" | BUILT 2026-11-30 through the storage interface's writeWord (external and index storage checked; internal storage goes the same way, unchecked) |
+| Consecutive Store A24 | "the same as store except that the address ... is obtained by increasing the contents of register W [and] by 1" | BUILT 2026-11-30 (checked) |
+| Enter Instruction A26 | "The contents of the panel switches are set into register 1Y with instruction unit parity. No other action is produced by this switch. The instruction may be executed by depressing the single operation start switch ... The left half of register 1Y is operated upon first." | BUILT 2026-11-30: into 1Y only (checked); executing it NOT BUILT |
 
 No timing is given for any of them.
 
@@ -433,8 +445,8 @@ a module outside the core driving `core.mem`, `core.start` and
 existing CPU paths). Bench `bsv/StretchMaintConsoleTest.bsv`, run by
 `tests/run_maint_console_test.sh`: panel keys with the set-up switches
 (all nine positions of p.24's table), address keys, Maintenance Mode,
-Display, Consecutive Display, Store, Consecutive Store (external, index
-and internal storage), Enter Instruction (into 1Y only), Start Clock and
+Display, Consecutive Display, Store, Consecutive Store (external and
+index storage checked), Enter Instruction (into 1Y only), Start Clock and
 Stop Clock, with W, 1Y, 2Y and X visible. The rule that display and store
 are refused while the clock runs is an INFERENCE.
 
