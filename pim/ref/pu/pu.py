@@ -1343,7 +1343,7 @@ def sc2_imm_rassy(x, sc2):
 # same argument order) prints EM3 for select d.  HELD-SOURCE (the
 # listing); INFERRED that the hardware reads the field as rassy prints it.
 # Fits the never-set census (R05 549 reads / 14 DSTF writes, R06, R07:
-# the README's 'constant or hardware source'): {ATOMo, R06} where nil
+# ref/pu/readme/u2.md's 'constant or hardware source'): {ATOMo, R06} where nil
 # stands = EM2 0, {UNDF, R07} at 31d6 = EM3 0, '1a0 + R05' = a parameter
 # cell 1a0 + EM1.  Supersedes RULES['zero_regs'] (kept for 'em_imm_off').
 S1_IMM = {5: 'EM1', 6: 'EM2', 7: 'EM3'}

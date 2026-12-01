@@ -89,12 +89,12 @@ on the held `pimos.ipl` list through the held boot to a pinned FAIL
 (`IPL_FAIL`, in `STATE.md`). Story: [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
-with `pu.py` word for word on every pinned run, and over a sweep of the
+with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
 whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added
-them (the page above). Re-run them all with `tools/inject_rediff.sh`.
+them (the page above). Re-run them all with `../../tools/inject_rediff.sh`.
 
 ## Old section to page
 

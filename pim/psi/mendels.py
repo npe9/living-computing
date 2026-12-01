@@ -236,7 +236,7 @@ class PimSide:
 # The PSI user pmpsi registered a second time, with the password the
 # prompt checkpoint's login gave PIMOS: that login was fep.py's scripted
 # one, RP "" (fep.LOGIN), where fep_bridge's own run logs in through the
-# PSI with RP "pmpsi" (README step 3n; simpos_fs.mount registers that
+# PSI with RP "pmpsi" (psi/readme/boot_route.md step 3n; simpos_fs.mount registers that
 # one).  The held pimos_string_io_invoker identifies the 601's user and
 # password with the PSI's (as_pimos_device > simpos_user > user
 # identify/4; OBSERVED 2026-11-27: with only "pmpsi" registered, 601 is

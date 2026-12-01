@@ -7096,7 +7096,7 @@ end."""
         # (330, 200), seeded at its (1, 1); the pattern's 0 dots stay white.
         # (A region of the whole 440 x 280 inside, ~120,000 dots, passed
         # kl0's 20,000,000-step limit, MEASURED 2026-11-26: paint_in/5
-        # tests dot by dot; README open item.)
+        # tests dot by dot; psi/readme/open.md item.)
         self.assertTrue(self.send(m, w, 'draw_rectangle', 330, 200, 80, 50, 1, A('solid'), SET))
         rows = list(fr.rows)
         region = self.flood4(fr, 331, 201)

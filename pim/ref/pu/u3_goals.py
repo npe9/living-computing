@@ -234,7 +234,7 @@ the observed point is the first STOP / FAIL line.
   = [1] = pimm.py's.  Every append2 / suspend result above is unchanged
   but for the boot residual W1c (was R0d) and double_hook_undeclared's
   message ("once per goal").  The existing injections' stream results
-  are in the README; chain_row_srp, unchanged on suspend, STOPs stream at
+  are in ref/pu/readme/u3d.md; chain_row_srp, unchanged on suspend, STOPs stream at
   24 (0c74: row 4 instead of 5 at get_bound_value), so it is no longer
   WEAK.  New, observed on stream (append2 / suspend unchanged unless said):
   rvwd_form_arg      FAIL 19 (reg 2)
@@ -269,7 +269,7 @@ the observed point is the first STOP / FAIL line.
   3334, stop at 3343, cell 1a4), prio (@priority: stop in
   calculate_priority_from_minimum at 1d94, CNDF 1).  Existing injections
   re-diffed against 1a4c11ba: 152 of 166 unchanged on append2 / suspend
-  / stream; the 14 that changed are listed in the README, each still
+  / stream; the 14 that changed are listed in ref/pu/readme/u3d.md, each still
   caught.  New (append2 / suspend / stream unchanged by all):
   jmpf8_fall         slice MOVED (the fast path runs on, STOP 17 at 219f)
   jmpf_d_off         crr_proceed STOP 16 at 217d; prio STOP at 1ddc
@@ -351,7 +351,7 @@ the observed point is the first STOP / FAIL line.
   cell 201, was 33) and crr_proceed_short (STOP 16 at 219f, cell 10),
   with crr 17 after the boot (CRR_SHORT, OURS).  The PMPF-set run sets
   rcnt (10 : 16) to RCNT_SHORT (OURS).  Superseded (no longer change a
-  run; README): wide_em1_raise, wide_em1_16, wide_mcf_off,
+  run; ref/pu/readme/u3d.md): wide_em1_raise, wide_em1_16, wide_mcf_off,
   wide_cndf7_off, sc2_a_opd, wrbf_low_w.  Observed:
   sc2_imm_6bit            every program MOVED (boot words, stops)
   s1_imm_wrbf_off         twovar STOP 11 at 33a4 (read of R05, never set)

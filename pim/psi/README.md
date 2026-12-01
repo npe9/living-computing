@@ -137,7 +137,7 @@ message table are in `../docs/simpos/boot_route.md` §6.5.
 
 **The window system (M0-M11).** The Login PIMOS window, PIMOS's
 console, the manipulator and focus, graphics, choice windows and Pmacs
-proper are drawn by live runs (M0-M10); M11 is the live view on
+proper are stood in and drawn (M0-M10, each with its screens and tests in its section); M11 is the live view on
 `../tools/winview` (`../tools/simpos_live.py live`, `test_live.py`).
 Pages: [`readme/window_m0-m7.md`](readme/window_m0-m7.md),
 [`readme/window_m8-m11.md`](readme/window_m8-m11.md); the plan is
