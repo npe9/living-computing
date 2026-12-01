@@ -46,8 +46,11 @@ is a stop the drives found, kept so that a change that moves it shows
     standard_input_file get_parsing_operator/2 (stood in 2026-11-30, OURS)
     and set_op/1's operator pool (mdl_ckutil.esp set_mdl_operator/1, five
     replaced) to gett/4, which reads it with that pool (psi/esp_reader.py,
-    MENDELS's operator pool, 2026-11-30); set_data/4 takes the term, and
-    MENDELS stops at expand_mdl, whose expand_mdl/1 espc refuses;
+    MENDELS's operator pool, 2026-11-30); set_data/4 takes the term;
+    expand_mdl/1 runs to its end (compiled since the back-quote is read
+    as TM-388 p.71, 2026-11-30: mk_pipe_meth/5's `(Name/_); its junk and
+    data slots set, MDL_EXPAND_SLOTS) and MENDELS waits in the phase
+    window's read;
   - BAD_NAME, a state named `out?` (OURS name): gett/2 FAILS on it
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
@@ -122,12 +125,20 @@ MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
 # set_mdl_operator/1 and five operators replaced, then gett/4), then
 # `:expand_mdl(#expand_mdl)`.  Since the reader consults the file's
 # operator pool (2026-11-30, MENDELS's operator pool, HELD-SOURCE tables)
-# gett/4 reads the .mdl, set_data/4 takes it, and MENDELS stops at
-# expand_mdl, whose expand_mdl/1 espc refuses (it calls mk_pipe_meth/5,
-# expand_mdl.esp:291-296: "cannot put a void").  Before: "simpos:
-# standard_input_file: reader: cannot read ';\n\ndec\n        fmeth' at 28"
-# (psi/esp_reader.py had no `;`)
-MDL_STOP = 'no method: class mendel##expand_mdl:expand_mdl/1 is not in the class'
+# gett/4 reads the .mdl, set_data/4 takes it, expand_mdl/1 (expand_mdl.esp
+# :22-45) runs to its end: :setting_refresh(#draw_graphics, Graph), its
+# junk and data slots set (MDL_EXPAND_SLOTS, OBSERVED); then phase.esp
+# resume_graph/5 and MENDELS waits in the phase window's read for the next
+# pick.  Before (2026-11-30, MENDELS's operator pool): "no method: class
+# mendel##expand_mdl:expand_mdl/1 is not in the class", espc refusing
+# mk_pipe_meth/5 (expand_mdl.esp:291-296, `(Name/_) read as a division:
+# "cannot put a void"); the back-quote is TM-388 p.71's since MENDELS's
+# expand_mdl step.  Before that: "simpos: standard_input_file: reader:
+# cannot read ';\n\ndec\n        fmeth' at 28" (psi/esp_reader.py had no `;`)
+MDL_STOP = 'waits: mendel##phase_window < mendel##bind_window'
+# expand_mdl's slots after expand_mdl/1: junk from mdl_input junk/1, data
+# freeze([IP, OP, OM, M, ObjList, Slots]) of the empty net (OBSERVED)
+MDL_EXPAND_SLOTS = ('[end,[]]', '[[],[],[],[],[],[]]')
 # the operators of set_mdl_operator/1 (mdl_ckutil.esp:230-288), `;` both
 # xfy and xf, and of mdl_input.esp:49-62 set_op/1 (those 57, less the 8
 # entries of object, dec, body, junk and meth, plus their 5): what the
@@ -302,6 +313,9 @@ class Drives(unittest.TestCase):
         # [OM,IP,OP,P,Slots,States,SO,M,OrM] (OBSERVED)
         data = psi.m.get_slot(K.ClassRef('mendel##mdl_input'), 'mendel##mdl_input$data')
         self.assertEqual(repr(data), MDL_INPUT_DATA)
+        ex = K.ClassRef('mendel##expand_mdl')
+        self.assertEqual(tuple(repr(psi.m.get_slot(ex, 'mendel##expand_mdl$' + s))
+                               for s in ('junk', 'data')), MDL_EXPAND_SLOTS)
 
     def test_bad_name(self):
         self.assertEqual(D.run(BAD_NAME)[:2], (BAD_NAME_STOP, 2))

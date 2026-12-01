@@ -59,12 +59,12 @@ MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
     ('standard_output_file', 'next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file:'
-     ' putl/putb/putc/putt) and reads it back: standard_input_file gett/4 reads with the file\'s operator'
-     ' pool (mdl_input.esp set_op/1, HELD-SOURCE; psi/esp_reader.py OpReader, the parse OURS;'
-     ' psi/readme/mendels_drives.md "MENDELS\'s operator pool"); next loud stop: espc refuses'
-     ' expand_mdl/1 (mk_pipe_meth/5, expand_mdl.esp:291-296, "cannot put a void")'),
-    ('polls', 'drive gaps, ranked (100 seeds): expand_mdl/1 refused (1, seed 75); the other 99 wait for'
-     ' input or poll for a place (piping 46, system_io 15, bind 12, e_i_w_controler 8, ...)'),
+     ' putl/putb/putc/putt), reads it back (gett/4 with the file\'s operator pool) and runs expand_mdl/1'
+     ' to its end (espc reads the back-quote as TM-388 p.71 and `-X` as blt 47, p.69;'
+     ' psi/readme/mendels_drives.md "expand_mdl/1 and unary minus"); seed 75 now waits in the phase'
+     ' window\'s read; no loud stop in 100 seeds: the next needs other drives'),
+    ('polls', 'drive gaps, ranked (100 seeds): no loud stop; all wait for input or poll for a place'
+     ' (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...)'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
      ' psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl'),

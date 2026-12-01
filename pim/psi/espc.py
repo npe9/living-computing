@@ -43,7 +43,8 @@ predicates, body disjunctions (as `$or$N` local predicates, kind 0x12),
 cut, method sends `:m(R,...)`, slot access `O!s` and `O!s := V`, the
 comparison macros, immediate arithmetic, and the constant macros `#C`,
 `#"c"` and `R#"digits"`, and `with_macro` banks' plain clause-level rules
-`Pattern => Expansion` (TM-388 §3.7.3; see "macro banks" below).  Not
+`Pattern => Expansion` (TM-388 §3.7.3; see "macro banks" below), the
+back-quote `(T) and ``(T) (TM-388 p.71) and `-X` as blt 47 (p.69).  Not
 compiled (refused by name): bank rules with when/where/with/by/`:-`, `==>`
 and inserta/insertz (refused per predicate, 'macro rule'), a bare
 `(C -> T)` outside a disjunction (`->` inside `;` compiles, as `C, !, T`
@@ -431,8 +432,10 @@ def var_count(t, acc):
 # renamed apart per use; slot initial values and slot-initialisation
 # bodies are expanded like clause arguments.  A rule with a tail (when,
 # where, with, by, `:-`) or a class-level `==>` rule is not modelled: a
-# predicate whose clause matches one is refused ('macro rule'); so is a
-# back-quoted term (expansion suppressed, p.71: unmodelled).
+# predicate whose clause matches one is refused ('macro rule').  A
+# back-quoted term follows p.71 (MENDELS's expand_mdl step, 2026-11-30):
+# ``(T) is not expanded at all, `(T) only below T's own functor; before,
+# it was refused.
 
 MACRO_TAILS = ('when', 'where', 'with', 'by', ':-')
 
@@ -563,8 +566,22 @@ class MacroBank:
         if depth > 60:
             raise CompileRefusal('macro rule', 'expansion over 60 deep at %s' % (term_key(t),))
         k = t[0]
-        if k == 'cmp' and t[1] in ('`', '``'):
-            raise CompileRefusal('macro rule', 'back-quoted term (expansion suppressed)')
+        if k == 'cmp' and t[1] in ('`', '``') and len(t[2]) == 1:
+            # the back-quote (TM-388 p.71): ``(T) is left as it is; `(T)
+            # keeps T's own functor unexpanded but expands its arguments
+            # (the deeper macros).  The marker stays for classify()
+            # (quoted()).  The reader's ``(T) is two nested back-quotes
+            a = t[2][0]
+            if t[1] == '``' or (a[0] == 'cmp' and a[1] == '`'):
+                return t
+            if a[0] == 'cmp':
+                a = ['cmp', a[1], [self.expand(x, depth) for x in a[2]], a[-1]]
+            elif a[0] == 'list':
+                a = ['list', [self.expand(x, depth) for x in a[1]],
+                     None if a[2] is None else self.expand(a[2], depth), a[-1]]
+            elif a[0] == 'brace':
+                a = ['brace', self.expand(a[1], depth), a[-1]]
+            return ['cmp', t[1], [a], t[-1]]
         for pat, exp, plain, bank in self.rules.get(term_key(t), ()):
             b = {}
             if macro_match(pat, t, b):
@@ -672,6 +689,19 @@ def classify(t, unit):
             if owner is not None:
                 nm = '%s$%s' % (owner, nm)
             return ('slot', classify(args[0], unit), nm)
+        if f in ('`', '``') and len(args) == 1:
+            # the back-quote (TM-388 §3.7.2 (5), p.71, PRINTED): `(term)
+            # suppresses only the top-level macro of the term, deeper ones
+            # are expanded; ``(term) suppresses every macro in it.  So
+            # `(Name/_) is the structure '/'(Name, _), not a division
+            # (MENDELS expand_mdl.esp:292 mk_pipe_meth/5, 269, 277).  The
+            # reader gives ``(term) as two nested back-quotes (the prefix
+            # operator twice), read here as the one `` of p.71 (OURS: the
+            # manual names `` as one symbol; ` ` apart is not held)
+            a = args[0]
+            if f == '`' and a[0] == 'cmp' and a[1] == '`' and len(a[2]) == 1:
+                return quoted(a[2][0], unit, True)
+            return quoted(a, unit, f == '``')
         if f in ARITH and len(args) == 2:
             return ('arith', f, classify(args[0], unit), classify(args[1], unit))
         if f == '-' and len(args) == 1:
@@ -680,10 +710,37 @@ def classify(t, unit):
                 return ('int', -v[1])
             if v[0] == 'flt':
                 return ('flt', -v[1])
-            raise CompileRefusal('arithmetic -X', 'unary minus on a non-constant (no witnessed opcode)')
+            # `-X` is the macro whose generating predicate is minus(X, Y),
+            # Y its expanded pattern (TM-388 §3.7.2 (2) table, p.69,
+            # PRINTED); minus/2 is blt 47 X R 00 (KNOWN-PLAINTEXT: kappa2
+            # ROEDIT.ESP:93-94 `-Length` held as `47 00 04 00` @97 and
+            # `47 00 00 00` @9b of kappaRDO_edit get_substring/4).  The
+            # register choice is Body.arith's 'neg' (OURS, fitted to the
+            # two witness cells)
+            return ('arith', 'neg', v, ('int', 0))
         # a compound term f(a,...) is the vector {f,a,...} (TM-388 p.26)
         return ('vec', [('atom', f)] + [classify(x, unit) for x in args])
     raise CompileRefusal('term', 'unrecognised term kind %r' % (k,))
+
+
+def quoted(t, unit, deep):
+    """A back-quoted term's value (TM-388 p.71): its top-level functor
+    is a structure, whatever macro it names; its arguments are classified
+    as usual (`(term)) or quoted in turn (``(term)).  A quoted atom,
+    variable, number or string is itself (OURS: p.71 shows only
+    compound terms)."""
+    k = t[0]
+    sub = (lambda x: quoted(x, unit, True)) if deep else (lambda x: classify(x, unit))
+    if k == 'cmp':
+        return ('vec', [('atom', t[1])] + [sub(x) for x in t[2]])
+    if k == 'list' and deep:
+        return ('list', [sub(x) for x in t[1]],
+                sub(t[2]) if t[2] is not None else ('atom', '[]'))
+    if k == 'list':
+        return classify(t, unit)
+    if k == 'brace':
+        return ('vec', [sub(x) for x in flat(t[1])])
+    return classify(t, unit)
 
 
 def ground(v):
@@ -1583,6 +1640,8 @@ class ClauseCompiler:
 
     def arith(self, v, prefer, avoid):
         op, x, y = v[1], v[2], v[3]
+        if op == 'neg':
+            return self.negate(x, prefer, avoid)
         if x[0] == 'int' and y[0] == 'int':
             val = {'+': x[1] + y[1], '-': x[1] - y[1], '*': x[1] * y[1],
                    '/': x[1] // y[1] if y[1] else None}[op]
@@ -1636,6 +1695,34 @@ class ClauseCompiler:
             self.consume(y, yr)
             return r
         raise CompileRefusal('arithmetic X%sY' % op, 'on two registers')
+
+    def negate(self, x, prefer, avoid):
+        """-X on a non-constant: blt 47 X R 00, R := -X (classify's 'neg';
+        TM-388 p.69 `-X` -> minus(X, Y)).  The witness (kappa2
+        kappaRDO_edit get_substring/4, ROEDIT.ESP:93-94) writes over X's
+        register at X's last use (@9b `47 00 00 00`) and into a fresh
+        register while X is still live (@97 `47 00 04 00`), with no copy
+        first: so R is X's register when that is free after the read,
+        else PREFER or the lowest free one (OURS beyond the two cells)."""
+        R = self.R
+        if x[0] == 'var' and x[1] not in self.y:
+            r = self.to_reg(x)
+            self.use(x[1])
+            if R.free(r) and (prefer is None or r == prefer or not R.free(prefer)):
+                out = r
+            else:
+                out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)
+        elif x[0] == 'var':
+            r = self.to_reg(x)
+            if R.holder.get(r) == ('perm', x[1]):
+                out = r      # a cached copy of Y: take it over, as dest()
+            else:
+                out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)
+        else:
+            r = out = self.to_reg(x, prefer)
+        self.asm.blt(0x47, r, out, 0)
+        R.set(out, ('val', 'arith'))
+        return out
 
     def dest(self, x, prefer, avoid):
         """A register holding X's value that may be overwritten (the

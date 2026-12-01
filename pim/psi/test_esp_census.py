@@ -5,14 +5,16 @@ Fast checks on a few rows (about 10 s; the whole census is ~35 s and its
 --check runs in run_tests.sh, not here):
 
 - test_mendels_anchor: the MENDELS row is psi/mendels.py compile_package
-  exactly (121 classes compiled, 17 parser items dropped, 0 failed, 123
+  exactly (121 classes compiled, 17 parser items dropped, 0 failed, 92
   predicates refused; 371 before espc gained equal/2, not/1 and the rest in
   the MENDELS create merge, 2026-11-28; 209 -> 193 when espc read a slot
   inside a structure got against a bound variable, the marker stop step,
   2026-11-30; 193 -> 136 with MENDELS's next gaps, 2026-11-30:
   divide_with_remainder/4 193 -> 189, a float in a head 189 -> 141, `==`
   on a never-bound variable 141 -> 136; 136 -> 123 with minus/2 as blt
-  47, MENDELS's recommended gaps, 2026-11-30), so the census's compile is
+  47, MENDELS's recommended gaps, 2026-11-30; 123 -> 92 with the
+  back-quote read as TM-388 p.71, MENDELS's expand_mdl step, 2026-11-30:
+  `(Name/_) is a structure, ``(T) one ``), so the census's compile is
   MENDELS's.
 - test_standin_removed (the discriminating check): with the stand-in
   string.esp removed in-process (Provided(standins=...)), the class
@@ -62,7 +64,7 @@ class Census(unittest.TestCase):
         m = self.C['mendels']
         self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']),
                          (len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])))
-        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 17, 0, 123))
+        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 17, 0, 92))
         self.assertEqual(m['beyond'], [])          # MENDELS needs nothing beyond itself
 
     def test_standin_removed(self):
