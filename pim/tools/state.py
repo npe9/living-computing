@@ -35,7 +35,7 @@ PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
-              (PU_U3E, '## U3e, fourth step'))  # an item's key in any
+              (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -47,9 +47,11 @@ PU_OPEN = [
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
      ' named, not modelled (the sweep\'s ALF 2 stops); EM2 1-7, 9-f decided (byte_operation),'
      ' EM2 3\'s half NOT discriminated by a run'),
-    ('The pinned FAIL (instruction 44)', 'u3e FAIL 44 wait_integer: the fail exit 3986-3987'
-     ' makes R04 := R11 + 1 (past the alternative\'s try_me_else), pimm.py goes to R11; the'
-     ' noting exit 3a33 R11 exactly: undecided'),
+    ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
+     ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
+     ' form (DEREF_REG_STORED, OURS)'),
+    ('display_console 0', 'u3e STOP 56 display_console: no set-up form (nano-code ODPF 0,'
+     ' DFF 0, ACF 5); probes stop at 0ecf / 0f1f'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
