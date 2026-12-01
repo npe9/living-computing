@@ -198,7 +198,8 @@ exception, as `pimm.py` `Machine.builtin_exception` reports it (rules
 end, past a long vector's end from the vector box), in VPIM's order
 (`klb_body_blt_struct.psl.c` 487-640); Info `{Pe, Pos, Mod, Offs,
 ArgV}` (PIMOS `excpt_tbl.kl1` "FIRMWARE FORMAT"; the five-slot
-out_of_bounds an owner-accepted INFERENCE), Old and V1 fresh variables,
+out_of_bounds an owner-accepted INFERENCE, kept after the comparison
+with the kernel's translator, `docs/ifs_apps.md` 8), Old and V1 fresh variables,
 in ArgV too; the illegal_input parts through the image's
 `exception_table:translate/4` and `top:bios_monitor/3`, the
 out_of_bounds parts on a raw Report (the IPL image's `translate1/4`

@@ -93,7 +93,7 @@ PINNED = {
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('BUDGET', 'budget'),
-    'p_chal': ('STOPS', 'model: built-in exception: string index 6'),
+    'p_chal': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
     'p_chal_normon': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
     'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
                      'Caller> std_block: c'),

@@ -76,7 +76,11 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
   memory          `heap full` / `gc: the to-space is full`: STOPS(memory)
   model stop      `refused: ...` from pimm.py (an instruction, built-in
                   or feature the model lacks): STOPS(model: WHAT), and
-                  STOPS(float) when WHAT is a floating-point operation
+                  STOPS(float) when WHAT is a floating-point operation;
+                  but the runner's `100 alarms in a row with nothing
+                  else to do` (OURS: only a periodic alarm left) with an
+                  error in the window is read as `nothing left to run`
+                  (2026-11-30, p_chal's meter)
   compiler        the held 3.6 compiler's first `!ERROR!` (a construct
                   of PIMOS 3.0-3.5 it rejects, a missing macro library):
                   STOPS(compile: TEXT)
@@ -716,6 +720,10 @@ def first_error(win):
     return errs[0] if errs else None
 
 
+# lockstep_shell.play's guard against an alarm starving the keyboard
+ALARM_GUARD = '100 alarms in a row with nothing else to do'
+
+
 def classify(row, res):
     """(outcome, first stop) of a row: CLASSIFY in the header"""
     if 'static' in row:
@@ -736,6 +744,12 @@ def classify(row, res):
     ign = [re.compile(x) for x in row.get('ignore', ())]
     err = first_error('\n'.join(ln for ln in win.split('\n')
                                  if not any(x.search(ln) for x in ign)))
+    if first == 'model: ' + ALARM_GUARD and err:
+        # the runner's guard (lockstep_shell.play, OURS), not a model
+        # gap: only a periodic alarm left (p_chal's rmonitor meter,
+        # 2026-11-30), the application quiet at the Listener's report:
+        # read as `nothing left to run`, the report the stop
+        first = None
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
@@ -1019,7 +1033,14 @@ def injections(results):
     p_chal_gdcc3 (its ` Exception>` report); `Exception> ` taken out of
     ERROR_MARK, or out of classify's failure rule, FAILs --check on
     p_chal_gdcc3's pin alone (OBSERVED 2026-11-30, a backup restored
-    with cp and cmp)."""
+    with cp and cmp).  Since processor_profile's terminate moves the
+    index (2026-11-30, owner) p_chal ends at the runner's alarm guard
+    with the Listener's `Raised>` report in its window, and no model or
+    float stop is left: the stop cases take the first `failure:` row
+    (dpool), its stop made a model stop, then a float stop (OBSERVED:
+    dpool reported by each).  classify() without its ALARM_GUARD rule
+    FAILs --check on p_chal's pin alone (OBSERVED 2026-11-30, the same
+    way)."""
     import copy
     got = []
     base, bad0 = table(results)
@@ -1031,6 +1052,11 @@ def injections(results):
     # still runs
     stops = [n for n, o, f in base if f.startswith('model: ') and not n.endswith('+alt')] \
         or [n for n, o, f in base if f.startswith('float: ') and not n.endswith('+alt')]
+    # no model or float stop left (2026-11-30, p_chal past its last
+    # one): a row stopped by the Listener's report instead, its stop
+    # made a model stop (classify's model branch) and a float stop
+    failed = [n for n, o, f in base if f.startswith('failure: ') and not n.endswith('+alt')
+              and n in results] if not stops else []
     cases = []
     if matches:
         n = matches[0]
@@ -1038,11 +1064,15 @@ def injections(results):
         pr = rows[n]['printed'][0]
         rows[n]['printed'][0] = (pr[0] + '9',) + tuple(pr[1:])        # a wrong expected result
         cases.append(('wrong printed value in %s' % n, rows, results, {n}))
-    if stops:
-        n = stops[0]
+    if stops or failed:
+        n = (stops or failed)[0]
         res = copy.deepcopy(results)
-        res[n]['stop'] = 'nothing left to run, 0 goals waiting'   # the stop lost
-        cases.append(('stop of %s removed' % n, ROWS, res, {n}))
+        if stops:
+            res[n]['stop'] = 'nothing left to run, 0 goals waiting'   # the stop lost
+            cases.append(('stop of %s removed' % n, ROWS, res, {n}))
+        else:
+            res[n]['stop'] = 'refused: injected'                    # a model stop
+            cases.append(('stop of %s made a model stop' % n, ROWS, res, {n}))
         res = copy.deepcopy(results)
         res[n]['stop'] = 'refused: b_floating_point_add at 1'      # another stop
         # and classified as one: since the float merge no row of the
