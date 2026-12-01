@@ -199,7 +199,8 @@ FLAG_CONDS = {0x19: 'slit_check', 0x21: 'interrupt_all'}
 # (setup.py S_REPORTS, OURS): for an operand held directly, no pointer
 # followed, COL is false (nothing to collect); MRP is not given (raises).
 # Executed at 2440 (switch_on_non_list on nil: CNDF 7 EM1 1f, tested by
-# 2461's JMPF e).
+# 2461's JMPF e).  U3e eleventh step (2026-12-01): MRP is the complement
+# of the first report (some MRB on), setup.MRP_SOME_ON (INFERENCE).
 FLAG_CONDS.update({0x1e: 'MRP', 0x1f: 'COL'})
 # U2, 2026-11-27, seventh session: EM1 10-12 are 'cond sw00' .. 'sw02'
 # (positions 16-18 of the same list, HELD-SOURCE), software switches the

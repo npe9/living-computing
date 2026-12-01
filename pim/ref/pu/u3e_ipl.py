@@ -186,8 +186,27 @@ PIMM_WAITING = 8
 # switch_on_non_list 0 on A0 = {REFo, f2000006} (the merger's output,
 # unbound): the firmware's held path (3310, 2447-24b8, 3a34-3a40)
 # writes A0 := {REFx, f2000006}, pimm.py nothing: pinned (IPL_FAIL).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=176, words=1792, stop=None)
-IPL_FAIL = (176, 12865, 'switch_on_non_list', ['1 differences, sha1 ff8d1cb67c37'])
+#
+# Eleventh step (2026-12-01; ref/pu/readme/u3e.md "U3e, eleventh step"):
+# 176 was pu.py's reading of the flag MRP, not a difference.  2444 forms
+# cond MRP and 24b1 calls 24b8 (TGIF 3 stamp REFx on A[x]) if it holds;
+# read as Fig. 3-23's SRP (every MRB off), an all-white REFo -> UNDF was
+# stamped shared.  MRP read as SRP's complement (setup.MRP_SOME_ON,
+# INFERENCE; PDSS deref.c marks only through an MRB-on pointer): 176
+# writes nothing, as pimm.py.  The stream program's get_bound_value then
+# binds through a REFx with the MRB on (PDSS get_value's Mrbof(regx) |
+# Mrbof(regy); declared u3_goals.BIND_MRB) and its switch_on_non_list
+# meets {REFx} -> {LISTx} (setup.S_MATCH_MRB_ON, row 1).  Here 177-338
+# match: the 'mrb' carried also at a pick (u3_goals.CARRY_PICK, 182) and
+# new_vector(.., 4000h) at 336 runs its 16384-word element loop
+# (u3_goals.STEP_LIMIT, OURS).  STOP 339 get_value: the merger's
+# unify-time half (an input bound: 0802 -> 0898 -> 09ce -> 3c42-3c46, the
+# MGHOK cell read, its record + 2), at 3c46's ALU operation shift_left,
+# not decoded.  The owner decision on pimm.py's $merge_in stands before
+# this instruction can be compared.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=337, words=19029,
+                  stop='339 get_value 3c46: ALU operation shift_left')
+IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
 # new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
@@ -456,6 +475,10 @@ INJECT = {
     'merger_hook_tag_poke': lambda: U3.STEP_POKES.append(_merge_poke('hook')),
     'odpf2_s_cond_off': _set(SU, ODPF2_S_COND=False),
     'bsub_form_off': lambda: SU.FORMS.pop('b_subtract'),
+    # U3e eleventh step (2026-12-01)
+    'mrp_srp': _set(SU, MRP_SOME_ON=False),
+    'pick_carried_off': _set(U3, CARRY_PICK=False),
+    'nv_step_limit_off': _set(U3, STEP_LIMIT={}),
 }
 SUPERSEDED = {}
 

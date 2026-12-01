@@ -38,7 +38,7 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
               (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'),
-              (PU_U3E, '## U3e, tenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, tenth step'), (PU_U3E, '## U3e, eleventh step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -76,9 +76,14 @@ PU_OPEN = [
      ' (merger_layout, OURS projection, discriminated); R16 + 1 (MERGERS_IN_R16, INFERENCE,'
      ' PDSS number_of_children++). The unify-time merger (an input bound: firmware acts in the'
      ' unify, pimm.py wakes merge_in, stub steps 350+) NOT declared: OWNER DECISION before 339.'
-     ' ODPF 2 entry JMPF f tests the S-stage tag test (ODPF2_S_COND, INFERENCE). FAIL 176'
-     ' switch_on_non_list on the merger\'s unbound output: firmware A0 := {REFx, f2000006},'
-     ' pimm.py no write (pinned)'),
+     ' ODPF 2 entry JMPF f tests the S-stage tag test (ODPF2_S_COND, INFERENCE).'
+     ' Eleventh step: cond MRP (CNDF 7 EM1 1e) = some MRB on in the chain, NOT SRP'
+     ' (MRP_SOME_ON, INFERENCE; PDSS deref.c / get_value MRBON, HELD-SOURCE): FAIL 176 was'
+     ' the old reading (24b8 stamped an all-white REFo REFx); discriminated at 176 and the'
+     ' stream\'s 24 (bind through REFx -> LISTx, BIND_MRB declared, OURS); 2442 (51 etc.) NOT'
+     ' discriminated. {REFx} -> {LISTx} on the match side row 1 (S_MATCH_MRB_ON, INFERENCE).'
+     ' STOP 339 get_value: the merger\'s unify-time half (0802 -> 09ce -> 3c42), 3c46 ALU'
+     ' operation shift_left not decoded; OWNER DECISION on $merge_in before it compares'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

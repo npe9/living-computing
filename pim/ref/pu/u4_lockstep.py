@@ -98,8 +98,13 @@ GROUPS = ('check_pu', 'u2_append')
 # two runs after the nine.
 PINNED = {
     'append2': (17310, 0, None, 212),
-    'suspend': (17362, 0, None, 136),
-    'stream': (17544, 0, None, 356),
+    # U3e eleventh step (setup.MRP_SOME_ON): suspend's 24b1 now calls 24b8
+    # (the REFx stamp on its already-REFx A0, no change), 1 word more; the
+    # stream's get_bound_value takes 0cd7 (sw00 set) and binds the list
+    # LISTx, its switch_on_non_list 3304's row: 5 words more; was 17362 /
+    # 17544
+    'suspend': (17363, 0, None, 136),
+    'stream': (17549, 0, None, 356),
     'slice': (17801, 0, None, 132),
     'crr_proceed': (17569, 0, None, 113),
     'slice_short': (17554, 0, None, 94),
@@ -164,8 +169,12 @@ PINNED = {
     # step (merger_layout declared, a harness projection; b_subtract's form
     # and the ODPF 2 entry's S-stage COND, a set-up poke: CC 'S'): 167-176
     # run (39 words, 50 pokes more), no PU stop (ref FAILs 176, pinned);
-    # was (18888, 0, None, 730)
-    'ipl': (18927, 0, None, 780),
+    # was (18888, 0, None, 730).  Eleventh step (MRP_SOME_ON, the 'mrb'
+    # carried at a pick, new_vector's step limit; harness and flag
+    # readings): 177-338 run and 339 to the merger's unify path, both
+    # stop at 3c46 (ref: ALU operation shift_left; bsv: ALU operation not
+    # modelled), matched; was (18927, 0, None, 780)
+    'ipl': (36164, 1, '3c46', 1462),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -173,7 +182,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=781, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10
+BSV_COVERAGE_PINNED = dict(img2_run=793, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
