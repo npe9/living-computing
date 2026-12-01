@@ -1811,6 +1811,7 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       / +0.61; SV +0.01 / 0 / +0.60; V+, V+C, V+CR, KV, RCZ ≈ +0.60; R
       +0.01 / +0.01 / +0.61), so a flat index term is not what the page
       prints. Not changed here; a separate milestone (A8's index fetch).
+      (Done for the index-arithmetic rows, 2026-11-30: A8 (b) step 1.)
   - Suite effect, GREEN on `3ab1787b` (`s2.log`), against `b62.log`
     HALTREPORT_ALL: 249 lines change, plus the new deck. Split by a
     second full suite in a scratch copy of the same tree with only
@@ -1920,6 +1921,119 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 - Done as (a) structure, byte-identical, then (b) the timing.
 - Exit: the I-box atlas pages (PDF 106-112) hold. The `ja_ax*` /
   `jb_ax*` I-box diagnostics pass on the model.
+- **Part (a) BUILT 2026-11-30 (structure, byte-identical).**
+  `bsv/StretchIBoxStages.bsv`: `mkYZTransfer` (Y-to-Z transfer and
+  decode), `mkIndexModify` (index fetch, modification, word-boundary
+  crossing: one `ZMod` bundle), `mkPrepSequencer` (the preparation time
+  and its holds, the core's old `ibusy`, `redecodeAfterHold`, `xholdPc`,
+  `serialPaid`, `serialPc`) and `mkIndexStore` (the index write-back
+  port, the old `pendingIdxWrite`). rl_prepare now calls them
+  (`microarchitecture_plan.md` §1c 5g). Verified: schedule identical
+  modulo instance names; full suite on `a21cfb06` (`a8s1.log`) GREEN,
+  "All regression tests passed.", no FAIL lines but the two expected
+  UNREPRODUCED ones (printed twice); its 439 `HALTREPORT_ALL` lines
+  byte-identical, in order, to 580bea6b's `a6s2.log` (`cmp`). Not part of
+  (a): the stages do not yet take their own clocks; they all still act in
+  the level's load clock, with their time charged afterwards
+  (`pseq.remaining`, StretchTiming's `iboxCycles`).
+- **Part (b) step 1 BUILT 2026-11-30: the modification's cycle (PDF 109's
+  effective columns).** `bsv/StretchModifyTiming.bsv`: an index-arithmetic
+  instruction whose address is indexed (DirIndex, idx ≠ 0, not LVE) takes
+  `dirIndexModifyClocks` = 2 more I-box clocks, added at StretchCore's
+  `iboxBudget`. The cycle is the MOD sequencer's (R23-9732 Figs 3.1.10,
+  3.1.15, PDF 72, 79), after the Y-to-Z transfer that read the index word
+  (Fig 3.1.6; Blosk Fig 6, PDF 30); its length is Perf. Char. Vol. 1
+  printed p.3-18 (PDF 36), "each indexing operation requires 0.6 us",
+  the sentence A7 part 2 used for the branch-address index. LVE is
+  excluded by its own page: PDF 110 prints LVE's effective columns +0.5 /
+  0 / 0 clocks over direct.
+  - Atlas PDF 106, 107, 109, 110, 112, own build dir, before → after:
+    only PDF 109's 36 effective cells move, every one by +2 (SX external
+    +0.88, SV / SC / SR external +0.50: the model's store queue already
+    hides that much), every one closer to the page. PDF 109 within 1 /
+    within 3 / median: 25 / 53 / −2.55 → 40 / 62 / −1.05. The five pages:
+    90 / 119 / −0.72 → 105 / 128 / −0.55. PDF 106, 107, 112 unchanged in
+    every cell. The A7 leftover "PDF 109's effective-address columns" is
+    therefore closed for LX, LV, LC, LR, V+, V+C, KV, KC (effective minus
+    direct now equal to the page's to 0.5 clock) and for every index
+    operand column.
+  - Left, recorded and not modelled: the store rows' hiding of the cycle.
+    The page prints SX +0.5 / +1 and SV / SC / SR (and SVA, PDF 110) +0 /
+    +0 on the external and internal operands; the model gives SX +0.88 /
+    +2 and SV +0.50 / +2. Those rows' direct cells are already 2-9 clocks
+    short (−2.02, −3.02; −7.52, −9.08): the store path A6 did not build
+    (the LAAR / store-level time of an I-box store, p.3-22's 0.9-1.2 µs per
+    I-box store level). Once that time exists the cycle can be made to hide
+    under it; without it there is nothing to hide under, and no page
+    splits the 7.81 µs.
+  - Suite effect, measured on `d103758e` (`a8s2.log`, before the merge of
+    master's A10) against `a21cfb06` (`a8s1.log`, part (a)): 29 of the 439
+    `HALTREPORT_ALL` lines move, every one slower, MEMREADS unchanged in
+    every one. Cause: the only difference between the two trees is
+    `modifyClocks` (StretchModifyTiming, and its one use in iboxBudget);
+    with `dirIndexModifyClocks = 0` the tree is part (a)'s, whose run is
+    `a8s1`, so every moved line is the MOD cycle on an indexed
+    index-arithmetic instruction. The lines: IBOX-4 routine 148 TEST 3 340
+    → 342, TEST 1A I482 1449 → 1455, I483 / I484 / I485 1157 → 1165, the
+    prologue 1558 → 1564; IBOX-5 routine 1260 TEST 2 2058 → 2094, TEST 7
+    2669 → 2741, TEST 7b 2904 → 2976; RNX executed 584 → 586, Problem 1.8
+    218 → 222, Problem 2.7 3916 → 3948, Problem 2.9 8823 → 8871; "An index
+    read after a pending progressive write" 1431 → 1433; the MCP runs
+    (bootstrap 6092117 → 6092758, MCP-DECODE, ASSIGN, PAST T MOVE, OWN IOD
+    DECK 6512493 → 6515410), the pp.17-19 IOCD sections (+2 each), the
+    binary loader runs (+2 to +42) and JA BB6B one whole pass 145722797 →
+    145918277. The 8 of them that are CYCLES pins are re-pinned in
+    run_tests.sh with this cause (the first eight above).
+  - Final suite, on `feefc11e` (master's A10, 92bb5b12, merged; the
+    re-pins in): GREEN (`a8s3.log`), "All regression tests passed.", no
+    FAIL lines but the two expected UNREPRODUCED ones (printed twice).
+    Against A10's `a10c.log` (440 `HALTREPORT_ALL` lines): the same 29
+    lines move by the same amounts as `a8s1` → `a8s2` (the two diffs are
+    byte-identical); the other 411, the ECC deck's among them, are
+    identical.
+  - Bench `mkModifyTimingTb` (`tests/run_modify_timing_test.sh`), six
+    literal vectors; observed injections in its header.
+- **Part (b): the measured stop, 2026-11-30.** Not built, and why:
+  - **The stages taking their own clocks** (the level loaded at the end of
+    preparation, not its first clock). Every atlas I-box and VFL figure is
+    fitted with the load in the first clock and the time after it
+    (`iboxCycles`, `eboxClocks`); moving the load re-fits all of them, and
+    no page gives the clock at which a level becomes visible to the
+    look-ahead's fetch. No source for the per-stage split beyond Blosk Fig
+    6's one-cycle transfer + index fetch.
+  - **Index storage's destructive read and two-cycle write** (Blosk p.11,
+    PDF 13: "To store the contents of the XR into XS requires two cycles.
+    The first one destructively reads the selected word ... the second
+    cycle writes"). The model writes an index word in one clock; the two
+    cycles' time is already inside every fitted I-box budget (PDF 109's LX
+    and V+ rows meet the page to 0.1 clock direct), so adding them would
+    count them twice. A visible effect would need a read in the reset
+    cycle, which only an index write followed at once by its read could
+    show; no page times that pair. Word 17's timer path is not in the
+    index array in the model (StretchStorage keeps the timer apart); not
+    moved, no clock depends on it.
+  - **The updated-indicator register** (Blosk p.17). The model's I-box
+    sets the index indicators itself when it executes an index instruction
+    ahead of the look-ahead, and `iboxHazard` / `rl_int_recover` already
+    give back what ran ahead; the register would be a copy with the same
+    value the I-box branch reads. Blosk p.17 says the UIR differs from the
+    main indicators "by the effect of the instructions which were
+    processed by the I unit and which are still in lookahead"; the model's
+    one indicator register already holds that effect. Where the two could
+    differ (an E-box level storing into the indicator word while an I-box
+    branch tests it) was not traced. Not built.
+  - **The five counters** (Buchholz §15.3; `ibox_la_spec.md` §2.2). The
+    CE figures give each counter's interlock but no times (§8: "No
+    times"), so splitting head/tail into five pointers would be structure
+    with nothing to check it against. Not built.
+  - **Fig 3.1.7 (YL-ZR) not re-read**: the index read rule per transfer
+    sequencer matters only once the stages take clocks.
+  - **The exit's diagnostics**: the `ja_ax*` / `jb_ax*` I-box diagnostics
+    the suite holds all pass (IBOX-1, IBOX-4 routines 148 and 156, IBOX-5
+    routine 1260, on the model); I-Box 2 and 3 (`jb_ax2a`, `jb_ax3a`) are
+    surveyed only, not transcribed (line "I-Box 2 and 3 ... gate A8"
+    below), so the exit is NOT met. The atlas exit: PDF 106, 107 and 112
+    unchanged, PDF 109 closer (above); PDF 109's store rows still short.
 
 **A9. Recovery by levels, as the machine did it.**
 - Branch wrong-way recovery and interruption recovery come from

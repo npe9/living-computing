@@ -6515,6 +6515,31 @@ Staged, each step green and committed:
      one clock, `PAST T MOVE` 6339172 -> 6339173 and `MCP's OWN IOD DECK`
      6734458 -> 6734459, MEMREADS unchanged; RDEC gives both back, RDIV
      and RVFL do not.
+   - **5g (2026-11-30, fidelity_plan.md A8 part (a)): THE I-BOX'S
+     PREPARATION STAGES AS MODULES.** `StretchIBoxStages.bsv`:
+     `mkYZTransfer` (Y-to-Z transfer and decode; was the core's
+     `preparedAt`), `mkIndexModify` (index fetch + modification +
+     word-boundary crossing, one `ZMod` bundle; was `carryIndex` /
+     `prepareExec` / the `da`, `da2` derivation inline in rl_prepare),
+     `mkPrepSequencer` (the preparation time and its holds; was the core's
+     `ibusy`, `redecodeAfterHold`, `xholdPc`, `serialPaid`, `serialPc`,
+     now `pseq.remaining / runOn / charge / redecode / holdAt / paySerial
+     / paidFor / discard`), `mkIndexStore` (the index write-back port; was
+     `pendingIdxWrite`, rl_idx_write's body). The stages are R23-9732's
+     sequencers (Figs 3.1.6-3.1.24, `ibox_la_spec.md` §2.1, §8) and Blosk's
+     I-box cycles (TR00.722 pp.13-14, 31). Flattened into mkStretchCore,
+     no `(* synthesize *)`, no register or wire added between stages: the
+     same registers (all `mkReg`, as before) in the same clocks.
+     VERIFIED: the mkStretchCore `-show-schedule` output is identical to
+     580bea6b's after removing the instance prefixes (`ixs_`, `pseq_`) and
+     bsc's `__h` numbering; the warning census (G0010 74, G0036 26, G0117
+     48 in StretchCore) unchanged; `check_schedule.py` clean; every
+     `HALTREPORT_ALL` line of the full suite identical, in order, to
+     580bea6b's (fidelity_plan.md §A8 records the run). NOT DONE HERE (part (b),
+     timing): the stages still all happen in the level's load clock with
+     their time charged afterwards as `pseq.remaining`; index storage's
+     destructive read and two-cycle write; the updated-indicator register;
+     the five counters (`fidelity_plan.md` §A8 has the state).
 
 Note on the ~120s build: profiling (item 9) showed elaborating the
 E-box logic ONCE is the cost, and neither replication nor the FP

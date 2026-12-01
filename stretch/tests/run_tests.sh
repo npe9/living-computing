@@ -10885,6 +10885,13 @@ run "TRANSMIT TIME, CORE TO INDEX STORAGE (Table 9 EM->XS, 14 clocks a word)" "$
 # indexed, taken).  Injections and their observed failure sets:
 # bsv/StretchBranchTiming.bsv.
 run "BRANCH TIME: CB AND INDEX-INDICATOR BIND (Table 8; PDF 112; literal)" "$TESTS_DIR/run_branch_timing_test.sh"
+# 2026-11-30 (fidelity_plan.md A8 part (b) step 1): the MOD sequencer's
+# cycle of an indexed index-arithmetic instruction -- 2 clocks (Perf.
+# Char. Vol. 1 printed p.3-18, "each indexing operation requires 0.6 us";
+# R23-9732 Figs 3.1.10, 3.1.15), not for LVE (Vol. 2 PDF 110) -- 6
+# literal vectors.  Injections and their observed failure sets (observed
+# 2026-11-30): bsv/StretchModifyTiming.bsv.
+run "MODIFY TIME: AN INDEXED INDEX-ARITHMETIC INSTRUCTION (p.3-18; PDF 109-110; literal)" "$TESTS_DIR/run_modify_timing_test.sh"
 # The same terms end to end, every taken branch to the NEXT instruction
 # as PDF 112 timed them (printed p.104, PDF 111).  CYCLES is a model pin.
 # The data checks: $X2's count down by eight (99992), $X3 untouched, halt
@@ -12241,12 +12248,16 @@ run "IBOX-4 routine 148 TEST 3 19-bit I-box modification, bit-exact (jb_ax4b PDF
 #     X2-X15 groups are not shown to discriminate.
 #   CONTROL: the unmodified model, the pins below (PASS, SEN = 0).
 #   Each built in a scratch copy of bsv/ and restored (cmp IDENTICAL).
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 340 -> 342.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-4 routine 148 TEST 3 19-bit I-box modification, ON THE MODEL" ./run_program.sh ../decks/ax4b_3_halfword_19bit.strap StretchAx4b3HwTb \
     PC=1410 "SEN:712=0" \
     "X0:addrIndex(0)=0x3ffff" \
     "X1:addrIndex(1)=0x4beff0000000000" \
     "DMP:4859=0xffffffffffffffff" \
-    STEPS=2000000 CYCLES=340+-0
+    STEPS=2000000 CYCLES=342+-0
 
 run "IBOX-4 routine 148 TESTs 5C/5D progressive V+I, V+IC, bit-exact (jb_ax4b PDF pp.149, 153, 191)" python3 verify_ax4b_5cd_prog_ix_v_plus_listing.py
 # Routine 148's progressive pair before 5E/5F (ibox4_prog_ix_v): one
@@ -12300,19 +12311,35 @@ run "IBOX-4 routine 148 TEST 1A I-field selection, bit-exact (jb_ax4b PDF pp.114
 # 007634.00 (IX 12); I = 1..7 read X(I+8) -> I481 FAIL SEN 007470.00
 # (IX 1), I483 FAIL SEN 007524.00 (IX 4); I = 0 indexed by X0 -> I481
 # FAIL halt (SEN 0, INFERRED: SIC,SEN itself indexed).
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 1449 -> 1455.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I482: IX 0-3)" ./run_program.sh ../decks/ax4b_1a_ifield_select.strap StretchAx4b1AI481Tb \
     PC=1410 "SEN:712=0" "ER1:4858=0" "DMP:4859=0x4bec71000001800" \
     "X3:addrIndex(3)=0x4bec71000001800" \
-    STEPS=2000000 CYCLES=1449+-0
+    STEPS=2000000 CYCLES=1455+-0
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 1157 -> 1165.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I483: IX 4-7)" ./run_program.sh ../decks/ax4b_1a_ifield_select.strap StretchAx4b1AI483Tb \
     ENTRY=I483 PC=1410 "SEN:712=0" "ER1:4858=0" "DMP:4859=0x4becf1000001800" \
-    STEPS=2000000 CYCLES=1157+-0
+    STEPS=2000000 CYCLES=1165+-0
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 1157 -> 1165.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I484: IX 8-11)" ./run_program.sh ../decks/ax4b_1a_ifield_select.strap StretchAx4b1AI484Tb \
     ENTRY=I484 PC=1410 "SEN:712=0" "ER1:4858=0" "DMP:4859=0x4bed71000001800" \
-    STEPS=2000000 CYCLES=1157+-0
+    STEPS=2000000 CYCLES=1165+-0
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 1157 -> 1165.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I485: IX 12-15)" ./run_program.sh ../decks/ax4b_1a_ifield_select.strap StretchAx4b1AI485Tb \
     ENTRY=I485 PC=1410 "SEN:712=0" "ER1:4858=0" "DMP:4859=0x4bedf1000001800" \
-    STEPS=2000000 CYCLES=1157+-0
+    STEPS=2000000 CYCLES=1165+-0
 # The p.113 prologue, run from I48: LX/SX the ident word to SSIP's DPET13,
 # SIC,RET plants the return in the odd half-word 001306.40, B,IDF1 (a
 # substitute "B,RET") returns through it, then BD,I481 runs TEST 1A's
@@ -12320,10 +12347,14 @@ run "IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I485: IX 12-15)
 # Bluesim's unwritten-word pattern (I48ID prints no code; SIMULATOR
 # behaviour, not IBM's ident).  Injection: SIC always stores the left
 # half-word -> FAIL, step cap, PC 1425, RET 0x3c7c00000000800.
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 1558 -> 1564.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-4 routine 148 prologue (jb_ax4b PDF p.113), ON THE MODEL (I48 then I481)" ./run_program.sh ../decks/ax4b_1a_ifield_select.strap StretchAx4b1AI48Tb \
     ENTRY=I48 PC=1410 "SEN:712=0" "ER1:4858=0" "RET:710=0x3c7c800" \
     "DPET13:799=0xaaaaaaaaaaaaaaaa" "DMP:4859=0x4bec71000001800" \
-    STEPS=2000000 CYCLES=1558+-0
+    STEPS=2000000 CYCLES=1564+-0
 
 run "IBOX-4 routine 148 TEST 1B FP load, bit-exact (jb_ax4b PDF pp.121, 154, 190-191)" python3 verify_ax4b_1b_fp_load_listing.py
 # L(U)/L(N) of I000, I00Z, BIT24.  Pins: 148ER1 0, X1 as the last
@@ -12657,10 +12688,14 @@ run "IBOX-5 routine 1260 TEST 2 (IA register), bit-exact (jb_ax5b PDF pp.22-23, 
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 2058 -> 2094.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
 run "IBOX-5 routine 1260 TEST 2 IA bits 0-17 hold a one, ON THE MODEL (I6041)" ./run_program.sh ../decks/ax5b_160_test2_ia.strap StretchAx5b160T2Tb \
     PC=1410 "SEN:712=0" "IA:2=0x400000000000" \
     "X1:addrIndex(1)=0x4800000000000" "X2:addrIndex(2)=0x6c00000000000" \
-    "X3:addrIndex(3)=0x400000000000" STEPS=2000000 CYCLES=2058+-0
+    "X3:addrIndex(3)=0x400000000000" STEPS=2000000 CYCLES=2094+-0
 
 # ---- THE IA REGISTER IS 18 BITS (2026-11-19) ----
 # Reference Manual printed p.35 (PDF p.38): "Bits 0-17 of location 2 form
@@ -15849,7 +15884,11 @@ run "C22-6578 Problem 1.8 -- RNX simulated" ./run_program.sh ../decks/problem_1_
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
-run "RNX executed: Problem 1.8's words, the 0-31 no-op, same word, J = 0 (printed p.27)" ./run_program.sh ../decks/rnx.strap StretchRnxTb PC=2034 CYCLES=584+-0 \
+# RE-PINNED 2026-11-30 (fidelity_plan.md A8 (b) step 1): CYCLES 584 -> 586.
+# Cause: indexed index-arithmetic instructions now take the MOD sequencer's
+# 2 clocks (bsv/StretchModifyTiming.bsv; Perf. Char. Vol. 1 printed p.3-18);
+# MEMREADS unchanged; dirIndexModifyClocks = 0 gives the old number back.
+run "RNX executed: Problem 1.8's words, the 0-31 no-op, same word, J = 0 (printed p.27)" ./run_program.sh ../decks/rnx.strap StretchRnxTb PC=2034 CYCLES=586+-0 \
     "old_name:1105=0x00014000002C04D2" "p1_x0:1250=0x0000C000001C0454" "p1_x1:1251=0x00024000004C11D7" \
     "p1_x2:1252=0x0001C00000340929" "p1_x3:1253=0x0000800000440D80" \
     "b2_x4_kept:1254=0x1000000140514" "b2_x0_kept:1255=0x4000000c0014" "b2_word_kept:1202=0x18000001c0515" \

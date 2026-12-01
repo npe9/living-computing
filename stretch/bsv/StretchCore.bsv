@@ -31,6 +31,8 @@ import StretchTiming::*;     // iboxCycles/eboxClocks/budgetClocks
 import StretchXmitTiming::*; // xmitFirstBudget: a transmit's time, by destination
 import StretchBranchTiming::*; // branchBudget: CB and index-indicator branches (A7 part 2)
 import StretchStoreTiming::*;  // xoverStoreClocks: a crossing store's second LAAR period (A6)
+import StretchIBoxStages::*;   // A8 (a): the I-box's register stages as modules
+import StretchModifyTiming::*; // A8 (b): modifyClocks, the MOD sequencer's cycle
 
 interface StretchCore;
   // step() advances the core exactly one clock: every rule in
@@ -150,6 +152,11 @@ module mkStretchCore(StretchCore);
   // the rules below orchestrate them.
   InstrBuffers ibuf <- mkInstrBuffers(st);
   LookAhead    la   <- mkLookAhead(st);
+  // A8 (a), 2026-11-30: the I-box's preparation stages as modules
+  // (StretchIBoxStages.bsv): the Y-to-Z transfer and decode, and the index
+  // fetch + modification + word-boundary crossing.  rl_prepare calls them.
+  YZTransfer   yz     <- mkYZTransfer(ibuf);
+  IndexModify  idxmod <- mkIndexModify(st);
   // The harness's clock enable and the halt flag it polls (see the
   // rules section below for the contract).
   // A ConfigReg for ioPending's reason: every rule's guard reads it, and
@@ -159,7 +166,9 @@ module mkStretchCore(StretchCore);
   Reg#(Bool) running   <- mkConfigReg(False);   // the run latch; see `start`/`stop`
   Reg#(Bool) haltedReg <- mkReg(False);
   Reg#(HWordAddr) pcReg <- mkReg(0);
-  Reg#(Maybe#(Tuple2#(Bit#(4), IndexWord))) pendingIdxWrite <- mkReg(tagged Invalid);
+  // Index storage's write-back port (was pendingIdxWrite; A8 (a),
+  // StretchIBoxStages): rl_idx_write's word.
+  IndexStore ixs <- mkIndexStore(st);
   // A crossing VFL store's second word below 32 (ExecDone.tailWrite),
   // written by rl_tail_write before anything else is armed.
   Reg#(Maybe#(Tuple2#(WordAddr, Word64))) pendingTailWrite <- mkReg(tagged Invalid);
@@ -199,6 +208,8 @@ module mkStretchCore(StretchCore);
       r = branchBudget(BtCountBranch, x.idx == 1, tk);
     else if (d matches tagged BranchInd .x &&& indexIndicator(x.indNum))
       r = branchBudget(BtIndexIndicator, x.idx == 1, tk);
+    else
+      r = r + modifyClocks(d);   // A8 (b): the MOD sequencer's cycle (StretchModifyTiming)
     return r;
   endfunction
 
@@ -296,7 +307,10 @@ module mkStretchCore(StretchCore);
   // an exact rational over a rounded integer period are written out).
   Reg#(Bit#(17)) oscAcc   <- mkReg(0);
   Reg#(Bit#(32)) startClk <- mkReg(0);   // dispatch clock of the current instruction
-  Reg#(Bit#(16)) ibusy    <- mkReg(0);   // clocks the next preparation must still wait
+  // The preparation time and its holds (was ibusy, redecodeAfterHold,
+  // xholdPc, serialPaid, serialPc; A8 (a), StretchIBoxStages): `pseq.remaining`
+  // is the clocks the next preparation must still wait.
+  PrepSequencer pseq <- mkPrepSequencer;
   // THE LAAR AFTER ITS STORE LEVEL HAS RETIRED (StretchIBox's
   // laarInternal note has the source, Perf. Char. Vol. 1 printed
   // pp.3-20/3-21).  A store level holds the LAAR while it is pending
@@ -357,7 +371,7 @@ module mkStretchCore(StretchCore);
   // column that already contains whatever followed the hold there, so
   // charging the decode too would count it twice (and move PDF 48 and
   // 69, whose M+ indexed column another change owns).
-  Reg#(Bool)     redecodeAfterHold <- mkReg(False);
+  // (redecodeAfterHold: pseq.redecode, in mkPrepSequencer)
   // THE LEVEL RELEASE's one-clock yield (2026-11-19; see yieldToPrepare
   // above armPrepare).  Set in the clock a box's resume yields to
   // rl_prepare (the FP box; since 2026-11-23 any box that releases its
@@ -385,9 +399,8 @@ module mkStretchCore(StretchCore);
   // twice.  Both are tagged by the instruction's address, and cleared by
   // every preparation and by rl_recover and rl_interrupt, so a prepared
   // instruction that is discarded leaves nothing behind for another.
-  Reg#(Maybe#(HWordAddr)) xholdPc    <- mkReg(tagged Invalid);
-  Reg#(Bit#(16))          serialPaid <- mkReg(0);
-  Reg#(Maybe#(HWordAddr)) serialPc   <- mkReg(tagged Invalid);
+  // (xholdPc, serialPaid, serialPc: pseq.heldAt / holdAt / paySerial /
+  // paidFor / discard, in mkPrepSequencer)
 
   // ioPending's own read-staging flag (docs/phase2_arm_inventory.md
   // conversion order, step 3): only a W-direction (memory->device)
@@ -611,7 +624,7 @@ module mkStretchCore(StretchCore);
             xoverLaarFreeAt <= t + zeroExtend(xoverStoreClocks(sb));
           end
         if (indexStorageWord(sa)) xstoreFreeAt <= t;
-        if (indexStorageWord(sa) && !fp) redecodeAfterHold <= True;
+        if (indexStorageWord(sa) && !fp) pseq.setRedecode;
       end
     endaction;
 
@@ -623,7 +636,7 @@ module mkStretchCore(StretchCore);
       startClk <= clk;
       if (r matches tagged Valid .o) begin
         commitNext(pc, len, o);
-        pendingIdxWrite <= o.idxWrite;
+        ixs.post(o.idxWrite);
         pendingTailWrite <= o.tailWrite;
         ioPending <= o.ioStart;
         if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
@@ -637,7 +650,7 @@ module mkStretchCore(StretchCore);
         if (o.xmitStart matches tagged Valid .xs &&& xs.swap)
           $display("StretchCore: SWAP started at half-word %0d, %0d words", pc, xs.remaining);
         Bool taken = branchTaken(pc, len, o);
-        ibusy <= iboxBudget(di, taken, o);   // completed in the dispatch clock
+        pseq.charge(iboxBudget(di, taken, o));   // completed in the dispatch clock
         return tuple2(True, isHalt(di, o.next, pc));
       end else
         return tuple2(False, False);
@@ -708,7 +721,8 @@ module mkStretchCore(StretchCore);
   // mkXmitBox paces the other words, each at its own loop time (Table 9),
   // so n words cost F + n loops.  rl_tail_write is the crossing-store path
   // (WB XOVR), left as it was.  rl_recover sets its own.
-  Bit#(16) ib = (ibusy != 0) ? ibusy - 1 : 0;   // I-box preparation time, counting down
+  // (`ib`, the I-box preparation time counting down, is pseq.next; an
+  // arm's `ibusy <= ib` is pseq.runOn.)
 
   Bool armRecover  = isValid(recover);
   Bool armIo       = !armRecover && isValid(ioPending);
@@ -775,12 +789,12 @@ module mkStretchCore(StretchCore);
   // HARNESS's `stepCount`, which stops the moment `run`'s
   // `!core.halted()` guard goes false.
 
-  Bool armIdx      = !armRecover && !busyXfer && isValid(pendingIdxWrite);
+  Bool armIdx      = !armRecover && !busyXfer && ixs.pending;
   Bool armTail     = !armRecover && !isValid(ioPending) && !xbox.busy
                      && isValid(pendingTailWrite);
   Bool resumeReady = ebox.canResume();
   // (armResume itself is defined below yieldToPrepare, which it waits for.)
-  Bool armResumeBase = !armRecover && !busyXfer && !isValid(pendingIdxWrite) && resumeReady;
+  Bool armResumeBase = !armRecover && !busyXfer && !ixs.pending && resumeReady;
   // (A branch level has no operand and is removed as soon as it is the
   // head with the E-box free, i.e. once every earlier level has retired.)
   // >>> THE E-BOX MUST BE FREE OF AN I-BOX INSTRUCTION TOO, 2026-11-14. <<<
@@ -845,7 +859,7 @@ module mkStretchCore(StretchCore);
                      && !la.headLevel().ibox              // rl_store_retire's
                      && (!isValid(la.headLevel().da) || isValid(la.headLevel().data))
                      && (!isValid(la.headLevel().da2) || isValid(la.headLevel().data2));
-  Bool armRemoveBase = !armRecover && !busyXfer && !isValid(pendingIdxWrite)
+  Bool armRemoveBase = !armRecover && !busyXfer && !ixs.pending
                        && !resumeReady && headReady;
 
   // ---- THE INTERRUPTION MECHANISM (Ref. Manual p.48) ----
@@ -918,24 +932,9 @@ module mkStretchCore(StretchCore);
   // instruction the interruption displaced (p.48).
   Vector#(4, LaLevel) prepNl = la.levels();
   HWordAddr prepPc = fromMaybe(pcReg, intPC);
-  function Maybe#(Tuple2#(InstrLen, DecodedInstr)) preparedAt(HWordAddr pc);
-    Maybe#(Tuple2#(InstrLen, DecodedInstr)) prepared = tagged Invalid;
-    if (ibuf.lookup(pc[18:1]) matches tagged Valid .w0) begin
-      HalfWord32 hw0 = (pc[0] == 0) ? w0[63:32] : w0[31:0];
-      InstrLen len = instrLen(hw0);
-      if (len == Half)
-        prepared = tagged Valid tuple2(len, decode(hw0, tagged Invalid));
-      else begin
-        HWordAddr pc1 = pc + 1;
-        if (ibuf.lookup(pc1[18:1]) matches tagged Valid .w1) begin
-          HalfWord32 hw1 = (pc1[0] == 0) ? w1[63:32] : w1[31:0];
-          prepared = tagged Valid tuple2(Full, decode(hw0, tagged Valid hw1));
-        end
-      end
-    end
-    return prepared;
-  endfunction
-  Maybe#(Tuple2#(InstrLen, DecodedInstr)) prepPrepared = preparedAt(prepPc);
+  // The Y-to-Z transfer and decode: mkYZTransfer (A8 (a); the body that
+  // was preparedAt here).
+  Maybe#(Tuple2#(InstrLen, DecodedInstr)) prepPrepared = yz.at(prepPc);
   function Bool progressiveIn(Vector#(4, LaLevel) nl);
     Bool r = False;
     for (Integer k = 0; k < 4; k = k + 1)
@@ -1133,10 +1132,10 @@ module mkStretchCore(StretchCore);
                        default:        False;
                      endcase;
   Bool yieldToPrepare = resumeReady && boxReleases && !resumeYielded
-                        && !ebox.busyFor(OwnerIbox) && ibusy == 0
+                        && !ebox.busyFor(OwnerIbox) && pseq.remaining == 0
                         && !isValid(intDue) && !isValid(intPC)
                         && st.writeReady() && !storeWait(prepNl) && !(clk < xstoreFreeAt)
-                        && !redecodeAfterHold && !prepInstrStored
+                        && !pseq.redecode && !prepInstrStored
                         && prepWouldAct();
   Bool armResume   = armResumeBase && !yieldToPrepare;
   // AND IN THE BOX'S HOLD CLOCKS (2026-11-23, plan §1c 5f stage 2): an
@@ -1241,19 +1240,19 @@ module mkStretchCore(StretchCore);
       st.captureStore(la.tail(), w);
     endaction;
   Bool headStore = la.count() != 0 && la.headLevel().ibox;
-  Bool armStoreRetire = !armRecover && !busyXfer && !isValid(pendingIdxWrite)
+  Bool armStoreRetire = !armRecover && !busyXfer && !ixs.pending
                         && !resumeReady && headStore && !intWin && !intRecWanted
                         && st.writeReady();
-  Bool armIntRecover = intRecWanted && !armRecover && !busyXfer && !isValid(pendingIdxWrite)
+  Bool armIntRecover = intRecWanted && !armRecover && !busyXfer && !ixs.pending
                        && !ebox.busy();
   Bool armRemove   = armRemoveBase && !intWin && !intRecWanted;
 
-  Bool armInterrupt = !armRecover && !busyXfer && !isValid(pendingIdxWrite)
+  Bool armInterrupt = !armRecover && !busyXfer && !ixs.pending
                       && !resumeReady && !headReady && !intRecWanted
                       && !isValid(intPC)          // one instruction, then done
-                      && la.count() == 0 && !ebox.busy() && ibusy == 0
+                      && la.count() == 0 && !ebox.busy() && pseq.remaining == 0
                       && isValid(intDue);
-  Bool armPrepare  = !armRecover && !busyXfer && !isValid(pendingIdxWrite) && !armIntRecover
+  Bool armPrepare  = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
                      && !armStoreRetire
                      && (!resumeReady || yieldToPrepare) && (!headReady || (armRemoveBase && !armRemove))   // removal held by intWin only
                      && !armInterrupt;
@@ -1415,13 +1414,12 @@ module mkStretchCore(StretchCore);
       // follows (an index indicator undone here may have been its cause).
       // docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL" item 5.
       branchSeq <= branchSeq + 1;
-      xholdPc <= tagged Invalid;
-      serialPc <= tagged Invalid;
+      pseq.discard;
       $display("StretchCore: interruption recovery to half-word %0d (index %s, %0d younger level(s) cancelled)",
                nxt, advanced ? "restored" : "unchanged", la.count());
     end
     eArm.send;
-    ibusy <= ib;
+    pseq.runOn;
     haltedReg <= False;
   endrule
 
@@ -1433,7 +1431,7 @@ module mkStretchCore(StretchCore);
     st.releaseCaptured(la.head());
     la.retireHead();
     eArm.send;
-    ibusy <= ib;
+    pseq.runOn;
     haltedReg <= False;
   endrule
 
@@ -1448,9 +1446,8 @@ module mkStretchCore(StretchCore);
     pcReg <= tgt;
     branchSeq <= branchSeq + 1;
     recover <= tagged Invalid;
-    ibusy <= 12;
-    xholdPc <= tagged Invalid;    // the prepared instruction is discarded
-    serialPc <= tagged Invalid;
+    pseq.charge(12);
+    pseq.discard;    // the prepared instruction is discarded
     eArm.send;
     haltedReg <= False;
   endrule
@@ -1934,11 +1931,9 @@ module mkStretchCore(StretchCore);
   rule rl_idx_write (running && armIdx);
     // Part 2 of a progressive-indexing instruction: nothing was
     // fetched this call, and PC already advanced on part 1.
-    let p = validValue(pendingIdxWrite);
-    st.writeIndex(tpl_1(p), tpl_2(p));
-    pendingIdxWrite <= tagged Invalid;
+    ixs.writeBack;
     eArm.send;
-    ibusy <= ib;   // the I-box's clock runs on (see `ib`)
+    pseq.runOn;   // the I-box's clock runs on (see `ib`)
     haltedReg <= False;
   endrule
 
@@ -1970,7 +1965,7 @@ module mkStretchCore(StretchCore);
     resumeYielded <= False;
     let r <- ebox.resume();
     if (r matches tagged Valid .o) begin
-      pendingIdxWrite <= o.idxWrite;
+      ixs.post(o.idxWrite);
       pendingTailWrite <= o.tailWrite;
       ioPending <= o.ioStart;
       if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
@@ -2056,14 +2051,14 @@ module mkStretchCore(StretchCore);
         Bit#(16) budget = iboxBudget(di, taken, o) + boxX;
         if (sauOwn matches tagged Valid .u)
           budget = budgetClocks(di, taken) - eboxClocks(di) + sauRowWithUnit(di, u);
-        ibusy <= (elapsed >= zeroExtend(budget)) ? 0 : budget - truncate(elapsed);
+        pseq.charge((elapsed >= zeroExtend(budget)) ? 0 : budget - truncate(elapsed));
         done = isHalt(di, o.next, pc);
       end
     end
     if (charged) ebox.terminate(chargeFp, ebn);
     eArm.send;
     if (fromLA) begin
-      ibusy <= ib;   // a level's read: the I-box's clock runs on (see `ib`)
+      pseq.runOn;   // a level's read: the I-box's clock runs on (see `ib`)
       eboxDoneAt <= clk + zeroExtend(ebn) + 1;
     end
     haltedReg <= done;
@@ -2111,7 +2106,7 @@ module mkStretchCore(StretchCore);
       ebn = 2 * 6;   // Blosk fig.10: decode + five execution cycles
       charged = True;
     end else if (r matches tagged Valid .o) begin
-      pendingIdxWrite <= o.idxWrite;
+      ixs.post(o.idxWrite);
       pendingTailWrite <= o.tailWrite;
       ioPending <= o.ioStart;
       if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
@@ -2129,7 +2124,7 @@ module mkStretchCore(StretchCore);
     if (charged) ebox.terminate(!h.branch && isFpInstr(h.di), ebn);
     eArm.send;
     eboxDoneAt <= clk + zeroExtend(ebn) + 1;
-    ibusy <= ib;   // the I-box's clock runs on (see `ib`)
+    pseq.runOn;   // the I-box's clock runs on (see `ib`)
     haltedReg <= False;
   endrule
 
@@ -2218,8 +2213,7 @@ module mkStretchCore(StretchCore);
     // interruption is the same discontinuity: nothing else in this
     // model reaches forward to fetch an address of its own.
     branchSeq <= branchSeq + 1;
-    xholdPc <= tagged Invalid;    // see xholdPc: nothing left for another instruction
-    serialPc <= tagged Invalid;
+    pseq.discard;    // see xholdPc: nothing left for another instruction
 
     // p.48: the fetch of THIS instruction cannot turn on IF "even
     // though it might lie in the protected area of core storage".
@@ -2262,8 +2256,8 @@ module mkStretchCore(StretchCore);
     if (yieldToPrepare) resumeYielded <= True;
     if (ebox.busyFor(OwnerIbox))
       noAction;             // an I-box instruction is waiting on its operand read
-    else if (ibusy != 0)
-      ibusy <= ib;          // previous instruction's time budget still running
+    else if (pseq.remaining != 0)
+      pseq.runOn;          // previous instruction's time budget still running
     else if (isValid(intDue) && !isValid(intPC))
       // >>> AN INTERRUPTION IS DUE: START NOTHING NEW, 2026-11-18. <<<
       // Ref. Manual p.48: interruption comes "AT THE END OF THE OPERATION
@@ -2304,9 +2298,9 @@ module mkStretchCore(StretchCore);
           if (nl[k].valid &&& nl[k].storeAddr matches tagged Valid .sa &&& indexStorageWord(sa)) xs = True;
           if (nl[k].valid &&& nl[k].storeAddr2 matches tagged Valid .sb &&& indexStorageWord(sb)) xs = True;
         end
-        if (xs) xholdPc <= tagged Valid pc;
+        if (xs) pseq.holdAt(pc);
       end
-    else if (redecodeAfterHold &&& prepared matches tagged Valid {.rlen, .rdi}) begin
+    else if (pseq.redecode &&& prepared matches tagged Valid {.rlen, .rdi}) begin
       // The decode p.3-21 says waits for the index store (the note at
       // redecodeAfterHold): this clock is its first, as at a load.  Only
       // for an E-box-class instruction: an I-box instruction's budget
@@ -2318,8 +2312,8 @@ module mkStretchCore(StretchCore);
       // would take both this decode and fpHoldSerialClocks.  No deck or
       // atlas row reaches that combination; stated, not measured.)
       if (isEboxClass(rdi))
-        ibusy <= 2 * iboxCycles(rdi, False) - 1;
-      redecodeAfterHold <= False;
+        pseq.charge(2 * iboxCycles(rdi, False) - 1);
+      pseq.clearRedecode;
     end
     else if (instrStored)
       noAction;   // a pending level stores into this instruction (above)
@@ -2353,11 +2347,14 @@ module mkStretchCore(StretchCore);
         // instruction with its index fields cleared (rl_au_remove), so
         // `da`, `storeAddr` and the address executed at are one
         // derivation.  See LaCarry in StretchTypes.
-        LaCarry carry = carryIndex(st, di);
-        let prep = prepareExec(st, carriedInstr(di, carry));
-        Maybe#(WordAddr) da = tagged Invalid;
-        if (fetchesOperand(di) && !prep.completesWithoutFetch)
-          da = prep.operandAddr;
+        //
+        // A8 (a), 2026-11-30: the index fetch, the modification and the
+        // word-boundary crossing are mkIndexModify's (StretchIBoxStages),
+        // one bundle; the notes on each stay here, at their use.
+        ZMod zm = idxmod.modify(di);
+        LaCarry carry = zm.carry;
+        PreparedExec prep = zm.prep;
+        Maybe#(WordAddr) da = zm.da;
         // >>> A CROSSING FIELD'S SECOND WORD IS FETCHED AHEAD TOO, 2026-11-30
         // (fidelity_plan.md A6 step 2). <<<  Table A-2's note (printed
         // A-12, PDF 71): "if opnd crosses over full word boundary, the no.
@@ -2369,13 +2366,12 @@ module mkStretchCore(StretchCore);
         // the E-box (prefetch slots 0 and 1, the order vflFetchOperand and
         // vflRmwNextRead read them in).  Its time is xoverFetchClocks
         // (StretchStoreTiming).
-        Maybe#(WordAddr) da2 = tagged Invalid;
-        if (da matches tagged Valid .a0 &&& prep.crosses) da2 = tagged Valid (a0 + 1);
+        Maybe#(WordAddr) da2 = zm.da2;   // (mkIndexModify)
         // THE ONE LAAR (StretchIBox's laarInternal note): a level that
         // stores, or fetches an internal register, is not loaded while
         // another holds it or its last store is not yet accepted.
         Bool laarBusy = laarHeldByLevel(nl) || clk < laarFreeAt || st.storesPending();
-        Bit#(16) serialNow = (xholdPc == tagged Valid pc) ? fpHoldSerialClocks(di, da) : 0;
+        Bit#(16) serialNow = (pseq.heldAt == tagged Valid pc) ? fpHoldSerialClocks(di, da) : 0;
         if (isFpInstr(di) && !lftDeferredLaar(di, da)
             && needsLaar(fpLaarStore(di, prep.storeAddr), da) && laarBusy)
           noAction;
@@ -2384,10 +2380,7 @@ module mkStretchCore(StretchCore);
         else if (serialNow != 0) begin
           // Out of the index-store hold: the indexed I-box operand's reads
           // first (xholdPc above), then the load.
-          ibusy <= serialNow - 1;
-          serialPaid <= serialNow;
-          serialPc <= tagged Valid pc;
-          xholdPc <= tagged Invalid;
+          pseq.paySerial(pc, serialNow);
         end
         else
         // >>> THE PROBE IS GONE, 2026-10-29. <<<  This used to call
@@ -2485,10 +2478,9 @@ module mkStretchCore(StretchCore);
                              + fpIboxCheckClocks(di, da)
                              + fpIndexedIboxClocks(di, da)
                              - vflImmIndexedSaving(di);   // no word-boundary test (StretchTiming)
-          Bit#(16) paid = (serialPc == tagged Valid pc) ? serialPaid : 0;
-          ibusy <= (prepClk > paid) ? prepClk - paid : 0;
-          serialPc <= tagged Invalid;
-          xholdPc <= tagged Invalid;
+          Bit#(16) paid = pseq.paidFor(pc);
+          pseq.charge((prepClk > paid) ? prepClk - paid : 0);
+          pseq.discard;
         end
       end
     end else if (prepared matches tagged Valid {.len, .di} &&& di matches tagged BranchInd .bi
@@ -2506,9 +2498,8 @@ module mkStretchCore(StretchCore);
         ixRec[la.tail()] <= IxRecov{x: st.snapshotIndex(), ind: st.readIndicators(), adv: advSeq, sto: storeSeq, oth: otherSeq};
         guessPending <= True;
         pcReg <= pc + ((len == Full) ? 2 : 1);
-        ibusy <= 2 * 6;   // the branch's four-level load (Blosk p.39)
-        xholdPc <= tagged Invalid;
-        serialPc <= tagged Invalid;
+        pseq.charge(2 * 6);   // the branch's four-level load (Blosk p.39)
+        pseq.discard;
       end
     end else if (prepared matches tagged Valid {.len, .di}) begin
       // I-box class: execute ahead of pending levels unless a hazard
@@ -2538,8 +2529,7 @@ module mkStretchCore(StretchCore);
             holdStoreInLevel(pc, len, di, w);
           else if (isIboxStore(di) && (completed || !isValid(sw)))
             storeSeq <= storeSeq + 1;
-          xholdPc <= tagged Invalid;
-          serialPc <= tagged Invalid;
+          pseq.discard;
         end
       end
     end
