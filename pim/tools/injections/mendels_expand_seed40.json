@@ -2,7 +2,7 @@
  "about": "psi/readme/mendels_drives.md \"The EXPAND drive's accessor and census-30 seed 40\" (2026-12-01): standard_input_text_buffer_accessor (INFERENCE, USAGE med_pmacs.esp:222-300, euod def.esp:851-880, papyrus my_reader.esp.1); kl0 blt 5c search_character backwards (PRINTED for KL1 e-builtin.tex:928-933; KL0 INFERENCE, pathname.esp:53); symbolizer get_variable/5 (INFERENCE, USAGE); standard_output_file putt/4 (KNOWN-PLAINTEXT held tree.key); re-run by tools/inject_run.py",
  "tests": [
   "psi/test_mendels_drive.py::test_text_buffer_accessor,test_expand,test_census30_gaps,test_key_tree_save,test_symbolizer_get_variable",
-  "psi/test_espc.py::test_held_source"
+  "psi/test_espc.py::test_held_source,test_search_character_backwards"
  ],
  "injections": [
   {
@@ -69,6 +69,15 @@
    "new": "            while e <= i:\n                if cs[e] == k:\n                    self.x[r] = e\n                    return self.nxt(code, off, 2)\n                e += 1\n",
    "expect": [
     "test_held_source"
+   ]
+  },
+  {
+   "name": "bounds_forward_only",
+   "file": "psi/kl0.py",
+   "old": "        if min(i, e) < 0 or max(i, e) >= len(cs):\n",
+   "new": "        if i < 0 or e >= len(cs):\n",
+   "expect": [
+    "test_search_character_backwards"
    ]
   },
   {

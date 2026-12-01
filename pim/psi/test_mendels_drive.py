@@ -89,9 +89,15 @@ is a stop the drives found, kept so that a change that moves it shows
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
     on `empty`, get_activity/2, slots_command/1, get_offsets/3) each
     past its stop; seed 40's further stops (the mouse marker, then blt
-    5c searching backwards, the recorded next gap).
+    5c searching backwards; since the census-30 seed 40 step the save
+    the Top Menu bind makes, through blt 5c backwards, symbolizer
+    get_variable/5 and standard_output_file putt/4, to a poll in the
+    garnet window: census 30 has no loud stop).  test_key_tree_save: that
+    save writes tree.key and tree.obj byte for byte as the held files.
 
-StandIns tests the standard_output_file stand-in directly (create/3's
+StandIns tests standard_input_text_buffer_accessor (test_text_buffer_accessor)
+and symbolizer get_variable/5 (test_symbolizer_get_variable) directly, and
+the standard_output_file stand-in (create/3's
 versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
 putt/2 text against the held example*.med files (KNOWN-PLAINTEXT, the
 files MENDELS's own save_file/7 wrote); retrieve_item/3 (as_menu.esp) on the extern port window's
@@ -109,7 +115,9 @@ Seeded generated drives: the same seed gives the same actions
 2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/readme/mendels_drives.md "The marker stop and after",
+Injections, OBSERVED: psi/readme/mendels_drives.md "The EXPAND drive's
+accessor and census-30 seed 40" (tools/injections/mendels_expand_seed40.json),
+"The marker stop and after",
 "MENDELS writes a file" (tools/injections/mendels_output_file.json) and
 "MENDELS's phase drives" (tools/injections/mendels_phase_drives.json),
 "MENDELS's census-30 gaps" (tools/injections/mendels_census30_gaps.json;

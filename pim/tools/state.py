@@ -78,8 +78,8 @@ MENDELS_NEXT = [
     ('standard_input_text_buffer_accessor', 'next: the EXPAND drive (manual.j:226-230, the library\'s'
      ' example1: select, place, expand) passes the method editor\'s reread (standard_input_text_buffer_accessor,'
      ' an INFERENCE stand-in) and waits in piping/2\'s read with the part expanded; by the manual next:'
-     ' manual.j:231 [6] edit the expanded object, :242-245 utility reduce (bind utility, popup 0 waits in'
-     ' graphic_select, not pinned); psi/readme/mendels_drives.md "The EXPAND drive\'s accessor"'),
+     ' manual.j:231 [6] edit the expanded object, :242-245 utility reduce;'
+     ' psi/readme/mendels_drives.md "The EXPAND drive\'s accessor"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'
      ' annotations 4, each group\'s shortest drive at mendel##buffer\'s pool-less buffer); of 30: 0 loud'

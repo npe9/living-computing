@@ -886,7 +886,8 @@ mendel##mendel_window < mendel##piping`, 6 of 6 actions): no loud stop.
 manual.j:231 [6] (edit the expanded object as a general one) and
 :242-245 (utility, reduce) are next by the manual; `bind utility`,
 `popup 0` (reduce) after EXPAND waits in graphic_select under
-bind_register (OBSERVED, not pinned).  The output twin
+bind_register (OBSERVED once, not pinned: no drive follows it yet).
+The output twin
 (standard_output_text_buffer_accessor, med_pmacs.esp:201 putb/2) is
 not reached.  test_text_buffer_accessor tests the stand-in directly
 (empty, `ab LF cd`, `ab LF cd LF`, `LF LF x`).
@@ -905,8 +906,18 @@ that analogy, which the held SIMPOS pathname.esp needs: get_local_last/4
 takes the text after the LAST `>` as the name, and its next clauses
 (`LN:Name`, `Name`) are reached only when the search fails (test_espc
 test_held_source: `a>b>c` -> `a>b`, `c`; `>c` -> `>`, `c`; `LN:x` ->
-`LN:`, `x`; `abc` -> ``, `abc`).  KLIC's search_character (End
-excluded, klic.tex) is a later, different built-in, not used.
+`LN:`, `x`; `abc` -> ``, `abc`).  Other held ESP callers read it the
+same way (USAGE): cbcdss psData.esp:74-78 make_factInfoFilePath/2
+searches S-1 down to 0 for `.`, then Pos-1 down to 0 for the next `.`
+and keeps the text before it (a name with its `.type.version` cut);
+gog-esp CGS_UTIL.ESP:237-241 getpos/4 (the last `>`, else the last
+`:`, else a third clause: failure when none).  A bound outside the
+string refuses in either direction (the KL1 manual's exception,
+e-builtin.tex:936-937; test_search_character_backwards).  Searched
+and silent: the ESP manual (ESPtex program-e.tex, program-j.tex: no
+search_character entry); TM-388 not held as text.  KLIC's
+search_character (End excluded, klic.tex) is a later, different
+built-in, not used.
 
 The same save then needed two more methods, both stood in:
 - symbolizer get_variable/5 (standin/symbolizer.esp): Var the variable
@@ -928,8 +939,10 @@ Results.  Census 30 (100 seeds of 30, seed by seed before and after,
 OURS input): loud stops 1 -> 0; seed 40 now polls in the garnet window
 (`polls: mendel##garnet_window < mendel##library_window <
 mendel##bind_window < mendel##piping`), every other seed's signature
-unchanged (piping/2's read 48, bind's read 12, system_io in bind 11,
-mendel_main 9, tsl_input 5, ...).  Census 8 (100 seeds): unchanged,
+unchanged (counted on the full signature, a `[gett/2 failed ...]`
+annotation apart: piping/2's read 45, bind's read 11, system_io in bind
+7, mendel_main 7, tsl_input 5, ...; with annotations 11 seeds more,
+as after the operator-pool decisions).  Census 8 (100 seeds): unchanged,
 signature for signature, no loud stop.  CENSUS30 search_backwards is
 pinned at the new stop.  espc unchanged (no ESP compile changed):
 MENDELS refusals 75, esp_census refused 12,718, kappa2 1,801 exact.
@@ -945,7 +958,7 @@ Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
 tools/injections/mendels_expand_seed40.json`; test_mendels_drive.py
 test_text_buffer_accessor, test_expand, test_census30_gaps,
 test_key_tree_save, test_symbolizer_get_variable; test_espc.py
-test_held_source):
+test_held_source, test_search_character_backwards):
 
 | injection | failed |
 |---|---|
@@ -956,10 +969,11 @@ test_held_source):
 | backwards_refused (blt 5c B > E refused, as before) | test_census30_gaps, test_held_source, test_key_tree_save |
 | backwards_end_excluded (E not searched) | test_held_source |
 | backwards_lowest_first (the lowest match from the rear range) | test_held_source |
+| bounds_forward_only (the old guard: B >= length or E < 0 with B > E not refused) | test_search_character_backwards |
 | get_variable_always_new (a known name gets a new variable) | test_symbolizer_get_variable |
 | putt4_names_ignored (named variables written `_`) | test_key_tree_save |
 
-(9 of 9 caught; the tree byte-identical after.)  The accessor's
+(10 of 10 caught; the tree byte-identical after.)  The accessor's
 behaviour is caught only by the direct test: the EXPAND drive's buffers
 are empty.  get_variable_always_new does not move the save (each name
 is asked once there), so only the direct test catches it.

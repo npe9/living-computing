@@ -2320,6 +2320,35 @@ class Standins(unittest.TestCase):
             self.assertEqual(self.call('simpos##pathname', 'get_last', [K.Str(s), K.Var(), K.Var()]),
                              [["string#'%s'" % x for x in (s, parent, name)]], s)
 
+    def test_search_character_backwards(self):
+        # the census-30 seed 40 step (2026-12-01): blt 5c with B > E
+        # searches B down to E, both included, the highest match; none
+        # fails; a bound outside the string refuses in either direction
+        # (PRINTED for KL1, e-builtin.tex:928-937; KL0 INFERENCE)
+        ts, failed = espc.compile_text('''class sc_driver has
+:sc(C,S,B,E,P) :- search_character(S,B,E,#">",P);
+end.''', 'simpos')
+        self.assertFalse(failed)
+        lib = K.load_six()
+        for t in list(self.ts) + ts:
+            lib.add(t)
+        m = K.Machine(lib)
+        c = K.ClassRef('simpos##sc_driver')
+
+        def sc(s, b, e):
+            m.reset()
+            p = K.Var()
+            r = [K.resolve(p) for _ in m.solve_send(c, 'sc', [K.Str(s), b, e, p, c])]
+            return r[0] if r else None
+        self.assertEqual(sc('a>b>c', 4, 0), 3)
+        self.assertEqual(sc('a>b>c', 3, 1), 3)       # B included
+        self.assertEqual(sc('a>b>c', 2, 1), 1)       # E included
+        self.assertIsNone(sc('abc', 2, 0))
+        self.assertEqual(sc('a>b>c', 0, 4), 1)       # forwards, the lowest
+        for b, e in ((5, 0), (4, -1), (-1, 4), (0, 5)):
+            with self.assertRaises(K.Refusal):
+                sc('a>b>c', b, e)
+
     def test_step3d_lock(self):
         # as_class_with_lock (INTERPOLATED from kappa2 LOADER.ESP:133-153):
         # :lock has :unlock as its alternative, so backtracking into it
