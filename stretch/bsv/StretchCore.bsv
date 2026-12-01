@@ -33,6 +33,7 @@ import StretchBranchTiming::*; // branchBudget: CB and index-indicator branches 
 import StretchStoreTiming::*;  // xoverStoreClocks: a crossing store's second LAAR period (A6)
 import StretchIBoxStages::*;   // A8 (a): the I-box's register stages as modules
 import StretchModifyTiming::*; // A8 (b): modifyClocks, the MOD sequencer's cycle
+import StretchRecovery::*;     // A9 (a): recovery by levels
 
 interface StretchCore;
   // step() advances the core exactly one clock: every rule in
@@ -100,23 +101,15 @@ endinterface
 
 // ---- INTERRUPTION RECOVERY (plan §1c 5f, 2026-11-20) ----
 // What the instruction unit must be able to give back if the level it
-// belongs to raises an interruption: the index words and the indicators
-// as they stood when the level was LOADED (i.e. after this instruction's
-// own I-box processing, before any younger one), and the count of I-box
-// instructions started so far (advSeq), so that recovery can tell whether
-// anything ran ahead of it.  One per look-ahead slot; the guessed branch's
-// wrong-way recovery reads the same record (it used to keep its own
-// xSnap/indSnap, which were exactly this record of the branch's slot).
-typedef struct {
-  Vector#(16, Word64) x;
-  Word64              ind;
-  Bit#(8)             adv;
-  Bit#(8)             sto;   // storeSeq at the load: I-box STORES started so far
-  Bit#(8)             oth;   // otherSeq at the load: non-index indicator
-                             // rises NOT at a level's completion so far
-} IxRecov deriving (Bits);
+// belongs to raises an interruption, or (a guessed branch) was guessed
+// wrong: since A9 (fidelity_plan.md, 2026-11-30) not a record of the
+// index words and indicators but the RECOVERY LEVELS loaded after the
+// level (StretchRecovery.bsv: each holds the old contents of what
+// changed), found from the level's LevelMark -- its position among them
+// and the counts of I-box starts, stores and foreign indicator rises at
+// its load.
 
-// The level that last completed in the E-box, with its record: the
+// The level that last completed in the E-box, with its mark: the
 // candidate "operation during which the indicator is turned on"
 // (Ref. Manual printed p.48) for an interruption that becomes due in the
 // next two clocks (StretchStorage's interruptDue() is latched behind the
@@ -127,7 +120,7 @@ typedef struct {
 typedef struct {
   HWordAddr pc;
   InstrLen  len;
-  IxRecov   rec;
+  LevelMark rec;
   Bit#(16)  keepX;
   Bool      ownInd;
   Bit#(32)  at;
@@ -235,17 +228,18 @@ module mkStretchCore(StretchCore);
   // (The four-level look-ahead ring: `la`, StretchLookAhead.bsv.)
   // ---- Stage 3c (plan §6d): the not-taken guess. A branch on an
   // arithmetic indicator is loaded as a branch level; the instruction
-  // unit snapshots the index words and indicators and continues down
-  // the fall-through path. When the arithmetic unit reaches the level
-  // the indicators are final: guess right, retire; guess wrong, cancel
-  // the younger levels and, on the next clock (`recover`), restore the
-  // snapshot, reset the instruction counter to the target and refetch.
+  // unit continues down the fall-through path, loading a recovery level
+  // for each change it makes (rlev). When the arithmetic unit reaches the
+  // level the indicators are final: guess right, retire; guess wrong,
+  // cancel the younger levels and, on the next clock (`recover`), store
+  // back what the recovery levels after the branch hold, reset the
+  // instruction counter to the target and refetch.
   Reg#(Bool)                 guessPending <- mkReg(False);
-  // (The snapshot is the branch level's slot record, ixRec below; the
-  // slot is remembered in recoverSlot for rl_recover.)
+  // (The branch level's slot is remembered in recoverSlot for rl_recover,
+  // which reads its LevelMark.)
   Reg#(Maybe#(HWordAddr))    recover      <- mkReg(tagged Invalid);
   Reg#(Bit#(2))              recoverSlot  <- mkReg(0);
-  // ---- INTERRUPTION RECOVERY (see IxRecov / RetiredLevel above) ----
+  // ---- INTERRUPTION RECOVERY (see LevelMark / RetiredLevel above) ----
   // Perf. Char. Vol. 1 printed p.3-22 (PDF 40): each I-box instruction
   // loads a level, which "may be an index recovery level containing the
   // old contents of an index register to enable the restoration in case
@@ -253,12 +247,13 @@ module mkStretchCore(StretchCore);
   // the index registers and/or index indicators due to the advance
   // processing by the I-box must now be undone ... The correct instruction
   // counter value is also shipped back to the I-box.  The interruption
-  // action is quite similar to branch recovery".  The model keeps a record
-  // per slot (as the wrong-way recovery always kept one per guess) rather
-  // than a recovery LEVEL per I-box instruction: same architectural
-  // effect, NOT the same level occupancy (docs/spec_lookahead.md's
-  // correction to plan §6d stands for both).
-  Vector#(4, Reg#(IxRecov))  ixRec        <- replicateM(mkReg(IxRecov{x: replicate(0), ind: 0, adv: 0, sto: 0, oth: 0}));
+  // action is quite similar to branch recovery".  Since A9 (2026-11-30)
+  // the model keeps those RECOVERY LEVELS (StretchRecovery.bsv): each
+  // holds the old contents of what changed, and a look-ahead level
+  // remembers its position among them.  NOT their occupancy: they take
+  // no look-ahead slot (docs/spec_lookahead.md's correction to plan §6d;
+  // docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL" item 6).
+  RecoveryLevels             rlev         <- mkRecoveryLevels(st);
   Reg#(Bit#(8))              advSeq       <- mkReg(0);   // I-box instructions started (rl_prepare)
   Reg#(Bit#(8))              storeSeq     <- mkReg(0);   // ... of them, stores into storage (isIboxStore)
   Reg#(Maybe#(RetiredLevel)) lastRet      <- mkReg(tagged Invalid);
@@ -1050,9 +1045,9 @@ module mkStretchCore(StretchCore);
   // AN I-BOX STORE'S STORE LEVEL: the switch and the word (the note at
   // storeNeedsLevel, below).
   Bool deferIboxStores = True;
-  // The core-storage word an I-box store writes, as indexed now; Invalid
-  // for every other instruction and for a word below 32.
-  function Maybe#(WordAddr) iboxStoreWord(DecodedInstr d);
+  // The word an I-box store writes, as indexed now, any word; Invalid for
+  // every other instruction (iboxStoreWord below drops words 0-31).
+  function Maybe#(WordAddr) iboxStoreAddr(DecodedInstr d);
     Maybe#(WordAddr) w = tagged Invalid;
     case (d) matches
       tagged DirIndex .x:
@@ -1070,8 +1065,38 @@ module mkStretchCore(StretchCore);
       end
       default: w = tagged Invalid;
     endcase
+    return w;
+  endfunction
+  // The core-storage word an I-box store writes, as indexed now; Invalid
+  // for every other instruction and for a word below 32.
+  function Maybe#(WordAddr) iboxStoreWord(DecodedInstr d);
+    Maybe#(WordAddr) w = iboxStoreAddr(d);
     if (w matches tagged Valid .a &&& a < 32) w = tagged Invalid;
     return w;
+  endfunction
+  // >>> A STORE INTO AN INDEX WORD IS GIVEN BACK BY THE RECOVERY LEVELS
+  // (fidelity_plan.md A9 part (b), 2026-11-30). <<<  An I-box store whose
+  // word is 16-31 (SX, SV, SC, SR, SVA, Z or SIC into $X0-$X15) changes
+  // an index register, and a recovery level holds the old contents
+  // (StretchRecovery's journal loads one for every change of the index
+  // words): Perf. Char. Vol. 1 printed p.3-22 (PDF 40), "an index
+  // recovery level containing the old contents of an index register to
+  // enable the restoration in case of unexpected interruptions"; printed
+  // p.3-24 (PDF 42), "All changes in the index registers ... due to the
+  // advance processing by the I-box must now be undone".  So it is not
+  // counted as a store MADE ahead (storeSeq), and an interruption behind
+  // it is recovered: decks/int_recovery_levels.strap case A.  Until A9 (b)
+  // it was counted, and the interruption was taken late.  NOT the
+  // machine's whole story: R23-9732 Fig 3.2.27 (PDF 119) has such stores
+  // go through store levels made by the SCC, a later pseudo-store
+  // nullifying them (microarchitecture_plan.md row "I-box instructions
+  // load index-recovery pseudo-store levels"); the model makes the store
+  // at once and undoes it.  `indexStoresByLevels` is the switch.
+  Bool indexStoresByLevels = True;
+  function Bool storeGivenBack(DecodedInstr d);
+    Bool r = False;
+    if (iboxStoreAddr(d) matches tagged Valid .a &&& a >= 16 &&& a <= 31) r = indexStoresByLevels;
+    return r;
   endfunction
   // LVE READS A CHAIN OF WORDS (Ref. Manual printed p.29), and iboxHazard
   // tests only the first, so while a store level is pending an LVE could
@@ -1223,8 +1248,8 @@ module mkStretchCore(StretchCore);
   // instructions" (printed p.3-22, PDF 40) is not charged for any I-box
   // level in this model, and is not started here.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
-  // level by iboxHazard, the index words 16-31 are in the recovery
-  // record, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled
+  // level by iboxHazard, the index words 16-31 are given back by the
+  // recovery levels, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled
   // for it (Table A-2 says "yes"; the model's one LAAR is FP-only).
   // deferIboxStores is the switch the attributing injection turns off.
   // (deferIboxStores and iboxStoreWord are above prepWouldAct.)
@@ -1315,16 +1340,27 @@ module mkStretchCore(StretchCore);
   endrule
 
   // UNDO THE I-BOX'S ADVANCE: the index words and the index indicators
-  // as a level's record holds them (both recoveries; Perf. Char. Vol. 1
+  // as they stood at a level's load (both recoveries; Perf. Char. Vol. 1
   // printed p.3-24, PDF 42: "All changes in the index registers and/or
   // index indicators due to the advance processing by the I-box must now
-  // be undone").  keepX / keepInd leave what the level itself wrote.
-  function Action undoAdvance(IxRecov r, Bit#(16) keepX, Bool keepInd) =
+  // be undone"), stored back from the recovery levels loaded after it
+  // (StretchRecovery's `since`).  keepX / keepInd leave what the level
+  // itself wrote.  A recovery level it needs that the model no longer
+  // keeps FAILS LOUD (StretchRecovery's RecDepth).
+  function Action undoAdvance(LevelMark m, Bit#(16) keepX, Bool keepInd) =
     action
-      st.restoreIndex(r.x, keepX);   // keepX's words are left as they are
+      RecUndo u = rlev.since(m.pos);
+      if (u.lost) begin
+        $display("FAIL StretchCore: recovery needs a recovery level the model no longer keeps (StretchRecovery RecDepth)");
+        $finish(1);
+      end
+      Bit#(16) unchanged = 0;
+      for (Integer j = 0; j < 16; j = j + 1) unchanged[j] = pack(!isValid(u.x[j]));
+      st.restoreIndex(map(fromMaybe(0), u.x), keepX | unchanged);   // keepX's words are left as they are
+      rlev.restored;
       if (!keepInd) begin
         Word64 ind = st.readIndicators();
-        st.setIndicatorBits((ind & ~indexIndMask) | (r.ind & indexIndMask));
+        st.setIndicatorBits((ind & ~indexIndMask) | (fromMaybe(ind, u.ind) & indexIndMask));
       end
     endaction;
 
@@ -1339,7 +1375,7 @@ module mkStretchCore(StretchCore);
   endfunction
   function Action noteRetired(LaLevel h, ExecDone o) =
     action
-      lastRet <= tagged Valid RetiredLevel{pc: h.pc, len: h.len, rec: ixRec[la.head()],
+      lastRet <= tagged Valid RetiredLevel{pc: h.pc, len: h.len, rec: rlev.mark(la.head()),
                                            keepX: ownIndexWrites(h, o),
                                            ownInd: isValid(o.idxWrite), at: clk};
     endaction;
@@ -1371,8 +1407,11 @@ module mkStretchCore(StretchCore);
   // A STORE TO CORE STORAGE an I-box instruction made ahead (SX, SV, SC,
   // SR, SVA, Z, SIC) is in a store level since 2026-11-20 (the note at
   // deferIboxStores) and is housecleaned with the younger levels: never
-  // made.  NOT GIVEN BACK: an I-box store MADE ahead -- into words 0-31,
-  // T/SWAP, RNX, KC/LVE (isIboxStore counts them), or any store while
+  // made.  A store into an index word (16-31) is given back by the
+  // recovery levels since A9 (b) (storeGivenBack).  NOT GIVEN BACK: an
+  // I-box store MADE ahead -- into words 0-15, T/SWAP, any other store
+  // isIboxStore counts (T reaches it: decks/int_recovery_levels.strap
+  // case B), or any store while
   // deferIboxStores is off -- so when one has started since the level's
   // load there is no recovery at all (`stored`, below); and any indicator
   // other than the index ones.  No time is charged for the housecleaning: no page found
@@ -1398,7 +1437,8 @@ module mkStretchCore(StretchCore);
       // recovery: the interruption is taken after the levels drain, late,
       // as before 2026-11-20 (the wrong-way recovery never meets this:
       // iboxHazard holds an I-box store while a guess is pending).  The
-      // backstop since the store level (docs/NEXT.md).
+      // backstop since the store level (docs/NEXT.md); REACHED by
+      // decks/int_recovery_levels.strap case B (a TI), A9 (b).
       $display("StretchCore: interruption at half-word %0d NOT recovered: an I-box store ran ahead", nxt);
     else if (advanced || la.count() != 0 || pcReg != nxt) begin
       if (advanced) undoAdvance(r.rec, r.keepX, r.ownInd);
@@ -1442,7 +1482,7 @@ module mkStretchCore(StretchCore);
     // branch, and refetch. Charged as the branch's own execution
     // cycles again plus the refill the restart costs.
     let tgt = validValue(recover);
-    undoAdvance(ixRec[recoverSlot], 0, False);
+    undoAdvance(rlev.mark(recoverSlot), 0, False);
     pcReg <= tgt;
     branchSeq <= branchSeq + 1;
     recover <= tagged Invalid;
@@ -2518,7 +2558,7 @@ module mkStretchCore(StretchCore);
                           data: tagged Invalid, fetchIssued: False, da2: da2, data2: tagged Invalid, fetch2Issued: False, waitFor: wf,
                           branch: False, target: 0, storeAddr: prep.storeAddr,
                           storeAddr2: prep.storeAddr2, carry: carry});
-          ixRec[la.tail()] <= IxRecov{x: st.snapshotIndex(), ind: st.readIndicators(), adv: advSeq, sto: storeSeq, oth: otherSeq};
+          rlev.setMark(la.tail(), LevelMark{pos: rlev.pos, adv: advSeq, sto: storeSeq, oth: otherSeq});
           pcReg <= pc + ((len == Full) ? 2 : 1);
           // Its preparation time, OF WHICH THIS CLOCK IS THE FIRST
           // (2026-11-17): `ibusy` clocks follow the load, so a
@@ -2538,16 +2578,16 @@ module mkStretchCore(StretchCore);
     end else if (prepared matches tagged Valid {.len, .di} &&& di matches tagged BranchInd .bi
                  &&& !indexIndicator(bi.indNum) &&& !isValid(intPC)) begin
       // A branch on an arithmetic indicator: guess not taken (plan
-      // §6d). Load it as a branch level with its target, snapshot the
-      // index words and indicators, and carry on down the fall-
-      // through path. One guess at a time.
+      // §6d). Load it as a branch level with its target, mark its
+      // position among the recovery levels (rlev), and carry on down
+      // the fall-through path. One guess at a time.
       if (!guessPending && la.count() < 4 && !progressivePending) begin
         la.load(LaLevel{valid: True, kind: Whole, ibox: False, di: di, pc: pc, len: len, da: tagged Invalid,
                         data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
                         branch: True, target: effAddr19(st, bi.addr, {3'b0, bi.idx}),
                         storeAddr: tagged Invalid, storeAddr2: tagged Invalid,
                         carry: LaCarry{addr: 0, lbo: 0}});
-        ixRec[la.tail()] <= IxRecov{x: st.snapshotIndex(), ind: st.readIndicators(), adv: advSeq, sto: storeSeq, oth: otherSeq};
+        rlev.setMark(la.tail(), LevelMark{pos: rlev.pos, adv: advSeq, sto: storeSeq, oth: otherSeq});
         guessPending <= True;
         pcReg <= pc + ((len == Full) ? 2 : 1);
         pseq.charge(2 * 6);   // the branch's four-level load (Blosk p.39)
@@ -2579,7 +2619,7 @@ module mkStretchCore(StretchCore);
           // completes (rl_exec_resume).
           if (completed &&& sw matches tagged Valid .w &&& storeNeedsLevel)
             holdStoreInLevel(pc, len, di, w);
-          else if (isIboxStore(di) && (completed || !isValid(sw)))
+          else if (isIboxStore(di) && (completed || !isValid(sw)) && !storeGivenBack(di))
             storeSeq <= storeSeq + 1;
           pseq.discard;
         end

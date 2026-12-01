@@ -2049,6 +2049,166 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
   - the not-taken SIC's empty store level.
 - Exit: the `stored` backstop is reached by a deck, or deleted as
   unreachable. Every recovery deck passes with the records gone.
+- **Part (a) BUILT 2026-11-30 (structure, behaviour-preserving): the
+  records are gone.** `bsv/StretchRecovery.bsv`, `mkRecoveryLevels`
+  (flattened into mkStretchCore, as the A8 stages are). The per-slot
+  snapshot record (`IxRecov` / `ixRec`: all sixteen index words and the
+  indicator word, copied at every level's load) is deleted. What the
+  model holds now:
+  - a sequence of RECOVERY LEVELS (`RecLevel`). Each holds the OLD
+    contents of what changed in one clock: at most two index words
+    (number and old word) and the old index indicators. Nothing else.
+  - per look-ahead slot a `LevelMark`. It holds the level's POSITION in
+    that sequence at its load, plus the three 8-bit counts the record
+    already carried (`adv`, `sto`, `oth`). No index word.
+  - Recovery (`undoAdvance`, both `rl_recover` and `rl_int_recover`)
+    stores back, for each index word and for the index indicators, the
+    old contents held by the OLDEST recovery level after the position.
+    That is where the walk back from the youngest ends (Buchholz §15.6,
+    printed p.246; Perf. Char. Vol. 1 printed p.3-22, p.3-24).
+
+  It is the snapshot's semantics, not yet the pages'. That is what keeps
+  it behaviour-preserving, and part (b) is where it would change:
+  - EVERY writer of the index words and index indicators loads a level,
+    not only the I-box's advance. This includes an E-box level's own
+    write (kept, as before, by `keepX` / `ownInd`). It also includes an
+    OLDER level's write that lands after a younger level's load. The
+    snapshot undid that write, so this does too. Whether the machine
+    does is open; Buchholz has only "for which the instruction unit has
+    previously modified an index word".
+  - The words are read ONE CLOCK LATE. `rl_rec_journal` compares the
+    index file and the index indicators with what it saw the clock
+    before (`seen`, one copy, not per level). It hands that clock's
+    level on a wire (`pend`) to a load or a recovery in the same clock,
+    so positions and old contents are exactly the snapshot's. The rule
+    reads only registers and writes only ConfigRegs and the wire. A
+    first version also read the index words inside the recovery rules
+    (the comparison build below), and StretchSmoke's `RL_setup` then
+    failed to compile (`mem_readWordResp` against `mem_writeWord`): the
+    restricted pair the `restoreIndex` note warns of. The final version
+    does not read them there.
+  - A recovery's own restore is not loaded as a level (`restored` /
+    `undoReq`). Every younger level has been housecleaned by then, and
+    an older position finds its own oldest level before the restore.
+  - NOT the occupancy (docs/NEXT.md "AN INTERRUPTION RAISED BY A
+    LEVEL" item 6): the levels take no look-ahead slot and hold nothing
+    up, and Table A-2's IX-Rec levels are still not allocated. So their
+    number is not bounded by four. The model keeps the last
+    `RecDepth` = 32. A recovery that reaches past them, or across a
+    clock that changed more than two index words (only a restore does
+    that, and it is never loaded), FAILS LOUD (`FAIL StretchCore:
+    recovery needs a recovery level the model no longer keeps`).
+    MEASURED 2026-12-01 on the master-merged tree (scratch copy, a
+    `$display` of the depth at each recovery, every line of each section
+    kept): over the recovery, box-release, guess, DF, timing and MCP-boot
+    sections and int_recovery_levels, the deepest recovery reached back
+    3 levels (int_recovery_levels case A); the MCP boot made 222
+    recoveries, none deeper than 1. The guard TRIPS: with `RecDepth` 2,
+    int_recovery_levels prints the FAIL line above at its depth-3
+    recovery and stops.
+  - Verified:
+    - A COMPARISON BUILD kept `ixRec` beside the levels. Every recovery
+      compared the 16 words and the index indicators it would restore
+      both ways, and stopped (`$finish`) on a difference. The 16-section
+      gate (int_recovery_undo / resume / store, fp_box_interrupt_landing
+      / release_interlock / hold_store, div / dec / vfl_box_release,
+      la_guess_target_index, la_guess_ibox_inflight, df_fetch_suppress,
+      int_timing_bracket, negative_effective_address, the MCP boot)
+      found no difference (the smoke test did not compile in that build:
+      the note on reading the index words, above). INJECTED: the journal drops each
+      clock's first changed word (`a` never set, scratch copy): on
+      int_recovery_undo the comparison stopped at its first recovery
+      ("FAIL A9CHECK mismatch at clock 208"), so it does compare.
+    - Final build: `check_schedule.py` passes. bsc's G0010/G0020
+      warnings for mkStretchCore are the same set as master's, reordered
+      only. The logical execution order changed (the new rule sits
+      before `mem_writeWord`, and some rules with no shared state moved);
+      that was not checked pair by pair, and the evidence that it changes
+      nothing is the identical suite below. The gate's HALTREPORT lines
+      all match `a8s3.log`.
+    - Full suite on `81065161` (`a9s1.log`): GREEN, "All regression tests
+      passed.", no FAIL lines but the two expected UNREPRODUCED ones
+      (printed twice); its 440 `HALTREPORT_ALL` lines byte-identical, in
+      order, to master b1daf5a8's `a8s3.log` (`cmp`).
+- **Part (b) step 1 BUILT 2026-11-30: a store into an index word is given
+  back, and the `stored` backstop is REACHED by a deck.** No clock moves:
+  the change is which interruptions are recovered.
+  - The rule. An I-box store whose word is 16-31 (SX, SV, SC, SR, SVA, Z
+    or SIC into an index word) changes an index register. A recovery level
+    holds the old contents, because the journal loads one for every change
+    of the index words. Perf. Char. Vol. 1 printed p.3-22 (PDF 40): "an
+    index recovery level containing the old contents of an index register
+    to enable the restoration in case of unexpected interruptions"; printed
+    p.3-24 (PDF 42): "All changes in the index registers ... due to the
+    advance processing by the I-box must now be undone". So such a store
+    is no longer counted as MADE ahead (`storeSeq`), and an interruption
+    behind it is recovered (StretchCore `storeGivenBack`, switch
+    `indexStoresByLevels`).
+  - Before step 1 the store was counted, and the interruption was taken
+    late, after the trail.
+  - What is page-backed is the OUTCOME: the interruption lands "before
+    execution of the next instruction" (Ref. Manual printed p.48, PDF 51)
+    and the run-ahead leaves "no traces" (Buchholz §15.1, printed p.230).
+    The MECHANISM (make the store, undo it from a recovery level) is
+    MODEL.
+  - Only SX is exercised by the deck. SV, SC, SR, SVA, Z and SIC into an
+    index word take the same rule (Z and SIC through their own address
+    path in `iboxStoreAddr`), and no deck pins them.
+  - The machine does it differently. R23-9732 Fig 3.2.27 (PDF 119) sends
+    such stores through store levels made by the SCC, with a later
+    pseudo-store nullifying them (microarchitecture_plan.md, row "I-box
+    instructions load index-recovery pseudo-store levels"). The model
+    makes the store at once and undoes it. Same effect at the
+    interruption, but not the same levels; recorded, not built.
+  - New deck `decks/int_recovery_levels.strap` (census 894 -> 895 in
+    check_strap2_punch / check_strap2_vletable).
+    - Case A: SX,$X6,$X5 ahead of an interrupting multiply. The
+      interruption lands at NEXTA (4237), X5 keeps 5, and X6 and X7 stay
+      0.
+    - Case B: a one-word TI ahead. The `stored` backstop is reached ("NOT
+      recovered: an I-box store ran ahead" at 4253), and the interruption
+      is taken after the drain: WHEREB 4256, X8 1, DSTB 7.
+  - Injections (observed, scratch copy, exact inverse, cmp IDENTICAL):
+    - J1, `indexStoresByLevels := False`: case A back at the backstop
+      (wherea 4242, x5 x6 x7 1, CYCLES 482, MEMREADS 48).
+    - J2, the journal loads no index word: the recovery is made but gives
+      nothing back (x5 x6 x7 1).
+    - J3, `stored := False`: case B recovers to 4253 (x8 0, MEMREADS 51),
+      but DSTB keeps the transmit's 7, the trace the backstop exists to
+      avoid.
+  - The exit's first half is met: the backstop is reached, not deleted.
+    It still guards stores into words 0-15, T/SWAP and the rest of what
+    isIboxStore counts.
+  - FOUND on the way: the first draft of case A had no NOPs before its BD
+    and LOST the interruption (WHEREA 0). That is NEXT.md item 3 ("A BD IN
+    THE LATCH CLOCKS") met again; the deck carries two NOPs, as
+    div_box_release case L does.
+  - Full suite on `a2e3837a` (master a8ec91f4 merged; `a9s3.log`): GREEN,
+    "All regression tests passed.", no FAIL lines but the two expected
+    UNREPRODUCED ones (printed twice). 444 `HALTREPORT_ALL` lines: with the
+    one new int_recovery_levels line (cycles=483 memreads=49, right after
+    int_recovery_store's) set aside, the other 443 are byte-identical, in
+    order, to master's `con_final.log` (`cmp`). (A first run, a9s2 on fd23c3b6, was stopped by
+    me at 107 sections: check_strap2_oracles found STRAP II reading the
+    deck's `DD, 7` as a different word; SRCB is now `DD(BU,64), 7`, the
+    same value, and the check passes.)
+- **Left, in the order of the list above (measured stop):**
+  - interruptions from other sources (NEXT.md item 4);
+  - the BD in the latch clocks (item 3; reached again by this deck's
+    first draft);
+  - the housecleaning time: no page gives a number (Perf. Char. Vol. 1
+    PDF 11 and 63 list the steps only; R23-9732 Figs 3.2.22-3.2.23 print
+    no duration, ibox_la_spec.md §11 item 4). Recorded as no-source, not
+    charged;
+  - stores made ahead into words 0-15 or by T/SWAP/RNX (still the
+    backstop; a store level for them, or a recovery level holding a
+    storage word, would be the next step);
+  - the two untraced +1 moves (NEXT.md item 9);
+  - the not-taken SIC's empty store level (NEXT.md item 1, backed out
+    2026-11-23 because no deck could see it).
+  - Part (a)'s own leftovers: every writer loads a level, where Buchholz
+    names only the I-box's changes; the levels' occupancy (NEXT.md item
+    6).
 
 ## Phase 5: the rest of the machine
 

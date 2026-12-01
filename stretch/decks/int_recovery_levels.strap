@@ -1,0 +1,88 @@
+! INTERRUPTION RECOVERY BY LEVELS: AN I-BOX STORE INTO AN INDEX WORD IS
+! GIVEN BACK; A TRANSMIT RUN AHEAD STILL BLOCKS RECOVERY, 2026-11-30
+! (docs/fidelity_plan.md §A9 part (b); bsv/StretchRecovery.bsv;
+! StretchCore's rl_int_recover, `stored`).
+!
+! THE PAGES.  Perf. Char. Vol. 1 printed p.3-22 (PDF 40): an I-box
+! instruction's level "may be an index recovery level containing the old
+! contents of an index register to enable the restoration in case of
+! unexpected interruptions"; printed p.3-24 (PDF 42): "All changes in the
+! index registers ... due to the advance processing by the I-box must now
+! be undone"; Buchholz §15.6 (printed pp.246-247, PDF 271-272).  An SX
+! whose address is an index word (16-31) changes an index register: the
+! recovery level holds its old contents and recovery stores them back.
+!
+! Case A: an older divide holds the E-box (int_recovery_store case G's
+! shape) so the trail runs ahead of the interrupting multiply (ZM, entry
+! 33).  The trail stores $X6 into $X5's word (SX,$X6,$X5).  Until A9 (b)
+! the store was counted as MADE ahead (`stored`) and the interruption was
+! taken late, after the trail.  Now: WHEREA = NEXTA, X5 keeps 5, X6 and
+! X7 stay 0.
+! Case B: the same, with a one-word TRANSMIT (TI,1,SRCB,DSTB) in the
+! trail.  A transmit run ahead is NOT given back (no recovery level holds
+! a core-storage word): the `stored` backstop is reached, "NOT recovered:
+! an I-box store ran ahead" is printed, and the interruption is taken
+! after the levels drain, late (MODEL behaviour, the backstop's): WHEREB
+! is 4256, the LVI after the TI; X8 is 1, X9 0, DSTB 7.
+! Case A's two NOPs keep its BD out of the two clocks after the multiply
+! (docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL" item 3, "A BD IN THE
+! LATCH CLOCKS"): without them the first draft of this deck LOST case A's
+! interruption (WHEREA 0, X5 X6 X7 1; measured 2026-11-30, before part
+! (b)), the same defect div_box_release case L meets.
+! The run line in tests/run_tests.sh has the observed injections.
+        SLC, (8)4100.0
+START   BD,  $+.32                   ! disable while IA and the mask are set
+        LVI, $X5,  5                 ! case A's index word
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        BBZ, $ZM,  $+1.0
+        BB1, 12.33, $+1.0            ! ZM's mask bit := ONE
+        BE,  $+.32                   ! ENABLE
+! CASE A: SX into an index word ahead of the interrupting multiply.
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTA   LVI, $X6, 1                  ! the trail
+        SX,  $X6, $X5                ! into index word 5: given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTNA    BD,  $+.32                   ! case A's routine branches here
+        BBZ, $ZM,  $+1.0             ! so that a ZM case A left pending
+                                     !   cannot be taken in case B
+        LVI, $X13, TBLB              ! case B's table
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE B: a transmit ahead of the multiply: the backstop.
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTB   LVI, $X8, 1
+        TI,  1, SRCB, DSTB           ! a store made ahead: not given back
+        LVI, $X9, 1
+        BD,  $+.32
+RTNB    BD,  $+.32                   ! case B's routine branches here
+        B,   PASS
+PASS    BEW, $
+        SLC, (8)6300.0
+ZF0     DD(BU,64), 0                 ! fraction 0, exponent 0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+        SLC, (8)6400.0
+WHEREA  DD, 0                        ! the counter case A's interruption left
+WHEREB  DD, 0                        ! ... case B's
+SRCB    DD(BU,64), 7                 ! TI's source word
+DSTB    DD, 0                        ! TI's destination word
+        SLC, (8)6500.0
+TBL     DD, 0
+        SLC, (8)6541.0
+ZMRTNA  SIC, WHEREA                  ! entry 33 = ZM, case A
+        B,   RTNA
+        SLC, (8)6600.0
+TBLB    DD, 0
+        SLC, (8)6641.0
+ZMRTNB  SIC, WHEREB                  ! entry 33 = ZM, case B
+        B,   RTNB
+        END, START
