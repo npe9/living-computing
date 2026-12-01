@@ -172,9 +172,9 @@ PIMM_WAITING = 8
 # Tenth step (2026-12-01; ref/pu/readme/u3e.md "U3e, tenth step"): the
 # merger's record decoded from sources: {output, count} first as TR-466
 # Fig. 2 (printed p. 4, Multi-PSI/V2) and PDSS's merger_record (cell.h
-# 138-146, blt_system.c 242-262 blt_b_merge: output, count = 1, priority,
+# 138-146, blt_system.c 242-259 blt_b_merge: output, count = 1, priority,
 # parent, pcode; number_of_children++), not VPIM's count-first order; the
-# input tag MGHOK 28 (PIMOS tagtbl.kl1:56); MOD / offset as PIMOS's merger
+# input tag MGHOK 28 (PIMOS tagtbl.kl1:56); MOD / offset (role INFERENCE) as PIMOS's merger
 # exceptions' {Mod, Offs} (excpt_tbl.kl1:54,63).  Every firmware-only word
 # checked against an independent value (R13, pimm.py's module walk, the
 # merge instruction's offset 3f).  Declared (u3_goals 'merger_layout',
@@ -184,7 +184,7 @@ PIMM_WAITING = 8
 # JMPF f tests the S stage's tag test (setup.ODPF2_S_COND, INFERENCE;
 # before, a COND an earlier instruction left).  FAIL 176
 # switch_on_non_list 0 on A0 = {REFo, f2000006} (the merger's output,
-# unbound): the firmware's suspend path (3310, 2447-24b8, 3a34-3a40)
+# unbound): the firmware's held path (3310, 2447-24b8, 3a34-3a40)
 # writes A0 := {REFx, f2000006}, pimm.py nothing: pinned (IPL_FAIL).
 IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=176, words=1792, stop=None)
 IPL_FAIL = (176, 12865, 'switch_on_non_list', ['1 differences, sha1 ff8d1cb67c37'])

@@ -2895,8 +2895,8 @@ def declare_new_vector(p, rn, nv, fails):
 # (tag 28: PIMOS debugger/inspector/tagtbl.kl1:56, HELD-SOURCE), A[y] :=
 # {REFo, cell}, and R = A[x] (the output), {GOAL, 1} (the input count),
 # {FPREC, R13}, {MOD, m}, {INTo, pc - m}, with m the module holding the
-# merge instruction (the Mod / Offs pair of PIMOS's merger exceptions,
-# kernel/builtin/excpt_tbl.kl1:54,63, read by get_builtin_name 495-512 as
+# merge instruction (role INFERENCE: the Mod / Offs pair of PIMOS's merger exceptions,
+# kernel/builtin/excpt_tbl.kl1:54,63, read by get_builtin_name 497-503 as
 # module_element(Mod, Offs - 1): the instruction itself).  pimm.py's
 # merger is its own (OURS, i_merge): the record rec = {output}{INT count}
 # {the input cell}, the input cell hooked by a suspended goal of the stub

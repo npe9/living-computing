@@ -569,20 +569,24 @@ Multi-PSI/V2; Fig. 2 "Representation of merger process", printed p. 4,
 `docs/nonlocal/lit/trtm/tr0466.pdf` PDF p. 5: MHV -> MR {pointer to the
 output VAR; N}, page image read) and PDSS's (`pdss.tar.Z`
 `emulator/cell.h` 138-146 `merger_record` {output, count, priority, parent,
-pcode, input, next}; `emulator/blt_system.c` 242-262 `blt_b_merge`: count
-= 1, parent, pcode = current_predicate, `number_of_children++`), not
+pcode, input, next}; `emulator/blt_system.c` 242-259 `blt_b_merge`: count
+= 1, parent, pcode = current_predicate, `number_of_children++` at 258), not
 VPIM's / TM-1044's (`str_merger_record.psl.c` 73-84, TM-1044 s7:899-927:
 the count first, GOAL black). The PIM/m firmware keeps no priority,
-processor or attribute word (five cells, not eight).
+processor or attribute word (five cells, not eight). TR-466 is Multi-PSI/V2's
+and PDSS is ICOT's emulator: for PIM/m they corroborate by lineage; the
+firmware's own writes are the authority. PDSS's `pcode` is a predicate and
+it makes the output variable itself, so it backs the order and the child
+count, not words 3-4.
 
 | word | firmware | label | source | checked against |
 |---|---|---|---|---|
 | input cell | {MGHOK (28), R} | HELD-SOURCE (tag name) | PIMOS `src/debugger/inspector/tagtbl.kl1:56`; TM-1044 s7:928-932 (MHV cell) | the guard of `pair_merger` |
-| 0 | A[x], the output ({REFo, f2000006}) | PRINTED (TR-466 Fig. 2), HELD-SOURCE (PDSS `output`) | as above | pimm.py's rec + 0 (paired, generic compare) |
-| 1 | {GOAL (3c), 1}, the input count | PRINTED (N), HELD-SOURCE (PDSS `count = 1`); the tag GOAL as the goal record's word 0 (u3_goals GOAL; TM-1044 s12: GOAL in a merger record's first slot, black there) | | pimm.py's rec + 1 {INT, 1}, the value |
+| 0 | A[x], the output ({REFo, f2000006}) | the firmware's write; order PRINTED for Multi-PSI/V2 (TR-466 Fig. 2) and HELD-SOURCE for PDSS (`output`), lineage corroboration for PIM/m | as above | pimm.py's rec + 0 (paired, generic compare) |
+| 1 | {GOAL (3c), 1}, the input count | the firmware's write; PRINTED for Multi-PSI/V2 (N), HELD-SOURCE for PDSS (`count = 1`); the tag GOAL as the goal record's word 0 (u3_goals GOAL; TM-1044 s12: GOAL in a merger record's first slot, black there) | | pimm.py's rec + 1 {INT, 1}, the value |
 | 2 | {FPREC, R13}, the foster parent | HELD-SOURCE (PDSS `parent`), TM-1044 s7:907-908 | | R13 after the instruction |
-| 3 | {MOD, e00031f4} | HELD-SOURCE: PIMOS `kernel/builtin/excpt_tbl.kl1:54,63` (illegal_merger_input {Pe,Mod,Offs,..}, merger_deadlock {Pe,Type,Mod,Offs,..}), read by get_builtin_name as module_element(Mod, Offs - 1) | | pimm.py's module walk (builtin_exception's, `u3_goals.code_module`) |
-| 4 | {INTo, 3f} = pc - m, the merge instruction's offset | as word 3 (module_element(Mod, Offs - 1) is the instruction) | | e0003233 - e00031f4 = 3f |
+| 3 | {MOD, e00031f4} | value checked; ROLE INFERENCE: the {Mod, Offs} pair of PIMOS's merger exceptions' Info vector (HELD-SOURCE for the Info vector, not the record: `kernel/builtin/excpt_tbl.kl1:54,63`, illegal_merger_input {Pe,Mod,Offs,..}, merger_deadlock {Pe,Type,Mod,Offs,..}), whose get_builtin_name (excpt_tbl.kl1:497-503, read) takes module_element(Mod, Offset - 1) for a module address < 0 | | pimm.py's module walk (builtin_exception's, `u3_goals.code_module`) |
+| 4 | {INTo, 3f} = pc - m, the merge instruction's offset | value checked; role INFERENCE as word 3 (module_element(Mod, Offs - 1) is then the merge instruction itself) | | e0003233 - e00031f4 = 3f |
 | R16 | + 1 | INFERENCE, with HELD-SOURCE support (PDSS `number_of_children++`; TM-1044 s11 counts a merger record among its foster parent's children) | | `r16_check` at merge (MERGERS_IN_R16) |
 
 Every firmware-only word is compared with an independent value, so pu.py's
@@ -635,11 +639,23 @@ every b_shift_left of the run (79-158), by chance. The S-stage test gives
 the same True there (x is INTo: the other row raises), so 79-158 are
 unchanged.
 
-**176 (not decided).** A guard suspending on a REFo to an unbound cell
-leaves the register's reference MRB on in the firmware; pimm.py keeps it
-as it was. No declaration covers it (`deref_reg` covers a bound end of
-chain). Whether the MRB is the suspension's second reference (TM-1044 s4,
-s12) is to be read from 2447-24b8 and 3a33-3a40.
+**176 (not decided).** Observed only: on A0 = {REFo, f2000006} with
+f2000006 {UNDF, 0}, the firmware's held words (from row 3310, the S-stage
+set-up's S_CHAIN_ROW, whose srp / col reports are themselves INFERENCE and
+not confirmed for an all-white REFo -> UNDF chain) end with A0 = {REFx,
+f2000006}; pimm.py writes nothing. Whether this path is the suspension and
+what sets the MRB is NOT read yet: the next step checks the row entered
+first, then 2447-24b8 and 3a33-3a40, before any declaration. No existing
+declaration covers it (`deref_reg` covers a bound end of chain).
+
+**Not discriminated here.** ODPF2_S_COND against the entry word's own
+CNDF (both operands are INTo at 170); the pimm.py side of `pair_merger`'s
+guard (no injection corrupts pimm.py's merge_in goal). **Hazard for
+later**: at 339 pimm.py's W line (the merge_in goal woken) would route
+to `cmp_wake` and count a wake while the merger stays counted in
+MERGERS_IN_R16. **The owner decision does not block now**: 176 is the
+blocker, and firmware evidence for the unify-time half only comes when
+the run reaches 339.
 
 The Bluespec PU needs no change (the S-stage COND reaches it as the
 script's CC poke): lockstep `ipl` (18927, 0, None, 780), was (18888, 0,
@@ -647,5 +663,9 @@ None, 730), every word matched, 16 PASS; coverage 771 -> 781 (both sides).
 
 Injections: 294 -> 305 (u3e_ipl 87 -> 98; the 11 added all caught).
 `tools/inject_rediff.sh 8d041717`: 0 lost, 0 gained, 11 added, 83 changed
-(all u3e_ipl, only the summary line naming the moved pin), 22 uncaught in
-both (as documented). Quick checks PASS (27).
+(all u3e_ipl; the tool's truncated lines, so the catch point of all 87
+old injections was re-run on both trees: every caught one stops or fails
+at the same instruction with the same first line, bsl_* / cnd1_2981_*
+included; only the 4 documented-uncaught ones, alf2_em2_3_low,
+console_undeclared, ipl_tdar_tdpf1_col7, lt_tested_x, move with the pin
+167 -> 176), 22 uncaught in both (as documented). Quick checks PASS (27).
