@@ -2183,7 +2183,12 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     and LOST the interruption (WHEREA 0). That is NEXT.md item 3 ("A BD IN
     THE LATCH CLOCKS") met again; the deck carries two NOPs, as
     div_box_release case L does.
-  - Full suite: SUITE_B. (A first run, a9s2 on fd23c3b6, was stopped by
+  - Full suite on `a2e3837a` (master a8ec91f4 merged; `a9s3.log`): GREEN,
+    "All regression tests passed.", no FAIL lines but the two expected
+    UNREPRODUCED ones (printed twice). 444 `HALTREPORT_ALL` lines: with the
+    one new int_recovery_levels line (cycles=483 memreads=49, right after
+    int_recovery_store's) set aside, the other 443 are byte-identical, in
+    order, to master's `con_final.log` (`cmp`). (A first run, a9s2 on fd23c3b6, was stopped by
     me at 107 sections: check_strap2_oracles found STRAP II reading the
     deck's `DD, 7` as a different word; SRCB is now `DD(BU,64), 7`, the
     same value, and the check passes.)
