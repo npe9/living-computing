@@ -121,6 +121,21 @@ FORMS = {
     # session's S_OTHER_ROW), rows 4-7 compute the label as
     # switch_on_non_list's 3310-331c.  Injection 'sona_form_off'.
     'switch_on_non_atom': ('s_tag', 'x'),
+    # U3e sixth step (2026-12-01): switch_on_non_integer x, label (entry
+    # 32e0; nano-code ACF 5, DFF 2, ODPF 6, OS1F 4, ODSF 2, TDPF 0, tag
+    # immediate INTo): switch_on_non_atom's nano-code but for the
+    # immediate, the same S-stage tag test on x.  OURS (pimm.py's
+    # i_switch_on_non_integer reads g_word(x)), with support: the rows
+    # interleave switch_on_non_atom's (32e0 / 32e2, two words apart).
+    # Injection 'soni_form_off'.
+    'switch_on_non_integer': ('s_tag', 'x'),
+    # U3e sixth step: less_than / not_less_than x, y (ODPF 3, immediate
+    # INTo): 's_odpf3_xy', INFERENCE (u3e.md "U3e, sixth step").  Injections
+    # 'lt_form_off' STOP 67, 'nlt_form_off' STOP 159, 'lt_cond_false' FAIL
+    # 67, 'lt_cond_none' FAIL 159; 'lt_tested_x' NOT caught.
+    'less_than': ('s_odpf3_xy', None),
+    'not_less_than': ('s_odpf3_xy', None),
+    'b_shift_left': ('x', None),
     'get_atom': ('s_tag', 'op'),
     # U2 (2026-11-27, third session): get_bound_value x, y (entry 3880,
     # ODPF 4, tag immediate UNDF, like get_atom): the S-stage test on
@@ -287,6 +302,29 @@ FORMS = {
     # there.  MDR2 is left STALE: 4cdd loads it from R15 before anything
     # reads it.  Injections 'eex_form_off', 'eex_label_mar2'.
     'execute_external': ('label_odsf', None),
+    # U3e sixth step (2026-12-01): display_console x (entry 0e97; nano-code
+    # ACF 5, DFF 0, ODPF 0, OS1F 0, ODSF 1, EMO2 3, no tag immediate):
+    # MDR1 := A[x] and MAR1 := A[x]'s value ('x_val').  INFERENCE, with
+    # support: the routine reads its operand in both places, 0e99-0e9c test
+    # MDR1's tag (VECTo, the vector family, STRGo) and the string arm 0ec2
+    # reads [MAR1++], the descriptor; put_console and halt carry the same
+    # nano-code, and put_console does the same (0ed8 MDR1's tag, 0ee4
+    # [MAR1++]), halt uses MDR1 (0ef1).  PRINTED for the mechanism only:
+    # TM-862 (ICCD'90) printed p.4 / PDF p.6 [OCR]: the A stage "calculates
+    # the operand address by adding two of" an operand field, the program
+    # counter and "An/Xn specified by an operand field"; printed p.6 / PDF
+    # p.8: the S stage selects operands from, among others, "the operand
+    # fetched by the R stage and its address" and "An/Xn specified by an
+    # operand field".  Read so: ACF 5 the A[x] address with no fetch (DFF
+    # 0), the address set up into MAR1 (ODSF 1, as ODSF_MAR reads 1), A[x]
+    # itself into MDR1.  Discriminated in u3e_ipl instruction 56: with MAR1
+    # so, 0ec2 reads the string's descriptor {25, 0b000003} and 0ecf-0ed6
+    # make MDR2 = {INTo, 11}, pimm.py's length for that string.  Whether x
+    # is dereferenced first (DFF 0: not by the reading above) is NOT
+    # discriminated: A0 holds the string directly.  Injections
+    # 'dc_form_off' (STOP 56, no set-up form), 'dc_mar1_off' (MAR1 as the
+    # harness left it: STOP 56 at 0ecf).
+    'display_console': ('x', 'x_val'),
 }
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
@@ -345,6 +383,8 @@ IR_C8 = ('put_reused_structure',)
 # Injections: 'odpf3_entry' (start at the entry whatever the tag),
 # 'odpf3_bits10' (the code in bits 1-0).
 ODPF3_SHIFT = 2
+ODPF3_XY_TESTED = 2     # 's_odpf3_xy': both operands tested (injection: 1, x alone)
+ODPF3_XY_COND = True    # ... and the S stage's COND := the test (injections: None, False)
 # S_TDAR_ODPF3 (U3d, 2026-11-28; INFERRED): S_TDAR's multiway set-up holds
 # for the ODPF 3 start too: TDAR := the TGT byte of the dereferenced
 # operand's tag, column 7 - TDPF.  Decided at put_reused_structure on a
@@ -688,6 +728,18 @@ def setup(pu, name):
         if ODPF3_SHIFT is None:         # injection: the entry whatever the tag
             return start
         return start | code << ODPF3_SHIFT
+    if mdr == 's_odpf3_xy':
+        # the two-operand ODPF 3 start (FORMS 'less_than', below)
+        if nc['ODPF'] != 3 or imm is None:
+            raise SStageUnknown('ODPF 3 start for %s: ODPF %d, immediate %s'
+                                % (name, nc['ODPF'], imm))
+        d1, _ = deref(pu, pu.an[pu.ir_field('x')])
+        d2, _ = deref(pu, pu.an[pu.ir_field('y')])
+        pu.wr[mekbn.MDR1], pu.wr[mekbn.MDR2] = d1, d2
+        ok = [d[0] & ~1 == imm & ~1 for d in (d1, d2)[:ODPF3_XY_TESTED]]
+        if ODPF3_XY_COND is not None:
+            pu.cond, pu.cond_cycle = all(ok) if ODPF3_XY_COND else not all(ok), 'S'
+        return start | (0 if all(ok) else 1) << ODPF3_SHIFT
     if mdr == 'label':
         pu.wr[mekbn.MDR1] = (0, (pu.pc + 2 + sx16(v)) & 0xffffffff)
         if nc['ODPF'] == 1 and NANO_ODPF1:
@@ -812,6 +864,11 @@ def setup(pu, name):
                             % (name, data[0], nc['TDPF']))
     if mdr in ('x', 'y'):
         pu.wr[mekbn.MDR1] = pu.an[pu.ir_field(mdr)]
+        if nc['ODPF'] == 2 and imm is not None and pu.wr[mekbn.MDR1][0] & ~1 != imm & ~1:
+            # an ODPF 2 entry with a tag immediate (b_shift_left): only the
+            # row for the immediate's tag is run (FORMS 'b_shift_left')
+            raise SStageUnknown('ODPF 2 start for %s on tag %02x: the other row not decided'
+                                % (name, pu.wr[mekbn.MDR1][0]))
     elif mdr:
         val = {'c16': sx16(v), 'c24': sx24(v), 'a24': v & 0xffffff}[mdr]
         pu.wr[mekbn.MDR1] = (nc['EMO2'], val & 0xffffffff)
@@ -819,7 +876,8 @@ def setup(pu, name):
         rec, sp = pu.r.get(R_REC), pu.r.get(R_SP)
         a = {'arg_x': lambda: rec[1] + pu.ir_field('x'),
              'arg_op': lambda: rec[1] + (pu.ir_field('op') & 15),
-             'sp': lambda: sp[1]}[mar]()
+             'sp': lambda: sp[1],
+             'x_val': lambda: pu.an[pu.ir_field('x')][1]}[mar]()
         pu.wr[mekbn.MAR1] = (0, a & 0xffffffff)
     if nc['ODPF'] == 1 and NANO_ODPF1:
         head = pu.r[0x10 | nc['EMO1']]

@@ -102,8 +102,23 @@ PIMM_WAITING = 8
 # in 56, display_console, which has no set-up form (nano-code ODPF 0,
 # DFF 0, ACF 5: nothing names its operand; probes with MDR1 := A[x] or
 # nothing stop inside the routine, at 0ecf and 0f1f).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=56, words=288,
-                  stop="56 display_console 'no set-up form for display_console'")
+#
+# Sixth step (2026-12-01; ref/pu/readme/u3e.md "U3e, sixth step"):
+# display_console's set-up (MDR1 := A[x], MAR1 := its value: setup 'x_val',
+# INFERENCE, TM-862's A / S stages PRINTED for the mechanism), 0ed5's
+# shift_left, and the console request: rassy's load_jr and special
+# registers (HELD-SOURCE names) fill the WCS words 7ff8-7ffa that the CSP's
+# register_halt reads (pimmcsp, HELD-SOURCE), compared with pimm.py's
+# console line (u3_goals.cmp_console).  Then set-up forms for
+# switch_on_non_integer, less_than / not_less_than (two operands, the S
+# stage's COND := the tag test), b_shift_left (2983's shift_left; 2981's
+# CNDF 1 decided as the carry there, word-scoped).  Stop in 164,
+# put_marked_value (ACF 4, DFF 0, ODPF 0, TDPF 2, immediate REFo: the
+# held entry 3278 pops R19 and reads [MAR1]; probes MDR1 := A[y] FAIL 164,
+# with MAR1 := its value STOP 164 at 3279, the S-stage tag form STOP on
+# the row).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=164, words=630,
+                  stop="164 put_marked_value 'no set-up form for put_marked_value'")
 IPL_FAIL = None
 
 
@@ -262,6 +277,35 @@ INJECT = {
     # wanted with the MRB off, the old 'deref_reg'): FAIL 51 (reg 0:
     # firmware wrote 0f:e0002c97, pimm.py no write)
     'deref_reg_stored_off': _set(U3, DEREF_REG_STORED=False),
+    # U3e sixth step (2026-12-01), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # sixth step").  display_console's set-up form off / MAR1 not set
+    # (MDR1 := A[x] alone, the fifth step's probe) / 0ed5's shift_left off
+    'dc_form_off': lambda: SU.FORMS.pop('display_console'),
+    'dc_mar1_off': lambda: SU.FORMS.update(display_console=('x', None)),
+    'dc_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x0ed5),
+    # the console request: S9 load_jr off; the special registers written as
+    # R0e (the old reading) or from the word's own ALU result; tag_to_value off
+    's9_off': lambda: PU.RULES.update(s9_load_jr=False),
+    'special_dst_r0e': lambda: PU.RULES.update(special_dst=None),
+    'special_dst_same_alu': lambda: PU.RULES.update(special_dst='same'),
+    'ttv_off': lambda: PU.RULES.update(tag_to_value=False),
+    # set-up forms off: switch_on_non_integer, less_than, not_less_than, b_shift_left
+    'soni_form_off': lambda: SU.FORMS.pop('switch_on_non_integer'),
+    'lt_form_off': lambda: SU.FORMS.pop('less_than'),
+    'nlt_form_off': lambda: SU.FORMS.pop('not_less_than'),
+    'bsl_form_off': lambda: SU.FORMS.pop('b_shift_left'),
+    # less_than's S-stage COND: false (not the test), or left as the
+    # previous instruction left it; only x's tag tested
+    'lt_cond_false': _set(SU, ODPF3_XY_COND=False),
+    'lt_cond_none': _set(SU, ODPF3_XY_COND=None),
+    'lt_tested_x': _set(SU, ODPF3_XY_TESTED=1),
+    # b_shift_left: 2983's shift_left off; 2981's CNDF 1 the borrow, or undecided
+    'bsl_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x2983),
+    'cnd1_2981_borrow': lambda: PU.RULES.update(cnd1_scoped='borrow'),
+    'cnd1_2981_off': lambda: PU.CND1_WORDS.discard(0x2981),
+    # the console compare off (the generic compare alone): NOT caught, as
+    # recorded at u3_goals.DECLARE_CONSOLE (the compare is the discriminating check)
+    'console_undeclared': _set(U3, DECLARE_CONSOLE=False),
 }
 SUPERSEDED = {}
 

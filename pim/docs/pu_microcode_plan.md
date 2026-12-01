@@ -173,6 +173,8 @@ lockstep comparison (U4a) will read:
 | `mcf` | the EM1 of an MCF operation recorded only (`pu.MCF_UNKNOWN`, of UNKNOWN meaning, and since the sixth session `pu.MCF_NAMED`, 08 pipeline_cancel; since the seventh, 01 set_alf and the sw flag operations `pu.MCF_FLAG_OPS`), else `None` (U2, 2026-11-27) |
 | `flags` | `{flag: value}` the word's MCF sets or resets (sw00-sw02), committed with it (seventh session) |
 | `alf` | the set_alf latch after the word (`pu.ALF_CONDS` reads it; POISON when latched from an UNKNOWN result) |
+| `sregw` | `[(name, value)]` special-register writes (`pu.SPECIAL_REGS`: jr by an S9 load_jr, wcs0-wcs2 and mcr by DSTF e; word-scoped, U3e sixth step); committed into `PU.sreg` and logged in `PU.sreg_log` |
+| `alu_res` | the word's ALU result (`None` with no ALU operation); the next word's special-register write takes it (`pu.SPECIAL_DST_WORDS`) |
 | `push`, `pop` | micro-stack activity |
 | `next` | the next micro_pc (`None` at an end, `-1` a return to the caller) |
 

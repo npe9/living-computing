@@ -1143,7 +1143,7 @@ def pimm_trace(m, go):
     for k, st in enumerate(steps):
         end = marks[k + 1] - 1 if k + 1 < len(marks) else len(m.tr)
         st[2].extend(ln for ln in m.tr[marks[k]:end]
-                     if ln[:2] in ('R ', 'M ', 'A ', 'G ', 'W ') or ln == 'Q')
+                     if ln[:2] in ('R ', 'M ', 'A ', 'G ', 'W ', 'C ', 'S ') or ln == 'Q')
     return m, snap, steps
 
 
@@ -1477,6 +1477,7 @@ def run(verbose=False, entry=None, prog=None):
         after['r02_0'] = p.r.get(SU.R_SP)
         name = '?'
         n0 = len(p.trace)
+        ns0 = len(p.sreg_log)
         an0, mem0, r0 = dict(p.an), dict(p.mem), dict(p.r)
         base = None
         stop = None
@@ -1555,6 +1556,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_deref_reg(p, an0, fails, mem0)
             if base in GUARD_OPS:
                 fails = declare_susp_push(p, r0, fails)
+            if base == 'display_console':
+                fails += cmp_console(p, m, rn, lines, ns0)
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
                 fails = declare_fresh_mrb(p, rn, lines, after, fails)
             if base in FRESH_CELLS:                 # U3e: U1's 'mrb' and the sized pop
@@ -1973,6 +1976,95 @@ def declare_descriptor(p, m, mem0, e, code):
 # Injection 'eex_generic_compare' (the descriptor's writes undeclared).
 EEX_DECLARE = True            # injection 'eex_generic_compare'
 EEX_SLOW = 0x4ce2             # the slow path's first word
+
+
+# U3e sixth step (2026-12-01): display_console's console request, against
+# pimm.py's console line (its 'C' event and, for a string, the 'S' lines).
+# The firmware hands the value to the CSP in three WCS words filled through
+# the special registers (pu.S9_LOAD_JR_WORDS, SPECIAL_DST_WORDS): the code
+# at 7ff8 (its low byte), then MDR1 at 7ff9 and MDR2 at 7ffa, each as wcs0
+# (low half), wcs1 (high half), wcs2 (tag); then one mcr write asks for the
+# service.  What the CSP does with them is HELD-SOURCE
+# (pimmcsp##csp_halt_interrupt register_halt/3 @44a): code ac
+# display_console reads 7ff9 and 7ffa, then main memory; a4
+# display_console_word reads 7ff9.  So the compare (OURS, a projection):
+# for an 8-bit string (pimm.py's string() on the S lines), code ac, 7ff9 =
+# {REFo, the string's address + 1} (its first word), 7ffa = {INTo, its
+# length}, and the firmware's memory there holds the S lines' words; for
+# an atomic value, code a4 and 7ff9 the value.  Anything else is a loud
+# FAIL (not declared).  The word assembly (wcs1 << 16 | wcs0, tag wcs2) is
+# OURS.  Injection 'console_undeclared' (the generic compare alone: PASS,
+# nothing compared; recorded to show the check is the discriminating one).
+DECLARE_CONSOLE = True
+CONSOLE_WCS = 0x7ff8
+CONSOLE_CODES = {'string8': 0xac, 'word': 0xa4}
+
+
+def console_request(p, ns0):
+    """The WCS words and service requests the special-register writes since
+    sreg_log[ns0] leave: ({address: (tag, value)}, [mcr values], fails)."""
+    parts, reqs, fails = {}, [], []
+    for upc, name, v, jr in p.sreg_log[ns0:]:
+        if name == 'mcr':
+            reqs.append(v)
+        elif name in ('wcs0', 'wcs1', 'wcs2'):
+            if PU.is_stale(v) or PU.is_poison(v):
+                fails.append('%04x %s := a value not known (the previous ALU result)' % (upc, name))
+                continue
+            if jr is None:
+                fails.append('%04x %s written with no JR' % (upc, name))
+                continue
+            parts.setdefault(jr[1], {})[name] = v
+    words = {}
+    for a, d in parts.items():
+        if 'wcs0' in d and 'wcs1' not in d and a == CONSOLE_WCS:
+            words[a] = (None, d['wcs0'][1] & 0xffff)       # the code word: wcs0 alone
+        elif all(k in d for k in ('wcs0', 'wcs1', 'wcs2')):
+            words[a] = (d['wcs2'][1] & 63, (d['wcs1'][1] & 0xffff) << 16 | d['wcs0'][1] & 0xffff)
+        else:
+            fails.append('WCS %04x: pieces %s' % (a, sorted(d)))
+    return words, reqs, fails
+
+
+def cmp_console(p, m, rn, lines, ns0):
+    if not DECLARE_CONSOLE:
+        return []
+    words, reqs, fails = console_request(p, ns0)
+    cl = [ln for ln in lines if ln.startswith('C ')]
+    if len(cl) != 1:
+        return fails + ['console: pimm.py gave %d console lines' % len(cl)]
+    w = (int(cl[0][2:4], 16), int(cl[0][4:12], 16))
+    if len(reqs) != 1:
+        fails.append('console: %d service requests (mcr writes), want 1' % len(reqs))
+    code = words.get(CONSOLE_WCS, (None, None))[1]
+    got = lambda a: words.get(a)          # noqa: E731
+    if w[0] & ~1 == pimm.STRG:
+        sl = [(int(ln[2:4], 16), int(ln[4:12], 16)) for ln in lines if ln.startswith('S ')]
+
+        class _Str:                       # pimm.py's string() on the S lines
+            mem = {w[1] + i: c for i, c in enumerate(sl)}
+        size, elems = pimm.Machine.string(_Str, w)
+        if size != 8:
+            return fails + ['console: a %d-bit string, not declared' % size]
+        if code is None or code & 0xff != CONSOLE_CODES['string8']:
+            fails.append('console: code %s, want ac (display_console, 8-bit string)'
+                         % (code is not None and '%x' % code))
+        ptr, n = got(CONSOLE_WCS + 1), got(CONSOLE_WCS + 2)
+        if ptr is None or ptr[0] != pimm.REF or not rn.pair((ptr[1] - 1) & 0xffffffff, w[1]):
+            fails.append('console: 7ff9 %s, want {REFo, the string %x + 1}' % (ptr, w[1]))
+        elif any(p.mem.get(ptr[1] + i) != sl[1 + i] for i in range(len(sl) - 1)):
+            fails.append('console: the words at 7ff9 differ from pimm.py\'s string')
+        if n != (pimm.INT, len(elems)):
+            fails.append('console: 7ffa %s, want {INTo, %d}' % (n, len(elems)))
+    elif w[0] & ~1 in (pimm.INT, pimm.ATOM):
+        if code is None or code & 0xff != CONSOLE_CODES['word']:
+            fails.append('console: code %s, want a4 (display_console_word)'
+                         % (code is not None and '%x' % code))
+        if got(CONSOLE_WCS + 1) != w:
+            fails.append('console: 7ff9 %s, want %02x:%08x' % ((got(CONSOLE_WCS + 1),) + w))
+    else:
+        fails.append('console: value %02x:%08x, its request not declared' % w)
+    return fails
 
 
 def cmp_execute_external(p, m, rn, lines, after, name, an0, mem0, pc, cellv, r04_0, n0):

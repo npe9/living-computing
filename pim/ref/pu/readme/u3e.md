@@ -230,3 +230,107 @@ PU runs it in lockstep as its own run, `ipl_end_word`.
 
 Lockstep: `ipl` (17423, 0, None, 259), was (17357, 0, None, 204);
 `ipl_end_word` (3, 0, None, 0), new. Coverage 635 -> 643 (both sides).
+
+## U3e, sixth step: display_console's console request, and on to put_marked_value (2026-12-01)
+
+**Pinned: 164 of 1,173 matched, 630 held words, STOP in instruction 164**
+(`put_marked_value 2, 1`: no set-up form, a harness stop). Was 56 / 288,
+the STOP in 56 (`display_console 0`).
+
+**display_console's operand (`setup.FORMS` `('x', 'x_val')`, INFERENCE).**
+MDR1 := A[x] and MAR1 := A[x]'s value. The routine reads the operand in
+both places: `0e99`-`0e9c` test MDR1's tag (VECTo, the vector family,
+STRGo) and the string arm `0ec2` reads `[MAR1++]`, the descriptor.
+`put_console` and `halt` carry the same nano-code (ACF 5, DFF 0, ODPF 0,
+ODSF 1, EMO2 3); `put_console` reads the same two places (`0ed8`,
+`0ee4`), `halt` MDR1 (`0ef1`). PRINTED for the mechanism only: TM-862
+(ICCD'90; no text layer, OCR) printed p.4 / PDF p.6, the A stage
+"calculates the operand address by adding two of" an operand field, the
+program counter, "An/Xn specified by an operand field"; printed p.6 /
+PDF p.8, the S stage selects operands from, among others, "the operand
+fetched by the R stage and its address" and "An/Xn specified by an
+operand field". KL1-B (`kl1_encoding.md`: `23:7F`, `r`) and pimm.py
+(`deref(reg[x])`) name only the register. Discriminated: with MAR1 so,
+`0ecf`-`0ed6` (with `0ed5`'s shift_left, as string's `3ae7`) give MDR2 =
+{INTo, 11}, the length pimm.py's `string()` gives for the descriptor
+{25, 0b000003}. Dereference first or not: NOT discriminated (A0 holds
+the string directly).
+
+**The console request (HELD-SOURCE names and the CSP's reader; two
+INFERENCEs, discriminated together).** PMPF is reset (the cold start), so
+the string arm goes `0ec4`-`0ec8` -> `0f1f`, the tail shared by all five
+console routines, with YR = the request code. The tail is not jumps:
+- rassy (`pimmutil##rassy` `special_jump/8` @30e8) keys a JMPF 1 word on
+  EM3 and prints key f as `load_jr`: the S9 words (EM 7fff) load the
+  jump register. rassy's `special_registers/3` (@2d40) names DSTF / SC1F e
+  by EM1: 10 jr, 18-1b wcs0-wcs3, 1e mcr, 1f msr (and 1c/1d gevc, 20 bpr,
+  ...), so `0f21`, `0f31`-`0f33` write wcs0-wcs2 and `0f2a` / `0f2e` mcr,
+  not R0e (the old reading, still applied outside these words).
+- The CSP: `pimmcsp##csp_halt_interrupt` `register_halt/2` (@42f) reads the
+  WCS word at 7ff8 and keys `register_halt/3` (@44a) on its low byte. The
+  nine codes the console routines put in YR before the tail (`0e9f` a4,
+  `0eac`/`0eb9` a8, `0ec7` ac, `0ede` b4, `0ee9` b8, `0efa` 80, `0f04` b0,
+  `0f12` a0, read through pu's own immediate decoding) are all keys, each
+  in the routine of its name: a4 `display_console_word` (reads 7ff9), a8
+  `display_console_vector`, aa `display_console_mutable_vector`, ac
+  `display_console` (reads 7ff9, 7ffa, then main memory), b0
+  `get_console` and a0 `read_console` (put the answer at 7ff9), b4 / b8
+  `put_console`, 80 (halt).
+- INFERENCE `S9_LOAD_JR`: JR := 7ff8 | CNDF & 7 (`0f1f` 8, `0f22` 9,
+  `0f25` a), and the word goes on to upc + 1.
+- INFERENCE `SPECIAL_DST_PREV_ALU`: a special register written through
+  DSTF e takes the PREVIOUS word's ALU result (every such write follows a
+  word whose only work is an ALU read: `0f20`, `0f30`, `0f3e`; the other
+  S9 sites `3483`/`3484`, `4d05`/`4d06` have the same shape). Read so,
+  the code word's wcs0 is ac, and for MDR1 / MDR2 wcs0 the low half,
+  wcs1 the high half (`0f31`'s shift_right 16), wcs2 the tag (`0f32`'s
+  `tag_to_value`, modelled at that word only: the value := the AS1
+  input's tag); mcr := 100 (`0f3d`'s YR) asks for the service.
+- The compare (`u3_goals.cmp_console`, OURS projection; pimm.py's `C` /
+  `S` lines now kept in the step's lines): code ac, 7ff9 = {REFo,
+  e0002c98} (the string + 1, its words equal pimm.py's S lines), 7ffa =
+  {INTo, 11}, one mcr write. Matched. Not modelled: the WCS word's
+  assembly from the pieces (OURS: value = wcs1 << 16 | wcs0, tag wcs2),
+  the halt, the CSP's service (its display clauses write nothing the PE
+  reads), the reply path (`0f35`, SC1F e reads: raises). Other S9 words
+  still raise; all of it is word-scoped (`pu.S9_LOAD_JR_WORDS`,
+  `SPECIAL_DST_WORDS`, `TAG_TO_VALUE_WORDS`).
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 56 `display_console 0` | set-up MDR1 := A[x], MAR1 := its value | INFERENCE | above | `dc_form_off` STOP 56 (no set-up form); `dc_mar1_off` STOP 56 at `0ecf` |
+| 56 | `0ed5` shift_left (`GSET_SHIFT_WORDS`) | INFERENCE (as `3ae7`) | MDR2 = {INTo, 11} | `dc_shl_off` STOP 56 at `0ed5` |
+| 56 | S9 load_jr; special registers from the previous ALU result; `0f32` tag_to_value | HELD names, INFERENCE values | rassy, pimmcsp | `s9_off` STOP 56 at `0f1f`; `special_dst_r0e` FAIL 56 (no request: 0 mcr writes, code and 7ff9/7ffa missing); `special_dst_same_alu` FAIL 56 (code 0, 7ff9 (0, 6e000), 7ffa (0, 0)); `ttv_off` STOP 56 at `0f32` |
+| 57-64 | collect_value, proceed (pick 2), set_value, set_variable, enqueue_goal, put_integer, execute_external, try_me_else | existing rules | | |
+| 65 `switch_on_non_integer` | set-up `('s_tag', 'x')` | OURS (switch_on_non_atom's nano-code but the immediate INTo; rows interleave, `32e0`/`32e2`) | | `soni_form_off` STOP 65 |
+| 67, 77 `less_than`; 159 `not_less_than` | set-up `'s_odpf3_xy'`: MDR1 / MDR2 := A[x] / A[y] dereferenced (pu_smt's operands, INFERRED there), start + 4 unless both are INTo (ODPF 3, `ODPF3_SHIFT`), and the S stage's COND := that test (as the S-stage tag test of `s_tag`; `3a48`'s JMPF e to the fail exit `3a4d` is taken on COND false) | INFERENCE | `3a48`-`3a4e`, `3a50`-`3a56` | `lt_form_off` STOP 67; `nlt_form_off` STOP 159; `lt_cond_false` FAIL 67 (R04 06:e0003218, the fail exit); `lt_cond_none` (COND as left) FAIL 159; `lt_tested_x` (x alone tested) NOT discriminated (PASS) |
+| 79 `b_shift_left` (and its loop to 158) | set-up `('x', None)`, MDR1 := A[x] (`2980` loads MDR2 := A[y] itself); the other ODPF 2 row (x not INTo) raises; `2983` shift_left (`GSET_SHIFT_WORDS`) | OURS / INFERENCE | pimm.py's results 2, 4, 8, ... | `bsl_form_off` STOP 79; `bsl_shl_off` STOP 79 at `2983` |
+| 79 | `2981` CNDF 1 (rassy 'cond carry') after count - 32: carry = a >= b unsigned (the Am29332's no-borrow), word-scoped (`pu.CND1_WORDS`, `RULES['cnd1_scoped']`); `2982` goes to the exception exit `29c3` on COND | INFERENCE, DISCRIMINATED (1 - 32: carry false, the result; borrow true, the exception) | | `cnd1_2981_borrow` STOP 79 at `1927` (the exception path); `cnd1_2981_off` STOP 79 at `2981`. `1d94` (prio) stays the open stop |
+| 164 `put_marked_value 2, 1` | **STOP**: no set-up form. Nano-code ACF 4, DFF 0, ODPF 0, TDPF 2, immediate REFo; the held entry `3278` pops R19 (MAR2, R19 := {VECT0x, MAR1}) and reads `[MAR1]`, where pimm.py only marks y (REFo e000822c) and copies it. Probes, not adopted: MDR1 := A[y] FAIL 164 (A1, A2 10:f2000007); with MAR1 := its value STOP at `3279` (a cell never written); `('s_tag', 'y')` STOP (row for INTo, TDPF 2, unknown) | not decided | | |
+
+Lockstep: `ipl` (17765, 0, None, 718), was (17423, 0, None, 259); the
+sweep (21128, 2427, '7fff', 45414), 7 fewer stops (`0f1f`, `0f22`,
+`0f25`, `0f32`, `0ed5`, `2983`, `2981`), was (21121, 2434). The Bluespec
+PU mirrors the word-scoped rules (`bsv/PimKl1Pu.bsv`: load_jr as next,
+no RF write at the special words, tag_to_value at `0f32`, the two shift
+words, CNDF 1 at `2981`); the special registers' values are ref/pu's
+only (the harness reads them). Coverage 643 -> 698 (both sides).
+
+`tools/inject_rediff.sh 2eb566f1`: 249 re-run, 0 lost, 17 added (16
+caught; `lt_tested_x` not), 1 gained: `direct_mrb_row4` now STOPs in 57
+(`collect_value`, `30b9` CNDF 1, condition not known), because row 4's
+path reaches an undecided word the run now gets to; that is a stop on an
+unmodelled field, not a value difference, so S_DIRECT_MRB_ROW stays NOT
+discriminated from row 4.
+
+Limits of the console compare: a special-register write whose previous
+word had no known ALU result does not raise; it records STALE (so the
+lockstep sweep, where such words run in isolation, agrees with the
+Bluespec PU, which drops special-register values), and only
+`cmp_console` catches it, as a FAIL on wcs0-wcs2. mcr's value (100) is
+NOT compared, only the number of mcr writes (one). `0f32`'s
+tag_to_value result is ref/pu's only, like the other special-register
+values. `console_undeclared` (the compare off): NOT caught (PASS), as
+expected; the compare is the discriminating check. No Bluespec-only
+injection was run for the mirror; the lockstep compares it word for word
+(the sweep's 7 fewer stops are the mirrored words).

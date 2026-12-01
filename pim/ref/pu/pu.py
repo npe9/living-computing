@@ -265,6 +265,72 @@ GSET_SHIFT_WORDS.add(0x2093)
 # {INT, 11}: descriptor {25, 0b000003}).  Injection 'string_shl_off'
 # (both raise again: STOP 43 at 3ae3).
 GSET_SHIFT_WORDS.update({0x3ae3, 0x3ae7})
+# U3e sixth step (2026-12-01): display_console's 0ed5 (MDR2 := the word count
+# shift_left YR, in the length subroutine 0ecf-0ed6 that 0ec2 / 0ec6 call,
+# before 0ed6's length := MDR2 - the unused count), 3ae7's operation in the
+# same routine shape.  INFERENCE (as 4d3d); discriminated in u3e_ipl
+# instruction 56: MDR2 = {INTo, 11}, the length pimm.py's string() gives for
+# the descriptor {25, 0b000003} (instruction 54's string computes the same
+# 11).  Injection 'dc_shl_off' (u3e_ipl.py: STOP 56 at 0ed5).
+GSET_SHIFT_WORDS.add(0x0ed5)
+# U3e sixth step (2026-12-01): b_shift_left's 2983 (z := {INTo, MDR1
+# shift_left MDR2}, the built-in's result).  INFERENCE (as 4d3d);
+# discriminated by pimm.py's result in u3e_ipl instruction 79.  Injection
+# 'bsl_shl_off' (STOP 79 at 2983).
+GSET_SHIFT_WORDS.add(0x2983)
+# U3e sixth step (2026-12-01): the console service request (S9 and the
+# special registers), word-scoped to the console routines' tail 0f1f-0f33.
+#
+# HELD-SOURCE, the PE side: rassy (pimmutil##rassy, special_jump/8 @30e8)
+# keys a JMPF 1 word on EM3 and prints key f as 'load_jr' (EM1 and EM2 then
+# not free), so the S9 words (JMPF 1, EM 7fff, EM3 f) load the jump
+# register; they are not jumps.  rassy's special_registers/3 (@2d40) names
+# DSTF / SC1F e by EM1: 10 jr, 18-1b wcs0-wcs3, 1c / 1d gevc_low / _high,
+# 1e mcr, 1f msr (and others), so 0f21 / 0f31-0f33 (EM1 18, 18, 19, 1a)
+# write wcs0-wcs2 and 0f2a / 0f2e (EM1 1e) write mcr: the WCS access
+# registers and the micro control register, not R0e.
+# HELD-SOURCE, the CSP side: pimmcsp##csp_halt_interrupt register_halt/2
+# (@42f) reads the WCS word at 7ff8 and keys register_halt/3 (@44a) on its
+# low byte: 80, a0 read_console (puts the answer at WCS 7ff9), a4
+# display_console_word (reads 7ff9), a8 display_console_vector, aa
+# display_console_mutable_vector, ac display_console (reads 7ff9, 7ffa, then
+# main memory), b0 get_console (puts 7ff9), b4 / b8 put_console.  The nine
+# codes the console routines put in YR before their jump to 0f1f (0e9f a4,
+# 0eac / 0eb9 a8, 0ec7 ac, 0ede b4, 0ee9 b8, 0efa 80, 0f04 b0, 0f12 a0) are
+# all among register_halt/3's keys, each in the routine of its name.
+#
+# INFERENCE (S9_LOAD_JR): JR := 7ff8 | CNDF & 7, the WCS word the next
+# special-register writes fill (0f1f CNDF 8: the code word, 0f22 9: MDR1,
+# 0f25 a: MDR2, the three words the CSP's clauses read), and the word goes
+# on to upc + 1.
+# INFERENCE (SPECIAL_DST_PREV_ALU): a special register written through
+# DSTF e takes the PREVIOUS word's ALU result.  Static support: every such
+# write in the console tail follows a word whose only work is an ALU read
+# (0f20 alu<-XR before 0f21, 0f30 alu<-XR before 0f31, 0f3e alu<-YR before
+# 0f2e), and the same shape stands at the other S9 sites (3483 alu<-XR /
+# 3484, 4d05 alu<-MDR1 / 4d06).  So wcs0 := XR (the low half), wcs1 := XR
+# >> 16 (the high half, 0f31), wcs2 := its tag (0f32's tag_to_value), and
+# the code word's wcs0 is the code (0f20's XR), which the CSP reads as the
+# low byte at 7ff8; mcr := 49 (0f3d's YR) asks for the service.  Read so,
+# the words the console request leaves are discriminated by the u3e
+# harness (u3_goals.cmp_console) against pimm.py's console line.
+# Not modelled: how the WCS word is assembled from wcs0-wcs3 (the harness
+# takes value = wcs1 << 16 | wcs0 & ffff, tag = wcs2), the halt itself and
+# the CSP's service (OURS: the display clauses write nothing the PE reads);
+# the reply path (0f35, SC1F e reads) raises.  Injections (u3e_ipl.py):
+# 's9_off' (STOP 56 at 0f1f), 'special_dst_r0e' (the old R0e reading:
+# FAIL 56, the console request empty), 'special_dst_same_alu'.
+S9_LOAD_JR_WORDS = {0x0f1f, 0x0f22, 0x0f25}
+CND1_WORDS = {0x2981}   # RULES['cnd1_scoped'] (U3e sixth step)
+# ALF 2 EM2 0, rassy's tag_to_value (HELD-SOURCE name, pu.RULES['alf2']):
+# the value := the AS1 input's tag (6 bits), the tag kept.  INFERENCE from
+# the name, word-scoped to 0f32 (wcs2 := the tag of the word sent); the
+# tag kept is NOT discriminated (only the value goes to wcs2).  Injection
+# 'ttv_off' (u3e_ipl.py: STOP 56 at 0f32).
+TAG_TO_VALUE_WORDS = {0x0f32}
+SPECIAL_DST_WORDS = {0x0f21, 0x0f2a, 0x0f2e, 0x0f31, 0x0f32, 0x0f33}
+SPECIAL_REGS = {0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
+                0x1c: 'gevc_low', 0x1d: 'gevc_high', 0x1e: 'mcr', 0x1f: 'msr'}
 # U3 third step (2026-11-27): alf_high (rassy position 7) is formed from the
 # latch as well: the ALU's first input above its second, unsigned (the
 # 'high' of a compare, the result of a - b taken without borrow and not
@@ -1008,6 +1074,15 @@ RULES = {
     # raises (the pinned stop); the probes are u3_goals.py's injections
     # 'cnd1_carry' and 'cnd1_borrow'.
     'cnd1_carry': None,
+    # U3e sixth step (2026-12-01): CNDF 1 decided as 'carry' (a >= b
+    # unsigned after a subtract, the Am29332's no-borrow) at the words of
+    # CND1_WORDS only: b_shift_left's range check 2981 (as1_2 - YR, the
+    # count against 32; 2982 goes to the exception exit 29c3 on COND).
+    # INFERENCE, DISCRIMINATED in u3e_ipl instruction 79 (count in range:
+    # 'carry' ends with pimm.py's result, 'borrow' takes the exception
+    # exit: FAIL 79).  Kept word-scoped: 1d94 (prio) stays the open stop.
+    # Injections 'cnd1_2981_borrow', 'cnd1_2981_off' (u3e_ipl.py).
+    'cnd1_scoped': 'carry',
     # U3 third step (2026-11-27): a page-relative JMPF 3 / 6 / 7 / b / e / f
     # (rassy jmpf/9 prints their target with long/4, @32cd: upc & fc00 |
     # EM2 << 4 | EM3, HELD-SOURCE) leaves EM1 to the other fields:
@@ -1126,6 +1201,14 @@ RULES = {
     # Injections 'cndd_exact' (the whole tag: unchanged there, so the mask
     # is NOT discriminated) and 'cndd_off' (raises again).
     'cndd_tag5': True,
+    # U3e sixth step (2026-12-01): S9_LOAD_JR_WORDS / SPECIAL_DST_WORDS
+    # above (rassy's load_jr and special registers; the CSP's mailbox).
+    # 's9_load_jr' False: the S9 words raise again; 'special_dst' None:
+    # DSTF e there is R0e again (the old reading), 'same': the word's own
+    # ALU result
+    's9_load_jr': True,
+    'tag_to_value': True,
+    'special_dst': 'prev',
     # SD1F 2 / 3: the S1 value goes to MDR1 and MAR1 / MDR2 and MAR2 at
     # once.  rassy's sd1f/2 (@2959): 0 nop, 1 xr, 2 the pair ', mdr1
     # mar1', 3 ', mdr2 mar2' (the two pool constants just before the
@@ -1574,7 +1657,7 @@ def _cnd_s1_tag_eq(which, mask=63):
 def _cnd1(pu, upc, x, a):
     """CNDF 1, rassy's 'cond carry' (RULES['cnd1_carry']): the carry out of
     the word's add / subtract."""
-    mode = RULES['cnd1_carry']
+    mode = RULES['cnd1_carry'] or (RULES['cnd1_scoped'] if upc in CND1_WORDS else None)
     if not mode:
         raise Unmodelled(upc, 'CNDF 1 (condition not known)')
     if pu.alu_seen is None or pu.alu_seen[2] is None or field(x, 'ALF') not in (0, 1):
@@ -1697,6 +1780,9 @@ class PU:
         self.ir_c8 = False      # the instruction's constant is c8 (setup.IR_C8)
         self.trace = []         # (upc, word)
         self.writes = []        # (upc, address, (tag, value))
+        self.sreg = {}          # special registers (SPECIAL_REGS names): jr, wcs0-3, mcr
+        self.sreg_log = []      # (upc, name, value, jr) of each special-register write
+        self.alu_prev = None    # the previous word's ALU result (SPECIAL_DST_PREV_ALU)
         self.cycles = []        # one record per microcycle (README "Trace format")
         self._reads = []
         self._rfar_step = []
@@ -1938,6 +2024,11 @@ class PU:
         if as2 != 0 or as1 not in (XR, MDR1, MDR2, MAR1, MAR2):
             raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x) with AS1F %d AS2F %d:'
                              ' not a one-operand byte_operation' % (em2, as1, as2))
+        if em2 == 0 and upc in TAG_TO_VALUE_WORDS and RULES['tag_to_value']:
+            # rassy's tag_to_value (TAG_TO_VALUE_WORDS): the AS1 input's tag
+            v = a[0] & 63
+            self.alu_seen = (a, b, v)
+            return (a[0], v)
         if em2 not in ALF2_FIELDS:
             name = {0: 'tag_to_value', 0x10: 'value_to_tag', 8: 'prior'}.get(em2, 'unnamed')
             raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x, rassy %s): not modelled'
@@ -2012,6 +2103,7 @@ class PU:
         old = dict(self.wr)
         new = {}            # phase-2 register -> value
         regw = []           # phase-1 register-file writes ((file, n), value)
+        sregw = []          # special-register writes (name, value), SPECIAL_REGS
         memw, memr = [], []
         if bit(x, 63):
             raise Unmodelled(upc, 'DBGF set')
@@ -2085,7 +2177,20 @@ class PU:
                 if dst in new:
                     raise Unmodelled(upc, 'ADF and a bus load one register (%s)' % WNAME[dst])
                 new[dst] = res
-            if d:
+            if d == 0xe and not bit(x, mekbn.WRB_BIT) and upc in SPECIAL_DST_WORDS \
+                    and RULES['special_dst']:
+                # a special register (SPECIAL_REGS by EM1), SPECIAL_DST_PREV_ALU
+                name = SPECIAL_REGS.get(field(x, 'EM1'))
+                if name is None:
+                    raise Unmodelled(upc, 'DSTF e EM1 %02x: special register not named'
+                                     % field(x, 'EM1'))
+                v = self.alu_prev if RULES['special_dst'] == 'prev' else res
+                if v is None or v is UNKNOWN:
+                    # nothing in the PE reads these registers back here; the
+                    # harness that reads them (u3_goals.cmp_console) FAILs on STALE
+                    v = STALE
+                sregw.append((name, v))
+            elif d:
                 self.write_sel(x, d, res, regw)
         # MCF
         mcf = None
@@ -2320,7 +2425,11 @@ class PU:
         elif jf in (8, 9, 0xd, 0xf):
             raise Unmodelled(upc, 'JMPF %x (bit 26 with this kind not decided)' % jf)
         if mekbn.jk(x) == 1 and em == SPECIAL_EM:
-            raise Unmodelled(upc, 'JMPF 1 EM 7fff (S9, special form UNKNOWN)')
+            if not (RULES['s9_load_jr'] and upc in S9_LOAD_JR_WORDS):
+                raise Unmodelled(upc, 'JMPF 1 EM 7fff (S9, special form UNKNOWN)')
+            # rassy's load_jr (S9_LOAD_JR_WORDS): JR := 7ff8 | CNDF & 7, no jump
+            sregw.append(('jr', (0, 0x7ff8 | cnd & 7)))
+            kind, conditional = 'next', False
         cj_taken = None
         if kind == 'branch' or (jf & 8 and mekbn.jk(x) in (3, 4, 6)):
             # conditional JMPF a / b / c / e: RULES['cjump_time'] and
@@ -2414,7 +2523,7 @@ class PU:
                 'reg_reads': list(self._reads), 'wr': new, 'reg_writes': regw,
                 'mem_reads': memr, 'mem_writes': memw,
                 'cond': cond_new, 'cond_cycle': cond_cycle, 'tdar': tdar, 'mcf': mcf,
-                'flags': flagw, 'alf': alf,
+                'flags': flagw, 'alf': alf, 'sregw': sregw, 'alu_res': res,
                 'push': upc + 1 if push else None, 'pop': pop,
                 'next': nxt}
 
@@ -2432,6 +2541,10 @@ class PU:
             self.alf = c['alf']
         if c.get('mcf') is not None:
             self.mcf_log.append((c['micro_pc'], c['mcf']))
+        for name, v in c.get('sregw') or ():
+            self.sreg_log.append((c['micro_pc'], name, v, self.sreg.get('jr')))
+            self.sreg[name] = v
+        self.alu_prev = c.get('alu_res')
         if c['push'] is not None:
             self.mstk.append(c['push'])
         if c['pop']:
