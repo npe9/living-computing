@@ -3378,8 +3378,10 @@ run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word
 # overlapped by concurrent E-box action."  Eight FP divides, each followed by
 # an LVI: an E-box-limited stream, so each LVI's level sits between two
 # divides at the head.  CYCLES is MODEL behaviour; X1, X8 and PC are the
-# program's.  With StretchCore's `iboxLevels` False (A9 step 2, the
-# structure switched off) CYCLES is 243.
+# program's.  Pinned with StretchCore's `iboxLevels` False, as landed: 243.
+# OBSERVED with `iboxLevels` True (scratch copy of 64e90776; a9s5x): CYCLES
+# 284, X1, X8 and PC still passing -- the switch is the injection that shows
+# the levels, +41 = 7 x 3 between the divides and +20 at the halt.
 run "I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1 pp.3-22/3-23; MODEL)" ./run_program.sh ../decks/ibox_level_time.strap StretchIboxLevelTimeTb \
     "PC=2065" "CYCLES=243+-0" "X1:17=0x200000000000" "X8:24=0x1000000000000"
 

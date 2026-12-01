@@ -1289,9 +1289,9 @@ module mkStretchCore(StretchCore);
   // when it reaches the head, outside the window, as the E-box removal
   // waits.  No E-box time, and no I-box time beyond the arm clock: the
   // "0.9 to 1.2 us to process an LA level corresponding to I-box
-  // instructions" (printed p.3-22, PDF 40) was not charged for any I-box
-  // level until A9 step 3; it is now `iboxLevelClocks` at the head
-  // (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
+  // instructions" (printed p.3-22, PDF 40) is charged only with
+  // `iboxLevels` on (A9 step 3; landed off): then `iboxLevelClocks` at the
+  // head (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
   // level by iboxHazard, the index words 16-31 are given back by the
   // recovery levels, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled

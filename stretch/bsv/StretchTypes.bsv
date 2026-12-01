@@ -789,8 +789,9 @@ typedef struct {
                                 // level (see LaKind); no rule reads it
   Bool             ibox;        // the I-BOX'S OWN level (an I-box store held
                                 // for the look-ahead, StretchCore's
-                                // holdStoreInLevel; since A9 step 3 also the
-                                // level of every other I-box instruction,
+                                // holdStoreInLevel; with StretchCore's
+                                // iboxLevels on (A9 step 3, landed off) also
+                                // the level of every other I-box instruction,
                                 // loadIboxLevel, storeAddr Invalid): its work
                                 // is done and it retires without the E-box
                                 // (rl_store_retire).

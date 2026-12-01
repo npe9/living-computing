@@ -13,13 +13,17 @@
 ! divide's E-box time, so the look-ahead fills and the run's length is the
 ! E-box's.  Each LVI's level reaches the head behind a divide and is
 ! processed there, with the E-box idle, before the next divide is removed:
-! eight levels, eight times StretchCore's iboxLevelClocks on the E-box's
-! timeline.  The 7030 GENER pages (Perf. Char. Vol. 2) cannot show this:
+! seven such gaps, each StretchCore's iboxLevelClocks longer, and the halt
+! waits behind the last LVI's level for the last divide to finish.  The 7030 GENER pages (Perf. Char. Vol. 2) cannot show this:
 ! each repeats ONE instruction, so no I-box level ever sits between two
 ! E-box levels there (docs/atlas_oracle.md).
 !
-! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin.
-! The injections and their observed results are at the run line.
+! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin,
+! taken with StretchCore's `iboxLevels` FALSE, as landed (A9 step 3 part 2
+! is a measured stop): 243, the divides removed every 26 clocks, no I-box
+! level at all.  OBSERVED with the switch on (scratch copy, the traced build
+! and the a9s5x suite): CYCLES 284, X1, X8 and PC passing, the removals every
+! 29 clocks.  The paragraph above describes the switched-on model.
 
         SLC, (8)2000.0
 START   L(N), NZF0

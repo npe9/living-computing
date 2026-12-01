@@ -2325,8 +2325,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     the smallest I-box budget, 6 clocks (`iboxCycles` 3, doubled), is longer
     than the level's 3-4. So each level is processed before the next
     dispatch and nothing waits on it. (PDF 102-112 before and after: part 2.)
-    The A6 note "no residual left to fit" is right for the same reason: the
-    I-box store columns are I-box-limited. The A8 (b) note that the SX / SV
+    The A6 note "no residual left to fit" is right for a plainer reason: its
+    ni_ibox / ix_ibox columns are VFL instructions with an operand in index
+    storage (`atlas_oracle.md`, e.g. PDF 147 L ni_ibox), E-box instructions;
+    those pages hold no I-box instruction at all. The A8 (b) note that the SX / SV
     / SC / SR direct cells are 2-9 clocks short "until that time exists" is
     therefore not closed by this time: on those pages it is hidden too.
   - So there was no time to move out of a budget, and no structure with a
@@ -2370,7 +2372,9 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 - **Step 3, part 2, 2026-12-01: the switch turned on, MEASURED, NOT LANDED
   (a measured stop).** `iboxLevels = True` in a scratch copy of `64e90776`,
   nothing else changed, so every difference below is the switch's.
-  - Atlas, own build dirs, `64e90776` (switch off) against the copy:
+  - Atlas, own build dirs, switch on (the copy) against switch off. The
+    PDF 102-112 "before" ran on the pre-edit tree `fa02f0dc`, the divide
+    "before" on `64e90776`; `a9s5` shows the two behave the same:
     - PDF 102-112 (156 cells): 152 identical. The four PDF 112 BAL BZAL
       ARITH RESULT IND cells move -0.0008 to -0.0011 clock per instruction
       (8-11 clocks over GENER's 10,000-instruction run); cause INFERRED, not
@@ -2378,10 +2382,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       (below), and the subtraction of GENER's baseline carries it.
     - The divide pages (`--instr /`, 544 cells, FP and VFL): every cell
       +0.002 to +0.018 clock per instruction, i.e. +20 to +179 clocks per
-      run. Cause (the mechanism's two effects, as on the new deck): the
-      closing CB's level sits between two divides once per pass of 1,000
-      (10 x 3 clocks), and the halt waits behind the last CB's level for the
-      last divide to finish. All are under the pages' printed resolution
+      run. Cause INFERRED, not traced: the closing CB's level between two
+      divides once per pass of 1,000, and the halt waiting behind the last
+      CB's level for the last divide. It does not close: that would be at
+      least 10 x 3 = 30 clocks, and 64 cells moved by 20. All are under the pages' printed resolution
       (.01 µs, 0.033 clock).
     - So the atlas neither confirms nor refutes 3 clocks: GENER cannot show
       an I-box level between two E-box levels. Only a mixed stream can, and
@@ -2402,16 +2406,21 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     sees any level), the MEMREADS moves INFERRED to come from this and from
     reads a cancelled level no longer makes. Not attributed section by
     section; that is the work left.
-  - Two data checks fail, both from class (2):
+  - Two data checks fail (and two sections fail on exit status: those two,
+    and the smoke test, which did not run at all: my scratch copy's rsync
+    excluded `bsv/build*`, which took `bsv/build.sh` with it; a tooling
+    error, not a finding):
     - int_recovery_levels case B: the TI after `LVI $X8` now drains behind
       that LVI's level, which waits for the interrupting multiply, so the
       interruption lands first and is RECOVERED (whereb 4253, x8 0, dstb 0):
-      the `stored` backstop is no longer reached by any deck. Repaired in a
+      class (2). The `stored` backstop is then reached by no deck: "NOT
+      recovered" appears once in `a9s4.log` and `a9s5.log`, none in `a9s5x.log`. Repaired in a
       scratch copy by putting the TI first (`NEXTB TI ...` then `LVI $X8`):
       "NOT recovered: an I-box store ran ahead" at 4253 again, dstb 7, whereb
       0x0213e00000000000 (the LVI, 4255), x8 0, CYCLES 479, MEMREADS 47.
     - MCP runs GO,FORTRAN: check 8, the stop at the spooler's wait, finds the
-      PC at 152236, one half-word before l.17's ,DRIO (152237). Not traced.
+      PC at 152236, one half-word before l.17's ,DRIO (152237). Not traced,
+      no class attributed.
   - Do the recovery and box decks still discriminate with the switch on?
     (scratch builds, exact restore by copy, `cmp` identical):
     - int_recovery_levels J1 (`indexStoresByLevels` False): caught, case A
@@ -2419,17 +2428,21 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       off; x5 x6 x7 1).
     - int_recovery_index_stores, SV dropped from `storeGivenBack`: caught,
       as before (NOT recovered at 4244, w1 4247, x1 x6 x7).
-    - all three box releases and `liftHoldClocks` False together:
+    - all three box releases and `liftHoldClocks` False together (one
+      combined probe, not each deck's own switch alone):
       fp_box_hold_store 310 -> 312 / MEMREADS 33 -> 34, div_box_release
       926 -> 935 / 72 -> 73, dec_box_release 888 -> 895: caught.
       vfl_box_release 988 -> 988, MEMREADS 77 -> 77, every data check
-      passing: NOT CAUGHT. Its case T runs twelve LVIs beside the held
-      multiply level; with a slot each they stall on the full look-ahead
-      whether or not the box releases, so the deck no longer shows the
-      release. It needs reshaping (fewer LVIs than free slots) before step
-      3 can land.
+      passing: NOT CAUGHT. INFERRED, not traced: its case T runs twelve
+      LVIs beside the held multiply level, and with a slot each they stall
+      on the full look-ahead whether or not the box releases. It needs
+      reshaping before step 3 can land.
+    - Not re-run with the switch on: vfl_box_release's K1 and IH,
+      int_recovery_levels' J2 and J3, the other five dropped stores and the
+      nullify injection of int_recovery_index_stores.
   - What landing step 3 needs, in order: reshape case B (above) and
-    vfl_box_release case T; trace MCP GO,FORTRAN's check 8; attribute the
+    vfl_box_release case T; re-run the injections just listed; trace MCP
+    GO,FORTRAN's check 8; run the smoke test; attribute the
     194 moves by class (a `$display` per class, as A6 did); re-pin the
     moved CYCLES / MEMREADS pins with that cause; the new deck's pin
     243 -> 284 with the injection set (`iboxLevelClocks` 3 -> 4; the start
