@@ -161,6 +161,9 @@ NIL = Atom('[]')
 # came back as five unbound variables once expand backtracked past it,
 # and object_mdl.esp write_mdl/3 then sent putl/2 an unbound string.
 # self.S's third element marks a structure being written.
+# Not covered (open): a head's nested structure against an unbound
+# argument (unify_variable, then get_list/get_vector on that register)
+# is still bound with a trail; unify_list's write path has no test.
 WRITE = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'

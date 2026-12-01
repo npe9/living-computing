@@ -106,7 +106,7 @@ MENDELS_NEXT = [
      ' continue?, title: MENDELS\'s offers); MENDELS writes PARTS>example1.mdl (the held one plus'
      ' ports([p1([])])) and .kl1 (the held file), sends PIMOS compile1 and waits: the tape ends there'
      ' (screen docs/simpos/screens/mendels_register.png).  Next gap: live, PIMOS\'s mdl_compiler gets'
-     ' 5 for a second mendel##esp_utility create in one exchange (Job aborted); psi/readme/mendels_drives.md'
+     ' 5 for one mendel##esp_utility create (device 88; an earlier pair succeeded; Job aborted); psi/readme/mendels_drives.md'
      ' "Register yes"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'

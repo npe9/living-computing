@@ -526,7 +526,7 @@ test_mendels's package and adapter_off):
 | minus_digits_always_a_number | test_reader_operators |
 | pool_applied_without_pool | test_mdl_no_pool_still_loud |
 
-(7 of 7 caught; the tree byte-identical after.)
+(6 of 6 caught; the tree byte-identical after.)
 
 **expand_mdl/1 and unary minus (2026-11-30).** Seed 75 stopped at
 `no method: class mendel##expand_mdl:expand_mdl/1 is not in the class`:
@@ -698,7 +698,18 @@ test_mendels_anchor):
 | float_not_less_than_inverted | test_compare_floats (and test_expand since the edit-the-expanded-object step: EXPAND's frame now draws example1's net) |
 | float_less_than_refused | test_compare_floats, test_expand |
 
-(6 of 6 caught; the tree byte-identical after.)
+(6 of 6 caught; the tree byte-identical after.)  Three specs this step's
+refactor left stale were re-targeted: mendels_expand_seed40.json
+putt4_names_ignored (putt/4's unparse line), mendels_output_file.json
+create_missing_parent_refuses (create/3's parent test moved into
+new_version) and close_writes_nothing (copy/3 has the same line).  Those
+three and putt_ascii_codes re-run serially (OBSERVED 2026-12-01): each
+caught; their failed sets grew with the newer tests and the specs'
+`expect` now record them (create_missing_parent_refuses adds
+test_file_utility_copy; putt_ascii_codes adds test_key_tree_save,
+test_register_yes; close_writes_nothing adds test_key_tree_save,
+test_pool_syntax_error_fails, test_putt4_names, test_register_yes).
+never_bound_ne_refused caught as documented.
 
 Not done here: `X = f(A+1)` ('head term') unchanged.
 
@@ -1134,7 +1145,12 @@ stays pinned whatever the owner decides about these answers.
   unify instructions are TM-444's, but their write mode is not printed
   in what we hold.  test_espc.py WriteMode: a ground structure is a pool
   constant and is not built, so the test's structures each hold a
-  variable.
+  variable.  Covered: unify_value/unify_constant into a new structure's
+  cell (_uval, injected).  Not covered, open: unify_list's write path
+  (no test reaches it: a body's list is built first by put_list), and a
+  head's nested structure against an unbound argument (unify_variable,
+  then get_list on that register), still bound with a trail (OBSERVED
+  with a probe).
 - putt/4 wrote a variable its table does not name as `_`, so obj_code.esp
   ck_method/2's fresh Ans came out `check_method(t1,[1],_)`.  It is now
   named `A`.  KNOWN-PLAINTEXT: the held example1-3.kl1, which
@@ -1175,16 +1191,17 @@ follows.
 - 140 exchanges, 7,982,539 PIMOS instructions.
 - mdl_compiler read compile.param (answered 5, not there) and mendel.pac
   (`package("mendel")`).
-- It created two mendel##esp_utility devices for `set_MENDEL_directory`
-  (both answered) and then two more at once for file_name("parts", ...)
-  and ("temp", ...).
-- The PSI answered the second create (device 88) with 5 and the first
-  with TEMP's path.
+- It created two mendel##esp_utility devices in one exchange for
+  `set_MENDEL_directory` (devices 81 and 82, both answered 1), then two
+  more in one exchange for file_name("parts", ...) and ("temp", ...)
+  (devices 87 and 88).
+- The PSI answered device 88's create with 5; device 87 got the temp
+  io and answered TEMP's path.
 - PIMOS's shell then printed "Unification failure occurred !!  Term1:
   normal([io(0,"parts",C)],B,A)  Term2: abnormal ... Job 4 was aborted":
   esp_util.kl1 directory_name/2's create answered `abnormal`.
-Why the PSI refuses a second esp_utility create in the same exchange is
-open (the next gap).  A pinned live drive would also need
+Why the PSI answers 5 to device 88's create, when the earlier pair in
+one exchange both succeeded, is open (the next gap).  A pinned live drive would also need
 mendels.live() to take a drive source.
 
 Census (100 seeds each, seed by seed against a before-run on d9dcaa27,
