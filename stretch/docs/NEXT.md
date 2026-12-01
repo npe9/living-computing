@@ -152,6 +152,9 @@ STILL OPEN, in order:
    into words 0-31 (1-6 are in no record), T/SWAP, RNX -- still blocks
    recovery (the `stored` backstop; since A9 (b), 2026-11-30, a store
    into an index word 16-31 is given back by the recovery levels instead,
+   which is the machine's own pseudo-store route (R23-9732 Figs 3.2.19-
+   3.2.27; A9 (b) step 2, 2026-12-01; decks/int_recovery_index_stores.strap
+   pins SV, SC, SR, SVA, Z and SIC),
    and the backstop is REACHED by decks/int_recovery_levels.strap case B,
    a TI run ahead); the LAAR and
    p.3-22's 0.9-1.2 us per I-box level are not modelled for store levels;

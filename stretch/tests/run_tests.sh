@@ -3337,6 +3337,40 @@ run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (
     "wherea:3328=0x0211a00000000000" "whereb:3329=0x0214000000000000" "dstb:3331=7" \
     "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0x0000200000000000" "x9:25=0"
 
+# >>> EVERY I-BOX STORE INTO AN INDEX WORD IS GIVEN BACK, AND THE OLDEST OLD
+# CONTENTS WIN, 2026-12-01 (fidelity_plan.md A9 part (b) step 2). <<<  The
+# I box writes index storage itself (Perf. Char. Vol. 1 Tables 4, 6-8,
+# printed pp.3-11..3-14, PDF 29-32: no LAAR "to XS"), and a pseudo-store
+# level holds the old contents, which the SCC writes back only on recovery,
+# nullifying the other store levels to the same index word (R23-9732 Figs
+# 3.2.19, 3.2.22, 3.2.25, 3.2.27; PDF 111, 114, 117, 119).  Seven cases of
+# int_recovery_levels case A's shape: SV, SC, SR (Ref. Manual printed p.24),
+# SVA (p.29), Z (p.31), SIC (p.41) into $X1, $X2, $X3, $X4, $X5, $X8, and
+# LVI then SX into $X9 (one word changed twice ahead).  Every case recovers
+# to its NEXT (WHERE1-7 = 4244, 4260, 4276, 4292, 4308, 4324, 4341), every
+# target keeps its LX preset, X6 and X7 stay 0.  CYCLES and MEMREADS are
+# MODEL behaviour.
+# OBSERVED injections (scripted exact inverse patch, bsv/ diff identical
+# before and after); "NOT recovered" is the `stored` backstop's line:
+#   SV dropped from storeGivenBack    NOT recovered at 4244; w1 (4247) x1
+#                                     x6 x7 MEMREADS 155
+#   SC dropped                        NOT recovered at 4260; w2 (4263) x2
+#                                     x6 x7 MEMREADS 155
+#   SR dropped                        NOT recovered at 4276; w3 (4279) x3
+#                                     x6 x7 CYCLES 1466 MEMREADS 155
+#   SVA dropped                       NOT recovered at 4292; w4 (4295) x4
+#                                     x6 x7 MEMREADS 155
+#   Z (BranchOrMisc misc) dropped     NOT recovered at 4308; w5 (4313) x5 (0)
+#                                     x6 x7 CYCLES 1466 MEMREADS 154
+#   SIC dropped                       NOT recovered at 4324; w6 (4327) x6 x8
+#   the youngest level wins            x9 only: 0x0000200003440135, the
+#      (StretchRecovery `since`, the   LVI's value 1 over the preset count
+#      word loop walked oldest first)  and refill (the nullify rule broken)
+run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word given back; oldest wins (Perf. Char. Tables 4, 6-8; R23-9732 Fig 3.2.27)" ./run_program.sh ../decks/int_recovery_index_stores.strap StretchIntRecIxStoresTb \
+    "PC=4352" "CYCLES=1469+-0" "MEMREADS=156" \
+    "w1:3328=0x0212800000000000" "w2:3329=0x0214800000000000" "w3:3330=0x0216800000000000" "w4:3331=0x0218800000000000" "w5:3332=0x021a800000000000" "w6:3333=0x021c800000000000" "w7:3334=0x021ea00000000000" \
+    "x1:17=0x000065000324012d" "x2:18=0x000066000328012e" "x3:19=0x00006700032c012f" "x4:20=0x0000680003300130" "x5:21=0x0000690003340131" "x6:22=0" "x7:23=0" "x8:24=0x00006c0003400134" "x9:25=0x00006d0003440135"
+
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
 # (Reference Manual printed p.21, PDF 24, in the ink).  Decoded and

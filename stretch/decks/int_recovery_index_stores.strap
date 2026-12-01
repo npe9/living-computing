@@ -1,0 +1,214 @@
+! INTERRUPTION RECOVERY BY LEVELS: EVERY I-BOX STORE INTO AN INDEX WORD
+! IS GIVEN BACK (SV, SC, SR, SVA, Z, SIC), AND THE OLDEST OLD CONTENTS
+! WIN, 2026-12-01 (docs/fidelity_plan.md §A9 part (b) step 2).
+!
+! THE PAGES.  The I box writes index storage ITSELF, at once: Perf. Char.
+! Vol. 1 Table 4 (printed p.3-11, PDF 29) times SX, SV, SC, SR and SVA
+! "Address in XS" with no LAAR (SX 4.2 usec + dec, against 1.2 usec +
+! dec + LAAR to core); Table 6 (p.3-12, PDF 30) Z the same; Tables 7, 8
+! (pp.3-13, 3-14, PDF 31-32) every "SIC to XS".  A pseudo-store level
+! (LAOP 02) holds the old contents (Buchholz §15.6); the SCC steps past
+! it while its LF tag is on (R23-9732 Fig 3.2.25, PDF 117), and the tag
+! is reset only when the level is no-op'd or housecleaned (Figs 3.2.19,
+! 3.2.22; PDF 111, 114).  Then the SCC writes the old contents back and
+! "NULLIFY[S] ANY OTHER STORE LEVELS THAT ARE ADDRESSED TO THIS SAME IX
+! ADDRESS" (Fig 3.2.27, PDF 119, 35.31.03.1): the oldest stays.  Index
+! words are storage locations 16-31 (Ref. Manual printed p.28, PDF 31).
+!
+! Seven cases, each int_recovery_levels case A's shape: an older divide
+! holds the E-box, the trail runs ahead of the interrupting multiply (ZM,
+! entry 33), two NOPs keep the BD out of the latch clocks.  Each target
+! is preset by LX with every field nonzero; the source is $X10 (1234, 67,
+! 89).  The instructions (Ref. Manual printed page, PDF page):
+!   1 SV  $X10 -> $X1   p.24 (27)    5 Z -> $X5             p.31 (34)
+!   2 SC  $X10 -> $X2   p.24 (27)    6 SIC + B -> $X8       p.41 (44)
+!   3 SR  $X10 -> $X3   p.24 (27)    7 LVI $X9, then SX $X10 -> $X9:
+!   4 SVA $X10 -> $X4   p.29 (32)      one word changed twice ahead
+! EXPECTED: every case recovered to its NEXT (WHERE1-7 = 4244, 4260,
+! 4276, 4292, 4308, 4324, 4341); every target keeps its preset (case 7:
+! the OLDEST old contents, not the LVI's); X6 and X7 stay 0.  The
+! injections that show each case is discriminating are at the run line
+! in tests/run_tests.sh.
+        SLC, (8)4100.0
+START   BD,  $+.32                   ! disable while IA and the mask are set
+        LX,  $X10, SRC               ! the source index word
+        LX,  $X1,  P1                ! the target words, each field nonzero
+        LX,  $X2,  P2
+        LX,  $X3,  P3
+        LX,  $X4,  P4
+        LX,  $X5,  P5
+        LX,  $X8,  P8
+        LX,  $X9,  P9
+        LVI, $X13, TBL1
+        SV,  $X13, $IA
+        BBZ, $ZM,  $+1.0
+        BB1, 12.33, $+1.0            ! ZM's mask bit := ONE
+        BE,  $+.32                   ! ENABLE
+! CASE 1: SV: value field into $X1's half-word, bits 0-24 (p.24).
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT1   LVI, $X6, 1                  ! the trail
+        SV,  $X10, $X1               ! given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN1    BD,  $+.32                   ! case 1's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        LVI, $X13, TBL2
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 2: SC: count field into $X2's half-word, 0-17, 18-24 zero (p.24).
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT2   LVI, $X6, 1                  ! the trail
+        SC,  $X10, $X2               ! given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN2    BD,  $+.32                   ! case 2's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        LVI, $X13, TBL3
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 3: SR: refill field into $X3's half-word (p.24).
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT3   LVI, $X6, 1                  ! the trail
+        SR,  $X10, $X3               ! given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN3    BD,  $+.32                   ! case 3's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        LVI, $X13, TBL4
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 4: SVA: value into the address field of the word at $X4 (p.29).
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT4   LVI, $X6, 1                  ! the trail
+        SVA, $X10, $X4               ! given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN4    BD,  $+.32                   ! case 4's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        LVI, $X13, TBL5
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 5: Z: an all-zero word into $X5 (p.31).
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT5   LVI, $X6, 1                  ! the trail
+        Z,   $X5                     ! given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN5    BD,  $+.32                   ! case 5's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        LVI, $X13, TBL6
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 6: SIC: the counter into bits 0-18 of $X8 (p.41).
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT6   LVI, $X6, 1                  ! the trail
+        SIC, $X8                     ! into index word 8: given back
+        B,   $+.32                   ! SIC's branch: to the next word
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN6    BD,  $+.32                   ! case 6's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        LVI, $X13, TBL7
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 7: the same word changed twice: LVI then SX into $X9.
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT7   LVI, $X6, 1                  ! the trail
+        LVI, $X9, 1                  ! index word 9, first change
+        SX,  $X10, $X9               ! ... second change: both given back
+        LVI, $X7, 1
+        NOP                          ! keeps the BD out of the latch clocks
+        NOP                          ! keeps the BD out of the latch clocks
+        BD,  $+.32
+RTN7    BD,  $+.32                   ! case 7's routine branches here
+        BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
+        B,   PASS
+PASS    BEW, $
+        SLC, (8)6300.0
+ZF0     DD(BU,64), 0                 ! fraction 0, exponent 0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+SRC     XW,  1234, 67, 89            ! the source: value, count, refill
+P1      XW,  101, 201, 301
+P2      XW,  102, 202, 302
+P3      XW,  103, 203, 303
+P4      XW,  104, 204, 304
+P5      XW,  105, 205, 305
+P8      XW,  108, 208, 308
+P9      XW,  109, 209, 309
+        SLC, (8)6400.0
+WHERE1  DD, 0                        ! the counter case 1's interruption left
+WHERE2  DD, 0                        ! the counter case 2's interruption left
+WHERE3  DD, 0                        ! the counter case 3's interruption left
+WHERE4  DD, 0                        ! the counter case 4's interruption left
+WHERE5  DD, 0                        ! the counter case 5's interruption left
+WHERE6  DD, 0                        ! the counter case 6's interruption left
+WHERE7  DD, 0                        ! the counter case 7's interruption left
+        SLC, (8)6500.0
+TBL1    DD, 0
+        SLC, (8)6541.0
+ZMRTN1  SIC, WHERE1                 ! entry 33 = ZM, case 1
+        B,   RTN1
+        SLC, (8)6600.0
+TBL2    DD, 0
+        SLC, (8)6641.0
+ZMRTN2  SIC, WHERE2                 ! entry 33 = ZM, case 2
+        B,   RTN2
+        SLC, (8)6700.0
+TBL3    DD, 0
+        SLC, (8)6741.0
+ZMRTN3  SIC, WHERE3                 ! entry 33 = ZM, case 3
+        B,   RTN3
+        SLC, (8)7000.0
+TBL4    DD, 0
+        SLC, (8)7041.0
+ZMRTN4  SIC, WHERE4                 ! entry 33 = ZM, case 4
+        B,   RTN4
+        SLC, (8)7100.0
+TBL5    DD, 0
+        SLC, (8)7141.0
+ZMRTN5  SIC, WHERE5                 ! entry 33 = ZM, case 5
+        B,   RTN5
+        SLC, (8)7200.0
+TBL6    DD, 0
+        SLC, (8)7241.0
+ZMRTN6  SIC, WHERE6                 ! entry 33 = ZM, case 6
+        B,   RTN6
+        SLC, (8)7300.0
+TBL7    DD, 0
+        SLC, (8)7341.0
+ZMRTN7  SIC, WHERE7                 ! entry 33 = ZM, case 7
+        B,   RTN7
+        END, START
