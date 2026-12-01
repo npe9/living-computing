@@ -278,6 +278,17 @@ GSET_SHIFT_WORDS.add(0x0ed5)
 # discriminated by pimm.py's result in u3e_ipl instruction 79.  Injection
 # 'bsl_shl_off' (STOP 79 at 2983).
 GSET_SHIFT_WORDS.add(0x2983)
+# U3e eighth step (2026-12-01): new_vector's allocation 1ee8 (1e80 XR :=
+# W1f, the slit-check cause register; 1ee8 W1f shift_left YR := R0d, CNDF
+# 3 the sign, 1ee9's JMPF a to 1f19 on it), 4c28's test of W1f in the same
+# shape.  INFERENCE (as 4c28); W1f is 0 from the boot on the path run, so
+# every shift reading gives 0 and 1ee9 falls through: NOT discriminated.
+# Injection 'nv_shl_off' (u3e_ipl.py).
+# And 1ef7, in the page loop's subroutine 1ef4-1ef8 (1ef6 XR := W1f, YR :=
+# 400; 1ef7 W1f shift_left YR, CNDF 3; 1ef8's conditional return): the same
+# test, the same reading; W1f 0, NOT discriminated.  Injection 'nv_shl_off'
+# turns both off.
+GSET_SHIFT_WORDS.update({0x1ee8, 0x1ef7})
 # U3e sixth step (2026-12-01): the console service request (S9 and the
 # special registers), word-scoped to the console routines' tail 0f1f-0f33.
 #
@@ -321,7 +332,27 @@ GSET_SHIFT_WORDS.add(0x2983)
 # 's9_off' (STOP 56 at 0f1f), 'special_dst_r0e' (the old R0e reading:
 # FAIL 56, the console request empty), 'special_dst_same_alu'.
 S9_LOAD_JR_WORDS = {0x0f1f, 0x0f22, 0x0f25}
-CND1_WORDS = {0x2981}   # RULES['cnd1_scoped'] (U3e sixth step)
+CND1_WORDS = {0x2981,   # RULES['cnd1_scoped'] (U3e sixth step)
+              0x1e7e}   # new_vector's size check, limit - size (U3e eighth step)
+# U3e eighth step (2026-12-01): a JMPF 1 word's CNDF forms a condition, as
+# any other word's, at J1_CNDF_WORDS only (cndf_free).  HELD-SOURCE for the
+# reading: rassy's special_jump/8 (@30ec) is keyed on EM3, not CNDF (the
+# sixth step's load_jr, key f, with CNDF varying), and its arms 2/3 and 6/7
+# print 'eop' / 'return' with pool slots cc-cf, [if, cond] and [if, [not,
+# cond]], nowhere marking cndf_used, so rassy prints the word's own CNDF
+# beside the jump.  INFERENCE that the hardware forms it (cndf_free's old
+# reason, 'CNDF is the key', fell with the EM3 key).  Word-scoped: made
+# global, the boot already stops (JMPF 1 words with CNDF values pu has no
+# rule for).  Executed at new_vector's page loop 1eef-1ef8: 1ef6 / 1ef8
+# CNDF 7 EM1 0d form lc_zero (lc before, RULES['lc_ops'] 'old'), which
+# 1ef0's JMPF e ('goto 1eef if not cond', '-- lc') tests; without them the
+# loop tests 1ef7's W1f sign forever.  DISCRIMINATED as 'some lc
+# condition ends the loop' (injection 'j1_cndf_off': micro step limit at
+# 1ef5); the count of passes (lc + 1 = 2 for 1024 words, the second page
+# mark at body + 400, beyond the body) is NOT discriminated by pimm.py.
+J1_CNDF_WORDS = {0x1ef6, 0x1ef8}
+_UPC = [None]           # the word being evaluated (cndf_free reads it)
+CND1_MODE = {}          # upc -> 'borrow': a one-word injection (u3e_ipl 'nv_cnd1_borrow')
 # ALF 2 EM2 0, rassy's tag_to_value (HELD-SOURCE name, pu.RULES['alf2']):
 # the value := the AS1 input's tag (6 bits), the tag kept.  INFERENCE from
 # the name, word-scoped to 0f32 (wcs2 := the tag of the word sent); the
@@ -475,6 +506,13 @@ JMPF8_GOTO_CNDF.add(0x3)
 # (enqueue_goal_external's module walk, ref/pu/u3e_ipl.py).  Injection
 # (u3e_ipl.py) 'jmpf8_cndfc_off': STOP at 4c34.
 JMPF8_GOTO_CNDF.add(0xc)
+# U3e eighth step (2026-12-01): CNDF b too, by the same reading
+# (HELD-SOURCE for the kind, the timing 'prev' INFERRED).  Executed at
+# 1ef5 (new_vector's page loop, the subroutine 1ef4-1ef8 each pass calls:
+# 1ef4's 'cond interrupt' (FLAG_CONDS 20, false, OURS) tested, fall
+# through to 1ef6).  NOT discriminated (no interrupt is pending in any
+# run).  Injection (u3e_ipl.py) 'jmpf8_cndfb_off'.
+JMPF8_GOTO_CNDF.add(0xb)
 SUSP_FLAG_OPS = {
     'usage': {0x07: ('SUSPF', False), 0x0f: ('SUSPF', True),
               0x06: ('CGCF', False), 0x0e: ('CGCF', True)},
@@ -1082,6 +1120,10 @@ RULES = {
     # 'carry' ends with pimm.py's result, 'borrow' takes the exception
     # exit: FAIL 79).  Kept word-scoped: 1d94 (prio) stays the open stop.
     # Injections 'cnd1_2981_borrow', 'cnd1_2981_off' (u3e_ipl.py).
+    # U3e eighth step (2026-12-01): also new_vector's 1e7e, [(10 : 42)] -
+    # size (1e7f's JMPF e takes the exception, YR 8, on no carry).  The
+    # same reading, INFERENCE; discriminated only with the limit (u3e_ipl
+    # VECTOR_LIMIT): 'nv_cnd1_borrow', 'nv_cnd1_off'.
     'cnd1_scoped': 'carry',
     # U3 third step (2026-11-27): a page-relative JMPF 3 / 6 / 7 / b / e / f
     # (rassy jmpf/9 prints their target with long/4, @32cd: upc & fc00 |
@@ -1542,6 +1584,8 @@ def cndf_free(x):
     against R13, tested by 2215's JMPF f).  Injection 'jmpf9_cndf_off'."""
     if mekbn.jk(x) != 1:
         return True
+    if _UPC[0] in J1_CNDF_WORDS:
+        return True
     return field(x, 'JMPF') == 9 and RULES['jmpf9_cndf']
 
 
@@ -1657,7 +1701,8 @@ def _cnd_s1_tag_eq(which, mask=63):
 def _cnd1(pu, upc, x, a):
     """CNDF 1, rassy's 'cond carry' (RULES['cnd1_carry']): the carry out of
     the word's add / subtract."""
-    mode = RULES['cnd1_carry'] or (RULES['cnd1_scoped'] if upc in CND1_WORDS else None)
+    mode = RULES['cnd1_carry'] or (CND1_MODE.get(upc, RULES['cnd1_scoped'])
+                                   if upc in CND1_WORDS else None)
     if not mode:
         raise Unmodelled(upc, 'CNDF 1 (condition not known)')
     if pu.alu_seen is None or pu.alu_seen[2] is None or field(x, 'ALF') not in (0, 1):
@@ -2089,6 +2134,7 @@ class PU:
         """The microcycle's effects, as a record (TRACE FORMAT in README):
         nothing in the machine state changes here.  Any field value the
         simulator does not model raises Unmodelled(upc, field)."""
+        _UPC[0] = upc
         if upc >= len(self.img):
             raise Unmodelled(upc, 'micro_pc outside the control store')
         if upc == TRAP_ILLEGAL:

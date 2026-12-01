@@ -413,3 +413,62 @@ the Bluespec PU as pokes, and the JMPF 2 case_branch on the S stage's
 TDAR is already mirrored (`2447`). Lockstep: `ipl` (17775, 1, '1e7e',
 725), was (17765, 0, None, 718): the run's first PU stop, matched by the
 Bluespec PU. Coverage 698 -> 708 (both sides).
+
+## U3e, eighth step: new_vector's size limit, and the instruction to its end (2026-12-01)
+
+**Pinned: 165 of 1,173 matched, 1,715 held words, FAIL in instruction 165**
+(`new_vector 2, 4`: 2,056 heap differences, the vector's layout; pinned as
+`IPL_FAIL`, by count and digest). Was 165 / 640, STOP in 165 at `1e7e`
+((10 : 42) never written).
+
+**What 1e7b-1e7f decide.** `1e7d` reads (10 : 42) (a0000000 + EM2 2a,
+formed at `1e7c`) and takes the exception exit `1f2d` with YR 1 when the
+size is not INTo. `1e7e` is [(10 : 42)] - size with CNDF 1; `1f2d` ->
+`1f2e` (W10 := YR) -> `1920` is the exception path, which `1e7f`'s JMPF e
+('goto long if not cond') takes with YR 8 on no carry: limit < size,
+unsigned, so a negative size fails there too (there is no separate sign
+test). A size limit, as VPIM's `kblt_b_new_vector` (ANALOGY, `vpim.tar.Z`
+`src/interpreter/klb_body_blt_struct.psl.c` 194-210): a size below 0 or
+above `D_AvailableHeapSize` raises RANGE_OVERFLOW, a non-INT size
+ILLEGAL_INPUT; `D_AvailableHeapSize` is "the heap's usable words, one
+side" (`src/basics/bsc_heap_page.psl.c` 310-328: (memory - heap base) / 2).
+
+**Searched, no source for the value.** `csp_system_address_table` skips
+37-44; PIMM.PARAM has no such line (`kl1_heap_limit` 16'800 is the PSI
+process area's, through `pseudo_memory` `write_kl1_heap_limit/3` ->
+`set_area_limit_execution/7`); no image-2 word but `1e7c` forms a0000000 +
+25 .. 2c (scan of every SC2F b `EM 1a0` word and the two after it).
+pimm.py's `i_new_vector` has no limit; its two new_vector calls in the
+1,173 are both of 1024.
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 165 | (10 : 42) := 800000 (`u3e_ipl.VECTOR_LIMIT`, written through `u3_goals.PARAM_OURS` by this run only) | meaning INFERENCE (the exception it guards; VPIM ANALOGY); value OURS (half of the PE's 16 M words, `M92` p. 426: VPIM's formula with all local memory heap) | `1e7b`-`1e7f`; VPIM | `nv_limit_off` STOP 165 at `1e7e` (never written); `nv_limit_small` (3ff) STOP 165 at `6c81` (the exception path, CCF 0e). Only "at least 400" is discriminated |
+| 165 | `1e7e` CNDF 1 = carry (a >= b), `pu.CND1_WORDS` | INFERENCE (2981's reading) | rassy 'cond carry' | `nv_cnd1_off` STOP 165 at `1e7e`; `nv_cnd1_borrow` STOP 165 at `6c81`. Carry with limit >= size and borrow with limit < size are not told apart by this run; 2981 decided carry |
+| 165 | `1ee8` / `1ef7` W1f shift_left (the slit-check cause register test, as `4c28`) | INFERENCE | `4c28` | `nv_shl_off` STOP 165 at `1ee8`. W1f is 0: NOT discriminated |
+| 165 | `1ef5` JMPF 8 on CNDF b: 'goto short if cond' on `1ef4`'s `cond interrupt` (false, OURS) | INFERENCE (as CNDF 2 / 3 / c) | rassy jmpf/9 arm 8 | `jmpf8_cndfb_off` STOP 165 at `1ef5`. NOT discriminated |
+| 165 | the CNDF of the JMPF 1 words `1ef6` / `1ef8` forms a condition (`pu.J1_CNDF_WORDS`): CNDF 7 EM1 0d, lc_zero | INFERENCE, word-scoped (made global, the boot stops: JMPF 1 words with CNDF values pu has no rule for) | rassy `special_jump/8` (@30ec) is keyed on EM3 (the sixth step's load_jr); its arms 2/3/6/7 take pool slots cc-cf, `[eop or return, [if, cond]]` and `[.., [if, [not, cond]]]` (resolved: slot = cell + c16, `kl0.read_pool`), and none marks `cndf_used` | `j1_cndf_off` STOP 165 at `1ef5`: micro step limit (the loop tests `1ef7`'s W1f sign forever) |
+| 165 | **FAIL**: the vector's layout | not decided | | |
+
+**The run of 165 (1,082 held words).** `1e80` calls `1ee8`: size > 49
+(`1ee9`-`1eea`), so a block at R1f; `1eeb` W18 := size - 1; `1eec` lc :=
+size >> 10 (shift_right_32m by 1); the page loop `1eef`-`1ef8` (`1ef0`:
+'-- lc', 'goto 1eef if not cond'; the subroutine `1ef4`-`1ef8` checks the
+interrupt flag, W18's tag and W1f, and forms lc_zero at `1ef6` / `1ef8`)
+writes a page mark at the body and at body + 400, two passes for 1024
+words (the second mark lies past the body: the pass count is NOT
+discriminated); `1e81` -> `1f0e` fills the body with {INTo, 0}; `1e84` ->
+`3331` pops a three-cell header off f3p ((10 : 3)); `1e85`-`1e88` write it
+{INTo, 10} (`1e85` MDR1 := SC2F e, R0e), 400, 400, and A4 := {VECTo,
+header}. pimm.py's vector is contiguous at hp: {VDESC, body}, 400, 400,
+then the 1024 cells. Every one of the 2,056 differences is that layout
+(the f3p pop, the header, the body and the page mark, against pimm.py's
+cells). No declaration maps them: pimm.py's layout is its own, and the
+header's first word ({INTo, 10} where pimm.py has {VDESC, body}) is named
+by no source. The next step is that mapping, or a source for the header.
+
+The Bluespec PU mirrors the five rules (`cndfFree` now takes the upc; the
+CND1, shift_left and JMPF 8 lists): lockstep `ipl` (18850, 0, None, 725),
+was (17775, 1, '1e7e', 725), every word matched; sweep (21142, 2413,
+'7fff', 45461), 14 fewer stops; coverage 708 -> 747 (both sides).
+put_marked_value's REFo row `3278` is not reached (the run ends in 165).

@@ -1238,6 +1238,10 @@ def boot(p, hp, entry=None):
         # names (10 : 16) rcnt, HELD-SOURCE); PIMM.PARAM gives no value:
         # OURS (RCNT_SHORT, a short quota to reach the run-out paths).
         p.mem[PU.param_base() + 16] = (pimm.INT, RCNT[0])
+    for n, v in sorted(PARAM_OURS.items()):
+        # '(10 : N)' cells a run sets itself (no held source gives them;
+        # each run's own docs label the value): u3e_ipl's (10 : 42)
+        p.mem[PU.param_base() + n] = (pimm.INT, v)
     p.mem[0xa0] = PARAM_A0                          # OURS: pmp_pes, no PARAM line
     p.mem[0xb6] = (pimm.INT, GSEB)
     p.mem[0xb4] = PARAM_B4
@@ -1274,6 +1278,7 @@ def boot(p, hp, entry=None):
 
 LOAD_PARAMS = True            # injection 'params_off'
 RCNT = [None]                 # rcnt at (10 : 16), OURS when set (boot())
+PARAM_OURS = {}                # (10 : N) -> value, set by a run (u3e_ipl), boot()
 RCNT_SHORT = 0x11             # the old crr: slice and crr_proceed run out of it
 CRR_SHORT = [None]            # crr after the boot's arm, OURS when set (boot())
 # The rassy-decoding step: 2039's SC2F c is decoded (pu.sc2_imm_rassy),

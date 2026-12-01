@@ -126,8 +126,9 @@ function Bit#(32) e32(Bit#(n) b) provisos (Add#(n, a__, 32)) = zeroExtend(b);
 function Bit#(16) sgn4(Bit#(4) d) = signExtend(d);     // J4_SIGNED
 
 // pu.cndf_free: CNDF forms a condition (not in a JMPF 1 word; JMPF 9's does,
-// RULES['jmpf9_cndf'])
-function Bool cndfFree(MW x) = jk(x) != 1 || fJMP(x) == 9;
+// RULES['jmpf9_cndf']; and the JMPF 1 words of pu.J1_CNDF_WORDS, U3e eighth
+// step: new_vector's page loop 1ef6 / 1ef8)
+function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8;
 
 // pu.em_jump_busy
 function Bool emJumpBusy(MW x);
@@ -433,9 +434,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (sd1 == 3) begin o.nw = setW(o.nw, wMDR2, v); o.nw = setW(o.nw, wMAR2, v); end
       else o.nw = setW(o.nw, sd1, v);
     end
-    else if (((cnd == 8 || cnd == 'ha || cnd == 'hc) && cndfFree(x))          // RULES['cnd8_s1']
-             || (cnd == 'he && cndfFree(x))                                   // RULES['cndf_ef_upper']
-             || (cnd == 7 && fEM1(x) == 'h28 && cndfFree(x) && sc1 != 0)) begin  // RULES['em1_28_s1_read']
+    else if (((cnd == 8 || cnd == 'ha || cnd == 'hc) && cndfFree(upc, x))          // RULES['cnd8_s1']
+             || (cnd == 'he && cndfFree(upc, x))                                   // RULES['cndf_ef_upper']
+             || (cnd == 7 && fEM1(x) == 'h28 && cndfFree(upc, x) && sc1 != 0)) begin  // RULES['em1_28_s1_read']
       let r = readSel(x, sc1, True);
       o.stop = r.stop; o.reads = addRd(o.reads, r.log); o.rfar = addStep(o.rfar, r.step);
       o.s1 = tagged Valid r.v;
@@ -548,7 +549,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           13: v = ror32(av, 0 - bv[4:0]);                // (32 - b) & 31: RULES['alu_rotate']: rotate left
           12: if (upc == 'h4d3d || upc == 'h4c28 || upc == 'h219c || upc == 'h2093
                   || upc == 'h3ae3 || upc == 'h3ae7      // U3e fourth step: string's
-                  || upc == 'h0ed5 || upc == 'h2983)     // sixth: display_console, b_shift_left
+                  || upc == 'h0ed5 || upc == 'h2983      // sixth: display_console, b_shift_left
+                  || upc == 'h1ee8 || upc == 'h1ef7)     // eighth: new_vector's W1f tests
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           default: s = s | sb(35);                                // ALU operation not modelled
@@ -568,7 +570,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   // returns (stop, cond, formed this word, tdar)
   function Tuple4#(Stop, CV, Bool, Tdar) condition(MW x, Maybe#(PV) s1, Maybe#(PV) as1s,
                                                    Maybe#(AluSeen) seen);
-    let cnd = fCND(x); let em1 = fEM1(x); Bool free = cndfFree(x);
+    let cnd = fCND(x); let em1 = fEM1(x); Bool free = cndfFree(upc, x);
     Stop s = 0; CV c = cond; Bool formed = False; Tdar t = tdar;
     Tdar tNew = Tdar { k: TE, cyc: cycle, b: 0 };
     PV s1v = fromMaybe(pvNone, s1);
@@ -634,7 +636,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV a = fromMaybe(pvNone, as1s);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
-      else if (cnd == 1 && upc == 'h2981) begin                       // RULES['cnd1_scoped'] 'carry'
+      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e)) begin    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
         if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
         c = cvOf(al.a.v >= al.b.v);
       end
@@ -889,7 +891,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (prevT) kind = 0; else begin kind = 2; target = pgT; end
       conditional = False;
     end
-    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 'hc        // RULES['jmpf8_goto_if'], _cndf, _flag
+    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 'hb || cnd == 'hc   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step), _flag
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)))) begin

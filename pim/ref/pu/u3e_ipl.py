@@ -129,10 +129,45 @@ PIMM_WAITING = 8
 # parameter cell (10 : 42) (1e7c: a0000000 + EM2 2a), which no held source
 # names (csp_system_address_table's 61 '(10 : N)' terms skip 37-44;
 # PIMM.PARAM has none) and nothing writes: a genuinely undecided value.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=165, words=640,
-                  stop="165 new_vector 1e7e: ALU input from a read of memory never written"
-                       " (AS1F 5, AS2F 2)")
-IPL_FAIL = None
+#
+# Eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
+# (10 : 42), new_vector's size limit (VECTOR_LIMIT below: meaning
+# INFERENCE, value OURS), 1e7e's CNDF 1 the carry (pu.CND1_WORDS), the W1f
+# tests 1ee8 / 1ef7 (shift_left), 1ef5's JMPF 8 on CNDF b, and the CNDF of
+# the JMPF 1 words 1ef6 / 1ef8 a condition (pu.J1_CNDF_WORDS, INFERENCE from
+# rassy's special_jump/8): instruction 165 runs to its end, 1,082 held words
+# (the header's three cells off f3p, (10 : 3); the page loop 1eef-1ef8 over
+# lc = size >> 10, two passes; the body filled with {INTo, 0} by 1f0e-1f1x),
+# and FAILs against pimm.py: 2,056 heap differences, all
+# of them the layout.  pimm.py's vector is contiguous at hp (e0008233:
+# {VDESC, body}, 400, 400, then 1024 cells of {INT, 0}); the firmware's
+# header is a size-3 record ({INTo, 10} from R0e, 400, 400) apart from a body
+# at R1f, and a second page mark {02, 400} is written at body + 400, past
+# the body.  No declaration maps one onto the other (pimm.py's layout is its
+# own, the firmware's header word 0 named by no source): pinned (IPL_FAIL).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=165, words=1715, stop=None)
+IPL_FAIL = (165, 12849, 'new_vector', ['2056 differences, sha1 ebfaac474911'])
+
+# U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
+# new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
+# (a0000000 + EM2 2a) and 1e7e compares with the size (1e7e: [(10 : 42)] -
+# size, CNDF 1; 1e7f's JMPF e takes the exception, YR 8, on no carry, i.e.
+# when limit < size, unsigned, so a negative size fails too; 1e7d took the
+# other one, YR 1, for a size not INTo).  No held source names or writes
+# the cell (csp_system_address_table skips 37-44, PIMM.PARAM has none, no
+# other image-2 word forms base + 25 .. 2c).  MEANING, INFERENCE: the
+# largest vector new_vector makes, as VPIM's kblt_b_new_vector (ANALOGY,
+# klb_body_blt_struct.psl.c 194-210: a size below 0 or above
+# D_AvailableHeapSize, "the heap's words, one side", bsc_heap_page.psl.c
+# 310-328, raises RANGE_OVERFLOW; a non-INT size ILLEGAL_INPUT).  VALUE,
+# OURS: 8 M words, half the PE's 16 M-word local memory (M92 p. 426), the
+# VPIM formula with the whole local memory as the heap.  pimm.py has no
+# limit (i_new_vector).  Discriminated only as 'at least the size' (the run
+# makes two vectors of 1024, A2 = {INTo, 400}): injections 'nv_limit_off'
+# (the STOP 1e7e back), 'nv_limit_small' (3ff: the exception taken),
+# 'nv_cnd1_off', 'nv_cnd1_borrow'.  The exact number is NOT discriminated.
+VECTOR_LIMIT_N = 42
+VECTOR_LIMIT = [0x800000]
 
 
 def ipl_machine():
@@ -330,6 +365,18 @@ INJECT = {
     'pmv_tdar_col7': _set(SU, ODPF0_COLUMN=lambda tdpf: 7),
     'pmv_carried_undeclared': _set(U3, DECLARE_MARKED_CARRIED=False),
     'nv_form_off': lambda: SU.FORMS.pop('new_vector'),
+    # U3e eighth step (2026-12-01), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # eighth step"): the (10 : 42) limit unset, or below the size (3ff);
+    # 1e7e's CNDF 1 undecided, or the borrow
+    'nv_limit_off': lambda: VECTOR_LIMIT.__setitem__(0, None),
+    'nv_limit_small': lambda: VECTOR_LIMIT.__setitem__(0, 0x3ff),
+    'nv_cnd1_off': lambda: PU.CND1_WORDS.discard(0x1e7e),
+    'nv_cnd1_borrow': lambda: PU.CND1_MODE.update({0x1e7e: 'borrow'}),
+    # 1ee8 / 1ef7's shift_left off; 1ef5's JMPF 8 on CNDF b off; 1ef6 / 1ef8's
+    # CNDF not a condition (the old cndf_free)
+    'nv_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update({0x1ee8, 0x1ef7}),
+    'jmpf8_cndfb_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0xb),
+    'j1_cndf_off': lambda: PU.J1_CNDF_WORDS.clear(),
 }
 SUPERSEDED = {}
 
@@ -368,6 +415,15 @@ def end_word_case():
                                                                      p.trace), f) for f in fails]
 
 
+def fail_key(f):
+    """A pinned FAIL as (instruction, pc, name, [summary]): the list of
+    differences by its length and digest (165's has about 2,000 lines)."""
+    import hashlib
+    lines = list(f[3])
+    return (f[0], f[1], f[2], ['%d differences, sha1 %s'
+                               % (len(lines), hashlib.sha1('\n'.join(lines).encode()).hexdigest()[:12])])
+
+
 def main(argv):
     if '--inject' in argv:
         name = argv[argv.index('--inject') + 1]
@@ -376,9 +432,14 @@ def main(argv):
     import contextlib
     import io
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        out, n = U3.run('-v' in argv, prog='ipl')
-    pinned = out['fail'] and IPL_FAIL and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
+    if VECTOR_LIMIT[0] is not None:
+        U3.PARAM_OURS[VECTOR_LIMIT_N] = VECTOR_LIMIT[0]
+    try:
+        with contextlib.redirect_stdout(buf):
+            out, n = U3.run('-v' in argv, prog='ipl')
+    finally:
+        U3.PARAM_OURS.pop(VECTOR_LIMIT_N, None)
+    pinned = out['fail'] and IPL_FAIL and fail_key(out['fail']) == IPL_FAIL
     for ln in buf.getvalue().splitlines():
         # the pinned difference is not a failure of this check (suite_verdict
         # counts every FAIL line): printed as 'diff' when it is IPL_FAIL
@@ -388,7 +449,7 @@ def main(argv):
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
                                                   ':'.join(out['stop'][3].split(':')[:2])))
-    fail = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),)
+    fail = out['fail'] and fail_key(out['fail'])
     side = end_word_case()
     print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
           % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
@@ -396,7 +457,7 @@ def main(argv):
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
           ' fail in %s: %s'
           % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else
-             'FAIL (pinned %s; fail %s)' % (IPL_PINNED, out['fail'])))
+             'FAIL (pinned %s, %s; got %s, %s)' % (IPL_PINNED, IPL_FAIL, got, fail)))
     return 0 if ok else 1
 
 
