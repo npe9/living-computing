@@ -1,0 +1,51 @@
+{
+ "about": "psi/readme/mendels_drives.md \"Register yes (2026-12-01)\": REDUCE answered register? yes (owner decision), the OURS answers after it; file_utility copy/3 (INFERENCE); putt/4 naming an unnamed variable `A` (KNOWN-PLAINTEXT the held example*.kl1); kl0 write mode (INFERENCE, the WAM's); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_register_yes,test_file_utility_copy,test_putt4_names,test_key_tree_save,test_reduce,test_expand",
+  "psi/test_espc.py::WriteMode,SlotInStructure"
+ ],
+ "injections": [
+  {
+   "name": "copy_missing",
+   "file": "psi/simpos_files.py",
+   "old": "        (('simpos##file_utility', 'class', 'copy', 3), utility_copy),\n",
+   "new": "",
+   "expect": ["test_file_utility_copy", "test_register_yes"]
+  },
+  {
+   "name": "copy_empty_contents",
+   "file": "psi/simpos_files.py",
+   "old": "        c.set_codes(K.deref(m.get_slot(node, 'contents')).codes())\n        m.set_slot(f, 'contents', c)\n        m.set_slot(f, 'size', m.get_slot(node, 'size'))",
+   "new": "        m.set_slot(f, 'size', m.get_slot(node, 'size'))",
+   "expect": ["test_file_utility_copy", "test_register_yes"]
+  },
+  {
+   "name": "copy_missing_source_succeeds",
+   "file": "psi/simpos_files.py",
+   "old": "        if node is None or node.cid != 'simpos##binary_file':\n            return m.fail()\n        f = new_version(m, dst.text, 'file_utility copy/3')",
+   "new": "        if node is None or node.cid != 'simpos##binary_file':\n            return m.proceed()\n        f = new_version(m, dst.text, 'file_utility copy/3')",
+   "expect": ["test_file_utility_copy"]
+  },
+  {
+   "name": "putt4_unnamed_underscore",
+   "file": "psi/simpos_files.py",
+   "old": "        given = putt4_names(m.x[0], names)\n",
+   "new": "        given = []\n",
+   "expect": ["test_putt4_names", "test_register_yes"]
+  },
+  {
+   "name": "putt4_names_ignore_table",
+   "file": "psi/simpos_files.py",
+   "old": "                if name not in taken:\n",
+   "new": "                if True:\n",
+   "expect": ["test_putt4_names"]
+  },
+  {
+   "name": "write_mode_trailed",
+   "file": "psi/kl0.py",
+   "old": "        if write and isinstance(el[k], Var) and el[k].ref is None:\n",
+   "new": "        if False:\n",
+   "expect": ["test_register_yes", "test_write_mode_keeps_cells"]
+  }
+ ]
+}

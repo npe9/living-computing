@@ -77,8 +77,8 @@
   {
    "name": "putt_ascii_codes",
    "file": "psi/simpos_files.py",
-   "old": "        output_add(m, s, v.codes())",
-   "new": "        output_add(m, s, [ord(c) for c in v.text])",
+   "old": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, v.codes())",
+   "new": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, [ord(c) for c in v.text])",
    "expect": [
     "test_garnet",
     "test_mdl",

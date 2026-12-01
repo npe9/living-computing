@@ -1090,3 +1090,130 @@ signatures only, test_edit_expanded and test_reduce passed on an empty
 object.)  The three phase-drive kl0 float injections
 (tools/injections/mendels_phase_drives.json) were re-targeted at
 Machine._ordered's callers, the lines they patched being rewritten.
+
+**Register yes (2026-12-01).**  The owner's decision (2026-12-01):
+answer the REDUCE drive's `register?` YES (register the edited object
+in the parts library, manual.j:43).  Labelled OURS input citing that
+decision (test_mendels_drive.py REGISTER_ASKS, REGISTER).
+
+(1) What MENDELS asks after yes.  bind_win.esp:1004 select_utility(reduce)
+calls register.esp reduce/2; yes takes its third clause, regist_1/2
+(:133-150): read_register/6, then mv_file_to_TEMP/3 twice, write_mdl,
+write_object_code, CompDt = compile1(...).  read_register/6 asks four
+more things the manual does not name.  Each is answered with what
+MENDELS offers (the least input), labelled OURS, not the owner's:
+- `continue?` after "WAR: extern-data is empty" (ck_extern_list/3,
+  :300-306; example1 has no external port and p1 is internal): yes.
+  No would make read_register fail, and reduce would then do nothing.
+- `object name>` offering `example1` (read_object_name/1, current_object/1):
+  RETURN.
+- `continue?` after "WAR: 'example1' already exist" (ck_object_name/2):
+  yes.
+- `title>` offering `Example No. 1`: RETURN.
+Each of the four stops is pinned with its frame.  The strict stop (the
+first `continue?`, 15 actions, where the manual names nothing) therefore
+stays pinned whatever the owner decides about these answers.
+
+(2) Three gaps on the way, each closed:
+- `file_utility:copy/3` (class not loaded): mv_file_to_TEMP/3 keeps
+  PARTS>example1.mdl and .kl1 as TEMP>$current.* before overwriting them.
+  The new kl0 model is simpos_files.utility_copy.  LABEL: INFERENCE.
+  HELD-SOURCE callers: register.esp mv_file_to_TEMP/3 and
+  mv_file_to_PARTS/3, and cal-esp cal2.12/file.esp:290-304, whose comment
+  says File's contents are copied to New_file.  To is a new version of
+  its name, as create/3 makes.  A missing source fails, and so does a
+  missing parent.  The list form (euod, cil and gog-esp send `[From]`,
+  `[To]`) refuses loudly.
+- `standard_io_buffer putl/2 of _`: write_mdl/3's tsl_data/2 read the TSL
+  windows' items as five unbound variables.  tsl_input.esp add_empty/1
+  had :add_item'd `{"** empty **",common,empty,_,off}` during expand.
+  kl0 built a structure's cells as new variables bound with a trail, so
+  expand's later backtrack emptied the item the menu's slot still held.
+  kl0 now writes a new structure's cells in write mode, as the WAM does,
+  with no trailed binding (kl0.py WRITE).  LABEL: INFERENCE.  The PSI's
+  unify instructions are TM-444's, but their write mode is not printed
+  in what we hold.  test_espc.py WriteMode: a ground structure is a pool
+  constant and is not built, so the test's structures each hold a
+  variable.
+- putt/4 wrote a variable its table does not name as `_`, so obj_code.esp
+  ck_method/2's fresh Ans came out `check_method(t1,[1],_)`.  It is now
+  named `A`.  KNOWN-PLAINTEXT: the held example1-3.kl1, which
+  write_object_code/1 wrote through writeq/4 with gett/4's empty table.
+  The names after `A` (`B`, ...), skipping a name the table has, and
+  VarsOut adding the new entries are INFERENCE
+  (simpos_files.putt4_names).
+
+(3) What it wrote, checked against the held files (test_register_yes):
+- TEMP>$current.mdl.1 and TEMP>$current.kl1.1: the held example1.mdl and
+  example1.kl1 byte for byte.  These are copies of what install placed in
+  PARTS.
+- PARTS>example1.kl1.1: the held example1.kl1 byte for byte
+  (KNOWN-PLAINTEXT).  p1 is internal, so the object code does not change.
+- PARTS>example1.mdl.1: the held example1.mdl with one difference,
+  `ports([]);` becomes `ports([p1([])]);`, the port the edit made.
+  delete_path_name/2 expunges the old PARTS files first, so both new
+  files are version 1.
+- The system window says "creating MENDEL-source... creating
+  object-code... compiling object-code..."
+  (docs/simpos/screens/mendels_register.png, REGISTER_FRAME).
+
+(4) The stop.  The ESP device answers PIMOS's io with
+`compile1(example1,[example1,example2,example3])`.  This is
+esp_device.esp ck_exit/1: the KL1 side's turn, main.kl1:108-118
+call_KL1/2 and mdl_compiler:compile_objectcode/3.  The drive's PIMOS is
+the tape, which ends before that exchange, so every process waits
+(REGISTER_STOP, 19 of 19 actions).  The library entry
+(set_register_object/6) and reduce_graphic/0 (the move up a level) come
+only after PIMOS answers compiled1 (regist_2/2, after_regist/2,
+mendelmain.esp phase/2), so they are not reached.  The manual's next step
+after :245 (《オブジェクト多階層の移動》 and then §(3) tsl, :247-262) is not
+reached either.
+
+One live attempt (PIMOS live from PROMPT.pkl, this drive as the PSI's
+input; a scratch probe, not pinned): the KL1 side ran and stopped as
+follows.
+- 140 exchanges, 7,982,539 PIMOS instructions.
+- mdl_compiler read compile.param (answered 5, not there) and mendel.pac
+  (`package("mendel")`).
+- It created two mendel##esp_utility devices for `set_MENDEL_directory`
+  (both answered) and then two more at once for file_name("parts", ...)
+  and ("temp", ...).
+- The PSI answered the second create (device 88) with 5 and the first
+  with TEMP's path.
+- PIMOS's shell then printed "Unification failure occurred !!  Term1:
+  normal([io(0,"parts",C)],B,A)  Term2: abnormal ... Job 4 was aborted":
+  esp_util.kl1 directory_name/2's create answered `abnormal`.
+Why the PSI refuses a second esp_utility create in the same exchange is
+open (the next gap).  A pinned live drive would also need
+mendels.live() to take a drive source.
+
+Census (100 seeds each, seed by seed against a before-run on d9dcaa27,
+OURS input): census 8 and census 30 each identical, signature and actions given for every seed (0 loud; of 8: piping 47, system_io 15, bind 12, ...; of 30: piping 48, bind 12, system_io 11, mendel_main 9, ...).  The tape re-recorded
+(tools/mendels_retape.py): 106 exchanges, identical to psi/mendels_tapes/doc.json byte for byte.
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_register_yes.json`; test_mendels_drive.py
+test_register_yes, test_file_utility_copy, test_putt4_names,
+test_key_tree_save, test_reduce, test_expand; test_espc.py WriteMode,
+SlotInStructure):
+
+| injection | failed |
+|---|---|
+| copy_missing (no file_utility copy/3) | test_file_utility_copy, test_register_yes |
+| copy_empty_contents (To left empty) | test_file_utility_copy, test_register_yes |
+| copy_missing_source_succeeds | test_file_utility_copy |
+| putt4_unnamed_underscore (unnamed variables `_`, as before) | test_putt4_names, test_register_yes |
+| putt4_names_ignore_table (a taken name reused) | test_putt4_names |
+| write_mode_trailed (cells bound and trailed, as before) | test_register_yes, test_write_mode_keeps_cells |
+
+esp_census (--write): classes provided 72 -> 73 distinct, missing 268 -> 267
+(file_utility, a kl0 model now); the rows sending file_utility's other
+selectors (delete/3, delete_file/3, ...) count them as sends to a provided
+class with no such method (kl1graph 7 -> 9, kappa2 40 -> 42, euod 8 -> 9,
+cil 46 -> 50).  espc unchanged (no ESP compile changed).
+
+(6 of 6 caught; the tree byte-identical after.)  Two stale specs fixed
+in passing: mendels_output_file.json putt_ascii_codes (its `old` now
+names putt/2's line; putt/4 has the same line) and
+mendels_recommended.json never_bound_ne_refused (NEVER_BOUND_OPS gained
+`=\=`).

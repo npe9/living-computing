@@ -775,12 +775,17 @@ def tape_exchange(psi, left, lenient):
     are used): replay()'s exchange (its LENIENT above; psi.diverged the
     exchange where the tape was left)"""
     psi.diverged = None
+    # OURS bookkeeping (MENDELS's register-yes drive, 2026-12-01): the
+    # packets the PSI sends once the tape is left, which no PIMOS answers
+    # (test_mendels_drive.py reads the ESP device's last answer from them)
+    psi.unanswered = []
 
     def exchange(from_psi):
         if lenient and (psi.diverged is not None or not left
                         or [r.hex() for r in from_psi] != left[0]['from_psi']):
             if psi.diverged is None:
                 psi.diverged = psi.exchanges
+            psi.unanswered.extend(from_psi)
             return []
         if not left:
             raise AssertionError('the PSI asks for an exchange the tape does not have')

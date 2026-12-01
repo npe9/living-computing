@@ -84,7 +84,8 @@ LABELS = {
         'example*.med, simpos_files.unparse; body OURS)',
     ('simpos##standard_output_file', 'instance', 'putt', 4):
         'INTERPOLATED (selector and form HELD-SOURCE MENDELS cpro_sys.esp:31, window.md §2.4; the named '
-        'variables KNOWN-PLAINTEXT the held mendels/tree.key; the table\'s entries INFERENCE/OURS; body OURS)',
+        'variables KNOWN-PLAINTEXT the held mendels/tree.key; an unnamed variable `A` KNOWN-PLAINTEXT the held '
+        'example*.kl1, the names after it INFERENCE; the table\'s entries INFERENCE/OURS; body OURS)',
     ('simpos##standard_output_file', 'instance', 'putb', 3):
         'INTERPOLATED (selector and order HELD-SOURCE MENDELS cpro_sys.esp:33; the first Len characters, no '
         'newline, INFERENCE from window.md :447 USAGE and the callers; body OURS)',
@@ -94,6 +95,10 @@ LABELS = {
     ('simpos##standard_output_file', 'instance', 'close_output', 1):
         'INTERPOLATED (selector HELD-SOURCE MENDELS interf.esp:26; written out on close INFERENCE, window.md '
         ':1663 USAGE, owner-confirmed 2026-11-30; body OURS)',
+    ('simpos##file_utility', 'class', 'copy', 3):
+        'INTERPOLATED (selector and order HELD-SOURCE MENDELS register.esp mv_file_to_TEMP/3, cal-esp '
+        'cal2.12/file.esp:304 and its comment; a new version of To INFERENCE as create/3; a missing source '
+        'failing INFERENCE; the list form not stood in; body OURS)',
 }
 
 
@@ -555,6 +560,39 @@ def install(models, K):
         binary_file(m, 1, 'link_counter/2')
         return m.proceed() if m.unify(m.x[0], 1) else m.fail()
 
+    def new_version(m, text, who):
+        """A NEW binary_file for the pathname TEXT, the next version of its
+        name in its parent directory, empty (output_create's file, TR-524
+        PDF p9); None when the parent is not there.  OURS bookkeeping:
+        the file is listed in m.output_files for the drives' report
+        (test_mendels_drive.py written()); the machine does not read it."""
+        if '>' in text:
+            i = text.rindex('>')
+            parent, base = text[:i] or '>', text[i + 1:]
+        elif ':' in text:
+            i = text.rindex(':')
+            parent, base = text[:i + 1], text[i + 1:]
+        else:
+            parent, base = '', text
+        parts = base.split('.')
+        if len(parts) >= 3 and parts[-1].isdigit():
+            raise K.Refusal('simpos', '%s of %r: a version in the pathname (not stood in)' % (who, text))
+        d = m.fs_lookup(root(m), parent, 0)
+        if not base or not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
+            return None
+        v = max([m.get_slot(x, 'version') for x in entries_named(m, d, base)
+                 if x.cid == 'simpos##binary_file'] + [0]) + 1
+        f = K.new_instance(m.lib, 'simpos##binary_file', m)
+        for k, val in (('name', K.Str(base)), ('version', v), ('size', 0),
+                       ('full_name', K.Str('%s>%s.%d' % (m.get_slot(d, 'full_name').text, base, v))),
+                       ('contents', K.Str('')), ('directory', d)):
+            m.set_slot(f, k, val)
+        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(base), f]), m.get_slot(d, 'entries')))
+        if not hasattr(m, 'output_files'):
+            m.output_files = []
+        m.output_files.append(f)
+        return f
+
     def output_create(m):
         """:create(#standard_output_file, Out, Path) -- the MENDELS drives
         (2026-11-30).  HELD-SOURCE callers: MENDELS interf.esp:38-40 (after
@@ -576,35 +614,9 @@ def install(models, K):
         if not isinstance(path, K.Str):
             raise K.Refusal('unbound argument' if isinstance(path, K.Var) else 'simpos',
                             'standard_output_file create/3 of %r (only a pathname string is stood in)' % (path,))
-        text = path.text
-        if '>' in text:
-            i = text.rindex('>')
-            parent, base = text[:i] or '>', text[i + 1:]
-        elif ':' in text:
-            i = text.rindex(':')
-            parent, base = text[:i + 1], text[i + 1:]
-        else:
-            parent, base = '', text
-        parts = base.split('.')
-        if len(parts) >= 3 and parts[-1].isdigit():
-            raise K.Refusal('simpos', 'standard_output_file create/3 of %r: a version in the pathname '
-                            '(not stood in)' % text)
-        d = m.fs_lookup(root(m), parent, 0)
-        if not base or not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
+        f = new_version(m, path.text, 'standard_output_file create/3')
+        if f is None:
             return m.fail()
-        v = max([m.get_slot(x, 'version') for x in entries_named(m, d, base)
-                 if x.cid == 'simpos##binary_file'] + [0]) + 1
-        f = K.new_instance(m.lib, 'simpos##binary_file', m)
-        for k, val in (('name', K.Str(base)), ('version', v), ('size', 0),
-                       ('full_name', K.Str('%s>%s.%d' % (m.get_slot(d, 'full_name').text, base, v))),
-                       ('contents', K.Str('')), ('directory', d)):
-            m.set_slot(f, k, val)
-        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(base), f]), m.get_slot(d, 'entries')))
-        # OURS bookkeeping, for the drives' report of what was written
-        # (test_mendels_drive.py written()); the machine does not read it
-        if not hasattr(m, 'output_files'):
-            m.output_files = []
-        m.output_files.append(f)
         out = K.new_instance(m.lib, 'simpos##standard_output_file', m)
         m.set_slot(out, 'file', f)
         m.set_slot(out, 'text', K.Str(''))
@@ -682,8 +694,9 @@ def install(models, K):
         form window.md §2.4 (gett/4's table).  The text: unparse() with
         the table's variables written as their names (KNOWN-PLAINTEXT, the
         held mendels/tree.key `[(root,N0),[]]`).  OURS: the table's entries
-        {Name, Var} (standin/symbolizer.esp get_variable/5), VarsOut =
-        VarsIn (an unnamed variable is written `_`, not added)."""
+        {Name, Var} (standin/symbolizer.esp get_variable/5).  A variable
+        the table does not name gets a name (putt4_names: `A` first,
+        KNOWN-PLAINTEXT the held example*.kl1) and VarsOut adds it."""
         s = output_stream(m, 3, 'putt/4')
         names, t = [], K.deref(m.x[1])
         while isinstance(t, K.Cons):
@@ -697,10 +710,48 @@ def install(models, K):
         if not (isinstance(t, K.Atom) and t.name == '[]'):
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'standard_output_file putt/4: table %r' % (t,))
+        given = putt4_names(m.x[0], names)
         v = K.Str('')
-        v.text = unparse(K, m.x[0], names=names)
+        v.text = unparse(K, m.x[0], names=names + given)
         output_add(m, s, v.codes())
-        return m.proceed() if m.unify(m.x[2], m.x[1]) else m.fail()
+        out = m.x[1]
+        for var, name in reversed(given):
+            out = K.Cons(K.Vec([K.Str(name), var]), out)
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
+    def putt4_names(term, names):
+        """[(Var, name)] for the variables of TERM the table does not name,
+        in the order putt writes them: `A`, `B`, ... `Z`, then `A1` ...,
+        skipping a name the table has.  KNOWN-PLAINTEXT for the first: the
+        held mendels/example1-3.kl1, which obj_code.esp write_object_code/1
+        wrote with writeq/4 (cpro_sys.esp:31, putt/4) and the table gett/4
+        read from the .mdl (none: the .mdl has no variables), show
+        ck_method/2's fresh Ans as `A` (`check_method(t1,[1],A):-`,
+        `true | A = yes.`; obj_code.esp:193-213).  INFERENCE: the names
+        after `A` (the Prolog convention), and that VarsOut is VarsIn with
+        the new entries at its head (each {Name, Var}, as get_variable/5's;
+        obj_code.esp drops VarsOut, so the held files show neither).
+        (MENDELS's register-yes drive, 2026-12-01; before, such a variable
+        was written `_`.)"""
+        taken = {n for _v, n in names}
+        known = [v for v, _n in names]
+        found, todo = [], [term]
+        while todo:
+            t = K.deref(todo.pop())
+            if isinstance(t, K.Var):
+                if not any(t is v for v in known) and not any(t is v for v in found):
+                    found.append(t)
+            elif isinstance(t, (K.Cons, K.Vec)):
+                todo.extend(reversed(t.args))
+        out, i = [], 0
+        for var in found:
+            while True:
+                name = chr(ord('A') + i % 26) + (str(i // 26) if i >= 26 else '')
+                i += 1
+                if name not in taken:
+                    break
+            out.append((var, name))
+        return out
 
     def output_putb(m):
         """:putb(Out, String, Len).  HELD-SOURCE: MENDELS cpro_sys.esp:33
@@ -754,6 +805,42 @@ def install(models, K):
         m.set_slot(s, 'closed', 1)
         return m.proceed()
 
+    def utility_copy(m):
+        """:copy(#file_utility, From, To) -- MENDELS's register-yes drive
+        (2026-12-01).  HELD-SOURCE callers: MENDELS register.esp
+        mv_file_to_TEMP/3 (:mv_file_to_TEMP, before regist_1's write_mdl:
+        `:create(#standard_input_file, File, FileName)` and close_input/1
+        first, so the source is known to exist, then
+        `:delete_path_name(#path, CopyFileName)` and
+        `:copy(#file_utility, FileName, CopyFileName)`: the PARTS file kept
+        as TEMP>$current.*) and mv_file_to_PARTS/3 (the way back); cal-esp
+        cal2.12/file.esp:290-304 (two full pathname strings; its comment
+        "New_fileとFileが等しくなければFileの中身をNew_fileにコピーする":
+        File's contents copied to New_file).  INFERENCE: From the file
+        From names (as retrieve/4 finds it, the newest version), To a NEW
+        file, the next version of its name (as standard_output_file
+        create/3, TR-524 PDF p9), holding From's contents; a source that
+        is not there, or a To whose directory is not there, FAILS (as
+        create/3; MENDELS probes the source first, so it never sees
+        that).  OURS: only the two-string form is stood in; the list form
+        euod DB/db1.esp:1030, cil ms_ist.esp:1849 and gog-esp
+        CGS_INSTALLER.esp:211 send (`[From]`, `[To]`) refuses loudly."""
+        src, dst = K.deref(m.x[0]), K.deref(m.x[1])
+        if not (isinstance(src, K.Str) and isinstance(dst, K.Str)):
+            raise K.Refusal('unbound argument' if isinstance(src, K.Var) or isinstance(dst, K.Var) else 'simpos',
+                            'file_utility copy/3 of %r, %r (only two pathname strings are stood in)' % (src, dst))
+        node = m.fs_lookup(root(m), src.text, 0)
+        if node is None or node.cid != 'simpos##binary_file':
+            return m.fail()
+        f = new_version(m, dst.text, 'file_utility copy/3')
+        if f is None:
+            return m.fail()
+        c = K.Str('')
+        c.set_codes(K.deref(m.get_slot(node, 'contents')).codes())
+        m.set_slot(f, 'contents', c)
+        m.set_slot(f, 'size', m.get_slot(node, 'size'))
+        return m.proceed()
+
     table = [
         (('simpos##standard_output_file', 'class', 'create', 3), output_create),
         (('simpos##standard_output_file', 'instance', 'putl', 2), output_putl2),
@@ -783,6 +870,7 @@ def install(models, K):
         (('simpos##binary_file', 'instance', 'write_data', 2), write_data),
         (('simpos##binary_file', 'instance', 'write_next', 1), write_next),
         (('simpos##binary_file', 'instance', 'close', 1), file_close),
+        (('simpos##file_utility', 'class', 'copy', 3), utility_copy),
     ]
     for key, f in table:
         f.__module__ = __name__
