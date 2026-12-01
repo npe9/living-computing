@@ -467,7 +467,7 @@ census and StringIdentity, test_esp_census.py):
   nothing changes (the login files, the debugger, standard_io_buffer).
 - The tables HELD-SOURCE, MENDELS's own: mdl_ckutil.esp:230-288
   set_mdl_operator/1 (57 operators, `;` both xfy and xf) and
-  mdl_input.esp:50-62 set_op/1 (those, with object/dec/body/junk/meth
+  mdl_input.esp:49-62 set_op/1 (those, with object/dec/body/junk/meth
   replaced by fx 1180 / fy 1120: 54).  Seed 75 reaches set_op/1's:
   phase.esp:67-75 expand_mdl/0 is write_mdl, `:set(#mdl_input)` (read/3:
   gett/4 on the .mdl), `:expand_mdl(#expand_mdl)`.  (The stop was
@@ -495,7 +495,10 @@ to psi/mendels_tapes/doc.json byte for byte.
 
 Stop now (test_mendels_drive.py MDL_STOP, seed 75 shrunk, 3 actions):
 gett/4 reads the .mdl with set_op/1's pool (test_mdl checks the pool),
-set_data/4 takes it, and MENDELS stops at `no method: class
+read/3's first clause runs to its end (set_data/4, method_outmethod/2,
+freeze/2: mdl_input's data slot holds the empty net's
+`[[],[],[],[],[],{states,[],[]},[],[],[]]`, test_mdl MDL_INPUT_DATA;
+only that clause sets it), and MENDELS stops at `no method: class
 mendel##expand_mdl:expand_mdl/1 is not in the class`: espc refuses
 expand_mdl/1, which calls sub_obj/9 -> subObj/10 -> mk_pipe_meth/5
 (expand_mdl.esp:291-296, a backquoted `(Name/_)` in a head, `N+1` as an

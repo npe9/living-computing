@@ -129,11 +129,13 @@ MDL = [('graphic', 1271, 437), ('bind', 'utility'), ('popup', 2)]
 # (psi/esp_reader.py had no `;`)
 MDL_STOP = 'no method: class mendel##expand_mdl:expand_mdl/1 is not in the class'
 # the operators of set_mdl_operator/1 (mdl_ckutil.esp:230-288), `;` both
-# xfy and xf, and of mdl_input.esp:50-62 set_op/1 (those 57, less the 8
+# xfy and xf, and of mdl_input.esp:49-62 set_op/1 (those 57, less the 8
 # entries of object, dec, body, junk and meth, plus their 5): what the
 # pool holds at gett/4 (test_mdl, OBSERVED)
 MDL_POOL_SIZE = 57
 MDL_INPUT_POOL_SIZE = 54
+# mdl_input's data slot after read/3 (its first clause sets it)
+MDL_INPUT_DATA = '[[],[],[],[],[],{states,[],[]},[],[],[]]'
 # the empty net's .mdl (write_mdl/3 of no states, methods or ports): its
 # layout is the held example*.mdl files' (MDL_HELD_SEPARATORS); its junk
 # section, junk [""], is the held example3.mdl's (MDL_HELD_JUNK) since two
@@ -196,7 +198,7 @@ def held_mdl_pool():
 
 
 def held_mdl_input_pool():
-    """the pool mdl_input.esp:50-62 set_op/1 leaves (HELD-SOURCE): that of
+    """the pool mdl_input.esp:49-62 set_op/1 leaves (HELD-SOURCE): that of
     held_mdl_pool() with every entry of the five removed names gone and
     their five add_operator/4 added, newest first"""
     import re
@@ -295,6 +297,11 @@ class Drives(unittest.TestCase):
         # the .mdl was read once with a pool, mdl_input set_op/1's
         self.assertEqual([p for p in pools if p is not None], [held_mdl_input_pool()])
         self.assertEqual(len(pools[-1]), MDL_INPUT_POOL_SIZE)
+        # read/3's first clause ran (only it sets data): set_data/4,
+        # method_outmethod/2 and freeze/2 took the term, the empty net's
+        # [OM,IP,OP,P,Slots,States,SO,M,OrM] (OBSERVED)
+        data = psi.m.get_slot(K.ClassRef('mendel##mdl_input'), 'mendel##mdl_input$data')
+        self.assertEqual(repr(data), MDL_INPUT_DATA)
 
     def test_bad_name(self):
         self.assertEqual(D.run(BAD_NAME)[:2], (BAD_NAME_STOP, 2))

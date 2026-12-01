@@ -52,7 +52,7 @@ standard_input_file's operator pool holds them (standin/operator_pool.esp,
 kl0.py input_terms), reads with those operators.  The held tables are
 MENDELS's own (HELD-SOURCE): mdl_ckutil.esp:230-288 set_mdl_operator/1,
 57 operators, which mdl_check.esp:65-67 ck_gett/4 adds to the .mdl file's
-pool before `:gett(File, MDL, [], CVI)`, and mdl_input.esp:50-62 set_op/1,
+pool before `:gett(File, MDL, [], CVI)`, and mdl_input.esp:49-62 set_op/1,
 which takes those, removes object, dec, body, junk, meth and adds them
 again as fx 1180 / fy 1120 (54 operators) before read/3's gett/4 (the one
 seed 75 reaches, phase.esp:67-75).  With a pool:
