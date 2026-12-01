@@ -99,7 +99,9 @@ is a stop the drives found, kept so that a change that moves it shows
   - REDUCE, manual.j:242-245 after EDIT: Top Menu bind, utility, reduce:
     the object was changed, so reduce asks `register?` (register.esp
     :67-78, graph_sel.esp:1899) and waits in graphic_select; the manual
-    names no answer, so the drive stops there (REDUCE_STOP).
+    names no answer, so the drive stops there (REDUCE_STOP); REDUCE_UP,
+    reduce on the expanded object unchanged, asks nothing and moves one
+    level up (manual.j:557), the parent showing example1 as a subobject.
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -267,6 +269,10 @@ EXPAND_FRAME = ('c6d9acfdffe9e7a8ce6d3f2879d5cd4af1b3b50850161b4af7e6bef853cbda9
 EDIT = EXPAND + [('bind', 'create'), ('popup', 2), ('type', 'p1'), ('graphic', 1000, 650),
                  ('bind', 'exit')]
 EDIT_STOP = 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main'
+# the frame at EDIT_STOP (OBSERVED): example1's net with the port p1 at
+# (1000, 650), the Top Menu's bind no longer reversed; without [2] the
+# same wait is reached, so the frame pins that p1 was made
+EDIT_FRAME = ('8300e9724bc2a9b1031ecf6664f0122470c6aa4e53d83646dde5c13cb8ef483e', 160049)
 # manual.j:242-245 《オブジェクト１階層の移動》: [1] Top Menu's bind (no
 # "change phase?" menu: no phase is open), [2] the graphic editor's
 # title's utility (its menu: reduce, special_reduce, expand_mdl,
@@ -276,6 +282,15 @@ EDIT_STOP = 'waits: mendel##mendel_window < mendel##phase_window < mendel##mende
 # drive stops at that menu (OURS input stops where the manual does)
 REDUCE = EDIT + [('top', 'bind'), ('bind', 'utility'), ('popup', 0)]
 REDUCE_STOP = 'waits: mendel##graphic_select < mendel##bind_register'
+# The cause checked: reduce on the expanded object UNCHANGED (EXPAND,
+# then utility, reduce: :244-245, the Top Menu's bind already active)
+# asks nothing (register.esp:67-71, check_data/2 true) and moves one
+# level up as manual.j:557 says ("１つ上の階層へ移る"): the parent net
+# shows example1 as a subobject, and MENDELS waits in piping/2's read
+# (REDUCE_UP_FRAME, OBSERVED)
+REDUCE_UP = EXPAND + [('bind', 'utility'), ('popup', 0)]
+REDUCE_UP_STOP = 'waits: mendel##mendel_window < mendel##piping'
+REDUCE_UP_FRAME = ('4ca978d93181904765a5613700b3829d162e73bad23a32e3dd3e6cbdb13e3dfc', 154047)
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -493,10 +508,17 @@ class Drives(unittest.TestCase):
         self.assertEqual(simpos_files.unparse(K, K.resolve(r[0])), held[len('[normal,0,0,'):-1])
 
     def test_edit_expanded(self):
-        self.assertEqual(D.run(EDIT)[:2], (EDIT_STOP, 11))
+        sig, given, psi = D.run(EDIT)
+        self.assertEqual((sig, given), (EDIT_STOP, 11))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), EDIT_FRAME)
 
     def test_reduce(self):
         self.assertEqual(D.run(REDUCE)[:2], (REDUCE_STOP, 14))
+        sig, given, psi = D.run(REDUCE_UP)
+        self.assertEqual((sig, given), (REDUCE_UP_STOP, 8))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), REDUCE_UP_FRAME)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):

@@ -12,8 +12,10 @@
    "old": "    for n in (1, 2, 3) for ext in ('kl1', 'med', 'mdl', 'save')]\n",
    "new": "    for n in () for ext in ('kl1', 'med', 'mdl', 'save')]\n",
    "expect": [
+    "test_edit_expanded",
     "test_expand",
-    "test_parts_placed"
+    "test_parts_placed",
+    "test_reduce"
    ]
   },
   {

@@ -695,7 +695,7 @@ test_mendels_anchor):
 | neq_as_62 | test_compare, test_compare_floats |
 | neq_never_bound_not_fresh | test_compare, test_counts, test_kappa2, test_refusals_name_the_construct |
 | float_not_less_than_refused | test_compare_floats, test_expand |
-| float_not_less_than_inverted | test_compare_floats |
+| float_not_less_than_inverted | test_compare_floats (and test_expand since the edit-the-expanded-object step: EXPAND's frame now draws example1's net) |
 | float_less_than_refused | test_compare_floats, test_expand |
 
 (6 of 6 caught; the tree byte-identical after.)
@@ -1052,15 +1052,19 @@ check_data/2 finds the object unchanged).  The manual names no answer
 at :242-245, so REDUCE stops there:
 `waits: mendel##graphic_select < mendel##bind_register`.  (manual.j:43
 says objects are registered in the parts library, but not at this
-step: answering is an owner decision.)
+step: answering is an owner decision.)  The cause checked (REDUCE_UP):
+reduce on the expanded object unchanged asks nothing and moves one level
+up, as manual.j:557 says ("１つ上の階層へ移る"): the parent net shows
+example1 as a subobject and MENDELS waits in piping/2's read (frame
+pinned).  EDIT's frame is pinned too (the port p1 shows).
 
 The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
 to psi/mendels_tapes/doc.json byte for byte.  Census 8 (100 seeds): no
 loud stop, the same distribution as before (piping 47, system_io 15,
 bind 12, e_i_w_controler 8, phase_window 5, ...).  Census 30 (100 seeds):
 0 loud (piping 45, bind 11, mendel_main 7, system_io 7, tsl_input 5,
-...; two seeds now wait in bind_register's system_io, two in
-graphic_select).
+...; the comparison with before covers the loud count and the head of
+the distribution only: no full before-run was made).
 
 Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
 tools/injections/mendels_edit_expanded.json`; test_mendels_drive.py
@@ -1071,7 +1075,7 @@ test_package; test_espc.py test_compare_floats, test_mendels_expand_mdl):
 
 | injection | failed |
 |---|---|
-| parts_not_placed (PARTS empty, as before) | test_expand, test_parts_placed |
+| parts_not_placed (PARTS empty, as before) | test_edit_expanded, test_expand, test_parts_placed, test_reduce |
 | reader_end_refused (no term ended by the end of input) | test_edit_expanded, test_expand, test_reader_end_of_input, test_reduce |
 | mixed_compare_refused (integer with float refused, as before) | test_compare_floats, test_edit_expanded, test_expand, test_mixed_compare, test_reduce |
 | mixed_compare_by_value (by value, not by type) | test_compare_floats, test_mixed_compare |
@@ -1080,6 +1084,9 @@ test_package; test_espc.py test_compare_floats, test_mendels_expand_mdl):
 | array_exact_length (put_contents needs the full length, as before) | test_array_put_contents_shorter, test_expand |
 | putt_slot_constant_repr (a slot constant written as its repr) | test_expand |
 
-(8 of 8 caught; the tree byte-identical after.)  With PARTS empty, EDIT
-and REDUCE reach the same stops on an empty object, so only EXPAND's
-frame and test_parts_placed catch it.
+(8 of 8 caught; the tree byte-identical after; parts_not_placed re-run
+after EDIT's and REDUCE_UP's frames were pinned: before, with
+signatures only, test_edit_expanded and test_reduce passed on an empty
+object.)  The three phase-drive kl0 float injections
+(tools/injections/mendels_phase_drives.json) were re-targeted at
+Machine._ordered's callers, the lines they patched being rewritten.

@@ -49,8 +49,8 @@
   {
    "name": "float_not_less_than_refused",
    "file": "psi/kl0.py",
-   "old": "        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than\n",
-   "new": "        if False:\n",
+   "old": "        x, y = self._ordered(x0, y0)                       # as op_less_than\n",
+   "new": "        x, y = (None, None) if isinstance(x0, Flt) and isinstance(y0, Flt) else self._ordered(x0, y0)\n",
    "expect": [
     "test_compare_floats",
     "test_expand"
@@ -59,17 +59,18 @@
   {
    "name": "float_not_less_than_inverted",
    "file": "psi/kl0.py",
-   "old": "        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than\n            x, y = x.value, y.value\n",
-   "new": "        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than\n            x, y = y.value, x.value\n",
+   "old": "        x, y = self._ordered(x0, y0)                       # as op_less_than\n",
+   "new": "        x, y = self._ordered(y0, x0) if isinstance(x0, Flt) and isinstance(y0, Flt) else self._ordered(x0, y0)\n",
    "expect": [
-    "test_compare_floats"
+    "test_compare_floats",
+    "test_expand"
    ]
   },
   {
    "name": "float_less_than_refused",
    "file": "psi/kl0.py",
-   "old": "        # integer-only: no float use of them is reached or witnessed\n        x, y = deref(self.x[a]), deref(self.x[b])\n        if isinstance(x, Flt) and isinstance(y, Flt):\n",
-   "new": "        # integer-only: no float use of them is reached or witnessed\n        x, y = deref(self.x[a]), deref(self.x[b])\n        if False:\n",
+   "old": "        x, y = self._ordered(deref(self.x[a]), deref(self.x[b]))\n        if x is None:\n            raise Refusal('built-in', 'less_than",
+   "new": "        x, y = (None, None) if isinstance(deref(self.x[a]), Flt) and isinstance(deref(self.x[b]), Flt) else self._ordered(deref(self.x[a]), deref(self.x[b]))\n        if x is None:\n            raise Refusal('built-in', 'less_than",
    "expect": [
     "test_compare_floats",
     "test_expand"
