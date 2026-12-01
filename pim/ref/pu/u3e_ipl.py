@@ -242,7 +242,9 @@ INJECT = {
     'ipl_tdar_col6': _set(SU, TDAR_COLUMN=lambda t: 6),
     'ipl_tdar_tdpf1_col7': _set(SU, TDAR_COLUMN=lambda t: 7 if t == 1 else 7 - t),
     # wait_integer's MDR2 not given c16 (setup.S_CONST): NOT discriminated
-    # (PASS: the pinned FAIL; 8 against 16 fails either way)
+    # in the fourth step (8 against 16 fails either way); since the fifth
+    # step FAIL 47 (wait_integer 3, 8 fails to the alternative, R04
+    # e00044b8 - 1, where pimm.py passes the guard)
     'wait_integer_const_own': lambda: SU.S_CONST.pop('wait_integer'),
     # shift_left at 3ae3 / 3ae7 not modelled: STOP 43 at 3ae3
     'string_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update({0x3ae3, 0x3ae7}),

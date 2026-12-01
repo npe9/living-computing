@@ -160,7 +160,7 @@ Was 34 / 132, stop in 34 (`execute_external`, no set-up form).
 | 41 | TDPF 1's TDAR column (first met: `38d4`'s case branch) | S_TDAR's 7 - TDPF, unchanged | | `ipl_tdar_tdpf1_col7` NOT discriminated (PASS: lands on `38e3`, x := MDR1, end); `ipl_tdar_col_tdpf` FAIL 39, `ipl_tdar_col6` STOP 39 at `244e` |
 | 43 `string 0, 2, 3` | set-up `('x', None)`: MDR1 := A[x] (DFF 3, ODPF 2, no tag immediate; entry `3ad7` as it is, `b_string` at `3adb`) | OURS; dereference first or not NOT discriminated (A0 held directly) | `3ad7`-`3ad8` read [A[x]], the descriptor, as pimm.py's `string()` | `string_form_off` STOP 43 |
 | 43 | `shift_left` at `3ae3` (z := 1 << size code = 8) and `3ae7` (3 words << 2 = 12; `3ae8` length := 12 - 1 unused = 11) | INFERENCE (rassy's name, as `4d3d`), `pu.GSET_SHIFT_WORDS` | descriptor {25, 0b000003}; A3 {INT, 8}, A2 {INT, 11} equal pimm.py's | `string_shl_off` STOP 43 at `3ae3` |
-| 44 `wait_integer 3, 16` | set-up `('s_tag', 'x')`, MDR2 := c16 (`setup.S_CONST`) | OURS (wait_atom's reading) | `39a0`-`39a3` are `3960`-`3963` but for the operand field (opd9 = x) | `wait_integer_form_off` STOP 44; `wait_integer_const_own` NOT discriminated (8 against 16 fails either way) |
+| 44 `wait_integer 3, 16` | set-up `('s_tag', 'x')`, MDR2 := c16 (`setup.S_CONST`) | OURS (wait_atom's reading) | `39a0`-`39a3` are `3960`-`3963` but for the operand field (opd9 = x) | `wait_integer_form_off` STOP 44; `wait_integer_const_own` NOT discriminated (8 against 16 fails either way); since the fifth step FAIL 47 (the passing `wait_integer 3, 8`) |
 
 **The pinned FAIL (instruction 44), named, not decided.** Both sides
 fail the guard (A3 = 8, the constant 16): `39a0` MDR1 - MDR2, `39a1`'s
