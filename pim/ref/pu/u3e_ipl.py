@@ -69,9 +69,25 @@ PIMM_WAITING = 8
 # set-up form yet (setup.FORMS).  R15 (crr) is STALE after 32: 4c0e's
 # R15 := MDR2 - 1 reads the S stage's MDR2, not decided (nothing reads
 # R15 before the stop).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=34, words=132,
-                  stop="34 execute_external 'no set-up form for execute_external'")
-IPL_FAIL = None
+#
+# Fourth step (2026-11-30; ref/pu/readme/u3e.md "U3e, fourth step"):
+# execute_external's set-up form (the label in MAR1, as 32's) and its
+# compare (u3_goals.cmp_execute_external: the descriptor's two writes
+# declared as 32's, the next pc); R15 (crr) after 32 decided as crr - 1
+# (setup.LABEL_ODSF_MDR2_EMO1, INFERENCE: 34's 4cdd-4ce1 read and test
+# it); switch_on_non_list / switch_on_non_atom / wait on {STRGx, ..} held
+# directly (setup.S_DIRECT_MRB_ROW, row 5, INFERENCE); set-up forms for
+# switch_on_non_atom, wait, string, wait_integer (OURS); shift_left at
+# string's 3ae3 / 3ae7 (pimm.py's values).  44 matched, 222 held words;
+# instruction 44, wait_integer 3, 16 on A3 = {INT, 8}, FAILs, pinned
+# (IPL_FAIL): both fail the guard, but the firmware's fail exit 3986-
+# 3987 makes R04 := R11 + 1 ({REFo, e00044b3}, rassy's ALU constant EM2
+# 1), the cell after the alternative's try_me_else, where pimm.py goes
+# to the alternative itself (e00044b2, that try_me_else).  Not decided:
+# the noting exit (3a33) makes R04 := R11 exactly.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=44, words=222, stop=None)
+IPL_FAIL = (44, 17584, 'wait_integer',
+            ['R04 (pc): firmware 06:e00044b3, pimm.py next instruction {COD, e00044b2}'])
 
 
 def ipl_machine():
@@ -152,12 +168,15 @@ INJECT = {
     # ALF 2 not decoded (the first step's reading): STOP 32 at 4c52, 106 words
     'alf2_off': lambda: PU.RULES.update(alf2=False),
     # EM2 3 the low half (count and offset swapped at 4c52): NOT
-    # discriminated (PASS: the slot is {INT, 10001}, both halves 1)
+    # discriminated (PASS: the slot is {INT, 10001}, both halves 1; in
+    # 34's walk too, the run reaches the pinned stop in 43)
     'alf2_em2_3_low': lambda: PU.ALF2_FIELDS.update({3: (0, 16, False)}),
     # EM2 9 the high half (4c53's offset, 4c59's code offset): FAIL 32,
     # the firmware's code address e00025b5 where pimm.py's is e00025ba
     'alf2_em2_9_high': lambda: PU.ALF2_FIELDS.update({9: (16, 16, True)}),
-    # EM2 9 a byte (s8, as EM2 c): NOT discriminated (PASS: 1 and 5)
+    # EM2 9 a byte (s8, as EM2 c): NOT discriminated in instruction 32
+    # (1 and 5); since the fourth step FAIL 34 (execute_external's walk:
+    # offset 165, code e000436d where pimm.py's is e000446d)
     'alf2_em2_9_byte': lambda: PU.ALF2_FIELDS.update({9: (0, 8, True)}),
     # U3e third step (instruction 32 compared as enqueue_goal, the
     # descriptor's two writes declared; u3_goals.cmp_enqueue_external):
@@ -173,6 +192,43 @@ INJECT = {
     'ege_module_raw': _set(U3, EGE_MODULE_DEREF=False),
     # cells 13 / 14 wanted R13 / R12 (swapped): FAIL 32
     'ege_cells_13_14_swapped': _set(U3, EGE_CELLS_13_14=((13, 0x13), (14, 0x12))),
+    # U3e fourth step (2026-11-30), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # fourth step").  enqueue_goal_external's MDR2 STALE (the third
+    # step's reading; setup.LABEL_ODSF_MDR2_EMO1): STOP 34 at 4ce1 (crr
+    # STALE, tested)
+    'ege_mdr2_stale': _set(SU, LABEL_ODSF_MDR2_EMO1=()),
+    # no set-up form: execute_external STOP 34, switch_on_non_atom STOP 40,
+    # wait STOP 41, string STOP 43, wait_integer STOP 44
+    'eex_form_off': lambda: SU.FORMS.pop('execute_external'),
+    'sona_form_off': lambda: SU.FORMS.pop('switch_on_non_atom'),
+    'wait_form_off': lambda: SU.FORMS.pop('wait'),
+    'string_form_off': lambda: SU.FORMS.pop('string'),
+    'wait_integer_form_off': lambda: SU.FORMS.pop('wait_integer'),
+    # execute_external's label in MAR2 for ODSF 3: FAIL 34 (cache field
+    # unwritten, module field and R04 wrong; 8 words)
+    'eex_label_mar2': lambda: SU.LABEL_ODSF_MAR.update({3: 'MAR2'}),
+    # execute_external by the generic compare (the descriptor's writes
+    # undeclared): FAIL 34 (heap e0002759, e000275a)
+    'eex_generic_compare': _set(U3, EEX_DECLARE=False),
+    # another tag held directly, MRB on (setup.S_DIRECT_MRB_ROW): None, the
+    # old raise: STOP 39; row 4 (S_OTHER_ROW's): NOT discriminated (PASS:
+    # 3310 / 32f2 compute the label as 3314 / 32f6, and wait's 38d0 ends
+    # with x := MDR1 as 38d4 -> 38ef does)
+    'direct_mrb_row_off': _set(SU, S_DIRECT_MRB_ROW=None),
+    'direct_mrb_row4': _set(SU, S_DIRECT_MRB_ROW=0),
+    # the S stage's TDAR column (setup.S_TDAR; u2_append's two, re-run
+    # here): = TDPF FAIL 39 (A0 STALE, R04 wrong); 6: STOP 39 at 244e (a
+    # zero word).  TDPF 1 (wait's, first met here) moved alone to column
+    # 7: NOT discriminated (PASS: 38d4's case branch lands on 38e3, x :=
+    # MDR1 and end, as 38ef)
+    'ipl_tdar_col_tdpf': _set(SU, TDAR_COLUMN=lambda t: t),
+    'ipl_tdar_col6': _set(SU, TDAR_COLUMN=lambda t: 6),
+    'ipl_tdar_tdpf1_col7': _set(SU, TDAR_COLUMN=lambda t: 7 if t == 1 else 7 - t),
+    # wait_integer's MDR2 not given c16 (setup.S_CONST): NOT discriminated
+    # (PASS: the pinned FAIL; 8 against 16 fails either way)
+    'wait_integer_const_own': lambda: SU.S_CONST.pop('wait_integer'),
+    # shift_left at 3ae3 / 3ae7 not modelled: STOP 43 at 3ae3
+    'string_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update({0x3ae3, 0x3ae7}),
 }
 SUPERSEDED = {}
 

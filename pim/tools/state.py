@@ -34,7 +34,8 @@ MAX_LINES = 40
 PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
-              (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'))  # an item's key in any
+              (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
+              (PU_U3E, '## U3e, fourth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -46,10 +47,14 @@ PU_OPEN = [
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
      ' named, not modelled (the sweep\'s ALF 2 stops); EM2 1-7, 9-f decided (byte_operation),'
      ' EM2 3\'s half NOT discriminated by a run'),
-    ('execute_external', 'u3e stop 34 execute_external: no set-up form (enqueue_goal_external\'s'
-     ' writes declared: R10\'s record, cache 4c3a, module 4c33)'),
-    ('R15 (crr) is STALE', 'u3e R15 (crr) STALE after enqueue_goal_external: 4c0e reads the'
-     ' S stage\'s MDR2, undecided (crr - 1 by execute\'s reading, not adopted: not discriminated)'),
+    ('The pinned FAIL (instruction 44)', 'u3e FAIL 44 wait_integer: the fail exit 3986-3987'
+     ' makes R04 := R11 + 1 (past the alternative\'s try_me_else), pimm.py goes to R11; the'
+     ' noting exit 3a33 R11 exactly: undecided'),
+    ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
+     ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
+     ' discriminated (quota near 2^24)'),
+    ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
+     ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column NOT discriminated (wait)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

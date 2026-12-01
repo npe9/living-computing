@@ -1520,6 +1520,9 @@ def run(verbose=False, entry=None, prog=None):
         elif base == 'enqueue_goal_external' and EGE_AS_ENQUEUE:
             fails = cmp_enqueue_external(p, m, rn, lines, after, prev_after, an0, mem0, r0,
                                          fw2pg, pg2fw, n0, pc, cellv)
+        elif base == 'execute_external' and EEX_DECLARE:
+            fails = cmp_execute_external(p, m, rn, lines, after, name, an0, mem0, pc, cellv,
+                                         r04_0, n0)
         elif base == 'proceed':
             out['picks'] += 1
             kind, fails = cmp_proceed(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw,
@@ -1922,26 +1925,65 @@ EGE_CELLS_13_14 = ((13, 0x12), (14, 0x13))   # injection 'ege_cells_13_14_swappe
 def cmp_enqueue_external(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, pc,
                          cellv):
     e = m.load + pc + 2 + pimm.sx16(cellv[1] & 0xffff)      # the descriptor (pimm.py's external())
-    g = after['rq']
-    fails, extra = [], set()
+    fails, extra = declare_descriptor(p, m, mem0, e, m.mem[after['rq'] + G_CODE][1])
+    fails += cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, extra)
+    rec = r0[0x10][1]
+    for c, r in EGE_CELLS_13_14:
+        if p.mem.get(rec + c) != r0.get(r):
+            fails.append('cell %d %s, R%02x %s' % (c, fmt(p.mem.get(rec + c)), r, fmt(r0.get(r))))
+    return fails
+
+
+def declare_descriptor(p, m, mem0, e, code):
+    """An external call's two descriptor writes (the cache field e, the
+    module field e + 1; the 4c2f routine's 4c3a / 4c33, which both
+    enqueue_goal_external and execute_external call), each checked
+    against pimm.py's lookup; code is the code address pimm.py found.
+    Returns (fails, the cells)."""
+    fails, cells = [], set()
     if EGE_CACHE:
-        want = (EGE_CACHE_TAG, m.mem[g + G_CODE][1])
+        want = (EGE_CACHE_TAG, code)
         if p.mem.get(e) != want:
             fails.append('descriptor %x cache field %s, want %s (pimm.py\'s code)'
                          % (e, fmt(p.mem.get(e)), fmt(want)))
-        extra.add(e)
+        cells.add(e)
     if EGE_MODULE:
         via = mem0.get(e + 1)
         want = m.deref(via) if EGE_MODULE_DEREF else via
         if p.mem.get(e + 1) != want:
             fails.append('descriptor %x module field %s, want %s (pimm.py\'s dereference)'
                          % (e + 1, fmt(p.mem.get(e + 1)), fmt(want)))
-        extra.add(e + 1)
-    fails += cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, extra)
-    rec = r0[0x10][1]
-    for c, r in EGE_CELLS_13_14:
-        if p.mem.get(rec + c) != r0.get(r):
-            fails.append('cell %d %s, R%02x %s' % (c, fmt(p.mem.get(rec + c)), r, fmt(r0.get(r))))
+        cells.add(e + 1)
+    return fails, cells
+
+
+# U3e fourth step: execute_external label (entry 4cdc; nano-code DFF 0,
+# ODPF 0, ODSF 3, EMO1 5; set-up form setup.FORMS), the fast path: 4cdc
+# reads the cache field [MAR1++], keeps MAR1 in W15 and calls 4c2f (the
+# lookup enqueue_goal_external's 4c0e calls: 4c2f-4c5b, the cache and
+# module fields written as there) -> 4cdd (R04 := the code found; MDR2
+# := R15) -> 4cde (R15 := crr - 2, the word's EM2) -> 4cdf-4ce1 (W16 :=
+# the return pc; the end).  pimm.py's i_execute_external looks the
+# predicate up and jumps, writing nothing: compared by the generic
+# compare and the next pc (R04 = {COD, pimm.py's next instruction}),
+# with the descriptor's two writes declared and checked as
+# enqueue_goal_external's (declare_descriptor).  The slow path (4cde's
+# jump to 4ce2 when crr runs out: the goal requeued through 4c0f, as
+# execute's 4cc4) is not met and not compared: a loud FAIL (EEX_SLOW).
+# Injection 'eex_generic_compare' (the descriptor's writes undeclared).
+EEX_DECLARE = True            # injection 'eex_generic_compare'
+EEX_SLOW = 0x4ce2             # the slow path's first word
+
+
+def cmp_execute_external(p, m, rn, lines, after, name, an0, mem0, pc, cellv, r04_0, n0):
+    e = m.load + pc + 2 + pimm.sx16(cellv[1] & 0xffff)      # as enqueue_goal_external's
+    fails, cells = declare_descriptor(p, m, mem0, e, m.load + after['next_pc'])
+    if EEX_SLOW in [u for u, _ in p.trace[n0:]]:
+        fails.append('execute_external slow path (%04x, crr run out): not compared' % EEX_SLOW)
+    seen = dict(mem0)
+    seen.update((c, p.mem.get(c)) for c in cells)       # declared above
+    fails += U2.compare(p, m, rn, lines, after, name, an0, seen)
+    fails += U2.compare_next_pc(p, m, pc, after, name, r04_0)
     return fails
 
 

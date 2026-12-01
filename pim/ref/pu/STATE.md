@@ -15,16 +15,16 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - twovar: 18/18, 283 words, no stop
 - prio: 2/15, 17 words, stop 2 1d94: CNDF 1 (condition not known)
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
-- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 34/1173, 132 words, stop 34 execute_external 'no set-up form for execute_external'
+- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 44/1173, 222 words, FAIL 44 wait_integer (pinned, IPL_FAIL: R04 (pc))
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
-- lockstep: 14 runs, 192238 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
-- sweep of the whole WCS (each non-zero word once): 21119 records and 2436 stops identical
-- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 609 of 18343 non-zero words (3.3%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 609 of 18343, syspsi 0 of 5213
+- lockstep: 14 runs, 192328 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
+- sweep of the whole WCS (each non-zero word once): 21121 records and 2434 stops identical
+- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 635 of 18343 non-zero words (3.5%), syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 635 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 230 in all: check_pu 10, u2_append 81, u3_goals 116, u3e_ipl 23
+- 245 in all: check_pu 10, u2_append 81, u3_goals 116, u3e_ipl 38
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)
@@ -32,5 +32,6 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - 1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)
 - 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned)
 - ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior): named, not modelled (the sweep's ALF 2 stops); EM2 1-7, 9-f decided (byte_operation), EM2 3's half NOT discriminated by a run
-- u3e stop 34 execute_external: no set-up form (enqueue_goal_external's writes declared: R10's record, cache 4c3a, module 4c33)
-- u3e R15 (crr) STALE after enqueue_goal_external: 4c0e reads the S stage's MDR2, undecided (crr - 1 by execute's reading, not adopted: not discriminated)
+- u3e FAIL 44 wait_integer: the fail exit 3986-3987 makes R04 := R11 + 1 (past the alternative's try_me_else), pimm.py goes to R11; the noting exit 3a33 R11 exactly: undecided
+- u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminated (quota near 2^24)
+- u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column NOT discriminated (wait)

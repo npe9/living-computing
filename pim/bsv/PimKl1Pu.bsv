@@ -542,7 +542,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           5:  v = bv - av;                                // reverse_sub, RULES['alu_gset']
           14: v = (bb >= 1 && bb <= 32) ? av >> (32 - bb) : 0;   // shift_right_32m
           13: v = ror32(av, 0 - bv[4:0]);                // (32 - b) & 31: RULES['alu_rotate']: rotate left
-          12: if (upc == 'h4d3d || upc == 'h4c28 || upc == 'h219c || upc == 'h2093)
+          12: if (upc == 'h4d3d || upc == 'h4c28 || upc == 'h219c || upc == 'h2093
+                  || upc == 'h3ae3 || upc == 'h3ae7)     // U3e fourth step: string's
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           default: s = s | sb(35);                                // ALU operation not modelled

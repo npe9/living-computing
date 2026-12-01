@@ -142,3 +142,39 @@ other u3e injection's first FAIL / STOP is in the same instruction as
 before (`ege_label_mar2` FAIL 32 now names the cache and module fields).
 Bluespec lockstep: run `ipl` 17,267 words (was 17,265), 152 pokes (147),
 no stop; PASS, 15 runs. Coverage unchanged (609 of 18,343).
+
+## U3e, fourth step: execute_external, crr, and on to wait_integer (2026-11-30)
+
+**Pinned: 44 of 1,173 matched, 222 held words, FAIL in instruction 44**
+(`wait_integer 3, 16`; IPL_FAIL, printed as `diff ... (as pinned)`).
+Was 34 / 132, stop in 34 (`execute_external`, no set-up form).
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 34 `execute_external` | set-up: the label's address in MAR1 (ODSF 3, `setup.LABEL_ODSF_MAR`), MDR2 STALE (`4cdd` loads it from R15 first) | INFERENCE | HELD: `4cdc` is `4c0d`'s word without the YR load ([MAR1++], W15 := MAR1, call `4c2f`) | `eex_form_off` STOP 34; `eex_label_mar2` FAIL 34 |
+| 34 | compare (`u3_goals.cmp_execute_external`): generic compare + next pc ({COD, pimm.py's code} in R04, `4cdd`), the descriptor's cache and module writes declared and checked as 32's (`declare_descriptor`); the slow path `4ce2` (crr run out) a loud FAIL, not met | the third step's declarations, reused | TM-662 p. 2 sec. 2.3 (cache, PRINTED); held `4c31`/`4d70`/`4c33` (module) | `eex_generic_compare` FAIL 34 (heap e0002759, e000275a); `alf2_em2_9_byte` now FAIL 34 (code e000436d) |
+| after 32 | **R15 (crr) := crr - 1**: the S stage loads R(10 \| EMO1) = R15 into MDR2 for `enqueue_goal_external` (ODSF 1, EMO1 5; `setup.LABEL_ODSF_MDR2_EMO1`), so `4c0e` R15 := MDR2 - 1 counts one per goal enqueued, as `enqueue_goal`'s held `4c01`-`4c02` do (R15 read directly; observed 1000000 -> ffffff -> fffffe, then 32's fffffd) | INFERENCE (as `execute`'s EXECUTE_MDR1_EMO1) | PRINTED for the mechanism only: thesis (PSI-III) printed p.128, sec. 3.3.3.4 (page image read): S-stage set-up source (4), the control / scratch-pad register file WR, "not operands as such, set up to use the pipeline's parallelism" (deallocate's E and B for an immediate comparison in E). Which WR entry EMO1 names: not printed | `ege_mdr2_stale` STOP 34 at `4ce1` (crr STALE, tested). The VALUE is NOT discriminated: crr is near 2^24 (the held quota), any known value takes `4ce1`'s end |
+| 34 | `4cde` R15 := crr - 2 (EM2 2), `4ce0`-`4ce1` the run-out test, the end | held words under the decided ALU rules | | |
+| 39 `switch_on_non_list`, 40 `switch_on_non_atom`, 41 `wait` | an operand of another tag held directly with its MRB ON ({STRGx, ..} in A0): row 4 \| 1 (`setup.S_DIRECT_MRB_ROW`): SRP false (the word reached counted, as `chain_reports`), COL false | INFERENCE: S_CHAIN_ROW's code for a chain of no pointers | thesis printed p.138 Fig. 3-23 (SRP, COL) | `direct_mrb_row_off` STOP 39; `direct_mrb_row4` NOT discriminated (PASS: rows 4/5 both compute the label, `3310`/`3314`, `32f2`/`32f6`; `wait`'s `38d0` and `38d4`->`38ef` both end with x := MDR1) |
+| 40, 41 | set-up forms `switch_on_non_atom x` (entry `32e2`, switch_on_non_list's nano-code, immediate ATOMo) and `wait x` (`38c0`, wait_nil's nano-code, immediate INTo): `('s_tag', 'x')` | OURS (pimm.py's operand) | rows interleave `switch_on_non_integer`'s / `wait_value`'s (two words apart) | `sona_form_off` STOP 40; `wait_form_off` STOP 41 |
+| 41 | TDPF 1's TDAR column (first met: `38d4`'s case branch) | S_TDAR's 7 - TDPF, unchanged | | `ipl_tdar_tdpf1_col7` NOT discriminated (PASS: lands on `38e3`, x := MDR1, end); `ipl_tdar_col_tdpf` FAIL 39, `ipl_tdar_col6` STOP 39 at `244e` |
+| 43 `string 0, 2, 3` | set-up `('x', None)`: MDR1 := A[x] (DFF 3, ODPF 2, no tag immediate; entry `3ad7` as it is, `b_string` at `3adb`) | OURS; dereference first or not NOT discriminated (A0 held directly) | `3ad7`-`3ad8` read [A[x]], the descriptor, as pimm.py's `string()` | `string_form_off` STOP 43 |
+| 43 | `shift_left` at `3ae3` (z := 1 << size code = 8) and `3ae7` (3 words << 2 = 12; `3ae8` length := 12 - 1 unused = 11) | INFERENCE (rassy's name, as `4d3d`), `pu.GSET_SHIFT_WORDS` | descriptor {25, 0b000003}; A3 {INT, 8}, A2 {INT, 11} equal pimm.py's | `string_shl_off` STOP 43 at `3ae3` |
+| 44 `wait_integer 3, 16` | set-up `('s_tag', 'x')`, MDR2 := c16 (`setup.S_CONST`) | OURS (wait_atom's reading) | `39a0`-`39a3` are `3960`-`3963` but for the operand field (opd9 = x) | `wait_integer_form_off` STOP 44; `wait_integer_const_own` NOT discriminated (8 against 16 fails either way) |
+
+**The pinned FAIL (instruction 44), named, not decided.** Both sides
+fail the guard (A3 = 8, the constant 16): `39a0` MDR1 - MDR2, `39a1`'s
+CNDF 7 EM1 0 (alf_zero) false, so `3985` does not end, and `3986`-`3987`
+make R04 := R11 + 1 = {REFo, e00044b3} (AS1F 3 / AS2F 1: XR + EM2 1,
+rassy's `as1f_and_as2f`, HELD). pimm.py goes to the alternative itself,
+e00044b2, the next clause's `try_me_else` (whose label, 17591, R11
+should then take); the firmware lands one cell past it. The noting exit
+(`3a33`, `guard_to_alt`) makes R04 := R11 exactly. Whether the fail exit
+really skips the alternative's `try_me_else`, or R11 / R04 mean
+something else there (an A-stage pc offset, a REFo-tagged R04), no held
+source here decides: the stop.
+
+Old injections re-observed: every u3e injection's first FAIL / STOP is
+where it was, except `alf2_em2_9_byte` (now FAIL 34: execute_external's
+walk meets a slot offset of 165, so EM2 9 as a byte is caught);
+`alf2_em2_3_low` still PASS (NOT discriminated).
