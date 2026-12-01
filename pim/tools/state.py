@@ -36,7 +36,7 @@ PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
-              (PU_U3E, '## U3e, sixth step'))  # an item's key in any
+              (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -59,8 +59,9 @@ PU_OPEN = [
      ' special registers wcs0-2 / mcr taking the PREVIOUS word\'s ALU result (INFERENCE,'
      ' discriminated by cmp_console vs the CSP\'s register_halt): word-scoped to 0f1f-0f33;'
      ' other S9 words raise, other DSTF e still R0e; WCS word assembly OURS'),
-    ('put_marked_value', 'u3e STOP 164 put_marked_value: no set-up form (ACF 4, DFF 0,'
-     ' TDPF 2, imm REFo; 3278 pops R19, reads [MAR1]); probes FAIL 164 / STOP 3279'),
+    ('(10 : 42)', 'u3e STOP 165 new_vector 1e7e: parameter cell (10 : 42) named by no held'
+     ' source, never written; put_marked_value\'s other row entry | 4, TDAR column 5'
+     ' (ODPF0_OTHER_ROW, INFERENCE, discriminated); its REFo row 3278 and REFx raise, NOT run'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

@@ -325,7 +325,44 @@ FORMS = {
     # 'dc_form_off' (STOP 56, no set-up form), 'dc_mar1_off' (MAR1 as the
     # harness left it: STOP 56 at 0ecf).
     'display_console': ('x', 'x_val'),
+    # U3e seventh step (2026-12-01): put_marked_value x, y (entry 3278;
+    # nano-code ACF 4, DFF 0, ODPF 0, OS1F 0, ODSF 0, TDPF 2, EMO2 6 = the
+    # tag immediate REFo).  ODPF0_OTHER_ROW (INFERENCE): an ODPF 0 entry
+    # with a tag immediate has two starts, the entry for the immediate's
+    # tag and entry | 4 for the others; for the other row MDR1 := A[y]
+    # (no dereference: DFF 0) and TDAR := the TGT byte of A[y]'s tag,
+    # column 7 - TDPF (S_TDAR's set-up, for 327c's JMPF 2 case_branch).
+    # HELD static support: the three ODPF 0 entries with an immediate all
+    # have a second start at entry + 4 (put_marked_value 327c,
+    # write_marked_value 323c: each re-stamps MDR1 and case-branches on
+    # TDAR; mark_element 30a9 LISTo indexes the list, 30ad the others);
+    # the entry rows 3278-327a are a REFo chain walk (3278 pushes the cell
+    # at MAR1 on R19 and reads it, 3279's CNDF 9 tests the word read for
+    # REFo, 327a branches back to 3278 on it), which only an operand with
+    # the immediate's tag can enter.  The column-5 table at 3280 (REFo 0,
+    # REFx 1: follow the pointer, 327d-327e; the constants 2: 3282
+    # A[x] := mrb_off, end; INTx .. 4-7; the structures; UNDF: both
+    # {REFx, cell}) is pimm.py's put_marked_value read as "dereference,
+    # then mark" (pimm.py: TR-248 sec. 6 "the MRB of the destination is
+    # always set").  Run at u3e_ipl instruction 164 (A1 = {INTo, 400}, held
+    # directly since 163's wait dereferenced it): 327c, 3282, 3283, A2 =
+    # A1 = {INTo, 400}.  The immediate's row (3278, MAR1 := A[y]'s value)
+    # and the MRB-on REFx (entry or entry | 4: NOT decided) raise.
+    # Injections (u3e_ipl.py): 'pmv_form_off', 'pmv_row_entry',
+    # 'pmv_tdar_off', 'pmv_tdar_col6', 'pmv_tdar_col7'.
+    'put_marked_value': ('s_odpf0', 'y'),
+    # U3e seventh step (2026-12-01): new_vector x, y (GMI 22:d3, entry 1e7a;
+    # nano-code ACF 0, DFF 2, ODPF 0, OS1F 0, ODSF 0, EMO2 7): no set-up.
+    # OURS, with support: 1e7a calls 0d87, which loads MDR1 and MAR1 from
+    # opd9 (A[x], the size) itself before anything reads them, as the
+    # *_extended entries' 0d87 call does.  DFF 2's dereference is not used
+    # on the path run (A2 = {INTo, 400} held directly).  Injection
+    # 'nv_form_off' (u3e_ipl.py).
+    'new_vector': (None, None),
 }
+ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
+ODPF0_TDAR = True       # injection 'pmv_tdar_off'
+ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
 # 'label_odsf' (U3e): ODSF 1 (enqueue_goal_external) and 3 (execute_external)
@@ -728,6 +765,24 @@ def setup(pu, name):
         if ODPF3_SHIFT is None:         # injection: the entry whatever the tag
             return start
         return start | code << ODPF3_SHIFT
+    if mdr == 's_odpf0':
+        # the ODPF 0 start with a tag immediate (FORMS 'put_marked_value')
+        if nc['ODPF'] != 0 or imm is None:
+            raise SStageUnknown('ODPF 0 start for %s: ODPF %d, immediate %s'
+                                % (name, nc['ODPF'], imm))
+        own = pu.an[pu.ir_field(mar)]
+        if _pu.is_stale(own) or own[0] & ~1 == imm & ~1:
+            # the immediate's own row (entry 3278, [MAR1] read) and its
+            # MRB-on twin: not run, so not decided (ODPF0_OTHER_ROW)
+            raise SStageUnknown('ODPF 0 start for %s on tag %s: the immediate\'s row not run'
+                                % (name, 'STALE' if _pu.is_stale(own) else '%02x' % own[0]))
+        pu.wr[mekbn.MDR1] = own
+        pu.wr[mekbn.MAR1] = _pu.STALE
+        if ODPF0_TDAR:
+            pu.tdar = ('S', pu.tgt[ODPF0_COLUMN(nc['TDPF'])][own[0] & 63])
+        if ODPF0_OTHER_ROW is None:     # injection: the entry whatever the tag
+            return start
+        return start | ODPF0_OTHER_ROW
     if mdr == 's_odpf3_xy':
         # the two-operand ODPF 3 start (FORMS 'less_than', below)
         if nc['ODPF'] != 3 or imm is None:

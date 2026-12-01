@@ -366,6 +366,7 @@ the observed point is the first STOP / FAIL line.
                           and cndf_ef_off are the injections that bite)
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1403,6 +1404,7 @@ def run(verbose=False, entry=None, prog=None):
     prov.harness(p)
     FRESH.clear()
     INDIRECT.clear()
+    CARRIED.clear()
     del REFILLS[:]
     del SUSP_PUSHES[:]
     if LOAD_PARAMS:                                 # PIMM.PARAM's cells: sourced (PARAMS)
@@ -1558,6 +1560,11 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_susp_push(p, r0, fails)
             if base == 'display_console':
                 fails += cmp_console(p, m, rn, lines, ns0)
+            if base == 'put_marked_value' and DECLARE_MARKED_CARRIED:
+                fails = declare_marked_carried(p, m, fails)
+            if base != 'put_marked_value':
+                CARRIED.difference_update(int(ln.split()[1]) for ln in lines
+                                          if ln.startswith('R '))
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
                 fails = declare_fresh_mrb(p, rn, lines, after, fails)
             if base in FRESH_CELLS:                 # U3e: U1's 'mrb' and the sized pop
@@ -2563,8 +2570,48 @@ def declare_deref_reg(p, an0, fails, mem0=None):
                                   or DEREF_REG_STORED and w[0] & 1 and v == tuple(w)):
                 print('      declared: A%d := %s, the end of its chain (pimm.py keeps the'
                       ' reference)' % (i, fmt(v)))
+                CARRIED.add(i)
                 continue
         out.append(f)
+    return out
+
+
+# U3e seventh step (2026-12-01): 'deref_reg' carried.  A register a guard
+# left holding the end of its chain (declare_deref_reg, above), while
+# pimm.py keeps the reference, stays so until pimm.py writes it (CARRIED:
+# the firmware's A registers in that state).  put_marked_value x, y with y
+# such a register copies it: the firmware (327c, 3282) puts the constant
+# itself in A[x] and A[y], MRB off, where pimm.py marks its reference
+# (REFx) and copies that.  Declared (OURS, a projection): a 'reg i:
+# firmware V, pimm.py W' failure for i = x or y is dropped when y is in
+# CARRIED, W is a REF and V is the end of W's chain IN PIMM.PY'S MEMORY (a
+# constant, MRB off); x then joins CARRIED.  A pimm.py R line for a
+# register (any other instruction) takes it out.  Injection
+# 'pmv_carried_undeclared' (u3e_ipl.py).
+DECLARE_MARKED_CARRIED = True
+CARRIED = set()
+
+
+def declare_marked_carried(p, m, fails):
+    x, y = p.ir_field('x'), p.ir_field('y')
+    if y not in CARRIED:
+        return fails
+    out, ok = [], True
+    for f in fails:
+        hit = re.match(r'reg (\d+): firmware (\w\w):(\w+), pimm\.py (\w\w):(\w+)$', f)
+        if hit and int(hit.group(1)) in (x, y):
+            v = (int(hit.group(2), 16), int(hit.group(3), 16))
+            w, n = (int(hit.group(4), 16), int(hit.group(5), 16)), 0
+            while w and w[0] & ~1 == pimm.REF and n < 16:
+                w, n = m.mem.get(w[1]), n + 1
+            if n and w and w[0] not in check_pu.POINTER_TAGS and v == (w[0] & ~1, w[1]):
+                print('      declared: A%s := %s, the end of pimm.py\'s chain (carried from'
+                      ' A%d)' % (hit.group(1), fmt(v), y))
+                continue
+            ok = False
+        out.append(f)
+    if ok:
+        CARRIED.add(x)
     return out
 
 

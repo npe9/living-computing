@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 336 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request |
+| [`readme/u3e.md`](readme/u3e.md) | 415 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row |
 
 ## Current state, per topic
 
@@ -89,8 +89,9 @@ sixth step).
 on the held `pimos.ipl` list through the held boot to a pinned stop
 (in `STATE.md`; sixth step: display_console's console request, the WCS
 words the CSP's `register_halt` reads, through rassy's `load_jr` and
-special registers; less_than, b_shift_left; on to 164,
-`put_marked_value`, no set-up form). Story: [`readme/u3e.md`](readme/u3e.md).
+special registers; less_than, b_shift_left; seventh step:
+put_marked_value's ODPF 0 other row, on to 165, `new_vector`, which reads
+the parameter cell (10 : 42) no held source names). Story: [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
 with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
@@ -129,3 +130,4 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, fourth step: execute_external, crr, and on to wait_integer (2026-11-30): [`readme/u3e.md`](readme/u3e.md)
 - U3e, fifth step: the end word's R04, and on to display_console (2026-11-30): [`readme/u3e.md`](readme/u3e.md)
 - U3e, sixth step: display_console's console request, and on to put_marked_value (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- U3e, seventh step: put_marked_value's other row, and on to new_vector (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
