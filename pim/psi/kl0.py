@@ -1479,19 +1479,33 @@ class Machine:
 
     def input_terms(self, inp):
         """The terms of a standard_input_file's file (psi/esp_reader.py,
-        OURS) and its position."""
+        OURS), its position, and the reader's error after the last term
+        read, or None.  A file that does not read is refused loudly when
+        no operator pool was asked for (the login files).  With a pool, the
+        terms before the error are read and the error is kept (the owner's
+        decision, 2026-12-01, in-session: "Yes to both"): gett/2 at it
+        FAILS (input_gett).  HELD-SOURCE: MENDELS mdl_check.esp:65-76
+        ck_gett/4 reads the .mdl with set_mdl_operator/1's pool and its
+        second clause, reached when gett/4 fails, closes the file and
+        reports MENDELS's own syntax error (`:situation_message(
+        #mendel_error, Message)`, `:put_error(..., gett, [], [Message])`,
+        Gett_Fg = 1); INFERENCE that SIMPOS's gett/4 failed there (it may
+        have raised and been caught: no held body)."""
         import esp_reader
         f = self.get_slot(inp, 'file')
         text = self.get_slot(f, 'contents') if isinstance(f, Instance) else None
         if not isinstance(text, Str):
             raise Refusal('simpos', 'standard_input_file: %r holds no text here' % (f,))
         import simpos_fs
+        pool = self.input_pool(inp)
         try:
-            terms = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
-                                          self.input_pool(inp))
+            terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
+                                               pool, upto_error=pool is not None), None
         except ValueError as e:
             raise Refusal('simpos', 'standard_input_file: %s' % e)
-        return terms, self.get_slot(inp, 'position')
+        if pool is not None:
+            terms, err = terms
+        return terms, self.get_slot(inp, 'position'), err
 
     def input_pool(self, inp):
         """The operators of a standard_input_file's pool, [(Op, Type,
@@ -1523,8 +1537,16 @@ class Machine:
         and kwic systems.esp:368-374, which tests end_of_input/1 first).
         The reader is OURS (psi/esp_reader.py)."""
         inp = deref(self.x[1])
-        terms, pos = self.input_terms(inp)
+        terms, pos, err = self.input_terms(inp)
         if pos >= len(terms):
+            if err is not None:
+                # with a pool, a term that does not read: gett fails
+                # (input_terms); the text's error kept on the machine
+                # (self.unread, as mendels_simpos's standard_io_buffer
+                # gett/2 keeps it) so a drive that ends here names it
+                if not hasattr(self, 'unread'):
+                    self.unread = []
+                self.unread.append(('standard_input_file', err))
             return self.fail()
         self.set_slot(inp, 'position', pos + 1)
         return self.proceed() if self.unify(self.x[0], terms[pos]) else self.fail()
@@ -1533,8 +1555,9 @@ class Machine:
         """:end_of_input(In) -- INTERPOLATED from held source kwic-esp
         src/systems.esp:368-369 and dbUtil.esp:1433-1434 (ANALOGY): true
         when every term has been read."""
-        terms, pos = self.input_terms(deref(self.x[0]))
-        return self.proceed() if pos >= len(terms) else self.fail()
+        terms, pos, err = self.input_terms(deref(self.x[0]))
+        # a term that does not read is input not yet at its end (OURS)
+        return self.proceed() if pos >= len(terms) and err is None else self.fail()
 
     def debugger_read_goal(self):
         """:read_goal(#debugger, Line, Goal, Names) -- step 3o (2026-11-26),

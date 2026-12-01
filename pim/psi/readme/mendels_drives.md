@@ -808,3 +808,36 @@ test_mdl_no_pool_still_loud, test_mdl):
 | buffer_pool_ops_ignored (the pool's operators dropped) | test_gett_pool, test_in |
 
 (2 of 2 caught; the tree byte-identical after.)
+
+(b) A syntax error read with a pool FAILS gett/2.  Held MENDELS
+mdl_check.esp:65-76 ck_gett/4 reads the .mdl with set_mdl_operator/1's
+pool; its second clause, reached when gett/4 fails, closes the file and
+reports MENDELS's own syntax message (`:situation_message(#mendel_error,
+Message)`, `:put_error(..., gett, [], [Message])`, Gett_Fg = 1).  kl0.py
+input_terms now reads a pooled file up to its first term that does not
+read (psi/esp_reader.py read_terms(..., upto_error=True)); gett/2 returns
+the terms before it, then fails (the error kept in m.unread, so a drive
+that ends there names it), and end_of_input/1 is not true at it.  A file
+read with no pool asked for (the login files, the debugger) is still
+refused loudly.  LABEL: HELD-SOURCE (ck_gett/4's second clause);
+INFERENCE that SIMPOS's gett/4 failed there rather than raising an
+exception MENDELS caught (no held body); the reader OURS.
+
+Results.  No drive reads a pooled file with a syntax error yet (the held
+example*.mdl and MDL_TEXT read whole): census 8 and census 30
+unchanged signature for signature (as after (a)); the tape 106 exchanges, byte-identical; esp_census unchanged
+(no ESP code changed).  test_pool_syntax_error_fails: a file `a. b c.
+d.` with a pool gives `a`, then gett/2 fails, end_of_input/1 fails; the
+same file without a pool is refused.
+
+Injections, OBSERVED 2026-12-01 (the same file,
+tools/injections/mendels_gett_pool.json, test_pool_syntax_error_fails
+added to its tests):
+
+| injection | failed |
+|---|---|
+| pool_syntax_error_refused (a pooled syntax error refused, as before) | test_pool_syntax_error_fails |
+| pool_syntax_error_at_end (end_of_input/1 true at the error) | test_pool_syntax_error_fails |
+| no_pool_also_fails (no pool: read up to the error too) | test_pool_syntax_error_fails |
+
+(3 of 3 caught, with (a)'s 2: 5 of 5; the tree byte-identical after.)

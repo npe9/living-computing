@@ -94,7 +94,10 @@ versions and failure, putl/2, putl/1, putt/2, close_output/1) and its
 putt/2 text against the held example*.med files (KNOWN-PLAINTEXT, the
 files MENDELS's own save_file/7 wrote); retrieve_item/3 (as_menu.esp) on the extern port window's
 class directly; gett/2 failing on unreadable text while the login files'
-reader (standard_input_file gett/2) still refuses it loudly; the reader
+reader (standard_input_file gett/2 with no pool) still refuses it loudly,
+and fails gett/2 at it with a pool (test_pool_syntax_error_fails, the
+owner's decision 2026-12-01); standard_io_buffer gett/2 with its pool
+(test_gett_pool); the reader
 with an operator pool (test_mdl_held_read: the held example*.mdl read with
 both held pools to the shapes mdl_to_division/3 and set_data/4 take;
 test_reader_operators; test_mdl_no_pool_still_loud).
@@ -785,6 +788,49 @@ class StandIns(unittest.TestCase):
         (t,) = esp_reader.read_terms(K, '[-12,(0,-1),{"a",-3}].')
         self.assertEqual(K.deref(t.args[0]), -12)
         self.assertEqual(simpos_files.unparse(K, t), '[-12,(0,-1),{"a",-3}]')
+
+    def test_pool_syntax_error_fails(self):
+        # a standard_input_file read with an operator pool FAILS gett/2 at
+        # a term that does not read, after the terms before it (the
+        # owner's decision, 2026-12-01, "Yes to both"; HELD-SOURCE
+        # mdl_check.esp:65-76 ck_gett/4's second clause, its own syntax
+        # message; kl0.py input_terms); end_of_input/1 is not true there;
+        # the same file with no pool asked for is still refused loudly
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def send(o, sel, *args):
+            regs = list(args) + [o]
+            return [[K.deref(x) for x in regs] for _ in m.solve_send(o, sel, regs)]
+        path = '>sys>user>MENDELuser>TEMP>bad.mdl'
+        out = K.ClassRef('simpos##standard_output_file')
+        ((o, _p, _c),) = send(out, 'create', K.Var(), s(path))
+        send(o, 'putl', s('a. b c. d.'))
+        send(o, 'close_output')
+
+        def open_input():
+            c = K.ClassRef('simpos##standard_input_file')
+            ((i, _p, _c),) = send(c, 'create', K.Var(), s(path))
+            return i
+        i = open_input()
+        ((pool, _i),) = send(i, 'get_parsing_operator', K.Var())
+        send(pool, 'add_operator', K.Atom('!'), K.Atom('xf'), 200)
+        m.unread = []
+        ((t, _i),) = send(i, 'gett', K.Var())
+        self.assertEqual(repr(t), 'a')
+        self.assertEqual(send(i, 'gett', K.Var()), [])          # fails at `b c`
+        self.assertEqual([w for w, _e in m.unread], ['standard_input_file'])
+        self.assertEqual(send(i, 'end_of_input'), [])
+        i = open_input()
+        with self.assertRaises(K.Refusal):
+            send(i, 'gett', K.Var())
+            send(i, 'gett', K.Var())
 
     def test_login_reader_still_loud(self):
         # the login files' reader (standard_input_file gett/2, kl0.py

@@ -84,7 +84,12 @@ Without a pool (the login files, the debugger, a standard_io_buffer
 whose pool was never asked for) nothing changes.  Since 2026-12-01 (the
 owner's decision, "Yes to both") a standard_io_buffer whose pool was
 asked for reads with it too (psi/mendels_simpos.py read_one; HELD-SOURCE
-extern.esp:99-102 adds `!`, `?`, `$`).
+extern.esp:99-102 adds `!`, `?`, `$`).  With a pool, a text that does
+not read gives the terms before the error and the error
+(read_terms(..., upto_error=True)): standard_input_file gett/2 fails
+there (kl0.py input_terms; the owner's decision 2026-12-01, HELD-SOURCE
+mdl_check.esp:65-76 ck_gett/4's second clause); without one it is
+refused loudly as before.
 """
 import re
 
@@ -357,23 +362,37 @@ class OpReader(Reader):
         return Reader.primary(self), 0
 
 
-def read_terms(K, text, pool=None):
-    """POOL: None, or [(Op, Type, Priority), ...] (module doc)"""
-    ops = None if pool is None else op_table(pool)
-    toks, out, i = (tokens(text) if ops is None else tokens_ops(text)), [], 0
+def read_terms(K, text, pool=None, upto_error=False):
+    """POOL: None, or [(Op, Type, Priority), ...] (module doc).
+    UPTO_ERROR (the owner's decision, 2026-12-01, kl0.py input_terms):
+    -> (the terms before the first one that does not read, the error or
+    None) instead of raising ValueError"""
+    try:
+        ops = None if pool is None else op_table(pool)
+        toks = tokens(text) if ops is None else tokens_ops(text)
+    except ValueError as e:
+        if not upto_error:
+            raise
+        return [], str(e)
+    out, i = [], 0
     while i < len(toks):
         j = i
         while j < len(toks) and toks[j][0] != 'end':
             j += 1
-        if j == len(toks):
-            raise ValueError('reader: a clause without its end')
-        r = Reader(K, toks[i:j]) if ops is None else OpReader(K, toks[i:j], ops)
-        t = r.term(1200)
-        if r.i != len(r.t):
-            raise ValueError('reader: trailing %r' % (r.t[r.i:],))
+        try:
+            if j == len(toks):
+                raise ValueError('reader: a clause without its end')
+            r = Reader(K, toks[i:j]) if ops is None else OpReader(K, toks[i:j], ops)
+            t = r.term(1200)
+            if r.i != len(r.t):
+                raise ValueError('reader: trailing %r' % (r.t[r.i:],))
+        except ValueError as e:
+            if not upto_error:
+                raise
+            return out, str(e)
         out.append(t)
         i = j + 1
-    return out
+    return (out, None) if upto_error else out
 
 
 def read_goal(K, text):
