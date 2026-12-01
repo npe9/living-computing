@@ -1893,6 +1893,7 @@ class Standins(unittest.TestCase):
             'simpos##standard_choice_window',       # window M9 (2026-11-26)
             'simpos##standard_editor',
             'simpos##standard_input_file',
+            'simpos##standard_input_text_buffer_accessor',   # MENDELS's EXPAND drive (2026-12-01)
             'simpos##standard_io_buffer',   # MENDELS (2026-11-27)
             'simpos##standard_io_window',
             'simpos##standard_output_file',  # MENDELS writes a file (2026-11-30)

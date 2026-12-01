@@ -78,10 +78,12 @@ is a stop the drives found, kept so that a change that moves it shows
     abort`, compiled since `=\\=` is blt 65: KNOWN-PLAINTEXT paragraph
     bar_v draw_element/8 @38c) and setting.esp:2932-2936
     compute_extmethod_line/5 (`UpF >= MaxMLnsCntF` on two floats, blt 67
-    by value since the same step) to the loud stop EXPAND_STOP: the
-    method editor (med_show.esp:371-373 editor_strings/2, med_pmacs.esp
-    :288-300 reread/1) creates a standard_input_text_buffer_accessor,
-    a SIMPOS class whose body no held source gives (the ranked gap).
+    by value since the same step) and the method editor's reread of its
+    PMACS buffers (med_show.esp:371-373 editor_strings/2, med_pmacs.esp
+    :288-300 reread/1: a standard_input_text_buffer_accessor, the
+    INFERENCE stand-in since the second EXPAND step; the buffers are
+    empty here, so getl/2 fails at once) to EXPAND_STOP: MENDELS waits
+    in piping/2's read with the part expanded (no loud stop).
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -207,8 +209,12 @@ MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # not_less_than on 0, 3" (blt 67 on two floats, setting.esp:2933)
 EXPAND = [('graphic', 1271, 437), ('library', 0), ('popup', 0), ('graphic', 700, 400),
           ('graphic', 700, 400), ('popup', 3)]
-EXPAND_STOP = ('simpos: send simpos##standard_input_text_buffer_accessor:create/3 '
-               '(class class not loaded)')
+# The EXPAND drive (2026-12-01, second step): before, "simpos: send
+# simpos##standard_input_text_buffer_accessor:create/3 (class class not
+# loaded)"; with the INFERENCE stand-in (standin/) the method editor's
+# empty PMACS buffers reread (getl/2 fails at once, close_input/1), expand
+# completes and MENDELS waits in piping/2's read on the expanded part
+EXPAND_STOP = 'waits: mendel##mendel_window < mendel##piping'
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -559,6 +565,54 @@ class StandIns(unittest.TestCase):
             self.assertEqual(labels(), ['pi!'], cid)
             self.assertEqual(len(send('delete_item', K.Atom('pi!'))), 1, cid)     # an atom: no id is it
             self.assertEqual(labels(), ['pi!'], cid)
+
+    def test_text_buffer_accessor(self):
+        # MENDELS's EXPAND drive (2026-12-01): standard_input_text_buffer_
+        # accessor (standin/, INFERENCE, USAGE MENDELS med_pmacs.esp:
+        # 222-300, euod def.esp:851-880, papyrus my_reader.esp.1:21-37)
+        # reads its buffer from the start, a line per getl/2 without its
+        # code 10 (16-bit), the last line the rest of the text, then getl/2
+        # fails; end_of_input/1 true once every code is read; the buffer's
+        # point not moved
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def lines(text):
+            (r,) = K.call_class_method(m, 'simpos##editor_text_buffer', 'new_buffer',
+                                       [s(''), K.Var()])
+            b = K.deref(r[1])
+            if text:
+                self.assertEqual(len(list(m.solve_send(b, 'insert_string', [s(text), b]))), 1)
+            point = m.get_slot(b, 'point')
+            (r,) = K.call_class_method(m, 'simpos##standard_input_text_buffer_accessor',
+                                       'create', [b, K.Var()])
+            acc = K.deref(r[1])
+            out = []
+            while True:
+                regs = [K.Var(), acc]
+                if not list(m.solve_send(acc, 'getl', regs)):
+                    break
+                line = K.deref(regs[0])
+                ends = len(list(m.solve_send(acc, 'end_of_input', [acc])))
+                out.append((line.text, line.type, ends))
+                self.assertLess(len(out), 10)
+            self.assertEqual(len(list(m.solve_send(acc, 'end_of_input', [acc]))), 1)
+            self.assertEqual(len(list(m.solve_send(acc, 'close_input', [acc]))), 1)
+            self.assertEqual(m.get_slot(b, 'point'), point)
+            self.assertEqual({w for _t, w, _e in out} | {16}, {16})
+            return [(t, e) for t, _w, e in out]
+
+        lf = '<000a>'           # code 10, the line end (key#lf)
+        self.assertEqual(lines(''), [])
+        self.assertEqual(lines('ab' + lf + 'cd'), [('ab', 0), ('cd', 1)])
+        self.assertEqual(lines('ab' + lf + 'cd' + lf), [('ab', 0), ('cd', 1)])
+        self.assertEqual(lines(lf + lf + 'x'), [('', 0), ('', 0), ('x', 1)])
 
     def test_window_activity_and_offsets(self):
         # MENDELS's census-30 gaps (2026-12-01): get_activity/2 is 0 before

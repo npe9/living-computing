@@ -1,0 +1,99 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `standard_input_text_buffer_accessor`, compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: no body of it is printed or held
+% (Pmacs is lost, docs/simpos/subsystems/window.md §0.3; the librarian's
+% held templates have none).  MENDELS's EXPAND drive (2026-12-01).
+% LABEL: INFERENCE (selectors and argument order USAGE; bodies OURS over
+% the editor_text_buffer stand-in's held selectors).
+%
+% USAGE (held source), every create/3 with the BUFFER FIRST, the accessor
+% out:
+%   - MENDELS med_pmacs.esp:288-300 reread/1: `:create(
+%     #standard_input_text_buffer_accessor, TextBuff, InAcces)` on the
+%     pmacs_window's current_buffer/2 (med_pmacs.esp:134), then getb/2
+%     (:222-239) `:getl(InAcces, String2)` until it fails, when the third
+%     clause sends `:close_input(InAcces)`; line_string/3 (:241-249) sends
+%     `:end_of_input(InAcces)` after every getl/2 that succeeds;
+%   - euod DEF/def.esp:851 print_buffer/3: the accessor on an editor's
+%     current_buffer/2 goes in the same slot (`Obj!file`) as the
+%     standard_input_file of print_file/2 (:791-793, :844), and
+%     get_print_lines1/3 (:874-880) reads it with `:getl(File, Line)`
+%     until that fails (its second clause), then `string(Line, Length,
+%     16)` on each line and write_lines/2 then write_line(W, "") (the line
+%     printed without its newline);
+%   - papyrus demo/EDITOR/my_reader.esp.1:21-37 read_buffer/2: create/3
+%     on current_buffer/2, set_parsing_operator/2, gett/2 until it fails,
+%     close_input/1.
+% So the accessor reads a text buffer as standard_input_file reads a file
+% (euod uses the two interchangeably), the whole buffer (MENDELS rereads
+% it, euod prints it, papyrus reads every term).
+%
+% Model (OURS, the precedent psi/simpos_files.py input_getl, the file's
+% getl/2):
+%   - the accessor keeps its buffer and a position, 0 at create/3 (the
+%     buffer's start: INFERENCE from the readers above); the buffer's own
+%     point is not moved;
+%   - getl/2 gives the codes from the position up to the next code 10
+%     (key#lf: editor_text_buffer.esp's search/5 for 10, held
+%     pimos_window_editor getl_from_buffer/3), without it, as a new
+%     16-bit string (see_position/4; euod's `string(Line, _, 16)`), and
+%     moves past the 10; the last line, with no 10 after it, is the rest
+%     of the text; at the end getl/2 FAILS (the two held loops end on
+%     that).  INFERENCE: MENDELS line_string/3's first clause strips a
+%     trailing 10 from the line read at the end of input, which says
+%     SIMPOS's getl/2 could give one there; this one never does (a text
+%     ending in 10 gives no empty last line), so that clause never
+%     applies;
+%   - end_of_input/1 is true when the position is at the buffer's end
+%     (end_of_buffer/2);
+%   - close_input/1 releases nothing (OURS, as standard_input_file's).
+% Not stood in: gett/2 and set_parsing_operator/2 (papyrus only; a send
+% of either is refused loudly, as for any method a stand-in lacks).
+
+class standard_input_text_buffer_accessor has
+
+% :create(#standard_input_text_buffer_accessor, Buffer, ^In) -- USAGE
+% above (the buffer first); the position at the buffer's start.
+% INTERPOLATED (selector and order USAGE, see the head).
+% LABEL: INFERENCE (the form USAGE; the body OURS)
+:create(Class, Buffer, In) :-
+        :new(Class, In),
+        In!buffer := Buffer,
+        In!position := 0;
+
+instance
+
+attribute buffer := 0, position := 0;
+
+% :getl(In, ^Line) -- the next line without its 10; fails at the end.
+% INTERPOLATED (selector USAGE, med_pmacs.esp:226, euod def.esp:876).
+% LABEL: INFERENCE (see the head)
+:getl(In, Line) :-
+        B = In!buffer,
+        P = In!position,
+        :end_of_buffer(B, E),
+        P < E,
+        line(In, B, P, E, Line);
+
+% :end_of_input(In) -- every code read.
+% INTERPOLATED (selector USAGE, med_pmacs.esp:243).
+% LABEL: INFERENCE (MENDELS line_string/3's use; the body OURS)
+:end_of_input(In) :-
+        :end_of_buffer(In!buffer, E),
+        In!position >= E;
+
+% :close_input(In) -- nothing to release (OURS).
+% INTERPOLATED (selector USAGE, med_pmacs.esp:237, my_reader.esp.1:26).
+:close_input(In);
+
+local
+
+line(In, B, P, E, Line) :-
+        :search(B, P, E, 10, Pos), !,
+        :see_position(B, P, Pos - P, Line),
+        In!position := Pos + 1;
+line(In, B, P, E, Line) :-
+        :see_position(B, P, E - P, Line),
+        In!position := E;
+
+end.
