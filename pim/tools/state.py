@@ -36,14 +36,16 @@ PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
-              (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'))  # an item's key in any
+              (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
+              (PU_U3E, '## U3e, eighth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
     ('1da3', '1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided'
      ' (prio probes)'),
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop);'
-     ' decided carry (a >= b) at 2981 only (CND1_WORDS, b_shift_left, discriminated)'),
+     ' decided carry (a >= b) at 2981 and 1e7e only (CND1_WORDS: b_shift_left,'
+     ' new_vector\'s size check; discriminated)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
@@ -59,14 +61,17 @@ PU_OPEN = [
      ' special registers wcs0-2 / mcr taking the PREVIOUS word\'s ALU result (INFERENCE,'
      ' discriminated by cmp_console vs the CSP\'s register_halt): word-scoped to 0f1f-0f33;'
      ' other S9 words raise, other DSTF e still R0e; WCS word assembly OURS'),
-    ('(10 : 42)', 'u3e STOP 165 new_vector 1e7e: parameter cell (10 : 42) named by no held'
-     ' source, never written; put_marked_value\'s other row entry | 4, TDAR column 5'
-     ' (ODPF0_OTHER_ROW, INFERENCE, discriminated); its REFo row 3278 and REFx raise, NOT run'),
+    ('VECTOR_LIMIT', 'u3e (10 : 42) = new_vector\'s size limit (VECTOR_LIMIT: meaning'
+     ' INFERENCE, VPIM; value 800000 OURS), only >= 400 discriminated; JMPF 1 CNDF a condition'
+     ' at 1ef6 / 1ef8 (J1_CNDF_WORDS, INFERENCE, rassy), pass count NOT discriminated; FAIL 165'
+     ' pinned: the firmware\'s vector (header off f3p, {INTo, 10}; body at R1f) vs pimm.py\'s'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
-     ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column NOT discriminated (wait)'),
+     ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column NOT discriminated (wait);'
+     ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
+     ' discriminated), its REFo row 3278 and REFx NOT run'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
