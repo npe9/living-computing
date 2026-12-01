@@ -1545,6 +1545,15 @@ run "PAST T MOVE: MOVE intact, IPL stops in XERR29 (spool IODs 4-6)" ./run_mcp_a
 run "MCP's OWN IOD DECK (p.1): IPL completes and MCP is entered" ./run_mcp_p1deck_test.sh \
     "DATE OF IPL TAPE" "REEL NUMBER OUTPT" \
     "READER IS INPUT SOURCE ON CHANNEL 32"
+# MCP'S IPL WITH THE OPERATOR'S OPTIONS SET (docs/console.md §1.9,
+# 2026-11-30): time and date keys, key 29 and the numerical switches set
+# before IPL (C22-6678-1 printed p.29; MCP printed p.23 lines 30-56),
+# and the operator answering "MAKE YOUR IO STATUS REPORT IF ANY" with
+# key 29 off and ENTER.  The report takes channel 34 unit 3, which the P1
+# deck needs, so MCP stops with its own "IO ASSIGNMENTS CAN NOT BE MADE"
+# (printed p.27 lines 12-13).  INJECTION, OBSERVED: see
+# run_mcp_ipl_options_test.sh's header.
+run "MCP's IPL WITH OPTIONS: THE I/O STATUS REPORT TAKEN, A NEEDED UNIT REFUSED" ./run_mcp_ipl_options_test.sh
 # ROAD ITEM E1: MCP FINISHES ITS BYPASS-MODE START.  CLOCK and BYPASS are
 # accepted, the reader is READ once, and JC4 polls for a job card.  The
 # measured failure sets are in the checker's header.
@@ -2736,6 +2745,53 @@ run "ECC: SINGLE ERRORS CORRECTED, A DOUBLE ERROR SETS MK (R23-9695 p.43)" ./run
     "RCK:1159=0x5A5A5A5AA5A5A5A5" \
     "RCT:1160=0x0F0F0F0FF0F0F0F0" \
     "RDBL:1161=0x41234567C9ABCDEF" "R33:1164=0x5A5A5A5AA5A5A5A5"
+
+# THE 7152 OPERATOR'S CONSOLE (docs/console.md §1, 2026-11-30): WRITE's
+# first three words to the key-lights, the numerical display and the
+# binary lights (Ref. Man. printed p.155-156), the latched/neutral keys
+# (p.151), the composed third input word (p.152, p.156) and CONTROL's
+# lights and gong (p.150-151).  Switch settings are OURS.  INJECTIONS,
+# OBSERVED 2026-11-30 (each reverted by its exact inverse patch, sources
+# checked byte for byte):
+#   WRITE words 1-2 not routed (commitConsole kl/nd kept)
+#     -> r0_keylights, keylights, display (3 TEST(S) FAILED)
+#   word 3 raw (no FF/FE byte composed)  -> r2_composed (1 FAILED)
+#   CONTROL 017/116 lights not set       -> check_on (1 FAILED)
+#   ENTER does not enable, no END/ERASE arm -> passes (not this deck's)
+run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTROL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_write_lights.strap StretchConLightsTb \
+    "CSW=0,0xF0F0F0F0F0F0F0F0" "CSW=1,0x0123456789FFFFFF" "CSW=2,0xDEADBEEFFFFFFFFF" \
+    "CNEUTRAL=0x00000000FFFFFFFF" \
+    "r0_keylights:327=0xF0F0F0F09ABCDEF0" "r1_numswitches:328=0x0123456789FFFFFF" \
+    "r2_composed:329=0xDEADBEEF7F7F7FFE" \
+    "CL:keylights:keylights=0xF0F0F0F09ABCDEF0" "CL:display:display=0x0123456789ABCDEF" \
+    "CL:binlights:binlights=0xCAFEF00D" "CL:reserved_off:reserved=0" "CL:check_on:check=1" \
+    "CL:gong_strokes:gongs=2" "CL:kbd_not_enabled:kbd=0" "CL:wait_off:wait=0" \
+    "CL:enter_off:enter=0" "PC=400"
+# THE CONSOLE KEYBOARD (docs/console.md §1.2, §1.5, 2026-11-30): ENTER
+# enables it, the READ takes it after the three switch words, END closes
+# the word with zero fill and EOP, ERASE with EE and EOP, SIGNAL reads the
+# switches only (Ref. Man. printed pp.150, 153-156, p.109).  The operator
+# (CON=, OURS) acts at the first arrival at each wait loop.  INJECTIONS,
+# OBSERVED 2026-11-30 (reverted as above):
+#   WRITE words 1-2 not routed           -> k0_keylights, keylights (2)
+#   word 3 raw                           -> s2_disabled_fe (1)
+#   CONTROL 017/116 lights not set       -> reserved_on (1)
+#   ENTER does not enable the keyboard   -> k2_enabled_ff, k3_hello70,
+#        k4_30_end_fill, cck_end_eop, x3_abc_erase, ccx_erase_ee_eop (6)
+#   rl_io's END/ERASE completion arm removed -> cck_end_eop (1)
+run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_keyboard.strap StretchConKbdTb \
+    "CNEUTRAL=0xFFFFFFFFFFFFFFFF" \
+    "CON=388,SW,1,0x9876543210FFFFFF" "CON=388,ENTER" "CON=388,TYPE,3b35434349006e606660fe" \
+    "CON=400,ENTER" "CON=400,TYPE,2d2f31f7" \
+    "CON=410,SW,2,0xFFFFFFFFFFFFFFFF" "CON=410,SIGNAL" \
+    "k0_keylights:336=0x1111" "k1_numswitches:337=0x9876543210FFFFFF" "k2_enabled_ff:338=0xFF" \
+    "k3_hello70:339=0x3B35434349006E60" "k4_30_end_fill:340=0x6660FE0000000000" \
+    "k5_untouched:341=0x5151515151515151" "cck_end_eop:328=0x554200000c0000" \
+    "x3_abc_erase:347=0x2D2F31F700000000" "x4_untouched:348=0" "ccx_erase_ee_eop:329=0x57060000100000" \
+    "s2_disabled_fe:354=0xFFFFFFFF7F7F7FFE" "ccs_switches_only:330=0x58c20000000000" \
+    "CL:keylights:keylights=0x4321" "CL:display_off:display=0" "CL:binlights_off:binlights=0" \
+    "CL:wait_off:wait=0" "CL:enter_off:enter=0" "CL:kbd_disabled:kbd=0" "CL:reserved_on:reserved=1" \
+    "PC=422"
 
 # A NEGATIVE EFFECTIVE ADDRESS IS USED BY ITS MAGNITUDE (RefMan printed
 # p.21 PDF 24, p.45 PDF 48; BR "absolute value" p.40 PDF 43), and LVE
@@ -10959,6 +11015,19 @@ run "DISK AND CONSOLE FIXTURES AS BLOCK RAM: ZERO UNTIL WRITTEN, READ HELD ACROS
 #   C0 covers 0-31             -> 8 FAILED (single 33, double 32,33, each
 #                                 word)
 run "ECC: THE STORAGE WORD'S CODE, EVERY SINGLE CORRECTED, EVERY DOUBLE DETECTED (R23-9695 7.5)" "$TESTS_DIR/run_ecc_test.sh"
+# THE 7101 MAINTENANCE CONSOLE (fidelity_plan.md A12, docs/console.md
+# §2, 2026-11-30): bsv/StretchMaintConsole.bsv on a real core, the
+# controls R23-9713 specifies that do not go through the I-box (panel keys
+# and set-up switches p.24, Display/Store and their consecutive forms
+# p.27, Enter Instruction, Start/Stop Clock p.25).  Absolute path, as
+# above.  INJECTIONS, OBSERVED 2026-11-30 (reverted by the exact inverse
+# patch, sources checked byte for byte):
+#   set-up switch 01 down ORs 1010, not 0101
+#     -> setup_down_up_or_0101, setup_down_normal_or_0101 (2 FAILED)
+#   Consecutive Display does not step W
+#     -> consec_display_1y, consec_display_w (2 FAILED)
+#   no clock-stopped interlock -> store_refused_while_running (1 FAILED)
+run "MAINTENANCE CONSOLE: PANEL KEYS, DISPLAY, STORE, START/STOP CLOCK (R23-9713 pp.19-27)" "$TESTS_DIR/run_maint_console_test.sh"
 # -- 1b. StretchDecode's instruction formats swept against the length
 # tag jb_ax3a p.140 states, over all 2^14 half-words (both with the
 # address field zeroed and all ones).  Not a program: it drives

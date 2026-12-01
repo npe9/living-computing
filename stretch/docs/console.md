@@ -110,12 +110,12 @@ not cite each other.
 | Key | What the page says | Model |
 |---|---|---|
 | Power On / Power Off | "These keys are standard." | NOT BUILT: no power model |
-| Signal | "when the unit is ready generates a channel-signal and disables the keyboard ... inoperative when the unit is in the not-ready status." p.149: "A READ operation following depression of the signal key is terminated by the console when the words of switch inputs have been read." | CS only, via `operatorSignal(35)` (generic, any channel); keyboard state not modelled |
+| Signal | "when the unit is ready generates a channel-signal and disables the keyboard ... inoperative when the unit is in the not-ready status." p.149: "A READ operation following depression of the signal key is terminated by the console when the words of switch inputs have been read." BUILT 2026-11-30: `operatorConsoleKey(ConKeySignal)`, CS and keyboard disabled, wait light on (decks/console_keyboard.strap) |
 | Ready | "puts the unit in the ready status ... same function as the start key on standard units, except that it does not automatically generate a channel-signal indication." | NOT BUILT: console is always ready |
 | Not Ready | "the same as the stop key on standard units ... If the console is reading or writing at the time ... the operation is interrupted, but no interrupt indication is sent ... resumed again when the unit returns to the ready status." | NOT BUILT |
-| Enter | "*enables* the keyboard and generates a channel-signal indication. If the keyboard has been enabled, it becomes *active* when the subsequent READ operation has completed reading of the three words from the console switches." "enables the keyboard and generates a channel-signal regardless of any reading or writing currently taking place ... ineffective when the console is in the not-ready status." | CS only (as Signal); keyboard NOT BUILT |
-| End | "when the keyboard is active (the enter light is on) enters the END function code, locks and disables the keyboard, and turns off the enter light. In the single-block mode this causes the operation to be terminated with an end-of-operation indication, while in the multiple-block mode subsequent reading is limited to repeated scanning of the console switches. Depression of the key at any other time disables the keyboard if it previously has been enabled, but does not send the end function code or any other signal." | NOT BUILT |
-| Erase | "when the keyboard is active enters an ERASE function code, terminates the READ operation with an end-exception indication, locks and disables the keyboard, and turns off the enter light. During writing on the console printer, the key immediately terminates the WRITE operation with an end-exception indication. In both cases the end-exception is accompanied by end-of-operation unless the multiple block flag in the control word is on." Inoperative otherwise. | NOT BUILT |
+| Enter | "*enables* the keyboard and generates a channel-signal indication. If the keyboard has been enabled, it becomes *active* when the subsequent READ operation has completed reading of the three words from the console switches." "enables the keyboard and generates a channel-signal regardless of any reading or writing currently taking place ... ineffective when the console is in the not-ready status." BUILT 2026-11-30: `operatorConsoleKey(ConKeyEnter)`, CS, keyboard enabled, active after the READ's three switch words (decks/console_keyboard.strap) |
+| End | "when the keyboard is active (the enter light is on) enters the END function code, locks and disables the keyboard, and turns off the enter light. In the single-block mode this causes the operation to be terminated with an end-of-operation indication, while in the multiple-block mode subsequent reading is limited to repeated scanning of the console switches. Depression of the key at any other time disables the keyboard if it previously has been enabled, but does not send the end function code or any other signal." | BUILT 2026-11-30 for the single-block mode (FE closes the word, zero fill, EOP); the multiple-block mode is NOT BUILT (no control word bit for it in the model) |
+| Erase | "when the keyboard is active enters an ERASE function code, terminates the READ operation with an end-exception indication, locks and disables the keyboard, and turns off the enter light. During writing on the console printer, the key immediately terminates the WRITE operation with an end-exception indication. In both cases the end-exception is accompanied by end-of-operation unless the multiple block flag in the control word is on." Inoperative otherwise. | BUILT 2026-11-30 for READ (F7, EE+EOP, single-block); ERASE during a WRITE is NOT BUILT (the console WRITE is instant in the model) |
 | Ribbon Shift | modifies the character code (three high-order bits, character-dependent; Figure 47, printed p.154) so it prints in the ribbon-shift colour | NOT BUILT: character codes are OURS-typed bytes; the RS table is not transcribed |
 | Initial Program Load, Emergency Power Off | p.149: "mounted at the central console ... not an integral part of every console" | IPL is `StretchCore.iplStart` (Ref. Man. p.126), a bench call |
 
@@ -123,9 +123,9 @@ not cite each other.
 
 | Light | Page | Model |
 |---|---|---|
-| Power On, Ready, Check, Reserved | "These lights are standard." Check and Reserved are set by CONTROL 116 / 016 / 017 (§1.4) | NOT BUILT (CONTROL accepted, no light state) |
-| Enter | "indicates that the keyboard is active. The light goes off when the keyboard becomes inactive." | NOT BUILT |
-| Wait | "goes on when the signal or enter key is depressed and is turned off by completion of the first three words of a READ operation ... An audible click is generated each time the wait light is turned off." p.152: a 34th output jack "parallels the wait light". | NOT BUILT |
+| Power On, Ready, Check, Reserved | "These lights are standard." Check and Reserved are set by CONTROL 116 / 016 / 017 (§1.4) | Check and Reserved BUILT 2026-11-30 (`consoleCheckLight`, `consoleReservedLight`, decks/console_write_lights.strap); Power On and Ready NOT BUILT (always on) |
+| Enter | "indicates that the keyboard is active. The light goes off when the keyboard becomes inactive." | BUILT 2026-11-30 (`consoleEnterLight`) |
+| Wait | "goes on when the signal or enter key is depressed and is turned off by completion of the first three words of a READ operation ... An audible click is generated each time the wait light is turned off." p.152: a 34th output jack "parallels the wait light". | BUILT 2026-11-30 (`consoleWaitLight`); the click and the jack NOT BUILT |
 | Running, Inactive | p.149: the central console "will contain two lights reflecting the status of the system: a RUNNING and an INACTIVE light" | NOT BUILT |
 
 ### 1.4 CONTROL codes (printed p.150-151)
@@ -379,15 +379,41 @@ lacks, not a control.
 
 (Updated as each milestone lands; see the git log for the commits.)
 
-**Operator's console.** The pieces the pages specify and the model lacks,
-in the order they are being built: the composed word 3 (pot zero bits, the
-FE/FF byte); keyboard enabled by ENTER, disabled by SIGNAL/END; the
-keyboard READ after the three switch words (END/ERASE termination, the
-p.109 zero fill); the wait and enter lights; WRITE words 1-3 to the
-key-lights, the numerical display and the binary lights, turned off at the
-start of each WRITE; the latched/neutral key-lights; reserved/check lights
-and the gong stroke count; a bench for MCP's I/O status-report loop with
-nonzero IPL options.
+**Operator's console, BUILT 2026-11-30** (`bsv/StretchIO.bsv`'s console
+state, its single writer `commitConsole`; `rl_io`'s DevConsole arm in
+`bsv/StretchCore.bsv`):
+- the composed word 3: the potentiometers' leading zero bits and the
+  FF/FE keyboard byte (p.152, p.156);
+- the latched/neutral key-lights: a neutral key's light is what WRITE
+  last set (p.151), set per key by the bench (`CNEUTRAL=`);
+- ENTER enables the keyboard and gives CS; SIGNAL gives CS and disables
+  it; the keyboard is active after the next READ's three switch words;
+- the keyboard READ after the switch words, one typed code per clock
+  (the 10 characters/second of p.154 is NOT modelled); END closes the
+  word with zero fill (p.109) and EOP, ERASE with EE+EOP, single-block;
+- the wait and enter lights;
+- WRITE words 1-3 to the key-lights, the numerical display and the
+  binary lights, all turned off at the start of each WRITE (p.155);
+  words 4 on still go to the paper record, which keeps every word
+  received, display words included, so the indexed MCP console checks
+  do not move;
+- CONTROL 016/017/116/177: the reserved and check lights, a gong-stroke
+  count.
+Decks: `decks/console_write_lights.strap` and
+`decks/console_keyboard.strap`. Operator actions are bench inputs
+(`CON=`, `CSW=`), labelled OURS.
+
+**MCP's IPL with options set** (§1.9): `tests/run_mcp_ipl_options_test.sh`
+(the `McpIplOptionsTb` branch of `tests/gen_mcp_boot_tb.py`) runs the P1
+deck's machine with the time and date keys, key 29 and nonzero numerical
+switches set before IPL, and answers "MAKE YOUR IO STATUS REPORT IF ANY"
+by unlatching key 29 and pressing ENTER.
+
+**The MCP boot bench's word-2 marker.** `gen_mcp_boot_tb.py` sets
+numerical switch word 1 to 0x5A5A..., which has 1010 digits no switch
+can make (a column reads 0-9 or 1111). It is kept: that path of MCP
+does not read it, and it marks the word in the dump. Its word 3 check
+is now the composed 0xA5A5A5A5252525FE.
 
 **Not to be built without a decision: END on WRITE (§1.6).** It is
 specified (p.155) and MCP's error message depends on it to stop printing,
@@ -395,13 +421,30 @@ but it changes the word count of at least the PAST T MOVE run's console
 WRITE, so it would move that run's `HALTREPORT_ALL` memreads (and possibly
 cycles) -- a timing change, which this task was asked not to make.
 
-**Maintenance console.** The controls that do not reach into the I-box or
-the look-ahead -- panel keys with the set-up switches, address keys,
-maintenance mode, display/consecutive display and store/consecutive store
-of external storage through the storage interface with the clock stopped,
-start/stop clock -- are buildable as a separate module. Program Halt,
-Single Operation, the 1/2/3 pulse keys, Multi-Op, Repeat Instruction,
-Enter Instruction's execution, the disable-look-ahead switches and the
-index-storage test all act on the look-ahead loading, the instruction unit
-or index storage, which another milestone (A8) is restructuring at the
-time of writing; the hook each needs is recorded in `fidelity_plan.md` A12.
+**Operator's console, NOT BUILT:** Ready/Not Ready (the console is always
+ready), the multiple-block mode (no control word bit for it), ERASE
+during a WRITE, the 10 characters/second keyboard and printer timing,
+ribbon shift, the click, the pluggable hub entries and exits beyond the
+bits they share with the switches and lights.
+
+**Maintenance console, BUILT 2026-11-30** as `bsv/StretchMaintConsole.bsv`,
+a module outside the core driving `core.mem`, `core.start` and
+`core.stop` (R23-9713 p.14 and p.19: the console is switches gated onto
+existing CPU paths). Bench `bsv/StretchMaintConsoleTest.bsv`, run by
+`tests/run_maint_console_test.sh`: panel keys with the set-up switches
+(all nine positions of p.24's table), address keys, Maintenance Mode,
+Display, Consecutive Display, Store, Consecutive Store (external, index
+and internal storage), Enter Instruction (into 1Y only), Start Clock and
+Stop Clock, with W, 1Y, 2Y and X visible. The rule that display and store
+are refused while the clock runs is an INFERENCE.
+
+**Maintenance console, NOT BUILT, with the reason** (also
+`fidelity_plan.md` A12): Program Halt, Single Operation, the 1/2/3 pulse
+keys, Multi-Op, Repeat Instruction, Enter Instruction's execution, the
+disable-look-ahead switches and the index-storage test all act on the
+look-ahead loading, the instruction unit or index storage, which another
+milestone (A8) was restructuring at the time of writing. 1Y's ECC check
+bits are not visible (the storage interface returns the corrected word).
+The error stops and feature inhibits have no check circuits to act on.
+Power, marginal check, the scanner and the format rollers are
+electrical.
