@@ -290,9 +290,10 @@ interface StretchStorage;
 
   method IndexWord readIndex(Bit#(4) j);
   method Action writeIndex(Bit#(4) j, IndexWord v);
-  // All sixteen index words at once: the instruction unit snapshots
-  // them when it guesses a branch and restores them on a wrong guess
-  // (standing for the look-ahead's index-recovery levels, plan §6d).
+  // All sixteen index words at once, as they stand at the start of the
+  // clock: read by the recovery levels' journal (StretchRecovery's
+  // rl_rec_journal) to see which words changed.  (Until A9, 2026-11-30,
+  // the core copied them into a snapshot record per look-ahead slot.)
   method Vector#(16, Word64) snapshotIndex();
   // keep: words NOT restored (a level's own index writes, StretchCore's
   // interruption recovery).  Write-only on purpose: reading the index

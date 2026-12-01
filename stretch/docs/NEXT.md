@@ -244,8 +244,9 @@ STILL OPEN, in order:
    `df_fetch_suppress` 1320 -> 1321 and `int_timing_bracket` 320 -> 321
    (halt clocks, unpinned), with no recovery line; J1b gives them back, J4
    does not.
-6. **LEVEL OCCUPANCY.** The record per slot gives the IX-Rec levels'
-   architectural effect, not their occupancy (docs/spec_lookahead.md's
+6. **LEVEL OCCUPANCY.** The recovery levels (since A9 (a), 2026-11-30,
+   `bsv/StretchRecovery.bsv`; they replaced the record per slot) give the
+   IX-Rec levels' architectural effect, not their occupancy (docs/spec_lookahead.md's
    correction to plan §6d).
 
 ## THE FP BOX'S REMAINING CLASSES -- open, 2026-11-19

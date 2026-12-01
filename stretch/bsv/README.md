@@ -615,8 +615,11 @@ pages put it: StretchCore `rl_int_recover` cancels the younger levels,
 restores the index words and index indicators the I-box changed after the
 level's load and returns the counter to the instruction after it (Perf.
 Char. Vol. 1 printed pp.3-22..3-24, PDF 40-42; Buchholz §15.6, printed
-pp.246-247). It reuses the wrong-way recovery's snapshot, now one record
-per look-ahead slot (`ixRec`, read by both). An I-box store run ahead
+pp.246-247). Since A9 (a) (2026-11-30) both recoveries store back from
+RECOVERY LEVELS (`StretchRecovery.bsv`, `mkRecoveryLevels`): each holds
+the old contents of what changed, and a look-ahead level remembers only
+its position among them (`LevelMark`); the per-slot snapshot record
+(`ixRec`) is gone (fidelity_plan.md §A9). An I-box store run ahead
 (SX, SV, SC, SR, SVA, Z, SIC into core storage) waits in a STORE LEVEL
 since the second milestone the same day: StretchStorage `captureStore`
 keeps the write, the core loads an `LaStore` level, `rl_store_retire`

@@ -2049,6 +2049,76 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
   - the not-taken SIC's empty store level.
 - Exit: the `stored` backstop is reached by a deck, or deleted as
   unreachable. Every recovery deck passes with the records gone.
+- **Part (a) BUILT 2026-11-30 (structure, behaviour-preserving): the
+  records are gone.** `bsv/StretchRecovery.bsv`, `mkRecoveryLevels`
+  (flattened into mkStretchCore, as the A8 stages are). The per-slot
+  snapshot record (`IxRecov` / `ixRec`: all sixteen index words and the
+  indicator word, copied at every level's load) is deleted. What the
+  model holds now:
+  - a sequence of RECOVERY LEVELS (`RecLevel`). Each holds the OLD
+    contents of what changed in one clock: at most two index words
+    (number and old word) and the old index indicators. Nothing else.
+  - per look-ahead slot a `LevelMark`. It holds the level's POSITION in
+    that sequence at its load, plus the three 8-bit counts the record
+    already carried (`adv`, `sto`, `oth`). No index word.
+  - Recovery (`undoAdvance`, both `rl_recover` and `rl_int_recover`)
+    stores back, for each index word and for the index indicators, the
+    old contents held by the OLDEST recovery level after the position.
+    That is where the walk back from the youngest ends (Buchholz §15.6,
+    printed p.246; Perf. Char. Vol. 1 printed p.3-22, p.3-24).
+
+  It is the snapshot's semantics, not yet the pages'. That is what keeps
+  it behaviour-preserving, and part (b) is where it would change:
+  - EVERY writer of the index words and index indicators loads a level,
+    not only the I-box's advance. This includes an E-box level's own
+    write (kept, as before, by `keepX` / `ownInd`). It also includes an
+    OLDER level's write that lands after a younger level's load. The
+    snapshot undid that write, so this does too. Whether the machine
+    does is open; Buchholz has only "for which the instruction unit has
+    previously modified an index word".
+  - The words are read ONE CLOCK LATE. `rl_rec_journal` compares the
+    index file and the index indicators with what it saw the clock
+    before (`seen`, one copy, not per level). It hands that clock's
+    level on a wire (`pend`) to a load or a recovery in the same clock,
+    so positions and old contents are exactly the snapshot's. The rule
+    reads only registers and writes only ConfigRegs and the wire. A
+    first version also read the index words inside the recovery rules
+    (the comparison build below), and StretchSmoke's `RL_setup` then
+    failed to compile (`mem_readWordResp` against `mem_writeWord`): the
+    restricted pair the `restoreIndex` note warns of. The final version
+    does not read them there.
+  - A recovery's own restore is not loaded as a level (`restored` /
+    `undoReq`). Every younger level has been housecleaned by then, and
+    an older position finds its own oldest level before the restore.
+  - NOT the occupancy (docs/NEXT.md "AN INTERRUPTION RAISED BY A
+    LEVEL" item 6): the levels take no look-ahead slot and hold nothing
+    up, and Table A-2's IX-Rec levels are still not allocated. So their
+    number is not bounded by four. The model keeps the last
+    `RecDepth` = 32. A recovery that reaches past them, or across a
+    clock that changed more than two index words (only a restore does
+    that, and it is never loaded), FAILS LOUD (`FAIL StretchCore:
+    recovery needs a recovery level the model no longer keeps`).
+    MEASURED, in the comparison build over the recovery, box-release,
+    guess, DF, timing and MCP-boot sections: the deepest recovery
+    reached back 2 levels.
+  - Verified:
+    - A COMPARISON BUILD kept `ixRec` beside the levels. Every recovery
+      compared the 16 words and the index indicators it would restore
+      both ways, and stopped (`$finish`) on a difference. The 16-section
+      gate (int_recovery_undo / resume / store, fp_box_interrupt_landing
+      / release_interlock / hold_store, div / dec / vfl_box_release,
+      la_guess_target_index, la_guess_ibox_inflight, df_fetch_suppress,
+      int_timing_bracket, negative_effective_address, the MCP boot,
+      smoke) found no difference. INJECTED: the journal drops each
+      clock's first changed word (`a` never set, scratch copy): on
+      int_recovery_undo the comparison stopped at its first recovery
+      ("FAIL A9CHECK mismatch at clock 208"), so it does compare.
+    - Final build: `check_schedule.py` passes. bsc's G0010/G0020
+      warnings for mkStretchCore are the same set as master's, reordered
+      only. The logical execution order differs only among rules with no
+      ordering constraint between them (the new rule sits before
+      `mem_writeWord`). The gate's HALTREPORT lines all match `a8s3.log`.
+    - Full suite: SUITE_RESULT.
 
 ## Phase 5: the rest of the machine
 
