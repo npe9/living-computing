@@ -1484,10 +1484,33 @@ class Machine:
             raise Refusal('simpos', 'standard_input_file: %r holds no text here' % (f,))
         import simpos_fs
         try:
-            terms = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()))
+            terms = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
+                                          self.input_pool(inp))
         except ValueError as e:
             raise Refusal('simpos', 'standard_input_file: %s' % e)
         return terms, self.get_slot(inp, 'position')
+
+    def input_pool(self, inp):
+        """The operators of a standard_input_file's pool, [(Op, Type,
+        Priority), ...] newest first, or None when no pool was asked for
+        (standin/standard_input_file.esp get_parsing_operator/2,
+        operator_pool.esp's [[Op, Type, Priority], ...]).  MENDELS's
+        operator pool (2026-11-30): psi/esp_reader.py reads with them
+        (its module doc; the table HELD-SOURCE mdl_ckutil.esp:230-288,
+        the parse OURS)."""
+        pool = deref(self.get_slot(inp, 'operators'))
+        if not isinstance(pool, Instance):
+            return None
+        out, t = [], deref(self.get_slot(pool, 'operators'))
+        while isinstance(t, Cons):
+            e = deref(t.args[0])
+            t = deref(t.args[1])
+            op, typ, prio = [deref(x) for x in (e.args[0], deref(e.args[1]).args[0],
+                                                deref(deref(e.args[1]).args[1]).args[0])]
+            if not (isinstance(op, Atom) and isinstance(typ, Atom) and isinstance(prio, int)):
+                raise Refusal('simpos', 'standard_input_file: operator pool entry %r' % ((op, typ, prio),))
+            out.append((op.name, typ.name, prio))
+        return out
 
     def input_gett(self):
         """:gett(In, Term) -- the next term, or failure at the end.

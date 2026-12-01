@@ -1,0 +1,117 @@
+! console_keyboard.strap -- THE OPERATOR KEYS A MESSAGE AT THE 7152:
+! ENTER raises a channel signal and enables the keyboard; the next READ
+! takes the three switch words and then what is keyed, until END (end of
+! operation) or ERASE (end exception); SIGNAL raises a channel signal and
+! leaves the keyboard disabled, so the READ ends after the switches.  The
+! program waits on the CS status bit exactly as MCP's I/O status-report
+! loop does (MCP printed p.23 lines 36-44: CCW, BZB on bit 23, REL(SEOP)
+! "CLEAR CS STATUS BIT", RD(SEOP)).  docs/console.md §1.2, §1.5.
+!
+! SOURCES, Reference Manual 22-6530-2 (PDF = printed + 3), read in the ink:
+!   printed p.150 (PDF 153): Signal "generates a channel-signal and disables
+!     the keyboard"; Enter "enables the keyboard and generates a
+!     channel-signal indication.  If the keyboard has been enabled, it
+!     becomes active when the subsequent READ operation has completed
+!     reading of the three words from the console switches"; End "enters
+!     the END function code, locks and disables the keyboard ... In the
+!     single-block mode this causes the operation to be terminated with an
+!     end-of-operation indication"; Erase "enters an ERASE function code,
+!     terminates the READ operation with an end-exception indication ...
+!     accompanied by end-of-operation unless the multiple block flag in the
+!     control word is on"; Wait light "goes on when the signal or enter key
+!     is depressed and is turned off by completion of the first three words
+!     of a READ operation"; Enter light "indicates that the keyboard is
+!     active".
+!   printed p.151 (PDF 154): function codes 1111 1110 End, 1111 0111 Erase.
+!   printed p.154 (PDF 157): "Whenever a character or a keyboard function
+!     key is depressed, the corresponding 8-bit code is sent to the exchange
+!     and from there to core storage"; "Both the end and erase keys generate
+!     a corresponding function code to be sent to the exchange before
+!     terminating the operation"; "The keyboard is disabled by the
+!     termination of the subsequent READ operation".
+!   printed p.156 (PDF 159): the third input word's last byte is all ones
+!     with the keyboard enabled, 1111 1110 disabled.  printed p.109: "on
+!     reading, the missing bytes of the last word are filled with zeros."
+!   printed p.155-156: a WRITE's first three words are the lights; "At the
+!     start of every WRITE operation, all the display positions and lights
+!     are turned off" -- the one-word WRITE CWE leaves the display and the
+!     binary lights out.
+!
+! THE OPERATOR (OURS, bench inputs; tests/run_tests.sh), at the first
+! arrival of the instruction counter at each wait loop:
+!   WAIT1  sets numerical switches 9876543210 and six blank columns,
+!          presses ENTER, types "HELLO 7030" (IQS, strap/charsets.py) and
+!          then END (its code FE in the keyed stream, as the key would
+!          send it once the keyboard is active).
+!   WAIT2  presses ENTER, types "ABC" and ERASE (F7).
+!   WAIT3  sets the binary switches and potentiometers to all ones,
+!          presses SIGNAL.
+!   All 64 key-lights' keys are neutral (CNEUTRAL), so word 1 is the lights.
+!
+! EXPECTED, derived from the pages before the run:
+!   K0..K2  key-lights 1111, the numerical switches as set, and word 3
+!           00000000 00 00 00 FF (the keyboard enabled: FF)
+!   K3      3B35434349006E60  "HELLO 70"
+!   K4      6660FE0000000000  "30", END, zero fill
+!   K5..K7  sentinels untouched (the READ ended on END with count 3 left)
+!   CCK     control word: data address K+5, count 3, EOP
+!   X3      2D2F31F700000000  "ABC", ERASE, zero fill
+!   CCX     data address X+4, count 4, EE, EOP
+!   S2      FFFFFFFF7F7F7FFE  (SIGNAL: keyboard disabled, FE; the pot
+!           bytes' leading zeros)
+!   CCS     data address S+3, count 0, EOP (the flags the switch-only READ
+!           path already wrote before the keyboard was built)
+!   lamps   key-lights 0000000000004321 (CWE's word), display and binary
+!           lights off, wait off, enter off, keyboard not enabled,
+!           reserved on (017).
+!
+! INJECTIONS (OBSERVED, see the commit that added this deck): the
+! failure set of each is recorded in tests/run_tests.sh beside the run.
+
+        SLC, (8)300.0
+START   BD,  $+.32                   ! disabled: CS waits in the control word
+        LVI, $1, 35                  ! the console's channel (value 35<<5)
+        W,   0($1), CWP              ! lights, display, and a one-word prompt
+WAIT1   CCW, 0($1), CC1
+        BZB, CC1+.23, WAIT1          ! until CS: the operator pressed ENTER
+        REL(SEOP), 0($1), 0          ! clear CS (MCP p.23 line 40)
+        RD,  0($1), CWK              ! switches, then the keyboard
+        CCW, 0($1), CCK
+        W,   0($1), CWE              ! one word: display and lights out
+WAIT2   CCW, 0($1), CC2
+        BZB, CC2+.23, WAIT2          ! ENTER again
+        REL(SEOP), 0($1), 0
+        RD,  0($1), CWX              ! this message ends in ERASE
+        CCW, 0($1), CCX
+WAIT3   CCW, 0($1), CC3
+        BZB, CC3+.23, WAIT3          ! SIGNAL this time
+        REL(SEOP), 0($1), 0
+        RD,  0($1), CWS              ! the three switch words only
+        CCW, 0($1), CCS
+        CTL, 0($1), 15               ! 017 reserved light on
+PASS    BEW, $
+        CNOP
+        SLC, (8)500.0
+CWP     CW, PRM, 4, 0
+CWK     CW, K, 8, 0
+CWE     CW, EW, 1, 0
+CWX     CW, X, 8, 0
+CWS     CW, S, 3, 0
+CC1     DD(BU,64), 0
+CC2     DD(BU,64), 0
+CC3     DD(BU,64), 0
+CCK     DD(BU,64), 0
+CCX     DD(BU,64), 0
+CCS     DD(BU,64), 0
+PRM     DD(BU,64), (16)0000000000001111
+        DD(BU,64), (16)0123456789ABCDEF
+        DD(BU,64), (16)AAAA555500000000
+        DD(BU,64), (16)3B35434349000000
+EW      DD(BU,64), (16)0000000000004321
+K       DD(BU,64), 0,0,0,0,0
+        DD(BU,64), (16)5151515151515151
+        DD(BU,64), (16)5252525252525252
+        DD(BU,64), (16)5353535353535353
+X       DD(BU,64), 0,0,0,0,0,0,0,0
+S       DD(BU,64), 0,0,0
+        END, START

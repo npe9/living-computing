@@ -257,6 +257,14 @@ GSET_SHIFT_WORDS.add(0x219c)
 # entry count the clear loop 2095-2098 counts down (lc).  INFERENCE (as
 # 4d3d).  Executed in u3_goals.py's boot; injection 'gset_2093_off'.
 GSET_SHIFT_WORDS.add(0x2093)
+# U3e fourth step (2026-11-30): string's 3ae3 (z := 1 shift_left the
+# descriptor's size code, the element size in bits) and 3ae7 (XR := the
+# word count shift_left YR, the elements per word's log2, before 3ae8's
+# length := XR - the unused count).  INFERENCE (as 4d3d); discriminated
+# by pimm.py's values in u3e_ipl instruction 43 (A3 = {INT, 8}, A2 =
+# {INT, 11}: descriptor {25, 0b000003}).  Injection 'string_shl_off'
+# (both raise again: STOP 43 at 3ae3).
+GSET_SHIFT_WORDS.update({0x3ae3, 0x3ae7})
 # U3 third step (2026-11-27): alf_high (rassy position 7) is formed from the
 # latch as well: the ALU's first input above its second, unsigned (the
 # 'high' of a compare, the result of a - b taken without borrow and not

@@ -766,7 +766,11 @@ column 0 as with the binary keys" — and carry the unavailable
 device: columns 7 and 8 the channel number, 15 and 16 the tape unit
 number. MCP reads them with a *second* `RD(SEOP)` on printed p.23
 line 44, after the operator presses ENTER. Which of words 2 and 3
-they scan into is not stated on p.29 and is not settled here.
+they scan into is not stated on p.29; it is word 2, by the Reference
+Manual (printed p.151, "the second input word"; Fig. 48, p.155) and by
+MCP itself (printed p.23 line 49 reads X LR IN+1.24, the second word).
+Settled 2026-11-30, docs/console.md §1.1; the ENTER-and-READ protocol
+runs on the model in tests/run_mcp_ipl_options_test.sh.
 
 **And the ENTER key is a channel signal**, which is the other half of
 MCP's console protocol:

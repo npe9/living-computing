@@ -80,8 +80,8 @@
   {
    "name": "dollar_not_in_atoms",
    "file": "psi/esp_reader.py",
-   "old": " | (?P<atom>[a-z][A-Za-z0-9_$]*",
-   "new": " | (?P<atom>[a-z][A-Za-z0-9_]*",
+   "old": " | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?)\n | (?P<end>\\.(?=\\s|$))\n | (?P<op>",
+   "new": " | (?P<atom>[a-z][A-Za-z0-9_]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?)\n | (?P<end>\\.(?=\\s|$))\n | (?P<op>",
    "expect": [
     "test_extern",
     "test_in",

@@ -452,3 +452,160 @@ census and StringIdentity, test_esp_census.py):
 (9 of 9 caught; the tree byte-identical after, `git status` clean.)
 
 <!-- end verbatim -->
+
+**MENDELS's operator pool (2026-11-30).** Handoff pim-2026-11-30b item
+2: standard_input_file gett reads with the file's operator pool.
+
+- The pool: kl0.py input_pool hands the reader the entries of the file's
+  pool (standin/operator_pool.esp, newest first) once
+  get_parsing_operator/2 made one; psi/esp_reader.py read_terms(K, text,
+  pool) reads with them (OpReader: prefix fx/fy, infix xfx/xfy/yfx,
+  postfix xf/yf, one name holding several; symbol-character atoms; `-N`
+  after an operand is the infix `-`, INFERENCE; an operator read as an
+  atom has its highest priority, OURS; the parse the standard
+  operator-precedence one with backtracking, OURS).  Without a pool
+  nothing changes (the login files, the debugger, standard_io_buffer).
+- The tables HELD-SOURCE, MENDELS's own: mdl_ckutil.esp:230-288
+  set_mdl_operator/1 (57 operators, `;` both xfy and xf) and
+  mdl_input.esp:49-62 set_op/1 (those, with object/dec/body/junk/meth
+  replaced by fx 1180 / fy 1120: 54).  Seed 75 reaches set_op/1's:
+  phase.esp:67-75 expand_mdl/0 is write_mdl, `:set(#mdl_input)` (read/3:
+  gett/4 on the .mdl), `:expand_mdl(#expand_mdl)`.  (The stop was
+  described above as mdl_check's read; it is mdl_input's, which sends
+  mdl_check's set_mdl_operator/1 first.)
+- The term shapes KNOWN from held source: mdl_ckutil.esp:39-61
+  mdl_to_division/3 (`{object,{dec,Dv,_}}`, `{body,_,{meth,_}}`) under the
+  first pool, mdl_input.esp:121-180 set_data/4 (`object(';'({_,OM,IP,OP},
+  Tail))`, `dec(Dec)`, `';'(fmethods(F),Tail)`, `body(SubObj)`) under the
+  second; the three held example*.mdl and the empty net's .mdl read to
+  them (test_mendels_drive.py test_mdl_held_read, MDL_READ,
+  MDL_INPUT_READ).
+- The default pool stays empty (OURS): no held SIMPOS body gives it and
+  the ESP manual's system-operator table is not on disk here.  INFERENCE
+  that SIMPOS's was not empty: mdl_ckutil.esp:290-294 add_operator/4 falls
+  back to remove_operator then add_operator.
+- Open: standard_io_buffer gett/2 does not consult its pool (extern.esp
+  :99-102 adds `!`, `?`, `$` there; consulting it would move the pinned
+  `gett/2 failed on 'in!'` stops: an owner decision); a syntax error with
+  a pool still refuses loudly (mdl_check.esp ck_gett/4's second clause
+  suggests gett/4 fails there: an owner decision).
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.
+
+Stop now (test_mendels_drive.py MDL_STOP, seed 75 shrunk, 3 actions):
+gett/4 reads the .mdl with set_op/1's pool (test_mdl checks the pool),
+read/3's first clause runs to its end (set_data/4, method_outmethod/2,
+freeze/2: mdl_input's data slot holds the empty net's
+`[[],[],[],[],[],{states,[],[]},[],[],[]]`, test_mdl MDL_INPUT_DATA;
+only that clause sets it), and MENDELS stops at `no method: class
+mendel##expand_mdl:expand_mdl/1 is not in the class`: espc refuses
+expand_mdl/1, which calls sub_obj/9 -> subObj/10 -> mk_pipe_meth/5
+(expand_mdl.esp:291-296, a backquoted `(Name/_)` in a head, `N+1` as an
+argument: "cannot put a void").
+
+Ranked gaps (census, `mendels_drive.py census 1 100 8 --shrink`, after
+the above): one loud stop, expand_mdl/1 refused by espc (1 seed, 75).
+The other 99 as before: piping/2's read (46), system_io in bind (15),
+bind's read (12), e_i_w_controler (8), phase_window (5), mendel_main (3),
+gett/2 failing on OURS names (`in!`, `out?`: 6), one each elsewhere.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_operator_pool.json`; test_mendels_drive.py,
+test_mendels's package and adapter_off):
+
+| injection | failed |
+|---|---|
+| pool_ignored | test_mdl |
+| postfix_dropped | test_mdl_held_read, test_reader_operators |
+| xfy_read_as_yfx | test_mdl, test_mdl_held_read, test_reader_operators |
+| priorities_ignored | test_mdl, test_mdl_held_read, test_reader_operators |
+| oldest_entry_wins | test_reader_operators |
+| minus_digits_always_a_number | test_reader_operators |
+| pool_applied_without_pool | test_mdl_no_pool_still_loud |
+
+(7 of 7 caught; the tree byte-identical after.)
+
+**expand_mdl/1 and unary minus (2026-11-30).** Seed 75 stopped at
+`no method: class mendel##expand_mdl:expand_mdl/1 is not in the class`:
+espc refused mk_pipe_meth/5 (expand_mdl.esp:291-296), so expand_mdl/1,
+sub_obj/9 and subObj/10 were refused with it.  The cause was the
+back-quote, not `N+1`: an arithmetic argument already compiled (TM-388
+p.71's own example: `q((X-2)-(Y-3))` -> subtract, subtract, subtract,
+then q).  espc made `(Name/_) the structure {'`', Name/_} and then tried
+to compute the division, whose operand is void ("cannot put a void").
+
+| # | change | evidence |
+|---|---|---|
+| 1 | `(T) is T with only its top-level macro suppressed: `(Name/_) is the structure '/'(Name, _); T's arguments are expanded as usual (espc.classify, quoted()) | PRINTED: TM-388 §3.7.2 (5) "Suppression of macro expansion", p.71 (PDF p.83, no text layer: page image read): "`(term) Suppresses expansion of only top-level macros in the term. The deeper-level macros are expanded", with `q(`((X-2)-(Y-3)))` -> subtract(X,2,A), subtract(Y,3,B), q(A-B) |
+| 2 | ``(T) suppresses every macro in T; the reader gives `` as two nested back-quotes, read as the one symbol | PRINTED, same page: "``(term) Suppresses expansion of macros in the term and treats the term as is".  The two-nested reading OURS.  KNOWN-PLAINTEXT for ``: kappa2 KP_POOLDSK.ESP:284-285 `Condition = ``(key = Key_string)` (kp_kappa_pool make_condition_from_key/2) is exact against the held cells with it (refused before) |
+| 3 | the back-quote in a with_macro class: MacroBank.expand leaves ``(T) alone and expands `(T) only below T's functor (it refused the predicate before, 'macro rule') | p.71 as above; the bank expansion's top-down order TM-388 §3.7 (espc's already) |
+| 4 | `-X` on a non-constant is blt 47 X R 00 (classify 'neg', Body.negate): R is X's register at X's last use, else PREFER or the lowest free one, with no copy first | PRINTED: TM-388 §3.7.2 (2) "Arithmetic operations" table, p.69 (PDF p.81, page image): object pattern `-X`, generating predicate minus(X, Y), expanded pattern Y, "Reverse sign".  KNOWN-PLAINTEXT: kappa2 ROEDIT.ESP:92-94 (get_substring/4 clause 2) held @97 `47 00 04 00` (Length still live: a fresh register) and @9b `47 00 00 00` (its last use: over itself); espc now emits both and every other cell of that clause but new_string's (`1c 05 04 05` for the held `1c 04 04 05`, espc's S = T form, an older open choice).  The register rule beyond those two cells OURS |
+
+Results.  MENDELS's package refusals 123 -> 92 (`(T) 123 -> 101,
+expand_mdl.esp's chain among them; `` 101 -> 92, the mdl_ckgp/mdl_cksyn
+``((OrNm/or)) heads, 'head term' 3 -> 0; `-X` moves none in MENDELS).
+kappa2, row by row, each change alone against the one before: `(T) and
+`` 15,443 compared, 1,797 exact, 25 rows closer (other -> registers 9,
+-> moves and environment 13, -> clause order 3: pb_make_search_condition
+and_loop/4's $or$s, kappaSDT search_data_table/7's, kappa_update_tool
+goal/5, four pb_kappa_command_manager rows); `-X` 15,452 compared, 1,797
+exact ('arithmetic -X' 7 -> 0: cut_extent/4, delete_table/3, the row the
+recommended-gaps round named, search_before/9 and its four $or$s,
+page_up/5 and its $or$); the bank back-quote 15,555 compared, 1,798 exact
+('macro rule' 40 -> 0, every one a back-quote; make_condition_from_key/2
+refused -> exact; 33 refused rows and 70 $or$s now compared).  No exact
+row lost; paragraph 1,730/282 and utter 718/144 unchanged.  esp_census
+(--write): refused 15,464 -> 13,931 over all rows; 'arithmetic -X' gone
+from every row (cil 849 -> 587, gog_esp 1,107 -> 930, gog_kl1 924 ->
+767, cal_esp 889 -> 443, chal 295 -> 192, examds, seqanal, euod,
+fuzclust, ...).  Pins moved: test_espc test_kappa2 (15,555, 1,798;
+'macro rule' none), test_mendels test_package and test_esp_census
+test_mendels_anchor (92).
+
+Stop now (test_mendels_drive.py MDL_STOP, seed 75 shrunk, 3 actions):
+expand_mdl/1 runs to its end (expand_mdl.esp:22-45: melt, the or/out/
+methods, sub_obj/9, :setting_refresh(#draw_graphics, Graph), its junk
+slot `[end,[]]` and data slot `[[],[],[],[],[],[]]`, MDL_EXPAND_SLOTS),
+phase.esp resume_graph/5 runs, and MENDELS waits in the phase window's
+read: `waits: mendel##phase_window < mendel##bind_window`, no longer a
+loud stop.  Seed 75 with 8 and 16 actions ends there too; with 30, in
+piping/2's read.
+
+Ranked gaps (census, `mendels_drive.py census 1 100 8 --shrink`, after
+the above): no loud stop in 100 seeds.  All 100 wait for input or poll:
+piping/2's read (46), system_io in bind (15), bind's read (12),
+e_i_w_controler (8), phase_window under mendel_main (5), mendel_main (3),
+gett/2 failing on OURS names (`in!` 3, `out?` 3), and one each elsewhere
+(seed 75's phase_window < bind_window among them).  The next loud stop
+needs other drives (longer, or the phase menu's items after expand_mdl).
+
+Not done here: `X = f(A+1)` (an arithmetic macro inside a structure
+unified with a variable) still refuses as 'head term' (seen while
+testing `(f(A+1)); TM-388 p.64 puts its generating predicate before the
+goal).  asm/pu_sysinit.py's mnemonic-table pin (row 47) stays the lead's.
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.
+
+Injections, OBSERVED 2026-11-30 (`tools/inject_run.py
+tools/injections/mendels_expand_mdl.json`; test_espc.py's UnaryMinus,
+BackQuote, MendelsMinus, test_kappa2; test_mendels_drive.py's test_mdl,
+test_seeds, test_garnet; test_mendels's test_package;
+test_esp_census.py's test_mendels_anchor):
+
+| injection | failed |
+|---|---|
+| backquote_kept_as_structure | test_compiled, test_double, test_head, test_kappa2, test_mdl, test_mendels_anchor, test_mendels_expand_mdl, test_mk_pipe_meth, test_package, test_top_level_only |
+| double_backquote_read_as_two | test_compiled, test_double, test_kappa2, test_mendels_anchor, test_mendels_expand_mdl, test_package |
+| double_backquote_shallow | test_compiled, test_double |
+| single_backquote_deep | test_top_level_only |
+| bank_backquote_refused | test_kappa2 |
+| unary_minus_refused | test_compiled, test_kappa2, test_values, test_witness_cells |
+| unary_minus_copies_first | test_witness_cells |
+| unary_minus_never_in_place | setUpClass (UnaryMinus's compile), test_kappa2, test_minus_held |
+
+(8 of 8 caught; the tree byte-identical after.)  Tried, not kept:
+bank_double_backquote_expanded (MacroBank.expand expanding inside ``(T)
+as if it were `(T)) fails nothing: no kappa2 bank rule matches inside a
+held `` term, so no test can catch it on the held source.

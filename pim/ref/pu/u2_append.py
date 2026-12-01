@@ -1019,6 +1019,15 @@ def compare_next_pc(p, m, pc, after, name, r04_0):
         return []           # the last instruction; execute: compare_execute
     r04 = p.r.get(R_PC)
     if r04 is not r04_0 and r04 != r04_0:
+        if END_WORD_R04 is not None and end_word_wrote_r04(p) and not PU.is_stale(r04):
+            # END_WORD_R04 (below): R04 written by the end word is the next
+            # instruction's A-stage R04, its address + 1; the tag is the
+            # source's (R11's REFo at a guard's fail exit, as guard_to_alt)
+            if r04[1] - END_WORD_R04 != m.load + want:
+                return ['R04 (pc, written by the end word): firmware %s - %d, pimm.py next'
+                        ' instruction {COD, %x}' % (check_pu.fmt(r04), END_WORD_R04,
+                                                    m.load + want)]
+            return []
         if PU.is_stale(r04) or r04 != (COD, m.load + want):
             return ['R04 (pc): firmware %s, pimm.py next instruction {COD, %x}'
                     % (r04 if PU.is_stale(r04) else check_pu.fmt(r04), m.load + want)]
@@ -1027,6 +1036,38 @@ def compare_next_pc(p, m, pc, after, name, r04_0):
         return ['no branch: firmware falls through to %d, pimm.py next instruction %d'
                 % (pc + 1, want)]
     return []
+
+
+# U3e fifth step (2026-11-30; ref/pu/readme/u3e.md "U3e, fifth step"):
+# END_WORD_R04.  An R04 written by the instruction's END word itself (the
+# word whose flow is end) holds the next instruction's address + 1, i.e.
+# already the value the A stage gives R04 while that instruction is in E
+# (A_STAGE_R04, pc + 1); an R04 written by an earlier word is the next
+# instruction's address (execute 4cc2 -> 4cc3, the switch label 2461 ->
+# 241d, the noting exit 3a33 -> 3a40, all run and matched).  INFERENCE,
+# HELD static support (image 2, asm/mekbn.py --rtl): of the 54 end words
+# that write R04, the two-cell instructions' exits add 2 to the A-stage
+# R04 (pc + 1): set_constant 3181, put_constant 31cc, get_constant 3861 /
+# 3865 / 386a / 386e, wait_constant 39c3 / 39c6, the floating-point
+# routines (36d0 .. 37eb), where pimm.py's next instruction is pc + 2
+# (i_put_constant, i_set_constant, i_get_constant, i_wait_constant), so
+# R04 = pc + 3 = next + 1; `code` (two cells too) adds 1 at 3acb, NOT an
+# end word, and lands on pc + 2 itself.  The guards' fail exits (3967,
+# 3983, 3987, 398b, 39a7, 39ce, 391a, 3ada, ...: XR := R11, then R04 :=
+# XR + 1 in the end word, EM2 1) so land on R11, try_me_else's label,
+# the alternative pimm.py goes to; read as "skip the alternative's first
+# word" they would leave R11 at the same label and loop on a second
+# failure.  The mechanism (why the end word's write is pc-relative) is
+# not printed in the sources read.  No pinned run before this step runs
+# an end word that writes R04 (checked on the -v traces).  Injections
+# (u3e_ipl.py): 'end_word_r04_off' (None: the old compare), 'end_word_r04_2'.
+END_WORD_R04 = 1
+
+
+def end_word_wrote_r04(p):
+    """True when the instruction's last microword (flow end) wrote R04."""
+    c = p.cycles[-1] if p.cycles else None
+    return bool(c) and c['next'] is None and any(n == ('R', R_PC) for n, _ in c['reg_writes'])
 
 
 def run(verbose=False):

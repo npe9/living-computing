@@ -112,6 +112,15 @@ FORMS = {
     # the tag-test entries (entries with a tag immediate): the S stage
     # below.  (form, the operand register's field)
     'switch_on_non_list': ('s_tag', 'x'),
+    # U3e fourth step (2026-11-30): switch_on_non_atom x, label (entry
+    # 32e2; nano-code ACF 5, DFF 2, ODPF 6, OS1F 4, ODSF 2, TDPF 0, tag
+    # immediate ATOMo), switch_on_non_list's nano-code but for the
+    # immediate: the same S-stage tag test on x.  OURS (pimm.py's
+    # i_switch_on_non_atom reads r[x]), with support: its rows interleave
+    # switch_on_non_integer's (32e0 / 32e2, two words apart, sixth
+    # session's S_OTHER_ROW), rows 4-7 compute the label as
+    # switch_on_non_list's 3310-331c.  Injection 'sona_form_off'.
+    'switch_on_non_atom': ('s_tag', 'x'),
     'get_atom': ('s_tag', 'op'),
     # U2 (2026-11-27, third session): get_bound_value x, y (entry 3880,
     # ODPF 4, tag immediate UNDF, like get_atom): the S-stage test on
@@ -126,6 +135,32 @@ FORMS = {
     # immediate ATOMo): the S-stage test on x, pimm.py's i_wait_nil
     # (g_word(x)).  OURS (the operand field, pimm.py's reading).
     'wait_nil': ('s_tag', 'x'),
+    # U3e fourth step (2026-11-30): wait x (entry 38c0; nano-code ACF 5,
+    # DFF 2, ODPF 6, OS1F 4, ODSF 2, TDPF 1, tag immediate INTo): wait_nil's
+    # nano-code but for the immediate, the same S-stage tag test on x.
+    # OURS (pimm.py's i_wait reads g_word(x)), with support: its rows
+    # interleave wait_value's (38c0 / 38c2, two words apart).  Injection
+    # 'wait_form_off'.
+    'wait': ('s_tag', 'x'),
+    # U3e fourth step (2026-11-30): wait_integer x, c16 (entry 39a0;
+    # nano-code ACF 5, DFF 2, ODPF 4, OS1F 1, ODSF 0, TDPF 1, tag
+    # immediate INTo): wait_atom's nano-code (3960) but EMO1 9 and the
+    # immediate, and 39a0-39a3 are 3960-3963 word for word except the
+    # operand field read (opd9, x, where wait_atom's opd8 is the register
+    # in the opcode): the S-stage test on x, MDR2 := c16 (S_CONST).  OURS
+    # (pimm.py's i_wait_integer).  Injection 'wait_integer_form_off'.
+    'wait_integer': ('s_tag', 'x'),
+    # U3e fourth step (2026-11-30): string x, y, z (entry 3ad7; nano-code
+    # DFF 3, ODPF 2, OS1F 4, ODSF 0, EMO2 0e STRGo; no tag immediate):
+    # MDR1 := A[x] ('x').  OURS (pimm.py's i_string reads g_word(x)), with
+    # support: 3ad7 makes MAR1 := MDR1 and 3ad8 reads [MAR1], the string's
+    # descriptor word, as pimm.py's string() does.  Whether the S stage
+    # dereferences x first (DFF 3, the thesis's "dereference rooted in
+    # memory", printed p.128) is NOT discriminated: the run's operand is
+    # held directly ({STRGx, ..} in A0).  ODPF 2's start: the entry as it
+    # is (3ad7; b_string sits at 3adb, so no row is added).  Injection
+    # 'string_form_off'.
+    'string': ('x', None),
     # U3d (2026-11-28): wait_atom a (entry 3960, ODPF 6, tag immediate
     # ATOMo; the opcode byte 80 | register, the low 24 bits the atom, as
     # get_atom's c0 | register): the S-stage test on the register the
@@ -238,13 +273,42 @@ FORMS = {
     # NANO_ODPF1; support: 4c0d reads [MAR1++] (the descriptor's cache
     # field, {INT, 0}, as pimm.py's external() requires) and keeps MAR1 in
     # W15, and 4c31 reads the module field at label + 1.  What the S stage
-    # puts in MDR2 (4c0e: R15 := MDR2 - 1) is not decided: STALE.
+    # puts in MDR2 (4c0e: R15 := MDR2 - 1): R(10 | EMO1) = R15, crr, since
+    # the U3e fourth step (LABEL_ODSF_MDR2_EMO1, below).
     # Injection 'ege_label_mar2' (MAR2 for ODSF 1: STALE MAR1).
     'enqueue_goal_external': ('label_odsf', None),
+    # U3e fourth step (2026-11-30): execute_external label (entry 4cdc;
+    # nano-code DFF 0, ODPF 0, OS1F 2, ODSF 3, EMO1 5): the same operand
+    # type as enqueue_goal_external (assembler/klb_opr.kl1 p(c8_c16_ext);
+    # pimm.py's external()), the label's address in MAR1 ('label_odsf',
+    # LABEL_ODSF_MAR[3]).  INFERENCE, with support: 4cdc is 4c0d's word
+    # without the YR load (reads [MAR1++], the cache field, keeps MAR1 in
+    # W15, calls the same lookup 4c2f), so the label must be in MAR1 as
+    # there.  MDR2 is left STALE: 4cdd loads it from R15 before anything
+    # reads it.  Injections 'eex_form_off', 'eex_label_mar2'.
+    'execute_external': ('label_odsf', None),
 }
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
 LABEL_CELL_MAR1 = True      # injection 'psc_mar1_off' (u3e_ipl.py)
-LABEL_ODSF_MAR = {1: 'MAR1'}  # 'label_odsf' (U3e); injection 'ege_label_mar2' (u3e_ipl.py)
+# 'label_odsf' (U3e): ODSF 1 (enqueue_goal_external) and 3 (execute_external)
+# the label in MAR1; injections 'ege_label_mar2', 'eex_label_mar2' (u3e_ipl.py)
+LABEL_ODSF_MAR = {1: 'MAR1', 3: 'MAR1'}
+# U3e fourth step (2026-11-30): for enqueue_goal_external (ODSF 1) the S
+# stage also loads R(10 | EMO1) into MDR2: EMO1 5, R15, rassy's crr, so
+# 4c0e's R15 := MDR2 - 1 is crr - 1, one count per goal enqueued, as
+# enqueue_goal's held 4c01-4c02 (R15 read directly) do.  INFERENCE, as
+# EXECUTE_MDR1_EMO1 for execute (the same EMO1 5, OS1F 2); PRINTED
+# support for the mechanism only: the thesis (PSI-III, printed p.128,
+# sec. 3.3.3.4, page image read) lists among the S stage's set-up
+# sources (4) the control / scratch-pad register file WR, "not operands
+# as such, but set up to use the pipeline's parallelism", e.g.
+# deallocate's E and B for an immediate comparison in E.  Which WR entry
+# (EMO1) is not printed.  Read since this step: execute_external's 4cdd
+# (MDR2 := R15) and 4ce0-4ce1 test crr, and a STALE R15 stops there.
+# The value is NOT discriminated: under the held quota (crr near 2^24)
+# any known value takes the same fast path.  Injection 'ege_mdr2_stale'
+# (() : STALE, the third step's reading).
+LABEL_ODSF_MDR2_EMO1 = (1,)
 ENQ_HEAD = {2: 'MAR2'}
 LABEL_ODSF = {2: 'MDR2'}    # 'label_mdr2': ODSF -> register (an injection changes it)
 # execute's MDR1 after the S stage: STALE (OURS; U2 eighth session, in
@@ -299,6 +363,13 @@ S_TDAR_ODPF3 = True
 # in MDR2 by the S stage with no tag (the routine stamps it: 3800 ATOMo,
 # 3804 ATOMx).  OURS: that the S stage leaves the constant in MDR2.
 S_CONST = {'get_atom': 'a24', 'get_bound_value': 'y', 'wait_atom': 'a24'}
+# U3e fourth step (2026-11-30): wait_integer's constant, the signed c16
+# (pimm.py's i_wait_integer: g_int(x) == sx16(c16)), in MDR2 with no tag,
+# as wait_atom's a24 (OURS, the same reading); 39a0 forms MDR1 - MDR2 (the
+# operand against it) and 39a1's CNDF 7 EM1 0 (alf_zero) decides 3985's
+# end.  Injection 'wait_integer_const_own' (no S_CONST: MDR2 left as the
+# last instruction had it): NOT discriminated (8 against 16 fails either way).
+S_CONST['wait_integer'] = 'c16'
 
 # The S stage's tag mechanisms (Nakashima's thesis pp.134-137, DOCUMENTED:
 # (1) the tag of an operand compared with the entry's tag immediate into
@@ -383,7 +454,9 @@ S_ENTRY = 0             # the injections: 's_imm_plus1' 1; 's_imm_row' 'row'
 #   row 0 the constants (2420 starts the switch on them), 2 the
 #   structures, 4 UNDF, 6 the hooks, 8 EXREF, 10 MGHOK/EXMRF (all four
 #   jump to 24b1, the suspension path), 12 REF and the rest.  TDPF 1
-#   (column 6) is not met.  Executed at 2447 (nil, ATOMo: column 7
+#   (column 6): met at u3e_ipl's wait (38d4, STRGx: column 6 lands on
+#   38ef, column 7 on 38e3, both x := MDR1 and end: NOT discriminated,
+#   'ipl_tdar_tdpf1_col7'; wait_atom's 3979 too, below).  Executed at 2447 (nil, ATOMo: column 7
 #   byte 0, row 2440).  Injections 'tdar_col_tdpf' (column = TDPF),
 #   'tdar_col6' (column 6: nil is 0 there too; the side case on VECT0o
 #   tells them apart).
@@ -435,6 +508,23 @@ S_MAR1_DIRECT_STALE = True
 #   MDR2 the operand as it was (S_MDR2_OWN).  Injections 'chain_row_srp'
 #   (code from SRP true), 'chain_row_off' (raises again).
 S_CHAIN_ROW = True
+#   S_DIRECT_MRB_ROW (U3e fourth step, 2026-11-30; INFERENCE): S_CHAIN_ROW's
+#   code for the chain of no pointers, an operand of another tag held
+#   directly with its MRB ON (u3e_ipl instruction 39, switch_on_non_list
+#   on {STRGx, ..} in A0): SRP false (Fig. 3-23's "every MRB in the
+#   chain is off", the word reached counted, as chain_reports counts it
+#   and as the figure's "list o held directly" gives SRP yes for MRB
+#   off), COL false (no pointers, S_REPORTS_DIRECT): row 4 | 1.  With the
+#   MRB off the same code gives row 4, S_OTHER_ROW, as executed.  Run
+#   at instructions 39-41 (switch_on_non_list, switch_on_non_atom, wait,
+#   each on a {STRGx, ..}).  NOT discriminated: rows 4 and 5 of the two
+#   switches (3310 / 3314, 32f2 / 32f6) both compute the label and jump to
+#   2447 (row 4 adds a CNDF 9 test of MDR2, not used on that path); wait's
+#   row 4 (38d0: x := MDR1, end at 38fe) and row 5 (38d4, a case branch on
+#   TDAR to 38ef: x := MDR1, end) are different words with the same
+#   effect here.  Injections 'direct_mrb_row_off' (None: the old raise,
+#   STOP 39), 'direct_mrb_row4' (PASS, as said).
+S_DIRECT_MRB_ROW = 1
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -617,7 +707,11 @@ def setup(pu, name):
             raise SStageUnknown('label set-up for %s with ODSF %d: not run here'
                                 % (name, nc['ODSF']))
         pu.wr[reg] = (0, (pu.pc + 2 + sx16(v)) & 0xffffffff)
-        pu.wr[mekbn.MDR2] = _pu.STALE   # what the S stage leaves there: not decided
+        if LABEL_ODSF_MDR2_EMO1 and nc['ODSF'] in LABEL_ODSF_MDR2_EMO1:
+            # U3e fourth step: R(10 | EMO1) into MDR2 (LABEL_ODSF_MDR2_EMO1, above)
+            pu.wr[mekbn.MDR2] = pu.r.get(0x10 | nc['EMO1'], _pu.STALE)
+        else:
+            pu.wr[mekbn.MDR2] = _pu.STALE   # what the S stage leaves there: not decided
         return start
     if mdr == 'label_cell':
         a = (pu.pc + 2 + sx16(v)) & 0xffffffff
@@ -666,6 +760,8 @@ def setup(pu, name):
             src = S_CONST[base(name)]
             if src == 'a24':
                 pu.wr[mekbn.MDR2] = (0, v & 0xffffff)
+            elif src == 'c16':
+                pu.wr[mekbn.MDR2] = (0, sx16(v) & 0xffffffff)
             else:
                 pu.wr[mekbn.MDR2] = pu.an[pu.ir_field(src)]
         odpf6 = nc['ODPF'] == 6
@@ -693,6 +789,12 @@ def setup(pu, name):
             if S_OTHER_ROW is None:
                 return start
             return start | S_OTHER_ROW << 2
+        if odpf6 and data[0] & ~1 != imm & ~1 and last is None and S_DIRECT_MRB_ROW is not None:
+            # S_DIRECT_MRB_ROW (U3e fourth step, above): another tag, held
+            # directly, MRB on: SRP false, COL false, row 4 | 1
+            pu.flags.update(MRP=False, COL=False)
+            pu.cond, pu.cond_cycle = own[0] == imm, 'S'
+            return start | (4 | S_DIRECT_MRB_ROW) << 2
         if (odpf6 or nc['ODPF'] == 4 and S_CHAIN_ODPF4) and S_CHAIN_ROW \
                 and data[0] & ~1 != imm & ~1 and last is not None:
             # S_CHAIN_ROW (U3 third step, above): through pointers

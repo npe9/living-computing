@@ -39,6 +39,7 @@ import lockstep_cons as cons  # noqa: E402
 import u3_goals as U3  # noqa: E402
 import setup as SU  # noqa: E402
 import pu as PU  # noqa: E402
+import check_pu  # noqa: E402
 
 PIMM_INSTRUCTIONS = 1173      # pimm.py's run to the first open request (observed)
 PIMM_WAITING = 8
@@ -58,19 +59,52 @@ PIMM_WAITING = 8
 # dereferenced module (4c33, e0002754), and its goal record is taken
 # from R10's list (e000c830 ..; 4c0f-4c2e) where pimm.py allocates
 # e000821a-e000821e on the heap: neither is declared yet.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=32, words=130, stop=None)
-IPL_FAIL = (32, 10154, 'enqueue_goal_external', [
-    'heap e0002753: firmware wrote 3b:e00025ba, pimm.py no write',
-    'heap e0002754: firmware wrote 27:e0002599, pimm.py no write',
-    'heap e000c830: firmware wrote 3c:00000001, pimm.py no write',
-    'heap e000c83c: firmware wrote 26:e00025ba, pimm.py no write',
-    'heap e000c83e: firmware wrote 39:e000c7f0, pimm.py no write',
-    'heap e000c83f: firmware wrote 0a:e000c820, pimm.py no write',
-    'heap e000821a: firmware None, pimm.py 00:e0008215',
-    'heap e000821b: firmware None, pimm.py 00:00000000',
-    'heap e000821c: firmware None, pimm.py 00:e00025ba',
-    'heap e000821d: firmware None, pimm.py 00:00000001',
-    'heap e000821e: firmware None, pimm.py 06:e0008206'])
+#
+# Third step (2026-11-30): instruction 32 compared as enqueue_goal is
+# (u3_goals.cmp_enqueue_external): the record is R10's (pimm.py's heap
+# record mapped to it, the U3 declaration), cells 13 / 14 R12 / R13, and
+# the descriptor's cache field ({DREF, code}, 4c3a; TM-662 p. 2) and
+# module field (the dereferenced {MOD, ..}, 4c33; held words only)
+# declared, each checked against pimm.py's lookup.  It matches, so does
+# 33 (set_value); the run stops in 34, execute_external, which has no
+# set-up form yet (setup.FORMS).  R15 (crr) is STALE after 32: 4c0e's
+# R15 := MDR2 - 1 reads the S stage's MDR2, not decided (nothing reads
+# R15 before the stop).
+#
+# Fourth step (2026-11-30; ref/pu/readme/u3e.md "U3e, fourth step"):
+# execute_external's set-up form (the label in MAR1, as 32's) and its
+# compare (u3_goals.cmp_execute_external: the descriptor's two writes
+# declared as 32's, the next pc); R15 (crr) after 32 decided as crr - 1
+# (setup.LABEL_ODSF_MDR2_EMO1, INFERENCE: 34's 4cdd-4ce1 read and test
+# it); switch_on_non_list / switch_on_non_atom / wait on {STRGx, ..} held
+# directly (setup.S_DIRECT_MRB_ROW, row 5, INFERENCE); set-up forms for
+# switch_on_non_atom, wait, string, wait_integer (OURS); shift_left at
+# string's 3ae3 / 3ae7 (pimm.py's values).  44 matched, 222 held words;
+# instruction 44, wait_integer 3, 16 on A3 = {INT, 8}, FAILs, pinned
+# (IPL_FAIL): both fail the guard, but the firmware's fail exit 3986-
+# 3987 makes R04 := R11 + 1 ({REFo, e00044b3}, rassy's ALU constant EM2
+# 1), the cell after the alternative's try_me_else, where pimm.py goes
+# to the alternative itself (e00044b2, that try_me_else).  Not decided:
+# the noting exit (3a33) makes R04 := R11 exactly.
+#
+# Fifth step (2026-11-30; ref/pu/readme/u3e.md "U3e, fifth step"): the
+# FAIL in 44 is a representation, not a difference.  An R04 written by
+# the END word itself holds the next instruction's address + 1 (its
+# A-stage R04): u2_append.END_WORD_R04 (INFERENCE, HELD static support:
+# the two-cell instructions' end words add 2 to pc + 1, set_constant 3181,
+# put_constant 31cc, get_constant, wait_constant, the floating-point
+# routines; run here as end_word_case below), so 3987's R04 := R11 + 1
+# is the alternative itself, e00044b2.  The run goes on: 45-49 (the
+# alternative clause: try_me_else, string, wait_integer 3, 8 passing,
+# get_value, proceed, pick 1), 50-55 (display_console_0/1's first clause;
+# 51's switch_on_non_list on {REFo, cell}, the cell {STRGx, ..}, leaves
+# the STRGx in A0 as stored: u3_goals.DEREF_REG_STORED, OURS) and stops
+# in 56, display_console, which has no set-up form (nano-code ODPF 0,
+# DFF 0, ACF 5: nothing names its operand; probes with MDR1 := A[x] or
+# nothing stop inside the routine, at 0ecf and 0f1f).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=56, words=288,
+                  stop="56 display_console 'no set-up form for display_console'")
+IPL_FAIL = None
 
 
 def ipl_machine():
@@ -151,15 +185,119 @@ INJECT = {
     # ALF 2 not decoded (the first step's reading): STOP 32 at 4c52, 106 words
     'alf2_off': lambda: PU.RULES.update(alf2=False),
     # EM2 3 the low half (count and offset swapped at 4c52): NOT
-    # discriminated (PASS: the slot is {INT, 10001}, both halves 1)
+    # discriminated (PASS: the slot is {INT, 10001}, both halves 1; in
+    # 34's walk too, the run reaches the pinned stop in 43)
     'alf2_em2_3_low': lambda: PU.ALF2_FIELDS.update({3: (0, 16, False)}),
     # EM2 9 the high half (4c53's offset, 4c59's code offset): FAIL 32,
     # the firmware's code address e00025b5 where pimm.py's is e00025ba
     'alf2_em2_9_high': lambda: PU.ALF2_FIELDS.update({9: (16, 16, True)}),
-    # EM2 9 a byte (s8, as EM2 c): NOT discriminated (PASS: 1 and 5)
+    # EM2 9 a byte (s8, as EM2 c): NOT discriminated in instruction 32
+    # (1 and 5); since the fourth step FAIL 34 (execute_external's walk:
+    # offset 165, code e000436d where pimm.py's is e000446d)
     'alf2_em2_9_byte': lambda: PU.ALF2_FIELDS.update({9: (0, 8, True)}),
+    # U3e third step (instruction 32 compared as enqueue_goal, the
+    # descriptor's two writes declared; u3_goals.cmp_enqueue_external):
+    # the generic compare (the second step's pin): FAIL 32
+    'ege_generic_compare': _set(U3, EGE_AS_ENQUEUE=False),
+    # the cache field's write not declared: FAIL 32 (heap e0002753)
+    'ege_cache_undeclared': _set(U3, EGE_CACHE=False),
+    # the cache field wanted {COD, code}: FAIL 32
+    'ege_cache_cod': _set(U3, EGE_CACHE_TAG=0x26),
+    # the module field's write-back not declared: FAIL 32 (heap e0002754)
+    'ege_module_undeclared': _set(U3, EGE_MODULE=False),
+    # the module field wanted unchanged (no dereference): FAIL 32
+    'ege_module_raw': _set(U3, EGE_MODULE_DEREF=False),
+    # cells 13 / 14 wanted R13 / R12 (swapped): FAIL 32
+    'ege_cells_13_14_swapped': _set(U3, EGE_CELLS_13_14=((13, 0x13), (14, 0x12))),
+    # U3e fourth step (2026-11-30), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # fourth step").  enqueue_goal_external's MDR2 STALE (the third
+    # step's reading; setup.LABEL_ODSF_MDR2_EMO1): STOP 34 at 4ce1 (crr
+    # STALE, tested)
+    'ege_mdr2_stale': _set(SU, LABEL_ODSF_MDR2_EMO1=()),
+    # no set-up form: execute_external STOP 34, switch_on_non_atom STOP 40,
+    # wait STOP 41, string STOP 43, wait_integer STOP 44
+    'eex_form_off': lambda: SU.FORMS.pop('execute_external'),
+    'sona_form_off': lambda: SU.FORMS.pop('switch_on_non_atom'),
+    'wait_form_off': lambda: SU.FORMS.pop('wait'),
+    'string_form_off': lambda: SU.FORMS.pop('string'),
+    'wait_integer_form_off': lambda: SU.FORMS.pop('wait_integer'),
+    # execute_external's label in MAR2 for ODSF 3: FAIL 34 (cache field
+    # unwritten, module field and R04 wrong; 8 words)
+    'eex_label_mar2': lambda: SU.LABEL_ODSF_MAR.update({3: 'MAR2'}),
+    # execute_external by the generic compare (the descriptor's writes
+    # undeclared): FAIL 34 (heap e0002759, e000275a)
+    'eex_generic_compare': _set(U3, EEX_DECLARE=False),
+    # another tag held directly, MRB on (setup.S_DIRECT_MRB_ROW): None, the
+    # old raise: STOP 39; row 4 (S_OTHER_ROW's): NOT discriminated (PASS:
+    # 3310 / 32f2 compute the label as 3314 / 32f6, and wait's 38d0 ends
+    # with x := MDR1 as 38d4 -> 38ef does)
+    'direct_mrb_row_off': _set(SU, S_DIRECT_MRB_ROW=None),
+    'direct_mrb_row4': _set(SU, S_DIRECT_MRB_ROW=0),
+    # the S stage's TDAR column (setup.S_TDAR; u2_append's two, re-run
+    # here): = TDPF FAIL 39 (A0 STALE, R04 wrong); 6: STOP 39 at 244e (a
+    # zero word).  TDPF 1 (wait's, first met here) moved alone to column
+    # 7: NOT discriminated (PASS: 38d4's case branch lands on 38e3, x :=
+    # MDR1 and end, as 38ef)
+    'ipl_tdar_col_tdpf': _set(SU, TDAR_COLUMN=lambda t: t),
+    'ipl_tdar_col6': _set(SU, TDAR_COLUMN=lambda t: 6),
+    'ipl_tdar_tdpf1_col7': _set(SU, TDAR_COLUMN=lambda t: 7 if t == 1 else 7 - t),
+    # wait_integer's MDR2 not given c16 (setup.S_CONST): NOT discriminated
+    # in the fourth step (8 against 16 fails either way); since the fifth
+    # step FAIL 47 (wait_integer 3, 8 fails to the alternative, R04
+    # e00044b8 - 1, where pimm.py passes the guard)
+    'wait_integer_const_own': lambda: SU.S_CONST.pop('wait_integer'),
+    # shift_left at 3ae3 / 3ae7 not modelled: STOP 43 at 3ae3
+    'string_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update({0x3ae3, 0x3ae7}),
+    # U3e fifth step (2026-11-30), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # fifth step").  u2_append.END_WORD_R04 off (the end word's R04 the
+    # next address itself, the fourth step's compare): FAIL 44 (the old
+    # pin, R04 06:e00044b3) and the side case FAILs (R04 503, pimm.py 502);
+    # offset 2: FAIL 44 and the side case FAILs; applied to every R04
+    # write, not only the end word's: FAIL 34 (execute_external's R04
+    # {COD, e000446d}, written before the end word, read as e000446c)
+    'end_word_r04_off': lambda: setattr(U3.U2, 'END_WORD_R04', None),
+    'end_word_r04_2': lambda: setattr(U3.U2, 'END_WORD_R04', 2),
+    'end_word_r04_all': lambda: setattr(U3.U2, 'end_word_wrote_r04', lambda p: True),
+    # u3_goals.DEREF_REG_STORED off (the word reached with its own MRB on
+    # wanted with the MRB off, the old 'deref_reg'): FAIL 51 (reg 0:
+    # firmware wrote 0f:e0002c97, pimm.py no write)
+    'deref_reg_stored_off': _set(U3, DEREF_REG_STORED=False),
 }
 SUPERSEDED = {}
+
+
+def end_word_case():
+    """U2.END_WORD_R04's other half, a side case (U3e fifth step): the
+    held put_constant routine (31ca-31cc: XR := R04; ...; R04 := XR + 2 in
+    the END word) run from its decode entry with the A stage's R04 =
+    {COD, pc + 1}, against pimm.py's i_put_constant (two cells: next
+    instruction pc + 2), through U2.compare_next_pc.  Only R04 is
+    compared: put_constant's operand set-up (the constant cell, a
+    two-word instruction's S-bus transfer, thesis p.141 text) is not
+    decided, so MDR1 / R02 are given (OURS) and A[x] is not compared.
+    Returns a list of failures."""
+    import mekbn
+    fw = mekbn.Firmware()
+    idx, start, imm = fw.kl1_entries()['put_constant']
+    op, pc, load = idx & 0xff, 0x500, 0
+    m = pimm.Machine()
+    m.cells = {pc: (0x23, op << 24 | 1 << 16), pc + 1: (pimm.INT, 7)}
+    want = m.i_put_constant(pc, 1, 0, 0, 0) or pc + 1
+    p = PU.PU(fw)
+    check_pu.seed_lists(p, U3.U2.NFREE)
+    p.ir, p.pc = m.cells[pc], pc
+    p.r[U3.R_PC] = (U3.COD, pc + 1)
+    r04_0 = p.r[U3.R_PC]
+    p.r[0x02] = (0, 0xe0000100)              # OURS: R02 (sp) given, unread by the compare
+    p.wr[mekbn.MDR1] = m.cells[pc + 1]       # OURS: the constant, not compared
+    try:
+        n = p.run(start)
+    except PU.Unmodelled as e:
+        return ['put_constant side case: STOP %s' % e]
+    m.load = load                             # compare_next_pc: addresses are m.load + pc
+    fails = U3.U2.compare_next_pc(p, m, pc, {'next_pc': want}, 'put_constant', r04_0)
+    return ['put_constant side case (%d words, %s): %s' % (n, ' '.join('%04x' % u for u, _ in
+                                                                     p.trace), f) for f in fails]
 
 
 def main(argv):
@@ -172,7 +310,7 @@ def main(argv):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         out, n = U3.run('-v' in argv, prog='ipl')
-    pinned = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
+    pinned = out['fail'] and IPL_FAIL and tuple(out['fail'][:3]) + (list(out['fail'][3]),) == IPL_FAIL
     for ln in buf.getvalue().splitlines():
         # the pinned difference is not a failure of this check (suite_verdict
         # counts every FAIL line): printed as 'diff' when it is IPL_FAIL
@@ -181,10 +319,12 @@ def main(argv):
         print(ln)
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
-                                                  out['stop'][3].split(':')[0] + ':' +
-                                                  out['stop'][3].split(':')[1]))
+                                                  ':'.join(out['stop'][3].split(':')[:2])))
     fail = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),)
-    ok = got == IPL_PINNED and fail == IPL_FAIL
+    side = end_word_case()
+    print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
+          % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
+    ok = got == IPL_PINNED and fail == IPL_FAIL and not side
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
           ' fail in %s: %s'
           % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else

@@ -34,7 +34,8 @@ MAX_LINES = 40
 PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
-              (PU_U3E, '## U3e, second step'))  # an item's key in any
+              (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
+              (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -46,8 +47,16 @@ PU_OPEN = [
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
      ' named, not modelled (the sweep\'s ALF 2 stops); EM2 1-7, 9-f decided (byte_operation),'
      ' EM2 3\'s half NOT discriminated by a run'),
-    ('IPL_FAIL', 'u3e FAIL 32 enqueue_goal_external: the goal record from R10\'s list'
-     ' (e000c830..) and the descriptor writes (4c33, 4c3a) not declared against pimm.py'),
+    ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
+     ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
+     ' form (DEREF_REG_STORED, OURS)'),
+    ('display_console 0', 'u3e STOP 56 display_console: no set-up form (nano-code ODPF 0,'
+     ' DFF 0, ACF 5); probes stop at 0ecf / 0f1f'),
+    ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
+     ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
+     ' discriminated (quota near 2^24)'),
+    ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
+     ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column NOT discriminated (wait)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
@@ -57,12 +66,12 @@ MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
     ('standard_output_file', 'next: MENDELS writes the .med and, seed 75, the .mdl (standard_output_file:'
-     ' putl/putb/putc/putt; the held example*.mdl layout, its junk section now example3.mdl\'s); espc'
-     ' compiles minus/2 (blt 47, KNOWN-PLAINTEXT) and a never-bound `\\==` (psi/readme/mendels_drives.md'
-     ' "MENDELS\'s recommended gaps"); next loud stop: standard_input_file gett/4 reading the .mdl back (an'
-     ' operator-aware reader using the pool get_parsing_operator/2 gives)'),
-    ('polls', 'drive gaps, ranked (100 seeds): standard_input_file gett/4 on the .mdl (1, seed 75: `;` not'
-     ' read); the other 99 wait for input or poll for a place (GARNET now ends in bind\'s read)'),
+     ' putl/putb/putc/putt), reads it back (gett/4 with the file\'s operator pool) and runs expand_mdl/1'
+     ' to its end (espc reads the back-quote as TM-388 p.71 and `-X` as blt 47, p.69;'
+     ' psi/readme/mendels_drives.md "expand_mdl/1 and unary minus"); seed 75 now waits in the phase'
+     ' window\'s read; no loud stop in 100 seeds: the next needs other drives'),
+    ('polls', 'drive gaps, ranked (100 seeds): no loud stop; all wait for input or poll for a place'
+     ' (piping 46, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...)'),
     ('mendels_net.script', 'drives: python3 -I psi/mendels_drive.py net | random SEED | census 1 40 8'
      ' --shrink (OURS input); the owner\'s live view: simpos_live.py live --program mendels --pre'
      ' psi/live_sessions/mendels_net.script (or mendels_create.script) --pimos COPY.pkl'),
