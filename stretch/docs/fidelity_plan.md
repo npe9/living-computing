@@ -2096,6 +2096,32 @@ between readings the sources allow; every pin will move.
 **A12. The maintenance console** (Blosk p.6): start/stop,
 display/store, single step, repeat mode, the index-storage test. It
 goes as far as the pages specify, as testbench-visible controls.
+- STATUS 2026-11-30 (docs/console.md §2-§3 has every control with its
+  R23-9713 page). BUILT as `bsv/StretchMaintConsole.bsv`, a module
+  outside the core that drives the core's existing interfaces, bench
+  `bsv/StretchMaintConsoleTest.bsv` (tests/run_maint_console_test.sh):
+  panel keys with the set-up switches (p.24's nine positions), address
+  keys, Maintenance Mode, Display, Consecutive Display, Store,
+  Consecutive Store (external, index and internal storage through
+  `core.mem`), Enter Instruction (into 1Y only, as p.27 says), Start
+  Clock and Stop Clock (the core's run latch), with registers W, 1Y, 2Y
+  and X visible to the bench.
+- NOT BUILT, each with its reason:
+  - Program Halt/Start, Single Operation, 1/2/3 Pulse, Multi-Op, Repeat
+    Instruction (F56), executing an entered instruction, Disable
+    Look-ahead, the index-storage test (F61-F64, A16). Each acts on the
+    instruction unit, look-ahead loading or index storage, which A8 was
+    restructuring at the time. The hook each needs is one small
+    StretchCore method: a halt-at-instruction-boundary request, a
+    one-instruction step, and an I-box "re-execute" bit.
+  - 1Y with its ECC check bits: the storage interface returns the
+    corrected word only.
+  - The error-stop and feature-inhibit switches (p.23-24): the model
+    has no check circuits for most of them to stop on.
+  - Power on/off, marginal check, the scanner, the format rollers: these
+    are electrical, with no logical effect to model.
+  - The display/store clock-stopped interlock is an INFERENCE (no page
+    says a press is refused while the clock runs).
 
 **A13. The rest of the interrupt and execute rules** (rows §1a had no
 milestone for, found by the 2026-11-24 refresh; Ref. Manual pp.43-51):
