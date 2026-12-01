@@ -29,9 +29,10 @@
   {
    "name": "create_missing_parent_refuses",
    "file": "psi/simpos_files.py",
-   "old": "        if not base or not isinstance(d, K.Instance) or d.cid != 'simpos##directory':\n            return m.fail()",
+   "old": "        if not base or not isinstance(d, K.Instance) or d.cid != 'simpos##directory':\n            return None",
    "new": "        if not base or not isinstance(d, K.Instance) or d.cid != 'simpos##directory':\n            raise K.Refusal('simpos', 'no parent')",
    "expect": [
+    "test_file_utility_copy",
     "test_output_file"
    ]
   },
@@ -77,12 +78,14 @@
   {
    "name": "putt_ascii_codes",
    "file": "psi/simpos_files.py",
-   "old": "        output_add(m, s, v.codes())",
-   "new": "        output_add(m, s, [ord(c) for c in v.text])",
+   "old": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, v.codes())",
+   "new": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, [ord(c) for c in v.text])",
    "expect": [
     "test_garnet",
+    "test_key_tree_save",
     "test_mdl",
-    "test_output_file"
+    "test_output_file",
+    "test_register_yes"
    ]
   },
   {
@@ -126,12 +129,16 @@
   {
    "name": "close_writes_nothing",
    "file": "psi/simpos_files.py",
-   "old": "        m.set_slot(f, 'contents', c)",
-   "new": "        pass",
+   "old": "        m.set_slot(f, 'contents', c)\n        m.set_slot(f, 'size', 2 * len(c.codes()))",
+   "new": "        pass\n        m.set_slot(f, 'size', 2 * len(c.codes()))",
    "expect": [
     "test_garnet",
+    "test_key_tree_save",
     "test_mdl",
-    "test_output_file"
+    "test_output_file",
+    "test_pool_syntax_error_fails",
+    "test_putt4_names",
+    "test_register_yes"
    ]
   }
  ]

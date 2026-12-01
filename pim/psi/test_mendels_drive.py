@@ -102,6 +102,17 @@ is a stop the drives found, kept so that a change that moves it shows
     names no answer, so the drive stops there (REDUCE_STOP); REDUCE_UP,
     reduce on the expanded object unchanged, asks nothing and moves one
     level up (manual.j:557), the parent showing example1 as a subobject.
+  - REGISTER (2026-12-01): `register?` answered yes (the owner's
+    decision), then four OURS answers (continue? yes, the object name
+    and title MENDELS offers, continue? yes; REGISTER_ASKS pins each
+    stop); past file_utility copy/3 (INFERENCE), kl0's write mode (the
+    TSL items kept, INFERENCE) and putt/4 naming Ans `A` (KNOWN-PLAINTEXT
+    the held example*.kl1), MENDELS writes TEMP>$current.mdl/.kl1 (the
+    held files), PARTS>example1.kl1 (the held file byte for byte) and
+    PARTS>example1.mdl (the held one with `ports([p1([])])`), and answers
+    PIMOS compile1(example1,[example1,example2,example3]); the tape has
+    no answer, so all wait (REGISTER_STOP).  Injections:
+    tools/injections/mendels_register_yes.json.
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -291,6 +302,49 @@ REDUCE_STOP = 'waits: mendel##graphic_select < mendel##bind_register'
 REDUCE_UP = EXPAND + [('bind', 'utility'), ('popup', 0)]
 REDUCE_UP_STOP = 'waits: mendel##mendel_window < mendel##piping'
 REDUCE_UP_FRAME = ('4ca978d93181904765a5613700b3829d162e73bad23a32e3dd3e6cbdb13e3dfc', 154047)
+# REDUCE answered: `register?` YES, the owner's decision (2026-12-01,
+# manual.j:43: objects are registered in the parts library), OURS input
+# citing it; register.esp reduce/2's third clause, regist_1/2 (:133-150).
+# Then read_register/6 asks four more things the manual does not name;
+# each answer is OURS (accept what MENDELS offers, the least input), not
+# the owner's: (15) `continue?` after "WAR: extern-data is empty"
+# (ck_extern_list/3, :300-306: example1 has no external port, p1 is
+# internal; no would make read_register fail and reduce do nothing), yes;
+# (16) `object name>` offering `example1` (read_object_name/1,
+# current_object/1), RETURN; (17) `continue?` after "WAR: 'example1'
+# already exist" (ck_object_name/2, :373-378), yes; (18) `title>`
+# offering `Example No. 1`, RETURN.  Each stop is pinned
+# (REGISTER_ASKS), so the strict stop (15, where the manual names
+# nothing) stays pinned whatever the owner decides about 15-18
+REGISTER_ASKS = [
+    (REDUCE + [('popup', 0)], 'waits: mendel##graphic_select < mendel##bind_register', 15,
+     ('e615aa3261682811d5888287ae49ab732eb179addba5b45b2346a04be4f1e853', 162863)),
+    (REDUCE + [('popup', 0), ('popup', 0)], 'waits: mendel##system_io < mendel##bind_register', 16,
+     ('132579fc9d38970c29bcf562ecefc3a03b07cc04e9185c9885e1245057e5eb8b', 162237)),
+    (REDUCE + [('popup', 0), ('popup', 0), ('type', '')],
+     'waits: mendel##graphic_select < mendel##bind_register', 17,
+     ('520f2aae8a365d62ac93163726fc23dc91d920f3f983bae8c8a4e93da08da2ae', 162687)),
+    (REDUCE + [('popup', 0), ('popup', 0), ('type', ''), ('popup', 0)],
+     'waits: mendel##system_io < mendel##bind_register', 18,
+     ('af91fd19a258830c2ba19e18fdc6575f0e9a9a0b070d53285810a9f90daad3c2', 160823)),
+]
+# After `title>`: regist_1/2 keeps PARTS>example1.mdl and .kl1 as
+# TEMP>$current.* (mv_file_to_TEMP/3: file_utility copy/3, the INFERENCE
+# stand-in), writes PARTS>example1.mdl (object_mdl.esp write_mdl/3) and
+# PARTS>example1.kl1 (obj_code.esp write_object_code/1, from the .mdl it
+# just wrote), says "creating MENDEL-source... creating object-code...
+# compiling object-code..." and answers PIMOS's ESP-device io with
+# compile1(example1,[example1,example2,example3]) (esp_device.esp
+# ck_exit/1: the KL1 side's turn, main.kl1:108-118 call_KL1/2,
+# mdl_compiler:compile_objectcode/3).  The tape ends before that
+# exchange, so no PIMOS answers: every process waits (REGISTER_STOP).
+# set_register_object/6 (the library entry) and reduce_graphic/0 come
+# only after PIMOS's compiled1 (regist_2/2, after_regist/2): not reached
+REGISTER = REDUCE + [('popup', 0), ('popup', 0), ('type', ''), ('popup', 0), ('type', '')]
+REGISTER_STOP = 'waits: no process is ready: <simpos##process> is suspended'
+REGISTER_FRAME = ('3b5517b077887381b527a2eb6d9fa31e1271cb6b09ff0a094beb04badc500acd', 161303)
+REGISTER_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_register.png')
+REGISTER_ANSWER = 'compile1(example1,[example1,example2,example3])'
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -519,6 +573,43 @@ class Drives(unittest.TestCase):
         self.assertEqual((sig, given), (REDUCE_UP_STOP, 8))
         fr = windev.device(psi.m).frame
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), REDUCE_UP_FRAME)
+
+    def test_register_yes(self):
+        # `register?` yes (the owner's decision), then the four OURS
+        # answers (REGISTER_ASKS), to REGISTER_STOP
+        for acts, stop, given, frame in REGISTER_ASKS:
+            sig, g, psi = D.run(acts)
+            self.assertEqual((sig, g), (stop, given))
+            fr = windev.device(psi.m).frame
+            self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame, given)
+        sig, given, psi = D.run(REGISTER)
+        self.assertEqual((sig, given), (REGISTER_STOP, 19))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), REGISTER_FRAME)
+        with open(REGISTER_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        # the ESP device's last answer, which no PIMOS takes up
+        p = D.FB.show(psi.unanswered[-1])
+        self.assertEqual(D.FB.fepm.unjis(p[3]), REGISTER_ANSWER)
+        # the files written, against the held ones (the archive's)
+        import ifs_sweep
+        held = {n: ifs_sweep.archive(mendels.ARCHIVE)['mendels/example1.' + n].decode('latin-1')
+                for n in ('mdl', 'kl1')}
+        got = {name: text.replace('<000a>', '\n') for name, _sz, text in written(psi.m)}
+        d = '>sys>user>MENDELuser>'
+        self.assertEqual(sorted(got), [d + 'PARTS>example1.kl1.1', d + 'PARTS>example1.mdl.1',
+                                       d + 'TEMP>$current.kl1.1', d + 'TEMP>$current.mdl.1'])
+        # the copies kept in TEMP: the held files (copied from PARTS)
+        self.assertEqual(got[d + 'TEMP>$current.mdl.1'], held['mdl'])
+        self.assertEqual(got[d + 'TEMP>$current.kl1.1'], held['kl1'])
+        # the object code: the held example1.kl1 byte for byte
+        # (KNOWN-PLAINTEXT; p1 is internal, so the code is unchanged)
+        self.assertEqual(got[d + 'PARTS>example1.kl1.1'], held['kl1'])
+        # the MENDEL source: the held example1.mdl with the port p1 the
+        # edit made (EDIT), and nothing else
+        self.assertEqual(held['mdl'].count('ports([]);'), 1)
+        self.assertEqual(got[d + 'PARTS>example1.mdl.1'],
+                         held['mdl'].replace('ports([]);', 'ports([p1([])]);'))
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
@@ -941,6 +1032,81 @@ class StandIns(unittest.TestCase):
             send(o3, 'putc', K.Atom('a'))
         send(o3, 'close_output')
         self.assertEqual(files(d + 'b.mdl')[2], "object  ('$current'<000a>dec<000a>end.")
+
+    def test_file_utility_copy(self):
+        # MENDELS's register-yes drive (2026-12-01): file_utility copy/3
+        # (simpos_files.utility_copy, INFERENCE; HELD-SOURCE register.esp
+        # mv_file_to_TEMP/3, cal-esp file.esp:290-304): To a new version
+        # holding From's contents; a missing source or a missing parent
+        # fails; the list form refuses
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+
+        def copy(a, b):
+            regs = [a, b, K.ClassRef('simpos##file_utility')]
+            return len(list(m.solve_send(regs[2], 'copy', regs)))
+
+        def files(path):
+            node = m.fs_lookup(m.get_slot(K.ClassRef('simpos##directory'), 'root'), path, 0)
+            return None if node is None else (m.get_slot(node, 'full_name').text, m.get_slot(node, 'size'),
+                                              K.deref(m.get_slot(node, 'contents')).text)
+        p, t = '>sys>user>MENDELuser>PARTS>', '>sys>user>MENDELuser>TEMP>'
+        src = files(p + 'example1.kl1')
+        self.assertTrue(src[2].startswith(':- module example1.'))
+        self.assertEqual(copy(s(p + 'example1.kl1'), s(t + 'c.kl1')), 1)
+        self.assertEqual(files(t + 'c.kl1'), (t + 'c.kl1.1', src[1], src[2]))
+        self.assertEqual(copy(s(p + 'example2.kl1'), s(t + 'c.kl1')), 1)     # a new version
+        self.assertEqual(files(t + 'c.kl1')[0], t + 'c.kl1.2')
+        self.assertEqual(files(t + 'c.kl1')[2], files(p + 'example2.kl1')[2])
+        self.assertEqual(files(t + 'c.kl1.1')[2], src[2])                    # the old one kept
+        self.assertEqual(files(p + 'example1.kl1'), src)                     # the source unchanged
+        self.assertEqual(copy(s(p + 'nothing.kl1'), s(t + 'd.kl1')), 0)       # no source: fails
+        self.assertIsNone(files(t + 'd.kl1'))
+        self.assertEqual(copy(s(p + 'example1.kl1'), s('>sys>no_such>d.kl1')), 0)  # no parent
+        with self.assertRaises(K.Refusal):
+            copy(K.Cons(s(p + 'example1.kl1'), K.NIL), K.Cons(s(t + 'e.kl1'), K.NIL))
+
+    def test_putt4_names(self):
+        # MENDELS's register-yes drive (2026-12-01): putt/4 names a
+        # variable the table does not name, `A` first (KNOWN-PLAINTEXT the
+        # held example*.kl1, obj_code.esp ck_method/2's Ans), then `B` ...
+        # (INFERENCE), skipping a name the table has; VarsOut adds them
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+        regs = [K.Var(), s('>sys>user>MENDELuser>TEMP>v.kl1'), K.ClassRef('simpos##standard_output_file')]
+        (o,) = [K.deref(regs[0]) for _ in m.solve_send(regs[2], 'create', regs)]
+        a, b, n = K.Var(), K.Var(), K.Var()
+        eq = lambda x, y: K.Vec([K.Atom('f'), x, y])
+        term = K.Cons(eq(a, K.Atom('yes')), K.Cons(b, K.Cons(n, K.Cons(a, K.NIL))))
+        table = K.Cons(K.Vec([s('A'), n]), K.NIL)          # n is named `A`
+        out = K.Var()
+        regs = [term, table, out, o]
+        self.assertEqual(len(list(m.solve_send(o, 'putt', regs))), 1)
+        regs = [o]
+        list(m.solve_send(o, 'close_output', regs))
+        node = m.fs_lookup(m.get_slot(K.ClassRef('simpos##directory'), 'root'),
+                           '>sys>user>MENDELuser>TEMP>v.kl1', 0)
+        self.assertEqual(K.deref(m.get_slot(node, 'contents')).text, '[f(B,yes),C,A,B]')
+        names = []
+        t = K.deref(out)
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            names.append((K.deref(e.args[0]).text, K.deref(e.args[1])))
+            t = K.deref(t.args[1])
+        self.assertEqual([x for x, _v in names], ['B', 'C', 'A'])
+        self.assertTrue(names[0][1] is a and names[1][1] is b and names[2][1] is n)
 
     def test_io_buffer_putt(self):
         # standard_io_buffer putt/2 writes simpos_files.unparse's text

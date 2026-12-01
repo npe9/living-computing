@@ -95,8 +95,8 @@
   {
    "name": "putt4_names_ignored",
    "file": "psi/simpos_files.py",
-   "old": "        v.text = unparse(K, m.x[0], names=names)\n",
-   "new": "        v.text = unparse(K, m.x[0])\n",
+   "old": "        v.text = unparse(K, m.x[0], names=names + given)\n",
+   "new": "        v.text = unparse(K, m.x[0], names=given)\n",
    "expect": [
     "test_key_tree_save"
    ]

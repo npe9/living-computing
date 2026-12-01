@@ -8712,5 +8712,54 @@ end."""),
         self.assertTrue(self.send(m, E, 'clear_input'))
         self.assertFalse(self.send(m, S, 'try_to_see', K.Var()))
 
+
+class WriteMode(unittest.TestCase):
+    """A structure built in write mode keeps its cells after a backtrack
+    past it (kl0.py WRITE, MENDELS's register-yes drive, 2026-12-01):
+    put_vector (`C!s := {a,b,_}`) and a get_ on an unbound variable
+    (`X = {d,[e,_],_}`) write the new cells, no trailed binding, so the
+    structure a slot kept is still {a,b,_} after the clause fails (before,
+    {_,_,_}: tsl_input.esp add_empty/1's item, then write_mdl/3's putl/2
+    of an unbound string).  Each holds a variable: a ground structure is
+    a pool constant, not built (OBSERVED: with `{a,b,c}` the injection
+    write_mode_trailed was not caught).  Not covered (open): unify_list's
+    write path (espc builds a body's list first, by put_list, so the
+    vector's cell takes it by _uval), and a head's nested structure
+    against an unbound argument (unify_variable, then get_list on that
+    register: still bound with a trail, OBSERVED with a probe
+    `g({d,[e,_],_})`).  A variable older than the backtrack is
+    still unbound by it (`u/2`).  INFERENCE (the WAM's write mode)."""
+    T = '''class t has
+attribute s := 0;
+:k(C) :- C!s := {a, b, _}, fail;
+:k(_);
+:j(C) :- X = {d, [e, _], _}, C!s := X, fail;
+:j(_);
+:v(C, V) :- V = C!s;
+:u(_, V) :- V = {a, _}, fail;
+:u(_, _);
+end.'''
+
+    def test_write_mode_keeps_cells(self):
+        t = compile_one(self.T)
+        self.assertEqual(t.refusals, [])
+        m = K.Machine(espc.library([t]))
+        call = lambda sel, *xs: K.call_class_method(m, 'user##t', sel, list(xs))
+        self.assertEqual(len(call('k')), 1)
+        (r,) = call('v', K.Var())
+        x = K.deref(r[0])
+        self.assertEqual([repr(K.deref(e)) for e in x.args[:2]], ['a', 'b'])
+        self.assertIsInstance(K.deref(x.args[2]), K.Var)
+        self.assertEqual(len(call('j')), 1)
+        (r,) = call('v', K.Var())
+        x = K.deref(r[0])
+        self.assertEqual(repr(K.deref(x.args[0])), 'd')
+        lst = K.deref(x.args[1])            # [e, _]: built by unify_list, not a pool constant
+        self.assertIsInstance(lst, K.Cons)
+        self.assertEqual(repr(K.deref(lst.args[0])), 'e')
+        v = K.Var()
+        self.assertEqual(len(call('u', v)), 1)
+        self.assertIsInstance(K.deref(v), K.Var)
+
 if __name__ == '__main__':
     unittest.main()

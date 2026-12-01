@@ -148,6 +148,23 @@ class Atom:
 
 
 NIL = Atom('[]')
+# Write mode (MENDELS's register-yes drive, 2026-12-01): a structure a
+# put_vector/put_list (or a get_ or unify_list on an unbound variable)
+# makes is filled by the unify instructions that follow by writing its
+# new cells, as the WAM's write mode does: no binding is trailed, so a
+# backtrack past it does not empty a cell of a structure a slot kept.
+# LABEL: INFERENCE (the WAM's write mode; the PSI's unify instructions
+# are TM-444 pp30-31's, their write mode not printed here).  Before, each
+# cell was a new variable bound and trailed: MENDELS's TSL windows'
+# `** empty **` item ({"** empty **",common,empty,_,off}, built by
+# tsl_input.esp add_empty/1 and :add_item'd into the menu's items slot)
+# came back as five unbound variables once expand backtracked past it,
+# and object_mdl.esp write_mdl/3 then sent putl/2 an unbound string.
+# self.S's third element marks a structure being written.
+# Not covered (open): a head's nested structure against an unbound
+# argument (unify_variable, then get_list/get_vector on that register)
+# is still bound with a trail; unify_list's write path has no test.
+WRITE = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -1936,7 +1953,7 @@ class Machine:
     def next_elem(self):
         if self.S is None or self.S[1] >= len(self.S[0]):
             raise Refusal('code', 'unify instruction with no structure element left')
-        el, i = self.S
+        el, i = self.S[0], self.S[1]
         self.S[1] += 1
         return el, i
 
@@ -1945,7 +1962,7 @@ class Machine:
         if isinstance(t, Var):
             new = Cons(Var(), Var()) if kind == 'list' else Vec([Var() for _ in range(n)])
             self.bind(t, new)
-            self.S = [new.args, 0]
+            self.S = [new.args, 0, WRITE]
             return True
         if kind == 'list' and isinstance(t, Cons):
             self.S = [t.args, 0]
@@ -2538,7 +2555,13 @@ class Machine:
         self.nxt(code, off)
 
     def _uval(self, val, code, off):
+        write = len(self.S or ()) > 2
         el, k = self.next_elem()
+        if write and isinstance(el[k], Var) and el[k].ref is None:
+            # write mode: the new structure's cell takes the value, no
+            # trailed binding (see WRITE)
+            el[k] = val
+            return self.nxt(code, off)
         self.nxt(code, off) if self.unify(el[k], val) else self.fail()
 
     def op_unify_variable_p(self, code, off, a, b, c, v):
@@ -2574,12 +2597,17 @@ class Machine:
         self.nxt(code, off)
 
     def op_unify_list(self, code, off, a, b, c, v):
+        write = len(self.S or ()) > 2
         el, k = self.next_elem()
         t = deref(el[k])
         if isinstance(t, Var):
             new = Cons(Var(), Var())
-            self.bind(t, new)
-            t = new
+            if write and el[k] is t:
+                el[k] = new         # write mode (see WRITE)
+            else:
+                self.bind(t, new)
+            self.S = [new.args, 0, WRITE]
+            return self.nxt(code, off)
         if not isinstance(t, Cons):
             return self.fail()
         self.S = [t.args, 0]
@@ -2617,7 +2645,7 @@ class Machine:
     def op_put_vector_3(self, code, off, a, b, c, v):
         new = Vec([Var(), Var(), Var()])
         self.x[a] = new
-        self.S = [new.args, 0]
+        self.S = [new.args, 0, WRITE]
         self.nxt(code, off)
 
     def op_put_value_t(self, code, off, a, b, c, v):
@@ -2655,13 +2683,13 @@ class Machine:
     def op_put_list(self, code, off, a, b, c, v):
         new = Cons(Var(), Var())
         self.x[a] = new
-        self.S = [new.args, 0]
+        self.S = [new.args, 0, WRITE]
         self.nxt(code, off)
 
     def op_put_vector_2(self, code, off, a, b, c, v):
         new = Vec([Var(), Var()])
         self.x[a] = new
-        self.S = [new.args, 0]
+        self.S = [new.args, 0, WRITE]
         self.nxt(code, off)
 
     # atom cells
@@ -3327,7 +3355,7 @@ class Machine:
     def op_put_vector_4(self, code, off, a, b, c, v):
         new = Vec([Var(), Var(), Var(), Var()])
         self.x[a] = new
-        self.S = [new.args, 0]
+        self.S = [new.args, 0, WRITE]
         self.nxt(code, off)
 
     # -- step 3e rows (2026-11-24): the interrupt brackets, the other
@@ -3341,7 +3369,7 @@ class Machine:
     def _put_vector(self, code, off, a, n):
         new = Vec([Var() for _ in range(n)])
         self.x[a] = new
-        self.S = [new.args, 0]
+        self.S = [new.args, 0, WRITE]
         self.nxt(code, off)
 
     def op_put_vector_1(self, code, off, a, b, c, v):
