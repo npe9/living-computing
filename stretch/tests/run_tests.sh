@@ -2778,7 +2778,10 @@ run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTRO
 #   CONTROL 017/116 lights not set       -> reserved_on (1)
 #   ENTER does not enable the keyboard   -> k2_enabled_ff, k3_hello70,
 #        k4_30_end_fill, cck_end_eop, x3_abc_erase, ccx_erase_ee_eop (6)
-#   rl_io's END/ERASE completion arm removed -> cck_end_eop (1)
+#   rl_io's END/ERASE completion arm removed -> cck_end_eop (1); the
+#        ERASE READ still ends EE+EOP there by the capacity arm (the
+#        keyboard is no longer in use), so ERASE's own EE is shown by:
+#   ERASE sets no EE in that arm         -> ccx_erase_ee_eop (1)
 run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_keyboard.strap StretchConKbdTb \
     "CNEUTRAL=0xFFFFFFFFFFFFFFFF" \
     "CON=388,SW,1,0x9876543210FFFFFF" "CON=388,ENTER" "CON=388,TYPE,3b35434349006e606660fe" \

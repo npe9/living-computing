@@ -2217,7 +2217,7 @@ goes as far as the pages specify, as testbench-visible controls.
   panel keys with the set-up switches (p.24's nine positions), address
   keys, Maintenance Mode, Display, Consecutive Display, Store,
   Consecutive Store (through
-  `core.mem`; external and index storage checked), Enter Instruction (into 1Y only, as p.27 says), Start
+  `core.mem`; external, index and internal storage checked), Enter Instruction (into 1Y only, as p.27 says), Start
   Clock and Stop Clock (the core's run latch), with registers W, 1Y, 2Y
   and X visible to the bench.
 - NOT BUILT, each with its reason:

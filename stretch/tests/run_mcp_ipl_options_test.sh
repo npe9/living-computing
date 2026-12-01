@@ -22,6 +22,10 @@
 # mcp_opts_second_read_keys, mcp_opts_kbd_disabled_after_read,
 # mcp_opts_wait_light_off (5 TEST(S) FAILED), and console_types
 # 'IO ASSIGNMENTS CAN NOT BE MADE'.
+# A DATE MCP REJECTS (OURS, MCP_OPT_DATE=133063, month 13), OBSERVED
+# 2026-11-30: MCP types "DATE/TIME INVALID RETRY VIA COMD, CLOCK" (printed
+# p.24 line 32, X VT DER) and goes on to the status report; only
+# FAIL mcp_opts_date_time_accepted fails.
 set -e
 TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 LOG="${TMPDIR:-/tmp}/mcp_iplopts.$$.log"

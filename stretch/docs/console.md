@@ -267,8 +267,9 @@ available and, since the P1 deck needs it, stops with "IO ASSIGNMENTS CAN
 NOT BE MADE" (printed p.27 lines 12-13). Option keys 28, 30 and 31 are not
 exercised; which routine reads them, and whether it runs before this
 bench's stop, was not traced. The date/time acceptance check
-(no "DATE/TIME INVALID") has not been seen to fail: no run with an invalid
-date has been made, so that check is UNPROVEN.
+(no "DATE/TIME INVALID") is proven: with month 13 in the keys
+(`MCP_OPT_DATE=133063`, OURS) MCP types "DATE/TIME INVALID RETRY VIA COMD,
+CLOCK" (printed p.24 line 32) and that check alone fails.
 
 ---
 
@@ -305,7 +306,7 @@ operations"; one pulse per press, 0.750 µs).
 |---|---|---|
 | Display A18 | address keys "to the storage bus addressing controls via register W"; the word into register 1Y "with its ECC bits", through the I checker into register X "corrected ... with the instruction unit parity"; "The previous contents of register X have entered register 2Y." "Index storage words are displayed in a similar manner, but internal storage addresses are not displayed since they have individual indicators on the console panel." | BUILT 2026-11-30: 1Y, X, 2Y = old X, W (checked); 1Y's ECC bits NOT BUILT |
 | Consecutive Display A20 | as Display, but "the contents of register W is increased by 1"; "the contents of register X is gated into register 2Y before the new word is received" | BUILT 2026-11-30 (checked) |
-| Store A22 | address from the address keys; "The contents of the panel switches ... are gated to the storage-out bus, into register 1Y, through the I checker, and into register X"; then to index storage, or "through the I checker to a level of lookahead with ECC bits" and stored, or for internal storage "from the lookahead level to the transfer-out bus and, with VFL parity, into the desired register" | BUILT 2026-11-30 through the storage interface's writeWord (external and index storage checked; internal storage goes the same way, unchecked) |
+| Store A22 | address from the address keys; "The contents of the panel switches ... are gated to the storage-out bus, into register 1Y, through the I checker, and into register X"; then to index storage, or "through the I checker to a level of lookahead with ECC bits" and stored, or for internal storage "from the lookahead level to the transfer-out bus and, with VFL parity, into the desired register" | BUILT 2026-11-30 through the storage interface's writeWord (external, index and internal storage checked) |
 | Consecutive Store A24 | "the same as store except that the address ... is obtained by increasing the contents of register W [and] by 1" | BUILT 2026-11-30 (checked) |
 | Enter Instruction A26 | "The contents of the panel switches are set into register 1Y with instruction unit parity. No other action is produced by this switch. The instruction may be executed by depressing the single operation start switch ... The left half of register 1Y is operated upon first." | BUILT 2026-11-30: into 1Y only (checked); executing it NOT BUILT |
 
@@ -445,8 +446,8 @@ a module outside the core driving `core.mem`, `core.start` and
 existing CPU paths). Bench `bsv/StretchMaintConsoleTest.bsv`, run by
 `tests/run_maint_console_test.sh`: panel keys with the set-up switches
 (all nine positions of p.24's table), address keys, Maintenance Mode,
-Display, Consecutive Display, Store, Consecutive Store (external and
-index storage checked), Enter Instruction (into 1Y only), Start Clock and
+Display, Consecutive Display, Store, Consecutive Store (external,
+index and internal storage checked), Enter Instruction (into 1Y only), Start Clock and
 Stop Clock, with W, 1Y, 2Y and X visible. The rule that display and store
 are refused while the clock runs is an INFERENCE.
 

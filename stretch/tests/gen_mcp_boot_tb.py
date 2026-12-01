@@ -357,6 +357,9 @@ def main():
         ihw = lambda n: ipl_prog.symtab[n] // 32
         time_keys = 0x103000           # 10:30:00, two BCD digits each
         date_keys = 0x113063           # 11/30/63, month, day, year
+        # MCP_OPT_DATE (hex BCD) overrides it, for the injection that
+        # proves the bench's DATE/TIME INVALID check can fail.
+        date_keys = int(os.environ.get("MCP_OPT_DATE", hex(date_keys)), 16)
         key29 = 1 << (63 - 29)
         opts = (time_keys << 40) | (date_keys << 8)
         numeric = int(os.environ.get("MCP_OPT_NUMERIC", "0xFFFFFF34FFFFFFF3"), 0)

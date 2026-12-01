@@ -34,6 +34,7 @@ package StretchMaintConsoleTest;
 
 import StmtFSM::*;
 import StretchTypes::*;
+import StretchStorage::*;
 import StretchCore::*;
 import StretchMaintConsole::*;
 
@@ -98,6 +99,22 @@ module mkMaintConsoleTb(Empty);
     check("store_x_is_panel_keys", mc.regX(), w65);
     mc.setAddressKeys(18);              // index storage, X2
     mc.setPanelKeys(x2v);
+    mc.pressStore();
+
+    // 3b. Store into internal storage (word 15, the transit register,
+    // Ref. Man. p.34): p.27 "for internal storage ... into the desired
+    // register".  The console cannot display it (p.27), so the bench
+    // reads it back through the storage interface itself.
+    mc.setAddressKeys(15);
+    mc.setPanelKeys(64'h0F0E0D0C0B0A0908);
+    mc.pressStore();
+    core.mem.readWordReq(15);
+    action
+      let v <- core.mem.readWordResp();
+      check("store_internal_transit", v, 64'h0F0E0D0C0B0A0908);
+    endaction
+    mc.setPanelKeys(x2v);              // X holds the index word again for 4.
+    mc.setAddressKeys(18);
     mc.pressStore();
 
     // 4. display, consecutive display
