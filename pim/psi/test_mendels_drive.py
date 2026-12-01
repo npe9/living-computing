@@ -55,9 +55,12 @@ is a stop the drives found, kept so that a change that moves it shows
     (mendels_simpos.py, the owner's decision), bind_win.esp buffer/2's
     second clause gives MENDELS's own error message, MENDELS waits for
     the next name; the signature names the text gett/2 failed on;
-  - IN, an extern_port named `in!`: gett/2 fails on `in!` (extern.esp
-    testname/2), extern.esp goes on with the name `in`, an inport, and
-    polls in read_marker/4 for its place;
+  - IN, an extern_port named `in!`: since 2026-12-01 (the owner's
+    decision, "Yes to both") gett/2 reads it with the buffer's pool,
+    where extern.esp:99-102 put `!` (xf 200), as `!(in)`, not an atom
+    (extern.esp testname/2 fails on it, no gett/2 failure); extern.esp
+    goes on with the name `in`, an inport, and polls in read_marker/4 for
+    its place (before: gett/2 failed on `in!`, the same place);
   - OR, an or-method named `in!` then `m1` (OURS names): gett/2 fails on
     `in!` and MENDELS writes its own `ERR: 'in!' not match`, asks again;
     `m1` is placed at the mouse and drawn, a triangle (draw_polygon/5)
@@ -188,8 +191,7 @@ MDL_HELD_SEPARATORS = (');\n\ndec\n        fmethods(', ';\n        states(', ';\
 BAD_NAME = [('popup', 5), ('type', 'out?')]
 BAD_NAME_STOP = "waits: mendel##system_io < mendel##bind_window [gett/2 failed on 'out?']"
 IN = [('popup', 0), ('type', 'in!')]
-IN_STOP = ("polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < "
-           "mendel##piping [gett/2 failed on 'in!']")
+IN_STOP = "polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < mendel##piping"
 OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
 OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!']"
 OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 154084)
@@ -468,6 +470,45 @@ class StandIns(unittest.TestCase):
         self.assertEqual(retrieve(s('pi!')), ['pi!'])       # a new string
         self.assertEqual(retrieve(K.Atom('no')), [])
         self.assertEqual(retrieve(s('pj!')), [])
+
+    def test_gett_pool(self):
+        # standard_io_buffer gett/2 reads with the buffer's operator pool
+        # once one was asked for (the owner's decision, 2026-12-01, "Yes to
+        # both"; HELD-SOURCE extern.esp:99-102 adds `!`, `?` xf 200 and `$`
+        # xfx 200): `in!` reads as !(in), `out?` as ?(out), a plain name
+        # as before; a buffer whose pool was never asked for still fails
+        # on `in!`
+        psi = mendels.PsiSide()
+        m = psi.m
+        m.reset()
+
+        def buffer():
+            (r,) = K.call_class_method(m, 'simpos##standard_io_buffer', 'create', [K.Var()])
+            return K.deref(r[0])
+
+        def send(b, sel, *args):
+            regs = list(args) + [b]
+            return [list(regs) for _ in m.solve_send(b, sel, regs)]
+
+        def s(text):
+            x = K.Str('')
+            x.text = text
+            return x
+        b = buffer()
+        ((pool, _b),) = send(b, 'get_parsing_operator', K.Var())
+        pool = K.deref(pool)
+        for op, typ in (('!', 'xf'), ('?', 'xf'), ('$', 'xfx')):
+            self.assertEqual(len(send(pool, 'add_operator', K.Atom(op), K.Atom(typ), 200)), 1)
+
+        def read(b, text):
+            send(b, 'reset')
+            send(b, 'putl', s(text))
+            got = send(b, 'gett', K.Var())
+            return repr(K.deref(got[0][0])) if got else None
+        self.assertEqual(read(b, 'in!'), '{!,in}')
+        self.assertEqual(read(b, 'out?'), '{?,out}')
+        self.assertEqual(read(b, 'p1'), 'p1')
+        self.assertEqual(read(buffer(), 'in!'), None)
 
     def test_menu_delete_item(self):
         # MENDELS's census-30 gaps (2026-12-01): delete_item/2 removes by

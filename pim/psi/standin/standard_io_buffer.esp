@@ -34,9 +34,10 @@ attribute operators := 0;
 % receives add_operator/4), io_win.esp:151-154 (get, add, then
 % set_parsing_operator/2); window.md §2.4 "operator pool for gett",
 % INFERENCE; docs/simpos/subsystems/gaps.md G7; body OURS): the buffer's
-% operator pool, made empty the first time (operator_pool.esp).  The
-% reader of gett/2 (psi/mendels_simpos.py) does not consult it: a term
-% that needs an added operator is refused there, loudly.
+% operator pool, made empty the first time (operator_pool.esp).  Since
+% 2026-12-01 (owner decision, "Yes to both") gett/2 reads with it
+% (psi/mendels_simpos.py module doc): extern.esp:99-102 adds `!`, `?`
+% and `$` there for the port names; before, it was kept and not read.
 % LABEL: INFERENCE (the pool read for gett, USAGE; the pool OURS)
 :get_parsing_operator(B, P) :- B!operators \== 0, !, P = B!operators;
 :get_parsing_operator(B, P) :- :create(#operator_pool, P), B!operators := P;

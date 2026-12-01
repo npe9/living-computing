@@ -484,11 +484,13 @@ census and StringIdentity, test_esp_census.py):
   the ESP manual's system-operator table is not on disk here.  INFERENCE
   that SIMPOS's was not empty: mdl_ckutil.esp:290-294 add_operator/4 falls
   back to remove_operator then add_operator.
-- Open: standard_io_buffer gett/2 does not consult its pool (extern.esp
+- Open then: standard_io_buffer gett/2 does not consult its pool (extern.esp
   :99-102 adds `!`, `?`, `$` there; consulting it would move the pinned
   `gett/2 failed on 'in!'` stops: an owner decision); a syntax error with
   a pool still refuses loudly (mdl_check.esp ck_gett/4's second clause
-  suggests gett/4 fails there: an owner decision).
+  suggests gett/4 fails there: an owner decision).  Both decided
+  2026-12-01 (owner, in-session: "Yes to both"): see "The two
+  operator-pool decisions" at the end of this page.
 
 The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
 to psi/mendels_tapes/doc.json byte for byte.
@@ -769,3 +771,40 @@ test_mendels_expand_mdl; test_kl0.py test_handlers_are_the_table):
 frozen_never injections do not move the drives' stops (MENDELS goes on
 with the empty item kept, or with no slots), so only the direct tests
 catch them.
+
+
+**The two operator-pool decisions (owner-confirmed 2026-12-01).** The
+owner, in-session 2026-12-01, "Yes to both", on the two questions left
+open above.
+
+(a) standard_io_buffer gett/2 reads with its operator pool.  Held
+extern.esp:99-102 asks e_i_w_controler's buffer for its pool and adds
+`!` and `?` (xf 200) and `$` (xfx 200) before reading a port name with
+gett/2 (:1238 string_to_term, :719 listChk).  psi/mendels_simpos.py
+read_one now takes the pool (kl0 input_pool, the same table
+standard_input_file uses, psi/esp_reader.py), so `in!` reads as `!(in)`
+and `out?` as `?(out)`; a buffer whose pool was never asked for reads as
+before (bind_win.esp:349, garnet_ed.esp:457, esp_device.esp:161 never ask
+for one: `in!` typed there still fails gett, annotated as before).
+LABEL: HELD-SOURCE (extern.esp:99-102), the reader OURS.
+
+Results.  The IN drive (extern_port `in!`) stops at the same place
+without the `[gett/2 failed on 'in!']` annotation (test_in).  Census 8:
+the seeds annotated `gett/2 failed` 6 -> 4 (piping's read `in!` 3 -> 2;
+the marker_input poll's `out?` now plain), the rest signature for
+signature unchanged, no loud stop.  Census 30: annotated seeds 18 -> 11
+(the remaining all at pool-less buffers), loud stops unchanged (1, seed
+40, search_character backwards).  The tape: 106 exchanges, byte-identical.
+esp_census unchanged (no ESP code changed).
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_gett_pool.json`; test_mendels_drive.py
+test_gett_pool, test_in, test_gett_fails, test_login_reader_still_loud,
+test_mdl_no_pool_still_loud, test_mdl):
+
+| injection | failed |
+|---|---|
+| buffer_pool_not_read (gett reads with no pool) | test_gett_pool, test_in |
+| buffer_pool_ops_ignored (the pool's operators dropped) | test_gett_pool, test_in |
+
+(2 of 2 caught; the tree byte-identical after.)

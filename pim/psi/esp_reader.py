@@ -80,8 +80,11 @@ seed 75 reaches, phase.esp:67-75).  With a pool:
   empty here (OURS): SIMPOS's default is not held; INFERENCE that it was
   not empty: mdl_ckutil.esp:290-294 add_operator/4 falls back to
   remove_operator then add_operator.
-Without a pool (the login files, the debugger, standard_io_buffer)
-nothing changes.
+Without a pool (the login files, the debugger, a standard_io_buffer
+whose pool was never asked for) nothing changes.  Since 2026-12-01 (the
+owner's decision, "Yes to both") a standard_io_buffer whose pool was
+asked for reads with it too (psi/mendels_simpos.py read_one; HELD-SOURCE
+extern.esp:99-102 adds `!`, `?`, `$`).
 """
 import re
 

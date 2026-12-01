@@ -1,0 +1,28 @@
+{
+ "about": "psi/readme/mendels_drives.md \"The two operator-pool decisions\" (owner-confirmed 2026-12-01, \"Yes to both\"): (a) standard_io_buffer gett/2 reads with its operator pool (HELD-SOURCE extern.esp:99-102); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_gett_pool,test_in,test_gett_fails,test_login_reader_still_loud,test_mdl_no_pool_still_loud,test_mdl"
+ ],
+ "injections": [
+  {
+   "name": "buffer_pool_not_read",
+   "file": "psi/mendels_simpos.py",
+   "old": "            got = read_one(sys_K(), rest, m.input_pool(b))\n",
+   "new": "            got = read_one(sys_K(), rest, None)\n",
+   "expect": [
+    "test_gett_pool",
+    "test_in"
+   ]
+  },
+  {
+   "name": "buffer_pool_ops_ignored",
+   "file": "psi/mendels_simpos.py",
+   "old": "    ops = None if pool is None else esp_reader.op_table(pool)\n",
+   "new": "    ops = None if pool is None else esp_reader.op_table([])\n",
+   "expect": [
+    "test_gett_pool",
+    "test_in"
+   ]
+  }
+ ]
+}
