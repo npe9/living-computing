@@ -94,11 +94,12 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
-    ('standard_input_text_buffer_accessor', 'next: the EXPAND drive (manual.j:226-230, the library\'s'
-     ' example1: select, place, expand) passes the method editor\'s reread (standard_input_text_buffer_accessor,'
-     ' an INFERENCE stand-in) and waits in piping/2\'s read with the part expanded; by the manual next:'
-     ' manual.j:231 [6] edit the expanded object, :242-245 utility reduce;'
-     ' psi/readme/mendels_drives.md "The EXPAND drive\'s accessor"'),
+    ('bind_register', 'next: EXPAND (manual.j:226-230) draws example1\'s net read from PARTS>example1.save'
+     ' (screen docs/simpos/screens/mendels_expand.png); EDIT, manual.j:231 [6] ([2] a port p1, [3] the BIND'
+     ' exit), leaves the bind phase and waits in the Top Menu\'s read; REDUCE (:242-245, bind, utility,'
+     ' reduce) waits at the `register?` yes/no menu (graphic_select < bind_register): the manual names no'
+     ' answer, an owner decision (yes registers the object, manual.j:43); psi/readme/mendels_drives.md'
+     ' "Editing the expanded object"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'
      ' annotations 4, each group\'s shortest drive at mendel##buffer\'s pool-less buffer); of 30: 0 loud'

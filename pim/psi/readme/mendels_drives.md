@@ -695,7 +695,7 @@ test_mendels_anchor):
 | neq_as_62 | test_compare, test_compare_floats |
 | neq_never_bound_not_fresh | test_compare, test_counts, test_kappa2, test_refusals_name_the_construct |
 | float_not_less_than_refused | test_compare_floats, test_expand |
-| float_not_less_than_inverted | test_compare_floats |
+| float_not_less_than_inverted | test_compare_floats (and test_expand since the edit-the-expanded-object step: EXPAND's frame now draws example1's net) |
 | float_less_than_refused | test_compare_floats, test_expand |
 
 (6 of 6 caught; the tree byte-identical after.)
@@ -977,3 +977,116 @@ test_held_source, test_search_character_backwards):
 behaviour is caught only by the direct test: the EXPAND drive's buffers
 are empty.  get_variable_always_new does not move the save (each name
 is asked once there), so only the direct test catches it.
+
+**Editing the expanded object (manual.j:231 [6]) and reduce (2026-12-01).**
+The brief: manual.j:231 《作成中のオブジェクトの修正》 [6] "一般のオブジェクト
+の作成の処理手順の[2]〜[6]を実行", then :242-245 《オブジェクト１階層の移動》
+(Top Menu bind, utility, reduce).
+
+(0) The EXPAND drive had expanded an EMPTY object.  PARTS held nothing
+(mendels.py placed only tree.*), so top_down.esp:217-224
+set_expand_display_data/4 found neither example1.save nor .mdl and took
+load_expand_data/5's `data` clause: an empty pane (OBSERVED).  The
+twelve example*.kl1/.med/.mdl/.save files are now placed in
+>sys>user>MENDELuser>PARTS as install.e:55-58 says (HELD placement;
+mendels.HELD_FILES; test_mendels.py test_parts_placed).  Expand then
+reads example1.save (read_file/2, top_down.esp:468-473) and four gaps
+showed, one after the other:
+- the reader refused `a clause without its end`: register_pro/2
+  (top_down.esp:673-682) writes the .save with `:write` = putt/2
+  (cpro_sys.esp:28, :195-196) and no `.`; the held example1-3.save end
+  `]]]`.  psi/esp_reader.py now takes the end of the input as the end of
+  the last term.  LABEL: INFERENCE (HELD-SOURCE the writer and
+  read_file/2's `:read` = gett/4, cpro_sys.esp:22, :103-105;
+  KNOWN-PLAINTEXT the held files).  The alternative, gett/4 failing,
+  would give end_of_file and make expand fall to the .mdl: MENDELS could
+  never reload the layout it saved.  A last clause that does not read
+  is refused as before;
+- `mathematical_functions_jba:atan/3 is not in the class`: espc refused
+  sin_cos.esp's `-0.001`, `-0.0001` (a negative float constant; now read
+  as `-I.D`, INFERENCE, as a negative integer) and `X2 is X * -1` (a
+  negative arithmetic operand; now put in a register and the register
+  form used, OURS layout; an operand above 255 still refuses).  MENDELS
+  refusals 75 -> 64; esp_census refused 12,718 -> 12,612 (docs/esp_census.md,
+  apps_plan.md E5 rewritten); kappa2 15,932 -> 15,935 compared, 1,801
+  exact (unchanged: only constructs refused before compile differently);
+- `less_than on 0, 1.57`: my_atan/2 (sin_cos.esp:181-187) tests `X > 0`
+  on a float.  An integer and a float now compare by the order of types,
+  every integer below every float.  PRINTED: TM-388 p.68 (PDF p.80) "(iv)
+  Comparison of different data types ... (less) undefined variable - atom
+  - integer number - floating-point number - vector - string (greater)",
+  "not made on any logical basis but just for convenience"; the ESP
+  manual program-e.tex:7176 "Do not compare size if X and Y data types
+  are different".  So `X > 0` holds for a negative float too (kl0.py
+  Machine._ordered); other mixed pairs still refuse;
+- the links were silently lost (the net drawn without arcs):
+  data_meth.esp:541-544 makes a 7-element link array and :406 puts a
+  6-element list into it (then :408 put_at index 5); the array stand-in
+  failed a list of another length, so set_link_data/3 failed and
+  restore_link/2 went on without the link.  A shorter list now puts its
+  elements from index 0 and keeps the rest.  LABEL: INFERENCE (USAGE
+  data_meth.esp:406-408).
+And standard_output_file putt/2 wrote a kl0 slot constant as its repr
+(`1 (a slot constant)`): now its value (simpos_files.unparse; OURS fix).
+
+EXPAND now shows example1's net, t1, t2, s0 (on), the four links with
+their arrows (docs/simpos/screens/mendels_expand.png, EXPAND_FRAME), and
+data_main save_data/2 gives the held example1.save's SaveL back byte for
+byte (KNOWN-PLAINTEXT).  Still `waits: mendel_window < piping`; the
+method editor's reread still meets empty buffers (getl/2 once, OBSERVED).
+
+(1) [6]: manual.j:220-223 holds steps [1]-[3] only, so "[2]〜[6]" runs
+[2] and [3] (manual.e has no such section).  [2] one §5 creation, an
+internal port p1 (:338-340; OURS name and place (1000, 650)); [3] the
+BIND title's exit (:223).  EDIT (test_mendels_drive.py): MENDELS leaves
+the bind phase (the Top Menu's bind no longer reversed) and waits in the
+Top Menu's read, `waits: mendel_window < phase_window < mendel_main`:
+the manual's result.
+
+(2) :242-245: [1] Top Menu bind (no "change phase?" menu: no phase was
+open), [2] utility (its menu: reduce, special_reduce, expand_mdl,
+method_editor), [3] reduce.  The object was changed by [6], so
+register.esp:67-78 reduce/2 asks `register?` yes/no (graph_sel.esp:1899,
+select_yes_no/3; register.esp:67-71 skips the question when
+check_data/2 finds the object unchanged).  The manual names no answer
+at :242-245, so REDUCE stops there:
+`waits: mendel##graphic_select < mendel##bind_register`.  (manual.j:43
+says objects are registered in the parts library, but not at this
+step: answering is an owner decision.)  The cause checked (REDUCE_UP):
+reduce on the expanded object unchanged asks nothing and moves one level
+up, as manual.j:557 says ("１つ上の階層へ移る"): the parent net shows
+example1 as a subobject and MENDELS waits in piping/2's read (frame
+pinned).  EDIT's frame is pinned too (the port p1 shows).
+
+The tape re-recorded (tools/mendels_retape.py): 106 exchanges, identical
+to psi/mendels_tapes/doc.json byte for byte.  Census 8 (100 seeds): no
+loud stop, the same distribution as before (piping 47, system_io 15,
+bind 12, e_i_w_controler 8, phase_window 5, ...).  Census 30 (100 seeds):
+0 loud (piping 45, bind 11, mendel_main 7, system_io 7, tsl_input 5,
+...; the comparison with before covers the loud count and the head of
+the distribution only: no full before-run was made).
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_edit_expanded.json`; test_mendels_drive.py
+test_expand, test_edit_expanded, test_reduce, test_reader_end_of_input,
+test_mixed_compare, test_negative_float_and_immediate,
+test_array_put_contents_shorter; test_mendels.py test_parts_placed,
+test_package; test_espc.py test_compare_floats, test_mendels_expand_mdl):
+
+| injection | failed |
+|---|---|
+| parts_not_placed (PARTS empty, as before) | test_edit_expanded, test_expand, test_parts_placed, test_reduce |
+| reader_end_refused (no term ended by the end of input) | test_edit_expanded, test_expand, test_reader_end_of_input, test_reduce |
+| mixed_compare_refused (integer with float refused, as before) | test_compare_floats, test_edit_expanded, test_expand, test_mixed_compare, test_reduce |
+| mixed_compare_by_value (by value, not by type) | test_compare_floats, test_mixed_compare |
+| negative_float_refused (`-0.001` refused, as before) | test_edit_expanded, test_expand, test_mendels_expand_mdl, test_negative_float_and_immediate, test_package, test_reduce |
+| negative_operand_refused (`X * -1` refused, as before) | test_edit_expanded, test_expand, test_mendels_expand_mdl, test_mixed_compare, test_negative_float_and_immediate, test_package, test_reduce |
+| array_exact_length (put_contents needs the full length, as before) | test_array_put_contents_shorter, test_expand |
+| putt_slot_constant_repr (a slot constant written as its repr) | test_expand |
+
+(8 of 8 caught; the tree byte-identical after; parts_not_placed re-run
+after EDIT's and REDUCE_UP's frames were pinned: before, with
+signatures only, test_edit_expanded and test_reduce passed on an empty
+object.)  The three phase-drive kl0 float injections
+(tools/injections/mendels_phase_drives.json) were re-targeted at
+Machine._ordered's callers, the lines they patched being rewritten.

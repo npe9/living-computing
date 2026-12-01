@@ -154,7 +154,11 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None):
     if isinstance(t, bool):
         raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
     if isinstance(t, int):
-        return str(t)
+        # int(t): a kl0 SlotConstant (an integer a slot's template put
+        # there) is written as its value, not its repr (the edit-the-
+        # expanded-object step, 2026-12-01: the numbers restore_data/2
+        # gives example1.save's records, written back)
+        return str(int(t))
     if isinstance(t, K.Str):
         return '"%s"' % t.text.replace('"', '""')
     if isinstance(t, K.Atom):

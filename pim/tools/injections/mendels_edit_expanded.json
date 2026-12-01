@@ -1,0 +1,105 @@
+{
+ "about": "psi/readme/mendels_drives.md \"Editing the expanded object (manual.j:231 [6]) and reduce\" (2026-12-01): PARTS placed (HELD placement, install.e:55-58); the reader's end-of-input term (INFERENCE, HELD-SOURCE register_pro/2, read_file/2); espc's negative float constant (INFERENCE) and negative arithmetic operand (OURS); less_than on an integer and a float by the order of types (PRINTED TM-388 p.68); array put_contents/2 with a shorter list (INFERENCE, USAGE data_meth.esp:406); putt/2 of a slot constant; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_expand,test_edit_expanded,test_reduce,test_reader_end_of_input,test_mixed_compare,test_negative_float_and_immediate,test_array_put_contents_shorter",
+  "psi/test_mendels.py::test_parts_placed,test_package",
+  "psi/test_espc.py::test_compare_floats,test_mendels_expand_mdl"
+ ],
+ "injections": [
+  {
+   "name": "parts_not_placed",
+   "file": "psi/mendels.py",
+   "old": "    for n in (1, 2, 3) for ext in ('kl1', 'med', 'mdl', 'save')]\n",
+   "new": "    for n in () for ext in ('kl1', 'med', 'mdl', 'save')]\n",
+   "expect": [
+    "test_edit_expanded",
+    "test_expand",
+    "test_parts_placed",
+    "test_reduce"
+   ]
+  },
+  {
+   "name": "reader_end_refused",
+   "file": "psi/esp_reader.py",
+   "old": "            # read there is still refused, as any other\n",
+   "new": "            # read there is still refused, as any other\n            if j == len(toks):\n                raise ValueError('reader: a clause without its end')\n",
+   "expect": [
+    "test_edit_expanded",
+    "test_expand",
+    "test_reader_end_of_input",
+    "test_reduce"
+   ]
+  },
+  {
+   "name": "mixed_compare_refused",
+   "file": "psi/kl0.py",
+   "old": "            return (0 if isinstance(x, int) else 1), (0 if isinstance(y, int) else 1)\n",
+   "new": "            return None, None\n",
+   "expect": [
+    "test_compare_floats",
+    "test_edit_expanded",
+    "test_expand",
+    "test_mixed_compare",
+    "test_reduce"
+   ]
+  },
+  {
+   "name": "mixed_compare_by_value",
+   "file": "psi/kl0.py",
+   "old": "            return (0 if isinstance(x, int) else 1), (0 if isinstance(y, int) else 1)\n",
+   "new": "            return (x if isinstance(x, int) else x.value), (y if isinstance(y, int) else y.value)\n",
+   "expect": [
+    "test_compare_floats",
+    "test_mixed_compare"
+   ]
+  },
+  {
+   "name": "negative_float_refused",
+   "file": "psi/espc.py",
+   "old": "        if i.startswith('-'):\n            i = i[1:]\n",
+   "new": "",
+   "expect": [
+    "test_edit_expanded",
+    "test_expand",
+    "test_mendels_expand_mdl",
+    "test_negative_float_and_immediate",
+    "test_package",
+    "test_reduce"
+   ]
+  },
+  {
+   "name": "negative_operand_refused",
+   "file": "psi/espc.py",
+   "old": "        if y[0] == 'int' and y[1] >= 0:\n            if y[1] >= 256:\n",
+   "new": "        if y[0] == 'int':\n            if not 0 <= y[1] < 256:\n",
+   "expect": [
+    "test_edit_expanded",
+    "test_expand",
+    "test_mendels_expand_mdl",
+    "test_mixed_compare",
+    "test_negative_float_and_immediate",
+    "test_package",
+    "test_reduce"
+   ]
+  },
+  {
+   "name": "array_exact_length",
+   "file": "psi/standin/array.esp",
+   "old": "        L =< N,\n",
+   "new": "        L = N,\n",
+   "expect": [
+    "test_array_put_contents_shorter",
+    "test_expand"
+   ]
+  },
+  {
+   "name": "putt_slot_constant_repr",
+   "file": "psi/simpos_files.py",
+   "old": "        return str(int(t))\n",
+   "new": "        return str(t)\n",
+   "expect": [
+    "test_expand"
+   ]
+  }
+ ]
+}

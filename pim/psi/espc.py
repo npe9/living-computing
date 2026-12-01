@@ -175,6 +175,13 @@ def num_term(t):
     s = t[1]
     if isinstance(s, str) and '.' in s:
         i, _, d = s.partition('.')
+        # `-I.D` (the edit-the-expanded-object step, 2026-12-01): the
+        # lexer's `-` right before the digits, as for a negative integer
+        # (MENDELS sin_cos.esp:85 theta_chk_sin `-0.001`, :164
+        # theta_chk_cos `-0.0001`).  LABEL: INFERENCE (the manual's float
+        # form has no sign; a negative integer literal reads the same way)
+        if i.startswith('-'):
+            i = i[1:]
         if i.isdigit() and d.isdigit():
             return ('flt', float(s))
     return ('int', num_value(t))
@@ -1669,8 +1676,13 @@ class ClauseCompiler:
         if op in ('+', '*') and x[0] == 'int' and y[0] != 'int':
             x, y = y, x
         imm = {'+': 0x45, '-': 0x46, '*': 0x48, '/': 0x49}
-        if y[0] == 'int':
-            if not 0 <= y[1] < 256:
+        # a NEGATIVE integer is put in a register (to_reg: a pool
+        # constant) and takes the register form below (the edit-the-
+        # expanded-object step, 2026-12-01: MENDELS sin_cos.esp:185
+        # `X2 is X * -1`).  LABEL: OURS (no held cell shows a negative
+        # immediate).  One above 255 still refuses, as before
+        if y[0] == 'int' and y[1] >= 0:
+            if y[1] >= 256:
                 raise CompileRefusal('arithmetic immediate', '%s %d: only 0..255 witnessed' % (op, y[1]))
             r = self.dest(x, prefer, avoid)
             self.asm.blt(imm[op], r, y[1], r)

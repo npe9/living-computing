@@ -14,7 +14,13 @@
 % (:156, :305: the whole array as a list).  The bodies are OURS: the
 % elements a heap vector, each 0 until put (OURS: what an element holds
 % before it is put is UNSPECIFIED); an index outside the array, or a list
-% of another length, fails.
+% longer than the array, fails.  A SHORTER list puts its elements from
+% index 0 and keeps the rest (MENDELS's edit-the-expanded-object step,
+% 2026-12-01; LABEL: INFERENCE from USAGE: data_meth.esp:541-544
+% get_method_empty_link_pool/3 creates a 7-element link array and
+% set_method_link_pool2/5 :406 puts a 6-element list into it, then :408
+% put_at index 5; before, the list's length had to equal the array's,
+% that put failed and every restored link of a .save was lost).
 
 class array has
 
@@ -52,13 +58,14 @@ attribute elements := 0;
         vector_element(A!elements, Index, Value);
 
 % INTERPOLATED (selector USAGE, classes.tsv; arguments MENDELS
-% top_down.esp:156; body OURS): every element, from a list as long as
-% the array.
-% LABEL: INFERENCE (as create/3)
+% top_down.esp:156; body OURS): the elements from index 0, from a list
+% no longer than the array (a shorter one keeps the rest: the head).
+% LABEL: INFERENCE (as create/3; the shorter list USAGE, the head)
 :put_contents(A, List) :-
         V = A!elements,
         heap_vector(V, N),
-        length_of(List, 0, N),
+        length_of(List, 0, L),
+        L =< N,
         put_all(List, V, 0);
 
 % INTERPOLATED (selector USAGE, classes.tsv; arguments MENDELS
