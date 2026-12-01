@@ -303,6 +303,9 @@ INJECT = {
     'bsl_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x2983),
     'cnd1_2981_borrow': lambda: PU.RULES.update(cnd1_scoped='borrow'),
     'cnd1_2981_off': lambda: PU.CND1_WORDS.discard(0x2981),
+    # the console compare off (the generic compare alone): NOT caught, as
+    # recorded at u3_goals.DECLARE_CONSOLE (the compare is the discriminating check)
+    'console_undeclared': _set(U3, DECLARE_CONSOLE=False),
 }
 SUPERSEDED = {}
 

@@ -322,3 +322,15 @@ caught; `lt_tested_x` not), 1 gained: `direct_mrb_row4` now STOPs in 57
 path reaches an undecided word the run now gets to; that is a stop on an
 unmodelled field, not a value difference, so S_DIRECT_MRB_ROW stays NOT
 discriminated from row 4.
+
+Limits of the console compare: a special-register write whose previous
+word had no known ALU result does not raise; it records STALE (so the
+lockstep sweep, where such words run in isolation, agrees with the
+Bluespec PU, which drops special-register values), and only
+`cmp_console` catches it, as a FAIL on wcs0-wcs2. mcr's value (100) is
+NOT compared, only the number of mcr writes (one). `0f32`'s
+tag_to_value result is ref/pu's only, like the other special-register
+values. `console_undeclared` (the compare off): NOT caught (PASS), as
+expected; the compare is the discriminating check. No Bluespec-only
+injection was run for the mirror; the lockstep compares it word for word
+(the sweep's 7 fewer stops are the mirrored words).

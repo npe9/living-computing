@@ -129,6 +129,10 @@ FORMS = {
     # interleave switch_on_non_atom's (32e0 / 32e2, two words apart).
     # Injection 'soni_form_off'.
     'switch_on_non_integer': ('s_tag', 'x'),
+    # U3e sixth step: less_than / not_less_than x, y (ODPF 3, immediate
+    # INTo): 's_odpf3_xy', INFERENCE (u3e.md "U3e, sixth step").  Injections
+    # 'lt_form_off' STOP 67, 'nlt_form_off' STOP 159, 'lt_cond_false' FAIL
+    # 67, 'lt_cond_none' FAIL 159; 'lt_tested_x' NOT caught.
     'less_than': ('s_odpf3_xy', None),
     'not_less_than': ('s_odpf3_xy', None),
     'b_shift_left': ('x', None),

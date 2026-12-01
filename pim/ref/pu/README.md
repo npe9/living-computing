@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 324 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request |
+| [`readme/u3e.md`](readme/u3e.md) | 336 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request |
 
 ## Current state, per topic
 
@@ -82,7 +82,8 @@ is still undecided is the hand-kept list "Open undecoded fields" in
 `STATE.md` (`tools/state.py` `PU_OPEN`, checked against
 [`readme/rassy.md`](readme/rassy.md) and [`readme/u3e.md`](readme/u3e.md)).
 ALF 2 is rassy's `byte_operation` (U3e, second step); ALF 2 EM2 0/10/8
-are named, not modelled.
+are named, not modelled, but EM2 0 (`tag_to_value`) at `0f32` alone (U3e,
+sixth step).
 
 **U3e (the IPL's own stream).** `u3e_ipl.py` runs `ipl_loader:load/4`
 on the held `pimos.ipl` list through the held boot to a pinned stop
