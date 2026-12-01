@@ -73,7 +73,7 @@ NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
         SLC, (8)6400.0
 WHEREA  DD, 0                        ! the counter case A's interruption left
 WHEREB  DD, 0                        ! ... case B's
-SRCB    DD, 7                        ! TI's source word
+SRCB    DD(BU,64), 7                 ! TI's source word
 DSTB    DD, 0                        ! TI's destination word
         SLC, (8)6500.0
 TBL     DD, 0
