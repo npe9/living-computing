@@ -1967,7 +1967,7 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     under it; without it there is nothing to hide under, and no page
     splits the 7.81 µs.
   - Suite effect, measured on `d103758e` (`a8s2.log`, before the merge of
-    master's A10) against `a21cfb06` (`a8s1.log`, part (a)): 26 of the 439
+    master's A10) against `a21cfb06` (`a8s1.log`, part (a)): 29 of the 439
     `HALTREPORT_ALL` lines move, every one slower, MEMREADS unchanged in
     every one. Cause: the only difference between the two trees is
     `modifyClocks` (StretchModifyTiming, and its one use in iboxBudget);
@@ -1984,6 +1984,13 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     binary loader runs (+2 to +42) and JA BB6B one whole pass 145722797 →
     145918277. The 8 of them that are CYCLES pins are re-pinned in
     run_tests.sh with this cause (the first eight above).
+  - Final suite, on `feefc11e` (master's A10, 92bb5b12, merged; the
+    re-pins in): GREEN (`a8s3.log`), "All regression tests passed.", no
+    FAIL lines but the two expected UNREPRODUCED ones (printed twice).
+    Against A10's `a10c.log` (440 `HALTREPORT_ALL` lines): the same 29
+    lines move by the same amounts as `a8s1` → `a8s2` (the two diffs are
+    byte-identical); the other 411, the ECC deck's among them, are
+    identical.
   - Bench `mkModifyTimingTb` (`tests/run_modify_timing_test.sh`), six
     literal vectors; observed injections in its header.
 - **Part (b): the measured stop, 2026-11-30.** Not built, and why:
