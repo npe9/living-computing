@@ -1,0 +1,77 @@
+{
+ "about": "psi/readme/mendels_drives.md \"MENDELS's operator pool\" (2026-11-30, handoff pim-2026-11-30b item 2): standard_input_file gett reads with the file's operator pool (psi/esp_reader.py OpReader, kl0.py input_pool); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py",
+  "psi/test_mendels.py::test_package,test_adapter_off"
+ ],
+ "injections": [
+  {
+   "name": "pool_ignored",
+   "file": "psi/kl0.py",
+   "old": "        pool = deref(self.get_slot(inp, 'operators'))\n        if not isinstance(pool, Instance):\n",
+   "new": "        pool = deref(self.get_slot(inp, 'operators'))\n        if True:\n",
+   "expect": [
+    "test_mdl"
+   ]
+  },
+  {
+   "name": "postfix_dropped",
+   "file": "psi/esp_reader.py",
+   "old": "            if not done and post is not None:\n",
+   "new": "            if False:\n",
+   "expect": [
+    "test_mdl_held_read",
+    "test_reader_operators"
+   ]
+  },
+  {
+   "name": "xfy_read_as_yfx",
+   "file": "psi/esp_reader.py",
+   "old": "                lmax = p if typ[0] == 'y' else p - 1\n                rmax = p if typ[-1] == 'y' else p - 1\n",
+   "new": "                lmax = p if typ != 'xfx' else p - 1\n                rmax = p - 1\n",
+   "expect": [
+    "test_mdl",
+    "test_mdl_held_read",
+    "test_reader_operators"
+   ]
+  },
+  {
+   "name": "priorities_ignored",
+   "file": "psi/esp_reader.py",
+   "old": "        seen.add((name, kind))\n        ops.setdefault(name, {})[kind] = (p, typ)\n",
+   "new": "        seen.add((name, kind))\n        ops.setdefault(name, {})[kind] = (1000, typ)\n",
+   "expect": [
+    "test_mdl",
+    "test_mdl_held_read",
+    "test_reader_operators"
+   ]
+  },
+  {
+   "name": "oldest_entry_wins",
+   "file": "psi/esp_reader.py",
+   "old": "        if (name, kind) in seen:\n            continue\n",
+   "new": "",
+   "expect": [
+    "test_reader_operators"
+   ]
+  },
+  {
+   "name": "minus_digits_always_a_number",
+   "file": "psi/esp_reader.py",
+   "old": "        if (k == 'num' and v.startswith('-') and out\n",
+   "new": "        if (False and k == 'num' and v.startswith('-') and out\n",
+   "expect": [
+    "test_reader_operators"
+   ]
+  },
+  {
+   "name": "pool_applied_without_pool",
+   "file": "psi/esp_reader.py",
+   "old": "    ops = None if pool is None else op_table(pool)\n",
+   "new": "    ops = op_table(pool or [])\n",
+   "expect": [
+    "test_mdl_no_pool_still_loud"
+   ]
+  }
+ ]
+}
