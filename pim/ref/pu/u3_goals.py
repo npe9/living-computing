@@ -1493,7 +1493,7 @@ def run(verbose=False, entry=None, prog=None):
             name = SU.decode(p)
             base = SU.base(name)
             prov_bad = check_provenance(p, prov) if base == 'proceed' else []
-            p.run(SU.setup(p, name))
+            p.run(SU.setup(p, name), limit=STEP_LIMIT.get(base, 2000))
         except (PU.Unmodelled, KeyError) as e:
             stop = str(e)
         nw = len(p.trace) - n0
@@ -1809,15 +1809,21 @@ def check_provenance(p, prov):
 SET_ONE = {'set_value': 'x', 'set_integer': 'x', 'set_nil': 'x', 'set_atom': 'op'}
 
 
+# U3e eleventh step (2026-12-01): the harness's micro step limit per
+# instruction (OURS, a guard against a loop that does not end): 2000, but
+# new_vector's element loop (1f12, one word per element) runs once per
+# element, 16384 times for u3e_ipl's new_vector(.., 4000h) at 336.
+STEP_LIMIT = {'new_vector': 40000}
 CARRY_SAME = True             # injection 'same_carried_off' (u3e_ipl.py)
+CARRY_PICK = True             # injection 'pick_carried_off' (u3e_ipl.py)
 
 
 def same_carried(rn, fv, pv, what):
     """rn.same, or the declared 'mrb' carried (U3e): fv a pointer to a
     structure declared 'mrb' (FRESH), pv pimm.py's MRB-on pointer to the
     paired cells, in a set_* argument (cmp_set_value) or an
-    enqueue_goal record cell (cmp_enqueue); the pick and suspend
-    compares do not take it (no run meets a fresh pointer there)."""
+    enqueue_goal record cell (cmp_enqueue), and (U3e eleventh step,
+    CARRY_PICK) a dispatched goal's argument at a pick (u3e_ipl 182)."""
     if CARRY_SAME and CARRY_FRESH_MRB and fv and pv and fv[1] in FRESH and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
         print('      declared: %s holds %s, pimm.py %s (mrb, carried)' % (what, fmt(fv), fmt(pv)))
         return True
@@ -2292,7 +2298,9 @@ def cmp_pick(p, m, rn, lines, after, an0, fw2pg, pg2fw, next_pc, n0):
     rl = {int(ln.split()[1]): (int(ln.split()[2][:2], 16), int(ln.split()[2][2:], 16))
           for ln in lines if ln.startswith('R ')}
     for i in range(n):
-        if not rn.same(p.an.get(i), rl.get(i), False, [], 'A%d' % i):
+        same = same_carried(rn, p.an.get(i), rl.get(i), 'A%d' % i) if CARRY_PICK \
+            else rn.same(p.an.get(i), rl.get(i), False, [], 'A%d' % i)
+        if not same:
             fails.append('A%d %s, pimm.py %s' % (i, fmt(p.an.get(i)), fmt(rl.get(i))))
     for i in sorted(set(p.an) | set(an0)):
         if i >= n and p.an.get(i) != an0.get(i) \
@@ -2491,6 +2499,16 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
 
 
 DECLARE_ATOM_MRB = True       # injection 'atom_mrb_undeclared'
+# U3e eleventh step (2026-12-01): 'atom_mrb' for a pointer.  Under
+# setup.MRP_SOME_ON the stream program's get_bound_value (instruction 24)
+# binds the hooked variable it reached through {REFx, ..} to {LISTx, ..}
+# (0cd4 cond MRP -> 0cd7 set sw00 -> 0c84 writes the list with its MRB
+# on), as PDSS's get_value does (emulator/emulate.c 1679-1684: the value
+# written with Mrbof(regx) | Mrbof(regy), HELD-SOURCE); pimm.py's bind
+# writes the dereferenced value as it is (LISTo).  Declared (OURS, a
+# projection): a woken variable's pointer value differing from pimm.py's
+# in the MRB alone, firmware on.  Injection 'bind_mrb_undeclared'.
+DECLARE_BIND_MRB = True
 WAKE_LOOP_REVERSED = False    # injection 'wake_loop_reversed' (the third step's loop)
 DECLARE_DEREF_REG = True      # injection 'deref_reg_undeclared'
 DEREF_REG_MARKED = True       # injection 'deref_reg_marked_off' (U3d)
@@ -3113,6 +3131,12 @@ def cmp_wake(p, m, rn, lines, woken, an0, mem0, r0, fw2pg, pg2fw):
         if DECLARE_ATOM_MRB and fv and pv and fv[0] == pv[0] | 1 and pv[0] not in check_pu.POINTER_TAGS \
                 and fv[1] == pv[1]:
             continue
+        if DECLARE_BIND_MRB and fv and pv and fv[0] == pv[0] | 1 and pv[0] in check_pu.POINTER_TAGS \
+                and rn.same((fv[0] & ~1, fv[1]), pv, False, [], 'heap'):
+            # BIND_MRB (U3e eleventh step): a pointer bound through a REFx
+            print('      declared: heap %x := %s, pimm.py %s (bound through a REFx: MRB on,'
+                  ' bind_mrb)' % (fa, fmt(fv), fmt(pv)))
+            continue
         fails.append('heap %x: firmware %s, pimm.py %s' % (a, fmt(fv), fmt(pv)))
     head = r0.get(0x14)
     # each woken record pushed in pimm.py's W order, so the last woken is
@@ -3287,6 +3311,13 @@ def _r13_harness():
 # Injections a later rule made moot (tools/inject_rediff.sh prints them
 # SUPERSEDED, not LOST): {name: what now covers their words}.
 SUPERSEDED = {
+    # U3e eleventh step: under setup.MRP_SOME_ON the stream's S is bound
+    # {LISTx, ..} (BIND_MRB), so the resumed consumer's A0 := {LISTx, ..} is
+    # the stored word itself, which DEREF_REG_STORED also accepts; the
+    # marked form (a REFx path to an MRB-off word) is met alone by no
+    # pinned run now (kept, NOT discriminated)
+    'deref_reg_marked_off': 'deref_reg_stored_off (u3e_ipl; the stored form covers the stream'
+                            ' consumer under MRP_SOME_ON / BIND_MRB)',
     'wide_em1_raise': 'sc2_imm_6bit (pu.RULES sc2_imm, the rassy-decoding step)',
     'wide_em1_16': 'sc2_imm_6bit',
     'wide_mcf_off': 'sc2_imm_6bit',
@@ -3375,6 +3406,8 @@ INJECT = {
     'guard_alt_undeclared': lambda: globals().update(DECLARE_GUARD_ALT=False),
     'double_hook_undeclared': lambda: globals().update(DECLARE_DOUBLE_HOOK=False),
     'atom_mrb_undeclared': lambda: globals().update(DECLARE_ATOM_MRB=False),
+    'bind_mrb_undeclared': lambda: globals().update(DECLARE_BIND_MRB=False),
+    'match_mrb_on_off': lambda: setattr(SU, 'S_MATCH_MRB_ON', False),
     'deref_reg_undeclared': lambda: globals().update(DECLARE_DEREF_REG=False),
     # U3d first step: the stream program's rules and declarations
     'rvwd_form_arg': lambda: SU.FORMS.update(read_variable_without_deref=(None, 'arg_x')),

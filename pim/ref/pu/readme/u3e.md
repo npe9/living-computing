@@ -669,3 +669,105 @@ at the same instruction with the same first line, bsl_* / cnd1_2981_*
 included; only the 4 documented-uncaught ones, alf2_em2_3_low,
 console_undeclared, ipl_tdar_tdpf1_col7, lt_tested_x, move with the pin
 167 -> 176), 22 uncaught in both (as documented). Quick checks PASS (27).
+
+## U3e, eleventh step: MRP is "some MRB on", and on to the merger's unify (2026-12-01)
+
+**Pinned: 337 of 1,173 matched, 19,029 held words, STOP in instruction 339**
+(`get_value`, the merger's unify-time half: 3c46, ALU operation
+`shift_left`, not decoded). Was 176 / 1,792, FAIL in 176
+(`switch_on_non_list 0`, 1 difference).
+
+**176 was a reading, not a difference.** The held path on A0 =
+{REFo, f2000006}, f2000006 {UNDF, 0}, word by word (`pu.py`'s trace):
+3310 (row 4: `S_CHAIN_ROW` with `S_COL_ONE_UNBOUND`'s COL false for one
+pointer to an unbound word, the reading twovar discriminated) -> 3311 ->
+2447 (`jmpf2` case on TDAR) -> 2444 (CNDF 7 EM1 1e: **cond MRP**) -> 24b1
+(A0 := MAR1, the last pointer; JMPF b, "call if cond",
+`RULES['jmpf_b_call']`) -> 24b8 (TGIF 3, the stamp EM2 = 07: MAR1 and A0
+:= {REFx, ..}) -> 24b2 -> 3a34 / 3a33 / 3a3c-3a40 (the noting: R18 :=
+MAR1, SUSPF set, R04 := R11). So A0 goes REFx exactly when MRP holds at
+2444. The row does not decide it: 2444 forms the COND anew, and rows 4
+and 5 (3310 / 3314) both reach 2447 (NOT discriminated here, as in the
+fourth step).
+
+MRP had been read as Fig. 3-23's SRP, "every MRB in the chain off"
+(setup's S_CHAIN_ROW note, INFERRED, never discriminated: every word that
+tests it had run on chains with an MRB on, where both readings gave the
+same effect). Under that reading an all-white REFo -> UNDF is marked
+shared before it is noted, and a variable reached through REFx -> REFo
+is not. Both are the opposite of the MRB discipline in the sources:
+
+| source | what it does | label |
+|---|---|---|
+| PDSS `emulator/deref.c` 28, 49 (MRBON) and 63 (MRBOFF), the `MRBGC_SWITCH` branch (`config.h` 109: YES); 84 / 94 in the other branch, the same | dereferencing to an unbound cell leaves `{REF, var}` MRBON if a pointer on the way had its MRB on, MRBOFF for an all-off chain | HELD-SOURCE (ICOT's emulator, lineage) |
+| PDSS `emulator/emulate.c` 699-714 (`WAIT_AND_CHECK_TYPE2`, jump_on_non_list) and `pdss.h` 650 | the register is pushed on the suspension stack as it is; nothing marks it | HELD-SOURCE |
+| PDSS `emulate.c` 1681 / 1684 (get_value, a list bound to a variable or a hooked one) | the value is written with `Mrbof(regx) \| Mrbof(regy)`: bound through a REFx, it is marked | HELD-SOURCE |
+| `pimm.py` `deref` | marks the result only if a reference on the way had its MRB on | OURS (the oracle) |
+
+The IPSJ MRB-GC paper (`lit/ipsj/15095`, 1990) has no text layer and was
+not read for this step.
+
+**Adopted: `setup.MRP_SOME_ON`** (INFERENCE): MRP is SRP's complement, "a
+multiply referenced path" (the name rassy's, HELD-SOURCE). The S-stage
+reports are unchanged; only the flag formed from the first one is
+inverted. Under it:
+
+- 176 writes nothing to A0, as `pimm.py` (and PDSS); the merger's output
+  is noted REFo and its reader's suspension (178) matches.
+- The `suspend` program's switch_on_non_list on {REFx, X} now calls 24b8
+  (one word more: REFx stamped on a REFx, no change).
+- The `stream` program's `get_bound_value` (instruction 24) on {REFx, S},
+  S hooked: 0cd4 (cond MRP) now takes 0cd7 (MCF set sw00) and 0c84 binds S
+  to {LISTx, ..}, as PDSS's get_value. `pimm.py` binds the dereferenced
+  value as it is ({LISTo, ..}). **Declared: `u3_goals.BIND_MRB`** (OURS
+  projection): at a wake, a pointer value that differs from `pimm.py`'s in
+  the MRB alone, firmware on. The stream's `switch_on_non_list` then meets
+  {REFx} -> {LISTx}: **`setup.S_MATCH_MRB_ON`** (INFERENCE): S_CHAIN_MATCH's
+  code also when the word reached is the immediate's tag with its own MRB
+  on (SRP false, row 1: 3304 re-stamps A0 LISTx, then 3301), run twice in
+  the stream. The tag held directly with its MRB on is not covered (still
+  raises).
+- 2442 (the ipl's switch_on_non_list on {REFo} -> {STRGx}, at 51 and
+  three more; MRP now true, 2460 -> 24bc where it went 2460 -> 2461)
+  still matches: NOT discriminated there.
+
+**On to 339.**
+
+| instr. | what | decision | label | injection: observed |
+|---|---|---|---|---|
+| 176 | MRP = some MRB on (`MRP_SOME_ON`) | adopted | INFERENCE; PDSS deref.c / emulate.c (HELD-SOURCE) | `mrp_srp`: FAIL 176, 1 difference, sha1 ff8d1cb67c37 (the tenth step's pin, exactly) |
+| 177-181 | the suspension of the merger's reader (178, pick 4), a second switch_on_non_list (180, row 4, REFo: no stamp) | existing rules | | |
+| 182 `suspend` | its pick dispatches a goal whose argument is the 'mrb' structure carried since its put_list (firmware LISTo, `pimm.py` LISTx): `same_carried` now also at a pick (`u3_goals.CARRY_PICK`) | OURS projection (U3d's 'mrb', carried) | | `pick_carried_off`: FAIL 182, A0 04:f3000002, pimm.py 05:e0008204 |
+| 183-335 | put_structured_constant .. put_marked_value (212-327: a counting loop through b_shift_left) | existing rules | | |
+| 336 `new_vector` (4000h elements) | 16,547 words: the element loop 1f12 runs once per element. The harness's micro step limit per instruction (`u3_goals.STEP_LIMIT`: new_vector 40,000, else 2,000 as before) | OURS (a guard) | | `nv_step_limit_off`: STOP 336, 1f12: micro step limit |
+| 337-338 | put_variable, `merge` (the second merger, `merger_layout` as at 167) | existing declarations | | |
+| 339 `get_value` | **STOP** at 3c46: ALU operation `shift_left` (rassy's name, not decoded). The firmware's unify of the merger's input {MGHOK, R} with a list: 38b0-38b3, 0c0c-0c15 / 0e38-0e72 (the input cell read through A3), 0802 -> 0842 (W14 := {MGHOK, R}) -> 0898 -> 09ce -> 3c42 (the input cell re-read), 3c43 (W16 := R + 2), 3c45 (reads record word 2, {FPREC, ..}) | not decided | | |
+| stream 24 | `BIND_MRB` | OURS projection | PDSS emulate.c 1681 / 1684 | `bind_mrb_undeclared` (u3_goals): stream FAIL 24, heap e000803a: firmware 05:e000802f, pimm.py 04:e000805b |
+| stream 35 | `S_MATCH_MRB_ON` | INFERENCE | | `match_mrb_on_off` (u3_goals): stream STOP 35, switch_on_non_list tag 05 (row entry UNKNOWN) |
+
+**Instruction 339 (the merger's unify-time half).** The run now reaches
+it. `pimm.py` binds the merger's input to a list and wakes its
+`$merge_in` goal; the firmware unifies into the MGHOK cell and walks the
+merger record itself (3c42-3c46 so far). Comparing it needs the owner's
+decision (tenth step): replace `pimm.py`'s merger by the machine's, or
+declare the unify-time half. Decoding 3c46's `shift_left` and what
+follows would give the firmware's side as evidence for that decision,
+without a compare.
+
+The Bluespec PU needs no change (MRP reaches it as the script's FLAG
+poke): lockstep `ipl` (36164, 1, '3c46', 1462), both sides stop at 3c46
+(bsv: ALU operation not modelled), was (18927, 0, None, 780); `suspend`
+17362 -> 17363 and `stream` 17544 -> 17549 words; 16 PASS; coverage
+781 -> 793 (both sides).
+
+Injections: 305 -> 310 (u3_goals 116 -> 118, u3e_ipl 98 -> 101; the 5
+added all caught). `tools/inject_rediff.sh d7515682`: 0 gained, 5 added,
+132 changed (word counts moved by the suspend's 24b8 and the stream's
+0cd7 paths, and u3e_ipl's catch lines under the new pin), 22 uncaught in
+both (as documented), and 1 that would be lost, `deref_reg_marked_off`,
+now SUPERSEDED (u3_goals `SUPERSEDED`): the stream consumer's A0 :=
+{LISTx, ..} is the stored word, which `DEREF_REG_STORED` also accepts
+(discriminated by u3e_ipl's `deref_reg_stored_off`); the marked form is
+met alone by no pinned run now. `chain_mar1_bare` moved: the suspend's A0
+is re-stamped by 24b8 now, so it is caught at twovar's 6 (wait_atom, reg
+0 written bare) instead of the suspend's 10.

@@ -595,7 +595,7 @@ S_MAR1_DIRECT_STALE = True
 #   3304 row 1: re-stamps the list LISTx, SRP no; 3308 row 2: frees the
 #   variable cell through 3305-3309, COL yes; 330c row 3: both, then
 #   247b), not run there: the match side keeps S_ENTRY.  The reports go
-#   to the flags MRP (rassy's name for SRP: INFERRED) and COL.  MAR1 is
+#   to the flags MRP (since U3e's eleventh step NOT SRP: MRP_SOME_ON) and COL.  MAR1 is
 #   the last cell the dereference read (as S_ENTRY), MDR1 what it read,
 #   MDR2 the operand as it was (S_MDR2_OWN).  Injections 'chain_row_srp'
 #   (code from SRP true), 'chain_row_off' (raises again).
@@ -628,6 +628,17 @@ S_DIRECT_MRB_ROW = 1
 # b_subtract (the call to 2979 taken, then the exception path to 1927).
 # Injection 'odpf2_s_cond_off' (u3e_ipl.py).
 ODPF2_S_COND = True
+#   S_MATCH_MRB_ON (U3e eleventh step, 2026-12-01; INFERENCE): S_CHAIN_MATCH
+#   also when the word reached through pointers is the immediate's tag
+#   with its OWN MRB on ({REFx, S} -> {LISTx, ..}), by the same chain code
+#   (SRP false: an MRB on; COL from the reports): row 1 here.  Met in the
+#   stream program at 35 / 52 (switch_on_non_list on {REFx, S}, S bound
+#   by get_bound_value to {LISTx, ..} under MRP_SOME_ON / BIND_MRB): 3304
+#   re-stamps A0 LISTx, then 3301, the list's arm, as for {LISTo, ..}
+#   before.  The tag held directly with its MRB on (no pointer) is NOT
+#   covered (still raises).  Injection 'match_mrb_on_off' (u3_goals: the
+#   old raise, STOP 35).
+S_MATCH_MRB_ON = True
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -723,6 +734,39 @@ def last_pointer(mem, own):
 #   11 at 6c21.
 S_COL_ONE_UNBOUND = True
 UNBOUND_ROW5 = 0x12     # TGT column 5's row of the unbound tags (pu_sysinit.tgt)
+
+
+# U3e eleventh step (2026-12-01): MRP_SOME_ON (INFERENCE).  The flag
+# rassy calls MRP ('cond MRP', CNDF 7 EM1 1e; the name HELD-SOURCE) is
+# the COMPLEMENT of Fig. 3-23's SRP: true when some MRB in the chain (the
+# pointers followed or the word reached) is on, "a multiply referenced
+# path".  Read before as SRP itself (S_CHAIN_ROW's note above, INFERRED,
+# never discriminated: every word that tests it had run on chains with
+# an MRB on, where the two readings differ only in what the next word
+# does, and no pinned run compared that).  Decided at u3e_ipl 176,
+# switch_on_non_list on {REFo, f2000006}, f2000006 {UNDF, 0}: 2444 forms
+# cond MRP, 24b1 ('call if cond', RULES['jmpf_b_call']) calls 24b8, whose
+# TGIF 3 stamp (EM2 07) rewrites A[x] and MAR1 as {REFx, ..}.  Under the
+# SRP reading an all-white chain was stamped REFx, so the noted
+# reference (R18) and the suspension's hook went shared where nothing
+# shares them; under this one 24b8 marks only a variable reached through
+# an MRB-on path, which is PDSS's dereference (emulator/deref.c,
+# MRBGC_SWITCH: SetAll(reg, REF, var, MRBON) for an unbound end reached
+# through a pointer with its MRB on, MRBOFF for an all-off chain;
+# HELD-SOURCE, the lineage emulator) and pimm.py's deref.  The same
+# reading at get_bound_value's 0cd4 (cond MRP -> 0cd7 set sw00 -> 0c84
+# writes the bound list with its MRB on, the stream program's 24) gives
+# PDSS's get_value (emulate.c 1679-1684: the value bound with Mrbof(regx)
+# | Mrbof(regy)), declared against pimm.py's bind (u3_goals BIND_MRB).
+# Injection 'mrp_srp' (u3e_ipl.py: the old reading, FAIL 176 as pinned
+# before, sha1 ff8d1cb67c37).
+MRP_SOME_ON = True
+
+
+def mrp_flag(srp):
+    """The flag MRP from the S stage's report SRP (every MRB in the chain
+    off): MRP_SOME_ON reads MRP as its complement."""
+    return not srp if MRP_SOME_ON else srp
 
 
 def chain_reports(mem, own, data, tgt5=None):
@@ -907,13 +951,15 @@ def setup(pu, name):
                 pu.flags.update(S_REPORTS_DIRECT)
         if S_ENTRY == 'row':    # the injection: every tag takes a TGT row
             return start | pu.tgt[nc['TDPF']][data[0] & 63] << 2
-        if data[0] == imm:
+        if data[0] == imm or S_MATCH_MRB_ON and odpf6 and data[0] == imm | 1 and last is not None:
+            # S_MATCH_MRB_ON (U3e eleventh step, below): the immediate's
+            # tag reached through pointers with its own MRB on
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             if odpf6 and S_CHAIN_MATCH and last is not None and S_ENTRY == 0:
                 # S_CHAIN_MATCH (U3d, below): a chain with an MRB on
                 srp, col = chain_reports(pu.mem, own, data, pu.tgt[5])
                 if not srp:
-                    pu.flags.update(MRP=srp, COL=col)
+                    pu.flags.update(MRP=mrp_flag(srp), COL=col)
                     return start | (1 | (2 if col else 0)) << 2
             return start + S_ENTRY
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and not data[0] & 1:
@@ -925,7 +971,7 @@ def setup(pu, name):
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and S_DIRECT_MRB_ROW is not None:
             # S_DIRECT_MRB_ROW (U3e fourth step, above): another tag, held
             # directly, MRB on: SRP false, COL false, row 4 | 1
-            pu.flags.update(MRP=False, COL=False)
+            pu.flags.update(MRP=mrp_flag(False), COL=False)
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'
             return start | (4 | S_DIRECT_MRB_ROW) << 2
         if (odpf6 or nc['ODPF'] == 4 and S_CHAIN_ODPF4) and S_CHAIN_ROW \
@@ -934,7 +980,7 @@ def setup(pu, name):
             srp, col = chain_reports(pu.mem, own, data, pu.tgt[5])
             if CHAIN_SRP_TRUE:          # injection 'chain_row_srp'
                 srp = True
-            pu.flags.update(MRP=srp, COL=col)
+            pu.flags.update(MRP=mrp_flag(srp), COL=col)
             if S_CHAIN_MAR1_PTR:
                 pu.wr[mekbn.MAR1] = last_pointer(pu.mem, own)
             if not odpf6 and S_TDAR_ODPF4:

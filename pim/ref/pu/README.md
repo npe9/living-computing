@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 415 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge |
+| [`readme/u3e.md`](readme/u3e.md) | 415 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify |
 
 ## Current state, per topic
 
@@ -100,7 +100,11 @@ runs to its end and FAILs on the merger's representation, pinned; tenth
 step: the merger record's layout from TR-466 Fig. 2 and PDSS's
 merger_record, declared equal to pimm.py's at creation (`merger_layout`,
 OURS projection; the unify-time merger not declared), b_subtract, to 176
-`switch_on_non_list` on the merger's unbound output, pinned). Story: [`readme/u3e.md`](readme/u3e.md).
+`switch_on_non_list` on the merger's unbound output; eleventh step: 176 was
+the reading of the flag MRP, now some MRB on (`MRP_SOME_ON`, INFERENCE,
+PDSS's deref), 177-338 match, STOP 339 `get_value` in the merger's
+unify-time half, 3c46 `shift_left` not decoded; the owner decision on
+`$merge_in` stands before 339 compares). Story: [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
 with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
@@ -143,3 +147,4 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, eighth step: new_vector's size limit, and the instruction to its end (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, ninth step: the vector's header and layout, and on to merge (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, tenth step: the merger record, and on to switch_on_non_list (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- U3e, eleventh step: MRP is "some MRB on", and on to the merger's unify (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
