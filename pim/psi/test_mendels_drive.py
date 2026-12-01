@@ -83,7 +83,23 @@ is a stop the drives found, kept so that a change that moves it shows
     :288-300 reread/1: a standard_input_text_buffer_accessor, the
     INFERENCE stand-in since the second EXPAND step; the buffers are
     empty here, so getl/2 fails at once) to EXPAND_STOP: MENDELS waits
-    in piping/2's read with the part expanded (no loud stop).
+    in piping/2's read with the part expanded (no loud stop).  Since the
+    edit-the-expanded-object step (2026-12-01) the PARTS files are placed
+    (install.e:55-58) and expand reads example1.save: past the reader's
+    end-of-input term (esp_reader.py, INFERENCE), sin_cos.esp compiled
+    (a negative float constant, `X * -1`), less_than on an integer and a
+    float (the order of types, PRINTED TM-388 p.68) and array
+    put_contents/2 with a shorter list (INFERENCE, USAGE data_meth.esp
+    :406), the net is drawn with its links (EXPAND_FRAME,
+    docs/simpos/screens/mendels_expand.png) and save_data/2 gives the
+    held SaveL back byte for byte;
+  - EDIT, manual.j:231 [6] after EXPAND: [2] an internal port p1 by
+    create (§5 :338-340), [3] the BIND title's exit: MENDELS leaves the
+    bind phase and waits in the Top Menu's read (EDIT_STOP);
+  - REDUCE, manual.j:242-245 after EDIT: Top Menu bind, utility, reduce:
+    the object was changed, so reduce asks `register?` (register.esp
+    :67-78, graph_sel.esp:1899) and waits in graphic_select; the manual
+    names no answer, so the drive stops there (REDUCE_STOP).
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -115,7 +131,8 @@ Seeded generated drives: the same seed gives the same actions
 2026-11-28); SEEDS pins two seeds' outcomes.  shrink() is pinned on a
 three-action sequence whose first action does not matter.
 
-Injections, OBSERVED: psi/readme/mendels_drives.md "The EXPAND drive's
+Injections, OBSERVED: psi/readme/mendels_drives.md "Editing the expanded
+object" (tools/injections/mendels_edit_expanded.json), "The EXPAND drive's
 accessor and census-30 seed 40" (tools/injections/mendels_expand_seed40.json),
 "The marker stop and after",
 "MENDELS writes a file" (tools/injections/mendels_output_file.json) and
@@ -133,6 +150,14 @@ import kl0 as K  # noqa: E402
 import mendels  # noqa: E402
 import mendels_drive as D  # noqa: E402
 import windev  # noqa: E402
+import espc  # noqa: E402
+
+
+def compile_one(text):
+    ts, failed = espc.compile_text(text, 'user')
+    assert not failed, failed
+    (t,) = ts
+    return t
 
 NET_STOP = 'waits: mendel##mendel_window < mendel##piping'
 NET_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_net.png')
@@ -223,6 +248,34 @@ EXPAND = [('graphic', 1271, 437), ('library', 0), ('popup', 0), ('graphic', 700,
 # empty PMACS buffers reread (getl/2 fails at once, close_input/1), expand
 # completes and MENDELS waits in piping/2's read on the expanded part
 EXPAND_STOP = 'waits: mendel##mendel_window < mendel##piping'
+# The edit-the-expanded-object step (2026-12-01): with the PARTS files
+# placed (mendels.HELD_FILES, install.e:55-58) expand reads example1.save
+# (top_down.esp:217-219, 450-473) and draws its net: t1, t2, s0 (on) and
+# the four links with their arrows (EXPAND_FRAME, the frame at
+# EXPAND_STOP; docs/simpos/screens/mendels_expand.png).  Before, PARTS
+# was empty and expand took load_expand_data/5's `data` clause: an empty
+# object, an empty pane
+EXPAND_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_expand.png')
+EXPAND_FRAME = ('c6d9acfdffe9e7a8ce6d3f2879d5cd4af1b3b50850161b4af7e6bef853cbda9f', 159645)
+# manual.j:231 [6] "一般のオブジェクトの作成の処理手順の[2]〜[6]を実行":
+# the general procedure (:220-223) holds [1]-[3] only (no [4]-[6] there;
+# manual.e has no such section), so [2] and [3]: [2] one creation by the
+# graphic editor's create (§5 :338-340, an internal port named p1, OURS
+# name and place; the create item `popup` 2 as NET), [3] the BIND title's
+# exit (:223).  MENDELS leaves the bind phase and waits in the Top Menu's
+# read (phase_window under mendel_main): the manual's result
+EDIT = EXPAND + [('bind', 'create'), ('popup', 2), ('type', 'p1'), ('graphic', 1000, 650),
+                 ('bind', 'exit')]
+EDIT_STOP = 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main'
+# manual.j:242-245 《オブジェクト１階層の移動》: [1] Top Menu's bind (no
+# "change phase?" menu: no phase is open), [2] the graphic editor's
+# title's utility (its menu: reduce, special_reduce, expand_mdl,
+# method_editor), [3] reduce.  The object was changed by [6], so
+# register.esp:67-78 reduce/2 asks `register?` (graph_sel.esp:1899,
+# select_yes_no/3): yes or no.  The manual names no answer here, so the
+# drive stops at that menu (OURS input stops where the manual does)
+REDUCE = EDIT + [('top', 'bind'), ('bind', 'utility'), ('popup', 0)]
+REDUCE_STOP = 'waits: mendel##graphic_select < mendel##bind_register'
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -421,7 +474,29 @@ class Drives(unittest.TestCase):
         self.assertEqual(D.run(MOUSE)[:2], (MOUSE_STOP, 2))
 
     def test_expand(self):
-        self.assertEqual(D.run(EXPAND)[:2], (EXPAND_STOP, 6))
+        sig, given, psi = D.run(EXPAND)
+        self.assertEqual((sig, given), (EXPAND_STOP, 6))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), EXPAND_FRAME)
+        with open(EXPAND_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        # the net read from example1.save (data_io.esp restore_data/2),
+        # every link restored: save_data/2 (what register_pro/2,
+        # top_down.esp:677-681, writes as SaveL) gives back the held
+        # file's SaveL byte for byte (KNOWN-PLAINTEXT: the held file is
+        # `[normal,0,0,SaveL]`)
+        import ifs_sweep
+        import simpos_files
+        held = ifs_sweep.archive(mendels.ARCHIVE)['mendels/example1.save'].decode('ascii')
+        self.assertTrue(held.startswith('[normal,0,0,') and held.endswith(']'))
+        (r,) = K.call_class_method(psi.m, 'mendel##data_main', 'save_data', [K.Var()])
+        self.assertEqual(simpos_files.unparse(K, K.resolve(r[0])), held[len('[normal,0,0,'):-1])
+
+    def test_edit_expanded(self):
+        self.assertEqual(D.run(EDIT)[:2], (EDIT_STOP, 11))
+
+    def test_reduce(self):
+        self.assertEqual(D.run(REDUCE)[:2], (REDUCE_STOP, 14))
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
@@ -885,6 +960,99 @@ class StandIns(unittest.TestCase):
             text = files[n].decode('euc-jp')
             (t,) = esp_reader.read_terms(K, text)
             self.assertEqual(simpos_files.unparse(K, t) + '.', text, n)
+
+    def test_reader_end_of_input(self):
+        # the edit-the-expanded-object step (2026-12-01; esp_reader.py
+        # module doc, INFERENCE, HELD-SOURCE register_pro/2 and read_file/2,
+        # KNOWN-PLAINTEXT the held .save files): the end of the input ends
+        # the last term as `.` would; a last clause that does not read is
+        # still refused (no pool) or ends the terms (a pool)
+        import esp_reader
+        self.assertEqual(repr(esp_reader.read_terms(K, '[a,(0,-1)]')), '[[a,{,,0,-1}]]')
+        self.assertEqual(repr(esp_reader.read_terms(K, 'a. [b] ')), '[a, [b]]')
+        with self.assertRaises(ValueError):
+            esp_reader.read_terms(K, 'a. (')
+        terms, err = esp_reader.read_terms(K, 'a. (', [], upto_error=True)
+        self.assertEqual((repr(terms), err is not None), ('[a]', True))
+
+    def test_mixed_compare(self):
+        # less_than / not_less_than on an integer and a float: the order
+        # of types, every integer below every float (PRINTED TM-388 p.68
+        # (iv); kl0.py Machine._ordered); MENDELS sin_cos.esp my_atan/2
+        # `X > 0` holds for a negative float too, so atan2/2 runs on it
+        t = compile_one('''class cmpx has
+:lt(C, X, Y) :- X < Y;
+:ge(C, X, Y) :- X >= Y;
+end.''')
+        m = K.Machine(espc.library([t]))
+
+        def ok(sel, x, y):
+            return len(K.call_class_method(m, 'user##cmpx', sel, [x, y])) == 1
+        f = K.Flt.of
+        self.assertTrue(ok('lt', 0, f(-5.0)))
+        self.assertFalse(ok('lt', f(-5.0), 0))
+        self.assertTrue(ok('ge', f(-5.0), 7))
+        self.assertTrue(ok('lt', f(1.0), f(2.0)))
+        self.assertTrue(ok('lt', 1, 2))
+        m2 = mendels.PsiSide().m
+        m2.reset()
+        (r,) = K.call_class_method(m2, 'mendel##mathematical_functions_jba', 'atan',
+                                   [f(-0.6357), K.Var()])
+        self.assertEqual(K.resolve(r[1]).value, 0.0)
+        (r,) = K.call_class_method(m2, 'mendel##mathematical_functions_jba', 'atan',
+                                   [f(0.6357), K.Var()])
+        self.assertEqual(K.resolve(r[1]).value, 33.0)
+
+    def test_negative_float_and_immediate(self):
+        # espc (the edit-the-expanded-object step): `-0.001` is a float
+        # constant (INFERENCE, as a negative integer); `X * -1` and
+        # `X + -300` put the negative integer in a register (OURS layout);
+        # `X + 300` still refuses (no witnessed immediate above 255);
+        # MENDELS sin_cos.esp compiles whole
+        t = compile_one('''class negf has
+:f(C, X) :- X = -0.5;
+:m(C, X, Y) :- Y is X * -1;
+:a(C, X, Y) :- Y is X + -300;
+end.''')
+        self.assertEqual(t.refusals, [])
+        m = K.Machine(espc.library([t]))
+        (r,) = K.call_class_method(m, 'user##negf', 'f', [K.Var()])
+        self.assertEqual(K.resolve(r[0]).value, -0.5)
+        (r,) = K.call_class_method(m, 'user##negf', 'm', [7, K.Var()])
+        self.assertEqual(K.resolve(r[1]), -7)
+        (r,) = K.call_class_method(m, 'user##negf', 'a', [7, K.Var()])
+        self.assertEqual(K.resolve(r[1]), -293)
+        wide = compile_one('''class wide has
+:a(C, X, Y) :- Y is X + 300;
+end.''')
+        self.assertEqual([(k[0], w) for k, w, _d in wide.refusals], [('a', 'arithmetic immediate')])
+        ts, rep = mendels.compile_package()
+        self.assertEqual([x for x in rep['refused'] if 'mathematical_functions_jba' in x[0]], [])
+
+    def test_array_put_contents_shorter(self):
+        # the array stand-in (standin/array.esp, INFERENCE from USAGE
+        # data_meth.esp:541-544 and :406-408): a list shorter than the
+        # array puts its elements from index 0 and keeps the rest; a
+        # longer one fails
+        m = mendels.PsiSide().m
+        m.reset()
+        (r,) = K.call_class_method(m, 'simpos##array', 'create', [K.Var(), 4])
+        a = K.deref(r[0])
+
+        def send(sel, *args):
+            regs = list(args) + [a]
+            return [list(regs) for _ in m.solve_send(a, sel, regs)]
+
+        def lst(*xs):
+            t = K.NIL
+            for x in reversed(xs):
+                t = K.Cons(x, t)
+            return t
+        self.assertEqual(len(send('put_contents', lst(1, 2, 3, 4))), 1)
+        self.assertEqual(len(send('put_contents', lst(7, 8))), 1)
+        (got,) = send('get_contents', K.Var())
+        self.assertEqual(repr(K.resolve(got[0])), '[7,8,3,4]')
+        self.assertEqual(send('put_contents', lst(1, 2, 3, 4, 5)), [])
 
     def test_putt_save(self):
         # a second KNOWN-PLAINTEXT check of putt/2's text (MENDELS's next

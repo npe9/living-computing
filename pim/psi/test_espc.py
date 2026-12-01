@@ -377,7 +377,10 @@ end.''')
         # emits blt 67 on floats, paragraph grade_h set_ge_position1/5
         # @2cd); setting.esp:2933 compute_extmethod_line/5's `UpF >=
         # MaxMLnsCntF` met in the expand drive.  A float with an integer
-        # still refuses.  `=\\=` runs as blt 65: atoms differ or not
+        # refused until the edit-the-expanded-object step (2026-12-01):
+        # now ordered by type, every integer below every float (PRINTED
+        # TM-388 p.68 (iv); kl0.py Machine._ordered).  `=\\=` runs as blt
+        # 65: atoms differ or not
         t = compile_one(self.T)
         m = K.Machine(espc.library([t]))
         f = K.Flt.of
@@ -392,8 +395,11 @@ end.''')
         self.assertFalse(ok('lt', f(3.0), f(3.0)))
         self.assertFalse(ok('le', f(3.5), f(3.0)))
         self.assertTrue(ok('ge', 3, 0))
+        self.assertTrue(ok('ge', f(-3.0), 0))
+        self.assertFalse(ok('ge', 0, f(-3.0)))
+        self.assertTrue(ok('lt', 5, f(-3.0)))
         with self.assertRaises(K.Refusal):
-            ok('ge', f(3.0), 0)
+            ok('ge', f(3.0), K.Atom('a'))
         self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
         self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
 
@@ -1005,11 +1011,13 @@ end.'''
         # refusals 123 -> 92 (expand_mdl.esp's chain and the
         # mdl_check classes' ``((OrNm/or)) heads); 92 -> 79 with `=\=` as blt 65; 79 -> 75
         # with frozen/2 as blt 04 (med_meth_command items_to_slots/2, its
-        # $or$6/2 and slots_command/1's two, MENDELS's census-30 gaps)
+        # $or$6/2 and slots_command/1's two, MENDELS's census-30 gaps); 75
+        # -> 64 with a negative float constant and a negative arithmetic
+        # operand (sin_cos.esp's 11, the edit-the-expanded-object step)
         import mendels
         _ts, r = mendels.compile_package()
         self.assertEqual([x for x in r['refused'] if x[0] == 'mendel##expand_mdl'], [])
-        self.assertEqual(len(r['refused']), 75)
+        self.assertEqual(len(r['refused']), 64)
 
 
 class RegisterCache(unittest.TestCase):
@@ -1720,8 +1728,13 @@ end.'''
         # row against the mapping removed): 15,932 compared, 1,801 exact
         # (pb_controller command/5.11#61, held $or$122/2 @4491, refused ->
         # exact; #62-#65 and #64#1, #65#1, '$or$ of a refused predicate'
-        # before, now compared, not exact); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (15932, 1801))
+        # before, now compared, not exact); no exact row lost.  A negative
+        # float constant and a negative arithmetic operand (MENDELS's
+        # edit-the-expanded-object step, 2026-12-01; espc num_term,
+        # Body.arith): 15,935 compared, 1,801 exact (3 refused before, now
+        # compared, not exact; only constructs refused before compile
+        # differently, so no exact row can be lost)
+        self.assertEqual((c['pred compared'], c['pred exact']), (15935, 1801))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

@@ -248,7 +248,7 @@ CHECKPOINT_PASSWORD = ''
 # The PSI's directories that MENDELS's installation makes (install.e
 # Step 1, its "Directory Structure"; readme.e:18-28): HELD placement.
 # They are made empty (OURS), but for the held files HELD_FILES places in
-# SYSTEM (below); the path window checks that the user directory and its four
+# SYSTEM and PARTS (below); the path window checks that the user directory and its four
 # subdirectories exist (init_path.esp check_pathname2/3, get_sysDIRs/3)
 INSTALLED_DIRS = ['>sys>user>MENDEL', '>sys>user>MENDEL>ESP', '>sys>user>MENDEL>KL1',
                   '>sys>user>MENDELuser', '>sys>user>MENDELuser>PARTS',
@@ -448,9 +448,15 @@ def substitute_font(m, name, held_font):
 # archive has no tree.field, so field_tree restore/2 takes its "file not
 # exist" clause (field_tree.esp:446-447): HELD absence, not ours
 USER_DIR = '>sys>user>MENDELuser'
-# Only tree.* is placed so far: nothing on the run's path reads PARTS
-# yet, and the example files' text is not checked to be plain ASCII.
-HELD_FILES = [('mendels/tree.obj', 'SYSTEM'), ('mendels/tree.key', 'SYSTEM')]
+# PARTS (install.e:55-58, "example*.kl1 / *.med / *.mdl / *.save ( DIR
+# PARTS )"): placed since the edit-the-expanded-object step (2026-12-01),
+# when the EXPAND drive's expand first read PARTS (top_down.esp:217-222
+# check_file(Name, save|mdl, _)); before, expand found no file and took
+# load_expand_data/5's `data` clause, an empty object.  All twelve are
+# plain ASCII (checked: bytes.decode('ascii') on each).
+HELD_FILES = [('mendels/tree.obj', 'SYSTEM'), ('mendels/tree.key', 'SYSTEM')] + [
+    ('mendels/example%d.%s' % (n, ext), 'PARTS')
+    for n in (1, 2, 3) for ext in ('kl1', 'med', 'mdl', 'save')]
 
 
 def text_codes(raw):

@@ -90,6 +90,23 @@ not read gives the terms before the error and the error
 there (kl0.py input_terms; the owner's decision 2026-12-01, HELD-SOURCE
 mdl_check.esp:65-76 ck_gett/4's second clause); without one it is
 refused loudly as before.
+
+The edit-the-expanded-object step (MENDELS, 2026-12-01): the end of the
+input ends the last term as `.` would.  Before, such a clause was refused
+("a clause without its end").  LABEL: INFERENCE.  HELD-SOURCE:
+MENDELS top_down.esp:673-682 register_pro/2 writes a part's .save with
+`:write(#c_pro_sys_j, [Disp_Type,X,Y,SaveL])` (cpro_sys.esp:28,
+:195-196: putt/2, no `.`) and nothing after it, and top_down.esp:468-473
+read_file/2 reads it back with `:read(#c_pro_sys_j, ...)` (cpro_sys.esp
+:22, :103-105: gett/4); expand (top_down.esp:217-219) loads the .save
+before the .mdl.  KNOWN-PLAINTEXT: the held mendels/example1-3.save end
+`]]]`, no `.` (test_mendels_drive.py test_putt_save).  The rejected
+alternative, gett/4 failing there, would make read_p/2 give end_of_file
+(cpro_sys.esp:105), read_file/2 fail and expand fall to the .mdl: MENDELS
+could never reload the layout it saved.  Where MENDELS wants a `.` it
+writes one (field_tree.esp:658, :665; med_remake.esp:416-417).  A text
+whose last clause does not read is refused (or, with a pool, ends the
+terms) as before.
 """
 import re
 
@@ -380,8 +397,9 @@ def read_terms(K, text, pool=None, upto_error=False):
         while j < len(toks) and toks[j][0] != 'end':
             j += 1
         try:
-            if j == len(toks):
-                raise ValueError('reader: a clause without its end')
+            # a last clause ended by the end of input is read (module doc,
+            # "The edit-the-expanded-object step"); a clause that does not
+            # read there is still refused, as any other
             r = Reader(K, toks[i:j]) if ops is None else OpReader(K, toks[i:j], ops)
             t = r.term(1200)
             if r.i != len(r.t):

@@ -2416,26 +2416,23 @@ class Machine:
         # set_ge_position1/5 @2c5-2cd (grade_h_n.esp:192 `MaxF*(DNumF-
         # 1.0)/DNumF =< CountF`: pmi a8 float 1.0, blt 41, 42, 43, then
         # `blt 67 01 00 00`).  That the machine compares two floats by
-        # value INFERENCE; a float with an integer still refuses (no
-        # witness, as _floats).  The test-and-branch forms (f4, f5) stay
+        # value INFERENCE; a float with an integer by the order of types
+        # (_ordered, PRINTED, since 2026-12-01).  The test-and-branch forms (f4, f5) stay
         # integer-only: no float use of them is reached or witnessed
-        x, y = deref(self.x[a]), deref(self.x[b])
-        if isinstance(x, Flt) and isinstance(y, Flt):
-            x, y = x.value, y.value
-        elif not (isinstance(x, int) and isinstance(y, int)):
-            raise Refusal('built-in', 'less_than on %r, %r' % (x, y))
+        x, y = self._ordered(deref(self.x[a]), deref(self.x[b]))
+        if x is None:
+            raise Refusal('built-in', 'less_than on %r, %r' % (deref(self.x[a]), deref(self.x[b])))
         if x < y:
             self.nxt(code, off)
         else:
             self.fail()
 
     def op_not_less_than(self, code, off, a, b, c, v):
-        x, y = deref(self.x[a]), deref(self.x[b])
-        if isinstance(x, Flt) and isinstance(y, Flt):     # as op_less_than
-            x, y = x.value, y.value
-        elif not (isinstance(x, int) and isinstance(y, int)):
-            raise Refusal('unbound argument' if isinstance(x, Var) or isinstance(y, Var) else 'built-in',
-                          'not_less_than on %r, %r' % (x, y))
+        x0, y0 = deref(self.x[a]), deref(self.x[b])
+        x, y = self._ordered(x0, y0)                       # as op_less_than
+        if x is None:
+            raise Refusal('unbound argument' if isinstance(x0, Var) or isinstance(y0, Var) else 'built-in',
+                          'not_less_than on %r, %r' % (x0, y0))
         if x >= y:
             self.nxt(code, off)
         else:
@@ -2727,6 +2724,30 @@ class Machine:
             raise Refusal('operand', '%s with result register %d != %d: unwitnessed' % (what, c, a))
         self.x[c] = val
         self.nxt(code, off)
+
+    @staticmethod
+    def _ordered(x, y):
+        """The keys blt 66 and 67 compare X and Y by, or (None, None).
+        Two integers or two floats: their values.  An integer with a float
+        (MENDELS's edit-the-expanded-object step, 2026-12-01: sin_cos.esp
+        :182 my_atan/2 `X > 0` on a float X): the order of types, every
+        integer less than every float.  PRINTED: TM-388 p.68 (PDF p.80)
+        "(iv) Comparison of different data types ... (less) undefined
+        variable - atom - integer number - floating-point number - vector
+        - string (greater)", "not made on any logical basis but just for
+        convenience"; the ESP manual (program-e.tex:7176) "Do not compare
+        size if X and Y data types are different".  So `X > 0` holds for
+        every float X, a negative one too.  Other mixed pairs still refuse
+        (none reached)."""
+        if isinstance(x, bool) or isinstance(y, bool):
+            return None, None
+        if isinstance(x, Flt) and isinstance(y, Flt):
+            return x.value, y.value
+        if isinstance(x, int) and isinstance(y, int):
+            return x, y
+        if isinstance(x, (int, Flt)) and isinstance(y, (int, Flt)):
+            return (0 if isinstance(x, int) else 1), (0 if isinstance(y, int) else 1)
+        return None, None
 
     def _floats(self, a, b, what):
         # MENDELS (2026-11-27): blt 40-43 on two floats (the ESP manual's

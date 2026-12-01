@@ -810,6 +810,26 @@ class Run(unittest.TestCase):
         self.assertEqual(K.deref(m.get_slot(K.ClassRef('mendel##field_tree'),
                                             'mendel##field_tree$tree_data')), 0)
 
+    def test_parts_placed(self):
+        # the edit-the-expanded-object step (2026-12-01): the archive's
+        # example*.kl1, .med, .mdl and .save placed in
+        # >sys>user>MENDELuser>PARTS (HELD placement, install.e:55-58), the
+        # archive's bytes as 16-bit text, each version 1 (mendels.HELD_FILES)
+        import ifs_sweep
+        stop, psi, left = mendels.replay(TAPE)
+        files = ifs_sweep.archive(mendels.ARCHIVE)
+        d = K.deref(psi.m.get_slot(K.ClassRef('simpos##directory'), 'root'))
+        for part in ('sys', 'user', 'MENDELuser', 'PARTS'):
+            d = dict(mendels._entries(psi.m, d))[part]
+        got = dict(mendels._entries(psi.m, d))
+        names = sorted('example%d.%s' % (n, e) for n in (1, 2, 3) for e in ('kl1', 'med', 'mdl', 'save'))
+        self.assertEqual(sorted(got), names)
+        for n in names:
+            f = got[n]
+            self.assertEqual(psi.m.get_slot(f, 'full_name').text, '>sys>user>MENDELuser>PARTS>%s.1' % n)
+            self.assertEqual(psi.m.get_slot(f, 'contents').codes(),
+                             mendels.text_codes(files['mendels/' + n]))
+
     def test_path_dialog(self):
         # init_path.esp's dialog after the path is typed, before y: the
         # frame committed as docs/simpos/screens/mendels_path.png
@@ -916,8 +936,10 @@ class Compile(unittest.TestCase):
         # the archive's ESP half, its 108 .esp/.es files, as one package
         # (install.e Step 5-6): 17
         # items the parser drops (mdl_ckpred, mdl_cksyn, mendelmain :476
-        # `****`, obj_editor, tsl_input), no class refused whole, 75
-        # predicates refused (79 before frozen/2 as blt 04, MENDELS's
+        # `****`, obj_editor, tsl_input), no class refused whole, 64
+        # predicates refused (75 before the edit-the-expanded-object step,
+        # 2026-12-01: sin_cos.esp's 11, a negative float constant and
+        # `X * -1` (espc num_term, Body.arith); 79 before frozen/2 as blt 04, MENDELS's
         # census-30 gaps, 2026-12-01: med_meth_command items_to_slots/2,
         # its $or$6/2 and slots_command/1's two; 92 before `=\=` as blt 65, MENDELS's phase
         # drives, 2026-12-01, top_down read_load_menu/3's chain among
@@ -940,7 +962,7 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         self.assertEqual(len(rep['dropped']), 17)
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(len(rep['refused']), 75)
+        self.assertEqual(len(rep['refused']), 64)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):

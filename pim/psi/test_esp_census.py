@@ -66,7 +66,7 @@ class Census(unittest.TestCase):
         m = self.C['mendels']
         self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']),
                          (len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])))
-        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 17, 0, 75))
+        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 17, 0, 64))
         self.assertEqual(m['beyond'], [])          # MENDELS needs nothing beyond itself
 
     def test_standin_removed(self):
