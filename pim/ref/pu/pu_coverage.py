@@ -29,8 +29,9 @@ import pu  # noqa: E402
 # runs to its end); 609 -> 635 (U3e fourth step: instructions 34-44);
 # 635 -> 643 (U3e fifth step: instructions 44-55, put_constant's side case);
 # 643 -> 698 (U3e sixth step: instructions 56-163, display_console's console
-# request 0e97-0f3e, less_than, b_shift_left)
-COVERAGE_PINNED = dict(img2_run=698, img2_nz=18343, psi_run=0, psi_nz=5213)
+# request 0e97-0f3e, less_than, b_shift_left); 698 -> 708 (U3e seventh step:
+# put_marked_value 327c / 3282 / 3283, new_vector 1e7a-1e7d with 0d87's)
+COVERAGE_PINNED = dict(img2_run=708, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

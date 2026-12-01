@@ -15,16 +15,16 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - twovar: 18/18, 283 words, no stop
 - prio: 2/15, 17 words, stop 2 1d94: CNDF 1 (condition not known)
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
-- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 164/1173, 630 words, stop 164 put_marked_value 'no set-up form for put_marked_value'
+- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 165/1173, 640 words, stop 165 new_vector 1e7e: ALU input from a read of memory never written (AS1F 5, AS2F 2)
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
-- lockstep: 15 runs, 192739 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
+- lockstep: 15 runs, 192749 held words matched word for word, stops 1d94, 1e7e, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
 - sweep of the whole WCS (each non-zero word once): 21128 records and 2427 stops identical
-- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 698 of 18343 non-zero words (3.8%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 698 of 18343, syspsi 0 of 5213
+- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 708 of 18343 non-zero words (3.9%), syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 708 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 267 in all: check_pu 10, u2_append 81, u3_goals 116, u3e_ipl 60
+- 274 in all: check_pu 10, u2_append 81, u3_goals 116, u3e_ipl 67
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)
@@ -35,6 +35,6 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE, held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored form (DEREF_REG_STORED, OURS)
 - u3e display_console set-up MDR1 := A[x], MAR1 := its value (x_val, INFERENCE, TM-862 A/S stages); dereference first NOT discriminated (A0 held directly); less_than tests both tags, NOT discriminated from x alone (lt_tested_x)
 - u3e S9 = rassy load_jr, JR := 7ff8 | CNDF & 7 (INFERENCE), and DSTF e = special registers wcs0-2 / mcr taking the PREVIOUS word's ALU result (INFERENCE, discriminated by cmp_console vs the CSP's register_halt): word-scoped to 0f1f-0f33; other S9 words raise, other DSTF e still R0e; WCS word assembly OURS
-- u3e STOP 164 put_marked_value: no set-up form (ACF 4, DFF 0, TDPF 2, imm REFo; 3278 pops R19, reads [MAR1]); probes FAIL 164 / STOP 3279
+- u3e STOP 165 new_vector 1e7e: parameter cell (10 : 42) named by no held source, never written; put_marked_value's other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE, discriminated); its REFo row 3278 and REFx raise, NOT run
 - u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminated (quota near 2^24)
 - u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column NOT discriminated (wait)

@@ -117,8 +117,21 @@ PIMM_WAITING = 8
 # held entry 3278 pops R19 and reads [MAR1]; probes MDR1 := A[y] FAIL 164,
 # with MAR1 := its value STOP 164 at 3279, the S-stage tag form STOP on
 # the row).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=164, words=630,
-                  stop="164 put_marked_value 'no set-up form for put_marked_value'")
+#
+# Seventh step (2026-12-01; ref/pu/readme/u3e.md "U3e, seventh step"):
+# put_marked_value's ODPF 0 start (setup.ODPF0_OTHER_ROW, INFERENCE): the
+# entry 3278 is the REFo chain walk (it pushes [MAR1]'s cell on R19), the
+# other tags start at 327c with MDR1 := A[y] and TDAR from column 5.  A1
+# is {INTo, 400} (163's wait left it so): 327c, 3282, 3283, A2 = A1 =
+# {INTo, 400}, pimm.py's REFx to a cell holding it (u3_goals
+# declare_marked_carried, OURS).  165, new_vector (no set-up: 0d87 reads
+# A[x] itself, OURS) stops at 1e7e: the size is compared with the
+# parameter cell (10 : 42) (1e7c: a0000000 + EM2 2a), which no held source
+# names (csp_system_address_table's 61 '(10 : N)' terms skip 37-44;
+# PIMM.PARAM has none) and nothing writes: a genuinely undecided value.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=165, words=640,
+                  stop="165 new_vector 1e7e: ALU input from a read of memory never written"
+                       " (AS1F 5, AS2F 2)")
 IPL_FAIL = None
 
 
@@ -306,6 +319,17 @@ INJECT = {
     # the console compare off (the generic compare alone): NOT caught, as
     # recorded at u3_goals.DECLARE_CONSOLE (the compare is the discriminating check)
     'console_undeclared': _set(U3, DECLARE_CONSOLE=False),
+    # U3e seventh step (2026-12-01), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # seventh step").  put_marked_value's set-up form off; the other row off
+    # (the entry 3278 for every tag); its TDAR off, or from column 6 / 7;
+    # the carried 'deref_reg' undeclared; new_vector's form off
+    'pmv_form_off': lambda: SU.FORMS.pop('put_marked_value'),
+    'pmv_row_entry': _set(SU, ODPF0_OTHER_ROW=None),
+    'pmv_tdar_off': _set(SU, ODPF0_TDAR=False),
+    'pmv_tdar_col6': _set(SU, ODPF0_COLUMN=lambda tdpf: 6),
+    'pmv_tdar_col7': _set(SU, ODPF0_COLUMN=lambda tdpf: 7),
+    'pmv_carried_undeclared': _set(U3, DECLARE_MARKED_CARRIED=False),
+    'nv_form_off': lambda: SU.FORMS.pop('new_vector'),
 }
 SUPERSEDED = {}
 

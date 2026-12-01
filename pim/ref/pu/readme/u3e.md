@@ -334,3 +334,82 @@ values. `console_undeclared` (the compare off): NOT caught (PASS), as
 expected; the compare is the discriminating check. No Bluespec-only
 injection was run for the mirror; the lockstep compares it word for word
 (the sweep's 7 fewer stops are the mirrored words).
+
+## U3e, seventh step: put_marked_value's other row, and on to new_vector (2026-12-01)
+
+**Pinned: 165 of 1,173 matched, 640 held words, STOP in instruction 165**
+(`new_vector 2, 4` at `1e7e`: ALU input from a read of memory never
+written). Was 164 / 630, the STOP in 164 (`put_marked_value 2, 1`: no
+set-up form).
+
+**Correction to the sixth step's row 164.** `3278` does not pop R19: it
+pushes the cell at MAR1 onto the one-cell free list (XR, MDR2 := the old
+head, R19 := {VECT0x, MAR1}; `3279` links it, `[MAR1] := MDR2`) and reads
+the cell. `3278`-`327a` are a REFo chain walk: `3279`'s CNDF 9 tests the
+word read for REFo (EM1 06, AS1 MDR1) and `327a` branches back to `3278`
+on it. Only an operand with the immediate's tag (REFo) can enter there,
+so the earlier probes (MDR1 := A[y] with or without MAR1, on A1 =
+{INTo, 400}) entered the wrong row.
+
+**The other row (`setup.ODPF0_OTHER_ROW`, INFERENCE, discriminated).**
+put_marked_value's nano-code is ACF 4, DFF 0, ODPF 0, OS1F 0, ODSF 0,
+TDPF 2, EMO2 6 (the tag immediate REFo). Read: an ODPF 0 entry with a tag
+immediate starts at the entry for the immediate's tag and at entry | 4
+for the others; there MDR1 := A[y] (no dereference, DFF 0) and TDAR :=
+the TGT byte of A[y]'s tag, column 7 - TDPF = 5 (`S_TDAR`'s set-up). HELD
+static support: all three ODPF 0 entries with an immediate have a second
+start at entry + 4 (`put_marked_value` `327c`, `write_marked_value`
+`323c`: each re-stamps MDR1 and case-branches on TDAR; `mark_element`
+`30a9` (LISTo) indexes the list, `30ad` the others). `327c` is A[x],
+MAR1 := mrb_on(MDR1) and the JMPF 2 case_branch to `3280` | TDAR, the
+column-5 table the second step read: REFo 0 / REFx 1 follow the pointer
+(`3280`/`3281`, then `327d` re-sets TDAR from the word read, `327e`
+case-branches again), the constants 2 (`3282`: A[x] := mrb_off, end),
+INTx .. VECT0x 4-7 (`3284`-`3287`: A[y] := mrb_off, then `3282`), UNDF
+(`3292`: both {REFx, cell}). That is pimm.py's put_marked_value ("the MRB
+of the destination is always set", TR-248 sec. 6) as "dereference, then
+mark". Run at 164: A1 = {INTo, 400} (163's wait left the end of its chain
+there, the declared `deref_reg`), so `327c`, `3282`, `3283`: A2 = A1 =
+{INTo, 400}. The REFo row (`3278`, which needs MAR1 := A[y]'s value) and
+REFx (entry or entry | 4: whole tag or MRB ignored, NOT decided) raise
+`SStageUnknown`: not run.
+
+**The carried `deref_reg` (`u3_goals.declare_marked_carried`, OURS
+projection).** pimm.py keeps A1 = {REFo, e000822c} (its cell holds
+{INT, 400}), marks it and copies it: R 1 = R 2 = {REFx, e000822c}. The
+firmware holds the constant. A register `declare_deref_reg` declared is
+kept in `u3_goals.CARRIED` until pimm.py writes it; put_marked_value from
+such a register drops `reg i: firmware V, pimm.py W` for i = x, y when V
+is the end of W's chain in pimm.py's memory (a constant, MRB off), and x
+joins CARRIED. In pimm.py, A2 goes to 165 (new_vector's size, which
+pimm.py dereferences) and is overwritten at 166; A1 at 170.
+
+**165 `new_vector 2, 4` (set-up `(None, None)`, OURS, with support).**
+GMI 22:d3, entry `1e7a`, nano-code ACF 0, DFF 2, ODPF 0, EMO2 7. `1e7a`
+calls `0d87`, which loads MDR1 and MAR1 from opd9 (A[x]) itself, as the
+`*_extended` entries' call does; DFF 2's dereference is not used on this
+path (A2 held directly). `1e7b`-`1e7d` test MDR1 for INTo (the JMPF e to
+`1f2d`, the exception, not taken), make MAR1 := a0000000 + EM2 2a, the
+parameter cell **(10 : 42)**, and read it; `1e7e` subtracts the size and
+`1e7f` takes the exception (YR 8) unless the carry. **The STOP**: (10 : 42)
+was never written. No held source names it: `csp_system_address_table`'s
+61 `(10 : N)` terms (decimal, in order) skip 37-44; PIMM.PARAM has no
+such line; csp_sys_init's computed `kl1_heap_limit` goes to
+`pseudo_memory`'s `write_kl1_heap_limit/3` -> `set_area_limit_execution/7`
+(an area limit, not a `(10 : N)` cell; HELD-SOURCE, `asm/ptfdump.py
+pimmcsp`). No other image-2 word reads base + 2a. Its value (a vector
+size limit, by the exception it guards) is genuinely undecided; any value
+given would be OURS.
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 164 `put_marked_value 2, 1` | ODPF 0 other row: start entry \| 4, MDR1 := A[y], TDAR column 5 | INFERENCE | `327c`, `323c`, `30ad`; the `3280` table | `pmv_form_off` STOP 164 (no set-up form); `pmv_row_entry` STOP 164 at `3278` (MAR1 STALE); `pmv_tdar_off` STOP 164 at `327c` (JMPF 2 without a set-up); `pmv_tdar_col6`, `pmv_tdar_col7` STOP 164 at `327d` (INTo is byte 0 there: the REF row reads [400], never written) |
+| 164 | the carried deref_reg (A1 / A2 the constant, pimm.py's REFx) | OURS projection | pimm.py's memory | `pmv_carried_undeclared` FAIL 164 (reg 1, reg 2: firmware 00:00000400, pimm.py 07:e000822c) |
+| 165 `new_vector 2, 4` | no set-up (`0d87` reads A[x]) | OURS | `0d87` | `nv_form_off` STOP 165 (no set-up form) |
+| 165 | **STOP** `1e7e`: (10 : 42) never written | not decided | | |
+
+No pu.py rule changed: the set-up is the harness's (`setup.py`), given to
+the Bluespec PU as pokes, and the JMPF 2 case_branch on the S stage's
+TDAR is already mirrored (`2447`). Lockstep: `ipl` (17775, 1, '1e7e',
+725), was (17765, 0, None, 718): the run's first PU stop, matched by the
+Bluespec PU. Coverage 698 -> 708 (both sides).

@@ -146,8 +146,12 @@ PINNED = {
     # stop; was (17357, 0, None, 204).  Sixth step (display_console's
     # set-up and console request, less_than, b_shift_left): ref runs on to
     # 164 (put_marked_value: no set-up form, a harness stop), 342 words,
-    # 459 pokes more, no PU stop; was (17423, 0, None, 259)
-    'ipl': (17765, 0, None, 718),
+    # 459 pokes more, no PU stop; was (17423, 0, None, 259).  Seventh step
+    # (put_marked_value's ODPF 0 start, new_vector's no set-up): ref runs
+    # on to 165 and stops at 1e7e (the parameter cell (10 : 42), never
+    # written), the PU's first stop in this run, matched; 10 words, 7 pokes
+    # more; was (17765, 0, None, 718)
+    'ipl': (17775, 1, '1e7e', 725),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -155,7 +159,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=698, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6
+BSV_COVERAGE_PINNED = dict(img2_run=708, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
