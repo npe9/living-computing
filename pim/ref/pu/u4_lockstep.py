@@ -128,8 +128,11 @@ PINNED = {
     # 1 at 1e7e, shift_left at 1ee8 / 1ef7, JMPF 8 on CNDF b, the CNDF of
     # the JMPF 1 words 1ef6 / 1ef8); was (21128, 2427, '7fff', 45414).  U3e
     # ninth step: the 40 SC2F e WRBF-clear and 11 SC2F 4-7 words read
-    # W(EM2) / A[field] now, in both; the counts are unchanged
-    'sweep': (21142, 2413, '7fff', 45461),
+    # W(EM2) / A[field] now, in both; the counts are unchanged.  U3e
+    # twelfth step: 3 fewer stop (shift_left at 3c46, ADF 3 at 3d02 / 3d64,
+    # all word-scoped; 3c45's DR read stops in both, no special-register
+    # read before it); was (21142, 2413, '7fff', 45461)
+    'sweep': (21145, 2410, '7fff', 45467),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -173,8 +176,13 @@ PINNED = {
     # carried at a pick, new_vector's step limit; harness and flag
     # readings): 177-338 run and 339 to the merger's unify path, both
     # stop at 3c46 (ref: ALU operation shift_left; bsv: ALU operation not
-    # modelled), matched; was (18927, 0, None, 780)
-    'ipl': (36164, 1, '3c46', 1462),
+    # modelled), matched; was (18927, 0, None, 780).  Twelfth step
+    # (shift_left at 3c46, DR = istr at 3c45 with istr a harness poke
+    # SREG, the previous word's ALU flags at 3cff, ADF 3 at 3d02 / 3d64,
+    # 3d8a's case_branch on the old TDAR): 339 runs to its end, 52 words
+    # more, no PU stop (ref FAILs 339 against pimm.py, pinned in
+    # u3e_ipl.IPL_FAIL); was (36164, 1, '3c46', 1462)
+    'ipl': (36216, 0, None, 1462),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -182,12 +190,16 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=793, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=837, psi_run=0)   # 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
 OP = dict(END=0, RESET=1, R=2, W=3, A=4, WR=5, MEMA=6, MEMV=7, COND=8, CC=9, TDAR=0xa,
-          FLAG=0xb, ALF=0xc, IR=0xd, STKCLR=0xe, STKPUSH=0xf, CYC=0x10, EXEC=0x11)
+          FLAG=0xb, ALF=0xc, IR=0xd, STKCLR=0xe, STKPUSH=0xf, CYC=0x10, EXEC=0x11,
+          SREG=0x12)
+# U3e twelfth step: the special registers a harness writes (u3_goals.SREG_OURS),
+# poked by rassy's number (the bench holds istr only)
+SREG_POKE = {'istr': 34}
 OP_NAME = dict((v, 'MEM' if k == 'MEMA' else k) for k, v in OP.items())
 K_NONE, K_VAL, K_POISON, K_STALE, K_UNKNOWN = 0, 1, 2, 3, 4
 WR_CODE = {PU.XR: 1, 'YR': 2, PU.MDR1: 4, PU.MDR2: 5, PU.MAR1: 6, PU.MAR2: 7}
@@ -207,7 +219,7 @@ FLAG_ID = {n: i for i, n in enumerate(FLAGS)}
 # message with no row here FAILs.  First match wins.
 REASONS = [
     (r'micro_pc outside the control store', 1), (r'illegal-instruction trap', 2),
-    (r'zero microinstruction', 3), (r'DBGF set', 4),
+    (r'zero microinstruction', 3), (r'DBGF set', 4), (r'[0-9a-f]{4}: DR(:| read)', 5),
     (r'select d \(WRBF\) with EM1', 20), (r'select d \(WRBF clear\) with EM1', 21),
     (r'select c \(\+\+ rfar\) read with RFAR unset', 23),
     (r'read of A[0-9a-f]+ \(\+\+ rfar\), never set', 25),
@@ -353,7 +365,8 @@ def canon(c):
 def snap(p):
     return dict(r=dict(p.r), w=dict(p.w), an=dict(p.an), wr=dict(p.wr), cond=p.cond,
                 cc=p.cond_cycle, tdar=p.tdar, flags=dict(p.flags), alf=p.alf, ir=p.ir,
-                c8=p.ir_c8, mstk=list(p.mstk), ntr=len(p.trace))
+                c8=p.ir_c8, mstk=list(p.mstk), ntr=len(p.trace),
+                sreg=dict((n, p.sreg[n]) for n in SREG_POKE if n in p.sreg))
 
 
 class JDict(dict):
@@ -448,6 +461,9 @@ class Rec:
             if s['alf'] is not None:
                 raise Bad('harness writes the alf latch: %r' % (s['alf'],))
             out.append(word('ALF'))
+        for n in sorted(SREG_POKE):
+            if b['sreg'].get(n) != s['sreg'].get(n):
+                out.append(vword('SREG', SREG_POKE[n], s['sreg'].get(n)))
         if b['ir'] != s['ir'] or b['c8'] != s['c8']:
             out.append(vword('IR', 0, s['ir'], aux=int(bool(s['c8']))))
         if b['mstk'] != s['mstk']:

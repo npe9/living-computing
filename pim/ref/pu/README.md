@@ -103,8 +103,13 @@ OURS projection; the unify-time merger not declared), b_subtract, to 176
 `switch_on_non_list` on the merger's unbound output; eleventh step: 176 was
 the reading of the flag MRP, now some MRB on (`MRP_SOME_ON`, INFERENCE,
 PDSS's deref), 177-338 match, STOP 339 `get_value` in the merger's
-unify-time half, 3c46 `shift_left` not decoded; the owner decision on
-`$merge_in` stands before 339 compares). Story: [`readme/u3e.md`](readme/u3e.md).
+unify-time half; twelfth step: 3c46 is rassy's `xr shift_left 10` on XR
+= DR = istr (word-scoped DR, ALF and ADF 3 readings), the firmware's
+unify-time half runs to its end on a list input (PDSS's
+active_unify_stream_list, cons reused) and FAILs 339 against pimm.py's
+`$merge_in` wake, pinned, not declared; the owner decision on `$merge_in`
+stands, with the options set out in the step's last section). Story:
+[`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
 with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
@@ -148,3 +153,4 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, ninth step: the vector's header and layout, and on to merge (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, tenth step: the merger record, and on to switch_on_non_list (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, eleventh step: MRP is "some MRB on", and on to the merger's unify (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- U3e, twelfth step: the merger's unify-time half on the held firmware, and the owner's merger decision (2026-12-01): [`readme/u3e.md`](readme/u3e.md)

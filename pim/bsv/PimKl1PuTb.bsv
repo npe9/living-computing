@@ -32,6 +32,7 @@ function Action nameW(RN n, Bit#(8) i);
     NEM2: $write("EM2");
     NEM3: $write("EM3");
     NIR: $write("IR");
+    NSR: $write("istr");
   endcase
 endfunction
 
@@ -50,6 +51,7 @@ function Action stopW(Bit#(8) s);
     2: $write("illegal-instruction trap");
     3: $write("zero microinstruction");
     4: $write("DBGF set");
+    5: $write("DR read: not after a special-register read, or the register not set");
     20: $write("select d (WRBF) with EM1 not decided");
     21: $write("select d (WRBF clear) with EM1 not decided");
     22: $write("operand select with no instruction in IR");
@@ -165,6 +167,7 @@ module mkPimKl1PuTb(Empty);
       'hf: pu.stkPush(w[15:0]);
       'h10: pu.setCycle(w[31:0]);
       'h11: begin pu.exec(w[15:0], aux[0] == 1); waiting <= True; end
+      'h12: pu.pokeSreg(truncate(idx), v);                     // U3e twelfth step: istr
       default: begin $display("BAD script op %h at %0d", op, ip); $finish(1); end
     endcase
   endrule

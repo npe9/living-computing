@@ -499,6 +499,13 @@ SUSP_STALE = (0x17, 0x18)
 # 'cond interrupt' (pu.FLAG_CONDS 20), read by suspend: OURS, false (a
 # single PE, nothing pending), as U2's interrupt_all.
 SUSP_FLAGS = {'interrupt': False, 'csbrk': False, 'trcmd': False}
+# U3e twelfth step: the special register istr (rassy's 34, the CSP's
+# 16-bit interrupt_status_register, pimmcsp##pe_registers), read through
+# DR at get_value's merger arm 3c44 / 3c45 (pu.DR_WORDS).  No held word the
+# runs execute writes it; the CSP sets bits of it (csp_console_break's
+# istr_switch_on tests 20000).  OURS: 0, no interrupt status (as
+# SUSP_FLAGS).  Injection 'istr_bit15' (u3e_ipl.py): 8000.
+SREG_OURS = {'istr': (0, 0)}
 AFTER_BOOT = []               # injections: rule changes made after the boot
 
 PINNED = dict(steps=41, matched=41, stop=None)
@@ -1399,6 +1406,7 @@ def run(verbose=False, entry=None, prog=None):
     check_pu.seed_lists(p, U2.NFREE)
     U2.seed_execute(p)
     p.flags.update(SUSP_FLAGS)                      # OURS: no interrupt pending
+    p.sreg.update(SREG_OURS)                        # OURS: istr 0 (SREG_OURS)
     out = {'done': 0, 'matched': 0, 'words': 0, 'stop': None, 'fail': None, 'picks': 0,
            'dispatched': 0, 'empty': 0, 'boot_pick': 0, 'residual': [], 'boot': None,
            'boot_residual': None, 'boot_stop': None, 'boot_words': None,

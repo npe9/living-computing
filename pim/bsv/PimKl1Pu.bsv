@@ -50,7 +50,7 @@ typedef struct { AK k; PV a; PV b; PV v; } Alf deriving (Bits, Eq);   // the set
 typedef struct { PV a; PV b; PV v; } AluSeen deriving (Bits, Eq);
 
 // register-file and read names: R, W, A, the EM immediates, IR
-typedef enum { NR, NW, NA, NEM1, NEM2, NEM3, NIR } RN deriving (Bits, Eq);
+typedef enum { NR, NW, NA, NEM1, NEM2, NEM3, NIR, NSR } RN deriving (Bits, Eq);   // NSR: istr through DR
 typedef struct { RN n; Bit#(8) i; PV v; } RdE deriving (Bits, Eq);
 
 // work registers by SD1F / ADF code (pu.py XR 1, MDR1 4, MDR2 5, MAR1 6,
@@ -247,6 +247,7 @@ endmodule
 interface Kl1Pu;
   method Action reset;
   method Action pokeR(Bit#(5) n, PV v);
+  method Action pokeSreg(Bit#(6) n, PV v);
   method Action pokeW(Bit#(5) n, PV v);
   method Action pokeA(Bit#(6) n, PV v);
   method Action pokeWr(WrIx n, PV v);
@@ -312,6 +313,12 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   Reg#(Bool) tdarClean <- mkReg(False);
   Vector#(NFlags, Reg#(Maybe#(Bool))) flags <- replicateM(mkReg(Invalid));
   Reg#(Alf) alf <- mkReg(Alf { k: ANone, a: pvNone, b: pvNone, v: pvNone });
+  // U3e twelfth step: istr (special register 34, a harness poke: u3_goals.SREG_OURS),
+  // the special register the previous committed word read through DR
+  // (pu.DR_WORDS), and the previous word's ALU flags (pu.ALF_PREV_WORDS)
+  Reg#(PV) istr <- mkReg(pvNone);
+  Reg#(Maybe#(Bit#(6))) prevSreg <- mkReg(Invalid);
+  Reg#(Maybe#(AluSeen)) aluPrev <- mkReg(Invalid);
   Reg#(PV) ir <- mkReg(pvNone);
   Reg#(Bool) irC8 <- mkReg(False);
   Vector#(32, Reg#(Bit#(16))) stk <- replicateM(mkReg(0));
@@ -371,7 +378,12 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   function Rd readSel(MW x, Bit#(5) sel, Bool bus1);
     Rd r = Rd { stop: 0, v: pv(0, 0), log: Invalid, step: Invalid };
     Bool imm = bus1 ? (sel >= 5 && sel <= 7) : (sel == 'hd && !fWRB(x));   // S1_IMM / S2_IMM
-    if (sel == 0 && !fWRB(x)) r.v = pv(0, 0);
+    if (sel == 0 && !fWRB(x) && bus1 && upc == 'h3c45) begin   // DR_WORDS: DR (pu.read_dr)
+      if (prevSreg != tagged Valid 34 || istr.k != KVal) r.stop = r.stop | sb(5);
+      r.v = istr;
+      r.log = tagged Valid RdE { n: NSR, i: 34, v: istr };
+    end
+    else if (sel == 0 && !fWRB(x)) r.v = pv(0, 0);
     else if (imm) begin                        // RULES['s1_imm_wrbf']: bus 1 with WRBF too
       RN nm = bus1 ? (sel == 5 ? NEM1 : sel == 6 ? NEM2 : NEM3) : NEM3;
       Bit#(32) v = bus1 ? (sel == 5 ? e32(fEM1(x)) : sel == 6 ? e32(fEM2(x)) : e32(fEM3(x)))
@@ -567,7 +579,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           12: if (upc == 'h4d3d || upc == 'h4c28 || upc == 'h219c || upc == 'h2093
                   || upc == 'h3ae3 || upc == 'h3ae7      // U3e fourth step: string's
                   || upc == 'h0ed5 || upc == 'h2983      // sixth: display_console, b_shift_left
-                  || upc == 'h1ee8 || upc == 'h1ef7)     // eighth: new_vector's W1f tests
+                  || upc == 'h1ee8 || upc == 'h1ef7      // eighth: new_vector's W1f tests
+                  || upc == 'h3c46)                      // twelfth: the merger arm's istr test
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           default: s = s | sb(35);                                // ALU operation not modelled
@@ -603,11 +616,16 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     end
     else if (cnd == 7 && free && em1 <= 8) begin             // ALF_CONDS on the set_alf latch
       formed = True;
-      if (alf.k == ANone) s = s | sb(42);
-      else if (alf.k == APoison) c = CPoison;
-      else if (alf.a.k == KStale || alf.b.k == KStale || alf.v.k == KStale) c = CStale;
-      else if (em1 == 0) c = cvOf(alf.v.v == 0);              // alf_zero
-      else if (em1 == 7) c = cvOf(alf.a.v > alf.b.v);         // alf_high (unsigned)
+      Alf la = alf;
+      if (upc == 'h3cff && isValid(aluPrev)) begin            // ALF_PREV_WORDS: the previous word's flags
+        let ap = validValue(aluPrev);
+        la = Alf { k: ALatch, a: ap.a, b: ap.b, v: ap.v };
+      end
+      if (la.k == ANone) s = s | sb(42);
+      else if (la.k == APoison) c = CPoison;
+      else if (la.a.k == KStale || la.b.k == KStale || la.v.k == KStale) c = CStale;
+      else if (em1 == 0) c = cvOf(la.v.v == 0);              // alf_zero
+      else if (em1 == 7) c = cvOf(la.a.v > la.b.v);         // alf_high (unsigned)
       else c = CPoison;                                      // not ALF_LATCHED
     end
     else if ((cnd == 7 && free && em1 == 'h0d) || (cnd == 6 && free)) begin   // lc_zero / lc_one
@@ -743,6 +761,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       match {.as, .res, .a1, .sn} = alu(x);
       s = as; as1s = a1; seen = sn;
       if (dst == 2) nw = setW(nw, wYR, res);                   // RULES['adf2'] 'yr'
+      else if (dst == 3 && (upc == 'h3d02 || upc == 'h3d64)) begin   // ADF3_WORDS: rassy's (mdr1, mar1)
+        nw = setW(nw, wMDR1, res); nw = setW(nw, wMAR1, res);
+      end
       else if (dst != 0) begin
         if (dst == 3) s = s | sb(60);                           // ADF 3
         if (isValid(nw[dst])) s = s | sb(61);
@@ -928,11 +949,13 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       cj = tagged Valid (prevT == on);
     end
     if (jf == 3) begin                                            // case_branch
-      if (tdarN.k == TS) begin end                                // RULES['jmpf3_s_tdar']
-      else if (tdarN.k == TNone || !(tdarN.cyc == cycle - 1
-               || (tdarN.cyc < cycle && tdarClean))) begin s = s | sb(86); end
-      if ((target[5:0] & tdarN.b[5:0]) != 0 || tdarN.b > 63) begin s = s | sb(87); end  // RULES['case_wide']
-      target = target | zeroExtend(tdarN.b);
+      Tdar btd = tdarN;
+      if (upc == 'h3d8a && tdarN != tdar) btd = tdar;             // CASE_OLD_TDAR_WORDS
+      if (btd.k == TS) begin end                                  // RULES['jmpf3_s_tdar']
+      else if (btd.k == TNone || !(btd.cyc == cycle - 1
+               || (btd.cyc < cycle && tdarClean))) begin s = s | sb(86); end
+      if ((target[5:0] & btd.b[5:0]) != 0 || btd.b > 63) begin s = s | sb(87); end  // RULES['case_wide']
+      target = target | zeroExtend(btd.b);
     end
     if (jf == 'hb && kind == 1) kind = 2;                         // RULES['jmpf_b_call']
     if (j == 3 || j == 4 || j == 6) conditional = False;          // RULES['bit26_cond']
@@ -1005,6 +1028,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       tdarClean <= (r.tdarN.k == TE && r.tdarN.cyc == cycle) ? True : (tdarClean && jk(xw) == 1);
       if (q.flagw matches tagged Valid {.f, .b}) flags[f] <= tagged Valid b;
       alf <= q.alfN;
+      aluPrev <= q.seen;
+      prevSreg <= (fSC1(xw) == 'he && !fWRB(xw) && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
       if (r.push) stk[sp] <= upc + 1;
       if (r.push || r.pop) sp <= r.push ? sp + 1 : sp - 1;
       cycle <= cycle + 1;
@@ -1028,9 +1053,13 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     tdar <= Tdar { k: TNone, cyc: 0, b: 0 }; tdarClean <= False;
     for (Integer i = 0; i < valueOf(NFlags); i = i + 1) flags[i] <= Invalid;
     alf <= Alf { k: ANone, a: pvNone, b: pvNone, v: pvNone };
+    istr <= pvNone; prevSreg <= Invalid; aluPrev <= Invalid;
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;
   endmethod
   method Action pokeR(Bit#(5) n, PV v) if (st == Idle) = rr[n]._write(v);
+  method Action pokeSreg(Bit#(6) n, PV v) if (st == Idle);
+    if (n == 34) istr <= v;                                     // only istr is held
+  endmethod
   method Action pokeW(Bit#(5) n, PV v) if (st == Idle) = ww[n]._write(v);
   method Action pokeA(Bit#(6) n, PV v) if (st == Idle) = an[n]._write(v);
   method Action pokeWr(WrIx n, PV v) if (st == Idle) = wr[n]._write(v);

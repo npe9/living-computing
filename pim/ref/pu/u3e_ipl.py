@@ -204,9 +204,24 @@ PIMM_WAITING = 8
 # MGHOK cell read, its record + 2), at 3c46's ALU operation shift_left,
 # not decoded.  The owner decision on pimm.py's $merge_in stands before
 # this instruction can be compared.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=337, words=19029,
-                  stop='339 get_value 3c46: ALU operation shift_left')
-IPL_FAIL = None
+# Twelfth step (2026-12-01; ref/pu/readme/u3e.md "U3e, twelfth step"):
+# 3c46 is 'xr shift_left 10' (rassy), XR the 16-bit istr through DR
+# (pu.DR_WORDS, 3c44's read; istr 0, u3_goals.SREG_OURS, OURS): COND false.
+# The firmware's unify-time half then runs to its end (72 words): the
+# input list held directly with its MRB off (3c45's tag test LISTo),
+# record word 2 the current foster parent (3cff alf_zero on 3c48's ALU,
+# pu.ALF_PREV_WORDS: 3d00 does not call the parent check 3de7), a fresh
+# variable off R19 (3d02, ADF 3 = MDR1 and MAR1, pu.ADF3_WORDS), the
+# list's cdr made a REF to it (3d0b), the record's output word moved to it
+# (3d0c), the old output variable (dereferenced, 3d83-3d8a-0e12,
+# pu.CASE_OLD_TDAR_WORDS) bound to the list cell itself (3d64), the
+# input's tail variable (3d87) bound to {REFo, the MGHOK cell} (3cca).  No
+# goal is enqueued and R16 and the count are unchanged.  FAIL 339 against
+# pimm.py, which binds the input variable and wakes $merge_in: the
+# difference recorded (8 lines), NOT declared (the owner's merger
+# decision).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=337, words=19081, stop=None)
+IPL_FAIL = (339, 12852, 'get_value', ['8 differences, sha1 ffb407c8d646'])
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
 # new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
@@ -479,6 +494,20 @@ INJECT = {
     'mrp_srp': _set(SU, MRP_SOME_ON=False),
     'pick_carried_off': _set(U3, CARRY_PICK=False),
     'nv_step_limit_off': _set(U3, STEP_LIMIT={}),
+    # U3e twelfth step (2026-12-01; ref/pu/readme/u3e.md "U3e, twelfth
+    # step"), OBSERVED: 3c46's shift_left off (STOP 339 at 3c46); istr not
+    # given (STOP 339 at 3c45, the DR read); istr's bit 15 set (STOP 339 at
+    # 3c57: 3c47 takes 3c49, the slit-check arm's own shift_left); 3cff's
+    # alf_zero on the set_alf latch alone (STOP 339 at 3d00); ADF 3 not
+    # decoded (STOP 339 at 3d02); 3d8a's case_branch on its own set-up
+    # (STOP 339 at 3d8a).  DR read as 0 again (RULES['dr_sreg'] False) gives
+    # the pinned FAIL with istr 0: NOT discriminated alone, so no injection
+    'mg_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x3c46),
+    'istr_unset': lambda: U3.SREG_OURS.pop('istr'),
+    'istr_bit15': lambda: U3.SREG_OURS.update(istr=(0, 0x8000)),
+    'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
+    'adf3_off': lambda: PU.RULES.update(adf3_pair=False),
+    'case_old_tdar_off': lambda: PU.RULES.update(case_old_tdar=False),
 }
 SUPERSEDED = {}
 

@@ -38,7 +38,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
               (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'),
-              (PU_U3E, '## U3e, tenth step'), (PU_U3E, '## U3e, eleventh step'))  # an item's key in any
+              (PU_U3E, '## U3e, tenth step'), (PU_U3E, '## U3e, eleventh step'),
+              (PU_U3E, '## U3e, twelfth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -82,8 +83,19 @@ PU_OPEN = [
      ' the old reading (24b8 stamped an all-white REFo REFx); discriminated at 176 and the'
      ' stream\'s 24 (bind through REFx -> LISTx, BIND_MRB declared, OURS); 2442 (51 etc.) NOT'
      ' discriminated. {REFx} -> {LISTx} on the match side row 1 (S_MATCH_MRB_ON, INFERENCE).'
-     ' STOP 339 get_value: the merger\'s unify-time half (0802 -> 09ce -> 3c42), 3c46 ALU'
-     ' operation shift_left not decoded; OWNER DECISION on $merge_in before it compares'),
+     ' 339 get_value: the merger\'s unify-time half (0802 -> 09ce -> 3c42) runs to its end'
+     ' (twelfth step); OWNER DECISION on $merge_in before it compares.'
+     ' Twelfth step: 3c46 = rassy \'xr shift_left 10\' (XR << 16, COND the'
+     ' sign: HELD-SOURCE form) on XR := DR = istr (3c44\'s special-register read; DR the'
+     ' thesis p.129 interface register; DR_WORDS, INFERENCE; istr 0 OURS, SREG_OURS): shift'
+     ' amount NOT discriminated (XR 0); 3cff alf_zero = the previous word\'s ALU flags'
+     ' (ALF_PREV_WORDS, INFERENCE; ALF vs set_alf UNDECIDED); ADF 3 = (mdr1, mar1)'
+     ' (ADF3_WORDS, rassy HELD-SOURCE); 3d8a case_branch on the old TDAR (CASE_OLD_TDAR_WORDS,'
+     ' INFERENCE): all word-scoped. FAIL 339 pinned (8 differences): firmware binds the old'
+     ' output to the reused list cell, a fresh tail var off R19, the input tail -> {REFo,'
+     ' MGHOK cell}, no enqueue; pimm.py binds the input var and wakes $merge_in. NOT run: the'
+     ' slit/istr arm 3c49-3c5f (STOP 3c57 shift_left), the LISTx arm\'s copy, the parent'
+     ' check 3de7, [] and other input values'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
