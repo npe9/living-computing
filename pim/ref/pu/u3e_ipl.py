@@ -39,6 +39,7 @@ import lockstep_cons as cons  # noqa: E402
 import u3_goals as U3  # noqa: E402
 import setup as SU  # noqa: E402
 import pu as PU  # noqa: E402
+import check_pu  # noqa: E402
 
 PIMM_INSTRUCTIONS = 1173      # pimm.py's run to the first open request (observed)
 PIMM_WAITING = 8
@@ -85,9 +86,25 @@ PIMM_WAITING = 8
 # 1), the cell after the alternative's try_me_else, where pimm.py goes
 # to the alternative itself (e00044b2, that try_me_else).  Not decided:
 # the noting exit (3a33) makes R04 := R11 exactly.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=44, words=222, stop=None)
-IPL_FAIL = (44, 17584, 'wait_integer',
-            ['R04 (pc): firmware 06:e00044b3, pimm.py next instruction {COD, e00044b2}'])
+#
+# Fifth step (2026-11-30; ref/pu/readme/u3e.md "U3e, fifth step"): the
+# FAIL in 44 is a representation, not a difference.  An R04 written by
+# the END word itself holds the next instruction's address + 1 (its
+# A-stage R04): u2_append.END_WORD_R04 (INFERENCE, HELD static support:
+# the two-cell instructions' end words add 2 to pc + 1, set_constant 3181,
+# put_constant 31cc, get_constant, wait_constant, the floating-point
+# routines; run here as end_word_case below), so 3987's R04 := R11 + 1
+# is the alternative itself, e00044b2.  The run goes on: 45-49 (the
+# alternative clause: try_me_else, string, wait_integer 3, 8 passing,
+# get_value, proceed, pick 1), 50-55 (display_console_0/1's first clause;
+# 51's switch_on_non_list on {REFo, cell}, the cell {STRGx, ..}, leaves
+# the STRGx in A0 as stored: u3_goals.DEREF_REG_STORED, OURS) and stops
+# in 56, display_console, which has no set-up form (nano-code ODPF 0,
+# DFF 0, ACF 5: nothing names its operand; probes with MDR1 := A[x] or
+# nothing stop inside the routine, at 0ecf and 0f1f).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=56, words=288,
+                  stop="56 display_console 'no set-up form for display_console'")
+IPL_FAIL = None
 
 
 def ipl_machine():
@@ -225,12 +242,62 @@ INJECT = {
     'ipl_tdar_col6': _set(SU, TDAR_COLUMN=lambda t: 6),
     'ipl_tdar_tdpf1_col7': _set(SU, TDAR_COLUMN=lambda t: 7 if t == 1 else 7 - t),
     # wait_integer's MDR2 not given c16 (setup.S_CONST): NOT discriminated
-    # (PASS: the pinned FAIL; 8 against 16 fails either way)
+    # in the fourth step (8 against 16 fails either way); since the fifth
+    # step FAIL 47 (wait_integer 3, 8 fails to the alternative, R04
+    # e00044b8 - 1, where pimm.py passes the guard)
     'wait_integer_const_own': lambda: SU.S_CONST.pop('wait_integer'),
     # shift_left at 3ae3 / 3ae7 not modelled: STOP 43 at 3ae3
     'string_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update({0x3ae3, 0x3ae7}),
+    # U3e fifth step (2026-11-30), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # fifth step").  u2_append.END_WORD_R04 off (the end word's R04 the
+    # next address itself, the fourth step's compare): FAIL 44 (the old
+    # pin, R04 06:e00044b3) and the side case FAILs (R04 503, pimm.py 502);
+    # offset 2: FAIL 44 and the side case FAILs; applied to every R04
+    # write, not only the end word's: FAIL 34 (execute_external's R04
+    # {COD, e000446d}, written before the end word, read as e000446c)
+    'end_word_r04_off': lambda: setattr(U3.U2, 'END_WORD_R04', None),
+    'end_word_r04_2': lambda: setattr(U3.U2, 'END_WORD_R04', 2),
+    'end_word_r04_all': lambda: setattr(U3.U2, 'end_word_wrote_r04', lambda p: True),
+    # u3_goals.DEREF_REG_STORED off (the word reached with its own MRB on
+    # wanted with the MRB off, the old 'deref_reg'): FAIL 51 (reg 0:
+    # firmware wrote 0f:e0002c97, pimm.py no write)
+    'deref_reg_stored_off': _set(U3, DEREF_REG_STORED=False),
 }
 SUPERSEDED = {}
+
+
+def end_word_case():
+    """U2.END_WORD_R04's other half, a side case (U3e fifth step): the
+    held put_constant routine (31ca-31cc: XR := R04; ...; R04 := XR + 2 in
+    the END word) run from its decode entry with the A stage's R04 =
+    {COD, pc + 1}, against pimm.py's i_put_constant (two cells: next
+    instruction pc + 2), through U2.compare_next_pc.  Only R04 is
+    compared: put_constant's operand set-up (the constant cell, a
+    two-word instruction's S-bus transfer, thesis p.141 text) is not
+    decided, so MDR1 / R02 are given (OURS) and A[x] is not compared.
+    Returns a list of failures."""
+    import mekbn
+    fw = mekbn.Firmware()
+    idx, start, imm = fw.kl1_entries()['put_constant']
+    op, pc, load = idx & 0xff, 0x500, 0
+    m = pimm.Machine()
+    m.cells = {pc: (0x23, op << 24 | 1 << 16), pc + 1: (pimm.INT, 7)}
+    want = m.i_put_constant(pc, 1, 0, 0, 0) or pc + 1
+    p = PU.PU(fw)
+    check_pu.seed_lists(p, U3.U2.NFREE)
+    p.ir, p.pc = m.cells[pc], pc
+    p.r[U3.R_PC] = (U3.COD, pc + 1)
+    r04_0 = p.r[U3.R_PC]
+    p.r[0x02] = (0, 0xe0000100)              # OURS: R02 (sp) given, unread by the compare
+    p.wr[mekbn.MDR1] = m.cells[pc + 1]       # OURS: the constant, not compared
+    try:
+        n = p.run(start)
+    except PU.Unmodelled as e:
+        return ['put_constant side case: STOP %s' % e]
+    m.load = load                             # compare_next_pc: addresses are m.load + pc
+    fails = U3.U2.compare_next_pc(p, m, pc, {'next_pc': want}, 'put_constant', r04_0)
+    return ['put_constant side case (%d words, %s): %s' % (n, ' '.join('%04x' % u for u, _ in
+                                                                     p.trace), f) for f in fails]
 
 
 def main(argv):
@@ -254,7 +321,10 @@ def main(argv):
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
                                                   ':'.join(out['stop'][3].split(':')[:2])))
     fail = out['fail'] and tuple(out['fail'][:3]) + (list(out['fail'][3]),)
-    ok = got == IPL_PINNED and fail == IPL_FAIL
+    side = end_word_case()
+    print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
+          % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
+    ok = got == IPL_PINNED and fail == IPL_FAIL and not side
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
           ' fail in %s: %s'
           % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else

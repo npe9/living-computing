@@ -160,7 +160,7 @@ Was 34 / 132, stop in 34 (`execute_external`, no set-up form).
 | 41 | TDPF 1's TDAR column (first met: `38d4`'s case branch) | S_TDAR's 7 - TDPF, unchanged | | `ipl_tdar_tdpf1_col7` NOT discriminated (PASS: lands on `38e3`, x := MDR1, end); `ipl_tdar_col_tdpf` FAIL 39, `ipl_tdar_col6` STOP 39 at `244e` |
 | 43 `string 0, 2, 3` | set-up `('x', None)`: MDR1 := A[x] (DFF 3, ODPF 2, no tag immediate; entry `3ad7` as it is, `b_string` at `3adb`) | OURS; dereference first or not NOT discriminated (A0 held directly) | `3ad7`-`3ad8` read [A[x]], the descriptor, as pimm.py's `string()` | `string_form_off` STOP 43 |
 | 43 | `shift_left` at `3ae3` (z := 1 << size code = 8) and `3ae7` (3 words << 2 = 12; `3ae8` length := 12 - 1 unused = 11) | INFERENCE (rassy's name, as `4d3d`), `pu.GSET_SHIFT_WORDS` | descriptor {25, 0b000003}; A3 {INT, 8}, A2 {INT, 11} equal pimm.py's | `string_shl_off` STOP 43 at `3ae3` |
-| 44 `wait_integer 3, 16` | set-up `('s_tag', 'x')`, MDR2 := c16 (`setup.S_CONST`) | OURS (wait_atom's reading) | `39a0`-`39a3` are `3960`-`3963` but for the operand field (opd9 = x) | `wait_integer_form_off` STOP 44; `wait_integer_const_own` NOT discriminated (8 against 16 fails either way) |
+| 44 `wait_integer 3, 16` | set-up `('s_tag', 'x')`, MDR2 := c16 (`setup.S_CONST`) | OURS (wait_atom's reading) | `39a0`-`39a3` are `3960`-`3963` but for the operand field (opd9 = x) | `wait_integer_form_off` STOP 44; `wait_integer_const_own` NOT discriminated (8 against 16 fails either way); since the fifth step FAIL 47 (the passing `wait_integer 3, 8`) |
 
 **The pinned FAIL (instruction 44), named, not decided.** Both sides
 fail the guard (A3 = 8, the constant 16): `39a0` MDR1 - MDR2, `39a1`'s
@@ -178,3 +178,55 @@ Old injections re-observed: every u3e injection's first FAIL / STOP is
 where it was, except `alf2_em2_9_byte` (now FAIL 34: execute_external's
 walk meets a slot offset of 165, so EM2 9 as a byte is caught);
 `alf2_em2_3_low` still PASS (NOT discriminated).
+
+## U3e, fifth step: the end word's R04, and on to display_console (2026-11-30)
+
+**Pinned: 56 of 1,173 matched, 288 held words, STOP in instruction 56**
+(`display_console 0`: no set-up form, a harness stop). Was 44 / 222,
+the FAIL in 44 (`wait_integer 3, 16`).
+
+**The FAIL in 44 decided: a representation, not a difference
+(`u2_append.END_WORD_R04`, INFERENCE, HELD static support).** An R04
+written by the instruction's END word itself (the word whose flow is
+end) holds the next instruction's address + 1, which is the value the A
+stage gives R04 while that instruction is in E (`A_STAGE_R04`, pc + 1).
+An R04 written by an earlier word is the address itself (execute
+`4cc2` -> `4cc3`, the switch label `2461` -> `241d`, the noting exit
+`3a33` -> `3a40`: all run and matched before). So `3987`'s R04 :=
+R11 + 1 is R11, `try_me_else`'s label, e00044b2, the alternative
+pimm.py goes to; the firmware then runs that `try_me_else` (45, R11 :=
+17591), as pimm.py does. Support, image 2 (`asm/mekbn.py --rtl`): of the
+54 end words that write R04, the two-cell instructions' exits make R04
+:= R04 + 2 (pc + 3) where pimm.py's next instruction is pc + 2:
+`set_constant` `3181`, `put_constant` `31cc`, `get_constant`
+`3861`/`3865`/`386a`/`386e`, `wait_constant` `39c3`/`39c6`, and the
+floating-point routines `36d0`..`37eb`; `code` (two cells too, `3aca`)
+adds 1 at `3acb`, not an end word, and lands on pc + 2 itself. All the
+guards' fail exits are XR := R11, then R04 := XR + 1 in the end word
+(`3967`, `3983`, `3987`, `398b`, `39a7`, `39ce`, `391a`, `3ada`, ...).
+Read as "skip the alternative's first word" instead, they would leave
+R11 at the label they skipped, and a second failure would come back to
+the same clause. The mechanism (why an end word's write is
+pc-relative) is not printed in the sources read. No pinned run before
+this step ran an end word that writes R04 (checked on the `-v` traces
+of `u3_goals.py`, `u2_append.py`, `u3e_ipl.py`). The tag is the
+source's: {REFo, ..} from R11 at a fail exit (216a's stamp, as
+`guard_to_alt` takes it), compared by address.
+
+Both halves are run: the R11 half at 44, the two-cell half by a side
+case (`u3e_ipl.end_word_case`: the held `put_constant` `31ca`-`31cc`
+from its decode entry, R04 = pc + 1 given, only R04 compared; the
+operand's set-up, a two-word instruction's second cell, is not decided,
+so MDR1 / R02 are given (OURS) and A[x] is not compared). The Bluespec
+PU runs it in lockstep as its own run, `ipl_end_word`.
+
+| instr. | what | decision | source | injection: observed |
+|---|---|---|---|---|
+| 44 `wait_integer 3, 16` | the fail exit `3986`-`3987`: next instruction = R04 - 1 = e00044b2 | INFERENCE (`END_WORD_R04` 1) | held words above | `end_word_r04_off`: FAIL 44 (the old pin) and the side case FAILs (R04 503, pimm.py 502); `end_word_r04_2`: FAIL 44 and the side case FAILs; `end_word_r04_all` (every R04 write read so): FAIL 34 (execute_external's R04, written before its end word) |
+| 45-49 | the alternative clause: `try_me_else` @17591, `string 0,2,3`, `wait_integer 3, 8` (passes: `39a0`, `39a1`, `3985`), `get_value 1,0`, `proceed` (pick 1) | existing rules | | |
+| 50-55 | `display_console_0/1`'s first clause: `try_me_else`, `switch_on_non_list`, `switch_on_non_atom`, `wait`, `string`, `wait_integer 2, 8` | existing rules, and below | | |
+| 51 `switch_on_non_list` on {REFo, cell}, the cell {STRGx, ..} | S_CHAIN_ROW row 5 (`3314`; SRP false, COL false), then `2442` A0 := MDR1, the word the S stage read, whole: {STRGx, e0002c97}, where pimm.py keeps the REFo. Declared as a third form of `deref_reg` (`u3_goals.DEREF_REG_STORED`): the word reached with its own MRB on, through references with theirs off, kept as stored (pimm.py's own dereference result); the MRB-off form stays for the constants (`2440` re-stamps them) | OURS (a projection) | held `2442` | `deref_reg_stored_off`: FAIL 51 (reg 0: firmware wrote 0f:e0002c97, pimm.py no write) |
+| 56 `display_console 0` | **STOP**: no set-up form. Nano-code ACF 5, DFF 0, ODPF 0, ODSF 1, EMO2 3: nothing names the operand's place. Probes, not adopted: MDR1 := A[x] stops inside the routine at `0ecf` (ALU input from a read of memory never written), nothing at `0f1f` (JMPF 1 EM 7fff, special form UNKNOWN) | not decided | | |
+
+Lockstep: `ipl` (17423, 0, None, 259), was (17357, 0, None, 204);
+`ipl_end_word` (3, 0, None, 0), new. Coverage 635 -> 643 (both sides).

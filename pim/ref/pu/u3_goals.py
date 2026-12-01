@@ -2365,6 +2365,15 @@ DECLARE_ATOM_MRB = True       # injection 'atom_mrb_undeclared'
 WAKE_LOOP_REVERSED = False    # injection 'wake_loop_reversed' (the third step's loop)
 DECLARE_DEREF_REG = True      # injection 'deref_reg_undeclared'
 DEREF_REG_MARKED = True       # injection 'deref_reg_marked_off' (U3d)
+# U3e fifth step (2026-11-30): a third form of 'deref_reg'.  The word
+# reached with its OWN MRB on, through references with theirs off, kept
+# as stored (u3e_ipl instruction 51, switch_on_non_list on {REFo, cell},
+# the cell {STRGx, ..}: S_CHAIN_ROW's row 5, 3314, then 2442 A0 := MDR1,
+# the word the S stage read, whole), which is pimm.py's own dereference
+# result (deref keeps the stored word's MRB).  The MRB-off form above
+# stands for the constants (2440 re-stamps them).  OURS (a projection);
+# injection 'deref_reg_stored_off' (u3e_ipl.py).
+DEREF_REG_STORED = True
 
 
 # U3d second step (2026-11-28), path (b): a guard noting a second
@@ -2458,7 +2467,8 @@ def declare_deref_reg(p, an0, fails, mem0=None):
             # deref marks the result so; the firmware's 3304 re-stamps a list
             # reached through a REFx LISTx)
             if n and w and v and (v == (w[0] & ~1, w[1]) and w[0] not in check_pu.POINTER_TAGS
-                                  or DEREF_REG_MARKED and on and v == (w[0] | 1, w[1])):
+                                  or DEREF_REG_MARKED and on and v == (w[0] | 1, w[1])
+                                  or DEREF_REG_STORED and w[0] & 1 and v == tuple(w)):
                 print('      declared: A%d := %s, the end of its chain (pimm.py keeps the'
                       ' reference)' % (i, fmt(v)))
                 continue

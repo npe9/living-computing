@@ -84,7 +84,7 @@ import pu as PU  # noqa: E402
 M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
         'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep',
-        'check_pu', 'u2_append', 'ipl')
+        'check_pu', 'u2_append', 'ipl', 'ipl_end_word')
 # runs made of several PU instances (one per case), labelled GROUP.k
 GROUPS = ('check_pu', 'u2_append')
 # The pinned lockstep table (compare FAILs on any change): run -> (held
@@ -137,13 +137,19 @@ PINNED = {
     # 34 (execute_external: no set-up form, a harness stop): 2 words, 5
     # pokes more, still no PU stop.  Fourth step: ref FAILs
     # in 44 (wait_integer's fail exit, a harness comparison), 90 words, 52
-    # pokes more, no PU stop; was (17267, 0, None, 152)
-    'ipl': (17357, 0, None, 204),
+    # pokes more, no PU stop; was (17267, 0, None, 152).  Fifth step
+    # (END_WORD_R04, DEREF_REG_STORED): ref runs on to 56 (display_console:
+    # no set-up form, a harness stop), 66 words, 55 pokes more, no PU
+    # stop; was (17357, 0, None, 204)
+    'ipl': (17423, 0, None, 259),
+    # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
+    # (R04 := R04 + 2 in the end word), its own PU instance
+    'ipl_end_word': (3, 0, None, 0),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=635, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4
+BSV_COVERAGE_PINNED = dict(img2_run=643, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -555,8 +561,20 @@ def record():
                 pass
         LABEL[0] = '?'
     import u3e_ipl                      # U3e: the IPL's stream (its run is labelled 'ipl')
-    with contextlib.redirect_stdout(io.StringIO()):
-        u3e_ipl.main(['u3e_ipl.py'])
+    oside = u3e_ipl.end_word_case
+
+    def side():
+        LABEL[0] = 'ipl_end_word'       # U3e fifth step: put_constant's end word
+        try:
+            return oside()
+        finally:
+            LABEL[0] = '?'
+    u3e_ipl.end_word_case = side
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            u3e_ipl.main(['u3e_ipl.py'])
+    finally:
+        u3e_ipl.end_word_case = oside
     k = {}
     for r in RECS:
         finish(r)
