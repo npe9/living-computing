@@ -2556,10 +2556,14 @@ class Machine:
         # the off cell + off.  Read from the image and checked on all
         # 59 entries of its 20 modules (docs/pimm_semantics.md).
         #
-        # TM-662 (Multi-PSI/V2) says the cache field is filled with the
-        # code address on the first call.  What is written there is not
-        # known: this model looks the predicate up at every call and
-        # writes nothing, and refuses a cache field that is not 0.
+        # TM-662 (Multi-PSI/V2, p. 2 sec. 2.3) says the cache field is
+        # filled with the code address on the first call.  The held PIM/m
+        # microcode writes {DREF, the code address} there (enqueue_goal_
+        # external 4c38-4c3a) and writes the module field back as the
+        # module object it dereferences to (4c33); ref/pu/u3_goals.py
+        # declares both (ref/pu/readme/u3e.md "U3e, third step").  This
+        # model looks the predicate up at every call and writes nothing
+        # (OURS), and refuses a cache field that is not 0.
         target = self.external(pc, c16, 'execute_external')
         self.reductions += 1
         self.chain += 1

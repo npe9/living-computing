@@ -1517,6 +1517,9 @@ def run(verbose=False, entry=None, prog=None):
             fails = cmp_set_variable(p, m, rn, lines, after, name, an0, mem0, r0)
         elif base == 'enqueue_goal':
             fails = cmp_enqueue(p, m, rn, lines, after, prev_after, an0, mem0, r0, fw2pg, pg2fw, n0)
+        elif base == 'enqueue_goal_external' and EGE_AS_ENQUEUE:
+            fails = cmp_enqueue_external(p, m, rn, lines, after, prev_after, an0, mem0, r0,
+                                         fw2pg, pg2fw, n0, pc, cellv)
         elif base == 'proceed':
             out['picks'] += 1
             kind, fails = cmp_proceed(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw,
@@ -1565,7 +1568,8 @@ def run(verbose=False, entry=None, prog=None):
                 skip_to = j
             else:
                 fails += U2.compare_next_pc(p, m, pc, after, name, r04_0)
-        if base in ('enqueue_goal', 'proceed', 'suspend', 'wake', 'slice'):
+        if base in ('enqueue_goal', 'enqueue_goal_external', 'proceed', 'suspend', 'wake',
+                    'slice'):
             fails += r16_check(p, name, out['suspends'] - out['wakes'])
         if fails:
             out['fail'] = (k, pc, name, fails)
@@ -1845,7 +1849,8 @@ def same_link(fw, pg):
     return fw == pg or (fw == 'boot' and pg == 0)
 
 
-def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=None):
+def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=None,
+                extra=frozenset()):
     fails = []
     g = after['rq']                       # pimm.py's new record: the queue's head
     rec = r0[0x10][1]                     # the firmware's: the record being built
@@ -1874,8 +1879,69 @@ def cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0=No
         fails.append('R10 %s, want the popped record {HOOKo, %x}' % (fmt(p.r.get(0x10)), r0[0x1b][1]))
     allowed, more = declare_refill(p, r0, mem0, n0)
     fails += more
-    fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14, rec + 15} | allowed)
+    fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14, rec + 15} | allowed
+                          | set(extra))
     fails += an_unchanged(p, an0, 'enqueue_goal')
+    return fails
+
+
+# U3e third step: enqueue_goal_external n, label (4c0d-4c3a, 4c0f-4c2e)
+# compared as enqueue_goal is (EGE_AS_ENQUEUE): the record is the firmware's
+# R10 (popped off R1b; pimm.py has no goal-record free list, allocates on
+# the heap: the U3 declaration, mapped through fw2pg / pg2fw), {GOAL, n},
+# cells 1..n pimm.py's arguments, 12 {COD, the code pimm.py found}, 15
+# the old R14; and here also 13 = R12 (cpr) and 14 = R13, as the slice's
+# requeue (4c25-4c2e build both records).  Two more cells, the label's
+# four-cell predicate descriptor (TM-662 p. 2 sec. 2.3, fig. 2: cache,
+# module, predicate name, module name), are the firmware's alone and
+# declared, each checked against pimm.py's own lookup (external()):
+#   - label + 0, the cache field := {DREF, the code address} (4c38 stamps
+#     DREF, 4c3a writes; CCF 12 'write mar1 mdr2', rassy).  PRINTED for
+#     Multi-PSI/V2 (TM-662 p. 2: the cache field holds the called
+#     predicate's code address directly, cached at the first call so that
+#     later calls are fast, cleared at GC), HELD-SOURCE for PIM/m (these
+#     words); the DREF tag is the held word's (4c38).  pimm.py looks up at
+#     every call and writes nothing there (OURS, kept: its traces are the
+#     oracle of the other runs).  Injections 'ege_cache_undeclared',
+#     'ege_cache_cod'.
+#   - label + 1, the module field := the module object it dereferences to
+#     ({MOD, ..}; 4c31 reads it, 4d70 dereferences, 4c33 writes it back,
+#     CCF 12).  HELD-SOURCE only: TM-662 p. 2 says only that the field
+#     holds "the pointer to the called module", which {MOD, ..} still is
+#     (INFERENCE: a shortening of the reference chain, the module the
+#     same).  pimm.py dereferences and writes nothing (OURS).  Injections
+#     'ege_module_undeclared', 'ege_module_raw'.
+EGE_AS_ENQUEUE = True         # injection 'ege_generic_compare' (U2.compare, the old FAIL)
+EGE_CACHE = True              # injection 'ege_cache_undeclared'
+EGE_CACHE_TAG = DREF = 0x3b   # injection 'ege_cache_cod' (the record's COD instead)
+EGE_MODULE = True             # injection 'ege_module_undeclared'
+EGE_MODULE_DEREF = True       # injection 'ege_module_raw' (want the field as it was)
+EGE_CELLS_13_14 = ((13, 0x12), (14, 0x13))   # injection 'ege_cells_13_14_swapped'
+
+
+def cmp_enqueue_external(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, pc,
+                         cellv):
+    e = m.load + pc + 2 + pimm.sx16(cellv[1] & 0xffff)      # the descriptor (pimm.py's external())
+    g = after['rq']
+    fails, extra = [], set()
+    if EGE_CACHE:
+        want = (EGE_CACHE_TAG, m.mem[g + G_CODE][1])
+        if p.mem.get(e) != want:
+            fails.append('descriptor %x cache field %s, want %s (pimm.py\'s code)'
+                         % (e, fmt(p.mem.get(e)), fmt(want)))
+        extra.add(e)
+    if EGE_MODULE:
+        via = mem0.get(e + 1)
+        want = m.deref(via) if EGE_MODULE_DEREF else via
+        if p.mem.get(e + 1) != want:
+            fails.append('descriptor %x module field %s, want %s (pimm.py\'s dereference)'
+                         % (e + 1, fmt(p.mem.get(e + 1)), fmt(want)))
+        extra.add(e + 1)
+    fails += cmp_enqueue(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, extra)
+    rec = r0[0x10][1]
+    for c, r in EGE_CELLS_13_14:
+        if p.mem.get(rec + c) != r0.get(r):
+            fails.append('cell %d %s, R%02x %s' % (c, fmt(p.mem.get(rec + c)), r, fmt(r0.get(r))))
     return fails
 
 

@@ -112,3 +112,33 @@ stops (was 20,642 / 2,913: 477 fewer stop); coverage 596 -> 609 of
 18,343 (equal). Bluespec injections: `alf2_all_stop` caught (ipl `4c52`,
 sweep `0126`), `alf2_em2_9_high` caught (ipl `4c59`, sweep `2439`).
 <!-- end verbatim -->
+
+## U3e, third step: enqueue_goal_external's writes declared (2026-11-30)
+
+**Pinned: 34 of 1,173 matched, 132 held words, stop in instruction 34**
+(`execute_external`: no set-up form in `setup.FORMS`; a harness stop,
+the Bluespec PU has none). Instruction 32 (`enqueue_goal_external
+ipl_link_table:link/1`) is now compared as `enqueue_goal` is
+(`u3_goals.cmp_enqueue_external`), and 33 (`set_value`) matches.
+
+| write | decision | source | check / injection: observed |
+|---|---|---|---|
+| goal record from R10's list (`e000c830`: cells 0, 12, 14, 15; cell 1 from 31's `set_value`) against pimm.py's heap record `e000821a`-`e` | the U3 declaration, unchanged: the firmware's record is R10, popped off R1b; pimm.py has no goal-record free list and allocates on the heap; the two mapped through `fw2pg` / `pg2fw` | U3 (`u3_goals.py` header, `cmp_enqueue`; held words `4c0f`-`4c15`, `4c25`-`4c2e`) | {GOAL, 1}, the argument, {COD, pimm.py's code}, the old R14, R14 / R10 / R16 as `enqueue_goal`'s; cells 13 / 14 = R12 / R13 (as the slice's requeue, which `4c25`-`4c2e` also build). `ege_generic_compare` (U2.compare, the second step's pin): FAIL 32; `ege_cells_13_14_swapped`: FAIL 32 |
+| `4c3a`, descriptor + 0 (`e0002753`), the cache field := `{DREF, e00025ba}` | DECLARED, checked: the value must be `{DREF, pimm.py's code address}`. pimm.py looks up at every call and writes nothing (OURS, kept: its traces are every run's oracle) | PRINTED for Multi-PSI/V2: TM-662 p. 2 sec. 2.3 ("キャッシュフィールド": the called predicate's code address stored directly, cached at the first call so later calls are fast, cleared at GC; `docs/nonlocal/lit/trtm/tm0662.pdf`, page image read). HELD-SOURCE for PIM/m: `4c38` stamps DREF, `4c3a` writes, CCF 12 `write mar1 mdr2` (rassy, `pu.CCF_RASSY`; the rtl's `?` on bit 59 is the printer's old caveat) | `ege_cache_undeclared`: FAIL 32 (heap e0002753); `ege_cache_cod` (want COD): FAIL 32; `alf2_em2_9_high`: FAIL 32, now also on the cache value |
+| `4c33`, descriptor + 1 (`e0002754`), the module field := `{MOD, e0002599}` | DECLARED, checked: the value must be pimm.py's dereference of the field as it was (`{REFx, e0004774}` -> `{MOD, e0002599}`). pimm.py writes nothing (OURS) | HELD-SOURCE only: `4c31` reads the field, `4d70` dereferences, `4c33` writes it back (CCF 12). TM-662 p. 2 says only that the field holds "the pointer to the called module" (呼び出し先モジュールへのポインタ), which `{MOD, ..}` still is: INFERENCE, a shortened chain to the same module | `ege_module_undeclared`: FAIL 32 (heap e0002754); `ege_module_raw` (want the field unchanged): FAIL 32 |
+
+Still open, named: **R15 (crr) is STALE after instruction 32.** `4c0e`
+`R15 <- MDR2 - YR` reads what the S stage leaves in MDR2, which the
+`label_odsf` form does not decide (STALE). By `execute`'s reading
+(`setup.EXECUTE_MDR1_EMO1`: the S stage loads R(10 | EMO1), EMO1 5 =
+crr) it would be crr - 1, as `enqueue_goal`'s `4c02` and `execute`'s
+`4cc0`; NOT adopted, since nothing reads R15 before the stop and no run
+would discriminate it. The next item is `execute_external`'s set-up form
+(the same operand type, `assembler/klb_opr.kl1` `p(c8_c16_ext)`).
+
+Old injections re-observed: `alf2_em2_3_low` and `alf2_em2_9_byte` still
+PASS (NOT discriminated: the run reaches the same stop in 34); every
+other u3e injection's first FAIL / STOP is in the same instruction as
+before (`ege_label_mar2` FAIL 32 now names the cache and module fields).
+Bluespec lockstep: run `ipl` 17,267 words (was 17,265), 152 pokes (147),
+no stop; PASS, 15 runs. Coverage unchanged (609 of 18,343).
