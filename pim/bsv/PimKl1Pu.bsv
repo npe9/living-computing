@@ -514,7 +514,11 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         // byte_operation/3): EM2 1-7, 9-f the field of AS1 by ext_ir's
         // numbering (extIr); EM2 0, 8, 10 and above, or an AS2 input, stop
         Bool one = as2 == 0 && (as1 == 1 || as1 >= 4);
-        if (!one || em2 == 0 || em2 == 8 || em2 > 15) s = s | sb(36);
+        if (one && em2 == 0 && upc == 'h0f32) begin            // U3e sixth step: TAG_TO_VALUE_WORDS
+          seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, zeroExtend(a.tag[5:0])) };
+          res = pv(a.tag, zeroExtend(a.tag[5:0]));
+        end
+        else if (!one || em2 == 0 || em2 == 8 || em2 > 15) s = s | sb(36);
         else begin
           Bit#(32) v = extIr(av, em2[3:0]);
           seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, v) };
@@ -543,7 +547,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           14: v = (bb >= 1 && bb <= 32) ? av >> (32 - bb) : 0;   // shift_right_32m
           13: v = ror32(av, 0 - bv[4:0]);                // (32 - b) & 31: RULES['alu_rotate']: rotate left
           12: if (upc == 'h4d3d || upc == 'h4c28 || upc == 'h219c || upc == 'h2093
-                  || upc == 'h3ae3 || upc == 'h3ae7)     // U3e fourth step: string's
+                  || upc == 'h3ae3 || upc == 'h3ae7      // U3e fourth step: string's
+                  || upc == 'h0ed5 || upc == 'h2983)     // sixth: display_console, b_shift_left
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           default: s = s | sb(35);                                // ALU operation not modelled
@@ -629,6 +634,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV a = fromMaybe(pvNone, as1s);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
+      else if (cnd == 1 && upc == 'h2981) begin                       // RULES['cnd1_scoped'] 'carry'
+        if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
+        c = cvOf(al.a.v >= al.b.v);
+      end
       else if (cnd == 1) s = s | sb(50);                              // RULES['cnd1_carry'] None: undecided
       else case (cnd)
         9, 'hb, 'hd: begin                                    // tag of the AS1 input == EM1 / EM2
@@ -720,7 +729,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (isValid(nw[dst])) s = s | sb(61);
         nw = setW(nw, dst, res);
       end
-      if (d != 0) begin
+      if (d == 'he && !fWRB(x) && (upc == 'h0f21 || upc == 'h0f2a || upc == 'h0f2e
+          || upc == 'h0f31 || upc == 'h0f32 || upc == 'h0f33)) begin end   // SPECIAL_DST_WORDS: not the RF
+      else if (d != 0) begin
         if (d == 'hc && !fWRB(x)) begin                           // RULES['dstf_c_rfar']
           PV rf = rr[6];
           if ((rf.k == KNone || rf.k == KStale)) s = s | sb(62);
@@ -887,7 +898,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       conditional = False;
     end
     else if (jf == 8) s = s | sb(83);
-    if (j == 1 && em == 'h7fff) s = s | sb(84);                 // SPECIAL_EM
+    if (j == 1 && em == 'h7fff && (upc == 'h0f1f || upc == 'h0f22 || upc == 'h0f25)) begin
+      kind = 0; conditional = False;                              // S9_LOAD_JR_WORDS: load_jr, no jump
+    end
+    else if (j == 1 && em == 'h7fff) s = s | sb(84);            // SPECIAL_EM
     Maybe#(Bool) cj = Invalid;
     if (kind == 5 || (jf[3] == 1 && (j == 3 || j == 4 || j == 6))) begin   // RULES['cjump_time'] 'prev'
       if (!prevOk) s = s | sb(85);

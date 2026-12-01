@@ -116,8 +116,11 @@ PINNED = {
     # RULES['alf2'] 'byte_operation'): 477 fewer stop (EM2 1-7, 9-f
     # computed; 0, 8, 10 still stop); was (20642, 2913, '7fff', 44486).  U3e
     # fourth step: string's shift_left at 3ae3 / 3ae7 modelled, 2 fewer
-    # stop; was (21119, 2436, '7fff', 45408)
-    'sweep': (21121, 2434, '7fff', 45412),
+    # stop; was (21119, 2436, '7fff', 45408).  U3e sixth step: 7 fewer
+    # stop (the S9 load_jr words 0f1f / 0f22 / 0f25, tag_to_value at 0f32,
+    # shift_left at 0ed5 / 2983, CNDF 1 at 2981, all word-scoped); was
+    # (21121, 2434, '7fff', 45412)
+    'sweep': (21128, 2427, '7fff', 45414),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -140,8 +143,11 @@ PINNED = {
     # pokes more, no PU stop; was (17267, 0, None, 152).  Fifth step
     # (END_WORD_R04, DEREF_REG_STORED): ref runs on to 56 (display_console:
     # no set-up form, a harness stop), 66 words, 55 pokes more, no PU
-    # stop; was (17357, 0, None, 204)
-    'ipl': (17423, 0, None, 259),
+    # stop; was (17357, 0, None, 204).  Sixth step (display_console's
+    # set-up and console request, less_than, b_shift_left): ref runs on to
+    # 164 (put_marked_value: no set-up form, a harness stop), 342 words,
+    # 459 pokes more, no PU stop; was (17423, 0, None, 259)
+    'ipl': (17765, 0, None, 718),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -149,7 +155,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=643, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5
+BSV_COVERAGE_PINNED = dict(img2_run=698, psi_run=0)   # 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value

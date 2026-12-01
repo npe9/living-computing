@@ -27,8 +27,10 @@ import pu  # noqa: E402
 
 # 596 -> 609 (U3e second step, 2026-11-30: ALF 2 decoded, instruction 32
 # runs to its end); 609 -> 635 (U3e fourth step: instructions 34-44);
-# 635 -> 643 (U3e fifth step: instructions 44-55, put_constant's side case)
-COVERAGE_PINNED = dict(img2_run=643, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 635 -> 643 (U3e fifth step: instructions 44-55, put_constant's side case);
+# 643 -> 698 (U3e sixth step: instructions 56-163, display_console's console
+# request 0e97-0f3e, less_than, b_shift_left)
+COVERAGE_PINNED = dict(img2_run=698, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

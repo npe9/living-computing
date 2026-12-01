@@ -35,23 +35,32 @@ PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
-              (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'))  # an item's key in any
+              (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
+              (PU_U3E, '## U3e, sixth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
     ('1da3', '1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided'
      ' (prio probes)'),
-    ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop)'),
+    ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop);'
+     ' decided carry (a >= b) at 2981 only (CND1_WORDS, b_shift_left, discriminated)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
-     ' named, not modelled (the sweep\'s ALF 2 stops); EM2 1-7, 9-f decided (byte_operation),'
-     ' EM2 3\'s half NOT discriminated by a run'),
+     ' named, not modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32 (TAG_TO_VALUE_WORDS);'
+     ' EM2 1-7, 9-f decided (byte_operation), EM2 3\'s half NOT discriminated by a run'),
     ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
      ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
      ' form (DEREF_REG_STORED, OURS)'),
-    ('display_console 0', 'u3e STOP 56 display_console: no set-up form (nano-code ODPF 0,'
-     ' DFF 0, ACF 5); probes stop at 0ecf / 0f1f'),
+    ('x_val', 'u3e display_console set-up MDR1 := A[x], MAR1 := its value (x_val, INFERENCE,'
+     ' TM-862 A/S stages); dereference first NOT discriminated (A0 held directly);'
+     ' less_than tests both tags, NOT discriminated from x alone (lt_tested_x)'),
+    ('load_jr', 'u3e S9 = rassy load_jr, JR := 7ff8 | CNDF & 7 (INFERENCE), and DSTF e ='
+     ' special registers wcs0-2 / mcr taking the PREVIOUS word\'s ALU result (INFERENCE,'
+     ' discriminated by cmp_console vs the CSP\'s register_halt): word-scoped to 0f1f-0f33;'
+     ' other S9 words raise, other DSTF e still R0e; WCS word assembly OURS'),
+    ('put_marked_value', 'u3e STOP 164 put_marked_value: no set-up form (ACF 4, DFF 0,'
+     ' TDPF 2, imm REFo; 3278 pops R19, reads [MAR1]); probes FAIL 164 / STOP 3279'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
