@@ -2362,6 +2362,81 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     taken 9 clocks after the last divide's removal, while the divide is
     still terminating, because no level is left to wait for it; switched on,
     the last LVI's level waits for the divide to finish (26) and takes its 3.
+  - Full suite on `64e90776` (`a9s5.log`): GREEN, "All regression tests
+    passed.", no FAIL lines but the two expected UNREPRODUCED ones (printed
+    twice). 446 `HALTREPORT_ALL` lines: the 445 of `a9s4.log` byte-identical,
+    in order, plus the new ibox_level_time line (cycles=243 memreads=19)
+    after int_recovery_index_stores' (`diff`: one added line, none changed).
+- **Step 3, part 2, 2026-12-01: the switch turned on, MEASURED, NOT LANDED
+  (a measured stop).** `iboxLevels = True` in a scratch copy of `64e90776`,
+  nothing else changed, so every difference below is the switch's.
+  - Atlas, own build dirs, `64e90776` (switch off) against the copy:
+    - PDF 102-112 (156 cells): 152 identical. The four PDF 112 BAL BZAL
+      ARITH RESULT IND cells move -0.0008 to -0.0011 clock per instruction
+      (8-11 clocks over GENER's 10,000-instruction run); cause INFERRED, not
+      traced: the set-up's or the end's halt now waits behind an I-box level
+      (below), and the subtraction of GENER's baseline carries it.
+    - The divide pages (`--instr /`, 544 cells, FP and VFL): every cell
+      +0.002 to +0.018 clock per instruction, i.e. +20 to +179 clocks per
+      run. Cause (the mechanism's two effects, as on the new deck): the
+      closing CB's level sits between two divides once per pass of 1,000
+      (10 x 3 clocks), and the halt waits behind the last CB's level for the
+      last divide to finish. All are under the pages' printed resolution
+      (.01 µs, 0.033 clock).
+    - So the atlas neither confirms nor refutes 3 clocks: GENER cannot show
+      an I-box level between two E-box levels. Only a mixed stream can, and
+      the volume prints none (no source for the 3-4 split either).
+  - Suite (`a9s5x.log`, RED as expected): 194 of the 445 `HALTREPORT_ALL`
+    lines move (189 slower, 5 faster; MEMREADS in 15), among them the MCP
+    boot +315, MCP's own IOD deck +2125, the JA BB6B / BM6A whole passes
+    (+1,743,420 and +245,614 clocks), the C22-6578 and recovery decks. Cause
+    classes seen in the traced deck: (1) each I-box level between two E-box
+    levels adds 3 clocks to the E-box's timeline and fills a slot, so the
+    I-box stalls on a full look-ahead (Perf. Char. p.3-23 item 3, "The E-box
+    overlapping cannot be effective unless I-box instructions are well
+    dispersed"); (2) a draining instruction (B, BD, BEW, T, EX, I/O ...)
+    and the interruption now wait for the I-box levels, which wait for the
+    E-box to finish: before, a halt or a drain could be taken while the
+    last E-box operation was still terminating; (3) an I-box store into
+    core behind an I-box level is now held in a store level (`storeNeedsLevel`
+    sees any level), the MEMREADS moves INFERRED to come from this and from
+    reads a cancelled level no longer makes. Not attributed section by
+    section; that is the work left.
+  - Two data checks fail, both from class (2):
+    - int_recovery_levels case B: the TI after `LVI $X8` now drains behind
+      that LVI's level, which waits for the interrupting multiply, so the
+      interruption lands first and is RECOVERED (whereb 4253, x8 0, dstb 0):
+      the `stored` backstop is no longer reached by any deck. Repaired in a
+      scratch copy by putting the TI first (`NEXTB TI ...` then `LVI $X8`):
+      "NOT recovered: an I-box store ran ahead" at 4253 again, dstb 7, whereb
+      0x0213e00000000000 (the LVI, 4255), x8 0, CYCLES 479, MEMREADS 47.
+    - MCP runs GO,FORTRAN: check 8, the stop at the spooler's wait, finds the
+      PC at 152236, one half-word before l.17's ,DRIO (152237). Not traced.
+  - Do the recovery and box decks still discriminate with the switch on?
+    (scratch builds, exact restore by copy, `cmp` identical):
+    - int_recovery_levels J1 (`indexStoresByLevels` False): caught, case A
+      back at the backstop (wherea 4240, where it was 4242 with the switch
+      off; x5 x6 x7 1).
+    - int_recovery_index_stores, SV dropped from `storeGivenBack`: caught,
+      as before (NOT recovered at 4244, w1 4247, x1 x6 x7).
+    - all three box releases and `liftHoldClocks` False together:
+      fp_box_hold_store 310 -> 312 / MEMREADS 33 -> 34, div_box_release
+      926 -> 935 / 72 -> 73, dec_box_release 888 -> 895: caught.
+      vfl_box_release 988 -> 988, MEMREADS 77 -> 77, every data check
+      passing: NOT CAUGHT. Its case T runs twelve LVIs beside the held
+      multiply level; with a slot each they stall on the full look-ahead
+      whether or not the box releases, so the deck no longer shows the
+      release. It needs reshaping (fewer LVIs than free slots) before step
+      3 can land.
+  - What landing step 3 needs, in order: reshape case B (above) and
+    vfl_box_release case T; trace MCP GO,FORTRAN's check 8; attribute the
+    194 moves by class (a `$display` per class, as A6 did); re-pin the
+    moved CYCLES / MEMREADS pins with that cause; the new deck's pin
+    243 -> 284 with the injection set (`iboxLevelClocks` 3 -> 4; the start
+    condition without the E-box wait); a full suite. The model also loads
+    exactly ONE level per I-box instruction, where the page says "one
+    (sometimes more)" and Table A-2 (`spec_lookahead.md` 1.7) gives the
+    counts: recorded, not built.
 - **Left, in the order of the list above (measured stop):**
   - interruptions from other sources (NEXT.md item 4);
   - the BD in the latch clocks (item 3; reached again by this deck's

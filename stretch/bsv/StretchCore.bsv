@@ -1073,6 +1073,9 @@ module mkStretchCore(StretchCore);
   // levels' transfer-indicator timer phases (E.M-bar, E.M, M) without a
   // duration (docs/ibox_la_spec.md, the Fig 3.2.19 table).
   // `iboxLevels` is the switch (False: the levels as before A9 step 3).
+  // LANDED FALSE (A9 step 3 part 2, a measured stop): switched on, 194 of the
+  // suite's 445 halt reports move and two decks need reshaping first;
+  // fidelity_plan.md A9 lists what turning it on needs.
   Bool iboxLevels = False;
   Bit#(32) iboxLevelClocks = 3;
   // The word an I-box store writes, as indexed now, any word; Invalid for
