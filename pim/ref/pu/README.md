@@ -96,7 +96,11 @@ the size limit (INFERENCE / OURS value), 165 runs to its end and FAILs on
 the vector's layout, pinned; ninth step: SC2F e (WRBF clear) = W(EM2) gives
 the header {VDESC, body} (kbnheap.kl1), the vector declared equal to
 pimm.py's cell by cell, 165-166 match, 167 `merge` (SC2F 4-7 = A[op/x/y/z])
-runs to its end and FAILs on the merger's representation, pinned). Story: [`readme/u3e.md`](readme/u3e.md).
+runs to its end and FAILs on the merger's representation, pinned; tenth
+step: the merger record's layout from TR-466 Fig. 2 and PDSS's
+merger_record, declared equal to pimm.py's at creation (`merger_layout`,
+OURS projection; the unify-time merger not declared), b_subtract, to 176
+`switch_on_non_list` on the merger's unbound output, pinned). Story: [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
 with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
@@ -138,3 +142,4 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, seventh step: put_marked_value's other row, and on to new_vector (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, eighth step: new_vector's size limit, and the instruction to its end (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, ninth step: the vector's header and layout, and on to merge (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- U3e, tenth step: the merger record, and on to switch_on_non_list (2026-12-01): [`readme/u3e.md`](readme/u3e.md)

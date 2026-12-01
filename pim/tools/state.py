@@ -37,7 +37,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
-              (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'))  # an item's key in any
+              (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'),
+              (PU_U3E, '## U3e, tenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -68,8 +69,16 @@ PU_OPEN = [
      ' body at R1f, paired with pimm.py\'s cell by cell (vector_layout, OURS projection,'
      ' discriminated); the cell past the body at R1f ({02, 400}, nv_top, OURS): reader UNDECIDED.'
      ' SC2F e WRBF clear = W(EM2), SC2F 4-7 = A[op/x/y/z] (rassy names, INFERENCE; merge'
-     ' x = y = 3: x vs y NOT discriminated). FAIL 167 merge pinned: the firmware\'s MHOOK cell +'
-     ' 5-cell merger record (VPIM ANALOGY) vs pimm.py\'s merge_in goal (OURS)'),
+     ' x = y = 3: x vs y NOT discriminated). 167 merge matched (tenth step): input cell'
+     ' {MGHOK, R} + 5-cell record {output, {GOAL, n}, {FPREC, R13}, {MOD, m}, {INTo, pc - m}}'
+     ' (order PRINTED TR-466 Fig. 2 / HELD-SOURCE PDSS merger_record; MOD/offset HELD-SOURCE'
+     ' excpt_tbl.kl1), declared equal to pimm.py\'s record + merge_in goal at creation'
+     ' (merger_layout, OURS projection, discriminated); R16 + 1 (MERGERS_IN_R16, INFERENCE,'
+     ' PDSS number_of_children++). The unify-time merger (an input bound: firmware acts in the'
+     ' unify, pimm.py wakes merge_in, stub steps 350+) NOT declared: OWNER DECISION before 339.'
+     ' ODPF 2 entry JMPF f tests the S-stage tag test (ODPF2_S_COND, INFERENCE). FAIL 176'
+     ' switch_on_non_list on the merger\'s unbound output: firmware A0 := {REFx, f2000006},'
+     ' pimm.py no write (pinned)'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

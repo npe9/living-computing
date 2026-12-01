@@ -1403,7 +1403,7 @@ def run(verbose=False, entry=None, prog=None):
            'dispatched': 0, 'empty': 0, 'boot_pick': 0, 'residual': [], 'boot': None,
            'boot_residual': None, 'boot_stop': None, 'boot_words': None,
            'prog_residual': set(), 'skipped': [], 'suspends': 0, 'wakes': 0,
-           'susp_residual': [], 'slices': 0,
+           'mergers': 0, 'susp_residual': [], 'slices': 0,
            'ok_steps': []}
     prov = Prov()
     prov.harness(p)
@@ -1561,11 +1561,16 @@ def run(verbose=False, entry=None, prog=None):
         else:
             nv = pair_new_vector(p, m, rn, lines) \
                 if DECLARE_NEW_VECTOR and base == 'new_vector' and not stop else None
+            mg = pair_merger(p, m, rn, lines, pc) if DECLARE_MERGER and base == 'merge' else None
             if base in REG_PAIR_FIRST:
                 reg_pair_first(p, rn, lines)
             fails = U2.compare(p, m, rn, rl, after, name, an0, mem0)
             if nv:
                 fails = declare_new_vector(p, rn, nv, fails)
+            if mg:
+                fails = declare_merger_pop(p, mg, mem0, declare_merger(p, rn, mg, fails))
+                if MERGERS_IN_R16:
+                    out['mergers'] += 1
             if base == 'new_vector' and DECLARE_SIZED_POP and NV_SIZED_POP:
                 fails = declare_sized_pop(p, mem0, fails, 'y')
             if DECLARE_COL_FREE and base in GUARD_OPS:
@@ -1598,8 +1603,8 @@ def run(verbose=False, entry=None, prog=None):
             else:
                 fails += U2.compare_next_pc(p, m, pc, after, name, r04_0)
         if base in ('enqueue_goal', 'enqueue_goal_external', 'proceed', 'suspend', 'wake',
-                    'slice'):
-            fails += r16_check(p, name, out['suspends'] - out['wakes'])
+                    'slice') or base == 'merge' and DECLARE_MERGER:
+            fails += r16_check(p, name, out['suspends'] - out['wakes'] + out['mergers'])
         if UNPAIR_FREED:
             # the freed cells' pairings end (UNPAIR_FREED)
             for c in FREED:
@@ -2878,6 +2883,157 @@ def declare_new_vector(p, rn, nv, fails):
             print('      declared: %x := %s, past the body at R1f (the free area; nv_top, OURS)'
                   % (b + n, fmt(p.mem.get(b + n))))
             continue
+        out.append(f)
+    return out
+
+
+# U3e tenth step (2026-12-01; ref/pu/readme/u3e.md "U3e, tenth step"):
+# merge's merger, the declared correspondence 'merger_layout' (OURS
+# projection; the fields' labels in the readme's table).  The firmware
+# (3e54-3e7x) makes the machine's merger: a 5-cell merger record R off
+# the size-5 list (10 : 5) and the input cell off R19, written {MGHOK, R}
+# (tag 28: PIMOS debugger/inspector/tagtbl.kl1:56, HELD-SOURCE), A[y] :=
+# {REFo, cell}, and R = A[x] (the output), {GOAL, 1} (the input count),
+# {FPREC, R13}, {MOD, m}, {INTo, pc - m}, with m the module holding the
+# merge instruction (the Mod / Offs pair of PIMOS's merger exceptions,
+# kernel/builtin/excpt_tbl.kl1:54,63, read by get_builtin_name 495-512 as
+# module_element(Mod, Offs - 1): the instruction itself).  pimm.py's
+# merger is its own (OURS, i_merge): the record rec = {output}{INT count}
+# {the input cell}, the input cell hooked by a suspended goal of the stub
+# $merge_in(REF input, INT rec).  The two are one merger when: A[y] is
+# {REF*, c} on both sides; the firmware's c holds {MGHOK, R}; pimm.py's
+# A[y] is rec + 2 for its reg 254 = rec; pimm.py's c holds {HOOKo, s},
+# s's goal (S_GOAL) has $merge_in's code and the arguments ({REF, c},
+# {INT, rec}).  Then c pairs with c, R with rec, R + 1 with rec + 1
+# BEFORE the generic compare, which checks the output word (R vs rec);
+# after it, the count is taken as equal when both values are the same
+# (GOAL against pimm.py's INT), R + 2 .. R + 4 are checked against R13
+# and pimm.py's own module walk (builtin_exception's: back to the PREDH,
+# the module's CDESC before it), pimm.py's goal record, suspension record,
+# the cell's first {UNDF} and reg 254 are dropped, and the firmware's
+# (10 : 5) pop by sized_pop.  Nothing is dropped when a guard fails.  The
+# merger counts in R16 (the firmware's R16 + 1 at 3e7x; pimm.py's nsusp
+# + 1 for the merge_in goal): counted with the suspended goals in
+# r16_check (MERGERS_IN_R16, INFERENCE: ccc a child count, TM-1044 s11
+# counts a merger record among its foster parent's children).  merge only;
+# the unification of an input (TM-1044 s7:976-1380, the merger acting at
+# the unify) is NOT declared: pimm.py's $merge_in steps are no firmware's.
+DECLARE_MERGER = True         # injection 'merger_undeclared' (u3e_ipl.py)
+MERGERS_IN_R16 = True         # injection 'merger_r16_off' (u3e_ipl.py)
+MGHOK = 0x28                  # PIMOS debugger/inspector/tagtbl.kl1:56
+MERGER_SIZE = 5               # the cells the firmware writes at R (3e5f-3e7x)
+
+
+def code_module(m, a):
+    """pimm.py's module of the instruction at a (pimm.Machine.
+    builtin_exception's walk: back to the predicate header PREDH, the
+    module's CDESC its offset before it).  Returns (module, a - module)."""
+    h = a
+    while m.mem.get(h, (0, 0))[0] != pimm.PREDH and h > a - 0x100000:
+        h -= 1
+    mod = h - (m.mem.get(h, (0, 0))[1] & 0xffffff)
+    if m.mem.get(h, (0, 0))[0] != pimm.PREDH or m.mem.get(mod, (0, 0))[0] != pimm.CDESC:
+        return None
+    return mod, a - mod
+
+
+def pair_merger(p, m, rn, lines, pc):
+    """Pair merge's firmware merger with pimm.py's (DECLARE_MERGER).
+    Returns the description for declare_merger, or None (a guard failed)."""
+    y = p.ir_field('y')
+    fy = p.an.get(y)
+    regs, pm, order = {}, {}, []
+    for ln in lines:
+        f = ln.split()
+        if f[0] in ('R', 'M'):
+            v = (int(f[2][:2], 16), int(f[2][2:], 16))
+            if f[0] == 'R':
+                regs[int(f[1])] = v
+            else:
+                a = m.load + int(f[1])
+                pm[a] = v
+                order.append((a, v))
+    py, prec = regs.get(y), regs.get(254)
+    if not fy or fy[0] & ~1 != pimm.REF or not py or py[0] & ~1 != pimm.REF or not prec:
+        return None
+    c, pc_ = fy[1], py[1]
+    hw = p.mem.get(c)
+    rec = prec[1]
+    if not hw or hw[0] != MGHOK or pc_ != rec + 2:
+        return None
+    hk = pm.get(pc_)
+    if not hk or hk[0] != pimm.HOOK:
+        return None
+    s = hk[1]
+    g = pm.get(s + S_GOAL)
+    g = g and g[1]
+    if g is None or pm.get(g + G_CODE) != (pimm.INT, m.load + m.stubs['$merge_in']['addr']) \
+            or pm.get(g + G_ARGS) != py or pm.get(g + G_ARGS + 1) != (pimm.INT, rec):
+        return None
+    r = hw[1]
+    cells = [(c, pc_), (r, rec), (r + 1, rec + 1)]
+    if any(rn.f2p.get(a, b) != b or rn.p2f.get(b, a) != a for a, b in cells):
+        return None
+    for a, b in cells:
+        rn.pair(a, b)
+    ours = set(range(g, g + G_ARGS + 2)) | {s + S_NEXT, s + S_GOAL}
+    return dict(c=c, pc=pc_, r=r, rec=rec, ours=ours, mod=code_module(m, m.load + pc))
+
+
+def declare_merger(p, rn, mg, fails):
+    """After the compare: the merger_layout drops (pair_merger's comment)."""
+    r, rec, c, pc_ = mg['r'], mg['rec'], mg['c'], mg['pc']
+    print('      declared: merge: input %x {MGHOK, %x} = pimm.py %x (its $merge_in goal);'
+          ' record %x (%d cells) = pimm.py %x (merger_layout)' % (c, r, pc_, r, MERGER_SIZE, rec))
+    r13 = p.r.get(0x13)
+    want = {r + 2: (FPREC, r13[1]) if r13 and r13[0] == FPREC else None}
+    if mg['mod']:
+        want[r + 3] = (pimm.MOD, mg['mod'][0])
+        want[r + 4] = (pimm.INT, mg['mod'][1])
+    out = []
+    for f in fails:
+        w = f.split()
+        if f.startswith('reg 254: firmware None, pimm.py '):
+            print('      declared: reg 254 (pimm.py\'s record address, OURS) (merger_layout)')
+            continue
+        if f.startswith('heap '):
+            a = int(w[1].rstrip(':'), 16)
+            if f.endswith('pimm.py no write') and a in want and want[a] is not None \
+                    and p.mem.get(a) == want[a]:
+                print('      declared: record word %d %x := %s (merger_layout)'
+                      % (a - r, a, fmt(p.mem.get(a))))
+                continue
+            if 'firmware None' in f and a in mg['ours']:
+                continue                    # pimm.py's goal and suspension records
+            if a == rec + 1 and 'firmware wrote' not in f:
+                fw, pv = p.mem.get(r + 1), (int(w[-1][:2], 16), int(w[-1][3:], 16))
+                if fw and fw[0] == GOAL and pv[0] == pimm.INT and fw[1] == pv[1]:
+                    print('      declared: record word 1 %x := %s, pimm.py %s: the input count'
+                          ' (merger_layout)' % (r + 1, fmt(fw), fmt(pv)))
+                    continue
+            if a == pc_ and 'firmware wrote' not in f:
+                fw, pv = p.mem.get(c), (int(w[-1][:2], 16), int(w[-1][3:], 16))
+                if fw == (MGHOK, r) and (pv == (pimm.UNDF, 0) or pv[0] == pimm.HOOK):
+                    print('      declared: input %x := %s, pimm.py %s (merger_layout)'
+                          % (c, fmt(fw), fmt(pv)))
+                    continue
+        out.append(f)
+    return out
+
+
+def declare_merger_pop(p, mg, mem0, fails):
+    """merge's record off (10 : 5): sized_pop with the record's address."""
+    out = []
+    for f in fails:
+        w = f.split()
+        if f.startswith('heap ') and 'pimm.py no write' in f:
+            h = int(w[1].rstrip(':'), 16)
+            old = mem0.get(h)
+            if h - PU.param_base() == MERGER_SIZE and old and old[1] == mg['r'] \
+                    and p.mem.get(h) == mem0.get(old[1]):
+                print('      declared: (10 : %d) %x := %s, the size-%d list popped (sized_pop)'
+                      % (MERGER_SIZE, h, fmt(p.mem.get(h)), MERGER_SIZE))
+                continue
         out.append(f)
     return out
 

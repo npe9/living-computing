@@ -168,8 +168,26 @@ PIMM_WAITING = 8
 # {INTo, 3f}: VPIM str_merger_record's fields, ANALOGY), pimm.py's own
 # merge_in goal hooked on a 3-cell record (OURS, by its own comment).  No
 # declaration maps one merger onto the other: pinned (IPL_FAIL).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=167, words=1753, stop=None)
-IPL_FAIL = (167, 12851, 'merge', ['20 differences, sha1 16deee03417b'])
+#
+# Tenth step (2026-12-01; ref/pu/readme/u3e.md "U3e, tenth step"): the
+# merger's record decoded from sources: {output, count} first as TR-466
+# Fig. 2 (printed p. 4, Multi-PSI/V2) and PDSS's merger_record (cell.h
+# 138-146, blt_system.c 242-262 blt_b_merge: output, count = 1, priority,
+# parent, pcode; number_of_children++), not VPIM's count-first order; the
+# input tag MGHOK 28 (PIMOS tagtbl.kl1:56); MOD / offset as PIMOS's merger
+# exceptions' {Mod, Offs} (excpt_tbl.kl1:54,63).  Every firmware-only word
+# checked against an independent value (R13, pimm.py's module walk, the
+# merge instruction's offset 3f).  Declared (u3_goals 'merger_layout',
+# OURS projection; merge only, the unify-time merger NOT declared), R16's
+# + 1 counted (MERGERS_IN_R16, INFERENCE, PDSS's number_of_children++):
+# 167 matches.  170 b_subtract: b_shift_left's form, and the entry word's
+# JMPF f tests the S stage's tag test (setup.ODPF2_S_COND, INFERENCE;
+# before, a COND an earlier instruction left).  FAIL 176
+# switch_on_non_list 0 on A0 = {REFo, f2000006} (the merger's output,
+# unbound): the firmware's suspend path (3310, 2447-24b8, 3a34-3a40)
+# writes A0 := {REFx, f2000006}, pimm.py nothing: pinned (IPL_FAIL).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=176, words=1792, stop=None)
+IPL_FAIL = (176, 12865, 'switch_on_non_list', ['1 differences, sha1 ff8d1cb67c37'])
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
 # new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
@@ -422,8 +440,44 @@ INJECT = {
     # merge's set-up form off; SC2F 4-7 read as R04-R07 again
     'merge_form_off': lambda: SU.FORMS.pop('merge'),
     'sc2_opd_off': lambda: PU.RULES.update(sc2_opd_4_7=False),
+    # U3e tenth step (2026-12-01), OBSERVED (ref/pu/readme/u3e.md "U3e,
+    # tenth step"): the merger_layout undeclared; R16's merger count off;
+    # the firmware's merger corrupted after the held run (each record
+    # word, the input cell's tag, a stray write past the record); the
+    # ODPF 2 entry's S-stage COND off; b_subtract's set-up form off
+    'merger_undeclared': _set(U3, DECLARE_MERGER=False),
+    'merger_r16_off': _set(U3, MERGERS_IN_R16=False),
+    'merger_out_poke': lambda: U3.STEP_POKES.append(_merge_poke(0)),
+    'merger_count_poke': lambda: U3.STEP_POKES.append(_merge_poke(1)),
+    'merger_fprec_poke': lambda: U3.STEP_POKES.append(_merge_poke(2)),
+    'merger_mod_poke': lambda: U3.STEP_POKES.append(_merge_poke(3)),
+    'merger_offset_poke': lambda: U3.STEP_POKES.append(_merge_poke(4)),
+    'merger_stray_poke': lambda: U3.STEP_POKES.append(_merge_poke(5)),
+    'merger_hook_tag_poke': lambda: U3.STEP_POKES.append(_merge_poke('hook')),
+    'odpf2_s_cond_off': _set(SU, ODPF2_S_COND=False),
+    'bsub_form_off': lambda: SU.FORMS.pop('b_subtract'),
 }
 SUPERSEDED = {}
+
+
+def _merge_poke(k):
+    """An injection's corruption of merge's firmware merger, made after
+    the held run and before the compare (u3_goals.STEP_POKES): record
+    word k (+ 1 to its value; 5 a stray write past the record), or the
+    input cell's tag MGHOK -> HOOKo ('hook')."""
+    def f(p, name):
+        if SU.base(name) != 'merge':
+            return
+        c = p.an[p.ir_field('y')][1]
+        r = p.mem[c][1]
+        if k == 'hook':
+            p.mem[c] = (0x0a, r)
+        elif k == 5:
+            p.mem[r + 5] = (0, 0)
+        else:
+            w = p.mem[r + k]
+            p.mem[r + k] = (w[0], w[1] + 1)
+    return f
 
 
 def _nv_poke(kind):
