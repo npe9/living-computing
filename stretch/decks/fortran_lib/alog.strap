@@ -1,0 +1,99 @@
+! ALOG, the FORTRAN IV closed library natural logarithm, as a STRAP
+! subprogram called by the 7030 FORTRAN convention.  A LIBRARY FRAGMENT:
+! no SLC and no END; tests/check_fortran_lib.py places it behind a driver.
+!
+! LABELS.  The entry point named in the library list, C22-6751 printed
+! p.17 [INK]: "ALOG  Natural Logarithm".  CHITRAN calls it in T2-T5
+! (decks/fortran/ad0646577_chitran.cards: T2=ALOG(X), T3=ALOG(ALOG(X)),
+! T4=ALOG(1.0+X), T5=ALOG(1.0+ALOG(1.0+X))).
+!
+! THE ENTRY AND EXIT ARE RECONSTRUCTION, to the R3a ruling
+! (docs/reading_notes/fortran_bss_plan.md R3a):
+!   - entered by LVI,$15,$+1.0;B,ALOG or SIC,$X15;B,ALOG, $X15's value =
+!     the address of the first argument word, VF,a1;VF,a2;
+!   - reads a1 only (a2 is a1 by C22-6751 p.31, zero by AD0642331 p.59);
+!   - leaves ln x in $L (p.32, "A Function subprogram must always place
+!     its (single) result in the left part of the accumulator ($L)");
+!   - restores every index register it changes ($1) and returns by
+!     B,1.0($15), "B, n.0($X15)" for n = 1 (p.32).
+!   - x <= 0 FAILS LOUD: $1 restored, then B,FLIBER with $15 intact.
+!     The test is on x's bits (fraction sign, bit 60; leading fraction
+!     bit, 12, which a normalized nonzero x has), NOT a COMPARE with
+!     zero: Reference Manual printed p.90 (PDF 93), COMPARE: "When the
+!     exponent difference between the operands exceeds 48, the
+!     algebraically larger of the two numbers, judged by exponent and
+!     fraction sign, is considered high.  This statement is true when
+!     one or both of the numbers are zero."  So x = 1E-300 compares LOW
+!     against a zero of exponent 0.  (MEASURED: the first version did
+!     K(N) against zero and sent ALOG(1E-300) to FLIBER.)
+!     FLIBER is the library's error exit, defined by the deck that loads
+!     the library.  Under MCP it would be the bad stop, B,$MCP / ,$ABEOJ
+!     (C22-6751 p.23 "BAD STOPS", App. C p.35); IBM's library's own error
+!     path is not held.  CHITRAN's T3 reaches it for X <= 1.
+!
+! THE KERNEL IS IBM's ALGORITHM AS PRINTED in C22-6578 Problem 4.10,
+! "NATURAL LOGARITHM", Method 1, printed pp.44-45 (PDF 45-46), as already
+! transcribed and checked in decks/problem_4_10.strap (its header has the
+! reading of each instruction).  C22-6578 is a programming-examples book,
+! not the FORTRAN library: IBM's library ALOG is not held, so this is
+! the printed 7030 logarithm used as the library's kernel, not IBM's
+! ALOG.  The twenty-one instructions from ALKER to the last D+(N) are
+! problem_4_10's LNX .. D+(N), TEMP+2 with these changes, and no others:
+!   1. Labels prefixed AL (LNX -> ALKER, ADD -> ALADD, Q -> ALQ, QQ ->
+!      ALQQ, XW1 -> ALXW1, CONST -> ALCON, FLN2 -> ALLN2, TEMP -> ALTMP),
+!      so that library fragments assemble together.
+!   2. The printed HALT (BEW, $) is replaced by the return.
+!   3. Q AND QQ ARE CORRECTED.  The ink prints 1/1.41421356205080 and
+!      2/1.41421356205080 (problem_4_10's header, read at 400 dpi); the
+!      last six digits of sqrt2 are wrong and every result comes out low
+!      by ln(sqrt2/1.41421356205080) = 2.279E-10.  Here they are 1/sqrt2
+!      and 2/sqrt2 = sqrt2 to 28 digits.  The printed value is the
+!      injection "q as printed" in tests/check_fortran_lib.py.
+!   The data are decimal literals of the printed constants, as in
+!   problem_4_10 (this assembler refuses the printed DD(N) arithmetic).
+
+ALOG    SX, $1, ALSV1                   !save the one register changed
+        LV, $1, 0.0($15)                !a1, the argument's address
+        DL(N), 0($1)                    !x, as problem_4_10's DL(N), XARG
+        ST(U), ALX
+        BB, ALX+0.60, ALERR             !fraction sign 1: x < 0
+        BZB, ALX+0.12, ALERR            !no leading fraction bit: x = 0
+ALKER   ST(U), ALTMP                    !F+1/RT2
+        F+(N), ALQ
+        ST(U), ALTMP+1
+        F-(N), ALQQ                     !F-1/RT2
+        /(N), ALTMP+1                   !Z created
+        ST(U), ALTMP+1
+        *(N), $L                        !Z**2
+        ST(U), ALTMP+2
+        LX, $1, ALXW1
+        D*(N), ALCON($1)
+ALADD   D+(N), ALCON+1.0($1)
+        D*(N), ALTMP+2
+        CB+, $1, ALADD
+        D+(N), ALCON+1.0($1)
+        *(N), ALTMP+1
+        E+I, 1
+        ST(U), ALTMP+2
+        L(B,12,1), ALTMP, 69            !exponent treatment
+        -I(BU, 1), 1, 68
+        D*(N), ALLN2                    !2E-1 times ln2
+        D+(N), ALTMP+2
+        LX, $1, ALSV1
+        B, 1.0($15)                     !ln x in $L
+ALERR   LX, $1, ALSV1
+        B, FLIBER                       !x <= 0: the library error exit
+! printed: Q DD(N), 1/1.41421356205080   (corrected, see 3 above)
+ALQ     DD(N), .7071067811865475244008443621     !1/RT2
+! printed: QQ DD(N), 2/1.41421356205080  (corrected)
+ALQQ    DD(N), 1.414213562373095048801688724     !2/RT2
+ALXW1   XW, 0, 7, $
+! printed: CONST DD(N), 1/17, 1/15, 1/13, 1/11, 1/9,1/7,1/5,1/3,1
+ALCON   DD(N), .05882352941176470588235294118, .06666666666666666666666666667, .07692307692307692307692307692
+        DD(N), .09090909090909090909090909091, .1111111111111111111111111111, .1428571428571428571428571429
+        DD(N), .2, .3333333333333333333333333333, 1
+! printed: FLN2 DD(N), $NX47
+ALLN2   DD(N), .6931471805599453094172321215X47     !$N*2**47
+ALTMP   DRZ(N), (3)
+ALX     DR(N), (1)
+ALSV1   DR(N), (1)

@@ -803,22 +803,251 @@ Running TASIGN on IBM's tables needs the go bench started from the post-IPL imag
 
 ### R3. The FORTRAN runtime library as STRAP II subprograms (medium-large)
 
-**R3a. ABI ruling** (repo D-2): SIC vs LVI. Read AD0642331 pp.58-59 and LA-3629 in ink.
-- Recommendation: emit p.31's `SIC,$X15;B` (the "must be" form) from the compiler, and accept both in the library, since both leave $X15.
+**R3a. ABI ruling** (repo D-2, Q2): SIC vs LVI. **Ruled 2026-12-02**, from
+the pages below read in the ink (C22-6751 has no text layer; its printed
+page = its PDF page, checked on p.33).
 
-**R3b. Initializing routine** (FISIP*?), from p.23 [INK].
-- Oracle: mask and $X15 contents after entry, against p.23's text.
+The sources, oldest first:
+- **C22-6578 (Apr 1961)**, Problem 4.12 printed p.47 and 4.13 p.48: IBM's
+  own 7030 examples call subroutines by `LVI, $15, $+1.0; B, EXP`, the
+  argument words following (`decks/problem_4_12.strap`, `problem_4_13`).
+- **C22-6751 (May 1963) printed p.31** [INK]: "The formal instructions
+  passing control must be: `SIC, $X15` / `B, name` where name is the
+  address of a word in the transfer vector". Arguments: "a consecutive
+  series of full words, one for each argument, immediately following the
+  invoking `SIC;B` instructions. Each word is in the form `VF, a1; VF, a2`",
+  a1 "the location of the argument value", a2 "either identical to a1, if
+  the argument is a single valued variable, or the first location of an
+  array". Its own example of generated code for a CALL is `SIC, $X15` /
+  `B, TVLOC` / `VF, L(6.7); VF, L(6.7)` / ...
+- **C22-6751 printed p.32** [INK]: "A Function subprogram must always place
+  its (single) result in the left part of the accumulator ($L)." A
+  subroutine's nth result goes "in the location specified by the first 18
+  bits of location (n-1).0($X15)". Return: "1. Restoring any altered index
+  register. 2. Branching to the location immediately following the last
+  word in the argument list ... `B, n.0($X15)`".
+- **C22-6751 App. C, printed p.34** [INK], IBM's STRAP-coded subprogram for
+  FORTRAN: `CNOP` / `LVI, $15, $+1.0` / `B, SIN` / `VF, ZERO` / `VF, ZERO`,
+  then `ST(U), ANAME2` takes the result; it saves $0, $1, $15 and returns
+  `B, 0.0($15)` (p.35, no arguments).
+- **AD0642331 (MITRE, 1966) printed pp.58-59** (PDF 69-70) [INK], "the
+  'calling sequence' compiled by FORTRAN upon encountering a CALL or
+  Function reference with M arguments": `Y LVI, 15, $+1` / `Y+.32 B,
+  FUNCTION` / `Y+1. VF, ARG1` / `Y+1.32 VF, SOMETHING 1` ... `Y+M.32 VF,
+  SOMETHING M`. "The fact that 'B, FUNCTION' is, in fact, through a
+  transfer vector is of no consequence; however, any other variation of
+  this form (loading $15 several steps prior to the branch) is illegal."
+  And p.59-60: SOMETHING is "always zero" unless the compiler stores a
+  computed address into the call sequence (an indexed array element
+  passed alone).
+
+**The ruling.**
+1. **Which form the compiler emitted:** the 1963 manual prescribes SIC;
+   the 1966 report says the compiler it ran emitted LVI. Both are IBM's.
+   The library (R3) must accept both, and the reconstructed compiler (R5)
+   emits **LVI** for the DTIC-era release, the one CHITRAN ran under (the
+   decks' LMAP option is post-May 1963, §2.2), and SIC only if a
+   1963-release mode is ever wanted. That is a choice, recorded as such.
+2. **What a callee may rely on** is what both forms guarantee: $X15's value
+   field holds the address of the first argument word, which is the word
+   after the B (so the pair starts on a full word: `CNOP`, as App. C
+   writes it). It reads **a1 only**, the left half-word's value field
+   (`LV, $r, k.0($15)` for argument k+1). a2 is not used: p.31 makes it a1,
+   AD0642331 makes it 0.
+3. **Not relied on:** $X15's value bits 19-23, and its count and refill.
+   LVI writes the whole value field (Reference Manual printed p.24); SIC
+   "causes the instruction counter contents to be stored in bits 0-18 of
+   the half-word specified ... Other bits of the half-word are not
+   disturbed" (Reference Manual printed p.41, PDF 44, read in the image),
+   so bits 19-23 keep what $X15 held; the model does the same (measured,
+   R3c finding 4).
+   Neither touches count or refill, where p.23 puts the Program Table of
+   Exits.
+4. **Result** in $L for a FUNCTION (p.32); the caller stores it, as App. C
+   does with `ST(U)`.
+5. **Registers:** the callee restores every index register it changes
+   (p.32, "imperative"); a FORTRAN-coded subprogram saves all 16 (p.31).
+   $15 is the caller's link and is not preserved across a call.
+6. **Return** `B, n.0($15)` for n argument words.
+7. **Errors** (CHOSEN): a library routine that cannot compute leaves by
+   `B, FLIBER` with $15 intact, after restoring its registers. Under MCP
+   FLIBER is the bad stop, `B,$MCP / ,$ABEOJ` (p.23; App. C p.35); IBM's
+   library's own error path is not held.
+
+**MEASURED on the model** (a scratch deck, 2026-12-02; the regression
+check comes with the routines, R3 below): with $15 first loaded with
+`XW, 100.0, 12345, 54321`, both `CNOP; SIC,$X15; B,CALLEE` and `CNOP;
+LVI,$15,$+1.0; B,CALLEE` enter with $X15's value = the argument word's
+address (1002.0 and 1005.0), count and refill untouched. A `SIC` at a half
+word stored the half word after its B (1008.32), so `B, 1.0($15)` landed
+mid-word and the deck looped: the pair must start on a full word.
+
+**R3b. Initializing routine** (FISIP*?), from p.23 [INK]. **Scoped
+2026-12-02, not built: its one essential datum is not held.**
+- What p.23 says: the compiler "inserts a call to an initializing routine
+  as the first executable statement of each main program"; it is fetched
+  from the library at load time; it "replaces the contents of the Mask
+  Register with the required FORTRAN mask, and places the address of a
+  Program Table of Exits (if required) in the refill field of $X15. This
+  table is itself contained in the initializing routine, as are any
+  correction routines accessed through the table." Before it runs, MCP has
+  put the interrupt table address in cell 2, "the standard MCP mask (all
+  maskable interrupts except IF off)" in cell 12, and zero in $X15's
+  refill ("the absence of a Program Table of Exits").
+- What the map says: `FISIP*` is **7 words** (length column 000007),
+  entry column 000001.0 (§R2a's table, C28 p.17 [REPO-INK]); the entry
+  column is relative to the origin, as *MAIN*'s 000010.0 + origin 41 gives
+  SICBU's 000051.0 in R2a's oracle, so the entry is its word 1. Seven words hold a mask load, a
+  store into $X15's refill and a return, but not a table of exits plus
+  correction routines; so the installation C28 shows ran without a PTE
+  (p.23's "if required"), if FISIP* is this routine (name-based
+  inference).
+- **Not held: the FORTRAN mask's bits.** Neither C22-6751 nor C22-6728-1
+  (as read so far) prints it. Building R3b now would invent its only
+  datum. Next step: search C22-6728-1's interrupt chapters and the MCP
+  listing for the mask FORTRAN jobs run under (whether MCP keeps a mask
+  per problem program is NOT checked; p.23 says the routine *replaces* it, so the value may
+  be visible as a constant in MCP's job setup if FORTRAN's mask was
+  standard). Until found: a 7-word CHOSEN routine that stores MCP's own
+  mask back (a no-op on the mask) and zero into $X15's refill, labelled
+  so, is the honest stand-in.
+- Oracle: mask and $X15 after entry against p.23's text; the size, 7 words,
+  against C28 p.17.
 
 **R3c. Math: ALOG, SIN, COS, EXP, ATAN, TANH, SQRT and the `**` helpers.**
 - Sources: C22-6578 §4.9-4.11 (IBM's own 7030 code), CHM 102633965.
 - Oracle: printed C22-6578 results; DTIC numeric outputs.
 
-**R3d. IOCS family.**
+**R3c, the record (2026-12-02): the routines CHITRAN calls, on the model.**
+`decks/fortran_lib/` (README there), checked by `tests/check_fortran_lib.py`
+(in the suite, its own section): one deck, a generated driver (SCAFFOLD)
+calling every routine through a transfer-vector word, LVI and SIC forms
+alternating, a2 = a1 and a2 = 0 alternating, $0-$14 sentinel-checked.
+CHITRAN's cards call SQRT, ALOG, ATAN, FREQ and BOOL; no EXP, SIN, COS or
+TANH (T1-T11, CHI, TRAN).
+- **SQRT is not a library routine:** p.15 Fig. 2 lists it among the 21 open
+  (in-line) functions. The driver compiles `L(N),x / SRT(N),$L` (STORE
+  ROOT, Reference Manual printed pp.94-95). 17 cases, worst 0.91 units;
+  8 of them are CHITRAN's SDEV arguments SUM2/(N-1) (host-computed from
+  its input), and all 8 printed STANDARD DEVIATIONs (E14.8) equal the
+  model's root rounded to 8 digits.
+- **ALOG:** C22-6578 Problem 4.10's printed kernel (`problem_4_10.strap`),
+  labels prefixed, Q and QQ corrected to 1/sqrt2 (the ink's
+  1/1.41421356205080 makes every result low by 2.28E-10; it is an
+  injection). Entry, exit and the x <= 0 error exit RECONSTRUCTION. 15
+  positive cases within 3.00 units of problem_4_10's measure; 0 and -1 take
+  FLIBER. CHITRAN's two LN X listings (PRINT1 after T2 = ALOG(X), 275
+  cells, 273 readable) are reproduced cell for cell by the model's ALOG
+  of the 125 distinct tape values, ROUNDED to 8 digits (truncation would
+  match only 147): 273 of 273. C22-6578 is IBM's examples book, so this is IBM's printed 7030
+  logarithm, not IBM's library ALOG (not held).
+- **ATAN:** RECONSTRUCTION (reduction by 1/x and pi/6, 12-term series). 17
+  cases, worst 1.62 units. No printed oracle: the run held used
+  transformations 1 and 2 only, so no ARCSIN value is printed.
+- **FREQ:** RECONSTRUCTION of Phi = 1/2 + phi(x) S(x) (A&S 26.2.10), with
+  C22-6578 Problem 4.11's printed EXP as its kernel, called by C22-6578's
+  own `LVI,$15,$+1.0;B,EXP`. Against host Phi: 227 cases within 32 units of
+  2^-49 (worst 23, at x = -8.9, where the cancellation of 1/2 against phi S
+  returns -4.1E-14: a NEGATIVE probability; below about -6 the routine is
+  good only absolutely).
+- **BOOL:** RECONSTRUCTION, `LWF(U)`: LOAD zeroes the flag bits (printed
+  p.88) and STORE writes them back from $SB 5-7 (p.90), so a plain load
+  would drop the last character's low three bits. 26 CHITRAN literals and 3
+  extreme words round-trip all 64 bits; FORMAT 7's heading over TDENT reads
+  "TRANSFORMATION X TO X." and "... TO LN X." as printed.
+
+**Findings (MEASURED).**
+1. **NWL's FREQ is not Phi.** Kolmogorov run 1 (AD0665291 PDF p.30,
+   printed p.24, read in the ink; the F column checked against both
+   printed difference columns by `check_fortran_lib.py`; the U column was
+   checked linear in X(J) to 1E-11 in scratch, not in repo): printed
+   F(J) - Phi(U(J)) runs from +1.71E-6 at U = -.671 through +7E-8 at
+   -.023, -2.3E-7 at .141, -2.23E-6 at 1.18 to -5E-8 at 3.13: smooth, one
+   sign each side of 0. No A&S form (26.2.16-19, 7.1.25-28) fits; the best
+   one-parameter fit, Phi(u(1 - 7.57E-6)), leaves 4.5E-7 (these fits were
+   host scratch, not in repo), nowhere near 12
+   printed digits. The model's FREQ matches all 18 printed F(J) to 2.5E-6,
+   and `check_fortran_lib.py` prints each difference as a FINDING.
+2. **CHITRAN's THEO FR**, replayed from its own input
+   (`tests/check_fortran_lib_chitran.py`) with the model's FREQ: 131 of 143 readable
+   cells agree after print rounding, the same as host Phi; the 12 others
+   (pinned) are where NWL's FREQ error shows in the third decimal. With
+   Phi(u(1 - 7.57E-6)) 138 of 143 would agree (host scratch, not in repo): consistent with
+   finding 1, still not the routine.
+3. **COMPARE with zero is not a sign test on the 7030.** Printed p.90:
+   operands more than 48 apart in exponent are judged "by exponent and
+   fraction sign", zero included, so 1E-20 compares LOW against 0. The
+   first ALOG sent 1E-300 to its error exit and the first ATAN returned
+   ATAN(1E-20) = -1E-20; both now test the sign bit (BB) and ALOG the
+   leading fraction bit. Likewise ADDing a true zero (exponent 0) to a tiny
+   number keeps only the 96-bit window (p.89): ATAN skips the +0.
+4. **SIC's store is 19 bits** (Reference Manual printed p.41: bits 0-18,
+   "other bits ... not disturbed"). With $15 = 100.31 before the call, `SIC,$X15`
+   left value 1012.31 (bits 19-23 kept), LVI 1009.0. Harmless for word and
+   half-word operands and for `B,n.0($15)`; a callee using $15 for a
+   bit-addressed VFL operand would see the stale bits (R3a item 3).
+
+Injections: `check_fortran_lib.py`'s header (11 measured; one survives,
+named there as the FREQ check's floor).
+
+**R3d. IOCS family.** (The CHITRAN slice is scoped below, "R3d for
+CHITRAN".)
 - Format conversion (E, F, I, A, H, X, /, run-time FORMAT arrays), list I/O, system reader/printer/punch through MCP, binary blocked tape/disk, decimal tape, END FILE/BACKSPACE/REWIND, dynamic `$CHEX`.
 - Sources: C22-6751 pp.10-13, 23-27; C22-6678-1 MCP I/O; MCP listing IOCS.
 - Analogue: 9F00 "FORTRAN COMMON I/O PACKAGE" (2,769 lines) and library 9IOH/9IOS, for decomposition only.
 - Size: about 1500-2500 words. IOCS* is 1567 words in C28 p.17's map [REPO-INK].
 - Oracle: **the DTIC decks' printed outputs and LA-3416's "LISTING OF INPUT CARDS AND PRINTED OUTPUT"** [DL, grep], compared column for column.
+
+**R3d for CHITRAN: the IOCS slice, scoped 2026-12-02 (a plan; nothing
+built).** What CHITRAN's cards ask of IOCS
+(`decks/fortran/ad0646577_chitran.cards`), in the order to build it:
+1. **Output conversion, through the system printer** (`3D IOD,$PRINTER`).
+   PRINT with FORMATs holding E15.8 / E14.8 (FORMAT 93, 30, 8), F-, I- and
+   A-fields (2A8,A4,3A8 in FORMAT 7), H literals, X, `/` and the carriage
+   character. The printed output fixes the 7030 conventions the README
+   records: a leading `0.` for a positive F value below 1 but `-.5953`,
+   zero as `.00000000E 00`, a zero exponent as `E+00` or `E-00` by the
+   mantissa. *Oracle:* PRINT1's listing of all 275 observations in E15.8
+   (output PDF pp.32, 37), digit for digit, then every table line.
+2. **Input conversion with a FORMAT read at run time.** `READ 400,FORM`
+   (FORMAT(10A8)) reads `(8F10.0)` into FORM(10) as A8 words (deck lines
+   22-23); `READ(TAPE,FORM)(OBSERV(I),I=1,NOBS)` (line 120) then uses the
+   array as the format (C22-6751 p.11 [OCR]). Needs a FORMAT scanner that
+   works on A8 text at run time, so the compile-time FORMATs should be
+   kept in the same text form (CHOSEN: one scanner for both). I-fields for
+   the control cards (FORMAT 100, 16I5; 101, 5X,15I5/((16I5)), with the
+   group-repeat rescan). *Oracle:* the DATA check's MEAN and SD
+   (`verify_fortran_decks.py`), now computed on the model from the
+   converted values.
+3. **Binary disk, sequential, as a pseudo tape** (`12B IOD,DISK,,,2899`,
+   `10B IOD,DISK,,,101`): `WRITE(10) NOBS,INTOV,NOINT,(INTER(K),K=1,NOINT)`,
+   `READ(10)...`, `WRITE(12)(OBSERP(I),I=1,NOBS)`, `READ(12)...`,
+   `REWIND 10`, `REWIND 12`. p.27 [OCR] gives disk's END FILE / BACKSPACE /
+   REWIND as a pseudo tape mark, previous record and first arc; the IOD's
+   fourth field (2899, 101) is read as a size in arcs or tracks (to be
+   settled from C22-6751 pp.25-26 and C22-6678-1's IOD card, in the ink).
+   The model has disk (`io_disk_image`). *Oracle:* the pooled tests 4 and
+   8 read back what tests 1-3 wrote: their printed MEAN = 0 statistics and
+   frequencies.
+4. **The decimal tape read through MCP** (`5D IOD,TAPE,,,,EVEN,,SAVE`,
+   `REEL,PUL`): `READ(TAPE,100) IDENT` and the run-time-FORMAT read,
+   80-character records of tape 4156 (`ad0646577_chitran.tape4156`),
+   unblocked decimal, 1-17-word records (p.26 [OCR]). The first operation
+   on each IOD issues `$CHEX` (p.23), with IOCS's I/O Table of Exits;
+   `REWIND TAPE` after each transformation (line 72). End of
+   data on the system reader is a good stop (p.23). Needs MCP's `$CHEX`,
+   `$READ`/`$WRITE` paths for a tape IOD, which the BSS/MCP work (R2b) has
+   run only for the system units. *Oracle:* the sample listings (tape
+   values) and the IDENT lines ("SAMPLE NO. 1").
+- Sources, all to be read in the ink before coding: C22-6751 pp.10-13
+  (I/O statements, FORMAT), 25-27 (IODs, devices, disk as tape); C22-6678-1
+  and C22-6728-1 for `$CHEX`, `$SPR` and tape IODs; the MCP listing.
+  Analogue for decomposition only: 7090 9F00 and 9IOH/9IOS.
+- Size: the whole IOCS* is 1567 words (C28 p.17); this slice is perhaps
+  half: the two conversions and the FORMAT scanner are most of it.
+- First step when this is picked up: item 1 as a STRAP fragment beside
+  this directory's routines, called by the convention R3a rules, with the
+  printed listing as its oracle; no MCP needed until item 4.
 
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
@@ -949,7 +1178,7 @@ and their files do not overlap:
 - The DTIC decks' LMAP suggests at least one later release.
 - To settle it, get Allen 1981's text (F8) and look for a dated FORTRAN processor version string in any DTIC listing header.
 
-**Q2. The calling sequence (D-2).** `SIC,$X15;B,name` (p.31, "must be") versus `LVI,$15,$+1;B,name` (App. C; AD0642331; LA-3629). Which did the compiler emit? Not determined. The first place to look is AD0642331 pp.58-59: it is held, its OCR shows `LVI, 15, $+1`, and I have not read it in the ink.
+**Q2. The calling sequence (D-2).** `SIC,$X15;B,name` (p.31, "must be") versus `LVI,$15,$+1;B,name` (App. C; AD0642331; LA-3629). **Ruled 2026-12-02 (R3a):** AD0642331 printed pp.58-59, read in the ink, says the compiler emitted `LVI, 15, $+1` / `B, FUNCTION` and that any other variation is illegal; C22-6751 (1963) prescribes SIC. The library accepts both; the reconstruction emits LVI. Still open: whether the 1963 release really emitted SIC.
 
 **Q3. The transfer-vector length word.**
 - p.31 says "first 18 bits of cell zero must contain an integer" and shows `XW,,ENDTV-BEGINTV` (a count field) [INK].
