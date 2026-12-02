@@ -1,0 +1,63 @@
+{
+  "sequence": false,
+  "list_opt_extra": [
+    "LMAP"
+  ],
+  "functions_extra": [
+    "FREQ"
+  ],
+  "subroutines_extra": [
+    "CRTID",
+    "GRSI",
+    "SETIT",
+    "MOVE",
+    "GRF",
+    "INTVL"
+  ],
+  "undef_ok": [],
+  "unref": {
+    "MAIN": [
+      180,
+      210,
+      630
+    ]
+  },
+  "singletons": {
+    "MAIN": [
+      "AMAX1",
+      "COS",
+      "CRTID",
+      "GRSI",
+      "ID",
+      "INTVL",
+      "MOD",
+      "MOVE",
+      "PRIME",
+      "SETIT",
+      "SIN"
+    ]
+  },
+  "why": {
+    "LMAP": "list option on the FORTRAN SUBTYPE card (printed p.37); not on C22-6751 p.28, as in CHITRAN",
+    "FREQ": "the normal distribution function: F(J) = FREQ(U(J)) (printed p.41) and FN(L) = FREQ(UV) (printed p.42); not in the deck, not in C22-6751 pp.15/17; same routine CHITRAN calls. The printed F(J) column (printed pp.24, 31) is its oracle",
+    "CRTID": "CALL CRTID (4HKSA3) (printed p.37): CRT plotter job identification, a system plot routine not in the deck",
+    "GRSI": "CALL GRSI (.06652, .06652, 1., .06652) (printed p.37): CRT plot scaling set-up, system routine not in the deck",
+    "SETIT": "CALL SETIT (printed p.37): CRT plot initialisation, system routine not in the deck",
+    "MOVE": "CALL MOVE (0., XP, 5000) (printed p.37): clears the 5000 words of COMMON /PRIME/; a library routine not in the deck",
+    "GRF": "CALL GRF(...) 14 times (printed pp.43-44): the system 'GRF Plot Subroutine' named in the report (printed p.19); not in the deck",
+    "INTVL": "CALL INTVL (Z) (printed p.44): elapsed time in seconds for the 'TIME IN SECONDS' line (report printed p.20); a system routine not in the deck",
+    "180": "label 180 (printed p.38): the READ loop's IF; nothing branches to it",
+    "210": "label 210 IRUN = 1 (printed p.38): nothing branches to it",
+    "630": "label 630 PRINT 590, IT (printed p.40): reached by falling through the logical IF above it",
+    "ID": "only in EQUIVALENCE (IFILE(19), ID) (printed p.37): the card-type-3 field is read but never used",
+    "PRIME": "the labelled COMMON block name /PRIME/ (printed p.37)",
+    "PM": "card 1, B TYPE,COMPILGO,FORTRAN,PM (printed p.37): a fourth TYPE field, not in C22-6751 p.28 Fig. 13; meaning unknown (a later release, as LMAP is)",
+    "PUNCH": "card 7, T SUBTYPE,FORTRAN,LMAP,PUNCH (printed p.37): punch option not in p.28 (PBIN, NOPUN, null); a later release"
+  },
+  "type_extra": [
+    "PM"
+  ],
+  "punch_opt_extra": [
+    "PUNCH"
+  ]
+}

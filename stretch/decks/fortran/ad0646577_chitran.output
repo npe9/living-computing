@@ -1,0 +1,362 @@
+#PAGE pdf=32 printed=28
+1SAMPLE NO. 1
+0CHI SQUARE TEST   1 WITH   150 OBSERVATIONS AND   20 INTERVALS.TRANSFORMATION X TO X.
+0A LISTING OF THE OBSERVATIONS IN SAMPLE NO.   1 FOLLOWS.
+0
+     1)    .20400000E+02  .12000000E+02  .16000000E+02  .87000000E+01  .10000000E+02  .15800000E+02  .12000000E+02  .18000000E+02
+     2)    .10400000E+02  .17500000E+02  .97000000E+01  .23000000E+02  .13600000E+02  .85000000E+01  .22600000E+02  .10400000E+02
+     3)    .15200000E+02  .10300000E+02  .13400000E+02  .15300000E+02  .12100000E+02  .11500000E+02  .12000000E+02  .17100000E+02
+     4)    .10400000E+02  .22400000E+02  .12200000E+02  .17500000E+02  .70000000E+01  .65000000E+01  .90000000E+01  .86000000E+01
+     5)    .10300000E+02  .81000000E+01  .17000000E+02  .95000000E+01  .11800000E+02  .99000000E+01  .14800000E+02  .74000000E+01
+     6)    .82000000E+01  .20600000E+02  .12600000E+02  .24500000E+02  .10500000E+02  .12100000E+02  .10700000E+02  .65000000E+01
+     7)    .93000000E+01  .11400000E+02  .96000000E+01  .71000000E+01  .15000000E+02  .11200000E+02  .11500000E+02  .18900000E+02
+     8)    .12100000E+02  .10400000E+02  .80000000E+01  .87000000E+01  .91000000E+01  .90000000E+01  .16500000E+02  .90000000E+01
+     9)    .57000000E+01  .12100000E+02  .11900000E+02  .18000000E+02  .12700000E+02  .10300000E+02  .16000000E+02  .18100000E+02
+    10)    .96000000E+01  .17100000E+02  .13000000E+02  .14500000E+02  .10800000E+02  .13300000E+02  .20300000E+02  .65000000E+01
+    11)    .10100000E+02  .10700000E+02  .95000000E+01  .14700000E+02  .11600000E+02  .10300000E+02  .17000000E+02  .87000000E+01
+    12)    .11700000E+02  .12700000E+02  .10800000E+02  .15900000E+02  .23100000E+02  .16900000E+02  .18200000E+02  .12200000E+02
+    13)    .10000000E+02  .87000000E+01  .20500000E+02  .15800000E+02  .86000000E+01  .10100000E+02  .71000000E+01  .15400000E+02
+    14)    .93000000E+01  .83000000E+01  .88000000E+01  .12400000E+02  .10100000E+02  .16600000E+02  .89000000E+01  .14700000E+02
+    15)    .19500000E+02  .12600000E+02  .91000000E+01  .11600000E+02  .82000000E+01  .15600000E+02  .12400000E+02  .13600000E+02
+    16)    .13700000E+02  .13400000E+02  .11500000E+02  .16200000E+02  .17200000E+02  .24700000E+02  .11900000E+02  .15000000E+02
+    17)    .14600000E+02  .24300000E+02  .15900000E+02  .93000000E+01  .93000000E+01  .76000000E+01  .12500000E+02  .80000000E+01
+    18)    .13200000E+02  .22800000E+02  .17900000E+02  .18200000E+02  .12700000E+02  .11000000E+02  .12800000E+02  .14100000E+02
+    19)    .10000000E+02  .15200000E+02  .21700000E+02  .10800000E+02  .11400000E+02  .12600000E+02
+#PAGE pdf=33 printed=29
+1SAMPLE NO. 1
+0CHI SQUARE TEST   1 WITH   150 OBSERVATIONS AND   20 INTERVALS.TRANSFORMATION X TO X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   20 INTERVALS.
+0MEAN= .12945333E+02 ...STANDARD DEVIATION= .42691745E+01
+0RANGE =  .19000000E+02   MAXIMUM =  .24700000E+02   MINIMUM =  .57000000E+01   INTERVAL WIDTH =  .95000000E+00
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           6.6500       4.    IXXXX                                                                 4.045        4.0      10.524
+           7.6000       4.    IXXXX                                                                 0.305        4.0       5.267
+           8.5500       8.    IXXXXXXXX                                                             0.158        8.0       6.951
+           9.5000      17.    IXXXXXXXXXXXXXXXXX                                                    7.828       17.0       8.732
+          10.4500      20.    IXXXXXXXXXXXXXXXXXXXX                                                 8.748       20.0      10.442
+          11.4000      10.    IXXXXXXXXXX                                                           0.299       10.0      11.886
+          12.3500      18.    IXXXXXXXXXXXXXXXXXX                                                   2.036       18.0      12.879
+          13.3000      12.    IXXXXXXXXXXXX                                                         0.124       12.0      13.283
+          14.2500       7.    IXXXXXXX                                                              2.799        7.0      13.041
+          15.2000       7.    IXXXXXXX                                                              2.208        7.0      12.187
+          16.1500      11.    IXXXXXXXXXXX                                                          0.002       11.0      10.841
+          17.1000       6.    IXXXXXX                                                               1.101        6.0       9.180
+          18.0500       8.    IXXXXXXXX                                                             0.049        8.0       7.399
+          19.0000       4.    IXXXX                                                                 0.495        4.0       5.677
+          19.9500       1.    IX
+          20.9000       4.    IXXXX
+          21.8500       1.    IX
+          22.8000       3.    IXXX
+          23.7500       2.    IXX
+          24.7000       3.    IXXX                                                                  0.448       14.0      11.710
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       30.644881 WITH  12 DEGREES OF FREEDOM.
+#PAGE pdf=34 printed=30
+1SAMPLE NO. 1
+0CHI SQUARE TEST   2 WITH   150 OBSERVATIONS AND   25 INTERVALS.TRANSFORMATION X TO X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   25 INTERVALS.
+0MEAN= .1294533?E+02 ...STANDARD DEVIATION= .42?91745E+01
+0RANGE =  .19000000E+02   MAXIMUM =  .24700000E+02   MINIMUM =  .57000000E+01   INTERVAL WIDTH =  .76000000E+00
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           6.4600       1.    IX                                                                    7.759        1.0       9.655
+           7.2200       6.    IXXXXXX
+           7.9800       2.    IXX                                                                   0.057        8.0       8.705
+           8.7400      13.    IXXXXXXXXXXXXX                                                        8.223       13.0       5.985
+           9.5000      11.    IXXXXXXXXXXX                                                          2.102       11.0       7.129
+          10.2600      12.    IXXXXXXXXXXXX                                                         1.730       12.0       8.227
+          11.0200      15.    IXXXXXXXXXXXXXXX                                                      3.658       15.0       9.199
+          11.7800       9.    IXXXXXXXXX                                                            0.094        9.0       9.966
+          12.5400      15.    IXXXXXXXXXXXXXXX                                                      1.970       15.0      10.461
+          13.3000       9.    IXXXXXXXXX                                                            0.252        9.0      10.639
+          14.0600       6.    IXXXXXX                                                               1.917        6.0      10.483
+          14.8200       6.    IXXXXXX                                                               1.605        6.0      10.008
+          15.5800       6.    IXXXXXX                                                               1.146        6.0       9.257
+          16.3400       8.    IXXXXXXXX                                                             0.011        8.0       8.297
+          17.1000       5.    IXXXXX                                                                0.674        5.0       7.204
+          17.8600       5.    IXXXXX                                                                0.186        5.0       6.061
+          18.6200       6.    IXXXXXX
+          19.3800       1.    IX                                                                    0.384        7.0       8.843
+          20.1400       1.    IX
+          20.9000       4.    IXXXX
+          21.?600       0.    I
+          22.4200       2.    IXX
+          23.1800       4.    IXXXX
+          23.9400       0.    I
+          24.7000       3.    IXXX                                                                  1.717       14.0       9.881
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       33.4?4312 WITH  14 DEGREES OF FREEDOM.
+#PAGE pdf=35 printed=31
+1SAMPLE NO. 2
+0CHI SQUARE TEST   3 WITH   125 OBSERVATIONS AND   15 INTERVALS.TRANSFORMATION X TO X.
+0A LISTING OF THE OBSERVATIONS IN SAMPLE NO.   2 FOLLOWS.
+0
+     1)    .13300000E+02  .11500000E+02  .56000000E+01  .73000000E+01  .10500000E+02  .17500000E+02  .18500000E+02  .55000000E+01
+     2)    .15800000E+02  .10000000E+02  .10900000E+02  .94000000E+01  .88000000E+01  .10200000E+02  .69000000E+01  .71000000E+01
+     3)    .80000000E+01  .70000000E+01  .14000000E+02  .87000000E+01  .10000000E+02  .11100000E+02  .10900000E+02  .10800000E+02
+     4)    .14400000E+02  .89000000E+01  .99000000E+01  .79000000E+01  .14100000E+02  .13000000E+02  .10700000E+02  .85000000E+01
+     5)    .84000000E+01  .11900000E+02  .11800000E+02  .67000000E+01  .86000000E+01  .67000000E+01  .14000000E+02  .10200000E+02
+     6)    .65000000E+01  .98000000E+01  .10900000E+02  .74000000E+01  .92000000E+01  .70000000E+01  .13500000E+02  .57000000E+01
+     7)    .74000000E+01  .75000000E+01  .54000000E+01  .67000000E+01  .73000000E+01  .51000000E+01  .11400000E+02  .76000000E+01
+     8)    .10800000E+02  .14500000E+02  .11000000E+02  .84000000E+01  .82000000E+01  .67000000E+01  .70000000E+01  .73000000E+01
+     9)    .72000000E+01  .62000000E+01  .66000000E+01  .64000000E+01  .81000000E+01  .16600000E+02  .80000000E+01  .10200000E+02
+    10)    .89000000E+01  .10300000E+02  .11100000E+02  .12800000E+02  .63000000E+01  .14800000E+02  .93000000E+01  .76000000E+01
+    11)    .71000000E+01  .10500000E+02  .11300000E+02  .78000000E+01  .89000000E+01  .12500000E+02  .91000000E+01  .10600000E+02
+    12)    .86000000E+01  .82000000E+01  .12300000E+02  .92000000E+01  .17100000E+02  .59000000E+01  .15900000E+02  .58000000E+01
+    13)    .95000000E+01  .10800000E+02  .66000000E+01  .76000000E+01  .15600000E+02  .74000000E+01  .61000000E+01  .16700000E+02
+    14)    .12800000E+02  .97000000E+01  .11300000E+02  .73000000E+01  .88000000E+01  .81000000E+01  .15100000E+02  .78000000E+01
+    15)    .12800000E+02  .74000000E+01  .16500000E+02  .94000000E+01  .10500000E+02  .80000000E+01  .97000000E+01  .9?000000E+01
+    16)    .12600000E+02  .73000000E+01  .54000000E+01  .10300000E+02  .75000000E+01
+#PAGE pdf=36 printed=32
+1SAMPLE NO. 2
+0CHI SQUARE TEST   3 WITH   125 OBSERVATIONS AND   15 INTERVALS.TRANSFORMATION X TO X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   15 INTERVALS.
+0MEAN= .97336000E+01 ...STANDARD DEVIATION= .30426523E+01
+0RANGE =  .13400000E+02   MAXIMUM =  .1?500000E+02   MINIMUM =  .51000000E+01   INTERVAL WIDTH =  .89333333E+00
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           5.9933       8.    IXXXXXXXX                                                             2.362        8.0      13.686
+           6.8867      11.    IXXXXXXXXXXX                                                          0.993       11.0       8.155
+           7.7800      21.    IXXXXXXXXXXXXXXXXXXXXX                                                9.882       21.0      10.712
+           8.6733      15.    IXXXXXXXXXXXXXXX                                                      0.336       15.0      12.916
+           9.5667      13.    IXXXXXXXXXXXXX                                                        0.118       13.0      14.297
+          10.4600      12.    IXXXXXXXXXXXX                                                         0.440       12.0      14.528
+          11.3533      16.    IXXXXXXXXXXXXXXXX                                                     0.443       16.0      13.551
+          12.2467       4.    IXXXX                                                                 4.982        4.0      11.603
+          13.1400       7.    IXXXXXXX                                                              0.493        7.0       9.121
+          14.0333       4.    IXXXX                                                                 1.012        4.0       6.581
+          14.9267       4.    IXXXX
+          15.8200       3.    IXXX
+          16.7133       4.    IXXXX
+          17.6067       2.    IXX
+          18.5000       1.    IX                                                                    1.748       14.0       9.851
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       22.808300 WITH   8 DEGREES OF FREEDOM.
+#PAGE pdf=37 printed=33
+1SAMPLE NO.1 AND SAMPLE NO.2 POOLED
+0CHI SQUARE TEST   4 WITH    275. POOLED OBSERVATIONS AND   40 INTERVALS.TRANSFORMATION X TO X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   40 INTERVALS.
+0MEAN= .00000000E 00 ...STANDARD DEVIATION= .37619702E+01
+0RANGE =  .19000000E+02   MAXIMUM =  .11754667E+02   MINIMUM = -.72453333E+01   INTERVAL WIDTH =  .47500000E-00
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+          -6.7703       1.    IX                                                                    7.989        1.0       9.888
+          -6.2953       3.    IXXX
+          -5.8203       3.    IXXX                                                                  0.109        6.0       6.863
+          -5.3453       1.    IX
+          -4.8703       3.    IXXX                                                                  3.704        4.0      10.123
+          -4.3953       6.    IXXXXXX                                                               0.037        6.0       6.492
+          -3.9203      17.    IXXXXXXXXXXXXXXXXX                                                   11.943       17.0       7.522
+          -3.4453       9.    IXXXXXXXXX                                                            0.021        9.0       8.578
+          -2.9703      15.    IXXXXXXXXXXXXXXX                                                      2.997       15.0       9.628
+          -2.4953      21.    IXXXXXXXXXXXXXXXXXXXXX                                               10.098       21.0      10.636
+          -2.0203      20.    IXXXXXXXXXXXXXXXXXXXX                                                 6.154       20.0      11.564
+          -1.5453      12.    IXXXXXXXXXXXX                                                         0.011       12.0      12.374
+          -1.0703      14.    IXXXXXXXXXXXXXX                                                       0.072       14.0      13.032
+           -.5953      18.    IXXXXXXXXXXXXXXXXXX                                                   1.493       18.0      13.508
+           -.1203      17.    IXXXXXXXXXXXXXXXXX                                                    0.752       17.0      13.781
+           0.3547       8.    IXXXXXXXX                                                             2.462        8.0      13.836
+           0.8297      14.    IXXXXXXXXXXXXXX                                                       0.008       14.0      13.673
+           1.3047      10.    IXXXXXXXXXX                                                           0.818       10.0      13.298
+           1.7797      10.    IXXXXXXXXXX                                                           0.585       10.0      12.729
+           2.2547       5.    IXXXXX                                                                4.076        5.0      11.992
+           2.7297       6.    IXXXXXX                                                               2.357        6.0      11.119
+           3.2047      11.    IXXXXXXXXXXX                                                          0.072       11.0      10.147
+           3.6797       5.    IXXXXX                                                                1.857        5.0       9.113
+           4.1547       4.    IXXXX                                                                 2.042        4.0       8.056
+           4.6297       8.    IXXXXXXXX                                                             0.140        8.0       7.009
+           5.1047       6.    IXXXXXX                                                               0.000        6.0       6.001
+           5.5797       4.    IXXXX                                                                 0.221        4.0       5.057
+           6.0547       2.    IXX
+           6.5297       2.    IXX                                                                   1.719        4.0       7.619
+           7.0047       4.    IXXXX
+           7.4797       3.    IXXX
+           7.9547       3.    IXXX
+           8.4297       0.    I
+           8.9047       2.    IXX
+           9.3797       0.    I
+           9.8547       3.    IXXX
+          10.3297       2.    IXX
+          10.8047       0.    I
+          11.2797       0.    I
+          11.7547       3.    IXXX                                                                  6.571       20.0      11.360
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       6?.306?85 WITH  2? DEGREES OF FREEDOM.
+#PAGE pdf=38 printed=34
+1SAMPLE NO. 1
+0CHI SQUARE TEST   5 WITH   150 OBSERVATIONS AND   20 INTERVALS.TRANSFORMATION X TO LN X.
+0A LISTING OF THE OBSERVATIONS IN SAMPLE NO.   1 FOLLOWS.
+0
+     1)    .30155349E+01  .24849066E+01  .27725887E+01  .21633230E+01  .23025851E+01  .27600099E+01  .24849066E+01  .28903718E+01
+     2)    .23418058E+01  .28622009E+01  .22721259E+01  .31354942E+01  .26100698E+01  .21400662E+01  .311794?9E+01  .23418058E+01
+     3)    .27212954E+01  .23321439E+01  .25952547E+01  .27278528E+01  .24932055E+01  .24423470E+01  .24849066E+01  .28390785E+01
+     4)    .23418058E+01  .31090610E+01  .25014360E+01  .28622009E+01  .19459101E+01  .18718022E+01  .21972246E+01  .21517622E+01
+     5)    .23321439E+01  .20918641E+01  ??8332133E+01  .22512918E+01  .24680995E+01  .22925348E+01  .26946272E+01  .20014800E+01
+     6)    .21041342E+01  .30252911E+01  .25336968E+01  .31986731E+01  .23513753E+01  .24932055E+01  .23702437E+01  .18718022E+01
+     7)    .22300144E+01  .24336134E+01  .22617631E+01  .19600948E+01  .27080502E+01  .24159138E+01  .24423470E+01  .29391619E+01
+     8)    .24932055E+01  .23418058E+01  .20794415E+01  .21633230E+01  .22082744E+01  .21972246E+01  .28033604E+01  .21972246E+01
+     9)    .17404662E+01  .24932055E+01  .24765384E+01  .28903718E+01  .25416020E+01  .23321439E+01  .27725887E+01  .28959119E+01
+    10)    .22617631E+01  .28390785E+01  .25649494E+01  .26741486E+01  .23795461E+01  .25877640E+01  .30106209E+01  .18718022E+01
+    11)    .23125354E+01  .23702437E+01  .22512918E+01  .26878475E+01  .24510051E+01  .23321439E+01  .28332133E+01  .21633230E+01
+    12)    .24595888E+01  .25416020E+01  .23795461E+01  .27663191E+01  .31398326E+01  .28273136E+01  .29014216E+01  .25014360E+01
+    13)    .23025851E+01  .21633230E+01  .30204249E+01  .27600099E+01  .21517622E+01  .23125354E+01  .19600948E+01  .27343675E+01
+    14)    .22300144E+01  .21162555E+01  .21747517E+01  .25176965E+01  .23125354E+01  .28094027E+01  .21860513E+01  .26878475E+01
+    15)    .29704145E+01  .25336968E+01  .22082744E+01  .24510051E+01  .21041342E+01  .27472709E+01  .25176965E+01  .26100698E+01
+    16)    .26173958E+01  .25952547E+01  .24423470E+01  .27850112E+01  .28449094E+01  .32068032E+01  .24765384E+01  .27080502E+01
+    17)    .26810215E+01  .31904764E+01  .27663191E+01  .22300144E+01  .22300144E+01  .20281482E+01  .25257286E+01  .20794415E+01
+    18)    .25802168E+01  .31267605E+01  .28848007E+01  .29014216E+01  .25416020E+01  .23978953E+01  .25494452E+01  .26461748E+01
+    19)    .23025851E+01  .27212954E+01  .30773123E+01  .23795461E+01  .24336134E+01  .25336968E+01
+#PAGE pdf=39 printed=35
+1SAMPLE NO. 1
+0CHI SQUARE TEST   5 WITH   150 OBSERVATIONS AND   20 INTERVALS.TRANSFORMATION X TO LN X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   20 INTERVALS.
+0MEAN= .25094583E+01 ...STANDARD DEVIATION= .31952035E-00
+0RANGE =  .14663371E+01   MAXIMUM =  .32068032E+01   MINIMUM =  .17404662E+01   INTERVAL WIDTH =  .73316853E-01
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           1.8138       1.    IX
+           1.8871       3.    IXXX
+           1.9604       3.    IXXX                                                                  0.050        7.0       6.430
+           2.0337       2.    IXX
+           2.1071       5.    IXXXXX                                                                0.510        7.0       9.161
+           2.1804       9.    IXXXXXXXXX                                                            0.487        9.0       7.136
+           2.2537      12.    IXXXXXXXXXXXX                                                         0.977       12.0       9.029
+           2.3270      10.    IXXXXXXXXXX                                                           0.065       10.0      10.841
+           2.4003      15.    IXXXXXXXXXXXXXXX                                                      0.568       15.0      12.352
+           2.4736      10.    IXXXXXXXXXX                                                           0.843       10.0      13.355
+           2.5470      20.    IXXXXXXXXXXXXXXXXXXXX                                                 2.896       20.0      13.701
+           2.6203       9.    IXXXXXXXXX                                                            1.411        9.0      13.339
+           2.6936       5.    IXXXXX                                                                4.351        5.0      12.322
+           2.7669      12.    IXXXXXXXXXXXX                                                         0.133       12.0      10.802
+           2.8402      10.    IXXXXXXXXXX                                                           0.114       10.0       8.986
+           2.9135       9.    IXXXXXXXXX                                                            0.512        9.0       7.094
+           2.9869       2.    IXX                                                                   2.067        2.0       5.314
+           3.0602       4.    IXXXX
+           3.1335       4.    IXXXX
+           3.2068       5.    IXXXXX                                                                0.809       13.0      10.137
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       15.793015 WITH  12 DEGREES OF FREEDOM.
+#PAGE pdf=40 printed=36
+1SAMPLE NO. 1
+0CHI SQUARE TEST   6 WITH   150 OBSERVATIONS AND   25 INTERVALS.TRANSFORMATION X TO LN X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   25 INTERVALS.
+0MEAN= .25094583E+01 ...STANDARD DEVIATION= .31952035E-00
+0RANGE =  .14663371E+01   MAXIMUM =  .32068032E+01   MINIMUM =  .17404662E+01   INTERVAL WIDTH =  .58653483E-01
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           1.7991       1.    IX
+           1.8578       0.    I
+           1.9164       3.    IXXX
+           1.9751       3.    IXXX                                                                  0.001        7.0       7.083
+           2.0337       2.    IXX
+           2.0924       3.    IXXX                                                                  0.725        5.0       7.301
+           2.1510       4.    IXXXX                                                                 0.303        4.0       5.264
+           2.2097      13.    IXXXXXXXXXXXXX                                                        6.610       13.0       6.464
+           2.2683       8.    IXXXXXXXX                                                             0.014        8.0       7.675
+           2.3270       8.    IXXXXXXXX                                                             0.075        8.0       8.812
+           2.3857      14.    IXXXXXXXXXXXXXX                                                       1.818       14.0       9.782
+           2.4443       7.    IXXXXXXX                                                              1.168        7.0      10.502
+           2.5030      15.    IXXXXXXXXXXXXXXX                                                      1.541       15.0      10.901
+           2.5616      10.    IXXXXXXXXXX                                                           0.081       10.0      10.942
+           2.6203       8.    IXXXXXXXX                                                             0.646        8.0      10.619
+           2.6789       2.    IXX                                                                   6.368        2.0       9.966
+           2.7376      10.    IXXXXXXXXXX                                                           0.101       10.0       9.044
+           2.7962       8.    IXXXXXXXX                                                             0.001        8.0       7.936
+           2.8549       8.    IXXXXXXXX                                                             0.238        8.0       6.734
+           2.9135       8.    IXXXXXXXX                                                             1.109        8.0       5.525
+           2.9722       2.    IXX
+           3.0308       4.    IXXXX                                                                 0.393        6.0       7.746
+           3.0895       1.    IX
+           3.1481       5.    IXXXXX
+           3.2068       3.    IXXX                                                                  0.218        9.0       7.705
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       21.409583 WITH  15 DEGREES OF FREEDOM.
+#PAGE pdf=41 printed=37
+1SAMPLE NO. 2
+0CHI SQUARE TEST   7 WITH   125 OBSERVATIONS AND   15 INTERVALS.TRANSFORMATION X TO LN X.
+0A LISTING OF THE OBSERVATIONS IN SAMPLE NO.   2 FOLLOWS.
+0
+     1)    .25877640E+01  .24423470E+01  .17227666E+01  .19878743E+01  .23513753E+01  .28622009E+01  .29177707E+01  .17047481E+01
+     2)    .27600099E+01  .23025851E+01  .23887628E+01  .22407097E+01  .21747517E+01  .23223877E+01  .19315214E+01  .19600948E+01
+     3)    .20794415E+01  .19459101E+01  .26390573E+01  .21633230E+01  .23025851E+01  .24069451E+01  .23887628E+01  .23795461E+01
+     4)    .26672282E+01  .21860513E+01  .22925348E+01  .20668628E+01  .26461748E+01  .25649494E+01  .23702437E+01  .21400662E+01
+     5)    .21282317E+01  .24765384E+01  .24680995E+01  .19021075E+01  .21517622E+01  .19021075E+01  .26390573E+01  .23223877E+01
+     6)    .18718022E+01  .22823824E+01  .23887628E+01  .20014800E+01  .22192035E+01  .19459101E+01  .26026897E+01  .17404662E+01
+     7)    .20014800E+01  .20149030E+01  .16863990E+01  .19021075E+01  .19878743E+01  .16292405E+01  .24336134E+01  .20281482E+01
+     8)    .23795461E+01  .26741486E+01  .23978953E+01  .21282317E+01  .21041342E+01  .19021075E+01  .19459101E+01  .19878743E+01
+     9)    .19740810E+01  .18245493E+01  .18870696E+01  .18562980E+01  .20918641E+01  .28094027E+01  .20794415E+01  .23223877E+01
+    10)    .21860513E+01  .23321439E+01  .24069451E+01  .25494452E+01  .18405496E+01  .26946272E+01  .22300144E+01  .20281482E+01
+    11)    .19600948E+01  .23513753E+01  .24248027E+01  .20541237E+01  .21860513E+01  .25257286E+01  .22082744E+01  .23608540E+01
+    12)    .21517622E+01  .21041342E+01  .25095993E+01  .22192035E+01  .28390785E+01  .17749524E+01  .27663191E+01  .17578579E+01
+    13)    .22512918E+01  .23795461E+01  .18870696E+01  .20281482E+01  .27472709E+01  .20014800E+01  .18082888E+01  .28154087E+01
+    14)    .25494452E+01  .22721259E+01  .24248027E+01  .19878743E+01  .21747517E+01  .20918641E+01  .27146947E+01  .20541237E+01
+    15)    .25494452E+01  .20014800E+01  .28033604E+01  .22407097E+01  .23513753E+01  .20794415E+01  .22721259E+01  .22617631E+01
+    16)    .25336968E+01  .19878743E+01  .16863990E+01  .23321439E+01  .20149030E+01
+#PAGE pdf=42 printed=38
+1SAMPLE NO. 2
+0CHI SQUARE TEST   7 WITH   125 OBSERVATIONS AND   15 INTERVALS.TRANSFORMATION X TO LN X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   15 INTERVALS.
+0MEAN= .2?30032?E+01 ...STANDARD DEVIATION= .30007938E-00
+0RANGE =  .12??5302E+01   MAXIMUM =  .2?177707E+?1   MINIMUM =  .16292405E+01   INTERVAL WIDTH =  .85902013E-01
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           1.7151       4.    IXXXX                                                                 0.357        4.0       5.387
+           1.8010       4.    IXXXX
+           1.8869       5.    IXXXXX                                                                0.193        9.0      10.420
+           1.9728      12.    IXXXXXXXXXXXX                                                         1.291       12.0       8.657
+           2.0588      17.    IXXXXXXXXXXXXXXXXX                                                    3.210       17.0      11.045
+           2.1447      11.    IXXXXXXXXXXX                                                          0.305       11.0      12.991
+           2.2306      12.    IXXXXXXXXXXXX                                                         0.309       12.0      14.086
+           2.3165      10.    IXXXXXXXXXX                                                           1.182       10.0      14.079
+           2.4024      17.    IXXXXXXXXXXXXXXXXX                                                    1.251       17.0      12.972
+           2.4883       8.    IXXXXXXXX                                                             0.827        8.0      11.018
+           2.5742       7.    IXXXXXXX                                                              0.307        7.0       8.627
+           2.6601       5.    IXXXXX                                                                0.242        5.0       6.227
+           2.7460       4.    IXXXX
+           2.8319       6.    IXXXXXX
+           2.9178       3.    IXXX                                                                  1.298       13.0       9.490
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       10.771828 WITH   9 DEGREES OF FREEDOM.
+#PAGE pdf=43 printed=39
+1SAMPLE NO.1 AND SAMPLE NO.2 POOLED
+0CHI SQUARE TEST   8 WITH    275. POOLED OBSERVATIONS AND   40 INTERVALS.TRANSFORMATION X TO LN X.
+ THE DEGREES OF FREEDOM WAS COMPUTED ON THE BASIS OF AT LEAST    5 OBSERVATIONS IN EACH OF A SUBSET OF THE   40 INTERVALS.
+0MEAN= .00000000E 00 ...STANDARD DEVIATION= .31084077E-00
+0RANGE =  .14663371E+01   MAXIMUM =  .69734490E+00   MINIMUM = -.76899217E+00   INTERVAL WIDTH =  .36658427E-01
+0     UPPER BOUND  FREQUENCY     BAR CHART                                                  CHI SQU CONTR    OBS FR     THEO FR
+           -.7323       1.    IX
+           -.6957       0.    I
+           -.6590       0.    I
+           -.6224       3.    IXXX                                                                  0.795        4.0       6.224
+           -.5857       1.    IX
+           -.5490       3.    IXXX
+           -.5124       3.    IXXX                                                                  0.024        7.0       7.426
+           -.4757       4.    IXXXX
+           -.4391       2.    IXX                                                                   0.521        6.0       8.047
+           -.4024       7.    IXXXXXXX                                                              0.640        7.0       5.179
+           -.3657       4.    IXXXX                                                                 0.685        4.0       6.032
+           -.3291      10.    IXXXXXXXXXX                                                           1.361       10.0       6.929
+           -.2924      11.    IXXXXXXXXXXX                                                          1.265       11.0       7.849
+           -.2558      12.    IXXXXXXXXXXXX                                                         1.190       12.0       8.769
+           -.2191      12.    IXXXXXXXXXXXX                                                         0.566       12.0       9.662
+           -.1825      12.    IXXXXXXXXXXXX                                                         0.215       12.0      10.498
+           -.1458      15.    IXXXXXXXXXXXXXXX                                                      1.250       15.0      11.250
+           -.1091      10.    IXXXXXXXXXX                                                           0.300       10.0      11.889
+           -.0725       8.    IXXXXXXXX                                                             1.5??        8.0      12.391
+           -.0358      13.    IXXXXXXXXXXXXX                                                        0.005       13.0      12.736
+           0.0008      15.    IXXXXXXXXXXXXXXX                                                      0.338       15.0      12.910
+           0.0375      13.    IXXXXXXXXXXXXX                                                        0.001       13.0      12.906
+           0.0742       9.    IXXXXXXXXX                                                            1.090        9.0      12.724
+           0.1108      11.    IXXXXXXXXXXX                                                          0.152       11.0      12.372
+           0.1475       6.    IXXXXXX                                                               2.897        6.0      11.863
+           0.1841      13.    IXXXXXXXXXXXXX                                                        0.283       13.0      11.218
+           0.2208      10.    IXXXXXXXXXX                                                           0.020       10.0      10.462
+           0.2574       8.    IXXXXXXXX                                                             0.273        8.0       9.622
+           0.2941       5.    IXXXXX                                                                1.592        5.0       8.72?
+           0.3308      11.    IXXXXXXXXXXX                                                          1.306       11.0       7.807
+           0.3674       5.    IXXXXX                                                                0.517        5.0       6.888
+           0.4041       7.    IXXXXXXX                                                              0.169        7.0       5.992
+           0.4407       5.    IXXXXX                                                                0.004        5.0       5.142
+           0.4774       3.    IXXX
+           0.5141       4.    IXXXX                                                                 0.121        7.0       7.981
+           0.5507       4.    IXXXX
+           0.5874       4.    IXXXX                                                                 1.236        ?.0       5.413
+           0.6240       4.    IXXXX
+           0.6607       3.    IXXX
+           0.6973       4.    IXXXX                                                                 1.050       11.0       8.0?7
+0X REPRESENTS    1.0000 OBSERVATIONS.
+0CHISQUARE =       21.42314? WITH  26 DEGREES OF FREEDOM.

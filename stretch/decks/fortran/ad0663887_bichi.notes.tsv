@@ -1,0 +1,34 @@
+# AD0663887 BI-CHI source deck: notes on single cells, read in the page image (PDF pp.53-65 = printed pp.47-59).
+# card = line of ad0663887_bichi.cards; col = card column; reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask; damaged|ambiguous|asprinted document a reading.
+# TABLEC(I) (cards 10-287) = -2 ln(1 - I/1000), the chi-square (2 d.f.) quantile, to 8 significant digits: every printed value was
+# read in the ink against that formula and all 999 agree; the formula was used to settle faint digits, never to replace a printed one.
+# card	col	kind	reading	note
+20	61	stray	_	speck to the right of DATA (TABLEC(I),I=37,72); no character there
+67	19	damaged	0	first exponent printed "E-?0": the zero is broken; every exponent on this card and its neighbours is E-00 (values below .5)
+72	18	asprinted	-	TABLEC changes from E-00 to E+00 inside this card: TABLEC(221)=.49948847E-00, TABLEC(222)=.50205751E+00. Every value below .5 prints E-00 and every value from .5 to 1 prints E+00, read on every card of pp.47-48
+81	7	faint	(	the ( of 1( barely printed ("1 .58338019"); every first line of a TABLEC DATA group opens with 1(, and the list needs it
+135	63	faint	+	+ of .12029600E+01 not printed ("E 01"); every exponent of TABLEC(433-999) is E+01 or E+02, and -2ln(1-468/1000)=1.2029600
+136	74	faint	C	C of the sequence BC001360 not printed ("B 001360"); sequence numbers run in steps of 10 with no gap from BC000010 to BC007320
+138	79	faint	8	8 of BC001380 not printed ("BC0013 0"); sequence steps of 10
+139	33	faint	+	+ of .12547189E+01 not printed ("E 01"); see card 135
+140	32	faint	)	closing ) of DATA (TABLEC(I),I=469,504) not printed; every other DATA group header closes it
+140	74	faint	C	C of BC001400 not printed ("B 001400"); sequence steps of 10
+142	35	faint	1	last digit 1 of the exponent of .12849081E+01 not printed ("E+0 ,"); see card 135
+165	46	faint	8	last mantissa digit of .16374208E+01 a faint smudge ("1637420 E+01"); 8 from -2ln(1-555/1000)=1.63742080
+282	44	ambiguous	6	".772645?57": the seventh digit is overprinted by a blot (600 dpi). The sixth glyph has the curved top of a 6, the seventh the flat top of a 5, giving .77264657, which is -2ln(1-979/1000)=7.7264657 to 8 places
+289	13	damaged	E	CALL S?TIT: the E prints as a faint broken C (600 dpi); SETIT is not defined in the deck (a system or library routine, like GRF, SEND, MOVE, INTVL)
+290	23	ambiguous	8	"4HA38C": the third character could be 8 or B; this printer prints B with a flat left side (the B of every sequence number) and the glyph is rounded on both sides, so 8. CRTID is not in the deck; the 4H argument is presumably a CRT/film identification (the request sheet, printed p.14)
+291	9	damaged	D	C5D6: the D prints like an O open at the right; the same name is read clearly at card 668 (YP=C5D6*...)
+292	9	damaged	D	C6D5: the D faint; the same name at card 672 (X1MAX=C6D5*...)
+295	13	damaged	0	READ 100: the zeros of 100 faint arcs; 100 is the FORMAT (10A8/10A8) at card 296, read with JOB and FMT
+296	4	damaged	0	label 100: the two zeros print as faint marks ("1  FORMAT"); READ 100,JOB,FMT (card 295) reads 2 x 10A8 into JOB(10) and FMT(10)
+299	12	faint	0	third digit of DO 10000: the zeros print as faint broken arcs ("DO 1? ?? IRUN"); 10000 is the CONTINUE at card 729 that closes the run loop
+378	31	stray	_	speck after GO TO 825
+405	2	stray	_	speck left of label 835
+517	28	stray	_	speck after NPROB =NT
+578	27	stray	_	speck after 2850 CONTINUE
+650	40	stray	_	speck after 4700 ID1=D/TABP(IP)+.9999
+663	31	damaged	)	FLOAT(ID2) printed "FLOAT(ID2;": the ) is broken to a semicolon-like mark; the parentheses must balance
+715	25	damaged	/	printed "(XORD-X1MEAN), ,IGX1" at 300 dpi: the / and S are broken; XTMP is the standardised abscissa (x-mean)/sigma, SIGX1 defined at card 487
+716	38	damaged	)	XOMR2)) printed "XOMR2;)": the first ) broken like card 663

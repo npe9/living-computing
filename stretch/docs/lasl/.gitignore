@@ -1,0 +1,6 @@
+# Held on disk, not in git: Los Alamos Scientific Laboratory reports
+# written by a contractor (the University of California, AEC contract
+# W-7405-ENG-36). Their notice pages carry the AEC "Legal Notice" and an
+# OSTI disclaimer, but no redistribution terms. README.md lists each
+# file with its URL and SHA-256 so it can be fetched again and verified.
+*.pdf

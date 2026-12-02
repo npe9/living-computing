@@ -1,0 +1,14 @@
+# deck	pdf (from stretch/)	page	col1_x	y0	dark	rot	[pitch_lo	pitch_hi	x0	x1]
+# p.43 rot -0.1 dark 150: READ 130 and the page number 37 merge into one band at rot 0.
+# p.46 x1 2300: a black bar at the right edge (x 2336-2406) lies inside the default strip and merges every line above y~1350; rot -0.07 separates the FORMAT 760 lines.
+# p.48 rot 0.15: cards 1070-1080 merge at rot 0 (the scan is warped).
+# p.49 is printed reduced: pitch 22.87 px, outside the default 25-31 fit range.
+# p.50 x1 2085: a vertical rule at x~2100 beside cards 1290-1300 merges four lines.
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	43	335	150	150	-0.1
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	44	218	150	200	0
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	45	345	150	200	0
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	46	221	150	200	-0.07	25	31	150	2300
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	47	325	150	200	0
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	48	225	150	200	0.15
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	49	485	150	150	-0.05	20	25	150	-
+ad0665291_kolmogorov	docs/dtic/AD0665291.pdf	50	214	150	150	0.2	25	31	150	2085

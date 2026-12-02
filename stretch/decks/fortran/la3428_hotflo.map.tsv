@@ -1,0 +1,9 @@
+# deck	pdf_page	printed_page	first_card	last_card	non_card_ink_lines	what the non-card lines are
+la3428_hotflo	38	35	1	62	63	line 63 the page number 35 (the section heading "3. Fortran IV Listings for the HOTFLO Program" lies above the measured strip, y0=700)
+la3428_hotflo	39	36	63	124	1,64	line 1 a speck above the first card (empty mask); line 64 the page number 36
+la3428_hotflo	40	37	125	186	63	page number 37
+la3428_hotflo	41	38	187	248	63	page number 38
+la3428_hotflo	42	39	249	318	71	page number 39
+la3428_hotflo	43	40	319	375	58	page number 40
+la3428_hotflo	44	41	376	422	48	page number 41
+la3428_hotflo	45	42	423	494	73	page number 42

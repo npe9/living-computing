@@ -1,0 +1,26 @@
+# LA-3428-MS HOTFLO source deck: notes on single cells, read in the page image (PDF pp.38-45 = printed pp.35-42).
+# card = line of la3428_hotflo.cards; col = card column; reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask (none needed on this deck);
+#       damaged = glyph broken, reading chosen from context; ambiguous = two readings possible, the one given is argued;
+#       asprinted = printed as given although it looks wrong, kept, not corrected.
+# This printer's O and 0 are one open-right glyph (it also prints FORMAT as FCRMAT and D as C in places): O is read in names
+# and words, 0 in numbers. The carriage-control characters below are the only places where the choice is not settled by syntax.
+# card	col	kind	reading	note
+1	67	damaged	H	deck id HTFLW (cols 67-71, a remark after the SUBTYPE fields): the H lacks its right stroke (read at 1200 dpi)
+1	71	damaged	W	the W lacks its upper right arm and prints like h (1200 dpi); W as in the other ids' habit of naming the routine (HoTFLoW)
+15	17	ambiguous	2	FORMAT(6E1?.7): the 2 prints as a fragment; 6E12.7 because six 12-column fields fill the 72 data columns of the input cards READ 1 reads (printed p.35, CARD 2-6)
+22	17	ambiguous	0	carriage control of 16H0NO CONVERGENCE.: O/0 one glyph; 0 (double space) is the carriage-control character, as 1H1 in FORMAT 7
+23	16	ambiguous	0	carriage control of 6H0  UF: as card 22
+24	18	ambiguous	0	113H0: prints as C (open right), as the zeros of 1P10E11.3 on card 17; carriage control 0 heads the column-title line
+26	16	ambiguous	0	carriage control of 6H0QH2O: as card 22
+26	20	ambiguous	O	printed QH2C: the O prints open like C (as in FCRMAT on the same card); the line labels the QH2O array (PRINT 12,(QH2O(I),I=1,N), printed p.38), as FORMAT 10 labels UF
+27	15	ambiguous	0	carriage control after the $ of $0STEAM: as card 22
+28	17	ambiguous	0	carriage control of 30H0MAXIMUM: as card 22
+30	15	ambiguous	0	carriage control of $0MACHINE: as card 22
+35	15	ambiguous	0	the literal $0$ is the carriage control of the table heading line: as card 22
+173	17	ambiguous	G	printed SUMG=SUMG+C(N): G prints as C here as in the GOTO of card 196 (printed COTO, 600 dpi); SUMG accumulates G(N) (SUMG=1.5*G(1), card 107); no C exists in MAIN
+211	13	asprinted	1	printed XUH2O(1)=UH2O(I): the 1 has the flag of a one, unlike the serifed I's on the same card (600 dpi); inside DO 252 I=1,N the store goes to element 1 each time. Probably a slip for XUH2O(I); kept as printed
+217	29	ambiguous	O	printed KK=KK+KCUT: O prints as C (open right) in this listing, as in ISCTRM for ISOTRM on card 218 and GCTO on card 212, both on the same page; KOUT is the variable set from XOUT at card 62 and named in the report's variable list (printed p.32, "KOUT - See XOUT"); with KCUT both KCUT and KOUT were names used once, the misread-name signature
+382	80	ambiguous	*	a raised dot with a tail after ERG/DEG (remark cols 73-80 of cards 381-383 "YIELDS ERG/DEG* KELVIN /"); the asterisk prints as a raised dot throughout this listing
+389	22	ambiguous	2	printed GRAFCP/1?.C1: the 2 is a fragment; 12.01 is carbon's atomic weight (AWC=12.01115 in RADHT), turning per-mole heat capacity into per-gram
+22	37	ambiguous	3	the 3 of 3I6 prints as its right half only (600 dpi); its shape is a 3, not the ? fragment this printer makes of a 2. PRINT 8,N,IT(N) (card 168) sends two items, which leaves the third I6 unused: output stops when the list is exhausted (C22-6751 p.12, Ending a FORMAT statement)
