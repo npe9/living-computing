@@ -3473,14 +3473,19 @@ end.'''
         self.assertEqual(cs['status'], K.Atom('nil'))
         self.assertEqual(len(one(cs['invocation_stack'], 'empty')), 0)
         # contexts: the boot process's is number 0, the child's 1; the
-        # child's entry is {Program, invoke} (OURS) and it is active
+        # child's entry is {Program, invoke} (OURS).  It was active; since
+        # 2026-12-01 the child's die/1 gives it back (process.esp
+        # give_back_context/1), so it is released and its number free
         bs = sl(boot)
         # step 3k: create/3 sends :add_child (INTERPOLATED), so the child
         # is among the boot process's children
         self.assertEqual(self._walk(m.get_slot(bs['children_processes'], 'elements')), [child])
         self.assertEqual(sl(bs['context'])['number'], 0)
         cc = sl(cs['context'])
-        self.assertEqual((cc['number'], cc['state']), (1, K.Atom('active')))
+        self.assertEqual((cc['number'], cc['state']), (1, K.Atom('released')))
+        # (the probe's boot program ends too, and its resign/1 lets the boot
+        # process die: number 0 is released after the child's 1)
+        self.assertEqual(self._walk(m.get_slot(K.ClassRef('simpos##context'), 'released')), [0, 1])
         self.assertIs(K.deref(cc['entry'].args[0]), cprog)
         # the ready queue: the child (added by activate/2; dead, it is not
         # taken out, since die/1 does not, and the dispatcher skips it),
@@ -3583,11 +3588,65 @@ end.'''
 
         # the 64th context is not made (TR-055 p5: 63 contexts)
         m.class_slots = {}
-        for k in range(63):
-            one(K.ClassRef('simpos##context'), 'create', K.Var(), K.Var(), K.Var())
+        made = [one(K.ClassRef('simpos##context'), 'create', K.Var(), K.Var(), K.Var())
+                for k in range(63)]
+        self.assertEqual([K.deref(n) for n, _s, _c in made], list(range(63)))
+        C = K.ClassRef('simpos##context')
         m.reset()
-        self.assertFalse(any(True for _ in m.solve_send(
-            K.ClassRef('simpos##context'), 'create', [K.Var(), K.Var(), K.Var(), K.ClassRef('simpos##context')])))
+        self.assertFalse(any(True for _ in m.solve_send(C, 'create', [K.Var(), K.Var(), K.Var(), C])))
+        # 2026-12-01 (MENDELS compile step): a released context's number is
+        # reused, the last released first (OURS order), and a context
+        # released twice frees its number once.  So 63 at the same time,
+        # not 63 in a run.  Injection, observed: see
+        # tools/injections/mendels_compile.json
+        one(made[40][2], 'release')
+        one(made[40][2], 'release')
+        one(made[7][2], 'release')
+        got = [one(C, 'create', K.Var(), K.Var(), K.Var()) for k in range(2)]
+        self.assertEqual([(K.deref(n), K.deref(st)) for n, st, _c in got], [(7, 7), (40, 40)])
+        self.assertEqual(sl(got[0][2])['state'], K.Atom('inactive'))
+        m.reset()
+        self.assertFalse(any(True for _ in m.solve_send(C, 'create', [K.Var(), K.Var(), K.Var(), C])))
+
+    def test_dead_process_gives_back_context(self):
+        """2026-12-01 (MENDELS compile step): a process that dies
+        (as_program resign/1 -> die/1) or is exterminated gives its
+        context back (process.esp give_back_context/1, INTERPOLATED from
+        held pimmcsp##pseudo_pe_process release_core $or$2/1 @33b-367),
+        so a run whose processes come and go is not stopped by its 64th
+        process.  Before, the 64th process creation of MENDELS's register
+        drive failed and the held front end answered PIMOS 5 (device 88).
+        Injections, observed: tools/injections/mendels_compile.json."""
+        lib = K.load_six()
+        for t in self.ts:
+            lib.add(t)
+        m = K.Machine(lib)
+
+        def one(recv, sel, *args):
+            m.reset()
+            sols = [[K.deref(a) for a in args] for _ in m.solve_send(recv, sel, list(args) + [recv])]
+            self.assertEqual(len(sols[:1]), 1, sel)
+            return sols[0]
+        areas = K.Cons(K.Atom('free'), K.Cons(K.Atom('free'), K.Cons(K.Atom('free'), K.Cons(
+            K.Atom('free'), K.Atom('[]')))))
+        P = K.ClassRef('simpos##process')
+        ps = []
+        for k in range(70):
+            (p, _a) = one(P, 'create', K.Var(), areas)
+            ps.append(p)
+            one(p, 'die' if k % 2 else 'exterminate')
+            self.assertEqual(m.get_slot(p, 'status'), K.Atom('nil'))
+            self.assertEqual(m.get_slot(m.get_slot(p, 'context'), 'state'), K.Atom('released'))
+        # 70 processes made one after another (the boot process, made by
+        # the first :self(#process, _), has no context here): the fresh
+        # numbers in order, then the last released one again and again
+        nums = [m.get_slot(m.get_slot(p, 'context'), 'number') for p in ps]
+        self.assertEqual(nums, list(range(63)) + [62] * 7)
+        # a process without a context (nil) dies with none to give back
+        q = K.make_instance(m, 'simpos##process')
+        m.set_slot(q, 'context', K.Atom('nil'))
+        one(q, 'die')
+        self.assertEqual(m.get_slot(q, 'status'), K.Atom('nil'))
 
     @staticmethod
     def _walk(t):

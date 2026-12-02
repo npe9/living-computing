@@ -7,8 +7,9 @@ in one line.
 
 PROMPT.pkl: the PIMOS machine at the shell's prompt (ref/pimm/ifs_sweep.py's
 header); it is only read (lockstep_shell.load), so no copy is needed.
-Runs `python3 -I psi/mendels.py live PROMPT.pkl --record TMP` (about 90 s;
-route doc, the committed tape's), then compares TMP with the pin, by
+Runs `python3 -I psi/mendels.py live PROMPT.pkl --record TMP` (route doc,
+the committed tape's; since 2026-12-01 with `--actions`, the pin's drive,
+when the pin has `actions`), then compares TMP with the pin, by
 default psi/mendels_tapes/doc.json: byte for byte first, then by field
 (route, answers, the exchanges, the first differing exchange, each
 differing `result` field).  --keep FILE keeps the recording; --rec FILE
@@ -40,7 +41,7 @@ def compare(rec_path, pin_path):
         return True, 'retape: %d exchanges, stop %r: identical to %s (byte for byte)' % (
             n, new['result']['stop'][:40], rel)
     diffs = []
-    for k in ('route', 'answers'):
+    for k in ('route', 'answers', 'actions'):
         if new.get(k) != old.get(k):
             diffs.append('%s %r -> %r' % (k, old.get(k), new.get(k)))
     ex0, ex1 = old['exchanges'], new['exchanges']
@@ -72,10 +73,18 @@ def main(argv):
         tmp = tempfile.mkdtemp(prefix='mendels_retape.')
         rec = os.path.join(tmp, 'doc.json')
         log = os.path.join(tmp, 'live.log')
+        cmd = [sys.executable, '-I', os.path.join(PIM, 'psi', 'mendels.py'),
+               'live', os.path.abspath(a.pkl), '--record', rec]
+        with open(a.pin) as f:
+            pinned = json.load(f)
+        if 'actions' in pinned:
+            # the pin's drive (2026-12-01): the same actions given live
+            acts = os.path.join(tmp, 'actions.json')
+            with open(acts, 'w') as f:
+                json.dump(pinned['actions'], f)
+            cmd += ['--actions', acts]
         with open(log, 'w') as f:
-            r = subprocess.run([sys.executable, '-I', os.path.join(PIM, 'psi', 'mendels.py'),
-                                'live', os.path.abspath(a.pkl), '--record', rec],
-                               cwd=PIM, stdout=f, stderr=subprocess.STDOUT)
+            r = subprocess.run(cmd, cwd=PIM, stdout=f, stderr=subprocess.STDOUT)
         if r.returncode != 0 or not os.path.exists(rec):
             print('retape: the live run failed (exit %d); log %s' % (r.returncode, log))
             return 1

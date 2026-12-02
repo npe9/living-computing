@@ -110,9 +110,31 @@ is a stop the drives found, kept so that a change that moves it shows
     the held example*.kl1), MENDELS writes TEMP>$current.mdl/.kl1 (the
     held files), PARTS>example1.kl1 (the held file byte for byte) and
     PARTS>example1.mdl (the held one with `ports([p1([])])`), and answers
-    PIMOS compile1(example1,[example1,example2,example3]); the tape has
-    no answer, so all wait (REGISTER_STOP).  Injections:
+    PIMOS compile1(example1,[example1,example2,example3]).  Until the
+    compile step the tape had no answer, so all waited.  Injections:
     tools/injections/mendels_register_yes.json.
+  - COMPILE (2026-12-01, the compile step): the tape goes on with PIMOS's
+    answer, recorded live with this drive.  mdl_compiler compiles
+    PARTS>example1.kl1 ("Compile Succeeded : example1"), unloads the
+    library to SYSTEM>mdllibrary.exe and answers compiled1(example1,
+    [example1,example1,example2,example3],normal); MENDELS shows
+    TEMP>compiler.msg (COMPILE_MSG) and asks `please return` (mdl_check
+    after_KL1compiler/1, REGISTER_STOP, where the manual names nothing);
+    RETURN (OURS: scroll_read/1 takes any line, the least input); the
+    library entry (register.esp set_register_object/6: PARTS>example1.med
+    the held file byte for byte, KNOWN-PLAINTEXT; example1.save and
+    SYSTEM>tree.obj the held ones plus the port p1; tree.key the held
+    file) and reduce_graphic/0, the move one level up (manual.j:242-245):
+    the editor shows example1 as one object, "*: regist end" (COMPILE_STOP).
+    On the way: the 64th process context (standin/context.esp, numbers of
+    dead processes reused, INTERPOLATED) and menus keeping impure items
+    (standin/as_menu.esp impure_items/2, OURS copy of the PRINTED rule).
+    SPECIAL: manual.j:247-250 《オブジェクト多階層の移動》 [1] Top Menu
+    bind (no change-phase question: already bind), [2] utility, [3]
+    special_reduce; [4] asks `back to the level>` (register.esp
+    read_reduce_level/1), a number the manual does not name: the strict
+    stop (SPECIAL_STOP, the owner's decision).  The tape keeps SPECIAL as
+    its `actions`.  Injections: tools/injections/mendels_compile.json.
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -153,6 +175,7 @@ accessor and census-30 seed 40" (tools/injections/mendels_expand_seed40.json),
 "MENDELS's census-30 gaps" (tools/injections/mendels_census30_gaps.json;
 test_menu_delete_item, test_window_activity_and_offsets, test_census30_gaps).
 """
+import json
 import os
 import sys
 import unittest
@@ -337,14 +360,52 @@ REGISTER_ASKS = [
 # compile1(example1,[example1,example2,example3]) (esp_device.esp
 # ck_exit/1: the KL1 side's turn, main.kl1:108-118 call_KL1/2,
 # mdl_compiler:compile_objectcode/3).  The tape ends before that
-# exchange, so no PIMOS answers: every process waits (REGISTER_STOP).
-# set_register_object/6 (the library entry) and reduce_graphic/0 come
-# only after PIMOS's compiled1 (regist_2/2, after_regist/2): not reached
+# exchange, so no PIMOS answered: every process waited.  Since the
+# compile step (2026-12-01) the tape has PIMOS's answer (COMPILE below):
+# mdl_compiler compiles and answers compiled1(...), and MENDELS stops at
+# `*: please return` (mdl_check after_KL1compiler/1's scroll_read/1),
+# with TEMP>compiler.msg shown in the system window (REGISTER_FRAME,
+# docs/simpos/screens/mendels_register.png, moved here from the stop
+# before the compile)
 REGISTER = REDUCE + [('popup', 0), ('popup', 0), ('type', ''), ('popup', 0), ('type', '')]
-REGISTER_STOP = 'waits: no process is ready: <simpos##process> is suspended'
-REGISTER_FRAME = ('3b5517b077887381b527a2eb6d9fa31e1271cb6b09ff0a094beb04badc500acd', 161303)
+REGISTER_STOP = 'waits: mendel##system_io < mendel##mdl_check < mendel##bind_register'
+REGISTER_FRAME = ('903ca0e1c3fcdce557e9754e4edd26cc597e8617d149772bc22d0609d77a21b7', 166318)
 REGISTER_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_register.png')
 REGISTER_ANSWER = 'compile1(example1,[example1,example2,example3])'
+# PIMOS's answer (OBSERVED live, the tape): example1 twice, as
+# register.esp regist_1/2 sent it ([ObjNm|ObjNmL], mdl_comp.kl1:22) and
+# saving_objects/2 kept it (every module loaded)
+COMPILE_ANSWER = 'compiled1(example1,[example1,example1,example2,example3],normal)'
+# `please return` answered RETURN (OURS: the manual names nothing; the
+# held scroll_read/1 is getl/2 of any line): regist_2/2's library entry
+# (set_register_object/6) and reduce_after/2's reduce_graphic/0, the move
+# one level up (manual.j:242-245); the editor shows example1 as one
+# object and "*: regist end"; MENDELS waits in piping/2's read
+# (COMPILE_FRAME, docs/simpos/screens/mendels_compile.png)
+COMPILE = REGISTER + [('type', '')]
+COMPILE_STOP = 'waits: mendel##mendel_window < mendel##piping'
+COMPILE_FRAME = ('a09a6313d73867e5b61f8ebd98f1f4b8245a146a669e852fcc3d5aeaadd13232', 157930)
+COMPILE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_compile.png')
+# what PIMOS wrote to TEMP>compiler.msg (mdl_comp.kl1 wt_message/1: the
+# compiler's and the unloader's messages), read from the PSI's tree
+COMPILE_MSG = ('Compile File : >sys>user>MENDELuser>PARTS>example1.kl1.1\n'
+               '[example1.kl1@0] Compile Module : example1\n=>  :- module example1 .\n'
+               'Compile Succeeded : example1\n\n"mendel:: example1" Updated\n'
+               'Compilation(s) Succeeded\n'
+               'Unload File : >sys>user>MENDELuser>SYSTEM>mdllibrary.exe.1\n'
+               '  mendel::example1 unloaded\n  mendel::example1 unloaded\n'
+               '  mendel::example2 unloaded\n  mendel::example3 unloaded\nUnload Succeeded\n')
+# the next manual step, manual.j:247-251 《オブジェクト多階層の移動》: [1] the
+# Top Menu's bind (already the bind phase: no `change phase?`, the frame
+# unchanged), [2] the graphic editor's utility, [3] special_reduce (the
+# pop-up's second row, register.esp special_reduce/0); [4] "上位へ移動する
+# 階層の数をシステムウィンドウで入力": MENDELS asks `back to the level>`
+# (read_reduce_level/1) and waits; the manual names no number, so the
+# drive stops (SPECIAL_STOP, the owner's decision).  The tape's drive
+SPECIAL = COMPILE + [('top', 'bind'), ('bind', 'utility'), ('popup', 1)]
+SPECIAL_STOP = 'waits: mendel##system_io < mendel##bind_register'
+SPECIAL_FRAME = ('31e7d667cc17321a97a1a2191b85075ee28807e4e4c0e04a092a934185db35bc', 156930)
+SPECIAL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_level.png')
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -387,6 +448,51 @@ SEEDS = {
     4: ('polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main', 8),
     15: ('waits: mendel##mendel_window < mendel##piping', 8),
 }
+
+
+def esp_device_io(path):
+    """the ESP device's (device 50's) string I/O on the tape, from the
+    compile1 answer on: ('<', answer) for the PSI's, ('>', text) for
+    PIMOS's io"""
+    with open(path) as f:
+        tape = json.load(f)
+    out = [(x[0], x[3]) for x in mendels.strings_io(tape) if x[0] in '<>' and x[1] == 50]
+    return out[out.index(('<', REGISTER_ANSWER)):]
+
+
+def pimos_files(m):
+    """{full name: (bytes high byte first, text)} of every file node of
+    the PSI's tree under MENDELuser (PIMOS's writes reach it through the
+    held pimos_file since the FEP store step)"""
+    out, todo = {}, [m.get_slot(K.ClassRef('simpos##directory'), 'root')]
+    while todo:
+        t = K.deref(m.get_slot(todo.pop(), 'entries'))
+        while isinstance(t, K.Cons):
+            node = K.deref(K.deref(t.args[0]).args[1])
+            t = K.deref(t.args[1])
+            if node.cid == 'simpos##directory':
+                todo.append(node)
+                continue
+            name = m.get_slot(node, 'full_name').text
+            c = K.deref(m.get_slot(node, 'contents'))
+            if 'MENDELuser' in name and hasattr(c, 'codes'):
+                out[name] = (b''.join(bytes([x >> 8, x & 255]) for x in c.codes()), c.text)
+    return out
+
+
+def library_items(m):
+    """the ids of the library window's items (parts_window_normal)"""
+    W = K.Var()
+    m.reset()
+    for _ in m.solve_send(K.ClassRef('mendel##mendel_window'), 'get_window_object',
+                          [K.Atom('parts_window_normal'), W, K.ClassRef('mendel##mendel_window')]):
+        break
+    out, t = [], K.deref(m.get_slot(K.deref(W), 'items'))
+    while isinstance(t, K.Cons):
+        it = K.deref(t.args[0])
+        out.append(str(K.deref(it.args[2])))
+        t = K.deref(t.args[1])
+    return out
 
 
 def written(m):
@@ -588,9 +694,10 @@ class Drives(unittest.TestCase):
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), REGISTER_FRAME)
         with open(REGISTER_PNG, 'rb') as f:
             self.assertEqual(windev.png_bytes(fr), f.read())
-        # the ESP device's last answer, which no PIMOS takes up
-        p = D.FB.show(psi.unanswered[-1])
-        self.assertEqual(D.FB.fepm.unjis(p[3]), REGISTER_ANSWER)
+        # the ESP device's answers (packets the PSI sent, the tape's) and
+        # PIMOS's next io to it: compile1 out, compiled1 in
+        self.assertEqual(psi.unanswered, [])
+        self.assertEqual(esp_device_io(D.TAPE), [('<', REGISTER_ANSWER), ('>', COMPILE_ANSWER)])
         # the files written, against the held ones (the archive's)
         import ifs_sweep
         held = {n: ifs_sweep.archive(mendels.ARCHIVE)['mendels/example1.' + n].decode('latin-1')
@@ -610,6 +717,78 @@ class Drives(unittest.TestCase):
         self.assertEqual(held['mdl'].count('ports([]);'), 1)
         self.assertEqual(got[d + 'PARTS>example1.mdl.1'],
                          held['mdl'].replace('ports([]);', 'ports([p1([])]);'))
+
+    def test_compile(self):
+        # the compile step (2026-12-01): PIMOS's compiled1 answered on the
+        # tape; `please return` RETURN (OURS); the library entry and the
+        # move one level up (COMPILE_STOP)
+        sig, given, psi = D.run(COMPILE)
+        self.assertEqual((sig, given), (COMPILE_STOP, 20))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), COMPILE_FRAME)
+        with open(COMPILE_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        self.assertEqual(psi.unanswered, [])
+        import ifs_sweep
+        arch = ifs_sweep.archive(mendels.ARCHIVE)
+        held = lambda n: arch['mendels/' + n].decode('latin-1')
+        got = {name: text.replace('<000a>', '\n') for name, _sz, text in written(psi.m)}
+        d = '>sys>user>MENDELuser>'
+        self.assertEqual(sorted(got), [d + 'PARTS>example1.kl1.1', d + 'PARTS>example1.mdl.1',
+                                       d + 'PARTS>example1.med.1', d + 'PARTS>example1.save.1',
+                                       d + 'SYSTEM>tree.key.1', d + 'SYSTEM>tree.obj.1',
+                                       d + 'TEMP>$current.kl1.1', d + 'TEMP>$current.mdl.1'])
+        # the library entry (set_register_object/6, method_editor
+        # save_library/1, object_lib save/1): the method data and the key
+        # tree the held files byte for byte (KNOWN-PLAINTEXT); the net's
+        # save and the object tree the held ones with the edit's port p1
+        self.assertEqual(got[d + 'PARTS>example1.med.1'], held('example1.med'))
+        self.assertEqual(got[d + 'SYSTEM>tree.key.1'], held('tree.key'))
+        old_save = held('example1.save')
+        self.assertEqual(old_save.count('[],[],[(t1,1'), 1)
+        self.assertEqual(old_save.count(')],[],[[],[]],[]]]'), 1)
+        self.assertEqual(got[d + 'PARTS>example1.save.1'], old_save.replace(
+            '[],[],[(t1,1', '[(p1,1,port,(662,568),4)],[],[(t1,1').replace(
+            ')],[],[[],[]],[]]]', ")],[(p1,1,port,'$non')],[[],[]],[]]]"))
+        old_obj = held('tree.obj')
+        tail = '"Example No. 1",">sys>user>MENDELuser>PARTS>",[],[],[],[]])'
+        self.assertEqual(old_obj.count(tail), 1)
+        self.assertEqual(got[d + 'SYSTEM>tree.obj.1'], old_obj.replace(
+            tail, tail.replace('[],[],[],[]])', '[],[],[(p1,[])],[]])')))
+        # what PIMOS wrote, from the PSI's tree (its files are the PSI's
+        # since the FEP store step): the compiler's messages, and the
+        # library mdllibrary.exe, which is NOT the held one: four modules
+        # (example1 twice) to the held three; example1, compiled here, has
+        # its source path without the real FEP's node prefix `tspsi579::`
+        # that the held file gives all three (example2 and example3, as
+        # loaded from the held library, keep it)
+        files = pimos_files(psi.m)
+        self.assertEqual(files[d + 'TEMP>compiler.msg.1'][1].replace('<000a>', '\n'), COMPILE_MSG)
+        lib = files[d + 'SYSTEM>mdllibrary.exe.1'][0]
+        hlib = arch['mendels/mdllibrary.exe']
+        self.assertEqual((len(lib), len(hlib)), (2146, 1632))
+        self.assertEqual((lib[:6], hlib[:6]), (bytes.fromhex('55020004ffff'), bytes.fromhex('55020003ffff')))
+        node = "#t#s#p#s#i#5#7#9!'!'".encode()
+        self.assertEqual((lib.count(node), hlib.count(node)), (2, 3))
+        # the library menu kept its items through the device loop's
+        # backtracking (as_menu.esp impure_items/2): example1-3
+        self.assertEqual(library_items(psi.m), ['example1', 'example2', 'example3'])
+
+    def test_special_reduce(self):
+        # manual.j:247-251: special_reduce asks the number of levels
+        # (`back to the level>`), which the manual does not name
+        sig, given, psi = D.run(SPECIAL)
+        self.assertEqual((sig, given), (SPECIAL_STOP, 23))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), SPECIAL_FRAME)
+        with open(SPECIAL_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        # the tape keeps this drive, and its end frame is this one
+        with open(D.TAPE) as f:
+            tape = json.load(f)
+        self.assertEqual([tuple(a) for a in tape['actions']], SPECIAL)
+        self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
+                         SPECIAL_FRAME)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
