@@ -158,17 +158,20 @@ class Scan(unittest.TestCase):
 
     def test_unnamed(self):
         c = collections.Counter(r[3] for r in self.s['unnamed'])
-        self.assertEqual(len(self.s['unnamed']), 97)
+        # 97 before the second reading of the unnamed cells (2026-12-02):
+        # blt 91, 93, c1, c3, c4 (8 cells) moved to csp_scan.MACHINE
+        self.assertEqual(len(self.s['unnamed']), 89)
         self.assertEqual(c['pmi 31'], 32)
         self.assertEqual(c['pmi f4'], 15)
 
     def test_machine(self):
         c = collections.Counter(r[3] for r in self.s['machine'])
         self.assertEqual(dict(c), {'blt 72': 42, 'blt 73': 16, 'blt 78': 4, 'blt 79': 5, 'blt 81': 20,
-                                   'blt 82': 3, 'blt 83': 2, 'blt 90': 2, 'blt 94': 6})
+                                   'blt 82': 3, 'blt 83': 2, 'blt 90': 2, 'blt 94': 6, 'blt 91': 1,
+                                   'blt 93': 1, 'blt c1': 2, 'blt c3': 2, 'blt c4': 2})
         where = collections.Counter(r[0] for r in self.s['machine'] if r[3] != 'blt 81')
-        self.assertEqual(dict(where), {'pseudo_memory': 36, 'pseudo_mpc': 21, 'pseudo_pe_process': 22,
-                                       'csp_mpsi_data_converter': 1})
+        self.assertEqual(dict(where), {'pseudo_memory': 42, 'pseudo_mpc': 21, 'pseudo_pe_process': 23,
+                                       'csp_mpsi_data_converter': 1, 'pseudo_csp_pes': 1})
 
     def test_system_sends(self):
         c = collections.Counter('%s:%s' % (r[3], r[4]) for r in self.s['system'])

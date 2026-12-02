@@ -78,7 +78,10 @@ SIMPOS process and memory classes are.
 ## 2. The boundary: every machine-touching cell
 
 `python3 -I psi/csp_scan.py boundary` lists them one per cell (MEASURED:
-100 cells; `test_csp.py Scan.test_machine`). By opcode, with the shape
+108 cells; `test_csp.py Scan.test_machine`). Every cell kl0 has no
+handler for was located by predicate (`csp_scan.py scan`) and read; the
+ones that touch the machine are in `csp_scan.MACHINE`, the other 89 are
+not (§4). By opcode, with the shape
 the cells show (operand bytes A B R) and what they suggest:
 
 | Built-in | Cells | Shape (HELD-SOURCE) | Meaning (INFERENCE) |
@@ -92,6 +95,9 @@ the cells show (operand bytes A B R) and what they suggest:
 | blt 90 | 2 | N, I, ^V | PCB word (named, KNOWN-PLAINTEXT, `kl0_opcodes.tsv`) |
 | blt 94 | 6 | N, I, V | set PCB word (named, INFERENCE, `kl0_opcodes.tsv`) |
 | blt 81 | 20 | ^R | read the console: `csp_read_console_utility read_console/2` @23, `getc/2` @37, `getc/3` @50; `csp_inspector what_do_you_want/2` x11. cil names `read_console/1` (:217/430; binding INFERENCE) |
+| blt 93 | 1 | N, I, ^R, then `integer 1000000` | read an EPCB word of context N, tag and value (`pseudo_pe_process epcb_entry/5` @72, the same trailer as blt 82) |
+| blt 91 | 1 | ^R (`a7 00 00 04` first) | a system value by index 4, then `size_of_area5/2` (`pseudo_csp_pes set_kl1_heap_limit/2` @dd) |
+| blt c4, c1, c3 | 2, 2, 2 | X, area, ^R | an area value of a context: c4 @152/155 (areas c, e) before `memory_manager submit(set_pe_code_area_top)`, c1 @163/166 after it, c3 @54 (area a) after `set_pe_system_area_top` and @22a (3) after `allocate_kl1_network_area` (`pseudo_memory`) |
 
 Where they are (MEASURED, by predicate):
 
@@ -107,12 +113,17 @@ Where they are (MEASURED, by predicate):
   `pseudo_csp_main_program`'s `other_names`) is a buffer in PSI memory,
   not SCSI (HELD-SOURCE cells; the string "FEP Network Read Buffer out of
   bounds." is pool 13/14).
-- `pseudo_pe_process` (22): PCB (90 x2, 94 x6), start code (72/73 x7),
+- `pseudo_pe_process` (23): PCB (90 x2, 94 x6), start code (72/73 x7),
   ACB and EPCB words (`do_get_acb/4`, `do_set_acb/4`, `do_set_epcb/4`, 72/73
-  x6), the reduction limit (82 x2, 83 x1).
-- `csp_mpsi_data_converter convert_flt/2` @4e9 (73 x1): writes a word with
-  tag `flt` at physical address 0 and reads it back as an integer
-  (`blt 20`), a tag conversion through a scratch word (INFERENCE).
+  x6; `epcb_entry/5` 93 x1), the reduction limit (82 x2, 83 x1).
+- `pseudo_memory` also holds the area reads c1/c3/c4 (6) and
+  `pseudo_csp_pes` the blt 91 (1).
+- `csp_mpsi_data_converter convert_flt/2` @4e3-4ec (73 x1): makes a
+  one-element vector (`blt 19` @4e4), takes the address of its element 0
+  (`blt 38 00 01 01` @4e6, unnamed), writes a word with the tag of `flt`
+  there (blt 73 @4e9) and reads the element back (`blt 20` @4eb): a tag
+  conversion through the CSP's own heap, not the PE's machine (INFERENCE;
+  it is counted with the machine cells only because it is blt 73).
 
 The SIMPOS classes the CSP manages the PEs through (`csp_scan.py scan`,
 114 sends whose nearest class reference is one of them; receiver pairing
@@ -131,9 +142,31 @@ mreg/2` (the names `initsar pmp_pes pmp_ncab ... srhtb sridhtb`, already
 used by `ref/pu/u3_goals.py`) and `csp_mm_reg/3`, then `pseudo_mpc
 read/8` and `write/7`, whose local `read/7` @1ab switches on `mm`,
 `epcb`, `pcb`, `acb`, `rf`, `wcs`, ... to the cells above.
-`csp_halt_interrupt register_halt/2` @42f-445 reads register `wcs` (get/4)
-and keys `register_halt/3` @44a on it (already cited in `ref/pu/pu.py`);
-its address 7ff8 is in `read_wcs/4`'s second space (blt 78).
+`csp_halt_interrupt register_halt/2` @42f-445 reads register `wcs` at
+`a7 01 7f f8` (@43c, 7ff8) with get/4, ands it with ff (@441-442) and
+keys `register_halt/3` @44a on it (also cited in `ref/pu/pu.py`); 7ff8 is
+in `read_wcs/4`'s second space (blt 78).
+
+**The other direction, PE to CSP** (HELD-SOURCE cells, the links between
+them INFERENCE):
+
+- `yield_trap_handler` (natures `yield_trap_handler simpos##as_trap_program`)
+  `initiate/2` @17-45 creates a `simpos##trap_process` and activates it;
+  its `loop/1` @71 / `$or$0/2` @7f-a1 `wait/1`s, reads the trap's
+  `cause/5`, `suspend(pmp_scheduler)`s, copies the four-word `pmp_vector`
+  (blt 34 with trailer 3000000 @98) and puts it on `pseudo_multi_psi`'s
+  `pmp_stream`. A PE's yield trap reaches the scheduler so.
+- `pseudo_multi_psi` puts `halt` (@4ca, @4e6) on the CSP's interrupt
+  stream; `pseudo_csp_interrupt_processor process_interrupt/4` @2f switches
+  on `halt`, `status`, `all_pe_idle`, `no_longer_idle`,
+  `illegal_pe_number`; `halt` sends `get_pes/2` and `pes_halt_interrupt/5`,
+  which ends in `register_halt` (above). `pseudo_csp_interrupt_macro
+  expand/7` names the causes the firmware can report: `gc_end`,
+  `gc_mem_short`, `firmware_error`, `halt_inst`, `console_halt`,
+  `read_word`, `display_word`, `get_ascii`, `put_string`, `cstrace_trap`,
+  `spyed_pred_found`, ... (`ptfread --keys`).
+- `simpos##interrupt_process:create/2` and `trap_process:create/2` are
+  SIMPOS classes, not stood in (census `simpos` rows).
 
 ## 3. The boot commands traced
 
@@ -222,8 +255,13 @@ stand-in method, §6; the baseline before it in brackets):
   fail: `mpsi_csp_main_program` @194), blt 63 x2 (`state_pe` @114).
   blt e7 x9 (`csp_pes get_pe/3` @34c, the first cell: a test-and-branch
   like the named e0/e1, INFERENCE; `get_pe/3` is on ipl's path).
-  The static scan finds 97 such cells in all (`Scan.test_unnamed`; some
-  may be data cells read as code).
+  The static scan finds 89 such cells besides the machine set
+  (`Scan.test_unnamed`), each read: pmi 31 x32 (`get_vector_1`, above),
+  pmi f4 x15 (the inspectors' command loops), blt 53 x9 (bitwise
+  complement before `and` in `csp_cstrace_mode_control`), pmi 6d x8, blt
+  f3 x6, blt 7f/bf x2 each (after the "out of bounds" message in
+  `read_receive_buffer/2`, an error report), and single cells; none of
+  them reads or writes a PE (INFERENCE from the cells around each).
 - SIMPOS not stood in, reached (top): `stop_watch:create/2` 28,
   `monogyny_hash_index:create/3` 26, `sound_generator:get/2` 11,
   `logical_packet:create/3` 11, `stream_set:create/2` 10,
@@ -250,9 +288,14 @@ over-approximation, since no boot command has been run end to end:
    `area:get_common_heap_area/3`, `pseudo_csp_pes create/5` at
    `list:put_contents/2`. These are stand-in work (SIMPOS classes), not
    machine work.
-2. **The console dispatcher's pmi 31** (`command/7` @bd): every typed
-   command and every `boot.init` step goes through it. A witness for
-   `get_vector_1` in held code with source would unblock it.
+2. **pmi 31 in the console dispatcher** (`command/7`, 24 cells): it is
+   the first cell after `get r0, clear` (@254) and the other clauses of
+   commands that take an argument (A4 a one-element vector, so
+   `get_vector_1`, INFERENCE), not of `boot`, `impl`, `initialize` or
+   `ipl` (@245-280 have none). It blocks typed `clear ...`, `go ...` and
+   the like, not the `boot.init` route, which `boot/1` @115 runs by local
+   calls through `boot/3` @157. Kappa2's held code uses pmi 31 199 times
+   with source held: a witness is likely there.
 3. **impl and ipl, the loaders:** `stop_watch:create/2` (the load timer,
    `init/1` @ba) first; for ipl, `csp_pes get_pe/3`'s blt e7 (@34c)
    before it; then the UNIX file read (`binary_file`,
@@ -305,14 +348,20 @@ contexts, answering exactly the calls of §2 and nothing else:
 - **Physical memory** for blt 72/73: word 5 (the per-context table: start
   code at +70+100N; PCB-like words read by `read_pcb/4`), word 4a02 (the
   pointer to the microinstruction table), the FEP buffer of
-  `pseudo_memory`, and word 0 as scratch. Each read the CSP makes of a
+  `pseudo_memory`. Each read the CSP makes of a
   word it did not write is a question for the held firmware (`syspsi`,
   `sysinit`) and is to be refused loudly until read from it.
 - **The second space** for blt 78/79: 48 `gevc`, 49 `mcr`, 4a/4b
   `set_mcr`/`reset_mcr`, and WCS 6800..7fff at 30000+A / 40000+A,
   mapped onto `ref/pu`'s special registers (wcs0-2, mcr, the halt word
   7ff8 that `cmp_console` already compares with `register_halt`).
-- **The PCB** (blt 90/94) per context, as kl0 records it today.
+- **The PCB** (blt 90/94) and EPCB (blt 93) per context, as kl0 records
+  the PCB today; the area values c1/c3/c4 and blt 91 answered from the
+  memory-manager stand-in's own allocation.
+- **The PE-to-CSP path**: a trap from the PE model (yield, halt
+  instruction, firmware error) delivered as `trap_process` `cause/5` to
+  `yield_trap_handler`, and `halt` to the interrupt processor, so that
+  `register_halt` reads 7ff8 as `cmp_console` does today.
 - **SIMPOS process and memory services** as stand-ins: `memory_manager
   submit/3` (`set_pe_code_area_top`, `set_pe_system_area_top`,
   `allocate_kl1_network_area`), `context:create_for_pseudo_pe_process/7`,

@@ -54,6 +54,12 @@ MACHINE = {
     ('blt', '90'): 'read a word of a context\'s hardware PCB (named, KNOWN-PLAINTEXT)',
     ('blt', '94'): 'write a word of a context\'s hardware PCB (named, INFERENCE)',
     ('blt', '81'): 'read the console (csp_read_console_utility read_console/2 @23)',
+    ('blt', '93'): 'read an EPCB word of a context, two results (pseudo_pe_process epcb_entry/5 @72, trailer as 82)',
+    ('blt', '91'): 'read a system value by index (pseudo_csp_pes set_kl1_heap_limit/2 @dd, index 4)',
+    ('blt', 'c1'): 'read an area value of a context after memory_manager set_pe_code_area_top '
+                   '(pseudo_memory set_code_area_top/3 @163, areas c and e)',
+    ('blt', 'c3'): 'the same for area a / 3 (set_pe_system_area_top/3 @54, get_kl1_network_area_environment/2 @22a)',
+    ('blt', 'c4'): 'the same, before the submit (set_code_area_top/3 @152, @155)',
 }
 
 # SIMPOS classes through which the CSP manages the pseudo PEs' processes
