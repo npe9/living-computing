@@ -1692,6 +1692,65 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     → 168). What is left is the operand's address rotation (four
     consecutive words against one). No page says what that costs; NOT
     FITTED.
+- **Step 3, 2026-12-02: store-close-to-fetch forwarding (case (3)) BUILT,
+  MEASURED, LANDED SWITCHED OFF.**
+  - Model (StretchCore `storeFetchForwarding`, `fwdPending`; LaLevel `fwd`;
+    StretchStorage `forwardedStore`; StretchLookAhead's `collect`): a level
+    fetching core word `a` (32 and up) whose newest hazard is an E-box store
+    level storing exactly `a`, neither field crossing, still waits for that
+    level, then takes the word the store queued (the clock after its
+    retirement) instead of fetching it, or falls back to a fetch if no such
+    store was made; nothing is loaded while a `fwd` level lacks its operand
+    (p.3-22's "Further LA loading ... delayed"). The forwarding's duration
+    (one clock) is CHOSEN: no page prints one.
+  - Deck `decks/store_fetch_forwarding.strap` (case (3) as printed; two
+    consecutive M+(BU,16,8); the same pair crossing): every value
+    hand-derived and PASS either way. Switch off: CYCLES 220, MEMREADS 18.
+    Switch on (scratch build): CYCLES 221, MEMREADS 16 -- exactly the two
+    predicted forwards (parts 1 and 2), none in part 3. The pins are the
+    switch-off ones; the switch on is the observed injection (FAIL cycles
+    and memory reads only).
+  - Atlas, own build dirs, switch off (the baseline run, PDF 116-169, and
+    PDF 69, 70, 100, 101 on the structure-off tree) against switch on:
+    - FP to-memory pages PDF 69, 70, 100, 101 (640 cells): none moved.
+    - VFL PDF 117, 119, 126, 141 (no forwarding): none moved. PDF 144,
+      146, 153, 168 (forwarding): 85 of the ext / ix_ext cells moved, all
+      FASTER, by 0.00-1.25 clock per instruction (M+ and M+MG up to 1.0,
+      M+1 up to 1.25). Within 1 / within 3 over the 2,710 common cells:
+      1369 / 2130 → 1368 / 2125, median −0.30 both. M+1 ni_ext median
+      −0.83 → −1.06 (within 1 18 → 14 of 47), ix_ext −2.80 → −3.05 (within
+      3 26 → 21); M+ ix_ext −0.44 → −0.56; the rest within 0.01.
+  - WHY OFF. The pages print forwarding and no-forwarding alike on these
+    columns (−0.01 µs median, above); switched on, the model makes the
+    forwarding pages faster than their no-forwarding twins, a difference
+    the pages do not print, and moves M+1 ni_ext's median out of the rule.
+    So the forwarded word reaches the level no sooner on the 7030 than a
+    fetched one would; a duration that would say so is not printed, and
+    fitting it to the atlas is not done here. Behaviour (memory references
+    saved) and timing are therefore left as before; the structure, the
+    deck and the measurement stand.
+  - Suites. `a6s1` on `1d7f3ee9` (structure, switch off): GREEN, "All
+    regression tests passed.", no FAIL lines but the two expected
+    UNREPRODUCED ones (printed twice). `HALTREPORT_ALL` against master
+    5f55b373's `b64` (GREEN, 446 lines): the 446 byte-identical, in order,
+    plus the one new store_fetch_forwarding line (cycles=220 memreads=18).
+    `a6on`, the same tree with `storeFetchForwarding = True` in a scratch
+    copy (and the new deck pinned 221 / 16): RED on two cycle pins only,
+    every data check passing -- "An index write while a pending level is
+    indexed by it" 2998 → 3004 and "An I-box index instruction behind a
+    pending store into its index word" 1487 → 1486. Against `a6s1`, 50
+    `HALTREPORT_ALL` lines move: MEMREADS down in every one (−1 to −358,244
+    for JA BB6B's whole pass; the FP M+ / M+MG / store-rounded /
+    store-root jb_af1c sections, the MCP boot and loader sections, p.18-19,
+    C22-6578 2.11 and 3.7, Figure 14, CONNECT TO MEMORY −10), CYCLES
+    unchanged in most, down in some (FP M+MG F206A −121, C22-6578 3.7
+    −222, F204E −22, F210C −12, BB6B −73,224 / −130,504, store-close-to-
+    fetch −3) and up in three (+6, +19 MCP's own IOD deck, +1 the new
+    deck). Cause: every new path is gated on a `fwd` level, which only
+    the switch sets, and the two trees differ only in that switch; so
+    each moved section has a fetch of a core word an E-box store level
+    ahead of it stores (CHECKED for the new deck and the store-close-to-
+    fetch deck by their text; the others INFERRED from the gating).
 
 **A7. Transmit and branches.**
 - Transmit. DIAGNOSED 2026-11-23 (`atlas_oracle.md` "furthest off"

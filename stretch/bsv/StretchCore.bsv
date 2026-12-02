@@ -626,6 +626,12 @@ module mkStretchCore(StretchCore);
   // register fetch (7-15), which waits for the newest level with no
   // address compared (no LAAR compare exists for it); an I-box store
   // level (its case is (2), the I-box operand, or a held store).
+  // MEASURED SWITCHED ON, 2026-12-02, and LEFT OFF (fidelity_plan.md A6
+  // step 3): the FP to-memory pages do not move, but 85 cells of the VFL
+  // forwarding pages (PDF 144, 146, 153, 168, ext columns) get up to 1.25
+  // clocks faster, which the pages, printing forwarding and no-forwarding
+  // alike, do not show.  The switch on is decks/store_fetch_forwarding's
+  // observed injection (CYCLES 220 -> 221, MEMREADS 18 -> 16).
   Bool storeFetchForwarding = False;
   function Bool fwdPending(Vector#(4, LaLevel) lv);
     Bool r = False;
