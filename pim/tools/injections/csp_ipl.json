@@ -33,7 +33,8 @@
       "old": "    h[3] = bytes(h[1][:h[2]])",
       "new": "    h[3] = bytes(h[1][:h[2]])\n    h[3] = h[3][:300] + bytes([h[3][300] ^ 1]) + h[3][301:]",
       "expect": [
-        "test_ipl_image_equal"
+        "test_ipl_image_equal",
+        "test_ipl_params"
       ]
     },
     {
@@ -86,6 +87,33 @@
         "test_reader_param_terms",
         "test_clear_and_init",
         "test_boot_stops_in_init"
+      ]
+    },
+    {
+      "name": "u3e_ihp_pimm_hp",
+      "file": "ref/pu/u3e_ipl.py",
+      "old": "CSP_PARAMS = [True]           # injection 'ihp_pimm_hp'",
+      "new": "CSP_PARAMS = [False]          # injection 'ihp_pimm_hp'",
+      "expect": [
+        "test_ipl_params"
+      ]
+    },
+    {
+      "name": "u3e_stubs_copied",
+      "file": "ref/pu/u3e_ipl.py",
+      "old": "DROP_STUBS = [True]           # injection 'stubs_copied'",
+      "new": "DROP_STUBS = [False]          # injection 'stubs_copied'",
+      "expect": [
+        "test_ipl_params"
+      ]
+    },
+    {
+      "name": "u3e_bmadr_tag",
+      "file": "ref/pu/u3e_ipl.py",
+      "old": "    return {b + 0x49: (TAG_MOD, h['module']),",
+      "new": "    return {b + 0x49: (TAG_COD, h['module']),",
+      "expect": [
+        "test_ipl_params"
       ]
     }
   ]

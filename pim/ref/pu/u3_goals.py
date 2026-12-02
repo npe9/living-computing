@@ -1199,7 +1199,7 @@ class Prov:
                     if reg.get(key, 'harness') != 'firmware':
                         res.add('%s%02x' % key)
             for a, _v in c['mem_reads']:
-                if mem.get(a, 'harness') not in ('firmware', 'param'):
+                if mem.get(a, 'harness') not in ('firmware', 'param', 'csp'):
                     res.add('cell %x' % a)
             for (f, n), _v in c['reg_writes']:
                 if f in files:
@@ -1231,7 +1231,7 @@ def run_upto(p, upc, stop):
     return len(p.trace) - n0
 
 
-def boot(p, hp, entry=None):
+def boot(p, hp, entry=None, params=None):
     """start's held words, in place of the old INITIAL stand-in (module
     docstring "The boot").  Returns [(what, words)]; raises Unmodelled."""
     p.ir = START_CELL                               # OURS: start's cell
@@ -1266,7 +1266,15 @@ def boot(p, hp, entry=None):
         # the cold start's ECR set-up (200b's call 2038, the writer of
         # cell 10), run where the harness enters: ECR_PINNED
         done.append(('2038 ECR', p.call(0x2038, limit=200)))
-    done.append(('204b heap top', U2.boot_heap_top(p, hp)))
+    if params is not None:
+        # P5b step 4's correction (u3e_ipl.py "The CSP's parameter cells"):
+        # the cells the held console processor's ipl/1 puts (bmadr, ihp,
+        # stadr, with its tags), and start's heap-top routine reads ihp
+        # from them, not from pimm.py's heap pointer
+        p.mem.update(params)
+        done.append(('204b heap top', p.call(U2.HEAP_TOP)))
+    else:
+        done.append(('204b heap top', U2.boot_heap_top(p, hp)))
     # U3d third step: 2053's calls from 2065 on (R1b's 3380, then the sized free lists
     # 3382-3395), 2070 (the black export table) and 208e (the GSET).  Not
     # run: 2063 / 2064 (R19's and R1a's refills: check_pu.seed_lists stands
@@ -1284,6 +1292,10 @@ def boot(p, hp, entry=None):
 
 
 LOAD_PARAMS = True            # injection 'params_off'
+# program -> f() giving {address: (tag, value)}: the IPL's parameter cells
+# as the held CSP puts them (u3e_ipl.py's 'ipl'); a program not here: the
+# U2 / U3 runs' INT heap pointer (U2.boot_heap_top)
+BOOT_PARAMS = {}
 RCNT = [None]                 # rcnt at (10 : 16), OURS when set (boot())
 PARAM_OURS = {}                # (10 : N) -> value, set by a run (u3e_ipl), boot()
 RCNT_SHORT = 0x11             # the old crr: slice and crr_proceed run out of it
@@ -1423,8 +1435,15 @@ def run(verbose=False, entry=None, prog=None):
     del SUSP_PUSHES[:]
     if LOAD_PARAMS:                                 # PIMM.PARAM's cells: sourced (PARAMS)
         prov.mem.update((a, 'param') for a in PARAMS)
+    hp, params = m.hp, None
+    if prog in BOOT_PARAMS:
+        params = BOOT_PARAMS[prog]()
+    if params is not None:                          # the CSP's cells: sourced (u3e_ipl.py)
+        prov.mem.update((a, 'csp') for a in params)
+        hp = params[U2.param_hp()][1]
+    out['pu'] = p
     try:
-        done = boot(p, m.hp, entry)
+        done = boot(p, hp, entry, params)
     except PU.Unmodelled as e:
         out['boot_stop'] = str(e)
         print('STOP boot: %s' % e)
@@ -1458,7 +1477,7 @@ def run(verbose=False, entry=None, prog=None):
         prov.reg[('R', n)] = 'harness'
     for i, w in enumerate(s0['reg']):
         p.an[i] = w                                 # OURS: the first goal's arguments
-    r16_bad = boot_check(p, (m.hp + 15) & ~15) + r16_check(p, 'after the boot')
+    r16_bad = boot_check(p, (hp + 15) & ~15) + r16_check(p, 'after the boot')
     rn = check_pu.Rename()
     for a in s0['mem']:
         rn.f2p[a] = rn.p2f[a] = a
@@ -1611,6 +1630,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
+            if base == 'read_variable':
+                fails = declare_read_single(p, rn, lines, after, mem0, fails)
             j = guard_to_alt(p, m, steps, k, r0) if DECLARE_GUARD_ALT else None
             if j is not None:
                 skip_to = j
@@ -3165,6 +3186,54 @@ def declare_read_indirect(p, m, rn, lines, after, mem0, fails):
             if old and new and old[0] & ~1 == pimm.REF and old[1] == fel \
                     and new == (old[0] | 1, old[1]):
                 print('      declared: element %x re-stamped %s (read_indirect)' % (a, fmt(new)))
+                continue
+        out.append(f)
+    return out
+
+
+# U3e thirteenth step (2026-12-02): read_variable on a list reached with
+# every MRB off (u3e_ipl 349, the merger's one-message list, its cdr
+# {REFo, an unbound variable}; the list from 347's switch_on_non_list,
+# DEREF_REG_PLAIN).  The firmware's refo row (pu.DEREF_RUN) leaves x the
+# element as stored, {REFo, cell}; pimm.py's taken marks it {REFx, cell}
+# (its sp_single is set by wait_vector only, not by a list's switch).
+# PDSS read_car marks the car only when the pointer's MRB is on
+# (HELD-SOURCE, as pimm.py's taken docstring cites): the firmware's
+# reading.  Declared (OURS, a projection; the pimm.py gap is an open
+# item): 'reg x' differing in the MRB alone, the firmware's MRB off and
+# its word the element cell's as stored ('read_single', injection
+# 'read_single_off').  And the structure pointer past the last element:
+# R02 = the old R02 + 1 where pimm.py's sp = the cell paired with the old
+# R02, + 1 (the cell after a structure is not paired; 'sp_step', the
+# same injection).
+DECLARE_READ_SINGLE = True
+
+
+def declare_read_single(p, rn, lines, after, mem0, fails):
+    if not DECLARE_READ_SINGLE:
+        return fails
+    r02_0 = after.get('r02_0')
+    el = mem0.get(r02_0[1]) if r02_0 and not PU.is_stale(r02_0) else None
+    out = []
+    for f in fails:
+        w = f.split()
+        if f.startswith('reg ') and ': firmware ' in f and 'pimm.py no write' not in f:
+            i = int(w[1].rstrip(':'))
+            fv = p.an.get(i)
+            pv = [ln.split()[2] for ln in lines if ln.startswith('R %d ' % i)]
+            pv = (int(pv[0][:2], 16), int(pv[0][2:], 16)) if pv else None
+            if fv and pv and el and fv == tuple(el) and not fv[0] & 1 and pv[0] == fv[0] | 1 \
+                    and fv[0] in check_pu.POINTER_TAGS and rn.f2p.get(fv[1]) == pv[1]:
+                print('      declared: A%d := %s, the element as stored (pimm.py %s, MRB on;'
+                      ' read_single)' % (i, fmt(fv), fmt(pv)))
+                continue
+        if f.startswith('sp: firmware R02 ') and r02_0 and not PU.is_stale(r02_0):
+            r02 = p.r.get(SU.R_SP)
+            psp = after.get('sp')
+            if r02 and r02 == (r02_0[0], r02_0[1] + 1) and psp is not None \
+                    and rn.f2p.get(r02_0[1]) is not None and rn.f2p[r02_0[1]] + 1 == psp:
+                print('      declared: R02 %s, one past the cell paired with pimm.py\'s %x'
+                      ' (sp_step)' % (fmt(r02), psp - 1))
                 continue
         out.append(f)
     return out
