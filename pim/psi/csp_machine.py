@@ -20,8 +20,13 @@ boot command reaches, and refuses loudly everything else:
              simpos##unix_file by library get_class_object/3, open/4,
              read/3 in 1024-byte pieces, close/1), served read-only from
              the held archive: FILES.
-  SIMPOS     binary_file open/5 (the loader's first try, @59d-5c7): only
-             the UNIX-path case, which fails (below).
+  SIMPOS     binary_file open/5 (the loader's first try, @59d-5c7): the
+             UNIX-path case fails (below); P5b step 4 (ipl): a SIMPOS path
+             opens a file of SIMPOS_FILES placed in the mounted tree
+             (place()), then size/2, new_buffer/3, read/1, get_data/2.
+  blt c1/c4  (step 4) area_top_pointer / area_size_limit of a context
+             (PseudoPSI.area_register), set by the memory_manager
+             request set_pe_code_area_top (submit/3, OURS model).
 
 Backend-agnostic (the brief of step 3): the PE memory is any object with
 read(ctx, addr) -> (tag, value) or None, and write(ctx, addr, tag,
@@ -52,6 +57,43 @@ FILES = {
     '/usr/psi/pimos/kl1/pimm.MEkbn': ('psdpim.tar.Z', 'psdpim/PMPSI.DIR/pimm.MEkbn'),
 }
 
+# P5b step 4 (ipl): the SIMPOS files the micro loader opens by binary_file
+# open/5, absolute path -> (archive under docs/nonlocal, member).
+# HELD-SOURCE for the names: psdpim/SYSTEM.DIR/boot.init's ipl line,
+# `ipl(on, "pimos:pimm_ipl.kbn", "pimos:pimm_ipl.sym")`; the logical name
+# pimos is >sys>csp>PIMOS.DIR (HELD: psdpim/INSTALL.DIR/login.com's
+# define).  The bytes are the only pimm_ipl.kbn/.sym held (pimosobj.tar.Z
+# object/, the same file asm/kbn.py reads).  INFERENCE: the placement in
+# PIMOS.DIR (no held INSTALL line copies PIMOS's objects; boot.init and
+# login.com together put them there).  place(m) adds them to the mounted
+# tree (psi/simpos_fs.py leaves PIMOS.DIR empty).
+SIMPOS_FILES = {
+    '>sys>csp>PIMOS.DIR>pimm_ipl.kbn': ('pimosobj.tar.Z', 'object/pimm_ipl.kbn'),
+    '>sys>csp>PIMOS.DIR>pimm_ipl.sym': ('pimosobj.tar.Z', 'object/pimm_ipl.sym'),
+}
+
+
+def place(m, psi=None):
+    """Add SIMPOS_FILES to the tree simpos_fs.mount made on M, as
+    binary_file instances of version 1 (as mount makes its files; OURS)."""
+    psi = psi or m.csp
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    for path, hit in sorted(psi.simpos_files.items()):
+        dpath, base = path.rsplit('>', 1)
+        d = m.fs_lookup(root, dpath, 0)
+        if d is None:
+            raise K.Refusal('files', 'place: no directory %s' % dpath)
+        import held
+        size = len(hit) if isinstance(hit, bytes) else held._cached(hit[0]).getmember(hit[1]).size
+        f = K.make_instance(m, 'simpos##binary_file')
+        m.set_slot(f, 'name', K.Str(base))
+        m.set_slot(f, 'version', 1)
+        m.set_slot(f, 'size', size)
+        m.set_slot(f, 'full_name', K.Str('%s.%d' % (path, 1)))
+        m.set_slot(f, 'directory', d)
+        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(base), f]), m.get_slot(d, 'entries')))
+
+
 LABELS = {
     ('simpos##str_machine_id', 'class', 'me_psi', 1):
         'INTERPOLATED (selector HELD, csp_micro_loader $or$4/4 @5cd-5d0, the guard of the UNIX branch; '
@@ -68,8 +110,10 @@ LABELS = {
     ('simpos##binary_file', 'class', 'open', 5):
         'INFERENCE (selector and order HELD, $or$4/4 @5a3-5aa: :open(Class, File, Path, input, immediate)); '
         'a UNIX absolute path ("/...") fails, so the loader takes its UNIX branch: boot.init names impl\'s '
-        'file by a UNIX path and ipl\'s by SIMPOS logical names ("pimos:pimm_ipl.kbn"); any other path '
-        'refuses (SIMPOS files are step 4)',
+        'file by a UNIX path and ipl\'s by SIMPOS logical names ("pimos:pimm_ipl.kbn").  P5b step 4: a '
+        'SIMPOS path is resolved in the mounted tree through the process\'s world (kl0 fs_lookup, as '
+        'directory retrieve/3), and opens only a file whose bytes SIMPOS_FILES holds; File is the tree\'s '
+        'binary_file itself (OURS); anything else refuses',
     ('simpos##standard_io_buffer', 'instance', 'putf', 3):
         'INTERPOLATED (selector and order HELD, csp_standard_io putf/3 @5f-6a; the directives \\s and \\q '
         'from pimmcsp\'s held format strings; text kept, OURS)',
@@ -79,9 +123,33 @@ LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putc', 2): 'INTERPOLATED (selector HELD, putc/2 @e2-ea; body OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getb', 3):
         'INTERPOLATED (selector and order HELD, flash/1 @8d-97; emptying the buffer and failing when empty OURS)',
+    ('simpos##binary_file', 'instance', 'size', 2):
+        'INTERPOLATED (selector and order HELD, $or$4/4 @5b5-5b8: :size(File, Size); Size in bytes OURS, '
+        'since the loader asks new_buffer(Size, 8) and reads the whole file)',
+    ('simpos##binary_file', 'instance', 'new_buffer', 3):
+        'INTERPOLATED (selector and order HELD, @5b9-5bd: :new_buffer(File, Size, 8); only width 8 is '
+        'witnessed; body OURS)',
+    ('simpos##binary_file', 'instance', 'read', 1):
+        'INTERPOLATED (selector HELD, @5be-5c0; the file\'s first Size bytes into the buffer, body OURS)',
+    ('simpos##binary_file', 'instance', 'get_data', 2):
+        'INTERPOLATED (selector and order HELD, @5c1-5c4: :get_data(File, Data); Data a new 8-bit string, '
+        'the kind the UNIX branch\'s read_unixfile/2 gives; body OURS)',
+    ('simpos##memory_manager', 'class', 'submit', 3):
+        'INTERPOLATED (selector and order HELD, pseudo_memory set_code_area_top/3 @15b-160: '
+        ':submit(Class, set_pe_code_area_top, {N, A}); SIMPOS\'s memory manager is not held.  Body OURS: '
+        'the top pointer of areas 12 and 14 of context N := A, exactly what set_code_area_top/3 reads back '
+        'with blt c1 and checks at @163-16e (INFERENCE from that check); any other request refuses)',
     ('csp_impl##console', 'instance', 'input_data', 2):
         'OURS (the CSP/main pmacs_window_process is not run; its input is recorded)',
 }
+
+
+# The size limit of every area of a pseudo PE's context, in 1024-word
+# pages (blt c4, area_size_limit).  OURS: 16 M words, a PE's local memory
+# (M92 p. 426, the figure ref/pu/u3e_ipl.py's VECTOR_LIMIT cites); no held
+# word gives the pseudo PE's.  Discriminated only as 'larger than the
+# pages the loader asks for' (set_code_area_top/3's blt 66).
+AREA_LIMIT = 0x4000
 
 
 class DictBackend:
@@ -113,6 +181,10 @@ class PseudoPSI:
         self.console = []         # the CSP's console text, flash by flash (OURS)
         self.contexts = {}        # PE number -> hardware context number (OURS)
         self.completed = []       # the boot commands' completed/3 reports (OURS)
+        self.simpos_files = dict(SIMPOS_FILES)   # SIMPOS path -> held bytes (P5b step 4)
+        self.binaries = {}        # id(binary_file) -> [file, bytes, buffer size, bytes read]
+        self.areas = {}           # (context, area) -> {'top': .., 'limit': ..} (step 4, OURS)
+        self.requests = []        # memory_manager requests, in order (step 4)
 
     # pseudo PE contexts
     def new_context(self, pe):
@@ -141,6 +213,21 @@ class PseudoPSI:
         self.writes.append((ctx, addr, tag, value))
         self.pe.write(ctx, addr, tag, value)
 
+    # blt c1 / c4 (P5b step 4): the area registers of a context
+    def area_register(self, ctx, area, which):
+        """WHICH ('top' or 'limit') of area AREA of context CTX.  The
+        limit of an area never set is AREA_LIMIT (OURS); a top never set
+        refuses."""
+        r = self.areas.get((ctx, area), {})
+        if which == 'limit':
+            return r.get('limit', AREA_LIMIT)
+        if 'top' not in r:
+            raise K.Refusal('machine', 'blt c1: the top pointer of area %d of context %d was never set' % (area, ctx))
+        return r['top']
+
+    def set_area_top(self, ctx, area, top):
+        self.areas.setdefault((ctx, area), {})['top'] = top
+
     # blt 72 / 73
     def read_physical(self, addr):
         w = self.physical.get(addr)
@@ -160,6 +247,19 @@ class PseudoPSI:
         hit = self.files.get(path)
         if hit is None:
             raise K.Refusal('files', 'unix_file open: %s is not a held file (psi/csp_machine.py FILES)' % path)
+        import held
+        self.opened.append(path)
+        if isinstance(hit, bytes):
+            return hit
+        return held._cached(hit[0]).extractfile(hit[1]).read()
+
+    def simpos_file_bytes(self, path):
+        """The bytes of the SIMPOS file PATH (absolute, no version), from
+        the held archive SIMPOS_FILES names."""
+        hit = self.simpos_files.get(path)
+        if hit is None:
+            raise K.Refusal('files', 'binary_file open/5: %s has no held bytes (psi/csp_machine.py '
+                            'SIMPOS_FILES)' % path)
         import held
         self.opened.append(path)
         if isinstance(hit, bytes):
@@ -225,10 +325,77 @@ def unix_close(m):
 
 
 def binary_open5(m):
+    # :open(Class, File, Path, input, immediate) (csp_micro_loader $or$4/4
+    # @5a3-5aa, HELD order).  A UNIX path fails (the loader's UNIX branch
+    # follows); a SIMPOS path (P5b step 4, ipl: boot.init's
+    # "pimos:pimm_ipl.kbn") is resolved through the mounted tree and the
+    # process's world (kl0 fs_lookup, as directory retrieve/3 does), and
+    # opens only a file whose bytes the model holds (PseudoPSI.simpos_files)
     path = K.deref(m.x[1])
     if isinstance(path, K.Str) and path.text.startswith('/'):
         return m.fail()
-    raise K.Refusal('simpos', 'send simpos##binary_file:open/5 (not in the stand-in) on %r' % (path,))
+    csp = _csp(m)
+    if not isinstance(path, K.Str):
+        raise K.Refusal('simpos', 'binary_file open/5 on %r' % (path,))
+    mode, share = K.deref(m.x[2]), K.deref(m.x[3])
+    if (mode, share) != (K.Atom('input'), K.Atom('immediate')):
+        raise K.Refusal('simpos', 'binary_file open/5 with %r, %r: only input, immediate is witnessed'
+                        % (mode, share))
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    node = m.fs_lookup(root, path.text, 0) if isinstance(root, K.Instance) else None
+    if node is None or node.cid != 'simpos##binary_file':
+        raise K.Refusal('simpos', 'binary_file open/5: %s is not in the mounted tree' % path.text)
+    full = K.deref(m.get_slot(node, 'full_name')).text.rsplit('.', 1)[0]
+    data = csp.simpos_file_bytes(full)
+    csp.binaries[id(node)] = [node, data, None, None]
+    m.set_slot(node, 'opened', K.Vec([mode, share]))
+    return m.proceed() if m.unify(m.x[0], node) else m.fail()
+
+
+def _binary(m, i, what):
+    f = K.deref(m.x[i])
+    h = _csp(m).binaries.get(id(f))
+    if h is None or h[0] is not f:
+        raise K.Refusal('simpos', 'binary_file %s: %r was not opened by open/5' % (what, f))
+    return h
+
+
+def binary_size2(m):
+    # :size(File, Size) (@5b5-5b8).  OURS: Size in bytes (the loader then
+    # asks new_buffer(Size, 8), 8-bit elements, and reads the whole file)
+    h = _binary(m, 1, 'size/2')
+    return m.proceed() if m.unify(m.x[0], len(h[1])) else m.fail()
+
+
+def binary_new_buffer3(m):
+    # :new_buffer(File, Size, 8) (@5b9-5bd).  OURS: a buffer of Size
+    # elements of 8 bits; only that width is witnessed
+    h = _binary(m, 2, 'new_buffer/3')
+    n, w = K.deref(m.x[0]), K.deref(m.x[1])
+    if w != 8 or not isinstance(n, int) or n < 0:
+        raise K.Refusal('simpos', 'binary_file new_buffer/3 with %r, %r: only (Size, 8) is witnessed' % (n, w))
+    h[2] = n
+    return m.proceed()
+
+
+def binary_read1(m):
+    # :read(File) (@5be-5c0).  OURS: the file's first Size bytes into the buffer
+    h = _binary(m, 0, 'read/1')
+    if h[2] is None:
+        raise K.Refusal('simpos', 'binary_file read/1 before new_buffer/3')
+    h[3] = bytes(h[1][:h[2]])
+    return m.proceed()
+
+
+def binary_get_data2(m):
+    # :get_data(File, Data) (@5c1-5c4).  OURS: Data a new 8-bit string of
+    # the bytes read (the UNIX branch's read_unixfile/2 gives the same kind)
+    h = _binary(m, 1, 'get_data/2')
+    if h[3] is None:
+        raise K.Refusal('simpos', 'binary_file get_data/2 before read/1')
+    s = K.Str('', 8)
+    s.set_codes(list(h[3]))
+    return m.proceed() if m.unify(m.x[0], s) else m.fail()
 
 
 # -- the CSP's console text (OURS) ------------------------------------------
@@ -368,6 +535,27 @@ def buffer_getb3(m):
     return m.proceed() if m.unify(m.x[1], len(codes)) else m.fail()
 
 
+def memory_manager_submit3(m):
+    # :submit(Class, Request, Args) (pimmcsp##pseudo_memory
+    # set_code_area_top/3 @15b-160: submit(set_pe_code_area_top, {N, A}),
+    # N the context, A the new top masked by 3ffffff).  SIMPOS's memory
+    # manager is not held.  OURS: set_pe_code_area_top sets the top pointer
+    # of areas 12 and 14 of context N to A, the state set_code_area_top/3
+    # reads back and checks at once (blt c1 @163-16e: both tops == A);
+    # every other request refuses
+    csp = _csp(m)
+    req, args = K.deref(m.x[0]), K.resolve(m.x[1])
+    if req == K.Atom('set_pe_code_area_top') and isinstance(args, K.Vec) and len(args.args) == 2 \
+            and all(isinstance(a, int) for a in args.args):
+        ctx, top = args.args
+        csp.requests.append(('set_pe_code_area_top', ctx, top))
+        for area in (12, 14):
+            csp.set_area_top(ctx, area, top)
+        return m.proceed()
+    raise K.Refusal('simpos', 'memory_manager submit/3 %r %r: only set_pe_code_area_top {N, A} is modelled'
+                    % (req, args))
+
+
 CONSOLE = 'csp_impl##console'     # OURS: the CSP/main window's stand-in
 
 
@@ -415,6 +603,11 @@ MODELS = {
     ('simpos##unix_file', 'instance', 'read', 3): unix_read,
     ('simpos##unix_file', 'instance', 'close', 1): unix_close,
     ('simpos##binary_file', 'class', 'open', 5): binary_open5,
+    ('simpos##memory_manager', 'class', 'submit', 3): memory_manager_submit3,
+    ('simpos##binary_file', 'instance', 'size', 2): binary_size2,
+    ('simpos##binary_file', 'instance', 'new_buffer', 3): binary_new_buffer3,
+    ('simpos##binary_file', 'instance', 'read', 1): binary_read1,
+    ('simpos##binary_file', 'instance', 'get_data', 2): binary_get_data2,
 }
 
 

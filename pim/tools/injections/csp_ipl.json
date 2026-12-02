@@ -1,0 +1,92 @@
+{
+  "tests": [
+    "psi/test_csp_ipl.py"
+  ],
+  "injections": [
+    {
+      "name": "submit_area12_only",
+      "file": "psi/csp_machine.py",
+      "old": "        for area in (12, 14):\n            csp.set_area_top(ctx, area, top)",
+      "new": "        for area in (12,):\n            csp.set_area_top(ctx, area, top)",
+      "expect": [
+        "test_impl_then_ipl",
+        "test_ipl_image_equal",
+        "test_ipl_params",
+        "test_ipl_pins"
+      ]
+    },
+    {
+      "name": "area_limit_small",
+      "file": "psi/csp_machine.py",
+      "old": "AREA_LIMIT = 0x4000",
+      "new": "AREA_LIMIT = 0x12",
+      "expect": [
+        "test_impl_then_ipl",
+        "test_ipl_image_equal",
+        "test_ipl_params",
+        "test_ipl_pins"
+      ]
+    },
+    {
+      "name": "get_data_byte_flipped",
+      "file": "psi/csp_machine.py",
+      "old": "    h[3] = bytes(h[1][:h[2]])",
+      "new": "    h[3] = bytes(h[1][:h[2]])\n    h[3] = h[3][:300] + bytes([h[3][300] ^ 1]) + h[3][301:]",
+      "expect": [
+        "test_ipl_image_equal"
+      ]
+    },
+    {
+      "name": "oracle_header_start_off",
+      "file": "psi/csp_ipl.py",
+      "old": "              STADR: (TAG_COD, hdr['start']), BMADR: (TAG_MOD, hdr['module'])}",
+      "new": "              STADR: (TAG_COD, hdr['start'] + 1), BMADR: (TAG_MOD, hdr['module'])}",
+      "expect": [
+        "test_ipl_params"
+      ]
+    },
+    {
+      "name": "ipl_placed_elsewhere",
+      "file": "psi/csp_machine.py",
+      "old": "    '>sys>csp>PIMOS.DIR>pimm_ipl.kbn': ('pimosobj.tar.Z', 'object/pimm_ipl.kbn'),",
+      "new": "    '>sys>csp>MPSI.DIR>pimm_ipl.kbn': ('pimosobj.tar.Z', 'object/pimm_ipl.kbn'),",
+      "expect": [
+        "test_impl_then_ipl",
+        "test_ipl_image_equal",
+        "test_ipl_params",
+        "test_ipl_pins",
+        "test_unknown_simpos_file_refuses"
+      ]
+    },
+    {
+      "name": "radix_as_decimal",
+      "file": "psi/esp_reader.py",
+      "old": "    return sign * int(d, base)",
+      "new": "    return sign * int(d, 10)",
+      "tests": [
+        "psi/test_csp_ipl.py::test_reader_param_terms",
+        "psi/test_csp_impl.py::test_clear_and_init,test_boot_stops_in_init"
+      ],
+      "expect": [
+        "test_reader_param_terms",
+        "test_clear_and_init",
+        "test_boot_stops_in_init"
+      ]
+    },
+    {
+      "name": "colon_infix_off",
+      "file": "psi/esp_reader.py",
+      "old": "INFIX_PRE = {':': (100, 'xfx')}",
+      "new": "INFIX_PRE = {}",
+      "tests": [
+        "psi/test_csp_ipl.py::test_reader_param_terms",
+        "psi/test_csp_impl.py::test_clear_and_init,test_boot_stops_in_init"
+      ],
+      "expect": [
+        "test_reader_param_terms",
+        "test_clear_and_init",
+        "test_boot_stops_in_init"
+      ]
+    }
+  ]
+}

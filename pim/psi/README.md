@@ -48,6 +48,8 @@ From `pim/`:
     python3 -I psi/csp_scan.py census|scan|boundary   # P5b: the held CSP (pimmcsp) census ranked, its machine cells
     python3 -I psi/csp_impl.py [--steps]          # P5b step 3: the held CSP's impl loads pimm.MEkbn (~17 s)
     python3 -I psi/test_csp_impl.py               # its oracle against the file, word for word (~20 s)
+    python3 -I psi/csp_ipl.py [--impl]            # P5b step 4: the held CSP's ipl loads pimm_ipl.kbn, puts ihp/stadr/bmadr (~3 s)
+    python3 -I psi/test_csp_ipl.py                # its oracle against ref/pu/u3e_ipl.py's loader and the kbn header (~25 s)
     python3 -I psi/kl0.py call paragraph##paragraph_version get_version/2 _
     python3 -I psi/test_espc.py                   # the compiler's tests (~8 s)
     python3 -I psi/test_boot_route.py             # step 3o, the debugger's listener (~10 s)

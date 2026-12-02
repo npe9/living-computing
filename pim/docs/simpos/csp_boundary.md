@@ -537,3 +537,112 @@ reuses the buffer, so the window stand-in now keeps a copy of what is put
 
 The census moved with this step. The new totals are in `test_csp.py` and
 `test_espc.py`, explained row by row there.
+
+## 9. Step 4: ipl runs (2026-12-02)
+
+`python3 -I psi/csp_ipl.py` runs the held boot command
+`csp_boot_command ipl/1` on the same build as impl (§8). The slots
+`ipl_file` and `sym_file` are set to boot.init's `pimos:pimm_ipl.kbn` and
+`pimos:pimm_ipl.sym` through the held `commands/2` clauses @48d-49c (OURS
+wiring, as for `impl_file1`). ipl succeeds in 1,843,397 kl0 steps (about
+3 s). The same 18,303 writes come out when impl/1 runs first on the same
+machine.
+
+**What runs as held code.** `ipl/1` @95-c7 and everything it sends:
+- `pes:parameter(boot, N)`, `get_pe/3`;
+- the PE's `load_kl1/2` @5f: `open_file/5`, then `$or$4/4`'s SIMPOS
+  branch @59d-5c7 (`binary_file` `open/5`, `size/2`, `new_buffer/3`,
+  `read/1`, `get_data/2`, `close/1`);
+- `load_kl1/5` @1df: the header's load address, size, start and module
+  address; `pseudo_mpc get_code_area/3` -> `pseudo_memory
+  set_code_area_top/3` @141-172; `put(ihp, ..)` @210; `put(stadr, ..)`
+  @222; `load_5byte_mem/6` (one blt 83 per word); `$or$5/5`'s
+  `put(bmadr, ..)` @609;
+- `pes:parameter(symbol, _, File)`, `io:bang/1`, `completed(on, ipl)`.
+
+The console shows `Loading File : pimos:pimm_ipl.kbn from  E0000000
+(477C words)` and `KL1 Program was loaded`.
+
+**The oracle** (`csp_ipl.oracle`). It compares both ways, and the last
+write to each address counts.
+
+| Cells | CSP (blt 83) | u3e_ipl.py's loader | File header (asm/kbn.py) |
+|---|---|---|---|
+| image e0000000-e000477b | 18,300 words | the same 18,300: **EQUAL** | - |
+| bmadr a0000049 | {27 MOD, e0001e25} | not placed | module e0001e25 |
+| ihp a000004a | {06 REF, e000477c} | {00 INT, e000c7cc} | load + size e000477c |
+| stadr a000004b | {26 COD, e0001e81} | not placed | start e0001e81 |
+| e000477c-e00081f9 | - | 903 cells (pimm.py's stubs, the bench goal) | - |
+
+- **The first differing word is ihp.** u3e's value is OURS: `u3_goals.boot`
+  writes pimm.py's own heap pointer after its traced run (u3_goals.py,
+  "start's heap-top routine"). The CSP's authority is the end of the
+  image, tagged REF.
+- **stadr and bmadr** are "NOT loaded" by u3_goals (its '(10 : N)' note).
+  The CSP puts them, with the values the header gives.
+- **The tags** 06, 26 and 27 are the loader's own constants (@20e, @220,
+  @607: `(Tag : Value)` terms for `put/3`).
+- **The cells** sit at (10 : 73), (10 : 74) and (10 : 75), as
+  `csp_system_address_table` names them (u3_goals.py's PARAM note).
+
+Correcting u3e's harness belongs to ref/pu and is left to it: ihp, stadr,
+bmadr, and the stubs it places where the CSP's heap starts. Step 5 meets
+this.
+
+**The .sym is not read by ipl.** `ipl/1` @b7-be hands `sym_file` to
+`pes:parameter(symbol, _, File)`, which keeps it in `csp_parameters`'
+slot `symbol` (pinned). Only the .kbn is opened.
+
+**Added for step 4** (each labelled in its file):
+- **`csp_machine.SIMPOS_FILES` and `place()`.** They put `pimm_ipl.kbn` and
+  `.sym` (pimosobj.tar.Z `object/`) in `>sys>csp>PIMOS.DIR`. The placement
+  is INFERENCE: login.com defines `pimos` as that directory and boot.init
+  names the files there, but no held INSTALL line copies them.
+- **`binary_file`.** `open/5` now also takes a SIMPOS path, resolved through
+  the world by kl0's `fs_lookup`. `size/2`, `new_buffer/3`, `read/1` and
+  `get_data/2` are new. All are INTERPOLATED; the selectors and argument
+  orders are HELD (@5a3-5c7).
+- **`memory_manager submit/3`.** INTERPOLATED. Only `set_pe_code_area_top
+  {N, A}` is modelled: it sets the top of areas 12 and 14 of context N to
+  A, which `set_code_area_top/3` reads back with blt c1 and checks.
+- **`PseudoPSI.area_register` and `AREA_LIMIT`.** The limit is 0x4000 pages
+  (OURS: 16 M words, M92 p. 426).
+
+**kl0.py and shared changes** (merge hazards):
+
+| Change | What | Evidence |
+|---|---|---|
+| blt c1 `area_top_pointer`, c4 `area_size_limit` | New rows and handlers, answered only by the model | Held mnemonics ARTOPPT, ARSZLMT (asm/pu_sysinit.py, whose pin moved from 169/135 to 171/137); cil `cil_kl0.esp`:93-94 |
+| `esp_reader` radix integers | `R'Digits` is one integer token | PRINTED: ESP manual, ESPtex program-e.tex:250-251 (`16'FF10`) |
+| `esp_reader` infix `:` | xfx 100, read only where a `:` follows an operand. That was a syntax error before, so nothing read before changes | PRINTED: program-e.tex:7848 |
+
+**init and boot/1.**
+- With the reader changes, init reads PIMM.PARAM and goes on to
+  `pseudo_csp_pes set_kl1_heap_limit/2` @d5.
+- It stops there at blt 91 @dd: SYSREG (the held mnemonic; cil
+  `system_register/2`), register 4 of the CSP's own PSI-III. No held
+  source gives its value.
+- The heap limit it feeds is written through `pseudo_memory
+  write_kl1_heap_limit/3` -> `pseudo_pe_process get_pe_process/4`. Those
+  are the pseudo PE processes, which are not run.
+- init writes 9 words. boot/1 runs clear and stops at the same place.
+  Both are pinned in `test_csp_impl.py`.
+
+Tests: `psi/test_csp_ipl.py` (in run_tests.sh). Injections:
+`tools/injections/csp_ipl.json`; the results are in the test's header.
+
+**Next blockers toward start (step 5), ranked:**
+1. blt 91 SYSREG 4 needs a model value, labelled. Then
+   `size_of_area5/2` and `write_kl1_heap_limit/3`, which need the pseudo
+   PE processes.
+2. The pseudo PE processes: `initiate_pseudo_multi_psi/1` ->
+   `pseudo_multi_psi create/8`. They need SIMPOS `context`, `process
+   create_core/4`, `memory_manager submit/3` for the system area (with
+   blt c3 ARSIZE), `pmp_scheduler` and the SCSI handler. Running them
+   retires the OURS `pe_number_table`, and init's remaining PARAM `put/3`s
+   follow.
+3. `csp_pe_state create/3` (state_pes create_pes_y/6, not traced).
+4. `start(pimos, "20c")`. `pseudo_pe_process start_code/2` reads
+   physical word 5 (blt 72), which no held firmware image in the model
+   gives yet. ref/pu must also take the CSP-built state (ihp at the
+   image's end, stadr, bmadr) in place of its harness values.

@@ -24,8 +24,10 @@ Pinned (OBSERVED 2026-12-02):
   - boot/1 runs clear, then stops in init the same way (so impl is
     entered at impl/1, the highest point that runs);
   - the boot command clear succeeds (pseudo_csp_pes clear/2 is empty) and
-    init (initialize/1) writes 8 words, then stops in the reader of
-    sys:PIMM.PARAM at its radix integers `16'15C00` (step 4's first stop);
+    init (initialize/1) writes 9 words, reads sys:PIMM.PARAM (radix
+    integers and the infix `:` since P5b step 4; it stopped at `16'15C00`
+    before) and stops at blt 91 (SYSREG, system_register/2) in
+    pseudo_csp_pes set_kl1_heap_limit/2 @dd;
   - without a model attached, the machine built-ins refuse as before.
 
 Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
@@ -105,8 +107,10 @@ class TestImpl(unittest.TestCase):
         I.send(m, main, 'clear', [K.Atom('on')])
         with self.assertRaises(I.Stopped) as e:
             I.send(m, main, 'initialize', [])
-        self.assertIn("reader: cannot read \"'15C00))", e.exception.outcome)
-        self.assertEqual(len(psi.writes), 8)
+        # P5b step 4: the reader takes radix integers and the infix `:`
+        # now; init stops at blt 91 (SYSREG) in set_kl1_heap_limit/2
+        self.assertIn('blt 91 (pimmcsp##pseudo_csp_pes @dd)', e.exception.outcome)
+        self.assertEqual(len(psi.writes), 9)
         self.assertIn(' Reading Parameter File : sys:PIMM.PARAM \n', ''.join(psi.console))
 
 
@@ -117,8 +121,8 @@ class TestImpl(unittest.TestCase):
         main = I.build(m)
         with self.assertRaises(I.Stopped) as e:
             I.send(m, main, 'boot', [])
-        self.assertIn("reader: cannot read \"'15C00))", e.exception.outcome)
-        self.assertEqual(len(psi.writes), 8)
+        self.assertIn('blt 91 (pimmcsp##pseudo_csp_pes @dd)', e.exception.outcome)
+        self.assertEqual(len(psi.writes), 9)
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('clear'))])
         text = ''.join(psi.console)
         for s in ('$boot\n', '$clear\n', '$initialize\n'):
