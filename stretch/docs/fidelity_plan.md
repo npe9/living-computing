@@ -1603,7 +1603,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     (FL//2 before the boundary; `atlas_oracle.md` "What is assumed") and
     their external operand rotates over four addresses; no page says
     which of these costs the 3. Not fitted.
-  - **Data forwarding (cases (2)-(3)).** The atlas cannot see it: every
+  - **Data forwarding (cases (2)-(3)).** (Superseded 2026-12-02 by step 3
+    below: case (3) was built, and the atlas DID see it switched on.) The atlas cannot see it: every
     forwarding page prints its no-forwarding twin's figure outside the
     crossing columns, so there is no cell to fit; a model of it would be
     a behaviour change with no timing oracle. Not built.
@@ -1621,6 +1622,146 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     XOVR columns.
   - **A second word in index storage (16-31) or words 13-15** gets the
     memory figures; no atlas cell crosses there; NO SOURCE.
+- **Continued 2026-12-02: the terms re-read, before any code.** Each page
+  below was read in its page image (pdftoppm, 100-110 dpi) unless marked.
+  - **Vol. 2 PDF 115 (printed 108), "Commentary on VFL instructions".**
+    - Item 3: "The number of LA data levels are doubled whenever word
+      boundary crossover is present" (Table A-2's note again; steps 1-2).
+    - Item 4: "VFL stores with word boundary crossover involves a
+      'sequential store' situation. The second store level cannot be
+      loaded into LA until the LAAR is no longer busy processing the
+      first store level." This PRINTS step 1's second-store-level wait,
+      which step 1 carried as RECONSTRUCTION from Buchholz Fig. 15.7. What
+      stays RECONSTRUCTION is only the scope: that the wait stops every
+      later load, not just the second store level (`xoverLoadFreeAt`).
+    - Item 5: "Actual fetch-type forwarding action is possible only for
+      consecutive fetch-type VFL instructions with no word boundary
+      crossover. 'Store-close-to-fetch' forwarding is present for
+      consecutive 'to memory' VFL instructions with no word boundary
+      crossover." `atlas_oracle.md` quoted only the first sentence. So
+      on the forwarding pages every non-crossing to-memory column (M+,
+      M+MG, M+1, CM0101: each instruction fetches the word the one before
+      it stores) IS case (3), and no crossing column is.
+  - **Vol. 1 printed p.3-22 (PDF 40)**, case (3): "ST (n), 1007. /
+    * (n), 1007. The I-box comparison with the LAAR shows that the
+    operand will be in the LA prior to its arrival at the memory. A
+    forwarding mechanism is activated to make the store operand available
+    to the fetch level. Further LA loading in the I-box is delayed until
+    the forwarding is completed." Case (2) (`ST (u), 1003.($12)` /
+    `V+, $15, 1003.($12)`): "The execution of the second instruction is
+    delayed until the correct operand arrives" -- the model's
+    `iboxHazard` wait. Fetch-to-fetch: "Whenever a fetch-type instruction
+    is decoded, the fetch address is gated into LAAR unless the latter is
+    busy. This act does not make LAAR busy but can allow the forwarding
+    on successive fetches." No duration is printed for either.
+  - **Vol. 1 printed p.3-21 (PDF 39)**: one LAAR, "a wait must occur
+    until the LAAR is free for reloading"; the index-store hold; case (1).
+    **Printed p.3-20 (PDF 38)**: the LAAR "busy" from look-ahead loading
+    until the operand "is fetched, checked, and accepted by the MBCU"; an
+    internal fetch operand uses the LAAR, "and the LAAR is freed sooner".
+  - **Buchholz §15.4 (printed pp.240-241, PDF 265-266) and Fig. 15.7
+    (printed p.242, PDF 267)**, text layer this session (Fig. 15.7's
+    rendered reading is `spec_lookahead.md` §2.3): the from bit; "the data
+    fetch is canceled and the operand field is forwarded from the tagged
+    level. This forwarding process saves memory references"; for a fetch,
+    "the operand request (which had already been initiated by the
+    instruction unit to save time) is canceled".
+  - **Vol. 2 PDF 41 (printed 34D)**, as quoted in `atlas_oracle.md`, not
+    re-read: with forwarding, "only one true memory fetch is made for the
+    entire sequence of 10,000 instructions" (FP fetch-type).
+  - **TR00.722 PDF 23**, as quoted in `spec_lookahead.md` §2.3, not
+    re-read: the I-unit operand fetch for look-ahead that compares equal
+    initiates "a 'forwarding' operation of the store operand to the
+    designated fetch level, without first requiring a store to memory".
+  - **p.3-22's I-box level time is CLOSED by A9**, not by A6: `iboxLevels
+    = True`, `iboxLevelClocks = 3` (A9 step 4, landed 2026-12-01). The
+    "Not built" bullet above is stale on this point.
+  - **What the pages print about forwarding** (`atlas_data.py`, forwarding
+    page minus its no-forwarding twin, same row and column, µs; PDF
+    143-169 against 116-142): every non-crossing column of the to-memory
+    families, median −0.01 to +0.0 (M+1 ext +0.19 / +0.30, cause not
+    found); the crossing columns of ST, CM0101, M+ and M+MG −0.90 / −0.91
+    on almost every row. So case (3) as such costs and saves nothing the
+    pages can see; the crossing's 0.9 µs = 3 clocks is a difference of
+    the address pattern.
+  - **The 3 clocks: field position RULED OUT.** The no-forwarding run puts
+    the field FL//2 bits before the boundary, the forwarding run at bit 60
+    (`atlas_oracle.md` "What is assumed"); for a field length of 8 (rows
+    (BU,8,n), (B,8,1), (D,8,4) ...) both are bit 60, and those rows show
+    the same −0.90 (ST (BU,8,8) 15.95 → 15.05, PDF 124 → 151; M+ (BU,8,8)
+    15.96 → 15.05, PDF 117 → 144; CM0101 (BU,8,8) 15.35 → 14.45, PDF 141
+    → 168). What is left is the operand's address rotation (four
+    consecutive words against one). No page says what that costs; NOT
+    FITTED.
+- **Step 3, 2026-12-02: store-close-to-fetch forwarding (case (3)) BUILT,
+  MEASURED, LANDED SWITCHED OFF.**
+  - Model (StretchCore `storeFetchForwarding`, `fwdPending`; LaLevel `fwd`;
+    StretchStorage `forwardedStore`; StretchLookAhead's `collect`): a level
+    fetching core word `a` (32 and up) whose newest hazard is an E-box store
+    level storing exactly `a`, neither field crossing, still waits for that
+    level, then takes the word the store queued (the clock after its
+    retirement) instead of fetching it, or falls back to a fetch if no such
+    store was made; nothing is loaded while a `fwd` level lacks its operand
+    (p.3-22's "Further LA loading ... delayed"). The forwarding's duration
+    (one clock) is CHOSEN: no page prints one.
+  - Deck `decks/store_fetch_forwarding.strap` (case (3) as printed; two
+    consecutive M+(BU,16,8); the same pair crossing): every value
+    hand-derived and PASS either way. Switch off: CYCLES 220, MEMREADS 18.
+    Switch on (scratch build): CYCLES 221, MEMREADS 16 -- exactly the two
+    predicted forwards (parts 1 and 2), none in part 3. The pins are the
+    switch-off ones; the switch on is the observed injection (FAIL cycles
+    and memory reads only).
+  - Atlas, own build dirs, switch off (the baseline run, PDF 116-169, and
+    PDF 69, 70, 100, 101 on the structure-off tree) against switch on:
+    - FP to-memory pages PDF 69, 70, 100, 101 (640 cells): none moved.
+    - VFL PDF 117, 119, 126, 141 (no forwarding): none moved. PDF 144,
+      146, 153, 168 (forwarding): 85 of the ext / ix_ext cells moved, all
+      FASTER, by 0.00-1.25 clock per instruction (M+ and M+MG up to 1.0,
+      M+1 up to 1.25). Within 1 / within 3 over the 2,710 common cells:
+      1369 / 2130 → 1368 / 2125, median −0.30 both. M+1 ni_ext median
+      −0.83 → −1.06 (within 1 18 → 14 of 47), ix_ext −2.80 → −3.05 (within
+      3 26 → 21); M+ ix_ext −0.44 → −0.56; the rest within 0.01.
+  - WHY OFF. The pages print forwarding and no-forwarding alike on these
+    columns (−0.01 µs median, above); switched on, the model makes the
+    forwarding pages faster than their no-forwarding twins, a difference
+    the pages do not print, and moves M+1 ni_ext's median out of the rule.
+    Two readings, neither on a page:
+    - INFERRED: the forwarded word reaches the level no sooner on the 7030
+      than a fetched one would (a forwarding duration; none is printed).
+    - UNTESTED alternative: the speed-up is the unbuilt "LAAR for every
+      store level" showing through. rl_prepare tests `laarBusy` for FP
+      levels only, and the FP forwarding pages (PDF 100, 101) moved no
+      cell; VFL store levels do not queue on the LAAR, and only VFL cells
+      moved; PDF 41 and printed p.3-21 say repeated to-memory operations
+      queue for the LAAR. A VFL LAAR hold would need its hold time, which
+      no page read gives (spec_lookahead.md §5, 2026-11-27), so it is not
+      built.
+    Fitting either to the atlas is not done here. Behaviour (memory references
+    saved) and timing are therefore left as before; the structure, the
+    deck and the measurement stand.
+  - Suites. `a6s1` on `1d7f3ee9` (structure, switch off): GREEN, "All
+    regression tests passed.", no FAIL lines but the two expected
+    UNREPRODUCED ones (printed twice). `HALTREPORT_ALL` against master
+    5f55b373's `b64` (GREEN, 446 lines): the 446 byte-identical, in order,
+    plus the one new store_fetch_forwarding line (cycles=220 memreads=18).
+    `a6on`, the same tree with `storeFetchForwarding = True` in a scratch
+    copy (and the new deck pinned 221 / 16): RED on two cycle pins only,
+    every data check passing -- "An index write while a pending level is
+    indexed by it" 2998 → 3004 and "An I-box index instruction behind a
+    pending store into its index word" 1487 → 1486. Against `a6s1`, 51
+    `HALTREPORT_ALL` lines move, the new deck among them (`diff`, counted
+    by script): MEMREADS down in every one (−1 to −358,208
+    for JA BB6B's whole pass; the FP M+ / M+MG / store-rounded /
+    store-root jb_af1c sections, the MCP boot and loader sections, p.18-19,
+    C22-6578 2.11 and 3.7, Figure 14, CONNECT TO MEMORY −10), CYCLES
+    unchanged in most, down in some (FP M+MG F206A −121, C22-6578 3.7
+    −222, F204E −22, F210C −12, BB6B −73,224 / −130,504, store-close-to-
+    fetch −3) and up in three (+6, +19 MCP's own IOD deck, +1 the new
+    deck). Cause: every new path is gated on a `fwd` level, which only
+    the switch sets, and the two trees differ only in that switch; so
+    each moved section has a fetch of a core word an E-box store level
+    ahead of it stores (CHECKED for the new deck and the store-close-to-
+    fetch deck by their text; the others INFERRED from the gating).
 
 **A7. Transmit and branches.**
 - Transmit. DIAGNOSED 2026-11-23 (`atlas_oracle.md` "furthest off"

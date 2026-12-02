@@ -808,6 +808,11 @@ typedef struct {
   Maybe#(Word64)   data2;
   Bool             fetch2Issued;
   Maybe#(Bit#(2))  waitFor;
+  Bool             fwd;         // store-close-to-fetch case (3): this level's
+                                // operand is FORWARDED from the store level
+                                // `waitFor` names, not fetched (Perf. Char.
+                                // Vol. 1 printed p.3-22, PDF 40; StretchCore's
+                                // storeFetchForwarding note, A6 2026-12-02)
   Bool             branch;      // a guessed (not-taken) branch on an arithmetic indicator
   HWordAddr        target;      // its target, computed at preparation
   Maybe#(WordAddr) storeAddr;   // the word this E-box level stores to (ST/M+),
