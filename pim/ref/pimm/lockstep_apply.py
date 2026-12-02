@@ -72,7 +72,12 @@ import driver  # noqa: E402
 import pimm  # noqa: E402
 import lockstep_cons as cons  # noqa: E402
 
-PINNED = dict(parts=6, lines=138945)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 138945 -> 138793 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=6, lines=138793)
 I = lambda v: (pimm.INT, v)                        # noqa: E731
 NO_MODULE = 'No PIMOS Top Module'
 

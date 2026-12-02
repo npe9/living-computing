@@ -802,7 +802,7 @@ others:
 | 3c46 | `shift_left` = XR << EM1 (10h), COND the sign, i.e. bit 15 (`GSET_SHIFT_WORDS`) | form HELD-SOURCE (rassy); shift INFERENCE (as 4d3d); the amount NOT discriminated (XR 0) | above | `mg_shl_off`: STOP 339 at 3c46 |
 | 3c45 | S1 select 0 is DR, loaded by the word before's special-register read (`DR_WORDS`, `read_dr`) | name HELD-SOURCE (rassy 'dr'); DR the interface register INFERENCE from the thesis (printed p.129: phase 1 has "DR, the register that is the interface when the sequence controller's and the other stages' registers are accessed"; Fig. 3-21 "DR: Data Reg"; page images) | census: 278 of the 326 image-2 words that load a register from select 0 directly follow an SC1F e read with no destination (14 of them istr; 3e3f / 3e40 before 3c4c's same test) | `istr_unset`: STOP 339 at 3c45 (DR: istr never set) |
 | harness | istr := 0 (`u3_goals.SREG_OURS`; in the lockstep a poke `SREG`) | OURS (no interrupt status, as `SUSP_FLAGS`); the CSP sets bits of it (`csp_console_break` `istr_switch_on` tests 20000) | | `istr_bit15` (8000): STOP 339 at 3c57 (3c47 takes 3c49, the slit-check arm, whose own shift_left is not decoded) |
-| 3cff | `cond alf_*` reads the previous word's ALU flags when it had an ALU operation, else the set_alf latch (`ALF_PREV_WORDS`) | INFERENCE; whether ALF follows every ALU operation (and what MCF set_alf then adds) UNDECIDED | the sibling arms: 3c4e / 3c4f (zero of p - cfpp, call 3c54 -> 3de8 unless it holds), 3c5c-3c5f (p - cfpp with set_alf, then 3c4a -> 3cff); proceed's 2214 / 2215 (call 2250 unless a goal's foster parent is cfpp); PDSS's `IsParentAborted(PrecOf(merger->parent))` heads every `active_unify_stream_*` (`unify.c` 531, 611) | `alf_prev_off`: STOP 339 at 3d00 (no usable condition: 0802's latch is MAR1 - a STALE XR) |
+| 3cff | `cond alf_*` reads the previous word's ALU flags when it had an ALU operation, else the set_alf latch (`ALF_PREV_WORDS`) | INFERENCE; whether ALF follows every ALU operation (and what MCF set_alf then adds) UNDECIDED | the sibling arms: 3c4e / 3c4f (zero of p - cfpp, call 3c54 -> 3de8 unless it holds), 3c5c-3c5f (p - cfpp with set_alf, then 3c4a -> 3cff); proceed's 2214 / 2215 (call 2250 unless a goal's foster parent is cfpp); PDSS's `IsParentAborted(PrecOf(merger->parent))` heads every `active_unify_stream_*` (`unify.c` 531, 611) | `alf_prev_off`: STOP 339 at 3d00 (no usable condition: 0802's latch is MAR1 - a STALE XR); since the merger replacement caught in u3e_merger.py (the 11 reuse-arm probes STOP 3d00), not by the ipl |
 | 3d02, 3d64 | ADF 3 = MDR1 and MAR1 (`ADF3_WORDS`) | HELD-SOURCE (rassy prints the pair) | 71 image-2 words use ADF 3 | `adf3_off`: STOP 339 at 3d02 |
 | 3d8a | a JMPF 3 whose own CNDF 7 is a case_tag_setup branches on the TDAR the word before set up; its own set-up stands for the next branch (`CASE_OLD_TDAR_WORDS`) | INFERENCE (as COND's 'prev' timing) | 3d80 / 3d83 / 3d86 / 3d87 each call 3d8a | `case_old_tdar_off`: STOP 339 at 3d8a |
 
@@ -917,7 +917,7 @@ unchanged (337 / 1,173, FAIL 339).
 instruction 339 (get_value 0, 3 onto the second merger's input cell),
 copies the firmware's state there, changes ONE thing per probe (OURS),
 runs the held words from get_value's decode entry and pins the word
-count, the stop and every memory and register write (25 probes, about
+count, the stop and every memory and register write (25 probes, 26 with `tail_vect2` added in the second part, about
 20 s). Which cases to read came from a scratch census of pimm.py's
 reference runs (the lockstep `--reference` set, `ref_scsi`, m1-m3; not
 committed): lists bound to an input (about 85,000, every one LISTx:
@@ -969,3 +969,73 @@ tag_to_value at 0b6c (INFERENCE, as 0f32); shift_right_arithmetic at 0b6d
 | `adf3_3d92_off` | listx, strmx, strmx_listx, listx_out_hook, cdr_undf_x STOP 3d92 |
 | `adf3_3e3e_off` | strmx, strmx_listx, strmx_nil STOP 3e3e |
 | `adf3_3d5c_off` | out_hook, listx_out_hook STOP 3d5c |
+
+## The merger replacement, second part: pimm.py's merger the firmware's, and on to 349 (2026-12-01)
+
+pimm.py's merger is now the firmware's (`ref/pimm/pimm.py` "The merger",
+`docs/pimm_semantics.md` `merge`): merge writes the five-cell record and
+the {MGHOK, R} input cell, and the merger acts inside the unification of
+that cell, arm by arm as the first part's table reads them. The stub
+`merge_in` and the merger's list are gone; the vector arm's goal of the
+firmware's {COD, 210} runs the stub `$merger_unify` (get_value 0, 1;
+proceed: OURS code, the one case that is not loud). The Bluespec core
+does the same (`bsv/PimmNBox.bsv`, the data box's `UMerge`).
+
+**pimm.py against these readings: `u3e_merger.py`'s pimm.py pass.** The
+probe state at 339, copied into a bare pimm.Machine (pimm.py's words are
+the firmware's encoding), is unified there and its writes compared with
+the firmware's under an allocation projection (OURS: new cells renamed
+in the order reached; the firmware's free-list writes, the record when
+the merger closes, word 2 and the unbound cells' value word left out).
+13 probes write the same (reuse, listx, tail_list, tail_nil,
+tail_nil_count2, nil, nil_count2, vect0, strmx, strmx_listx, strmx_nil,
+var, self); 2 are loud on both (int, out_bound). Not compared: the
+reader's wake (a waiting goal is held differently), the {COD, 210} goal
+(stopped at 4d25 on the firmware), the foster-parent frame, and the
+cdr cell holding a variable (no firmware case). Injections into pimm.py
+(`--inject`, OBSERVED): `pimm_close_no_count` FAILs tail_nil,
+tail_nil_count2, nil, nil_count2, vect0, strmx_nil; `pimm_car_unmarked`
+and `pimm_reuse_always` listx, strmx, strmx_listx; `pimm_strmx_off`
+strmx, strmx_listx, strmx_nil.
+
+**A 26th probe, `tail_vect2`.** PIMOS run from the new link (longrun
+`--go --fep`) binds a merger input's tail to a vector of two, which
+pimm.py refused as not read. Read on the firmware: after the message
+(the reuse arm) the tail goes back to the dispatch at 3c43 and takes the
+vector arm exactly as `vect2` does (count 1 -> 2, from the last element
+a new input cell and a {COD, 210} goal, the same stop at the enqueue
+4d25; 126 words, pinned). pimm.py and the core's merger box now hand
+any bound tail back to their dispatch (a list, `[]`/`{}`, a vector;
+anything else loud); pimm.py's writes before the goal are the
+firmware's (the goal and its input cell not compared, as for `vect2`).
+With it PIMOS reaches `Shell>>`, and the typed shutdown and `cat` runs
+end as documented (`ref/pimm/longrun_ipl.py`).
+
+**Injections re-run (pim-inject-rediff vs aa01f938):** 316 re-run, 0
+superseded, 0 gained, 14 added (the merger probes' 12, `merger_mrb_off`
+and `deref_reg_plain_off`), 102 changed (the run's length 1173 -> 1157
+in each u3e_ipl report), 0 removed, 1 lost: `u3e_ipl alf_prev_off`.
+The 3cff rule it breaks is on the reuse arm, which the ipl no longer
+runs ('merger_mrb' sends it down the copying arm); it is caught in
+`u3e_merger.py` instead (`alf_prev_off`: the 11 reuse-arm probes STOP
+3d00), and stays listed in u3e_ipl.py, where it is now NOT caught.
+
+**The ipl.** pimm.py's run is 1,157 instructions with 6 goals waiting
+(1,173 and 8 before: the `$merge_in` goals). merge (167, 338) now
+compares directly: the cells paired (`u3_goals.pair_merger`,
+'merger_cells') and word 2 declared ('merger_fpp': the firmware's R13
+frame, pimm.py's shoen record, 0 in the IPL). At 339 pimm.py's list is
+MRB on (put_list's declared 'mrb'), the held run's MRB off, so pimm.py
+copies where the firmware reuses: 'merger_mrb' (OURS,
+`u3_goals.align_merger_mrb`, injection `merger_mrb_off`) gives the
+firmware's register pimm.py's MRB before the unify, and the firmware runs
+its copying arm (90 words) with the same writes under the projection
+(the new cells paired through the writes, the new variable's value word,
+the car marked in place where pimm.py's was marked already, the old cdr
+cell re-stamped where pimm.py holds the variable in the cons). The reuse
+arm stays pinned by the `reuse` probe. 340-348 match; 347's
+switch_on_non_list stores the list it reached through REFo's only
+(`u3_goals.DEREF_REG_PLAIN`, injection `deref_reg_plain_off`). **STOP
+349 read_variable at 34a1**: the dereference set-up on a REFo (EM1 2d,
+the refo row), not decoded. 347 of 1,157 instructions, 19,119 held
+words (337 / 1,173, FAIL 339 before).

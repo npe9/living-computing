@@ -85,7 +85,12 @@ import pimm  # noqa: E402
 import lockstep_link as link  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 
-PINNED = dict(parts=8, lines=7432352)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 7432352 -> 7366647 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=8, lines=7366647)
 FILE = 'pimm_patch_mkdir360E.sav'
 MODULE = 'file2request2device'      # the file's spelling of file_request_device
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731

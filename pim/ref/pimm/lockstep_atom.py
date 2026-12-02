@@ -133,6 +133,15 @@ lines, both models identical and every check passing (the server
 still asked exactly the two requests).  The goals run in another
 order, and each pickup that splices the list writes one link more.
 The injections' line numbers above are as observed before it.
+Re-pinned for the merger replacement (2026-12-01, owner decision
+"Replace": pimm.py's merger the firmware's, docs/pimm_semantics.md
+merge), 1565 -> 1469 trace lines, both models identical: no goal of
+merge_in (the input is a cell {MGHOK, R} acting at unification, so no
+goal, suspension or merger's list), the vector {E, F}'s elements each a
+goal of $merger_unify made from the last element; the record is found
+through that cell (merger()), and at the end its count reads 1, as the
+firmware leaves it (COUNT); the server was still asked exactly the two
+requests and the console given the same line.
 Re-pinned for R7L (2026-11-25), 1300 -> 1565 trace lines, every value
 unchanged: a shoen now starts with no resource (VPIM's
 _INIT_SHOEN_RESOURCE is 0), so the BIOS's shoen has three more record
@@ -152,7 +161,7 @@ import driver  # noqa: E402
 import pimm  # noqa: E402
 import lockstep_cons as cons  # noqa: E402
 
-PINNED = dict(parts=4, lines=1565)
+PINNED = dict(parts=4, lines=1469)
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 GO1 = 17391                 # top:go1/4, its first instruction current_node 4, 5
 MERGE = GO1 + 2             # merge 6, 6
@@ -160,7 +169,10 @@ SUPPLIED = {'go1': [(512, 15872)],
             'first range': [(512, 15872), (24576, 8192)],
             'second range': [(512, 15872), (24576, 8192), (32768, 8192)],
             'BIOS ends': [(512, 15872), (24576, 8192), (32768, 8192)]}
-COUNT = {'go1': 1, 'first range': 1, 'second range': 1, 'BIOS ends': 0}
+# BIOS ends: the count 1 left in the record (0 before 2026-12-01): the
+# firmware's close at 0 writes the output [] and frees the record without
+# writing the count (ref/pu/u3e_merger.py 'nil'; pimm.py merger_close_input)
+COUNT = {'go1': 1, 'first range': 1, 'second range': 1, 'BIOS ends': 1}
 REQUESTS = [(0, 24576, 8192), (0, 32768, 8192)]
 CONSOLE = {'go1': [], 'first range': [], 'second range': [],
            'BIOS ends': ['Atom Server End********']}
@@ -193,11 +205,13 @@ def script():
 
 
 def merger(lines, load):
-    """The merger record go1's merge made (the R 254 after its I line:
-    {INT, its address}) and the output variable written into it first
-    (M lines are relative to the load address)."""
+    """The merger record go1's merge made (since the merger replacement,
+    2026-12-01, the value of the input cell {MGHOK, R} merge writes after
+    its I line; R 254 {INT, its address} before) and the output variable
+    written into it first (M lines are relative to the load address)."""
     i = [k for k, ln in enumerate(lines) if ln.startswith('I %d ' % MERGE)][0]
-    rec = [int(ln.split()[2][2:], 16) for ln in lines[i:] if ln.startswith('R 254 ')][0]
+    rec = [int(ln.split()[2][2:], 16) for ln in lines[i:]
+           if ln.startswith('M ') and ln.split()[2][:2] == '%02x' % pimm.MGHOK][0]
     out = [ln.split()[2] for ln in lines[i:] if ln.startswith('M %d ' % (rec - load))][0]
     return rec, (int(out[:2], 16), int(out[2:], 16))
 

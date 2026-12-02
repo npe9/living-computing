@@ -186,10 +186,17 @@ import driver  # noqa: E402
 import fep as fepm  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=7, lines=1553)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 1553 -> 1546 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=7, lines=1546)
 # the IPL parts (--part 1..6): trace lines, one part each
-PINNED_IPL = {'one file': 1458515, 'two files': 2687853, 'characters': 2659308,
-              'late': 2688840, 'odd': 324527, 'small buffer': 71510}
+# (the IPL parts re-pinned with it: 1458515 2687853 2659308 2688840 324527
+# 71510 before)
+PINNED_IPL = {'one file': 1456151, 'two files': 2674355, 'characters': 2645873,
+              'late': 2674760, 'odd': 322833, 'small buffer': 70737}
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 NIL = (pimm.ATOM, 0)
 BUFFER = 61

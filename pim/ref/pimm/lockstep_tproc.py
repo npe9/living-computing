@@ -96,7 +96,12 @@ import driver  # noqa: E402
 import pimm  # noqa: E402
 import lockstep_link as link  # noqa: E402
 
-PINNED = dict(parts=9, lines=2066384)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 2066384 -> 2059146 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=9, lines=2059146)
 FILE = 'pimm_patch_scsifep360E.sav'
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 ARGS = [None, 7, 8, 0, 1, 1, 5, 13]                 # r0 is the vector

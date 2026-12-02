@@ -367,7 +367,8 @@ SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10:
 # alf_zero = p is cfpp), else the set_alf latch (3c5f's, the slit-check
 # arm).  Whether the hardware's ALF follows every ALU operation (and what
 # MCF set_alf then adds) is NOT decided; word-scoped.  Injection
-# 'alf_prev_off' (STOP 339 at 3d00, no usable condition).  The call's other
+# 'alf_prev_off' (STOP 339 at 3d00, no usable condition; since 2026-12-01 in
+# u3e_merger.py, the reuse-arm probes STOP 3d00).  The call's other
 # side (p not cfpp: 3de7, the parent's status) is NOT run.
 ALF_PREV_WORDS = {0x3cff}
 # U3e twelfth step: ADF 3 writes MDR1 and MAR1 both.  HELD-SOURCE: rassy's

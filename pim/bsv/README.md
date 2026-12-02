@@ -132,13 +132,16 @@ of two elements) and `file`, `file3` (`ipl_file_decoder:decode/8` on two
 whole real object files, one and three modules, from the magic number
 to the atom table; `set_atom`, `calculate_priority_from_minimum`,
 `enqueue_goal_with_priority` with the priority dropped) and `pool` (the built-in merger, under
-`ipl_pool:keyed_set/2`, against a dictionary; the merger is a waiting
-goal here, `PimmNBox.bsv`, not the machine's merger cell) and `merge`
+`ipl_pool:keyed_set/2`, against a dictionary; since 2026-12-01 the
+merger is the held firmware's, the input a cell {MGHOK, R} that acts
+inside the unification: the data box answers `UMerge` and the merger box
+`PimmNBox.bsv` acts, its wakes, goals and ends done by the exec stage,
+or by the core's `outside_merge` rules for a bench unify; a waiting goal
+of the stub `merge_in` before) and `merge`
 (the same pool's merger with two and three inputs bound in one step:
 they reach the pool in the order they were bound, as VPIM, KLIC and
-PDSS pass them on at the unification; a woken `merge_in` goes on the
-goal box's merger's list, `PimmGBox.bsv`, taken before the ready
-queue, 2026-11-24) and `load` (`ipl_loader:load_file/9`
+PDSS pass them on at the unification; from 2026-11-24 to 2026-12-01 a
+woken `merge_in` went on the goal box's merger's list) and `load` (`ipl_loader:load_file/9`
 loads a real object file with the IPL's own buffer reader, checksum
 and atom-number pool; a file with its checksum altered is refused;
 `string_operation`, `change_element_size`, 32-bit strings) and `mrb`

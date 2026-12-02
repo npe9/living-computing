@@ -1,12 +1,44 @@
 #!/usr/bin/env python3
 """Lockstep: the order a merger passes messages on, two and three
-senders bound in one step (the merger's list, 2026-11-24).
+senders bound in one step (the merger's list, 2026-11-24; the firmware's
+merger since 2026-12-01).
 
     python3 ref/pimm/lockstep_merge.py --script FILE     write the script
     sim_pimm_driver | python3 ref/pimm/lockstep_merge.py compare
     python3 ref/pimm/lockstep_merge.py --reference       the reference alone
 
-The rule under test (docs/pimm_semantics.md, merge).  VPIM
+Since the merger replacement (2026-12-01, owner decision "Replace";
+docs/pimm_semantics.md merge, ref/pu/readme/u3e.md "The merger
+replacement"): the merger is the held firmware's, on both models.  The
+input is a cell {MGHOK, R} and acts INSIDE the unification that binds
+it (pimm.py merger_bind; the core's data box answers UMerge and the
+merger box bsv/PimmNBox.bsv acts, its wakes, goals and ends done by
+the exec stage, or by the core's outside_merge rules for a bench
+unify).  So a list bound to an input is passed on at once and the
+order is the unifications' order with no merger's list; the parts
+below still check that order (the answers), and every part's trace is
+identical on both models (1915 lines; 2438 under the rule before).
+What moved: no goal of merge_in, so no suspension on an input and no
+splice; a vector bound to an input makes one ready goal of
+$merger_unify per element from the last (the firmware's 3da3 loop),
+and in `chained` M1's list on M2's input makes such a goal (the
+firmware's 'output another merger's input' arm).  The injections
+listed further down (2026-11-24, -25) were into rules that are gone
+(the merger's list in PimmGBox, mergeVecL); kept as history.
+Observed fault injections into the merger box, 2026-12-01
+(bsv/PimmNBox.bsv, each run alone with bsv/run_pimm_lockstep.sh merge,
+restored by reversing the exact edit and checked by sha1): 3 of 3 caught
+  close: the count written back       two senders: the tails closed,
+    unchanged (not count - 1)         line 2: M 32788 3c00000002 for
+                                      3c00000001
+  vector: the count not raised by     two senders: the pool, its input a
+    n - 1                             vector, line 130: M 32788
+                                      3c00000001 for 3c00000002
+  a list MRB on reused, not copied    seven senders: the input bound to
+    (the copy only for an in-cell     the vector, line 110: M 33268
+    variable)                         0800000000 for M 33209 0200000000
+
+The rule under test before 2026-12-01 (docs/pimm_semantics.md, merge).  VPIM
 (f_reduce_merger_unify.psl.c: the MGHOK cell), KLIC (runtime/gmerge.c)
 and PDSS (emulator/unify.c, active_unify_stream_list) all pass a list
 bound to a merger input on to the output AT THE UNIFICATION, so the
@@ -100,10 +132,13 @@ one, with a WARNING).  The merger here is OURS, code in heap cells:
 merge 1, 2; get_value 0, 2; proceed (p(A, O): A the input of a merger
 whose output is O).  A is bound to a vector of seven whose elements are
 [1], [2], [3], an unbound input, [], [6], [7]; after a run the fourth
-is bound to [4].  One ready goal per element, the first element's
-first, so the last element's runs first: O = [7, 6, 3, 2, 1, 4], closed
-when the count is back at 0 (worked by hand; the same on the
-reference, both OUTs read at the end).
+is bound to [4].  Since the merger replacement (2026-12-01) one ready
+goal per element made from the LAST element (the firmware's 3da3
+descending loop), each pushed on the ready queue (OURS: the firmware's
+enqueue at 4d1a is not decoded), so the first element's runs first:
+O = [1, 2, 3, 6, 7, 4] ([7, 6, 3, 2, 1, 4] before, the old rule's
+first-element-first goals), closed when the count is back at 0 (worked
+by hand; the same on the reference, both OUTs read at the end).
 Observed fault injections, 2026-11-25 (bsv/PimmStages.bsv rule
 mergeVecL, each run alone with bsv/run_pimm_lockstep.sh merge and
 restored from a copy, compared with cmp):
@@ -122,7 +157,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=15, lines=2438)
+PINNED = dict(parts=15, lines=1915)   # 2438 before the merger replacement (2026-12-01)
 I = lambda v: (pimm.INT, v & 0xffffffff)       # noqa: E731
 
 # (label, the vector's size, [(element, key, value)] in the order bound,
@@ -239,7 +274,7 @@ def chained(s, label, order):
 # out; lockstep_alt.py `vector 7`).  Its elements: [1], [2], [3], an
 # input left unbound, [], [6], [7]; then the fourth bound to [4].
 LONG = 7
-LONG_WANT = [7, 6, 3, 2, 1, 4]
+LONG_WANT = [1, 2, 3, 6, 7, 4]      # [7, 6, 3, 2, 1, 4] before 2026-12-01
 
 
 def long_vector(s):
@@ -306,11 +341,11 @@ def check(s, m):
         if t != want:
             bad.append((label, t, want))
     # seven senders: the merger makes one ready goal per element, the
-    # first element's first, so the newest, the last element's, runs
-    # first: 7, 6, then [] (the fifth) only ends its input, the fourth
-    # waits on its stream, 3, 2, 1; then 4 when it is bound, and its []
-    # closes the output (the count back to 0).  Read at the end: the
-    # same list both times
+    # last element's first, so the newest, the first element's, runs
+    # first: 1, 2, 3, the fourth's goal binds its unbound element to the
+    # new input, [] (the fifth) only ends its input, 6, 7; then 4 when
+    # it is bound, and its [] closes the output (the count back to 0).
+    # Read at the end: the same list both times
     t = [m.term(m.deref(w)) for w in got.get('seven senders', [])]
     if t != [LONG_WANT, LONG_WANT]:
         bad.append(('seven senders', t, [LONG_WANT, LONG_WANT]))

@@ -9,7 +9,7 @@ Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story: ps
 - tape: 194 exchanges (test pin 194), title RETURN at 103, picks at [104, 105], route doc
 - stop: would suspend: no process is ready: <simpos##process> is suspended
 - screen: docs/simpos/screens/mendels_level.png, sha256 31e7d667cc17.., 156930 dots
-- PIMOS instructions to the stop: 9446257
+- PIMOS instructions to the stop: 9378557
 
 ## Next (hand-kept in tools/state.py MENDELS_NEXT)
 - next: the owner's decision at manual.j:251 [4]: special_reduce asks `back to the level>` (register.esp read_reduce_level/1), the number of levels the manual does not name (screen docs/simpos/screens/mendels_level.png); or skip to §(3) tsl, :260 [1] Top Menu tsl.  Done to here (the tape's drive, test_mendels_drive SPECIAL): REDUCE register yes, compile1 to PIMOS, live: mdl_compiler compiles PARTS>example1.kl1 and unloads SYSTEM>mdllibrary.exe (not the held one: example1 twice, no node prefix), compiled1 normal; `please return` RETURN (OURS); the library entry writes example1.med and tree.key as the held files (KNOWN-PLAINTEXT), .save and tree.obj the held ones plus p1; reduce moves one level up (screen docs/simpos/screens/mendels_compile.png).  Fixed on the way: the 64th process context (device 88 answered 5; context.esp reuses dead processes' numbers) and menu items lost to the device loop's backtracking (as_menu.esp impure_items/2); psi/readme/mendels_drives.md "Compile step"

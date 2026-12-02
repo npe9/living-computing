@@ -90,6 +90,11 @@ module mkPimmCore#(String image, String heap)(PimmCore);
   FIFO#(Bool) unifyQ <- mkFIFO;
   Reg#(Bool)  outsideUnify <- mkReg(False);   // a unifyReq is in the data box
   Reg#(Bool)  outsideWake  <- mkReg(False);   // ... and its wake in the goal box
+  // ... or a merger's input it met (2026-12-01): the merger box acts, its
+  // requests done here as the exec stage does them (PimmStages mergerAct):
+  // 1 waiting for its result, 2 a wake, 3 4 a goal, 5 an end
+  Reg#(UInt#(3)) outsideMerge <- mkReg(0);
+  Reg#(Cell)     outsideMB    <- mkRegU;
   Reg#(Addr)  takenPc <- mkRegU;              // a goal of a shoen being checked
   // R7L: the next goal is asked for here, the alarm fired first if its
   // time has come (pimm.py run: before pick)
@@ -200,8 +205,47 @@ module mkPimmCore#(String image, String heap)(PimmCore);
         gbox.unifyGoal(q.a, q.b);
         outsideWake <= True;
       end
+      tagged UMerge .q: begin
+        nbox.act(q.a, q.b);
+        outsideMerge <= 1;
+      end
       default:    unifyQ.enq(False);
     endcase
+  endrule
+
+  rule outside_merge (outsideMerge == 1);
+    let r <- nbox.result;
+    case (r.k)
+      NDone: begin unifyQ.enq(True); outsideMerge <= 0; end
+      NWake: begin gbox.wake(r.a.val); outsideMerge <= 2; end
+      NGoal: begin regs.wa(1, r.a); outsideMB <= r.b; outsideMerge <= 3; end
+      NEnd:  begin shbox.endMerger(r.fp); outsideMerge <= 5; end
+      default: begin unifyQ.enq(False); outsideMerge <= 0; end
+    endcase
+  endrule
+
+  rule outside_merge_woke (outsideMerge == 2);
+    gbox.done;
+    nbox.resume;
+    outsideMerge <= 1;
+  endrule
+
+  rule outside_merge_goal0 (outsideMerge == 3);
+    regs.wa(2, outsideMB);
+    gbox.record(fromInteger(lay_READY), mergerUnifyStub, 2, True, True);
+    outsideMerge <= 4;
+  endrule
+
+  rule outside_merge_goal (outsideMerge == 4);
+    let g <- gbox.recordResult;
+    nbox.resume;
+    outsideMerge <= 1;
+  endrule
+
+  rule outside_merge_end (outsideMerge == 5);
+    shbox.endedMerger;
+    nbox.resume;
+    outsideMerge <= 1;
   endrule
 
   rule outside_woke (outsideWake);

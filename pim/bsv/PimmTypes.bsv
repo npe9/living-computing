@@ -32,8 +32,10 @@ function Cell marked(Cell c) =
   (c.tag >= 4 && c.tag < 8'h20 && c.tag != tag_UNDF && (c.tag | 1) != tag_HOOKx)
     ? mkCell(c.tag | 1, c.val) : c;
 
-// What an unbound variable's cell holds: UNDF, or HOOK when goals wait.
-function Bool isUnboundCell(Cell c) = c.tag == tag_UNDF || isHook(c);
+// What an unbound variable's cell holds: UNDF, or HOOK when goals wait;
+// or a merger's input cell, MGHOK (2026-12-01: pimm.py VAR_TAGS; a
+// dereference stops there and the merger acts when it is unified)
+function Bool isUnboundCell(Cell c) = c.tag == tag_UNDF || isHook(c) || c.tag == tag_MGHOK;
 
 // A pointer's memory index is its value less the load address, which
 // has no bits inside the modelled memory.

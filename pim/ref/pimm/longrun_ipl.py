@@ -135,6 +135,23 @@ change a wait cycle through the user table stopped it at 8,673,642).
 pimos: and written to the window, then Shell>> again: 8,760,665
 instructions (8,760,685 with the login ID 1), 1,224 goals waiting.
 
+Since the merger replacement (2026-12-01, owner decision "Replace":
+pimm.py's merger the firmware's, docs/pimm_semantics.md merge; no goal
+of merge_in on each merger input), the reference model alone: the link
+as before (20 files, 480 modules, 10,032 atoms, 8 replaced, 8 stay;
+72,388,457 heap cells, 1,644,180 script operations; 1,024 s to the
+saved machine); --go --fep to the prompt 8,558,059 instructions, the
+same console and "Shell>> ", 711 goals waiting (the 509 fewer are the
+merge_in goals that waited on the inputs); --type shutdown --type yes
+the same console lines with "Statistics in PIMOS:", 0, 780838, ends at
+8,735,506 instructions, 155 goals waiting; --type 'cat <= ...' the
+groups file written to the window and Shell>> again, 8,729,558
+instructions, 713 goals waiting.  On the way PIMOS binds a merger
+input's tail to a vector of two, which the firmware's dispatch takes as
+it takes an input value (ref/pu/u3e_merger.py probe 'tail_vect2').
+The figures above are as observed before it.  The both-models count
+(PINNED lines) was not re-run for it.
+
 N: only the first N files of the list (for a shorter trial; the link
 is then normal only if those files are closed under their calls).
 """

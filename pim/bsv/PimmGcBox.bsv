@@ -175,7 +175,7 @@ module mkPimmGcBox#(MemPort mem, PimmGBox gbox, PimmTBox tbox, PimmScsiBox scsi)
               let c <- mem.data;
               dc <= c;
               // an unbound variable moves in, its copy a reference to it
-              if ((c.tag & 8'hfe) == tag_UNDF || (c.tag | 1) == tag_HOOKx)
+              if ((c.tag & 8'hfe) == tag_UNDF || (c.tag | 1) == tag_HOOKx || c.tag == tag_MGHOK)
                 mem.quiet(dFw, mkCell(tag_REFo, absAddr(dNew + dI)));
             endaction
           endseq
@@ -333,6 +333,12 @@ module mkPimmGcBox#(MemPort mem, PimmGBox gbox, PimmTBox tbox, PimmScsiBox scsi)
     else if (wt == tag_MOD) seq modul(wa); wR <= mkCell(wt, absAddr(mR)); endseq
     else if (wt == tag_COD) seq code(wa); wR <= mkCell(wt, absAddr(cR)); endseq
     else if (wt == tag_SHREC) seq shoen(wa); wR <= mkCell(wt, absAddr(sR)); endseq
+    // a merger's input cell: its record, copied with a header (its word 1
+    // {GOAL 3Ch, n} has GCHDR's tag; pimm_gc.py merger, kind 4)
+    else if (wt == tag_MGHOK) seq
+      block(wa, 5, True, mkCell(tag_GCHDR, 4 << 24 | 5));
+      wR <= mkCell(wt, absAddr(bR));
+    endseq
     else fatal("gc: a word with a tag the collector does not know");
   endseq;
   FSM wordF <- mkFSM(wordS);
@@ -369,13 +375,7 @@ module mkPimmGcBox#(MemPort mem, PimmGBox gbox, PimmTBox tbox, PimmScsiBox scsi)
       word(x);
       action mem.quiet(r + i, wR); i <= i + 1; endaction
     endseq
-    if (gCode == mergeInStub) seq             // arg 1: {INT, its merger record}
-      mem.read(r + fromInteger(lay_G_ARGS) + 1);
-      action let c <- mem.data; x <= c; endaction
-      data(cellAddr(x), 3, 0);
-      mem.quiet(r + fromInteger(lay_G_ARGS) + 1, intA(dR));
-    endseq
-    else if (gCode >= toProcStub && gCode < toProcEnd && (gCode - toProcStub)[0] == 0) seq
+    if (gCode >= toProcStub && gCode < toProcEnd && (gCode - toProcStub)[0] == 0) seq
       i <= r + fromInteger(lay_G_ARGS) + ((gCode - toProcStub) >> 1) + 1;   // arg N + 1: the code
       mem.read(i);
       action let c <- mem.data; x <= c; endaction
@@ -395,6 +395,25 @@ module mkPimmGcBox#(MemPort mem, PimmGBox gbox, PimmTBox tbox, PimmScsiBox scsi)
     action let c <- mem.data; x <= c; endaction
     goal(cellAddr(x));
     mem.quiet(r + fromInteger(lay_S_GOAL), intA(gR));
+  endseq;
+
+  // a merger record: the output, {GOAL n} left, the foster parent's
+  // shoen record moved, the module (pimm_gc.py fix_record K_MERGER)
+  Stmt fixMerger = seq
+    mem.read(r);
+    action let c <- mem.data; x <= c; endaction
+    word(x);
+    mem.quiet(r, wR);
+    mem.read(r + 2);
+    action let c <- mem.data; x <= c; endaction
+    if (x.val != 0) seq
+      shoen(cellAddr(x));
+      mem.quiet(r + 2, mkCell(x.tag, absAddr(sR)));
+    endseq
+    mem.read(r + 3);
+    action let c <- mem.data; x <= c; endaction
+    word(x);
+    mem.quiet(r + 3, wR);
   endseq;
 
   Stmt fixShoen = seq
@@ -460,6 +479,7 @@ module mkPimmGcBox#(MemPort mem, PimmGBox gbox, PimmTBox tbox, PimmScsiBox scsi)
         if (kind == 1) fixGoal;
         else if (kind == 2) fixSusp;
         else if (kind == 3) fixShoen;
+        else if (kind == 4) fixMerger;
         else fatal("gc: a header of no kind");
         p <= p + 1 + n;
       endseq

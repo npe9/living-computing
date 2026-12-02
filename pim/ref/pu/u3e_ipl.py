@@ -524,6 +524,8 @@ INJECT = {
     'mg_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x3c46),
     'istr_unset': lambda: U3.SREG_OURS.pop('istr'),
     'istr_bit15': lambda: U3.SREG_OURS.update(istr=(0, 0x8000)),
+    # NOT caught here since 2026-12-01 (the run takes the copying arm,
+    # 'merger_mrb'); caught in u3e_merger.py
     'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
     'adf3_off': lambda: PU.RULES.update(adf3_pair=False),
     'case_old_tdar_off': lambda: PU.RULES.update(case_old_tdar=False),

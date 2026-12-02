@@ -3237,8 +3237,8 @@ class Machine:
 
     def merger_message(self, c, rec, v):
         """One message: the list v bound to the input cell c.  Returns the
-        input's tail when it is itself a list (the firmware's loop
-        3d65 -> 3c43, 'tail_list'), else None (done)."""
+        input's tail when it is bound (the firmware's loop 3d65 -> 3c43,
+        'tail_list', 'tail_nil', 'tail_vect2'), else None (done)."""
         if v[0] & 1 or self.mem[v[1] + 1][0] & ~1 in (UNDF, HOOK):
             # 'listx' (3c04 -> 3d8b-3d97): a new cons; the car cell and the
             # old cdr cell marked in place (their pointers; a variable held
@@ -3289,13 +3289,12 @@ class Machine:
                                     ' read on the firmware' % (cell,))
             self.mem[tref[1]] = (REF | tref[0] & 1, c)
             return None
-        if tref[0] & ~1 == LIST:
-            return tref
-        if (tref[0] & ~1, tref[1]) == NIL:
-            self.merger_close_input(rec)
-            return None
-        raise Unimplemented('merger: the input\'s tail bound to %r: not read on the firmware'
-                            % (tref,))
+        # a bound tail goes back to the dispatch (3d89 -> 3c43) as an input
+        # value would: a list another message ('tail_list'), [] or {} the
+        # close ('tail_nil'), a vector the vector arm ('tail_vect2', met by
+        # PIMOS after the link: the count + n - 1 and a goal per element,
+        # as 'vect2'), anything else illegal_merger_input (loud)
+        return tref
 
     def merger_output(self, out, w):
         """Bind the merger's output (the record's old word 0) to w: an

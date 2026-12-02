@@ -32,6 +32,19 @@ dr_wrb_off and shl_3c4c_off strmx, strmx_listx, strmx_nil STOP 3e40 /
 nil_out_input STOP 3c7f; adf3_3d92_off listx, strmx, strmx_listx,
 listx_out_hook, cdr_undf_x STOP 3d92; adf3_3e3e_off strmx* STOP 3e3e;
 adf3_3d5c_off out_hook, listx_out_hook STOP 3d5c.
+
+The pimm.py pass (2026-12-01, the merger replacement's second part):
+pimm.py's merger_bind on the same probe states, its writes compared with
+the firmware's (compare_pimm, below).  Its injections (pimm.py's merger
+broken one way each), OBSERVED: pimm_close_no_count FAILs tail_nil,
+tail_nil_count2, nil, nil_count2, vect0, strmx_nil; pimm_car_unmarked
+listx, strmx, strmx_listx; pimm_reuse_always listx, strmx, strmx_listx;
+pimm_strmx_off strmx, strmx_listx, strmx_nil.
+alf_prev_off (added 2026-12-01, moved here from u3e_ipl.py, whose run
+now takes the copying arm and never reaches 3cff), OBSERVED: the 11
+reuse-arm probes STOP 3d00 (reuse, tail_list, tail_nil,
+tail_nil_count2, tail_vect2, out_hook, out_input, out_bound, parent_ok,
+parent_set, cdr_undf).
 """
 import contextlib
 import copy
@@ -103,6 +116,14 @@ def _vect2(p, x, y, c, r):
     p.an[x] = (0x14, X)
 
 
+def _tail_vect2(p, x, y, c, r):
+    p.mem[X] = (0x06, X + 0x10)
+    p.mem[X + 1] = (0x06, X + 0x11)
+    p.mem[X + 0x10] = (0x08, 0)
+    p.mem[X + 0x11] = (0x08, 0)
+    p.mem[0xf3000005] = (0x14, X)
+
+
 def _var(p, x, y, c, r):
     p.mem[X] = (0x08, 0)
     p.an[x] = (0x06, X)
@@ -120,6 +141,7 @@ PROBES = [
     ('tail_list', 'two messages: the cdr a second cons', _tail_list),
     ('tail_nil', 'the cdr []: the input closed after the message', _set_list_cdr((0x02, 0))),
     ('tail_nil_count2', 'as tail_nil, two inputs counted', _seq(_set_list_cdr((0x02, 0)), _count(2))),
+    ('tail_vect2', 'the cdr a vector of two unbound variables (PIMOS after the link)', _tail_vect2),
     ('nil', '[] bound to the input, the last one (count 1)', NIL),
     ('nil_count2', '[] bound, count 2', _seq(NIL, _count(2))),
     ('vect0', '{} bound (count 1)', _ax((0x10, 0))),
@@ -234,6 +256,31 @@ PINNED = {
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
         'R19 11:f200000d -> 11:f200000e',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
+    ]),
+    # the reuse arm, then the tail (a vector) back at 3c43: the vector
+    # arm as 'vect2' (count 1 -> 2, the goal of the last element, the new
+    # input cell f200000e), stopped at the same enqueue (added 2026-12-01:
+    # PIMOS after the link binds a stream's tail to a vector of two)
+    'tail_vect2': (126, '4d25: ALU operation em2_19', [
+        'M a000bbfc 02:00000000 -> 0a:e000cf98',
+        'M e000c88d 06:f200000b -> 06:f200000d',
+        'M e000c88e 3c:00000001 -> 3c:00000002',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 06:f3000111',
+        'M e000cf9a 00:00000000 -> 06:f200000e',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000c7d0',
+        'M e000cfa7 00:00000000 -> 02:00000000',
+        'M f200000b 08:00000000 -> 04:f3000004',
+        'M f200000d 11:f200000e -> 08:f200000d',
+        'M f200000e 11:f200000f -> 28:e000c88d',
+        'M f3000005 14:f3000100 -> 06:f200000d',
+        'R03 00:0000000d -> 14:00000000',
+        'R15 3c:00ffffb5 -> 3c:00ffffb4',
+        'R16 00:00000009 -> 00:0000000a',
+        'R19 11:f200000d -> 11:f200000f',
         'R1b 00:e000cf98 -> 11:e000cfa8',
     ]),
     'strmx': (103, None, [
@@ -678,13 +725,20 @@ INJECT = {
     'adf3_3d92_off': lambda: PU.ADF3_WORDS.discard(0x3d92),
     'adf3_3e3e_off': lambda: PU.ADF3_WORDS.discard(0x3e3e),
     'adf3_3d5c_off': lambda: PU.ADF3_WORDS.discard(0x3d5c),
+    # the twelfth step's 3cff rule (pu.ALF_PREV_WORDS): u3e_ipl's run no
+    # longer reaches it since merger_mrb sends the ipl down the copying arm
+    # (2026-12-01); the reuse-arm probes do
+    'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
 }
+
+
+INJECT.update(INJECT_PIMM)
 
 
 def main(argv):
     if '--inject' in argv:
         name = argv[argv.index('--inject') + 1]
-        (INJECT.get(name) or INJECT_PIMM[name])()
+        INJECT[name]()
         print('injected: %s' % name)
         argv = [a for a in argv if a not in ('--inject', name)]
     names = [a for a in argv[1:] if not a.startswith('-')] or [n for n, _w, _c in PROBES]

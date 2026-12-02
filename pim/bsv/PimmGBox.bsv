@@ -17,8 +17,9 @@
 //   alloc       heap cells for another box
 //   hook        add a goal to the goals waiting on an unbound cell
 //   wake        walk a suspension list; each goal still SUSPENDED
-//               becomes READY and goes on the ready queue, or, a goal
-//               of the stub merge_in, at the end of the merger's list
+//               becomes READY and goes on the ready queue (a goal of the
+//               stub merge_in went at the end of the merger's list until
+//               2026-12-01; the merger is the firmware's since, PimmNBox)
 //   pickup      the goals the merger's list gained since the last
 //               pickup go to its front, in the order they were made
 //               ready; take its first goal, or else the newest ready
@@ -26,7 +27,9 @@
 //               answer its code address; or answer Invalid when both
 //               are empty
 //
-// The merger's list (2026-11-24, docs/pimm_semantics.md, merge): a
+// The merger's list (2026-11-24 to 2026-12-01; INERT since: nothing is
+// put on it, mq, mwH and mwT stay 0, kept for the collectors' interface
+// as pimm.py keeps mq; docs/pimm_semantics.md, merge).  Before: a
 // woken goal of merge_in runs before any other goal, so a message
 // bound to a merger input reaches the output before anything the
 // binding reduction spawned runs, in the order of the unifications,
@@ -447,6 +450,8 @@ module mkPimmGBox#(MemPort mem, PimmRegs regs)(PimmGBox);
   // ---- hook --------------------------------------------------------
   rule hook1 (st == GHook1);
     let c <- mem.data;
+    // a goal waiting on a merger's input: not read on the firmware (pimm.py hook)
+    if (c.tag == tag_MGHOK) fatal("a goal suspends on a merger input: not read on the firmware");
     sAddr <= hp;
     take(fromInteger(lay_S_SIZE));
     mem.write(hp + sNext, intC(isHook(c) ? c.val : 0));
@@ -498,29 +503,13 @@ module mkPimmGBox#(MemPort mem, PimmRegs regs)(PimmGBox);
     st <= GWk3a;
   endrule
 
-  // a goal of merge_in goes at the end of the merger's list, any other
-  // on the ready queue
+  // a woken goal goes on the ready queue (until the merger became the
+  // firmware's, 2026-12-01, a goal of merge_in went on the merger's
+  // list; mq, mwH, mwT stay 0)
   rule wk3a (st == GWk3a);
     let c <- mem.data;
-    if (c.val == absAddr(mergeInStub)) begin
-      mem.write(g + gLink, intC(0));
-      if (mwH == 0) begin
-        mwH <= g;
-        mwT <= g;
-        st <= GWk4;
-      end
-      else st <= GWk3b;
-    end
-    else begin
-      mem.write(g + gLink, intC(linkOf(rq)));
-      rq <= g;
-      st <= GWk4;
-    end
-  endrule
-
-  rule wk3b (st == GWk3b);
-    mem.write(mwT + gLink, intC(absAddr(g)));
-    mwT <= g;
+    mem.write(g + gLink, intC(linkOf(rq)));
+    rq <= g;
     st <= GWk4;
   endrule
 
