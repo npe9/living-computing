@@ -130,16 +130,24 @@ def measure(pdf, page, col1, rot=0.0, dark=DARK, x0=150, x1=None,
 
 def run_params(params, only=None):
     """Regenerate decks/fortran/<deck>.ink.tsv from the parameter table
-    decks/fortran/<deck>.ink_params.tsv (deck, pdf, page, col1, y0, dark, rot)."""
+    decks/fortran/<deck>.ink_params.tsv (deck, pdf, page, col1, y0, dark, rot
+    [, pitch_lo, pitch_hi, x0, x1])."""
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.join(here, '..')
     by = {}
     for ln in open(params):
         if ln.startswith('#') or not ln.strip():
             continue
-        deck, pdf, page, col1, y0, dark, rot = ln.rstrip('\n').split('\t')
+        f = ln.rstrip('\n').split('\t')
+        deck, pdf, page, col1, y0, dark, rot = f[:7]
+        # optional: pitch_lo pitch_hi x0 x1 (a listing printed at another
+        # pitch, or with binder holes inside the default strip)
+        ex = dict(pitch=(25.0, 31.0), x0=150, x1=None)
+        if len(f) > 7:
+            ex = dict(pitch=(float(f[7]), float(f[8])), x0=int(f[9]),
+                      x1=None if f[10] == '-' else int(f[10]))
         by.setdefault(deck, []).append((pdf, int(page), float(col1), int(y0),
-                                        int(dark), float(rot)))
+                                        int(dark), float(rot), ex))
     for deck, pages in by.items():
         if only and deck != only:
             continue
@@ -148,9 +156,9 @@ def run_params(params, only=None):
             f.write('# %s: ink layout measured by tests/fortran_ink_layout.py '
                     '(generated; do not edit)\n' % deck)
             f.write('# page\tline\ty_top\ty_bot\tfirst\tlast\tmask\n')
-            for pdf, page, col1, y0, dark, rot in pages:
+            for pdf, page, col1, y0, dark, rot, ex in pages:
                 hdr, rows = measure(os.path.join(root, pdf), page, col1,
-                                    rot=rot, dark=dark, y0=y0)
+                                    rot=rot, dark=dark, y0=y0, **ex)
                 f.write('# ' + hdr + '\n')
                 for r in rows:
                     f.write('%d\t%d\t%d\t%d\t%d\t%d\t%s\n' % ((page,) + r))

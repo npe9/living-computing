@@ -1,0 +1,10 @@
+# LA-3115-MS NEK-4 (NECKLACE) FORTRAN IV source deck: notes on single cells, read in the page image (PDF pp.49-57 = printed pp.45-53).
+# card = line of la3115_necklace.cards; col = card column; reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask; damaged|ambiguous|asprinted document a reading.
+# card	col	kind	reading	note
+21	17	ambiguous	0	13H0INCOMPLETE.: O and zero print the same in this listing's font (compare the O of INCOMPLETE on the same card); the first character of a printed record is carriage control, and zero (double space) is the control character, O is not one. Same reading as FORMAT 12 (card 28), the program's blank-line format
+23	17	ambiguous	0	20H0PROBLEM COMPLETED.: the zero prints open on the right like a C; carriage control zero (double space), as card 21
+28	16	ambiguous	0	FORMAT(1H0): written after every print block (cards 121, 209, 248, 265) as a spacing line; carriage-control zero, as card 21
+44	35	asprinted	;	READ (ITP,2)(FE(I),I=1;N): a semicolon is printed (600 dpi: a round dot above a tailed comma), where every other implied DO in the deck has a comma. Kept as punched; whether the 7030 compiler accepted it is not known from this report (the sample run's output does print FE)
+378	40	damaged	E	NEK-4 prints as NFK-4: the bottom bar of the E is missing (600 dpi); every other deck header on pp.45-53 reads NEK-4 (cards 2, 270, 320, 438)
+460	14	ambiguous	E	IF(UX.LE.250.0): the E prints with faint bars, like LC; LE, not LT (a T has no left stroke). Card 454 (label 2) uses .LE. in the same function

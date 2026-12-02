@@ -82,6 +82,18 @@ the file's sha256 compared with the original; clean run after each):
        left                                right-justified F10.0 (1 FAIL)
   [15] data card 5: NOBS 150 -> 151        DATA record 20 field 7 blank; DATA
                                            sample 1 statistics (2 FAIL)
+  Paths added for the LASL decks (OBSERVED 2026-12-02):
+  [n1] la3115_necklace card 195: remark    INK card 195 col 73 (1 FAIL): with
+       F115MAXV one column right           "remarks" in 73-80 the ink still
+                                           places every character
+  [n2] la3428_hotflo card 27: closing $    INK card 27 col 72; LANG FORMAT
+       of the last literal removed         unclosed $ literal (2 FAIL)
+  [n3] chitran card 23: FORMAT($X$,10A8)   INK cols 19-22; LANG FORMAT
+       ($ not allowed in that deck)        unexpected '$X$,10A8' (5 FAIL)
+  [n4] la3115_necklace card 461:           NAMES CP gains F4 (1 FAIL): an
+       6.02E4 -> 6.02F4                    exponent is not a name, a misread is
+  [n5] la3428_hotflo card 1: SUBTYPE,      LANG deck description 'FORTRAM' not
+       FORTRAM (deck id in cols 67-71)     on p.28 (1 FAIL)
 """
 import os, re, sys
 
@@ -223,7 +235,7 @@ class FormatError(Exception):
     pass
 
 
-def parse_format(spec):
+def parse_format(spec, dollar=False):
     """spec is the text after FORMAT, starting at '(' (blanks kept, since
     blanks inside nH fields count, p.11).  Returns the list of field
     descriptors; raises FormatError.  Grammar from C22-6751 pp.11-12:
@@ -256,6 +268,14 @@ def parse_format(spec):
             continue
         if c in ',/':
             i += 1; expect_sep = False; continue
+        if c == '$' and dollar:
+            # $text$ literal: not in C22-6751 pp.11-12; accepted only for a
+            # deck whose pins say so (a LASL form, see its pins.json "why")
+            j = spec.find('$', i + 1)
+            if j < 0:
+                raise FormatError('unclosed $ literal')
+            fields.append(('$', spec[i + 1:j])); i = j + 1; expect_sep = False
+            continue
         m = re.match(r'([+-]?\d*)', spec[i:])
         num = m.group(1); i += len(num); skip()
         if i >= n:
@@ -340,6 +360,7 @@ class Deck:
     def __init__(self, name, cfg):
         self.name = name; self.cfg = cfg
         self.fails = []; self.passes = 0
+        self.cen = dict(kinds={}, format={}, functions={}, calls={}, io={})
         p = lambda ext: os.path.join(DECKDIR, name + ext)
         self.cards = [ln.rstrip('\n') for ln in open(p('.cards'))]
         self.map = [r for r in load_tsv(p('.map.tsv')) if r[0] == name]
@@ -418,7 +439,9 @@ class Deck:
         conts = 0
         for k in range(1, len(self.cards) + 1):
             c = self.card(k)
-            if self.cfg['sequence']:
+            if self.cfg['sequence'] == 'remarks':
+                pass   # columns 73-80 carry free remarks; the INK check still places them
+            elif self.cfg['sequence']:
                 # Sequence field: an alphabetic deck id then a number;
                 # compare (id, number) so 100 sorts after 99.
                 s = c[72:80].strip()
@@ -490,7 +513,7 @@ class Deck:
         return units
 
     def subtype(self, k, c):
-        f = c[9:72].rstrip().split(',')
+        f = c[9:72].split()[0].split(',')
         self.check(f[0] == 'SUBTYPE', 'LANG card %d: %r' % (k, f[0]))
         f = (f[1:] + ['', ''])[:3] if len(f) > 1 else ['', '', '']
         self.check(f[0] in DECK_DESC, 'LANG card %d: deck description %r not on p.28' % (k, f[0]))
@@ -593,7 +616,15 @@ class Deck:
                 sq = text.replace(' ', '')
                 if sq.startswith('FORMAT('):
                     try:
-                        parse_format(text[text.index('('):].rstrip())
+                        spec = text[text.index('('):].rstrip()
+                        for f in parse_format(spec, self.cfg.get('format_dollar', False)):
+                            self.cen['format'][f[0]] = self.cen['format'].get(f[0], 0) + 1
+                        sp = re.sub(r'\$[^$]*\$', ' ', hollerith_strip(spec)[0]).replace(' ', '')
+                        if '/' in sp:
+                            self.cen['format']['/'] = self.cen['format'].get('/', 0) + 1
+                        if '(' in sp[1:]:
+                            self.cen['format']['group'] = self.cen['format'].get('group', 0) + 1
+                        self.cen['kinds']['FORMAT'] = self.cen['kinds'].get('FORMAT', 0) + 1
                         self.passes += 1
                     except FormatError as e:
                         self.check(False, 'LANG card %d: FORMAT %s' % (k, e))
@@ -619,10 +650,27 @@ class Deck:
                     m = re.match(r'([A-Z][A-Z0-9]*)\(', sq)
                     if m and m.group(1) not in arrays:
                         kind = 'stmt-function'; stfuncs.add(m.group(1))
+                self.cen['kinds'][kind] = self.cen['kinds'].get(kind, 0) + 1
+                if kind == 'IF logical':
+                    inner = self.classify(sq[close_paren(sq, 2) + 1:])[0]
+                    self.cen['kinds']['  (inside logical IF) ' + inner] = \
+                        self.cen['kinds'].get('  (inside logical IF) ' + inner, 0) + 1
+                if kind.startswith(('READ', 'WRITE', 'PRINT', 'PUNCH', 'REWIND',
+                                    'BACKSPACE', 'END FILE')):
+                    unit = rest.split(',')[0] if not kind in ('READ system', 'PRINT',
+                                                                'PUNCH') else 'system'
+                    key = '%s unit %s' % (kind, unit)
+                    fm = rest.split(',')[1] if 'decimal' in kind else \
+                        (rest.split(',')[0] if kind in ('READ system', 'PRINT', 'PUNCH')
+                         and not labs else '')
+                    if fm and not fm.isdigit():
+                        key += ' (FORMAT in array %s, p.12)' % fm
+                    self.cen['io'][key] = self.cen['io'].get(key, 0) + 1
                 for lb, how in labs:
                     refs.append((k, idx, lb, how))
                 # names
                 body = re.sub(r'\.(GT|GE|LT|LE|EQ|NE|AND|OR|NOT|TRUE|FALSE)\.', ',', rest)
+                body = re.sub(r'(\d+\.?\d*|\.\d+)E[+-]?\d+', '0', body)
                 body = re.sub(r'\d+\.\d*|\.\d+', '0', body)
                 for m in re.finditer(r'[A-Z][A-Z0-9]*', body):
                     nm = m.group(0)
@@ -634,6 +682,8 @@ class Deck:
                                                      'EQUIVALENCE', 'SUBROUTINE',
                                                      'FUNCTION', 'stmt-function') \
                             and not (kind == 'CALL' and m.start() == 0):
+                        if nm not in arrays and nm not in dummies:
+                            self.cen['functions'][nm] = self.cen['functions'].get(nm, 0) + 1
                         ok = (nm in arrays or nm in stfuncs or nm in dummies or
                               nm in BUILTIN_P15 or nm in CLOSED_P17 or
                               nm in functions_in_deck or nm in self.cfg['functions_extra'])
@@ -641,6 +691,7 @@ class Deck:
                                    'closed function (p.17) or FUNCTION in the deck' % (k, nm))
                 if kind == 'CALL':
                     callee = rest.split(',')[0]
+                    self.cen['calls'][callee] = self.cen['calls'].get(callee, 0) + 1
                     self.check(callee in subroutines or callee in self.cfg.get('subroutines_extra', ()),
                                'LANG card %d: CALL %s, no such SUBROUTINE in the deck' % (k, callee))
                 self.iod_use(k, kind, rest)
@@ -693,6 +744,8 @@ class Deck:
         unit = rest.split(',')[0]
         if not unit.isdigit():
             return
+        if self.cfg.get('no_fiod'):
+            return   # the listing prints no IOD cards (pins.json "why")
         iod = self._iod.get(int(unit))
         self.check(iod is not None, 'IOD card %d: unit %s has no IOD card (p.25)' % (k, unit))
         if iod and 'binary' in kind:
@@ -766,6 +819,8 @@ def load_json_decks():
         j = json.load(open(f))
         out[name] = dict(
             sequence=j['sequence'],
+            format_dollar=j.get('format_dollar', False),
+            no_fiod=j.get('no_fiod', False),
             list_opt_extra=set(j.get('list_opt_extra', [])),
             functions_extra=set(j.get('functions_extra', [])),
             subroutines_extra=set(j.get('subroutines_extra', [])),
@@ -797,6 +852,12 @@ def main():
         d.lang_label_name_checks()
         if cfg.get('data'):
             cfg['data'](d)
+        if '--census' in sys.argv:
+            print('CENSUS', name, 'cards', len(d.cards))
+            for key in ('kinds', 'format', 'functions', 'calls', 'io'):
+                print('  %s: %s' % (key, ', '.join('%s %d' % kv for kv in sorted(d.cen[key].items()))))
+            for n, (bd, dev) in sorted(d.iod_units().items()):
+                print('  IOD %d%s %s' % (n, bd, dev))
         if '--show-singletons' in sys.argv:
             for u, s in d.singles.items():
                 print('  SINGLETONS', u, s)

@@ -1,0 +1,24 @@
+# LA-3115-MS NEK-4 sample problem (UHTREX) data deck, T SUBTYPE,DATA, PDF pp.71-72 (printed pp.67-68): doubtful cells.
+# card = line of la3115_necklace.data; col = card column (a-b for a range); reading = what the card holds there.
+# Columns on p.71 were measured from the ink (T card in column 1, SUBTYPE at column 10; pitch 15.4 px at 300 dpi).
+# p.72 (P values from card 63 on) is a separate, larger reproduction with no column-1 anchor: its columns are taken
+# to continue p.71's layout (FORMAT 102 = 1X,5E14.7, each value right-justified in 14 columns), not measured.
+# The parameter cards (2-14) are confirmed by the printed run, PDF p.73 (printed p.69): JR NR and IR (3 3 / 4 8 11),
+# BNDRYS 9.0E-03 1.9E-02 3.25E-02, DENSTY 10.5 2.0 1.6, K-MTRL 4.0E+06 4.0E+05 1.0E+07, PWR-CF 3.632E+07 then zeros,
+# E-FRAC .21 .21 .21 .21 .13 .02 .01 0 0 0 0, MISC. (DT UAI TIMEA OUTVEC SMC UQ) 1.0E-06 293. 8.159E-03 0 - 4000.
+# The first print block's POWER 1.444154E+11 = TPWR(1) x P interpolated at TIME 8.16E-03, between P on card 69
+# (3.9632798E 03 at T 8.1588328E-03, card 33) and the next value: confirms T and P pair up as transcribed.
+# card	col	kind	reading	note
+2	2	damaged	O	CONST prints as CUNST (top of the O missing); LABEL(1) is printed CONST in the run's output, p.69
+4	1	ambiguous	1	1UHTREX: prints like I; it is the carriage-control character of the title (FORMAT 1 = 12A6 writes IDENT as read), and the run's output starts the title on a new page with UHTREX in column 1 (p.69), so 1 (eject), not I
+12	50	damaged	0	mantissa of FE(11) prints like G; the run prints E-FRAC(11) = .000000E 00 (p.69)
+16	3-4	asprinted	0.	the first time value is printed 0. at the left of its field (columns 3-4), not right-justified like the others
+42	49-53	ambiguous	06030	1.3306030E-02: digits 0 and 0 print as an open C and a ] fragment; read 1.3306030 (step to the next value 1.3402020 is 9.599E-05, the regular step)
+43	49-53	ambiguous	85958	1.3785958E-02: the 8s and 9 print as fragments (6-like, )-like); 1.3785958 fits the regular step 9.5984E-05 from 1.3689974 and to 1.3881942
+48	49	ambiguous	8	1.6185501E-02: the third digit prints like 6; 8 fits the step 9.5973E-05 from 1.6089528 and to 1.6281474 (6 would break the monotone time table)
+50	49-51	illegible	080	1.7808001E-02: the third digit (0 or 8) and the fifth (a bottom arc) are not legible even at 1200 dpi; read 1.7808001 (between 1.7235944 and 3.6212067, any value fits; 1.7888001 is the other reading)
+52	53	ambiguous	2	1.1264622E-06: last digit is a fragment like the 2s of this listing
+53	51-53	ambiguous	322	4.4192322E-06: last three digits print as fragments (3 then two 2-fragments)
+55	51-53	ambiguous	393	6.4796393E-05: digit after 6 prints as an open 3/5-like arc, then 9 and a 3-fragment
+59	51	ambiguous	7	1.3680785E-02: the digit after 0 is a thin stroke, 7 or 2
+63-87	3-71	asprinted	E 	p.72 prints positive exponents with a blank sign (E 00, E 07) where p.71 prints E-07; kept as printed

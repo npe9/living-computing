@@ -131,8 +131,81 @@ the sample listings, the eight chi-square tests (X and LN X, each
 sample at each interval count, and the pooled samples), and the LN-X
 listings. Not yet transcribed: see "Status" below.
 
+### `la3115_necklace`: NECKLACE NEK-4, LASL, LA-3115-MS
+
+`docs/lasl/LA-3115-MS.pdf`, which is on disk only (terms in
+`docs/lasl/README.md`). The program computes transient temperatures of
+fissioning spheres in graphite.
+
+**Source.** PDF pp.49-57, printed pp.45-53, 465 cards: the main program
+(268 cards), FUNCTION PWR, SUBROUTINE QINTGL, SUBROUTINE RADMAS and
+FUNCTION CP, each behind `T SUBTYPE,FORTRAN`.
+
+The listing prints at about 23 px per column at 300 dpi, so its
+ink_params rows carry the optional pitch and strip columns. Columns
+73-80 hold remarks (`CARD 1`, `F115MAXV`, `SLT2`), not sequence
+numbers. The notes are 4 ambiguous, 1 damaged and 1 as printed. Card 44
+punches a real semicolon, `(FE(I),I=1;N)`, confirmed at 600 dpi.
+
+PDF pp.58-68 are the NEK-II **FORTRAN II** decks (LABEL cards, "THIS
+IS THE FORTRAN II DECK"), not transcribed.
+
+**Calls outside the deck:**
+- MAXV;
+- SORTB, SPLIN1 and SPLIN2, which PWR calls when KPWR=2 (as in the
+  sample).
+None of them is printed.
+
+No IOD cards are printed. I/O goes to the variable units ITP=10 and
+JTP=9, set by DATA.
+
+**Data.** `la3115_necklace.data` is the sample problem's
+`T SUBTYPE,DATA` deck (UHTREX), 87 cards, PDF pp.71-72. Doubtful cells
+are in `.data_notes.tsv`: 1 illegible digit (card 50) and 2 damaged
+digits. p.72 is a larger reproduction with no column-1 anchor, so its
+columns follow p.71's layout.
+
+**Output.** PDF pp.73-78 print the parameter block and 12 print
+cycles, ending "EXIT ON TIME". The parameter block is an exact oracle.
+The cycles depend on the missing spline routines.
+
+### `la3428_hotflo`: HOTFLO, LASL, LA-3428-MS
+
+`docs/lasl/LA-3428-MS.pdf`, on disk only. The program computes power
+transients in propulsion reactors induced by water injection.
+
+**Source.** PDF pp.38-45, printed pp.35-42, 494 cards: MAIN, UDIST,
+FRIXUN, FUNCTION GRAFCP, H2OH, RADHT and H2OCKU.
+
+The pitch is about 20.3 px, recorded in ink_params. Columns 73-80 hold
+remarks. The notes are 15 ambiguous, 2 damaged and 1 as printed:
+- card 217 reads KOUT where the print shows KCUT; O prints as C
+  throughout this listing;
+- card 211 keeps `XUH2O(1)=UH2O(I)` as printed.
+
+**Language forms the verifier accepts for this deck only, with reasons
+in its pins.json:**
+- the SUBTYPE cards carry a deck id in columns 67-71;
+- FORMATs 13, 16 and 18-21 use `$text$` literals, which are not in
+  C22-6751 pp.11-12;
+- no FIOD or IOD cards are printed.
+
+There are 14 library calls, including CLOCK, PLOT and MAXV. Printed
+p.35 says unlisted routines come from the Basic Los Alamos Program
+Library. Labelled COMMON /BLKA/ and /SUBS/ are used.
+
+**Data.** PDF p.46 (printed p.43) prints four 6-card input sets, not
+yet transcribed.
+
+**Output.** No line-printer output is printed. Film plots (Figs. 4-7
+and 9) and the hand-summarized Table II give only two- to four-figure
+checks. An addendum (PDF p.57, 2-7-66) changes /BLKA/ and UDIST after
+this listing.
+
 ## Status
 
 | deck | source | data | output |
 |---|---|---|---|
 | ad0646577_chitran | 416 cards, verified | cards and tape, verified | printed, not yet transcribed |
+| la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | printed (parameter block exact; cycles need the missing splines) |
+| la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |
