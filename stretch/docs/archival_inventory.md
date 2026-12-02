@@ -2079,7 +2079,22 @@ and LASL's library take "Approximately 260,000 words" of disk, in
 - **three FORTRAN IV user decks under `T SUBTYPE,FORTRAN` cards**, full
   text, read: NECKLACE LA-3115-MS (OSTI 4007901), LA-3416 (OSTI
   4533051), HOTFLO LA-3428 (OSTI 4536365). These are test inputs for a
-  reconstructed FORTRAN IV, not yet transcribed.
+  reconstructed FORTRAN IV. They are held on disk in `docs/lasl/`
+  (gitignored: there are no redistribution terms; README there has the
+  URLs and SHA-256).
+  - **Transcribed 2026-12-02** into `decks/fortran/`: NECKLACE NEK-4
+    (465 cards plus the 87-card UHTREX data deck) and HOTFLO (494
+    cards).
+  - LA-3416 is not transcribed; its page map is in
+    `docs/fortran_census.md`.
+- **The DTIC FORTRAN decks** (`docs/dtic/`), transcribed 2026-12-02 into
+  `decks/fortran/`:
+  - CHITRAN AD0646577: 416 cards, its input cards and tape, and its 12
+    pages of printed output;
+  - BI-CHI AD0663887: 732 cards;
+  - Kolmogorov AD0665291: 432 cards.
+  IMSCAT AD0685715 is not transcribed; its page map is in the census.
+  They are checked by `tests/verify_fortran_decks.py`.
 - Lazarus, LA-6943-H, is readable on archive.org
   (`ComputingatLASLinthe1940sand1950s`): "The MCP for the 7030 was
   designed by LASL and IBM and was written by IBM"; "STRAP-1

@@ -1,0 +1,223 @@
+# AD0665291 Kolmogorov test deck: notes on single cells, read in the page image (PDF pp.43-50 = printed pp.37-44).
+# card = line of ad0665291_kolmogorov.cards; col = card column (a-b for a range); reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask (verify_fortran_decks.py INK check);
+#       damaged = glyph broken, reading chosen from context; ambiguous = two readings possible, the one given is argued;
+#       asprinted = printed as given although it differs from the manual, kept, not corrected.
+# The stray notes in columns 73-80 are the dark bar at the right edge of the scans of pp.43, 45 and 47 (and specks beside it): the listing prints nothing past column 72.
+# card	col	kind	reading	note
+1	1	asprinted	B	the TYPE card carries class B in column 1, as C22-6751 p.28 Fig. 13 prescribes; the fourth field PM (column 32) is not among p.28's fields (processing option, FORTRAN) and is kept as printed
+1	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+2	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+3	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+4	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+5	4	asprinted	2	IOD name 2 with no terminal D (columns 2-9 '  2'): C22-6751 p.25 "a PRINTER, or pseudo-IOD can be handled without a terminal D", so $READER needs none; kept as printed
+5	14	ambiguous	$	the printer's $ is a bold blob like B or 8; $READER is the system reader pseudo-IOD (CHITRAN prints the same name, p.46 of AD0646577); the same glyph is read $ in every 1H$ field on printed p.43
+5	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+6	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+7	31	asprinted	P	punch option PUNCH, not PBIN/NOPUN/null of C22-6751 p.28; kept as printed (a later release, like LMAP)
+7	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+8	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+9	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+10	75	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+10	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+11	75	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+11	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+12	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+13	75	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+13	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+14	75	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+14	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+15	75	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+15	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+16	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+17	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+18	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+19	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+20	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+21	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+22	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+23	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+24	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+25	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+26	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+27	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+28	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+29	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+30	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+31	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+32	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+33	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+34	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+35	77-79	stray	___	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+36	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+37	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+38	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+39	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+40	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+41	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+42	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+43	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+44	25	stray	_	a dot between '.173,' and '.173' (the listing prints '.173,..173'); TABLE(I,4) needs one value there, 28 in all
+44	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+45	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+46	9	damaged	4	first value of TABLE(I,5) prints as '.^17', the 4 broken to a hook; 4 read: .417 > .405 keeps TABLE(I,5) (alpha .01) decreasing in n like the other four columns
+46	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+47	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+48	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+49	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+50	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+51	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+52	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+53	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+54	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+55	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+56	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+57	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+58	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+59	79	stray	_	right page-edge bar of the scan (pdf p.43), outside the 72-column card image
+119	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+120	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+121	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+122	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+123	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+124	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+125	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+126	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+127	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+128	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+129	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+130	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+130	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+131	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+131	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+132	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+133	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+134	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+135	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+136	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+137	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+138	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+139	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+140	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+141	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+142	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+143	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+144	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+145	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+145	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+146	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+147	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+148	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+148	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+149	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+149	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+150	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+151	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+152	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+152	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+153	29	stray	_	three specks right of 'N' on DO 550 I = 1, N
+153	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+154	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+155	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+156	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+157	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+158	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+159	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+160	79-80	stray	__	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+161	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+162	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+163	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+164	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+165	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+166	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+167	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+168	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+169	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+170	12	faint	T	GO 'O 1330: the T prints as an apostrophe-like top fragment; GO TO 1330 is the only statement that fits, and every other error branch goes to 1330
+170	12	damaged	T	see the faint note on this cell
+170	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+171	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+171	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+172	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+172	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+173	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+174	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+174	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+175	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+175	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+176	75	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+176	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+177	80	stray	_	right page-edge bar of the scan (pdf p.45), outside the 72-column card image
+187	80	stray	_	right page-edge bar of the scan (pdf p.46), outside the 72-column card image
+238	75	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+257	75	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+260	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+261	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+262	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+263	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+264	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+265	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+266	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+267	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+268	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+269	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+270	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+271	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+272	30	asprinted	A	comment reads MEAN ADD VARIANCE (for AND), as printed
+272	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+273	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+274	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+275	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+276	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+277	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+278	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+279	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+280	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+281	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+282	66	damaged	O	DEVIATION prints 'DEVIATI IN', the O broken; 21H count needs the 21 characters STANDARD DEVIATION = exactly
+282	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+283	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+284	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+285	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+286	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+287	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+288	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+289	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+290	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+291	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+292	18	faint	)	U(J) = (X(J  - XBAR)/ SIGMA: the ) after J is not printed (blank cell); without it the parentheses do not balance, and U(J) is the standardised variate (report Sec. III)
+292	18	damaged	)	see the faint note on this cell
+292	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+293	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+294	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+295	28	damaged	T	STATIS'IC: second T of STATISTIC broken (comment)
+295	79	stray	_	right page-edge bar of the scan (pdf p.47), outside the 72-column card image
+298	12	ambiguous	1	SN1 (1): the glyph has the flag of a 1, like the 1 of 'J - 1' on the card above, not the serifed I; on this branch J = 1, so SN1(1) and SN1(J) are the same element
+298	26	faint	)	ABS (F(J) - final ) not printed (blank cell); needed to balance the parentheses
+300	26	faint	-	ABS (F(J)   S(J -1)): the minus is not printed; D-(n) = F(x(j)) - S(x(j-1)) (report Sec. II), and the cell is blank between two blanks
+301	26	faint	,	AMAX1 (SN(J)  SN1(J)): the comma between the two arguments is not printed
+302	25	faint	,	IF (ZMAX - DD) 980  )80, 970: comma not printed
+302	27	damaged	9	second 980 prints as ')80'; 980 is defined and the arithmetic IF needs three labels
+329	14	damaged	(	the ( after FORMAT prints as a hook; FORMAT needs it
+357	2-6	damaged	*****	five asterisks printed broken ('*1***'); a comment, the count is from the ink cells 2-6
+363	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+366	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+367	65	ambiguous	.	a round dot in the listing ink (600 dpi), unlike the tailed commas of '1H$,' beside it, so read '.'; but the run's own CRT plot heading (PDF p.31, printed p.25) shows a comma after FREQUENCY on both heading lines, and the report text (printed p.19) types 'FREQUENCY, AND'. The H count holds either way; the listing may differ from the deck that was run
+368	56	ambiguous	.	a round dot in the listing ink (600 dpi), unlike the tailed commas of '1H$,' beside it, so read '.'; but the run's own CRT plot heading (PDF p.31, printed p.25) shows a comma after FREQUENCY on both heading lines, and the report text (printed p.19) types 'FREQUENCY, AND'. The H count holds either way; the listing may differ from the deck that was run
+373	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+375	65	ambiguous	.	a round dot in the listing ink (600 dpi), unlike the tailed commas of '1H$,' beside it, so read '.'; but the run's own CRT plot heading (PDF p.31, printed p.25) shows a comma after FREQUENCY on both heading lines, and the report text (printed p.19) types 'FREQUENCY, AND'. The H count holds either way; the listing may differ from the deck that was run
+376	56	ambiguous	.	a round dot in the listing ink (600 dpi), unlike the tailed commas of '1H$,' beside it, so read '.'; but the run's own CRT plot heading (PDF p.31, printed p.25) shows a comma after FREQUENCY on both heading lines, and the report text (printed p.19) types 'FREQUENCY, AND'. The H count holds either way; the listing may differ from the deck that was run
+379	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+380	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+388	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+389	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+391	80	stray	_	right page-edge bar of the scan (pdf p.49), outside the 72-column card image
+406	31	damaged	1	the 1 of '1.,' prints as ';'; every other GRF call passes 1. as the fourth argument
+408	26	damaged	X	XMA smudged to a blur; every other GRF call passes XMA as the third argument
+409	26	damaged	0	first 0 of '2H75, 0, 0)' smudged; the same call shape on cards 411, 415 and 417 ends 2H75, 0, 0)
+417	73	stray	_	right page-edge bar of the scan (pdf p.50), outside the 72-column card image
+418	73	stray	_	right page-edge bar of the scan (pdf p.50), outside the 72-column card image
+419	73	stray	_	right page-edge bar of the scan (pdf p.50), outside the 72-column card image
+420	73	stray	_	right page-edge bar of the scan (pdf p.50), outside the 72-column card image
+421	73	stray	_	right page-edge bar of the scan (pdf p.50), outside the 72-column card image
+426	12	stray	_	an apostrophe-like speck between TO and ILINE (GO TO ILINE)

@@ -1,0 +1,9 @@
+# deck	pdf_page	printed_page	first_card	last_card	non_card_ink_lines	what the non-card lines are
+ad0665291_kolmogorov	43	37	1	59	1,61,62	line 1 heading "VII. PROGRAM LISTING"; line 61 the page number 37; line 62 a speck below it
+ad0665291_kolmogorov	44	38	60	118	60,61	line 60 the page number 38; line 61 a speck
+ad0665291_kolmogorov	45	39	119	177	1,2,62,63	lines 1-2 the scan's top edge and a speck; line 62 the page number 39; line 63 a speck
+ad0665291_kolmogorov	46	40	178	236	60,61	line 60 the page number 40; line 61 a speck (line numbers as measured with the right-edge bar excluded, see notes header)
+ad0665291_kolmogorov	47	41	237	295	1,61,62	line 1 a speck above the listing; line 61 the page number 41; line 62 a speck
+ad0665291_kolmogorov	48	42	296	354	60	line 60 the page number 42
+ad0665291_kolmogorov	49	43	355	413	1,2,3,63,64	lines 1-3 specks at the right of the top rule; line 63 the page number 43; line 64 a speck (as measured at this page's reduced 22.87-px pitch)
+ad0665291_kolmogorov	50	44	414	432	20,21	line 20 the page number 44; line 21 a speck (as measured with the vertical rule at x>2085 excluded)

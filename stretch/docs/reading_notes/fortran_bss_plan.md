@@ -874,17 +874,25 @@ Running TASIGN on IBM's tables needs the go bench started from the post-IPL imag
 
 ### R6. The DTIC/LASL jobs as the acceptance suite
 
-Status of each candidate oracle as checked this session:
+Status of each candidate oracle, updated 2026-12-02. The transcriptions
+are in `decks/fortran/` (README), checked by `tests/verify_fortran_decks.py`
+(in the suite). The language census and the ranking are in
+`docs/fortran_census.md`.
 
 | deck | source cards | input data | printed output | basis |
 |---|---|---|---|---|
-| AD0646577 CHITRAN (NWL 1967) | **confirmed**: FIOD and FORTRAN main start, printed p.46 [INK] | not checked | not checked | ink p.46 |
-| AD0685715 IMSCAT (1968) | **confirmed**: FORTRAN subroutine p.89 [INK]; STRAP subprogram p.79 [INK] | not checked | not checked (repo cites App. III) | ink |
-| AD0663887, AD0665291 (NWL) | `SUBTYPE` not grepped; repo says "the same kind of deck" | not checked | not checked | repo |
+| AD0646577 CHITRAN (NWL 1967) | **transcribed, 416 cards** (FIOD, main, 4 SUBROUTINEs, 11 FUNCTIONs), ink-verified | **transcribed**: 6 cards and tape 4156; matches the printed MEAN and SD | **transcribed**, 12 pages, consistency-checked; FREQ = normal CDF to ~1e-6 | [INK] all |
+| AD0663887 BI-CHI (NWL 1967) | **transcribed, 732 cards**, sequence BC000010-BC007320 | handwritten form, PDF p.30, not transcribed | PDF pp.31-47, 8-digit tables, not transcribed | [INK] |
+| AD0665291 Kolmogorov (NWL 1968) | **transcribed, 432 cards**, with the TYPE card and FIOD | handwritten sheet, PDF p.27, 20 values, not transcribed | PDF pp.28-41, two runs, 12-digit FREQ column, not transcribed | [INK] |
+| AD0685715 IMSCAT (1968) | FORTRAN IV, App. II, PDF pp.73-101, with STRAP subprograms at pp.86-89 and 93; **not transcribed** | — | App. III from PDF p.103 | ink (earlier); OCR page map, boundary pages confirmed in the image |
 | AD0642331 XPSTC (MITRE) | STRAP-level calling sequence only (OCR) | — | — | repo OCR |
-| LA-3115-MS NECKLACE | `SUBTYPE,FORTRAN` cards present (grep) | sample problem "NEK-IV (UHTREX)" named (grep) | not checked | [DL] grep |
-| LA-3416 | not grepped for SUBTYPE | — | contents line "LISTING OF INPUT CARDS AND PRINTED OUTPUT" (grep) | [DL] grep |
-| LA-3428 HOTFLO | `SUBTYPE,FORTRAN` cards present (grep) | not checked | not checked | [DL] grep |
+| LA-3115-MS NECKLACE | **transcribed, NEK-4, 465 cards** (NEK-II on pp.58-68 is FORTRAN II) | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; exact parameter block, cycles need the missing MAXV, SORTB, SPLIN1, SPLIN2 | [INK] |
+| LA-3416 | FIT, App. H, PDF pp.73-95; FITA, App. I, pp.96-109; **not transcribed** | App. G, PDF pp.71-72 | App. G, PDF pp.71-72 | OCR page map, boundary pages confirmed in the image |
+| LA-3428 HOTFLO | **transcribed, 494 cards** (`$` FORMAT literals, no IOD) | 4 sets of 6 cards, PDF p.46, not transcribed | **none printed** (plots and tables only) | [INK] |
+
+**The first end-to-end target is CHITRAN** (census §6): it is the only
+deck whose input and output are both in hand, it uses no plot package,
+and its only missing routines are FREQ and BOOL.
 
 Two limits on "digit for digit":
 - Several programs read tape or disk data (e.g. AD0646577's `IOD,TAPE,...,SAVE` and two disk files), which may not be printed. Those runs need the data reconstructed, or cannot be compared.
