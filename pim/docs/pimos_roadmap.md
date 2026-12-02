@@ -699,10 +699,15 @@ wherever it is held, stand-ins only where nothing is held.
      classes (`pseudo_memory`, `pseudo_pe_process`) are read first:
      whether they are the CSP's view of the PSI-III or a simulation is
      to be decided from the code, not assumed.
-  3. *impl.* `csp_micro_loader` loads `pimm.MEkbn`; the control store it
-     writes equals image 2 as `asm/mekbn.py` reads it, word for word.
-  4. *ipl.* `csp_ipl` loads `pimm_ipl.kbn` and `.sym`; the memory it
-     writes equals what `u3e_ipl.py`'s loader places, word for word.
+  3. *impl.* `pseudo_csp_pes impl/3` -> `load_kl0/2` loads `pimm.MEkbn`
+     into the PE's code area as memory (blt 83 writes; on the pseudo
+     machine `load_wcs` is a no-op, see the 2026-12-02 note below); the
+     words it writes equal the file's, image 2 at the place
+     `asm/mekbn.py` gives, word for word.
+  4. *ipl.* `csp_micro_loader load_kl1/2` (not `csp_ipl`, which loads the
+     CSP's own classes) loads `pimm_ipl.kbn` and `.sym` and puts `ihp`,
+     `stadr`, `bmadr`; the memory and registers it writes equal what
+     `u3e_ipl.py`'s loader places, word for word.
      Any difference is the CSP's authority, not ours: the OURS loader is
      corrected or retired, and kept only as a checker.
   5. *start.* The CSP starts the machine and the U3e run proceeds from
