@@ -3525,6 +3525,31 @@ run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word
 run "I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1 pp.3-22/3-23; MODEL)" ./run_program.sh ../decks/ibox_level_time.strap StretchIboxLevelTimeTb \
     "PC=2065" "CYCLES=284+-0" "X1:17=0x200000000000" "X8:24=0x1000000000000"
 
+# >>> TABLE A-2'S MULTI-LEVEL I-BOX INSTRUCTIONS (fidelity_plan.md A9 step
+# 5). <<<  Perf. Char. Vol. 1 Table A-2 sheet 2 (printed A-11, PDF 70): B,
+# BR, BE, NOP load NOOP + test; BD test + NOOP; BEW NOOP + 2 tests; SIC BEW
+# store + 2 tests; a taken SIC CB / CBR IX Rec. + store.  FP divides with one
+# row between each two (decks/ibox_multi_level_time.strap's header).  CYCLES
+# is MODEL behaviour; W1, W2 (the two SICs' stored counters), X1 (the CB's
+# count, 5 -> 4) and PC are the program's.
+# CYCLES 458 with StretchCore `iboxMultiLevels` off (one level per I-box
+# instruction); 479 with it on (the deck's header has the split).
+# OBSERVED injections, switch ON (scratch copies of StretchCore.bsv, one
+# injection each, iboxExtraLevels' row edited; re-run on the committed
+# code with BD backed out, the same counts); only CYCLES fails:
+#   NOP's extra level not loaded         CYCLES 476
+#   B's (row and every drain)            CYCLES 476
+#   BE's                                 CYCLES 476
+#   BEW's two                            CYCLES 473
+#   BEW's second only                    CYCLES 476
+#   SIC BEW's two                        CYCLES 476
+#   SIC BEW's second only                CYCLES 476
+#   the taken SIC CB's                   CYCLES 476
+#   BD's (since backed out: NOT BUILT)   CYCLES 479, NOT CAUGHT -- why BD's
+#                                        second level is not built
+run "I-BOX MULTI-LEVEL TIME: Table A-2's second and third I-box levels between FP divides (Perf. Char. Vol. 1 p.3-22, PDF 70; MODEL)" ./run_program.sh ../decks/ibox_multi_level_time.strap StretchIboxMultiLevelTb \
+    "PC=2073" "W1:1537=0x102800000000000" "W2:1538=0x103000000000000" "X1:17=0x100000" "CYCLES=458+-0"
+
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
 # (Reference Manual printed p.21, PDF 24, in the ink).  Decoded and
