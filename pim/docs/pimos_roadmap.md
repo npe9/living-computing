@@ -324,7 +324,7 @@ fifteen minutes); `predicate_to_code` then gives the code of
 ends as its later file's (`ref/pimm/longrun_ipl.py --reference`).
 `top:go_pimos1/2` applies that code (`apply`, `lockstep_apply.py`).
 On BOTH models the twenty-file load and link agree for
-448,194,526 trace lines (`bsv/run_pimm_longrun.sh`, re-run 2026-11-24 under the merger rule, every check passing; 447,739,516 on 2026-11-23 before the merger timing change, which moved the count): R4 on the
+444,335,847 trace lines (`bsv/run_pimm_longrun.sh`, re-run 2026-12-02 under the firmware's merger; 448,194,526 on 2026-11-24 under the stand-in merger rule, every check passing; 447,739,516 on 2026-11-23 before the merger timing change, which moved the count): R4 on the
 Bluespec core. On the reference model alone `pim:go/4` then gives the
 console "PIMOS V 3.600 20-May-93" (R5's banner line; started by the
 bench outside any shoen, with an unbound BootInfo:
