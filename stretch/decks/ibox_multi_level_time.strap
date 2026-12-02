@@ -1,0 +1,68 @@
+! ibox_multi_level_time.strap -- Table A-2's I-box instructions with more
+! than one look-ahead level (docs/fidelity_plan.md A9 step 5, 2026-12-02).
+!
+! Perf. Char. Vol. 1 printed pp.3-22/3-23 (PDF 40-41): "Each I-box
+! instruction results in one (sometimes more) level of LA being loaded ...
+! It takes 0.9 to 1.2 us to process an LA level corresponding to I-box
+! instructions.  This time cannot be overlapped by concurrent E-box
+! action."  Table A-2 sheet 2 (printed A-11, PDF 70, read in the image)
+! gives the "sometimes more":
+!   B, BR, BE, NOP   NOOP, test           BD    test, NOOP (LA pre-cleared)
+!   BEW              NOOP, 2 test levels  SIC BEW   store, 2 test levels
+!   SIC CB, SIC CBR if branch taken: IX Rec., Store
+!
+! THE SHAPE.  FP divides, and between each two one of the rows above,
+! followed by a draining branch ("B" to the next word: iboxHazard drains the
+! look-ahead before every unconditional branch but NOP).  A row's levels
+! wait at the head for the divide's units to terminate (rl_ilev_timer) and
+! are then processed, StretchCore iboxLevelClocks (3, CHOSEN) each; the
+! drain behind the row waits for all of them, so each EXTRA level the drain
+! still finds pending is seen as its processing time in the run's length.
+! (The first draft ran divide / row / divide with no drain: there the B,
+! BE, BD, BEW and SIC rows' extra levels all hid behind the branch's own
+! I-box time and the next divide's operand fetch; only NOP and BEW showed.)
+! Rows not built: BD's second level (its I-box time, StretchTiming's
+! "+2 LA drains", outlasts both levels here: measured, 479 with and without
+! it), SIC BD, RNX, T / SWAP, EXIC (fidelity_plan.md A9 step 5).
+!
+! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin:
+! 458 with StretchCore `iboxMultiLevels` off, 479 on (+21: NOP 3, B 3,
+! BE 3, BEW 6, SIC BEW 3, SIC CB 3; by the injections at the run line).
+! SIC BEW shows one of its two extra levels: the other is processed inside
+! the SIC's own I-box time.  The drains' own extra levels (the "B" after
+! each row) are hidden behind the next divide's operand fetch.
+
+        SLC, (8)2000.0
+START   LCI, $X1, 5
+        L(N), NZF0
+C1      /(N), NZF0
+        NOP                          ! row NOP: NOOP + test
+        B,   C2                      ! the drain that sees the row's levels
+C2      /(N), NZF0
+        B,   C2A                     ! row B: NOOP + test
+C2A     B,   C3
+C3      /(N), NZF0
+        BE,  C3A                     ! row BE: NOOP + test
+C3A     B,   C4
+C4      /(N), NZF0
+        BD,  C4A                     ! row BD: test (+ NOOP: not built)
+C4A     B,   C5
+C5      /(N), NZF0
+        BEW, C5A                     ! row BEW: NOOP + 2 tests
+C5A     B,   C6
+C6      /(N), NZF0
+        SIC, W1                      ! row SIC BEW: store + 2 tests
+        BEW, C6A
+C6A     B,   C7
+C7      /(N), NZF0
+        SIC, W2                      ! row SIC CB taken: IX Rec. + store
+        CB,  $X1, C7A
+C7A     B,   C8
+C8      BEW, $
+
+        SLC, (8)3000.0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+W1      DD(BU,64), 0
+W2      DD(BU,64), 0
+
+        END, START

@@ -623,8 +623,8 @@ module mkStretchCore(StretchCore);
       end
     endaction;
 
-  // Returns (completed in this clock, halted).
-  function ActionValue#(Tuple2#(Bool, Bool)) startExecute(HWordAddr pc, InstrLen len, DecodedInstr di,
+  // Returns (completed in this clock, halted, branched).
+  function ActionValue#(Tuple3#(Bool, Bool, Bool)) startExecute(HWordAddr pc, InstrLen len, DecodedInstr di,
                                            Maybe#(HWordAddr) intIC) =
     actionvalue
       let r <- ebox.start(pc, len, di, replicate(0), 0, OwnerIbox, intIC);
@@ -646,9 +646,9 @@ module mkStretchCore(StretchCore);
           $display("StretchCore: SWAP started at half-word %0d, %0d words", pc, xs.remaining);
         Bool taken = branchTaken(pc, len, o);
         pseq.charge(iboxBudget(di, taken, o));   // completed in the dispatch clock
-        return tuple2(True, isHalt(di, o.next, pc));
+        return tuple3(True, isHalt(di, o.next, pc), taken);
       end else
-        return tuple2(False, False);
+        return tuple3(False, False, False);
     endactionvalue;
 
   // =====================================================================
@@ -1080,12 +1080,85 @@ module mkStretchCore(StretchCore);
   // a drain, a halt or an interruption waiting behind them; an I-box store
   // held in a store level only because they were pending).  Three decks were
   // reshaped so that they discriminate again (int_recovery_levels case B,
-  // int_recovery_index_stores case 6, vfl_box_release case T).  The model
-  // loads ONE level per I-box instruction; Table A-2's "sometimes more"
-  // (B/BR/BE/NOP, BD, BEW, RNX, T/SWAP, EXIC, the taken SIC CB/CBR: two or
-  // more levels each) is recorded there, not built.
+  // int_recovery_index_stores case 6, vfl_box_release case T).  Table A-2's
+  // "sometimes more" (B/BR/BE/NOP, BEW, SIC BEW, the taken SIC CB/CBR) is
+  // built behind `iboxMultiLevels` below (A9 step 5); BD, SIC BD, RNX,
+  // T/SWAP and EXIC are recorded there, not built.
   Bool iboxLevels = True;
   Bit#(32) iboxLevelClocks = 3;
+  // >>> TABLE A-2'S SECOND AND LATER I-BOX LEVELS (fidelity_plan.md A9
+  // step 5, 2026-12-02). <<<  Perf. Char. Vol. 1 Table A-2 sheet 2
+  // (printed A-11, PDF 70; read in the page image, docs/spec_lookahead.md
+  // 1.7) gives the branches more than one level:
+  //   B, BR, BE, NOP      NOOP, test
+  //   BD                  test, NOOP        "LA pre-cleared"  (NOT BUILT, below)
+  //   BEW                 NOOP, 2 test levels
+  //   SIC BEW             store, 2 test levels
+  //   SIC CB, SIC CBR     IX Rec., Store    "SIC store level will not
+  //     if branch taken                      exist if branch is not taken"
+  // (test = LAOP 00 "TEST LEVEL", R23-9732 Fig 3.2.19 legend, PDF 111;
+  // docs/ibox_la_spec.md 2.3.)  THE MODEL: the instruction's FIRST level is
+  // the one loadIboxLevel / holdStoreInLevel already loads when it
+  // completes; iboxExtraLevels says how many more it owes, and
+  // rl_ilev_extra loads them at the tail, ONE A CLOCK, each into a free
+  // slot, in the clocks that follow (la.load takes one level a clock).
+  // Until they are loaded the I-box starts nothing new (rl_prepare,
+  // prepWouldAct) and no interruption is taken (armInterrupt): the
+  // instruction is not finished loading.  rl_ilev_extra takes rl_prepare's
+  // place in the arm chain (armIlevExtra) and runs the preparation
+  // sequencer's countdown on, so a level loaded during the instruction's
+  // own I-box time costs nothing extra.  Each extra level is an I-box level
+  // like the first: processed `iboxLevelClocks` at the head (rl_ilev_timer),
+  // retired by rl_store_retire.  Its time has no page of its own: the
+  // first level's 3 clocks, CHOSEN.  "LA pre-cleared" (BD) is the drain
+  // iboxHazard already makes before every unconditional branch but NOP
+  // (Perf. Char. Vol. 1 printed p.3-18, PDF 36: "BD ... empty the LA
+  // completely"; the drain before B / BR / BE / BEW is the model's own,
+  // older choice).  ORDER, SIC CB taken: the model loads the held store
+  // level first and the IX Rec. level second, the reverse of the table's
+  // listing -- the store is captured against the tail slot in its
+  // completion clock (holdStoreInLevel), and the times are equal.
+  // RECORDED, NOT BUILT: BD's second level (NOOP) -- no deck sees it: the
+  // BD's own I-box time, which StretchTiming already charges as "+2 LA
+  // drains" (iboxCycles 11, Perf. Char. Vol. 1 Tables 4-9 "BD = 2 LA
+  // drains", docs/spec_lookahead.md 2.2 item 6), outlasts both levels'
+  // processing (decks/ibox_multi_level_time.strap, measured: 479 with and
+  // without it); built, it would count that time twice.  SIC BD's
+  // "pre-cleared by 2 test levels" (the levels column prints one store;
+  // whether two test levels are loaded besides it is not said).  RNX,
+  // T / SWAP, EXIC (their stores are not held in store levels: the NOT
+  // HELD note at storeNeedsLevel).
+  // `iboxMultiLevels` is the switch (False: one level per I-box instruction).
+  Bool iboxMultiLevels = False;
+  function Tuple2#(Bit#(2), LaKind) iboxExtraLevels(DecodedInstr d, Bool taken, Bool heldStore);
+    Bit#(2) n = 0;
+    LaKind k = LaTest;
+    case (d) matches
+      tagged BranchOrMisc .x &&& (!x.misc):
+        case (x.code)
+          3'b010, 3'b011, 3'b000, 3'b110: n = 1;               // B, BR, BE, NOP: + test
+          3'b001: begin n = 0; k = LaNoop; end                 // BD: + NOOP, RECORDED NOT BUILT (above)
+          3'b100: n = 2;                                       // BEW: + 2 test levels
+          default: n = 0;
+        endcase
+      tagged Sic .x: begin
+        DecodedInstr inner = decodeHalfWord(x.inner);
+        case (inner) matches
+          tagged BranchOrMisc .y &&& (!y.misc && y.code == 3'b100): n = 2;   // SIC BEW: + 2 test levels
+          tagged CountBranch .*: if (taken) begin                // SIC CB / CBR taken: + the other level
+            n = 1; k = heldStore ? LaIxRec : LaStore;
+          end
+          default: n = 0;
+        endcase
+      end
+      default: n = 0;
+    endcase
+    return tuple2(iboxMultiLevels ? n : 0, k);
+  endfunction
+  // The levels the I-box still owes the instruction it last completed
+  // (rl_ilev_extra), and the level it loads for each.
+  Reg#(Bit#(2)) ilevOwed      <- mkReg(0);
+  Reg#(LaLevel) ilevOwedLevel <- mkRegU;
   // The word an I-box store writes, as indexed now, any word; Invalid for
   // every other instruction (iboxStoreWord below drops words 0-31).
   function Maybe#(WordAddr) iboxStoreAddr(DecodedInstr d);
@@ -1179,6 +1252,7 @@ module mkStretchCore(StretchCore);
         r = !iboxHazard(st, guessPending, di, prepNl)
             && !(deferIboxStores && isValid(iboxStoreWord(di)) && la.count() == 4)
             && !(iboxLevels && la.count() == 4)   // its level needs a slot (A9 step 3)
+            && ilevOwed == 0                      // the last one's levels are loaded (A9 step 5)
             && !lveBehindStore(di, prepNl);
     end
     return r;
@@ -1343,6 +1417,20 @@ module mkStretchCore(StretchCore);
                       branch: False, target: 0, storeAddr: tagged Invalid,
                       storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
     endaction;
+  // In the clock an I-box instruction loads its first level: what it owes
+  // besides (iboxMultiLevels; rl_ilev_extra loads them).  `held`: the first
+  // level is a held store level.
+  function Action oweIboxLevels(HWordAddr pc, InstrLen len, DecodedInstr d, Bool taken, Bool held) =
+    action
+      match {.n, .k} = iboxExtraLevels(d, taken, held);
+      if (n != 0) begin
+        ilevOwed <= n;
+        ilevOwedLevel <= LaLevel{valid: True, kind: k, ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
+                                 data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                                 branch: False, target: 0, storeAddr: tagged Invalid,
+                                 storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}};
+      end
+    endaction;
   // The clock the head I-box level began its processing (rl_ilev_timer).
   // A ConfigReg: rl_prepare reads it (armStoreRetire is in armPrepare) and
   // the timer, which reads registers rl_prepare writes, writes it; a plain
@@ -1363,11 +1451,18 @@ module mkStretchCore(StretchCore);
                       && !resumeReady && !headReady && !intRecWanted
                       && !isValid(intPC)          // one instruction, then done
                       && la.count() == 0 && !ebox.busy() && pseq.remaining == 0
+                      && ilevOwed == 0            // the instruction's levels all loaded (A9 step 5)
                       && isValid(intDue);
-  Bool armPrepare  = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
+  Bool armPrepareBase = !armRecover && !busyXfer && !ixs.pending && !armIntRecover
                      && !armStoreRetire
                      && (!resumeReady || yieldToPrepare) && (!headReady || (armRemoveBase && !armRemove))   // removal held by intWin only
                      && !armInterrupt;
+  // AN OWED I-BOX LEVEL (iboxMultiLevels, the note at iboxExtraLevels) is
+  // loaded in rl_prepare's place: the I-box is still loading the
+  // instruction it completed.  Needs a free slot; while there is none the
+  // I-box waits (rl_prepare's ilevOwed branch).
+  Bool armIlevExtra = armPrepareBase && ilevOwed != 0 && la.count() < 4;
+  Bool armPrepare  = armPrepareBase && !armIlevExtra;
 
   (* fire_when_enabled *)
   // THE CLOCKS THE E-BOX'S TIME DOES NOT COUNT (eArm's note).
@@ -1390,6 +1485,16 @@ module mkStretchCore(StretchCore);
     else if (!isValid(ilevFrom) && !ebox.busyFor(OwnerLA) && ebox.unitsTerminated()
              && !intWin && !intRecWanted && !armRecover)
       ilevFrom <= tagged Valid clk;
+  endrule
+
+  // THE SECOND AND LATER LEVELS OF A MULTI-LEVEL I-BOX INSTRUCTION
+  // (iboxMultiLevels, the note at iboxExtraLevels): one a clock, at the
+  // tail.  The preparation sequencer's countdown runs on, as in every arm.
+  rule rl_ilev_extra (running && armIlevExtra);
+    la.load(ilevOwedLevel);
+    ilevOwed <= ilevOwed - 1;
+    pseq.runOn;
+    eArm.send;
   endrule
 
   rule rl_clock (running);
@@ -1545,6 +1650,7 @@ module mkStretchCore(StretchCore);
     else if (advanced || la.count() != 0 || pcReg != nxt) begin
       if (advanced) undoAdvance(r.rec, r.keepX, r.ownInd);
       la.cancelAll();      // with any store levels: their stores are never made
+      ilevOwed <= 0;       // and any level the youngest instruction still owed (A9 step 5)
       guessPending <= False;
       pcReg <= nxt;
       // THE REFETCH COSTS TWO CLOCKS THE PAGES DO NOT GIVE: rl_interrupt
@@ -2235,6 +2341,9 @@ module mkStretchCore(StretchCore);
         commitNext(pc, len, o);
         // An I-box store that read its word first (SV, SC, SR, SVA, SIC)
         // completes here: held in a store level, or counted as made.
+        if (iboxLevels && !isValid(intPC))   // the levels after its first (A9 step 5)
+          oweIboxLevels(pc, len, di, branchTaken(pc, len, o),
+                        isValid(iboxStoreWord(di)) && storeNeedsLevel);
         if (iboxStoreWord(di) matches tagged Valid .w &&& storeNeedsLevel)
           holdStoreInLevel(pc, len, di, w);
         else begin
@@ -2303,6 +2412,7 @@ module mkStretchCore(StretchCore);
         // a successful branch whose target is the fall-through (Vol. 2
         // PDF 112's CONSEC columns, GENER's BAL) is recovered too.
         la.cancelAll();
+        ilevOwed <= 0;     // a level owed by a cancelled instruction is never loaded (A9 step 5)
         recover <= tagged Valid h.target;
         recoverSlot <= la.head();
       end else
@@ -2462,6 +2572,8 @@ module mkStretchCore(StretchCore);
       noAction;             // an I-box instruction is waiting on its operand read
     else if (pseq.remaining != 0)
       pseq.runOn;          // previous instruction's time budget still running
+    else if (ilevOwed != 0)
+      noAction;            // its owed level waits for a free slot (rl_ilev_extra, A9 step 5)
     else if (isValid(intDue) && !isValid(intPC))
       // >>> AN INTERRUPTION IS DUE: START NOTHING NEW, 2026-11-18. <<<
       // Ref. Manual p.48: interruption comes "AT THE END OF THE OPERATION
@@ -2723,7 +2835,7 @@ module mkStretchCore(StretchCore);
           && !(isValid(sw) && storeNeedsLevel && la.count() == 4)
           && !(iboxLevels && !isValid(intPC) && la.count() == 4)   // LA full stalls the I-box (A9 step 3)
           && !lveBehindStore(di, nl)) begin
-        match {.completed, .d1} <- startExecute(pc, len, di,
+        match {.completed, .d1, .tk} <- startExecute(pc, len, di,
                               isValid(intPC) ? tagged Valid pcReg : tagged Invalid);
         done = d1;
         Bool refused = uncountRefused && ebox.busyFor(OwnerLA) && !completed;
@@ -2733,6 +2845,8 @@ module mkStretchCore(StretchCore);
           // storeSeq counts the I-box stores MADE ahead (not held in a
           // level); one that reads first is counted, or held, when it
           // completes (rl_exec_resume).
+          if (completed && iboxLevels && !isValid(intPC))   // the levels after its first (A9 step 5)
+            oweIboxLevels(pc, len, di, tk, isValid(sw) && storeNeedsLevel);
           if (completed &&& sw matches tagged Valid .w &&& storeNeedsLevel)
             holdStoreInLevel(pc, len, di, w);
           else begin
