@@ -15,8 +15,7 @@
 67	11	damaged	O	printed "GO T) 250": the O is broken to a right parenthesis
 74	10	damaged	T	printed "GO ,O 99": the T is broken to a comma-like mark
 113	11	damaged	=	printed "IDFF-3": the = is half-printed
-115	12	faint	(	faint
-115	22	ambiguous	2001	zeros faint ("2^^1"); 2001 is not defined anywhere in CHI. Only GROUP=4 goes there, and CHI sets GROUP=4 at label 223 and then jumps to 1002, so the pooled pass reaches this computed GO TO with GROUP=4. Recorded as printed: a label missing from the deck, or one the listing lost
+115	23	ambiguous	204	"2^^" before the ")": read at 600 dpi, the third glyph is the apex and left stroke of a 4, not the rounded top arc this page prints for 0, and the "(" stands in column 13, so three digits, not four (an earlier reading "2001" put the parenthesis in the blank column 12). 204 is the pooled pass's MAX/MIN set-up (card 146), otherwise unreferenced; GROUP=4 is that pass
 116	12	ambiguous	10	"1^": the second digit is a faint top arc; 10 is the binary disk unit (IOD 10B, card 7) that card 45 WRITEs and card 108 REWINDs
 116	36	faint	E	E of INTER, faint
 120	21	faint	)	faint

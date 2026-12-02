@@ -42,6 +42,8 @@ What is checked, per deck (DECKS below):
   NAMES Names used exactly once in a program unit are pinned
         (SINGLETONS): a misread letter in a name shows as a new
         singleton.
+  DATA  (CHITRAN) the input cards and the tape read as the program reads
+        them; each sample's mean, SD, max and min against the printed run.
   IOD   Every constant unit in READ/WRITE/REWIND/BACKSPACE/END FILE has
         an IOD card (p.25), binary statements go to a B unit, decimal
         ones to a D unit (p.25 rules 1-2).
@@ -70,7 +72,16 @@ the file's sha256 compared with the original; clean run after each):
                                            p.28 (2 FAIL)
   [10] GO TO 250 -> GO TO 25 (card 51)     INK card 51 col 15; LABEL 25 undefined
                                            (2 FAIL)
-  [11] notes.tsv: card 115 note col 22->23 NOTES card 115 col 23 (1 FAIL)
+  [11] notes.tsv: card 116 note col 12->13 NOTES card 116 col 13 (1 FAIL)
+  [12] card 115 put back to its first      NOTES card 115; INK card 115 col 12;
+       reading GO TO(20,20,20,2001)        LABEL 2001 undefined; LABEL CHI
+                                           unreferenced gains 204 (4 FAIL)
+  [13] tape4156 record 32: 12.5 -> 12.3    DATA sample 2 mean 9.73200000 sd
+                                           3.04123808 vs printed (1 FAIL)
+  [14] tape4156 record 2: 20.4 one column  DATA record 2 field 1 not
+       left                                right-justified F10.0 (1 FAIL)
+  [15] data card 5: NOBS 150 -> 151        DATA record 20 field 7 blank; DATA
+                                           sample 1 statistics (2 FAIL)
 """
 import os, re, sys
 
@@ -134,17 +145,21 @@ SUBROUTINE FUNCTION RETURN CONTINUE STOP PAUSE ASSIGN FREQUENCY'''.split())
 DECKS = {
   'ad0646577_chitran': dict(
     sequence=False,      # the listing prints no columns 73-80
+    data=lambda d: chitran_data(d),
     # Not in C22-6751 (May 1963), recorded rather than rejected:
     list_opt_extra={'LMAP'},      # every FORTRAN SUBTYPE card, pp.46-52
     functions_extra={
         'BOOL',   # CHI, printed p.47: TDENT(6)=BOOL(TADD2(3)) etc.
         'FREQ',   # TRAN, printed p.50: PROBN=FREQ(STEP(J)/SDEV); not in the deck
     },
-    UNDEF_OK={('CHI', 2001)},    # GO TO(20,20,20,2001),GROUP, printed p.47
+    # Every label referenced is defined.  (A first reading of card 115 as
+    # GO TO(20,20,20,2001) left 2001 undefined AND 204 unreferenced in
+    # the same unit: that pair is the signature of a misread label.)
+    UNDEF_OK=set(),
     # Labels nothing refers to: CHI's FORMAT 1 (a duplicate of MAIN's
-    # 16I5, never used), 11 (first statement of a DO), 204 (the pooled
-    # MAX/MIN set-up, unreachable as printed); TRAN 3, MAXMIN 220, PRINT1 98.
-    UNREF={('CHI', (1, 11, 204)), ('TRAN', (3,)), ('MAXMIN', (220,)),
+    # 16I5, never used) and 11 (first statement of a DO range); TRAN 3,
+    # MAXMIN 220, PRINT1 98.
+    UNREF={('CHI', (1, 11)), ('TRAN', (3,)), ('MAXMIN', (220,)),
            ('PRINT1', (98,))},
     # Names used once per unit.  Most are blank-COMMON positions a unit
     # never touches; the rest are the unit's own name and functions
@@ -404,12 +419,17 @@ class Deck:
         for k in range(1, len(self.cards) + 1):
             c = self.card(k)
             if self.cfg['sequence']:
+                # Sequence field: an alphabetic deck id then a number;
+                # compare (id, number) so 100 sorts after 99.
                 s = c[72:80].strip()
                 if s:
-                    if seq_prev is not None:
-                        self.check(s > seq_prev, 'COLS card %d sequence %r not after %r'
+                    m = re.fullmatch(r'([A-Z ]*?)\s*(\d+)', s)
+                    self.check(m is not None, 'COLS card %d sequence field %r' % (k, s))
+                    key = (m.group(1), int(m.group(2))) if m else (s, 0)
+                    if seq_prev is not None and key[0] == seq_prev[0]:
+                        self.check(key[1] > seq_prev[1], 'COLS card %d sequence %r not after %r'
                                    % (k, s, seq_prev))
-                    seq_prev = s
+                    seq_prev = key
             else:
                 self.check(c[72:80].strip() == '', 'COLS card %d: columns 73-80 %r'
                            % (k, c[72:80]))
@@ -681,6 +701,54 @@ class Deck:
             self.check(iod[0] == 'D', 'IOD card %d: decimal %s on unit %s%s' % (k, kind, unit, iod[0]))
 
 
+def chitran_data(d):
+    """DATA: CHITRAN's input cards (PDF p.28, printed p.24) and tape 4156
+    (PDF p.29, printed p.25), read the way the program reads them (main
+    program cards 22-45; CHI cards 116-120), against the statistics the
+    run printed for the untransformed samples (test 1, printed p.29; test
+    3, printed p.32).  Two printed eight-digit means and SDs pin every
+    value's sum and sum of squares."""
+    import math
+    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    tape = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.tape4156'))]
+    i5 = lambda c, n: [int(c[5 * j:5 * j + 5]) for j in range(n)]
+    d.check(cards[0].strip() == '(8F10.0)', 'DATA card 1: variable FORMAT %r' % cards[0].strip())
+    nosam, tp, group, notran = i5(cards[1], 4)
+    it = i5(cards[1][20:], notran)
+    d.check((nosam, tp, group, notran, it) == (2, 5, 1, 2, [1, 2]),
+            'DATA card 2: %r' % ((nosam, tp, group, notran, it),))
+    # FORMAT(5X,15I5): INTOVP, NOINTP, INTERP(1..NOINTP)
+    intovp, nointp = i5(cards[3][5:], 2)
+    d.check((intovp, nointp, i5(cards[3][15:], nointp)) == (5, 1, [40]), 'DATA card 4')
+    pos = 0
+    printed = {1: (12.945333, 4.2691745, 24.7, 5.7), 2: (9.7336000, 3.0426523, 18.5, 5.1)}
+    for k in range(1, nosam + 1):
+        nobs, intov, noint = i5(cards[3 + k], 3)
+        d.check(tape[pos].startswith('SAMPLE NO. %d' % k), 'DATA tape record %d: %r'
+                % (pos + 1, tape[pos].strip()))
+        pos += 1
+        vals = []
+        while len(vals) < nobs:
+            rec = tape[pos]; pos += 1
+            nf = min(8, nobs - len(vals))
+            d.check(rec[10 * nf:].strip() == '',
+                    'DATA tape record %d: text past field %d' % (pos, nf))
+            for j in range(nf):
+                f = rec[10 * j:10 * j + 10]
+                d.check(re.fullmatch(r' *\d+\.\d', f) is not None,
+                        'DATA tape record %d field %d %r: not right-justified F10.0 with a point'
+                        % (pos, j + 1, f))
+                vals.append(float(f) if f.strip() else 0.0)
+        n = len(vals); m = sum(vals) / n
+        sd = math.sqrt(sum((x - m) ** 2 for x in vals) / (n - 1))
+        pm, psd, pmax, pmin = printed[k]
+        d.check(abs(m - pm) < 1e-6 * pm and abs(sd - psd) < 2e-7 * psd and
+                max(vals) == pmax and min(vals) == pmin,
+                'DATA sample %d: mean %.8f sd %.8f max %s min %s; printed %s'
+                % (k, m, sd, max(vals), min(vals), printed[k]))
+    d.check(pos == len(tape), 'DATA tape has %d records, the program reads %d' % (len(tape), pos))
+
+
 def main():
     total_f = 0
     for name, cfg in DECKS.items():
@@ -688,6 +756,8 @@ def main():
         d.ink_checks()
         d.column_checks()
         d.lang_label_name_checks()
+        if cfg.get('data'):
+            cfg['data'](d)
         if '--show-singletons' in sys.argv:
             for u, s in d.singles.items():
                 print('  SINGLETONS', u, s)

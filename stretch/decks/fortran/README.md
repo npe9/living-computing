@@ -65,13 +65,22 @@ Figs. 12-13). The job request sheet, PDF pp.22-23, asks for compile and
 go, with tape 4156.
 
 The notes file lists:
-- 16 notes on cells that are faint or off the measured grid (faint, stray, drift);
+- 15 notes on cells that are faint or off the measured grid (13 faint,
+  1 stray, 1 drift); the ink is there but light;
 - 6 damaged glyphs;
 - 6 ambiguous readings;
 - 2 as-printed oddities.
 
-No cell is wholly illegible. In each damaged or ambiguous case the note
-gives the reading and the reason for it.
+The 12 damaged and ambiguous cells are the ones that could not be read
+from the glyph alone. Each note gives the reading chosen and the reason
+for it. Two readings were settled only from context:
+- card 116, unit `10` (the second digit is a bare arc);
+- card 115, label `204`.
+
+Card 115 was first read `GO TO(20,20,20,2001)`. That reading left label
+2001 undefined and label 204 unreferenced in the same unit. Re-read at
+600 dpi, the parenthesis stands in column 13 and the label has three
+digits, the last a 4.
 
 **What the deck itself shows.** These are findings for the compiler, not
 transcription doubts:
@@ -79,12 +88,14 @@ transcription doubts:
   (printed p.50), the normal distribution function. It is in neither
   C22-6751's built-ins (p.15) nor its closed functions (p.17), so it was
   a library or private routine that is not printed. It has to be
-  reconstructed, and the output pages give its values.
+  reconstructed. The printed output's THEO FR column, the expected
+  frequency per interval, is the oracle for it.
 - **`BOOL`** (CHI, printed p.47: `TDENT(6)=BOOL(TADD2(3))`) is not in
   C22-6751 either. From its use it moves an 8-character word unchanged,
   a "no conversion" function.
-- **Label 2001 is not defined.** CHI's `GO TO(20,20,20,2001),GROUP`
-  (printed p.47) is reached with GROUP=4 on the pooled pass.
+- Every label referenced is defined. CHI's `GO TO (20,20,20,204),GROUP`
+  (printed p.47) sends the pooled pass (GROUP=4) to label 204, which sets
+  up the pooled MAX, MIN, MEAN and SDEV.
 - **`LMAP`** is a list option on every SUBTYPE card. C22-6751 p.28 knows
   only LSTRAP, NOLIST and null, so the deck is from a later compiler
   release than the May 1963 manual.
@@ -92,7 +103,36 @@ transcription doubts:
   comma (`NO.I4`, `LEASTI5`). C22-6751 p.11 says that only of X, but the
   deck relies on it for H too.
 
-**Input data.** The data cards (PDF p.28, printed p.24) and the tape
-contents (PDF p.29, printed p.25) are the subject of the next commit.
-The printed output (PDF pp.32-43, printed pp.28-39) is also still to
-come.
+**Input data.**
+- `ad0646577_chitran.data`: the six data cards that follow the deck (PDF
+  p.28, printed p.24, "Listing of input cards for the example problem",
+  with a column ruler). They hold:
+  - the variable FORMAT `(8F10.0)`;
+  - NOSAM=2, TAPE=5, GROUP=1, NOTRAN=2, and transformations 1 (X) and
+    2 (LN X);
+  - the pooled-sample title;
+  - the pool control card (at least 5 per interval, one run with 40
+    intervals);
+  - a control card per sample: 150 observations at 20 and 25 intervals,
+    and 125 observations at 15.
+- `ad0646577_chitran.tape4156`: the 80-character records of tape 4156
+  (IOD 5D; PDF p.29, printed p.25). Each sample is a title record and
+  then values in `8F10.0`: 150 for sample 1 and 125 for sample 2.
+
+The verifier reads both files as the program does. It checks each
+sample's mean, SD, maximum and minimum against the run's printed test 1
+(printed p.29) and test 3 (printed p.32). Two eight-digit statistics pin
+the sum and the sum of squares, so a single misread value fails.
+Sample 2 row 11's `12.5` could have been `12.3` in the ink; only 12.5
+gives the printed mean.
+
+**Printed output.** PDF pp.32-43, printed pp.28-39, rotated. It holds
+the sample listings, the eight chi-square tests (X and LN X, each
+sample at each interval count, and the pooled samples), and the LN-X
+listings. Not yet transcribed: see "Status" below.
+
+## Status
+
+| deck | source | data | output |
+|---|---|---|---|
+| ad0646577_chitran | 416 cards, verified | cards and tape, verified | printed, not yet transcribed |
