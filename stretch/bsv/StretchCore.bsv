@@ -1118,17 +1118,21 @@ module mkStretchCore(StretchCore);
   // level first and the IX Rec. level second, the reverse of the table's
   // listing -- the store is captured against the tail slot in its
   // completion clock (holdStoreInLevel), and the times are equal.
-  // RECORDED, NOT BUILT: BD's second level (NOOP) -- no deck sees it: the
-  // BD's own I-box time, which StretchTiming already charges as "+2 LA
-  // drains" (iboxCycles 11, Perf. Char. Vol. 1 Tables 4-9 "BD = 2 LA
-  // drains", docs/spec_lookahead.md 2.2 item 6), outlasts both levels'
-  // processing (decks/ibox_multi_level_time.strap, measured: 479 with and
-  // without it); built, it would count that time twice.  SIC BD's
+  // RECORDED, NOT BUILT: BD's second level (NOOP) -- the deck tried
+  // (decks/ibox_multi_level_time.strap) does not see it: the BD's own
+  // I-box time, which StretchTiming already charges as "+2 LA drains"
+  // (iboxCycles 11, Perf. Char. Vol. 1 Tables 4-9 "BD = 2 LA drains",
+  // docs/spec_lookahead.md 2.2 item 6), outlasts both levels' processing
+  // there (measured: 479 with and without it).  That building it would
+  // count that time twice is INFERRED, not sourced.  SIC BD's
   // "pre-cleared by 2 test levels" (the levels column prints one store;
   // whether two test levels are loaded besides it is not said).  RNX,
   // T / SWAP, EXIC (their stores are not held in store levels: the NOT
   // HELD note at storeNeedsLevel).
   // `iboxMultiLevels` is the switch (False: one level per I-box instruction).
+  // Switched on and measured in A9 step 5 part 3 (47 of 447 halts moved,
+  // classed by wait counters), NOT landed: six re-pins have no proven
+  // cause yet (docs/fidelity_plan.md A9 step 5 part 3).
   Bool iboxMultiLevels = False;
   function Tuple2#(Bit#(2), LaKind) iboxExtraLevels(DecodedInstr d, Bool taken, Bool heldStore);
     Bit#(2) n = 0;
@@ -1490,6 +1494,16 @@ module mkStretchCore(StretchCore);
   // THE SECOND AND LATER LEVELS OF A MULTI-LEVEL I-BOX INSTRUCTION
   // (iboxMultiLevels, the note at iboxExtraLevels): one a clock, at the
   // tail.  The preparation sequencer's countdown runs on, as in every arm.
+  // Injections, OBSERVED with the switch on (A9 step 5 part 3, scratch
+  // copies): no slot test (armIlevExtra without la.count() < 4) -- the
+  // divider box-release deck 921 -> 910 and CONNECT TO MEMORY 539 -> 512,
+  // caught.  NOT CAUGHT by the decks tried (multi-level, CWF DF, divider,
+  // CM, DS/BB, I/O status, branch guess, int_recovery_store and _levels):
+  // rl_prepare's owed-level stall removed, armInterrupt's ilevOwed test
+  // removed, and either `ilevOwed <= 0` clear removed.  INFERRED why: a
+  // level stays owed only while the look-ahead is full, when the next
+  // instruction has no slot either, and the look-ahead is never empty
+  // while one is owed; a cancel falls in that window rarely.
   rule rl_ilev_extra (running && armIlevExtra);
     la.load(ilevOwedLevel);
     ilevOwed <= ilevOwed - 1;

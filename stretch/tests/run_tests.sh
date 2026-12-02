@@ -3534,13 +3534,15 @@ run "I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1
 # CYCLES 458 with StretchCore `iboxMultiLevels` off (one level per I-box
 # instruction); 479 with it on (the deck's header has the split).
 # OBSERVED injections, switch ON (scratch copies of StretchCore.bsv, one
-# injection each, iboxExtraLevels' row edited); only CYCLES fails:
+# injection each, iboxExtraLevels' row edited; re-run on the committed
+# code with BD backed out, the same counts); only CYCLES fails:
 #   NOP's extra level not loaded         CYCLES 476
 #   B's (row and every drain)            CYCLES 476
 #   BE's                                 CYCLES 476
 #   BEW's two                            CYCLES 473
 #   BEW's second only                    CYCLES 476
 #   SIC BEW's two                        CYCLES 476
+#   SIC BEW's second only                CYCLES 476
 #   the taken SIC CB's                   CYCLES 476
 #   BD's (since backed out: NOT BUILT)   CYCLES 479, NOT CAUGHT -- why BD's
 #                                        second level is not built
