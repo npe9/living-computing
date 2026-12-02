@@ -134,12 +134,20 @@ CTS_COLUMN = lambda k: 7 - k            # noqa: E731 (injection 'cts_col_k')
 #   0 tag == EM2      3490 (EM2 1e at 34a1: VECTo; 3490 stamps VECTx and
 #                     tests for VDESC) -- read, not run: raises
 #   2 REFo (MRB off)  3498: the cell pointed to goes on the R19 list,
-#                     then the 3440 table -- read, not run: raises
+#                     then the 3440 table.  EXECUTED since U3e's
+#                     thirteenth step (2026-12-02, u3e_ipl 349
+#                     read_variable on {REFo, an unbound variable}):
+#                     3498-3499 put the cell on R19 and link it, the
+#                     3440 table's unbound row 3452 / 3458 undoes both
+#                     (R19 := XR, the cell rewritten as it was) and takes
+#                     x := {REFo, cell} (DEREF_RUN 'refo', INFERENCE as
+#                     the row order is; injection 'deref_refo_off')
 #   3 REFx (MRB on)   349c: follow without freeing, the 3460 table --
 #                     read, not run: raises
 DEREF_SETUP = {0x2d: 4}         # EM1 -> ways; 2f (343a, read_atom..), 2a, 2b read, not run
 DEREF_CODE = {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}   # an injection swaps these
 DEREF_SHIFT = 2                 # TDAR bits 3-2 (thesis p.133); an injection moves it
+DEREF_RUN = {'other', 'refo'}   # the codes run; the others raise (injection 'deref_refo_off')
 DEREF_TGT_COLUMN = None         # injection only: read the set-up as this TGT column
 # CNDF 7 EM1 values that are conditions whose meaning is UNKNOWN: COND
 # becomes POISON, which raises if a later word tests it.  28: 24 of its
@@ -634,6 +642,11 @@ JMPF8_GOTO_CNDF.add(0xc)
 # through to 1ef6).  NOT discriminated (no interrupt is pending in any
 # run).  Injection (u3e_ipl.py) 'jmpf8_cndfb_off'.
 JMPF8_GOTO_CNDF.add(0xb)
+# U3e thirteenth step (2026-12-02): CNDF 6 (lc_one, RULES['lc_ops']) too,
+# by the same reading (HELD-SOURCE for the kind, the timing 'prev'
+# INFERRED).  Executed at 246b, switch_on_constant's pair search.
+# Injection (u3e_ipl.py) 'jmpf8_cndf6_off'.
+JMPF8_GOTO_CNDF.add(0x6)
 SUSP_FLAG_OPS = {
     'usage': {0x07: ('SUSPF', False), 0x0f: ('SUSPF', True),
               0x06: ('CGCF', False), 0x0e: ('CGCF', True)},
@@ -1946,7 +1959,12 @@ def em1_other_field_no_jump(x):
 # vector MRB on.  Injection 'long_em1_free_w_off' (u3e_merger.py).  The
 # destination W(1a) is not discriminated before the enqueue stop 4d25
 # (no probe reads it there): only that the select is decided.
-LONG_EM1_FREE_W_WORDS = {0x3da2}
+# U3e thirteenth step (2026-12-02): 3452 too (DSTF MAR1 select d, EM1 1d,
+# JMPF 6 to 3458), read_variable's unbound row in the 3440 table after the
+# refo row (DEREF_RUN): MAR1 := W1d, the element 34a1 kept, which 3458
+# then gives x.  Discriminated: off, STOP 349 at 3452 (injection
+# 'long_em1_free_w_3452_off', u3e_ipl.py).
+LONG_EM1_FREE_W_WORDS = {0x3da2, 0x3452}
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
@@ -2318,7 +2336,7 @@ class PU:
             kind = 'imm'
         else:
             kind = 'other'
-        if kind != 'other' and DEREF_CODE == {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}:
+        if kind not in DEREF_RUN and DEREF_CODE == {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}:
             raise Unmodelled(upc, 'dereference set-up EM1 %02x: tag %02x takes the %s row'
                              ' (read, not run)' % (field(x, 'EM1'), t, kind))
         return DEREF_CODE[kind]

@@ -1129,3 +1129,62 @@ firmware's heap above pimm.py's, the heap line FAILs, the pins hold),
 `stubs_copied` FAIL 1, `pimm_heap_default` FAIL 336; in
 `tools/injections/csp_ipl.json`: `u3e_ihp_pimm_hp`, `u3e_stubs_copied`,
 `u3e_bmadr_tag`, each test_ipl_params.
+
+## U3e, thirteenth step: read_variable's refo row, and on to switch_on_constant (2026-12-02)
+
+From the CSP-built start. 349 is `read_variable 6` on the merger's
+one-message list (reached at 347 through REFo's only); its cdr cell holds
+{REFo, f200000d}, an unbound variable.
+
+**The refo row (`pu.DEREF_RUN`, INFERENCE as the row order is).** 34a1's
+dereference set-up (CNDF 7 EM1 2d) on a REFo takes code 2, row 3498, as
+the 2-bit code reading (thesis p.133) put it: 3498-3499 put the variable
+cell on R19 and link it there (the single reference consumed), then the
+3440 table on the cell's own tag; the unbound row 3452 / 3458 undoes both
+(R19 := XR, the cell rewritten as it was, the element rewritten) and makes
+x := {REFo, cell}. Net: no memory change, R19 as before, x the element
+as stored, R02 + 1. 3452's MAR1 := select d with EM1 1d beside a JMPF 6
+(rassy prints that jump with long/4 from EM2 / EM3: EM1 is free) is
+W1d, the element 34a1 kept: `pu.LONG_EM1_FREE_W_WORDS` now {3da2, 3452},
+word-scoped (INFERENCE, as 3da2's).
+
+**pimm.py's x differs in the MRB alone.** pimm.py's `taken` marks what a
+read_variable takes unless `sp_single`, which only `wait_vector` sets; so
+on a list reached MRB off it gives {REFx, cell}. PDSS read_car marks the
+car only when the pointer's MRB is on (HELD-SOURCE, as pimm.py's own
+docstring cites): the firmware's reading. Declared, OURS projection
+(`u3_goals.declare_read_single`, 'read_single'): x the element cell's word
+as stored, MRB off, where pimm.py has it MRB on. With it 'sp_step': R02 =
+the old R02 + 1 where pimm.py's sp = the cell paired with the old R02,
++ 1 (the cell after the list is not paired). Open item: pimm.py's list
+reads should keep `sp_single` from the list pointer's MRB, as PDSS does;
+not changed here (pimm.py's MRB changes reach every pinned run and the
+MENDELS tape).
+
+**350 switch_on_non_vector 5, 7 and 351 switch_on_constant 7, 3.** Both
+entries (2401, 2425) have nano-code ACF 5, DFF 0, ODPF 2, OS1F 4, ODSF 2,
+no tag immediate, TDPF 4 / 0. Set-up form 'x_tdar' (`setup.py`, OURS with
+support): MDR1 := A[x], MAR1 STALE, TDAR := the TGT byte of A[x]'s tag,
+column 7 - TDPF (S_TDAR's own reading of these two entries), and the chain
+reports of an operand held directly: COL false, MRP its own MRB
+(`X_TDAR_REPORTS`, INFERENCE as S_DIRECT_MRB_ROW). 2401 tests MRP (CNDF 7
+EM1 1e); its value is NOT discriminated at 350 (MRP flipped: the same
+run). 350 matches (A7 := 4, the vector's size; R02 the vector).
+351's pair search 246b is a JMPF 8 with CNDF 6 (lc_one): added to
+`pu.JMPF8_GOTO_CNDF` (the kind HELD-SOURCE, rassy's arm 8, as CNDF 2 / 3 /
+b / c). The search finds the key (INTo 4, the third pair) and 24bb sets
+R04 to pimm.py's next pc (e0003285). **STOP 351 at 2481**: 2481 reads
+[MAR2] and copies MAR2 to W10 (as 2425 did at the entry); the walk after
+it (2482-249f) alternates MAR1 / MAR2 down a chain and gives cells to R19.
+What an ODPF 2 entry leaves in MAR2 is not decided (nothing here gives it).
+
+349 of 1,157 instructions, 19,145 held words. The Bluespec core mirrors
+the three rules (`bsv/PimKl1Pu.bsv`: the refo code 8, 3452 in longFree,
+JMPF 8 on CNDF 6): lockstep PASS, ipl (36282, 1, '2481', 1518), the
+sweep 13 fewer stops (21165, 2390), coverage 871 words (851 before).
+
+Injections (u3e_ipl.py, OBSERVED): `deref_refo_off` STOP 349 at 34a1;
+`long_em1_free_w_3452_off` STOP 349 at 3452; `read_single_off` FAIL 349
+(reg 6 and sp); `sonv_form_off` STOP 350 (no form); `sonv_reports_off`
+STOP 350 at 2401 (MRP not given); `soc_form_off` STOP 351 (no form);
+`jmpf8_cndf6_off` STOP 351 at 246b.

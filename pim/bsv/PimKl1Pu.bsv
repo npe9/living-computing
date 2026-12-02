@@ -360,8 +360,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     end
     else if (sel == 'hd) begin               // RULES['wsel_d_w_em1']: W(EM1)
       // pu.LONG_EM1_FREE_W_WORDS (RULES['long_em1_free_w'], 2026-12-01): at
-      // 3da2 a page-relative JMPF leaves EM1 to the select
-      Bool longFree = upc == 'h3da2 && !em1OtherFieldNoJump(x)
+      // 3da2 a page-relative JMPF leaves EM1 to the select; 3452 too (U3e
+      // thirteenth step, read_variable's unbound row)
+      Bool longFree = (upc == 'h3da2 || upc == 'h3452) && !em1OtherFieldNoJump(x)
                       && (fJMP(x) == 3 || fJMP(x) == 6 || fJMP(x) == 7 || fJMP(x) == 'hb
                           || fJMP(x) == 'he || fJMP(x) == 'hf);
       if (fEM1(x) < 'h10 || fEM1(x) > 'h1f || (em1OtherField(x) && !longFree)) s = s | sb(21);
@@ -652,15 +653,17 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (lc.k != KVal) s = s | sb(43);
       c = cvOf(lc.v == (cnd == 6 ? 1 : 0));
     end
-    else if (cnd == 7 && jk(x) == 0 && em1 == 'h2d) begin    // DEREF_SETUP, code 'other' only
+    else if (cnd == 7 && jk(x) == 0 && em1 == 'h2d) begin    // DEREF_SETUP, codes 'other' and 'refo' (DEREF_RUN)
+      Bit#(8) code = 4;                                       // 'other': 1 << DEREF_SHIFT
       if (!isValid(as1s)) s = s | sb(44);
       else begin
         PV a = validValue(as1s);
         if (a.k == KStale) s = s | sb(45);
         Bit#(6) tg = a.tag[5:0]; Bit#(6) imm = fEM2(x);
-        if ((tg & ~1) == 6 || (tg & ~1) == (imm & ~1)) s = s | sb(46);   // ref / imm rows: read, not run
+        if (tg == 6) code = 8;                                // 'refo': 2 << DEREF_SHIFT (U3e thirteenth step)
+        else if (tg == 7 || (tg & ~1) == (imm & ~1)) s = s | sb(46);   // refx / imm rows: read, not run
       end
-      tNew.b = 4;                                             // code 1 << DEREF_SHIFT
+      tNew.b = code;
       t = tNew;
     end
     else if (cnd == 7 && free && em1 == 'h28 && isValid(s1) && s1v.k != KPoison) begin  // RULES['em1_28_s1_mrb']
@@ -947,7 +950,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (prevT) kind = 0; else begin kind = 2; target = pgT; end
       conditional = False;
     end
-    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 'hb || cnd == 'hc   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step), _flag
+    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 6 || cnd == 'hb || cnd == 'hc   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step; 6: thirteenth), _flag
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)))) begin

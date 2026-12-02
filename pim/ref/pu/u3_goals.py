@@ -1630,6 +1630,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
+            if base == 'read_variable':
+                fails = declare_read_single(p, rn, lines, after, mem0, fails)
             j = guard_to_alt(p, m, steps, k, r0) if DECLARE_GUARD_ALT else None
             if j is not None:
                 skip_to = j
@@ -3184,6 +3186,54 @@ def declare_read_indirect(p, m, rn, lines, after, mem0, fails):
             if old and new and old[0] & ~1 == pimm.REF and old[1] == fel \
                     and new == (old[0] | 1, old[1]):
                 print('      declared: element %x re-stamped %s (read_indirect)' % (a, fmt(new)))
+                continue
+        out.append(f)
+    return out
+
+
+# U3e thirteenth step (2026-12-02): read_variable on a list reached with
+# every MRB off (u3e_ipl 349, the merger's one-message list, its cdr
+# {REFo, an unbound variable}; the list from 347's switch_on_non_list,
+# DEREF_REG_PLAIN).  The firmware's refo row (pu.DEREF_RUN) leaves x the
+# element as stored, {REFo, cell}; pimm.py's taken marks it {REFx, cell}
+# (its sp_single is set by wait_vector only, not by a list's switch).
+# PDSS read_car marks the car only when the pointer's MRB is on
+# (HELD-SOURCE, as pimm.py's taken docstring cites): the firmware's
+# reading.  Declared (OURS, a projection; the pimm.py gap is an open
+# item): 'reg x' differing in the MRB alone, the firmware's MRB off and
+# its word the element cell's as stored ('read_single', injection
+# 'read_single_off').  And the structure pointer past the last element:
+# R02 = the old R02 + 1 where pimm.py's sp = the cell paired with the old
+# R02, + 1 (the cell after a structure is not paired; 'sp_step', the
+# same injection).
+DECLARE_READ_SINGLE = True
+
+
+def declare_read_single(p, rn, lines, after, mem0, fails):
+    if not DECLARE_READ_SINGLE:
+        return fails
+    r02_0 = after.get('r02_0')
+    el = mem0.get(r02_0[1]) if r02_0 and not PU.is_stale(r02_0) else None
+    out = []
+    for f in fails:
+        w = f.split()
+        if f.startswith('reg ') and ': firmware ' in f and 'pimm.py no write' not in f:
+            i = int(w[1].rstrip(':'))
+            fv = p.an.get(i)
+            pv = [ln.split()[2] for ln in lines if ln.startswith('R %d ' % i)]
+            pv = (int(pv[0][:2], 16), int(pv[0][2:], 16)) if pv else None
+            if fv and pv and el and fv == tuple(el) and not fv[0] & 1 and pv[0] == fv[0] | 1 \
+                    and fv[0] in check_pu.POINTER_TAGS and rn.f2p.get(fv[1]) == pv[1]:
+                print('      declared: A%d := %s, the element as stored (pimm.py %s, MRB on;'
+                      ' read_single)' % (i, fmt(fv), fmt(pv)))
+                continue
+        if f.startswith('sp: firmware R02 ') and r02_0 and not PU.is_stale(r02_0):
+            r02 = p.r.get(SU.R_SP)
+            psp = after.get('sp')
+            if r02 and r02 == (r02_0[0], r02_0[1] + 1) and psp is not None \
+                    and rn.f2p.get(r02_0[1]) is not None and rn.f2p[r02_0[1]] + 1 == psp:
+                print('      declared: R02 %s, one past the cell paired with pimm.py\'s %x'
+                      ' (sp_step)' % (fmt(r02), psp - 1))
                 continue
         out.append(f)
     return out

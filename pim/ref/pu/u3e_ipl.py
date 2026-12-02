@@ -236,8 +236,17 @@ PIMM_WAITING = 6
 # switch_on_non_list stores the list reached through REFo's only,
 # u3_goals.DEREF_REG_PLAIN).  STOP 349 read_variable at 34a1: the
 # dereference set-up on a REFo (EM1 2d, the refo row), not decoded.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=347, words=19119,
-                  stop='349 read_variable 34a1: dereference set-up EM1 2d')
+#
+# Thirteenth step (2026-12-02; ref/pu/readme/u3e.md "U3e, thirteenth
+# step"): the refo row run (pu.DEREF_RUN), 3452's select d (pu.
+# LONG_EM1_FREE_W_WORDS), 349's x the element as stored (u3_goals
+# 'read_single', 'sp_step'); switch_on_non_vector / switch_on_constant's
+# set-up form 'x_tdar' (setup.py), 246b's JMPF 8 CNDF 6.  349-350 match;
+# STOP 351 switch_on_constant at 2481: the key matched (R04 the label as
+# pimm.py's), 2481 reads MAR2, which the S stage left and 2425 copied to
+# W10: what an ODPF 2 entry leaves in MAR2 is not decided.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=349, words=19145,
+                  stop='351 switch_on_constant 2481: CCF')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -604,6 +613,15 @@ INJECT = {
     'ihp_pimm_hp': lambda: CSP_PARAMS.__setitem__(0, False),
     'stubs_copied': lambda: DROP_STUBS.__setitem__(0, False),
     'pimm_heap_default': lambda: PIMM_HEAP.__setitem__(0, pimm.HEAP),
+    # The thirteenth step's rules and declarations off (OBSERVED in the
+    # step's README section)
+    'deref_refo_off': lambda: PU.DEREF_RUN.discard('refo'),
+    'long_em1_free_w_3452_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x3452),
+    'read_single_off': _set(U3, DECLARE_READ_SINGLE=False),
+    'sonv_form_off': lambda: SU.FORMS.pop('switch_on_non_vector'),
+    'sonv_reports_off': _set(SU, X_TDAR_REPORTS=False),
+    'soc_form_off': lambda: SU.FORMS.pop('switch_on_constant'),
+    'jmpf8_cndf6_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0x6),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

@@ -41,8 +41,10 @@ import pu  # noqa: E402
 # (U3e twelfth step: 339's merger unify-time half to its end, 3c46-3d8a,
 # 0df6, 0e12, 3c4d-3c51, 3c10, 3cca / 3ccb); 837 -> 851 (the merger
 # replacement: 339 runs the copying arm under merger_mrb, 340-348 and
-# 349's read_variable to 34a1)
-COVERAGE_PINNED = dict(img2_run=851, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 349's read_variable to 34a1); 851 -> 871 (U3e thirteenth step: 349's
+# refo row and 3440 table, 350 switch_on_non_vector, 351
+# switch_on_constant's pair search to 2481)
+COVERAGE_PINNED = dict(img2_run=871, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

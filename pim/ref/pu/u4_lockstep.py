@@ -136,8 +136,12 @@ PINNED = {
     # 3d5c; tag_to_value at 0b6c; shift_left at 3c4c; all word-scoped,
     # mirrored in PimKl1Pu.bsv); was (21145, 2410, '7fff', 45467).  Then 1
     # fewer stop (3da2's WRBF-clear select d beside a JMPF 6,
-    # long_em1_free_w, word-scoped, mirrored); was (21151, 2404, '7fff', 45487)
-    'sweep': (21152, 2403, '7fff', 45489),
+    # long_em1_free_w, word-scoped, mirrored); was (21151, 2404, '7fff', 45487).
+    # U3e thirteenth step (2026-12-02): 13 fewer stops (JMPF 8 on CNDF 6,
+    # every such word; 3452's select d, word-scoped; the dereference
+    # set-up's refo row; mirrored in PimKl1Pu.bsv); was (21152, 2403,
+    # '7fff', 45489)
+    'sweep': (21165, 2390, '7fff', 45561),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -189,8 +193,10 @@ PINNED = {
     # u3e_ipl.IPL_FAIL); was (36164, 1, '3c46', 1462).  The merger
     # replacement (2026-12-01): 339 runs the copying arm (merger_mrb) and
     # the run goes on to 349's read_variable, STOP 34a1 in both; was
-    # (36216, 0, None, 1462)
-    'ipl': (36256, 1, '34a1', 1504),
+    # (36216, 0, None, 1462).  The CSP-built start (2026-12-02): the same.
+    # Thirteenth step: 349-350 match, STOP 351 at 2481 (MAR2 STALE) in
+    # both; was (36256, 1, '34a1', 1504)
+    'ipl': (36282, 1, '2481', 1518),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -198,7 +204,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=851, psi_run=0)   # 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=871, psi_run=0)   # 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
