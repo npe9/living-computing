@@ -7,6 +7,7 @@ firmware is the authority and is not emulated here.
     python3 -I psi/kl0.py census [--tsv F]   trivial calls on every method of the 104 classes
     python3 -I psi/kl0.py census --fep [--tsv F]   the same over pimfep and pimscsi, stand-ins loaded
     python3 -I psi/kl0.py census --fep --recipes [--tsv F]   receivers made by their held creators (step 3f)
+    python3 -I psi/kl0.py census --csp [--tsv F]   the same over pimmcsp (P5b step 1; causes ranked by csp_scan.py)
     python3 -I psi/kl0.py call PKG##CLASS SEL/N [ARG ...]   one class-method call (ints and atoms)
 
 WHAT DRIVES IT
@@ -4164,6 +4165,16 @@ def census_fep(m=None, recipes=None):
     return census_of(m, [cid for cid in m.lib.templates if cid.split('##')[0] in FEP_PACKAGES], recipes)
 
 
+def census_csp(m=None):
+    """The census of pimmcsp's methods (the Pseudo PIM/m console processor,
+    milestone P5b step 1, docs/pimos_roadmap.md §9), stand-ins loaded, in
+    template order, every receiver made by new/2.  The causes are ranked
+    by psi/csp_scan.py (`python3 -I psi/csp_scan.py census`)."""
+    if m is None:
+        m = fep_machine()
+    return census_of(m, [cid for cid in m.lib.templates if cid.split('##')[0] == 'pimmcsp'])
+
+
 def simpos_target(detail):
     """'send C:S/N (...)' -> 'C:S/N' (the class and selector a refusal
     stopped at), else the detail's first word."""
@@ -4195,13 +4206,13 @@ def main(argv):
         return 0
     if argv and argv[0] == 'census':
         rows = (census_fep(recipes=RECIPES if '--recipes' in argv else None)
-                if '--fep' in argv else census())
+                if '--fep' in argv else census_csp() if '--csp' in argv else census())
         c = collections.Counter(r[3] for r in rows)
         print('%d methods of %d classes: %s' % (len(rows), len({r[0] for r in rows}), dict(c)))
         rk = collections.Counter(refusal_key(r[4], r[5]) for r in rows if r[3] == 'refused')
         for k, v in rk.most_common():
             print('  %5d  %s' % (v, k))
-        if '--fep' in argv:
+        if '--fep' in argv or '--csp' in argv:
             st = collections.Counter(simpos_target(r[5]) for r in rows
                                      if r[3] == 'refused' and r[4] == 'simpos')
             print('simpos## calls, by the class and selector reached:')
