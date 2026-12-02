@@ -1188,3 +1188,71 @@ Injections (u3e_ipl.py, OBSERVED): `deref_refo_off` STOP 349 at 34a1;
 (reg 6 and sp); `sonv_form_off` STOP 350 (no form); `sonv_reports_off`
 STOP 350 at 2401 (MRP not given); `soc_form_off` STOP 351 (no form);
 `jmpf8_cndf6_off` STOP 351 at 246b.
+
+## The enqueue past 4d25: ALF 3 EM2 19 and set_slit_check (2026-12-02)
+
+Six merger probes stopped at 4d25 on "ALU operation em2_19": `vect2`,
+`tail_vect2`, `listx_tail_vect2`, `vect2x`, `vect2x_cellvar` and
+`out_input`. 4d25 is the merger's goal enqueue (4d1a-4d3e). Its word is
+ALF 3 with EM2 19, and MCF EM1 0a with sub-key 19.
+
+- **EM2 19 = 9 (or)** (`pu.RULES['alu_em2_1x']`). rassy's
+  special_operation/4 (@3030, HELD-SOURCE; `asm/ptfdump.py pimmutil rassy
+  --list`) hashes EM2 on 0, 2-f, 20 and 30. Its next clause (30c4-30ca)
+  takes an EM2 under 20, subtracts 10 and calls itself. The 20 and 30
+  clauses (30cc, 30dc) subtract 20 / 30 and wrap the result in mrb_off /
+  mrb_on.
+  - So EM2 1x prints as x, as byte_operation's 11-1f (ALF 2) already did.
+  - That bit 4 does nothing to the value is INFERENCE: rassy prints no
+    difference.
+  - 19 is the only 1x key under ALF 3 in the image.
+  - The value is NOT discriminated: with xor, and or pass_as2 in its place,
+    all 31 probes stay as pinned.
+- **MCF 0a, sub-key 19 = set_slit_check** (`pu.MCF_SUB_FLAGS`).
+  - The name is HELD-SOURCE: rassy's --pairs table, 25 slit_check under
+    'set_'.
+  - It is INFERRED to set the flag that 'cond slit_check' (FLAG_CONDS 19)
+    reads, as PMPF's pair does. A goal just enqueued is an event for the
+    next slit check.
+  - Only the set is admitted. reset_slit_check (20ac) is not run.
+
+The Bluespec core mirrors both rules: EM2 'h19 is or, and set_slit_check
+writes fSlit.
+
+**New stops** (u3e_merger.py, re-pinned; the old word count in brackets):
+
+| probe | words | stop |
+|---|---|---|
+| `vect2` | 117 (90) | 3c57 shift_left |
+| `tail_vect2` | 153 (126) | 3c57 shift_left |
+| `listx_tail_vect2` | 169 (149) | 0e36 case_branch with no set-up in the word before |
+| `vect2x` | 118 (98) | 0e36 |
+| `vect2x_cellvar` | 118 (98) | 0e36 |
+| `out_input` | 95 (90) | 3d4d ADF 3 |
+
+Past 4d25, every probe writes three new cells: a0000014, a000b802 and
+a000bbfd. These are INFERRED to be the goal queue's links. The vector
+probes then go back to the merger loop for the lower element (3d53 ->
+3db2 .. 3cfb).
+
+**`vect2x_cellvar` now shows both elements, but does not settle the open
+item.**
+- Element 1 (f3000101) becomes REFx f200000c, the input cell, as before.
+- Element 0 (f3000100) becomes REFx e0004f48, a cell from the free list
+  (R1b).
+- The run stops at 0e36 before element 0's goal is built.
+
+So the cell-variable layout stays OURS in pimm.py and in the core, as it
+was.
+
+**What did not change:**
+- pimm.py is unchanged: 17 of 17 probes are still compared as the
+  firmware's.
+- The ipl run is unchanged (STOP 351 2481): none of its 349 instructions
+  reaches 4d25.
+- pu_coverage stays at 871.
+
+Injections (u3e_merger.py, OBSERVED):
+- `alu_em2_1x_off`: the six probes STOP 4d25 again (ALU operation
+  em2_19), so 25 of 31 are as pinned.
+- `mcf_set_slit_off`: the same six probes STOP 4d25 (MCF with EM1 0a).

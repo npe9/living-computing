@@ -94,12 +94,14 @@ PU_OPEN = [
      ' INFERENCE): all word-scoped. The merger\'s arms read by 26 probes at 339'
      ' (u3e_merger.py; pimm.py and the Bluespec core follow them, 15 compared equal, 2 loud on'
      ' both). NOT run: the slit/istr arm 3c49-3c5f (STOP 3c57 shift_left), the parent check'
-     ' 3de7 body, the {COD, 210} goal\'s enqueue past 4d25, illegal_merger_input.'
+     ' 3de7 body, illegal_merger_input.'
      ' Thirteenth step: 34a1\'s refo row run (DEREF_RUN, INFERENCE), 3452 select d = W1d'
      ' (word-scoped); read_single / sp_step (OURS: pimm.py marks a list\'s element, PDSS'
      ' read_car does not: pimm.py gap open); x_tdar form (switch_on_non_vector /'
      ' _constant), MRP at 2401 NOT discriminated; STOP 351 2481: MAR2 after an ODPF 2'
-     ' entry not given'),
+     ' entry not given. Past 4d25: ALF 3 EM2 19 = or (rassy 1x -> x, value NOT'
+     ' discriminated), MCF 0a/19 set_slit_check (INFERENCE); merger probes on to 3c57 /'
+     ' 0e36 / 3d4d; vect2x_cellvar layout still OURS'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

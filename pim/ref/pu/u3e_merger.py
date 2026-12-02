@@ -264,8 +264,11 @@ PINNED = {
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
-    'vect2': (90, '4d25: ALU operation em2_19', [
+    'vect2': (117, '3c57: ALU operation shift_left', [
+        'M a0000014 None -> 06:a000bbfc',
+        'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
+        'M a000bbfd 02:00000000 -> 06:a000b800',
         'M e000483e 3c:00000001 -> 3c:00000002',
         'M e0004f48 11:e0004f58 -> 3c:00000002',
         'M e0004f49 00:00000000 -> 06:f3000111',
@@ -285,8 +288,11 @@ PINNED = {
     # arm as 'vect2' (count 1 -> 2, the goal of the last element, the new
     # input cell f200000e), stopped at the same enqueue (added 2026-12-01:
     # PIMOS after the link binds a stream's tail to a vector of two)
-    'tail_vect2': (126, '4d25: ALU operation em2_19', [
+    'tail_vect2': (153, '3c57: ALU operation shift_left', [
+        'M a0000014 None -> 06:a000bbfc',
+        'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
+        'M a000bbfd 02:00000000 -> 06:a000b800',
         'M e000483d 06:f200000b -> 06:f200000d',
         'M e000483e 3c:00000001 -> 3c:00000002',
         'M e0004f48 11:e0004f58 -> 3c:00000002',
@@ -341,8 +347,11 @@ PINNED = {
         'R19 11:f200000d -> 12:f200000c',
         'R1a 11:f3000006 -> 11:f3000008',
     ]),
-    'listx_tail_vect2': (149, '4d25: ALU operation em2_19', [
+    'listx_tail_vect2': (169, '0e36: JMPF 3 case_branch without a set-up in the word before', [
+        'M a0000014 None -> 06:a000bbfc',
+        'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
+        'M a000bbfd 02:00000000 -> 06:a000b800',
         'M e000483d 06:f200000b -> 06:f200000d',
         'M e000483e 3c:00000001 -> 3c:00000002',
         'M e0004f48 11:e0004f58 -> 3c:00000002',
@@ -359,6 +368,7 @@ PINNED = {
         'M f3000005 14:f3000100 -> 15:f3000100',
         'M f3000006 11:f3000008 -> 19:e0004820',
         'M f3000007 None -> 06:f200000d',
+        'M f3000100 06:f3000110 -> 07:f3000110',
         'M f3000101 06:f3000111 -> 07:f3000111',
         'R03 00:0000000d -> 15:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
@@ -369,8 +379,11 @@ PINNED = {
     ]),
     # vect2 with the vector MRB on (2026-12-01): through 3da2
     # (long_em1_free_w), the element cell marked in place, a1 a REFx
-    'vect2x': (98, '4d25: ALU operation em2_19', [
+    'vect2x': (118, '0e36: JMPF 3 case_branch without a set-up in the word before', [
+        'M a0000014 None -> 06:a000bbfc',
+        'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
+        'M a000bbfd 02:00000000 -> 06:a000b800',
         'M e000483e 3c:00000001 -> 3c:00000002',
         'M e0004f48 11:e0004f58 -> 3c:00000002',
         'M e0004f49 00:00000000 -> 07:f3000111',
@@ -380,6 +393,7 @@ PINNED = {
         'M e0004f56 00:00000000 -> 39:e0004780',
         'M e0004f57 00:00000000 -> 02:00000000',
         'M f200000d 11:f200000e -> 28:e000483d',
+        'M f3000100 06:f3000110 -> 07:f3000110',
         'M f3000101 06:f3000111 -> 07:f3000111',
         'R03 00:0000000d -> 15:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
@@ -392,8 +406,11 @@ PINNED = {
     # merger's input cell f200000c (left as it is here), the goal's a1
     # that REFx; pimm.py differs (it leaves the variable in the element
     # cell, a1 a REFx to it): OURS, not compared, see u3e.md
-    'vect2x_cellvar': (98, '4d25: ALU operation em2_19', [
+    'vect2x_cellvar': (118, '0e36: JMPF 3 case_branch without a set-up in the word before', [
+        'M a0000014 None -> 06:a000bbfc',
+        'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
+        'M a000bbfd 02:00000000 -> 06:a000b800',
         'M e000483e 3c:00000001 -> 3c:00000002',
         'M e0004f48 11:e0004f58 -> 3c:00000002',
         'M e0004f49 00:00000000 -> 07:f200000c',
@@ -403,6 +420,7 @@ PINNED = {
         'M e0004f56 00:00000000 -> 39:e0004780',
         'M e0004f57 00:00000000 -> 02:00000000',
         'M f200000d 11:f200000e -> 28:e000483d',
+        'M f3000100 08:00000000 -> 07:e0004f48',
         'M f3000101 08:00000000 -> 07:f200000c',
         'R03 00:0000000d -> 15:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
@@ -482,8 +500,11 @@ PINNED = {
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
-    'out_input': (90, '4d25: ALU operation em2_19', [
+    'out_input': (95, '3d4d: ADF 3', [
+        'M a0000014 None -> 06:a000bbfc',
+        'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
+        'M a000bbfd 02:00000000 -> 06:a000b800',
         'M e000483d 06:f2000007 -> 06:f200000d',
         'M e0004f48 11:e0004f58 -> 3c:00000002',
         'M e0004f49 00:00000000 -> 04:f3000004',
@@ -858,6 +879,10 @@ INJECT = {
     # (2026-12-01); the reuse-arm probes do
     'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
     'long_em1_free_w_off': lambda: PU.RULES.update(long_em1_free_w=False),
+    # the enqueue past 4d25 (2026-12-02): ALF 3 EM2 19 read as 9 (or), and
+    # MCF 0a sub-key 19 set_slit_check
+    'alu_em2_1x_off': lambda: PU.RULES.update(alu_em2_1x=False),
+    'mcf_set_slit_off': lambda: PU.MCF_SUB_FLAGS.pop((0x0a, 0x19)),
 }
 
 

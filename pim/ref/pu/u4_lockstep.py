@@ -141,7 +141,10 @@ PINNED = {
     # every such word; 3452's select d, word-scoped; the dereference
     # set-up's refo row; mirrored in PimKl1Pu.bsv); was (21152, 2403,
     # '7fff', 45489)
-    'sweep': (21165, 2390, '7fff', 45561),
+    # The enqueue past 4d25 (2026-12-02): 13 fewer stops again (ALF 3 EM2
+    # 19 read as or; MCF 0a sub-key 19 set_slit_check); was (21165, 2390,
+    # '7fff', 45561)
+    'sweep': (21178, 2377, '7fff', 45606),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed

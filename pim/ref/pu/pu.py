@@ -691,6 +691,14 @@ FLAG_CONDS[0x22] = 'trcmd'
 # (21 exsw00 .. 31 COL, 20ac's reset_slit_check) are not run and raise.
 # Injection 'mcf_pmpf_off' (u3_goals.py): STOP at 2021.
 MCF_SUB_FLAGS = {(0x02, 0x1a): ('PMPF', False), (0x0a, 0x1a): ('PMPF', True)}
+# U3e, the enqueue past 4d25 (2026-12-02): MCF EM1 0a with sub-key 19 (25)
+# is rassy's set_slit_check (the same --pairs table, HELD-SOURCE), INFERRED
+# to set the flag 'cond slit_check' (FLAG_CONDS 19) reads, as PMPF's pair.
+# 4d25 (the enqueue of a goal from the merger's unify, 4d1x-4d3x) sets it:
+# a new goal is an event the next slit check sees.  Only the set is
+# admitted (reset_slit_check, 20ac, not run).  Injection
+# 'mcf_set_slit_off' (u3e_merger.py): STOP 4d25 (MCF with EM1 0a).
+MCF_SUB_FLAGS[(0x0a, 0x19)] = ('slit_check', True)
 
 
 class _Poison(object):
@@ -1615,6 +1623,19 @@ RULES = {
     # (u3_goals sized_check), as 33b6 then reads.  Executed at 33af (twovar,
     # 33a4's 25: f4p).  Injection 'alu_rotate_off'.
     'alu_rotate': True,
+    # U3e, the enqueue past 4d25 (2026-12-02): ALF 3 with EM2 11-1f.
+    # rassy's special_operation/4 (@3030, HELD-SOURCE; ptfdump.py pimmutil
+    # rassy --list) hashes EM2 on 17 keys (0, 2-f, 20, 30); its next
+    # clause (30c4-30ca) takes EM2 under 20, subtracts 10 and calls itself
+    # (no wrapper printed), as the 20 / 30 clauses (30cc / 30dc) subtract
+    # 20 / 30 and wrap the result in mrb_off / mrb_on: so EM2 1x prints as
+    # x, the same as byte_operation's 11-1f (alf2 above).  That bit 4 does
+    # nothing to the value is INFERENCE (rassy prints no difference).
+    # Census: ALF 3 EM2 19 is the only 1x key; 19 = 'or'.  Executed at 4d25
+    # (enqueue: W1f := MAR2 or MDR2, the merger probes past their old stop).
+    # Injection 'alu_em2_1x_off' (u3e_merger.py): STOP 4d25 again.  The
+    # value is NOT discriminated (xor, and, pass_as2 in its place: as pinned).
+    'alu_em2_1x': True,
 }
 
 
@@ -2257,6 +2278,8 @@ class PU:
             v = a[1] - b[1]
         else:
             em2 = field(x, 'EM2')       # ALF 3's table (ALF 2 only by 'alf2_as_alf3')
+            if RULES['alu_em2_1x'] and 0x11 <= em2 <= 0x1f:
+                em2 -= 0x10             # RULES['alu_em2_1x']: rassy's 10-1f clause
             op = mekbn.RASSY_ALU.get(em2, 'em2_%02x' % em2)
             if op == 'pass_as2':
                 v = b[1]

@@ -583,6 +583,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           10: v = bv;                                     // pass_as2
           8:  v = av & bv;
           9:  v = av | bv;
+          'h19: v = av | bv;                              // RULES['alu_em2_1x']: rassy prints 19 as 9 (or)
           11: v = av ^ bv;
           3:  v = av + bv + 1;                            // add_with_one, RULES['alu_with_one']
           5:  v = bv - av;                                // reverse_sub, RULES['alu_gset']
@@ -840,6 +841,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         'h02, 'h0a: begin
           if (sub == 'h1a) begin                                 // MCF_SUB_FLAGS: PMPF
             flagw = tagged Valid tuple2(fPMPF, me1 == 'h0a); mcf = tagged Valid me1;
+          end
+          else if (me1 == 'h0a && sub == 'h19) begin             // MCF_SUB_FLAGS: set_slit_check
+            flagw = tagged Valid tuple2(fSlit, True); mcf = tagged Valid me1;
           end
           else if (sub == 2 || (me1 == 2 && sub == 4))          // MCF_SUB: rf_lock / unlock, f_jump
             mcf = tagged Valid me1;
