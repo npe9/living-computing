@@ -673,6 +673,51 @@ which classes are ICOT's code and which are rebuilt. If a PSI-II (not III)
 artifact is all that is found, the microcode held here does not run
 on it.
 
+**P5 split into P5a and P5b (owner, 2026-12-01: "Make it a milestone.
+The goal is to get everything working.").** Done for pim/ stays the
+whole environment: every held program running, ICOT's own code
+wherever it is held, stand-ins only where nothing is held.
+
+- **P5a, the held front end serves PIMOS.** `pimfep.ptf` / `pimscsi.ptf`
+  on `psi/kl0.py` answer PIMOS on `ref/pimm/pimm.py` (in progress: the
+  boot route, login and the MENDELS runs go through the held
+  `pimos_scsi_front_end`; `fep_bridge.py` is OURS wiring only). Measure:
+  `kl0.py census --fep` methods succeeding, and every FEP service PIMOS
+  uses answered by held code, not by a stand-in.
+- **P5b, the held console processor boots the machine.** Today the boot
+  is OURS: `ref/pu/u3e_ipl.py` (`ipl_loader:load/4`) and pimm.py's own
+  loader place the IPL image. P5b replaces them with ICOT's
+  `pimmcsp.ptf` (281 classes; `csp_boot_menu`, `csp_micro_loader`,
+  `csp_ipl`, ...) run on kl0.py. Steps, each its own commit:
+  1. *Census.* Every `pimmcsp` method run as `census --fep` does
+     (a `--csp` mode), ranked by what refuses: unnamed opcodes, SIMPOS
+     classes (`required/ptf_class_refs.tsv`), the machine interface.
+  2. *The boundary.* Read from the held code where the CSP touches the
+     machine (control-store writes, memory writes, register reads such
+     as `register_halt`, start/stop), cite each call, and write the
+     interface as a model in front of ref/pu and pimm.py. Pseudo-PE
+     classes (`pseudo_memory`, `pseudo_pe_process`) are read first:
+     whether they are the CSP's view of the PSI-III or a simulation is
+     to be decided from the code, not assumed.
+  3. *impl.* `csp_micro_loader` loads `pimm.MEkbn`; the control store it
+     writes equals image 2 as `asm/mekbn.py` reads it, word for word.
+  4. *ipl.* `csp_ipl` loads `pimm_ipl.kbn` and `.sym`; the memory it
+     writes equals what `u3e_ipl.py`'s loader places, word for word.
+     Any difference is the CSP's authority, not ours: the OURS loader is
+     corrected or retired, and kept only as a checker.
+  5. *start.* The CSP starts the machine and the U3e run proceeds from
+     the CSP-built state with the same pins. `patch` is run if
+     `pimm_patch.com` is found (it is named by `boot.init` and not held;
+     until then the step is recorded as skipped, never stood in).
+  6. *Inspectors.* `csp_goal_record_inspector`, `csp_susp_record_inspector`
+     and `csp_shoen_traverse` read the firmware's records on a pinned
+     run; their output is an oracle for the record layouts (the merger
+     record, goal records) that are INFERENCE today.
+  Done: the boot menu's commands (clear, init, impl, ipl, start) run as
+  held code from power-on to PIMOS's first FEP packet, with SIMPOS
+  stand-ins labelled and listed, and the OURS loader no longer on the
+  boot path. Track in `ref/pu/STATE.md` once step 1 lands.
+
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 
 After PIM/m and the PSI: the other machines of the family, PIM/p,
