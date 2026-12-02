@@ -17646,6 +17646,16 @@ run "JA BB6B worst pattern listing bit-exact comparison" python3 verify_ja_bb6b_
 run "JA BB6B worst pattern: the upper checkerboards (CHECK)" ./run_ja_bb6b.sh CHECK
 run "JA BB6B worst pattern: one whole pass (PASS)" ./run_ja_bb6b.sh PASS
 
+# FORTRAN IV runtime library, the routines CHITRAN calls (fortran_bss_plan.md
+# R3, N2): decks/fortran_lib/ (ALOG, ATAN, FREQ, BOOL; SQRT in line), run on
+# the model in one deck behind a driver that calls each by the R3a convention
+# (LVI and SIC forms through a transfer vector), with the index registers,
+# $X15 at entry, host math, Kolmogorov's printed F(J) and CHITRAN's printed
+# THEO FR column and heading as oracles.  INJECTION RECORD: the R3 record in
+# docs/reading_notes/fortran_bss_plan.md and check_fortran_lib.py's header.
+run "FORTRAN IV library routines CHITRAN calls (decks/fortran_lib)" python3 check_fortran_lib.py
+rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
+
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
 rm -f "$BSV_DIR"/StretchProblem*Tb.bsv "$BSV_DIR"/StretchFigure*Tb.bsv "$BSV_DIR"/StretchXwRefillTb.bsv "$BSV_DIR"/StretchIoReaderPrinterTb.bsv "$BSV_DIR"/StretchIoTapeTb.bsv "$BSV_DIR"/StretchIoDiskTb.bsv "$BSV_DIR"/StretchXmitTb.bsv "$BSV_DIR"/StretchLvsTb.bsv "$BSV_DIR"/StretchIboxWenTb.bsv "$BSV_DIR"/StretchIboxCbTb.bsv "$BSV_DIR"/StretchIboxCbrTb.bsv "$BSV_DIR"/StretchLoaderDeckTb.bsv "$BSV_DIR"/StretchLoaderRelTb.bsv "$BSV_DIR"/StretchLoaderFortTb.bsv "$BSV_DIR"/StretchLoaderBssTb.bsv "$BSV_DIR"/StretchLoaderOctalTb.bsv

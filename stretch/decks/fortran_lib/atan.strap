@@ -1,0 +1,118 @@
+! ATAN, the FORTRAN IV closed library arctangent, as a STRAP subprogram
+! called by the 7030 FORTRAN convention.  A LIBRARY FRAGMENT: no SLC and
+! no END; tests/check_fortran_lib.py places it behind a driver.
+!
+! RECONSTRUCTION, ALL OF IT.  C22-6751 printed p.17 [INK] lists
+! "ATAN  Arctangent" among the closed functions distributed in the
+! library; IBM's code is not held, and C22-6578 prints no arctangent.
+! CHITRAN calls it in T9-T11 (decks/fortran/ad0646577_chitran.cards:
+! ATAN(X/SQRT(1.0-X*X)) and ATAN(SQRT(X)/SQRT(1.0-X))), where the
+! argument grows without bound as X approaches 1, so every real x is
+! taken.
+!
+! THE CONVENTION is the R3a ruling (docs/reading_notes/fortran_bss_plan.md
+! R3a): $X15 = the address of the argument word VF,a1;VF,a2; a1 read
+! only; atan x left in $L (C22-6751 p.32); $1 saved and restored; return
+! B,1.0($15).  No error exit: atan is defined for every x.
+!
+! THE METHOD (CHOSEN; the textbook reduction, not from a 7030 source):
+!   a = |x|.  If a > 1, b = 1/a and C = pi/2, else b = a and C = 0.
+!   If b > tan 15 deg = 2 - sqrt3, t = (b sqrt3 - 1)/(b + sqrt3) and
+!   K = pi/6, else t = b and K = 0  (|t| <= 2 - sqrt3 = .2679).
+!   atan t = t (1 - t**2/3 + t**4/5 - ... - t**22/23), twelve terms by
+!   Horner's rule in t**2, the loop shape of C22-6578 Problem 4.10
+!   (decks/problem_4_10.strap): the first term t**24/25 left out is
+!   below 7.5E-16 of t, under one unit of a 48-bit fraction (2**-48 =
+!   3.6E-15).
+!   core = K + atan t.  Result = core if C = 0, else C - core (never
+!   below pi/4, so no cancellation); negated if x < 0.
+! x's sign is read from its bit 60, not by COMPARE with zero: printed
+! p.90's COMPARE judges operands more than 48 apart in exponent "by
+! exponent and fraction sign", zero included, so a tiny positive x
+! compares low against 0.  (MEASURED: the first version did, and returned
+! ATAN(1E-20) = -1E-20.)
+! Nor is a zero K ADDED: an ADD whose operands' exponents differ by
+! more than 48 keeps only the 96-bit window of the higher one (printed
+! p.89), and a true zero has exponent 0, so atan(1E-20) + 0 kept 30-odd
+! bits.  (MEASURED: off 37,393 units before the branch round it.)
+! Every operation is single-precision normalized floating point:
+! L, LA, LN, +, -, *, R/ (printed pp.88-94 of the Reference Manual).
+
+ATAN    SX, $1, ATSV1                   !save the one register changed
+        LV, $1, 0.0($15)                !a1, the argument's address
+        L(N), 0($1)
+        ST(U), ATX                      !x
+        LA(N), ATX                      !a = |x|
+        K(N), ATONE
+        BAH, ATINV                      !a > 1
+        ST(U), ATB                      !b = a
+        L(N), ATZER
+        ST(U), ATC                      !C = 0
+        B, ATRED
+ATINV   R/(N), ATONE                    !b = 1/a
+        ST(U), ATB
+        L(N), ATPI2
+        ST(U), ATC                      !C = pi/2
+ATRED   L(N), ATZER
+        ST(U), ATK                      !K = 0
+        L(N), ATB
+        K(N), ATT15
+        BAH, ATSH                       !b > 2 - sqrt3
+        B, ATSER                        !t = b, in $L
+ATSH    *(N), ATRT3                     !b sqrt3
+        -(N), ATONE                     !b sqrt3 - 1
+        ST(U), ATTMP
+        L(N), ATB
+        +(N), ATRT3                     !b + sqrt3
+        R/(N), ATTMP                    !t = (b sqrt3 - 1)/(b + sqrt3)
+        ST(U), ATT
+        L(N), ATPI6
+        ST(U), ATK                      !K = pi/6
+        L(N), ATT
+ATSER   ST(U), ATT                      !t
+        *(N), ATT                       !t**2
+        ST(U), ATT2
+        LX, $1, ATXW1
+        *(N), ATCON($1)
+ATADD   +(N), ATCON+1.0($1)
+        *(N), ATT2
+        CB+, $1, ATADD
+        +(N), ATCON+1.0($1)
+        *(N), ATT                       !atan t
+        BZB, ATK+0.12, ATNOK            !K = 0: no add (see below)
+        +(N), ATK                       !core
+ATNOK   ST(U), ATR
+        L(N), ATC
+        K(N), ATZER
+        BAE, ATSGN                      !C = 0: the result is core
+        -(N), ATR                       !C - core
+        ST(U), ATR
+ATSGN   BB, ATX+0.60, ATNEG         !x's fraction sign (not a COMPARE)
+        L(N), ATR
+        B, ATRET
+ATNEG   LN(N), ATR                      !x < 0: -result
+ATRET   LX, $1, ATSV1
+        B, 1.0($15)                     !atan x in $L
+ATONE   DD(N), 1
+ATZER   DD(BU,64), 0                    !floating zero
+ATPI2   DD(N), 1.570796326794896619231321692    !pi/2
+ATPI6   DD(N), .5235987755982988730771072305    !pi/6
+ATRT3   DD(N), 1.732050807568877293527446342    !sqrt3
+ATT15   DD(N), .2679491924311227064725536585    !2 - sqrt3 = tan 15 deg
+ATXW1   XW, 0, 10, $
+! (-1)**k/(2k+1), k = 11 down to 0
+ATCON   DD(N), -.04347826086956521739130434783, .04761904761904761904761904762
+        DD(N), -.05263157894736842105263157895, .05882352941176470588235294118
+        DD(N), -.06666666666666666666666666667, .07692307692307692307692307692
+        DD(N), -.09090909090909090909090909091, .1111111111111111111111111111
+        DD(N), -.1428571428571428571428571429, .2
+        DD(N), -.3333333333333333333333333333, 1
+ATX     DR(N), (1)
+ATB     DR(N), (1)
+ATC     DR(N), (1)
+ATK     DR(N), (1)
+ATT     DR(N), (1)
+ATT2    DR(N), (1)
+ATTMP   DR(N), (1)
+ATR     DR(N), (1)
+ATSV1   DR(N), (1)

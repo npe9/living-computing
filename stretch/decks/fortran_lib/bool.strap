@@ -1,0 +1,35 @@
+! BOOL, the NWL library function CHITRAN uses to move an 8-character
+! word "unconverted", as a STRAP subprogram called by the 7030 FORTRAN
+! convention.  A LIBRARY FRAGMENT: no SLC and no END;
+! tests/check_fortran_lib.py places it behind a driver.
+!
+! RECONSTRUCTION.  BOOL is not in C22-6751 (docs/fortran_census.md §3);
+! its code is not held.  CHITRAN calls it on Hollerith words, CHI cards
+! 99-106 of ad0646577_chitran.cards: TDENT(6)=BOOL(TADD2(3)), TDENT(4)=BOOL(TADD(IGO)), ... and
+! TDENT(1..6) are printed as the heading "TRANSFORMATION X TO ...".
+!
+! WHY IT CANNOT BE A PLAIN LOAD.  Reference Manual 22-6530-2 printed
+! p.88 (PDF 91), LOAD: "The accumulator flag bits are set to zero."
+! LOAD WITH FLAG (LWF), the same page: the same as LOAD except that "the
+! data flag bits T, U, and V of the addressed operand ... set the flag
+! bits in positions 5-7 of the accumulator sign byte register".  STORE,
+! printed p.90 (PDF 93): bits 0-59 from the accumulator, bit 60 from the
+! sign byte register's bit 4 and bits 61-63 from its bits 5-7.  A word
+! of eight 8-bit characters keeps its last character's low three bits in
+! 61-63, so a FORTRAN assignment (a LOAD, then a STORE) loses them, and a
+! normalized load would also shift the fraction.  So BOOL loads the word
+! with LWF, unnormalized: every one of the 64 bits reaches $L and $SB
+! 4-7, and the caller's ST(U) puts them back.  (That this is why NWL
+! wrote BOOL is an inference from these pages.)
+!
+! THE CONVENTION is the R3a ruling (docs/reading_notes/fortran_bss_plan.md
+! R3a): $X15 = the address of the argument word VF,a1;VF,a2; a1 read
+! only; the result in $L (C22-6751 p.32); $1 saved and restored; return
+! B,1.0($15).
+
+BOOL    SX, $1, BLSV1                   !save the one register changed
+        LV, $1, 0.0($15)                !a1, the argument's address
+        LWF(U), 0($1)                   !all 64 bits, flags included
+        LX, $1, BLSV1
+        B, 1.0($15)                     !the word in $L and $SB 4-7
+BLSV1   DR(N), (1)
