@@ -121,6 +121,15 @@ TOKEN = re.compile(r'''
  | (?P<op>:-|:=|::|\#\#)
  | (?P<pre>[:\#])
  | (?P<punct>[()\[\]{},|])
+ # P5b step 3 (2026-12-02): a symbol-character atom standing alone, as
+ # the ops-pool reader below reads one (without `.`, `:` and `#`, which
+ # have their own tokens here).  The held psdpim SYSTEM.DIR/PIMM.CONFIG,
+ # which the held pimmcsp##pseudo_csp_parameters reads term by term with
+ # standard_input_file gett/2, writes the PE map with the atoms @ and *
+ # (`pes([[@,@,@,@], ... [*,@,@,@], ...])`); INFERENCE that SIMPOS's
+ # reader takes them as atoms (Prolog's rule; the ESP manual's notation
+ # table, program-e.tex:237-239, does not settle it)
+ | (?P<sym>[-+*/\\^<>=~?@&$]+)
 ''', re.X)
 
 INFIX = {':-': (1200, 'xfx'), ',': (1000, 'xfy'), ':=': (700, 'xfx'),
@@ -197,7 +206,7 @@ class Reader:
             if v == '_':
                 return K.Var()
             return self.vars.setdefault(v, K.Var())
-        if k in ('atom', 'qatom'):
+        if k in ('atom', 'qatom', 'sym'):
             name = v[1:-1].replace("''", "'") if k == 'qatom' else v
             if self.peek()[1] == '(':
                 self.take()

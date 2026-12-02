@@ -46,6 +46,8 @@ From `pim/`:
     python3 -I psi/kl0.py census --fep [--tsv FILE]   # every method of pimfep and pimscsi, stand-ins loaded
     python3 -I psi/kl0.py census --fep --recipes      # the same, receivers made by their held creators
     python3 -I psi/csp_scan.py census|scan|boundary   # P5b: the held CSP (pimmcsp) census ranked, its machine cells
+    python3 -I psi/csp_impl.py [--steps]          # P5b step 3: the held CSP's impl loads pimm.MEkbn (~17 s)
+    python3 -I psi/test_csp_impl.py               # its oracle against the file, word for word (~20 s)
     python3 -I psi/kl0.py call paragraph##paragraph_version get_version/2 _
     python3 -I psi/test_espc.py                   # the compiler's tests (~8 s)
     python3 -I psi/test_boot_route.py             # step 3o, the debugger's listener (~10 s)

@@ -1,0 +1,33 @@
+% SCAFFOLDING stand-in for SIMPOS's class `frozen_term`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `frozen_term` is printed or held.  MINIMAL: freeze/3 and melt/2.
+% P5b step 3 (2026-12-02), for the held pimmcsp##csp_parameters (its
+% construct information, @16d-177 freeze/3, @150-158 melt/2), reached
+% from pseudo_csp_pes create/5 through pseudo_csp_parameters create/3.
+% INTERPOLATED (labelled) from the held source callers: kappa2
+% kernel/net/KPMSG.ESP:60 `:freeze(#frozen_term,Args,FArgs)` and :69
+% `:melt(FArgs, Args)` (a term frozen in one place and melted back in
+% another), STSOBJ.ESP:306-337 (freeze, later `:melt(Freeze_obj,Stack)`);
+% docs/simpos/required/classes.tsv row `frozen_term`: freeze/3.
+% The body uses the KL0 built-ins freeze/2 and melt/2 (blt 3e/3f,
+% psi/kl0_opcodes.tsv); the object holding the frozen term is OURS.
+
+class frozen_term has
+
+% INTERPOLATED from: `:freeze(#frozen_term,Args,FArgs)` (KPMSG.ESP:60).
+:freeze(Class, Term, Frozen) :-
+        :new(Class, Frozen),
+        freeze(Term, F),
+        Frozen!term := F;
+
+instance
+
+% OURS: the frozen copy.
+attribute term := 0;
+
+% INTERPOLATED from: `:melt(FArgs, Args)` (KPMSG.ESP:69): a copy with
+% fresh variables of the term frozen.
+:melt(Frozen, Term) :-
+        melt(Frozen!term, Term);
+
+end.

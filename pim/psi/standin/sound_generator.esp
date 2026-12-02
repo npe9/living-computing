@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `sound_generator` (the PSI's
+% speaker), compiled by psi/espc.py into the package `simpos`.  It is NOT
+% SIMPOS: no part of `sound_generator` is printed or held.  MINIMAL:
+% get/2 only.  P5b step 3 (2026-12-02), for the held pimmcsp##as_music
+% create/2 @2b-3c, which keeps the answer in its slot `sound` (reached
+% from pseudo_mpsi_csp_main_program initiate_csp_main/1 through
+% csp_standard_io create/2 and csp_music create/2).
+% INTERPOLATED (labelled) from the held source callers, gog-esp (ICOT
+% Free Software) KE_SOUND.ESP:28-29 and :34-35 `:get(#sound_generator,SG),
+% :play(SG,Snd)` and DISPB2.ESP:415: get/2 answers an object that play/2
+% is sent to.  No sound is made (play/2 is not stood in).
+
+class sound_generator has
+
+% INTERPOLATED from: `:get(#sound_generator,SG)` (KE_SOUND.ESP:28).
+% OURS: a new instance each time (whether SIMPOS shares one is UNKNOWN).
+:get(Class, Generator) :-
+        :new(Class, Generator);
+
+instance
+
+% INTERPOLATED from: gog-esp KE_SOUND.ESP:29 `:play(SG,Temp); %hatuon!!`
+% ("sound it") and :35, DISPB2.ESP:424 `:play(SG,Data)`, each on the
+% generator from `:get(#sound_generator,SG)`.  Here the held pimmcsp##
+% as_music plays the console's bell (csp_standard_io bang/1, which the
+% boot command sends after impl).  There is no sound: it succeeds and
+% does nothing (OURS).
+:play(Generator, Data);
+
+end.
