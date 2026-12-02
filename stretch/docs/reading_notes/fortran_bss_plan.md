@@ -884,10 +884,10 @@ are in `decks/fortran/` (README), checked by `tests/verify_fortran_decks.py`
 | AD0646577 CHITRAN (NWL 1967) | **transcribed, 416 cards** (FIOD, main, 4 SUBROUTINEs, 11 FUNCTIONs), ink-verified | **transcribed**: 6 cards and tape 4156; matches the printed MEAN and SD | **transcribed**, 12 pages, consistency-checked; FREQ = normal CDF to ~1e-6 | [INK] all |
 | AD0663887 BI-CHI (NWL 1967) | **transcribed, 732 cards**, sequence BC000010-BC007320 | handwritten form, PDF p.30, not transcribed | PDF pp.31-47, 8-digit tables, not transcribed | [INK] |
 | AD0665291 Kolmogorov (NWL 1968) | **transcribed, 432 cards**, with the TYPE card and FIOD | handwritten sheet, PDF p.27, 20 values, not transcribed | PDF pp.28-41, two runs, 12-digit FREQ column, not transcribed | [INK] |
-| AD0685715 IMSCAT (1968) | FORTRAN IV, App. II, PDF pp.73-101, with STRAP subprograms at pp.86-89 and 93; **not transcribed** | — | App. III, PDF pp.103-130, poor contrast | ink (earlier), OCR page map |
+| AD0685715 IMSCAT (1968) | FORTRAN IV, App. II, PDF pp.73-101, with STRAP subprograms at pp.86-89 and 93; **not transcribed** | — | App. III from PDF p.103 | ink (earlier); OCR page map, boundary pages confirmed in the image |
 | AD0642331 XPSTC (MITRE) | STRAP-level calling sequence only (OCR) | — | — | repo OCR |
-| LA-3115-MS NECKLACE | **transcribed, NEK-4, 465 cards** (NEK-II on pp.58-68 is FORTRAN II) | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; exact parameter block, cycles need the missing SPLIN1/SPLIN2/MAXV | [INK] |
-| LA-3416 | FIT, App. H, PDF pp.73-95; FITA, App. I, pp.96-109; **not transcribed** | App. G, PDF pp.71-72 | App. G, PDF pp.71-72 | OCR page map |
+| LA-3115-MS NECKLACE | **transcribed, NEK-4, 465 cards** (NEK-II on pp.58-68 is FORTRAN II) | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; exact parameter block, cycles need the missing MAXV, SORTB, SPLIN1, SPLIN2 | [INK] |
+| LA-3416 | FIT, App. H, PDF pp.73-95; FITA, App. I, pp.96-109; **not transcribed** | App. G, PDF pp.71-72 | App. G, PDF pp.71-72 | OCR page map, boundary pages confirmed in the image |
 | LA-3428 HOTFLO | **transcribed, 494 cards** (`$` FORMAT literals, no IOD) | 4 sets of 6 cards, PDF p.46, not transcribed | **none printed** (plots and tables only) | [INK] |
 
 **The first end-to-end target is CHITRAN** (census §6): it is the only

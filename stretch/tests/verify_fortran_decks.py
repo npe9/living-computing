@@ -111,6 +111,20 @@ the file's sha256 compared with the original; clean run after each):
   [s1] ad0663887_bichi card 100: sequence COLS sequence 'BC000990' not after
        BC001000 -> BC000990                ('BC', 990) (1 FAIL; the ink mask is
                                            the same, only this check sees it)
+  [s2] ad0663887_bichi.ink_params.tsv      433 FAIL: COUNT p.54 "58, map says cards
+       PDF p.54 row loses its 'split'      60-118 (59)"; COUNT "map covers 731 of
+       column; ink.tsv regenerated         732 cards"; 431 INK on cards 68-71,
+                                           78, 80, 88-91, 98-101, 108-111, 117
+                                           (the merged bands are dropped, so
+                                           the rows below them shift)
+  [s3] ad0663887_bichi.cards: card 120     8448 FAIL: COUNT "card file holds 731
+       (PDF p.55, a split page) deleted    cards, the page map 732" and "map
+                                           covers 732 of 731 cards"; 9 COLS
+                                           "more than nine continuations"
+                                           (cards 120-128); 16 NOTES; 8421 INK
+                                           on 469 cards from 120 on. The
+                                           sequence check stays silent: it
+                                           checks order, not gaps of 10.
 """
 import os, re, sys
 

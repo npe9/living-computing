@@ -2,7 +2,8 @@
 
 This is what the real 7030 FORTRAN IV user decks in `decks/fortran/` use,
 mapped to C22-6751 (*IBM 7030 FORTRAN IV Reference Manual*, May 1963;
-PDF page = printed page; every page below was read in the page image).
+PDF page = printed page; every C22-6751 page cited was read in the page
+image).
 It sets the order of the reconstruction (workflow E7,
 `docs/reading_notes/fortran_bss_plan.md` §3 R5-R6).
 
@@ -26,11 +27,20 @@ Not transcribed, with what is there recorded:
 - **AD0685715 IMSCAT** (MITRE 1968, 134 pp.) prints its FORTRAN IV
   listing as Appendix II, PDF pp.73-101 (printed from p.65). It has about
   20 subprograms behind `T SUBTYPE,FORTRAN,LMAP,LSTRAP` cards, plus
-  **STRAP subprograms** behind `SUBTYPE,STRAP`: PDF pp.86-89 (PUNREL,
-  LVI, BE) and p.93 ("A ROUTINE TO DUMP CORE"). Appendix III, PDF
-  pp.103-130, is the sphere-cone-sphere numerical example: printed
-  matrices, many pages at very poor contrast. From the OCR finding aid
-  only; not read card by card.
+  **STRAP subprograms** behind `SUBTYPE,STRAP`: PDF pp.86-89 and
+  p.93. Appendix III, from PDF p.103, is the sphere-cone-sphere
+  numerical example.
+
+  The page map comes from the OCR finding aid. These boundary pages
+  were confirmed in the page image (2026-12-02, 60 dpi):
+  - PDF 73 = printed 65, the Appendix II title page;
+  - PDF 86 = printed 78, `SUBTYPE,STRAP`, "A ROUTINE TO GET THE F1,G1
+    AND F2,G2 VECTORS", `ENTER,SVXRS`;
+  - PDF 93 = printed 85, `SUBTYPE,STRAP`, "A ROUTINE TO DUMP CORE";
+  - PDF 101 = printed 93, the last listing page, the FORTRAN routine
+    GENKR ending in END;
+  - PDF 103 = printed 95, the Appendix III title page.
+  The pages in between were not read.
 - **LA-3416** (LASL, 109 pp.) has these appendices:
   - Appendix G, PDF pp.71-72: "Listing of input cards and printed
     output" for the FITA example (Fig. 4).
@@ -38,7 +48,17 @@ Not transcribed, with what is there recorded:
     program plus LSS, PSI, G, DERIV, FINC and CCNPL.
   - Appendix I, PDF pp.96-109: the FITA programs not used in FIT
     (FLC, FLO, CCNPL1, ZCCNA and others).
-  These are about 37 listing pages. From the OCR finding aid only.
+  These are about 37 listing pages. The page map comes from the OCR
+  finding aid. These boundary pages were confirmed in the page image
+  (2026-12-02):
+  - PDF 71 = printed 68, the Appendix G heading and the input cards for
+    FITA;
+  - PDF 73 = printed 70, the Appendix H heading, `SUBTYPE,FORTRAN` and
+    FIT's main program (READ (10,f), PUNCH, WRITE (9,f));
+  - PDF 95 = printed 92, a routine's END;
+  - PDF 96 = printed 93, the Appendix I heading;
+  - PDF 109 = printed 106, a routine's END.
+  The pages in between were not read.
 
 ## 1. Statements, by kind (counts per deck; C22-6751 page of the general form)
 
@@ -144,7 +164,7 @@ point to a compiler release later than May 1963 (Q1 in
 | CHITRAN | **transcribed**: 6 data cards and tape 4156 (275 values); the DATA check matches the printed MEAN and SD | **transcribed**: 12 pages, 8 tests; the OUTPUT check is consistent | **yes, strongest.** Every number is checked; FREQ to ~1e-6; four bin-edge observations fingerprint 7030 floating point |
 | Kolmogorov | handwritten sheet, PDF p.27: FMT and 20 observations; not yet transcribed | PDF pp.28-41, two runs; not yet transcribed | yes: E15.8 statistics, a 12-digit F(J) column, D(n) |
 | BI-CHI | handwritten coding form, PDF p.30; not transcribed | PDF pp.31-47; not transcribed | yes for the 8-digit tables; not for the plots or timings |
-| NECKLACE | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; not transcribed | the parameter block is exact; the 12 cycles hold only if SPLIN1/SPLIN2/MAXV are rebuilt |
+| NECKLACE | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; not transcribed | the parameter block is exact; the 12 cycles hold only if MAXV, SORTB, SPLIN1 and SPLIN2 are rebuilt |
 | HOTFLO | 24 input cards, PDF p.46; not transcribed | **none printed** | no: plots and hand-made tables give 2-4 figures |
 
 ## 6. Ranked: the first end-to-end target
@@ -171,7 +191,7 @@ point to a compiler release later than May 1963 (Q1 in
    8-digit output. It is the largest deck, and it needs the plot
    package and a unit-5 IOD that is not printed.
 4. **NECKLACE (LA-3115-MS).** Its data is transcribed, but the
-   comparable output depends on three missing LASL library routines.
+   comparable output depends on four missing LASL library routines.
 5. **HOTFLO (LA-3428-MS).** No printed output, 14 missing library
    routines, and `$` FORMAT literals outside C22-6751.
 
