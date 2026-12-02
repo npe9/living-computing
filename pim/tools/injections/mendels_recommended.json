@@ -80,8 +80,8 @@
   {
    "name": "reader_no_negative",
    "file": "psi/esp_reader.py",
-   "old": " | (?P<num>-?\\d+)\n | (?P<var>[A-Z_][A-Za-z0-9_]*)\n | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?)\n | (?P<end>\\.(?=\\s|$))\n | (?P<op>",
-   "new": " | (?P<num>\\d+)\n | (?P<var>[A-Z_][A-Za-z0-9_]*)\n | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?)\n | (?P<end>\\.(?=\\s|$))\n | (?P<op>",
+   "old": " | (?P<num>-?\\d+(?:'[0-9A-Za-z]+)?)\n | (?P<var>[A-Z_][A-Za-z0-9_]*)\n | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?)\n | (?P<end>\\.(?=\\s|$))\n | (?P<op>",
+   "new": " | (?P<num>\\d+(?:'[0-9A-Za-z]+)?)\n | (?P<var>[A-Z_][A-Za-z0-9_]*)\n | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?)\n | (?P<end>\\.(?=\\s|$))\n | (?P<op>",
    "expect": [
     "test_putt_save"
    ]
