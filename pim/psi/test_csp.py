@@ -17,8 +17,16 @@ write-up (docs/simpos/csp_boundary.md) rests on.  OURS.
   - Held: the cells behind the boundary document's conclusions, each
     asserted on the held listing (psi/fepread/ptfread.py).
 
-Injections, OBSERVED (pim-inject-run, 2026-12-02): see the table in
-docs/simpos/csp_boundary.md §6.
+Injections, OBSERVED (2026-12-02, `python3 tools/inject_run.py
+tools/injections/csp_census.json`, 4 of 4 caught, each the set expected):
+  time_set_value_scale (standin/time.esp * 125 * 8 -> * 125):
+      test_set_value_count
+  time_set_value_removed (set_value/5 renamed): test_boot_path_first_stops,
+      test_categories, test_mixin_artefacts, test_set_value_count, test_totals
+  machine_as_opcode (csp_scan.category files machine opcodes as 'opcode'):
+      test_categories
+  machine_row_82_dropped (blt 82 out of csp_scan.MACHINE): test_machine,
+      test_unnamed
 """
 import collections
 import os
@@ -74,32 +82,41 @@ class Census(unittest.TestCase):
         cls.rows = K.census_csp(cls.m)
 
     def test_totals(self):
-        # 2026-12-02, P5b step 1, on master 39132ab0's stand-ins.  The four
-        # classes with no row are the four with no method at all (L 16:
-        # csp_boot_choice_window, csp_break_scrolling_menu,
+        # 2026-12-02, P5b step 1, on master 39132ab0's stand-ins: 9,922
+        # rows, 2,852 success, 1,014 failure, 6,033 refused, 23 step limit.
+        # The four classes with no row are the four with no method at all
+        # (L 16: csp_boot_choice_window, csp_break_scrolling_menu,
         # csp_schedule_rule_menu, pseudo_pe), so 277 of 281 classes.
+        # Then time set_value/5 (standin/time.esp, INTERPOLATED): 1,840
+        # rows passed it; 3,106 / 1,088 / 5,702 / 26 (most rows that go on
+        # stop at the census's slot constants, see test_categories)
         out = collections.Counter(r[3] for r in self.rows)
         self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9922, 277))
-        self.assertEqual(dict(out), {'success': 2852, 'failure': 1014, 'refused': 6033, 'step limit': 23})
+        self.assertEqual(dict(out), {'success': 3106, 'failure': 1088, 'refused': 5702, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
-        self.assertEqual(dict(cats), {'run': 3866, 'artefact': 3582, 'standin': 2119, 'machine': 155,
-                                      'simpos': 89, 'files': 83, 'opcode': 28})
-        # one stop masks most of the stand-in rows: the slot initialiser
-        # of csp_communicate (slot time/1 @1e-2b, :set_value(T,..) on a
-        # new time), inherited through csp_pes and its users
-        self.assertEqual(keys['standin'].most_common(1), [('simpos##time:set_value/5', 1840)])
+        # baseline (before set_value/5): run 3,866, artefact 3,582, standin
+        # 2,119 (1,840 at time set_value/5, the slot initialiser of
+        # csp_communicate slot time/1 @1e-2b, inherited through csp_pes),
+        # machine 155, simpos 89, files 83, opcode 28
+        self.assertEqual(dict(cats), {'run': 4194, 'artefact': 5010, 'standin': 313, 'machine': 164,
+                                      'simpos': 110, 'files': 91, 'opcode': 40})
+        self.assertNotIn('simpos##time:set_value/5', keys['standin'])
+        self.assertEqual(keys['standin'].most_common(1), [('simpos##list:put_contents/2', 124)])
         # the machine rows: area_address/3's 10 << 28, then the built-ins
         self.assertEqual(dict(keys['machine']), {'shift_left 10 by 28 overflows': 141, 'blt 72': 7,
-                                                 'blt 81': 6, 'blt 78': 1})
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 19, 'pmi 31': 5, 'blt 7d': 2, 'blt 63': 2})
+                                                 'blt 81': 15, 'blt 78': 1})
+        # blt e7 is new past set_value/5: csp_pes get_pe/3 @34c, on ipl's path
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2, 'blt 63': 2,
+                                                'blt e7': 9})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
         # by a pimmcsp class that inherits the one the census ran alone
         # (MEASURED, csp_scan.supplied)
-        self.assertEqual(S.supplied(self.m, self.rows), (1784, 1759))
+        # (baseline 1,759 of 1,784)
+        self.assertEqual(S.supplied(self.m, self.rows), (2063, 2032))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
@@ -108,12 +125,28 @@ class Census(unittest.TestCase):
         for sel in ('load_micro/2', 'load_kl0/2', 'load_kl1/2'):
             self.assertEqual(by[('csp_micro_loader', sel)],
                              ('refused', 'send simpos##stop_watch:create/2 (class class not loaded)'))
+        # (baseline: time set_value/5)
         self.assertEqual(by[('pseudo_csp_pes', 'impl/3')],
-                         ('refused', 'send simpos##time:set_value/5 (not in the stand-in)'))
+                         ('refused', 'send get_contents_with_key/2 to 0 (a slot constant)'))
+        self.assertEqual(by[('pseudo_csp_pes', 'create/5')],
+                         ('refused', 'send simpos##list:put_contents/2 (not in the stand-in)'))
         self.assertEqual(by[('pseudo_mpsi_csp_main_program', 'go/1')],
                          ('refused', 'send simpos##stream_set:create/2 (class class not loaded)'))
         self.assertEqual(by[('pseudo_multi_psi', 'create/8')],
                          ('refused', 'send simpos##area:get_common_heap_area/3 (class class not loaded)'))
+
+
+class TimeSetValue(unittest.TestCase):
+    def test_set_value_count(self):
+        # standin/time.esp set_value/5 (INTERPOLATED, P5b step 1): hours,
+        # minutes, seconds, milliseconds (gog-kl1 LOGOUT.ESP:163) to the
+        # millisecond count get_count/2 reads
+        m = K.fep_machine()
+        t = K.call_class_method(m, 'simpos##time', 'create', [K.Var()], limit=1)[0][0]
+        self.assertTrue(any(True for _ in m.solve_send(t, 'set_value', [1, 2, 3, 4, t])))
+        v = K.Var()
+        self.assertTrue(any(True for _ in m.solve_send(t, 'get_count', [v, t])))
+        self.assertEqual(K.resolve(v), ((1 * 60 + 2) * 60 + 3) * 1000 + 4)
 
 
 class Scan(unittest.TestCase):

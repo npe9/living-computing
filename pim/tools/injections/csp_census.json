@@ -1,0 +1,48 @@
+{
+  "tests": [
+    "psi/test_csp.py"
+  ],
+  "injections": [
+    {
+      "name": "time_set_value_scale",
+      "file": "psi/standin/time.esp",
+      "old": "* 125 * 8 + Ms;",
+      "new": "* 125 + Ms;",
+      "expect": [
+        "test_set_value_count"
+      ]
+    },
+    {
+      "name": "time_set_value_removed",
+      "file": "psi/standin/time.esp",
+      "old": ":set_value(Time, H, M, S, Ms) :-",
+      "new": ":set_value_x(Time, H, M, S, Ms) :-",
+      "expect": [
+        "test_boot_path_first_stops",
+        "test_categories",
+        "test_mixin_artefacts",
+        "test_set_value_count",
+        "test_totals"
+      ]
+    },
+    {
+      "name": "machine_as_opcode",
+      "file": "psi/csp_scan.py",
+      "old": "return 'machine' if key in MACHINE else 'opcode'",
+      "new": "return 'opcode'",
+      "expect": [
+        "test_categories"
+      ]
+    },
+    {
+      "name": "machine_row_82_dropped",
+      "file": "psi/csp_scan.py",
+      "old": "    ('blt', '82'): ",
+      "new": "    ('blt', '82x'): ",
+      "expect": [
+        "test_machine",
+        "test_unnamed"
+      ]
+    }
+  ]
+}

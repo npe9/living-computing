@@ -14,8 +14,9 @@
 %     learned that `:now(#time,T)` returns an instance (gog-esp
 %     CH_CLOCK.ESP:33-34 then :59-60 `:get_count(Obj!time,MS),
 %     :set_count(Obj!time,MS+1000)`; the same lines in gog-kl1).
-% Not stood in: set_value/5 and the rest.  Step 3k stands in now/2 and
-% get_count/2 (labelled below), for the held pimos_timer get_count/3.
+% Not stood in: the rest.  Step 3k stands in now/2 and get_count/2
+% (labelled below), for the held pimos_timer get_count/3; P5b step 1
+% set_value/5, for the held pimmcsp's time slots.
 % The count is in MILLISECONDS: HELD-SOURCE gog-kl1 ESP/CH_CLOCK.ESP:60
 % `:set_count(Obj!time,MS+1000),       % 1000 msec interval`.  PIMOS
 % converts a timer count to msec before fep#on_at and fep#on_after
@@ -56,5 +57,17 @@ attribute count := 0;
 % `:get_count(T,C)` and gog-esp CH_CLOCK.ESP:59 `:get_count(Obj!time,MS)`.
 :get_count(Time, Count) :-
         Count = Time!count;
+
+% INTERPOLATED (P5b step 1, 2026-12-02) from the held source callers:
+% gog-kl1 ESP/LOGOUT.ESP:163 `:get_value(Time,Ji,Fun,Byou,Milli)` (hours,
+% minutes, seconds, milliseconds: ji, fun, byou in romaji), PLAYSLOT.ESP:84
+% `:set_value(Time,0,0,S,M)` before `:on_after(Watch,Time)`, and
+% DISP_KIFU.ESP:31-32 `:set_value(Time,0,0,0,100)`, commented "time
+% constant (100mS)": the fifth argument is milliseconds.
+% The held pimmcsp##csp_communicate slot time/1 (@1e-2b) initialises its
+% time so.  The count is milliseconds (above); * 125 * 8 is * 1000 (the
+% compiler emits only witnessed immediates, 0..255).
+:set_value(Time, H, M, S, Ms) :-
+        Time!count := ((H * 60 + M) * 60 + S) * 125 * 8 + Ms;
 
 end.

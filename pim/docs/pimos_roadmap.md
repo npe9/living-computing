@@ -717,6 +717,15 @@ wherever it is held, stand-ins only where nothing is held.
   held code from power-on to PIMOS's first FEP packet, with SIMPOS
   stand-ins labelled and listed, and the OURS loader no longer on the
   boot path. Track in `ref/pu/STATE.md` once step 1 lands.
+  *2026-12-02: steps 1 and 2 done, `simpos/csp_boundary.md`
+  (`psi/csp_scan.py`, pinned by `psi/test_csp.py`). Read from the held
+  code, three premises above change: the pseudo PEs are SIMPOS processes
+  on the CSP's own PSI-III (a view, not a simulation); in the pseudo
+  machine `impl` writes no control store (`pseudo_mpc load_wcs/6` is a
+  no-op) but loads `pimm.MEkbn` into the PE's code area as memory
+  (`load_kl0/2`, blt 83); and `ipl` is `csp_micro_loader load_kl1/2`,
+  while `csp_ipl` loads the CSP's own classes. Steps 3 and 4's oracles are
+  restated there (§7).*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 
