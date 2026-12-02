@@ -277,7 +277,9 @@ answer checked to be `normal` with the code of `pim:go/4`
 
 State: 169
 instructions (a recount, 2026-11-24: 168 handlers in `pimm.py`, all on
-both models; 165 without our three stubs; 169 with `module_element`,
+both models; 165 without our three stubs; 169 with `module_element`
+(`merge_in` went with the merger replacement, 2026-12-01: two stubs,
+one handler fewer; 190 -> 189 `i_` handlers in `pimm.py` that day),
 2026-11-25; the earlier 128 and 130 were
 increments; the eleven since 157 are those met between the login and
 the shell's prompt, `ref/pimm/lockstep_login.py`); goals as

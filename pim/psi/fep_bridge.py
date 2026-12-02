@@ -82,6 +82,13 @@ the PSI side alone in 2 s.  Window M4's run (2026-11-25, the same
 checkpoint, 28 s, PIMOS 8,626,640 instructions): 26 exchanges, the
 shell's line given at the 19th, the run ending as the second getl waits; psi/fep_bridge_tapes/console_pwd.json (8 KB) replays in
 about 3 s; its result carries the final screen's PBM sha256 and dots.
+Re-pinned for the merger replacement (2026-12-01, pimm.py's merger the
+firmware's): the 26 exchanges identical, PIMOS 8,588,577 instructions
+(the merge_in goals gone); the result's screen is still the frame from
+before the date (psi/test_espc.py M6_CONSOLE_PIN keeps it so), which the
+live check therefore does not reproduce (it gives test_espc's
+CONSOLE_PIN, b3e0ea50.., 109,735 dots, as does a replay of the tape on
+aa01f938's tree).
 """
 import json
 import os

@@ -68,12 +68,15 @@ The merger input bound to a vector: throw_atom_number_client/4's C =
 many input streams (MHVs) as the arity of the vector are added to the
 merger process and each element of the vector is unified to each new
 input stream" (TR-466 3.3; TR-483 2.7.2, as quoted in docs/
-literature_gaps.md).  Here (docs/pimm_semantics.md `merge`): the
-input that was bound ends and each element gets a ready goal of the
-stub merge_in, the last element's first; the count goes up by the
-size less one.  Both models make each goal through the argument
-registers (a1 the element, a2 the record), as enqueue_goal does.  A
-vector of seven or more is refused on both models.
+literature_gaps.md).  Here (docs/pimm_semantics.md `merge`; the
+firmware's merger since 2026-12-01): the count goes up by the size
+less one and, from the last element, each element gets a new input
+cell {MGHOK, R} and a ready goal of $merger_unify (a1 {REF, the
+element}, a2 {REF, the new input cell}; the stand-in for the
+firmware's {COD, 210}, OURS), made through the argument registers as
+enqueue_goal does.  (Until 2026-11-25 a vector of seven or more was
+refused; until 2026-12-01 each element's goal was the stub merge_in's,
+a2 the record.)
 
 Parts, and what each must leave (written from the code above before
 the first run; the order the goals run in is the model's, newest

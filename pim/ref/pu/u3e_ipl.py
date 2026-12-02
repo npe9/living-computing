@@ -530,7 +530,13 @@ INJECT = {
     'adf3_off': lambda: PU.RULES.update(adf3_pair=False),
     'case_old_tdar_off': lambda: PU.RULES.update(case_old_tdar=False),
 }
-SUPERSEDED = {}
+SUPERSEDED = {
+    # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
+    # down the copying arm, so the run no longer reaches 3cff (the reuse
+    # arm's parent test, pu.ALF_PREV_WORDS); the same rule off is caught by
+    # the reuse-arm probes at 339 (11 of them STOP 3d00)
+    'alf_prev_off': 'u3e_merger.py alf_prev_off',
+}
 
 
 def _merge_poke(k):

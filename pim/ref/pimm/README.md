@@ -142,7 +142,9 @@ instructions on both models (counted 2026-11-24: 168 `i_` handlers in
 `add_extended`, `subtract_extended`, `multiply_extended`,
 `divide_extended`, `allow_shoen_resource_report`, `bignum_less_than`
 and `bignum_not_less_than` on the way to the prompt; 165 without our
-three stubs `merge_in`, `unify_step` and `to_processor`).
+three stubs `merge_in`, `unify_step` and `to_processor`; since
+2026-12-01 the merger is the firmware's and `merge_in` is gone: two
+stubs, one handler fewer: 190 -> 189 `i_` handlers that day).
 `ref_scsi.py` runs the same IPL body on the reference alone
 (`python3 ref/pimm/ref_scsi.py`, about a minute).  No
 garbage collection, MRB bits kept and vectors updated in place on
