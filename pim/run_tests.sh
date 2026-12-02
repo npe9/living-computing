@@ -72,6 +72,9 @@ python3 -I psi/test_mendels_drive.py
 echo "=== PSI side: the SIMPOS top level, the debugger's listener starts a held program in a new process (step 3o) ==="
 python3 -I psi/test_boot_route.py
 
+echo "=== PSI side: P5b steps 1-2, the held Pseudo PIM/m CSP (pimmcsp) census and its machine boundary ==="
+python3 -I psi/test_csp.py
+
 echo "=== PSI side: window M11's live view, the stand-in SIMPOS on tools/winview (recorded sessions = the scripted pins) ==="
 python3 -I psi/test_live.py
 
