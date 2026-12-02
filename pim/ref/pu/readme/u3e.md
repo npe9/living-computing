@@ -1011,14 +1011,15 @@ firmware's (the goal and its input cell not compared, as for `vect2`).
 With it PIMOS reaches `Shell>>`, and the typed shutdown and `cat` runs
 end as documented (`ref/pimm/longrun_ipl.py`).
 
-**Injections re-run (pim-inject-rediff vs aa01f938):** 316 re-run, 0
-superseded, 0 gained, 14 added (the merger probes' 12, `merger_mrb_off`
-and `deref_reg_plain_off`), 102 changed (the run's length 1173 -> 1157
-in each u3e_ipl report), 0 removed, 1 lost: `u3e_ipl alf_prev_off`.
-The 3cff rule it breaks is on the reuse arm, which the ipl no longer
-runs ('merger_mrb' sends it down the copying arm); it is caught in
-`u3e_merger.py` instead (`alf_prev_off`: the 11 reuse-arm probes STOP
-3d00), and stays listed in u3e_ipl.py, where it is now NOT caught.
+**Injections re-run (pim-inject-rediff vs aa01f938):** "316 injections
+re-run vs aa01f938: 0 lost, 1 superseded, 0 gained, 102 changed, 15
+added, 0 removed". Added: the merger probes' 13 (`alf_prev_off` among
+them), `merger_mrb_off` and `deref_reg_plain_off`; changed: the run's
+length 1173 -> 1157 in each u3e_ipl report. Superseded: `u3e_ipl
+alf_prev_off`. The 3cff rule it breaks is on the reuse arm, which the
+ipl no longer runs ('merger_mrb' sends it down the copying arm); it is
+caught in `u3e_merger.py` instead (`alf_prev_off`: the 11 reuse-arm
+probes STOP 3d00), named in u3e_ipl.py's SUPERSEDED.
 
 **The ipl.** pimm.py's run is 1,157 instructions with 6 goals waiting
 (1,173 and 8 before: the `$merge_in` goals). merge (167, 338) now

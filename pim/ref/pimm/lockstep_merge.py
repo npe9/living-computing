@@ -37,6 +37,24 @@ restored by reversing the exact edit and checked by sha1): 3 of 3 caught
   a list MRB on reused, not copied    seven senders: the input bound to
     (the copy only for an in-cell     the vector, line 110: M 33268
     variable)                         0800000000 for M 33209 0200000000
+and, the same day, with the `vector tail` part in (18 parts, 2017 lines):
+  the reuse arm's cdr := [] (not the  chained: the inputs bound, line 35:
+    new variable)                     M 33100 0200000000 for 06e000815a
+  strmx: the old cell given the value two senders: the tails closed, line
+    unmarked                          0: M 32829 0200000000 for 0300000000
+  a list to another merger's input:   chained: the inputs bound, line 9:
+    no goal (written as to a var)     M 33102 0800000000 for A 1 04e000814b
+  a bound tail other than a list or   vector tail: the input bound, line
+    [] loud (the rule before t2)      14: Q for M 33301 3c00000002
+NOT caught: the merger's end not sent to the shell box (unw's NEnd
+skipped): PASS, since every merger here ends with the root as its
+foster parent (0), where the end does nothing; no lockstep test ends a
+merger in a shoen (pimm.py's side: m4_shoen).  7 of 8 caught.
+The `vector tail` part (2026-12-01): a merger input bound to [1 | {I1,
+I2}], the tail a vector of two unbound inputs (ref/pu/u3e_merger.py
+'tail_vect2', met by PIMOS after the link): the tail goes back to the
+dispatch and takes the vector arm (count 1 - 1 + 2); I1 = [2], I2 = []:
+O = [1, 2], closed.
 
 The rule under test before 2026-12-01 (docs/pimm_semantics.md, merge).  VPIM
 (f_reduce_merger_unify.psl.c: the MGHOK cell), KLIC (runtime/gmerge.c)
@@ -157,7 +175,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=15, lines=1915)   # 2438 before the merger replacement (2026-12-01)
+PINNED = dict(parts=18, lines=2017)   # 15 parts, 2438 lines before the merger replacement (2026-12-01); 15, 1915 before the vector tail part
 I = lambda v: (pimm.INT, v & 0xffffffff)       # noqa: E731
 
 # (label, the vector's size, [(element, key, value)] in the order bound,
@@ -274,7 +292,8 @@ def chained(s, label, order):
 # out; lockstep_alt.py `vector 7`).  Its elements: [1], [2], [3], an
 # input left unbound, [], [6], [7]; then the fourth bound to [4].
 LONG = 7
-LONG_WANT = [1, 2, 3, 6, 7, 4]      # [7, 6, 3, 2, 1, 4] before 2026-12-01
+LONG_WANT = [1, 2, 3, 6, 7, 4]
+TAIL_WANT = [1, 2]      # [7, 6, 3, 2, 1, 4] before 2026-12-01
 
 
 def long_vector(s):
@@ -325,6 +344,37 @@ def long_vector(s):
     s.unify(6, 11)
     s.run()
     s.out(15)
+    # vector tail (2026-12-01): a message whose tail is a vector of two
+    # unbound inputs (ref/pu/u3e_merger.py 'tail_vect2', met by PIMOS
+    # after the link): the tail goes back to the merger's dispatch and
+    # takes the vector arm
+    s.label('vector tail: the merger')
+    for k in range(len(code)):
+        s.newvar(k)
+    m = s.live()
+    a0 = s.live_slot[0][1]
+    for k, c in enumerate(code):
+        s.unifyc(k, c)
+    m = s.live()
+    at = a0 - m.load
+    s.newvar(14)                                  # A, the input
+    s.newvar(15)                                  # O, the output
+    s.arg(1, 14)
+    s.arg(2, 15)
+    s.spawn(at, 2)
+    s.run()
+    s.label('vector tail: the input bound')
+    s.vector(5, 6, [None, None])                  # {I1, I2}, in slots 6, 7
+    s.cons(3, 8, I(1), ('slot', 5))               # [1 | {I1, I2}]
+    s.unify(14, 3)
+    s.run()
+    s.out(15)
+    s.label('vector tail: the elements bound')
+    s.cons(10, 11, I(2), (pimm.ATOM, 0))          # I1 = [2]
+    s.unify(6, 10)
+    s.unifyc(7, (pimm.ATOM, 0))                   # I2 = []
+    s.run()
+    s.out(15)
 
 
 def check(s, m):
@@ -349,6 +399,12 @@ def check(s, m):
     t = [m.term(m.deref(w)) for w in got.get('seven senders', [])]
     if t != [LONG_WANT, LONG_WANT]:
         bad.append(('seven senders', t, [LONG_WANT, LONG_WANT]))
+    # vector tail: 1 passed on at once; the vector adds two inputs (the
+    # count 1 - 1 + 2), I1's [2] and I2's [] close them: O = [1, 2],
+    # closed (read at the end: the same list both times)
+    t = [m.term(m.deref(w)) for w in got.get('vector tail', [])]
+    if t != [TAIL_WANT, TAIL_WANT]:
+        bad.append(('vector tail', t, [TAIL_WANT, TAIL_WANT]))
     for label, _n, _binds, want in PARTS:
         ws = got.get(label, [])
         t = []
