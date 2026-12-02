@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chitran_theo.py -- CHITRAN's THEO FR column, recomputed from its own
+"""check_fortran_lib_chitran.py -- (a module, not a check: no main) CHITRAN's THEO FR column, recomputed from its own
 input and a FREQ function, for tests/check_fortran_lib.py.
 
 CHITRAN (decks/fortran/ad0646577_chitran.*) calls FREQ in one place,
@@ -157,3 +157,72 @@ def printed():
             if mc and collecting:
                 out[test].append(mc.group(6).strip())
     return out
+
+
+def variances():
+    """[(test, SUM2/(N-1))]: the argument of SQRT for each printed STANDARD
+    DEVIATION, tests 1-8 in print order (CHI lines 133 and 149: SDEV =
+    SQRT(SUM2/(FNOBS-1.)), pooled SQRT(SUM2P/(FNOBSP-FLOAT(NOJOBS))))."""
+    samples, intovp, interp = _samples()
+    out = []
+    q = 0
+    for tf in (lambda x: x, math.log):
+        sum2p = 0.0
+        nobsp = 0
+        for vals, intov, inter in samples:
+            ob = [tf(x) for x in vals]
+            n = len(ob)
+            mean = sum(ob) / n
+            sum2 = sum((x - mean) ** 2 for x in ob)
+            sum2p += sum2
+            nobsp += n
+            for _ in inter:
+                q += 1
+                out.append((q, sum2 / (n - 1)))
+        for _ in interp:
+            q += 1
+            out.append((q, sum2p / (nobsp - len(samples))))
+    return out
+
+
+def printed_sd():
+    """{test: the printed STANDARD DEVIATION string} (FORMAT 30, E14.8)."""
+    out = {}
+    test = None
+    for ln in open(DECK + '.output'):
+        m = re.match(r'0CHI SQUARE TEST +(\d+) WITH', ln)
+        if m:
+            test = int(m.group(1))
+        m = re.search(r'STANDARD DEVIATION= (\S+)', ln)
+        if m:
+            out[test] = m.group(1)
+    return out
+
+
+def ln_listing():
+    """[(x as on tape 4156, printed ln x)] for every observation: PRINT1's
+    listings after TFUNC = T2 = ALOG(X) (FORMAT 93, 8E15.8; the third and
+    fourth "A LISTING OF THE OBSERVATIONS" of the output), in tape order."""
+    samples, _, _ = _samples()
+    out_lines = [l.rstrip('\n') for l in open(DECK + '.output')]
+    raw = [l.rstrip('\n').ljust(80) for l in open(DECK + '.tape4156')]
+    hdr = [i for i, l in enumerate(out_lines) if 'A LISTING OF THE OBSERVATIONS' in l]
+    res = []
+    pos = 0
+    for h, (vals, _, _) in zip(hdr[2:], samples):
+        printed = []
+        i = h + 2
+        while i < len(out_lines) and (re.match(r'^ +\d+\) ', out_lines[i])
+                                      or out_lines[i].startswith('#PAGE')):
+            if not out_lines[i].startswith('#PAGE'):
+                printed += out_lines[i].split(')', 1)[1].split()
+            i += 1
+        pos += 1                                   # the IDENT record
+        texts = []
+        while len(texts) < len(vals):
+            nf = min(8, len(vals) - len(texts))
+            texts += [raw[pos][10 * j:10 * j + 10].strip() for j in range(nf)]
+            pos += 1
+        assert len(printed) == len(texts), (len(printed), len(texts))
+        res += list(zip(texts, printed))
+    return res

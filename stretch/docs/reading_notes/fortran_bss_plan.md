@@ -856,9 +856,11 @@ The sources, oldest first:
    AD0642331 makes it 0.
 3. **Not relied on:** $X15's value bits 19-23, and its count and refill.
    LVI writes the whole value field (Reference Manual printed p.24); SIC
-   stores the counter in bits 0-18 (the model's reading,
-   `decks/sic_bd_protected_store.strap`), so bits 19-23 can keep what
-   $X15 held.
+   "causes the instruction counter contents to be stored in bits 0-18 of
+   the half-word specified ... Other bits of the half-word are not
+   disturbed" (Reference Manual printed p.41, PDF 44, read in the image),
+   so bits 19-23 keep what $X15 held; the model does the same (measured,
+   R3c finding 4).
    Neither touches count or refill, where p.23 puts the Program Table of
    Exits.
 4. **Result** in $L for a FUNCTION (p.32); the caller stores it, as App. C
@@ -892,8 +894,10 @@ mid-word and the deck looped: the pair must start on a full word.
   put the interrupt table address in cell 2, "the standard MCP mask (all
   maskable interrupts except IF off)" in cell 12, and zero in $X15's
   refill ("the absence of a Program Table of Exits").
-- What the map says: `FISIP*` is **7 words**, entry at its word 1
-  (§R2a's table, C28 p.17 [REPO-INK]). Seven words hold a mask load, a
+- What the map says: `FISIP*` is **7 words** (length column 000007),
+  entry column 000001.0 (§R2a's table, C28 p.17 [REPO-INK]); the entry
+  column is relative to the origin, as *MAIN*'s 000010.0 + origin 41 gives
+  SICBU's 000051.0 in R2a's oracle, so the entry is its word 1. Seven words hold a mask load, a
   store into $X15's refill and a return, but not a table of exits plus
   correction routines; so the installation C28 shows ran without a PTE
   (p.23's "if required"), if FISIP* is this routine (name-based
@@ -901,8 +905,8 @@ mid-word and the deck looped: the pair must start on a full word.
 - **Not held: the FORTRAN mask's bits.** Neither C22-6751 nor C22-6728-1
   (as read so far) prints it. Building R3b now would invent its only
   datum. Next step: search C22-6728-1's interrupt chapters and the MCP
-  listing for the mask FORTRAN jobs run under (MCP keeps a mask per
-  problem program; p.23 says the routine *replaces* it, so the value may
+  listing for the mask FORTRAN jobs run under (whether MCP keeps a mask
+  per problem program is NOT checked; p.23 says the routine *replaces* it, so the value may
   be visible as a constant in MCP's job setup if FORTRAN's mask was
   standard). Until found: a 7-word CHOSEN routine that stores MCP's own
   mask back (a no-op on the mask) and zero into $X15's refill, labelled
@@ -923,16 +927,23 @@ CHITRAN's cards call SQRT, ALOG, ATAN, FREQ and BOOL; no EXP, SIN, COS or
 TANH (T1-T11, CHI, TRAN).
 - **SQRT is not a library routine:** p.15 Fig. 2 lists it among the 21 open
   (in-line) functions. The driver compiles `L(N),x / SRT(N),$L` (STORE
-  ROOT, Reference Manual printed pp.94-95). 9 cases, worst 0.86 units.
+  ROOT, Reference Manual printed pp.94-95). 17 cases, worst 0.91 units;
+  8 of them are CHITRAN's SDEV arguments SUM2/(N-1) (host-computed from
+  its input), and all 8 printed STANDARD DEVIATIONs (E14.8) equal the
+  model's root rounded to 8 digits.
 - **ALOG:** C22-6578 Problem 4.10's printed kernel (`problem_4_10.strap`),
   labels prefixed, Q and QQ corrected to 1/sqrt2 (the ink's
   1/1.41421356205080 makes every result low by 2.28E-10; it is an
   injection). Entry, exit and the x <= 0 error exit RECONSTRUCTION. 15
   positive cases within 3.00 units of problem_4_10's measure; 0 and -1 take
-  FLIBER. C22-6578 is IBM's examples book, so this is IBM's printed 7030
+  FLIBER. CHITRAN's two LN X listings (PRINT1 after T2 = ALOG(X), 275
+  cells, 273 readable) are reproduced cell for cell by the model's ALOG
+  of the 125 distinct tape values, ROUNDED to 8 digits (truncation would
+  match only 147): 273 of 273. C22-6578 is IBM's examples book, so this is IBM's printed 7030
   logarithm, not IBM's library ALOG (not held).
 - **ATAN:** RECONSTRUCTION (reduction by 1/x and pi/6, 12-term series). 17
-  cases, worst 1.62 units.
+  cases, worst 1.62 units. No printed oracle: the run held used
+  transformations 1 and 2 only, so no ARCSIN value is printed.
 - **FREQ:** RECONSTRUCTION of Phi = 1/2 + phi(x) S(x) (A&S 26.2.10), with
   C22-6578 Problem 4.11's printed EXP as its kernel, called by C22-6578's
   own `LVI,$15,$+1.0;B,EXP`. Against host Phi: 227 cases within 32 units of
@@ -947,19 +958,21 @@ TANH (T1-T11, CHI, TRAN).
 
 **Findings (MEASURED).**
 1. **NWL's FREQ is not Phi.** Kolmogorov run 1 (AD0665291 PDF p.30,
-   printed p.24, read in the ink; the U column checked linear in X(J) to
-   1E-11, the F column against both printed difference columns): printed
+   printed p.24, read in the ink; the F column checked against both
+   printed difference columns by `check_fortran_lib.py`; the U column was
+   checked linear in X(J) to 1E-11 in scratch, not in repo): printed
    F(J) - Phi(U(J)) runs from +1.71E-6 at U = -.671 through +7E-8 at
    -.023, -2.3E-7 at .141, -2.23E-6 at 1.18 to -5E-8 at 3.13: smooth, one
    sign each side of 0. No A&S form (26.2.16-19, 7.1.25-28) fits; the best
-   one-parameter fit, Phi(u(1 - 7.57E-6)), leaves 4.5E-7, nowhere near 12
+   one-parameter fit, Phi(u(1 - 7.57E-6)), leaves 4.5E-7 (these fits were
+   host scratch, not in repo), nowhere near 12
    printed digits. The model's FREQ matches all 18 printed F(J) to 2.5E-6,
    and `check_fortran_lib.py` prints each difference as a FINDING.
 2. **CHITRAN's THEO FR**, replayed from its own input
-   (`tests/chitran_theo.py`) with the model's FREQ: 131 of 143 readable
+   (`tests/check_fortran_lib_chitran.py`) with the model's FREQ: 131 of 143 readable
    cells agree after print rounding, the same as host Phi; the 12 others
    (pinned) are where NWL's FREQ error shows in the third decimal. With
-   Phi(u(1 - 7.57E-6)) 138 of 143 would agree (host only): consistent with
+   Phi(u(1 - 7.57E-6)) 138 of 143 would agree (host scratch, not in repo): consistent with
    finding 1, still not the routine.
 3. **COMPARE with zero is not a sign test on the 7030.** Printed p.90:
    operands more than 48 apart in exponent are judged "by exponent and
@@ -968,12 +981,13 @@ TANH (T1-T11, CHI, TRAN).
    ATAN(1E-20) = -1E-20; both now test the sign bit (BB) and ALOG the
    leading fraction bit. Likewise ADDing a true zero (exponent 0) to a tiny
    number keeps only the 96-bit window (p.89): ATAN skips the +0.
-4. **SIC's store is 19 bits.** With $15 = 100.31 before the call, `SIC,$X15`
+4. **SIC's store is 19 bits** (Reference Manual printed p.41: bits 0-18,
+   "other bits ... not disturbed"). With $15 = 100.31 before the call, `SIC,$X15`
    left value 1012.31 (bits 19-23 kept), LVI 1009.0. Harmless for word and
    half-word operands and for `B,n.0($15)`; a callee using $15 for a
    bit-addressed VFL operand would see the stale bits (R3a item 3).
 
-Injections: `check_fortran_lib.py`'s header (7 measured; one survives,
+Injections: `check_fortran_lib.py`'s header (11 measured; one survives,
 named there as the FREQ check's floor).
 
 **R3d. IOCS family.** (The CHITRAN slice is scoped below, "R3d for

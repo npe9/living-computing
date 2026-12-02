@@ -25,8 +25,7 @@
 !     fraction sign, is considered high.  This statement is true when
 !     one or both of the numbers are zero."  So x = 1E-300 compares LOW
 !     against a zero of exponent 0.  (MEASURED: the first version did
-!     K(N) against zero and sent ALOG(1E-300) to FLIBER.)  An
-!     unnormalized argument fails loud too.
+!     K(N) against zero and sent ALOG(1E-300) to FLIBER.)
 !     FLIBER is the library's error exit, defined by the deck that loads
 !     the library.  Under MCP it would be the bad stop, B,$MCP / ,$ABEOJ
 !     (C22-6751 p.23 "BAD STOPS", App. C p.35); IBM's library's own error

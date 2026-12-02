@@ -47,10 +47,14 @@ THE ORACLES.
   SQRT  Decimal sqrt of the argument word as assembled; within 1 unit of
         the 48-bit fraction (Reference Manual printed p.94, STORE ROOT:
         "the square root of the 48- or 49-bit fraction is obtained", a
-        48-bit result).
+        48-bit result).  Printed: CHITRAN's 8 STANDARD DEVIATIONs (CHI:
+        SDEV = SQRT(SUM2/(N-1)), the argument host-computed from its
+        input), as E14.8 rounded.
   ALOG  Decimal ln; within 4 units of max(|(E - 1/2) ln2|, |ln(F sqrt2)|),
         problem_4_10's measure (the two parts cancel near 1).  x <= 0:
-        ERRMK, bit for bit.
+        ERRMK, bit for bit.  Printed: CHITRAN's two LN X listings (PRINT1
+        after T2 = ALOG(X), 8E15.8), every readable cell = the model's
+        ALOG of the tape value rounded to 8 digits (pinned LN_*).
   ATAN  math.atan (double, about 1/32 of a 48-bit unit); within 4 units of
         the result.
   FREQ  math.erfc: Phi(x) = erfc(-x/sqrt2)/2; within 32 units of 2**-49
@@ -76,29 +80,43 @@ THE ORACLES.
   REGS  $0-$14 stored after the last call equal the sentinels.
   CONV  CV0-CV2 above, bit for bit; the run halts at HALT.
 
-FIRST GREEN RUN, 2026-12-02: 403 PASS lines, no FAIL.  Worst errors:
-SQRT 0.86 units, ALOG 3.00, ATAN 1.62, FREQ 23 units of 2**-49; CHITRAN's
-THEO FR 131 of 143 readable cells, the 12 others pinned (CHITRAN_DIFFER).
+GREEN RUN, 2026-12-02: 545 PASS lines, no FAIL.  Worst errors: SQRT
+0.91 units, ALOG 3.00, ATAN 1.62, FREQ 23 units of 2**-49; CHITRAN's
+THEO FR 131 of 143 readable cells, the 12 others pinned (CHITRAN_DIFFER);
+its 8 STANDARD DEVIATIONs and 273 of 273 readable LN X listing cells
+(ALOG rounded to 8 digits; truncated, 147) as printed.  ATAN has no
+printed value: the run held used transformations 1 and 2 only.
 
-INJECTIONS, OBSERVED 2026-12-02 (each a --sub on the temporary deck, so
-nothing to revert; FAIL lines counted, the verdict line included):
-  ALOG's q as printed in C22-6578 (1/1.41421356205080)     16: the 15
-      positive ALOG cases (2972-181437 units; 66.66 at 1E-300), nothing else
-  ALOG without "LX, $1, ALSV1" before its return            2: REGS $1
-  ATAN's pi/6 + 3E-14                                       9: the 8 ATAN
-      cases that take the pi/6 reduction (.268 .. 3.73), nothing else
-  FREQ's -1/2 as -.5001                                   247: 223 FREQ
-      cases against Phi (all but 0, 1E-3, 9.5, -12), 14 Kolmogorov F(J)
-      (the 4 nearest u = 0 survive the 2.5E-6), 8 CHITRAN tests and the
-      pinned 131/143 (37 agree)
-  FREQ's 1/sqrt(2 pi) + 1E-14 (2.5E-14 relative)         SURVIVED: under
-      the 32-unit bound, the floor of the FREQ check
-  BOOL by L(U) for LWF(U)                                  14: the 11
-      literals whose last character's low 3 bits are not 0, and the two
-      extreme words with flag bits; the headings pass (X. and LN X. end
-      in blanks)
-  BOOL reading a2 (LV, $1, 0.32($15)) for a1               17: the 14
-      odd-k calls (a2 = 0, AD0642331's form) and both headings
+INJECTIONS, OBSERVED 2026-12-02 (1-10 a --sub on the temporary deck, so
+no file is touched; 11 a sed on this file and its exact inverse).  FAIL
+lines counted, the closing FAILED line included:
+ 1 ALOG's q as printed in C22-6578 (1/1.41421356205080)   142: the 140
+   positive ALOG cases (incl. the 125 tape values) and the LN X listing
+   (270 of 273; cells 2, 7, 23 differ), nothing else
+ 2 ALOG without "LX, $1, ALSV1" before its return           2: REGS $1
+ 3 ATAN's pi/6 + 3E-14                                      9: the 8 ATAN
+   cases that take the pi/6 reduction (.268 .. 3.73), nothing else
+ 4 FREQ's -1/2 as -.5001                                  247: 237 FREQ
+   lines (223 against Phi, all but 0, 1E-3, 9.5, -12; 14 Kolmogorov F(J),
+   the 4 nearest u = 0 surviving the 2.5E-6), 8 CHITRAN tests and the
+   pinned 131/143 (37 agree)
+ 5 FREQ's 1/sqrt(2 pi) + 1E-14 (2.5E-14 relative)        SURVIVED: under
+   the 32-unit bound, the floor of the FREQ check
+10 FREQ's 1/sqrt(2 pi) + 1E-12                            218: 217 FREQ
+   cases against Phi, nothing else (brackets 5)
+ 6 BOOL by L(U) for LWF(U)                                 14: the 11
+   literals whose last character's low 3 bits are not 0, and the two
+   extreme words with flag bits; the headings pass (X. and LN X. end in
+   blanks)
+ 7 BOOL reading a2 (LV, $1, 0.32($15)) for a1              17: the 14
+   odd-k calls (a2 = 0, AD0642331's form) and both headings
+ 8 SQRT of the wrong word for CHITRAN test 3 (QSQA+12)      3: that SQRT
+   case and test 3's STANDARD DEVIATION
+ 9 the LVI probe as LVI,$15,$+2.0                           3: CONV CV0
+   (1010.0) and CV1 (1012.0, bits 19-23 now 0: PRB0's B,1.0($15) skipped
+   the next LX,$15,X15S); CV2 passes
+11 Kolmogorov F(J=15) .809086423934 -> .809086433934        2: that row's
+   difference-column check; the model's FREQ still within 2.5E-6 of it
 
 --sub OLD NEW replaces the one occurrence of OLD in the assembled source
 (driver plus fragments) in a temporary copy; the files are never written
@@ -176,15 +194,63 @@ TADD2 = ['        ', '        ', ').      ', '        ', '1+X)).  ',
 # (freq.strap).  Measured with Phi on the host and the model's FREQ alike.
 CHITRAN_DIFFER = [(1, 6), (1, 8), (1, 15), (3, 1), (4, 10), (5, 10), (5, 11),
                   (5, 15), (6, 7), (6, 11), (7, 5), (8, 10)]
+# CHITRAN's LN X listings (275 cells, 2 with an illegible digit): every
+# readable cell is ALOG rounded (not truncated) to 8 digits.  MEASURED.
+LN_AGREE, LN_CELLS, LN_DIFFER = 273, 273, []
 TDENT13 = ['TRANSFOR', 'MATION X', ' TO     ']
 PLUS = '.       '
 BOOL_EXTRA = [0xFFFFFFFFFFFFFFFF, 0x8000000000000007, 0]
 
 
 def chitran_args():
-    """FREQ's arguments in CHITRAN's run, test by test (chitran_theo.py)."""
-    import chitran_theo
-    return chitran_theo.arguments()
+    """FREQ's arguments in CHITRAN's run, test by test (check_fortran_lib_chitran.py)."""
+    import check_fortran_lib_chitran
+    return check_fortran_lib_chitran.arguments()
+
+
+def sqrt_args():
+    """SQRT_ARGS, then CHITRAN's 8 SDEV arguments SUM2/(N-1) (host-computed
+    from its input, check_fortran_lib_chitran.variances())."""
+    import check_fortran_lib_chitran
+    return SQRT_ARGS + ['%.17f' % v for _, v in check_fortran_lib_chitran.variances()]
+
+
+def alog_args():
+    """ALOG_ARGS, then every distinct observation of CHITRAN's samples as
+    punched on tape 4156 (the LN X listings print ALOG of each)."""
+    import check_fortran_lib_chitran
+    seen = []
+    for x, _ in check_fortran_lib_chitran.ln_listing():
+        if x not in seen:
+            seen.append(x)
+    return ALOG_ARGS + seen
+
+
+def e15_8(v):
+    """FORTRAN's .dddddddd and decimal exponent for v, rounded half up."""
+    from decimal import ROUND_HALF_UP
+    if v == 0:
+        return '00000000', 0
+    e = v.copy_abs().adjusted() + 1
+    m = (v.copy_abs().scaleb(-e)).quantize(D('1E-8'), rounding=ROUND_HALF_UP)
+    if m >= 1:
+        e += 1
+        m = (v.copy_abs().scaleb(-e)).quantize(D('1E-8'), rounding=ROUND_HALF_UP)
+    return ('%.8f' % m)[2:], e
+
+
+def printed_match(v, text):
+    """v's E15.8 form against a printed '.ddddddddE+nn' ('?' illegible)."""
+    m = re.match(r'^(-?)\.([0-9?]{8})E([-+ ])([0-9?]{2})$', text)
+    if not m:
+        return False
+    digits, e = e15_8(v)
+    if (m.group(1) == '-') != (v < 0):
+        return False
+    if not all(p in ('?', d) for p, d in zip(m.group(2), digits)):
+        return False
+    pe = m.group(3) + m.group(4)
+    return '?' in pe or int(pe.replace(' ', '+')) == e
 
 
 def freq_args():
@@ -230,10 +296,10 @@ def driver(bool_words):
           '        SIC, $X15', '        B, TVPRB2', '        VF, CV2',
           '        B, MISBAD', '        NOP']
     # SQRT in line (p.15 Fig. 2: an open function)
-    for k in range(len(SQRT_ARGS)):
+    for k in range(len(sqrt_args())):
         L += ['        L(N), QSQA+%d.0' % k, '        SRT(N), $L',
               '        ST(U), QSQR+%d.0' % k]
-    for name, n in (('ALOG', len(ALOG_ARGS)), ('ATAN', len(ATAN_ARGS)),
+    for name, n in (('ALOG', len(alog_args())), ('ATAN', len(ATAN_ARGS)),
                     ('FREQ', len(freq_args())),
                     ('BOOL', len(bool_words))):
         tag = 'Q' + name[:2]
@@ -274,8 +340,8 @@ def data(bool_words):
     def res(tag, n):
         return ['%-7s DD(BU,64), 0' % (tag + 'R'), '        DR(N), (%d)' % (n - 1)] \
             if n > 1 else ['%-7s DD(BU,64), 0' % (tag + 'R')]
-    L += table('QSQ', SQRT_ARGS) + res('QSQ', len(SQRT_ARGS))
-    L += table('QAL', ALOG_ARGS) + res('QAL', len(ALOG_ARGS))
+    L += table('QSQ', sqrt_args()) + res('QSQ', len(sqrt_args()))
+    L += table('QAL', alog_args()) + res('QAL', len(alog_args()))
     L += table('QAT', ATAN_ARGS) + res('QAT', len(ATAN_ARGS))
     L += table('QFR', freq_args())
     L += res('QFR', len(freq_args()))
@@ -401,7 +467,9 @@ def main():
 
     # SQRT
     worst = D(0)
-    for k, a in enumerate(SQRT_ARGS):
+    import check_fortran_lib_chitran
+    sa = sqrt_args()
+    for k, a in enumerate(sa):
         x = argval('QSQ', k)
         want_v = x.sqrt()
         got = fp_value(res('QSQ', k))
@@ -409,9 +477,17 @@ def main():
         worst = max(worst, u)
         check(u <= 1, 'SQRT(%s) = %s, off %.2f units (bound 1)' % (a, got, u))
     print('SQRT worst %.2f units' % worst)
+    # CHITRAN's printed STANDARD DEVIATION = SQRT(SUM2/(N-1)), E14.8
+    psd = check_fortran_lib_chitran.printed_sd()
+    for i, (test, _) in enumerate(check_fortran_lib_chitran.variances()):
+        got = fp_value(res('QSQ', len(SQRT_ARGS) + i))
+        check(got is not None and printed_match(got, psd[test]),
+              'CHITRAN test %d: STANDARD DEVIATION from the model\'s SQRT %s, '
+              'printed %s' % (test, e15_8(got) if got is not None else None, psd[test]))
     # ALOG
     worst = D(0)
-    for k, a in enumerate(ALOG_ARGS):
+    la = alog_args()
+    for k, a in enumerate(la):
         x = argval('QAL', k)
         got_w = res('QAL', k)
         if x <= 0:
@@ -436,6 +512,29 @@ def main():
         check(u <= 4, 'ALOG(%s) = %s, ln = %.17E, off %.2f units of %.4E (bound 4)'
               % (a, show(got), want_v, u, scale))
     print('ALOG worst %.2f units' % worst)
+    # CHITRAN's LN X listings: ALOG of each observation, printed E15.8
+    agree = cells = trunc = 0
+    differ = []
+    for j, (x, p) in enumerate(check_fortran_lib_chitran.ln_listing()):
+        if '?' in p:
+            continue
+        cells += 1
+        got = fp_value(res('QAL', la.index(x)))
+        if printed_match(got, p):
+            agree += 1
+        else:
+            differ.append(j + 1)
+            print('FINDING CHITRAN LN X listing cell %d: ALOG(%s) = %.10E, printed %s'
+                  % (j + 1, x, got, p))
+        from decimal import ROUND_DOWN
+        e = got.copy_abs().adjusted() + 1
+        if ('%.8f' % got.copy_abs().scaleb(-e).quantize(D('1E-8'), rounding=ROUND_DOWN))[2:] \
+                == p[1:9]:
+            trunc += 1
+    check((agree, cells) == (LN_AGREE, LN_CELLS) and differ == LN_DIFFER,
+          'CHITRAN LN X listings: %d of %d readable cells = the model\'s ALOG '
+          'rounded to E15.8 (pinned %d of %d, differing %s); truncated would '
+          'give %d' % (agree, cells, LN_AGREE, LN_CELLS, differ, trunc))
     # ATAN
     worst = D(0)
     for k, a in enumerate(ATAN_ARGS):
@@ -471,16 +570,16 @@ def main():
                   % (a, f - got))
     print('FREQ worst %.2f units of 2**-49' % worst)
     # CHITRAN's THEO FR column from the model's FREQ
-    import chitran_theo
-    printed_theo = chitran_theo.printed()
+    import check_fortran_lib_chitran
+    printed_theo = check_fortran_lib_chitran.printed()
     k = len(FREQ_ARGS) + len(KOLMO)
     agree = cells = 0
     differ = []
     for test, a in chitran_args():
         fr = [float(fp_value(res('QFR', k + i))) for i in range(len(a))]
         k += len(a)
-        ours = chitran_theo.theo(test, fr)
-        exact = chitran_theo.theo(test, [math.erfc(-x / math.sqrt(2)) / 2 for x in a])
+        ours = check_fortran_lib_chitran.theo(test, fr)
+        exact = check_fortran_lib_chitran.theo(test, [math.erfc(-x / math.sqrt(2)) / 2 for x in a])
         pr = printed_theo[test]
         check(len(ours) == len(pr), 'CHITRAN test %d: %d groups, printed %d THEO FR cells'
               % (test, len(ours), len(pr)))
