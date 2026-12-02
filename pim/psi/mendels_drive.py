@@ -46,6 +46,11 @@ to its end, then sends nothing (mendels.replay lenient).  An ACTION:
                         (60, 539 + 16 K), the library's layout 246 dots
                         lower, OBSERVED on mendels_tsl.png (`** empty **`).
                         Fixed sequences only, as `library` (2026-12-02)
+    ('tsltitle', ITEM)  a left click on the TSL window's title's ITEM
+                        (TSL_TITLE_ITEMS: undo, clear, save, doit, exit;
+                        mendel_win.esp create_tsl_title/6).  Fixed
+                        sequences only, as `library` (the doit step,
+                        2026-12-02)
 
 The places are the as_menu stand-in's layout (mendels.py TOP_MENU_BIND_AT,
 BIND_CREATE_AT: each column its longest item plus one cell each side, the
@@ -87,6 +92,11 @@ GRAPHIC = (340, 84, 1275, 750)
 LIBRARY_ROW0 = (60, 293)
 # the TSL window's (domain) pane's first row, OBSERVED on mendels_tsl.png
 TSL_ROW0 = (60, 539)
+# the TSL window's title items' centres (mendel_win.esp create_tsl_title/6,
+# :456-467: TSL (undo), clear, save, doit, exit), OBSERVED on
+# mendels_tsl.png (the strip at y 512-528)
+TSL_TITLE_ITEMS = {'undo': (30, 520), 'clear': (96, 520), 'save': (168, 520),
+                   'doit': (235, 520), 'exit': (300, 520)}
 # the names typed (OURS)
 NAMES = ['p1', 'p2', 's1', 'm1', 'in!', 'out?', '']
 POPUP_ROWS = 6          # the most items a bind title menu has (bind_win.esp:9-82)
@@ -108,6 +118,8 @@ def events(action, last_click):
         x, y = LIBRARY_ROW0[0], LIBRARY_ROW0[1] + 16 * action[1]
     elif kind == 'tsl':
         x, y = TSL_ROW0[0], TSL_ROW0[1] + 16 * action[1]
+    elif kind == 'tsltitle':
+        x, y = TSL_TITLE_ITEMS[action[1]]
     elif kind == 'type':
         return FB.key_script(action[1]), last_click
     elif kind == 'move':

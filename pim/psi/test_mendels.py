@@ -532,6 +532,78 @@ FILES_IO_COMPILE = [
     (115, 204, '>sys>user>MENDELuser>SYSTEM', 1, [[231, 'mdllibrary.exe', 1], [235, 1], [70], [60, 1]], 0, 0),
     (116, 202, '>sys>user>MENDELuser>SYSTEM>mdllibrary.exe', 1, [[221, 1], [111, 1], [112, 1], [70], [60, 1]], 0, 2146),
 ]
+# the doit step (2026-12-02, test_mendels_drive.DOIT): PIMOS sent
+# `tableau` (main.kl1 call_KL1/2 :103-108, tableau_main:go/1); its string
+# I/O (OBSERVED live): esp_utility asked for the KL1 directory and TEMP
+# (tableau.kl1 reading main_to_tab.tsl and fmnet.tsl, which the PSI wrote
+# at doit), then the ESP device main_reduce created and sent `nothing`
+# (tableau.kl1 call_esp_reduce2/2 :69-74): its answer waits for the
+# MENDEL Program Adjustment window's `ok?` (reduce.esp :go/5)
+STRINGS_IO_DOIT = [
+    ('<', 50, 1, 'tableau'),
+    ('create', 119, 'mendel##mendel_esp_device'),
+    ('create', 120, 'mendel##mendel_esp_device'),
+    ('close', 119),
+    ('create', 121, 'mendel##esp_utility'),
+    ('close', 120),
+    ('create', 122, 'mendel##esp_utility'),
+    ('>', 121, 2, '>sys>user>MENDEL>KL1>'),
+    ('>', 122, 2, '>sys>user>MENDEL>KL1>'),
+    ('close', 121),
+    ('close', 122),
+    ('<', 121, 1, 'end'),
+    ('<', 122, 1, 'end'),
+    ('create', 125, 'mendel##mendel_esp_device'),
+    ('create', 126, 'mendel##mendel_esp_device'),
+    ('close', 125),
+    ('create', 127, 'mendel##esp_utility'),
+    ('close', 126),
+    ('create', 128, 'mendel##esp_utility'),
+    ('>', 127, 0, 'temp'),
+    ('>', 128, 0, 'temp'),
+    ('close', 127),
+    ('close', 128),
+    ('<', 127, 1, '>sys>user>MENDELuser>TEMP>'),
+    ('<', 128, 1, '>sys>user>MENDELuser>TEMP>'),
+    ('create', 132, 'mendel##mendel_esp_device'),
+    ('close', 132),
+    ('create', 133, 'mendel##esp_utility'),
+    ('>', 133, 2, '>sys>user>MENDEL>KL1>'),
+    ('close', 133),
+    ('<', 133, 1, 'end'),
+    ('create', 135, 'mendel##mendel_esp_device'),
+    ('close', 135),
+    ('create', 136, 'mendel##esp_utility'),
+    ('>', 136, 0, 'temp'),
+    ('close', 136),
+    ('<', 136, 1, '>sys>user>MENDELuser>TEMP>'),
+    ('create', 139, 'mendel##mendel_esp_device'),
+    ('close', 139),
+    ('create', 140, 'mendel##esp_utility'),
+    ('>', 140, 2, '>sys>user>MENDEL>KL1>'),
+    ('close', 140),
+    ('<', 140, 1, 'end'),
+    ('create', 142, 'mendel##mendel_esp_device'),
+    ('close', 142),
+    ('create', 143, 'mendel##main_reduce'),
+    ('>', 143, 0, 'nothing'),
+]
+# its files (OBSERVED live): mendel.pac read as before, TEMP>main_to_tab.tsl
+# (90 bytes) and TEMP>fmnet.tsl (312 bytes) read whole, TEMP>tableau.std
+# written (626 bytes, the tableau's edges, main_reduce.es read_file/3)
+FILES_IO_DOIT = [
+    (117, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (118, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (123, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (124, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (129, 201, '>sys>user>MENDELuser>TEMP>main_to_tab.tsl', 1, [[112, 1], [210, 1], [112, 1], [112, 1], [112, 1], [210, 2], [112, 1], [70], [60, 1]], 90, 0),
+    (130, 201, '>sys>user>MENDELuser>TEMP>fmnet.tsl', 1, [[112, 1], [210, 1], [112, 1], [210, 2], [112, 1], [112, 1], [70], [60, 1]], 312, 0),
+    (131, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (134, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (137, 202, '>sys>user>MENDELuser>TEMP>tableau.std', 1, [[111, 1], [112, 1], [70], [60, 1]], 0, 626),
+    (138, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (141, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+]
 # what PIMOS wrote there (the loader's messages, mdl_comp.kl1 load_MENDELlibrary
 # /1's STD), read from the PSI's tree after the replay
 COMPILER_MSG = ('Load File : >sys>user>MENDELuser>SYSTEM>mdllibrary.exe.1\n"mendel:: example2" Loaded\n'
@@ -544,23 +616,27 @@ STOP_TITLE = 'would suspend: no process is ready: <simpos##process> has ended'
 # Since the create step (2026-11-28) it waits in bind_window/2's read of
 # the `create` menu instead, the same stop text
 STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
-# the tape: 196 exchanges since the tsl step (2026-12-02; 194 since the
-# compile step, 2026-12-01); the scripted run (the title, the two picks)
-# is the first SCRIPTED, the rest the drive the tape keeps (`actions`).
-# Re-recorded with the TSL drive: the first 194 identical to the tape
-# before it, the two more empty (PIMOS sends nothing in the tsl phase's
-# clicks; its instructions to the stop unchanged, 9,378,557)
+# the tape: 249 exchanges since the doit step (2026-12-02; 196 since the
+# tsl step, 194 since the compile step, 2026-12-01); the scripted run (the
+# title, the two picks) is the first SCRIPTED, the rest the drive the tape
+# keeps (`actions`).  Re-recorded with the DOIT drive: the first 196
+# identical to the tape before it; PIMOS runs the tableau (tableau_main,
+# STRINGS_IO_DOIT, FILES_IO_DOIT) and waits for the ESP device main_reduce;
+# its instructions to the stop 10,284,955 (9,378,557 before: 906,398 more)
 # (tools/mendels_retape.py)
-EXCHANGES = 196
+EXCHANGES = 249
+ACTIONS = 28
+INSTRUCTIONS = 10284955
 SCRIPTED = 106
-# the tape's end frame: the drive's last stop, MENDELS asking `tsl>` for
-# a TSL formula (test_mendels_drive.TSL_FRAME)
-TAPE_FRAME = ('ca7988d9566ff2ddbc8cc67c35dddb39cd4db615780ba2e86867be8a32f162aa', 157307)
-TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_tsl.png')
+# the tape's end frame: the drive's last stop, the MENDEL Program
+# Adjustment window asking `ok?` (test_mendels_drive.DOIT_FRAME)
+TAPE_FRAME = ('a1faba98e756f0087e3cc6f9edd0378b549b90e352bf92a3f3c1581f12b91e83', 153688)
+TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_doit.png')
 # the manual step the tape's drive reaches (test_mendels_drive.TSL)
-TAPE_STEP = ('manual.j:262', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [3] メニュー中のkeyboardを★,'
-             ' after [1] Top Menuのtsl (change phase? Yes) and [2] the TSL window\'s **empty**, append;'
-             ' [4] (:263, the TSL formula) asked (`tsl>`), not answered')
+TAPE_STEP = ('manual.j:264', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [5] doit★によりTSL式をタブロー法で実行,'
+             ' after [4] (:263) `domain([2])` typed at `tsl>` (OURS, tsl_input.esp:497) and the keyboard'
+             ' loop ended by a RETURN alone (tsl_input.esp:483); the tableau run on PIMOS, then reduce.esp'
+             ' asks `ok?` in the MENDEL Program Adjustment window, not answered')
 # the exchange the RETURN was typed at (mendels.TITLE_LINES): the one
 # whose answer is the FEP store step's last, empty (exchange 103)
 TITLE_AT = 103
@@ -653,10 +729,11 @@ class Run(unittest.TestCase):
         tape = load_tape()
         scripted = dict(tape, exchanges=tape['exchanges'][:SCRIPTED])
         self.assertEqual(mendels.strings_io(scripted), STRINGS_IO)
-        self.assertEqual(mendels.strings_io(tape), STRINGS_IO + STRINGS_IO_COMPILE)
+        self.assertEqual(mendels.strings_io(tape), STRINGS_IO + STRINGS_IO_COMPILE + STRINGS_IO_DOIT)
         self.assertEqual(tape['result']['stop'], STOP)
         self.assertEqual(len(tape['exchanges']), EXCHANGES)
-        self.assertEqual(len(tape['actions']), 25)
+        self.assertEqual(len(tape['actions']), ACTIONS)
+        self.assertEqual(tape['result']['instructions'], INSTRUCTIONS)
         self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
                          TAPE_FRAME)
         self.assertEqual(tape['result']['title_at'], TITLE_AT)
@@ -669,7 +746,7 @@ class Run(unittest.TestCase):
         self.assertEqual(tape['result']['picks_at'], [TOP_AT, CREATE_AT])
         self.assertEqual(tape['exchanges'][TITLE_AT:SCRIPTED], [dict(from_psi=[], to_psi=[])] * 3)
         self.assertEqual(mendels.files_io(scripted), FILES_IO)
-        self.assertEqual(mendels.files_io(tape), FILES_IO + FILES_IO_COMPILE)
+        self.assertEqual(mendels.files_io(tape), FILES_IO + FILES_IO_COMPILE + FILES_IO_DOIT)
         # PIMOS's console at the end (OBSERVED): the relink, and nothing
         # after it.  Before the FEP store step the runner's FEP answered
         # del_file/3's 204 abnormal, and the console ended "Unification
@@ -1055,7 +1132,10 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         self.assertEqual(len(rep['dropped']), 17)
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(len(rep['refused']), 64)
+        # 8 refused since the doit step (2026-12-02: espc's
+        # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,
+        # db 26 -> 1, table 4 -> 0); 64 before
+        self.assertEqual(len(rep['refused']), 8)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):

@@ -110,20 +110,23 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
-    ('tsl>', 'next: the owner\'s decision at manual.j:263 [4]: MENDELS asks `tsl>` (tsl_input.esp'
-     ' read_TSL/5, prompt 12) for a TSL formula the manual does not name (screen'
-     ' docs/simpos/screens/mendels_tsl.png); candidates in held code only, not driven: tsl_input.esp'
-     ' :497 `domain([2])`, :1118 `○a` (HELD-SOURCE comments).  Done to here (the tape\'s drive,'
-     ' test_mendels_drive TSL, 25 actions): COMPILE, then §4 (3) [1] Top Menu tsl, change phase? Yes;'
-     ' [2] the TSL (domain) pane\'s **empty**, append; [3] keyboard.  PIMOS sent nothing (tape 196, the'
-     ' first 194 as before).  Kept pinned: special_reduce\'s `back to the level>` (manual.j:251,'
-     ' SPECIAL, docs/simpos/screens/mendels_level.png, the owner\'s decision 2026-12-01).  Open from'
-     ' the compile step: SYSTEM>mdllibrary.exe not the held one: example1 twice is the held'
-     ' code re-registering an object already in the library (regist_1/2 all_objectname, mdl_comp.kl1'
-     ' saving_objects/3 keeps duplicates), the held 3,1,2 order example3 registered new (INFERENCE); the'
-     ' missing node prefix tspsi579:: still open; psi/readme/mendels_drives.md "The tsl step"'),
+    ('ok?', 'next: the owner\'s decision at manual.j:264 [5]-[6]: after doit the tableau ran on PIMOS'
+     ' (tableau_main, tableau.std written) and the ESP device main_reduce (reduce.esp :go/5: NFA -> DFA,'
+     ' renaming, Myhill-Nerode) asks `ok?` in the "MENDEL Program Adjustment" window (io_win input/2,'
+     ' a term ended by `.` and RETURN; its value is discarded, `:input(#reduce!msg_class,_)`); the manual'
+     ' names nothing typed there ([6] names the menu after the tableau, then exit; [7] "適当に★" names no'
+     ' item either).  Screen docs/simpos/screens/mendels_doit.png.  Done to here (the tape\'s drive,'
+     ' test_mendels_drive DOIT, 28 actions): TSL, then [4] `domain([2])` (OURS, the owner\'s decision,'
+     ' tsl_input.esp:497) and a RETURN alone (the keyboard loop\'s end, :483), [5] the TSL title\'s doit.'
+     '  PIMOS ran the tableau (tape 249, the first 196 as before; 10,284,955 instructions).  New for it:'
+     ' kl0 same_term takes two empty strings as `==` (INFERENCE), espc new_stack_vector/2 and slots named'
+     ' by a variable, the character is_special/2 model (INTERPOLATED), the as_standard_io_window stand-in'
+     ' (putc, putt, draw_cursor, gett).  Kept pinned: SPECIAL\'s `back to the level>` (manual.j:251).'
+     '  Open from the compile step: the node prefix tspsi579::; psi/readme/mendels_drives.md'
+     ' "The doit step"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
-     ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'
+     ' (piping 49, bind 13, system_io 12, e_i_w_controler 8, phase_window 5, ...; since the doit step an'
+     ' empty name at a create prompt abandons the create, bind_win.esp:270 `\\== ""`; gett/2-failed'
      ' annotations 4, each group\'s shortest drive at mendel##buffer\'s pool-less buffer); of 30: 0 loud'
      ' (seed 40 writes tree.key/tree.obj as the held files, then polls; blt 5c backwards, get_variable/5,'
      ' putt/4 the census-30 seed 40 step; 7 before the census-30 gaps step)'),

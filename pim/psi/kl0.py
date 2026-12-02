@@ -570,7 +570,9 @@ def build(code, x):
 
 def same_term(x, y):
     """`X == Y` (blt 62, and 65 its negation).  Strings: the same storage
-    only (TM-388 PDF p79, p119 Table 4-3), so `is`.  Vectors and lists
+    only (TM-388 PDF p79, p119 Table 4-3), so `is`, but two empty strings
+    of one element type are `==` (INFERENCE, the tsl step 2026-12-02,
+    below).  Vectors and lists
     (MENDELS's next gaps, 2026-11-30): PRINTED, the ESP manual
     program-e.tex:7176-7177, "If X and Y are vectors, their lengths are
     compared ... '==' succeeds only if the number of elements is equal and
@@ -594,6 +596,17 @@ def same_term(x, y):
         elif isinstance(x, Flt) and isinstance(y, Flt):
             if x.bits != y.bits:
                 return False
+        elif (isinstance(x, Str) and isinstance(y, Str) and x.type == y.type
+              and not x.code_list() and not y.code_list()):
+            # two EMPTY strings of one element type are `==` (the tsl
+            # step's keyboard loop, 2026-12-02): INFERENCE, as unify's
+            # rule below, from the held MENDELS code, whose 33 `X == ""` /
+            # `X \== ""` tests (tsl_input.esp:483 ends the keyboard loop,
+            # :653 ck_TSL's blank line, med_util.esp:189, register.esp:507,
+            # ...) compare a string read or built at run time with a fresh
+            # literal: under the storage rule every one of them fails (or
+            # its \== holds) whatever was typed
+            continue
         elif isinstance(x, (Cons, Vec)) and type(x) is type(y) and len(x.args) == len(y.args):
             todo.extend(zip(x.args, y.args))
         else:
@@ -709,7 +722,8 @@ class Machine:
         # string: object_mdl.esp's wt_string([""],_) clause matched a fresh
         # [""] on ICOT's system.  A string of no elements has no element to
         # address, so its storage cannot tell two apart (OURS reading of
-        # TM-388's rule).  `==` (same_term) keeps the storage rule.
+        # TM-388's rule).  `==` (same_term) takes the same rule for empty
+        # strings (the tsl step, 2026-12-02); otherwise the storage rule.
         if (isinstance(a, Str) and isinstance(b, Str) and a.type == b.type
                 and not a.code_list() and not b.code_list()):
             return True
