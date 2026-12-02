@@ -25,7 +25,7 @@ terminal.
 
 <!-- end verbatim -->
 
-Also run by `run_tests.sh`: `u3e_ipl.py` (U3e), `pu_coverage.py --check`
+Also run by `run_tests.sh`: `u3e_ipl.py` (U3e), `u3e_merger.py` (the merger's cases at 339), `pu_coverage.py --check`
 and `../../bsv/run_pu_lockstep.sh` (U4a, pins in `u4_lockstep.py`).
 `u3_goals.py` also runs the U3d programs; `u3d_compile.py PROMPT.pkl`
 remakes their cells with the held compiler (not in the suite: it needs
@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 415 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify |
+| [`readme/u3e.md`](readme/u3e.md) | 1082 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware |
 
 ## Current state, per topic
 
@@ -154,3 +154,5 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, tenth step: the merger record, and on to switch_on_non_list (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, eleventh step: MRP is "some MRB on", and on to the merger's unify (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - U3e, twelfth step: the merger's unify-time half on the held firmware, and the owner's merger decision (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- The merger replacement, first part: the merger's cases on the held firmware, 25 probes at 339 (`u3e_merger.py`) (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- The merger replacement, second part: pimm.py's merger the firmware's, 339 matched, on to 349 (2026-12-01): [`readme/u3e.md`](readme/u3e.md)

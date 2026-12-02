@@ -132,13 +132,16 @@ of two elements) and `file`, `file3` (`ipl_file_decoder:decode/8` on two
 whole real object files, one and three modules, from the magic number
 to the atom table; `set_atom`, `calculate_priority_from_minimum`,
 `enqueue_goal_with_priority` with the priority dropped) and `pool` (the built-in merger, under
-`ipl_pool:keyed_set/2`, against a dictionary; the merger is a waiting
-goal here, `PimmNBox.bsv`, not the machine's merger cell) and `merge`
+`ipl_pool:keyed_set/2`, against a dictionary; since 2026-12-01 the
+merger is the held firmware's, the input a cell {MGHOK, R} that acts
+inside the unification: the data box answers `UMerge` and the merger box
+`PimmNBox.bsv` acts, its wakes, goals and ends done by the exec stage,
+or by the core's `outside_merge` rules for a bench unify; a waiting goal
+of the stub `merge_in` before) and `merge`
 (the same pool's merger with two and three inputs bound in one step:
 they reach the pool in the order they were bound, as VPIM, KLIC and
-PDSS pass them on at the unification; a woken `merge_in` goes on the
-goal box's merger's list, `PimmGBox.bsv`, taken before the ready
-queue, 2026-11-24) and `load` (`ipl_loader:load_file/9`
+PDSS pass them on at the unification; from 2026-11-24 to 2026-12-01 a
+woken `merge_in` went on the goal box's merger's list) and `load` (`ipl_loader:load_file/9`
 loads a real object file with the IPL's own buffer reader, checksum
 and atom-number pool; a file with its checksum altered is refused;
 `string_operation`, `change_element_size`, 32-bit strings) and `mrb`
@@ -264,9 +267,10 @@ a command not ready at a poll; the copy's pad bytes from old memory
 fail none (every string has zero pad).
 
 `run_pimm_longrun.sh` is the long run, outside the suite (about two
-hours; run whole on both models 2026-11-24, under the merger rule:
-448,194,526 trace lines identical, every check passing, 7,435 s to the
-compare on a shared machine; 447,739,516 on 2026-11-23, before the
+hours; run whole on both models 2026-12-02, under the firmware's
+merger (the merger replacement): 444,335,847 trace lines identical,
+every check passing, 9,275 s to the compare on a shared machine;
+448,194,526 on 2026-11-24 under the stand-in merger; 447,739,516 on 2026-11-23, before the
 merger timing change, which moved the count): the IPL's `load/4` on the whole held `pimos.ipl`,
 twenty files, compared line by line with the reference model, the
 answer checked to be `normal` with the code of `pim:go/4`
@@ -274,7 +278,9 @@ answer checked to be `normal` with the code of `pim:go/4`
 
 State: 169
 instructions (a recount, 2026-11-24: 168 handlers in `pimm.py`, all on
-both models; 165 without our three stubs; 169 with `module_element`,
+both models; 165 without our three stubs; 169 with `module_element`
+(`merge_in` went with the merger replacement, 2026-12-01: two stubs,
+one handler fewer; 190 -> 189 `i_` handlers in `pimm.py` that day),
 2026-11-25; the earlier 128 and 130 were
 increments; the eleven since 157 are those met between the login and
 the shell's prompt, `ref/pimm/lockstep_login.py`); goals as

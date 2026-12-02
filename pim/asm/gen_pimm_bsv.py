@@ -79,9 +79,8 @@ def main(argv):
         lines += ["        8'h%02x: return tagged Valid %s" % a for a in sorted(arms)]
         lines += ['        default: return tagged Invalid;', '      endcase']
     lines += ['    default: return tagged Invalid;', '  endcase', 'endfunction', '',
-              '// the merger step (asm/pimm_stubs.py: ours, not a PIM/m instruction)',
-              "Bit#(16) op_merge_in = 16'h2200;",
-              'Bit#(AddrBits) mergeInStub = %d;' % table['$merge_in']['addr'],
+              '// the merger\'s goal, the firmware\'s {COD, 210} (asm/pimm_stubs.py: ours code)',
+              'Bit#(AddrBits) mergerUnifyStub = %d;' % table['$merger_unify']['addr'],
               "Bit#(16) op_unify_step = 16'h2201;",
               'Bit#(AddrBits) unifyStepStub = %d;' % table['$unify_step']['addr'],
               "// Goal@processor(P), P unbound: the goal of to_processor N waits (ours)",

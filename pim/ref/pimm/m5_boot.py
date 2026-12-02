@@ -87,8 +87,10 @@ import lockstep_cons as cons  # noqa: E402
 T0 = time.time()
 BOOT = 0
 # the one-machine boot to the prompt (longrun_ipl.py --load ... --go
-# --fep, from the checkpoint and from the slim machine alike)
-PROMPT = (8595408, 'nothing left to run, 1218 goals waiting')
+# --fep, from the checkpoint and from the slim machine alike).  Re-pinned
+# for the merger replacement (2026-12-01, pimm.py's merger the firmware's:
+# no merge_in goals): (8595408, 1218 goals waiting) before
+PROMPT = (8558059, 'nothing left to run, 711 goals waiting')
 
 
 def say(text):

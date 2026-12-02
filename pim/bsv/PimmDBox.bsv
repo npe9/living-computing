@@ -13,7 +13,9 @@
 //                compared in the goal, 2026-11-24), answer UGoal: they
 //                are not unified here, a goal of the stub unify_step
 //                does it (asm/pimm_stubs.py).  A string against the
-//                same string object is UOk (R7L).
+//                same string object is UOk (R7L).  A merger's input
+//                cell (MGHOK) is not written: UMerge, the merger box
+//                acts (2026-12-01).
 //                Anything else is UUnimp.
 //   step(a, b, i)  that goal's step: unify element i of a and of b,
 //                each taken with its MRB on if its structure's is.
@@ -33,6 +35,9 @@ typedef union tagged {
   struct { Cell a; Cell b; } UGoal;   // two lists or two short vectors: the caller
                                       // has the goal box make the goal that unifies
                                       // their elements (PDSS: emulator/unify.c)
+  struct { Cell a; Cell b; } UMerge;  // a: a reference to a merger's input cell, b
+                                      // what it is unified with: nothing written, the
+                                      // caller has the merger box act (PimmNBox.bsv)
 } UResult deriving (Bits, Eq);
 
 interface PimmDBox;
@@ -157,13 +162,23 @@ module mkPimmDBox#(MemPort mem)(PimmDBox);
       UResult r = tagged UOk;
       if (isRef(a)) begin
         if (!(isRef(b) && b.val == a.val)) begin
-          mem.write(cellAddr(a), b);
-          r = bound(firstCell);
+          // a merger's input is not written: the merger acts (pimm.py
+          // bind -> merger_bind); a variable goals wait on is not bound
+          // to one (not read on the firmware: refused)
+          if (firstCell.tag == tag_MGHOK) r = tagged UMerge { a: a, b: b };
+          else if (isHook(firstCell) && isRef(b) && curCell.tag == tag_MGHOK) r = tagged UUnimp;
+          else begin
+            mem.write(cellAddr(a), b);
+            r = bound(firstCell);
+          end
         end
       end
       else if (isRef(b)) begin
-        mem.write(cellAddr(b), a);
-        r = bound(curCell);
+        if (curCell.tag == tag_MGHOK) r = tagged UMerge { a: b, b: a };
+        else begin
+          mem.write(cellAddr(b), a);
+          r = bound(curCell);
+        end
       end
       else if ((a.tag | 1) != (b.tag | 1)) r = tagged UFail;
       // a float by its bits (e-syntax.tex:247; pimm.py unify)

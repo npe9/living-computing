@@ -73,10 +73,9 @@ PU_OPEN = [
      ' x = y = 3: x vs y NOT discriminated). 167 merge matched (tenth step): input cell'
      ' {MGHOK, R} + 5-cell record {output, {GOAL, n}, {FPREC, R13}, {MOD, m}, {INTo, pc - m}}'
      ' (order as Multi-PSI TR-466 Fig. 2 / PDSS merger_record, lineage; MOD/offset values checked, role INFERENCE'
-     ' from excpt_tbl.kl1), declared equal to pimm.py\'s record + merge_in goal at creation'
-     ' (merger_layout, OURS projection, discriminated); R16 + 1 (MERGERS_IN_R16, INFERENCE,'
-     ' PDSS number_of_children++). The unify-time merger (an input bound: firmware acts in the'
-     ' unify, pimm.py wakes merge_in, stub steps 350+) NOT declared: OWNER DECISION before 339.'
+     ' from excpt_tbl.kl1); since the merger replacement (owner "Replace", 2026-12-01) pimm.py'
+     ' writes the same record and cell (merger_cells pairs them, merger_fpp declares word 2;'
+     ' merger_layout removed); R16 + 1 (MERGERS_IN_R16, INFERENCE, PDSS number_of_children++).'
      ' ODPF 2 entry JMPF f tests the S-stage tag test (ODPF2_S_COND, INFERENCE).'
      ' Eleventh step: cond MRP (CNDF 7 EM1 1e) = some MRB on in the chain, NOT SRP'
      ' (MRP_SOME_ON, INFERENCE; PDSS deref.c / get_value MRBON, HELD-SOURCE): FAIL 176 was'
@@ -84,18 +83,18 @@ PU_OPEN = [
      ' stream\'s 24 (bind through REFx -> LISTx, BIND_MRB declared, OURS); 2442 (51 etc.) NOT'
      ' discriminated. {REFx} -> {LISTx} on the match side row 1 (S_MATCH_MRB_ON, INFERENCE).'
      ' 339 get_value: the merger\'s unify-time half (0802 -> 09ce -> 3c42) runs to its end'
-     ' (twelfth step); OWNER DECISION on $merge_in before it compares.'
+     ' (twelfth step); since the replacement 339 matches (merger_mrb, OURS: the firmware given'
+     ' pimm.py\'s MRB, the copying arm), 340-348 match, STOP 349 read_variable 34a1.'
      ' Twelfth step: 3c46 = rassy \'xr shift_left 10\' (XR << 16, COND the'
      ' sign: HELD-SOURCE form) on XR := DR = istr (3c44\'s special-register read; DR the'
      ' thesis p.129 interface register; DR_WORDS, INFERENCE; istr 0 OURS, SREG_OURS): shift'
      ' amount NOT discriminated (XR 0); 3cff alf_zero = the previous word\'s ALU flags'
      ' (ALF_PREV_WORDS, INFERENCE; ALF vs set_alf UNDECIDED); ADF 3 = (mdr1, mar1)'
      ' (ADF3_WORDS, rassy HELD-SOURCE); 3d8a case_branch on the old TDAR (CASE_OLD_TDAR_WORDS,'
-     ' INFERENCE): all word-scoped. FAIL 339 pinned (8 differences): firmware binds the old'
-     ' output to the reused list cell, a fresh tail var off R19, the input tail -> {REFo,'
-     ' MGHOK cell}, no enqueue; pimm.py binds the input var and wakes $merge_in. NOT run: the'
-     ' slit/istr arm 3c49-3c5f (STOP 3c57 shift_left), the LISTx arm\'s copy, the parent'
-     ' check 3de7, [] and other input values'),
+     ' INFERENCE): all word-scoped. The merger\'s arms read by 26 probes at 339'
+     ' (u3e_merger.py; pimm.py and the Bluespec core follow them, 15 compared equal, 2 loud on'
+     ' both). NOT run: the slit/istr arm 3c49-3c5f (STOP 3c57 shift_left), the parent check'
+     ' 3de7 body, the {COD, 210} goal\'s enqueue past 4d25, illegal_merger_input'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
@@ -176,6 +175,9 @@ def pu_lines():
                % (e['matched'], e['steps'], e['words'],
                   'stop %s' % e['stop'] if e['stop'] else 'FAIL %d %s (pinned, IPL_FAIL: %s)'
                   % (E.IPL_FAIL[0], E.IPL_FAIL[2], E.IPL_FAIL[3][0].split(':')[0])))
+    import u3e_merger as MG
+    out[-1] += ('; merger probes at 339 (u3e_merger.py): %d pinned, %d stop'
+                % (len(MG.PINNED), sum(1 for v in MG.PINNED.values() if v[1])))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -193,9 +195,10 @@ def pu_lines():
                                                   c['psi_run'], c['psi_nz']),
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
-    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT))
+    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
+         len(MG.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
-            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d'
+            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d'
             % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]

@@ -178,8 +178,16 @@ ODD = ('abnormal', (8, [ord(c) for c in 'internal error while reading unloaded f
 # the heap moved (388,311 684,498 664,477 684,648 218,326 35,968
 # before), the commands did not, and every part's wire and FEP
 # messages are identical before and after (compared by hash).
-PINNED = {'one file': (19, 388339), 'two files': (31, 686310), 'characters': (29, 666351),
-          'late': (31, 686718), 'odd': (21, 218229), 'small buffer': (13, 35849)}
+# Re-pinned for the merger replacement (2026-12-01, owner decision
+# "Replace": pimm.py's merger the firmware's, docs/pimm_semantics.md
+# merge): no goal of merge_in on each input (a five-cell record and a
+# cell {MGHOK, R} instead, the merger acting inside the unification), so
+# the heap moved (388,339 686,310 666,351 686,718 218,229 35,849
+# before), the commands did not, and every part's wire, FEP messages and
+# Loaded are identical before and after (sha1 of each, compared against
+# aa01f938's pimm.py).
+PINNED = {'one file': (19, 387646), 'two files': (31, 682221), 'characters': (29, 662275),
+          'late': (31, 682383), 'odd': (21, 217748), 'small buffer': (13, 35598)}
 
 
 FILES = {}          # the .sav files read so far, by path

@@ -78,6 +78,12 @@ VECT0 = 0x10                # VECTn (n = 1..6) is VECT0 + 2n, low bit as o/x
 # is PIM/m-sourced (PIMOS debugger/inspector/tagtbl.kl1, 16#"38" SHREC);
 # what it points at is OURS (asm/pimm_layout.py).  From 20h: no MRB bit.
 SHREC = 0x38
+# The merger (2026-12-01, the firmware's: i_merge): the input cell's tag
+# MGHOK (PIMOS debugger/inspector/tagtbl.kl1:56), the record's count tag
+# GOAL and foster-parent tag FPREC (the held microcode's writes at merge,
+# ref/pu u3_goals), and the record's size
+MGHOK, GOAL, FPREC = 0x28, 0x3c, 0x39
+MERGER_SIZE = 5
 # THE CLOCK (system_timer, set_timer; fep.py's time of day): it advances
 # with the instructions both models execute, one tick of the system
 # timer (1/16 msec, PIMOS manual e-builtin.tex:1537-1549) every
@@ -261,19 +267,25 @@ class _Mem(dict):
 class Machine:
     # the tags (MRB off) of an unbound cell: a variable, one with goals
     # waiting (a PE adds its exported variables', pimm_pe.py)
-    VAR_TAGS = (UNDF, HOOK)
+    VAR_TAGS = (UNDF, HOOK, MGHOK)
 
-    # the merger's list (2026-11-24): ready goals of the stub merge_in,
-    # taken before the ready queue (Machine.ready, Machine.run).  mq is
-    # its head; mwh, mwt the goals made ready since the last pickup, in
-    # the order they were made ready.  Class defaults: a machine pickled
-    # before them has none.  So a message bound to a merger input reaches
-    # the output in the order of the unifications and before what the
-    # binding reduction spawned, as VPIM (f_reduce_merger_unify.psl.c),
-    # KLIC (runtime/gmerge.c) and PDSS (emulator/unify.c) do it AT the
-    # unification; doing it at the next goal switch is OURS
-    # (docs/pimm_semantics.md, merge)
+    # the merger's list (2026-11-24 to 2026-12-01): ready goals of the
+    # stub merge_in, taken before the ready queue.  The merger is the
+    # firmware's since 2026-12-01 (i_merge) and nothing goes on this list;
+    # mq, mwh, mwt stay 0 (pick and the collectors still read them).
     mq = mwh = mwt = 0
+
+    def __setstate__(self, state):
+        """Unpickling a checkpoint: one made before the merger replacement
+        (2026-12-01) holds goals of the stub merge_in, whose cells
+        $merger_unify now occupies, and merger inputs that are variables
+        with such goals, not {MGHOK} cells: it would run on silently
+        wrong.  Refused; remake it (longrun_ipl.py --reference --save)."""
+        if '$merge_in' in state.get('stubs', {}):
+            raise RuntimeError('a checkpoint made before the merger replacement (2026-12-01;'
+                               ' its stubs name $merge_in): remake it (ref/pimm/longrun_ipl.py'
+                               ' --reference --save, then --go --fep --save-prompt)')
+        self.__dict__.update(state)
 
     def __init__(self, image=None, heap=HEAP, size=MEMORY_CELLS):
         self.im = image or kbndis.Image()
@@ -307,7 +319,6 @@ class Machine:
         self.supplied = []                    # supply_atom_number's calls: not machine state
         self.sp = 0                           # structure pointer: where write_* stores next
         self.optab = opcode_table()
-        self.optab[(0x22, 0x00)] = ('merge_in',)     # ours: asm/pimm_stubs.py
         self.optab[(0x22, 0x01)] = ('unify_step',)   # ours: asm/pimm_stubs.py
         self.optab[(0x22, 0x02)] = ('to_processor',)  # ours: asm/pimm_stubs.py
         # instruction names by code address; for code in the heap this
@@ -380,14 +391,15 @@ class Machine:
 
     def deref(self, w):
         """Follow references; the result is a value, or the reference to
-        an unbound cell (UNDF, or HOOK when goals wait on it).  If any
+        an unbound cell (UNDF, or HOOK when goals wait on it), or to a
+        merger's input cell (MGHOK).  If any
         reference on the way has its MRB on, so has the result (PDSS
         emulator/deref.c: SetAll(reg, ..., MRBON))."""
         on = False
         while w[0] & ~1 == REF:
             on = on or bool(w[0] & 1)
             c = self.mem[w[1]]
-            if c[0] == UNDF or c[0] & ~1 == HOOK:
+            if c[0] == UNDF or c[0] & ~1 == HOOK or c[0] == MGHOK:
                 break
             w = c
         return marked(w) if on else w
@@ -397,8 +409,17 @@ class Machine:
 
     def bind(self, ref, w):
         """Write w over the unbound cell, then wake every goal hooked on
-        it, in list order (the most recently hooked first)."""
+        it, in list order (the most recently hooked first).  A merger's
+        input cell is not written: the merger acts (merger_bind).  A
+        variable goals wait on is not bound to a merger input (not read
+        on the firmware: refused)."""
         old = self.mem[ref[1]]
+        if old[0] == MGHOK:
+            self.merger_bind(ref, w)
+            return
+        if old[0] & ~1 == HOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == MGHOK:
+            raise Unimplemented('a variable goals wait on bound to a merger input: not read'
+                                ' on the firmware')
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
             s = old[1]
@@ -413,20 +434,11 @@ class Machine:
                 s = self.mem[s + S_NEXT][1]
 
     def ready(self, g):
-        """A woken goal goes on the ready queue, or, a goal of the stub
-        merge_in, at the end of the merger's list (docs/pimm_semantics.md,
-        merge: a goal record made READY, a vector's element, stays on the
-        ready queue)."""
-        if self.mem[g + G_CODE][1] == self.load + self.stubs['$merge_in']['addr']:
-            self.mem[g + G_LINK] = (INT, 0)
-            if self.mwh:
-                self.mem[self.mwt + G_LINK] = (INT, g)
-            else:
-                self.mwh = g
-            self.mwt = g
-        else:
-            self.mem[g + G_LINK] = (INT, self.rq)
-            self.rq = g
+        """A woken goal goes on the ready queue.  (Until the merger
+        became the firmware's, 2026-12-01, a woken goal of the stub
+        merge_in went on the merger's list, mq; nothing goes there now.)"""
+        self.mem[g + G_LINK] = (INT, self.rq)
+        self.rq = g
 
     def unify(self, a, b):
         a, b = self.deref(a), self.deref(b)
@@ -916,8 +928,12 @@ class Machine:
         return 'park'
 
     def hook(self, g, var):
-        """Add goal record g to the goals waiting on the unbound cell."""
+        """Add goal record g to the goals waiting on the unbound cell.
+        A goal waiting on a merger's input cell is not read on the
+        firmware: refused."""
         old = self.mem[var]
+        if old[0] == MGHOK:
+            raise Unimplemented('a goal suspends on a merger input: not read on the firmware')
         s = self.alloc(S_SIZE)
         self.mem[s + S_NEXT] = (INT, old[1] if old[0] & ~1 == HOOK else 0)
         self.mem[s + S_GOAL] = (INT, g)
@@ -3125,111 +3141,246 @@ class Machine:
         self.builtin('search_character', ops, f)
         return pc + 2
 
-    # The merger.  merge(In, ^Out) "creates a built-in constant time
-    # merger" (manual); the compiler makes it merge(Out, ^In): the first
-    # operand is the output stream as given, the second receives the
-    # input (library/compiler/blt.kl1 active_builtin(merge(X1,X2))).
-    # On the machine the input is a cell of its own tag (MGHOK) pointing
-    # at a merger record {output variable}{number of inputs} (TR-466
-    # 3.3), and the merger acts when that cell is unified.  HERE a
-    # merger input is a GOAL waiting on the input stream, with the
-    # record {output}{count} and the first input variable in three
-    # cells; its code is the stub merge_in (asm/pimm_stubs.py), which
-    # is not a PIM/m instruction.  So the output appears after a goal
-    # switch, not at the unification; a woken merge_in is taken before
-    # any other goal (the merger's list, Machine.ready and pick).  A vector on the input adds as
-    # many inputs as it has elements (i_merge_in); anything but a
-    # list, [] or a vector, or a
-    # variable is the machine's illegal_merger_input exception:
-    # refused.  The output operand must be an unbound variable (it is
-    # a fresh put_variable at all six sites in the image).
+    # The merger (2026-12-01: the firmware's, owner decision "Replace";
+    # ref/pu/readme/u3e.md "The merger replacement").  merge(In, ^Out)
+    # "creates a built-in constant time merger" (manual); the compiler
+    # makes it merge(Out, ^In): the first operand is the output stream as
+    # given, the second receives the input (library/compiler/blt.kl1
+    # active_builtin(merge(X1,X2))).  As the held KL1 microcode does it
+    # (merge 3e54-3e7x, the tenth step; the unify-time arms read on the
+    # firmware by ref/pu/u3e_merger.py's probes), the input is a cell of
+    # its own tag, {MGHOK, R}, and R a five-cell merger record
+    #   R + 0  the output (A[x] as given)
+    #   R + 1  {GOAL, n}, the number of inputs
+    #   R + 2  {FPREC, the foster parent}: here the current shoen's record (0 the root)
+    #   R + 3  {MOD, m}, R + 4 {INT, pc - m}: the merge instruction's module and offset
+    # The merger acts when its input cell is unified (bind -> merger_bind),
+    # inside that unification.  The firmware takes R off its size-5 free
+    # list and the input cell off R19, and gives them back when the merger
+    # closes; this model has no free lists (heap cells, never reused, OURS).
+    # The output is written as given, A[x], unchecked (the firmware's
+    # writes, the tenth step): what it is matters when the merger writes
+    # to it (merger_output: a variable, one waited on, or another merger's
+    # input; a bound one is not decoded).
     def i_merge(self, pc, x, y, z, c16):
-        out = self.deref(self.reg[x])
-        if not self.unbound(out):
-            raise Unimplemented('merge onto %r' % (out,))
-        rec = self.alloc(3)
-        self.mem[rec] = out
-        self.mem[rec + 1] = (INT, 1)
-        self.mem[rec + 2] = (UNDF, 0)
-        self.reg[y] = (REF, rec + 2)
-        self.reg[254] = (INT, rec)
-        self.merge_wait(self.reg[y], self.reg[254], rec + 2)
+        mod = self.code_module(self.load + pc)
+        if mod is None:
+            raise Unimplemented('merge at %x: no module before it' % (self.load + pc))
+        rec = self.alloc(MERGER_SIZE)
+        self.mem[rec] = self.reg[x]
+        self.mem[rec + 1] = (GOAL, 1)
+        self.mem[rec + 2] = (FPREC, self.shoen)
+        self.mem[rec + 3] = (MOD, mod)
+        self.mem[rec + 4] = (INT, self.load + pc - mod)
+        c = self.alloc(1)
+        self.mem[c] = (MGHOK, rec)
+        self.reg[y] = (REF, c)
+        self.counted()          # R16 + 1 (PDSS number_of_children++)
 
-    def merge_wait(self, stream, rec, var):
-        """A goal of merge_in(stream, rec) waiting on the cell var."""
-        self.nsusp += 1
-        g = self.alloc(G_ARGS + 2)
-        self.mem[g + G_LINK] = (INT, 0)
-        self.mem[g + G_STATUS] = self.gstatus(SUSPENDED)
-        self.mem[g + G_CODE] = (INT, self.load + self.stubs['$merge_in']['addr'])
-        self.mem[g + G_ARGN] = (INT, 2)
-        self.mem[g + G_ARGS] = stream
-        self.mem[g + G_ARGS + 1] = rec
-        self.counted()
-        self.hook(g, var)
+    def code_module(self, a):
+        """The module of the instruction at a: back to its predicate
+        head, the module's CDESC its offset before it (builtin_exception's
+        walk).  None if there is none."""
+        h = a
+        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
+            h -= 1
+        m = h - (self.mem.get(h, (0, 0))[1] & 0xffffff)
+        if self.mem.get(h, (0, 0))[0] != PREDH or self.mem.get(m, (0, 0))[0] != CDESC:
+            return None
+        return m
 
-    def i_merge_in(self, pc, x, y, z, c16):
-        if pc != self.stubs['$merge_in']['addr']:
-            raise Unimplemented('merge_in at %d' % pc)
-        w = self.deref(self.reg[x])
-        rec = self.reg[y][1]
-        if self.unbound(w):
-            self.merge_wait(self.reg[x], self.reg[y], w[1])
-        elif w[0] & ~1 == LIST:
-            out = self.mem[rec]
-            c = self.alloc(2)
-            self.mem[c] = self.taken(w[1])
-            self.mem[c + 1] = (UNDF, 0)
-            self.mem[rec] = (REF, c + 1)
-            self.reg[x] = self.taken(w[1] + 1)
-            self.unify(out, (LIST + 1, c))
-            return pc                         # go on with the cdr
-        elif (w[0] & ~1, w[1]) == NIL:
-            n = self.mem[rec + 1][1] - 1
-            self.mem[rec + 1] = (INT, n)
-            if n == 0:
-                self.unify(self.mem[rec], NIL)
-        elif self.vsize(w) is not None:
-            # "When a vector is unified to an MHV, as many input
-            # streams (MHVs) as the arity of the vector are added to
-            # the merger process and each element of the vector is
-            # unified to each new input stream" (TR-466 3.3; TR-483
-            # 2.7.2: merge({}, O) :- O = [], merge({I}, O) :-
-            # merge(I, O), merge({I1,I2}, O) :- merge(I1, I2, O);
-            # both as quoted in docs/literature_gaps.md, lines 1571
-            # and 1581: the reports were not opened again for this).
-            # Here: this input ends and each element gets a goal of
-            # merge_in, ready, the last element's first (it suspends
-            # itself if its stream is unbound).  Each goal is made
-            # through the argument registers, a1 the element, a2 the
-            # record, as enqueue_goal makes one, so that the Bluespec's
-            # goal box makes it the same way (2026-11-23: the records
-            # were written straight from cells before, and the core
-            # refused the case).  A vector of seven or more
-            # (2026-11-25, met by the compiler on the primer's sample1,
-            # two vectors of 9): the same, its size and elements from
-            # its descriptor (vsize, vbase).  No source bounds the
-            # arity: TR-466 3.3 says "as many input streams as the
-            # arity of the vector"; KLIC's merger takes a vector of any
-            # size the same way (runtime/gmerge.c:81-104: the count
-            # goes up by size - 1, then each element 0..size-1 is
-            # unified with a new input); VPIM's merger takes a long
-            # vector too (functions/f_reduce_merger_unify.psl.c
-            # f_Unify_MGHOK_VECT_Sub, 1487ff, a WARNING for one at
-            # :1499-1500; :210-213 the dispatch).  The order of the goals is
-            # this model's, as for a short vector.
-            n = self.vsize(w)
-            base = self.vbase(w)
-            count = self.mem[rec + 1][1] - 1 + n
-            self.mem[rec + 1] = (INT, count)
-            if count == 0:
-                self.unify(self.mem[rec], NIL)
-            for i in range(n):
-                self.argv[1] = self.taken(base + i)
-                self.argv[2] = self.reg[y]
-                self.record(READY, pc, self.argv[1:3])
+    def merger_bind(self, strm, w):
+        """The merger input cell strm[1] ({MGHOK, R}) unified with w: what
+        the firmware's get_value does from 0842 / 0844 / 0848 (the input's
+        tag dispatch) through 3c42 .. 3dxx (u3e_merger.py's probes, each
+        named below).  strm's MRB is the MRB of the path that reached the
+        cell.  Cases the firmware was not read on are refused (loud)."""
+        c = strm[1]
+        rec = self.mem[c][1]
+        v = self.deref(w)
+        if self.unbound(v):
+            cell = self.mem[v[1]]
+            if v[1] == c:
+                return                              # 'self': nothing written
+            if cell[0] == UNDF:
+                # 'var': the variable := {REF, the input cell}, the input untouched
+                self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, c)
+                return
+            raise Unimplemented('merger input unified with %s (%r): not read on the firmware'
+                                % ('another merger input' if cell[0] == MGHOK
+                                   else 'a variable goals wait on', cell))
+        self.merger_parent_check(rec)
+        if strm[0] & 1:
+            # 'strmx*' (3e35-3e40): the old cell := the value MRB on, a new
+            # input cell; the value goes on as reached through a REFx
+            v = (v[0] | 1, v[1]) if v[0] < 0x20 else v    # an atom too (the firmware's ATOMx)
+            self.mem[c] = v
+            c = self.alloc(1)
+            self.mem[c] = (MGHOK, rec)
+        while True:
+            t = v[0] & ~1
+            if t == LIST:
+                v = self.merger_message(c, rec, v)
+                if v is None:
+                    return
+                continue
+            if (t, v[1]) == NIL or t == VECT0:          # {} with either MRB
+                self.merger_close_input(rec)        # 'nil', 'vect0', 'tail_nil'
+                return
+            n = self.vsize(v)
+            if n is not None:
+                self.merger_vector(rec, v, n)
+                return
+            raise Unimplemented('merger input bound to %r: illegal_merger_input, the'
+                                ' firmware\'s exception path not decoded' % (v,))
+
+    def merger_parent_check(self, rec):
+        """3cff / 3d00: the record's foster parent is the current one, or
+        3de7: [p + 1]'s low 16 bits are 0 and the arm goes on
+        ('parent_ok').  Here p is a shoen record; 'running' is taken for
+        that field 0 (INFERENCE: PDSS IsParentAborted, unify.c 232); any
+        other shoen status is the path not decoded ('parent_set')."""
+        p = self.mem[rec + 2][1]
+        if p == self.shoen or not p:
+            return
+        if self.mem[p + SH_STATUS][1] != STARTED:
+            raise Unimplemented('merger whose foster parent %x is not running (status %d):'
+                                ' not decoded' % (p, self.mem[p + SH_STATUS][1]))
+
+    def merger_message(self, c, rec, v):
+        """One message: the list v bound to the input cell c.  Returns the
+        input's tail when it is bound (the firmware's loop 3d65 -> 3c43,
+        'tail_list', 'tail_nil', 'tail_vect2'), else None (done)."""
+        if v[0] & 1 or self.mem[v[1] + 1][0] & ~1 in (UNDF, HOOK):
+            # 'listx' (3c04 -> 3d8b-3d97): a new cons; the car cell and the
+            # old cdr cell marked in place (their pointers; a variable held
+            # in the cell itself is left, OURS: the firmware has none there).
+            # A list MRB off whose cdr cell holds the variable itself
+            # (pimm.py's in-cons variable, which the firmware never has:
+            # probe cdr_undf) is copied too: its cons cannot become the
+            # output's, the variable stays the input's tail (OURS, pimm.py's
+            # representation; met in ref_scsi)
+            cons = v[1]
+            car = self.taken(cons, mark=True)       # a variable in the cell: {REFx, the cell}
+            if self.mem[cons + 1][0] & ~1 not in self.VAR_TAGS:
+                self.mem[cons + 1] = marked(self.mem[cons + 1])
+            new = self.alloc(2)
+            self.mem[new] = car
+            var = self.new_var()
+            self.mem[new + 1] = var
+            tail_at, out_cons = cons + 1, new
         else:
-            raise Unimplemented('merger input %r' % (w,))
+            # 'reuse' (3d01-3d0c): the cons is the output's
+            cons = v[1]
+            tail = self.mem[cons + 1]
+            var = self.new_var()
+            self.mem[cons + 1] = var
+            tail_at, out_cons = None, cons
+        old = self.mem[rec]
+        self.mem[rec] = var
+        self.merger_output(old, (LIST, out_cons))
+        # the input's tail (3d87-3d89, then 3c43 again)
+        if tail_at is not None:
+            tw = self.mem[tail_at]
+            marked_path = True
+        else:
+            tw = tail
+            marked_path = False
+        if tw[0] == UNDF or tw[0] & ~1 == HOOK:
+            # a variable held in the cdr cell itself (pimm.py's in-cons
+            # variable; the firmware's cons holds a REF to one: probes
+            # 'cdr_undf*' show it has no such case): that cell is the tail
+            # variable (OURS)
+            tref = (REF | 1, tail_at)
+        else:
+            tref = self.deref(marked(tw) if marked_path else tw)
+        if self.unbound(tref):
+            cell = self.mem[tref[1]]
+            if cell[0] != UNDF:
+                raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
+                                    ' read on the firmware' % (cell,))
+            self.mem[tref[1]] = (REF | tref[0] & 1, c)
+            return None
+        # a bound tail goes back to the dispatch (3d89 -> 3c43) as an input
+        # value would: a list another message ('tail_list'), [] or {} the
+        # close ('tail_nil'), a vector the vector arm ('tail_vect2', met by
+        # PIMOS after the link: the count + n - 1 and a goal per element,
+        # as 'vect2'), anything else illegal_merger_input (loud)
+        return tref
+
+    def merger_output(self, out, w):
+        """Bind the merger's output (the record's old word 0) to w: an
+        unbound one is written, one waited on wakes its goals ('out_hook'),
+        another merger's input takes it as an input ('nil_out_input' for
+        []; a list there is 'out_input', a goal, below).  A bound output
+        is not decoded ('out_bound')."""
+        o = self.deref(out)
+        if not self.unbound(o):
+            raise Unimplemented('merger output already bound to %r: not decoded' % (o,))
+        if self.mem[o[1]][0] == MGHOK and w[0] & ~1 == LIST:
+            # 'out_input': the vector arm's goal, ({LIST, cons}, {REF, input})
+            self.merger_goal(self.mem[self.mem[o[1]][1] + 2][1], w, (REF, o[1]))
+            return
+        self.bind(o, w)
+
+    def merger_close_input(self, rec):
+        """[] on an input ('nil', 'nil_count2'): one input less; at 0 the
+        output is closed with [] and the merger ends: one less on its
+        foster parent's count (R16 - 1, PDSS terminate_merger).  The
+        firmware frees the input cell (and at 0 the record); not here."""
+        n = self.mem[rec + 1][1] - 1
+        if n:
+            self.mem[rec + 1] = (GOAL, n)
+            return
+        self.merger_output(self.mem[rec], NIL)
+        self.ended(self.mem[rec + 2][1], 0)
+
+    def merger_vector(self, rec, v, n):
+        """A vector of n bound to an input ('vect2'): count + n - 1, then
+        from the last element to the first a new input cell and a goal
+        (3da3-3db1, 3d6a-3d73): its arguments {REF, the element's cell}
+        and {REF, the new input cell}, its code the firmware's {COD, 210}
+        (3d6d's immediate), which no held source gives: here the stub
+        $merger_unify (get_value 0, 1; proceed: PDSS dc_unify's active
+        unification, OURS code).  The firmware's enqueue (4d1a, the goal's
+        priority word ffffffff) is NOT decoded past 4d25: here each goal
+        goes on the ready queue as made (OURS)."""
+        self.mem[rec + 1] = (GOAL, self.mem[rec + 1][1] + n - 1)
+        base = self.vbase(v)
+        p = self.mem[rec + 2][1]
+        for i in range(n - 1, -1, -1):
+            if v[0] & 1:
+                # the vector MRB on ('listx_tail_vect2', under pu.py's
+                # long_em1_free_w at 3da2): the element cell marked in
+                # place (a pointer; a variable in the cell left, as the
+                # copying arm's car), the goal's a1 a REFx.  Read on the
+                # last element only (the probe stops at 4d25); each
+                # element the same: INFERENCE (the same loop).  A
+                # variable IN the element cell (the IPL's marked vectors
+                # hold 35 of 38 so): the firmware makes the element cell
+                # a REFx to the merger's input cell and a1 that REFx
+                # (probe 'vect2x_cellvar', first goal only; the input
+                # cell's later use, past 4d25, not decoded).  Here the
+                # variable stays in the element cell, a1 a REFx to it:
+                # OURS, the same binding once the goal runs (the element
+                # ends bound to the new input), a different layout
+                e = self.mem[base + i]
+                if e[0] & ~1 not in self.VAR_TAGS and marked(e) != e:   # written only if it changes
+                    self.mem[base + i] = marked(e)
+            c = self.alloc(1)
+            self.mem[c] = (MGHOK, rec)
+            self.merger_goal(p, (REF | v[0] & 1, base + i), (REF, c))
+
+    def merger_goal(self, p, a1, a2):
+        """A READY goal of $merger_unify(a1, a2) of the foster parent p
+        (counted there: R16 + 1), made through the argument registers."""
+        sh = self.shoen
+        self.shoen = p
+        try:
+            self.argv[1], self.argv[2] = a1, a2
+            self.record(READY, self.stubs['$merger_unify']['addr'], self.argv[1:3])
+        finally:
+            self.shoen = sh
 
     def i_unify_step(self, pc, x, y, z, c16):
         """Ours, only at its stub: element r[z] of the structures r[x]

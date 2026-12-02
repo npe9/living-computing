@@ -41,7 +41,11 @@ part loaded before, as a probe of 2026-11-23 had it, every address is
   (2026-11-24) the loader's heap is laid out otherwise: the same call
   (opcode 66h, the same modules) is at 676409, to the module at
   587874, predicate at 587915 (SITE re-pinned from the check's own
-  report; the trace pin below with it).
+  report; the trace pin below with it).  Since the merger replacement
+  (2026-12-01: no merge_in goals, a five-cell record and an {MGHOK}
+  cell per merger) again: the same call at 663114, to the module at
+  576276, predicate at 576317 (the same opcode and modules, the target
+  41 past the module as before; re-pinned from the check's report).
 It is found on the loaded memory by the probe's method (a call whose
 descriptor has a cache field of 0, an unbound module variable and a
 key another loaded module's table holds), the first enqueue_goal_
@@ -99,9 +103,14 @@ import pimm  # noqa: E402
 import lockstep_link as link  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 
-PINNED = dict(parts=2, lines=7431633)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 7431633 -> 7365928 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=2, lines=7365928)
 FILE = 'pimm_patch_mkdir360E.sav'
-SITE = (676409, 0x66, 587874, 587915)   # pc, opcode, called module, target
+SITE = (663114, 0x66, 576276, 576317)   # pc, opcode, called module, target
 DEPTH = 2                   # references from the module field to {MOD, ..}
 
 

@@ -60,18 +60,20 @@ PINNED = dict(stubs=118, cells=397)   # 83, 284 before the float forms (2026-11-
 # Where stubs are (cell index from the table's start): the stubs made
 # before the float forms stay where they were (83 stubs in 284 cells),
 # the float forms after them
-PINNED_ADDR = {'apply': 75, 'extended_floating_point_to_binary': 250, '$merge_in': 256,
+PINNED_ADDR = {'apply': 75, 'extended_floating_point_to_binary': 250, '$merger_unify': 256,
                '$unify_step': 258, '$to_processor0': 260, '$to_processor11': 282,
                'b_floating_point_to_integer': 284, 'b_floating_point_multiply': 298,
                'extended_floating_point_atanh': 394}
 
-# The merger's step.  NOT a PIM/m instruction: the machine's merger is a
-# cell with its own tag (MGHOK) that acts when it is unified; here a
-# merger input is a goal of this code waiting on the input stream
-# (docs/pimm_semantics.md).  22:00 has no entry in the firmware's
-# decode table (asm/psdpim.py --table 2); both models refuse it
-# anywhere but here.
-MERGE_IN = (0x22, 0x00)
+# The merger's goal (2026-12-01).  The firmware's merger, given a vector
+# on an input or a list for an output that is another merger's input,
+# makes a goal of two arguments whose code is {COD, 210} (3d6d's
+# immediate, ref/pu/u3e_merger.py 'vect2', 'out_input'); no held source
+# gives what lies at 210.  Here that goal's code is this stub of two PIM/m
+# instructions, get_value 0, 1; proceed: the active unification of its
+# arguments (PDSS emulator/unify.c dc_unify; OURS code).  It takes the
+# cells of the stub merge_in (22:00, not a PIM/m instruction), which the
+# merger used before it became the firmware's.
 
 # The step of a unification of two structures.  NOT a PIM/m instruction
 # either (22:01 has no entry in the firmware's table).  PDSS does not
@@ -169,9 +171,9 @@ def build(base):
         if n is None or n != len(dirs) or '?' in dirs or 'i' not in dirs:
             continue
         stub(name, dirs, n, lambda regs: encode(tag, op, regs))
-    # merge_in 0, 1: the input stream, the merger's record
-    table['$merge_in'] = dict(addr=base + len(cells), dirs='ii', words=1)
-    cells.append((MERGE_IN[0], MERGE_IN[1] << 24 | 0 << 16 | 1 << 8))
+    # $merger_unify 0, 1: get_value 0, 1; proceed (the merger's goal)
+    table['$merger_unify'] = dict(addr=base + len(cells), dirs='ii', words=1)
+    cells.append((GET_VALUE[0], GET_VALUE[1] << 24 | 0 << 16 | 1 << 8))
     cells.append((PROCEED[0], PROCEED[1] << 24))
     # unify_step 0, 1, 2: the two structures, the element to go on from
     table['$unify_step'] = dict(addr=base + len(cells), dirs='iii', words=1)

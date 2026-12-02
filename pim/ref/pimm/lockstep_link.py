@@ -92,7 +92,12 @@ import lockstep_gca as gca  # noqa: E402
 import lockstep_load as lload  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 
-PINNED = dict(parts=2, lines=8671698)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 8671698 -> 8604654 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=2, lines=8604654)
 UNIFIED = 23        # vector pairs the second part's link unifies: three steps each
 # (label, the file list)
 PARTS = [('load', ['pimm_patch_hash360E.sav']),

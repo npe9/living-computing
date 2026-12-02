@@ -94,13 +94,13 @@ typedef enum { XDecode, XDeref1, XDeref2, XNote2, XUnify, XWake, XHash,
                XVar1, XVar2, XEnq, XStrInfo, XStrInfo2, XVec, XRead, XReuse1, XReuse2, XVEl, XBVec, XBVec2,
                XBIn, XBInW, XBGo, XBWait1, XBWait2, XBStr, XBn1, XBn2, XBn3, XBn4, XBn5, XBn6, XBn7, XBn8,
                XBs1, XBs2, XBs3, XBs4, XBs5, XBs6, XBs7, XBs8, XBs9, XBs10, XBs11, XBsOut, XBOut2, XBVOut, XDiv, XVInfo, XMul, XVPut, XExt, XSCnst, XRAtom, XBVEl, XTagVal, XPack, XBMod, XBHash, XBHash2, XSEq, XSCmp, XTimer, XShow, XP2C, XP2Ca, XP2Cw1, XP2Cw2, XP2Cw3, XCode1, XCode2, XCode3, XCode4, XC2P1, XC2P2, XC2P3, XC2P4, XC2P5, XAp1, XAp2, XSWh1, XSWh2, XUnb1, XUnb2, XUnb3, XUnb4, XUnb5, XModG, XMe1, XMe2, XBa1, XBa2, XBa3, XBa4, XBa5, XBa6, XBa7, XBa8, XBa9, XApInfo, XMulX, XDivX, XExtLo, XBc1, XBc2, XBc3, XBc4, XBc5, XBc6, XPackInfo,
-               XMg0, XMg1, XMg2, XMg3, XMi0, XMi1, XMi2, XMi2w, XMi3, XMiU, XMi4, XUStep, XUL1, XUL2,
+               XMgS, XMgM, XMg1, XMb, XMbW, XMbG0, XMbG, XMbE, XMi2w, XUStep, XUL1, XUL2,
                XShIn, XShInW, XShGo, XShC1, XShC2, XShC3, XShS,
                XSEl, XSo1, XSo2, XSo3, XSo4, XMark, XMkEl,
                XProc, XBDiv, XBSInfo, XBSInfo2, XGMul, XPv1, XFArith,
                XTq1, XTq2, XTq3, XTq4, XSTim, XTp0, XTp1, XTp2, XTpE,
                XSoW,
-               XNode, XSan, XMvL, XMv1, XMv2, XMv3, XMv4,
+               XNode, XSan,
                XShF, XCPr1, XCPr2,
                XReuse3,
                XScI1, XScI2, XScC, XScW, XScO1, XScO2, XScO3, XScO4,
@@ -150,9 +150,9 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   Reg#(Bit#(8))      packK   <- mkRegU;     // the packed argument in hand
   // a merger input bound to a vector: its first element, its size, the
   // element in hand
-  Reg#(Addr)         mvBase  <- mkRegU;
-  Reg#(Bit#(32))     mvN     <- mkRegU;
-  Reg#(Bit#(32))     mvK     <- mkRegU;
+  Reg#(Addr)         mgH     <- mkRegU;     // merge: the walk back to the predicate head
+  Reg#(Bool)         mgStep  <- mkRegU;     // the merger acted in a unify_step (finish(Next pc))
+  Reg#(Cell)         mgB     <- mkRegU;     // its goal's second argument
   Reg#(Bit#(32))     exLo    <- mkRegU;     // the *_extended built-ins' second output
   Reg#(Bit#(8))      apN     <- mkRegU;     // apply: the number of arguments
   Reg#(Addr)         apAt    <- mkRegU;     // ... and the first one's cell
@@ -748,19 +748,12 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
       end
     end
     else if (op == op_merge) begin
-      // merge(Out, ^In) as compiled (compiler/blt.kl1): the merger box
-      // makes the record and the input variable, and a goal of the
-      // stub merge_in waits on that variable (PimmNBox.bsv: ours)
-      dbox.deref(regs.r(x));
-      st <= XMg0;
-    end
-    else if (op == op_merge_in) begin
-      // the merger's step: not a PIM/m instruction, only at its stub
-      if (pc != mergeInStub) stop(EndUnimp);
-      else begin
-        dbox.deref(regs.r(x));
-        st <= XMi0;
-      end
+      // merge(Out, ^In) as compiled (compiler/blt.kl1): the firmware's
+      // merger (2026-12-01, PimmNBox.bsv): the instruction's module
+      // first (pimm.py code_module: back to the predicate head)
+      mgH <= pc;
+      smem.read(pc);
+      st <= XMgS;
     end
     else if (op == op_to_processor) begin
       // the waiting goal of Goal@processor(P): not a PIM/m instruction,
@@ -1363,6 +1356,11 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
         gbox.unifyGoal(q.a, q.b);
         st <= XWake;
       end
+      tagged UMerge .q: begin
+        nbox.act(q.a, q.b);
+        mgStep <= False;
+        st <= XMb;
+      end
     endcase
   endrule
 
@@ -1387,7 +1385,7 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     end
   endrule
 
-  rule unifyStepped (st == XUStep || st == XMiU);
+  rule unifyStepped (st == XUStep);
     let r <- dbox.unifyResult;
     case (r) matches
       tagged UOk:      finish(tagged Next pc);
@@ -1400,6 +1398,11 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
       tagged UGoal .q: begin
         gbox.unifyGoal(q.a, q.b);
         st <= XMi2w;
+      end
+      tagged UMerge .q: begin
+        nbox.act(q.a, q.b);
+        mgStep <= True;
+        st <= XMb;
       end
     endcase
   endrule
@@ -2927,12 +2930,31 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     end
   endrule
 
-  // ---- the merger ------------------------------------------------------
-  rule merge0 (st == XMg0);
-    let a <- dbox.derefResult;
-    if (!isRef(a)) stop(EndUnimp);        // the output must be a variable
+  // ---- the merger (2026-12-01: the firmware's; PimmNBox.bsv) -------------
+  // merge: back from the instruction to its predicate head, the module's
+  // descriptor its offset before it (pimm.py code_module, as svScan)
+  rule mergeScan (st == XMgS);
+    let c <- smem.data;
+    if (c.tag == tag_PREDH) begin
+      Addr m = mgH - truncate(c.val & 32'h00ffffff);
+      mgH <= m;
+      smem.read(m);
+      st <= XMgM;
+    end
+    else if (mgH == 0 || pc - mgH >= 'h100000) stop(EndUnimp);
     else begin
-      nbox.create(a);
+      mgH <= mgH - 1;
+      smem.read(mgH - 1);
+    end
+  endrule
+
+  // the record {A[x] as given}{GOAL 1}{FPREC}{MOD m}{INTo pc - m} and the
+  // input cell {MGHOK, R}; A[y] := {REFo, the cell}
+  rule mergeMod (st == XMgM);
+    let c <- smem.data;
+    if (c.tag != tag_CDESC) stop(EndUnimp);
+    else begin
+      nbox.create(regs.r(x), mgH, zeroExtend(pc - mgH));
       st <= XMg1;
     end
   endrule
@@ -2940,142 +2962,62 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   rule merge1 (st == XMg1);
     let r <- nbox.result;
     regs.wr(y, r.a);
-    opA <= r.a;
-    vnew <= r.b;
-    st <= XMg2;
-  endrule
-
-  rule merge2 (st == XMg2);
-    Vector#(7, Bit#(8)) ops = replicate(0);
-    ops[0] = y;
-    ops[1] = 254;
-    regs.wr(254, vnew);
-    gbox.waitRecord(mergeInStub, 2, ops, 0);
-    st <= XMg3;
-  endrule
-
-  rule merge3 (st == XMg3);
-    let g <- gbox.recordResult;
-    gbox.hook(g, cellAddr(opA));
-    st <= XMi2;
-  endrule
-
-  rule mergeIn0 (st == XMi0);
-    let a <- dbox.derefResult;
-    opA <= a;
-    if (isRef(a)) begin
-      // nothing yet: wait on the stream again
-      Vector#(7, Bit#(8)) ops = replicate(0);
-      ops[0] = x;
-      ops[1] = y;
-      gbox.waitRecord(mergeInStub, 2, ops, 0);
-      st <= XMi1;
-    end
-    else if ((a.tag & 8'hfe) == tag_LISTo) begin
-      nbox.cons(a, regs.r(y));
-      st <= XMi3;
-    end
-    else if ((a.tag & 8'hfe) == tag_ATOMo && a.val == 0) begin
-      nbox.close(regs.r(y));
-      st <= XMi4;
-    end
-    else if (isLongVec(a)) begin
-      // a vector of 7 or more: its size and first element from its
-      // descriptor (2026-11-25; pimm.py i_merge_in)
-      vbox.info(a);
-      st <= XMvL;
-    end
-    else if (isVec(a)) begin
-      // a vector: as many inputs as it has elements (TR-466 3.3)
-      mvBase <= cellAddr(a);
-      mvN <= sizeOf(a);
-      nbox.spread(regs.r(y), sizeOf(a));
-      st <= XMv1;
-    end
-    else stop(EndUnimp);                  // not a stream
-  endrule
-
-  rule mergeVecL (st == XMvL);
-    let r <- vbox.result;
-    mvBase <= cellAddr(r.b);
-    mvN <= r.a.val;
-    nbox.spread(regs.r(y), r.a.val);
-    st <= XMv1;
-  endrule
-
-  rule mergeIn1 (st == XMi1);
-    let g <- gbox.recordResult;
-    gbox.hook(g, cellAddr(opA));
-    st <= XMi2;
-  endrule
-
-  rule mergeIn2 (st == XMi2);
-    gbox.done;
     next;
   endrule
 
-  // an element: on with the cdr, the output gets the new list cell
-  rule mergeIn3 (st == XMi3);
+  // a merger's input unified (the data box's UMerge): the merger box
+  // acts, its requests done here one by one; then the instruction ends as
+  // the unification would have (next, or after a unify_step finish(Next pc))
+  rule mergerAct (st == XMb);
     let r <- nbox.result;
-    regs.wr(x, r.c);
-    dbox.unify(r.b, r.a);
-    st <= XMiU;
+    case (r.k)
+      NDone: if (mgStep) finish(tagged Next pc); else next;
+      NWake: begin
+        gbox.wake(r.a.val);
+        st <= XMbW;
+      end
+      NGoal: begin
+        // a ready goal of $merger_unify (the firmware's {COD, 210}, OURS
+        // code), made through the argument registers
+        regs.wa(1, r.a);
+        mgB <= r.b;
+        st <= XMbG0;
+      end
+      NEnd: begin
+        shbox.endMerger(r.fp);
+        st <= XMbE;
+      end
+      default: stop(EndUnimp);
+    endcase
+  endrule
+
+  rule mergerWoke (st == XMbW);
+    gbox.done;
+    nbox.resume;
+    st <= XMb;
+  endrule
+
+  rule mergerGoal0 (st == XMbG0);
+    regs.wa(2, mgB);
+    gbox.record(fromInteger(lay_READY), mergerUnifyStub, 2, True, True);
+    st <= XMbG;
+  endrule
+
+  rule mergerGoal (st == XMbG);
+    let g <- gbox.recordResult;
+    nbox.resume;
+    st <= XMb;
+  endrule
+
+  rule mergerEnd (st == XMbE);
+    shbox.endedMerger;
+    nbox.resume;
+    st <= XMb;
   endrule
 
   rule mergeInW (st == XMi2w);
     gbox.done;
     finish(tagged Next pc);
-  endrule
-
-  // an input bound to a vector: it ends and each element gets a ready
-  // goal of merge_in, made through the argument registers (a1 the
-  // element, taken with its MRB on, a2 the record), the last element's
-  // newest.  The empty vector only ends the input
-  rule mergeVec1 (st == XMv1);
-    let r <- nbox.result;
-    if (r.ok) begin
-      dbox.unify(r.a, mkCell(tag_ATOMo, 0));
-      st <= XUnify;
-    end
-    else if (mvN == 0) next;
-    else begin
-      mvK <= 0;
-      smem.read(mvBase);
-      st <= XMv2;
-    end
-  endrule
-
-  rule mergeVec2 (st == XMv2);
-    let c <- smem.data;
-    Addr at = mvBase + truncate(mvK);
-    regs.wa(1, isUnboundCell(c) ? mkCell(tag_REFx, absAddr(at)) : marked(c));
-    st <= XMv3;
-  endrule
-
-  rule mergeVec3 (st == XMv3);
-    regs.wa(2, regs.r(y));
-    gbox.record(fromInteger(lay_READY), mergeInStub, 2, True, True);
-    st <= XMv4;
-  endrule
-
-  rule mergeVec4 (st == XMv4);
-    let g <- gbox.recordResult;
-    if (mvK + 1 == mvN) next;
-    else begin
-      mvK <= mvK + 1;
-      smem.read(mvBase + truncate(mvK + 1));
-      st <= XMv2;
-    end
-  endrule
-
-  // an input ends: the last one closes the output
-  rule mergeIn4 (st == XMi4);
-    let r <- nbox.result;
-    if (r.ok) begin
-      dbox.unify(r.a, mkCell(tag_ATOMo, 0));
-      st <= XUnify;
-    end
-    else next;
   endrule
 
   // ---- the shoen ---------------------------------------------------------

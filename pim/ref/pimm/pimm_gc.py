@@ -142,7 +142,7 @@ from pimm_layout import (G_LINK, G_STATUS, G_CODE, G_ARGN, G_ARGS, S_NEXT, S_GOA
                          HEAP_INSURANCE)
 
 GCHDR, GCFWD = 0x3c, 0x3d           # OURS: not in tagtbl.kl1
-K_GOAL, K_SUSP, K_SHOEN = 1, 2, 3
+K_GOAL, K_SUSP, K_SHOEN, K_MERGER = 1, 2, 3, 4
 FNV0, FNV_PRIME = 0x811c9dc5, 16777619
 
 _IMMEDIATE = {pimm.INT, pimm.ATOM, pimm.UNDF, pimm.VECT0}
@@ -160,7 +160,7 @@ def checksum(cells):
 class Collector:
     # cells that move into a structure copied after them (a variable;
     # a PE adds its external cells, pimm_pe.py)
-    VAR_TAGS = (pimm.UNDF, pimm.HOOK)
+    VAR_TAGS = (pimm.UNDF, pimm.HOOK, pimm.MGHOK)
 
     def __init__(self, m):
         self.m = m
@@ -173,12 +173,11 @@ class Collector:
         self.top = self.to                 # B: the next free to-space cell
         # which paths ran, for the tests (not machine state)
         self.counts = dict.fromkeys(('goal', 'susp', 'shoen', 'parked', 'module', 'code', 'string',
-                                     'long_vector', 'mixed', 'merge_in', 'to_processor',
+                                     'long_vector', 'mixed', 'merger', 'to_processor',
                                      'to_processor_packed',
                                      'mq', 'mwh', 'alarm', 'heap_alert', 'scsi',
                                      'cur_shoen'), 0)
         stubs = m.stubs
-        self.merge_in = m.load + stubs['$merge_in']['addr']
         self.to_processor = {m.load + s['addr']: int(n[len('$to_processor'):])
                              for n, s in stubs.items() if n.startswith('$to_processor')}
 
@@ -325,6 +324,12 @@ class Collector:
             self.goals(self.get(new + SH_GOAL)[1])      # its parked goals, with it
         return new
 
+    def merger(self, r):
+        """A merger record (pimm.py MERGER_SIZE cells), copied with a
+        header: its word 1 is {GOAL 3Ch, n}, GCHDR's tag."""
+        return self.block(r, pimm.MERGER_SIZE, 'a merger record', 'merger',
+                          (GCHDR, K_MERGER << 24 | pimm.MERGER_SIZE))
+
     def word(self, w):
         """The word with its address moved."""
         t, v = w
@@ -349,6 +354,8 @@ class Collector:
             return (t, self.code(v))
         if t == pimm.SHREC:
             return (t, self.shoen(v))
+        if t == pimm.MGHOK:
+            return (t, self.merger(v))
         raise pimm.Unimplemented('gc: a word with tag %02x' % t)
 
     # ---- the scan --------------------------------------------------
@@ -363,11 +370,7 @@ class Collector:
             put(r + G_CODE, (pimm.INT, self.code(code)))
             for i in range(G_ARGS, n):
                 put(r + i, self.word(get(r + i)))
-            if code == self.merge_in:                   # arg 1: {INT, its merger record}
-                self.counts['merge_in'] += 1
-                rec = get(r + G_ARGS + 1)[1]
-                put(r + G_ARGS + 1, (pimm.INT, self.data(rec, 3)))
-            elif code in self.to_processor:             # arg N + 1: {INT, the code}
+            if code in self.to_processor:             # arg N + 1: {INT, the code}
                 self.counts['to_processor'] += 1
                 i = r + G_ARGS + self.to_processor[code] + 1
                 w = get(i)
@@ -382,6 +385,15 @@ class Collector:
                     self.counts['to_processor_packed'] += 1
                     b = w[1]
                     put(b, (pimm.INT, self.code(get(b)[1])))
+        elif kind == K_MERGER:
+            # the merger record (pimm.py i_merge): the output, {GOAL, n}
+            # left (its tag is GCHDR's, so the record has a header),
+            # {FPREC, the foster parent's shoen record}, {MOD, m}, {INT, offset}
+            put(r, self.word(get(r)))
+            fp = get(r + 2)
+            if fp[1]:
+                put(r + 2, (fp[0], self.shoen(fp[1])))
+            put(r + 3, self.word(get(r + 3)))
         elif kind == K_SUSP:
             nx = get(r + S_NEXT)[1]
             if nx:

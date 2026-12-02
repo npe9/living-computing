@@ -39,8 +39,10 @@ import pu  # noqa: E402
 # eleventh step: MRP_SOME_ON, instructions 177-338 and 339's merger
 # unify path to 3c46, and the stream program's changed paths); 793 -> 837
 # (U3e twelfth step: 339's merger unify-time half to its end, 3c46-3d8a,
-# 0df6, 0e12, 3c4d-3c51, 3c10, 3cca / 3ccb)
-COVERAGE_PINNED = dict(img2_run=837, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 0df6, 0e12, 3c4d-3c51, 3c10, 3cca / 3ccb); 837 -> 851 (the merger
+# replacement: 339 runs the copying arm under merger_mrb, 340-348 and
+# 349's read_variable to 34a1)
+COVERAGE_PINNED = dict(img2_run=851, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

@@ -41,6 +41,7 @@ echo "=== held KL1 microprogram on a multi-goal program, the boot and the schedu
 python3 ref/pu/u3_goals.py
 echo "=== held KL1 microprogram on the IPL's own stream (ref/pu/u3e_ipl.py, rung U3e first step: pinned stop) ==="
 python3 ref/pu/u3e_ipl.py
+python3 ref/pu/u3e_merger.py
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="

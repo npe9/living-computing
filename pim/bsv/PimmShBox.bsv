@@ -124,6 +124,8 @@ interface PimmShBox;
   method Action start(Cell handle);
   method ActionValue#(ShResult) result;
   method Action endReduction(Bit#(32) n);
+  method Action endMerger(Addr f);
+  method Action endedMerger;
   method Action ended;
   method Action statistics(Cell handle);
   method Action remove(Cell handle);
@@ -142,6 +144,7 @@ typedef union tagged {
   Cell Create;
   Cell Start;
   Bit#(32) EndReduction;
+  Addr EndMerger;                 // 2026-12-01: a merger closed, one less on its foster parent
   Cell Stats;
   Cell Remove;
   struct { Cell h; Bit#(32) hi; Bit#(32) lo; } AddRes;
@@ -211,6 +214,10 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
   FIFO#(ShReq)    reqQ <- mkFIFO;
   FIFO#(ShResult) resQ <- mkFIFO;
   FIFO#(Bool)     endQ <- mkFIFO;
+  // endMerger's answer, apart from endReduction's (the core's
+  // reduction_ended takes every endQ token: 2026-12-01)
+  FIFO#(Bool)     endMQ <- mkFIFO;
+  Reg#(Bool)      forMerger <- mkReg(False);
 
   Addr shCount  = fromInteger(lay_SH_COUNT);
   Addr shStatus = fromInteger(lay_SH_STATUS);
@@ -242,7 +249,8 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
         answer(?, ?, True);
       end
       else begin
-        endQ.enq(True);
+        if (forMerger) endMQ.enq(True); else endQ.enq(True);
+        forMerger <= False;
         st <= ShIdle;
       end
     endaction
@@ -304,6 +312,18 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
             mem.read(gbox.shoen + shRscHi);
             st <= ShN1;
           end
+        end
+      end
+      tagged EndMerger .f: begin
+        // as end_reduction with no reductions, from shoen f up (pimm.py
+        // merger_close_input: ended(fp, 0), PDSS terminate_merger)
+        if (f == 0) endMQ.enq(True);
+        else begin
+          forMerger <= True;
+          sh <= f;
+          red <= 0;
+          mem.read(f + shRed);
+          st <= ShE0;
         end
       end
       tagged Stats .h: begin
@@ -1128,7 +1148,9 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
     return resQ.first;
   endmethod
   method Action endReduction(Bit#(32) n) = reqQ.enq(tagged EndReduction n);
+  method Action endMerger(Addr f) = reqQ.enq(tagged EndMerger f);
   method Action ended = endQ.deq;
+  method Action endedMerger = endMQ.deq;
   method Action statistics(Cell handle) = reqQ.enq(tagged Stats handle);
   method Action addResource(Cell handle, Bit#(32) hi, Bit#(32) lo) =
     reqQ.enq(tagged AddRes { h: handle, hi: hi, lo: lo });

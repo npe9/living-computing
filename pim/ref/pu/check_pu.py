@@ -57,6 +57,7 @@ import pimm  # noqa: E402
 
 KLB, GMI = 0x23, 0x22
 POINTER_TAGS = set([0x04, 0x05, 0x06, 0x07] + list(range(0x12, 0x20)))
+POINTER_TAGS.add(0x28)  # MGHOK, a merger input cell -> its record (2026-12-01: pimm.py's merger the firmware's)
 # firmware-side regions (OURS): the goal record being built, the free lists
 REC = 0xf1000000
 FREE1 = 0xf2000000      # one-cell list, R19

@@ -1,12 +1,76 @@
 #!/usr/bin/env python3
 """Lockstep: the order a merger passes messages on, two and three
-senders bound in one step (the merger's list, 2026-11-24).
+senders bound in one step (the merger's list, 2026-11-24; the firmware's
+merger since 2026-12-01).
 
     python3 ref/pimm/lockstep_merge.py --script FILE     write the script
     sim_pimm_driver | python3 ref/pimm/lockstep_merge.py compare
     python3 ref/pimm/lockstep_merge.py --reference       the reference alone
 
-The rule under test (docs/pimm_semantics.md, merge).  VPIM
+Since the merger replacement (2026-12-01, owner decision "Replace";
+docs/pimm_semantics.md merge, ref/pu/readme/u3e.md "The merger
+replacement"): the merger is the held firmware's, on both models.  The
+input is a cell {MGHOK, R} and acts INSIDE the unification that binds
+it (pimm.py merger_bind; the core's data box answers UMerge and the
+merger box bsv/PimmNBox.bsv acts, its wakes, goals and ends done by
+the exec stage, or by the core's outside_merge rules for a bench
+unify).  So a list bound to an input is passed on at once and the
+order is the unifications' order with no merger's list; the parts
+below still check that order (the answers), and every part's trace is
+identical on both models (1915 lines; 2438 under the rule before).
+What moved: no goal of merge_in, so no suspension on an input and no
+splice; a vector bound to an input makes one ready goal of
+$merger_unify per element from the last (the firmware's 3da3 loop),
+and in `chained` M1's list on M2's input makes such a goal (the
+firmware's 'output another merger's input' arm).  The injections
+listed further down (2026-11-24, -25) were into rules that are gone
+(the merger's list in PimmGBox, mergeVecL); kept as history.
+Observed fault injections into the merger box, 2026-12-01
+(bsv/PimmNBox.bsv, each run alone with bsv/run_pimm_lockstep.sh merge,
+restored by reversing the exact edit and checked by sha1): 3 of 3 caught
+  close: the count written back       two senders: the tails closed,
+    unchanged (not count - 1)         line 2: M 32788 3c00000002 for
+                                      3c00000001
+  vector: the count not raised by     two senders: the pool, its input a
+    n - 1                             vector, line 130: M 32788
+                                      3c00000001 for 3c00000002
+  a list MRB on reused, not copied    seven senders: the input bound to
+    (the copy only for an in-cell     the vector, line 110: M 33268
+    variable)                         0800000000 for M 33209 0200000000
+and, the same day, with the `vector tail` part in (18 parts, 2017 lines):
+  the reuse arm's cdr := [] (not the  chained: the inputs bound, line 35:
+    new variable)                     M 33100 0200000000 for 06e000815a
+  strmx: the old cell given the value two senders: the tails closed, line
+    unmarked                          0: M 32829 0200000000 for 0300000000
+  a list to another merger's input:   chained: the inputs bound, line 9:
+    no goal (written as to a var)     M 33102 0800000000 for A 1 04e000814b
+  a bound tail other than a list or   vector tail: the input bound, line
+    [] loud (the rule before t2)      14: Q for M 33301 3c00000002
+NOT caught: the merger's end not sent to the shell box (unw's NEnd
+skipped): PASS, since every merger here ends with the root as its
+foster parent (0), where the end does nothing; no lockstep test ends a
+merger in a shoen (pimm.py's side: m4_shoen).  7 of 8 caught.
+With the `marked vector` part (2026-12-02; 20 parts, 2104 lines; the
+clean build re-made after the box injection, since the injection
+runner restores the source but not the simulator):
+  NV6: the element cell of a marked   marked vector: the input bound,
+    vector not marked (noAction)      line 20: M 33364 28e0008242 for
+                                      M 33354 05e0008248
+  pimm.py merger_vector: the same     marked vector: the input bound,
+    (pass), on the clean build        line 20: M 33354 05e0008248 for
+                                      M 33364 28e0008242 (Bluespec's)
+The `marked vector` part: a merger input bound to a VECT2x whose first
+element cell holds an UNMARKED list pointer [5] (a constant cell; a
+slot's pointer would be bound marked), the second []: the merger marks
+the element cell in place before its goal (ref/pu/u3e_merger 'vect2x');
+O = [5], closed.
+The `vector tail` part (2026-12-01): a merger input bound to [1 | {I1,
+I2}], the tail a vector of two unbound inputs (ref/pu/u3e_merger.py
+'tail_vect2', met by PIMOS after the link): the tail goes back to the
+dispatch and takes the vector arm (count 1 - 1 + 2); I1 = [2], I2 = []:
+O = [1, 2], closed.
+
+The rule under test before 2026-12-01 (docs/pimm_semantics.md, merge).  VPIM
 (f_reduce_merger_unify.psl.c: the MGHOK cell), KLIC (runtime/gmerge.c)
 and PDSS (emulator/unify.c, active_unify_stream_list) all pass a list
 bound to a merger input on to the output AT THE UNIFICATION, so the
@@ -100,10 +164,13 @@ one, with a WARNING).  The merger here is OURS, code in heap cells:
 merge 1, 2; get_value 0, 2; proceed (p(A, O): A the input of a merger
 whose output is O).  A is bound to a vector of seven whose elements are
 [1], [2], [3], an unbound input, [], [6], [7]; after a run the fourth
-is bound to [4].  One ready goal per element, the first element's
-first, so the last element's runs first: O = [7, 6, 3, 2, 1, 4], closed
-when the count is back at 0 (worked by hand; the same on the
-reference, both OUTs read at the end).
+is bound to [4].  Since the merger replacement (2026-12-01) one ready
+goal per element made from the LAST element (the firmware's 3da3
+descending loop), each pushed on the ready queue (OURS: the firmware's
+enqueue at 4d1a is not decoded), so the first element's runs first:
+O = [1, 2, 3, 6, 7, 4] ([7, 6, 3, 2, 1, 4] before, the old rule's
+first-element-first goals), closed when the count is back at 0 (worked
+by hand; the same on the reference, both OUTs read at the end).
 Observed fault injections, 2026-11-25 (bsv/PimmStages.bsv rule
 mergeVecL, each run alone with bsv/run_pimm_lockstep.sh merge and
 restored from a copy, compared with cmp):
@@ -122,7 +189,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=15, lines=2438)
+PINNED = dict(parts=20, lines=2104)   # 15 parts, 2438 lines before the merger replacement (2026-12-01); 15, 1915 before the vector tail part; 18, 2017 before the marked vector part
 I = lambda v: (pimm.INT, v & 0xffffffff)       # noqa: E731
 
 # (label, the vector's size, [(element, key, value)] in the order bound,
@@ -239,7 +306,9 @@ def chained(s, label, order):
 # out; lockstep_alt.py `vector 7`).  Its elements: [1], [2], [3], an
 # input left unbound, [], [6], [7]; then the fourth bound to [4].
 LONG = 7
-LONG_WANT = [7, 6, 3, 2, 1, 4]
+LONG_WANT = [1, 2, 3, 6, 7, 4]
+TAIL_WANT = [1, 2]      # [7, 6, 3, 2, 1, 4] before 2026-12-01
+MARKED_WANT = [5]
 
 
 def long_vector(s):
@@ -290,6 +359,72 @@ def long_vector(s):
     s.unify(6, 11)
     s.run()
     s.out(15)
+    # vector tail (2026-12-01): a message whose tail is a vector of two
+    # unbound inputs (ref/pu/u3e_merger.py 'tail_vect2', met by PIMOS
+    # after the link): the tail goes back to the merger's dispatch and
+    # takes the vector arm
+    s.label('vector tail: the merger')
+    for k in range(len(code)):
+        s.newvar(k)
+    m = s.live()
+    a0 = s.live_slot[0][1]
+    for k, c in enumerate(code):
+        s.unifyc(k, c)
+    m = s.live()
+    at = a0 - m.load
+    s.newvar(14)                                  # A, the input
+    s.newvar(15)                                  # O, the output
+    s.arg(1, 14)
+    s.arg(2, 15)
+    s.spawn(at, 2)
+    s.run()
+    s.label('vector tail: the input bound')
+    s.vector(5, 6, [None, None])                  # {I1, I2}, in slots 6, 7
+    s.cons(3, 8, I(1), ('slot', 5))               # [1 | {I1, I2}]
+    s.unify(14, 3)
+    s.run()
+    s.out(15)
+    s.label('vector tail: the elements bound')
+    s.cons(10, 11, I(2), (pimm.ATOM, 0))          # I1 = [2]
+    s.unify(6, 10)
+    s.unifyc(7, (pimm.ATOM, 0))                   # I2 = []
+    s.run()
+    s.out(15)
+    # marked vector (2026-12-02): the input bound to a VECT2x (s.vector's
+    # pointer has its MRB on) whose first element cell holds an UNMARKED
+    # list pointer [5] (PTR with tag LIST), the second []: the merger
+    # marks the element cell in place before its goal (ref/pu/u3e_merger
+    # 'vect2x', pu.py long_em1_free_w at 3da2), the one part where that
+    # write is made (every other element is a variable, an atom or a
+    # pointer already marked)
+    s.label('marked vector: the merger')
+    for k in range(len(code)):
+        s.newvar(k)
+    m = s.live()
+    a0 = s.live_slot[0][1]
+    for k, c in enumerate(code):
+        s.unifyc(k, c)
+    m = s.live()
+    at = a0 - m.load
+    s.newvar(14)                                  # A, the input
+    s.newvar(15)                                  # O, the output
+    s.arg(1, 14)
+    s.arg(2, 15)
+    s.spawn(at, 2)
+    s.run()
+    s.label('marked vector: the input bound')
+    s.newvar(8)                                   # [5]: car in 8, cdr in 9
+    s.newvar(9)
+    s.unifyc(8, I(5))
+    s.unifyc(9, (pimm.ATOM, 0))
+    m = s.live()
+    lst = s.live_slot[8][1]                       # the cons's address
+    # a constant cell is written as it is (a slot's pointer is bound
+    # marked): {LIST, the cons}, MRB off
+    s.vector(5, 6, [(pimm.LIST, lst), (pimm.ATOM, 0)])
+    s.unify(14, 5)
+    s.run()
+    s.out(15)
 
 
 def check(s, m):
@@ -306,14 +441,24 @@ def check(s, m):
         if t != want:
             bad.append((label, t, want))
     # seven senders: the merger makes one ready goal per element, the
-    # first element's first, so the newest, the last element's, runs
-    # first: 7, 6, then [] (the fifth) only ends its input, the fourth
-    # waits on its stream, 3, 2, 1; then 4 when it is bound, and its []
-    # closes the output (the count back to 0).  Read at the end: the
-    # same list both times
+    # last element's first, so the newest, the first element's, runs
+    # first: 1, 2, 3, the fourth's goal binds its unbound element to the
+    # new input, [] (the fifth) only ends its input, 6, 7; then 4 when
+    # it is bound, and its [] closes the output (the count back to 0).
+    # Read at the end: the same list both times
     t = [m.term(m.deref(w)) for w in got.get('seven senders', [])]
     if t != [LONG_WANT, LONG_WANT]:
         bad.append(('seven senders', t, [LONG_WANT, LONG_WANT]))
+    # vector tail: 1 passed on at once; the vector adds two inputs (the
+    # count 1 - 1 + 2), I1's [2] and I2's [] close them: O = [1, 2],
+    # closed (read at the end: the same list both times)
+    t = [m.term(m.deref(w)) for w in got.get('vector tail', [])]
+    if t != [TAIL_WANT, TAIL_WANT]:
+        bad.append(('vector tail', t, [TAIL_WANT, TAIL_WANT]))
+    # marked vector: 5 passed on, both inputs closed: O = [5]
+    t = [m.term(m.deref(w)) for w in got.get('marked vector', [])]
+    if t != [MARKED_WANT]:
+        bad.append(('marked vector', t, [MARKED_WANT]))
     for label, _n, _binds, want in PARTS:
         ws = got.get(label, [])
         t = []

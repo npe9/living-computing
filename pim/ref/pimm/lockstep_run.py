@@ -82,7 +82,12 @@ import lockstep_file as lfile  # noqa: E402
 import lockstep_load as lload  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 
-PINNED = dict(parts=2, lines=1113289, answers=10)
+# Re-pinned for the merger replacement (2026-12-01, owner decision "Replace":
+# pimm.py's merger the firmware's, docs/pimm_semantics.md merge), 1113289 -> 1112290 trace
+# lines, both models identical: no goal of merge_in on each merger input
+# (the input a cell {MGHOK, R} acting inside the unification), so none of
+# its instructions, suspensions or merger's-list links.
+PINNED = dict(parts=2, lines=1112290, answers=10)
 MIN = 0x80000000
 
 

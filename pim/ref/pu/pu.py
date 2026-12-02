@@ -310,6 +310,11 @@ GSET_SHIFT_WORDS.update({0x1ee8, 0x1ef7})
 # 'mg_shl_off': STOP 339 at 3c46).  The shift amount (16 against any other
 # with XR = 0) is NOT discriminated by the pinned run.
 GSET_SHIFT_WORDS.add(0x3c46)
+# The merger-replacement step (2026-12-01): 3c4c, the same 'xr shift_left
+# 10' on the DR read at 3e40 (a REFx to the input cell: 3e35-3e40 make a
+# new input cell, then join the direct arm here).  Run by the probes
+# 'strmx*' (ref/pu/u3e_merger.py); amount NOT discriminated (istr 0).
+GSET_SHIFT_WORDS.add(0x3c4c)
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
 # the sequence controller's and the other stages' registers are accessed"
@@ -326,6 +331,14 @@ GSET_SHIFT_WORDS.add(0x3c46)
 # discriminated by the pinned run alone; the injections 'istr_unset' (STOP
 # 339 at 3c45) and 'istr_bit15' (STOP 339 at 3c57) show 3c45 reads istr.
 DR_WORDS = {0x3c45}
+# The merger-replacement step (2026-12-01): 3e40 takes DR from 3e3f, the
+# same istr read (SC1F e, EM1 22) as 3c44 but with WRBF set; read_dr
+# admits WRBF there only (DR_WRB_WORDS).  INFERENCE: the census above
+# already counts 3e3f / 3e40 with 3c44 / 3c45; whether WRBF bears on an
+# SC1F e read is NOT decided.  Run by the probes 'strmx*' (a REFx to the
+# input cell), which 3e40 -> 3c4c joins to the direct arm.
+DR_WORDS.add(0x3e40)
+DR_WRB_WORDS = {0x3e40}
 # rassy's special_registers/3 names by EM1 (binary_reverse_engineering.md
 # section 3, HELD-SOURCE): those a DR read may name
 SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10: 'jr',
@@ -335,8 +348,10 @@ SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10:
                    0x20: 'bpr', 0x21: 'imskr', 0x22: 'istr'}
 # U3e twelfth step: 3cff's 'cond alf_zero' (CNDF 7 EM1 0), tested by 3d00's
 # JMPF d (call 3de7 if NOT cond).  3de7-3dee read the merger record's word
-# 2 (the foster parent, {FPREC, p}), then p's word 16 and test its fields
-# (/16 = 0, /8 = 5) and may end: the foster parent's status, PDSS's
+# 2 (the foster parent, {FPREC, p}), then p's word 1 (3de9 MAR1 := p + 1,
+# read by the merger probes: u3e_merger.py) and test its fields (3deb the
+# low 16 bits = 0: return; 3ded the low 8 bits - 5, read, not run) and may
+# end: the foster parent's status, PDSS's
 # IsParentAborted(PrecOf(merger->parent)) at the head of every
 # active_unify_stream_* (unify.c 531, 611; HELD-SOURCE, lineage).  The
 # sibling arms decide the same call on p = cfpp: 3c4e (the LISTx arm)
@@ -352,7 +367,8 @@ SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10:
 # alf_zero = p is cfpp), else the set_alf latch (3c5f's, the slit-check
 # arm).  Whether the hardware's ALF follows every ALU operation (and what
 # MCF set_alf then adds) is NOT decided; word-scoped.  Injection
-# 'alf_prev_off' (STOP 339 at 3d00, no usable condition).  The call's other
+# 'alf_prev_off' (STOP 339 at 3d00, no usable condition; since 2026-12-01 in
+# u3e_merger.py, the reuse-arm probes STOP 3d00).  The call's other
 # side (p not cfpp: 3de7, the parent's status) is NOT run.
 ALF_PREV_WORDS = {0x3cff}
 # U3e twelfth step: ADF 3 writes MDR1 and MAR1 both.  HELD-SOURCE: rassy's
@@ -363,6 +379,13 @@ ALF_PREV_WORDS = {0x3cff}
 # a fresh variable (PDSS active_unify_stream_list's AllocUndef(tailvar),
 # unify.c 685).  Injection 'adf3_off' (STOP 339 at 3d02).
 ADF3_WORDS = {0x3d02, 0x3d64}
+# The merger's other arms (ref/pu/u3e_merger.py, the probes of the
+# merger-replacement step, 2026-12-01): the same pair at 3c7f (the []
+# arm: MDR1, MAR1 := the output, then dereferenced and closed), 3d92
+# (the copying arm: the new cons off R1a), 3e3e (a REFx to the input
+# cell: the new input cell off R19) and 3d5c (after a woken output).
+# Word-scoped as above; each run by a probe.
+ADF3_WORDS.update({0x3c7f, 0x3d92, 0x3e3e, 0x3d5c})
 # U3e twelfth step: 3d8a, a JMPF 3 case_branch whose own CNDF 7 is a
 # case_tag_setup (rassy: case_tag_setup(mdr1, 2), the word's 'wait_mdr1'
 # on the cell 3d83 reads).  INFERENCE (CASE_OLD_TDAR): the branch takes
@@ -444,6 +467,19 @@ CND1_MODE = {}          # upc -> 'borrow': a one-word injection (u3e_ipl 'nv_cnd
 # tag kept is NOT discriminated (only the value goes to wcs2).  Injection
 # 'ttv_off' (u3e_ipl.py: STOP 56 at 0f32).
 TAG_TO_VALUE_WORDS = {0x0f32}
+# The merger-replacement step (2026-12-01, ref/pu/u3e_merger.py 'vect2'):
+# 0b6c, in the vector-size routine 0b67-0b6e the merger's vector arm calls
+# (3c08), tag_to_value of XR (the vector pointer, MAR1): then 0b6d
+# shift_right_arithmetic (SRA_WORDS) and 0b6e 'and 7' give n for VECTn
+# (tag 10h + 2n): INFERENCE, the same reading as 0f32; the size 2 the
+# probe's vector has is what the arm then counts (count + n - 1).
+TAG_TO_VALUE_WORDS.add(0x0b6c)
+# ALU shift_right_arithmetic (rassy's name, HELD-SOURCE, special_operation
+# 15) at SRA_WORDS: a >> (32 - (b & 63)), sign-extended, as
+# shift_right_32m's amount (RULES['alu_gset']).  INFERENCE: at 0b6d
+# (EM1 1f: a shift by 1) it makes tag >> 1, so that 0b6e's 'and 7' is n;
+# shown only on the probe's VECT2 (n = 2), NOT discriminated otherwise.
+SRA_WORDS = {0x0b6d}
 SPECIAL_DST_WORDS = {0x0f21, 0x0f2a, 0x0f2e, 0x0f31, 0x0f32, 0x0f33}
 SPECIAL_REGS = {0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
                 0x1c: 'gevc_low', 0x1d: 'gevc_high', 0x1e: 'mcr', 0x1f: 'msr'}
@@ -857,6 +893,9 @@ RULES = {
     # INFERENCE, word-scoped; see the notes at DR_WORDS / ALF_PREV_WORDS).
     # Injections 'istr_unset', 'istr_bit15', 'alf_prev_off' (u3e_ipl.py).
     'dr_sreg': True,
+    # shift_right_arithmetic at SRA_WORDS (the merger-replacement step);
+    # False (injection 'sra_off', u3e_merger.py): it stops there again
+    'alu_sra': True,
     'adf3_pair': True,
     'case_old_tdar': True,
     'alf_prev': True,
@@ -1230,6 +1269,8 @@ RULES = {
     # 99 (RULES['wsel_d_em1']'s count) by those with such a jump.
     # Injection 'long_em1_busy': STOP at 4d1b (select d not decided).
     'long_em1_free': True,
+    # the same for the WRBF-clear select d at LONG_EM1_FREE_W_WORDS (below)
+    'long_em1_free_w': True,
     # U3 third step: ADF 2 ('w2' in mekbn's RTL) is YR.  INFERRED.  Decided
     # on the wake path (enqueue by priority, 4d1a-4d1e): 4d1a / 4d1b call
     # 4d38 / 4d3a for the GSET entry of the woken goal's priority (its
@@ -1891,6 +1932,22 @@ def em1_other_field(x):
     return em_jump_busy(x)
 
 
+def em1_other_field_no_jump(x):
+    """em1_other_field without the sequencing (RULES['long_em1_free_w'])."""
+    return (field(x, 'TGIF') in (1, 2) or field(x, 'CNDF') == 7 or bit(x, 18)
+            or field(x, 'SC2F') in (mekbn.SC2_EM1, mekbn.SC2_WIDE))
+
+
+# The merger replacement (2026-12-01, probe u3e_merger 'listx_tail_vect2'):
+# the long_em1_free reading (a page-relative JMPF's target is printed by
+# rassy with long/4 from EM2 / EM3, HELD-SOURCE) taken for the WRBF-clear
+# select d too (W(EM1), RULES['wsel_d_w_em1'], INFERENCE), word-scoped:
+# 3da2 (DSTF d, EM1 1a, JMPF 6 to 3da9), the vector arm reached with the
+# vector MRB on.  Injection 'long_em1_free_w_off' (u3e_merger.py).  The
+# destination W(1a) is not discriminated before the enqueue stop 4d25
+# (no probe reads it there): only that the select is decided.
+LONG_EM1_FREE_W_WORDS = {0x3da2}
+
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
 LONG_JMPF = (3, 6, 7, 0xb, 0xe, 0xf)
@@ -1981,7 +2038,10 @@ class PU:
             return ('W', sel)
         if sel == 0xd and RULES['wsel_d_w_em1']:
             # RULES['wsel_d_w_em1']: the work register W(EM1)
-            if not 0x10 <= field(x, 'EM1') <= 0x1f or em1_other_field(x):
+            if not 0x10 <= field(x, 'EM1') <= 0x1f or (
+                    em1_other_field(x) and not (
+                        RULES['long_em1_free_w'] and self._upc in LONG_EM1_FREE_W_WORDS
+                        and field(x, 'JMPF') in LONG_JMPF and not em1_other_field_no_jump(x))):
                 raise Unmodelled(self._upc, 'select d (WRBF clear) with EM1 %02x: not decided'
                                  ' (EM1 under 10 or over 1f, or used by another field)'
                                  % field(x, 'EM1'))
@@ -2026,7 +2086,8 @@ class PU:
         if not self.trace:
             raise Unmodelled(upc, 'DR read with no previous word')
         y = self.trace[-1][1]
-        if field(y, 'SC1F') != 0xe or bit(y, mekbn.WRB_BIT) or field(y, 'SD1F'):
+        if field(y, 'SC1F') != 0xe or (bit(y, mekbn.WRB_BIT) and upc not in DR_WRB_WORDS) \
+                or field(y, 'SD1F'):
             raise Unmodelled(upc, 'DR read not after a special-register read')
         name = SREG_READ_NAMES.get(field(y, 'EM1'))
         if name is None:
@@ -2198,6 +2259,10 @@ class PU:
                 v = ror32(a[1], 32 - (b[1] & 31))       # RULES['alu_rotate']: rotate left
             elif op == 'shift_left' and RULES['alu_gset'] and upc in GSET_SHIFT_WORDS:
                 v = (a[1] << (b[1] & 31)) if b[1] & 63 < 32 else 0
+            elif op == 'shift_right_arithmetic' and RULES['alu_sra'] and upc in SRA_WORDS:
+                n = 32 - (b[1] & 63)
+                sa = a[1] - (1 << 32) if a[1] & 0x80000000 else a[1]
+                v = (sa >> n) & M32 if 0 <= n < 32 else 0
             else:
                 raise Unmodelled(upc, 'ALU operation %s' % op)
         self.alu_seen = (a, b, v)
