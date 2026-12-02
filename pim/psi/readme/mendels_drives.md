@@ -1594,11 +1594,12 @@ word `invisible` (the compiled tableau in mendel.exe does); INFERENCE:
 `domain([2])` names neither method t1 nor t2.
 
 (2) PIMOS (live): it closes main_reduce's device and sends `tableau_exit`
-to the main ESP device (test_mendels STRINGS_IO_OK); the tsl phase runs
-tsl_input go/3 with tableau_exit (tsl_input.esp:137-140): tsl_interf.esp
-tableau_graph/2 saves the graph (TEMP>$current.med, `[],[],[],[].`,
-OBSERVED), reads tab_to_main.std, and data_chk/2 gives [] (list_chk2/1
-refuses a lone start_node).  show_menu/3's first clause (:113-118)
+to the main ESP device (main.kl1 call_KL1/2 :104-108; test_mendels
+STRINGS_IO_OK); the tsl phase runs tsl_input go/3's second clause with
+tableau_exit (tsl_input.esp:137-140): tsl_interf.esp tableau_graph/2
+(TEMP>$current.med, `[],[],[],[].`, is written there, OBSERVED; by its
+save_graph/5, INFERENCE), reads tab_to_main.std, and data_chk/2 gives [] (list_chk2/1
+refuses a lone start_node).  show_menu/3's first clause (:114-119)
 writes `WAR: TSL graph data not exist` (system_io.esp:288) in the system
 window, sets the next phase to tsl and opens no menu; tsl_input waits for
 a pick in the TSL windows (OK_STOP `waits: mendel##mendel_window <

@@ -589,8 +589,8 @@ STRINGS_IO_DOIT = [
     ('>', 143, 0, 'nothing'),
 ]
 # the ok step (2026-12-02, test_mendels_drive.OK): `ok.` typed at `ok?`;
-# PIMOS sent `tableau_exit` to the main ESP device (tableau.kl1, after
-# call_esp_reduce2/2), closed main_reduce's device, and main_reduce
+# PIMOS sent `tableau_exit` to the main ESP device (main.kl1 call_KL1/2
+# :104-108, after tableau_main:go/1 ends), closed main_reduce's device, and main_reduce
 # answered `ok` (main_reduce.es io/4, OBSERVED live); no file I/O
 STRINGS_IO_OK = [
     ('>', 50, 0, 'tableau_exit'),

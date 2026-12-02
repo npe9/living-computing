@@ -114,7 +114,7 @@ MENDELS_NEXT = [
      ' doit and `ok.` typed at reduce.esp\'s `ok?` (OURS, the owner\'s decision 2026-12-02), main_reduce'
      ' writes TEMP>tab_to_main.std with no edge (the tableau\'s four edges are all invisible methods, m(..),'
      ' which reduce.esp takes as epsilon moves, :185; the DFA keeps only g(..) transitions, :156 :227), PIMOS'
-     ' sends tableau_exit, and tsl_interf.esp show_menu/3 (:113-118) writes `WAR: TSL graph data not exist`'
+     ' sends tableau_exit, and tsl_interf.esp show_menu/3 (:114-119) writes `WAR: TSL graph data not exist`'
      ' (system_io.esp:288) and goes back to the tsl phase: tsl_input waits for a pick in the TSL windows.  So'
      ' [6]\'s exit (the display menu: graph, mdl, exit) and [7] "適当に★" are not reached.  Open: which TSL'
      ' input gives an automaton with edges (the held code\'s only examples: domain([1]), domain([2]) and the'

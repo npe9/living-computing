@@ -189,7 +189,7 @@ is a stop the drives found, kept so that a change that moves it shows
     the DFA keeps only `g(..)` transitions (:156, :227)), answers PIMOS
     `ok`, and PIMOS sends `tableau_exit`: tsl_interf.esp tableau_graph/2
     reads tab_to_main.std, data_chk/2 gives [] (list_chk2/1 refuses a
-    lone start_node), and show_menu/3's first clause (:113-118) writes
+    lone start_node), and show_menu/3's first clause (:114-119) writes
     `WAR: TSL graph data not exist` (system_io.esp:288) and goes back to
     the tsl phase: no display menu (manual.j:265 [6] "メニューが現れる"),
     so [6]'s exit has nothing to click; tsl_input waits for a pick in
