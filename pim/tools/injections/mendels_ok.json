@@ -1,0 +1,48 @@
+{
+ "about": "psi/readme/mendels_drives.md \"The ok step (2026-12-02)\": the OK drive (manual.j:265 [6], test_mendels_drive.OK): `ok.` typed at reduce.esp's `ok?`; main_reduce's empty automaton, PIMOS's tableau_exit, `WAR: TSL graph data not exist`, back to the tsl phase; the tape re-recorded with it (251 exchanges); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_ok,test_doit,test_register_yes",
+  "psi/test_mendels.py::test_tape,test_replay"
+ ],
+ "injections": [
+  {
+   "name": "ok_without_full_stop",
+   "file": "psi/test_mendels_drive.py",
+   "old": "OK = DOIT + [('type', 'ok.')]\n",
+   "new": "OK = DOIT + [('type', 'ok')]\n",
+   "expect": [
+    "test_ok"
+   ]
+  },
+  {
+   "name": "full_stop_jis_not_ending",
+   "file": "psi/standin/as_standard_io_window.esp",
+   "old": "ends_term([8485 | _]) :- !;\n",
+   "new": "ends_term([84850 | _]) :- !;\n",
+   "expect": [
+    "test_ok"
+   ]
+  },
+  {
+   "name": "tape_without_ok",
+   "file": "psi/mendels_tapes/doc.json",
+   "old": "  ],\n  [\n   \"type\",\n   \"ok.\"\n  ]\n ],\n",
+   "new": "  ]\n ],\n",
+   "expect": [
+    "test_ok",
+    "test_tape"
+   ]
+  },
+  {
+   "name": "tableau_exit_renamed",
+   "file": "psi/mendels_tapes/doc.json",
+   "old": "0000001800000000237423612362236c23652361237521322365237823692374\"",
+   "new": "0000001800000000237423612362236c23652361237521322365237823692373\"",
+   "expect": [
+    "test_ok",
+    "test_register_yes",
+    "test_tape"
+   ]
+  }
+ ]
+}

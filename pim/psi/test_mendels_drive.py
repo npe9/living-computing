@@ -177,7 +177,24 @@ is a stop the drives found, kept so that a change that moves it shows
     names nothing typed there ([6] names the menu after the tableau), so
     the drive stops (the owner's decision).  DOIT_STEPS pins each new
     action's stop and frame.  The tape's `actions` since the doit step.
-    Injections: tools/injections/mendels_doit.json.
+    Injections: tools/injections/mendels_doit.json.  The tape kept DOIT
+    as its `actions` until the ok step.
+  - OK (2026-12-02, the ok step; the owner's decision 2026-12-02: type
+    `ok.` at `ok?`, OURS input; reduce.esp :go/5 discards it): from
+    DOIT_STOP, `ok.` and RETURN.  main_reduce writes TEMP>tab_to_main.std
+    (OK_WRITTEN: `omega_automaton`, `methods([])`, `start_node(1)`,
+    `omega_nodes([])`, no edge: the tableau's four edges are all
+    invisible methods, `m(..)` in main_reduce.es trans_edge_form2/3,
+    which reduce.esp takes as epsilon moves (setof_eps_act/3 :185) and
+    the DFA keeps only `g(..)` transitions (:156, :227)), answers PIMOS
+    `ok`, and PIMOS sends `tableau_exit`: tsl_interf.esp tableau_graph/2
+    reads tab_to_main.std, data_chk/2 gives [] (list_chk2/1 refuses a
+    lone start_node), and show_menu/3's first clause (:114-119) writes
+    `WAR: TSL graph data not exist` (system_io.esp:288) and goes back to
+    the tsl phase: no display menu (manual.j:265 [6] "メニューが現れる"),
+    so [6]'s exit has nothing to click; tsl_input waits for a pick in
+    the TSL windows (OK_STOP).  The tape's `actions` since the ok step.
+    Injections: tools/injections/mendels_ok.json.
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -467,7 +484,7 @@ TSL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_tsl.png
 # end, :483); [5] the TSL title's doit.  PIMOS runs the tableau and the
 # ESP device main_reduce asks `ok?` in the MENDEL Program Adjustment
 # window (reduce.esp :go/5), which the manual does not name (DOIT_STOP).
-# The tape's drive since the doit step
+# The tape's drive from the doit step to the ok step
 DOIT = TSL + [('type', 'domain([2])'), ('type', ''), ('tsltitle', 'doit')]
 DOIT_STOP = 'waits: no process is ready: <simpos##process> is suspended'
 # the process that waits last: main_reduce's io/4, in reduce's go/5, in
@@ -492,6 +509,18 @@ DOIT_STEPS = [
 DOIT_WRITTEN = {'main_to_tab.tsl.1': 'ptl.<000a>atomic_propositions([2]).<000a>formulas([]).<000a>'}
 DOIT_TABLEAU = ('>sys>user>MENDELuser>TEMP>tableau.std.1', 626,
                 "e(0,1,l([],[],[0,1],omg([])),unsat).<000a>e(1,2,l(['t1(example1,1)'],invisible,")
+# the ok step (2026-12-02), manual.j:265 [6], from DOIT_STOP: `ok.` typed
+# at `ok?` (OURS, the owner's decision); main_reduce writes an automaton
+# with no edge and answers `ok`, PIMOS sends `tableau_exit`, and
+# tableau_graph/2 finds no graph: `WAR: TSL graph data not exist`, back to
+# the tsl phase, no display menu (OK_STOP; the live run's end frame the
+# same)
+OK = DOIT + [('type', 'ok.')]
+OK_STOP = 'waits: mendel##mendel_window < mendel##tsl_input'
+OK_FRAME = ('142b537ca904224d89c36222b97223927c94369324dad1cc9657e8b1c0db6cd9', 156803)
+OK_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
+OK_WRITTEN = ('tab_to_main.std.1',
+              'omega_automaton. <000a>methods([]). <000a>start_node(1). <000a>omega_nodes([]). <000a>')
 
 # each click's stop (signature, frame), OBSERVED: the `Change phase ?`
 # menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
@@ -797,10 +826,11 @@ class Drives(unittest.TestCase):
             self.assertEqual(windev.png_bytes(fr), f.read())
         # the ESP device's answers (packets the PSI sent, the tape's) and
         # PIMOS's next io to it: compile1 out, compiled1 in (and, on the
-        # tape since the doit step, the DOIT drive's `tableau` out)
+        # tape since the doit step, the DOIT drive's `tableau` out; since
+        # the ok step, the OK drive's `tableau_exit` in)
         self.assertEqual(psi.unanswered, [])
         self.assertEqual(esp_device_io(D.TAPE), [('<', REGISTER_ANSWER), ('>', COMPILE_ANSWER),
-                                                 ('<', 'tableau')])
+                                                 ('<', 'tableau'), ('>', 'tableau_exit')])
         # the files written, against the held ones (the archive's)
         import ifs_sweep
         held = {n: ifs_sweep.archive(mendels.ARCHIVE)['mendels/example1.' + n].decode('latin-1')
@@ -940,13 +970,35 @@ class Drives(unittest.TestCase):
         name, size, head = DOIT_TABLEAU
         b, t = pimos_files(psi.m)[name]
         self.assertEqual((len(b), t[:len(head)]), (size, head))
+        # the tape's drive starts with this one (the ok step's)
+        with open(D.TAPE) as f:
+            tape = json.load(f)
+        self.assertEqual([tuple(a) for a in tape['actions']][:len(DOIT)], DOIT)
+
+    def test_ok(self):
+        # manual.j:265 [6]: `ok.` at `ok?`; main_reduce's automaton has no
+        # edge, PIMOS sends tableau_exit and tableau_graph/2 warns `WAR:
+        # TSL graph data not exist`: no display menu, back to the tsl phase
+        sig, given, psi = D.run(OK)
+        self.assertEqual((sig, given), (OK_STOP, len(OK)))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), OK_FRAME)
+        with open(OK_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        self.assertEqual(psi.unanswered, [])
+        got = {n.split('>')[-1]: t for n, _sz, t in written(psi.m)}
+        # DOIT's ten, tab_to_main.std (main_reduce.es write_file/3) and
+        # TEMP>$current.med (`[],[],[],[].`, OBSERVED; written in
+        # tableau_graph/2's save_graph/5, tsl_interf.esp:229-235, INFERENCE)
+        self.assertEqual(len(got), 12)
+        self.assertEqual(got[OK_WRITTEN[0]], OK_WRITTEN[1])
         # the tape keeps this drive, and its end frame is this one (the
         # live run's, recorded from PROMPT.pkl)
         with open(D.TAPE) as f:
             tape = json.load(f)
-        self.assertEqual([tuple(a) for a in tape['actions']], DOIT)
+        self.assertEqual([tuple(a) for a in tape['actions']], OK)
         self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
-                         DOIT_FRAME)
+                         OK_FRAME)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):

@@ -117,6 +117,10 @@
   [
    "tsltitle",
    "doit"
+  ],
+  [
+   "type",
+   "ok."
   ]
  ],
  "exchanges": [
@@ -2452,6 +2456,22 @@
   {
    "from_psi": [],
    "to_psi": []
+  },
+  {
+   "from_psi": [
+    "0000008f00000000000000010000000100000004236f236b"
+   ],
+   "to_psi": [
+    "00000032000000000000026c00000002ffffffff0000001800000000237423612362236c23652361237521322365237823692374",
+    "0000008f000000000000004600000000",
+    "0000008f000000000000003c00000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "0000008f000000000000000100000000"
+   ],
+   "to_psi": []
   }
  ],
  "result": {
@@ -2462,27 +2482,23 @@
    "simpos##process:suspend/2 + dispatcher @4",
    "simpos##stream @78",
    "simpos##stream @54",
-   "simpos##as_standard_io_window @6e",
-   "simpos##as_standard_io_window @46",
-   "mendel##reduce @56",
-   "mendel##main_reduce @31",
-   "mendel##main_reduce:io/4 @4",
-   "pimfep##as_pimos_string_io_device @7f",
-   "pimfep##as_pimos_string_io_device @52",
-   "pimfep##as_pimos_device @145",
-   "pimfep##as_pimos_device @228"
+   "pimfep##fep_scsi_output @1a9",
+   "pimfep##fep_scsi_output:goal/1 @4",
+   "simpos##as_program @73",
+   "simpos##as_program @69",
+   "<simpos##process> ends @0"
   ],
   "window": "Shell>>  The value of task: package is mendel . \nShell>>  The value of task: directory is \">sys>user>MENDEL>KL1\" . \nShell>>  The value of task: home is \">sys>user>MENDEL>KL1\" . \nShell>> Load File : >sys>user>MENDEL>mendel.exe.1\n\"mendel:: graph\" Loaded\n\"mendel:: net\" Loaded\n\"mendel:: execute_main\" Loaded\n\"mendel:: tableau_main\" Loaded\n\"mendel:: esp_utility\" Loaded\n\"mendel:: mendel_package\" Loaded\n\"mendel:: mdl_compiler\" Loaded\n\"mendel:: decomp\" Loaded\n\"mendel:: mendel\" Loaded\n\"mendel:: fmnet\" Loaded\n\"mendel:: common\" Loaded\n\"mendel:: mlib\" Loaded\n\"mendel:: interface\" Loaded\n\"mendel:: scc\" Loaded\n\"mendel:: prim\" Loaded\n\"mendel:: fmparts\" Loaded\nLoad Succeeded\nShell>> \"mendel:: graph\" Updated\n\"mendel:: net\" Updated\n\"mendel:: execute_main\" Updated\n\"mendel:: tableau_main\" Updated\n\"mendel:: esp_utility\" Updated\n\"mendel:: mendel_package\" Updated\n\"mendel:: mdl_compiler\" Updated\n\"mendel:: decomp\" Updated\n\"mendel:: mendel\" Updated\n\"mendel:: scc\" Updated\n\"mendel:: prim\" Updated\nRelink Succeeded\nShell>> ",
-  "instructions": 10284955,
-  "exchanges": 249,
+  "instructions": 10306138,
+  "exchanges": 251,
   "title_at": 103,
   "picks_at": [
    104,
    105
   ],
   "screen": {
-   "sha256": "a1faba98e756f0087e3cc6f9edd0378b549b90e352bf92a3f3c1581f12b91e83",
-   "dots": 153688
+   "sha256": "142b537ca904224d89c36222b97223927c94369324dad1cc9657e8b1c0db6cd9",
+   "dots": 156803
   }
  }
 }
