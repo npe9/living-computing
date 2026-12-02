@@ -114,7 +114,7 @@ TOKEN = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
- | (?P<num>-?\d+)
+ | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
  | (?P<end>\.(?=\s|$))
@@ -132,6 +132,26 @@ TOKEN = re.compile(r'''
  | (?P<sym>[-+*/\\^<>=~?@&$]+)
 ''', re.X)
 
+def number(v):
+    """An integer token: `N`, `-N`, or with a radix `R'Digits` (P5b step 4,
+    2026-12-02).  PRINTED: the ESP manual's notation table,
+    ESPtex.tar.Z program-e.tex:250-251, "Described with radix ' numeric
+    value. 2'1001 -> Binary 1001, 16'FF10 -> Hexadecimal FF10"; the held
+    psdpim SYSTEM.DIR/PIMM.PARAM writes `16'15C00` (`(10 : 16'0200)`),
+    which pimmcsp##pseudo_csp_parameters reads with gett/2.  Digits by
+    Python's int(): 0-9, A-Z, a-z (the manual's Base#"string" row,
+    program-e.tex:7113, gives the same set for bases 2-36).  A digit not
+    in the radix raises ValueError, a syntax error as any other."""
+    if "'" not in v:
+        return int(v)
+    r, d = v.split("'", 1)
+    sign = -1 if r.startswith('-') else 1
+    base = int(r.lstrip('-'))
+    if not 2 <= base <= 36:
+        raise ValueError('reader: radix %d in %r' % (base, v))
+    return sign * int(d, base)
+
+
 INFIX = {':-': (1200, 'xfx'), ',': (1000, 'xfy'), ':=': (700, 'xfx'),
          # MENDELS (2026-11-27): `Package::Module`, in the terms PIMOS's KL1
          # half writes for the ESP half (main.kl1's loaded_library(normal(
@@ -142,6 +162,17 @@ INFIX = {':-': (1200, 'xfx'), ',': (1000, 'xfy'), ':=': (700, 'xfx'),
          # (the adapter gives the ESP half loaded_library(normal), the
          # PIMOS V3.0 manual's answer).  Its priority OURS
          '::': (200, 'xfx')}
+
+
+# P5b step 4 (2026-12-02): the infix `:`, read where a `:` token follows an
+# operand (before, that was a syntax error, so no text read before reads
+# differently; a `:` at the start of a term is still the method-call
+# prefix).  PRINTED: the ESP manual's system operators,
+# ESPtex.tar.Z program-e.tex:7848, `:` fy, xfx, 100.  The held
+# psdpim SYSTEM.DIR/PIMM.PARAM writes `(mpqtb, (10 : 16'180))`; the CSP's
+# own loader builds such pairs as {':', Tag, Value} (csp_micro_loader
+# load_kl1/5 @20d-20f, `get r76, :`).
+INFIX_PRE = {':': (100, 'xfx')}
 
 
 def tokens(text):
@@ -176,9 +207,12 @@ class Reader:
         left, lp = self.primary(), 0
         while True:
             k, v = self.peek()
-            if k not in ('op', 'punct') or v not in INFIX:
+            if k == 'pre' and v in INFIX_PRE:
+                p, typ = INFIX_PRE[v]
+            elif k not in ('op', 'punct') or v not in INFIX:
                 return left
-            p, typ = INFIX[v]
+            else:
+                p, typ = INFIX[v]
             if p > maxp or lp >= p:
                 return left
             self.take()
@@ -197,7 +231,7 @@ class Reader:
         K = self.K
         k, v = self.take()
         if k == 'num':
-            return int(v)
+            return number(v)
         if k == 'str':
             s = K.Str('')
             s.text = v[1:-1].replace('""', '"')
@@ -257,7 +291,7 @@ TOKEN_OPS = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
- | (?P<num>-?\d+)
+ | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
  | (?P<end>\.(?=\s|$))

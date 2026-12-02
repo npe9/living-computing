@@ -740,6 +740,22 @@ wherever it is held, stand-ins only where nothing is held.
   pseudo PE processes' `pe_number_table`. Next (step 4): init's
   PIMM.PARAM reader (radix integers), then the pseudo PE processes
   (`pseudo_multi_psi create/8`), then `load_kl1/2`.*
+  *2026-12-02: step 4 done to its oracle (`simpos/csp_boundary.md` §9,
+  `psi/csp_ipl.py`, pinned by `psi/test_csp_ipl.py`): the held `ipl/1`
+  runs from the boot command; `load_kl1/2` opens `pimos:pimm_ipl.kbn`
+  through SIMPOS `binary_file` (models), sets the code area's top
+  (blt c4/c1, a modelled memory-manager request) and writes 18,303
+  words: the image's 18,300 EQUAL to `ref/pu/u3e_ipl.py`'s loader, and
+  `bmadr`, `ihp`, `stadr` as the file header gives them. First
+  differing word: `ihp` (a000004a), the CSP's {REF, e000477c} (the
+  image's end) against u3e's OURS {INT, e000c7cc} (pimm.py's heap
+  pointer); u3e places neither `stadr` nor `bmadr`, and 903 cells of its
+  own stubs where the CSP's heap starts. The `.sym` is named, not read.
+  init now reads PIMM.PARAM (radix integers, infix `:`, PRINTED in the
+  ESP manual) and stops at blt 91 (SYSREG) in `set_kl1_heap_limit/2`.
+  Next (step 5): the system register and the pseudo PE processes
+  (`pseudo_multi_psi create/8`), so init and `boot/1` run whole; then
+  `start` from the CSP-built state.*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 

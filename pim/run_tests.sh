@@ -78,6 +78,9 @@ python3 -I psi/test_csp.py
 echo "=== PSI side: P5b step 3, the held CSP's impl loads pimm.MEkbn into a pseudo PE's memory (oracle: the file, word for word) ==="
 python3 -I psi/test_csp_impl.py
 
+echo "=== PSI side: P5b step 4, the held CSP's ipl loads pimm_ipl.kbn and puts ihp/stadr/bmadr (oracle: ref/pu/u3e_ipl.py's loader, word for word) ==="
+python3 -I psi/test_csp_ipl.py
+
 echo "=== PSI side: window M11's live view, the stand-in SIMPOS on tools/winview (recorded sessions = the scripted pins) ==="
 python3 -I psi/test_live.py
 

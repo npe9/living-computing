@@ -317,7 +317,8 @@ class Table(unittest.TestCase):
                 self.assertIn('INFERENCE', r['meaning'], r)
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
                          [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
-                          ('blt', '83'), ('blt', '18'), ('table', 'cd02'), ('blt', 'e7')])
+                          ('blt', '83'), ('blt', 'c1'), ('blt', 'c4'), ('blt', '18'), ('table', 'cd02'),
+                          ('blt', 'e7')])   # c1, c4: P5b step 4 (area_top_pointer, area_size_limit)
         m = machine()
         self.assertEqual(set(m.handlers), set(keys))
         ops = {n[3:] for n in dir(K.Machine) if n.startswith('op_')}
@@ -351,8 +352,10 @@ class Table(unittest.TestCase):
         # frozen (KNOWN-PLAINTEXT on kappa2 pcn.esp:3956, MENDELS's
         # census-30 gaps, 2026-12-01); 176 since P5b step 3 (2026-12-02):
         # blt 72, 73, 82, 83 (the CSP's machine built-ins), 18 new_atom, e7
-        # if_bound and the table cd02, each an INFERENCE row
-        self.assertEqual(len(rows), 176)
+        # if_bound and the table cd02, each an INFERENCE row; 178 since
+        # P5b step 4 (2026-12-02): blt c1 area_top_pointer, c4
+        # area_size_limit (INFERENCE rows, the CSP's machine built-ins)
+        self.assertEqual(len(rows), 178)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

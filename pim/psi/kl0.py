@@ -3445,6 +3445,25 @@ class Machine:
                            self._int(self.x[c], 'set_physical_word'))
         self.nxt(code, off)
 
+    # P5b step 4 (ipl): the area registers of a pseudo PE's context, read
+    # by pimmcsp##pseudo_memory set_code_area_top/3 @152-16a around its
+    # memory_manager request.  Held mnemonics c1 ARTOPPT, c4 ARSZLMT
+    # (asm/pu_sysinit.py mnemonics()); cil src/cil_kl0.esp:93-94 names
+    # area_size_limit/3, area_top_pointer/3.  Answered by the model only.
+    def op_area_top_pointer(self, code, off, a, b, c, v):
+        # blt c1 N, Area, ^Top
+        csp = self._csp(code, off, 'c1')
+        self.x[c] = csp.area_register(self._int(self.x[a], 'area_top_pointer'),
+                                      self._int(self.x[b], 'area_top_pointer'), 'top')
+        self.nxt(code, off)
+
+    def op_area_size_limit(self, code, off, a, b, c, v):
+        # blt c4 N, Area, ^Limit
+        csp = self._csp(code, off, 'c4')
+        self.x[c] = csp.area_register(self._int(self.x[a], 'area_size_limit'),
+                                      self._int(self.x[b], 'area_size_limit'), 'limit')
+        self.nxt(code, off)
+
     def op_set_subvector(self, code, off, a, b, c, v):
         s, z, low = self.ext_cell(code, off, 'set_subvector')
         if z or low:
