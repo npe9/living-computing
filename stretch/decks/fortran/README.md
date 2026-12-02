@@ -287,7 +287,7 @@ transcribed.
 the log transform with A=751. They print:
 - the input echo;
 - data statistics in E15.8;
-- the KOLMOGOROV TEST table, whose F(J)=FREQ(U) column has 12 digits,
+- the KOLMOGOROV TEST table, whose F(J)=FREQ(U) column has 12 digits (printed to 12 digits, but NWL's FREQ is not the exact normal CDF: it differs by up to 2.2E-6, fortran_bss_plan.md R3, so the column checks FREQ to about 1e-6 only),
   18 points per run;
 - CRT plots.
 D(n) = 0.2568 and 0.1615 (printed p.36). This is a strong oracle and

@@ -1156,7 +1156,7 @@ and their files do not overlap:
      - the closed-library ALOG / EXP / SIN / COS / ATAN, the ones CHITRAN
        uses, from C22-6578 §4.9-4.11 where IBM's code is printed;
      - FREQ (the normal CDF, not in C22-6751). Its oracle is CHITRAN's
-       THEO FR column, to about 1e-6, and Kolmogorov's F(J) to 12 digits;
+       THEO FR column, to about 1e-6, and Kolmogorov's F(J) to about 1e-6 (printed to 12 digits, but NWL's FREQ differs from the exact CDF by up to 2.2E-6; R3, done 2026-12-02);
      - BOOL (moves an 8-character word unconverted).
    - Then R3d, the slice of IOCS CHITRAN needs: a FORMAT read at run time,
      binary disk WRITE/READ/REWIND, and the decimal tape read, through MCP.
