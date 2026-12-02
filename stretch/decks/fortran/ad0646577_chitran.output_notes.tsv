@@ -1,0 +1,135 @@
+# pdf_page	line	col	kind	reading	note
+32	1	2	faint	SAMPLE NO. 1	IDENT line light; left half of SAMPLE and NO barely inked
+32	2	2	faint	CHI SQUARE TEST	left part of the line light (CHI SQUARE TEST, WITH, 150 OBSERVATIONS AND)
+32	3	2	faint	A LISTING OF THE OBSERVATIONS	left part of the line light
+32	5	12	faint	.20400000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	6	12	faint	.10400000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	7	12	faint	.15200000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	8	12	faint	.10400000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	9	12	faint	.10300000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	10	12	faint	.82000000E+01	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	11	12	faint	.93000000E+01	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	12	12	faint	.12100000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	13	12	faint	.57000000E+01	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	14	12	faint	.96000000E+01	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	15	12	faint	.10100000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	16	12	faint	.11700000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	17	12	faint	.10000000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	18	12	faint	.93000000E+01	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	19	12	faint	.19500000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	20	12	faint	.13700000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	21	12	faint	.14600000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	22	12	faint	.13200000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	23	12	faint	.10000000E+02	column 1 of the listing is very light: zeros print as faint arcs or not at all, nonzero digits read as fragments; read as the glyph rules give, equal to tape 4156
+32	5	6	faint	1) .. 19)	line numbers I5 light throughout; read from sequence
+32	0	0	not-output	Example Output	report heading above the listing and page number 28 in the margin are the report's, not the program's; omitted
+32	0	0	speck	-	dash at the right margin level with line 3 and four dots above the text; marks on the sheet, not output (recur on most pages)
+33	1	2	faint	SAMPLE NO. 1	label text light; fixed Hollerith of the FORMAT
+33	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+33	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+33	4	2	faint	MEAN=	label text light; fixed Hollerith of the FORMAT
+33	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+33	27	2	faint	X REPRESENTS	label text light; fixed Hollerith of the FORMAT
+33	28	2	faint	CHISQUARE =	label text light; fixed Hollerith of the FORMAT
+33	5	11	faint	.19000000E+02	RANGE value zeros and exponent faint arcs
+33	7	12	faint	6.6500 .. 19.9500	leading digits of UPPER BOUND rows 1-5, 15-18 light (6,7,8,9,1 as fragments); STEP sequence MIN+k*DELTA agrees
+34	1	2	faint	SAMPLE NO. 1	label text light; fixed Hollerith of the FORMAT
+34	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+34	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+34	4	2	faint	MEAN=	label text light; fixed Hollerith of the FORMAT
+34	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+34	32	2	faint	X REPRESENTS	label text light; fixed Hollerith of the FORMAT
+34	33	2	faint	CHISQUARE =	label text light; fixed Hollerith of the FORMAT
+34	4	16	illegible	?	MEAN 8th digit is a small top fragment; context 3 (.12945333E+02, the same quantity printed clearly on PDF p.33)
+34	4	48	ambiguous	?	SD 3rd digit prints like 5 (.4259...); context 6: same quantity is .42691745E+01 on PDF p.33; this printer's 6 loses its left stroke
+34	5	11	faint	.19000000E+02	RANGE digits 9 and zeros faint fragments
+34	7	12	faint	6.4600 .. 9.5000	UPPER BOUND rows 1-5 light
+34	27	14	ambiguous	?	UPPER BOUND row 21 3rd digit prints like 5 (21.5600); context 6: STEP = 20.9000 + .7600 = 21.6600 and MIN+21*DELTA = 21.66
+34	33	24	ambiguous	?	CHISQUARE 2nd decimal prints like 9 (33.494312); context 8: printed CHI SQU CONTR sum to 33.485
+34	0	0	omitted	1SAMPLE NO. 1 / 0CHI SQUARE TEST 2 ...	the source prints IDENT and FORMAT 7 once before CALL TRAN and again at 27 (CHI lines 27-28); for the second interval count the first pair falls on a page of its own, which the report does not reproduce
+35	1	2	faint	SAMPLE NO. 2	IDENT line light
+35	2	2	faint	CHI SQUARE TEST	left part light
+35	3	2	faint	A LISTING OF THE OBSERVATIONS	left part light
+35	5	6	faint	1)	line number digit 1 of row 1 has no ink; rows 2-16 line numbers light
+35	5	12	faint	.13300000E+02	column 1 values light, zeros as arcs; equal to tape 4156
+35	19	119	ambiguous	?	row 15 col 8 2nd digit prints like 5 (.95000000E+01); context 6: tape 4156 sample 2 record 15 value 9.6, and the sample mean/SD printed on PDF p.36 need 9.6
+36	1	2	faint	SAMPLE NO. 2	label text light; fixed Hollerith of the FORMAT
+36	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+36	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+36	4	2	faint	MEAN=	label text light; fixed Hollerith of the FORMAT
+36	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+36	22	2	faint	X REPRESENTS	label text light; fixed Hollerith of the FORMAT
+36	23	2	faint	CHISQUARE =	label text light; fixed Hollerith of the FORMAT
+36	4	8	faint	.97336000E+01	MEAN digits 9, 0, 0 faint fragments
+36	4	45	faint	.30426523E+01	SD 2nd digit printed as a faint open arc (zero rule); .30426523E+01 = tape sample 2 SD
+36	5	11	faint	.13400000E+02	RANGE zeros faint
+36	5	40	ambiguous	?	MAXIMUM 2nd digit prints as 3 (.13500000E+02); context 8: RANGE .134E+02 = MAX - MIN(.51E+01) gives 18.5, the last UPPER BOUND is 18.5000, and tape sample 2 max is 18.5
+36	23	20	faint	22.808300	CHISQUARE digits 8 (top only), 0, 8 faint
+37	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+37	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+37	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+37	47	2	faint	X REPRESENTS	label text light; fixed Hollerith of the FORMAT
+37	48	2	faint	CHISQUARE =	label text light; fixed Hollerith of the FORMAT
+37	4	8	as-printed	.00000000E 00	zero printed with a blank exponent sign (E 00); zeros faint
+37	5	99	as-printed	.47500000E-00	zero exponent printed with a minus sign (E-00); .95, .76, .893 print E+00 (see notes on sign)
+37	31	25	ambiguous	8.	row 25 (4.6297) FREQUENCY glyph is a fragment like H; 8 matches the bar (8 X) and OBS FR 8.0
+37	48	21	illegible	?	CHISQUARE 2nd digit is a top-loop fragment (8 or 9); context 8: printed CHI SQU CONTR sum to 68.308
+37	48	26	illegible	?	CHISQUARE 5th decimal is a right-hand hook (2, 3, 7 or 9); not settled by context
+37	48	20	faint	6?.306?85	CHISQUARE 1st decimal (col 24) printed as the right half of an open zero
+37	48	37	illegible	?	DEGREES OF FREEDOM units digit is a ?-like hook (2 or 3); context 3: 27 groups - IDFF 4 = 23
+37	3	129	speck	-	dash after INTERVALS. on the DOF line; same mark on PDF p.43; not output
+37	5	99	faint	.47500000E-00	zeros of INTERVAL WIDTH faint
+38	1	2	faint	SAMPLE NO. 1	IDENT line light
+38	2	2	faint	CHI SQUARE TEST	left part light
+38	3	2	faint	A LISTING OF THE OBSERVATIONS	left part light
+38	5	12	faint	.30155349E+01	column 1 values light (rows 1-19), digits as fragments; each agrees with ln of the tape value to 8 digits
+38	6	109	illegible	?	row 2 col 7 7th digit is a fragment; context 9: ln 22.6 = 3.1179499; the following E prints as L
+38	9	42	illegible	??	row 5 col 3: no decimal point printed and the 1st digit is a top hook only; context .2: ln 17.0 = 2.8332133
+38	16	72	ambiguous	.31398326E+01	row 12 col 5 last digit (col 80) looks like 5 at 300 dpi; 6 at 600 dpi (ln 23.1 = 3.1398326)
+38	5	6	faint	1) .. 19)	line numbers light
+39	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+39	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+39	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+39	4	8	faint	.25094583E+01	MEAN 0 and 9 faint
+39	4	45	as-printed	.31952035E-00	zero exponent printed E-00
+39	8	12	faint	1.8871 .. 3.2068	UPPER BOUND leading digits light in rows 2, 4, 6-9, 18-20
+40	1	2	faint	SAMPLE NO. 1	IDENT line light
+40	4	45	as-printed	.31952035E-00	zero exponent printed E-00
+40	0	0	omitted	1SAMPLE NO. 1 / 0CHI SQUARE TEST 6 ...	first IDENT/FORMAT 7 pair for the second interval count is on a page the report does not reproduce (as for test 2)
+41	2	2	faint	CHI SQUARE TEST	left part light
+41	5	12	faint	.25877640E+01	column 1 values light; agree with ln of tape values
+42	1	2	faint	SAMPLE NO. 2	label text light; fixed Hollerith of the FORMAT
+42	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+42	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+42	4	2	faint	MEAN=	label text light; fixed Hollerith of the FORMAT
+42	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+42	22	2	faint	X REPRESENTS	label text light; fixed Hollerith of the FORMAT
+42	23	2	faint	CHISQUARE =	label text light; fixed Hollerith of the FORMAT
+42	4	10	illegible	?	MEAN 2nd digit is a dot-sized fragment; context 2 (.22300327E+01 = mean of ln of the tape values)
+42	4	16	illegible	?	MEAN 8th digit is a small hook; context 7
+42	4	11	faint	300	MEAN zeros printed as arcs
+42	4	45	as-printed	.30007938E-00	zero exponent printed E-00
+42	5	14	illegible	??	RANGE 3rd and 4th digits are bottom-loop fragments (8, 6 or 0); context 88: MAX - MIN = 2.9177707 - 1.6292405 = 1.2885302
+42	5	40	illegible	?	MAXIMUM 2nd digit is a right-hand fragment; context 9: listing PDF p.41 row 1 col 7 prints .29177707E+01, the sample maximum
+42	5	49	illegible	?	MAXIMUM exponent 1st digit is a dot; context 0
+42	8	12	faint	1.8010 .. 2.9178	UPPER BOUND leading digits light in rows 2-3, 5-9, 11-15
+42	12	123	faint	12.991	THEO FR row 6 decimals 9 and 9 faint
+42	23	20	faint	10.771828	CHISQUARE 0, 8 and 8 faint (8 prints H-like)
+42	5	99	faint	.85902013E-01	INTERVAL WIDTH 0, 1 and E faint
+43	1	2	faint	SAMPLE NO.1 AND SAMPLE NO.2 POOLED	label text light; fixed Hollerith of the FORMAT
+43	2	2	faint	CHI SQUARE TEST	label text light; fixed Hollerith of the FORMAT
+43	3	2	faint	THE DEGREES OF FREEDOM	label text light; fixed Hollerith of the FORMAT
+43	4	2	faint	MEAN=	label text light; fixed Hollerith of the FORMAT
+43	5	2	faint	RANGE =	label text light; fixed Hollerith of the FORMAT
+43	4	8	as-printed	.00000000E 00	zero printed with a blank exponent sign (E 00)
+43	4	45	as-printed	.31084077E-00	zero exponent printed E-00
+43	5	38	faint	.69734490E+00	MAXIMUM 7th digit 9 and 8th digit 0 faint fragments
+43	5	64	as-printed	-.76899217E+00	zero exponent printed E+00; observed: mantissas .697 and above print E+00, .475 and below print E-00; exponent zeros faint
+43	25	104	illegible	??	CHI SQU CONTR row 19 last two digits are a comma-like fragment and a bottom arc; context 56: (8-12.391)**2/12.391 = 1.556
+43	43	114	ambiguous	?	OBS FR row 37 prints like 6 or h (6.0); context 8: group = rows 36-37 = 4+4, and (8-5.413)**2/5.413 = 1.236 as printed, (6-5.413)**2/5.413 = 0.064
+43	48	28	illegible	?	CHISQUARE 6th decimal is a right-hand fragment (3 or 8)
+43	7	12	faint	-.7323 .. 0.6973	UPPER BOUND first digits light in several rows (0 of 0.xxxx as arcs)
+43	3	129	speck	-	dash after INTERVALS. on the DOF line; not output
+43	35	128	ambiguous	?	THEO FR row 29 last digit is a b-shaped glyph (6 or a broken 8); context 8: OB*dPhi = 8.7279, and CHI 1.592 needs T near 8.728 ((5-8.726)**2/8.726 = 1.591)
+43	46	127	illegible	?	THEO FR row 40 3rd digit is a left-half fragment (6 or 8); context 8: OB*(1-PROBO) = 8.0863 and CHI 1.050; 8.087 is printed one unit above Phi-based 8.086
+43	41	124	faint	7.981	THEO FR row 35 digit 9 faint

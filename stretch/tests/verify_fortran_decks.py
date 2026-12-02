@@ -42,6 +42,8 @@ What is checked, per deck (DECKS below):
   NAMES Names used exactly once in a program unit are pinned
         (SINGLETONS): a misread letter in a name shows as a new
         singleton.
+  OUTPUT (CHITRAN) the printed run: FORMAT 2029 row layout, bars,
+        frequency and group sums, CHISQUARE and degrees of freedom.
   DATA  (CHITRAN) the input cards and the tape read as the program reads
         them; each sample's mean, SD, max and min against the printed run.
   IOD   Every constant unit in READ/WRITE/REWIND/BACKSPACE/END FILE has
@@ -99,6 +101,13 @@ the file's sha256 compared with the original; clean run after each):
   [n7] ad0665291_kolmogorov card 3: tape   INK card 3 col 3; COLS IOD name
        IOD name 1D -> 1                    field (2 FAIL): only DISK and $
                                            devices may omit the B/D (p.25)
+  [o1] chitran.output test 1 row 1         OUTPUT bar 4 X for frequency 5; OBS
+       frequency 4. -> 5.                  FR 4.0 vs group sum 5.0; frequencies
+                                           sum 151 vs NOBS 150 (3 FAIL)
+  [o2] CHI SQU CONTR 4.045 -> 4.145        OUTPUT contributions sum 30.745 vs
+                                           CHISQUARE 30.644881 (1 FAIL)
+  [o3] test 1 DOF 12 -> 13                 OUTPUT 15 groups - IDFF vs printed 13
+                                           (1 FAIL)
 """
 import os, re, sys
 
@@ -162,7 +171,7 @@ SUBROUTINE FUNCTION RETURN CONTINUE STOP PAUSE ASSIGN FREQUENCY'''.split())
 DECKS = {
   'ad0646577_chitran': dict(
     sequence=False,      # the listing prints no columns 73-80
-    data=lambda d: chitran_data(d),
+    data=lambda d: (chitran_data(d), chitran_output(d)),
     # Not in C22-6751 (May 1963), recorded rather than rejected:
     list_opt_extra={'LMAP'},      # every FORTRAN SUBTYPE card, pp.46-52
     functions_extra={
@@ -858,6 +867,79 @@ def load_json_decks():
                     print('FAIL', name, 'pins.json: %s %r has no reason in "why"' % (key, x))
                     out[name]['_bad'] = True
     return out
+
+
+def chitran_output(d):
+    """OUTPUT: the run's printed output (ad0646577_chitran.output, PDF
+    pp.32-43 = printed pp.28-39), checked for internal consistency and
+    against the source's FORMATs: each test table row has FORMAT 2029's
+    exact column layout; the bar has round(FREQ/SCALE+.5) X's (CHI cards
+    218-225); frequencies sum to the test's NOBS; each group's OBS FR is
+    the sum of its interval frequencies; the CHI SQU CONTR column sums to
+    CHISQUARE within print rounding; DEGREES OF FREEDOM = groups - IDFF
+    (3 per sample, NOJOBS+2 = 4 pooled; CHI cards 113, 251, TRAN card 324).
+    Cells holding '?' (illegible, see output_notes.tsv) are skipped."""
+    lines = [l.rstrip('\n') for l in open(os.path.join(DECKDIR, d.name + '.output'))]
+    row = re.compile(r' {2}(.{15}) {2}(.{7}) {4}I(X*) *$')
+    rowc = re.compile(r' {2}(.{15}) {2}(.{7}) {4}I(.{65}) (.{8}) (.{10}) {2}(.{10})$')
+    tests = 0
+    i = 0
+    while i < len(lines):
+        m = re.match(r'0CHI SQUARE TEST +(\d+) WITH +(\d+)\.? (POOLED )?OBSERVATIONS', lines[i])
+        if not m or not any(l.startswith('0     UPPER BOUND') for l in lines[i:i + 6]):
+            i += 1; continue
+        test, nobs, pooled = int(m.group(1)), int(m.group(2)), bool(m.group(3))
+        j = i + 1
+        while not lines[j].startswith('0     UPPER BOUND'):
+            j += 1
+        j += 1
+        freqs = []; groups = []; csum = 0.0; ok_c = True; run = 0.0
+        while j < len(lines) and not lines[j].startswith('0X REPRESENTS'):
+            ln = lines[j]   # FORMAT 2029's leading 2X supplies the carriage blank
+            mc = rowc.match(ln) if len(ln) > 100 else None
+            mr = mc or row.match(ln)
+            d.check(mr is not None, 'OUTPUT test %d line %d: not FORMAT 2029 layout: %r'
+                    % (test, j + 1, lines[j][:60]))
+            if mr:
+                fs = mr.group(2).strip()
+                f = float(fs) if '?' not in fs else None
+                bar = mr.group(3).rstrip()
+                if f is not None:
+                    freqs.append(f); run += f
+                    d.check(bar == 'X' * len(bar) and len(bar) == int(f + .5),
+                            'OUTPUT test %d line %d: bar %d X for frequency %s'
+                            % (test, j + 1, len(bar), fs))
+                else:
+                    freqs.append(None)
+                if mc:
+                    obs = mc.group(5).strip(); con = mc.group(4).strip()
+                    if '?' not in obs and None not in freqs:
+                        d.check(abs(float(obs) - run) < 1e-9,
+                                'OUTPUT test %d line %d: OBS FR %s, group sum %s'
+                                % (test, j + 1, obs, run))
+                    groups.append(1); run = 0.0
+                    if '?' in con:
+                        ok_c = False
+                    else:
+                        csum += float(con)
+            j += 1
+        mx = re.match(r'0CHISQUARE = +([\d.?]+) WITH +([\d?]+) DEGREES', lines[j + 1])
+        d.check(mx is not None, 'OUTPUT test %d: no CHISQUARE line' % test)
+        if None not in freqs:
+            d.check(sum(freqs) == nobs, 'OUTPUT test %d: frequencies sum %s, NOBS %d'
+                    % (test, sum(freqs), nobs))
+        if mx and ok_c and '?' not in mx.group(1):
+            d.check(abs(csum - float(mx.group(1))) <= 0.0005 * len(groups) + 1e-9,
+                    'OUTPUT test %d: contributions sum %.3f, CHISQUARE %s'
+                    % (test, csum, mx.group(1)))
+        if mx and '?' not in mx.group(2):
+            d.check(len(groups) - (4 if pooled else 3) == int(mx.group(2)),
+                    'OUTPUT test %d: %d groups - IDFF, printed %s degrees of freedom'
+                    % (test, len(groups), mx.group(2)))
+        tests += 1
+        i = j + 2
+    d.check(tests == 8, 'OUTPUT %d test tables, expected 8 (2 samples x 2 interval '
+            'counts + pooled, for X and LN X)' % tests)
 
 
 def main():

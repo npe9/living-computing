@@ -126,10 +126,52 @@ the sum and the sum of squares, so a single misread value fails.
 Sample 2 row 11's `12.5` could have been `12.3` in the ink; only 12.5
 gives the printed mean.
 
-**Printed output.** PDF pp.32-43, printed pp.28-39, rotated. It holds
-the sample listings, the eight chi-square tests (X and LN X, each
-sample at each interval count, and the pooled samples), and the LN-X
-listings. Not yet transcribed: see "Status" below.
+**Printed output.** `ad0646577_chitran.output` holds the run's 12 pages,
+PDF pp.32-43 (printed pp.28-39). They were read rotated: 350 records,
+each starting with the carriage-control character the program wrote,
+with a `#PAGE` line before each page. The pages hold:
+- the sample listings, for X and LN X;
+- the eight chi-square tests, for X and LN X: each sample at two
+  interval counts (one for sample 2), and the pooled samples at 40.
+Tests 2 and 6 each begin with a header-only page that the report does
+not reproduce.
+
+There are 134 notes in `.output_notes.tsv`:
+- 97 faint;
+- 14 illegible;
+- 9 ambiguous;
+- the rest as printed, specks or omitted.
+24 '?' glyphs in 18 cells remain. Only two are not settled by context:
+CHISQUARE's 5th decimal on PDF p.37 and its 6th on p.43.
+
+The verifier's OUTPUT check covers:
+- every table row against FORMAT 2029's column layout;
+- each bar's X count;
+- frequency sums against NOBS and each group's OBS FR;
+- CHI SQU CONTR summed against CHISQUARE;
+- degrees of freedom = groups - IDFF.
+
+The delegated transcriber also cross-checked, with scratch scripts not
+in the repo:
+- The sample listings (550 values) match the tape and ln of it. This is
+  not independent: the listing values were written from the tape and
+  then confirmed by eye.
+- MEAN, SD, RANGE, interval width and upper bounds recompute to 8
+  digits.
+- **FREQ is the normal CDF to about 1e-6.** 131 of the 143 readable
+  THEO FR cells agree with OB*(Phi(STEP/SD)-Phi(prev)) after print
+  rounding, and the largest gap is 1.5e-6 in probability. A&S 26.2.16
+  (error 1e-5) fits only 31 cells.
+- Tests 1 and 4 bin four observations that lie exactly on a bin edge
+  (7.6, 11.4 twice, 22.8) differently from IEEE double arithmetic. That
+  is a fingerprint of 7030 floating point that the model can be checked
+  against.
+- How the printer formats numbers:
+  - F format prints a leading `0.` for positive numbers below 1 but
+    `-.5953` for negatives;
+  - zero prints `.00000000E 00`;
+  - a zero exponent prints as `E+00` or `E-00` depending on the
+    mantissa.
 
 ### `la3115_necklace`: NECKLACE NEK-4, LASL, LA-3115-MS
 
@@ -255,7 +297,7 @@ also pins FREQ.
 
 | deck | source | data | output |
 |---|---|---|---|
-| ad0646577_chitran | 416 cards, verified | cards and tape, verified | printed, not yet transcribed |
+| ad0646577_chitran | 416 cards, verified | cards and tape, verified | 12 pages transcribed, consistency-checked |
 | ad0665291_kolmogorov | 432 cards, verified | 20 observations on a handwritten sheet, not transcribed | printed, two runs, not transcribed |
 | la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | printed (parameter block exact; cycles need the missing splines) |
 | la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |
