@@ -1,0 +1,55 @@
+{
+  "tests": [
+    "psi/test_csp_impl.py"
+  ],
+  "injections": [
+    {
+      "name": "written_word_corrupt",
+      "file": "psi/csp_machine.py",
+      "old": "        self.writes.append((ctx, addr, tag, value))",
+      "new": "        self.writes.append((ctx, addr, tag, value + (addr == 0x5000)))",
+      "expect": [
+        "test_impl_equal"
+      ]
+    },
+    {
+      "name": "code_base_off_by_one",
+      "file": "psi/csp_impl.py",
+      "old": "CODE_BASE = 0x4200",
+      "new": "CODE_BASE = 0x4201",
+      "expect": [
+        "test_impl_equal",
+        "test_impl_pins"
+      ]
+    },
+    {
+      "name": "substring_copies",
+      "file": "psi/kl0.py",
+      "old": "        self.x[r] = SubStr(s, p, n)",
+      "new": "        self.x[r] = Str('', s.type)\n        self.x[r].set_codes(cs[p:p + n])",
+      "expect": [
+        "test_image2_as_mekbn",
+        "test_impl_equal"
+      ]
+    },
+    {
+      "name": "standin_stream_set",
+      "file": "psi/standin/stream_set.esp",
+      "old": ":try_to_get(Set, _) :-\n        any_object(Set!streams),\n        :stream_set_object_form_unwitnessed(Set);",
+      "new": ":try_to_get(Set, _);",
+      "expect": [
+        "test_impl_pins"
+      ]
+    },
+    {
+      "name": "standin_time_minus",
+      "file": "psi/standin/time.esp",
+      "old": ":minus(Time, Time0, Interval) :-",
+      "new": ":minus_x(Time, Time0, Interval) :-",
+      "expect": [
+        "test_impl_equal",
+        "test_impl_pins"
+      ]
+    }
+  ]
+}

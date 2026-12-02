@@ -220,10 +220,10 @@ attribute name := 0;
 % :putl(W, Line) -- INTERPOLATED (body OURS) from read/4 @ef: the line
 % joins the transcript (and, step 3m, the history).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
-:putl(W, Line) :- inner(W, I), !,
+:putl(W, Line0) :- inner(W, I), !, drawn_copy(Line0, Line),
         W!transcript := [Line | W!transcript], W!history := [Line | W!history],
         :put_line(I, Line);
-:putl(W, Line) :-
+:putl(W, Line0) :- drawn_copy(Line0, Line),
         W!transcript := [Line | W!transcript],
         W!history := [Line | W!history],
         W!written := [{line, Line} | W!written],
@@ -237,10 +237,10 @@ attribute name := 0;
 % transcript's lines (OURS: a line written in parts is kept in parts).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the body OURS)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
-:write_line(W, S) :- inner(W, I), !,
+:write_line(W, S0) :- inner(W, I), !, drawn_copy(S0, S),
         W!transcript := [S | W!transcript], W!history := [S | W!history],
         :write_line(I, S);
-:write_line(W, S) :-
+:write_line(W, S0) :- drawn_copy(S0, S),
         W!transcript := [S | W!transcript],
         W!history := [S | W!history],
         W!written := [{string, S} | W!written],
@@ -248,7 +248,7 @@ attribute name := 0;
 % INTERPOLATED (selector PRINTED-INTERFACE TM-112 p16; body as write_line/2)
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16, TM-134 p70; as write_line/2)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
-:write_lines(W, S) :- inner(W, I), !,
+:write_lines(W, S0) :- inner(W, I), !, drawn_copy(S0, S),
         W!transcript := [S | W!transcript], W!history := [S | W!history],
         :write_lines(I, S);
 :write_lines(W, S) :- :write_line(W, S);
@@ -408,7 +408,7 @@ attribute units := [], background := white;
 :clear_line(W) :- :not_stood_in(W, clear_line_of_a_top_window);
 % INTERPOLATED (see the block above: the selector held, the body OURS)
 % LABEL: INFERENCE (USAGE; handed to the form, OURS)
-:put_line(W, S) :- inner(W, I), !,
+:put_line(W, S0) :- inner(W, I), !, drawn_copy(S0, S),
         W!transcript := [S | W!transcript], W!history := [S | W!history],
         :put_line(I, S);
 :put_line(W, _) :- :not_stood_in(W, put_line_of_a_top_window);
@@ -1173,6 +1173,14 @@ fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
 
 % THE INFERIOR FORM (OURS, see above)
 inner(W, I) :- I = W!inner, I \== 0;
+% P5b step 3 (2026-12-02), OURS: the text a put draws is the text at the
+% time of the put.  The window keeps it (history, transcript, written) as
+% a copy, as a display draws it at once: since kl0's substring/4 shares
+% the string's storage (kl0.py SubStr), a caller that puts a substring of
+% a buffer and then reuses the buffer (pimfep as_pimos_login_requester,
+% its receive buffer) would otherwise change the kept text afterwards.
+drawn_copy(S, C) :- string(S, _, _), !, :copy(#string, S, C);
+drawn_copy(S, S);
 
 % the create options (none: [])
 options(W, []) :- unbound(W!options), !;

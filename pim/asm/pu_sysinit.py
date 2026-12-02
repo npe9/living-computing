@@ -352,8 +352,13 @@ PINNED = {'header': (20480, 8286, 20480),
                # since blt 47 minus (MENDELS's recommended gaps,
                # 2026-11-30): the table names it MINUS (a hit); 163, 132
                # since blt 04 frozen (MENDELS's census-30 gaps, 2026-12-01):
-               # the table names no row 04 (no hit)
-               'kl0': (163, 132, 53, 64),
+               # the table names no row 04 (no hit); 169, 135 since P5b
+               # step 3 (2026-12-02): blt 72 physical_word, 73
+               # set_physical_word, 18 new_atom (the table names them WORD,
+               # stWORD, nwATOM: hits), 82 read_pe_word, 83 write_pe_word,
+               # e7 if_bound (GAWRD, stGAWRD, jmpUBND: no hit by the
+               # three-letter rule; 18 and e7 were named from the table)
+               'kl0': (169, 135, 54, 67),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

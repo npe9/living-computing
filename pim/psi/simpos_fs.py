@@ -65,6 +65,9 @@ PLACEMENT = [
 ]
 EMPTY_DIRS = ['>sys>csp>MPSI.DIR', '>sys>csp>PIMOS.DIR']    # OURS
 TEXT = ('login.com', 'boot.init', 'usercom.init')           # contents kept
+# P5b step 3 (2026-12-02): the CSP's configuration and parameter files,
+# read by pimmcsp##pseudo_csp_parameters through sys: (login.com's define)
+TEXT += ('PIMM.CONFIG', 'PIMM.PARAM')
 
 
 def _members():

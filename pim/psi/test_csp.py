@@ -25,8 +25,9 @@ tools/injections/csp_census.json`, 4 of 4 caught, each the set expected):
       test_categories, test_mixin_artefacts, test_set_value_count, test_totals
   machine_as_opcode (csp_scan.category files machine opcodes as 'opcode'):
       test_categories
-  machine_row_82_dropped (blt 82 out of csp_scan.MACHINE): test_machine,
-      test_unnamed
+  machine_row_82_dropped (blt 82 out of csp_scan.MACHINE): test_machine
+      (and test_unnamed before P5b step 3 gave blt 82 a handler; re-run
+      2026-12-02, 4 of 4 caught)
 """
 import collections
 import os
@@ -89,10 +90,19 @@ class Census(unittest.TestCase):
         # csp_schedule_rule_menu, pseudo_pe), so 277 of 281 classes.
         # Then time set_value/5 (standin/time.esp, INTERPOLATED): 1,840
         # rows passed it; 3,106 / 1,088 / 5,702 / 26 (most rows that go on
-        # stop at the census's slot constants, see test_categories)
+        # stop at the census's slot constants, see test_categories).
+        # P5b step 3 (2026-12-02, row by row against the step-2 tree):
+        # 3,160 / 1,152 / 5,584 / 26.  The moves: list put_contents/2 (124
+        # rows: 38 now succeed, 30 fail, the rest stop later), kl0's 32-bit
+        # shift_left (141 rows past area_address/3's 10 << 28: 121 stop at
+        # csp_pe's read/8 on a slot constant, 16 at write/7, 4 fail),
+        # stop_watch create/2 (28 loader rows now fail, past init/1),
+        # stream_set (8 succeed), sound_generator get/2 (7 succeed),
+        # monogyny_hash_index create/3 (26 stop later), blt e7 (9 stop
+        # later), list_stack create/2
         out = collections.Counter(r[3] for r in self.rows)
         self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9922, 277))
-        self.assertEqual(dict(out), {'success': 3106, 'failure': 1088, 'refused': 5702, 'step limit': 26})
+        self.assertEqual(dict(out), {'success': 3160, 'failure': 1152, 'refused': 5584, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -100,38 +110,49 @@ class Census(unittest.TestCase):
         # 2,119 (1,840 at time set_value/5, the slot initialiser of
         # csp_communicate slot time/1 @1e-2b, inherited through csp_pes),
         # machine 155, simpos 89, files 83, opcode 28
-        self.assertEqual(dict(cats), {'run': 4194, 'artefact': 5010, 'standin': 313, 'machine': 164,
-                                      'simpos': 110, 'files': 91, 'opcode': 40})
+        # step 2 (before P5b step 3): run 4,194, artefact 5,010, standin
+        # 313, machine 164, simpos 110, files 91, opcode 40
+        self.assertEqual(dict(cats), {'run': 4312, 'artefact': 5214, 'standin': 192, 'machine': 23,
+                                      'simpos': 35, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
-        self.assertEqual(keys['standin'].most_common(1), [('simpos##list:put_contents/2', 124)])
-        # the machine rows: area_address/3's 10 << 28, then the built-ins
-        self.assertEqual(dict(keys['machine']), {'shift_left 10 by 28 overflows': 141, 'blt 72': 7,
-                                                 'blt 81': 15, 'blt 78': 1})
-        # blt e7 is new past set_value/5: csp_pes get_pe/3 @34c, on ipl's path
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2, 'blt 63': 2,
-                                                'blt e7': 9})
+        self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
+        self.assertEqual(keys['standin'].most_common(1),
+                         [('simpos##standard_io_buffer:get_unparsing_operator/2', 114)])
+        # the machine rows: the built-ins (no model attached in the census:
+        # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
+        # (141 rows), which kl0's 32-bit shift_left runs since step 3
+        self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 81': 15, 'blt 78': 1})
+        # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2, 'blt 63': 2})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
         # by a pimmcsp class that inherits the one the census ran alone
         # (MEASURED, csp_scan.supplied)
         # (baseline 1,759 of 1,784)
-        self.assertEqual(S.supplied(self.m, self.rows), (2063, 2032))
+        # (P5b step 2: 2,063 of 2,032; step 3, 2026-12-02: rows that stop
+        # later meet more of them)
+        self.assertEqual(S.supplied(self.m, self.rows), (2090, 2057))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
         # the census's own rows; the ranking in csp_boundary.md §5)
         by = {(r[0].split('##')[1], r[2]): (r[3], r[5]) for r in self.rows}
+        # (step 2: refused at stop_watch create/2; since step 3 they get
+        # past init/1 and fail on the census's own receivers; the whole
+        # load_kl0/2 runs from impl/1 in test_csp_impl.py)
         for sel in ('load_micro/2', 'load_kl0/2', 'load_kl1/2'):
-            self.assertEqual(by[('csp_micro_loader', sel)],
-                             ('refused', 'send simpos##stop_watch:create/2 (class class not loaded)'))
+            self.assertEqual(by[('csp_micro_loader', sel)], ('failure', ''))
         # (baseline: time set_value/5)
         self.assertEqual(by[('pseudo_csp_pes', 'impl/3')],
                          ('refused', 'send get_contents_with_key/2 to 0 (a slot constant)'))
+        # (step 2: list put_contents/2; the census mounts no file system,
+        # test_csp_impl.py does)
         self.assertEqual(by[('pseudo_csp_pes', 'create/5')],
-                         ('refused', 'send simpos##list:put_contents/2 (not in the stand-in)'))
+                         ('refused', 'directory retrieve/3: no file system is mounted (root 0 (a slot constant))'))
+        # (step 2: stream_set create/2)
         self.assertEqual(by[('pseudo_mpsi_csp_main_program', 'go/1')],
-                         ('refused', 'send simpos##stream_set:create/2 (class class not loaded)'))
+                         ('refused', 'send simpos##date:now/2 (class class not loaded)'))
         self.assertEqual(by[('pseudo_multi_psi', 'create/8')],
                          ('refused', 'send simpos##area:get_common_heap_area/3 (class class not loaded)'))
 
@@ -159,8 +180,10 @@ class Scan(unittest.TestCase):
     def test_unnamed(self):
         c = collections.Counter(r[3] for r in self.s['unnamed'])
         # 97 before the second reading of the unnamed cells (2026-12-02):
-        # blt 91, 93, c1, c3, c4 (8 cells) moved to csp_scan.MACHINE
-        self.assertEqual(len(self.s['unnamed']), 89)
+        # blt 91, 93, c1, c3, c4 (8 cells) moved to csp_scan.MACHINE; 89
+        # before P5b step 3 gave blt 18 new_atom, e7 if_bound and the table
+        # cd02 rows (kl0_opcodes.tsv; 4 cells)
+        self.assertEqual(len(self.s['unnamed']), 85)
         self.assertEqual(c['pmi 31'], 32)
         self.assertEqual(c['pmi f4'], 15)
 

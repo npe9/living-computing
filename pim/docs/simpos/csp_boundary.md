@@ -1,11 +1,11 @@
-# The held console processor and the machine: P5b steps 1-2 (2026-12-02)
+# The held console processor and the machine: P5b steps 1-3 (2026-12-02)
 
 Milestone P5b ("the held console processor boots the machine",
 `../pimos_roadmap.md` §9) replaces the OURS boot (`ref/pu/u3e_ipl.py`'s
 loader, pimm.py's loader) with ICOT's `pimmcsp.ptf` run on `psi/kl0.py`.
 This page is steps 1 and 2: the census of the held CSP on our
 interpreter, and the place where it touches the machine, read from the
-held code. Nothing here builds the interface model (steps 3-5).
+held code. Step 3 (§8) builds the model's first slice and runs `impl`.
 
 Labels: **HELD-SOURCE** (a held cell, cited `class pred @cell`; listings by
 `psi/fepread/ptfread.py pimmcsp CLASS`), **MEASURED** (a number a tool
@@ -378,3 +378,145 @@ and image 2 at word 0xba00 of it with `asm/mekbn.py`, word for word;
 step 4 (ipl) compares `load_kl1/2`'s blt 83 writes and its `ihp`, `stadr`,
 `bmadr` register puts with `u3e_ipl.py`'s placement; step 5 starts the
 context through `start_pe` and the start code at `20c`.
+
+## 8. Step 3: impl runs (2026-12-02)
+
+`python3 -I psi/csp_impl.py` runs the held boot command
+`csp_boot_command impl/1` on kl0.py against the first slice of the §7
+model (`psi/csp_machine.py`, OURS). It succeeds in 14,714,295 kl0 steps
+(about 17 s), and the oracle is **EQUAL**:
+
+- 100,866 blt 83 writes, all to context 1 (PE 0's), no address written
+  twice;
+- the 100,864 words of `pimm.MEkbn` at PE words 0x4200.. equal
+  `asm/psdpim.py`'s reading of the file in tag and value;
+- image 2 (0x6800 microinstructions at file word 0xba00), rebuilt from
+  that memory, equals `asm/mekbn.py` `Firmware().img2`;
+- two words fall outside the code area. `load_kl0/2` @183-1de sends
+  `load_memory(6, H)` with a 10-byte header string: word 6 is the start
+  address (0) and word 7 is the size (0x18a00). The test reads both from
+  the file's own header and pins them. What the firmware makes of words
+  6 and 7 is OURS reading.
+
+The boot command reports `completed(on, impl)`. All of this is pinned by
+`psi/test_csp_impl.py`. Its injections are in
+`tools/injections/csp_impl.json`; the results are listed in the test's
+header.
+
+**What runs as held code.**
+- `impl/1`, from the boot command, and everything it sends:
+  - `pseudo_csp_pes impl/3`, `one_of_pe/2`;
+  - `csp_micro_loader load_kl0/2`: the UNIX open, the 1024-byte reads, the
+    255-byte blocks, `get_5byte_data/6`;
+  - `area_address/3`, `pseudo_mpc load_mm/6`, `parse_word/4`,
+    `pseudo_memory write_pe_word/5`;
+  - the load timer, the bell, `completed/3`.
+- From the main program's initiators:
+  - `initiate_streams/1`;
+  - `csp_standard_io`, `csp_command_file_processor` and `pseudo_mpc`,
+    with their creators and setters;
+  - `pseudo_csp_pes create/5`, which reads `sys:PIMM.CONFIG` with the
+    login's logical names.
+
+**OURS wiring**, named step by step in `csp_impl.build`:
+- **The main program.** It is made by `new/2`; its creator is SIMPOS
+  process creation, which is not run.
+- **The command input.** It is a recorder of the console text.
+- **`csp_remote_csp_manager`.** It is skipped, because its window's
+  `putf/3` is not stood in.
+- **`csp_pe_state`.** It is a recorder of `completed/3`. The held
+  `create/3` draws the PE-state window (`create_window/1` @158-193: fonts,
+  `essential_window`) and fails here.
+- **The boot menu, parser and split window.** They are skipped.
+- **The slot `impl_file1`.** It is set to boot.init's path through the held
+  `commands/2` clause `{impl_file1, File}` @473-477. No held reader of
+  `boot.init` into these slots was found.
+- **The class slot `pe_number_table` of `pseudo_pe_process`.** It is written
+  here: a 0x41-element heap vector, PE n mapped to the model's context n+1.
+  - Held, `pseudo_pe_process initiate/4` @32-66 makes the table and
+    `generate_pe_processes/4` @2bc-2e2 fills it, one SIMPOS process per PE.
+    Each process gets its context from `context create_for_pseudo_pe_process/7`
+    and `create_core/4`; then come `pseudo_memory set_pe_system_area_top/3`
+    (`memory_manager submit/3`, blt c3) and `activate/1` @18e (`add_program`,
+    `suspend/2` to `pmp_scheduler`).
+  - That code runs from `init/1` @1e1, `initiate_pseudo_multi_psi/1` and then
+    `pseudo_multi_psi create/8`, which needs the network handler
+    (`pimscsi##pseudo_scsi_handler`) and the KL1 network area.
+  - This is the first held code toward ipl and start that is not yet run
+    (below).
+
+**The interface model's shape** (`csp_machine.PseudoPSI`, backend-agnostic):
+- `read_pe_word`/`write_pe_word(ctx, addr, tag, value)` (blt 82/83). The
+  backend is any object with `read`/`write`; `DictBackend` is the plain
+  one. An unwritten read refuses loudly.
+- `read_physical`/`write_physical` (blt 72/73). A read of a word neither
+  written nor in `firmware` refuses loudly.
+- `new_context(pe)`.
+- The UNIX files, served read-only from the held archive (`FILES`: only
+  boot.init's `pimm.MEkbn` path). psdpim/INSTALL puts the file in
+  `>sys>csp>PMPSI.DIR` instead; the two held files disagree.
+- Python models of `str_machine_id me_psi/1`, `unix_file open/4 read/3
+  close/1`, `binary_file open/5` (the UNIX-path case fails), and
+  `standard_io_buffer putf/putb/putc/getb`.
+
+`attach(m)` sets `Machine.csp` and a per-machine model table. Unattached,
+kl0's machine built-ins refuse as before, so the census does not see the
+model. `memory_manager submit/3` was not needed: `get_code_area/2` is a
+no-op outside area 14.
+
+**kl0.py changes** (each a row or a note in `kl0_opcodes.tsv`):
+
+| Change | What | Evidence |
+|---|---|---|
+| 32-bit integers (`_word32`) | `and`/`or` take negatives as two's-complement words; `shift_left` gives a negative when bit 31 is reached; `shift_right` on a negative is logical | INFERENCE from `parse_word/4`'s `b3 << 24` (10,528 of the file's words have bit 31 set) and `area_address/3`'s `10 << 28`, whose decode clause needs `>> 28 <= 15`. The loaded words check it. |
+| `substring/4` (blt 32) | Now shares the string's storage (`SubStr`); it used to copy | INFERENCE: the loader fills its 65,535-byte load buffer only by `copy_string_elements` into successive substrings of it (`get_5byte_data/6`, `get_one_pack/5`, `get_code_from_buffer/4`). With a copy, every word after the first 51 loaded as 0. |
+| blt 72/73/82/83 handlers | Dispatched to the model; they refuse when none is attached | Held mnemonics WORD, stWORD, GAWRD, stGAWRD |
+| blt 18 new_atom | New handler | Held mnemonic nwATOM (`csp_parameters flatten1/9` @68b) |
+| blt e7 if_bound | New handler | Held mnemonic jmpUBND, beside e6 jmpUUNB (`csp_pes` @34c) |
+| table cd02 | New handler | The cdNN rule (`csp_boot_command commands/2` @338) |
+| esp_reader | The default reader takes symbol-character atoms (`@`, `*` of PIMM.CONFIG's PE map) | INFERENCE |
+
+The substring change made one held FEP behaviour visible.
+`as_pimos_login_requester` puts a substring of its receive buffer and
+reuses the buffer, so the window stand-in now keeps a copy of what is put
+(`standard_io_window.esp` `drawn_copy/2`, OURS): a display draws at once.
+
+**Stand-ins added** (each INTERPOLATED and labelled in its file):
+- `stop_watch` create/2;
+- `unix_file` (the class; its methods are models);
+- `sound_generator` get/2, play/2;
+- `list_stack` create/2;
+- `frozen_term` freeze/3, melt/2;
+- `monogyny_hash_index` (nature `hash_index`, plus put_at/3);
+- `stream_set` create/2, add/2, try_to_get/2. try_to_get/2 fails on empty
+  streams, and refuses when a stream is not empty, because the form of the
+  result is not witnessed;
+- `list` put_contents/2;
+- `time` minus/3, get_value/5.
+
+**clear and init.**
+- `clear/2` succeeds and does nothing: `pseudo_csp_pes clear/2` is empty,
+  as §3 says.
+- `initialize/1`:
+  - prints `$initialize`, `Setting System Parameters` and `Reading Parameter
+    File : sys:PIMM.PARAM`;
+  - writes 8 words to context 1, among them area-10 addresses such as
+    0xa0000048 (the 32-bit width at work);
+  - then stops in the reader of PIMM.PARAM at its radix integers
+    (`16'15C00`, the `(10 : 16'0200)` notation). The default esp_reader
+    has no radix integers. This is pinned in `test_csp_impl.py`.
+
+**Next blockers toward ipl (step 4), ranked:**
+1. The PIMM.PARAM reader: radix integers `16'...`. This is init's
+   `syspara_init/1`, which boot.init runs before impl.
+2. The pseudo PE processes: `initiate_pseudo_multi_psi/1` and
+   `pseudo_multi_psi create/8`, with the stand-ins named above (SIMPOS
+   `context`, `process create_core/4`, `memory_manager submit/3`,
+   `area get_common_heap_area/3`, `pmp_scheduler`) and the network
+   handler. They replace the OURS `pe_number_table`.
+3. `load_kl1/2` (ipl) on the same path. It needs the `put/3` of
+   `ihp`/`stadr`/`bmadr` through `pseudo_mpc write/7` and the files
+   `pimm_ipl.kbn`/`.sym` in `csp_machine.FILES`.
+
+The census moved with this step. The new totals are in `test_csp.py` and
+`test_espc.py`, explained row by row there.

@@ -75,6 +75,9 @@ python3 -I psi/test_boot_route.py
 echo "=== PSI side: P5b steps 1-2, the held Pseudo PIM/m CSP (pimmcsp) census and its machine boundary ==="
 python3 -I psi/test_csp.py
 
+echo "=== PSI side: P5b step 3, the held CSP's impl loads pimm.MEkbn into a pseudo PE's memory (oracle: the file, word for word) ==="
+python3 -I psi/test_csp_impl.py
+
 echo "=== PSI side: window M11's live view, the stand-in SIMPOS on tools/winview (recorded sessions = the scripted pins) ==="
 python3 -I psi/test_live.py
 

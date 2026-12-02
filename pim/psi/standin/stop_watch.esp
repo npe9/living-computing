@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class `stop_watch`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `stop_watch` is printed or held.  It is MINIMAL: create/2 only.
+% P5b step 3 (2026-12-02), for the held pimmcsp##csp_micro_loader init/1
+% @b8-c2, which makes one and keeps it in the slot load_timer; start_timer/1
+% @119-123 then overwrites that slot with `:now(#time,T)` before any use,
+% so nothing of the instance is read on the impl path.
+% INTERPOLATED (labelled) from the held source callers:
+%   - kappa2 kernel/svm/SVCTL.ESP:219-220 `(stop_watch := Watch :-
+%     :create(#stop_watch,Watch))`, a slot initialised with a new watch;
+%   - docs/simpos/required/classes.tsv row `stop_watch`: create/2, and
+%     reset/1 show/2 start/1 stop/1 (not stood in).
+
+class stop_watch has
+
+% INTERPOLATED from: `:create(#stop_watch,Watch)` (SVCTL.ESP:220).
+:create(Class, Watch) :-
+        :new(Class, Watch);
+
+end.
