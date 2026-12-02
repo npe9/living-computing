@@ -641,7 +641,7 @@ class Deck:
                                    'closed function (p.17) or FUNCTION in the deck' % (k, nm))
                 if kind == 'CALL':
                     callee = rest.split(',')[0]
-                    self.check(callee in subroutines,
+                    self.check(callee in subroutines or callee in self.cfg.get('subroutines_extra', ()),
                                'LANG card %d: CALL %s, no such SUBROUTINE in the deck' % (k, callee))
                 self.iod_use(k, kind, rest)
             # labels
@@ -749,9 +749,48 @@ def chitran_data(d):
     d.check(pos == len(tape), 'DATA tape has %d records, the program reads %d' % (len(tape), pos))
 
 
+def load_json_decks():
+    """Decks other than those configured above carry their pins in
+    decks/fortran/<deck>.pins.json:
+      {"sequence": bool, "list_opt_extra": [...], "functions_extra": [...],
+       "subroutines_extra": [...], "undef_ok": [[unit, label], ...],
+       "unref": {unit: [labels]}, "singletons": {unit: [names]},
+       "why": {key: reason}}
+    Every exception must carry its reason (cited by printed page) in "why"."""
+    import glob, json
+    out = {}
+    for f in sorted(glob.glob(os.path.join(DECKDIR, '*.pins.json'))):
+        name = os.path.basename(f)[:-len('.pins.json')]
+        if name in DECKS:
+            continue
+        j = json.load(open(f))
+        out[name] = dict(
+            sequence=j['sequence'],
+            list_opt_extra=set(j.get('list_opt_extra', [])),
+            functions_extra=set(j.get('functions_extra', [])),
+            subroutines_extra=set(j.get('subroutines_extra', [])),
+            UNDEF_OK={tuple(x) for x in j.get('undef_ok', [])},
+            UNREF={(u, tuple(sorted(v))) for u, v in j.get('unref', {}).items()},
+            SINGLETONS={u: tuple(sorted(v)) for u, v in j.get('singletons', {}).items()},
+        )
+        for key in ('list_opt_extra', 'functions_extra', 'subroutines_extra', 'undef_ok'):
+            for x in j.get(key, []):
+                if str(x) not in j.get('why', {}) and str(x[1] if isinstance(x, list) else x) not in j.get('why', {}):
+                    print('FAIL', name, 'pins.json: %s %r has no reason in "why"' % (key, x))
+                    out[name]['_bad'] = True
+    return out
+
+
 def main():
     total_f = 0
-    for name, cfg in DECKS.items():
+    decks = dict(DECKS)
+    decks.update(load_json_decks())
+    only = [a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--deck=')]
+    for name, cfg in decks.items():
+        if only and name not in only:
+            continue
+        if cfg.get('_bad'):
+            total_f += 1
         d = Deck(name, cfg)
         d.ink_checks()
         d.column_checks()

@@ -10,7 +10,7 @@ Run with /usr/bin/python3 (it has numpy and PIL; the Homebrew python3
 the suite uses has neither).  The suite does not run this file: its
 output, decks/fortran/<deck>.ink.tsv, is committed.
 
-    /usr/bin/python3 fortran_ink_layout.py --params ../decks/fortran/ink_params.tsv [--deck D]
+    /usr/bin/python3 fortran_ink_layout.py --params ../decks/fortran/<deck>.ink_params.tsv
     /usr/bin/python3 fortran_ink_layout.py PDF PAGE --col1 X [--y0 Y] [--dark G] [--rot DEG]
 
 The grid model is strap/listing_grid.py's: a character cell's left edge
@@ -130,7 +130,7 @@ def measure(pdf, page, col1, rot=0.0, dark=DARK, x0=150, x1=None,
 
 def run_params(params, only=None):
     """Regenerate decks/fortran/<deck>.ink.tsv from the parameter table
-    decks/fortran/ink_params.tsv (deck, pdf, page, col1, y0, dark, rot)."""
+    decks/fortran/<deck>.ink_params.tsv (deck, pdf, page, col1, y0, dark, rot)."""
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.join(here, '..')
     by = {}
