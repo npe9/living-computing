@@ -511,7 +511,10 @@ options(W, [{margin_flag, F} | Os]) :- !, W!margin_flag := F, options(W, Os);
 options(W, [{permission, P} | Os]) :- !, W!permission := P, options(W, Os);
 options(W, [{font, F} | Os]) :- !, W!font := F, options(W, Os);
 options(W, [{label_font, F} | Os]) :- !, W!label_font := F, options(W, Os);
-options(W, [{items_list, L} | Os]) :- !, W!items := L, options(W, Os);
+% items_list: an impure copy since 2026-12-01 (as_menu.esp impure_items/2:
+% program-e.tex:1899; OURS copy)
+options(W, [{items_list, L} | Os]) :- !,
+        freeze(L, F), melt(F, C), W!items := C, options(W, Os);
 % ('nature' quoted: espscan reads `{nature,` as the keyword, OURS finding)
 options(W, [{'nature', L} | Os]) :- !, natures(W, L), options(W, Os);
 options(W, [_ | Os]) :- options(W, Os);

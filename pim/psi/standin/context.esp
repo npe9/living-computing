@@ -39,25 +39,47 @@
 % INFERENCE, not used here.
 %
 % Stood in, minimal: a context is an object with a number, an entry
-% point, a priority and a state.  Numbers are given out 0, 1, 2, ...
-% and never reused (OURS: releasing a context is not modelled); the 64th
-% create fails (TR-055 p5's 63).  The stack number is the context number
-% (OURS).
+% point, a priority and a state.  Numbers are given out 0, 1, 2, ... 62;
+% the stack number is the context number (OURS).
+% Released numbers are reused (2026-12-01, MENDELS compile step): TR-055
+% p5's 63 is of contexts "executing at the same time", so a context a
+% finished process gave back is free again.  Before this step no number
+% was reused, so the 64th process of a run failed however many had ended
+% (OBSERVED: MENDELS's register drive live, the 64th create, device 88's
+% mendel##esp_utility, answered 5 by the held pimos_scsi_front_end
+% create_device/4 with 53 of the 63 processes already dead).  Which
+% number comes back is OURS: the fresh numbers first, in order, as
+% before (so a run that never needs a 64th context numbers its processes
+% exactly as it did), then the most recently released one.  A process
+% gives its context back when it dies or is exterminated (process.esp
+% die/1, exterminate/1, INTERPOLATED from the held pseudo_pe_process
+% release_core's `:release(Ctx)`).  Sixty-three live at once: the next
+% create still fails.
 
 class context has
 
-    % INTERPOLATED (name OURS): the next free hardware context number.
-    attribute   next_number := 0 ;
+    % INTERPOLATED (names OURS): the next never-used hardware context
+    % number, and the numbers released since (the last released first).
+    attribute   next_number := 0,
+                released := [] ;
 
     % :create(#context, Context_number, Stack_number, Context)
     % INTERPOLATED from TM-100 Fig. 3.1 create/2 (the call and its
-    % comment) and TR-055 p5 (63 contexts).
+    % comment) and TR-055 p5 (63 contexts at the same time).  A fresh
+    % number while there is one; then a released one (OURS order, see
+    % the head); neither: fail.
     :create(Class, Number, Stack, Context) :-
         Number = Class!next_number,
-        Number < 63,
+        Number < 63, !,
         :new(Class, Context),
         Context!number := Number,
         Class!next_number := Number + 1,
+        Stack = Number ;
+    :create(Class, Number, Stack, Context) :-
+        Class!released = [Number | Rest],
+        Class!released := Rest,
+        :new(Class, Context),
+        Context!number := Number,
         Stack = Number ;
 
     instance
@@ -90,9 +112,15 @@ class context has
     % (`:release(Ctx)` after the process's slot context is set to nil and
     % its control-block words are cleared with blt 94), reached through
     % boot_process:request/3 (boot_process.esp): the hardware context is
-    % given back.  Only its state changes, to `released` (name OURS); the
-    % number is not reused (as create/4 above, OURS) and kl0's dispatcher
+    % given back.  Its state changes to `released` (name OURS) and kl0's dispatcher
     % runs only an `active` context.
-    :release(Context) :- Context!state := released ;
+    % Since 2026-12-01 the number is reused: it goes on the class's list
+    % `released`, once (a context already released is left as it is),
+    % and create/4 above takes it when no fresh number is left (OURS).
+    :release(Context) :-
+        Context!state \== released, !,
+        Context!state := released,
+        #context!released := [Context!number | #context!released] ;
+    :release(Context) ;
 
 end.

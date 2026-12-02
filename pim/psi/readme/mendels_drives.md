@@ -1234,3 +1234,136 @@ in passing: mendels_output_file.json putt_ascii_codes (its `old` now
 names putt/2's line; putt/4 has the same line) and
 mendels_recommended.json never_bound_ne_refused (NEVER_BOUND_OPS gained
 `=\=`).
+
+
+**Compile step (2026-12-01).**  The register drive's compile1 carried
+through PIMOS, live, and MENDELS on to the manual's next step.
+
+(1) Why the PSI refused device 88.  The live probe of "Register yes"
+had PIMOS's mdl_compiler create two `mendel##esp_utility` devices in one
+exchange (87, 88) and get 1 and 5.  Traced on a replay of that probe
+(the PSI side alone, fed its packets): pimos_string_io_invoker
+create_string_io/10 -> as_pimos_device process/4 (@1a-29, `:create(#process,
+P, [free,default,free,small])`) -> process create/3 -> context create/4,
+whose `Number < 63` failed: the stand-in context (INTERPOLATED, step 3j)
+gave numbers 0, 1, 2, ... and never reused one, so device 88's process
+was the run's 64th, with 53 of the 63 already dead (status nil).  The
+held pimos_scsi_front_end create_device/4 then answers the device id with
+status 5 (its clause after the one whose `:refute(Class, Name, Args)`
+failed, @454-479; docs/fep_services.md §6.1 and the reply rule).  So the 5
+was the held FEP's correct answer to a stand-in's limit.  TR-055 PDF p5
+says 63 contexts "executing at the same time".  The fix: a process that
+dies (die/1, from as_program resign/1) or is exterminated gives its
+context back (process.esp give_back_context/1, INTERPOLATED from held
+pimmcsp##pseudo_pe_process release_core/1 $or$2/1 @33b-367, `:release(Ctx)`
+@35f-361), and context create/4 takes a released number when no fresh
+one is left (context.esp; which number, OURS: the fresh ones first, so a
+run that never needs a 64th context numbers its processes as before,
+then the last released).  A context released twice frees its number
+once.  63 live at once still fail.  test_espc.py
+test_dead_process_gives_back_context, test_step3j_supervisor (its child's
+context is now released, and its numbers reused).
+
+(2) The live recording.  mendels.live() and `mendels.py live` take a
+drive (`--actions FILE`, psi/mendels_drive.py's actions, given after the
+picks); the recording keeps them (`actions`), and
+tools/mendels_retape.py passes a pin's `actions` on, so a re-tape
+re-records the same run.  The tape (psi/mendels_tapes/doc.json) is now
+194 exchanges, recorded live from PROMPT.pkl with the drive
+test_mendels_drive.SPECIAL (23 actions).  The first 106 exchanges are
+byte-identical to the pin before (the scripted run, test_mendels.SCRIPTED,
+where a replay with no drive stops).  PIMOS ran 9,446,257 instructions to
+the stop (7,406,240 before).  PIMOS's KL1 runs on ref/pimm/pimm.py, so
+this recording depends on its merger as it is on aa01f938; a change to
+the merger may call for a re-tape (tools/mendels_retape.py).
+
+(3) What PIMOS did (OBSERVED, the tape; test_mendels STRINGS_IO_COMPILE,
+FILES_IO_COMPILE):
+- The answer compile1(example1,[example1,example2,example3]) on device 50.
+- mdl_compiler (mdl_comp.kl1:16-27 compile_objectcode/3) asked
+  esp_utility for its directories (81-82 set_MENDEL_directory; 87 "temp"
+  and 88 "parts", now both 1; later "temp" and "system").
+- It looked up compile.param twice (5: none).
+- It read PARTS>example1.kl1 (732 bytes, the file MENDELS wrote) after
+  probing .aya/.mac/.kl1/.pkl1/.sav (5 each).
+- It compiled it: "Compile Succeeded : example1", "mendel:: example1"
+  Updated.
+- It deleted and wrote SYSTEM>mdllibrary.exe (2,146 bytes, unload:do/5)
+  and TEMP>compiler.msg (792 bytes, test_mendels_drive.COMPILE_MSG).
+- It answered compiled1(example1,[example1,example1,example2,example3],normal).
+  example1 comes twice because register.esp regist_1/2 sends
+  `[ObjNm|ObjNmL]`, and saving_objects/2 keeps every loaded module.
+- The shell's console shows no error (it ends "Relink Succeeded").
+The library mdllibrary.exe is NOT the held mendels/mdllibrary.exe (1,632
+bytes): it holds four modules to the held three (example1 twice), in
+the order 1, 2, 3 to the held 3, 1, 2.  example1, compiled here, records
+its source path without the node prefix `tspsi579::` that the held file
+gives all three; example2 and example3, loaded from the held library,
+keep it.  So the object library is checked by its structure, not as
+KNOWN-PLAINTEXT.  No other object file is written: compile:compile
+updates the module in memory (the .sav lookups are reads, answered 5).
+
+(4) MENDELS after compiled1.  The REGISTER drive (19 actions) now stops
+at mdl_check after_KL1compiler/1: TEMP>compiler.msg shown in the system
+window and `*: please return` (scroll_read/1), where the manual names
+nothing (REGISTER_STOP, docs/simpos/screens/mendels_register.png,
+moved from the stop before the compile).  RETURN is OURS input (getl/2 of
+any line, the least input; COMPILE, 20 actions).  Then regist_2/2:
+set_register_object/6 failed at first, with "ERR: not register" and
+"*: regist aborted", and the library window emptied.  The cause: the held
+pimfep##as_pimos_device loop is failure-driven, `repeat, see, get, refute,
+command == 60, !` ($or$1/3 @215-22b).  So once the ESP device's io
+answered compile1, everything bound under that io was undone: the
+whole MENDELS session since loaded_library.  The stand-in menus kept
+their items as pure data, which the ESP manual forbids ("The slot can
+contain only atomic data and inpure data. Pure data has its value
+released by backtracking", program-e.tex:1899).  Every item came back
+`{_,common,_,_,_}`, and draw_style add_object/1's delete_item/2 on
+`example1` emptied the list and failed.  The fix: as_menu add_item/3 and
+add_items/3, and basic_window's items_list option, keep a freeze/melt
+copy (as_menu.esp impure_items/2; LABEL OURS, the rule PRINTED; held
+MENDELS freezes its own data the same way, esp_device.esp:35-40).  MENDELS
+reads items back only by retrieve_item/3 and retrieve_all_items/2, so the
+copy's new unbound variables lose nothing it uses.  With it:
+- the library entry, "*: regist end";
+- PARTS>example1.med.1 and SYSTEM>tree.key.1 the held files byte for
+  byte (KNOWN-PLAINTEXT);
+- PARTS>example1.save.1 and SYSTEM>tree.obj.1 the held ones with the
+  edit's port p1 and nothing else;
+- reduce_graphic/0, the move one level up (manual.j:242-245): the editor
+  shows example1 as one object, and MENDELS waits in piping/2's read
+  (COMPILE_STOP, docs/simpos/screens/mendels_compile.png;
+  test_compile).
+No packet goes to PIMOS after the RETURN.
+
+(5) The manual's next step, manual.j:247-251 《オブジェクト多階層の移動》
+(SPECIAL, 23 actions, the tape's drive):
+- [1] the Top Menu's bind (already the bind phase: no `change phase?`,
+  the frame unchanged);
+- [2] the graphic editor's utility (its pop-up: reduce, special_reduce,
+  expand_mdl, method_editor);
+- [3] special_reduce;
+- [4] "上位へ移動する階層の数をシステムウィンドウで入力": MENDELS asks
+  `back to the level>` (register.esp read_reduce_level/1) and waits.
+The manual names no number, so the drive stops there (SPECIAL_STOP,
+docs/simpos/screens/mendels_level.png, test_special_reduce): the owner's
+decision (a number, or skip to §(3) tsl, :260).
+
+Census (100 seeds each, seed by seed against a before-run on aa01f938,
+OURS input): census 8 and census 30 each byte-identical, signature and actions given for every seed (0 loud).  The tape's 88 new exchanges move no seed: a drive leaves the tape where its packets differ, and none sends compile1.
+
+Injections, OBSERVED 2026-12-01 (`tools/inject_run.py
+tools/injections/mendels_compile.json`):
+
+| injection | failed |
+|---|---|
+| context_no_reuse (no released number taken: the stop before) | test_compile, test_dead_process_gives_back_context, test_register_yes, test_special_reduce, test_step3j_supervisor |
+| die_keeps_context (die/1 gives no context back) | test_dead_process_gives_back_context, test_step3j_supervisor |
+| exterminate_keeps_context | test_dead_process_gives_back_context |
+| release_twice_frees_twice (no `\== released` guard) | test_step3j_supervisor |
+| menu_items_pure (impure_items/2 the identity: the menus as before) | test_compile, test_special_reduce |
+
+(5 of 5 caught, each as documented; the tree byte-identical after.)
+Neither die_keeps_context nor exterminate_keeps_context alone stops the
+tape's run (OBSERVED; which path frees the contexts the run reuses is not
+traced); context_no_reuse, which reuses none, does.

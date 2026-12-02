@@ -479,10 +479,12 @@
     % :die(Process) -- the process terminates.
     % INTERPOLATED (step 3e) from: the printed as_program:resign/1 (above)
     % and the printed status slot's comment "nil(=dead)" (Fig. 3.1, PDF
-    % p8).  Only the status is set: no context, children or resources are
-    % released (none is modelled).
+    % p8).  Since 2026-12-01 the process's hardware context is given back
+    % too (give_back_context/1, the local at the end); no children or
+    % resources are released (none is modelled).
     :die(Process) :-
-        Process!status := nil ;
+        Process!status := nil,
+        give_back_context(Process) ;
 
     % :exterminate(Process) -- the process is killed.
     % INTERPOLATED (step 3n) from: its held sends, e.g.
@@ -490,12 +492,14 @@
     % `:self(#process, P), :exterminate(P)`, the last call: a process
     % ending itself) and exterminate_child_loop/1 (@526-530, a parent
     % killing its children); the printed status slot's comment
-    % "nil(=dead)" (TM-100 Fig. 3.1, PDF p8), as die/1.  Only the status
-    % is set (no context, children or resources are modelled).  When the
+    % "nil(=dead)" (TM-100 Fig. 3.1, PDF p8), as die/1.  The status is
+    % set and, since 2026-12-01, the context given back (as die/1; no
+    % children or resources are modelled).  When the
     % process is the running one, kl0's dispatcher (OURS,
     % Machine.process_exterminate) then gives the processor away.
     :exterminate(Process) :-
-        Process!status := nil ;
+        Process!status := nil,
+        give_back_context(Process) ;
 
     % :set_area_limit_execution(Process, A1, ..., A6) and
     % :set_package(Process, Package).  Step 3n, INTERPOLATED from their one
@@ -510,5 +514,22 @@
     :set_area_limit_execution(Process, A1, A2, A3, A4, A5, A6) ;
     % INTERPOLATED (step 3n): see set_area_limit_execution/7 just above.
     :set_package(Process, Package) ;
+
+    local
+
+    % give_back_context(Process) -- a dead process's hardware context is
+    % released, so its number can serve a later process (context.esp:
+    % TR-055 PDF p5, 63 contexts "executing at the same time").
+    % INTERPOLATED (2026-12-01, MENDELS compile step) from the held
+    % pimmcsp##pseudo_pe_process release_core/1, $or$2/1 @33b-367: the
+    % process's slot `context` is read, compared with nil, and
+    % `:release(Ctx)` is sent (@35f-361).  Unlike release_core, the slot
+    % keeps the released context (OURS: get_number/3 of a dead process
+    % still answers its old number).  No context (nil, or a process made
+    % by new/2 without one): nothing to give back.
+    give_back_context(Process) :-
+        Ctx = Process!context, Ctx \== nil, Ctx \== 0, !,
+        :release(Ctx) ;
+    give_back_context(Process) ;
 
     end.
