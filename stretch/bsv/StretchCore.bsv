@@ -1129,6 +1129,10 @@ module mkStretchCore(StretchCore);
   // whether two test levels are loaded besides it is not said).  RNX,
   // T / SWAP, EXIC (their stores are not held in store levels: the NOT
   // HELD note at storeNeedsLevel).
+  // BUILT, NOT SEEN (no deck shows them yet; landing the switch needs a
+  // case or a back-out): BR and the taken SIC CBR (no deck case; their
+  // I-box budgets exceed B's and CB's, as BD's did), and SIC BEW's second
+  // extra level (decks/ibox_multi_level_time: n = 1 and n = 0 both 476).
   // `iboxMultiLevels` is the switch (False: one level per I-box instruction).
   // Switched on and measured in A9 step 5 part 3 (47 of 447 halts moved,
   // classed by wait counters), NOT landed: six re-pins have no proven
@@ -1497,13 +1501,15 @@ module mkStretchCore(StretchCore);
   // Injections, OBSERVED with the switch on (A9 step 5 part 3, scratch
   // copies): no slot test (armIlevExtra without la.count() < 4) -- the
   // divider box-release deck 921 -> 910 and CONNECT TO MEMORY 539 -> 512,
-  // caught.  NOT CAUGHT by the decks tried (multi-level, CWF DF, divider,
-  // CM, DS/BB, I/O status, branch guess, int_recovery_store and _levels):
-  // rl_prepare's owed-level stall removed, armInterrupt's ilevOwed test
-  // removed, and either `ilevOwed <= 0` clear removed.  INFERRED why: a
-  // level stays owed only while the look-ahead is full, when the next
-  // instruction has no slot either, and the look-ahead is never empty
-  // while one is owed; a cancel falls in that window rarely.
+  // caught.  NOT CAUGHT: rl_prepare's owed-level stall removed (tried on
+  // the multi-level, CWF DF, divider and CM decks); armInterrupt's
+  // ilevOwed test removed, and either `ilevOwed <= 0` clear removed
+  // (tried on DS/BB, I/O status, branch guess, int_recovery_store and
+  // _levels -- all xfull 0, where a level is owed one clock, so the decks
+  // least able to catch them).  To try before landing: DF every
+  // fetch-type, FP M+ protected, vfl_refill_df (xfull > 0 with int > 0).
+  // INFERRED why the stall is redundant: a level stays owed only while
+  // the look-ahead is full, when the next instruction has no slot either.
   rule rl_ilev_extra (running && armIlevExtra);
     la.load(ilevOwedLevel);
     ilevOwed <= ilevOwed - 1;

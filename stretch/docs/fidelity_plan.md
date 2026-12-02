@@ -2677,13 +2677,27 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     - BEW (both): 473. BEW (second only): 476.
     - BD (before it was backed out): 479, NOT CAUGHT.
     - The structural parts (part 3's scratch runs; recorded at
-      `rl_ilev_extra`): no slot test, caught by the divider box-release
-      deck (921 -> 910) and CONNECT TO MEMORY (539 -> 512), not by this
-      deck. Not caught by the ten decks tried: `rl_prepare`'s owed-level
-      stall, `armInterrupt`'s `ilevOwed` test, and either clear. Why is
-      INFERRED: a level stays owed only while the look-ahead is full,
-      when the next instruction has no slot either, and the look-ahead
-      is never empty while a level is owed.
+      `rl_ilev_extra`):
+      - The slot test removed: caught by the divider box-release deck
+        (921 -> 910) and CONNECT TO MEMORY (539 -> 512), not by this deck.
+      - `rl_prepare`'s owed-level stall removed: not caught by the four
+        decks tried (this one, CWF DF, divider, CM). INFERRED redundant:
+        a level stays owed only while the look-ahead is full, when the
+        next instruction has no slot either.
+      - `armInterrupt`'s `ilevOwed` test removed, and either clear
+        removed: not caught by the five decks tried (DS/BB, I/O status,
+        branch guess, int_recovery_store, int_recovery_levels). All five
+        have xfull 0, where a level is owed for one clock, so they are
+        the decks least able to catch these. To try before landing: DF
+        every fetch-type, FP M+ protected and vfl_refill_df (xfull > 0
+        with int > 0).
+    - BUILT, NOT SEEN:
+      - BR and the taken SIC CBR have no deck case. Their I-box budgets
+        exceed B's and CB's, which is how BD's level hid.
+      - SIC BEW's second extra level: n = 1 and n = 0 both give 476.
+        That it is processed inside the SIC's own I-box time is
+        INFERRED.
+      Landing needs a deck case for each, or a back-out.
   - Switch off: suite GREEN on 5e552821 (`scratchpad/s5/m2off.log`;
     FAIL lines only the two expected p359 ones, twice). Its 447
     HALTREPORT_ALL lines equal a9final.log's 446 plus one inserted line,
@@ -2721,7 +2735,7 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       int_recovery_levels +1.
     - index_after_level was traced on and off. Its one extra level is
       the opening NOP's test level (xlev 1). The I-box runs one clock
-      earlier from then on. At 2117 the head's operand arrives 5 clocks
+      earlier from then on. At 2117 the head's operand arrives 6 clocks
       earlier with the switch on (headReady at 878 against 884). This is
       the part-1 lowest-slot-first fetch order by its look; proving it
       needs a read-address trace, which this part did not rebuild. NOT
@@ -2749,7 +2763,11 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     - causes for the six unproven re-pins (part 3);
     - step 4's injections re-run on the switched-on tree;
     - class lines for the five benches that stop on a PC (MCP-DECODE,
-      ASSIGN, MCP's own IOD deck, JA BB6B CHECK and PASS).
+      ASSIGN, MCP's own IOD deck, JA BB6B CHECK and PASS);
+    - deck cases for, or back-outs of, the three rows built but not seen
+      (BR, SIC CBR, SIC BEW's second level);
+    - the interrupt gate and the two clears tried on a deck with
+      xfull > 0.
     BD's second level and SIC BD are recorded, not built. RNX, T/SWAP and
     EXIC wait on the store item below. Step 4's three faster sections and
     14 of its 16 MEMREADS moves are TRACED (step 5 part 1); MCP's two

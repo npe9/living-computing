@@ -28,8 +28,9 @@
 ! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin:
 ! 458 with StretchCore `iboxMultiLevels` off, 479 on (+21: NOP 3, B 3,
 ! BE 3, BEW 6, SIC BEW 3, SIC CB 3; by the injections at the run line).
-! SIC BEW shows one of its two extra levels: the other is processed inside
-! the SIC's own I-box time.  The drains' own extra levels (the "B" after
+! SIC BEW shows one of its two extra levels (n = 1 and n = 0 both give
+! 476); that the other is processed inside the SIC's own I-box time is
+! INFERRED, not traced.  BR and SIC CBR have no case here: built, not seen.  The drains' own extra levels (the "B" after
 ! each row) are hidden behind the next divide's operand fetch.
 
         SLC, (8)2000.0
