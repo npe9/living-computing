@@ -105,14 +105,17 @@ attribute menu := yes, item_status := [];
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): Item inserted at Position (0..n) of a single-column menu.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 add_item/3; the body OURS)
+% Since 2026-12-01 the item kept is an impure copy (impure_items/2 below).
 :add_item(W, Item, Position) :-
-        inserted(W!items, [Item], Position, Is), W!items := Is, :redraw(W);
+        impure_items([Item], New),
+        inserted(W!items, New, Position, Is), W!items := Is, :redraw(W);
 
 % INTERPOLATED (selector USAGE window.md §2.9; body OURS): the items of a
 % list inserted at Position, in their order.
 % LABEL: INFERENCE (add_item/3 for a list, USAGE; the body OURS)
 :add_items(W, Items, Position) :-
-        inserted(W!items, Items, Position, Is), W!items := Is, :redraw(W);
+        impure_items(Items, New),
+        inserted(W!items, New, Position, Is), W!items := Is, :redraw(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): the first item whose item_string is String removed.  MENDELS's
@@ -164,6 +167,29 @@ attribute menu := yes, item_status := [];
 :retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);
 
 local
+
+% impure_items(Items, Copy) -- the items a menu keeps, as impure data.
+% PRINTED rule (ESP manual program-e.tex:1899): "The slot can contain
+% only atomic data and inpure data.  Pure data has its value released by
+% backtracking."  An item is pure data, {String, Type, Id, _, Status},
+% built by its sender's body, often of variables bound after the
+% sender's last choice point.  OBSERVED 2026-12-01 (MENDELS compile
+% step): the held pimfep##as_pimos_device loop is a failure-driven
+% `repeat, ..., get, refute, ..., fail` ($or$1/3 @215-22b), so once the
+% ESP device answered PIMOS compile1, the whole MENDELS session below it
+% was backtracked over: every item of the zone's menus came back
+% {_, common, _, _, _} and the library's add_object failed (`ERR: not
+% register`).  A menu therefore keeps its own copy, as SIMPOS's menus
+% (lost) must have kept theirs.  The copy is freeze/2 then melt/2 (held
+% MENDELS freezes what it keeps the same way, esp_device.esp:35-40):
+% bound variables become their values; an unbound variable becomes a new
+% one, no longer the sender's (held MENDELS reads items back only by
+% retrieve_item/3 and retrieve_all_items/2, grep of mendels/*.esp).
+% basic_window's create option items_list keeps its list the same way.
+% LABEL: OURS (how SIMPOS stored an item is not held; the rule it obeys
+% is PRINTED).
+impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);
+
 
 cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
 cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;

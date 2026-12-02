@@ -111,15 +111,17 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
-    ('compile1', 'next: EXPAND (manual.j:226-230) draws example1\'s net read from PARTS>example1.save'
-     ' (screen docs/simpos/screens/mendels_expand.png); EDIT, manual.j:231 [6] ([2] a port p1, [3] the BIND'
-     ' exit), leaves the bind phase and waits in the Top Menu\'s read; REDUCE (:242-245, bind, utility,'
-     ' reduce) asks `register?`: yes (owner decision 2026-12-01), then four OURS answers (continue?, name,'
-     ' continue?, title: MENDELS\'s offers); MENDELS writes PARTS>example1.mdl (the held one plus'
-     ' ports([p1([])])) and .kl1 (the held file), sends PIMOS compile1 and waits: the tape ends there'
-     ' (screen docs/simpos/screens/mendels_register.png).  Next gap: live, PIMOS\'s mdl_compiler gets'
-     ' 5 for one mendel##esp_utility create (device 88; an earlier pair succeeded; Job aborted); psi/readme/mendels_drives.md'
-     ' "Register yes"'),
+    ('special_reduce', 'next: the owner\'s decision at manual.j:251 [4]: special_reduce asks `back to the'
+     ' level>` (register.esp read_reduce_level/1), the number of levels the manual does not name (screen'
+     ' docs/simpos/screens/mendels_level.png); or skip to §(3) tsl, :260 [1] Top Menu tsl.  Done to here'
+     ' (the tape\'s drive, test_mendels_drive SPECIAL): REDUCE register yes, compile1 to PIMOS, live:'
+     ' mdl_compiler compiles PARTS>example1.kl1 and unloads SYSTEM>mdllibrary.exe (not the held one:'
+     ' example1 twice, no node prefix), compiled1 normal; `please return` RETURN (OURS); the library entry'
+     ' writes example1.med and tree.key as the held files (KNOWN-PLAINTEXT), .save and tree.obj the held'
+     ' ones plus p1; reduce moves one level up (screen docs/simpos/screens/mendels_compile.png).  Fixed on'
+     ' the way: the 64th process context (device 88 answered 5; context.esp reuses dead processes\''
+     ' numbers) and menu items lost to the device loop\'s backtracking (as_menu.esp impure_items/2);'
+     ' psi/readme/mendels_drives.md "Compile step"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'
      ' annotations 4, each group\'s shortest drive at mendel##buffer\'s pool-less buffer); of 30: 0 loud'
@@ -208,20 +210,22 @@ def mendels_lines():
         tape = json.load(f)
     res = tape['result']
     where, text = M.MANUAL_PROCEDURE
-    screen = os.path.relpath(T.CREATE, PIM)
+    screen = os.path.relpath(T.TAPE_PNG, PIM)
     out = ['# MENDELS STATE (generated: python3 tools/state.py --write; do not edit)', '',
            'Pins: psi/test_mendels.py, psi/mendels_tapes/doc.json, psi/mendels.py. Story:'
            ' psi/readme/mendels_title.md "The graphic editor\'s create", then'
            ' psi/readme/mendels_drives.md.', '',
            '## Where it is',
-           '- last step done: %s %s' % (where, text),
+           '- last step done: %s %s (the tape\'s drive, %d actions after the picks)' % (
+               T.TAPE_STEP[0], T.TAPE_STEP[1], len(tape.get('actions', ()))),
+           '- the scripted run (first %d exchanges): %s %s' % (T.SCRIPTED, where, text),
            '- the picks: %s at exchanges %s (TOP_PICKS)' % (
                ', '.join('%s %s' % (' '.join(map(str, ev)), gate) for ev, gate in M.TOP_PICKS),
                [T.TOP_AT, T.CREATE_AT]),
            '- tape: %d exchanges (test pin %d), title RETURN at %s, picks at %s, route %s' % (
                len(tape['exchanges']), T.EXCHANGES, res['title_at'], res['picks_at'], tape['route']),
            '- stop: %s' % res['stop'],
-           '- screen: %s, sha256 %s.., %d dots' % (screen, T.CREATE_FRAME[0][:12], T.CREATE_FRAME[1]),
+           '- screen: %s, sha256 %s.., %d dots' % (screen, T.TAPE_FRAME[0][:12], T.TAPE_FRAME[1]),
            '- PIMOS instructions to the stop: %d' % res['instructions'],
            '', '## Next (hand-kept in tools/state.py MENDELS_NEXT)']
     out += ['- ' + line for _k, line in MENDELS_NEXT]
@@ -231,7 +235,7 @@ def mendels_lines():
              ('tape stop', res['stop'], T.STOP),
              ('tape title_at', res['title_at'], T.TITLE_AT),
              ('tape picks_at', res['picks_at'], [T.TOP_AT, T.CREATE_AT]),
-             ('tape screen', (res['screen']['sha256'], res['screen']['dots']), tuple(T.CREATE_FRAME))]
+             ('tape screen', (res['screen']['sha256'], res['screen']['dots']), tuple(T.TAPE_FRAME))]
     return out, [k for k, a, b in agree if a != b]
 
 

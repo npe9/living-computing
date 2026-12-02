@@ -463,6 +463,74 @@ FILES_IO = [
     (68, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
     (71, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
     (74, 202, '>sys>user>MENDELuser>TEMP>compiler.msg', 1, [[111, 1], [112, 1], [70], [60, 1]], 0, 276)]
+# the compile step (2026-12-01): the tape goes on past SCRIPTED (the
+# scripted run's 106 exchanges, where a replay with no drive stops) with
+# the drive the tape keeps (`actions`, test_mendels_drive.SPECIAL), given
+# live after the picks.  The string I/O after SCRIPTED (OBSERVED live,
+# PIMOS from PROMPT.pkl): the ESP device's answer compile1(...); PIMOS's
+# mdl_compiler (main.kl1:108-118 call_KL1/2, mdl_comp.kl1:16-27
+# compile_objectcode/3) asks esp_utility for the directories twice in one
+# exchange each (devices 81-82 set_MENDEL_directory, 87-88 "temp" and
+# "parts": 88 was answered 5 before process contexts were reused,
+# standin/context.esp), then "temp" and "system" for wt_message/1 and
+# save_MENDELlibrary/3, and answers compiled1(...,normal) on device 50
+STRINGS_IO_COMPILE = [
+    ('<', 50, 1, 'compile1(example1,[example1,example2,example3])'),
+    ('create', 79, 'mendel##mendel_esp_device'), ('create', 80, 'mendel##mendel_esp_device'),
+    ('close', 79), ('create', 81, 'mendel##esp_utility'), ('close', 80),
+    ('create', 82, 'mendel##esp_utility'), ('>', 81, 2, '>sys>user>MENDEL>KL1>'),
+    ('>', 82, 2, '>sys>user>MENDEL>KL1>'), ('close', 81), ('close', 82), ('<', 81, 1, 'end'),
+    ('<', 82, 1, 'end'), ('create', 85, 'mendel##mendel_esp_device'),
+    ('create', 86, 'mendel##mendel_esp_device'), ('close', 85),
+    ('create', 87, 'mendel##esp_utility'), ('close', 86), ('create', 88, 'mendel##esp_utility'),
+    ('>', 87, 0, 'temp'), ('>', 88, 0, 'parts'), ('close', 87), ('close', 88),
+    ('<', 87, 1, '>sys>user>MENDELuser>TEMP>'), ('<', 88, 1, '>sys>user>MENDELuser>PARTS>'),
+    ('create', 97, 'mendel##mendel_esp_device'), ('close', 97),
+    ('create', 98, 'mendel##esp_utility'), ('>', 98, 2, '>sys>user>MENDEL>KL1>'), ('close', 98),
+    ('<', 98, 1, 'end'), ('create', 100, 'mendel##mendel_esp_device'), ('close', 100),
+    ('create', 101, 'mendel##esp_utility'), ('>', 101, 0, 'temp'), ('close', 101),
+    ('<', 101, 1, '>sys>user>MENDELuser>TEMP>'), ('create', 105, 'mendel##mendel_esp_device'),
+    ('create', 106, 'mendel##mendel_esp_device'), ('close', 105),
+    ('create', 107, 'mendel##esp_utility'), ('close', 106), ('create', 108, 'mendel##esp_utility'),
+    ('>', 107, 2, '>sys>user>MENDEL>KL1>'), ('>', 108, 2, '>sys>user>MENDEL>KL1>'), ('close', 107),
+    ('close', 108), ('<', 107, 1, 'end'), ('<', 108, 1, 'end'),
+    ('create', 111, 'mendel##mendel_esp_device'), ('create', 112, 'mendel##mendel_esp_device'),
+    ('close', 111), ('create', 113, 'mendel##esp_utility'), ('close', 112),
+    ('create', 114, 'mendel##esp_utility'), ('>', 113, 0, 'system'), ('>', 114, 0, 'system'),
+    ('close', 113), ('close', 114), ('<', 113, 1, '>sys>user>MENDELuser>SYSTEM>'),
+    ('<', 114, 1, '>sys>user>MENDELuser>SYSTEM>'),
+    ('>', 50, 0, 'compiled1(example1,[example1,example1,example2,example3],normal)'),
+]
+# its files (OBSERVED live): compile.param looked up twice (5: none, as
+# mdl_compiler's compile:compile asks), PARTS>example1.kl1 read whole (732
+# bytes, the .kl1 MENDELS wrote) after its .aya/.mac/.kl1/.pkl1/.sav
+# probes (5), TEMP>compiler.msg deleted and written again (792 bytes, the
+# compiler's and unloader's messages, test_mendels_drive.COMPILE_MSG), SYSTEM>mdllibrary.exe
+# deleted and written (2,146 bytes, unload:do/5)
+FILES_IO_COMPILE = [
+    (75, 201, '>sys>user>MENDEL>KL1>compile.param', 5, [], 0, 0),
+    (76, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (77, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (78, 201, '>sys>user>MENDEL>KL1>compile.param', 5, [], 0, 0),
+    (83, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (84, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (89, 204, '>sys>user>MENDELuser>TEMP', 1, [[231, 'compiler.msg', 1], [235, 1], [70], [60, 1]], 0, 0),
+    (90, 201, '>sys>user>MENDELuser>PARTS>example1.kl1', 1, [[222, 1], [221, 1], [222, 1], [221, 1], [210, 1], [210, 2], [112, 1], [70], [60, 1]], 732, 0),
+    (91, 201, '>sys>user>MENDELuser>PARTS>example1.kl1.aya', 5, [], 0, 0),
+    (92, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (93, 201, '>sys>user>MENDELuser>PARTS>example1.kl1.mac', 5, [], 0, 0),
+    (94, 201, '>sys>user>MENDELuser>PARTS>example1.kl1.kl1', 5, [], 0, 0),
+    (95, 201, '>sys>user>MENDELuser>PARTS>example1.kl1.pkl1', 5, [], 0, 0),
+    (96, 201, '>sys>user>MENDELuser>PARTS>example1.kl1.sav', 5, [], 0, 0),
+    (99, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (102, 202, '>sys>user>MENDELuser>TEMP>compiler.msg', 1, [[111, 1], [111, 1], [111, 1], [112, 1], [111, 1], [111, 1], [111, 1], [112, 1], [111, 1], [111, 1], [111, 1], [111, 1], [111, 1], [112, 1], [70], [60, 1]], 0, 792),
+    (103, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (104, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (109, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (110, 201, '>sys>user>MENDEL>KL1>mendel.pac', 1, PAC, 38, 0),
+    (115, 204, '>sys>user>MENDELuser>SYSTEM', 1, [[231, 'mdllibrary.exe', 1], [235, 1], [70], [60, 1]], 0, 0),
+    (116, 202, '>sys>user>MENDELuser>SYSTEM>mdllibrary.exe', 1, [[221, 1], [111, 1], [112, 1], [70], [60, 1]], 0, 2146),
+]
 # what PIMOS wrote there (the loader's messages, mdl_comp.kl1 load_MENDELlibrary
 # /1's STD), read from the PSI's tree after the replay
 COMPILER_MSG = ('Load File : >sys>user>MENDELuser>SYSTEM>mdllibrary.exe.1\n"mendel:: example2" Loaded\n'
@@ -475,7 +543,20 @@ STOP_TITLE = 'would suspend: no process is ready: <simpos##process> has ended'
 # Since the create step (2026-11-28) it waits in bind_window/2's read of
 # the `create` menu instead, the same stop text
 STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
-EXCHANGES = 106
+# the tape: 194 exchanges since the compile step (2026-12-01); the
+# scripted run (the title, the two picks) is the first SCRIPTED, the rest
+# the drive the tape keeps (`actions`), the first 106 identical to the
+# tape before it (tools/mendels_retape.py)
+EXCHANGES = 194
+SCRIPTED = 106
+# the tape's end frame: the drive's last stop, MENDELS asking `back to
+# the level>` (test_mendels_drive.SPECIAL_FRAME)
+TAPE_FRAME = ('31e7d667cc17321a97a1a2191b85075ee28807e4e4c0e04a092a934185db35bc', 156930)
+TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_level.png')
+# the manual step the tape's drive reaches (test_mendels_drive.SPECIAL)
+TAPE_STEP = ('manual.j:250', '§4 (2) 《オブジェクト多階層の移動》 [3] メニュー中のspecial-reduceを★, after'
+             ' REDUCE\'s register (yes), PIMOS\'s compile1 (compiled1 normal), the library entry and the'
+             ' move one level up (:242-245); [4] (:251, the number of levels) asked, not answered')
 # the exchange the RETURN was typed at (mendels.TITLE_LINES): the one
 # whose answer is the FEP store step's last, empty (exchange 103)
 TITLE_AT = 103
@@ -566,9 +647,14 @@ class Run(unittest.TestCase):
     def test_tape(self):
         # the tape's own record: the live run's string I/O and its stop
         tape = load_tape()
-        self.assertEqual(mendels.strings_io(tape), STRINGS_IO)
+        scripted = dict(tape, exchanges=tape['exchanges'][:SCRIPTED])
+        self.assertEqual(mendels.strings_io(scripted), STRINGS_IO)
+        self.assertEqual(mendels.strings_io(tape), STRINGS_IO + STRINGS_IO_COMPILE)
         self.assertEqual(tape['result']['stop'], STOP)
         self.assertEqual(len(tape['exchanges']), EXCHANGES)
+        self.assertEqual(len(tape['actions']), 23)
+        self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
+                         TAPE_FRAME)
         self.assertEqual(tape['result']['title_at'], TITLE_AT)
         # the title step: the exchange after the RETURN, PIMOS given nothing
         # and sending nothing (the KL1 half waits for the ESP half); the
@@ -577,8 +663,9 @@ class Run(unittest.TestCase):
         # the create step: its pick at that one (CREATE_AT), and the
         # exchange after it empty (the open menu asks PIMOS nothing)
         self.assertEqual(tape['result']['picks_at'], [TOP_AT, CREATE_AT])
-        self.assertEqual(tape['exchanges'][TITLE_AT:], [dict(from_psi=[], to_psi=[])] * 3)
-        self.assertEqual(mendels.files_io(tape), FILES_IO)
+        self.assertEqual(tape['exchanges'][TITLE_AT:SCRIPTED], [dict(from_psi=[], to_psi=[])] * 3)
+        self.assertEqual(mendels.files_io(scripted), FILES_IO)
+        self.assertEqual(mendels.files_io(tape), FILES_IO + FILES_IO_COMPILE)
         # PIMOS's console at the end (OBSERVED): the relink, and nothing
         # after it.  Before the FEP store step the runner's FEP answered
         # del_file/3's 204 abnormal, and the console ended "Unification
@@ -594,10 +681,12 @@ class Run(unittest.TestCase):
 
     def test_replay(self):
         # the PSI side, fed the tape: every packet it sends is the live
-        # run's, it uses up the tape, and it stops where the live run did
+        # run's, it uses up the scripted run's part (the rest is the
+        # drive's, test_mendels_drive), and it stops where the scripted
+        # run did
         stop, psi, left = mendels.replay(TAPE)
         self.assertEqual('%s: %s' % (stop.cause, stop.detail), STOP)
-        self.assertEqual(left, [])
+        self.assertEqual(len(left), EXCHANGES - SCRIPTED)
         # since the load adapter (2026-11-28): phase/2 takes its
         # loaded_library(normal) clause; mdl_check after_KL1compiler/0
         # finds no TEMP>compiler.msg (readme.e: TEMP "no files") and says
@@ -867,7 +956,7 @@ class Run(unittest.TestCase):
     def test_live(self):
         result, psi, _pim = mendels.live(os.environ['MENDELS_LIVE'], record=None)
         self.assertEqual(result['stop'], STOP)
-        self.assertEqual(result['exchanges'], EXCHANGES)
+        self.assertEqual(result['exchanges'], SCRIPTED)
         self.assertEqual(result['title_at'], TITLE_AT)
         self.assertEqual(result['picks_at'], [TOP_AT, CREATE_AT])
         self.assertEqual([n.hex() for _r, n in psi.adapted], [LOAD_ANSWER_PACKET])

@@ -242,9 +242,13 @@ class Live(unittest.TestCase):
         self.assertEqual('%s: %s' % (stop.cause, stop.detail), TM.STOP)
         self.assertEqual(inp.errors, 0)
         self.assertEqual(sess.batches, [[['mouse', 'l', 491, 29]]])
-        # the tape's last exchange (the create step's, empty both ways)
-        # left: this session stops before the create click
-        self.assertEqual((sess.psi.diverged, sess.left), (None, [dict(from_psi=[], to_psi=[])]))
+        # the scripted run's last exchange (the create step's, empty both
+        # ways) left, and the tape's drive after it (since the compile
+        # step, 2026-12-01: test_mendels.SCRIPTED): this session stops
+        # before the create click
+        self.assertEqual(sess.psi.diverged, None)
+        self.assertEqual(sess.left[0], dict(from_psi=[], to_psi=[]))
+        self.assertEqual(len(sess.left), TM.EXCHANGES - TM.SCRIPTED + 1)
         self.assertEqual(sess.psi.pick_at, [])
         got = peer.pbm()
         self.assertEqual(got, sess.dev.frame.pbm())
@@ -300,7 +304,9 @@ class Live(unittest.TestCase):
         self.assertEqual('%s: %s' % (stop.cause, stop.detail), TM.STOP)
         self.assertEqual(inp.errors, 0)
         self.assertEqual(sess.batches, [[['mouse', 'l', 491, 29]], [['mouse', 'l', 569, 50]]])
-        self.assertEqual((sess.psi.diverged, sess.left), (None, []))
+        # the scripted run's exchanges used up; the tape's drive left (since
+        # the compile step, 2026-12-01: test_mendels.SCRIPTED)
+        self.assertEqual((sess.psi.diverged, len(sess.left)), (None, TM.EXCHANGES - TM.SCRIPTED))
         self.assertTrue(sess.mendels.bind_menu_waits(sess.m))
         got = peer.pbm()
         self.assertEqual(got, sess.dev.frame.pbm())

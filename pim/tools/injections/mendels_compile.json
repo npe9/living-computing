@@ -1,0 +1,61 @@
+{
+ "about": "psi/readme/mendels_drives.md \"Compile step (2026-12-01)\": process contexts reused once their process dies (standin/context.esp, process.esp give_back_context/1, INTERPOLATED), menus keeping impure copies of their items (standin/as_menu.esp impure_items/2, basic_window.esp items_list; OURS copy of the PRINTED rule program-e.tex:1899); the tape extended with PIMOS's compile1 answer; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_register_yes,test_compile,test_special_reduce",
+  "psi/test_espc.py::test_step3j_supervisor,test_dead_process_gives_back_context",
+  "psi/test_mendels.py::test_tape,test_replay"
+ ],
+ "injections": [
+  {
+   "name": "context_no_reuse",
+   "file": "psi/standin/context.esp",
+   "old": "    :create(Class, Number, Stack, Context) :-\n        Class!released = [Number | Rest],\n        Class!released := Rest,\n        :new(Class, Context),\n        Context!number := Number,\n        Stack = Number ;\n",
+   "new": "",
+   "expect": [
+    "test_compile",
+    "test_dead_process_gives_back_context",
+    "test_register_yes",
+    "test_special_reduce",
+    "test_step3j_supervisor"
+   ]
+  },
+  {
+   "name": "die_keeps_context",
+   "file": "psi/standin/process.esp",
+   "old": "    :die(Process) :-\n        Process!status := nil,\n        give_back_context(Process) ;\n",
+   "new": "    :die(Process) :-\n        Process!status := nil ;\n",
+   "expect": [
+    "test_dead_process_gives_back_context",
+    "test_step3j_supervisor"
+   ]
+  },
+  {
+   "name": "exterminate_keeps_context",
+   "file": "psi/standin/process.esp",
+   "old": "    :exterminate(Process) :-\n        Process!status := nil,\n        give_back_context(Process) ;\n",
+   "new": "    :exterminate(Process) :-\n        Process!status := nil ;\n",
+   "expect": [
+    "test_dead_process_gives_back_context"
+   ]
+  },
+  {
+   "name": "release_twice_frees_twice",
+   "file": "psi/standin/context.esp",
+   "old": "        Context!state \\== released, !,\n",
+   "new": "        !,\n",
+   "expect": [
+    "test_step3j_supervisor"
+   ]
+  },
+  {
+   "name": "menu_items_pure",
+   "file": "psi/standin/as_menu.esp",
+   "old": "impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);\n",
+   "new": "impure_items(Items, Items);\n",
+   "expect": [
+    "test_compile",
+    "test_special_reduce"
+   ]
+  }
+ ]
+}

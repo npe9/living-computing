@@ -6,7 +6,7 @@ linked them, by the FEP's string I/O (fep#create_string_io, 601, and
 its io, 620) to an ESP class of the package `mendel`.  OURS.
 
     python3 -I psi/mendels.py live PROMPT.pkl [--route doc|prompt] [--answer TEXT ...]
-                              [--record TAPE] [--png FILE]
+                              [--record TAPE] [--png FILE] [--actions JSON] [--budget N]
         PROMPT.pkl: the machine at the shell's prompt (ref/pimm/
         ifs_sweep.py's header).  The archive's files served as
         readme.e/install.e put them; shell.com1's lines typed.  --route
@@ -14,7 +14,10 @@ its io, 620) to an ESP class of the package `mendel`.  OURS.
         task directory set there (shell.com1:22-23), so package/2 reads
         the package name from the file; --route prompt: the sweep row's
         lines (no mendel.pac), so package.kl1's read_window asks
-        `package>>` and --answer is typed there.
+        `package>>` and --answer is typed there.  --actions JSON: a file
+        holding a drive's actions (psi/mendels_drive.py; the pinned tape
+        keeps its own under `actions`), given after the scripted picks;
+        --budget N: PIMOS's instruction budget (200,000,000).
     python3 -I psi/mendels.py replay TAPE [--key LINE ...] [--lenient] [--png FILE]
         the PSI side alone, fed PIMOS's packets from TAPE (the user's
         lines USER_LINES, or each --key; --lenient: PIMOS sends nothing
@@ -722,9 +725,18 @@ def watch_phase(m):
     m.fail = fail
 
 
-def live(pkl, route='doc', answers=(), record=None):
-    pim = PimSide(pkl, row_for(route, answers))
-    psi = PsiSide(route=route)
+def live(pkl, route='doc', answers=(), record=None, actions=None, budget=200_000_000):
+    """PIMOS live from PKL with the PSI side.  ACTIONS (2026-12-01,
+    MENDELS compile step): a drive's actions (psi/mendels_drive.py
+    Drive), given one at each idle moment after the scripted picks, as a
+    replayed drive gives them; the recording keeps them (`actions`), so
+    tools/mendels_retape.py re-records the same run.  OURS input."""
+    pim = PimSide(pkl, row_for(route, answers), budget=budget)
+    source = None
+    if actions is not None:
+        import mendels_drive
+        source = mendels_drive.Drive([tuple(a) for a in actions]).source
+    psi = PsiSide(route=route, source=source)
     tape = []
     try:
         stop = psi.run(pim_exchange(pim, tape))
@@ -735,9 +747,12 @@ def live(pkl, route='doc', answers=(), record=None):
                   window=pim.window()[-4000:], instructions=pim.m.tr.instructions,
                   exchanges=len(tape), title_at=psi.later_at, picks_at=psi.pick_at, screen=FB.screen(psi))
     if record:
+        rec = dict(route=route, answers=list(answers), exchanges=tape, result=result)
+        if actions is not None:
+            rec = dict(route=route, answers=list(answers), actions=[list(a) for a in actions],
+                       exchanges=tape, result=result)
         with open(record, 'w') as f:
-            json.dump(dict(route=route, answers=list(answers), exchanges=tape, result=result),
-                      f, indent=1)
+            json.dump(rec, f, indent=1)
     return result, psi, pim
 
 
@@ -901,7 +916,12 @@ def main(argv):
         route = argv[argv.index('--route') + 1] if '--route' in argv else 'doc'
         answers = [argv[i + 1] for i, a in enumerate(argv) if a == '--answer']
         rec = argv[argv.index('--record') + 1] if '--record' in argv else None
-        result, psi, _pim = live(argv[2], route, answers, rec)
+        actions = None
+        if '--actions' in argv:
+            with open(argv[argv.index('--actions') + 1]) as f:
+                actions = json.load(f)
+        budget = int(argv[argv.index('--budget') + 1]) if '--budget' in argv else 200_000_000
+        result, psi, _pim = live(argv[2], route, answers, rec, actions, budget)
         for k, v in result.items():
             print('%s: %r' % (k, v))
         if '--png' in argv:
