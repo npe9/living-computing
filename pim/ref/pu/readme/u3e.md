@@ -1011,6 +1011,27 @@ firmware's (the goal and its input cell not compared, as for `vect2`).
 With it PIMOS reaches `Shell>>`, and the typed shutdown and `cat` runs
 end as documented (`ref/pimm/longrun_ipl.py`).
 
+**The copying arm with a bound tail, and a marked vector (four more
+probes, 30 in all).** `listx_tail_list` and `listx_tail_nil` (the list
+MRB on, its cdr a second cons or `[]`): the copy, the tail reached
+through it marked, and the loop or the close; pimm.py writes the same
+(17 probes compared equal). `listx_tail_vect2` (its cdr a vector, which
+the copy reaches marked: VECT2x, the case PIMOS met) and `vect2x` (an
+input bound to a VECT2x, as the IPL does 6 to 13 times per ref_scsi
+part) stopped at 3da2, `XR <- R19; W(EM1) <- MDR1 | jump 3da9`: a select
+d with WRBF clear whose EM1 (1a) the page-relative JMPF 6 was counted as
+using. rassy prints that jump's target with long/4 (EM2, EM3;
+HELD-SOURCE), the reading `long_em1_free` already takes for WRBF set;
+taken here for 3da2 only (`pu.LONG_EM1_FREE_W_WORDS`, RULES
+`long_em1_free_w`, INFERENCE; mirrored in `bsv/PimKl1Pu.bsv`; injection
+`long_em1_free_w_off`: both probes STOP 3da2). Then both run the vector
+arm to the enqueue stop 4d25, with the vector's MRB on: the element cell
+marked in place and the goal's a1 a REFx. pimm.py and the core's merger
+box now mark each element of a marked vector (read on the last element
+only, the first goal's; the others the same loop: INFERENCE). That
+moves the IPL's writes (ref_scsi, the lockstep traces, the link and
+prompt checkpoints, all re-made after it).
+
 **Injections re-run (pim-inject-rediff vs aa01f938):** "316 injections
 re-run vs aa01f938: 0 lost, 1 superseded, 0 gained, 102 changed, 15
 added, 0 removed". Added: the merger probes' 13 (`alf_prev_off` among

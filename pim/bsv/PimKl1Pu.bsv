@@ -158,6 +158,10 @@ function Bool em1OtherField(MW x);
   else return emJumpBusy(x);
 endfunction
 
+// pu.em1_other_field_no_jump (RULES['long_em1_free_w'])
+function Bool em1OtherFieldNoJump(MW x) =
+  in2(fTGI(x), 1, 2) || fCND(x) == 7 || fMCF(x) || in2(fSC2(x), 8, 'hb);
+
 // pu.em2_busy / em1_busy (rassy's em2_not_free / em1_not_free)
 function Bool em2Busy(MW x);
   let c = fCND(x); let s2 = fSC2(x);
@@ -355,7 +359,12 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else f = NW;
     end
     else if (sel == 'hd) begin               // RULES['wsel_d_w_em1']: W(EM1)
-      if (fEM1(x) < 'h10 || fEM1(x) > 'h1f || em1OtherField(x)) s = s | sb(21);
+      // pu.LONG_EM1_FREE_W_WORDS (RULES['long_em1_free_w'], 2026-12-01): at
+      // 3da2 a page-relative JMPF leaves EM1 to the select
+      Bool longFree = upc == 'h3da2 && !em1OtherFieldNoJump(x)
+                      && (fJMP(x) == 3 || fJMP(x) == 6 || fJMP(x) == 7 || fJMP(x) == 'hb
+                          || fJMP(x) == 'he || fJMP(x) == 'hf);
+      if (fEM1(x) < 'h10 || fEM1(x) > 'h1f || (em1OtherField(x) && !longFree)) s = s | sb(21);
       f = NW; n = zeroExtend(fEM1(x));
     end
     else if (sel >= 8 && sel <= 'hb) begin   // RULES['opd_fields']: A[op / x / y / z]

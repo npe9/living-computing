@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 1042 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware |
+| [`readme/u3e.md`](readme/u3e.md) | 1063 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware |
 
 ## Current state, per topic
 

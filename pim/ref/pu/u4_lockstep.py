@@ -134,8 +134,10 @@ PINNED = {
     # read before it); was (21142, 2413, '7fff', 45461).  The merger
     # replacement (2026-12-01): 6 fewer stop (ADF 3 at 3c7f, 3d92, 3e3e,
     # 3d5c; tag_to_value at 0b6c; shift_left at 3c4c; all word-scoped,
-    # mirrored in PimKl1Pu.bsv); was (21145, 2410, '7fff', 45467)
-    'sweep': (21151, 2404, '7fff', 45487),
+    # mirrored in PimKl1Pu.bsv); was (21145, 2410, '7fff', 45467).  Then 1
+    # fewer stop (3da2's WRBF-clear select d beside a JMPF 6,
+    # long_em1_free_w, word-scoped, mirrored); was (21151, 2404, '7fff', 45487)
+    'sweep': (21152, 2403, '7fff', 45489),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed

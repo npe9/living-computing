@@ -275,6 +275,18 @@ class Machine:
     # mq, mwh, mwt stay 0 (pick and the collectors still read them).
     mq = mwh = mwt = 0
 
+    def __setstate__(self, state):
+        """Unpickling a checkpoint: one made before the merger replacement
+        (2026-12-01) holds goals of the stub merge_in, whose cells
+        $merger_unify now occupies, and merger inputs that are variables
+        with such goals, not {MGHOK} cells: it would run on silently
+        wrong.  Refused; remake it (longrun_ipl.py --reference --save)."""
+        if '$merge_in' in state.get('stubs', {}):
+            raise RuntimeError('a checkpoint made before the merger replacement (2026-12-01;'
+                               ' its stubs name $merge_in): remake it (ref/pimm/longrun_ipl.py'
+                               ' --reference --save, then --go --fep --save-prompt)')
+        self.__dict__.update(state)
+
     def __init__(self, image=None, heap=HEAP, size=MEMORY_CELLS):
         self.im = image or kbndis.Image()
         self.load = self.im.load
@@ -3337,6 +3349,16 @@ class Machine:
         base = self.vbase(v)
         p = self.mem[rec + 2][1]
         for i in range(n - 1, -1, -1):
+            if v[0] & 1:
+                # the vector MRB on ('listx_tail_vect2', under pu.py's
+                # long_em1_free_w at 3da2): the element cell marked in
+                # place (a pointer; a variable in the cell left, as the
+                # copying arm's car), the goal's a1 a REFx.  Read on the
+                # last element only (the probe stops at 4d25); each
+                # element the same: INFERENCE (the same loop)
+                e = self.mem[base + i]
+                if e[0] & ~1 not in self.VAR_TAGS and marked(e) != e:   # written only if it changes
+                    self.mem[base + i] = marked(e)
             c = self.alloc(1)
             self.mem[c] = (MGHOK, rec)
             self.merger_goal(p, (REF | v[0] & 1, base + i), (REF, c))

@@ -45,6 +45,9 @@ now takes the copying arm and never reaches 3cff), OBSERVED: the 11
 reuse-arm probes STOP 3d00 (reuse, tail_list, tail_nil,
 tail_nil_count2, tail_vect2, out_hook, out_input, out_bound, parent_ok,
 parent_set, cdr_undf).
+long_em1_free_w_off (pu.py's 3da2 rule off; added 2026-12-01 with the
+probes listx_tail_list, listx_tail_nil, listx_tail_vect2, vect2x),
+OBSERVED: listx_tail_vect2 and vect2x STOP 3da2.
 """
 import contextlib
 import copy
@@ -142,10 +145,15 @@ PROBES = [
     ('tail_nil', 'the cdr []: the input closed after the message', _set_list_cdr((0x02, 0))),
     ('tail_nil_count2', 'as tail_nil, two inputs counted', _seq(_set_list_cdr((0x02, 0)), _count(2))),
     ('tail_vect2', 'the cdr a vector of two unbound variables (PIMOS after the link)', _tail_vect2),
+    ('listx_tail_list', 'LISTx (the copying arm), the cdr a second cons', _seq(LISTX, _tail_list)),
+    ('listx_tail_nil', 'LISTx, the cdr []', _seq(LISTX, _set_list_cdr((0x02, 0)))),
+    ('listx_tail_vect2', 'LISTx, the cdr a vector of two unbound variables', _seq(LISTX, _tail_vect2)),
     ('nil', '[] bound to the input, the last one (count 1)', NIL),
     ('nil_count2', '[] bound, count 2', _seq(NIL, _count(2))),
     ('vect0', '{} bound (count 1)', _ax((0x10, 0))),
     ('vect2', 'a vector of two unbound variables bound to the input', _vect2),
+    ('vect2x', 'as vect2, the vector MRB on (VECT2x; the IPL binds such vectors)',
+     _seq(_vect2, _ax(lambda w: (0x15, w[1])))),
     ('strmx', 'the input reached through a REFx', _ay_marked),
     ('strmx_listx', 'REFx input, LISTx list', _seq(_ay_marked, LISTX)),
     ('strmx_nil', 'REFx input, []', _seq(_ay_marked, NIL)),
@@ -281,6 +289,87 @@ PINNED = {
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
         'R19 11:f200000d -> 11:f200000f',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
+    ]),
+    # the copying arm with a bound tail (added 2026-12-01 on review: the
+    # tail reached through the copy is marked; listx_tail_vect2 needs
+    # pu.py's long_em1_free_w at 3da2 and then runs the vector arm with
+    # the vector MRB on: the element cell marked in place, the goal's a1
+    # a REFx, the same stop at the enqueue 4d25)
+    'listx_tail_list': (141, None, [
+        'M e000c88d 06:f200000b -> 06:f200000e',
+        'M f2000009 08:00000000 -> 07:f200000c',
+        'M f200000b 08:00000000 -> 04:f3000006',
+        'M f200000d 11:f200000e -> 04:f3000008',
+        'M f200000e 11:f200000f -> 08:f200000e',
+        'M f3000004 18:e000c870 -> 19:e000c870',
+        'M f3000005 04:f3000100 -> 05:f3000100',
+        'M f3000006 11:f3000008 -> 19:e000c870',
+        'M f3000007 None -> 06:f200000d',
+        'M f3000008 11:f300000a -> 00:00000009',
+        'M f3000009 None -> 06:f200000e',
+        'M f3000101 06:f2000009 -> 07:f2000009',
+        'R19 11:f200000d -> 11:f200000f',
+        'R1a 11:f3000006 -> 11:f300000a',
+    ]),
+    'listx_tail_nil': (115, None, [
+        'M a0000005 11:e000c892 -> 11:e000c88d',
+        'M e000c88d 06:f200000b -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f200000d',
+        'M f200000b 08:00000000 -> 04:f3000006',
+        'M f200000c 28:e000c88d -> 11:f200000e',
+        'M f200000d 11:f200000e -> 02:00000000',
+        'M f3000004 18:e000c870 -> 19:e000c870',
+        'M f3000006 11:f3000008 -> 19:e000c870',
+        'M f3000007 None -> 06:f200000d',
+        'R16 00:00000009 -> 00:00000008',
+        'R19 11:f200000d -> 12:f200000c',
+        'R1a 11:f3000006 -> 11:f3000008',
+    ]),
+    'listx_tail_vect2': (149, '4d25: ALU operation em2_19', [
+        'M a000bbfc 02:00000000 -> 0a:e000cf98',
+        'M e000c88d 06:f200000b -> 06:f200000d',
+        'M e000c88e 3c:00000001 -> 3c:00000002',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 07:f3000111',
+        'M e000cf9a 00:00000000 -> 06:f200000e',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000c7d0',
+        'M e000cfa7 00:00000000 -> 02:00000000',
+        'M f200000b 08:00000000 -> 04:f3000006',
+        'M f200000d 11:f200000e -> 08:f200000d',
+        'M f200000e 11:f200000f -> 28:e000c88d',
+        'M f3000004 18:e000c870 -> 19:e000c870',
+        'M f3000005 14:f3000100 -> 15:f3000100',
+        'M f3000006 11:f3000008 -> 19:e000c870',
+        'M f3000007 None -> 06:f200000d',
+        'M f3000101 06:f3000111 -> 07:f3000111',
+        'R03 00:0000000d -> 15:00000000',
+        'R15 3c:00ffffb5 -> 3c:00ffffb4',
+        'R16 00:00000009 -> 00:0000000a',
+        'R19 11:f200000d -> 11:f200000f',
+        'R1a 11:f3000006 -> 11:f3000008',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
+    ]),
+    # vect2 with the vector MRB on (2026-12-01): through 3da2
+    # (long_em1_free_w), the element cell marked in place, a1 a REFx
+    'vect2x': (98, '4d25: ALU operation em2_19', [
+        'M a000bbfc 02:00000000 -> 0a:e000cf98',
+        'M e000c88e 3c:00000001 -> 3c:00000002',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 07:f3000111',
+        'M e000cf9a 00:00000000 -> 06:f200000d',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000c7d0',
+        'M e000cfa7 00:00000000 -> 02:00000000',
+        'M f200000d 11:f200000e -> 28:e000c88d',
+        'M f3000101 06:f3000111 -> 07:f3000111',
+        'R03 00:0000000d -> 15:00000000',
+        'R15 3c:00ffffb5 -> 3c:00ffffb4',
+        'R16 00:00000009 -> 00:0000000a',
+        'R19 11:f200000d -> 11:f200000e',
         'R1b 00:e000cf98 -> 11:e000cfa8',
     ]),
     'strmx': (103, None, [
@@ -535,7 +624,8 @@ class _Done(Exception):
 #     the goal itself in the firmware) and the goal's enqueue is not decoded.
 MERGER_SIZE = 5
 PIMM_HP = 0xf4000000
-PIMM_SAME = ['reuse', 'listx', 'tail_list', 'tail_nil', 'tail_nil_count2', 'nil', 'nil_count2',
+PIMM_SAME = ['reuse', 'listx', 'tail_list', 'tail_nil', 'tail_nil_count2', 'listx_tail_list',
+             'listx_tail_nil', 'nil', 'nil_count2',
              'vect0', 'strmx', 'strmx_listx', 'strmx_nil', 'var', 'self']
 PIMM_LOUD = ['int', 'out_bound']    # the firmware stops (not decoded), pimm.py refuses (Unimplemented)
 # Not compared: out_hook, listx_out_hook, nil_out_hook, nil_out_input (a
@@ -729,6 +819,7 @@ INJECT = {
     # longer reaches it since merger_mrb sends the ipl down the copying arm
     # (2026-12-01); the reuse-arm probes do
     'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
+    'long_em1_free_w_off': lambda: PU.RULES.update(long_em1_free_w=False),
 }
 
 

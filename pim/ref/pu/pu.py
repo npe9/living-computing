@@ -1269,6 +1269,8 @@ RULES = {
     # 99 (RULES['wsel_d_em1']'s count) by those with such a jump.
     # Injection 'long_em1_busy': STOP at 4d1b (select d not decided).
     'long_em1_free': True,
+    # the same for the WRBF-clear select d at LONG_EM1_FREE_W_WORDS (below)
+    'long_em1_free_w': True,
     # U3 third step: ADF 2 ('w2' in mekbn's RTL) is YR.  INFERRED.  Decided
     # on the wake path (enqueue by priority, 4d1a-4d1e): 4d1a / 4d1b call
     # 4d38 / 4d3a for the GSET entry of the woken goal's priority (its
@@ -1930,6 +1932,20 @@ def em1_other_field(x):
     return em_jump_busy(x)
 
 
+def em1_other_field_no_jump(x):
+    """em1_other_field without the sequencing (RULES['long_em1_free_w'])."""
+    return (field(x, 'TGIF') in (1, 2) or field(x, 'CNDF') == 7 or bit(x, 18)
+            or field(x, 'SC2F') in (mekbn.SC2_EM1, mekbn.SC2_WIDE))
+
+
+# The merger replacement (2026-12-01, probe u3e_merger 'listx_tail_vect2'):
+# the long_em1_free reading (a page-relative JMPF's target is printed by
+# rassy with long/4 from EM2 / EM3, HELD-SOURCE) taken for the WRBF-clear
+# select d too (W(EM1), RULES['wsel_d_w_em1'], INFERENCE), word-scoped:
+# 3da2 (DSTF d, EM1 1a, JMPF 6 to 3da9), the vector arm reached with the
+# vector MRB on.  Injection 'long_em1_free_w_off' (u3e_merger.py).
+LONG_EM1_FREE_W_WORDS = {0x3da2}
+
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
 LONG_JMPF = (3, 6, 7, 0xb, 0xe, 0xf)
@@ -2020,7 +2036,10 @@ class PU:
             return ('W', sel)
         if sel == 0xd and RULES['wsel_d_w_em1']:
             # RULES['wsel_d_w_em1']: the work register W(EM1)
-            if not 0x10 <= field(x, 'EM1') <= 0x1f or em1_other_field(x):
+            if not 0x10 <= field(x, 'EM1') <= 0x1f or (
+                    em1_other_field(x) and not (
+                        RULES['long_em1_free_w'] and self._upc in LONG_EM1_FREE_W_WORDS
+                        and field(x, 'JMPF') in LONG_JMPF and not em1_other_field_no_jump(x))):
                 raise Unmodelled(self._upc, 'select d (WRBF clear) with EM1 %02x: not decided'
                                  ' (EM1 under 10 or over 1f, or used by another field)'
                                  % field(x, 'EM1'))

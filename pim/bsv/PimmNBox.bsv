@@ -65,7 +65,7 @@ typedef enum {
   NT0, NT1, NT2, NT3,                                       // the input's tail
   NO1, NO2, NOg,                                            // the output
   NC0, NC1, NC2, NC3, NUnw,                                 // an input closed
-  NV0, NV1, NV2, NV3, NV4, NV5, NVL1, NVL2                  // a vector
+  NV0, NV1, NV2, NV3, NV4, NV5, NV6, NVL1, NVL2                  // a vector
 } NState deriving (Bits, Eq);
 
 module mkPimmNBox#(MemPort mem, PimmGBox gbox)(PimmNBox);
@@ -514,10 +514,23 @@ module mkPimmNBox#(MemPort mem, PimmGBox gbox)(PimmNBox);
 
   rule v4 (st == NV4);
     if (vK == 0) done;
+    else if (v.tag[0] == 1) begin
+      // the vector MRB on ('listx_tail_vect2'): the element cell marked
+      // in place first (a variable in the cell left), as pimm.py
+      mem.read(vBase + truncate(vK - 1));
+      st <= NV6;
+    end
     else begin
       gbox.alloc(1);
       st <= NV5;
     end
+  endrule
+
+  rule v6 (st == NV6);
+    let c <- mem.data;
+    if (marked(c) != c) mem.write(vBase + truncate(vK - 1), marked(c));
+    gbox.alloc(1);
+    st <= NV5;
   endrule
 
   rule v5 (st == NV5);
