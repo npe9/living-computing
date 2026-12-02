@@ -1,0 +1,703 @@
+#!/usr/bin/env python3
+"""verify_fortran_decks.py -- host-side checks on the transcribed 7030
+FORTRAN IV user decks in ../decks/fortran/ (README there).  Pure Python,
+standard library only; no compiler exists yet, so these checks are what
+stands between a transcription slip and the reconstructed compiler's
+acceptance suite.
+
+Language source: C22-6751, "IBM 7030 Data Processing System Reference
+Manual, FORTRAN IV", May 1963 (docs/C22-6751_7030_FORTRAN_IV_May63.pdf;
+PDF page = printed page).  Every page number below was read in the page
+image.
+
+What is checked, per deck (DECKS below):
+
+  INK   Each card's non-blank columns against the ink layout measured
+        from the page image by fortran_ink_layout.py (<deck>.ink.tsv,
+        generated, committed).  A mismatch passes only when
+        <deck>.notes.tsv lists that card and column as faint (character
+        transcribed, cell blank in the ink), stray (ink, no character)
+        or drift (the glyph printed off the grid).  A note no mismatch
+        uses fails too, so the notes cannot go stale.
+  COUNT Cards per page: ink lines on the page minus the non-card lines
+        named in <deck>.map.tsv must equal the card range of that page.
+  NOTES Each note's "reading" must be what the card holds at that column.
+  COLS  Column discipline (C22-6751 p.5; control cards p.28 Figs. 12-14;
+        IOD cards p.25 Fig. 4 and p.28): C in column 1 is a comment;
+        label digits only in columns 1-5; column 6 continuation, and a
+        continuation card leaves 1-5 blank; at most nine continuation
+        cards; columns 73-80 blank unless the deck prints sequence
+        numbers, which must then increase.
+  LANG  Every statement's kind is in C22-6751, cited by page (STATEMENTS);
+        the SUBTYPE fields are p.28's (LMAP is a recorded exception);
+        names are 1-6 characters, the first alphabetic (p.5); every
+        FORMAT parses under pp.11-12 with each nH count landing on a
+        field boundary; parentheses balance; every function referenced
+        is built in (p.15 Fig. 2), a closed library function (p.17), a
+        FUNCTION in the deck, a dummy argument, or a recorded exception.
+  LABEL Per program unit: no duplicate labels; every branch target is a
+        defined, non-FORMAT statement; every format reference is a
+        FORMAT; DO targets follow their DO; undefined and unreferenced
+        labels are pinned (UNDEF_OK, UNREF).
+  NAMES Names used exactly once in a program unit are pinned
+        (SINGLETONS): a misread letter in a name shows as a new
+        singleton.
+  IOD   Every constant unit in READ/WRITE/REWIND/BACKSPACE/END FILE has
+        an IOD card (p.25), binary statements go to a B unit, decimal
+        ones to a D unit (p.25 rules 1-2).
+
+Injections, OBSERVED 2026-12-02 (each made in the CHITRAN transcription,
+the run's FAIL lines recorded, the edit reversed by its exact inverse and
+the file's sha256 compared with the original; clean run after each):
+  [0] card 184 shifted one column right    INK card 184 cols 7, 12, 13, 22 (4 FAIL)
+  [1] card 150 (label 202) deleted         COUNT 415 cards vs map 416; COUNT map
+                                           covers 416 of 415; LABEL 202 undefined
+                                           (cards 135, 145); INK and NOTES on every
+                                           card after it (3951 FAIL)
+  [2] FORMAT 7: 16H -> 15H (card 175)      LANG card 175 FORMAT unexpected 'T,I4,5H '
+                                           (1 FAIL)
+  [3] OBSERV -> OBSFRV (card 127)          NAMES CHI used once gains OBSFRV (1 FAIL)
+  [4] label 27 -> 97 (card 180)            NOTES card 180; LABEL 97 twice (180, 206);
+                                           LABEL 27 undefined x2 at card 178 (4 FAIL)
+  [5] REWIND -> REW1ND (card 108)          LANG statement not in C22-6751 (1 FAIL)
+  [6] continuation digit col 6 -> 5 (92)   INK card 92 cols 5, 6; LANG parentheses
+                                           cards 91, 92; LANG statement not in the
+                                           language; LABEL 1 twice (6 FAIL)
+  [7] E15.8 -> E15,8 (card 358)            LANG FORMAT E15 without .d (1 FAIL)
+  [8] IOD 12B -> 12D (card 6)              IOD 12D on DISK; binary WRITE (card 144)
+                                           and READ (card 192) on a D unit (3 FAIL)
+  [9] PBIN -> PRIN (card 260)              NOTES card 260; LANG punch option not on
+                                           p.28 (2 FAIL)
+  [10] GO TO 250 -> GO TO 25 (card 51)     INK card 51 col 15; LABEL 25 undefined
+                                           (2 FAIL)
+  [11] notes.tsv: card 115 note col 22->23 NOTES card 115 col 23 (1 FAIL)
+"""
+import os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DECKDIR = os.path.join(HERE, '..', 'decks', 'fortran')
+
+# ---------------------------------------------------------------- tables
+# Statement kinds -> C22-6751 printed page of the GENERAL FORM box (read
+# in the page image).
+STATEMENTS = {
+    'assignment':      7,   # Ch.3 "Normal Arithmetic Statements"
+    'stmt-function':  16,   # Arithmetic statement functions, general form p.16
+    'GO TO':           8,   # unconditional
+    'GO TO computed':  8,
+    'GO TO assigned':  8,
+    'ASSIGN':          8,
+    'IF logical':      8,
+    'IF arithmetic':  34,   # App. B Changes 1: "will accept the arithmetic-IF"
+    'DO':              8,
+    'CONTINUE':        9,
+    'PAUSE':           9,
+    'STOP':            9,
+    'END':            10,
+    'FORMAT':         11,
+    'READ system':    13,
+    'PUNCH':          13,
+    'PRINT':          13,
+    'READ binary':    13,
+    'READ decimal':   14,
+    'WRITE binary':   14,
+    'WRITE decimal':  14,
+    'END FILE':       14,
+    'BACKSPACE':      14,
+    'REWIND':         14,
+    'FUNCTION':       16,
+    'SUBROUTINE':     17,
+    'CALL':           17,
+    'EXTERNAL':       17,
+    'RETURN':         18,
+    'DIMENSION':      18,
+    'EQUIVALENCE':    18,
+    'COMMON':         19,
+    'INTEGER':        20,
+    'REAL':           20,
+    'LOGICAL':        20,
+    'FREQUENCY':      20,
+    'DATA':           20,
+}
+BUILTIN_P15 = set('ABS IABS AINT INT AMOD MOD AMAX0 AMAX1 MAX0 MAX1 AMIN0 '
+                  'AMIN1 MIN0 MIN1 FLOAT IFIX SIGN ISIGN DIM IDIM SQRT'.split())
+CLOSED_P17 = set('ALOG SIN COS EXP ATAN TANH'.split())
+# SUBTYPE fields, p.28: deck description, list option, punch option.
+DECK_DESC = {'FORTRAN', 'A1', 'STRAP', 'BIN', 'DATA', 'FIOD'}
+LIST_OPT = {'', 'LSTRAP', 'NOLIST'}
+PUNCH_OPT = {'', 'PBIN', 'NOPUN'}
+KEYWORDS = set('''GO TO IF DO CALL READ WRITE PRINT PUNCH REWIND BACKSPACE END
+FILE FORMAT COMMON DIMENSION EQUIVALENCE INTEGER REAL LOGICAL EXTERNAL DATA
+SUBROUTINE FUNCTION RETURN CONTINUE STOP PAUSE ASSIGN FREQUENCY'''.split())
+
+# ----------------------------------------------------------- per-deck pins
+DECKS = {
+  'ad0646577_chitran': dict(
+    sequence=False,      # the listing prints no columns 73-80
+    # Not in C22-6751 (May 1963), recorded rather than rejected:
+    list_opt_extra={'LMAP'},      # every FORTRAN SUBTYPE card, pp.46-52
+    functions_extra={
+        'BOOL',   # CHI, printed p.47: TDENT(6)=BOOL(TADD2(3)) etc.
+        'FREQ',   # TRAN, printed p.50: PROBN=FREQ(STEP(J)/SDEV); not in the deck
+    },
+    UNDEF_OK={('CHI', 2001)},    # GO TO(20,20,20,2001),GROUP, printed p.47
+    # Labels nothing refers to: CHI's FORMAT 1 (a duplicate of MAIN's
+    # 16I5, never used), 11 (first statement of a DO), 204 (the pooled
+    # MAX/MIN set-up, unreachable as printed); TRAN 3, MAXMIN 220, PRINT1 98.
+    UNREF={('CHI', (1, 11, 204)), ('TRAN', (3,)), ('MAXMIN', (220,)),
+           ('PRINT1', (98,))},
+    # Names used once per unit.  Most are blank-COMMON positions a unit
+    # never touches; the rest are the unit's own name and functions
+    # called once.  A misread letter in a name adds one here.
+    SINGLETONS={
+      'MAIN': ('CHISUM', 'CHS', 'CMPFR', 'FGRAPH', 'FNOBS', 'IDF', 'IFREQ',
+               'INTERV', 'IOBFR', 'MAX', 'MIN', 'OBSERP', 'OBSERV', 'SDEV',
+               'STEP', 'STIP'),
+      'CHI': ('AMAX1', 'AMIN1', 'CHI', 'FLOAT'),
+      'TRAN': ('FGRAPH', 'FNOBS', 'FORM', 'FREQ', 'GROUP', 'IGO', 'INTER',
+               'INTERP', 'INTOVP', 'IPRINT', 'NOBS', 'NOBSA', 'NOINTP',
+               'NOJOBS', 'OBSERP', 'OBSERV', 'POOLID', 'STAP', 'STIP', 'TAPE',
+               'TRAN'),
+      'MAXMIN': ('MAXMIN',),
+      'PRINT1': ('CHISUM', 'CHS', 'CMPFR', 'FGRAPH', 'FNOBS', 'FORM', 'GROUP',
+                 'IDF', 'IFREQ', 'IGO', 'INTER', 'INTERP', 'INTERV', 'INTOV',
+                 'INTOVP', 'IOBFR', 'IPRINT', 'MAX', 'MIN', 'NOBSA', 'NOINTP',
+                 'NOJOBS', 'OBSERP', 'POOLID', 'PRINT1', 'SDEV', 'STEP',
+                 'STIP', 'TAPE'),
+      'T2': ('ALOG',), 'T4': ('ALOG',), 'T6': ('SQRT',),
+      'T9': ('ATAN', 'SQRT'), 'T10': ('ATAN',), 'T11': ('ATAN',),
+    },
+  ),
+}
+
+
+def die(msg):
+    print('ERROR:', msg)
+    sys.exit(2)
+
+
+# ------------------------------------------------------------- utilities
+def load_tsv(path):
+    rows = []
+    for ln in open(path):
+        if ln.startswith('#') or not ln.strip():
+            continue
+        rows.append(ln.rstrip('\n').split('\t'))
+    return rows
+
+
+def hollerith_strip(s):
+    """Replace every nH... field (n preceded by a delimiter) by a blank
+    placeholder; returns (text, list of (n, chars)).  Used outside FORMAT
+    (DATA lists, CALL arguments)."""
+    out, hs, i = [], [], 0
+    while i < len(s):
+        m = re.match(r'(\d+)H', s[i:])
+        if m and (i == 0 or s[i - 1] in '(,/ '):
+            n = int(m.group(1))
+            j = i + len(m.group(0))
+            hs.append((n, s[j:j + n]))
+            out.append(' ')
+            i = j + n
+            continue
+        out.append(s[i]); i += 1
+    return ''.join(out), hs
+
+
+class FormatError(Exception):
+    pass
+
+
+def parse_format(spec):
+    """spec is the text after FORMAT, starting at '(' (blanks kept, since
+    blanks inside nH fields count, p.11).  Returns the list of field
+    descriptors; raises FormatError.  Grammar from C22-6751 pp.11-12:
+    Iw, Ew.d, Fw.d, Aw (repeat count before E, F, I or A), wH, wX, scale
+    nP (optionally signed), groups r(...), separators ',' and '/'."""
+    i = 0; n = len(spec); depth = 0; fields = []
+
+    def skip():
+        nonlocal i
+        while i < n and spec[i] == ' ':
+            i += 1
+    skip()
+    if i >= n or spec[i] != '(':
+        raise FormatError('no opening parenthesis')
+    i += 1; depth = 1
+    expect_sep = False
+    while True:
+        skip()
+        if i >= n:
+            raise FormatError('unbalanced: %d open at end' % depth)
+        c = spec[i]
+        if c == ')':
+            depth -= 1; i += 1
+            if depth == 0:
+                skip()
+                if i != n:
+                    raise FormatError('text after closing parenthesis: %r' % spec[i:])
+                return fields
+            expect_sep = True
+            continue
+        if c in ',/':
+            i += 1; expect_sep = False; continue
+        m = re.match(r'([+-]?\d*)', spec[i:])
+        num = m.group(1); i += len(num); skip()
+        if i >= n:
+            raise FormatError('ends after %r' % num)
+        c = spec[i]
+        if c == 'H':
+            if not num or not num.isdigit() or int(num) == 0:
+                raise FormatError('H without a count')
+            w = int(num); i += 1
+            if i + w > n:
+                raise FormatError('%dH runs past the end' % w)
+            fields.append(('H', spec[i:i + w])); i += w
+            expect_sep = False   # p.11: X need not be separated; deck usage shows H too
+            continue
+        if expect_sep:
+            raise FormatError('missing separator before %r at %d' % (spec[i:i + 6], i))
+        if c == '(':
+            depth += 1; i += 1; continue
+        if c == 'X':
+            if not num.isdigit():
+                raise FormatError('X without a count')
+            fields.append(('X', int(num))); i += 1; expect_sep = False; continue
+        if c == 'P':
+            i += 1; fields.append(('P', int(num or '0')))
+            skip()
+            continue
+        if c in 'EFIA':
+            i += 1
+            m2 = re.match(r' *(\d+)(?: *\. *(\d+))?', spec[i:])
+            if not m2:
+                raise FormatError('%s without a width' % c)
+            if c in 'EF' and m2.group(2) is None:
+                raise FormatError('%s%s without .d' % (c, m2.group(1)))
+            if c in 'IA' and m2.group(2) is not None:
+                raise FormatError('%s%s.%s has a .d' % (c, m2.group(1), m2.group(2)))
+            fields.append((c, int(num or '1'), m2.group(0).replace(' ', '')))
+            i += len(m2.group(0)); expect_sep = True
+            continue
+        raise FormatError('unexpected %r at %d' % (spec[i:i + 8], i))
+
+
+def balanced(s):
+    d = 0
+    for c in s:
+        if c == '(':
+            d += 1
+        elif c == ')':
+            d -= 1
+            if d < 0:
+                return False
+    return d == 0
+
+
+def top_level(s, ch):
+    """Indices of ch at parenthesis depth 0."""
+    d = 0; out = []
+    for i, c in enumerate(s):
+        if c == '(':
+            d += 1
+        elif c == ')':
+            d -= 1
+        elif c == ch and d == 0:
+            out.append(i)
+    return out
+
+
+def close_paren(s, i):
+    """s[i] == '('; index of its match."""
+    d = 0
+    for j in range(i, len(s)):
+        if s[j] == '(':
+            d += 1
+        elif s[j] == ')':
+            d -= 1
+            if d == 0:
+                return j
+    return -1
+
+
+# ------------------------------------------------------------ the checker
+class Deck:
+    def __init__(self, name, cfg):
+        self.name = name; self.cfg = cfg
+        self.fails = []; self.passes = 0
+        p = lambda ext: os.path.join(DECKDIR, name + ext)
+        self.cards = [ln.rstrip('\n') for ln in open(p('.cards'))]
+        self.map = [r for r in load_tsv(p('.map.tsv')) if r[0] == name]
+        self.notes = load_tsv(p('.notes.tsv'))
+        self.ink = {}
+        for r in load_tsv(p('.ink.tsv')):
+            self.ink.setdefault(int(r[0]), []).append(r[6])
+
+    def check(self, cond, what):
+        if cond:
+            self.passes += 1
+        else:
+            self.fails.append(what)
+            print('FAIL', self.name, what)
+
+    def card(self, k):
+        if k > len(self.cards):
+            return ' ' * 80
+        return self.cards[k - 1].ljust(80)
+
+    # INK / COUNT / NOTES ------------------------------------------------
+    def ink_checks(self):
+        last = max(int(r[4]) for r in self.map)
+        self.check(len(self.cards) == last,
+                   'COUNT the card file holds %d cards, the page map %d'
+                   % (len(self.cards), last))
+        allowed = {}
+        for r in self.notes:
+            k, col, kind, reading = int(r[0]), r[1], r[2], r[3]
+            c0 = int(col.split('-')[0])
+            got = self.card(k)[c0 - 1:c0 - 1 + len(reading)]
+            want = reading.replace('_', ' ')
+            if kind == 'stray':
+                want = ' ' * len(reading)
+            self.check(got == want, 'NOTES card %d col %s: note reads %r, card has %r'
+                       % (k, col, want, got))
+            if kind in ('faint', 'stray', 'drift'):
+                a, b = (col.split('-') + [col])[:2] if '-' in col else (col, col)
+                for c in range(int(a), int(b) + 1):
+                    allowed[(k, c)] = [kind, False]
+        covered = set()
+        for r in self.map:
+            page, first, last = int(r[1]), int(r[3]), int(r[4])
+            skip = set() if r[5] == '-' else {int(x) for x in r[5].split(',')}
+            masks = self.ink.get(page, [])
+            cardmasks = [m for i, m in enumerate(masks, 1) if i not in skip]
+            self.check(len(cardmasks) == last - first + 1,
+                       'COUNT pdf p.%d (printed p.%s): %d ink lines - %d non-card = %d, '
+                       'map says cards %d-%d (%d)' % (page, r[2], len(masks), len(skip),
+                       len(cardmasks), first, last, last - first + 1))
+            for k, m in zip(range(first, last + 1), cardmasks):
+                covered.add(k)
+                c = self.card(k)
+                for col in range(1, 81):
+                    has = c[col - 1] != ' '
+                    ink = m[col - 1] == '#'
+                    if has == ink:
+                        continue
+                    a = allowed.get((k, col))
+                    if a and ((has and a[0] in ('faint', 'drift')) or
+                              (ink and a[0] in ('stray', 'drift'))):
+                        a[1] = True
+                        continue
+                    self.check(False, 'INK card %d col %d: transcription %r, ink %s'
+                               % (k, col, c[col - 1], 'present' if ink else 'blank'))
+                self.passes += 1
+        self.check(covered == set(range(1, len(self.cards) + 1)),
+                   'COUNT map covers %d of %d cards' % (len(covered), len(self.cards)))
+        for (k, c), (kind, used) in sorted(allowed.items()):
+            self.check(used, 'NOTES card %d col %d listed %s but ink and card agree'
+                       % (k, c, kind))
+
+    # COLS ----------------------------------------------------------------
+    def column_checks(self):
+        seq_prev = None
+        conts = 0
+        for k in range(1, len(self.cards) + 1):
+            c = self.card(k)
+            if self.cfg['sequence']:
+                s = c[72:80].strip()
+                if s:
+                    if seq_prev is not None:
+                        self.check(s > seq_prev, 'COLS card %d sequence %r not after %r'
+                                   % (k, s, seq_prev))
+                    seq_prev = s
+            else:
+                self.check(c[72:80].strip() == '', 'COLS card %d: columns 73-80 %r'
+                           % (k, c[72:80]))
+            if c[0] == 'C':
+                continue
+            if c[0] == 'T':
+                self.check(c[1:9].strip() == '' and c[9:16] == 'SUBTYPE',
+                           'COLS card %d: T card is not SUBTYPE at column 10 (p.28 Fig. 14)' % k)
+                continue
+            if c[0] == 'B':
+                self.check(re.fullmatch(r' *(\d+[BD])? *', c[1:9]) is not None,
+                           'COLS card %d: IOD name field %r (p.25 rules 1-2)' % (k, c[1:9]))
+                self.check(c[9:13] in ('IOD,', 'REEL'),
+                           'COLS card %d: IOD card body not at column 10' % k)
+                self.check(c[62:72].strip() == '',
+                           'COLS card %d: IOD card text past column 62 (p.25 Fig. 4)' % k)
+                continue
+            if c[:9].strip() == '' and c[9:12] == 'END' and c[12:].strip() == '':
+                continue   # the FIOD deck's END, column 10 (p.28)
+            self.check(c[0] == ' ' or c[0].isdigit(),
+                       'COLS card %d: column 1 %r is not C, T, B, blank or a digit' % (k, c[0]))
+            lab = c[0:5]
+            self.check(re.fullmatch(r' *\d* *', lab) is not None,
+                       'COLS card %d: label field %r' % (k, lab))
+            if c[5] not in ' 0':
+                conts += 1
+                self.check(lab.strip() == '', 'COLS card %d: continuation with a label' % k)
+                self.check(conts <= 9, 'COLS card %d: more than nine continuations (p.5)' % k)
+            else:
+                conts = 0
+                self.check(c[6:72].strip() != '', 'COLS card %d: empty statement' % k)
+
+    # statements ------------------------------------------------------------
+    def statements(self):
+        """Program units: list of (unit_name, [(first_card, label, text)])."""
+        units = []; cur = None; stmts = None
+        for k in range(1, len(self.cards) + 1):
+            c = self.card(k)
+            if c[0] in 'CTB' or (c[:9].strip() == '' and c[9:12] == 'END'
+                                 and c[12:].strip() == ''):
+                if c[0] == 'T':
+                    self.subtype(k, c)
+                continue
+            if c[5] not in ' 0':
+                stmts[-1][2] += c[6:72]
+                continue
+            if stmts is None:
+                stmts = []; units.append([None, stmts])
+            lab = c[0:5].strip()
+            stmts.append([k, int(lab) if lab else None, c[6:72]])
+            sq = c[6:72].replace(' ', '')
+            if sq == 'END':
+                stmts = None
+        for u in units:
+            sq = u[1][0][2].replace(' ', '')
+            m = re.match(r'(?:REAL|INTEGER|LOGICAL)?(SUBROUTINE|FUNCTION)([A-Z][A-Z0-9]*)', sq)
+            u[0] = m.group(2) if m else 'MAIN'
+        return units
+
+    def subtype(self, k, c):
+        f = c[9:72].rstrip().split(',')
+        self.check(f[0] == 'SUBTYPE', 'LANG card %d: %r' % (k, f[0]))
+        f = (f[1:] + ['', ''])[:3] if len(f) > 1 else ['', '', '']
+        self.check(f[0] in DECK_DESC, 'LANG card %d: deck description %r not on p.28' % (k, f[0]))
+        self.check(f[1] in LIST_OPT | self.cfg['list_opt_extra'],
+                   'LANG card %d: list option %r not on p.28' % (k, f[1]))
+        self.check(f[2] in PUNCH_OPT, 'LANG card %d: punch option %r not on p.28' % (k, f[2]))
+
+    def classify(self, sq):
+        """sq: statement with blanks removed.  Returns (kind, labels
+        referenced as [(label, 'branch'|'format'|'do')], rest) where rest is
+        the expression text for name scanning."""
+        m = re.match(r'GOTO(\d+)$', sq)
+        if m:
+            return 'GO TO', [(int(m.group(1)), 'branch')], ''
+        m = re.match(r'GOTO\(([\d,]+)\),?([A-Z][A-Z0-9]*)$', sq)
+        if m:
+            return 'GO TO computed', [(int(x), 'branch') for x in m.group(1).split(',')], m.group(2)
+        m = re.match(r'GOTO([A-Z][A-Z0-9]*)(,\(([\d,]+)\))?$', sq)
+        if m:
+            labs = m.group(3).split(',') if m.group(3) else []
+            return 'GO TO assigned', [(int(x), 'branch') for x in labs], m.group(1)
+        m = re.match(r'ASSIGN(\d+)TO([A-Z][A-Z0-9]*)$', sq)
+        if m:
+            return 'ASSIGN', [(int(m.group(1)), 'branch')], m.group(2)
+        if sq.startswith('IF('):
+            j = close_paren(sq, 2)
+            cond, tail = sq[3:j], sq[j + 1:]
+            m = re.fullmatch(r'(\d+),(\d+),(\d+)', tail)
+            if m:
+                return 'IF arithmetic', [(int(x), 'branch') for x in m.groups()], cond
+            kind, labs, rest = self.classify(tail)
+            if kind in ('DO', 'IF logical', 'IF arithmetic', None):
+                return None, [], sq
+            return 'IF logical', labs, cond + ',' + rest
+        m = re.match(r'DO(\d+)([A-Z][A-Z0-9]*)=([A-Z0-9]+),([A-Z0-9]+)(,[A-Z0-9]+)?$', sq)
+        if m:
+            return 'DO', [(int(m.group(1)), 'do')], ','.join(x for x in m.groups()[1:] if x)
+        for kw in ('CONTINUE', 'PAUSE', 'STOP', 'END', 'RETURN'):
+            if sq == kw:
+                return kw, [], ''
+        m = re.match(r'(PRINT|PUNCH|READ)(\d+)(,(.*))?$', sq)
+        if m:
+            kind = 'READ system' if m.group(1) == 'READ' else m.group(1)
+            return kind, [(int(m.group(2)), 'format')], m.group(4) or ''
+        m = re.match(r'(PRINT|PUNCH|READ)([A-Z][A-Z0-9]*)(,(.*))?$', sq)
+        if m and m.group(1) != 'READ' or (m and m.group(3)):
+            kind = 'READ system' if m.group(1) == 'READ' else m.group(1)
+            return kind, [], m.group(2) + ',' + (m.group(4) or '')
+        m = re.match(r'(READ|WRITE)\(', sq)
+        if m:
+            j = close_paren(sq, len(m.group(1)))
+            inner, lst = sq[len(m.group(1)) + 1:j], sq[j + 1:]
+            parts = inner.split(',')
+            if len(parts) == 1:
+                return m.group(1) + ' binary', [], inner + ',' + lst
+            labs = [(int(parts[1]), 'format')] if parts[1].isdigit() else []
+            return m.group(1) + ' decimal', labs, inner + ',' + lst
+        m = re.match(r'(REWIND|BACKSPACE|ENDFILE)([A-Z0-9]+)$', sq)
+        if m:
+            return {'ENDFILE': 'END FILE'}.get(m.group(1), m.group(1)), [], m.group(2)
+        for kw in ('COMMON', 'DIMENSION', 'EQUIVALENCE', 'EXTERNAL', 'FREQUENCY',
+                   'INTEGER', 'REAL', 'LOGICAL', 'DATA'):
+            if sq.startswith(kw) and not re.match(kw + r'[A-Z0-9]*(\(.*\))?=', sq):
+                if kw in ('INTEGER', 'REAL', 'LOGICAL') and 'FUNCTION' in sq[:len(kw) + 8]:
+                    break
+                return kw, [], sq[len(kw):]
+        m = re.match(r'(?:REAL|INTEGER|LOGICAL)?(SUBROUTINE|FUNCTION)([A-Z][A-Z0-9]*)(\((.*)\))?$', sq)
+        if m:
+            return m.group(1), [], m.group(2) + ',' + (m.group(4) or '')
+        m = re.match(r'CALL([A-Z][A-Z0-9]*)(\((.*)\))?$', sq)
+        if m:
+            return 'CALL', [], m.group(1) + ',' + (m.group(3) or '')
+        if sq.startswith('FORMAT('):
+            return 'FORMAT', [], ''
+        eq = top_level(sq, '=')
+        if len(eq) == 1 and not top_level(sq[eq[0]:], ',') and \
+                re.match(r'[A-Z][A-Z0-9]*(\(.*\))?$', sq[:eq[0]]):
+            return 'assignment', [], sq
+        return None, [], sq
+
+    def lang_label_name_checks(self):
+        units = self.statements()
+        functions_in_deck = {u[0] for u in units
+                             if re.match(r'(REAL|INTEGER|LOGICAL)?FUNCTION',
+                                         u[1][0][2].replace(' ', ''))}
+        subroutines = {u[0] for u in units
+                       if u[1][0][2].replace(' ', '').startswith('SUBROUTINE')}
+        allnames = {}
+        units_seen = set()
+        for uname, stmts in units:
+            self.check(uname not in units_seen, 'LABEL duplicate program unit %s' % uname)
+            units_seen.add(uname)
+            defs = {}; refs = []; arrays = set(); dummies = set(); stfuncs = set()
+            names = {}
+            for idx, (k, lab, text) in enumerate(stmts):
+                if lab is not None:
+                    self.check(lab not in defs, 'LABEL %s: label %d twice (cards %s, %d)'
+                               % (uname, lab, defs.get(lab, (None,))[0], k))
+                    defs.setdefault(lab, (k, idx, None))
+                sq = text.replace(' ', '')
+                if sq.startswith('FORMAT('):
+                    try:
+                        parse_format(text[text.index('('):].rstrip())
+                        self.passes += 1
+                    except FormatError as e:
+                        self.check(False, 'LANG card %d: FORMAT %s' % (k, e))
+                    if lab is not None:
+                        defs[lab] = (k, idx, 'FORMAT')
+                    else:
+                        self.check(False, 'LABEL card %d: FORMAT without a label' % k)
+                    continue
+                stripped, hs = hollerith_strip(text)
+                self.check(balanced(stripped), 'LANG card %d: parentheses do not balance' % k)
+                sq = stripped.replace(' ', '')
+                kind, labs, rest = self.classify(sq)
+                self.check(kind in STATEMENTS, 'LANG card %d: statement not in C22-6751: %r'
+                           % (k, sq[:40]))
+                if kind is None:
+                    continue
+                if kind in ('SUBROUTINE', 'FUNCTION'):
+                    dummies |= set(rest.split(',')[1:]) - {''}
+                if kind in ('DIMENSION', 'COMMON'):
+                    for m in re.finditer(r'([A-Z][A-Z0-9]*)\(', rest):
+                        arrays.add(m.group(1))
+                if kind == 'assignment':
+                    m = re.match(r'([A-Z][A-Z0-9]*)\(', sq)
+                    if m and m.group(1) not in arrays:
+                        kind = 'stmt-function'; stfuncs.add(m.group(1))
+                for lb, how in labs:
+                    refs.append((k, idx, lb, how))
+                # names
+                body = re.sub(r'\.(GT|GE|LT|LE|EQ|NE|AND|OR|NOT|TRUE|FALSE)\.', ',', rest)
+                body = re.sub(r'\d+\.\d*|\.\d+', '0', body)
+                for m in re.finditer(r'[A-Z][A-Z0-9]*', body):
+                    nm = m.group(0)
+                    self.check(len(nm) <= 6, 'LANG card %d: name %s longer than six (p.5)'
+                               % (k, nm))
+                    names[nm] = names.get(nm, 0) + 1
+                    after = body[m.end():m.end() + 1]
+                    if after == '(' and kind not in ('DIMENSION', 'COMMON', 'DATA',
+                                                     'EQUIVALENCE', 'SUBROUTINE',
+                                                     'FUNCTION', 'stmt-function') \
+                            and not (kind == 'CALL' and m.start() == 0):
+                        ok = (nm in arrays or nm in stfuncs or nm in dummies or
+                              nm in BUILTIN_P15 or nm in CLOSED_P17 or
+                              nm in functions_in_deck or nm in self.cfg['functions_extra'])
+                        self.check(ok, 'LANG card %d: %s( is no array, built-in (p.15), '
+                                   'closed function (p.17) or FUNCTION in the deck' % (k, nm))
+                if kind == 'CALL':
+                    callee = rest.split(',')[0]
+                    self.check(callee in subroutines,
+                               'LANG card %d: CALL %s, no such SUBROUTINE in the deck' % (k, callee))
+                self.iod_use(k, kind, rest)
+            # labels
+            for k, idx, lb, how in refs:
+                d = defs.get(lb)
+                if d is None:
+                    self.check((uname, lb) in self.cfg['UNDEF_OK'],
+                               'LABEL %s card %d: label %d is not defined' % (uname, k, lb))
+                    continue
+                if how == 'format':
+                    self.check(d[2] == 'FORMAT', 'LABEL %s card %d: %d is not a FORMAT'
+                               % (uname, k, lb))
+                else:
+                    self.check(d[2] != 'FORMAT', 'LABEL %s card %d: branch to FORMAT %d'
+                               % (uname, k, lb))
+                if how == 'do':
+                    self.check(d[1] > idx, 'LABEL %s card %d: DO %d ends before it starts'
+                               % (uname, k, lb))
+            unref = tuple(sorted(set(defs) - {r[2] for r in refs}))
+            pin = dict(self.cfg['UNREF']).get(uname, ())
+            self.check(unref == pin, 'LABEL %s: unreferenced labels %s, pinned %s'
+                       % (uname, unref, pin))
+            singles = tuple(sorted(n for n, c in names.items() if c == 1 and n not in KEYWORDS))
+            allnames[uname] = singles
+            pin = self.cfg['SINGLETONS'].get(uname, ())
+            self.check(singles == pin, 'NAMES %s: used once: %s; pinned %s'
+                       % (uname, singles, pin))
+        self.singles = allnames
+
+    # IOD -----------------------------------------------------------------
+    def iod_units(self):
+        u = {}
+        for c in self.cards:
+            c = c.ljust(80)
+            m = re.fullmatch(r' *(\d+)([BD]) *', c[1:9])
+            if c[0] == 'B' and m:
+                u[int(m.group(1))] = (m.group(2), c[9:72].split(',')[1].strip())
+        return u
+
+    def iod_use(self, k, kind, rest):
+        if not hasattr(self, '_iod'):
+            self._iod = self.iod_units()
+            for n, (bd, dev) in self._iod.items():
+                want = 'B' if dev == 'DISK' else 'D' if dev.startswith('$') else bd
+                self.check(bd == want, 'IOD unit %d%s on %s (p.25 rules 1-2)' % (n, bd, dev))
+        if kind not in ('READ binary', 'WRITE binary', 'READ decimal', 'WRITE decimal',
+                        'REWIND', 'BACKSPACE', 'END FILE'):
+            return
+        unit = rest.split(',')[0]
+        if not unit.isdigit():
+            return
+        iod = self._iod.get(int(unit))
+        self.check(iod is not None, 'IOD card %d: unit %s has no IOD card (p.25)' % (k, unit))
+        if iod and 'binary' in kind:
+            self.check(iod[0] == 'B', 'IOD card %d: binary %s on unit %s%s' % (k, kind, unit, iod[0]))
+        if iod and 'decimal' in kind:
+            self.check(iod[0] == 'D', 'IOD card %d: decimal %s on unit %s%s' % (k, kind, unit, iod[0]))
+
+
+def main():
+    total_f = 0
+    for name, cfg in DECKS.items():
+        d = Deck(name, cfg)
+        d.ink_checks()
+        d.column_checks()
+        d.lang_label_name_checks()
+        if '--show-singletons' in sys.argv:
+            for u, s in d.singles.items():
+                print('  SINGLETONS', u, s)
+        print('%s: %d checks passed, %d failed' % (name, d.passes, len(d.fails)))
+        total_f += len(d.fails)
+    if total_f:
+        print('FORTRAN DECKS: %d FAILED' % total_f)
+        sys.exit(1)
+    print('FORTRAN DECKS: all checks passed')
+
+
+if __name__ == '__main__':
+    main()

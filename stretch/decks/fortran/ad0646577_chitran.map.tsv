@@ -1,0 +1,8 @@
+# deck	pdf_page	printed_page	first_card	last_card	non_card_ink_lines	what the non-card lines are
+ad0646577_chitran	50	46	1	60	1,2,63	line 1 heading "VII. PROGRAM LISTING"; line 2 a tick mark above the listing; line 63 the page number 46
+ad0646577_chitran	51	47	61	120	-	none (the page number 47 lies below the measured strip)
+ad0646577_chitran	52	48	121	180	-	-
+ad0646577_chitran	53	49	181	240	61	page number 49
+ad0646577_chitran	54	50	241	300	1	specks at the top edge of the grey scan
+ad0646577_chitran	55	51	301	360	-	-
+ad0646577_chitran	56	52	361	416	57	page number 52

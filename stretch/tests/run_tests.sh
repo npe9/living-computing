@@ -200,6 +200,7 @@ run "DCP Maintenance Compool" python3 verify_dcp_maintenance_compool.py
 
 # -- 0c. SLC pseudo-op (strap_asm.py, pure Python -- see test_slc.py) --
 run "SLC pseudo-op" python3 test_slc.py
+run "FORTRAN IV user decks (decks/fortran, C22-6751)" python3 verify_fortran_decks.py
 
 # -- 0d. I-Box 1 WEN2/WEN/VEN assembled VERBATIM at the listing's own
 # octal addresses (via SLC) and compared bit-for-bit against the

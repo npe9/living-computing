@@ -1,0 +1,36 @@
+# AD0646577 CHITRAN source deck: notes on single cells, read in the page image (PDF pp.50-56 = printed pp.46-52).
+# card = line of ad0646577_chitran.cards; col = card column (a-b for a range); reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask (verify_fortran_decks.py INK check);
+#       damaged = glyph broken, reading chosen from context; ambiguous = two readings possible, the one given is argued in the note;
+#       asprinted = printed as given although it differs from the other units, kept, not corrected.
+# card	col	kind	reading	note
+1	19	drift	I	the T card is printed about 0.7 column left of the program grid; the narrow I of FIOD falls outside the cell's centre
+13	65	damaged	O	looks like IGC: the O is printed open on the right, exactly like the zeros of 400 on the same card. IGO because the main program sets IGO (card 47) and CHI reads it from this COMMON slot (card 80, used at cards 98-106); with IGC the transformation title could not work
+34	11	damaged	=	glyph damaged; SAVE=GROUP is the only statement form that fits (SAVE is INTEGER, card 18)
+38	13	faint	C	C of CONTROL, faint
+40	4	faint	0	zero of label 101 printed as a faint top arc
+59	15	faint	0	zero of 250, faint top arc
+60	7	faint	C	C of CALL, faint
+60	9	faint	L	L of CALL, faint
+67	11	damaged	O	printed "GO T) 250": the O is broken to a right parenthesis
+74	10	damaged	T	printed "GO ,O 99": the T is broken to a comma-like mark
+113	11	damaged	=	printed "IDFF-3": the = is half-printed
+115	12	faint	(	faint
+115	22	ambiguous	2001	zeros faint ("2^^1"); 2001 is not defined anywhere in CHI. Only GROUP=4 goes there, and CHI sets GROUP=4 at label 223 and then jumps to 1002, so the pooled pass reaches this computed GO TO with GROUP=4. Recorded as printed: a label missing from the deck, or one the listing lost
+116	12	ambiguous	10	"1^": the second digit is a faint top arc; 10 is the binary disk unit (IOD 10B, card 7) that card 45 WRITEs and card 108 REWINDs
+116	36	faint	E	E of INTER, faint
+120	21	faint	)	faint
+120	23	faint	O	O of OBSERV, faint
+120	24	faint	B	B of OBSERV, faint
+130	5-6	stray	__	a smudge left of DO, no character
+175	22	faint	S	faint
+176	13	faint	E	faint
+178	14	ambiguous	27,99,27	printed "?7,99,?7", and "?7" again as card 180's label: the same faint fragment the 2s of this page print as (13 prints as "1?" on card 180); 27 because 97 is already a label in CHI (card 206) and 99 labels card 179
+180	4	ambiguous	27	see card 178
+260	32	damaged	B	printed PRIN: B of PBIN broken; every other SUBTYPE card reads PBIN and C22-6751 p.28 lists no PRIN
+276	14	asprinted	CHI	TRAN's COMMON names this position CHI(400) where the other units say CHS(400); CHI is also a subroutine's name. Blank COMMON is positional (C22-6751 p.19), so it is the same storage
+277	48	asprinted	STAP	TRAN's COMMON says STAP(400) where the others say STEP(400); TRAN's STEP is its dummy argument (card 261)
+280	11	faint	N	faint
+281	10	faint	L	faint
+358	27	ambiguous	8	"8E15.8" or "9E15.8": the glyph is between; 8 because PRINT 93 lists at most 8 items (DO 92 LL=1,NOBS,8 with KM=LL+7)
+382	25	ambiguous	,	printed like a semicolon in "FORTRAN;LMAP"; every other SUBTYPE card has a comma there and C22-6751 p.28 separates the fields by commas
