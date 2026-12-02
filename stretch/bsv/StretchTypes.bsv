@@ -790,7 +790,7 @@ typedef struct {
   Bool             ibox;        // the I-BOX'S OWN level (an I-box store held
                                 // for the look-ahead, StretchCore's
                                 // holdStoreInLevel; with StretchCore's
-                                // iboxLevels on (A9 step 3, landed off) also
+                                // iboxLevels on (A9 step 3, on since step 4) also
                                 // the level of every other I-box instruction,
                                 // loadIboxLevel, storeAddr Invalid): its work
                                 // is done and it retires without the E-box

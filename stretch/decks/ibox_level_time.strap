@@ -18,12 +18,11 @@
 ! each repeats ONE instruction, so no I-box level ever sits between two
 ! E-box levels there (docs/atlas_oracle.md).
 !
-! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin,
-! taken with StretchCore's `iboxLevels` FALSE, as landed (A9 step 3 part 2
-! is a measured stop): 243, the divides removed every 26 clocks, no I-box
-! level at all.  OBSERVED with the switch on (scratch copy, the traced build
-! and the a9s5x suite): CYCLES 284, X1, X8 and PC passing, the removals every
-! 29 clocks.  The paragraph above describes the switched-on model.
+! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin:
+! 284 with the I-box levels on (StretchCore `iboxLevels` True, landed in A9
+! step 4, 2026-12-01), the divides removed every 29 clocks.  With the switch
+! off it was 243, the divides removed every 26 clocks, no I-box level at
+! all.  The injections are at the run line.
 
         SLC, (8)2000.0
 START   L(N), NZF0

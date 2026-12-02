@@ -1630,7 +1630,12 @@ run "An index read after a pending progressive write" ./run_program.sh ../decks/
 # their writes no longer sit in the store queue, which holds every read
 # off while it is non-empty (StretchStorage memCtl).  That reading is from
 # the mechanism, not a per-clock trace.
-run "An index write while a pending level is indexed by it" ./run_program.sh ../decks/index_after_level.strap StretchIdxLevelTb ASM=strap2 CYCLES=2875+-0 DV0a:1144=0x5a5a5a5a5a5a5a5a DV0b:1145=0x0 RV0:1146=0x11e400000000000 DV1a:1147=0x5a5a5a5a5a5a5a5a DV1b:1148=0x0 RV1:1149=0x11f000000000000 DV2a:1150=0x5a5a5a5a5a5a5a5a DV2b:1151=0x0 RV2:1152=0x11fc00000000000 DL0a:1153=0x5a5a5a5a5a5a5a5a DL0b:1154=0x0 RL0:1155=0x400000000000 DL1a:1156=0x5a5a5a5a5a5a5a5a DL1b:1157=0x0 RL1:1158=0x400000000000 DL2a:1159=0x5a5a5a5a5a5a5a5a DL2b:1160=0x0 RL2:1161=0x400000000000 DS0a:1162=0x5a5a5a5a5a5a5a5a DS0b:1163=0x0 RS0:1164=0x0 DS1a:1165=0x5a5a5a5a5a5a5a5a DS1b:1166=0x0 RS1:1167=0x0 DS2a:1168=0x5a5a5a5a5a5a5a5a DS2b:1169=0x0 RS2:1170=0x0 DF0a:1171=0x5a5a5a5a5a5a5a5a DF0b:1172=0x0 RF0:1173=0x125000000000000 DF1a:1174=0x5a5a5a5a5a5a5a5a DF1b:1175=0x0 RF1:1176=0x125c00000000000 DF2a:1177=0x5a5a5a5a5a5a5a5a DF2b:1178=0x0 RF2:1179=0x126800000000000 AE0:1180=0xaaaaaaaaaaaaaaaa GE0:1182=0xbbbbbbbbbbbbbbbb GE1:1185=0xbbbbbbbbbbbbbbbb GE2:1188=0xbbbbbbbbbbbbbbbb DCa:1189=0x5a5a5a5a5a5a5a5a DCb:1190=0x0 RC:1191=0x11c200000000000 PC=2278
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 2875 -> 2998.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 31 I-box level(s) loaded; the look-ahead full of I-box levels
+# stalled a ready I-box instruction 129 clock(s) (class 1b); 1 I-box store(s)
+# held in a store level only because I-box levels were pending (class 3).
+run "An index write while a pending level is indexed by it" ./run_program.sh ../decks/index_after_level.strap StretchIdxLevelTb ASM=strap2 CYCLES=2998+-0 DV0a:1144=0x5a5a5a5a5a5a5a5a DV0b:1145=0x0 RV0:1146=0x11e400000000000 DV1a:1147=0x5a5a5a5a5a5a5a5a DV1b:1148=0x0 RV1:1149=0x11f000000000000 DV2a:1150=0x5a5a5a5a5a5a5a5a DV2b:1151=0x0 RV2:1152=0x11fc00000000000 DL0a:1153=0x5a5a5a5a5a5a5a5a DL0b:1154=0x0 RL0:1155=0x400000000000 DL1a:1156=0x5a5a5a5a5a5a5a5a DL1b:1157=0x0 RL1:1158=0x400000000000 DL2a:1159=0x5a5a5a5a5a5a5a5a DL2b:1160=0x0 RL2:1161=0x400000000000 DS0a:1162=0x5a5a5a5a5a5a5a5a DS0b:1163=0x0 RS0:1164=0x0 DS1a:1165=0x5a5a5a5a5a5a5a5a DS1b:1166=0x0 RS1:1167=0x0 DS2a:1168=0x5a5a5a5a5a5a5a5a DS2b:1169=0x0 RS2:1170=0x0 DF0a:1171=0x5a5a5a5a5a5a5a5a DF0b:1172=0x0 RF0:1173=0x125000000000000 DF1a:1174=0x5a5a5a5a5a5a5a5a DF1b:1175=0x0 RF1:1176=0x125c00000000000 DF2a:1177=0x5a5a5a5a5a5a5a5a DF2b:1178=0x0 RF2:1179=0x126800000000000 AE0:1180=0xaaaaaaaaaaaaaaaa GE0:1182=0xbbbbbbbbbbbbbbbb GE1:1185=0xbbbbbbbbbbbbbbbb GE2:1188=0xbbbbbbbbbbbbbbbb DCa:1189=0x5a5a5a5a5a5a5a5a DCb:1190=0x0 RC:1191=0x11c200000000000 PC=2278
 # The 7101's STORE WAIT (R23-9732 Figs 3.1.13/3.1.20/3.1.24): an I-box index
 # instruction behind a pending level storing into its index word.  Injections
 # in the deck's header.
@@ -1638,7 +1643,12 @@ run "An index write while a pending level is indexed by it" ./run_program.sh ../
 # operation (bsv/StretchTiming.bsv eboxClocks, from the Perf. Char. Vol. 2
 # atlas, L PDF 120, ST PDF 124); every result check unchanged.  The deck's header says why.
 # RE-PINNED 2026-11-17: CYCLES 1479 -> 1486.  Cause, measured: the decode wait after a VFL store into index storage (StretchCore redecodeAfterHold, 2026-11-17); injection C restores 1479.
-run "An I-box index instruction behind a pending store into its index word" ./run_program.sh ../decks/index_after_index_store.strap StretchIdxStoreTb ASM=strap2 CYCLES=1486+-0 RPN:1075=0x1400000000000 RP0:1076=0x1400000000000 RP1:1077=0x1400000000000 RP2:1078=0x1400000000000 RQ0:1079=0x1000000000000 RQ1:1080=0x1000000000000 RQ2:1081=0x1000000000000 PC=2143
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1486 -> 1487.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 20 I-box level(s) loaded; no drain, full or interruption wait:
+# the levels' processing (38 timer clocks) held E-box removals, of which the
+# move is the part not hidden (class 1a).
+run "An I-box index instruction behind a pending store into its index word" ./run_program.sh ../decks/index_after_index_store.strap StretchIdxStoreTb ASM=strap2 CYCLES=1487+-0 RPN:1075=0x1400000000000 RP0:1076=0x1400000000000 RP1:1077=0x1400000000000 RP2:1078=0x1400000000000 RQ0:1079=0x1000000000000 RQ1:1080=0x1000000000000 RQ2:1081=0x1000000000000 PC=2143
 # THE 7030 SMAC, ON THE MODEL (decks/smac7030_shell.strap,
 # docs/smac_7030.md), against strap/smac.py card for card and against the
 # bulletin's printed cards.  Injections in the shell, observed 2026-11-08
@@ -2417,7 +2427,12 @@ run "VFL SRD reproducer from Buchholz B.2 -- round up, round down, accumulator k
 # decimal L before case 9 is a stepped add now; the deck's header has the
 # attribution (mkSAU's switches; relocation alone gives 1294).  Mechanism
 # not diagnosed; no atlas case supports or contradicts the move.
-run "VFL SRD -- eleven cases and their indicators: LC, PF, sign, SRDN, offset 0, \$R, decimal; and its time (p.64; Vol. 1 Table 3)" ./run_program.sh ../decks/vfl_srd.strap StretchVflSrdTb "PC=2096" "CYCLES=1294+-0" \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1294 -> 1321.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 11 I-box level(s) loaded; no drain, full or interruption wait:
+# the levels' processing (20 timer clocks) held E-box removals, of which the
+# move is the part not hidden (class 1a).
+run "VFL SRD -- eleven cases and their indicators: LC, PF, sign, SRDN, offset 0, \$R, decimal; and its time (p.64; Vol. 1 Table 3)" ./run_program.sh ../decks/vfl_srd.strap StretchVflSrdTb "PC=2096" "CYCLES=1321+-0" \
     "T1_round_up:1110=0xACFFFFFFFFFFFFFF" "I1:1120=0x120" \
     "T2_carry_out:1111=0x00FFFFFFFFFFFFFF" "I2_LC_not_PF:1121=0x20000000140" \
     "T3_no_round:1112=0xABFFFFFFFFFFFFFF" "I3_PF:1122=0x10000000120" \
@@ -2650,9 +2665,13 @@ run "PROGRESSIVE INDEXING WITH X0 is OP (RefMan printed p.21)" ./run_program.sh 
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 715 -> 736.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 9 I-box level(s) loaded; a drain or the halt waited 14 clock(s)
+# behind I-box levels only (class 2).
 run "VFL IMMEDIATE OPERAND IS INDEXED (RefMan printed p.21, p.56)" ./run_program.sh ../decks/vfl_immediate_indexed.strap StretchVflImmIdxTb \
     "PC=443" \
-    "CYCLES=715+-0" \
+    "CYCLES=736+-0" \
     "RA:272=8" "RB:273=16" "RC:274=3" "RD:275=6" "RE:276=1024" \
     "RF:277=8" "RG:278=7" "RH:279=15" "RI:280=15" "RJ:281=15"
 
@@ -2679,18 +2698,27 @@ run "VFL IMMEDIATE OPERAND IS INDEXED (RefMan printed p.21, p.56)" ./run_program
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 550 -> 569.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 38 I-box level(s) loaded; a drain or the halt waited 17 clock(s)
+# behind I-box levels only (class 2).
 run "COMPLETES WITHOUT FETCH: address invalid, VFL/connective/FP (printed p.21, p.45 item 16)" ./run_program.sh ../decks/cwf_address_invalid.strap StretchCwfAdTb \
     "PC=443" \
-    "CYCLES=550+-0"
+    "CYCLES=569+-0"
 # RE-PINNED 2026-11-28 (fidelity_plan.md A7 part 2): CYCLES 283 -> 271.
 # Cause: see the split in fidelity_plan.md A7 part 2.
 # (`branched`: a successful branch to its own fall-through restarts the
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 271 -> 273.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 9 I-box level(s) loaded; no drain, full or interruption wait: the
+# levels' processing (16 timer clocks) held E-box removals, of which the move
+# is the part not hidden (class 1a).
 run "COMPLETES WITHOUT FETCH: progressive with X0, VFL and connective (printed p.21)" ./run_program.sh ../decks/cwf_progressive_x0.strap StretchCwfProgX0Tb \
     "PC=407" \
-    "CYCLES=271+-0"
+    "CYCLES=273+-0"
 # MEMREADS 62 added 2026-11-18 (tests/gen_tb.py, the MBCU's read count):
 # the VflInt and Connective DF clauses, which no CYCLES shape could see,
 # each make it 63 when deleted alone (CYCLES stays 824).  Model behaviour.
@@ -2700,9 +2728,14 @@ run "COMPLETES WITHOUT FETCH: progressive with X0, VFL and connective (printed p
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 848 -> 851.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 64 I-box level(s) loaded; no drain, full or interruption wait:
+# the levels' processing (126 timer clocks) held E-box removals, of which the
+# move is the part not hidden (class 1a).
 run "COMPLETES WITHOUT FETCH: DF suppression, VFL/connective/FP (printed p.45 item 20)" ./run_program.sh ../decks/cwf_data_fetch_suppress.strap StretchCwfDfTb \
     "PC=4312" \
-    "CYCLES=848+-0" \
+    "CYCLES=851+-0" \
     "MEMREADS=69" \
     "whigh:2241=3002399751580320"
 
@@ -2823,9 +2856,13 @@ run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 859 -> 881.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 34 I-box level(s) loaded; the look-ahead full of I-box levels
+# stalled a ready I-box instruction 20 clock(s) (class 1b).
 run "NEGATIVE EFFECTIVE ADDRESS: its magnitude is used (RefMan printed p.21)" ./run_program.sh ../decks/negative_effective_address.strap StretchNegEaTb \
     "PC=455" \
-    "CYCLES=859+-0" \
+    "CYCLES=881+-0" \
     "RA:768=72623859790382856" "RA2:780=2" "RB:769=55" "RC:770=7" "RK:771=12" \
     "RD:772=2251799813685248" "RE:773=24189255811072" \
     "RF:774=35184372088832" "RG:775=35184372088832" \
@@ -2869,10 +2906,18 @@ run "NEGATIVE EFFECTIVE ADDRESS: its magnitude is used (RefMan printed p.21)" ./
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 6331 -> 6568, MEMREADS 613 -> 611.  Cause, by the instrumented
+# scratch build's counts (A9CLASS): 478 I-box level(s) loaded; the look-ahead
+# full of I-box levels stalled a ready I-box instruction 345 clock(s) (class
+# 1b); a drain or the halt waited 70 clock(s) behind I-box levels only (class
+# 2).  The MEMREADS move is INFERRED (not traced): reads a level the switch
+# cancels or delays no longer makes, or makes once more (fidelity_plan.md A9
+# step 4).
 run "DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20)" ./run_program.sh ../decks/cwf_df_fetch_type.strap StretchCwfDfTypeTb \
     "PC=5043" \
-    "CYCLES=6331+-0" \
-    "MEMREADS=613" \
+    "CYCLES=6568+-0" \
+    "MEMREADS=611" \
     "resae:3328=0xfffc200000000000" "resdf:3329=0xfff0d00000000000" \
     "resds:3330=0x000c2c0000000000" "whigh:3265=3002399751580320"
 
@@ -2902,9 +2947,14 @@ run "DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20)" 
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1624 -> 1638.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 69 I-box level(s) loaded; a drain or the halt waited 4 clock(s)
+# behind I-box levels only (class 2); a due interruption waited 2 clock(s)
+# behind them (class 2).
 run "A BRANCH TO AN INVALID ADDRESS IS A NO OPERATION, AD (printed p.21, p.39, p.52)" ./run_program.sh ../decks/branch_invalid_address.strap StretchBrInvTb \
     "PC=4387" \
-    "CYCLES=1624+-0" \
+    "CYCLES=1638+-0" \
     "MEMREADS=169" \
     "RESAD:3136=0xef87000000000000" "RESFT:3137=0xffff800000000000" \
     "RESX:3138=0x0601000000000000" "RX3:3139=0x400000140000" \
@@ -2929,9 +2979,14 @@ run "A BRANCH TO AN INVALID ADDRESS IS A NO OPERATION, AD (printed p.21, p.39, p
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 378 -> 427.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 14 I-box level(s) loaded; a drain or the halt waited 46 clock(s)
+# behind I-box levels only (class 2); a due interruption waited 2 clock(s)
+# behind them (class 2).
 run "SIC PREFIXED TO BD STORES INTO A PROTECTED WORD (printed p.31, p.49; MCP p.111)" ./run_program.sh ../decks/sic_bd_protected_store.strap StretchSicBdTb \
     "PC=4258" \
-    "CYCLES=378+-0" \
+    "CYCLES=427+-0" \
     "MEMREADS=40" \
     "RES:3136=0x4000000000000000" "PROTA:3137=0x0211200000000000" "PROTB:3138=0" \
     "PROTC:3139=0x0212600000000000"
@@ -2962,9 +3017,14 @@ run "SIC PREFIXED TO BD STORES INTO A PROTECTED WORD (printed p.31, p.49; MCP p.
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1104 -> 1105.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 81 I-box level(s) loaded; a drain or the halt waited 12 clock(s)
+# behind I-box levels only (class 2); a due interruption waited 5 clock(s)
+# behind them (class 2).
 run "FP M+ / M+MG ON A PROTECTED WORD: DS, NOT DF (printed p.51 item a)" ./run_program.sh ../decks/fp_mplus_ds_not_df.strap StretchFpMpDsTb \
     "PC=4352" \
-    "CYCLES=1104+-0" \
+    "CYCLES=1105+-0" \
     "MEMREADS=128" \
     "resdf:3328=0x2400000000000000" "resds:3329=0xd800000000000000" \
     "fw:3264=0x0028000000000000"
@@ -2996,9 +3056,14 @@ run "FP M+ / M+MG ON A PROTECTED WORD: DS, NOT DF (printed p.51 item a)" ./run_p
 #   the release off (stage 2 as first built)     the pinned deck above:
 #                                                CYCLES 985 (2026-11-19)
 # CYCLES and MEMREADS are MODEL behaviour.
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1142 -> 1143.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 80 I-box level(s) loaded; no drain, full or interruption wait:
+# the levels' processing (158 timer clocks) held E-box removals, of which the
+# move is the part not hidden (class 1a).
 run "FP BOX LEVEL RELEASE: THE INTERLOCK HOLDS, A READ IS REFUSED BESIDE (plan §1c 5f)" ./run_program.sh ../decks/fp_box_release_interlock.strap StretchFpRelIlTb \
     "PC=381" \
-    "CYCLES=1142+-0" \
+    "CYCLES=1143+-0" \
     "MEMREADS=108" \
     "out:193=0x004C000000000000" "sum1:194=0x004C000000000000" "zout:195=0x0" \
     "xout0:197=0x0001230000000000" "xout1:198=0x0001230000000000" "xout2:199=0x0001230000000000" "xout3:200=0x0001230000000000" "xout4:201=0x0001230000000000" \
@@ -3077,9 +3142,13 @@ run "FP BOX: WHERE A BOX-HELD MULTIPLY'S INTERRUPTION LANDS (printed p.48; MODEL
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 311 -> 310.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 14 I-box level(s) loaded; a due interruption waited 1 clock(s)
+# behind them (class 2).
 run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL)" ./run_program.sh ../decks/fp_box_hold_store.strap StretchFpHoldStoreTb \
     "PC=4252" \
-    "CYCLES=311+-0" \
+    "CYCLES=310+-0" \
     "MEMREADS=33" \
     "wherea:3328=0x0211600000000000" \
     "stwa:3329=0" "stwb:3330=0x0000200000000000" "stwc:3331=0" \
@@ -3095,6 +3164,8 @@ run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL
 # OBSERVED injections (real file StretchCore.bsv, exact inverse edit,
 # cmp IDENTICAL):
 #   RDIV (releaseDivBox := False): CYCLES 891 only (dec, vfl decks unchanged).
+#   RDIV switched on (A9 step 4, 2026-12-01): CYCLES 935, MEMREADS 73 only
+#     (dec, vfl decks unchanged).
 #   K1 (deferIboxStores := False): wheres 0x0213800000000000, stws 0x0000200000000000,
 #     x9 0x0000200000000000, CYCLES 861, MEMREADS 61; case S not recovered.
 #   IH (iboxHazard skipped beside a held level): zout 0x000aaaaaaaaaaaa0 only.
@@ -3106,10 +3177,19 @@ run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 866 -> 926, MEMREADS 73 -> 72.  Cause, by the instrumented scratch
+# build's counts (A9CLASS): 48 I-box level(s) loaded; the look-ahead full of
+# I-box levels stalled a ready I-box instruction 45 clock(s) (class 1b); a
+# drain or the halt waited 18 clock(s) behind I-box levels only (class 2); a
+# due interruption waited 2 clock(s) behind them (class 2); 1 I-box store(s)
+# held in a store level only because I-box levels were pending (class 3).  The
+# MEMREADS move is INFERRED (not traced): reads a level the switch cancels or
+# delays no longer makes, or makes once more (fidelity_plan.md A9 step 4).
 run "BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/div_box_release.strap StretchDivBoxRelTb \
     "PC=4298" \
-    "CYCLES=866+-0" \
-    "MEMREADS=73" \
+    "CYCLES=926+-0" \
+    "MEMREADS=72" \
     "wherel:3328=0x0211600000000000" "wheres:3329=0x0212e00000000000" \
     "stws:3330=0" "outl:3331=0x000aaaaaaaaaaaa0" "zout:3332=0" \
     "x7:23=0" "x8:24=0" "x9:25=0" "tout:3333=0x000aaaaaaaaaaaa0" "tmpt:3334=0"
@@ -3124,6 +3204,8 @@ run "BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program
 # OBSERVED injections (real file StretchCore.bsv, exact inverse edit,
 # cmp IDENTICAL):
 #   RDEC (releaseDecBox := False): CYCLES 867 only (div, vfl decks unchanged).
+#   RDEC switched on (A9 step 4, 2026-12-01): CYCLES 895 only (div, vfl
+#     decks unchanged).
 #   K1 (deferIboxStores := False): wheres 0x0213400000000000, stws 0x0000200000000000,
 #     CYCLES 858, MEMREADS 65; case S not recovered.
 #   IH (iboxHazard skipped beside a held level): zout 0x46, CYCLES 855.
@@ -3142,9 +3224,14 @@ run "BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 868 -> 888.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 45 I-box level(s) loaded; a drain or the halt waited 17 clock(s)
+# behind I-box levels only (class 2); a due interruption waited 2 clock(s)
+# behind them (class 2).
 run "BOX LEVEL RELEASE: THE DECIMAL ADDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/dec_box_release.strap StretchDecBoxRelTb \
     "PC=4301" \
-    "CYCLES=868+-0" \
+    "CYCLES=888+-0" \
     "MEMREADS=76" \
     "wherel:3328=0x0211a00000000000" "wheres:3329=0x0213200000000000" \
     "stws:3330=0" "outl:3331=0x46" "zout:3332=0" \
@@ -3157,12 +3244,22 @@ run "BOX LEVEL RELEASE: THE DECIMAL ADDER (p.3-16, p.3-18, p.48; MODEL)" ./run_p
 # trails and STWS stay 0 (p.3-24), OUTL and TOUT are the operation's
 # result and ZOUT the Z after it.  CYCLES / MEMREADS are MODEL
 # behaviour.
-# OBSERVED injections (real file StretchCore.bsv, exact inverse edit,
-# cmp IDENTICAL):
-#   RVFL (releaseVflBox := False): CYCLES 949 only (div, dec decks unchanged).
-#   K1 (deferIboxStores := False): wheres 0x0213600000000000, stws 0x0000200000000000,
-#     CYCLES 939, MEMREADS 65; case S not recovered.
-#   IH (iboxHazard skipped beside a held level): zout 0x1400000 only.
+# RESHAPED AND RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box
+# levels on): case T is an ST, the box's level, an LX and seven V+ICRs, then
+# the SX (the deck's header says why: with 24 LVIs the look-ahead filled and
+# RVFL changed nothing).  CYCLES 945 (switch off) -> 988 (switch on, the old
+# shape: a9s5x, MEMREADS 77) -> 914 (switch on, the new shape); MEMREADS 77
+# -> 70 and PC 4302 -> 4286 with the shape: 8 half-word index instructions
+# for 24 full-word LVIs, so fewer instruction words fetched.
+# OBSERVED injections, switch on (real file StretchCore.bsv, exact inverse
+# edit by script, `git diff` of bsv/ identical after each):
+#   RVFL (releaseVflBox := False): CYCLES 916 only (div, dec decks unchanged).
+#   K1 (deferIboxStores := False): wheres 0x0213600000000000, stws
+#     0x0000200000000000, CYCLES 943, MEMREADS 68; case S not recovered.
+#   IH (iboxHazard skipped beside a held level, `besideHold ||` in
+#     rl_prepare's I-box arm): zout 0x1400000 only.
+# Before the reshape (switch off): RVFL CYCLES 949 only; K1 wheres
+# 0x0213600000000000, stws, CYCLES 939, MEMREADS 65; IH zout only.
 # RE-PINNED 2026-11-28 (fidelity_plan.md A7 part 2): MEMREADS 67 -> 77.
 # Cause: see the split in fidelity_plan.md A7 part 2.
 # (`branched`: a successful branch to its own fall-through restarts the
@@ -3170,9 +3267,9 @@ run "BOX LEVEL RELEASE: THE DECIMAL ADDER (p.3-16, p.3-18, p.48; MODEL)" ./run_p
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
 run "BOX LEVEL RELEASE: THE VFL MULTIPLIER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/vfl_box_release.strap StretchVflBoxRelTb \
-    "PC=4302" \
-    "CYCLES=945+-0" \
-    "MEMREADS=77" \
+    "PC=4286" \
+    "CYCLES=914+-0" \
+    "MEMREADS=70" \
     "wherel:3328=0x0211a00000000000" "wheres:3329=0x0213200000000000" \
     "stws:3330=0" "outl:3331=0x1400000" "zout:3332=0" \
     "x7:23=0" "x8:24=0" "x9:25=0" "tout:3333=0x1400000" "tmpt:3334=0"
@@ -3253,10 +3350,18 @@ run "INTERRUPTION RECOVERY: a younger level, a VFL level, a progressive level (P
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 611 -> 643, MEMREADS 70 -> 75.  Cause, by the instrumented scratch
+# build's counts (A9CLASS): 27 I-box level(s) loaded; the look-ahead full of
+# I-box levels stalled a ready I-box instruction 6 clock(s) (class 1b); a
+# drain or the halt waited 2 clock(s) behind I-box levels only (class 2); a
+# due interruption waited 1 clock(s) behind them (class 2).  The MEMREADS move
+# is INFERRED (not traced): reads a level the switch cancels or delays no
+# longer makes, or makes once more (fidelity_plan.md A9 step 4).
 run "INTERRUPTION RECOVERY: what is given back runs again once (Perf. Char. p.3-24)" ./run_program.sh ../decks/int_recovery_resume.strap StretchIntRecResTb \
     "PC=4260" \
-    "CYCLES=611+-0" \
-    "MEMREADS=70" \
+    "CYCLES=643+-0" \
+    "MEMREADS=75" \
     "accd:3328=0x0123456789ABCDE8" "cnt:3329=0x0000200000000000" "cnt2:3330=0x0000200000000000" "mark:3331=0x8000000000000000" \
     "x5:21=0x0000200000000000" "x1:17=0x0000200000000000" "x2:18=0x0000200000000000"
 
@@ -3297,10 +3402,17 @@ run "INTERRUPTION RECOVERY: what is given back runs again once (Perf. Char. p.3-
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 586 -> 588, MEMREADS 61 -> 62.  Cause, by the instrumented scratch
+# build's counts (A9CLASS): 24 I-box level(s) loaded; the look-ahead full of
+# I-box levels stalled a ready I-box instruction 12 clock(s) (class 1b); a due
+# interruption waited 3 clock(s) behind them (class 2).  The MEMREADS move is
+# INFERRED (not traced): reads a level the switch cancels or delays no longer
+# makes, or makes once more (fidelity_plan.md A9 step 4).
 run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. p.3-20, Table A-2)" ./run_program.sh ../decks/int_recovery_store.strap StretchIntRecStoreTb \
     "PC=4268" \
-    "CYCLES=586+-0" \
-    "MEMREADS=61" \
+    "CYCLES=588+-0" \
+    "MEMREADS=62" \
     "whereg:3328=0x0211800000000000" "whereh:3329=0x0213400000000000" \
     "wherei:3332=0x0214c00000000000" \
     "stwg:3330=0" "stwh:3331=0" "stwi:3333=0" \
@@ -3314,28 +3426,36 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
 # the I-box made to the index registers is undone.  Case A: SX,$X6,$X5 run
 # ahead of the interrupting multiply changes index register 5; the recovery
 # levels (bsv/StretchRecovery.bsv) give it back: WHEREA = NEXTA (4237), X5
-# keeps 5, X6 and X7 stay 0.  Case B: a one-word TI run ahead is a store no
-# level holds, so StretchCore's `stored` backstop refuses the recovery
-# ("NOT recovered: an I-box store ran ahead" at 4253) and the interruption
-# is taken after the levels drain: WHEREB 4256 (the LVI after the TI), X8 1,
-# DSTB 7 (MODEL behaviour, the backstop's, not a page's).  CYCLES and
-# MEMREADS are MODEL behaviour.
-# OBSERVED injections (scratch copy of the tree, exact inverse edit, cmp
-# IDENTICAL):
-#   J1 indexStoresByLevels := False   wherea 4242, x5 x6 x7 1, CYCLES 482,
-#      (StretchCore)                  MEMREADS 48; "NOT recovered" at 4237
+# keeps 5, X6 and X7 stay 0.  Case B: a one-word TI run ahead (first in the
+# trail) is a store no level holds, so StretchCore's `stored` backstop
+# refuses the recovery ("NOT recovered: an I-box store ran ahead" at 4253)
+# and the interruption is taken after the levels drain: WHEREB 4255 (the LVI
+# after the TI), X8 0, DSTB 7 (MODEL behaviour, the backstop's, not a
+# page's).  CYCLES and MEMREADS are MODEL behaviour.
+# RESHAPED AND RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box
+# levels on): case B's TI was second, after LVI $X8; switched on, the TI
+# drained behind the LVI's level and the interruption was recovered (no deck
+# reached the backstop).  WHEREB 4256 -> 4255, X8 1 -> 0, CYCLES 483 -> 479,
+# MEMREADS 49 -> 47: the TI now runs ahead of the LVI, and the LVI is not
+# executed before the interruption (it is where the interruption returns).
+# OBSERVED injections, switch on (real files, exact inverse edit by script,
+# the bsv/ diff identical after each):
+#   J1 indexStoresByLevels := False   wherea 4240, x5 x6 x7 1, CYCLES 490,
+#      (StretchCore)                  MEMREADS 46; "NOT recovered" at 4237
 #                                     too (case A back at the backstop)
 #   J2 the journal loads no index     x5 x6 x7 1 (the recovery is made, to
 #      word (StretchRecovery chg = 0) 4237, but gives nothing back)
-#   J3 `stored` := False (the         whereb 4253, x8 0, MEMREADS 51; DSTB
-#      backstop removed)              still 7: the transmit's store stays,
-#                                     the trace the backstop exists to avoid
+#   J3 `stored` := False (the         whereb 4253, MEMREADS 49; DSTB still
+#      backstop removed)              7: the transmit's store stays, the
+#                                     trace the backstop exists to avoid
+# Switch off, before the reshape: J1 wherea 4242, CYCLES 482, MEMREADS 48;
+# J2 x5 x6 x7 1; J3 whereb 4253, x8 0, MEMREADS 51, DSTB 7.
 run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
     "PC=4260" \
-    "CYCLES=483+-0" \
-    "MEMREADS=49" \
-    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0214000000000000" "dstb:3331=7" \
-    "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0x0000200000000000" "x9:25=0"
+    "CYCLES=479+-0" \
+    "MEMREADS=47" \
+    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213e00000000000" "dstb:3331=7" \
+    "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0" "x9:25=0"
 
 # >>> EVERY I-BOX STORE INTO AN INDEX WORD IS GIVEN BACK, AND THE OLDEST OLD
 # CONTENTS WIN, 2026-12-01 (fidelity_plan.md A9 part (b) step 2). <<<  The
@@ -3350,24 +3470,34 @@ run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (
 # to its NEXT (WHERE1-7 = 4244, 4260, 4276, 4292, 4308, 4324, 4341), every
 # target keeps its LX preset, X6 and X7 stay 0.  CYCLES and MEMREADS are
 # MODEL behaviour.
-# OBSERVED injections (scripted exact inverse patch, bsv/ diff identical
-# before and after); "NOT recovered" is the `stored` backstop's line:
+# RESHAPED AND RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box
+# levels on): case 6's SIC + B is first in its trail (the deck's header:
+# behind LVI $X6 it drained, the interruption landed first, and the SIC
+# injection passed).  CYCLES 1469 -> 1469 (1452 with the old case 6),
+# MEMREADS 156 -> 155; every data pin unchanged.
+# OBSERVED injections, switch on, the reshaped deck (scripted exact inverse
+# patch, bsv/ diff identical before and after); "NOT recovered" is the
+# `stored` backstop's line:
 #   SV dropped from storeGivenBack    NOT recovered at 4244; w1 (4247) x1
-#                                     x6 x7 MEMREADS 155
+#                                     x6 x7 CYCLES 1481 MEMREADS 154
 #   SC dropped                        NOT recovered at 4260; w2 (4263) x2
-#                                     x6 x7 MEMREADS 155
+#                                     x6 x7 CYCLES 1480 MEMREADS 154
 #   SR dropped                        NOT recovered at 4276; w3 (4279) x3
-#                                     x6 x7 CYCLES 1466 MEMREADS 155
+#                                     x6 x7 CYCLES 1477 MEMREADS 154
 #   SVA dropped                       NOT recovered at 4292; w4 (4295) x4
-#                                     x6 x7 MEMREADS 155
-#   Z (BranchOrMisc misc) dropped     NOT recovered at 4308; w5 (4313) x5 (0)
-#                                     x6 x7 CYCLES 1466 MEMREADS 154
-#   SIC dropped                       NOT recovered at 4324; w6 (4327) x6 x8
+#                                     x6 x7 CYCLES 1480 MEMREADS 154
+#   Z (BranchOrMisc misc) dropped     NOT recovered at 4308; w5 (4311) x5 (0)
+#                                     x6 x7 CYCLES 1481 MEMREADS 154
+#   SIC dropped                       NOT recovered at 4324; w6 (4326) x8
+#                                     (the trail's LVIs follow the SIC now)
 #   the youngest level wins            x9 only: 0x0000200003440135, the
 #      (StretchRecovery `since`, the   LVI's value 1 over the preset count
 #      word loop walked oldest first)  and refill (the nullify rule broken)
+# Switch off, before the reshape: the same failing sets but CYCLES 1469
+# (SR, Z 1466), MEMREADS 155 (Z 154, SIC unchanged), Z's w5 4313, SIC's
+# w6 4327 with x6.
 run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word given back; oldest wins (Perf. Char. Tables 4, 6-8; R23-9732 Fig 3.2.27)" ./run_program.sh ../decks/int_recovery_index_stores.strap StretchIntRecIxStoresTb \
-    "PC=4352" "CYCLES=1469+-0" "MEMREADS=156" \
+    "PC=4352" "CYCLES=1469+-0" "MEMREADS=155" \
     "w1:3328=0x0212800000000000" "w2:3329=0x0214800000000000" "w3:3330=0x0216800000000000" "w4:3331=0x0218800000000000" "w5:3332=0x021a800000000000" "w6:3333=0x021c800000000000" "w7:3334=0x021ea00000000000" \
     "x1:17=0x000065000324012d" "x2:18=0x000066000328012e" "x3:19=0x00006700032c012f" "x4:20=0x0000680003300130" "x5:21=0x0000690003340131" "x6:22=0" "x7:23=0" "x8:24=0x00006c0003400134" "x9:25=0x00006d0003440135"
 
@@ -3378,12 +3508,21 @@ run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word
 # overlapped by concurrent E-box action."  Eight FP divides, each followed by
 # an LVI: an E-box-limited stream, so each LVI's level sits between two
 # divides at the head.  CYCLES is MODEL behaviour; X1, X8 and PC are the
-# program's.  Pinned with StretchCore's `iboxLevels` False, as landed: 243.
-# OBSERVED with `iboxLevels` True (scratch copy of 64e90776; a9s5x): CYCLES
-# 284, X1, X8 and PC still passing -- the switch is the injection that shows
-# the levels, +41 = 7 x 3 between the divides and +20 at the halt.
+# program's.
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4): CYCLES 243 -> 284, the
+# I-box levels landed on (StretchCore iboxLevels True): +21 = 7 x 3, one
+# level processed between each two divides, and +20 at the halt, where the
+# last LVI's level waits for the last divide to finish (traced in A9 step 3).
+# OBSERVED injections, switch on (real file StretchCore.bsv, exact inverse
+# edit by script, the bsv/ diff identical after each); only CYCLES fails:
+#   iboxLevelClocks 3 -> 0               CYCLES 276 (the levels still take a
+#                                        slot, a clock and the E-box wait)
+#   the level not loaded (both           CYCLES 243, the switch-off count
+#     loadIboxLevel calls -> noAction)
+#   the overlap allowed (rl_ilev_timer   CYCLES 246
+#     starts without the E-box idle)
 run "I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1 pp.3-22/3-23; MODEL)" ./run_program.sh ../decks/ibox_level_time.strap StretchIboxLevelTimeTb \
-    "PC=2065" "CYCLES=243+-0" "X1:17=0x200000000000" "X8:24=0x1000000000000"
+    "PC=2065" "CYCLES=284+-0" "X1:17=0x200000000000" "X8:24=0x1000000000000"
 
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
@@ -3588,7 +3727,11 @@ run "DECIMAL COMPARE + KE/KFE/KR/KFR: Figure 15 as printed, signs, -0 = +0, offs
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 1206 again, memreads unchanged.
-run "LTRS both radices; decimal * / *+ are LTRS's action (printed pp.67-70, G2.3 stage 3)" ./run_program.sh ../decks/vfl_ltrs.strap StretchVflLtrsTb PC=2107 CYCLES=2005+-0 \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 2005 -> 2138.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 39 I-box level(s) loaded; a drain or the halt waited 126 clock(s)
+# behind I-box levels only (class 2).
+run "LTRS both radices; decimal * / *+ are LTRS's action (printed pp.67-70, G2.3 stage 3)" ./run_program.sh ../decks/vfl_ltrs.strap StretchVflLtrsTb PC=2107 CYCLES=2138+-0 \
     "T1_bin_unsigned:1200=0x0000000001234560" "W1_lzc11_aoc37:1201=0x000060000004A000" "I1_BTR_RGZ:1202=0x0000000001000020" \
     "T2_bin_minus:1203=0x00000000000ABCD8" "W2_lzc11_aoc0:1204=0x0000600000000000" "I2_BTR_RLZ_RN:1205=0x0000000001000090" \
     "T3_flags_not_loaded:1206=0x770" "I3_BTR_TF_VF_RGZ:1207=0x0000000015000020" \
@@ -3628,7 +3771,11 @@ run "LTRS both radices; decimal * / *+ are LTRS's action (printed pp.67-70, G2.3
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 1440 again, memreads unchanged.
-run "DCV both radices; RefMan Figure 19 end to end (printed p.74, G2.3)" ./run_program.sh ../decks/vfl_dcv.strap StretchVflDcvTb PC=2084 CYCLES=2347+-0 \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 2347 -> 2377.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 34 I-box level(s) loaded; a drain or the halt waited 29 clock(s)
+# behind I-box levels only (class 2).
+run "DCV both radices; RefMan Figure 19 end to end (printed p.74, G2.3)" ./run_program.sh ../decks/vfl_dcv.strap StretchVflDcvTb PC=2084 CYCLES=2377+-0 \
     "F19_store:2000=0x0070001861422000" \
     "F19_acc_left:2200=0" \
     "F19_acc_right:2201=0x7006652" \
@@ -3672,7 +3819,11 @@ run "DCV both radices; RefMan Figure 19 end to end (printed p.74, G2.3)" ./run_p
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 360 again, memreads unchanged.
-run "decimal LFT: digits, zones, PF, -0, LFTN (printed p.69, G2.3)" ./run_program.sh ../decks/vfl_lft_decimal.strap StretchVflLftDecTb PC=2035 CYCLES=600+-0 \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 600 -> 709.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 16 I-box level(s) loaded; a drain or the halt waited 104 clock(s)
+# behind I-box levels only (class 2).
+run "decimal LFT: digits, zones, PF, -0, LFTN (printed p.69, G2.3)" ./run_program.sh ../decks/vfl_lft_decimal.strap StretchVflLftDecTb PC=2035 CYCLES=709+-0 \
     "L1_FT:1200=0x1234560" "L2_FT_zones_dropped:1201=0x1230" "L3_FT_low15:1202=0x2345678901234560" \
     "L4_FT_minus0:1203=0x8" "L5_FT_inverted:1204=0x428" "L1_ind:1205=0x20" "L2_ind:1206=0x20" \
     "L3_ind_PF:1207=0x10000000020" "L4_ind_RZ_RN:1208=0x50" "L5_ind_RLZ_RN:1209=0x90"
@@ -5344,7 +5495,11 @@ run "VFL time by operation: L, M+, K, *, / at (BU,64,8) (Perf. Char. Vol. 2 atla
 # the in-order load hold behind it (StretchStoreTiming, laarRetire);
 # step 2: the second operand word fetched ahead and xoverFetchClocks,
 # with the store term refitted.  Every value check unchanged.
-run "VFL pack loop across words: BZXCZ after a progressive ST waits for its XCZ" ./run_program.sh ../decks/vfl_pack_cross.strap StretchVflPackCrossTb "PC=2007" "CYCLES=969+-0" \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 969 -> 987.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 19 I-box level(s) loaded; a drain or the halt waited 17 clock(s)
+# behind I-box levels only (class 2).
+run "VFL pack loop across words: BZXCZ after a progressive ST waits for its XCZ" ./run_program.sh ../decks/vfl_pack_cross.strap StretchVflPackCrossTb "PC=2007" "CYCLES=987+-0" \
     "ANS_w0:1210=0xB07F0B12F1B2DF2B" "ANS_w1:1211=0x30F3B49F4B5FF5B6" "ANS_w2:1212=0x4F6B7BF7B81F8B9E" \
     "ANS_w3:1213=0xF9BA6FABB3FBBCCF" "ANS_w4:1214=0xCBD8FDBE5FEBFAFF"
 
@@ -5422,7 +5577,12 @@ run "I-box supply: an indexed immediate costs 1 clock of indexing, and an FP loo
 # INJECTIONS, observed: the gate removed -> FAIL W0 = 0x29cbb8, W1 passes;
 # the gate without its recentStore() term -> the same.  CYCLES 244 is the
 # model as of the change.
-run "Store into an instruction a pending level will store: not prepared until the store is made (printed p.3-21)" ./run_program.sh ../decks/store_into_prepared_instr.strap StretchStoreIntoInstrTb ASM=strap2 "PC=2021" "CYCLES=244+-0" \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 244 -> 250.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 4 I-box level(s) loaded; no drain, full or interruption wait: the
+# levels' processing (6 timer clocks) held E-box removals, of which the move
+# is the part not hidden (class 1a).
+run "Store into an instruction a pending level will store: not prepared until the store is made (printed p.3-21)" ./run_program.sh ../decks/store_into_prepared_instr.strap StretchStoreIntoInstrTb ASM=strap2 "PC=2021" "CYCLES=250+-0" \
     "W0:1101=0x29CBB8FFFFFFFFFF" "W1_control:1102=0x29CBB8FFFFFFFFFF"
 
 # RE-PINNED 208 -> 204, 2026-11-17, by the FP look-ahead level yielding
@@ -5433,7 +5593,12 @@ run "Store into an instruction a pending level will store: not prepared until th
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 204 again, memreads unchanged.
-run "FP internal operand: L from \$R waits for the E-box and the store path (printed p.3-20)" ./run_program.sh ../decks/fp_internal_operand.strap StretchFpIntOpTb ASM=strap2 "PC=2068" "CYCLES=235+-0" \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 235 -> 234.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 2 I-box level(s) loaded; no drain, full or interruption wait: the
+# levels' processing (2 timer clocks) held E-box removals, of which the move
+# is the part not hidden (class 1a).
+run "FP internal operand: L from \$R waits for the E-box and the store path (printed p.3-20)" ./run_program.sh ../decks/fp_internal_operand.strap StretchFpIntOpTb ASM=strap2 "PC=2068" "CYCLES=234+-0" \
     "RES:1153=0x28000000000000"
 
 # LFT IS A "TO MEMORY" OPERATION; ITS $R OPERAND WAITS FOR THE ONE LAAR;
@@ -5455,7 +5620,12 @@ run "FP internal operand: L from \$R waits for the E-box and the store path (pri
 # Char. Vol. 1 Table 9, printed p.3-14, PDF 32; Vol. 2 PDF 106-107):
 # with that charge reverted in a scratch copy (iboxBudget -> budgetClocks,
 # the pacer stall off) the deck gives 786 again, memreads unchanged.
-run "FP to memory: LFT takes the LAAR (p.3-21, PDF 41), \$R waits for it (p.3-20), indexed M+ after the index-store hold" ./run_program.sh ../decks/fp_to_memory_laar.strap StretchFpToMemLaarTb ASM=strap2 "PC=2084" "CYCLES=813+-0" \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 813 -> 819.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 3 I-box level(s) loaded; no drain, full or interruption wait: the
+# levels' processing (4 timer clocks) held E-box removals, of which the move
+# is the part not hidden (class 1a).
+run "FP to memory: LFT takes the LAAR (p.3-21, PDF 41), \$R waits for it (p.3-20), indexed M+ after the index-store hold" ./run_program.sh ../decks/fp_to_memory_laar.strap StretchFpToMemLaarTb ASM=strap2 "PC=2084" "CYCLES=819+-0" \
     "FT:14=0x0028000000000000"
 
 # A VFL OPERAND IN AN INTERNAL REGISTER WAITS FOR THE E-BOX (2026-11-17,
@@ -5635,7 +5805,11 @@ run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./
 # the in-order load hold behind it (StretchStoreTiming, laarRetire);
 # step 2: the second operand word fetched ahead and xoverFetchClocks,
 # with the store term refitted.  Every value check unchanged.
-run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1501+-0" \
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1501 -> 1502.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 85 I-box level(s) loaded; a due interruption waited 3 clock(s)
+# behind them (class 2).
+run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1502+-0" \
     "I1:1700=0" "I2:1701=0" "I3:1702=0" "I4:1703=0" "I5:1704=0x80000009120" \
     "D1:1705=0x8000000000000000" "D2:1706=0x8000000000000000" "D3:1707=0x8000000000000000" "D4:1708=0x8000000000000000" "D5:1709=0" \
     "X7A:1710=0x0190580000040642" "X6A:1711=0x0190680000040642" "X5A:1712=0x0190480000040642" "X4A:1713=0x0190380000040642" "X3A:1714=0x01348000013405dc"
@@ -11207,9 +11381,17 @@ run "I-box timing: CB loop" ./run_program.sh ../decks/ibox_timing_cb.strap Stret
 # (as it was when the E-box busy wait preempted preparation).
 # 2026-11-16: 122, the four loads now charged PDF 120's full-word L
 # (8.40 us = 28 clocks) rather than 24.  Bound unchanged.
+# 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on): 152, the
+# bound now 175.  TRACED (a scratch $display of the head level): the four
+# loads still overlap (one removed every 28 clocks); the NOP's I-box level
+# reaches the head and waits 28 clocks for the last load's units to
+# terminate (Perf. Char. Vol. 1 printed p.3-22, PDF 40: an I-box level is
+# not overlapped by E-box action), takes 2 more, and the BEW halt waits
+# behind it (class 2, drain 29).  175 is CHOSEN (15% over 152, the old
+# bound's slack); a serial run (~172 + the same 30) still exceeds it.
 run "Look-ahead timing: four loads" ./run_program.sh ../decks/la_timing_loads.strap StretchTimingLaTb \
     "ACC_right:9=4" \
-    "CYCLES<=140"
+    "CYCLES<=175"
 
 # -- 1d. I-box run-ahead benchmark: a ten-iteration L/+/ST loop closed
 # by V+ and CB. E-box-bound with the I-box instructions hidden (~800
@@ -11221,10 +11403,17 @@ run "Look-ahead timing: four loads" ./run_program.sh ../decks/la_timing_loads.st
 # a pass, against 3 x 24 = 72.  1000 is a CHOSEN bound (9% over the
 # measured 918, the old bound's slack); the ~32 a pass a serialized V+/CB
 # would add is the old header's estimate, not re-measured.  Deck header.
+# 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on): 1007
+# (MEMREADS 92 -> 93), the bound now 1100.  By the instrumented build's
+# counts: 23 I-box levels (the V+ and CB of each pass, the halt's), 44
+# timer clocks; drains (the CB's restart, the halt) waited 35 clocks behind
+# the levels only (class 2); the remaining ~47 are class 1a, a V+/CB level
+# processed while the next pass's L waits for the E-box (INFERRED from the
+# counts, not traced).  1100 is CHOSEN (9% over 1007, as before).
 run "Look-ahead timing: L/+/ST/V+/CB loop" ./run_program.sh ../decks/la_timing_loop.strap StretchTimingLoopTb \
     "SUM:38=10" \
     "X2_value:addrIndex(2)=0x2800000000000" \
-    "CYCLES<=1000"
+    "CYCLES<=1100"
 
 # -- 1e. Branch guess and wrong-way recovery (plan §6d): one branch on
 # RZ taken against the not-taken guess (the index arithmetic run ahead
@@ -12070,10 +12259,14 @@ run "FP multiply and add indicators (jb_af1c F216D on the model)" ./run_program.
 # with fpYields forced False: 546, 1005, 522 again; with
 # vflImmIndexedSaving = 0 instead: 554, 1024, 542.
 run "FP divide arithmetic (jb_af1c F217A, encoding)" python3 verify_fp_arith_f217a_listing.py
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 554 -> 556.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 10 I-box level(s) loaded; a drain or the halt waited 1 clock(s)
+# behind I-box levels only (class 2).
 run "FP divide arithmetic (jb_af1c F217A on the model)" ./run_program.sh ../decks/fp_arith_f217a.strap StretchFpDivATb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f217a.strap").read()).symtab["PASS"]//32)')" \
     "SEN:712=0" \
-    "CYCLES=554+-0"
+    "CYCLES=556+-0"
 
 run "FP divide sign and modifiers (jb_af1c F217B, encoding)" python3 verify_fp_arith_f217b_listing.py
 run "FP divide sign and modifiers (jb_af1c F217B on the model)" ./run_program.sh ../decks/fp_arith_f217b.strap StretchFpDivBTb \
@@ -12091,10 +12284,14 @@ run "FP divide indicators (jb_af1c F217D on the model)" ./run_program.sh ../deck
     "SEN:712=0"
 
 run "FP divide double arithmetic (jb_af1c F217WA, encoding)" python3 verify_fp_arith_f217wa_listing.py
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 1024 -> 1096.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 22 I-box level(s) loaded; a drain or the halt waited 64 clock(s)
+# behind I-box levels only (class 2).
 run "FP divide double arithmetic (jb_af1c F217WA on the model)" ./run_program.sh ../decks/fp_arith_f217wa.strap StretchFpDivDblATb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f217wa.strap").read()).symtab["PASS"]//32)')" \
     "SEN:712=0" \
-    "CYCLES=1024+-0"
+    "CYCLES=1096+-0"
 
 run "FP divide double sign and modifiers (jb_af1c F217WB, encoding)" python3 verify_fp_arith_f217wb_listing.py
 run "FP divide double sign and modifiers (jb_af1c F217WB on the model)" ./run_program.sh ../decks/fp_arith_f217wb.strap StretchFpDivDblBTb \
@@ -12117,10 +12314,14 @@ run "FP divide double remainder underflow (jb_af1c F217WE on the model)" ./run_p
     "SEN:712=0"
 
 run "FP reciprocal divide arithmetic (jb_af1c F217XA, encoding)" python3 verify_fp_arith_f217xa_listing.py
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 542 -> 549.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 9 I-box level(s) loaded; a drain or the halt waited 8 clock(s)
+# behind I-box levels only (class 2).
 run "FP reciprocal divide arithmetic (jb_af1c F217XA on the model)" ./run_program.sh ../decks/fp_arith_f217xa.strap StretchFpRecipDivATb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f217xa.strap").read()).symtab["PASS"]//32)')" \
     "SEN:712=0" \
-    "CYCLES=542+-0"
+    "CYCLES=549+-0"
 
 run "FP reciprocal divide sign and modifiers (jb_af1c F217XB, encoding)" python3 verify_fp_arith_f217xb_listing.py
 run "FP reciprocal divide sign and modifiers (jb_af1c F217XB on the model)" ./run_program.sh ../decks/fp_arith_f217xb.strap StretchFpRecipDivBTb \
@@ -12269,12 +12470,16 @@ run "IBOX-4 routine 148 CHECK INDEXING IMMEDIATE LOAD, bit-exact (jb_ax4b PDF pp
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 5833 -> 5929.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 363 I-box level(s) loaded; a drain or the halt waited 48 clock(s)
+# behind I-box levels only (class 2).
 run "IBOX-4 routine 148 CHECK INDEXING IMMEDIATE LOAD, ON THE MODEL (24 index bits)" ./run_program.sh ../decks/ax4b_148_immediate_indexed.strap StretchAx4b148ImmIdxTb \
     PC=1410 "SEN:712=0" \
     "X1:addrIndex(1)=0x590c00000000000" \
     "X2:addrIndex(2)=0x49c000000000000" \
     "X3:addrIndex(3)=0x10000000000" \
-    STEPS=2000000 CYCLES=5833+-0
+    STEPS=2000000 CYCLES=5929+-0
 
 run "IBOX-4 routine 148 TEST 5B unindexed immediate walk, bit-exact (jb_ax4b PDF pp.143-145, 191)" python3 verify_ax4b_5b_immediate_unindexed_listing.py
 # The unindexed companion of the block above (IBM's own, 2026-11-18):
@@ -12305,12 +12510,16 @@ run "IBOX-4 routine 148 TEST 5B unindexed immediate walk, bit-exact (jb_ax4b PDF
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 6721 -> 6841.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 411 I-box level(s) loaded; a drain or the halt waited 72 clock(s)
+# behind I-box levels only (class 2).
 run "IBOX-4 routine 148 TEST 5B unindexed immediate walk, ON THE MODEL (24 address bits through SVA)" ./run_program.sh ../decks/ax4b_5b_immediate_unindexed.strap StretchAx4b5BImmTb \
     PC=1410 "SEN:712=0" \
     "X1:addrIndex(1)=0x590c00000000000" \
     "X2:addrIndex(2)=0x48c400000000000" \
     "X3:addrIndex(3)=0x10000000000" \
-    STEPS=2000000 CYCLES=6721+-0
+    STEPS=2000000 CYCLES=6841+-0
 
 run "IBOX-4 routine 148 TEST 5A P field 000, bit-exact (jb_ax4b PDF p.142, 153)" python3 verify_ax4b_5a_p_field_000_listing.py
 # "L(BU),148K24($X1)" (11351.00 81 000000.20 50: I = 1, P = 0) with X1
@@ -12353,10 +12562,14 @@ run "IBOX-4 routine 148 TEST 5I I=0 ignores X0, bit-exact (jb_ax4b PDF pp.152-15
 #     CYCLES (only those compared; X0RO would trip the X0 pin).
 #   CONTROL: the unmodified model, the pins below (PASS, SEN = 0).
 #   Each built in a scratch copy of bsv/ and restored (cmp IDENTICAL).
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 288 -> 291.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 23 I-box level(s) loaded; a drain or the halt waited 2 clock(s)
+# behind I-box levels only (class 2).
 run "IBOX-4 routine 148 TEST 5I I=0 ignores X0, ON THE MODEL" ./run_program.sh ../decks/ax4b_5i_prog_ix_x0.strap StretchAx4b5ITb \
     PC=1410 "SEN:712=0" \
     "X0:addrIndex(0)=0x4ba800000040000" \
-    STEPS=2000000 CYCLES=288+-0
+    STEPS=2000000 CYCLES=291+-0
 
 run "IBOX-4 routine 148 TEST 4 18-bit FP modification, bit-exact (jb_ax4b PDF pp.141, 153, 191)" python3 verify_ax4b_4_fp_18bit_listing.py
 # "L(N),0($X1)" with X1 = BIT13+.32 and "L(U),0($X1)" with X1 =
@@ -12736,10 +12949,14 @@ run "IBOX-4 routine 1256 TEST 2B LVE through a second LVE, ON THE MODEL (I567)" 
 # fetch, Perf. Char. Vol. 1 printed p.3-23 item 6, PDF 41.  budgets: CB
 # Table 8, printed p.3-14, PDF 32, and the index-indicator Bind, Vol. 2
 # PDF 112; bsv/StretchBranchTiming.bsv.)
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 313 -> 324.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 17 I-box level(s) loaded; a drain or the halt waited 10 clock(s)
+# behind I-box levels only (class 2).
 run "IBOX-4 routine 1256 TEST 2C LVE in IX/ACC to an LV in ACC/IX, ON THE MODEL (I5611)" ./run_program.sh ../decks/ax4b_156_test2_lve.strap StretchAx4b156T2I5611Tb \
     ENTRY=I5611 PC=1410 "SEN:712=0" "X0:addrIndex(0)=0x57fc00000000000" \
     "X1:addrIndex(1)=0x57fc03000001800" \
-    STEPS=2000000 CYCLES=313+-0
+    STEPS=2000000 CYCLES=324+-0
 run "IBOX-4 routine 1256 TEST 2D LVE width by class, ON THE MODEL (I5614)" ./run_program.sh ../decks/ax4b_156_test2_lve.strap StretchAx4b156T2I5614Tb \
     ENTRY=I5614 PC=1410 "SEN:712=0" "X0:addrIndex(0)=0xffffc00000000000" \
     STEPS=2000000 CYCLES=442+-0
@@ -12747,10 +12964,14 @@ run "IBOX-4 routine 1256 TEST 2E LVE index-modifies, does not execute, ON THE MO
     ENTRY=I5615 PC=1410 "SEN:712=0" "X0:addrIndex(0)=0xffffc00000000000" \
     "X1:addrIndex(1)=0x7fff0000000000" \
     STEPS=2000000 CYCLES=443+-0
+# RE-PINNED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels on):
+# CYCLES 968 -> 972.  Cause, by the instrumented scratch build's counts
+# (A9CLASS): 53 I-box level(s) loaded; a drain or the halt waited 3 clock(s)
+# behind I-box levels only (class 2).
 run "IBOX-4 routine 1256 TEST 2F LVE loads only J's register, ON THE MODEL (I5616)" ./run_program.sh ../decks/ax4b_156_test2_lve.strap StretchAx4b156T2I5616Tb \
     ENTRY=I5616 PC=1410 "SEN:712=0" "X0:addrIndex(0)=0" "X1:addrIndex(1)=0" \
     "X15:addrIndex(15)=0xffffe00000000000" \
-    STEPS=2000000 CYCLES=968+-0
+    STEPS=2000000 CYCLES=972+-0
 
 # ---- jb_ax5b routine 1260, prologue and TESTs 1A/1B (2026-11-19) ----
 # IBM's own test of the mask register's fixed bits (jb_ax5b PDF pp.8-13):

@@ -18,6 +18,11 @@
 ! bound is now 1000, chosen (9% over 918, as 900 was over 807).  The V+
 ! and CB are still hidden; the ~32 a pass they would add serialized is
 ! the estimate above, not re-measured.
+! RE-MEASURED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels
+! on): 1007.  The V+ and CB now each load a look-ahead level that takes
+! E-box-exclusive time (Perf. Char. Vol. 1 printed p.3-22, PDF 40), so
+! they are no longer wholly hidden; the bound is now 1100, chosen (9%
+! over 1007).
 START   LCI, $1, 10
         LVI, $2, 0
 LOOP    L(BU,64,8), SUM

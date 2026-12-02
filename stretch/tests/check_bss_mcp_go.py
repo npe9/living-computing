@@ -514,9 +514,13 @@ STAGE 8, A SECOND JOB CARD (2026-11-19).  Its own bench,
   and 00110 (EE with EOP): the model's 32-word reader image runs out
   (FIXTURE: a real empty hopper is simply not ready).
   WHERE IT STOPS: the spooler's wait for the reader, p.224 ll.16-17
-  (PDF 231) B,DMCP / ,DRIO: the bench halts on the step that executes the
-  B at 224526.00, the IF pending and the PC at the ,DRIO (half-word
-  152237), at 2,683,602 cycles, 36 traps after the entry.  (Run to its
+  (PDF 231) B,DMCP / ,DRIO: the bench halts when the PC reaches the ,DRIO
+  (half-word 152237), i.e. once the B at 224526.00 has executed, the IF
+  pending, 36 traps after the entry (2,683,602 cycles when first pinned).
+  Until 2026-12-01 it stopped at the B itself (half-word 152236) and read
+  the PC a clock later; with the I-box levels on (fidelity_plan.md A9
+  step 4) the B drains behind the level of the instruction before it, so
+  the stop now names the ,DRIO (the note at the halt in stage8()).  (Run to its
   step cap the DRIO trap is logged as the 37th, MEASURED.)
   INJECTIONS (R2G_ONLY8=1, so only the stage-8 bench runs; MEASURED):
     control -- all 6 stage-8 checks pass.
@@ -2299,7 +2303,17 @@ def stage8(tmp, prog, reads, S, d):
     if os.environ.get("R2G_TAMPER") == "job2nojob":
         deck = [type_card("JOX,SECOND")] + deck[1:]
     words = [w for c in deck for w in cards.card_words(c)]
-    halt = int(os.environ.get("R2G_STOP8", 0)) or (d.symtab["SSTOP"] // 32, JOB2_STOP)
+    # The stop is the half-word AFTER the B (the ,DRIO), reached only once
+    # the B has executed.  RE-TARGETED 2026-12-01 (fidelity_plan.md A9 step
+    # 4): it was the B itself, and the check below read the PC one clock
+    # later, which held "the B executed" only while the B ran in the clock
+    # the PC reached it.  With the I-box levels on (StretchCore iboxLevels)
+    # the B, an unconditional branch, drains the look-ahead (iboxHazard)
+    # and waits there for the level of the instruction before it (l.15,
+    # 152234) to be processed (3 clocks), so the stop read 152236.  TRACED
+    # (a temporary $display per clock: the level loaded at clock 3,596,001,
+    # processed 3,596,002-3,596,004, the PC at 152236 throughout).
+    halt = int(os.environ.get("R2G_STOP8", 0)) or (d.symtab["SSTOP"] // 32, JOB2_STOP + 1)
     return run_bench(tmp, "StretchBssGoJob2Tb", [prog], reads, stop_hw=halt,
                      step_cap=int(os.environ.get("R2G_STEPS8", 4500000)),
                      cycle_bound=60000000, mem_dump=(0o200000, 0o23200),

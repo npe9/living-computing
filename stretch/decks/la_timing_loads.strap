@@ -13,6 +13,11 @@
 ! RE-MEASURED 2026-11-16: 122 clocks.  Each full-word load is now
 ! charged PDF 120's 8.40 us = 28 clocks (the atlas, docs/atlas_oracle.md),
 ! not 24.  The bound of 140 is unchanged.
+! RE-MEASURED 2026-12-01 (fidelity_plan.md A9 step 4, the I-box levels
+! on): 152.  The loads still overlap; the NOP's I-box level waits at the
+! head for the last load's units (Perf. Char. Vol. 1 printed p.3-22, PDF
+! 40), and the halt waits behind it: +30.  The bound is now 175, chosen
+! (15% over 152); serial (about 172 + 30) still fails it.
 START   L(BU,64,8), A
         L(BU,64,8), B
         L(BU,64,8), C
