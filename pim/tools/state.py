@@ -174,6 +174,9 @@ def pu_lines():
                % (e['matched'], e['steps'], e['words'],
                   'stop %s' % e['stop'] if e['stop'] else 'FAIL %d %s (pinned, IPL_FAIL: %s)'
                   % (E.IPL_FAIL[0], E.IPL_FAIL[2], E.IPL_FAIL[3][0].split(':')[0])))
+    import u3e_merger as MG
+    out[-1] += ('; merger probes at 339 (u3e_merger.py): %d pinned, %d stop'
+                % (len(MG.PINNED), sum(1 for v in MG.PINNED.values() if v[1])))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -191,9 +194,10 @@ def pu_lines():
                                                   c['psi_run'], c['psi_nz']),
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
-    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT))
+    n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
+         len(MG.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
-            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d'
+            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d'
             % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]

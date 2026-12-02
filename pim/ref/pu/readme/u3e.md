@@ -905,3 +905,67 @@ the kind the fidelity goal removes. Before (a), the cases this step did
 not run (the LISTx copy, [], a vector, the parent check) should be read
 on the firmware to the same depth, so that pimm.py does not trade the
 stub for an inferred merger.
+
+## The merger replacement, first part: the merger's cases on the held firmware (2026-12-01)
+
+**Owner decision 2026-12-01: "Replace"** (the twelfth step's option (a)):
+pimm.py's merger becomes the firmware's. This part reads the cases the
+twelfth step did not run, before pimm.py changes. u3e_ipl's pins are
+unchanged (337 / 1,173, FAIL 339).
+
+**How: `ref/pu/u3e_merger.py`** (new, pinned). It runs the ipl to
+instruction 339 (get_value 0, 3 onto the second merger's input cell),
+copies the firmware's state there, changes ONE thing per probe (OURS),
+runs the held words from get_value's decode entry and pins the word
+count, the stop and every memory and register write (25 probes, about
+20 s). Which cases to read came from a scratch census of pimm.py's
+reference runs (the lockstep `--reference` set, `ref_scsi`, m1-m3; not
+committed): lists bound to an input (about 85,000, every one LISTx:
+pimm.py writes put_list's pointer MRB on, `docs/pimm_semantics.md`
+put_vector_N, a known difference), `[]` with counts 1-4, vectors of 2, 3
+and 7, a REFx to the input (benches only), the output waited on (HOOK)
+or another merger's input (the merge bench only), an unbound variable on
+either side.
+
+| case (probe) | the firmware's writes | PDSS `unify.c` (lineage) | label |
+|---|---|---|---|
+| list, MRB off (`reuse`, the pinned run) | fresh var V off R19; cons cdr := {REFo, V}; record word 0 := {REFo, V}; old output := {LISTo, cons}; input's tail var := {REFo, input cell} | `active_unify_stream_list` reuse arm 236-268, 307-333 | firmware's writes (twelfth step) |
+| list, MRB on (`listx`) | the car cell marked in place (18 -> 19); a new cons off R1a: car := the car marked, cdr := {REFo, V}; the old cdr cell marked in place (REFo -> REFx); old output := {LISTo, new cons}; tail var := {REFx, input cell} | copy arm 271-306 | firmware's writes |
+| two messages (`tail_list`) | the list arm twice (3d65 -> 3c43 loops on the tail): V1 := {LISTo, second cons}, its cdr := {REFo, V2}, record word 0 := {REFo, V2}; tail := {REFo, input cell} | PDSS walks an SRP list to its tail in one step (264-268); the firmware goes cons by cons through a fresh variable each | firmware's writes |
+| cdr `[]` (`tail_nil`, `tail_nil_count2`) | the list arm, then the `[]` arm (below) with the output V | 334-340 | firmware's writes |
+| `[]`, count 1 (`nil`; `vect0` for `{}`) | the record freed onto (10 : 5) (R0 := the old head, R1 := word 0 copied); output := `[]` ({ATOMo, 0}); the input cell freed onto R19 (R19's tag 11 -> 12); R16 - 1 | `active_unify_stream_nil` 148-182, `terminate_merger` | firmware's writes |
+| `[]`, count 2 (`nil_count2`) | record word 1 := {GOAL, 1}; the input cell freed onto R19 | 156, 175-177 | firmware's writes |
+| vector of 2 (`vect2`) | 0b67-0b6e the size n (tag_to_value, shift_right_arithmetic, and 7); count := count + n - 1; from the LAST element (3da3: R03 := n - 1, a descending loop) a new input cell {MGHOK, R} off R19 and a goal record off R1b: {GOAL, 2}, {REFo, element}, {REFo, new cell}, word c {COD, 210}, d {INTo, ffffffff}, e {FPREC, cfpp}, f {ATOMo, 0}; R16 + 1, R15 - 1; then 4d1a (an enqueue onto R14's list) **STOPS at 4d25** (ALU operation em2_19) | `active_unify_stream_vector` 349-383: a `dc_unify` goal per element | firmware's writes to 4d25; the enqueue, and so the order the goals run, NOT decoded |
+| REFx to the input cell (`strmx*`) | the old cell := the value MRB on; a new input cell off R19 := {MGHOK, R}; then (3e40 -> 3c4c) the arm the value now takes (a list: copying, tail -> {REFx, new cell}; `[]`: the new cell freed again) | 324-329 | firmware's writes; 3e40's DR read INFERENCE |
+| output waited on (`out_hook`, `listx_out_hook`, `nil_out_hook`) | the output {HOOKo, g} := the value; g enqueued (g's link := R14, R14 := g) | 316-317 `wakeup_goals` | firmware's writes |
+| output another merger's input (`out_input`) | a list: the vector arm's goal ({COD, 210}) of ({LISTo, cons}, {REFo, the other input}), R16 + 1: STOPS at 4d25 | 319-321 | firmware's writes to 4d25 |
+| `[]` to an output that is another merger's input (`nil_out_input`) | the `[]` arm, then (3c96 -> 09fa .. 3c42) the `[]` arm on the other merger: both records and input cells freed, its output (waited on) := `[]`, the reader enqueued; R16 - 2 | 160-171 (PDSS makes a goal there) | firmware's writes |
+| output already bound (`out_bound`) | STOPS at 0e02 (select d, EM1 1d) in the output's dereference | 319-321 | NOT decoded |
+| foster parent not cfpp (`parent_ok`, `parent_set`) | 3d00 calls 3de7: MAR1 := p + 1 (p the record's word 2); the low 16 bits of [p + 1] zero: return, the arm goes on (`parent_ok`: the writes of `reuse`); not zero: 3dee .. 3d6a (a goal record off R1b) and the instruction ends (STOP 3e33) | `IsParentAborted(PrecOf(merger->parent))` (232, 611) | zero -> go on: firmware's; the field's meaning and the other path NOT decoded |
+| an integer (`int`) | 3c00 -> 3c36 .. 1961: STOPS at 1965: the exception path | `exception_illegal_merger_input` | NOT decoded |
+| an unbound variable on the other side (`var`; also instruction 168 of the pinned run) | the variable := {REFo, input cell}; the input cell untouched | emulate.c 1709-1712 | firmware's writes |
+| the input with itself (`self`) | nothing | | firmware's |
+| the cdr cell itself {UNDF} (`cdr_undf`, `cdr_undf_x`; pimm.py's in-cons variable) | {REF*, input cell} written INTO THE INPUT CELL (the tail's address is MAR1's): the firmware never holds a variable in a cons cell (write_variable 'indirect', check_pu) | | no meaning for the firmware; pimm.py binds its in-cell variable (OURS, its representation) |
+
+{COD, 210} is 3d6d's immediate (YR := 210h, read from the cycle). No held
+IPL or PIMOS cell lies at 210 (the image's cell 210h is e0000210, inside an
+IPL predicate): what that goal runs is NOT held; PDSS's `dc_unify` (the
+active unification of its two arguments) is the lineage reading.
+
+New pu.py rules, word-scoped and run only by these probes: ADF 3 = (MDR1,
+MAR1) also at 3c7f, 3d92, 3e3e, 3d5c (HELD-SOURCE form, as 3d02);
+tag_to_value at 0b6c (INFERENCE, as 0f32); shift_right_arithmetic at 0b6d
+(`SRA_WORDS`, a >> (32 - b), INFERENCE); 3c4c's shift_left (as 3c46); DR at
+3e40 after 3e3f's istr read with WRBF set (`DR_WRB_WORDS`, INFERENCE).
+3de7's note corrected: p's word 1, not 16.
+
+| injection (`u3e_merger.py --inject`) | observed |
+|---|---|
+| `sra_off` | vect2 STOP 0b6d |
+| `ttv_0b6c_off` | vect2 STOP 0b6c |
+| `dr_wrb_off` | strmx, strmx_listx, strmx_nil STOP 3e40 |
+| `shl_3c4c_off` | strmx, strmx_listx, strmx_nil STOP 3c4c |
+| `adf3_3c7f_off` | tail_nil, nil, vect0, strmx_nil, nil_out_hook, nil_out_input STOP 3c7f |
+| `adf3_3d92_off` | listx, strmx, strmx_listx, listx_out_hook, cdr_undf_x STOP 3d92 |
+| `adf3_3e3e_off` | strmx, strmx_listx, strmx_nil STOP 3e3e |
+| `adf3_3d5c_off` | out_hook, listx_out_hook STOP 3d5c |
