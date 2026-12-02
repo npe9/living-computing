@@ -202,10 +202,60 @@ and 9) and the hand-summarized Table II give only two- to four-figure
 checks. An addendum (PDF p.57, 2-7-66) changes /BLKA/ and UDIST after
 this listing.
 
+### `ad0665291_kolmogorov`: Kolmogorov test for normality, NWL Dahlgren, 1968
+
+DTIC AD0665291 (`docs/dtic/AD0665291.pdf`), report K-2/68.
+
+**Source.** PDF pp.43-50 (printed pp.37-44), 432 cards: one main
+program and no subprograms. It is the only deck here whose listing
+prints the **TYPE card** (`B TYPE,COMPILGO,FORTRAN,PM`; the fourth field
+PM is not in C22-6751 p.28). The listing then prints:
+- the FIOD deck: `1D` tape (EVEN, SAVE) with a REEL card, and
+  `2 IOD,$READER` with no terminal D, which p.25 allows;
+- `SUBTYPE,FORTRAN,LMAP,PUNCH` (PUNCH is not on p.28);
+- the program, ending in `T SUBTYPE,DATA` with no data cards listed.
+
+The notes are:
+- 189 stray: almost all are a scanner bar in columns 73-80 on pp.43, 45
+  and 47;
+- 6 faint;
+- 11 damaged;
+- 6 ambiguous;
+- 4 as printed.
+
+FORMAT 'FREQUENCY.' prints a round dot where the run's plot heading has
+a comma (cards 367-368 and 375-376). The listing may differ slightly
+from the deck that ran.
+
+**Missing routines.** `FREQ`, the normal CDF and the same one CHITRAN
+uses. Also the plot and system routines GRF, CRTID, GRSI, SETIT, MOVE
+and INTVL.
+
+**Language.** Beyond C22-6751 the program uses:
+- labelled COMMON `/PRIME/`;
+- implied-DO DATA lists;
+- ASSIGN with an assigned GO TO;
+- `READ (MEDIUM, FMT)`, a variable unit with a FORMAT read at run time.
+
+**Data.** PDF p.27 (printed p.21) is a handwritten data-card layout
+sheet: FMT `(I2,7F10.5)`, control cards and 20 observations. Not yet
+transcribed.
+
+**Output.** PDF pp.28-41 (printed pp.22-35), two runs: raw data, and
+the log transform with A=751. They print:
+- the input echo;
+- data statistics in E15.8;
+- the KOLMOGOROV TEST table, whose F(J)=FREQ(U) column has 12 digits,
+  18 points per run;
+- CRT plots.
+D(n) = 0.2568 and 0.1615 (printed p.36). This is a strong oracle and
+also pins FREQ.
+
 ## Status
 
 | deck | source | data | output |
 |---|---|---|---|
 | ad0646577_chitran | 416 cards, verified | cards and tape, verified | printed, not yet transcribed |
+| ad0665291_kolmogorov | 432 cards, verified | 20 observations on a handwritten sheet, not transcribed | printed, two runs, not transcribed |
 | la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | printed (parameter block exact; cycles need the missing splines) |
 | la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |

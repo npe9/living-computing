@@ -94,6 +94,11 @@ the file's sha256 compared with the original; clean run after each):
        6.02E4 -> 6.02F4                    exponent is not a name, a misread is
   [n5] la3428_hotflo card 1: SUBTYPE,      LANG deck description 'FORTRAM' not
        FORTRAM (deck id in cols 67-71)     on p.28 (1 FAIL)
+  [n6] ad0665291_kolmogorov card 1:        COLS TYPE card not p.28 Fig. 13
+       TYPE,COMPILG0,FORTRAN,PM            (1 FAIL)
+  [n7] ad0665291_kolmogorov card 3: tape   INK card 3 col 3; COLS IOD name
+       IOD name 1D -> 1                    field (2 FAIL): only DISK and $
+                                           devices may omit the B/D (p.25)
 """
 import os, re, sys
 
@@ -462,8 +467,22 @@ class Deck:
                 self.check(c[1:9].strip() == '' and c[9:16] == 'SUBTYPE',
                            'COLS card %d: T card is not SUBTYPE at column 10 (p.28 Fig. 14)' % k)
                 continue
+            if c[0] == 'B' and c[1:9].strip() == '' and c[9:14] == 'TYPE,':
+                # TYPE card, class B, p.28 Fig. 13: TYPE, processing option, FORTRAN
+                f = c[9:72].split()[0].split(',')
+                self.check(len(f) >= 3 and f[1] in ('COMPILE', 'COMPILGO', 'GO') and
+                           f[2] == 'FORTRAN' and all(x in self.cfg.get('type_extra', ())
+                                                     for x in f[3:]),
+                           'COLS card %d: TYPE card %r (p.28 Fig. 13)' % (k, c[9:72].strip()))
+                continue
             if c[0] == 'B':
-                self.check(re.fullmatch(r' *(\d+[BD])? *', c[1:9]) is not None,
+                # p.25: the unit then B or D; "a DISK IOD, without the terminal
+                # B ... a PRINTER, or pseudo-IOD can be handled without a
+                # terminal D"
+                nm = re.fullmatch(r' *(\d+)([BD]?) *', c[1:9])
+                dev = (c[9:72].split(',') + ['', ''])[1].strip()
+                self.check(c[1:9].strip() == '' or (nm is not None and (
+                           nm.group(2) or dev == 'DISK' or dev.startswith('$'))),
                            'COLS card %d: IOD name field %r (p.25 rules 1-2)' % (k, c[1:9]))
                 self.check(c[9:13] in ('IOD,', 'REEL'),
                            'COLS card %d: IOD card body not at column 10' % k)
@@ -519,7 +538,7 @@ class Deck:
         self.check(f[0] in DECK_DESC, 'LANG card %d: deck description %r not on p.28' % (k, f[0]))
         self.check(f[1] in LIST_OPT | self.cfg['list_opt_extra'],
                    'LANG card %d: list option %r not on p.28' % (k, f[1]))
-        self.check(f[2] in PUNCH_OPT, 'LANG card %d: punch option %r not on p.28' % (k, f[2]))
+        self.check(f[2] in PUNCH_OPT | self.cfg.get('punch_opt_extra', set()), 'LANG card %d: punch option %r not on p.28' % (k, f[2]))
 
     def classify(self, sq):
         """sq: statement with blanks removed.  Returns (kind, labels
@@ -727,9 +746,11 @@ class Deck:
         u = {}
         for c in self.cards:
             c = c.ljust(80)
-            m = re.fullmatch(r' *(\d+)([BD]) *', c[1:9])
-            if c[0] == 'B' and m:
-                u[int(m.group(1))] = (m.group(2), c[9:72].split(',')[1].strip())
+            m = re.fullmatch(r' *(\d+)([BD]?) *', c[1:9])
+            if c[0] == 'B' and m and c[9:13] == 'IOD,':
+                dev = c[9:72].split(',')[1].strip()
+                bd = m.group(2) or ('B' if dev == 'DISK' else 'D')
+                u[int(m.group(1))] = (bd, dev)
         return u
 
     def iod_use(self, k, kind, rest):
@@ -820,6 +841,8 @@ def load_json_decks():
         out[name] = dict(
             sequence=j['sequence'],
             format_dollar=j.get('format_dollar', False),
+            punch_opt_extra=set(j.get('punch_opt_extra', [])),
+            type_extra=set(j.get('type_extra', [])),
             no_fiod=j.get('no_fiod', False),
             list_opt_extra=set(j.get('list_opt_extra', [])),
             functions_extra=set(j.get('functions_extra', [])),
@@ -828,7 +851,8 @@ def load_json_decks():
             UNREF={(u, tuple(sorted(v))) for u, v in j.get('unref', {}).items()},
             SINGLETONS={u: tuple(sorted(v)) for u, v in j.get('singletons', {}).items()},
         )
-        for key in ('list_opt_extra', 'functions_extra', 'subroutines_extra', 'undef_ok'):
+        for key in ('list_opt_extra', 'punch_opt_extra', 'type_extra', 'functions_extra',
+                    'subroutines_extra', 'undef_ok'):
             for x in j.get(key, []):
                 if str(x) not in j.get('why', {}) and str(x[1] if isinstance(x, list) else x) not in j.get('why', {}):
                     print('FAIL', name, 'pins.json: %s %r has no reason in "why"' % (key, x))
