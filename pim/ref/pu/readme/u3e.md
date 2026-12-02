@@ -1080,3 +1080,52 @@ switch_on_non_list stores the list it reached through REFo's only
 349 read_variable at 34a1**: the dereference set-up on a REFo (EM1 2d,
 the refo row), not decoded. 347 of 1,157 instructions, 19,119 held
 words (337 / 1,173, FAIL 339 before).
+
+## The CSP-built start: u3e takes the held console processor's ihp, stadr, bmadr (2026-12-02)
+
+P5b step 4 (`docs/pimos_roadmap.md` §9; `psi/csp_ipl.py`,
+`psi/test_csp_ipl.py`) ran the held CSP's `ipl/1` and found its image
+EQUAL to u3e's, but its three parameter cells not: the CSP puts bmadr
+(10 : 49) {MOD, e0001e25}, ihp (10 : 4a) {REFo, e000477c} (the image's
+end) and stadr (10 : 4b) {COD, e0001e81}; u3e's harness put ihp {INT,
+e000c7cc} (OURS: pimm.py's heap pointer after its run, so that the
+firmware's free lists lay above all pimm.py allocates) and neither of
+the others. The step's rule: the CSP is the authority, the OURS loader
+is corrected.
+
+**The correction (`u3e_ipl.py` "The CSP's parameter cells").** The run
+writes the CSP's three cells, tags included (`csp_params()`, from
+`asm/kbn.py`'s reading of the header; test_csp_ipl compares them with the
+CSP's own writes), and start's heap-top routine (204b) reads ihp from
+them (`u3_goals.BOOT_PARAMS['ipl']`; the U2 / U3 runs keep their INT heap
+pointer). Two harness changes follow, both OURS:
+- pimm.py's built-in stubs (`asm/pimm_stubs.py`, 397 cells at the
+  image's end) are no longer copied into ref/pu's memory: the firmware's
+  heap starts there now. Copied in, the firmware's first fresh cell
+  (e0004818, put_vector_N at 1) is a stub cell under the renaming: FAIL 1
+  (injection `stubs_copied`).
+- pimm.py's heap (the bench goal, the stand-in for ipl:boot0, and its own
+  allocations) moves from load + 8000 to load + 100000
+  (`u3e_ipl.PIMM_HEAP`), above all the firmware's heap reaches in the
+  run. At load + 8000 the firmware's 16384-cell vector at 336 (e0004fc8 ..
+  e0008fc7) runs through the goal's cells: FAIL 336 (injection
+  `pimm_heap_default`). A line of the run checks it: R1f at the end
+  e0008fc8, below e0100000.
+
+**Result.** The same pins: 347 of 1,157 instructions, 19,119 held words,
+skips 177 and 181, STOP 349 read_variable at 34a1. The firmware's heap
+now begins at e0004780 (R1f tagged REFo, as ihp is) where it began at
+e000c7d0: every firmware heap address shifts by -8050. The merger probes
+(`u3e_merger.py`, 31) match their old pins with the addresses so
+relocated, every write otherwise the same (checked by script before the
+pins were rewritten; the probes' own cell FP e000f000 is not the
+firmware's and did not move). The boot's harness residual is W1c and
+cell a0; cell a000004a is the CSP's now. test_csp_ipl: no differing word;
+what only u3e places is the bench goal, 506 cells from e0100000 (903
+cells from e000477c before: stubs and goal).
+
+Injections (u3e_ipl.py, OBSERVED): `ihp_pimm_hp` (the old ihp back: the
+firmware's heap above pimm.py's, the heap line FAILs, the pins hold),
+`stubs_copied` FAIL 1, `pimm_heap_default` FAIL 336; in
+`tools/injections/csp_ipl.json`: `u3e_ihp_pimm_hp`, `u3e_stubs_copied`,
+`u3e_bmadr_tag`, each test_ipl_params.

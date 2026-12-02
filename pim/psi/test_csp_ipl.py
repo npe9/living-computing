@@ -21,10 +21,14 @@ Pinned (OBSERVED 2026-12-02):
     a000004b {26, e0001e81}, the file header's module address, load +
     size and start (the tags are the loader's held constants, @607,
     @20e, @220);
-  - the first differing word is ihp: u3e's harness puts {00, e000c7cc}
-    (pimm.py's heap pointer after its run); u3e places neither stadr nor
-    bmadr, and 903 cells of its own (pimm.py's stubs and goal heap) from
-    e000477c, where the CSP's ihp starts the heap;
+  - (step 4) the first differing word was ihp: u3e's harness put {00,
+    e000c7cc} (pimm.py's heap pointer after its run), placed neither stadr
+    nor bmadr, and 903 cells of its own (pimm.py's stubs and goal heap)
+    from e000477c, where the CSP's ihp starts the heap;
+  - (the correction, ref/pu/readme/u3e.md "The CSP-built start") u3e
+    takes the CSP's three cells, tags included: no differing word; the
+    only u3e-only cells are the bench goal's 506 (OURS), from e0100000
+    (pimm.py's heap at load + u3e_ipl.PIMM_HEAP), none of pimm.py's stubs;
   - one memory_manager request, set_pe_code_area_top {1, 477c}; the file
     opened is >sys>csp>PIMOS.DIR>pimm_ipl.kbn only: the .sym's name is
     kept in csp_parameters' slot symbol, not read;
@@ -32,7 +36,9 @@ Pinned (OBSERVED 2026-12-02):
     pimos:pimm_ipl.kbn from  E0000000 (477C words)`.
 
 Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
-tools/injections/csp_ipl.json`, 7 of 7 caught, each its listed set):
+tools/injections/csp_ipl.json`, 10 of 10 caught, each its listed set;
+the last three and get_data_byte_flipped's second test added with the
+u3e correction):
   submit_area12_only       submit/3 sets area 12's top only -> ipl stops
                            at set_code_area_top's check: test_impl_then_ipl,
                            test_ipl_image_equal, test_ipl_params,
@@ -40,7 +46,8 @@ tools/injections/csp_ipl.json`, 7 of 7 caught, each its listed set):
   area_limit_small         AREA_LIMIT 0x12 pages (the loader asks 0x12) ->
                            the same four
   get_data_byte_flipped    get_data/2 flips byte 300 (a tag) ->
-                           test_ipl_image_equal
+                           test_ipl_image_equal, test_ipl_params (the
+                           first differing word is that cell)
   oracle_header_start_off  the oracle's stadr from header start + 1 ->
                            test_ipl_params
   ipl_placed_elsewhere     SIMPOS_FILES puts the .kbn in MPSI.DIR -> the
@@ -49,6 +56,11 @@ tools/injections/csp_ipl.json`, 7 of 7 caught, each its listed set):
                            test_reader_param_terms, test_csp_impl's
                            test_clear_and_init, test_boot_stops_in_init
   colon_infix_off          esp_reader without the infix `:` -> the same
+  u3e_ihp_pimm_hp          u3e_ipl's old OURS ihp ({INT, pimm.py's hp}, no
+                           stadr / bmadr) -> test_ipl_params
+  u3e_stubs_copied         pimm.py's stubs copied into ref/pu's memory ->
+                           test_ipl_params (397 more u3e-only cells)
+  u3e_bmadr_tag            u3e's bmadr tagged COD, not MOD -> test_ipl_params
 """
 import os
 import sys
@@ -90,10 +102,12 @@ class TestIpl(unittest.TestCase):
         self.assertEqual(o['params'], {P.BMADR: (0x27, 0xe0001e25), P.IHP: (0x06, 0xe000477c),
                                        P.STADR: (0x26, 0xe0001e81)})
         self.assertTrue(o['params_as_header'])
-        self.assertEqual(o['u3e_ihp'], (0, 0xe000c7cc))
-        self.assertEqual(o['first_difference'], (P.IHP, (0x06, 0xe000477c), (0, 0xe000c7cc)))
-        self.assertEqual(o['u3e_only'], 903)
-        self.assertEqual(min(u3e()['extra']), 0xe000477c)
+        # u3e's harness takes the CSP's cells (the correction): no difference
+        self.assertTrue(o['params_equal_u3e'])
+        self.assertEqual(o['first_difference'], None)
+        self.assertEqual(o['outside'], [])
+        # what only u3e places: the bench goal (OURS), at pimm.py's heap
+        self.assertEqual((o['u3e_only'], o['u3e_only_min']), (506, 0xe0100000))
 
     def test_ipl_pins(self):
         r = ipl_run()

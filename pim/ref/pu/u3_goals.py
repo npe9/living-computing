@@ -1199,7 +1199,7 @@ class Prov:
                     if reg.get(key, 'harness') != 'firmware':
                         res.add('%s%02x' % key)
             for a, _v in c['mem_reads']:
-                if mem.get(a, 'harness') not in ('firmware', 'param'):
+                if mem.get(a, 'harness') not in ('firmware', 'param', 'csp'):
                     res.add('cell %x' % a)
             for (f, n), _v in c['reg_writes']:
                 if f in files:
@@ -1231,7 +1231,7 @@ def run_upto(p, upc, stop):
     return len(p.trace) - n0
 
 
-def boot(p, hp, entry=None):
+def boot(p, hp, entry=None, params=None):
     """start's held words, in place of the old INITIAL stand-in (module
     docstring "The boot").  Returns [(what, words)]; raises Unmodelled."""
     p.ir = START_CELL                               # OURS: start's cell
@@ -1266,7 +1266,15 @@ def boot(p, hp, entry=None):
         # the cold start's ECR set-up (200b's call 2038, the writer of
         # cell 10), run where the harness enters: ECR_PINNED
         done.append(('2038 ECR', p.call(0x2038, limit=200)))
-    done.append(('204b heap top', U2.boot_heap_top(p, hp)))
+    if params is not None:
+        # P5b step 4's correction (u3e_ipl.py "The CSP's parameter cells"):
+        # the cells the held console processor's ipl/1 puts (bmadr, ihp,
+        # stadr, with its tags), and start's heap-top routine reads ihp
+        # from them, not from pimm.py's heap pointer
+        p.mem.update(params)
+        done.append(('204b heap top', p.call(U2.HEAP_TOP)))
+    else:
+        done.append(('204b heap top', U2.boot_heap_top(p, hp)))
     # U3d third step: 2053's calls from 2065 on (R1b's 3380, then the sized free lists
     # 3382-3395), 2070 (the black export table) and 208e (the GSET).  Not
     # run: 2063 / 2064 (R19's and R1a's refills: check_pu.seed_lists stands
@@ -1284,6 +1292,10 @@ def boot(p, hp, entry=None):
 
 
 LOAD_PARAMS = True            # injection 'params_off'
+# program -> f() giving {address: (tag, value)}: the IPL's parameter cells
+# as the held CSP puts them (u3e_ipl.py's 'ipl'); a program not here: the
+# U2 / U3 runs' INT heap pointer (U2.boot_heap_top)
+BOOT_PARAMS = {}
 RCNT = [None]                 # rcnt at (10 : 16), OURS when set (boot())
 PARAM_OURS = {}                # (10 : N) -> value, set by a run (u3e_ipl), boot()
 RCNT_SHORT = 0x11             # the old crr: slice and crr_proceed run out of it
@@ -1423,8 +1435,15 @@ def run(verbose=False, entry=None, prog=None):
     del SUSP_PUSHES[:]
     if LOAD_PARAMS:                                 # PIMM.PARAM's cells: sourced (PARAMS)
         prov.mem.update((a, 'param') for a in PARAMS)
+    hp, params = m.hp, None
+    if prog in BOOT_PARAMS:
+        params = BOOT_PARAMS[prog]()
+    if params is not None:                          # the CSP's cells: sourced (u3e_ipl.py)
+        prov.mem.update((a, 'csp') for a in params)
+        hp = params[U2.param_hp()][1]
+    out['pu'] = p
     try:
-        done = boot(p, m.hp, entry)
+        done = boot(p, hp, entry, params)
     except PU.Unmodelled as e:
         out['boot_stop'] = str(e)
         print('STOP boot: %s' % e)
@@ -1458,7 +1477,7 @@ def run(verbose=False, entry=None, prog=None):
         prov.reg[('R', n)] = 'harness'
     for i, w in enumerate(s0['reg']):
         p.an[i] = w                                 # OURS: the first goal's arguments
-    r16_bad = boot_check(p, (m.hp + 15) & ~15) + r16_check(p, 'after the boot')
+    r16_bad = boot_check(p, (hp + 15) & ~15) + r16_check(p, 'after the boot')
     rn = check_pu.Rename()
     for a in s0['mem']:
         rn.f2p[a] = rn.p2f[a] = a

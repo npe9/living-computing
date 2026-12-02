@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 1082 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware |
+| [`readme/u3e.md`](readme/u3e.md) | 1131 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start |
 
 ## Current state, per topic
 
@@ -108,7 +108,9 @@ unify-time half; twelfth step: 3c46 is rassy's `xr shift_left 10` on XR
 unify-time half runs to its end on a list input (PDSS's
 active_unify_stream_list, cons reused) and FAILs 339 against pimm.py's
 `$merge_in` wake, pinned, not declared; the owner decision on `$merge_in`
-stands, with the options set out in the step's last section). Story:
+stands, with the options set out in the step's last section; the
+CSP-built start: the run takes the held CSP's ihp, stadr and bmadr, pimm.py's
+heap moved above the firmware's, the same pins). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
@@ -156,3 +158,4 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - U3e, twelfth step: the merger's unify-time half on the held firmware, and the owner's merger decision (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - The merger replacement, first part: the merger's cases on the held firmware, 25 probes at 339 (`u3e_merger.py`) (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
 - The merger replacement, second part: pimm.py's merger the firmware's, 339 matched, on to 349 (2026-12-01): [`readme/u3e.md`](readme/u3e.md)
+- The CSP-built start: u3e takes the held console processor's ihp, stadr, bmadr (2026-12-02): [`readme/u3e.md`](readme/u3e.md)
