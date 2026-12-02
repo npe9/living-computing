@@ -1727,6 +1727,7 @@ run "The 7030 STRAP II on the model: BOPSER on SYSTAB, every name and 30 misses,
 run "The 7030 STRAP II on the model: the generated operation tables (Figs. 23, 24 p.192), decoded and searched by BOPSER (step 4a-iii)" python3 check_strap2_7030_optab.py
 run "The 7030 STRAP II on the model: MAIN Boxes 2-24, every op name's fixed format against the tables and the host Pass 1 (step 4b-i)" python3 check_strap2_7030_main.py
 run "The 7030 STRAP II on the model: MAIN Boxes 25-26, every op name with secondaries and data descriptions, against the tables and the host Pass 1 (step 4b-ii)" python3 check_strap2_7030_main2.py
+run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFLD at bit offsets, the fill limit, message 40, Fiod, MCP and pseudo-ops), against the host Pass 1 (step 4b-iii)" python3 check_strap2_7030_main3.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py
