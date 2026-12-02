@@ -1,4 +1,4 @@
-# `psi/`: MENDELS: the create step's drives and after (2026-11-28 to 2026-12-01, newest last)
+# `psi/`: MENDELS: the create step's drives and after (2026-11-28 to 2026-12-02, newest last)
 
 Part of `psi/`; the index and the current state per topic are in
 [`../README.md`](../README.md). Moved verbatim from the old `psi/README.md`
@@ -1272,9 +1272,11 @@ re-records the same run.  The tape (psi/mendels_tapes/doc.json) is now
 194 exchanges, recorded live from PROMPT.pkl with the drive
 test_mendels_drive.SPECIAL (23 actions).  The first 106 exchanges are
 byte-identical to the pin before (the scripted run, test_mendels.SCRIPTED,
-where a replay with no drive stops).  PIMOS ran 9,446,257 instructions to
-the stop (7,406,240 before).  PIMOS's KL1 runs on ref/pimm/pimm.py, so
-this recording depends on its merger as it is on aa01f938; a change to
+where a replay with no drive stops).  PIMOS ran 9,378,557 instructions to
+the stop (7,406,240 before; 9,446,257 when first recorded on aa01f938,
+9,378,557 since the tape was re-recorded on the firmware merger,
+6aa1e127).  PIMOS's KL1 runs on ref/pimm/pimm.py, so
+this recording depends on its merger; a change to
 the merger may call for a re-tape (tools/mendels_retape.py).
 
 (3) What PIMOS did (OBSERVED, the tape; test_mendels STRINGS_IO_COMPILE,
@@ -1367,3 +1369,92 @@ tools/injections/mendels_compile.json`):
 Neither die_keeps_context nor exterminate_keeps_context alone stops the
 tape's run (OBSERVED; which path frees the contexts the run reuses is not
 traced); context_no_reuse, which reuses none, does.
+
+**The tsl step (2026-12-02).**  The owner's decision (2026-12-01): leave
+special_reduce's `back to the level>` (manual.j:251) pinned (SPECIAL)
+and drive §4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》,
+manual.j:254-267, only as far as the manual names the input.
+
+(1) The drive (test_mendels_drive.TSL, 25 actions: COMPILE then five
+clicks; OURS input, each the item the manual names):
+- [1] (:260) "Top Menuのtslを★．（change phase?にはYesを★）": the Top
+  Menu's tsl opens `Change phase ?` (Yes, No; mendel_main waits), Yes:
+  the tsl phase, Top Menu's tsl inverted, tsl_input waits for a pick.
+- [2] (:261) "TSLウィンドウ中の**empty**を★し，メニュー中のappendを★":
+  `** empty **` in the pane under the TSL title (`TSL clear save doit
+  exit`; manual.j:146-151, "こちらはドメインの設定部").  The bottom-left
+  pane, "こちらは制約の入力部" (:155), also shows `** empty **`; the
+  manual's diagram does not settle which one "TSLウィンドウ中" means, and
+  the drive takes the one under the title (OURS).  Its menu: empty /
+  append delete modify show (manual.j:495-503); append opens
+  `append`: file, keyboard (tsl_input.esp:63).
+- [3] (:262) "メニュー中のkeyboardを★": keyboard.
+- [4] (:263) "システムウィンドウ中でTSL式を入力": the system window shows
+  `*: Current TSL string: empty` and prompts `tsl>`: tsl_input.esp
+  append_TSL_by_type(keyboard, ...) (:478-484) -> read_TSL/5
+  (:1121-1127, `:prompt(SysWin,12)`, `:read_string(SysWin, ...)`), and
+  MENDELS waits in system_io's read (TSL_STOP,
+  docs/simpos/screens/mendels_tsl.png; TSL_STEPS pins each click's
+  stop and frame).
+A new drive action: `('tsl', K)`, row K of that pane (mendels_drive.py
+TSL_ROW0, (60, 539 + 16 K), OBSERVED), fixed sequences only, as
+`library`.
+
+(2) The stop.  manual.j names no TSL formula (nor manual.e, readme.j/e,
+install.*: the only TSL text in the held documents is the phase's
+procedure and the menu list), so the drive stops at `tsl>`: the
+owner's decision.  Candidates, HELD-SOURCE comments only, not driven:
+tsl_input.esp:497 (`append_TSL(empty,file,domain,#tsl_input,
+"domain([2])")`) and :1118 (`read_TSL("○a","")`).  A RETURN alone
+(the empty string) would end the keyboard loop without a formula
+(append_TSL("",...) :500, `TSLString == ""` :483), which is not what
+the manual asks.
+
+(3) What it touched.  No stand-in method is sent on this path that the
+COMPILE drive does not send (OBSERVED: every send to a psi/standin class
+or a kl0 SIMPOS_MODELS entry, 486 distinct in each).  No file is
+written (the eight COMPILE wrote).  PIMOS is sent nothing: recorded live
+from PROMPT.pkl with this drive (tools/mendels_retape.py on a pin
+carrying the TSL actions), the tape is 196 exchanges, the first 194
+byte-identical to the 194-exchange tape (SPECIAL's), the two more empty;
+PIMOS's instructions to the stop unchanged (9,378,557); the live end
+frame is the replay's (TSL_FRAME).  The tape now keeps TSL as its
+`actions`; SPECIAL still replays to its stop and frame on it.
+
+(4) mdllibrary.exe (open from the compile step).  This drive sends PIMOS
+nothing, so it does not touch the library.  The held code settles the
+count and the order: register.esp regist_1/2 (:136-148) sends
+`compile1(ObjName, ObjNameL)` with all_objectname/1, every object in the
+library, and mdl_comp.kl1 compile_objectcode/3 (:16-22) saves
+`[ObjNm|ObjNmL]` through saving_objects/3 (:102-120), which keeps every
+module whose status is normal, duplicates and all.  Re-registering
+example1, already in the library, therefore unloads example1 twice
+(HELD-SOURCE, as observed).  The held file's three modules in the order
+3, 1, 2 are what the same code gives when example3 is registered new
+into a library of example1 and example2: [example3 | [example1,
+example2]] (INFERENCE: the held library was written by the authors'
+registration of example3).  The header's fourth byte, 03 held and 04
+here, goes with the module count (INFERENCE).  The node prefix
+`tspsi579::` is the authors' PSI's node name in the source path the
+compiler recorded; our PSI gives full pathnames without a node (as
+test_mendels's `Load File : >sys>user>MENDEL>mendel.exe.1`), so example1,
+compiled here, has none (open, not fixed: what node name the PSI
+should give is not witnessed beyond the held file).
+
+Census (100 seeds each, seed by seed against a before-run on 6aa1e127,
+OURS input): census 8 and census 30 each byte-identical, signature,
+actions given and actions for every seed (0 loud: census 8 98 waits and
+2 polls, census 30 99 waits and 1 poll).  The tape's two new exchanges
+move no seed, and generated() makes no `tsl` action.
+
+Injections, OBSERVED 2026-12-02 (`tools/inject_run.py
+tools/injections/mendels_tsl.json`):
+
+| injection | failed |
+|---|---|
+| tsl_row_off (TSL_ROW0 (60, 600)) | test_library_fixed_only, test_tsl |
+| tsl_as_library (`tsl` clicks the library's rows) | test_library_fixed_only, test_tsl |
+| tape_other_row (the tape's drive clicks row 1) | test_tsl |
+| menu_items_pure (as_menu.esp impure_items/2 the identity) | test_special_reduce, test_tsl |
+
+(4 of 4 caught, each as documented; the tree byte-identical after.)

@@ -110,17 +110,18 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
-    ('special_reduce', 'next: the owner\'s decision at manual.j:251 [4]: special_reduce asks `back to the'
-     ' level>` (register.esp read_reduce_level/1), the number of levels the manual does not name (screen'
-     ' docs/simpos/screens/mendels_level.png); or skip to §(3) tsl, :260 [1] Top Menu tsl.  Done to here'
-     ' (the tape\'s drive, test_mendels_drive SPECIAL): REDUCE register yes, compile1 to PIMOS, live:'
-     ' mdl_compiler compiles PARTS>example1.kl1 and unloads SYSTEM>mdllibrary.exe (not the held one:'
-     ' example1 twice, no node prefix), compiled1 normal; `please return` RETURN (OURS); the library entry'
-     ' writes example1.med and tree.key as the held files (KNOWN-PLAINTEXT), .save and tree.obj the held'
-     ' ones plus p1; reduce moves one level up (screen docs/simpos/screens/mendels_compile.png).  Fixed on'
-     ' the way: the 64th process context (device 88 answered 5; context.esp reuses dead processes\''
-     ' numbers) and menu items lost to the device loop\'s backtracking (as_menu.esp impure_items/2);'
-     ' psi/readme/mendels_drives.md "Compile step"'),
+    ('tsl>', 'next: the owner\'s decision at manual.j:263 [4]: MENDELS asks `tsl>` (tsl_input.esp'
+     ' read_TSL/5, prompt 12) for a TSL formula the manual does not name (screen'
+     ' docs/simpos/screens/mendels_tsl.png); candidates in held code only, not driven: tsl_input.esp'
+     ' :497 `domain([2])`, :1118 `○a` (HELD-SOURCE comments).  Done to here (the tape\'s drive,'
+     ' test_mendels_drive TSL, 25 actions): COMPILE, then §4 (3) [1] Top Menu tsl, change phase? Yes;'
+     ' [2] the TSL (domain) pane\'s **empty**, append; [3] keyboard.  PIMOS sent nothing (tape 196, the'
+     ' first 194 as before).  Kept pinned: special_reduce\'s `back to the level>` (manual.j:251,'
+     ' SPECIAL, docs/simpos/screens/mendels_level.png, the owner\'s decision 2026-12-01).  Open from'
+     ' the compile step: SYSTEM>mdllibrary.exe not the held one: example1 twice is the held'
+     ' code re-registering an object already in the library (regist_1/2 all_objectname, mdl_comp.kl1'
+     ' saving_objects/3 keeps duplicates), the held 3,1,2 order example3 registered new (INFERENCE); the'
+     ' missing node prefix tspsi579:: still open; psi/readme/mendels_drives.md "The tsl step"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 47, system_io 15, bind 12, e_i_w_controler 8, phase_window 5, ...; gett/2-failed'
      ' annotations 4, each group\'s shortest drive at mendel##buffer\'s pool-less buffer); of 30: 0 loud'

@@ -133,8 +133,28 @@ is a stop the drives found, kept so that a change that moves it shows
     bind (no change-phase question: already bind), [2] utility, [3]
     special_reduce; [4] asks `back to the level>` (register.esp
     read_reduce_level/1), a number the manual does not name: the strict
-    stop (SPECIAL_STOP, the owner's decision).  The tape keeps SPECIAL as
-    its `actions`.  Injections: tools/injections/mendels_compile.json.
+    stop (SPECIAL_STOP, the owner's decision).  The tape kept SPECIAL as
+    its `actions` until the tsl step.  Injections:
+    tools/injections/mendels_compile.json.
+  - TSL (2026-12-02, the tsl step; the owner's decision 2026-12-01: leave
+    SPECIAL's stop pinned, drive §4 (3) next): from COMPILE_STOP,
+    manual.j:260-263 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [1] Top
+    Menu tsl, `Change phase ?` Yes; [2] the TSL window's `** empty **`
+    (the pane under its title, `TSL clear save doit exit`, manual.j:146-151
+    "こちらはドメインの設定部"; the bottom-left pane, "こちらは制約の入力部",
+    is the other reading of "TSLウィンドウ中の**empty**", not taken), its
+    menu's append; [3] keyboard; [4] "システムウィンドウ中でTSL式を入力":
+    tsl_input.esp read_TSL/5 (:1121-1127) prompts `tsl>` (prompt 12)
+    after "*: Current TSL string: empty" and waits in system_io's
+    read_string/3.  The manual (manual.j, manual.e, readme.*) names no
+    TSL formula, so the drive stops there (TSL_STOP, the owner's
+    decision).  TSL_STEPS pins each click's stop and frame.  PIMOS is
+    sent nothing: the live recording with this drive (the tape's
+    `actions` since the tsl step) is the tape before plus two empty
+    exchanges, and its end frame is TSL_FRAME.  No stand-in method is
+    sent on this path that COMPILE does not send (OBSERVED, every send to
+    a psi/standin class or a kl0 model).  Injections:
+    tools/injections/mendels_tsl.json.
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -406,6 +426,32 @@ SPECIAL = COMPILE + [('top', 'bind'), ('bind', 'utility'), ('popup', 1)]
 SPECIAL_STOP = 'waits: mendel##system_io < mendel##bind_register'
 SPECIAL_FRAME = ('31e7d667cc17321a97a1a2191b85075ee28807e4e4c0e04a092a934185db35bc', 156930)
 SPECIAL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_level.png')
+# the tsl step (2026-12-02), manual.j:260-263 §4 (3), from COMPILE_STOP:
+# [1] Top Menu tsl, `Change phase ?` Yes (its first row); [2] the TSL
+# window's `** empty **` (row 0 of its domain pane, mendels_drive TSL_ROW0)
+# and append (the first row of its menu: append delete modify show,
+# tsl_input.esp); [3] keyboard (the second row of append's menu: file
+# keyboard, tsl_input.esp:63); [4] MENDELS asks `tsl>` (read_TSL/5,
+# :1121-1127) and waits; the manual names no formula (TSL_STOP).  The
+# tape's drive since the tsl step
+TSL = COMPILE + [('top', 'tsl'), ('popup', 0), ('tsl', 0), ('popup', 0), ('popup', 1)]
+TSL_STOP = 'waits: mendel##system_io < mendel##tsl_input'
+TSL_FRAME = ('ca7988d9566ff2ddbc8cc67c35dddb39cd4db615780ba2e86867be8a32f162aa', 157307)
+TSL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_tsl.png')
+# each click's stop (signature, frame), OBSERVED: the `Change phase ?`
+# menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
+# waits for a pick (Top Menu's tsl inverted); `** empty **`: its menu
+# open; append: append's menu (file, keyboard) open
+TSL_STEPS = [
+    ('waits: mendel##mendel_main',
+     ('7419f59e4ea796e112c9d42ba273865ccb60cda3a2b33a469b7f236d2167ec06', 156412)),
+    ('waits: mendel##mendel_window < mendel##tsl_input',
+     ('25c5b6e069fbaabf0f48f9b300ee408ef42c222b5560ed1fb8f97015605e7046', 157886)),
+    ('waits: mendel##tsl_input < mendel##mendel_main',
+     ('0c5425791d37a51ba57e0da5f997d85aca3b61cb7f2f9480e9b6e912ac36a6cd', 159562)),
+    ('waits: mendel##tsl_input',
+     ('7bc915362970a12ae53bd3cb7159399361e8065b4fc81ba4134472b0404056fc', 159302)),
+]
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
 # loud stops `census 1 100 30 --shrink` found on 2eb566f1 (seeds 78, 61,
@@ -777,18 +823,42 @@ class Drives(unittest.TestCase):
     def test_special_reduce(self):
         # manual.j:247-251: special_reduce asks the number of levels
         # (`back to the level>`), which the manual does not name
+        # (the stop kept pinned, the owner's decision 2026-12-01; replayed
+        # on the tape the TSL drive recorded, whose first 194 exchanges
+        # are those SPECIAL's recording had)
         sig, given, psi = D.run(SPECIAL)
         self.assertEqual((sig, given), (SPECIAL_STOP, 23))
         fr = windev.device(psi.m).frame
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), SPECIAL_FRAME)
         with open(SPECIAL_PNG, 'rb') as f:
             self.assertEqual(windev.png_bytes(fr), f.read())
-        # the tape keeps this drive, and its end frame is this one
+
+    def test_tsl(self):
+        # manual.j:260-263 §4 (3): tsl, Yes, `** empty **`, append,
+        # keyboard; MENDELS asks `tsl>` for a TSL formula the manual does
+        # not name
+        n = len(COMPILE)
+        for k, (stop, frame) in enumerate(TSL_STEPS, 1):
+            sig, given, psi = D.run(TSL[:n + k])
+            self.assertEqual((sig, given), (stop, n + k), k)
+            fr = windev.device(psi.m).frame
+            self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame, k)
+        sig, given, psi = D.run(TSL)
+        self.assertEqual((sig, given), (TSL_STOP, 25))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), TSL_FRAME)
+        with open(TSL_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        self.assertEqual(psi.unanswered, [])
+        # the files are COMPILE's: the phase change writes nothing
+        self.assertEqual(len(written(psi.m)), 8)
+        # the tape keeps this drive, and its end frame is this one (the
+        # live run's, recorded from PROMPT.pkl)
         with open(D.TAPE) as f:
             tape = json.load(f)
-        self.assertEqual([tuple(a) for a in tape['actions']], SPECIAL)
+        self.assertEqual([tuple(a) for a in tape['actions']], TSL)
         self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
-                         SPECIAL_FRAME)
+                         TSL_FRAME)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
@@ -810,8 +880,11 @@ class Drives(unittest.TestCase):
     def test_library_fixed_only(self):
         # `library` clicks are fixed sequences only: generated() never
         # makes one, so the seeds' drives stay those of 2026-11-28
+        # (and `tsl` clicks, 2026-12-02)
         self.assertNotIn('library', {a[0] for a in D.generated(1, 400)})
+        self.assertNotIn('tsl', {a[0] for a in D.generated(1, 400)})
         self.assertEqual(D.events(('library', 2), None)[0], [['mouse', 'l', 60, 325]])
+        self.assertEqual(D.events(('tsl', 0), None)[0], [['mouse', 'l', 60, 539]])
 
     def test_seeds(self):
         for seed, pin in sorted(SEEDS.items()):

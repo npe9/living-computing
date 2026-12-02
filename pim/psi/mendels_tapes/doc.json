@@ -88,11 +88,19 @@
   ],
   [
    "top",
-   "bind"
+   "tsl"
   ],
   [
-   "bind",
-   "utility"
+   "popup",
+   0
+  ],
+  [
+   "tsl",
+   0
+  ],
+  [
+   "popup",
+   0
   ],
   [
    "popup",
@@ -1878,6 +1886,14 @@
   {
    "from_psi": [],
    "to_psi": []
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
   }
  ],
  "result": {
@@ -1892,23 +1908,23 @@
    "simpos##pmacs_window @797",
    "simpos##pmacs_window @3f3",
    "mendel##system_io @fd",
-   "mendel##bind_register @59b",
-   "mendel##bind_register @56a",
-   "mendel##bind_register @5b",
-   "mendel##bind_window @96a",
-   "mendel##bind_window @ac"
+   "mendel##tsl_input @634",
+   "mendel##tsl_input @647",
+   "mendel##tsl_input @2d2",
+   "mendel##tsl_input @e6",
+   "mendel##tsl_input @a4"
   ],
   "window": "Shell>>  The value of task: package is mendel . \nShell>>  The value of task: directory is \">sys>user>MENDEL>KL1\" . \nShell>>  The value of task: home is \">sys>user>MENDEL>KL1\" . \nShell>> Load File : >sys>user>MENDEL>mendel.exe.1\n\"mendel:: graph\" Loaded\n\"mendel:: net\" Loaded\n\"mendel:: execute_main\" Loaded\n\"mendel:: tableau_main\" Loaded\n\"mendel:: esp_utility\" Loaded\n\"mendel:: mendel_package\" Loaded\n\"mendel:: mdl_compiler\" Loaded\n\"mendel:: decomp\" Loaded\n\"mendel:: mendel\" Loaded\n\"mendel:: fmnet\" Loaded\n\"mendel:: common\" Loaded\n\"mendel:: mlib\" Loaded\n\"mendel:: interface\" Loaded\n\"mendel:: scc\" Loaded\n\"mendel:: prim\" Loaded\n\"mendel:: fmparts\" Loaded\nLoad Succeeded\nShell>> \"mendel:: graph\" Updated\n\"mendel:: net\" Updated\n\"mendel:: execute_main\" Updated\n\"mendel:: tableau_main\" Updated\n\"mendel:: esp_utility\" Updated\n\"mendel:: mendel_package\" Updated\n\"mendel:: mdl_compiler\" Updated\n\"mendel:: decomp\" Updated\n\"mendel:: mendel\" Updated\n\"mendel:: scc\" Updated\n\"mendel:: prim\" Updated\nRelink Succeeded\nShell>> ",
   "instructions": 9378557,
-  "exchanges": 194,
+  "exchanges": 196,
   "title_at": 103,
   "picks_at": [
    104,
    105
   ],
   "screen": {
-   "sha256": "31e7d667cc17321a97a1a2191b85075ee28807e4e4c0e04a092a934185db35bc",
-   "dots": 156930
+   "sha256": "ca7988d9566ff2ddbc8cc67c35dddb39cd4db615780ba2e86867be8a32f162aa",
+   "dots": 157307
   }
  }
 }

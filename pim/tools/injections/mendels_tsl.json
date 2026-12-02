@@ -1,0 +1,48 @@
+{
+ "about": "psi/readme/mendels_drives.md \"The tsl step (2026-12-02)\": the TSL drive (manual.j:260-263, test_mendels_drive.TSL) and its tsl action (mendels_drive.py TSL_ROW0); the tape re-recorded with it (196 exchanges); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_tsl,test_special_reduce,test_library_fixed_only",
+  "psi/test_mendels.py::test_tape,test_replay"
+ ],
+ "injections": [
+  {
+   "name": "tsl_row_off",
+   "file": "psi/mendels_drive.py",
+   "old": "TSL_ROW0 = (60, 539)\n",
+   "new": "TSL_ROW0 = (60, 600)\n",
+   "expect": [
+    "test_library_fixed_only",
+    "test_tsl"
+   ]
+  },
+  {
+   "name": "tsl_as_library",
+   "file": "psi/mendels_drive.py",
+   "old": "        x, y = TSL_ROW0[0], TSL_ROW0[1] + 16 * action[1]\n",
+   "new": "        x, y = LIBRARY_ROW0[0], LIBRARY_ROW0[1] + 16 * action[1]\n",
+   "expect": [
+    "test_library_fixed_only",
+    "test_tsl"
+   ]
+  },
+  {
+   "name": "tape_other_row",
+   "file": "psi/mendels_tapes/doc.json",
+   "old": "   \"tsl\",\n   0\n",
+   "new": "   \"tsl\",\n   1\n",
+   "expect": [
+    "test_tsl"
+   ]
+  },
+  {
+   "name": "menu_items_pure",
+   "file": "psi/standin/as_menu.esp",
+   "old": "impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);\n",
+   "new": "impure_items(Items, Items);\n",
+   "expect": [
+    "test_special_reduce",
+    "test_tsl"
+   ]
+  }
+ ]
+}

@@ -39,6 +39,13 @@ to its end, then sends nothing (mendels.replay lenient).  An ACTION:
                         (60, 293 + 16 K), OBSERVED on mendels_create.png:
                         example1, example2, example3).  Fixed sequences
                         only, as `move` (2026-12-01)
+    ('tsl', K)          a left click on row K (0 the first) of the TSL
+                        window's pane, the one under its title (`TSL clear
+                        save doit exit`; manual.j:146-151, "こちらはドメイン
+                        の設定部", tsl_input.esp's domain window): row K at
+                        (60, 539 + 16 K), the library's layout 246 dots
+                        lower, OBSERVED on mendels_tsl.png (`** empty **`).
+                        Fixed sequences only, as `library` (2026-12-02)
 
 The places are the as_menu stand-in's layout (mendels.py TOP_MENU_BIND_AT,
 BIND_CREATE_AT: each column its longest item plus one cell each side, the
@@ -78,6 +85,8 @@ GRAPHIC = (340, 84, 1275, 750)
 # the parts library pane's first row (x 2-336, rows from y 293, 16 apart),
 # OBSERVED on mendels_create.png: example1, example2, example3
 LIBRARY_ROW0 = (60, 293)
+# the TSL window's (domain) pane's first row, OBSERVED on mendels_tsl.png
+TSL_ROW0 = (60, 539)
 # the names typed (OURS)
 NAMES = ['p1', 'p2', 's1', 'm1', 'in!', 'out?', '']
 POPUP_ROWS = 6          # the most items a bind title menu has (bind_win.esp:9-82)
@@ -97,6 +106,8 @@ def events(action, last_click):
         x, y = action[1], action[2]
     elif kind == 'library':
         x, y = LIBRARY_ROW0[0], LIBRARY_ROW0[1] + 16 * action[1]
+    elif kind == 'tsl':
+        x, y = TSL_ROW0[0], TSL_ROW0[1] + 16 * action[1]
     elif kind == 'type':
         return FB.key_script(action[1]), last_click
     elif kind == 'move':

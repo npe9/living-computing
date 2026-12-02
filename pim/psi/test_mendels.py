@@ -465,7 +465,8 @@ FILES_IO = [
     (74, 202, '>sys>user>MENDELuser>TEMP>compiler.msg', 1, [[111, 1], [112, 1], [70], [60, 1]], 0, 276)]
 # the compile step (2026-12-01): the tape goes on past SCRIPTED (the
 # scripted run's 106 exchanges, where a replay with no drive stops) with
-# the drive the tape keeps (`actions`, test_mendels_drive.SPECIAL), given
+# the drive the tape keeps (`actions`, test_mendels_drive.TSL since
+# 2026-12-02, SPECIAL before), given
 # live after the picks.  The string I/O after SCRIPTED (OBSERVED live,
 # PIMOS from PROMPT.pkl): the ESP device's answer compile1(...); PIMOS's
 # mdl_compiler (main.kl1:108-118 call_KL1/2, mdl_comp.kl1:16-27
@@ -543,20 +544,23 @@ STOP_TITLE = 'would suspend: no process is ready: <simpos##process> has ended'
 # Since the create step (2026-11-28) it waits in bind_window/2's read of
 # the `create` menu instead, the same stop text
 STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
-# the tape: 194 exchanges since the compile step (2026-12-01); the
-# scripted run (the title, the two picks) is the first SCRIPTED, the rest
-# the drive the tape keeps (`actions`), the first 106 identical to the
-# tape before it (tools/mendels_retape.py)
-EXCHANGES = 194
+# the tape: 196 exchanges since the tsl step (2026-12-02; 194 since the
+# compile step, 2026-12-01); the scripted run (the title, the two picks)
+# is the first SCRIPTED, the rest the drive the tape keeps (`actions`).
+# Re-recorded with the TSL drive: the first 194 identical to the tape
+# before it, the two more empty (PIMOS sends nothing in the tsl phase's
+# clicks; its instructions to the stop unchanged, 9,378,557)
+# (tools/mendels_retape.py)
+EXCHANGES = 196
 SCRIPTED = 106
-# the tape's end frame: the drive's last stop, MENDELS asking `back to
-# the level>` (test_mendels_drive.SPECIAL_FRAME)
-TAPE_FRAME = ('31e7d667cc17321a97a1a2191b85075ee28807e4e4c0e04a092a934185db35bc', 156930)
-TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_level.png')
-# the manual step the tape's drive reaches (test_mendels_drive.SPECIAL)
-TAPE_STEP = ('manual.j:250', '§4 (2) 《オブジェクト多階層の移動》 [3] メニュー中のspecial-reduceを★, after'
-             ' REDUCE\'s register (yes), PIMOS\'s compile1 (compiled1 normal), the library entry and the'
-             ' move one level up (:242-245); [4] (:251, the number of levels) asked, not answered')
+# the tape's end frame: the drive's last stop, MENDELS asking `tsl>` for
+# a TSL formula (test_mendels_drive.TSL_FRAME)
+TAPE_FRAME = ('ca7988d9566ff2ddbc8cc67c35dddb39cd4db615780ba2e86867be8a32f162aa', 157307)
+TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_tsl.png')
+# the manual step the tape's drive reaches (test_mendels_drive.TSL)
+TAPE_STEP = ('manual.j:262', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [3] メニュー中のkeyboardを★,'
+             ' after [1] Top Menuのtsl (change phase? Yes) and [2] the TSL window\'s **empty**, append;'
+             ' [4] (:263, the TSL formula) asked (`tsl>`), not answered')
 # the exchange the RETURN was typed at (mendels.TITLE_LINES): the one
 # whose answer is the FEP store step's last, empty (exchange 103)
 TITLE_AT = 103
@@ -652,7 +656,7 @@ class Run(unittest.TestCase):
         self.assertEqual(mendels.strings_io(tape), STRINGS_IO + STRINGS_IO_COMPILE)
         self.assertEqual(tape['result']['stop'], STOP)
         self.assertEqual(len(tape['exchanges']), EXCHANGES)
-        self.assertEqual(len(tape['actions']), 23)
+        self.assertEqual(len(tape['actions']), 25)
         self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
                          TAPE_FRAME)
         self.assertEqual(tape['result']['title_at'], TITLE_AT)
