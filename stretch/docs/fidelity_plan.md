@@ -2523,7 +2523,9 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       cause is that a level moved an E-box removal onto a different
       clock, against a fetch or a memory-unit return. A switch-on trace
       of F208D was taken; no switch-off trace was taken to compare.
-    - MEMREADS moved in 16 sections, all INFERRED, not traced. They are
+      (All three TRACED in step 5 part 1, below.)
+    - MEMREADS moved in 16 sections, all INFERRED, not traced (14 TRACED
+      in step 5 part 1, below; MCP's two not). They are
       reads a level delays past a cancelled branch (fewer), or a fetch
       restarted once more behind a drain (more). The sections:
       - DF suppressed +2; DF address alarm -2; DF every fetch-type -2;
@@ -2551,11 +2553,85 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     - RNX and T / SWAP: test, their store(s), NOOP; EXIC: N stores;
     - SIC with BEW: store + two tests; SIC with a taken CB / CBR: IX
       recovery + store.
-    RECORDED, NOT BUILT: the model loads one level per I-box instruction.
+    RECORDED, NOT BUILT: the model loads one level per I-box instruction
+    (built behind a switch in step 5, below).
+- **Step 5, 2026-12-02, part 1: step 4's INFERRED moves TRACED.**
+  - Method: a scratch copy of the landed tree (d26e072a's model) with two
+    temporary displays: one line per clock from a read-only rule (the
+    prepare pc, the look-ahead count and head, the I-box level timer, the
+    E-box state, which arms are up, the read count), and one line per
+    storage read in StretchMemory's MBCU (address, channel tag). Every
+    traced run's HALTREPORT equals the baseline's, switch on and off. Each
+    section was run with `iboxLevels` True, then False (one rebuild), and
+    the two traces compared event by event (removals, I-box level
+    retirements, prepare-pc changes, reads). The scratch copy was deleted;
+    the committed model was not edited.
+  - The three faster sections, all TRACED:
+    - FP BOX hold store 311 -> 310: an arm-chain collision. Off, the SIC
+      / SX store level at the head (4244) retires the clock it arrives
+      (clock 255); rl_store_retire's arm excludes rl_prepare's
+      (armPrepare needs !armStoreRetire), so 4248's preparation slips a
+      clock (dispatch 257). On, the level must first be processed 3 clocks
+      (ilevDone), so its retirement leaves that clock and 4248 dispatches
+      at 256; every later event is one clock earlier.
+    - FP internal operand 235 -> 234 and F208D 466 -> 462: the order of
+      the look-ahead's operand fetches. StretchLookAhead `collect` issues
+      one operand fetch a clock, to the LOWEST-NUMBERED SLOT that wants
+      one, not to the oldest level. An I-box level (the TI's at 2049; in
+      F208D an earlier I-box instruction's) moves every later level one
+      slot round the ring, so two levels fetching the same word (FONE,
+      word 1152; F208D's word 9242, levels 13521 / 13522) are served in
+      the other order. In F208D the head's fetch now goes first (removed
+      at clock 148, not 156: 4 clocks to the end); in the internal-operand
+      deck the head's goes later (2060 removed 8 clocks later) but the
+      younger loads' operands are then waiting and the run ends one clock
+      sooner. A MODEL property, not a page: no source here says the 7030's
+      look-ahead served its operand fetches in slot order rather than by
+      age (Buchholz §15.5 has the I-box initiate each level's fetch when it
+      loads the level). Recorded, not changed.
+  - The 16 MEMREADS moves. The non-MCP 14 were traced; the read
+    multisets (before the halt) differ exactly as the pins do:
+    - (A) a prefetch past the halt: index read after progressive +1
+      (word 1085, after the BEW, $ at 1084), decimal unsigned store +1
+      (238 after 237), L/+/ST loop +1 (38 after 37). The halt waits behind
+      the I-box levels, long enough for the instruction fetch to read the
+      next word before the halt is reported.
+    - (B) an interruption recovery that refetches: DF suppressed +2
+      (2177, 2175: the I-box instruction at 4351 ran ahead of the
+      interrupting E-box level, behind which an I-box level now waited;
+      the recovery cancels it and refetches), recovery "runs again once"
+      +5 (2120, 2121, 2124, 2125, 2127: recoveries cancel 2 / 2 / 4
+      younger levels where they cancelled 1 / 0 / 2), "never made" +1
+      (2118, recovery to 4236 cancels 3 levels, not 1; two operand fetches
+      also swap order, the slot rule above).
+    - (C) the reverse: with the look-ahead full of I-box levels the I-box
+      stops earlier, so fewer instruction words are read ahead of an
+      interruption: DF address alarm -2 (2131, 2132: off, the I-box at
+      4262 ran ahead and was recovered and refetched), DF every
+      fetch-type -2 (2493-2495 and 2512-2514 not read ahead, 2489-2490
+      and 2508-2509 read after the recoveries), divider -1 (2127).
+    - (D) EX +2 and EX address alarm +2 (2571 / 2572; 3351 / 3352): an
+      EX drains first, and now waits for the I-box level of the
+      instruction before it; in those 3 clocks the instruction fetch reads
+      the next word, which the EX's own fetch restart reads again. One
+      read per EX, two EXs per deck.
+    - The three reshaped decks: their step-4 deltas compared the old deck
+      (off) with the new (on). On the current decks: VFL multiplier 0
+      (70 / 70), int_recovery_levels -1 (2122: class C), index stores -1
+      (+2171, -2155, -2157: classes B and C; three operand-fetch pairs
+      swap order, the slot rule).
+    - MCP's IOD deck +6 and MCP IPL with options +2: NOT TRACED. Each run
+      is about 6.5 million clocks; the per-clock trace would be about a
+      gigabyte a run, twice, against a disk 7 GiB above its floor. By the
+      classes above they are INFERRED to be A-D, not traced.
 - **Left, in the order of the list above (measured stop):**
   - (A9 step 4) the second and later levels of Table A-2's multi-level
-    I-box instructions (above); the three faster sections and the 16
-    MEMREADS moves, labelled INFERRED, are not traced;
+    I-box instructions (above); the three faster sections and 14 of the 16
+    MEMREADS moves are TRACED (step 5 part 1); MCP's two MEMREADS moves
+    (IOD deck +6, IPL with options +2) are not;
+  - (A9 step 5 part 1) the look-ahead serves its operand fetches lowest
+    slot first, not oldest level first (StretchLookAhead `collect`): no
+    source for either order is cited; it moved two of the faster sections;
   - interruptions from other sources (NEXT.md item 4);
   - the BD in the latch clocks (item 3; reached again by this deck's
     first draft);
