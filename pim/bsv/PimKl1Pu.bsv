@@ -318,6 +318,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   // (pu.DR_WORDS), and the previous word's ALU flags (pu.ALF_PREV_WORDS)
   Reg#(PV) istr <- mkReg(pvNone);
   Reg#(Maybe#(Bit#(6))) prevSreg <- mkReg(Invalid);
+  Reg#(Maybe#(Bit#(6))) prevSregW <- mkReg(Invalid);   // the same, WRBF set or clear (DR_WRB_WORDS)
   Reg#(Maybe#(AluSeen)) aluPrev <- mkReg(Invalid);
   Reg#(PV) ir <- mkReg(pvNone);
   Reg#(Bool) irC8 <- mkReg(False);
@@ -378,8 +379,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   function Rd readSel(MW x, Bit#(5) sel, Bool bus1);
     Rd r = Rd { stop: 0, v: pv(0, 0), log: Invalid, step: Invalid };
     Bool imm = bus1 ? (sel >= 5 && sel <= 7) : (sel == 'hd && !fWRB(x));   // S1_IMM / S2_IMM
-    if (sel == 0 && !fWRB(x) && bus1 && upc == 'h3c45) begin   // DR_WORDS: DR (pu.read_dr)
-      if (prevSreg != tagged Valid 34 || istr.k != KVal) r.stop = r.stop | sb(5);
+    if (sel == 0 && !fWRB(x) && bus1 && (upc == 'h3c45 || upc == 'h3e40)) begin   // DR_WORDS: DR (pu.read_dr)
+      // 3e40: the previous word's WRBF may be set (pu.DR_WRB_WORDS, the merger replacement)
+      if ((upc == 'h3e40 ? prevSregW : prevSreg) != tagged Valid 34 || istr.k != KVal) r.stop = r.stop | sb(5);
       r.v = istr;
       r.log = tagged Valid RdE { n: NSR, i: 34, v: istr };
     end
@@ -544,7 +546,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         // byte_operation/3): EM2 1-7, 9-f the field of AS1 by ext_ir's
         // numbering (extIr); EM2 0, 8, 10 and above, or an AS2 input, stop
         Bool one = as2 == 0 && (as1 == 1 || as1 >= 4);
-        if (one && em2 == 0 && upc == 'h0f32) begin            // U3e sixth step: TAG_TO_VALUE_WORDS
+        if (one && em2 == 0 && (upc == 'h0f32 || upc == 'h0b6c)) begin   // U3e sixth step, merger: TAG_TO_VALUE_WORDS
           seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, zeroExtend(a.tag[5:0])) };
           res = pv(a.tag, zeroExtend(a.tag[5:0]));
         end
@@ -580,8 +582,14 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h3ae3 || upc == 'h3ae7      // U3e fourth step: string's
                   || upc == 'h0ed5 || upc == 'h2983      // sixth: display_console, b_shift_left
                   || upc == 'h1ee8 || upc == 'h1ef7      // eighth: new_vector's W1f tests
-                  || upc == 'h3c46)                      // twelfth: the merger arm's istr test
+                  || upc == 'h3c46                       // twelfth: the merger arm's istr test
+                  || upc == 'h3c4c)                      // the merger replacement: strmx's istr test
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
+              else s = s | sb(35);
+          15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS
+                Int#(32) sa = unpack(av);
+                v = (bb >= 1 && bb <= 32) ? pack(sa >> (6'd32 - bb)) : 0;
+              end
               else s = s | sb(35);
           default: s = s | sb(35);                                // ALU operation not modelled
         endcase
@@ -761,7 +769,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       match {.as, .res, .a1, .sn} = alu(x);
       s = as; as1s = a1; seen = sn;
       if (dst == 2) nw = setW(nw, wYR, res);                   // RULES['adf2'] 'yr'
-      else if (dst == 3 && (upc == 'h3d02 || upc == 'h3d64)) begin   // ADF3_WORDS: rassy's (mdr1, mar1)
+      else if (dst == 3 && (upc == 'h3d02 || upc == 'h3d64 || upc == 'h3c7f || upc == 'h3d92
+                            || upc == 'h3e3e || upc == 'h3d5c)) begin   // ADF3_WORDS: rassy's (mdr1, mar1)
         nw = setW(nw, wMDR1, res); nw = setW(nw, wMAR1, res);
       end
       else if (dst != 0) begin
@@ -1030,6 +1039,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       alf <= q.alfN;
       aluPrev <= q.seen;
       prevSreg <= (fSC1(xw) == 'he && !fWRB(xw) && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
+      prevSregW <= (fSC1(xw) == 'he && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
       if (r.push) stk[sp] <= upc + 1;
       if (r.push || r.pop) sp <= r.push ? sp + 1 : sp - 1;
       cycle <= cycle + 1;
@@ -1053,7 +1063,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     tdar <= Tdar { k: TNone, cyc: 0, b: 0 }; tdarClean <= False;
     for (Integer i = 0; i < valueOf(NFlags); i = i + 1) flags[i] <= Invalid;
     alf <= Alf { k: ANone, a: pvNone, b: pvNone, v: pvNone };
-    istr <= pvNone; prevSreg <= Invalid; aluPrev <= Invalid;
+    istr <= pvNone; prevSreg <= Invalid; prevSregW <= Invalid; aluPrev <= Invalid;
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;
   endmethod
   method Action pokeR(Bit#(5) n, PV v) if (st == Idle) = rr[n]._write(v);

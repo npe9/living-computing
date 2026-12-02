@@ -1492,6 +1492,8 @@ def run(verbose=False, entry=None, prog=None):
             (SP_SET_FRESH and cell_name(p, cellv) in FRESH_CELLS)
         after['r02_0'] = p.r.get(SU.R_SP)
         name = '?'
+        aligned = DECLARE_MERGER_MRB and cell_name(p, cellv) == 'get_value' \
+            and align_merger_mrb(p, rn, steps, k)
         n0 = len(p.trace)
         ns0 = len(p.sreg_log)
         an0, mem0, r0 = dict(p.an), dict(p.mem), dict(p.r)
@@ -1572,7 +1574,11 @@ def run(verbose=False, entry=None, prog=None):
             mg = pair_merger(p, m, rn, lines, pc) if DECLARE_MERGER and base == 'merge' else None
             if base in REG_PAIR_FIRST:
                 reg_pair_first(p, rn, lines)
+            if aligned:
+                prepair_merger(p, m, rn, lines)
             fails = U2.compare(p, m, rn, rl, after, name, an0, mem0)
+            if aligned:
+                fails = declare_merger_unify(p, m, rn, mem0, fails)
             if nv:
                 fails = declare_new_vector(p, rn, nv, fails)
             if mg:
@@ -2608,6 +2614,9 @@ FREED = []
 UNPAIR_FREED = True
 
 
+DEREF_REG_PLAIN = True        # injection 'deref_reg_plain_off' (u3e_ipl.py)
+
+
 def declare_deref_reg(p, an0, fails, mem0=None):
     """The declared difference 'deref_reg' (U3 third step): a guard
     that dereferenced its argument register leaves the value it reached
@@ -2632,7 +2641,12 @@ def declare_deref_reg(p, an0, fails, mem0=None):
             # reached through a REFx LISTx)
             if n and w and v and (v == (w[0] & ~1, w[1]) and w[0] not in check_pu.POINTER_TAGS
                                   or DEREF_REG_MARKED and on and v == (w[0] | 1, w[1])
-                                  or DEREF_REG_STORED and w[0] & 1 and v == tuple(w)):
+                                  or DEREF_REG_STORED and w[0] & 1 and v == tuple(w)
+                                  # the merger replacement (2026-12-01, met at
+                                  # 347): a pointer MRB off reached through
+                                  # REFo's only, stored as reached
+                                  or DEREF_REG_PLAIN and not on and not w[0] & 1
+                                  and w[0] in check_pu.POINTER_TAGS and v == tuple(w)):
                 print('      declared: A%d := %s, the end of its chain (pimm.py keeps the'
                       ' reference)' % (i, fmt(v)))
                 CARRIED.add(i)
@@ -2913,62 +2927,41 @@ def declare_new_vector(p, rn, nv, fails):
     return out
 
 
-# U3e tenth step (2026-12-01; ref/pu/readme/u3e.md "U3e, tenth step"):
-# merge's merger, the declared correspondence 'merger_layout' (OURS
-# projection; the fields' labels in the readme's table).  The firmware
-# (3e54-3e7x) makes the machine's merger: a 5-cell merger record R off
-# the size-5 list (10 : 5) and the input cell off R19, written {MGHOK, R}
-# (tag 28: PIMOS debugger/inspector/tagtbl.kl1:56, HELD-SOURCE), A[y] :=
-# {REFo, cell}, and R = A[x] (the output), {GOAL, 1} (the input count),
-# {FPREC, R13}, {MOD, m}, {INTo, pc - m}, with m the module holding the
-# merge instruction (role INFERENCE: the Mod / Offs pair of PIMOS's merger exceptions,
-# kernel/builtin/excpt_tbl.kl1:54,63, read by get_builtin_name 497-503 as
-# module_element(Mod, Offs - 1): the instruction itself).  pimm.py's
-# merger is its own (OURS, i_merge): the record rec = {output}{INT count}
-# {the input cell}, the input cell hooked by a suspended goal of the stub
-# $merge_in(REF input, INT rec).  The two are one merger when: A[y] is
-# {REF*, c} on both sides; the firmware's c holds {MGHOK, R}; pimm.py's
-# A[y] is rec + 2 for its reg 254 = rec; pimm.py's c holds {HOOKo, s},
-# s's goal (S_GOAL) has $merge_in's code and the arguments ({REF, c},
-# {INT, rec}).  Then c pairs with c, R with rec, R + 1 with rec + 1
-# BEFORE the generic compare, which checks the output word (R vs rec);
-# after it, the count is taken as equal when both values are the same
-# (GOAL against pimm.py's INT), R + 2 .. R + 4 are checked against R13
-# and pimm.py's own module walk (builtin_exception's: back to the PREDH,
-# the module's CDESC before it), pimm.py's goal record, suspension record,
-# the cell's first {UNDF} and reg 254 are dropped, and the firmware's
-# (10 : 5) pop by sized_pop.  Nothing is dropped when a guard fails.  The
-# merger counts in R16 (the firmware's R16 + 1 at 3e7x; pimm.py's nsusp
-# + 1 for the merge_in goal): counted with the suspended goals in
-# r16_check (MERGERS_IN_R16, INFERENCE: ccc a child count, TM-1044 s11
-# counts a merger record among its foster parent's children).  merge only;
-# the unification of an input (TM-1044 s7:976-1380, the merger acting at
-# the unify) is NOT declared: pimm.py's $merge_in steps are no firmware's.
+# U3e tenth step (2026-12-01; ref/pu/readme/u3e.md "U3e, tenth step"),
+# and since the merger replacement (2026-12-01, "the merger replacement",
+# pimm.py's merger the firmware's): merge's merger.  The firmware
+# (3e54-3e7x) makes a 5-cell merger record R off the size-5 list (10 : 5)
+# and the input cell off R19, written {MGHOK, R} (tag 28: PIMOS
+# debugger/inspector/tagtbl.kl1:56, HELD-SOURCE), A[y] := {REFo, cell},
+# and R = A[x] (the output), {GOAL, 1} (the input count), {FPREC, R13},
+# {MOD, m}, {INTo, pc - m}, with m the module holding the merge
+# instruction (role INFERENCE: the Mod / Offs pair of PIMOS's merger
+# exceptions, kernel/builtin/excpt_tbl.kl1:54,63).  pimm.py's i_merge
+# writes the same five words and the same input cell, off its heap
+# pointer.  The pairing 'merger_cells' (OURS: where each machine takes
+# cells): A[y] is {REF*, c} on both sides, both c hold {MGHOK, R}; c
+# pairs with c and R + i with rec + i BEFORE the generic compare, which
+# then checks every word.  One word is declared after it
+# ('merger_fpp'): word 2, {FPREC, R13} on the firmware (the current
+# foster-parent frame) against pimm.py's {FPREC, its current shoen
+# record} (0, the root, in the IPL: pimm.py has no frame).  The
+# firmware's (10 : 5) pop by sized_pop.  The merger counts in R16 (the
+# firmware's R16 + 1 at 3e7x; pimm.py counts it in its shoen, none in
+# the IPL): counted in r16_check (MERGERS_IN_R16, INFERENCE: ccc a child
+# count, TM-1044 s11 counts a merger record among its foster parent's
+# children).
 DECLARE_MERGER = True         # injection 'merger_undeclared' (u3e_ipl.py)
 MERGERS_IN_R16 = True         # injection 'merger_r16_off' (u3e_ipl.py)
 MGHOK = 0x28                  # PIMOS debugger/inspector/tagtbl.kl1:56
 MERGER_SIZE = 5               # the cells the firmware writes at R (3e5f-3e7x)
 
 
-def code_module(m, a):
-    """pimm.py's module of the instruction at a (pimm.Machine.
-    builtin_exception's walk: back to the predicate header PREDH, the
-    module's CDESC its offset before it).  Returns (module, a - module)."""
-    h = a
-    while m.mem.get(h, (0, 0))[0] != pimm.PREDH and h > a - 0x100000:
-        h -= 1
-    mod = h - (m.mem.get(h, (0, 0))[1] & 0xffffff)
-    if m.mem.get(h, (0, 0))[0] != pimm.PREDH or m.mem.get(mod, (0, 0))[0] != pimm.CDESC:
-        return None
-    return mod, a - mod
-
-
 def pair_merger(p, m, rn, lines, pc):
-    """Pair merge's firmware merger with pimm.py's (DECLARE_MERGER).
+    """Pair merge's firmware merger cells with pimm.py's (DECLARE_MERGER).
     Returns the description for declare_merger, or None (a guard failed)."""
     y = p.ir_field('y')
     fy = p.an.get(y)
-    regs, pm, order = {}, {}, []
+    regs, pm = {}, {}
     for ln in lines:
         f = ln.split()
         if f[0] in ('R', 'M'):
@@ -2976,72 +2969,142 @@ def pair_merger(p, m, rn, lines, pc):
             if f[0] == 'R':
                 regs[int(f[1])] = v
             else:
-                a = m.load + int(f[1])
-                pm[a] = v
-                order.append((a, v))
-    py, prec = regs.get(y), regs.get(254)
-    if not fy or fy[0] & ~1 != pimm.REF or not py or py[0] & ~1 != pimm.REF or not prec:
+                pm[m.load + int(f[1])] = v
+    py = regs.get(y)
+    if not fy or fy[0] & ~1 != pimm.REF or not py or py[0] & ~1 != pimm.REF:
         return None
     c, pc_ = fy[1], py[1]
-    hw = p.mem.get(c)
-    rec = prec[1]
-    if not hw or hw[0] != MGHOK or pc_ != rec + 2:
+    hw, hp = p.mem.get(c), pm.get(pc_)
+    if not hw or hw[0] != MGHOK or not hp or hp[0] != MGHOK:
         return None
-    hk = pm.get(pc_)
-    if not hk or hk[0] != pimm.HOOK:
-        return None
-    s = hk[1]
-    g = pm.get(s + S_GOAL)
-    g = g and g[1]
-    if g is None or pm.get(g + G_CODE) != (pimm.INT, m.load + m.stubs['$merge_in']['addr']) \
-            or pm.get(g + G_ARGS) != py or pm.get(g + G_ARGS + 1) != (pimm.INT, rec):
-        return None
-    r = hw[1]
-    cells = [(c, pc_), (r, rec), (r + 1, rec + 1)]
+    r, rec = hw[1], hp[1]
+    cells = [(c, pc_)] + [(r + i, rec + i) for i in range(MERGER_SIZE)]
     if any(rn.f2p.get(a, b) != b or rn.p2f.get(b, a) != a for a, b in cells):
         return None
     for a, b in cells:
         rn.pair(a, b)
-    ours = set(range(g, g + G_ARGS + 2)) | {s + S_NEXT, s + S_GOAL}
-    return dict(c=c, pc=pc_, r=r, rec=rec, ours=ours, mod=code_module(m, m.load + pc))
+    return dict(c=c, pc=pc_, r=r, rec=rec, pm=pm)
 
 
 def declare_merger(p, rn, mg, fails):
-    """After the compare: the merger_layout drops (pair_merger's comment)."""
-    r, rec, c, pc_ = mg['r'], mg['rec'], mg['c'], mg['pc']
-    print('      declared: merge: input %x {MGHOK, %x} = pimm.py %x (its $merge_in goal);'
-          ' record %x (%d cells) = pimm.py %x (merger_layout)' % (c, r, pc_, r, MERGER_SIZE, rec))
+    """After the compare: word 2's foster parent (merger_fpp)."""
+    r, rec = mg['r'], mg['rec']
+    print('      declared: merge: input %x {MGHOK, %x} = pimm.py %x {MGHOK, %x}, the record\'s'
+          ' %d cells paired (merger_cells)' % (mg['c'], r, mg['pc'], rec, MERGER_SIZE))
     r13 = p.r.get(0x13)
-    want = {r + 2: (FPREC, r13[1]) if r13 and r13[0] == FPREC else None}
-    if mg['mod']:
-        want[r + 3] = (pimm.MOD, mg['mod'][0])
-        want[r + 4] = (pimm.INT, mg['mod'][1])
     out = []
     for f in fails:
         w = f.split()
-        if f.startswith('reg 254: firmware None, pimm.py '):
-            print('      declared: reg 254 (pimm.py\'s record address, OURS) (merger_layout)')
-            continue
-        if f.startswith('heap '):
-            a = int(w[1].rstrip(':'), 16)
-            if f.endswith('pimm.py no write') and a in want and want[a] is not None \
-                    and p.mem.get(a) == want[a]:
-                print('      declared: record word %d %x := %s (merger_layout)'
-                      % (a - r, a, fmt(p.mem.get(a))))
+        if f.startswith('heap %x: ' % (rec + 2)):
+            fw, pv = p.mem.get(r + 2), mg['pm'].get(rec + 2)
+            if fw and r13 and fw == (FPREC, r13[1]) and pv and pv[0] == FPREC:
+                print('      declared: record word 2 %x := %s (R13), pimm.py %s, its current'
+                      ' shoen (merger_fpp)' % (r + 2, fmt(fw), fmt(pv)))
                 continue
-            if 'firmware None' in f and a in mg['ours']:
-                continue                    # pimm.py's goal and suspension records
-            if a == rec + 1 and 'firmware wrote' not in f:
-                fw, pv = p.mem.get(r + 1), (int(w[-1][:2], 16), int(w[-1][3:], 16))
-                if fw and fw[0] == GOAL and pv[0] == pimm.INT and fw[1] == pv[1]:
-                    print('      declared: record word 1 %x := %s, pimm.py %s: the input count'
-                          ' (merger_layout)' % (r + 1, fmt(fw), fmt(pv)))
+        out.append(f)
+    return out
+
+
+# The merger replacement (2026-12-01): 'merger_mrb' (OURS projection).
+# pimm.py writes put_list's pointer MRB on, the firmware MRB off (U1's
+# declared difference 'mrb', docs/pimm_semantics.md).  At a merger's
+# input the MRB picks the arm: MRB off the firmware reuses the cons (its
+# reuse arm, the pinned run's), MRB on it copies it (the copying arm,
+# u3e_merger.py 'listx'), and pimm.py, MRB on, always copies.  So before
+# a get_value whose firmware operand is a list MRB off, pimm.py's the
+# same list (paired) MRB on, and whose other operand is a reference to a
+# merger input cell, the firmware's register is given pimm.py's MRB, and
+# the firmware's copying arm runs (the reuse arm stays pinned by
+# u3e_merger.py 'reuse').  The firmware's later state is then the copying
+# arm's, not the held run's.
+DECLARE_MERGER_MRB = True     # injection 'merger_mrb_off' (u3e_ipl.py)
+
+
+def align_merger_mrb(p, rn, steps, k):
+    t, v = p.ir
+    x, y = (v >> 16) & 255, (v >> 8) & 255
+    for a, b in ((x, y), (y, x)):
+        fw, other = p.an.get(a), p.an.get(b)
+        if not fw or fw[0] != pimm.LIST or not other or other[0] & ~1 != pimm.REF:
+            continue
+        cell = p.mem.get(other[1])
+        if not cell or cell[0] != MGHOK:
+            continue
+        pv = None
+        for st in reversed(steps[:k]):
+            for ln in st[2]:
+                f = ln.split()
+                if f[0] == 'R' and int(f[1]) == a:
+                    pv = (int(f[2][:2], 16), int(f[2][2:], 16))
+            if pv:
+                break
+        if pv != (pimm.LIST | 1, rn.f2p.get(fw[1])):
+            continue
+        p.an[a] = (fw[0] | 1, fw[1])
+        print('      declared: A%d %s -> %02x:%08x before the merger\'s unify: pimm.py\'s'
+              ' %s (put_list\'s MRB, \'mrb\'; merger_mrb: the copying arm)'
+              % (a, fmt(fw), fw[0] | 1, fw[1], fmt(pv)))
+        return True
+    return False
+
+
+def prepair_merger(p, m, rn, lines):
+    """merger_mrb's copying arm: its new cells (the cons off R1a, the
+    variable off R19; pimm.py's off its heap) are reached only through
+    cells, so pair them before the compare by following each pimm.py
+    write to a paired cell to the firmware's word there, to a fixed point
+    (OURS: where each machine takes cells)."""
+    pm = []
+    for ln in lines:
+        f = ln.split()
+        if f[0] == 'M':
+            pm.append((m.load + int(f[1]), (int(f[2][:2], 16), int(f[2][2:], 16))))
+    more = True
+    while more:
+        more = False
+        for pa, pv in pm:
+            fa = rn.p2f.get(pa)
+            fv = p.mem.get(fa) if fa is not None else None
+            if fv and fv[0] == pv[0] and fv[0] in check_pu.POINTER_TAGS \
+                    and pv[1] not in rn.p2f and fv[1] not in rn.f2p:
+                rn.pair(fv[1], pv[1])
+                if fv[0] & ~1 == pimm.LIST and fv[1] + 1 not in rn.f2p and pv[1] + 1 not in rn.p2f:
+                    rn.pair(fv[1] + 1, pv[1] + 1)       # a cons: both its cells
+                more = True
+
+
+def declare_merger_unify(p, m, rn, mem0, fails):
+    """merger_mrb's copying arm, the writes the two hold differently:
+    the new variable's value word (the firmware's {UNDF, its own address},
+    pimm.py's {UNDF, 0}: neither reads it, OURS), the car cell marked in
+    place where pimm.py's was marked already (put_list's 'mrb'), and the
+    old cdr cell's REF re-stamped REFx, a cell pimm.py does not have (its
+    variable is in the cons: U1's 'indirect')."""
+    out = []
+    for f in fails:
+        w = f.split()
+        if f.startswith('heap ') and ': firmware 08:' in f and f.endswith('pimm.py 08:00000000'):
+            pa = int(w[1].rstrip(':'), 16)
+            fa = rn.p2f.get(pa)
+            if fa is not None and p.mem.get(fa) == (pimm.UNDF, fa):
+                print('      declared: new variable %x := %s, pimm.py %x {UNDF, 0} (merger_mrb)'
+                      % (fa, fmt(p.mem.get(fa)), pa))
+                continue
+        if f.startswith('heap ') and f.endswith('pimm.py no write'):
+            a = int(w[1].rstrip(':'), 16)
+            old, new = mem0.get(a), p.mem.get(a)
+            pa = rn.f2p.get(a)
+            if old and new and new == (old[0] | 1, old[1]) and old[0] != new[0]:
+                pw = m.mem.get(pa) if pa is not None else None
+                if pw and pw[0] == new[0] and old[0] in check_pu.POINTER_TAGS \
+                        and rn.f2p.get(old[1]) == pw[1]:
+                    print('      declared: %x %s -> %s marked in place, pimm.py %x holds it'
+                          ' marked (\'mrb\'; merger_mrb)' % (a, fmt(old), fmt(new), pa))
                     continue
-            if a == pc_ and 'firmware wrote' not in f:
-                fw, pv = p.mem.get(c), (int(w[-1][:2], 16), int(w[-1][3:], 16))
-                if fw == (MGHOK, r) and (pv == (pimm.UNDF, 0) or pv[0] == pimm.HOOK):
-                    print('      declared: input %x := %s, pimm.py %s (merger_layout)'
-                          % (c, fmt(fw), fmt(pv)))
+                if pa is None and old[0] == pimm.REF and rn.f2p.get(old[1]) is not None:
+                    print('      declared: %x %s -> %s, the cdr cell re-stamped; pimm.py holds'
+                          ' the variable %x in the cons (\'indirect\'; merger_mrb)'
+                          % (a, fmt(old), fmt(new), rn.f2p[old[1]]))
                     continue
         out.append(f)
     return out

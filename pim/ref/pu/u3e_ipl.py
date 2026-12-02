@@ -41,8 +41,8 @@ import setup as SU  # noqa: E402
 import pu as PU  # noqa: E402
 import check_pu  # noqa: E402
 
-PIMM_INSTRUCTIONS = 1173      # pimm.py's run to the first open request (observed)
-PIMM_WAITING = 8
+PIMM_INSTRUCTIONS = 1157      # pimm.py's run to the first open request (observed; 1173 before the merger replacement)
+PIMM_WAITING = 6
 # The pinned run (2026-11-30): 32 of the 1173 instructions matched, 106
 # held microinstructions, the stop in the 33rd, enqueue_goal_external
 # ipl_link_table:link/1, at 4c52: the first ALF 2 special operation met
@@ -220,8 +220,25 @@ PIMM_WAITING = 8
 # pimm.py, which binds the input variable and wakes $merge_in: the
 # difference recorded (8 lines), NOT declared (the owner's merger
 # decision).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=337, words=19081, stop=None)
-IPL_FAIL = (339, 12852, 'get_value', ['8 differences, sha1 ffb407c8d646'])
+# The merger replacement (2026-12-01; ref/pu/readme/u3e.md "The merger
+# replacement"): pimm.py's merger is the firmware's (owner, "Replace"):
+# merge writes the same 5-cell record and MGHOK input cell (u3_goals
+# pair_merger: the cells paired, 'merger_cells'; record word 2 the
+# foster parent, 'merger_fpp').  pimm.py's run is 1157 instructions, 6
+# waiting (it was 1173, 8: the $merge_in goals and their reductions are
+# gone).  At 339 pimm.py's list is MRB on (put_list's 'mrb'), the held
+# run's MRB off: the firmware's register given pimm.py's MRB
+# (u3_goals.align_merger_mrb, 'merger_mrb', OURS), so the firmware runs
+# its copying arm (90 words; the reuse arm stays pinned by u3e_merger.py
+# 'reuse'), the same writes as pimm.py's under the projection (the new
+# cells paired, the variable's value word, the car marked in place, the
+# cdr cell pimm.py holds in the cons).  339-348 match (347's
+# switch_on_non_list stores the list reached through REFo's only,
+# u3_goals.DEREF_REG_PLAIN).  STOP 349 read_variable at 34a1: the
+# dereference set-up on a REFo (EM1 2d, the refo row), not decoded.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=347, words=19119,
+                  stop='349 read_variable 34a1: dereference set-up EM1 2d')
+IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
 # new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
@@ -481,6 +498,8 @@ INJECT = {
     # ODPF 2 entry's S-stage COND off; b_subtract's set-up form off
     'merger_undeclared': _set(U3, DECLARE_MERGER=False),
     'merger_r16_off': _set(U3, MERGERS_IN_R16=False),
+    'merger_mrb_off': _set(U3, DECLARE_MERGER_MRB=False),
+    'deref_reg_plain_off': _set(U3, DEREF_REG_PLAIN=False),
     'merger_out_poke': lambda: U3.STEP_POKES.append(_merge_poke(0)),
     'merger_count_poke': lambda: U3.STEP_POKES.append(_merge_poke(1)),
     'merger_fprec_poke': lambda: U3.STEP_POKES.append(_merge_poke(2)),

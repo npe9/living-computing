@@ -15,16 +15,16 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - twovar: 18/18, 283 words, no stop
 - prio: 2/15, 17 words, stop 2 1d94: CNDF 1 (condition not known)
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
-- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 337/1173, 19081 words, FAIL 339 get_value (pinned, IPL_FAIL: 8 differences, sha1 ffb407c8d646); merger probes at 339 (u3e_merger.py): 25 pinned, 5 stop
+- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 347/1157, 19119 words, stop 349 read_variable 34a1: dereference set-up EM1 2d; merger probes at 339 (u3e_merger.py): 25 pinned, 5 stop
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
-- lockstep: 15 runs, 211196 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
-- sweep of the whole WCS (each non-zero word once): 21145 records and 2410 stops identical
-- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 837 of 18343 non-zero words (4.6%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 837 of 18343, syspsi 0 of 5213
+- lockstep: 15 runs, 211236 held words matched word for word, stops 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d, 34a1 matched
+- sweep of the whole WCS (each non-zero word once): 21151 records and 2404 stops identical
+- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 851 of 18343 non-zero words (4.6%), syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 851 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 324 in all: check_pu 10, u2_append 81, u3_goals 118, u3e_ipl 107, u3e_merger 8
+- 326 in all: check_pu 10, u2_append 81, u3_goals 118, u3e_ipl 109, u3e_merger 8
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)

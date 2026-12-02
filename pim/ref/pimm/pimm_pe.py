@@ -894,6 +894,11 @@ class PE(pimm.Machine):
                 self.mem[w[1]] = (EUNDF, 0)
             elif c[0] & ~1 == HOOK:
                 self.mem[w[1]] = (EHOOK, c[1])
+            # a merger's input cell (MGHOK, 2026-12-01) keeps its tag: a
+            # unification sent from another PE reaches the merger here
+            # (pimm.Machine.merger_bind); a read of it is refused (hook).
+            # OURS: what the machine did with an exported merger input is
+            # not held (m4_shoen 'spread' exports one)
 
     def untag(self, w):
         """Its last entry freed, an exported variable still unbound is
@@ -1354,7 +1359,8 @@ class PE(pimm.Machine):
         while w[0] & ~1 == REF:
             on = on or bool(w[0] & 1)
             c = self.mem[w[1]]
-            if c[0] == UNDF or c[0] & ~1 == HOOK or c[0] in EX_TAGS or c[0] in E_TAGS:
+            if c[0] == UNDF or c[0] & ~1 == HOOK or c[0] in EX_TAGS or c[0] in E_TAGS \
+                    or c[0] == pimm.MGHOK:
                 break
             w = c
         return pimm.marked(w) if on else w

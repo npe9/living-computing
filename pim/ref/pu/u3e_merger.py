@@ -8,7 +8,7 @@ replacement, 2026-12-01; ref/pu/readme/u3e.md "The merger's cases").
 The u3e ipl run (u3e_ipl.py) reaches instruction 339, get_value 0, 3:
 A0 = {LISTo, f3000004} (a one-message list, its cdr {REFo, f2000009}
 to an unbound variable) unified with A3 = {REFo, f200000c}, the input
-cell {MGHOK, R} of the second merger (R = e000c8ad, the record
+cell {MGHOK, R} of the second merger (R = e000c88d, the record
 {output {REFo, f200000b}, {GOAL, 1}, {FPREC, cfpp}, {MOD, m}, {INTo, 3f}}).
 The pinned run takes the reuse arm (the twelfth step).  Each probe here
 copies the firmware's state at that instruction (the same set-up, the
@@ -147,7 +147,7 @@ PROBES = [
 # Observed 2026-12-01 (the pin): name -> (held words, stop, writes).
 PINNED = {
     'reuse': (72, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
+        'M e000c88d 06:f200000b -> 06:f200000d',
         'M f2000009 08:00000000 -> 06:f200000c',
         'M f200000b 08:00000000 -> 04:f3000004',
         'M f200000d 11:f200000e -> 08:f200000d',
@@ -155,19 +155,19 @@ PINNED = {
         'R19 11:f200000d -> 11:f200000e',
     ]),
     'listx': (90, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
+        'M e000c88d 06:f200000b -> 06:f200000d',
         'M f2000009 08:00000000 -> 07:f200000c',
         'M f200000b 08:00000000 -> 04:f3000006',
         'M f200000d 11:f200000e -> 08:f200000d',
-        'M f3000004 18:e000c890 -> 19:e000c890',
+        'M f3000004 18:e000c870 -> 19:e000c870',
         'M f3000005 06:f2000009 -> 07:f2000009',
-        'M f3000006 11:f3000008 -> 19:e000c890',
+        'M f3000006 11:f3000008 -> 19:e000c870',
         'M f3000007 None -> 06:f200000d',
         'R19 11:f200000d -> 11:f200000e',
         'R1a 11:f3000006 -> 11:f3000008',
     ]),
     'tail_list': (108, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000e',
+        'M e000c88d 06:f200000b -> 06:f200000e',
         'M f2000009 08:00000000 -> 06:f200000c',
         'M f200000b 08:00000000 -> 04:f3000004',
         'M f200000d 11:f200000e -> 04:f3000100',
@@ -177,176 +177,176 @@ PINNED = {
         'R19 11:f200000d -> 11:f200000f',
     ]),
     'tail_nil': (97, None, [
-        'M a0000005 11:e000c8b2 -> 11:e000c8ad',
-        'M e000c8ad 06:f200000b -> 11:e000c8b2',
-        'M e000c8ae 3c:00000001 -> 06:f200000d',
+        'M a0000005 11:e000c892 -> 11:e000c88d',
+        'M e000c88d 06:f200000b -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f200000d',
         'M f200000b 08:00000000 -> 04:f3000004',
-        'M f200000c 28:e000c8ad -> 11:f200000e',
+        'M f200000c 28:e000c88d -> 11:f200000e',
         'M f200000d 11:f200000e -> 02:00000000',
         'M f3000005 02:00000000 -> 06:f200000d',
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
     'tail_nil_count2': (71, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
-        'M e000c8ae 3c:00000002 -> 3c:00000001',
+        'M e000c88d 06:f200000b -> 06:f200000d',
+        'M e000c88e 3c:00000002 -> 3c:00000001',
         'M f200000b 08:00000000 -> 04:f3000004',
-        'M f200000c 28:e000c8ad -> 11:f200000e',
+        'M f200000c 28:e000c88d -> 11:f200000e',
         'M f200000d 11:f200000e -> 08:f200000d',
         'M f3000005 02:00000000 -> 06:f200000d',
         'R19 11:f200000d -> 12:f200000c',
     ]),
     'nil': (61, None, [
-        'M a0000005 11:e000c8b2 -> 11:e000c8ad',
-        'M e000c8ad 06:f200000b -> 11:e000c8b2',
-        'M e000c8ae 3c:00000001 -> 06:f200000b',
+        'M a0000005 11:e000c892 -> 11:e000c88d',
+        'M e000c88d 06:f200000b -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f200000b',
         'M f200000b 08:00000000 -> 02:00000000',
-        'M f200000c 28:e000c8ad -> 11:f200000d',
+        'M f200000c 28:e000c88d -> 11:f200000d',
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
     'nil_count2': (35, None, [
-        'M e000c8ae 3c:00000002 -> 3c:00000001',
-        'M f200000c 28:e000c8ad -> 11:f200000d',
+        'M e000c88e 3c:00000002 -> 3c:00000001',
+        'M f200000c 28:e000c88d -> 11:f200000d',
         'R19 11:f200000d -> 12:f200000c',
     ]),
     'vect0': (61, None, [
-        'M a0000005 11:e000c8b2 -> 11:e000c8ad',
-        'M e000c8ad 06:f200000b -> 11:e000c8b2',
-        'M e000c8ae 3c:00000001 -> 06:f200000b',
+        'M a0000005 11:e000c892 -> 11:e000c88d',
+        'M e000c88d 06:f200000b -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f200000b',
         'M f200000b 08:00000000 -> 02:00000000',
-        'M f200000c 28:e000c8ad -> 11:f200000d',
+        'M f200000c 28:e000c88d -> 11:f200000d',
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
     'vect2': (90, '4d25: ALU operation em2_19', [
-        'M a000bbfc 02:00000000 -> 0a:e000cfb8',
-        'M e000c8ae 3c:00000001 -> 3c:00000002',
-        'M e000cfb8 11:e000cfc8 -> 3c:00000002',
-        'M e000cfb9 00:00000000 -> 06:f3000111',
-        'M e000cfba 00:00000000 -> 06:f200000d',
-        'M e000cfc4 00:00000000 -> 26:00000210',
-        'M e000cfc5 00:00000000 -> 00:ffffffff',
-        'M e000cfc6 00:00000000 -> 39:e000c7f0',
-        'M e000cfc7 00:00000000 -> 02:00000000',
-        'M f200000d 11:f200000e -> 28:e000c8ad',
+        'M a000bbfc 02:00000000 -> 0a:e000cf98',
+        'M e000c88e 3c:00000001 -> 3c:00000002',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 06:f3000111',
+        'M e000cf9a 00:00000000 -> 06:f200000d',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000c7d0',
+        'M e000cfa7 00:00000000 -> 02:00000000',
+        'M f200000d 11:f200000e -> 28:e000c88d',
         'R03 00:0000000d -> 14:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
         'R19 11:f200000d -> 11:f200000e',
-        'R1b 00:e000cfb8 -> 11:e000cfc8',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
     ]),
     'strmx': (103, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000e',
+        'M e000c88d 06:f200000b -> 06:f200000e',
         'M f2000009 08:00000000 -> 07:f200000d',
         'M f200000b 08:00000000 -> 04:f3000006',
-        'M f200000c 28:e000c8ad -> 05:f3000004',
-        'M f200000d 11:f200000e -> 28:e000c8ad',
+        'M f200000c 28:e000c88d -> 05:f3000004',
+        'M f200000d 11:f200000e -> 28:e000c88d',
         'M f200000e 11:f200000f -> 08:f200000e',
-        'M f3000004 18:e000c890 -> 19:e000c890',
+        'M f3000004 18:e000c870 -> 19:e000c870',
         'M f3000005 06:f2000009 -> 07:f2000009',
-        'M f3000006 11:f3000008 -> 19:e000c890',
+        'M f3000006 11:f3000008 -> 19:e000c870',
         'M f3000007 None -> 06:f200000e',
         'R19 11:f200000d -> 11:f200000f',
         'R1a 11:f3000006 -> 11:f3000008',
     ]),
     'strmx_listx': (106, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000e',
+        'M e000c88d 06:f200000b -> 06:f200000e',
         'M f2000009 08:00000000 -> 07:f200000d',
         'M f200000b 08:00000000 -> 04:f3000006',
-        'M f200000c 28:e000c8ad -> 05:f3000004',
-        'M f200000d 11:f200000e -> 28:e000c8ad',
+        'M f200000c 28:e000c88d -> 05:f3000004',
+        'M f200000d 11:f200000e -> 28:e000c88d',
         'M f200000e 11:f200000f -> 08:f200000e',
-        'M f3000004 18:e000c890 -> 19:e000c890',
+        'M f3000004 18:e000c870 -> 19:e000c870',
         'M f3000005 06:f2000009 -> 07:f2000009',
-        'M f3000006 11:f3000008 -> 19:e000c890',
+        'M f3000006 11:f3000008 -> 19:e000c870',
         'M f3000007 None -> 06:f200000e',
         'R19 11:f200000d -> 11:f200000f',
         'R1a 11:f3000006 -> 11:f3000008',
     ]),
     'strmx_nil': (77, None, [
-        'M a0000005 11:e000c8b2 -> 11:e000c8ad',
-        'M e000c8ad 06:f200000b -> 11:e000c8b2',
-        'M e000c8ae 3c:00000001 -> 06:f200000b',
+        'M a0000005 11:e000c892 -> 11:e000c88d',
+        'M e000c88d 06:f200000b -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f200000b',
         'M f200000b 08:00000000 -> 02:00000000',
-        'M f200000c 28:e000c8ad -> 03:00000000',
+        'M f200000c 28:e000c88d -> 03:00000000',
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000d',
     ]),
     'out_hook': (102, None, [
-        'M e000c84f 02:00000000 -> 0a:e000c850',
-        'M e000c8ad 06:f2000006 -> 06:f200000d',
-        'M f2000006 0a:e000c840 -> 04:f3000004',
+        'M e000c82f 02:00000000 -> 0a:e000c830',
+        'M e000c88d 06:f2000006 -> 06:f200000d',
+        'M f2000006 0a:e000c820 -> 04:f3000004',
         'M f2000009 08:00000000 -> 06:f200000c',
         'M f200000d 11:f200000e -> 08:f200000d',
         'M f3000005 06:f2000009 -> 06:f200000d',
-        'R14 0a:e000c850 -> 0a:e000c840',
+        'R14 0a:e000c830 -> 0a:e000c820',
         'R19 11:f200000d -> 11:f200000e',
     ]),
     'listx_out_hook': (120, None, [
-        'M e000c84f 02:00000000 -> 0a:e000c850',
-        'M e000c8ad 06:f2000006 -> 06:f200000d',
-        'M f2000006 0a:e000c840 -> 04:f3000006',
+        'M e000c82f 02:00000000 -> 0a:e000c830',
+        'M e000c88d 06:f2000006 -> 06:f200000d',
+        'M f2000006 0a:e000c820 -> 04:f3000006',
         'M f2000009 08:00000000 -> 07:f200000c',
         'M f200000d 11:f200000e -> 08:f200000d',
-        'M f3000004 18:e000c890 -> 19:e000c890',
+        'M f3000004 18:e000c870 -> 19:e000c870',
         'M f3000005 06:f2000009 -> 07:f2000009',
-        'M f3000006 11:f3000008 -> 19:e000c890',
+        'M f3000006 11:f3000008 -> 19:e000c870',
         'M f3000007 None -> 06:f200000d',
-        'R14 0a:e000c850 -> 0a:e000c840',
+        'R14 0a:e000c830 -> 0a:e000c820',
         'R19 11:f200000d -> 11:f200000e',
         'R1a 11:f3000006 -> 11:f3000008',
     ]),
     'nil_out_hook': (90, None, [
-        'M a0000005 11:e000c8b2 -> 11:e000c8ad',
-        'M e000c84f 02:00000000 -> 0a:e000c850',
-        'M e000c8ad 06:f2000006 -> 11:e000c8b2',
-        'M e000c8ae 3c:00000001 -> 06:f2000006',
-        'M f2000006 0a:e000c840 -> 02:00000000',
-        'M f200000c 28:e000c8ad -> 11:f200000d',
-        'R14 0a:e000c850 -> 0a:e000c840',
+        'M a0000005 11:e000c892 -> 11:e000c88d',
+        'M e000c82f 02:00000000 -> 0a:e000c830',
+        'M e000c88d 06:f2000006 -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f2000006',
+        'M f2000006 0a:e000c820 -> 02:00000000',
+        'M f200000c 28:e000c88d -> 11:f200000d',
+        'R14 0a:e000c830 -> 0a:e000c820',
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
     'out_input': (90, '4d25: ALU operation em2_19', [
-        'M a000bbfc 02:00000000 -> 0a:e000cfb8',
-        'M e000c8ad 06:f2000007 -> 06:f200000d',
-        'M e000cfb8 11:e000cfc8 -> 3c:00000002',
-        'M e000cfb9 00:00000000 -> 04:f3000004',
-        'M e000cfba 00:00000000 -> 06:f2000007',
-        'M e000cfc4 00:00000000 -> 26:00000210',
-        'M e000cfc5 00:00000000 -> 00:ffffffff',
-        'M e000cfc6 00:00000000 -> 39:e000c7f0',
-        'M e000cfc7 00:00000000 -> 02:00000000',
+        'M a000bbfc 02:00000000 -> 0a:e000cf98',
+        'M e000c88d 06:f2000007 -> 06:f200000d',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 04:f3000004',
+        'M e000cf9a 00:00000000 -> 06:f2000007',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000c7d0',
+        'M e000cfa7 00:00000000 -> 02:00000000',
         'M f200000d 11:f200000e -> 08:f200000d',
         'M f3000005 06:f2000009 -> 06:f200000d',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
         'R19 11:f200000d -> 11:f200000e',
-        'R1b 00:e000cfb8 -> 11:e000cfc8',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
     ]),
     'nil_out_input': (134, None, [
-        'M a0000005 11:e000c8b2 -> 11:e000c8a8',
-        'M e000c84f 02:00000000 -> 0a:e000c850',
-        'M e000c8a8 06:f2000006 -> 11:e000c8ad',
-        'M e000c8a9 3c:00000001 -> 06:f2000006',
-        'M e000c8ad 06:f2000007 -> 11:e000c8b2',
-        'M e000c8ae 3c:00000001 -> 06:f2000007',
-        'M f2000006 0a:e000c840 -> 02:00000000',
-        'M f2000007 28:e000c8a8 -> 12:f200000c',
-        'M f200000c 28:e000c8ad -> 11:f200000d',
-        'R14 0a:e000c850 -> 0a:e000c840',
+        'M a0000005 11:e000c892 -> 11:e000c888',
+        'M e000c82f 02:00000000 -> 0a:e000c830',
+        'M e000c888 06:f2000006 -> 11:e000c88d',
+        'M e000c889 3c:00000001 -> 06:f2000006',
+        'M e000c88d 06:f2000007 -> 11:e000c892',
+        'M e000c88e 3c:00000001 -> 06:f2000007',
+        'M f2000006 0a:e000c820 -> 02:00000000',
+        'M f2000007 28:e000c888 -> 12:f200000c',
+        'M f200000c 28:e000c88d -> 11:f200000d',
+        'R14 0a:e000c830 -> 0a:e000c820',
         'R16 00:00000009 -> 00:00000007',
         'R19 11:f200000d -> 12:f2000007',
     ]),
     'out_bound': (41, '0e02: select d (WRBF clear) with EM1 1d: not decided (EM1 under 10 or over 1f, or used by another field)', [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
+        'M e000c88d 06:f200000b -> 06:f200000d',
         'M f200000d 11:f200000e -> 08:f200000d',
         'M f3000005 06:f2000009 -> 06:f200000d',
         'R19 11:f200000d -> 11:f200000e',
     ]),
     'parent_ok': (88, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
+        'M e000c88d 06:f200000b -> 06:f200000d',
         'M f2000009 08:00000000 -> 06:f200000c',
         'M f200000b 08:00000000 -> 04:f3000004',
         'M f200000d 11:f200000e -> 08:f200000d',
@@ -354,19 +354,19 @@ PINNED = {
         'R19 11:f200000d -> 11:f200000e',
     ]),
     'parent_set': (68, '3e33: end with 1 return(s) pending', [
-        'M e000cfb8 11:e000cfc8 -> 3c:00000002',
-        'M e000cfb9 00:00000000 -> 06:f200000c',
-        'M e000cfba 00:00000000 -> 04:f3000004',
-        'M e000cfc4 00:00000000 -> 26:00000210',
-        'M e000cfc5 00:00000000 -> 00:ffffffff',
-        'M e000cfc6 00:00000000 -> 39:e000f000',
-        'M e000f002 00:00000000 -> 0b:e000cfb8',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 06:f200000c',
+        'M e000cf9a 00:00000000 -> 04:f3000004',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000f000',
+        'M e000f002 00:00000000 -> 0b:e000cf98',
         'M e000f003 00:00000000 -> 00:00000001',
         'M e000f006 00:00000000 -> 00:ffffffff',
-        'R1b 00:e000cfb8 -> 11:e000cfc8',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
     ]),
     'int': (47, '1965: CCF: write of MDR1, read from memory never written', [
-        'M a0000005 11:e000c8b2 -> 11:e000c8b7',
+        'M a0000005 11:e000c892 -> 11:e000c897',
         'R03 00:0000000d -> 00:00000005',
     ]),
     'var': (13, None, [
@@ -375,21 +375,21 @@ PINNED = {
     'self': (17, None, [
     ]),
     'cdr_undf': (65, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
+        'M e000c88d 06:f200000b -> 06:f200000d',
         'M f200000b 08:00000000 -> 04:f3000004',
-        'M f200000c 28:e000c8ad -> 06:f200000c',
+        'M f200000c 28:e000c88d -> 06:f200000c',
         'M f200000d 11:f200000e -> 08:f200000d',
         'M f3000005 08:00000000 -> 06:f200000d',
         'R19 11:f200000d -> 11:f200000e',
     ]),
     'cdr_undf_x': (83, None, [
-        'M e000c8ad 06:f200000b -> 06:f200000d',
+        'M e000c88d 06:f200000b -> 06:f200000d',
         'M f200000b 08:00000000 -> 04:f3000006',
-        'M f200000c 28:e000c8ad -> 07:f200000c',
+        'M f200000c 28:e000c88d -> 07:f200000c',
         'M f200000d 11:f200000e -> 08:f200000d',
-        'M f3000004 18:e000c890 -> 19:e000c890',
+        'M f3000004 18:e000c870 -> 19:e000c870',
         'M f3000005 08:00000000 -> 07:f200000c',
-        'M f3000006 11:f3000008 -> 19:e000c890',
+        'M f3000006 11:f3000008 -> 19:e000c870',
         'M f3000007 None -> 06:f200000d',
         'R19 11:f200000d -> 11:f200000e',
         'R1a 11:f3000006 -> 11:f3000008',
@@ -441,7 +441,15 @@ def probe_all(names):
                 raise _Done()
         return orig(p, name)
 
+    return _run_to(setup, orig, got)
+
+
+def _run_to(setup, orig, got):
+    """The ipl run with setup hooked, merger_mrb off (the probes start
+    from the held run's state: A0 MRB off), to _Done."""
     SU.setup = setup
+    mrb = U3.DECLARE_MERGER_MRB
+    U3.DECLARE_MERGER_MRB = False
     if E.VECTOR_LIMIT[0] is not None:
         U3.PARAM_OURS[E.VECTOR_LIMIT_N] = E.VECTOR_LIMIT[0]
     try:
@@ -452,12 +460,212 @@ def probe_all(names):
                 pass
     finally:
         SU.setup = orig
+        U3.DECLARE_MERGER_MRB = mrb
         U3.PARAM_OURS.pop(E.VECTOR_LIMIT_N, None)
     return got
 
 
 class _Done(Exception):
     pass
+
+
+# ---- pimm.py's merger against these readings (2026-12-01) -----------------
+# The same probe state, copied into a bare pimm.Machine (the tags and
+# addresses are the firmware's: pimm.py's word encoding is the same),
+# unified there (pimm.py Machine.unify) and its writes compared with the
+# firmware's under a projection (OURS):
+#   - a NEW cell is one the firmware took off a free list (its old value
+#     tagged 11h, or none) or one pimm.py allocated (at or above its heap
+#     pointer, f4000000 here, OURS); new cells are renamed in the order they
+#     are first reached from the old cells' writes, and their contents
+#     compared through that renaming;
+#   - the firmware's frees are left out (a write tagging a cell 11h or 12h,
+#     and the registers: R19, R1a, R1b, (10:5) are its free lists; pimm.py
+#     has none) and so is the record's word 2 (pimm.py runs it with no
+#     shoen, the foster parent 0: the count R16 is the shoen's, below);
+#   - the reader's wake (HOOK) and the vector goal are NOT compared: the
+#     two hold a waiting goal differently (a suspension record in pimm.py,
+#     the goal itself in the firmware) and the goal's enqueue is not decoded.
+MERGER_SIZE = 5
+PIMM_HP = 0xf4000000
+PIMM_SAME = ['reuse', 'listx', 'tail_list', 'tail_nil', 'tail_nil_count2', 'nil', 'nil_count2',
+             'vect0', 'strmx', 'strmx_listx', 'strmx_nil', 'var', 'self']
+PIMM_LOUD = ['int', 'out_bound']    # the firmware stops (not decoded), pimm.py refuses (Unimplemented)
+# Not compared: out_hook, listx_out_hook, nil_out_hook, nil_out_input (a
+# reader woken: the waiting goal held differently), vect2, out_input (the
+# goal of {COD, 210}, stopped at 4d25 on the firmware; pimm.py's goal is
+# OURS), parent_ok, parent_set (a frame pimm.py has no record for: its
+# foster parent is a shoen record, the check INFERENCE), cdr_undf,
+# cdr_undf_x (pimm.py's in-cons variable, no firmware case).
+
+
+def _pimm():
+    sys.path.insert(0, os.path.join(HERE, '..', 'pimm'))
+    import pimm
+    return pimm
+
+
+def pimm_side(q, x, y):
+    """Unify A[x], A[y] of firmware state q on a bare pimm.Machine.
+    Returns (mem before, mem after, error or None)."""
+    pimm = _pimm()
+    m = pimm.Machine.__new__(pimm.Machine)
+    m.mem = dict(q.mem)
+    m.load, m.size, m.heap_limit = 0, 1 << 32, 0
+    m.hp, m.rq, m.shoen = PIMM_HP, 0, 0
+    m.stubs = {'$merger_unify': dict(addr=0x210)}       # the firmware's {COD, 210}
+    m.argv = [(pimm.INT, 0)] * 8
+    for a in [a for a, w in m.mem.items() if w[0] == pimm.MGHOK]:
+        r = w = m.mem[a][1]
+        if r in m.mem:
+            m.mem[r + 2] = (m.mem[r + 2][0], 0)
+    before = dict(m.mem)
+    err = None
+    try:
+        m.unify(q.an[x], q.an[y])
+    except pimm.Unimplemented as e:
+        err = 'Unimplemented: %s' % e
+    except KeyError as e:
+        err = 'KeyError: %x (a cell the probe state does not hold)' % e.args[0]
+    return before, m.mem, err
+
+
+def _canon(before, after, is_new, skip):
+    """The writes to old cells, new cells renamed in order reached."""
+    names = {}
+    out = []
+    todo = []
+
+    def nm(w):
+        if w is None:
+            return 'None'
+        t, v = w
+        if t == 0x08:
+            return '08:-'           # an unbound cell's value word (the firmware's own address, pimm.py's 0)
+        if is_new(v, before) and t & ~1 in (0x04, 0x06) or t == 0x28 and is_new(v, before):
+            if v not in names:
+                names[v] = 'N%d' % len(names)
+                todo.append((v, 2 if t & ~1 == 0x04 else 1))
+            return '%02x:%s' % (t, names[v])
+        return '%02x:%08x' % (t, v)
+    for a in sorted(set(after) | set(before)):
+        if is_new(a, before) or a in skip:
+            continue
+        o, n = before.get(a), after.get(a)
+        if o != n and not (n is not None and n[0] in (0x11, 0x12)):
+            out.append('%x %s -> %s' % (a, nm(o), nm(n)))
+    i = 0
+    while i < len(todo):
+        v, k = todo[i]
+        for j in range(k):
+            out.append('%s+%d = %s' % (names[v], j, nm(after.get(v + j))))
+        i += 1
+    return out
+
+
+def compare_pimm(names):
+    """name -> (ok, firmware's canon, pimm.py's canon, pimm.py's error)."""
+    got = {}
+    seen = [0]
+    orig = SU.setup
+
+    def fw_new(a, before):
+        w = before.get(a)
+        return w is None or w[0] == 0x11
+
+    def pm_new(a, before):
+        return a >= PIMM_HP
+
+    def setup(p, name):
+        if SU.base(name) == 'get_value' and p.pc & 0xffff == (0xe0000000 + PC339) & 0xffff:
+            seen[0] += 1
+            if seen[0] == OCCURRENCE:
+                x, y = p.ir_field('x'), p.ir_field('y')
+                c = p.an[y][1]
+                r = p.mem[c][1]
+                for nm, _what, change in PROBES:
+                    if nm not in names:
+                        continue
+                    q = copy.deepcopy(p)
+                    change(q, x, y, c, r)
+                    b, a, err = pimm_side(q, x, y)
+                    fw = copy.deepcopy(q)
+                    mem0 = dict(fw.mem)
+                    stop = None
+                    try:
+                        fw.run(orig(fw, name), limit=LIMIT)
+                    except PU.Unmodelled as e:
+                        stop = str(e)
+                    skip = {r + 2}
+                    if fw.mem.get(r + 1, (0, 0))[0] != 0x3c:
+                        skip |= set(range(r, r + MERGER_SIZE))   # the record freed (closed)
+                    f = _canon(mem0, fw.mem, fw_new, skip)
+                    g = _canon(b, a, pm_new, skip)
+                    got[nm] = (f, g, err, stop)
+                raise _Done()
+        return orig(p, name)
+
+    return _run_to(setup, orig, got)
+
+
+def pimm_verdicts(names):
+    """(name, ok, line) for the pimm.py pass."""
+    got = compare_pimm(set(names))
+    out = []
+    for nm in names:
+        f, g, err, stop = got[nm]
+        if nm in PIMM_LOUD:
+            ok = bool(err and err.startswith('Unimplemented') and stop)
+            out.append((nm, ok, 'firmware stop %s; pimm.py %s' % (stop.split(':')[0] if stop else None,
+                                                                 err or 'no error')))
+        else:
+            ok = f == g and not err and not stop
+            out.append((nm, ok, '%d writes the same' % len(f) if ok else
+                        'firmware %r; pimm.py %r; %s' % (f, g, err)))
+    return out
+
+
+def _pimm_inject(name, fn):
+    """Replace pimm.Machine.<name> by fn(old) (an injection)."""
+    def go():
+        pimm = _pimm()
+        setattr(pimm.Machine, name, fn(getattr(pimm.Machine, name)))
+    return go
+
+
+def _no_count(old):
+    def f(self, rec):
+        self.mem[rec + 1] = (self.mem[rec + 1][0], self.mem[rec + 1][1] + 1)
+        return old(self, rec)
+    return f
+
+
+def _car_unmarked(old):
+    def f(self, c, rec, v):
+        t = self.taken
+        self.taken = lambda a, single=False, mark=False: t(a, single=True)
+        try:
+            return old(self, c, rec, v)
+        finally:
+            del self.taken
+    return f
+
+
+def _reuse_always(old):
+    return lambda self, c, rec, v: old(self, c, rec, (v[0] & ~1, v[1]))
+
+
+def _strmx_off(old):
+    return lambda self, strm, w: old(self, (strm[0] & ~1, strm[1]), w)
+
+
+INJECT_PIMM = {
+    # pimm.py's merger broken one way each (observed below)
+    'pimm_close_no_count': _pimm_inject('merger_close_input', _no_count),
+    'pimm_car_unmarked': _pimm_inject('merger_message', _car_unmarked),
+    'pimm_reuse_always': _pimm_inject('merger_message', _reuse_always),
+    'pimm_strmx_off': _pimm_inject('merger_bind', _strmx_off),
+}
 
 
 INJECT = {
@@ -476,7 +684,7 @@ INJECT = {
 def main(argv):
     if '--inject' in argv:
         name = argv[argv.index('--inject') + 1]
-        INJECT[name]()
+        (INJECT.get(name) or INJECT_PIMM[name])()
         print('injected: %s' % name)
         argv = [a for a in argv if a not in ('--inject', name)]
     names = [a for a in argv[1:] if not a.startswith('-')] or [n for n, _w, _c in PROBES]
@@ -496,9 +704,15 @@ def main(argv):
                 print('      %s' % w)
             if pin and not ok:
                 print('      pinned: %r' % (pin,))
-    print('u3e merger probes: %d of %d as pinned: %s' % (len(names) - bad, len(names),
-                                                         'PASS' if not bad else 'FAIL'))
-    return 1 if bad else 0
+    pn = [n for n in names if n in PIMM_SAME or n in PIMM_LOUD]
+    pbad = 0
+    for nm, ok, line in pimm_verdicts(pn):
+        pbad += not ok
+        print('%s pimm.py %-16s %s' % ('ok  ' if ok else 'FAIL', nm, line))
+    print('u3e merger probes: %d of %d as pinned, pimm.py %d of %d as the firmware: %s'
+          % (len(names) - bad, len(names), len(pn) - pbad, len(pn),
+             'PASS' if not bad and not pbad else 'FAIL'))
+    return 1 if bad or pbad else 0
 
 
 if __name__ == '__main__':
