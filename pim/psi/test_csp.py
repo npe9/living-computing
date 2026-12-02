@@ -139,8 +139,8 @@ class Census(unittest.TestCase):
         # the census's own rows; the ranking in csp_boundary.md §5)
         by = {(r[0].split('##')[1], r[2]): (r[3], r[5]) for r in self.rows}
         # (step 2: refused at stop_watch create/2; since step 3 they get
-        # past init/1 and fail on the census's own receivers; the whole
-        # load_kl0/2 runs from impl/1 in test_csp_impl.py)
+        # past init/1 and fail, the cause not traced; the whole load_kl0/2
+        # runs from impl/1 in test_csp_impl.py)
         for sel in ('load_micro/2', 'load_kl0/2', 'load_kl1/2'):
             self.assertEqual(by[('csp_micro_loader', sel)], ('failure', ''))
         # (baseline: time set_value/5)

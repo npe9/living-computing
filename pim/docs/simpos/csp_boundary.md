@@ -274,6 +274,9 @@ stand-in method, §6; the baseline before it in brackets):
 
 ## 5. What blocks impl, ipl and start, ranked
 
+*Superseded for impl by §8 (step 3). `stop_watch`, the UNIX file read and
+the `10 << 28` width are resolved there.*
+
 From the static call closure of each command and each first stop of the
 census's directed rows (`Census.test_boot_path_first_stops`); an
 over-approximation, since no boot command has been run end to end:
@@ -337,6 +340,9 @@ over-approximation, since no boot command has been run end to end:
 
 ## 7. The interface model for steps 3-5 (proposed, OURS)
 
+*Its first slice is built in §8 (`psi/csp_machine.py`), with the 32-bit
+width it needed.*
+
 The CSP needs, under kl0.py, a model of one PSI-III with N pseudo-PE
 contexts, answering exactly the calls of §2 and nothing else:
 
@@ -395,13 +401,21 @@ model (`psi/csp_machine.py`, OURS). It succeeds in 14,714,295 kl0 steps
 - two words fall outside the code area. `load_kl0/2` @183-1de sends
   `load_memory(6, H)` with a 10-byte header string: word 6 is the start
   address (0) and word 7 is the size (0x18a00). The test reads both from
-  the file's own header and pins them. What the firmware makes of words
-  6 and 7 is OURS reading.
+  the file's own header and pins them. Reading word 6 as the start
+  address is INFERENCE: the file's start field is 0, so a constant would
+  match too. What the firmware makes of words 6 and 7 is OURS reading.
 
 The boot command reports `completed(on, impl)`. All of this is pinned by
 `psi/test_csp_impl.py`. Its injections are in
 `tools/injections/csp_impl.json`; the results are listed in the test's
 header.
+
+**Where impl is entered.** `boot/1`, which runs boot.init's steps, was
+sent once on the same build. It runs `clear` and then stops in `init`, at
+the PIMM.PARAM reader (below). Its console shows `$boot`, `$clear` and
+`$initialize`; it makes 8 writes and reports `completed(on, clear)`. So
+impl is entered at `impl/1`, the highest point that runs. This is pinned
+in `test_csp_impl.py` `test_boot_stops_in_init`.
 
 **What runs as held code.**
 - `impl/1`, from the boot command, and everything it sends:
@@ -425,8 +439,11 @@ header.
 - **`csp_remote_csp_manager`.** It is skipped, because its window's
   `putf/3` is not stood in.
 - **`csp_pe_state`.** It is a recorder of `completed/3`. The held
-  `create/3` draws the PE-state window (`create_window/1` @158-193: fonts,
-  `essential_window`) and fails here.
+  `create/3` fails here before it reaches its window (`create_window/1`
+  @158-193: fonts, `essential_window`). The failure comes at the end of
+  `state_pes create_pes_y/6`'s clauses (@133-171), after
+  `set_pe/3` → `hash_index add_at/3`. The cause was not traced; step 4
+  may meet it too.
 - **The boot menu, parser and split window.** They are skipped.
 - **The slot `impl_file1`.** It is set to boot.init's path through the held
   `commands/2` clause `{impl_file1, File}` @473-477. No held reader of

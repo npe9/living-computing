@@ -395,8 +395,9 @@ def pe_state_completed(m):
     # mpsi_csp_main_program completed/3 @9a-9d, the slot csp_pe_state).
     # Held, csp_pe_state completed/3 @75 -> local completed/3 @1b4 draws
     # the outcome into the PE-state window (fonts csppestate.font etc.,
-    # simpos##essential_window, create_window/1 @158-193): not stood in;
-    # the arguments are recorded (OURS)
+    # simpos##essential_window, create_window/1 @158-193).  The held
+    # csp_pe_state create/3 fails earlier here (state_pes create_pes_y/6,
+    # not traced), so the arguments are recorded instead (OURS)
     _csp(m).completed.append((K.resolve(m.x[0]), K.resolve(m.x[1])))
     return m.proceed()
 

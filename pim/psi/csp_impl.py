@@ -155,8 +155,9 @@ def build(m, log=None):
     say('HELD  pseudo_csp_pes create/5, set_pes/2 ($or$2/3 @2b4-2c3)')
     m.set_slot(main, 'csp_pe_state', K.Instance(CM.PE_STATE, []))
     say('OURS  the slot csp_pe_state (@2c4-2d0: csp_pe_state create/3, initiate/1) is a recorder of '
-        'completed/3 (csp_machine.PE_STATE): the held create/3 draws the PE-state window '
-        '(create_window/1 @158-193: simpos##font create/3, essential_window) and fails here')
+        'completed/3 (csp_machine.PE_STATE): the held create/3 fails here, at the end of '
+        'state_pes create_pes_y/6 (@133-171) after set_pe/3 and hash_index add_at/3, before its '
+        'window (create_window/1 @158-193); the cause is not traced')
     say('SKIP  csp_boot_menu, next_candidate, csp_command_parser, csp_split_window_manager '
         '(@2d1-): the console\'s menus and parser; impl does not reach them')
     pe_number_table(m)
@@ -244,7 +245,9 @@ def header_words():
     from pimm.MEkbn's header (read here directly, not through the CSP):
     load_kl0/2 @183-1de sends `load_memory(6, H)` with a 10-byte string H,
     two 5-byte words: at PE word 6 the start address (header bytes 8-11),
-    at 7 the size in words (bytes 4-7).  OBSERVED on the run, pinned; what
+    at 7 the size in words (bytes 4-7).  OBSERVED on the run, pinned.  The
+    derivation is INFERENCE: word 7 matches the size field, but the start
+    field is 0 in this file, so a constant 0 would also match word 6.  What
     words 6 and 7 mean to the firmware is not known (OURS reading: the
     entry and the size of the image, as the header names them)."""
     import psdpim

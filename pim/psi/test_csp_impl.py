@@ -21,6 +21,8 @@ Pinned (OBSERVED 2026-12-02):
     that PE memory equals asm/mekbn.py's Firmware().img2;
   - the file opened is boot.init's /usr/psi/pimos/kl1/pimm.MEkbn, and the
     boot command reports completed(on, impl);
+  - boot/1 runs clear, then stops in init the same way (so impl is
+    entered at impl/1, the highest point that runs);
   - the boot command clear succeeds (pseudo_csp_pes clear/2 is empty) and
     init (initialize/1) writes 8 words, then stops in the reader of
     sys:PIMM.PARAM at its radix integers `16'15C00` (step 4's first stop);
@@ -106,6 +108,21 @@ class TestImpl(unittest.TestCase):
         self.assertIn("reader: cannot read \"'15C00))", e.exception.outcome)
         self.assertEqual(len(psi.writes), 8)
         self.assertIn(' Reading Parameter File : sys:PIMM.PARAM \n', ''.join(psi.console))
+
+
+    def test_boot_stops_in_init(self):
+        # boot/1 (boot.init's steps: clear, init, impl, ...) stops in init
+        # at the PIMM.PARAM reader, so impl is entered at impl/1
+        m, psi = I.machine()
+        main = I.build(m)
+        with self.assertRaises(I.Stopped) as e:
+            I.send(m, main, 'boot', [])
+        self.assertIn("reader: cannot read \"'15C00))", e.exception.outcome)
+        self.assertEqual(len(psi.writes), 8)
+        self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('clear'))])
+        text = ''.join(psi.console)
+        for s in ('$boot\n', '$clear\n', '$initialize\n'):
+            self.assertIn(s, text)
 
 
 class TestModel(unittest.TestCase):
