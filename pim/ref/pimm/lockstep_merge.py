@@ -50,6 +50,20 @@ NOT caught: the merger's end not sent to the shell box (unw's NEnd
 skipped): PASS, since every merger here ends with the root as its
 foster parent (0), where the end does nothing; no lockstep test ends a
 merger in a shoen (pimm.py's side: m4_shoen).  7 of 8 caught.
+With the `marked vector` part (2026-12-02; 20 parts, 2104 lines; the
+clean build re-made after the box injection, since the injection
+runner restores the source but not the simulator):
+  NV6: the element cell of a marked   marked vector: the input bound,
+    vector not marked (noAction)      line 20: M 33364 28e0008242 for
+                                      M 33354 05e0008248
+  pimm.py merger_vector: the same     marked vector: the input bound,
+    (pass), on the clean build        line 20: M 33354 05e0008248 for
+                                      M 33364 28e0008242 (Bluespec's)
+The `marked vector` part: a merger input bound to a VECT2x whose first
+element cell holds an UNMARKED list pointer [5] (a constant cell; a
+slot's pointer would be bound marked), the second []: the merger marks
+the element cell in place before its goal (ref/pu/u3e_merger 'vect2x');
+O = [5], closed.
 The `vector tail` part (2026-12-01): a merger input bound to [1 | {I1,
 I2}], the tail a vector of two unbound inputs (ref/pu/u3e_merger.py
 'tail_vect2', met by PIMOS after the link): the tail goes back to the
@@ -175,7 +189,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=18, lines=2017)   # 15 parts, 2438 lines before the merger replacement (2026-12-01); 15, 1915 before the vector tail part
+PINNED = dict(parts=20, lines=2104)   # 15 parts, 2438 lines before the merger replacement (2026-12-01); 15, 1915 before the vector tail part; 18, 2017 before the marked vector part
 I = lambda v: (pimm.INT, v & 0xffffffff)       # noqa: E731
 
 # (label, the vector's size, [(element, key, value)] in the order bound,
@@ -294,6 +308,7 @@ def chained(s, label, order):
 LONG = 7
 LONG_WANT = [1, 2, 3, 6, 7, 4]
 TAIL_WANT = [1, 2]      # [7, 6, 3, 2, 1, 4] before 2026-12-01
+MARKED_WANT = [5]
 
 
 def long_vector(s):
@@ -375,6 +390,41 @@ def long_vector(s):
     s.unifyc(7, (pimm.ATOM, 0))                   # I2 = []
     s.run()
     s.out(15)
+    # marked vector (2026-12-02): the input bound to a VECT2x (s.vector's
+    # pointer has its MRB on) whose first element cell holds an UNMARKED
+    # list pointer [5] (PTR with tag LIST), the second []: the merger
+    # marks the element cell in place before its goal (ref/pu/u3e_merger
+    # 'vect2x', pu.py long_em1_free_w at 3da2), the one part where that
+    # write is made (every other element is a variable, an atom or a
+    # pointer already marked)
+    s.label('marked vector: the merger')
+    for k in range(len(code)):
+        s.newvar(k)
+    m = s.live()
+    a0 = s.live_slot[0][1]
+    for k, c in enumerate(code):
+        s.unifyc(k, c)
+    m = s.live()
+    at = a0 - m.load
+    s.newvar(14)                                  # A, the input
+    s.newvar(15)                                  # O, the output
+    s.arg(1, 14)
+    s.arg(2, 15)
+    s.spawn(at, 2)
+    s.run()
+    s.label('marked vector: the input bound')
+    s.newvar(8)                                   # [5]: car in 8, cdr in 9
+    s.newvar(9)
+    s.unifyc(8, I(5))
+    s.unifyc(9, (pimm.ATOM, 0))
+    m = s.live()
+    lst = s.live_slot[8][1]                       # the cons's address
+    # a constant cell is written as it is (a slot's pointer is bound
+    # marked): {LIST, the cons}, MRB off
+    s.vector(5, 6, [(pimm.LIST, lst), (pimm.ATOM, 0)])
+    s.unify(14, 5)
+    s.run()
+    s.out(15)
 
 
 def check(s, m):
@@ -405,6 +455,10 @@ def check(s, m):
     t = [m.term(m.deref(w)) for w in got.get('vector tail', [])]
     if t != [TAIL_WANT, TAIL_WANT]:
         bad.append(('vector tail', t, [TAIL_WANT, TAIL_WANT]))
+    # marked vector: 5 passed on, both inputs closed: O = [5]
+    t = [m.term(m.deref(w)) for w in got.get('marked vector', [])]
+    if t != [MARKED_WANT]:
+        bad.append(('marked vector', t, [MARKED_WANT]))
     for label, _n, _binds, want in PARTS:
         ws = got.get(label, [])
         t = []

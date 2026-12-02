@@ -3355,7 +3355,15 @@ class Machine:
                 # place (a pointer; a variable in the cell left, as the
                 # copying arm's car), the goal's a1 a REFx.  Read on the
                 # last element only (the probe stops at 4d25); each
-                # element the same: INFERENCE (the same loop)
+                # element the same: INFERENCE (the same loop).  A
+                # variable IN the element cell (the IPL's marked vectors
+                # hold 35 of 38 so): the firmware makes the element cell
+                # a REFx to the merger's input cell and a1 that REFx
+                # (probe 'vect2x_cellvar', first goal only; the input
+                # cell's later use, past 4d25, not decoded).  Here the
+                # variable stays in the element cell, a1 a REFx to it:
+                # OURS, the same binding once the goal runs (the element
+                # ends bound to the new input), a different layout
                 e = self.mem[base + i]
                 if e[0] & ~1 not in self.VAR_TAGS and marked(e) != e:   # written only if it changes
                     self.mem[base + i] = marked(e)

@@ -46,8 +46,8 @@ reuse-arm probes STOP 3d00 (reuse, tail_list, tail_nil,
 tail_nil_count2, tail_vect2, out_hook, out_input, out_bound, parent_ok,
 parent_set, cdr_undf).
 long_em1_free_w_off (pu.py's 3da2 rule off; added 2026-12-01 with the
-probes listx_tail_list, listx_tail_nil, listx_tail_vect2, vect2x),
-OBSERVED: listx_tail_vect2 and vect2x STOP 3da2.
+probes listx_tail_list, listx_tail_nil, listx_tail_vect2, vect2x,
+vect2x_cellvar), OBSERVED: listx_tail_vect2, vect2x and vect2x_cellvar STOP 3da2.
 """
 import contextlib
 import copy
@@ -127,6 +127,15 @@ def _tail_vect2(p, x, y, c, r):
     p.mem[0xf3000005] = (0x14, X)
 
 
+def _vect2x_cellvar(p, x, y, c, r):
+    # a VECT2x whose element cells are themselves unbound variables, as
+    # the IPL's marked vectors are (2026-12-02 census of ref_scsi's first
+    # two parts: 35 of 38 elements in-cell variables, 3 atoms, no pointer)
+    p.mem[X] = (0x08, 0)
+    p.mem[X + 1] = (0x08, 0)
+    p.an[x] = (0x15, X)
+
+
 def _var(p, x, y, c, r):
     p.mem[X] = (0x08, 0)
     p.an[x] = (0x06, X)
@@ -154,6 +163,7 @@ PROBES = [
     ('vect2', 'a vector of two unbound variables bound to the input', _vect2),
     ('vect2x', 'as vect2, the vector MRB on (VECT2x; the IPL binds such vectors)',
      _seq(_vect2, _ax(lambda w: (0x15, w[1])))),
+    ('vect2x_cellvar', 'as vect2x, the element cells unbound variables', _vect2x_cellvar),
     ('strmx', 'the input reached through a REFx', _ay_marked),
     ('strmx_listx', 'REFx input, LISTx list', _seq(_ay_marked, LISTX)),
     ('strmx_nil', 'REFx input, []', _seq(_ay_marked, NIL)),
@@ -366,6 +376,29 @@ PINNED = {
         'M e000cfa7 00:00000000 -> 02:00000000',
         'M f200000d 11:f200000e -> 28:e000c88d',
         'M f3000101 06:f3000111 -> 07:f3000111',
+        'R03 00:0000000d -> 15:00000000',
+        'R15 3c:00ffffb5 -> 3c:00ffffb4',
+        'R16 00:00000009 -> 00:0000000a',
+        'R19 11:f200000d -> 11:f200000e',
+        'R1b 00:e000cf98 -> 11:e000cfa8',
+    ]),
+    # vect2x with the element cells unbound variables (2026-12-02; the
+    # IPL's marked vectors are so): the element cell made a REFx to the
+    # merger's input cell f200000c (left as it is here), the goal's a1
+    # that REFx; pimm.py differs (it leaves the variable in the element
+    # cell, a1 a REFx to it): OURS, not compared, see u3e.md
+    'vect2x_cellvar': (98, '4d25: ALU operation em2_19', [
+        'M a000bbfc 02:00000000 -> 0a:e000cf98',
+        'M e000c88e 3c:00000001 -> 3c:00000002',
+        'M e000cf98 11:e000cfa8 -> 3c:00000002',
+        'M e000cf99 00:00000000 -> 07:f200000c',
+        'M e000cf9a 00:00000000 -> 06:f200000d',
+        'M e000cfa4 00:00000000 -> 26:00000210',
+        'M e000cfa5 00:00000000 -> 00:ffffffff',
+        'M e000cfa6 00:00000000 -> 39:e000c7d0',
+        'M e000cfa7 00:00000000 -> 02:00000000',
+        'M f200000d 11:f200000e -> 28:e000c88d',
+        'M f3000101 08:00000000 -> 07:f200000c',
         'R03 00:0000000d -> 15:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',

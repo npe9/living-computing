@@ -515,8 +515,10 @@ module mkPimmNBox#(MemPort mem, PimmGBox gbox)(PimmNBox);
   rule v4 (st == NV4);
     if (vK == 0) done;
     else if (v.tag[0] == 1) begin
-      // the vector MRB on ('listx_tail_vect2'): the element cell marked
-      // in place first (a variable in the cell left), as pimm.py
+      // the vector MRB on ('listx_tail_vect2', 'vect2x'): the element cell
+      // marked in place first, as pimm.py; a variable in the cell is
+      // left there (OURS: the firmware moves it onto the merger's input
+      // cell, 'vect2x_cellvar', not decoded past 4d25)
       mem.read(vBase + truncate(vK - 1));
       st <= NV6;
     end

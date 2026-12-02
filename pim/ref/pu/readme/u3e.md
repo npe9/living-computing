@@ -1028,9 +1028,27 @@ taken here for 3da2 only (`pu.LONG_EM1_FREE_W_WORDS`, RULES
 arm to the enqueue stop 4d25, with the vector's MRB on: the element cell
 marked in place and the goal's a1 a REFx. pimm.py and the core's merger
 box now mark each element of a marked vector (read on the last element
-only, the first goal's; the others the same loop: INFERENCE). That
-moves the IPL's writes (ref_scsi, the lockstep traces, the link and
-prompt checkpoints, all re-made after it).
+only, the first goal's; the others the same loop: INFERENCE). Observed
+afterwards: nothing pinned moved (the 67 lockstep runs, ref_scsi, the
+link and prompt checkpoints, the MENDELS tape), because the IPL's marked
+vectors hold no pointer: a census of ref_scsi's first two parts found
+35 of 38 elements unbound variables in the element cell itself and 3
+atoms. The write is exercised by lockstep_merge's `marked vector` part
+(an unmarked list pointer in a VECT2x's element cell), where it is
+caught both ways: no mark in NV6, and no mark in pimm.py (each at part
+19, line 20).
+
+**A variable in the element cell (`vect2x_cellvar`, 31 probes).** The
+firmware makes the element cell a REFx to the merger's input cell
+(f200000c, left as it is at the stop) and the goal's a1 that REFx: the
+variable is moved out of the vector onto the input cell. What it then
+does with that cell, and for a second such element, lies past 4d25 and
+is NOT decoded. pimm.py and the core leave the variable in the element
+cell and make a1 a REFx to it: OURS. The binding is the same once the
+goal runs (the element ends bound to the new input), but the layout is
+different. It is not made loud because the IPL meets this case 35 times
+in its first two parts, and PIMOS would stop there. This is an open
+item for the next decoding step (the enqueue past 4d25).
 
 **Injections re-run (pim-inject-rediff vs aa01f938):** "316 injections
 re-run vs aa01f938: 0 lost, 1 superseded, 0 gained, 102 changed, 16

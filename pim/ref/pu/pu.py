@@ -1943,7 +1943,9 @@ def em1_other_field_no_jump(x):
 # rassy with long/4 from EM2 / EM3, HELD-SOURCE) taken for the WRBF-clear
 # select d too (W(EM1), RULES['wsel_d_w_em1'], INFERENCE), word-scoped:
 # 3da2 (DSTF d, EM1 1a, JMPF 6 to 3da9), the vector arm reached with the
-# vector MRB on.  Injection 'long_em1_free_w_off' (u3e_merger.py).
+# vector MRB on.  Injection 'long_em1_free_w_off' (u3e_merger.py).  The
+# destination W(1a) is not discriminated before the enqueue stop 4d25
+# (no probe reads it there): only that the select is decided.
 LONG_EM1_FREE_W_WORDS = {0x3da2}
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
