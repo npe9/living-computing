@@ -27,6 +27,15 @@ Box 23 done; it was status 6 when Box 24 stopped), an illegal character first (2
 p.21), and two statements on one card (Box 38 stops at the real
 semicolon).
 
+SINCE STEP 4b-iii (2026-12-02) MAIN runs Boxes 27-39 on "NAME,0": IOD and
+REEL stop at Box 30A (status 11), the other pseudo-ops at Box 33 (12), and
+an instruction gets Box 34's ZILBO, ZIFP2, ZIFBO and its field "0" encoded
+(ZINFLD 1, ZIFALL off, Ibuffw past it), worked by check_strap2_7030_main2's
+boxes27_39().  The driver gives MAIN its buffer limit (IBUFLM) and records
+four coded words and Ibuffw; the host check adds ZILBO, ZIFBO, ZIFP2,
+ZINFLD, ZIFALL and the coded bits for the same 397 instructions.  15.3M
+model steps (12.7M before), about two minutes.
+
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
 MEASURED INJECTIONS, 2026-11-15, into MAIN in the deck, restored from a copy
@@ -57,13 +66,17 @@ from strap2 import optab7030 as O, optable as T     # noqa: E402
 from strap2.cards import deck_cards                 # noqa: E402
 from strap2.pass1 import Pass1                      # noqa: E402
 from strap2.unit import ZIOPX, ZIOTPT              # noqa: E402
+from strap2 import unit as U                        # noqa: E402
+from strap2.bits import field as bits_of            # noqa: E402
+from check_strap2_7030_main2 import Guide, boxes27_39, unit_field  # noqa: E402
 from check_strap2_7030 import BSV, card, iqs_words  # noqa: E402
 import printed_ops                                  # noqa: E402
 
 DECK = os.path.join(HERE, "..", "decks", "strap2_7030.strap")
 MODULE = "StretchStrap2x7030MainTb"
 STEPS = 60000000
-REC = 11                    # status, Bop, $5, the unit's eight words
+UNITW = 12                  # the unit's eight words and four coded words (step 4b-iii)
+REC = 4 + UNITW             # status, Bop, $5, the unit, Ibuffw
 fails = 0
 
 
@@ -82,7 +95,11 @@ DRIVER = """START   SIC, XINLK
 MD1     SV, $9, MDP
         LVI, $9, UNITA
         SV, $9, IBUFFW
-        SIC, MAINLK
+        L(BU,24), ULIM
+        ST(BU,24), IBUFLM
+        L(BU,64), MZERO
+""" + "".join(f"""        ST(BU,64), UNITA+{k}.0
+""" for k in range(8, UNITW)) + """        SIC, MAINLK
         B, MAIN
         LV, $9, MDP
         L(BU,24), MSTAT
@@ -94,13 +111,16 @@ MD1     SV, $9, MDP
         SV, $5, 2.0($9)
 """ + "".join(f"""        L(BU,64), UNITA+{k}.0
         ST(BU,64), {3 + k}.0($9)
-""" for k in range(8)) + """        V+I, $9, {rec}.0
+""" for k in range(UNITW)) + """        L(BU,64), IBUFFW
+        ST(BU,64), {ib}.0($9)
+        V+I, $9, {rec}.0
         M+1(BU,24), OUTN
         B, MD1
 DONE    BEW, $
         CNOP
 MDP     DD(BU,64), 0
-UNITA   DRZ(BU,64), 8
+ULIM    XW, UNITA+{unitw}.0, 0, 0
+UNITA   DRZ(BU,64), {unitw}
 OUTN    DD(BU,64), 0
 OUTR    DRZ(BU,64), {n}
 """
@@ -114,19 +134,27 @@ def deck_text(cards):
     src = src.replace("INX     XW, INB, 0, 0\n", f"INX     XW, INB, {len(cards)}, 0\n", 1)
     assert src.endswith("        END\n")
     return (src[:-len("        END\n")] + "\n".join(rows) + "\n" +
-            DRIVER.format(n=REC * (len(cards) + 4), rec=REC) + "        END, START\n")
+            DRIVER.format(n=REC * (len(cards) + 4), rec=REC, unitw=UNITW, ib=3 + UNITW) +
+            "        END, START\n")
+
+
+BOX34_37 = ("ZILBO", "ZIFBO", "ZIFP2", "ZINFLD", "ZIFALL")
 
 
 def host_unit(stmt):
-    """The host Pass 1's unit for one statement: (messages, ZIOTPT, entry)."""
+    """The host Pass 1's unit for one statement: (messages, ZIOTPT, entry,
+    Boxes 34-37's fields and the coded bits, step 4b-iii)."""
     p1 = Pass1([f"         {stmt}", "         END"])
     try:
         p1.run()
     except Exception as x:              # noqa: BLE001
-        return ("raise", str(x)[:60]), None, None
+        return ("raise", str(x)[:60]), None, None, None
     msgs = [n for n, *_ in p1.msg.items]
     u = p1.units
-    return msgs, u.get(u.first, ZIOTPT), T.ENTRIES[u.get(u.first, ZIOPX)]
+    n = u.get(u.first, U.ZILCFD)
+    f = {k: u.get(u.first, getattr(U, k)) for k in BOX34_37}
+    f["coded"] = bits_of(p1.mem.get(u.first + U.FIXED_BITS, n), n) if n else ""
+    return msgs, u.get(u.first, ZIOTPT), T.ENTRIES[u.get(u.first, ZIOPX)], f
 
 
 def main():
@@ -135,6 +163,7 @@ def main():
     word2 = {n: tb.primary_word2(n) for n in names}
     LOCMASK = ((1 << 18) - 1) << O.LOC_SHIFT
 
+    guide = Guide(tb)
     stmts = [(n, f"{n},0") for n in names]
     special = [("BAE", "BAE,0", 5), ("too long", "ABCDEFGHI,0", 5),
                ("modifier", "LX(SEOP),$1,0", 7), ("illegal first", ")X,0", 2),
@@ -174,19 +203,29 @@ def main():
     bad_t, bad_z, bad_h, nh, skipped, folded = [], [], [], 0, [], []
     for k, (n, s) in enumerate(stmts):
         st, bop, r5 = recs[k][:3]
-        unit = recs[k][3:]
+        unit = recs[k][3:11]
+        coded = "".join(bits_of(w, 64) for w in recs[k][11:15])
+        ibuffw = recs[k][15] >> 40
         w5, w6 = unit[5], unit[6]
         w2 = word2[n]
+        # since step 4b-iii: Boxes 30A and 33 stop an MCP op (11) and a
+        # pseudo-op (12); an instruction runs Boxes 34-39 over its field "0"
+        g_st, _m, _l, g_unit, g_coded = boxes27_39(guide, 0, set(), w2 >> O.LOC_SHIFT,
+                                                   [0, 0, 0, ZIFALL_ONLY, 0, w2 & LOCMASK,
+                                                    w2 & ~LOCMASK, 0], "", ["0"])
         got = (status(recs[k]), bop, w5, w6, r5 >> 40)
-        want = (0, O.name_word(n), w2 & LOCMASK, w2 & ~LOCMASK, (w2 >> O.LOC_SHIFT) << 6)
+        want = (g_st, O.name_word(n), w2 & LOCMASK, w2 & ~LOCMASK, (w2 >> O.LOC_SHIFT) << 6)
         if got != want:
             bad_t.append((n, got, want))
-        if [unit[j] for j in (0, 1, 2, 3, 4, 7)] != [0, 0, 0, ZIFALL_ONLY, 0, 0]:
-            bad_z.append((n, [hex(unit[j]) for j in (0, 1, 2, 3, 4, 7)]))
+        ib0 = (word("UNITA") + 8) * 64
+        if ([unit[j] for j in (0, 1, 2, 3, 4, 7)] != [g_unit[j] for j in (0, 1, 2, 3, 4, 7)]
+                or coded[:len(g_coded)] != g_coded
+                or ibuffw != (ib0 + len(g_coded) if g_st == 0 else ib0)):
+            bad_z.append((n, [hex(unit[j]) for j in (0, 1, 2, 3, 4, 7)], ibuffw - ib0))
         e = T.lookup(n)
         if e.ambiguous or e.pseudo:
             continue
-        msgs, hz, he = host_unit(s)
+        msgs, hz, he, hf = host_unit(s)
         if msgs or he is None:
             skipped.append(n)
             continue
@@ -205,10 +244,16 @@ def main():
             same = got_key == hkey
         if w6 != hz or not same:
             bad_h.append((n, hex(w6), hex(hz), loc, got_key, hkey))
+        got_f = {f: unit_field(unit, getattr(U, f)) for f in BOX34_37}
+        got_f["coded"] = coded[:ibuffw - ib0]
+        if got_f != hf:
+            bad_h.append((n, "Boxes 34-37", got_f, hf))
     check(f"table: every one of the {len(stmts)} names, Bop, ZIOPX, ZIOTPT and $5 as laid out",
           bad_t[:6], [])
-    check("Box 2: words 0-4 and 7 zero but ZIFALL", bad_z[:6], [])
-    check(f"host: {nh} instructions' ZIOTPT and op index equal the host Pass 1 unit's",
+    check("Box 2, and Boxes 34-39 (step 4b-iii): words 0-4 and 7 zero but ZIFALL, ZILBO, "
+          "ZIFP2, ZIFBO, ZINFLD; the field's coded bits; Ibuffw", bad_z[:6], [])
+    check(f"host: {nh} instructions' ZIOTPT and op index, and since 4b-iii ZILBO, ZIFBO, "
+          "ZIFP2, ZINFLD, ZIFALL and the coded bits, equal the host Pass 1 unit's",
           bad_h[:6], [])
     print(f"INFO host comparison skipped (host message or no unit): {len(skipped)} {skipped[:12]}")
     print(f"INFO folded by the host into another entry (...SEOP, op index compared but for the secondary code): {len(folded)} {folded[:12]}")

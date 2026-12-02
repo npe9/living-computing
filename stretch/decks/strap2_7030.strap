@@ -2939,8 +2939,11 @@ COMREC  DD(BU,64), 0
 !      message for it.  The host says 91, which p.177 gives to DECODE)
 !   10 Box 26: a dds field VALUE must evaluate and this stand-in cannot
 !      (step 5): more than one integer or one programmer symbol
-! Every status but 1 then collects the rest of the statement through its
-! semicolon (Box 38 MEDAF, AC p.16), the stand-in for Boxes 27-37.
+!   11 Box 30A: an MCP op; MIOD (Box 31) is not written
+!   12 Box 33: a pseudo-op; chart AE's routes (Box 63 ff.) are step 4d
+! Status 0 has run Boxes 27-39 (step 4b-iii): the address fields encoded
+! and Ibuffw past them.  Every status but 0 and 1 collects the rest of the
+! statement through its semicolon (Box 38 MEDAF, AC p.16).
 ! REGISTERS (p.12, p.20, p.22): $3 the character (GETCHA), $5 the op index's
 ! location, $6 the unit's fixed format.  CHOSEN: $10 the next Bop position.
 ! CHOSEN: Box 2 takes $6 from IBUFFW as it stands (rounding to a full word
@@ -3083,7 +3086,7 @@ MA17    L(BU,64), BOP
 ! Box 24
         L(BU,1), FMODIF
         KI(BU,1), 1
-        BZAE, MA38
+        BZAE, ME
 ! ======== STEP 4b-ii: MAIN, Boxes 25-26 (Chart AA p.14; text pp.22-23) ======
 ! Box 25 (Chart AA p.14: "AN EXTRACT OPERATION", yes to AB.18 past Box 26.
 ! p.22: "Since the EXT parameters are handled in the EXT pseudo-op
@@ -3203,7 +3206,7 @@ MB26N   SIC, GETCHZ
         L(BU,1), MSECB
         KI(BU,1), 1
         BAE, MM2
-        B, MA38
+        B, ME
 ! -- a data description: mode, field length, byte size.  p.176: 5 "MORE
 ! THAN ONE DDS".  CHOSEN: the mode is up to two legal op characters,
 ! looked up in MMTAB, and ends at , or ) (else 35, "DDS NOT CLOSED BY RT.
@@ -3532,6 +3535,171 @@ MM9     LI(BU,24), 9
         B, MAST
 MM10    LI(BU,24), 10
         B, MAST
+! ======== STEP 4b-iii: MAIN, Boxes 27-39 (Charts AB p.15, AC p.16; text
+! ======== pp.23-25, read in the ink 2026-12-02) ===========================
+! Entered from Box 24 (no modifier) and from Box 26 when its parentheses
+! are done, $3 holding the character after the op or the last ).
+! Box 27 ME (p.23): "The index word, Bcfldx, which indicates to GETFLD where
+! a coded expression is to be placed is now reset by Ibuffw."
+ME      LV, $9, IBUFFW
+        SV, $9, BCFLDX
+! Boxes 30A, 31 (p.23): "Tests are made for a master control program op or
+! a pseudo-op now because the processing of the address fields of each is
+! handled by specialized subroutines."  The MCP op is ZOMCP, bit 37 of the
+! op index (p.97, optab7030.py).  MIOD (Box 31, "MAIN's IOD, etc.
+! processing") is not written: status 11, and the rest of the statement is
+! collected (AC.23 to Box 38).  IOD and REEL are pseudo-ops too, so MCP is
+! tested first, as the chart draws it.
+        BB, .37($5), ME31
+! Box 30B, a comment.  CHOSEN: never true here: a statement that starts
+! with the comment character left MAIN at Box 7 (status 4), and a comment
+! after the op is Box 38's.
+! Box 32 (p.23): "If it is not a master control op and not a comment, then
+! the Fiod switch is set so any subsequent master control op will receive
+! an error message".  FIOD is the switch (Fiod, p.23; MIOD tests it, 4d).
+        LI(BU,1), 1
+        ST(BU,1), FIOD
+! Box 33 (p.23: "See description under Box 67"; p.26 Box 67: "Using the
+! pseudo-op number and a digit-select-type branch technique, MAIN now
+! determines what action must be taken by Pass 1 on the units of the
+! individual pseudo-ops").  The pseudo-op is Zopo, bit 36 of the op index.
+! Its routes are chart AE's, step 4d: until then, status 12.  The text sends
+! pseudo-ops to Box 63 ff. and the rest to Box 34; chart AB's YES/NO labels
+! at Box 33 are the other way round (docs/strap2/pass1.md section 8 item
+! 10): the text is followed.
+        BB, .36($5), ME33
+! Box 34 MEA (p.23): "The length of the binary output of a non-ambiguous
+! binary producing instruction (DD and DR are handled separately) is put in
+! the unit.  Also the indicators frequently referenced in Pass 2 can be
+! turned on now, Zifbo on because the unit has binary output; and Zifp2 on
+! because the unit will contain coded expressions which must be decoded in
+! Pass 2."  ZILBO is the first word's bits 25-31, ZIFP2 bit 58, ZIFBO bit 59
+! (Fig. 20 p.189); the length is the op index's bits 47-53 (optab7030.py).
+! An op still ambiguous (ZOAMB, bit 38) has no length yet ("Length, if
+! available", chart AC Box 34).  DD and DR are pseudo-ops, so Box 33 took
+! them.
+        BB, .38($5), MEA1
+        L(BU,7), .47($5)
+        ST(BU,7), 1.25($6)
+MEA1    LI(BU,1), 1
+        ST(BU,1), 1.58($6)
+        ST(BU,1), 1.59($6)
+! Boxes 35-37 (pp.23-24): "GETFLD is now called upon to encode in the unit
+! each of the allowed address fields in this op ... Since GETFLD encodes
+! only one field per request, MAIN sets up a counter of the maximum number
+! of times it should go to GETFLD.  The initial contents of this counter is
+! determined by the first of this op's fill index words which is located by
+! the value field of the op index word.  For each address field
+! encountered, MAIN increments the field counter which is used by the error
+! message subroutines to identify the field of an occuring error.  Also a
+! field counter in the format part of the unit is updated for each field
+! encoded ... MAIN does not have to reset Bcfxtx because GETFLD updates this
+! index word.  MAIN turns the Zifall indicator off".  MFIELD is MAIN's
+! field counter, ZINFLD (the fourth word's bits 32-49) the unit's.  CHOSEN:
+! the maximum, MFLIM, is the counts of the op's fill chain summed, from its
+! first control word to the one that does not chain (the host's limit; the
+! generated chain keeps a count per fill routine, optab7030.py), taken
+! through $5, so an op Box 26 has settled counts as settled.  CHOSEN:
+! ZIFALL goes off with the first field encoded; a unit with no address
+! field keeps it on (the host turns it off for every instruction).
+        LI(BU,24), 0
+        ST(BU,24), MFIELD
+        SIC, MLIMLK
+        B, MLIM
+! Box 37: another statement field is a comma in $3
+ME37    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, ME38
+! Box 35.  p.176: message 40, "EXTRA FIELDS", MAIN's, not serious (only
+! messages 1-18 are, N28-1081 p.13).  CHOSEN: a field past the counter is
+! not encoded; MAIN notes 40 and collects the rest of the statement (Box
+! 38), the unit standing with the fields it has.
+        M+1(BU,24), MFIELD
+        L(BU,24), MFIELD
+        K(BU,24), MFLIM
+        BAH, ME40
+! p.24: "If GETFLD is called upon to encode more than one statement field
+! for an "ambiguous op" then the "ambiguous op" must be of the vfl type and
+! MAIN changes the unit, etc., accordingly."  As Box 26 does (OPIVFL,
+! OPVFLH; p.23), and the length Box 34 could not give is given now
+! (CHOSEN).
+        L(BU,24), MFIELD
+        KI(BU,24), 2
+        BZAE, ME36
+        BB, .38($5), ME35V
+        B, ME36
+ME35V   LVI, $5, OPIVFL
+        SV, $5, MLOC
+        L(BU,18), MLOC
+        ST(BU,18), 5.0($6)
+        L(BU,32), 6.32($6)
+        +(BU,64), OPVFLH
+        ST(BU,64), 6.0($6)
+        L(BU,7), .47($5)
+        ST(BU,7), 1.25($6)
+        SIC, MLIMLK
+        B, MLIM
+! Box 36A MEDAD: GETFLD encodes the field at Bcfldx and moves Bcfldx past
+! it (p.83).  $3 holds the comma, so GETFLD reads the field's first
+! character itself (Gfchar off).  GETFLD keeps $5 and $6.
+ME36    L(BU,24), MFIELD
+        ST(BU,18), 3.32($6)
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+        ST(BU,1), GFCHAR
+        SIC, GETFLZ
+        B, GETFLD
+        B, ME37
+ME40    LI(BU,1), 1
+        ST(BU,1), MMSG+.40
+! Box 38 MEDAF (p.24): "MAIN accomplishes this by relooping into GETCHA
+! until GETCHA gives MAIN a semicolon in the value field of $3", real or
+! false.
+ME38    L(BU,1), FEOF
+        KI(BU,1), 1
+        BAE, ME39
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)35
+        BAE, ME39
+        SIC, GETCHZ
+        B, GETCHA
+        B, ME38
+! Box 39 MEDB (pp.24-25): "Using GETFLD's index word, Bcfldx, MAIN updates
+! Ibuffw to address the first bit after the coded expressions with which
+! GETFLD has been loading the unit under the control of the index word
+! Bcfldx.  Note GETFLD does not update Ibuffw; the user program must do
+! this."  CHOSEN: only on this path, where Box 27 set Bcfldx; a statement
+! that stopped earlier (status 2-12) leaves Ibuffw as it stood.
+ME39    L(BU,24), BCFLDX
+        ST(BU,24), IBUFFW
+        B, MAX
+ME31    LI(BU,24), 11
+        B, MAST
+ME33    LI(BU,24), 12
+        B, MAST
+! MLIM: MFLIM := the counts of the fill chain of the op index at $5 summed
+! (CHOSEN, above).  The op index's bits 0-17 are the chain's first control
+! word's address, 0 for none; each control word's count is bits 28-45, and
+! bit 25 on chains to the next word (optab7030.py's CW(CCR)).
+MLIM    LI(BU,24), 0
+        ST(BU,24), MFLIM
+        ST(BU,24), MTMP2
+        L(BU,18), 0.0($5)
+        KI(BU,18), 0
+        BAE, MLIMX
+        ST(BU,18), MTMP2
+        LV, $9, MTMP2
+MLIM1   L(BU,18), .28($9)
+        +(BU,24), MFLIM
+        ST(BU,24), MFLIM
+        BB, .25($9), MLIM2
+        B, MLIMX
+MLIM2   V+I, $9, 1.0
+        B, MLIM1
+MLIMX   LV, $9, MLIMLK
+        B, 0($9)
 ! Boxes 19-22 stand-in: not found
 MA19    LI(BU,24), 5
 MAST    ST(BU,24), MSTAT
@@ -3609,6 +3777,12 @@ MJVAL   DD(BU,64), 0
 MJFLK   DD(BU,64), 0
 MTMP2   DD(BU,64), 0
 MSKEL   DD(BU,64), 0
+! Boxes 27-39's cells: MFIELD MAIN's field counter (p.24), MFLIM its
+! maximum, FIOD the Fiod switch (p.23).
+MFIELD  DD(BU,64), 0
+MFLIM   DD(BU,64), 0
+MLIMLK  DD(BU,64), 0
+FIOD    DD(BU,64), 0
 ! >>> OPTAB: generated, do not edit (strap/strap2/optab7030.py) <<<
 ! The 7030 STRAP II's operation tables (C22-6729 Figs. 23, 24 p.192;
 ! p.22's op index; Fig. 11 p.67's control blocks), GENERATED by

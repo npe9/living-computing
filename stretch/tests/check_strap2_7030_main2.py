@@ -62,8 +62,15 @@ the guide's, with its page):
                              host 26, a coded expression
   M+N, M+NMG, +N, +NMG       ONE_FAMILY below
 
+SINCE STEP 4b-iii (2026-12-02) each statement's ",0" runs Boxes 27-39
+(boxes27_39() below, shared with check_strap2_7030_main.py and _main3.py):
+the guide oracle adds Box 34's fields, the field's coded bits and Box 39's
+Ibuffw; a pseudo-op is status 12 and IOD/REEL 11, and their Box 26 fields
+are compared with the host as status 0's were.  The host rows compared are
+unchanged (2757, 1446, 1271, 1437).
+
 The run is cut into eight chunks, each its own testbench, run side by
-side: 68.6M model steps in all.  Run from stretch/tests with
+side: 80.8M model steps in all (68.6M before 4b-iii).  Run from stretch/tests with
 PYTHONDONTWRITEBYTECODE=1.  About 10 minutes on a loaded machine.
 
 MEASURED INJECTIONS, 2026-11-16, into Box 26 in a copy of the deck (the
@@ -356,6 +363,70 @@ class Guide:
         return status, msgs, loc, unit(), coded
 
 
+# ---- Boxes 27-39 (step 4b-iii), shared with check_strap2_7030_main.py and
+# ---- check_strap2_7030_main3.py ------------------------------------------
+_FIELD_BITS = {}
+
+
+def field_bits(text):
+    """One address field's coded expression, as the host's GETFLD and
+    encode() make it (the GETFLD specification, check_strap2_7030_getfld.py)."""
+    if text not in _FIELD_BITS:
+        from strap2.cards import Getcha
+        from strap2.coded import encode
+        from strap2.getfld import Getfld
+        from strap2.optable import system_symbol
+        g = Getcha([card(" ", "", text + ";")])
+        f = Getfld(g, system_symbol, changed=lambda *a: None, note=lambda *a: None)
+        g.next()
+        _FIELD_BITS[text] = encode(f.field(have_first=True))
+    return _FIELD_BITS[text]
+
+
+def fill_limit(tb, loc):
+    """MAIN's field counter's maximum: the op index's fill chain's counts
+    summed (CHOSEN, the deck's MLIM)."""
+    return sum(c for _r, c in tb.indexes[loc - tb.idx][2])
+
+
+def boxes27_39(guide, status, msgs, loc, words, coded, fields):
+    """After Box 26 (or Box 24), the deck's Boxes 27-39 over the address
+    fields `fields` (texts): (status, messages, loc, words, coded).  Status
+    11 an MCP op, 12 a pseudo-op (the unit as Box 26 left it, no field
+    encoded); otherwise Box 34's ZILBO (not for an op still ambiguous),
+    ZIFP2, ZIFBO; each field up to the fill limit encoded, ZINFLD counting
+    them, ZIFALL off with the first; a second field makes an ambiguous op
+    VFL; a field past the limit is message 40 and ends the encoding."""
+    if status != 0:
+        return status, msgs, loc, words, coded
+    words, msgs = list(words), set(msgs)
+    ix = guide.index(loc)
+    if O.field(ix, 37, 1):
+        return 11, msgs, loc, words, coded
+    if O.field(ix, 36, 1):
+        return 12, msgs, loc, words, coded
+
+    def zilbo():
+        words[1] = (words[1] & ~(0x7F << 32)) | (O.field(guide.index(loc), 47, 7) << 32)
+    if not O.field(ix, 38, 1):
+        zilbo()
+    words[1] |= (1 << 5) | (1 << 4)
+    limit = fill_limit(guide.tb, loc)
+    for k, f in enumerate(fields, 1):
+        if k > limit:
+            msgs.add(40)
+            break
+        if k == 2 and O.field(guide.index(loc), 38, 1):
+            loc = guide.opivfl
+            words[5] = loc << O.LOC_SHIFT
+            words[6] = guide.hi | (words[6] & 0xFFFFFFFF)
+            zilbo()
+            limit = fill_limit(guide.tb, loc)
+        words[3] = (words[3] & ~(((1 << 18) - 1) << 14) & ~(1 << 38)) | (k << 14)
+        coded += field_bits(f)
+    return status, msgs, loc, words, coded
+
+
 # ---- the host oracle ------------------------------------------------------
 HOSTF = ["ZIDDS", "ZIFDDS", "ZIFFLF", "ZIFSFL", "ZIFBSF", "ZIFSBS", "ZIFDSF", "ZIFPMN"]
 MODEBITS = (1 << 12) | (1 << 10) | (1 << 45)    # VFL bits 51, 53; floating bit 18
@@ -487,12 +558,12 @@ def main():
         st, bop, r5, mmsg, ibuffw = r[0] >> 40, r[1], r[2] >> 40, r[3], r[4] >> 40
         unit, codew = r[5:13], r[13:]
         msgs = {b for b in range(64) if mmsg >> (63 - b) & 1}
-        g_st, g_msgs, g_loc, g_unit, g_coded = guide.box26(n, groups)
+        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *guide.box26(n, groups), ["0"])
         statuses[st] = statuses.get(st, 0) + 1
         got_coded = "".join(bits_of(w, 64) for w in codew)[:len(g_coded)]
         got = (st, sorted(msgs), bop, [hex(w) for w in unit])
         want = (g_st, sorted(g_msgs), O.name_word(n), [hex(w) for w in g_unit])
-        if st in (0, 7):        # $5, Ibuffw and the coded bits: where Box 26 ran on
+        if st in (0, 7, 11, 12):    # $5, Ibuffw and the coded bits: where Box 26 ran on
             got += (r5, ibuffw, got_coded)
             want += (g_loc << 6, (ua + 8) * 64 + len(g_coded), g_coded)
         if got != want:
@@ -514,7 +585,7 @@ def main():
         diff = []
         if set(hmsgs) != msgs:
             diff.append(("messages", sorted(msgs), hmsgs))
-        if st == 0 and not set(hmsgs) & {2, 4}:
+        if st in (0, 11, 12) and not set(hmsgs) & {2, 4}:
             pmode = unit_field(unit, U.ZIFPMN)
             for f in HOSTF:
                 if pmode and f in ("ZIDDS", "ZIFDSF"):
@@ -589,12 +660,14 @@ def main():
           ((7, [4]), (7, [4]), (7, [5])))
     check("the host's rule: a floating mode and a secondary, either order, message 2",
           (got("+(N)(V+I),0"), got("+(V+I)(N),0")), ((7, [2]), (7, [2])))
+    # since step 4b-iii Box 39 moves Ibuffw past the address field ",0" too
+    zero = field_bits("0")
     check("p.23: +(BU,A) keeps its coded expression: ZIFSFL on, ZIFALL off, Ibuffw past it",
           (unit_field(by["+(BU,A),0"][5:13], U.ZIFSFL), unit_field(by["+(BU,A),0"][5:13], U.ZIFALL),
-           (by["+(BU,A),0"][4] >> 40) - (ua_of["+(BU,A),0"] + 8) * 64), (1, 0, 26))
-    check("p.23: +(BU,8) erases its coded expression: Ibuffw as it was, ZIFALL on",
+           (by["+(BU,A),0"][4] >> 40) - (ua_of["+(BU,A),0"] + 8) * 64), (1, 0, 26 + len(zero)))
+    check("p.23: +(BU,8) erases its coded expression: the address field's first, Ibuffw past it",
           ((by["+(BU,8),0"][4] >> 40) - (ua_of["+(BU,8),0"] + 8) * 64,
-           unit_field(by["+(BU,8),0"][5:13], U.ZIFALL)), (0, 1))
+           bits_of(by["+(BU,8),0"][13], 64)[:len(zero)]), (len(zero), zero))
     check("p.23: +(P,ALPHA1)'s ZILPMS is the symbol's 48 bits",
           unit_field(by["L(P,ALPHA1),0"][5:13], U.ZILPMS), 48)
     check("CHOSEN: +(,8) makes the ambiguous op VFL, as +(BU,8): ZIOPX, $5 and ZIOTPT",
