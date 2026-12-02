@@ -595,6 +595,44 @@ module mkStretchCore(StretchCore);
     return r;
   endfunction
   function Bool indexStorageWord(WordAddr w) = (w == 1 || w == 2 || (w >= 16 && w <= 31));
+  // >>> STORE-CLOSE-TO-FETCH FORWARDING, CASE (3), 2026-12-02
+  // (fidelity_plan.md A6). <<<  Each source read in its page image:
+  // - Perf. Char. Vol. 1 printed p.3-22 (PDF 40): "ST (n), 1007. / * (n),
+  //   1007. ... The I-box comparison with the LAAR shows that the operand
+  //   will be in the LA prior to its arrival at the memory.  A forwarding
+  //   mechanism is activated to make the store operand available to the
+  //   fetch level.  Further LA loading in the I-box is delayed until the
+  //   forwarding is completed."
+  // - Buchholz §15.4 (printed pp.240-241, PDF 265-266) and Fig. 15.7
+  //   (printed p.242, PDF 267): "the data fetch is canceled and the operand
+  //   field is forwarded from the tagged level.  This forwarding process
+  //   saves memory references".
+  // - Vol. 2 PDF 115 (printed 108) item 5: "'Store-close-to-fetch'
+  //   forwarding is present for consecutive 'to memory' VFL instructions
+  //   with no word boundary crossover."
+  // MODEL: a level that fetches core-storage word `a` (32 and up) and
+  // whose newest hazard (waitFor) is an E-box store level storing exactly
+  // `a`, neither field crossing, is marked `fwd`.  It still waits for that
+  // level (the store is made when it retires); it then takes the word the
+  // store queued (st.forwardedStore, the clock after) instead of fetching
+  // it, so no memory read is made.  While a `fwd` level has no operand,
+  // nothing more is loaded (fwdPending, in rl_prepare's chain and in
+  // prepWouldAct).  NO DURATION is printed for the forwarding; the model's
+  // is the one clock from the store to the level, CHOSEN.  The pages
+  // print forwarding and no-forwarding alike on every non-crossing
+  // to-memory column (fidelity_plan.md A6, 2026-12-02), so forwarding
+  // may move no atlas cell -- that is the check, not a fit.
+  // Excluded, each by a page: a crossing field (item 5); an E-box
+  // register fetch (7-15), which waits for the newest level with no
+  // address compared (no LAAR compare exists for it); an I-box store
+  // level (its case is (2), the I-box operand, or a held store).
+  Bool storeFetchForwarding = False;
+  function Bool fwdPending(Vector#(4, LaLevel) lv);
+    Bool r = False;
+    for (Integer k = 0; k < 4; k = k + 1)
+      if (lv[k].valid && lv[k].fwd) r = True;
+    return r;
+  endfunction
 
   function Action laarRetire(LaLevel h, Bit#(16) e) =
     action
@@ -1179,7 +1217,8 @@ module mkStretchCore(StretchCore);
         r = !iboxHazard(st, guessPending, di, prepNl)
             && !(deferIboxStores && isValid(iboxStoreWord(di)) && la.count() == 4)
             && !(iboxLevels && la.count() == 4)   // its level needs a slot (A9 step 3)
-            && !lveBehindStore(di, prepNl);
+            && !lveBehindStore(di, prepNl)
+            && !(storeFetchForwarding && fwdPending(prepNl));   // case (3): loading waits
     end
     return r;
   endfunction
@@ -1312,7 +1351,7 @@ module mkStretchCore(StretchCore);
   function Action holdStoreInLevel(HWordAddr pc, InstrLen len, DecodedInstr d, WordAddr w) =
     action
       la.load(LaLevel{valid: True, kind: LaStore, ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
-                      data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                      data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                       branch: False, target: 0, storeAddr: tagged Valid w,
                       storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
       st.captureStore(la.tail(), w);
@@ -1339,7 +1378,7 @@ module mkStretchCore(StretchCore);
   function Action loadIboxLevel(HWordAddr pc, InstrLen len, DecodedInstr d) =
     action
       la.load(LaLevel{valid: True, kind: iboxLevelKind(d), ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
-                      data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                      data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                       branch: False, target: 0, storeAddr: tagged Invalid,
                       storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
     endaction;
@@ -2491,6 +2530,10 @@ module mkStretchCore(StretchCore);
       // A crossing store's second store level waits for the LAAR, and
       // nothing is loaded behind it (xoverLoadFreeAt's note).
       noAction;
+    else if (storeFetchForwarding && fwdPending(nl))
+      // "Further LA loading in the I-box is delayed until the forwarding
+      // is completed" (storeFetchForwarding's note).
+      noAction;
     else if (storeWait(nl) || clk < xstoreFreeAt)
       // STORE WAIT (R23-9732 Figs 3.1.13, 3.1.20, 3.1.24; StretchIBox's
       // storeWait): a pending level stores into an index register, the
@@ -2659,6 +2702,12 @@ module mkStretchCore(StretchCore);
               if (!wfound && hz) begin wf = tagged Valid pos; wfound = True; end
             end
           end
+          // Forwarded rather than fetched (storeFetchForwarding's note).
+          Bool fwd = False;
+          if (wf matches tagged Valid .wp &&& da matches tagged Valid .a)
+            fwd = storeFetchForwarding && a >= 32 && !isValid(da2)
+                  && !nl[wp].ibox && nl[wp].storeAddr == tagged Valid a
+                  && !isValid(nl[wp].storeAddr2);
           // THE LEVEL'S KIND (fidelity_plan.md A5 part 2, 2026-11-27): an
           // instruction Table A-2 gives ONE level (StretchLaParts: FP op +
           // opnd, op + count, the FP store class) is loaded as that level,
@@ -2670,7 +2719,7 @@ module mkStretchCore(StretchCore);
           LaKind lkind = Whole;
           if (lparts matches tagged Valid .lp &&& lp.n == 1) lkind = lp.kinds[0];
           la.load(LaLevel{valid: True, kind: lkind, ibox: False, di: di, pc: pc, len: len, da: da,
-                          data: tagged Invalid, fetchIssued: False, da2: da2, data2: tagged Invalid, fetch2Issued: False, waitFor: wf,
+                          data: tagged Invalid, fetchIssued: False, da2: da2, data2: tagged Invalid, fetch2Issued: False, waitFor: wf, fwd: fwd,
                           branch: False, target: 0, storeAddr: prep.storeAddr,
                           storeAddr2: prep.storeAddr2, carry: carry});
           rlev.setMark(la.tail(), LevelMark{pos: rlev.pos, adv: advSeq, sto: storeSeq, oth: otherSeq});
@@ -2698,7 +2747,7 @@ module mkStretchCore(StretchCore);
       // the fall-through path. One guess at a time.
       if (!guessPending && la.count() < 4 && !progressivePending) begin
         la.load(LaLevel{valid: True, kind: Whole, ibox: False, di: di, pc: pc, len: len, da: tagged Invalid,
-                        data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                        data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                         branch: True, target: effAddr19(st, bi.addr, {3'b0, bi.idx}),
                         storeAddr: tagged Invalid, storeAddr2: tagged Invalid,
                         carry: LaCarry{addr: 0, lbo: 0}});

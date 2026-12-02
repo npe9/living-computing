@@ -1,0 +1,48 @@
+! store_fetch_forwarding.strap -- store-close-to-fetch case (3): a fetch
+! of the word a level ahead of it is storing is FORWARDED from that store,
+! not fetched from memory (docs/fidelity_plan.md A6, 2026-12-02).
+!
+! THE PAGES, each read in its page image.  Perf. Char. Vol. 1 printed
+! p.3-22 (PDF 40): "ST (n), 1007. / * (n), 1007. ... The I-box comparison
+! with the LAAR shows that the operand will be in the LA prior to its
+! arrival at the memory.  A forwarding mechanism is activated to make the
+! store operand available to the fetch level.  Further LA loading in the
+! I-box is delayed until the forwarding is completed."  Buchholz §15.4
+! (printed pp.240-241, PDF 265-266): "the data fetch is canceled and the
+! operand field is forwarded from the tagged level.  This forwarding
+! process saves memory references".  Vol. 2 PDF 115 (printed 108) item 5:
+! "'Store-close-to-fetch' forwarding is present for consecutive 'to
+! memory' VFL instructions with no word boundary crossover."
+!
+! THE PROGRAM, three parts.
+!   1. Case (3) as printed: ST(N), X then *(N), X.  3.0 * 3.0 -> R = 9.0.
+!   2. Two consecutive M+(BU,16,8), Y (item 5, no crossover): the second
+!      fetches the word the first stores.  Y bits 0-15: 0 + 5 + 5 = 10.
+!   3. The same pair crossing a word boundary, Z+.56 (bits 56-63 of Z and
+!      0-7 of Z1): item 5 says NOT forwarded.  Z1 bits 0-7 = 10, Z = 0.
+!
+! CHECKS, hand-derived: R = 9.0, X = 3.0, Y = (000A000000000000)16,
+! Z = 0, Z1 = (0A00000000000000)16.  MEMREADS: forwarding saves one read
+! in part 1 and one in part 2, none in part 3 -- the discriminating pin.
+! CYCLES is a model pin.  The observed injections are at this deck's run
+! line in tests/run_tests.sh.
+        SLC, 1000.0
+START   L(N), THREE
+        ST(N), X
+        *(N), X
+        ST(N), R
+        L(BU,16,8), FIVE
+        M+(BU,16,8), Y
+        M+(BU,16,8), Y
+        M+(BU,16,8), Z+.56
+        M+(BU,16,8), Z+.56
+DONE    BEW, $
+        SLC, 1100.0
+THREE   DD(N), 3.
+X       DD(BU,64), 0
+R       DD(BU,64), 0
+FIVE    DD(BU,64), (16)0005000000000000
+Y       DD(BU,64), 0
+Z       DD(BU,64), 0
+Z1      DD(BU,64), 0
+        END, START

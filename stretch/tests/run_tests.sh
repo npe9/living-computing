@@ -11254,6 +11254,16 @@ run "CROSSING STORE: NOTHING LOADS BEHIND IT, LATER STORES WAIT FOR ITS SECOND W
 run "CROSSING FETCH: THE SECOND WORD WAITS FOR AN OLDER STORE TO IT (A6 step 2)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/vfl_cross_fetch_second_word.strap" StretchVflCrossFetch2Tb \
     "PC=2010" "W0:1101=0x3C" "W1:1102=0xA500000000000000" "RES:1103=15525" "CYCLES=153+-0"
 
+# STORE-CLOSE-TO-FETCH FORWARDING, CASE (3) (fidelity_plan.md A6,
+# 2026-12-02; Perf. Char. Vol. 1 printed p.3-22, PDF 40; Buchholz §15.4,
+# PDF 265-266; Vol. 2 PDF 115 item 5).  ST(N),X then *(N),X; two
+# consecutive M+(BU,16,8),Y; the same pair crossing at Z+.56 (not
+# forwarded, item 5).  Values hand-derived in the deck header.  MEMREADS
+# is the discriminating pin: StretchCore's storeFetchForwarding switch.
+run "STORE-CLOSE-TO-FETCH: CASE (3) FORWARDED, NOT FETCHED (A6)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/store_fetch_forwarding.strap" StretchStoreFwdTb \
+    "PC=2014" "X:1101=0x4c000000000000" "R:1102=0x89000000000000" "Y:1104=0x000A000000000000" \
+    "Z:1105=0" "Z1:1106=0x0A00000000000000" "CYCLES=220+-0" "MEMREADS=18"
+
 # fpStoreClass with NO STORAGE INSTANTIATED -- step 2's first family.
 # Absolute path for the same reason the divbox line uses one: this block
 # sits after `cd "$BSV_DIR"`, so a bare ./run_fpcommit_test.sh is looked
