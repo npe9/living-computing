@@ -2534,6 +2534,16 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       - int_recovery_levels -2 (reshape); index stores -1 (reshape);
       - decimal unsigned store +1; L/+/ST loop +1;
       - EX +2, EX address alarm +2.
+  - Atlas on the landed tree (d26e072a; `atlas_oracle.py --rebuild`, its
+    own build-atlas / simbuild-atlas directories): PDF 102-112 one page
+    at a time, and `--instr /` (544 cells). Every TSV is byte-identical to
+    step 3's switched-on run (scratchpad a9s3x `after_*.tsv`). So step 3's
+    atlas numbers above hold on the final tree.
+  - Full suite on d26e072a (`suite_bg.sh`, 1225 sections, smoke test
+    included): GREEN, "All regression tests passed.", the only FAIL lines
+    the two expected UNREPRODUCED p359 literals. Every HALTREPORT_ALL line
+    equals the instrumented run's, except int_recovery_index_stores (the
+    reshape came after that run).
   - "Sometimes more": Table A-2 (`spec_lookahead.md` 1.7) gives the
     multi-level I-box instructions:
     - B / BR / BE / NOP: NOOP + test; BD: test + NOOP; BEW: NOOP + two
