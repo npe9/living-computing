@@ -588,6 +588,15 @@ STRINGS_IO_DOIT = [
     ('create', 143, 'mendel##main_reduce'),
     ('>', 143, 0, 'nothing'),
 ]
+# the ok step (2026-12-02, test_mendels_drive.OK): `ok.` typed at `ok?`;
+# PIMOS sent `tableau_exit` to the main ESP device (tableau.kl1, after
+# call_esp_reduce2/2), closed main_reduce's device, and main_reduce
+# answered `ok` (main_reduce.es io/4, OBSERVED live); no file I/O
+STRINGS_IO_OK = [
+    ('>', 50, 0, 'tableau_exit'),
+    ('close', 143),
+    ('<', 143, 1, 'ok'),
+]
 # its files (OBSERVED live): mendel.pac read as before, TEMP>main_to_tab.tsl
 # (90 bytes) and TEMP>fmnet.tsl (312 bytes) read whole, TEMP>tableau.std
 # written (626 bytes, the tableau's edges, main_reduce.es read_file/3)
@@ -616,7 +625,10 @@ STOP_TITLE = 'would suspend: no process is ready: <simpos##process> has ended'
 # Since the create step (2026-11-28) it waits in bind_window/2's read of
 # the `create` menu instead, the same stop text
 STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
-# the tape: 249 exchanges since the doit step (2026-12-02; 196 since the
+# the tape: 251 exchanges since the ok step (2026-12-02): re-recorded with
+# the OK drive, the first 249 identical to the doit step's tape; PIMOS
+# sends `tableau_exit` (STRINGS_IO_OK), its instructions to the stop
+# 10,306,138 (21,183 more).  Before it: 249 exchanges since the doit step (2026-12-02; 196 since the
 # tsl step, 194 since the compile step, 2026-12-01); the scripted run (the
 # title, the two picks) is the first SCRIPTED, the rest the drive the tape
 # keeps (`actions`).  Re-recorded with the DOIT drive: the first 196
@@ -624,19 +636,22 @@ STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
 # STRINGS_IO_DOIT, FILES_IO_DOIT) and waits for the ESP device main_reduce;
 # its instructions to the stop 10,284,955 (9,378,557 before: 906,398 more)
 # (tools/mendels_retape.py)
-EXCHANGES = 249
-ACTIONS = 28
-INSTRUCTIONS = 10284955
+EXCHANGES = 251
+ACTIONS = 29
+INSTRUCTIONS = 10306138
 SCRIPTED = 106
-# the tape's end frame: the drive's last stop, the MENDEL Program
-# Adjustment window asking `ok?` (test_mendels_drive.DOIT_FRAME)
-TAPE_FRAME = ('a1faba98e756f0087e3cc6f9edd0378b549b90e352bf92a3f3c1581f12b91e83', 153688)
-TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_doit.png')
-# the manual step the tape's drive reaches (test_mendels_drive.TSL)
-TAPE_STEP = ('manual.j:264', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [5] doit★によりTSL式をタブロー法で実行,'
-             ' after [4] (:263) `domain([2])` typed at `tsl>` (OURS, tsl_input.esp:497) and the keyboard'
-             ' loop ended by a RETURN alone (tsl_input.esp:483); the tableau run on PIMOS, then reduce.esp'
-             ' asks `ok?` in the MENDEL Program Adjustment window, not answered')
+# the tape's end frame: the drive's last stop, `WAR: TSL graph data not
+# exist` in the system window and the tsl phase again
+# (test_mendels_drive.OK_FRAME)
+TAPE_FRAME = ('142b537ca904224d89c36222b97223927c94369324dad1cc9657e8b1c0db6cd9', 156803)
+TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
+# the manual step the tape's drive reaches (test_mendels_drive.OK)
+TAPE_STEP = ('manual.j:265', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [6] タブロー法実行が終了するとメニューが'
+             '現れるので，exitを★して，TSLフェーズをexit: no menu appears.  After [5] (:264) doit (the'
+             ' tableau on PIMOS) and `ok.` typed at reduce.esp\'s `ok?` (OURS, the owner\'s decision),'
+             ' main_reduce writes an automaton with no edge (every tableau edge an invisible method), PIMOS'
+             ' sends tableau_exit, and tsl_interf.esp show_menu/3 writes `WAR: TSL graph data not exist`'
+             ' (system_io.esp:288) and goes back to the tsl phase: tsl_input waits for a pick')
 # the exchange the RETURN was typed at (mendels.TITLE_LINES): the one
 # whose answer is the FEP store step's last, empty (exchange 103)
 TITLE_AT = 103
@@ -729,7 +744,7 @@ class Run(unittest.TestCase):
         tape = load_tape()
         scripted = dict(tape, exchanges=tape['exchanges'][:SCRIPTED])
         self.assertEqual(mendels.strings_io(scripted), STRINGS_IO)
-        self.assertEqual(mendels.strings_io(tape), STRINGS_IO + STRINGS_IO_COMPILE + STRINGS_IO_DOIT)
+        self.assertEqual(mendels.strings_io(tape), STRINGS_IO + STRINGS_IO_COMPILE + STRINGS_IO_DOIT + STRINGS_IO_OK)
         self.assertEqual(tape['result']['stop'], STOP)
         self.assertEqual(len(tape['exchanges']), EXCHANGES)
         self.assertEqual(len(tape['actions']), ACTIONS)

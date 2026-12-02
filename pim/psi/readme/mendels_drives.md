@@ -1569,3 +1569,106 @@ tools/injections/mendels_doit.json`):
 | tape_save_not_doit (the tape's drive clicks save) | test_doit |
 
 (7 of 7 caught, each as documented; the tree byte-identical after.)
+
+**The ok step (2026-12-02).**  The owner's decision (2026-12-02): type
+`ok.` at reduce.esp's `ok?` (OURS input; reduce.esp :go/5 discards the
+term, `:input(#reduce!msg_class,_)`), then go on to [6]'s menu and its
+exit.
+
+(1) The drive (test_mendels_drive.OK, 29 actions: DOIT, then `ok.` and
+RETURN).  as_standard_io_window gett/2 reads `ok.` (the line ends in
+`.`), reduce.esp :go/5 kills the Program Adjustment window, and
+main_reduce.es io/4 writes TEMP>tab_to_main.std (write_file/3) and
+answers PIMOS `ok`.  The file (OBSERVED, OK_WRITTEN):
+`omega_automaton.`, `methods([]).`, `start_node(1).`,
+`omega_nodes([]).`, and no edge.  The tableau's edges (tableau.std, the
+doit step's) are five: the dummy e(0,1,..) read_file/3 drops, and four
+labelled `invisible`, which trans_edge_form2/3 makes `m(..)`, an
+invisible method; reduce.esp takes `m(..)` edges as epsilon moves
+(setof_eps_act/3, :185) and builds the DFA from `g(..)` transitions only
+(:156, :227), so the reduced automaton has a start node and no
+transition (HELD-SOURCE reading).  Why the tableau marks all four
+invisible is not in the held .kl1 files: tableau.kl1 reads
+atomic_propositions([2]) and formulas([]), and no held .kl1 holds the
+word `invisible` (the compiled tableau in mendel.exe does); INFERENCE:
+`domain([2])` names neither method t1 nor t2.
+
+(2) PIMOS (live): it closes main_reduce's device and sends `tableau_exit`
+to the main ESP device (test_mendels STRINGS_IO_OK); the tsl phase runs
+tsl_input go/3 with tableau_exit (tsl_input.esp:137-140): tsl_interf.esp
+tableau_graph/2 saves the graph (TEMP>$current.med, `[],[],[],[].`,
+OBSERVED), reads tab_to_main.std, and data_chk/2 gives [] (list_chk2/1
+refuses a lone start_node).  show_menu/3's first clause (:113-118)
+writes `WAR: TSL graph data not exist` (system_io.esp:288) in the system
+window, sets the next phase to tsl and opens no menu; tsl_input waits for
+a pick in the TSL windows (OK_STOP `waits: mendel##mendel_window <
+mendel##tsl_input`; docs/simpos/screens/mendels_ok.png, OK_FRAME, the
+live end frame the same).
+
+(3) The stop.  manual.j:265 [6] "タブロー法実行が終了するとメニューが現れる
+ので，exitを★して，TSLフェーズをexit": the menu it names (tsl_interf's
+show_graph: ` graph `, `  mdl  `, ` exit  `) does not appear for this
+input, so its exit cannot be picked, and [7] (:266, "TSL式から状態遷移図が
+作成されるとメニューが現れるので適当に★") is not reached.  The drive
+stops; no exit is improvised (the TSL title's exit or the Top Menu
+would be a step the manual does not name here).  Open for the owner: a
+TSL input whose automaton has edges (the held code's only examples are
+tsl_input.esp's comments, `domain([1])`, `domain([2])`, `[**a]`, `@@a`,
+:159 :181 :363 :497; the archive holds no .tsl file), or leaving the
+tsl phase another way.
+
+(4) Nothing new was needed on the PSI side or in kl0/espc.  The tape,
+recorded live from PROMPT.pkl with OK, is 251 exchanges, the first 249
+byte-identical to the doit step's; PIMOS's instructions to the stop
+10,306,138 (10,284,955 before: 21,183 more).  test_mendels pins
+EXCHANGES 251, ACTIONS 29, INSTRUCTIONS, STRINGS_IO_OK (no new file
+I/O) and TAPE_FRAME; DOIT, TSL and SPECIAL still replay to their stops
+and frames on the new tape (test_doit now checks the tape's actions
+start with DOIT); test_register_yes sees `tableau_exit` in after
+`tableau` out.
+
+Injections, OBSERVED 2026-12-02 (`tools/inject_run.py
+tools/injections/mendels_ok.json`):
+
+| injection | failed |
+|---|---|
+| ok_without_full_stop (the drive types `ok`, no `.`) | test_ok |
+| full_stop_jis_not_ending (gett/2's `.` test misses JIS 8485) | test_ok |
+| tape_without_ok (the tape's drive ends at doit) | test_ok, test_tape |
+| tableau_exit_renamed (PIMOS's `tableau_exit` on the tape renamed) | test_ok, test_register_yes, test_tape |
+
+(4 of 4 caught, each as documented; the tree byte-identical after.  An
+injection on gett/2's ASCII `.` (46) was not caught: the drive's keys are
+JIS (fep_bridge key_script, K.Str codes), so it was replaced by the JIS
+one.)
+
+The recommended-gaps injections re-run, OBSERVED 2026-12-02 on this
+step's tree (`tools/inject_run.py tools/injections/mendels_recommended.json`,
+the same tests as the 2026-11-30 table in "MENDELS's recommended gaps",
+which stays as it was then).  All 9 caught; 6 sets differ from that
+table, and the spec's `expect` lists are now these:
+
+| injection | failed |
+|---|---|
+| empty_strings_by_storage | test_doit, test_empty_strings_unify, test_mdl, test_ok |
+| empty_strings_any_type | test_empty_strings_unify |
+| minus_not_a_builtin | test_compile, test_doit, test_edit_expanded, test_expand, test_garnet, test_mdl, test_mendels_anchor, test_minus_cells, test_minus_values, test_negative_float_and_immediate, test_ok, test_package, test_reduce, test_register_yes, test_special_reduce, test_tsl |
+| minus_no_negation | test_minus_values |
+| minus_float_refused | test_compile, test_doit, test_edit_expanded, test_expand, test_minus_values, test_ok, test_reduce, test_register_yes, test_special_reduce, test_tsl |
+| never_bound_ne_refused | test_divide_cells, test_never_bound |
+| input_file_no_parsing_operator | test_compile, test_doit, test_mdl, test_ok, test_pool_syntax_error_fails, test_register_yes, test_special_reduce, test_tsl |
+| reader_no_negative | test_compile, test_doit, test_edit_expanded, test_expand, test_ok, test_putt_save, test_reader_end_of_input, test_reduce, test_register_yes, test_special_reduce, test_tsl |
+| buffer_putl_newline_after | test_bad_name, test_gett_fails, test_io_buffer_printed, test_or |
+
+The extra failures are the drives added since 2026-11-30, each built on
+the one before (EXPAND, then edit/reduce, register, compile, special,
+tsl, doit, ok): a fault that stops EXPAND stops every later drive.
+reader_no_negative was kept as it is, not narrowed: it removes the
+reader's negative integers, and EXPAND reads the held example1.save
+(data_io.esp restore_data/2), whose `,-1)` the reader then cannot read,
+so the later drives fail for the same fault the injection claims
+(test_putt_save reads the same three .save files directly);
+test_reader_end_of_input reads a negative too.  buffer_putl_newline_after
+no longer fails test_in (the IN drive's stop holds with the newline
+after); the cause was not traced, and test_bad_name, test_gett_fails,
+test_io_buffer_printed and test_or still catch it.
