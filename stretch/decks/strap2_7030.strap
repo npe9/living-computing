@@ -1219,6 +1219,11 @@ GCQ     DD(BU,64), 0
 GCNC    DD(BU,64), 0
 NAMEND  DD(BU,64), 0
 NAMEL   DD(BU,64), 0
+! FNAME: chart AC p.16 Box 40's "FNAME = 1", the card block has a name.
+! CHOSEN: GETCHA turns it on when the initial card's name field (columns
+! 2-9) holds a character that is not blank, as strap2's Getcha's "named";
+! MAIN turns it off at Box 48 (step 4c).
+FNAME   DD(BU,64), 0
 NAMET   DD(BU,64), 0
 NAMEB   DRZ(BU,64), 8
 GCCARD  DRZ(BU,64), 10
@@ -1453,13 +1458,21 @@ GC3     L(BU,8)(V+I), .8($7)
 ! blanks before a continuation card adds to it (p.79 does not say)
         L(BU,18), NAMET
         ST(BU,18), NAMEL
-        LV, $14, KSTMT
+        LI(BU,1), 0
+        ST(BU,1), FNAME
+        L(BU,18), NAMET
+        KI(BU,18), 0
+        BAE, GC2N
+        LI(BU,1), 1
+        ST(BU,1), FNAME
+GC2N    LV, $14, KSTMT
         B, GC10
 GC5     LI(BU,1), 1
         ST(BU,1), GCCOM
         LI(BU,18), 0
         ST(BU,18), NAMEL
         ST(BU,18), NAMET
+        ST(BU,1), FNAME
         LVI, $14, GCEND
         LI(BU,8), (8)14
         SIC, GCPLK
@@ -2995,6 +3008,8 @@ MAIN    LV, $6, IBUFFW
         ST(BU,64), MSECB
         ST(BU,64), MJDSN
         ST(BU,64), MWASA
+        ST(BU,64), MSFLL
+        ST(BU,64), MSBSL
 ! Boxes 3-4 (p.20): GETCHA's Fblend (FEND here), "initially on", says the
 ! previous instruction ended a card block: Fblena on, Fblend off
         L(BU,1), FEND
@@ -3029,13 +3044,30 @@ MA8     KI(BU,8), (8)33
         KI(BU,8), (8)14
         BAE, MA4
         KI(BU,8), (8)35
-        BAE, MA4
+        BAE, MA9H
         KI(BU,8), (8)53
         BAE, MA4
         LI(BU,24), 2
         B, MAST
 MA4     LI(BU,24), 4
         B, MAST
+! Boxes 9H-9G (chart AB p.15; p.21): a semicolon first.  With Fblend on
+! and Fblena off it is GETCHA's false one after a real one already ended the
+! card block: no unit is made, the block's symbol table entry goes in now
+! (Boxes 50-53, step 4c), and MAIN goes back to Box 2 (CHOSEN: Ibuffw back
+! where Box 2 found it, since this Box 2 made no unit).  The other cases
+! (the DRZ(N),1 unit, the comment unit; docs/strap2/pass1.md) are not
+! written: status 4.
+MA9H    L(BU,1), FEND
+        KI(BU,1), 1
+        BZAE, MA4
+        L(BU,1), FBLENA
+        KI(BU,1), 0
+        BZAE, MA4
+        SIC, MSALK
+        B, MSADD
+        SV, $6, IBUFFW
+        B, MAIN
 ! Box 12: collect the op characters into Bop
 MA12    LVI, $10, BOP
 MA12A   M+1(BU,24), MOPN
@@ -3342,6 +3374,8 @@ MJ7A    L(BU,6), MJVAL+.18
 ! does the last two.)
 MJ7S    LI(BU,1), 1
         ST(BU,1), 2.28($6)
+        L(BU,24), MJXL
+        ST(BU,24), MSFLL
 MJ8     SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)33
@@ -3368,6 +3402,8 @@ MJ8A    L(BU,4), MJVAL+.20
         B, MJ9
 MJ8S    LI(BU,1), 1
         ST(BU,1), 2.30($6)
+        L(BU,24), MJXL
+        ST(BU,24), MSBSL
 ! the dds's ) (else 35), then the unit's dds.  p.23: "In addition, the
 ! appropriate mode indicator in the unit format is turned on, a null field
 ! length or a null byte size causes the specified number to be substituted
@@ -3467,10 +3503,18 @@ MJP     SV, $3, MTMP
 !      2A-2C, 2E, 2A, 3A, 4A): MJVAL is its value, and the
 !      expression is erased, Ibuffw as it was
 !   2  one programmer symbol and nothing else (1000, 100, its length in 7
-!      bits, its characters, then 0000).  PROVISIONAL: VALUE cannot
-!      evaluate it only while MAIN enters no symbols (step 4c).  Until
-!      VALUE is written every symbol is taken as undefined.  Ibuffw spaces
-!      over it and Zifall goes off
+!      bits, its characters, then 0000).  Ibuffw spaces over it and Zifall
+!      goes off; MJXL is its length in bits (Box 49 carries it over).
+!      SETTLED in step 4c, standing in for VALUE's look-up: the symbol is
+!      SEARCHed in the symbol table (p.55 ff.: VALUE "looks up" a symbol).
+!      Not found, it cannot be evaluated in Pass 1 (p.33: "it was allowable
+!      for VALUE not to find the symbol in the symbol table since the
+!      symbol table was incomplete during Pass 1").  Found, VALUE "marks the
+!      symbol as having been referenced from an address field" (p.33):
+!      ZST24, the host's bit (symtab.py).  A label found cannot be evaluated
+!      either: its location is Pass 2's (p.33 Boxes 5A-6, the counters).
+!      Any other kind (a SYN, MQS's in step 4d) is status 10, VALUE's
+!      (step 5), never taken as not evaluable.
 ! Anything else is status 10.
 MJFLD   LV, $9, IBUFFW
         SV, $9, BCFLDX
@@ -3506,6 +3550,29 @@ MJF2    KI(BU,7), 68
         KI(BU,4), 0
         BZAE, MM10
         L(BU,24), BCFLDX
+        -(BU,24), IBUFFW
+        ST(BU,24), MJXL
+        L(BU,7), .7($9)
+        ST(BU,24), MSYN
+        L(BU,24), IBUFFW
+        +(BU,24), MJ14
+        ST(BU,24), MSMF
+        SIC, MSKLK
+        B, MSKEY
+        LV, $8, MSYALX
+        LVI, $15, $+1.0
+        B, SEARCH
+        , SYMCB
+        , MSYARG
+        , 0($8)
+        B, MJF3
+        LV, $8, SYMCB
+        L(BU,2), .41($8)
+        KI(BU,2), 0
+        BZAE, MM10
+        LI(BU,1), 1
+        ST(BU,1), .24($8)
+MJF3    L(BU,24), BCFLDX
         ST(BU,24), IBUFFW
         LI(BU,1), 0
         ST(BU,1), 3.25($6)
@@ -3674,6 +3741,62 @@ ME38    L(BU,1), FEOF
 ! that stopped earlier (status 2-12) leaves Ibuffw as it stood.
 ME39    L(BU,24), BCFLDX
         ST(BU,24), IBUFFW
+! ======== STEP 4c: MAIN, Boxes 40-53, the symbol entry (Chart AC p.16,
+! ======== AD p.17; text p.25; MULTI chart RE p.126, p.127; read in the ink
+! ======== 2026-12-02) ======================================================
+! Boxes 40-41 (p.25): "if this is the first unit of a card block and has a
+! name, the if-a-name indicator, Zifname is turned on and the name check
+! digit is stored in the unit."  Fig. 20 p.189: ZIFNME the second word's bit
+! 57, ZINAME the fourth word's bits 28-31.  CHOSEN (the host's): the check
+! digit counts the named card blocks, 1-9 then 0 (p.25 and p.173 name it but
+! do not say how it is made).  Box 40 tests FNAME only: Box 48 turns it off,
+! so a later unit of the block finds it off.
+        L(BU,1), FNAME
+        KI(BU,1), 1
+        BZAE, ME45
+        LI(BU,1), 1
+        ST(BU,1), 1.57($6)
+        M+1(BU,24), MCKDG
+        L(BU,24), MCKDG
+        KI(BU,24), 10
+        BZAE, ME41
+        LI(BU,24), 0
+        ST(BU,24), MCKDG
+ME41    L(BU,24), MCKDG
+        ST(BU,4), 3.28($6)
+! Boxes 42-44 (the symbolic statement in the unit, ZILSST, ZILCFD) need
+! GETCHA's statement buffer Bsyst (p.79), not written: NOT WRITTEN here.
+! Box 45 (chart AD p.17): the first instruction of a card block (Fblena).
+! CHOSEN: Fblena goes off once tested (the chart draws no box for it;
+! docs/strap2/pass1.md section 8 item 9).
+ME45    L(BU,1), FBLENA
+        KI(BU,1), 1
+        BZAE, ME50
+        LI(BU,1), 0
+        ST(BU,1), FBLENA
+! Box 46: a name (Fname)?  Box 47: no, Fnosym on.  Box 48: yes, Fnosym
+! off (INFERRED, pass1.md item 9: Box 46's "TURN (OFF)" turns Fname off).
+        L(BU,1), FNAME
+        KI(BU,1), 1
+        BAE, ME48
+        LI(BU,1), 1
+        ST(BU,1), FNOSYM
+        B, ME50
+ME48    LI(BU,1), 0
+        ST(BU,1), FNAME
+        ST(BU,1), FNOSYM
+! Box 49: form the symbol table entry in Msyte (p.127: "MAIN has already
+! set up in the Msyte intermediate buffer the function part of the vle
+! portion of the current symbol table entry")
+        SIC, MSYLK
+        B, MSYFRM
+! Box 50 MEE: the last instruction of a card block (Fblend: GETCHA's false
+! semicolon ended this statement at Box 38).  Boxes 51A-53 in MSADD.
+ME50    L(BU,1), FEND
+        KI(BU,1), 1
+        BZAE, MAX
+        SIC, MSALK
+        B, MSADD
         B, MAX
 ME31    LI(BU,24), 11
         B, MAST
@@ -3700,6 +3823,331 @@ MLIM2   V+I, $9, 1.0
         B, MLIM1
 MLIMX   LV, $9, MLIMLK
         B, 0($9)
+! MSYFRM, Box 49 (p.25): the entry's function in Msyte, from the first unit
+! of the block ($6).  The function's layout is the host's (symtab.py
+! FUNCTION, 349 bits; README gap 1: the guide tabulates no Zst bit), all
+! zero but what p.25 lists: "Some of the data to be moved to the symbol
+! table entry are: length of binary output, coded expressions for a P-mode
+! data description on a still "ambiguous" op, explicit data description
+! information of a DD or the coded expression for its symbolic data
+! description, and coded expression for a dimension of a DR."  So:
+!   ZKIND (41-42) 0, a label (a SYN or an MCP op's entry is its route's,
+!     step 4d); ZSTCNT (56-59) the check digit (Box 41; p.173);
+!   with a dds in the unit (ZIFDSF), ZDDS (43-55) its ZIDDS and ZST3 (3)
+!     on; its symbolic field length's and byte size's coded expressions
+!     (ZIFSFL, ZIFSBS; MSFLL, MSBSL bits, first in the coded area) follow
+!     the 349 bits in Msyte, so they go into the vle after the function,
+!     ZFLX (219) and ZBSX (244) locating them (p.13: the vle holds "the
+!     coded expression of the value of the symbol"; symtab.py "extend");
+!   without one, the length of binary output as a dds (BU, ZILBO, 8) and
+!     ZST3; CHOSEN (the host's, from strap_asm and C28-6129 p.18 ff.):
+!     MFDTAB's fixed dds for VF, CF, RF and XW, and none for CW and INDMK.
+! MSYOF, MSYOB: where ZFLX's and ZBSX's expressions start in the function
+! (0 for none), so Box 52 can point at them once the vle is placed.
+! NOT WRITTEN: the P-mode expression (P-mode is status 0 with its
+! characters kept, step 4b-ii; carried over as nothing here) and DR's
+! dimensions (a pseudo-op, 4d).
+MSYFRM  LVI, $9, MSYTE
+        LCI, $8, 40
+        L(BU,64), MZERO
+MSF1    ST(BU,64)(V+I), 1.0($9)
+        CB, $8, MSF1
+        LI(BU,24), 349
+        ST(BU,24), MSYFL
+        LI(BU,24), 0
+        ST(BU,24), MSYOF
+        ST(BU,24), MSYOB
+        L(BU,24), MCKDG
+        ST(BU,4), MSYTE+.56
+        L(BU,1), 2.31($6)
+        KI(BU,1), 1
+        BZAE, MSF4
+        L(BU,13), 3.50($6)
+        ST(BU,13), MSYTE+.43
+        LI(BU,1), 1
+        ST(BU,1), MSYTE+.3
+        L(BU,1), 2.28($6)
+        KI(BU,1), 1
+        BZAE, MSF2
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOF
+        SIC, MSXLK
+        B, MSXP
+        L(BU,24), MSFLL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFL
+        +(BU,24), MSFLL
+        ST(BU,24), MSYFL
+MSF2    L(BU,1), 2.30($6)
+        KI(BU,1), 1
+        BZAE, MSFX
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOB
+        SIC, MSXLK
+        B, MSXP
+        L(BU,24), MSMF
+        +(BU,24), MSFLL
+        ST(BU,24), MSMF
+        L(BU,24), MSBSL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFL
+        +(BU,24), MSBSL
+        ST(BU,24), MSYFL
+        B, MSFX
+! no dds in the unit: MFDTAB by Bop, else (BU, ZILBO, 8)
+MSF4    LVI, $9, MFDTAB
+MSF5    L(BU,64), 0.0($9)
+        KI(BU,64), 0
+        BAE, MSF6
+        L(BU,64), 0.0($9)
+        K(BU,64), BOP
+        BAE, MSF7
+        V+I, $9, 2.0
+        B, MSF5
+MSF7    L(BU,1), 1.0($9)
+        KI(BU,1), 1
+        BZAE, MSFX
+        L(BU,13), 1.51($9)
+        ST(BU,13), MSYTE+.43
+        B, MSF8
+MSF6    LI(BU,3), 5
+        ST(BU,3), MSYTE+.43
+        L(BU,7), 1.25($6)
+        ST(BU,6), MSYTE+.46
+        LI(BU,4), 8
+        ST(BU,4), MSYTE+.52
+MSF8    LI(BU,1), 1
+        ST(BU,1), MSYTE+.3
+MSFX    LV, $9, MSYLK
+        B, 0($9)
+! MSXP: MSMF := the unit's coded area ($6 + 8.0), MSMT := Msyte + MSYFL
+MSXP    SV, $6, MSMF
+        L(BU,24), MSMF
+        +(BU,24), MS512
+        ST(BU,24), MSMF
+        LVI, $9, MSYTE
+        SV, $9, MSMT
+        L(BU,24), MSMT
+        +(BU,24), MSYFL
+        ST(BU,24), MSMT
+        LV, $9, MSXLK
+        B, 0($9)
+!
+! MSADD, Boxes 51A-53 (p.25): "if this is the end of a named card block
+! (only at the end of a card block can MAIN be sure that the entire name has
+! been collected), MAIN makes an entry into the symbol table ... ADDORD
+! inserts the entire entry in the symbol table."  Box 51A: Fnosym off, the
+! entry is ready; on (51B), it stays on.  The argument: the name without its
+! blanks (p.205), its A8 characters filled with zero bits to 64 (CHOSEN,
+! symtab.py and docs/strap2_7030.md: a bare length would match a longer
+! name it begins); over eight characters, p.44's third form.  The function:
+! Msyte, MSYFL bits.  Box 52B: ADDORD's "already there" is MULTI (52C).
+! NOT WRITTEN: the tail a TAIL pseudo-op appends (MQTAIL, 4d; no TAIL is in
+! effect before it), Box 53 GNLOAD (the name file, step 6).  The halts (ERRC
+! 13, CHOSEN): the dictionary would pass SYMDLM, or the vle table has reached
+! the dictionary (the host refuses that too, symtab.py _check_room).
+MSADD   L(BU,1), FNOSYM
+        KI(BU,1), 0
+        BZAE, MSAX
+        LVI, $9, MSNAM
+        LCI, $8, 8
+        L(BU,64), MZERO
+MSA0    ST(BU,64)(V+I), 1.0($9)
+        CB, $8, MSA0
+        LI(BU,24), 0
+        ST(BU,24), MSYK
+        ST(BU,24), MSYN
+        ST(BU,24), MTMP2
+MSA1    L(BU,24), MSYK
+        K(BU,18), NAMEL
+        BZAL, MSA3
+        ST(BU,21), MTMP2
+        LV, $8, MTMP2
+        L(BU,8), NAMEB($8)
+        KI(BU,8), (8)20
+        BAE, MSA2
+        L(BU,24), MSYN
+        ST(BU,21), MTMP2
+        LV, $9, MTMP2
+        L(BU,8), NAMEB($8)
+        ST(BU,8), MSNAM($9)
+        M+1(BU,24), MSYN
+MSA2    M+1(BU,24), MSYK
+        B, MSA1
+MSA3    LVI, $9, MSNAM
+        SV, $9, MSMF
+        SIC, MSKLK
+        B, MSKEY
+        L(BU,24), SYMCB+2.32
+        +(BU,16), SYMCB+3.0
+        +(BU,16), SYMCB+3.0
+        K(BU,24), SYMDLM
+        BAH, MSAF
+        L(BU,24), MSYFL
+        ST(BU,24), MSYFLX
+        LV, $8, MSYALX
+        LV, $9, MSYFLX
+        LVI, $15, $+1.0
+        B, ADDORD
+        , SYMCB
+        , MSYARG
+        , 0($8)
+        , MSYTE
+        , 0($9)
+        B, MSMUL
+        B, MSAE
+! normal: FX locates the new function
+        L(BU,24), SYMCB
+        ST(BU,24), MSYFA
+! ZFLX and ZBSX point into the vle, at the function + MSYOF, MSYOB
+MSPTR   LV, $8, MSYFA
+        L(BU,24), MSYOF
+        KI(BU,24), 0
+        BAE, MSP1
+        +(BU,24), MSYFA
+        ST(BU,25), 3.27($8)
+MSP1    L(BU,24), MSYOB
+        KI(BU,24), 0
+        BAE, MSP2
+        +(BU,24), MSYFA
+        ST(BU,25), 3.52($8)
+MSP2    L(BU,24), AUVTAB
+        K(BU,24), SYMCB+2.0
+        BAH, MSAF
+MSAX    LV, $9, MSALK
+        B, 0($9)
+MSAF    LI(BU,24), 13
+        B, ERROR
+MSAE    LI(BU,24), 14
+        B, ERROR
+! MULTI, Box 52C (chart RE p.126, p.127), entered with FX locating the
+! function the dictionary holds.  Box 1: the new symbol is not on a SYN (a
+! SYN's MULTI is MQS's, step 4d), so Box 2: "MARK AS MULTIPLY DEFINED WITH
+! CONTRADICTION", ZST23 (symtab.py's bit; CHOSEN, the host's: both the old
+! function and the new one; p.127: "MULTI also marks a multiply-defined
+! symbol ... in its vle entry").  Box 3: a vle at Auvtab, its head as
+! TABMAN's (Fig. 22: length, the table's ID, n).  Box 4: the dictionary
+! will not use it (p.127: "MULTI will not change the dictionary portion"),
+! so Boxes 5-6, the name's extra characters, are skipped: n = 0.  Box 7:
+! Msyte moved in (CHOSEN: MAIN's mover, MSMOV, for MOVE).  Boxes 8, 11:
+! Auvtab past it, the count of symbols the same.  An old entry of kind 2
+! (undefined) halts 14: only Pass 2a makes one (p.33), and MULTI's chart
+! has no box for it.  ADDORD's error exit (an unordered table) halts 14.
+MSMUL   LV, $8, SYMCB
+        L(BU,2), .41($8)
+        KI(BU,2), 2
+        BAE, MSAE
+        LI(BU,1), 1
+        ST(BU,1), .23($8)
+        ST(BU,1), MSYTE+.23
+        LV, $9, AUVTAB
+        LI(BU,32), 0
+        ST(BU,32), 0($9)
+        L(BU,24), MSYFL
+        +(BU,24), TBV32
+        ST(BU,13), .1($9)
+        L(BU,6), SYMCB+2.25
+        ST(BU,6), .14($9)
+        L(BU,24), AUVTAB
+        +(BU,24), TBV32
+        ST(BU,24), MSYFA
+        ST(BU,24), MSMT
+        LVI, $9, MSYTE
+        SV, $9, MSMF
+        L(BU,24), MSYFL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFA
+        +(BU,24), MSYFL
+        ST(BU,24), AUVTAB
+        B, MSPTR
+!
+! MSKEY: the argument for SEARCH and ADDORD.  MSYN A8 characters from MSMF
+! to MSYARG (16 words: CPLTSY's 128, p.74), zero filled; MSYALX's value
+! field the argument's length in bits, at least 64.
+MSKEY   LVI, $9, MSYARG
+        LCI, $8, 16
+        L(BU,64), MZERO
+MSK1    ST(BU,64)(V+I), 1.0($9)
+        CB, $8, MSK1
+        LVI, $9, MSYARG
+        SV, $9, MSMT
+        LI(BU,24), 0
+        ST(BU,24), MTMP2
+        L(BU,24), MSYN
+        ST(BU,21), MTMP2
+        L(BU,24), MTMP2
+        ST(BU,24), MSMN
+        KI(BU,24), 64
+        BZAL, MSK2
+        LI(BU,24), 64
+MSK2    ST(BU,24), MSYALX
+        SIC, MSMLK
+        B, MSMOV
+        LV, $8, MSKLK
+        B, 0($8)
+!
+! MSMOV: MSMN bits from MSMF to MSMT, forward, at most 64 a step (the
+! places never overlap).  Uses $8 and $9.
+MSMOV   L(BU,24), MSMN
+        KI(BU,24), 0
+        BAE, MSMVX
+        KI(BU,24), 64
+        BZAH, MSMV2
+        LI(BU,24), 64
+MSMV2   ST(BU,24), MSMC
+        ST(BU,6), MSML+.35
+        ST(BU,6), MSMS+.35
+        LV, $8, MSMF
+        LV, $9, MSMT
+MSML    L(BU,64), 0($8)
+MSMS    ST(BU,64), 0($9)
+        L(BU,24), MSMF
+        +(BU,24), MSMC
+        ST(BU,24), MSMF
+        L(BU,24), MSMT
+        +(BU,24), MSMC
+        ST(BU,24), MSMT
+        L(BU,24), MSMN
+        -(BU,24), MSMC
+        ST(BU,24), MSMN
+        B, MSMOV
+MSMVX   LV, $8, MSMLK
+        B, 0($8)
+!
+! STINIT (CHOSEN; Pass 1's initialization is not written): the symbol table
+! "stays in core for the whole assembly" (p.12).  Whoever gives STRAP II its
+! symbol table area sets ISYMBA (the dictionary's first bit, a full word),
+! ISYMLM (the first bit past the dictionary's area) and IVLEA (the vle
+! table's first bit, below ISYMBA), as IBUFLM for the units.  STINIT makes
+! SYMCB the empty ordered table there (LW = FW - EL, as tabman.py
+! define()), the vle table empty, and the check digit 0.  Until it runs,
+! SYMCB is an empty table at bit 96 that SEARCH finds nothing in and that
+! ADDORD halts 13 on (SYMDLM 0).
+STINIT  L(BU,24), ISYMBA
+        ST(BU,24), SYMCB+2.0
+        -(BU,16), SYMCB+3.0
+        ST(BU,24), SYMCB+2.32
+        LI(BU,16), 0
+        ST(BU,16), SYMCB+3.48
+        LI(BU,1), 0
+        ST(BU,1), SYMCB+2.57
+        L(BU,24), ISYMLM
+        ST(BU,24), SYMDLM
+        L(BU,24), IVLEA
+        ST(BU,24), AUVTAB
+        ST(BU,24), AUVTAB+.32
+        LI(BU,24), 0
+        ST(BU,24), MCKDG
+        LI(BU,1), 1
+        ST(BU,1), FNOSYM
+        LV, $9, STLK
+        B, 0($9)
 ! Boxes 19-22 stand-in: not found
 MA19    LI(BU,24), 5
 MAST    ST(BU,24), MSTAT
@@ -3711,10 +4159,26 @@ MA38    L(BU,1), FEOF
         SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)35
-        BAE, MAX
+        BAE, MAW
         SIC, GETCHZ
         B, GETCHA
         B, MA38
+! A statement that stopped before Box 40 (statuses 2-12) still passes
+! Boxes 45 and 50 (step 4c).  CHOSEN until its route is written (4b-iv,
+! 4d): as the first unit of a block it forms no entry (Box 47, Fnosym on,
+! and Fname off), so a named pseudo-op makes no symbol yet (p.25: "the set
+! up symbol table entry for a SYN or a MCP op has already been made in their
+! respective pseudo-op subroutines"); as the last, Box 50 enters what an
+! earlier unit of the block formed.
+MAW     L(BU,1), FBLENA
+        KI(BU,1), 1
+        BZAE, ME50
+        LI(BU,1), 0
+        ST(BU,1), FBLENA
+        ST(BU,1), FNAME
+        LI(BU,1), 1
+        ST(BU,1), FNOSYM
+        B, ME50
 MAX     LV, $9, MAINLK
         B, 0($9)
 !
@@ -3783,6 +4247,65 @@ MFIELD  DD(BU,64), 0
 MFLIM   DD(BU,64), 0
 MLIMLK  DD(BU,64), 0
 FIOD    DD(BU,64), 0
+! Boxes 40-53's cells (step 4c).  MCKDG the check digit; FNOSYM p.17's
+! Fnosym (on: no entry is ready); MSYTE p.127's Msyte, the function (349
+! bits) and the coded expressions it carries (CHOSEN 40 words: two
+! single-symbol expressions of at most 18 + 8 x 128 bits each);
+! MSYFL its length; MSNAM the name without its blanks; MSYARG the argument.
+! SYMCB is the symbol table's control block (Fig. 8 p.44; p.12: the table
+! stays in core): ID S (A6 22, symtab.py), EL 96, AL 64 ("First Eight
+! Characters of the Name", Fig. 21 p.190), ADDL 25 ("Signed Address of its
+! vle"), FW 96 and LW 0 until STINIT.  MFDTAB: a name word (Bop's form),
+! then bit 0 on and a dds in bits 51-63, or 0 for no dds.
+MCKDG   DD(BU,64), 0
+FNOSYM  DD(BU,64), (16)8000000000000000
+MSFLL   DD(BU,64), 0
+MSBSL   DD(BU,64), 0
+MJXL    DD(BU,64), 0
+MJ14    DD(BU,64), (16)00000E0000000000
+MS512   DD(BU,64), (16)0002000000000000
+MSYFL   DD(BU,64), 0
+MSYFLX  XW, 0, 0, 0
+MSYALX  XW, 0, 0, 0
+MSYOF   DD(BU,64), 0
+MSYOB   DD(BU,64), 0
+MSYFA   DD(BU,64), 0
+MSYK    DD(BU,64), 0
+MSYN    DD(BU,64), 0
+MSMF    DD(BU,64), 0
+MSMT    DD(BU,64), 0
+MSMN    DD(BU,64), 0
+MSMC    DD(BU,64), 0
+MSYLK   DD(BU,64), 0
+MSALK   DD(BU,64), 0
+MSXLK   DD(BU,64), 0
+MSKLK   DD(BU,64), 0
+MSMLK   DD(BU,64), 0
+STLK    DD(BU,64), 0
+ISYMBA  DD(BU,64), 0
+ISYMLM  DD(BU,64), 0
+IVLEA   DD(BU,64), 0
+SYMDLM  DD(BU,64), 0
+SYMCB   DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), (16)0000602400000000
+        DD(BU,64), (16)0060004000190000
+MFDTAB  DD(BU,64), (16)1716101010101010   ! XW
+        DD(BU,64), (16)8000000000001408
+        DD(BU,64), (16)1536101010101010   ! VF
+        DD(BU,64), (16)8000000000001D91
+        DD(BU,64), (16)3336101010101010   ! CF
+        DD(BU,64), (16)8000000000001528
+        DD(BU,64), (16)2936101010101010   ! RF
+        DD(BU,64), (16)8000000000001528
+        DD(BU,64), (16)3316101010101010   ! CW
+        DD(BU,64), 0
+        DD(BU,64), (16)3925342422101010   ! INDMK
+        DD(BU,64), 0
+        DD(BU,64), 0
+MSNAM   DRZ(BU,64), 8
+MSYARG  DRZ(BU,64), 16
+MSYTE   DRZ(BU,64), 40
 ! >>> OPTAB: generated, do not edit (strap/strap2/optab7030.py) <<<
 ! The 7030 STRAP II's operation tables (C22-6729 Figs. 23, 24 p.192;
 ! p.22's op index; Fig. 11 p.67's control blocks), GENERATED by
