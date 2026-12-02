@@ -1,0 +1,14 @@
+# deck	pdf_page	printed_page	first_card	last_card	non_card_ink_lines	what the non-card lines are
+ad0663887_bichi	53	47	1	59	1,61	line 1 the foot of the heading "VII. PROGRAM LISTING"; line 61 the page number 47
+ad0663887_bichi	54	48	60	118	1,61	line 1 specks at the top edge; line 61 the page number 48
+ad0663887_bichi	55	49	119	177	1,2,62	lines 1-2 specks at the top edge; line 62 the page number 49
+ad0663887_bichi	56	50	178	236	60,61	line 60 the page number 50; line 61 specks below it
+ad0663887_bichi	57	51	237	295	60,61	line 60 the page number 51; line 61 the stamp "BEST AVAILABLE COPY"
+ad0663887_bichi	58	52	296	354	1,2,62,63,64,65,66,67,68,69,70,71,72,73	lines 1-2 the top scan edge; line 62 the page number 52; lines 63-73 margin marks outside the card grid
+ad0663887_bichi	59	53	355	413	60,61,62,63,64,65	line 60 the page number 53; lines 61-65 margin marks below the listing
+ad0663887_bichi	60	54	414	472	60,61,62,63,64,65,66	line 60 the page number 54; lines 61-66 the dotted right-margin streak below the listing
+ad0663887_bichi	61	55	473	531	60,61,62,63,64,65,66	line 60 the page number 55; lines 61-66 margin marks below the listing
+ad0663887_bichi	62	56	532	590	60,61,62,63,64,65,66,67,68	line 62 the page number 56; lines 60-68 the right-margin streak and specks below the listing
+ad0663887_bichi	63	57	591	649	60,61,62,63,64,65	line 60 the page number 57; lines 61-65 margin marks below the listing
+ad0663887_bichi	64	58	650	708	60	line 60 the page number 58
+ad0663887_bichi	65	59	709	732	25,26	line 25 the page number 59; line 26 a speck; x1=2400 keeps the black scan-edge bar out of the strip

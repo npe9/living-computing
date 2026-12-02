@@ -57,9 +57,17 @@ def runs(v):
     return out
 
 
-def lines(ink, x0, x1, y0, y1):
-    """Text lines: row bands with ink, 10..60 px tall; close gaps < 4."""
-    prof = ink[y0:y1, x0:x1].sum(axis=1) > 1
+def lines(ink, x0, x1, y0, y1, split=False):
+    """Text lines: row bands with ink, 10..60 px tall; close gaps < 4.
+    With split (a listing whose lines touch): columns inked in more than
+    90% of the rows (scan-edge bars) are left out of the row profile, and
+    a band taller than 60 px is cut into lines at its emptiest rows, the
+    number of lines set by the page's median line pitch."""
+    sub = ink[y0:y1, x0:x1]
+    if split:
+        sub = sub[:, sub.mean(axis=0) <= 0.9]
+    cnt = sub.sum(axis=1)
+    prof = cnt > 1
     rs = runs(prof)
     merged = []
     for a, b in rs:
@@ -67,7 +75,25 @@ def lines(ink, x0, x1, y0, y1):
             merged[-1] = (merged[-1][0], b)
         else:
             merged.append((a, b))
-    return [(a + y0, b + y0) for a, b in merged if 10 <= b - a <= 60]
+    if not split:
+        return [(a + y0, b + y0) for a, b in merged if 10 <= b - a <= 60]
+    out = []
+    st = [a for a, b in merged if b - a <= 60]
+    gaps = [v - u for u, v in zip(st, st[1:]) if v - u <= 70]
+    lp = float(np.median(gaps)) if gaps else 43.0   # line pitch
+    for a, b in merged:
+        if b - a > 60:
+            k = max(2, int(round((b - a + (lp - 32)) / lp)))
+            cuts = [a]
+            for j in range(1, k):
+                c = a + (b - a) * j // k
+                lo, hi = c - 10, c + 10
+                cuts.append(lo + int(np.argmin(cnt[lo:hi])))
+            cuts.append(b)
+            out.extend(zip(cuts, cuts[1:]))
+        else:
+            out.append((a, b))
+    return [(a + y0, b + y0) for a, b in out if 10 <= b - a <= 60]
 
 
 def fit(ink, lns, x0, x1, lo, hi):
@@ -94,13 +120,13 @@ def fit(ink, lns, x0, x1, lo, hi):
 
 
 def measure(pdf, page, col1, rot=0.0, dark=DARK, x0=150, x1=None,
-            y0=150, y1=None, pitch=(25.0, 31.0)):
+            y0=150, y1=None, pitch=(25.0, 31.0), split=False):
     """(header, rows) for one page; rows are (line, y_top, y_bot, first,
     last, mask)."""
     ink = render(pdf, page, rot, dark)
     H, W = ink.shape
     x1 = x1 or W - 100; y1 = y1 or H - 150
-    lns = lines(ink, x0, x1, y0, y1)
+    lns = lines(ink, x0, x1, y0, y1, split)
     g = fit(ink, lns, x0, x1, *pitch)
     p, sk = g['cpitch'], g['skew']
     ymid = (lns[0][0] + lns[-1][1]) / 2.0
@@ -146,6 +172,8 @@ def run_params(params, only=None):
         if len(f) > 7:
             ex = dict(pitch=(float(f[7]), float(f[8])), x0=int(f[9]),
                       x1=None if f[10] == '-' else int(f[10]))
+        if len(f) > 11:   # optional 12th column: 'split' for touching lines
+            ex['split'] = f[11] == 'split'
         by.setdefault(deck, []).append((pdf, int(page), float(col1), int(y0),
                                         int(dark), float(rot), ex))
     for deck, pages in by.items():

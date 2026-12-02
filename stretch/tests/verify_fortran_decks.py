@@ -108,6 +108,9 @@ the file's sha256 compared with the original; clean run after each):
                                            CHISQUARE 30.644881 (1 FAIL)
   [o3] test 1 DOF 12 -> 13                 OUTPUT 15 groups - IDFF vs printed 13
                                            (1 FAIL)
+  [s1] ad0663887_bichi card 100: sequence COLS sequence 'BC000990' not after
+       BC001000 -> BC000990                ('BC', 990) (1 FAIL; the ink mask is
+                                           the same, only this check sees it)
 """
 import os, re, sys
 

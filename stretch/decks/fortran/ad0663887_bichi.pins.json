@@ -1,0 +1,47 @@
+{
+  "sequence": true,
+  "list_opt_extra": [],
+  "functions_extra": [],
+  "subroutines_extra": [
+    "SETIT",
+    "CRTID",
+    "SEND",
+    "MOVE",
+    "GRF",
+    "INTVL"
+  ],
+  "undef_ok": [],
+  "unref": {
+    "MAIN": [
+      120,
+      200,
+      2000,
+      2975,
+      3875
+    ]
+  },
+  "singletons": {
+    "MAIN": [
+      "ABS",
+      "AMAX1",
+      "CRTID",
+      "INTVL",
+      "MOVE",
+      "NPROB",
+      "NPROB1",
+      "PPVAL",
+      "PVAL",
+      "SETIT"
+    ]
+  },
+  "why": {
+    "SETIT": "CALL SETIT, printed p.51 (card 289); not in the deck: a NWL system routine, called once before the run loop",
+    "CRTID": "CALL CRTID (4HA38C), printed p.51 (card 290); not in the deck: CRT plot identification for the system GRP plot routine (report p.20, 'GRP Plot Subroutine')",
+    "SEND": "CALL SEND (NPTS,X1,X1ORIG) etc., printed pp.53, 59; not in the deck: a block move (it saves and restores the untransformed sample)",
+    "MOVE": "CALL MOVE (0,IOBS(1),999), printed p.56; not in the deck: clears IOBS",
+    "GRF": "CALL GRF (...), printed pp.58-59; not in the deck: the system 'GRP Plot Subroutine' named in the report, Section IV.B p.20",
+    "INTVL": "CALL INTVL(Y), printed p.59; not in the deck: returns the running time printed as RUNNING TIME IN SECONDS (report Section IV.D p.22)",
+    "no_fiod": "the listing (printed pp.47-59) prints no T/B control or IOD cards; READ (5,FMT) at card 350 needs a unit-5 IOD that is not printed"
+  },
+  "no_fiod": true
+}
