@@ -1621,6 +1621,77 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     XOVR columns.
   - **A second word in index storage (16-31) or words 13-15** gets the
     memory figures; no atlas cell crosses there; NO SOURCE.
+- **Continued 2026-12-02: the terms re-read, before any code.** Each page
+  below was read in its page image (pdftoppm, 100-110 dpi) unless marked.
+  - **Vol. 2 PDF 115 (printed 108), "Commentary on VFL instructions".**
+    - Item 3: "The number of LA data levels are doubled whenever word
+      boundary crossover is present" (Table A-2's note again; steps 1-2).
+    - Item 4: "VFL stores with word boundary crossover involves a
+      'sequential store' situation. The second store level cannot be
+      loaded into LA until the LAAR is no longer busy processing the
+      first store level." This PRINTS step 1's second-store-level wait,
+      which step 1 carried as RECONSTRUCTION from Buchholz Fig. 15.7. What
+      stays RECONSTRUCTION is only the scope: that the wait stops every
+      later load, not just the second store level (`xoverLoadFreeAt`).
+    - Item 5: "Actual fetch-type forwarding action is possible only for
+      consecutive fetch-type VFL instructions with no word boundary
+      crossover. 'Store-close-to-fetch' forwarding is present for
+      consecutive 'to memory' VFL instructions with no word boundary
+      crossover." `atlas_oracle.md` quoted only the first sentence. So
+      on the forwarding pages every non-crossing to-memory column (M+,
+      M+MG, M+1, CM0101: each instruction fetches the word the one before
+      it stores) IS case (3), and no crossing column is.
+  - **Vol. 1 printed p.3-22 (PDF 40)**, case (3): "ST (n), 1007. /
+    * (n), 1007. The I-box comparison with the LAAR shows that the
+    operand will be in the LA prior to its arrival at the memory. A
+    forwarding mechanism is activated to make the store operand available
+    to the fetch level. Further LA loading in the I-box is delayed until
+    the forwarding is completed." Case (2) (`ST (u), 1003.($12)` /
+    `V+, $15, 1003.($12)`): "The execution of the second instruction is
+    delayed until the correct operand arrives" -- the model's
+    `iboxHazard` wait. Fetch-to-fetch: "Whenever a fetch-type instruction
+    is decoded, the fetch address is gated into LAAR unless the latter is
+    busy. This act does not make LAAR busy but can allow the forwarding
+    on successive fetches." No duration is printed for either.
+  - **Vol. 1 printed p.3-21 (PDF 39)**: one LAAR, "a wait must occur
+    until the LAAR is free for reloading"; the index-store hold; case (1).
+    **Printed p.3-20 (PDF 38)**: the LAAR "busy" from look-ahead loading
+    until the operand "is fetched, checked, and accepted by the MBCU"; an
+    internal fetch operand uses the LAAR, "and the LAAR is freed sooner".
+  - **Buchholz §15.4 (printed pp.240-241, PDF 265-266) and Fig. 15.7
+    (printed p.242, PDF 267)**, text layer this session (Fig. 15.7's
+    rendered reading is `spec_lookahead.md` §2.3): the from bit; "the data
+    fetch is canceled and the operand field is forwarded from the tagged
+    level. This forwarding process saves memory references"; for a fetch,
+    "the operand request (which had already been initiated by the
+    instruction unit to save time) is canceled".
+  - **Vol. 2 PDF 41 (printed 34D)**, as quoted in `atlas_oracle.md`, not
+    re-read: with forwarding, "only one true memory fetch is made for the
+    entire sequence of 10,000 instructions" (FP fetch-type).
+  - **TR00.722 PDF 23**, as quoted in `spec_lookahead.md` §2.3, not
+    re-read: the I-unit operand fetch for look-ahead that compares equal
+    initiates "a 'forwarding' operation of the store operand to the
+    designated fetch level, without first requiring a store to memory".
+  - **p.3-22's I-box level time is CLOSED by A9**, not by A6: `iboxLevels
+    = True`, `iboxLevelClocks = 3` (A9 step 4, landed 2026-12-01). The
+    "Not built" bullet above is stale on this point.
+  - **What the pages print about forwarding** (`atlas_data.py`, forwarding
+    page minus its no-forwarding twin, same row and column, µs; PDF
+    143-169 against 116-142): every non-crossing column of the to-memory
+    families, median −0.01 to +0.0 (M+1 ext +0.19 / +0.30, its pencilled
+    cells); the crossing columns of ST, CM0101, M+ and M+MG −0.90 / −0.91
+    on almost every row. So case (3) as such costs and saves nothing the
+    pages can see; the crossing's 0.9 µs = 3 clocks is a difference of
+    the address pattern.
+  - **The 3 clocks: field position RULED OUT.** The no-forwarding run puts
+    the field FL//2 bits before the boundary, the forwarding run at bit 60
+    (`atlas_oracle.md` "What is assumed"); for a field length of 8 (rows
+    (BU,8,n), (B,8,1), (D,8,4) ...) both are bit 60, and those rows show
+    the same −0.90 (ST (BU,8,8) 15.95 → 15.05, PDF 124 → 151; M+ (BU,8,8)
+    15.96 → 15.05, PDF 117 → 144; CM0101 (BU,8,8) 15.35 → 14.45, PDF 141
+    → 168). What is left is the operand's address rotation (four
+    consecutive words against one). No page says what that costs; NOT
+    FITTED.
 
 **A7. Transmit and branches.**
 - Transmit. DIAGNOSED 2026-11-23 (`atlas_oracle.md` "furthest off"
