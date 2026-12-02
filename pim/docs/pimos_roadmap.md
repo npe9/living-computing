@@ -731,6 +731,15 @@ wherever it is held, stand-ins only where nothing is held.
   (`load_kl0/2`, blt 83); and `ipl` is `csp_micro_loader load_kl1/2`,
   while `csp_ipl` loads the CSP's own classes. Steps 3 and 4's oracles are
   restated there (§7).*
+  *2026-12-02: step 3 done (`simpos/csp_boundary.md` §8,
+  `psi/csp_impl.py` on the model `psi/csp_machine.py`, pinned by
+  `psi/test_csp_impl.py`): the held `impl/1` runs from the boot command
+  and loads `pimm.MEkbn` into PE 0's memory, 100,864 words at 0x4200
+  EQUAL to the file and image 2 equal to `asm/mekbn.py`; OURS wiring
+  stands in for the main program's creator, the PE-state window and the
+  pseudo PE processes' `pe_number_table`. Next (step 4): init's
+  PIMM.PARAM reader (radix integers), then the pseudo PE processes
+  (`pseudo_multi_psi create/8`), then `load_kl1/2`.*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 

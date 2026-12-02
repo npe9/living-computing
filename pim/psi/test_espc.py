@@ -1932,6 +1932,9 @@ class Standins(unittest.TestCase):
             'simpos##standard_output_file',  # MENDELS writes a file (2026-11-30)
             'simpos##status_band',
             'simpos##stream', 'simpos##string', 'simpos##symbolizer',
+            'simpos##frozen_term', 'simpos##list_stack', 'simpos##monogyny_hash_index',  # P5b step 3
+            'simpos##sound_generator', 'simpos##stop_watch', 'simpos##stream_set',      # (2026-12-02)
+            'simpos##unix_file',
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
             'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [
@@ -2797,8 +2800,11 @@ end.''', 'simpos')
         # rows, 842 / 247 / 455.  MENDELS's census-30 gaps (2026-12-01): 1
         # new inherited row, pimos_window get_activity/2, success
         # (pmacs_window.esp's: 0, not on the screen); no row changes
-        # outcome: 1,562 rows, 843 / 247 / 455
-        self.assertEqual((len(rows), out), (1562, {'success': 843, 'failure': 247, 'refused': 455, 'exception': 16,
+        # outcome: 1,562 rows, 843 / 247 / 455.  P5b step 3 (2026-12-02): 1
+        # new inherited row, pimscsi scsi_device put_contents/2 (nature
+        # list; standin/list.esp gained it for the CSP), success; no row
+        # changes outcome: 1,563 rows, 844 / 247 / 455
+        self.assertEqual((len(rows), out), (1563, {'success': 844, 'failure': 247, 'refused': 455, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -2966,8 +2972,9 @@ end.''', 'simpos')
         # MENDELS's create step drives (2026-11-28): test_fep_census's new
         # row, refused here too: 1,561 rows, 895 / 268 / 381.  MENDELS's
         # census-30 gaps (2026-12-01): test_fep_census's new row, success
-        # here too: 1,562 rows, 896 / 268 / 381
-        self.assertEqual((len(rows), out), (1562, {'success': 896, 'failure': 268, 'refused': 381,
+        # here too: 1,562 rows, 896 / 268 / 381.  P5b step 3 (2026-12-02):
+        # test_fep_census's new row, success here too: 1,563, 897 / 268 / 381
+        self.assertEqual((len(rows), out), (1563, {'success': 897, 'failure': 268, 'refused': 381,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3207,8 +3214,8 @@ end.''', 'simpos')
             # (2026-11-27): 30 (test_fep_census); MENDELS's getl/2: 1;
             # MENDELS's method editor (2026-11-27): 6; its system window: 2;
             # its create step drives (2026-11-28): 1; its census-30 gaps
-            # (2026-12-01): 1
-            self.assertEqual(len(fwd), 1562)
+            # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1
+            self.assertEqual(len(fwd), 1563)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

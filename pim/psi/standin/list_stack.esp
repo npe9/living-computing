@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class `list_stack`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `list_stack` is printed or held.  MINIMAL: create/2 only.  P5b step 3
+% (2026-12-02), for the held pimmcsp##csp_command_file_processor create/2
+% @18-24, which keeps the answer in its slot command_stack (reached from
+% pseudo_mpsi_csp_main_program initiate_csp_main/1 @d8-dc).
+% INTERPOLATED (labelled) from the held source callers: kappa2
+% user_if/pb/cem.esp:23-25 `:create(#list_stack,FDCPL)`;
+% docs/simpos/required/classes.tsv row `list_stack`: create/2, and clear/1
+% count/2 get_contents/2 pop/2 push/2 (not stood in: the command file
+% processor's push_command/2, get_command/2 and clear/1 use them, and the
+% impl route does not reach them).
+
+class list_stack has
+
+% INTERPOLATED from: `:create(#list_stack,S)` (cem.esp:23).
+:create(Class, Stack) :-
+        :new(Class, Stack);
+
+end.

@@ -1,0 +1,17 @@
+% SCAFFOLDING stand-in for SIMPOS's class `unix_file` (a file of the UNIX
+% side of a PSI-III running PSI/UX), compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: no part of `unix_file` is printed
+% or held.  P5b step 3 (2026-12-02).
+% The class exists so that the held pimmcsp##csp_micro_loader $or$4/4
+% @5d1-5d6 `:get_class_object(#library, simpos##unix_file, C)` finds it.
+% It has no ESP method: open/4, read/3 and close/1 are kl0 models in
+% psi/csp_machine.py (MODELS, LABELS: INTERPOLATED from the held
+% senders), present only when a PSI machine model is attached
+% (csp_machine.attach); otherwise every send to it refuses as SIMPOS.
+
+class unix_file has
+
+% INTERPOLATED: a class with no method of its own here (see above).
+attribute path := 0;
+
+end.

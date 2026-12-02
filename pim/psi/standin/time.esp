@@ -70,4 +70,30 @@ attribute count := 0;
 :set_value(Time, H, M, S, Ms) :-
         Time!count := ((H * 60 + M) * 60 + S) * 125 * 8 + Ms;
 
+% INTERPOLATED (P5b step 3, 2026-12-02) from the held source callers:
+% kwic-esp src/search_F.esp:1793 `:minus( StopTime , StartTime ,
+% PassTime1 )` and gog-esp TSKCLOCK.ESP:61 / DISPTAI.ESP:77
+% `:minus(Tm1,Tm0,Tmi), %time interval`: the interval from the second
+% time to the receiver, a new time.  For the held pimmcsp##
+% csp_micro_loader stop_timer/1 @16c-17d (`:now(#time, Now)`,
+% `:minus(Now, Start, D)` with Start the slot load_timer).
+:minus(Time, Time0, Interval) :-
+        :new(#time, Interval),
+        Interval!count := Time!count - Time0!count;
+
+% INTERPOLATED (P5b step 3) from the held source caller gog-kl1
+% ESP/LOGOUT.ESP:163 `:get_value(Time,Ji,Fun,Byou,Milli)` (hours, minutes,
+% seconds, milliseconds), the inverse of set_value/5 above.  For the held
+% pimmcsp##csp_write_messages, which prints the load time the micro
+% loader measured (csp_micro_loader stop_timer/1, then write/2).
+% Division truncates (blt 49); / 125 / 8 is / 1000 (immediates 0..255).
+:get_value(Time, H, M, S, Ms) :-
+        C = Time!count,
+        Sec = C / 125 / 8,
+        Ms = C - Sec * 125 * 8,
+        Min = Sec / 60,
+        S = Sec - Min * 60,
+        H = Min / 60,
+        M = Min - H * 60;
+
 end.

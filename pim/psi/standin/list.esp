@@ -51,6 +51,16 @@ attribute elements := [];
 :get_last(List, X) :- E = List!elements, append(_, [X], E), !;
 % INTERPOLATED from: the selector get_contents/2 (classes.tsv).
 :get_contents(List, E) :- E = List!elements;
+
+% INTERPOLATED (P5b step 3, 2026-12-02) from the held source callers:
+% kappa2 kernel/hlc/HLCOPEMOD.ESP:205-208 (`Set_pool = Obj!work_pool1,
+% ... :put_contents(Set_pool,Set_list)`, a work pool refilled from a
+% list before remove_key_list/5 reads it) and HLCSETBUF.ESP:38; the held
+% pimmcsp##pseudo_csp_parameters and csp_pes send it (pseudo_csp_pes
+% create/5, which reads sys:PIMM.CONFIG into lists).  The contents become
+% the given list; that the old ones are dropped is INFERENCE (the work
+% pools are reused).
+:put_contents(List, E) :- List!elements := E;
 % INTERPOLATED from: TM-100 Fig. 3.1 resume/2, `:empty(Process!
 % suspend_reasons), !` (PDF p9).
 :empty(List) :- List!elements == [];

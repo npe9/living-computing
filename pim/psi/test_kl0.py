@@ -136,7 +136,11 @@ Step 3e's rows 9a/9b, b1/b5/b6/b7, 50/51/54/55 and R != A for 40/49
   - shift_left wraps at 32 bits instead of refusing at 2**31:
     test_bit_operations only (test_kl0 alone run; first seen passing, when
     the test's overflow case refused at string_element instead, so the
-    test now checks the refusal is shift_left's);
+    test now checks the refusal is shift_left's).  P5b step 3
+    (2026-12-02) made that wrap the rule (32-bit two's complement:
+    pimmcsp's parse_word b3 << 24 and area_address 10 << 28, kl0.py
+    _word32); the test now pins the wrapped value, and shift_right on a
+    negative is logical;
   - divide_immediate into A_A: test_result_register only; add into A_A:
     test_result_register and test_step3c_cells.
   test_espc passes under every injection but the first: its census pins
@@ -312,7 +316,8 @@ class Table(unittest.TestCase):
             if r['status'] == 'INFERENCE':
                 self.assertIn('INFERENCE', r['meaning'], r)
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
-                         [('blt', '0d'), ('blt', '94')])
+                         [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
+                          ('blt', '83'), ('blt', '18'), ('table', 'cd02'), ('blt', 'e7')])
         m = machine()
         self.assertEqual(set(m.handlers), set(keys))
         ops = {n[3:] for n in dir(K.Machine) if n.startswith('op_')}
@@ -344,8 +349,10 @@ class Table(unittest.TestCase):
         # before blt 47 minus (KNOWN-PLAINTEXT on kappa2 ROEDIT.ESP:93-94,
         # MENDELS's recommended gaps, 2026-11-30), 168 before blt 04
         # frozen (KNOWN-PLAINTEXT on kappa2 pcn.esp:3956, MENDELS's
-        # census-30 gaps, 2026-12-01)
-        self.assertEqual(len(rows), 169)
+        # census-30 gaps, 2026-12-01); 176 since P5b step 3 (2026-12-02):
+        # blt 72, 73, 82, 83 (the CSP's machine built-ins), 18 new_atom, e7
+        # if_bound and the table cd02, each an INFERENCE row
+        self.assertEqual(len(rows), 176)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -851,11 +858,11 @@ class Step3eRows(unittest.TestCase):
         got = [K.call_class_method(km, 'kappa##kappa_converter', 'get_integer', [s, i, K.Var()])[0][2]
                for i in (0, 1)]
         self.assertEqual(got, [0x00010203, 0x02037fff])
-        # 0x8000 << 16 does not fit below 2**31: refused, not wrapped (the
-        # refusal is shift_left's, not string_element's)
-        with self.assertRaises(K.Refusal) as e:
-            K.call_class_method(km, 'kappa##kappa_converter', 'get_integer', [s, 3, K.Var()])
-        self.assertTrue(e.exception.detail.startswith('shift_left 32768 by 16'), e.exception.detail)
+        # 0x8000 << 16 is the 32-bit word 0x80000000, a negative integer
+        # (P5b step 3: KL0 integers are 32-bit two's complement, kl0.py
+        # _word32 and op_shift_left; it refused before)
+        got = K.call_class_method(km, 'kappa##kappa_converter', 'get_integer', [s, 3, K.Var()])[0][2]
+        self.assertEqual(got, 0x80000005 - (1 << 32))
         # and on held code: TERMCODE.ESP:83-89 `( and(Count,1,0),!, Result =
         # Count ; Result = Count + 1 )`, $or$9/2
         self.assertEqual([self.local(km, 'kappa##term_code', '$or$9', [n, K.Var()]) for n in (4, 5)],
@@ -871,8 +878,14 @@ class Step3eRows(unittest.TestCase):
         m.op_and(code, 0, 0, 1, 2, 0)
         m.op_or(code, 0, 0, 1, 3, 0)
         self.assertEqual((m.x[2], m.x[3]), (0b1000, 0b1110))
-        for op, x, y in ((m.op_shift_right, -8, 1), (m.op_shift_left, 1, 32), (m.op_and, -1, 1),
-                         (m.op_or, 1, -1)):
+        # P5b step 3: negatives are 32-bit words (and, or); shift_right is
+        # logical; a result past 32 bits still refuses
+        for op, x, y, want in ((m.op_shift_right, -8, 1, 0x7ffffffc), (m.op_and, -1, 1, 1),
+                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31))):
+            m.x[0], m.x[1] = x, y
+            op(code, 0, 0, 1, 2, 0)
+            self.assertEqual(m.x[2], want, (op, x, y))
+        for op, x, y in ((m.op_shift_left, 1, 32), (m.op_and, 1 << 32, 1)):
             m.x[0], m.x[1] = x, y
             with self.assertRaises(K.Refusal):
                 op(code, 0, 0, 1, 2, 0)

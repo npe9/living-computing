@@ -40,8 +40,7 @@
       "old": "    ('blt', '82'): ",
       "new": "    ('blt', '82x'): ",
       "expect": [
-        "test_machine",
-        "test_unnamed"
+        "test_machine"
       ]
     }
   ]

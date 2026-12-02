@@ -1,0 +1,42 @@
+% SCAFFOLDING stand-in for SIMPOS's class `stream_set`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `stream_set` is printed or held as source.  MINIMAL.  P5b step 3
+% (2026-12-02), for the held pimmcsp##csp_stream_interface:
+% initiate_streams/1 @7c-b0 makes three streams with `:create(#stream,
+% S)`, a set with `:create(#stream_set, Set)`, `:add(Set, S)` each of
+% them and keeps the set in the slot all_stream_set; check_abort/2
+% @17-29, which the micro loader sends between loads (csp_micro_loader,
+% the main program's check_abort/2), sends `:try_to_get(Set, X)` on it.
+% INTERPOLATED (labelled) from those held callers and from
+% docs/simpos/required/classes.tsv row `stream_set` (create/2; add/2).
+% try_to_get/2 is INTERPOLATED from the stream stand-in's try_to_get/2
+% (stream.esp, step 3g): it fails at once when no stream of the set holds
+% an object.  What it returns when one does (the object alone, or with
+% its stream) is not evidenced: that case refuses loudly
+% (`:stream_set_object_form_unwitnessed`, no such method).
+
+class stream_set has
+
+% INTERPOLATED from: `:create(#stream_set, Set)` (initiate_streams/1
+% @8d-91).
+:create(Class, Set) :- :new(Class, Set);
+
+instance
+
+% OURS: the streams added, in order.
+attribute streams := [];
+
+% INTERPOLATED from: `:add(Set, S)` (initiate_streams/1 @92-9d).
+:add(Set, Stream) :- Set!streams := [Stream|Set!streams];
+
+% INTERPOLATED (above): fails when every stream is empty.
+:try_to_get(Set, _) :-
+        any_object(Set!streams),
+        :stream_set_object_form_unwitnessed(Set);
+
+local
+
+any_object([S|_]) :- :try_to_see(S, _), !;
+any_object([_|L]) :- any_object(L);
+
+end.

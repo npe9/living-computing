@@ -300,6 +300,12 @@ class Str:
         self._codes = list(codes)
         self._text = None
 
+    def set_slice(self, p, codes):
+        """Elements P.. := CODES (in place; the length is kept)."""
+        cl = self.code_list()
+        cl[p:p + len(codes)] = codes
+        self._text = None
+
     # Python equality compares contents, for tests and tables only.  KL0's
     # unification and `==` do NOT use it: on the PSI two strings unify only
     # when they are the same stored string (see Machine.unify).
@@ -311,6 +317,51 @@ class Str:
 
     def __repr__(self):
         return 'string#%r' % self.text
+
+
+class SubStr(Str):
+    """The result of substring/4 (blt 32): N elements of a string from
+    position POS, sharing its storage, so a write into either is seen in
+    both (P5b step 3, 2026-12-02).  INFERENCE from held code: pimmcsp##
+    csp_micro_loader fills its load buffer only through substrings of it
+    (get_5byte_data/6 @3f2-421 and get_one_pack/5 @45a-46d: copy_string_
+    elements into `substring(Buf, 255, Rest)` and so on, get_code_from_
+    buffer/4 @32c-336), and the buffer is then loaded word by word; with a
+    copy, all but the first 255 bytes of pimm.MEkbn would load as zeros.
+    The storage is the ROOT string's (a substring of a substring shares
+    the root's)."""
+    __slots__ = ('root', 'pos', 'n')
+
+    def __init__(self, parent, pos, n):
+        if isinstance(parent, SubStr):
+            parent, pos = parent.root, parent.pos + pos
+        self.root, self.pos, self.n = parent, pos, n
+        self._text = self._codes = None
+        self.type = parent.type
+
+    @property
+    def text(self):
+        return _encode(self.code_list())
+
+    @text.setter
+    def text(self, v):
+        self.set_codes(_decode(v))
+
+    def code_list(self):
+        return self.root.code_list()[self.pos:self.pos + self.n]
+
+    def set_code(self, i, e):
+        if not 0 <= i < self.n:
+            raise IndexError(i)
+        self.root.set_code(self.pos + i, e)
+
+    def set_codes(self, codes):
+        if len(codes) != self.n:
+            raise Refusal('built-in', 'a shared substring of %d elements given %d' % (self.n, len(codes)))
+        self.root.set_slice(self.pos, list(codes))
+
+    def set_slice(self, p, codes):
+        self.root.set_slice(self.pos + p, codes)
 
 
 def _decode(t):
@@ -674,6 +725,13 @@ class Machine:
         # step 3k: the hardware process control blocks written by blt 94,
         # {(context number, index): value} (OURS representation)
         self.pcb = {}
+        # P5b step 3: the PSI-III behind the console processor's machine
+        # built-ins (blt 72/73, 82/83), psi/csp_machine.py.  None: those
+        # built-ins refuse as before, so the census does not move
+        self.csp = None
+        # the SIMPOS methods modelled in Python: kl0's own, plus (P5b step
+        # 3) psi/csp_machine.py's when a machine model is attached
+        self.models = SIMPOS_MODELS
 
     # -- code --------------------------------------------------------------
     def code(self, cid):
@@ -904,14 +962,14 @@ class Machine:
         if cid == 'simpos##undefined_method' and name == 'raise' and arity == 2:
             # the receiver is last (register 1), the information first
             raise Raised(resolve(self.x[0]))
-        model = SIMPOS_MODELS.get((cid, section, name, arity))
+        model = self.models.get((cid, section, name, arity))
         if model is None and cid in self.lib.templates:
             # step 3i: a modelled method is inherited (the census process is
             # a boot_process, which inherits process's suspend/2): the first
             # class in the receiver's inheritance order with a model, unless
             # a class before it defines the method itself
             for anc in self.lib.build(cid).order:
-                model = SIMPOS_MODELS.get((anc, section, name, arity))
+                model = self.models.get((anc, section, name, arity))
                 if model is not None:
                     break
                 t = self.lib.templates.get(anc)
@@ -2357,6 +2415,15 @@ class Machine:
         else:
             self.pc = (code, off + 2 + s16(v))
 
+    def op_if_bound(self, code, off, a, b, c, v):
+        # blt e7 (P5b step 3): e6's test reversed, as blt 16 bound/1 is to
+        # unbound.  INFERENCE: the held mnemonic table names e6 jmpUUNB and
+        # e7 jmpUBND (asm/pu_sysinit.py mnemonics()); the encoding is e6's
+        if isinstance(deref(self.x[a]), Var):
+            self.pc = (code, off + 2 + s16(v))
+        else:
+            self.nxt(code, off)
+
     def identical(self, a, b):
         return same_term(self.x[a], self.x[b])
 
@@ -2921,6 +2988,22 @@ class Machine:
         self.x[c] = vec[i]
         self.nxt(code, off)
 
+    def op_new_atom(self, code, off, a, b, c, v):
+        # blt 18 (P5b step 3, 2026-12-02): A_A := a new atom, one no other
+        # atom is identical to.  INFERENCE (row): the held microcode's
+        # mnemonic table names blt 18 nwATOM (sysinit 0x5b80+, asm/
+        # pu_sysinit.py mnemonics(), beside 16 BOUND? and 19 nwHVCT, both
+        # witnessed); the one-register shape from pimmcsp##csp_parameters
+        # flatten1/9 @68b `18 0a 00 00`, whose result is unified with the
+        # flattened PE map's element for a `@` of PIMM.CONFIG (@687-68c).
+        # Its name is not modelled (OURS: printed as $new_atom)
+        if b or c:
+            raise Refusal('operand', 'new_atom with operand bytes %02x %02x: unwitnessed' % (b, c))
+        x = object.__new__(Atom)
+        x.name = '$new_atom'
+        self.x[a] = x
+        self.nxt(code, off)
+
     def op_new_heap_vector(self, code, off, a, b, c, v):
         # V != N is witnessed (2026-11-25): kappa##format_conv sv_to_hv/2
         # @1b `19 02 04 00` (FMT_CONV.ESP:13-16, Size in A4, HV out in A2)
@@ -3115,9 +3198,9 @@ class Machine:
         p, n = self._int(self.x[b], 'substring'), self._int(self.x[c], 'substring')
         if p < 0 or n < 0 or p + n > len(cs):
             raise Refusal('built-in', 'substring %d+%d of %d' % (p, n, len(cs)))
-        t = Str('', s.type)
-        t.set_codes(cs[p:p + n])
-        self.x[r] = t
+        # P5b step 3: the substring shares the string's storage (SubStr,
+        # INFERENCE from the held csp_micro_loader); it was a copy before
+        self.x[r] = SubStr(s, p, n)
         self.nxt(code, off, 2)
 
     def op_copy_string_elements(self, code, off, a, b, c, v):
@@ -3128,14 +3211,13 @@ class Machine:
         d, s = self._str(self.x[a], 'copy_string_elements'), self._str(self.x[src], 'copy_string_elements')
         p, n = self._int(self.x[b], 'copy_string_elements'), self._int(self.x[c], 'copy_string_elements')
         i = self._int(self.x[q], 'copy_string_elements')
-        dc, sc = d.codes(), s.codes()
+        dc, sc = d.code_list(), s.code_list()
         if d.type != s.type:
             raise Refusal('built-in', 'copy_string_elements from a %d-bit into a %d-bit string: unwitnessed'
                           % (s.type, d.type))
         if min(p, n, i) < 0 or p + n > len(dc) or i + n > len(sc):
             raise Refusal('built-in', 'copy_string_elements %d+%d of %d into %d of %d' % (i, n, len(sc), p, len(dc)))
-        dc[p:p + n] = sc[i:i + n]
-        d.set_codes(dc)
+        d.set_slice(p, sc[i:i + n])
         self.nxt(code, off, 2)
 
     def op_substring_7(self, code, off, a, b, c, v):
@@ -3316,6 +3398,53 @@ class Machine:
         self.x[c] = self.pcb[(n, i)]
         self.nxt(code, off)
 
+    # -- P5b step 3: the console processor's machine built-ins ------------
+    # Each delegates to self.csp (psi/csp_machine.py, OURS); with no model
+    # attached it refuses as an unhandled opcode did before (cause
+    # 'opcode', so psi/csp_scan.py files it under 'machine').  Operands
+    # INFERENCE, rows in psi/kl0_opcodes.tsv.
+    def _csp(self, code, off, op):
+        if self.csp is None:
+            raise Refusal('opcode', 'blt %s (%s @%x): no PSI machine model attached (psi/csp_machine.py)'
+                          % (op, code.id, off))
+        return self.csp
+
+    def op_read_pe_word(self, code, off, a, b, c, v):
+        # blt 82 N, A, ^T; next cell ^V << 24 (pseudo_memory read_pe_word/5
+        # @182-183): word A of context N's memory, tag to A_T, value to A_V
+        r2, z, low = self.ext_cell(code, off, 'read_pe_word')
+        if z or low:
+            raise Refusal('operand', 'read_pe_word operand cell with low bytes set: unwitnessed')
+        csp = self._csp(code, off, '82')
+        t, val = csp.read_pe_word(self._int(self.x[a], 'read_pe_word'), self._int(self.x[b], 'read_pe_word'))
+        self.x[c], self.x[r2] = t, val
+        self.nxt(code, off, 2)
+
+    def op_write_pe_word(self, code, off, a, b, c, v):
+        # blt 83 N, A, T; next cell V << 24 (pseudo_memory write_pe_word/5
+        # @1b0-1b1): word A of context N's memory := (T, V)
+        r3, z, low = self.ext_cell(code, off, 'write_pe_word')
+        if z or low:
+            raise Refusal('operand', 'write_pe_word operand cell with low bytes set: unwitnessed')
+        csp = self._csp(code, off, '83')
+        csp.write_pe_word(self._int(self.x[a], 'write_pe_word'), self._int(self.x[b], 'write_pe_word'),
+                          self._int(self.x[c], 'write_pe_word'), self._int(self.x[r3], 'write_pe_word'))
+        self.nxt(code, off, 2)
+
+    def op_physical_word(self, code, off, a, b, c, v):
+        # blt 72 A, ^T, ^V: physical word A, tag to A_T, value to A_V
+        csp = self._csp(code, off, '72')
+        t, val = csp.read_physical(self._int(self.x[a], 'physical_word'))
+        self.x[b], self.x[c] = t, val
+        self.nxt(code, off)
+
+    def op_set_physical_word(self, code, off, a, b, c, v):
+        # blt 73 A, T, V: physical word A := (T, V)
+        csp = self._csp(code, off, '73')
+        csp.write_physical(self._int(self.x[a], 'set_physical_word'), self._int(self.x[b], 'set_physical_word'),
+                           self._int(self.x[c], 'set_physical_word'))
+        self.nxt(code, off)
+
     def op_set_subvector(self, code, off, a, b, c, v):
         s, z, low = self.ext_cell(code, off, 'set_subvector')
         if z or low:
@@ -3410,12 +3539,30 @@ class Machine:
             raise Refusal('built-in', '%s on %d: sign and width of the word unwitnessed' % (what, x))
         return x
 
+    def _word32(self, t, what):
+        """P5b step 3 (2026-12-02): an operand of `and`/`or` as a 32-bit
+        two's-complement word.  The integer is 32 bits with bit 31 its sign:
+        a constant cell ffffffff is -1 (`const_cell`; MEASURED witness, the
+        held pimfep fep_message_assembler take_argument/5 @17b-17d compares
+        a wire length word with that cell, which PIMOS writes as -1,
+        docs/simpos/source_check_2026-11-24.md §12 row 3).  Python's & and |
+        on integers in [-2**31, 2**31) are that word's bitwise operations.
+        A negative operand of and/or is INFERENCE from held use: the
+        pimmcsp loader builds firmware words with bit 31 set
+        (pseudo_mpc parse_word/4 @8d5-8dd, `or` of `b3 << 24` and the
+        other bytes) and area addresses (csp_command_method_utility
+        area_address/3 @5c-5e, `or` of `Area << 28` and the offset)."""
+        x = self._int(t, what)
+        if not -(1 << 31) <= x < 1 << 31:
+            raise Refusal('built-in', '%s on %d: outside the 32-bit word' % (what, x))
+        return x
+
     def op_and(self, code, off, a, b, c, v):
-        self.x[c] = self._bits(self.x[a], 'and') & self._bits(self.x[b], 'and')
+        self.x[c] = self._word32(self.x[a], 'and') & self._word32(self.x[b], 'and')
         self.nxt(code, off)
 
     def op_or(self, code, off, a, b, c, v):
-        self.x[c] = self._bits(self.x[a], 'or') | self._bits(self.x[b], 'or')
+        self.x[c] = self._word32(self.x[a], 'or') | self._word32(self.x[b], 'or')
         self.nxt(code, off)
 
     def _shift_count(self, t, what):
@@ -3427,15 +3574,29 @@ class Machine:
     def op_shift_left(self, code, off, a, b, c, v):
         x, n = self._bits(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
         r = x << n
-        if r >= 1 << 31:
+        if r >= 1 << 32:
             raise Refusal('built-in', 'shift_left %d by %d overflows: the 32-bit word on overflow is unwitnessed'
                           % (x, n))
-        self.x[c] = r
+        # P5b step 3 (2026-12-02): a result reaching bit 31 is the 32-bit
+        # word with its sign bit set, a negative integer (_word32).
+        # INFERENCE from held use: pimmcsp builds such words this way,
+        # pseudo_mpc parse_word/4 @8d5-8d6 `b3 << 24` (10,528 of
+        # pimm.MEkbn's 100,864 words have bit 31 set) and area_address/3
+        # @5c-5d `Area << 28` (area 10, the code area's); the loaded
+        # words are checked against the file (psi/test_csp_impl.py).
+        # Bits shifted past bit 31 still refuse (unwitnessed).
+        self.x[c] = r - (1 << 32) if r >= 1 << 31 else r
         self.nxt(code, off)
 
     def op_shift_right(self, code, off, a, b, c, v):
-        x, n = self._bits(self.x[a], 'shift_right'), self._shift_count(self.x[b], 'shift_right')
-        self.x[c] = x >> n
+        x, n = self._word32(self.x[a], 'shift_right'), self._shift_count(self.x[b], 'shift_right')
+        # P5b step 3: a negative word shifts in zeros (logical), INFERENCE
+        # from the held csp_command_method_utility area_address/3: its
+        # decode clause @3a-4a takes `Address >> 28` as the area and
+        # requires it <= 15 (@44-45), its encode clause @4b-60 builds
+        # `Area << 28 \/ N`; for the code area (10) the round trip returns
+        # 10 only if the shift is logical (arithmetic gives -6)
+        self.x[c] = (x & 0xffffffff) >> n if x < 0 and n else x >> n
         self.nxt(code, off)
 
     def op_set_string_element(self, code, off, a, b, c, v):
