@@ -586,7 +586,12 @@ class StringIdentity(unittest.TestCase):
         e3 = K.Str('x')
         e3.set_codes([])                                # emptied in place
         self.assertTrue(m.unify(e3, K.Str('')))
-        self.assertFalse(K.same_term(K.Str(''), K.Str('')))
+        # since the doit step (2026-12-02) `==` takes the same rule for
+        # empty strings (tsl_input.esp:483, :653), and only for them
+        self.assertTrue(K.same_term(K.Str(''), K.Str('')))
+        self.assertFalse(K.same_term(K.Str('', 8), K.Str('')))
+        self.assertFalse(K.same_term(K.Str('a'), K.Str('a')))
+        self.assertFalse(K.same_term(K.Str(''), K.Str('a')))
 
     def test_string_is_a_type_test(self):
         m = machine()

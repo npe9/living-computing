@@ -687,6 +687,15 @@ def classify(t, unit):
             raise CompileRefusal('constant macro %s#' % (atom_name(a) or a[0]), 'no value table held')
         if f == '!' and len(args) == 2:
             nm = atom_name(args[1])
+            if nm is None and kind(args[1]) == 'var' and args[1][1] != '_':
+                # a slot named by a variable (the doit step, 2026-12-02:
+                # MENDELS reduce.esp:409-410 get_var/2 `Class!Var`): the
+                # name's register is loaded from the variable instead of
+                # a put_atom.  blt 27 takes the name in a register
+                # (kl0_opcodes.tsv row 27, KNOWN-PLAINTEXT, the put_atom
+                # before it); that a variable's value may fill it is
+                # INFERENCE (no held use of a variable name compiled)
+                return ('slot', classify(args[0], unit), classify(args[1], unit))
             if nm is None:
                 raise CompileRefusal('dynamic slot name', 'Obj!X with X not an atom')
             # a component of the class being compiled is named by its
@@ -814,6 +823,8 @@ def value_vars(v, acc):
             value_vars(x, acc)
     elif k == 'slot':
         value_vars(v[1], acc)
+        if isinstance(v[2], tuple):         # a slot named by a variable
+            value_vars(v[2], acc)
     elif k == 'arith':
         value_vars(v[2], acc)
         value_vars(v[3], acc)
@@ -903,6 +914,12 @@ BUILTINS = {
     # ROEDIT.ESP:93-94 `-Length` compiled `47 00 04 00`); that the call by
     # name compiles to it INFERENCE (as divide_with_remainder/4's)
     ('minus', 2): ('47', ('in', 'out')),
+    # the doit step (2026-12-02): new_stack_vector(^V, N), KNOWN-PLAINTEXT
+    # (kl0_opcodes.tsv row 1a: kappa2 mcd.esp:112-116 held as
+    # pb_siki_make_cond make_term/5 @bd `1a 00 00 00`; kl0 op_new_stack_vector
+    # since step 3i), not emitted by espc before; MENDELS reduce.esp:384
+    # heap_to_stack/2
+    ('new_stack_vector', 2): ('1a', ('out', 'in')),
 }
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
@@ -1649,12 +1666,21 @@ class ClauseCompiler:
         R = self.R
         held = R.holder.get(o)
         R.set(o, ('val', 'obj'))     # keep it while the name goes in
-        n = R.lowest()
-        R.set(n, ('val', 'name'))
-        self.asm.atom('put', n, name)
-        R.set(o, held)
-        self.consume(obj, o)
-        R.drop(n)
+        if isinstance(name, tuple):  # named by a variable (classify's `!`)
+            n = self.to_reg(name, scratch=True)
+            hn = R.holder.get(n)
+            R.set(n, ('val', 'name'))
+            R.set(o, held)
+            self.consume(obj, o)
+            R.set(n, hn)
+            self.consume(name, n)
+        else:
+            n = R.lowest()
+            R.set(n, ('val', 'name'))
+            self.asm.atom('put', n, name)
+            R.set(o, held)
+            self.consume(obj, o)
+            R.drop(n)
         if prefer is not None and R.free(prefer):
             out = prefer
         else:
@@ -1923,6 +1949,18 @@ class ClauseCompiler:
             orr = self.to_reg(g.obj, scratch=True)
             ho = self.R.holder.get(orr)
             self.R.set(orr, ('val', 'o'))
+            if isinstance(g.slot, tuple):       # named by a variable
+                n = self.to_reg(g.slot, scratch=True)
+                hn = self.R.holder.get(n)
+                self.R.set(n, ('val', 'name'))
+                self.R.set(vr, hv)
+                self.R.set(orr, ho)
+                self.asm.blt(0x2f, orr, n, vr)
+                self.R.set(n, hn)
+                self.consume(g.value, vr)
+                self.consume(g.obj, orr)
+                self.consume(g.slot, n)
+                return
             n = self.R.lowest()
             self.asm.atom('put', n, g.slot)
             self.R.set(n, ('val', 'name'))
@@ -2404,6 +2442,14 @@ class ClassCompiler:
             if lhs[0] == 'cmp' and lhs[1] == '!' and len(lhs[2]) == 2:
                 obj = classify(lhs[2][0], u)
                 nm = atom_name(lhs[2][1])
+                if nm is None and kind(lhs[2][1]) == 'var' and lhs[2][1][1] != '_':
+                    # a slot named by a variable (the doit step, 2026-12-02:
+                    # reduce.esp:405-407 set_var/2 `Class!Var := Val`):
+                    # INFERENCE, as classify's `!` (blt 2f's name register)
+                    nm = classify(lhs[2][1], u)
+                    val = classify(args[1], u)
+                    return [Goal('slotset', obj=obj, slot=nm, value=val,
+                                 vars=self.vcount([obj, val, nm]))]
                 if nm is None:
                     raise CompileRefusal('dynamic slot name', 'Obj!X := V with X not an atom')
                 owner = getattr(u, 'components', {}).get(nm)

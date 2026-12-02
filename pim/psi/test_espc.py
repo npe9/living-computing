@@ -1017,7 +1017,9 @@ end.'''
         import mendels
         _ts, r = mendels.compile_package()
         self.assertEqual([x for x in r['refused'] if x[0] == 'mendel##expand_mdl'], [])
-        self.assertEqual(len(r['refused']), 64)
+        # 64 -> 8 with new_stack_vector/2 and slots named by a variable
+        # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02)
+        self.assertEqual(len(r['refused']), 8)
 
 
 class RegisterCache(unittest.TestCase):
@@ -1196,8 +1198,13 @@ class Structure(unittest.TestCase):
         # read/2, history_manipulator next_one/1, previous_one/1,
         # set_item/2 and update_pos/4, what_manipulator_shell analyze/3,
         # view_selector check_reshape/3 refused -> exact; grade_h
-        # init/3.35#1 and #2 -> exact); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1821, 292))
+        # init/3.35#1 and #2 -> exact); no exact row lost.
+        # new_stack_vector/2 (blt 1a) and slots named by a variable (the
+        # doit step, 2026-12-02; row by row against 3857f846's espc.py):
+        # 1,821 -> 1,834 compared, 292 -> 294 exact (array_index_buffer
+        # get_contents_at/4 and get_partial_contents/4 refused -> exact);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1834, 294))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1537,9 +1544,12 @@ class Behaviour(unittest.TestCase):
         # run the held code too and agree: 'refused held only' 3 -> 0.
         # MENDELS's next gaps (2026-11-30): kl0 builds a float pool
         # constant, so wshell_buffer create/2 runs on both sides and
-        # agrees: 'both refused' 86 -> 85, 'same outcome' 101 -> 102
-        self.assertEqual(dict(self.r['census']), {'same outcome': 102, 'both refused': 85,
-                                                  'refused compiled only': 40})
+        # agrees: 'both refused' 86 -> 85, 'same outcome' 101 -> 102.
+        # The doit step (2026-12-02: espc's new_stack_vector/2 and slots
+        # named by a variable): 'refused compiled only' 40 -> 36, 'same
+        # outcome' 102 -> 106 (four rows now compile and agree)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 106, 'both refused': 85,
+                                                  'refused compiled only': 36})
 
 
 class MacroBank(unittest.TestCase):
@@ -1733,8 +1743,17 @@ end.'''
         # edit-the-expanded-object step, 2026-12-01; espc num_term,
         # Body.arith): 15,935 compared, 1,801 exact (3 refused before, now
         # compared, not exact; only constructs refused before compile
-        # differently, so no exact row can be lost)
-        self.assertEqual((c['pred compared'], c['pred exact']), (15935, 1801))
+        # differently, so no exact row can be lost).  new_stack_vector/2
+        # (blt 1a) and slots named by a variable (the doit step,
+        # 2026-12-02; row by row against 3857f846's espc.py): 16,124
+        # compared, 1,809 exact (8 refused -> exact: pb_siki_make_cond
+        # siki_make_cond/5, row 1a's witness's class, kappaBCK_timer and
+        # kappaLUU_timer initialize/1, pb_controller and
+        # pb_kappa_command_manager make_create_condition/5, pb_controller
+        # make_element/3, kappa_pool make_schema/2,
+        # kappaHLC_ext_selection chang_unique/3); no exact row lost; utter
+        # 731 -> 748 compared, 146 -> 150 exact, none lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (16124, 1809))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1880,6 +1899,7 @@ class Standins(unittest.TestCase):
         self.assertEqual(sorted(t.id for t in self.ts), sorted([
             'simpos##abort_handler', 'simpos##alarm_watch', 'simpos##as_boot_program', 'simpos##as_class_with_lock',
             'simpos##as_event_handler',     # MENDELS (2026-11-27)
+            'simpos##as_standard_io_window',  # MENDELS's doit step (2026-12-02)
             'simpos##as_graphics',          # MENDELS's fixed net drive (2026-11-30)
             'simpos##as_message', 'simpos##as_program', 'simpos##as_resource',
             'simpos##binary_file', 'simpos##bitmap', 'simpos##boot_process',

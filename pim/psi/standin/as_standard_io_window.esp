@@ -1,0 +1,111 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_standard_io_window`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class
+% body is lost (docs/simpos/subsystems/window.md §1.3 row
+% `as_standard_io_window`, "the mixin form of standard_io_window", 6 held
+% uses).  MENDELS (IFS No.61), the doit step (2026-12-02): the first
+% nature of MENDELS's io_win (io_win.esp:5-11), the "MENDEL Program
+% Adjustment" window reduce.esp init/1 opens after the tableau, whose
+% write/2, writes/2, nl/1 and input/2 send putc/2, putt/2, draw_cursor/1
+% and gett/2 (io_win.esp:20-31, :68-71, :103-117).
+%
+% THE SOURCES (window.md, "Output" and "Input", the owner of each row
+% `as_standard_io_window` / standard_io, INFERENCE there):
+%   putc/2 `(S, Code)` "write one character" (PRINTED Giho 8609 p20;
+%     PROSE TR-285 p11);
+%   putt/2 `(S, Term)` "write a term in ESP syntax" (USAGE cal-esp
+%     ccwindow.esp:65);
+%   gett/2 `(S, ^Term)` "read a term, terminated by full stop and return;
+%     on a window the user types it.  The 1986 screenshot shows `Input
+%     X>100.`" (PRINTED Giho 8609 p20; SCREENSHOT Fig. 10);
+%   draw_cursor/1 "show the text cursor" (window.md §2.x, SCREENSHOT IPSJ
+%     36239 p5).
+% The text and the input are the as_output and as_input stand-ins'
+% (io_win has both natures).  Each method is labelled.
+% NOT STOOD IN (fail loud): putt/4, gett/4, getc/2, the unparsing
+% operators, the text cursor drawn.
+
+class as_standard_io_window has
+
+instance
+
+% :putc(W, Code) -- one character at the cursor.  key#cr (13) starts the
+% next row: io_win.esp:30 makes `:nl(Obj) :- :putc(Obj, key#cr)`, its
+% new line (INFERENCE from that name); any other code is as_output's
+% write/2.
+% LABEL: INTERPOLATED (selector PRINTED Giho 8609 p20; the body OURS)
+:putc(W, 13) :- !, :write(W, 10);
+:putc(W, C) :- :write(W, C);
+
+% :putt(W, Term) -- the term's text written at the cursor: made by a
+% standard_io_buffer's putt/2, reread/1, getl/2 (the sequence MENDELS
+% itself uses to make a term a string, med_util.esp to_string/3 and
+% tsl_input.esp ck_syntax/4), then write_lines/2.
+% LABEL: INTERPOLATED (selector USAGE window.md; the writer the buffer
+% model's, psi/mendels_simpos.py; the sequence HELD-SOURCE, as above)
+:putt(W, T) :-
+        :create(#standard_io_buffer, B),
+        :putt(B, T),
+        :reread(B),
+        :getl(B, S),
+        :write_lines(W, S);
+
+% :draw_cursor(W) -- the text cursor shown.  Not drawn here (as_output's
+% "NOT STOOD IN: the text cursor drawn"): it succeeds.
+% LABEL: INTERPOLATED (selector USAGE window.md, SCREENSHOT IPSJ 36239
+% p5; the body OURS: no cursor is drawn)
+:draw_cursor(W);
+
+% :gett(W, ^Term) -- a term typed in the window: the codes read (as_input
+% read/2, the process waits for each), each echoed at the cursor, up to
+% RETURN after a line whose last character other than a space is `.`
+% (window.md: "terminated by full stop and return"); a RETURN before
+% that starts a new row and the reading goes on.  The text is read as a
+% term by a standard_io_buffer's putl/2, reread/1, gett/2.
+% LABEL: INTERPOLATED (selector and the full stop PRINTED Giho 8609 p20;
+% the echo SCREENSHOT Fig. 10 `Input X>100.`; the body OURS)
+:gett(W, T) :-
+        typed(W, [], Codes),
+        count(Codes, 0, N),
+        new_string(S, N, 16),
+        fill(Codes, S, 0),
+        :create(#standard_io_buffer, B),
+        :putl(B, S),
+        :reread(B),
+        :gett(B, T);
+
+local
+
+% the codes typed up to the RETURN that ends a term, oldest first
+typed(W, Acc, Codes) :-
+        :read(W, C),
+        typed(W, C, Acc, Codes);
+typed(W, 13, Acc, Codes) :- ends_term(Acc), !,
+        :write(W, 10),
+        reversed(Acc, [], Codes);
+typed(W, 13, Acc, Codes) :- !,
+        :write(W, 10),
+        typed(W, [32 | Acc], Codes);
+typed(W, C, Acc, Codes) :-
+        integer(C), !,
+        :write(W, C),
+        typed(W, [C | Acc], Codes);
+typed(W, _, Acc, Codes) :- typed(W, Acc, Codes);
+
+% the last code typed, spaces aside, is `.` (JIS #"." 8485, or ASCII 46)
+ends_term([C | Cs]) :- blank(C), !, ends_term(Cs);
+ends_term([8485 | _]) :- !;
+ends_term([46 | _]);
+
+blank(32);
+blank(8481);
+
+reversed([], R, R);
+reversed([X | Xs], R0, R) :- reversed(Xs, [X | R0], R);
+
+count([], N, N);
+count([_ | L], N0, N) :- count(L, N0 + 1, N);
+
+fill([], _, _);
+fill([C | Cs], S, I) :- set_string_element(S, I, C), fill(Cs, S, I + 1);
+
+end.

@@ -1458,3 +1458,114 @@ tools/injections/mendels_tsl.json`):
 | menu_items_pure (as_menu.esp impure_items/2 the identity) | test_special_reduce, test_tsl |
 
 (4 of 4 caught, each as documented; the tree byte-identical after.)
+
+**The doit step (2026-12-02).**  The owner's decision (2026-12-02): type
+`domain([2])` at `tsl>`, from the held comment tsl_input.esp:497
+(`append_TSL(empty,file,domain,#tsl_input,"domain([2])")`), OURS input,
+in the domain pane (the one under `TSL clear save doit exit`) as in [2].
+
+(1) The drive (test_mendels_drive.DOIT, 28 actions: TSL, then three):
+- [4] (:263) `domain([2])` and RETURN: append_TSL_by_type(keyboard, ...)
+  (:478-484) adds it to the domain pane and loops: `tsl>` again.  The
+  loop ends only when read_TSL/5 (:1121-1127) gives "" (:483
+  `TSLString == ""`), which ck_TSL/5's first clause (:651-654, a blank
+  line, `TSLString2 == ""`) returns; so the input ends with a RETURN
+  alone, OURS input dictated by the held loop (the manual names none).
+  Before kl0's change below that RETURN gave `ERR: grammar error ''`
+  and `tsl>` came back.
+- [5] (:264) "doit★によりTSL式をタブロー法で実行": the TSL title's
+  doit (a new drive action `('tsltitle', ITEM)`, TSL_TITLE_ITEMS from
+  mendel_win.esp create_tsl_title/6 :456-467, places OBSERVED on
+  mendels_tsl.png; fixed sequences only).  doit_command/2 (:366-392)
+  writes TEMP>main_to_tab.tsl (`ptl.`, `atomic_propositions([2]).`,
+  `formulas([]).`) and fmnet_data's TEMP>fmnet.tsl; mendel_main sends
+  PIMOS `tableau` (main.kl1 call_KL1/2 :103-108); PIMOS runs
+  tableau_main (reads both, writes TEMP>tableau.std, 626 bytes, five
+  edges, all `unsat`) and creates the ESP device main_reduce
+  (tableau.kl1 call_esp_reduce2/2 :69-74), whose io/4 (main_reduce.es)
+  reads tableau.std and runs reduce.esp :go/5: the "MENDEL Program
+  Adjustment" io_win (500 x 500 at (50, 50)) shows `Tableau Method
+  Ends`, `<< NFA -> DFA >>`, `<< STD Renaming >>`, `<< Myhill-Nerode
+  Simplification >>`, `<< STD Renaming >>` and asks `ok?` (reduce.esp
+  :39-41, `:tprompt`, `:input`: a term ended by `.` and RETURN, its
+  value discarded).  MENDELS waits there: the last waiting process is
+  main_reduce's io/4 in reduce's go/5 in as_standard_io_window's gett/2
+  (DOIT_STOP, DOIT_CHAIN; docs/simpos/screens/mendels_doit.png,
+  DOIT_FRAME).  DOIT_STEPS pins the two typed lines' stops and frames.
+
+(2) The stop.  The manual names nothing typed at `ok?`: [6] (:265)
+says a menu appears when the tableau ends and to pick exit there; that
+menu is tsl_interf.esp's tableau_graph/2, which comes only after
+main_reduce answers PIMOS and PIMOS sends `tableau_exit`.  So the drive
+stops at `ok?`: the owner's decision (any term ended by `.` serves:
+reduce.esp discards it).  After it, [7] "適当に★" names no item either.
+
+(3) What it needed (each the smallest the held code asked for):
+- kl0 same_term: two EMPTY strings of one element type are `==`
+  (INFERENCE, as unify's rule of 2026-11-30): the held MENDELS code has
+  33 `X == ""` / `X \== ""` tests comparing a string read or built at
+  run time with a fresh literal; under the storage rule every one fails
+  (or its `\==` holds) whatever was typed.  bind_win.esp's create name
+  prompts are among them (see the census below).
+- espc: new_stack_vector/2 (blt 1a, kl0_opcodes.tsv row 1a,
+  KNOWN-PLAINTEXT, kl0 has it since step 3i; reduce.esp:384
+  heap_to_stack/2), and `Obj!X` / `Obj!X := V` with X a variable: the
+  name's register loaded from the variable instead of a put_atom (blt
+  27/2f take the name in a register, KNOWN-PLAINTEXT; a variable's value
+  there INFERENCE; reduce.esp:405-410 get_var/set_var).  MENDELS's
+  refused predicates went from 64 to 8 (reduce 27 -> 0, db 26 -> 1, table
+  4 -> 0; db realloc/1's held `new_heap_vector(Obj!content, New)` has its
+  arguments swapped and is not called; switch_data 6 and flat_mdl 1
+  unchanged).
+- psi/mendels_simpos.py: `:is_special(#character, C)` (io_win.esp:103
+  write/2), INTERPOLATED: C an integer in the JIS special range
+  8481..8567 (kappa2 kernel/rdo/RDO.MAC:373-374; the selector
+  HELD-SOURCE kappa2 typewin.esp:382), failing on anything else
+  (INFERENCE).
+- psi/standin/as_standard_io_window.esp (new): putc/2 (key#cr a new
+  row, io_win.esp:30's nl/1, INFERENCE), putt/2 (a standard_io_buffer's
+  putt, reread, getl, as MENDELS's own to_string), draw_cursor/1 (not
+  drawn, OURS), gett/2 (codes read and echoed up to RETURN after a full
+  stop, window.md "terminated by full stop and return", Giho 8609 p20;
+  the body OURS).
+
+(4) PIMOS.  Recorded live from PROMPT.pkl with this drive
+(tools/mendels_retape.py on a pin carrying DOIT), the tape is 249
+exchanges, the first 196 byte-identical to the 196-exchange tape (TSL's);
+PIMOS's instructions to the stop 10,284,955 (9,378,557 before: the
+tableau, 906,398 more); the live end frame is the replay's
+(DOIT_FRAME).  test_mendels pins the new string and file I/O
+(STRINGS_IO_DOIT, FILES_IO_DOIT).  The tape keeps DOIT as its
+`actions`; SPECIAL and TSL still replay to their stops and frames on it.
+
+Census (100 seeds each, seed by seed against a before-run on 3857f846,
+OURS input): census 8 differs in 3 seeds (5, 90, 97), census 30 in 1
+(60); the loud/wait counts are unchanged (census 8: 98 waits and 2
+polls; census 30: 99 and 1).  Each changed seed types an empty name
+(`('type', '')`) at a bind create prompt, whose stop before was that
+prompt asked again (`waits: mendel##system_io < mendel##bind_window`):
+bind_win.esp select_create/2 (:266-298) tests `String2 \== ""` and
+otherwise abandons the create (`; true`), which under the storage rule
+never happened.  Now the create is abandoned and MENDELS waits for the
+next pick (seeds 5, 97, 60: `mendel##mendel_window < mendel##piping`;
+seed 90: `mendel##bind_window < mendel##piping`), the held behaviour.
+Census 8's ranks: piping 49 (47 before), bind 13 (12), system_io 12
+(15).  test_mendels_drive's pinned seeds (SEEDS) and CENSUS30 drives
+are unchanged.  test_mendels_drive test_register_yes now sees the
+tape's `tableau` after compiled1 on the ESP device, and test_mendels
+test_package 8 refused (64 before).
+
+Injections, OBSERVED 2026-12-02 (`tools/inject_run.py
+tools/injections/mendels_doit.json`):
+
+| injection | failed |
+|---|---|
+| empty_strings_by_storage (kl0 same_term's empty-string rule off) | test_doit |
+| doit_at_save (TSL_TITLE_ITEMS doit at save's place) | test_doit, test_library_fixed_only |
+| no_new_stack_vector (espc's BUILTINS row removed) | test_doit |
+| slot_name_atom_only (espc refuses `Obj!X` with X a variable again) | test_doit |
+| is_special_always (the character model always succeeds) | test_doit |
+| gett_no_wait (gett/2 reads `.` without waiting) | test_doit |
+| tape_save_not_doit (the tape's drive clicks save) | test_doit |
+
+(7 of 7 caught, each as documented; the tree byte-identical after.)

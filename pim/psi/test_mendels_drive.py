@@ -154,7 +154,30 @@ is a stop the drives found, kept so that a change that moves it shows
     exchanges, and its end frame is TSL_FRAME.  No stand-in method is
     sent on this path that COMPILE does not send (OBSERVED, every send to
     a psi/standin class or a kl0 model).  Injections:
-    tools/injections/mendels_tsl.json.
+    tools/injections/mendels_tsl.json.  The tape kept TSL as its
+    `actions` until the doit step.
+  - DOIT (2026-12-02, the doit step; the owner's decision 2026-12-02:
+    type `domain([2])`, the held comment tsl_input.esp:497, OURS input,
+    in the domain pane): from TSL_STOP, [4] `domain([2])` and RETURN at
+    `tsl>`; tsl_input.esp append_TSL_by_type(keyboard, ...) (:478-484)
+    adds it to the pane and asks `tsl>` again (its repeat loop ends only
+    when read_TSL/5 gives ""); a RETURN alone ends it (ck_TSL/5's first
+    clause :651-654, `TSLString2 == ""`, then :483 `TSLString == ""`:
+    OURS input dictated by the held loop, not by the manual; before kl0
+    same_term took two empty strings as `==`, the blank line was a
+    `grammar error ''` and `tsl>` came back); [5] (:264) "doit★により
+    TSL式をタブロー法で実行": the TSL title's doit (TSL_TITLE_ITEMS):
+    doit_command/2 (:366-392) writes TEMP>main_to_tab.tsl and fmnet.tsl,
+    mendel_main sends PIMOS `tableau`, PIMOS runs tableau_main (reads both,
+    writes TEMP>tableau.std) and creates the ESP device main_reduce,
+    whose io/4 runs reduce.esp :go/5 (NFA -> DFA, renaming, Myhill-Nerode)
+    in the "MENDEL Program Adjustment" io_win and asks `ok?`
+    (`:tprompt`, `:input`, reduce.esp:39-41): it waits in
+    as_standard_io_window's gett/2 (DOIT_STOP, DOIT_CHAIN).  The manual
+    names nothing typed there ([6] names the menu after the tableau), so
+    the drive stops (the owner's decision).  DOIT_STEPS pins each new
+    action's stop and frame.  The tape's `actions` since the doit step.
+    Injections: tools/injections/mendels_doit.json.
 
   - CENSUS30 (MENDELS's census-30 gaps, 2026-12-01): the shrunk drives
     of the four loud stops `census 1 100 30 --shrink` found (equal_string
@@ -438,6 +461,38 @@ TSL = COMPILE + [('top', 'tsl'), ('popup', 0), ('tsl', 0), ('popup', 0), ('popup
 TSL_STOP = 'waits: mendel##system_io < mendel##tsl_input'
 TSL_FRAME = ('ca7988d9566ff2ddbc8cc67c35dddb39cd4db615780ba2e86867be8a32f162aa', 157307)
 TSL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_tsl.png')
+# the doit step (2026-12-02), manual.j:263-264 §4 (3), from TSL_STOP:
+# [4] `domain([2])` typed at `tsl>` (OURS, the owner's decision: the held
+# comment tsl_input.esp:497), then a RETURN alone (the keyboard loop's
+# end, :483); [5] the TSL title's doit.  PIMOS runs the tableau and the
+# ESP device main_reduce asks `ok?` in the MENDEL Program Adjustment
+# window (reduce.esp :go/5), which the manual does not name (DOIT_STOP).
+# The tape's drive since the doit step
+DOIT = TSL + [('type', 'domain([2])'), ('type', ''), ('tsltitle', 'doit')]
+DOIT_STOP = 'waits: no process is ready: <simpos##process> is suspended'
+# the process that waits last: main_reduce's io/4, in reduce's go/5, in
+# io_win's gett/2 (as_standard_io_window, psi/standin)
+DOIT_CHAIN = ['simpos##as_standard_io_window', 'simpos##as_standard_io_window', 'mendel##reduce', 'mendel##main_reduce',
+              'mendel##main_reduce:io/4']
+DOIT_FRAME = ('a1faba98e756f0087e3cc6f9edd0378b549b90e352bf92a3f3c1581f12b91e83', 153688)
+DOIT_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_doit.png')
+# each new action's stop and frame, OBSERVED: `domain([2])` in the domain
+# pane and `tsl>` again; the RETURN alone: the loop ended, tsl_input waits
+# for the next pick in the TSL windows
+DOIT_STEPS = [
+    ('waits: mendel##system_io < mendel##tsl_input',
+     ('846b64af0c3ef350b89206d7977551b6acd54a924e938c3552bb99dc1db381d8', 154320)),
+    ('waits: mendel##mendel_window < mendel##tsl_input',
+     ('9ca0197592faf87077a75d2850159f7f298659a0d7b42ac0814dbb7d0f49c7b3', 154291)),
+]
+# what doit wrote (OBSERVED, by name: tsl_input.esp doit_command/2
+# :366-392, the domain's elements as atomic_propositions, no formula
+# typed in the constraint pane; fmnet_data's net), and what PIMOS's
+# tableau wrote back (tableau.kl1, the edges main_reduce reads)
+DOIT_WRITTEN = {'main_to_tab.tsl.1': 'ptl.<000a>atomic_propositions([2]).<000a>formulas([]).<000a>'}
+DOIT_TABLEAU = ('>sys>user>MENDELuser>TEMP>tableau.std.1', 626,
+                "e(0,1,l([],[],[0,1],omg([])),unsat).<000a>e(1,2,l(['t1(example1,1)'],invisible,")
+
 # each click's stop (signature, frame), OBSERVED: the `Change phase ?`
 # menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
 # waits for a pick (Top Menu's tsl inverted); `** empty **`: its menu
@@ -741,9 +796,11 @@ class Drives(unittest.TestCase):
         with open(REGISTER_PNG, 'rb') as f:
             self.assertEqual(windev.png_bytes(fr), f.read())
         # the ESP device's answers (packets the PSI sent, the tape's) and
-        # PIMOS's next io to it: compile1 out, compiled1 in
+        # PIMOS's next io to it: compile1 out, compiled1 in (and, on the
+        # tape since the doit step, the DOIT drive's `tableau` out)
         self.assertEqual(psi.unanswered, [])
-        self.assertEqual(esp_device_io(D.TAPE), [('<', REGISTER_ANSWER), ('>', COMPILE_ANSWER)])
+        self.assertEqual(esp_device_io(D.TAPE), [('<', REGISTER_ANSWER), ('>', COMPILE_ANSWER),
+                                                 ('<', 'tableau')])
         # the files written, against the held ones (the archive's)
         import ifs_sweep
         held = {n: ifs_sweep.archive(mendels.ARCHIVE)['mendels/example1.' + n].decode('latin-1')
@@ -852,13 +909,44 @@ class Drives(unittest.TestCase):
         self.assertEqual(psi.unanswered, [])
         # the files are COMPILE's: the phase change writes nothing
         self.assertEqual(len(written(psi.m)), 8)
+        # the tape's drive starts with this one (the doit step's)
+        with open(D.TAPE) as f:
+            tape = json.load(f)
+        self.assertEqual([tuple(a) for a in tape['actions']][:len(TSL)], TSL)
+
+    def test_doit(self):
+        # manual.j:263-264 §4 (3): `domain([2])` at `tsl>`, a RETURN alone,
+        # doit; the tableau runs on PIMOS and reduce asks `ok?`, which the
+        # manual does not name
+        n = len(TSL)
+        for k, (stop, frame) in enumerate(DOIT_STEPS, 1):
+            sig, given, psi = D.run(DOIT[:n + k])
+            self.assertEqual((sig, given), (stop, n + k), k)
+            fr = windev.device(psi.m).frame
+            self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame, k)
+        sig, given, psi = D.run(DOIT)
+        self.assertEqual((sig, given), (DOIT_STOP, len(DOIT)))
+        chains = [[x for x in c if isinstance(x, str)] for c in mendels.waiting_chains(psi.m)]
+        self.assertTrue(any(c[3:8] == DOIT_CHAIN for c in chains), chains)
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), DOIT_FRAME)
+        with open(DOIT_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        self.assertEqual(psi.unanswered, [])
+        got = {n.split('>')[-1]: t for n, _sz, t in written(psi.m)}
+        self.assertEqual(len(got), 10)
+        self.assertEqual(got['main_to_tab.tsl.1'], DOIT_WRITTEN['main_to_tab.tsl.1'])
+        self.assertIn('fmnet.tsl.1', got)
+        name, size, head = DOIT_TABLEAU
+        b, t = pimos_files(psi.m)[name]
+        self.assertEqual((len(b), t[:len(head)]), (size, head))
         # the tape keeps this drive, and its end frame is this one (the
         # live run's, recorded from PROMPT.pkl)
         with open(D.TAPE) as f:
             tape = json.load(f)
-        self.assertEqual([tuple(a) for a in tape['actions']], TSL)
+        self.assertEqual([tuple(a) for a in tape['actions']], DOIT)
         self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
-                         TSL_FRAME)
+                         DOIT_FRAME)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
@@ -883,6 +971,8 @@ class Drives(unittest.TestCase):
         # (and `tsl` clicks, 2026-12-02)
         self.assertNotIn('library', {a[0] for a in D.generated(1, 400)})
         self.assertNotIn('tsl', {a[0] for a in D.generated(1, 400)})
+        self.assertNotIn('tsltitle', {a[0] for a in D.generated(1, 400)})
+        self.assertEqual(D.events(('tsltitle', 'doit'), None)[0], [['mouse', 'l', 235, 520]])
         self.assertEqual(D.events(('library', 2), None)[0], [['mouse', 'l', 60, 325]])
         self.assertEqual(D.events(('tsl', 0), None)[0], [['mouse', 'l', 60, 539]])
 

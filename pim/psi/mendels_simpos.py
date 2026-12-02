@@ -138,6 +138,7 @@ LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'reset', 1): 'INFERENCE',
     ('simpos##standard_io_buffer', 'instance', 'reread', 1): 'INFERENCE',
     ('simpos##symbolizer', 'class', 'is_object', 2): 'INFERENCE',
+    ('simpos##character', 'class', 'is_special', 2): 'INFERENCE (the range INTERPOLATED from kappa2 RDO.MAC:373-374; failing on a non-integer)',
     ('simpos##library_utility', 'instance', 'get_packages_with_wildcard', 3): 'INFERENCE',
     ('simpos##library_utility', 'instance', 'get_classes', 4): 'INFERENCE',
     ('simpos##library_utility', 'instance', 'get_classes_with_wildcard', 5): 'INFERENCE',
@@ -251,6 +252,24 @@ def install(models, K):
         return m.proceed() if isinstance(v, (K.Instance, K.ClassRef)) else m.fail()
 
     models[('simpos##symbolizer', 'class', 'is_object', 2)] = is_object
+
+    def is_special(m):
+        """:is_special(#character, C): C is a JIS special character (a
+        symbol), not a letter or a digit.  The selector, the receiver and
+        the argument a character code are HELD-SOURCE: kappa2 user_if/pb/
+        typewin.esp:382 (and utility/fmp/KMACS.ESP:404) print_image/6 tests
+        `string_element(String,Pos,Char)` with is_special, is_numeric and
+        is_alphabetic in turn.  The range INTERPOLATED from kappa2 kernel/
+        rdo/RDO.MAC:373-374 (`@jis_special_code_min => 8481; % " "`,
+        `@jis_special_code_max => 8567; % "@"`), the special codes of
+        RDOCATTR.ESP:1076-1077.  INFERENCE: it fails on anything but an
+        integer (MENDELS io_win.esp:103 write/2 tests every term written,
+        atoms and strings next); the doit step (2026-12-02)"""
+        v = K.deref(m.x[0])
+        ok = isinstance(v, int) and not isinstance(v, bool) and 8481 <= v <= 8567
+        return m.proceed() if ok else m.fail()
+
+    models[('simpos##character', 'class', 'is_special', 2)] = is_special
 
     # 2. library_utility's queries (standin/library_utility.esp's head
     # comment has the sources): over kl0's library, ids the atoms

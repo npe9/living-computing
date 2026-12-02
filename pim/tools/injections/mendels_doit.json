@@ -1,0 +1,73 @@
+{
+ "about": "psi/readme/mendels_drives.md \"The doit step (2026-12-02)\": the DOIT drive (manual.j:263-264, test_mendels_drive.DOIT): `domain([2])`, a RETURN alone, the TSL title's doit (mendels_drive.py TSL_TITLE_ITEMS); kl0 same_term's empty strings, espc's new_stack_vector and variable slot names (reduce.esp), the character is_special model, the as_standard_io_window stand-in; the tape re-recorded with it (249 exchanges); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_mendels_drive.py::test_doit,test_tsl,test_special_reduce,test_library_fixed_only",
+  "psi/test_mendels.py::test_tape,test_replay"
+ ],
+ "injections": [
+  {
+   "name": "empty_strings_by_storage",
+   "file": "psi/kl0.py",
+   "old": "        elif (isinstance(x, Str) and isinstance(y, Str) and x.type == y.type\n              and not x.code_list() and not y.code_list()):\n",
+   "new": "        elif (isinstance(x, Str) and isinstance(y, Str) and x.type == y.type\n              and not x.code_list() and not y.code_list() and False):\n",
+   "expect": [
+    "test_doit"
+   ]
+  },
+  {
+   "name": "doit_at_save",
+   "file": "psi/mendels_drive.py",
+   "old": "                   'doit': (235, 520), 'exit': (300, 520)}\n",
+   "new": "                   'doit': (168, 520), 'exit': (300, 520)}\n",
+   "expect": [
+    "test_doit",
+    "test_library_fixed_only"
+   ]
+  },
+  {
+   "name": "no_new_stack_vector",
+   "file": "psi/espc.py",
+   "old": "    ('new_stack_vector', 2): ('1a', ('out', 'in')),\n",
+   "new": "",
+   "expect": [
+    "test_doit"
+   ]
+  },
+  {
+   "name": "slot_name_atom_only",
+   "file": "psi/espc.py",
+   "old": "            if nm is None and kind(args[1]) == 'var' and args[1][1] != '_':\n",
+   "new": "            if nm is None and kind(args[1]) == 'var' and args[1][1] != '_' and False:\n",
+   "expect": [
+    "test_doit"
+   ]
+  },
+  {
+   "name": "is_special_always",
+   "file": "psi/mendels_simpos.py",
+   "old": "        ok = isinstance(v, int) and not isinstance(v, bool) and 8481 <= v <= 8567\n",
+   "new": "        ok = True\n",
+   "expect": [
+    "test_doit"
+   ]
+  },
+  {
+   "name": "gett_no_wait",
+   "file": "psi/standin/as_standard_io_window.esp",
+   "old": ":gett(W, T) :-\n        typed(W, [], Codes),\n",
+   "new": ":gett(W, T) :-\n        Codes = [8485],\n",
+   "expect": [
+    "test_doit"
+   ]
+  },
+  {
+   "name": "tape_save_not_doit",
+   "file": "psi/mendels_tapes/doc.json",
+   "old": "   \"tsltitle\",\n   \"doit\"\n",
+   "new": "   \"tsltitle\",\n   \"save\"\n",
+   "expect": [
+    "test_doit"
+   ]
+  }
+ ]
+}

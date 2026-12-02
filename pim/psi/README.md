@@ -153,8 +153,9 @@ Page: [`readme/pmacs.md`](readme/pmacs.md).
 **MENDELS.** The KL1 and ESP halves run linked; the run goes through
 the title, the Top Menu and the graphic editor's `create`, and the OURS
 drives (`mendels_drive.py`) reach MENDELS writing its files, PIMOS
-compiling them (live) and the library entry, then the tsl phase to its
-`tsl>` prompt (the tape's drive since 2026-12-02). Where it
+compiling them (live) and the library entry, then the tsl phase:
+`domain([2])` typed, doit, PIMOS running the tableau, and the reduce
+window's `ok?` (the tape's drive since the doit step, 2026-12-02). Where it
 stops and what is next: `MENDELS_STATE.md` (its "Next" list is checked
 against "The create step's drives" and after, in
 [`readme/mendels_drives.md`](readme/mendels_drives.md)). History:
