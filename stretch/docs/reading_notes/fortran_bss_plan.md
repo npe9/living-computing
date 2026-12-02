@@ -803,8 +803,82 @@ Running TASIGN on IBM's tables needs the go bench started from the post-IPL imag
 
 ### R3. The FORTRAN runtime library as STRAP II subprograms (medium-large)
 
-**R3a. ABI ruling** (repo D-2): SIC vs LVI. Read AD0642331 pp.58-59 and LA-3629 in ink.
-- Recommendation: emit p.31's `SIC,$X15;B` (the "must be" form) from the compiler, and accept both in the library, since both leave $X15.
+**R3a. ABI ruling** (repo D-2, Q2): SIC vs LVI. **Ruled 2026-12-02**, from
+the pages below read in the ink (C22-6751 has no text layer; its printed
+page = its PDF page, checked on p.33).
+
+The sources, oldest first:
+- **C22-6578 (Apr 1961)**, Problem 4.12 printed p.47 and 4.13 p.48: IBM's
+  own 7030 examples call subroutines by `LVI, $15, $+1.0; B, EXP`, the
+  argument words following (`decks/problem_4_12.strap`, `problem_4_13`).
+- **C22-6751 (May 1963) printed p.31** [INK]: "The formal instructions
+  passing control must be: `SIC, $X15` / `B, name` where name is the
+  address of a word in the transfer vector". Arguments: "a consecutive
+  series of full words, one for each argument, immediately following the
+  invoking `SIC;B` instructions. Each word is in the form `VF, a1; VF, a2`",
+  a1 "the location of the argument value", a2 "either identical to a1, if
+  the argument is a single valued variable, or the first location of an
+  array". Its own example of generated code for a CALL is `SIC, $X15` /
+  `B, TVLOC` / `VF, L(6.7); VF, L(6.7)` / ...
+- **C22-6751 printed p.32** [INK]: "A Function subprogram must always place
+  its (single) result in the left part of the accumulator ($L)." A
+  subroutine's nth result goes "in the location specified by the first 18
+  bits of location (n-1).0($X15)". Return: "1. Restoring any altered index
+  register. 2. Branching to the location immediately following the last
+  word in the argument list ... `B, n.0($X15)`".
+- **C22-6751 App. C, printed p.34** [INK], IBM's STRAP-coded subprogram for
+  FORTRAN: `CNOP` / `LVI, $15, $+1.0` / `B, SIN` / `VF, ZERO` / `VF, ZERO`,
+  then `ST(U), ANAME2` takes the result; it saves $0, $1, $15 and returns
+  `B, 0.0($15)` (p.35, no arguments).
+- **AD0642331 (MITRE, 1966) printed pp.58-59** (PDF 69-70) [INK], "the
+  'calling sequence' compiled by FORTRAN upon encountering a CALL or
+  Function reference with M arguments": `Y LVI, 15, $+1` / `Y+.32 B,
+  FUNCTION` / `Y+1. VF, ARG1` / `Y+1.32 VF, SOMETHING 1` ... `Y+M.32 VF,
+  SOMETHING M`. "The fact that 'B, FUNCTION' is, in fact, through a
+  transfer vector is of no consequence; however, any other variation of
+  this form (loading $15 several steps prior to the branch) is illegal."
+  And p.59-60: SOMETHING is "always zero" unless the compiler stores a
+  computed address into the call sequence (an indexed array element
+  passed alone).
+
+**The ruling.**
+1. **Which form the compiler emitted:** the 1963 manual prescribes SIC;
+   the 1966 report says the compiler it ran emitted LVI. Both are IBM's.
+   The library (R3) must accept both, and the reconstructed compiler (R5)
+   emits **LVI** for the DTIC-era release, the one CHITRAN ran under (the
+   decks' LMAP option is post-May 1963, §2.2), and SIC only if a
+   1963-release mode is ever wanted. That is a choice, recorded as such.
+2. **What a callee may rely on** is what both forms guarantee: $X15's value
+   field holds the address of the first argument word, which is the word
+   after the B (so the pair starts on a full word: `CNOP`, as App. C
+   writes it). It reads **a1 only**, the left half-word's value field
+   (`LV, $r, k.0($15)` for argument k+1). a2 is not used: p.31 makes it a1,
+   AD0642331 makes it 0.
+3. **Not relied on:** $X15's value bits 19-23, and its count and refill.
+   LVI writes the whole value field (Reference Manual printed p.24); SIC
+   stores the counter in bits 0-18 (the model's reading,
+   `decks/sic_bd_protected_store.strap`), so bits 19-23 can keep what
+   $X15 held.
+   Neither touches count or refill, where p.23 puts the Program Table of
+   Exits.
+4. **Result** in $L for a FUNCTION (p.32); the caller stores it, as App. C
+   does with `ST(U)`.
+5. **Registers:** the callee restores every index register it changes
+   (p.32, "imperative"); a FORTRAN-coded subprogram saves all 16 (p.31).
+   $15 is the caller's link and is not preserved across a call.
+6. **Return** `B, n.0($15)` for n argument words.
+7. **Errors** (CHOSEN): a library routine that cannot compute leaves by
+   `B, FLIBER` with $15 intact, after restoring its registers. Under MCP
+   FLIBER is the bad stop, `B,$MCP / ,$ABEOJ` (p.23; App. C p.35); IBM's
+   library's own error path is not held.
+
+**MEASURED on the model** (a scratch deck, 2026-12-02; the regression
+check comes with the routines, R3 below): with $15 first loaded with
+`XW, 100.0, 12345, 54321`, both `CNOP; SIC,$X15; B,CALLEE` and `CNOP;
+LVI,$15,$+1.0; B,CALLEE` enter with $X15's value = the argument word's
+address (1002.0 and 1005.0), count and refill untouched. A `SIC` at a half
+word stored the half word after its B (1008.32), so `B, 1.0($15)` landed
+mid-word and the deck looped: the pair must start on a full word.
 
 **R3b. Initializing routine** (FISIP*?), from p.23 [INK].
 - Oracle: mask and $X15 contents after entry, against p.23's text.
@@ -949,7 +1023,7 @@ and their files do not overlap:
 - The DTIC decks' LMAP suggests at least one later release.
 - To settle it, get Allen 1981's text (F8) and look for a dated FORTRAN processor version string in any DTIC listing header.
 
-**Q2. The calling sequence (D-2).** `SIC,$X15;B,name` (p.31, "must be") versus `LVI,$15,$+1;B,name` (App. C; AD0642331; LA-3629). Which did the compiler emit? Not determined. The first place to look is AD0642331 pp.58-59: it is held, its OCR shows `LVI, 15, $+1`, and I have not read it in the ink.
+**Q2. The calling sequence (D-2).** `SIC,$X15;B,name` (p.31, "must be") versus `LVI,$15,$+1;B,name` (App. C; AD0642331; LA-3629). **Ruled 2026-12-02 (R3a):** AD0642331 printed pp.58-59, read in the ink, says the compiler emitted `LVI, 15, $+1` / `B, FUNCTION` and that any other variation is illegal; C22-6751 (1963) prescribes SIC. The library accepts both; the reconstruction emits LVI. Still open: whether the 1963 release really emitted SIC.
 
 **Q3. The transfer-vector length word.**
 - p.31 says "first 18 bits of cell zero must contain an integer" and shows `XW,,ENDTV-BEGINTV` (a count field) [INK].
