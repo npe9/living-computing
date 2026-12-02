@@ -18,12 +18,19 @@
 ! the store was counted as MADE ahead (`stored`) and the interruption was
 ! taken late, after the trail.  Now: WHEREA = NEXTA, X5 keeps 5, X6 and
 ! X7 stay 0.
-! Case B: the same, with a one-word TRANSMIT (TI,1,SRCB,DSTB) in the
-! trail.  A transmit run ahead is NOT given back (no recovery level holds
-! a core-storage word): the `stored` backstop is reached, "NOT recovered:
-! an I-box store ran ahead" is printed, and the interruption is taken
-! after the levels drain, late (MODEL behaviour, the backstop's): WHEREB
-! is 4256, the LVI after the TI; X8 is 1, X9 0, DSTB 7.
+! Case B: the same, with a one-word TRANSMIT (TI,1,SRCB,DSTB) first in
+! the trail.  A transmit run ahead is NOT given back (no recovery level
+! holds a core-storage word): the `stored` backstop is reached, "NOT
+! recovered: an I-box store ran ahead" is printed at 4253, and the
+! interruption is taken after the levels drain, late (MODEL behaviour,
+! the backstop's): WHEREB is 4255, the LVI after the TI; X8 and X9 are 0,
+! DSTB 7.
+! RESHAPED 2026-12-01 (fidelity_plan.md A9 step 4): the TI was second,
+! after LVI $X8.  With the I-box levels on (StretchCore iboxLevels) the
+! LVI loads a look-ahead level, the TI (which drains the look-ahead) waits
+! for it, the level waits for the interrupting multiply, and the
+! interruption lands first and is recovered (whereb 4253, x8 0, dstb 0):
+! no deck reached the backstop.  With the TI first it runs ahead again.
 ! Case A's two NOPs keep its BD out of the two clocks after the multiply
 ! (docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL" item 3, "A BD IN THE
 ! LATCH CLOCKS"): without them the first draft of this deck LOST case A's
@@ -60,8 +67,8 @@ RTNA    BD,  $+.32                   ! case A's routine branches here
         /(N), NZF0
         L(U), ZF0
         *(N), NZF0                   ! ZM on: the interruption
-NEXTB   LVI, $X8, 1
-        TI,  1, SRCB, DSTB           ! a store made ahead: not given back
+NEXTB   TI,  1, SRCB, DSTB           ! a store made ahead: not given back
+        LVI, $X8, 1
         LVI, $X9, 1
         BD,  $+.32
 RTNB    BD,  $+.32                   ! case B's routine branches here

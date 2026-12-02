@@ -21,11 +21,24 @@
 !      box's hold clocks (seen with a temporary $display, removed),
 !      waits in a store level, and is cancelled.  STWS = 0, X9 = 0,
 !      WHERES is the first NOP, the instruction after the box's.
-!   T: disabled; an ST level and an SX into its word (the SX waits in a
-!      store level, ahead of the box's level), then 24 LVIs that do not
-!      depend on the box: those the I-box reaches while the box holds its
-!      level run beside it (the release's time: with the box's switch
-!      off they wait for the answer).
+!   T: disabled; an ST level ahead of the box's level, then I-box work
+!      that does not depend on the box (an LX, seven V+ICRs), then an SX
+!      into the ST's word (a store level behind it).  The V+ICR the I-box
+!      reaches while the box holds its level runs beside it (the release's
+!      time: with the box's switch off it waits for the answer).
+!      RESHAPED 2026-12-01 (fidelity_plan.md A9 step 4).  It was the SX
+!      right behind the box's level and 24 LVIs.  With the I-box levels on
+!      (StretchCore iboxLevels) every I-box instruction takes a look-ahead
+!      slot whose level cannot be processed until the E-box has finished,
+!      so the LVIs, 11 clocks apart, filled the look-ahead and stalled on
+!      it whether or not the box released (RVFL changed nothing, traced
+!      with a temporary $display).  The V+ICRs, 27 clocks apart (Table 4's
+!      7.2 us + decode), leave slots free, so the stream stays I-box
+!      limited; the LX before them (18 clocks) puts the first V+ICR's
+!      dispatch in the hold clocks (traced: hold 497-500, the V+ICR
+!      dispatched beside it at 499).  An LX itself reads storage, which
+!      mkEBox refuses beside a held level; a V+ICR whose count does not
+!      reach zero reads nothing.
 !   I: disabled, no interruption: an LX of the accumulator ($R) and a Z
 !      of it must each wait for the box's answer (the interlock).
 ! CYCLES/MEMREADS are MODEL behaviour.  The run line in tests/run_tests.sh
@@ -60,31 +73,15 @@ DONES   BD,  $+.32                   ! entry 23 branches here
         L(BU,64), M4, 0
         ST(BU,64), TMPT, 0           ! a level storing TMPT
         *(BU,64), N5, 0
+        LX,  $X10, M4
+        V+ICR, $X11, 1               ! beside the held level
+        V+ICR, $X12, 1
+        V+ICR, $X14, 1
+        V+ICR, $X10, 1
+        V+ICR, $X11, 1
+        V+ICR, $X12, 1
+        V+ICR, $X14, 1
         SX,  $X3, TMPT               ! a store level, behind it
-        LVI, $X10, 1                 ! beside the held level
-        LVI, $X11, 1
-        LVI, $X12, 1
-        LVI, $X14, 1
-        LVI, $X10, 1
-        LVI, $X11, 1
-        LVI, $X12, 1
-        LVI, $X14, 1
-        LVI, $X10, 1
-        LVI, $X11, 1
-        LVI, $X12, 1
-        LVI, $X14, 1
-        LVI, $X10, 1
-        LVI, $X11, 1
-        LVI, $X12, 1
-        LVI, $X14, 1
-        LVI, $X10, 1
-        LVI, $X11, 1
-        LVI, $X12, 1
-        LVI, $X14, 1
-        LVI, $X10, 1
-        LVI, $X11, 1
-        LVI, $X12, 1
-        LVI, $X14, 1
         ST(BU,64), TOUT, 0
 ! CASE I: disabled; the interlock.
         L(BU,64), M4, 0

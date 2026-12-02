@@ -29,6 +29,13 @@
 ! the OLDEST old contents, not the LVI's); X6 and X7 stay 0.  The
 ! injections that show each case is discriminating are at the run line
 ! in tests/run_tests.sh.
+! RESHAPED 2026-12-01 (fidelity_plan.md A9 step 4): case 6's SIC + B is
+! first in its trail (it was after LVI $X6).  With the I-box levels on
+! (StretchCore iboxLevels) the SIC's B drained behind the LVI's level,
+! which waited for the interrupting multiply, so the interruption landed
+! before the SIC ran and the case was recovered whether or not SIC is
+! given back (the SIC injection passed every check).  First in the trail
+! it runs ahead again, as int_recovery_levels case B's TI does.
         SLC, (8)4100.0
 START   BD,  $+.32                   ! disable while IA and the mask are set
         LX,  $X10, SRC               ! the source index word
@@ -129,9 +136,9 @@ RTN5    BD,  $+.32                   ! case 5's routine branches here
         /(N), NZF0                   ! an older divide holds the E-box
         L(U), ZF0
         *(N), NZF0                   ! ZM on: the interruption
-NEXT6   LVI, $X6, 1                  ! the trail
-        SIC, $X8                     ! into index word 8: given back
+NEXT6   SIC, $X8                     ! into index word 8: given back
         B,   $+.32                   ! SIC's branch: to the next word
+        LVI, $X6, 1                  ! the rest of the trail
         LVI, $X7, 1
         NOP                          ! keeps the BD out of the latch clocks
         NOP                          ! keeps the BD out of the latch clocks

@@ -2440,17 +2440,112 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     - Not re-run with the switch on: vfl_box_release's K1 and IH,
       int_recovery_levels' J2 and J3, the other five dropped stores and the
       nullify injection of int_recovery_index_stores.
-  - What landing step 3 needs, in order: reshape case B (above) and
-    vfl_box_release case T; re-run the injections just listed; trace MCP
-    GO,FORTRAN's check 8; run the smoke test; attribute the
-    194 moves by class (a `$display` per class, as A6 did); re-pin the
-    moved CYCLES / MEMREADS pins with that cause; the new deck's pin
-    243 -> 284 with the injection set (`iboxLevelClocks` 3 -> 4; the start
-    condition without the E-box wait); a full suite. The model also loads
-    exactly ONE level per I-box instruction, where the page says "one
-    (sometimes more)" and Table A-2 (`spec_lookahead.md` 1.7) gives the
-    counts: recorded, not built.
+  - What landing step 3 needed (done in step 4, below): reshape case B
+    and vfl_box_release case T; re-run the injections; trace check 8; the
+    smoke test; attribute the moves; re-pin; the new deck's pin with its
+    injections; a full suite.
+- **Step 4, 2026-12-01: the I-box levels LANDED ON** (StretchCore
+  `iboxLevels = True`).
+  - Reshaped so that they discriminate again (each deck's header and run
+    block say how):
+    - int_recovery_levels case B: the TI first, then `LVI $X8` (the
+      reshape step 3 found). WHEREB 4255, X8 0, DSTB 7, CYCLES 479,
+      MEMREADS 47. "NOT recovered" is reached again.
+    - vfl_box_release case T: ST, the box's level, LX and seven V+ICRs,
+      then the SX (24 LVIs filled the look-ahead, so RVFL changed nothing;
+      an LX is refused beside the held level, which the V+ICRs are not).
+      PC 4286, CYCLES 914, MEMREADS 70.
+    - int_recovery_index_stores case 6: the SIC + B first in its trail.
+      Behind `LVI $X6` the B drained behind that LVI's level, the
+      interruption landed first and the SIC injection passed every check.
+      CYCLES 1469 (as before), MEMREADS 155.
+  - MCP GO,FORTRAN check 8 (stop 152236, not 152237): TRACED, a bench
+    sampling artefact, not a model bug. The bench stopped at the B
+    (152236) and read the PC a clock later. The B drains (iboxHazard) and
+    waits 3 clocks for the level of the instruction before it (loaded at
+    clock 3,596,001, processed 3,596,002-004), so the PC still read
+    152236. The stop is now the half-word after the B (the ,DRIO, reached
+    only once the B has executed); `tests/check_bss_mcp_go.py` stage8().
+  - Injections, switch on, each alone on the real file, reverted by an
+    exact inverse edit, the bsv/ diff identical after each (except one
+    run where a deck header was edited mid-run; the script now compares
+    bsv/ only). Every one caught:
+    - RDIV: div 935 / 73 only; RDEC: dec 895 only; RVFL: vfl 916 only
+      (each run on all three box decks).
+    - K1 (vfl): wheres 4251, stws, CYCLES 943, MEMREADS 68, case S not
+      recovered. IH (vfl): zout 0x1400000 only.
+    - J1: wherea 4240, x5 x6 x7 1, 490 / 46. J2: x5 x6 x7 1. J3: whereb
+      4253, MEMREADS 49.
+    - SV, SC, SR, SVA, Z dropped (reshaped deck): NOT recovered at 4244 /
+      4260 / 4276 / 4292 / 4308, the target, x6, x7, CYCLES 1477-1481,
+      MEMREADS 154. SIC dropped: NOT recovered at 4324, w6 4326, x8. The
+      youngest level wins: x9 only.
+    - ibox_level_time: `iboxLevelClocks` 3 -> 0 gives 276; the level not
+      loaded gives 243 (the switch-off count); the overlap allowed
+      (rl_ilev_timer without the E-box idle) gives 246.
+  - Attribution. A scratch copy counted, per halt, six classes with
+    `$display` counters (A6's method). It was rebuilt and its suite run
+    (`a9i1.log`), and every HALTREPORT matched the uninstrumented run
+    except the two reshaped decks. The counts:
+    - lev: I-box levels loaded;
+    - proc: timer clocks;
+    - full (1b): the I-box stalled on a look-ahead full of I-box levels;
+    - drain (2): a drain or the halt waited behind I-box levels only;
+    - int (2): a due interruption waited behind them;
+    - hold (3): an I-box store was held in a store level only because
+      I-box levels were pending.
+    A move with lev > 0 and the other four 0 is class 1a: a level
+    processed between two E-box levels pushes the E-box's timeline.
+    - 446 halts: 251 same, 195 moved. By class: drain only 104; 1a only
+      40; drain+hold 15; drain+int 9; int 4; full 3; hold 3; full with
+      drain and/or int and/or hold 9; drain+int+hold 1; no A9CLASS line 8
+      (JA BM6A / BB6B, MCP's own IOD deck, Problem 2.8 as printed: benches
+      that stop on a PC). Every moved halt with a class line has lev > 0.
+    - So the dominant cause is (2): the halt or a drain now waits for the
+      last E-box operation's units to terminate. Before, it could be taken
+      while they were still running. The big movers are all drain-heavy:
+      the PAU CHKSSR +267 (drain 266), Problem 2.12 +546 (450), the MCP
+      loader runs (+218 to +928, drain 201-801), LTRS +133 (126), decimal
+      LFT +109 (104). The JA passes (+1.7 M) have no class line.
+    - Every re-pinned CYCLES / MEMREADS pin (34 sections plus the four
+      decks above) carries its own counts beside it in run_tests.sh.
+    - Look-ahead timing, four loads, 122 -> 152 (bound 140 -> 175, chosen):
+      TRACED. The NOP's level waits 28 clocks at the head for the last
+      load's units, takes 2 more, and the halt waits behind it. The L/+/ST
+      loop 925 -> 1007 (bound 1000 -> 1100, chosen): drain 35 by the
+      counts, the rest class 1a, INFERRED.
+    - Faster than the switch-off baseline: vfl_box_release (-31, the
+      reshape), int_recovery_levels (-4, the reshape: the LVI no longer
+      runs before the interruption). Three are NOT traced, labelled
+      INFERRED: FP BOX hold store 311 -> 310 (int 1), FP internal operand
+      235 -> 234 (lev 2, nothing else), FP add double indicators F208D
+      466 -> 462 (lev 10, nothing else). With no wait counted, the likely
+      cause is that a level moved an E-box removal onto a different
+      clock, against a fetch or a memory-unit return. A switch-on trace
+      of F208D was taken; no switch-off trace was taken to compare.
+    - MEMREADS moved in 16 sections, all INFERRED, not traced. They are
+      reads a level delays past a cancelled branch (fewer), or a fetch
+      restarted once more behind a drain (more). The sections:
+      - DF suppressed +2; DF address alarm -2; DF every fetch-type -2;
+      - MCP's IOD deck +6; MCP IPL with options +2;
+      - index read after a progressive write +1;
+      - divider -1; VFL multiplier -7 (reshape);
+      - recovery "runs again once" +5; "never made" +1;
+      - int_recovery_levels -2 (reshape); index stores -1 (reshape);
+      - decimal unsigned store +1; L/+/ST loop +1;
+      - EX +2, EX address alarm +2.
+  - "Sometimes more": Table A-2 (`spec_lookahead.md` 1.7) gives the
+    multi-level I-box instructions:
+    - B / BR / BE / NOP: NOOP + test; BD: test + NOOP; BEW: NOOP + two
+      tests;
+    - RNX and T / SWAP: test, their store(s), NOOP; EXIC: N stores;
+    - SIC with BEW: store + two tests; SIC with a taken CB / CBR: IX
+      recovery + store.
+    RECORDED, NOT BUILT: the model loads one level per I-box instruction.
 - **Left, in the order of the list above (measured stop):**
+  - (A9 step 4) the second and later levels of Table A-2's multi-level
+    I-box instructions (above); the three faster sections and the 16
+    MEMREADS moves, labelled INFERRED, are not traced;
   - interruptions from other sources (NEXT.md item 4);
   - the BD in the latch clocks (item 3; reached again by this deck's
     first draft);

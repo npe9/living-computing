@@ -1073,10 +1073,18 @@ module mkStretchCore(StretchCore);
   // levels' transfer-indicator timer phases (E.M-bar, E.M, M) without a
   // duration (docs/ibox_la_spec.md, the Fig 3.2.19 table).
   // `iboxLevels` is the switch (False: the levels as before A9 step 3).
-  // LANDED FALSE (A9 step 3 part 2, a measured stop): switched on, 194 of the
-  // suite's 445 halt reports move and two decks need reshaping first;
-  // fidelity_plan.md A9 lists what turning it on needs.
-  Bool iboxLevels = False;
+  // LANDED TRUE in A9 step 4 (2026-12-01): every moved halt report and
+  // re-pinned CYCLES / MEMREADS pin is attributed in fidelity_plan.md §A9
+  // step 4, by the classes an instrumented scratch build counted (a level
+  // processed between two E-box levels; the look-ahead full of I-box levels;
+  // a drain, a halt or an interruption waiting behind them; an I-box store
+  // held in a store level only because they were pending).  Three decks were
+  // reshaped so that they discriminate again (int_recovery_levels case B,
+  // int_recovery_index_stores case 6, vfl_box_release case T).  The model
+  // loads ONE level per I-box instruction; Table A-2's "sometimes more"
+  // (B/BR/BE/NOP, BD, BEW, RNX, T/SWAP, EXIC, the taken SIC CB/CBR: two or
+  // more levels each) is recorded there, not built.
+  Bool iboxLevels = True;
   Bit#(32) iboxLevelClocks = 3;
   // The word an I-box store writes, as indexed now, any word; Invalid for
   // every other instruction (iboxStoreWord below drops words 0-31).
@@ -1290,7 +1298,7 @@ module mkStretchCore(StretchCore);
   // waits.  No E-box time, and no I-box time beyond the arm clock: the
   // "0.9 to 1.2 us to process an LA level corresponding to I-box
   // instructions" (printed p.3-22, PDF 40) is charged only with
-  // `iboxLevels` on (A9 step 3; landed off): then `iboxLevelClocks` at the
+  // `iboxLevels` on (A9 step 3; landed on in step 4): then `iboxLevelClocks` at the
   // head (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
   // level by iboxHazard, the index words 16-31 are given back by the
