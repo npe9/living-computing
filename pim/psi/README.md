@@ -94,7 +94,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmacs.md`](readme/pmacs.md) | 45 | The Pmacs reconstruction |
 | [`readme/mendels_link.md`](readme/mendels_link.md) | 458 | MENDELS history (2026-11-27): the KL1 and ESP halves linked, menus, mixins, the editors |
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
-| [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1369 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-01, newest last) |
+| [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1460 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-02, newest last) |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic
@@ -150,7 +150,8 @@ Page: [`readme/pmacs.md`](readme/pmacs.md).
 **MENDELS.** The KL1 and ESP halves run linked; the run goes through
 the title, the Top Menu and the graphic editor's `create`, and the OURS
 drives (`mendels_drive.py`) reach MENDELS writing its files, PIMOS
-compiling them (the tape's drive, live) and the library entry. Where it
+compiling them (live) and the library entry, then the tsl phase to its
+`tsl>` prompt (the tape's drive since 2026-12-02). Where it
 stops and what is next: `MENDELS_STATE.md` (its "Next" list is checked
 against "The create step's drives" and after, in
 [`readme/mendels_drives.md`](readme/mendels_drives.md)). History:
