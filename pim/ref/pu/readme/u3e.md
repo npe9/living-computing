@@ -1033,9 +1033,10 @@ moves the IPL's writes (ref_scsi, the lockstep traces, the link and
 prompt checkpoints, all re-made after it).
 
 **Injections re-run (pim-inject-rediff vs aa01f938):** "316 injections
-re-run vs aa01f938: 0 lost, 1 superseded, 0 gained, 102 changed, 15
-added, 0 removed". Added: the merger probes' 13 (`alf_prev_off` among
-them), `merger_mrb_off` and `deref_reg_plain_off`; changed: the run's
+re-run vs aa01f938: 0 lost, 1 superseded, 0 gained, 102 changed, 16
+added, 0 removed" (re-run on cb322bc9). Added: the merger probes' 14
+(`alf_prev_off` and `long_em1_free_w_off` among them), `merger_mrb_off`
+and `deref_reg_plain_off`; changed: the run's
 length 1173 -> 1157 in each u3e_ipl report. Superseded: `u3e_ipl
 alf_prev_off`. The 3cff rule it breaks is on the reuse arm, which the
 ipl no longer runs ('merger_mrb' sends it down the copying arm); it is
