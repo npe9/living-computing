@@ -11258,9 +11258,12 @@ run "CROSSING FETCH: THE SECOND WORD WAITS FOR AN OLDER STORE TO IT (A6 step 2)"
 # 2026-12-02; Perf. Char. Vol. 1 printed p.3-22, PDF 40; Buchholz §15.4,
 # PDF 265-266; Vol. 2 PDF 115 item 5).  ST(N),X then *(N),X; two
 # consecutive M+(BU,16,8),Y; the same pair crossing at Z+.56 (not
-# forwarded, item 5).  Values hand-derived in the deck header.  MEMREADS
-# is the discriminating pin: StretchCore's storeFetchForwarding switch.
-run "STORE-CLOSE-TO-FETCH: CASE (3) FORWARDED, NOT FETCHED (A6)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/store_fetch_forwarding.strap" StretchStoreFwdTb \
+# forwarded, item 5).  Values hand-derived in the deck header.  The model
+# as landed does NOT forward (storeFetchForwarding = False; fidelity_plan
+# A6 step 3): the pins are the fetch's.  INJECTION, observed 2026-12-02:
+# the switch turned on gives FAIL cycles = 221 and FAIL memory reads = 16
+# and nothing else (every value PASS); reverted, file byte-identical.
+run "STORE-CLOSE-TO-FETCH: CASE (3), SWITCH OFF -- FETCHED, NOT FORWARDED (A6)" "$TESTS_DIR/run_program.sh" "$TESTS_DIR/../decks/store_fetch_forwarding.strap" StretchStoreFwdTb \
     "PC=2014" "X:1101=0x4c000000000000" "R:1102=0x89000000000000" "Y:1104=0x000A000000000000" \
     "Z:1105=0" "Z1:1106=0x0A00000000000000" "CYCLES=220+-0" "MEMREADS=18"
 

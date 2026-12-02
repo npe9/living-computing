@@ -1603,7 +1603,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     (FL//2 before the boundary; `atlas_oracle.md` "What is assumed") and
     their external operand rotates over four addresses; no page says
     which of these costs the 3. Not fitted.
-  - **Data forwarding (cases (2)-(3)).** The atlas cannot see it: every
+  - **Data forwarding (cases (2)-(3)).** (Superseded 2026-12-02 by step 3
+    below: case (3) was built, and the atlas DID see it switched on.) The atlas cannot see it: every
     forwarding page prints its no-forwarding twin's figure outside the
     crossing columns, so there is no cell to fit; a model of it would be
     a behaviour change with no timing oracle. Not built.
@@ -1678,8 +1679,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
   - **What the pages print about forwarding** (`atlas_data.py`, forwarding
     page minus its no-forwarding twin, same row and column, µs; PDF
     143-169 against 116-142): every non-crossing column of the to-memory
-    families, median −0.01 to +0.0 (M+1 ext +0.19 / +0.30, its pencilled
-    cells); the crossing columns of ST, CM0101, M+ and M+MG −0.90 / −0.91
+    families, median −0.01 to +0.0 (M+1 ext +0.19 / +0.30, cause not
+    found); the crossing columns of ST, CM0101, M+ and M+MG −0.90 / −0.91
     on almost every row. So case (3) as such costs and saves nothing the
     pages can see; the crossing's 0.9 µs = 3 clocks is a difference of
     the address pattern.
@@ -1724,9 +1725,18 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     columns (−0.01 µs median, above); switched on, the model makes the
     forwarding pages faster than their no-forwarding twins, a difference
     the pages do not print, and moves M+1 ni_ext's median out of the rule.
-    So the forwarded word reaches the level no sooner on the 7030 than a
-    fetched one would; a duration that would say so is not printed, and
-    fitting it to the atlas is not done here. Behaviour (memory references
+    Two readings, neither on a page:
+    - INFERRED: the forwarded word reaches the level no sooner on the 7030
+      than a fetched one would (a forwarding duration; none is printed).
+    - UNTESTED alternative: the speed-up is the unbuilt "LAAR for every
+      store level" showing through. rl_prepare tests `laarBusy` for FP
+      levels only, and the FP forwarding pages (PDF 100, 101) moved no
+      cell; VFL store levels do not queue on the LAAR, and only VFL cells
+      moved; PDF 41 and printed p.3-21 say repeated to-memory operations
+      queue for the LAAR. A VFL LAAR hold would need its hold time, which
+      no page read gives (spec_lookahead.md §5, 2026-11-27), so it is not
+      built.
+    Fitting either to the atlas is not done here. Behaviour (memory references
     saved) and timing are therefore left as before; the structure, the
     deck and the measurement stand.
   - Suites. `a6s1` on `1d7f3ee9` (structure, switch off): GREEN, "All
@@ -1738,8 +1748,9 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     copy (and the new deck pinned 221 / 16): RED on two cycle pins only,
     every data check passing -- "An index write while a pending level is
     indexed by it" 2998 → 3004 and "An I-box index instruction behind a
-    pending store into its index word" 1487 → 1486. Against `a6s1`, 50
-    `HALTREPORT_ALL` lines move: MEMREADS down in every one (−1 to −358,244
+    pending store into its index word" 1487 → 1486. Against `a6s1`, 51
+    `HALTREPORT_ALL` lines move, the new deck among them (`diff`, counted
+    by script): MEMREADS down in every one (−1 to −358,208
     for JA BB6B's whole pass; the FP M+ / M+MG / store-rounded /
     store-root jb_af1c sections, the MCP boot and loader sections, p.18-19,
     C22-6578 2.11 and 3.7, Figure 14, CONNECT TO MEMORY −10), CYCLES

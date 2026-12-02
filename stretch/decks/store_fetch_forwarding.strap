@@ -1,6 +1,9 @@
 ! store_fetch_forwarding.strap -- store-close-to-fetch case (3): a fetch
-! of the word a level ahead of it is storing is FORWARDED from that store,
-! not fetched from memory (docs/fidelity_plan.md A6, 2026-12-02).
+! of the word a level ahead of it is storing.  On the 7030 it is FORWARDED
+! from that store.  The model as landed does NOT forward: StretchCore's
+! storeFetchForwarding is False (docs/fidelity_plan.md A6 step 3,
+! 2026-12-02, has the measurement and why), so this deck pins the fetch,
+! and the switch turned on is its observed injection.
 !
 ! THE PAGES, each read in its page image.  Perf. Char. Vol. 1 printed
 ! p.3-22 (PDF 40): "ST (n), 1007. / * (n), 1007. ... The I-box comparison
@@ -22,10 +25,12 @@
 !      0-7 of Z1): item 5 says NOT forwarded.  Z1 bits 0-7 = 10, Z = 0.
 !
 ! CHECKS, hand-derived: R = 9.0, X = 3.0, Y = (000A000000000000)16,
-! Z = 0, Z1 = (0A00000000000000)16.  MEMREADS: forwarding saves one read
-! in part 1 and one in part 2, none in part 3 -- the discriminating pin.
-! CYCLES is a model pin.  The observed injections are at this deck's run
-! line in tests/run_tests.sh.
+! Z = 0, Z1 = (0A00000000000000)16, the same with or without forwarding.
+! MEMREADS 18 and CYCLES 220 are model pins of the switch-off model.
+! INJECTION, observed 2026-12-02 (scratch build, storeFetchForwarding =
+! True, nothing else changed): FAIL cycles = 221 and FAIL memory reads =
+! 16, every value PASS -- forwarding saves the one read in part 1 and the
+! one in part 2, none in part 3 (the crossing pair, item 5).
         SLC, 1000.0
 START   L(N), THREE
         ST(N), X
