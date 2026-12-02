@@ -903,6 +903,43 @@ The scientific-workloads track (`docs/scientific_workloads.md`) starts after thi
 
 ---
 
+
+### Next, after E7 step 1 (recommended 2026-12-02; owner: "Put recommendations in the plan and do them")
+
+E7 step 1 is done: five user decks are transcribed and checked (`decks/fortran/`,
+`tests/verify_fortran_decks.py`), and `docs/fortran_census.md` ranks CHITRAN
+first for end to end. The compiler (R5) waits on STRAP II as a 7030 program
+(E6). The runtime library (R3) does not wait on it. So two tracks run at once,
+and their files do not overlap:
+
+1. **N1. STRAP II on the 7030 (E6), the critical path.** Continue
+   `docs/strap2_7030.md`'s order of work from where it stopped: step 4b-iii,
+   MAIN Boxes 27-37 (GETFLD's address fields). Then on through MAIN, VALUE,
+   Pass 2 and the output, each step compared with the host STRAP II
+   (`strap/strap2/`). Until it runs, R5 cannot start.
+2. **N2. The library CHITRAN calls (R3), STRAP-coded, no compiler needed.**
+   Each piece runs on the model under a driver, and is compared with
+   CHITRAN's own printed numbers where they pin it.
+   - First, R3a: the calling-convention ruling (SIC vs LVI, AD0642331
+     pp.58-59, read in the ink). Every routine below is written to it.
+   - Then the routines `fortran_census.md` §3 says CHITRAN calls:
+     - SQRT, a built-in;
+     - the closed-library ALOG / EXP / SIN / COS / ATAN, the ones CHITRAN
+       uses, from C22-6578 §4.9-4.11 where IBM's code is printed;
+     - FREQ (the normal CDF, not in C22-6751). Its oracle is CHITRAN's
+       THEO FR column, to about 1e-6, and Kolmogorov's F(J) to 12 digits;
+     - BOOL (moves an 8-character word unconverted).
+   - Then R3d, the slice of IOCS CHITRAN needs: a FORMAT read at run time,
+     binary disk WRITE/READ/REWIND, and the decimal tape read, through MCP.
+3. **N3. The deck follow-ups**, behind N1 and N2:
+   - cite the FIOD unit suffix D/B by its page in C22-6751 (CHITRAN's
+     `12B` / `10B`: the ink's B looks like 8);
+   - transcribe IMSCAT (AD0685715) and LA-3416;
+   - transcribe the input and output of BI-CHI, Kolmogorov and NECKLACE.
+4. **The end-to-end goal:** CHITRAN compiled by the reconstructed FORTRAN IV
+   under MCP, its printed output compared digit for digit with the report's
+   (R6). A differing last digit is a finding about the library, not a pass.
+
 ## 4. Open questions, and what is unknowable
 
 **Q1. Allen's compiler versus the shipped compiler.**
