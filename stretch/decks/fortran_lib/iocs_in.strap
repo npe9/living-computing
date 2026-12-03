@@ -1,0 +1,289 @@
+! IOCS INPUT CONVERSION: formatted input (READ f, list / READ(u,f) list),
+! E, F, I and A fields under the FORMAT scanner of iocs_fmt.strap, which
+! also serves a FORMAT read at object time (READ(TAPE,FORM)).  A LIBRARY
+! FRAGMENT: no SLC and no END; it needs iocs_fmt.strap and iocs_out.strap
+! (the entries' save, exit and error paths, the digit tables) beside it.
+! Plan: docs/reading_notes/fortran_bss_plan.md "R3d for CHITRAN", item 2.
+! Checked by tests/check_fortran_iocs_in.py.
+!
+! RECONSTRUCTION; THE CALLS ARE CHOSEN as iocs_out.strap's are:
+!   IORS  a1 = the FORMAT's address (a FORMAT statement's text, or an
+!         array read under (10A8) at object time: the same text form);
+!         a2 = 0 for the system reader, else the address of the unit
+!         (a FORTRAN integer, as READ(TAPE,FORM) passes TAPE)
+!                                          start the statement; the first
+!                                          record is read now
+!   IORI  a1 = the list item's address     one list item, stored
+!   IORE  (no arguments)                   the list is done
+! FIOGET, the loading deck's reader, is handed the line and IOUNIT (a2).
+!
+! THE RULES, C22-6751 p.13 "DATA INPUT TO THE OBJECT PROGRAM" (read in
+! the ink 2026-12-02):
+!   - "Plus signs may be omitted or indicated by a blank or +"; "Blanks in
+!     numeric fields are regarded as zeros" -- here a blank BEFORE the
+!     first digit or point is skipped (it cannot change the value, and a
+!     sign may follow it: CHITRAN's "      20.4" is F10.0);
+!   - E and F: "any number of digits, but only the high-order digits will
+!     be retained (no rounding will be performed)": the first 14
+!     significant digits are kept (CHOSEN: 10**14 < 2**48), later ones
+!     only move the scale;
+!   - "Numbers for I-type conversion will be treated modulo 2**38": a
+!     magnitude of 2**38 or more FAILS LOUD here instead (NOT BUILT);
+!   - the exponent "must be marked by an E, or if that is omitted, by a +
+!     or -" (E2, E02, +2, +02, E-02, E+02);
+!   - the decimal point may be omitted: d places are then implied; "If
+!     the decimal point is punched in the card, its position overrides".
+! The value is the digit string M (exact, < 2**48) times 10**(exponent -
+! places): M is multiplied by the positive part and divided by the
+! negative part, 10**16 at a time, each one 7030 floating operation
+! (truncating: Reference Manual, CHOSEN in the order).  An I field is M
+! made a FORTRAN integer, unnormalized with exponent 38 (C22-6751 p.24),
+! by an unnormalized add of a zero with exponent 38.
+!   A: w <= 8 characters stored from the left of the word and the rest
+! blank; w > 8 skips w-8 and stores the last 8 (CHOSEN, as FORTRAN II).
+
+IORS    SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $1, 0.0($15)                !a1, the FORMAT
+        LV, $3, 0.32($15)               !a2, the unit
+        SV, $3, IOUNIT
+        LI(BU,1), 1
+        ST(BU,1), IODIRF                !input
+        CNOP
+        LVI, $13, $+1.0
+        B, IOSTF
+        CNOP
+        LVI, $13, $+1.0
+        B, IORECI                       !the first record
+        B, IOXIT
+IORE    SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $1, IOFP
+        LV, $2, IOLP
+        LI(BU,1), 1
+        ST(BU,1), IOENDF
+        CNOP
+        LVI, $14, $+1.0
+        B, IONXT                        !H, X, / up to a field or the end
+        B, IOXIT
+IORI    SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the item
+        SV, $6, IOITM
+        LV, $1, IOFP
+        LV, $2, IOLP
+        CNOP
+        LVI, $14, $+1.0
+        B, IONXT
+        L(BU,8), IOFC
+        KI(BU,8), 53
+        BAE, IOVN
+        KI(BU,8), 54
+        BAE, IOVN
+        KI(BU,8), 57
+        BAE, IOVN
+        KI(BU,8), 49
+        BAE, IOVA
+        B, IOERR
+
+! ---- A -------------------------------------------------------------------
+IOVA    LV, $6, IOITM
+        L(BU,64), IOBLK
+        ST(BU,64), 0($6)                !blank, then the characters
+        LV, $3, IOFW
+IOVA1   KVI, $3, 8
+        BZXH, IOVA2
+        V+, $2, IOK8                    !w > 8: skip w - 8
+        V-I, $3, 1
+        B, IOVA1
+IOVA2   KVI, $3, 0
+        BXE, IOCPX
+        L(BU,8), 0($2)
+        ST(BU,8), 0($6)
+        V+, $6, IOK8
+        V+, $2, IOK8
+        V-I, $3, 1
+        B, IOVA2
+
+! ---- E, F, I ------------------------------------------------------------
+! $3 characters left, $4 = the positive scale (half-words), $5 = the
+! negative scale, $7 = digits kept, $8 = the exponent being read; IOM
+! the digit string.  Flags: IOSGF the sign, IOSTD a digit or point seen,
+! IOPTF the point seen, IOEXF in the exponent, IOEXN its sign.
+IOVN    LV, $3, IOFW
+        LVI, $4, 0
+        LVI, $5, 0
+        LVI, $7, 0
+        LVI, $8, 0
+        LI(BU,8), 0
+        ST(BU,8), IOVFL                 !all five flags off
+        L(BU,64), IOZER
+        ST(BU,64), IOM                  !M = 0
+IOVN1   KVI, $3, 0
+        BXE, IOVNE
+        V-I, $3, 1
+        L(BU,8), 0($2)
+        V+, $2, IOK8
+        KI(BU,8), 16
+        BAE, IOVBL
+        KI(BU,8), 10
+        BZAH, IOVDG                     !a digit
+        KI(BU,8), 59
+        BAE, IOVPT
+        KI(BU,8), 53
+        BAE, IOVE
+        KI(BU,8), 48
+        BAE, IOVPL
+        KI(BU,8), 32
+        BAE, IOVMI
+        B, IOERR                        !anything else: fail loud
+IOVBL   BZB, IOSTD, IOVN1               !a leading blank: nothing
+        LI(BU,8), 10                    !later: a zero (p.13)
+IOVDG   ST(BU,19), IODIG
+        LV, $6, IODIG
+        KVI, $6, 10
+        BZXE, IOVD1
+        LVI, $6, 0
+IOVD1   LI(BU,1), 1
+        ST(BU,1), IOSTD
+        BB, IOEXF, IOVDX
+        KVI, $7, 14
+        BXE, IOVD3                      !14 digits kept: drop the rest
+        KVI, $7, 0
+        BZXE, IOVD2
+        KVI, $6, 0
+        BXE, IOVD4                      !a leading zero: not significant
+IOVD2   V+I, $7, 1
+        SV, $6, IOT1
+        V+, $6, IOT1                    !the digit in words
+        L(N), IOM
+        *(N), IOP10+1.0                 !M = 10 M + digit
+        +(N), IODF($6)
+        ST(U), IOM
+IOVD4   BZB, IOPTF, IOVN1
+        V+I, $5, 1                      !a place after the point
+        B, IOVN1
+IOVD3   BB, IOPTF, IOVN1                !dropped after the point: nothing
+        V+I, $4, 1                      !before it: the scale up
+        B, IOVN1
+IOVDX   SV, $8, IOT1                    !exponent = 10 exponent + digit
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        V+, $8, IOT1
+        SV, $6, IOT1
+        V+, $8, IOT1
+        B, IOVN1
+IOVPT   BB, IOEXF, IOERR
+        BB, IOPTF, IOERR
+        LI(BU,1), 1
+        ST(BU,1), IOPTF
+        ST(BU,1), IOSTD
+        B, IOVN1
+IOVE    BB, IOEXF, IOERR
+        LI(BU,1), 1
+        ST(BU,1), IOEXF
+        ST(BU,1), IOSTD
+        B, IOVN1
+IOVPL   BZB, IOSTD, IOVN1               !a leading +: positive
+        BZB, IOEXF, IOVSX               !after the digits: the exponent's
+        KVI, $8, 0
+        BZXE, IOERR
+        B, IOVN1                        !E+
+IOVMI   BB, IOSTD, IOVM1
+        LI(BU,1), 1                     !a leading -: negative
+        ST(BU,1), IOSGF
+        B, IOVN1
+IOVM1   BZB, IOEXF, IOVM2
+        KVI, $8, 0
+        BZXE, IOERR
+        B, IOVMS                        !E-
+IOVM2   LI(BU,1), 1
+        ST(BU,1), IOEXF
+IOVMS   LI(BU,1), 1
+        ST(BU,1), IOEXN
+        B, IOVN1
+IOVSX   LI(BU,1), 1
+        ST(BU,1), IOEXF
+        B, IOVN1
+! the field is read
+IOVNE   L(BU,8), IOFC
+        KI(BU,8), 57
+        BAE, IOVI
+        BB, IOPTF, IOVN2
+        LV, $6, IOFD                    !no point: d places implied
+        SV, $6, IOT1
+        V+, $5, IOT1
+IOVN2   BZB, IOEXN, IOVN3
+        SV, $8, IOT1                    !a negative exponent
+        V+, $5, IOT1
+        B, IOVN4
+IOVN3   SV, $8, IOT1
+        V+, $4, IOT1
+IOVN4   L(N), IOM
+IOVN5   KVI, $4, 16                     !times 10**($4)
+        BXL, IOVN6
+        *(N), IOP16
+        V-I, $4, 16
+        B, IOVN5
+IOVN6   SV, $4, IOT1
+        V+, $4, IOT1
+        *(N), IOP10($4)
+IOVN7   KVI, $5, 16                     !over 10**($5)
+        BXL, IOVN8
+        /(N), IOP16
+        V-I, $5, 16
+        B, IOVN7
+IOVN8   SV, $5, IOT1
+        V+, $5, IOT1
+        /(N), IOP10($5)
+IOVST   LV, $6, IOITM
+        ST(U), 0($6)
+        BZB, IOSGF, IOCPX
+        LI(BU,1), 1
+        ST(BU,1), 0.60($6)              !the sign
+        B, IOCPX
+IOVI    BB, IOPTF, IOERR                !I: no point, no exponent
+        BB, IOEXF, IOERR
+        KVI, $4, 0
+        BZXE, IOERR                     !more than 14 digits
+        L(N), IOM
+        K(N), IO2P38
+        BZAL, IOERR                     !2**38 or more: not built
+        +(U), IOZ38                     !a FORTRAN integer (p.24)
+        B, IOVST
+
+! ---- data ------------------------------------------------------------------
+        CNOP                            !the data on full words
+IOM     DD(BU,64), 0
+IOZER   DD(BU,64), 0
+IOVFL   DD(BU,64), 0                    !the five flags, bits 0-4:
+IOSGF   SYN, IOVFL+0.0
+IOSTD  SYN, IOVFL+0.1
+IOPTF   SYN, IOVFL+0.2
+IOEXF   SYN, IOVFL+0.3
+IOEXN   SYN, IOVFL+0.4
+IOZ38   DD(BU,64,8), (8)0023000000000000000000   !0, exponent 38
+IO2P38  DD(BU,64,8), (8)0023500000000000000000   !2**38
+! the digits 0-9 as floating numbers
+IODF    DD(BU,64), 0
+        DD(BU,64,8), (8)0000500000000000000000   !1
+        DD(BU,64,8), (8)0001100000000000000000   !2
+        DD(BU,64,8), (8)0001140000000000000000   !3
+        DD(BU,64,8), (8)0001500000000000000000   !4
+        DD(BU,64,8), (8)0001520000000000000000   !5
+        DD(BU,64,8), (8)0001540000000000000000   !6
+        DD(BU,64,8), (8)0001560000000000000000   !7
+        DD(BU,64,8), (8)0002100000000000000000   !8
+        DD(BU,64,8), (8)0002110000000000000000   !9

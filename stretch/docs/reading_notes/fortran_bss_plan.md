@@ -1049,6 +1049,74 @@ built).** What CHITRAN's cards ask of IOCS
   this directory's routines, called by the convention R3a rules, with the
   printed listing as its oracle; no MCP needed until item 4.
 
+**R3d items 1 and 2: BUILT 2026-12-02** (`decks/fortran_lib/iocs_fmt.strap`,
+`iocs_out.strap`, `iocs_in.strap`; the fragments' headers and the
+directory README hold the rules, the findings and the injection record).
+- One FORMAT scanner for compile-time and run-time FORMATs, as CHOSEN above:
+  every FORMAT is kept as A8 text from its "(". The calls are CHOSEN (IBM's
+  IOCS* calling sequence is not held): one R3a call per list item (`IOWS` /
+  `IOWI` / `IOWE` out, `IORS` / `IORI` / `IORE` in), so an implied DO's limit
+  can be read earlier in the same list. The record is a 17-word `$SPR` line
+  (C22-6678-1 p.20), its carriage byte translated by C22-6751 p.13's rule;
+  the loading deck's FIOPUT / FIOGET move it (under MCP, item 4: `$SPR`
+  and the tape read).
+- Item 1 oracle (`tests/check_fortran_iocs_out.py`): all 350 printed lines,
+  character for character. Every literal and every round-trip field agrees.
+  The 4 observation listings (275 x, 275 ln x, E15.8) agree digit for digit
+  from the tape and exact ln. The 41 independent fields that differ are all
+  the host replay: FREQUENCY bin edges (28) and NWL's FREQ (13). The suite
+  runs all lines but the tables of tests 2, 3 and 5-8 (13.4M model steps,
+  2 min); `--full` runs all (27.7M steps, 4 min).
+- The output fixes one convention the README had not explained: a zero
+  decimal exponent prints with the sign of the BINARY exponent (`+00` for
+  |x| >= 1/2, `-00` below; all 9 such cells), INFERENCE.
+- Item 2 oracle (`tests/check_fortran_iocs_in.py`): CHITRAN's reads replayed
+  on its cards and tape. `(8F10.0)` is read into FORM under `(10A8)` and then
+  used as the observations' FORMAT. The DATA check's 8 MEAN / STANDARD
+  DEVIATION lines, computed on the model from the converted values (LN X
+  through alog.strap), print as the transcription (1.9M steps, 24 s).
+  FORMAT 101's rescan is on a synthetic card set, since the real pool card
+  stops at NOINTP = 1.
+
+**R3d item 3, disk as a pseudo tape: PLAN (not built), 2026-12-02.**
+- The IOD fourth field is SETTLED from C22-6751 p.26, read in the ink.
+  Figure 6 prints `B IOD-name IOD, DISK, exit, channel, number` with
+  "Number specifies the number of disk arcs to be reserved for this
+  symbolic file". Figure 8 prints `IOD, DISK,,,n`.
+  - So CHITRAN's `12B IOD,DISK,,,2899` reserves 2899 arcs, and `10B
+    IOD,DISK,,,101` reserves 101 arcs.
+  - An arc is 512 words (`docs/disk_subsystem.md`, quoting the disk
+    manual). That is 1,484,288 and 51,712 words; together, 3000 of the
+    4096 arcs.
+  - Also on p.26: "an attempt to read or write beyond the limits of the disk
+    file will result in an abnormal termination".
+  - p.25 rules 1-2 settle N3's unit suffix: a binary-type IOD (disk or
+    binary tape) has "the decimal value of unit, followed by a B", and a
+    decimal-type IOD is followed by a D.
+- p.27: END FILE, BACKSPACE and REWIND on disk write a pseudo tape mark,
+  go to "the start of the previous logical record", and go to "the first
+  arc of the given disk file". Binary tape records are "automatically
+  blocked" (p.25). How a logical record is laid out in the arcs is not
+  printed anywhere held: CHOSEN, to be written down before coding.
+- Build order:
+  1. `iocs_bin.strap`. `IOBWS` / `IOBWI` / `IOBWE` write one logical record,
+     a word count then the words, packed into the file's arcs through a
+     512-word buffer. `IOBRS` / `IOBRI` / `IOBRE` read one back; a short
+     list skips the rest of the record. `IOREW` goes to arc 0 of the file.
+     The arcs move through a deck hook FIODSK (read or write one arc),
+     like FIOPUT.
+  2. The test, `check_fortran_iocs_bin.py`, first without MCP: the hook
+     copies arcs to and from a memory image.
+     - Oracle: CHI's own sequence. `WRITE(10)` the control cards and
+       `WRITE(12)` each sample's OBSERP, then `REWIND`, then `READ` them
+       back and pool them (lines 116, 144, 189-192). Then tests 4 and 8:
+       MEAN = 0, and the pooled SD printed as the transcription (FORMAT 30
+       through item 1).
+     - Also an injection for a record that crosses an arc.
+  3. Then the model's disk (`io_disk_image`, `decks/io_disk*.strap`) under
+     FIODSK: one arc per channel command, as the IOD's reserved arcs
+     place it. The arc numbers MCP assigns come with item 4's `$CHEX`.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.

@@ -140,10 +140,10 @@ class _Dictionary:
         """Every undeleted entry, in the table's own order."""
         st, t = self.st, self.st.t
         out = []
-        for e in t.entries(CB):
+        for e in t.entries(st.cb):
             if t.deleted(e):
                 continue
-            out.append((st.name_at(e), t.function_address(CB, e)))
+            out.append((st.name_at(e), t.function_address(st.cb, e)))
         return out
 
     def __iter__(self):
@@ -154,13 +154,19 @@ class _Dictionary:
 
 
 class SymbolTable:
-    def __init__(self):
+    def __init__(self, bottom=64, ucb=UCB, cb=CB, fw=DICT_FW, limit=UCB):
+        """The layout above by default.  The 7030 STRAP II's test lays the
+        host's table at the deck's own addresses (bottom: the vle table's
+        first bit; ucb, cb: the universal and control blocks; fw: the
+        dictionary's first entry; limit: the first bit the vle table may not
+        reach), so the two compare bit for bit."""
         self.mem = BitMem()
-        self.t = Tabman(self.mem, UCB)
-        self.t.define_universal(64)     # bit 0 is never a function address
-        self.t.define(CB, DICT_FW, A6_ID[S], DICT_AL, DICT_ADDL)
+        self.ucb, self.cb, self.limit = ucb, cb, limit
+        self.t = Tabman(self.mem, ucb)
+        self.t.define_universal(bottom)     # bit 0 is never a function address
+        self.t.define(cb, fw, A6_ID[S], DICT_AL, DICT_ADDL)
         self.dictionary = _Dictionary(self)
-        self.first_vle = 64
+        self.first_vle = bottom
         self.count_y = 0
         self.vles = []          # every function, in the order ANEXT meets them
         self.name_of = {}       # function -> name, RSERCH's answer
@@ -170,20 +176,20 @@ class SymbolTable:
         return self.t.auvtab
 
     def _check_room(self):
-        if self.t.auvtab > UCB:
+        if self.t.auvtab > self.limit:
             raise SymbolError("the vle table has reached the symbol dictionary")
 
     def name_at(self, e):
         """The name an entry holds: its eight characters, fill dropped, then
         its rest."""
         t = self.t
-        a = t.argument(CB, e, DICT_AL)
+        a = t.argument(self.cb, e, DICT_AL)
         codes = [(a >> (56 - 8 * i)) & 255 for i in range(8)]
         if codes[0] == 255:
             return "\xff" + chr(codes[1]) + chr(codes[2])
         while codes and codes[-1] == 0:
             codes.pop()
-        rest = t.rest(CB, e)
+        rest = t.rest(self.cb, e)
         codes += [int(rest[i:i + 8], 2) for i in range(0, len(rest), 8)]
         return "".join(_CHAR[c] for c in codes)
 
@@ -196,22 +202,22 @@ class SymbolTable:
         return f
 
     def _fx(self):
-        return self.mem.get(CB, 24)
+        return self.mem.get(self.cb, 24)
 
     def search(self, name):
         arg, al = argument(name)
-        if self.t.search(CB, arg, al) == "found":
+        if self.t.search(self.cb, arg, al) == "found":
             return self._fx()
         return None
 
     def addord(self, name, kind=KIND_LABEL):
         """ADDORD: enter a new symbol.  Returns (function, already_there)."""
-        if self.t.get(CB, "TO"):
+        if self.t.get(self.cb, "TO"):
             raise SymbolError("ADDORD on the symbol table after ADDUNO marked it "
                               "unordered (p.49)")
         arg, al = argument(name)
         v = self.t.auvtab
-        got = self.t.addord(CB, arg, al, 0, FUNCTION_BITS)
+        got = self.t.addord(self.cb, arg, al, 0, FUNCTION_BITS)
         if got == "already there":
             return self._fx(), True
         return self._made(self._fx(), name, kind, v), False
@@ -227,18 +233,22 @@ class SymbolTable:
     def replace(self, name, kind):
         """MULTI's legal case: a new vle, and the dictionary repointed (p.127)."""
         arg, al = argument(name)
-        if self.t.search(CB, arg, al) != "found":
+        if self.t.search(self.cb, arg, al) != "found":
             raise SymbolError(f"MULTI's legal case for a name not in the table: {name!r}")
-        e = self.mem.get(CB + 64, 24)                       # DX
+        e = self.mem.get(self.cb + 64, 24)                       # DX
         v, f = self._vle(name)
         self.mem.put_signed(e + 2 + DICT_AL, DICT_ADDL, v)
         return self._made(f, name, kind, v)
 
     def orphan(self, name, kind):
         """MULTI's contradictory case: a basic vle, dictionary unchanged (p.127,
-        chart RE boxes 2-3)."""
-        v, f = self._vle(name)
-        return self._made(f, name, kind, v)
+        chart RE boxes 2-3).  Chart RE p.126, read in the ink 2026-12-02:
+        Boxes 5-6 ("SYMBOL MORE THAN 8 CHAR." -> "MOVE EXTRA CHARACTERS TO
+        TABLE") are only on Box 4's YES path, "USING NEW VLE", the legal
+        case; this vle is not the one the dictionary locates, so it holds
+        no rest of the name (n = 0) whatever the name's length."""
+        v = self.t.new_vle(A6_ID[S], 0, 0, 0, FUNCTION_BITS)
+        return self._made(v + 32, name, kind, v)
 
     def special(self):
         """A new special symbol, ADDUNO, unordered (p.13, Fig. 21).
@@ -251,7 +261,7 @@ class SymbolTable:
             raise SymbolError("more special symbols than Fig. 21's 16-bit n")
         name = "\xff" + chr(self.count_y >> 8) + chr(self.count_y & 255)
         v = self.t.auvtab
-        self.t.adduno(CB, ((0xFF << 16) | self.count_y) << 40, DICT_AL, 0, FUNCTION_BITS)
+        self.t.adduno(self.cb, ((0xFF << 16) | self.count_y) << 40, DICT_AL, 0, FUNCTION_BITS)
         f = self._fx()
         self.mem.put(v + 14, 6, A6_ID[Y])                   # Fig. 22: Y
         return self._made(f, name, KIND_SPECIAL, v)
