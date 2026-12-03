@@ -77,7 +77,10 @@ import lockstep_cons as cons  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=6, lines=138793)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 138793 -> 138822 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=6, lines=138822)
 I = lambda v: (pimm.INT, v)                        # noqa: E731
 NO_MODULE = 'No PIMOS Top Module'
 

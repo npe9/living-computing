@@ -186,8 +186,12 @@ ODD = ('abnormal', (8, [ord(c) for c in 'internal error while reading unloaded f
 # before), the commands did not, and every part's wire, FEP messages and
 # Loaded are identical before and after (sha1 of each, compared against
 # aa01f938's pimm.py).
-PINNED = {'one file': (19, 387646), 'two files': (31, 682221), 'characters': (29, 662275),
-          'late': (31, 682383), 'odd': (21, 217748), 'small buffer': (13, 35598)}
+# Re-pinned for the U3e fifteenth step (2026-12-03): pimm.py's
+# write_variable takes the firmware's layout (a separate variable cell per
+# element written), so the heap grew (387,646 682,221 662,275 682,383
+# 217,748 35,598 before); the wire counts did not.
+PINNED = {'one file': (19, 389692), 'two files': (31, 694415), 'characters': (29, 674429),
+          'late': (31, 694577), 'odd': (21, 218762), 'small buffer': (13, 35902)}
 
 
 FILES = {}          # the .sav files read so far, by path

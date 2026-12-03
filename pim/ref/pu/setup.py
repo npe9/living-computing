@@ -431,7 +431,33 @@ FORMS = {
     # variable, written into the record as it is).  Injection
     # 'merge_form_off' (u3e_ipl.py).
     'merge': (None, None),
+    # U3e fifteenth step (2026-12-03): the 23:FC float guards (entry 35e8,
+    # the decode table's name integer_to_floating_point for the whole
+    # family: f_r_r(F), the function F in the x field, the registers y and
+    # z; docs/float.md; kbndis f_r_r).  Nano-code ACF 5, DFF 2, ODPF 0,
+    # OS1F 1, OS2F 4, ODSF 0, EMO1 6, EMO2 0d.  'f_r_r' (INFERENCE, from
+    # the held words as rassy prints them, HELD-SOURCE names): MDR1 :=
+    # A[y], MDR2 := {INTo, F}.  Support: 35e8 waits on MDR2 (wait_mdr2),
+    # YR := 4 and tests MDR2 shift_right_32m 1e (F >> 2) for zero: the
+    # four compares F 0-3 against the conversions 4-5; 35e9 saves MDR2 in
+    # W1a and its JMPF 1 sends F 4-5 to 3625, which waits on MDR2 again
+    # and tests MDR2 - YR (F - 4) for zero; 35ea waits on MDR1, saves it
+    # in W18 and tests its tag for FLTo (30), and loads MDR2 := A[z]
+    # itself (SC1F @(r3)): so MDR1 is the first operand and MDR2 is not
+    # A[z].  Whether the S stage dereferences A[y] is NOT discriminated
+    # (the ipl's A4 is a string held directly); the function's value is
+    # discriminated only as "under 4" (390 is floating_point_not_less_than,
+    # F 3).  Injection 'frr_form_off' (STOP 390 'no set-up form'),
+    # 'frr_f_as_y' (MDR2 := A[y]).
+    'integer_to_floating_point': ('f_r_r', None),
+    # U3e fifteenth step: otherwise (entry 1c00; nano-code all zero but
+    # EMO2 7: ACF 0, DFF 0, ODPF 0, OS1F 0, ODSF 0): no set-up.  OURS (as
+    # put_vector_4's), with support: the routine reads nothing the S
+    # stage loads.  Injection 'otherwise_form_off'.
+    'otherwise': (None, None),
 }
+# the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
+FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
 ODPF0_TDAR = True       # injection 'pmv_tdar_off'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
@@ -930,6 +956,15 @@ def setup(pu, name):
         if ODPF0_OTHER_ROW is None:     # injection: the entry whatever the tag
             return start
         return start | ODPF0_OTHER_ROW
+    if mdr == 'f_r_r':
+        # FORMS 'integer_to_floating_point' (U3e fifteenth step, above)
+        if nc['ODPF'] != 0 or nc['OS1F'] != 1 or nc['OS2F'] != 4:
+            raise SStageUnknown('f_r_r start for %s: ODPF %d, OS1F %d, OS2F %d'
+                                % (name, nc['ODPF'], nc['OS1F'], nc['OS2F']))
+        d1, _ = deref(pu, pu.an[pu.ir_field('y')])
+        pu.wr[mekbn.MDR1] = d1
+        pu.wr[mekbn.MDR2] = (0, pu.ir_field('x')) if FRR_MDR2_FUNCTION else d1
+        return start
     if mdr == 's_odpf3_xy':
         # the two-operand ODPF 3 start (FORMS 'less_than', below)
         if nc['ODPF'] != 3 or imm is None:

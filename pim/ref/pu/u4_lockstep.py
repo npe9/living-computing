@@ -73,6 +73,11 @@ the ECR probe's 3 words reach none of them):
   dpt_ir_as_ir       2 runs FAIL (U3e fourteenth step, 2026-12-03): ipl
                      and ipl_end_word at 31ca (put_constant's first word,
                      MDR1 the IR cell for the second cell)
+  dpt_ir_pull_kept   2 runs FAIL (U3e fifteenth step, 2026-12-03): ipl
+                     at 24ba (IR's low half 400, the first cell's; ref 2)
+                     and the sweep moved
+  jmpf2_tdar4_bsv    2 runs FAIL: ipl at 2401 (bsv #81, the base overlaps
+                     TDAR 16), the sweep moved
   alf_sign_inverted  1 run FAIL: the sweep at 1079 (c=); no pinned run
                      reaches an alf_sign test (only the merger probes do,
                      u3e_merger.py; nor do 0e36 / 3c57 / 3c5c / 3c5e,
@@ -159,7 +164,12 @@ PINNED = {
     # 390 (no PU stop), was (36282, 1, '2481', 1518); u2_append's pokes
     # were 18869, the boot runs' 212 / 136 / 356 / 132 / 113 / 94 / 91 /
     # 134 / 37 / 212
-    'sweep': (21161, 2394, '7fff', 45548),
+    # U3e fifteenth step (2026-12-03): SC2F 3 (WRBF clear) is dpt_ir_pull
+    # (pu.RULES['sc2_dpt_ir_pull'], the second cell into IR): in the sweep
+    # an SC2F 3 word with no instruction cell stops as SC2F 2's do, 53 more
+    # stops; JMPF 2's five-bit TDAR changes no sweep outcome; was (21161,
+    # 2394, '7fff', 45548)
+    'sweep': (21108, 2447, '7fff', 45485),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -214,7 +224,10 @@ PINNED = {
     # (36216, 0, None, 1462).  The CSP-built start (2026-12-02): the same.
     # Thirteenth step: 349-350 match, STOP 351 at 2481 (MAR2 STALE) in
     # both; was (36256, 1, '34a1', 1504)
-    'ipl': (36400, 0, None, 2085),
+    # Fifteenth step: 390-415 match (the 23:FC set-up, otherwise, JMPF 2's
+    # five-bit TDAR at 413, 2417's dpt_ir_pull), the run reaches its set-up
+    # stop at 417 (hash), no PU stop; was (36400, 0, None, 2085)
+    'ipl': (36489, 0, None, 2223),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -222,7 +235,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=876, psi_run=0)   # 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=890, psi_run=0)   # 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -255,7 +268,7 @@ FLAG_ID = {n: i for i, n in enumerate(FLAGS)}
 REASONS = [
     (r'micro_pc outside the control store', 1), (r'illegal-instruction trap', 2),
     (r'zero microinstruction', 3), (r'DBGF set', 4), (r'[0-9a-f]{4}: DR(:| read)', 5),
-    (r'SC2F 2 \(dpt_ir\)', 6),
+    (r'SC2F [23] \(dpt_ir(_pull)?\)', 6),
     (r'select d \(WRBF\) with EM1', 20), (r'select d \(WRBF clear\) with EM1', 21),
     (r'select c \(\+\+ rfar\) read with RFAR unset', 23),
     (r'read of A[0-9a-f]+ \(\+\+ rfar\), never set', 25),
@@ -878,6 +891,12 @@ INJECT = {
     'dpt_ir_as_ir': ('PimKl1Pu.bsv', "        v = dptIr;\n", "        v = ir;\n"),
     # alf_sign inverted (cond on the set_alf latch's bit 31)
     'alf_sign_inverted': ('PimKl1Pu.bsv', "cvOf(la.v.v[31] == 1)", "cvOf(la.v.v[31] == 0)"),
+    # U3e fifteenth step: SC2F 3 does not pull the second cell into IR
+    'dpt_ir_pull_kept': ('PimKl1Pu.bsv', "      if (fSC2(xw) == 3 && !fWRB(xw)) ir <= dptIr;",
+                         "      if (False) ir <= dptIr;"),
+    # JMPF 2's TDAR four bits again (the old check)
+    'jmpf2_tdar4_bsv': ('PimKl1Pu.bsv', "(base[4:0] & tdarN.b[4:0]) != 0 || tdarN.b > 31",
+                        "(base[3:0] & tdarN.b[3:0]) != 0 || tdarN.b > 15"),
 }
 
 

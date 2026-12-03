@@ -83,7 +83,10 @@ import pimm  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=2, lines=8705, answers=38)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 8705 -> 8735 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=8735, answers=38)
 
 
 def requests(names):

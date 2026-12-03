@@ -52,7 +52,10 @@ import pimm  # noqa: E402
 import lockstep_deca as deca  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 
-PINNED = dict(parts=2, lines=58267)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 58267 -> 59192 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=59192)
 MODULES = ('system2defined2servers', 'task2std2abnormal')
 TEXT = 'Module Generation Error'
 

@@ -63,7 +63,10 @@ import pimm  # noqa: E402
 import unlsav  # noqa: E402
 import lockstep_deca as deca  # noqa: E402
 
-PINNED = dict(parts=7, lines=96340, elements=39)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 96340 -> 97115 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=7, lines=97115, elements=39)
 MODULES = 5
 
 

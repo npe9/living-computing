@@ -67,7 +67,10 @@ import lockstep_deca as deca  # noqa: E402
 
 sys.setrecursionlimit(100000)       # a code list is shown recursively
 
-PINNED = dict(parts=6, lines=215417, items=1479)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 215417 -> 221592 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=6, lines=221592, items=1479)
 MODULES = ('system2defined2servers', 'task2std2abnormal', 'shoen')
 
 

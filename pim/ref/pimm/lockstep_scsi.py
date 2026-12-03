@@ -191,12 +191,18 @@ import pimm  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=7, lines=1546)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 1546 -> 1547 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=7, lines=1547)
 # the IPL parts (--part 1..6): trace lines, one part each
 # (the IPL parts re-pinned with it: 1458515 2687853 2659308 2688840 324527
 # 71510 before)
-PINNED_IPL = {'one file': 1456151, 'two files': 2674355, 'characters': 2645873,
-              'late': 2674760, 'odd': 322833, 'small buffer': 70737}
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable takes a
+# separate variable cell per element (its M line); the IPL parts were
+# 1456151 2674355 2645873 2674760 322833 70737, both models moved together
+PINNED_IPL = {'one file': 1458326, 'two files': 2687330, 'characters': 2658803,
+              'late': 2687735, 'odd': 323948, 'small buffer': 71096}
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 NIL = (pimm.ATOM, 0)
 BUFFER = 61

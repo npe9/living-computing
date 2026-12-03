@@ -94,7 +94,10 @@ import lockstep_newm as newm  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=2, lines=331218, cells=366, interned=13)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 331218 -> 334462 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=334462, cells=366, interned=13)
 FILE = 'pimm_patch_hash360E.sav'
 BUFFER = 97
 MUST_RUN = ('read_32/8', 'read_str/9', 'sum_check/5', 'double_buffer/4', 'decode_atom/5')

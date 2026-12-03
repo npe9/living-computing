@@ -947,7 +947,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (isJ2) begin                                               // RULES['jmpf2_case'] 'signed'
       Bit#(16) base = upc + sgn4(fEM3(x));
       if (tdarN.k == TNone || (tdarN.k == TE && tdarN.cyc != cycle - 1)) begin s = s | sb(80); end
-      else if ((base[3:0] & tdarN.b[3:0]) != 0 || tdarN.b > 15) begin s = s | sb(81); end
+      else if ((base[4:0] & tdarN.b[4:0]) != 0 || tdarN.b > 31) begin s = s | sb(81); end   // RULES['jmpf2_tdar5']
       kind = 1; target = base | zeroExtend(tdarN.b); conditional = False;
     end
     if (jf == 8 && cnd == 7 && em1 == 'h2d) begin end             // RULES['jmpf8_setup']
@@ -1021,6 +1021,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (isValid(o.rfar[1]) || (isValid(o.rfar[0]) && q.r6w)) begin s = s | sb(94); end
     else if (isValid(o.rfar[0])) regw = addW(regw, RdE { n: NR, i: 6, v: validValue(o.rfar[0]) });
     if (push && sp == 32) s = s | sb(95);                       // bench: micro stack depth
+    // U3e fifteenth step: SC2F 3 (WRBF clear) = rassy's dpt_ir_pull, the
+    // instruction's second cell into IR (pu.RULES['sc2_dpt_ir_pull'])
+    if (fSC2(x) == 3 && !fWRB(x) && dptIr.k == KNone) s = s | sb(6);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p3 <= P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop };
@@ -1071,6 +1074,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (r.push) stk[sp] <= upc + 1;
       if (r.push || r.pop) sp <= r.push ? sp + 1 : sp - 1;
       cycle <= cycle + 1;
+      if (fSC2(xw) == 3 && !fWRB(xw)) ir <= dptIr;                 // RULES['sc2_dpt_ir_pull']
       nextPc <= r.nxt;
       out.enq(PuRes { cycle: cycle, upc: upc, reads: o.reads, wr: nw, regw: regw, memr: memr,
                       memw: q.memw, cond: r.condN, cc: r.ccN, tdar: r.tdarN, mcf: q.mcf,

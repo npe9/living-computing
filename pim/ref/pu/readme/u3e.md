@@ -38,7 +38,7 @@ module dereference (`4c0d`-`4c34`, `0e20`-`0e36`, `4d70`-`4d7b`).
 | FORMS `put_vector_4` (none) | OURS, as put_vector_1/2 | `pv4_form_off`: STOP 1 |
 | `FRESH_CELLS`: U1's 'mrb' declared at put_list / put_vector_N, cells paired | OURS (declared) | `fresh_cells_undeclared`: FAIL 1 |
 | `declare_sized_pop`: the (10 : N) head moved to the popped record's link | OURS (declared) | `sized_pop_undeclared`: FAIL 1 |
-| `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 |
+| `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 (REMOVED in the fifteenth step: no longer reachable) |
 | `SET_ONE` (set_atom / set_integer / set_nil compared as argv) | OURS | `set_one_value_only`: FAIL 18 |
 | `CARRY_FRESH_MRB` ('mrb' carried in registers and cells, U3d's) | OURS (declared) | `carried_mrb_off`: FAIL 7 |
 | `same_carried` ('mrb' carried into set_* argv and enqueue_goal records) | OURS (declared) | `same_carried_off`: FAIL 29 |
@@ -1314,3 +1314,101 @@ was the STATE file, stale by design during the trial). It is left as the next st
 decision, together with what set_vector_element copies.
 
 **Bluespec and re-diff.** bsv/PimKl1Pu.bsv mirrors the rules: dpt_ir is a harness poke (SREG 63, OURS number), 0e36, 3c57 / 3c5c, 3c5e (JMPF a), alf_sign. The lockstep passes, 16 runs, with pokes re-pinned (one dpt_ir poke per instruction). The sweep has 17 more stops, the ipl reaches its set-up stop, and coverage moved 871 -> 876. Injections `dpt_ir_as_ir` (ipl, ipl_end_word at 31ca) and `alf_sign_inverted` (sweep at 1079) are caught. Only the sweep checks the merger-probe words, because no pinned lockstep run reaches them. `inject_rediff` vs c89c575d: 344 re-run, 0 lost, 0 gained, 13 added, 121 changed (pins that moved: the merger probes no longer stop at 0e36 / 3c57, and the ipl stop moved), 0 removed.
+
+## U3e, fifteenth step: write_variable in the firmware's layout, the 23:FC float guards, on to hash (2026-12-03)
+
+**ipl: 388 -> 415 of 1,157 matched, 19,263 -> 19,352 held words. STOP
+417 `hash`**: no set-up form. The firmware's own hash function (entry
+`26e1`, which runs into `shift_left` at `26f1`) is held. `pimm.py`'s is
+PDSS's `blt_b_hash` (OURS: "PIM/m's own function is lost with the
+firmware", its comment). Running `26e1` would need `pimm.py` to take the
+firmware's function, which would move every hashed table PIMOS builds.
+That is a decision for the owner, so the step stops here.
+
+**Part 1: `pimm.py`'s write_variable in the firmware's layout.** The
+fourteenth step decided it from the held words (vect2x_cellvar). Its
+evidence is that `write_variable` (3195-3199) pops a cell off R19, makes
+it {UNDF, 0}, and writes {REFo, cell} at the structure pointer and in
+x. `write_marked_variable` (entry 3197) leaves {REFx, cell} in both
+places: element and register are both marked (run by `check_pu.py`,
+scratch probe). `pimm.py` `i_write_variable` /
+`i_write_marked_variable` now do the same: `new_var()`, then the
+reference in the element and in r[x] (HELD-SOURCE). The Bluespec core
+mirrors it: `bsv/PimmStages.bsv` write_variable asks `gbox.newVar` and
+writes in `var1`.
+
+| what | change | label | injection: OBSERVED |
+|---|---|---|---|
+| `check_pu.py` write_variable, write_marked_variable | no longer declare 'indirect': compared directly | HELD-SOURCE | `wv_old_layout` (`pimm.py` back to the old layout): both cases FAIL (heap e0010100 08:00000000 vs 06/07:f2000000) |
+| `u2_append.compare` | `DECLARE_INDIRECT` / `declare_indirect` removed (injection `no_indirect_decl` REMOVED). In its place `wv_pair_first`: the register's pointer pairs the new cell first, as u3_goals' REG_PAIR_FIRST does for put_variable (the order of the compare) | OURS (the harness) | `wv_pair_first_off`: FAIL 6 write_variable (heap f2000000: firmware wrote, `pimm.py` no write) |
+| `u3_goals` 'read_indirect' | re-cut: only the element re-stamped MRB on in place (the firmware's write on a shared read; `pimm.py`'s taken marks the copy). The 'reg' half and its carried form are gone (`CARRY_READ_INDIRECT`, injection `read_indirect_carried_off` REMOVED) | OURS projection | `read_indirect_undeclared`: FAIL 37 (heap e0008030) as before |
+| `u3_goals` 'sp_step_indirect' | removed (injection `sp_step_indirect_off` REMOVED): the element cells now pair, and 'sp_step' covers 355 | | |
+| `u3e_merger.py` vect2x_cellvar | kept, pinned STOP 1965: the layout no model writes now, as evidence | | |
+
+On the `pimm.py` side, only heap and trace-length pins moved, and both
+models moved together:
+
+- The PIM/m lockstep (`bsv/run_pimm_lockstep.sh`) has 37 tests whose
+  trace-line pins grew, one M line per new variable cell. Examples are
+  asf 2563 -> 2573, link 8604654 -> 8671098 and scsi 1546 -> 1547. Each
+  is listed in its `lockstep_*.py`. The pimm.py and Bluespec traces
+  were identical in every test, and 23 tests did not move.
+- `ref_scsi.py`'s heap counts grew. The wire counts are unchanged.
+
+These were unchanged:
+
+- the psi tests (MENDELS, kl1graph, tutorial: quick_checks PASS);
+- the MENDELS tape, re-recorded from the 2026-12-03 PROMPT.pkl: 251
+  exchanges, byte for byte identical to `psi/mendels_tapes/doc.json`;
+- `ifs_sweep --check` (66 rows), m1-m4, `test_jtoa` and the other
+  `ref_*`.
+
+The u2 / u3 / u3d
+matched counts are unchanged, and u3e stays at 388 on this part alone.
+`set_vector_element`'s OURS rule "an element cell that is itself an
+unbound variable is never overwritten; that copies" now meets such a
+cell only from other writers (`report`'s cons cdr, OURS). It was not
+re-examined against the held routine: open.
+
+**Part 2: the 23:FC float guards (35e8), read with rassy.** The held
+decoder `pimmutil##rassy` `basic_mode/4` was run on 35e8-35ff,
+3625-3648, 367f-36ad (the twelfth step's OURS runner, scratch: a hex
+printer for `convert_to_hex_atom/2`, and shifts and and/or on the
+unsigned word). Instruction 390 is 23:FC with x = 3. The decode
+table names the entry `integer_to_floating_point`, but 23:FC is the
+f_r_r(F) family, F in the x field (`docs/float.md`, `kbndis`). So
+390 is `floating_point_not_less_than` A4, A11, with A4 a string and
+A11 0.0 (`put_constant` 389).
+
+| word | rassy | reading |
+|---|---|---|
+| 35e8 | wait_mdr2, sc2 4 -> yr, mdr2 1E shift_right_32m, cond(zero) | YR := 4; COND := (MDR2 >> 2) = 0: F < 4, a compare |
+| 35e9 | wait_mdr2, wr1a, mdr2 + 0; JMPF 1 to 3625 if not COND | W1a := F; the conversions (F 4, 5) go to 3625 |
+| 3625 | wait_mdr2, mdr2 - yr, cond(zero), set_exsw00 | F - 4 (not run) |
+| 35ea | (wait_mdr1, mdr2), wr18 := mdr1, mdr2 := @(r3), cond(tag(mdr1 = 48)) | W18 := A[y]; MDR2 := A[z] loaded by the routine; COND := A[y] is FLTo |
+| 35eb | wr19 := mdr2, xr := ap, JMPF 8 | XR := R11 (the alternative clause) |
+| 35ec | @(r3) := mdr2; jump 36a7 | A[z] written back as it is |
+| 36a7 | pc := xr, pipeline_cancel | R04 := the alternative: the guard fails |
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `setup.FORMS['integer_to_floating_point'] = 'f_r_r'`: MDR1 := A[y] (dereferenced: NOT discriminated, a string held directly), MDR2 := {INTo, F}. Support: 35e8 / 35e9 / 3625 wait on MDR2 and compare it with 0 and 4; 35ea takes MDR1 as the first operand and loads A[z] itself, so the S stage's MDR2 is not A[z]. F is discriminated only as "under 4". The float arithmetic 3625-3648 (prior at 3634, the unpack 367f / 368d) is NOT run | INFERENCE (rassy names HELD-SOURCE) | 390 | `frr_form_off`: STOP 390 'no set-up form'; `frr_f_as_y` (MDR2 := A[y]): STOP 390 at 3625 (MCF EM1 0a) |
+| `otherwise` (entry 1c00, nano-code all zero but EMO2 7): no set-up | OURS, with support | 391 | `otherwise_form_off`: STOP 391 |
+| `pu.RULES['jmpf2_tdar5']`: a JMPF 2 case_branch ORs a five-bit TDAR (base & 31 & TDAR clear). Before, a TDAR over f raised. The TGT column switch_on_non_vector takes (TDPF 4, column 3) holds even codes 02-1c (STRGo / STRGx -> 16); 2416 / 2417 are 2404 / 2405 word for word, the non-vector row | INFERENCE (held words) | 413 (a string) | `jmpf2_tdar4`: STOP 413 at 2401 |
+| `pu.RULES['sc2_dpt_ir_pull']`: SC2F 3 with WRBF clear = rassy's `dpt_ir_pull` (sc2f/8 key 3). The instruction's second cell goes into IR at the commit, so 24ba's `/(ir, s16)` takes the label from it. switch_on_non_vector's label is its second cell (kbndis r_r_c16_i). This is not a bus read | name HELD-SOURCE; meaning INFERENCE | 413 (2417) | `dpt_ir_pull_off`: FAIL 413, R04 e000398d (the first cell's low half 400) against `pimm.py`'s e000358f |
+
+**Bluespec.** `bsv/PimKl1Pu.bsv` mirrors both rules. The JMPF 2 check
+is `base[4:0] & TDAR[4:0]` with TDAR at most 31. On SC2F 3 with WRBF
+clear, IR := dptIr at the commit (stop bit 6 when no cell is poked,
+as SC2F 2). `u4_lockstep.REASONS` maps the ref's 'SC2F 3 (dpt_ir_pull)'
+to bit 6. The lockstep pins moved:
+
+- ipl: 36,400 -> 36,489 words, 2,085 -> 2,223 pokes, no PU stop.
+- sweep: 21,161 -> 21,108 records, 2,394 -> 2,447 stops. The 53 more
+  stops are SC2F 3 words with no instruction cell, as SC2F 2's are.
+
+Coverage 876 -> 890, in pu.py and in the Bluespec PU. Bluespec
+injections: `dpt_ir_pull_kept` is caught (ipl at 24ba, IR 400 vs 2), and
+`jmpf2_tdar4_bsv` is caught (ipl at 2401, bsv #81).
+
+**Injections re-run** (`tools/inject_rediff.sh 05516519`): 352 injections re-run vs 05516519: 0 lost, 0 superseded, 0 gained, 128 changed, 7 added, 5 removed (caught in both 328; uncaught in both 24). The 7 added are `wv_old_layout`, `wv_pair_first_off`, `frr_form_off`, `frr_f_as_y`, `otherwise_form_off`, `jmpf2_tdar4` and `dpt_ir_pull_off`. The 5 removed are the declarations this step made dead: `no_indirect_decl`, `read_indirect_carried_off`, `sp_step_indirect_off`, and `sp_set_reused_off` / `sp_set_fresh_off`. Those last two were LOST on the first rerun: with sp past each write_* cell, the new structure no longer lies at the old sp. The forced sp compare is kept, since it is stricter. The script exits 1 whenever anything is REMOVED. The 128 changed are still caught, with their message text moved (matched counts and stops).

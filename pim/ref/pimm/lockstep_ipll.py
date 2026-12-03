@@ -55,7 +55,10 @@ import driver  # noqa: E402
 import pimm  # noqa: E402
 import lockstep_cons as cons  # noqa: E402
 
-PINNED = dict(parts=2, lines=951364, files=20)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 951364 -> 951425 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=951425, files=20)
 ARCHIVE = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'pimosobj.tar.Z')
 MEMBER = 'object/pimos.ipl'
 LIST = 'pimos:pimos.ipl'
