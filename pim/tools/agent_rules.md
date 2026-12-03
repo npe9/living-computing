@@ -31,6 +31,15 @@ the practices learned in pim sessions.
   steps, quick checks are enough. If you rebase or merge master after the
   run, rerun quick checks; rerun the full suite only if the merge had a
   conflict in code.
+- Bigger steps (owner, 2026-12-02, in-session: "try the bigger steps and
+  we can verify again later"; a trial, to be re-checked). A brief names a
+  whole milestone (several manual lines, several stops), not one line.
+  Within it, commit at each natural stop but do NOT re-record the tape,
+  regenerate screens/STATE, or re-run whole injection tables per stop:
+  do those once at the end. Prove a planted bug fails only for the tests
+  NEW in the milestone; re-run the full injection table (or
+  `inject_rediff`) once, at the end. Stop early only at a real blocker or
+  an owner decision, and report how far the milestone got.
 - Append history to a README sparingly: the current state belongs in the
   STATE file and the index's short current-state lines; a dated step
   section goes at the end of its topic page in `readme/` (a new page when
