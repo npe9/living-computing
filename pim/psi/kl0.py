@@ -3227,6 +3227,16 @@ class Machine:
         t = deref(self.x[a])
         self.nxt(code, off) if (isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool)) else self.fail()
 
+    def op_structure(self, code, off, a, b, c, v):
+        # blt 15 (kl1graph's queue-window step, 2026-12-03), KNOWN-PLAINTEXT
+        # (kl0_opcodes.tsv: kappa2 RDOTERM.ESP:518 @2b4; the held microcode
+        # names it STRCT?); a vector or a list cell (INFERENCE: the
+        # compound terms)
+        if b or c:
+            raise Refusal('operand', 'structure second/third byte %02x %02x: unwitnessed' % (b, c))
+        t = deref(self.x[a])
+        self.nxt(code, off) if isinstance(t, (Vec, Cons)) else self.fail()
+
     def op_atom(self, code, off, a, b, c, v):
         # blt 00 (step 3i): g_window.esp:148 @709 (A0), bar2_h.esp:135 @574 (A2)
         self.nxt(code, off) if isinstance(deref(self.x[a]), Atom) else self.fail()

@@ -1,0 +1,66 @@
+% SCAFFOLDING stand-in for SIMPOS's class `popup_standard_io_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is not held.  The name is USAGE: kl1graph (IFS No.7)
+% screen.esp:1809-1817 makes its name window from it,
+% `class name_window has nature popup_standard_io_window, inferior_window;`
+% with `:create(C,W) :- :create(C,[size(60,30),border_flag(off),
+% label_flag(off)],W)`; the popup base class is PROSE (TM-125 p11, WINCS
+% p5: "a temporary window that stays when the mouse leaves",
+% docs/simpos/subsystems/window.md §1.2).
+%
+% THE USE (kl1graph queue.esp:570-639 read_name/4, 2026-12-03): change_font/2,
+% set_size/3, activate(NW, mouse), getl/2 (the name typed, ended by
+% RETURN), deactivate/1, clear/1.  This stand-in is a standard_io_window
+% (getl/2, the keys of the selected window) with change_font/2 as
+% set_font/2 (INFERENCE from the selector's name).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the base class PROSE; the body OURS)
+
+class popup_standard_io_window has
+
+nature
+        standard_io_window;
+
+instance
+
+% :change_font(W, Font) -- INTERPOLATED (selector and arguments USAGE
+% kl1graph queue.esp:574 `:change_font(NW,#pp_font!regular)`; body OURS):
+% the font of what is written and read from now on, as set_font/2.
+% LABEL: INFERENCE (as set_font/2)
+:change_font(W, F) :- :set_font(W, F);
+
+% :activate(W, mouse) -- INTERPOLATED (selector USAGE kl1graph
+% queue.esp:576 `:activate(NW,mouse)`, then `:getl(NW,Answer)`; body OURS):
+% shown at the mouse (basic_window.esp activate/2) and selected, so the
+% keys typed next are its getl/2's (INFERENCE: a pop-up is for the input
+% asked for now; TM-125 p11 PROSE "popup")
+% LABEL: INFERENCE (the selection); the body OURS
+:activate(W, mouse) :- !,
+        :mouse_position(#coordinator, X, Y),
+        :set_position(W, X, Y),
+        :activate(W),
+        :select_window(#coordinator, W);
+:activate(W, _) :- :activate(W);
+
+% :set_size/3, :set_position/3 -- INTERPOLATED (selectors as
+% standard_io_window's; USAGE kl1graph queue.esp:575 `:set_size(NW,90,30)`
+% before each activate/2, on the same name window each time; body OURS):
+% a pop-up taken off the screen (deactivate/1) is made again at its next
+% activation, so its size and place may change in between (the
+% standard_io_window stand-in keeps a drawn window's pane and refuses
+% that)
+% LABEL: OURS
+:set_size(W, Wd, Ht) :- W!pane \== 0, W!active == 0, !,
+        W!pane := 0,
+        :set_size(W, Wd, Ht);
+:set_size(W, Wd, Ht) :- W!pane == 0, !, W!options := [{size, Wd, Ht} | W!options];
+:set_size(W, _, _) :- :not_stood_in(W, set_size_of_a_drawn_window);
+% :set_position/3 -- INTERPOLATED (selector as standard_io_window's; USAGE
+% basic_window.esp activate/2 at the mouse; body OURS): as set_size/3
+% LABEL: OURS
+:set_position(W, X, Y) :- W!pane \== 0, W!active == 0, !,
+        W!pane := 0,
+        :set_position(W, X, Y);
+:set_position(W, X, Y) :- W!pane == 0, !, W!options := [{position, X, Y} | W!options];
+:set_position(W, _, _) :- :not_stood_in(W, set_position_of_a_drawn_window);
+
+end.

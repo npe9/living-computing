@@ -901,6 +901,10 @@ BUILTINS = {
     # (kl0_opcodes.tsv row 14: kappa hash.esp:145; the held microcode names
     # it ATMIC?; the name PRINTED, program-e.tex:8916)
     ('atomic', 1): ('14', ('in',)),
+    # kl1graph's queue-window step (2026-12-03), KNOWN-PLAINTEXT
+    # (kl0_opcodes.tsv row 15: kappa2 RDOTERM.ESP:518 @2b4; the held
+    # microcode names it STRCT?)
+    ('structure', 1): ('15', ('in',)),
     # MENDELS's next gaps (owner decision 2026-11-30, "Go"):
     # divide_with_remainder(X, Y, Q, R).  The name and argument order are
     # PRINTED (ESP manual program-e.tex:7194-7195: `X div Y` generates
@@ -2484,7 +2488,10 @@ class ClassCompiler:
             if num_value(args[0]) != 1:
                 raise CompileRefusal('relative_cut_and_fail/1', 'only Level 1 witnessed')
             return [Goal('relative_cut_and_fail', vars={})]
-        if f in UNWITNESSED_GOALS:
+        # the comparisons are binary: a goal of another arity with such a
+        # name is a call (kl1graph exec.esp:341 `'=:='(X,Y,Res)`, its own
+        # local '=:='/3, 2026-12-03)
+        if f in UNWITNESSED_GOALS and len(args) == 2:
             raise CompileRefusal('comparison %s' % f, 'no witness of what it compiles to')
         if f == ':=' and len(args) == 2:
             lhs = args[0]
