@@ -144,4 +144,83 @@ module mkLookAhead #(StretchStorage st) (LookAhead);
   endmethod
 endmodule
 
+// ---- THE PRE-CLEARING TEST LEVEL: mkPreClear (fidelity_plan.md A9 step
+// 7, 2026-12-03) ----
+//
+// Perf. Char. Vol. 1 Table A-2 sheet 1 (printed A-10, PDF 69, read in the
+// page image) gives RNX "test, store, NOOP" and T, SWAP "test, stores,
+// NOOP", each with the comment "LA is pre-cleared by first level";
+// printed p.3-18 (PDF 36): "The following instructions empty the LA
+// completely: T, TI, SWAP, SWAP I, RNX, BD."  The test level is LAOP 00
+// (R23-9732 Fig 3.2.19 legend, PDF 111; docs/ibox_la_spec.md 2.3), the
+// level at which the look-ahead tests for an interruption in step with
+// the instructions ahead of it (Perf. Char. Vol. 1 printed p.3-22, PDF
+// 40: the I-box levels exist "to allow interruption action (if needed)
+// to take place in step with other interruptions"; Buchholz §15.5,
+// printed p.246, PDF 271: "The arithmetic-bus counter first tests
+// whether an interrupt is waiting").  The stores are I-box store levels
+// (LAOP 33, "I BOX REAL STORE"), one a word, loaded by the transmit loop
+// (TR00.722 printed p.37, PDF 39: each word "is immediately loaded into
+// lookahead ... the level contains the word to be transmitted, the store
+// memory address"), and a final level holds "the advanced IC value and
+// any final indicators" (the NOOP).
+// READING (the pages give the level order and the comment, not a
+// sequence chart): "pre-cleared by first level" is read as the I-box
+// loading the test level and starting the instruction's stores only once
+// that level has been processed and has left the look-ahead -- the
+// look-ahead is then empty, and an interruption an older level raised has
+// been taken at the test level, which is housecleaned with the rest.
+//
+// This box holds that state for the core: which instruction's test level
+// is in the look-ahead (`loaded`), and whether it has been processed and
+// retired (`cleared`).  The core's rl_preclear loads the level (one arm
+// clock); rl_store_retire retires it as every I-box level (the
+// iboxLevelClocks at the head first); rl_prepare starts the instruction
+// only when `cleared` names it, and `started` consumes it.  Any
+// housecleaning of the levels, and an interruption taken, forget it
+// (`forget`): the instruction is prepared again from scratch.
+interface PreClear;
+  method Bool   pending;                  // a test level is in the look-ahead
+  method Bool   cleared(HWordAddr pc);    // pc's test level was processed and retired
+  method Action loaded(HWordAddr pc);     // rl_preclear loaded pc's test level
+  method Action retired;                  // the test level left the head
+  method Action started;                  // the instruction starts: consumed
+  method Action forget;                   // housecleaned, or an interruption taken
+endinterface
+
+module mkPreClear (PreClear);
+  Reg#(Maybe#(HWordAddr)) forPc <- mkReg(tagged Invalid);
+  Reg#(Bool)              done  <- mkReg(False);
+  // The methods only raise wires, and one rule of the box's own applies
+  // them after the core's arms have read the registers: so the box adds
+  // no ordering between the core's rules (each method is called by arms
+  // that are exclusive already, and `forget`, called by several, is an
+  // OR).
+  RWire#(HWordAddr) loadW    <- mkRWire;
+  PulseWire         retireW  <- mkPulseWire;
+  PulseWire         startW   <- mkPulseWire;
+  PulseWire         forgetW  <- mkPulseWireOR;
+
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule rl_apply;
+    if (forgetW || startW) begin
+      forPc <= tagged Invalid;
+      done  <= False;
+    end
+    else if (loadW.wget matches tagged Valid .pc) begin
+      forPc <= tagged Valid pc;
+      done  <= False;
+    end
+    else if (retireW && isValid(forPc))
+      done <= True;
+  endrule
+
+  method Bool pending = isValid(forPc) && !done;
+  method Bool cleared(HWordAddr pc) = done && forPc == tagged Valid pc;
+  method Action loaded(HWordAddr pc) = loadW.wset(pc);
+  method Action retired = retireW.send;
+  method Action started = startW.send;
+  method Action forget  = forgetW.send;
+endmodule
+
 endpackage
