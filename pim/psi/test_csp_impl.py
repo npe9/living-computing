@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""P5b step 3 (2026-12-02): the held console processor's boot command
-`impl` loads pimm.MEkbn into a pseudo PE's memory, word for word.
+"""P5b step 3 (2026-12-02; init and boot/1 since step 5, 2026-12-03): the
+held console processor's boot command `impl` loads pimm.MEkbn into a
+pseudo PE's memory, word for word.
 
     python3 -I psi/test_csp_impl.py -v
 
@@ -21,20 +22,22 @@ Pinned (OBSERVED 2026-12-02):
     that PE memory equals asm/mekbn.py's Firmware().img2;
   - the file opened is boot.init's /usr/psi/pimos/kl1/pimm.MEkbn, and the
     boot command reports completed(on, impl);
-  - boot/1 runs clear, then stops in init the same way (so impl is
-    entered at impl/1, the highest point that runs);
-  - the boot command clear succeeds (pseudo_csp_pes clear/2 is empty) and
-    init (initialize/1) writes 9 words, reads sys:PIMM.PARAM (radix
-    integers and the infix `:` since P5b step 4; it stopped at `16'15C00`
-    before) and, since P5b step 5 (blt 91 system register 4 modelled,
-    csp_machine.SYSTEM_REGISTERS), passes set_kl1_heap_limit/2 @d5-ef:
-    it hands write_kl1_heap_limit/3 PE 0's limit 2048 (0x800, PIMM.PARAM's
-    kl1_heap_limit, kept since it is under half of register 4 - 120 -
-    size_of_area5 = (0x10000 - 120 - 87) / 2) and stops there @1f1-1f6, the
-    class slots of pseudo_multi_psi (self_instance, then total_pe_count of
-    it) never set: pseudo_multi_psi create/8 (main init/1's
-    initiate_pseudo_multi_psi/1) is not run by build().  initialize/1
-    stops after 19,286 kl0 steps, boot/1 after 19,832, both at @1f6;
+  - (2026-12-03, P5b step 5 continued: build() runs create/8 whole, see
+    test_csp_pmp.py) init (initialize/1) runs whole: past
+    set_kl1_heap_limit/2 @d5-ef (PE 0's limit 2048, 0x800, under half of
+    register 4 - 120 - size_of_area5 = (0x10000 - 120 - 87) / 2) and
+    write_kl1_heap_limit/3, which hands set_area_limit_execution/7
+    {16#"FFFE", 2048, 2048} built with pmi 48 (test_heap_limit_vector),
+    to completed(on, init): 90 blt 83 writes, all to context 1, 48,922 kl0
+    steps (test_clear_and_init); its parameter cells against
+    ref/pu/u3_goals.PARAM_PLAIN: a2..d3 EQUAL, the console break table at
+    (10 : 70..97) not plain 70..97, a0 = 1 not u3's OURS 0
+    (test_init_parameter_cells);
+  - boot/1 with boot.init's files runs clear, init, impl, the $comm patch
+    step (no file opened), ipl, and stops at $version, blt 78 @5c9 in
+    pseudo_mpc read_wcs/4, after 16,610,093 kl0 steps
+    (test_boot_stops_at_version); without the files it stops in impl at
+    the class default pmpsi:kl1kp.kbn (test_boot_without_the_files);
   - without a model attached, the machine built-ins refuse as before.
 
 Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
@@ -50,12 +53,36 @@ tools/injections/csp_impl.json`, 5 of 5 caught, each its listed set):
                          step count moves)
   standin_time_minus     time minus/3 removed -> test_impl_equal,
                          test_impl_pins (impl stops after the load)
-P5b step 5 (OBSERVED 2026-12-02, 7 of 7 caught, the five above unchanged):
-  sysreg4_small          SYSTEM_REGISTERS[4] = 0x1000 -> test_kl1_heap_limit
-                         (half the remainder wins), test_system_register
-  sysreg_result_dropped  blt 91 leaves its register alone (4 stays) ->
-                         test_kl1_heap_limit (the limit is no longer
-                         0x800); the init stop alone sees neither
+Re-run 2026-12-03 (P5b step 5 continued), 11 of 11 caught, each its
+listed set (init and boot now run whole, so the injections that break init
+also break boot's and init's whole-run tests):
+  written_word_corrupt   test_impl_equal
+  code_base_off_by_one   test_impl_equal, test_impl_pins
+  substring_copies       test_image2_as_mekbn, test_impl_equal
+  standin_stream_set     test_boot_stops_at_version, test_impl_pins
+  standin_time_minus     test_boot_stops_at_version,
+                         test_boot_without_the_files, test_clear_and_init,
+                         test_impl_equal, test_impl_pins,
+                         test_init_parameter_cells
+  sysreg4_small          SYSTEM_REGISTERS[4] = 0x1000 ->
+                         test_boot_stops_at_version, test_clear_and_init,
+                         test_kl1_heap_limit, test_system_register
+  sysreg_result_dropped  test_boot_stops_at_version, test_clear_and_init,
+                         test_kl1_heap_limit
+  radix_word_not_wrapped esp_reader keeps 16'E0000000 unsigned ->
+                         test_boot_stops_at_version,
+                         test_boot_without_the_files, test_clear_and_init,
+                         test_init_parameter_cells
+  unify_integer_word_plus_one  kl0 pmi 48 unifies the integer + 1 ->
+                         test_heap_limit_vector
+  list_stack_pop_fifo    list_stack pop/2 gives 0 and keeps the stack ->
+                         test_boot_stops_at_version
+  build_skips_create8    build() leaves out initiate_pseudo_multi_psi ->
+                         test_boot_stops_at_version,
+                         test_boot_without_the_files, test_clear_and_init,
+                         test_image2_as_mekbn, test_impl_equal,
+                         test_impl_pins, test_init_parameter_cells,
+                         test_kl1_heap_limit
 """
 import os
 import sys
@@ -206,6 +233,19 @@ class TestImpl(unittest.TestCase):
         name, arity, regs = e.exception.args[:3]
         self.assertEqual([K.resolve(a) for a in regs[:2]], [0, 0x800])
         self.assertEqual(K.resolve(m.get_slot(K.deref(m.get_slot(main, 'pes')), 'area5')), 87)
+
+    def test_heap_limit_vector(self):
+        # P5b step 5 continued (2026-12-03): write_kl1_heap_limit/3 @200
+        # builds {16#"FFFE", Limit, Limit} with pmi 48 unify_integer_word
+        # (the integer in the next cell) and hands it to pseudo_pe_process
+        # set_area_limit_execution/7 (A3)
+        m, psi = I.machine()
+        main = I.build(m)
+        m.stop_before = {('set_area_limit_execution', 7)}
+        with self.assertRaises(K.CreatorStopped) as e:
+            I.send(m, main, 'initialize', [])
+        v = K.resolve(e.exception.args[2][3])
+        self.assertEqual([K.resolve(a) for a in v.args], [0xfffe, 0x800, 0x800])
 
 
 class TestModel(unittest.TestCase):

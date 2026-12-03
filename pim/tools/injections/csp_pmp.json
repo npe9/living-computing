@@ -9,9 +9,13 @@
       "old": "        m.set_slot(K.deref(a), 'in_use', K.Atom('on'))\n",
       "new": "",
       "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
         "test_memory_manager",
         "test_pe_processes",
-        "test_stop"
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
@@ -20,8 +24,13 @@
       "old": "        csp.set_area_size(ctx, 10, size)",
       "new": "        pass",
       "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
         "test_memory_manager",
-        "test_stop"
+        "test_pe_processes",
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
@@ -30,9 +39,13 @@
       "old": "        self.x[c] = csp.area_register(self._int(self.x[a], 'area_size'), self._int(self.x[b], 'area_size'),",
       "new": "        self.x[c] = csp.area_register(self._int(self.x[a], 'area_size'), self._int(self.x[b], 'area_size') + 1,",
       "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
         "test_memory_manager",
         "test_pe_processes",
-        "test_stop"
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
@@ -41,18 +54,28 @@
       "old": "    _csp(m)\n    return m.fail()\n",
       "new": "    _csp(m)\n    return m.proceed()\n",
       "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
         "test_memory_manager",
-        "test_stop"
+        "test_pe_processes",
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
       "name": "no_boot_context",
-      "file": "psi/csp_pmp.py",
-      "old": "        boot_context(m)\n",
-      "new": "",
+      "file": "psi/csp_impl.py",
+      "old": "    boot_context(m)\n    say(",
+      "new": "    say(",
       "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
         "test_memory_manager",
-        "test_stop"
+        "test_pe_processes",
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
@@ -61,7 +84,7 @@
       "old": "        :retrieve(#directory, File, Name),\n        :load_font(#bitmap_display, File, Id, W, H),\n        F!id := Id, F!width := W, F!height := H;",
       "new": "        :retrieve(#directory, File, Name),\n        :load_font(#bitmap_display, File, Id, W, H),\n        F!id := Id, F!width := W, F!height := H;\n:create(Class, Name, F) :-\n        :new(Class, F),\n        F!name := Name;",
       "expect": [
-        "test_create_fails_on_the_font"
+        "test_create_fails_without_the_substitute"
       ]
     },
     {
@@ -70,8 +93,13 @@
       "old": "    :create_for_pseudo_pe_process(Class, Context, Number, _, _, _, _) :-",
       "new": "    :create_for_pseudo_pe_process(Class, Number, Context, _, _, _, _) :-",
       "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
         "test_memory_manager",
-        "test_stop"
+        "test_pe_processes",
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
@@ -80,56 +108,99 @@
       "old": "    :create_core(Class, Process, Context, _) :-\n        :create_core(Class, Process, Context) ;",
       "new": "    :create_core(Class, Process, Context, _) :-\n        :new(Class, Process) ;",
       "expect": [
-        "test_stop"
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
+        "test_pe_processes",
+        "test_physical_memory",
+        "test_processes"
       ]
     },
     {
       "name": "pcb_alias_off",
       "file": "psi/csp_machine.py",
       "old": "        self.pcb_alias = True     # the block's PCB words are kl0's Machine.pcb",
-      "new": "        self.pcb_alias = False     # the block's PCB words are kl0's Machine.pcb"
+      "new": "        self.pcb_alias = False     # the block's PCB words are kl0's Machine.pcb",
+      "expect": [
+        "test_pcb_alias"
+      ]
     },
     {
       "name": "word5_base_moved",
       "file": "psi/csp_machine.py",
       "old": "        self.physical = {SYSTEM_AREA_POINTER: (0, CONTEXT_BLOCKS)}",
-      "new": "        self.physical = {SYSTEM_AREA_POINTER: (0, CONTEXT_BLOCKS + 0x100)}"
+      "new": "        self.physical = {SYSTEM_AREA_POINTER: (0, CONTEXT_BLOCKS + 0x100)}",
+      "expect": [
+        "test_physical_memory"
+      ]
     },
     {
       "name": "block_words_refuse",
       "file": "psi/csp_machine.py",
       "old": "        if w is None and blk is not None:",
-      "new": "        if w is None and blk is not None and False:"
+      "new": "        if w is None and blk is not None and False:",
+      "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
+        "test_pcb_alias",
+        "test_pe_processes",
+        "test_physical_memory",
+        "test_processes"
+      ]
     },
     {
       "name": "set_status_not_queued",
       "file": "psi/standin/process.esp",
       "old": "            Process!status := ready,\n            :add(#process!ready_queue, Process)\n        ;   Process!status := Status ),",
-      "new": "            Process!status := ready\n        ;   Process!status := Status ),"
+      "new": "            Process!status := ready\n        ;   Process!status := Status ),",
+      "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
+        "test_pe_processes",
+        "test_processes"
+      ]
     },
     {
       "name": "get_process_order_swapped",
       "file": "psi/standin/process.esp",
       "old": "    :get_process(Class, Process, N) :-",
-      "new": "    :get_process(Class, N, Process) :-"
+      "new": "    :get_process(Class, N, Process) :-",
+      "expect": [
+        "test_create8_completes",
+        "test_create_fails_without_the_substitute",
+        "test_create_goes_on_with_the_substitute",
+        "test_processes"
+      ]
     },
     {
       "name": "trap_activate_dormant",
       "file": "psi/standin/trap_process.esp",
       "old": "        Process!trap_level := Level,\n        :activate(Process, Program) ;",
-      "new": "        Process!trap_level := Level ;"
+      "new": "        Process!trap_level := Level ;",
+      "expect": [
+        "test_create8_completes",
+        "test_processes"
+      ]
     },
     {
       "name": "font_not_substituted",
       "file": "psi/csp_impl.py",
       "old": "    for name, held_font in mendels.SUBSTITUTE_FONTS:\n        mendels.substitute_font(m, name, held_font)",
-      "new": "    for name, held_font in []:\n        mendels.substitute_font(m, name, held_font)"
+      "new": "    for name, held_font in []:\n        mendels.substitute_font(m, name, held_font)",
+      "expect": [
+        "test_create_goes_on_with_the_substitute"
+      ]
     },
     {
       "name": "word5_same_word_mar",
       "file": "psi/csp_pmp.py",
       "old": "            y = S.iw(a - 1)",
-      "new": "            y = S.iw(a)"
+      "new": "            y = S.iw(a)",
+      "expect": [
+        "test_no_held_writer"
+      ]
     }
   ]
 }

@@ -38,6 +38,7 @@
       "old": ":try_to_get(Set, _) :-\n        any_object(Set!streams),\n        :stream_set_object_form_unwitnessed(Set);",
       "new": ":try_to_get(Set, _);",
       "expect": [
+        "test_boot_stops_at_version",
         "test_impl_pins"
       ]
     },
@@ -47,8 +48,12 @@
       "old": ":minus(Time, Time0, Interval) :-",
       "new": ":minus_x(Time, Time0, Interval) :-",
       "expect": [
+        "test_boot_stops_at_version",
+        "test_boot_without_the_files",
+        "test_clear_and_init",
         "test_impl_equal",
-        "test_impl_pins"
+        "test_impl_pins",
+        "test_init_parameter_cells"
       ]
     },
     {
@@ -57,6 +62,8 @@
       "old": "SYSTEM_REGISTERS = {4: 0x10000}",
       "new": "SYSTEM_REGISTERS = {4: 0x1000}",
       "expect": [
+        "test_boot_stops_at_version",
+        "test_clear_and_init",
         "test_kl1_heap_limit",
         "test_system_register"
       ]
@@ -67,6 +74,8 @@
       "old": "        self.x[b] = csp.system_register(self._int(self.x[a], 'system_register'))",
       "new": "        csp.system_register(self._int(self.x[a], 'system_register'))",
       "expect": [
+        "test_boot_stops_at_version",
+        "test_clear_and_init",
         "test_kl1_heap_limit"
       ]
     },
@@ -74,25 +83,47 @@
       "name": "radix_word_not_wrapped",
       "file": "psi/esp_reader.py",
       "old": "    if 1 << 31 <= n < 1 << 32:\n        n -= 1 << 32",
-      "new": "    if 1 << 31 <= n < 1 << 31:\n        n -= 1 << 32"
+      "new": "    if 1 << 31 <= n < 1 << 31:\n        n -= 1 << 32",
+      "expect": [
+        "test_boot_stops_at_version",
+        "test_boot_without_the_files",
+        "test_clear_and_init",
+        "test_init_parameter_cells"
+      ]
     },
     {
       "name": "unify_integer_word_plus_one",
       "file": "psi/kl0.py",
       "old": "            el[k] = w[3]\n            return self.nxt(code, off, 2)",
-      "new": "            el[k] = w[3] + 1\n            return self.nxt(code, off, 2)"
+      "new": "            el[k] = w[3] + 1\n            return self.nxt(code, off, 2)",
+      "expect": [
+        "test_heap_limit_vector"
+      ]
     },
     {
       "name": "list_stack_pop_fifo",
       "file": "psi/standin/list_stack.esp",
       "old": ":pop(Stack, X) :- [X|E] = Stack!elements, Stack!elements := E;",
-      "new": ":pop(Stack, X) :- Stack!elements = [_|_], X = 0;"
+      "new": ":pop(Stack, X) :- Stack!elements = [_|_], X = 0;",
+      "expect": [
+        "test_boot_stops_at_version"
+      ]
     },
     {
       "name": "build_skips_create8",
       "file": "psi/csp_impl.py",
       "old": "    send(m, main, 'initiate_pseudo_multi_psi', [])",
-      "new": "    pass"
+      "new": "    pass",
+      "expect": [
+        "test_boot_stops_at_version",
+        "test_boot_without_the_files",
+        "test_clear_and_init",
+        "test_image2_as_mekbn",
+        "test_impl_equal",
+        "test_impl_pins",
+        "test_init_parameter_cells",
+        "test_kl1_heap_limit"
+      ]
     }
   ]
 }

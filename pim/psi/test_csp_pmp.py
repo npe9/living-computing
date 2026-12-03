@@ -1,58 +1,69 @@
 #!/usr/bin/env python3
-"""P5b step 5 (2026-12-02): the held console processor makes its pseudo PE
-processes (main init/1's initiate_pseudo_multi_psi/1 -> pseudo_multi_psi
-create/8) up to the physical word it cannot read; and why the held
-csp_pe_state create/3 fails.
+"""P5b step 5 (2026-12-02, continued 2026-12-03): the held console
+processor makes its pseudo PE processes (main init/1's
+initiate_pseudo_multi_psi/1 -> pseudo_multi_psi create/8), whole, with
+physical word 5 an OURS base; the firmware search for word 5; and
+csp_pe_state create/3 with MENDELS's substitute kanji_16 font.
 
     python3 -I psi/test_csp_pmp.py -v
 
 psi/csp_pmp.py runs it (its docstring lists what is HELD and what is OURS);
-docs/simpos/csp_boundary.md §10 is the write-up.
+docs/simpos/csp_boundary.md §10-§11 is the write-up.
 
-Pinned (OBSERVED 2026-12-02):
-  - initiate_pseudo_multi_psi/1 stops at pseudo_pe_process set_start_code/2
-    @2af, blt 72 of physical word 5, from activate/1 @199 for PE 0, in
-    4,687 kl0 steps;
-  - before it: the memory manager got allocate_kl1_network_area for area 3
-    of context 0 (13 pages, the size pes:size_of_area2_5/4 gave create/8)
-    and set_pe_system_area_top for context 1 (87 pages, area 5's size);
-    the area instance is in use, its process_no 0;
-  - total_pe_count is 1 (PIMM.CONFIG's map names PE 0 only) in the
-    pseudo_multi_psi instance and in pseudo_pe_process's class slot;
-  - pe_number_table is the held vector, 0x41 elements (initiate/4
-    @4d-50), not csp_impl's OURS one, and still all 0: its entry is
-    written after activate/1 (blt 28 @2de), past the stop;
-  - csp_pe_state create/3 FAILS as the fonts are held: its create_window/1
-    @158-16b opens font:tiny_7.font, font:csppestate.font (both held,
-    psdpim FONT.DIR) and font:kanji_16.font, which no held archive has; the
-    font stand-in fails create/3 for a missing file (INFERENCE, font.esp),
-    and the failure backtracks through state_pes create_pes_y/6 to its
-    `[]` case @171.  With a throwaway kanji_16.font (a copy of test_11's
-    bytes, this test only, never a model) it goes on and stops at
-    csp_pe_state half_size/1 @325-32f, simpos##library get_predicates/4.
+Pinned (OBSERVED 2026-12-03):
+  - create/8 succeeds in 5,369 kl0 steps (test_create8_completes);
+  - the memory manager got allocate_kl1_network_area for area 3 of
+    context 0 (13 pages) and set_pe_system_area_top for context 1 (87
+    pages); total_pe_count 1 (test_memory_manager);
+  - the held pe_number_table, 0x41 elements, maps PE 0 to context 1 (blt
+    28 @2de), and csp_impl.pe_context reads it (test_pe_processes);
+  - contexts 0 boot (dormant), 1 PE 0 (suspended), 2 the trap process
+    (ready, trap_code 7, trap_level 5), in process's instance_array
+    (test_processes);
+  - physical memory: word 5 = 0x8000 (OURS), 0x8170 = PE 0's start code
+    0x200 (test_physical_memory);
+  - the word-5 search: 40 syspsi words load MAR := 5 and read it, among
+    them the PCB entry 4417 and EPCB 4462, chgPROC in 4597
+    (test_firmware_reads_word_5); no held word writes it, by pu.py's
+    old[MAR] rule, and sysinit's immediate addresses are 2b and 8 only
+    (test_no_held_writer); the block's PCB words are kl0's Machine.pcb
+    (test_pcb_alias);
+  - kanji_16.font is in no held archive (test_kanji_16_not_held); without
+    the substitute csp_pe_state create/3 fails
+    (test_create_fails_without_the_substitute); with mendels's OURS
+    substitute, imported, it stops at csp_pe_state half_size/1 @325-32f,
+    simpos##library get_predicates/4
+    (test_create_goes_on_with_the_substitute).
 
-Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
-tools/injections/csp_pmp.json`, each caught, its listed set):
-  network_area_in_use_left_off  the model leaves Area!in_use off ->
-                         test_memory_manager, test_pe_processes, test_stop
-  system_area_size_not_stored   set_pe_system_area_top stores no size ->
-                         test_memory_manager, test_stop
-  c3_reads_the_next_area        blt c3 reads area + 1 -> test_memory_manager,
-                         test_pe_processes, test_stop
-  is_terminal_process_succeeds  -> test_memory_manager, test_stop (create/3
-                         fails before any context)
-  no_boot_context        csp_pmp.run() skips the boot process's context ->
-                         test_memory_manager, test_stop
-  font_missing_succeeds  font.esp create/3 succeeds without a file ->
-                         test_create_fails_on_the_font
-  pseudo_pe_context_args_swapped  context.esp create_for_pseudo_pe_process/7
-                         takes A0 and A1 the other way -> test_memory_manager,
-                         test_stop
-  create_core4_not_delegating  process.esp create_core/4 only makes the
-                         instance -> test_stop
-(8 of 8, the last two added after the suite run on e5071c19.)
-(test_pe_processes holds where the stop is earlier but after initiate/4's
-table: it sees the vector, not the stop.)
+Injections, OBSERVED 2026-12-03 (`python3 tools/inject_run.py
+tools/injections/csp_pmp.json`, 16 of 16 caught, each its listed set;
+"create8" = test_create8_completes, test_create_fails_without_the_substitute,
+test_create_goes_on_with_the_substitute, test_pe_processes,
+test_physical_memory, test_processes):
+  network_area_in_use_left_off    create8 + test_memory_manager
+  system_area_size_not_stored     create8 + test_memory_manager
+  c3_reads_the_next_area          create8 + test_memory_manager
+  is_terminal_process_succeeds    create8 + test_memory_manager
+  no_boot_context (csp_impl.build skips the boot context)
+                                  create8 + test_memory_manager
+  font_missing_succeeds           test_create_fails_without_the_substitute
+  pseudo_pe_context_args_swapped  create8 + test_memory_manager
+  create_core4_not_delegating     create8
+  pcb_alias_off                   test_pcb_alias
+  word5_base_moved (0x8100)       test_physical_memory
+  block_words_refuse              create8 + test_pcb_alias
+  set_status_not_queued           test_create8_completes,
+      test_create_fails_without_the_substitute,
+      test_create_goes_on_with_the_substitute, test_pe_processes,
+      test_processes
+  get_process_order_swapped       test_create8_completes,
+      test_create_fails_without_the_substitute,
+      test_create_goes_on_with_the_substitute, test_processes
+  trap_activate_dormant           test_create8_completes, test_processes
+  font_not_substituted            test_create_goes_on_with_the_substitute
+  word5_same_word_mar             test_no_held_writer
+(Since create/8 runs whole inside csp_impl.build(), every test that builds
+the machine sees an early break; the 2026-12-02 test_stop is gone.)
 """
 import os
 import sys
