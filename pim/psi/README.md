@@ -104,7 +104,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
 | [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1460 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-02, newest last) |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 211 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
-| [`readme/kl1graph.md`](readme/kl1graph.md) | 203 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph and the queue window (milestone K1, 2026-12-02) |
+| [`readme/kl1graph.md`](readme/kl1graph.md) | 315 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic
@@ -188,8 +188,11 @@ and `<< Librarian Text >>`; Catalogue runs the held SIMPOS 6.1
 `.esp` by espc (22 classes); `pp:pp` started, and the manual driven
 through the system menu, define_clause, the textual input of its own
 clause (drawn as the clause graph by PIMOS's layout) and `run` (the queue
-window of Figure 7-1); it stops where the manual draws goals with the
-graphic editor by figure only. Page:
+window of Figure 7-1); then (K2, 2026-12-03) Figure 7.1-1's goal drawn
+with the graphic editor (clicks INFERENCE from the figure) and the held
+demo_app goal stepped once (a real reduction by the held executor); it
+stops at the second step, where the held code names a goal
+first(first(pred)). Page:
 [`readme/kl1graph.md`](readme/kl1graph.md); tape
 `kl1graph_tapes/clause.json`; screens `docs/simpos/screens/kl1graph_*.png`.
 

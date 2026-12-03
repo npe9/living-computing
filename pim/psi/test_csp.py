@@ -122,8 +122,11 @@ class Census(unittest.TestCase):
         # get_process/3, create_name/1, set_status/2): 5 success, 2 failure,
         # 2 refused; 2 rows change refused -> success (invocation_counter
         # create/2, external_reference create/7: list_stack pop/2 now stood in)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9964, 277))
-        self.assertEqual(dict(out), {'success': 3173, 'failure': 1160, 'refused': 5605, 'step limit': 26})
+        # kl1graph K2 (2026-12-03): 9,966, 2 new inherited rows from
+        # basic_window.esp, on csp_schedule_rule_temporary_superior_window:
+        # activate/2 success, double_click/3 failure; the other counts as before
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9966, 277))
+        self.assertEqual(dict(out), {'success': 3174, 'failure': 1161, 'refused': 5605, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -142,7 +145,8 @@ class Census(unittest.TestCase):
         # the Librarian step: its 21 rows, 17 artefacts and 4 run
         # P5b step 5 continued (2026-12-03): run 4,333, artefact 5,246,
         # standin 184, simpos 32 (the new rows and stand-ins, test_totals)
-        self.assertEqual(dict(cats), {'run': 4333, 'artefact': 5246, 'standin': 184, 'machine': 23,
+        # kl1graph K2 (2026-12-03): run 4,335 (its 2 rows)
+        self.assertEqual(dict(cats), {'run': 4335, 'artefact': 5246, 'standin': 184, 'machine': 23,
                                       'simpos': 32, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

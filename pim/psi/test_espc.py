@@ -1760,8 +1760,11 @@ end.'''
         # Librarian step, 2026-12-02; row by row against the three
         # removed): 16,676 compared, 1,834 exact (20 refused -> exact and 5
         # more under $or$s, e.g. kappaHLC_join_hash get_key_value/2, row
-        # 02's witness); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (16676, 1834))
+        # 02's witness); no exact row lost.  structure/1 (blt 15,
+        # kl1graph K2, 2026-12-03): 16,677 compared (+1, a predicate
+        # refused before on structure/1, now compiled, not exact), 1,834
+        # exact; no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (16677, 1834))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1930,7 +1933,7 @@ class Standins(unittest.TestCase):
             'simpos##pmacs_request',
             'simpos##pmacs_standard_editor',        # window M10
             'simpos##pmacs_window',
-            'simpos##port', 'simpos##post_queue',
+            'simpos##popup_standard_io_window', 'simpos##port', 'simpos##post_queue',
             'simpos##post_queue_for_message', 'simpos##process', 'simpos##process_clock',
             'simpos##save_memory', 'simpos##semaphore',
             'simpos##standard_choice_window',       # window M9 (2026-11-26)

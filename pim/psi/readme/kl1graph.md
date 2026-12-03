@@ -1,4 +1,4 @@
-# kl1graph ("PP"): the second SIMPOS + PIMOS application (milestone K1)
+# kl1graph ("PP"): the second SIMPOS + PIMOS application (milestones K1, K2)
 
 kl1graph (IFS No.7, `symbolic-proc/pimos/kl1graph.tar.Z`, ICOT 1992) is
 ICOT's graphical KL1 programming environment, "PP": a KL1 half (12
@@ -39,9 +39,21 @@ Third-party files: on disk only, never committed (the repo is public;
    `psi/espc.py` into the package `user` (INFERENCE: window.kl1:16 names
    `user##pp_window_mnger`; README:23 "Catalogue all files with suffix
    'esp' to SIMPOS Librarian" names no package): 22 classes, 0 failed, 0
-   items dropped, 62 predicates refused (11 `structure/1`, 2 `reduce/7`,
-   2 `=:=`, 1 arithmetic in a head, 46 callers of those; all in the ESP
-   side's own interpreter paths, none reached by the run below).
+   items dropped, 18 predicates refused (K2, 2026-12-03; 62 in K1).
+   K1 said the 62 were "none reached by the run": WRONG. ghc_exec's io/4
+   (exec.esp) was among them (`structure/1`), so `run` started a PP job
+   whose executor could not be loaded; the K1 PIMOS window ended
+   `Reduction failure ... exec:exec0(abnormal,A,B)`, `Job 2 was aborted`,
+   while the PSI side waited for a click as pinned. K2 fixed it: blt 15
+   `structure/1` is witnessed (kl0_opcodes.tsv, KNOWN-PLAINTEXT: kappa2
+   RDOTERM.ESP:516-520 against its held cell `15 00 00 00`; which terms
+   it accepts, a vector or a list cell, INFERENCE), and espc.py no longer
+   takes a call of a local `'=:='/3` (exec.esp:341) for the unwitnessed
+   comparison `=:=`/2. Still refused (18): solve_system/7 and /3, exec/8
+   and /10 (`reduce/7`), trans_builtin's boundx/deref/search_cell (a real
+   `=:=`), ghc_clause_window write/trans/change_var_names (set_substring/4,
+   arithmetic in a head); none is on io/4's path, and the run below
+   reaches none.
 2. **Start** (ppuserman.tex:29-30 "input the goal 'pp:pp' to PIMOS").
    DONE. PIMOS from COMPILED.pkl with `pp:pp` typed; the PSI boots the
    stand-ins and the ESP half (mendels.PsiSide's way). First screen: the
@@ -83,25 +95,77 @@ Third-party files: on disk only, never committed (the repo is public;
      Figure 7-1 (fig12.ps), five buttons along its top and two at its right
      (S, A), over the clause window (`kl1graph_7_queue_window.png`). No new
      stand-in was needed.
-   NOT REACHED: §5.3-5.5 graphic editing and §7.1 on (Figures 7.1-1 and
-   7.2-1, fig13-16). The goals in the queue window are drawn "by the
-   graphic editor in the same way as in the clause window" (:354-356), and
-   the held code has no other way in: a click in the queue window goes to
-   KL1 only as `c(Number, c(Click, (X, Y)))` (screen.esp:283-284,
-   input2/7 :369-376), with no text read; queue_parser (q_parser.esp) is
-   ghc_exec's, re-parsing the queue after a reduction (exec.esp:17, :28),
-   not typed input. Figure 7.1-1 (fig13.ps) pictures the goal: `pred`
-   with a list built from the data 1 2 3 4 and the datum 100. The editor's
-   areas are given by figure only (Figure 5.3-1, fig4a.ps: input argument
-   above the head tab, guard goal, body goal, output argument below),
-   with no positions, so scripting those clicks would be INFERENCE from a
-   picture: an owner decision (Next 1). The step button on an empty
-   queue was not tried. load: its file name is not in the manual.
-4. **The stop** (pinned): PP waits for the next click
-   (`simpos##as_mouse_input` read_click_with_position under
-   `user##pp_window_mnger` io/4, HELD-SOURCE screen.esp's command loop);
-   18 exchanges, 558,065 PIMOS instructions. The live run's final screen
-   equals the replay's byte for byte.
+   load: its file name is not in the manual.
+4. **§5.3-5.5 and §7.1-7.2, the graphic editor in the queue window**
+   (milestone K2, 2026-12-03; owner decision "Do your recommendation on
+   blockers": the editor's clicks scripted from the manual's figures).
+   The goals in the queue window are drawn "by the graphic editor in the
+   same way as in the clause window" (:354-356); the held code has no
+   text way in. How a click is taken is HELD-SOURCE (kl1graph.py's
+   comment above `QUEUE_INSIDE`: screen.esp's `$ptestw` input,
+   pp.kl1 graphic_controller, q_map.kl1 search_position1, map.kl1
+   get_compo_area's areas, pp.kl1 get_command_type1/2/3). WHERE each
+   click goes is INFERENCE, each with its source:
+   - the icons' centres: Figure 7.1-1 (fig13.ps) scaled to our graphic
+     window (x 2.44, y 3.26): data 1 2 3 4 at (146|376|610|874, 134),
+     100 at (878, 365), the list at (281, 381), pred at (376, 587)
+     (`FIG_*`);
+   - a goal: one left click in an empty place (:214-215, :187-190);
+     the graph menu: a left click on the goal (:216-218), `atomic` or
+     `[...]` picked at the menu row's centre (`MENU_ITEM`, OBSERVED on
+     the stand-in menu; `kl1graph_8_graph_menu.png`);
+   - a name: a double click on the icon (:244-245; a `mouse#ll` click, a
+     coordinator addition, OURS), the name typed with RETURN into the
+     name window (:246-247; `kl1graph_9_name_window.png`);
+   - the list's four in-arguments 16 dots apart on its top edge
+     (`LIST_ARGS`), pred's two in-arguments on its top (Y - 25, X +- 20)
+     and its out-argument on its bottom (Y + 25): the figure's
+     triangles, placed inside map.kl1's near areas and outside the icons'
+     own (:205-207, :223-226);
+   - each linkline: a click on the datum, then 5 dots inside the
+     argument's 10-dot area (:228-229);
+   - the step button: `S` at (1060, 50), 30 x 30 (queue.esp:78-79), which
+     pp.kl1 queue_controller takes as do_exec at X >= 1060, Y 50-80:
+     HELD-SOURCE, the manual's "button 3" (:337-348). The graphic window's
+     inside on the device, (29, 77), OBSERVED.
+   REACHED: Figure 7.1-1's goal (`kl1graph_10_figure_7_1_1.png`).
+   The executor has no clause for `pred`: ghc_exec takes its program from
+   the held class `clauses` (run.esp, HELD-SOURCE: filter, sift, sift2,
+   generator, append, result, test, demo_app), nor for Figure 7.2-1's
+   a, b, c. Stepping `pred` alone gives ghc_exec's `undefined(pred(...),
+   NG)`, and the held queue_parser cannot re-parse a goal with a
+   structure argument: parse_data has no clause for one, so it backtracks
+   into univ/2's third clause with the list unbound and make_structure/3
+   recurses without end (q_parser.esp:243-259, HELD-SOURCE; OBSERVED as
+   the PSI's step limit, Units.test_pred_parse_runaway). So, departing
+   from the figure, the held `demo_app` is drawn left of pred (OURS
+   place (146, 587); "from left to right", :357-358; "The user can add
+   new goals to the queue", :391-394; `kl1graph_11_demo_app.png`).
+   - **Step 1** (`kl1graph_12_step_1.png`): demo_app is reduced by
+     run.esp's clause to `append([1,2],[3,4],:,C)` and `result(C,:)`;
+     PIMOS lays the new queue out (q_model change_clause) and the PSI
+     draws it: pred, marked as the head by a black square
+     (`first(Name)`, queue.esp:183-190), append with its two lists, and
+     result linked to append's output. A real reduction by the held
+     executor. Figure 7.2-1 (fig14) shows no head mark and outlined
+     buttons; ours are the held code's drawing.
+5. **The stop** (pinned), at step 2: the held layout puts result
+   leftmost, so the queue sent (left to right) is result, `first(pred)`,
+   append. exec.esp trans/2 strips `first` only from the first goal
+   (:79-94), so `first(pred)` stays as pred's name; result is reduced to
+   itself (`result(A,:) :- true | result(A,:)`); and the redraw marks the
+   new head again, `first(first(pred))`. queue_window draw/4 (queue.esp
+   :183-190) then asks `get_atom_string` of `first(pred)`: the built-in
+   refuses a structure (`kl1graph_13_stop.png`, the redraw cut after the
+   data). HELD-SOURCE chain; what the real PSI does with a structure
+   there (an illegal-parameter error) is INFERENCE. It does not match
+   Figure 7.2-1, which steps a, b, c three times. 169 exchanges,
+   2,831,779 PIMOS instructions. The live run's final screen equals the
+   replay's byte for byte.
+   PIMOS's heap: COMPILED.pkl's heap starts 100,024,655 cells into its
+   134,217,728, so the sweep's limit (50M) asked for no collection before
+   the memory's end (`heap full` at the first linkline click, OBSERVED);
+   kl1graph's run uses 30M (`kl1graph.HEAP_LIMIT`, OURS).
 
 ## Against the manual's figures (rendered with gs -dSAFER -dEPSCrop)
 
@@ -126,6 +190,21 @@ Third-party files: on disk only, never committed (the repo is public;
   the graphic editor (§5.3), where each icon goes where the user clicks.
   The ellipses' outlines look broken in ours (window_pane.esp's ellipse
   dots, OURS rasterisation; the figure's are solid): open.
+- **Figure 7.1-1 (fig13.ps) against `kl1graph_10_figure_7_1_1.png`**:
+  the same icons and links (four data into the list's four in-arguments,
+  the list and 100 into pred's two in-arguments, pred's out-argument), at
+  the figure's places (they are scaled from it). Differences: the list's
+  `[...]` overflows its box to the right (PP's small font tiny_7 drawn
+  as test_11, OURS substitution: the display device draws font 0 only);
+  each linkline has a dot at its middle (map.kl1's linkline area, the
+  held drawing; the figure has none); the ellipses' outlines are dotted
+  (above).
+- **Figure 7.2-1 (fig14-16) against `kl1graph_12_step_1.png`**: no
+  comparison of goals: the figure steps a, b, c, which the held executor
+  cannot reduce; ours steps demo_app. Same in kind: the queue redrawn
+  after a step, linklines between goals' arguments. Ours adds the head's
+  black square (queue.esp:183-190). fig15.ps renders as a bar only with
+  gs -dEPSCrop here.
 - **Figure 7-1 (fig12.ps)**: the same parts, a row of five buttons over
   the graphic window and two buttons at the right. Ours are solid with
   round ends where the figure has outlined boxes and trapezoids: that is
@@ -137,8 +216,8 @@ Third-party files: on disk only, never committed (the repo is public;
   the code read so far.
 
 Run it: `python3 -I psi/kl1graph.py replay psi/kl1graph_tapes/clause.json
---shots PREFIX` (3 s), or live from COMPILED.pkl (`live COMPILED.pkl
---record T.json`, about 60 s; KL1GRAPH_LIVE=COMPILED.pkl for the test).
+--shots PREFIX` (8 s), or live from COMPILED.pkl (`live COMPILED.pkl
+--record T.json`, about 100 s; KL1GRAPH_LIVE=COMPILED.pkl for the test).
 
 ## What the run needed
 
@@ -164,6 +243,22 @@ create option and the draw methods delegated to the inferior form;
 inferior_io_form as_graphics; basic_window set_name/2 and name/2.
 kl0.py: class `class` get_slot/3 and set_slot/3 (program-e.tex:5987-5988).
 
+K2 (2026-12-03), additive: kl0.py blt 15 `structure/1` (and its
+kl0_opcodes.tsv row and espc.py BUILTINS entry); espc.py: a goal named
+like an unwitnessed comparison is refused only at arity 2; coordinator
+`click(_, ll, ...)` (a double click on the selected window delivers
+`mouse#ll`, basic_window double_click/3) and mouse_position/3;
+basic_window activate/2 (`mouse`: at the mouse); standard_io_window
+gains the slot input_to (`self`; the mixin with_superior_input_buffer's
+`superior` wins when first, as for pmacs_window) and passes `superior`
+on to its inferior form (ptestw's clicks
+reached the form's own buffer); a new stand-in
+popup_standard_io_window (the name window's nature, USAGE screen.esp
+:1809: change_font/2, activate at the mouse and selected so its keys
+reach its getl, set_size/set_position after a deactivate). PP's small
+font tiny_7 is entered for test_11.font's file (kl1graph
+SUBSTITUTE_FONTS, OURS, as MENDELS's kanji_16).
+
 **espc.py fix** (found by this run, 2026-12-02): a call passing one
 variable twice while the other arguments come out of a structure
 (parser.esp link/6, `link(_,_,_,[],[(Num,Type,IO)|List],LL) :-
@@ -187,17 +282,34 @@ artefact +3): set_name/2 and name/2 on fep_window, pimos_physical_window
 and fep_monitor_window, set_name/2 on csp_schedule_rule_temporary_
 superior_window, gett/4 on the first three, csp_eyecon draw_graph/5.
 
+K2 (2026-12-03, `esp_census.py --write`): refused predicates over all
+rows 10,518 -> 10,471 (-47): kl1graph 62 -> 18, and the held
+`structure/1` callers elsewhere, cbcdss 393 -> 392, sme 79 -> 78, kappa2
+3,793 -> 3,792 (dulcinea's built-ins beyond MENDELS 7 -> 6); built-ins
+missing 241 -> 240 distinct (structure/1), kl1graph's SIMPOS classes
+provided 19 -> 20 (popup_standard_io_window). CSP and FEP census pins:
+P5b's CSP census
+(test_csp) 9,964 -> 9,966: basic_window's activate/2 (success) and
+double_click/3 (failure) inherited by
+csp_schedule_rule_temporary_superior_window; test_espc's FEP census
+unchanged; test_espc's kappa2 macro bank 16,676 -> 16,677 compared, 1,834
+exact (none lost); kl0's handler table 183 -> 184 rows (blt 15).
+
 ## Injections, OBSERVED
 
-`tools/injections/kl1graph.json`, 6/6 caught as documented in
-`psi/test_kl1graph.py`'s header (espc move, clause operators, object
-string, W button position, draw_graph width, superior keys).
+`tools/injections/kl1graph.json`, 13/13 caught (2026-12-03) as documented in
+`psi/test_kl1graph.py`'s header (K1: espc move, clause operators, object
+string, W button position, draw_graph width, superior keys; K2:
+structure/1, the `=:=` arity, the heap limit, the double click, the
+inherited input, the name window's selection, the graph menu's row).
 
 ## Next
 
-1. §7.1 on needs goals drawn in the queue window (no held text path,
-   above). An owner decision: script the graphic editor's clicks from
-   Figures 5.3-1 and 7.1-1 (INFERENCE from pictures, positions from
-   model.kl1 search_position/5 and map.kl1's areas), then the step
-   button for Figure 7.2-1.
+1. Past the stop: the held code cannot take a second step while the
+   head mark survives on a goal that is not leftmost (above). Whether a
+   fuller PP (another version of exec.esp or q_model.kl1) strips it is
+   not known; patching held code is not done. A step with only goals the
+   layout keeps in order may get further (an owner decision: which goals).
 2. The ellipse outline rasterisation (above).
+3. §7.3-7.5 (the other queue buttons, schedule head/tail at the top) not
+   driven.

@@ -1246,9 +1246,23 @@ inferior_made(W, S) :-
         :create(#inferior_io_form, [{superior, S} | Fs], I),
         I!outer := W,
         W!inner := I,
+        input_inherited(W, I),
         cursor(W, I),
         reverse(W!written, [], Ws),
         rewritten(I, Ws);
+
+% kl1graph (2026-12-03, OURS): the slot input_to, `self` here; a class
+% with the mixin with_superior_input_buffer first in its natures (ptestw,
+% screen.esp:480-486) has that mixin's `superior` (the first in the
+% inheritance order wins, as pmacs_window.esp's own input_to)
+attribute input_to := self;
+
+% kl1graph (2026-12-03, OURS): a window whose class has the mixin
+% with_superior_input_buffer (screen.esp ptestw, under the clause and queue
+% windows) gives its form the same routing, as the nature option does
+% through kept/2 (MENDELS): the form's input goes to the superior's buffer
+input_inherited(W, I) :- W!input_to == superior, !, I!input_to := superior;
+input_inherited(_, _);
 
 kept([], []) :- !;
 kept([{K, V} | Os], [{K, V} | Ks]) :- kept_key(K), !, kept(Os, Ks);

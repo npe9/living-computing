@@ -20,7 +20,9 @@ MENDELS (psi/mendels.py) on the same machinery.  OURS.
         COMPILED.pkl, the install's machine), the ESP half on the PSI
         (psi/kl0.py), linked by the FEP's string I/O as MENDELS is
         (mendels.PimSide's bridge, by import); then the manual's
-        procedures as scripted clicks (PICKS below)
+        procedures as scripted clicks (ACTIONS below): the clause of
+        §5-6, `run`, Figure 7.1-1's goal drawn in the queue window, the
+        held demo_app goal, and two presses of the step button
     python3 -I psi/kl1graph.py replay TAPE [--png FILE] [--shots DIR]
         the PSI side alone, fed PIMOS's packets from TAPE
 
@@ -203,8 +205,22 @@ def program_window_waits(m):
     return waits_in(m, 'simpos##pmacs_window', 'user##pp_window_mnger')
 
 
+def graph_menu_waits(m):
+    """the gate of a pick in the graph menu (OURS): queue.esp
+    ask_change/3's :read(MN, Answer) on pp_system_menu's on-off menu
+    waits (queue.esp:745-751)"""
+    return waits_in(m, 'simpos##as_on_off_menu', 'user##queue_window')
+
+
+def name_window_waits(m):
+    """the gate of a name typed (OURS): queue.esp read_name/4's
+    :getl(NW, Answer) on the name window waits (queue.esp:570-639)"""
+    return waits_in(m, 'simpos##standard_io_window', 'user##queue_window')
+
+
 GATES = dict(system_window=system_window_waits, system_menu=system_menu_waits,
-             program_window=program_window_waits)
+             program_window=program_window_waits, graph_menu=graph_menu_waits,
+             name_window=name_window_waits)
 
 # The manual's procedures as clicks (OURS input, as mendels.TOP_PICKS):
 # (event, gate, what it is, the manual line).  Each is given at the next
@@ -254,10 +270,11 @@ CLAUSE_TEXT = ('head(A, B, C, :, D):- guard(A, B, :)| body1(B, :, E), body2(C, :
 #    queue window is appears" (Figure 7-1): the system button again (1.),
 #    then `run`, the menu's first row, y 20-35 (as 2.); its centre (1194,
 #    28).  Figure 7.1-1 on (the goals drawn in the queue window "by the
-#    graphic editor", :354-356) is not driven: the manual gives the
-#    editor's click areas by figure only (fig4a.ps, §5.3)
+#    graphic editor", :354-356) is driven below (figure_7_1_actions):
+#    the manual gives the editor's click areas by figure only (fig4a.ps,
+#    §5.3), so those clicks are INFERENCE, each with its source
 RUN_AT = (1194, 28)
-ACTIONS = [
+CLAUSE_ACTIONS = [
     (['mouse', 'l', SYSTEM_BUTTON_AT[0], SYSTEM_BUTTON_AT[1]], 'system_window', 'system_button',
      'ppuserman.tex:38-39'),
     (['mouse', 'l', DEFINE_CLAUSE_AT[0], DEFINE_CLAUSE_AT[1]], 'system_menu', 'define_clause',
@@ -277,6 +294,171 @@ ACTIONS = [
      'ppuserman.tex:38-39'),
     (['mouse', 'l', RUN_AT[0], RUN_AT[1]], 'system_menu', 'run', 'ppuserman.tex:320-321'),
 ]
+
+
+# -- §5.3-5.5 and §7.1-7.2: the graphic editor in the queue window, then step
+#
+# Owner decision (2026-12-03, in-session "Do your recommendation on
+# blockers"): the editor's clicks scripted from the manual's figures.  How
+# a click is taken is HELD-SOURCE: a click in the queue window's graphic
+# window (screen.esp input_process/7, "$ptestw") reaches KL1 as
+# cls(N, g(Click, (X, Y))) (pp.kl1 queue_mnger/8, graphic_controller/8),
+# where queue_map:search_position1/4 (q_map.kl1:400-) finds what is there
+# by map.kl1's areas (get_compo_area/4: a goal X+-30, Y+-15 and its
+# "near" area X+-50, Y+-35, `up` above its centre and `down` below; an
+# atomic or list datum X+-30, Y+-10, a list's near area Y+-40; a body
+# argument X+-8 and 10 dots above (in) or below (out) its point), and
+# pp.kl1's command tables decide (get_command_type1/2/3): mouse#l in an
+# empty place writes a goal there; mouse#l on a goal asks the graph menu
+# (change_other_graph; queue.esp ask_change/3); mouse#ll on a goal or a
+# datum asks its name (read_name/4); mouse#l near a goal or a list writes
+# an argument at the click; mouse#l on a datum, then on an argument, draws
+# the linkline.  WHERE each icon goes is INFERENCE from Figure 7.1-1
+# (fig13.ps, PRINTED): the figure's graphic window, 422 x 235 points from
+# its top-left, scaled to ours, 1026 x 761 dots (x 2.44, y 3.26), each
+# centre rounded.  An argument's point is put on its icon's edge (the
+# triangle's tip on the ellipse, 40 x 25, or on the datum's rectangle,
+# 60 x 30: queue.esp draw/4, draw_data/4), inside the near area and
+# outside the icon's own area, as the held search needs.
+#
+# The graphic window's inside on the device is (29, 77): OBSERVED, a click
+# at device (404, 663) reached PIMOS as (375, 586).
+QUEUE_INSIDE = (29, 77)
+# Figure 7.1-1's icons (INFERENCE: the figure's centres, scaled)
+FIG_DATA = [(1, (146, 134)), (2, (376, 134)), (3, (610, 134)), (4, (874, 134))]
+FIG_LIST = (281, 381)
+FIG_HUNDRED = (878, 365)
+FIG_PRED = (376, 587)
+# the list's four input arguments, 16 dots apart on its top edge (the
+# rectangle's top is Y - 15): INFERENCE, the figure's four black triangles
+LIST_ARGS = [(FIG_LIST[0] - 24 + 16 * i, FIG_LIST[1] - 15) for i in range(4)]
+# pred's arguments: two in on the ellipse's top (Y - 25), one out on its
+# bottom (Y + 25): the figure's two black and one white triangles
+PRED_IN = [(FIG_PRED[0] - 20, FIG_PRED[1] - 25), (FIG_PRED[0] + 20, FIG_PRED[1] - 25)]
+PRED_OUT = (FIG_PRED[0], FIG_PRED[1] + 25)
+# The graph menu (pp_system_menu, screen.esp:1793-1806: [|]=, =[|],
+# atomic, [...], {...}, system, exit) is put at the mouse (queue.esp:746-
+# 748, :activate(MN,mouse)); the stand-in draws it with its top-left
+# there, a label strip and 16-dot rows (as_menu.esp, test_11): `atomic`,
+# the third row, has its centre 40 right and 58 down of the corner,
+# `[...]`, the fourth, 74 down (OBSERVED on the menu's screen)
+MENU_ITEM = dict(atomic=(40, 58), list=(40, 74))
+# The step button: pp.kl1 queue_controller/4 takes a click in the queue
+# window (not in its graphic window) at X >= 1060, Y 50-80 as do_exec:
+# the `S` box queue.esp:78-79 draws at (1060, 50), 30 x 30 (HELD-SOURCE;
+# the manual's "button 3", ppuserman.tex:337-348).  Its centre (1075, 65)
+# in the qcwindow's inside, at device (7, 25) (QUEUE_INSIDE less ptestw's
+# place (20, 50) and border 2)
+STEP_AT = (1075 + 7, 65 + 25)
+
+
+def q(button, x, y):
+    """a click at (X, Y) in the queue window's graphic window"""
+    return ['qmouse', button, x + QUEUE_INSIDE[0], y + QUEUE_INSIDE[1]]
+
+
+def datum(n, at, what):
+    """§5.3 "Data icons are drawn by changing an goal icon into a data
+    icon" (ppuserman.tex:212-221): a goal drawn, selected (the graph menu
+    appears), atomic picked; then §5.4 its name (:240-247: a double
+    click, the name and a new line)"""
+    x, y = at
+    dx, dy = MENU_ITEM['atomic']
+    return [
+        (q('l', x, y), 'system_window', 'goal_%s' % what, 'ppuserman.tex:214-215'),
+        (q('l', x, y), 'system_window', 'menu_%s' % what, 'ppuserman.tex:216-218'),
+        (['mouse', 'l', x + QUEUE_INSIDE[0] + dx, y + QUEUE_INSIDE[1] + dy], 'graph_menu',
+         'atomic_%s' % what, 'ppuserman.tex:219-220'),
+        (q('ll', x, y), 'system_window', 'name_%s' % what, 'ppuserman.tex:244-245'),
+        (['keys', str(n)], 'name_window', 'named_%s' % what, 'ppuserman.tex:246-247'),
+    ]
+
+
+def figure_7_1_actions():
+    """Figure 7.1-1 (fig13.ps): the goal pred, its first argument a list
+    of the data 1 2 3 4, its second the datum 100, drawn with the graphic
+    editor in the queue window (ppuserman.tex:352-363, "by the graphic
+    editor in the same way as in the clause window")"""
+    acts = []
+    for n, at in FIG_DATA:
+        acts += datum(n, at, 'd%d' % n)
+    acts += datum(100, FIG_HUNDRED, 'd100')
+    x, y = FIG_LIST
+    dx, dy = MENU_ITEM['list']
+    acts += [
+        (q('l', x, y), 'system_window', 'goal_list', 'ppuserman.tex:214-215'),
+        (q('l', x, y), 'system_window', 'menu_list', 'ppuserman.tex:216-218'),
+        (['mouse', 'l', x + QUEUE_INSIDE[0] + dx, y + QUEUE_INSIDE[1] + dy], 'graph_menu',
+         'list', 'ppuserman.tex:219-220'),
+    ]
+    # "Arguments are drawn by one click of the left mouse button on the
+    # area for creating structure arguments" (:223-226)
+    for i, (ax, ay) in enumerate(LIST_ARGS):
+        acts.append((q('l', ax, ay), 'system_window', 'list_arg%d' % (i + 1),
+                     'ppuserman.tex:223-226'))
+    x, y = FIG_PRED
+    acts += [
+        (q('l', x, y), 'system_window', 'goal_pred', 'ppuserman.tex:187-190'),
+        (q('ll', x, y), 'system_window', 'name_pred', 'ppuserman.tex:244-245'),
+        (['keys', 'pred'], 'name_window', 'named_pred', 'ppuserman.tex:246-247'),
+    ]
+    # "One click of the left mouse button in the area for creating input
+    # arguments of the goal draws an input argument, below this in the
+    # area for output arguments draws an output argument" (:205-207)
+    for i, (ax, ay) in enumerate(PRED_IN):
+        acts.append((q('l', ax, ay), 'system_window', 'pred_in%d' % (i + 1),
+                     'ppuserman.tex:205-206'))
+    acts.append((q('l', PRED_OUT[0], PRED_OUT[1]), 'system_window', 'pred_out',
+                 'ppuserman.tex:206-207'))
+    # "Linklines are obtained by a sequence of two clicks, one on each of
+    # the icons to be unified" (:228-229): a datum, then the argument,
+    # clicked 5 dots inside its 10-dot area
+    pairs = [('d%d' % n, at, arg) for (n, at), arg in zip(FIG_DATA, LIST_ARGS)]
+    pairs += [('list', FIG_LIST, PRED_IN[0]), ('d100', FIG_HUNDRED, PRED_IN[1])]
+    for what, at, (ax, ay) in pairs:
+        acts += [(q('l', at[0], at[1]), 'system_window', 'link_%s' % what, 'ppuserman.tex:228-229'),
+                 (q('l', ax, ay - 5), 'system_window', 'linked_%s' % what, 'ppuserman.tex:228-229')]
+    return acts
+
+
+# A goal the executor can reduce.  ghc_exec takes its clauses from the
+# held class `clauses` (exec.esp clauses/2 -> run.esp:7-19, HELD-SOURCE),
+# which defines filter/4, sift/3, sift2/4, generator/5, append/4,
+# result/2, test/0 and demo_app/0 only: neither the manual's pred nor
+# Figure 7.2-1's a, b, c.  So a second goal, the held demo_app
+# (run.esp:18: `demo_app :- true | append([1,2],[3,4],:,C), result(C,:)`),
+# is drawn left of pred, so it is the queue's head ("The order that the
+# goals are putted in the queue is from left to right", ppuserman.tex
+# :357-358; §7.3 "The user can add new goals to the queue", :391-394).
+# Its place INFERENCE (OURS: pred's height, the list's column less 135).
+DEMO_AT = (146, 587)
+DEMO_ACTIONS = [
+    (q('l', DEMO_AT[0], DEMO_AT[1]), 'system_window', 'goal_demo', 'ppuserman.tex:391-394'),
+    (q('ll', DEMO_AT[0], DEMO_AT[1]), 'system_window', 'name_demo', 'ppuserman.tex:244-245'),
+    (['keys', 'demo_app'], 'name_window', 'named_demo', 'ppuserman.tex:246-247'),
+]
+
+# Figure 7.2-1 (fig14-16): "When the step button is clicked, the head goal
+# of the queue is removed from the queue and reduced" (ppuserman.tex
+# :365-373).  Step 1 reduces demo_app (the queue's leftmost goal) to
+# append and result; the held layout then draws result leftmost, so step
+# 2's queue (left to right) is result, first(pred), append: result is
+# reduced, and the redraw marks first(first(pred)), the stop (readme
+# kl1graph.md "The stop", OBSERVED from the decoded packets)
+STEP_ACTIONS = [(['qmouse', 'l', STEP_AT[0], STEP_AT[1]], 'system_window', 'step_%d' % i,
+                 'ppuserman.tex:337-348') for i in (1, 2)]
+
+ACTIONS = CLAUSE_ACTIONS + figure_7_1_actions() + DEMO_ACTIONS + STEP_ACTIONS
+
+
+# PP's small font, pp_font's `small` (screen.esp:1689, `font:tiny_7.font`,
+# the arguments' names and a list's "[...]", queue.esp draw_data/4), is
+# held (psdpim FONT.DIR), but the display device draws font 0, test_11,
+# only (psi/windev.py "Fonts": any other font's glyphs refuse), so its name
+# is entered in >sys>font for test_11.font's file, as MENDELS's kanji_16
+# is (mendels.SUBSTITUTE_FONTS; OURS substitution, 2026-12-03): the small
+# strings are drawn at test_11's size
+SUBSTITUTE_FONTS = [('tiny_7.font', 'test_11.font')]
 
 
 class PsiSide:
@@ -301,6 +483,8 @@ class PsiSide:
             lib.add(t)
         m = K.Machine(lib, max_steps=max_steps)
         FS.mount(m)
+        for name, held_font in SUBSTITUTE_FONTS:
+            M.substitute_font(m, name, held_font)
         m.reset()
         U = K.ClassRef('simpos##user')
         for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(M.CHECKPOINT_PASSWORD),
@@ -320,12 +504,30 @@ class PsiSide:
         self.inner.windows, self.inner.getl, self.inner.exchanges = set(), False, 0
         # an action's event, or ['keys', TEXT]: the keys of TEXT and RETURN
         # (fep_bridge.key_script), given as one batch
-        self.actions = [([FB.event(e) for e in FB.key_script(j[1])] if j[0] == 'keys'
-                         else [FB.event(j)], gate, what) for j, gate, what, _line in
+        self.actions = [(j, gate, what) for j, gate, what, _line in
                         (ACTIONS if actions is None else actions)]
         self.given = []         # (exchange, what) of each action given
         self.shots = []         # (label, png bytes): before each action, and the end
         self.m, self.prog = m, prog
+
+    def events(self, j):
+        """an action's events: ['keys', TEXT] the keys of TEXT and RETURN
+        (fep_bridge.key_script), given as one batch; ['qmouse', B, X, Y] a
+        click in PP's windows, after a click that selects the system window
+        when another is selected (TM-115 p111: the first click on a window
+        only selects it; the graph menu and the name window take the
+        selection: OURS)"""
+        import fep_bridge as FB
+        import kl0 as K
+        if j[0] == 'keys':
+            return [FB.event(e) for e in FB.key_script(j[1])]
+        if j[0] == 'qmouse':
+            w = K.deref(self.m.get_slot(K.ClassRef('simpos##coordinator'), 'selected'))
+            ev = [FB.event(['mouse', j[1], j[2], j[3]])]
+            if getattr(w, 'cid', None) != 'user##swindow':
+                ev = [FB.event(['mouse', 'l', j[2], j[3]])] + ev
+            return ev
+        return [FB.event(j)]
 
     def shot(self, label):
         import windev
@@ -337,9 +539,9 @@ class PsiSide:
         def wrapped(from_psi):
             out = exchange(from_psi)
             if not out and not inner.user and self.actions and GATES[self.actions[0][1]](m):
-                ev, _gate, what = self.actions.pop(0)
+                j, _gate, what = self.actions.pop(0)
                 self.shot(what)
-                inner.user = list(ev)
+                inner.user = self.events(j)
                 self.given.append((inner.exchanges + 1, what))
             return out
         stop = inner.run(wrapped)
@@ -354,12 +556,23 @@ class PsiSide:
         return self.inner.exchanges
 
 
+# PIMOS's heap limit for the run (cells; OURS, 2026-12-03).  The install's
+# machine (COMPILED.pkl) has its heap from heap_lo = load + 100,024,655
+# (where the install's last collection put it) in a memory of 134,217,728
+# cells: 34.2M cells above heap_lo, less than the sweep's limit
+# (ifs_sweep.HEAP_LIMIT, 50M), so with that limit no collection was asked
+# for before the memory's end (`heap full`, OBSERVED at the first linkline
+# click with hp 17.5K cells short of the end).  30M asks for one first.
+HEAP_LIMIT = 30_000_000
+
+
 def live(pkl, record=None, budget=200_000_000, actions=None):
     """PIMOS from PKL (the install's machine), `pp:pp` typed; the PSI
     side with ACTIONS.  -> (result, psi, pim)"""
     import fep_bridge as FB
     import mendels as M
     pim = M.PimSide(pkl, dict(typed=GOAL_LINES), budget=budget)
+    pim.m.heap_limit = HEAP_LIMIT
     psi = PsiSide(actions=actions)
     tape = []
     try:
