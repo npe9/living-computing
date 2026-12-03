@@ -11,6 +11,8 @@
 #  4. git merge --no-ff -m MSG (a conflict stops here with the merge left in
 #     progress and the conflicted files listed: resolve, commit, then rerun
 #     with --push --no-merge);
+#  4b. regenerates docs/run_everything_plan.md (tools/run_everything.py
+#     --write) and commits it when the merge changed its inputs;
 #  5. tools/quick_checks.sh, adding bsv/run_win_tb.sh when the merge touched
 #     pim/bsv/Win* or pim/psi/win*;
 #  6. with --push: git push origin master, then unlock and remove the
@@ -70,6 +72,17 @@ $TRAILER" ;; esac
 fi
 
 CHANGED=$(git diff --name-only HEAD^1 HEAD)
+# 4b. docs/run_everything_plan.md is generated from the census, the sweep
+# and the survey, which merges often change: regenerate it and commit the
+# result, so its --check in quick_checks does not stop the merge.
+if [ $MERGE = 1 ] && python3 -I pim/tools/run_everything.py --write >/dev/null 2>&1 \
+   && ! git diff --quiet -- pim/docs/run_everything_plan.md; then
+    git add pim/docs/run_everything_plan.md
+    git commit -q -m "pim run_everything: regenerate after merging $BR
+
+$TRAILER"
+    echo "regenerated: docs/run_everything_plan.md ($(git log -1 --format=%h))"
+fi
 QC_WIN=0
 echo "$CHANGED" | grep -Eq '^pim/(bsv/Win|psi/win)' && QC_WIN=1
 QC_WIN=$QC_WIN pim/tools/quick_checks.sh || exit 1
