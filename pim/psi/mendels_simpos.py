@@ -133,6 +133,7 @@ def read_one(K, text, pool=None):
 LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline before the line: INFERENCE from the held .mdl layout)',
     ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; rest OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'putt', 3): 'INFERENCE (putt/4 without VarsOut: the table\'s variables written as their names; HELD-SOURCE caller MENDELS interf.esp:377-381 atom_string/4; an unnamed variable refuses: OURS)',
     ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the operator pool read HELD-SOURCE extern.esp:99-102, owner-confirmed 2026-12-01; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
     ('simpos##standard_io_buffer', 'instance', 'reset', 1): 'INFERENCE',
@@ -202,6 +203,41 @@ def install(models, K):
     def putt(m):
         b = recv(m, 1)
         set_text(m, b, text(m, b) + write(K, m.x[0]))
+        m.proceed()
+
+    def putt3(m):
+        """:putt(Buf, Term, Table).  HELD-SOURCE caller: MENDELS
+        interf.esp:377-381 atom_string/4 (the execute phase's
+        interface_data, TEMP>interface.kl1: an object or method name
+        written, then read back by getl/2), with Table [] or the one
+        gett/4 gave (:236-241 pool/3).  Not in the SIMPOS tables we hold
+        (docs/simpos/subsystems/window.md lists putt/2 and putt/4 only).
+        INFERENCE: putt/4 (simpos_files.output_putt4) without VarsOut,
+        the table's {Name, Var} variables written as their names.  OURS:
+        a variable the table does not name refuses (putt/4 would name it
+        `A`; no held output shows putt/3's choice)."""
+        import simpos_files
+        b = recv(m, 2)
+        names, t = [], K.deref(m.x[1])
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            if not (isinstance(e, K.Vec) and len(e.args) == 2 and isinstance(K.deref(e.args[0]), K.Str)):
+                raise K.Refusal('simpos', 'standard_io_buffer putt/3: table entry %r' % (e,))
+            v = K.deref(e.args[1])
+            if isinstance(v, K.Var):
+                names.append((v, K.deref(e.args[0]).text))
+            t = K.deref(t.args[1])
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'standard_io_buffer putt/3: table %r' % (t,))
+        todo = [m.x[0]]
+        while todo:
+            u = K.deref(todo.pop())
+            if isinstance(u, K.Var) and not any(u is v for v, _n in names):
+                raise K.Refusal('simpos', 'standard_io_buffer putt/3: a variable the table does not name')
+            if isinstance(u, (K.Cons, K.Vec)):
+                todo.extend(u.args)
+        set_text(m, b, text(m, b) + simpos_files.unparse(K, m.x[0], who='standard_io_buffer', names=names))
         m.proceed()
 
     def unread(m, b):
@@ -397,5 +433,6 @@ def install(models, K):
     models[(C, 'instance', 'reread', 1)] = reread
     models[(C, 'instance', 'putl', 2)] = putl
     models[(C, 'instance', 'putt', 2)] = putt
+    models[(C, 'instance', 'putt', 3)] = putt3
     models[(C, 'instance', 'gett', 2)] = gett
     models[(C, 'instance', 'getl', 2)] = getl
