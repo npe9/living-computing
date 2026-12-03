@@ -236,8 +236,17 @@ PIMM_WAITING = 6
 # switch_on_non_list stores the list reached through REFo's only,
 # u3_goals.DEREF_REG_PLAIN).  STOP 349 read_variable at 34a1: the
 # dereference set-up on a REFo (EM1 2d, the refo row), not decoded.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=347, words=19119,
-                  stop='349 read_variable 34a1: dereference set-up EM1 2d')
+#
+# Thirteenth step (2026-12-02; ref/pu/readme/u3e.md "U3e, thirteenth
+# step"): the refo row run (pu.DEREF_RUN), 3452's select d (pu.
+# LONG_EM1_FREE_W_WORDS), 349's x the element as stored (u3_goals
+# 'read_single', 'sp_step'); switch_on_non_vector / switch_on_constant's
+# set-up form 'x_tdar' (setup.py), 246b's JMPF 8 CNDF 6.  349-350 match;
+# STOP 351 switch_on_constant at 2481: the key matched (R04 the label as
+# pimm.py's), 2481 reads MAR2, which the S stage left and 2425 copied to
+# W10: what an ODPF 2 entry leaves in MAR2 is not decided.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=349, words=19145,
+                  stop='351 switch_on_constant 2481: CCF')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -262,12 +271,54 @@ VECTOR_LIMIT_N = 42
 VECTOR_LIMIT = [0x800000]
 
 
+# The CSP's parameter cells (P5b step 4's correction, 2026-12-02;
+# ref/pu/readme/u3e.md "The CSP-built start"; docs/pimos_roadmap.md §9).
+# The held console processor's ipl/1 (psi/csp_ipl.py, pinned by
+# psi/test_csp_ipl.py) loads the image (18,300 cells EQUAL to pimm.py's)
+# and puts three cells: bmadr (10 : 49) {MOD, module}, ihp (10 : 4a)
+# {REFo, load + size}, stadr (10 : 4b) {COD, start}: the file header's
+# values with the loader's held tags (csp_micro_loader @607, @20e, @220).
+# This run writes those (csp_params(), from asm/kbn.py's reading of the
+# same header; test_csp_ipl compares them with the CSP's writes) and the
+# boot's heap-top routine reads ihp from them.  Before: ihp was OURS,
+# {INT, pimm.py's heap pointer after its run} (e000c7cc), and stadr and
+# bmadr were not placed.
+# Two harness changes follow from ihp = the image's end:
+#  - pimm.py's built-in stubs (asm/pimm_stubs.py, OURS, 397 cells at the
+#    image's end) are pimm.py's alone and are no longer copied into
+#    ref/pu's memory (the firmware's heap starts there);
+#  - pimm.py's heap (the bench goal, the stand-in for ipl:boot0, and
+#    pimm.py's own allocations) starts at load + PIMM_HEAP (OURS), above
+#    anything the firmware's heap reaches in this run, checked after the
+#    run (R1f below it, else a FAIL line).  At pimm.py's default (load +
+#    8000) the firmware's 16384-cell vector at 336 runs through the
+#    goal's cells (FAIL 336, observed).
+# Injections 'ihp_pimm_hp' (the old OURS ihp back), 'stubs_copied',
+# 'pimm_heap_default'.
+PIMM_HEAP = [0x100000]
+CSP_PARAMS = [True]           # injection 'ihp_pimm_hp'
+DROP_STUBS = [True]           # injection 'stubs_copied'
+TAG_REFO, TAG_COD, TAG_MOD = 0x06, 0x26, 0x27   # asm/kbn.py TAGS
+
+
+def csp_params():
+    """{address: (tag, value)}: bmadr, ihp, stadr as the CSP's ipl/1 puts
+    them, from asm/kbn.py's reading of pimm_ipl.kbn's header."""
+    import kbn
+    h = kbn.decode(kbn.image())[0]
+    b = PU.param_base()
+    return {b + 0x49: (TAG_MOD, h['module']),
+            b + 0x4a: (TAG_REFO, (h['load'] + h['size']) & 0xffffffff),
+            b + 0x4b: (TAG_COD, h['start'])}
+
+
 def ipl_machine():
     """A fresh pimm.Machine with ipl_loader:load(Files, Open, Close,
     Loaded) ready: lockstep_link.one's goal on the held list (OURS: the
-    bench's way of making it)."""
+    bench's way of making it), pimm.py's heap at load + PIMM_HEAP."""
     im = pimm.kbndis.Image()
     s = driver.Script()
+    s.make = lambda: pimm.Machine(heap=PIMM_HEAP[0])
     s.setslot(0, (pimm.ATOM, 0))
     for f in reversed(lr.names()):
         s.string(4, 16, cons.jis(f))
@@ -296,11 +347,34 @@ def ipl_trace():
     if len(steps) != PIMM_INSTRUCTIONS or out.get('waiting') != PIMM_WAITING:
         raise SystemExit('u3e: pimm.py ran %d instructions, %s waiting; pinned %d, %d'
                          % (len(steps), out.get('waiting'), PIMM_INSTRUCTIONS, PIMM_WAITING))
+    if DROP_STUBS[0]:
+        # ref/pu's memory: the image and the goal, not pimm.py's stubs
+        end = m.load + len(m.im.cells)
+        for a in [a for a in snap['mem'] if end <= a < m.load + len(m.cells)]:
+            del snap['mem'][a]
     return m, snap, steps, None
+
+
+def fmt_w(w):
+    return U3.fmt(w) if w else '-'
+
+
+def placement():
+    """What this run places in ref/pu's memory before the boot (the
+    oracle psi/csp_ipl.py compares with the CSP's writes): -> dict(
+    image={addr: (tag, value)}, params={addr: (tag, value)}, goal={addr:
+    cell} (the bench goal, OURS), load, size)."""
+    m, snap, _steps, _ = ipl_trace()
+    n = len(m.im.cells)
+    image = {a: (t, v & 0xffffffff) for a, (t, v) in snap['mem'].items() if m.load <= a < m.load + n}
+    goal = {a: w for a, w in snap['mem'].items() if not m.load <= a < m.load + n}
+    params = csp_params() if CSP_PARAMS[0] else {U3.U2.param_hp(): (pimm.INT, m.hp & 0xffffffff)}
+    return dict(image=image, params=params, goal=goal, load=m.load, size=n)
 
 
 U3.PIMM_RUNS['ipl'] = ipl_trace
 U3.PROGRAMS['ipl'] = (None, None)
+U3.BOOT_PARAMS['ipl'] = lambda: csp_params() if CSP_PARAMS[0] else None
 
 def _set(mod, **kw):
     return lambda: [setattr(mod, k, v) for k, v in kw.items()]
@@ -529,6 +603,25 @@ INJECT = {
     'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
     'adf3_off': lambda: PU.RULES.update(adf3_pair=False),
     'case_old_tdar_off': lambda: PU.RULES.update(case_old_tdar=False),
+    # P5b step 4's correction ("The CSP's parameter cells" above), OBSERVED
+    # 2026-12-02: the old OURS ihp back (ihp 00:e01047cc, the firmware's heap
+    # above pimm.py's: the heap line FAILs, the pins hold; test_csp_ipl's
+    # test_ipl_params catches it too); pimm.py's stubs copied in (FAIL 1,
+    # put_vector_N: the firmware's fresh cell e0004818 is a stub cell);
+    # pimm.py's heap at its default, load + 8000 (FAIL 336, new_vector: the
+    # firmware's 16384-cell vector runs through the goal, R1f e0008fc8)
+    'ihp_pimm_hp': lambda: CSP_PARAMS.__setitem__(0, False),
+    'stubs_copied': lambda: DROP_STUBS.__setitem__(0, False),
+    'pimm_heap_default': lambda: PIMM_HEAP.__setitem__(0, pimm.HEAP),
+    # The thirteenth step's rules and declarations off (OBSERVED in the
+    # step's README section)
+    'deref_refo_off': lambda: PU.DEREF_RUN.discard('refo'),
+    'long_em1_free_w_3452_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x3452),
+    'read_single_off': _set(U3, DECLARE_READ_SINGLE=False),
+    'sonv_form_off': lambda: SU.FORMS.pop('switch_on_non_vector'),
+    'sonv_reports_off': _set(SU, X_TDAR_REPORTS=False),
+    'soc_form_off': lambda: SU.FORMS.pop('switch_on_constant'),
+    'jmpf8_cndf6_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0x6),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
@@ -649,10 +742,16 @@ def main(argv):
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
                                                   ':'.join(out['stop'][3].split(':')[:2])))
     fail = out['fail'] and fail_key(out['fail'])
+    # the firmware's heap stays below pimm.py's (PIMM_HEAP): R1f, its top
+    r1f = out['pu'].r.get(0x1f)
+    heap_ok = bool(r1f) and not PU.is_stale(r1f) and r1f[1] < 0xe0000000 + PIMM_HEAP[0]
+    print('%s  firmware heap: ihp %s, R1f at the end %s, below pimm.py\'s heap e%07x'
+          % ('ok  ' if heap_ok else 'FAIL', fmt_w(out['pu'].mem.get(U3.U2.param_hp())),
+             fmt_w(r1f), PIMM_HEAP[0]))
     side = end_word_case()
     print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
           % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
-    ok = got == IPL_PINNED and fail == IPL_FAIL and not side
+    ok = got == IPL_PINNED and fail == IPL_FAIL and not side and heap_ok
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
           ' fail in %s: %s'
           % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else

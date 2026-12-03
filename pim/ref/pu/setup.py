@@ -121,6 +121,22 @@ FORMS = {
     # session's S_OTHER_ROW), rows 4-7 compute the label as
     # switch_on_non_list's 3310-331c.  Injection 'sona_form_off'.
     'switch_on_non_atom': ('s_tag', 'x'),
+    # U3e thirteenth step (2026-12-02): switch_on_non_vector x, y (entry
+    # 2401; nano-code ACF 5, DFF 0, ODPF 2, OS1F 4, ODSF 2, TDPF 4, no tag
+    # immediate).  'x_tdar' (OURS, with support): MDR1 := A[x] (ODPF 2,
+    # as b_shift_left's 'x'; DFF 0, no dereference), MAR1 STALE, and the
+    # S stage's multiway set-up S_TDAR: TDAR := the TGT byte of A[x]'s tag,
+    # column 7 - TDPF = 3, for 2401's JMPF 2 case_branch (S_TDAR's own
+    # reading of this entry: VECT1..VECT6 land on the six rows 2408-2412,
+    # UNDF on 241a's suspension jump).  pimm.py's i_switch_on_non_vector
+    # reads r[x].  Injection 'sonv_form_off' (no form: STOP 350).
+    'switch_on_non_vector': ('x_tdar', None),
+    # switch_on_constant x, n (entry 2425; nano-code ACF 5, DFF 0, ODPF 2,
+    # OS1F 4, ODSF 2, TDPF 0, no tag immediate): switch_on_non_vector's
+    # nano-code but TDPF 0, column 7 (S_TDAR: 2425's JMPF 2 -> 2420, row 0
+    # the constants).  The same form (OURS, the same support); pimm.py's
+    # i_switch_on_constant reads g_word(x).  Injection 'soc_form_off'.
+    'switch_on_constant': ('x_tdar', None),
     # U3e sixth step (2026-12-01): switch_on_non_integer x, label (entry
     # 32e0; nano-code ACF 5, DFF 2, ODPF 6, OS1F 4, ODSF 2, TDPF 0, tag
     # immediate INTo): switch_on_non_atom's nano-code but for the
@@ -568,6 +584,7 @@ S_OTHER_ROW = 4         # the match bit's row offset; None (injection): the entr
 TDAR_COLUMN = lambda tdpf: 7 - tdpf     # noqa: E731 (an injection replaces it)
 S_MDR2_OWN = True
 S_REPORTS_DIRECT = {'COL': False}
+X_TDAR_REPORTS = True   # 'x_tdar' (switch_on_non_vector) gives MRP / COL; injection 'sonv_reports_off'
 # U2, 2026-11-27, seventh session: for these entries, an operand held
 # directly (no pointer followed) leaves MAR1 with a value the harness
 # does not know: pu.STALE (OURS).  The S stage loads MAR1 with the last
@@ -989,6 +1006,24 @@ def setup(pu, name):
             return start | (4 | (0 if srp else 1) | (2 if col else 0)) << 2
         raise SStageUnknown('S-stage multiway set-up: %s tag %02x, TDPF %d (row entry UNKNOWN)'
                             % (name, data[0], nc['TDPF']))
+    if mdr == 'x_tdar':
+        # FORMS 'switch_on_non_vector' (U3e thirteenth step)
+        if nc['ODPF'] != 2 or imm is not None:
+            raise SStageUnknown('x_tdar start for %s: ODPF %d, immediate %s'
+                                % (name, nc['ODPF'], imm))
+        own = pu.an[pu.ir_field('x')]
+        if _pu.is_stale(own):
+            raise SStageUnknown('x_tdar start for %s on a value the harness does not know' % name)
+        pu.wr[mekbn.MDR1] = own
+        pu.wr[mekbn.MAR1] = _pu.STALE
+        pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][own[0] & 63])
+        if X_TDAR_REPORTS:
+            # the chain reports for an operand held directly (S_REPORTS_DIRECT,
+            # S_DIRECT_MRB_ROW: the word itself counted): COL false, MRP =
+            # its own MRB (INFERENCE; 2401's CNDF 7 EM1 1e tests MRP)
+            srp, _col = chain_reports(pu.mem, own, own)
+            pu.flags.update(MRP=mrp_flag(srp), COL=False)
+        return start
     if mdr in ('x', 'y'):
         pu.wr[mekbn.MDR1] = pu.an[pu.ir_field(mdr)]
         if nc['ODPF'] == 2 and imm is not None and pu.wr[mekbn.MDR1][0] & ~1 != imm & ~1:

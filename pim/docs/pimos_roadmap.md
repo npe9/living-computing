@@ -756,6 +756,15 @@ wherever it is held, stand-ins only where nothing is held.
   Next (step 5): the system register and the pseudo PE processes
   (`pseudo_multi_psi create/8`), so init and `boot/1` run whole; then
   `start` from the CSP-built state.*
+  *2026-12-02: step 4's correction done (`ref/pu/readme/u3e.md` "The
+  CSP-built start"): `u3e_ipl.py` writes the CSP's bmadr, ihp and stadr
+  (tags included) and the boot's heap-top routine reads ihp from them;
+  pimm.py's stubs are no longer in ref/pu's memory and pimm.py's heap
+  (the bench goal, OURS) moved to load + 100000, above the firmware's.
+  The same pins (347 of 1,157, STOP 349); test_csp_ipl: no differing
+  word, 506 u3e-only cells (the bench goal). The OURS loader is now the
+  checker the step asked for; the bench goal stays the stand-in for
+  ipl:boot0 until `start` runs the IPL's own boot.*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 

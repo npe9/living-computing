@@ -39,7 +39,7 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
               (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'),
               (PU_U3E, '## U3e, tenth step'), (PU_U3E, '## U3e, eleventh step'),
-              (PU_U3E, '## U3e, twelfth step'))  # an item's key in any
+              (PU_U3E, '## U3e, twelfth step'), (PU_U3E, '## U3e, thirteenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -94,7 +94,14 @@ PU_OPEN = [
      ' INFERENCE): all word-scoped. The merger\'s arms read by 26 probes at 339'
      ' (u3e_merger.py; pimm.py and the Bluespec core follow them, 15 compared equal, 2 loud on'
      ' both). NOT run: the slit/istr arm 3c49-3c5f (STOP 3c57 shift_left), the parent check'
-     ' 3de7 body, the {COD, 210} goal\'s enqueue past 4d25, illegal_merger_input'),
+     ' 3de7 body, illegal_merger_input.'
+     ' Thirteenth step: 34a1\'s refo row run (DEREF_RUN, INFERENCE), 3452 select d = W1d'
+     ' (word-scoped); read_single / sp_step (OURS: pimm.py marks a list\'s element, PDSS'
+     ' read_car does not: pimm.py gap open); x_tdar form (switch_on_non_vector /'
+     ' _constant), MRP at 2401 NOT discriminated; STOP 351 2481: MAR2 after an ODPF 2'
+     ' entry not given. Past 4d25: ALF 3 EM2 19 = or (rassy 1x -> x, value NOT'
+     ' discriminated), MCF 0a/19 set_slit_check (INFERENCE); merger probes on to 3c57 /'
+     ' 0e36 / 3d4d; vect2x_cellvar layout still OURS'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
@@ -110,20 +117,21 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
-    ('ok?', 'next: the owner\'s decision at manual.j:264 [5]-[6]: after doit the tableau ran on PIMOS'
-     ' (tableau_main, tableau.std written) and the ESP device main_reduce (reduce.esp :go/5: NFA -> DFA,'
-     ' renaming, Myhill-Nerode) asks `ok?` in the "MENDEL Program Adjustment" window (io_win input/2,'
-     ' a term ended by `.` and RETURN; its value is discarded, `:input(#reduce!msg_class,_)`); the manual'
-     ' names nothing typed there ([6] names the menu after the tableau, then exit; [7] "適当に★" names no'
-     ' item either).  Screen docs/simpos/screens/mendels_doit.png.  Done to here (the tape\'s drive,'
-     ' test_mendels_drive DOIT, 28 actions): TSL, then [4] `domain([2])` (OURS, the owner\'s decision,'
-     ' tsl_input.esp:497) and a RETURN alone (the keyboard loop\'s end, :483), [5] the TSL title\'s doit.'
-     '  PIMOS ran the tableau (tape 249, the first 196 as before; 10,284,955 instructions).  New for it:'
-     ' kl0 same_term takes two empty strings as `==` (INFERENCE), espc new_stack_vector/2 and slots named'
-     ' by a variable, the character is_special/2 model (INTERPOLATED), the as_standard_io_window stand-in'
-     ' (putc, putt, draw_cursor, gett).  Kept pinned: SPECIAL\'s `back to the level>` (manual.j:251).'
-     '  Open from the compile step: the node prefix tspsi579::; psi/readme/mendels_drives.md'
-     ' "The doit step"'),
+    ('graph data not exist', 'next: the owner\'s decision at manual.j:265 [6]: no menu appears.  After [5]'
+     ' doit and `ok.` typed at reduce.esp\'s `ok?` (OURS, the owner\'s decision 2026-12-02), main_reduce'
+     ' writes TEMP>tab_to_main.std with no edge (the tableau\'s four edges are all invisible methods, m(..),'
+     ' which reduce.esp takes as epsilon moves, :185; the DFA keeps only g(..) transitions, :156 :227), PIMOS'
+     ' sends tableau_exit, and tsl_interf.esp show_menu/3 (:114-119) writes `WAR: TSL graph data not exist`'
+     ' (system_io.esp:288) and goes back to the tsl phase: tsl_input waits for a pick in the TSL windows.  So'
+     ' [6]\'s exit (the display menu: graph, mdl, exit) and [7] "適当に★" are not reached.  Open: which TSL'
+     ' input gives an automaton with edges (the held code\'s only examples: domain([1]), domain([2]) and the'
+     ' formulas [**a], @@a in tsl_input.esp comments :159 :181 :363 :497; the archive holds no .tsl file; the'
+     ' rule that marks an edge invisible is in the compiled tableau, not in the held .kl1), or exit the tsl'
+     ' phase another way (TSL title exit, Top Menu).  Screen docs/simpos/screens/mendels_ok.png.  Done to'
+     ' here (the tape\'s drive, test_mendels_drive OK, 29 actions): DOIT, then `ok.`; tape 251 exchanges'
+     ' (the first 249 as before), PIMOS 10,306,138 instructions.  Kept pinned: SPECIAL\'s `back to the'
+     ' level>` (manual.j:251), DOIT\'s `ok?`.  Open from the compile step: the node prefix tspsi579::;'
+     ' psi/readme/mendels_drives.md "The ok step"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 49, bind 13, system_io 12, e_i_w_controler 8, phase_window 5, ...; since the doit step an'
      ' empty name at a create prompt abandons the create, bind_win.esp:270 `\\== ""`; gett/2-failed'

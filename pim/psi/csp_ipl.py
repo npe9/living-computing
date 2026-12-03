@@ -36,23 +36,27 @@ pinned in psi/test_csp_ipl.py); only the .kbn is opened.
 
 THE ORACLE (two-sided; the last write to each address counts)
 
-u3e_ipl.py's loader is pimm.py's Machine (ref/pimm/pimm.py __init__: the
-image's cells at load + i, then pimm.py's built-in stubs, OURS, and the
-bench goal on the heap from load + 0x8000), plus u3_goals.boot's
-parameter cells; for the IPL's three, `ihp` (10 : 4a) is pimm.py's own
-heap pointer as an INT (u3_goals.py "start's heap-top routine", U2
-boot_heap_top; OURS there), and `stadr`, `bmadr` are "NOT loaded"
-(u3_goals.py, the '(10 : N)' note).  So:
+u3e_ipl.py's placement (u3e_ipl.placement()): the image's cells as
+pimm.py's Machine loads them (ref/pimm/pimm.py __init__), the three
+parameter cells its boot reads (bmadr, ihp, stadr; u3e_ipl.csp_params(),
+from asm/kbn.py's reading of the header with the CSP loader's tags), and
+the bench goal (OURS, the stand-in for ipl:boot0, at pimm.py's heap, load
++ u3e_ipl.PIMM_HEAP).  pimm.py's own built-in stubs are not in ref/pu's
+memory.  So:
   - image: the 18,300 cells at e0000000.. compared both ways;
-  - the parameter cells: compared with u3e where it places one (ihp), and
-    with asm/kbn.py's reading of the file's header (load + size, start,
-    module; independent of the CSP's parse) for all three;
-  - cells only one side places are listed (u3e's stubs and goal heap).
-OBSERVED 2026-12-02: the image EQUAL, 18,300 of 18,300; the first
-differing word is ihp at a000004a: the CSP puts {06, e000477c} (REF, the
-end of the image), u3e's harness {00, e000c7cc} (INT, pimm.py's heap
-pointer after its run).  stadr {26, e0001e81} and bmadr {27, e0001e25}
-are the file header's start and module address; u3e places neither.
+  - the parameter cells: compared with u3e's and with asm/kbn.py's
+    reading of the file's header (load + size, start, module;
+    independent of the CSP's parse) for all three;
+  - cells only one side places are listed (u3e's bench goal).
+OBSERVED 2026-12-02 (step 4): the image EQUAL, 18,300 of 18,300; the first
+differing word was ihp at a000004a: the CSP puts {06, e000477c} (REF, the
+end of the image), u3e's harness put {00, e000c7cc} (INT, pimm.py's heap
+pointer after its run), and placed neither stadr {26, e0001e81} nor
+bmadr {27, e0001e25}.
+OBSERVED 2026-12-02 (step 4's correction, ref/pu/readme/u3e.md "The
+CSP-built start"): u3e takes the CSP's three cells; no differing word;
+506 u3e-only cells (the bench goal, from e0100000), none of the CSP's
+outside the image and the three cells.
 """
 import os
 import sys
@@ -141,18 +145,14 @@ def header():
 
 
 def u3e_placement():
-    """What ref/pu/u3e_ipl.py's loader places: -> dict(image={addr: (tag,
-    value)}, extra={addr: ..} (pimm.py's other cells before the first
-    instruction), ihp=(tag, value) (u3_goals.boot's cell (10 : 4a), the
-    heap pointer of pimm.py's machine after its traced run, U3.run))."""
+    """What ref/pu/u3e_ipl.py places in ref/pu's memory before the boot
+    (u3e_ipl.placement()): -> dict(image={addr: (tag, value)}, params=
+    {addr: (tag, value)} (the cells its boot reads: bmadr, ihp, stadr),
+    extra={addr: ..} (the bench goal, OURS: the stand-in for ipl:boot0))."""
     sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pu'))
     import u3e_ipl as E
-    m0 = E.ipl_machine()
-    n = len(m0.im.cells)
-    image = {a: (t, v & 0xffffffff) for a, (t, v) in ((a, m0.mem[a]) for a in range(m0.load, m0.load + n))}
-    extra = {a: m0.mem[a] for a in m0.mem.keys() if not m0.load <= a < m0.load + n}
-    m, _snap, _steps, _ = E.ipl_trace()
-    return dict(image=image, extra=extra, ihp=(E.pimm.INT, m.hp & 0xffffffff), load=m0.load, size=n)
+    pl = E.placement()
+    return dict(image=pl['image'], params=pl['params'], extra=pl['goal'], load=pl['load'], size=pl['size'])
 
 
 def oracle(psi, u3e=None, hdr=None, since=0):
@@ -171,20 +171,20 @@ def oracle(psi, u3e=None, hdr=None, since=0):
               STADR: (TAG_COD, hdr['start']), BMADR: (TAG_MOD, hdr['module'])}
     outside = sorted(a for a in got if a not in img and a not in params)
     param_got = {a: got.get(a) for a in params}
-    u3e_ihp = u3e['ihp']
+    placed = dict(img)
+    placed.update(u3e['params'])
     first = None
-    for a in sorted(set(img) | {IHP}):
-        want = img.get(a) if a in img else u3e_ihp
-        if got.get(a) != want:
-            first = (a, got.get(a), want)
+    for a in sorted(set(placed) | set(got)):
+        if got.get(a) != placed.get(a):
+            first = (a, got.get(a), placed.get(a))
             break
     return dict(writes=len(psi.writes) - since, addresses=len(got), contexts=sorted(ctxs),
                 image=len(img), missing=missing, differ=differ, outside=outside,
                 image_equal=not missing and not differ,
                 params=param_got, params_as_header=param_got == params, header_params=params,
-                u3e_ihp=u3e_ihp, ihp_equal_u3e=got.get(IHP) == u3e_ihp,
-                u3e_only=len(u3e['extra']), first_difference=first,
-                stadr_bmadr_in_u3e=False)
+                u3e_params=u3e['params'], params_equal_u3e=param_got == u3e['params'],
+                u3e_only=len(u3e['extra']), u3e_only_min=min(u3e['extra']) if u3e['extra'] else None,
+                first_difference=first)
 
 
 def _w(w):
@@ -203,14 +203,15 @@ def main(argv):
     for a, w in sorted(o['params'].items()):
         name = {IHP: 'ihp', STADR: 'stadr', BMADR: 'bmadr'}[a]
         print('  %-5s %08x  CSP %s  file header %s  u3e %s' % (
-            name, a, _w(w), _w(o['header_params'][a]), _w(o['u3e_ihp']) if a == IHP else 'not placed'))
-    print('outside the image and the three cells: %d; u3e-only cells (stubs, goal heap): %d'
+            name, a, _w(w), _w(o['header_params'][a]), _w(o['u3e_params'].get(a))))
+    print('outside the image and the three cells: %d; u3e-only cells (the bench goal, OURS): %d'
           % (len(o['outside']), o['u3e_only']))
     f = o['first_difference']
     print('first differing word: %s' % ('none' if f is None else '%08x CSP %s, u3e %s' % (f[0], _w(f[1]), _w(f[2]))))
     print('memory requests: %s; files opened: %s' % (psi.requests, psi.opened))
     print('completed/3: %s' % (K.resolve(psi.completed),))
-    return 0 if r['outcome'] == 'success' and o['image_equal'] and o['params_as_header'] else 1
+    return 0 if (r['outcome'] == 'success' and o['image_equal'] and o['params_as_header']
+                 and o['params_equal_u3e'] and o['first_difference'] is None) else 1
 
 
 if __name__ == '__main__':

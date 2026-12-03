@@ -1080,3 +1080,179 @@ switch_on_non_list stores the list it reached through REFo's only
 349 read_variable at 34a1**: the dereference set-up on a REFo (EM1 2d,
 the refo row), not decoded. 347 of 1,157 instructions, 19,119 held
 words (337 / 1,173, FAIL 339 before).
+
+## The CSP-built start: u3e takes the held console processor's ihp, stadr, bmadr (2026-12-02)
+
+P5b step 4 (`docs/pimos_roadmap.md` §9; `psi/csp_ipl.py`,
+`psi/test_csp_ipl.py`) ran the held CSP's `ipl/1` and found its image
+EQUAL to u3e's, but its three parameter cells not: the CSP puts bmadr
+(10 : 49) {MOD, e0001e25}, ihp (10 : 4a) {REFo, e000477c} (the image's
+end) and stadr (10 : 4b) {COD, e0001e81}; u3e's harness put ihp {INT,
+e000c7cc} (OURS: pimm.py's heap pointer after its run, so that the
+firmware's free lists lay above all pimm.py allocates) and neither of
+the others. The step's rule: the CSP is the authority, the OURS loader
+is corrected.
+
+**The correction (`u3e_ipl.py` "The CSP's parameter cells").** The run
+writes the CSP's three cells, tags included (`csp_params()`, from
+`asm/kbn.py`'s reading of the header; test_csp_ipl compares them with the
+CSP's own writes), and start's heap-top routine (204b) reads ihp from
+them (`u3_goals.BOOT_PARAMS['ipl']`; the U2 / U3 runs keep their INT heap
+pointer). Two harness changes follow, both OURS:
+- pimm.py's built-in stubs (`asm/pimm_stubs.py`, 397 cells at the
+  image's end) are no longer copied into ref/pu's memory: the firmware's
+  heap starts there now. Copied in, the firmware's first fresh cell
+  (e0004818, put_vector_N at 1) is a stub cell under the renaming: FAIL 1
+  (injection `stubs_copied`).
+- pimm.py's heap (the bench goal, the stand-in for ipl:boot0, and its own
+  allocations) moves from load + 8000 to load + 100000
+  (`u3e_ipl.PIMM_HEAP`), above all the firmware's heap reaches in the
+  run. At load + 8000 the firmware's 16384-cell vector at 336 (e0004fc8 ..
+  e0008fc7) runs through the goal's cells: FAIL 336 (injection
+  `pimm_heap_default`). A line of the run checks it: R1f at the end
+  e0008fc8, below e0100000.
+
+**Result.** The same pins: 347 of 1,157 instructions, 19,119 held words,
+skips 177 and 181, STOP 349 read_variable at 34a1. The firmware's heap
+now begins at e0004780 (R1f tagged REFo, as ihp is) where it began at
+e000c7d0: every firmware heap address shifts by -8050. The merger probes
+(`u3e_merger.py`, 31) match their old pins with the addresses so
+relocated, every write otherwise the same (checked by script before the
+pins were rewritten; the probes' own cell FP e000f000 is not the
+firmware's and did not move). The boot's harness residual is W1c and
+cell a0; cell a000004a is the CSP's now. test_csp_ipl: no differing word;
+what only u3e places is the bench goal, 506 cells from e0100000 (903
+cells from e000477c before: stubs and goal).
+
+Injections (u3e_ipl.py, OBSERVED): `ihp_pimm_hp` (the old ihp back: the
+firmware's heap above pimm.py's, the heap line FAILs, the pins hold),
+`stubs_copied` FAIL 1, `pimm_heap_default` FAIL 336; in
+`tools/injections/csp_ipl.json`: `u3e_ihp_pimm_hp`, `u3e_stubs_copied`,
+`u3e_bmadr_tag`, each test_ipl_params.
+
+## U3e, thirteenth step: read_variable's refo row, and on to switch_on_constant (2026-12-02)
+
+From the CSP-built start. 349 is `read_variable 6` on the merger's
+one-message list (reached at 347 through REFo's only); its cdr cell holds
+{REFo, f200000d}, an unbound variable.
+
+**The refo row (`pu.DEREF_RUN`, INFERENCE as the row order is).** 34a1's
+dereference set-up (CNDF 7 EM1 2d) on a REFo takes code 2, row 3498, as
+the 2-bit code reading (thesis p.133) put it: 3498-3499 put the variable
+cell on R19 and link it there (the single reference consumed), then the
+3440 table on the cell's own tag; the unbound row 3452 / 3458 undoes both
+(R19 := XR, the cell rewritten as it was, the element rewritten) and makes
+x := {REFo, cell}. Net: no memory change, R19 as before, x the element
+as stored, R02 + 1. 3452's MAR1 := select d with EM1 1d beside a JMPF 6
+(rassy prints that jump with long/4 from EM2 / EM3: EM1 is free) is
+W1d, the element 34a1 kept: `pu.LONG_EM1_FREE_W_WORDS` now {3da2, 3452},
+word-scoped (INFERENCE, as 3da2's).
+
+**pimm.py's x differs in the MRB alone.** pimm.py's `taken` marks what a
+read_variable takes unless `sp_single`, which only `wait_vector` sets; so
+on a list reached MRB off it gives {REFx, cell}. PDSS read_car marks the
+car only when the pointer's MRB is on (HELD-SOURCE, as pimm.py's own
+docstring cites): the firmware's reading. Declared, OURS projection
+(`u3_goals.declare_read_single`, 'read_single'): x the element cell's word
+as stored, MRB off, where pimm.py has it MRB on. With it 'sp_step': R02 =
+the old R02 + 1 where pimm.py's sp = the cell paired with the old R02,
++ 1 (the cell after the list is not paired). Open item: pimm.py's list
+reads should keep `sp_single` from the list pointer's MRB, as PDSS does;
+not changed here (pimm.py's MRB changes reach every pinned run and the
+MENDELS tape).
+
+**350 switch_on_non_vector 5, 7 and 351 switch_on_constant 7, 3.** Both
+entries (2401, 2425) have nano-code ACF 5, DFF 0, ODPF 2, OS1F 4, ODSF 2,
+no tag immediate, TDPF 4 / 0. Set-up form 'x_tdar' (`setup.py`, OURS with
+support): MDR1 := A[x], MAR1 STALE, TDAR := the TGT byte of A[x]'s tag,
+column 7 - TDPF (S_TDAR's own reading of these two entries), and the chain
+reports of an operand held directly: COL false, MRP its own MRB
+(`X_TDAR_REPORTS`, INFERENCE as S_DIRECT_MRB_ROW). 2401 tests MRP (CNDF 7
+EM1 1e); its value is NOT discriminated at 350 (MRP flipped: the same
+run). 350 matches (A7 := 4, the vector's size; R02 the vector).
+351's pair search 246b is a JMPF 8 with CNDF 6 (lc_one): added to
+`pu.JMPF8_GOTO_CNDF` (the kind HELD-SOURCE, rassy's arm 8, as CNDF 2 / 3 /
+b / c). The search finds the key (INTo 4, the third pair) and 24bb sets
+R04 to pimm.py's next pc (e0003285). **STOP 351 at 2481**: 2481 reads
+[MAR2] and copies MAR2 to W10 (as 2425 did at the entry); the walk after
+it (2482-249f) alternates MAR1 / MAR2 down a chain and gives cells to R19.
+What an ODPF 2 entry leaves in MAR2 is not decided (nothing here gives it).
+
+349 of 1,157 instructions, 19,145 held words. The Bluespec core mirrors
+the three rules (`bsv/PimKl1Pu.bsv`: the refo code 8, 3452 in longFree,
+JMPF 8 on CNDF 6): lockstep PASS, ipl (36282, 1, '2481', 1518), the
+sweep 13 fewer stops (21165, 2390), coverage 871 words (851 before).
+
+Injections (u3e_ipl.py, OBSERVED): `deref_refo_off` STOP 349 at 34a1;
+`long_em1_free_w_3452_off` STOP 349 at 3452; `read_single_off` FAIL 349
+(reg 6 and sp); `sonv_form_off` STOP 350 (no form); `sonv_reports_off`
+STOP 350 at 2401 (MRP not given); `soc_form_off` STOP 351 (no form);
+`jmpf8_cndf6_off` STOP 351 at 246b.
+
+## The enqueue past 4d25: ALF 3 EM2 19 and set_slit_check (2026-12-02)
+
+Six merger probes stopped at 4d25 on "ALU operation em2_19": `vect2`,
+`tail_vect2`, `listx_tail_vect2`, `vect2x`, `vect2x_cellvar` and
+`out_input`. 4d25 is the merger's goal enqueue (4d1a-4d3e). Its word is
+ALF 3 with EM2 19, and MCF EM1 0a with sub-key 19.
+
+- **EM2 19 = 9 (or)** (`pu.RULES['alu_em2_1x']`). rassy's
+  special_operation/4 (@3030, HELD-SOURCE; `asm/ptfdump.py pimmutil rassy
+  --list`) hashes EM2 on 0, 2-f, 20 and 30. Its next clause (30c4-30ca)
+  takes an EM2 under 20, subtracts 10 and calls itself. The 20 and 30
+  clauses (30cc, 30dc) subtract 20 / 30 and wrap the result in mrb_off /
+  mrb_on.
+  - So EM2 1x prints as x, as byte_operation's 11-1f (ALF 2) already did.
+  - That bit 4 does nothing to the value is INFERENCE: rassy prints no
+    difference.
+  - 19 is the only 1x key under ALF 3 in the image.
+  - The value is NOT discriminated: with xor, and or pass_as2 in its place,
+    all 31 probes stay as pinned.
+- **MCF 0a, sub-key 19 = set_slit_check** (`pu.MCF_SUB_FLAGS`).
+  - The name is HELD-SOURCE: rassy's --pairs table, 25 slit_check under
+    'set_'.
+  - It is INFERRED to set the flag that 'cond slit_check' (FLAG_CONDS 19)
+    reads, as PMPF's pair does. A goal just enqueued is an event for the
+    next slit check.
+  - Only the set is admitted. reset_slit_check (20ac) is not run.
+
+The Bluespec core mirrors both rules: EM2 'h19 is or, and set_slit_check
+writes fSlit.
+
+**New stops** (u3e_merger.py, re-pinned; the old word count in brackets):
+
+| probe | words | stop |
+|---|---|---|
+| `vect2` | 117 (90) | 3c57 shift_left |
+| `tail_vect2` | 153 (126) | 3c57 shift_left |
+| `listx_tail_vect2` | 169 (149) | 0e36 case_branch with no set-up in the word before |
+| `vect2x` | 118 (98) | 0e36 |
+| `vect2x_cellvar` | 118 (98) | 0e36 |
+| `out_input` | 95 (90) | 3d4d ADF 3 |
+
+Past 4d25, every probe writes three new cells: a0000014, a000b802 and
+a000bbfd. These are INFERRED to be the goal queue's links. The vector
+probes then go back to the merger loop for the lower element (3d53 ->
+3db2 .. 3cfb).
+
+**`vect2x_cellvar` now shows both elements, but does not settle the open
+item.**
+- Element 1 (f3000101) becomes REFx f200000c, the input cell, as before.
+- Element 0 (f3000100) becomes REFx e0004f48, a cell from the free list
+  (R1b).
+- The run stops at 0e36 before element 0's goal is built.
+
+So the cell-variable layout stays OURS in pimm.py and in the core, as it
+was.
+
+**What did not change:**
+- pimm.py is unchanged: 17 of 17 probes are still compared as the
+  firmware's.
+- The ipl run is unchanged (STOP 351 2481): none of its 349 instructions
+  reaches 4d25.
+- pu_coverage stays at 871.
+
+Injections (u3e_merger.py, OBSERVED):
+- `alu_em2_1x_off`: the six probes STOP 4d25 again (ALU operation
+  em2_19), so 25 of 31 are as pinned.
+- `mcf_set_slit_off`: the same six probes STOP 4d25 (MCF with EM1 0a).

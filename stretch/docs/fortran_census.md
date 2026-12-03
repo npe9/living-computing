@@ -135,7 +135,7 @@ of them.
 
 | routine | decks | what it is | can it be rebuilt? |
 |---|---|---|---|
-| FREQ | CHITRAN, Kolmogorov | normal CDF | yes: CHITRAN's THEO FR pins it to ~1e-6; Kolmogorov prints F(J)=FREQ(U) to 12 digits, 18 points per run |
+| FREQ | CHITRAN, Kolmogorov | normal CDF | yes: CHITRAN's THEO FR pins it to ~1e-6; Kolmogorov prints F(J)=FREQ(U) to 12 digits, 18 points per run, but NWL's FREQ differs from the exact CDF by up to 2.2E-6 (fortran_bss_plan.md R3), so it is a ~1e-6 check |
 | BOOL | CHITRAN | moves an 8-character word unconverted | trivial |
 | GRF, CRTID, SETIT, MOVE, SEND, GRSI | BI-CHI, Kolmogorov | NWL CRT plot package | stubbable; GRF also prints RANGE OVERFLOW lines into the output |
 | INTVL | BI-CHI, Kolmogorov | run timer | stub (timings are not an oracle) |
