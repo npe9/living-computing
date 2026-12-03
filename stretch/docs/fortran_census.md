@@ -173,7 +173,7 @@ point to a compiler release later than May 1963 (Q1 in
 | CHITRAN | **transcribed**: 6 data cards and tape 4156 (275 values); the DATA check matches the printed MEAN and SD | **transcribed**: 12 pages, 8 tests; the OUTPUT check is consistent | **yes, strongest.** Every number is checked; FREQ to ~1e-6; four bin-edge observations fingerprint 7030 floating point |
 | Kolmogorov | **transcribed**: 8 cards from the handwritten sheet (FMT, controls, 20 observations), read through the deck's FORMATs | **transcribed**: PDF pp.28-41, two runs, 159 records (plot bodies not transcribed); every record checked against its FORMAT | **yes.** U(J) matches to 11 decimals, F(J) is FREQ to 2.5E-6, D(n) exact; run 2's MINIMUM `.43231173E-14` (ALOG(1.) is not 0) fingerprints the 7030 library |
 | BI-CHI | handwritten coding form, PDF p.30; not transcribed | PDF pp.31-47; not transcribed | yes for the 8-digit tables; not for the plots or timings |
-| NECKLACE | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; not transcribed | the parameter block is exact; the 12 cycles hold only if MAXV, SORTB, SPLIN1 and SPLIN2 are rebuilt |
+| NECKLACE | **transcribed**: 87-card UHTREX data deck | **transcribed**: PDF pp.73-78, 304 records, parameter block and 12 cycles checked against the program's identities | the parameter block is exact; the 12 cycles hold only if MAXV, SORTB, SPLIN1 and SPLIN2 are rebuilt |
 | HOTFLO | 24 input cards, PDF p.46; not transcribed | **none printed** | no: plots and hand-made tables give 2-4 figures |
 
 ## 6. Ranked: the first end-to-end target

@@ -55,6 +55,12 @@ What is checked, per deck (DECKS below):
         table's U(J), S(J), F(J) (normal CDF to 2.5E-6) and both
         absolute-difference columns to 13 decimals, D(n), the CRT plot
         headings' ALPHA and D(ALPHA) from the deck's own DATA lists.
+  OUTPUT (NECKLACE, LA-3115-MS) the printed run: each record against its
+        FORMAT (10 for the labelled arrays), the parameter block against the
+        data deck read as E12.7, R**4 = R^4, and per print cycle TIME =
+        TIMEA + XN*DT, ERGS = POWER*DT*SMC, E-DIST = ERGS*FE, the row
+        totals, SUM-Q total = QPWR, QCK = SQT + QSUM + QLOSS, TEMP = UAI +
+        DUSUM.
   OUTNOTES Each output note stands at its record and column; every '?'
         has an illegible or damaged note.  DNOTES the same for a
         <deck>.data_notes.tsv on single cards.
@@ -147,6 +153,16 @@ the file's sha256 compared with the original; clean run after each):
                                            (1 FAIL)
   [k11] one RANGE OVERFLOW line deleted    OUTNOTES p.30 line 33; 8 RANGE
                                            OVERFLOW lines, 9 printed (2 FAIL)
+  NECKLACE printed run (OBSERVED 2026-12-03):
+  [n7] p.73 cycle 1 TEMP(1) 2.930290 ->    TEMP(1) vs UAI + DUSUM (1 FAIL)
+       2.930390
+  [n8] p.73 DENSTY 1.050000 -> 1.060000    DENSTY(1) vs CARD 5 (1 FAIL)
+  [n9] p.73 E-DIST(5) ...9528 -> ...9628   E-DIST(5) = ERGS*FE (1 FAIL)
+  [n10] p.73 cycle 2 TIME 8.161 -> 8.162   TIME = TIMEA + XN*DT (1 FAIL)
+  [n11] p.73 E-DIST(5) one column left     line 53 col 64 not E14.6 (1 FAIL)
+  [n12] data CARD 4 field 2 190 -> 180     BNDRYS(2) vs CARD 4 (1 FAIL)
+  [n13] p.73 cycle 2 QCK 9.273245 ->       QCK = SQT + QSUM + QLOSS (1 FAIL)
+        9.274245
   FIOD unit suffix, p.25-26 (OBSERVED 2026-12-02):
   [f1] chitran card 6: 12B -> 128 (the     NOTES card 6 col 6; COLS card 6 bare
        ink's B read as an 8)               '128' not pinned; IOD unit 12 has no
@@ -1137,7 +1153,9 @@ def fmt_records(spec, nvals):
     return recs
 
 
-NUMPAT = {'I': r' *-?\d+', 'F': r' *-?\d*\.\d{%d}', 'E': r' *-?\.\d{%d}E[+-]\d\d'}
+# E: '.12945333E+02' (no scale), '9.000000E-03' (1P scale), and zero as
+# '.000000E 00' with a blank exponent sign (NECKLACE, LA-3115 p.69)
+NUMPAT = {'I': r' *-?\d+', 'F': r' *-?\d*\.\d{%d}', 'E': r' *-?\d?\.\d{%d}E[+ -]\d\d'}
 
 
 def match_record(line, rec):
@@ -1183,9 +1201,10 @@ def render_template(rec, fill=None):
 
 
 def deck_formats(d):
-    """{label: FORMAT text from '('} for the deck, continuation cards joined
-    over columns 7-72 (blanks kept: they count inside nH)."""
-    fmts = {}; cur = None
+    """{label: FORMAT text from '('} of the main program (the first unit
+    to define a label keeps it), continuation cards joined over columns
+    7-72 (blanks kept: they count inside nH)."""
+    fmts = {}; cur = None; seen = set()
     for c in d.cards:
         c = c.ljust(80)
         if c[0] in 'CTB':
@@ -1193,7 +1212,9 @@ def deck_formats(d):
         if c[5] not in ' 0' and cur is not None:
             fmts[cur] += c[6:72]; continue
         body = c[6:72]
-        if body.replace(' ', '').startswith('FORMAT('):
+        if body.replace(' ', '') == 'END':
+            seen |= set(fmts)       # later units' labels do not replace the main program's
+        if body.replace(' ', '').startswith('FORMAT(') and int(c[:5]) not in seen:
             cur = int(c[:5]); fmts[cur] = body[body.index('('):]
         else:
             cur = None
@@ -1249,6 +1270,8 @@ def output_note_checks(d, recs, notes):
     covered = set(); asp = {}
     for r in notes:
         p, n, col, kind, reading = int(r[0]), int(r[1]), int(r[2]), r[3], r[4]
+        if n == 0 or col == 0 or kind in ('speck', 'not-output'):
+            continue    # a note on the page, a whole record or a mark on the sheet
         t = at.get((p, n), '')
         d.check(t[col - 1:col - 1 + len(reading)] == reading,
                 'OUTNOTES p.%d line %d col %d: note reads %r, record has %r'
@@ -1486,9 +1509,134 @@ def data_note_checks(d):
                 % (k, col, reading, got))
 
 
+def e12_7(f):
+    """C22-6751 p.12 E12.7 input with no punched point: blanks are zeros,
+    seven implied decimals, then the exponent."""
+    f = f.ljust(12)
+    mant, ex = (f[:9], f[9:]) if f[9] in '+-' else (f, '+00')
+    if '.' in mant:
+        return float(mant.replace(' ', '') or 0) * 10 ** int(ex)
+    sg = -1 if '-' in mant else 1
+    return sg * int(mant.replace(' ', '0').replace('-', '0').replace('+', '0')) / 1e7 * 10 ** int(ex)
+
+
+def necklace(d):
+    """OUTPUT (LA-3115-MS NEK-4): the printed run, PDF pp.73-78 (printed
+    pp.69-74).  Every record against the FORMAT that wrote it (10 for the
+    labelled arrays, 1, 8, 11, 12, 5, 15 otherwise); the parameter block
+    against the data deck read as E12.7 (cards 2-10, la3115_necklace.data);
+    R**4 = R^4; and, in each print cycle, the program's own identities
+    (main program, printed pp.46-48): TIME = TIMEA + XN*DT, ERGS =
+    POWER*DT*SMC, E-DIST = ERGS*FE, SUM-Q's total = QPWR, the row totals
+    of SUM-Q, Q-INTL and Q SUM, QCK = SQT + QSUM + QLOSS, TEMP = UAI + DUSUM."""
+    F = deck_formats(d)
+    recs, notes = load_output(d)
+    output_note_checks(d, recs, notes)
+    blocks = []; i = 0
+    lab = re.compile(r' ([A-Z][A-Z0-9 .*/-]{5})( |-|\.)')
+    while i < len(recs):
+        p, ln, t = recs[i]
+        m = lab.match(t)
+        if m and not t.startswith(' NEK'):
+            j = i + 1
+            while j < len(recs) and recs[j][2][:7] == ' ' * 7 and recs[j][2].strip():
+                j += 1
+            text = ' '.join(r[2][7:] for r in recs[i:j])
+            nv = len(re.findall(r'E[+ -]\d\d', text))
+            exp = fmt_records(F[10], 1 + nv)
+            got = recs[i:i + len(exp)]
+            vals = {}
+            for (pp, ll, tt), rec in zip(got, exp):
+                errs, v = match_record(tt, rec)
+                d.check(not errs, 'OUTPUT p.%d line %d (FORMAT 10): %s' % (pp, ll, '; '.join(errs)))
+                vals.update(v)
+            num = lambda s: None if s is None or '?' in s else float(s.replace('E ', 'E+'))
+            blocks.append((vals.get(0, '').strip(), [num(vals.get(k)) for k in range(1, nv + 1)], (p, ln)))
+            i += len(exp); continue
+        # FORMAT 1 (12A6) takes any text, so only the run's first record
+        cand = [(12, 0), (8, 0), (5, 0), (15, 0)] + \
+            ([(11, len(t.split()))] if re.fullmatch(r'[ \d]+', t) else []) + \
+            ([(1, 12)] if i == 0 else [])
+        for label, nv in cand:
+            exp = fmt_records(F[label], nv)
+            if len(recs) - i >= len(exp) and all(not match_record(r[2], e)[0]
+                                                 for r, e in zip(recs[i:], exp)):
+                blocks.append(('#%d' % label, [r[2] for r in recs[i:i + len(exp)]], (p, ln)))
+                i += len(exp); break
+        else:
+            d.check(False, 'OUTPUT p.%d line %d: no FORMAT of the deck writes %r' % (p, ln, t[:40]))
+            i += 1
+    names = [b[0] for b in blocks]
+    # the parameter block, against the data deck (FORMAT 2 = 6E12.7)
+    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    card = {c[72:80].strip(): c for c in cards if c[72:80].strip().startswith('CARD')}
+    f12 = lambda c, k: e12_7(card[c][12 * (k - 1):12 * k])
+    first = lambda nm: next((b for b in blocks if b[0] == nm), (nm, [], None))
+    ints = [b for b in blocks if b[0] == '#11'][0][1][0].split()
+    want = card['CARD 2'][:12].split() + card['CARD 3'][:18].split()
+    d.check(ints == want, 'OUTPUT integer line %s, cards 2-3 give %s' % (ints, want))
+
+    def same(a, b, what, rel=6e-7):
+        if a is None:
+            return
+        d.check(abs(a - b) <= rel * max(abs(b), 1e-300) + 1e-300,
+                'OUTPUT %s: printed %r, expected %.9g' % (what, a, b))
+    for nm, c, k in [('BNDRYS', 'CARD 4', 3), ('DENSTY', 'CARD 5', 3), ('K-MTRL', 'CARD 6', 3)]:
+        v = first(nm)[1]
+        d.check(len(v) == k, 'OUTPUT %s has %d values, NR = %d' % (nm, len(v), k))
+        for j, x in enumerate(v):
+            same(x, f12(c, j + 1), '%s(%d) vs %s' % (nm, j + 1, c))
+    same(first('PWR-CF')[1][0], f12('CARD 7', 1), 'PWR-CF(1) vs CARD 7')
+    fe = [f12('CARD 8A', k) for k in range(1, 7)] + [f12('CARD 8B', k) for k in range(1, 6)]
+    for j, x in enumerate(first('E-FRAC')[1]):
+        same(x, fe[j], 'E-FRAC(%d) vs cards 8A-8B' % (j + 1))
+    misc = first('MISC.')[1]
+    for j, k in [(0, 3), (1, 1), (2, 2)]:          # DT, UAI, TIMEA from card 9
+        same(misc[j], f12('CARD 9', k), 'MISC.(%d) vs CARD 9 field %d' % (j + 1, k))
+    same(misc[5], f12('CARD 10', 5), 'MISC.(6) UQ vs CARD 10 field 5')
+    dt, uai, timea, smc = misc[0], misc[1], misc[2], misc[4]
+    for x, r in zip(first('R**4')[1], first('R')[1]):
+        same(x, r ** 4, 'R**4 vs R^4', 3e-6)
+    # print cycles: CONST then the ten arrays
+    cyc = 0
+    for bi, b in enumerate(blocks):
+        if b[0] != 'CONST':
+            continue
+        cyc += 1
+        get = lambda nm: next((x[1] for x in blocks[bi:bi + 12] if x[0] == nm), [])
+        tm, prt, pw, ergs, qloss, qpwr, qck, xn = (b[1] + [None] * 8)[:8]
+        tag = 'cycle %d (XN %s)' % (cyc, xn)
+        d.check(prt == cyc, 'OUTPUT %s: PRINT %s' % (tag, prt))
+        same(tm, timea + xn * dt, '%s TIME = TIMEA + XN*DT' % tag, 2e-6)
+        same(ergs, pw * dt * smc, '%s ERGS = POWER*DT*SMC' % tag, 2e-6)
+        for j, x in enumerate(get('E-DIST')):
+            same(x, ergs * fe[j], '%s E-DIST(%d) = ERGS*FE' % (tag, j + 1), 2e-6)
+        for nm in ('SUM-Q', 'Q-INTL', 'Q SUM'):
+            v = get(nm)
+            if None in v or not v:
+                continue
+            tol = sum(abs(x) for x in v) * 6e-7 + 1e-300
+            d.check(abs(sum(v[:-1]) - v[-1]) <= tol, 'OUTPUT %s %s: values sum %.7g, total %.7g'
+                    % (tag, nm, sum(v[:-1]), v[-1]))
+        sq = get('SUM-Q')
+        if sq and None not in sq:
+            same(sq[-1], qpwr, '%s SUM-Q total = QPWR' % tag, 2e-6)
+        qi, qs = get('Q-INTL'), get('Q SUM')
+        if qi and qs and None not in (qi[-1], qs[-1], qck):
+            same(qck, qi[-1] + qs[-1] + qloss, '%s QCK = SQT + QSUM + QLOSS' % tag, 2e-6)
+        for j, (t_, u_) in enumerate(zip(get('TEMP'), get('DUSUM'))):
+            if None not in (t_, u_):
+                d.check(abs(t_ - (uai + u_)) <= 6e-7 * abs(t_) + 6e-7 * abs(u_),
+                        'OUTPUT %s TEMP(%d) %r vs UAI + DUSUM %r' % (tag, j + 1, t_, uai + u_))
+    d.check(cyc == 12, 'OUTPUT %d print cycles, 12 printed' % cyc)
+    d.check(names[-4:] == ['#5', '#15', '#12', 'Q-MAX'],
+            'OUTPUT the run ends %s, not INCOMPLETE., EXIT ON TIME, 0, Q-MAX' % names[-4:])
+
+
 # Data and printed-run checks of the decks whose pins are in pins.json.
 DATA_CHECKS = {
     'ad0665291_kolmogorov': kolmogorov,
+    'la3115_necklace': necklace,
 }
 
 

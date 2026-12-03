@@ -231,9 +231,31 @@ are in `.data_notes.tsv`: 1 illegible digit (card 50) and 2 damaged
 digits. p.72 is a larger reproduction with no column-1 anchor, so its
 columns follow p.71's layout.
 
-**Output.** PDF pp.73-78 print the parameter block and 12 print
-cycles, ending "EXIT ON TIME". The parameter block is an exact oracle.
-The cycles depend on the missing spline routines.
+**Output.** `la3115_necklace.output` holds PDF pp.73-78 (printed
+pp.69-74), 304 records with `#PAGE` lines, read in the ink at 400-600 dpi
+(a delegated page reader; the integrator re-read sample rows). It prints:
+- the IDENT line, `NEK-4, NECKLACE.` (FORMAT 8, printed a line lower
+  instead of overprinting) and the integer line (FORMAT 11);
+- the parameter block (FORMAT 10): BNDRYS to MISC., an exact oracle of the
+  data deck;
+- 12 print cycles (XN = 1, 2, 1000, ..., 10000), each a CONST line and ten
+  two-line arrays;
+- `0INCOMPLETE.`, `EXIT ON TIME` (FORMAT 15) and Q-MAX.
+14 records are empty: FORMAT 8's `//`, and FORMAT 10's `/` reached by
+the 8-item CONST write. `.output_notes.tsv` holds 35 notes (12 ambiguous,
+3 faint, 2 illegible, 9 as printed, 7 not output, 2 specks). The 2 '?'
+digits (DUSUM(6) on p.75, SP HT(8) on p.74) are settled by context in
+their notes, not in the file. This printer's 3 and 5 differ only by a
+short left stem, the source of most ambiguous notes.
+
+The verifier checks every record against the FORMAT that wrote it, the
+parameter block against the data deck (read as E12.7: blanks are zeros,
+seven implied decimals), R**4 = R^4, and in each cycle the program's own
+identities: TIME = TIMEA + XN*DT, ERGS = POWER*DT*SMC, E-DIST =
+ERGS*FE, the SUM-Q, Q-INTL and Q SUM totals, SUM-Q's total = QPWR, QCK =
+SQT + QSUM + QLOSS and TEMP = UAI + DUSUM. The cycles' heat flows still
+depend on the missing spline routines, so they are not an exact oracle
+for a rebuilt deck until SORTB, SPLIN1 and SPLIN2 exist.
 
 ### `la3428_hotflo`: HOTFLO, LASL, LA-3428-MS
 
@@ -400,5 +422,5 @@ not. Printed p.42 quotes X² = 21.5 and 13.5.
 | ad0646577_chitran | 416 cards, verified | cards and tape, verified | 12 pages transcribed, consistency-checked |
 | ad0663887_bichi | 732 cards, verified (sequence numbers) | handwritten coding form, not transcribed | printed, not transcribed |
 | ad0665291_kolmogorov | 432 cards, verified | 8 cards from the handwritten sheet, verified through the deck's FORMATs | 14 pages, two runs, transcribed and checked (plot bodies not transcribed) |
-| la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | printed (parameter block exact; cycles need the missing splines) |
+| la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | 6 pages transcribed and checked (parameter block exact; cycles need the missing splines) |
 | la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |
