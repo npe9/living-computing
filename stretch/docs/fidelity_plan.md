@@ -3048,7 +3048,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       new one; removed, nothing moves. Across the whole suite, switched
       on with the probes (`a9s6i.log`, 448 halts): A9GATE 0, A9CLR W 0,
       A9CLR I 8; the four PC-stop benches run alone with the probes
-      (MCP-DECODE, ASSIGN, MCP's own IOD deck, JA BB6B CHECK): GATE, CLR I and CLR W 0 on every one.
+      (MCP-DECODE, ASSIGN, MCP's own IOD deck, JA BB6B CHECK): GATE,
+      CLR I and CLR W 0 on every one.
       So the gate is never what holds an interruption. The state it
       guards (look-ahead empty, a level still owed) needs the
       instruction's first level to be processed and retired before its
@@ -3119,7 +3120,11 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     multi-level deck's (458 -> 570, the new rows); its three FAIL lines
     were the deck census counting decks/ilev_guess_clear.strap, then an
     untracked file in the tree (both checks PASS with it moved aside).
-    SUITE3_PENDING
+    Full suite on the landing commit 64bb44b7 (`a9s6l.log`): GREEN, "All
+    regression tests passed.", the only FAIL lines the two expected
+    UNREPRODUCED p359 literals; 449 HALTREPORT_ALL lines, every one equal
+    to the instrumented switched-on run's but the reshaped divider (921 /
+    69 -> 929 / 72) and the new guess-clear deck (154 / 13).
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
