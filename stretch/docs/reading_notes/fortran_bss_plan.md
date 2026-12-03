@@ -1321,7 +1321,8 @@ line 29 from the values MCP read. MEASURED along the way (PC logs):
   - After the last record the status is EOP alone, and IOTOE word 0 holds
     reference 1.
 - **Left (in order):**
-  1. REWIND TAPE after each transformation (`$REW`).
+  1. REWIND TAPE after each transformation (`$REW`). BUILT: the second
+     slice, below.
   2. FORM and the data card through the system reader (`$SCR`), not
      planted.
   3. Inter-block gaps in the model's tape, so that IOCS can ask for p.26's
@@ -1329,6 +1330,118 @@ line 29 from the values MCP read. MEASURED along the way (PC logs):
   4. The UK retry.
   5. A LIM card instead of the SMAXUB plant.
   6. R3d item 3 step 3 (FIODSK on io_disk_image).
+
+**R3d item 4, second slice: REWIND TAPE, BUILT 2026-12-03**
+(`iocs_tape.strap` IOTREW, `iocs_bin.strap` IOREW's dispatch,
+`tests/check_fortran_iocs_tape.py`). The CHOSEN rules below were written
+during the build, not before it.
+- Read in the page images (printed page = PDF page):
+  - C22-6751 p.14, REWIND: "The REWIND statement causes the object
+    program to rewind the symbolic file identified by 'unit.' If 'unit'
+    is defined to be a disk file, then the meaning here is to locate the
+    first arc of the file." The device "depends upon the running time
+    value of 'unit'" (p.14, decimal READ), so the choice is made at run
+    time: CHITRAN's `REWIND TAPE` has TAPE a variable.
+  - C22-6678-1 p.45, Rewind: `B,$MCP / ,$REW / ,IODNAME(I) / (Return)`;
+    status EPGK (disk, console, reader, punch, printer), UK, **CS "$REW
+    completed and new tape at load point"**; $REWS, None.
+  - Reference Manual printed p.132 (PDF 135): after a REWIND "the unit is
+    not ready. When the operation is completed, the unit automatically
+    becomes ready and sends a channel-signal indication."
+  - MCP listing: p.165 ZREWST (sets SREW, gives `REW(SEOP)`); p.177 l.41
+    holds every op on the unit while its MOUNT or REW bit is on; p.126
+    ll.1-5 and l.46 (KFAKE) clear SREW when the unit's CS comes in ready.
+- **CHOSEN:**
+  - **One REWIND entry, IOREW**, dispatching at run time. A unit in
+    FIOTAB (a disk IOD) is rewound as before. A unit with no disk IOD goes
+    to the loading deck's hook **FIOREW**, entered as IOREW was ($15 the
+    R3a link, a1 the unit). A deck with a decimal tape points FIOREW at
+    `iocs_tape`'s IOTREW; one without, at IOERR (`check_fortran_iocs_bin`
+    keeps REWIND 99 failing loud that way). IOBFND's miss exit is IOERR
+    for READ and WRITE and FIOREW for IOREW (a flag bit, IOBRWF).
+  - **IOTREW**: find the unit in FIOREF; `$CHEX` first if this is the
+    unit's first operation (p.23); then `$REW` and return. **No `$WAIT`:**
+    MCP itself holds the unit's next operation until the rewind's CS
+    (p.177 l.41), and p.45 reports the completion as CS, not EOP.
+  - **SCAFFOLD, the rewind's CS.** The model's REWIND completes at once
+    and sends no CS (`bsv/StretchIO.bsv`, the CONTROL notes). The bench
+    readies unit 2 of channel 34 (`operatorReadyTape`: ready and CS) at
+    the first arrival at IOTRW2, IOTREW's return from `$REW`. To lift it:
+    the not-ready interval and the completion CS in `bsv/` (next, beside
+    inter-record gaps and the UK retry).
+  - **SCAFFOLD, the trap log.** The go job's stub logs 64 traps; this
+    test lengthens PTRL to 160 in its own assembly only.
+- **MEASURED** (`check_fortran_iocs_tape.py`): after sample 1 is read and
+  its DATA line printed, `REWIND TAPE` and a second read of sample 1. MCP's
+  calls are `CHEX RD RD RET WAIT`, then `RD RET WAIT` for each further
+  record, then `REW`, a `$RET` from IOTOE's **signal** exit (word 4, the
+  CS passed to the problem program), then 20 records again, each `RD
+  RET WAIT`. The second read gives IDENT "SAMPLE NO. 1" and the 150
+  observations bit for bit as the first.
+- **Left (in order), revised:**
+  1. FORM and the data cards through the system reader (`$SCR`). See
+     "item 4, the system reader: findings" below.
+  2. A LIM card instead of the SMAXUB plant. See "item 4, the LIM card:
+     findings" below.
+  3. In `bsv/`: inter-record gaps (so IOCS can ask for p.26's 17 words),
+     the rewind's not-ready interval and CS, Fig. 4's UK retry.
+  4. R3d item 3 step 3 (FIODSK on io_disk_image).
+
+**R3d item 4, the LIM card: findings, 2026-12-03 (READINGS; not built).**
+- C22-6678-1 p.13 (PDF 13, read in the ink) prints the deck of a job
+  compiled by the FORTRAN chain: `JOB`, `TYPE, GO, FORTRAN, TITLE`,
+  TITLE, `IOD` (if any), `REEL` (if any), `TYPE, GO, FORTRAN` (optional),
+  `SUBTYPE, BIN`, the binary cards, the FORTRAN branch card, PROGRAM
+  DATA. **There is no LIM card in it.** `LIM, A, B` is printed only for a
+  job "to be executed" that does not need BSS's storage allocation (`TYPE,
+  GO`, then `LIM, A, B`, then `IOD`).
+- MCP listing, UNCODE (p.270 ll.48-49, p.271 ll.1-15, from the landed
+  transcriptions): the card's first field is compared with the caller's
+  disposition. YIO (p.385 ll.6-13) reads the IOD and REEL cards off TWS
+  with disposition 4.0. A first field that does not match goes to YMKEAR;
+  for 4.0 only a REEL card is then accepted (ll.11-15), anything else
+  takes YUER, the error return (YIDCER). Disposition 2.0, the LIM card's,
+  is given only at YC4B5 (p.384 ll.24-35), the card read "from source"
+  after the TYPE card. For a GO,FORTRAN job that source is the PC area,
+  stage 2 of `check_bss_mcp_go.py` (NOT RUN; SLRBU and SBAPP planted).
+- So a LIM card on TWS can not reach YLIMC. MEASURED
+  (`R3D4_TAMPER=limtws R3D4_STOP=YIDCER check_fortran_iocs_tape.py`: a
+  `LIM,200000,214513` card ahead of the IOD card, SMAXUB not planted): the
+  run stops at YIDCER (020454.00, the IOD-deck error) after 2,744,171
+  cycles. SMAXUB stays 0, nothing is typed, and IOCS is never entered.
+  The LIM card whose YLIMC writes SMAXUB (p.272 l.45) is the PC area's,
+  the same card whose SLRBU and SBAPP the go job plants.
+- To lift the plant: run stage 2 in the go job (YC4B5 → YRDFSO from the
+  PC area on the disk → UNCODE 2.0 → YLIMC → YL1), with the PC area's
+  LIM card CHOSEN as `LIM,200000,214513`. That changes the shared go job
+  (`check_bss_mcp_go.py`, the HALTREPORT_ALL baseline). Left for a
+  separate step. Whether SMAXUB survives from the processor phase to
+  the GO phase's TMOVE is not traced.
+
+**R3d item 4, the system reader: findings, 2026-12-03 (READINGS; not built).**
+- C22-6678-1 p.13, note 3: "The reading of program data which follows
+  the branch card must be initiated by the problem program". So FORM and
+  the control cards are in the system input after the FORTRAN branch
+  card, and IOCS reads them with `$SCR` (p.19-20: FWA, N, M, then `B,END`
+  and the normal return; 15 words a card).
+- In MCP, `$SCR` (68.32) goes through MIFTTT to the spooler's VVSCR
+  (p.121 l.14, "68.32 SPOOL CARD RESD"), served at VSCR (p.222 ll.13-31).
+  That gives cards from the input queue, which the spooler fills from
+  the reader on its CS (stage 8 of the go job runs that path for job 2's
+  JOB and TYPE cards: p.215 l.40, p.216 l.51, p.222 l.31).
+- Not yet in this test: the go job's JOB and TYPE cards come from a `$SCR`
+  stub (stage 1) and its binary cards from TWS, so the job's input stream
+  has never gone through the spooler. Three things are needed:
+  - the reader image holding CHITRAN's data cards behind the job's own;
+  - the operator's CS for them;
+  - IOCS's system-reader FIOGET (`$SCR`, then a Hollerith-to-A8 table for
+    the 12-bit columns).
+- Reader capacity: CHITRAN reads 5 cards before sample 1's tape read:
+  FORM, the control card, POOLID, the pool card, sample 1's card (lines
+  22, 25, 37, 39, 43). That is 75 words; the model's reader holds 32
+  (`DeviceWords`). So the reader must be reloaded by further OPERATOR
+  ACTIONs, or the reader image enlarged in `bsv/`. FORM and the control
+  card alone (30 words) fit, but NOBS stays planted then.
 
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 

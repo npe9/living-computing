@@ -63,6 +63,19 @@ THE ORACLES.
     back whole; REWIND 99, a unit with no disk IOD.
   - $0, $1, $5-$14 unchanged ($2-$4 are the driver's loops).
 
+REWIND OF A UNIT WITH NO DISK IOD (R3d item 4, second slice): IOREW now
+goes to the loading deck's FIOREW (iocs_tape.strap's IOTREW in a deck with
+a decimal tape).  This deck's FIOREW is B,IOERR, so REWIND 99 still fails
+loud, once.  Re-run 2026-12-03 after the change: 0 failed (47 PASS),
+10,096,888 model steps.  IOREW still finds its unit through IOBFND
+(whose miss exit is FIOREW for IOREW, IOERR otherwise), so B2 and B9 were
+re-run, through --sub:
+  B2 `        BAE, IOBFN2` -> `        B, IOBFN2`: step cap; the script
+     counts 35 checks failed (36 FAIL lines with the halt-PC line).
+  B9 `        SV, $3, 7.0($1)                 !no segment before it` ->
+     `        NOP`: the same 2 FAILs as below (units 12 and 15, refill
+     125 and 2).
+
 GREEN RUN 2026-12-03: 0 checks failed (47 PASS), 10,050,520 model steps;
 FIODSK 38 arc reads, 21 arc writes.  Test 8's pooled FREQUENCY agrees in
 all 40 cells; test 4's in 36, the 4 others pinned as a FINDING
@@ -438,7 +451,8 @@ def main():
     L += ['        SX, $0, XOUT'] + ['        SX, $%d, XOUT+%d.0' % (r, r) for r in range(1, 15)]
     L += ['HALT    BEW, $']
     # ---- the loading deck's hooks (SCAFFOLD) ----
-    L += ['FLIBER  SX, $14, ERS14              !SCAFFOLD error exit: count it',
+    L += ['FIOREW  B, IOERR                    !no decimal tape IOD here: REWIND 99 fails',
+          'FLIBER  SX, $14, ERS14              !SCAFFOLD error exit: count it',
           '        LX, $14, ERRN', '        V+I, $14, 1', '        SX, $14, ERRN',
           '        LX, $14, ERS14', '        B, 1.0($15)',
           'FIOGET  SX, $13, PUTS13             !SCAFFOLD reader / tape',
