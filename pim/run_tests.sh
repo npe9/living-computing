@@ -63,6 +63,9 @@ python3 -I psi/test_fep_bridge.py
 echo "=== PSI side: MENDELS (IFS No.61), its KL1 half on PIMOS and its ESP half on the PSI, linked by string I/O (the live run's tape replayed, the live run opt-in) ==="
 python3 -I psi/test_mendels.py
 
+echo "=== PSI side: kl1graph (IFS No.7, PP), its KL1 half on PIMOS and its ESP half on the PSI (the live run's tape replayed, the live run opt-in) ==="
+python3 -I psi/test_kl1graph.py
+
 echo "=== PSI side: the ESP class census per archive (apps_plan.md E5; the committed table equals a fresh run, about 35 s) ==="
 python3 -I psi/esp_census.py --check
 

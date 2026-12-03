@@ -44,6 +44,11 @@
 % TM-125 p18), inferior_window.  with_superior_input_buffer is not in it:
 % MENDELS gives it as nature([with_superior_input_buffer, ...]), acted on
 % by basic_window.esp options/2.
+% kl1graph (IFS No.7, 2026-12-02): as_graphics added (OURS), so an
+% inferior standard_io_window draws shapes (standard_io_window.esp hands
+% its draw_* and paint/5 to its inferior form): kl1graph's clause window
+% draws its clause picture on a ptestw (a standard_io_window) made inside
+% it (screen.esp:670-676; ppuserman.tex Figure 5.1-1).
 
 class inferior_io_form has
 
@@ -51,6 +56,7 @@ nature
         labeled_sash,
         as_output,
         as_input,
+        as_graphics,
         inferior_window;
 
 instance

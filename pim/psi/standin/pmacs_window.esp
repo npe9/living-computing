@@ -214,9 +214,17 @@ attribute permission := out;
 % M4 (the held callers that make an editor window, exshow and cal's
 % run/4, both send it before activate/1; the console's commands never
 % do, ptf.md W6).
-% the inferior form (OURS, see "THE INFERIOR FORM"): refused loudly
-:set_input_buffer(Window, _) :- inner(Window, _), !,
-        :not_stood_in(Window, set_input_buffer_of_an_inferior_pmacs_window);
+% the inferior form (OURS, see "THE INFERIOR FORM"): until kl1graph
+% refused loudly.  kl1graph (IFS No.7, 2026-12-02; USAGE screen.esp:
+% 667-669, its clause window's program window: `:create(#editor_text_
+% buffer,B,_,15000), :set_input_buffer(PW,B)` on a pmacs_window made
+% with superior(W)): the editor visits B and B is drawn in the inferior
+% form, as the window's first buffer is (editor_text_buffer.esp
+% set_pane/2); no Pmacs screen (mode line, echo line) in the form (OURS).
+% LABEL: INFERENCE (the visit, as the top form's; the drawing OURS)
+:set_input_buffer(Window, B) :- inner(Window, I), !,
+        :set_buffer(Window!interpreter, B),
+        :set_pane(B, I);
 :set_input_buffer(Window, B) :-
         :set_buffer(Window!interpreter, B),
         Window!visiting := 1,
@@ -554,6 +562,21 @@ attribute x := 0, y := 0, width := 0, height := 0,
         :see_position(B, From, P - From, Line),
         :insert_code(B, 10), :redisplay(B), :refresh(Window);
 
+% :gett(W, ^Term, Vi, ^Vo) -- kl1graph (IFS No.7, 2026-12-02).
+% INTERPOLATED (selector and arguments USAGE kl1graph screen.esp:340
+% `:show(PW), :gett(PW,Clause,[],VarTree)`, then parser.esp:40-41 hands
+% VarTree to symbolizer get_variable_string/5 and get_variable_token/5 to
+% name each variable of Clause; ppuserman.tex:316-318 "the program window
+% waits for the input of a textual representation, which must end with
+% newline"; body OURS): a line typed (getl/2), read as one term whose
+% named variables are added to Vi, giving Vo (the pairs {Name, Var} of
+% symbolizer.esp get_variable/5, OURS).  The reading is the kl0 model
+% term_of_line/5 (psi/kl1graph_simpos.py).
+% LABEL: INFERENCE (USAGE; the line and the reading OURS)
+:gett(Window, Term, Vi, Vo) :-
+        :getl(Window, Line),
+        :term_of_line(#pmacs_window, Line, Term, Vi, Vo);
+
 % Window M4/M6 (selectors and bodies OURS): the coordinator's side of
 % selection, the keyboard and the mouse (coordinator.esp).
 % INTERPOLATED (selector and body OURS): selected; basis above and in
@@ -607,6 +630,20 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % keys from its own interpreter (getl/2, read_with_prompt/3) or show the
 % Pmacs screen (set_input_buffer/2) is refused loudly.
 %
+% :set_name(W, Name), :name(W, ^Name) -- kl1graph (IFS No.7, 2026-12-02).
+% INTERPOLATED (selector and arguments USAGE kl1graph screen.esp:680 on its
+% clause window's program window, a pmacs_window; standard_io_window.esp
+% keeps a name the same way, window.md §2.2; body OURS): the name kept;
+% name/2 fails while none is set.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:set_name(Window, N) :- Window!name := N;
+% INTERPOLATED (the reader of set_name/2's name, as standard_io_window.esp's
+% name/2; body OURS)
+% LABEL: INFERENCE (the body OURS)
+:name(Window, N) :- Window!name \== 0, N = Window!name;
+% OURS: the name set_name/2 gave (0: none)
+attribute name := 0;
+
 % :get_superior(W, S) -- INTERPOLATED (selector USAGE MENDELS
 % mdl_check.esp:90 `:get_superior(MesgWin, Base)` on the system window,
 % then :assign_window(Base); window.md §2.1 get_superior/2 UNSPECIFIED;
@@ -814,6 +851,10 @@ line_typed(Window, B, From, N) :-
 % superior's buffer's (see getl/2)
 next_key(Window, X) :- inner(Window, _), !, superior_key(Window!superior, X);
 next_key(Window, X) :- :next_input(Window!interpreter, X);
+% kl1graph (2026-12-02, OURS): a superior that puts its input in its own
+% superior's buffer (with_superior_input_buffer: kl1graph's cwindow, whose
+% program window this is) is passed over to the buffer the keys reach
+superior_key(S, X) :- S!input_to == superior, S!superior \== 0, !, superior_key(S!superior, X);
 superior_key(S, X) :- :read(S, _, _, C, _, _), integer(C), !, X = C;
 superior_key(S, X) :- superior_key(S, X);
 line_key(_, _, _, _, 13) :- !;
