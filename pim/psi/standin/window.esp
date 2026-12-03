@@ -1,0 +1,85 @@
+% SCAFFOLDING stand-in for the SIMPOS 1.0 class `window` (1985), compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% the 1.0 window class is held.  Recreation plan T5 (docs/recreation_plan.md
+% §1.2), 2026-12-03; psi/readme/pmacs_program.md "T5".
+%
+% THE SOURCE: TM-134 (ICOT, 1985) folios 58-61, the tutorial's
+% with_user_window and hypocycloid_drawer (PRINTED; psi/tutorial/*.esp,
+% docs/simpos/printed/listings/tm0134_p62.esp, _p64-65.esp) send to the
+% object of `:create(#window,W)` (folio 58):
+%   set_size/3, set_title/2, activate/1, clear/1 (held-era selectors the
+%   standard_io_window stand-in has: inherited);
+%   read/2, a character code (standard_io_window's: inherited);
+%   set_point_value(W, X, Y, 1) (TM-125 p17: inherited);
+%   draw_circle(W, X, Y, R, 0, 0, 1, 0, or) (folios 60, 61): the 1.0
+%     nine-argument form, below;
+%   write_lines(W, Prompt) (folio 60), the prompt `Ratio(2,3,..<350)= `
+%     with the typed ratio after it on its line (Fig. 6-3, Fig. 6-4:
+%     `Ratio(2,3,..<299)= 6`): below;
+%   write(W, Code) (folio 58 keyin/6, check_character/6): the character
+%     typed, key#cr then key#lf at the line's end, key#del: below.
+%
+% LABELS:
+%   - the class, created with no options (`:create(#window, W)`): the
+%     selector PRINTED (folio 58); its nature debugger_window, a
+%     standard_io_window with putt/2 (a write with no new line), OURS
+%     (the 1.0 class is not held; the held-era stand-ins have its
+%     methods);
+%   - read/2 does not echo (inhibit_echo at create): INFERENCE from folio
+%     58, where the program writes each digit it reads itself;
+%   - draw_circle/9: arguments 1-4 the centre and radius (Fig. 6-3: the
+%     outer circle about the centre), the seventh the line width (1),
+%     the ninth the operation, `or` drawn as `set` (INFERENCE: an OR of
+%     a black dot is black); the fifth, sixth and eighth (0, 0, 0 at
+%     every call) are not interpreted (UNKNOWN; refused unless 0);
+%   - write_lines/2: the text at the cursor, the cursor left after it on
+%     its line (INFERENCE from the two figures);
+%   - write/2: key#cr nothing, key#lf ends the line, key#del rubs out the
+%     character before the cursor (INFERENCE: the names), any other code
+%     drawn at the cursor (INFERENCE).
+
+class window has
+
+nature debugger_window;
+
+% OURS: the newest window made (for psi/test_tutorial.py).
+attribute last := 0;
+
+% :create(#window, W) -- INTERPOLATED (selector PRINTED TM-134 folio 58;
+% body OURS): a standard_io_window with no options, its echo off.
+:create(Class, W) :-
+        :create(Class, [], W),
+        :inhibit_echo(W),
+        Class!last := W;
+
+instance
+
+% INTERPOLATED (selector and arguments PRINTED TM-134 folios 60-61; body
+% INFERENCE, see the head): the 1.0 nine-argument circle.
+:draw_circle(W, X, Y, R, 0, 0, Width, 0, or) :- !,
+        :draw_circle(W, X, Y, R, Width, solid, set);
+:draw_circle(W, _, _, _, A, B, _, C, Op) :-
+        :not_stood_in(W, {draw_circle_1985, A, B, C, Op});
+
+% INTERPOLATED (selector PRINTED TM-134 folio 61, `:set_point_value(W,
+% X,Y,1)` for each point of the curve; body INFERENCE): value 1 draws a
+% BLACK dot, as Fig. 6-3 and Fig. 6-4 print the curve black on white.
+% The held-era stand-in (standard_io_window.esp) reads 1 as white, from
+% the saved images' sense (INFERENCE 2026-11-26); the two inferences
+% disagree, and this class keeps TM-134's printed result.
+:set_point_value(W, X, Y, 1) :- !, :draw_filled_rectangle(W, X, Y, 1, 1, set);
+
+% INTERPOLATED (selector PRINTED TM-134 folio 60; body INFERENCE): the
+% text at the cursor, which stays on its line.
+:write_lines(W, S) :- :putt(W, S);
+
+% INTERPOLATED (selector PRINTED TM-134 folio 58; body INFERENCE).
+:write(W, 13) :- !;
+:write(W, 10) :- !, :putl(W, "");
+:write(W, 127) :- !, P = W!pane, :rub_out(P);
+:write(W, C) :-
+        new_string(S, 1, 16),
+        set_string_element(S, 0, C),
+        :putt(W, S);
+
+end.

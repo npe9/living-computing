@@ -185,7 +185,8 @@ class Live(unittest.TestCase):
 
     def test_live_takeback(self):
         # the live loop (simpos_live.sessions) on a stand-in viewer: the
-        # system menu's `pmacs` (its class not stood in: a refusal) is
+        # system menu's `spooler` (its class not stood in: a refusal; until
+        # P1, 2026-12-03, the item was `pmacs`, now a program) is
         # taken back, the session runs again without that batch, and the
         # line typed next reaches the debugger; the events kept replay to
         # the frame the viewer was last sent
@@ -212,7 +213,7 @@ class Live(unittest.TestCase):
             evs, t, _p = L.compile_script(lines, t)
             return evs, t + 1000
         pre, t, _p = L.compile_script(L.STARTS['debugger'])
-        menu, t = group(['click r 640 560', 'click r 640 560', 'click l 700 605'], t + 1000)
+        menu, t = group(['click r 640 560', 'click r 640 560', 'click l 700 669'], t + 1000)
         line, t = group(['type :create(#process,P).', 'key enter'], t)
         v = FakeViewer([menu, line])
         taken = list(pre)
