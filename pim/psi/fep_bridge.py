@@ -389,8 +389,12 @@ class PsiSide:
         queue (the SCSI driver's side of the stream: OURS)."""
         m = self.m
         q = m.get_slot(self.fe_out, 'post_queue')
-        out = [from_str32(x) for x in walk(m.get_slot(q, 'objects'))]
+        # the oldest in `objects`, then `back` newest first (post_queue.esp,
+        # its two lists since P1, 2026-12-03)
+        objs = list(walk(m.get_slot(q, 'objects'))) + list(walk(m.get_slot(q, 'back')))[::-1]
+        out = [from_str32(x) for x in objs]
         m.set_slot(q, 'objects', K.NIL)
+        m.set_slot(q, 'back', K.NIL)
         return out
 
     def run(self, exchange):

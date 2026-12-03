@@ -103,7 +103,10 @@ _RUN = {}
 INIT_STEPS = 48922
 STOP_BOOT = 'refused opcode: blt 78 (pimmcsp##pseudo_mpc @5c9)'
 STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
-BOOT_STEPS = 16610093
+# Merged with P1 (2026-12-03): 16,610,093 -> 16,610,393, the two-list
+# post_queue (standin/post_queue.esp; MEASURED by putting only that file
+# and fep_bridge.py into a master bb2258b1 tree, recomputed, not added)
+BOOT_STEPS = 16610393
 
 
 def impl_run():
@@ -144,7 +147,11 @@ class TestImpl(unittest.TestCase):
 
     def test_impl_pins(self):
         r = impl_run()
-        self.assertEqual(r['steps'], 14714295)
+        # P1 (2026-12-03): 14,714,295 -> 14,714,535, the two-list
+        # post_queue (standin/post_queue.esp: the FIFO's order unchanged,
+        # its add an O(1) push; MEASURED by putting only that file into a
+        # bd2704f8 tree)
+        self.assertEqual(r['steps'], 14714535)
         psi = r['psi']
         self.assertEqual(psi.opened, [I.IMPL_FILE1])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('impl'))])

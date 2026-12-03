@@ -301,6 +301,7 @@ plus the methods and selectors added for them.
 | `exchange_window/1` | pmacs_window | ds_edt :1049 | INFERENCE |
 | `view_next_screen/1`, `view_previous_screen/1` | pmacs_window (and standard_editor, OURS selectors) | window.md §2.14 | RECONSTRUCTED-FROM-MANUAL (KWIC kwod.tex) |
 | `kill_region/1`, `copy_region/1`, `yank/1`, `one_window/1`, `find_file/1`, `write_file/1` | standard_editor | none (OURS selectors, §3.2 keys) | INFERENCE |
+| `written/3` | standard_editor (`Written! <full>`); pmacs_program_editor (`<name> > write end`, PRINTED TM-134 Fig. 6-4) | none (OURS selector, P1 2026-12-03: the echo line after write_file/4 and a save) | INFERENCE (pmacs_program_editor: PRINTED words, INFERENCE name) |
 | `kill_line/1` | standard_editor | none (window M10) | OURS; since 2026-11-27 it also pushes to the yank buffer, INFERENCE |
 | `push_yank/2`, `top_yank/2` | standard_editor (class) | none | OURS |
 | `split/1`, `unsplit/1` | pmacs_window | none | INFERENCE (§4.7) |
@@ -401,3 +402,23 @@ covers none of these methods.
 9. editor_menu/3 (cil ds_edt): extending the EDITOR MENU.
 10. The lost section "Editor manual / PMACS customization / extension by
     program", which classSpec.IO2 cites.
+
+## 8. The Pmacs program (P1, 2026-12-03)
+
+The system menu's `pmacs` item (held login.com, `simpos##pmacs`) now
+starts a program: `psi/standin/pmacs.esp`, recreation plan P1. Its
+labels, sources and the tutorial run that uses it are in
+`psi/readme/pmacs_program.md`. In short:
+
+- the window is swept with the mouse before it is made (left click,
+  move, left click: TM-134 PDF p66, §6.5 (3), RECONSTRUCTED-FROM-MANUAL;
+  coordinator.esp `chosen/5`, `swept/5`), at the swept place and size;
+- it is titled `pmacs_<n>` (video, SCREENSHOT) and visits a first buffer
+  `main` (OURS);
+- its editor is `pmacs_program_editor` (OURS class, nature
+  pmacs_standard_editor): every command of §3-§4, with TM-134's 1.00
+  save words `<name> > write end` (PRINTED, Fig. 6-4) through
+  `written/3`;
+- its interpreter redraws the window only when no typed key waits
+  (`deferred`, editor_command_interpreter.esp: INFERENCE from Emacs's
+  redisplay; opt-in, every other window unchanged).

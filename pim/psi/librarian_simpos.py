@@ -294,7 +294,16 @@ def install(models, K):
         the class at all."""
         import espc
         e = state(m)[cid]
-        ts, failed = espc.compile_text(e['text'], cid.split('##', 1)[0], path=e['file'] or cid)
+        pkg = cid.split('##', 1)[0]
+        # T5 (2026-12-03): a name of another class catalogued in the same
+        # package means that class (hypocycloid_drawer's `nature
+        # with_user_window`, its `#trigonometric_function`, TM-134 folios
+        # 60-61); until then every unqualified name not in the text was
+        # taken as simpos's.  INFERENCE (ESP's lookup finds the user's own
+        # package first; the Librarian's package rule, librarian.md §0.5,
+        # is not modelled)
+        known = {c.split('##', 1)[1]: c for c in state(m) if c != cid and c.split('##', 1)[0] == pkg}
+        ts, failed = espc.compile_text(e['text'], pkg, known=known, path=e['file'] or cid)
         e['refused'] = [(t.id, k, why) for t in ts for k, why, _d in t.refusals]
         e['failed'] = failed
         if failed or [t.id for t in ts] != [cid]:

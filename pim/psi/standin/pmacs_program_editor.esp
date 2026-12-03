@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in, OURS class (no held class of this name), compiled
+% by psi/espc.py into the package `simpos`: the editor of the Pmacs
+% PROGRAM (psi/standin/pmacs.esp, recreation plan P1, 2026-12-03).  It is
+% the Pmacs editor proper (pmacs_standard_editor, every command inherited
+% from the standard_editor stand-in, docs/simpos/subsystems/pmacs.md)
+% with one difference, the words after a save, taken from the 1.00 screen
+% the TM-134 tutorial prints:
+%   - TM-134 PDF p71 (folio 67), Fig. 6-4: at the foot of the Pmacs
+%     window under `< Hypocycloid >`, its echo line reads
+%     `hypocycloid_drawer.esp > write end` (cut at its left by the window
+%     edge; SCREENSHOT, docs/simpos/printed/listings/
+%     tm0134_p68_p71_figs.txt).
+% LABELS: ` > write end` PRINTED (the figure); that the name before it is
+% the name as typed in the dialogue (not the full pathname with its
+% version: the figure shows no `.1`) INFERENCE; the class OURS (it keeps
+% the held-era `Written! <full pathname>` of every other editor, which
+% exshow, cal, papyrus and the M10 pins use, unchanged).
+
+class pmacs_program_editor has
+
+nature pmacs_standard_editor;
+
+instance
+
+% :written(Editor, Name, Full) -- INTERPOLATED (selector OURS,
+% standard_editor.esp; body PRINTED / INFERENCE, see the head):
+% `<Name> > write end` in the echo line.
+:written(Editor, Name, _) :-
+        :append(#string, [Name, " > write end"], S),
+        :message(Editor, S);
+
+end.
