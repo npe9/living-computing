@@ -1188,6 +1188,40 @@ directory README hold the rules, the findings and the injection record).
   call to them has nothing to reach. `REWIND TAPE` (main line 72) is a
   decimal tape, item 4: `IOREW` fails loud on a unit with no disk IOD.
 
+**R3d item 3, steps 1-2: BUILT 2026-12-03** (`decks/fortran_lib/iocs_bin.strap`,
+`tests/check_fortran_iocs_bin.py`, in the suite; the directory README and
+the test's header hold the record).
+- What was checked on the model, with the disk hook FIODSK copying arcs
+  to and from a memory image:
+  - CHI's sequence: WRITE(10) in the main; REWIND; READ(10) and
+    WRITE(12) alternating; then the pooled REWIND 12 / READ(12).
+  - Every word read back is bit for bit what was written.
+  - Tests 4 and 8's FORMAT 30 line (MEAN = 0, the pooled SD) and FORMAT
+    8 line print as the transcription.
+  - The pooled FREQUENCY columns are counted on the model from the words
+    READ(12) brought back.
+  - The image is parsed as the CHOSEN layout.
+  - Synthetic records cross arcs, and each fail-loud case fails once.
+- The pooled SD comes from SUM2P in memory, as CHITRAN computes it. It
+  meets the disk only through READ(10)'s NOBS. The disk's real oracle is
+  the FREQUENCY column. Test 8 agrees in 40 of 40 cells.
+- **FINDING:** test 4 agrees in 36 of 40. In rows 12-13 and 36-37 an
+  observation lands one interval higher on the model.
+  - The words read back are exact, so this is the bin-edge arithmetic,
+    not the disk. Either the model's floating point or the CHOSEN reading
+    of the compiled JJ (truncation by an unnormalized add) differs from
+    the 7030.
+  - It is pinned (FREQ_DIFFER) and open: decks/fortran/README.md's
+    "fingerprint of 7030 floating point". The IEEE host replay differs at
+    rows 4-5 and 12-13.
+- 9 injections, all caught (B1-B9, the test's header).
+- **Next: step 3**, the model's disk (`io_disk_image`) under FIODSK. It
+  was not attempted this round. Steps 1-2 took the session's time, and
+  the arc placement waits on item 4's `$CHEX` anyway.
+- Still open in R3d: item 4 (the decimal tape and `$CHEX` through MCP),
+  END FILE and BACKSPACE (the layout already carries their fields), and
+  the test-4 FINDING.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.

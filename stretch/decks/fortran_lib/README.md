@@ -23,8 +23,8 @@ entered by the 7030 FORTRAN convention as ruled in R3a:
 | `bool.strap` | CHI lines 99-106 | RECONSTRUCTION: `LWF(U)`, because LOAD zeroes the flag bits (Reference Manual printed p.88) | all 64 bits through the caller's `ST(U)`; the printed heading |
 
 Not here: EXP, SIN, COS and TANH (on C22-6751 p.17's list, but CHITRAN does
-not call them), the initializing routine (R3b), and IOCS's binary disk and
-MCP paths (R3d items 3-4).
+not call them), the initializing routine (R3b), and IOCS's MCP paths (R3d
+item 4: `$CHEX`, `$SPR`, the decimal tape).
 
 ## IOCS: formatted output and input (R3d items 1 and 2)
 
@@ -91,3 +91,72 @@ wrong in the suite's line set:
 
 Input injections (I1-I6) and their observed sets: `check_fortran_iocs_in.py`'s
 header.
+
+## IOCS: binary disk as a pseudo tape (R3d item 3, `iocs_bin`)
+
+Plan: `fortran_bss_plan.md` "R3d item 3", where the layout, the calls, the
+file table and the one-buffer rule were written down as CHOSEN before
+coding. The source, C22-6751 printed pp.14 and 24-27 (read in the page
+images), gives the statements' meaning but no record layout.
+
+| file | what | checked by |
+|---|---|---|
+| `iocs_bin.strap` | `IOBWS` / `IOBWI` / `IOBWE` (WRITE (u) list), `IOBRS` / `IOBRI` / `IOBRE` (READ (u) list, the rest of a record spaced over), `IOREW` (REWIND u: the file's first arc). One R3a call per list item. | `tests/check_fortran_iocs_bin.py` |
+
+The loading deck defines two more things for it:
+- FIOTAB, the disk IODs: unit, first arc, arcs reserved, and the file's
+  position and end of data;
+- FIODSK, which reads or writes one 512-word arc. Here it is a memory
+  image; step 3 puts the model's disk under it.
+
+**The layout (CHOSEN).** A record is a run of segments. Each segment is a
+control word and its words, all in one arc, and a record goes on into the
+next arc. The control word holds three fields: value = the segment's
+words; count = 1 first, 2 last, 4 pseudo tape mark (reserved); refill =
+the previous segment's words, for a later BACKSPACE.
+
+**What fails loud** (FLIBER):
+- writing past the reserved arcs (p.26);
+- a READ at or past the end of the data;
+- a list longer than its record;
+- a unit with no disk IOD. This includes `REWIND TAPE`, the decimal tape
+  of item 4.
+
+END FILE and BACKSPACE are not built.
+
+**The oracle.** CHITRAN's binary sequence is replayed, with READ(10) and
+WRITE(12) alternating as in CHI. Checked on the model:
+- tests 4 and 8's MEAN / SD lines and RANGE lines, printed as
+  transcribed;
+- the pooled FREQUENCY column, counted on the model from the words
+  READ(12) brought back. Test 8 matches 40 of 40.
+- every word read back, bit for bit;
+- the image, parsed as the layout;
+- synthetic records across arcs, and each fail-loud case once.
+
+10.05M model steps.
+
+**FINDING** (pinned in the test's FREQ_DIFFER): test 4's pooled column
+differs in rows 12-13 and 36-37. Two observations each land one interval
+higher on the model than on the 7030. The disk is exact, so the cause is
+the bin-edge arithmetic: either the model's floating point, or the CHOSEN
+reading of the compiled `JJ=(OBSERV-MIN)/DELTA` (truncation by an
+unnormalized add of a zero with exponent 38). This is
+`decks/fortran/README.md`'s "fingerprint of 7030 floating point", and it
+is still open. The IEEE host replay differs at rows 4-5 and 12-13.
+
+**Injections, OBSERVED 2026-12-03** (B1-B9, every one caught; the failure
+sets are in the test's header). They are:
+- B1, no arc read at a statement's start;
+- B2, the first table entry always;
+- B3, no control word at an arc crossing;
+- B4, no reserved-arcs check (the record spills into unit 15's arc);
+- B5, no space-over;
+- B6, no refill field;
+- B7, no write-back at a WRITE's end;
+- B8, no end-of-data check;
+- B9, REWIND keeps the refill count.
+
+**Next (step 3, not built):** the model's disk (`io_disk_image`,
+`decks/io_disk*.strap`) under FIODSK, one arc per channel command. The
+first arcs come from MCP's `$CHEX` with item 4.

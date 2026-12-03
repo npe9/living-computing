@@ -55,14 +55,46 @@ THE ORACLES.
     record; read back with a short list skipping across an arc (p.14),
     the 1000 words whole, an empty list over 440 words.  Then, each
     through FLIBER exactly once: a READ past the last record; a list
-    longer than its record; unit 77 (two arcs) given a 1023-word record,
+    longer than its record; unit 15 (one arc) given two records, rewound,
+    rewritten with one (the file now ends there) and read past that end,
+    where the old second record still looks like a record; unit 77 (two
+    arcs) given a 1023-word record,
     whose 1023rd word is beyond the file (p.26) -- the 1022 that fit read
     back whole; REWIND 99, a unit with no disk IOD.
   - $0, $1, $5-$14 unchanged ($2-$4 are the driver's loops).
 
-GREEN RUN: see the record in decks/fortran_lib/README.md.
+GREEN RUN 2026-12-03: 0 checks failed (47 PASS), 10,050,520 model steps;
+FIODSK 38 arc reads, 21 arc writes.  Test 8's pooled FREQUENCY agrees in
+all 40 cells; test 4's in 36, the 4 others pinned as a FINDING
+(FREQ_DIFFER below), not the disk.
 
-INJECTIONS, OBSERVED: see decks/fortran_lib/README.md ("iocs_bin").
+INJECTIONS, OBSERVED 2026-12-03 (each through --sub on iocs_bin.strap in
+a temporary copy; the fragment on disk untouched), every one caught.
+"FLIBER" is the counts check (want [0, 1, 2, 3, 4, 4, 5]):
+  B1 no arc read at a WRITE's start (one buffer, CHI's interleave): 9
+     FAILs -- READ(12) bit for bit (4), both pooled FREQUENCY columns
+     (4/40, 2/40 as printed), unit 12's layout and records (WRITE(12)
+     overlaid file 10's arc), FLIBER [532, ...].
+  B2 the unit lookup always takes the first entry: step cap, 36 FAILs
+     (every check after the first READ(10)).
+  B3 no new control word when a record crosses an arc: 8 FAILs -- units
+     14 and 77's layout and records, records 3 and 5 read back, FLIBER
+     [1006, ...], unit 77's 1022 words.
+  B4 no reserved-arcs check in IOBWI: 4 FAILs -- unit 77's record is 1023
+     words, its 1023rd written into arc 3007, unit 15's (its layout and
+     record FAIL), FLIBER [0, 1, 2, 3, 3, 4, 5].
+  B5 the unread words not spaced over (p.14): 3 FAILs -- records 3 and 5
+     read back, FLIBER [1006, ...].  Only the synthetic short list
+     reaches it: CHITRAN's lists read whole records.
+  B6 the refill field (previous segment's words) not written: 4 FAILs,
+     the layout of units 12, 10, 14, 77 (the read path does not use it).
+  B7 IOBWE does not write the arc back: step cap, 39 FAILs.
+  B8 no end-of-data check in IOBRS: 1 FAIL, FLIBER [0, 1, 2, 2, 3, 3, 4]
+     (unit 15's old second record read as if it were still there).  The
+     unit-14 read past the end is caught without it (the image beyond
+     holds no record start).
+  B9 REWIND does not reset the previous-segment count: 2 FAILs, the
+     layout of units 12 and 15 (refill 125 and 2 at word 0).
 
 --sub OLD NEW replaces the one occurrence of OLD in the assembled source
 in a temporary copy ("\\n" is a newline); --asm-only prints the source.
@@ -94,9 +126,9 @@ POOLED = {4: (137, 138, 139), 8: (318, 319, 320)}
 # The disk files: (unit, first arc SCAFFOLD, arcs reserved).  12B and 10B
 # are CHITRAN's IOD cards (deck lines 6-7), placed in card order; 14 and
 # 77 are the synthetic files.
-FILES = [(12, 0, 2899), (10, 2899, 101), (14, 3000, 5), (77, 3005, 2)]
+FILES = [(12, 0, 2899), (10, 2899, 101), (14, 3000, 5), (77, 3005, 2), (15, 3007, 1)]
 # the image: (first absolute arc, arcs held) -> slots in order
-IMAGE = [(0, 2), (2899, 2), (3000, 5), (3005, 2)]
+IMAGE = [(0, 2), (2899, 2), (3000, 5), (3005, 2), (3007, 1)]
 SYN_SIZES = [300, 300, 1000, 440, 1, 0]
 LIMIT_N = 1023
 # FINDING, pinned (MEASURED 2026-12-03): the pooled FREQUENCY cells where
@@ -389,13 +421,20 @@ def main():
     L += call('IOREW', 'U14')
     L += bread('U14', [(None, 'DST6', 301)])                    # list > record
     L += errsnap(2)
-    L += bwrite('U77', [(None, 'SRC', LIMIT_N)])                # p.26's limit
+    L += bwrite('U15', [(None, 'SRC', 2)]) + bwrite('U15', [(None, 'SRC+2.0', 2)])
+    L += call('IOREW', 'U15')
+    L += bwrite('U15', [(None, 'SRC', 2)])                      # the file ends here now
+    L += call('IOREW', 'U15')
+    L += bread('U15', [])
+    L += bread('U15', [])                                       # old record 2: past the end
     L += errsnap(3)
+    L += bwrite('U77', [(None, 'SRC', LIMIT_N)])                # p.26's limit
+    L += errsnap(4)
     L += call('IOREW', 'U77')
     L += bread('U77', [(None, 'DST7', LIMIT_N - 1)])
-    L += errsnap(4)
-    L += call('IOREW', 'U99')                                   # no disk IOD
     L += errsnap(5)
+    L += call('IOREW', 'U99')                                   # no disk IOD
+    L += errsnap(6)
     L += ['        SX, $0, XOUT'] + ['        SX, $%d, XOUT+%d.0' % (r, r) for r in range(1, 15)]
     L += ['HALT    BEW, $']
     # ---- the loading deck's hooks (SCAFFOLD) ----
@@ -479,7 +518,7 @@ def main():
            'DKRN    XW, 0, 0, 0', 'DKWN    XW, 0, 0, 0', 'DKBAD   XW, 0, 0, 0']
     Dd += words('ONE', [fword(1)])
     Dd += words('Z38', [38 << 53])
-    for u in (10, 12, 14, 77, 99):
+    for u in (10, 12, 14, 15, 77, 99):
         Dd += words('U%d' % u, [iword(u)])
     # FIOTAB: the number of files, then 8 words per disk IOD
     Dd += ['FIOTAB  XW, %d.0, 0, 0' % len(FILES)]
@@ -497,7 +536,7 @@ def main():
         Dd += ['%-7s DD(BU,64), 0' % name]
     arrays = [('FORM', 10), ('POOLID', 10), ('IT', 12), ('INTERP', 100), ('INTER0', 100),
               ('INTER1', 100), ('IDENT0', 10), ('IDENT1', 10), ('OBS0', nobs[0]),
-              ('OBS1', nobs[1]), ('LOBS0', nobs[0]), ('LOBS1', nobs[1]), ('ESNAP', 6),
+              ('OBS1', nobs[1]), ('LOBS0', nobs[0]), ('LOBS1', nobs[1]), ('ESNAP', 7),
               ('FRQ0', 41), ('FRQ1', 41)]
     for t in range(2):
         for s in range(2):
@@ -611,6 +650,7 @@ def main():
         12: [[dump[w('OBP1%d' % s) + k] for k in range(nobs[s])] for s in range(2)],
         14: [],
         77: [src[:LIMIT_N - 1]],
+        15: [src[:2]],
     }
     off = 0
     for n in SYN_SIZES:
@@ -634,10 +674,11 @@ def main():
           'crossings) read back whole')
     check(rd('DST5', 1) == src[2040:2041], 'unit 14: record 5 (1 word; its control word on '
           'an arc\'s last word) after record 4 spaced over by an empty list')
-    es = [hw(dump[w('ESNAP') + k]) for k in range(6)]
-    check(es == [0, 1, 2, 3, 3, 4], 'FLIBER counts after: the reads (0), a READ past the end '
-          '(1), a list longer than its record (2), unit 77\'s 1023rd word beyond its 2 arcs (3), '
-          'the 1022 read back (3), REWIND 99 (4): %s' % es)
+    es = [hw(dump[w('ESNAP') + k]) for k in range(7)]
+    check(es == [0, 1, 2, 3, 4, 4, 5], 'FLIBER counts after: the reads (0), a READ past the end '
+          '(1), a list longer than its record (2), unit 15 rewritten shorter and read past its new '
+          'end, onto the old record (3), unit 77\'s 1023rd word beyond its 2 arcs (4), the 1022 '
+          'read back (4), REWIND 99 (5): %s' % es)
     check(rd('DST7', LIMIT_N - 1) == src[:LIMIT_N - 1], 'unit 77: the 1022 words that fit, '
           'read back whole after the abnormal end')
     print('check_fortran_iocs_bin: %d checks failed' % len(fails))
