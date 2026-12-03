@@ -38,7 +38,7 @@ module dereference (`4c0d`-`4c34`, `0e20`-`0e36`, `4d70`-`4d7b`).
 | FORMS `put_vector_4` (none) | OURS, as put_vector_1/2 | `pv4_form_off`: STOP 1 |
 | `FRESH_CELLS`: U1's 'mrb' declared at put_list / put_vector_N, cells paired | OURS (declared) | `fresh_cells_undeclared`: FAIL 1 |
 | `declare_sized_pop`: the (10 : N) head moved to the popped record's link | OURS (declared) | `sized_pop_undeclared`: FAIL 1 |
-| `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 |
+| `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 (REMOVED in the fifteenth step: no longer reachable) |
 | `SET_ONE` (set_atom / set_integer / set_nil compared as argv) | OURS | `set_one_value_only`: FAIL 18 |
 | `CARRY_FRESH_MRB` ('mrb' carried in registers and cells, U3d's) | OURS (declared) | `carried_mrb_off`: FAIL 7 |
 | `same_carried` ('mrb' carried into set_* argv and enqueue_goal records) | OURS (declared) | `same_carried_off`: FAIL 29 |
@@ -1411,6 +1411,4 @@ Coverage 876 -> 890, in pu.py and in the Bluespec PU. Bluespec
 injections: `dpt_ir_pull_kept` is caught (ipl at 24ba, IR 400 vs 2), and
 `jmpf2_tdar4_bsv` is caught (ipl at 2401, bsv #81).
 
-PIMOS_PINS
-
-REDIFF_LINE
+**Injections re-run** (`tools/inject_rediff.sh 05516519`): 352 injections re-run vs 05516519: 0 lost, 0 superseded, 0 gained, 128 changed, 7 added, 5 removed (caught in both 328; uncaught in both 24). The 7 added are `wv_old_layout`, `wv_pair_first_off`, `frr_form_off`, `frr_f_as_y`, `otherwise_form_off`, `jmpf2_tdar4` and `dpt_ir_pull_off`. The 5 removed are the declarations this step made dead: `no_indirect_decl`, `read_indirect_carried_off`, `sp_step_indirect_off`, and `sp_set_reused_off` / `sp_set_fresh_off`. Those last two were LOST on the first rerun: with sp past each write_* cell, the new structure no longer lies at the old sp. The forced sp compare is kept, since it is stricter. The script exits 1 whenever anything is REMOVED. The 128 changed are still caught, with their message text moved (matched counts and stops).

@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 1258 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
+| [`readme/u3e.md`](readme/u3e.md) | 1414 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 
 ## Current state, per topic
 
@@ -168,3 +168,5 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - The CSP-built start: u3e takes the held console processor's ihp, stadr, bmadr (2026-12-02): [`readme/u3e.md`](readme/u3e.md)
 - U3e, thirteenth step: read_variable's refo row, and on to switch_on_constant (2026-12-02): [`readme/u3e.md`](readme/u3e.md)
 - The enqueue past 4d25: ALF 3 EM2 19 and set_slit_check, six merger probes on (2026-12-02): [`readme/u3e.md`](readme/u3e.md)
+- U3e, fourteenth step: switch_on_constant to put_constant, the merger probes past the slit arm (2026-12-03): [`readme/u3e.md`](readme/u3e.md)
+- U3e, fifteenth step: write_variable in the firmware's layout, the 23:FC float guards, on to hash (2026-12-03): [`readme/u3e.md`](readme/u3e.md)

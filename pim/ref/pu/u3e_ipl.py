@@ -423,7 +423,6 @@ INJECT = {
     # the (10 : N) pop not declared: FAIL 1 (heap a0000004)
     'sized_pop_undeclared': _set(U3, DECLARE_SIZED_POP=False),
     # put_list / put_vector_N's sp compared only when pimm.py's moved: FAIL 6
-    'sp_set_fresh_off': _set(U3, SP_SET_FRESH=False),
     # set_atom compared by the generic compare (no argv): FAIL 18
     'set_one_value_only': _set(U3, SET_ONE={'set_value': 'x'}),
     # the declared 'mrb' not carried at all (U3d's switch): FAIL 7 (write_value)

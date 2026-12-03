@@ -253,7 +253,7 @@ the observed point is the first STOP / FAIL line.
   read_indirect_carried_off REMOVED (U3e fifteenth step: nothing carried)
   fresh_mrb_undeclared      FAIL 38
   fresh_mrb_carried_off     FAIL 41 (get_bound_value's copy)
-  sp_set_reused_off  FAIL 38 (sp)
+  sp_set_reused_off  REMOVED (U3e fifteenth step: no longer reachable)
   deref_reg_marked_off  FAIL 35
   setvar_form_op     FAIL 1 (set_marked_variable's record cell)
   answer_poke        FAIL at the answer (A1 = [2])
@@ -1507,8 +1507,8 @@ def run(verbose=False, entry=None, prog=None):
         # put_reused_structure always sets sp (U3d: the new cells can lie
         # where the old sp pointed, so a compare of the values misses it)
         after['sp_moved'] = after.get('sp') != prev_after.get('sp') or \
-            (SP_SET_REUSED and cell_name(p, cellv) == 'put_reused_structure') or \
-            (SP_SET_FRESH and cell_name(p, cellv) in FRESH_CELLS)
+            cell_name(p, cellv) == 'put_reused_structure' or \
+            cell_name(p, cellv) in FRESH_CELLS
         after['r02_0'] = p.r.get(SU.R_SP)
         name = '?'
         aligned = DECLARE_MERGER_MRB and cell_name(p, cellv) == 'get_value' \
@@ -2756,7 +2756,12 @@ def declare_marked_carried(p, m, fails):
 
 DECLARE_READ_INDIRECT = True  # injection 'read_indirect_undeclared' (U3d)
 DECLARE_FRESH_MRB = True      # injection 'fresh_mrb_undeclared' (U3d)
-SP_SET_REUSED = True          # injection 'sp_set_reused_off' (U3d)
+# SP_SET_REUSED / SP_SET_FRESH (injections 'sp_set_reused_off', U3d, and
+# 'sp_set_fresh_off', U3e) were removed in the U3e fifteenth step: with
+# pimm.py's write_variable in the firmware's layout, sp moves past each
+# write_*'s cell, so the new structure's cells no longer lie where the
+# old sp pointed and neither switch was caught (inject_rediff vs
+# 05516519).  The forced sp compare stays: it is stricter, never looser.
 CARRY_FRESH_MRB = True        # injection 'fresh_mrb_carried_off' (U3d)
 # CARRY_READ_INDIRECT (injection 'read_indirect_carried_off', U3d) was
 # removed in the U3e fifteenth step: with pimm.py's write_variable in the
@@ -2841,7 +2846,7 @@ DECLARE_SIZED_POP = True      # injection 'sized_pop_undeclared' (u3e_ipl.py)
 # put_list / put_vector_N always set sp to the new structure (as
 # put_reused_structure, SP_SET_REUSED): pimm.py's sp can equal its old
 # value (the new cells at hp where the last write_* left sp); U3e
-SP_SET_FRESH = True           # injection 'sp_set_fresh_off' (u3e_ipl.py)
+# (SP_SET_FRESH removed in the U3e fifteenth step; see SP_SET_REUSED's note.)
 
 
 def declare_sized_pop(p, mem0, fails, reg='x'):
@@ -3605,7 +3610,6 @@ INJECT = {
     'wake_loop_reversed': lambda: globals().update(WAKE_LOOP_REVERSED=True),
     'read_indirect_undeclared': lambda: globals().update(DECLARE_READ_INDIRECT=False),
     'fresh_mrb_undeclared': lambda: globals().update(DECLARE_FRESH_MRB=False),
-    'sp_set_reused_off': lambda: globals().update(SP_SET_REUSED=False),
     'deref_reg_marked_off': lambda: globals().update(DEREF_REG_MARKED=False),
     'answer_poke': lambda: globals().update(ANSWER_POKE=_answer_poke),
     'wait_atom_plus1': lambda: _wait_atom_plus1(),

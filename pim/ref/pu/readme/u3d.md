@@ -146,7 +146,7 @@ these DSTF-d words.
   are paired one by one. `fresh_mrb_undeclared`: FAIL 38. It is carried
   by copies: `fresh_mrb_carried_off`: FAIL 41.
 - `put_reused_structure` always sets sp (`SP_SET_REUSED`): the new cells
-  lay where the old sp pointed. `sp_set_reused_off`: FAIL 38.
+  lay where the old sp pointed. `sp_set_reused_off`: FAIL 38 (REMOVED in the U3e fifteenth step: no longer reachable, the check kept).
 - `deref_reg` also accepts the end MRB on when the chain had an MRB on
   (`pimm.py`'s deref marks so; `3304`). `deref_reg_marked_off`: FAIL 35.
 - The answer: `answer_poke` (the car of A's list 2 after the run): FAIL
