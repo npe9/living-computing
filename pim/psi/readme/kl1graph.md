@@ -199,12 +199,14 @@ Third-party files: on disk only, never committed (the repo is public;
   each linkline has a dot at its middle (map.kl1's linkline area, the
   held drawing; the figure has none); the ellipses' outlines are dotted
   (above).
-- **Figure 7.2-1 (fig14-16) against `kl1graph_12_step_1.png`**: no
-  comparison of goals: the figure steps a, b, c, which the held executor
-  cannot reduce; ours steps demo_app. Same in kind: the queue redrawn
-  after a step, linklines between goals' arguments. Ours adds the head's
-  black square (queue.esp:183-190). fig15.ps renders as a bar only with
-  gs -dEPSCrop here.
+- **Figure 7.2-1 (fig14, fig16) against `kl1graph_12_step_1.png`**: no
+  comparison of goals: the figure steps a, b, c (fig14), then a reduced
+  to d and e (fig16), which the held executor cannot reduce; ours steps
+  demo_app to append and result. Same in kind: the queue redrawn after a
+  step, the new goals linked by their arguments. Ours adds the head's
+  black square (queue.esp:183-190) and draws the data icons the goals'
+  arguments carry. fig15.ps renders as a bar only with gs -dEPSCrop here,
+  so it is not compared.
 - **Figure 7-1 (fig12.ps)**: the same parts, a row of five buttons over
   the graphic window and two buttons at the right. Ours are solid with
   round ends where the figure has outlined boxes and trapezoids: that is
@@ -282,13 +284,16 @@ artefact +3): set_name/2 and name/2 on fep_window, pimos_physical_window
 and fep_monitor_window, set_name/2 on csp_schedule_rule_temporary_
 superior_window, gett/4 on the first three, csp_eyecon draw_graph/5.
 
-K2 (2026-12-03, `esp_census.py --write`): refused predicates over all
-rows 10,518 -> 10,471 (-47): kl1graph 62 -> 18, and the held
-`structure/1` callers elsewhere, cbcdss 393 -> 392, sme 79 -> 78, kappa2
-3,793 -> 3,792 (dulcinea's built-ins beyond MENDELS 7 -> 6); built-ins
-missing 241 -> 240 distinct (structure/1), kl1graph's SIMPOS classes
-provided 19 -> 20 (popup_standard_io_window). CSP and FEP census pins:
-P5b's CSP census
+K2 (2026-12-03, `esp_census.py --write`, columns as docs/apps_plan.md
+E5): refused over all rows 10,518 -> 10,471; SIMPOS classes provided 99
+-> 100 distinct, missing 241 -> 240 distinct (popup_standard_io_window);
+built-ins lacking 271 -> 270 distinct (structure/1). Per row: kl1graph
+refused 62 -> 18, provided 19 -> 20, missing 4 -> 3 (beyond MENDELS 4 ->
+3), built-ins 2 -> 1; cbcdss refused 393 -> 392, provided +1, missing
+and beyond -1, built-ins 8 -> 7; sme refused 79 -> 78, provided +1,
+missing and beyond -1, built-ins 5 -> 4; dulcinea provided +1, missing
+8 -> 7 (beyond 7 -> 6); kappa2 refused 3,793 -> 3,792, built-ins 52 ->
+51; cil built-ins 142 -> 141 (refused unchanged). P5b's CSP census
 (test_csp) 9,964 -> 9,966: basic_window's activate/2 (success) and
 double_click/3 (failure) inherited by
 csp_schedule_rule_temporary_superior_window; test_espc's FEP census
