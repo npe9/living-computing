@@ -75,6 +75,16 @@ interface StretchStorage;
   // instruction unit compares it with its prefetched words (program
   // store compare) and invalidates a match.
   method Maybe#(WordAddr) recentStore();
+  // >>> THE WORD A STORE-CLOSE-TO-FETCH LEVEL IS FORWARDED, 2026-12-02
+  // (fidelity_plan.md A6). <<<  The one-word core-storage store queued on
+  // the previous clock, address and data -- a plain store only: not a
+  // crossing field's tail, not a fault-injected write.  StretchLookAhead
+  // takes a forwarding level's operand from it instead of fetching it
+  // (Perf. Char. Vol. 1 printed p.3-22, PDF 40, case (3); Buchholz §15.4,
+  // printed p.240-241, PDF 265-266: "the data fetch is canceled and the
+  // operand field is forwarded from the tagged level.  This forwarding
+  // process saves memory references").  The store still goes to memory.
+  method Maybe#(Tuple2#(WordAddr, Word64)) forwardedStore();
   // Look-ahead level channels (stage 3): one outstanding operand
   // fetch per level, return tags 3-6, priority above the Y buffers
   // (Buchholz §14.3) unless `fp`: a floating-point level's fetch yields
@@ -409,6 +419,7 @@ module mkStretchStorage(StretchStorage);
   RWire#(Bit#(2))  relW  <- mkRWire;
   Reg#(Bool)       irqEn  <- mkConfigReg(False); // interrupt system: reset = disabled (ConfigReg: intDueCalc)
   Reg#(Maybe#(WordAddr)) recentStoreReg <- mkReg(tagged Invalid); // see recentStore()
+  Reg#(Maybe#(Tuple2#(WordAddr, Word64))) fwdStoreReg <- mkReg(tagged Invalid); // see forwardedStore()
   function Bool memInRange(WordAddr a) = installed(a);
   function Bool isSpecialAddr(WordAddr a) = (a < 32);
 
@@ -863,6 +874,12 @@ module mkStretchStorage(StretchStorage);
       recentStoreReg <= tagged Valid r.addr;
     end else
       recentStoreReg <= tagged Invalid;
+    // forwardedStore(): this clock's plain one-word store, nothing else.
+    Maybe#(Tuple2#(WordAddr, Word64)) fwdNext = tagged Invalid;
+    if (!isValid(storeTail) && !isValid(storeTailW.wget))
+      if (newStore matches tagged Valid .r &&& r.flip == 0 &&& storeQ.notFull)
+        fwdNext = tagged Valid tuple2(r.addr, r.data);
+    fwdStoreReg <= fwdNext;
     if (storeTailW.wget matches tagged Valid .t2) tailNext = tagged Valid t2;
     storeTail <= tailNext;
     Bool busUsed = False;
@@ -1093,6 +1110,7 @@ module mkStretchStorage(StretchStorage);
   method Maybe#(WordAddr) recentStore();
     return recentStoreReg;
   endmethod
+  method Maybe#(Tuple2#(WordAddr, Word64)) forwardedStore() = fwdStoreReg;
 
   method Bool writeReady();
     return storeQ.notFull && !isValid(storeTail);

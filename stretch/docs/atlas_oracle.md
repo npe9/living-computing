@@ -445,7 +445,13 @@ dpi), not from the text layer.
   were deleted since they are undefined for immediate addressing."
 - **PDF 115 (printed 108)**, item 5: "Actual fetch-type forwarding
   action is possible only for consecutive fetch-type VFL instructions
-  with no word boundary crossover."
+  with no word boundary crossover. 'Store-close-to-fetch' forwarding is
+  present for consecutive 'to memory' VFL instructions with no word
+  boundary crossover." Item 4: "VFL stores with word boundary crossover
+  involves a 'sequential store' situation. The second store level cannot
+  be loaded into LA until the LAAR is no longer busy processing the first
+  store level." (Both re-read in the page image 2026-12-02;
+  fidelity_plan.md A6.)
 - **PDF 165 (printed 158)**, the typed box: "The result of a decimal to
   binary CV operation is placed in the accumulator at an offset of 68.
   For subsequent execution of identical CV instructions the operand
