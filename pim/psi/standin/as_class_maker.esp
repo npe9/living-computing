@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-ins, compiled by psi/espc.py into the package `simpos`.
+% They are NOT SIMPOS.  The recreation plan's L2 (2026-12-02): the eleven
+% natures that cil's HELD COPY of the SIMPOS 6.1 Librarian names and cil
+% does not hold (cil src/ds_bep.esp:3125-3133 for library_utility,
+% :2333-2336 for librarian_read_term; docs/simpos/subsystems/librarian.md
+% §0.4, §2.3; recreation_plan.md §3.4 S2).  What each supplied is known
+% only from its name and the copy's call sites (librarian.md §2.3, all
+% INFERENCE).  This class stands in only the methods the Librarian
+% program's catalogue reaches (psi/standin/librarian.esp), each labelled;
+% the rest is still SIMPOS and refuses loud (kl0: "not in the
+% stand-in").  An empty class is a nature with nothing reached yet.  (One file per
+% class, as psi/test_espc.py reads them.)
+
+class as_class_maker has
+
+instance
+
+% :make_all_classes(UT, Ids) -- INTERPOLATED: the selector HELD COPY, cil
+% ds_bep.esp:1947 make_class_objects/2 (the catalogue's second half,
+% generate/3 :1878-1883: the templates first, then the class objects of
+% every class on the file's list) and :2669; that as_class_maker
+% supplies it is INFERENCE from the copy's flag table, bit 32 "make_class
+% ( as_class_maker )" (:3288-3303, librarian.md §2.3); body OURS: each
+% class's object made by the library's register/2 (selector HELD COPY,
+% :2127; psi/librarian_simpos.py register, the OURS hook to psi/espc.py).
+% A class whose object cannot be made fails the catalogue.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:make_all_classes(UT, Ids) :- :register(#library, Ids);
+
+end.

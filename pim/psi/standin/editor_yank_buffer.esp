@@ -1,0 +1,43 @@
+% SCAFFOLDING stand-in for SIMPOS's class `editor_yank_buffer` (Pmacs's
+% named yank buffers), compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: the class is lost (docs/simpos/subsystems/window.md
+% row `editor_yank_buffer`, pmacs.md §5).  The Librarian step (recreation
+% plan L2, 2026-12-02): MINIMAL, what the HELD COPY of the SIMPOS 6.1
+% Librarian sends when it is created (cil ds_bep.esp:3513-3516
+% assign_yank/1: `:get_named_yank(#editor_yank_buffer,Name,Yank),!` or
+% `:add_named_yank(#editor_yank_buffer,Name,Yank)`, then `:assign(Yank)`,
+% for the names class, file and package).  The yanks' contents are not
+% modelled: the copy fills them only through set_yank/3, which
+% named_yank_buffer_subsystem.esp's flag `off` skips (ds_bep.esp:2293).
+
+class editor_yank_buffer has
+
+% OURS: the named yanks made so far, [[Name, Yank], ...]
+attribute named := [];
+
+% :get_named_yank(#editor_yank_buffer, Name, ^Yank) -- INTERPOLATED
+% (selector and arguments HELD COPY, ds_bep.esp:2312, :3514; body OURS):
+% the yank of that name, failing when there is none (the copy then adds
+% one, :3515).
+:get_named_yank(Class, Name, Yank) :- named(Class!named, Name, Yank);
+
+% :add_named_yank(#editor_yank_buffer, Name, ^Yank) -- INTERPOLATED
+% (selector HELD COPY ds_bep.esp:3515; body OURS): a new yank, kept under
+% Name.
+:add_named_yank(Class, Name, Yank) :-
+        :new(Class, Yank),
+        Class!named := [[Name, Yank] | Class!named];
+
+instance
+
+% :assign(Yank) -- INTERPOLATED (selector HELD COPY ds_bep.esp:3516; body
+% OURS): nothing to bind here (the meaning of assign/1 is not known; as
+% library assign/1, kl0.py library_assign).
+:assign(Yank);
+
+local
+
+named([[N, Y] | _], Name, Y) :- N == Name, !;
+named([_ | L], Name, Y) :- named(L, Name, Y);
+
+end.

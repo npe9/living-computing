@@ -422,11 +422,137 @@ class OpReader(Reader):
         return Reader.primary(self), 0
 
 
+# The Librarian step (recreation plan L2, 2026-12-02): a class definition
+# in a source file, read as ONE term.  The HELD COPY of the SIMPOS 6.1
+# Librarian reads a source file with standard_input_file gett/2 and takes
+# a class as the two-element vector {class, {has, Name, Body}}: cil
+# ds_bep.esp:2838-2843 auto_load_macro/4 (`stack_vector(Def,2),
+# first(Def,F), F == (class), second(Def,(Name has D))`), :2693
+# analize_term(class(Def0), ...).  KNOWN from held source: cil's own back
+# end builds the same shape, ds_bep.esp:1335 ``((class Class_name has
+# Body))`, Body joined with the operators `instance` and `local`
+# (:1342-1343).  OURS: the Body here is the definition's whole TEXT, a
+# string from `class` to `end.` inclusive, not the operator term SIMPOS's
+# reader built (the expander and the template maker that read it are lost
+# and stood in by psi/librarian_simpos.py, which hands the text to espc).
+# A text with no line starting `class` reads exactly as before.
+CLASS_START = re.compile(r'(?m)^[ \t]*class[ \t\n]')
+CLASS_HEAD = re.compile(r'class\s+([a-z][A-Za-z0-9_]*)\s+has\b')
+
+
+def class_segments(text):
+    """TEXT split into [('text', s) | ('class', name, s)], in order: each
+    class definition `class NAME has ... end.` found at the start of a
+    clause, outside comments, strings and quoted atoms."""
+    out, i, start, n = [], 0, 0, len(text)
+    at_clause = True
+    while i < n:
+        c = text[i]
+        if c == '%':
+            j = text.find('\n', i)
+            i = n if j < 0 else j
+            continue
+        if c == '"' or (c == "'" and not (i and text[i - 1].isdigit())):
+            j = i + 1
+            while j < n:
+                if text[j] == c:
+                    if text[j + 1:j + 2] == c:
+                        j += 2
+                        continue
+                    break
+                j += 1
+            i, at_clause = j + 1, False
+            continue
+        if at_clause and c.isalpha():
+            mt = CLASS_HEAD.match(text, i)
+            if mt:
+                end = class_end(text, mt.end())
+                if text[start:i].strip():
+                    out.append(('text', text[start:i]))
+                out.append(('class', mt.group(1), text[i:end]))
+                i = start = end
+                continue
+        if c == '.' and (i + 1 == n or text[i + 1].isspace()):
+            at_clause = True
+        elif not c.isspace():
+            at_clause = False
+        i += 1
+    if text[start:].strip():
+        out.append(('text', text[start:]))
+    return out
+
+
+def class_end(text, i):
+    """The index after the `end.` that closes a class body started at I
+    (the word `end`, then `.` and white space or the end of the text,
+    outside comments, strings and quoted atoms)."""
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == '%':
+            j = text.find('\n', i)
+            i = n if j < 0 else j
+            continue
+        if c == '"' or (c == "'" and not (i and text[i - 1].isdigit())):
+            j = i + 1
+            while j < n and not (text[j] == c and text[j + 1:j + 2] != c):
+                j += 2 if text[j] == c else 1
+            i = j + 1
+            continue
+        if text.startswith('end', i) and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == '_')):
+            j = i + 3
+            while j < n and text[j] in ' \t\n':
+                j += 1
+            if j < n and text[j] == '.' and (j + 1 == n or text[j + 1].isspace()):
+                return j + 1
+        i += 1
+    raise ValueError('reader: class definition without its end.')
+
+
+def class_term(K, name, src):
+    """{class, {has, Name, Text}} (see CLASS_START)."""
+    body = K.Str('')
+    body.set_codes(text_codes(K, src))
+    return K.Vec([K.Atom('class'), K.Vec([K.Atom('has'), K.Atom(name), body])])
+
+
+def text_codes(K, s):
+    """The 16-bit codes of an ASCII text, newline 0x000a (as a SIMPOS text
+    file, psi/simpos_fs.py codes_of)."""
+    out = []
+    for k, ln in enumerate(s.split('\n')):
+        if k:
+            out.append(0x0a)
+        out += K.Str(ln).codes()
+    return out
+
+
 def read_terms(K, text, pool=None, upto_error=False):
     """POOL: None, or [(Op, Type, Priority), ...] (module doc).
     UPTO_ERROR (the owner's decision, 2026-12-01, kl0.py input_terms):
     -> (the terms before the first one that does not read, the error or
     None) instead of raising ValueError"""
+    if CLASS_START.search(text):
+        try:
+            segs = class_segments(text)
+        except ValueError as e:
+            if not upto_error:
+                raise
+            return [], str(e)
+        if any(sg[0] == 'class' for sg in segs):
+            out = []
+            for sg in segs:
+                if sg[0] == 'class':
+                    out.append(class_term(K, sg[1], sg[2]))
+                    continue
+                got = read_terms(K, sg[1], pool, upto_error)
+                if upto_error:
+                    out += got[0]
+                    if got[1] is not None:
+                        return out, got[1]
+                else:
+                    out += got
+            return (out, None) if upto_error else out
     try:
         ops = None if pool is None else op_table(pool)
         toks = tokens(text) if ops is None else tokens_ops(text)

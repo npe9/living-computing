@@ -1,0 +1,48 @@
+% TM-134 "ESPプログラミング" (ICOT, 1985), PDF page 62, printed folio 58:
+% class with_user_window, as printed (§6.4, the program of Example 16).
+% PRINTED.  Transcribed by eye from 300 dpi crops (2026-12-02).  Printed
+% misprints are kept as printed and noted here, not corrected (the
+% runnable copy psi/tutorial/with_user_window.esp marks its corrections):
+%   - from_keyin/3 binds `Integer=no_data` though its head names the
+%     result I;
+%   - `recerse_decode` for reverse_decode;
+%   - keyin/6's second clause passes L to both check_character/6 and the
+%     recursive keyin/6 (Ln is unbound in it), where Lo -> Ln -> L is
+%     meant;
+%   - reverse_decode/2's head holds the expression No*10+D.
+% The page's prose (TRANSLATION): "① keeps the window instance, made by
+% the slot's initialisation code, in an attribute slot, for the other
+% classes that inherit and use it.  ② backtracks until RETURN is typed,
+% the method of 6.1.3 2) above.  :write(W,Ch) is the window's method that
+% shows the character of code Ch."
+
+class with_user_window has
+instance attribute
+        (window:= W:- :create(#window,W)); ------ ①
+component   data_sign:= undefined;
+:integer_from_keyin(Obj,Integer):- W=Obj!window,
+        from_keyin(Obj,W,Integer);
+local
+from_keyin(Obj,W,I):- keyin(Obj,W,non,key#cr,[],List),
+        (Obj!data_sign==undefined,!,Integer=no_data;
+         recerse_decode(List,N), Obj!data_sign*N=I,
+          Obj!data_sign:= undefined);
+keyin(_,W,Target,Target,List,List):- !,:write(W,key#cr),  ------ ②
+        :write(W,key#lf);                       % 終了時、改行，復改
+keyin(Obj,W,_,Target,Lo,L):- :read(W,Ch),
+        check_character(Obj,W,Ch,Obj!data_sign,Lo,L),
+        keyin(Obj,W,Ch,Target,Ln,L);
+check_character(Obj,W,key#del,_,[H|T],T):- !,:write(W,key#del),
+        (T==[],!, Obj!data_sign:= undefined;true);
+check_character(Obj,W,Ch,Sign,Lo,L):- Ch=<#"9",Ch>=#"0",!,
+        (Sign==undefined,!, Obj!data_sign:= 1,Ln=[0|Lo];
+         Ln=Lo),
+        [Ch-#"0"|Ln]=L,:write(W,Ch);            % 数値をリストに追加
+check_character(Obj,W,#"-",Sign,Lo,[0|Lo]):- Sign==undefined,!,
+        Obj!data_sign:= -1,:write(W,#"-");
+check_character(Obj,W,#"+",Sign,Lo,[0|Lo]):- Sign==undefined,!,
+        Obj!data_sign:= 1,:write(W,#"+");
+check_character(_,_,_,_,L,L);           % 不要な文字は無視
+reverse_decode([],0):- !;
+reverse_decode([D|Ln],No*10+D):- reverse_decode(Ln,No);
+end.

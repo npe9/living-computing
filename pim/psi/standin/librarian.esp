@@ -1,0 +1,155 @@
+% SCAFFOLDING stand-in for SIMPOS's program `librarian`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the program
+% (its windows and command loop) is lost; what it runs for Catalogue is
+% the HELD COPY of SIMPOS 6.1's library_utility (cil src/ds_bep.esp:
+% 3123-3518, compiled into the package spec_ds by psi/librarian_simpos.py;
+% docs/simpos/subsystems/librarian.md §0.4, §5).  Recreation plan L1-L3
+% (docs/recreation_plan.md §1.3), 2026-12-02; psi/readme/
+% librarian_program.md.
+%
+% THE SOURCES:
+%   - TM-143 PDF p3 (Fig., SIMPOS 1.5x, Nov 1985): the Librarian's screen,
+%     a `Command` pane of twelve items (Check, Catalogue, Compile,
+%     Uncompile, Save, Load, Delete, Print, Info, Classes, Predicates,
+%     Execute) beside a text pane `<< Librarian Text >>` showing
+%     `File Name>escher`, `Catalogging "escher.esp"...`, `escher end.`
+%     (SCREENSHOT);
+%   - TM-134 PDF p66 (folio 62, §6.5 (4)): choose the Librarian on the
+%     system menu, then Catalogue and Compile each class, in the order
+%     trigonometric_function, with_user_window, hypocycloid_drawer (PROSE);
+%   - TM-134 PDF p71 (Fig. 6-4, SIMPOS 1.00, Jul 1985): the text pane
+%     titled `<< Librarian Text >>` with the lines `Printed.`, `Input
+%     Class Name.`, `@ hypocycloid_drawer`, then line starts `Input`,
+%     `@ hypo`, `Regist`, `Regist`, `Input`, `@ hypo`, `Compil`, `Compil`
+%     (the rest of each line hidden by a debugger window; SCREENSHOT,
+%     docs/simpos/printed/listings/tm0134_p68_p71_figs.txt).
+%
+% THE ERA (ASSUMPTION, the lead's pending the owner): the held 6.1
+% classes run, with TM-134's (1.00) words in the text pane and TM-143's
+% (1.5x) command names.
+%
+% LABELS:
+%   - the two windows and the twelve command names: RECONSTRUCTED-FROM-
+%     MANUAL (TM-143 p3); their places, sizes and the menu's look (items
+%     left-aligned, as_menu.esp's single column, where TM-143 centres
+%     them) OURS;
+%   - `Input Class Name.` and `@ ` before what is typed: PRINTED (Fig.
+%     6-4); Catalogue's second question `Input File Name.` INFERENCE (Fig.
+%     6-4 shows only `Input` and a second `@ hypo`; TM-143's `File
+%     Name>` asks for the file); the completions of `Regist` and `Compil`
+%     (`Registering <name> ...`, `Registered <name>.`, `Compiling <name>
+%     ...`, `Compiled <name>.`) INFERENCE (two lines each in Fig. 6-4);
+%   - Catalogue: the held library_utility's catalogue/2 on the file
+%     `me:<file>` (HELD COPY; its own transcript, `Catalogging "..."...`
+%     and the class names, goes to a window that is never shown, as
+%     the 1.00 text pane shows TM-134's words instead: OURS);
+%   - Compile: `:compile(#library, Name)` (psi/librarian_simpos.py, OURS:
+%     psi/espc.py compiles the catalogued text, the recreation plan's L3
+%     hook; ds_bep.esp:2735 has a commented-out library compile call);
+%   - a failed command: `Not registered.` / `Not compiled.` (OURS);
+%   - the other ten commands answer `<Command>: not stood in.` (OURS) in
+%     the text pane, so a tutorial session goes on (not a refusal); a key
+%     typed while the Command pane is selected is ignored (OURS);
+%   - the class slot `last`, the newest Librarian, is OURS (for
+%     psi/test_tutorial.py to read the panes' text).
+
+class librarian has
+
+nature as_program;
+
+attribute last := 0;
+
+instance
+
+attribute text := 0, command := 0, utility := 0, sink := 0;
+
+% :goal(L) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body RECONSTRUCTED-FROM-MANUAL / OURS, see the head): the two
+% windows of TM-143 p3, the held library_utility with its output to a
+% window never shown, then the command loop.
+:goal(L) :-
+        :load_held(#librarian),
+        #librarian!last := L,
+        :create(#librarian_command_menu, [{position, 296, 120}, {items_list, [
+                {"Check", string, check, ""},
+                {"Catalogue", string, catalogue, ""},
+                {"Compile", string, compile, ""},
+                {"Uncompile", string, uncompile, ""},
+                {"Save", string, save, ""},
+                {"Load", string, load, ""},
+                {"Delete", string, delete, ""},
+                {"Print", string, print, ""},
+                {"Info", string, info, ""},
+                {"Classes", string, classes, ""},
+                {"Predicates", string, predicates, ""},
+                {"Execute", string, execute, ""}]}], M),
+        :set_title(M, "Command"), :activate(M),
+        L!command := M,
+        :create(#debugger_window, [{size, {ch, 36}, {ch, 21}}, {position, 440, 120}], T),
+        :set_title(T, "<< Librarian Text >>"), :activate(T),
+        L!text := T,
+        :create(#standard_io_window, [{size, {ch, 36}, {ch, 4}}, {position, 440, 500}], S),
+        :create(#spec_ds##library_utility, UT),
+        :set_output(UT, S), L!sink := S,
+        L!utility := UT,
+        :select_window(#coordinator, M),
+        loop(L);
+
+local
+
+loop(L) :- :read(L!command, C), command(L, C), !, loop(L);
+loop(L) :- loop(L);
+
+command(L, catalogue) :- !,
+        T = L!text,
+        ask(T, "Input Class Name.", Name),
+        ask(T, "Input File Name.", File),
+        said(T, "Registering ", Name, " ..."),
+        catalogued(L, File, Name, T),
+        :select_window(#coordinator, L!command);
+command(L, compile) :- !,
+        T = L!text,
+        ask(T, "Input Class Name.", Name),
+        said(T, "Compiling ", Name, " ..."),
+        compiled(Name, T),
+        :select_window(#coordinator, L!command);
+command(L, C) :-
+        name_of(C, N),
+        said(L!text, N, ": not stood in.", "");
+
+ask(T, Question, Answer) :-
+        :putl(T, Question),
+        :select_window(#coordinator, T),
+        :putt(T, "@ "),
+        :getl(T, Answer);
+
+said(T, A, B, C) :-
+        :append(#string, [A, B, C], S),
+        :putl(T, S);
+
+catalogued(L, File, Name, T) :-
+        :append(#string, ["me:", File], Path),
+        :catalogue(L!utility, [Path]),
+        :enter_atom(#symbolizer, Atom, Name),
+        :catalogued(#library, Atom), !,
+        said(T, "Registered ", Name, ".");
+catalogued(_, _, _, T) :- :putl(T, "Not registered.");
+
+compiled(Name, T) :-
+        :enter_atom(#symbolizer, Atom, Name),
+        :compile(#library, Atom), !,
+        said(T, "Compiled ", Name, ".");
+compiled(_, T) :- :putl(T, "Not compiled.");
+
+name_of(check, "Check") :- !;
+name_of(uncompile, "Uncompile") :- !;
+name_of(save, "Save") :- !;
+name_of(load, "Load") :- !;
+name_of(delete, "Delete") :- !;
+name_of(print, "Print") :- !;
+name_of(info, "Info") :- !;
+name_of(classes, "Classes") :- !;
+name_of(predicates, "Predicates") :- !;
+name_of(execute, "Execute");
+
+end.

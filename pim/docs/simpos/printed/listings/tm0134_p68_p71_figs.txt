@@ -1,0 +1,79 @@
+% TM-134 "ESPプログラミング" (ICOT, 1985): the text legible in the two
+% screen hard copies of §6.5-§6.6.  SCREENSHOT (PRINTED figure).  Read by
+% eye at 400 dpi (Fig. 6-4's Librarian Text) and 110-200 dpi (the rest),
+% 2026-12-02.  `|` marks where a line is cut by a window over it; text
+% hidden behind another window is not guessed here.
+
+%% ---- Fig. 6-3 (PDF p68, folio 64) "ハイポサイクロイドの使用例" ----
+% left: two windows titled `< Hypocycloid >`
+Ratio(2,3,..<350)= 3          (the first window; radius 351)
+Ratio(2,3,..<199)= 4          (the second, moved to the centre by the manipulator; radius 200)
+% right, window `debugger_3`
+:- :new(#hypocycloid_drawer,Obje
+ct1).
+> Success !!
+
+:- :initiate(Object1,351).
+> Success !!
+
+:- :new(#hypocycloid_drawer,Obje
+ct2).
+> Success !!
+
+:- :initiate(Object2).
+> Success !!
+
+:- ▮
+% its sub-window `Variable Window`
+ Object1 = $hypocycloid_drawer,
+Object2 = $hypocycloid_drawer;
+% also visible: `..nipulator_1` with the item `abort`; the status line
+% `USER : me`, `SIMPOS Version 1.00`, `debugger_3`, `13-Jul-85 Saturday 16:20:06`
+% (half-tone, read low-confidence)
+
+%% ---- Fig. 6-4 (PDF p71, folio 67) "プロセスの起動例" ----
+% left: window `< Hypocycloid >`
+Ratio(2,3,..<299)= 6
+Any key(End=^Z)?
+▮
+% under it, Pmacs's line: `hypocycloid_drawer.esp > write end` (cut at its left)
+% centre: window `<< Librarian Text >>`, 21 lines, their right part
+% hidden by `debugger_1` from the fourth line on:
+Printed.
+Input Class Name.
+@ hypocycloid_drawer
+Input |
+@ hypo|
+Regist|
+Regist|
+Input |
+@ hypo|
+Compil|
+Compil|
+Input |
+@ hypo|
+Input |
+@ hypo|
+Regist|
+Regist|
+Input |
+@ hypo|
+Compil|
+Compil|
+% right, window `debugger_1`
+:- :create(#hypocycloid_drawer,300,
+Cyc).
+> Success !!
+
+:- :create(#process,Proc).
+> Success !!
+
+:- :activate(Proc,Cyc).
+> Success !!
+
+:-
+% its sub-window `Variable Window`
+ Cyc = $hypocycloid_drawer, Proc =
+$process;
+% also visible: `file_manipulator_1`; a menu `abort`, `parent`,
+% `refresh`, `make`; a second `debugger_1` label at the foot

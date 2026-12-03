@@ -997,6 +997,21 @@ class Machine:
                 # set_local_server_socket/2, a class method of the sender's
                 # own class, so it is the object's class (receiver last)
                 return self.proceed() if self.unify(self.x[0], ClassRef(cid)) else self.fail()
+            if (name, arity) == ('method', 3) and m is None:
+                # the Librarian step (2026-12-02): :method(Object, Name,
+                # Arity), does the object answer Name/Arity.  A method of
+                # class `class` (not held), INTERPOLATED from the HELD COPY
+                # of the SIMPOS 6.1 Librarian, cil ds_bep.esp:3205
+                # `:method(Output,flash,1)` (an output that flashes) and
+                # :2582 `:method(Tap,gett,2)` (a term source); body OURS:
+                # the object's class has a primary for it, or a model
+                n, a = deref(self.x[0]), deref(self.x[1])
+                if not isinstance(n, Atom) or not isinstance(a, int):
+                    raise Refusal('simpos', 'method/3 on %r/%r' % (n, a))
+                mm = self.lib.send(co, section, n.name, a)
+                has = (mm is not None and bool(mm.primaries)) or any(
+                    (c, section, n.name, a) in self.models for c in co.order)
+                return self.proceed() if has else self.fail()
             if (name, arity) in (('get_slot', 3), ('set_slot', 3)):
                 # kl1graph (2026-12-02): class `class`'s get_slot/3 and
                 # set_slot/3, `Obj!slot` and `Obj!slot := V` as sends
@@ -3135,6 +3150,28 @@ class Machine:
         else:
             self.fail()
 
+    def op_floating_point(self, code, off, a, b, c, v):
+        # blt 02 (the Librarian step, 2026-12-02; kl0_opcodes.tsv):
+        # floating_point(A_X) (HLCJOINHSH.ESP:329 `02 00 00 00`)
+        if b or c:
+            raise Refusal('operand', '%s @%x: blt 02 %02x %02x %02x: only zero second and third bytes '
+                          'are witnessed' % (code.id, off, a, b, c))
+        if isinstance(deref(self.x[a]), Flt):
+            self.nxt(code, off)
+        else:
+            self.fail()
+
+    def op_list(self, code, off, a, b, c, v):
+        # blt 0c (the Librarian step, 2026-12-02; kl0_opcodes.tsv):
+        # list(A_X), a list cell (KP_UPTACC.ESP:224 `0c 01 00 00`)
+        if b or c:
+            raise Refusal('operand', '%s @%x: blt 0c %02x %02x %02x: only zero second and third bytes '
+                          'are witnessed' % (code.id, off, a, b, c))
+        if isinstance(deref(self.x[a]), Cons):
+            self.nxt(code, off)
+        else:
+            self.fail()
+
     def op_heap_vector(self, code, off, a, b, c, v):
         # blt 05 (step 3i): heap_vector(V, ^N), the heap counterpart of blt
         # 06: kappa2 kernel/flm/KPEXTENT.ESP:109-112 check_last/1 @1d4
@@ -4007,6 +4044,10 @@ kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402
 simpos_files.install(SIMPOS_MODELS, sys.modules[__name__])
+# the Librarian program (recreation plan L1-L2, 2026-12-02): the library
+# methods the held SIMPOS 6.1 Librarian copy sends (psi/librarian_simpos.py)
+import librarian_simpos  # noqa: E402
+librarian_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------

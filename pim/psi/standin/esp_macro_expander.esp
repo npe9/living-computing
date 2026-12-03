@@ -1,0 +1,35 @@
+% SCAFFOLDING stand-in for SIMPOS's class `esp_macro_expander` (its
+% subclass esp_macro_expander_for_compiler is the next file), compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: ESP's macro expander is lost
+% with the compiler (docs/simpos/subsystems/librarian.md §2.5, recreation
+% plan E1).  The Librarian step (recreation plan L2, 2026-12-02): MINIMAL,
+% what the HELD COPY of the SIMPOS 6.1 Librarian sends while it
+% catalogues a source file (cil ds_bep.esp:2722-2733 catalogue_term/7:
+% `:get_class_object(Library, Macro_def, Macro_C)` with Macro_def
+% 'simpos##esp_macro_expander_for_compiler' (:3086), `:new(Macro_C,
+% Macro_obj)`, `:expand_definition(Macro_obj, Def, Package_name,
+% Class_name, Expanded)`).
+% INFERENCE (librarian.md §2.5 "Macro-bank default conflict"): the
+% for_compiler class is a subclass of esp_macro_expander.
+% OURS throughout: no macro is expanded.  The definition read by the
+% source reader (psi/esp_reader.py class_term: {class, {has, Name,
+% Text}}, Text the definition's source) is passed on unchanged as the
+% "expanded" form; the template maker (psi/librarian_simpos.py
+% make_class_template_from_internal_format/4) compiles its text with
+% psi/espc.py.
+
+class esp_macro_expander has
+
+instance
+
+% :expand_definition(Expander, Def, Package, ^Class_name, ^Expanded) --
+% INTERPOLATED: selector and arguments HELD COPY ds_bep.esp:2727 (and
+% cal-esp deb2.12/cm.esp:700, librarian.md §2.5); body OURS (see the
+% head): the class name is the definition's, the expanded form the
+% definition itself.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:expand_definition(E, Def, Package, Class_name, Def) :-
+        second(Def, Has),
+        vector_element(Has, 1, Class_name);
+
+end.

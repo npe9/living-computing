@@ -1,0 +1,48 @@
+% The file with_user_window.esp of the TM-134 tutorial (§6.5 (3)), as the
+% scripted session puts it on the disk (psi/tutorial.py).  PRINTED: TM-134
+% PDF p62 (folio 58), transcribed in
+% docs/simpos/printed/listings/tm0134_p62.esp.
+% CORRECTED (each marked `% CORRECTED` on its line, and only these):
+%   C1 the marginal marks `------ ①`, `------ ②` (printed annotations)
+%      left out;
+%   C2 from_keyin/3: `Integer=no_data` -> `I=no_data` (the head's name);
+%   C3 `recerse_decode` -> reverse_decode (the local's name);
+%   C4 keyin/6's second clause: check_character(..., Lo, Ln), keyin(...,
+%      Ln, L) where the print has L in both (Ln unbound);
+%   C5 reverse_decode/2: the head's expression No*10+D computed in the
+%      body (INFERENCE: what ESP's head arithmetic meant; espc compiles
+%      arithmetic only in the body).
+%   C6 the printed Japanese comments given in English (TRANSLATION):
+%      kl0 holds no codes for kanji text (psi/kl0.py _decode).
+% Everything else is as printed.
+
+class with_user_window has
+instance attribute
+        (window:= W:- :create(#window,W));                      % CORRECTED C1
+component   data_sign:= undefined;
+:integer_from_keyin(Obj,Integer):- W=Obj!window,
+        from_keyin(Obj,W,Integer);
+local
+from_keyin(Obj,W,I):- keyin(Obj,W,non,key#cr,[],List),
+        (Obj!data_sign==undefined,!,I=no_data;                  % CORRECTED C2
+         reverse_decode(List,N), Obj!data_sign*N=I,             % CORRECTED C3
+          Obj!data_sign:= undefined);
+keyin(_,W,Target,Target,List,List):- !,:write(W,key#cr),        % CORRECTED C1
+        :write(W,key#lf);                       % (TRANSLATION) at the end, new line, carriage return % CORRECTED C6
+keyin(Obj,W,_,Target,Lo,L):- :read(W,Ch),
+        check_character(Obj,W,Ch,Obj!data_sign,Lo,Ln),          % CORRECTED C4
+        keyin(Obj,W,Ch,Target,Ln,L);
+check_character(Obj,W,key#del,_,[H|T],T):- !,:write(W,key#del),
+        (T==[],!, Obj!data_sign:= undefined;true);
+check_character(Obj,W,Ch,Sign,Lo,L):- Ch=<#"9",Ch>=#"0",!,
+        (Sign==undefined,!, Obj!data_sign:= 1,Ln=[0|Lo];
+         Ln=Lo),
+        [Ch-#"0"|Ln]=L,:write(W,Ch);            % (TRANSLATION) the digit added to the list % CORRECTED C6
+check_character(Obj,W,#"-",Sign,Lo,[0|Lo]):- Sign==undefined,!,
+        Obj!data_sign:= -1,:write(W,#"-");
+check_character(Obj,W,#"+",Sign,Lo,[0|Lo]):- Sign==undefined,!,
+        Obj!data_sign:= 1,:write(W,#"+");
+check_character(_,_,_,_,L,L);           % (TRANSLATION) other characters ignored % CORRECTED C6
+reverse_decode([],0):- !;
+reverse_decode([D|Ln],V):- reverse_decode(Ln,No), V = No*10+D;  % CORRECTED C5
+end.

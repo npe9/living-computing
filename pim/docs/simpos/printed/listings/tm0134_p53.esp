@@ -1,0 +1,25 @@
+% TM-134 "ESPプログラミング" (ICOT, 1985), PDF page 53, printed folio 49:
+% Example 13 (例題13), the predicate exponent/2, as printed (§6.2.3, the
+% floating-point data).  PRINTED.  Transcribed by eye from 300 dpi crops
+% (2026-12-02).  Not a class: a set of clauses (the page shows no class
+% around them), so it is not one of the tutorial's files.
+% The page's prose (TRANSLATION): "Example 13: a predicate that computes
+% the exponential function (e^X) of the real X, its first argument, by
+% the series below and returns it as the second.
+%     e^X = 1 + X + X^2/2! + X^3/3! + ... + X^n/n! + ...
+% The call: ... exponent(X,Result).  The recurrence uses X^n/n! =
+% (X^(n-1)/(n-1)!)*(X/n).  Called with X=1.0, exponent's second line
+% gives Result=2.718277; X=1.3125 gives Result=3.715439 by the series."
+% NOTED, not corrected: the prose's 2.718277 against the clause's
+% 2.71828; the third clause starts the sum at 1.0 with the term T=X not
+% added (the series' X term), so the printed clauses give less than
+% 3.715439 for X=1.3125 (INFERENCE from the clauses, not run).
+% §6.2.3 (same page): a float is a sign and a 24-bit mantissa normalised
+% in base 16, 6 significant decimal digits, range 10^-78 to 10^75.
+
+exponent(0.0,1.0):- !;
+exponent(1.0,2.71828):- !;
+exponent(X,R):- exp(X,2.0,X,1.0,R);            % 初期値の設定
+exp(_,_,T,R,R):- T< 1.0^-5,!;                 % 繰返しの終了判定
+exp(X,N,T,Ro,R):- T*X/N=Tn,                    % 漸化式による近似計算
+        exp(X,N+1.0,Tn,Ro+Tn,R);               % 終端再帰呼出し

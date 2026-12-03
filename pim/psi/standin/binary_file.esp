@@ -61,4 +61,20 @@ attribute opened := 0, request := 0, pending := 0;
 % full_name/2)
 :full_pathname(File, Name) :- Name = File!full_name;
 
+% :is_fdd(File) -- the Librarian step (recreation plan L2, 2026-12-02),
+% INTERPOLATED: the selector HELD COPY, cil ds_bep.esp:2113-2115 is_fdd/2
+% (`:is_fdd(File_object),!` gives the route fdd, else disk); body OURS: no
+% floppy disk is modelled, so a file is on the disk.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:is_fdd(File) :- fail;
+
+% :open(File) -- the Librarian step (2026-12-02), INTERPOLATED: the
+% selector HELD COPY, ds_bep.esp:2565 read_term_and_catalogue/6
+% `:open(File_object)` before `:create(#standard_input_file,Itap,
+% File_object)`, as held kwic-esp src/expMan.esp:1013-1017 (ANALOGY,
+% standard_input_file.esp's head); body OURS: nothing to open, the text is
+% the file's contents (the FEP store's `opened` is not touched).
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:open(File);
+
 end.

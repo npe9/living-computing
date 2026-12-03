@@ -160,7 +160,7 @@ Two secondary scripts, for later SIMPOS versions:
 | T1 | (1) Log in: user name, password; an unregistered user logs in as `me`/`me` (62) | screen returns to blank, footer `USER : me` (via `notes/trtm_progsys.md`) | WORKS in OURS form: boot route B6 logs in as `pmpsi` (`psi/standin/user.esp:26`, `psi/readme/boot_route.md`) | `me`/`me` and the footer: XS |
 | T2 | (2) Two right clicks open the system menu; pick debugger, editor or librarian (62) | TM-143 p3, TM-181 p3 and TM-229 p5 menu screenshots | WORKS (window M6; `psi/live_sessions/system_menu.script`); items come from the held `login.com` | none |
 | T3 | (3) Choose the editor, sweep a window with the mouse (left click, move, left click), type the three classes, save to a disk file (62) | the saved text equals TM-134's printed source; the save message `<file> > write end` (TM-229 p6, via notes) | PARTIAL. Pmacs editing works (find file, insert, kill and yank, write file, two views: `psi/live_sessions/pmacs_edit.script`), but only through a held program's editor: every Pmacs session (`pmacs_edit`, `pmacs_editor`, `editor_menu`, `tour_pmacs`) starts the held `disc/exshow.esp` with the harness's `start exshow` (OURS). The menu item `pmacs` → `simpos##pmacs` has **no class** (not in `psi/standin/`, checked by grep) | **S3 Pmacs program**; the window sweep exists for `create` (coordinator.esp:71-99) |
-| T4 | (4) Choose the Librarian, then Catalogue and Compile in the order `trigonometric_function`, `with_user_window`, `hypocycloid_drawer` (62) | Fig. 6-4's Librarian Text (`Printed.`, `Input Class Name.`, `@ name`, `Regist...`, `Compil...`); TM-143 p3's `Cataloguing "escher.esp"...`, `<class>`, `<class> end.` (via notes) | **MISSING.** No `simpos##librarian` class. Compiling is host-side only (`psi/espc.py` → `psi/librarian.py`, both OURS). The in-system library is a kl0 model (assign/check_info/get_class_object) plus a minimal `library_utility.esp` written for MENDELS | **S1 Librarian** (L1-L4 below) |
+| T4 | (4) Choose the Librarian, then Catalogue and Compile in the order `trigonometric_function`, `with_user_window`, `hypocycloid_drawer` (62) | Fig. 6-4's Librarian Text (`Printed.`, `Input Class Name.`, `@ name`, `Regist...`, `Compil...`); TM-143 p3's `Cataloguing "escher.esp"...`, `<class>`, `<class> end.` (via notes) | **WORKS (2026-12-02, L1-L3)**: `psi/standin/librarian.esp` from the system menu, a Command pane (TM-143's twelve items) and `<< Librarian Text >>`; Catalogue runs the HELD COPY 6.1 `library_utility` catalogue (`Catalogging "..."...`, the class name), Compile reaches `psi/espc.py` through `:compile(#library, Name)` (OURS hook); scripted from login by `psi/tutorial.py`, pinned by `psi/test_tutorial.py`, screens `docs/simpos/screens/tutorial_*.png`; `psi/readme/librarian_program.md`. The files are placed on disk (T3 not made); the 1.00 words after `Regist`/`Compil` and the second question are INFERENCE | Print and the other nine commands; L4 |
 | T5 | (5) Choose the debugger; `:- :new(#hypocycloid_drawer,Obj).`, then `:- :initiate(Obj).` or `:initiate(Obj,Radius).`; the object's window takes the keyboard (63) | Fig. 6-3; `> Success !!`; the Variable Window lines | PARTIAL. The debugger as listener works with TM-134's own dialogue shape (`psi/test_boot_route.py` step 3o), but on a stand-in program (`pimfep##pimos_login_requester`), because the tutorial program was taken to be printed only in part | **A1** transcribe the program (§4 W4); float multiply and add in kl0 (`kl0_opcodes.tsv` blt 42 refuses a float operand); 1985 graphics selectors mapped to `as_graphics.esp` (draw_circle exists; `set_point_value`, the polyline and the title forms to check) |
 | T6 | (6) Kill from the system menu; `shut down` removes every window (63) | prose | kill WORKS (coordinator.esp:98, window M6); **shut down: no stand-in** (grep) | XS |
 | T7 | §6.6 the process form: `:create(#hypocycloid_drawer,300,Cyc)`, `:create(#process,Proc)`, `:activate(Proc,Cyc)`; ^Z kills it (65-67) | Fig. 6-4 | WORKS with the stand-in program (`test_step3o_dialogue`) | A1 (the as_program variant, folio 66) |
@@ -231,6 +231,22 @@ Each milestone is one brief, and is committed with its test.
    - Oracles: `Regist...` and `Compil...` on screen, and the compiled
      class answering T5.
    - Size L.
+   - **Status 2026-12-02: TA, L1, L2 and L3 done** (`psi/readme/
+     librarian_program.md`). TA: `docs/simpos/printed/listings/
+     tm0134_p53.esp` (Example 13, exponent/2, folio 49), `_p54.esp`,
+     `_p62.esp`, `_p64-65.esp`, `_p70.esp` and the two figures' text
+     `tm0134_p68_p71_figs.txt` (PRINTED, misprints kept); runnable copies
+     of the three tutorial classes, with marked corrections, in
+     `psi/tutorial/` (Example 13 is clauses, not a class: not run). L2 runs the held 6.1 classes unedited (0
+     refusals in ds_bep.esp:1776-3518) with stand-ins for the missing
+     natures and library methods; the class object is made by espc, not
+     by the held `librarian_class_generator` (L3's second half, left
+     open). Compiled `trigonometric_function` answers sin(0.785398) =
+     0.7071066 (TM-134: 0.707105). `with_user_window` and
+     `hypocycloid_drawer` compile with refused predicates (an arithmetic
+     immediate over 255, `set_substring/4`), so T5 does not run yet.
+     ERA (ASSUMPTION, the lead's recommendation pending the owner): the
+     held 6.1 classes with TM-134's words and TM-143's command names.
 5. **P1: the Pmacs program.**
    - Class `simpos##pmacs`, for the `login.com` item, wrapping the
      existing editor stand-ins.

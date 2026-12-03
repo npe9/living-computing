@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""The Librarian program's kl0 side (recreation plan L1-L2, 2026-12-02).
+
+SIMPOS's Librarian is lost, except cil's copy of three of its SIMPOS 6.1
+classes (HELD COPY, cil src/ds_bep.esp:1777-3518: librarian_class_generator,
+librarian_read_term, library_utility; docs/simpos/subsystems/librarian.md
+§0.4).  This module:
+
+  - compiles that copy, unedited, with psi/espc.py into the package
+    `spec_ds`, the package cil catalogued it into (`#spec_ds##library_utility`,
+    ds_bep.esp:68): held_templates();
+  - adds the kl0 models (OURS, each labelled at its function) for the
+    library methods the copy sends that no held or printed body gives:
+    install(), imported at the end of psi/kl0.py as the other model
+    modules are.
+
+The program itself is psi/standin/librarian.esp (RECONSTRUCTED-FROM-MANUAL,
+TM-134 PDF p66, p71); the eleven natures the copy names and cil does not
+hold are psi/standin/<nature>.esp, one file each (librarian_catalogue.esp,
+as_class_maker.esp, ...).
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+# the held copy's three classes: ds_bep.esp lines 1777-3518 (1-based,
+# the GEN.esp stamp line 1776 and before left out: lines 1-1775 are cil's
+# own back end)
+FIRST, LAST = 1776, 3518
+PACKAGE = 'spec_ds'
+# the user's default package (process.esp's default, INFERENCE there)
+USER_PACKAGE = 'user'
+HELD_CLASSES = ('spec_ds##librarian_class_generator', 'spec_ds##librarian_read_term',
+                'spec_ds##library_utility')
+
+_TEMPLATES = None
+
+
+def held_text():
+    """The copy's text, lines FIRST..LAST of cil src/ds_bep.esp, read in
+    memory from the ICOT IFS archive (psi/held.py MEMBERS['cil_ds_bep'])."""
+    import held
+    lines = held.member_text('cil_ds_bep').split('\n')
+    return '\n'.join(lines[FIRST - 1:LAST])
+
+
+def held_templates():
+    """The three held classes compiled by espc into `spec_ds`, unedited.
+    Refused or dropped predicates fail loud (the copy compiles whole since
+    blt 0c list/1 and area_top_pointer/3 joined espc, 2026-12-02)."""
+    global _TEMPLATES
+    if _TEMPLATES is None:
+        import espc
+        defs, nerr = espc.parse_text(held_text(), 'cil/src/ds_bep.esp')
+        dropped = espc.source_refusals(defs, 'cil/src/ds_bep.esp')
+        if nerr or dropped:
+            raise espc.CompileRefusal('librarian', 'ds_bep.esp: %d not parsed, dropped %r' % (nerr, dropped))
+        ts, failed = espc.compile_classes(defs, PACKAGE)
+        if failed:
+            raise espc.CompileRefusal('librarian', 'ds_bep.esp: %r' % (failed,))
+        bad = [(t.id, k, why) for t in ts for k, why, _d in t.refusals]
+        if bad:
+            raise espc.CompileRefusal('librarian', 'ds_bep.esp refuses %r' % (bad,))
+        _TEMPLATES = ts
+    return _TEMPLATES
+
+
+def install(models, K):
+    """Add the Librarian's models to kl0's SIMPOS_MODELS."""
+
+    def load_held(m):
+        """:load_held(#librarian) -- OURS: the held copy's classes put in
+        the machine's library the first time the Librarian starts (SIMPOS
+        had them in its system image; this repository loads them on
+        demand so no other session changes)."""
+        for t in held_templates():
+            if t.id not in m.lib.templates:
+                m.lib.add(t)
+        return m.proceed()
+
+    models[('simpos##librarian', 'class', 'load_held', 1)] = load_held
+
+    def atom_arg(m, i, what):
+        a = K.deref(m.x[i])
+        if not isinstance(a, K.Atom):
+            raise K.Refusal('unbound argument' if isinstance(a, K.Var) else 'simpos',
+                            'library %s on %r' % (what, a))
+        return a.name
+
+    def packages(m):
+        """The packages the library knows: the loaded ones and USER_PACKAGE
+        (OURS: the user's default package exists from the start)."""
+        return set(m.lib.packages) | {USER_PACKAGE}
+
+    def check_package2(m):
+        """:check_package(#library, Package) -- INTERPOLATED (selector HELD
+        COPY ds_bep.esp:3151 create/2, which falls back to `simpos` when it
+        fails; body OURS): the package is known."""
+        return m.proceed() if atom_arg(m, 0, 'check_package/2') in packages(m) else m.fail()
+
+    def check_package3(m):
+        """:check_package(#library, Package, ^Checked) -- INTERPOLATED
+        (selector HELD COPY ds_bep.esp:3072 set_package_and_macro_info/2,
+        :2808 use_package, :3109 make_class_id/3; body OURS): a known
+        package is its own checked name (the 4.0 package resolution,
+        librarian.md §0.5, is not modelled); an unknown one fails."""
+        p = atom_arg(m, 0, 'check_package/3')
+        if p not in packages(m):
+            return m.fail()
+        return m.proceed() if m.unify(m.x[1], K.Atom(p)) else m.fail()
+
+    L = 'simpos##library'
+    models[(L, 'class', 'check_package', 2)] = check_package2
+    models[(L, 'class', 'check_package', 3)] = check_package3
+
+    # -- the catalogue: the library's side of a source file catalogued ----
+    #
+    # OURS throughout (the library, SIMPOS's class pool, is lost): the
+    # machine keeps m.catalogue, {class id: entry}, an entry a dict with
+    # `text` (the definition's source, the template here), `file`,
+    # `version` (a date_time) and `object` (True once a class object was
+    # made from it by register/2 below).
+
+    def state(m):
+        if not hasattr(m, 'catalogue'):
+            m.catalogue = {}
+        return m.catalogue
+
+    def class_id(m, i, what):
+        """A class id argument: 'pkg##name' as an atom, or the term
+        '##'(Pkg, Name) the copy builds (ds_bep.esp:2732, :3104-3112)."""
+        t = K.deref(m.x[i])
+        if isinstance(t, K.Atom):
+            return t.name
+        if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom('##'):
+            p, n = K.deref(t.args[1]), K.deref(t.args[2])
+            if isinstance(p, K.Atom) and isinstance(n, K.Atom):
+                return '%s##%s' % (p.name, n.name)
+        raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                        'library %s on %r' % (what, t))
+
+    def get_class_id_in_package(m):
+        """:get_class_id_in_package(#library, Name, Package, _, ^Id, _) --
+        INTERPOLATED (selector and the argument places HELD COPY
+        ds_bep.esp:2731, `( :get_class_id_in_package(Library,Class_name,
+        Package_name,_,ID,_),! ; ... :catalogue_class(...) )`: it fails
+        for a class not yet catalogued); body OURS: the id 'Package##Name'
+        when that class is catalogued or loaded; the other two places are
+        left unbound (their meaning is not known)."""
+        name = atom_arg(m, 0, 'get_class_id_in_package/6')
+        pkg = atom_arg(m, 1, 'get_class_id_in_package/6')
+        cid = '%s##%s' % (pkg, name)
+        if cid not in state(m) and cid not in m.lib.templates:
+            return m.fail()
+        return m.proceed() if m.unify(m.x[3], K.Atom(cid)) else m.fail()
+
+    def catalogue_class(m):
+        """:catalogue_class(#library, Id) -- INTERPOLATED (selector HELD
+        COPY ds_bep.esp:2734, `:catalogue_class(Library,'##'(Package_name,
+        Class_name))`); body OURS: an empty entry for the class."""
+        cid = class_id(m, 0, 'catalogue_class/2')
+        state(m).setdefault(cid, dict(text=None, file=None, version=None, object=False))
+        return m.proceed()
+
+    def entry_named(m, name):
+        """The catalogue entry a class name (bare or 'pkg##name') names: a
+        bare name is the user package's class of that name, else the one
+        class of that name (OURS, as kl0 lib_class_named)."""
+        cat = state(m)
+        if '##' in name:
+            return name if name in cat else None
+        hits = [c for c in cat if c.split('##', 1)[1] == name]
+        if len(hits) > 1:
+            own = [c for c in hits if c.startswith(USER_PACKAGE + '##')]
+            if len(own) == 1:
+                return own[0]
+            raise K.Refusal('simpos', 'library: %s names %s' % (name, ' '.join(hits)))
+        return hits[0] if hits else None
+
+    def make_class_template_from_internal_format(m):
+        """:make_class_template_from_internal_format(#library, Name,
+        Expanded, Version) -- INTERPOLATED (selector and arguments HELD
+        COPY ds_bep.esp:2879, librarian.md §5.4 step 4.5); body OURS: the
+        template is the definition's source text (Expanded is the reader's
+        {class, {has, Name, Text}}, passed on unchanged by the expander
+        stand-in, standin/esp_macro_expander.esp), checked to parse with
+        psi/espc.py (a text that does not parse fails, as a template that
+        cannot be made); SIMPOS's internal format and interpretive code
+        are not modelled.  The class object is made by register/2."""
+        import espc
+        name = atom_arg(m, 0, 'make_class_template_from_internal_format/4')
+        cid = entry_named(m, name)
+        if cid is None:
+            raise K.Refusal('simpos', 'make_class_template_from_internal_format/4: %s not catalogued' % name)
+        d = K.deref(m.x[1])
+        text = None
+        if isinstance(d, K.Vec) and len(d.args) == 2:
+            has = K.deref(d.args[1])
+            if isinstance(has, K.Vec) and len(has.args) == 3:
+                text = K.deref(has.args[2])
+        if not isinstance(text, K.Str):
+            raise K.Refusal('simpos', 'make_class_template_from_internal_format/4 on %r' % (d,))
+        src = simpos_text(text)
+        defs, nerr = espc.parse_text(src, cid)
+        if nerr or len(defs) != 1:
+            return m.fail()
+        e = state(m)[cid]
+        e['text'], e['version'] = src, K.deref(m.x[2])
+        return m.proceed()
+
+    def abolish_class_object(m):
+        """:abolish_class_object(#library, Name) -- INTERPOLATED (selector
+        HELD COPY ds_bep.esp:2741, sent when check_info/3 says the class has
+        an object); body OURS: the entry's object is gone (the loaded class
+        stays in the machine until register/2 replaces it)."""
+        cid = entry_named(m, atom_arg(m, 0, 'abolish_class_object/2'))
+        if cid is not None:
+            state(m)[cid]['object'] = False
+        return m.proceed()
+
+    def update_class_source_file(m):
+        """:update_class_source_file(#library, Name, File, Version) --
+        INTERPOLATED (selector HELD COPY ds_bep.esp:3005); body OURS: the
+        file is noted in the entry."""
+        cid = entry_named(m, atom_arg(m, 0, 'update_class_source_file/4'))
+        if cid is None:
+            return m.fail()
+        f = K.deref(m.x[1])
+        state(m)[cid]['file'] = simpos_text(f) if isinstance(f, K.Str) else str(f)
+        return m.proceed()
+
+    def register(m):
+        """:register(#library, [Id]) -- INTERPOLATED (selector HELD COPY
+        ds_bep.esp:2127 register_class/2, `:register(#library,[Id]),!`,
+        then `   <Id> end.`; else `   <Id> fail.`); body OURS, the
+        recreation plan's L3 hook: the catalogued template (its source
+        text) is compiled by psi/espc.py into the class's package and the
+        class object made from it (kl0's library, psi/librarian.py), in
+        place of an older one.  A class espc cannot compile at all fails;
+        a predicate espc refuses is left out of the object and listed in
+        the entry's `refused` (as standins() does; a send to it refuses
+        loud at run time): TM-134's with_user_window and
+        hypocycloid_drawer have such predicates (an arithmetic immediate
+        over 255, set_substring/4; psi/readme/librarian_program.md)."""
+        lst = K.deref(m.x[0])
+        ids = []
+        while isinstance(lst, K.Cons):
+            t = K.deref(lst.args[0])
+            if not isinstance(t, K.Atom):
+                raise K.Refusal('simpos', 'library register/2 on %r' % (t,))
+            ids.append(t.name)
+            lst = K.deref(lst.args[1])
+        for name in ids:
+            cid = entry_named(m, name)
+            if cid is None or state(m)[cid]['text'] is None:
+                return m.fail()
+            if not made(m, cid):
+                return m.fail()
+        return m.proceed()
+
+    def catalogued(m):
+        """:catalogued(#library, Name) -- OURS (selector and body; the
+        Librarian program's check after Catalogue, standin/librarian.esp):
+        succeeds when the class Name (bare or 'pkg##name') is catalogued
+        and its class object made."""
+        cid = entry_named(m, atom_arg(m, 0, 'catalogued/2'))
+        if cid is None or not state(m)[cid]['object']:
+            return m.fail()
+        return m.proceed()
+
+    def compile_(m):
+        """:compile(#library, Name) -- INTERPOLATED (a library compile is
+        sent in ds_bep.esp:2735, commented out there; cil's own
+        library_utility compile/2, :3469, is an empty stub); body OURS,
+        the recreation plan's L3 hook: the catalogued class compiled again
+        by psi/espc.py and its object replaced (register/2's work), and
+        the entry marked `compiled`.  SIMPOS compiled a catalogued
+        (interpreted) class into native KL0 code; here Catalogue already
+        made the object with espc, so Compile is the same compile done
+        again.  A class not catalogued fails."""
+        cid = entry_named(m, atom_arg(m, 0, 'compile/2'))
+        if cid is None or state(m)[cid]['text'] is None:
+            return m.fail()
+        if not made(m, cid):
+            return m.fail()
+        state(m)[cid]['compiled'] = True
+        return m.proceed()
+
+    def made(m, cid):
+        """The class object of cid made from its catalogued text by
+        psi/espc.py (OURS; see register/2): False when espc cannot compile
+        the class at all."""
+        import espc
+        e = state(m)[cid]
+        ts, failed = espc.compile_text(e['text'], cid.split('##', 1)[0], path=e['file'] or cid)
+        e['refused'] = [(t.id, k, why) for t in ts for k, why, _d in t.refusals]
+        e['failed'] = failed
+        if failed or [t.id for t in ts] != [cid]:
+            return False
+        replace(m, ts[0])
+        e['object'] = True
+        return True
+
+    def replace(m, t):
+        """T put in the machine's library, an older template of its id
+        taken out first (OURS)."""
+        lib = m.lib
+        if t.id in lib.templates:
+            del lib.templates[t.id]
+            info = lib.packages.get(t.package)
+            if info and t.id in info['classes']:
+                info['classes'].remove(t.id)
+            if hasattr(m, 'codes'):
+                m.codes.pop(t.id, None)
+        lib.add(t)
+
+    models[(L, 'class', 'get_class_id_in_package', 6)] = get_class_id_in_package
+    models[(L, 'class', 'catalogue_class', 2)] = catalogue_class
+    models[(L, 'class', 'make_class_template_from_internal_format', 4)] = \
+        make_class_template_from_internal_format
+    models[(L, 'class', 'abolish_class_object', 2)] = abolish_class_object
+    models[(L, 'class', 'update_class_source_file', 4)] = update_class_source_file
+    models[(L, 'class', 'register', 2)] = register
+    models[(L, 'class', 'catalogued', 2)] = catalogued
+    models[(L, 'class', 'compile', 2)] = compile_
+
+
+def simpos_text(s):
+    """The ASCII text of a kl0 string of SIMPOS text codes (newline 0x000a)."""
+    import simpos_fs
+    return simpos_fs.text_of(s.codes())

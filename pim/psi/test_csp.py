@@ -109,9 +109,15 @@ class Census(unittest.TestCase):
         # csp_schedule_rule_temporary_superior_window, gett/4 on the first
         # three (pmacs_window.esp), csp_eyecon draw_graph/5 (as_graphics)
         out = collections.Counter(r[3] for r in self.rows)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9934, 277))
         # kl1graph K1: +4 success (set_name/2), +4 failure (name/2, draw_graph/5), +3 refused (gett/4)
-        self.assertEqual(dict(out), {'success': 3164, 'failure': 1156, 'refused': 5588, 'step limit': 26})
+        # The Librarian step (2026-12-02, row by row against 0d6cbe9f): 21
+        # new inherited rows, no row changes outcome: expand_definition/5 of
+        # the 16 pimmcsp *_macro classes (nature esp_macro_expander, now a
+        # stand-in), refused; pseudo_pe_process's 5 new process methods,
+        # get_package/2 and set_library_environment/3 success,
+        # get_/check_library_environment/3 failure, throwing_hook/7 refused
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9955, 277))
+        self.assertEqual(dict(out), {'success': 3166, 'failure': 1158, 'refused': 5605, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -127,7 +133,8 @@ class Census(unittest.TestCase):
         # artefact
         # kl1graph K1: its 11 rows, run +8 (set_name/2, name/2,
         # draw_graph/5), artefact +3 (gett/4)
-        self.assertEqual(dict(cats), {'run': 4320, 'artefact': 5218, 'standin': 194, 'machine': 23,
+        # the Librarian step: its 21 rows, 17 artefacts and 4 run
+        self.assertEqual(dict(cats), {'run': 4324, 'artefact': 5235, 'standin': 194, 'machine': 23,
                                       'simpos': 33, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -1,0 +1,59 @@
+% The file hypocycloid_drawer.esp of the TM-134 tutorial (§6.5 (3)), the
+% subroutine form run in §6.5 (5), as the scripted session puts it on the
+% disk (psi/tutorial.py).  PRINTED: TM-134 PDF pp64-65 (folios 60-61),
+% transcribed in docs/simpos/printed/listings/tm0134_p64-65.esp.
+% CORRECTED (each marked `% CORRECTED` on its line, and only these):
+%   C1 the marginal marks `-- ②` ... `⑩` and the bracket of ⑨ left out;
+%   C2 `Size_x,Size_y` (capitalised: variables) -> size_x,size_y, the
+%      slots the methods use;
+%   C3 `W-Obj!window` -> W=Obj!window (a faint `=`, as the reading notes);
+%   C4 `:coc(` -> :cos( (twice);
+%   C5 `cycloid(Obj,W<R1,` -> cycloid(Obj,W,R1,;
+%   C6 the first cycloid/6 clause's `!,;` -> `!;` (no empty goal).
+%   C7 the printed Japanese comments given in English (TRANSLATION):
+%      kl0 holds no codes for kanji text (psi/kl0.py _decode).
+% Everything else is as printed.
+
+class hypocycloid_drawer has
+nature with_user_window;
+instance component
+        prompt:= "Ratio(2,3,..<   )= ",radius:=200,
+        size_x,size_y,center_x,center_y;                        % CORRECTED C2
+:initiate(Obj,Radius):- integer(Radius),Radius>100,
+        Radius=<360,Obj!radius:= Radius,:initiate(Obj);
+:initiate(Obj):- Obj!size_x:= 2*(Obj!radius+20),   % (TRANSLATION) the window's size % CORRECTED C7
+        Obj!size_y:= Obj!size_x+54,                % (TRANSLATION) and the centre's % CORRECTED C7
+        Obj!center_x:= Obj!radius+14,              % (TRANSLATION) coordinates set % CORRECTED C7
+        Obj!center_y:= Obj!radius+24,
+        :get_number_string(#symbolizer,Obj!radius-1,String),    % CORRECTED C1
+        set_substring(Obj!prompt,13,3,String),                  % CORRECTED C1
+        W=Obj!window, :set_size(W, Obj!size_x,Obj!size_y),      % CORRECTED C1, C3
+        :set_title(W,"   < Hypocycloid >"),:activate(W),        % CORRECTED C1
+        get_ratio(Obj,W,Ratio),
+        hypocycloid(Obj,W,Obj!radius,Ratio);
+local
+get_ratio(Obj,W,Ratio):- :clear(W),
+        :draw_circle(W, Obj!center_x,Obj!center_y,              % CORRECTED C1
+        Obj!radius ,0,0,1,0,or),
+        :write_lines(W,Obj!prompt),                             % CORRECTED C1
+        :integer_from_keyin(Obj,Ratio),                         % CORRECTED C1
+        Ratio>=2,Ratio<Obj!radius,!,Obj!radius/Ratio=R2,
+        :draw_circle(W, Obj!center_x,Obj!center_y+Obj!radius-R2,
+        R2,0,0,1,0,or);
+get_ratio(Obj,W,Ratio):- get_ratio(Obj,W,Ratio);
+hypocycloid(Obj,W,Radius,Ratio):-
+        integer_to_floating_point(Radius, Real_radius),         % CORRECTED C1
+        integer_to_floating_point(Ratio,Real_ratio),            % CORRECTED C1
+        cycloid(Obj,W,Real_radius, Real_ratio,
+        1.0/Real_radius,0.0);
+cycloid(Obj,W,R1,Rt,Inc,Radian):- Radian>= 6.283185,!;          % CORRECTED C6
+cycloid(Obj,W,R1,Rt,Inc,Ang1):- R1/Rt=R2,Ang1*(Rt-1.0)=Ang2,
+        :sin(#trigonometric_function,Ang1,V1),
+        :sin(#trigonometric_function,Ang2,V2),
+        floating_point_to_integer((R1-R2)*V1-R2*V2,X),          % CORRECTED C1
+        :cos(#trigonometric_function,Ang1,V3),                  % CORRECTED C4
+        :cos(#trigonometric_function,Ang2,V4),                  % CORRECTED C4
+        floating_point_to_integer((R1-R2)*V3+R2*V4,Y),          % CORRECTED C1
+        :set_point_value(W,X+Obj!center_x,Y+Obj!center_y,1),    % CORRECTED C1
+        cycloid(Obj,W,R1,Rt,Inc,Ang1+Inc);                      % CORRECTED C5
+end.

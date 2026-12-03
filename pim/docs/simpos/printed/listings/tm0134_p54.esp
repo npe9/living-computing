@@ -1,0 +1,39 @@
+% TM-134 "ESPプログラミング" (ICOT, 1985), PDF page 54, printed folio 50:
+% Example 14 (例題14), class trigonometric_function, as printed.  PRINTED.
+% Transcribed by eye from 400 dpi crops (2026-12-02).  The print on this
+% page is faint; characters not certain are marked «?» after them.
+% Printed misprints are kept as printed (the runnable copy,
+% psi/tutorial/trigonometric_function.esp, marks its corrections).
+% The page's prose (TRANSLATION): "Each class method checks its parameter:
+% (a) floating_point(R) is a KL0 built-in that succeeds if R is a floating
+% point number and fails otherwise; (b) it fails if R is negative.  If the
+% result X is given (an integer etc.), ① makes it fail.  R beyond 2π
+% (360°) is reduced by the predicate module, so the value is still right.
+% With R=0.785398 (45°), :sin(R,X) gives X=0.707105 (≒1/√2)."
+% The call form printed above the class: `...:sin(#trigonometric_function,
+% Radian,Result)`, and the series sin(X) = X - X^3/3! + X^5/5! - X^7/7! +
+% X^9/9! - ...
+% Folio 49 (PDF p53), §6.2.3: a float is sign + a 24-bit mantissa in
+% 16-base, 6 significant decimal digits, range 10^-78 to 10^75.
+
+class trigonometric_function has
+:sin(Class,R,X):- floating_point(R),R>=0.0,sin(R,X);
+:cos(Class,R,X):- floating_point(R),R>=0.0,cos(R,X);
+:tan(Class,R,Y/Z):- floating_point(R),R>=0.0,sin(R,Y),cos(R,Z);
+local
+sin(R,X):- R<1.570796«?»,!,sin(R,1.0,R,-1.0,R,X);
+sin(R,X):- R=<«?»3.141592,!,3.141592-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+sin(R,-X):- R<4.712392,!,R-3.141592=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+sin(R,-X):- R<6.283185,!,6.283185-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+sin(R,X):-module(R,Rn),sin(Rn,X);
+cos(R,X):- R<1.570796,!,1.570796-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,-X) :- R=<3.141592,!,R-1.570796=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,-X) :- R=<4.712392,!,4.712392-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,X):- R<6.283185,!,R-4.712392=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,X):-module(R,Rn),cos(Rn,X);
+sin(R,N,T«?»,_,Xo,X):- T«?»<1.0^-5,!,X=Xo; ------------ ①
+sin(R,N,T,Sign,Xo,X):- T*R*R/((N+«?»1.0)*(N+«?»2.0))=Tn,
+        sin(R,N+«?»2.0,Tn,-Sign,Xo+«?»Sign*Tn,X);
+module(R,R):- R<6.283185,!;
+module(R,Rn):- module(R-6.283185,Rn);
+end.

@@ -1,0 +1,13 @@
+% SCAFFOLDING stand-in for SIMPOS's class `esp_macro_expander_for_compiler`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS
+% (see esp_macro_expander.esp's head).  The Librarian step (2026-12-02):
+% the class the HELD COPY of the SIMPOS 6.1 Librarian asks for
+% (cil ds_bep.esp:3086, 'simpos##esp_macro_expander_for_compiler').
+% INFERENCE (librarian.md §2.5 "Macro-bank default conflict"): a subclass
+% of esp_macro_expander, with no method of its own.
+
+class esp_macro_expander_for_compiler has
+
+nature esp_macro_expander;
+
+end.
