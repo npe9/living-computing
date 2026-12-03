@@ -117,6 +117,14 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),)
 MENDELS_NEXT = [
+    ('execute([example1])', 'execute (manual.j:279-285 §4 (5), plan E1 done, tape-only): from COMPILE_STOP,'
+     ' example1 expanded again (file), Top Menu execute, Yes (test_mendels_drive EXECUTE, 25 actions, OURS);'
+     ' messages 2/3/9/7, TEMP>interface.kl1 and TEMP>fmnet.dat written, the ESP device answers'
+     ' execute([example1]).  E2 live (mendels_tapes/execute.json, 235 exchanges): interface.kl1 compiled,'
+     ' "Relink Succeeded", then execute.kl1 go/2 reduction failure on relink:do\'s normal([...]) (V3.0'
+     ' manual: atom normal), no "Shell for fgcs92"; MENDELS stops at phase(execute_exit(_,normal([...])))'
+     ' (mendels_execute_relink.png).  Next: the owner\'s decision, KL1 shim / PIMOS change / stop;'
+     ' psi/readme/mendels_execute_plan.md "E0", "E1", "E2"'),
     ('graph data not exist', 'next: the owner\'s decision at manual.j:265 [6]: no menu appears.  After [5]'
      ' doit and `ok.` typed at reduce.esp\'s `ok?` (OURS, the owner\'s decision 2026-12-02), main_reduce'
      ' writes TEMP>tab_to_main.std with no edge (the tableau\'s four edges are all invisible methods, m(..),'
