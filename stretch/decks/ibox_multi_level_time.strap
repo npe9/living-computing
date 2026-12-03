@@ -26,7 +26,8 @@
 ! it), SIC BD, RNX, T / SWAP, EXIC (fidelity_plan.md A9 step 5).
 !
 ! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin:
-! 570 with StretchCore `iboxMultiLevels` off, 597 on (+27: NOP 3, B 3,
+! 597 with StretchCore `iboxMultiLevels` on (landed 2026-12-03, A9 step
+! 6), 570 off (+27: NOP 3, B 3,
 ! BE 3, BEW 6, SIC BEW 3, SIC CB 3, BR 3, SIC CBR 3; by the injections
 ! at the run line).  (458 / 479 before A9 step 6 added the BR and SIC CBR
 ! rows, C8 and C9.)  `BR, 0` adds 0 to the stepped instruction counter

@@ -1181,9 +1181,13 @@ module mkStretchCore(StretchCore);
   // INFERRED, not traced.
   // `iboxMultiLevels` is the switch (False: one level per I-box instruction).
   // Switched on and measured in A9 step 5 part 3 (47 of 447 halts moved,
-  // classed by wait counters), NOT landed: six re-pins have no proven
-  // cause yet (docs/fidelity_plan.md A9 step 5 part 3).
-  Bool iboxMultiLevels = False;
+  // classed by wait counters); LANDED ON in A9 step 6 (2026-12-03), once
+  // the six moves part 3 could not explain were traced (five the
+  // look-ahead's lowest-slot-first fetch order, one the look-ahead full),
+  // step 4's injections were re-run switched on (all caught; the divider
+  // deck's case S reshaped), and the two clears and the interrupt gate
+  // were tried (docs/fidelity_plan.md A9 step 6).
+  Bool iboxMultiLevels = True;
   function Tuple2#(Bit#(2), LaKind) iboxExtraLevels(DecodedInstr d, Bool taken, Bool heldStore);
     Bit#(2) n = 0;
     LaKind k = LaTest;
@@ -1553,8 +1557,12 @@ module mkStretchCore(StretchCore);
   // ilevOwed test removed, and either `ilevOwed <= 0` clear removed
   // (tried on DS/BB, I/O status, branch guess, int_recovery_store and
   // _levels -- all xfull 0, where a level is owed one clock, so the decks
-  // least able to catch them).  To try before landing: DF every
-  // fetch-type, FP M+ protected, vfl_refill_df (xfull > 0 with int > 0).
+  // least able to catch them).  Tried in A9 step 6 (5) on decks with
+  // xfull > 0 and int > 0: the recovery clear removed is CAUGHT
+  // (cwf_df_fetch_type 6886 -> 6938, vfl_refill_df 1513 -> 1554); the
+  // wrong-guess clear removed is CAUGHT by decks/ilev_guess_clear (154 ->
+  // 155); armInterrupt's ilevOwed test is never reached (a probe: 0 times
+  // in the whole suite), kept as the rule, recorded unreached.
   // INFERRED why the stall is redundant: a level stays owed only while
   // the look-ahead is full, when the next instruction has no slot either.
   rule rl_ilev_extra (running && armIlevExtra);
