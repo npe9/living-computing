@@ -3045,12 +3045,14 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       CAUGHT (by one clock: the stale level is mostly hidden behind the
       target's fetch).
     - The interrupt gate: A9GATE never fires on the three decks or the
-      new one; removed, nothing moves. Across the whole suite, switched
-      on with the probes (`a9s6i.log`, 448 halts): A9GATE 0, A9CLR W 0,
-      A9CLR I 8; the four PC-stop benches run alone with the probes
+      new one; removed, nothing moves. In the switched-on suite with the
+      probes (`a9s6i.log`, 448 halts; a probe line reaches the log only
+      where a section's whole output does, so benches whose wrappers
+      print only their tail are not covered): A9GATE 0, A9CLR W 0, A9CLR
+      I 8. The four PC-stop benches run alone with the probes
       (MCP-DECODE, ASSIGN, MCP's own IOD deck, JA BB6B CHECK): GATE,
-      CLR I and CLR W 0 on every one.
-      So the gate is never what holds an interruption. The state it
+      CLR I and CLR W 0 on every one. JA BB6B PASS was not probed.
+      So the gate is never seen holding an interruption. The state it
       guards (look-ahead empty, a level still owed) needs the
       instruction's first level to be processed and retired before its
       extra one is loaded; an extra level is loaded the clock a slot is
@@ -3104,7 +3106,15 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     scratch suite's (`a9s6i.log`, 448 halts; its only FAIL lines CYCLES /
     MEMREADS pins and the multi-level deck's pre-shift W pins), each with
     its A9X counts beside it in run_tests.sh; five carry their step 6 (1)
-    trace. Moved: index_after_level 2998 -> 2990, the I-box index
+    trace (and the divider's old shape, traced, was reshaped); the rest
+    are ATTRIBUTED by those counts, part 3's and step 4's standard, not
+    traced, and on several the counts do not sum to the delta (DF every
+    fetch-type +318 against 351 counted clocks; routine 148 +216 against
+    120). DF every fetch-type's MEMREADS 611 -> 609 is INFERRED, not
+    traced: its two A9CLR I events drop owed levels at recoveries, and
+    with the recovery clear removed the count is 611 again (item 5), so
+    the two reads are likely those the dropped levels' path made.
+    Moved: index_after_level 2998 -> 2990, the I-box index
     instruction behind a pending store 1487 -> 1486, VFL immediate
     indexed 736 -> 739, completes without fetch 851 -> 872, DF every
     fetch-type 6568 -> 6886 (MEMREADS 611 -> 609), SIC BD protected 427 ->
@@ -3124,13 +3134,33 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     regression tests passed.", the only FAIL lines the two expected
     UNREPRODUCED p359 literals; 449 HALTREPORT_ALL lines, every one equal
     to the instrumented switched-on run's but the reshaped divider (921 /
-    69 -> 929 / 72) and the new guess-clear deck (154 / 13).
+    69 -> 929 / 72) and the new guess-clear deck (154 / 13). Against the
+    pre-step-6 baseline (b65b.log) 48 lines differ (47 moved halts and the
+    new deck). Part 3's own run (m3inst.log) differs from the switched-on
+    run here only at the multi-level deck (new rows) and A6's new line,
+    so part 3's class lines stand for the landed tree.
+    NOT RE-RUN: `atlas_oracle.py --rebuild` (step 4 recorded it
+    byte-identical); the switch moves B, BR, BE, NOP and BEW's time, so
+    the atlas numbers for those rows are step 4's, not the landed tree's.
+    The injection tables in run_tests.sh for the decimal, VFL multiplier
+    and int_recovery decks still give step 4's numbers; the switched-on
+    sets are in (2) above.
+    The slot test re-tried on the landed tree (a scratch copy,
+    armIlevExtra without `la.count() < 4`; the StretchCore comment still
+    quotes part 3's "921 -> 910" on the old divider deck): the divider
+    (reshaped) fails wherel (0x0211c... for 0x02116...), CONNECT TO
+    MEMORY fails d8_29_then_31 and da_61_then_59. CAUGHT, now by data
+    checks on both.
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
   blocked on that item, Left below ("stores made ahead ... by
   T/SWAP/RNX").
 - **Left, in the order of the list above:**
+  - (A9 step 6) the atlas re-run with the switch on; the re-pins
+    attributed by wait counts but not traced (all but six), and DF every
+    fetch-type's MEMREADS 611 -> 609 (INFERRED); part 3's FP noisy mode
+    -4 and maintenance-bits -8 (unpinned, INFERRED);
   - (A9 steps 5-6) Table A-2's extra I-box levels LANDED ON in step 6
     (`iboxMultiLevels` True; every item part 3 left is done, step 6
     (1)-(6) above). Still open from them: SIC BEW's two extra levels look
