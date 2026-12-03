@@ -23,11 +23,18 @@
 !      level completes (docs/NEXT.md item 3): with none the trail ran
 !      beside the walk, the BD came in them, disabled first, and the
 !      interruption was lost (WHEREL 0, X7 = X8 = 1; measured).
-!   S: the same, then 3 NOP(s) and an SX into STWS: the NOPs run ahead
+!   S: the same, then a NOP and an SX into STWS: the NOP runs ahead
 !      of the box's level (it is not yet held); the SX starts in the
 !      box's hold clocks (seen with a temporary $display, removed),
 !      waits in a store level, and is cancelled.  STWS = 0, X9 = 0,
-!      WHERES is the first NOP, the instruction after the box's.
+!      WHERES is the NOP, the instruction after the box's.
+!      RESHAPED 2026-12-03 (fidelity_plan.md A9 step 6 (2)): three NOPs
+!      until then.  With Table A-2's extra I-box levels on, the first
+!      NOP's test level filled the look-ahead (L, /, NOOP, test), the
+!      I-box stopped at the second NOP and the SX never ran ahead, so K1
+!      (deferIboxStores := False) moved CYCLES only.  With one NOP K1 is
+!      caught again (case S NOT recovered, wheres, stws, x9), switched
+!      on and off.
 !   T: disabled; an ST level and an SX into its word (the SX waits in a
 !      store level, ahead of the box's level), then 24 LVIs that do not
 !      depend on the box: those the I-box reaches while the box holds its
@@ -61,8 +68,6 @@ DONEL   BD,  $+.32                   ! entry 31 branches here
         L(N), FA
         /(N), FD                    ! XPL on: the interruption
 NEXTS   NOP
-        NOP
-        NOP
         SX,  $X6, STWS               ! must leave no trace
         LVI, $X9, 1
         NOP                          ! keeps the BD out of the latch clocks

@@ -46,6 +46,11 @@ part loaded before, as a probe of 2026-11-23 had it, every address is
   cell per merger) again: the same call at 663114, to the module at
   576276, predicate at 576317 (the same opcode and modules, the target
   41 past the module as before; re-pinned from the check's report).
+  Since the U3e fifteenth step (2026-12-03: pimm.py's write_variable
+  takes a separate variable cell per element) again: the same call at
+  697431, to the module at 606058, predicate at 606099 (the same opcode
+  and modules, the target 41 past the module; re-pinned from the
+  suite's report).
 It is found on the loaded memory by the probe's method (a call whose
 descriptor has a cache field of 0, an unbound module variable and a
 key another loaded module's table holds), the first enqueue_goal_
@@ -108,9 +113,12 @@ import lockstep_modc as modc  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=2, lines=7365928)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 7365928 -> 7430579 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=7430579)
 FILE = 'pimm_patch_mkdir360E.sav'
-SITE = (663114, 0x66, 576276, 576317)   # pc, opcode, called module, target
+SITE = (697431, 0x66, 606058, 606099)   # pc, opcode, called module, target
 DEPTH = 2                   # references from the module field to {MOD, ..}
 
 

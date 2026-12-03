@@ -48,7 +48,10 @@ import driver  # noqa: E402
 import lockstep_get4  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=9, lines=2563)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 2563 -> 2573 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=9, lines=2573)
 
 CLAUSES = '''analyze_standard_format(Valid,ErrClass,ErrCode,Sense,SenseData) :-
     Valid =:= 1 |

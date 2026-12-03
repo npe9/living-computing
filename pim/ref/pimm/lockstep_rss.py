@@ -59,7 +59,10 @@ import lockstep_asf  # noqa: E402
 import lockstep_get4  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=19, lines=4756)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 4756 -> 4770 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=19, lines=4770)
 CLAUSES = __doc__[__doc__.index('    analyze_request_sense_command_status1('):
                   __doc__.index('New here:')].replace('\\\\', '\\')
 SENSES = lockstep_asf.SENSES

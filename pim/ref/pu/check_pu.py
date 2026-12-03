@@ -102,11 +102,12 @@ CASES = [
     ('write_atom', 0x00789a, {}, ()),
     ('write_nil', (0, 0, 0), {}, ()),
     ('set_variable', (2, 9, 0), {}, ()),
-    # pimm.py makes the element itself the variable, "our choice: the
-    # machine's is not known" (i_write_variable); the firmware (3195-3199)
-    # takes a new cell from R19, makes it UNDF, and writes a REF to it at
-    # the structure pointer: 'indirect'.
-    ('write_variable', (4, 0, 0), {}, ('indirect',)),
+    # The firmware (3195-3199) takes a new cell from R19, makes it UNDF,
+    # and writes a REF to it at the structure pointer and in x.  Until the
+    # U3e fifteenth step (2026-12-03) pimm.py made the element itself the
+    # variable ("our choice") and this case declared 'indirect'; pimm.py
+    # now writes the firmware's layout and the case declares nothing.
+    ('write_variable', (4, 0, 0), {}, ()),
     ('put_variable', (3, 8, 0), {}, ()),
     ('put_list', (6, 0, 0), {}, ('mrb',)),
     ('put_vector_N[01]', (6, 0, 0), {}, ('mrb',)),
@@ -116,7 +117,7 @@ CASES = [
     # The marked forms enter at their own words (318d, 3197, 31d5) and
     # must give REFx (MRB on) where the unmarked give REFo.
     ('set_marked_variable', (1, 10, 0), {}, ()),
-    ('write_marked_variable', (7, 0, 0), {}, ('indirect',)),
+    ('write_marked_variable', (7, 0, 0), {}, ()),
     ('put_marked_variable', (4, 11, 0), {}, ()),
     # The pop of the LAST free cell: the exhaustion test must fire and the
     # routine go on to the refill (3378 for the one-cell list, 337d for the
@@ -235,17 +236,6 @@ def run_case(name, ops, regs_extra, declared, verbose=False):
                 rn.pair(fa, pa)
             matched.add(fa)
             fv = p.mem.get(fa)
-            if 'indirect' in declared and fv and fv[0] & ~1 == pimm.REF and fv[1] in p.mem \
-                    and fv[1] not in rn.f2p and p.mem[fv[1]] == pv:
-                # the firmware puts a reference to a new cell where pimm.py
-                # puts the cell itself: the same term after dereference
-                notes.append('heap %x: firmware {REF, new cell %x}, pimm.py the cell itself'
-                             % (pa, fv[1]))
-                matched.add(fv[1])
-                rn.f2p.pop(fa, None)
-                rn.p2f.pop(pa, None)
-                rn.pair(fv[1], pa)
-                continue
             if not rn.same(fv, pv, mrb_ok, notes, 'heap'):
                 fails.append('heap %x: firmware %s, pimm.py %s' % (pa, fmt(p.mem.get(fa)), fmt(pv)))
     # registers the firmware wrote that pimm.py did not
@@ -292,7 +282,20 @@ INJECT = {
     'const_em3': lambda: PU.RULES.update(alu_const='EM3'),
     'em_imm_off': lambda: setattr(PU, 'EM_IMM', False),
     'cond_prev_strict': lambda: PU.RULES.update(j1_cond_prev_strict=True),
+    # U3e fifteenth step: pimm.py's write_variable back in its old layout
+    # (the element itself the variable), the cases no longer declaring
+    # 'indirect': OBSERVED both write_variable and write_marked_variable FAIL
+    'wv_old_layout': lambda: _wv_old_layout(),
 }
+
+
+def _wv_old_layout():
+    def wv(self, pc, x, y, z, c16, mrb=0):
+        self.mem[self.sp] = (pimm.UNDF, 0)
+        self.reg[x] = (pimm.REF + mrb, self.sp)
+        self._sp += 1
+    pimm.Machine.i_write_variable = wv
+    pimm.Machine.i_write_marked_variable = lambda self, *a: wv(self, *a, mrb=1)
 
 
 def main(argv):
@@ -453,7 +456,7 @@ def main(argv):
     upc = SU.dispatch(p)[1]
     keys = {'cycle', 'micro_pc', 'microword', 'reg_reads', 'wr', 'reg_writes',
             'mem_reads', 'mem_writes', 'cond', 'cond_cycle', 'tdar', 'mcf', 'push', 'pop',
-            'next', 'flags', 'alf', 'sregw', 'alu_res', 'alu_seen'}
+            'next', 'flags', 'alf', 'sregw', 'alu_res', 'alu_seen', 'ir_pull'}
     ok = True
     try:
         while upc is not None:

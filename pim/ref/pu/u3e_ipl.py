@@ -249,7 +249,8 @@ PIMM_WAITING = 6
 # Fourteenth step (2026-12-03; ref/pu/readme/u3e.md "U3e, fourteenth
 # step"): an ODPF 2 entry's MAR2 = A[x] as held (setup.X_TDAR_MAR2,
 # INFERENCE; only "not a REFo" discriminated); the sp one past an element
-# write_variable filled 'indirect' (u3_goals 'sp_step_indirect'); set-up
+# write_variable filled 'indirect' (u3_goals 'sp_step_indirect', removed in
+# the fifteenth step); set-up
 # forms for collect_list (ODPF 1 with ODSF 2: R1a into MDR2,
 # setup.ODSF_MDR) and collect_vector, the freed list cell declared
 # ('collect_list'); 'read_single' carried by a copy; SC2F 2 = rassy's
@@ -257,8 +258,19 @@ PIMM_WAITING = 6
 # put_constant's form.  351-389 match; STOP 390 integer_to_floating_point:
 # no set-up form (the floating-point builtins, nano-code ODPF 0, OS1F 1,
 # OS2F 4: what the S stage loads is not decided).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=388, words=19263,
-                  stop="390 integer_to_floating_point 'no set-up form for integer_to_floating_point'")
+#
+# Fifteenth step (2026-12-03; ref/pu/readme/u3e.md "U3e, fifteenth step"):
+# pimm.py's write_variable in the firmware's layout ('sp_step_indirect'
+# removed, nothing moved here); the 23:FC float guards' set-up 'f_r_r'
+# (setup.FORMS 'integer_to_floating_point': MDR1 := A[y], MDR2 := the
+# function F; 390 is floating_point_not_less_than, F 3, on a string: the
+# guard fails to R11); otherwise's form; JMPF 2's five-bit TDAR
+# (pu.RULES['jmpf2_tdar5'], 413 on a string: 2416); SC2F 3 dpt_ir_pull
+# (pu.RULES['sc2_dpt_ir_pull'], 2417 pulls the label cell).  390-415
+# match; STOP 417 at the hash built-in (no set-up form: the firmware's own
+# hash function 26e1 is held, pimm.py's is PDSS's, OURS; an open decision).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=415, words=19352,
+                  stop="417 hash 'no set-up form for hash'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -411,7 +423,6 @@ INJECT = {
     # the (10 : N) pop not declared: FAIL 1 (heap a0000004)
     'sized_pop_undeclared': _set(U3, DECLARE_SIZED_POP=False),
     # put_list / put_vector_N's sp compared only when pimm.py's moved: FAIL 6
-    'sp_set_fresh_off': _set(U3, SP_SET_FRESH=False),
     # set_atom compared by the generic compare (no argv): FAIL 18
     'set_one_value_only': _set(U3, SET_ONE={'set_value': 'x'}),
     # the declared 'mrb' not carried at all (U3d's switch): FAIL 7 (write_value)
@@ -637,7 +648,6 @@ INJECT = {
     # The fourteenth step's rules and declarations off (OBSERVED in the
     # step's README section)
     'x_tdar_mar2_off': _set(SU, X_TDAR_MAR2=False),
-    'sp_step_indirect_off': _set(U3, DECLARE_SP_STEP_INDIRECT=False),
     'collect_list_form_off': lambda: SU.FORMS.pop('collect_list'),
     'odsf_mdr_off': lambda: SU.ODSF_MDR.clear(),
     'collect_list_undeclared': _set(U3, DECLARE_COLLECT_LIST=False),
@@ -645,6 +655,12 @@ INJECT = {
     'read_single_carried_off': _set(U3, CARRY_READ_SINGLE=False),
     'sc2_dpt_ir_off': lambda: PU.RULES.update(sc2_dpt_ir=False),
     'put_constant_form_off': lambda: SU.FORMS.pop('put_constant'),
+    # The fifteenth step's rules off (OBSERVED in the step's README section)
+    'frr_form_off': lambda: SU.FORMS.pop('integer_to_floating_point'),
+    'frr_f_as_y': _set(SU, FRR_MDR2_FUNCTION=False),
+    'otherwise_form_off': lambda: SU.FORMS.pop('otherwise'),
+    'jmpf2_tdar4': lambda: PU.RULES.update(jmpf2_tdar5=False),
+    'dpt_ir_pull_off': lambda: PU.RULES.update(sc2_dpt_ir_pull=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

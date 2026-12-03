@@ -99,7 +99,10 @@ import lockstep_gca as gca  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 import lockstep_newm as newm  # noqa: E402
 
-PINNED = dict(parts=1, lines=88217, cells=366)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 88217 -> 89699 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=1, lines=89699, cells=366)
 FILES = ('pimm_patch_hash360E.sav',)
 NAME = 'file'
 

@@ -69,7 +69,10 @@ import driver  # noqa: E402
 import pimm  # noqa: E402
 import unlsav  # noqa: E402
 
-PINNED = dict(parts=19, lines=10336)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 10336 -> 10437 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=19, lines=10437)
 
 # a term: an integer, ('v', [terms]) a vector, ('l', [cars], cdr) a list
 TERMS = [

@@ -44,7 +44,8 @@ import pu  # noqa: E402
 # 349's read_variable to 34a1); 851 -> 871 (U3e thirteenth step: 349's
 # refo row and 3440 table, 350 switch_on_non_vector, 351
 # switch_on_constant's pair search to 2481); 871 -> 876 (U3e fourteenth step: 352-389 to put_constant, the dpt_ir words)
-COVERAGE_PINNED = dict(img2_run=876, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 876 -> 890 (U3e fifteenth step: 390-415, the 23:FC set-up words 35e8-35ec, 36a7, the switch_on_non_vector string row 2416-2417, 24ba-24bc)
+COVERAGE_PINNED = dict(img2_run=890, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

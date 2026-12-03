@@ -2157,18 +2157,27 @@ class Machine:
         self._sp += 1
 
     def i_write_variable(self, pc, x, y, z, c16):
-        # the element itself is the new variable; r[x] refers to it
-        # (our choice: the machine's is not known).  The compiler names
-        # r31 when the variable is not used again.
-        self.mem[self.sp] = (UNDF, 0)
-        self.reg[x] = (REF, self.sp)
+        # The firmware's layout (U3e fifteenth step, 2026-12-03): a new
+        # variable cell {UNDF, 0}, and the element and r[x] both a
+        # reference to it.  HELD-SOURCE: pimm.MEkbn 3195-3199 pops a cell
+        # off R19, makes it UNDF and writes {REFo, cell} at the structure
+        # pointer and in r[x] (run by ref/pu/check_pu.py; the merger's
+        # vect2x_cellvar probe, ref/pu/u3e_merger.py, stops at 1965 on
+        # the element-is-the-variable layout this replaced, "our choice"
+        # until then).  The compiler names r31 when the variable is not
+        # used again.
+        var = self.new_var()
+        self.mem[self.sp] = var
+        self.reg[x] = var
         self._sp += 1
 
     def i_write_marked_variable(self, pc, x, y, z, c16):
-        # as write_variable; the variable is referenced more than
-        # once, so r[x]'s reference has its MRB on
-        self.mem[self.sp] = (UNDF, 0)
-        self.reg[x] = (REF + 1, self.sp)
+        # as write_variable; the variable is referenced more than once,
+        # so the reference has its MRB on, in the element as in r[x]
+        # (HELD-SOURCE: the marked entry 3197 leaves {REFx, cell} in both)
+        var = self.new_var()
+        self.mem[self.sp] = (REF + 1, var[1])
+        self.reg[x] = (REF + 1, var[1])
         self._sp += 1
 
     # Reading a vector: wait_vector_N checks r[x] and points the

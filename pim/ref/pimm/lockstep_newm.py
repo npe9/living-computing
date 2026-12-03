@@ -80,7 +80,10 @@ import lockstep_deca as deca  # noqa: E402
 import lockstep_gca as gca  # noqa: E402
 import lockstep_modc as modc  # noqa: E402
 
-PINNED = dict(parts=5, lines=313172, cells=1143)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 313172 -> 317735 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=5, lines=317735, cells=1143)
 MODULES = ('privileged2module', 'module2pool', 'pimos2version', 'task2std2abnormal',
            'stdio2filter')
 PACKAGE = (pimm.ATOM, 0x1fffe)       # stands for the package atom

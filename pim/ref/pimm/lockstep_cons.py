@@ -67,7 +67,10 @@ import lockstep_deca as deca  # noqa: E402
 import lockstep_file as lfile  # noqa: E402
 import lockstep_newm as newm  # noqa: E402
 
-PINNED = dict(parts=2, lines=95614, waiting=8)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 95614 -> 97120 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=97120, waiting=8)
 FILE = 'pimm_bios360E.sav'
 FILE2 = 'pimm_patch_hash360E.sav'
 # the second file's name in the archive; what the IPL's own file
