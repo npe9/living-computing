@@ -28,7 +28,8 @@ p.21), and two statements on one card (Box 38 stops at the real
 semicolon).
 
 SINCE STEP 4b-iii (2026-12-02) MAIN runs Boxes 27-39 on "NAME,0": IOD and
-REEL stop at Box 30A (status 11), the other pseudo-ops at Box 33 (12), and
+REEL stop at Box 30A (status 11), the other pseudo-ops at Box 33 (12; since
+step 4d-i SYN and since 4d-ii DD and DDI take their routes, status 0), and
 an instruction gets Box 34's ZILBO, ZIFP2, ZIFBO and its field "0" encoded
 (ZINFLD 1, ZIFALL off, Ibuffw past it), worked by check_strap2_7030_main2's
 boxes27_39().  The driver gives MAIN its buffer limit (IBUFLM) and records
@@ -210,14 +211,15 @@ def main():
         w2 = word2[n]
         # since step 4b-iii: Boxes 30A and 33 stop an MCP op (11) and a
         # pseudo-op (12); an instruction runs Boxes 34-39 over its field "0"
+        ib0 = (word("UNITA") + 8) * 64
         g_st, _m, _l, g_unit, g_coded = boxes27_39(guide, 0, set(), w2 >> O.LOC_SHIFT,
                                                    [0, 0, 0, ZIFALL_ONLY, 0, w2 & LOCMASK,
-                                                    w2 & ~LOCMASK, 0], "", ["0"])
+                                                    w2 & ~LOCMASK, 0], "", ["0"], ib=ib0)
         got = (status(recs[k]), bop, w5, w6, r5 >> 40)
-        want = (g_st, O.name_word(n), w2 & LOCMASK, w2 & ~LOCMASK, (w2 >> O.LOC_SHIFT) << 6)
+        # since 4d-ii's numeric DD, MQDD sets ZIOTPT.25 and .32 (Box 3)
+        want = (g_st, O.name_word(n), w2 & LOCMASK, g_unit[6], (w2 >> O.LOC_SHIFT) << 6)
         if got != want:
             bad_t.append((n, got, want))
-        ib0 = (word("UNITA") + 8) * 64
         if ([unit[j] for j in (0, 1, 2, 3, 4, 7)] != [g_unit[j] for j in (0, 1, 2, 3, 4, 7)]
                 or coded[:len(g_coded)] != g_coded
                 or ibuffw != (ib0 + len(g_coded) if g_st == 0 else ib0)):
