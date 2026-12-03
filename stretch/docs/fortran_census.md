@@ -29,7 +29,11 @@ Not transcribed, with what is there recorded:
   20 subprograms behind `T SUBTYPE,FORTRAN,LMAP,LSTRAP` cards, plus
   **STRAP subprograms** behind `SUBTYPE,STRAP`: PDF pp.86-89 and
   p.93. Appendix III, from PDF p.103, is the sphere-cone-sphere
-  numerical example.
+  numerical example. Page map confirmed in the image (contact sheet of
+  PDF pp.72-104 at 30 dpi, 2026-12-03): p.73 is the Appendix II title
+  page, the listing runs pp.74-101, p.102 is a BLANK PAGE sheet and
+  p.103 the Appendix III title. The STRAP pages were only located at that
+  resolution; read them at 300 dpi or more before transcribing.
 
   The page map comes from the OCR finding aid. These boundary pages
   were confirmed in the page image (2026-12-02, 60 dpi):
