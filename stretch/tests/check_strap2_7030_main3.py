@@ -12,7 +12,9 @@ THE ORACLES.
   guide   Boxes 2-26 as check_strap2_7030_main2.py's Guide works them, then
           its boxes27_39(): Box 30A's MCP test (status 11, MIOD not
           written), Box 32's Fiod, Box 33's pseudo-op test (status 12,
-          chart AE is step 4d), Box 34's ZILBO, ZIFP2 and ZIFBO, and Boxes
+          chart AE is step 4d; since step 4d-ii a DD goes to MQDD, status
+          0 with message 42, its unit check_strap2_7030_main7.py's, the
+          host's messages compared), Box 34's ZILBO, ZIFP2 and ZIFBO, and Boxes
           35-37's loop: each field's coded expression (the host's GETFLD
           and encode() on the field alone, which check_strap2_7030_getfld.py
           proves equal to the deck's GETFLD) packed from the first bit after
@@ -327,7 +329,7 @@ def main():
         msgs = {b for b in range(64) if mmsg >> (63 - b) & 1}
         statuses[st] = statuses.get(st, 0) + 1
         g = guide.box26(n, groups)
-        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields)
+        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields, ib=(ua + 8) * 64)
         got_coded = "".join(bits_of(w, 64) for w in codew)
         want_ib = (ua + 8) * 64 + len(g_coded)
         got = (st, sorted(msgs), bop, r5, [hex(w) for w in unit], ibuffw,
@@ -337,7 +339,8 @@ def main():
         if g_st == 0:
             nf = min(len(fields), fill_limit(tb, g_loc))
             got += (mfield,)
-            want += (nf + (len(fields) > nf),)
+            # a DD (MQDD Box 1 zeroes MFIELD, step 4d-ii) counts none
+            want += (0 if n in ("DD", "DDI") else nf + (len(fields) > nf),)
         if got != want:
             bad_g.append((s, got, want))
         if st != 0:
@@ -349,6 +352,10 @@ def main():
                 nh += 1
             else:
                 bad_h.append((s, "the host", hm))
+            continue
+        if n in ("DD", "DDI"):            # a numeric DD's unit: check_strap2_7030_main7.py
+            if sorted(hm) != sorted(msgs):
+                bad_h.append((s, "the host's messages", hm))
             continue
         if set(hm) - {36, 37, 129}:       # 129: MBSPEC's note ($XO -> $X0), p.178
             bad_h.append((s, "the host's messages", hm))
@@ -404,8 +411,10 @@ def main():
     fiods = [by[stmts[k]][5] >> 63 for k in range(4)]
     check("p.23 Box 32: Fiod off after the MCP ops IOD and REEL, on after DD (a pseudo-op "
           "passes Box 32 before Box 33) and LX", fiods, [0, 0, 1, 1])
-    check("p.23 Boxes 30A, 33: IOD and REEL status 11 (MCP first), DD status 12",
-          (stat("IOD,1"), stat("REEL,A"), stat("DD,1")), ((11, []), (11, []), (12, [])))
+    # since step 4d-ii's numeric DD, Box 33 routes DD to MQDD: status 0, and
+    # message 42 for its missing dds (MQDD Box 11, p.176)
+    check("p.23 Boxes 30A, 33: IOD and REEL status 11 (MCP first), DD to MQDD (0, 42)",
+          (stat("IOD,1"), stat("REEL,A"), stat("DD,1")), ((11, []), (11, []), (0, [42])))
     check("p.176: LX with three fields is message 40, the unit standing with two",
           (stat("LX,$1,A,B"), unit_field(by["LX,$1,A,B"][HEAD:HEAD + 8], U.ZINFLD)),
           ((0, [40]), 2))

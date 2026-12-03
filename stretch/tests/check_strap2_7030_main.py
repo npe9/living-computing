@@ -210,14 +210,15 @@ def main():
         w2 = word2[n]
         # since step 4b-iii: Boxes 30A and 33 stop an MCP op (11) and a
         # pseudo-op (12); an instruction runs Boxes 34-39 over its field "0"
+        ib0 = (word("UNITA") + 8) * 64
         g_st, _m, _l, g_unit, g_coded = boxes27_39(guide, 0, set(), w2 >> O.LOC_SHIFT,
                                                    [0, 0, 0, ZIFALL_ONLY, 0, w2 & LOCMASK,
-                                                    w2 & ~LOCMASK, 0], "", ["0"])
+                                                    w2 & ~LOCMASK, 0], "", ["0"], ib=ib0)
         got = (status(recs[k]), bop, w5, w6, r5 >> 40)
-        want = (g_st, O.name_word(n), w2 & LOCMASK, w2 & ~LOCMASK, (w2 >> O.LOC_SHIFT) << 6)
+        # since 4d-ii's numeric DD, MQDD sets ZIOTPT.25 and .32 (Box 3)
+        want = (g_st, O.name_word(n), w2 & LOCMASK, g_unit[6], (w2 >> O.LOC_SHIFT) << 6)
         if got != want:
             bad_t.append((n, got, want))
-        ib0 = (word("UNITA") + 8) * 64
         if ([unit[j] for j in (0, 1, 2, 3, 4, 7)] != [g_unit[j] for j in (0, 1, 2, 3, 4, 7)]
                 or coded[:len(g_coded)] != g_coded
                 or ibuffw != (ib0 + len(g_coded) if g_st == 0 else ib0)):
