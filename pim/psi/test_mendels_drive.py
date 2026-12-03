@@ -246,6 +246,7 @@ import kl0 as K  # noqa: E402
 import mendels  # noqa: E402
 import mendels_drive as D  # noqa: E402
 import windev  # noqa: E402
+import fep_bridge as FB  # noqa: E402
 import espc  # noqa: E402
 
 
@@ -521,6 +522,159 @@ OK_FRAME = ('142b537ca904224d89c36222b97223927c94369324dad1cc9657e8b1c0db6cd9', 
 OK_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 OK_WRITTEN = ('tab_to_main.std.1',
               'omega_automaton. <000a>methods([]). <000a>start_node(1). <000a>omega_nodes([]). <000a>')
+
+# the execute step (2026-12-02), manual.j:279-285 §4 (5) 《変換（ｅｘｅｃｕｔｅフ
+# ェーズ）》, from COMPILE_STOP.  At COMPILE_STOP the current object is the
+# root `****` (reduce_graphic/0 moved up a level), and phase(Class,execute)
+# needs another (mendelmain.esp:476-480); at the root MENDELS says `ERR:
+# Current is root` (:522-529, EXECUTE_ROOT).  So example1 is expanded
+# again first: a click on it in the editor and its pop-up's expand (row 3,
+# as EXPAND), then the load menu (top_down.esp read_load_menu/3, asked
+# because example1 was expanded before: expand / file / buffer) answered
+# `file` (OURS: PARTS>example1.save.1 as the register step wrote it; the
+# manual names nothing here); then [1] the Top Menu's execute and the
+# `Change phase ?` menu's Yes (OURS: as the manual says for bind and tsl,
+# :226 :260; :284 names only the click).  MENDELS flattens the net
+# (message 2 "*: flat..."), writes TEMP>interface.kl1 (message 3,
+# interf.esp), TEMP>fmnet.dat (message 9, link_data.esp
+# write_link_data/2), says "*: compiling interface-data..." (message 7),
+# and the ESP device answers PIMOS's io with execute([example1])
+# (esp_device.esp ck_exit/1; main.kl1:97-103 call_KL1/2 then runs
+# execute_main:go/2).  The tape has no answer (it is the tsl route's), so
+# every process waits (EXECUTE_STOP).  Before this step esplex split
+# mendelmain.esp:480's `****` into four `*`, the clause was dropped, and
+# execute said `ERR: Current is root` inside example1 too
+EXECUTE_ROOT = COMPILE + [('top', 'execute'), ('popup', 0)]
+EXECUTE_ROOT_STOP = 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main'
+EXECUTE_ROOT_FRAME = ('0faffc8ba0af3954526918fb46b4c5b48d7a2122a84589cc7549cc361010c5d3', 157117)
+EXECUTE = COMPILE + [('graphic', 700, 400), ('popup', 3), ('popup', 0), ('top', 'execute'), ('popup', 0)]
+EXECUTE_STOP = 'waits: no process is ready: <simpos##process> is suspended'
+EXECUTE_FRAME = ('2e38e42701cf6d680624ba07731225f4967761033b78a2046119cffd9cc4534e', 163230)
+SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
+EXECUTE_PNG = os.path.join(SCREENS, 'mendels_execute_stop.png')
+EXECUTE_ROOT_PNG = os.path.join(SCREENS, 'mendels_execute_root.png')
+# each new action's stop, frame and screen (None: not saved), OBSERVED:
+# example1's pop-up open; the load menu open; example1 expanded (its
+# net, p1 too: "*: expand end."); the execute click's `Change phase ?`
+EXECUTE_STEPS = [
+    ('waits: mendel##graphic_window < mendel##piping',
+     ('2ea55ab3a8db028e2a9f4ee2be60f79a448895085fd2e3c9f5afb2471391ee64', 160323), None),
+    ('waits: mendel##top_down',
+     ('25f32a423235bc8efacd5c9bfb65d42d92dd1bc5e1da4ab6ec0d964439b04797', 158829), None),
+    ('waits: mendel##mendel_window < mendel##piping',
+     ('4120b744c39865925075df5ae2725429bdfdefbbfe3a31b74dbc2bec4ccfba75', 163580),
+     os.path.join(SCREENS, 'mendels_execute_expanded.png')),
+    ('waits: mendel##mendel_main',
+     ('09f8f9d116b712a0afc96dd6d09e7839bf2a58406fe98c0b48cf5e479e4943a0', 161754),
+     os.path.join(SCREENS, 'mendels_execute_click.png')),
+]
+# the PSI's packet no PIMOS answered: device 50's (the ESP device's) io
+# answer, execute([example1]) (get_obj_list/3 of the flat net's no_tbl)
+EXECUTE_ANSWER = 'execute([example1])'
+# the exchange where the drive leaves the tape (exchanges 190-197 of the
+# tape are empty idle ones; the PSI's 196th sends the answer)
+EXECUTE_DIVERGED = 195
+# E2, PIMOS live (2026-12-02): the EXECUTE drive recorded from PROMPT.pkl
+# (psi/mendels_tapes/execute.json, mendels_drive.EXECUTE_TAPE; 235
+# exchanges, the first 195 doc.json's).  mdl_compiler compiles
+# TEMP>interface.kl1 ("Compile Succeeded : interface", "mendel::
+# interface" Updated) and relinks ("Relink Succeeded"), but this PIMOS's
+# relink:do answers normal(Modules) where the V3.0 manual prints the atom
+# normal (pimosman Eman/e-proginfo.tex:476-477, PRINTED; the load:do/4
+# mismatch again, mendels.py LOAD_ADAPTER): execute.kl1 go/2's `Result =
+# normal` has no case for it, "Reduction failure ... execute_main:$go/2_0(
+# normal([...]))", Job 4 aborted, so shell:go's "Shell for fgcs92" never
+# opens.  main.kl1's end_pipe/3 still answers execute_exit([example1],
+# normal([...])), and mendel_main's phase(execute_exit(ObjL,R)) shows
+# compiler.msg (after_KL1compiler/1) and then has no case for R: the
+# watch stops there (EXECUTE_LIVE_STOP).  The owner's decision
+EXECUTE_LIVE_STOP = ('mendels: held mendel##mendel_main phase/2 has no clause for {execute_exit,[example1],'
+                     '{normal,[{::,mendel,fmnet},{::,mendel,example1},{::,mendel,interface},{::,mendel,common}]}}'
+                     ' (call_esp/3 would retry the same message)')
+EXECUTE_LIVE_FRAME = ('47aa4ae5a613c55bdd2ade579d2657435b40f3f7d2160ca5ff5e3dbdf7c2bcee', 166528)
+EXECUTE_LIVE_PNG = os.path.join(SCREENS, 'mendels_execute_relink.png')
+EXECUTE_EXIT = ('execute_exit([example1],normal([mendel:: fmnet,mendel:: example1,mendel:: interface,'
+                'mendel:: common]))')
+EXECUTE_LIVE_INSTRUCTIONS = 11442855
+# TEMP>interface.kl1 as interf.esp interface_data/1 wrote it.  The header
+# and the footer clause are interf.esp's literals (:46-56 write_header/1,
+# :211-212 write_pool/3's empty case: HELD-SOURCE); the method clauses
+# OBSERVED (check_method_header/4, call_object1/7, check_method_footer/2,
+# do_method_*); the flat names quoted is standard_io_buffer putt/3's
+# (INFERENCE, PIMOS's compile settles it).  NOT the held mendels/
+# interface.kl1: that is a 21-line stub (a copyright head, `:- module
+# interface.`, three-line clauses) which this writer writes for no net,
+# not even one with no method (write_check_method/4's empty case is the
+# one-line `check_method(_,_,_) :- true| true.`)
+EXECUTE_INTERFACE = (
+    ':- module         interface.\n'
+    ':- with_macro        pimos.\n'
+    ':- public\n'
+    '        check_method / 3,\n'
+    '        do_method / 5,\n'
+    '        pool / 2.\n'
+    '\n'
+    '\n'
+    '\n'
+    "check_method('t1(example1,0)', ITknL, A) :-\n"
+    '        true |\n'
+    '        ITknL = [IP1],\n'
+    '        example1: check_method(t1, [IP1], Ans1),\n'
+    '        AL = [Ans1],\n'
+    '        fmparts: check_flag(AL, A).\n'
+    '\n'
+    "check_method('t2(example1,0)', ITknL, A) :-\n"
+    '        true |\n'
+    '        ITknL = [IP1],\n'
+    '        example1: check_method(t2, [IP1], Ans1),\n'
+    '        AL = [Ans1],\n'
+    '        fmparts: check_flag(AL, A).\n'
+    '\n'
+    '\n'
+    '\n'
+    '\n'
+    "do_method('t1(example1,0)', ITknL, OTknL, Blk1, Blk2) :-\n"
+    '        true |\n'
+    '        ITknL = [IP1],\n'
+    '        example1: do_method(t1, [IP1], [OP1]),\n'
+    '        OTL = [OP1],\n'
+    "        fmparts: blink_method('t1(example1,0)', OTL, OTknL, Blk1, Blk2).\n"
+    '\n'
+    "do_method('t2(example1,0)', ITknL, OTknL, Blk1, Blk2) :-\n"
+    '        true |\n'
+    '        ITknL = [IP1],\n'
+    '        example1: do_method(t2, [IP1], [OP1]),\n'
+    '        OTL = [OP1],\n'
+    "        fmparts: blink_method('t2(example1,0)', OTL, OTknL, Blk1, Blk2).\n"
+    '\n'
+    '\n'
+    '\n'
+    '\n'
+    'pool(_,_) :- true| true.')
+# TEMP>fmnet.dat as link_data.esp write_link_data/2 wrote it (OBSERVED);
+# its five terms are those the held runtime fmnet.kl1 reads
+# (fplink_data/7, :25-35: external_type, external, method, place,
+# priority).  example1 has no external port; p1 is the edit's internal
+# port (`alone`)
+EXECUTE_FMNET = (
+    'external_type(\n'
+    '        [],\n'
+    '        []).\n'
+    '\n'
+    'external(\n'
+    '        [],\n'
+    '        []).\n'
+    '\n'
+    'method(\n'
+    "        [('t1(example1,0)',[I1],[O1],exp,0),\n"
+    "         ('t2(example1,0)',[I2],[O2],nor,0)]).\n"
+    '\n'
+    'place(\n'
+    "        [('s0(example1,0)',[1],[O1,O2],[I1,I2],(state,compe),0),\n"
+    "         ('p1(example1,0)',[],[],[],(port,alone),0)]).\n"
+    '\n'
+    'priority(\n'
+    "        [exp('t1(example1,0)'),'t2(example1,0)']).")
 
 # each click's stop (signature, frame), OBSERVED: the `Change phase ?`
 # menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
@@ -999,6 +1153,96 @@ class Drives(unittest.TestCase):
         self.assertEqual([tuple(a) for a in tape['actions']], OK)
         self.assertEqual((tape['result']['screen']['sha256'], tape['result']['screen']['dots']),
                          OK_FRAME)
+
+    def test_execute(self):
+        # manual.j:279-285 §4 (5): example1 expanded again, the Top Menu's
+        # execute, Yes; MENDELS writes the interface and link data and the
+        # ESP device hands execute([example1]) to the KL1 side, which the
+        # tape does not answer.  At the root: `ERR: Current is root`
+        sig, given, psi = D.run(EXECUTE_ROOT)
+        self.assertEqual((sig, given), (EXECUTE_ROOT_STOP, len(EXECUTE_ROOT)))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), EXECUTE_ROOT_FRAME)
+        with open(EXECUTE_ROOT_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        self.assertEqual(psi.unanswered, [])
+        self.assertEqual(len(written(psi.m)), 8)
+        n = len(COMPILE)
+        for k, (stop, frame, png) in enumerate(EXECUTE_STEPS, 1):
+            sig, given, psi = D.run(EXECUTE[:n + k])
+            self.assertEqual((sig, given), (stop, n + k), k)
+            fr = windev.device(psi.m).frame
+            self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame, k)
+            if png:
+                with open(png, 'rb') as f:
+                    self.assertEqual(windev.png_bytes(fr), f.read(), k)
+        sig, given, psi = D.run(EXECUTE)
+        self.assertEqual((sig, given), (EXECUTE_STOP, len(EXECUTE)))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), EXECUTE_FRAME)
+        with open(EXECUTE_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        # the stop exchange: the ESP device's answer, nothing else unanswered
+        self.assertEqual(psi.diverged, EXECUTE_DIVERGED)
+        shown = [FB.show(r) for r in psi.unanswered]
+        self.assertEqual([p[:3] for p in shown], [[50, 0, 1]])
+        self.assertEqual(FB.fepm.unjis(shown[0][3]), EXECUTE_ANSWER)
+        # the files: COMPILE's eight and the two the execute phase wrote
+        got = {n.split('>')[-1]: t.replace('<000a>', '\n') for n, _sz, t in written(psi.m)}
+        self.assertEqual(len(got), 10)
+        self.assertEqual(got['interface.kl1.1'], EXECUTE_INTERFACE)
+        self.assertEqual(got['fmnet.dat.1'], EXECUTE_FMNET)
+        # held anchors for what the interface calls: example1's
+        # check_method/3 and do_method/3 (the held example1.kl1, which the
+        # register step wrote byte for byte) and fmparts's check_flag/2 and
+        # blink_method/5 (the held fmparts.kl1's public list)
+        import ifs_sweep
+        arch = ifs_sweep.archive(mendels.ARCHIVE)
+        held = lambda nm: arch['mendels/' + nm].decode('latin-1')
+        self.assertIn('check_method / 3,\n        do_method / 3.', held('example1.kl1'))
+        self.assertIn('blink_method/5,\n        check_flag/2.', held('fmparts.kl1'))
+        self.assertEqual(EXECUTE_INTERFACE.count('example1: check_method(t'), 2)
+        self.assertEqual(EXECUTE_INTERFACE.count('example1: do_method(t'), 2)
+        self.assertNotEqual(EXECUTE_INTERFACE, held('interface.kl1'))
+        # the runtime's reader asks for these five terms (fmnet.kl1:31-35)
+        for t in ('external_type', 'external', 'method', 'place', 'priority'):
+            self.assertIn('search_fplink_data(FPLinkDtL,%s(' % t, held('fmnet.kl1'))
+            self.assertIn('\n%s(\n' % t, '\n' + EXECUTE_FMNET)
+
+    def test_execute_live(self):
+        # E2 (2026-12-02): PIMOS's answer to execute([example1]), live, on
+        # the execute tape: the interface compiled and relinked, then
+        # execute_main:go/2's reduction failure on relink's normal(Modules)
+        # (EXECUTE_LIVE_STOP's comment)
+        sig, given, psi = D.run(EXECUTE, D.EXECUTE_TAPE)
+        self.assertEqual((sig, given), (EXECUTE_LIVE_STOP, len(EXECUTE)))
+        self.assertEqual((psi.diverged, psi.unanswered), (None, []))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), EXECUTE_LIVE_FRAME)
+        with open(EXECUTE_LIVE_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        io = esp_device_io(D.EXECUTE_TAPE)
+        self.assertEqual(io[-2:], [('<', 'execute([example1])'), ('>', EXECUTE_EXIT)])
+        with open(D.EXECUTE_TAPE) as f:
+            tape = json.load(f)
+        with open(D.TAPE) as f:
+            doc = json.load(f)
+        self.assertEqual([tuple(a) for a in tape['actions']], EXECUTE)
+        self.assertEqual(len(tape['exchanges']), 235)
+        self.assertEqual(tape['exchanges'][:195], doc['exchanges'][:195])
+        self.assertNotEqual(tape['exchanges'][195], doc['exchanges'][195])
+        r = tape['result']
+        self.assertEqual(r['instructions'], EXECUTE_LIVE_INSTRUCTIONS)
+        self.assertEqual(r['stop'], EXECUTE_LIVE_STOP)
+        for line in ('Relink Succeeded', 'Reduction failure occurred',
+                     'mendel::execute_main:$go/2_0(normal([mendel:: fmnet,mendel:: example1,'
+                     'mendel:: interface,mendel:: common]))', 'Job 4 was aborted'):
+            self.assertIn(line, r['window'])
+        self.assertNotIn('fgcs92', r['window'])
+        # the compiler's messages, from the PSI's tree (wt_message/1)
+        msg = pimos_files(psi.m)['>sys>user>MENDELuser>TEMP>compiler.msg.1'][1].replace('<000a>', '\n')
+        self.assertTrue(msg.startswith('Compile File : >sys>user>MENDELuser>TEMP>interface.kl1.1\n'), msg)
+        self.assertIn('Compile Succeeded : interface', msg)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):

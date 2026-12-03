@@ -765,6 +765,17 @@ wherever it is held, stand-ins only where nothing is held.
   word, 506 u3e-only cells (the bench goal). The OURS loader is now the
   checker the step asked for; the bench goal stays the stand-in for
   ipl:boot0 until `start` runs the IPL's own boot.*
+  *2026-12-02: step 5 begun (`simpos/csp_boundary.md` §10). blt 91
+  system register 4 is modelled (meaning HELD-SOURCE, IFS gc_checker.esp:
+  memory in pages; value 64 Mw INFERENCE), so init and boot/1 pass
+  `set_kl1_heap_limit/2` and stop at `write_kl1_heap_limit/3` on
+  `pseudo_multi_psi`'s unset slots (`test_csp_impl.py`). `pseudo_multi_psi
+  create/8` runs as held code (`psi/csp_pmp.py`, `test_csp_pmp.py`) up to
+  `activate/1`'s `set_start_code/2`, which reads physical word 5: the base
+  of the per-context PCB/EPCB/ACB/start-code blocks (HELD-SOURCE cells),
+  whose value no held source gives. That value is the open decision, and
+  until it is made the OURS `pe_number_table` stays. `csp_pe_state
+  create/3` fails because `font:kanji_16.font` is not held.*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 

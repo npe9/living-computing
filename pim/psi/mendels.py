@@ -716,7 +716,14 @@ def watch_phase(m):
 
     def fail():
         here = pred(m.pc)
-        if here == ('mendel##mendel_main', 'phase'):
+        # a choice point left above phase/2's entry barrier (B0) by a goal
+        # of its body (a send that left alternatives, e.g. the menus' in
+        # set_item_status/3) keeps the failure inside the call: Prolog
+        # retries it, then phase's next clause (MENDELS's execute step,
+        # 2026-12-02: phase(Class,execute) at the root fails at
+        # mendelmain.esp:480 `ObjName \== ****` with such choice points
+        # above it, and :522's `ERR: Current is root` follows).  OURS
+        if here == ('mendel##mendel_main', 'phase') and len(m.stack) <= int(m.b0):
             alt = pred(m.stack[-1].alt) if m.stack else (None, None)
             if alt != here:
                 raise K.Refusal('mendels', 'held mendel##mendel_main phase/2 has no clause for %s '

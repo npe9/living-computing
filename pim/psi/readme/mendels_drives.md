@@ -1673,3 +1673,95 @@ test_reader_end_of_input reads a negative too.  buffer_putl_newline_after
 no longer fails test_in (the IN drive's stop holds with the newline
 after); the cause was not traced, and test_bad_name, test_gett_fails,
 test_io_buffer_printed and test_or still catch it.
+
+
+**The execute step (2026-12-02).** This is manual.j:279-285 §4 (5),
+「変換（ｅｘｅｃｕｔｅフェーズ）」, plan E0 and E1
+(psi/readme/mendels_execute_plan.md, whose E0 section has the full
+trace). The drive starts from COMPILE_STOP, not from the tsl route.
+
+(1) Execute needs an object other than the root. At COMPILE_STOP
+reduce_graphic/0 has moved up to the root `****`, and execute says `ERR:
+Current is root` (mendelmain.esp:522-529; EXECUTE_ROOT,
+docs/simpos/screens/mendels_execute_root.png). So the drive (EXECUTE, 25
+actions, all OURS input) does this:
+- expands example1 again: a click at (700, 400), then pop-up row 3,
+  expand;
+- answers top_down's load menu (expand / file / buffer, read_load_menu/3,
+  asked because example1 was expanded before) with `file`;
+- clicks the Top Menu's execute;
+- answers `Change phase ?` with Yes, as the manual says for bind and tsl.
+
+(2) What MENDELS then does (OBSERVED):
+- It writes the system window's messages 2, 3, 9 and 7.
+- It writes TEMP>interface.kl1.1 (interf.esp) and TEMP>fmnet.dat.1
+  (link_data.esp). Both are pinned whole (EXECUTE_INTERFACE,
+  EXECUTE_FMNET).
+- The ESP device answers PIMOS's io on device 50 with
+  `execute([example1])`.
+- The tape has no answer to that packet (it diverges at exchange 195,
+  after the empty idle ones), so every process waits (EXECUTE_STOP,
+  docs/simpos/screens/mendels_execute_stop.png).
+
+No FEP request comes between the click and the answer: the files go to the
+PSI's own store. The held interface.kl1 is a stub, not this writer's
+output for any net: the writer pads its header and writes one-line clauses
+for an empty table. So the file is compared with held anchors only: the
+held example1.kl1's and fmparts.kl1's public lists, and the five terms
+fmnet.kl1 reads.
+
+(3) Three gaps closed:
+- **esplex** (asm/simpos_census/esplex.py) split `****` (mendelmain.esp:480)
+  into four infix `*`. That dropped phase(Class,execute), and inside
+  example1 execute said `ERR: Current is root` as well. A symbol run now
+  stays whole when splitting it would put an infix-only operator after
+  its first part, as DEC-10 Prolog reads a symbol-character run (OURS).
+  - KNOWN-PLAINTEXT: utter's fts##basic pp/2 `write(---->)` now compiles
+    to its held template (test_librarian PLAIN utter 874 -> 875).
+  - Census: dropped 485 -> 471 (mendels 17 -> 16), refused 11,729 ->
+    11,727 (esp_census --write).
+- **standard_io_buffer putt/3** (interf.esp:377-381): putt/4 without
+  VarsOut (INFERENCE); a variable the table does not name refuses (OURS).
+  It is unit-tested in test_mendels test_io_buffer_putt3. The drive
+  itself writes only atoms with an empty table.
+- **mendels.py's phase/2 watch** (OURS) refused at the root, while
+  choice points left by the clause's sends were still above B0. It now
+  fires only when none is left.
+
+(4) The side item: `buffer_putl_newline_after` (mendels_recommended.json)
+no longer fails test_in.
+- The ok-step merge 0d276d56 changed no code, and the tape's first 249
+  exchanges are identical, so neither is the cause.
+- The cause is the operator pool (2026-12-01, extern.esp:99-102). With
+  it, gett/2 reads the typed `in!` as `!(in)`, so the IN drive's
+  signature carries no unread text, and the injected trailing newline
+  no longer shows in it.
+- With the pool turned off (Machine.input_pool returning None, in a
+  private copy), IN's signature becomes `[gett/2 failed on 'in!']`,
+  and `'in!\n'` under the injection: test_in would catch it again.
+- BAD_NAME and OR still read unreadable text (`out?`, `in!` read without
+  a pool), so they still catch it.
+
+(5) E2, PIMOS live: psi/mendels_tapes/execute.json, recorded from a
+PROMPT.pkl built in the agent's own scratchpad (it re-records doc.json
+byte for byte). PIMOS compiles TEMP>interface.kl1 ("Compile Succeeded :
+interface") and relinks ("Relink Succeeded"). Then execute.kl1 go/2 fails
+on relink:do's `normal([...])`, where the V3.0 manual prints the atom
+`normal` (e-proginfo.tex:476-477). The job aborts with no shell window.
+MENDELS gets `execute_exit([example1],normal([...]))`, shows
+compiler.msg, and has no phase/2 clause for that result
+(test_execute_live, docs/simpos/screens/mendels_execute_relink.png). The
+owner's decision is (a) a KL1 shim, (b) a PIMOS change, or (c) stop here:
+psi/readme/mendels_execute_plan.md "E2".
+
+Injections, OBSERVED 2026-12-02 (`tools/inject_run.py
+tools/injections/mendels_execute.json`; 5 of 5 caught, the tree
+byte-identical after):
+
+| injection | failed |
+|---|---|
+| symbol_run_split_as_before (esplex splits `****` again) | test_execute, test_known_plaintext, test_mendels_anchor, test_package |
+| putt3_missing | test_execute, test_io_buffer_putt3 |
+| putt3_table_ignored | test_io_buffer_putt3 |
+| putt3_unnamed_written (no refusal) | test_io_buffer_putt3 |
+| phase_watch_ignores_b0 (the watch as before) | test_execute |

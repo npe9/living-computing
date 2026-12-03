@@ -266,6 +266,14 @@ def tokenize(text):
                         # no operator matches here: keep the remaining run whole
                         parts.append(s[k:])
                         break
+                # a split is kept only when each later part can open an
+                # operand (a prefix operator, `X=-1`); otherwise the run is
+                # one atom, as DEC-10 Prolog reads a symbol-character run:
+                # MENDELS mendelmain.esp:480 `ObjName \== ****` (the root's
+                # name, top_down.esp:93 '****'), which split into four
+                # infix `*` and dropped phase(Class,execute)
+                if any(p in OPS and OPS[p][0] is None for p in parts[1:]):
+                    parts = [s]
             first = True
             for p in parts:
                 toks.append(('atom', p, line, ws if first else False))

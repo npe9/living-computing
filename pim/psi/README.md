@@ -50,6 +50,8 @@ From `pim/`:
     python3 -I psi/test_csp_impl.py               # its oracle against the file, word for word (~20 s)
     python3 -I psi/csp_ipl.py [--impl]            # P5b step 4: the held CSP's ipl loads pimm_ipl.kbn, puts ihp/stadr/bmadr (~3 s)
     python3 -I psi/test_csp_ipl.py                # its oracle against ref/pu/u3e_ipl.py's loader and the kbn header (~25 s)
+    python3 -I psi/csp_pmp.py                     # P5b step 5: pseudo_multi_psi create/8 held, to physical word 5 (~1 s)
+    python3 -I psi/test_csp_pmp.py                # its pins, and csp_pe_state's missing kanji_16 font (~5 s)
     python3 -I psi/kl0.py call paragraph##paragraph_version get_version/2 _
     python3 -I psi/test_espc.py                   # the compiler's tests (~8 s)
     python3 -I psi/test_boot_route.py             # step 3o, the debugger's listener (~10 s)
@@ -160,7 +162,10 @@ compiling them (live) and the library entry, then the tsl phase:
 window's `ok?` answered `ok.`, and PIMOS's `tableau_exit`: the automaton
 has no edge, so MENDELS warns `WAR: TSL graph data not exist` and shows
 no menu (manual.j:265 [6]; the tape's drive since the ok step,
-2026-12-02). Where it
+2026-12-02). A tape-only drive from the compile step reaches the execute
+phase (§4 (5)): MENDELS writes TEMP>interface.kl1 and TEMP>fmnet.dat and
+hands `execute([example1])` to the KL1 side
+([`readme/mendels_execute_plan.md`](readme/mendels_execute_plan.md) E0, E1). Where it
 stops and what is next: `MENDELS_STATE.md` (its "Next" list is checked
 against "The create step's drives" and after, in
 [`readme/mendels_drives.md`](readme/mendels_drives.md)). History:

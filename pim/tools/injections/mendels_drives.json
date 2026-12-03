@@ -1,5 +1,5 @@
 {
- "about": "psi/test_mendels_drive.py's head, psi/test_espc.py NotIncrementAtomic and psi/readme/mendels_drives.md \"The create step's drives\": not/1, increment/2, decrement/2, atomic/1 in espc and kl0; retrieve_item/3 (as_menu.esp), get_mouse_dot_position/3 (pmacs_window.esp) and `$` in an atom (esp_reader.py); re-run by tools/inject_run.py",
+ "about": "psi/test_mendels_drive.py's head, psi/test_espc.py NotIncrementAtomic and psi/readme/mendels_drives.md \"The create step's drives\": not/1, increment/2, decrement/2, atomic/1 in espc and kl0; retrieve_item/3 (as_menu.esp), get_mouse_dot_position/3 (pmacs_window.esp) and `$` in an atom (esp_reader.py); re-run by tools/inject_run.py; test_execute and test_execute_live added to the expect sets where they failed (OBSERVED 2026-12-02, the execute step, run against each alone, the same injections; the other members not re-observed then)",
  "tests": [
   "psi/test_mendels_drive.py",
   "psi/test_espc.py::NotIncrementAtomic,test_kappa2,test_fep_census",
@@ -13,6 +13,8 @@
    "new": "    if t[0] == 'cmp' and t[1] in ('not_', '\\\\+_') and len(t[2]) == 1:\n        g = expand_not(t[2][0])",
    "expect": [
     "test_cells",
+    "test_execute",
+    "test_execute_live",
     "test_extern",
     "test_garnet",
     "test_in",
@@ -53,6 +55,8 @@
    "old": "        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool)) else self.fail()",
    "new": "        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt, Cons)) and not isinstance(t, bool)) else self.fail()",
    "expect": [
+    "test_execute",
+    "test_execute_live",
     "test_on_kl0"
    ]
   },

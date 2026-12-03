@@ -1,0 +1,24 @@
+% SCAFFOLDING stand-in for SIMPOS's class `area`, compiled by psi/espc.py
+% into the package `simpos`.  It is NOT SIMPOS: no part of `area` is
+% printed or held.  It is MINIMAL: two instance slots, no method.
+% P5b step 5 (2026-12-02), for the held pimmcsp##pseudo_memory
+% get_kl1_network_area_environment/2 @20d-22c, the only held user
+% (docs/simpos/required/classes.tsv row `area`: pimmcsp only):
+%   - `:get_common_heap_area(#area, 3, Area)` @20f-214 (class method,
+%     answered by the PSI machine model, psi/csp_machine.py, as the
+%     memory manager it belongs to is not held);
+%   - `Area!process_no` @215-218, the context whose area 3 then holds the
+%     KL1 network area (blt c3 @22a on it);
+%   - `Area!in_use` @223-227, which must not be `off` after the memory
+%     manager's allocate_kl1_network_area request.
+% INTERPOLATED: the two slot names are HELD (the cells' atoms); their
+% initial values are OURS.
+
+class area has
+
+instance
+
+% INTERPOLATED: the slots get_kl1_network_area_environment/2 reads.
+attribute process_no := 0, in_use := off;
+
+end.

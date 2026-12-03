@@ -317,8 +317,10 @@ class Table(unittest.TestCase):
                 self.assertIn('INFERENCE', r['meaning'], r)
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
                          [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
-                          ('blt', '83'), ('blt', 'c1'), ('blt', 'c4'), ('blt', '18'), ('table', 'cd02'),
-                          ('blt', 'e7')])   # c1, c4: P5b step 4 (area_top_pointer, area_size_limit)
+                          ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
+                          ('blt', '18'), ('table', 'cd02'), ('blt', 'e7')])
+        # c1, c4: P5b step 4 (area_top_pointer, area_size_limit); 91, c3:
+        # P5b step 5 (system_register, area_size)
         m = machine()
         self.assertEqual(set(m.handlers), set(keys))
         ops = {n[3:] for n in dir(K.Machine) if n.startswith('op_')}
@@ -354,8 +356,10 @@ class Table(unittest.TestCase):
         # blt 72, 73, 82, 83 (the CSP's machine built-ins), 18 new_atom, e7
         # if_bound and the table cd02, each an INFERENCE row; 178 since
         # P5b step 4 (2026-12-02): blt c1 area_top_pointer, c4
-        # area_size_limit (INFERENCE rows, the CSP's machine built-ins)
-        self.assertEqual(len(rows), 178)
+        # area_size_limit (INFERENCE rows, the CSP's machine built-ins);
+        # 180 since P5b step 5 (2026-12-02): blt 91 system_register, c3
+        # area_size
+        self.assertEqual(len(rows), 180)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

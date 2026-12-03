@@ -270,7 +270,11 @@ class Held(unittest.TestCase):
 PLAIN = {
     'paragraph': (109, 107, (109, 109), (607, 608), (557, 558), (5, 5), (712, 712)),
     'kappa2': (739, 734, (739, 739), (2957, 2957), (5539, 5693), (206, 206), (7562, 7570)),
-    'utter': (69, 67, (69, 69), (109, 109), (382, 382), (3, 3), (874, 878)),
+    # utter 67 classes all agreeing and 874 locals before MENDELS's execute
+    # step (2026-12-02): esplex reads a symbol run that would split into an
+    # infix-only operator as one atom, so fts##basic pp/2's `write(---->)`
+    # (source/FTS/BASIC.esp:545-554) compiles to the held template
+    'utter': (69, 68, (69, 69), (109, 109), (382, 382), (3, 3), (875, 878)),
 }
 
 

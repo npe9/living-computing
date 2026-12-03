@@ -42,6 +42,11 @@
 //   crossover represent inefficient use of LA levels"; printed p.2-3 (PDF
 //   10), Specifics 6-7: "All VFL stores are fetch-and-stores", and with
 //   crossover "there will be over-exercising of the memory and [LA]".
+//   Vol. 2 PDF 115 (printed 108) item 4, read in the page image
+//   2026-12-02, PRINTS the second store level's wait: "VFL stores with
+//   word boundary crossover involves a 'sequential store' situation.  The
+//   second store level cannot be loaded into LA until the LAAR is no
+//   longer busy processing the first store level."
 //   That the counter's wait stops EVERY later load, not only later
 //   stores, is RECONSTRUCTION from Fig. 15.7's in-order counter; the
 //   atlas's homogeneous runs cannot tell the two apart (both were
