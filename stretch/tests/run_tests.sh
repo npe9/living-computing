@@ -1725,6 +1725,7 @@ run "STRAP II error list: ERRNUM and ERRPRT, C22-6729 pp.37-39, 158, 176-179 and
 run "STRAP II's g.p. messages 65, 68, 82, 94, 95, 108 and VALUE's 78, one card each, text as C22-6729 printed pp.177-178 (G3.3)" python3 check_strap2_gp_messages.py
 run "STRAP II binary deck: origin, flow and branch cards, C28-6129 pp.22-23 and errata, chart OV; every deck loads to its image" python3 check_strap2_punch.py
 run "STRAP II numeric DD (MQDD, MQDNUM, DNUM, Fig. 26) against C28-6129's examples and p.359" python3 check_strap2_dd.py
+run "STRAP II numeric DD: a field's parenthesis read one character at a time (MQDD Boxes 7, 14, 33, 37; C22-6729 pp.98-100), no lookahead" python3 check_strap2_dd_paren.py
 run "STRAP II MBSPEC: an illegal op's 0/O 1/I 2/Z 5/S help, message 129 (C22-6729 pp.92-95)" python3 check_strap2_mbspec.py
 run "STRAP II secondary ops by their op's class, messages 2 and 4 (C22-6729 pp.22-23, Fig. 24)" python3 check_strap2_secondary.py
 run "STRAP II DUPLI / REPEAT: the next X cards Y more times, names dropped (N28-1081 page 1; C22-6729 p.27)" python3 check_strap2_dupli.py
@@ -1743,6 +1744,7 @@ run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFL
 run "The 7030 STRAP II on the model: MAIN Boxes 40-53, the symbol entry (ADDORD through the 7030 TABMAN, MULTI, the dds look-up), its symbol table against the host's bit for bit (step 4c)" python3 check_strap2_7030_main4.py
 run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and the MULTI halt 15 (step 4d)" python3 check_strap2_7030_main5.py
 run "The 7030 STRAP II on the model: MAIN's alphabetic DD route (Box 11's entry mode, chart AE Boxes 63-64, MQDD Boxes 1-5, MQDALF), against the pages and the host Pass 1, its symbol table bit for bit (step 4d-ii)" python3 check_strap2_7030_main6.py
+run "The 7030 STRAP II on the model: MAIN's numeric DD route (MQDD Boxes 6-37, MQDEMB, MQDNUM and DNUM for an integer, MQ2), Fig. 26's entries against the pages and the host Pass 1's bit for bit (step 4d-ii)" python3 check_strap2_7030_main7.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py

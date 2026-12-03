@@ -109,17 +109,6 @@ class Getfld:
             x_end.gp = (n, inner)
             x_end = inner
 
-    def gp_chain(self, x, nogp=False):
-        """MQDD's numeric DD (pass1): its g.p. chain.  MQDD still decides by
-        looking ahead (_peek_gp); its chart is step 4's (docs/strap2_7030.md)."""
-        g = self.g
-        self.pending = None
-        if g.ch == "(" and self._peek_gp():
-            self.radix = self.gp_radix
-            gp = self._gp_of(self._paren_items())
-            self.pending = None if gp is None else self._checked_gp(gp)
-        self._gp_values(x, nogp)
-
     def _checked_gp(self, gp):
         """GETFLD's two g.p. messages on p.177 that concern n itself.
 
@@ -141,25 +130,6 @@ class Getfld:
             if self.note:
                 self.note(*item)
         return gp
-
-    def _peek_gp(self):
-        """MQDD only: is '(' here the start of (.n), or of C28-6129 p.30's
-        (r,.n)?  Look past blanks without consuming."""
-        g = self.g
-        col = g.col
-        card = g.card
-        while card is not None and col < 72 and card[col] in " 0123456789":
-            col += 1
-        if card is None or col >= 72:
-            return False
-        if card[col] == ".":
-            return True
-        if card[col] != ",":
-            return False
-        col += 1
-        while col < 72 and card[col] == " ":
-            col += 1
-        return col < 72 and card[col] == "."
 
     # -- a parenthesis, classified at its ')' ----------------------------------
     def _paren_items(self):

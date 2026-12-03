@@ -73,6 +73,11 @@ SINCE STEP 4d-i (2026-12-03) SYN takes chart AE's MQS route: these blocks
 are unnamed, so its statements are status 0 with message 43 (MQS Box 1),
 the unit as Box 26 left it (boxes27_39(), check_strap2_7030_main5.py).
 
+SINCE STEP 4d-ii's numeric part (2026-12-03) DD and DDI take MQDD: ",0"
+is a numeric DD of one integer field, status 0, and boxes27_39() works
+its unit (mqdd_numeric(): MQDD Boxes 1-4, 11 and Fig. 26's entry; message
+42 with no dds, none for a P-mode one; check_strap2_7030_main7.py).
+
 The run is cut into eight chunks, each its own testbench, run side by
 side: 80.8M model steps in all (68.6M before 4b-iii).  Run from stretch/tests with
 PYTHONDONTWRITEBYTECODE=1.  About 10 minutes on a loaded machine.
@@ -393,7 +398,57 @@ def fill_limit(tb, loc):
     return sum(c for _r, c in tb.indexes[loc - tb.idx][2])
 
 
-def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False):
+def exp12(e):
+    """Fig. 26's 12 exponent bits as the accumulator's bits 0-11 (Reference
+    Manual printed pp.39, 78-79): the exponent flag 0, ten bits, the sign."""
+    return bits_of((abs(e) << 1) | (1 if e < 0 else 0), 12)
+
+
+def dd_entry(v, fn=None, s=0, x=None, chain="0", more=False, frac=False):
+    """One numeric DD field's Fig. 26 entry (p.193), as the deck lays it
+    (decks/strap2_7030.strap MQDD Boxes 6-37): a, [Fn], the exponent, the 96
+    bit fraction, the sign byte (the number's sign at bit 4, the S entry
+    ORed in), b, c, [X], the g.p. chain (d ...), e.  v an integer below
+    2**96 (step 4d-ii's numeric part writes integers only)."""
+    out = "1" + bits_of(fn, 11) if fn is not None else "0"
+    n = abs(v)
+    if n:
+        e = n.bit_length()
+        out += exp12(e) + bits_of(n << (96 - e), 96)
+    else:
+        out += "0" * 108
+    out += bits_of(s | (8 if v < 0 else 0), 8) + ("1" if frac else "0")
+    out += "1" + exp12(x) if x is not None else "0"
+    return out + chain + ("1" if more else "0")
+
+
+def mqdd_numeric(words, coded, msgs, fields, ib):
+    """MQDD Boxes 1-4 and 6-37 for a numeric DD whose fields are signed
+    decimal integers (no entry mode, S, X or g.p.): Box 1's indicators, Box
+    11's N,64,4 and message 42 with no dds, ZIOTPT.32 the entry's first bit
+    (Box 3: Ibuffw, ib the bit after the fixed format), ZIOTPT.25 (p.158),
+    ZINFLD the fields, an entry each."""
+    if ib is None:
+        raise ValueError("a numeric DD's guide needs Ibuffw")
+    words, msgs = list(words), set(msgs)
+    words[1] |= (1 << 5) | (1 << 4) | (1 << 3)          # ZIFP2, ZIFBO, ZIFDD
+    words[3] &= ~(1 << 38)                              # ZIFALL
+    # ZIFDSF, or a P-mode dds (ZIFPMN, CHOSEN, the host's): else Box 11
+    if not words[2] >> (63 - 31) & 1 and not words[2] >> (63 - 26) & 1:
+        words[3] = (words[3] & ~(0x1FFF << 1)) | (0o6004 << 1)
+        words[2] |= 1 << (63 - 31)
+        msgs.add(42)
+    flds = fields or [""]
+    words[3] = (words[3] & ~(((1 << 18) - 1) << 14)) | (len(flds) << 14)
+    words[6] = (words[6] & ~(((1 << 25) - 1) << 7)) | ((ib + len(coded)) << 7) | (1 << 38)
+    for k, f in enumerate(flds):
+        if not re.fullmatch(r"[+-]?\d*", f.strip()):
+            raise ValueError(f"the numeric DD guide takes integers only: {f!r}")
+        coded += dd_entry(int(f) if f.strip(" +-") else 0, more=k < len(flds) - 1)
+    return 0, msgs, words, coded
+
+
+def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False, ib=None):
     """After Box 26 (or Box 24), the deck's Boxes 27-39 over the address
     fields `fields` (texts): (status, messages, loc, words, coded).  Status
     11 an MCP op, 12 a pseudo-op whose route is not written (the unit as Box
@@ -402,7 +457,9 @@ def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False):
     ZINFLD counting them, ZIFALL off with the first; a second field makes an
     ambiguous op VFL; a field past the limit is message 40 and ends the
     encoding.
-    Step 4d's routes: SYN (MQS, chart DE p.121).  `named` is Fname at MQS
+    Step 4d's routes: a numeric DD or DDI (MQDD, charts CJ-CK pp.98-99,
+    mqdd_numeric(); `ib` is Ibuffw at Box 27, the bit after the fixed
+    format).  SYN (MQS, chart DE p.121).  `named` is Fname at MQS
     Box 1 (the first unit of a named card block).  Unnamed: message 43 and
     the unit as Box 26 left it.  Named: the address goes to Msyte (not
     modelled here), ZIFALL off with it (Box 13) or message 44 without, and
@@ -415,7 +472,11 @@ def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False):
     if O.field(ix, 37, 1):
         return 11, msgs, loc, words, coded
     if O.field(ix, 36, 1):
-        if O.field(words[6], 32, 19) != guide.tb.pseudo_number["SYN"]:
+        pn = O.field(words[6], 32, 19)
+        if pn in (guide.tb.pseudo_number["DD"], guide.tb.pseudo_number["DDI"]):
+            st, msgs, words, coded = mqdd_numeric(words, coded, msgs, fields, ib)
+            return st, msgs, loc, words, coded
+        if pn != guide.tb.pseudo_number["SYN"]:
             return 12, msgs, loc, words, coded
         if not named:
             return 0, msgs | {43}, loc, words, coded
@@ -577,7 +638,8 @@ def main():
         st, bop, r5, mmsg, ibuffw = r[0] >> 40, r[1], r[2] >> 40, r[3], r[4] >> 40
         unit, codew = r[5:13], r[13:]
         msgs = {b for b in range(64) if mmsg >> (63 - b) & 1}
-        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *guide.box26(n, groups), ["0"])
+        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *guide.box26(n, groups), ["0"],
+                                                          ib=(ua + 8) * 64)
         statuses[st] = statuses.get(st, 0) + 1
         got_coded = "".join(bits_of(w, 64) for w in codew)[:len(g_coded)]
         got = (st, sorted(msgs), bop, [hex(w) for w in unit])
