@@ -1,0 +1,46 @@
+! ilev_guess_clear.strap -- a multi-level I-box instruction's owed level is
+! dropped when a wrong guess cancels it (docs/fidelity_plan.md A9 step 6
+! (5); StretchCore `iboxMultiLevels`, the wrong-guess `ilevOwed <= 0`).
+!
+! Table A-2 sheet 2 (Perf. Char. Vol. 1 printed A-11, PDF 70) gives NOP two
+! levels, NOOP + test.  The model loads the second in a later clock, into a
+! free slot (rl_ilev_extra); while the look-ahead is full it is OWED.  A
+! branch on an arithmetic indicator is guessed not taken
+! (decks/la_branch_guess.strap); when the guess is wrong every younger
+! level is cancelled (la.cancelAll), and a level the cancelled path still
+! owed must never be loaded.  That rule is the model's own (MODEL): no page
+! describes an owed level; it follows from p.3-24 (PDF 42), what the I-box
+! did ahead is undone.
+!
+! THE SHAPE.  A divide holds the head; behind it the L that sets RZ, the
+! BRZ (taken: the guess is wrong), and on the fall-through two V+Is and a
+! NOP.  The NOP is loaded fourth (look-ahead full), so its test level is
+! owed from then until the BRZ is decided at the head (clocks 109-120 with
+! the switch on, by a trace), where the cancel clears it.  X1 = 4.0 (only
+! the target's V+I counts), X3 = 0 (the wrong path never runs).
+!
+! CYCLES is a MODEL pin: 154 with `iboxMultiLevels` on and off (the NOP's
+! levels are cancelled either way).  OBSERVED injection, switch on: the
+! wrong-guess clear removed (`ilevOwed <= 0` -> noAction), the stale test
+! level is loaded at the target: CYCLES 155 only.  The interruption-recovery
+! clear removed, and armInterrupt's `ilevOwed == 0` removed: 154, not
+! caught (neither path is in this deck).
+START   LVI, $1, 0
+        LVI, $3, 0
+        L(N), NZF0
+        /(N), NZF0             ! a long head
+        L(BU,64,8), ZEROW      ! RZ on
+        BRZ, TGT1              ! taken: the guess is wrong
+        V+I, $1, 1.0           ! run ahead, undone
+        V+I, $1, 1.0           ! run ahead, undone
+        NOP                    ! loaded 4th: its test level owed, the look-ahead full
+        B, FAIL
+TGT1    V+I, $1, 4.0
+        NOP, 0.0
+DONE    BEW, $
+FAIL    LVI, $3, 99.0
+        BEW, $
+        CNOP
+ZEROW   DD(BU,64,8), 0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+        END, START

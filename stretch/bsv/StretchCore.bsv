@@ -1173,15 +1173,21 @@ module mkStretchCore(StretchCore);
   // whether two test levels are loaded besides it is not said).  RNX,
   // T / SWAP, EXIC (their stores are not held in store levels: the NOT
   // HELD note at storeNeedsLevel).
-  // BUILT, NOT SEEN (no deck shows them yet; landing the switch needs a
-  // case or a back-out): BR and the taken SIC CBR (no deck case; their
-  // I-box budgets exceed B's and CB's, as BD's did), and SIC BEW's second
-  // extra level (decks/ibox_multi_level_time: n = 1 and n = 0 both 476).
+  // SEEN since A9 step 6 (4): BR and the taken SIC CBR have deck cases
+  // (decks/ibox_multi_level_time, rows C8 and C9: each level dropped gives
+  // 594, not 597).  SIC BEW: n = 1 and n = 0 both give 594, so any change
+  // from n = 2 is caught, but the deck cannot tell one extra level from
+  // none; that the other's time hides inside the SIC's own I-box time is
+  // INFERRED, not traced.
   // `iboxMultiLevels` is the switch (False: one level per I-box instruction).
   // Switched on and measured in A9 step 5 part 3 (47 of 447 halts moved,
-  // classed by wait counters), NOT landed: six re-pins have no proven
-  // cause yet (docs/fidelity_plan.md A9 step 5 part 3).
-  Bool iboxMultiLevels = False;
+  // classed by wait counters); LANDED ON in A9 step 6 (2026-12-03), once
+  // the six moves part 3 could not explain were traced (five the
+  // look-ahead's lowest-slot-first fetch order, one the look-ahead full),
+  // step 4's injections were re-run switched on (all caught; the divider
+  // deck's case S reshaped), and the two clears and the interrupt gate
+  // were tried (docs/fidelity_plan.md A9 step 6).
+  Bool iboxMultiLevels = True;
   function Tuple2#(Bit#(2), LaKind) iboxExtraLevels(DecodedInstr d, Bool taken, Bool heldStore);
     Bit#(2) n = 0;
     LaKind k = LaTest;
@@ -1479,7 +1485,7 @@ module mkStretchCore(StretchCore);
       if (n != 0) begin
         ilevOwed <= n;
         ilevOwedLevel <= LaLevel{valid: True, kind: k, ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
-                                 data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                                 data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                                  branch: False, target: 0, storeAddr: tagged Invalid,
                                  storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}};
       end
@@ -1551,8 +1557,12 @@ module mkStretchCore(StretchCore);
   // ilevOwed test removed, and either `ilevOwed <= 0` clear removed
   // (tried on DS/BB, I/O status, branch guess, int_recovery_store and
   // _levels -- all xfull 0, where a level is owed one clock, so the decks
-  // least able to catch them).  To try before landing: DF every
-  // fetch-type, FP M+ protected, vfl_refill_df (xfull > 0 with int > 0).
+  // least able to catch them).  Tried in A9 step 6 (5) on decks with
+  // xfull > 0 and int > 0: the recovery clear removed is CAUGHT
+  // (cwf_df_fetch_type 6886 -> 6938, vfl_refill_df 1513 -> 1554); the
+  // wrong-guess clear removed is CAUGHT by decks/ilev_guess_clear (154 ->
+  // 155); armInterrupt's ilevOwed test is never reached (a probe: 0 times
+  // in the whole suite), kept as the rule, recorded unreached.
   // INFERRED why the stall is redundant: a level stays owed only while
   // the look-ahead is full, when the next instruction has no slot either.
   rule rl_ilev_extra (running && armIlevExtra);
