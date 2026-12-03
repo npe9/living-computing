@@ -91,7 +91,9 @@ THE DIGIT-SELECT PSEUDO-OP NUMBER.  p.22: "This number will be used in three
 different phases of the assembly in determining the treatment of an
 individual pseudo-op".  The numbering is UNSPECIFIED; PROVISIONAL: the
 pseudo-op's 1-based place in the sorted table, until step 4's pseudo-ops
-say what the three digits select.
+say what the three digits select.  The block ends with a SYN PN<name> for
+each number (step 4d), which MAIN's Box 67 compares with ZIOTPT's bits
+32-50 to choose a chart AE route.
 """
 from . import optable as T
 from .a8 import a8
@@ -305,6 +307,12 @@ class Tables:
         L += [f"OPIVFL  SYN, OPIDX+{iv}.0",
               f"OPIFP   SYN, OPIDX+{ifp}.0",
               f"OPVFLH  DD(BU,64), (16){hi << 32:016X}"]
+        # MAIN Box 67's digit select (p.26) compares the op index's pseudo-op
+        # number (bits 32-50) with these: PN and the pseudo-op's name.
+        L.append("! the digit-select pseudo-op numbers (PROVISIONAL, above)")
+        for n, k in sorted(self.pseudo_number.items(), key=lambda t: t[1]):
+            if n.isalnum():
+                L.append(f"{'PN' + n:<7} SYN, {k}")
         L.append(END)
         return "\n".join(L) + "\n"
 
