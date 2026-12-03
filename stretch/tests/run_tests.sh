@@ -1728,6 +1728,7 @@ run "The 7030 STRAP II on the model: the generated operation tables (Figs. 23, 2
 run "The 7030 STRAP II on the model: MAIN Boxes 2-24, every op name's fixed format against the tables and the host Pass 1 (step 4b-i)" python3 check_strap2_7030_main.py
 run "The 7030 STRAP II on the model: MAIN Boxes 25-26, every op name with secondaries and data descriptions, against the tables and the host Pass 1 (step 4b-ii)" python3 check_strap2_7030_main2.py
 run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFLD at bit offsets, the fill limit, message 40, Fiod, MCP and pseudo-ops), against the host Pass 1 (step 4b-iii)" python3 check_strap2_7030_main3.py
+run "The 7030 STRAP II on the model: MAIN Boxes 40-53, the symbol entry (ADDORD through the 7030 TABMAN, MULTI, the dds look-up), its symbol table against the host's bit for bit (step 4c)" python3 check_strap2_7030_main4.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py
@@ -17669,6 +17670,23 @@ run "JA BB6B worst pattern: one whole pass (PASS)" ./run_ja_bb6b.sh PASS
 # docs/reading_notes/fortran_bss_plan.md and check_fortran_lib.py's header.
 run "FORTRAN IV library routines CHITRAN calls (decks/fortran_lib)" python3 check_fortran_lib.py
 rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
+
+# FORTRAN IV IOCS, formatted output (fortran_bss_plan.md R3d item 1):
+# decks/fortran_lib/iocs_fmt.strap and iocs_out.strap on the model, CHITRAN's
+# PRINT statements replayed one R3a call per item, every printed line compared
+# with decks/fortran/ad0646577_chitran.output (all but five of the eight
+# tables; --full, outside the suite, runs those too).  INJECTION RECORD:
+# decks/fortran_lib/README.md and the test's header.
+run "FORTRAN IV IOCS formatted output: CHITRAN's printed lines (decks/fortran_lib)" python3 check_fortran_iocs_out.py
+rm -f "$BSV_DIR"/StretchFortranIocsOutTb.bsv
+
+# FORTRAN IV IOCS, formatted input (fortran_bss_plan.md R3d item 2):
+# iocs_in.strap with the same FORMAT scanner, CHITRAN's READs replayed on its
+# cards and tape, FORM read under (10A8) and used as the run-time FORMAT, and
+# the DATA check's MEAN / SD computed on the model and printed as the
+# transcription.  INJECTION RECORD: check_fortran_iocs_in.py's header.
+run "FORTRAN IV IOCS formatted input: CHITRAN's reads and run-time FORMAT (decks/fortran_lib)" python3 check_fortran_iocs_in.py
+rm -f "$BSV_DIR"/StretchFortranIocsInTb.bsv
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --

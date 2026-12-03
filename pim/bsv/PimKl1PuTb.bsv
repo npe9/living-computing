@@ -32,7 +32,7 @@ function Action nameW(RN n, Bit#(8) i);
     NEM2: $write("EM2");
     NEM3: $write("EM3");
     NIR: $write("IR");
-    NSR: $write("istr");
+    NSR: if (i == 63) $write("dpt_ir"); else $write("istr");
   endcase
 endfunction
 

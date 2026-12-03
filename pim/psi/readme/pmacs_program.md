@@ -172,6 +172,15 @@ no exact row lost:
   with only that file put into a bd2704f8 tree).
 - test_mendels_drive: `X + 300` compiles, and runs to 307.
 - esp_census refused: 10,518 → 8,781.
+- **After merging master bb2258b1** (P5b step 5; recomputed on the
+  combined tree, not added):
+  - csp census: 9,966 rows, 3,173 / 1,162 / 5,605 / 26. Row by row
+    against master's 9,964, the only new rows are the 2 `written/3`.
+  - test_csp_impl BOOT_STEPS: 16,610,093 → 16,610,393, from post_queue.esp
+    alone (MEASURED in a master tree with only that file and
+    fep_bridge.py).
+  - The impl steps (14,714,535), the ipl steps (1,843,457), test_espc's
+    pins and esp_census (refused 8,781) are as above.
 
 ## Tests and injections
 

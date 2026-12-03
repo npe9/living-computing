@@ -175,6 +175,19 @@
     % it under in instance_array (TM-100 Fig. 3.1, PDF p8): INFERENCE.
     :get_number(Class, Process, N) :- :get_number(Process!context, N) ;
 
+    % :get_process(#process, Process, N) -- P5b step 5 (2026-12-03).
+    % INTERPOLATED: the selector and the order are HELD (pimmcsp##
+    % pseudo_pe_process set_pcb_entry/4 @c5-ca: A0 a new variable, the
+    % process, then `:alive(Process)` @cb-cd; A1 the context number read
+    % from pe_number_table @bd-bf; get_pe_process/4 @112-119 alike);
+    % the body is the inverse of get_number/3 above through the printed
+    % class slot instance_array ("Relates a process to its
+    % context_number", TM-100 Fig. 3.1, PDF p7).  OURS: an element that
+    % holds no process instance (never filed, 0) fails.
+    :get_process(Class, Process, N) :-
+        vector_element(#process!instance_array, N, Process),
+        Process \== 0 ;
+
     instance
 
     % PRINTED: TM-100 Fig. 3.1, PDF p8 (all instance slots)
@@ -437,6 +450,30 @@
     % element (OURS).
     :add_program(Process, Program) :-
         :add_first(Process!invocation_stack, Program) ;
+
+    % :create_name(Process) -- P5b step 5 (2026-12-03).  INTERPOLATED:
+    % the selector is HELD, its one use pimmcsp##pseudo_pe_process
+    % activate/1 @1a1-1a3 (`:create_name(Self)`, after add_program/2);
+    % no held source or manual gives the body.  OURS: the process is given
+    % no name here (nothing held reads one back); the call succeeds.
+    :create_name(Process) ;
+
+    % :set_status(Process, Status) -- P5b step 5 (2026-12-03).
+    % INTERPOLATED: the selector and the order are HELD (pimmcsp##
+    % pseudo_pe_process activate/1 @1a4-1a7, `:set_status(Self, ready)`,
+    % then `:suspend(Self, pmp_scheduler)` @1ac-1b0); the printed slot
+    % status (TM-100 Fig. 3.1, PDF p8).  The body follows the printed
+    % activate/2 (PDF p8-9): `Process!status := ready, :add(#process!
+    % ready_queue, Process)` under inhibit_interrupt, so the printed
+    % suspend/2 that follows finds the process ready and in the queue.
+    % A process already ready is not queued twice (OURS).
+    :set_status(Process, Status) :-
+        :inhibit_interrupt(#process),
+        (   Status == ready, Process!status \== ready, !,
+            Process!status := ready,
+            :add(#process!ready_queue, Process)
+        ;   Process!status := Status ),
+        :allow_interrupt(#process) ;
 
     % :remove_program(Process, Program) -- pop the top program.
     % INTERPOLATED (step 3e) from: the printed as_program:resign/1 and

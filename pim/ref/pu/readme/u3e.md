@@ -1256,3 +1256,61 @@ Injections (u3e_merger.py, OBSERVED):
 - `alu_em2_1x_off`: the six probes STOP 4d25 again (ALU operation
   em2_19), so 25 of 31 are as pinned.
 - `mcf_set_slit_off`: the same six probes STOP 4d25 (MCF with EM1 0a).
+
+## U3e, fourteenth step: switch_on_constant to put_constant, the merger probes past the slit arm (2026-12-03)
+
+**ipl: 349 -> 388 of 1,157 matched, 19,145 -> 19,263 held words. STOP
+390 `integer_to_floating_point`**: no set-up form. This is the first
+floating-point built-in (nano-code ODPF 0, OS1F 1, OS2F 4). What the S
+stage loads for it is not decided, and 35e8-36ac is the float unit's own
+code.
+
+| instr. | what | label | rule / declaration | injection: OBSERVED |
+|---|---|---|---|---|
+| 351, 356 `switch_on_constant` | MAR2 at an ODPF 2 `x_tdar` entry = A[x] as held. Support: 2425 / 2437 copy MAR2 to W10; the match exit 2470, 2439 and the REF row's 24a8 put W10 back in MAR2 and test it for REFo (CNDF 8 EM1 06); 2481 / 248d read [MAR2] and walk the chain onto R19 for a REFo. Only "not a REFo" is discriminated (2481 reads [4], unused, as 350's 2497 read the MAR2 that 349 left) | INFERENCE | `setup.X_TDAR_MAR2` | `x_tdar_mar2_off`: STOP 351 at 2481 (the old pin) |
+| (scratch probe) | A[x] = {REFo, c}, c = {INTo, 4}: under x_tdar's no-dereference reading, the REF row 242c -> 24a6 -> 24a8 -> 248d takes the ELSE label, where pimm.py's g_word finds the key. What the S stage does for a REF operand of these entries is NOT decided (the ipl meets none) | open | none | |
+| 355 `read_variable` | R02 is one past an element that `write_variable` filled 'indirect' (188: {REFo, f2000008}; pimm.py's element is the variable itself, U1's declared difference). The element cell is unpaired; its variable is paired | OURS projection | `u3_goals` 'sp_step_indirect' | `sp_step_indirect_off`: FAIL 355 (sp) |
+| 357 `collect_list` | 30a8, one word: [MAR1] := MDR2 (CCF 12), R1a := MAR1 stamped VECT0x, so the list cell is pushed on R1a. Set-up 'collect': MAR1 := A[x]'s value ({LISTo, ..} held directly only). ODPF 1 with ODSF 2 puts the head register R(10 \| EMO1) = R1a into MDR2 as it stands | form OURS; ODSF 2 = MDR2 INFERENCE (setup's old read-only prediction, now run) | `setup.FORMS`, `setup.ODSF_MDR`; pimm.py collects nothing, so `u3_goals` 'collect_list' declares the write and R1a, and the two cells are unpaired | `collect_list_form_off`, `odsf_mdr_off`: STOP 357; `collect_list_undeclared`: FAIL 357 (heap: firmware wrote, pimm.py no write) |
+| 358 `collect_vector` | collect_value's s_tag form. On {VECT4x, ..} held directly it takes row 5 (3016), the bare end. Row 4 (MRB off, a short vector) jumps to 3060 and row 0 (VECTo, a long one) calls 30bc: these rows were read, not run | OURS (pimm.py a no-op), held rows | `setup.FORMS` | `collect_vector_form_off`: STOP 358 |
+| 359, 364, 369 | set_value, enqueue_goal's record cell and put_value carry 349's read_single difference (the firmware's MRB off, pimm.py's on) | OURS projection | `u3_goals` 'read_single, carried' | `read_single_carried_off`: FAIL 359 |
+| 360-388 | set_variable x4, enqueue_goal, put_value x10, execute, put_marked_value, get_value, the switches, try_me_else, wait | existing rules | | |
+| 389 `put_constant` | SC2F 2 = rassy's sc2f/8 key 2 `dpt_ir` (clause 25b3-25b6 'get r6, dpt_ir'; key 3 is `dpt_ir_pull`), read as the instruction's second cell. Each of the six two-cell routines (set_constant 3180, write_constant 3191, put_constant 31ca, read_constant 3437, get_constant 3860 / 3869, wait_constant 39c0 / 39c8) takes it as its constant at its first word, and each exit makes R04 + 2. The old reading was R02. Census, WRBF clear with an S2 destination: 20 words | name HELD-SOURCE; meaning INFERENCE | `pu.RULES['sc2_dpt_ir']`; put_constant's form (no set-up) | `sc2_dpt_ir_off`: FAIL 389 (reg 11) and the END_WORD_R04 side case; `put_constant_form_off`: STOP 389 |
+
+The END_WORD_R04 side case now loads the instruction's two cells and
+compares A1 (the constant). Before this step it gave MDR1 and R02.
+
+**The merger probes past 4d25 (u3e_merger.py): 31 pinned, and 30 now run
+with no stop (26 before).**
+
+| word | what | label | rule | injection |
+|---|---|---|---|---|
+| 0e36 | the marking dereference's case_branch (base 0e20: per tag, W1d := MDR1 MRB on). It is reached from 3cfe, which skips 0e35, the loop's own set-up (CNDF 7 EM1 34). 3d8a made that very set-up on MDR1 (CASE_OLD_TDAR), and 3cfb (JMPF 6) and 3cfe (JMPF 1) form none | INFERENCE (held words: the skipped 0e35 is the set-up already made) | `pu.TDAR_HELD_WORDS`, `RULES['tdar_held']` | `tdar_held_off`: listx_tail_vect2, vect2x, vect2x_cellvar STOP 0e36 (the MRB-off probes never reach it) |
+| 3c57, 3c5c | the slit/istr arm, taken when 3c4d's cond slit_check holds (4d25's set_slit_check makes it true). 3c57 'xr shift_left 10' on the istr (the encoding of 3c4c / 3c46). 3c5c: W1f shift_left 14 with MCF set_alf, which moves bit 17 of the slit-check cause register to the sign | INFERENCE (identical encodings; 1ee8's shape) | `pu.GSET_SHIFT_WORDS` | `shl_3c57_off`: the five vector probes STOP 3c57 |
+| 3c5d | cond alf_sign on 3c5c's latch: the result's bit 31. W1f is 10000 on the probes, so it is false | name HELD-SOURCE, reading INFERENCE | `pu.ALF_LATCHED` + alf_sign | `alf_sign_poison`: the five STOP 3c5e (COND_UNKNOWN) |
+| 3c5e | MDR1 := select d EM1 18 = W18 (3c58 saved MDR1 there), beside a JMPF a. Rassy's jmpf/9 arm a (2b15-2b22) prints its target with long/4, as arms 6 and e do, so EM1 is free | HELD-SOURCE (arm a), INFERENCE (W18) | `pu.LONG_JMPF_W`, `LONG_EM1_FREE_W_WORDS` | `long_em1_free_w_3c5e_off`: the five STOP 3c5e (select d EM1 18) |
+
+`vect2`, `tail_vect2`, `listx_tail_vect2` and `vect2x` now run to the
+end. Past the enqueue of the last element's goal ({COD, 210}(element 1's
+variable, a new input cell)), the merger loop takes element 0 and binds
+its variable to the input cell f200000c (`vect2`: {REFo, f200000c};
+`vect2x`: {REFx, ..}).
+
+**vect2x_cellvar, the open layout item: the firmware decides it; pimm.py
+is NOT changed in this step.** With the element cells {UNDF} in place
+(pimm.py's layout), the firmware takes another route at 3df7 (3e12 for
+3e00). It makes element 0 a REFx to the new GOAL record e0004f48 and the
+goal's a1 the input cell itself, then stops at 1965 (CCF: a write of MDR1
+read from memory never written). That is not a coherent merge. With the
+firmware's own layout (`vect2x`: each element is {REFo, variable cell},
+what the held write_variable 3195-3199 writes, U1's 'indirect'), it runs
+to the end. So in the firmware's layout an element holds a reference to
+a separate variable cell, in vectors as in conses ("the firmware never
+holds a variable in a cons cell", the merger replacement). A scratch
+trial moved pimm.py's `i_write_variable` / `i_write_marked_variable` to
+that layout. u3e_ipl then failed at instruction 4 (write_marked_variable:
+the harness's 'indirect' projection would have to go). Every other
+quick check passed, the psi tests included (31 of 33; the other failure
+was the STATE file, stale by design during the trial). It is left as the next step's
+decision, together with what set_vector_element copies.
+
+**Bluespec and re-diff.** bsv/PimKl1Pu.bsv mirrors the rules: dpt_ir is a harness poke (SREG 63, OURS number), 0e36, 3c57 / 3c5c, 3c5e (JMPF a), alf_sign. The lockstep passes, 16 runs, with pokes re-pinned (one dpt_ir poke per instruction). The sweep has 17 more stops, the ipl reaches its set-up stop, and coverage moved 871 -> 876. Injections `dpt_ir_as_ir` (ipl, ipl_end_word at 31ca) and `alf_sign_inverted` (sweep at 1079) are caught. Only the sweep checks the merger-probe words, because no pinned lockstep run reaches them. `inject_rediff` vs c89c575d: 344 re-run, 0 lost, 0 gained, 13 added, 121 changed (pins that moved: the merger probes no longer stop at 0e36 / 3c57, and the ipl stop moved), 0 removed.

@@ -323,6 +323,23 @@ GSET_SHIFT_WORDS.add(0x3c46)
 # new input cell, then join the direct arm here).  Run by the probes
 # 'strmx*' (ref/pu/u3e_merger.py); amount NOT discriminated (istr 0).
 GSET_SHIFT_WORDS.add(0x3c4c)
+# U3e fourteenth step (2026-12-03): 3c57, the slit/istr arm's first word
+# (3c52 / 3c49 call it when 3c4d's / 3c47's cond slit_check holds, which
+# 4d25's set_slit_check makes true after a goal enqueue): the same ALU
+# fields as 3c4c and 3c46 (AS1F 3, AS2F 1, ALF 3, EM2 c, CNDF 3, EM1 10:
+# 'xr shift_left 10' in rassy's form, XR the istr 3c45 read), INFERENCE
+# by the identical encoding (rassy not re-run on this word).  Run by the
+# merger probes past 4d25 (u3e_merger.py vect2 ...); istr 0 (OURS), the
+# amount NOT discriminated.  Injection 'shl_3c57_off' (u3e_merger.py).
+GSET_SHIFT_WORDS.add(0x3c57)
+# And 3c5c, the arm's cause test: 3c5b XR := W1f (the slit-check cause
+# register, as 1e80 reads it), YR := the immediate 3c5b's SC2F 8 builds;
+# 3c5c XR shift_left YR (AS1F 1, AS2F 1, ALF 3, EM2 c), no destination,
+# the flags for 3c5d's CNDF 7 test: the shape of 1ee8 / 1ef7 (W1f shift_left
+# YR, the sign tested).  INFERENCE (as those); W1f 0 on the probes' path
+# (the boot's), so every shift reading gives 0: NOT discriminated.  The
+# same injection 'shl_3c57_off' turns it off.
+GSET_SHIFT_WORDS.add(0x3c5c)
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
 # the sequence controller's and the other stages' registers are accessed"
@@ -405,6 +422,18 @@ ADF3_WORDS.update({0x3c7f, 0x3d92, 0x3e3e, 0x3d5c})
 # the cell read) read so as a dereference loop.  Scoped to these words.
 # Injection 'case_old_tdar_off' (STOP 339 at 3d8a).
 CASE_OLD_TDAR_WORDS = {0x3d8a}
+# U3e fourteenth step (2026-12-03): 0e36, the JMPF 3 case_branch of the
+# marking dereference 0e20-0e38 (base 0e20: per tag, W1d := MDR1 stamped
+# MRB on and return; the REF rows loop to 0e35), reached from 3cfe (jump
+# 0e36), which skips 0e35, the loop's own set-up (CNDF 7 EM1 34).  The
+# merger's dispatch 3d8a made that same set-up (CNDF 7 EM1 34 on MDR1,
+# CASE_OLD_TDAR_WORDS: its own set-up stands for the next case_branch)
+# and 3cfb (JMPF 6, MCF 1, no CNDF) and 3cfe (JMPF 1) form none.  So
+# 0e36 takes the last set-up, 3d8a's (INFERENCE; held words: the skipped
+# 0e35 equals the set-up already made).  RULES['tdar_holds'] allowed only
+# JMPF 1 words between; scoped to this word.  Injection 'tdar_held_off'
+# (u3e_merger.py).
+TDAR_HELD_WORDS = {0x0e36}
 # U3e sixth step (2026-12-01): the console service request (S9 and the
 # special registers), word-scoped to the console routines' tail 0f1f-0f33.
 #
@@ -501,6 +530,15 @@ SPECIAL_REGS = {0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs
 # below the trailer 12-15, U3's record); above 11, 1c34-1c39 go on to an
 # allocation by size.  Injection 'alf_high_reversed' (b above a).
 ALF_LATCHED += ('alf_high',)
+# U3e fourteenth step (2026-12-03): alf_sign (rassy position 1) formed from
+# the latch too: the result's bit 31 (alf_cond's reading, INFERRED from the
+# name, HELD-SOURCE).  Formed at 3c5d on 3c5c's set_alf latch (W1f
+# shift_left 14: the slit-check cause register's bit 17 brought to the
+# sign), tested by 3c5e's JMPF a.  On the merger probes past 4d25 W1f is
+# 10000 (bit 16), the sign clear.  Whether bit 17 is what 3c5c means is
+# NOT discriminated (no run sets it).  Injection 'alf_sign_poison'
+# (u3e_merger.py).
+ALF_LATCHED += ('alf_sign',)
 ALF_HIGH_REVERSED = False     # the injection
 # Also decided at suspend's 1c64 (alf_high on 1c63's latch: [b4], the
 # suspension stack base sspb, against R17, ssp, which the first noting's
@@ -982,6 +1020,20 @@ RULES = {
     # 4 in 3, 5 in 1, 6 in 18, 7 in 5, 9 in 22.  'c16s' (the old reading)
     # is the injection 'ext_ir_off'.
     'sc2f1_ir': 'ext_ir',
+    # U3e fourteenth step (2026-12-03): SC2F 2 on the S2 bus = rassy's
+    # 'dpt_ir' (sc2f/8 @24b7, its key-2 clause 25b3-25b6: 'get r6, dpt_ir';
+    # key 3 25b7 'dpt_ir_pull'; HELD-SOURCE names, the clause not testing
+    # WRBF).  Read as the instruction's second cell, the word after IR in
+    # the instruction stream (INFERENCE: the six two-cell instructions'
+    # routines, set_constant 3180, write_constant 3191, put_constant 31ca,
+    # read_constant 3437, get_constant 3860 / 3869, wait_constant 39c0 /
+    # 39c8, each take it at their first word as the constant, and their
+    # exits make R04 := R04 + 2, u2_append.END_WORD_R04's two-cell half;
+    # pimm.py's i_put_constant takes cells[pc + 1]).  Census (image 2,
+    # WRBF clear, an S2 destination): 20 words, those plus 0c07, 4c5e,
+    # 4c6b, 4cad.  The old reading was R02 (select 2 as a register).
+    # Injection 'sc2_dpt_ir_off' (u3e_ipl.py).
+    'sc2_dpt_ir': True,
     # CNDF 7 with EM1 29: COND := the MRB (tag bit 0) of the ALU's AS1
     # input is ON.  INFERRED (U2, 2026-11-27, third session).  Decided at
     # 31ec-31ed (put_reused_structure's 'other' row, MDR1 = the
@@ -1490,6 +1542,8 @@ RULES = {
     # rule): a guard fires, so the rule is needed, but NOT discriminated
     # (no rival reading of the multiway runs and is compared).
     'tdar_holds': True,
+    # U3e fourteenth step: TDAR_HELD_WORDS (above)
+    'tdar_held': True,
     # U3d second step (2026-11-28): a JMPF 3 case_branch with no E-stage
     # set-up takes the S stage's TDAR (setup.S_TDAR, and for ODPF 4 entries
     # setup.S_TDAR_ODPF4), as JMPF 2's does.  INFERRED from the table it
@@ -1986,10 +2040,23 @@ def em1_other_field_no_jump(x):
 # then gives x.  Discriminated: off, STOP 349 at 3452 (injection
 # 'long_em1_free_w_3452_off', u3e_ipl.py).
 LONG_EM1_FREE_W_WORDS = {0x3da2, 0x3452}
+# U3e fourteenth step: 3c5e (above, LONG_JMPF_W): MDR1 := W18, restoring
+# what 3c58 saved (W18 := MDR1) after 3c5c's cause test.  INFERENCE as
+# 3da2's; support: the save / restore pair.  Run by the merger probes past
+# 4d25.  Injection 'long_em1_free_w_3c5e_off' (u3e_merger.py).
+LONG_EM1_FREE_W_WORDS.add(0x3c5e)
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
 LONG_JMPF = (3, 6, 7, 0xb, 0xe, 0xf)
+# U3e fourteenth step (2026-12-03): for the word-scoped W(EM1) select
+# (LONG_EM1_FREE_W_WORDS) JMPF a too: rassy's jmpf/9 arm a (2b15-2b22:
+# 'goto', em2_not_free, then long/4 @32cd) prints its target as arms 6 and
+# e do (HELD-SOURCE).  3c5e (the slit/istr arm: MDR1 := select d with EM1
+# 18 = W18, which 3c58 saved from MDR1; JMPF a to 3c60, EM2 6, EM3 0) is
+# the word that needs it.  LONG_JMPF itself (em1_other_use, the WRBF-set
+# select) is left as it was.
+LONG_JMPF_W = LONG_JMPF + (0xa,)
 
 
 def em_jump_busy(x):
@@ -2080,7 +2147,7 @@ class PU:
             if not 0x10 <= field(x, 'EM1') <= 0x1f or (
                     em1_other_field(x) and not (
                         RULES['long_em1_free_w'] and self._upc in LONG_EM1_FREE_W_WORDS
-                        and field(x, 'JMPF') in LONG_JMPF and not em1_other_field_no_jump(x))):
+                        and field(x, 'JMPF') in LONG_JMPF_W and not em1_other_field_no_jump(x))):
                 raise Unmodelled(self._upc, 'select d (WRBF clear) with EM1 %02x: not decided'
                                  ' (EM1 under 10 or over 1f, or used by another field)'
                                  % field(x, 'EM1'))
@@ -2374,6 +2441,8 @@ class PU:
             return True
         if not RULES['tdar_holds'] or tdar[0] >= cycle:
             return False
+        if RULES['tdar_held'] and self._upc in TDAR_HELD_WORDS:
+            return True     # TDAR_HELD_WORDS: the last set-up, whatever came between
         return all(mekbn.jk(w) == 1 for _, w in self.trace[tdar[0] + 1:cycle])
 
     def step(self, upc):
@@ -2437,6 +2506,13 @@ class PU:
             elif sc2 == 1 and RULES['sc2f1_ir'] and (RULES['sc2f1_ir'] == 'ext_ir'
                                                 or not bit(x, mekbn.WRB_BIT)):
                 v = self.ir_s2(upc, x)
+            elif sc2 == 2 and not bit(x, mekbn.WRB_BIT) and RULES['sc2_dpt_ir']:
+                # RULES['sc2_dpt_ir']: the instruction's second cell
+                a = (self.pc + 1) & M32 if self.pc is not None else None
+                if a is None or a not in self.mem:
+                    raise Unmodelled(upc, 'SC2F 2 (dpt_ir): no second instruction cell')
+                v = self.mem[a]
+                self._reads.append(('dpt_ir', v))
             elif sc2 == 0xa and not bit(x, mekbn.WRB_BIT) and RULES['sc2_a_imm']:
                 # RULES['sc2_a_imm']: the immediate EM2 << 4 | EM1
                 v = (0, (field(x, 'EM2') << 4 | field(x, 'EM1')) & M32)
