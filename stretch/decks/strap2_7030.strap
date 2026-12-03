@@ -47,6 +47,10 @@
 !   12 TABMAN: TEC 1 (a compare the guide does not describe), or an argument
 !      longer than AL whose rest is not whole characters (Fig. 22's 8n)
 !      or a vle for a table whose ADDL cannot hold its address (p.44: 25 bits)
+!   13 the symbol table full (MAIN Box 52, step 4c, CHOSEN)
+!   14 MULTI: an old entry of kind 2, undefined; ADDORD's error exit (4c)
+!   15 MULTI Box 13: two SYN values only VALUE can compare (step 4d's
+!      stand-in, MSVEQ; VALUE is step 5)
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -2953,7 +2957,9 @@ COMREC  DD(BU,64), 0
 !   10 Box 26: a dds field VALUE must evaluate and this stand-in cannot
 !      (step 5): more than one integer or one programmer symbol
 !   11 Box 30A: an MCP op; MIOD (Box 31) is not written
-!   12 Box 33: a pseudo-op; chart AE's routes (Box 63 ff.) are step 4d
+!   12 Box 33: a pseudo-op whose route on chart AE (Box 63 ff.) is not
+!      written yet.  Step 4d writes them one at a time: SYN (MQS) is status
+!      0, its unit made
 ! Status 0 has run Boxes 27-39 (step 4b-iii): the address fields encoded
 ! and Ibuffw past them.  Every status but 0 and 1 collects the rest of the
 ! statement through its semicolon (Box 38 MEDAF, AC p.16).
@@ -3787,9 +3793,21 @@ ME48    LI(BU,1), 0
         ST(BU,1), FNOSYM
 ! Box 49: form the symbol table entry in Msyte (p.127: "MAIN has already
 ! set up in the Msyte intermediate buffer the function part of the vle
-! portion of the current symbol table entry")
+! portion of the current symbol table entry").  Step 4d: p.25, "the set up
+! symbol table entry for a SYN or a MCP op has already been made in their
+! respective pseudo-op subroutines": FMSYTE on (MQS) skips MSYFRM.  The
+! check digit, "carried in the symbol table entry" (p.25), is Box 41's,
+! made after MQS ran, so it is stored here (CHOSEN).
+        L(BU,1), FMSYTE
+        KI(BU,1), 1
+        BAE, ME49S
         SIC, MSYLK
         B, MSYFRM
+        B, ME50
+ME49S   LI(BU,1), 0
+        ST(BU,1), FMSYTE
+        L(BU,24), MCKDG
+        ST(BU,4), MSYTE+.56
 ! Box 50 MEE: the last instruction of a card block (Fblend: GETCHA's false
 ! semicolon ended this statement at Box 38).  Boxes 51A-53 in MSADD.
 ME50    L(BU,1), FEND
@@ -3800,8 +3818,208 @@ ME50    L(BU,1), FEND
         B, MAX
 ME31    LI(BU,24), 11
         B, MAST
-ME33    LI(BU,24), 12
+! ======== STEP 4d: the pseudo-ops by chart AE's routes (p.18; Boxes 63-67,
+! ======== pp.26-27; read in the ink 2026-12-03) ===========================
+! Box 67 (p.26): "Using the pseudo-op number and a digit-select-type branch
+! technique, MAIN now determines what action must be taken by Pass 1 on the
+! units of the individual pseudo-ops."  The number is ZIOTPT's bits 32-50
+! (Box 23 put the entry's second word there; optab7030.py, PROVISIONAL
+! numbering), compared with the generated PN symbols.  CHOSEN: a compare a
+! route stands for the digit select while the routes are being written (the
+! three digits' meanings are not printed, p.22).  A route not written yet is
+! status 12, as before.  Box 63's DD test is MQDD's (not written: 12).
+ME33    L(BU,19), 6.32($6)
+        KI(BU,19), PNSYN
+        BAE, MQS
+        LI(BU,24), 12
         B, MAST
+!
+! MQS, MAIN's processing of a SYN (chart DE p.121, text p.122 and p.27,
+! read in the ink 2026-12-03).  Entered with the comma (or what follows the
+! op) in $3; leaves to AC.23, Box 38 MEDAF (chart AE p.18), which collects
+! the rest of the statement; Boxes 39-53 follow, status 0.
+! Box 1 (p.122: "If the instruction has a name, Fname will have been turned
+! on by GETCHA"): no name is Box 16, message 43 "SYN HAS NO NAME" (p.176;
+! not serious, so status 0 and the unit made: CHOSEN, as message 40),
+! then EXIT: p.122 Box 16, "the remaining characters of the instruction are
+! merely collected so they can be printed on the listing."  Fname is off
+! for a unit after a block's first (Box 48), so a SYN there is unnamed.
+! CHOSEN: MAIN's field counter starts at 0 here (Box 35's start, p.24,
+! is on the instruction path, which a pseudo-op does not take).
+MQS     LI(BU,24), 0
+        ST(BU,24), MFIELD
+        L(BU,1), FNAME
+        KI(BU,1), 1
+        BAE, MQS2
+        LI(BU,1), 1
+        ST(BU,1), MMSG+.43
+        B, ME38
+! Boxes 2-3 (p.122: "MQS, not MAIN, initially sets up Msyte for the name on
+! the SYN instruction.  Thus all the work area has to be zeroed before MQS
+! turns on the miscellaneous indicators in the vle"): Msyte zeroed, the
+! vle's control (MSYFL 349, no coded expressions placed), ZKIND 1, a SYN
+! (symtab.py's field; Box 3 "MARK SYMBOL TABLE ENTRY AS THAT OF A SYN").
+! FMSYTE tells Box 49 that the entry is made.
+MQS2    LVI, $9, MSYTE
+        LCI, $8, 40
+        L(BU,64), MZERO
+MQS2A   ST(BU,64)(V+I), 1.0($9)
+        CB, $8, MQS2A
+        LI(BU,24), 349
+        ST(BU,24), MSYFL
+        LI(BU,24), 0
+        ST(BU,24), MSYOF
+        ST(BU,24), MSYOB
+        ST(BU,24), MSYOE
+        LI(BU,2), 1
+        ST(BU,2), MSYTE+.41
+        LI(BU,1), 1
+        ST(BU,1), FMSYTE
+! Boxes 4-8.  p.122: "If the data description is determined, MAIN will have
+! turned on Zifdds during the processing of the data description in main
+! flow.  A reference to the name on the SYN instruction can occur in any
+! unit, but the units are not always in memory while on the other hand the
+! symbol table is.  Therefore, the data description information and the
+! address field information must be put in the vle of the symbol table
+! entry.  Since the encoding is now in vle, the location of available area
+! in the unit is stepped back."  p.27: "If any coded expression exists for
+! an undetermined byte size and/or field length, it is moved to the Msyte
+! area from the unit."  Chart DE prints Box 4's labels the other way round
+! (NO "(IMPLIED)" to Boxes 5-8; docs/strap2/pass1.md section 8 item 17):
+! the text is followed, ZIFDDS on (the second word's bit 25) transfers.
+! As Box 49 (MSYFRM): ZDDS := ZIDDS, ZST3 on; a symbolic field length's and
+! byte size's coded expressions follow the function in Msyte (MSYOF, MSYOB
+! for Box 52).  Box 8, "ERASE CODED EXPRESSION IN UNIT": Bcfldx is put back
+! to the first bit after the fixed format (p.27: "the available area in the
+! unit buffer is redefined to be the first bit after the fixed portion of
+! the current unit"); Box 39 gives it to Ibuffw.  NOT WRITTEN: a P-mode dds
+! (ZIFDDS off): its characters are not carried over, as at Box 49.
+        L(BU,1), 2.25($6)
+        KI(BU,1), 1
+        BZAE, MQSF
+        L(BU,13), 3.50($6)
+        ST(BU,13), MSYTE+.43
+        LI(BU,1), 1
+        ST(BU,1), MSYTE+.3
+        L(BU,1), 2.28($6)
+        KI(BU,1), 1
+        BZAE, MQS6
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOF
+        SIC, MSXLK
+        B, MSXP
+        L(BU,24), MSFLL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFL
+        +(BU,24), MSFLL
+        ST(BU,24), MSYFL
+MQS6    L(BU,1), 2.30($6)
+        KI(BU,1), 1
+        BZAE, MQS8
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOB
+        SIC, MSXLK
+        B, MSXP
+        L(BU,1), 2.28($6)
+        KI(BU,1), 1
+        BZAE, MQS7
+        L(BU,24), MSMF
+        +(BU,24), MSFLL
+        ST(BU,24), MSMF
+MQS7    L(BU,24), MSBSL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFL
+        +(BU,24), MSBSL
+        ST(BU,24), MSYFL
+MQS8    SV, $6, MTMP2
+        L(BU,24), MTMP2
+        +(BU,24), MS512
+        ST(BU,24), BCFLDX
+! Box 9 MQSF: an address field, a comma in $3?  No: Box 16, message 44 "SYN
+! HAS NO ADDRESS" (p.176; not serious, status 0), and Box 17 "SET UP SYMBOL
+! TABLE ENTRY AS ONE OF AN UNUSED SYMBOL".  CHOSEN (the host's, pass1.py
+! _mqs): the value's coded expression is an absolute 0 (MQSZE, as GETFLD
+! encodes "0"), so ZEXPR always locates one.  Box 17 goes to Box 15, so
+! ZIFALL stays as it stood (Box 13 is the address's).
+MQSF    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MQSH
+        LI(BU,1), 1
+        ST(BU,1), MMSG+.44
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOE
+        LVI, $9, MQSZE
+        SV, $9, MSMF
+        LVI, $9, MSYTE
+        SV, $9, MSMT
+        L(BU,24), MSMT
+        +(BU,24), MSYFL
+        ST(BU,24), MSMT
+        L(BU,24), MQS35
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFL
+        +(BU,24), MQS35
+        ST(BU,24), MSYFL
+        B, ME38
+! Boxes 10, 14 MQSH (p.122): "Main flow maintains the index word controling
+! available area in the buffer for the GETFLD encoding.  But now since the
+! encoding of the address field is to go into the symbol table entry some
+! adjustments have to be made before entering GETFLD.  After the encoding
+! is put in the vle, of course these special entrance conditions must be
+! cancelled".  p.27: "the upper boundary location of the buffer for the
+! encoding has to be changed because the encoding is not going into the
+! unit ... an indicator has to be turned on to tell GETFLD that the
+! encoding is not being put in the usual unit area because GFLONG is only
+! set up to handle the overflow of the unit buffer area, but not the
+! overflow of Msyte."  Bcfldx := Msyte + MSYFL, Bcfxtx := Msyte's end;
+! GFSTE is the indicator (CHOSEN: GFLONG halts 11 either way until its
+! overflow handling is written, so nothing reads GFSTE yet).
+MQSH    L(BU,24), BCFLDX
+        ST(BU,24), MQSBX
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOE
+        LVI, $9, MSYTE
+        SV, $9, MTMP2
+        L(BU,24), MTMP2
+        +(BU,24), MSYFL
+        ST(BU,24), BCFLDX
+        LVI, $9, MSYTE+40.0
+        SV, $9, BCFXTX
+        LI(BU,1), 1
+        ST(BU,1), GFSTE
+! Box 11 (p.27): "STRAP II main flow knows that there is only one address
+! field to be considered on a SYN unit, but the error message routine does
+! not; the error message field counter must be incremented": MFIELD.
+        M+1(BU,24), MFIELD
+! Box 12: GETFLD encodes the address field ($3 holds the comma: Gfchar
+! off), and the vle grows by it
+        LI(BU,1), 0
+        ST(BU,1), GFCHAR
+        SIC, GETFLZ
+        B, GETFLD
+        L(BU,24), BCFLDX
+        -(BU,24), MTMP2
+        ST(BU,24), MSYFL
+! Box 13 (p.122: "Zifall is turned off for Pass 2"; p.27: "Zifp2 is not
+! turned on because the coded expressions will get directly decoded in
+! UITER through VALUE rather than in Pass 2 through DECODE")
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+! Box 14: GETFLD put back to the unit; Box 15 to main flow, AC.23
+        L(BU,24), MQSBX
+        ST(BU,24), BCFLDX
+        L(BU,24), IBUFLM
+        ST(BU,24), BCFXTX
+        LI(BU,1), 0
+        ST(BU,1), GFSTE
+        B, ME38
 ! MLIM: MFLIM := the counts of the fill chain of the op index at $5 summed
 ! (CHOSEN, above).  The op index's bits 0-17 are the chain's first control
 ! word's address, 0 for none; each control word's count is bits 28-45, and
@@ -3857,6 +4075,7 @@ MSF1    ST(BU,64)(V+I), 1.0($9)
         LI(BU,24), 0
         ST(BU,24), MSYOF
         ST(BU,24), MSYOB
+        ST(BU,24), MSYOE
         L(BU,24), MCKDG
         ST(BU,4), MSYTE+.56
         L(BU,1), 2.31($6)
@@ -4005,7 +4224,12 @@ MSA3    LVI, $9, MSNAM
         ST(BU,24), MSYFA
 ! ZFLX and ZBSX point into the vle, at the function + MSYOF, MSYOB
 MSPTR   LV, $8, MSYFA
-        L(BU,24), MSYOF
+        L(BU,24), MSYOE
+        KI(BU,24), 0
+        BAE, MSP0
+        +(BU,24), MSYFA
+        ST(BU,25), 3.2($8)
+MSP0    L(BU,24), MSYOF
         KI(BU,24), 0
         BAE, MSP1
         +(BU,24), MSYFA
@@ -4037,10 +4261,26 @@ MSAE    LI(BU,24), 14
 ! Auvtab past it, the count of symbols the same.  An old entry of kind 2
 ! (undefined) halts 14: only Pass 2a makes one (p.33), and MULTI's chart
 ! has no box for it.  ADDORD's error exit (an unordered table) halts 14.
+! Step 4d, the legal case (chart RE Boxes 1, 12-23 and 3-11): see MULTB.
 MSMUL   LV, $8, SYMCB
         L(BU,2), .41($8)
         KI(BU,2), 2
         BAE, MSAE
+! Box 1: the new symbol on a SYN (ZKIND 1 in Msyte, MQS's Box 3)?  Box 12
+! MULTIA: the old one a SYN?  Box 13: their values equal (MSVEQ)?  Any NO is
+! Box 2 MULTI1, the contradictory case.
+        L(BU,2), MSYTE+.41
+        KI(BU,2), 1
+        BZAE, MULTI1
+        L(BU,2), .41($8)
+        KI(BU,2), 1
+        BZAE, MULTI1
+        SIC, MSVLK
+        B, MSVEQ
+        L(BU,1), MSVE
+        KI(BU,1), 1
+        BAE, MULTB
+MULTI1  LV, $8, SYMCB
         LI(BU,1), 1
         ST(BU,1), .23($8)
         ST(BU,1), MSYTE+.23
@@ -4066,6 +4306,162 @@ MSMUL   LV, $8, SYMCB
         +(BU,24), MSYFL
         ST(BU,24), AUVTAB
         B, MSPTR
+!
+! MULTB, the legal case (chart RE p.126; p.127: "If the symbol is legally
+! multiply-defined, MULTI will change the dictionary portion of the symbol
+! table entry to locate in the vle portion of the symbol table the new
+! updated vle.  This updated vle contains all the accumulated information
+! so far specified on the symbol.  Any of the properties given on a
+! previous definition will still hold"; Boxes 14-22: "it is not possible to
+! overrule a data description, dimension property, and/or index previously
+! specified"), $8 locating the old function:
+!   Boxes 14-16: the old has a dds (ZST3): "USE OLD AS DDS REFERENCE FOR
+!     NEW", its ZDDS, ZST3, ZFLX and ZBSX in the new function (the host's
+!     reading; Box 15's NO also goes to 16, which with no old dds changes
+!     nothing), and the new expressions are not pointed at (MSYOF, MSYOB 0;
+!     they stay in the vle, as in the host);
+!   Boxes 17-19, the dimension reference: NOT WRITTEN (no SYN or DR makes a
+!     dimension entry yet: MDIMRT, MDIMRF are later routes);
+!   Boxes 20-22, "OLD INDEX TO NEW": ZOLDF := the old function (symtab.py's
+!     field; CHOSEN, the host's: the index is VALUE's, Pass 2's);
+!   ZST22, "multiply-defined, no contradictions" (p.170), on in both (the
+!     host's CHOSEN; p.127: "MULTI also marks a multiply-defined symbol with
+!     (or without) contradictions as such in its vle entry");
+!   Box 23 MARK AS USING NEW VLE, Box 3 the vle at Auvtab, Box 4 YES, Boxes
+!     5-6: a name over eight characters puts its rest in this vle (n its
+!     characters, Fig. 22), Box 7 Msyte moved in, Box 8 Auvtab past it (the
+!     count of symbols unchanged), Boxes 9-10: the dictionary entry (DX)
+!     locates the new vle, Box 11 its length (in the head, Box 3 here).
+MULTB   LV, $8, SYMCB
+        L(BU,1), .3($8)
+        KI(BU,1), 1
+        BZAE, MULT20
+        L(BU,13), .43($8)
+        ST(BU,13), MSYTE+.43
+        LI(BU,1), 1
+        ST(BU,1), MSYTE+.3
+        L(BU,25), 3.27($8)
+        ST(BU,25), MSYTE+3.27
+        L(BU,25), 3.52($8)
+        ST(BU,25), MSYTE+3.52
+        LI(BU,24), 0
+        ST(BU,24), MSYOF
+        ST(BU,24), MSYOB
+MULT20  L(BU,24), SYMCB
+        ST(BU,25), MSYTE+5.4
+        LI(BU,1), 1
+        ST(BU,1), .22($8)
+        ST(BU,1), MSYTE+.22
+        L(BU,24), MSYALX
+        -(BU,24), MS64
+        ST(BU,24), MSRL
+        LV, $9, AUVTAB
+        LI(BU,32), 0
+        ST(BU,32), 0($9)
+        L(BU,24), MSYFL
+        +(BU,24), TBV32
+        +(BU,24), MSRL
+        ST(BU,13), .1($9)
+        L(BU,6), SYMCB+2.25
+        ST(BU,6), .14($9)
+        L(BU,21), MSRL
+        ST(BU,12), .20($9)
+        L(BU,24), AUVTAB
+        +(BU,24), TBV32
+        ST(BU,24), MSMT
+        LVI, $9, MSYARG+1.0
+        SV, $9, MSMF
+        L(BU,24), MSRL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSMT
+        ST(BU,24), MSYFA
+        LVI, $9, MSYTE
+        SV, $9, MSMF
+        L(BU,24), MSYFL
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        LV, $8, SYMCB+1.0
+        L(BU,24), AUVTAB
+        ST(BU,25), 1.2($8)
+        L(BU,24), MSYFA
+        +(BU,24), MSYFL
+        ST(BU,24), AUVTAB
+        B, MSPTR
+!
+! MSVEQ, MULTI Box 13 "ARE VALUES EQUAL" in Pass 1.  p.127 gives the
+! values' equality "during assembly time" (A SYN,32.0 and A SYN(BU,32),
+! 32.0($2)); how MULTI decides it in Pass 1 is not printed
+! (docs/strap2/pass1.md gap 6).  STANDING IN FOR VALUE (step 5), as MJFLD:
+! the new value's coded expression (the last in Msyte, from MSYOE) is
+! compared bit for bit with the old's (at its ZEXPR); coded expressions are
+! self-delimiting (p.198), so equal bits are equal expressions, and equal
+! (MSVE 1).  Unequal, and both one absolute datum and nothing else (1000,
+! 110, 24 bits, 0000; MJFLD's reading of p.198): two different numbers,
+! not equal (MSVE 0).  Anything else needs VALUE: halt 15 (fails loud;
+! the host's VALUE finds p.127's example equal).  Uses $8, $9.
+MSVEQ   LI(BU,1), 0
+        ST(BU,1), MSVE
+        LV, $8, SYMCB
+        L(BU,25), 3.2($8)
+        ST(BU,24), MSCA
+        ST(BU,24), MSMF
+        LVI, $9, MSYTE
+        SV, $9, MSMT
+        L(BU,24), MSMT
+        +(BU,24), MSYOE
+        ST(BU,24), MSMT
+        ST(BU,24), MSCB
+        L(BU,24), MSYFL
+        -(BU,24), MSYOE
+        ST(BU,24), MSMN
+MSV1    L(BU,24), MSMN
+        KI(BU,24), 0
+        BAE, MSVY
+        KI(BU,24), 64
+        BZAH, MSV2
+        LI(BU,24), 64
+MSV2    ST(BU,24), MSMC
+        ST(BU,6), MSVL+.35
+        ST(BU,6), MSVK+.35
+        LV, $8, MSMF
+        LV, $9, MSMT
+MSVL    L(BU,64), 0($8)
+MSVK    K(BU,64), 0($9)
+        BZAE, MSVN
+        L(BU,24), MSMF
+        +(BU,24), MSMC
+        ST(BU,24), MSMF
+        L(BU,24), MSMT
+        +(BU,24), MSMC
+        ST(BU,24), MSMT
+        L(BU,24), MSMN
+        -(BU,24), MSMC
+        ST(BU,24), MSMN
+        B, MSV1
+MSVY    LI(BU,1), 1
+        ST(BU,1), MSVE
+        B, MSVX
+MSVN    LV, $8, MSCA
+        L(BU,7), 0($8)
+        KI(BU,7), 70
+        BZAE, MSVH
+        L(BU,4), .31($8)
+        KI(BU,4), 0
+        BZAE, MSVH
+        LV, $8, MSCB
+        L(BU,7), 0($8)
+        KI(BU,7), 70
+        BZAE, MSVH
+        L(BU,4), .31($8)
+        KI(BU,4), 0
+        BZAE, MSVH
+MSVX    LV, $8, MSVLK
+        B, 0($8)
+MSVH    LI(BU,24), 15
+        B, ERROR
 !
 ! MSKEY: the argument for SEARCH and ADDORD.  MSYN A8 characters from MSMF
 ! to MSYARG (16 words: CPLTSY's 128, p.74), zero filled; MSYALX's value
@@ -4269,6 +4665,25 @@ MSYFLX  XW, 0, 0, 0
 MSYALX  XW, 0, 0, 0
 MSYOF   DD(BU,64), 0
 MSYOB   DD(BU,64), 0
+! step 4d: MSYOE where ZEXPR's expression (a SYN's value) starts in the
+! function, 0 for none; FMSYTE on: Msyte made by a pseudo-op's route (Box
+! 49); MQSBX Bcfldx before Box 10; GFSTE p.27's GETFLD indicator; MQSZE an
+! absolute 0's coded expression, 35 bits (1000, 110, 24 zero bits, 0000;
+! p.198), MQS35 its length
+MSYOE   DD(BU,64), 0
+FMSYTE  DD(BU,64), 0
+MQSBX   DD(BU,64), 0
+GFSTE   DD(BU,64), 0
+MQSZE   DD(BU,64), (16)8C00000000000000
+MQS35   DD(BU,64), (16)0000230000000000
+! MULTI's legal case (MULTB, MSVEQ): MSVE Box 13's answer, MSVLK its link,
+! MSCA and MSCB the old and new expressions, MSRL the name's rest in bits
+MSVE    DD(BU,64), 0
+MSVLK   DD(BU,64), 0
+MSCA    DD(BU,64), 0
+MSCB    DD(BU,64), 0
+MSRL    DD(BU,64), 0
+MS64    DD(BU,64), (16)0000400000000000
 MSYFA   DD(BU,64), 0
 MSYK    DD(BU,64), 0
 MSYN    DD(BU,64), 0
@@ -5380,6 +5795,55 @@ OPFILL  SYN, $
 OPIVFL  SYN, OPIDX+27.0
 OPIFP   SYN, OPIDX+11.0
 OPVFLH  DD(BU,64), (16)0000008000000000
+! the digit-select pseudo-op numbers (PROVISIONAL, above)
+PNCNOP  SYN, 1
+PNCOMBLOCK SYN, 2
+PNDD    SYN, 3
+PNDDI   SYN, 4
+PNDR    SYN, 5
+PNDRZ   SYN, 6
+PNDUPLI SYN, 7
+PNEND   SYN, 8
+PNENTER SYN, 9
+PNEXT   SYN, 10
+PNFEND  SYN, 11
+PNIOD   SYN, 12
+PNLINK  SYN, 13
+PNNOPRINT SYN, 14
+PNNOPRNT SYN, 15
+PNNOPUN SYN, 16
+PNNOSEQ SYN, 17
+PNORIGIN SYN, 18
+PNPRND  SYN, 19
+PNPRNID SYN, 20
+PNPRNNOR SYN, 21
+PNPRNOR SYN, 22
+PNPRNS  SYN, 23
+PNPRNTALL SYN, 24
+PNPUNALL SYN, 25
+PNPUNCDC SYN, 26
+PNPUNFPC SYN, 27
+PNPUNFUL SYN, 28
+PNPUNID SYN, 29
+PNPUNNOR SYN, 30
+PNPUNORG SYN, 31
+PNPUNREL SYN, 32
+PNPUNSYM SYN, 33
+PNPUNSYN SYN, 34
+PNREEL  SYN, 35
+PNREM   SYN, 36
+PNREPEAT SYN, 37
+PNRESEQ SYN, 38
+PNSEM   SYN, 39
+PNSKIP  SYN, 40
+PNSLC   SYN, 41
+PNSLCR  SYN, 42
+PNSLCRCOM SYN, 43
+PNSPNUS SYN, 44
+PNSYN   SYN, 45
+PNTAIL  SYN, 46
+PNTLB   SYN, 47
+PNUNTAIL SYN, 48
 ! <<< OPTAB end >>>
 !
 ! The input block: INX's value is the next card, its count the cards left;

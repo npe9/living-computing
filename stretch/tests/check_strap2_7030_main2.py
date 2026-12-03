@@ -69,6 +69,10 @@ Ibuffw; a pseudo-op is status 12 and IOD/REEL 11, and their Box 26 fields
 are compared with the host as status 0's were.  The host rows compared are
 unchanged (2757, 1446, 1271, 1437).
 
+SINCE STEP 4d-i (2026-12-03) SYN takes chart AE's MQS route: these blocks
+are unnamed, so its statements are status 0 with message 43 (MQS Box 1),
+the unit as Box 26 left it (boxes27_39(), check_strap2_7030_main5.py).
+
 The run is cut into eight chunks, each its own testbench, run side by
 side: 80.8M model steps in all (68.6M before 4b-iii).  Run from stretch/tests with
 PYTHONDONTWRITEBYTECODE=1.  About 10 minutes on a loaded machine.
@@ -389,14 +393,21 @@ def fill_limit(tb, loc):
     return sum(c for _r, c in tb.indexes[loc - tb.idx][2])
 
 
-def boxes27_39(guide, status, msgs, loc, words, coded, fields):
+def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False):
     """After Box 26 (or Box 24), the deck's Boxes 27-39 over the address
     fields `fields` (texts): (status, messages, loc, words, coded).  Status
-    11 an MCP op, 12 a pseudo-op (the unit as Box 26 left it, no field
-    encoded); otherwise Box 34's ZILBO (not for an op still ambiguous),
-    ZIFP2, ZIFBO; each field up to the fill limit encoded, ZINFLD counting
-    them, ZIFALL off with the first; a second field makes an ambiguous op
-    VFL; a field past the limit is message 40 and ends the encoding."""
+    11 an MCP op, 12 a pseudo-op whose route is not written (the unit as Box
+    26 left it, no field encoded); otherwise Box 34's ZILBO (not for an op
+    still ambiguous), ZIFP2, ZIFBO; each field up to the fill limit encoded,
+    ZINFLD counting them, ZIFALL off with the first; a second field makes an
+    ambiguous op VFL; a field past the limit is message 40 and ends the
+    encoding.
+    Step 4d's routes: SYN (MQS, chart DE p.121).  `named` is Fname at MQS
+    Box 1 (the first unit of a named card block).  Unnamed: message 43 and
+    the unit as Box 26 left it.  Named: the address goes to Msyte (not
+    modelled here), ZIFALL off with it (Box 13) or message 44 without, and
+    the unit's coded expressions are erased (coded "", Ibuffw just past the
+    fixed format)."""
     if status != 0:
         return status, msgs, loc, words, coded
     words, msgs = list(words), set(msgs)
@@ -404,7 +415,15 @@ def boxes27_39(guide, status, msgs, loc, words, coded, fields):
     if O.field(ix, 37, 1):
         return 11, msgs, loc, words, coded
     if O.field(ix, 36, 1):
-        return 12, msgs, loc, words, coded
+        if O.field(words[6], 32, 19) != guide.tb.pseudo_number["SYN"]:
+            return 12, msgs, loc, words, coded
+        if not named:
+            return 0, msgs | {43}, loc, words, coded
+        if fields:
+            words[3] &= ~(1 << 38)
+        else:
+            msgs.add(44)
+        return 0, msgs, loc, words, ""
 
     def zilbo():
         words[1] = (words[1] & ~(0x7F << 32)) | (O.field(guide.index(loc), 47, 7) << 32)
