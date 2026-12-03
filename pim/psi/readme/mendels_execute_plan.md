@@ -510,3 +510,23 @@ test_espc MendelsSlotNeverBound and the package pins; 9 of 9 caught):
 The typed adapter line and the bridged 104 act on PIMOS only, so a
 replay (which plays PIMOS from the tape) cannot see them; test_execute_route
 checks the route's setup directly, and a re-record would show them.
+
+**The deferred re-run of every MENDELS injection table** (2026-12-03, on
+cae51b8e, `tools/inject_run.py` over all 21 tools/injections/mendels_*.json,
+163 injections). 13 tables ran as documented. In 7 tables (drives,
+edit_expanded, marker, next_gaps, operator_pool, output_file,
+recommended), 42 injections are now caught by MORE tests than documented,
+mostly drive tests added after those tables were written (test_compile,
+test_doit, test_ok, test_special_reduce, test_tsl, test_register_yes, and
+this step's test_simulation). Their `expect` sets now hold the OBSERVED
+sets; nothing else in the specs changed. Three injections caught FEWER
+tests than documented. They are left as documented, and they behave the
+same on the parent commit b7d8e862 (re-run 2026-12-03), so this step did
+not cause them:
+- mendels_drives dollar_not_in_atoms (esp_reader atoms without `$`): NOT
+  caught (documented test_extern, test_in, test_seeds);
+- mendels_marker gett_refuses_again: test_in no longer fails (test_gett_pool
+  does);
+- mendels_register_yes write_mode_trailed: test_register_yes no longer
+  fails (test_write_mode_keeps_cells still does).
+All three are open; the first is an injection that no test catches now.

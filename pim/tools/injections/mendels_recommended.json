@@ -51,6 +51,7 @@
     "test_package",
     "test_reduce",
     "test_register_yes",
+    "test_simulation",
     "test_special_reduce",
     "test_tsl"
    ]
@@ -80,6 +81,7 @@
     "test_ok",
     "test_reduce",
     "test_register_yes",
+    "test_simulation",
     "test_special_reduce",
     "test_tsl"
    ]
@@ -91,6 +93,7 @@
    "new": "NEVER_BOUND_OPS = ('==', '=\\\\=')\n",
    "expect": [
     "test_divide_cells",
+    "test_kappa2",
     "test_never_bound"
    ]
   },
@@ -108,6 +111,7 @@
     "test_ok",
     "test_pool_syntax_error_fails",
     "test_register_yes",
+    "test_simulation",
     "test_special_reduce",
     "test_tsl"
    ]
@@ -129,6 +133,7 @@
     "test_reader_end_of_input",
     "test_reduce",
     "test_register_yes",
+    "test_simulation",
     "test_special_reduce",
     "test_tsl"
    ]

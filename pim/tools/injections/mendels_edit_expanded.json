@@ -89,7 +89,9 @@
    "new": "        L = N,\n",
    "expect": [
     "test_array_put_contents_shorter",
-    "test_expand"
+    "test_edit_expanded",
+    "test_expand",
+    "test_reduce"
    ]
   },
   {

@@ -13,19 +13,31 @@
    "new": "    if t[0] == 'cmp' and t[1] in ('not_', '\\\\+_') and len(t[2]) == 1:\n        g = expand_not(t[2][0])",
    "expect": [
     "test_cells",
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
     "test_extern",
     "test_garnet",
     "test_in",
     "test_kappa2",
+    "test_mdl",
     "test_net",
+    "test_ok",
     "test_on_kl0",
     "test_or",
     "test_package",
+    "test_reduce",
+    "test_register_yes",
     "test_seeds",
     "test_shrink",
-    "test_slot_init"
+    "test_simulation",
+    "test_slot_init",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -55,9 +67,17 @@
    "old": "        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool)) else self.fail()",
    "new": "        self.nxt(code, off) if (isinstance(t, (int, Atom, Flt, Cons)) and not isinstance(t, bool)) else self.fail()",
    "expect": [
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
-    "test_on_kl0"
+    "test_key_tree_save",
+    "test_ok",
+    "test_on_kl0",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -66,8 +86,12 @@
    "old": ":retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);",
    "new": "",
    "expect": [
+    "test_census30_gaps",
+    "test_doit",
     "test_extern",
     "test_in",
+    "test_menu_delete_item",
+    "test_ok",
     "test_retrieve_item",
     "test_seeds"
    ]
@@ -117,6 +141,7 @@
    "old": "found_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;",
    "new": "found_in([I | _], Id, I) :- fail, !;",
    "expect": [
+    "test_menu_delete_item",
     "test_retrieve_item"
    ]
   },
