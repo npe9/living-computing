@@ -40,11 +40,11 @@ class Messages:
 
 
 class Pass1:
-    def __init__(self, cards):
+    def __init__(self, cards, symtab=None):
         self.g = Getcha(cards)
         self.units = Units(BitMem())
         self.mem = self.units.mem
-        self.st = SymbolTable()
+        self.st = SymbolTable() if symtab is None else symtab
         self.msg = Messages()
         self.val = Value(self.st, self.msg)
         self.tails = {}         # TAILOR: text -> number, p.125
