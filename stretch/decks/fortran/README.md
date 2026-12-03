@@ -394,6 +394,54 @@ printed. The two ambiguous cells:
 
 No control or IOD cards are printed (`no_fiod`).
 
+**Data.** `ad0663887_bichi.data` holds the handwritten coding form, PDF
+p.30 (printed p.24): 28 cards. Run 1 has JOB and FMT `(I5,14F5.0)`, NRUN
+2, the control card and the two P-value cards, the XID1/XID2 plot
+captions, then 14 data cards of 7 pairs and the IEND=2 card with 2 more
+(100 points). Run 2 has its control card, the P-value cards, and ATRAN1
+`2.5E+01` and ATRAN2 `50.+00` (READ 166/169, 5E14.8). BICHI reads JOB,
+FMT and NRUN once, outside the DO 10000 loop, so run 2 has no JOB card.
+`.data_notes.tsv` has 18 notes (8 ambiguous). The form's handwriting is
+heavy (8 a filled blob, 6 like 4), and every doubtful cell is settled by
+the printed listing.
+
+**Printed output.** `ad0663887_bichi.output` holds PDF pp.31-47 (printed
+pp.25-41): 429 records with `#PAGE` lines. Run 1 has the control echo,
+the listing, the statistics, the Q listing by C2 interval, the
+chi-square table, the CRT caption (p.39; plot bodies not transcribed) and
+the running time. Run 2 has the same with NPRINT=0, so it has no Q
+listing, and its data are transformed by code 4, ln(ATRAN+X). The
+`.output_notes.tsv` holds 139 notes (78 ambiguous, 20 faint, 8
+illegible, 31 as printed, 2 not output). The 8 '?' glyphs are R (two
+digits), one Q digit, the caption's `=`, two running-time digits and
+the C2(15) exponent.
+
+Read by a delegated page reader; the integrator re-read p.38 and the
+head of p.35 in the ink. The reader formatted the X columns from the
+data and the run-2 transformed columns as ln(25+X1) and ln(50+X2), and
+compared them with the ink by eye. Those columns are therefore a
+consistency check on the data, not an independent reading. This print
+confuses 9/5, 8/9/0, 3/? and 4/6; each digit settled by context has its
+own note. Row 14's UPPER BOUND is C2(15), which the program never
+assigns: it prints `9.99999999+614` (noted). RANGE OVERFLOW (from GRF)
+and EOF ON $READER are supervisor lines with no FORMAT in the deck.
+
+The verifier (`bichi`) checks:
+- every record against some record of a main-program FORMAT;
+- the control echoes against the data cards;
+- both listings against the data (run 2: ln(ATRAN+X), statement 730);
+- MIN/MAX, R, the means, variances, standard deviations and both
+  regression lines, recomputed;
+- each run-1 Q (statement 1800), listed under its C2 interval, every
+  point once;
+- the chi-square tables: C2 = -2 ln(1-P), the observed frequencies
+  recounted from Q, THEO = N*dP, each contribution, the totals (21.5
+  and 13.5) and the degrees of freedom NT-6 = 8;
+- the p.39 caption against XID1 and XID2.
+
+A printed E14.8 value must be the recomputed one rounded, within 0.6 of
+its last digit: the 7030 rounds.
+
 **Missing routines.** SETIT, CRTID, SEND, MOVE, GRF and INTVL: the
 CRT plot package and the run timer.
 
@@ -420,7 +468,7 @@ not. Printed p.42 quotes X² = 21.5 and 13.5.
 | deck | source | data | output |
 |---|---|---|---|
 | ad0646577_chitran | 416 cards, verified | cards and tape, verified | 12 pages transcribed, consistency-checked |
-| ad0663887_bichi | 732 cards, verified (sequence numbers) | handwritten coding form, not transcribed | printed, not transcribed |
+| ad0663887_bichi | 732 cards, verified (sequence numbers) | 28 cards, transcribed (data_notes) | 17 pages transcribed and checked (statistics, Q, chi-square recomputed) |
 | ad0665291_kolmogorov | 432 cards, verified | 8 cards from the handwritten sheet, verified through the deck's FORMATs | 14 pages, two runs, transcribed and checked (plot bodies not transcribed) |
 | la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | 6 pages transcribed and checked (parameter block exact; cycles need the missing splines) |
 | la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |

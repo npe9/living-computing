@@ -1,0 +1,140 @@
+# pdf_page	line	col	kind	reading	note
+31	1	58	as-printed	CONTROL CARDS	page heading of FORMAT 110; the report heading "C. Program Output" and page number 25 are the report's, not the program's
+31	2	0	as-printed		record 2 and 4 are the empty records of the // in FORMAT 110 (written here as empty lines)
+31	3	16	as-printed	EXAMPLE PROBLEM	JOB title echoed with card column 1 (blank) as the carriage control: EXAMPLE at print position 15
+31	5	28	faint	(I5,14F5.0)	the comma prints as a dot with a tail; 0 as an open C
+31	9	17	ambiguous	IRA = 0	the IRA digit prints like 3 or ) (a zero missing its left stroke); card 4 columns 36-40 hold 0 and IRO beside it prints 0 (settled by context)
+31	11	7	as-printed	0.050(0.050)0.200	( and ) print like l and 1/), as in all p-value lines; second group prints "0 3C010.10C10.800" (point of 0.300 missing, zeros as C)
+31	11	45	ambiguous	0.850(0.050)0.950	the 5 of 0.850 prints like 9 after a blob 8; card 5 holds 0.850 and P(11)=0.850 on p.38 (settled by context)
+31	13	7	ambiguous	0.100(0.100)0.800	the 8 of 0.800 is a filled blob; card 6 holds 0.800 (settled by context)
+32	1	17	as-printed	ORIGINAL DATA	headings of FORMAT 190; TRANSFORMED prints TRANSFORMEO/CATA (D as O/C)
+32	3	9	as-printed	.50000000E+01	ORIGINAL X1 column: the 5th digit position (print position 16) prints as a wavy ~ or open-u mark in every row of pp.32-33 and in the X1 field of the Q listing pp.35-37 and pp.42-43: a damaged type slug; read 0 (all values are integers and the TRANSFORMED X1 column, identical in run 1, prints 0 there)
+32	3	9	faint	.50000000E+01 .. -.10000000E+01	the leading significant digits of the ORIGINAL X1 column are small and light (5 like 9, 8 like 9); each was read with the TRANSFORMED X1 column of the same row, which is identical in run 1 (ITRAN1=1) and prints cleanly
+32	3	18	as-printed	E	E in the ORIGINAL X2 column prints like F (lower bar missing) in most rows; zeros print as C, ), 7 or ? fragments throughout both pages. Read E and 0 by the glyph rules; every value is integer-valued (data card F5.0)
+32	12	24	faint	-.39000000E+02	row 10 ORIGINAL X2: the point is missing ("- 39..."); TRANSFORMED X2 prints -.39000000E+02
+32	18	9	ambiguous	.18000000E+02	row 16 ORIGINAL X1 prints .19..; TRANSFORMED X1 prints .18 and card 11 col 20 holds 18; the run-2 value ln(43)=.37612001E+01 on p.42 confirms 18 (settled by context)
+32	46	8	ambiguous	-.16000000E+02	rows 44 and 45: the second digit is 6 in the value glyphs, but in this print 4 and 6 are close (the row number 46 prints like 44); run 2 prints ln(25+X1)=.21972246E+01 (ln 9) and .37135721E+01 (ln 41) for rows 44-45 on p.42, so -16 and 16 (settled by context)
+32	49	24	faint	-.37000000E+02	row 47 ORIGINAL X2 point missing ("- 37..."), row 48 the same ("-.33" with the point a speck)
+33	1	1	as-printed	1	record of FORMAT 951 (1H1) after 50 rows (IPAGE): no ink, a page eject only
+33	6	8	ambiguous	-.60000000E+01	row 55 X1: ORIGINAL prints 6, TRANSFORMED prints a 6 missing its left stroke (like 5); card 16 cols 59-60 hold -6 and run 2 prints ln(19)=.29444390E+01 on p.43 (settled by context)
+33	20	24	ambiguous	-.80000000E+01	row 69 X2: ORIGINAL prints 8, TRANSFORMED prints 9; card 18 holds -8, the Q listing p.37 prints -.80000000E+01 for row 69, and run 2 prints ln(42)=.37376696E+01 (settled by context)
+33	18	9	faint	.20000000E+01	row 67 ORIGINAL X1 the point prints as a comma-like tick
+34	1	10	faint	-.20000000E+02	MIN X1/X2 zeros print as C/?/7 fragments, E as F; MIN X1 2nd digit and MIN X2 1st digit light
+34	3	12	illegible	?	R 7th digit prints like 9 (this printer's 8 looks like 9 elsewhere); the value recomputed from the 100 data pairs is -.15631687 (context only, not filled)
+34	3	13	illegible	?	R 8th digit is a ?-like fragment (README: a 2 can print so); recomputed value ends 87 (context only, not filled)
+34	3	14	as-printed	E-00	exponent prints c-3C: E like c, 0 as 3/C; FORMAT 1400 E14.8 and the 7030 prints E-00 for 0<|v|<.5 (see C2 values on pp.35-38)
+34	4	15	ambiguous	.14643491E+02	STAN DEV X1 4th digit prints like 6 (.1466...); 4 and 6 are close in this print; sqrt of the printed VARIANCE X1 .21443182E+03 is 14.643491 (settled by arithmetic)
+34	5	5	faint	-.21244155E+02	X2= intercept: point prints as a comma; last digit a 5-like fragment; recomputed -21.244155 agrees
+34	6	5	faint	-.58309394E+01	X1= intercept: 8 blob, last digit a 4 fragment
+35	1	1	as-printed	1	FORMAT 1475 (1H1) eject that starts the Q listing (NPRINT=1); no ink of its own
+36	1	1	as-printed	1	FORMAT 1850 (1H1) eject printed in the loop when ILINE reaches 0 after 50 lines; no ink of its own
+37	1	1	as-printed	1	FORMAT 1850 (1H1) eject printed in the loop when ILINE reaches 0 after 50 lines; no ink of its own
+35	2	3	as-printed	C2(  1)	Q listing of FORMATS 1900 (headers) and 2100 (points), 50 lines a page (ILINE); the page ejects are FORMAT 1850 (1H1) records printed in the loop, which carry no ink: the eject of p.35 is the FORMAT 1475 record, those of pp.36-37 FORMAT 1850 records (line 1 of each page)
+35	27	41	as-printed	.54844244E+00	exponent of a number below .5 prints E-00 and of a number from .5 to 1 E+00 throughout (e.g. lines 27-32, rows 35 .548 E+00, 48 .462 E-00, 49 .558 E+00, 55 .472 E-00): a 7030 output convention, printed as is
+35	3	41	faint	.35057392E-02 .. .76832113E+00	Q column is bold and blotted; 8, 9, 6 and 0 print as filled blobs (8 often like e or 9). Each value was read from the glyphs and checked against Q recomputed in double precision from the 100 data pairs (FORTRAN statements 1800ff); blob digits listed in the notes below were settled by that context
+35	5	41	ambiguous	.40989637E-01	4th digit an e-like blob: 8 (settled by context: recomputed .0409896374)
+35	12	41	ambiguous	.32197319E-00	4th digit prints like 5 (S-shaped); 9 by context (recomputed .321973195); the first exponent digit is a fragment, 0 by the bin (C2(2) < Q < C2(3)); last two digits read 19 from the glyphs (double-precision rounding would give 20)
+35	14	41	ambiguous	.25285154E-00	row 19: 2nd digit prints like 9 (.2928..); 5 by context (recomputed .252851536); either value lies in this bin
+35	17	41	ambiguous	.30954118E-00	last digit blob, read 8 (recomputed .309541175)
+35	19	41	ambiguous	.40579378E-00	5th digit prints like T/7, read 9; 7th-8th blobs read 78 (recomputed .405793777)
+35	20	41	ambiguous	.39489589E-00	4th and 8th digits blobs read 8 and 9 (recomputed .394895888)
+35	30	41	ambiguous	.47165807E-00	7th digit blob read 0 and last read 7 from the glyph (recomputed .471658075, rounding would give 08)
+35	34	49	illegible	?	row 2: last digit is a blob after 7, 8 or 9 (recomputed .790806785, between 78 and 79); not filled
+35	36	41	ambiguous	.71430460E+00	exponent prints +06: the last 0 is a closed blob; E+00 by the bin (C2(5) <= Q <= C2(6)) (settled by context)
+35	38	41	ambiguous	.98539038E+00	4th digit blob read 3, 7th-8th 38 (recomputed .985390375)
+35	40	41	ambiguous	.99483768E+00	5th digit prints like 9/blob, read 8; 7th-8th 68 (recomputed .994837675)
+35	42	41	ambiguous	.90323448E+00	last digit blob read 8 (recomputed .903234483)
+35	43	41	ambiguous	.86778956E+00 .. .87514084E+00	rows 53, 54, 58, 75: trailing 8s and 6s are blobs; read with recomputed .867789562, .875140838, .743148861
+35	3	9	faint	-.40000000E+01	X1 field of every Q line: print position 21 is the damaged ~ slug (see p.32) and E prints like F; X values equal the data listing pp.32-33 row by row
+36	9	41	ambiguous	.12633327E+01	row 18: 4th digit prints as a ?-like fragment; 3 by context (recomputed 1.26333274)
+36	12	41	ambiguous	.12578484E+01	row 27: 6th-7th digits blobs; 84 as rows 14 and 20 with the same pair (-17,-29) (settled by context)
+36	15	9	ambiguous	-.18000000E+02	rows 71 and 42: X1 prints -.19 / -.15; the data listing p.33 prints -18 for both rows (settled by context)
+36	30	41	ambiguous	.19587029E+01	row 11: 4th digit an F-like blob read 8; last digits read 29 from the glyphs (rounding would give 30)
+36	37	41	ambiguous	.18904068E+01	row 89: 2nd digit blob, 7th digit 6 like 5; read with recomputed 1.89040677
+36	40	14	ambiguous	.32188758E+01	C2(10) last digit prints like 9; 8 by context: TABLEC(800) in the deck's DATA (card BC002320) is .32188758E+01
+37	7	1	as-printed	0 C2( 14) = INFINITY	FORMAT 2300 (1H0): the blank line above it is its carriage control
+37	8	41	ambiguous	.75078887E+01	row 8: 5th digit prints like 9; 8 by context (recomputed 7.50788866)
+37	5	5	as-printed	88-(	row 88: the - after the row number does not print ("88 (")
+37	13	41	ambiguous	.80591745E+01	row 69: 4th digit prints like 5; 9 by context (recomputed 8.05917449)
+38	3	44	as-printed	OBS FREQ	heading prints O2S FREQ / INCEX(J) / UPPER 9OUND; FORMAT 2700 text. The empty line 5 is the record of the final / of FORMAT 2700
+38	6	0	as-printed		THEO FREQ and CHI-SQU CONTR columns print about half a line lower than the left columns on every row (paper slip between print positions); each row is one record of FORMAT 3100
+38	12	13	faint	.13862944E+01 .. .59914645E+01	rows 7-13: the first one or two characters of UPPER BOUND are light or lost (e.g. ".i3862944", ".3?188758"); the same C2 values print clearly on pp.35-37 and agree with TABLEC in the deck (settled by context)
+38	14	34	faint	0.700 .. 0.900	PROBABILITY rows 9-12 lose a middle digit (C.T.C, 0.8?0, 0.8?, 0.90?); P(J) is the PS(PDELT)PE sequence of card 5 (settled by context)
+38	19	12	as-printed	9.99999999+614	row 14 UPPER BOUND is C2(15), never assigned by the program (DO 1700 sets C2(2..14)); the 7030 E14.8 output of that word prints a 9.99999999 mantissa and exponent field +614 with no E
+38	20	17	as-printed	21.500000	CHI-SQUARE prints 21.5C000^ (zeros as C/^); printed contributions sum to 21.5; 8 = NT-6 = 14-6
+38	21	1	as-printed	2	last record of FORMAT 3700 (/1H2): carriage control 2, no ink
+39	0	0	not-output		CRT contour plot (FORMAT 3830 caption records, then CALL GRF for the points, the regression lines and the ten ellipses); only the two caption records are transcribed, as the program wrote them (2H$2,10A8 / 2H$ ,10A8 with XID1 and XID2 = data cards 7 and 8). The plot body (axes labelled -20..80 and -40..40, points, curves) is not transcribed
+39	2	14	illegible	?	XID2 column 12 (between P and 0.10) shows no glyph on the film; card 8 column 12 reads = (ambiguous on the form)
+39	2	13	faint	P	the caption row is light; zeros of 0.10 .. 0.60 print as small open u shapes
+40	1	2	as-printed	RANGE OVERFLOW	seven RANGE OVERFLOW lines, double spaced, before the running time: no FORMAT in the deck writes this text; it is a library message (from the GRF/CRT plotting calls) and its carriage control 0 is inferred from the double spacing
+40	8	36	illegible	?	running time 7th digit is a ?-like fragment (a 2 can print so)
+41	1	58	as-printed	CONTROL CARDS	text light and broken (VARIABLE prints VARIAPLF, FORMAT FCKMAT); fixed Hollerith of FORMATs 110, 155, 157, 162, 167, 170
+41	11	7	faint	0.050(0.050)0.200	first group prints 0.C5C(?.050)).2?0: zeros of the first value as C, point of the third as ); card 25 holds .05 .05 .20 (settled by context for the faint zeros)
+41	13	7	faint	0.050(0.050)0.100	plot p-values print ?.?5?(?.050)0.1?0 with the first value's 0 and point faint; card 26 and NP=11 contours (p.46 caption) agree
+41	16	40	as-printed	-.00000000E 00	BTRAN..ETRAN are blank fields of cards 27-28 and print as minus zero (-.00000000E 00, some zeros as C/))
+41	19	15	faint	.50000000E+02	ATRAN2 zeros print as 3/? fragments
+42	3	42	as-printed	.34011974E+01	TRANSFORMED columns are ITRAN=4, ln(ATRAN+X): X1 -> ln(25+X1), X2 -> ln(50+X2). ORIGINAL columns as on pp.32-33 (same damaged ~ slug in X1)
+42	3	42	ambiguous	.34011974E+01 .. .31780538E+01	TRANSFORMED columns: this print confuses 9 with 5 (open loop), 8 with 9 or 0, 3 with a ?-like fragment, 2 with 7, 4 with 6. Every digit that printed as the other member of such a pair was settled by context, ln(25+X1) or ln(50+X2) computed from the ORIGINAL columns of the same row (in which value lines the confusions occur, by data row: X1 rows 2,5,10,18 (3 as ?), 7,11,13,44 (9 as 5), 12,29,35 (8 as 9), 28 (8 as E), 24,44 (2 as 7), 25 (4 as 6); X2 rows 1 (9 as 5), 2,5,13,17 (8 as 9), 12,48 (8 as 0/?), 14 (22 as 77), 16,32,37 (8 as 9))
+42	3	64	ambiguous	9	row 1 TRANSFORMED X2 digit 6 prints like 5; 9 by context (ln(50+X2) of the row's ORIGINAL value)
+42	4	45	ambiguous	3	row 2 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+42	4	66	ambiguous	8	row 2 TRANSFORMED X2 digit 8 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	7	45	ambiguous	3	row 5 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+42	7	66	ambiguous	8	row 5 TRANSFORMED X2 digit 8 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	9	45	ambiguous	9	row 7 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+42	12	45	ambiguous	3	row 10 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+42	13	45	ambiguous	9	row 11 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+42	14	48	ambiguous	8	row 12 TRANSFORMED X1 digit 6 prints like 9; 8 by context (ln(25+X1) of the row's ORIGINAL value)
+42	14	60	ambiguous	8	row 12 TRANSFORMED X2 digit 2 prints like 0; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	15	45	ambiguous	9	row 13 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+42	15	66	ambiguous	8	row 13 TRANSFORMED X2 digit 8 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	16	64	ambiguous	2	row 14 TRANSFORMED X2 digit 6 prints like 7; 2 by context (ln(50+X2) of the row's ORIGINAL value)
+42	16	65	ambiguous	2	row 14 TRANSFORMED X2 digit 7 prints like 7; 2 by context (ln(50+X2) of the row's ORIGINAL value)
+42	18	62	ambiguous	8	row 16 TRANSFORMED X2 digit 4 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	20	45	ambiguous	3	row 18 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+42	26	49	ambiguous	2	row 24 TRANSFORMED X1 digit 7 prints like 7; 2 by context (ln(25+X1) of the row's ORIGINAL value)
+42	27	50	ambiguous	4	row 25 TRANSFORMED X1 digit 8 prints like 6; 4 by context (ln(25+X1) of the row's ORIGINAL value)
+42	30	45	ambiguous	8	row 28 TRANSFORMED X1 digit 3 prints like E; 8 by context (ln(25+X1) of the row's ORIGINAL value)
+42	31	46	ambiguous	8	row 29 TRANSFORMED X1 digit 4 prints like 9; 8 by context (ln(25+X1) of the row's ORIGINAL value)
+42	34	62	ambiguous	8	row 32 TRANSFORMED X2 digit 4 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	37	46	ambiguous	8	row 35 TRANSFORMED X1 digit 4 prints like 9; 8 by context (ln(25+X1) of the row's ORIGINAL value)
+42	39	61	ambiguous	8	row 37 TRANSFORMED X2 digit 3 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+42	46	45	ambiguous	9	row 44 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+42	46	47	ambiguous	2	row 44 TRANSFORMED X1 digit 5 prints like 7; 2 by context (ln(25+X1) of the row's ORIGINAL value)
+42	50	61	ambiguous	3	row 48 TRANSFORMED X2 digit 3 prints like ?; 3 by context (ln(50+X2) of the row's ORIGINAL value)
+42	18	11	ambiguous	8	row 16 ORIGINAL X1 digit 2 prints like 0; 8 by context (the same row on pp.32-33 and the TRANSFORMED value)
+42	38	11	ambiguous	8	row 36 ORIGINAL X1 digit 2 prints like 9; 8 by context (the same row on pp.32-33 and the TRANSFORMED value)
+42	42	27	ambiguous	8	row 40 ORIGINAL X2 digit 2 prints like 9; 8 by context (the same row on pp.32-33 and the TRANSFORMED value)
+42	44	11	ambiguous	8	row 42 ORIGINAL X1 digit 2 prints like 9; 8 by context (the same row on pp.32-33 and the TRANSFORMED value)
+43	1	1	as-printed	1	FORMAT 951 eject record
+43	2	42	ambiguous	.21972246E+01 .. .29957323E+01	TRANSFORMED columns: the same glyph confusions as p.42, settled by ln(25+X1)/ln(50+X2) of the row: X1 rows 51,52,67,72,77,89,90 (9 as 5), 51 (2 as 7), 73,74,85,95 (3 as ?); X2 rows 60,61 (8 as 9). No printed value contradicts the computed one at a glyph that is clear. The 7030 rounds the 8th digit: ln 18 = 2.890371757 prints ..718 where the 8 is clear (rows 7, 38, 40, 65), ln 13 = 2.564949357 prints ..494, ln 47 = 3.091042453 prints ..425
+43	2	45	ambiguous	9	row 51 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	2	47	ambiguous	2	row 51 TRANSFORMED X1 digit 5 prints like 7; 2 by context (ln(25+X1) of the row's ORIGINAL value)
+43	3	45	ambiguous	9	row 52 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	11	62	ambiguous	8	row 60 TRANSFORMED X2 digit 4 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+43	12	62	ambiguous	8	row 61 TRANSFORMED X2 digit 4 prints like 9; 8 by context (ln(50+X2) of the row's ORIGINAL value)
+43	18	45	ambiguous	9	row 67 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	23	45	ambiguous	9	row 72 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	24	45	ambiguous	3	row 73 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+43	25	45	ambiguous	3	row 74 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+43	28	45	ambiguous	9	row 77 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	36	45	ambiguous	3	row 85 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+43	40	45	ambiguous	9	row 89 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	41	45	ambiguous	9	row 90 TRANSFORMED X1 digit 3 prints like 5; 9 by context (ln(25+X1) of the row's ORIGINAL value)
+43	46	45	ambiguous	3	row 95 TRANSFORMED X1 digit 3 prints like ?; 3 by context (ln(25+X1) of the row's ORIGINAL value)
+43	48	11	ambiguous	6	row 97 ORIGINAL X1 digit 2 prints like 4; 6 by context (the same row on pp.32-33 and the TRANSFORMED value)
+44	1	11	ambiguous	.16094379E+01	MIN X1 4th digit prints as an open u (0) and 6th as a ? fragment (3); MIN X2 2nd digit a ?-like fragment (3); equal to ln 5 and ln 10 (settled by context)
+44	3	4	ambiguous	-.15854247E-00	R 3rd digit an R-like blob, read 8; MEAN X1 4th digit A-like blob read 8; MEAN X2 7th-8th blobs read 89 (recomputed -.158542467, 2.86682135, 3.22138887)
+44	4	46	faint	.54899884E+00	STAN DEV X2 printed small and blotted at the right margin
+44	5	22	ambiguous	-.13185240E-00	A1 last digit a broken 0; X2= intercept 6th digit blob 8 (recomputed .359938614, -.131852398)
+44	7	1	as-printed	1	FORMAT 1475 eject: with NPRINT=0 the program goes straight to FORMAT 2700 (1H1), so this eject gives a page with no ink, not reproduced in the report
+45	6	13	faint	.10258659E-00 .. .59914645E+01	UPPER BOUND column bold and blotted throughout; values are the same TABLEC words printed on p.38 (settled by context where a glyph is a blob)
+45	6	34	faint	0.050 .. 1.000	PROBABILITY zeros as C/^, 0.300 as 0.?90, 0.700 as C 70C; P(J) sequence of card 25
+45	19	23	illegible	?	row 14 UPPER BOUND exponent 1st digit reads 4 (+416 as seen), but 4 and 6 are confusable in this print and the same never-assigned C2(15) prints +614 on p.38; not filled
+45	19	25	illegible	?	row 14 UPPER BOUND exponent 3rd digit reads 6, confusable with 4 (see the previous note); not filled
+45	20	17	as-printed	13.500000	CHI-SQUARE prints 13.50?000; contributions sum to 13.5; obs freq sum to 100
+45	21	1	as-printed	2	last record of FORMAT 3700
+46	0	0	not-output		CRT contour plot (FORMAT 3850, NTYPES=0: JOB title, run line with NP=11 contours, the plot p-values), then the GRF plot body (axes 1.61..4.21 and 2.30..4.50, points, eleven ellipses), which is not transcribed
+46	2	3	faint	RUN NUMBER	caption light: EXAMPLE prints EXAMPLE with a broken L, RUN NUMBER loses its R and U; the first character of the third caption row (0 of 0.050) is lost at the left edge
+47	1	2	as-printed	RANGE OVERFLOW	four library RANGE OVERFLOW lines (see p.40), carriage control inferred from the double spacing
+47	5	34	illegible	?	running time 5th digit a hollow fragment (0, 2 or 9); the 4th prints as a hooked blob read 6 and the 6th a blob read 8 (both doubtful)
+47	6	3	as-printed	EOF ON $READER	system message when READ 100 at statement 50 finds no third run (end of $READER file); not a BICHI FORMAT. It stands about four line pitches below the running time and one print position to the right of it; carriage control and leading blank are inferred, not known

@@ -61,6 +61,10 @@ What is checked, per deck (DECKS below):
         TIMEA + XN*DT, ERGS = POWER*DT*SMC, E-DIST = ERGS*FE, the row
         totals, SUM-Q total = QPWR, QCK = SQT + QSUM + QLOSS, TEMP = UAI +
         DUSUM.
+  OUTPUT (BI-CHI, AD0663887) both runs: each record against a FORMAT of
+        the main program, the echoes against the data, the listings
+        (run 2 ln(ATRAN+X)), the statistics and Q recomputed, the Q listing
+        by C2 interval, the chi-square tables recounted and summed.
   OUTNOTES Each output note stands at its record and column; every '?'
         has an illegible or damaged note.  DNOTES the same for a
         <deck>.data_notes.tsv on single cards.
@@ -153,6 +157,18 @@ the file's sha256 compared with the original; clean run after each):
                                            (1 FAIL)
   [k11] one RANGE OVERFLOW line deleted    OUTNOTES p.30 line 33; 8 RANGE
                                            OVERFLOW lines, 9 printed (2 FAIL)
+  BI-CHI input and printed runs (OBSERVED 2026-12-03):
+  [b1] data card 9 X1(1) 5 -> 6           123 FAIL (run-1 listing, stats, every Q)
+  [b2] p.38 OBS FREQ(6) 19 -> 18          OBS recount, CONTR(6), total (3 FAIL)
+  [b3] p.38 C2(4) last digit 6 -> 7       C2(4) = -2 ln(1-P) (1 FAIL)
+  [b4] p.34 MAX X1 40 -> 39               MAX X1 (1 FAIL)
+  [b5] p.35 Q(30) ...7392 -> ...7382      Q(30) (1 FAIL)
+  [b6] p.35 row 40 deleted                interval 1 lists (1 FAIL)
+  [b7] p.42 transformed X1(1) 4 -> 5      ln(ATRAN1+X1(1)), its note (2 FAIL)
+  [b8] p.38 total 21.5 -> 21.4            total vs contributions, its note (2 FAIL)
+  [b9] p.38 row 3 one column right        layout, rows, total (3 FAIL)
+  [b10] data card 24 NOTIC 15 -> 16       control echo, its note (2 FAIL)
+  [b11] p.45 OBS FREQ(3) 1 -> 2           OBS recount, CONTR(3), total (3 FAIL)
   NECKLACE printed run (OBSERVED 2026-12-03):
   [n7] p.73 cycle 1 TEMP(1) 2.930290 ->    TEMP(1) vs UAI + DUSUM (1 FAIL)
        2.930390
@@ -1270,8 +1286,8 @@ def output_note_checks(d, recs, notes):
     covered = set(); asp = {}
     for r in notes:
         p, n, col, kind, reading = int(r[0]), int(r[1]), int(r[2]), r[3], r[4]
-        if n == 0 or col == 0 or kind in ('speck', 'not-output'):
-            continue    # a note on the page, a whole record or a mark on the sheet
+        if n == 0 or col == 0 or kind in ('speck', 'not-output') or ' .. ' in reading:
+            continue    # a note on the page, a record, a column range or a mark on the sheet
         t = at.get((p, n), '')
         d.check(t[col - 1:col - 1 + len(reading)] == reading,
                 'OUTNOTES p.%d line %d col %d: note reads %r, record has %r'
@@ -1633,10 +1649,189 @@ def necklace(d):
             'OUTPUT the run ends %s, not INCOMPLETE., EXIT ON TIME, 0, Q-MAX' % names[-4:])
 
 
+def bichi(d):
+    """DATA/OUTPUT (AD0663887 BI-CHI, NWL K-72/67): the input form (PDF
+    p.30) and both printed runs (PDF pp.31-47).  Every record against the
+    FORMATs of the main program (the system lines RANGE OVERFLOW and EOF ON
+    $READER excepted); the control-card echoes against the data cards; the
+    listings against the data (run 2: ln(ATRAN+X), code 4, the program's
+    statement 730); MIN/MAX, R, means, variances, standard deviations and
+    both regression lines recomputed from the data; each Q in the run-1
+    listing recomputed (statement 1800) and listed under the right C2
+    interval, every point once; the chi-square tables: C2 = -2 ln(1-P),
+    observed frequencies recounted from Q, THEO = N*dP, each contribution,
+    the total and its degrees of freedom NT-6.  A printed E14.8 value must
+    be the rounded recomputed one (within 0.6 of its last digit)."""
+    import math
+    F = deck_formats(d)
+    recs, notes = load_output(d)
+    output_note_checks(d, recs, notes)
+    noted = {(int(r[0]), int(r[1])) for r in notes if int(r[1]) and int(r[2])}
+    # layout: each record is one record of some FORMAT of the main program
+    pool = {}
+    for lab, spec in F.items():
+        for nv in range(0, 16):
+            try:
+                rs = fmt_records(spec, nv)
+            except Exception:
+                continue
+            for r in rs:
+                pool.setdefault(repr(r), r)
+    pool = list(pool.values())
+    unset = re.compile(r'\d\.\d{8}[+-][\d?]{3}')
+    for p, ln, t in recs:
+        if t[1:] in ('RANGE OVERFLOW', ' EOF ON $READER'):
+            continue                      # supervisor lines, no FORMAT of the deck
+        tt = t
+        if (p, ln) in noted and unset.search(t):
+            tt = unset.sub(' .00000000E+00', t)   # C2(15), never assigned (noted)
+        d.check(any(not match_record(tt, r)[0] for r in pool),
+                'OUTPUT p.%d line %d: no FORMAT of the deck writes %r' % (p, ln, t[:50]))
+    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    x1 = []; x2 = []
+    for c in cards[8:23]:                 # (I5,14F5.0): IEND, 7 pairs
+        n = int(c[:5]) if c[:5].strip() else 7
+        for k in range(n):
+            x1.append(float(c[5 + 10 * k:10 + 10 * k])); x2.append(float(c[10 + 10 * k:15 + 10 * k]))
+    d.check(len(x1) == 100, 'DATA %d points, 100 printed' % len(x1))
+
+    def e8(s, v, what):
+        if s is None or '?' in s:
+            return
+        s = s.strip().replace('E ', 'E+')
+        m = re.fullmatch(r'(-?)\.(\d{8})E([+-]\d\d)', s)
+        if not m:
+            d.check(False, 'OUTPUT %s: %r is not an E14.8 value' % (what, s)); return
+        val = float(s); ulp = 10.0 ** (int(m.group(3)) - 8)
+        d.check(abs(val - v) <= 0.6 * ulp, 'OUTPUT %s: printed %s, recomputed %.9e' % (what, s, v))
+
+    def efind(t):
+        return re.findall(r'-?\.[\d?]{8}E[+ -]\d\d', t)
+
+    def e5_14(f):                         # E14.8 input, no exponent letter allowed
+        f = f.strip().replace('E', '')
+        m = re.fullmatch(r'(.*?)([+-]\d+)?', f)
+        return float(m.group(1)) * 10 ** int(m.group(2) or 0)
+    at1, at2 = e5_14(cards[26][:14]), e5_14(cards[27][:14])   # run 2 ATRAN1, ATRAN2
+    runs = [(range(31, 41), x1, x2, 3, 4), (range(41, 48), [math.log(at1 + x) for x in x1],
+                                            [math.log(at2 + y) for y in x2], 23, 26)]
+    pp = {}
+    for ri, (pages, t1, t2, c0, ce) in enumerate(runs, 1):
+        R = [(p, ln, t) for p, ln, t in recs if p in pages]
+        txt = [t for p, ln, t in R]
+        # control echo (FORMAT 155) against READ 150's first card
+        lines = [t for t in txt if t.startswith('0NPRINT') or t.startswith('0ITRAN2')]
+        got = [int(v) for v in re.findall(r'= *(\d+)', ' '.join(lines))]
+        want = [int(v) for v in cards[c0].split()]
+        d.check(got == want, 'OUTPUT run %d control echo %s, card %d %s' % (ri, got, c0 + 1, want))
+        pl = [t for t in txt if re.match(r' {6}\d\.\d{3}\(', t)]
+        for t, ci in zip(pl, (c0 + 1, c0 + 2)):
+            got = [float(v) for v in re.findall(r'\d\.\d{3}', t)]
+            want = [float(cards[ci][5 * k:5 * k + 5]) for k in range(15) if cards[ci][5 * k:5 * k + 5].strip()]
+            d.check(got == want, 'OUTPUT run %d P echo %s, card %d %s' % (ri, got, ci + 1, want))
+        pp[ri] = [float(cards[c0 + 1][5 * k:5 * k + 5]) for k in range(9)]
+        for t in txt:
+            m = re.match(r'    ATRAN([12]) = (.{15})', t)
+            if m:
+                e8(m.group(2), e5_14(cards[ce + int(m.group(1)) - 1][:14]),
+                   'run %d ATRAN%s vs card %d' % (ri, m.group(1), ce + int(m.group(1))))
+        # listing (FORMAT 955)
+        rows = [re.match(r' ([ \d]{4})  (.{14})  (.{14})   (.{14})  (.{14})$', t) for t in txt]
+        rows = [m for m in rows if m]
+        d.check([int(m.group(1)) for m in rows] == list(range(1, 101)),
+                'OUTPUT run %d listing rows are not I = 1..100' % ri)
+        for m in rows:
+            i = int(m.group(1)) - 1
+            e8(m.group(2), x1[i], 'run %d X1(%d) vs data' % (ri, i + 1))
+            e8(m.group(3), x2[i], 'run %d X2(%d) vs data' % (ri, i + 1))
+            e8(m.group(4), t1[i], 'run %d transformed X1(%d)' % (ri, i + 1))
+            e8(m.group(5), t2[i], 'run %d transformed X2(%d)' % (ri, i + 1))
+        # statistics (FORMATs 1250, 1400, 1450), statements 950-1450
+        n = len(t1); s1 = sum(t1); s2 = sum(t2)
+        q1 = sum(x * x for x in t1) - s1 ** 2 / n; q2 = sum(x * x for x in t2) - s2 ** 2 / n
+        r = (sum(a * b for a, b in zip(t1, t2)) * n - s1 * s2) / (n * math.sqrt(q1 * q2))
+        v1, v2, m1, m2 = q1 / (n - 1), q2 / (n - 1), s1 / n, s2 / n
+        sd1, sd2 = math.sqrt(v1), math.sqrt(v2)
+        a1 = r * sd2 / sd1; a3 = r * sd1 / sd2
+        i0 = next(k for k, t in enumerate(txt) if t.startswith('1MIN X1'))
+        vals = sum((efind(t) for t in txt[i0:i0 + 6]), [])
+        want = [min(t1), max(t1), min(t2), max(t2), r, m1, m2, v1, v2, sd1, sd2,
+                m2 - a1 * m1, a1, m1 - a3 * m2, a3]
+        names = 'MIN X1,MAX X1,MIN X2,MAX X2,R,MEAN X1,MEAN X2,VARIANCE X1,VARIANCE X2,' \
+                'STAN DEV X1,STAN DEV X2,X2 intercept,X2 slope,X1 intercept,X1 slope'.split(',')
+        d.check(len(vals) == 15, 'OUTPUT run %d statistics: %d values, 15 printed' % (ri, len(vals)))
+        for s, v, nm in zip(vals, want, names):
+            e8(s, v, 'run %d %s' % (ri, nm))
+        rc = 1 / (1 - r * r)
+        Q = [rc * (((a - m1) / sd1) ** 2 - 2 * r * ((a - m1) / sd1) * ((b - m2) / sd2) + ((b - m2) / sd2) ** 2)
+             for a, b in zip(t1, t2)]
+        P = []
+        for ps, pd, pe in zip(pp[ri][0::3], pp[ri][1::3], pp[ri][2::3]):
+            P += [ps + k * pd for k in range(int((pe - ps) / pd + 1e-4) + 1)]
+        C2 = [0.0] + [-2 * math.log(1 - p) for p in P]
+        NT = len(P) + 1
+        # the Q listing (FORMATs 1900, 2100, 2300); run 1 only (NPRINT=1)
+        heads = [k for k, t in enumerate(txt) if re.match(r'. C2\( *\d+\) = ', t)]
+        if ri == 1:
+            d.check(len(heads) == NT, 'OUTPUT run 1 Q listing has %d intervals, NT = %d' % (len(heads), NT))
+        for hi, k in enumerate(heads):
+            j = hi + 1
+            if j < NT:
+                e8(efind(txt[k])[0], C2[j], 'run %d listing C2 for P(%d)' % (ri, j))
+            end = heads[hi + 1] if hi + 1 < len(heads) else next(
+                kk for kk in range(k, len(txt)) if txt[kk].startswith('1   ') and 'CHI' in txt[kk])
+            got = []
+            for t in txt[k + 1:end]:
+                m = re.match(r' ( *\d+)-\((.{14}),(.{14})\)-(.{14})$', t)
+                if not m:
+                    continue
+                i = int(m.group(1)) - 1; got.append(i + 1)
+                e8(m.group(2), x1[i], 'run %d Q row %d X1' % (ri, i + 1))
+                e8(m.group(3), x2[i], 'run %d Q row %d X2' % (ri, i + 1))
+                e8(m.group(4), Q[i], 'run %d Q(%d)' % (ri, i + 1))
+            want = [i + 1 for i in range(n) if (C2[j - 1] <= Q[i] <= C2[j] if j < NT else Q[i] > C2[NT - 1])]
+            d.check(got == want, 'OUTPUT run %d interval %d lists %s, Q gives %s' % (ri, j, got, want))
+        # chi-square table (FORMATs 2700, 3100, 3700)
+        hd = next(t for t in txt if 'RUN NUMBER' in t and 'INTERVALS' in t)
+        d.check(re.findall(r'\d+', hd[1:]) == [str(ri), str(n), str(NT)],
+                'OUTPUT run %d chi-square heading %r' % (ri, hd.strip()))
+        obs = [0] * (NT + 1)
+        for q in Q:
+            k = next((k for k in range(2, NT + 1) if C2[k - 1] > q >= C2[k - 2]), NT + 1)
+            obs[k - 1] += 1
+        tab = [re.match(r' {3}( *\d+) {5}(.{14}) {5}(.{8}) {7}(.{4}) {10}(.{8}) {9}(.{8})$', t) for t in txt]
+        tab = [m for m in tab if m]
+        d.check([int(m.group(1)) for m in tab] == list(range(1, NT + 1)),
+                'OUTPUT run %d chi-square rows %s' % (ri, [m.group(1) for m in tab]))
+        csum = 0; Pt = P + [1.0]
+        for m in tab:
+            j = int(m.group(1))
+            if j < NT:
+                e8(m.group(2), C2[j], 'run %d C2(%d) = -2 ln(1-P)' % (ri, j + 1))
+            d.check(abs(float(m.group(3)) - Pt[j - 1]) < 5e-4, 'OUTPUT run %d P(%d) %s' % (ri, j, m.group(3)))
+            d.check(int(m.group(4)) == obs[j], 'OUTPUT run %d OBS FREQ(%d) %s, Q recount %d'
+                    % (ri, j, m.group(4).strip(), obs[j]))
+            e = n * (Pt[j - 1] - (Pt[j - 2] if j > 1 else 0))
+            csc = (int(m.group(4)) - e) ** 2 / e; csum += csc
+            d.check(abs(float(m.group(5)) - e) < 6e-5, 'OUTPUT run %d THEO(%d) %s, N*dP %.4f' % (ri, j, m.group(5), e))
+            d.check(abs(float(m.group(6)) - csc) < 6e-5, 'OUTPUT run %d CHI-SQU CONTR(%d) %s, %.4f' % (ri, j, m.group(6), csc))
+        tot = next(t for t in txt if t.startswith('0CHI-SQUARE ='))
+        m = re.match(r'0CHI-SQUARE =(.{12}) WITH (.{3})', tot)
+        d.check(abs(float(m.group(1)) - csum) < 6e-7 and int(m.group(2)) == NT - 6,
+                'OUTPUT run %d %r, contributions sum %.6f with %d' % (ri, tot.strip(), csum, NT - 6))
+    # the run-1 CRT caption (FORMAT 3830) prints XID1 and XID2 (cards 7-8)
+    cap = [t for p, ln, t in recs if p == 39]
+    for t, ci in zip(cap, (6, 7)):
+        a, b = t[2:].rstrip(), cards[ci][:80].rstrip()
+        d.check(len(a) == len(b) and all(x == y or x == '?' for x, y in zip(a, b)),
+                'OUTPUT p.39 caption %r, card %d %r' % (a.strip(), ci + 1, b.strip()))
+
+
 # Data and printed-run checks of the decks whose pins are in pins.json.
 DATA_CHECKS = {
     'ad0665291_kolmogorov': kolmogorov,
     'la3115_necklace': necklace,
+    'ad0663887_bichi': bichi,
 }
 
 
