@@ -535,6 +535,8 @@
     :set_area_limit_execution(Process, A1, A2, A3, A4, A5, A6) ;
     % INTERPOLATED (step 3n): see set_area_limit_execution/7 just above.
     :set_package(Process, Package) :- Process!package := Package ;
+    % OURS: the package set_package/2 records (get_package/2 below)
+    attribute package := user ;
     % The Librarian step (recreation plan L2, 2026-12-02): the process's
     % default package, read by the HELD COPY of the SIMPOS 6.1 Librarian
     % (cil ds_bep.esp:3149 create/2 `:get_package(Process,Package)`,
@@ -543,12 +545,13 @@
     % step set_package/2 records the package (before it recorded
     % nothing; nothing read it).  The default `user`: INFERENCE from the
     % 5.0 Librarian title `librarian 49 ( default: user )` (SCREENSHOT
-    % IPSJ 118681 p1 Fig. 1, librarian.md ง2.4).
+    % IPSJ 118681 p1 Fig. 1, librarian.md ยง2.4).
     % LABEL: INTERPOLATED (selector HELD COPY; body and default OURS)
-    attribute package := user ;
     :get_package(Process, Process!package) ;
+    % OURS: the library environment's modes, [[Name, Mode], ...]
+    attribute library_environment := [] ;
     % The Librarian step (2026-12-02): the process's library environment,
-    % the per-process modes (librarian.md ง3.3).  INTERPOLATED: the
+    % the per-process modes (librarian.md ยง3.3).  INTERPOLATED: the
     % selectors HELD COPY, cil ds_bep.esp:3233 set_mode/3
     % `:set_library_environment(Process,Name,Mode)`, :3240 get_mode/3
     % `:get_library_environment(Process,Name,Mode)`, :3021
@@ -556,14 +559,15 @@
     % source_file_mode,off),!`; bodies OURS: the modes set, [[Name, Mode],
     % ...]; one never set is not there (get and check fail: INFERENCE; the
     % copy then takes its other clause, e.g. it updates the class's source
-    % file, librarian.md ง5.4 step 5).
+    % file, librarian.md ยง5.4 step 5).
     % LABEL: INTERPOLATED (selectors HELD COPY; bodies OURS)
-    attribute library_environment := [] ;
     :set_library_environment(Process, Name, Mode) :-
         Process!library_environment :=
             [[Name, Mode] | Process!library_environment] ;
+    % INTERPOLATED: see set_library_environment/3 just above.
     :get_library_environment(Process, Name, Mode) :-
         environment_mode(Process!library_environment, Name, Mode) ;
+    % INTERPOLATED: see set_library_environment/3 above.
     :check_library_environment(Process, Name, Mode) :-
         environment_mode(Process!library_environment, Name, M), !,
         M == Mode ;

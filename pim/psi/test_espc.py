@@ -2849,8 +2849,10 @@ end.''', 'simpos')
         # in the Pmacs reconstruction: the 16 slot-constant rows above;
         # 201 -> 205 for MENDELS: pimos_window getl/2 and scsi reset/1-3;
         # 205 -> 207 for MENDELS's method editor: pimos_window set_editor/2
-        # and show_buffer/1 (new rows)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 207)
+        # and show_buffer/1 (new rows); 207 -> 208 for the Librarian step
+        # (2026-12-02): pimscsi cmt out/2 gets past blt 0c (list/1, a row
+        # now) to the census's slot constant
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 208)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3013,8 +3015,9 @@ end.''', 'simpos')
         # pmacs_window or editor method) to put/2 on the window's unset
         # output stream (the step 3g artifact, as get_title/3); window M10:
         # 114 -> 115, select_buffer/4 (above); MENDELS: 115 -> 118, scsi
-        # reset/1-3 (as in test_fep_census)
-        self.assertEqual(slot_const, 118)
+        # reset/1-3 (as in test_fep_census); the Librarian step: 118 -> 119,
+        # pimscsi cmt out/2 (as in test_fep_census)
+        self.assertEqual(slot_const, 119)
         self.assertEqual(by[('pimos_timer', 'instance', 'get_count/3')][0], 'success')
         self.assertEqual(by[('pimos_timer', 'instance', 'get_date_time/3')][0], 'success')
         self.assertEqual(by[('pimos_tcpip_socket', 'instance', 'loop_main/1')][:2], ('refused', 'would suspend'))
