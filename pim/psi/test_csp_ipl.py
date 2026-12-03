@@ -112,7 +112,11 @@ class TestIpl(unittest.TestCase):
     def test_ipl_pins(self):
         r = ipl_run()
         psi, m = r['psi'], r['m']
-        self.assertEqual(r['ipl_steps'], 1843397)
+        # P1 (2026-12-03): 1,843,397 -> 1,843,457, the two-list
+        # post_queue (standin/post_queue.esp, its add an O(1) push;
+        # MEASURED by putting only that file and fep_bridge.py into a
+        # bd2704f8 tree)
+        self.assertEqual(r['ipl_steps'], 1843457)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
         self.assertEqual(psi.requests, [('set_pe_code_area_top', 1, 0x477c)])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('ipl'))])

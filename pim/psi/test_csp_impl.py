@@ -112,7 +112,11 @@ class TestImpl(unittest.TestCase):
 
     def test_impl_pins(self):
         r = impl_run()
-        self.assertEqual(r['steps'], 14714295)
+        # P1 (2026-12-03): 14,714,295 -> 14,714,535, the two-list
+        # post_queue (standin/post_queue.esp: the FIFO's order unchanged,
+        # its add an O(1) push; MEASURED by putting only that file into a
+        # bd2704f8 tree)
+        self.assertEqual(r['steps'], 14714535)
         psi = r['psi']
         self.assertEqual(psi.opened, [I.IMPL_FILE1])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('impl'))])

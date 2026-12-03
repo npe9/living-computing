@@ -1206,8 +1206,13 @@ class Structure(unittest.TestCase):
         # no exact row lost.  list/1 (blt 0c), floating_point/1 (blt 02)
         # and area_top_pointer/3 (the Librarian step, 2026-12-02; row by row
         # against the three removed): 1,835 compared (1 refused -> moves and
-        # environment), 294 exact; no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1835, 294))
+        # environment), 294 exact; no exact row lost.  T5 (2026-12-03; row
+        # by row against bd2704f8): set_substring/4 (blt 35), the register
+        # form of arithmetic over 255, and the unify fix for `X = Y` with
+        # both new (Y's occurrence counted twice): 1,868 compared (33
+        # refused -> other / moves / indexing / clause order / registers),
+        # 295 exact (1 under a $or$ -> exact); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1868, 295))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1760,8 +1765,12 @@ end.'''
         # Librarian step, 2026-12-02; row by row against the three
         # removed): 16,676 compared, 1,834 exact (20 refused -> exact and 5
         # more under $or$s, e.g. kappaHLC_join_hash get_key_value/2, row
-        # 02's witness); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (16676, 1834))
+        # 02's witness); no exact row lost.  T5 (2026-12-03; row by row
+        # against bd2704f8): set_substring/4, the register form of
+        # arithmetic over 255 and the `X = Y` unify fix: 17,537 compared,
+        # 1,876 exact (41 refused -> exact, 1 under a $or$ -> exact); no
+        # exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (17537, 1876))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1771,8 +1780,11 @@ end.'''
         # before) and the new #3; 119 -> 123 with the temporary_menu step:
         # kappaIXM_insert_rsr_data maintenance_STR/12.11#1 and #2 ($or$ of
         # a refused predicate before), kappaIXM_RSR_string_search
-        # binary_search_RID_ele/8.11#2 and .35#2 (new rows)
-        self.assertEqual(c['pred under an inlined ->'], 125)
+        # binary_search_RID_ele/8.11#2 and .35#2 (new rows); 125 -> 138
+        # with T5 (2026-12-03): 8 $or$ of a refused predicate and 5 new
+        # rows (their predicates no longer refused), row by row against
+        # bd2704f8
+        self.assertEqual(c['pred under an inlined ->'], 138)
         self.assertEqual(c['pred compiled only'], 89)
         # 21 before the nesting fix; the three gone are copy_table/1.11#2#1
         # (held arity 2, ours 3) and the two search_enzan_code #...#2#2#1
@@ -1926,6 +1938,7 @@ class Standins(unittest.TestCase):
             'simpos##message', 'simpos##monogyny_list_index', 'simpos##name', 'simpos##network_listener_buffer',
             'simpos##network_node_name', 'simpos##network_subsystem',
             'simpos##password_list', 'simpos##pathname',
+            'simpos##pmacs', 'simpos##pmacs_program_editor',    # P1, the Pmacs program (2026-12-03)
             'simpos##pmacs_display',        # window M10 (2026-11-26)
             'simpos##pmacs_request',
             'simpos##pmacs_standard_editor',        # window M10
@@ -1948,7 +1961,7 @@ class Standins(unittest.TestCase):
             'simpos##area',         # P5b step 5 (2026-12-02)
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
-            'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [
+            'simpos##window', 'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [
             # MENDELS's window mixins (2026-11-27, psi/readme/mendels_link.md MENDELS):
             # the mixins, composites, menus and helpers its start-up reaches
             'simpos##' + n for n in (
@@ -1974,11 +1987,10 @@ class Standins(unittest.TestCase):
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's
-        # if-then-else, compile since `->` did, 2026-11-26)
-        held = {
-            'simpos##pathname': {('append_names', 3): 'calls a refused local',
-                                 ('set_names', 3): 'built-in set_substring/4'},
-        }
+        # if-then-else, compile since `->` did, 2026-11-26); pathname's
+        # append_names/3 and set_names/3 compile since set_substring/4 did
+        # (T5, 2026-12-03)
+        held = {}
         for t in self.ts:
             got = {r[0][:2]: r[1] for r in t.refusals}
             self.assertEqual(got, held.get(t.id, {}), t.id)
@@ -2037,8 +2049,9 @@ class Standins(unittest.TestCase):
                     self.assertTrue(re.search(r'RECONSTRUCTED-\s*FROM-\s*MANUAL|INFERENCE|OURS', text))
                     self.assertIn('`%s/' % p.name, doc)
         # 39 since MENDELS's getl/2 (2026-11-27); 40 since MENDELS's
-        # editor_text_buffer insert/2 (window mixins, 2026-11-27)
-        self.assertEqual(n, 40)     # the methods whose block cites pmacs.md
+        # editor_text_buffer insert/2 (window mixins, 2026-11-27); 41 since
+        # standard_editor written/3 (P1, the Pmacs program, 2026-12-03)
+        self.assertEqual(n, 41)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
@@ -2835,8 +2848,11 @@ end.''', 'simpos')
         # esp_macro_expander, now a stand-in), refused (unbound argument);
         # 3 rows refused -> failure: pimscsi cmt and scsi userif/3 (process
         # throwing_hook/7 now stood in), packet32 set_message/2 (blt 0c
-        # list/1 now a row): 1,570 rows, 845 / 251 / 457
-        self.assertEqual((len(rows), out), (1570, {'success': 845, 'failure': 251, 'refused': 457, 'exception': 16,
+        # list/1 now a row): 1,570 rows, 845 / 251 / 457.  P1 (2026-12-03;
+        # row by row against bd2704f8): 1 new inherited row,
+        # pimos_window_editor written/3 (standard_editor's echo of a save,
+        # now a method), failure: 1,571 rows, 845 / 252 / 457
+        self.assertEqual((len(rows), out), (1571, {'success': 845, 'failure': 252, 'refused': 457, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3012,8 +3028,9 @@ end.''', 'simpos')
         # kl1graph (K1, 2026-12-02): test_fep_census's 3 new rows, the same
         # outcomes (gett/4 would suspend for a key): 1,566, 898 / 269 / 382
         # The Librarian step (2026-12-02): test_fep_census's 4 new rows and 3
-        # refused -> failure, the same here: 1,570, 898 / 272 / 383
-        self.assertEqual((len(rows), out), (1570, {'success': 898, 'failure': 272, 'refused': 383,
+        # refused -> failure, the same here: 1,570, 898 / 272 / 383.  P1
+        # (2026-12-03): written/3, failure here too: 1,571, 898 / 273 / 383
+        self.assertEqual((len(rows), out), (1571, {'success': 898, 'failure': 273, 'refused': 383,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3173,11 +3190,20 @@ end.''', 'simpos')
             lead = K.request_args(m, dev.cid, name, n)
             regs = lead + [K.Var() for _ in range(n - 1 - len(lead))] + [dev]
             self.assertTrue(any(True for _ in m.solve_send(dev, name, regs)))
-            q, out = K.resolve(sl['output_stream'].slots[0].slots[0]), []
-            while isinstance(q, K.Cons):
-                out.append(K.deref(q.args[0]).codes())
-                q = K.deref(q.args[1])
-            return out
+            # the post queue's objects, oldest first: `objects`, then
+            # `back` newest first (post_queue.esp's two lists since P1,
+            # 2026-12-03)
+            pq = sl['output_stream'].slots[0]
+            pco = m.lib.build(pq.cid)
+            ps = {e.name.split('$')[-1]: v for e, v in zip(pco.instance_slots, pq.slots)}
+
+            def items(t):
+                q, got = K.resolve(t), []
+                while isinstance(q, K.Cons):
+                    got.append(K.deref(q.args[0]).codes())
+                    q = K.deref(q.args[1])
+                return got
+            return items(ps['objects']) + items(ps['back'])[::-1]
         # the replies the device puts on its output stream: {Id, Status} as
         # [Id, 0, Status, 0] (get_device_id/3 reads element 0,
         # get_command/3 element 2, disassemble/3 element 3)
@@ -3257,8 +3283,9 @@ end.''', 'simpos')
             # its create step drives (2026-11-28): 1; its census-30 gaps
             # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1
             # kl1graph (K1, 2026-12-02): 3 rows; the Librarian step's
-            # expand_definition/5 (2026-12-02): 4
-            self.assertEqual(len(fwd), 1570)
+            # expand_definition/5 (2026-12-02): 4; P1's written/3
+            # (2026-12-03): 1
+            self.assertEqual(len(fwd), 1571)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
@@ -5303,24 +5330,25 @@ class Window(unittest.TestCase):
         # check_standin_refusals, 2026-11-25): only the listed HELD-SOURCE
         # bodies of KNOWN_STANDIN_REFUSALS are refused, every entry of the
         # list is still refused (none stale), and a new refusal, here
-        # date_time's first get_value/8 (`/ 3600000`: no witnessed
-        # immediate above 255), is a CompileRefusal naming the predicate.
+        # a variable as a goal (call/1), is a CompileRefusal naming
+        # the predicate.  Until T5 (2026-12-03) the probe was date_time's
+        # first get_value/8 (`/ 3600000`, an immediate above 255, which
+        # now takes the register form), and the list held pathname's
+        # append_names/3 and set_names/3 (set_substring/4 compiles since).
         # Injection, OBSERVED (2026-11-25, from a backup copy, restored by
         # copy, cmp clean): E1 check_standin_refusals a no-op: this test
         # FAILS, nothing else in this file or test_kl0.py.
         refused = {(t.id, k[0], k[1]) for t in self.ts for k, _w, _d in t.refusals}
         self.assertEqual(refused, espc.KNOWN_STANDIN_REFUSALS)
         text = """class probe_clock has
-:hour(Class, T, H) :- value(T / 3600000, H);
-local
-value(V, V);
+:hour(Class, T, H) :- T, H = 1;
 end.
 """
         ts, failed = espc.compile_text(text, 'simpos')
         self.assertFalse(failed)
         with self.assertRaises(espc.CompileRefusal) as e:
             espc.check_standin_refusals(ts, 'probe_clock.esp')
-        self.assertIn('simpos##probe_clock refuses hour/3: arithmetic immediate', str(e.exception))
+        self.assertIn('simpos##probe_clock refuses hour/3: call/1', str(e.exception))
 
     def test_espc_swallowed_head(self):
         # espc fails loud on a clause whose head was swallowed by the

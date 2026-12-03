@@ -116,8 +116,12 @@ class Census(unittest.TestCase):
         # stand-in), refused; pseudo_pe_process's 5 new process methods,
         # get_package/2 and set_library_environment/3 success,
         # get_/check_library_environment/3 failure, throwing_hook/7 refused
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9955, 277))
-        self.assertEqual(dict(out), {'success': 3166, 'failure': 1158, 'refused': 5605, 'step limit': 26})
+        # P1 (2026-12-03, row by row against bd2704f8): 2 new inherited
+        # rows, no row changes outcome: written/3 (standard_editor.esp's
+        # echo of a save, now a method) on fep_editor and
+        # pimos_window_editor, failure
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9957, 277))
+        self.assertEqual(dict(out), {'success': 3166, 'failure': 1160, 'refused': 5605, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -133,8 +137,9 @@ class Census(unittest.TestCase):
         # artefact
         # kl1graph K1: its 11 rows, run +8 (set_name/2, name/2,
         # draw_graph/5), artefact +3 (gett/4)
-        # the Librarian step: its 21 rows, 17 artefacts and 4 run
-        self.assertEqual(dict(cats), {'run': 4324, 'artefact': 5235, 'standin': 194, 'machine': 23,
+        # the Librarian step: its 21 rows, 17 artefacts and 4 run; P1: its
+        # 2 written/3 rows, run
+        self.assertEqual(dict(cats), {'run': 4326, 'artefact': 5235, 'standin': 194, 'machine': 23,
                                       'simpos': 33, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
