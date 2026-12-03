@@ -1909,6 +1909,8 @@ class Standins(unittest.TestCase):
             'simpos##as_event_handler',     # MENDELS (2026-11-27)
             'simpos##as_standard_io_window',  # MENDELS's doit step (2026-12-02)
             'simpos##as_graphics',          # MENDELS's fixed net drive (2026-11-30)
+            'simpos##as_mouse_input', 'simpos##as_on_off_menu',  # kl1graph (K1, 2026-12-02)
+            'simpos##essential_on_off_menu', 'simpos##standard_superior_window',  # kl1graph
             'simpos##as_message', 'simpos##as_program', 'simpos##as_resource',
             'simpos##binary_file', 'simpos##bitmap', 'simpos##boot_process',
             'simpos##bounded_channel', 'simpos##bounded_post_queue', 'simpos##buffer_region', 'simpos##channel',
@@ -2822,15 +2824,19 @@ end.''', 'simpos')
         # outcome: 1,562 rows, 843 / 247 / 455.  P5b step 3 (2026-12-02): 1
         # new inherited row, pimscsi scsi_device put_contents/2 (nature
         # list; standin/list.esp gained it for the CSP), success; no row
-        # changes outcome: 1,563 rows, 844 / 247 / 455.  The Librarian step
+        # changes outcome: 1,563 rows, 844 / 247 / 455.  kl1graph (K1,
+        # 2026-12-02): 3 new inherited rows, pimos_window set_name/2
+        # success, name/2 failure (no name set) and gett/4 refused
+        # (pmacs_window.esp's, for kl1graph's program window); no row
+        # changes outcome: 1,566 rows, 845 / 248 / 456.  The Librarian step
         # (2026-12-02; row by row against 0d6cbe9f): 4 new inherited rows,
         # expand_definition/5 of pimfep scsi_fep_macro and pimscsi
         # scsi_macro, pseudo_scsi_macro, scsi_macro_core (nature
         # esp_macro_expander, now a stand-in), refused (unbound argument);
         # 3 rows refused -> failure: pimscsi cmt and scsi userif/3 (process
         # throwing_hook/7 now stood in), packet32 set_message/2 (blt 0c
-        # list/1 now a row): 1,567 rows, 844 / 250 / 456
-        self.assertEqual((len(rows), out), (1567, {'success': 844, 'failure': 250, 'refused': 456, 'exception': 16,
+        # list/1 now a row): 1,570 rows, 845 / 251 / 457
+        self.assertEqual((len(rows), out), (1570, {'success': 845, 'failure': 251, 'refused': 457, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -2849,10 +2855,11 @@ end.''', 'simpos')
         # in the Pmacs reconstruction: the 16 slot-constant rows above;
         # 201 -> 205 for MENDELS: pimos_window getl/2 and scsi reset/1-3;
         # 205 -> 207 for MENDELS's method editor: pimos_window set_editor/2
-        # and show_buffer/1 (new rows); 207 -> 208 for the Librarian step
+        # and show_buffer/1 (new rows); 208 for kl1graph (K1, 2026-12-02):
+        # pimos_window gett/4 (a new row); 209 for the Librarian step
         # (2026-12-02): pimscsi cmt out/2 gets past blt 0c (list/1, a row
         # now) to the census's slot constant
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 208)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 209)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3002,9 +3009,11 @@ end.''', 'simpos')
         # census-30 gaps (2026-12-01): test_fep_census's new row, success
         # here too: 1,562 rows, 896 / 268 / 381.  P5b step 3 (2026-12-02):
         # test_fep_census's new row, success here too: 1,563, 897 / 268 / 381.
+        # kl1graph (K1, 2026-12-02): test_fep_census's 3 new rows, the same
+        # outcomes (gett/4 would suspend for a key): 1,566, 898 / 269 / 382
         # The Librarian step (2026-12-02): test_fep_census's 4 new rows and 3
-        # refused -> failure, the same here: 1,567, 897 / 271 / 382
-        self.assertEqual((len(rows), out), (1567, {'success': 897, 'failure': 271, 'refused': 382,
+        # refused -> failure, the same here: 1,570, 898 / 272 / 383
+        self.assertEqual((len(rows), out), (1570, {'success': 898, 'failure': 272, 'refused': 383,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3046,8 +3055,9 @@ end.''', 'simpos')
         # and write_file/1 (the prompts' read, the census process's
         # suspend; test_step3f's 5 refused rows above); MENDELS's getl/2
         # (2026-11-27): 28, pimos_window getl/2 and pimfep_message_log
-        # dump_log/1, sorted_log/1, sorted_log_string/1 (waiting for a key)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 28)
+        # dump_log/1, sorted_log/1, sorted_log_string/1 (waiting for a key);
+        # kl1graph (K1, 2026-12-02): 29, pimos_window gett/4 (its getl/2)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 29)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -3245,9 +3255,10 @@ end.''', 'simpos')
             # (2026-11-27): 30 (test_fep_census); MENDELS's getl/2: 1;
             # MENDELS's method editor (2026-11-27): 6; its system window: 2;
             # its create step drives (2026-11-28): 1; its census-30 gaps
-            # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1;
-            # the Librarian step's expand_definition/5 (2026-12-02): 4
-            self.assertEqual(len(fwd), 1567)
+            # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1
+            # kl1graph (K1, 2026-12-02): 3 rows; the Librarian step's
+            # expand_definition/5 (2026-12-02): 4
+            self.assertEqual(len(fwd), 1570)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

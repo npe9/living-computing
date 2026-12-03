@@ -287,7 +287,7 @@ test_sys_refused gained the input and font checks that catch them):
 | the text buffer not drawn in the form (no set_pane) | test_replay, test_sys_shown |
 | getl on an inferior not refused (reads the interpreter) | test_sys_refused |
 | read_with_prompt on an inferior not refused | test_sys_refused |
-| set_input_buffer on an inferior not refused | test_sys_refused |
+| set_input_buffer on an inferior not refused | test_sys_refused (no longer plantable: stood in since kl1graph K1, 2026-12-02) |
 | mendels.py: the phase/2 watch off | test_replay |
 | mendels.py: the watch fires on any failure inside phase/2 (a clause tried) | test_replay |
 | cut put_back: the part under not drawn back (the method editor step's NONE) | test_cut_move |
@@ -2131,8 +2131,9 @@ end.
         # handed on; what a Pmacs window inside a superior does not stand in is
         # refused loudly, not done as a top window would do it: getl/2 and
         # read_with_prompt/3 (keys from its own interpreter, while its
-        # input goes to the superior), set_input_buffer/2 (the Pmacs
-        # screen); and a top pmacs_window's get_inside_size/3
+        # input goes to the superior); and a top pmacs_window's
+        # get_inside_size/3.  (set_input_buffer/2 was refused here too until
+        # kl1graph K1, 2026-12-02, which stands it in: screen.esp:667-669.)
         import fep_bridge as FB
         m = FB.PsiSide().m
         base = self.mendels_text('win_class.esp')
@@ -2158,7 +2159,7 @@ end.
         m.reset()
         ((_o, top),) = K.call_class_method(m, 'simpos##pmacs_window', 'create', [K.NIL, K.Var()])
         for obj, name, args in ((w, 'read_with_prompt', [K.NIL, K.Var()]),
-                                (w, 'set_input_buffer', [0]), (top, 'get_inside_size', [K.Var(), K.Var()])):
+                                (top, 'get_inside_size', [K.Var(), K.Var()])):
             m.reset()
             with self.assertRaises(K.Refusal) as e:
                 any(True for _ in m.solve_send(obj, name, args + [obj]))

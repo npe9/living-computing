@@ -1,0 +1,39 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_on_off_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class body
+% is lost (docs/simpos/subsystems/window.md §1.3: "an on/off item is
+% reversed when selected", 4 held lists; §1.6 the on/off menus).  kl1graph
+% (IFS No.7, psi/kl1graph.py, 2026-12-02): under essential_on_off_menu.esp,
+% its "PP command" and "graph menu" menus (screen.esp:460-478, 1793-1807).
+%
+% THE HELD CALLERS: an item is {String, switch, Id, Status} (kl1graph
+% screen.esp:467-470; kappa2 BCKUIF1.ESP:234 with Status `off`); the
+% answer of a read is the item's Id with its new status, Id(on)
+% (HELD-SOURCE celplace main.esp:458-461: `:read_sense(Menu,Req)`, then
+% `Last_req == suspend(on)` for the item {"SUSPEND PLACE",switch,suspend,
+% _}, :170; kl1graph screen.esp:430-434 get_item_id(run(_), run) on what
+% read/2 gave, then set_item_status(Menu, run, off) after the pick).
+
+class as_on_off_menu has
+
+instance
+
+% :read(W, ^Code) -- INTERPOLATED (selector TM-125 p18 read/2; the answer
+% Id(Status) HELD-SOURCE celplace main.esp:461, above; body OURS): the
+% next item picked (as_menu.esp item_clicked/3 puts its Id in the buffer),
+% its status turned over (off -> on, on -> off; the item shown reversed
+% while on, as_menu.esp), and Id(NewStatus) answered.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the answer HELD-SOURCE; the toggle
+% INFERENCE from window.md §1.3 "reversed when selected"; the body OURS)
+:read(W, Code) :-
+        :get(W!buffer, {_, Id, _, _, _}),
+        :get_item_status(W, Id, S0),
+        other(S0, S),
+        :set_item_status(W, Id, S),
+        Code = {Id, S};
+
+local
+
+other(on, off) :- !;
+other(_, on);
+
+end.

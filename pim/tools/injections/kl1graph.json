@@ -1,0 +1,70 @@
+{
+ "about": "psi/readme/kl1graph.md (milestone K1, 2026-12-02): the kl1graph run's pieces; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kl1graph.py"
+ ],
+ "injections": [
+  {
+   "name": "espc_move",
+   "file": "psi/espc.py",
+   "old": "                    if i < src < n:\n                        R.set(src, ('val', 'arg'))\n",
+   "new": "",
+   "expect": [
+    "test_espc_repeated_argument",
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "clause_ops",
+   "file": "psi/kl1graph_simpos.py",
+   "old": "CLAUSE_OPS = [('|', 'xfx', 1150), (':-', 'xfx', 1100)]",
+   "new": "CLAUSE_OPS = [('|', 'xfy', 1100)]",
+   "expect": [
+    "test_clause_read",
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "object_string",
+   "file": "psi/kl1graph_simpos.py",
+   "old": "K.Str('$' + o.cid",
+   "new": "K.Str('' + o.cid",
+   "expect": [
+    "test_object_string",
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "write_button",
+   "file": "psi/kl1graph.py",
+   "old": "WRITE_BUTTON_AT = (490 + 4, 25 + 22)",
+   "new": "WRITE_BUTTON_AT = (490 + 4, 25 + 22 + 50)",
+   "expect": [
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "graph_width",
+   "file": "psi/standin/as_graphics.esp",
+   "old": ":draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 1, St, Op);",
+   "new": ":draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 2, St, Op);",
+   "expect": [
+    "test_shots"
+   ]
+  },
+  {
+   "name": "superior_key",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "superior_key(S, X) :- S!input_to == superior, S!superior \\== 0, !, superior_key(S!superior, X);\n",
+   "new": "",
+   "expect": [
+    "test_replay",
+    "test_shots"
+   ]
+  }
+ ]
+}

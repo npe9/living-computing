@@ -21,6 +21,14 @@ class standard_io_buffer has
         B!text := "",
         B!position := 0;
 
+% :create(#standard_io_buffer, Size, B) -- kl1graph (IFS No.7,
+% 2026-12-02).  INTERPOLATED (selector and arguments USAGE kl1graph
+% screen.esp:16 `:create(#standard_io_buffer,64,Buffer)`, the PP window
+% manager's buffer; body OURS): create/2's buffer; Size (INFERENCE: an
+% initial size; the text here grows as written) is not used.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:create(Class, _, B) :- :create(Class, B);
+
 instance
 
 % OURS representation: the text written and the read position in it.

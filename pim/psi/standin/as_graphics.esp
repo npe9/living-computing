@@ -47,6 +47,14 @@ instance
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
 % window.md §2.5; USAGE MENDELS display.esp; body OURS): draw_line/8.
 % LABEL: INFERENCE (the drawing OURS)
+% kl1graph (IFS No.7, 2026-12-02): a width or a style left unbound
+% (USAGE kl1graph screen.esp:673-675 `:draw_rectangle(GW,25,(30+10),410,
+% 485,_,_,set)`, `:draw_line(GW,25,(130+10),435,(130+10),_,_,set)`) is the
+% default, 1 dot and solid (standard_io_window.esp's defaults, TM-125 p17
+% as cited there; OURS that an unbound argument takes it).
+% LABEL: INFERENCE (USAGE; the defaults OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- unbound(Wd), !, :draw_line(W, X1, Y1, X2, Y2, 1, St, Op);
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- unbound(St), !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
@@ -55,6 +63,9 @@ instance
 % OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
 % the outline Line dots wide inward, or filled.
 % LABEL: INFERENCE (the drawing OURS)
+% kl1graph: unbound width or style, as draw_line/8 above (INFERENCE)
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(L), !, :draw_rectangle(W, X, Y, Wd, Ht, 1, St, Op);
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(St), !, :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- drawing(L, Op), !,
         kept(W, [frame, X, Y, Wd, Ht, L, Op]);
 :draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
@@ -81,6 +92,22 @@ instance
 :draw_circle(W, CX, CY, R, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [shape, CX, CY, R, Wd, all, fix, Op]);
 :draw_circle(W, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% kl1graph (IFS No.7, 2026-12-02): draw_ellipse/8.
+% INTERPOLATED (selector and arguments as standard_io_window.esp's
+% draw_ellipse/8 `(W, CX, CY, RX, RY, Width, Style, Op)`, window.md §2.5;
+% USAGE kl1graph screen.esp:819-822 and queue.esp:182-193 with width, style
+% and op unbound; body OURS): the outline (window_pane.esp shape_in/9).  An
+% unbound width is 1 and style solid (as draw_line/8 above), an unbound op
+% is set: INFERENCE, kl1graph's remove/4 erases the same ellipse with
+% `reset` (screen.esp:968-971), so its draw/4 sets it.
+% LABEL: INFERENCE (USAGE kl1graph; the drawing OURS)
+:draw_ellipse(W, CX, CY, RX, RY, Wd, St, Op) :- unbound(Wd), !, :draw_ellipse(W, CX, CY, RX, RY, 1, St, Op);
+:draw_ellipse(W, CX, CY, RX, RY, Wd, St, Op) :- unbound(St), !, :draw_ellipse(W, CX, CY, RX, RY, Wd, solid, Op);
+:draw_ellipse(W, CX, CY, RX, RY, Wd, St, Op) :- unbound(Op), !, :draw_ellipse(W, CX, CY, RX, RY, Wd, St, set);
+:draw_ellipse(W, CX, CY, RX, RY, Wd, solid, Op) :- drawing(Wd, Op), !,
+        kept(W, [ellipse, CX, CY, RX, RY, Wd, Op]);
+:draw_ellipse(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
 % body OURS): draw_arc/9 `(W, CX, CY, R, A1, A2, Width, Style, Op)`.
@@ -118,6 +145,21 @@ instance
         kept(W, [polygon, Ps, Wd, Op]);
 :draw_polygon(W, _, _, St, _) :- :graphics_refused(W, St);
 
+% kl1graph (IFS No.7, 2026-12-02): draw_graph/5.
+% INTERPOLATED (selector and arguments USAGE kl1graph screen.esp:750-843,
+% queue.esp:113-353 `:draw_graph(PW, [(X1,Y1),(X,Y),(X2,Y1),(X1,Y1)], _, _,
+% set)`, the points then two unbound arguments then an op, as draw_polygon/5
+% above: so width and style, unbound taken as 1 and solid as draw_line/8's;
+% body OURS): the open polyline through the points (window_pane.esp
+% lines_in/5, Close 0; the held callers close their own marks, as
+% standard_io_window.esp's draw_graph/2 says).
+% LABEL: INFERENCE (USAGE kl1graph; the drawing OURS)
+:draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 1, St, Op);
+:draw_graph(W, Ps, Wd, St, Op) :- unbound(St), !, :draw_graph(W, Ps, Wd, solid, Op);
+:draw_graph(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,
+        kept(W, [graph, Ps, Wd, Op]);
+:draw_graph(W, _, _, St, _) :- :graphics_refused(W, St);
+
 % INTERPOLATED (selector and arguments as standard_io_window.esp's paint/5
 % `(W, X, Y, Pattern, Op)`, window.md §2.5; USAGE MENDELS display.esp;
 % body OURS): the region around (X, Y) filled (window_pane.esp
@@ -154,6 +196,17 @@ instance
         kept(W, [string, X, Y, S, F, Op]);
 :draw_string(W, _, _, S, _, _) :- :graphics_refused(W, S);
 
+% kl1graph (IFS No.7, 2026-12-02).  INTERPOLATED (selector and arguments
+% USAGE kl1graph screen.esp:28 `:draw_string(S,1280-40,15,"PP")` on its
+% system window (an as_graphics superior), :175 draw_string/5 with a font
+% on its icon window; the defaults those of standard_io_window.esp's
+% draw_string/4 and /5 (the window's font, exclusive_or), OURS): the
+% string drawn as draw_string/6 draws it.
+% LABEL: INFERENCE (the forms USAGE; the defaults and the drawing OURS)
+:draw_string(W, X, Y, S) :- :draw_string(W, X, Y, S, 0, exclusive_or);
+:draw_string(W, X, Y, S, Op) :- op_name(Op), !, :draw_string(W, X, Y, S, 0, Op);
+:draw_string(W, X, Y, S, Font) :- :draw_string(W, X, Y, S, Font, exclusive_or);
+
 % :drawings_again(W) -- INTERPOLATED (selector and body OURS): what was drawn, drawn
 % again in order, after the window is drawn again (basic_window.esp
 % contents/1 sends it when the window's drawings are not []).
@@ -189,6 +242,11 @@ shape(P, DX, DY, [fan, CX, CY, R, A1, A2, Pt, Op]) :- !,
 shape(P, DX, DY, [polygon, Ps, Wd, Op]) :- !,
         shifted(Ps, DX, DY, Qs),
         :lines_in(P, Qs, 1, Wd, Op);
+shape(P, DX, DY, [ellipse, CX, CY, RX, RY, Wd, Op]) :- !,
+        :shape_in(P, CX + DX, CY + DY, RX, RY, Wd, all, fix, Op);
+shape(P, DX, DY, [graph, Ps, Wd, Op]) :- !,
+        shifted(Ps, DX, DY, Qs),
+        :lines_in(P, Qs, 0, Wd, Op);
 shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,
         :paint_in(P, X + DX, Y + DY, Pt, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,

@@ -1,0 +1,30 @@
+{
+ "note": "kl1graph install on PIMOS (psi/kl1graph.py install): the compiler window summarised (OURS); the window text itself is not kept (it quotes the held sources)",
+ "typed": [
+  "setenv task:package=work",
+  "compile([\"exec\",\"file\",\"map\",\"model\",\"position\",\"pp\",\"program\",\"q_map\",\"q_model\",\"q_position\",\"q_program\",\"window\"])"
+ ],
+ "stop": "nothing left to run, 712 goals waiting",
+ "instructions": 294020498,
+ "seconds": 1188,
+ "modules": {
+  "exec": "ok",
+  "file": "ok",
+  "map": "ok",
+  "position": "ok",
+  "model": "ok",
+  "program": "ok",
+  "pp": "ok",
+  "q_map": "ok",
+  "q_position": "ok",
+  "q_model": "ok",
+  "q_program": "ok",
+  "window": "ok"
+ },
+ "warnings": {
+  "no with_macro": 12,
+  "register shortage in the guard": 5,
+  "unused predicate": 2
+ },
+ "errors": 0
+}
