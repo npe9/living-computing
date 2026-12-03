@@ -144,13 +144,14 @@ without these predicates, and lists them in the entry's `refused`):
     - kappa2 16,124 -> 16,676 compared, 1,809 -> 1,834 exact, no exact
       row lost;
     - paragraph 1,834 -> 1,835 compared;
-    - the fep census 1,563 -> 1,567 rows;
+    - the fep census: 4 new inherited rows and 3 rows refused ->
+      failure (1,566 -> 1,570 after kl1graph's merge);
     - the stand-in class list gains 17 classes;
     - `test_win_m7_save_areas` clicks `shell` where it clicked the
       not-loaded `librarian`.
   - `test_kl0.py`: 180 -> 182 opcode rows.
-  - `test_csp.py`: 9,923 -> 9,944 rows. The 21 new rows are inherited,
-    and no existing row changes outcome.
+  - `test_csp.py`: 21 new inherited rows (9,934 -> 9,955 after
+    kl1graph's merge), and no existing row changes outcome.
 - `psi/esp_reader.py`: class_segments, class_end, class_term and
   text_codes. read_terms reads a class definition as one term. A text
   with no class line reads as before.
