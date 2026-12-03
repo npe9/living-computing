@@ -27,8 +27,10 @@
 %     memory.  The architecture of PSI restricts the number of processes
 %     in a system to 63."
 % What is HELD (compiled, pimmcsp.ptf, pimmcsp##pseudo_pe_process):
-%   - $or$1/3 @31e-336: :create_for_pseudo_pe_process(#context, .., ..,
-%     default, query, middle, Ctx), then create_core/4 (not stood in);
+%   - $or$1/3 @31e-336: :create_for_pseudo_pe_process(#context, Ctx, N,
+%     query, default, query, middle), then create_core/4 (both stood in
+%     since P5b step 5; the order re-read from the cells then: the
+%     receiver is last, A0 is the context);
 %   - terminate_core/1 @1d6 and $or$2/1 @33b: the process's `context`
 %     slot is read, compared with nil, and :get_number(Ctx, N) is sent
 %     (get_number/2, the selector of Fig. 3.1).
@@ -81,6 +83,19 @@ class context has
         :new(Class, Context),
         Context!number := Number,
         Stack = Number ;
+
+    % :create_for_pseudo_pe_process(#context, Context, Number, query,
+    % default, query, middle) -- P5b step 5 (2026-12-02).  INTERPOLATED:
+    % the selector and the argument order are HELD (pimmcsp##
+    % pseudo_pe_process $or$1/3 @322-32a: A0 a new variable, then given
+    % to create_core/4 as the process's context @32d; A1 the number
+    % create/3 hands back to generate_pe_processes/4, which gives it to
+    % pseudo_memory set_pe_system_area_top/3 as the context number; A2-A5
+    % the atoms query, default, query, middle, whose meaning is not held).
+    % The body is OURS: a context as create/4 makes one, so a pseudo PE's
+    % context is numbered with every other process's.
+    :create_for_pseudo_pe_process(Class, Context, Number, _, _, _, _) :-
+        :create(Class, Number, _, Context) ;
 
     instance
 

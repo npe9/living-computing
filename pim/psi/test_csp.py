@@ -100,9 +100,12 @@ class Census(unittest.TestCase):
         # stream_set (8 succeed), sound_generator get/2 (7 succeed),
         # monogyny_hash_index create/3 (26 stop later), blt e7 (9 stop
         # later), list_stack create/2
+        # P5b step 5 (2026-12-02): 9,923 rows, one more refused: the
+        # process stand-in's new class method create_core/4, inherited by
+        # pseudo_pe_process (a row of its own, refused when run alone)
         out = collections.Counter(r[3] for r in self.rows)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9922, 277))
-        self.assertEqual(dict(out), {'success': 3160, 'failure': 1152, 'refused': 5584, 'step limit': 26})
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9923, 277))
+        self.assertEqual(dict(out), {'success': 3160, 'failure': 1152, 'refused': 5585, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -112,8 +115,12 @@ class Census(unittest.TestCase):
         # machine 155, simpos 89, files 83, opcode 28
         # step 2 (before P5b step 3): run 4,194, artefact 5,010, standin
         # 313, machine 164, simpos 110, files 91, opcode 40
-        self.assertEqual(dict(cats), {'run': 4312, 'artefact': 5214, 'standin': 192, 'machine': 23,
-                                      'simpos': 35, 'files': 115, 'opcode': 31})
+        # P5b step 5: the two get_common_heap_area/3 rows move from simpos
+        # to standin (area is a stand-in class now; the method is the PSI
+        # model's, absent from the census), and create_core/4's row is an
+        # artefact
+        self.assertEqual(dict(cats), {'run': 4312, 'artefact': 5215, 'standin': 194, 'machine': 23,
+                                      'simpos': 33, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -153,8 +160,10 @@ class Census(unittest.TestCase):
         # (step 2: stream_set create/2)
         self.assertEqual(by[('pseudo_mpsi_csp_main_program', 'go/1')],
                          ('refused', 'send simpos##date:now/2 (class class not loaded)'))
+        # (P5b step 5: area is a stand-in class, its method the model's;
+        # psi/test_csp_pmp.py runs create/8 with the model attached)
         self.assertEqual(by[('pseudo_multi_psi', 'create/8')],
-                         ('refused', 'send simpos##area:get_common_heap_area/3 (class class not loaded)'))
+                         ('refused', 'send simpos##area:get_common_heap_area/3 (not in the stand-in)'))
 
 
 class TimeSetValue(unittest.TestCase):

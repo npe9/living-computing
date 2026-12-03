@@ -50,6 +50,25 @@
         "test_impl_equal",
         "test_impl_pins"
       ]
+    },
+    {
+      "name": "sysreg4_small",
+      "file": "psi/csp_machine.py",
+      "old": "SYSTEM_REGISTERS = {4: 0x10000}",
+      "new": "SYSTEM_REGISTERS = {4: 0x1000}",
+      "expect": [
+        "test_kl1_heap_limit",
+        "test_system_register"
+      ]
+    },
+    {
+      "name": "sysreg_result_dropped",
+      "file": "psi/kl0.py",
+      "old": "        self.x[b] = csp.system_register(self._int(self.x[a], 'system_register'))",
+      "new": "        csp.system_register(self._int(self.x[a], 'system_register'))",
+      "expect": [
+        "test_kl1_heap_limit"
+      ]
     }
   ]
 }

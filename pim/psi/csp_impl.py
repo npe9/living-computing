@@ -155,9 +155,9 @@ def build(m, log=None):
     say('HELD  pseudo_csp_pes create/5, set_pes/2 ($or$2/3 @2b4-2c3)')
     m.set_slot(main, 'csp_pe_state', K.Instance(CM.PE_STATE, []))
     say('OURS  the slot csp_pe_state (@2c4-2d0: csp_pe_state create/3, initiate/1) is a recorder of '
-        'completed/3 (csp_machine.PE_STATE): the held create/3 fails here, at the end of '
-        'state_pes create_pes_y/6 (@133-171) after set_pe/3 and hash_index add_at/3, before its '
-        'window (create_window/1 @158-193); the cause is not traced')
+        'completed/3 (csp_machine.PE_STATE): the held create/3 fails here because its window\'s '
+        'create_window/1 @158-16b opens font:kanji_16.font, which is not held (P5b step 5, '
+        'csp_boundary.md §10; with a substitute font it stops at library get_predicates/4)')
     say('SKIP  csp_boot_menu, next_candidate, csp_command_parser, csp_split_window_manager '
         '(@2d1-): the console\'s menus and parser; impl does not reach them')
     pe_number_table(m)
@@ -181,10 +181,12 @@ def pe_number_table(m, psi=None):
     manager submit/3 and blt c3; then activate/1 @18e -> add_program,
     set_status, suspend/2 to pmp_scheduler).  That runs from the main
     program's init/1 @1e1 initiate_pseudo_multi_psi/1 -> pseudo_multi_psi
-    create/8 @65-6b, which first needs init/1's initiate_streams/1
-    (simpos##stream_set, not stood in) and the network handler (pimscsi##
-    pseudo_scsi_handler).  So the table is written here: the same shape,
-    each PE's number the PseudoPSI's context for it."""
+    create/8 @65-6b.  Since P5b step 5 that runs as held code
+    (psi/csp_pmp.py) up to activate/1's set_start_code/2, which reads
+    physical word 5 (not held, csp_boundary.md §10), before the table's
+    entry is written (blt 28 @2de).  So the table is written here: the
+    same shape, each PE's number the PseudoPSI's context for it (PE 0's
+    context is 1 in the held run too)."""
     psi = psi or m.csp
     v = K.Vec([0] * 0x41, heap=True)
     for pe in range(PES):

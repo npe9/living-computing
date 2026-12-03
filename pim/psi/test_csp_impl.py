@@ -26,8 +26,15 @@ Pinned (OBSERVED 2026-12-02):
   - the boot command clear succeeds (pseudo_csp_pes clear/2 is empty) and
     init (initialize/1) writes 9 words, reads sys:PIMM.PARAM (radix
     integers and the infix `:` since P5b step 4; it stopped at `16'15C00`
-    before) and stops at blt 91 (SYSREG, system_register/2) in
-    pseudo_csp_pes set_kl1_heap_limit/2 @dd;
+    before) and, since P5b step 5 (blt 91 system register 4 modelled,
+    csp_machine.SYSTEM_REGISTERS), passes set_kl1_heap_limit/2 @d5-ef:
+    it hands write_kl1_heap_limit/3 PE 0's limit 2048 (0x800, PIMM.PARAM's
+    kl1_heap_limit, kept since it is under half of register 4 - 120 -
+    size_of_area5 = (0x10000 - 120 - 87) / 2) and stops there @1f1-1f6, the
+    class slots of pseudo_multi_psi (self_instance, then total_pe_count of
+    it) never set: pseudo_multi_psi create/8 (main init/1's
+    initiate_pseudo_multi_psi/1) is not run by build().  initialize/1
+    stops after 19,286 kl0 steps, boot/1 after 19,832, both at @1f6;
   - without a model attached, the machine built-ins refuse as before.
 
 Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
@@ -43,6 +50,12 @@ tools/injections/csp_impl.json`, 5 of 5 caught, each its listed set):
                          step count moves)
   standin_time_minus     time minus/3 removed -> test_impl_equal,
                          test_impl_pins (impl stops after the load)
+P5b step 5 (OBSERVED 2026-12-02, 7 of 7 caught, the five above unchanged):
+  sysreg4_small          SYSTEM_REGISTERS[4] = 0x1000 -> test_kl1_heap_limit
+                         (half the remainder wins), test_system_register
+  sysreg_result_dropped  blt 91 leaves its register alone (4 stays) ->
+                         test_kl1_heap_limit (the limit is no longer
+                         0x800); the init stop alone sees neither
 """
 import os
 import sys
@@ -55,6 +68,11 @@ import csp_machine as CM  # noqa: E402
 import csp_impl as I  # noqa: E402
 
 _RUN = {}
+
+# P5b step 5: where init and boot/1 stop (pseudo_memory write_kl1_heap_limit/3
+# @1f1-1f6, pseudo_multi_psi's class slots unset)
+STOP_INIT = 'refused receiver a slot constant: slot total_pe_count of 0 (a slot constant)'
+STOP_AT = ('pimmcsp##pseudo_memory', 0x1f6)   # blt 27, the slot total_pe_count
 
 
 def impl_run():
@@ -108,8 +126,10 @@ class TestImpl(unittest.TestCase):
         with self.assertRaises(I.Stopped) as e:
             I.send(m, main, 'initialize', [])
         # P5b step 4: the reader takes radix integers and the infix `:`
-        # now; init stops at blt 91 (SYSREG) in set_kl1_heap_limit/2
-        self.assertIn('blt 91 (pimmcsp##pseudo_csp_pes @dd)', e.exception.outcome)
+        # now; init stopped at blt 91 (SYSREG) in set_kl1_heap_limit/2.
+        # P5b step 5: past it, to write_kl1_heap_limit/3's class slots
+        self.assertEqual(e.exception.outcome, STOP_INIT)
+        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_AT, 19286))
         self.assertEqual(len(psi.writes), 9)
         self.assertIn(' Reading Parameter File : sys:PIMM.PARAM \n', ''.join(psi.console))
 
@@ -121,12 +141,28 @@ class TestImpl(unittest.TestCase):
         main = I.build(m)
         with self.assertRaises(I.Stopped) as e:
             I.send(m, main, 'boot', [])
-        self.assertIn('blt 91 (pimmcsp##pseudo_csp_pes @dd)', e.exception.outcome)
+        self.assertEqual(e.exception.outcome, STOP_INIT)
+        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_AT, 19832))
         self.assertEqual(len(psi.writes), 9)
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('clear'))])
         text = ''.join(psi.console)
         for s in ('$boot\n', '$clear\n', '$initialize\n'):
             self.assertIn(s, text)
+
+    def test_kl1_heap_limit(self):
+        # P5b step 5: what set_kl1_heap_limit/2 @d5-ef computes from blt 91
+        # register 4 (0x10000) and hands write_kl1_heap_limit/3 (@102) for
+        # PE 0: PIMM.PARAM's 0x800, kept by $or$0/3 @10a-11d since it is
+        # under (0x10000 - 120 - size_of_area5 87) / 2 = 32664
+        m, psi = I.machine()
+        main = I.build(m)
+        I.send(m, main, 'clear', [K.Atom('on')])
+        m.stop_before = {('write_kl1_heap_limit', 3)}
+        with self.assertRaises(K.CreatorStopped) as e:
+            I.send(m, main, 'initialize', [])
+        name, arity, regs = e.exception.args[:3]
+        self.assertEqual([K.resolve(a) for a in regs[:2]], [0, 0x800])
+        self.assertEqual(K.resolve(m.get_slot(K.deref(m.get_slot(main, 'pes')), 'area5')), 87)
 
 
 class TestModel(unittest.TestCase):
@@ -150,6 +186,13 @@ class TestModel(unittest.TestCase):
         self.assertEqual(psi.read_physical(0x100), (0, 7))
         with self.assertRaises(K.Refusal):
             psi.write_pe_word(1, 0, 256, 0)
+
+    def test_system_register(self):
+        # blt 91 (P5b step 5): only register 4 has a model value
+        psi = CM.PseudoPSI()
+        self.assertEqual(psi.system_register(4), 0x10000)
+        with self.assertRaises(K.Refusal):
+            psi.system_register(5)
 
     def test_contexts(self):
         psi = CM.PseudoPSI()
