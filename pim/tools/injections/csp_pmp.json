@@ -1,0 +1,68 @@
+{
+  "tests": [
+    "psi/test_csp_pmp.py"
+  ],
+  "injections": [
+    {
+      "name": "network_area_in_use_left_off",
+      "file": "psi/csp_machine.py",
+      "old": "        m.set_slot(K.deref(a), 'in_use', K.Atom('on'))\n",
+      "new": "",
+      "expect": [
+        "test_memory_manager",
+        "test_pe_processes",
+        "test_stop"
+      ]
+    },
+    {
+      "name": "system_area_size_not_stored",
+      "file": "psi/csp_machine.py",
+      "old": "        csp.set_area_size(ctx, 10, size)",
+      "new": "        pass",
+      "expect": [
+        "test_memory_manager",
+        "test_stop"
+      ]
+    },
+    {
+      "name": "c3_reads_the_next_area",
+      "file": "psi/kl0.py",
+      "old": "        self.x[c] = csp.area_register(self._int(self.x[a], 'area_size'), self._int(self.x[b], 'area_size'),",
+      "new": "        self.x[c] = csp.area_register(self._int(self.x[a], 'area_size'), self._int(self.x[b], 'area_size') + 1,",
+      "expect": [
+        "test_memory_manager",
+        "test_pe_processes",
+        "test_stop"
+      ]
+    },
+    {
+      "name": "is_terminal_process_succeeds",
+      "file": "psi/csp_machine.py",
+      "old": "    _csp(m)\n    return m.fail()\n",
+      "new": "    _csp(m)\n    return m.proceed()\n",
+      "expect": [
+        "test_memory_manager",
+        "test_stop"
+      ]
+    },
+    {
+      "name": "no_boot_context",
+      "file": "psi/csp_pmp.py",
+      "old": "        boot_context(m)\n",
+      "new": "",
+      "expect": [
+        "test_memory_manager",
+        "test_stop"
+      ]
+    },
+    {
+      "name": "font_missing_succeeds",
+      "file": "psi/standin/font.esp",
+      "old": "        :retrieve(#directory, File, Name),\n        :load_font(#bitmap_display, File, Id, W, H),\n        F!id := Id, F!width := W, F!height := H;",
+      "new": "        :retrieve(#directory, File, Name),\n        :load_font(#bitmap_display, File, Id, W, H),\n        F!id := Id, F!width := W, F!height := H;\n:create(Class, Name, F) :-\n        :new(Class, F),\n        F!name := Name;",
+      "expect": [
+        "test_create_fails_on_the_font"
+      ]
+    }
+  ]
+}

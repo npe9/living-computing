@@ -363,8 +363,10 @@ PINNED = {'header': (20480, 8286, 20480),
                # table's ARTOPPT, ARSZLMT (hits); index -1 67 -> 68;
                # 172, 138 since P5b step 5 (2026-12-02): blt 91
                # system_register, named from the table's SYSREG (a hit);
-               # index +1 54 -> 55 (92 is SYSCLK)
-               'kl0': (172, 138, 55, 68),
+               # index +1 54 -> 55 (92 is SYSCLK); 173, 139: blt c3
+               # area_size, named from the table's ARSIZE (a hit); index
+               # +1 55 -> 56 (c4 is ARSZLMT)
+               'kl0': (173, 139, 56, 68),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

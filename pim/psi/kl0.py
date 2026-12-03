@@ -3457,6 +3457,17 @@ class Machine:
                                       self._int(self.x[b], 'area_top_pointer'), 'top')
         self.nxt(code, off)
 
+    # P5b step 5: blt c3 N, Area, ^Size (pimmcsp##pseudo_memory
+    # set_pe_system_area_top/3 @54, get_kl1_network_area_environment/2
+    # @22a): the size of area A_Area of hardware context A_N.  Held
+    # mnemonic ARSIZE; cil src/cil_kl0.esp:92 names area_size/3.
+    # Answered by the model only.
+    def op_area_size(self, code, off, a, b, c, v):
+        csp = self._csp(code, off, 'c3')
+        self.x[c] = csp.area_register(self._int(self.x[a], 'area_size'), self._int(self.x[b], 'area_size'),
+                                      'size')
+        self.nxt(code, off)
+
     # P5b step 5: blt 91 A, ^R (pimmcsp##pseudo_csp_pes set_kl1_heap_limit/2
     # @dd `91 00 00 00`, the only cell): R := system register A_A.  Held
     # mnemonic SYSREG; cil src/cil_kl0.esp:269 names system_register/2.
