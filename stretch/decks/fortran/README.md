@@ -55,9 +55,33 @@ more samples and on the samples pooled.
 cards:
 - the FIOD deck: IOD 2D `$READER`, 3D `$PRINTER`, 5D TAPE (EVEN parity,
   SAVE) with a REEL card, 12B and 10B DISK, and `END` in column 10;
+  the suffix and the disk fields are explained below;
 - the main program;
 - the subroutines CHI(TFUNC), TRAN(STEP,IDFF,OB), MAXMIN and PRINT1(K);
 - the functions T1-T11, the eleven transformations.
+
+**The FIOD unit suffix.** In this print the B of `12B` and `10B` looks
+like an 8, so the cards could be misread as units 128 and 108. C22-6751
+settles it (read in the page image, PDF p. = printed p.):
+- p.25, "General rules for constructing IOD cards", rule 1: a
+  binary-type IOD (disk, or binary tape) holds the decimal unit followed
+  by a B; rule 2: a decimal-type IOD (printer, decimal tape, system
+  pseudo-IODs) holds the unit followed by a D. The same page lets a DISK
+  omit the B, a PRINTER or pseudo-IOD omit the D, and a TAPE carry "a
+  pure integer", which is assumed binary (p.26 Fig. 5 shows u alone).
+- p.26 Fig. 6: a disk IOD is `IOD, DISK, exit, channel, number`, and
+  "Number specifies the number of disk arcs to be reserved for this
+  symbolic file". Fig. 7 drops the fields for a job's only disk file;
+  Fig. 8 (`IOD, DISK,,,n`) is the form "for more than one disk file".
+So CHITRAN's two disk files reserve 2899 arcs (unit 12, the binary
+scratch of the observations: WRITE card 144, READ card 192) and 101 arcs
+(unit 10, the per-sample control records: WRITE card 45, READ card 116),
+and both are B units. At 600 dpi (PDF p.50) the suffix glyph has the flat
+left stem of the column-1 B and of SUBTYPE's B, unlike the rounded 8s of
+`2899`; notes.tsv records both cells (cards 6 and 7, column 6). The
+verifier checks that each name field ends in B or D, pins a bare unit
+(only Kolmogorov's `2 IOD,$READER`), and checks the arc count of each
+disk IOD.
 
 Every subprogram is preceded by its own `T SUBTYPE,FORTRAN,LMAP,PBIN`
 card. The listing does not print the JOB and TYPE cards (C22-6751 p.28
@@ -68,10 +92,10 @@ The notes file lists:
 - 15 notes on cells that are faint or off the measured grid (13 faint,
   1 stray, 1 drift); the ink is there but light;
 - 6 damaged glyphs;
-- 6 ambiguous readings;
+- 8 ambiguous readings (two are the FIOD suffixes above);
 - 2 as-printed oddities.
 
-The 12 damaged and ambiguous cells are the ones that could not be read
+The 14 damaged and ambiguous cells are the ones that could not be read
 from the glyph alone. Each note gives the reading chosen and the reason
 for it. Two readings were settled only from context:
 - card 116, unit `10` (the second digit is a bare arc);
@@ -207,9 +231,31 @@ are in `.data_notes.tsv`: 1 illegible digit (card 50) and 2 damaged
 digits. p.72 is a larger reproduction with no column-1 anchor, so its
 columns follow p.71's layout.
 
-**Output.** PDF pp.73-78 print the parameter block and 12 print
-cycles, ending "EXIT ON TIME". The parameter block is an exact oracle.
-The cycles depend on the missing spline routines.
+**Output.** `la3115_necklace.output` holds PDF pp.73-78 (printed
+pp.69-74), 304 records with `#PAGE` lines, read in the ink at 400-600 dpi
+(a delegated page reader; the integrator re-read sample rows). It prints:
+- the IDENT line, `NEK-4, NECKLACE.` (FORMAT 8, printed a line lower
+  instead of overprinting) and the integer line (FORMAT 11);
+- the parameter block (FORMAT 10): BNDRYS to MISC., an exact oracle of the
+  data deck;
+- 12 print cycles (XN = 1, 2, 1000, ..., 10000), each a CONST line and ten
+  two-line arrays;
+- `0INCOMPLETE.`, `EXIT ON TIME` (FORMAT 15) and Q-MAX.
+14 records are empty: FORMAT 8's `//`, and FORMAT 10's `/` reached by
+the 8-item CONST write. `.output_notes.tsv` holds 35 notes (12 ambiguous,
+3 faint, 2 illegible, 9 as printed, 7 not output, 2 specks). The 2 '?'
+digits (DUSUM(6) on p.75, SP HT(8) on p.74) are settled by context in
+their notes, not in the file. This printer's 3 and 5 differ only by a
+short left stem, the source of most ambiguous notes.
+
+The verifier checks every record against the FORMAT that wrote it, the
+parameter block against the data deck (read as E12.7: blanks are zeros,
+seven implied decimals), R**4 = R^4, and in each cycle the program's own
+identities: TIME = TIMEA + XN*DT, ERGS = POWER*DT*SMC, E-DIST =
+ERGS*FE, the SUM-Q, Q-INTL and Q SUM totals, SUM-Q's total = QPWR, QCK =
+SQT + QSUM + QLOSS and TEMP = UAI + DUSUM. The cycles' heat flows still
+depend on the missing spline routines, so they are not an exact oracle
+for a rebuilt deck until SORTB, SPLIN1 and SPLIN2 exist.
 
 ### `la3428_hotflo`: HOTFLO, LASL, LA-3428-MS
 
@@ -253,7 +299,8 @@ program and no subprograms. It is the only deck here whose listing
 prints the **TYPE card** (`B TYPE,COMPILGO,FORTRAN,PM`; the fourth field
 PM is not in C22-6751 p.28). The listing then prints:
 - the FIOD deck: `1D` tape (EVEN, SAVE) with a REEL card, and
-  `2 IOD,$READER` with no terminal D, which p.25 allows;
+  `2 IOD,$READER` with no terminal D, which p.25 allows for a
+  pseudo-IOD (pinned as `iod_bare` in pins.json);
 - `SUBTYPE,FORTRAN,LMAP,PUNCH` (PUNCH is not on p.28);
 - the program, ending in `T SUBTYPE,DATA` with no data cards listed.
 
@@ -279,19 +326,55 @@ and INTVL.
 - ASSIGN with an assigned GO TO;
 - `READ (MEDIUM, FMT)`, a variable unit with a FORMAT read at run time.
 
-**Data.** PDF p.27 (printed p.21) is a handwritten data-card layout
-sheet: FMT `(I2,7F10.5)`, control cards and 20 observations. Not yet
-transcribed.
+**Data.** `ad0665291_kolmogorov.data`: the 8 cards of the handwritten
+data card layout sheet, PDF p.27 (printed p.21), read at 600 dpi against
+its column ruler:
+- the title `EXAMPLE PROBLEM` (READ 110, 10A8) and the run-time FORMAT
+  `(I2,7F10.5)`;
+- the control card (FORMAT 120): NRUN=2, transformations 1 and 4,
+  MEDIUM=2 (the `$READER` unit of the FIOD deck), plot types A-D,
+  NOTIC=15, IRA(4)=2, NBR=7, NC=1;
+- IALPHA (FORMAT 130): alpha level 4 (0.05) for transformations 1 and 4;
+- the constant card (FORMAT 150): A=751., B to E blank;
+- three data cards, 7 + 7 + 6 values, the last with ITEST=6, so N=20.
+`.data_notes.tsv` holds 7 notes (2 ambiguous, 2 damaged, 3 as written):
+the two values with no sign (130 and 775) and the two overwritten 4s are
+settled by the run's own echo. The verifier reads the cards through the
+deck's FORMATs and the punched FMT, as the program does.
 
-**Output.** PDF pp.28-41 (printed pp.22-35), two runs: raw data, and
-the log transform with A=751. They print:
-- the input echo;
-- data statistics in E15.8;
-- the KOLMOGOROV TEST table, whose F(J)=FREQ(U) column has 12 digits (printed to 12 digits, but NWL's FREQ is not the exact normal CDF: it differs by up to 2.2E-6, fortran_bss_plan.md R3, so the column checks FREQ to about 1e-6 only),
-  18 points per run;
-- CRT plots.
-D(n) = 0.2568 and 0.1615 (printed p.36). This is a strong oracle and
-also pins FREQ.
+**Printed output.** `ad0665291_kolmogorov.output` holds PDF pp.28-41
+(printed pp.22-35), 159 records with `#PAGE` lines, in CHITRAN's layout
+(each record starts with its carriage character). Two runs, raw data and
+X = ln(751 + x); each prints:
+- the input echo (FORMATs 750-790);
+- ORIGINAL and TRANSFORMED DATA (820) and the statistics in E15.8 (920);
+- the KOLMOGOROV TEST table (1010-1020), 18 rows, and D(n) (1040):
+  D(10) = 0.2568 and D(12) = 0.1615;
+- 9 RANGE OVERFLOW lines written by GRF, which is not in the deck;
+- on the CRT, four plot frames per run (PDF pp.31-34 and 38-41). Only
+  their headings are transcribed (FORMATs 1170-1250, `$` carriage), not
+  the plots.
+The run ends with TIME IN SECONDS = 25.39 (printed p.31).
+The values were read in the ink at 400-600 dpi, and the records laid out
+by the deck's FORMATs (`tests/verify_fortran_decks.py` checks every
+record against its FORMAT, so a hand edit that breaks a column fails).
+`.output_notes.tsv` holds 45 notes: 6 faint, 7 damaged, 4 illegible,
+1 ambiguous and 27 as printed. 9 '?' glyphs remain, in 5 cells, all in
+the F(J)-S(J) column or one decimal of the -8 data value; each is
+determined by arithmetic, which the note records but the file does not
+use.
+
+What the checks establish (all pass):
+- U(J) = (X - XBAR)/SIGMA agrees with IEEE double arithmetic to all 11
+  printed decimals in both runs;
+- F(J) = FREQ(U) is within 2.5E-6 of the normal CDF (NWL's FREQ is not
+  the exact CDF, fortran_bss_plan.md R3), and the two
+  absolute-difference columns carry F(J) to 13 decimals, consistently;
+- run 2's MINIMUM is `.43231173E-14`: the 7030 ALOG returned 4.3E-15 for
+  ln(1.), not 0. That is a fingerprint of the 7030 library;
+- a blank F14.6 field reads as minus zero: B to E echo as `-.000000`;
+- the CRT headings print a comma after FREQUENCY where the listing's
+  FORMAT has a period (noted as printed).
 
 ### `ad0663887_bichi`: BI-CHI, bivariate-normal chi-square, NWL Dahlgren, 1967
 
@@ -310,6 +393,54 @@ printed. The two ambiguous cells:
 - a blotted digit in a TABLEC constant, card 282.
 
 No control or IOD cards are printed (`no_fiod`).
+
+**Data.** `ad0663887_bichi.data` holds the handwritten coding form, PDF
+p.30 (printed p.24): 28 cards. Run 1 has JOB and FMT `(I5,14F5.0)`, NRUN
+2, the control card and the two P-value cards, the XID1/XID2 plot
+captions, then 14 data cards of 7 pairs and the IEND=2 card with 2 more
+(100 points). Run 2 has its control card, the P-value cards, and ATRAN1
+`2.5E+01` and ATRAN2 `50.+00` (READ 166/169, 5E14.8). BICHI reads JOB,
+FMT and NRUN once, outside the DO 10000 loop, so run 2 has no JOB card.
+`.data_notes.tsv` has 18 notes (8 ambiguous). The form's handwriting is
+heavy (8 a filled blob, 6 like 4), and every doubtful cell is settled by
+the printed listing.
+
+**Printed output.** `ad0663887_bichi.output` holds PDF pp.31-47 (printed
+pp.25-41): 429 records with `#PAGE` lines. Run 1 has the control echo,
+the listing, the statistics, the Q listing by C2 interval, the
+chi-square table, the CRT caption (p.39; plot bodies not transcribed) and
+the running time. Run 2 has the same with NPRINT=0, so it has no Q
+listing, and its data are transformed by code 4, ln(ATRAN+X). The
+`.output_notes.tsv` holds 139 notes (78 ambiguous, 20 faint, 8
+illegible, 31 as printed, 2 not output). The 8 '?' glyphs are R (two
+digits), one Q digit, the caption's `=`, two running-time digits and
+the C2(15) exponent.
+
+Read by a delegated page reader; the integrator re-read p.38 and the
+head of p.35 in the ink. The reader formatted the X columns from the
+data and the run-2 transformed columns as ln(25+X1) and ln(50+X2), and
+compared them with the ink by eye. Those columns are therefore a
+consistency check on the data, not an independent reading. This print
+confuses 9/5, 8/9/0, 3/? and 4/6; each digit settled by context has its
+own note. Row 14's UPPER BOUND is C2(15), which the program never
+assigns: it prints `9.99999999+614` (noted). RANGE OVERFLOW (from GRF)
+and EOF ON $READER are supervisor lines with no FORMAT in the deck.
+
+The verifier (`bichi`) checks:
+- every record against some record of a main-program FORMAT;
+- the control echoes against the data cards;
+- both listings against the data (run 2: ln(ATRAN+X), statement 730);
+- MIN/MAX, R, the means, variances, standard deviations and both
+  regression lines, recomputed;
+- each run-1 Q (statement 1800), listed under its C2 interval, every
+  point once;
+- the chi-square tables: C2 = -2 ln(1-P), the observed frequencies
+  recounted from Q, THEO = N*dP, each contribution, the totals (21.5
+  and 13.5) and the degrees of freedom NT-6 = 8;
+- the p.39 caption against XID1 and XID2.
+
+A printed E14.8 value must be the recomputed one rounded, within 0.6 of
+its last digit: the 7030 rounds.
 
 **Missing routines.** SETIT, CRTID, SEND, MOVE, GRF and INTVL: the
 CRT plot package and the run timer.
@@ -337,7 +468,7 @@ not. Printed p.42 quotes X² = 21.5 and 13.5.
 | deck | source | data | output |
 |---|---|---|---|
 | ad0646577_chitran | 416 cards, verified | cards and tape, verified | 12 pages transcribed, consistency-checked |
-| ad0663887_bichi | 732 cards, verified (sequence numbers) | handwritten coding form, not transcribed | printed, not transcribed |
-| ad0665291_kolmogorov | 432 cards, verified | 20 observations on a handwritten sheet, not transcribed | printed, two runs, not transcribed |
-| la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | printed (parameter block exact; cycles need the missing splines) |
+| ad0663887_bichi | 732 cards, verified (sequence numbers) | 28 cards, transcribed (data_notes) | 17 pages transcribed and checked (statistics, Q, chi-square recomputed) |
+| ad0665291_kolmogorov | 432 cards, verified | 8 cards from the handwritten sheet, verified through the deck's FORMATs | 14 pages, two runs, transcribed and checked (plot bodies not transcribed) |
+| la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | 6 pages transcribed and checked (parameter block exact; cycles need the missing splines) |
 | la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |

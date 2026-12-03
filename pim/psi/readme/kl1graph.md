@@ -293,8 +293,9 @@ refused 62 -> 18, provided 19 -> 20, missing 4 -> 3 (beyond MENDELS 4 ->
 and beyond -1, built-ins 8 -> 7; sme refused 79 -> 78, provided +1,
 missing and beyond -1, built-ins 5 -> 4; dulcinea provided +1, missing
 8 -> 7 (beyond 7 -> 6); kappa2 refused 3,793 -> 3,792, built-ins 52 ->
-51; cil built-ins 142 -> 141 (refused unchanged). P5b's CSP census
-(test_csp) 9,964 -> 9,966: basic_window's activate/2 (success) and
+51; cil built-ins 142 -> 141 (refused unchanged).  Merged with P1/T5 (master f426ac3e, regenerated on the combined tree): refused 8,781 -> 8,734, built-ins lacking 269 -> 268 distinct; kl1graph's row 18 refused, built-ins 0. P5b's CSP census
+(test_csp) 9,964 -> 9,966 (9,968 on the combined tree with P1's two
+written/3 rows): basic_window's activate/2 (success) and
 double_click/3 (failure) inherited by
 csp_schedule_rule_temporary_superior_window; test_espc's FEP census
 unchanged; test_espc's kappa2 macro bank 16,676 -> 16,677 compared, 1,834

@@ -926,6 +926,20 @@ BUILTINS = {
     # ROEDIT.ESP:93-94 `-Length` compiled `47 00 04 00`); that the call by
     # name compiles to it INFERENCE (as divide_with_remainder/4's)
     ('minus', 2): ('47', ('in', 'out')),
+    # T5, the TM-134 tutorial (2026-12-03): copy_string_elements(Dst,
+    # DstPos, Len, Src, SrcPos), KNOWN-PLAINTEXT (kl0_opcodes.tsv row 35:
+    # kappa2 TERMCODE.ESP:174 `35 02 05 03` and the cell 0x00060000, Src
+    # and SrcPos in the cell's two high bytes, the layout below), and
+    # set_substring(Dst, Pos, Len, Src) compiled to it with SrcPos 0
+    # (builtin()): no held cell of set_substring/4 is witnessed; its
+    # meaning, Src's Len elements written into Dst from Pos, is INFERENCE
+    # from TM-134 folio 60 `set_substring(Obj!prompt,13,3,String)` (the
+    # three blanks of "Ratio(2,3,..<   )= " become the radius's digits,
+    # Fig. 6-3 `Ratio(2,3,..<350)= 3`) and the HELD-SOURCE pathname set_names/3 (standin/pathname.esp:171-178,
+    # morphana's _simpos copy: each name written into the pathname at its
+    # position), and paragraph p_imag.esp:199
+    ('copy_string_elements', 5): ('35', ('in', 'in', 'in', 'in', 'in')),
+    ('set_substring', 4): ('35', ('in', 'in', 'in', 'in')),
     # the doit step (2026-12-02): new_stack_vector(^V, N), KNOWN-PLAINTEXT
     # (kl0_opcodes.tsv row 1a: kappa2 mcd.esp:112-116 held as
     # pb_siki_make_cond make_term/5 @bd `1a 00 00 00`; kl0 op_new_stack_vector
@@ -1718,10 +1732,12 @@ class ClauseCompiler:
         # constant) and takes the register form below (the edit-the-
         # expanded-object step, 2026-12-01: MENDELS sin_cos.esp:185
         # `X2 is X * -1`).  LABEL: OURS (no held cell shows a negative
-        # immediate).  One above 255 still refuses, as before
-        if y[0] == 'int' and y[1] >= 0:
-            if y[1] >= 256:
-                raise CompileRefusal('arithmetic immediate', '%s %d: only 0..255 witnessed' % (op, y[1]))
+        # immediate).  Since T5 (2026-12-03) one above 255 takes the same
+        # register form (to_reg's pool constant): TM-134's with_user_window
+        # `Ch-#"0"` (#"0" is JIS 0x2330) and date_time's `T / 3600000`.
+        # LABEL: OURS (the register forms are witnessed, blt 40-43 below;
+        # no held cell shows an immediate above 255, so none is emitted)
+        if y[0] == 'int' and 0 <= y[1] <= 255:
             r = self.dest(x, prefer, avoid)
             self.asm.blt(imm[op], r, y[1], r)
             return r
@@ -1989,6 +2005,11 @@ class ClauseCompiler:
 
     def builtin(self, g):
         op, roles = BUILTINS[(g.name, len(g.args))]
+        args = g.args
+        if g.name == 'set_substring':
+            # T5 (BUILTINS): copy_string_elements(Dst, Pos, Len, Src, 0)
+            args = list(g.args) + [('int', 0)]
+            op, roles = BUILTINS[('copy_string_elements', 5)]
         regs = []
         keep = []
         if g.name == 'new_heap_vector':
@@ -2014,7 +2035,7 @@ class ClauseCompiler:
             self.consume(n, ln)
             self.asm.blt(0x1c, r, ln, r)
             return self.bind_out(out, r)
-        for v, role in zip(g.args, roles):
+        for v, role in zip(args, roles):
             if role == 'in':
                 r = self.to_reg(v, scratch=True)
                 keep.append((r, self.R.holder.get(r)))
@@ -2026,15 +2047,15 @@ class ClauseCompiler:
                 regs.append(r)
             else:
                 regs.append(None)
-        for (r, h), v in zip(keep, [a for a, ro in zip(g.args, roles) if ro == 'in']):
+        for (r, h), v in zip(keep, [a for a, ro in zip(args, roles) if ro == 'in']):
             self.R.set(r, h)
-        for v, r, role in zip(g.args, regs, roles):
+        for v, r, role in zip(args, regs, roles):
             if role == 'in':
                 self.consume(v, r)
         outs = [i for i, ro in enumerate(roles) if ro == 'out']
         held_outs = []
         for i in outs:
-            v = g.args[i]
+            v = args[i]
             regs[i] = self.out_reg(v)
             # two outputs (string/3) take distinct registers
             held_outs.append((regs[i], self.R.holder.get(regs[i])))
@@ -2047,7 +2068,7 @@ class ClauseCompiler:
             ext = regs[3:] + [0]
             self.asm.items.append(('cell', 0x00, 0, ext[0] << 24 | ext[1] << 16))
         for i in outs:
-            self.bind_out(g.args[i], regs[i], emitted=True)
+            self.bind_out(args[i], regs[i], emitted=True)
 
     def out_reg(self, v):
         R = self.R
@@ -2104,13 +2125,18 @@ class ClauseCompiler:
             if y[0] == 'var':
                 # aliasing: X is Y from now on
                 if name in self.y or y[1] in self.y:
-                    if fresh(y):
+                    y_fresh = fresh(y)
+                    if y_fresh:
                         r = self.R.lowest(self.R.pending)
                         self.asm.pmi(0xa1, r, r)
                         self.R.set(r, ('val', 'fresh'))
                         self.bind_out(y, r)
                     r = self.to_reg(y)
-                    self.consume(y, r)
+                    if not y_fresh:
+                        # (2026-12-03, T5) bind_out counted a fresh Y's
+                        # one occurrence already (see the temporary case
+                        # below)
+                        self.consume(y, r)
                     if name in self.y:
                         self.ensure_env()
                         self.seen.add(name)
@@ -2134,8 +2160,14 @@ class ClauseCompiler:
                     self.seen.add(y[1])
                     self.R.set(r, ('var', y[1]))
                     self.use(y[1])
+                else:
+                    # (2026-12-03, T5) only here: Y fresh had its one
+                    # occurrence counted just above, and counting it again
+                    # freed its register for X while Y had a use left
+                    # (`L = T1, k(T1, T2), ...`, paragraph p_imag go5/1:
+                    # KeyError at T1's next use)
+                    self.use(y[1])
                 r = self.R.where[y[1]]
-                self.use(y[1])
                 self.seen.add(name)
                 if self.R.free(r):
                     self.R.set(r, ('var', name))
@@ -3096,13 +3128,12 @@ STANDIN = os.path.join(HERE, 'standin')
 # standins() loud.  Before, a refused predicate was dropped silently and
 # showed only at run time, as kl0's "not in the stand-in" (found when
 # date_time get_value/8 used `/ 3600000`, an immediate espc has no
-# witnessed opcode for).  These are HELD-SOURCE bodies copied as they are:
-# set_substring/4 has no witnessed opcode; a send to them still refuses at
-# run time.  (e_string's and name's sorts, refused at partition/4's
-# if-then-else, compile since `->` did, 2026-11-26.)
-KNOWN_STANDIN_REFUSALS = {
-    ('simpos##pathname', 'append_names', 3), ('simpos##pathname', 'set_names', 3),
-}
+# witnessed opcode for).  Until T5 (2026-12-03) pathname's append_names/3
+# and set_names/3 (HELD-SOURCE, morphana's _simpos copy) were the two, as
+# set_substring/4 had no opcode; since T5 it compiles to blt 35 (BUILTINS)
+# and the set is empty.  (e_string's and name's sorts, refused at
+# partition/4's if-then-else, compile since `->` did, 2026-11-26.)
+KNOWN_STANDIN_REFUSALS = set()
 
 
 def check_standin_refusals(ts, where):

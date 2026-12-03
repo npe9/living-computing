@@ -1,0 +1,11 @@
+# AD0665291 Kolmogorov input: the handwritten data card layout sheet, PDF p.27 (printed p.21), read in the page image at 600 dpi against the sheet's column ruler.
+# card = line of ad0665291_kolmogorov.data; col = card column of the reading; kind: ambiguous|damaged|asprinted.
+# Inside an F10.5 field with a punched point the value does not depend on the column (trailing blanks read as zeros after the point), so a column misjudged by one inside a field changes nothing the program reads; the I fields of card 3 are right-justified on the ruler.
+# card	col	kind	reading	note
+3	75	asprinted	7	NBR (FORMAT 120, I2 in columns 74-75) is written in column 75 of the PROG IDEN. box, and NC (I1, column 78) in the CARD NUMBER box: the sheet's printed headings over columns 73-80 are ignored by the program
+5	6	asprinted	751.	A = 751. in F14.6 field 1 (columns 1-14); B to E are left blank, and the run prints them as -.000000: the 7030 conversion reads a blank field as minus zero (printed pp.22 and 29)
+6	17	ambiguous	130.	a small tick stands at the left edge of column 16; read as no sign: the run echoes the value as 130.0000000000 (PDF p.29, settled by the output)
+7	26	damaged	-745.	the 4 is overwritten (a 4 and a 5 run together); -745 is the reading, echoed as -745.0000000000 on PDF p.29
+7	47	ambiguous	775.	no minus sign is written (every other value but 130 has one); echoed as 775.0000000000 on PDF p.29 (settled by the output)
+8	2	asprinted	6	ITEST = 6 in the I2 field: the card holds the last 6 observations, so N = 15 + 6 - 1 = 20 (cards 160-200)
+8	26	damaged	-746.	the 4 is overwritten like card 7's; echoed as -746.0000000000 on PDF p.29

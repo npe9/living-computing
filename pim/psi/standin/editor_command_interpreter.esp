@@ -76,6 +76,10 @@ instance
 % input is looked up in (none, control_x, control_c); `done`, set by exit.
 attribute window := 0, editor := 0, original_buffer := 0, input := 0;
 attribute buffer := 0, prefix := none, done := 0;
+% P1 (2026-12-03), OURS: 1 when the window is redisplayed only once no
+% input is waiting (set by the Pmacs program, standin/pmacs.esp); 0, as
+% every other window, after each input.
+attribute deferred := 0;
 
 % INTERPOLATED (body OURS) from pimos_window_process $or$0/3 @1a4 and the
 % IFS callers above.
@@ -126,6 +130,13 @@ local
 loop(I) :- :get(I!input, X), run(I, X), then(I);
 
 then(I) :- I!done == 1, !, I!done := 0;
+% P1 (2026-12-03): with `deferred` set, no redisplay while another input
+% is waiting: the window is drawn once the typed keys are all taken
+% (INFERENCE: Emacs's redisplay waits while input is pending; Pmacs is
+% "Emacs-like", IPSJ 114007).  The final screen is the same; only the
+% screens between keys of one burst are not drawn.  OURS that it is
+% opt-in (every other window keeps M10's redisplay after each input).
+then(I) :- I!deferred == 1, :try_to_see(I!input, _), !, loop(I);
 then(I) :- :refresh(I!window), loop(I);
 
 % a window's datum (input_data/2: a request, or the atom exit) or an input

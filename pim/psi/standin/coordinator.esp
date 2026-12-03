@@ -448,6 +448,16 @@ attribute sheet := [];
         Class!placement = [X, Y | _],
         Class!placement := [];
 
+% :swept(#coordinator, X, Y, W, H) -- P1, the Pmacs program (2026-12-03;
+% selector and body OURS): the whole outline swept for the next window,
+% its top-left and size, given once; fails when none was swept
+% (standin/pmacs.esp takes the swept size too: TM-134 §6.5 (3) "a window
+% of any size").
+% INTERPOLATED (selector and body OURS): swept; basis above.
+:swept(Class, X, Y, W, H) :-
+        Class!placement = [X, Y, W, H],
+        Class!placement := [];
+
 % :draw_status(#coordinator) -- window M6 (selector and body OURS): the
 % status band (status_band.esp).
 % INTERPOLATED (selector and body OURS): draw_status; basis above and in
@@ -598,7 +608,16 @@ chosen(Class, Label, Name, X, Y) :-
         :create(#menu_pane, Label, [[{"create", create}, {"kill", kill}]], X, Y, M),
         Class!menu_pane := M,
         Class!dialogue := [which, Name];
+% P1 (2026-12-03): the editor's window is swept before it is made, "a
+% window of any size by mouse operation (left click, move, left click)"
+% (TM-134 PDF p66, folio 62, §6.5 (3): RECONSTRUCTED-FROM-MANUAL); with
+% no pop-up first INFERENCE (TM-134 names none).  Only the Pmacs program
+% (standin/pmacs.esp) is swept so; every other item starts at once, as
+% before.
+chosen(Class, _, Name, _, _) :- swept_first(Name), !, Class!dialogue := [sweep, Name];
 chosen(Class, _, Name, _, _) :- start(Class, Name);
+
+swept_first('simpos##pmacs');
 
 which(Class, create, Name) :- !, Class!dialogue := [sweep, Name];
 which(Class, kill, Name) :- Class!dialogue := [], kill_program(Class, Name);

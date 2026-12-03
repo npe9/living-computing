@@ -17,7 +17,7 @@ the text pane and TM-143's (1.5x) command names.
 
 | stage | what happens | screen |
 |---|---|---|
-| files | the three class files put in `me:` (`>sys>user>pmpsi`), version 1. OURS stand-in for TM-134 §6.5 (3), typing them in Pmacs (T3, not made) | - |
+| files | the three class files put in `me:` (`>sys>user>pmpsi`), version 1: since P1 (2026-12-03) typed in Pmacs ([`pmacs_program.md`](pmacs_program.md)); `--placed` still puts them directly (OURS) | `tutorial_pmacs_*.png` |
 | system_menu | two right clicks open the system menu | `docs/simpos/screens/tutorial_system_menu.png`: the menu with its `librarian` item |
 | librarian | its `librarian` item starts `simpos##librarian` | `tutorial_librarian.png`: the `Command` pane (12 items) and an empty `<< Librarian Text >>` |
 | catalogue_C | Catalogue, then the class name and the file name typed after `@ ` | `tutorial_catalogue_trigonometric_function.png`, `tutorial_catalogue_with_user_window.png`, `tutorial_catalogue_hypocycloid_drawer.png`: the dialogue, `Registering C ...`, `Registered C.` |
@@ -66,8 +66,9 @@ text pane. Its legible text is in
   - Fig. 6-4's debugger_1, file_manipulator_1 and Hypocycloid windows
     are steps T5 to T7, not run here.
 - **Fig. 6-3 (PDF p68):** debugger_3 runs `:new(#hypocycloid_drawer,...)`
-  and `:initiate(...)`. That is T5 and is not reached:
-  `hypocycloid_drawer`'s initiate/1 is refused by espc (see below).
+  and `:initiate(...)`. That is T5. It was not reached on 2026-12-02,
+  because espc refused initiate/1. It runs since 2026-12-03
+  ([`pmacs_program.md`](pmacs_program.md)).
 
 ## Labels
 
@@ -172,40 +173,36 @@ without these predicates, and lists them in the entry's `refused`):
 
 ## Tests and injections
 
-`psi/test_tutorial.py` (12 tests, about 2 s; in the quick checks with every
-`psi/test_*.py`). The injections are in `tools/injections/tutorial.json`.
-`python3 tools/inject_run.py tools/injections/tutorial.json` gave this
-result (OBSERVED, 2026-12-02; all 8 caught, each matching its `expect`):
+`psi/test_tutorial.py` (12 tests on 2026-12-02, 22 since P1 and T5; see
+[`pmacs_program.md`](pmacs_program.md)). The injections are in
+`tools/injections/tutorial.json`. Re-run on 2026-12-03 after P1 and T5
+(OBSERVED; all 7 caught, each matching its `expect`, which was updated to
+these sets: the drive now runs T5 after Compile, so an injection that
+stops a class from compiling also fails test_stop and the T5 tests):
 
 | injection | file | failed |
 |---|---|---|
 | fp_always_succeeds | psi/kl0.py | test_floating_point |
-| fp_builtin_gone | psi/espc.py | test_catalogue, test_floating_point, test_sin_runs |
+| fp_builtin_gone | psi/espc.py | test_catalogue, test_floating_point, test_frames, test_sin_runs, test_stop, test_t5_curve |
 | reader_comment_not_skipped | psi/esp_reader.py | test_segments |
 | question_misworded | psi/standin/librarian.esp | test_frames, test_text_pane |
 | compile_not_marked | psi/librarian_simpos.py | test_catalogue |
-| register_refuses_any | psi/librarian_simpos.py | test_catalogue, test_frames, test_held_transcript, test_text_pane |
-| runnable_line_edited | psi/tutorial/trigonometric_function.esp | test_runnable_differs_only_where_corrected |
-| held_catalogue_skipped | psi/standin/librarian.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_text_pane |
+| runnable_line_edited | psi/tutorial/trigonometric_function.esp | test_frames, test_runnable_differs_only_where_corrected |
+| held_catalogue_skipped | psi/standin/librarian.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_window, test_text_pane |
+
+register_refuses_any (psi/librarian_simpos.py: refuse to register a class
+with refused predicates) was retired on 2026-12-03. It was caught on
+2026-12-02, when two tutorial classes had refused predicates; since T5 none
+does, so the injected condition never holds.
 
 ## Next
 
-1. **P1, Pmacs** (the next blocker for a tutorial typed by hand). It
-   needs:
-   - a `simpos##pmacs` class for the menu item;
-   - the window swept by the mouse;
-   - the EDITOR MENU;
-   - the `Find File:` and `Write File:` dialogues.
+P1 and T5 were done on 2026-12-03; see
+[`pmacs_program.md`](pmacs_program.md) "Next" for what follows them.
+What is left from this step:
 
-   After that, the drive's `files` stage becomes typing.
-2. **T5:**
-   - the arithmetic immediate over 255 (an espc register form; it would
-     change a pinned MENDELS refusal, `test_mendels_drive.py:1610`);
-   - set_substring/4;
-   - the 1985 graphics selectors (draw_circle, set_point_value,
-     write_lines).
-3. **L3's other half:** the held `librarian_class_generator` making the
+1. **L3's other half:** the held `librarian_class_generator` making the
    object in place of espc's template, checked against
    `psi/librarian.py`.
-4. **The other commands:** Print (`Printed.`), and the nine that are not
+2. **The other commands:** Print (`Printed.`), and the nine that are not
    stood in.

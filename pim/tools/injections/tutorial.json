@@ -20,7 +20,10 @@
       "expect": [
         "test_catalogue",
         "test_floating_point",
-        "test_sin_runs"
+        "test_frames",
+        "test_sin_runs",
+        "test_stop",
+        "test_t5_curve"
       ]
     },
     {
@@ -52,23 +55,12 @@
       ]
     },
     {
-      "name": "register_refuses_any",
-      "file": "psi/librarian_simpos.py",
-      "old": "        if failed or [t.id for t in ts] != [cid]:\n            return False",
-      "new": "        if failed or e['refused'] or [t.id for t in ts] != [cid]:\n            return False",
-      "expect": [
-        "test_catalogue",
-        "test_frames",
-        "test_held_transcript",
-        "test_text_pane"
-      ]
-    },
-    {
       "name": "runnable_line_edited",
       "file": "psi/tutorial/trigonometric_function.esp",
       "old": "module(R,R):- R<6.283185,!;",
       "new": "module(R,R):- R<6.28318,!;",
       "expect": [
+        "test_frames",
         "test_runnable_differs_only_where_corrected"
       ]
     },
@@ -82,6 +74,9 @@
         "test_frames",
         "test_held_transcript",
         "test_sin_runs",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_window",
         "test_text_pane"
       ]
     }
