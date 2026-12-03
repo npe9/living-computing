@@ -3533,23 +3533,27 @@ run "I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1
 # row between each two (decks/ibox_multi_level_time.strap's header).  CYCLES
 # is MODEL behaviour; W1, W2 (the two SICs' stored counters), X1 (the CB's
 # count, 5 -> 4) and PC are the program's.
-# CYCLES 458 with StretchCore `iboxMultiLevels` off (one level per I-box
-# instruction); 479 with it on (the deck's header has the split).
+# CYCLES 570 with StretchCore `iboxMultiLevels` off (one level per I-box
+# instruction); 597 with it on (the deck's header has the split).  W3 and
+# X2 (5 -> 4) are the SIC CBR row's store and count (A9 step 6 added the BR
+# and SIC CBR rows; 458 / 479 before).
 # OBSERVED injections, switch ON (scratch copies of StretchCore.bsv, one
-# injection each, iboxExtraLevels' row edited; re-run on the committed
-# code with BD backed out, the same counts); only CYCLES fails:
-#   NOP's extra level not loaded         CYCLES 476
-#   B's (row and every drain)            CYCLES 476
-#   BE's                                 CYCLES 476
-#   BEW's two                            CYCLES 473
-#   BEW's second only                    CYCLES 476
-#   SIC BEW's two                        CYCLES 476
-#   SIC BEW's second only                CYCLES 476
-#   the taken SIC CB's                   CYCLES 476
-#   BD's (since backed out: NOT BUILT)   CYCLES 479, NOT CAUGHT -- why BD's
-#                                        second level is not built
+# injection each, iboxExtraLevels' row edited), A9 step 6; only CYCLES
+# fails (W1, W2 move with the switch's own timing, not the injection):
+#   NOP's extra level not loaded         CYCLES 594
+#   B's (row and every drain)            CYCLES 594
+#   BE's                                 CYCLES 594
+#   BEW's two                            CYCLES 591
+#   BEW's second only                    CYCLES 594
+#   SIC BEW's two                        CYCLES 594
+#   SIC BEW's second only                CYCLES 594
+#   the taken SIC CB's                   CYCLES 594
+#   BR's                                 CYCLES 594
+#   the taken SIC CBR's                  CYCLES 594
+#   (A9 step 5, before the BR / SIC CBR rows: BD's second level, since
+#   backed out, NOT CAUGHT at 479 -- why it is not built)
 run "I-BOX MULTI-LEVEL TIME: Table A-2's second and third I-box levels between FP divides (Perf. Char. Vol. 1 p.3-22, PDF 70; MODEL)" ./run_program.sh ../decks/ibox_multi_level_time.strap StretchIboxMultiLevelTb \
-    "PC=2073" "W1:1537=0x102800000000000" "W2:1538=0x103000000000000" "X1:17=0x100000" "CYCLES=458+-0"
+    "PC=2081" "W1:1537=0x102a00000000000" "W2:1538=0x103200000000000" "W3:1539=0x104000000000000" "X1:17=0x100000" "X2:18=0x100000" "CYCLES=570+-0"
 
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50

@@ -26,15 +26,20 @@
 ! it), SIC BD, RNX, T / SWAP, EXIC (fidelity_plan.md A9 step 5).
 !
 ! THE CYCLES PIN (tests/run_tests.sh) is the model's count, a model pin:
-! 458 with StretchCore `iboxMultiLevels` off, 479 on (+21: NOP 3, B 3,
-! BE 3, BEW 6, SIC BEW 3, SIC CB 3; by the injections at the run line).
+! 570 with StretchCore `iboxMultiLevels` off, 597 on (+27: NOP 3, B 3,
+! BE 3, BEW 6, SIC BEW 3, SIC CB 3, BR 3, SIC CBR 3; by the injections
+! at the run line).  (458 / 479 before A9 step 6 added the BR and SIC CBR
+! rows, C8 and C9.)  `BR, 0` adds 0 to the stepped instruction counter
+! (Reference Manual p.40; p.42's "branch address of 0"), so it is taken
+! to the B just after it.  W3 and X2 are the SIC CBR's store and count.
 ! SIC BEW shows one of its two extra levels (n = 1 and n = 0 both give
-! 476); that the other is processed inside the SIC's own I-box time is
-! INFERRED, not traced.  BR and SIC CBR have no case here: built, not seen.  The drains' own extra levels (the "B" after
+! 594); that the other is processed inside the SIC's own I-box time is
+! INFERRED, not traced.  The drains' own extra levels (the "B" after
 ! each row) are hidden behind the next divide's operand fetch.
 
         SLC, (8)2000.0
 START   LCI, $X1, 5
+        LCI, $X2, 5
         L(N), NZF0
 C1      /(N), NZF0
         NOP                          ! row NOP: NOOP + test
@@ -59,11 +64,19 @@ C7      /(N), NZF0
         SIC, W2                      ! row SIC CB taken: IX Rec. + store
         CB,  $X1, C7A
 C7A     B,   C8
-C8      BEW, $
+C8      /(N), NZF0
+        BR,  0                       ! row BR: NOOP + test (target: the B)
+        B,   C9
+C9      /(N), NZF0
+        SIC, W3                      ! row SIC CBR taken: IX Rec. + store
+        CBR, $X2, C9A
+C9A     B,   C10
+C10     BEW, $
 
         SLC, (8)3000.0
 NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
 W1      DD(BU,64), 0
 W2      DD(BU,64), 0
+W3      DD(BU,64), 0
 
         END, START

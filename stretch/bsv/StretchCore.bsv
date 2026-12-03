@@ -1173,10 +1173,12 @@ module mkStretchCore(StretchCore);
   // whether two test levels are loaded besides it is not said).  RNX,
   // T / SWAP, EXIC (their stores are not held in store levels: the NOT
   // HELD note at storeNeedsLevel).
-  // BUILT, NOT SEEN (no deck shows them yet; landing the switch needs a
-  // case or a back-out): BR and the taken SIC CBR (no deck case; their
-  // I-box budgets exceed B's and CB's, as BD's did), and SIC BEW's second
-  // extra level (decks/ibox_multi_level_time: n = 1 and n = 0 both 476).
+  // SEEN since A9 step 6 (4): BR and the taken SIC CBR have deck cases
+  // (decks/ibox_multi_level_time, rows C8 and C9: each level dropped gives
+  // 594, not 597).  SIC BEW: n = 1 and n = 0 both give 594, so any change
+  // from n = 2 is caught, but the deck cannot tell one extra level from
+  // none; that the other's time hides inside the SIC's own I-box time is
+  // INFERRED, not traced.
   // `iboxMultiLevels` is the switch (False: one level per I-box instruction).
   // Switched on and measured in A9 step 5 part 3 (47 of 447 halts moved,
   // classed by wait counters), NOT landed: six re-pins have no proven
