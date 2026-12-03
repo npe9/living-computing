@@ -28,7 +28,8 @@ p.21), and two statements on one card (Box 38 stops at the real
 semicolon).
 
 SINCE STEP 4b-iii (2026-12-02) MAIN runs Boxes 27-39 on "NAME,0": IOD and
-REEL stop at Box 30A (status 11), the other pseudo-ops at Box 33 (12), and
+REEL stop at Box 30A (status 11), the other pseudo-ops at Box 33 (12; since
+step 4d-i SYN and since 4d-ii DD and DDI take their routes, status 0), and
 an instruction gets Box 34's ZILBO, ZIFP2, ZIFBO and its field "0" encoded
 (ZINFLD 1, ZIFALL off, Ibuffw past it), worked by check_strap2_7030_main2's
 boxes27_39().  The driver gives MAIN its buffer limit (IBUFLM) and records

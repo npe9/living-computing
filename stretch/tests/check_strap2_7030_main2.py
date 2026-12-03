@@ -73,6 +73,11 @@ SINCE STEP 4d-i (2026-12-03) SYN takes chart AE's MQS route: these blocks
 are unnamed, so its statements are status 0 with message 43 (MQS Box 1),
 the unit as Box 26 left it (boxes27_39(), check_strap2_7030_main5.py).
 
+SINCE STEP 4d-ii's numeric part (2026-12-03) DD and DDI take MQDD: ",0"
+is a numeric DD of one integer field, status 0, and boxes27_39() works
+its unit (mqdd_numeric(): MQDD Boxes 1-4, 11 and Fig. 26's entry; message
+42 with no dds, none for a P-mode one; check_strap2_7030_main7.py).
+
 The run is cut into eight chunks, each its own testbench, run side by
 side: 80.8M model steps in all (68.6M before 4b-iii).  Run from stretch/tests with
 PYTHONDONTWRITEBYTECODE=1.  About 10 minutes on a loaded machine.

@@ -46,33 +46,58 @@ THE ORACLES.
     deck reports and goes on (p.110 Box 17: the digit is used; p.100 Box
     37 and Box 31 go on to Box 29): (8)19, DnumError 47; 17S1(8),
     FieldError 65; 5Q, FieldError 67.  OPEN for the host.
+  3 Not a host difference, a FINDING about the guide: an integer of 2**96
+    or more cannot be held in 96 bits, and the deck's fraction is not the
+    exact integer truncated.  DNUM Box 13 (p.110, "PREVIOUS RESULTS (P.R.)
+    TIMES RADIX+NO. BECOMES NEW P.R.") works a digit at a time in double
+    precision, each step truncated, and so does the host's dnum.py: the
+    deck's entries equal the host's bit for bit, and both are 1 unit in the
+    96th bit below the exact value on 12345678901234567890123456789012345
+    and 2 below on -98765432109876543210987654321098765 (STEPWISE below).
+    2**96+1 and a 112-bit (16) field come out exactly truncated.  The print
+    supports the stepwise result (the deck's and the host's); the guide
+    takes the exact value and pins the difference.
+  4 A P-mode dds, DD(P,Q9),5: as check_strap2_7030_main2.py's pmode, the
+    host keeps a coded expression and a made-up dds where p.23 keeps the
+    symbol's characters, so ZIDDS, ZIFDSF and the D field's place (after
+    those characters) are not compared with the host; the guide checks
+    them, and that MQDD Box 2 takes the P-mode dds as given (no 42).
 
-THE CASES.  Integers: 5, -17, +9, 0, no dds (42), a long one below 2**96
-(2**96-1, MQ2's double precision products exercised; RefMan p.101);
-several fields (ZINFLD, e); a field's own radix (8), (16), (2), its Fn
-(F7), each lasting the field (the next field decimal again, C28-6129 p.29
-a); a digit over its radix (47); S alone (no datum, Box 9 NO), 17S10, an
-S with two digits, a negative number with S, X, a negative X, S and X together; g.p.s: (.5)1 with no
-datum (Box 22), 572(.59)1 (MQDNUM Box 5, MQDD Box 24), (8)4762(.10)707 (the
-g.p. in the field's radix, C28-6129 p.30 c), (8,.3)5, (.3,8)5, S then a
-g.p.; a second radix after S (65); a character Box 29 cannot take (67).
+THE CASES.  Integers: 5, -17, +9, 0; no dds (42); a P-mode dds (PINNED
+4); 2**96-1 (MQ2's double precision products exercised; RefMan p.101) and
+four of 97 bits or more (PINNED 3); several fields (ZINFLD, e); a field's
+own radix (8), (16), (2) and its Fn (F7), each lasting the field (the next
+field decimal again, C28-6129 p.29 a); a digit over its radix (47); S
+alone (no datum, Box 9 NO), 17S10, an S with two digits, a negative number
+with S; X, a negative X, S and X together; g.p.s: (.5)1 with no datum (Box
+22), 572(.59)1 (MQDNUM Box 5, MQDD Box 24), (8)4762(.10)707 (the g.p. in
+the field's radix, C28-6129 p.30 c), (8,.3)5, (.3,8)5, S then a g.p.; a
+second radix after S (65); a character Box 29 cannot take (67).
 
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
-28 records (27 statements and END), 1.33M model steps.
+33 records (32 statements and END), 1.67M model steps.  NOT IN THE RUN:
+the forms that halt 17 (not written: a point, E, an operator, a system
+symbol), since a halt ends the run; main6's (F7)DD,1 (status 3) stands for
+an operation's entry mode.
 
 MEASURED INJECTIONS, 2026-12-03, each into a copy of the deck (the deck
 itself untouched, checked by its SHA-256 before and after; STRAP2_7030_DECK
 points the test at the copy); control: all checks pass.  "guide" is the
 units check against the guide, "host" the host fields, "entries" the host's
-translated entries.  All 25 caught.
+translated entries.  Injections 1-25 were run on the 27 statements
+before the four long integers and the P-mode case were added (26 and a
+rerun of 6 on 31, 27 on all 32): 26 of 27 caught.  The "FAIL" sets are observed; where a statement is
+named, it is the first the check lists.
   1 Box 6: ZIOTPT.25 not set              FAIL guide, host
   2 Box 11: no message 42                 FAIL guide
   3 Box 6: Bem's op word not copied (a    FAIL guide, entries
     field's radix lasts to the next)
   4 Box 7: '(' not tested                 FAIL guide, entries
   5 DNUM Box 13: P.R. not times the radix FAIL guide, entries
-  6 MQ2: a2 x b1 left out                 FAIL guide, entries (2**96-1)
+  6 MQ2: a2 x b1 left out                 FAIL guide, entries (2**96-1
+                                          first); rerun on the 31: the
+                                          same
   7 DNUM Box 9: a minus not subtract      FAIL guide, entries
   8 DNUM Box 6: D (radix over 10) never   FAIL guide, entries
     on
@@ -85,8 +110,8 @@ translated entries.  All 25 caught.
  15 Box 32: c not set                     FAIL guide, entries
  16 Box 29: e not set                     FAIL guide, entries
  17 Box 34: ZINFLD not set                FAIL guide, host
- 18 Box 24: the g.p./radix bit not tested FAIL the run (halt 17: Box 27's
-                                          point)
+ 18 Box 24: the g.p./radix bit not tested FAIL the run (ERRC 17<<40, halt
+                                          17: Box 27's point, 572(.59)1)
  19 Box 36: a g.p. at Box 28 taken for a  FAIL guide, entries
     radix
  20 Box 23: the g.p.'s radix not the      FAIL guide, entries
@@ -99,6 +124,16 @@ translated entries.  All 25 caught.
     tests (a VFL load replaces it)
  25 Box 19: a field-start g.p. not tested FAIL guide, entries
     (Box 22 not taken)
+ 26 MQ2: a1 x b2 left out                 NOT CAUGHT: DNUM's radix word has
+                                          a zero low half, so b2 is always
+                                          0 and MQ2B skips the product; the
+                                          branch waits for MQDDPA's
+                                          operands (step 4d-ii item 3)
+ 27 Box 2: a P-mode dds not taken as a    FAIL guide (DD(P,Q9),5, message
+    dds given (Box 11's 42 and N,64,4)    42).  Before the case was added:
+                                          NOT CAUGHT here, and main2's
+                                          DD(P,Q9),0 cannot catch it in a
+                                          deck copy (its DECK is fixed)
 """
 import os
 import re
@@ -146,7 +181,12 @@ BLOCKS = [
     ("DD(N),+9", None),
     ("DD(N),0", None),
     ("DD,123", None),                               # no dds: 42
+    ("DD(P,Q9),5", None),                           # a P-mode dds: no 42 (PINNED 4)
     ("DD(N),79228162514264337593543950335", None),  # 2**96 - 1
+    ("DD(N),79228162514264337593543950337", None),  # 2**96 + 1: truncated
+    ("DD(N),12345678901234567890123456789012345", None),  # PINNED 3
+    ("DD(N),-98765432109876543210987654321098765", None),
+    ("DD(N),(16)FFFFFFFFFFFFFFFFFFFFFFFFFFFF", None),  # 112 bits
     ("DD(N),1,2,3", None),                          # ZINFLD 3
     ("DD(N),(8)777,10", None),                      # the radix lasts the field
     ("DD(N),(16)FF", None),
@@ -269,12 +309,20 @@ def field(text):
     return fn, v, s or 0, x, gp, msgs
 
 
-def entry(fn, v, s, x, chain, more):
+# PINNED 3: a field whose 96-bit fraction is not the exact integer's,
+# truncated: DNUM Box 13 (p.110) takes P.R. x radix + digit a digit at a
+# time in double precision, each step truncated to 96 bits; the units in
+# the last place by which the deck's (and the host's) fraction differs.
+STEPWISE = {"DD(N),12345678901234567890123456789012345": -1,
+            "DD(N),-98765432109876543210987654321098765": -2}
+
+
+def entry(fn, v, s, x, chain, more, ulp=0):
     out = "1" + bits_of(fn, 11) if fn is not None else "0"
     n = abs(v)
     if n:
         e = n.bit_length()
-        out += exp12(e) + bits_of(n << (96 - e), 96)
+        out += exp12(e) + bits_of((n << (96 - e) if e <= 96 else n >> (e - 96)) + ulp, 96)
     else:
         out += "0" * 108
     out += bits_of(s | (8 if v < 0 else 0), 8) + "0"
@@ -392,7 +440,7 @@ def main():
             fn, v, sb, x, gp, fm = field(f)
             msgs_w |= fm
             chain = hchains[k] if gp and k < len(hchains) else ("?" if gp else "0")
-            want_bits += entry(fn, v, sb, x, chain, k < len(flds) - 1)
+            want_bits += entry(fn, v, sb, x, chain, k < len(flds) - 1, STEPWISE.get(s, 0))
         g_unit[1] |= (1 << 5) | (1 << 4) | (1 << 3)        # ZIFP2, ZIFBO, ZIFDD
         g_unit[3] &= ~(1 << 38)                             # ZIFALL off
         if not g_unit[2] >> (63 - 31) & 1 and not g_unit[2] >> (63 - 26) & 1:  # Box 11
@@ -411,14 +459,17 @@ def main():
             bad_g.append((s, got, want))
         if hu is None:
             continue
+        pmode = unit_field(unit, U.ZIFPMN)
         for f in hostf:
+            if pmode and f in ("ZIDDS", "ZIFDSF"):          # PINNED 4
+                continue
             dv, hv = unit_field(unit, getattr(U, f)), p1.units.get(hu, getattr(U, f))
             if dv != hv:
                 bad_h.append((s, f, dv, hv))
         if p1.units.get(hu, U.DD_NUMERIC) != unit_field(unit, U.DD_NUMERIC):
             bad_h.append((s, "ZIOTPT.25"))
         hloc = p1.units.get(hu, U.DD_LOC) - hu - U.FIXED_BITS
-        if hloc != start - unit0 - 512:
+        if hloc != start - unit0 - 512 and not pmode:
             bad_h.append((s, "DD_LOC", start - unit0 - 512, hloc))
         if hbits != got_bits:
             bad_t.append((s, got_bits, hbits))
