@@ -1,0 +1,352 @@
+! IOCS BINARY DISK: READ (u) list, WRITE (u) list and REWIND u on a disk
+! IOD, the disk as a pseudo tape.  A LIBRARY FRAGMENT: no SLC and no END;
+! it needs iocs_fmt.strap and iocs_out.strap beside it (IOSAVE, IOXIT,
+! IOERR, IOSV, IOFP, IOLP), and the loading deck's FIOTAB, FIODSK and
+! FLIBER.  Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 3".
+! Checked by tests/check_fortran_iocs_bin.py.
+!
+! RECONSTRUCTION.  What is printed, C22-6751 (read in the page images
+! 2026-12-03; printed page = PDF page):
+!   p.14  a binary WRITE is "just one logical record"; a binary READ
+!         whose list "calls for less data than is present in the logical
+!         record ... the remaining, unread, data is spaced over"; REWIND
+!         of a disk file is "to locate the first arc of the file".
+!   p.26  IOD, DISK, exit, channel, number: "Number specifies the number
+!         of disk arcs to be reserved for this symbolic file"; "an attempt
+!         to read or write beyond the limits of the disk file will result
+!         in an abnormal termination" -- here FLIBER.
+!   p.27  END FILE / BACKSPACE / REWIND on disk: a pseudo tape mark, the
+!         start of the previous logical record, the first arc.
+! An arc is 512 words (docs/disk_subsystem.md, quoting the disk manual).
+!
+! CHOSEN (fortran_bss_plan.md, written down before coding): the file is a
+! stream of words through its arcs, packed.  A logical record is one or
+! more SEGMENTS, each a control word and its data words in one arc; a
+! record reaching an arc's end goes on in a new segment at word 0 of the
+! next arc.  The control word, in index-word fields:
+!   value  (bits 0-23)   the segment's data words, n.0
+!   count  (bits 28-45)  1 the record's first segment, 2 its last;
+!                        4 a pseudo tape mark (RESERVED: END FILE is not
+!                        built; a READ meeting one fails loud)
+!   refill (bits 46-63)  the previous segment's data words (0 at the
+!                        file's start), for BACKSPACE (not built)
+! The end of the data is the table entry's, not on the disk.  A READ at or
+! past it, a list longer than its record, a unit with no disk IOD, and a
+! write past the reserved arcs fail loud through FLIBER.
+!
+! THE CALLS ARE CHOSEN, by R3a, one per list item (as iocs_out.strap's):
+!   IOBWS  a1 = the unit's address (a FORTRAN integer)   WRITE (u)
+!   IOBWI  a1 = the list item's address                  one word
+!   IOBWE                                                the record ends
+!   IOBRS / IOBRI / IOBRE                                READ (u), the same
+!   IOREW  a1 = the unit's address                       REWIND u
+!
+! FIOTAB, the loading deck's file table (CHOSEN): word 0 the number of
+! files, n.0; then 8 words per disk IOD:
+!   +0 the unit, a FORTRAN integer (the IOD name's u, p.25 rule 1)
+!   +1 the file's first absolute arc, n.0 (SCAFFOLD until MCP's $CHEX)
+!   +2 the arcs reserved, n.0 (the IOD's fourth field, p.26)
+!   +3 the position: the arc in the file, n.0
+!   +4                the word in that arc, n.0 (512.0 = the arc is full)
+!   +5 the end of the data: the arc in the file
+!   +6                      the word in that arc
+!   +7 the last segment's data words, n.0
+! FIODSK, the loading deck's disk: a1 = the 512-word buffer, a2 = IOBDA,
+! the absolute arc (value field), with IOBDD bit 0 = 1 to write, 0 to read.
+!
+! ONE BUFFER, CHOSEN: each statement reads the arc at its file's position
+! (the buffer may hold the other file's arc); a WRITE writes the arc back
+! when it crosses into the next one and when it ends.  The arc it crosses
+! into is not read: its words after the write point are past the end.
+!
+! REGISTERS (the entries save and restore the caller's through IOSAVE):
+! $1 the table entry, $2 the word in the arc, $3 the arc in the file, $4
+! a segment's words, $5 a control word's place, $6 $8 scratch; links $13
+! (and $14 for IOBNXS); $15 is overwritten by the FIODSK call, so a1 is
+! read first.
+
+IOBWS   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the unit
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBFND
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBNRM                       !past a full arc; inside the file
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBRD                        !the arc: the words before ours
+        LI(BU,3), 1
+        ST(BU,3), IOBFLG                !the record's first segment
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBOPN
+        B, IOBX
+IOBWI   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the item
+        SV, $6, IOBIT
+        LV, $1, IOBFE
+        LV, $3, 3.0($1)
+        LV, $2, 4.0($1)
+        KVI, $2, 512.0
+        BXL, IOBWI1
+        V+I, $3, 1.0                    !the arc is full: is there a next?
+        KV, $3, 2.0($1)
+        BXL, IOBWI0
+        B, IOERR                        !beyond the file (p.26), nothing changed
+IOBWI0  V-I, $3, 1.0
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBCLS                       !this arc's segment, not the last
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBWR                        !the arc to the disk
+        V+I, $3, 1.0
+        SV, $3, 3.0($1)
+        LVI, $2, 0
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBOPN                       !the record goes on in the next arc
+IOBWI1  LV, $6, IOBIT
+        L(BU,64), 0($6)
+        ST(BU,64), IOBBUF($2)
+        V+I, $2, 1.0
+        SV, $2, 4.0($1)
+        LV, $4, IOBSN
+        V+I, $4, 1.0
+        SV, $4, IOBSN
+        B, IOBX
+IOBWE   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $1, IOBFE
+        LV, $3, 3.0($1)
+        LV, $2, 4.0($1)
+        LI(BU,1), 1
+        ST(BU,1), IOBLF                 !the record's last segment
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBCLS
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBWR
+        SV, $3, 5.0($1)                 !the data end here (a WRITE ends
+        SV, $2, 6.0($1)                 !the file, as on a tape)
+        B, IOBX
+
+IOBRS   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the unit
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBFND
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBNRM
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBEOD                       !no record left: fail loud
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBRD
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBCW
+        BZB, IOBFST, IOERR              !not a record's start: not as written
+        B, IOBX
+IOBRI   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the item
+        SV, $6, IOBIT
+        LV, $1, IOBFE
+        LV, $3, 3.0($1)
+        LV, $2, 4.0($1)
+IOBRI1  LV, $4, IOBSN
+        KVI, $4, 0
+        BZXE, IOBRI2                    !words left in this segment
+        BB, IOBLF, IOERR                !the list is longer than the record
+        CNOP
+        LVI, $14, $+1.0
+        B, IOBNXS                       !the record's next segment
+        B, IOBRI1
+IOBRI2  L(BU,64), IOBBUF($2)
+        LV, $6, IOBIT
+        ST(BU,64), 0($6)
+        V+I, $2, 1.0
+        SV, $2, 4.0($1)
+        V-I, $4, 1.0
+        SV, $4, IOBSN
+        B, IOBX
+IOBRE   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $1, IOBFE
+        LV, $3, 3.0($1)
+        LV, $2, 4.0($1)
+IOBRE1  LV, $4, IOBSN                   !space over the unread words (p.14)
+        SV, $4, IOBT
+        V+, $2, IOBT
+        SV, $2, 4.0($1)
+        LVI, $4, 0
+        SV, $4, IOBSN
+        BB, IOBLF, IOBX                 !the record's last segment: done
+        CNOP
+        LVI, $14, $+1.0
+        B, IOBNXS
+        B, IOBRE1
+
+IOREW   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the unit
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBFND                       !a tape unit (item 4): fails loud
+        LVI, $3, 0
+        SV, $3, 3.0($1)                 !the first arc of the file (p.14)
+        SV, $3, 4.0($1)
+        SV, $3, 7.0($1)                 !no segment before it
+        B, IOBX
+
+IOBX    LV, $1, IOFP                    !leave the FORMAT state as it was
+        LV, $2, IOLP
+        B, IOXIT
+
+! ---- IOBFND: the table entry of the unit at $6 into $1.  Link $13. ----
+IOBFND  LV, $8, FIOTAB                  !the number of files
+        LVI, $1, FIOTAB+1.0
+IOBFN1  KVI, $8, 0
+        BXE, IOERR                      !no disk IOD for this unit
+        L(N), 0($6)
+        K(N), 0($1)
+        BAE, IOBFN2
+        V+I, $1, 8.0
+        V-I, $8, 1.0
+        B, IOBFN1
+IOBFN2  SV, $1, IOBFE
+        B, 0($13)
+
+! ---- IOBNRM: the position into $3, $2, stepping past a full arc; past
+! the reserved arcs fails loud.  Link $13. ------------------------------
+IOBNRM  LV, $3, 3.0($1)
+        LV, $2, 4.0($1)
+        KVI, $2, 512.0
+        BXL, IOBNR1
+        V+I, $3, 1.0
+        LVI, $2, 0
+IOBNR1  KV, $3, 2.0($1)
+        BXL, IOBNR2
+        B, IOERR                        !beyond the limits of the file (p.26)
+IOBNR2  SV, $3, 3.0($1)
+        SV, $2, 4.0($1)
+        B, 0($13)
+
+! ---- IOBEOD: fail loud unless ($3, $2) is before the end of the data.
+! Link $13. -------------------------------------------------------------
+IOBEOD  KV, $3, 5.0($1)
+        BXL, IOBEO1
+        BXH, IOERR
+        KV, $2, 6.0($1)
+        BXL, IOBEO1
+        B, IOERR                        !at or past the last record
+IOBEO1  B, 0($13)
+
+! ---- IOBRD / IOBWR: arc $3 of the file to or from IOBBUF.  Link $13. --
+IOBRD   LI(BU,1), 0
+        B, IOBDK
+IOBWR   LI(BU,1), 1
+IOBDK   ST(BU,1), IOBDD
+        LV, $8, 1.0($1)                 !the file's first arc
+        SV, $3, IOBT
+        V+, $8, IOBT
+        SV, $8, IOBDA
+        CNOP
+        LVI, $15, $+1.0
+        B, FIODSK                       !the loading deck's disk
+        VF, IOBBUF; VF, IOBDA
+        B, 0($13)
+
+! ---- IOBOPN: a segment at word $2: its control word's place.  Link $13.
+IOBOPN  SV, $2, IOBCP
+        LVI, $4, 0
+        SV, $4, IOBSN
+        V+I, $2, 1.0
+        SV, $2, 4.0($1)
+        B, 0($13)
+
+! ---- IOBCLS: the open segment's control word into the buffer.  Link $13.
+IOBCLS  LV, $5, IOBCP
+        L(BU,64), IOBZW
+        ST(BU,64), IOBBUF($5)
+        LV, $4, IOBSN
+        SV, $4, IOBBUF($5)              !value: its words
+        L(BU,3), IOBFLG
+        ST(BU,3), IOBBUF+0.43($5)       !count: 4 mark, 2 last, 1 first
+        L(BU,18), 7.0($1)
+        ST(BU,18), IOBBUF+0.46($5)      !refill: the previous segment's words
+        SV, $4, 7.0($1)
+        LI(BU,1), 0
+        ST(BU,1), IOBFST
+        B, 0($13)
+
+! ---- IOBCW: read the control word at ($3, $2).  Link $13. -------------
+IOBCW   SV, $2, IOBCP
+        LV, $5, IOBCP
+        L(BU,3), IOBBUF+0.43($5)
+        ST(BU,3), IOBFLG
+        BB, IOBMK, IOERR                !a pseudo tape mark: not built
+        LV, $4, IOBBUF($5)
+        SV, $4, IOBSN
+        SV, $4, 7.0($1)
+        V+I, $2, 1.0
+        SV, $2, 4.0($1)
+        B, 0($13)
+
+! ---- IOBNXS: a record's next segment, at the start of the next arc.
+! Link $14. -------------------------------------------------------------
+IOBNXS  KVI, $2, 512.0
+        BZXE, IOERR                     !a segment ended inside an arc
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBNRM
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBEOD
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBRD
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBCW
+        BB, IOBFST, IOERR               !a record's start inside a record
+        B, 0($14)
+
+! ---- data ------------------------------------------------------------------
+        CNOP                            !the data on full words
+IOBBUF  DD(BU,64), 0                    !one arc
+        DR(N), (511)
+IOBDA   XW, 0, 0, 0                     !FIODSK's absolute arc
+IOBDD   DD(BU,64), 0                    !bit 0: 1 write, 0 read
+IOBFE   XW, 0, 0, 0                     !the statement's table entry
+IOBCP   XW, 0, 0, 0                     !the open control word's place
+IOBSN   XW, 0, 0, 0                     !the segment's words (left)
+IOBIT   XW, 0, 0, 0
+IOBT    XW, 0, 0, 0
+IOBZW   DD(BU,64), 0
+IOBFLG  DD(BU,64), 0                    !bits 0-2 as the count field's 43-45:
+IOBMK   SYN, IOBFLG+0.0                 !  the pseudo tape mark
+IOBLF   SYN, IOBFLG+0.1                 !  the record's last segment
+IOBFST  SYN, IOBFLG+0.2                 !  the record's first segment
