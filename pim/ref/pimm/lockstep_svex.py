@@ -94,7 +94,10 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=8, lines=6998)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 6998 -> 7058 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=8, lines=7058)
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 NULL = (pimm.VECT0, 0)                             # {}
 MASK = 1 << 16 | 1 << 18                           # illegal_input, out_of_bounds

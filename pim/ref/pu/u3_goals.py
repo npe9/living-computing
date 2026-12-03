@@ -250,7 +250,7 @@ the observed point is the first STOP / FAIL line.
   waiters_raw        FAIL 11; suspend MOVED too (X hooked twice)
   wake_loop_reversed FAIL 24 (woken records' links)
   read_indirect_undeclared  FAIL 37
-  read_indirect_carried_off FAIL 42 (put_value's copy)
+  read_indirect_carried_off REMOVED (U3e fifteenth step: nothing carried)
   fresh_mrb_undeclared      FAIL 38
   fresh_mrb_carried_off     FAIL 41 (get_bound_value's copy)
   sp_set_reused_off  FAIL 38 (sp)
@@ -1430,7 +1430,6 @@ def run(verbose=False, entry=None, prog=None):
     FRESH.clear()
     READ_SINGLE.clear()
     del FREED[:]
-    INDIRECT.clear()
     CARRIED.clear()
     del REFILLS[:]
     del SUSP_PUSHES[:]
@@ -1629,7 +1628,7 @@ def run(verbose=False, entry=None, prog=None):
                     fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
                 if DECLARE_SIZED_POP:
                     fails = declare_sized_pop(p, mem0, fails)
-            if (DECLARE_FRESH_MRB and FRESH) or (DECLARE_READ_INDIRECT and INDIRECT) or READ_SINGLE:
+            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE:
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
@@ -2759,22 +2758,20 @@ DECLARE_READ_INDIRECT = True  # injection 'read_indirect_undeclared' (U3d)
 DECLARE_FRESH_MRB = True      # injection 'fresh_mrb_undeclared' (U3d)
 SP_SET_REUSED = True          # injection 'sp_set_reused_off' (U3d)
 CARRY_FRESH_MRB = True        # injection 'fresh_mrb_carried_off' (U3d)
-CARRY_READ_INDIRECT = True    # injection 'read_indirect_carried_off' (U3d)
+# CARRY_READ_INDIRECT (injection 'read_indirect_carried_off', U3d) was
+# removed in the U3e fifteenth step: with pimm.py's write_variable in the
+# firmware's layout no register differs, so nothing is carried.
 
 
 FRESH = set()                 # firmware structures declared 'mrb' (run() empties it)
-
-
-INDIRECT = set()              # firmware cells a register refers to by 'read_indirect'
 
 
 def carried_fresh_mrb(p, rn, fails):
     """The declared differences carried by a copy (U3d).  'mrb': a later
     register or cell that holds a pointer to a structure declared at its
     put_reused_structure (FRESH) differs from pimm.py's in the MRB alone
-    (firmware off, pimm.py on).  'read_indirect': one that holds the
-    firmware's reference to a cell of INDIRECT, where pimm.py holds what
-    that cell holds."""
+    (firmware off, pimm.py on).  'read_single': the same for a reference
+    read_single declared."""
     out = []
     for f in fails:
         w = f.replace(',', '').split()
@@ -2793,11 +2790,6 @@ def carried_fresh_mrb(p, rn, fails):
             if CARRY_READ_SINGLE and fv and fv[1] in READ_SINGLE and not fv[0] & 1 \
                     and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
                 print('      declared: %s %s holds %s, pimm.py %s (read_single, carried)'
-                      % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
-                continue
-            if CARRY_READ_INDIRECT and fv and fv[0] & ~1 == pimm.REF and fv[1] in INDIRECT \
-                    and rn.same(p.mem.get(fv[1]), pv, False, [], 'carried'):
-                print('      declared: %s %s holds %s, pimm.py %s (read_indirect, carried)'
                       % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
                 continue
         out.append(f)
@@ -3194,42 +3186,30 @@ def declare_merger_pop(p, mg, mem0, fails):
 
 
 def declare_read_indirect(p, m, rn, lines, after, mem0, fails):
-    """The declared difference 'read_indirect' (U3d): reading an element
-    of a structure write_variable built.  There the firmware's element is
-    {REF, a new cell} and pimm.py's the variable itself (U1's declared
-    'indirect', u2_append.declare_indirect, which pairs the new cell with
-    pimm.py's element).  So, read from a shared structure (reached through
-    a REFx), the firmware's register is a reference to the cell paired
-    with pimm.py's element, and the element itself is re-stamped MRB on in
-    place (a shared reference now held twice); pimm.py's register is what
-    that cell holds (pimm.py's taken; it marks pointers only, and writes
-    no cell).  Drops 'reg x' when the firmware's register is {REF / REFx,
-    c}, c paired with the element pimm.py read (its sp before the
-    instruction) and c's content the same as pimm.py's value; and 'heap a'
-    when a held {REF, c} (the firmware's element) and only its MRB was
-    turned on."""
+    """The declared difference 'read_indirect' (U3d; re-cut in the U3e
+    fifteenth step, 2026-12-03): reading an element of a structure
+    write_variable built, from a shared structure (reached through a
+    REFx).  The element is {REF, its variable cell} in both models since
+    pimm.py writes the firmware's layout (i_write_variable; until then
+    pimm.py's element was the variable itself, and this declaration also
+    paired the firmware's register with it, the 'reg' half, now gone with
+    its carried form).  The firmware re-stamps the element MRB on in
+    place (a shared reference now held twice); pimm.py's taken marks the
+    register's copy and writes no cell (PDSS read_car: "SetMrbof(car,
+    MRBON)" on the copy; HELD-SOURCE).  Drops 'heap a' when a is the
+    firmware cell paired with pimm.py's element (its sp before the
+    instruction), held {REF, c} and only its MRB was turned on."""
     el = after.get('sp')
     el = el - 1 if el is not None else None
-    fel = rn.p2f.get(el, el)              # the firmware cell paired with it: the new cell
+    fel = rn.p2f.get(el, el)              # the firmware's element cell
     out = []
     for f in fails:
         w = f.split()
-        if f.startswith('reg ') and ': firmware ' in f and 'pimm.py no write' not in f:
-            i = int(w[1].rstrip(':'))
-            fv = p.an.get(i)
-            pv = [ln.split()[2] for ln in lines if ln.startswith('R %d ' % i)]
-            pv = (int(pv[0][:2], 16), int(pv[0][2:], 16)) if pv else None
-            if fv and fv[0] & ~1 == pimm.REF and el is not None and rn.f2p.get(fv[1]) == el \
-                    and pv and rn.same(p.mem.get(fv[1]), pv, False, [], 'read'):
-                print('      declared: A%d := %s, a reference to the cell pimm.py\'s element is'
-                      ' (read_indirect)' % (i, fmt(fv)))
-                INDIRECT.add(fv[1])
-                continue
         if f.startswith('heap ') and 'pimm.py no write' in f:
             a = int(w[1].rstrip(':'), 16)
             old, new = mem0.get(a), p.mem.get(a)
-            if old and new and old[0] & ~1 == pimm.REF and old[1] == fel \
-                    and new == (old[0] | 1, old[1]):
+            if old and new and a == fel and old[0] & ~1 == pimm.REF \
+                    and new == (old[0] | 1, old[1]) and old[0] != new[0]:
                 print('      declared: element %x re-stamped %s (read_indirect)' % (a, fmt(new)))
                 continue
         out.append(f)
@@ -3252,18 +3232,12 @@ def declare_read_indirect(p, m, rn, lines, after, mem0, fails):
 # R02, + 1 (the cell after a structure is not paired; 'sp_step', the
 # same injection).
 DECLARE_READ_SINGLE = True
-# U3e fourteenth step (2026-12-03): the same structure pointer one past an
-# element cell that write_variable filled 'indirect' (U1's declared
-# difference: the held 3195-3199 put {REFo, a cell popped from R19} in the
-# element, pimm.py's i_write_variable makes the element itself the
-# variable).  That element cell is not paired with pimm.py's (their words
-# differ); the variable cell it refers to is.  Declared (OURS, a
-# projection, 'sp_step_indirect'): R02 = the old R02 + 1 where the old R02's
-# cell held {REF*, c} and pimm.py's sp = the cell paired with c, + 1.
-# Met at u3e_ipl 355 (the fourth element of 184's put_vector_N[04], 188's
-# write_variable).  Injection 'sp_step_indirect_off' (OBSERVED: FAIL 355,
-# 'sp: firmware R02 19:e0004824, pimm.py e0100658').
-DECLARE_SP_STEP_INDIRECT = True
+# U3e fourteenth step (2026-12-03) declared 'sp_step_indirect' here (R02
+# one past an element write_variable filled 'indirect', the element's
+# variable paired with pimm.py's sp - 1; injection 'sp_step_indirect_off',
+# FAIL 355).  Removed in the fifteenth step: pimm.py's write_variable
+# writes the firmware's layout, so the element cells pair and 'sp_step'
+# covers 355.
 # U3e fourteenth step: the 'read_single' difference carried by a copy (as
 # 'mrb', CARRY_SAME): a later set_* argument or register holding the
 # firmware's MRB-off reference to a cell read_single declared, where pimm.py
@@ -3301,13 +3275,6 @@ def declare_read_single(p, rn, lines, after, mem0, fails):
                     and rn.f2p.get(r02_0[1]) is not None and rn.f2p[r02_0[1]] + 1 == psp:
                 print('      declared: R02 %s, one past the cell paired with pimm.py\'s %x'
                       ' (sp_step)' % (fmt(r02), psp - 1))
-                continue
-            if DECLARE_SP_STEP_INDIRECT and r02 and r02 == (r02_0[0], r02_0[1] + 1) \
-                    and psp is not None and rn.f2p.get(r02_0[1]) is None and el \
-                    and el[0] & ~1 == pimm.REF and rn.f2p.get(el[1]) is not None \
-                    and rn.f2p[el[1]] + 1 == psp:
-                print('      declared: R02 %s, one past an element holding %s, its variable'
-                      ' paired with pimm.py\'s %x (sp_step_indirect)' % (fmt(r02), fmt(el), psp - 1))
                 continue
         out.append(f)
     return out
@@ -3643,7 +3610,6 @@ INJECT = {
     'answer_poke': lambda: globals().update(ANSWER_POKE=_answer_poke),
     'wait_atom_plus1': lambda: _wait_atom_plus1(),
     'fresh_mrb_carried_off': lambda: globals().update(CARRY_FRESH_MRB=False),
-    'read_indirect_carried_off': lambda: globals().update(CARRY_READ_INDIRECT=False),
     'setvar_form_op': lambda: SU.FORMS.update(set_marked_variable=(None, 'arg_op')),
     # U3d third step
     'step_over_load': lambda: PU.RULES.update(ccf_load_over_step='step'),

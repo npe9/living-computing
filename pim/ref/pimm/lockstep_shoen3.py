@@ -254,7 +254,10 @@ import lockstep_shoen as stage1  # noqa: E402
 import lockstep_shoen2 as stage2  # noqa: E402
 import pimm_layout as L  # noqa: E402
 
-PINNED = dict(parts=22, lines=13165)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 13165 -> 13283 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=22, lines=13283)
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 STATUS = {L.DORMANT: 'dormant', L.STARTED: 'started', L.TERMINATED: 'terminated',
           L.REMOVED: 'removed', L.STOPPED: 'stopped'}

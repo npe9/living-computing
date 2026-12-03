@@ -1034,6 +1034,18 @@ RULES = {
     # 4c6b, 4cad.  The old reading was R02 (select 2 as a register).
     # Injection 'sc2_dpt_ir_off' (u3e_ipl.py).
     'sc2_dpt_ir': True,
+    # U3e fifteenth step (2026-12-03): SC2F 3 with WRBF clear = rassy's
+    # 'dpt_ir_pull' (sc2f/8 key 3, HELD-SOURCE name): the instruction's
+    # second cell is pulled into IR, so that a later 'ir' read (SC2F 1,
+    # rassy '/(ir, s16)') takes its fields.  INFERENCE: switch_on_non_vector
+    # x, label is two cells (the label in the second, kbndis r_r_c16_i);
+    # its non-vector rows 2405 / 2417 pull, and 24ba makes XR + the IR's
+    # signed low 16 bits, 24bb R04 := it: the label pimm.py takes
+    # (pc + 2 + c16 of the second cell) only if the pull replaced IR.
+    # Executed at u3e_ipl 413 (a string, 2416 -> 24bc -> 2417 -> 24ba).
+    # Injection 'dpt_ir_pull_off' (IR kept: FAIL 413, R04 from the first
+    # cell's low half).
+    'sc2_dpt_ir_pull': True,
     # CNDF 7 with EM1 29: COND := the MRB (tag bit 0) of the ALU's AS1
     # input is ON.  INFERRED (U2, 2026-11-27, third session).  Decided at
     # 31ec-31ed (put_reused_structure's 'other' row, MDR1 = the
@@ -1149,6 +1161,16 @@ RULES = {
     # 2440 | 0).  Injections: 'jmpf2_off' (raises), 'jmpf2_unsigned'
     # (EM3 unsigned: 2447 -> 2450).
     'jmpf2_case': 'signed',
+    # U3e fifteenth step (2026-12-03): the TDAR a JMPF 2 case_branch ORs
+    # in is five bits, not four: base | TDAR with base & 31 & TDAR clear
+    # (before: TDAR over f raised).  INFERENCE from held words: the TGT
+    # column switch_on_non_vector takes (TDPF 4, column 3) holds the even
+    # codes 02-1c (strings 0e/0f -> 16, nil and floats -> 02, VECTn -> 06
+    # + 2n), and 2400's table answers every one: 2416 / 2417 are 2404 /
+    # 2405 word for word (the non-vector row: read A[x], jump 24bc / 24ba),
+    # 2408-2413 the VECTn rows.  Executed at u3e_ipl 413 (a string, 2416).
+    # Injection 'jmpf2_tdar4' (the old four-bit check: STOP 413 at 2401).
+    'jmpf2_tdar5': True,
     # ALF 3 with EM2 20 / 30 (ALF 2 returns before it: RULES['alf2']; no
     # ALF 2 word has them): the MRB off / on operations, the result
     # the AS1 input with its tag's bit 0 cleared / set.  rassy's
@@ -2497,6 +2519,13 @@ class PU:
             # the same for 'cond tag0' (RULES['em1_28_s1_read'])
             self.s1_seen = self.read_sel(upc, x, sc1)
         sc2, sd2 = field(x, 'SC2F'), field(x, 'SD2F')
+        ir_pull = None
+        if sc2 == 3 and not bit(x, mekbn.WRB_BIT) and RULES['sc2_dpt_ir_pull']:
+            # RULES['sc2_dpt_ir_pull']: the second cell into IR at the commit
+            a = (self.pc + 1) & M32 if self.pc is not None else None
+            if a is None or a not in self.mem:
+                raise Unmodelled(upc, 'SC2F 3 (dpt_ir_pull): no second instruction cell')
+            ir_pull = self.mem[a]       # not a bus read: no reg_reads entry
         if sd2:
             if RULES['sc2_imm'] == 'rassy' and 8 <= sc2 <= 0xc:
                 # RULES['sc2_imm']: rassy's assembled, byte-rotated immediate
@@ -2771,7 +2800,8 @@ class PU:
             if tdar is None or (tdar[0] != 'S' and tdar[0] != cycle - 1):
                 raise Unmodelled(upc, 'JMPF 2 case_branch without a set-up (S stage or the'
                                  ' word before)')
-            if base & 15 & tdar[1] or tdar[1] > 15:
+            lim = 31 if RULES['jmpf2_tdar5'] else 15
+            if base & lim & tdar[1] or tdar[1] > lim:
                 raise Unmodelled(upc, 'JMPF 2 case_branch base %04x with TDAR %02x'
                                  % (base, tdar[1]))
             kind, target, falls = 'jump', base | tdar[1], False
@@ -2925,13 +2955,15 @@ class PU:
                 'mem_reads': memr, 'mem_writes': memw,
                 'cond': cond_new, 'cond_cycle': cond_cycle, 'tdar': tdar, 'mcf': mcf,
                 'flags': flagw, 'alf': alf, 'sregw': sregw, 'alu_res': res,
-                'alu_seen': self.alu_seen,
+                'alu_seen': self.alu_seen, 'ir_pull': ir_pull,
                 'push': upc + 1 if push else None, 'pop': pop,
                 'next': nxt}
 
     def commit(self, c):
         """All of a microcycle's state changes at once."""
         self.wr.update(c['wr'])
+        if c.get('ir_pull') is not None:
+            self.ir = c['ir_pull']      # RULES['sc2_dpt_ir_pull']
         for (f, n), v in c['reg_writes']:
             {'W': self.w, 'A': self.an, 'R': self.r}[f][n] = v
         for a, d in c['mem_writes']:

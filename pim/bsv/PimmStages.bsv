@@ -650,12 +650,11 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
       st <= XReuse1;
     end
     else if (op == op_write_variable || op == op_write_marked_variable) begin
-      // the element itself is the new variable; r[x] refers to it.
-      // marked: the variable is referenced more than once, MRB on
-      smem.write(sp, mkCell(tag_UNDF, 0));
-      regs.wr(x, mkCell(op == op_write_marked_variable ? tag_REFx : tag_REFo, absAddr(sp)));
-      sp <= sp + 1;
-      next;
+      // the firmware's layout (pimm.MEkbn 3195-3199, HELD-SOURCE; U3e
+      // fifteenth step, as ref/pimm/pimm.py i_write_variable): a new
+      // variable cell, and the element and r[x] a reference to it (var1)
+      gbox.newVar;
+      st <= XVar1;
     end
     else if (op == op_get_value || op == op_get_bound_value) begin
       dbox.unify(regs.r(x), regs.r(y));
@@ -1415,12 +1414,22 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   // ---- variables and goals -------------------------------------------------
   rule var1 (st == XVar1);
     let v0 <- gbox.newVarResult;
-    // put_/set_marked_variable: both references with the MRB on (PDSS)
-    let v = (op == op_put_marked_variable || op == op_set_marked_variable) ? marked(v0) : v0;
+    // put_/set_/write_marked_variable: the references with the MRB on
+    // (PDSS; the held 3197 for write_marked_variable, element and r[x])
+    let v = (op == op_put_marked_variable || op == op_set_marked_variable
+             || op == op_write_marked_variable) ? marked(v0) : v0;
     opA <= v;
-    if (op == op_put_variable || op == op_put_marked_variable) regs.wr(x, v);
-    else regs.wa(x, v);
-    st <= XVar2;
+    if (op == op_write_variable || op == op_write_marked_variable) begin
+      smem.write(sp, v);
+      regs.wr(x, v);
+      sp <= sp + 1;
+      next;
+    end
+    else begin
+      if (op == op_put_variable || op == op_put_marked_variable) regs.wr(x, v);
+      else regs.wa(x, v);
+      st <= XVar2;
+    end
   endrule
 
   rule var2 (st == XVar2);

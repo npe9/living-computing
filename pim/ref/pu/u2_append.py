@@ -122,7 +122,8 @@ model goes on into the allocating arm and stops at 31ee (R04, pc, never
 set: REUSE_SHARED_STOP).  Declared differences, as U1's: 'reuse'
 (DECLARE_REUSE: the firmware reuses a single-referenced structure in
 place, pimm.py never reuses) and 'indirect' (DECLARE_INDIRECT:
-write_variable's element is a REF to a new cell).
+write_variable's element is a REF to a new cell; removed in the U3e
+fifteenth step, when pimm.py took the firmware's layout).
 
 Observed 2026-11-27, third session: every case above ok; 10 of 16
 instructions executed and matched, 20 held microinstructions (+
@@ -156,7 +157,13 @@ New injections, observed:
                   pimm.py's new one), 4 of 16; the 3,0,2 case FAILs
   no_indirect_decl the declaration 'indirect' off: append FAILs at
                   write_variable (the new cell f2000000, the element a
-                  REF to it, A3 the REF), 6 of 16
+                  REF to it, A3 the REF), 6 of 16.  REMOVED in the U3e
+                  fifteenth step (pimm.py writes the firmware's layout);
+                  in its place
+  wv_pair_first_off the compare's register-first pairing off (OBSERVED
+                  2026-12-03): append FAILs at write_variable, 6 of 16
+                  (heap f2000000: firmware wrote 08:00000000, pimm.py no
+                  write; pimm.py's new cell e000800c unpaired)
   gbv_mdr2_x      get_bound_value's MDR2 from x, not y: append FAILs at
                   get_bound_value (the variable cell bound to a REF to
                   itself), 7 of 16
@@ -1170,8 +1177,8 @@ def compare(p, m, rn, lines, after, name, an0, mem0):
     covered = set()         # firmware cells a declared difference accounts for
     if base == 'put_reused_structure' and DECLARE_REUSE:
         fails += declare_reuse(p, rn, lines, an0, mem0)
-    if base in ('write_variable', 'write_marked_variable') and DECLARE_INDIRECT:
-        covered |= declare_indirect(p, m, rn, lines, mem0, notes)
+    if base in ('write_variable', 'write_marked_variable') and WV_PAIR_FIRST:
+        wv_pair_first(p, rn, lines)
     # what the firmware wrote that pimm.py did not: an argument register or
     # a cell changed by the routine with no R / M line for it
     rl = {int(ln.split()[1]) for ln in lines if ln.startswith('R ')}
@@ -1258,38 +1265,30 @@ def declare_reuse(p, rn, lines, an0, mem0):
     return []
 
 
-# The declared difference 'indirect' (U1's, check_pu.py; ref/pu/readme/u1.md "What
-# the held words answered" item 1): write_variable (3195-3199) puts in
-# the structure element a {REF, c} to a NEW cell c, popped from the
-# one-cell list and made UNDF, and gives x {REF, c}; pimm.py makes the
-# element itself the variable.  The same term after dereference.
-# Declared per M line of pimm.py whose firmware cell holds a REF to a
-# cell the firmware wrote in this instruction (a free-list cell: the
-# seeded lists are in memory before) holding pimm.py's value:
-# that new cell is paired with pimm.py's cell, and the element written
-# with the REF is accounted for.
-DECLARE_INDIRECT = True
+# write_variable's cells (U3e fifteenth step, 2026-12-03).  Until then
+# the declared difference 'indirect' stood here (DECLARE_INDIRECT,
+# injection 'no_indirect_decl'): the held 3195-3199 put a {REF, c} to a
+# NEW cell c in the element where pimm.py made the element itself the
+# variable.  pimm.py now writes the firmware's layout (ref/pimm/pimm.py
+# i_write_variable), so there is no difference to declare.  What is left
+# is the compare's order, as u3_goals' REG_PAIR_FIRST for put_variable:
+# the new variable cell is new to the renaming on both sides, and the
+# generic compare checks the firmware's heap writes before the R lines
+# pair it.  So the registers' pointers pair first (cells new on both
+# sides, the same tag), then the cell, the element and the register are
+# checked as before (OURS, the harness).  Injection 'wv_pair_first_off'.
+WV_PAIR_FIRST = True
 
 
-def declare_indirect(p, m, rn, lines, mem0, notes):
-    covered = set()
+def wv_pair_first(p, rn, lines):
     for ln in lines:
-        f = ln.split()
-        if f[0] != 'M':
+        if not ln.startswith('R '):
             continue
-        pa = m.load + int(f[1])
-        pv = (int(f[2][:2], 16), int(f[2][2:], 16))
-        fa = rn.p2f.get(pa, pa)
-        fv = p.mem.get(fa)
-        if not fv or fv[0] & ~1 != pimm.REF or fv[1] in rn.f2p \
-                or p.mem.get(fv[1]) == mem0.get(fv[1]) or p.mem.get(fv[1]) != pv:
-            continue
-        notes.append('heap %x: firmware {REF, new cell %x}, pimm.py the cell itself' % (pa, fv[1]))
-        rn.f2p.pop(fa, None)
-        rn.p2f.pop(pa, None)
-        rn.pair(fv[1], pa)
-        covered.add(fa)
-    return covered
+        i, w = int(ln.split()[1]), ln.split()[2]
+        pv, fv = (int(w[:2], 16), int(w[2:], 16)), p.an.get(i)
+        if fv and not PU.is_stale(fv) and fv[0] == pv[0] and fv[0] in check_pu.POINTER_TAGS \
+                and fv[1] not in rn.f2p and pv[1] not in rn.p2f:
+            rn.pair(fv[1], pv[1])
 
 
 def _no_mar1():
@@ -1367,7 +1366,7 @@ INJECT = {
     'sc2f1_reg': lambda: PU.RULES.update(sc2f1_ir=None),
     'prs_operand_x': lambda: SU.FORMS.update(put_reused_structure=('s_odpf3', 'x')),
     'no_reuse_decl': lambda: globals().update(DECLARE_REUSE=False),
-    'no_indirect_decl': lambda: globals().update(DECLARE_INDIRECT=False),
+    'wv_pair_first_off': lambda: globals().update(WV_PAIR_FIRST=False),
     'gbv_mdr2_x': lambda: SU.S_CONST.update(get_bound_value='x'),
     # U2 execute (2026-11-27, fifth session)
     'cjump_same': lambda: PU.RULES.update(cjump_time='same'),

@@ -112,7 +112,12 @@ stands, with the options set out in the step's last section; the
 CSP-built start: the run takes the held CSP's ihp, stadr and bmadr, pimm.py's
 heap moved above the firmware's, the same pins; thirteenth step: 34a1's
 refo row, 349-350 match, STOP 351 `switch_on_constant` at 2481, MAR2
-after an ODPF 2 entry). Story:
+after an ODPF 2 entry; fourteenth step: to 388, STOP 390 at the 23:FC
+float guards; fifteenth step: `pimm.py`'s write_variable in the
+firmware's layout (an element is a reference to a separate variable
+cell), the 23:FC set-up read with rassy, JMPF 2's five-bit TDAR and
+SC2F 3 `dpt_ir_pull`, 390-415 match, STOP 417 at the `hash` built-in,
+whose held function differs from `pimm.py`'s PDSS one: a decision). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep

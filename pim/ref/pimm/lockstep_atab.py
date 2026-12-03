@@ -113,7 +113,10 @@ import lockstep_newm as newm  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=2, lines=2056994, names=11, cells=366)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 2056994 -> 2058806 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=2058806, names=11, cells=366)
 
 
 def jis(text):

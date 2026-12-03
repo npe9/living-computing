@@ -86,7 +86,10 @@ import driver  # noqa: E402
 import pimm  # noqa: E402
 
 TAR = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'pimos.tar.Z')
-PINNED = dict(parts=20, lines=5409)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 5409 -> 5459 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=20, lines=5459)
 
 CLAUSES = __doc__[__doc__.index('    ground_term(Term, N_term)'):__doc__.index('So N_term')]
 

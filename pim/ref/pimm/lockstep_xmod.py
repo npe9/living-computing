@@ -108,7 +108,10 @@ import lockstep_modc as modc  # noqa: E402
 # lines, both models identical: no goal of merge_in on each merger input
 # (the input a cell {MGHOK, R} acting inside the unification), so none of
 # its instructions, suspensions or merger's-list links.
-PINNED = dict(parts=2, lines=7365928)
+# U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
+# layout (a separate variable cell, its M line, per element written), 7365928 -> 7430579 trace
+# lines in both models; every trace identical
+PINNED = dict(parts=2, lines=7430579)
 FILE = 'pimm_patch_mkdir360E.sav'
 SITE = (663114, 0x66, 576276, 576317)   # pc, opcode, called module, target
 DEPTH = 2                   # references from the module field to {MOD, ..}

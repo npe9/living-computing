@@ -140,8 +140,13 @@ def _tail_vect2(p, x, y, c, r):
 
 def _vect2x_cellvar(p, x, y, c, r):
     # a VECT2x whose element cells are themselves unbound variables, as
-    # the IPL's marked vectors are (2026-12-02 census of ref_scsi's first
-    # two parts: 35 of 38 elements in-cell variables, 3 atoms, no pointer)
+    # the IPL's marked vectors were on pimm.py (2026-12-02 census of
+    # ref_scsi's first two parts: 35 of 38 elements in-cell variables, 3
+    # atoms, no pointer).  The firmware stops on it at 1965 (pinned): the
+    # fourteenth step's evidence that its layout is not the firmware's.
+    # Since the fifteenth step (2026-12-03) pimm.py's write_variable
+    # writes the firmware's layout ({REFo, cell} per element, as vect2x),
+    # so no model builds this vector; the probe is kept as that evidence.
     p.mem[X] = (0x08, 0)
     p.mem[X + 1] = (0x08, 0)
     p.an[x] = (0x15, X)
@@ -174,7 +179,8 @@ PROBES = [
     ('vect2', 'a vector of two unbound variables bound to the input', _vect2),
     ('vect2x', 'as vect2, the vector MRB on (VECT2x; the IPL binds such vectors)',
      _seq(_vect2, _ax(lambda w: (0x15, w[1])))),
-    ('vect2x_cellvar', 'as vect2x, the element cells unbound variables', _vect2x_cellvar),
+    ('vect2x_cellvar', 'as vect2x, the element cells unbound variables (pimm.py\'s old layout;'
+     ' no model writes it since the fifteenth step)', _vect2x_cellvar),
     ('strmx', 'the input reached through a REFx', _ay_marked),
     ('strmx_listx', 'REFx input, LISTx list', _seq(_ay_marked, LISTX)),
     ('strmx_nil', 'REFx input, []', _seq(_ay_marked, NIL)),
