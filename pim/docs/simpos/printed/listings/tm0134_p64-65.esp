@@ -1,0 +1,69 @@
+% TM-134 "ESPプログラミング" (ICOT, 1985), PDF pages 64-65, printed folios
+% 60-61: class hypocycloid_drawer (Example 16), as printed.  PRINTED.
+% Transcribed by eye from 300 dpi crops (2026-12-02).  Printed misprints
+% are kept as printed and noted here (the runnable copy
+% psi/tutorial/hypocycloid_drawer.esp marks its corrections):
+%   - `:coc(` for :cos( (twice, folio 61);
+%   - `cycloid(Obj,W<R1,...` for cycloid(Obj,W,R1,... (folio 61, last
+%     goal);
+%   - the first cycloid/6 clause ends `!,;` (an empty goal after the cut);
+%   - `W-Obj!window` (folio 60) reads as W=Obj!window, a faint `=` (kept
+%     as printed); `R1/Rt=R2` (folio 61) is printed as faintly, read `=`;
+%   - `Size_x,Size_y` in the slot list begin with a capital (variables),
+%     where the methods use the slots size_x and size_y.
+% The prompt's slot holds "Ratio(2,3,..<   )= " and set_substring/4
+% writes the largest ratio (radius-1) at element 13 (Fig. 6-3 shows
+% `Ratio(2,3,..<350)= 3` and `Ratio(2,3,..<199)= 4`).
+% The pages' prose (TRANSLATION, folio 61): "② is a method that gives a
+% string of an integer (the transducer of the SIMPOS manual), as 4.5.1
+% Example 2, but a plus sign is left out.  ③ is the KL0 built-in that
+% overwrites part of a string. ... ④-⑦ are the window's methods: set the
+% size, a title at the top, :activate(W) shows the window, ⑥ draws a
+% circle, ⑦ shows a string of characters (the window section of the
+% SIMPOS manual).  ⑧ calls the inherited with_user_window method.  ⑨ are
+% the KL0 built-ins that convert between integers and reals.  ⑩ is the
+% window's method that plots one point."
+
+class hypocycloid_drawer has
+nature with_user_window;
+instance component
+        prompt:= "Ratio(2,3,..<   )= ",radius:=200,
+        Size_x,Size_y,center_x,center_y;
+:initiate(Obj,Radius):- integer(Radius),Radius>100,
+        Radius=<360,Obj!radius:= Radius,:initiate(Obj);
+:initiate(Obj):- Obj!size_x:= 2*(Obj!radius+20),   % ウインドウのサイ
+        Obj!size_y:= Obj!size_x+54,                % ズと中心の座標の
+        Obj!center_x:= Obj!radius+14,              % 設定
+        Obj!center_y:= Obj!radius+24,
+        :get_number_string(#symbolizer,Obj!radius-1,String), -- ②
+        set_substring(Obj!prompt,13,3,String), ----- ③
+        W-Obj!window, :set_size(W, Obj!size_x,Obj!size_y), -- ④
+        :set_title(W,"   < Hypocycloid >"),:activate(W), ---- ⑤
+        get_ratio(Obj,W,Ratio),
+        hypocycloid(Obj,W,Obj!radius,Ratio);
+local
+get_ratio(Obj,W,Ratio):- :clear(W),
+        :draw_circle(W, Obj!center_x,Obj!center_y, ----- ⑥
+        Obj!radius ,0,0,1,0,or),
+        :write_lines(W,Obj!prompt), ----- ⑦
+        :integer_from_keyin(Obj,Ratio), ----- ⑧
+        Ratio>=2,Ratio<Obj!radius,!,Obj!radius/Ratio=R2,
+        :draw_circle(W, Obj!center_x,Obj!center_y+Obj!radius-R2,
+        R2,0,0,1,0,or);
+get_ratio(Obj,W,Ratio):- get_ratio(Obj,W,Ratio);
+hypocycloid(Obj,W,Radius,Ratio):-
+        integer_to_floating_point(Radius, Real_radius),  --+
+        integer_to_floating_point(Ratio,Real_ratio),     --+-- ⑨
+        cycloid(Obj,W,Real_radius, Real_ratio,
+        1.0/Real_radius,0.0);
+cycloid(Obj,W,R1,Rt,Inc,Radian):- Radian>= 6.283185,!,;
+cycloid(Obj,W,R1,Rt,Inc,Ang1):- R1/Rt=R2,Ang1*(Rt-1.0)=Ang2,
+        :sin(#trigonometric_function,Ang1,V1),
+        :sin(#trigonometric_function,Ang2,V2),
+        floating_point_to_integer((R1-R2)*V1-R2*V2,X), ---- ⑨
+        :coc(#trigonometric_function,Ang1,V3),
+        :coc(#trigonometric_function,Ang2,V4),
+        floating_point_to_integer((R1-R2)*V3+R2*V4,Y), ---- ⑨
+        :set_point_value(W,X+Obj!center_x,Y+Obj!center_y,1), ⑩
+        cycloid(Obj,W<R1,Rt,Inc,Ang1+Inc);
+end.
