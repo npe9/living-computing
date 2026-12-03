@@ -1479,7 +1479,7 @@ module mkStretchCore(StretchCore);
       if (n != 0) begin
         ilevOwed <= n;
         ilevOwedLevel <= LaLevel{valid: True, kind: k, ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
-                                 data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid,
+                                 data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                                  branch: False, target: 0, storeAddr: tagged Invalid,
                                  storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}};
       end

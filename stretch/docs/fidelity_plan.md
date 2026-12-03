@@ -2893,6 +2893,65 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       NOP's test level) and stays within its `CYCLES<=175` bound.
   - Schedule, switch on: `check_schedule.py` PASS on that core's
     `mkStretchCore.sched`; no G0010 names `rl_ilev_extra`.
+- **Step 6, 2026-12-02/03: part 3's open items, worked in order.**
+  - Method (scratch copy of the tree, `iboxMultiLevels` True, one build
+    directory per variant; the committed model was not edited for any
+    measurement): a per-clock trace line from a read-only rule (prepare pc,
+    look-ahead count and head, the I-box level timer, which arms fire, owed
+    levels), a per-clock line of the four slots (pc, I-box, data valid, and
+    the ring's head), and one line per storage read in StretchMemory's MBCU
+    (address, channel tag; tags 3-6 are slots 0-3). Each traced run's
+    HALTREPORT equals the untraced run's, switch on and switch off.
+  - FOUND first: `oweIboxLevels`' level literal had no `fwd` field (A6
+    added the field after step 5), so with the switch on an owed level
+    carried an unspecified `fwd`. Its only effect would be in
+    StretchLookAhead `collect` (a `fwd` level is not sent its fetch; an
+    I-box level has no operand) and in `fwdPending`, gated by
+    `storeFetchForwarding` (False). Set to False. With the switch off the
+    literal is never written (`n` is 0), so nothing moves.
+  - (1) THE SIX UNPROVEN RE-PINS, TRACED (switch on against off, event
+    by event):
+    - Five are the part-1 SLOT-ORDER RULE (StretchLookAhead `collect`
+      issues one operand fetch a clock, to the lowest-numbered slot that
+      wants one; MODEL, no source for either order). Each extra level
+      loaded earlier moves every later level one slot round the ring, so
+      where the head and a younger level fetch from the same storage unit
+      (the second read waits about 8 clocks behind the first), the two are
+      served in the other order:
+      - index_after_level -8 (2998 -> 2990): the opening NOP's test level
+        (xlev 1) moves every later head from slot 3 to slot 0. Four heads
+        that share word 1141 with younger levels (2078, 2117, 2143, 2156)
+        are served first instead of 8 clocks behind a younger level's
+        fetch: removals -1, -5, -1, -1.
+      - the I-box index instruction behind a pending store -1 (1487 ->
+        1486): the same NOP; head 2132 (word 1073, TMP, shared with the
+        next two loads) moves from slot 3 to slot 0, operand valid at 1306
+        not 1322, removed one clock earlier (the E-box, not the operand,
+        then bounds it).
+      - int_recovery_index_stores -2 (1469 -> 1467): heads 4241 and 4305
+        (word 3265, NZF0) move from slot 3 to slot 0 and are fetched one
+        clock before the next level's word 3264: -1 each.
+      - int_recovery_store +7 (588 -> 595): head 4233 moves from slot 3 to
+        0 (-1); then head 4247, the case's second `/(N), NZF0`, moves from
+        slot 0 to slot 2, and the younger 4249 (`*(N), NZF0`, the same
+        word) in slot 0 is served first: the head's operand comes 8 clocks
+        later (valid at 338, not 331). Net +7.
+      - int_recovery_levels +1 (479 -> 480): head 4250 (word 3265) moves to
+        slot 3; the younger 4251 (word 3264) in slot 0 is fetched first,
+        the head's operand one clock later.
+    - The sixth is class 1b, the look-ahead full: the divider box release
+      -5 and 3 fewer reads (926 -> 921, 72 -> 69). Case S's trail opens
+      with three NOPs. With the switch on the first NOP loads NOOP + test,
+      the look-ahead holds four levels (L, /, both NOP levels) and the
+      I-box stops at the second NOP (from clock 300). Switched off it goes
+      on to prepare 4250 (the SX). At the interruption's recovery (clock
+      327 both) the off run still has that SX's I-box budget running
+      (`pseq` 5) and refetches 4247's words (2123, 2124); the on run takes
+      the interruption at once (6974 at 329). -8 at removal 4, the reads
+      2126 (read ahead) and 2123/2124 (refetched) not made; the end delta
+      -5.
+    So the six moves have causes. Five rest on a MODEL rule (the slot
+    order); that is recorded, not changed (Left, below).
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
@@ -2901,7 +2960,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
 - **Left, in the order of the list above (measured stop):**
   - (A9 step 5) Table A-2's extra I-box levels are BUILT behind
     `iboxMultiLevels`, which stays False. Landing them on needs:
-    - causes for the six unproven re-pins (part 3);
+    - causes for the six unproven re-pins (part 3) -- DONE in step 6 (1):
+      five are the slot-order rule, one the look-ahead full;
     - step 4's injections re-run on the switched-on tree;
     - class lines for the five benches that stop on a PC (MCP-DECODE,
       ASSIGN, MCP's own IOD deck, JA BB6B CHECK and PASS);
