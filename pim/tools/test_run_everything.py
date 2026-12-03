@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Tests of tools/run_everything.py (docs/run_everything_plan.md).  OURS.
+
+    python3 -I tools/test_run_everything.py      (~10 s; in tools/quick_checks.sh)
+
+1. --check passes on the committed doc, and no tracked archive is unclaimed.
+2. Injections, OBSERVED 2026-12-02 (each on a private copy, nothing in the
+   tree changes):
+   - a status cell of the doc changed (laputa's BUDGET -> STOPS):
+     --check FAILS "differs from the generator";
+   - an exclusion dropped (the manuals): --check FAILS with
+     "unclaimed archive docs/nonlocal/ifs/manuals/...";
+   - a row's claim dropped (EXTRA_CLAIMS without Quixote's server-org.tgz):
+     --check FAILS "unclaimed archive docs/nonlocal/ifs/kbms-clp/klic/
+     bigqxt/server-org.tgz".
+3. Pinned facts: the row count and a few rows' classes, so a generator
+   change that silently drops a set of rows fails here.
+"""
+import contextlib, io, os, re, shutil, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import run_everything as R
+
+def check(doc=None):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = R.main(['--check'] + ([doc] if doc else []))
+    return rc, out.getvalue()
+
+fails = 0
+def ok(cond, what):
+    global fails
+    if not cond:
+        fails += 1
+        print('FAIL', what)
+
+rc, out = check()
+ok(rc == 0 and 'PASS' in out, f'committed doc passes --check: {out.strip()}')
+
+doc = os.path.join(R.PIM, R.DOC)
+tmp = tempfile.mkdtemp()
+try:
+    cp = os.path.join(tmp, 'doc.md')
+    s = open(doc, encoding='utf-8').read()
+    m = re.search(r'(\| S:laputa \|[^\n]*?\| )BUDGET( \|)', s)
+    ok(m is not None, 'laputa row found')
+    open(cp, 'w', encoding='utf-8').write(s[:m.start()] + m[1] + 'STOPS' + m[2] + s[m.end():])
+    rc, out = check(cp)
+    ok(rc == 1 and 'differs from the generator' in out, 'injection: status edited is caught')
+
+    saved = list(R.EXCLUDE)
+    R.EXCLUDE[:] = [e for e in saved if e[0] != r'ifs/manuals/']
+    rc, out = check()
+    R.EXCLUDE[:] = saved
+    ok(rc == 1 and 'unclaimed archive docs/nonlocal/ifs/manuals/' in out, 'injection: exclusion dropped is caught')
+
+    saved = list(R.EXTRA_CLAIMS)
+    R.EXTRA_CLAIMS[:] = [e for e in saved if e != 'ifs/kbms-clp/klic/bigqxt/server-org.tgz']
+    rc, out = check()
+    R.EXTRA_CLAIMS[:] = saved
+    ok(rc == 1 and 'unclaimed archive docs/nonlocal/ifs/kbms-clp/klic/bigqxt/server-org.tgz' in out, 'injection: claim dropped is caught')
+finally:
+    shutil.rmtree(tmp)
+
+rows, unclaimed = R.build()
+by = {r.rid: r for r in rows}
+ok(len(rows) == 411, f'411 rows (got {len(rows)})')
+ok(sum(1 for r in rows if r.rid.startswith('D:')) == 95, 'PDSS: 95 programs')
+ok(sum(1 for r in rows if r.rid.startswith('R:')) == 88, 'contract research: 88 projects')
+ok(by['A:pkl1/fact'].cls == 'DONE', 'pkl1 fact runs (APPS pkl1_fact)')
+ok(by['E:chal'].env == 'SIMPOS' and by['E:chal'].bar == 'RUNS-MATCHES', 'CHAL: SIMPOS, printed session')
+ok(by['C:26'].cls == 'LOST', 'QUTE lost')
+print('test_run_everything: ' + ('PASS' if not fails else f'FAIL ({fails})'))
+sys.exit(1 if fails else 0)
