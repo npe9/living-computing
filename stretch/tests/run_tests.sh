@@ -17657,6 +17657,15 @@ run "JA BB6B worst pattern: one whole pass (PASS)" ./run_ja_bb6b.sh PASS
 run "FORTRAN IV library routines CHITRAN calls (decks/fortran_lib)" python3 check_fortran_lib.py
 rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 
+# FORTRAN IV IOCS, formatted output (fortran_bss_plan.md R3d item 1):
+# decks/fortran_lib/iocs_fmt.strap and iocs_out.strap on the model, CHITRAN's
+# PRINT statements replayed one R3a call per item, every printed line compared
+# with decks/fortran/ad0646577_chitran.output (all but five of the eight
+# tables; --full, outside the suite, runs those too).  INJECTION RECORD:
+# decks/fortran_lib/README.md and the test's header.
+run "FORTRAN IV IOCS formatted output: CHITRAN's printed lines (decks/fortran_lib)" python3 check_fortran_iocs_out.py
+rm -f "$BSV_DIR"/StretchFortranIocsOutTb.bsv
+
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
 rm -f "$BSV_DIR"/StretchProblem*Tb.bsv "$BSV_DIR"/StretchFigure*Tb.bsv "$BSV_DIR"/StretchXwRefillTb.bsv "$BSV_DIR"/StretchIoReaderPrinterTb.bsv "$BSV_DIR"/StretchIoTapeTb.bsv "$BSV_DIR"/StretchIoDiskTb.bsv "$BSV_DIR"/StretchXmitTb.bsv "$BSV_DIR"/StretchLvsTb.bsv "$BSV_DIR"/StretchIboxWenTb.bsv "$BSV_DIR"/StretchIboxCbTb.bsv "$BSV_DIR"/StretchIboxCbrTb.bsv "$BSV_DIR"/StretchLoaderDeckTb.bsv "$BSV_DIR"/StretchLoaderRelTb.bsv "$BSV_DIR"/StretchLoaderFortTb.bsv "$BSV_DIR"/StretchLoaderBssTb.bsv "$BSV_DIR"/StretchLoaderOctalTb.bsv
