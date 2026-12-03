@@ -2710,7 +2710,7 @@ class Machine:
     def op_unify_integer_word(self, code, off, a, b, c, v):
         # P5b step 5 (2026-12-03): pmi 48, unify the next element with the
         # integer in the next cell (kl0_opcodes.tsv row: KNOWN-PLAINTEXT,
-        # kappa KP_MDMUCON.ESP:486-487 `Max_size = 16#"7FFFFFFF"` in a
+        # kappa KP_MDMUCON.ESP:483-487 `Max_size = 16#"7FFFFFFF"` in a
         # structure); as put_integer_word (a8) is to put_integer
         if a or b or c:
             raise Refusal('operand', 'unify_integer_word with operand bytes %02x %02x %02x: unwitnessed'
@@ -2720,7 +2720,7 @@ class Machine:
             raise Refusal('operand', 'unify_integer_word: next cell %r unwitnessed' % (w,))
         write = len(self.S or ()) > 2
         el, k = self.next_elem()
-        if write and isinstance(el[k], Var) and el[k].ref is None:
+        if write and isinstance(el[k], Var) and el[k].ref is None:   # write mode
             el[k] = w[3]
             return self.nxt(code, off, 2)
         self.nxt(code, off, 2) if self.unify(el[k], w[3]) else self.fail()

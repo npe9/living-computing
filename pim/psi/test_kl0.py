@@ -362,7 +362,7 @@ class Table(unittest.TestCase):
         # (KNOWN-PLAINTEXT on kappa2 KP_UPTACC.ESP:224) and 02
         # floating_point (KNOWN-PLAINTEXT on kappa2 HLCJOINHSH.ESP:329);
         # 183 since P5b step 5 continued (2026-12-03): pmi 48
-        # unify_integer_word (KNOWN-PLAINTEXT on kappa2 KP_MDMUCON.ESP:486)
+        # unify_integer_word (KNOWN-PLAINTEXT on kappa KP_MDMUCON.ESP:483-487)
         self.assertEqual(len(rows), 183)
 
     def test_if_identical_f2(self):

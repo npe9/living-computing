@@ -64,6 +64,7 @@
       "expect": [
         "test_boot_stops_at_version",
         "test_clear_and_init",
+        "test_heap_limit_vector",
         "test_kl1_heap_limit",
         "test_system_register"
       ]
@@ -76,6 +77,7 @@
       "expect": [
         "test_boot_stops_at_version",
         "test_clear_and_init",
+        "test_heap_limit_vector",
         "test_kl1_heap_limit"
       ]
     },
@@ -118,6 +120,7 @@
         "test_boot_stops_at_version",
         "test_boot_without_the_files",
         "test_clear_and_init",
+        "test_heap_limit_vector",
         "test_image2_as_mekbn",
         "test_impl_equal",
         "test_impl_pins",

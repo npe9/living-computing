@@ -764,7 +764,7 @@ its "System Area".
 with kl0's PCB (blt 90/94) aliased onto the block. That choice is the open
 decision; it gates `activate/1` and so the rest of `create/8`.
 
-**Next blockers, ranked:**
+**Next blockers, ranked:** (all three moved on 2026-12-03, §11)
 1. Word 5 (an owner decision: an OURS base, or a source). After it:
    `activate/1`'s `add_program/2`, `create_name/1`, `set_status/2` and
    `suspend/2` to `pmp_scheduler`; then create/8's `start_pe/2`,
@@ -799,6 +799,13 @@ pinned by `test_csp_pmp.py` TestWord5):
   (2b written at 503e, 8 read at 515d), none 5; the rest take register or
   ALU addresses, which only running sysinit would resolve (not modelled).
   The data at 5240-527f is masks, not a low-memory image.
+- Listings and rassy: no source listing of syspsi or sysinit is held
+  (HELD-BINARY-ONLY, `environment_audit.md` row 13); the sysinit mnemonic
+  table (5b80-5f80) and message text name no address. The held reverse
+  assembler rassy (pimmutil) was used through the field rules it gives
+  (`pu.CCF_RASSY`, its sc1f/sd1f names), which is how the 40 readers and
+  the one candidate writer above were classified; rassy names no physical
+  address either.
 - **Value OURS: 0x8000** (`csp_machine.CONTEXT_BLOCKS`), clear of the
   other physical words the CSP names (a1, 4a02); 64 blocks of 0x100 words.
   The PCB words (block word < 32) are kl0's `Machine.pcb`, one store
@@ -830,7 +837,7 @@ steps). `PseudoPSI.new_context` is removed (the context stand-in numbers).
 **init runs whole** (`test_csp_impl.py`): past `write_kl1_heap_limit/3`
 @1f6 to `completed(on, init)`, 90 blt 83 writes, 48,922 kl0 steps. Two
 changes on the way: kl0 row `pmi 48 unify_integer_word` (KNOWN-PLAINTEXT,
-kappa KP_MDMUCON.ESP:486-487), and the reader takes a radix value with bit
+kappa KP_MDMUCON.ESP:483-487), and the reader takes a radix value with bit
 31 set as the 32-bit word (PIMM.PARAM's `ihp 16'E0000000`, INFERENCE,
 `esp_reader.number`). Oracle against `ref/pu/u3_goals.PARAM_PLAIN` (the
 OURS transcription of how the CSP loads PIMM.PARAM): the plain cells
@@ -857,6 +864,35 @@ kl0 steps. Without the files it stops in impl at the class default
 `mendels.SUBSTITUTE_FONTS` imported) create/3 goes on and stops at
 `simpos##library get_predicates/4` (half_size/1 @325-32f); the OURS
 PE_STATE recorder stays.
+
+**Census** (`kl0.py census --csp`, `test_csp.py`, row by row against
+b7d8e862): 9,955 -> 9,964 rows (277 classes). 9 new inherited rows
+(yield_trap_handler's 6 as_program methods through `as_trap_program`;
+pseudo_pe_process's `get_process/3`, `create_name/1`, `set_status/2`): 5
+success, 2 failure, 2 refused; 2 rows change refused -> success
+(`invocation_counter create/2`, `external_reference create/7`: list_stack
+`pop/2`). Outcomes 3,166/1,158/5,605/26 -> 3,173/1,160/5,605/26. The
+unnamed-cell scan 85 -> 84 (pmi 48). The ESP census docs
+(`esp_census.md`, `apps_plan.md` E5) regenerated: cal_esp and kwic_esp
+each one fewer class send to a provided class with no such method.
+
+**Shared files changed** (each additive): `psi/kl0.py`
+`op_unify_integer_word`; `psi/kl0_opcodes.tsv` row pmi 48 (183 rows) and
+a note on the blt 72 row; `psi/esp_reader.py` `number()` 32-bit wrap;
+`psi/standin/process.esp` `create_name/1`, `set_status/2`,
+`get_process/3`; `psi/standin/list_stack.esp` `push/2`, `pop/2`,
+`clear/1`; new `psi/standin/trap_process.esp`, `as_trap_program.esp`;
+pins in `test_kl0.py` (183), `test_csp.py`, `test_espc.py` (stand-in
+list), `asm/pu_sysinit.py` (mnemonics kl0 176, 141, 56, 70).
+`psi/mendels.py` is imported, not edited.
+
+**Injections** (`tools/inject_run.py`, OBSERVED sets in the test
+headers): `csp_pmp.json` 16 (8 new: pcb_alias_off, word5_base_moved,
+block_words_refuse, set_status_not_queued, get_process_order_swapped,
+trap_activate_dormant, font_not_substituted, word5_same_word_mar),
+`csp_impl.json` 11 (4 new: radix_word_not_wrapped,
+unify_integer_word_plus_one, list_stack_pop_fifo, build_skips_create8),
+`csp_ipl.json` 10 (radix_as_decimal re-aimed at the new `number()`).
 
 **Next blockers, ranked:**
 1. blt 78 (`$version`, then start): WCS 6800..7fff at 30000+A /

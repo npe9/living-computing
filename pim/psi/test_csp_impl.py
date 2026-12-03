@@ -66,9 +66,10 @@ also break boot's and init's whole-run tests):
                          test_init_parameter_cells
   sysreg4_small          SYSTEM_REGISTERS[4] = 0x1000 ->
                          test_boot_stops_at_version, test_clear_and_init,
-                         test_kl1_heap_limit, test_system_register
+                         test_heap_limit_vector, test_kl1_heap_limit,
+                         test_system_register
   sysreg_result_dropped  test_boot_stops_at_version, test_clear_and_init,
-                         test_kl1_heap_limit
+                         test_heap_limit_vector, test_kl1_heap_limit
   radix_word_not_wrapped esp_reader keeps 16'E0000000 unsigned ->
                          test_boot_stops_at_version,
                          test_boot_without_the_files, test_clear_and_init,
@@ -80,7 +81,8 @@ also break boot's and init's whole-run tests):
   build_skips_create8    build() leaves out initiate_pseudo_multi_psi ->
                          test_boot_stops_at_version,
                          test_boot_without_the_files, test_clear_and_init,
-                         test_image2_as_mekbn, test_impl_equal,
+                         test_heap_limit_vector, test_image2_as_mekbn,
+                         test_impl_equal,
                          test_impl_pins, test_init_parameter_cells,
                          test_kl1_heap_limit
 """

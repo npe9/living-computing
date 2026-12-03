@@ -54,7 +54,8 @@ u3e correction):
                            four, test_unknown_simpos_file_refuses
   radix_as_decimal         esp_reader reads R'Digits in base 10 ->
                            test_reader_param_terms, test_csp_impl's
-                           test_clear_and_init, test_boot_stops_in_init
+                           test_clear_and_init, test_boot_stops_at_version
+                           (renamed 2026-12-03; re-run, the same set)
   colon_infix_off          esp_reader without the infix `:` -> the same
   u3e_ihp_pimm_hp          u3e_ipl's old OURS ihp ({INT, pimm.py's hp}, no
                            stadr / bmadr) -> test_ipl_params
