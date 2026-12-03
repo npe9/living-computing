@@ -38,6 +38,33 @@
       ]
     },
     {
+      "name": "percent_not_typed",
+      "file": "psi/standin/editor_command_interpreter.esp",
+      "old": "input(I, X) :- printable(X), !, :current_buffer(I!editor, B), :insert_code(B, X);",
+      "new": "input(I, X) :- printable(X), X \\== 16#\"2173\", !, :current_buffer(I!editor, B), :insert_code(B, X);",
+      "expect": [
+        "test_catalogue",
+        "test_frames",
+        "test_held_transcript",
+        "test_sin_runs",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_window",
+        "test_text_pane",
+        "test_typed_equals_placed"
+      ]
+    },
+    {
+      "name": "new_buffers_named_main",
+      "file": "psi/standin/standard_editor.esp",
+      "old": "new_buffer(Path, B) :- ident(Path, Name), :create(#editor_text_buffer, B, Name, 0), !;",
+      "new": "new_buffer(Path, B) :- ident(Path, _), :create(#editor_text_buffer, B, \"main\", 0), !;",
+      "expect": [
+        "test_frames",
+        "test_pmacs_buffers"
+      ]
+    },
+    {
       "name": "post_queue_lifo",
       "file": "psi/standin/post_queue.esp",
       "old": "        reverse(B, [], F), Queue!objects := F, Queue!back := [];",
@@ -108,7 +135,8 @@
       "old": ":set_point_value(W, X, Y, 1) :- !, :draw_filled_rectangle(W, X, Y, 1, 1, set);",
       "new": ":set_point_value(W, X, Y, 1) :- !, :draw_filled_rectangle(W, X, Y, 1, 1, reset);",
       "expect": [
-        "test_frames"
+        "test_frames",
+        "test_t5_curve"
       ]
     },
     {

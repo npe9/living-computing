@@ -21,8 +21,10 @@
 %
 % LABELS:
 %   - the class, created with no options (`:create(#window, W)`): the
-%     selector PRINTED (folio 58); its standard_io_window nature OURS
-%     (the 1.0 class is not held; the held-era stand-in has its methods);
+%     selector PRINTED (folio 58); its nature debugger_window, a
+%     standard_io_window with putt/2 (a write with no new line), OURS
+%     (the 1.0 class is not held; the held-era stand-ins have its
+%     methods);
 %   - read/2 does not echo (inhibit_echo at create): INFERENCE from folio
 %     58, where the program writes each digit it reads itself;
 %   - draw_circle/9: arguments 1-4 the centre and radius (Fig. 6-3: the

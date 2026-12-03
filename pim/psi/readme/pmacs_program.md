@@ -111,8 +111,8 @@ keyboard, and `3` RETURN draws the curve: 1,257 points, each through two
       bottom.
   - Differs:
     - our ratio is 3, theirs 4 in that window;
-    - the figure's first window, `:initiate(Object1,351)`, is not run
-      (see Next);
+    - the figure's first window, `:initiate(Object1,351)`, does not run
+      to the end (see Next); T5 ran `:initiate(Object1)`, radius 200;
     - the window's place is OURS: (508, 335), from the stand-in's
       default, where TM-134 moved it by the manipulator.
     - the debugger is `debugger_1` at the stand-in's place, theirs
@@ -190,28 +190,41 @@ drive runs once with typing. Since P1 it is in `run_tests.sh` (it was in the qui
 
 The injections are in `tools/injections/pmacs_program.json`.
 `python3 tools/inject_run.py tools/injections/pmacs_program.json` gave
-(OBSERVED, 2026-12-03; all 11 caught, each matching its `expect`):
+(OBSERVED, 2026-12-03; all 13 caught, each matching its `expect`;
+percent_not_typed from its own run with `--only`, after its first form
+tested code 37, which the drive never sends: it types `%` as JIS
+0x2173):
 
 | injection | file | failed |
 |---|---|---|
 | pmacs_not_swept | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_stop, test_t5_curve |
 | swept_size_ignored | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_stop, test_t5_curve |
 | save_words_changed | psi/standin/pmacs_program_editor.esp | test_frames, test_pmacs_echo |
+| percent_not_typed | psi/standin/editor_command_interpreter.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_window, test_text_pane, test_typed_equals_placed |
+| new_buffers_named_main | psi/standin/standard_editor.esp | test_frames, test_pmacs_buffers |
 | post_queue_lifo | psi/standin/post_queue.esp | test_post_queue_order |
 | set_substring_offset | psi/espc.py | test_frames, test_set_substring, test_stop, test_t5_curve, test_t5_window |
 | immediate_over_255 | psi/espc.py | test_catalogue, test_frames, test_stop, test_t5_curve, test_t5_window |
 | unify_counts_twice | psi/espc.py | test_unify_two_new_temporary |
 | unify_consumes_twice_perm | psi/espc.py | test_unify_two_new |
 | user_package_not_known | psi/librarian_simpos.py | test_frames, test_stop, test_t5_curve, test_t5_window |
-| point_drawn_white | psi/standin/window.esp | test_frames |
+| point_drawn_white | psi/standin/window.esp | test_frames, test_t5_curve |
 | circle_1985_refused | psi/standin/window.esp | test_frames, test_stop, test_t5_curve, test_t5_window |
 
 ## Next
 
 1. **Fig. 6-3's first window**, `:initiate(Object1,351)`. Its window is
-   742 x 796 dots (2*(351+20), plus 54: folio 60) and does not fit at the stand-in's default place: the
-   run stops at `bitmap_display save/7: winfb status 4`. It needs a
-   1.0 default place that fits on the screen, or the manipulator's move.
+   742 x 796 dots (2*(351+20), plus 54: folio 60). It is made and drawn
+   at (358, 137), with its circle and the prompt `Ratio(2,3,..<350)= `
+   (prototype run, 2026-12-03). After the click and the ratio, the run
+   stops at `bitmap_display save/7: winfb status 4`. The debugger
+   (standard_io_window → coordinator → save_memory) is then saving the
+   area under a window it shows. Status 4 is BADSAVE (psi/winfb.py
+   `save_area`): the window box's save memory (65,536 words) or its 16
+   slots are used up. The area of the 742-dot window alone is 47 x 796 =
+   37,412 words. Which limit was hit is NOT YET MEASURED. Fixing either
+   means a bigger save memory in the window box model and its Bluesim
+   twin, or freeing saved areas sooner.
 2. **T7 on the tutorial class:** `:create(#hypocycloid_drawer,300,Cyc)`
    and the process form (folio 66, the as_program variant).
 3. **Typing cost:** editor_text_buffer `insert/4` on a list is

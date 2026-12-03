@@ -240,15 +240,19 @@ class TestDrive(unittest.TestCase):
     def test_t5_curve(self):
         # the drawn curve in the last frame: ink at the three cusps of
         # the ratio-3 hypocycloid (on the outer circle, 120 degrees apart,
-        # one at its bottom, Fig. 6-3), none about the centre
+        # one at its bottom, Fig. 6-3) and at its three points nearest
+        # the centre (R/3 from it, opposite the cusps: only the curve
+        # passes there, not the outer or the rolling circle), none about
+        # the centre
         rows = self.frames['t5_ratio']
         paper = _pixel(rows, 100, 700)
 
         def ink_near(x, y, r=3):
             return any(_pixel(rows, x + i, y + j) != paper
                        for i in range(-r, r + 1) for j in range(-r, r + 1))
-        got = [ink_near(x, y) for x, y in T5_CUSPS] + [ink_near(*T5_CENTRE, r=6)]
-        self.assertEqual(got, [True, True, True, False])
+        got = ([ink_near(x, y) for x, y in T5_CUSPS + T5_INNER]
+               + [ink_near(*T5_CENTRE, r=6)])
+        self.assertEqual(got, [True] * 6 + [False])
 
     def test_sin_runs(self):
         c = K.ClassRef('user##trigonometric_function')
@@ -347,6 +351,7 @@ T5_LINES = ['Ratio(2,3,..<199)= ', '3', '']
 # the cusps and the centre on the screen, MEASURED 2026-12-03 on the
 # t5_ratio frame (the outer circle's centre (724, 576), radius 200)
 T5_CUSPS = [(724, 776), (551, 476), (897, 476)]
+T5_INNER = [(724, 510), (781, 609), (667, 609)]   # 66 dots out at 270, 30, 150 degrees
 T5_CENTRE = (724, 576)
 
 # each stage's frame (sha256 of the 1280x1024 rows, first 16 hex digits),
