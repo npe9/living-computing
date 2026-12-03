@@ -103,9 +103,15 @@ class Census(unittest.TestCase):
         # P5b step 5 (2026-12-02): 9,923 rows, one more refused: the
         # process stand-in's new class method create_core/4, inherited by
         # pseudo_pe_process (a row of its own, refused when run alone)
+        # The Librarian step (2026-12-02, row by row against 0d6cbe9f): 21
+        # new inherited rows, no row changes outcome: expand_definition/5 of
+        # the 16 pimmcsp *_macro classes (nature esp_macro_expander, now a
+        # stand-in), refused; pseudo_pe_process's 5 new process methods,
+        # get_package/2 and set_library_environment/3 success,
+        # get_/check_library_environment/3 failure, throwing_hook/7 refused
         out = collections.Counter(r[3] for r in self.rows)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9923, 277))
-        self.assertEqual(dict(out), {'success': 3160, 'failure': 1152, 'refused': 5585, 'step limit': 26})
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9944, 277))
+        self.assertEqual(dict(out), {'success': 3162, 'failure': 1154, 'refused': 5602, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -119,7 +125,8 @@ class Census(unittest.TestCase):
         # to standin (area is a stand-in class now; the method is the PSI
         # model's, absent from the census), and create_core/4's row is an
         # artefact
-        self.assertEqual(dict(cats), {'run': 4312, 'artefact': 5215, 'standin': 194, 'machine': 23,
+        # the Librarian step: its 21 rows, 17 artefacts and 4 run
+        self.assertEqual(dict(cats), {'run': 4316, 'artefact': 5232, 'standin': 194, 'machine': 23,
                                       'simpos': 33, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

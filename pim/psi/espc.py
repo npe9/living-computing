@@ -855,6 +855,14 @@ BUILTINS = {
     # step 3c (2026-11-24)
     ('stack_vector', 2): ('06', ('in', 'out')),
     ('integer', 1): ('01', ('in',)),
+    # the Librarian step (2026-12-02): list/1, blt 0c (kl0_opcodes.tsv)
+    ('list', 1): ('0c', ('in',)),
+    # and floating_point/1, blt 02 (kl0_opcodes.tsv; TM-134 Example 14)
+    ('floating_point', 1): ('02', ('in',)),
+    # and area_top_pointer/3, blt c1 (its row: N, Area, ^Top), in the held
+    # Librarian's response_time/5 (ds_bep.esp:3324-3332, reached only with a
+    # response-time flag set); kl0 answers it only with psi/csp_machine.py
+    ('area_top_pointer', 3): ('c1', ('in', 'in', 'out')),
     ('unbound', 1): ('10', ('in',)),
     ('bound', 1): ('16', ('in',)),
     ('equal_string', 2): ('68', ('in', 'in')),
@@ -2459,7 +2467,11 @@ class ClassCompiler:
                 return [Goal('slotset', obj=obj, slot=nm, value=val, vars=self.vcount([obj, val]))]
             raise CompileRefusal(':=', 'not a slot assignment')
         vals = [classify(x, u) for x in args]
-        if (f, len(args)) in BUILTINS:
+        # a local predicate of the class shadows a built-in of its name
+        # and arity (the Librarian step, 2026-12-02: as_menu.esp's local
+        # list/1, which succeeds on [], against blt 0c list/1).  LABEL:
+        # INFERENCE (a local is the class's own definition)
+        if (f, len(args)) in BUILTINS and (f, len(args)) not in self.locals_:
             return [Goal('builtin', name=f, args=vals, vars=self.vcount(vals))]
         return [self.local_call(f, vals)]
 

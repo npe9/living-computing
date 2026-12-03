@@ -1203,8 +1203,11 @@ class Structure(unittest.TestCase):
         # doit step, 2026-12-02; row by row against 3857f846's espc.py):
         # 1,821 -> 1,834 compared, 292 -> 294 exact (array_index_buffer
         # get_contents_at/4 and get_partial_contents/4 refused -> exact);
-        # no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1834, 294))
+        # no exact row lost.  list/1 (blt 0c), floating_point/1 (blt 02)
+        # and area_top_pointer/3 (the Librarian step, 2026-12-02; row by row
+        # against the three removed): 1,835 compared (1 refused -> moves and
+        # environment), 294 exact; no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1835, 294))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1752,8 +1755,13 @@ end.'''
         # pb_kappa_command_manager make_create_condition/5, pb_controller
         # make_element/3, kappa_pool make_schema/2,
         # kappaHLC_ext_selection chang_unique/3); no exact row lost; utter
-        # 731 -> 748 compared, 146 -> 150 exact, none lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (16124, 1809))
+        # 731 -> 748 compared, 146 -> 150 exact, none lost.  list/1 (blt
+        # 0c), floating_point/1 (blt 02) and area_top_pointer/3 (the
+        # Librarian step, 2026-12-02; row by row against the three
+        # removed): 16,676 compared, 1,834 exact (20 refused -> exact and 5
+        # more under $or$s, e.g. kappaHLC_join_hash get_key_value/2, row
+        # 02's witness); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (16676, 1834))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1950,7 +1958,17 @@ class Standins(unittest.TestCase):
                 'multi_column_menu', 'multi_column_menu_with_superior_input_buffer', 'operator_pool',
                 'standard_temporary_menu', 'temporary_multi_column_menu',
                 'temporary_standard_io_window', 'temporary_superior_window', 'temporary_window',
-                'with_shared_window', 'with_superior_input_buffer')]))
+                'with_shared_window', 'with_superior_input_buffer')] + [
+            # the Librarian step (2026-12-02, psi/readme/librarian_program.md):
+            # the program, its command pane, the eleven natures the held 6.1
+            # Librarian names, the macro expander and the yank buffers
+            'simpos##' + n for n in (
+                'librarian', 'librarian_command_menu', 'librarian_version', 'librarian_delete',
+                'librarian_package', 'librarian_spy', 'librarian_reference', 'librarian_fdd',
+                'librarian_subroutine', 'as_assert_utility', 'librarian_catalogue',
+                'as_class_maker', 'compiler_error_reporter', 'esp_macro_expander',
+                'esp_macro_expander_for_compiler', 'editor_yank_buffer',
+                'named_yank_buffer_subsystem')]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's
@@ -2804,8 +2822,15 @@ end.''', 'simpos')
         # outcome: 1,562 rows, 843 / 247 / 455.  P5b step 3 (2026-12-02): 1
         # new inherited row, pimscsi scsi_device put_contents/2 (nature
         # list; standin/list.esp gained it for the CSP), success; no row
-        # changes outcome: 1,563 rows, 844 / 247 / 455
-        self.assertEqual((len(rows), out), (1563, {'success': 844, 'failure': 247, 'refused': 455, 'exception': 16,
+        # changes outcome: 1,563 rows, 844 / 247 / 455.  The Librarian step
+        # (2026-12-02; row by row against 0d6cbe9f): 4 new inherited rows,
+        # expand_definition/5 of pimfep scsi_fep_macro and pimscsi
+        # scsi_macro, pseudo_scsi_macro, scsi_macro_core (nature
+        # esp_macro_expander, now a stand-in), refused (unbound argument);
+        # 3 rows refused -> failure: pimscsi cmt and scsi userif/3 (process
+        # throwing_hook/7 now stood in), packet32 set_message/2 (blt 0c
+        # list/1 now a row): 1,567 rows, 844 / 250 / 456
+        self.assertEqual((len(rows), out), (1567, {'success': 844, 'failure': 250, 'refused': 456, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -2974,8 +2999,10 @@ end.''', 'simpos')
         # row, refused here too: 1,561 rows, 895 / 268 / 381.  MENDELS's
         # census-30 gaps (2026-12-01): test_fep_census's new row, success
         # here too: 1,562 rows, 896 / 268 / 381.  P5b step 3 (2026-12-02):
-        # test_fep_census's new row, success here too: 1,563, 897 / 268 / 381
-        self.assertEqual((len(rows), out), (1563, {'success': 897, 'failure': 268, 'refused': 381,
+        # test_fep_census's new row, success here too: 1,563, 897 / 268 / 381.
+        # The Librarian step (2026-12-02): test_fep_census's 4 new rows and 3
+        # refused -> failure, the same here: 1,567, 897 / 271 / 382
+        self.assertEqual((len(rows), out), (1567, {'success': 897, 'failure': 271, 'refused': 382,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3215,8 +3242,9 @@ end.''', 'simpos')
             # (2026-11-27): 30 (test_fep_census); MENDELS's getl/2: 1;
             # MENDELS's method editor (2026-11-27): 6; its system window: 2;
             # its create step drives (2026-11-28): 1; its census-30 gaps
-            # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1
-            self.assertEqual(len(fwd), 1563)
+            # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1;
+            # the Librarian step's expand_definition/5 (2026-12-02): 4
+            self.assertEqual(len(fwd), 1567)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
@@ -5542,7 +5570,7 @@ end.
         # clear would not give back the frame.  The frame after open +
         # close equals the frame before the open, closed four ways: a click
         # off the items, with an item boxed first, a menu clamped at the
-        # right edge, and a click on an item (librarian: its class is not
+        # right edge, and a click on an item (shell: its class is not
         # loaded, so the start refuses loudly, after the restore).  The
         # window's own area stays in use; out of save memory is a loud
         # refusal (winfb BADSAVE), never a silent clear.
@@ -5591,9 +5619,12 @@ end.
             self.assertEqual(closed.rows, before.rows, name)
             self.assertEqual(len(self._walk(m.get_slot(K.ClassRef('simpos##save_memory'), 'used'))),
                              1, name)
-        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 584)])
+        # (the item was `librarian` until 2026-12-02, when the Librarian
+        # program was made, psi/readme/librarian_program.md: now `shell`,
+        # the next row, whose class is not loaded)
+        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 600)])
         self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##librarian is not loaded'))
+                         ('simpos', 'library get_class_object/3: simpos##shell is not loaded'))
         self.assertEqual(closed.rows, before.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words > 65,536 (BADSAVE); so is a seventeenth area

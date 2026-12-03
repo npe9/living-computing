@@ -1,0 +1,15 @@
+% SCAFFOLDING stand-ins, compiled by psi/espc.py into the package `simpos`.
+% They are NOT SIMPOS.  The recreation plan's L2 (2026-12-02): the eleven
+% natures that cil's HELD COPY of the SIMPOS 6.1 Librarian names and cil
+% does not hold (cil src/ds_bep.esp:3125-3133 for library_utility,
+% :2333-2336 for librarian_read_term; docs/simpos/subsystems/librarian.md
+% §0.4, §2.3; recreation_plan.md §3.4 S2).  What each supplied is known
+% only from its name and the copy's call sites (librarian.md §2.3, all
+% INFERENCE).  This class stands in only the methods the Librarian
+% program's catalogue reaches (psi/standin/librarian.esp), each labelled;
+% the rest is still SIMPOS and refuses loud (kl0: "not in the
+% stand-in").  An empty class is a nature with nothing reached yet.  (One file per
+% class, as psi/test_espc.py reads them.)
+
+class as_assert_utility has
+end.

@@ -1,0 +1,14 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The Librarian program (psi/standin/librarian.esp,
+% 2026-12-02).
+%
+% The Command pane: a single-select menu window the program reads its
+% chosen command from (TM-125 p18 read/2, a menu's item_id).  OURS class
+% (name and natures): multi_column_menu.esp's natures with as_input,
+% which multi_column_menu (an inferior window, read through its
+% superior) leaves out; TM-143 p3 shows the pane.
+class librarian_command_menu has
+
+nature multi_column_menu, as_input;
+
+end.

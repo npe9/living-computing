@@ -358,8 +358,10 @@ class Table(unittest.TestCase):
         # P5b step 4 (2026-12-02): blt c1 area_top_pointer, c4
         # area_size_limit (INFERENCE rows, the CSP's machine built-ins);
         # 180 since P5b step 5 (2026-12-02): blt 91 system_register, c3
-        # area_size
-        self.assertEqual(len(rows), 180)
+        # area_size; 182 since the Librarian step (2026-12-02): blt 0c list
+        # (KNOWN-PLAINTEXT on kappa2 KP_UPTACC.ESP:224) and 02
+        # floating_point (KNOWN-PLAINTEXT on kappa2 HLCJOINHSH.ESP:329)
+        self.assertEqual(len(rows), 182)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

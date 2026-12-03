@@ -1,0 +1,35 @@
+% The file trigonometric_function.esp of the TM-134 tutorial (§6.5 (3):
+% one file per class, typed in the editor and saved), as the scripted
+% session puts it on the disk (psi/tutorial.py; recreation plan T3 is
+% the Pmacs program, not yet made).  PRINTED: TM-134 PDF p54 (folio 50),
+% Example 14, transcribed in docs/simpos/printed/listings/tm0134_p54.esp.
+% CORRECTED (each marked `% CORRECTED` on its line, and only these):
+%   C1 the marginal mark `------------ ①` (a printed annotation, not code)
+%      left out;
+%   C2 `1.0^-5` written 0.00001 (INFERENCE: TM-134's notation for 1.0 x
+%      10^-5; espc reads only the decimal form I.D, psi/espc.py);
+%   C3 the «?» marks of the transcription dropped (their readings kept).
+% Everything else, the printed bugs included (sin(R,-X) and cos(R,-X)
+% heads, which give the term -X, not a negative number), is as printed.
+
+class trigonometric_function has
+:sin(Class,R,X):- floating_point(R),R>=0.0,sin(R,X);
+:cos(Class,R,X):- floating_point(R),R>=0.0,cos(R,X);
+:tan(Class,R,Y/Z):- floating_point(R),R>=0.0,sin(R,Y),cos(R,Z);
+local
+sin(R,X):- R<1.570796,!,sin(R,1.0,R,-1.0,R,X);
+sin(R,X):- R=<3.141592,!,3.141592-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+sin(R,-X):- R<4.712392,!,R-3.141592=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+sin(R,-X):- R<6.283185,!,6.283185-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+sin(R,X):-module(R,Rn),sin(Rn,X);
+cos(R,X):- R<1.570796,!,1.570796-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,-X) :- R=<3.141592,!,R-1.570796=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,-X) :- R=<4.712392,!,4.712392-R=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,X):- R<6.283185,!,R-4.712392=Rn,sin(Rn,1.0,Rn,-1.0,Rn,X);
+cos(R,X):-module(R,Rn),cos(Rn,X);
+sin(R,N,T,_,Xo,X):- T<0.00001,!,X=Xo;           % CORRECTED C1, C2
+sin(R,N,T,Sign,Xo,X):- T*R*R/((N+1.0)*(N+2.0))=Tn,
+        sin(R,N+2.0,Tn,-Sign,Xo+Sign*Tn,X);
+module(R,R):- R<6.283185,!;
+module(R,Rn):- module(R-6.283185,Rn);
+end.

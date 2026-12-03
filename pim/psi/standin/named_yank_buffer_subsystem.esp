@@ -1,0 +1,17 @@
+% SCAFFOLDING stand-in for SIMPOS's class `named_yank_buffer_subsystem`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md row
+% `named_yank_buffer_subsystem`).  The Librarian step (recreation plan
+% L2, 2026-12-02): MINIMAL.
+
+class named_yank_buffer_subsystem has
+
+% :named_yank_flag(#named_yank_buffer_subsystem, Flag) -- INTERPOLATED
+% (selector HELD COPY cil ds_bep.esp:2294, set_yank/3's first clause
+% `:named_yank_flag(#named_yank_buffer_subsystem,off),!`, which then puts
+% nothing in the file and class yanks; librarian.md §5.4 step 7): the
+% flag is `off` here (OURS: the named yanks are not modelled,
+% editor_yank_buffer.esp).
+:named_yank_flag(Class, off);
+
+end.

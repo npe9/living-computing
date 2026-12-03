@@ -1,0 +1,42 @@
+% SCAFFOLDING stand-ins, compiled by psi/espc.py into the package `simpos`.
+% They are NOT SIMPOS.  The recreation plan's L2 (2026-12-02): the eleven
+% natures that cil's HELD COPY of the SIMPOS 6.1 Librarian names and cil
+% does not hold (cil src/ds_bep.esp:3125-3133 for library_utility,
+% :2333-2336 for librarian_read_term; docs/simpos/subsystems/librarian.md
+% §0.4, §2.3; recreation_plan.md §3.4 S2).  What each supplied is known
+% only from its name and the copy's call sites (librarian.md §2.3, all
+% INFERENCE).  This class stands in only the methods the Librarian
+% program's catalogue reaches (psi/standin/librarian.esp), each labelled;
+% the rest is still SIMPOS and refuses loud (kl0: "not in the
+% stand-in").  An empty class is a nature with nothing reached yet.  (One file per
+% class, as psi/test_espc.py reads them.)
+
+class librarian_catalogue has
+
+instance
+
+% OURS: what the catalogue noted, newest first: the class names
+% catalogued, the files read, the classes whose source and template
+% disagree (the "discordant" classes, by the name).
+attribute class_names := [], file_names := [], discordant_classes := [];
+
+% :add_class_name(UT, Name) -- INTERPOLATED: the selector HELD COPY, cil
+% ds_bep.esp:2747 (catalogue_term/7's last goal, after the class is put
+% on the file's list) and :2128 (register_class/2, after register/2);
+% that librarian_catalogue supplies it is INFERENCE (librarian.md §2.3,
+% "catalogue bookkeeping"); body OURS: the name noted.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:add_class_name(UT, Name) :- UT!class_names := [Name | UT!class_names];
+
+% :add_file_name(UT, File) -- INTERPOLATED: the selector HELD COPY,
+% ds_bep.esp:2537 (do/5, after a local file is read) and :2553; body OURS.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:add_file_name(UT, File) :- UT!file_names := [File | UT!file_names];
+
+% :add_discordant_class(UT, Id) -- INTERPOLATED: the selector HELD COPY,
+% ds_bep.esp:2992 set_local_disk_version/4, :3000 set_version/4, :2984
+% add_discordant_class/2; body OURS.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:add_discordant_class(UT, Id) :- UT!discordant_classes := [Id | UT!discordant_classes];
+
+end.

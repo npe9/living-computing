@@ -26,6 +26,7 @@ made here). The labels are repeated in the docstring of `librarian.py`.
 | `test_kl0.py` | Tests of `kl0.py`: table against handlers, `convert/3` against PIMOS, paragraph classes against their source, the census pinned. It is in `../run_tests.sh` and takes about 2 s. |
 | `espc.py` | Step 3: an ESP compiler (OURS) producing templates and KL0 code that `librarian.py` loads and `kl0.py` runs. Its `compile`, `check` and `behave` commands are below. |
 | `standin/` | SCAFFOLDING stand-ins for lost `simpos##` classes, compiled by `espc.py` into package `simpos`, each method labelled PRINTED or INTERPOLATED: `process.esp` (TM-100 Fig. 3.1 printed source plus four interpolated methods), `stream.esp` (TM-100 Fig. 3.6 printed source, three marked corrections; since step 3g also the interpolated `see/2`, `try_to_see/2`, `try_to_get/2`), the interpolated `list`, `post_queue`, `waiting_queue`, `process_clock`, `with_link` and `waiting_frame` that the printed code needs, and the interpolated `string` (`append/3`, `copy/3`) and partial `symbolizer` (`string_to_list/3`, `list_to_string/3`); since step 3c, the printed `channel`, `bounded_channel` and `bounded_post_queue` (TM-100 Figs. 3.7, 3.10, 3.11), the interpolated `post_queue_for_message`, `semaphore`, `list_index`, `hash_index` and minimal `standard_editor`, and more of `process`; and three HELD-SOURCE classes, `name`, `e_string` and `pathname`, carried over from morphana's `_simpos/` copies (ICOT Free Software, each method labelled `HELD-SOURCE: file:line`); since step 3d, ten more interpolated classes: `as_class_with_lock`, `with_lock`, `as_message`, `message`, `trace`, `common_network`, `network_listener_buffer`, `alarm_watch`, `time` and a minimal `pmacs_window`; since step 3e, the printed `as_program` (TM-100 Fig. 3.3) and the interpolated `network_node_name`; since step 3i, the interpolated `boot_process`; since step 3j, the interpolated `context` and `as_resource` (basis table in "Step 3j"); since step 3k, the interpolated `date_time` (basis table in "Step 3k"). |
+| `librarian_simpos.py`, `tutorial.py`, `tutorial/`, `test_tutorial.py` | The Librarian program's kl0 side (the held SIMPOS 6.1 Librarian classes compiled into `spec_ds`, the library's models), the scripted TM-134 tutorial and its three class files, and its tests (about 2 s). See [`readme/librarian_program.md`](readme/librarian_program.md). |
 | `test_boot_route.py` | Step 3o: the boot route's B8 top level, the debugger stand-in as the listener with TM-134 p71's dialogue typed, and the timer's alarms. It is in `../run_tests.sh` and takes about 10 s. `--png DIR` writes its screen. |
 | `test_live.py`, `live_sessions/` | Window M11: the live view on `../tools/winview` (`../tools/simpos_live.py`). Recorded sessions (`live_sessions/*.script`) run through the live path give the scripted pins; the real viewer runs headless. It is in `../run_tests.sh` and takes about 40 s. See "Window M11: the live view". |
 | `test_espc.py` | Tests of `espc.py`: emission against the opcode table, the settled language points, structure and behaviour against `paragraph.ptf`, macro banks against kappa2, the stand-ins. It is in `../run_tests.sh` and takes about 17 s of CPU (2026-11-24; wall time varies with the machine's load, 36-43 s at a load average of 116). |
@@ -102,6 +103,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/mendels_link.md`](readme/mendels_link.md) | 458 | MENDELS history (2026-11-27): the KL1 and ESP halves linked, menus, mixins, the editors |
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
 | [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1460 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-02, newest last) |
+| [`readme/librarian_program.md`](readme/librarian_program.md) | 210 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic
@@ -168,6 +170,14 @@ against "The create step's drives" and after, in
 [`readme/mendels_drives.md`](readme/mendels_drives.md)). History:
 [`readme/mendels_link.md`](readme/mendels_link.md) (2026-11-27),
 [`readme/mendels_title.md`](readme/mendels_title.md) (2026-11-28).
+
+**The Librarian and the TM-134 tutorial.** `simpos##librarian`
+(`standin/librarian.esp`) runs from the system menu with a Command pane
+and `<< Librarian Text >>`; Catalogue runs the held SIMPOS 6.1
+`library_utility` (`librarian_simpos.py`), Compile reaches `espc.py`.
+`tutorial.py` scripts TM-134 §6.5 (4) for its three classes
+(`tutorial/*.esp`), `test_tutorial.py` pins it. Page:
+[`readme/librarian_program.md`](readme/librarian_program.md).
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

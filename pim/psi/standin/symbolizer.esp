@@ -118,6 +118,17 @@ class symbolizer has
         Vo = Vi;
 :get_variable(Class, Var, Name, Vi, [{Name, Var} | Vi]);
 
+% :get_interned_atom_string(#symbolizer, Atom, ^String) -- the Librarian
+% step (recreation plan L2, 2026-12-02), INTERPOLATED: the selector HELD
+% COPY, cil ds_bep.esp:3446, :3458 (library_utility message/5, /6: the
+% string of an atom joined into a message line, e.g. the class name
+% catalogue_term/7 prints, :2730); body OURS: the atom's string, as
+% get_atom_string/3 (kl0 model).  What "interned" adds (a package
+% prefix kept or dropped) is not known: INFERENCE that it is the plain
+% string.
+% LABEL: INTERPOLATED (selector HELD COPY; body OURS)
+:get_interned_atom_string(Class, Atom, S) :- :get_atom_string(Class, Atom, S);
+
 local
 named([{N, V} | _], Name, V) :- string(N, _, _), equal_string(N, Name), !;
 named([_ | R], Name, V) :- named(R, Name, V);

@@ -174,6 +174,10 @@ MEMBERS = {
     'icotext_kkr_main': ('ifs/natural-lang/simpos/icotext.tar.Z', 'src/kkr_main.esp', None),
     'icotext_ki_window': ('ifs/natural-lang/simpos/icotext.tar.Z', 'src/ki_window.esp', None),
     'disc_disp_win': ('ifs/natural-lang/simpos/disc.tar.Z', 'disp_win.esp', None),
+    # the Librarian (2026-12-02, psi/librarian_simpos.py): cil's copy of the
+    # SIMPOS 6.1 Librarian classes, lines 1777-3518 (docs/simpos/
+    # subsystems/librarian.md §0.4)
+    'cil_ds_bep': ('ifs/natural-lang/simpos/cil.tar.gz', 'src/ds_bep.esp', None),
 }
 
 
