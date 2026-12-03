@@ -1946,6 +1946,7 @@ class Standins(unittest.TestCase):
             'simpos##sound_generator', 'simpos##stop_watch', 'simpos##stream_set',      # (2026-12-02)
             'simpos##unix_file',
             'simpos##area',         # P5b step 5 (2026-12-02)
+            'simpos##trap_process', 'simpos##as_trap_program',  # P5b step 5 continued (2026-12-03)
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
             'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [

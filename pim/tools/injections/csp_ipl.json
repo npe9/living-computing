@@ -62,16 +62,16 @@
     {
       "name": "radix_as_decimal",
       "file": "psi/esp_reader.py",
-      "old": "    return sign * int(d, base)",
-      "new": "    return sign * int(d, 10)",
+      "old": "    n = int(d, base)",
+      "new": "    n = int(d, 10)",
       "tests": [
         "psi/test_csp_ipl.py::test_reader_param_terms",
-        "psi/test_csp_impl.py::test_clear_and_init,test_boot_stops_in_init"
+        "psi/test_csp_impl.py::test_clear_and_init,test_boot_stops_at_version"
       ],
       "expect": [
         "test_reader_param_terms",
         "test_clear_and_init",
-        "test_boot_stops_in_init"
+        "test_boot_stops_at_version"
       ]
     },
     {
@@ -81,12 +81,12 @@
       "new": "INFIX_PRE = {}",
       "tests": [
         "psi/test_csp_ipl.py::test_reader_param_terms",
-        "psi/test_csp_impl.py::test_clear_and_init,test_boot_stops_in_init"
+        "psi/test_csp_impl.py::test_clear_and_init,test_boot_stops_at_version"
       ],
       "expect": [
         "test_reader_param_terms",
         "test_clear_and_init",
-        "test_boot_stops_in_init"
+        "test_boot_stops_at_version"
       ]
     },
     {

@@ -764,7 +764,7 @@ its "System Area".
 with kl0's PCB (blt 90/94) aliased onto the block. That choice is the open
 decision; it gates `activate/1` and so the rest of `create/8`.
 
-**Next blockers, ranked:**
+**Next blockers, ranked:** (all three moved on 2026-12-03, §11)
 1. Word 5 (an owner decision: an OURS base, or a source). After it:
    `activate/1`'s `add_program/2`, `create_name/1`, `set_status/2` and
    `suspend/2` to `pmp_scheduler`; then create/8's `start_pe/2`,
@@ -772,3 +772,135 @@ decision; it gates `activate/1` and so the rest of `create/8`.
 2. init's `write_kl1_heap_limit/3`, once create/8 completes.
 3. For csp_pe_state: the window's `library get_predicates/4`, and a
    kanji_16 font.
+
+## 11. Step 5 continued: word 5, create/8 whole, init whole, boot/1 to `$version` (2026-12-03)
+
+Owner decisions (2026-12-03): (1) physical word 5: search the held
+sysinit and syspsi first; if nothing gives it, an OURS base consistent
+with kl0's PCB, the search recorded; (2) `kanji_16.font`: MENDELS's OURS
+substitute, imported.
+
+**Word 5, the search** (`psi/csp_pmp.py --word5`, `word5_search()`,
+pinned by `test_csp_pmp.py` TestWord5):
+- syspsi has 40 words that load MAR1/MAR2 := 5 (SC1F 5, the EM1
+  immediate on S1, WRBF clear). By static flow (`asm/mekbn.flow`) they are
+  reached from the KL0 entries PCB (blt 90, sysidat 190 -> 4410: 4417 loads
+  5, 4418 reads), EPCB (blt 93 -> 445f: 4462-4463), chgPROC/chgPpop (4597),
+  EXHTB/stEXHTB, TRAP (45dd), the area registers ARTOPPT/stARSZ,
+  PHYADR/GAWRD (280e) and the collector colGRBG/colSKGB. So the firmware
+  itself keeps the per-context blocks at [word 5]: the role, already
+  HELD-SOURCE in the CSP's cells (§10 item 4), is confirmed in the
+  firmware, and blt 90/94's PCB is the block's first 32 words.
+- No writer: the one word that writes through a MAR loaded with 5 in the
+  same word, 48ff (on stARSZ's path), writes the MAR of the word before by
+  `ref/pu/pu.py`'s CCF rule (old[MAR]). sysinit's initialisation
+  microprogram (5000-523f; 7000-705d has no memory operation) has 78
+  memory operations; two take an immediate address from the word before
+  (2b written at 503e, 8 read at 515d), none 5; the rest take register or
+  ALU addresses, which only running sysinit would resolve (not modelled).
+  The data at 5240-527f is masks, not a low-memory image.
+- Listings and rassy: no source listing of syspsi or sysinit is held
+  (HELD-BINARY-ONLY, `environment_audit.md` row 13); the sysinit mnemonic
+  table (5b80-5f80) and message text name no address. The held reverse
+  assembler rassy (pimmutil) was used through the field rules it gives
+  (`pu.CCF_RASSY`, its sc1f/sd1f names), which is how the 40 readers and
+  the one candidate writer above were classified; rassy names no physical
+  address either.
+- **Value OURS: 0x8000** (`csp_machine.CONTEXT_BLOCKS`), clear of the
+  other physical words the CSP names (a1, 4a02); 64 blocks of 0x100 words.
+  The PCB words (block word < 32) are kl0's `Machine.pcb`, one store
+  (blt 72/73 there go to it; a PCB word never written refuses as blt 90
+  does). The block's other words read {INT, 0} until written (OURS: as if
+  the firmware's crePROC cleared the block; `set_start_code/2` @2b5 keeps
+  the tag it reads). Outside the blocks an unwritten word still refuses.
+
+**create/8 completes** (`test_csp_pmp.py`, 5,369 kl0 steps, now inside
+`csp_impl.build()`): `set_start_code/2` writes PE 0's start code 0x200 at
+8170; `activate/1` goes on through `add_program/2`, `create_name/1`,
+`set_status/2`, `set_pe_status/2`, `suspend(pmp_scheduler)`; the held
+`pe_number_table` gets PE 0 -> context 1 (blt 28 @2de); then
+`get_pe_process_pool/2`, `get_fep_pe_instance/2`, and `yield_trap_handler
+initiate/2`, which creates and activates a trap process. Contexts: 0 the
+boot process, 1 PE 0 (suspended), 2 the trap process (ready). Stand-ins
+added (each labelled in its file): `process create_name/1`, `set_status/2`,
+`get_process/3` (the inverse of the printed `instance_array`),
+`trap_process` (nature process; `activate/4` = the printed activate/2,
+7 and 5 kept), `as_trap_program` (nature as_program), `list_stack push/2
+pop/2 clear/1` (from kappa2 pdim.esp/cem.esp use).
+
+**The OURS `pe_number_table` is retired**: `build()` now runs the boot
+context (OURS, `boot_context()`) and the held `initiate_pseudo_multi_psi/1`
+(init/1 @1e1). impl and ipl read PE 0's context (1) from the held table;
+their pins are unchanged (impl EQUAL, ipl EQUAL, 14,714,295 / 1,843,408
+steps). `PseudoPSI.new_context` is removed (the context stand-in numbers).
+
+**init runs whole** (`test_csp_impl.py`): past `write_kl1_heap_limit/3`
+@1f6 to `completed(on, init)`, 90 blt 83 writes, 48,922 kl0 steps. Two
+changes on the way: kl0 row `pmi 48 unify_integer_word` (KNOWN-PLAINTEXT,
+kappa KP_MDMUCON.ESP:483-487), and the reader takes a radix value with bit
+31 set as the 32-bit word (PIMM.PARAM's `ihp 16'E0000000`, INFERENCE,
+`esp_reader.number`). Oracle against `ref/pu/u3_goals.PARAM_PLAIN` (the
+OURS transcription of how the CSP loads PIMM.PARAM): the plain cells
+a2..d3 EQUAL; two differences, recorded, not acted on in ref/pu:
+- the console break table (mode_control_word .. mm_compare_control_2b) is
+  written at (10 : 70..97), a0000070.., not at plain 70..97 as u3_goals
+  places it (u3_goals notes that 4cf7-4d02 reads plain 70);
+- a0 (pmp_pes) is written 1; u3_goals' OURS `PARAM_A0` is 0.
+init also writes (10 : 0) peno 0, (10 : 1) atomc 200, (10 : 48), (10 :
+49..4b) bmadr/ihp/stadr from the PARAM (ipl overwrites them), a0-a7 and
+the network table 30000000-30000007.
+
+**boot/1** (`test_csp_impl.py`): with boot.init's files in the slots (OURS
+wiring, as the impl and ipl runs) it runs `$clear`, `$initialize`,
+`$impl` (EQUAL load), `$comm pmpsi:kl1pat` (the patch step: the model
+records no file opened and no write for it; how the held command file
+processor passes over a missing file is not traced; `pimm_patch.com` is
+not held, so the step counts as skipped), `$ipl`, then **stops at `$version`: blt 78 @5c9** in
+`pseudo_mpc read_wcs/4` (the second space, WCS 6800..7fff), 16,610,093
+kl0 steps. Without the files it stops in impl at the class default
+`pmpsi:kl1kp.kbn`.
+
+**csp_pe_state**: with the substitute font (`csp_impl.substitute_fonts`,
+`mendels.SUBSTITUTE_FONTS` imported) create/3 goes on and stops at
+`simpos##library get_predicates/4` (half_size/1 @325-32f); the OURS
+PE_STATE recorder stays.
+
+**Census** (`kl0.py census --csp`, `test_csp.py`, row by row against
+b7d8e862): 9,955 -> 9,964 rows (277 classes). 9 new inherited rows
+(yield_trap_handler's 6 as_program methods through `as_trap_program`;
+pseudo_pe_process's `get_process/3`, `create_name/1`, `set_status/2`): 5
+success, 2 failure, 2 refused; 2 rows change refused -> success
+(`invocation_counter create/2`, `external_reference create/7`: list_stack
+`pop/2`). Outcomes 3,166/1,158/5,605/26 -> 3,173/1,160/5,605/26. The
+unnamed-cell scan 85 -> 84 (pmi 48). The ESP census docs
+(`esp_census.md`, `apps_plan.md` E5) regenerated: cal_esp and kwic_esp
+each one fewer class send to a provided class with no such method.
+
+**Shared files changed** (each additive): `psi/kl0.py`
+`op_unify_integer_word`; `psi/kl0_opcodes.tsv` row pmi 48 (183 rows) and
+a note on the blt 72 row; `psi/esp_reader.py` `number()` 32-bit wrap;
+`psi/standin/process.esp` `create_name/1`, `set_status/2`,
+`get_process/3`; `psi/standin/list_stack.esp` `push/2`, `pop/2`,
+`clear/1`; new `psi/standin/trap_process.esp`, `as_trap_program.esp`;
+pins in `test_kl0.py` (183), `test_csp.py`, `test_espc.py` (stand-in
+list), `asm/pu_sysinit.py` (mnemonics kl0 176, 141, 56, 70).
+`psi/mendels.py` is imported, not edited.
+
+**Injections** (`tools/inject_run.py`, OBSERVED sets in the test
+headers): `csp_pmp.json` 16 (8 new: pcb_alias_off, word5_base_moved,
+block_words_refuse, set_status_not_queued, get_process_order_swapped,
+trap_activate_dormant, font_not_substituted, word5_same_word_mar),
+`csp_impl.json` 11 (4 new: radix_word_not_wrapped,
+unify_integer_word_plus_one, list_stack_pop_fifo, build_skips_create8),
+`csp_ipl.json` 10 (radix_as_decimal re-aimed at the new `number()`).
+
+**Next blockers, ranked:**
+1. blt 78 (`$version`, then start): WCS 6800..7fff at 30000+A /
+   40000+A. The held syspsi holds those words; which half is at 30000 and
+   the tag are INFERENCE (read_wcs/4's first clause reads B+2A into its
+   fourth argument and B+2A+1 into its third, so 30000+A would be the low
+   half). Then `start(pimos, "20c")`.
+2. The trap path: the trap process is ready, but its `wait/1` /
+   `cause/5` are not stood in; it has not been dispatched yet.
+3. csp_pe_state: `library get_predicates/4`.
+4. The two parameter-cell differences above, for ref/pu (u3_goals).

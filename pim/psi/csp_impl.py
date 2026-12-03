@@ -89,8 +89,19 @@ def machine(max_steps=50000000, psi=None):
     m = K.fep_machine(max_steps=max_steps)
     psi = CM.attach(m, psi)
     simpos_fs.mount(m)
+    substitute_fonts(m)
     world(m)
     return m, psi
+
+
+def substitute_fonts(m):
+    """OURS (owner decision 2026-12-03): font:kanji_16.font, which no held
+    archive has, is entered for test_11.font's file, as MENDELS does:
+    psi/mendels.py SUBSTITUTE_FONTS and substitute_font(), imported, not
+    copied.  The held csp_pe_state create_window/1 @158-16b opens it."""
+    import mendels
+    for name, held_font in mendels.SUBSTITUTE_FONTS:
+        mendels.substitute_font(m, name, held_font)
 
 
 # HELD: the `define` clause of psdpim/INSTALL.DIR/login.com (installed as
@@ -155,44 +166,38 @@ def build(m, log=None):
     say('HELD  pseudo_csp_pes create/5, set_pes/2 ($or$2/3 @2b4-2c3)')
     m.set_slot(main, 'csp_pe_state', K.Instance(CM.PE_STATE, []))
     say('OURS  the slot csp_pe_state (@2c4-2d0: csp_pe_state create/3, initiate/1) is a recorder of '
-        'completed/3 (csp_machine.PE_STATE): the held create/3 fails here because its window\'s '
-        'create_window/1 @158-16b opens font:kanji_16.font, which is not held (P5b step 5, '
-        'csp_boundary.md §10; with a substitute font it stops at library get_predicates/4)')
+        'completed/3 (csp_machine.PE_STATE): the held create/3, its window\'s font:kanji_16.font '
+        'given by MENDELS\'s OURS substitute (substitute_fonts), stops at simpos##library '
+        'get_predicates/4 (half_size/1 @325-32f, a SIMPOS-version probe), not stood in (csp_boundary.md §11)')
     say('SKIP  csp_boot_menu, next_candidate, csp_command_parser, csp_split_window_manager '
         '(@2d1-): the console\'s menus and parser; impl does not reach them')
-    pe_number_table(m)
-    say('OURS  pseudo_pe_process class slot pe_number_table: PE n -> PseudoPSI context n+1 (n < %d), the '
-        'table pseudo_pe_process initiate/4 @32-66 makes; initiate_pseudo_multi_psi/1 (init/1 @1e1) is '
-        'not run (pe_number_table docstring)' % PES)
+    boot_context(m)
+    say('OURS  :create(#boot_process, Boot): the boot process\'s context (0), as SIMPOS\'s bootstrap '
+        'gives it, so the printed create_core/3 finds #process!instance_array and the pseudo PEs\' '
+        'contexts are 1, 2, ... (standin/boot_process.esp)')
+    send(m, main, 'initiate_pseudo_multi_psi', [])
+    say('HELD  initiate_pseudo_multi_psi/1 (init/1 @1e1, after initiate_csp_main/1): pes:size_of_area2_5/4, '
+        'pseudo_multi_psi create/8 @1c-8d (the pseudo PE processes, their contexts, pe_number_table '
+        '@2de, the yield trap handler); physical word 5 an OURS base (csp_machine.CONTEXT_BLOCKS), P5b '
+        'step 5, csp_boundary.md §11')
     return main
 
 
-PES = 64     # PE numbers 0..63: csp_pe_access_program write_word/4's range check
+def boot_context(m):
+    """OURS wiring: the boot process's context, as SIMPOS's bootstrap gives
+    it (`:create(#boot_process, Boot)`, psi/standin/boot_process.esp, the
+    stand-in the B3 route runs): the class slot #process!instance_array
+    then exists for the printed create_core/3, and the boot process holds
+    context 0, so PE 0's context is 1, the PseudoPSI's numbering."""
+    return send(m, K.ClassRef('simpos##boot_process'), 'create', [K.Var()])[0]
 
 
-def pe_number_table(m, psi=None):
-    """OURS wiring for the class slot pe_number_table of
-    pseudo_pe_process, read by get_pe_process_number/3 @91-95 on every
-    blt 82/83.  Held, it is made by pseudo_pe_process initiate/4 @32-66 (a
-    heap vector of 0x41 elements, @4d-50) and filled by
-    generate_pe_processes/4 @2bc-2e2, one SIMPOS process per PE with its
-    own context (create/3 -> context create_for_pseudo_pe_process/7,
-    create_core/4; then pseudo_memory set_pe_system_area_top/3 -> memory_
-    manager submit/3 and blt c3; then activate/1 @18e -> add_program,
-    set_status, suspend/2 to pmp_scheduler).  That runs from the main
-    program's init/1 @1e1 initiate_pseudo_multi_psi/1 -> pseudo_multi_psi
-    create/8 @65-6b.  Since P5b step 5 that runs as held code
-    (psi/csp_pmp.py) up to activate/1's set_start_code/2, which reads
-    physical word 5 (not held, csp_boundary.md §10), before the table's
-    entry is written (blt 28 @2de).  So the table is written here: the
-    same shape, each PE's number the PseudoPSI's context for it (PE 0's
-    context is 1 in the held run too)."""
-    psi = psi or m.csp
-    v = K.Vec([0] * 0x41, heap=True)
-    for pe in range(PES):
-        v.args[pe] = psi.new_context(pe)
-    m.set_slot(C('pseudo_pe_process'), 'pe_number_table', v)
-    return v
+def pe_context(m, pe):
+    """The hardware context of pseudo PE PE, from the held class slot
+    pseudo_pe_process pe_number_table (written by generate_pe_processes/4
+    @2de, blt 28), as get_pe_process_number/3 @91-95 reads it."""
+    v = K.deref(m.get_slot(C('pseudo_pe_process'), 'pe_number_table'))
+    return K.resolve(v.args[pe])
 
 
 def set_impl_file(m, main, path=IMPL_FILE1):

@@ -54,7 +54,8 @@ u3e correction):
                            four, test_unknown_simpos_file_refuses
   radix_as_decimal         esp_reader reads R'Digits in base 10 ->
                            test_reader_param_terms, test_csp_impl's
-                           test_clear_and_init, test_boot_stops_in_init
+                           test_clear_and_init, test_boot_stops_at_version
+                           (renamed 2026-12-03; re-run, the same set)
   colon_infix_off          esp_reader without the infix `:` -> the same
   u3e_ihp_pimm_hp          u3e_ipl's old OURS ihp ({INT, pimm.py's hp}, no
                            stadr / bmadr) -> test_ipl_params
@@ -114,7 +115,10 @@ class TestIpl(unittest.TestCase):
         psi, m = r['psi'], r['m']
         self.assertEqual(r['ipl_steps'], 1843397)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
-        self.assertEqual(psi.requests, [('set_pe_code_area_top', 1, 0x477c)])
+        # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
+        self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),
+                                        ('set_pe_system_area_top', 1, 87),
+                                        ('set_pe_code_area_top', 1, 0x477c)])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('ipl'))])
         text = ''.join(psi.console)
         self.assertIn('Loading File : pimos:pimm_ipl.kbn from  E0000000 (477C words)', text)

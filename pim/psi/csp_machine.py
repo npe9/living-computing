@@ -181,9 +181,41 @@ AREA_LIMIT = 0x4000
 # PARAM's figure is kept (discriminated only as 'large enough').
 SYSTEM_REGISTERS = {4: 0x10000}
 
+# Physical word 5 and the per-context blocks it bases (P5b step 5, owner
+# decision 2026-12-03).  HELD-SOURCE, the ROLE: the CSP addresses word 5 +
+# (N << 8) + I for hardware context N (pimmcsp##pseudo_mpc read_pcb/4
+# @843-852, write_pcb/4 @8b4-: the PCB, I < 32 by pseudo_pe_process
+# pcb_entry/4; do_set_epcb/4 @2e7-2ef + 0x40, the EPCB; start_code/2
+# @2a0-2a8 and set_start_code/2 @2ae-2b6 + 0x70, the start code;
+# do_get_acb/4 @2f5-2fd and do_set_acb/4 @305- + 0xd8, the ACB).  The
+# held PSI-III firmware reads the same word: syspsi loads MAR1 := 5 (the
+# EM1 immediate on S1, SC1F 5) and reads it in the PCB entry (blt 90,
+# sysidat 0x190 -> 4410, at 4417-4418) and the EPCB entry (blt 93 ->
+# 445f, at 4462-4463), and in 38 more words reached from chgPROC,
+# EXHTB/stEXHTB, TRAP, the area registers (ARTOPPT, stARSZ), PHYADR/GAWRD
+# and the garbage collector (csp_boundary.md §11; csp_pmp.word5_search()).  So blt 90/94's PCB is
+# the block's first 32 words: kl0's Machine.pcb is aliased onto them
+# here (one store; PseudoPSI.read_physical / write_physical).
+# The VALUE is OURS: searched, not found (csp_boundary.md §11): no syspsi
+# word writes word 5 (48ff, the one write in a word that loads MAR1 := 5,
+# writes the MAR of the word before, as ref/pu/pu.py's CCF rule reads
+# old[MAR]); of the 78 memory operations of sysinit's initialisation
+# microprogram (5000-523f; 7000-705d has none), two take an immediate
+# address loaded in the word before (2b written at 503e, 8 read at 515d),
+# none 5; the others take register or ALU addresses, not resolved without
+# running it (psi/csp_pmp.py word5_search(), pinned in test_csp_pmp.py).
+# 0x8000 is chosen clear of every physical word the CSP otherwise names
+# (a1, 4a02), 64 blocks of 0x100 words (context numbers 0..62, TR-055 p5).
+SYSTEM_AREA_POINTER = 5
+CONTEXT_BLOCKS = 0x8000          # OURS
+CONTEXT_BLOCK = 0x100            # HELD-SOURCE (the shift by 8 above)
+CONTEXT_BLOCK_COUNT = 64         # OURS bound (63 contexts, TR-055 p5)
+PCB_WORDS = 32                   # HELD-SOURCE (pcb_entry/4's index < 32)
+
 # The hardware context whose area 3 holds the KL1 network area (the area
 # instance's process_no, P5b step 5).  OURS: the CSP's own context, 0; the
-# pseudo PEs' contexts are 1, 2, ... (new_context).  No held word gives it.
+# pseudo PEs' contexts are 1, 2, ... (the context stand-in's numbering, pe_number_table).
+# No held word gives it.
 COMMON_HEAP_CONTEXT = 0
 
 
@@ -208,32 +240,21 @@ class PseudoPSI:
     def __init__(self, backend=None, firmware=None, files=None):
         self.pe = backend if backend is not None else DictBackend()
         self.firmware = dict(firmware or {})
-        self.physical = {}
+        # physical word 5: the base of the context blocks (CONTEXT_BLOCKS, OURS value)
+        self.physical = {SYSTEM_AREA_POINTER: (0, CONTEXT_BLOCKS)}
+        self.machine = None       # the kl0 Machine (attach()), for the PCB alias
+        self.pcb_alias = True     # the block's PCB words are kl0's Machine.pcb
         self.writes = []          # every blt 83, in order: (ctx, addr, tag, value)
         self.files = dict(FILES if files is None else files)
         self.opened = []          # the paths opened, in order
         self.handles = {}         # id(unix_file instance) -> [instance, bytes, position]
         self.console = []         # the CSP's console text, flash by flash (OURS)
-        self.contexts = {}        # PE number -> hardware context number (OURS)
         self.completed = []       # the boot commands' completed/3 reports (OURS)
         self.simpos_files = dict(SIMPOS_FILES)   # SIMPOS path -> held bytes (P5b step 4)
         self.binaries = {}        # id(binary_file) -> [file, bytes, buffer size, bytes read]
         self.areas = {}           # (context, area) -> {'top': .., 'limit': ..} (step 4, OURS)
         self.requests = []        # memory_manager requests, in order (step 4)
         self.heap_areas = {}      # common heap area number -> simpos##area (step 5, OURS)
-
-    # pseudo PE contexts
-    def new_context(self, pe):
-        """The hardware context of pseudo PE PE (OURS numbering: 1, 2,
-        ... in order of creation).  Held: a pseudo PE is a SIMPOS process
-        with its own context (simpos##context create_for_pseudo_pe_process/7,
-        pseudo_pe_process $or$1/3 @322-32a), whose number pseudo_pe_process
-        keeps in its class slot pe_number_table (generate_pe_processes/4
-        @2bc-2e2, set_vector_element @2de) and hands to blt 82/83
-        (get_pe_process_number/3 @91-95)."""
-        if pe not in self.contexts:
-            self.contexts[pe] = len(self.contexts) + 1
-        return self.contexts[pe]
 
     # blt 82 / 83
     def read_pe_word(self, ctx, addr):
@@ -285,8 +306,33 @@ class PseudoPSI:
         return SYSTEM_REGISTERS[n]
 
     # blt 72 / 73
+    def context_block(self, addr):
+        """(context, word) when ADDR lies in the per-context blocks that
+        physical word 5 bases (CONTEXT_BLOCKS), else None."""
+        k = addr - CONTEXT_BLOCKS
+        if 0 <= k < CONTEXT_BLOCK * CONTEXT_BLOCK_COUNT:
+            return divmod(k, CONTEXT_BLOCK)
+        return None
+
     def read_physical(self, addr):
+        blk = self.context_block(addr)
+        if blk is not None and blk[1] < PCB_WORDS and self.pcb_alias and self.machine is not None:
+            # the PCB words: kl0's blt 90/94 store (one store, see CONTEXT_BLOCKS)
+            v = self.machine.pcb.get(blk)
+            if v is None:
+                raise K.Refusal('machine', 'blt 72: PCB word %d of context %d (physical %x) never written, '
+                                'as blt 90 refuses it' % (blk[1], blk[0], addr))
+            v = K.deref(v)
+            if not isinstance(v, int):
+                raise K.Refusal('machine', 'blt 72: PCB word %d of context %d holds %r, not an integer'
+                                % (blk[1], blk[0], v))
+            return (0, v)
         w = self.physical.get(addr)
+        if w is None and blk is not None:
+            # OURS: a block word never written reads {INT, 0}, as if the
+            # firmware cleared the block when the context was made (crePROC
+            # is not modelled); set_start_code/2 @2b5 keeps the tag it reads
+            return (0, 0)
         if w is None:
             w = self.firmware.get(addr)
         if w is None:
@@ -296,6 +342,13 @@ class PseudoPSI:
         return w
 
     def write_physical(self, addr, tag, value):
+        blk = self.context_block(addr)
+        if blk is not None and blk[1] < PCB_WORDS and self.pcb_alias and self.machine is not None:
+            if tag != 0:
+                raise K.Refusal('machine', 'blt 73: PCB word %d of context %d with tag %d (only integers '
+                                'are modelled)' % (blk[1], blk[0], tag))
+            self.machine.pcb[blk] = value
+            return
         self.physical[addr] = (tag, value)
 
     # files
@@ -706,6 +759,7 @@ def attach(m, psi=None):
     """Give kl0 machine M a PseudoPSI (a new one by default) and the SIMPOS
     models above.  -> the PseudoPSI."""
     m.csp = psi if psi is not None else PseudoPSI()
+    m.csp.machine = m
     models = dict(K.SIMPOS_MODELS)
     models.update(MODELS)
     m.models = models

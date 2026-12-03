@@ -51,8 +51,8 @@ From `pim/`:
     python3 -I psi/test_csp_impl.py               # its oracle against the file, word for word (~20 s)
     python3 -I psi/csp_ipl.py [--impl]            # P5b step 4: the held CSP's ipl loads pimm_ipl.kbn, puts ihp/stadr/bmadr (~3 s)
     python3 -I psi/test_csp_ipl.py                # its oracle against ref/pu/u3e_ipl.py's loader and the kbn header (~25 s)
-    python3 -I psi/csp_pmp.py                     # P5b step 5: pseudo_multi_psi create/8 held, to physical word 5 (~1 s)
-    python3 -I psi/test_csp_pmp.py                # its pins, and csp_pe_state's missing kanji_16 font (~5 s)
+    python3 -I psi/csp_pmp.py [--word5]           # P5b step 5: pseudo_multi_psi create/8 held, whole (word 5 OURS 0x8000); the firmware search (~1 s)
+    python3 -I psi/test_csp_pmp.py                # its pins, the word-5 search, csp_pe_state to library get_predicates/4 (~5 s)
     python3 -I psi/kl0.py call paragraph##paragraph_version get_version/2 _
     python3 -I psi/test_espc.py                   # the compiler's tests (~8 s)
     python3 -I psi/test_boot_route.py             # step 3o, the debugger's listener (~10 s)

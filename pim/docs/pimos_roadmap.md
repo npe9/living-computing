@@ -776,6 +776,22 @@ wherever it is held, stand-ins only where nothing is held.
   whose value no held source gives. That value is the open decision, and
   until it is made the OURS `pe_number_table` stays. `csp_pe_state
   create/3` fails because `font:kanji_16.font` is not held.*
+  *2026-12-03: step 5 continued (`simpos/csp_boundary.md` §11), on the
+  owner's two decisions. Word 5: the held firmware was searched first
+  (`psi/csp_pmp.py --word5`): syspsi reads it in 40 words, from the PCB
+  (blt 90) and EPCB entries, chgPROC, TRAP, the area registers and the
+  collector, so the per-context blocks are the firmware's (role
+  confirmed); no held word writes it, so its value is OURS, 0x8000, with
+  kl0's PCB aliased onto each block's first 32 words. `pseudo_multi_psi
+  create/8` then runs whole and is part of `csp_impl.build()`: the OURS
+  `pe_number_table` is retired (the held table maps PE 0 to context 1;
+  impl and ipl unchanged, EQUAL). init runs whole (90 writes; its
+  parameter cells equal `ref/pu/u3_goals.PARAM_PLAIN` but for the
+  console break table, written at (10 : 70..97), and a0 = 1), and boot/1
+  runs clear, init, impl, the patch step (no file), ipl, and stops at
+  `$version` on blt 78 (WCS 6800..7fff, not modelled). kanji_16.font is
+  MENDELS's OURS substitute, imported; csp_pe_state create/3 then stops at
+  `library get_predicates/4`.*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 

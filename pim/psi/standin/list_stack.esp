@@ -7,14 +7,34 @@
 % INTERPOLATED (labelled) from the held source callers: kappa2
 % user_if/pb/cem.esp:23-25 `:create(#list_stack,FDCPL)`;
 % docs/simpos/required/classes.tsv row `list_stack`: create/2, and clear/1
-% count/2 get_contents/2 pop/2 push/2 (not stood in: the command file
-% processor's push_command/2, get_command/2 and clear/1 use them, and the
-% impl route does not reach them).
+% count/2 get_contents/2 pop/2 push/2 (count/2 and get_contents/2 not
+% stood in).  P5b step 5 (2026-12-03): pop/2, push/2 and clear/1, which
+% the command file processor's get_command/2 @29-31, push_command/2
+% @5a-62 and clear/1 @36-3d send; boot/1 reaches get_command/2 at its
+% patch step ($comm).
 
 class list_stack has
 
 % INTERPOLATED from: `:create(#list_stack,S)` (cem.esp:23).
 :create(Class, Stack) :-
         :new(Class, Stack);
+
+instance
+
+% INTERPOLATED (names OURS): the stack, its top first.
+attribute elements := [];
+
+% INTERPOLATED from the held source callers: kappa2 user_if/pb/pdim.esp
+% :346-356 (`:pop(RSicon_stack,RSicon),! ; :create_win(...)` takes a
+% freed icon back, else makes one; `:free/2` is `:push(RSicon_stack,
+% RSicon)`), cem.esp:221-227 and :335-355 (the same for cells): pop/2
+% gives the last pushed element and fails on an empty stack.
+:push(Stack, X) :- E = Stack!elements, Stack!elements := [X|E];
+% INTERPOLATED, from the same callers as push/2 above.
+:pop(Stack, X) :- [X|E] = Stack!elements, Stack!elements := E;
+
+% INTERPOLATED from its held sender, csp_command_file_processor clear/1
+% @36-3d: the stack is emptied.
+:clear(Stack) :- Stack!elements := [];
 
 end.
