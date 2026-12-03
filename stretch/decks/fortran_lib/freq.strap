@@ -1,0 +1,168 @@
+! FREQ, the normal cumulative distribution function
+!   FREQ(x) = Phi(x) = integral from -infinity to x of
+!             exp(-t*t/2)/sqrt(2 pi) dt,
+! as a STRAP subprogram called by the 7030 FORTRAN convention.  A LIBRARY
+! FRAGMENT: no SLC and no END; tests/check_fortran_lib.py places it
+! behind a driver.
+!
+! RECONSTRUCTION, AND NOT NWL's ROUTINE.  FREQ is not in C22-6751
+! (docs/fortran_census.md §3); its code is not held.  Two decks call it:
+! CHITRAN's TRAN, PROBN=FREQ(STEP(J)/SDEV) (deck line 293 of
+! decks/fortran/ad0646577_chitran.cards), and Kolmogorov's F(J)=FREQ(U(J)).
+! Their printed output says what NWL's FREQ computed, and it is NOT
+! Phi to working precision: Kolmogorov's 12-digit F(J) column (AD0665291
+! PDF p.30, printed p.24, read in the ink 2026-12-02, 18 points) differs
+! from Phi by up to 2.2E-6, smoothly and with one sign on each side of
+! zero (FREQ(u) - Phi(u) < 0 for u > 0, > 0 for u < 0).  No textbook
+! form fits it to print rounding: tests/check_fortran_lib.py records the
+! per-point differences, and fortran_bss_plan.md R3 the search.  So this
+! routine computes Phi itself, and the printed values are an oracle to
+! about 2.5E-6 only.  Every printed digit beyond that is a finding about
+! NWL's routine, not a pass.
+!
+! THE CONVENTION is the R3a ruling (docs/reading_notes/fortran_bss_plan.md
+! R3a): $X15 = the address of the argument word VF,a1;VF,a2; a1 read
+! only; Phi(x) left in $L (C22-6751 p.32); $1, $14 and $15 saved and
+! restored ($14 and $15 because the EXP kernel below uses them); return
+! B,1.0($15).
+!
+! THE METHOD (CHOSEN):
+!   |x| > 9: Phi = 0 or 1 (1 - Phi(9) = 1.1E-19, below a unit).
+!   Otherwise Phi(x) = 1/2 + phi(x) S(x), phi(x) = exp(-x*x/2)/sqrt(2 pi),
+!   S(x) = x + x**3/3 + x**5/(3*5) + x**7/(3*5*7) + ...
+!   (Abramowitz and Stegun 26.2.10, a series of one sign: no cancellation
+!   inside S).  The terms are summed until adding one leaves the sum
+!   unchanged; at |x| = 9 that is about 140 terms.  For x well below 0
+!   the 1/2 cancels against phi S: the absolute error stays near a unit
+!   of 1/2, the relative error of a small Phi does not.
+!
+! THE EXP KERNEL IS IBM's CODE AS PRINTED in C22-6578 Problem 4.11,
+! "EXPONENTIAL OF x", Method 1, printed pp.45-46 (PDF 46-47), already
+! transcribed and checked as decks/problem_4_11.strap (its header reads
+! each instruction and records the two misprints, which run as printed:
+! CONST's first entry is 1/(10*15!), a term under one unit, and the
+! error path's exponent-sign connective).  Its own specification: x in
+! the accumulator, e**x left there, "branch to 1.0($15)", error return
+! 0.0($15), "Alteration of $L, $R, $SB, $LZC, $AOC and $14 is permitted"
+! (printed p.45).  The twenty instructions from FQEXP to the error
+! path's B, 0.0($15) are problem_4_11's EXP .. B, 0.0($15) with the
+! labels prefixed FQ (EXP -> FQEXP, DPLUS -> FQDPL, EXIT1 -> FQEX1,
+! KOMP -> FQKMP, RLN2 -> FQRL2, E11 -> FQE11, LN2X -> FQL2X, XW14 ->
+! FQX14, CONST -> FQCON, TEMEX -> FQTEX, TEMPF -> FQTPF) and the data
+! as problem_4_11's decimal literals.  It is called the way C22-6578
+! calls it (Problem 4.12, printed p.47): LVI,$15,$+1.0;B,EXP, then a
+! full word for the error return.  -x*x/2 >= -40.5 here, so its error
+! return cannot be taken; if it were, FREQ fails loud through FLIBER.
+
+FREQ    SX, $1, FQSV1
+        SX, $14, FQSV14
+        SX, $15, FQSV15
+        LV, $1, 0.0($15)                !a1, the argument's address
+        L(N), 0($1)
+        ST(U), FQX                      !x
+        LA(N), FQX
+        K(N), FQBIG
+        BAH, FQSAT                      !|x| > 9
+        L(N), FQX
+        *(N), FQX
+        ST(U), FQX2                     !x**2
+        *(N), FQMH
+        ST(U), FQTMP                    !-x**2/2
+        DL(N), FQTMP                    !as C22-6578 4.11 enters EXP
+        CNOP
+        LVI, $15, $+1.0
+        B, FQEXP
+        B, FQERR; NOP                   !EXP's error return, 0.0($15)
+        *(N), FQRPI                     !phi(x) = e**(-x*x/2)/sqrt(2 pi)
+        ST(U), FQPHI
+        L(N), FQONE
+        ST(U), FQD                      !the divisor, 1, 3, 5, ...
+        L(N), FQX
+        ST(U), FQTRM                    !term = x
+        ST(U), FQS                      !S = x
+FQLOOP  L(N), FQD
+        +(N), FQTWO
+        ST(U), FQD
+        L(N), FQTRM
+        *(N), FQX2
+        /(N), FQD
+        ST(U), FQTRM                    !term = term x**2 / d
+        +(N), FQS
+        K(N), FQS
+        BAE, FQSUM                      !S + term = S: done
+        ST(U), FQS
+        B, FQLOOP
+FQSUM   L(N), FQPHI
+        *(N), FQS
+        +(N), FQHLF                     !1/2 + phi S
+        B, FQRET
+FQSAT   BB, FQX+0.60, FQLOW             !x's sign bit (atan.strap: not K)
+        L(N), FQONE                     !x > 9: 1
+        B, FQRET
+FQLOW   L(N), FQZER                     !x < -9: 0
+FQRET   LX, $1, FQSV1
+        LX, $14, FQSV14
+        LX, $15, FQSV15
+        B, 1.0($15)                     !Phi(x) in $L
+FQERR   LX, $1, FQSV1
+        LX, $14, FQSV14
+        LX, $15, FQSV15
+        B, FLIBER                       !cannot happen: fail loud
+FQBIG   DD(N), 9
+FQMH    DD(N), -.5
+FQRPI   DD(N), .3989422804014326779399460599    !1/sqrt(2 pi)
+FQONE   DD(N), 1
+FQTWO   DD(N), 2
+FQHLF   DD(N), .5
+FQZER   DD(BU,64), 0                    !floating zero
+FQX     DR(N), (1)
+FQX2    DR(N), (1)
+FQTMP   DR(N), (1)
+FQPHI   DR(N), (1)
+FQD     DR(N), (1)
+FQTRM   DR(N), (1)
+FQS     DR(N), (1)
+FQSV1   DR(N), (1)
+FQSV14  DR(N), (1)
+FQSV15  DR(N), (1)
+
+! ---- C22-6578 printed p.46, Method 1 (decks/problem_4_11.strap) ----
+FQEXP   KMG(N), FQKMP
+        BAH,FQEX1
+        D*(N), FQRL2                    !1/LN2
+        D+(U), FQE11
+        ST(B,12,1), FQTEX, 128-12-11    !I as exponent
+        SHFL,11
+        *(N), FQL2X                     !LN2X-11
+        LX, $14, FQX14
+        ST(U), FQTPF
+        D*(N), FQCON($14)
+FQDPL   D+(N), FQCON+1.0($14)
+        D*(N), FQTPF
+        CB+, $14, FQDPL
+        D+(N), FQCON($14)
+        E+(N), FQTEX
+        B, 1.0($15)                     !normal return
+FQEX1   C0011(BU,1),10.4,128-11         !exponent sign
+        LA(U), $L                       !remove sign
+        C1111(BU,1), $L, 127            !insert exponent flag
+        B, 0.0($15)
+! printed: KOMP DD(N), 1024*$N
+FQKMP   DD(N), 709.7827128933839968432456924
+! printed: RLN2 DD(N), 1/$N
+FQRL2   DD(N), 1.442695040888963407359924681
+! printed: E11 DD(N), 0X11
+FQE11   DD(BU,64,8), (8)0005400000000000000000
+! printed: LN2X DD(N), $NX-11
+FQL2X   DD(N), .6931471805599453094172321215X-11
+FQX14   XW,0,14,$
+! printed: CONST DD(N), 1/13076743680000,1/87178291200
+!          DD(N), 1/6227020800, 1/479001600, 1/39916800
+!          DD(N), 1/3628800, 1/362880, 1/40320, 1/5040, 1/720
+!          DD(N), 1/120, 1/24, 1/6, 1/2, 1
+FQCON   DD(N), 7.647163731819816475901131986E-14, 1.147074559772972471385169798E-11
+        DD(N), 1.605904383682161459939237717E-10, 2.087675698786809897921009032E-9, 2.505210838544171877505210839E-8
+        DD(N), 2.755731922398589065255731922E-7, 2.755731922398589065255731922E-6, 2.480158730158730158730158730E-5, 1.984126984126984126984126984E-4, 1.388888888888888888888888889E-3
+        DD(N), 8.333333333333333333333333333E-3, 4.166666666666666666666666667E-2, 1.666666666666666666666666667E-1, .5, 1
+FQTEX   DR(N), (1)
+FQTPF   DR(N), (1)
