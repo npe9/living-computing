@@ -16,8 +16,9 @@ Fast checks on a few rows (about 10 s; the whole census is ~35 s and its
   back-quote read as TM-388 p.71, MENDELS's expand_mdl step, 2026-11-30:
   `(Name/_) is a structure, ``(T) one ``); 92 -> 79 with `=\\=` as blt
   65, MENDELS's phase drives, 2026-12-01; 79 -> 75 with frozen/2 as blt
-  04, MENDELS's census-30 gaps, 2026-12-01), so the census's compile is
-  MENDELS's.
+  04, MENDELS's census-30 gaps, 2026-12-01; 8 -> 2 with a slot read of a
+  never-bound object, MENDELS's simulation step, 2026-12-03), so the
+  census's compile is MENDELS's.
 - test_standin_removed (the discriminating check): with the stand-in
   string.esp removed in-process (Provided(standins=...)), the class
   string moves from provided to missing in exactly the rows that name it
@@ -66,7 +67,7 @@ class Census(unittest.TestCase):
         m = self.C['mendels']
         self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']),
                          (len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])))
-        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 16, 0, 8))   # 64 refused before the doit step; 17 dropped before the execute step (esplex: `****` one atom)
+        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 16, 0, 2))   # 64 refused before the doit step, 8 before the simulation step (switch.esp chkLink/2's chain); 17 dropped before the execute step (esplex: `****` one atom)
         self.assertEqual(m['beyond'], [])          # MENDELS needs nothing beyond itself
 
     def test_standin_removed(self):

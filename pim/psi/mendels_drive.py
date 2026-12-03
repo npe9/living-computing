@@ -182,13 +182,14 @@ def _signature(stop, psi):
     return '%s: %s' % (stop.cause, detail)
 
 
-def run(actions, tape=None):
+def run(actions, tape=None, blinks=None):
     """-> (signature, actions given, psi).  TAPE: the tape PIMOS is played
     from, TAPE (doc.json) by default; EXECUTE_TAPE for the execute step's
-    live recording (2026-12-02)"""
+    live recording (2026-12-02).  BLINKS: mendels.watch_blinks on, its
+    first BLINKS frames kept as PNG (psi.blinks; the simulation step)"""
     d = Drive(actions)
     try:
-        stop, psi, _left = mendels.replay(tape or TAPE, lenient=True, source=d.source)
+        stop, psi, _left = mendels.replay(tape or TAPE, lenient=True, source=d.source, blinks=blinks)
     except K.Refusal as e:          # a refusal outside the PSI's run
         return '%s: %s' % (e.cause, _NUM.sub('_', str(e.detail))), d.given, None
     except Exception as e:          # a stand-in or tool fault: also a finding

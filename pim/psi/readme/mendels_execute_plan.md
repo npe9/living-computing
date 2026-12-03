@@ -1,7 +1,10 @@
 # MENDELS execute and simulation: plan (manual.j §4 (5)-(6))
 
-Written 2026-12-02 by the pim lead. Status: E0 and E1 done; E2 run
-live and stopped at an owner decision (relink:do's normal(Modules); sections at the end). Sources are the
+Written 2026-12-02 by the pim lead. Status: E0-E4 done (2026-12-03):
+the OURS relink adapter (the owner's decision), the "Shell for pimos"
+window, `take "fmnet"` and example1's simulation run to a fixed budget
+(sections at the end). Next: a net that ends (an input port, the data
+phase), then tsl [6]-[8]. Sources are the
 held archive `docs/nonlocal/ifs/exper-apps/pimos/mendels.tar.Z`
 (paths below are inside `mendels/`).
 
@@ -303,7 +306,8 @@ OBSERVED:
   and mendels.py's phase/2 watch stops the run there.
   Screen: docs/simpos/screens/mendels_execute_relink.png.
 
-**The owner's decision** (the blocker for the rest of E2). The bare
+**The owner's decision** (taken 2026-12-03: option (a), one OURS KL1
+adapter in mdl_comp.kl1 relink/4; see "E2 finished" below). The bare
 `normal` that execute.kl1 needs has to come from somewhere. The PSI-side
 adapter used for loaded_library cannot reach it: the failing test is in
 KL1, on PIMOS. Options:
@@ -357,3 +361,152 @@ test_execute_live alone. The same 34 injections fail both, and both were
 added to their expect sets. Those specs' other members were not
 re-observed in this step: a full re-run of the mendels injection tables
 is still owed.
+
+## E2 finished, E3, E4: the shell, `take "fmnet"`, the run (2026-12-03)
+
+Status: done as far as example1 goes. Tape psi/mendels_tapes/execute.json
+(re-recorded once, 324 exchanges, route `execute`, PIMOS budget
+20,000,000 instructions kept in the tape); tests test_mendels_drive
+test_execute_live, test_simulation, test_execute_route; injections
+tools/injections/mendels_sim.json.
+
+**The execute route** (mendels.row_for('execute'); the doc route and
+doc.json are unchanged):
+- THE ADAPTER (OURS; the owner's decision 2026-12-03). The held
+  mendels/mdl_comp.kl1 with one hunk of relink/4 (:162-166) replaced:
+  `relink:do(RLinkL,STDO,STDM,Result0), relink_result(Result0,Result)`,
+  and relink_result/2 appended (normal(_) -> normal, normal -> normal,
+  abnormal -> abnormal), labelled in the file with both citations: PIMOS
+  4.0 relink.kl1:559 flush(MESG0,MESG,Status) -> loader/modtbl.kl1:274-277
+  check_flush `Status = normal(Loaded)` (HELD-SOURCE), against the V3.0
+  manual's atom (pimosman Eman/e-proginfo.tex:476-477, PRINTED). It is
+  served as >sys>user>MENDEL>KL1>mdl_comp.kl1 and compiled by one typed
+  line after mendel.exe's load, `compile(["mdl_comp.kl1"]) .` (OURS);
+  shell.com1:39's own relink then names mdl_compiler. PIMOS shows "Compile
+  Succeeded : mdl_compiler", `"mendel:: mdl_compiler" Updated`, then
+  "Relink Succeeded". The compile costs 6,262,080 PIMOS instructions
+  (typed lines at 5,367,206 and 11,629,286). PIMOS is unchanged.
+- shell.com2 served as the KL1 directory's shell.com (install.e "Copied
+  Files": `shell.com2.1 ( shell.com.1 )`; HELD, 0 bytes). The shell that
+  execute.kl1:14 opens takes home("shell.com") at its start (PIMOS
+  shell.kl1:283-284); task:home is the KL1 directory (shell.com1:23).
+- PIMOS's windows on the PSI (mendels.bridged_codes: 104 bridged, as in
+  fep_bridge's window M4), so the shell is drawn by the held pimfep
+  window classes and read from the PSI's keyboard.
+
+**E2 (OBSERVED).** relink:do's normal([...]) becomes `normal`, so
+execute.kl1 go/2 runs shell:go(at(0,0),char(25,5),"font_13"). The
+window " Shell for pimos" opens at the top left with `Shell>>`
+(shell.kl1:225-230 getTitle1: " Shell for " and task:user, here pimos;
+the manual's fgcs92, manual.j:285, was its writers' user, and :294
+writes "Shell for xxx"). main.kl1 answers execute_exit([example1],normal),
+and mendelmain.esp:531-546 shows compiler.msg, "*: compile succeeded."
+(message 11) and "*: please return" (13), then waits in scroll_read.
+Screen: mendels_sim_shell.png. PIMOS 17,910,389 instructions to that
+idle moment (11,442,855 to the old stop; the adapter compile is most of
+the difference).
+
+**E3, the trace (HELD-SOURCE unless labelled).**
+- What `take "fmnet"` reads. PIMOS shell.kl1 cmdSlct4(take(F)) and
+  makeDevReq/makeDev: the file `fmnet` in the task directory, then
+  `fmnet.com` (OBSERVED on the bridge: two 201s, on
+  >sys>user>MENDEL>KL1>fmnet and >...>fmnet.com). No such file is held:
+  not in mendels/ or metis/, and no held writer makes one (the writers
+  name TEMP>fmnet.dat, fmnet.tsl, fmnet.kl1: link_data.esp:35,
+  fmnet_data.esp:60, fmnet.esp:23; fmnet.esp's fmnet_kl1 class has no
+  caller). Without it PIMOS answers ` Unable to open take-file "fmnet" .`
+  (OBSERVED, a scratch run). The take file is therefore OURS
+  (INFERENCE): >sys>user>MENDEL>KL1>fmnet.com holding `fmnet .`, i.e.
+  fmnet.kl1's only public goal go/0, named as shell.com1:42 names
+  mendel's (`mendel .`), and labelled in its own comment line.
+- Which fmnet code runs: the held fmnet.kl1 (module fmnet in mendel.exe,
+  relinked with common and interface by relink/4). fmnet.esp's writer is
+  not used. go/0 reads TEMP>fmnet.dat (fplink_data/7; OBSERVED as the
+  third 201), starts fmparts's ESP device (blink_device/2, `$blink-start`),
+  and creates the places and methods (net_common.kl1 place/6, method/4).
+  Each firing calls interface:do_method, hence fmparts:blink_method/5
+  (fmparts.kl1), which sends fire(Name,on,End) to blink/2.
+- How the history reaches the system window: the PSI's mendel##fmparts
+  (fmparts.esp). `$blink-start` writes message 5 "*: firing methods"
+  (system_io.esp:421). Each on(Name) writes message2 1, ` : fire( Name )`
+  (:448), and with blink_mode `quick` (:13; set_blink_mode/2 has no
+  caller) blink_graphic/3 turns the method on and off within the one io
+  (switch_data get_sw_data/4, display_com change_color_method/4 then
+  cancel_change_method/4, dis_com.esp:297-327 and 477-498). fmnet's
+  monitor window (common:monitor_window/1) is commented out in the held
+  net_common.kl1:21-32, so the Mt_S fire strings go nowhere.
+- How a run ends: an output port's stream ends (exit_fmnet/2 with
+  EndL, fmnet.kl1:388-408) and fmparts's io(1) shows an `exit?` menu
+  (fmparts.esp:148-157); a method ends when its input streams are empty
+  (net_common.kl1 method_main(terminate,...) :300-303). A net with no
+  port (example1-3 all have ports([])) never closes a stream: example1's
+  t1 and t2 (both s0 -> s0, check_method yes for [1]) fire in turn for
+  ever. The manual's ending (:294, `eos.` at a window input port, then
+  `exit` in the shell) needs an input port of type window, i.e. a net
+  with ports and the data phase (4).
+- The net: example1 (held, registered and compiled by the drive), the
+  only one the execute drive reaches; the run is bounded by PIMOS's
+  instruction budget (OURS, 20,000,000), and `exit` is not typed (the
+  shell runs fmnet:go in the foreground and is not reading).
+- One espc gap on the way: switch.esp:264-266 chkLink/2's second clause
+  `C = Class!flg` (Class not in its head) refused as an unbound input,
+  and with it get_sw_data/4 (the first firing stopped, "no method:
+  get_sw_data/4"). espc never_bound_slot_object now puts such an object
+  as a new variable before blt 27 (INFERENCE; kl0 refuses loudly if it
+  runs, 'unbound receiver'; example1 never runs it: switchObj/4 takes its
+  [] clause). MENDELS refused 8 -> 2; census total 10,518 -> 10,511 (sum's
+  src/textname.v32:17, the same slip, 204 -> 203).
+
+**E4 (OBSERVED).** SIM = EXECUTE + `take "fmnet"` typed (OURS input,
+through the held path: the coordinator's keys to the selected window,
+the shell, selected since it opened; MENDELS's `please return` is left
+waiting, OURS order, the manual names nothing there). The shell echoes
+the line, and the system window shows "*: firing methods", then
+` : fire( 't2(example1,0)' )`, ` : fire( 't1(example1,0)' )`, ... in
+turn: 36 firings by the budget (20,000,001 instructions; the PSI's
+answer `quick` to the 36th is its last packet, which PIMOS, out of
+budget, never takes). The blink watch (mendels.
+watch_blinks, OURS: the frame at each cancel_change_method/4 entry) shows
+the lit transition drawn hollow (color 5) while the other stays filled.
+
+Screens (docs/simpos/screens/):
+- mendels_sim_shell.png: " Shell for pimos" at (0,0), "*: compile
+  succeeded.", "*: please return";
+- mendels_sim_fire_t2.png: the first firing, t2 lit, "*: firing methods"
+  and ` : fire( 't2(example1,0)' )`;
+- mendels_sim_fire_t1.png: the second, t1 lit;
+- mendels_sim_run.png: at the budget, the history's last twelve lines.
+- (mendels_execute_relink.png, the pre-adapter stop of 2026-12-02, is no
+  longer reproduced by any tape; kept as history, unpinned.)
+
+Re-recording execute.json: `python3 -I psi/mendels.py live PROMPT.pkl
+--route execute --actions A.json --budget 20000000 --record
+psi/mendels_tapes/execute.json` (A.json: the tape's `actions`, which is
+test_mendels_drive.SIM), then test_mendels_drive test_execute_live and
+test_simulation. About 3 minutes.
+
+Next: a net that ends, as the manual's (6) [4] does it: an input port
+of type window (data phase (4), then the external-port window of (6)
+[2]), `eos.` typed there and `exit` in the shell. That needs a drive
+that builds a net with a port (NET/EXTERN drives reach the editor's
+port), registers and compiles it, sets its data, and executes it.
+
+Injections, OBSERVED 2026-12-03 (tools/injections/mendels_sim.json, with
+test_mendels_drive test_execute_live, test_simulation, test_execute_route,
+test_espc MendelsSlotNeverBound and the package pins; 9 of 9 caught):
+
+| injection | failed |
+|---|---|
+| adapter_hunk_not_applied (relink/4 as held, relink_result/2 appended) | test_execute_live, test_execute_route, test_simulation |
+| relink_result_normal1_dropped | test_execute_live, test_execute_route, test_simulation |
+| adapter_line_not_typed | test_execute_route |
+| windows_not_bridged (104 not the PSI's) | test_execute_route |
+| shell_com_not_served | test_execute_live, test_execute_route, test_simulation |
+| take_file_other_goal (`fmnet:go .`) | test_execute_route, test_simulation |
+| blink_watch_at_the_on (the frame at change_color_method/4) | test_simulation |
+| slot_never_bound_rule_off | test_compiles, test_loud, test_mendels_anchor, test_mendels_expand_mdl, test_package, test_simulation |
+| slot_never_bound_object_atom (the object put as []) | test_compiles, test_loud |
+
+The typed adapter line and the bridged 104 act on PIMOS only, so a
+replay (which plays PIMOS from the tape) cannot see them; test_execute_route
+checks the route's setup directly, and a re-record would show them.

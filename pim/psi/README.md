@@ -167,8 +167,13 @@ has no edge, so MENDELS warns `WAR: TSL graph data not exist` and shows
 no menu (manual.j:265 [6]; the tape's drive since the ok step,
 2026-12-02). A tape-only drive from the compile step reaches the execute
 phase (§4 (5)): MENDELS writes TEMP>interface.kl1 and TEMP>fmnet.dat and
-hands `execute([example1])` to the KL1 side
-([`readme/mendels_execute_plan.md`](readme/mendels_execute_plan.md) E0, E1). Where it
+hands `execute([example1])` to the KL1 side. Live, on the execute route
+(an OURS relink adapter in mdl_comp.kl1, the owner's decision
+2026-12-03), PIMOS opens " Shell for pimos"; `take "fmnet"` typed there
+runs example1's net, and the system window logs each firing while the
+transition blinks (§4 (6); example1 never ends, so the run is bounded by
+PIMOS's budget)
+([`readme/mendels_execute_plan.md`](readme/mendels_execute_plan.md) E0-E4). Where it
 stops and what is next: `MENDELS_STATE.md` (its "Next" list is checked
 against "The create step's drives" and after, in
 [`readme/mendels_drives.md`](readme/mendels_drives.md)). History:

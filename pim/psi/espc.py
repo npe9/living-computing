@@ -1011,6 +1011,39 @@ def never_bound_identity(t, outside):
     return out
 
 
+def never_bound_slot_object(t, outside):
+    """The names of the objects of the slot reads `X!slot` that are a side
+    of the goal T, `A = X!slot`, when X is a named variable occurring
+    nowhere else (not in OUTSIDE, not on the other side): never bound when
+    the read runs.  MENDELS's simulation step (2026-12-03): switch.esp:264-
+    266 chkLink/2's second clause `C = Class!flg`, Class not in its head
+    (a slip in the held source: its neighbours muching/6, one_all_data/7
+    take Class as their first argument).  Before this rule the clause
+    refused as an unbound input, and with it, as callers of a refused
+    local, chkLink/2, muching/6, swObjData/5, switchObj/4 and get_sw_data/4:
+    fmparts.esp:112/118 blink_graphic/3's call, made at every firing, then
+    stopped the run ("no method: get_sw_data/4").  The same slip is in the
+    SIMPOS package sum (src/textname.v32:17 `:get_textname(_,S) :- S =
+    Class!textname;`), which this rule compiles too (census: sum 204 ->
+    203 refused, mendels 8 -> 2).  The object is put as a
+    new variable (pmi a1 R R, the never_bound_identity form, KNOWN-
+    PLAINTEXT for a comparison) before blt 27; that ICOT's compiler did the
+    same for a slot read is INFERENCE (no held slot read of a singleton is
+    witnessed).  At run time blt 27 on an unbound object is kl0's loud
+    refusal ('unbound receiver'), so nothing is decided silently: the real
+    PSI raised an exception there (INFERENCE), and example1's run never
+    reaches the clause (its get_sw_data/4 takes switchObj/4's [] clause)."""
+    a, b = t[2]
+    out = set()
+    for x, y in ((a, b), (b, a)):
+        if x[0] == 'cmp' and x[1] == '!' and len(x[2]) == 2:
+            o = x[2][0]
+            if (o[0] == 'var' and o[1] != '_' and o[1] not in outside
+                    and o[1] not in vars_of(y) and o[1] not in vars_of(x[2][1])):
+                out.add(o[1])
+    return out
+
+
 class Goal:
     def __init__(self, kind, **kw):
         self.kind = kind
@@ -1670,8 +1703,22 @@ class ClauseCompiler:
 
     def slot_get(self, v, prefer, avoid):
         obj, name = v[1], v[2]
-        o = self.to_reg(obj, scratch=True)
         R = self.R
+        if obj[0] == 'var' and obj[1] in getattr(self, 'fresh_obj', ()) and not isinstance(name, tuple):
+            # a never-bound object (never_bound_slot_object): a new variable
+            o = R.lowest()
+            self.asm.pmi(0xa1, o, o)
+            R.set(o, ('val', 'obj'))
+            n = R.lowest()
+            R.set(n, ('val', 'name'))
+            self.asm.atom('put', n, name)
+            R.drop(o)
+            R.drop(n)
+            out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)
+            self.asm.blt(0x27, o, n, out)
+            R.set(out, ('val', id(v)))
+            return out
+        o = self.to_reg(obj, scratch=True)
         held = R.holder.get(o)
         R.set(o, ('val', 'obj'))     # keep it while the name goes in
         if isinstance(name, tuple):  # named by a variable (classify's `!`)
@@ -1916,7 +1963,11 @@ class ClauseCompiler:
     def inline(self, g):
         k = g.kind
         if k == 'unify':
-            return self.unify(g.left, g.right)
+            self.fresh_obj = getattr(g, 'fresh_obj', set())
+            try:
+                return self.unify(g.left, g.right)
+            finally:
+                self.fresh_obj = set()
         if k == 'compare':
             op, swap = COMPARE[g.op]
             x, y = (g.right, g.left) if swap else (g.left, g.right)
@@ -2432,7 +2483,11 @@ class ClassCompiler:
             raise CompileRefusal('Class:m()', 'class method of a named class')
         if f in ('=', 'is') and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
-            return [Goal('unify', left=l, right=r, vars=self.vcount([l, r]))]
+            fresh = never_bound_slot_object(t, outside) if f == '=' else set()
+            vs = self.vcount([l, r])
+            for n in fresh:
+                del vs[n]
+            return [Goal('unify', left=l, right=r, fresh_obj=fresh, vars=vs)]
         if f in COMPARE and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
             fresh = never_bound_identity(t, outside) if f in NEVER_BOUND_OPS else set()
