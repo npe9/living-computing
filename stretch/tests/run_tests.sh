@@ -1730,6 +1730,7 @@ run "The 7030 STRAP II on the model: MAIN Boxes 25-26, every op name with second
 run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFLD at bit offsets, the fill limit, message 40, Fiod, MCP and pseudo-ops), against the host Pass 1 (step 4b-iii)" python3 check_strap2_7030_main3.py
 run "The 7030 STRAP II on the model: MAIN Boxes 40-53, the symbol entry (ADDORD through the 7030 TABMAN, MULTI, the dds look-up), its symbol table against the host's bit for bit (step 4c)" python3 check_strap2_7030_main4.py
 run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and the MULTI halt 15 (step 4d)" python3 check_strap2_7030_main5.py
+run "The 7030 STRAP II on the model: MAIN's alphabetic DD route (Box 11's entry mode, chart AE Boxes 63-64, MQDD Boxes 1-5, MQDALF), against the pages and the host Pass 1, its symbol table bit for bit (step 4d-ii)" python3 check_strap2_7030_main6.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py
