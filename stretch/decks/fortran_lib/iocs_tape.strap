@@ -1,0 +1,154 @@
+! IOCS DECIMAL TAPE READ THROUGH MCP: READ (u,f) list on a decimal tape
+! IOD, the record brought in by MCP's own $CHEX, $RD and $WAIT.  A LIBRARY
+! FRAGMENT: no SLC and no END; it serves iocs_fmt.strap's FIOGET call and
+! needs iocs_out.strap beside it (IOERR) and the loading deck's FIOREF.
+! Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 4".  Checked by
+! tests/check_fortran_iocs_tape.py, which runs it under MCP from the
+! post-IPL image.
+!
+! RECONSTRUCTION.  What is printed (read in the page images 2026-12-03;
+! printed page = PDF page in both manuals):
+!   C22-6751 p.23  "All object program input-output is handled through the
+!         Input-Output Control Subroutine ... This subroutine will perform
+!         the necessary $CHEX operation for any given IOD-defined device,
+!         at the time that the first operation for that device is
+!         encountered in the running of the object program.  The I-O Table
+!         of Exits, whose address is supplied to MCP in this fashion, is
+!         located inside the IOCS Subroutine".
+!   C22-6751 p.25  rule 3: an IOD "will be assigned an I-O reference number
+!         equal to its relative placement in the IOD-deck excluding
+!         pseudo-IOD's"; the exit field of a FORTRAN IOD is void.
+!   C22-6751 p.26  "A decimal (BCD) tape written through the IOCS output
+!         routine is not blocked; each WRITE statement creates a series of
+!         records, from 1 to 17 words in length ... No control information
+!         is generated".
+!   C22-6678-1 p.15 the table of exits, six full words: word 0 the
+!         reference number (.00-.17) and the actuated address (.32-.50),
+!         word 1 the status bits (.09-.13: EPGK, UK, EE, EOP, CS) and the
+!         interrupted address, words 2-5 the error, end, signal and normal
+!         interrupt instructions.
+!   C22-6678-1 p.17 $WAIT "freeze[s] the instruction counter until any I/O
+!         interrupt occurs on that logical unit"; the fix-up runs and
+!         control returns to continue; $RET ends the fix-up.
+!   C22-6678-1 p.18 $CHEX: B,$MCP / ,$CHEX / ,IODNAME(I) / ,NEXIT(I).
+!   C22-6678-1 p.43 $RD: B,$MCP / ,$RD / ,IODNAME(I) / ,CTLWD.(J); on a
+!         tape EPGK "First operation to scratch tape", UK unit error, UK
+!         and EOP data error, EE "Crossed tape mark", EOP "$RD completed".
+!   C22-6678-1 pp.47-48 (Figs. 4-5): IBM's own tape read, MRD then MWAIT,
+!         the status bits tested in EXIT+1 after the wait, and a table of
+!         exits of DR(N),2 followed by four MRETs.  That is the idiom here.
+!   Reference Manual printed p.130 (tape): successive 6-bit bytes on tape
+!         "appear in consecutive 6-bit groups in storage without gaps".
+!
+! CHOSEN (fortran_bss_plan.md "R3d item 4", written before coding):
+!   - FIOREF, the loading deck's table: word 0 the number of entries, n.0;
+!     then 2 words a decimal tape IOD: +0 the unit, a FORTRAN integer (the
+!     IOD name's u), +1 its reference number, n.0, in the value field, and
+!     bit 63 of +1 set once $CHEX has been given for it.
+!   - IOTOE, IOCS's one table of exits: four $RETs, as Fig. 4's.  The
+!     status is judged after the $WAIT: EOP alone is a record; anything
+!     else (EPGK, UK, EE, a missing EOP) fails loud through IOERR (FLIBER,
+!     the bad stop, p.23).  Fig. 4's UK retry (backspace, read again) is
+!     NOT BUILT.
+!   - The record: frame i (bits 6i..6i+5 of the buffer) is character i,
+!     the BCD code, which is the A8 code of the 48-character set with two
+!     zero bits in front (iocs_fmt.strap's codes; strap/strap2/a8.py).  A
+!     zero frame cannot be written on an even-parity tape, so a zero frame
+!     here is the exchange's fill after the record: it becomes a blank.
+!     80 characters are taken, the card-image record CHITRAN's tape holds;
+!     the rest of IOLINE stays blank.
+!   - THE READ COUNT IS SCAFFOLD (IOTCW): 8 words, the 480 bits of an
+!     80-character record plus 32 bits of fill.  IBM's IOCS would ask for
+!     p.26's 17 words and the record's end gap would end the read; the
+!     model's reel has no gaps (bsv/StretchTapeSource.bsv: "no
+!     variable-length records"), so a read moves exactly its count.
+!
+! REGISTERS: $3-$6 and $15 are saved and restored here; MCP's calls keep
+! the problem program's registers.
+
+IOTGET  SX, $3, IOTSV
+        SX, $4, IOTSV+1.0
+        SX, $5, IOTSV+2.0
+        SX, $6, IOTSV+3.0
+        SX, $15, IOTSV+4.0
+        LV, $6, 0.0($15)                !a1, the record (IOLINE)
+        LV, $4, 0.32($15)               !a2, IOUNIT's address
+        LV, $4, 0($4)                   !its value: the unit's address
+        KVI, $4, 0
+        BXE, IOTERR                     !the system reader: not here
+        LV, $3, FIOREF                  !the number of entries
+        LVI, $5, FIOREF+1.0
+IOTFN1  KVI, $3, 0
+        BXE, IOTERR                     !no decimal tape IOD for this unit
+        L(N), 0($4)
+        K(N), 0($5)
+        BAE, IOTFN2
+        V+I, $5, 2.0
+        V-I, $3, 1.0
+        B, IOTFN1
+IOTFN2  SV, $5, IOTENT
+        BB, 1.63($5), IOTRD             !$CHEX already given
+        LV, $5, 1.0($5)                 !the reference number
+        B, $MCP                         !the first operation: $CHEX (p.23)
+        , $CHEX
+        , 0($5)
+        , IOTOE
+        LV, $5, IOTENT
+        CM1111(BU,1), 1.63($5)
+IOTRD   LV, $5, IOTENT
+        LV, $5, 1.0($5)
+        B, $MCP                         !$RD (p.43)
+        , $RD
+        , 0($5)
+        , IOTCW
+        B, $MCP                         !$WAIT (p.17)
+        , $WAIT
+        , 0($5)
+        L(BU,5), IOTOE+1.9              !EPGK UK EE EOP CS
+        KI(BU,5), 2                     !EOP alone
+        BZAE, IOTERR
+        LVI, $3, IOTBUF                 !frame 0
+        LVI, $4, 80.0                   !80 characters
+IOTCV   KVI, $4, 0
+        BXE, IOTEND
+        L(BU,6), 0($3)
+        KI(BU,6), 0
+        BZAE, IOTCV1
+        LI(BU,8), 16                    !a zero frame: the fill, a blank
+IOTCV1  ST(BU,8), 0($6)
+        V+, $3, IOTK6
+        V+, $6, IOTK8
+        V-I, $4, 1.0
+        B, IOTCV
+IOTEND  LX, $3, IOTSV
+        LX, $4, IOTSV+1.0
+        LX, $5, IOTSV+2.0
+        LX, $6, IOTSV+3.0
+        LX, $15, IOTSV+4.0
+        B, 1.0($15)
+IOTERR  LX, $3, IOTSV
+        LX, $4, IOTSV+1.0
+        LX, $5, IOTSV+2.0
+        LX, $6, IOTSV+3.0
+        LX, $15, IOTSV+4.0
+        B, IOERR
+
+! ---- state ---------------------------------------------------------------
+        CNOP
+IOTOE   DR(N), 2                        !the table of exits (C22-6678-1 p.15)
+        B, $MCP                         !error
+        , $RET
+        B, $MCP                         !end
+        , $RET
+        B, $MCP                         !signal
+        , $RET
+        B, $MCP                         !normal
+        , $RET
+IOTCW   CW, IOTBUF, 8, 0                !SCAFFOLD count: see the header
+IOTBUF  DD(BU,64), 0                    !p.26's 17 words at most
+        DR(N), (16)
+IOTSV   DD(BU,64), 0
+        DR(N), (4)
+IOTENT  XW, 0, 0, 0
+IOTK6   XW, 0.6, 0, 0                   !one frame
+IOTK8   XW, 0.8, 0, 0                   !one A8 character
