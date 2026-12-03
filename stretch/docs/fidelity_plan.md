@@ -3017,8 +3017,11 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       cannot tell one extra level from none. That one level's time hides
       inside the SIC's own I-box time is INFERRED, not traced (as step
       5). Kept, with that recorded.
-  - (6) MCP'S TWO UNTRACED MEMREADS MOVES, TRACED. Every storage read of
-    both runs logged (address, tag), switch on and off, the two lists
+  - (6) MCP'S TWO UNTRACED MEMREADS MOVES, TRACED. These are step 4's
+    moves, so the switch compared is `iboxLevels` (one I-box level per
+    I-box instruction), `iboxMultiLevels` False in both runs (no extra
+    level exists in them: the trace shows owed 0 throughout). Every
+    storage read of both runs logged (address, tag), the two lists
     aligned in order (a linear aligner; most differences are the same
     reads in another order, from the slot-order rule above). What is left
     are reads the on run makes and the off run does not, always in pairs,
@@ -3034,8 +3037,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       a further level is loaded. On, the head reaches the branch 2 clocks
       later relative to the instruction fetch (fetch of 1568 +126, the
       decision +128 against off), so one more level of the cancelled pass
-      is loaded (look-ahead count 4, off 2: the `B`'s extra test level
-      is still in it), and its operand 1492 and the next instruction word
+      is loaded (look-ahead count 4, off 2: I-box levels still in it),
+      and its operand 1492 and the next instruction word
       1569 are fetched before the cancel.
     - MCP's own IOD deck +6: the same pair at the same loop (on clocks
       6,335,860 and 6,335,862; the same 2-clock lag, fetch of 1568 +78,
@@ -3047,12 +3050,13 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       38). The second (on clocks about 6,420,118) is the same two words;
       it was not in a traced window, so its cause is INFERRED to be the
       same, not traced.
-    Class: a wrong-guess run-ahead. Extra levels delay the head, not the
-    instruction fetch, so at a cancel the look-ahead has gone one level
+    Class: a wrong-guess run-ahead. I-box levels (3 clocks each at the
+    head; one at 3131 is processed just before the first window's
+    branch) delay the head, not the instruction fetch, so at a cancel the look-ahead has gone one level
     further down the cancelled path, and that level's operand and the
     next instruction word are read and thrown away (or read again). The
     read-ahead is the model's look-ahead rule, unchanged; that the 2-clock
-    lag is extra levels' time at the head earlier in the run is INFERRED
+    lag is I-box levels' time at the head earlier in the run is INFERRED
     (the windows show the lag, not where it was gained).
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
