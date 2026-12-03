@@ -1,0 +1,342 @@
+! IOCS FORMAT SCANNER AND RECORD BUFFER: the part of the FORTRAN IV
+! input-output control subroutine (IOCS*) that walks a FORMAT at object
+! time.  A LIBRARY FRAGMENT: no SLC and no END; it needs iocs_out.strap
+! (and, for input, iocs_in.strap) beside it, and the loading deck's
+! FLIBER, FIOPUT and FIOGET.  Plan: docs/reading_notes/fortran_bss_plan.md
+! "R3d for CHITRAN", items 1 and 2.
+!
+! RECONSTRUCTION THROUGHOUT.  IBM's IOCS* (1567 words, C28 p.17's map)
+! is not held; neither is any listing of it, nor its calling sequence.
+! What is documented, and followed here, is the language it serves,
+! C22-6751 printed pp.10-13 (PDF 10-13, read in the ink 2026-12-02):
+!   - FORMAT fields Iw, Ew.d, Fw.d, Aw, wH, wX; "d is treated modulo 14"
+!     (p.11); a repeat count n before E, F, I or A, and n(...) groups
+!     (p.12); "/" ends a record; blanks outside H fields mean nothing.
+!   - "If data items remain to be transmitted after the format
+!     specification has been completely used, the format repeats from
+!     the last open parenthesis" (p.12).  READ AS: from the last
+!     top-level group (its count included), which is what the page's
+!     example (I2, 3E12.4/2F10.3, 3F9.4/(10F12.4)) needs; with no group,
+!     from the start.  Groups nest two deep here (FORMAT 101's ((16I5))).
+!   - "a decimal input-output operation will be brought to an end when a
+!     specification for a numeric field or the end of the FORMAT statement
+!     is encountered, and there are no items remaining" (p.12): H, X and
+!     / after the last item are still done.
+!   - "The format read in at object time must take the same form as a
+!     source program FORMAT statement, except that the word FORMAT is
+!     omitted" (p.12).  CHOSEN (the plan's ruling): the compiler keeps
+!     every FORMAT in that same text form, A8 characters from the "("
+!     on, so one scanner serves both.  A FORMAT's address is the bit
+!     address of its "(" (leading blanks skipped).
+!   - Alphameric text read under wH replaces the H text in the FORMAT
+!     (p.11): done here, so the FORMAT must be writable.
+!   - P (scale factors, p.12) is NOT BUILT: it fails loud, as does any
+!     other letter, a group nested deeper, or a FORMAT with no list field
+!     that has list items to place (it would loop).
+!
+! THE RECORD is IOLINE, 17 full words (136 eight-bit bytes), the shape of
+! MCP's $SPR print line (C22-6678-1 printed p.20, read in the ink: byte 0
+! carriage control, 132 A8 bytes, 3 padding bytes; fortran_bss_plan.md
+! l.718).  Output: the FORTRAN record (carriage character, then up to
+! 132 characters, p.11) is built in it, byte 0 is translated by p.13's
+! rule (blank single, 0 double, 1 restore, any other passed unchanged)
+! into $SPR's codes (Single 00100000 "-", Double 00100001 "J", Restore
+! 00000001 "1"; "L" is Quadruple, as FORMAT 2050 of CHITRAN uses it),
+! and the record is handed to FIOPUT, which the loading deck defines (here
+! tests/check_fortran_iocs*.py's capture; under MCP, $SPR).  The line is
+! then blanked again.  Input: FIOGET fills IOLINE with the next record
+! (an 80-column card or tape record, blanks beyond).  A field past
+! character 133 fails loud.
+!
+! THE CODES are the A8 48-character set (strap/charsets.py A, Reference
+! Manual printed p.166): blank 0o20, digits 1-9 are 1-9 and ZERO IS 0o12,
+! ( 0o34, ) 0o74, , 0o33, / 0o21, . 0o73, E 0o65, F 0o66, I 0o71,
+! A 0o61, H 0o70, X 0o27.
+!
+! REGISTERS while inside IOCS (the entries save and restore $1-$8, $13,
+! $14, $15 of the caller):  $1 the FORMAT pointer, $2 the record pointer
+! (bit addresses), $13 and $14 internal links (CNOP / LVI,$r,$+1.0 /
+! B,sub; return B,0($r)), the rest scratch.  Counts kept in index values
+! are in HALF-WORDS (V+I adds whole half-words: strap_asm, p.25), so a
+! count n is the value n.0/2; character steps add IOK8 (0.8) from memory.
+
+! ---- IONXT: advance to the next list field --------------------------
+! Out: IOFC = the field letter (E F I A), IOFW = w, IOFD = d mod 14
+! (half-word counts); IOFC = 0 when the statement ends (IOENDF set and
+! a list field or the FORMAT's end reached).  Link $14.
+IONXT   LV, $3, IOREP
+        KVI, $3, 0
+        BXE, IONX0
+        BB, IOENDF, IONEND              !a repeat left, no items: the end
+        V-I, $3, 1
+        SV, $3, IOREP
+        LI(BU,1), 1
+        ST(BU,1), IODSF
+        B, 0($14)                       !the same field again
+IONSK   V+, $1, IOK8
+IONX0   L(BU,8), 0($1)
+        KI(BU,8), 16                    !blank
+        BAE, IONSK
+        KI(BU,8), 27                    !comma
+        BAE, IONSK
+        SV, $1, IOTOK                   !where this item starts
+        LVI, $4, 1                      !count 1 unless one is written
+        KI(BU,8), 10
+        BAH, IONN0                      !not a digit (1-9 are 1-9, 0 is 10)
+        CNOP
+        LVI, $13, $+1.0
+        B, IOPNUM                       !$4 = n, the next character in $L
+        KI(BU,8), 56                    !nH
+        BAE, IONH
+        KI(BU,8), 23                    !nX
+        BAE, IONX
+IONN0   KI(BU,8), 28                    !n( or (
+        BAE, IONGP
+        KI(BU,8), 60                    !)
+        BAE, IONRP
+        KI(BU,8), 17                    !/
+        BAE, IONSL
+        KI(BU,8), 53                    !E
+        BAE, IONFED
+        KI(BU,8), 54                    !F
+        BAE, IONFED
+        KI(BU,8), 57                    !I
+        BAE, IONFIA
+        KI(BU,8), 49                    !A
+        BAE, IONFIA
+        B, IOERR                        !P, or anything else: not built
+! nH: n characters of text, to the record (output) or from it (input)
+IONH    V+, $1, IOK8
+IONH1   KVI, $4, 0
+        BXE, IONX0
+        BB, IODIRF, IONHI
+        L(BU,8), 0($1)
+        ST(BU,8), 0($2)
+        B, IONH2
+IONHI   L(BU,8), 0($2)
+        ST(BU,8), 0($1)                 !p.11: the text read replaces it
+IONH2   V+, $1, IOK8
+        V+, $2, IOK8
+        KV, $2, IOLMX
+        BXH, IOERR                      !past the record's last character
+        V-I, $4, 1
+        B, IONH1
+! nX: n blanks (the record is blank already) or n characters skipped
+IONX    V+, $1, IOK8
+IONX1   KVI, $4, 0
+        BXE, IONX2
+        V+, $2, IOK8
+        V-I, $4, 1
+        B, IONX1
+IONX2   KV, $2, IOLMX
+        BXH, IOERR
+        B, IONX0
+! /: the record ends
+IONSL   V+, $1, IOK8
+        CNOP
+        LVI, $13, $+1.0
+        B, IOREC
+        B, IONX0
+! n(: a group
+IONGP   LV, $5, IODEP
+        KVI, $5, 3.0
+        BXE, IOERR                      !deeper than ((..)): not built
+        V+I, $5, 1.0
+        SV, $5, IODEP
+        V+, $1, IOK8
+        SV, $1, IOGS($5)                !the group's first character
+        SV, $4, IOGC($5)                !its count
+        KVI, $5, 2.0
+        BZXE, IONX0
+        LV, $3, IOTOK                   !a top-level group: the rescan
+        SV, $3, IORSC                   !point is its count (p.12)
+        B, IONX0
+! ): a group's end, or the FORMAT's
+IONRP   LV, $5, IODEP
+        KVI, $5, 1.0
+        BXE, IONFIN
+        LV, $3, IOGC($5)
+        V-I, $3, 1
+        SV, $3, IOGC($5)
+        KVI, $3, 0
+        BXE, IONPOP
+        LV, $1, IOGS($5)                !the group again
+        B, IONX0
+IONPOP  V-I, $5, 1.0
+        SV, $5, IODEP
+        V+, $1, IOK8
+        B, IONX0
+IONFIN  BB, IOENDF, IONEND              !no items left: the statement ends
+        BZB, IODSF, IOERR               !a whole pass with no list field
+        LI(BU,1), 0
+        ST(BU,1), IODSF
+        CNOP
+        LVI, $13, $+1.0
+        B, IOREC                        !items remain: a new record,
+        LV, $1, IORSC                   !and the FORMAT from the rescan
+        LVI, $5, 1.0                    !point
+        SV, $5, IODEP
+        B, IONX0
+! E, F (w.d), I, A (w): a list field, n times
+IONFED  ST(BU,8), IOFC
+        V+, $1, IOK8
+        SV, $4, IOT2
+        CNOP
+        LVI, $13, $+1.0
+        B, IOPNUM                       !w
+        SV, $4, IOFW
+        KI(BU,8), 59                    !.
+        BZAE, IOERR
+        V+, $1, IOK8
+        CNOP
+        LVI, $13, $+1.0
+        B, IOPNUM                       !d
+        KVI, $4, 14
+        BXL, IONFD
+        V-I, $4, 14                     !"d is treated modulo 14" (p.11)
+        B, IONFD
+IONFIA  ST(BU,8), IOFC
+        V+, $1, IOK8
+        SV, $4, IOT2
+        CNOP
+        LVI, $13, $+1.0
+        B, IOPNUM                       !w
+        SV, $4, IOFW
+        LVI, $4, 0
+IONFD   SV, $4, IOFD
+IONFDX  BB, IOENDF, IONEND              !a list field and no items: the end
+        LV, $4, IOT2
+        V-I, $4, 1
+        SV, $4, IOREP                   !n - 1 more after this one
+        LI(BU,1), 1
+        ST(BU,1), IODSF
+        B, 0($14)
+IONEND  LI(BU,8), 0
+        ST(BU,8), IOFC
+        B, 0($14)
+
+! ---- IOPNUM: a decimal number at $1 into $4 (half-word units) --------
+! Blanks inside are skipped (FORMAT 8's E15. / 8 spans two cards).  Out:
+! $1 at the first other character, which is left in $L.  Link $13.
+IOPNUM  LVI, $4, 0
+IOPN1   L(BU,8), 0($1)
+        KI(BU,8), 16
+        BAE, IOPNB
+        KI(BU,8), 10
+        BAH, IOPNX
+        ST(BU,19), IODIG                !the digit's code in bits 0-18
+        LV, $6, IODIG                   != the code in half-words
+        KVI, $6, 10
+        BZXE, IOPN2
+        LVI, $6, 0                      !the code of 0 is 10
+IOPN2   SV, $4, IOT1                    !$4 = 10 $4 + digit
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        V+, $4, IOT1
+        SV, $6, IOT1
+        V+, $4, IOT1
+IOPNB   V+, $1, IOK8
+        B, IOPN1
+IOPNX   B, 0($13)
+
+! ---- IOSTF: start a statement on the FORMAT whose address is in $1 ---
+! Link $13.
+IOSTF   L(BU,8), 0($1)
+        KI(BU,8), 16
+        BZAE, IOSTF1
+        V+, $1, IOK8
+        B, IOSTF
+IOSTF1  KI(BU,8), 28                    !(
+        BZAE, IOERR
+        V+, $1, IOK8
+        SV, $1, IORSC                   !no group yet: rescan from the start
+        LVI, $5, 1.0
+        SV, $5, IODEP
+        LVI, $4, 0
+        SV, $4, IOREP
+        LI(BU,1), 0
+        ST(BU,1), IODSF
+        ST(BU,1), IOENDF
+        LVI, $2, IOLINE
+        B, 0($13)
+
+! ---- IOREC: end the record.  Link $13. --------------------------------
+IOREC   BB, IODIRF, IORECI
+        L(BU,8), IOLINE                 !the carriage character (p.13)
+        KI(BU,8), 16                    !blank: single space
+        BZAE, IOREC1
+        LI(BU,8), 32                    !$SPR Single, 00100000
+        ST(BU,8), IOLINE
+        B, IOREC2
+IOREC1  KI(BU,8), 10                    !0: double space
+        BZAE, IOREC2
+        LI(BU,8), 33                    !$SPR Double, 00100001
+        ST(BU,8), IOLINE
+IOREC2  CNOP
+        LVI, $15, $+1.0
+        B, FIOPUT                       !the loading deck's printer
+        VF, IOLINE; VF, IOUNIT
+IOREC3  L(BU,64), IOBLK                 !blank the record again
+        LVI, $3, 0
+IOREC4  ST(BU,64), IOLINE($3)
+        V+I, $3, 1.0
+        KVI, $3, 17.0
+        BXL, IOREC4
+        BZB, IODIRF, IOREC5
+        CNOP                            !input: the next record
+        LVI, $15, $+1.0
+        B, FIOGET                       !the loading deck's reader
+        VF, IOLINE; VF, IOUNIT
+IOREC5  LVI, $2, IOLINE
+        B, 0($13)
+IORECI  B, IOREC3
+
+! ---- state and constants ------------------------------------------------
+        CNOP                            !the data on full words
+IOLINE  DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+IOBLK   DD(BU,64,8), (8)0100200401002004010020   !eight blanks
+IOLMX   XW, IOLINE+16.40, 0, 0          !after character 133 (byte 132)
+IOK8    XW, 0.8, 0, 0                   !one character
+IOFP    XW, 0, 0, 0                     !the FORMAT pointer between calls
+IOLP    XW, 0, 0, 0                     !the record pointer between calls
+IORSC   XW, 0, 0, 0                     !the rescan point
+IOUNIT  XW, 0, 0, 0                     !a2 of the start call: the unit
+IOTOK   XW, 0, 0, 0
+IODEP   XW, 0, 0, 0                     !group depth, 1.0 outside groups
+IOGS    DD(BU,64), 0                    !group first characters, by depth
+        DR(N), (3)
+IOGC    DD(BU,64), 0                    !group counts left, by depth
+        DR(N), (3)
+IOREP   XW, 0, 0, 0                     !repeats of the field left
+IOFC    DD(BU,64), 0                    !field letter (bits 0-7)
+IOFW    XW, 0, 0, 0                     !w
+IOFD    XW, 0, 0, 0                     !d
+IOT1    DD(BU,64), 0
+IOT2    DD(BU,64), 0
+IODIG   DD(BU,64), 0                    !bits 19-23 stay 0
+IOFLG   DD(BU,64), 0                    !the flags, one bit each:
+IODSF   SYN, IOFLG+0.0                  !  a list field since the (re)scan
+IOENDF  SYN, IOFLG+0.1                  !  the list is exhausted
+IODIRF  SYN, IOFLG+0.2                  !  1 input, 0 output

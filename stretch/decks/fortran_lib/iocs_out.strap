@@ -1,0 +1,478 @@
+! IOCS OUTPUT CONVERSION: formatted output (PRINT f, list), E, F, I and A
+! fields under the FORMAT scanner of iocs_fmt.strap.  A LIBRARY FRAGMENT:
+! no SLC and no END.  Plan: docs/reading_notes/fortran_bss_plan.md "R3d
+! for CHITRAN", item 1.  Checked by tests/check_fortran_iocs_out.py.
+!
+! RECONSTRUCTION.  IBM's IOCS* and its calling sequence are not held
+! (iocs_fmt.strap).  THE CALLS ARE CHOSEN, one per list item, each by the
+! R3a convention (CNOP / LVI,$15,$+1.0 / B,TVname / VF,a1;VF,a2; return
+! B,1.0($15); the caller's index registers restored):
+!   IOWS  a1 = the FORMAT's address, a2 = the unit (0: the system printer;
+!         not looked at yet)                       start the statement
+!   IOWI  a1 = the list item's address             one list item
+!   IOWE  (no arguments)                           the list is done
+! One call per item lets an implied DO's limit be a variable read earlier
+! in the same list (C22-6751 p.10), which item 2 needs (READ 101's
+! NOINTP).  Any error (a field too narrow, an exponent past 99, a FORMAT
+! the scanner refuses) restores the registers and branches to FLIBER.
+!
+! THE PRINTED FORMS ARE CHITRAN's OUTPUT, NOT p.11's EXAMPLES.  C22-6751
+! p.11 prints "27 -0.9321E 03 -0.0076" for (I2, E12.4, F10.4); the 7030
+! run of CHITRAN (decks/fortran/ad0646577_chitran.output, transcribed in
+! the ink) prints neither the leading 0 of an E field nor a blank sign of
+! the exponent.  What its 12 pages show, and this routine does:
+!   E  [-].dddddddE+ee: d digits, rounded (the LN X listings agree with
+!      ALOG rounded, 273 of 273 cells, not truncated, 147:
+!      tests/check_fortran_lib.py).  Zero prints .00000000E 00.  THE SIGN
+!      OF A ZERO EXPONENT: +00 for .95000000, .76000000, .69734490,
+!      .76899217, .89333333 and -00 for .47500000, .31952035, .30007938,
+!      .31084077 (every such cell of the output) -- the sign of the BINARY
+!      exponent (|x| >= 1/2 or not), INFERENCE.  It falls out of the
+!      scaling here, which is CHOSEN: an |x| with a negative binary
+!      exponent is scaled UP by 10**16 until it reaches 1/2 and its
+!      decimal exponent counted down from there, so it always prints "-".
+!   F  [-]i.ddd rounded; a positive value below 1 prints 0.ddd but a
+!      negative one -.ddd (-.5953, 0.305; zero prints 0. under F7.0).
+!   I  [-]n, the value truncated (Q, an INTEGER, prints under I4; the
+!      routine takes any floating value, FORTRAN integers being
+!      unnormalized with exponent 38, C22-6751 p.24).
+!   A  the leftmost w characters of the word; w > 8 is w-8 blanks and
+!      the 8 (CHOSEN, as FORTRAN II's 7090 IOCS; CHITRAN uses A1, A4, A8:
+!      FGRAPH's 65A1 bar chart, TDENT's A4).
+! Every field is right-justified in its w columns (p.11, "Within each
+! field the printed output will always appear in the rightmost
+! positions").
+!
+! THE CONVERSION IS ARITHMETIC: the 7030's LOAD CONVERTED binary-to-
+! decimal direction is not built in the model (decks/load_converted.strap).
+! Powers of ten 10**0 .. 10**20 are exact 48-bit fractions (5**20 <
+! 2**48); a digit is the count of exact subtractions of 10**p.  E: |x| is
+! brought into [1/2, 10**16) by 10**16 steps, its decimal exponent found
+! against the table, then scaled to [.1, 1), times 10**d, plus 1/2, its d
+! digits taken; a carry to 10**d gives .1000... and the exponent plus 1.
+! F: |x| 10**d + 1/2, up to 20 digits.  A value whose 8th digit is a near
+! tie may print differently from IBM's routine; the test reports any such
+! digit as a FINDING.
+
+IOWS    SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $1, 0.0($15)                !a1, the FORMAT
+        LV, $3, 0.32($15)               !a2, the unit
+        SV, $3, IOUNIT
+        LI(BU,1), 0
+        ST(BU,1), IODIRF                !output
+        L(BU,64), IOBLK                 !a blank line (after an error exit
+        LVI, $3, 0                      !the last one may be part-built)
+IOWS1   ST(BU,64), IOLINE($3)
+        V+I, $3, 1.0
+        KVI, $3, 17.0
+        BXL, IOWS1
+        CNOP
+        LVI, $13, $+1.0
+        B, IOSTF
+        B, IOXIT
+IOWI    SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the item
+        SV, $6, IOITM
+        LV, $1, IOFP
+        LV, $2, IOLP
+        CNOP
+        LVI, $14, $+1.0
+        B, IONXT
+        L(BU,8), IOFC
+        KI(BU,8), 53
+        BAE, IOCE
+        KI(BU,8), 54
+        BAE, IOCF
+        KI(BU,8), 57
+        BAE, IOCI
+        KI(BU,8), 49
+        BAE, IOCA
+        B, IOERR
+IOWE    SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $1, IOFP
+        LV, $2, IOLP
+        LI(BU,1), 1
+        ST(BU,1), IOENDF
+        CNOP
+        LVI, $14, $+1.0
+        B, IONXT                        !H, X, / up to a field or the end
+        CNOP
+        LVI, $13, $+1.0
+        B, IOREC                        !the last record
+IOXIT   SV, $1, IOFP
+        SV, $2, IOLP
+        LX, $1, IOSV
+        LX, $2, IOSV+1.0
+        LX, $3, IOSV+2.0
+        LX, $4, IOSV+3.0
+        LX, $5, IOSV+4.0
+        LX, $6, IOSV+5.0
+        LX, $7, IOSV+6.0
+        LX, $8, IOSV+7.0
+        LX, $13, IOSV+8.0
+        LX, $14, IOSV+9.0
+        LX, $15, IOSV+10.0
+        B, 1.0($15)
+IOERR   LX, $1, IOSV
+        LX, $2, IOSV+1.0
+        LX, $3, IOSV+2.0
+        LX, $4, IOSV+3.0
+        LX, $5, IOSV+4.0
+        LX, $6, IOSV+5.0
+        LX, $7, IOSV+6.0
+        LX, $8, IOSV+7.0
+        LX, $13, IOSV+8.0
+        LX, $14, IOSV+9.0
+        LX, $15, IOSV+10.0
+        B, FLIBER                       !under MCP, the bad stop (p.23)
+IOSAVE  SX, $1, IOSV
+        SX, $2, IOSV+1.0
+        SX, $3, IOSV+2.0
+        SX, $4, IOSV+3.0
+        SX, $5, IOSV+4.0
+        SX, $6, IOSV+5.0
+        SX, $7, IOSV+6.0
+        SX, $8, IOSV+7.0
+        SX, $13, IOSV+8.0
+        SX, $15, IOSV+10.0
+        B, 0($14)
+
+! ---- A: the leftmost w characters (w <= 8) ----------------------------
+IOCA    LV, $6, IOITM
+        LV, $3, IOFW
+IOCA1   KVI, $3, 8
+        BZXH, IOCA2
+        V+, $2, IOK8                    !w > 8: a blank first
+        V-I, $3, 1
+        B, IOCA1
+IOCA2   KVI, $3, 0
+        BXE, IOCPX
+        L(BU,8), 0($6)
+        ST(BU,8), 0($2)
+        V+, $6, IOK8
+        V+, $2, IOK8
+        V-I, $3, 1
+        B, IOCA2
+
+! ---- E -------------------------------------------------------------------
+IOCE    LVI, $4, IOTXT
+        LVI, $8, 0
+        LV, $6, IOITM
+        LA(N), 0($6)                    !|x|, normalized
+        ST(U), IOA
+        BZB, IOA+0.12, IOCEZ            !a zero fraction
+        L(BU,1), 0.60($6)
+        KI(BU,1), 1
+        BZAE, IOCE1
+        LI(BU,8), 32                    !-
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+IOCE1   LI(BU,8), 59                    !.
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        LVI, $7, 0                      !|E|, half-words
+        LI(BU,1), 0
+        ST(BU,1), IOCBF
+        BZB, IOA+0.11, IOCEA0           !binary exponent >= 0: |x| >= 1/2
+        LI(BU,1), 1
+        ST(BU,1), IOCBF                 !E counts down
+        L(N), IOA
+IOCEB   *(N), IOP16
+        V+I, $7, 16
+        K(N), IOHLF
+        BAL, IOCEB
+        B, IOCES
+IOCEA0  L(N), IOA
+IOCEA   K(N), IOP16
+        BAL, IOCES
+        /(N), IOP16
+        V+I, $7, 16
+        B, IOCEA
+IOCES   LVI, $5, 0                      !the decimal exponent of [1/2, 1E16)
+IOCS1   K(N), IOP10($5)
+        BAL, IOCS3
+        V+I, $5, 1.0
+        BB, IOCBF, IOCS2
+        V+I, $7, 1
+        B, IOCS1
+IOCS2   V-I, $7, 1
+        B, IOCS1
+IOCS3   /(N), IOP10($5)                 ![.1, 1)
+        LV, $3, IOFD
+        SV, $3, IOT1
+        V+, $3, IOT1                    !d, in words
+        *(N), IOP10($3)
+        +(N), IOHLF                     !rounded
+        K(N), IOP10($3)
+        BAL, IOCE4
+        V-I, $3, 1.0                    !carried to 10**d: .1000...
+        L(N), IOP10($3)
+        V+I, $3, 1.0
+        BB, IOCBF, IOCE3
+        V+I, $7, 1
+        B, IOCE4
+IOCE3   V-I, $7, 1
+IOCE4   LVI, $5, 1000.0
+        SV, $5, IOPTX                   !no point among the digits
+        CNOP
+        LVI, $13, $+1.0
+        B, IODIGS                       !d digits
+        LI(BU,8), 53                    !E
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        LI(BU,8), 48                    !+
+        BZB, IOCBF, IOCE5
+        LI(BU,8), 32                    !-
+IOCE5   ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        KVI, $7, 99
+        BXH, IOERR                      !three exponent digits: not built
+        LVI, $3, 0
+IOCE6   KVI, $7, 10
+        BXL, IOCE7
+        V-I, $7, 10
+        V+I, $3, 1
+        B, IOCE6
+IOCE7   L(BU,8), IODCH($3)
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        L(BU,8), IODCH($7)
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        B, IOCPUT
+IOCEZ   LI(BU,8), 59                    !zero: .000...E 00
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        LV, $3, IOFD
+IOCEZ1  KVI, $3, 0
+        BXE, IOCEZ2
+        LI(BU,8), 10
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        V-I, $3, 1
+        B, IOCEZ1
+IOCEZ2  LI(BU,8), 53
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        LI(BU,8), 16
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        LI(BU,8), 10
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 4
+        B, IOCPUT
+
+! ---- F -------------------------------------------------------------------
+IOCF    LVI, $4, IOTXT
+        LVI, $8, 0
+        LV, $6, IOITM
+        LA(N), 0($6)
+        ST(U), IOA
+        LI(BU,1), 0
+        ST(BU,1), IOCBF                 !the sign
+        BZB, IOA+0.12, IOCF1            !zero is positive
+        L(BU,1), 0.60($6)
+        ST(BU,1), IOCBF
+IOCF1   BZB, IOCBF, IOCF2
+        LI(BU,8), 32                    !-
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+IOCF2   LV, $3, IOFD
+        SV, $3, IOT1
+        V+, $3, IOT1
+        SV, $3, IODW                    !d, in words
+        V-I, $3, 1.0
+        SV, $3, IOPTX                   !the point before digit d-1
+        LV, $3, IODW
+        L(N), IOA
+        *(N), IOP10($3)
+        +(N), IOHLF                     !rounded
+        LVI, $5, 0
+IOCF3   K(N), IOP10($5)                 !k digits
+        BAL, IOCF4
+        V+I, $5, 1.0
+        KVI, $5, 21.0
+        BXE, IOERR                      !10**20 or more: not built
+        B, IOCF3
+IOCF4   KV, $5, IODW
+        BXH, IOCF6                      !an integer part: k digits
+        LV, $5, IODW                    !none: d digits, after 0 if positive
+        BB, IOCBF, IOCF6
+        V+I, $5, 1.0
+IOCF6   SV, $5, IOT1
+        LV, $3, IOT1
+        CNOP
+        LVI, $13, $+1.0
+        B, IODIGS
+        LV, $3, IODW
+        KVI, $3, 0
+        BZXE, IOCPUT
+        LI(BU,8), 59                    !d = 0: the point last
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        B, IOCPUT
+
+! ---- I -------------------------------------------------------------------
+IOCI    LVI, $4, IOTXT
+        LVI, $8, 0
+        LV, $6, IOITM
+        LA(N), 0($6)
+        ST(U), IOA
+        LI(BU,1), 0
+        ST(BU,1), IOCBF
+        BZB, IOA+0.12, IOCI1
+        L(BU,1), 0.60($6)
+        ST(BU,1), IOCBF
+IOCI1   L(N), IOA
+        LVI, $5, 0
+IOCI2   K(N), IOP10($5)
+        BAL, IOCI3
+        V+I, $5, 1.0
+        KVI, $5, 21.0
+        BXE, IOERR
+        B, IOCI2
+IOCI3   KVI, $5, 0
+        BZXE, IOCI4
+        LVI, $5, 1.0                    !below 1: the digit 0, no sign
+        B, IOCI5
+IOCI4   BZB, IOCBF, IOCI5
+        LI(BU,8), 32                    !-
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+IOCI5   SV, $5, IOT1
+        LV, $3, IOT1
+        LVI, $5, 1000.0
+        SV, $5, IOPTX
+        L(N), IOA                       !truncated: no 1/2
+        CNOP
+        LVI, $13, $+1.0
+        B, IODIGS
+        B, IOCPUT
+
+! ---- IODIGS: $3 (words) digits of the value in $L, a point before digit
+! IOPTX (words); appended at $4, counted in $8.  Link $13. ----------------
+IODIGS  KVI, $3, 0
+        BXE, IODGX
+        SV, $3, IOT1
+        LV, $5, IOT1
+        V-I, $5, 1.0                    !p = n-1 .. 0
+IODG1   KV, $5, IOPTX
+        BZXE, IODG2
+        ST(U), IOY
+        LI(BU,8), 59                    !.
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        L(N), IOY
+IODG2   LVI, $3, 0
+IODG3   K(N), IOP10($5)
+        BAL, IODG4
+        -(N), IOP10($5)                 !exact: both are multiples of a
+        V+I, $3, 1                      !unit of the value
+        B, IODG3
+IODG4   ST(U), IOY
+        L(BU,8), IODCH($3)
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+        L(N), IOY
+        KVI, $5, 0
+        BXE, IODGX
+        V-I, $5, 1.0
+        B, IODG1
+IODGX   B, 0($13)
+
+! ---- IOCPUT: the $8 characters at IOTXT, right-justified in w ---------
+IOCPUT  LV, $3, IOFW
+        SV, $8, IOT1
+        LV, $5, IOT1
+IOCP1   KVI, $5, 0
+        BXE, IOCP2
+        KVI, $3, 0
+        BXE, IOERR                      !wider than w: fail loud (CHOSEN)
+        V-I, $3, 1
+        V-I, $5, 1
+        B, IOCP1
+IOCP2   KVI, $3, 0
+        BXE, IOCP3
+        V+, $2, IOK8                    !w - n blanks
+        V-I, $3, 1
+        B, IOCP2
+IOCP3   LVI, $4, IOTXT
+IOCP4   KVI, $8, 0
+        BXE, IOCPX
+        L(BU,8), 0($4)
+        ST(BU,8), 0($2)
+        V+, $4, IOK8
+        V+, $2, IOK8
+        V-I, $8, 1
+        B, IOCP4
+IOCPX   KV, $2, IOLMX
+        BXH, IOERR
+        B, IOXIT
+
+! ---- data ------------------------------------------------------------------
+        CNOP                            !the data on full words
+IOSV    DD(BU,64), 0                    !the caller's $1-$8, $13, $14, $15
+        DR(N), (10)
+IOITM   XW, 0, 0, 0
+IODW    XW, 0, 0, 0
+IOPTX   XW, 0, 0, 0
+IOA     DD(BU,64), 0
+IOY     DD(BU,64), 0
+IOTXT   DD(BU,64), 0                    !a field's text, up to 40 characters
+        DR(N), (4)
+IOCBF   SYN, IOFLG+0.3
+IOHLF   DD(BU,64,8), (8)0000100000000000000000   !1/2
+! digits 0-9, one to a half-word (the code of 0 is 0o12)
+IODCH   DD(BU,64,8), (8)0050000000000100000000   !0, 1
+        DD(BU,64,8), (8)0010000000000300000000   !2, 3
+        DD(BU,64,8), (8)0020000000000500000000   !4, 5
+        DD(BU,64,8), (8)0030000000000700000000   !6, 7
+        DD(BU,64,8), (8)0040000000001100000000   !8, 9
+! 10**0 .. 10**21; 0-20 exact, 21 rounded (a bound only)
+IOP10   DD(BU,64,8), (8)0000500000000000000000
+        DD(BU,64,8), (8)0002120000000000000000
+        DD(BU,64,8), (8)0003544000000000000000
+        DD(BU,64,8), (8)0005175000000000000000
+        DD(BU,64,8), (8)0007116100000000000000
+        DD(BU,64,8), (8)0010541520000000000000
+        DD(BU,64,8), (8)0012172044000000000000
+        DD(BU,64,8), (8)0014114226400000000000
+        DD(BU,64,8), (8)0015537274100000000000
+        DD(BU,64,8), (8)0017167153120000000000
+        DD(BU,64,8), (8)0021112402762000000000
+        DD(BU,64,8), (8)0022535103556400000000
+        DD(BU,64,8), (8)0024164324512100000000
+        DD(BU,64,8), (8)0026110604716250000000
+        DD(BU,64,8), (8)0027532746101722000000
+        DD(BU,64,8), (8)0031161537522306400000
+IOP16   DD(BU,64,8), (8)0033107033623374040000
+        DD(BU,64,8), (8)0034530642570273050000
+        DD(BU,64,8), (8)0036157013326351662000
+        DD(BU,64,8), (8)0040105307106022117200
+        DD(BU,64,8), (8)0041526570727426543040
+        DD(BU,64,8), (8)0043154327115334273640
