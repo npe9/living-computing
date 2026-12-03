@@ -5147,14 +5147,18 @@ MQ1X    LV, $9, MQ1Z
 !
 ! MQLL4 (A / B), chart CI's right column (p.111) and p.112 Figure 16, the
 ! Reference Manual's double precision divide, printed p.101 Figure 31
-! (PDF 104), instruction for instruction: A to the accumulator; D/(N) by
+! (PDF 104), its steps in order: A to the accumulator; D/(N) by
 ! b1, the quotient q1 and the remainder r in $RM (chart: "(A1+A2)/B1 +
 ! R1/B1", "Q1+R1/B1"); ST(N) q1 ("48 bit fraction only"); D*N(N) q1 by b2;
 ! D+(N) $RM, r - q1 b2 (chart: "1/B1(R1 - B2((A1+A2)/B1))"); D/(N) by b1,
 ! q2; D+(N) q1 (chart: "Q1+R1/B1-Q2Q1").  Figure 31: "the double
 ! precision quotient fraction may be accurate to 95 bits only".  CHOSEN,
-! as MQ2: b2 zero skips the D*N (r alone, L(N) $RM); the zero tests come
-! first (MQLB2), the D*N taking the quotient as D/ left it.  A zero: zero.  B
+! as MQ2: b2 zero skips the D*N (r alone, DL(N) $RM: LOAD DOUBLE clears
+! accumulator bits 60-107, RefMan printed p.96, where LOAD leaves them and
+! with them D/'s 49th quotient bit, which then joined the second dividend:
+! a measured +1 ulp, corrected 2026-12-03); the zero tests come first
+! (MQLB2), the D*N taking the quotient as D/ left it.  A is loaded as
+! MQDNUM's exit loads it (Figure 31: DL of a2, D+ of a1; CHOSEN).  A zero: zero.  B
 ! zero: halt 17 (no message is printed for it: p.178's 112 is MQDDPP's;
 ! only MQDNUM's operator / divides by a datum, step 4d-ii item 1).
 MQLL4   L(BU,48), 0.12($8)
@@ -5182,7 +5186,7 @@ MQLL4P  DL(N), 0.0($7)
 MQLL4B  D/(N), 0.0($8)
         ST(N), MQLQ1
         BB, MQLB2, MQLL4M
-        L(N), $RM
+        DL(N), $RM
         B, MQLL4D
 MQLL4M  D*N(N), 1.0($8)
         D+(N), $RM

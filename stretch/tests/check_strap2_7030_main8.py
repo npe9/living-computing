@@ -38,19 +38,20 @@ THE ORACLES.
 NOT IN THE RUN: a second E (halt 17: message 50 has no box), Box 27's point
 after S or X (halt 17), MQDNUM's operators.
 
-29 records (28 statements and END), 1,537,275 model steps.
+29 records (28 statements and END), 1,537,493 model steps.
 
-WHAT THE PINS SAY (measured 2026-12-03).  Twenty-one of the 28 data come
-out as the exact value's 96-bit truncation, 17.5E5, 6.02E23, -1.6E-19,
-1E30, (8)7.4E2 and (16)F.8 among them.  The deck is 1 ulp over it on 0.1 and
-1E-30 (MQLL4's quotient, check_strap2_7030_mqddpa.py), and under it on
--0.25 (half an ulp: 0.25 less 2**-98), 3.14159265358979323846 (with and
-without E2), 12345678901234567890.123456789 and 1.25 (from 1.2.5) (MQ2's
-truncated partial products).  The host (exact product and quotient,
-truncated) is 1 ulp under the deck on 1.5, 0.1, 1E-30, 2.5S1, 1.5X3 (half
-on .5): 15 x 10**-1 gives 1.4999... there, where the deck's quotient,
-rounded up, gives 1.5 exactly.  On 3.14159265358979323846E2 the host is 1
-over.
+WHAT THE PINS SAY (measured 2026-12-03, after MQLL4's DL(N) correction,
+check_strap2_7030_mqddpa.py).  Eighteen of the 28 data come out as the
+exact value's 96-bit truncation, 0.1, 17.5E5, 6.02E23, -1.6E-19, 1E30,
+(8)7.4E2 and (16)F.8 among them.  The deck is 1 ulp over it on 1E-30 (MQ3
+of 10**30, the D*N path), and under it in magnitude on 1.5, 2.5S1, 1.5X3
+and 1.25 (from 1.2.5) (15 x 10**-1: the truncated 1/10 times 15 gives
+1.4999...), -0.25 and .5 (half an ulp: 0.25 less 2**-98, 0.5 less
+2**-97), 3.14159265358979323846 with and without E2, and
+12345678901234567890.123456789 (-2) (MQ2's truncated partial products).
+The host (exact product and quotient, truncated) equals the deck on all
+but three: 12345678901234567890.123456789 and 3.14159265358979323846E2 (the
+deck 1 under) and 1E-30 (the deck 1 over).
 
 MEASURED INJECTIONS, 2026-12-03, each into a copy of the deck (the deck
 itself untouched, SHA-256 before and after; STRAP2_7030_DECK points the test
@@ -82,7 +83,8 @@ added; 8 was NOT CAUGHT there and is caught since it was added.
     high word)                          (17E5)
  14 Box 5: P.R. not zeroed (the E's     FAIL the run (ERRC 17<<40, halt 17)
     re-entry and the first)
-14 of 14 caught.
+14 of 14 caught.  All 14 re-run after MQLL4's DL(N) correction, on the
+28 statements: the same FAIL sets (8 caught).
 """
 import os
 import re
@@ -152,12 +154,12 @@ BLOCKS = [
 
 # PINNED: the deck's fraction less the exact value's truncation (EXACT) and
 # less the host's (HOST), in units of the 96th bit, by statement; others 0.
-EXACT = {"DD(N),0.1": 1, "DD(N),-0.25": F(-1, 2), "DD(N),3.14159265358979323846": -1,
-         "DD(N),12345678901234567890.123456789": -1, "DD(N),1E-30": 1, "DD(N),3.14159265358979323846E2": -1,
-         "DD(N),1.2.5": -1}
-HOST = {"DD(N),1.5": 1, "DD(N),0.1": 1, "DD(N),.5": F(1, 2), "DD(N),1E-30": 1,
-        "DD(N),3.14159265358979323846E2": -1,
-        "DD(N),2.5S1": 1, "DD(N),1.5X3": 1}
+EXACT = {"DD(N),1.5": -1, "DD(N),-0.25": F(-1, 2), "DD(N),.5": F(-1, 2),
+         "DD(N),3.14159265358979323846": -1, "DD(N),12345678901234567890.123456789": -2,
+         "DD(N),1E-30": 1, "DD(N),3.14159265358979323846E2": -1, "DD(N),2.5S1": -1,
+         "DD(N),1.5X3": -1, "DD(N),1.2.5": -1}
+HOST = {"DD(N),12345678901234567890.123456789": -1, "DD(N),1E-30": 1,
+        "DD(N),3.14159265358979323846E2": -1}
 
 DIG = "0123456789ABCDEF"
 

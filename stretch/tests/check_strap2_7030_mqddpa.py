@@ -19,8 +19,8 @@ THE ORACLES.
           bits.  The deck's result is compared in units of the 96th bit
           (ulp) of that truncation; each case's difference is PINNED below
           (EXACT), every one bounded by 2 ulp a step, a step an MQ2 or MQLL4
-          call (Figure 31: "may be accurate to 95 bits only"; MQDDPP's
-          squarings and products truncate at each one).
+          call (a bound fitted to the measurements, OBSERVED, not printed;
+          Figure 31 says only "may be accurate to 95 bits only").
   host    strap2/dnum.py's add, mul, div, power on the same operands; the
           deck's result less the host's, in ulp, PINNED per case (HOST).
   messages 112 "0 BASE IN DD" and 113 "EXP. NOT IN RANGE" (p.178, MQDDPP's),
@@ -36,30 +36,36 @@ THE ORACLES.
   2 p.113 gives message 112 and a zero for a zero base, message 113 and the
     bound for an exponent out of range; the host raises DnumError (fatal).
 
-WHAT THE PINS SAY (measured 2026-12-03, 50 calls, 169,195 model steps):
+WHAT THE PINS SAY (measured 2026-12-03, 50 calls, 167,518 model steps):
   - MQ2 on two full 96-bit operands is 1 ulp below the exact product's
     truncation (in magnitude: 1/3*1/3, 1/3*1/7, 10**30*10**22,
     10**-16*-10**-16).  An EXPERIMENT, MQ2 with a2*b2 computed and added
-    first (in a deck copy, not kept), leaves those four unchanged: the
-    difference is the truncated partial products, not the dropped term.
+    first (in a deck copy, not kept), leaves those four unchanged, so the
+    difference is not the dropped term; by elimination it is the partial
+    products' bits below the 96 (not traced instruction by instruction).
     The dropped term moves only 10**100 (-2 to -1 ulp) here.
-  - MQLL4 (Figure 31) is 1 ulp above the exact quotient's truncation in
-    magnitude in nine cases (1/3, 2/3, 1/10, -5/7, 355/113, and MQ3's 1/3,
-    1/10, 1/10**32, 2**40/7), and equal to it in the others (10**30/7,
-    (1/3)/(1/7), 1/10**20, MQ3's 1/10**16 among them, none terminating).
-    The host's exact quotient is the truncation, so the two differ there
-    by the 1 ulp.
+  - MQLL4 (Figure 31) equals the exact quotient's truncation, and so the
+    host's, on 15 of its 16 quotients (MQLL4's ten, MQ3's 1/3, 1/10,
+    1/10**16, -3, 2**40/7).  MQ3 of 10**32 (b2 not zero: the D*N path) is
+    1 ulp over; Figure 31 truncates q1*b2 before subtracting it.
+    CORRECTED 2026-12-03: the first version loaded the remainder with L(N)
+    on the b2-zero path.  LOAD leaves accumulator bits 60-107 (RefMan
+    printed p.96: LOAD DOUBLE "is the same as LOAD except that the
+    accumulator bits 60-107 are set to zero"), and D/ had left its 49th
+    quotient bit there (a debug run of 1/3 showed it: q1 .aaaaaaaaaaaa, the
+    low half 2**-49, $RM 2**-48), so that bit joined the second dividend
+    and nine quotients came out 1 ulp over.  DL(N) is right; the +1s went.
   - MQDDPP: exact while every entry and product fits 96 bits (10**k to
-    k = 32, 3**40, 8**-3, 16**-5, (-2)**9); 10**100 -2, 10**255 -7, 10**-1
-    +1, 10**-32 +1, 10**-100 +4, (1/3)**7 -8 ulp; the host, which
+    k = 32, 10**-1, 10**-5, 3**40, 8**-3, 16**-5, (-2)**9); 10**100 -2,
+    10**255 -7, 10**-32 +1, 10**-100 +4, (1/3)**7 -8 ulp; the host, which
     multiplies the same entries in the same order with exact-product
-    truncation, differs from the deck by -1, -4, +1, +1, +2, -7 there.
+    truncation, differs from the deck by -1, -4, +1, +2, -7 there.
   - MQ1: exact here (10**30 - 1/3 keeps 10**30, as the host: the operand
     lies past the 96 bits).
   Which is right: the print gives the deck's arithmetic (MQ2's partial
   products, p.112 and RefMan p.101; Figure 31 for MQLL4).  dnum.py's
-  CHOSEN exact quotient and exact product are OPEN for the host; it is
-  not changed here.
+  CHOSEN exact product, and its exact quotient where b2 is not zero, are
+  OPEN for the host; it is not changed here.
 
 MEASURED INJECTIONS, 2026-12-03, each into a copy of the deck (the deck
 itself untouched, SHA-256 before and after; STRAP2_7030_DECK points the
@@ -88,7 +94,8 @@ test at the copy, tools pinject.py); control: all checks pass.  "bound",
  14 MQ1: A zero gives zero              FAIL bound, exact, host
  15 MQ1: A's low word not added         FAIL bound, exact, host
  16 MQDDPP Box 5: the sign not saved    FAIL bound, exact, host
-16 of 16 caught.
+16 of 16 caught.  All 16 re-run after the DL(N) correction (on the
+corrected deck): the same FAIL sets.
 """
 import os
 import re
@@ -309,10 +316,8 @@ def ulps(v, t):
 
 # PINNED 1: the deck's result less the exact result's 96-bit truncation, and
 # less the host's, in ulp, case by case (index into CASES); all others 0.
-EXACT = {5: 1, 7: -1, 8: -1, 10: -1, 11: 1, 12: 1, 13: 1, 14: 1, 15: -1, 21: 1, 22: 1,
-         23: 1, 25: 1, 27: 1, 35: -2, 36: -7, 37: 1, 39: 1, 40: 4, 45: -8}
-HOST = {7: -1, 8: -1, 10: -1, 11: 1, 12: 1, 13: 1, 14: 1, 15: -1, 21: 1, 22: 1, 23: 1,
-        25: 1, 27: 1, 35: -1, 36: -4, 37: 1, 39: 1, 40: 2, 45: -7,
+EXACT = {5: 1, 7: -1, 8: -1, 10: -1, 11: 1, 25: 1, 35: -2, 36: -7, 39: 1, 40: 4, 45: -8}
+HOST = {7: -1, 8: -1, 10: -1, 11: 1, 25: 1, 35: -1, 36: -4, 39: 1, 40: 2, 45: -7,
         47: "DnumError 112", 48: "DnumError 113", 49: "DnumError 113"}
 
 
