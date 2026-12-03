@@ -1117,6 +1117,77 @@ directory README hold the rules, the findings and the injection record).
      FIODSK: one arc per channel command, as the IOD's reserved arcs
      place it. The arc numbers MCP assigns come with item 4's `$CHEX`.
 
+**R3d item 3: the readings re-checked and the layout CHOSEN, 2026-12-03
+(written before coding).**
+- Re-read in the page images (printed page = PDF page for all four):
+  - p.14, the statements. Binary READ: "If the list calls for less data
+    than is present in the logical record being brought in, then the
+    remaining, unread, data is spaced over." Binary WRITE: "The output
+    of a single WRITE statement is considered to be just one logical
+    record." REWIND on a disk file: "the meaning here is to locate the
+    first arc of the file." BACKSPACE moves back "one logical record".
+  - p.24, Group 2: READ (u) list / WRITE (u) list, "u is a fixed point
+    integer or variable", tape or disk by the IOD cards.
+  - p.25, rules 1-2 (a binary IOD's name is u then B), and "Binary tapes,
+    which are automatically blocked in the FORTRAN system".
+  - p.26, Figure 6 "Number specifies the number of disk arcs to be
+    reserved for this symbolic file"; Figure 8 `IOD, DISK,,,n`; "an
+    attempt to read or write beyond the limits of the disk file will
+    result in an abnormal termination of the object program". Also: a
+    decimal tape has "No control information ... generated", so the
+    binary, blocked form does carry some, which the page does not print.
+  - p.27, Group 4: END FILE, BACKSPACE and REWIND on disk give "the
+    writing of a pseudo-tape mark, the location of the start of the
+    previous logical record, and the location of the first arc of the
+    given disk file, respectively".
+- p.14 is silent on a list LONGER than the record. CHOSEN: fail loud
+  (FLIBER), like the other errors.
+- **THE LAYOUT IN THE ARCS, CHOSEN** (no held source prints it):
+  - A file is a stream of words through its reserved arcs, arc k of the
+    file holding stream words 512k .. 512k+511, packed with no gaps.
+  - A logical record (one WRITE) is one or more SEGMENTS. A segment is a
+    control word then its data words, all in one arc. A record whose
+    words reach the end of an arc ends its segment there and goes on in
+    a new segment at word 0 of the next arc. A segment can hold 0 data
+    words: a control word on an arc's last word, or the empty record.
+    The control word is in the same arc as its words, so it can be
+    filled in when the segment closes, in the buffer, before the arc
+    is written.
+  - The control word, laid out as an index word (value, count and
+    refill fields), so the index instructions can build and read it:
+    - value field (bits 0-23): the segment's data words, as n.0;
+    - count field (bits 28-45): flags, 1 = the record's first segment,
+      2 = its last, 4 = a pseudo tape mark (END FILE; RESERVED, not
+      written, and a READ that meets one fails loud);
+    - refill field (bits 46-63): the data words of the segment just
+      before it in the stream, 0 at the file's start. It is there for
+      BACKSPACE (step back over control word and words, then on back to
+      a segment flagged first) and is written and checked now, though
+      BACKSPACE itself is not built.
+  - The end of the data is kept in the file's table entry, not on the
+    disk: the stream position after the last WRITE. A WRITE ends the
+    file there (sequential, as a tape); a READ at or past it fails loud.
+- **THE CALLS, CHOSEN**, by R3a, one per list item as for the formatted
+  ones: `IOBWS` a1 = the unit's address (the FORTRAN integer u, or a
+  literal holding it) / `IOBWI` a1 = the item / `IOBWE`; `IOBRS` /
+  `IOBRI` / `IOBRE` the same for READ; `IOREW` a1 = the unit.
+- **THE FILE TABLE, CHOSEN**: the loading deck defines `FIOTAB`, the
+  number of files then 8 words per disk IOD: the unit (a FORTRAN integer,
+  the IOD name's u), the file's first absolute arc, the arcs reserved
+  (the IOD's fourth field), the position (arc in the file, word in the
+  arc), the end of the data (the same), and the last segment's data
+  words. The first arcs are SCAFFOLD (the test places the files); MCP
+  assigns them, with item 4's `$CHEX`.
+- **ONE ARC BUFFER, CHOSEN**: every READ and WRITE statement starts by
+  reading the arc at its file's position (the buffer may hold the other
+  file's arc: CHI alternates READ(10) and WRITE(12), lines 116 and 144);
+  a WRITE writes the arc back at each crossing and at its end. The next
+  arc, when a WRITE crosses into it, is not read first: its words after
+  the write point are past the end of the data.
+- END FILE and BACKSPACE are not built and have no entry: a compiled
+  call to them has nothing to reach. `REWIND TAPE` (main line 72) is a
+  decimal tape, item 4: `IOREW` fails loud on a unit with no disk IOD.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.
