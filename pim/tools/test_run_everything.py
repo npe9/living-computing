@@ -64,7 +64,7 @@ finally:
 
 rows, unclaimed = R.build()
 by = {r.rid: r for r in rows}
-ok(len(rows) == 412, f'412 rows (got {len(rows)})')
+ok(len(rows) == 411, f'411 rows (got {len(rows)})')
 ok(sum(1 for r in rows if r.rid.startswith('D:')) == 95, 'PDSS: 95 programs')
 ok(sum(1 for r in rows if r.rid.startswith('R:')) == 88, 'contract research: 88 projects')
 ok(by['A:pkl1/fact'].cls == 'DONE', 'pkl1 fact runs (APPS pkl1_fact)')

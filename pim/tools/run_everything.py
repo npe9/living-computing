@@ -77,6 +77,10 @@ EXCLUDE = [
 # the eight top-level archives (survey §3 "HELD" entries 1-4, 72), the
 # sweep's unlinked mgtp copy (row mgtp_tarZ), Quixote's original server
 # (entry 79's directory), the PIMOS objects (row Y7).
+# pkl1 samples run through klic_oracle's main.kl1 (its README "Goals");
+# the others count only when a main_<name>.kl1 is there.
+PKL1_KLIC = {'fact', 'nrev', 'qsort', 'kkqueen'}
+
 EXTRA_CLAIMS = ['pdss.tar.Z', 'vpim.tar.Z', 'psdpim.tar.Z', 'pimos.tar.Z', 'pkl1.tar.Z',
                 'pimosobj.tar.Z', 'ifs/solver-prover/pimos/mgtp.tar.Z',
                 'ifs/kbms-clp/klic/bigqxt/server-org.tgz']
@@ -142,7 +146,7 @@ def sweep_table():
         m = re.match(r'\| (\S+) \| ([^|]*) \| `([^`]+)` \| (\S+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|', line)
         if m:
             rows.append(dict(row=m[1], no=m[2].strip(), arch=m[3], out=m[4],
-                             stop=m[5].strip(), printed=m[8].strip()))
+                             stop=m[5].strip(), second=m[6].strip(), printed=m[8].strip()))
     return rows
 
 def census_rows():
@@ -190,6 +194,7 @@ class Row:
         s.status, s.nxt, s.bar, s.keys, s.claims = status, nxt, bar, keys, list(claims)
         s.new = ''
         s.group = None
+        s.e1, s.spent = False, 0
 
 SYSTEM = [
     # (id, item, held, status class, status, next, bar)
@@ -207,10 +212,10 @@ SYSTEM = [
      'PARTIAL', 'login.com menu items start stand-ins; the debugger item gives the ESP listener (`docs/simpos/README.md` step 3o); MENDELS reaches its Top Menu in the live view',
      'B1: the shell of `docs/simpos/subsystems/shell.md` as a stand-in; a tutorial session script pinned', 'RUNS-NO-ORACLE'),
     ('Y5', 'PIMOS boot from the held CSP (P5b)', '`pimmcsp.ptf`, `pimm.MEkbn`, `pimm_ipl.kbn` (psdpim, pimosobj)',
-     'IN-FLIGHT', 'CSP loads microcode and IPL file; u3e boots from its ihp/stadr/bmadr (`docs/pimos_roadmap.md` §9; agent in flight)',
+     'IN-FLIGHT', 'P5b agent in flight: `docs/pimos_roadmap.md` §9',
      'P5b agent: boot to the prompt with the CSP replacing our loader', 'RUNS-NO-ORACLE'),
     ('Y6', 'Held PIM/m microcode on ref/pu and the Bluespec PU (U3e)', '`pimm.MEkbn` (psdpim)',
-     'PARTIAL', 'U3e ipl 349/1157 matched, stop 351 switch_on_constant (`ref/pu/STATE.md`)',
+     'PARTIAL', 'runs in part: matched counts and stops in `ref/pu/STATE.md`',
      'microcode batches (§4 B2)', 'RUNS-MATCHES'),
     ('Y7', 'PIMOS 3.6 boot objects', '`pimosobj.tar.Z` (35 members: .sav, .kbn, .com)',
      'DONE', 'boot to the shell prompt on pimm.py and in lockstep on the core (`docs/pimos_roadmap.md`)',
@@ -255,32 +260,43 @@ def build():
         st += ' (ifs_apps.md §3)'
         out = r['out']
         cls = {'RUNS-MATCHES': 'DONE', 'RUNS-NO-ORACLE': 'DONE'}.get(out, out)
-        if out == 'BUDGET' or (out == 'NEEDS-SIMPOS' and r['stop'] == 'budget'):
-            nxt = 'E1 speed: KL1 half spends its budget'
+        printed = r['printed'] if r['printed'] not in ('none', '') else ''
+        pv = ''
+        for v in vs:
+            if by[v]['printed'] not in ('none', '') and not printed:
+                printed, pv = by[v]['printed'], v
+        # E1: the row, its +alt (second stop) or a variant ends at its budget
+        at_budget = [x for x in [name] + vs if by[x]['stop'] == 'budget' or by[x]['second'] == 'budget']
+        if r['second'] not in ('', '-'):
+            st += f'; +alt: {r["second"]}'
+        if out == 'RUNS-NO-ORACLE' and pv and by[pv]['out'] == 'BUDGET':
+            cls = 'BUDGET'
+            nxt = f'E1 speed: {pv} (the documented query) spends its budget'
         elif out == 'RUNS-DIFFERS':
             nxt = 'the difference (ifs_apps.md §4)'
         elif out == 'RUNS-NO-ORACLE':
             nxt = 'none (done bar met)'
+        elif r['stop'] == 'budget':
+            nxt = 'E1 speed: spends its budget'
         else:
             nxt = r['stop'][:90]
+            if at_budget:
+                nxt += '; ' + ', '.join(x if x != name else '+alt' for x in at_budget) + ' spends its budget (E1)'
         if cen:
             nxt += f'; ESP half: B1 + {cen["beyond"]} SIMPOS classes / {cen["bi_beyond"]} built-ins beyond MENDELS (census)'
         if name in ('mendels', 'kl1graph'):
             cls = 'IN-FLIGHT'
-            nxt = ('MENDELS agent: manual.j §4 [6] owner decision (`psi/MENDELS_STATE.md`)'
-                   if name == 'mendels' else
-                   'kl1graph agent: compile done in 294M instr. (OBSERVED, unpinned), first clause graph drawn')
-        printed = r['printed'] if r['printed'] not in ('none', '') else ''
-        if not printed:
-            for v in vs:
-                if by[v]['printed'] not in ('none', ''):
-                    printed = by[v]['printed']
+            nxt = ('MENDELS agent in flight: `psi/MENDELS_STATE.md`' if name == 'mendels' else
+                   'kl1graph agent in flight (bring-up from its compiled checkpoint)')
         bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
         if name == 'objects':
             bar = 'RUNS-NO-ORACLE'
+        e1 = bool(at_budget) and name not in ('mendels',)
+        spent = max(js.get(x, {}).get('instructions', 0) or 0 for x in [name] + vs)
         arch = NL + 'ifs/' + r['arch']
         rows.append(Row('S:' + name, f'{name} (No. {r["no"]})', '`ifs/' + r['arch'] + '`',
                         env, cls, st, nxt, bar, [name], [arch]))
+        rows[-1].e1, rows[-1].spent = e1, spent
 
     # E: SIMPOS-only ESP applications (census)
     simpos_files = {}
@@ -328,7 +344,7 @@ def build():
             cls, st, nxt, bar = 'NOT-RUN', 'SIMPOS entry held under unix/ (apps_plan.md §4)', 'B1, then an ESP census row', 'RUNS-NO-ORACLE'
         elif env == 'UNIX-KLIC':
             k = kl1_bytes(claims)
-            cls, st = 'NOT-TARGET', f'KLIC; {k:,} bytes of KL1 (apps_plan.md §7)'
+            cls, st = ('KLIC-PORT' if k else 'NOT-TARGET'), f'KLIC; {k:,} bytes of KL1 (apps_plan.md §7)'
             nxt, bar = ('port to PIMOS (OURS, as the pkl1 _r8 adaptations)' if k else 'none'), ('RUNS-NO-ORACLE' if k else 'n/a')
         else:
             cls, st, nxt, bar = 'NOT-TARGET', f'{lang[:40]}: not KL1/ESP (apps_plan.md §7)', 'none (host oracle at most)', 'n/a'
@@ -355,15 +371,15 @@ def build():
         nk = count_ext(archs, '.kl1'); ns = count_ext(archs, '.sav'); ne = count_ext(archs, '.esp')
         nj = count_ext(archs, '.java'); nc = count_ext(archs, '.c')
         if d == 'DH9-07':
-            rows.append(Row(f'R:{yr}/{d}', f'contract research {yr}/{d} (H9-07)', f'`ifs/contract-research/{yr}/{d}/`', 'PIMOS', 'BUDGET',
-                            'swept as rows h907_* and objects (ifs_apps.md §3)', 'see S:h907_nseq', 'RUNS-MATCHES', ['DH9-07'], files))
+            rows.append(Row(f'R:{yr}/{d}', f'contract research {yr}/{d} (H9-07)', f'`ifs/contract-research/{yr}/{d}/`', 'PIMOS', 'SEE-ROW',
+                            'swept: rows S:h907_nseq and S:objects (ifs_apps.md §3)', 'see S:h907_nseq', 'n/a', ['DH9-07'], files))
             continue
         if nk and ('pimos' in tags or 'pim/m' in tags or ns):
             env, cls = 'PIMOS', 'NOT-RUN'
             nxt = 'read README; add a sweep row (apps_plan.md §7 candidate)'
             bar = 'RUNS-NO-ORACLE'
         elif nk:
-            env, cls, nxt, bar = 'UNIX-KLIC', 'NOT-TARGET', 'port to PIMOS (OURS)', 'RUNS-NO-ORACLE'
+            env, cls, nxt, bar = 'UNIX-KLIC', 'KLIC-PORT', 'port to PIMOS (OURS)', 'RUNS-NO-ORACLE'
         elif ne:
             env, cls, nxt, bar = 'SIMPOS', 'NOT-RUN', 'B1, then an ESP census row', 'RUNS-NO-ORACLE'
         else:
@@ -383,7 +399,7 @@ def build():
             nk = count_ext([p], '.kl1')
             sub = rel.split('contest/')[1]
             key = '/'.join(sub.split('/')[:-1]) or sub
-            cls = 'NOT-TARGET'
+            cls = 'KLIC-PORT' if nk else 'NOT-TARGET'
             rows.append(Row('K:' + sub, f'KL1 contest {sub}', f'`{rel}`', 'UNIX-KLIC', cls,
                             f'not run; {nk} .kl1 (KLIC era, apps_plan.md §7 "oracle only")',
                             'port to PIMOS (OURS)' if nk else 'none (no KL1)', 'RUNS-NO-ORACLE' if nk else 'n/a',
@@ -419,13 +435,13 @@ def build():
             mods.append(m)
     for m in mods:
         if m == 'sample1':
-            st, cls = 'runs: listener_sieve (R7L), the query\'s list OURS (`ref/pimm/lockstep_shell.py`)', 'DONE'
+            st, cls = 'runs: listener_sieve (R7L) with an OURS list; the primer\'s own query (primer25.tex:629) not run (`ref/pimm/lockstep_shell.py`)', 'PARTIAL'
         elif m == 'sample2':
             st, cls = 'not transcribed: compile_missing pins its absence', 'NOT-RUN'
         else:
             st, cls = 'not transcribed', 'NOT-RUN'
         rows.append(Row('P:' + m, f'primer sample module {m}', '`ifs/manuals/pimos/primer25.tex.Z`', 'PIMOS', cls, st,
-                        'transcribe from primer25.tex, add an APPS row' if cls != 'DONE' else 'the primer\'s own query',
+                        'transcribe from primer25.tex, add an APPS row' if cls == 'NOT-RUN' else 'run the primer\'s own query',
                         'RUNS-MATCHES', [m], []))
 
     # A1: pkl1 samples
@@ -433,9 +449,11 @@ def build():
         if n.startswith('./samples/') and n.endswith('.kl1'):
             b = os.path.basename(n)[:-4]
             ok = 'pkl1_' + b in apps
+            orc = b in PKL1_KLIC or os.path.exists(os.path.join(PIM, f'docs/pkl1/klic_oracle/main_{b}.kl1'))
             rows.append(Row('A:pkl1/' + b, f'pkl1 sample {b}', '`pkl1.tar.Z` samples/', 'PIMOS',
                             'DONE' if ok else 'NOT-RUN',
-                            (f'runs: APPS pkl1_{b}, answer checked against KLIC 2.002 (`docs/pkl1/klic_oracle/`)' if ok else 'not run'),
+                            (f'runs: APPS pkl1_{b}; ' + ('answer checked against KLIC 2.002 (`docs/pkl1/klic_oracle/`)' if orc
+                             else 'answer pinned, no KLIC run in `docs/pkl1/klic_oracle/`') if ok else 'not run'),
                             'none' if ok else 'add an APPS row', 'RUNS-MATCHES', ['pkl1_' + b], []))
     # A2: PDSS sample/ and test/
     mism = set()
@@ -460,7 +478,7 @@ def build():
             continue
         b = mm[1]
         cmp_ = f'klic-2.002/test/{b}.out.cmp' in names
-        rows.append(Row('L:' + b, f'KLIC 2.002 test {b}', '`klic-2.002.tgz` test/', 'UNIX-KLIC', 'NOT-RUN',
+        rows.append(Row('L:' + b, f'KLIC 2.002 test {b}', '`klic-2.002.tgz` test/', 'UNIX-KLIC', 'KLIC-PORT',
                         'not run on the recreation' + ('; expected output .out.cmp held' if cmp_ else ''),
                         'port to PIMOS (OURS) and run at the Listener (B3)', 'RUNS-MATCHES' if cmp_ else 'RUNS-NO-ORACLE',
                         ['test/' + b], []))
@@ -497,8 +515,6 @@ def build():
     rows.append(Row('Y8', 'PIMOS shell commands and the Listener (lockstep_shell APPS)', 'PIMOS objects (pimosobj)', 'SYSTEM', 'DONE',
                     f'{len(shell_apps)} APPS rows pinned on pimm.py, in lockstep on the core (`ref/pimm/lockstep_shell.py`, `bsv/run_pimm_apps.sh`)',
                     'none', 'RUNS-NO-ORACLE', [], []))
-    rows.append(Row('Y9', 'MGTP/G by its manual (APPS mgtp_q6, mgtp_q8, mgtp_pf6)', '`ifs/solver-prover/pimos/MGTP/mgtp.tgz`', 'PIMOS', 'RUNS-DIFFERS',
-                    'reductions 21,497 vs the manual\'s 18,759 (R9, apps_plan.md §2 item 3)', 'the reduction count (B3)', 'RUNS-MATCHES', [], []))
     for rid, item, held, cls, st, nxt, bar in SYSTEM:
         rows.append(Row(rid, item, held, 'SYSTEM' if rid != 'Y1' else 'SIMPOS', cls, st, nxt, bar, [], []))
         if rid in ('Y1', 'Y2', 'Y3', 'Y4'):
@@ -538,7 +554,7 @@ def table(rows):
 def counts(rows):
     envs = ['PIMOS', 'both', 'SIMPOS', 'UNIX-KLIC', 'other', 'SYSTEM']
     classes = ['DONE', 'IN-FLIGHT', 'PARTIAL', 'RUNS-DIFFERS', 'STOPS', 'BUDGET', 'NEEDS-SIMPOS', 'NEEDS-OTHER',
-               'NOT-RUN', 'ORACLE', 'VARIANT', 'NOT-TARGET', 'LOST']
+               'NOT-RUN', 'KLIC-PORT', 'ORACLE', 'VARIANT', 'SEE-ROW', 'NOT-TARGET', 'LOST']
     seen = {r.cls for r in rows} - set(classes)
     classes += sorted(seen)
     out = ['| class | ' + ' | '.join(envs) + ' | total | NEW | unnamed |', '|---' * (len(envs) + 4) + '|']
@@ -555,27 +571,25 @@ def e1_table(rows):
     """Compile-bound rows: estimated instructions to finish the compile."""
     sweep = {r['row']: r for r in sweep_table()}
     js = json.loads(read('docs/ifs_sweep_results.json'))
-    run_bound = {'mmi', 'mgtp_n', 'multialign', 'robot'}
-    out = ['| row | outcome | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | hours at 120k/s (84k-247k) | bound |',
+    run_bound = {'mmi', 'mgtp_n', 'multialign', 'robot'}  # past their compile (ifs_apps.md §3 windows)
+    out = ['| row | class | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | hours at 120k/s (84k-247k) | bound |',
            '|---|---|---|---|---|---|---|']
     tot_lo = tot_hi = 0
     for r in rows:
-        if not r.rid.startswith('S:') or r.cls not in ('BUDGET', 'NEEDS-SIMPOS', 'IN-FLIGHT'):
+        if not r.rid.startswith('S:') or not r.e1:
             continue
         name = r.rid[2:]
-        if name == 'mendels' or sweep[name]['stop'] not in ('budget',):
-            continue
         k = kl1_bytes(r.claims)
-        spent = js.get(name, {}).get('instructions', 0)
+        spent = r.spent
         lo, hi = max(k * PER_BYTE_LOW, spent), max(k * PER_BYTE_HIGH, spent)
         if not k:
-            out.append(f'| {name} | {sweep[name]["out"]} | 0 (.gdcc sources) | {spent:,} | - | - | run (cost unknown) |')
+            out.append(f'| {name} | {r.cls} | 0 (.gdcc sources) | {spent:,} | - | - | run (cost unknown) |')
             continue
         bound = 'run (cost unknown)' if name in run_bound or name.startswith('h907') else 'compile'
         if bound == 'compile':
             tot_lo += lo; tot_hi += hi
         h = lambda x, rate: x / rate / 3600
-        out.append(f'| {name} | {sweep[name]["out"]} | {k:,} | {spent:,} | {lo/1e6:,.0f}-{hi/1e6:,.0f} | '
+        out.append(f'| {name} | {r.cls} | {k:,} | {spent:,} | {lo/1e6:,.0f}-{hi/1e6:,.0f} | '
                    f'{h(lo, RATE_MID):.1f}-{h(hi, RATE_MID):.1f} ({h(lo, RATE_HIGH):.1f}-{h(hi, RATE_LOW):.1f}) | {bound} |')
     out.append(f'| **compile-bound total** | | | | {tot_lo/1e6:,.0f}-{tot_hi/1e6:,.0f} | '
                f'{tot_lo/RATE_MID/3600:.0f}-{tot_hi/RATE_MID/3600:.0f} ({tot_lo/RATE_HIGH/3600:.0f}-{tot_hi/RATE_LOW/3600:.0f}) | |')
