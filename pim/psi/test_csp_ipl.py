@@ -114,7 +114,10 @@ class TestIpl(unittest.TestCase):
         psi, m = r['psi'], r['m']
         self.assertEqual(r['ipl_steps'], 1843397)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
-        self.assertEqual(psi.requests, [('set_pe_code_area_top', 1, 0x477c)])
+        # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
+        self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),
+                                        ('set_pe_system_area_top', 1, 87),
+                                        ('set_pe_code_area_top', 1, 0x477c)])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('ipl'))])
         text = ''.join(psi.console)
         self.assertIn('Loading File : pimos:pimm_ipl.kbn from  E0000000 (477C words)', text)

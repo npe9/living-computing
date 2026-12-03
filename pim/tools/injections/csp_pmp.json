@@ -82,6 +82,54 @@
       "expect": [
         "test_stop"
       ]
+    },
+    {
+      "name": "pcb_alias_off",
+      "file": "psi/csp_machine.py",
+      "old": "        self.pcb_alias = True     # the block's PCB words are kl0's Machine.pcb",
+      "new": "        self.pcb_alias = False     # the block's PCB words are kl0's Machine.pcb"
+    },
+    {
+      "name": "word5_base_moved",
+      "file": "psi/csp_machine.py",
+      "old": "        self.physical = {SYSTEM_AREA_POINTER: (0, CONTEXT_BLOCKS)}",
+      "new": "        self.physical = {SYSTEM_AREA_POINTER: (0, CONTEXT_BLOCKS + 0x100)}"
+    },
+    {
+      "name": "block_words_refuse",
+      "file": "psi/csp_machine.py",
+      "old": "        if w is None and blk is not None:",
+      "new": "        if w is None and blk is not None and False:"
+    },
+    {
+      "name": "set_status_not_queued",
+      "file": "psi/standin/process.esp",
+      "old": "            Process!status := ready,\n            :add(#process!ready_queue, Process)\n        ;   Process!status := Status ),",
+      "new": "            Process!status := ready\n        ;   Process!status := Status ),"
+    },
+    {
+      "name": "get_process_order_swapped",
+      "file": "psi/standin/process.esp",
+      "old": "    :get_process(Class, Process, N) :-",
+      "new": "    :get_process(Class, N, Process) :-"
+    },
+    {
+      "name": "trap_activate_dormant",
+      "file": "psi/standin/trap_process.esp",
+      "old": "        Process!trap_level := Level,\n        :activate(Process, Program) ;",
+      "new": "        Process!trap_level := Level ;"
+    },
+    {
+      "name": "font_not_substituted",
+      "file": "psi/csp_impl.py",
+      "old": "    for name, held_font in mendels.SUBSTITUTE_FONTS:\n        mendels.substitute_font(m, name, held_font)",
+      "new": "    for name, held_font in []:\n        mendels.substitute_font(m, name, held_font)"
+    },
+    {
+      "name": "word5_same_word_mar",
+      "file": "psi/csp_pmp.py",
+      "old": "            y = S.iw(a - 1)",
+      "new": "            y = S.iw(a)"
     }
   ]
 }

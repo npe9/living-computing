@@ -1,0 +1,41 @@
+% SCAFFOLDING stand-in for SIMPOS's class `trap_process`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/required/classes.tsv row `trap_process`: referenced by
+% pimmcsp only, no source).  P5b step 5 (2026-12-03), for the held
+% pimmcsp##yield_trap_handler initiate/2 @17-37, its only held user
+% (pseudo_multi_psi create/8 @84-88 sends it):
+%   - `:create(#trap_process, TP)` @24-28 (A0 a new variable);
+%   - `:activate(TP, Handler, 7, 5)` @31-37: the receiver TP, then the
+%     handler instance (natures yield_trap_handler simpos##
+%     as_trap_program) and the integers 7 and 5, whose meaning is not
+%     held.
+% Then the handler's loop/1 @71 runs in TP: `:self(#process, P)`,
+% `$or$0/2` @7f-91 `:wait(P)`, `:cause(P, ...)` (five arguments),
+% `:suspend(P, pmp_scheduler)`: the trap process waits for a trap of
+% the processes it serves (csp_boundary.md §2 "The other direction").
+%
+% INTERPOLATED: the class is a process (nature process: create/2 is the
+% printed one, TM-100 Fig. 3.1).  activate/4 is the printed activate/2
+% (PDF p8-9) with the two integers kept in slots (names OURS:
+% trap_code, trap_level) and not used: what 7 and 5 select is not held.
+% wait/1 and cause/5 are not stood in: the trap path is the next
+% boundary (no trap is delivered to the CSP by the model).
+
+class trap_process has
+
+    nature      process ;
+
+    instance
+
+    % OURS names: the two integers activate/4 is given.
+    attribute   trap_code,
+                trap_level ;
+
+    % INTERPOLATED from the printed activate/2 (TM-100 Fig. 3.1, PDF
+    % p8-9), as above.
+    :activate(Process, Program, Code, Level) :-
+        Process!trap_code := Code,
+        Process!trap_level := Level,
+        :activate(Process, Program) ;
+
+end.

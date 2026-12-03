@@ -69,6 +69,30 @@
       "expect": [
         "test_kl1_heap_limit"
       ]
+    },
+    {
+      "name": "radix_word_not_wrapped",
+      "file": "psi/esp_reader.py",
+      "old": "    if 1 << 31 <= n < 1 << 32:\n        n -= 1 << 32",
+      "new": "    if 1 << 31 <= n < 1 << 31:\n        n -= 1 << 32"
+    },
+    {
+      "name": "unify_integer_word_plus_one",
+      "file": "psi/kl0.py",
+      "old": "            el[k] = w[3]\n            return self.nxt(code, off, 2)",
+      "new": "            el[k] = w[3] + 1\n            return self.nxt(code, off, 2)"
+    },
+    {
+      "name": "list_stack_pop_fifo",
+      "file": "psi/standin/list_stack.esp",
+      "old": ":pop(Stack, X) :- [X|E] = Stack!elements, Stack!elements := E;",
+      "new": ":pop(Stack, X) :- Stack!elements = [_|_], X = 0;"
+    },
+    {
+      "name": "build_skips_create8",
+      "file": "psi/csp_impl.py",
+      "old": "    send(m, main, 'initiate_pseudo_multi_psi', [])",
+      "new": "    pass"
     }
   ]
 }

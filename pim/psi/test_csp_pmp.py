@@ -63,6 +63,7 @@ sys.path.insert(0, HERE)
 import kl0 as K  # noqa: E402
 import csp_impl as I  # noqa: E402
 import csp_pmp as P  # noqa: E402
+import csp_machine as CM  # noqa: E402
 import simpos_fs as F  # noqa: E402
 
 _RUN = {}
@@ -76,14 +77,13 @@ def pmp_run():
 
 class TestPseudoMultiPSI(unittest.TestCase):
 
-    def test_stop(self):
+    def test_create8_completes(self):
+        # since 2026-12-03 (physical word 5 an OURS base): create/8 runs to
+        # its end, inside csp_impl.build()
         r = pmp_run()
         self.assertEqual(r['outcome'], P.STOP)
-        self.assertEqual(r['steps'], 4687)
-        # the cell that refused: set_start_code/2's first blt 72 (seven held
-        # predicates read word 5; this one, from activate/1)
-        code, off = r['m'].pc
-        self.assertEqual((code.id, off), ('pimmcsp##pseudo_pe_process', 0x2af))
+        self.assertEqual(r['outcome'], 'success')
+        self.assertEqual(r['steps'], 5369)
 
     def test_memory_manager(self):
         r = pmp_run()
@@ -102,31 +102,92 @@ class TestPseudoMultiPSI(unittest.TestCase):
         self.assertEqual(K.resolve(m.get_slot(I.C('pseudo_pe_process'), 'total_pe_count')), 1)
         table = K.deref(m.get_slot(I.C('pseudo_pe_process'), 'pe_number_table'))
         self.assertEqual(len(table.args), 0x41)
-        self.assertEqual([K.resolve(a) for a in table.args], [0] * 0x41)
+        # the held table, written by generate_pe_processes/4 @2de (blt 28)
+        # after activate/1: PE 0 -> context 1, nothing else
+        self.assertEqual([K.resolve(a) for a in table.args], [1] + [0] * 0x40)
+        self.assertEqual(I.pe_context(m, 0), 1)
+
+    def test_processes(self):
+        # instance_array (the printed class slot): the boot process, PE 0's
+        # pseudo_pe_process (suspended for pmp_scheduler by activate/1),
+        # the yield trap handler's trap process (ready)
+        m = pmp_run()['m']
+        arr = K.deref(m.get_slot(K.ClassRef('simpos##process'), 'instance_array'))
+        got = [(i, K.deref(p).cid, K.resolve(m.get_slot(K.deref(p), 'status')))
+               for i, p in enumerate(arr.args) if isinstance(K.deref(p), K.Instance)]
+        self.assertEqual(got, [(0, 'simpos##boot_process', K.Atom('dormant')),
+                               (1, 'pimmcsp##pseudo_pe_process', K.Atom('suspended')),
+                               (2, 'simpos##trap_process', K.Atom('ready'))])
+        pe = K.deref(arr.args[1])
+        self.assertEqual(K.resolve(m.get_slot(pe, 'suspend_reasons')) is not None, True)
+        tp = K.deref(arr.args[2])
+        self.assertEqual((K.resolve(m.get_slot(tp, 'trap_code')), K.resolve(m.get_slot(tp, 'trap_level'))),
+                         (7, 5))
+
+    def test_physical_memory(self):
+        # word 5 (OURS base) and the one word create/8 writes: PE 0's start
+        # code 0x200 at word 5 + 0x100 * 1 + 0x70 (set_start_code/2 @2ae-2b6)
+        psi = pmp_run()['psi']
+        self.assertEqual(psi.physical, {5: (0, CM.CONTEXT_BLOCKS), CM.CONTEXT_BLOCKS + 0x170: (0, 0x200)})
+        self.assertEqual(CM.CONTEXT_BLOCKS, 0x8000)
 
 
-def pe_state_create(alias=False):
+class TestWord5(unittest.TestCase):
+    """Physical word 5: the role HELD-SOURCE, the value OURS (owner
+    decision 2026-12-03: the held firmware searched first)."""
+
+    def test_firmware_reads_word_5(self):
+        w = P.word5_search()
+        self.assertEqual(len(w['reads']), 40)
+        # the PCB (blt 90) and EPCB (blt 93) entries read it
+        self.assertEqual(w['reads'][0x4417], ['PCB'])
+        self.assertEqual(w['reads'][0x4462], ['EPCB'])
+        self.assertIn('chgPROC', w['reads'][0x4597])
+
+    def test_no_held_writer(self):
+        w = P.word5_search()
+        # the one word that writes through a MAR it loads with 5 in the
+        # same word: by pu.py's CCF rule (old[MAR]) the write is to the MAR
+        # of the word before, so not to word 5
+        self.assertEqual(w['writes'], [0x48ff])
+        self.assertEqual(w['init_ops'], 78)
+        self.assertEqual(w['init_imm'], {0x2b: [0x503e], 0x8: [0x515d]})
+
+    def test_pcb_alias(self):
+        # blt 90/94's PCB is the block's first 32 words: one store
+        m, psi = I.machine()
+        m.pcb[(1, 3)] = 77
+        self.assertEqual(psi.read_physical(CM.CONTEXT_BLOCKS + 0x103), (0, 77))
+        psi.write_physical(CM.CONTEXT_BLOCKS + 0x204, 0, 9)
+        self.assertEqual(m.pcb[(2, 4)], 9)
+        with self.assertRaises(K.Refusal):
+            psi.read_physical(CM.CONTEXT_BLOCKS + 0x105)        # never written, as blt 90
+        # the block's other words read {INT, 0} until written (OURS)
+        self.assertEqual(psi.read_physical(CM.CONTEXT_BLOCKS + 0x1d8), (0, 0))
+        # outside the blocks a word never written still refuses
+        with self.assertRaises(K.Refusal):
+            psi.read_physical(0x100)
+
+
+def pe_state_create(substitute=True):
     """csp_pe_state create/3 on a built main program's pes, as the held
-    initiator sends it ($or$2/3 @2c4-2c9).  ALIAS: font:kanji_16.font is
-    given test_11.font's bytes for this call only (the cache restored)."""
-    F.population()
-    key, src = F.FONT + '>kanji_16.font', F.FONT + '>test_11.font'
-    pop = list(F._POP)
-    if alias:
-        F._POP.append((key, len(F._RAW[src]), None))
-        F._RAW[key] = F._RAW[src]
+    initiator sends it ($or$2/3 @2c4-2c9).  SUBSTITUTE: csp_impl.machine()
+    enters kanji_16.font for test_11.font (mendels.SUBSTITUTE_FONTS,
+    imported; owner decision 2026-12-03); False runs without it."""
+    saved = I.substitute_fonts
+    if not substitute:
+        I.substitute_fonts = lambda m: None
     try:
         m, psi = I.machine()
         main = I.build(m)
-        pes = K.deref(m.get_slot(main, 'pes'))
-        try:
-            I.send(m, I.C('csp_pe_state'), 'create', [pes, K.Var()])
-            return 'success'
-        except I.Stopped as e:
-            return e.outcome
     finally:
-        F._POP[:] = pop
-        F._RAW.pop(key, None)
+        I.substitute_fonts = saved
+    pes = K.deref(m.get_slot(main, 'pes'))
+    try:
+        I.send(m, I.C('csp_pe_state'), 'create', [pes, K.Var()])
+        return 'success'
+    except I.Stopped as e:
+        return e.outcome
 
 
 class TestPEState(unittest.TestCase):
@@ -137,14 +198,14 @@ class TestPEState(unittest.TestCase):
         self.assertIn(F.FONT + '>tiny_7.font', F._RAW)
         self.assertNotIn(F.FONT + '>kanji_16.font', F._RAW)
 
-    def test_create_fails_on_the_font(self):
-        self.assertEqual(pe_state_create(), 'failure')
+    def test_create_fails_without_the_substitute(self):
+        self.assertEqual(pe_state_create(substitute=False), 'failure')
 
-    def test_create_goes_on_with_a_font(self):
-        self.assertEqual(pe_state_create(alias=True),
+    def test_create_goes_on_with_the_substitute(self):
+        import mendels
+        self.assertIn(('kanji_16.font', 'test_11.font'), mendels.SUBSTITUTE_FONTS)
+        self.assertEqual(pe_state_create(),
                          'refused simpos: send simpos##library:get_predicates/4 (class class not loaded)')
-        F.population()
-        self.assertNotIn(F.FONT + '>kanji_16.font', F._RAW)
 
 
 if __name__ == '__main__':

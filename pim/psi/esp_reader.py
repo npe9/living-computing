@@ -141,7 +141,16 @@ def number(v):
     which pimmcsp##pseudo_csp_parameters reads with gett/2.  Digits by
     Python's int(): 0-9, A-Z, a-z (the manual's Base#"string" row,
     program-e.tex:7113, gives the same set for bases 2-36).  A digit not
-    in the radix raises ValueError, a syntax error as any other."""
+    in the radix raises ValueError, a syntax error as any other.
+
+    P5b step 5 (2026-12-03): a radix value with bit 31 set and under 2^32
+    is the 32-bit word, a negative integer (`16'E0000000` -> -0x20000000).
+    INFERENCE from held use: PIMM.PARAM writes ihp as `16'E0000000` (an
+    area address, area 14 << 28), and the held CSP splits it into bytes
+    with blt 50 `and` (csp_pes_accessor prepare_load_data/4 @3c2-3d7),
+    which takes a 32-bit word; kl0 reads a compiled integer cell ffffffff
+    as -1 (const_cell), and shift_left into bit 31 gives the negative word
+    alike."""
     if "'" not in v:
         return int(v)
     r, d = v.split("'", 1)
@@ -149,7 +158,10 @@ def number(v):
     base = int(r.lstrip('-'))
     if not 2 <= base <= 36:
         raise ValueError('reader: radix %d in %r' % (base, v))
-    return sign * int(d, base)
+    n = int(d, base)
+    if 1 << 31 <= n < 1 << 32:
+        n -= 1 << 32
+    return sign * n
 
 
 INFIX = {':-': (1200, 'xfx'), ',': (1000, 'xfy'), ':=': (700, 'xfx'),

@@ -69,10 +69,12 @@ import csp_impl as I  # noqa: E402
 
 _RUN = {}
 
-# P5b step 5: where init and boot/1 stop (pseudo_memory write_kl1_heap_limit/3
-# @1f1-1f6, pseudo_multi_psi's class slots unset)
-STOP_INIT = 'refused receiver a slot constant: slot total_pe_count of 0 (a slot constant)'
-STOP_AT = ('pimmcsp##pseudo_memory', 0x1f6)   # blt 27, the slot total_pe_count
+# P5b step 5 (2026-12-03): init runs whole; boot/1 (boot.init's files in
+# the slots) stops in $version at blt 78
+INIT_STEPS = 48922
+STOP_BOOT = 'refused opcode: blt 78 (pimmcsp##pseudo_mpc @5c9)'
+STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
+BOOT_STEPS = 16610093
 
 
 def impl_run():
@@ -99,8 +101,9 @@ class TestImpl(unittest.TestCase):
         # rebuilt from the PE memory the CSP wrote
         sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
         import mekbn
-        psi = impl_run()['psi']
-        ctx = psi.contexts[0]
+        r = impl_run()
+        psi = r['psi']
+        ctx = I.pe_context(r['m'], 0)       # the held pe_number_table (P5b step 5)
         base = mekbn.LOAD + mekbn.IMG2
 
         def word(a):
@@ -123,31 +126,71 @@ class TestImpl(unittest.TestCase):
         m, psi = I.machine()
         main = I.build(m)
         I.send(m, main, 'clear', [K.Atom('on')])
+        # P5b step 5 (2026-12-03): build() runs create/8, so init runs whole
+        I.send(m, main, 'initialize', [])
+        self.assertEqual(m.steps, INIT_STEPS)
+        self.assertEqual(len(psi.writes), 90)
+        self.assertEqual(set(w[0] for w in psi.writes), {1})
+        self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('init'))])
+        text = ''.join(psi.console)
+        self.assertIn(' Reading Parameter File : sys:PIMM.PARAM \n', text)
+        self.assertIn(' Network Initializing ', text)
+
+    def test_init_parameter_cells(self):
+        # init's writes against ref/pu's transcription of how the CSP loads
+        # PIMM.PARAM (u3_goals.PARAM_PLAIN, U3d third step, OURS reading of
+        # csp_system_address_table and csp_sys_init init_reg/3)
+        sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pu'))
+        import u3_goals as U
+        m, psi = I.machine()
+        main = I.build(m)
+        I.send(m, main, 'initialize', [])
+        got = {}
+        for ctx, a, t, v in psi.writes:
+            got[a & 0xffffffff] = (t, v & 0xffffffff)
+        plain = {a: v for a, (_n, v) in U.PARAM_PLAIN.items() if a >= 0xa0}
+        brk = {a: v for a, (_n, v) in U.PARAM_PLAIN.items() if a < 0xa0}
+        # the plain cells a2..d3: EQUAL, tag INT
+        self.assertEqual({a: got.get(a) for a in plain}, {a: (0, v) for a, v in plain.items()})
+        # the console break table: the CSP writes it at (10 : N), not at N
+        self.assertEqual({a: got.get(a) for a in brk}, {a: None for a in brk})
+        self.assertEqual({a: got.get(0xa0000000 + a) for a in brk}, {a: (0, v) for a, v in brk.items()})
+        # a0 (pmp_pes): the CSP writes 1, u3_goals' OURS PARAM_A0 is 0
+        self.assertEqual((got[0xa0], U.PARAM_A0), ((0, 1), (0, 0)))
+        # ihp (10 : 4a) as PIMM.PARAM writes it, 16'E0000000 (ipl puts the image's end)
+        self.assertEqual(got[0xa000004a], (0, 0xe0000000))
+
+    def test_boot_stops_at_version(self):
+        # boot/1 with boot.init's files in the slots (OURS wiring, as the
+        # impl and ipl runs): clear, init, impl, the patch step ($comm, no
+        # command file read), ipl, then $version stops at blt 78 (pseudo_mpc
+        # read_wcs/4 @5c9, WCS 6800..7fff: not modelled)
+        import csp_ipl as P
+        m, psi = P.machine()
+        main = I.build(m)
+        I.set_impl_file(m, main)
+        P.set_boot_slot(m, main, 'ipl_file', P.IPL_FILE)
+        P.set_boot_slot(m, main, 'sym_file', P.SYM_FILE)
         with self.assertRaises(I.Stopped) as e:
-            I.send(m, main, 'initialize', [])
-        # P5b step 4: the reader takes radix integers and the infix `:`
-        # now; init stopped at blt 91 (SYSREG) in set_kl1_heap_limit/2.
-        # P5b step 5: past it, to write_kl1_heap_limit/3's class slots
-        self.assertEqual(e.exception.outcome, STOP_INIT)
-        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_AT, 19286))
-        self.assertEqual(len(psi.writes), 9)
-        self.assertIn(' Reading Parameter File : sys:PIMM.PARAM \n', ''.join(psi.console))
+            I.send(m, main, 'boot', [])
+        self.assertEqual(e.exception.outcome, STOP_BOOT)
+        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_BOOT_AT, BOOT_STEPS))
+        self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom(c)) for c in ('clear', 'init', 'impl', 'ipl')])
+        self.assertEqual(psi.opened, ['/usr/psi/pimos/kl1/pimm.MEkbn', '>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
+        text = ''.join(psi.console)
+        for c in ('$boot\n', '$clear\n', '$initialize\n', '$impl\n', '$comm pmpsi:kl1pat\n', '$ipl\n', '$version\n'):
+            self.assertIn(c, text)
 
-
-    def test_boot_stops_in_init(self):
-        # boot/1 (boot.init's steps: clear, init, impl, ...) stops in init
-        # at the PIMM.PARAM reader, so impl is entered at impl/1
+    def test_boot_without_the_files(self):
+        # boot/1 as built (no boot.init values): impl opens the class's
+        # default pmpsi:kl1kp.kbn, not in the mounted tree
         m, psi = I.machine()
         main = I.build(m)
         with self.assertRaises(I.Stopped) as e:
             I.send(m, main, 'boot', [])
-        self.assertEqual(e.exception.outcome, STOP_INIT)
-        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_AT, 19832))
-        self.assertEqual(len(psi.writes), 9)
-        self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('clear'))])
-        text = ''.join(psi.console)
-        for s in ('$boot\n', '$clear\n', '$initialize\n'):
-            self.assertIn(s, text)
+        self.assertEqual(e.exception.outcome,
+                         'refused simpos: binary_file open/5: pmpsi:kl1kp.kbn is not in the mounted tree')
+        self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('clear')), (K.Atom('on'), K.Atom('init'))])
 
     def test_kl1_heap_limit(self):
         # P5b step 5: what set_kl1_heap_limit/2 @d5-ef computes from blt 91
@@ -193,10 +236,6 @@ class TestModel(unittest.TestCase):
         self.assertEqual(psi.system_register(4), 0x10000)
         with self.assertRaises(K.Refusal):
             psi.system_register(5)
-
-    def test_contexts(self):
-        psi = CM.PseudoPSI()
-        self.assertEqual([psi.new_context(p) for p in (0, 1, 0)], [1, 2, 1])
 
 
 if __name__ == '__main__':
