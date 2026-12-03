@@ -63,6 +63,25 @@
       "expect": [
         "test_create_fails_on_the_font"
       ]
+    },
+    {
+      "name": "pseudo_pe_context_args_swapped",
+      "file": "psi/standin/context.esp",
+      "old": "    :create_for_pseudo_pe_process(Class, Context, Number, _, _, _, _) :-",
+      "new": "    :create_for_pseudo_pe_process(Class, Number, Context, _, _, _, _) :-",
+      "expect": [
+        "test_memory_manager",
+        "test_stop"
+      ]
+    },
+    {
+      "name": "create_core4_not_delegating",
+      "file": "psi/standin/process.esp",
+      "old": "    :create_core(Class, Process, Context, _) :-\n        :create_core(Class, Process, Context) ;",
+      "new": "    :create_core(Class, Process, Context, _) :-\n        :new(Class, Process) ;",
+      "expect": [
+        "test_stop"
+      ]
     }
   ]
 }

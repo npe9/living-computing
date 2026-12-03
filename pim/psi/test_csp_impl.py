@@ -33,7 +33,8 @@ Pinned (OBSERVED 2026-12-02):
     size_of_area5 = (0x10000 - 120 - 87) / 2) and stops there @1f1-1f6, the
     class slots of pseudo_multi_psi (self_instance, then total_pe_count of
     it) never set: pseudo_multi_psi create/8 (main init/1's
-    initiate_pseudo_multi_psi/1) is not run by build();
+    initiate_pseudo_multi_psi/1) is not run by build().  initialize/1
+    stops after 19,286 kl0 steps, boot/1 after 19,832, both at @1f6;
   - without a model attached, the machine built-ins refuse as before.
 
 Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
@@ -71,6 +72,7 @@ _RUN = {}
 # P5b step 5: where init and boot/1 stop (pseudo_memory write_kl1_heap_limit/3
 # @1f1-1f6, pseudo_multi_psi's class slots unset)
 STOP_INIT = 'refused receiver a slot constant: slot total_pe_count of 0 (a slot constant)'
+STOP_AT = ('pimmcsp##pseudo_memory', 0x1f6)   # blt 27, the slot total_pe_count
 
 
 def impl_run():
@@ -127,6 +129,7 @@ class TestImpl(unittest.TestCase):
         # now; init stopped at blt 91 (SYSREG) in set_kl1_heap_limit/2.
         # P5b step 5: past it, to write_kl1_heap_limit/3's class slots
         self.assertEqual(e.exception.outcome, STOP_INIT)
+        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_AT, 19286))
         self.assertEqual(len(psi.writes), 9)
         self.assertIn(' Reading Parameter File : sys:PIMM.PARAM \n', ''.join(psi.console))
 
@@ -139,6 +142,7 @@ class TestImpl(unittest.TestCase):
         with self.assertRaises(I.Stopped) as e:
             I.send(m, main, 'boot', [])
         self.assertEqual(e.exception.outcome, STOP_INIT)
+        self.assertEqual(((m.pc[0].id, m.pc[1]), m.steps), (STOP_AT, 19832))
         self.assertEqual(len(psi.writes), 9)
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('clear'))])
         text = ''.join(psi.console)

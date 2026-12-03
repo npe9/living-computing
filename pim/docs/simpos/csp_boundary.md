@@ -662,14 +662,19 @@ remainder is not positive).
   prints the register-5 difference as `\qpages`. Mnemonic SYSREG in the
   held microcode's table (`asm/pu_sysinit.py`); cil names
   `system_register/2`.
-- Value INFERENCE: 0x10000 pages, 64 Mw in 1024-word pages, the PSI-III's
+- Value INFERENCE: 0x10000 pages, 64 Mw in 1024-word pages (the page
+  size HELD-SOURCE: `csp_sys_init page_size/2` @120-121 divides a word
+  count by 0x400, and `size_of_area5/2` goes through it), the PSI-III's
   largest memory (Nakashima's thesis p.123, `../psi_microword.md` §3b). No
   held word gives the CSP's own memory. `csp_machine.SYSTEM_REGISTERS`;
   kl0 row blt 91 `system_register` (INFERENCE).
 - OBSERVED: init hands `write_kl1_heap_limit/3` PE 0's limit 0x800 (the
   PARAM's) and stops there @1f1-1f6 on `pseudo_multi_psi`'s unset class
   slots (`self_instance`, then `total_pe_count` of it). boot/1 stops at the
-  same place. Pinned: `test_csp_impl.py` (`STOP_INIT`,
+  same place (pseudo_memory @1f6; 19,286 and 19,832 kl0 steps). So
+  `set_kl1_heap_limit/2` does not complete yet: that stop is a wiring
+  stop, since `build()` does not run create/8, and create/8 is gated by
+  word 5 (item 4). Pinned: `test_csp_impl.py` (`STOP_INIT`, `STOP_AT`,
   `test_kl1_heap_limit`); injections `csp_impl.json` 7/7.
 
 **Item 2: `pseudo_multi_psi create/8`** (main `init/1` @1e1's
@@ -725,14 +730,21 @@ unchanged (41 rows).
 - With a throwaway `kanji_16.font` (test_11's bytes, in the test only),
   create/3 goes on and stops at `half_size/1` @325-32f, `simpos##library
   get_predicates/4` (a SIMPOS-version probe for `character to_hankaku`).
-- The model is not changed, since the font is not held. The OURS PE_STATE
-  recorder stays.
+- `kanji_16.font` is a SIMPOS system font: held source names
+  `>sys>font>kanji_16.font` (cal-esp `deb2.12/init.esp`:314-318, cited in
+  kl0.py `pathname_remote_or_local`). MENDELS substitutes test_11's file
+  for it (OURS, `mendels.py` `SUBSTITUTE_FONTS`).
+- The CSP's model is not changed: the substitution would only move
+  create/3 to the next refusal (`library get_predicates/4`), so the OURS
+  PE_STATE recorder stays either way. Whether to adopt MENDELS's
+  substitution for the CSP is an open decision.
 
 **Item 4: physical word 5.** HELD-SOURCE cells give its role, not its
 value. It is the base of a table of 0x100-word blocks, one per hardware
 context:
 - `pseudo_mpc read_pcb/4` @843-852 and `write_pcb/4` @8b4- address word 5
-  + (N << 8) + I: the PCB, I < 32, as blt 90/94;
+  + (N << 8) + I (blt 54 shift_left): the PCB, as blt 90/94 (I < 32 is
+  `pseudo_pe_process pcb_entry/4`'s check);
 - `pseudo_pe_process do_set_epcb/4` @2e7-2ef: + 0x40 + 0x100 N + I (the
   EPCB);
 - `do_get_acb/4` @2f5-2fd and `do_set_acb/4` @305-: + 0xd8 (the ACB);
@@ -746,7 +758,7 @@ its "System Area".
   address (only 4a02 and the FEP buffer word a1), and
   `printed/NAMED_NOT_DEFINED.md` (the System Area layout is ABSENT).
 - Not searched: the sysinit initialisation microprogram (0x5000-0x523f)
-  for a literal 5.
+  and syspsi for a literal 5.
 
 **Infeasible from held sources now.** One way to model it is an OURS base,
 with kl0's PCB (blt 90/94) aliased onto the block. That choice is the open

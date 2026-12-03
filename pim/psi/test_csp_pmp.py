@@ -32,7 +32,7 @@ Pinned (OBSERVED 2026-12-02):
     csp_pe_state half_size/1 @325-32f, simpos##library get_predicates/4.
 
 Injections, OBSERVED 2026-12-02 (`python3 tools/inject_run.py
-tools/injections/csp_pmp.json`, 6 of 6 caught, each its listed set):
+tools/injections/csp_pmp.json`, each caught, its listed set):
   network_area_in_use_left_off  the model leaves Area!in_use off ->
                          test_memory_manager, test_pe_processes, test_stop
   system_area_size_not_stored   set_pe_system_area_top stores no size ->
@@ -45,6 +45,12 @@ tools/injections/csp_pmp.json`, 6 of 6 caught, each its listed set):
                          test_memory_manager, test_stop
   font_missing_succeeds  font.esp create/3 succeeds without a file ->
                          test_create_fails_on_the_font
+  pseudo_pe_context_args_swapped  context.esp create_for_pseudo_pe_process/7
+                         takes A0 and A1 the other way -> test_memory_manager,
+                         test_stop
+  create_core4_not_delegating  process.esp create_core/4 only makes the
+                         instance -> test_stop
+(8 of 8, the last two added after the suite run on e5071c19.)
 (test_pe_processes holds where the stop is earlier but after initiate/4's
 table: it sees the vector, not the stop.)
 """
@@ -74,6 +80,10 @@ class TestPseudoMultiPSI(unittest.TestCase):
         r = pmp_run()
         self.assertEqual(r['outcome'], P.STOP)
         self.assertEqual(r['steps'], 4687)
+        # the cell that refused: set_start_code/2's first blt 72 (seven held
+        # predicates read word 5; this one, from activate/1)
+        code, off = r['m'].pc
+        self.assertEqual((code.id, off), ('pimmcsp##pseudo_pe_process', 0x2af))
 
     def test_memory_manager(self):
         r = pmp_run()

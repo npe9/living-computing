@@ -172,8 +172,8 @@ AREA_LIMIT = 0x4000
 # (kappa2.tar.Z kappa2/user_if/pb/pcn.esp:70-74, its difference printed
 # as `\qpages`).  The VALUE is INFERENCE: 64 Mw, the PSI-III's largest
 # main memory (Nakashima's thesis p.123, docs/psi_microword.md §3b), in
-# 1024-word pages (the page size set_code_area_top/3's normalize_atp/2
-# implies, the AREA_LIMIT note).  No held word gives the Pseudo Multi-PSI
+# 1024-word pages (HELD-SOURCE: csp_sys_init page_size/2 @120-121
+# divides a word count by 0x400, and size_of_area5/2 goes through it).  No held word gives the Pseudo Multi-PSI
 # CSP's own memory size.  The held reader, pseudo_csp_pes
 # set_kl1_heap_limit/2 @dd-ee, takes Sys4 - 120 - size_of_area5 as the
 # most the heap may be, and $or$0/3 @10a-11d keeps PIMM.PARAM's
