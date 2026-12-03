@@ -103,9 +103,15 @@ class Census(unittest.TestCase):
         # P5b step 5 (2026-12-02): 9,923 rows, one more refused: the
         # process stand-in's new class method create_core/4, inherited by
         # pseudo_pe_process (a row of its own, refused when run alone)
+        # kl1graph K1 (2026-12-02): 9,934, 11 new inherited rows, no row
+        # changes outcome: set_name/2 and name/2 on fep_window,
+        # pimos_physical_window and fep_monitor_window, set_name/2 on
+        # csp_schedule_rule_temporary_superior_window, gett/4 on the first
+        # three (pmacs_window.esp), csp_eyecon draw_graph/5 (as_graphics)
         out = collections.Counter(r[3] for r in self.rows)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9923, 277))
-        self.assertEqual(dict(out), {'success': 3160, 'failure': 1152, 'refused': 5585, 'step limit': 26})
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9934, 277))
+        # kl1graph K1: +4 success (set_name/2), +4 failure (name/2, draw_graph/5), +3 refused (gett/4)
+        self.assertEqual(dict(out), {'success': 3164, 'failure': 1156, 'refused': 5588, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -119,7 +125,9 @@ class Census(unittest.TestCase):
         # to standin (area is a stand-in class now; the method is the PSI
         # model's, absent from the census), and create_core/4's row is an
         # artefact
-        self.assertEqual(dict(cats), {'run': 4312, 'artefact': 5215, 'standin': 194, 'machine': 23,
+        # kl1graph K1: its 11 rows, run +8 (set_name/2, name/2,
+        # draw_graph/5), artefact +3 (gett/4)
+        self.assertEqual(dict(cats), {'run': 4320, 'artefact': 5218, 'standin': 194, 'machine': 23,
                                       'simpos': 33, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
