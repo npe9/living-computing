@@ -23,25 +23,39 @@ instance
 % INTERPOLATED: the representation (OURS; a list cannot be saved in a
 % slot on the PSI, TM-388 PDF p138).
 attribute objects := [];
+% P1 (2026-12-03), OURS: the newest objects, newest first, not yet moved
+% to `objects`.  Two lists make add_object/2 one step, where appending to
+% `objects` walked the whole queue: 2,000 keys typed in one burst into
+% the Pmacs program's window (psi/tutorial.py) cost a million append
+% steps.  Behaviour is unchanged (first in, first out); remove_object/2
+% and see_object/2 move `back`, reversed, to `objects` when it is empty.
+% psi/fep_bridge.py take_output/1 reads both.
+attribute back := [];
 
 % INTERPOLATED from: the printed stream:put/2, `:add_object(Stream!
-% post_queue, Object)` (TM-100 Fig. 3.6, PDF p14): appends.
-:add_object(Queue, Object) :-
-        append(Queue!objects, [Object], E), Queue!objects := E;
+% post_queue, Object)` (TM-100 Fig. 3.6, PDF p14): appends (since P1 at
+% the head of `back`, OURS, above).
+:add_object(Queue, Object) :- Queue!back := [Object | Queue!back];
 % INTERPOLATED from: the printed stream:get/2, `(:remove_object(Stream!
 % post_queue, Object), ! ; ...suspend...)` (TM-100 Fig. 3.6, PDF p14-15):
 % takes the oldest object, and fails when the queue is empty.
 :remove_object(Queue, Object) :-
-        [Object|E] = Queue!objects, Queue!objects := E;
+        front(Queue, [Object|E]), Queue!objects := E;
 % INTERPOLATED (step 3g) from: the stream:see/2 and try_to_see/2
 % stand-ins (stream.esp), which need the oldest object without taking it
 % out.  The name `see_object/2` is OURS: no post_queue method is printed
 % or used by a held caller.  Fails when the queue is empty, as
 % remove_object/2 does.
 :see_object(Queue, Object) :-
-        [Object|_] = Queue!objects;
+        front(Queue, [Object|_]);
 
 local
-append([], L, L);
-append([X|A], B, [X|C]) :- append(A, B, C);
+% the oldest objects: `objects`, or (when it is empty) `back` reversed,
+% moved there (P1, OURS)
+front(Queue, F) :- F = Queue!objects, F \== [], !;
+front(Queue, F) :- B = Queue!back, B \== [],
+        reverse(B, [], F), Queue!objects := F, Queue!back := [];
+
+reverse([], R, R);
+reverse([X|A], R0, R) :- reverse(A, [X|R0], R);
 end.

@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/kl1graph.md (milestone K1, 2026-12-02): the kl1graph run's pieces; re-run by tools/inject_run.py",
+ "about": "psi/readme/kl1graph.md (milestone K1, 2026-12-02): the kl1graph run's pieces; re-run by tools/inject_run.py; milestone K2 (2026-12-03) injections appended",
  "tests": [
   "psi/test_kl1graph.py"
  ],
@@ -11,6 +11,7 @@
    "new": "",
    "expect": [
     "test_espc_repeated_argument",
+    "test_pred_parse_runaway",
     "test_replay",
     "test_shots"
    ]
@@ -22,6 +23,7 @@
    "new": "CLAUSE_OPS = [('|', 'xfy', 1100)]",
    "expect": [
     "test_clause_read",
+    "test_pred_parse_runaway",
     "test_replay",
     "test_shots"
    ]
@@ -53,6 +55,7 @@
    "old": ":draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 1, St, Op);",
    "new": ":draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 2, St, Op);",
    "expect": [
+    "test_replay",
     "test_shots"
    ]
   },
@@ -61,6 +64,78 @@
    "file": "psi/standin/pmacs_window.esp",
    "old": "superior_key(S, X) :- S!input_to == superior, S!superior \\== 0, !, superior_key(S!superior, X);\n",
    "new": "",
+   "expect": [
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "structure_op",
+   "file": "psi/kl0.py",
+   "old": "        self.nxt(code, off) if isinstance(t, (Vec, Cons)) else self.fail()\n",
+   "new": "        self.fail()\n",
+   "expect": [
+    "test_structure",
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "compare_arity",
+   "file": "psi/espc.py",
+   "old": "        if f in UNWITNESSED_GOALS and len(args) == 2:",
+   "new": "        if f in UNWITNESSED_GOALS:",
+   "expect": [
+    "test_esp_compiled",
+    "test_local_compare_arity",
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "heap_limit",
+   "file": "psi/kl1graph.py",
+   "old": "HEAP_LIMIT = 30_000_000",
+   "new": "HEAP_LIMIT = 50_000_000",
+   "expect": [
+    "test_heap_limit"
+   ]
+  },
+  {
+   "name": "double_click",
+   "file": "psi/standin/coordinator.esp",
+   "old": "click(Class, ll, X, Y) :- Class!menu_pane == 0",
+   "new": "click(Class, llx, X, Y) :- Class!menu_pane == 0",
+   "expect": [
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "input_inherited",
+   "file": "psi/standin/standard_io_window.esp",
+   "old": "input_inherited(W, I) :- W!input_to == superior, !, I!input_to := superior;",
+   "new": "input_inherited(W, I) :- W!input_to == superior, !;",
+   "expect": [
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "popup_select",
+   "file": "psi/standin/popup_standard_io_window.esp",
+   "old": "        :activate(W),\n        :select_window(#coordinator, W);",
+   "new": "        :activate(W);",
+   "expect": [
+    "test_replay",
+    "test_shots"
+   ]
+  },
+  {
+   "name": "menu_item",
+   "file": "psi/kl1graph.py",
+   "old": "MENU_ITEM = dict(atomic=(40, 58), list=(40, 74))",
+   "new": "MENU_ITEM = dict(atomic=(40, 74), list=(40, 74))",
    "expect": [
     "test_replay",
     "test_shots"

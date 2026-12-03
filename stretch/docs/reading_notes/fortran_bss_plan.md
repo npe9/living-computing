@@ -1117,6 +1117,111 @@ directory README hold the rules, the findings and the injection record).
      FIODSK: one arc per channel command, as the IOD's reserved arcs
      place it. The arc numbers MCP assigns come with item 4's `$CHEX`.
 
+**R3d item 3: the readings re-checked and the layout CHOSEN, 2026-12-03
+(written before coding).**
+- Re-read in the page images (printed page = PDF page for all four):
+  - p.14, the statements. Binary READ: "If the list calls for less data
+    than is present in the logical record being brought in, then the
+    remaining, unread, data is spaced over." Binary WRITE: "The output
+    of a single WRITE statement is considered to be just one logical
+    record." REWIND on a disk file: "the meaning here is to locate the
+    first arc of the file." BACKSPACE moves back "one logical record".
+  - p.24, Group 2: READ (u) list / WRITE (u) list, "u is a fixed point
+    integer or variable", tape or disk by the IOD cards.
+  - p.25, rules 1-2 (a binary IOD's name is u then B), and "Binary tapes,
+    which are automatically blocked in the FORTRAN system".
+  - p.26, Figure 6 "Number specifies the number of disk arcs to be
+    reserved for this symbolic file"; Figure 8 `IOD, DISK,,,n`; "an
+    attempt to read or write beyond the limits of the disk file will
+    result in an abnormal termination of the object program". Also: a
+    decimal tape has "No control information ... generated", so the
+    binary, blocked form does carry some, which the page does not print.
+  - p.27, Group 4: END FILE, BACKSPACE and REWIND on disk give "the
+    writing of a pseudo-tape mark, the location of the start of the
+    previous logical record, and the location of the first arc of the
+    given disk file, respectively".
+- p.14 is silent on a list LONGER than the record. CHOSEN: fail loud
+  (FLIBER), like the other errors.
+- **THE LAYOUT IN THE ARCS, CHOSEN** (no held source prints it):
+  - A file is a stream of words through its reserved arcs, arc k of the
+    file holding stream words 512k .. 512k+511, packed with no gaps.
+  - A logical record (one WRITE) is one or more SEGMENTS. A segment is a
+    control word then its data words, all in one arc. A record whose
+    words reach the end of an arc ends its segment there and goes on in
+    a new segment at word 0 of the next arc. A segment can hold 0 data
+    words: a control word on an arc's last word, or the empty record.
+    The control word is in the same arc as its words, so it can be
+    filled in when the segment closes, in the buffer, before the arc
+    is written.
+  - The control word, laid out as an index word (value, count and
+    refill fields), so the index instructions can build and read it:
+    - value field (bits 0-23): the segment's data words, as n.0;
+    - count field (bits 28-45): flags, 1 = the record's first segment,
+      2 = its last, 4 = a pseudo tape mark (END FILE; RESERVED, not
+      written, and a READ that meets one fails loud);
+    - refill field (bits 46-63): the data words of the segment just
+      before it in the stream, 0 at the file's start. It is there for
+      BACKSPACE (step back over control word and words, then on back to
+      a segment flagged first) and is written and checked now, though
+      BACKSPACE itself is not built.
+  - The end of the data is kept in the file's table entry, not on the
+    disk: the stream position after the last WRITE. A WRITE ends the
+    file there (sequential, as a tape); a READ at or past it fails loud.
+- **THE CALLS, CHOSEN**, by R3a, one per list item as for the formatted
+  ones: `IOBWS` a1 = the unit's address (the FORTRAN integer u, or a
+  literal holding it) / `IOBWI` a1 = the item / `IOBWE`; `IOBRS` /
+  `IOBRI` / `IOBRE` the same for READ; `IOREW` a1 = the unit.
+- **THE FILE TABLE, CHOSEN**: the loading deck defines `FIOTAB`, the
+  number of files then 8 words per disk IOD: the unit (a FORTRAN integer,
+  the IOD name's u), the file's first absolute arc, the arcs reserved
+  (the IOD's fourth field), the position (arc in the file, word in the
+  arc), the end of the data (the same), and the last segment's data
+  words. The first arcs are SCAFFOLD (the test places the files); MCP
+  assigns them, with item 4's `$CHEX`.
+- **ONE ARC BUFFER, CHOSEN**: every READ and WRITE statement starts by
+  reading the arc at its file's position (the buffer may hold the other
+  file's arc: CHI alternates READ(10) and WRITE(12), lines 116 and 144);
+  a WRITE writes the arc back at each crossing and at its end. The next
+  arc, when a WRITE crosses into it, is not read first: its words after
+  the write point are past the end of the data.
+- END FILE and BACKSPACE are not built and have no entry: a compiled
+  call to them has nothing to reach. `REWIND TAPE` (main line 72) is a
+  decimal tape, item 4: `IOREW` fails loud on a unit with no disk IOD.
+
+**R3d item 3, steps 1-2: BUILT 2026-12-03** (`decks/fortran_lib/iocs_bin.strap`,
+`tests/check_fortran_iocs_bin.py`, in the suite; the directory README and
+the test's header hold the record).
+- What was checked on the model, with the disk hook FIODSK copying arcs
+  to and from a memory image:
+  - CHI's sequence: WRITE(10) in the main; REWIND; READ(10) and
+    WRITE(12) alternating; then the pooled REWIND 12 / READ(12).
+  - Every word read back is bit for bit what was written.
+  - Tests 4 and 8's FORMAT 30 line (MEAN = 0, the pooled SD) and FORMAT
+    8 line print as the transcription.
+  - The pooled FREQUENCY columns are counted on the model from the words
+    READ(12) brought back.
+  - The image is parsed as the CHOSEN layout.
+  - Synthetic records cross arcs, and each fail-loud case fails once.
+- The pooled SD comes from SUM2P in memory, as CHITRAN computes it. It
+  meets the disk only through READ(10)'s NOBS. The disk's real oracle is
+  the FREQUENCY column. Test 8 agrees in 40 of 40 cells.
+- **FINDING:** test 4 agrees in 36 of 40. In rows 12-13 and 36-37 an
+  observation lands one interval higher on the model.
+  - The words read back are exact, so this is the bin-edge arithmetic,
+    not the disk. Either the model's floating point or the CHOSEN reading
+    of the compiled JJ (truncation by an unnormalized add) differs from
+    the 7030.
+  - It is pinned (FREQ_DIFFER) and open: decks/fortran/README.md's
+    "fingerprint of 7030 floating point". The IEEE host replay differs at
+    rows 4-5 and 12-13.
+- 9 injections, all caught (B1-B9, the test's header).
+- **Next: step 3**, the model's disk (`io_disk_image`) under FIODSK. It
+  was not attempted this round. Steps 1-2 took the session's time, and
+  the arc placement waits on item 4's `$CHEX` anyway.
+- Still open in R3d: item 4 (the decimal tape and `$CHEX` through MCP),
+  END FILE and BACKSPACE (the layout already carries their fields), and
+  the test-4 FINDING.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.
@@ -1179,11 +1284,11 @@ are in `decks/fortran/` (README), checked by `tests/verify_fortran_decks.py`
 | deck | source cards | input data | printed output | basis |
 |---|---|---|---|---|
 | AD0646577 CHITRAN (NWL 1967) | **transcribed, 416 cards** (FIOD, main, 4 SUBROUTINEs, 11 FUNCTIONs), ink-verified | **transcribed**: 6 cards and tape 4156; matches the printed MEAN and SD | **transcribed**, 12 pages, consistency-checked; FREQ = normal CDF to ~1e-6 | [INK] all |
-| AD0663887 BI-CHI (NWL 1967) | **transcribed, 732 cards**, sequence BC000010-BC007320 | handwritten form, PDF p.30, not transcribed | PDF pp.31-47, 8-digit tables, not transcribed | [INK] |
-| AD0665291 Kolmogorov (NWL 1968) | **transcribed, 432 cards**, with the TYPE card and FIOD | handwritten sheet, PDF p.27, 20 values, not transcribed | PDF pp.28-41, two runs, 12-digit FREQ column, not transcribed | [INK] |
-| AD0685715 IMSCAT (1968) | FORTRAN IV, App. II, PDF pp.73-101, with STRAP subprograms at pp.86-89 and 93; **not transcribed** | — | App. III from PDF p.103 | ink (earlier); OCR page map, boundary pages confirmed in the image |
+| AD0663887 BI-CHI (NWL 1967) | **transcribed, 732 cards**, sequence BC000010-BC007320 | **transcribed**, coding form PDF p.30, 28 cards | **transcribed**, PDF pp.31-47, 429 records; statistics, Q and chi-square recomputed from the data | [INK] |
+| AD0665291 Kolmogorov (NWL 1968) | **transcribed, 432 cards**, with the TYPE card and FIOD | **transcribed**: 8 cards from the handwritten sheet (PDF p.27), 20 values, read through the deck's FORMATs | **transcribed**, PDF pp.28-41, two runs, 159 records checked against their FORMATs; U(J) to 11 decimals, F(J) = FREQ to 2.5E-6, D(n); ALOG(1.) = 4.3E-15 | [INK] all |
+| AD0685715 IMSCAT (1968) | FORTRAN IV, App. II, PDF pp.73-101, with STRAP subprograms at pp.86-89 and 93; **not transcribed** | — | App. III from PDF p.103 | ink (earlier); page map confirmed in the image 2026-12-03: App. II title p.73, listing pp.74-101, p.102 blank, App. III title p.103 |
 | AD0642331 XPSTC (MITRE) | STRAP-level calling sequence only (OCR) | — | — | repo OCR |
-| LA-3115-MS NECKLACE | **transcribed, NEK-4, 465 cards** (NEK-II on pp.58-68 is FORTRAN II) | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; exact parameter block, cycles need the missing MAXV, SORTB, SPLIN1, SPLIN2 | [INK] |
+| LA-3115-MS NECKLACE | **transcribed, NEK-4, 465 cards** (NEK-II on pp.58-68 is FORTRAN II) | **transcribed**: 87-card UHTREX data deck | **transcribed**, PDF pp.73-78, 304 records; parameter block exact against the data deck, cycles checked against the program's identities (their values need the missing MAXV, SORTB, SPLIN1, SPLIN2) | [INK] |
 | LA-3416 | FIT, App. H, PDF pp.73-95; FITA, App. I, pp.96-109; **not transcribed** | App. G, PDF pp.71-72 | App. G, PDF pp.71-72 | OCR page map, boundary pages confirmed in the image |
 | LA-3428 HOTFLO | **transcribed, 494 cards** (`$` FORMAT literals, no IOD) | 4 sets of 6 cards, PDF p.46, not transcribed | **none printed** (plots and tables only) | [INK] |
 

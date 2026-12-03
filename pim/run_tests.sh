@@ -90,6 +90,9 @@ python3 -I psi/test_csp_pmp.py
 echo "=== PSI side: window M11's live view, the stand-in SIMPOS on tools/winview (recorded sessions = the scripted pins) ==="
 python3 -I psi/test_live.py
 
+echo "=== PSI side: the TM-134 tutorial from login: Pmacs typing (P1), the Librarian's Catalogue and Compile, the debugger run (T5) ==="
+python3 -I psi/test_tutorial.py
+
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh
 

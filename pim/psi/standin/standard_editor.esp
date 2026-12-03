@@ -436,6 +436,15 @@ attribute window := 0;
         :saved(B, New),
         B!path := 0,
         :full_name(New, Full),
+        :written(Editor, Name, Full);
+% :written(Editor, Name, Full) -- OURS selector (P1, 2026-12-03): the
+% echo line after a save of Name (as typed, or the file's full name for
+% a save of a buffer already visiting a file), written as Full:
+% `Written! <full pathname>` (INFERENCE, as read_file/4's `Read!`;
+% pmacs.md §4.8).  A subclass gives its own words (pmacs_program_editor:
+% TM-134's 1.00 `<name> > write end`).
+% INTERPOLATED (selector and body OURS): pmacs.md §4.8.
+:written(Editor, _, Full) :-
         :append(#string, ["Written! ", Full], S),
         :message(Editor, S);
 % :write_file(Editor) -- OURS selector (C-x C-w): the pathname read
@@ -622,8 +631,7 @@ saved(Editor, B) :- F = B!file, F \== 0, !,
         :new_version(F, Text, New),
         :saved(B, New),
         :full_name(New, Full),
-        :append(#string, ["Written! ", Full], S),
-        :message(Editor, S);
+        :written(Editor, Full, Full);
 saved(Editor, B) :- P = B!path, P \== 0, !, :write_file(Editor, B, P, _);
 saved(Editor, _) :- :message(Editor, "No file");
 

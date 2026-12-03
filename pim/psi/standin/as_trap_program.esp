@@ -1,0 +1,16 @@
+% SCAFFOLDING stand-in for SIMPOS's class `as_trap_program`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost.  P5b step 5 (2026-12-03), for its one held user,
+% pimmcsp##yield_trap_handler (natures `yield_trap_handler
+% simpos##as_trap_program`, the class's trailer), whose initiate/2 @29-2c
+% sends `:create(#yield_trap_handler, H)` and activates a trap process
+% with H as its program (standin/trap_process.esp).
+% INTERPOLATED: by its name a kind of program, so the nature as_program
+% (TM-100 Fig. 3.3: the printed create/2, invoke/1 and the INTERPOLATED
+% entry_of_invoke/2 the printed activate/2 needs); nothing of its own.
+
+class as_trap_program has
+
+    nature      as_program ;
+
+end.

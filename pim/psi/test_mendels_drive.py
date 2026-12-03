@@ -1925,7 +1925,7 @@ end.''')
         # espc (the edit-the-expanded-object step): `-0.001` is a float
         # constant (INFERENCE, as a negative integer); `X * -1` and
         # `X + -300` put the negative integer in a register (OURS layout);
-        # `X + 300` still refuses (no witnessed immediate above 255);
+        # `X + 300` likewise since T5 (below);
         # MENDELS sin_cos.esp compiles whole
         t = compile_one('''class negf has
 :f(C, X) :- X = -0.5;
@@ -1940,10 +1940,17 @@ end.''')
         self.assertEqual(K.resolve(r[1]), -7)
         (r,) = K.call_class_method(m, 'user##negf', 'a', [7, K.Var()])
         self.assertEqual(K.resolve(r[1]), -293)
+        # since T5 (2026-12-03, the TM-134 tutorial's `Ch-#"0"`) `X + 300`
+        # takes the register form too, as a negative immediate does (until
+        # then it refused, `arithmetic immediate`: no witnessed immediate
+        # above 255)
         wide = compile_one('''class wide has
 :a(C, X, Y) :- Y is X + 300;
 end.''')
-        self.assertEqual([(k[0], w) for k, w, _d in wide.refusals], [('a', 'arithmetic immediate')])
+        self.assertEqual(wide.refusals, [])
+        m2 = K.Machine(espc.library([wide]))
+        (r,) = K.call_class_method(m2, 'user##wide', 'a', [7, K.Var()])
+        self.assertEqual(K.resolve(r[1]), 307)
         ts, rep = mendels.compile_package()
         self.assertEqual([x for x in rep['refused'] if 'mathematical_functions_jba' in x[0]], [])
 

@@ -144,6 +144,19 @@ attribute drawings := [];
 % drawn in its superior's inside when the superior is shown.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the drawing OURS)
 :activate(W) :- W!killed == 0, W!active := 1, shown(W);
+% :activate(W, mouse) -- kl1graph (2026-12-03).  INTERPOLATED (selector
+% USAGE kl1graph queue.esp:576 `:activate(NW,mouse)` on its name window,
+% :748 on its graph menu; screen.esp the same; body OURS): activate with
+% the window put at the mouse cursor, its top-left there (INFERENCE from
+% the argument's name; the coordinator's system menu is drawn at the
+% mouse the same way, coordinator.esp open_menu/1).  Any other argument:
+% activate where it is (OURS).
+% LABEL: INFERENCE (the placement); the body OURS
+:activate(W, mouse) :- !,
+        :mouse_position(#coordinator, X, Y),
+        :set_position(W, X, Y),
+        :activate(W);
+:activate(W, _) :- :activate(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): show, as activate, and put above its siblings (MENDELS
@@ -442,6 +455,15 @@ attribute drawings := [];
 % INTERPOLATED (selector and body OURS): right_click, nothing bound.
 % LABEL: OURS (the coordinator protocol)
 :right_click(W, X, Y);
+% INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
+% the left button's double click on a selected top window: the code
+% 'mouse#ll' (window.md §3.5) to the window under it, deepest first, with
+% the dot in its inside, as left_click/3's 'mouse#l'.
+% LABEL: OURS (the coordinator protocol)
+:double_click(W, X, Y) :- under(W, X, Y, U), !,
+        inside_origin(U, AX, AY),
+        delivered(U, 'mouse#ll', 'mouse#ll', X - AX, Y - AY);
+:double_click(_, _, _);
 
 % :clicked(W, X, Y) -- OURS (selector and body): a left click at the
 % device's (X, Y) on W, its deepest shown window there: a menu's item

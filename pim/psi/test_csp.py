@@ -116,8 +116,25 @@ class Census(unittest.TestCase):
         # stand-in), refused; pseudo_pe_process's 5 new process methods,
         # get_package/2 and set_library_environment/3 success,
         # get_/check_library_environment/3 failure, throwing_hook/7 refused
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9955, 277))
-        self.assertEqual(dict(out), {'success': 3166, 'failure': 1158, 'refused': 5605, 'step limit': 26})
+        # P5b step 5 continued (2026-12-03, row by row against b7d8e862):
+        # 9,964, 9 new inherited rows (yield_trap_handler's 6 as_program
+        # methods through the new as_trap_program stand-in; pseudo_pe_process's
+        # get_process/3, create_name/1, set_status/2): 5 success, 2 failure,
+        # 2 refused; 2 rows change refused -> success (invocation_counter
+        # create/2, external_reference create/7: list_stack pop/2 now stood in)
+        # P1 (2026-12-03, row by row against bd2704f8): 2 new inherited
+        # rows, no row changes outcome: written/3 (standard_editor.esp's
+        # echo of a save, now a method) on fep_editor and
+        # pimos_window_editor, failure.  Merged with P5b step 5 (2026-12-03,
+        # recomputed on the combined tree, row by row against master
+        # bb2258b1: the 2 written/3 rows, nothing else): 9,966 rows
+        # kl1graph K2 (2026-12-03): 9,966, 2 new inherited rows from
+        # basic_window.esp, on csp_schedule_rule_temporary_superior_window:
+        # activate/2 success, double_click/3 failure.  Merged with P1/T5
+        # (master f426ac3e; recomputed on the combined tree, row by row
+        # against K2's tree: the 2 written/3 rows, nothing else): 9,968
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9968, 277))
+        self.assertEqual(dict(out), {'success': 3174, 'failure': 1163, 'refused': 5605, 'step limit': 26})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -134,8 +151,14 @@ class Census(unittest.TestCase):
         # kl1graph K1: its 11 rows, run +8 (set_name/2, name/2,
         # draw_graph/5), artefact +3 (gett/4)
         # the Librarian step: its 21 rows, 17 artefacts and 4 run
-        self.assertEqual(dict(cats), {'run': 4324, 'artefact': 5235, 'standin': 194, 'machine': 23,
-                                      'simpos': 33, 'files': 115, 'opcode': 31})
+        # P5b step 5 continued (2026-12-03): run 4,333, artefact 5,246,
+        # standin 184, simpos 32 (the new rows and stand-ins, test_totals)
+        # P1 (2026-12-03): its 2 written/3 rows, run (recomputed on the
+        # combined tree: run 4,335)
+        # kl1graph K2 (2026-12-03): its 2 rows, run; with P1's, recomputed
+        # on the combined tree: run 4,337
+        self.assertEqual(dict(cats), {'run': 4337, 'artefact': 5246, 'standin': 184, 'machine': 23,
+                                      'simpos': 32, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -207,7 +230,9 @@ class Scan(unittest.TestCase):
         # blt 91, 93, c1, c3, c4 (8 cells) moved to csp_scan.MACHINE; 89
         # before P5b step 3 gave blt 18 new_atom, e7 if_bound and the table
         # cd02 rows (kl0_opcodes.tsv; 4 cells)
-        self.assertEqual(len(self.s['unnamed']), 85)
+        # 84 since P5b step 5 continued (2026-12-03): pmi 48
+        # unify_integer_word (pseudo_memory write_kl1_heap_limit/3 @200)
+        self.assertEqual(len(self.s['unnamed']), 84)
         self.assertEqual(c['pmi 31'], 32)
         self.assertEqual(c['pmi f4'], 15)
 

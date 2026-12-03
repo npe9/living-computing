@@ -2707,6 +2707,24 @@ class Machine:
     def op_unify_integer(self, code, off, a, b, c, v):
         self._uval(u16('unify_integer', v), code, off)
 
+    def op_unify_integer_word(self, code, off, a, b, c, v):
+        # P5b step 5 (2026-12-03): pmi 48, unify the next element with the
+        # integer in the next cell (kl0_opcodes.tsv row: KNOWN-PLAINTEXT,
+        # kappa KP_MDMUCON.ESP:483-487 `Max_size = 16#"7FFFFFFF"` in a
+        # structure); as put_integer_word (a8) is to put_integer
+        if a or b or c:
+            raise Refusal('operand', 'unify_integer_word with operand bytes %02x %02x %02x: unwitnessed'
+                          % (a, b, c))
+        w = self.operand(code, off)
+        if w[1] != 0x00 or w[3] >= 1 << 31:
+            raise Refusal('operand', 'unify_integer_word: next cell %r unwitnessed' % (w,))
+        write = len(self.S or ()) > 2
+        el, k = self.next_elem()
+        if write and isinstance(el[k], Var) and el[k].ref is None:   # write mode
+            el[k] = w[3]
+            return self.nxt(code, off, 2)
+        self.nxt(code, off, 2) if self.unify(el[k], w[3]) else self.fail()
+
     def op_unify_constant(self, code, off, a, b, c, v):
         self._uval(code.pool_term(off + s16(v)), code, off)
 
@@ -3208,6 +3226,16 @@ class Machine:
             raise Refusal('operand', 'atomic second/third byte %02x %02x: unwitnessed' % (b, c))
         t = deref(self.x[a])
         self.nxt(code, off) if (isinstance(t, (int, Atom, Flt)) and not isinstance(t, bool)) else self.fail()
+
+    def op_structure(self, code, off, a, b, c, v):
+        # blt 15 (kl1graph's queue-window step, 2026-12-03), KNOWN-PLAINTEXT
+        # (kl0_opcodes.tsv: kappa2 RDOTERM.ESP:518 @2b4; the held microcode
+        # names it STRCT?); a vector or a list cell (INFERENCE: the
+        # compound terms)
+        if b or c:
+            raise Refusal('operand', 'structure second/third byte %02x %02x: unwitnessed' % (b, c))
+        t = deref(self.x[a])
+        self.nxt(code, off) if isinstance(t, (Vec, Cons)) else self.fail()
 
     def op_atom(self, code, off, a, b, c, v):
         # blt 00 (step 3i): g_window.esp:148 @709 (A0), bar2_h.esp:135 @574 (A2)

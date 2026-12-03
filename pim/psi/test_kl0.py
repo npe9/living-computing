@@ -360,8 +360,12 @@ class Table(unittest.TestCase):
         # 180 since P5b step 5 (2026-12-02): blt 91 system_register, c3
         # area_size; 182 since the Librarian step (2026-12-02): blt 0c list
         # (KNOWN-PLAINTEXT on kappa2 KP_UPTACC.ESP:224) and 02
-        # floating_point (KNOWN-PLAINTEXT on kappa2 HLCJOINHSH.ESP:329)
-        self.assertEqual(len(rows), 182)
+        # floating_point (KNOWN-PLAINTEXT on kappa2 HLCJOINHSH.ESP:329);
+        # 183 since P5b step 5 continued (2026-12-03): pmi 48
+        # unify_integer_word (KNOWN-PLAINTEXT on kappa KP_MDMUCON.ESP:483-487);
+        # 184 since kl1graph K2 (2026-12-03): blt 15 structure
+        # (KNOWN-PLAINTEXT on kappa2 RDOTERM.ESP:516-520)
+        self.assertEqual(len(rows), 184)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

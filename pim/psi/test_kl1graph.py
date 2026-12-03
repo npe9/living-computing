@@ -10,7 +10,10 @@ Succeeded", 0 errors, 294,020,498 PIMOS instructions (1188 s).  Summary
 pinned in psi/kl1graph_tapes/install.json (the window itself not kept: it
 quotes the held sources).  The 8 .esp are compiled by psi/espc.py into
 the package `user` (window.kl1:16 names user##pp_window_mnger): 22
-classes, 0 failed, 0 items dropped, 62 predicates refused (none reached).
+classes, 0 failed, 0 items dropped, 18 predicates refused (62 before
+2026-12-03: blt 15 structure/1 witnessed, and a local '=:='/3 no longer
+taken for the comparison; ghc_exec io/4 had been refused, and the
+pinned run's PP job was in fact aborted, readme kl1graph.md "The stop").
 
 The run: PIMOS from the install's machine, `pp:pp` typed
 (ppuserman.tex:29-30); the PSI side scripted (kl1graph.ACTIONS): the
@@ -21,35 +24,67 @@ menu (:65-66), a click to select the system window, the clause window's
 the clause out and the PSI draws it: head, guard, body1-3 and their links
 (docs/simpos/screens/kl1graph_5_clause_graph.png).  Then the system button
 again and `run` (:320-321): the queue window of Figure 7-1, five buttons
-along its top, S and A at its right (kl1graph_7_queue_window.png).  The
-stop: PP waits for the next click (read_click_with_position), 18
-exchanges, 558,065 PIMOS instructions.  The tape, psi/kl1graph_tapes/clause.json, was recorded by
+along its top, S and A at its right (kl1graph_7_queue_window.png).
+
+Milestone K2 (2026-12-03, §5.3-5.5 and §7.1-7.2): Figure 7.1-1's goal
+drawn in the queue window by the graphic editor's clicks
+(kl1graph.figure_7_1_actions, positions INFERENCE from fig13.ps and
+map.kl1's areas): data 1 2 3 4 and 100 (graph menu `atomic`,
+kl1graph_8_graph_menu.png; double click and the name window,
+kl1graph_9_name_window.png), the list `[...]` with four in-args, the goal
+pred with two in-args and one out-arg, six linklines
+(kl1graph_10_figure_7_1_1.png).  The held executor has no clause for pred
+(run.esp, HELD-SOURCE), so the held demo_app goal is drawn left of it
+(kl1graph_11_demo_app.png); step 1 (the S button) reduces demo_app to
+append and result, redrawn by PIMOS with pred marked as the head
+(kl1graph_12_step_1.png).  The stop, at step 2: the held layout puts
+result leftmost, so the queue is result, first(pred), append; exec.esp
+trans/2 strips `first` from the first goal only, and the redraw names the
+goal first(first(pred)): queue_window draw/4 calls get_atom_string on
+first(pred) (kl1graph_13_stop.png).  169 exchanges, 2,831,779 PIMOS
+instructions.  The tape, psi/kl1graph_tapes/clause.json, was recorded by
 
     python3 -I psi/kl1graph.py live COMPILED.pkl --record psi/kl1graph_tapes/clause.json
 
 (COMPILED.pkl: `kl1graph.py install PROMPT.pkl COMPILED.pkl`, ~20 min).
-The live run is opt-in (KL1GRAPH_LIVE=COMPILED.pkl, about 60 s); the
+The live run is opt-in (KL1GRAPH_LIVE=COMPILED.pkl, about 100 s); the
 replay feeds the PSI side PIMOS's packets and checks each packet the PSI
 sends; its screen at each step equals the committed PNGs.
 
-Injections, OBSERVED (2026-12-02, pim-inject-run; the documented set is
-each injection's failed tests):
+Injections, OBSERVED (2026-12-03, pim-inject-run, 13/13 caught; the
+documented set is each injection's failed tests; spec
+tools/injections/kl1graph.json, python3 tools/inject_run.py ...):
   espc_move: espc.py call/2 without the placed-argument mark (the
-    2026-12-02 fix) -> Compile.test_espc_repeated_argument, Run.test_replay,
-    Run.test_shots
+    2026-12-02 fix) -> Compile.test_espc_repeated_argument,
+    Units.test_pred_parse_runaway, Run.test_replay, Run.test_shots
   clause_ops: CLAUSE_OPS `|` at xfy 1100 (below `:-`) -> Units.test_clause_read,
-    Run.test_replay, Run.test_shots
+    Units.test_pred_parse_runaway, Run.test_replay, Run.test_shots
   object_string: get_object_string/3 without the `$` -> Units.test_object_string,
     Run.test_replay, Run.test_shots
   write_button: WRITE_BUTTON_AT 50 dots lower (the `M` button) ->
     Run.test_replay, Run.test_shots
   graph_width: as_graphics draw_graph/5 with an unbound width as 2 ->
-    Run.test_shots (the final screen is the queue window, over the graph)
-  (Not kept: draw_graph/5 drawn closed, Close 1, was NOT caught: the held
-  callers repeat the first point last, so closing adds nothing.)
-Spec: tools/injections/kl1graph.json (python3 tools/inject_run.py ...).
+    Run.test_replay, Run.test_shots (K1: test_shots only; the final
+    screen is no longer the queue window over the graph)
   superior_key: pmacs_window superior_key/2 without the passing over ->
     Run.test_replay, Run.test_shots
+  structure_op: kl0 op_structure always failing -> Units.test_structure,
+    Run.test_replay, Run.test_shots
+  compare_arity: espc refusing every '=:=' call, any arity ->
+    Install.test_esp_compiled, Units.test_local_compare_arity,
+    Run.test_replay, Run.test_shots
+  heap_limit: HEAP_LIMIT 50M (the sweep's) -> Units.test_heap_limit (the
+    live run's `heap full`, not in the replay)
+  double_click: coordinator click/4 for `ll` not matched -> Run.test_replay,
+    Run.test_shots
+  input_inherited: standard_io_window not passing input_to superior to its
+    form -> Run.test_replay, Run.test_shots
+  popup_select: the name window activated without being selected ->
+    Run.test_replay, Run.test_shots
+  menu_item: MENU_ITEM atomic at the `[...]` row -> Run.test_replay,
+    Run.test_shots
+  (Not kept, K1: draw_graph/5 drawn closed, Close 1, was NOT caught: the
+  held callers repeat the first point last, so closing adds nothing.)
 """
 import hashlib
 import json
@@ -76,7 +111,22 @@ SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
 SHOTS = {0: 'kl1graph_1_first_screen.png', 1: 'kl1graph_2_pp_command_menu.png',
          2: 'kl1graph_3_clause_window.png', 4: 'kl1graph_4_textual_input.png',
          5: 'kl1graph_5_clause_graph.png', 6: 'kl1graph_6_run_menu.png',
-         7: 'kl1graph_7_queue_window.png'}
+         7: 'kl1graph_7_queue_window.png', 9: 'kl1graph_8_graph_menu.png',
+         11: 'kl1graph_9_name_window.png', 57: 'kl1graph_10_figure_7_1_1.png',
+         60: 'kl1graph_11_demo_app.png', 61: 'kl1graph_12_step_1.png',
+         62: 'kl1graph_13_stop.png'}
+
+# kl1graph.ACTIONS' names, all given (pinned, not read from ACTIONS)
+GIVEN = (['system_button', 'define_clause', 'select', 'write_button', 'clause_typed',
+          'system_button_2', 'run']
+         + [w % n for n in ('d1', 'd2', 'd3', 'd4', 'd100')
+            for w in ('goal_%s', 'menu_%s', 'atomic_%s', 'name_%s', 'named_%s')]
+         + ['goal_list', 'menu_list', 'list', 'list_arg1', 'list_arg2', 'list_arg3',
+            'list_arg4', 'goal_pred', 'name_pred', 'named_pred', 'pred_in1', 'pred_in2',
+            'pred_out']
+         + [w % n for n in ('d1', 'd2', 'd3', 'd4', 'list', 'd100')
+            for w in ('link_%s', 'linked_%s')]
+         + ['goal_demo', 'name_demo', 'named_demo', 'step_1', 'step_2'])
 
 _REPLAY = []
 
@@ -106,7 +156,7 @@ class Install(unittest.TestCase):
         self.assertEqual(len(ts), 22)
         self.assertEqual(rep['failed'], {})
         self.assertEqual(rep['dropped'], [])
-        self.assertEqual(len(rep['refused']), 62)
+        self.assertEqual(len(rep['refused']), 18)
         ids = {t.id for t in ts}
         for c in ('user##pp_window_mnger', 'user##ghc_clause_window', 'user##parser',
                   'user##ptestw', 'user##cwindow'):
@@ -162,6 +212,71 @@ class Units(unittest.TestCase):
         self.assertTrue(f(m))
         self.assertEqual(got[0].text, '$ptestw')
 
+    def test_structure(self):
+        # blt 15 structure/1 (KNOWN-PLAINTEXT, kl0_opcodes.tsv): a vector
+        # or a list cell succeeds (INFERENCE), an atom, integer or unbound
+        # variable fails; ghc_exec io/4 needs it (exec.esp)
+        T = """class t has
+:go(C, X) :- structure(X);
+end."""
+        ts, failed = espc.compile_text(T, 'user')
+        self.assertFalse(failed)
+        m = K.Machine(espc.library(ts))
+        for text, ok in (('f(a).', True), ('[a].', True), ('a.', False), ('3.', False)):
+            (X,) = esp_reader.read_terms(K, text)
+            self.assertEqual(bool(K.call_class_method(m, 'user##t', 'go', [X])), ok, text)
+        self.assertFalse(K.call_class_method(m, 'user##t', 'go', [K.Var()]))
+
+    def test_local_compare_arity(self):
+        # a call to a local '=:='/3 (exec.esp:341) is a call, not the
+        # unwitnessed comparison '=:='/2 (espc.py UNWITNESSED_GOALS)
+        T = """class t has
+:go(C, R) :- '=:='(1, 1, R);
+local
+'=:='(X, Y, R) :- R = yes;
+end."""
+        ts, failed = espc.compile_text(T, 'user')
+        self.assertFalse(failed)
+        m = K.Machine(espc.library(ts))
+        (sol,) = K.call_class_method(m, 'user##t', 'go', [K.Var()])
+        self.assertEqual(repr(sol[0]), 'yes')
+
+    def test_heap_limit(self):
+        # COMPILED.pkl's heap starts 100,024,655 cells into a memory of
+        # 134,217,728 (OBSERVED 2026-12-03): the limit must be under the
+        # 34,193,073 cells left, or no collection is asked for before the
+        # memory's end (`heap full` at the first linkline click)
+        self.assertLess(G.HEAP_LIMIT, 134217728 - 100024655)
+
+    def test_pred_parse_runaway(self):
+        # stepping pred alone (no clause for it in run.esp) returns the
+        # goal undefined(pred(...), NG); the held queue_parser has no
+        # parse_data/17 clause for a structure argument, so it backtracks
+        # into univ/2's third clause with the list unbound and
+        # make_structure/3 recurses without end (HELD-SOURCE, q_parser.esp
+        # 243-259; OBSERVED, the PSI's step limit)
+        ts, _rep = G.compile_esp()
+        lib = K.load_six()
+        for t in espc.standins() + ts:
+            lib.add(t)
+        m = K.Machine(lib, max_steps=100000)
+        C = K.ClassRef('user##queue_parser')
+        v = K.Var()
+        for _ in m.solve_send(C, 'new', [v, C]):
+            break
+        p = K.deref(v)
+
+        def parse(text):
+            toks = esp_reader.tokens_ops(text)[:-1]
+            r = esp_reader.OpReader(K, toks, esp_reader.op_table(kl1graph_simpos.CLAUSE_OPS))
+            m.steps = 0
+            for _ in m.solve_send(p, 'parser', [r.term(1200), K.Var(), p]):
+                return True
+            return False
+        self.assertTrue(parse('(head :- true | undefined(a, NG)).'))
+        with self.assertRaises(K.StepLimit):
+            parse('(head :- true | undefined(f(a), NG)).')
+
     def test_models_labelled(self):
         models = {}
         kl1graph_simpos.install(models, K)
@@ -174,23 +289,20 @@ class Run(unittest.TestCase):
             tape = json.load(f)
         self.assertEqual(tape['typed'], G.GOAL_LINES)
         res = tape['result']
-        self.assertEqual(len(tape['exchanges']), 18)
-        self.assertEqual(res['instructions'], 558065)
-        self.assertEqual([w for _, w in res['given']],
-                         ['system_button', 'define_clause', 'select', 'write_button', 'clause_typed',
-                          'system_button_2', 'run'])
+        self.assertEqual(len(tape['exchanges']), 169)
+        self.assertEqual(res['instructions'], 2831779)
+        self.assertEqual([w for _, w in res['given']], GIVEN)
+        self.assertEqual([a[2] for a in G.ACTIONS], GIVEN)
+        self.assertEqual(res['stop'], 'built-in: symbolizer get_atom_string/3 on {first,pred}')
+        self.assertEqual(res['where'][0], 'user##queue_window @42f')
 
     def test_replay(self):
         stop, psi, left = replayed()
         self.assertEqual(left, [])
-        self.assertEqual([w for _, w in psi.given],
-                         ['system_button', 'define_clause', 'select', 'write_button', 'clause_typed',
-                          'system_button_2', 'run'])
-        self.assertIn('no process is ready', stop.detail)
-        # PP waits for a click (the gate of the system window's actions:
-        # read_click_with_position under pp_window_mnger); where() names
-        # the last process to suspend, here the FEP's SCSI output
-        self.assertTrue(G.system_window_waits(psi.m))
+        self.assertEqual([w for _, w in psi.given], GIVEN)
+        # step 2's redraw: queue_window draw/4 (queue.esp:183-190) on the
+        # name first(first(pred)) asks get_atom_string of first(pred)
+        self.assertEqual(stop.detail, 'symbolizer get_atom_string/3 on {first,pred}')
         with open(os.path.join(TAPES, 'clause.json')) as f:
             res = json.load(f)['result']
         import fep_bridge as FB
@@ -198,7 +310,7 @@ class Run(unittest.TestCase):
 
     def test_shots(self):
         _stop, psi, _left = replayed()
-        self.assertEqual(len(psi.shots), 8)
+        self.assertEqual(len(psi.shots), 63)
         for i, name in SHOTS.items():
             with open(os.path.join(SCREENS, name), 'rb') as f:
                 self.assertEqual(sha(psi.shots[i][1]), sha(f.read()), name)

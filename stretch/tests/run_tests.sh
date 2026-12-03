@@ -1729,6 +1729,8 @@ run "The 7030 STRAP II on the model: MAIN Boxes 2-24, every op name's fixed form
 run "The 7030 STRAP II on the model: MAIN Boxes 25-26, every op name with secondaries and data descriptions, against the tables and the host Pass 1 (step 4b-ii)" python3 check_strap2_7030_main2.py
 run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFLD at bit offsets, the fill limit, message 40, Fiod, MCP and pseudo-ops), against the host Pass 1 (step 4b-iii)" python3 check_strap2_7030_main3.py
 run "The 7030 STRAP II on the model: MAIN Boxes 40-53, the symbol entry (ADDORD through the 7030 TABMAN, MULTI, the dds look-up), its symbol table against the host's bit for bit (step 4c)" python3 check_strap2_7030_main4.py
+run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and the MULTI halt 15 (step 4d)" python3 check_strap2_7030_main5.py
+run "The 7030 STRAP II on the model: MAIN's alphabetic DD route (Box 11's entry mode, chart AE Boxes 63-64, MQDD Boxes 1-5, MQDALF), against the pages and the host Pass 1, its symbol table bit for bit (step 4d-ii)" python3 check_strap2_7030_main6.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py
@@ -17687,6 +17689,18 @@ rm -f "$BSV_DIR"/StretchFortranIocsOutTb.bsv
 # transcription.  INJECTION RECORD: check_fortran_iocs_in.py's header.
 run "FORTRAN IV IOCS formatted input: CHITRAN's reads and run-time FORMAT (decks/fortran_lib)" python3 check_fortran_iocs_in.py
 rm -f "$BSV_DIR"/StretchFortranIocsInTb.bsv
+
+# FORTRAN IV IOCS, binary disk as a pseudo tape (fortran_bss_plan.md R3d
+# item 3): iocs_bin.strap's READ(u) / WRITE(u) / REWIND u through the deck
+# hook FIODSK (here a memory image of the disk), CHITRAN's WRITE(10),
+# REWIND, READ(10) / WRITE(12) and pooled READ(12) replayed; the pooled
+# FREQUENCY columns of tests 4 and 8 counted on the model from the words
+# read back, and their MEAN / SD and RANGE lines printed, against the
+# transcription; the CHOSEN layout parsed from the image; synthetic records
+# across arcs and the fail-loud cases.  INJECTION RECORD:
+# decks/fortran_lib/README.md ("iocs_bin").
+run "FORTRAN IV IOCS binary disk as a pseudo tape: CHITRAN's units 10 and 12 (decks/fortran_lib)" python3 check_fortran_iocs_bin.py
+rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --

@@ -1,0 +1,91 @@
+% SCAFFOLDING stand-in for SIMPOS's program `pmacs` (the editor as the
+% system menu starts it, the held login.com item `{"pmacs",
+% simpos##pmacs}`: psdpim INSTALL.DIR/login.com.8, Oct 1989), compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the program
+% is lost (no source, no binary; the 1988 Pmacs manual is not held,
+% recreation plan §7 a2).  Recreation plan P1 (docs/recreation_plan.md
+% §1.3), 2026-12-03; psi/readme/pmacs_program.md.
+%
+% THE SOURCES:
+%   - TM-134 PDF p66 (folio 62), §6.5 (3): "choose the editor on the
+%     system menu, show a window of any size by mouse operation (left
+%     click, move, left click), and for each class write the program by
+%     keyboard operation, then send it to a disk file by keyboard
+%     operation" (PROSE, TRANSLATION);
+%   - the museum video (docs/simpos/subsystems/notes/video.md §5): the
+%     window's label `pmacs_1` (SCREENSHOT, simpos@112-116), the label
+%     `<program>_<n>` with a per-program count (window.md §1, SCREENSHOT
+%     + INFERENCE);
+%   - the held disc/exshow.esp :22-38 (HELD IFS source, (C)1992 ICOT): a
+%     program's Pmacs session is create/3 of a pmacs_window, a text
+%     buffer, set_input_buffer/2, activate/1, the interpreter's
+%     command_interpret/1, then kill/1 when it returns;
+%   - the editor itself (keys, the EDITOR MENU, `Find File:`, files):
+%     the stand-ins of docs/simpos/subsystems/pmacs.md, unchanged, through
+%     pmacs_program_editor (TM-134's 1.00 save words).
+%
+% LABELS:
+%   - the sweep before the window (two left clicks with the outline
+%     following the mouse between them, coordinator.esp's `create`
+%     sweep): RECONSTRUCTED-FROM-MANUAL (TM-134 §6.5 (3)); that the sweep
+%     comes straight after the menu pick, with no pop-up and no prompt,
+%     INFERENCE (TM-134 names no other step);
+%   - the window at the swept place AND size (TM-134: "a window of any
+%     size"): RECONSTRUCTED-FROM-MANUAL; the size rounded down to whole
+%     cells (pmacs_window text_fits/3) OURS;
+%   - with no sweep (the program started some other way) a window at
+%     (40, 40), 640 x 480 dots: OURS;
+%   - the title `pmacs_<n>`, n counted from 1: SCREENSHOT (video) +
+%     INFERENCE (the count);
+%   - the first buffer, named `main`: OURS (the buffer Pmacs starts in is
+%     not shown anywhere held);
+%   - the session's shape (create, buffer, activate, command_interpret,
+%     kill): HELD (exshow, a held program's own Pmacs session), applied
+%     to the system's program by INFERENCE;
+%   - C-x C-z (exit, KWIC kwme.tex: RECONSTRUCTED-FROM-MANUAL) ends the
+%     command loop; the window is then killed (exshow :37) and the
+%     program ends (INFERENCE);
+%   - the window redrawn only when no typed key is waiting (the
+%     interpreter's `deferred`, editor_command_interpreter.esp):
+%     INFERENCE (Emacs); it keeps a typed tutorial file from redrawing
+%     the window at every key;
+%   - the class slots `count` (the n of the title) and `last` (the
+%     newest window, for psi/test_tutorial.py to read): OURS.
+
+class pmacs has
+
+nature as_program;
+
+attribute count := 0, last := 0;
+
+instance
+
+% :goal(P) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body RECONSTRUCTED-FROM-MANUAL / HELD shape / OURS, see the head).
+:goal(P) :-
+        #pmacs!count := #pmacs!count + 1,
+        :get_number_string(#symbolizer, #pmacs!count, NS),
+        :append(#string, ["pmacs_", NS], Title),
+        place(X, Y, W, H),
+        :create(#pmacs_window, [title(Title), position(X, Y), size(W, H),
+                                editor(#pmacs_program_editor)], Win),
+        first_buffer(B),
+        :set_input_buffer(Win, B),
+        :activate(Win),
+        #pmacs!last := Win,
+        :select_window(#coordinator, Win),
+        :get_interpreter(Win, I),
+        I!deferred := 1,
+        :command_interpret(I),
+        :kill(Win);
+
+local
+
+% the swept rectangle (coordinator.esp swept/5), else OURS's default
+place(X, Y, W, H) :- :swept(#coordinator, X, Y, W, H), !;
+place(40, 40, 640, 480);
+
+first_buffer(B) :- :create(#editor_text_buffer, B, "main", 0), !;
+first_buffer(B) :- :get_buffer_instance(#editor_text_buffer, "main", B);
+
+end.

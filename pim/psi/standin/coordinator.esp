@@ -221,6 +221,11 @@ attribute sheet := [];
 % (as_markers.esp warp_mouse/3 sends it).
 % LABEL: OURS
 :warp_mouse(Class, X, Y) :- Class!mouse_x := X, Class!mouse_y := Y;
+% :mouse_position(#coordinator, ^X, ^Y) -- INTERPOLATED, kl1graph
+% (2026-12-03; selector and body OURS): the mouse cursor's place on the device, for a
+% window activated at the mouse (basic_window.esp activate/2).
+% LABEL: OURS
+:mouse_position(Class, X, Y) :- X = Class!mouse_x, Y = Class!mouse_y;
 
 % :event(#coordinator, Event) -- INTERPOLATED (OURS selector): one event,
 % as the coordinator process takes it from its stream.
@@ -443,6 +448,16 @@ attribute sheet := [];
         Class!placement = [X, Y | _],
         Class!placement := [];
 
+% :swept(#coordinator, X, Y, W, H) -- P1, the Pmacs program (2026-12-03;
+% selector and body OURS): the whole outline swept for the next window,
+% its top-left and size, given once; fails when none was swept
+% (standin/pmacs.esp takes the swept size too: TM-134 §6.5 (3) "a window
+% of any size").
+% INTERPOLATED (selector and body OURS): swept; basis above.
+:swept(Class, X, Y, W, H) :-
+        Class!placement = [X, Y, W, H],
+        Class!placement := [];
+
 % :draw_status(#coordinator) -- window M6 (selector and body OURS): the
 % status band (status_band.esp).
 % INTERPOLATED (selector and body OURS): draw_status; basis above and in
@@ -500,6 +515,13 @@ click(Class, l, X, Y) :- Class!menu_pane \== 0, !, menu_click(Class, Class!dialo
 click(Class, l, X, Y) :- Class!dialogue \== [], !, corner(Class, Class!dialogue, X, Y);
 click(Class, l, X, Y) :- !, visit(Class, Class!windows, X, Y);
 click(Class, m, X, Y) :- !, cancel(Class), manipulator(Class, Class!windows, X, Y);
+% kl1graph (2026-12-03, OURS): the left button's double click `mouse#ll`
+% (window.md §3.5's held names; PRINTED ppuserman.tex:244-246 "Double
+% clicking the left mouse button on an icon to input a name") on the
+% window already selected goes to it as that code; on another window it
+% selects, as a single click does (OURS)
+click(Class, ll, X, Y) :- Class!menu_pane == 0, Class!dialogue == [], !,
+        double_visit(Class, Class!windows, X, Y);
 % window M10 (OURS): the right button goes to the window under the mouse
 % (a Pmacs window binds it, mouse#r, to its EDITOR MENU: standard_editor.esp)
 click(Class, r, X, Y) :- !, cancel(Class), right(Class, Class!windows, X, Y);
@@ -586,7 +608,16 @@ chosen(Class, Label, Name, X, Y) :-
         :create(#menu_pane, Label, [[{"create", create}, {"kill", kill}]], X, Y, M),
         Class!menu_pane := M,
         Class!dialogue := [which, Name];
+% P1 (2026-12-03): the editor's window is swept before it is made, "a
+% window of any size by mouse operation (left click, move, left click)"
+% (TM-134 PDF p66, folio 62, §6.5 (3): RECONSTRUCTED-FROM-MANUAL); with
+% no pop-up first INFERENCE (TM-134 names none).  Only the Pmacs program
+% (standin/pmacs.esp) is swept so; every other item starts at once, as
+% before.
+chosen(Class, _, Name, _, _) :- swept_first(Name), !, Class!dialogue := [sweep, Name];
 chosen(Class, _, Name, _, _) :- start(Class, Name);
+
+swept_first('simpos##pmacs');
 
 which(Class, create, Name) :- !, Class!dialogue := [sweep, Name];
 which(Class, kill, Name) :- Class!dialogue := [], kill_program(Class, Name);
@@ -1053,6 +1084,16 @@ reshape(Class, W, X, Y, Wd, Ht) :-
         :has_been_reshaped(W);
 
 % the newest window under the mouse is selected; none: nothing changes
+double_visit(_, [], _, _);
+double_visit(Class, [W | _], X, Y) :- :contains(W, X, Y), !, double_clicked(Class, W, X, Y);
+double_visit(Class, [_ | Ws], X, Y) :- double_visit(Class, Ws, X, Y);
+
+double_clicked(Class, W, X, Y) :-
+        S = Class!selected, S == W, !,
+        :double_click(W, X, Y),
+        :select_window(Class, W);
+double_clicked(Class, W, _, _) :- :select_window(Class, W);
+
 visit(_, [], _, _);
 visit(Class, [W | _], X, Y) :- :contains(W, X, Y), !, clicked(Class, W, X, Y);
 visit(Class, [_ | Ws], X, Y) :- visit(Class, Ws, X, Y);

@@ -29,7 +29,11 @@ Not transcribed, with what is there recorded:
   20 subprograms behind `T SUBTYPE,FORTRAN,LMAP,LSTRAP` cards, plus
   **STRAP subprograms** behind `SUBTYPE,STRAP`: PDF pp.86-89 and
   p.93. Appendix III, from PDF p.103, is the sphere-cone-sphere
-  numerical example.
+  numerical example. Page map confirmed in the image (contact sheet of
+  PDF pp.72-104 at 30 dpi, 2026-12-03): p.73 is the Appendix II title
+  page, the listing runs pp.74-101, p.102 is a BLANK PAGE sheet and
+  p.103 the Appendix III title. The STRAP pages were only located at that
+  resolution; read them at 300 dpi or more before transcribing.
 
   The page map comes from the OCR finding aid. These boundary pages
   were confirmed in the page image (2026-12-02, 60 dpi):
@@ -135,7 +139,7 @@ of them.
 
 | routine | decks | what it is | can it be rebuilt? |
 |---|---|---|---|
-| FREQ | CHITRAN, Kolmogorov | normal CDF | yes: CHITRAN's THEO FR pins it to ~1e-6; Kolmogorov prints F(J)=FREQ(U) to 12 digits, 18 points per run, but NWL's FREQ differs from the exact CDF by up to 2.2E-6 (fortran_bss_plan.md R3), so it is a ~1e-6 check |
+| FREQ | CHITRAN, Kolmogorov | normal CDF | yes: CHITRAN's THEO FR pins it to ~1e-6; Kolmogorov prints F(J)=FREQ(U) to 12 digits (13 through its F(J)-S(J) columns), 36 points over two runs, now transcribed; NWL's FREQ differs from the exact CDF by up to 2.2E-6 (fortran_bss_plan.md R3), so against the CDF it is a ~1e-6 check, and against a rebuilt FREQ an exact one |
 | BOOL | CHITRAN | moves an 8-character word unconverted | trivial |
 | GRF, CRTID, SETIT, MOVE, SEND, GRSI | BI-CHI, Kolmogorov | NWL CRT plot package | stubbable; GRF also prints RANGE OVERFLOW lines into the output |
 | INTVL | BI-CHI, Kolmogorov | run timer | stub (timings are not an oracle) |
@@ -146,11 +150,20 @@ of them.
 
 | deck | control cards printed | units the program uses |
 |---|---|---|
-| CHITRAN | SUBTYPE per unit; FIOD: 2D $READER, 3D $PRINTER, 5D TAPE (EVEN, SAVE) with `REEL,PUL`, 10B and 12B DISK | system reader and printer; TAPE=5 (decimal, tape 4156); disks 10 and 12, binary scratch written and read back |
+| CHITRAN | SUBTYPE per unit; FIOD: 2D $READER, 3D $PRINTER, 5D TAPE (EVEN, SAVE) with `REEL,PUL`, 10B and 12B DISK (101 and 2899 arcs, p.26 Fig. 6) | system reader and printer; TAPE=5 (decimal, tape 4156); disks 10 and 12, binary scratch written and read back |
 | Kolmogorov | the TYPE card `B TYPE,COMPILGO,FORTRAN,PM`; FIOD: 1D TAPE (EVEN, SAVE) with `REEL,NULXXXX`, `2 IOD,$READER` | MEDIUM = 1 or 2 |
 | BI-CHI | none | system reader and printer; READ (5,FMT) |
 | NECKLACE | SUBTYPE per unit, no IOD | ITP=10 and JTP=9, set by DATA |
 | HOTFLO | SUBTYPE per unit, with a deck id in columns 67-71; no IOD | system reader and printer; unit 12 (film plot caption) |
+
+The unit suffix is C22-6751 p.25's (rules 1-2, read in the page image):
+B for a binary-type IOD (disk or binary tape), D for a decimal-type one
+(printer, decimal tape, system pseudo-IOD). p.25 lets a DISK omit the B,
+a PRINTER or pseudo-IOD omit the D, and a TAPE carry a bare unit,
+assumed binary. CHITRAN's `12B` and `10B` print a B that looks like an 8;
+B is the reading by p.25, and the fourth field (2899, 101) is the number
+of disk arcs reserved (p.26 Fig. 6; Fig. 8 for more than one disk file).
+The ink is argued in CHITRAN's notes.tsv, cards 6-7.
 
 The SUBTYPE options go beyond p.28's list: LMAP (every DTIC deck) and
 PUNCH (Kolmogorov). Kolmogorov's TYPE card has a fourth field, PM. Both
@@ -162,9 +175,9 @@ point to a compiler release later than May 1963 (Q1 in
 | deck | input data | printed output | oracle? |
 |---|---|---|---|
 | CHITRAN | **transcribed**: 6 data cards and tape 4156 (275 values); the DATA check matches the printed MEAN and SD | **transcribed**: 12 pages, 8 tests; the OUTPUT check is consistent | **yes, strongest.** Every number is checked; FREQ to ~1e-6; four bin-edge observations fingerprint 7030 floating point |
-| Kolmogorov | handwritten sheet, PDF p.27: FMT and 20 observations; not yet transcribed | PDF pp.28-41, two runs; not yet transcribed | yes: E15.8 statistics, a 12-digit F(J) column, D(n) |
-| BI-CHI | handwritten coding form, PDF p.30; not transcribed | PDF pp.31-47; not transcribed | yes for the 8-digit tables; not for the plots or timings |
-| NECKLACE | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; not transcribed | the parameter block is exact; the 12 cycles hold only if MAXV, SORTB, SPLIN1 and SPLIN2 are rebuilt |
+| Kolmogorov | **transcribed**: 8 cards from the handwritten sheet (FMT, controls, 20 observations), read through the deck's FORMATs | **transcribed**: PDF pp.28-41, two runs, 159 records (plot bodies not transcribed); every record checked against its FORMAT | **yes.** U(J) matches to 11 decimals, F(J) is FREQ to 2.5E-6, D(n) exact; run 2's MINIMUM `.43231173E-14` (ALOG(1.) is not 0) fingerprints the 7030 library |
+| BI-CHI | **transcribed**: 28 cards from the coding form, PDF p.30 | **transcribed**: PDF pp.31-47, 429 records; statistics, Q and chi-square recomputed | yes for the 8-digit tables; not for the plots or timings |
+| NECKLACE | **transcribed**: 87-card UHTREX data deck | **transcribed**: PDF pp.73-78, 304 records, parameter block and 12 cycles checked against the program's identities | the parameter block is exact; the 12 cycles hold only if MAXV, SORTB, SPLIN1 and SPLIN2 are rebuilt |
 | HOTFLO | 24 input cards, PDF p.46; not transcribed | **none printed** | no: plots and hand-made tables give 2-4 figures |
 
 ## 6. Ranked: the first end-to-end target
@@ -183,13 +196,15 @@ point to a compiler release later than May 1963 (Q1 in
      every column is internally consistent.
    - Risk: it is the largest program (16 units).
 2. **Kolmogorov (AD0665291).** One main program, the smallest surface
-   apart from ASSIGN and assigned GO TO. It has strong printed output,
-   and its 20 input values fit on one sheet. But the CRT plot package
-   is woven through it, and its data sheet and output are not yet
-   transcribed.
+   apart from ASSIGN and assigned GO TO. Its input and printed output
+   are now transcribed and checked, like CHITRAN's. But the CRT plot
+   package is woven through it (GRF also writes the RANGE OVERFLOW
+   lines into the printed output).
 3. **BI-CHI (AD0663887).** One main program, sequence-numbered, good
-   8-digit output. It is the largest deck, and it needs the plot
-   package and a unit-5 IOD that is not printed.
+   8-digit output. Its input and both runs are now transcribed and
+   checked: every printed value of the tables is recomputed from the
+   data. It is the largest deck, and it needs the plot package and a
+   unit-5 IOD that is not printed.
 4. **NECKLACE (LA-3115-MS).** Its data is transcribed, but the
    comparable output depends on four missing LASL library routines.
 5. **HOTFLO (LA-3428-MS).** No printed output, 14 missing library
