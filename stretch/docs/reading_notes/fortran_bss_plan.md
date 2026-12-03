@@ -1436,9 +1436,13 @@ during the build, not before it.
   - the operator's CS for them;
   - IOCS's system-reader FIOGET (`$SCR`, then a Hollerith-to-A8 table for
     the 12-bit columns).
-- Reader capacity: CHITRAN reads 5 cards before sample 1's tape read:
-  FORM, the control card, POOLID, the pool card, sample 1's card (lines
-  22, 25, 37, 39, 43). That is 75 words; the model's reader holds 32
+- Reader capacity: CHITRAN reads 6 cards before sample 1's tape read:
+  FORM, the control card, POOLID, the pool card (NOINTP = 1, one card),
+  and BOTH samples' control cards, since the `DO 200 I=1,NOJOBS` loop
+  (lines 41-45; NOJOBS is NOSAM = 2 by EQUIVALENCE, line 17) reads every
+  sample's card before CHI is first called (lines 22, 25, 37, 39, 43
+  twice). That is 90 words (corrected 2026-12-03 from "5 cards, 75
+  words"); the model's reader holds 32
   (`DeviceWords`). So the reader must be reloaded by further OPERATOR
   ACTIONs, or the reader image enlarged in `bsv/`. FORM and the control
   card alone (30 words) fit, but NOBS stays planted then.
