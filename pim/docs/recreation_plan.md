@@ -1,0 +1,1016 @@
+# Recreation plan: what the manuals and papers describe that we do not hold
+
+Written 2026-12-02, at the owner's request: "figure out what you're
+missing from the manuals and papers and make plans to recreate what you
+can from that". The same day the owner added: "start with the basics,
+like the librarian and pmacs first. We want the system usable so you can
+use it in a tutorial." Section 1 answers that second request and comes
+first. This is a reading and planning document. No model code was
+changed for it.
+
+It consolidates and updates the following, and does not redo them:
+- `environment_audit.md` §4-§8;
+- `icot_software_survey.md` §4-§6;
+- `apps_plan.md` §6;
+- `literature_gaps.md` ("Could not find", "Most worth obtaining", App. D "Ranked");
+- `psi_acquisition.md`;
+- `pimos_roadmap.md` §5 and §9;
+- `simpos/README.md` §4;
+- `simpos/subsystems/` (`gaps.md`, `finds.md`, `pmacs.md`, `librarian.md`, `shell.md`).
+
+Where one of these is out of date, §4 says so.
+
+**Scope.** Only things we do **not** hold. Plans for running the items we
+do hold belong to the run-everything plan (`docs/run_everything_plan.md`,
+being written in parallel by another agent) and are only pointed to here.
+The other PIM machines and Multi-PSI are covered by `other_pims.md`;
+their lost firmware, back ends and object sets are not repeated here.
+
+**Fidelity.** The target is ICOT's environment, never a tool of ours put
+in its place (memory "Fidelity goal"). The owner allows two things:
+- inferring missing bodies, opcodes and formats;
+- reverse-engineering lost SIMPOS programs from held manuals.
+
+Every recreation is labelled with one of the `pim/tools/agent_rules.md`
+labels: RECONSTRUCTED-FROM-MANUAL (page cited), PRINTED, HELD-SOURCE,
+INFERENCE or OURS. An item whose only documentation is a name or an
+abstract gets the verdict **not**, plus an acquisition lead. We do not
+write an OURS program and call it the lost one.
+
+**How citations are marked.**
+- **(read)**: opened in this session, on the page or line cited. Every
+  top-10 item, cheap win and "wrongly listed as lost" claim was checked
+  this way.
+- **(via X)**: as recorded in the project document X, not re-opened here.
+- PDF page numbers are page indexes of the PDF. Folios, the numbers
+  printed on the page, are given as "folio".
+
+## 0. Field key
+
+Each entry in §3 carries these fields:
+- **Layer**: M (PIM/m hardware and firmware), O (PIMOS), H (PSI hardware
+  and firmware), S (SIMPOS), E (ESP and KL0 language pieces), A
+  (applications), D (documents).
+- **What**: what the item is.
+- **Docs**: the documents that describe it, with file and page or section.
+- **Completeness**: name / interfaces / behaviour / screens / fragments /
+  full listing.
+- **Today**: what stands in for it now: a stand-in (with its file),
+  OURS, or nothing.
+- **Route / oracle**: how to recreate it, and what printed output, figure
+  or transcript would show the recreation is right.
+- **Size**: in agent milestones, one milestone being one brief's worth of
+  work. XS is under 1, S is 1, M is 2-3, L is 4-6, XL is more than 6.
+- **Unblocks**: the held programs or rungs that need it.
+- **Verdict**: one of three.
+  - **recreatable**: a held text or screen specifies it well enough that
+    an oracle can tell right from wrong.
+  - **partial**: only interfaces or callers specify it, or only part of
+    it is specified.
+  - **not**: name or abstract only.
+- **Score U/D/S**: U is how much it unblocks (1-5), D is how completely
+  it is documented (1-5), and S is the size as a number (XS 1, S 2, M 3,
+  L 5, XL 8). The ranking in §5 is by U×D÷S, with one override: the
+  owner's tutorial order (§1).
+
+## 1. Tutorial-usable SIMPOS (owner, 2026-12-02)
+
+### 1.1 The tutorial chosen
+
+The acceptance script is **TM-134, "ESPプログラミング" (ESP
+Programming), §6.4-§6.7**, which runs from folio 55 to folio 68 (PDF pages 59-72),
+`nonlocal/lit/trtm/tm0134.pdf` (read). TM-134 is a 1985 programming text
+for SIMPOS 1.0 on the PSI-I. Its §6.5 "プログラム作成・実行のマシン操作"
+(machine operations for creating and running a program, folio 62) is a
+beginner's walk-through. Its steps are:
+1. log in;
+2. open the system menu;
+3. type the program in the editor and save it;
+4. catalogue and compile it with the Librarian;
+5. run it from the debugger;
+6. kill the program and shut down.
+
+The program it uses is **printed whole**:
+- Example 14, class `trigonometric_function`: folio 50 (PDF p54). It is
+  printed with a numeric oracle: `sin(0.785398)` gives `0.707105`.
+- Class `with_user_window`: folio 58 (PDF p62).
+- Class `hypocycloid_drawer`: folio 60-61 (PDF p64-65).
+- The `as_program` (process) variant of `hypocycloid_drawer`: folio 66
+  (PDF p70).
+
+Two screen hard copies are the end-to-end oracles:
+- **Fig. 6-3** (folio 64, PDF p68). It shows two `< Hypocycloid >`
+  windows, ratio 3 and ratio 4. Beside them is the window `debugger_3`
+  with the dialogue `:- :new(#hypocycloid_drawer,Object1).` `> Success !!`
+  `:- :initiate(Object1,351).` and so on. Its `Variable Window` reads
+  `Object1 = $hypocycloid_drawer, Object2 = $hypocycloid_drawer;`.
+- **Fig. 6-4** (folio 67, PDF p71). It shows a hypocycloid with the
+  prompt `Any key(End-^Z)?`, and the `<< Librarian Text >>` window with
+  `Printed.`, `Input Class Name.`, `@ hypocycloid_drawer`, `Regist...`
+  and `Compil...`. It also shows the windows `file_manipulator_1` and
+  `debugger_1` with the process-form dialogue.
+
+Why TM-134 and not another source:
+- It is the only held walk-through that goes from an empty screen to a
+  running program, with source and screens printed.
+- The manual written for this job, the "Operations" volume of the
+  SIMPOS manual set (its "Basic operations" section is exactly "entering,
+  compiling, debugging and executing a sample ESP source program"), is
+  **not held**. `ESPtex/overview-e.tex:186-240` (read) lists the four
+  volumes; only the Overview and Programming volumes are in `ESPtex.tar.Z`.
+
+Two secondary scripts, for later SIMPOS versions:
+- TM-785 p3 and TM-786 p4-5 (1989, SIMPOS 5.0): the login file, the
+  Librarian's `Execute` with `Command>fdd("x.com")`, and the shell's
+  `$ call pkg##class` (via `simpos/subsystems/notes/trtm_progsys.md`,
+  `librarian.md` §5.3).
+- TM-229 p6 (1986): the programming cycle in prose, which is edit, then
+  register with the Librarian, then debug, then inspect (via
+  `notes/trtm_progsys.md`).
+
+**A version caution.**
+- TM-134 is SIMPOS 1.0. Its Librarian is a prompt dialogue, and its
+  selectors are 1985 ones.
+- The held `login.com` (`psdpim/INSTALL.DIR/login.com.8`, Oct 1989, read)
+  lists the experts `debugger`, `pmacs`, `file_manipulator`, `librarian`,
+  `shell`, `spooler_manipulator` and `pattern_editor`.
+- Where the two disagree, a screen keeps TM-134's layout and words, and
+  the class names follow the held packages.
+- Each mapping between them is labelled INFERENCE.
+
+### 1.2 The steps, and where each stands today
+
+| # | TM-134 step (folio) | Oracle | Today | Needs |
+|---|---|---|---|---|
+| T1 | (1) Log in: user name, password; an unregistered user logs in as `me`/`me` (62) | screen returns to blank, footer `USER : me` (via `notes/trtm_progsys.md`) | WORKS in OURS form: boot route B6 logs in as `pmpsi` (`psi/standin/user.esp:26`, `psi/readme/boot_route.md`) | `me`/`me` and the footer: XS |
+| T2 | (2) Two right clicks open the system menu; pick debugger, editor or librarian (62) | TM-143 p3, TM-181 p3 and TM-229 p5 menu screenshots | WORKS (window M6; `psi/live_sessions/system_menu.script`); items come from the held `login.com` | none |
+| T3 | (3) Choose the editor, sweep a window with the mouse (left click, move, left click), type the three classes, save to a disk file (62) | the saved text equals TM-134's printed source; the save message `<file> > write end` (TM-229 p6, via notes) | PARTIAL. Pmacs editing works (find file, insert, kill and yank, write file, two views: `psi/live_sessions/pmacs_edit.script`), but only through a held program's editor. The menu item `pmacs` → `simpos##pmacs` has **no class** (not in `psi/standin/`, checked by grep) | **S3 Pmacs program**; the window sweep exists for `create` (coordinator.esp:71-99) |
+| T4 | (4) Choose the Librarian, then Catalogue and Compile in the order `trigonometric_function`, `with_user_window`, `hypocycloid_drawer` (62) | Fig. 6-4's Librarian Text (`Printed.`, `Input Class Name.`, `@ name`, `Regist...`, `Compil...`); TM-143 p3's `Cataloguing "escher.esp"...`, `<class>`, `<class> end.` (via notes) | **MISSING.** No `simpos##librarian` class. Compiling is host-side only (`psi/espc.py` → `psi/librarian.py`, both OURS). The in-system library is a kl0 model (assign/check_info/get_class_object) plus a minimal `library_utility.esp` written for MENDELS | **S1 Librarian** (L1-L4 below) |
+| T5 | (5) Choose the debugger; `:- :new(#hypocycloid_drawer,Obj).`, then `:- :initiate(Obj).` or `:initiate(Obj,Radius).`; the object's window takes the keyboard (63) | Fig. 6-3; `> Success !!`; the Variable Window lines | PARTIAL. The debugger as listener works with TM-134's own dialogue shape (`psi/test_boot_route.py` step 3o), but on a stand-in program (`pimfep##pimos_login_requester`), because the tutorial program was taken to be printed only in part | **A1** transcribe the program (§4 W4); float multiply and add in kl0 (`kl0_opcodes.tsv` blt 42 refuses a float operand); 1985 graphics selectors mapped to `as_graphics.esp` (draw_circle exists; `set_point_value`, the polyline and the title forms to check) |
+| T6 | (6) Kill from the system menu; `shut down` removes every window (63) | prose | kill WORKS (coordinator.esp:98, window M6); **shut down: no stand-in** (grep) | XS |
+| T7 | §6.6 the process form: `:create(#hypocycloid_drawer,300,Cyc)`, `:create(#process,Proc)`, `:activate(Proc,Cyc)`; ^Z kills it (65-67) | Fig. 6-4 | WORKS with the stand-in program (`test_step3o_dialogue`) | A1 (the as_program variant, folio 66) |
+| T8 | §6.7 keeping data across runs in class slots with an after demon (68) | prose, Fig. 6-5 | the class-slot machinery exists (loader, kl0) | nothing new; a check |
+
+So, measured against TM-134:
+- T1, T2, T6's kill and T7 work today.
+- T3 needs the Pmacs program.
+- T4 needs the Librarian.
+- T5 needs only a transcription and a few built-ins.
+
+### 1.3 Milestone order: Librarian and Pmacs first
+
+Each milestone is one brief, and is committed with its test.
+
+1. **TA: transcribe TM-134's program.** This is examples 13 and 14,
+   `with_user_window`, both forms of `hypocycloid_drawer`, and the
+   dialogues of Figs. 6-3 and 6-4, into `docs/simpos/printed/listings/`
+   (PRINTED, folio cited per line).
+   - Run it today with host `espc` plus kl0, as a test, so that steps
+     T5/T7 run on the real tutorial program.
+   - The oracles are the sin and exp values (folio 49-50) and the Fig.
+     6-3 Variable Window.
+   - Size S. It needs float arithmetic in kl0. TM-134 folio 49 gives the
+     float format: a 24-bit mantissa in 16-base, 6 significant digits,
+     range 10^-78 to 10^75.
+2. **L1: the Librarian as a program.**
+   - Class `simpos##librarian`, started by the held `login.com` item.
+   - Its window `librarian_<n>` with the command menu. Take TM-134's 1.0
+     prompt dialogue for the tutorial, and the 2.10 nine-item menu (TM-181
+     p4: Check, Catalogue, Compile, Uncompile, Save, Load, Delete, Execute,
+     Utility) for the held-era look. Which of the two is the default is
+     recorded as INFERENCE.
+   - Text pane messages as printed (TM-134 Fig. 6-4; TM-143 p3).
+   - Size M.
+3. **L2: Catalogue with SIMPOS's own reader.**
+   - Run the **HELD COPY** of the SIMPOS 6.1 `librarian_read_term`
+     (`cil/src/ds_bep.esp:2331-3121`, stamped
+     `icpsi123::>sys>user>soft>librarian>READ.esp.7, 26-Feb-88`) on kl0.
+     It reads a source file, splits it into classes and catalogues them.
+   - The four methods CIL stubbed (`compile`, `uncompile`) are the only
+     OURS parts.
+   - The oracle is the class list printed while cataloguing.
+   - Size M. This is also cheap win C3.
+4. **L3: Compile in the system.** The Librarian's `Compile` calls the
+   ESP compiler. That compiler is lost (E1), so:
+   - the compile step is `psi/espc.py`, reached through one labelled OURS
+     hook;
+   - the template-to-object step is the **HELD COPY**
+     `librarian_class_generator` (`ds_bep.esp:1777-2326`), run in place
+     of `psi/librarian.py` where it agrees;
+   - `librarian.py` stays as the reference that checks the generator.
+   - Oracles: `Regist...` and `Compil...` on screen, and the compiled
+     class answering T5.
+   - Size L.
+5. **P1: the Pmacs program.**
+   - Class `simpos##pmacs`, for the `login.com` item, wrapping the
+     existing editor stand-ins.
+   - The window is swept by mouse.
+   - The EDITOR MENU items from TM-229 p6 (ABORT, List Buffers, Save All
+     Files, Set Font, Set Same Font, Set Window Size, To Whiteboard).
+   - The `Find File:` and `Write File:` dialogues (`pmacs.md` §8, item 8).
+   - Oracle: typing TM-134's source and saving it gives a file equal to
+     the transcription of step 1.
+   - Size M.
+6. **T-run: the whole tutorial, live.**
+   - Steps T1-T7 by a script `psi/live_sessions/tm134.script`, ending at
+     a screen compared with Fig. 6-3 and Fig. 6-4 element by element
+     (window titles, prompts, `> Success !!`, Variable Window text, the
+     hypocycloid's cusp count: ratio 3 gives 3 cusps, ratio 4 gives 4).
+   - Plus `me`/`me` and `shut down` (XS each).
+   - Size S.
+7. **Then**, in the owner's "basics" order:
+   - the shell (S7: `$ call`, TM-786 p5);
+   - the file manipulator (S8, shown open in Fig. 6-4);
+   - the full debugger (S4: trace, spy, leash, from the held DERIVED CAL
+     debugger);
+   - the inspector (S5, names only);
+   - TM-785/786's 5.0 session as the second script, with `Execute` and
+     `fdd` dropped: there is no floppy.
+
+What `psi/test_librarian.py` covers today: the **loader** only. It covers
+TM-388's linearisation examples, the method-combination tables, the slot
+rules, the held templates and the known-plaintext check
+(`test_librarian.py:79-278`). No test covers the interactive Librarian or
+an in-system catalogue or compile, because neither exists yet.
+
+The Librarian stand-in, `psi/standin/library_utility.esp`, has these six
+methods for MENDELS's loader, and nothing more: create/2,
+get_packages_with_wildcard/3, set_output/2, get_classes/4,
+get_classes_with_wildcard/5 and load/2. Its load/2 and set_output/2
+follow the HELD COPY (`ds_bep.esp:1829-2001, 3189-3203`).
+
+## 2. What the documents say the environment contains (the enumeration)
+
+Entries come from the documents' own component lists, not from the
+earlier lost-lists:
+
+- **SIMPOS**: `ESPtex/overview-e.tex:1047-1482` (read).
+  - The kernel: memory management with automatic GC, which can also be
+    started from the system menu; device management (disk, floppy,
+    magnetic tape, printer, bitmap display); the KL0-level **tracer**;
+    and the **IPL** in user, developer and system modes.
+  - The supervisor: process management, user management, pools.
+  - I/O management: window, file, network, **magnetic tape** and
+    **printer** systems.
+  - The programming system: Pmacs, the debugger and inspector, the
+    Librarian, the I/O manipulators (**file**, **window**, **process**,
+    **spooler**, **magnetic tape**), document processing, the **font
+    editor** and the **graphics editor**.
+  - The system-menu items by version, from TM-143 p3, TM-181 p3 and
+    TM-229 p5 (via `notes/trtm_progsys.md`), add: generalist, terminal,
+    whiteboard, kana-kanji initiate, edips, user process list, and the
+    demos Escher, Oekaki, Queens, Squares and Bounce.
+- **PIMOS**: the chapters of the held manual
+  (`pimosman.tar.Z: Eman/e-*.tex`, chapter list read) against the held
+  3.6 source (`pimos.tar.Z`, directory list read). Every chapter's
+  program is in the source, including the performance meter
+  (`src_util/pmeter`, `pmeter_c`) and ParaGraph. What PIMOS lacks is
+  outside the release (O1-O3).
+- **CSP and FEP**:
+  - the primer's boot panel (`primer25.tex`; via `literature_gaps.md` §9);
+  - `boot.init` and `PIMM.PARAM` (held);
+  - TM-1213 (via `literature_gaps.md` §8a);
+  - TM-1021 and TM-1022, the PIM/m front-end processor (read: they are
+    SIMPOS's GC on the PSI-III, and the PSI-III's benchmark timings).
+
+## 3. The entries
+
+### 3.1 PIM/m hardware and firmware (layer M)
+
+The KL1 microcode itself is **held**: `pimm.MEkbn`, run by `ref/pu`
+(§4 W1). What follows is what the papers describe beyond it.
+
+**M1. Real-machine firmware beyond the Pseudo PIM/m image.**
+- Layer: M.
+- What: the inter-PE parts (network unit, message handling) and the
+  real-hardware differences.
+- Docs: TR-742; TM-849 (Microlint checker); TM-850; `M92` pp. 425-435
+  (via `environment_audit.md` §2).
+- Completeness: prose.
+- Today: image 2 on ref/pu and the Bluespec PU, one PE.
+- Route / oracle: none beyond the held image. Multi-PE is deferred by
+  the owner (memory "pim priorities: Multi-PSI deferred").
+- Size: XL. Unblocks: multi-PE rows (deferred).
+- Verdict: **partial**. U1 D2 S8.
+
+**M2. `pimm_patch.com`.**
+- Layer: M.
+- What: the patch command file named in `boot.init`.
+- Docs: `boot.init` (name only).
+- Completeness: name.
+- Today: the patch step is skipped.
+- Route / oracle: none. Record its absence.
+- Size: n/a. Unblocks: exact firmware state.
+- Verdict: **not**. U1 D1.
+
+**M3. PIM/m network packet format and routing.**
+- Layer: M.
+- Docs: `M92` p. 427; TM-850; the sibling Multi-PSI TR-715 Fig. 2
+  (via `literature_gaps.md` App. A 6.1).
+- Completeness: mechanism, no format.
+- Today: `PimMesh.bsv` (MODEL).
+- Route / oracle: from TR-715, labelled sibling INFERENCE, when multi-PE
+  starts.
+- Size: L. Unblocks: multi-PE (deferred).
+- Verdict: **partial**. U1 D2 S5.
+
+**M4. Timing.**
+- Layer: M.
+- What: PIM/m stage latencies and caches; the PSI-III pipeline.
+- Docs: `M92`; TM-850. **TM-1022** (read) gives the PSI-III's 5-stage
+  pipeline D/A/R/S/E, the trail buffer, the undo hardware, and tables of
+  benchmark times in ms, PSI-III against PSI-II.
+- Completeness: tables.
+- Today: none.
+- Route / oracle: TM-1022's table is a timing oracle for H1 once the PU
+  counts cycles.
+- Size: M. Unblocks: cycle claims.
+- Verdict: **partial**. U1 D3 S3.
+
+**M5. The real PIM/m CSP and its maintenance path.**
+- Layer: M.
+- Docs: TM-1213 (via `literature_gaps.md` §8a); IPSJ 122850.
+- Completeness: prose.
+- Today: the held **pseudo** CSP `pimmcsp.ptf` boots under P5b.
+- Route / oracle: none needed beyond P5b. Record the differences.
+- Size: n/a. Unblocks: nothing held.
+- Verdict: **not** (as a real-machine program). U1 D2.
+
+The firmware's resource defaults (the shoen allowance and threshold) and
+its GC triggers are not printed (`environment_audit.md` §8.3). The held
+image's own routines are the route, per the U-rungs of
+`pu_microcode_plan.md`. This is execution of held code, not recreation.
+
+### 3.2 PIMOS (layer O)
+
+**O1. PIMOS internal file system.**
+- Layer: O.
+- Docs: FGCS'92 pp. 278-285; TM-1254, held, cited only in survey rows
+  (via `icot_databases.md` §6.4).
+- Completeness: design prose.
+- Today: the FEP serves `pimos:`.
+- Route / oracle: a new program from the paper, labelled. Low value: the
+  installation used FEP files.
+- Size: L. Unblocks: an on-PIM-disk configuration only.
+- Verdict: **partial**. U1 D2 S5.
+
+**O2. IPL module source.**
+- Layer: O.
+- Docs: none. The objects are held.
+- Today: decompiled objects (`binary_reverse_engineering.md` §1.3).
+- Route / oracle: readability only. The held object is the program.
+- Verdict: **not needed**.
+
+**O3. PIMOS 1.x-3.5 code, the CAL-built `.kbn` era, and the UNIX "PIM interface software" (Bristol).**
+- Layer: O.
+- Docs: `man15`, `man30.j` §6.1, `primer25` (held); `AIST/Museum/IExchange/ie-J.html`
+  (via `icot_software_survey.md` §4.1).
+- Completeness: manuals and names.
+- Today: 3.6.
+- Route / oracle: none.
+- Verdict: **not**. U1 D1.
+
+### 3.3 PSI hardware and firmware (layer H)
+
+**H1. A PSI-III datapath that runs the held `syspsi`.**
+- Layer: H.
+- What: rung P2. This is the same PU chip as PIM/m (TM-862).
+- Docs: Nakashima's thesis Fig. 3-25 (`psi_microword.md`); TR-733
+  Fig. 4; TM-858; TM-862; TM-1022 (pipeline, read).
+- Completeness: format and behaviour.
+- Today: `kl0.py` (OURS) runs KL0. `ref/pu` covers 0 of 5,213 non-zero
+  syspsi words (`ref/pu/STATE.md`).
+- Route / oracle: U5 of `pu_microcode_plan.md`. The oracle is kl0.py's
+  answers on the known-plaintext methods.
+- Size: XL. Unblocks: ICOT's KL0 in place of OURS, for every ESP program.
+- Verdict: **recreatable from held binary plus docs**. U4 D3 S8.
+
+**H2. KL0 opcodes not yet witnessed, and the full built-in set.**
+- Layer: H.
+- Docs: `sysidat` (held decode table); TM-444; TR-265. The 1985 "KL0
+  組込述語説明書" and the 1988 "PSI/SIMPOS KL0説明書" are not held.
+- Completeness: partial.
+- Today: `kl0_opcodes.tsv`, with rows from known plaintext. The
+  built-in names come from cil's `class builtin` (HELD COPY, 176
+  name/arity pairs).
+- Route / oracle: H1 defines them. Until then, known plaintext.
+- Size: M. Unblocks: each refused method.
+- Verdict: **partial**. U3 D3 S3.
+
+**H3. `sysinit`.**
+- Layer: H.
+- Docs: none.
+- Completeness: binary, not characterised.
+- Route / oracle: read it after H1.
+- Verdict: **not (yet read)**. U1 D1.
+
+**H4. PSI devices.**
+- Layer: H.
+- What: the bitmap display, keyboard, mouse, disk, floppy, magnetic
+  tape, printer, LAN, sound.
+- Docs: `ESPtex/overview-e.tex:576-830` (PSI hardware specification
+  tables, read); Mitsubishi Denki Giho PSI II and PSI/UX articles (held,
+  via `LIT_MANIFEST.md` §1.7).
+- Completeness: specifications.
+- Today: display and keyboard (`winfb`, `winview`); disk as host files
+  (`psi/simpos_fs.py`). Floppy, tape and printer: none.
+- Route / oracle: devices only as the programs need them (no held
+  program needs tape). Printer: see S18.
+- Size: M. Unblocks: S17, S18.
+- Verdict: **partial**. U1 D3 S3.
+
+### 3.4 SIMPOS (layer S)
+
+SIMPOS as software is lost. Fragments are held; see §4 W2.
+
+**S1. The Librarian (interactive program).**
+- Layer: S.
+- Docs:
+  - TM-134 folio 62, 67 Fig. 6-4 (read);
+  - TM-143 p3; TM-181 p4; TM-229 p6; TM-785 p3; TM-786 p4-5;
+    IPSJ 118681 Fig. 2 (`menu_list`); IPSJ 36239 p5 (the catalogue
+    dialogue) (all via `librarian.md` §1, §5);
+  - `ESPtex/program-e.tex:5250-5935` (packages, read);
+  - TM-388 pp. 92-101;
+  - HELD COPY `cil/src/ds_bep.esp:1777-3518` (read: three SIMPOS 6.1
+    classes).
+- Completeness: behaviour, screens and source fragments.
+- Today: the host loader `psi/librarian.py` (OURS); `library_utility.esp`
+  (six methods); the kl0 `library` model. No program.
+- Route / oracle: §1.3 L1-L3. Oracles: Fig. 6-4, TM-143 messages, and
+  the loader's own results as a cross-check.
+- Size: L.
+- Unblocks: tutorial T4; installing all 15 SIMPOS applications (their
+  INSTALL files catalogue into packages, e.g. CHAL, `apps_plan.md` §4);
+  CHAL's run-time `make_class_object`.
+- Verdict: **recreatable**. U5 D4 S5.
+
+**S2. The Librarian's other natures.**
+- Layer: S.
+- What: `librarian_version`, `_delete`, `_package`, `_spy`,
+  `_reference`, `_fdd`, `_subroutine`, `as_assert_utility`,
+  `librarian_catalogue`, `as_class_maker` and `compiler_error_reporter`.
+- Docs: names in the held copy; partial behaviour in `librarian.md` §3,
+  §5.
+- Completeness: interfaces.
+- Today: nothing.
+- Route / oracle: from callers and `librarian.md`, as each is reached.
+- Size: M. Unblocks: Librarian commands beyond the tutorial.
+- Verdict: **partial**. U2 D2 S3.
+
+**S3. Pmacs (the program and the editor).**
+- Layer: S.
+- Docs:
+  - `pmacs.md` §1-§8 (ESP overview `overview-e.tex:1300ff`, PIMOS
+    `man15`, the KWIC manual, held call sites);
+  - TM-229 p6, p7-8 (menu screenshot; kana-kanji);
+  - TM-181 p4; TM-225 p7;
+  - TM-639 p9: SEMACS, 93 classes, about 14,300 lines (via
+    `notes/trtm_progsys.md`).
+- Completeness: behaviour and screens.
+- Today: the editor stand-ins (`standard_editor`, `pmacs_window`,
+  `pmacs_display`, `editor_text_buffer`, `editor_command_interpreter`,
+  `pmacs_standard_editor`), every selector held code sends (window M10).
+  There is no `simpos##pmacs` program class.
+- Open: the other commands; the C-x b prompt; five EDITOR MENU items;
+  kana-kanji (`psi/readme/open.md`).
+- Route / oracle: §1.3 P1, then the open items, each from `pmacs.md`.
+  Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the
+  transcription).
+- Size: M.
+- Unblocks: tutorial T3; papyrus and cal run whole; every SIMPOS
+  application's text windows (TM-229 p5: every character window is a
+  Pmacs window).
+- Verdict: **recreatable** (RECONSTRUCTED-FROM-MANUAL plus INFERENCE).
+  U5 D3 S3.
+
+**S4. The debugger in full.**
+- Layer: S.
+- What: trace, spy, leash, the Debugger Menu, the state window, the
+  whiteboard.
+- Docs:
+  - TM-181 p4-5 (trace line), TM-126 p6, TM-125 p23, TR-057 p8,
+    TM-229 p7 (via `notes/trtm_progsys.md`);
+  - **DERIVED source**: `cal-esp/deb2.12/` (27 `.esp` files, read by
+    listing; stamped `<SIMPOS.E.DEBUGGER>SAVE.ESP.3, 14-Apr-87`), with
+    its manual `cal-esp/deb_jman/debug.tex` (1992, SIMPOS 7.0) (via
+    `finds.md` §3, §5a).
+- Completeness: fragments and behaviour.
+- Today: the listener only (`psi/standin/debugger.esp`). It does not
+  cite cal-esp (grep).
+- Route / oracle: compile deb2.12 with espc. Strip the CAL edits (dated
+  1990-91), labelled. The oracle is debug.tex's menus and the trace line
+  of TM-181 p4.
+- Size: L.
+- Unblocks: the tutorial's debugging; the "Debugger Menu" items.
+- Verdict: **recreatable** (DERIVED). U3 D4 S5.
+
+**S5. The inspector.**
+- Layer: S.
+- Docs: TM-229 p7 (prose). The operation manual's 「インスペクタ」 is cited
+  by debug.tex and not held.
+- Completeness: name and one sentence.
+- Today: nothing.
+- Route / oracle: none faithful. Acquisition (D3).
+- Verdict: **not**. U2 D1.
+
+**S6. The interpreter class (`:interpret(#interpreter, Term)`).**
+- Layer: S.
+- Docs: the built-in table HELD COPY `cil/src/cil_kl0.esp:74` (via
+  `finds.md` §2); TM-225 p7 (interpretive against compiled code); call
+  sites in CHAL.
+- Completeness: interfaces plus the built-in table.
+- Today: nothing.
+- Route / oracle: a meta-interpreter over kl0, OURS body, with the held
+  built-in table. The oracle is CHAL's README session.
+- Size: M.
+- Unblocks: CHAL (`apps_plan.md` §4.2); interpretive code in the
+  debugger.
+- Verdict: **partial**. U3 D2 S3.
+
+**S7. The shell.**
+- Layer: S.
+- What: prompt `$`, command `call`.
+- Docs: `shell.md` (TM-786 p5, TM-225 p7, TM-388 p82).
+- Completeness: behaviour, thin.
+- Today: no class for the held `login.com` item `simpos##shell`.
+- Route / oracle: from `shell.md` §8's documented 49% of methods. The
+  oracle is TM-786 p5's `$ call pkg##class`.
+- Size: M. Unblocks: the 5.0 session; program start by name.
+- Verdict: **partial**. U3 D2 S3.
+
+**S8. The file manipulator.**
+- Layer: S.
+- Docs: menu names (TM-143, TM-181, TM-229); the window
+  `file_manipulator_1` in Fig. 6-4 (read); window.md and shell.md rows.
+- Completeness: name and screens.
+- Today: nothing for the held `login.com` item.
+- Route / oracle: from screens only, so most of it would be OURS.
+- Size: M. Unblocks: file handling by hand in a tutorial.
+- Verdict: **partial (thin)**. U3 D1 S3.
+
+**S9. File-system classes.**
+- Layer: S.
+- What: `file`, `file_accessor`, `logical_file`, `local_binary_file`,
+  `binary_file_accessor`, `remote_binary_file`, `as_file`,
+  `directory_file`, `index`.
+- Docs: TR-524 App. A (PRINTED-SOURCE for nine classes, PDF p37ff;
+  `printed/classes.tsv`); the CESP port `morphana/_simpos/bfiles.esp`
+  (via `finds.md` §5a.3).
+- Completeness: full listings for the class layer. The disk format is
+  prose (TR-524).
+- Today: `binary_file.esp` and `directory.esp`, minimal OURS
+  representations over `simpos_fs.py`. The printed classes are not stood
+  in (join of `printed/classes.tsv` against `psi/standin/`, this session).
+- Route / oracle: transcribe the TR-524 classes (local ones; the ROAM
+  remote dispatch is stubbed) and put `simpos_fs` under them. The oracle
+  is TR-524's printed bodies, plus Pmacs save and find-file unchanged.
+- Size: M. Unblocks: fidelity of every file use.
+- Verdict: **recreatable**. U3 D4 S3.
+
+**S10. The window system's mixin structure.**
+- Layer: S.
+- Docs:
+  - PRINTED `bare_window`, `with_border`, `with_label` and
+    `window_with_border_and_label` (TM-065 pp. 15-16), none stood in
+    under its own name;
+  - TM-125 (about 45 methods with no owner);
+  - which mixin owns which method is unknown (`gaps.md` rank 1);
+  - the settling manual, 「SIMPOSプログラミング説明書(II) 入出力編」, is
+    not held.
+- Completeness: fragments and interfaces.
+- Today: windows M0-M11 (`basic_window.esp`, mostly OURS).
+- Route / oracle: re-base `basic_window` on the four printed mixins (C5).
+  The rest waits for D-entries.
+- Size: M. Unblocks: fidelity of every window.
+- Verdict: **partial**. U3 D3 S3.
+
+**S11. Supervisor pieces printed but not stood in.**
+- Layer: S.
+- What: `event`, `tap`, `buffer`, `interrupt_process`,
+  `as_permanent_object`, `as_bucket`; pools.
+- Docs: TM-100, TR-056, TR-059 (`printed/classes.tsv`).
+- Completeness: full or partial listings.
+- Today: nothing. No held caller has needed them so far.
+- Route / oracle: transcribe when a caller needs one.
+- Size: S each. Unblocks: none yet.
+- Verdict: **recreatable**. U1 D4 S2.
+
+**S12. Process dispatch, scheduler and user management.**
+- Layer: S.
+- Docs: TM-100 (not the dispatch); ESP overview supervisor figure;
+  TM-229 p5 (the login file).
+- Completeness: behaviour.
+- Today: `process.esp` (PRINTED plus INTERPOLATED), kl0's single
+  scheduler, `user.esp`/`password_list.esp` (OURS user `pmpsi`).
+- Route / oracle: as the tutorial needs. T1 `me`/`me` is XS.
+- Size: S. Unblocks: T1.
+- Verdict: **partial**. U2 D3 S2.
+
+**S13. The kernel's memory manager and GC on the PSI-III.**
+- Layer: S.
+- What: `collect_stack_garbage`, `collect_garbage`, `collect_free_pages`,
+  the generational new-area/old-area GC with the NHB pointer.
+- Docs: **TM-1021** (read): measurements (Tables 1-5), execution modes
+  1-3, and the system-menu item "garbage collection" (TM-181 p3).
+- Completeness: design plus measurements.
+- Today: nothing (Python memory).
+- Route / oracle: only as a menu item and a statistics display (the
+  memory is the host's). The oracle is TM-1021 Table 1's area names.
+- Size: S. Unblocks: the system-menu item.
+- Verdict: **partial**. U1 D3 S2.
+
+**S14. IPL and boot modes.**
+- Layer: S.
+- What: user, developer and system modes; the IPL from floppy written in
+  ESP.
+- Docs: `overview-e.tex` kernel table (read); `simpos/README.md` §4.6.
+- Completeness: prose.
+- Today: `boot_process.esp` (INTERPOLATED), boot route B3-B8.
+- Route / oracle: nothing more is needed for the tutorial.
+- Verdict: **partial**. U1 D2.
+
+**S15. The KL0 tracer.**
+- Layer: S.
+- Docs: `overview-e.tex` kernel table (one line).
+- Completeness: name.
+- Today: nothing.
+- Verdict: **not**. U1 D1.
+
+**S16. The network.**
+- Layer: S.
+- What: PSI-NET, TCP/IP sockets, TELNET, FTP, ROAM.
+- Docs: TM-430 p3 (prose); TR-283 (ROAM semantics, complete); IPSJ
+  TELNET/FTP papers (held, unread); "Down-sized PSI/SIMPOS TCP/IP
+  Network System Manual" (cited `Eman/e-network.tex:56,80`, not held).
+- Completeness: behaviour for ROAM, prose for the rest.
+- Today: `tcpip_network_subsystem`, `network_subsystem`,
+  `common_network` (INTERPOLATED, minimal).
+- Route / oracle: read the IPSJ papers first. ROAM only if a
+  remote-file caller appears.
+- Size: L. Unblocks: pimscsi's socket services (P5a).
+- Verdict: **partial**. U2 D2 S5.
+
+**S17. The magnetic tape system and manipulator.**
+- Layer: S.
+- Docs: `overview-e.tex` I/O table (ANSI/JIS labelled and unlabelled).
+- Completeness: name and one paragraph.
+- Today: nothing.
+- Verdict: **not**. U1 D1.
+
+**S18. The printer system and spooler manipulator.**
+- Layer: S.
+- What: the held `login.com` item `spooler_manipulator`; HARDCOPY.
+- Docs: `overview-e.tex` (format control, spooling); menu names.
+- Completeness: name and one paragraph.
+- Today: nothing.
+- Verdict: **not**. U1 D1.
+
+**S19. The font editor.**
+- Layer: S.
+- Docs: TM-115 (the font editor report; `notes/tm115.md`). The `.font`
+  format family f822 is decoded; the held `psdpim/FONT.DIR` holds 6
+  fonts and an icon.
+- Completeness: behaviour and screens.
+- Today: nothing.
+- Route / oracle: from TM-115's screens and dialogues. The oracle is
+  TM-115 plus the held fonts read back.
+- Size: L. Unblocks: no held program.
+- Verdict: **recreatable**. U1 D3 S5.
+
+**S20. The pattern editor (held `login.com` item), graphics editor, Edips (structure editor), document processing, kana-kanji conversion.**
+- Layer: S.
+- Docs:
+  - Edips: TR-057 p9, TM-126 p6 (menu and status line);
+  - kana-kanji: TM-229 pp. 7-8 (prose);
+  - document processing: the "Japanese document edition" manual (volume
+    4), not held;
+  - pattern and graphics editors: names only.
+- Completeness: name to prose.
+- Today: nothing.
+- Route / oracle: none faithful except Edips' menu.
+- Verdict: **not** (Edips **partial**). U1 D1.
+
+**S21. Window manipulator, process manipulator, user process list, whiteboard.**
+- Layer: S.
+- Docs: TM-143, TM-181, TM-229 menus; TM-181 p3.
+- Completeness: screens.
+- Today: the window manipulator is stood in (M7). The others: nothing.
+- Route / oracle: from the screens.
+- Size: S each. Unblocks: system-menu completeness.
+- Verdict: **partial**. U1 D2 S2.
+
+**S22. System fonts (`>sys>font>kanji_16.font` etc.).**
+- Layer: S.
+- Docs: names in `required/pathnames.tsv`; the format decoded for f822.
+- Completeness: name and format.
+- Today: OURS glyphs in `winfb`.
+- Route / oracle: none faithful for kanji. Use the held psdpim fonts
+  where they fit.
+- Verdict: **not**. U2 D1.
+
+**S23. The `#` constants' numeric values (`key#`, `mouse#`, `pf#`, `control#`).**
+- Layer: S.
+- Docs: `cil_esp.esp:120-254` (the families, no values); `gaps.md`
+  rank 2.
+- Completeness: interfaces.
+- Today: OURS values in the stand-ins.
+- Route / oracle: measure in held `.ptf` code that compares a read code
+  with a constant (kl0).
+- Size: S. Unblocks: every read site (more than 600 uses).
+- Verdict: **partial**. U3 D2 S2.
+
+**S24. `stop_watch` and the call counter.**
+- Layer: S.
+- Docs: **`ESPtex/program-e.tex:10018-10045`** (read; the method table:
+  create, start, stop, reset, show; measurement cannot span two days).
+  The call counter is in the same section, §"Evaluation method"
+  (program-e.tex:9993ff).
+- Completeness: interfaces and behaviour.
+- Today: `stop_watch.esp` has create/2 only. It says "no part ... is
+  printed or held", which is wrong (§4 W3).
+- Route / oracle: C1.
+- Size: XS. Unblocks: the kappa2 SVCTL timer, pimmcsp's load_timer.
+- Verdict: **recreatable**. U2 D4 S1.
+
+### 3.5 ESP and KL0 language pieces (layer E)
+
+**E1. The ESP compiler inside SIMPOS.**
+- Layer: E.
+- Docs: TM-388 App. A (grammar); the ESP manual (`program-e.tex`); code
+  generation by known plaintext only.
+- Completeness: language full; code generation partial.
+- Today: `psi/espc.py` (OURS, host).
+- Route / oracle: keep espc as the labelled OURS compile behind L3. The
+  oracle is cell-for-cell agreement with held `.ptf` (243 of 991
+  paragraph predicates and more, `psi/readme/espc.md`).
+- Size: L (closing the unwitnessed constructs). Unblocks: every compile.
+- Verdict: **partial** (the real compiler is not documented at code
+  level). U5 D3 S5.
+
+**E2. The after-demon order.**
+- Layer: E.
+- Docs: TR-044 and TM-388 against the thesis (`layers/ESP.md`).
+- Completeness: a conflict.
+- Today: a switch.
+- Route / oracle: a held class whose behaviour depends on the order.
+- Size: XS once found.
+- Verdict: **partial**. U2 D3 S1.
+
+**E3. Common ESP 3.3.**
+- Layer: E.
+- Docs: `ifs/INFO` cesp pages.
+- Completeness: name.
+- Today: nothing.
+- Route / oracle: acquisition only.
+- Verdict: **not**. U1 D1.
+
+### 3.6 Applications (layer A)
+
+**A1. TM-134's tutorial program.**
+- Layer: A.
+- What: examples 13, 14 and 16, `with_user_window`, `hypocycloid_drawer`
+  and its `as_program` form.
+- Docs: TM-134 folio 49-50, 58, 60-61, 66 (read).
+- Completeness: **full listing plus screens and values**.
+- Today: a held login requester in its place (T5).
+- Route / oracle: transcribe (§1.3 TA). Figs. 6-3 and 6-4; sin and exp
+  values.
+- Size: S. Unblocks: tutorial T5, T7.
+- Verdict: **recreatable**. U5 D5 S2.
+
+**A2. Other printed example programs.**
+- Layer: A.
+- What:
+  - the ESP manual's sorting program on a tree structure
+    (`program-e.tex:1992-3651`, read by heading);
+  - the user example code printed in TM-115, TM-785, TM-786, TM-181,
+    TM-143, TM-229 and TM-388 (via `finds.md` §5b);
+  - the demo programs named in TM-229 p5 (Escher, Oekaki, Queens,
+    Squares, Bounce), which are names only except `escher.esp` in TM-143
+    p3's catalogue messages.
+- Completeness: full listings for the manual and report examples; names
+  for the demos.
+- Today: nothing.
+- Route / oracle: transcribe as second-tutorial material. The printed
+  results are the oracles.
+- Size: S each. Unblocks: tutorial chapters 2 and up.
+- Verdict: **recreatable** (examples); demos **not**. U3 D4 S2.
+
+**A3. SAM, IFS 27 (computer algebra, ESP on SIMPOS, 600 KB).**
+- Layer: A.
+- Docs: abstract only, `ifs/_catalogue/abst/027.html` (read: features
+  list, "manual (Japanese)").
+- Completeness: abstract.
+- Today: nothing.
+- Route / oracle: acquisition. The commented path
+  `solver-prover/simpos/sam.tar.Z` gives HTTP 500 and 404
+  (`IFS_MANIFEST.md`).
+- Verdict: **not**. U1 D1.
+
+**A4. QUTE, IFS 26.**
+- Layer: A.
+- What: a UNIX program, not this machine.
+- Verdict: **not**.
+
+**A5. The CAL cross system.**
+- Layer: A.
+- Docs: `man30.j` §6.1; the commented `login.com` item `cal##cal_manipulator`.
+- Completeness: name.
+- Verdict: **not**; no program needs it.
+
+**A6. The FGCS'92 PIM/m benchmarks.**
+- Layer: A.
+- What: pentomino is not found; best-path's `bp` module is not held; the
+  15-puzzle is held as a KLIB version that is not proven to be the
+  paper's.
+- Docs: via `environment_audit.md` §7.
+- Route / oracle: search the TRs for printed text before calling any of
+  them lost.
+- Verdict: **not** (until printed text is found).
+
+**A7. helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered).**
+- Layer: A.
+- Route / oracle: check new HELIC-II (IFS No.100) for helic2's files
+  first (`apps_plan.md` §2). This is a check inside held archives, not
+  recreation.
+- Verdict: **unknown**.
+
+## 4. Listed as lost, but held (or held in part), and other corrections
+
+**W1. The PIM/m KL1 microcode.**
+- Listed as lost: "LOST", "None" in `environment_audit.md` §2 row 4,
+  §4.1 rank 1, §8.3; and `icot_software_survey.md` §4.
+- In fact: `psdpim/PMPSI.DIR/pimm.MEkbn` is held. It is the Pseudo PIM/m
+  KL1 firmware, executing on `ref/pu` and the Bluespec PU
+  (`ref/pu/STATE.md`). TM-862 says the PSI-III and the PIM/m PE are one
+  chip (memory "PIM/m real microcode").
+- What is lost is only what is specific to the real machine, beyond the
+  pseudo image (M1, M2).
+
+**W2. "SIMPOS (all forms)".**
+- Listed as lost in `environment_audit.md` §4.2 rank 1 and
+  `icot_software_survey.md` §4.
+- Fragments are held:
+  - the SIMPOS 6.1 Librarian classes `librarian_class_generator`,
+    `librarian_read_term` and `library_utility` (COPY, patched;
+    `cil/src/ds_bep.esp:1774-3518`, read);
+  - the `world` classes `pathname` (stamped `simpos7D`), `name` and
+    `e_string` (`morphana/_simpos/`, CESP-ported; via `finds.md` §5a);
+  - the interpreter's KL0 built-in table (`cil/src/cil_kl0.esp:74`);
+  - the SIMPOS debugger, DERIVED (`cal-esp/deb2.12/`, read by listing).
+- `pathname`, `name` and `e_string` are used. The Librarian and debugger
+  copies are not run (§1.3 L2-L3, S4).
+
+**W3. `psi/standin/stop_watch.esp`'s claim.**
+- The file says: "no part of `stop_watch` is printed or held".
+- In fact the ESP manual prints its method table
+  (`ESPtex/program-e.tex:10018-10045`, read). `finds.md` §5a.4 recorded
+  this on 2026-11-24.
+
+**W4. `hypocycloid_drawer` "printed in part".**
+- Where the claim is made: `psi/readme/boot_route.md:711`,
+  `docs/simpos/boot_route.md:749`.
+- In fact TM-134 prints the class whole:
+  - folio 60-61 (PDF p64-65);
+  - its `as_program` form, folio 66 (PDF p70);
+  - its helper classes: `with_user_window` at folio 58 (PDF p62) and
+    `trigonometric_function` at folio 50 (PDF p54).
+- All were read this session, from the page images at 55-70 dpi.
+- What is unread is the exact characters: the transcription at TA must
+  read them at 250-300 dpi.
+
+**W5. The primer's `sample2`, listed as "missing".**
+- Where the claim is made: `apps_plan.md` §7.
+- In fact it is printed at `primer25.tex:679-701` (read): `:- module
+  sample2.` and its query.
+- The run lacked it only in the home directory. That belongs to the
+  held-items plan (`docs/run_everything_plan.md`).
+
+**W6. The ESP manuals.**
+- Where the claim is made: `environment_audit.md` §2 row 14.
+- Corrections:
+  - The project has read the ESP manual (environment_audit.md §7, later
+    the same day); "not opened" in row 14 is out of date.
+  - Row 14 says "volumes 1 and 3 of 4". The held `ESPtex`
+    (`overview-e.tex`, `program-e.tex`) is volume 1 (Overview) and
+    volume 3 (Programming), so that part is right.
+  - Volume 2 (Operations) and volume 4 (Japanese document edition) are
+    not held (`overview-e.tex:186-240`, read). Volume 2 is the manual
+    most wanted for §1 (D2).
+
+**W7. TM-1021 and TM-1022, listed as "held, unread".**
+- Where the claim is made: `environment_audit.md` §5.3.
+- Read now: they are about the PSI-III as PIM/m's front end.
+  - TM-1021: SIMPOS's GC (S13).
+  - TM-1022: the pipeline and benchmark timings (M4).
+- Both are cited in the project only in survey and manifest rows (grep).
+
+**W8. The PSI microinstruction format.**
+- Listed as missing in `environment_audit.md` §4.2 rank 4, "no format
+  document exists".
+- That was already superseded by §7 of the same document (Nakashima's
+  thesis). Repeated here because §4.2 still reads as lost.
+
+## 5. Ranking
+
+Owner override first: the tutorial order of §1.3 (TA, L1, L2, L3, P1,
+T-run). After that, by U×D÷S:
+
+| Rank | Entry | U×D÷S | One line |
+|---|---|---|---|
+| 1 | A1 TM-134 tutorial program | 12.5 | Printed whole, with screens and values; transcribing it turns T5/T7 into the real tutorial |
+| 2 | S24 stop_watch + call counter | 8.0 | ESP manual table; an XS fix to a wrong "not printed" claim |
+| 3 | S3 Pmacs program | 5.0 | Editor stand-ins exist; the `simpos##pmacs` program and its menu complete T3 |
+| 4 | S1 Librarian | 4.0 | Screens, messages and SIMPOS 6.1 source copies held; no program today; gates T4 and every install |
+| 5 | S9 file-system classes | 4.0 | TR-524 App. A prints nine classes; today an OURS representation |
+| 6 | A2 printed examples | 6.0 | Second-tutorial material with printed results (the demos excluded) |
+| 7 | S23 `#` constant values | 3.0 | Measured from held code; affects more than 600 read sites |
+| 8 | E1 ESP compiler | 3.0 | The labelled OURS compile behind L3; widen witnessed constructs |
+| 9 | S10 window mixins | 3.0 | Re-base `basic_window` on TM-065's four printed mixins |
+| 10 | S4 debugger | 2.4 | DERIVED SIMPOS debugger source plus its 1992 manual held, unused |
+
+Next: S6 interpreter (2.0), S7 shell (2.0), S12 (3.0, but it only
+serves T1), H2 (3.0), E2 (6.0, but blocked on finding a witness), S11
+(2.0, no caller), H1 (1.5), S19 (0.6).
+
+Rank 6 sits below 3-5 despite its score, and rank 2 sits above 3-5: the
+tutorial needs the program, editor and Librarian before more examples,
+and rank 2 costs almost nothing.
+
+## 6. Cheap fidelity wins (a held manual or source specifies something we stand in for)
+
+| # | Stand-in today | Held specification | Size |
+|---|---|---|---|
+| C1 | `stop_watch.esp` (create only, "not printed") | `program-e.tex:10018-10045` method table; call counter §"Evaluation method" | XS |
+| C2 | `debugger.esp` (listener only, no cal-esp citation) | `cal-esp/deb2.12/` DERIVED SIMPOS debugger, 27 files; `deb_jman/debug.tex` | L |
+| C3 | Librarian catalogue/generate: `psi/librarian.py` OURS, `library_utility.esp` 6 methods | HELD COPY `ds_bep.esp:1777-3518` (`librarian_class_generator`, `librarian_read_term`, 35-method `library_utility`) | M |
+| C4 | `binary_file.esp`, `directory.esp` (OURS representation) | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
+| C5 | `basic_window.esp` (14 PRINTED, 117 OURS labels) | TM-065 pp. 15-16 printed `bare_window`, `with_border`, `with_label`, `window_with_border_and_label` | M |
+| C6 | tutorial run on `pimos_login_requester` | TM-134's own program (A1) | S |
+| C7 | system-menu "garbage collection" absent | TM-1021 (GC modes, area table) | S |
+| C8 | `user.esp` login as `pmpsi` only | TM-134 folio 62: `me`/`me` for unregistered users; footer `USER : me` | XS |
+
+## 7. Documents referenced in what we hold but not held (acquisition gaps)
+
+**(a) Never searched by title, searchable online: worth a search.**
+- 「SIMPOSプログラミング説明書(II) 入出力編」 (ICOT 1987). This would
+  settle `gaps.md` rank 1, the mixin owners.
+- 「小型化PSI/SIMPOS プログラミング説明書」 and 「… ESP説明書」, SIMPOS 8.0
+  (ICOT 1992, cited `INFO/cesp.j:116-119`).
+- 「PSI/SIMPOS エディタ説明書」 (the Pmacs manual), 「… 操作説明書(I)(II)(III)」
+  and 「… KL0説明書」 (ICOT 1988, cited `cil/man/biblio.tex:84-97`).
+- The ESP/SIMPOS manual set's volume 2, "Operations", and volume 4,
+  "Japanese document edition" (`overview-e.tex:186-240`). Volume 2 is
+  the beginner tutorial (D2).
+- "Down-sized PSI/SIMPOS TCP/IP Network System Manual" and "PSI Network
+  System Manual" (`Eman/e-network.tex:56,80`).
+- IPSJ 29th convention 4E-6 (window classes), and ETL's `espclass` CESP
+  re-creation of 12 SIMPOS window classes (IPSJ 122601, `finds.md` §5).
+
+A web and catalogue search (CiNii, NDL, IPSJ) for these titles is not on
+record. `psi_acquisition.md` §12-§16 searched for SIMPOS, the window
+system, the Librarian and the shell, not for these titles.
+
+**(b) On paper at a named library: owner action (a visit or a request).**
+- JAIST Library, five 1985 manuals: the CSP operating manual (MP7003-1),
+  KL0 built-ins, SIMPOS operating, SIMPOS user's, and SIMPOS 1.5 changes
+  (`literature_gaps.md` App. D Item 8 supplement B).
+- National Diet Library and Kawasaki library: TR/TM numbers with no PDF
+  (App. D "Consolidated").
+- The PIM/m at the National Museum of Nature and Science, and whatever
+  media came with it.
+
+**(c) Searched twice or more: stop searching, keep the record.**
+- SIMPOS software itself.
+- The ESP system.
+- CESP.
+- KL0 or KL1 microcode source.
+- `pimm_patch.com`.
+- "Multi-PSI/V2 Console System (CSP) Operating Manual", "PIMOS 2.5
+  Manual", "(Pseudo) Multi-PSI System Administration Manual", "Basic
+  PSI/SIMPOS Operating Manual (1),(2)", "Basic System Administration
+  Manual for PSI/SIMPOS Systems".
+- QUTE and SAM.
+
+Sources: `icot_software_survey.md` §4, §6; `literature_gaps.md` App. D;
+`psi_acquisition.md` §1, §9, §12-§16.
+
+Contacting holders (Mitsubishi Electric, JAIST, JIPDEC, the authors) is
+outside the repository and needs the owner.
+
+## 8. Counts (from §3's Verdict fields)
+
+| Layer | entries | recreatable | partial | not | other |
+|---|---|---|---|---|---|
+| M | 5 | 0 | 3 (M1, M3, M4) | 2 (M2, M5) | 0 |
+| O | 3 | 0 | 1 (O1) | 1 (O3) | 1 (O2, not needed) |
+| H | 4 | 1 (H1, from held binary plus docs) | 2 (H2, H4) | 1 (H3) | 0 |
+| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 11 (S2, S6, S7, S8, S10, S12, S13, S14, S16, S21, S23) | 6 (S5, S15, S17, S18, S20, S22) | 0 |
+| E | 3 | 0 | 2 (E1, E2) | 1 (E3) | 0 |
+| A | 7 | 2 (A1, A2) | 0 | 4 (A3, A4, A5, A6) | 1 (A7, unknown) |
+| all | 46 | 10 | 19 | 15 | 2 |
+
+Notes on the table:
+- S20 counts as "not". Edips, inside it, is partial.
+- A2's demo programs are "not". Its printed examples are recreatable.
