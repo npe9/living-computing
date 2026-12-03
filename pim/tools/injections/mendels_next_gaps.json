@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/mendels_drives.md \"MENDELS's next gaps\" (2026-11-30, owner decisions \"Go\"): divide_with_remainder/4, a float in a head, `==` on a never-bound variable, `==` on lists, putb/3 and putc/2, one putt writer; re-run by tools/inject_run.py; test_execute added to the expect sets where it failed (OBSERVED 2026-12-02, the execute step, run against test_execute alone; the other members not re-observed then)",
+ "about": "psi/readme/mendels_drives.md \"MENDELS's next gaps\" (2026-11-30, owner decisions \"Go\"): divide_with_remainder/4, a float in a head, `==` on a never-bound variable, `==` on lists, putb/3 and putc/2, one putt writer; re-run by tools/inject_run.py; test_execute and test_execute_live added to the expect sets where they failed (OBSERVED 2026-12-02, the execute step, run against each alone, the same injections; the other members not re-observed then)",
  "tests": [
   "psi/test_espc.py::MendelsNextGaps,test_kappa2,test_counts,test_census",
   "psi/test_mendels_drive.py",
@@ -17,6 +17,7 @@
     "test_divide_held",
     "test_divide_signs",
     "test_execute",
+    "test_execute_live",
     "test_garnet",
     "test_kappa2",
     "test_package"
@@ -38,7 +39,8 @@
    "new": "        self.x[ext[3] >> 24] = q\n        self.x[c] = x - q * y\n",
    "expect": [
     "test_divide_signs",
-    "test_execute"
+    "test_execute",
+    "test_execute_live"
    ]
   },
   {
@@ -51,6 +53,7 @@
     "test_counts",
     "test_divide_cells",
     "test_execute",
+    "test_execute_live",
     "test_float_head",
     "test_garnet",
     "test_kappa2",
@@ -65,6 +68,7 @@
    "expect": [
     "test_census",
     "test_execute",
+    "test_execute_live",
     "test_float_head"
    ]
   },
@@ -76,6 +80,7 @@
    "expect": [
     "test_divide_cells",
     "test_execute",
+    "test_execute_live",
     "test_kappa2",
     "test_mdl",
     "test_never_bound",
@@ -91,6 +96,7 @@
     "test_adapter_off",
     "test_bad_name",
     "test_execute",
+    "test_execute_live",
     "test_extern",
     "test_garnet",
     "test_in",
@@ -115,6 +121,7 @@
    "new": "        elif False:",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_mdl",
     "test_same_term"
    ]
@@ -135,6 +142,7 @@
    "new": "",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_mdl",
     "test_output_file"
    ]
@@ -156,6 +164,7 @@
    "expect": [
     "test_adapter_off",
     "test_execute",
+    "test_execute_live",
     "test_io_buffer_putt"
    ]
   }

@@ -14,6 +14,7 @@
    "new": "",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_known_plaintext",
     "test_mendels_anchor",
     "test_package"
@@ -26,6 +27,7 @@
    "new": "",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_io_buffer_putt3"
    ]
   },

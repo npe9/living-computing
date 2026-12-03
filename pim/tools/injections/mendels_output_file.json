@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/mendels_drives.md \"MENDELS writes a file\" (2026-11-30): the standard_output_file stand-in (psi/standin/standard_output_file.esp, psi/simpos_files.py) and putt/2's text; re-run by tools/inject_run.py; putl's layout and the next-gap tests re-run 2026-11-30; test_execute added to the expect sets where it failed (OBSERVED 2026-12-02, the execute step, run against test_execute alone; the other members not re-observed then)",
+ "about": "psi/readme/mendels_drives.md \"MENDELS writes a file\" (2026-11-30): the standard_output_file stand-in (psi/standin/standard_output_file.esp, psi/simpos_files.py) and putt/2's text; re-run by tools/inject_run.py; putl's layout and the next-gap tests re-run 2026-11-30; test_execute and test_execute_live added to the expect sets where they failed (OBSERVED 2026-12-02, the execute step, run against each alone, the same injections; the other members not re-observed then)",
  "tests": [
   "psi/test_mendels_drive.py",
   "psi/test_mendels.py::test_package,test_replay,test_models_labelled"
@@ -12,6 +12,7 @@
    "new": "",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_garnet",
     "test_mdl",
     "test_models_labelled",
@@ -44,6 +45,7 @@
    "new": "        output_add(m, s, codes)",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_mdl",
     "test_output_file"
    ]
@@ -55,6 +57,7 @@
    "new": "        pass",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_output_file"
    ]
   },
@@ -65,6 +68,7 @@
    "new": "        output_add(m, s, codes + [0x0a])",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_mdl",
     "test_output_file"
    ]
@@ -76,6 +80,7 @@
    "new": "        output_add(m, s, [0x0a] + codes)",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_mdl",
     "test_output_file"
    ]
@@ -87,6 +92,7 @@
    "new": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, [ord(c) for c in v.text])",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_garnet",
     "test_key_tree_save",
     "test_mdl",
@@ -115,6 +121,7 @@
    "new": "            return s",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_io_buffer_putt",
     "test_output_file",
     "test_putt_known_plaintext",
@@ -128,6 +135,7 @@
    "new": "        if PUTT_NAME.match(t.name):",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_garnet",
     "test_io_buffer_putt",
     "test_mdl",
@@ -141,6 +149,7 @@
    "new": "        pass\n        m.set_slot(f, 'size', 2 * len(c.codes()))",
    "expect": [
     "test_execute",
+    "test_execute_live",
     "test_garnet",
     "test_key_tree_save",
     "test_mdl",

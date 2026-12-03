@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/mendels_drives.md \"MENDELS's recommended gaps\" (2026-11-30, owner decisions \"Do recommended\"): empty strings unify, minus/2 as blt 47, standard_input_file get_parsing_operator/2, a never-bound \\==, the .save putt check with negative numbers, standard_io_buffer putl's newline before; re-run by tools/inject_run.py; expect sets re-OBSERVED 2026-12-02 after the ok step (psi/readme/mendels_drives.md \"The ok step\"); test_execute added to the expect sets where it failed (OBSERVED 2026-12-02, the execute step, run against test_execute alone; the other members not re-observed then)",
+ "about": "psi/readme/mendels_drives.md \"MENDELS's recommended gaps\" (2026-11-30, owner decisions \"Do recommended\"): empty strings unify, minus/2 as blt 47, standard_input_file get_parsing_operator/2, a never-bound \\==, the .save putt check with negative numbers, standard_io_buffer putl's newline before; re-run by tools/inject_run.py; expect sets re-OBSERVED 2026-12-02 after the ok step (psi/readme/mendels_drives.md \"The ok step\"); test_execute and test_execute_live added to the expect sets where they failed (OBSERVED 2026-12-02, the execute step, run against each alone, the same injections; the other members not re-observed then)",
  "tests": [
   "psi/test_espc.py::MendelsMinus,MendelsNextGaps,test_kappa2,test_counts,test_census",
   "psi/test_mendels_drive.py",
@@ -39,6 +39,7 @@
     "test_doit",
     "test_edit_expanded",
     "test_execute",
+    "test_execute_live",
     "test_expand",
     "test_garnet",
     "test_mdl",
@@ -73,6 +74,7 @@
     "test_doit",
     "test_edit_expanded",
     "test_execute",
+    "test_execute_live",
     "test_expand",
     "test_minus_values",
     "test_ok",
@@ -101,6 +103,7 @@
     "test_compile",
     "test_doit",
     "test_execute",
+    "test_execute_live",
     "test_mdl",
     "test_ok",
     "test_pool_syntax_error_fails",
@@ -119,6 +122,7 @@
     "test_doit",
     "test_edit_expanded",
     "test_execute",
+    "test_execute_live",
     "test_expand",
     "test_ok",
     "test_putt_save",

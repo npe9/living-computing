@@ -283,7 +283,12 @@ OBSERVED:
   Succeeded". So PIMOS's compiler accepts the quoted flat names.
 - relink/4 (mdl_comp.kl1:162-165, relink:do/4) relinked, and the shell shows "Relink Succeeded".
 - This PIMOS's relink:do answers `normal([mendel:: fmnet, mendel::
-  example1, mendel:: interface, mendel:: common])`. The V3.0 manual
+  example1, mendel:: interface, mendel:: common])` (OBSERVED). The held
+  PIMOS 4.0 source agrees (pimos.tar.Z): relink_modules/10 ends with
+  `flush(MESG0,MESG,Status)` to the module table
+  (src/library/utility/relink.kl1:559), and loader/modtbl.kl1:274-277
+  check_flush answers `Status = normal(Loaded)`. That is the same path
+  load:do/4 takes. The V3.0 manual
   prints the atom `normal` (pimosman Eman/e-proginfo.tex:476-477, PRINTED;
   :479-481 the same for relink:do/5). This is the load:do/4 mismatch
   again (psi/mendels.py LOAD_ADAPTER).
@@ -313,6 +318,29 @@ KL1, on PIMOS. Options:
 With (a), the shell window would follow, and execute_exit(..., normal)
 would reach mendelmain.esp:531-546 (message 11 and `please return`).
 
+Scope of the decision (HELD-SOURCE):
+- relink/4's Result has three consumers, and each tests the bare atom:
+  - execute.kl1 go/2 (:13-15);
+  - mdl_comp.kl1 compile_fmnet/2 (:124-140, `LinkResult = normal`),
+    called from comp.kl1:69 in the simulation phase;
+  - the ESP half's phase(execute_exit(ObjL,R)) (mendelmain.esp:531-546,
+    `R == normal` / `R == abnormal`), which receives R through main.kl1
+    call_KL1/2 (:96-102) unreduced.
+- One shim at mdl_comp.kl1 relink/4 (:162-165) would serve all three.
+  One at go/2 would leave compile_fmnet and the ESP clause failing.
+- Precedent, and its limit: compile:compile's Status is already tested
+  against the bare atom (mdl_comp.kl1:21, compile_objectcode). The
+  compile1 route works live, so this PIMOS's compiler answers the atom.
+  main.kl1:108-118 reduces a `normal(SaveObjNmL)`, but that is MENDELS's
+  own result (mdl_comp.kl1:90), not PIMOS's. No held MENDELS code reduces
+  a PIMOS normal(_) to the atom.
+
+Re-recording execute.json (`pim-mendels-retape` covers doc.json only):
+`python3 -I psi/mendels.py live PROMPT.pkl --actions A.json --record
+psi/mendels_tapes/execute.json`. A.json holds the actions as a JSON list,
+which is test_mendels_drive.EXECUTE, also kept as the tape's `actions`.
+Then check test_mendels_drive test_execute_live.
+
 Injections, OBSERVED (tools/injections/mendels_execute.json, with test_execute
 and test_execute_live):
 
@@ -320,3 +348,12 @@ and test_execute_live):
 |---|---|
 | execute_tape_ignored (run() plays doc.json) | test_execute_live |
 | relink_answer_reduced (the tape's "Relink Succeeded" edited) | test_execute_live |
+
+The whole spec was re-run with test_execute_live added, 7/7 caught as
+recorded. symbol_run_split_as_before and putt3_missing also fail
+test_execute_live, because the live drive goes through the same 25
+actions. The six older mendels specs were re-run against test_execute and
+test_execute_live alone. The same 34 injections fail both, and both were
+added to their expect sets. Those specs' other members were not
+re-observed in this step: a full re-run of the mendels injection tables
+is still owed.
