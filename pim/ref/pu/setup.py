@@ -59,6 +59,11 @@ NANO = {'ACF': (49, 47), 'DFF': (45, 44), 'ODPF': (35, 33), 'OS1F': (32, 30),
         'EMO2': (15, 10), 'MAF': (9, 0)}
 NANO_ODPF1 = True       # switch for injections
 ODSF_MAR = {0: 'MAR2', 1: 'MAR1'}   # NANO_ODPF1's destination (check_pu.py injects a swap)
+# U3e fourteenth step (2026-12-03): ODPF 1 with ODSF 2, the head register
+# (tag and value) into MDR2 (INFERENCE: ODSF 2 is MDR2 as LABEL_ODSF and
+# S_MDR2_OWN read it; collect_list's 30a8 writes [MAR1] := MDR2 and makes
+# MAR1 the head).  Injection 'odsf_mdr_off' (empty: ODSF 2 raises again)
+ODSF_MDR = {2: 'MDR2'}
 
 
 def nano(fw, idx):
@@ -285,6 +290,26 @@ FORMS = {
     # pimm.py's no-op.  Rows 0-3 (3000-300d, INTo held directly) are read,
     # not run.  Injection 'collect_value_form_off' (STOP 'no set-up form').
     'collect_value': ('s_tag', 'x'),
+    # U3e fourteenth step (2026-12-03): collect_vector x (entry 3002;
+    # nano-code ACF 5, DFF 0, ODPF 6, OS1F 4, ODSF 1, TDPF 2, tag immediate
+    # VECTo, the long vector's): collect_value's S-stage test on x.  OURS
+    # (pimm.py's i_collect_vector reads r[x], a no-op), with support: the
+    # rows as collect_value's: row 0 (3002, the immediate's tag, a long
+    # vector) calls 30bc; row 4 (3012, another tag held directly, MRB off:
+    # a short vector, the one reference) reads R19 / R1a and jumps to 3060;
+    # rows 5 and 7 (3016, 301e: MRB on, not an SRP) end or call 6c21.
+    # Run at u3e_ipl 358 on {VECT4x, ..} held directly: row 5
+    # (S_DIRECT_MRB_ROW), the bare end, nothing written, as pimm.py.
+    # Injection 'collect_vector_form_off' (STOP 358 'no set-up form').
+    'collect_vector': ('s_tag', 'x'),
+    # U3e fourteenth step: put_constant x (entry 31ca; nano-code ACF 0,
+    # DFF 2, ODPF 0, ODSF 0, EMO2 c: no operand set-up): 31ca takes the
+    # constant from the S2 bus itself (SC2F 2, pu.RULES['sc2_dpt_ir'], the
+    # instruction's second cell) into MDR1 and R04 into XR, 31cb A[x] :=
+    # MDR1, 31cc R04 := XR + 2 (END_WORD_R04).  OURS (no set-up: ODPF 0, as
+    # put_vector_4's), with support: the routine reads nothing the S stage
+    # loads.  Injection 'put_constant_form_off' (STOP 389).
+    'put_constant': (None, None),
     # U3e (2026-11-30): put_structured_constant x, label (entry 31db;
     # nano-code DFF 2, ODPF 4, EMO2 5): MDR1 := the cell AT the label,
     # pc + 2 + c16, as pimm.py's i_put_structured_constant (a cell of the
@@ -346,6 +371,22 @@ FORMS = {
     # 'dc_form_off' (STOP 56, no set-up form), 'dc_mar1_off' (MAR1 as the
     # harness left it: STOP 56 at 0ecf).
     'display_console': ('x', 'x_val'),
+    # U3e fourteenth step (2026-12-03): collect_list x (entry 30a8; nano-code
+    # ACF 4, DFF 0, ODPF 1, OS1F 4, ODSF 2, TDPF 0, EMO1 a, tag immediate
+    # LISTo).  30a8 is one word: CCF 12 ([MAR1] := MDR2, pu.CCF), R1a :=
+    # MAR1 stamped VECT0x (TGIF 2, EM1 11), end: the list cell pushed on
+    # R1a, the two-cell free list, as the free cells' {VECT0x, next} first
+    # words (check_pu.seed_lists, MEASURED) are.  Set-up 'collect' (OURS,
+    # with support): MAR1 := A[x]'s value (the cell; display_console's
+    # 'x_val'), and ODPF 1's pop register R(10 | EMO1) = R1a into MDR2
+    # (ODSF_MDR, below: the header's 'ODSF 2 would be MDR2', read until
+    # now, run here).  Only A[x] held directly with the immediate's tag
+    # (LISTo: MRB off, the one reference) is run; any other raises
+    # (what the S stage does for LISTx or a REF is not decided).
+    # pimm.py's i_collect_list is a no-op (no GC): the freed cell is
+    # declared (u3_goals.declare_collect_list).  Injection
+    # 'collect_list_form_off' (STOP 357 'no set-up form').
+    'collect_list': ('collect', 'x_val'),
     # U3e seventh step (2026-12-01): put_marked_value x, y (entry 3278;
     # nano-code ACF 4, DFF 0, ODPF 0, OS1F 0, ODSF 0, TDPF 2, EMO2 6 = the
     # tag immediate REFo).  ODPF0_OTHER_ROW (INFERENCE): an ODPF 0 entry
@@ -584,6 +625,25 @@ S_OTHER_ROW = 4         # the match bit's row offset; None (injection): the entr
 TDAR_COLUMN = lambda tdpf: 7 - tdpf     # noqa: E731 (an injection replaces it)
 S_MDR2_OWN = True
 S_REPORTS_DIRECT = {'COL': False}
+# U3e fourteenth step (2026-12-03): X_TDAR_MAR2, the 'x_tdar' entries
+# (switch_on_non_vector 2401, switch_on_constant 2425, both ODPF 2, ODSF
+# 2, DFF 0) find A[x] as held in MAR2 (INFERENCE).  Support, held words:
+# 2425 (and hash_on_constant's 2437) copy MAR2 to W10 at the entry; the
+# match exit 2470 (2439 for hash_on_constant) and the REF row's 24a8 put
+# W10 back in MAR2 and test its tag for REFo (CNDF 8 EM1 06); 2481 / 248d
+# then read [MAR2] and, for a REFo, walk the chain 2482-249f giving the
+# cells to R19: the single reference consumed, as switch_on_non_list's
+# chain rows free theirs (3305-3309).  So MAR2 holds the operand before any
+# dereference.  Only "its tag is not REFo" is discriminated (u3e_ipl 351
+# and 356, {INTo, 4} held directly: 2481 reads [4] and the result is not
+# used, as 350's 2497 read the MAR2 349's 34a0 left).  A probe with A[x] =
+# {REFo, c}, c = {INTo, 4} (scratch, not pinned) takes the REF row
+# 242c -> 24a6 -> 24a8 -> 248d: the else label, not the key's, so under
+# x_tdar's reading (MDR1 := A[x], no dereference) a bound REF would part
+# from pimm.py's g_word: what the S stage does for a REF operand is NOT
+# decided (the ipl run meets none).  Injection 'x_tdar_mar2_off'
+# (u3e_ipl.py; OBSERVED: STOP 351 at 2481, the old pin).
+X_TDAR_MAR2 = True
 X_TDAR_REPORTS = True   # 'x_tdar' (switch_on_non_vector) gives MRP / COL; injection 'sonv_reports_off'
 # U2, 2026-11-27, seventh session: for these entries, an operand held
 # directly (no pointer followed) leaves MAR1 with a value the harness
@@ -1006,6 +1066,11 @@ def setup(pu, name):
             return start | (4 | (0 if srp else 1) | (2 if col else 0)) << 2
         raise SStageUnknown('S-stage multiway set-up: %s tag %02x, TDPF %d (row entry UNKNOWN)'
                             % (name, data[0], nc['TDPF']))
+    if mdr == 'collect':
+        own = pu.an[pu.ir_field('x')]
+        if nc['ODPF'] != 1 or imm is None or _pu.is_stale(own) or own[0] != imm:
+            raise SStageUnknown('collect start for %s on %s: only the immediate\'s tag held'
+                                ' directly is run' % (name, own))
     if mdr == 'x_tdar':
         # FORMS 'switch_on_non_vector' (U3e thirteenth step)
         if nc['ODPF'] != 2 or imm is not None:
@@ -1016,6 +1081,8 @@ def setup(pu, name):
             raise SStageUnknown('x_tdar start for %s on a value the harness does not know' % name)
         pu.wr[mekbn.MDR1] = own
         pu.wr[mekbn.MAR1] = _pu.STALE
+        if X_TDAR_MAR2:
+            pu.wr[mekbn.MAR2] = own
         pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][own[0] & 63])
         if X_TDAR_REPORTS:
             # the chain reports for an operand held directly (S_REPORTS_DIRECT,
@@ -1037,7 +1104,7 @@ def setup(pu, name):
             # other row raises above), which the entry word's JMPF f (rassy
             # jmpf/9 arm f, 'call if not cond') tests
             pu.cond, pu.cond_cycle = True, 'S'
-    elif mdr:
+    elif mdr and mdr != 'collect':
         val = {'c16': sx16(v), 'c24': sx24(v), 'a24': v & 0xffffff}[mdr]
         pu.wr[mekbn.MDR1] = (nc['EMO2'], val & 0xffffffff)
     if mar:
@@ -1047,7 +1114,11 @@ def setup(pu, name):
              'sp': lambda: sp[1],
              'x_val': lambda: pu.an[pu.ir_field('x')][1]}[mar]()
         pu.wr[mekbn.MAR1] = (0, a & 0xffffffff)
-    if nc['ODPF'] == 1 and NANO_ODPF1:
+    if nc['ODPF'] == 1 and NANO_ODPF1 and nc['ODSF'] in ODSF_MDR:
+        # ODSF_MDR (U3e fourteenth step): the head register, as it stands,
+        # into MDR2 (collect_list: the old head the freed cell links to)
+        pu.wr[mekbn.MDR2] = pu.r[0x10 | nc['EMO1']]
+    elif nc['ODPF'] == 1 and NANO_ODPF1:
         head = pu.r[0x10 | nc['EMO1']]
         reg = {'MAR1': mekbn.MAR1, 'MAR2': mekbn.MAR2}.get(ODSF_MAR.get(nc['ODSF']))
         if reg is None:

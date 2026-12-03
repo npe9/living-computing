@@ -982,6 +982,20 @@ RULES = {
     # 4 in 3, 5 in 1, 6 in 18, 7 in 5, 9 in 22.  'c16s' (the old reading)
     # is the injection 'ext_ir_off'.
     'sc2f1_ir': 'ext_ir',
+    # U3e fourteenth step (2026-12-03): SC2F 2 on the S2 bus = rassy's
+    # 'dpt_ir' (sc2f/8 @24b7, its key-2 clause 25b3-25b6: 'get r6, dpt_ir';
+    # key 3 25b7 'dpt_ir_pull'; HELD-SOURCE names, the clause not testing
+    # WRBF).  Read as the instruction's second cell, the word after IR in
+    # the instruction stream (INFERENCE: the six two-cell instructions'
+    # routines, set_constant 3180, write_constant 3191, put_constant 31ca,
+    # read_constant 3437, get_constant 3860 / 3869, wait_constant 39c0 /
+    # 39c8, each take it at their first word as the constant, and their
+    # exits make R04 := R04 + 2, u2_append.END_WORD_R04's two-cell half;
+    # pimm.py's i_put_constant takes cells[pc + 1]).  Census (image 2,
+    # WRBF clear, an S2 destination): 20 words, those plus 0c07, 4c5e,
+    # 4c6b, 4cad.  The old reading was R02 (select 2 as a register).
+    # Injection 'sc2_dpt_ir_off' (u3e_ipl.py).
+    'sc2_dpt_ir': True,
     # CNDF 7 with EM1 29: COND := the MRB (tag bit 0) of the ALU's AS1
     # input is ON.  INFERRED (U2, 2026-11-27, third session).  Decided at
     # 31ec-31ed (put_reused_structure's 'other' row, MDR1 = the
@@ -2437,6 +2451,13 @@ class PU:
             elif sc2 == 1 and RULES['sc2f1_ir'] and (RULES['sc2f1_ir'] == 'ext_ir'
                                                 or not bit(x, mekbn.WRB_BIT)):
                 v = self.ir_s2(upc, x)
+            elif sc2 == 2 and not bit(x, mekbn.WRB_BIT) and RULES['sc2_dpt_ir']:
+                # RULES['sc2_dpt_ir']: the instruction's second cell
+                a = (self.pc + 1) & M32 if self.pc is not None else None
+                if a is None or a not in self.mem:
+                    raise Unmodelled(upc, 'SC2F 2 (dpt_ir): no second instruction cell')
+                v = self.mem[a]
+                self._reads.append(('dpt_ir', v))
             elif sc2 == 0xa and not bit(x, mekbn.WRB_BIT) and RULES['sc2_a_imm']:
                 # RULES['sc2_a_imm']: the immediate EM2 << 4 | EM1
                 v = (0, (field(x, 'EM2') << 4 | field(x, 'EM1')) & M32)
