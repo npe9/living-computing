@@ -23,8 +23,9 @@ entered by the 7030 FORTRAN convention as ruled in R3a:
 | `bool.strap` | CHI lines 99-106 | RECONSTRUCTION: `LWF(U)`, because LOAD zeroes the flag bits (Reference Manual printed p.88) | all 64 bits through the caller's `ST(U)`; the printed heading |
 
 Not here: EXP, SIN, COS and TANH (on C22-6751 p.17's list, but CHITRAN does
-not call them), the initializing routine (R3b), and IOCS's MCP paths (R3d
-item 4: `$CHEX`, `$SPR`, the decimal tape).
+not call them), the initializing routine (R3b), and IOCS's remaining MCP
+paths (`$SPR` printing, `$REW`, the system reader; the decimal tape read is
+`iocs_tape.strap`, below).
 
 ## IOCS: formatted output and input (R3d items 1 and 2)
 
@@ -160,3 +161,31 @@ sets are in the test's header). They are:
 **Next (step 3, not built):** the model's disk (`io_disk_image`,
 `decks/io_disk*.strap`) under FIODSK, one arc per channel command. The
 first arcs come from MCP's `$CHEX` with item 4.
+
+## IOCS: the decimal tape through MCP (R3d item 4, `iocs_tape`)
+
+Plan: `fortran_bss_plan.md` "R3d item 4" (readings, CHOSEN rules, and the
+first slice BUILT, with what was MEASURED). Under MCP from the post-IPL
+image, CHITRAN's `5D IOD,TAPE,,,,EVEN,,SAVE` and its REEL card go through
+IBM's own job control. Then `READ(TAPE,100) IDENT` and the run-time FORMAT
+read of sample 1 go through MCP's `$CHEX`, `$RD` and `$WAIT`.
+
+| file | what | checked by |
+|---|---|---|
+| `iocs_tape.strap` | `IOTGET`, the deck's FIOGET for a decimal tape unit: it finds the unit in FIOREF, gives `$CHEX` with IOCS's table of exits (IOTOE: four `$RET`s, Fig. 4) on the first operation, then `$RD` and `$WAIT`. It judges the status after the wait (EOP alone, else FLIBER) and turns the record's 80 BCD frames into IOCS's A8 record. | `tests/check_fortran_iocs_tape.py` |
+
+The loading deck's table, CHOSEN: `FIOREF` is the count n.0, then two
+words per decimal tape IOD:
+- the unit, as a FORTRAN integer;
+- its reference number, n.0 (p.25 rule 3, so 5D is 1), with bit 63 set
+  once `$CHEX` has been given.
+
+SCAFFOLD:
+- the read count is 8 words, because the model's tape has no gaps;
+- the IOD and REEL cards are on TWS;
+- SMAXUB is planted as a LIM card's conversion leaves it;
+- IOCS sits at 150000, entered from *MAIN*;
+- FORM, TAPE and NOBS are planted.
+
+CHOSEN: the reel number 04156, because the printed `REEL,PUL` is a scratch
+reel to MCP. The injections OBSERVED are in the test's header.

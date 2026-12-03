@@ -17702,6 +17702,14 @@ rm -f "$BSV_DIR"/StretchFortranIocsInTb.bsv
 run "FORTRAN IV IOCS binary disk as a pseudo tape: CHITRAN's units 10 and 12 (decks/fortran_lib)" python3 check_fortran_iocs_bin.py
 rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 
+# FORTRAN IV IOCS, the decimal tape through MCP (fortran_bss_plan.md R3d
+# item 4, first slice): the go job with CHITRAN's 5D tape IOD and REEL card
+# on TWS, taken by IBM's job control (DECODE, TASIGN, TMOVE); iocs_tape's
+# $CHEX, $RD and $WAIT through MCP read IDENT and sample 1 off tape 4156;
+# MEAN / SD printed as output line 29.  INJECTION RECORD: the test's header.
+run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
+rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
+
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
 rm -f "$BSV_DIR"/StretchProblem*Tb.bsv "$BSV_DIR"/StretchFigure*Tb.bsv "$BSV_DIR"/StretchXwRefillTb.bsv "$BSV_DIR"/StretchIoReaderPrinterTb.bsv "$BSV_DIR"/StretchIoTapeTb.bsv "$BSV_DIR"/StretchIoDiskTb.bsv "$BSV_DIR"/StretchXmitTb.bsv "$BSV_DIR"/StretchLvsTb.bsv "$BSV_DIR"/StretchIboxWenTb.bsv "$BSV_DIR"/StretchIboxCbTb.bsv "$BSV_DIR"/StretchIboxCbrTb.bsv "$BSV_DIR"/StretchLoaderDeckTb.bsv "$BSV_DIR"/StretchLoaderRelTb.bsv "$BSV_DIR"/StretchLoaderFortTb.bsv "$BSV_DIR"/StretchLoaderBssTb.bsv "$BSV_DIR"/StretchLoaderOctalTb.bsv
