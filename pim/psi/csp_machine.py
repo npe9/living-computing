@@ -138,9 +138,21 @@ LABELS = {
         'INTERPOLATED (selector and order HELD, pseudo_memory set_code_area_top/3 @15b-160: '
         ':submit(Class, set_pe_code_area_top, {N, A}); SIMPOS\'s memory manager is not held.  Body OURS: '
         'the top pointer of areas 12 and 14 of context N := A, exactly what set_code_area_top/3 reads back '
-        'with blt c1 and checks at @163-16e (INFERENCE from that check); any other request refuses)',
+        'with blt c1 and checks at @163-16e (INFERENCE from that check).  P5b step 5: '
+        'set_pe_system_area_top {N, S} (set_pe_system_area_top/3 @4a-51) sets the size of area 10 of '
+        'context N to S, and allocate_kl1_network_area {P, 3, Area, S} (get_kl1_network_area_environment/2 '
+        '@219-222) the size of area 3 of context P to S and Area!in_use to on: what each caller reads back '
+        'at once with blt c3 and checks (@54-56 equal; @228-22b unified); any other request refuses)',
     ('csp_impl##console', 'instance', 'input_data', 2):
         'OURS (the CSP/main pmacs_window_process is not run; its input is recorded)',
+    ('simpos##process', 'instance', 'is_terminal_process', 1):
+        'INTERPOLATED (selector HELD, pseudo_pe_process $or$0/1 @313-319: `\\+ :is_terminal_process(P)` on '
+        'the creating process (process self/2 @21-25), so create/3 goes on only when it fails; that it '
+        'fails for the CSP main program\'s process is INFERENCE from the boot needing it.  Body OURS: fails)',
+    ('simpos##area', 'class', 'get_common_heap_area', 3):
+        'INTERPOLATED (selector and order HELD, pseudo_memory get_kl1_network_area_environment/2 @20f-214: '
+        ':get_common_heap_area(#area, 3, Area); then Area!process_no and Area!in_use are read @215-227. '
+        'Body OURS: one area instance per number, made once, process_no the CSP\'s own context 0)',
 }
 
 
@@ -150,6 +162,29 @@ LABELS = {
 # word gives the pseudo PE's.  Discriminated only as 'larger than the
 # pages the loader asks for' (set_code_area_top/3's blt 66).
 AREA_LIMIT = 0x4000
+
+# The system registers of the CSP's own PSI-III that the held CSP reads
+# (blt 91, SYSREG in the held microcode's mnemonic table; P5b step 5).
+# Register 4 is the machine's memory size in pages: HELD-SOURCE meaning,
+# IFS exper-apps/pimos/examds.tar.Z examds/editor2/gc_checker.esp:21-26
+# (`system_register(4,Sys4), system_register(5,Sys5), ... P is S5/S4*100.0,
+# % free memory per system memory`), with register 5 the free pages
+# (kappa2.tar.Z kappa2/user_if/pb/pcn.esp:70-74, its difference printed
+# as `\qpages`).  The VALUE is INFERENCE: 64 Mw, the PSI-III's largest
+# main memory (Nakashima's thesis p.123, docs/psi_microword.md §3b), in
+# 1024-word pages (HELD-SOURCE: csp_sys_init page_size/2 @120-121
+# divides a word count by 0x400, and size_of_area5/2 goes through it).  No held word gives the Pseudo Multi-PSI
+# CSP's own memory size.  The held reader, pseudo_csp_pes
+# set_kl1_heap_limit/2 @dd-ee, takes Sys4 - 120 - size_of_area5 as the
+# most the heap may be, and $or$0/3 @10a-11d keeps PIMM.PARAM's
+# kl1_heap_limit unless it exceeds half of that: with this value the
+# PARAM's figure is kept (discriminated only as 'large enough').
+SYSTEM_REGISTERS = {4: 0x10000}
+
+# The hardware context whose area 3 holds the KL1 network area (the area
+# instance's process_no, P5b step 5).  OURS: the CSP's own context, 0; the
+# pseudo PEs' contexts are 1, 2, ... (new_context).  No held word gives it.
+COMMON_HEAP_CONTEXT = 0
 
 
 class DictBackend:
@@ -185,6 +220,7 @@ class PseudoPSI:
         self.binaries = {}        # id(binary_file) -> [file, bytes, buffer size, bytes read]
         self.areas = {}           # (context, area) -> {'top': .., 'limit': ..} (step 4, OURS)
         self.requests = []        # memory_manager requests, in order (step 4)
+        self.heap_areas = {}      # common heap area number -> simpos##area (step 5, OURS)
 
     # pseudo PE contexts
     def new_context(self, pe):
@@ -221,12 +257,32 @@ class PseudoPSI:
         r = self.areas.get((ctx, area), {})
         if which == 'limit':
             return r.get('limit', AREA_LIMIT)
-        if 'top' not in r:
-            raise K.Refusal('machine', 'blt c1: the top pointer of area %d of context %d was never set' % (area, ctx))
-        return r['top']
+        if which not in r:
+            raise K.Refusal('machine', 'blt %s: the %s of area %d of context %d was never set'
+                            % ({'top': 'c1', 'size': 'c3'}[which], which, area, ctx))
+        return r[which]
+
+    def set_area_size(self, ctx, area, size):
+        self.areas.setdefault((ctx, area), {})['size'] = size
+
+    def common_heap_area(self, m, n):
+        """The area instance for common heap area N (OURS: made once)."""
+        a = self.heap_areas.get(n)
+        if a is None:
+            a = self.heap_areas[n] = K.new_instance(m.lib, 'simpos##area', m)   # constant slots only
+            m.set_slot(a, 'process_no', COMMON_HEAP_CONTEXT)
+        return a
 
     def set_area_top(self, ctx, area, top):
         self.areas.setdefault((ctx, area), {})['top'] = top
+
+    # blt 91 (P5b step 5): a system register of the CSP's own PSI-III
+    def system_register(self, n):
+        """System register N (SYSTEM_REGISTERS); any other refuses."""
+        if n not in SYSTEM_REGISTERS:
+            raise K.Refusal('machine', 'blt 91: system register %d has no model value (csp_machine.'
+                            'SYSTEM_REGISTERS)' % n)
+        return SYSTEM_REGISTERS[n]
 
     # blt 72 / 73
     def read_physical(self, addr):
@@ -552,8 +608,41 @@ def memory_manager_submit3(m):
         for area in (12, 14):
             csp.set_area_top(ctx, area, top)
         return m.proceed()
-    raise K.Refusal('simpos', 'memory_manager submit/3 %r %r: only set_pe_code_area_top {N, A} is modelled'
-                    % (req, args))
+    if req == K.Atom('set_pe_system_area_top') and isinstance(args, K.Vec) and len(args.args) == 2 \
+            and all(isinstance(a, int) for a in args.args):
+        # P5b step 5: pseudo_memory set_pe_system_area_top/3 @4a-56 reads
+        # area 10's size back with blt c3 and checks it equal (blt 62)
+        ctx, size = args.args
+        csp.requests.append(('set_pe_system_area_top', ctx, size))
+        csp.set_area_size(ctx, 10, size)
+        return m.proceed()
+    if req == K.Atom('allocate_kl1_network_area') and isinstance(args, K.Vec) and len(args.args) == 4 \
+            and isinstance(args.args[0], int) and isinstance(args.args[1], int) \
+            and isinstance(args.args[3], int):
+        # P5b step 5: get_kl1_network_area_environment/2 @219-22b checks
+        # Area!in_use \== off, then unifies area P's size (blt c3) with S
+        proc, area, a, size = args.args
+        csp.requests.append(('allocate_kl1_network_area', proc, area, size))
+        csp.set_area_size(proc, area, size)
+        m.set_slot(K.deref(a), 'in_use', K.Atom('on'))
+        return m.proceed()
+    raise K.Refusal('simpos', 'memory_manager submit/3 %r %r: only set_pe_code_area_top, '
+                    'set_pe_system_area_top and allocate_kl1_network_area are modelled' % (req, args))
+
+
+def process_is_terminal1(m):
+    # :is_terminal_process(P) (module labels): the CSP's process is not one
+    _csp(m)
+    return m.fail()
+
+
+def area_common_heap3(m):
+    # :get_common_heap_area(#area, N, Area) (module labels)
+    csp = _csp(m)
+    n = K.deref(m.x[0])
+    if not isinstance(n, int):
+        raise K.Refusal('simpos', 'area get_common_heap_area/3 with %r' % (n,))
+    return m.proceed() if m.unify(m.x[1], csp.common_heap_area(m, n)) else m.fail()
 
 
 CONSOLE = 'csp_impl##console'     # OURS: the CSP/main window's stand-in
@@ -604,6 +693,8 @@ MODELS = {
     ('simpos##unix_file', 'instance', 'close', 1): unix_close,
     ('simpos##binary_file', 'class', 'open', 5): binary_open5,
     ('simpos##memory_manager', 'class', 'submit', 3): memory_manager_submit3,
+    ('simpos##area', 'class', 'get_common_heap_area', 3): area_common_heap3,
+    ('simpos##process', 'instance', 'is_terminal_process', 1): process_is_terminal1,
     ('simpos##binary_file', 'instance', 'size', 2): binary_size2,
     ('simpos##binary_file', 'instance', 'new_buffer', 3): binary_new_buffer3,
     ('simpos##binary_file', 'instance', 'read', 1): binary_read1,

@@ -82,6 +82,15 @@
         Process!user := Self_process!user,
         Process!status := dormant, ! ;
 
+    % :create_core(Class, Process, Context, Kind) -- P5b step 5
+    % (2026-12-02).  INTERPOLATED: the selector and the order are HELD
+    % (pimmcsp##pseudo_pe_process $or$1/3 @32b-330, sent to the class
+    % #pseudo_pe_process with Kind = 7, after create_for_pseudo_pe_process
+    % /7); what Kind means is not held.  The body is OURS: the printed
+    % create_core/3 above, Kind not used.
+    :create_core(Class, Process, Context, _) :-
+        :create_core(Class, Process, Context) ;
+
     % :self(#process, P) -- P is the calling process.
     % INTERPOLATED from: the call sites `:self(#process, Process)` in the
     % printed stream:get/2 (TM-100 Fig. 3.6, PDF p15) and in the printed

@@ -646,3 +646,129 @@ Tests: `psi/test_csp_ipl.py` (in run_tests.sh). Injections:
    physical word 5 (blt 72), which no held firmware image in the model
    gives yet. ref/pu must also take the CSP-built state (ihp at the
    image's end, stadr, bmadr) in place of its harness values.
+
+## 10. Step 5 begins: init past blt 91, the pseudo PE processes up to physical word 5 (2026-12-02)
+
+**Item 1: blt 91, system register 4.** `pseudo_csp_pes set_kl1_heap_limit/2`
+@d5-ef reads register 4 (`a7 00 00 04`, `91 00 00 00`), subtracts 120 and
+`size_of_area5/2` (pages, 87 here), and `$or$0/3` @10a-11d keeps
+PIMM.PARAM's `kl1_heap_limit` unless it exceeds half of that (1 if the
+remainder is not positive).
+- Meaning HELD-SOURCE: register 4 is the machine's memory and register 5
+  its free memory, both in pages. IFS `exper-apps/pimos/examds.tar.Z`
+  `examds/editor2/gc_checker.esp`:21-26 (`system_register(4,Sys4),
+  system_register(5,Sys5), ... P is S5/S4*100.0, % free memory per system
+  memory`); `kbms-clp/simpos/kappa2.tar.Z` `kappa2/user_if/pb/pcn.esp`:70-74
+  prints the register-5 difference as `\qpages`. Mnemonic SYSREG in the
+  held microcode's table (`asm/pu_sysinit.py`); cil names
+  `system_register/2`.
+- Value INFERENCE: 0x10000 pages, 64 Mw in 1024-word pages (the page
+  size HELD-SOURCE: `csp_sys_init page_size/2` @120-121 divides a word
+  count by 0x400, and `size_of_area5/2` goes through it), the PSI-III's
+  largest memory (Nakashima's thesis p.123, `../psi_microword.md` §3b). No
+  held word gives the CSP's own memory. `csp_machine.SYSTEM_REGISTERS`;
+  kl0 row blt 91 `system_register` (INFERENCE).
+- OBSERVED: init hands `write_kl1_heap_limit/3` PE 0's limit 0x800 (the
+  PARAM's) and stops there @1f1-1f6 on `pseudo_multi_psi`'s unset class
+  slots (`self_instance`, then `total_pe_count` of it). boot/1 stops at the
+  same place (pseudo_memory @1f6; 19,286 and 19,832 kl0 steps). So
+  `set_kl1_heap_limit/2` does not complete yet: that stop is a wiring
+  stop, since `build()` does not run create/8, and create/8 is gated by
+  word 5 (item 4). Pinned: `test_csp_impl.py` (`STOP_INIT`, `STOP_AT`,
+  `test_kl1_heap_limit`); injections `csp_impl.json` 7/7.
+
+**Item 2: `pseudo_multi_psi create/8`** (main `init/1` @1e1's
+`initiate_pseudo_multi_psi/1` @140-166), run by `psi/csp_pmp.py` and pinned
+by `psi/test_csp_pmp.py`. It runs as held code up to `pseudo_pe_process
+set_start_code/2` @2af (blt 72 of physical word 5), from `activate/1` @199
+for PE 0, in 4,687 kl0 steps. Added on the way, each labelled in its file:
+- `area` (a new stand-in with the slots `process_no` and `in_use` only)
+  and the model `area get_common_heap_area/3` (INTERPOLATED; `process_no`
+  is the CSP's context 0, OURS);
+- the `memory_manager submit/3` requests `allocate_kl1_network_area {P,
+  3, Area, S}` and `set_pe_system_area_top {N, S}` (INTERPOLATED: each sets
+  the area size that the caller reads back at once with blt c3);
+- blt c3 `area_size` (kl0 row, INFERENCE; ARSIZE in the mnemonic table;
+  cil `area_size/3`);
+- `process is_terminal_process/1` fails (the model; `$or$0/1` @313-319 is
+  `\+ is_terminal_process`; INFERENCE that the CSP's process is not one);
+- `context create_for_pseudo_pe_process/7` and `process create_core/4`
+  (stand-in methods, INTERPOLATED). Their orders are read from `$or$1/3`
+  @31e-336: `(#context, Ctx, N, query, default, query, middle)`, then
+  `create_core(#pseudo_pe_process, Process, Ctx, 7)`;
+- OURS wiring in `csp_pmp.run()`: `:create(#boot_process, Boot)`. The boot
+  process then holds context 0 and `#process!instance_array` exists, so
+  PE 0's context is 1, the PseudoPSI's numbering.
+
+OBSERVED:
+- the network area is 13 pages, in area 3 of context 0;
+- PE 0's system area is 87 pages, in area 10 of context 1;
+- `total_pe_count` is 1 (PIMM.CONFIG's map names PE 0 only);
+- `pe_number_table` is now the held vector (0x41 elements, `initiate/4`
+  @4d-50), all 0. Its entry is written after `activate/1` (blt 28 @2de),
+  past the stop.
+
+**So the OURS `pe_number_table` is not retired**: `csp_impl.build()` still
+writes it for impl and ipl.
+
+The census `--csp` (no model attached) moves from 9,922 to 9,923 rows; the
+new row is `create_core/4`, inherited by `pseudo_pe_process` and refused
+when run alone. Two `get_common_heap_area/3` rows move from the simpos
+category to the standin one (simpos 35 -> 33, standin 192 -> 194,
+artefact 5,214 -> 5,215; `test_csp.py`). `esp_census.py --check` is
+unchanged (41 rows).
+
+**Item 3: `csp_pe_state create/3` fails on a font.**
+- Its `create_window/1` @158-16b opens `font:tiny_7.font` and
+  `font:csppestate.font` (both held, psdpim `FONT.DIR`) and
+  `font:kanji_16.font`. That font is in none of the 326 tar archives under
+  `docs/nonlocal/` (their listings searched for `kanji`).
+- The font stand-in fails `create/3` for a missing file (INFERENCE,
+  `standin/font.esp`). The failure backtracks through `state_pes
+  create_pes_y/6`. Both 8 x 4 grids from `get_pes_configurations/6` are
+  equal; the `[]` case @171 is the last failure seen, not the cause.
+- With a throwaway `kanji_16.font` (test_11's bytes, in the test only),
+  create/3 goes on and stops at `half_size/1` @325-32f, `simpos##library
+  get_predicates/4` (a SIMPOS-version probe for `character to_hankaku`).
+- `kanji_16.font` is a SIMPOS system font: held source names
+  `>sys>font>kanji_16.font` (cal-esp `deb2.12/init.esp`:314-318, cited in
+  kl0.py `pathname_remote_or_local`). MENDELS substitutes test_11's file
+  for it (OURS, `mendels.py` `SUBSTITUTE_FONTS`).
+- The CSP's model is not changed: the substitution would only move
+  create/3 to the next refusal (`library get_predicates/4`), so the OURS
+  PE_STATE recorder stays either way. Whether to adopt MENDELS's
+  substitution for the CSP is an open decision.
+
+**Item 4: physical word 5.** HELD-SOURCE cells give its role, not its
+value. It is the base of a table of 0x100-word blocks, one per hardware
+context:
+- `pseudo_mpc read_pcb/4` @843-852 and `write_pcb/4` @8b4- address word 5
+  + (N << 8) + I (blt 54 shift_left): the PCB, as blt 90/94 (I < 32 is
+  `pseudo_pe_process pcb_entry/4`'s check);
+- `pseudo_pe_process do_set_epcb/4` @2e7-2ef: + 0x40 + 0x100 N + I (the
+  EPCB);
+- `do_get_acb/4` @2f5-2fd and `do_set_acb/4` @305-: + 0xd8 (the ACB);
+- `start_code/2` @2a0-2a8 and `set_start_code/2` @2ae-2b6: + 0x70, the
+  start code. `activate/1` writes 0x200 there; boot.init's start gives
+  "20c".
+
+This matches TM-444 p35 (OCR): the PSI-II firmware keeps SIMPOS's PCBs in
+its "System Area".
+- Searched, no value found: the other blt 72/73 sites with a constant
+  address (only 4a02 and the FEP buffer word a1), and
+  `printed/NAMED_NOT_DEFINED.md` (the System Area layout is ABSENT).
+- Not searched: the sysinit initialisation microprogram (0x5000-0x523f)
+  and syspsi for a literal 5.
+
+**Infeasible from held sources now.** One way to model it is an OURS base,
+with kl0's PCB (blt 90/94) aliased onto the block. That choice is the open
+decision; it gates `activate/1` and so the rest of `create/8`.
+
+**Next blockers, ranked:**
+1. Word 5 (an owner decision: an OURS base, or a source). After it:
+   `activate/1`'s `add_program/2`, `create_name/1`, `set_status/2` and
+   `suspend/2` to `pmp_scheduler`; then create/8's `start_pe/2`,
+   `get_fep_pe_instance/2` and `yield_trap_handler initiate/2`.
+2. init's `write_kl1_heap_limit/3`, once create/8 completes.
+3. For csp_pe_state: the window's `library get_predicates/4`, and a
+   kanji_16 font.
