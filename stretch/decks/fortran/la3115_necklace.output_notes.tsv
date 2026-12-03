@@ -1,0 +1,36 @@
+# pdf_page	line	col	kind	reading	note
+73	0	0	not-output	- 69 -	report page number at the foot; omitted
+73	0	0	speck	-	two large round marks in the left margin (binding holes) and small dashes in the left margin; marks on the sheet, not output (recur on PDF pp.74-78)
+73	1	16	as-printed	O	the printer's letter O prints as a slashed O (PROBLEM, APPROX; also CONST, VOL-R, DQ OUT on every page); transcribed O, as in the data cards
+73	2	1	as-printed	+	FORMAT 8 asks for overprint (1H+), but NEK-4, NECKLACE. prints one line below the IDENT line: this printer advanced one line for '+'
+73	3	0	as-printed		empty record: FORMAT 8 ends in //, which writes two empty records after the text record; each prints as a blank line (the integer line is 3 pitches below NEK-4); an empty record is an empty line in this file
+73	9	68	ambiguous	3	R(5) 2nd digit: this printer's 3 has a flat top and no left stem, its 5 a flat top with a short left stem that often prints faint; read at 600 dpi as 3; R**4(5) prints 2.968444E-08 = (1.312599E-02)**4 (a 5 would give 5.23E-08)
+73	19	25	as-printed	.000000E 00	zero prints with no leading digit and a blank exponent sign (.000000E 00), as in every block
+73	25	0	as-printed		empty record: the CONST WRITE has exactly 8 items, so FORMAT 10's / is reached and writes an empty record; it prints as a blank line (SUM-Q is 2 pitches below CONST); the same after every CONST line
+73	36	68	ambiguous	5	DQOUT(5) -1.513587E+03, 2nd digit 5 and 4th digit 3: this printer's 3 has a flat top and no left stem, its 5 a flat top with a short left stem that often prints faint; read at 600 dpi; DULEAK(5) = (DQOUT(5)-DQOUT(4))*DT/(SPHT(5)*XMASS(5)) agrees with the printed 4.858688E-05
+73	38	24	as-printed	-.000000E 00	a negative zero prints with its minus sign (-.000000E 00), here and in later DULEAK rows
+73	49	44	ambiguous	8	6th digit has its upper-right stroke missing (prints like a delta); read 8: closer to 8 than to this printer's 6; fields 1, 2 and 4 of the row print 1.947485E+00
+73	59	66	ambiguous	3	DQOUT(5) -3.041213E+03 first digit and DQOUT(7) -8.937305E+02 3rd digit: this printer's 3 has a flat top and no left stem, its 5 a flat top with a short left stem that often prints faint; read at 600 dpi as 3; DULEAK(5)-(8) from DQOUT, SPHT and XMASS agree with the printed values
+74	0	0	not-output	- 70 -	report page number at the foot; omitted
+74	1	66	faint	9	first digit faint, upper loop and stem visible
+74	2	2	speck	-	a dash under the DULEAK label in columns 2-3 of this line; a mark on the sheet, not output
+74	3	80	ambiguous	2	DUSUM(6) first digit's bottom bar is faint (2 or 7); read 2: DUSUM(6) cycle 1 + DUPWR(6) + DULEAK(6) = 2.019350E-03
+74	27	24	faint	8	first digit faint, lower loop and part of the upper visible
+74	28	113	illegible	?	SP HT(8) 5th digit has a round top, a stem going down and an open loop: like this printer's 9 with an unclosed loop or a 5 with a rounded top; settled by context: 9, since DULEAK(8) = (DQOUT(8)-DQOUT(7))*DT/(SPHT(8)*XMASS(8)) gives 5.023134E-03 with 7.350966E+06 (printed 5.023128E-03) but 5.023404E-03 with 7.350566E+06; SPHT(9), SPHT(10), SPHT(11) at 294.04, 293.87, 293.82 extrapolate to about 7.35098E+06 at TEMP(8) 294.5248
+74	45	12	ambiguous	5	DQOUT(1) 2nd digit: this printer's 3 has a flat top and no left stem, its 5 a flat top with a short left stem that often prints faint; read at 600 dpi as 5; DULEAK(1) = DQOUT(1)*DT/(SPHT(1)*XMASS(1)) agrees with the printed -1.966369E+00
+74	47	27	ambiguous	5	DULEAK(2) 3rd digit: this printer's 3 has a flat top and no left stem, its 5 a flat top with a short left stem that often prints faint; read at 600 dpi as 5; (DQOUT(2)-DQOUT(1))*DT/(SPHT(2)*XMASS(2)) agrees
+75	0	0	not-output	- 71 -	report page number at the foot; omitted
+75	25	10	ambiguous	3	first digit: this printer's 3 has a flat top and no left stem, its 5 a flat top with a short left stem that often prints faint; read at 600 dpi as 3; the printed QT row sums to SQT 3.763335E+06
+75	29	58	as-printed	5	QSUM last digit prints 5 (flat top and stem, as this printer's 5); the printed Q values of the row add to 4.7192559E+07
+75	59	83	illegible	?	DUSUM(6) 3rd digit is a damaged loop glyph, part of its strokes missing (8 or 3); settled by context: 8, since TEMP(6) on PDF p.76 prints 3.475056E+03 = UAI 293 + 3182.056
+76	0	0	not-output	- 72 -	report page number at the foot; omitted
+76	37	12	ambiguous	8	2nd digit's upper-left and lower-left strokes are faint, leaving a 3-like shape with a round top; read 8 (this printer's 3 has a flat top); the row's printed QSUM 8.550172E+07 needs 1.897793E+07
+76	42	14	ambiguous	8	4th digit's left strokes are faint, leaving a 3-like shape with a round top; read 8 (this printer's 3 has a flat top); not checked by arithmetic
+77	0	0	not-output	- 73 -	report page number at the foot; omitted
+77	21	30	ambiguous	3	6th digit is broken, flat top with a faint lower stroke (3 or 5); read 3, no left stem as this printer's 5 has; the printed QT row sums to SQT 6.447183E+06 with 1.257439E+06 (5 would leave a residue of 20)
+77	24	66	faint	9	first digit's upper loop is open at the top (prints like a y); read 9; the row's printed QSUM 8.474877E+07 needs 9.143092E+06
+77	26	80	ambiguous	2	DUPWR(6) first digit's bottom bar is faint, so it could be read 7; read 2: DUPWR(7)/DUPWR(6) = 0.544 here and 0.547 in the cycle before (7 would give 0.189), and DUPWR(6)/ERGS is 6.87E-05 here against 6.91E-05 in the cycle before
+77	61	1	as-printed	0	FORMAT 12 record after the last cycle; it prints nothing, so whether it fell at the foot of this page or the head of PDF p.78 cannot be seen; placed here
+78	2	1	as-printed	+	FORMAT 15 asks for overprint (1H+), but EXIT ON TIME prints on the line below INCOMPLETE., not on it: this printer advanced one line for '+' (as for FORMAT 8 on PDF p.73)
+78	0	0	not-output	B        JOB NO2-CHEZEM    FOX    NO2    5      22462249 1         0806 NO2-CHEZ	line below Q-MAX (spacing approximate): a JOB control card listed by the system when GO TO 50 reads past the data deck; not written by the program; omitted from the output
+78	0	0	not-output	- 74 -	report page number at the foot; omitted

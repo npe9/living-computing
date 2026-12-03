@@ -52,12 +52,16 @@
     "ID": "only in EQUIVALENCE (IFILE(19), ID) (printed p.37): the card-type-3 field is read but never used",
     "PRIME": "the labelled COMMON block name /PRIME/ (printed p.37)",
     "PM": "card 1, B TYPE,COMPILGO,FORTRAN,PM (printed p.37): a fourth TYPE field, not in C22-6751 p.28 Fig. 13; meaning unknown (a later release, as LMAP is)",
-    "PUNCH": "card 7, T SUBTYPE,FORTRAN,LMAP,PUNCH (printed p.37): punch option not in p.28 (PBIN, NOPUN, null); a later release"
+    "PUNCH": "card 7, T SUBTYPE,FORTRAN,LMAP,PUNCH (printed p.37): punch option not in p.28 (PBIN, NOPUN, null); a later release",
+    "2": "card 5, '2 IOD,$READER' (printed p.37): unit 2 with no terminal D, which C22-6751 p.25 allows for a pseudo-IOD; read in the ink as a bare 2 (no B or D glyph in column 4 or later)"
   },
   "type_extra": [
     "PM"
   ],
   "punch_opt_extra": [
     "PUNCH"
+  ],
+  "iod_bare": [
+    2
   ]
 }
