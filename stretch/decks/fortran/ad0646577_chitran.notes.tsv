@@ -5,6 +5,8 @@
 #       asprinted = printed as given although it differs from the other units, kept, not corrected.
 # card	col	kind	reading	note
 1	19	drift	I	the T card is printed about 0.7 column left of the program grid; the narrow I of FIOD falls outside the cell's centre
+6	6	ambiguous	B	unit suffix of 12B: in this print B looks like 8 ("128"); B by C22-6751 p.25 rule 1 (a binary-type IOD, disk or binary tape, is the unit followed by a B) and p.26 Fig. 6 (IOD, DISK, exit, channel, number: 2899 is the number of disk arcs reserved). Read at 600 dpi (PDF p.50): the glyph has the flat left stem of column 1's B and of SUBTYPE's B, unlike the two rounded 8s of 2899 on the same card. Unit 12 is the binary disk card 144 WRITEs and card 192 READs
+7	6	ambiguous	B	unit suffix of 10B, as card 6: B by C22-6751 p.25 rule 1 and p.26 Fig. 6 (101 arcs reserved); at 600 dpi the glyph matches column 1's B, not an 8. Unit 10 is the binary disk card 45 WRITEs, card 108 REWINDs and card 116 READs
 13	65	damaged	O	looks like IGC: the O is printed open on the right, exactly like the zeros of 400 on the same card. IGO because the main program sets IGO (card 47) and CHI reads it from this COMMON slot (card 80, used at cards 98-106); with IGC the transformation title could not work
 34	11	damaged	=	glyph damaged; SAVE=GROUP is the only statement form that fits (SAVE is INTEGER, card 18)
 38	13	faint	C	C of CONTROL, faint

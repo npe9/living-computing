@@ -55,9 +55,33 @@ more samples and on the samples pooled.
 cards:
 - the FIOD deck: IOD 2D `$READER`, 3D `$PRINTER`, 5D TAPE (EVEN parity,
   SAVE) with a REEL card, 12B and 10B DISK, and `END` in column 10;
+  the suffix and the disk fields are explained below;
 - the main program;
 - the subroutines CHI(TFUNC), TRAN(STEP,IDFF,OB), MAXMIN and PRINT1(K);
 - the functions T1-T11, the eleven transformations.
+
+**The FIOD unit suffix.** In this print the B of `12B` and `10B` looks
+like an 8, so the cards could be misread as units 128 and 108. C22-6751
+settles it (read in the page image, PDF p. = printed p.):
+- p.25, "General rules for constructing IOD cards", rule 1: a
+  binary-type IOD (disk, or binary tape) holds the decimal unit followed
+  by a B; rule 2: a decimal-type IOD (printer, decimal tape, system
+  pseudo-IODs) holds the unit followed by a D. The same page lets a DISK
+  omit the B, a PRINTER or pseudo-IOD omit the D, and a TAPE carry "a
+  pure integer", which is assumed binary (p.26 Fig. 5 shows u alone).
+- p.26 Fig. 6: a disk IOD is `IOD, DISK, exit, channel, number`, and
+  "Number specifies the number of disk arcs to be reserved for this
+  symbolic file". Fig. 7 drops the fields for a job's only disk file;
+  Fig. 8 (`IOD, DISK,,,n`) is the form "for more than one disk file".
+So CHITRAN's two disk files reserve 2899 arcs (unit 12, the binary
+scratch of the observations: WRITE card 144, READ card 192) and 101 arcs
+(unit 10, the per-sample control records: WRITE card 45, READ card 116),
+and both are B units. At 600 dpi (PDF p.50) the suffix glyph has the flat
+left stem of the column-1 B and of SUBTYPE's B, unlike the rounded 8s of
+`2899`; notes.tsv records both cells (cards 6 and 7, column 6). The
+verifier checks that each name field ends in B or D, pins a bare unit
+(only Kolmogorov's `2 IOD,$READER`), and checks the arc count of each
+disk IOD.
 
 Every subprogram is preceded by its own `T SUBTYPE,FORTRAN,LMAP,PBIN`
 card. The listing does not print the JOB and TYPE cards (C22-6751 p.28
@@ -68,10 +92,10 @@ The notes file lists:
 - 15 notes on cells that are faint or off the measured grid (13 faint,
   1 stray, 1 drift); the ink is there but light;
 - 6 damaged glyphs;
-- 6 ambiguous readings;
+- 8 ambiguous readings (two are the FIOD suffixes above);
 - 2 as-printed oddities.
 
-The 12 damaged and ambiguous cells are the ones that could not be read
+The 14 damaged and ambiguous cells are the ones that could not be read
 from the glyph alone. Each note gives the reading chosen and the reason
 for it. Two readings were settled only from context:
 - card 116, unit `10` (the second digit is a bare arc);
@@ -253,7 +277,8 @@ program and no subprograms. It is the only deck here whose listing
 prints the **TYPE card** (`B TYPE,COMPILGO,FORTRAN,PM`; the fourth field
 PM is not in C22-6751 p.28). The listing then prints:
 - the FIOD deck: `1D` tape (EVEN, SAVE) with a REEL card, and
-  `2 IOD,$READER` with no terminal D, which p.25 allows;
+  `2 IOD,$READER` with no terminal D, which p.25 allows for a
+  pseudo-IOD (pinned as `iod_bare` in pins.json);
 - `SUBTYPE,FORTRAN,LMAP,PUNCH` (PUNCH is not on p.28);
 - the program, ending in `T SUBTYPE,DATA` with no data cards listed.
 

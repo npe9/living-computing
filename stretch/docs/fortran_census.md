@@ -146,11 +146,20 @@ of them.
 
 | deck | control cards printed | units the program uses |
 |---|---|---|
-| CHITRAN | SUBTYPE per unit; FIOD: 2D $READER, 3D $PRINTER, 5D TAPE (EVEN, SAVE) with `REEL,PUL`, 10B and 12B DISK | system reader and printer; TAPE=5 (decimal, tape 4156); disks 10 and 12, binary scratch written and read back |
+| CHITRAN | SUBTYPE per unit; FIOD: 2D $READER, 3D $PRINTER, 5D TAPE (EVEN, SAVE) with `REEL,PUL`, 10B and 12B DISK (101 and 2899 arcs, p.26 Fig. 6) | system reader and printer; TAPE=5 (decimal, tape 4156); disks 10 and 12, binary scratch written and read back |
 | Kolmogorov | the TYPE card `B TYPE,COMPILGO,FORTRAN,PM`; FIOD: 1D TAPE (EVEN, SAVE) with `REEL,NULXXXX`, `2 IOD,$READER` | MEDIUM = 1 or 2 |
 | BI-CHI | none | system reader and printer; READ (5,FMT) |
 | NECKLACE | SUBTYPE per unit, no IOD | ITP=10 and JTP=9, set by DATA |
 | HOTFLO | SUBTYPE per unit, with a deck id in columns 67-71; no IOD | system reader and printer; unit 12 (film plot caption) |
+
+The unit suffix is C22-6751 p.25's (rules 1-2, read in the page image):
+B for a binary-type IOD (disk or binary tape), D for a decimal-type one
+(printer, decimal tape, system pseudo-IOD). p.25 lets a DISK omit the B,
+a PRINTER or pseudo-IOD omit the D, and a TAPE carry a bare unit,
+assumed binary. CHITRAN's `12B` and `10B` print a B that looks like an 8;
+B is the reading by p.25, and the fourth field (2899, 101) is the number
+of disk arcs reserved (p.26 Fig. 6; Fig. 8 for more than one disk file).
+The ink is argued in CHITRAN's notes.tsv, cards 6-7.
 
 The SUBTYPE options go beyond p.28's list: LMAP (every DTIC deck) and
 PUNCH (Kolmogorov). Kolmogorov's TYPE card has a fourth field, PM. Both

@@ -48,7 +48,13 @@ What is checked, per deck (DECKS below):
         them; each sample's mean, SD, max and min against the printed run.
   IOD   Every constant unit in READ/WRITE/REWIND/BACKSPACE/END FILE has
         an IOD card (p.25), binary statements go to a B unit, decimal
-        ones to a D unit (p.25 rules 1-2).
+        ones to a D unit (p.25 rules 1-2).  The name field is the unit
+        and a B or D suffix (p.25 rules 1-2); a bare unit, which p.25
+        allows for a DISK, a TAPE (assumed binary; p.26 Fig. 5) and a
+        PRINTER or pseudo-IOD, must be pinned (iod_bare), because in
+        this print B looks like 8 and "128" is a misread "12B".  A DISK
+        IOD gives its arc count as the fourth field (p.26 Figs. 6-8),
+        which only a job's single disk file may omit.
 
 Injections, OBSERVED 2026-12-02 (each made in the CHITRAN transcription,
 the run's FAIL lines recorded, the edit reversed by its exact inverse and
@@ -98,9 +104,25 @@ the file's sha256 compared with the original; clean run after each):
        FORTRAM (deck id in cols 67-71)     on p.28 (1 FAIL)
   [n6] ad0665291_kolmogorov card 1:        COLS TYPE card not p.28 Fig. 13
        TYPE,COMPILG0,FORTRAN,PM            (1 FAIL)
-  [n7] ad0665291_kolmogorov card 3: tape   INK card 3 col 3; COLS IOD name
-       IOD name 1D -> 1                    field (2 FAIL): only DISK and $
-                                           devices may omit the B/D (p.25)
+  [n7] ad0665291_kolmogorov card 3: tape   INK card 3 col 3; COLS card 3 IOD
+       IOD name 1D -> 1                    name field '1' has no B/D suffix
+                                           and is not pinned (2 FAIL; re-run
+                                           2026-12-02 after p.25's "pure
+                                           integer" TAPE rule was read in)
+  FIOD unit suffix, p.25-26 (OBSERVED 2026-12-02):
+  [f1] chitran card 6: 12B -> 128 (the     NOTES card 6 col 6; COLS card 6 bare
+       ink's B read as an 8)               '128' not pinned; IOD unit 12 has no
+                                           IOD card at cards 109, 144, 189, 192
+                                           (6 FAIL)
+  [f2] chitran card 7: 10B -> 108          NOTES card 7 col 6; COLS card 7 bare
+                                           '108' not pinned; IOD unit 10 has no
+                                           IOD card at cards 20, 45, 108, 116
+                                           (6 FAIL)
+  [f3] chitran card 6: arc count 2899      INK card 6 cols 18-24 (7); COLS DISK
+       dropped (IOD,DISK)                  IOD wants the arc count with 2 disk
+                                           files (8 FAIL)
+  [f4] kolmogorov pins.json: iod_bare      COLS card 5 '2' not pinned (1 FAIL)
+       emptied
   [o1] chitran.output test 1 row 1         OUTPUT bar 4 X for frequency 5; OBS
        frequency 4. -> 5.                  FR 4.0 vs group sum 5.0; frequencies
                                            sum 151 vs NOBS 150 (3 FAIL)
@@ -502,14 +524,36 @@ class Deck:
                            'COLS card %d: TYPE card %r (p.28 Fig. 13)' % (k, c[9:72].strip()))
                 continue
             if c[0] == 'B':
-                # p.25: the unit then B or D; "a DISK IOD, without the terminal
-                # B ... a PRINTER, or pseudo-IOD can be handled without a
-                # terminal D"
+                # p.25 rules 1-2: the decimal unit, then B (binary: disk or
+                # binary tape) or D (decimal: printer, decimal tape, system
+                # pseudo-IOD).  p.25 also lets a DISK omit the B, a PRINTER
+                # or pseudo-IOD omit the D, and a TAPE carry "a pure
+                # integer" (assumed binary; p.26 Fig. 5 shows u alone).
                 nm = re.fullmatch(r' *(\d+)([BD]?) *', c[1:9])
-                dev = (c[9:72].split(',') + ['', ''])[1].strip()
+                body = c[9:72].strip().split(',')
+                dev = (body + ['', ''])[1].strip()
                 self.check(c[1:9].strip() == '' or (nm is not None and (
-                           nm.group(2) or dev == 'DISK' or dev.startswith('$'))),
+                           nm.group(2) or dev in ('DISK', 'TAPE') or dev.startswith('$'))),
                            'COLS card %d: IOD name field %r (p.25 rules 1-2)' % (k, c[1:9]))
+                # A bare unit is legal, but in this print B looks like 8
+                # (CHITRAN's 12B / 10B), so "128" is the signature of a
+                # misread suffix: each bare unit is pinned with its reason.
+                if nm is not None and not nm.group(2):
+                    self.check(int(nm.group(1)) in self.cfg.get('iod_bare', ()),
+                               'COLS card %d: IOD name field %r has no B/D suffix and is '
+                               'not pinned (iod_bare)' % (k, c[1:9]))
+                if body[0] == 'IOD' and dev == 'DISK':
+                    # p.26 Fig. 6: IOD, DISK, exit, channel, number (arcs
+                    # reserved); Fig. 7 omits them for a job's only disk
+                    # file; Fig. 8: with more than one, each gives n.
+                    ndisk = sum(1 for x in self.cards if x.ljust(80)[0] == 'B' and
+                                x.ljust(80)[9:72].replace(' ', '').startswith('IOD,DISK'))
+                    self.check(len(body) <= 5 and
+                               (len(body) == 5 and re.fullmatch(r'\d+', body[4]) or
+                                len(body) == 2 and ndisk == 1),
+                               'COLS card %d: DISK IOD %r: p.26 Figs. 6-8 want the arc '
+                               'count as the fourth field when there are %d disk files'
+                               % (k, c[9:72].strip(), ndisk))
                 self.check(c[9:13] in ('IOD,', 'REEL'),
                            'COLS card %d: IOD card body not at column 10' % k)
                 self.check(c[62:72].strip() == '',
@@ -775,7 +819,8 @@ class Deck:
             m = re.fullmatch(r' *(\d+)([BD]?) *', c[1:9])
             if c[0] == 'B' and m and c[9:13] == 'IOD,':
                 dev = c[9:72].split(',')[1].strip()
-                bd = m.group(2) or ('B' if dev == 'DISK' else 'D')
+                # no suffix: p.25 makes a DISK or a TAPE binary, a $ device decimal
+                bd = m.group(2) or ('D' if dev.startswith('$') else 'B')
                 u[int(m.group(1))] = (bd, dev)
         return u
 
@@ -870,6 +915,7 @@ def load_json_decks():
             punch_opt_extra=set(j.get('punch_opt_extra', [])),
             type_extra=set(j.get('type_extra', [])),
             no_fiod=j.get('no_fiod', False),
+            iod_bare=set(j.get('iod_bare', [])),
             list_opt_extra=set(j.get('list_opt_extra', [])),
             functions_extra=set(j.get('functions_extra', [])),
             subroutines_extra=set(j.get('subroutines_extra', [])),
@@ -878,7 +924,7 @@ def load_json_decks():
             SINGLETONS={u: tuple(sorted(v)) for u, v in j.get('singletons', {}).items()},
         )
         for key in ('list_opt_extra', 'punch_opt_extra', 'type_extra', 'functions_extra',
-                    'subroutines_extra', 'undef_ok'):
+                    'subroutines_extra', 'undef_ok', 'iod_bare'):
             for x in j.get(key, []):
                 if str(x) not in j.get('why', {}) and str(x[1] if isinstance(x, list) else x) not in j.get('why', {}):
                     print('FAIL', name, 'pins.json: %s %r has no reason in "why"' % (key, x))
