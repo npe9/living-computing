@@ -2952,6 +2952,108 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
       -5.
     So the six moves have causes. Five rest on a MODEL rule (the slot
     order); that is recorded, not changed (Left, below).
+  - (2) STEP 4'S INJECTIONS, SWITCH ON. Each in its own copy of the
+    switched-on tree (scratch `bin/inj4.py`, the same edits step 4 made),
+    each deck's checks compared with the uninjected switched-on run (the
+    switch-off pins fail CYCLES in both; a change in the failure set or
+    the counts is a catch). Every one caught:
+    - RDIV: div 930 / 70 only. RDEC: dec 898 only. RVFL: vfl 919 only
+      (each on all three box decks; the uninjected counts 921 / 69,
+      891, 917).
+    - K1: vfl wheres 4251, case S NOT recovered, 949 / 68 (as step 4);
+      dec the same failure, 898 / 74. On div only CYCLES moves (921 ->
+      919): a weaker catch than switched off, still a catch.
+    - IH: zout on div, dec and vfl (dec also 891 -> 888).
+    - J1: NOT recovered at 4237, wherea, 490 / 46. J2: x5 x6 x7. J3:
+      whereb, MEMREADS 49. (As step 4.)
+    - SV, SC, SR, SVA dropped: NOT recovered at 4244 / 4260 / 4276 /
+      4292, the target word (w1-w4), its index (x1-x4), x6, x7, CYCLES 1481 /
+      1481 / 1477 / 1480, MEMREADS 154. (As step 4.)
+    - Z dropped: NOT recovered at 4308, w5 x5 x6 x7, 1479 / 154. SIC
+      dropped: NOT recovered at 4324, w6, x8. The youngest level wins: x9
+      only. (As step 4.)
+    - ibox_level_time: `iboxLevelClocks` 3 -> 0 gives 276; the level not
+      loaded 243; the overlap allowed 246 (as step 4; the deck has no
+      multi-level row, its uninjected count is 284 both ways).
+    (A first pass ran the last nine on the wrong run lines -- the scratch
+    run_tests.sh has one extra line -- and printed no count; rerun on the
+    right lines.)
+  - (3) CLASS LINES FOR THE FIVE BENCHES THAT STOP ON A PC. Part 3's
+    counting rule printed its line only when `haltedReg` rose, which a
+    bench that stops on a PC never sees. The scratch build here prints the
+    line in every clock a counter moves, so the last line before the
+    bench's HALTREPORT is its final count (the benches run through
+    `BSV_DIR`, each with its own tape). Every HALTREPORT equals part 3's
+    switched-on count. (Counters as in part 3: drain, int, full = xfull or
+    xlost, ebox; counts are clocks, and do not sum to the deltas.)
+    - MCP-DECODE +220: xlev 573, ebox 36, every other class 0: class ebox
+      (an extra level at the head with an E-box level behind it) and 1a.
+    - ASSIGN +238: xlev 601, drain 15, ebox 39: drain+ebox.
+    - MCP's own IOD deck +1,024: xlev 2519, drain 94, int 58, ebox 141:
+      drain+int+ebox.
+    - JA BB6B CHECK +666,596: xlev 154,467, xfull 154,470 (xlost 8,130),
+      ebox 414,594, int 7, drain 0: full+ebox+int. About one clock of
+      full look-ahead per extra level (xfull 154,470 against xlev
+      154,467): the levels are owed into a look-ahead the pattern loop
+      keeps full.
+    - JA BB6B PASS +1,009,964: xlev 2,410,995, xfull 309,814 (xlost
+      16,306), ebox 635,334, int 7, drain 2: full+ebox+int, the rest 1a
+      by elimination. Unlike CHECK, most extra levels here find a free
+      slot (xfull about one in eight of xlev); their head time (xhead
+      7,232,985 clocks) is mostly overlapped.
+  - (4) THE THREE ROWS BUILT BUT NOT SEEN: two now have deck cases, the
+    third is caught but only in part.
+    - decks/ibox_multi_level_time gains two rows, each between FP
+      divides with its drain as the others: C8 `BR, 0` (taken to the B
+      just after it: p.40 adds 0 to the stepped counter) and C9 `SIC, W3`
+      + a taken `CBR, $X2` (X2 5 -> 4). CYCLES 570 switched off (was
+      458), 597 on (+27: NOP, B, BE, SIC BEW, SIC CB, BR, SIC CBR 3 each,
+      BEW 6). `strap2_compare.py` on the deck: same.
+    - Injections, switch on, the row's extra level not loaded: BR 594,
+      the taken SIC CBR 594: both SEEN. NOP, B, BE, BEW's second only,
+      SIC BEW (either) 594; BEW's two 591; the taken SIC CB 594.
+    - SIC BEW: dropping its second extra level (n = 1) and both (n = 0)
+      give the same 594, so the deck catches any change from n = 2 but
+      cannot tell one extra level from none. That one level's time hides
+      inside the SIC's own I-box time is INFERRED, not traced (as step
+      5). Kept, with that recorded.
+  - (6) MCP'S TWO UNTRACED MEMREADS MOVES, TRACED. Every storage read of
+    both runs logged (address, tag), switch on and off, the two lists
+    aligned in order (a linear aligner; most differences are the same
+    reads in another order, from the slot-order rule above). What is left
+    are reads the on run makes and the off run does not, always in pairs,
+    an instruction word and an operand. Each pair was then traced in a
+    clock window of both runs (the trace above, gated to the window):
+    - IPL with options +2: word 1569 (instruction fetch) and word 1492
+      (operand, slot 3), once (on clocks 6,336,633 and 6,336,635). The
+      loop at half-words 3132-3137 ends with `B` back to 3132; the
+      conditional branch at 3136, at the head, leaves the loop for 3140
+      and cancels the look-ahead's next pass. In both runs the next pass
+      has fetched 1566, 1567, 2948 and 1568 when the branch decides. Off,
+      the branch decides the clock word 1568 arrives (6,336,501), before
+      a further level is loaded. On, the head reaches the branch 2 clocks
+      later relative to the instruction fetch (fetch of 1568 +126, the
+      decision +128 against off), so one more level of the cancelled pass
+      is loaded (look-ahead count 4, off 2: the `B`'s extra test level
+      is still in it), and its operand 1492 and the next instruction word
+      1569 are fetched before the cancel.
+    - MCP's own IOD deck +6: the same pair at the same loop (on clocks
+      6,335,860 and 6,335,862; the same 2-clock lag, fetch of 1568 +78,
+      the decision +80), then word 2456 (operand) and word 2755
+      (instruction) twice. The first (on clocks 6,405,021/22): the head
+      at 5503 cancels at clock 6,405,019 one clock after the I-box loaded
+      5506's level (its operand 2456 and the next word 2755 already
+      issued), and both are fetched again after the redirect (6,405,037/
+      38). The second (on clocks about 6,420,118) is the same two words;
+      it was not in a traced window, so its cause is INFERRED to be the
+      same, not traced.
+    Class: a wrong-guess run-ahead. Extra levels delay the head, not the
+    instruction fetch, so at a cancel the look-ahead has gone one level
+    further down the cancelled path, and that level's operand and the
+    next instruction word are read and thrown away (or read again). The
+    read-ahead is the model's look-ahead rule, unchanged; that the 2-clock
+    lag is extra levels' time at the head earlier in the run is INFERRED
+    (the windows show the lag, not where it was gained).
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
