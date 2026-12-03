@@ -57,7 +57,7 @@ module mkLookAhead #(StretchStorage st) (LookAhead);
   Vector#(4, Array#(Reg#(LaLevel))) la <- replicateM(mkCReg(2, LaLevel{valid: False, kind: Whole, ibox: False, di: tagged Invalid,
         pc: 0, len: Half, da: tagged Invalid, data: tagged Invalid, fetchIssued: False,
         da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False,
-        waitFor: tagged Invalid, branch: False, target: 0, storeAddr: tagged Invalid,
+        waitFor: tagged Invalid, fwd: False, branch: False, target: 0, storeAddr: tagged Invalid,
         storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}}));
   function Vector#(4, LaLevel) laRead(Integer port);
     Vector#(4, LaLevel) v = newVector;
@@ -83,9 +83,24 @@ module mkLookAhead #(StretchStorage st) (LookAhead);
         let d <- st.laResp(fromInteger(k));
         nl[k].data2 = tagged Valid d;
       end
+    // STORE-CLOSE-TO-FETCH FORWARDING (case (3); StretchCore's
+    // storeFetchForwarding note has the sources).  A level marked `fwd`
+    // waited for the store level ahead of it (waitFor); that level's
+    // store was made in the clock it retired, so on the first clock after
+    // the release the word is st.forwardedStore(), and the level takes it
+    // from there: no memory fetch is made.  If the store level stored
+    // nothing to this word (a suppressed store), the level falls back to
+    // an ordinary fetch, issued below in the same clock.
+    for (Integer k = 0; k < 4; k = k + 1)
+      if (nl[k].valid && nl[k].fwd && !isValid(nl[k].waitFor) && !isValid(nl[k].data)) begin
+        if (st.forwardedStore() matches tagged Valid {.fa, .fd} &&& nl[k].da == tagged Valid fa)
+          nl[k].data = tagged Valid fd;
+        nl[k].fwd = False;
+      end
     Bool issuedLa = False;
     for (Integer k = 0; k < 4; k = k + 1)
-      if (!issuedLa && nl[k].valid && isValid(nl[k].da) && !nl[k].fetchIssued && !isValid(nl[k].waitFor)) begin
+      if (!issuedLa && nl[k].valid && isValid(nl[k].da) && !nl[k].fetchIssued && !isValid(nl[k].waitFor)
+          && !isValid(nl[k].data) && !nl[k].fwd) begin
         // An FP level yields the bus to a waiting instruction fetch
         // (StretchStorage memCtl; R23-9732 Fig. 3.1.21).
         Bool isFp = False;
