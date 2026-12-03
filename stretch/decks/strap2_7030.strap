@@ -51,6 +51,9 @@
 !   14 MULTI: an old entry of kind 2, undefined; ADDORD's error exit (4c)
 !   15 MULTI Box 13: two SYN values only VALUE can compare (step 4d's
 !      stand-in, MSVEQ; VALUE is step 5)
+!   16 MQDD Box 4, MQDALF Box 12: the unit past Bcfxtx (IOFULL, which
+!      moves the unit to the buffer's start, p.100, is not written:
+!      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -726,6 +729,38 @@ IQSA8   SYN, $
         DD(BU,64), (16)0000000000000000
         DD(BU,64), (16)0000000000000000
         DD(BU,64), (16)0000000000000000
+! A8IQS: an A8 character's IQS code (strap/charsets.py IQS, as pass2.py's
+! entry mode IQS converts), one byte per A8 code; a code with no character
+! is 0.  A8CC: its card code, the twelve punches of its column, row 12 high
+! (strap/cards.py column_bits, as pass2.py _cc_b), in 16 bits per A8 code;
+! none is 0.  MQDALF's Boxes 6-7 (step 4d-ii).  Generated from those
+! tables, 2026-12-03; check_strap2_7030_main6.py regenerates and compares.
+A8IQS   SYN, $
+        DD(BU,64), (16)00626466686A6C6E
+        DD(BU,64), (16)707260232A000000
+        DD(BU,64), (16)002651535557595B
+        DD(BU,64), (16)5D5F752825290000
+        DD(BU,64), (16)763F41434547494B
+        DD(BU,64), (16)4D4F002224000000
+        DD(BU,64), (16)212D2F3133353739
+        DD(BU,64), (16)3B3D007427000000
+A8CC    SYN, $
+        DD(BU,64), (16)0000010000800040
+        DD(BU,64), (16)0020001000080004
+        DD(BU,64), (16)0002000102000042
+        DD(BU,64), (16)0242000000000000
+        DD(BU,64), (16)0000030002800240
+        DD(BU,64), (16)0220021002080204
+        DD(BU,64), (16)0202020100000022
+        DD(BU,64), (16)0222060000000000
+        DD(BU,64), (16)0400050004800440
+        DD(BU,64), (16)0420041004080404
+        DD(BU,64), (16)0402040100000442
+        DD(BU,64), (16)0422000000000000
+        DD(BU,64), (16)0800090008800840
+        DD(BU,64), (16)0820081008080804
+        DD(BU,64), (16)0802080100000842
+        DD(BU,64), (16)0822000000000000
 ! CHVAL: an A8 character's value as a digit (0-9, A-Z 10-35), one byte per
 ! A8 code; 63 is not alphameric.  CPLTNM's Box 3 and GETFLD's Boxes 7-8.
 ! Generated from strap2/a8.py, 2026-11-13.
@@ -1216,6 +1251,7 @@ GCTMP   DD(BU,64), 0
 NTMP    DD(BU,64), 0
 FEND    DD(BU,64), (16)8000000000000000
 FEOF    DD(BU,64), 0
+GCAZ    DD(BU,64), 0
 GCOPEN  DD(BU,64), 0
 GCCOM   DD(BU,64), 0
 GCCMC   DD(BU,64), 0
@@ -1413,8 +1449,10 @@ XIN9    LV, $8, XINLK
         B, 0($8)
 !
 ! GETCHA (Charts BG, BH pp.77-78; p.79).  One character to $3 per call.
-! Blanks are skipped (Gcaz off; p.102's Gcaz, blanks significant, is not
-! written yet).  At the end of a card block, the false semicolon with FEND
+! Blanks are skipped while Gcaz is off; with Gcaz on (GCAZ, step 4d-ii:
+! MQDALF, p.102 Boxes 1A, 1B: "MQDALF must turn on the Gcaz indicator so
+! GETCHA will 'kick out' blanks since a blank is significant in this
+! field") a blank of the statement field goes to $3 as any character.  At the end of a card block, the false semicolon with FEND
 ! on (p.79 item 5); at the end of the input, FEOF on (CHOSEN: MAIN stops at
 ! END; the driver stops here).  $14's value field is the next column of
 ! GCCARD.  GCCOM: a comment from columns 1-9 of the initial card (no name,
@@ -1565,8 +1603,12 @@ GC15    LI(BU,1), 1
         B, GCX
 GC20    L(BU,8)(V+I), .8($14)
         KI(BU,8), (8)20
-        BAE, GC10
-        SIC, GCPLK
+        BZAE, GC21
+        L(BU,1), GCAZ
+        KI(BU,1), 1
+        BZAE, GC10
+        LI(BU,8), (8)20
+GC21    SIC, GCPLK
         B, GCPUT
 GCX     LV, $8, GETCHZ
         B, 0($8)
@@ -2942,7 +2984,8 @@ COMREC  DD(BU,64), 0
 !   1  the end of the input (GETCHA's FEOF at Box 5)
 !   2  an illegal character (Box 6 at the start, Box 13 in the op): AA.9's
 !      "enter coprocessor", not written
-!   3  ( first: Box 11, the entry mode, not written
+!   3  ( first: Box 11, an entry mode it does not write (all but A, CC and
+!      IQS, the alphabetic DD's, step 4d-ii)
 !   4  ' or ; or $ first: AB.17, AB.11 and the suppress character, not written
 !   5  Box 18 not found: MIBA (Box 19) and MBSPEC (Box 22) are not written,
 !      so the branch-on-indicator family and a misspelling end here; so does
@@ -2951,15 +2994,17 @@ COMREC  DD(BU,64), 0
 !   6  Box 25: a modifier on EXT.  Its parameters are the EXT pseudo-op
 !      subroutine's (p.22), step 4d.  Box 26 is not entered
 !   7  Box 26 gave a serious message of p.176, its number's bit on in MMSG
-!      (2, 4, 5, 33, 35).  The unit is as it stood when the message came
+!      (2, 4, 5, 33, 35), or Box 27 message 3 (an entry mode on an op not
+!      DD, step 4d-ii).  The unit is as it stood when the message came
 !   9  Box 26: a dds mode that is no mode (CHOSEN: pp.176-178 name no MAIN
 !      message for it.  The host says 91, which p.177 gives to DECODE)
 !   10 Box 26: a dds field VALUE must evaluate and this stand-in cannot
 !      (step 5): more than one integer or one programmer symbol
 !   11 Box 30A: an MCP op; MIOD (Box 31) is not written
 !   12 Box 33: a pseudo-op whose route on chart AE (Box 63 ff.) is not
-!      written yet.  Step 4d writes them one at a time: SYN (MQS) is status
-!      0, its unit made
+!      written yet.  Step 4d writes them one at a time: SYN (MQS) and the
+!      alphabetic DD and DDI (MQDD, MQDALF) are status 0, their units made;
+!      a numeric DD is still 12
 ! Status 0 has run Boxes 27-39 (step 4b-iii): the address fields encoded
 ! and Ibuffw past them.  Every status but 0 and 1 collects the rest of the
 ! statement through its semicolon (Box 38 MEDAF, AC p.16).
@@ -3010,6 +3055,9 @@ MAIN    LV, $6, IBUFFW
         ST(BU,24), BCFXTX
         L(BU,64), MZERO
         ST(BU,64), MMSG
+        ST(BU,64), MMSG2
+        ST(BU,64), BEM
+        ST(BU,64), BEM+1.0
         ST(BU,64), MSECN
         ST(BU,64), MSECB
         ST(BU,64), MJDSN
@@ -3039,11 +3087,10 @@ MA5     SIC, GETCHZ
 MA6     BB, QCOP($3), MA12
         SV, $3, MTMP
         L(BU,8), MTMP+.16
-! Box 10: ( is the entry mode, Box 11
+! Box 10: ( is the entry mode, Box 11 (step 4d-ii)
         KI(BU,8), (8)34
         BZAE, MA8
-        LI(BU,24), 3
-        B, MAST
+        B, MA11
 ! Box 8: a comma, the null op, to the junction before Box 13 with Bop blank
 MA8     KI(BU,8), (8)33
         BAE, MA17
@@ -3074,6 +3121,86 @@ MA9H    L(BU,1), FEND
         B, MSADD
         SV, $6, IBUFFW
         B, MAIN
+! Box 11 MAB (chart AA p.14; p.21, step 4d-ii): "For a (, Pass 1 determines
+! the type of entry mode before having the characters of the op collected.
+! A two word buffer at Bem, which holds the information about any entry
+! mode and radices on a DD, is built up.  The second index word contains
+! the parameter, if any, specified before the op ... In each index word the
+! value field is reserved for the terminating character of an alphabetic
+! DD; the twenty four bits, 36-60, for the radix; bits 61-63, Bemt, Bemu,
+! Bemv, for the type of DD": 100 A, 101 CC, 110 IQS (p.21's table).  Box 2
+! zeros Bem (two words).  C28-6129 p.16 (PDF 20), read in the ink
+! 2026-12-03: "(EM)DD(dds), D", the example "(AQ)DD(BU,60,6), DONT PANIC
+! Q"; "The second character in the entry mode field is known as the
+! end-of-statement character ... any legal card code character except ),
+! ' (8-4), ;(11-0), and blank".  So the mode's letters, then the
+! terminator, then ): the last character before ) is the terminator (as
+! the host's _entry_mode), the rest A, CC or IQS.  Blanks are skipped
+! (Gcaz off; the terminator is never a blank).  The terminator goes to
+! Bem+1.0's value field as $3 holds a character (bits 16-23).
+! NOT WRITTEN, still status 3: P (p.21's table has no code for it), Fn,
+! (r) and (.n) (the numeric DD, MQDD Boxes 6-19), anything else, more
+! than four characters, and a block that ends before the ).  Messages 31
+! ILLEGAL ENTRY MODE and 32 NOT CLOSED BY RIGHT PAREN (p.176) wait for
+! them: their places are not printed.  Box 11 goes on to Box 12; p.21
+! Boxes 12-15 test each op character "for legality", so a first one that
+! is not a legal op character is status 2, as Box 13's.
+MA11    L(BU,64), MZERO
+        ST(BU,64), MEMB
+        LI(BU,24), 0
+        ST(BU,24), MEMN
+        LVI, $10, MEMB
+MA11A   SIC, GETCHZ
+        B, GETCHA
+        L(BU,1), FEOF
+        KI(BU,1), 1
+        BAE, MA3
+        L(BU,1), FEND
+        KI(BU,1), 1
+        BAE, MA3
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)74
+        BAE, MA11R
+        ST(BU,8)(V+I), .8($10)
+        ST(BU,8), MEML
+        M+1(BU,24), MEMN
+        L(BU,24), MEMN
+        KI(BU,24), 5
+        BAE, MA3
+        B, MA11A
+! the ): the letters before the terminator name the mode
+MA11R   L(BU,24), MEMN
+        KI(BU,24), 2
+        BZAE, MA11C
+        L(BU,8), MEMB
+        KI(BU,8), (8)61
+        BZAE, MA3
+        LI(BU,3), 4
+        B, MA11T
+MA11C   KI(BU,24), 3
+        BZAE, MA11I
+        L(BU,16), MEMB
+        KI(BU,16), (16)3333
+        BZAE, MA3
+        LI(BU,3), 5
+        B, MA11T
+MA11I   KI(BU,24), 4
+        BZAE, MA3
+        L(BU,24), MEMB
+        KI(BU,24), (16)392812
+        BZAE, MA3
+        LI(BU,3), 6
+MA11T   ST(BU,3), BEM+1.61
+        L(BU,8), MEML
+        ST(BU,8), BEM+1.16
+        SIC, GETCHZ
+        B, GETCHA
+        BB, QCOP($3), MA12
+        LI(BU,24), 2
+        B, MAST
+MA3     LI(BU,24), 3
+        B, MAST
 ! Box 12: collect the op characters into Bop
 MA12    LVI, $10, BOP
 MA12A   M+1(BU,24), MOPN
@@ -3616,6 +3743,24 @@ MM10    LI(BU,24), 10
 ! a coded expression is to be placed is now reset by Ibuffw."
 ME      LV, $9, IBUFFW
         SV, $9, BCFLDX
+! p.176, message 3 "ENTRY MODE WITH NON DD OPER." (MAIN's, serious: status
+! 7), step 4d-ii.  Its place is not printed: CHOSEN here, once the op is
+! known, for an entry mode Box 11 took (Bemt on) on an op not DD or DDI.
+        L(BU,1), BEM+1.61
+        KI(BU,1), 1
+        BZAE, ME27A
+        BB, .36($5), ME27P
+        B, ME27M
+ME27P   L(BU,19), 6.32($6)
+        KI(BU,19), PNDD
+        BAE, ME27A
+        KI(BU,19), PNDDI
+        BAE, ME27A
+ME27M   LI(BU,1), 1
+        ST(BU,1), MMSG+.3
+        LI(BU,24), 7
+        B, MAST
+ME27A   SV, $9, BCFLDX
 ! Boxes 30A, 31 (p.23): "Tests are made for a master control program op or
 ! a pseudo-op now because the processing of the address fields of each is
 ! handled by specialized subroutines."  The MCP op is ZOMCP, bit 37 of the
@@ -3827,12 +3972,238 @@ ME31    LI(BU,24), 11
 ! numbering), compared with the generated PN symbols.  CHOSEN: a compare a
 ! route stands for the digit select while the routes are being written (the
 ! three digits' meanings are not printed, p.22).  A route not written yet is
-! status 12, as before.  Box 63's DD test is MQDD's (not written: 12).
+! status 12, as before.  Box 63 "DD" (p.26: "Even though a DDI unit is
+! marked as such, the unit of a DDI receives the same processing as that of
+! a DD during Pass 1") and Box 64 "TYPE OF DD" (step 4d-ii): alphabetic, an
+! A, CC or IQS entry mode in Bem (Bemt, Box 11), goes to MQDD (chart CJ
+! p.98, whose Boxes 1-4 come before its own Box 5's alphabetic test, as p.26
+! has it: "After some indicator settings are fixed by MQDD, MQDALF handles
+! the alphabetic DD's").  CHOSEN until MQDD's numeric boxes (6-37), MQDNUM
+! and DNUM are written: a numeric DD is status 12 here, its unit untouched.
 ME33    L(BU,19), 6.32($6)
+        KI(BU,19), PNDD
+        BAE, MQDDT
+        KI(BU,19), PNDDI
+        BAE, MQDDT
         KI(BU,19), PNSYN
         BAE, MQS
         LI(BU,24), 12
         B, MAST
+MQDDT   L(BU,1), BEM+1.61
+        KI(BU,1), 1
+        BAE, MQDD
+        LI(BU,24), 12
+        B, MAST
+!
+! MQDD, MAIN's DD processing (chart CJ pp.98-99, text p.100, p.26, read in
+! the ink 2026-12-03), step 4d-ii: Boxes 1-5 and the alphabetic DD.  Entered
+! with the character after the op (or its dds) in $3; leaves to AC.23, Box
+! 38 MEDAF ("MQDD's final exit branches back to main Pass 1 at Medaf",
+! p.100), which collects the rest of the statement; Boxes 39-53 follow,
+! status 0.
+! Box 1, "SET DD UNIT INDICATORS AND INITIALIZE SWITCHES".  The indicators
+! are not listed: CHOSEN, the host's (pass1.py _mqdd): ZIFDD (the second
+! word's bit 60, Fig. 20 p.189), ZIFP2 and ZIFBO on (OUTPUT, Pass 2b, makes
+! the binary, p.26), ZIFALL off.  The switch: MAIN's field counter MFIELD
+! zeroed (as MQS; Box 35's start is on the instruction path).
+MQDD    LI(BU,1), 1
+        ST(BU,1), 1.58($6)
+        ST(BU,1), 1.59($6)
+        ST(BU,1), 1.60($6)
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+        LI(BU,24), 0
+        ST(BU,24), MFIELD
+! Box 2, "DDS GIVEN FOR THIS UNIT" (ZIFDSF, the third word's bit 31, Box
+! 26's).  No: Box 10, alphabetic (it always is here), Box 17 "SET DDS TO
+! BU,8,8" (p.100: "If no dds is given by the programmer, the dds will be
+! set to BU for alphabetic DD's"), ZIDDS (BU 0o12, f.l. 8, b.s. 8: 0o12210)
+! and ZIFDSF on.  The host sets BU,64,8 (dds13("BU", 0, 8)): pinned in
+! check_strap2_7030_main6.py, OPEN for the host.  Chart CJ draws Box 17 to
+! connector 14 (docs/strap2/pass1.md section 8 item 24); the text has no
+! such step, and Box 3 follows (CHOSEN).
+        L(BU,1), 2.31($6)
+        KI(BU,1), 1
+        BAE, MQDDAA
+        LI(BU,13), (8)12210
+        ST(BU,13), 3.50($6)
+        LI(BU,1), 1
+        ST(BU,1), 2.31($6)
+! Box 3 MQDDAA (p.100): "The location in the control word Ibuffw is stored
+! in the DD unit at relative location Ziotpt.32.  This will be the location
+! at which the coded expression of the DD is placed."  Box 27 made Bcfldx
+! Ibuffw, so it is the same location; the 25-bit field (bits 32-56) covers
+! the pseudo-op number Box 67 read.
+MQDDAA  L(BU,24), IBUFFW
+        ST(BU,25), 6.32($6)
+! Box 4, "ENOUGH ROOM IN BUFFER FOR UNIT".  NOT WRITTEN: Box 12 IOFULL
+! ("move unit", p.100: "IOFULL is used to move the previously set up
+! portion of the DD unit to the beginning of the buffer") and Box 18.
+! CHOSEN: Bcfldx past Bcfxtx (the buffer's upper limit, Box 2) halts 16.
+        L(BU,24), BCFLDX
+        K(BU,24), BCFXTX
+        BAH, MQDFUL
+! Box 5: alphabetic, MQDALF (p.100: "control is immediately transferred
+! to MQDALF").
+!
+! MQDALF, MAIN's alphabetic DD processing (chart CC p.101, text pp.102-103,
+! read in the ink 2026-12-03).  On entry (p.102): "the comma immediately
+! preceeding the D field ... is still in the value field of $3"; Bem+1.0's
+! value field the terminating character; Bemt, Bemu, Bemv the entry mode.
+! CHOSEN: with no comma in $3 (no D field), Boxes 1A-16 are not entered:
+! Box 17 with no characters and message 125.
+MQDALF  LI(BU,24), 0
+        ST(BU,24), MQACN
+        L(BU,24), BCFLDX
+        ST(BU,24), MQAST0
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQA17N
+! Box 4 (out of the chart's order: it is the same for every character).
+! p.102: "If the byte size is symbolic which remains unevaluated during
+! Pass 1, MQDALF saves the maximum 8 bits of each of the converted A or IQS
+! characters, or the 12 bits of each of the converted CC characters ...
+! If the byte size collected by MAIN was absolute, MQDALF adjusts the
+! appropriate subprocedure to store the required number of bits of each
+! converted character.  (However, MQDALF forces a 12-bit byte size if entry
+! mode is CC.)"  The absolute b.s. is ZIDDS's last four bits (the fourth
+! word's bits 59-62); symbolic is ZIFSBS (the third word's bit 30).  The
+! byte's width goes into the store's own field length (bits 35-40, as
+! TABMAN's Acompi).  p.177: message 84 "CC ENTRY MODE WITHOUT BS 12",
+! MQDALF's: CHOSEN, an absolute b.s. other than 12 on CC (the host gives it
+! in Pass 2, pass2.py _cc_b).  Message 85 "BS NOT 8" is not given: its case
+! is not printed, and C28-6129 p.16 allows 1-12 (shorter truncates,
+! longer gets leading zeros, which a right-justified store gives).
+        L(BU,2), BEM+1.62
+        KI(BU,2), 1
+        BZAE, MQA4S
+        LI(BU,24), 12
+        ST(BU,24), MQAN
+        L(BU,1), 2.30($6)
+        KI(BU,1), 1
+        BAE, MQA4X
+        L(BU,4), 3.59($6)
+        KI(BU,4), 12
+        BAE, MQA4X
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.20
+        B, MQA4X
+MQA4S   LI(BU,24), 8
+        ST(BU,24), MQAN
+        L(BU,1), 2.30($6)
+        KI(BU,1), 1
+        BAE, MQA4X
+        L(BU,4), 3.59($6)
+        KI(BU,4), 0
+        BAE, MQDFUL
+        ST(BU,24), MQAN
+MQA4X   L(BU,24), MQAN
+        ST(BU,6), MQAST+.35
+! Box 1A: Gcaz on; Box 1B: the first character
+        LI(BU,1), 1
+        ST(BU,1), GCAZ
+        SIC, GETCHZ
+        B, GETCHA
+! Boxes 2, 15: the terminating character (Bem+1.0's value field) ends the
+! D field; Boxes 3, 16: so does the end of the card block (p.102: "In case
+! a terminating character is absent from the D field, the end-of-card-block
+! indication from GETCHA causes MQDALF to terminate the DD"), with message
+! 125 "NO TERMINATING CHARACTER" (p.178, MQDALF's; its place is not
+! printed: CHOSEN here)
+MQA2    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        K(BU,8), BEM+1.16
+        BAE, MQA17
+        L(BU,1), FEND
+        KI(BU,1), 1
+        BAE, MQA17N
+! Box 5, by the entry mode: Box 6 CC (A8CC), Box 7 IQS (A8IQS), Box 9 A,
+! the A8 character itself (strap2/a8.py: A8 is the 48 set's A code; p.26:
+! "the assembling of an alphabetic DD in codes: IQS, A8, and A6").  The
+! character's code indexes the tables (bits 12 and 13 of MQAX's value field
+! scale it by 16 and 8).
+        L(BU,2), BEM+1.62
+        KI(BU,2), 1
+        BAE, MQA6
+        KI(BU,2), 2
+        BAE, MQA7
+        L(BU,8), MTMP+.16
+        B, MQA3
+MQA6    LI(BU,24), 0
+        ST(BU,24), MQAX
+        L(BU,8), MTMP+.16
+        ST(BU,8), MQAX+.12
+        LV, $9, MQAX
+        L(BU,16), A8CC($9)
+        B, MQA3
+MQA7    LI(BU,24), 0
+        ST(BU,24), MQAX
+        L(BU,8), MTMP+.16
+        ST(BU,8), MQAX+.13
+        LV, $9, MQAX
+        L(BU,8), A8IQS($9)
+! the store at Bcfldx, Box 4's width; Box 10 the counter; Box 11 the
+! location of the available area (Bcfldx; Box 39 gives it to Ibuffw, p.102
+! "Ibuffw will have been updated accordingly")
+MQA3    LV, $9, BCFLDX
+MQAST   ST(BU,8), 0($9)
+        L(BU,24), BCFLDX
+        +(BU,24), MQAN
+        ST(BU,24), BCFLDX
+        M+1(BU,24), MQACN
+! Boxes 12-13: "UNIT BUFFER AREA FULL", IOFULL "HAVE INTOUT ADJUST UNIT
+! BUFFER AREA": NOT WRITTEN, halt 16 (CHOSEN, as Box 4)
+        L(BU,24), BCFLDX
+        K(BU,24), BCFXTX
+        BAH, MQDFUL
+! Box 14
+        SIC, GETCHZ
+        B, GETCHA
+        B, MQA2
+! Box 17 (p.102 "On Exit"): ZINFLD (the fourth word's bits 32-49) the
+! number of characters; ZIOTPT's bits 0-23 "If the byte size is symbolic
+! ... the number of characters also.  Bit 24 of Ziotpt = 0 in this case.
+! However, if the byte size of the DD is absolute, bits 0-23 of Ziotpt
+! contains the number of bits in the D field.  Bit 24 of Ziotpt = 1";
+! bit 26 "0 if the entry mode is A, P, or IQS; 1 if the entry mode is CC";
+! bit 27 "1 if OUTPUT has to perform a possible truncation" (CHOSEN: a
+! symbolic b.s., p.102 Box 4: "The OUTPUT routine ... will truncate").
+! Then Gcaz off and the next character to $3: "the next non-blank character
+! after the terminating character" (p.102).  Ended by the card block, $3
+! keeps the false semicolon (p.26).
+MQA17N  LI(BU,1), 1
+        ST(BU,1), MMSG2+.61
+        B, MQA17A
+MQA17   LI(BU,1), 0
+        ST(BU,1), GCAZ
+        SIC, GETCHZ
+        B, GETCHA
+MQA17A  LI(BU,1), 0
+        ST(BU,1), GCAZ
+        L(BU,24), MQACN
+        ST(BU,18), 3.32($6)
+        L(BU,1), 2.30($6)
+        KI(BU,1), 1
+        BAE, MQA17S
+        L(BU,24), BCFLDX
+        -(BU,24), MQAST0
+        ST(BU,24), 6.0($6)
+        LI(BU,1), 1
+        ST(BU,1), 6.24($6)
+        B, MQA17C
+MQA17S  L(BU,24), MQACN
+        ST(BU,24), 6.0($6)
+        LI(BU,1), 1
+        ST(BU,1), 6.27($6)
+MQA17C  L(BU,2), BEM+1.62
+        KI(BU,2), 1
+        BZAE, ME38
+        LI(BU,1), 1
+        ST(BU,1), 6.26($6)
+        B, ME38
+MQDFUL  LI(BU,24), 16
+        B, ERROR
 !
 ! MQS, MAIN's processing of a SYN (chart DE p.121, text p.122 and p.27,
 ! read in the ink 2026-12-03).  Entered with the comma (or what follows the
@@ -4622,6 +4993,21 @@ KBOP2   XW, BOP2+.8, 0, 0
 BOP2    DD(BU,64), 0
 IBUFLM  DD(BU,64), 0
 MMSG    DD(BU,64), 0
+! MMSG2: messages 64-127, bit n-64 (step 4d-ii: MQDALF's 84 and 125, p.177-178)
+MMSG2   DD(BU,64), 0
+! MQDD's and MQDALF's cells (step 4d-ii): the characters' count, the D
+! field's first bit, the width of a byte, the table index
+MQACN   DD(BU,64), 0
+MQAST0  DD(BU,64), 0
+MQAN    DD(BU,64), 0
+MQAX    DD(BU,64), 0
+! Box 11's cells (step 4d-ii): Bem (p.21's two index words), the entry
+! mode's characters, their count, the last one
+BEM     DD(BU,64), 0
+        DD(BU,64), 0
+MEMB    DD(BU,64), 0
+MEMN    DD(BU,64), 0
+MEML    DD(BU,64), 0
 MSECN   DD(BU,64), 0
 MSECB   DD(BU,64), 0
 MJDSN   DD(BU,64), 0
