@@ -15,7 +15,13 @@ its io, 620) to an ESP class of the package `mendel`.  OURS.
         task directory set there (shell.com1:22-23), so package/2 reads
         the package name from the file; --route prompt: the sweep row's
         lines (no mendel.pac), so package.kl1's read_window asks
-        `package>>` and --answer is typed there.  --actions JSON: a file
+        `package>>` and --answer is typed there; --route execute
+        (2026-12-03): doc plus the OURS relink adapter (mdl_comp.kl1,
+        compiled by one typed line), the held shell.com2 as shell.com,
+        the OURS take file fmnet.com and PIMOS's windows on the PSI
+        (psi/readme/mendels_execute_plan.md "E2 finished, E3, E4");
+        --blinks K: on the execute route, PNGs of the first K blink
+        frames (watch_blinks) beside --png.  --actions JSON: a file
         holding a drive's actions (psi/mendels_drive.py; the pinned tape
         keeps its own under `actions`), given after the scripted picks;
         --budget N: PIMOS's instruction budget (200,000,000).

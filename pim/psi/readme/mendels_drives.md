@@ -1752,7 +1752,9 @@ MENDELS gets `execute_exit([example1],normal([...]))`, shows
 compiler.msg, and has no phase/2 clause for that result
 (test_execute_live, docs/simpos/screens/mendels_execute_relink.png). The
 owner's decision is (a) a KL1 shim, (b) a PIMOS change, or (c) stop here:
-psi/readme/mendels_execute_plan.md "E2".
+psi/readme/mendels_execute_plan.md "E2". (History: the owner took (a) on
+2026-12-03, and execute.json was re-recorded on the execute route; see
+mendels_execute_plan.md "E2 finished, E3, E4".)
 
 Injections, OBSERVED 2026-12-02 (`tools/inject_run.py
 tools/injections/mendels_execute.json`; 5 of 5 caught, the tree
