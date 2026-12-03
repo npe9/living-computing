@@ -1713,6 +1713,7 @@ run "STRAP II error list: ERRNUM and ERRPRT, C22-6729 pp.37-39, 158, 176-179 and
 run "STRAP II's g.p. messages 65, 68, 82, 94, 95, 108 and VALUE's 78, one card each, text as C22-6729 printed pp.177-178 (G3.3)" python3 check_strap2_gp_messages.py
 run "STRAP II binary deck: origin, flow and branch cards, C28-6129 pp.22-23 and errata, chart OV; every deck loads to its image" python3 check_strap2_punch.py
 run "STRAP II numeric DD (MQDD, MQDNUM, DNUM, Fig. 26) against C28-6129's examples and p.359" python3 check_strap2_dd.py
+run "STRAP II numeric DD: a field's parenthesis read one character at a time (MQDD Boxes 7, 14, 33, 37; C22-6729 pp.98-100), no lookahead" python3 check_strap2_dd_paren.py
 run "STRAP II MBSPEC: an illegal op's 0/O 1/I 2/Z 5/S help, message 129 (C22-6729 pp.92-95)" python3 check_strap2_mbspec.py
 run "STRAP II secondary ops by their op's class, messages 2 and 4 (C22-6729 pp.22-23, Fig. 24)" python3 check_strap2_secondary.py
 run "STRAP II DUPLI / REPEAT: the next X cards Y more times, names dropped (N28-1081 page 1; C22-6729 p.27)" python3 check_strap2_dupli.py
