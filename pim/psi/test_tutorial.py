@@ -288,14 +288,46 @@ class TestDrive(unittest.TestCase):
         self.assertEqual(K.deref(S).codes(), [0, 65, 66, 0])
 
     def test_unify_two_new(self):
-        # T5's espc fix: `L = T1` with both new, T1 used again after a
-        # call (paragraph p_imag go5/1's shape) keeps T1's register
+        # T5's espc fix: `L = T1` with both new, L permanent (used after
+        # the call) and T1 a temporary used by the call (paragraph p_imag
+        # go5/1's shape): T1's occurrence was counted twice, its register
+        # lost (KeyError T1)
         c = self._probe('un_probe', 'class un_probe has\n'
-                        ':t(C, X, Y) :- L = T1, k(T1, T2), m(L, T2, Y), X = T1;\n'
+                        ':t(C, Y) :- L = T1, k(T1, T2), m(L, T2, Y);\n'
                         'local\nk(a, b);\nm(a, b, ok);\nend.\n')
-        X, Y = K.Var(), K.Var()
-        self.assertTrue(next(self.m.solve_send(c, 't', [X, Y, c]), False))
-        self.assertEqual((K.deref(X), K.deref(Y)), (K.Atom('a'), K.Atom('ok')))
+        Y = K.Var()
+        self.assertTrue(next(self.m.solve_send(c, 't', [Y, c]), False))
+        self.assertEqual(K.deref(Y), K.Atom('ok'))
+
+    def test_unify_two_new_temporary(self):
+        # the same fix where both stay in registers (no call between):
+        # `L = T1, string(S, _, _), p(L, T1, R)` did not compile (KeyError
+        # T1); L and T1 are one variable
+        c = self._probe('ut_probe', 'class ut_probe has\n'
+                        ':u(C, S, R) :- L = T1, string(S, _, _), p(L, T1, R);\n'
+                        'local\np(A, B, same) :- A == B, !;\np(_, _, diff);\nend.\n')
+        R = K.Var()
+        self.assertTrue(next(self.m.solve_send(c, 'u', [K.Str('ab'), R, c]), False))
+        self.assertEqual(K.deref(R), K.Atom('same'))
+
+    def test_post_queue_order(self):
+        # P1's two-list post_queue: first in, first out, also when adds
+        # and removes interleave
+        q = K.ClassRef('simpos##post_queue')
+        Q = K.Var()
+        self.assertTrue(next(self.m.solve_send(q, 'create', [Q, q]), False))
+        Q = K.deref(Q)
+        got = []
+
+        def add(x):
+            self.assertTrue(next(self.m.solve_send(Q, 'add_object', [x, Q]), False))
+
+        def remove():
+            X = K.Var()
+            self.assertTrue(next(self.m.solve_send(Q, 'remove_object', [X, Q]), False))
+            got.append(K.deref(X))
+        add(1), add(2), remove(), add(3), remove(), remove()
+        self.assertEqual(got, [1, 2, 3])
 
 
 def _pixel(rows, x, y):

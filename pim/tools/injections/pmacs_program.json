@@ -10,7 +10,9 @@
       "new": "swept_first('simpos##pmacs_none');",
       "expect": [
         "test_frames",
-        "test_pmacs_window"
+        "test_pmacs_window",
+        "test_stop",
+        "test_t5_curve"
       ]
     },
     {
@@ -20,7 +22,9 @@
       "new": "        Class!placement = [X, Y, _, _], W = 640, H = 480,\n        Class!placement := [];",
       "expect": [
         "test_frames",
-        "test_pmacs_window"
+        "test_pmacs_window",
+        "test_stop",
+        "test_t5_curve"
       ]
     },
     {
@@ -39,8 +43,7 @@
       "old": "        reverse(B, [], F), Queue!objects := F, Queue!back := [];",
       "new": "        F = B, Queue!objects := F, Queue!back := [];",
       "expect": [
-        "test_frames",
-        "test_typed_equals_placed"
+        "test_post_queue_order"
       ]
     },
     {
@@ -51,6 +54,8 @@
       "expect": [
         "test_frames",
         "test_set_substring",
+        "test_stop",
+        "test_t5_curve",
         "test_t5_window"
       ]
     },
@@ -60,7 +65,9 @@
       "old": "        if y[0] == 'int' and 0 <= y[1] <= 255:",
       "new": "        if y[0] == 'int' and 0 <= y[1]:",
       "expect": [
+        "test_catalogue",
         "test_frames",
+        "test_stop",
         "test_t5_curve",
         "test_t5_window"
       ]
@@ -70,6 +77,15 @@
       "file": "psi/espc.py",
       "old": "                else:\n                    # (2026-12-03, T5) only here: Y fresh had its one\n                    # occurrence counted just above, and counting it again\n                    # freed its register for X while Y had a use left\n                    # (`L = T1, k(T1, T2), ...`, paragraph p_imag go5/1:\n                    # KeyError at T1's next use)\n                    self.use(y[1])",
       "new": "                self.use(y[1])",
+      "expect": [
+        "test_unify_two_new_temporary"
+      ]
+    },
+    {
+      "name": "unify_consumes_twice_perm",
+      "file": "psi/espc.py",
+      "old": "                    if not y_fresh:\n                        # (2026-12-03, T5) bind_out counted a fresh Y's\n                        # one occurrence already (see the temporary case\n                        # below)\n                        self.consume(y, r)",
+      "new": "                    self.consume(y, r)",
       "expect": [
         "test_unify_two_new"
       ]
@@ -92,8 +108,7 @@
       "old": ":set_point_value(W, X, Y, 1) :- !, :draw_filled_rectangle(W, X, Y, 1, 1, set);",
       "new": ":set_point_value(W, X, Y, 1) :- !, :draw_filled_rectangle(W, X, Y, 1, 1, reset);",
       "expect": [
-        "test_frames",
-        "test_t5_curve"
+        "test_frames"
       ]
     },
     {
