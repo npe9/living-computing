@@ -1,0 +1,628 @@
+#!/usr/bin/env python3
+"""The "run everything" table: one row per runnable item held under
+docs/nonlocal/ (docs/run_everything_plan.md §1, §2).  OURS; reading only.
+
+    python3 -I tools/run_everything.py --markdown   print the generated blocks
+    python3 -I tools/run_everything.py --write      rewrite them in the doc
+    python3 -I tools/run_everything.py --check      exit 1 if the doc differs,
+                                                    or a tracked archive is
+                                                    claimed by no row
+
+Inputs, all tracked in git (nothing gitignored, so --check works in any
+worktree): `git ls-files docs/nonlocal` and the archives it lists (member
+names and sizes only; nothing is extracted or run); docs/ifs_apps.md §3
+(the sweep's generated table: outcome, first stop, printed result);
+docs/ifs_sweep_results.json (instructions spent); the esp_census block of
+docs/apps_plan.md (SIMPOS classes and built-ins beyond MENDELS's);
+docs/icot_software_survey.md §3 (catalogue: environment, files);
+ref/pimm/lockstep_shell.py (APPS names); ref/pdss/headers_expected.txt.
+
+THE ROW UNIT.  One row per archive or catalogue entry; one row per
+program where a held suite carries its own oracle (PDSS test/ and
+sample/, KLIC 2.002 test/, pkl1 samples, the primer's samples).  A
+catalogue entry that the IFS sweep or the ESP census already has as a
+row is not repeated; a sweep variant (+alt, h907_nogc, ...) is folded
+into its row.  Every tracked archive must be claimed by a row or by a
+named exclusion (EXCLUDE: documents, slides, images, data folded into a
+row); --check fails on an unclaimed one, so a new archive forces a row.
+
+COLUMNS.  env: PIMOS, SIMPOS, both (a KL1 half and an ESP half), UNIX-KLIC
+(KL1 written for KLIC; runnable here only as an OURS port), other (C,
+Prolog, Java, CESP: no target on the recreation; kept as host oracles),
+SYSTEM.  class: the status class counted in §2 of the doc.  new: "NEW"
+when none of the row's keys occurs in apps_plan.md, ifs_apps.md,
+esp_census.md, icot_software_survey.md or environment_audit.md.
+bar: RUNS-MATCHES where a printed/recorded result exists to compare,
+RUNS-NO-ORACLE otherwise, n/a for rows that are not a target.
+
+The compile-cost estimate (block e1) is INFERENCE from one completed
+compile (kl1graph's 12 files, 203,692 bytes of KL1, 294,020,498
+instructions, OBSERVED 2026-12-02 by the kl1graph agent, unpinned) and
+mgtp's whole row (82,469 bytes, 26.6M instructions with its query) as
+the low end: 320 to 1,440 instructions per byte of held KL1.
+"""
+import gzip, io, json, os, re, subprocess, sys, tarfile
+
+PIM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NL = 'docs/nonlocal/'
+DOC = 'docs/run_everything_plan.md'
+OLD_DOCS = ['docs/apps_plan.md', 'docs/ifs_apps.md', 'docs/esp_census.md',
+            'docs/icot_software_survey.md', 'docs/environment_audit.md']
+ARCH = ('.Z', '.gz', '.tgz', '.tar', '.zip', '.lzh')
+
+# The rate, MEASURED 2026-12-02 (docs/run_everything_plan.md §3): ifs_sweep
+# --run from the prompt checkpoint, one job, machine load average ~30.
+RATE_LOW, RATE_MID, RATE_HIGH = 84_000, 120_000, 247_000
+PER_BYTE_LOW, PER_BYTE_HIGH = 320, 1440
+
+# Archives that are not programs: documents, slides, pictures, data folded
+# into a row.  (pattern, reason)
+EXCLUDE = [
+    (r'ifs/manuals/', 'manuals (documents)'),
+    (r'ifs/INFO\.tar\.Z$', 'IFS information files'),
+    (r'ifs/symbolic-proc/pim-psi/pimosman\.ps\.Z$', 'PIMOS manual (PostScript)'),
+    (r'pimosman\.tar\.Z$', 'PIMOS manual (LaTeX); its primer samples are rows P*'),
+    (r'icot-other/Museum/FinalEval/GIF/tm1216\.tgz$', 'TM-1216 document'),
+    (r'icot-other/Museum/SOFTWARE/MGTP/lecture/html\.tar\.gz$', 'MGTP lecture slides (HTML)'),
+    (r'icot-other/Museum/FGCS94/', 'FGCS94 papers'),
+    (r'icot-other/pub/contest/1997/OHP/', 'contest slides'),
+    (r'_report/', 'contract-research reports (documents)'),
+    (r'ifs/natural-lang/unix/lug-man\.tar\.Z$', 'LUG manual'),
+    (r'ifs/kbms-clp/unix/cuprolog/cupdoc\.tar\.gz$', 'cu-Prolog manual'),
+    (r'ifs/kbms-clp/klic/bigqxt/qxtdoc\.tgz$', 'Quixote manual'),
+    (r'ifs/exper-apps/klic/alignga/image\.tgz$', 'alignga figures'),
+]
+
+# Held archives a row stands for that the survey's file lists do not name:
+# the eight top-level archives (survey §3 "HELD" entries 1-4, 72), the
+# sweep's unlinked mgtp copy (row mgtp_tarZ), Quixote's original server
+# (entry 79's directory), the PIMOS objects (row Y7).
+EXTRA_CLAIMS = ['pdss.tar.Z', 'vpim.tar.Z', 'psdpim.tar.Z', 'pimos.tar.Z', 'pkl1.tar.Z',
+                'pimosobj.tar.Z', 'ifs/solver-prover/pimos/mgtp.tar.Z',
+                'ifs/kbms-clp/klic/bigqxt/server-org.tgz']
+
+def sh(*a):
+    return subprocess.run(a, capture_output=True, cwd=PIM).stdout
+
+def tracked():
+    return sorted(l for l in sh('git', 'ls-files', NL).decode().split('\n') if l)
+
+_members = {}
+def members(path):
+    """[(lower-case name, size)] of an archive, nested .tgz one level."""
+    if path in _members:
+        return _members[path]
+    full = os.path.join(PIM, path)
+    data = open(full, 'rb').read()
+    try:
+        if data[:2] == b'\x1f\x9d':
+            data = subprocess.run(['uncompress', '-c', full], capture_output=True).stdout
+        elif data[:2] == b'\x1f\x8b':
+            data = gzip.decompress(data)
+    except Exception:
+        data = b''
+    out = []
+    def walk(b, depth):
+        try:
+            t = tarfile.open(fileobj=io.BytesIO(b))
+            ms = t.getmembers()
+        except Exception:
+            return
+        for m in ms:
+            if not m.isfile():
+                continue
+            n = m.name.lower()
+            out.append((n, m.size))
+            if n.endswith(('.tgz', '.tar.gz')) and depth < 1:
+                try:
+                    walk(gzip.decompress(t.extractfile(m).read()), depth + 1)
+                except Exception:
+                    pass
+    walk(data, 0)
+    _members[path] = out
+    return out
+
+def kl1_bytes(paths):
+    return sum(s for p in paths for n, s in members(p) if n.endswith('.kl1'))
+
+def count_ext(paths, ext):
+    return sum(1 for p in paths for n, s in members(p) if n.endswith(ext))
+
+def read(p):
+    return open(os.path.join(PIM, p), encoding='utf-8', errors='replace').read()
+
+def cell(s):
+    return s.replace('|', '/').replace('\n', ' ').strip()
+
+# ---------------------------------------------------------------- sources
+
+def sweep_table():
+    rows = []
+    for line in read('docs/ifs_apps.md').split('\n'):
+        m = re.match(r'\| (\S+) \| ([^|]*) \| `([^`]+)` \| (\S+) \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|', line)
+        if m:
+            rows.append(dict(row=m[1], no=m[2].strip(), arch=m[3], out=m[4],
+                             stop=m[5].strip(), printed=m[8].strip()))
+    return rows
+
+def census_rows():
+    s = read('docs/apps_plan.md')
+    blk = s.split('<!-- BEGIN esp_census.py')[1].split('<!-- END esp_census.py')[0]
+    out = {}
+    for line in blk.split('\n'):
+        c = [x.strip() for x in line.split('|')[1:-1]]
+        if len(c) > 15 and c[2] in ('PIMOS', 'SIMPOS'):
+            out[c[0]] = dict(no=c[1], side=c[2], missing=c[10], beyond=c[11],
+                             bi_beyond=c[14])
+    return out
+
+def catalogue():
+    s = read('docs/icot_software_survey.md')
+    sec = s.split('## 3. The ICOT Free Software catalogue')[1].split('## 4.')[0]
+    out = {}
+    for line in sec.split('\n'):
+        m = re.match(r'\| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| [^|]* \| (.*) \|$', line)
+        if m:
+            files = ['docs/nonlocal/ifs/' + f for f in re.findall(r'`([^`]+)`', m[5])]
+            out[int(m[1])] = dict(name=m[2].strip(), env=m[3].strip(),
+                                  lang=m[4].strip(), files=files)
+    return out
+
+def env_of_catalogue(e):
+    x = e['env'] + ' ' + e['lang']
+    if 'PIMOS' in e['env'] and 'SIMPOS' in e['env']:
+        return 'both'
+    if 'PIMOS' in e['env']:
+        return 'PIMOS'
+    if 'SIMPOS' in e['env']:
+        return 'SIMPOS'
+    if 'CESP' in x:
+        return 'other'
+    if 'KLIC' in x or 'KL1' in e['lang']:
+        return 'UNIX-KLIC'
+    return 'other'
+
+# ---------------------------------------------------------------- rows
+
+class Row:
+    def __init__(s, rid, item, held, env, cls, status, nxt, bar, keys, claims=()):
+        s.rid, s.item, s.held, s.env, s.cls = rid, item, held, env, cls
+        s.status, s.nxt, s.bar, s.keys, s.claims = status, nxt, bar, keys, list(claims)
+        s.new = ''
+        s.group = None
+
+SYSTEM = [
+    # (id, item, held, status class, status, next, bar)
+    ('Y1', 'SIMPOS Librarian (user-facing: catalogue, load, list a package)',
+     'loader OURS `psi/librarian.py` over the 11 held .ptf; the Librarian program is lost',
+     'PARTIAL', 'loader runs all 1,455 classes of 11 packages (`psi/README.md`); no user-facing Librarian window or commands',
+     'B1: reconstruct from `docs/simpos/subsystems/librarian.md` (RECONSTRUCTED-FROM-MANUAL); detail in `docs/recreation_plan.md`', 'RUNS-NO-ORACLE'),
+    ('Y2', 'PMACS editor', 'lost; `pmacs_window` stand-in for MENDELS',
+     'PARTIAL', 'stand-in binds C-f/C-b and the mark key in the live view (`tools/simpos_live.py`); `docs/simpos/subsystems/pmacs.md` reconstructs it',
+     'B1: edit, save and reload a file through the stand-in FS; detail in `docs/recreation_plan.md`', 'RUNS-NO-ORACLE'),
+    ('Y3', 'Compile, catalogue and run an ESP program inside SIMPOS', 'espc OURS (`psi/espc.py`), offline only',
+     'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); no run-time compile/catalogue (`:make_class_object(#library, ..)` missing, apps_plan §4 CHAL)',
+     'B1: espc inside kl0\'s library, driven from the shell/menu; first program CHAL\'s meeting.cal (printed session)', 'RUNS-MATCHES'),
+    ('Y4', 'SIMPOS shell, login.com Top Menu, command level', 'held `login.com` (psdpim); shell lost',
+     'PARTIAL', 'login.com menu items start stand-ins; the debugger item gives the ESP listener (`docs/simpos/README.md` step 3o); MENDELS reaches its Top Menu in the live view',
+     'B1: the shell of `docs/simpos/subsystems/shell.md` as a stand-in; a tutorial session script pinned', 'RUNS-NO-ORACLE'),
+    ('Y5', 'PIMOS boot from the held CSP (P5b)', '`pimmcsp.ptf`, `pimm.MEkbn`, `pimm_ipl.kbn` (psdpim, pimosobj)',
+     'IN-FLIGHT', 'CSP loads microcode and IPL file; u3e boots from its ihp/stadr/bmadr (`docs/pimos_roadmap.md` §9; agent in flight)',
+     'P5b agent: boot to the prompt with the CSP replacing our loader', 'RUNS-NO-ORACLE'),
+    ('Y6', 'Held PIM/m microcode on ref/pu and the Bluespec PU (U3e)', '`pimm.MEkbn` (psdpim)',
+     'PARTIAL', 'U3e ipl 349/1157 matched, stop 351 switch_on_constant (`ref/pu/STATE.md`)',
+     'microcode batches (§4 B2)', 'RUNS-MATCHES'),
+    ('Y7', 'PIMOS 3.6 boot objects', '`pimosobj.tar.Z` (35 members: .sav, .kbn, .com)',
+     'DONE', 'boot to the shell prompt on pimm.py and in lockstep on the core (`docs/pimos_roadmap.md`)',
+     'none (P5b replaces our loader)', 'RUNS-NO-ORACLE'),
+]
+
+def build():
+    rows = []
+    sweep = sweep_table()
+    census = census_rows()
+    cat = catalogue()
+    js = json.loads(read('docs/ifs_sweep_results.json'))
+    shell_src = read('ref/pimm/lockstep_shell.py')
+    apps = set(re.findall(r"APPS\['([a-z0-9_]+)'\]", shell_src)) | \
+        set(re.findall(r"^    '([a-z0-9_]+)': \(\(", shell_src, re.M))
+    all_tracked = tracked()
+    tset = set(all_tracked)
+
+    # S: the IFS sweep rows (variants folded in)
+    base = [r for r in sweep if not re.search(r'\+alt$', r['row'])]
+    variants = {'h907_nogc': 'h907_nseq', 'h907_shell': 'h907_nseq',
+                'multialign_run': 'multialign', 'ldlib_mended': 'ldlib',
+                'p_chal_normon': 'p_chal', 'p_chal_gdcc3': 'p_chal',
+                'mgtp_tarZ': 'mgtp'}
+    by = {r['row']: r for r in base}
+    covered_no = set()
+    for r in base:
+        if r['row'] in variants:
+            continue
+        name = r['row']
+        vs = [v for v, b in variants.items() if b == name]
+        for n in re.findall(r'\d+', r['no'].split('/')[0])[:1]:
+            covered_no.add(int(n))
+        cen = census.get(name)
+        env = 'both' if (r['out'] == 'NEEDS-SIMPOS' or cen) else 'PIMOS'
+        instr = js.get(name, {}).get('instructions')
+        st = r['out'] + (': ' + r['stop'] if r['stop'] not in ('-', '') else '')
+        if instr:
+            st += f' ({instr:,} instr.)'
+        for v in vs:
+            st += f'; {v}: {by[v]["out"]}'
+        st += ' (ifs_apps.md §3)'
+        out = r['out']
+        cls = {'RUNS-MATCHES': 'DONE', 'RUNS-NO-ORACLE': 'DONE'}.get(out, out)
+        if out == 'BUDGET' or (out == 'NEEDS-SIMPOS' and r['stop'] == 'budget'):
+            nxt = 'E1 speed: KL1 half spends its budget'
+        elif out == 'RUNS-DIFFERS':
+            nxt = 'the difference (ifs_apps.md §4)'
+        elif out == 'RUNS-NO-ORACLE':
+            nxt = 'none (done bar met)'
+        else:
+            nxt = r['stop'][:90]
+        if cen:
+            nxt += f'; ESP half: B1 + {cen["beyond"]} SIMPOS classes / {cen["bi_beyond"]} built-ins beyond MENDELS (census)'
+        if name in ('mendels', 'kl1graph'):
+            cls = 'IN-FLIGHT'
+            nxt = ('MENDELS agent: manual.j §4 [6] owner decision (`psi/MENDELS_STATE.md`)'
+                   if name == 'mendels' else
+                   'kl1graph agent: compile done in 294M instr. (OBSERVED, unpinned), first clause graph drawn')
+        printed = r['printed'] if r['printed'] not in ('none', '') else ''
+        if not printed:
+            for v in vs:
+                if by[v]['printed'] not in ('none', ''):
+                    printed = by[v]['printed']
+        bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
+        if name == 'objects':
+            bar = 'RUNS-NO-ORACLE'
+        arch = NL + 'ifs/' + r['arch']
+        rows.append(Row('S:' + name, f'{name} (No. {r["no"]})', '`ifs/' + r['arch'] + '`',
+                        env, cls, st, nxt, bar, [name], [arch]))
+
+    # E: SIMPOS-only ESP applications (census)
+    simpos_files = {}
+    for no, e in cat.items():
+        simpos_files[no] = e['files']
+    for name, c in census.items():
+        if c['side'] != 'SIMPOS':
+            continue
+        no = int(c['no'])
+        covered_no.add(no)
+        files = [f for f in cat[no]['files'] if f.endswith(ARCH)]
+        note = ''
+        if name == 'utter':
+            note = '; held ICOT objects fts/qxt/sancho2/tour.ptf run on kl0 before espc output'
+        if name == 'kappa2':
+            note = '; held ICOT object kappa.ptf'
+        rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
+                        ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', 'NOT-RUN',
+                        f'census only: {c["missing"]} SIMPOS classes missing, {c["beyond"]} beyond MENDELS, {c["bi_beyond"]} built-ins beyond (apps_plan.md §1 E5){note}',
+                        'B1 (SIMPOS basics), then its census gap', 'RUNS-MATCHES' if name == 'chal' else 'RUNS-NO-ORACLE',
+                        [name], files))
+
+    # C: catalogue entries with no sweep or census row
+    for no, e in sorted(cat.items()):
+        files = e['files']
+        claims = [f for f in files if f.endswith(ARCH)]
+        if no in covered_no:
+            # still claim every file of the entry
+            if claims:
+                rows[-1].claims += []  # (claimed below via catalogue_claims)
+            continue
+        env = env_of_catalogue(e)
+        lang = e['lang']
+        if not files:
+            cls, st, nxt, bar = 'LOST', 'catalogue page links no file (IFS_MANIFEST.md §1)', 'see `docs/recreation_plan.md`', 'n/a'
+            env = 'SIMPOS' if 'SIMPOS' in e['env'] else 'other'
+        elif no in (1, 2, 3, 4, 72, 78, 85):
+            cls, st, nxt, bar = 'ORACLE', 'system / oracle already in use (apps_plan.md §5, §7)', 'none', 'n/a'
+            env = 'SYSTEM' if no in (2, 3, 4) else 'UNIX-KLIC'
+            claims = [c if c in tset else NL + os.path.basename(c) for c in claims]
+        elif env in ('PIMOS', 'both'):
+            cls, st = 'NOT-RUN', 'no sweep row; a PIMOS half to find (apps_plan.md §5)'
+            nxt, bar = 'read the archive: add a sweep row or record the absence', 'RUNS-NO-ORACLE'
+        elif env == 'SIMPOS':
+            cls, st, nxt, bar = 'NOT-RUN', 'SIMPOS entry held under unix/ (apps_plan.md §4)', 'B1, then an ESP census row', 'RUNS-NO-ORACLE'
+        elif env == 'UNIX-KLIC':
+            k = kl1_bytes(claims)
+            cls, st = 'NOT-TARGET', f'KLIC; {k:,} bytes of KL1 (apps_plan.md §7)'
+            nxt, bar = ('port to PIMOS (OURS, as the pkl1 _r8 adaptations)' if k else 'none'), ('RUNS-NO-ORACLE' if k else 'n/a')
+        else:
+            cls, st, nxt, bar = 'NOT-TARGET', f'{lang[:40]}: not KL1/ESP (apps_plan.md §7)', 'none (host oracle at most)', 'n/a'
+        rows.append(Row(f'C:{no}', f'{e["name"][:60]} (No. {no})',
+                        ', '.join('`' + f[len(NL):] + '`' for f in claims[:3]) + (' ...' if len(claims) > 3 else '') or '(none)',
+                        env, cls, st, nxt, bar, [], claims))
+    cat_claims = [f for e in cat.values() for f in e['files'] if f.endswith(ARCH)]
+    cat_claims += [NL + x for x in EXTRA_CLAIMS]
+
+    # R: contract research, one row per project
+    cr = NL + 'ifs/contract-research/'
+    projs = sorted({tuple(p[len(cr):].split('/')[:2]) for p in all_tracked
+                    if p.startswith(cr) and p.count('/') >= cr.count('/') + 2
+                    and not p[len(cr):].split('/')[0].endswith('_report')})
+    for yr, d in projs:
+        pdir = cr + yr + '/' + d + '/'
+        files = [p for p in all_tracked if p.startswith(pdir)]
+        archs = [p for p in files if p.endswith(ARCH)]
+        txt = ''
+        for p in files:
+            if os.path.basename(p).lower().startswith(('readme', 'install')):
+                txt += read(p).lower()
+        tags = [k for k in ('pimos', 'pim/m', 'klic', 'simpos', 'java', 'prolog', 'sicstus') if re.search(r'\b' + re.escape(k) + r'\b', txt)]
+        nk = count_ext(archs, '.kl1'); ns = count_ext(archs, '.sav'); ne = count_ext(archs, '.esp')
+        nj = count_ext(archs, '.java'); nc = count_ext(archs, '.c')
+        if d == 'DH9-07':
+            rows.append(Row(f'R:{yr}/{d}', f'contract research {yr}/{d} (H9-07)', f'`ifs/contract-research/{yr}/{d}/`', 'PIMOS', 'BUDGET',
+                            'swept as rows h907_* and objects (ifs_apps.md §3)', 'see S:h907_nseq', 'RUNS-MATCHES', ['DH9-07'], files))
+            continue
+        if nk and ('pimos' in tags or 'pim/m' in tags or ns):
+            env, cls = 'PIMOS', 'NOT-RUN'
+            nxt = 'read README; add a sweep row (apps_plan.md §7 candidate)'
+            bar = 'RUNS-NO-ORACLE'
+        elif nk:
+            env, cls, nxt, bar = 'UNIX-KLIC', 'NOT-TARGET', 'port to PIMOS (OURS)', 'RUNS-NO-ORACLE'
+        elif ne:
+            env, cls, nxt, bar = 'SIMPOS', 'NOT-RUN', 'B1, then an ESP census row', 'RUNS-NO-ORACLE'
+        else:
+            env, cls, nxt, bar = 'other', 'NOT-TARGET', 'none (not KL1/ESP)', 'n/a'
+        counts = ' '.join(f'{x}:{n}' for x, n in (('kl1', nk), ('sav', ns), ('esp', ne), ('c', nc), ('java', nj)) if n)
+        rows.append(Row(f'R:{yr}/{d}', f'contract research {yr}/{d}', f'`ifs/contract-research/{yr}/{d}/`', env, cls,
+                        f'not run; README names {",".join(tags) or "-"}; members {counts or "-"} (cr_scan.py)', nxt, bar, [d], files))
+
+    # K: icot-other pub/ (contest, KLIC 3, cu-Prolog)
+    for p in all_tracked:
+        if not p.startswith(NL + 'icot-other/pub/') or not p.endswith(ARCH):
+            continue
+        rel = p[len(NL):]
+        if any(re.search(x, rel) for x, _ in EXCLUDE):
+            continue
+        if '/contest/' in rel:
+            nk = count_ext([p], '.kl1')
+            sub = rel.split('contest/')[1]
+            key = '/'.join(sub.split('/')[:-1]) or sub
+            cls = 'NOT-TARGET'
+            rows.append(Row('K:' + sub, f'KL1 contest {sub}', f'`{rel}`', 'UNIX-KLIC', cls,
+                            f'not run; {nk} .kl1 (KLIC era, apps_plan.md §7 "oracle only")',
+                            'port to PIMOS (OURS)' if nk else 'none (no KL1)', 'RUNS-NO-ORACLE' if nk else 'n/a',
+                            [key], [p]))
+        elif '/klic/' in rel:
+            rows.append(Row('K:' + os.path.basename(rel), 'KLIC 3.002 system', f'`{rel}`', 'UNIX-KLIC', 'ORACLE',
+                            'not built (KLIC 2.002 is the oracle in use)', 'none', 'n/a', ['klic-3.002', 'klic3.002', 'v3.0'], [p]))
+        else:
+            rows.append(Row('K:' + os.path.basename(rel), f'cu-Prolog {os.path.basename(rel)}', f'`{rel}`', 'other', 'NOT-TARGET',
+                            'cu-Prolog (C/Prolog), not KL1/ESP', 'none', 'n/a', ['cup380d', 'cuprolog/demo', 'djcup380'], [p]))
+
+    # M: CMU-only and different versions
+    cmu_note = {
+        'klic1000': 'KLIC 1.000 (CMU-only)', 'klic1100': 'KLIC 1.100 (CMU-only)',
+        'klic1210': 'KLIC 1.210 (CMU-only)', 'klic1410': 'KLIC 1.410 (CMU-only)',
+        'quixote': 'Quixote, earlier release than ifs/ (variant of S:quixote)',
+        'kl1graph': 'kl1graph, another 1992 packing (variant of S:kl1graph)',
+        'cuprolog': 'cu-Prolog 3.1 (variant of C:9)', 'proview': 'Protein-View, earlier (variant of C:77)'}
+    for p in all_tracked:
+        if p.startswith(NL + 'cmu/') and p.endswith(ARCH):
+            b = os.path.basename(p).split('.')[0]
+            env = 'UNIX-KLIC' if b.startswith('klic') else ('PIMOS' if b in ('quixote', 'kl1graph') else 'other')
+            cls = 'ORACLE' if b.startswith('klic') else 'VARIANT'
+            rows.append(Row('M:' + b, cmu_note.get(b, b), f'`{p[len(NL):]}`', env, cls,
+                            'held, not run (CMU_MANIFEST.md §3)', 'none unless the ifs/ copy fails' if cls == 'VARIANT' else 'none',
+                            'n/a', [os.path.basename(p)], [p]))
+
+    # P: the primer's sample programs (pimosman.tar.Z is excluded as a document)
+    prim = read_member_text(NL + 'ifs/manuals/pimos/primer25.tex.Z')
+    mods = []
+    for m in re.findall(r':- module ([a-z_0-9]+)\.', prim):
+        if m not in mods:
+            mods.append(m)
+    for m in mods:
+        if m == 'sample1':
+            st, cls = 'runs: listener_sieve (R7L), the query\'s list OURS (`ref/pimm/lockstep_shell.py`)', 'DONE'
+        elif m == 'sample2':
+            st, cls = 'not transcribed: compile_missing pins its absence', 'NOT-RUN'
+        else:
+            st, cls = 'not transcribed', 'NOT-RUN'
+        rows.append(Row('P:' + m, f'primer sample module {m}', '`ifs/manuals/pimos/primer25.tex.Z`', 'PIMOS', cls, st,
+                        'transcribe from primer25.tex, add an APPS row' if cls != 'DONE' else 'the primer\'s own query',
+                        'RUNS-MATCHES', [m], []))
+
+    # A1: pkl1 samples
+    for n, s in members(NL + 'pkl1.tar.Z'):
+        if n.startswith('./samples/') and n.endswith('.kl1'):
+            b = os.path.basename(n)[:-4]
+            ok = 'pkl1_' + b in apps
+            rows.append(Row('A:pkl1/' + b, f'pkl1 sample {b}', '`pkl1.tar.Z` samples/', 'PIMOS',
+                            'DONE' if ok else 'NOT-RUN',
+                            (f'runs: APPS pkl1_{b}, answer checked against KLIC 2.002 (`docs/pkl1/klic_oracle/`)' if ok else 'not run'),
+                            'none' if ok else 'add an APPS row', 'RUNS-MATCHES', ['pkl1_' + b], []))
+    # A2: PDSS sample/ and test/
+    mism = set()
+    for line in read('ref/pdss/headers_expected.txt').split('\n'):
+        if line and not line.startswith('#'):
+            mism.add(line.split()[0])
+    for n, s in sorted(members(NL + 'pdss.tar.Z')):
+        mm = re.match(r'(sample|test)/([a-z_0-9]+)\.kl1$', n)
+        if not mm:
+            continue
+        kind, b = mm.groups()
+        orc = ('its header comment (PDSS: ' + ('differs, headers_expected.txt' if b in mism else 'matches') + ')') if kind == 'test' else 'PDSS golden transcript'
+        rows.append(Row(f'D:{kind}/{b}', f'PDSS {kind} {b}', f'`pdss.tar.Z` {kind}/', 'PIMOS', 'NOT-RUN',
+                        f'runs on PDSS (`ref/pdss/conformance.sh`, {orc}); not run on the recreation',
+                        'serve as a home file, run at the Listener (B3)', 'RUNS-MATCHES', [kind + '/' + b + '.kl1', b + '.kl1'], []))
+    # A3: KLIC 2.002 test/
+    km = members(NL + 'klic-2.002.tgz')
+    names = {n for n, s in km}
+    for n, s in sorted(km):
+        mm = re.match(r'klic-2\.002/test/([a-z_0-9]+)\.kl1$', n)
+        if not mm:
+            continue
+        b = mm[1]
+        cmp_ = f'klic-2.002/test/{b}.out.cmp' in names
+        rows.append(Row('L:' + b, f'KLIC 2.002 test {b}', '`klic-2.002.tgz` test/', 'UNIX-KLIC', 'NOT-RUN',
+                        'not run on the recreation' + ('; expected output .out.cmp held' if cmp_ else ''),
+                        'port to PIMOS (OURS) and run at the Listener (B3)', 'RUNS-MATCHES' if cmp_ else 'RUNS-NO-ORACLE',
+                        ['test/' + b], []))
+    for grp in ('disttest', 'shmtest'):
+        rows.append(Row('L:' + grp, f'KLIC 2.002 {grp}/ (parallel tests)', f'`klic-2.002.tgz` {grp}/', 'UNIX-KLIC', 'NOT-TARGET',
+                        'KLIC distributed/shared-memory runtime tests', 'none (multi-PE deferred)', 'n/a', [grp], []))
+    # A4: PIMOS src_util tools
+    util = {}
+    for n, s in members(NL + 'pimos.tar.Z'):
+        mm = re.match(r'pimos/src_util/([a-z_]+)/', n)
+        if mm:
+            util.setdefault(mm[1], []).append(n)
+    for g, ns in sorted(util.items()):
+        esp = sum(1 for n in ns if n.endswith('.esp')); kl = sum(1 for n in ns if n.endswith('.kl1')); c = sum(1 for n in ns if n.endswith(('.c', '.h')))
+        env = 'both' if esp and kl else ('SIMPOS' if esp else ('PIMOS' if kl else 'other'))
+        st = 'not run'
+        if g == 'paragraph':
+            st = 'held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9)'
+        rows.append(Row('U:' + g, f'PIMOS src_util/{g}', '`pimos.tar.Z` src_util/', env, 'NOT-RUN' if env != 'other' else 'NOT-TARGET',
+                        f'{st}; esp {esp}, kl1 {kl}, c/h {c}', {'SIMPOS': 'B1, then run on kl0', 'PIMOS': 'serve as home files, compile and load (B3)', 'both': 'B1 and B3'}.get(env, 'none (C, UNIX side)'),
+                        'RUNS-NO-ORACLE' if env != 'other' else 'n/a', ['src_util/' + g, g], []))
+    # O: the executors and system archives
+    for rid, item, arch, keys in (('O:klic2', 'KLIC 2.002 system (top-level copy)', 'klic-2.002.tgz', ['KLIC 2.002']),):
+        rows.append(Row(rid, item, f'`{arch}`', 'SYSTEM', 'ORACLE',
+                        'oracle / system already in use (environment_audit.md §8)', 'none', 'n/a', keys, [NL + arch]))
+    for f in all_tracked:
+        rel = f[len(NL):]
+        if f.endswith(ARCH) and rel.startswith('ifs/symbolic-proc/') and 'klic' in rel.lower() and 'klic-apps' not in rel:
+            if f in cat_claims:
+                continue
+            rows.append(Row('O:' + rel[len('ifs/symbolic-proc/'):], f'KLIC system {os.path.basename(rel)}', f'`{rel}`', 'UNIX-KLIC', 'ORACLE',
+                            'held KLIC release, not built', 'none', 'n/a', [os.path.basename(rel)], [f]))
+    shell_apps = sorted(a for a in apps if not a.startswith(('pkl1_', 'mgtp_')))
+    rows.append(Row('Y8', 'PIMOS shell commands and the Listener (lockstep_shell APPS)', 'PIMOS objects (pimosobj)', 'SYSTEM', 'DONE',
+                    f'{len(shell_apps)} APPS rows pinned on pimm.py, in lockstep on the core (`ref/pimm/lockstep_shell.py`, `bsv/run_pimm_apps.sh`)',
+                    'none', 'RUNS-NO-ORACLE', [], []))
+    rows.append(Row('Y9', 'MGTP/G by its manual (APPS mgtp_q6, mgtp_q8, mgtp_pf6)', '`ifs/solver-prover/pimos/MGTP/mgtp.tgz`', 'PIMOS', 'RUNS-DIFFERS',
+                    'reductions 21,497 vs the manual\'s 18,759 (R9, apps_plan.md §2 item 3)', 'the reduction count (B3)', 'RUNS-MATCHES', [], []))
+    for rid, item, held, cls, st, nxt, bar in SYSTEM:
+        rows.append(Row(rid, item, held, 'SYSTEM' if rid != 'Y1' else 'SIMPOS', cls, st, nxt, bar, [], []))
+        if rid in ('Y1', 'Y2', 'Y3', 'Y4'):
+            rows[-1].env = 'SIMPOS'
+
+    # claims and the never-listed mark
+    claimed = set(cat_claims)
+    for r in rows:
+        claimed |= set(r.claims)
+    unclaimed = [p for p in all_tracked if p.endswith(ARCH) and p not in claimed
+                 and not any(re.search(x, p[len(NL):]) for x, _ in EXCLUDE)]
+    GROUP = {'R:': 'contract-research', 'K:': 'pub/contest', 'P:': 'primer25',
+             'A:': 'pkl1', 'U:': 'src_util'}
+    for r in rows:
+        r.group = GROUP.get(r.rid[:2])
+    old = '\n'.join(read(p) for p in OLD_DOCS).lower()
+    def named(k):
+        return re.search(r'(?<![\w-])' + re.escape(k.lower()) + r'(?![\w-])', old)
+    for r in rows:
+        if r.keys and not any(named(k) for k in r.keys):
+            r.new = 'unnamed' if r.group and named(r.group) else 'NEW'
+    return rows, unclaimed
+
+def read_member_text(path):
+    full = os.path.join(PIM, path)
+    return subprocess.run(['uncompress', '-c', full], capture_output=True).stdout.decode('latin-1')
+
+# ---------------------------------------------------------------- output
+
+def table(rows):
+    out = ['| id | item | held | env | class | status (source) | next blocker | done bar | new |',
+           '|---|---|---|---|---|---|---|---|---|']
+    for r in rows:
+        out.append('| ' + ' | '.join(cell(x) for x in (r.rid, r.item, r.held, r.env, r.cls, r.status, r.nxt, r.bar, r.new)) + ' |')
+    return '\n'.join(out)
+
+def counts(rows):
+    envs = ['PIMOS', 'both', 'SIMPOS', 'UNIX-KLIC', 'other', 'SYSTEM']
+    classes = ['DONE', 'IN-FLIGHT', 'PARTIAL', 'RUNS-DIFFERS', 'STOPS', 'BUDGET', 'NEEDS-SIMPOS', 'NEEDS-OTHER',
+               'NOT-RUN', 'ORACLE', 'VARIANT', 'NOT-TARGET', 'LOST']
+    seen = {r.cls for r in rows} - set(classes)
+    classes += sorted(seen)
+    out = ['| class | ' + ' | '.join(envs) + ' | total | NEW | unnamed |', '|---' * (len(envs) + 4) + '|']
+    for c in classes:
+        n = [sum(1 for r in rows if r.cls == c and r.env == e) for e in envs]
+        nn = sum(1 for r in rows if r.cls == c and r.new == 'NEW')
+        nu = sum(1 for r in rows if r.cls == c and r.new == 'unnamed')
+        out.append(f'| {c} | ' + ' | '.join(str(x) for x in n) + f' | {sum(n)} | {nn} | {nu} |')
+    tot = [sum(1 for r in rows if r.env == e) for e in envs]
+    out.append('| **total** | ' + ' | '.join(str(x) for x in tot) + f' | {len(rows)} | {sum(1 for r in rows if r.new == "NEW")} | {sum(1 for r in rows if r.new == "unnamed")} |')
+    return '\n'.join(out)
+
+def e1_table(rows):
+    """Compile-bound rows: estimated instructions to finish the compile."""
+    sweep = {r['row']: r for r in sweep_table()}
+    js = json.loads(read('docs/ifs_sweep_results.json'))
+    run_bound = {'mmi', 'mgtp_n', 'multialign', 'robot'}
+    out = ['| row | outcome | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | hours at 120k/s (84k-247k) | bound |',
+           '|---|---|---|---|---|---|---|']
+    tot_lo = tot_hi = 0
+    for r in rows:
+        if not r.rid.startswith('S:') or r.cls not in ('BUDGET', 'NEEDS-SIMPOS', 'IN-FLIGHT'):
+            continue
+        name = r.rid[2:]
+        if name == 'mendels' or sweep[name]['stop'] not in ('budget',):
+            continue
+        k = kl1_bytes(r.claims)
+        spent = js.get(name, {}).get('instructions', 0)
+        lo, hi = max(k * PER_BYTE_LOW, spent), max(k * PER_BYTE_HIGH, spent)
+        if not k:
+            out.append(f'| {name} | {sweep[name]["out"]} | 0 (.gdcc sources) | {spent:,} | - | - | run (cost unknown) |')
+            continue
+        bound = 'run (cost unknown)' if name in run_bound or name.startswith('h907') else 'compile'
+        if bound == 'compile':
+            tot_lo += lo; tot_hi += hi
+        h = lambda x, rate: x / rate / 3600
+        out.append(f'| {name} | {sweep[name]["out"]} | {k:,} | {spent:,} | {lo/1e6:,.0f}-{hi/1e6:,.0f} | '
+                   f'{h(lo, RATE_MID):.1f}-{h(hi, RATE_MID):.1f} ({h(lo, RATE_HIGH):.1f}-{h(hi, RATE_LOW):.1f}) | {bound} |')
+    out.append(f'| **compile-bound total** | | | | {tot_lo/1e6:,.0f}-{tot_hi/1e6:,.0f} | '
+               f'{tot_lo/RATE_MID/3600:.0f}-{tot_hi/RATE_MID/3600:.0f} ({tot_lo/RATE_HIGH/3600:.0f}-{tot_hi/RATE_LOW/3600:.0f}) | |')
+    return '\n'.join(out)
+
+def blocks():
+    rows, unclaimed = build()
+    return {'counts': counts(rows), 'table': table(rows), 'e1': e1_table(rows)}, rows, unclaimed
+
+def splice(doc, name, body):
+    b, e = f'<!-- BEGIN run_everything.py {name} (generated; edit tools/run_everything.py) -->', f'<!-- END run_everything.py {name} -->'
+    if b not in doc or e not in doc:
+        raise SystemExit(f'run_everything: markers for {name} missing in {DOC}')
+    pre, rest = doc.split(b, 1)
+    post = rest.split(e, 1)[1]
+    return pre + b + '\n\n' + body + '\n\n' + e + post
+
+def main(argv):
+    if not argv or argv[0] not in ('--markdown', '--write', '--check'):
+        print(__doc__)
+        return 2
+    bl, rows, unclaimed = blocks()
+    if argv[0] == '--markdown':
+        for k, v in bl.items():
+            print(f'## {k}\n\n{v}\n')
+        for u in unclaimed:
+            print('UNCLAIMED', u)
+        return 0
+    doc_path = argv[1] if len(argv) > 1 else os.path.join(PIM, DOC)
+    doc = open(doc_path, encoding='utf-8').read()
+    new = doc
+    for k, v in bl.items():
+        new = splice(new, k, v)
+    if argv[0] == '--write':
+        open(doc_path, 'w', encoding='utf-8').write(new)
+        print(f'run_everything: wrote {len(rows)} rows; unclaimed {len(unclaimed)}')
+        return 1 if unclaimed else 0
+    bad = []
+    if new != doc:
+        bad.append(f'{DOC} differs from the generator (run --write)')
+    for u in unclaimed:
+        bad.append(f'unclaimed archive {u}: add a row or an EXCLUDE')
+    for b in bad:
+        print('run_everything: FAIL:', b)
+    if not bad:
+        print(f'run_everything: PASS ({len(rows)} rows)')
+    return 1 if bad else 0
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
