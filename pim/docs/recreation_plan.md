@@ -50,7 +50,7 @@ write an OURS program and call it the lost one.
 Each entry in §3 carries these fields:
 - **Layer**: M (PIM/m hardware and firmware), O (PIMOS), H (PSI hardware
   and firmware), S (SIMPOS), E (ESP and KL0 language pieces), A
-  (applications), D (documents).
+  (applications). Documents (layer D) are not entries: they are §7's list, numbered a1-a5.
 - **What**: what the item is.
 - **Docs**: the documents that describe it, with file and page or section.
 - **Completeness**: name / interfaces / behaviour / screens / fragments /
@@ -104,11 +104,19 @@ Two screen hard copies are the end-to-end oracles:
   with the dialogue `:- :new(#hypocycloid_drawer,Object1).` `> Success !!`
   `:- :initiate(Object1,351).` and so on. Its `Variable Window` reads
   `Object1 = $hypocycloid_drawer, Object2 = $hypocycloid_drawer;`.
-- **Fig. 6-4** (folio 67, PDF p71). It shows a hypocycloid with the
-  prompt `Any key(End-^Z)?`, and the `<< Librarian Text >>` window with
-  `Printed.`, `Input Class Name.`, `@ hypocycloid_drawer`, `Regist...`
-  and `Compil...`. It also shows the windows `file_manipulator_1` and
-  `debugger_1` with the process-form dialogue.
+- **Fig. 6-4** (folio 67, PDF p71). It shows a ratio-6 hypocycloid
+  under `Ratio(2,3...<299)= 6` and the prompt `Any key(End=^Z)?`, with
+  the Pmacs save line `...cycloid_drawer.esp > write end` at its foot.
+  Beside it is the `<< Librarian Text >>` window, reading `Printed.`,
+  `Input Class Name.`, `@ hypocycloid_drawer`, then `Input` / `@ hypo...`
+  / `Regist...` / `Compil...` pairs repeated. Also visible: a
+  manipulator menu (`abort`, `parent`, `refresh`, `make`), the window
+  `file_manipulator_1`, and `debugger_1` with the process-form dialogue
+  and its Variable Window `Cyc = $hypocycloid_drawer, Proc = $process;`.
+
+Every oracle string in this section was re-read at 200 dpi (PDF p54,
+p68 and p71 cropped). That covers the two prompts, `351`, the Variable
+Window lines, the Librarian Text lines, and `0.707105`.
 
 Why TM-134 and not another source:
 - It is the only held walk-through that goes from an empty screen to a
@@ -134,9 +142,16 @@ Two secondary scripts, for later SIMPOS versions:
 - The held `login.com` (`psdpim/INSTALL.DIR/login.com.8`, Oct 1989, read)
   lists the experts `debugger`, `pmacs`, `file_manipulator`, `librarian`,
   `shell`, `spooler_manipulator` and `pattern_editor`.
-- Where the two disagree, a screen keeps TM-134's layout and words, and
-  the class names follow the held packages.
-- Each mapping between them is labelled INFERENCE.
+- **Owner decision needed:** should the screens follow TM-134 (SIMPOS
+  1.0, 1985) or the held era (1989-94, SIMPOS 5-7)?
+  - The proposal is that the class names follow the held packages, and
+    the tutorial's words and layout follow TM-134.
+  - In that case each mapping between the two (for example a 1985
+    selector to its held-era form) is labelled INFERENCE.
+  - The alternative is to show the held-era Librarian menu (TM-181 p4;
+    the museum video's `librarian_1` and its 9-item menu,
+    `notes/video.md`) and treat TM-134's screens as content-only
+    oracles.
 
 ### 1.2 The steps, and where each stands today
 
@@ -144,7 +159,7 @@ Two secondary scripts, for later SIMPOS versions:
 |---|---|---|---|---|
 | T1 | (1) Log in: user name, password; an unregistered user logs in as `me`/`me` (62) | screen returns to blank, footer `USER : me` (via `notes/trtm_progsys.md`) | WORKS in OURS form: boot route B6 logs in as `pmpsi` (`psi/standin/user.esp:26`, `psi/readme/boot_route.md`) | `me`/`me` and the footer: XS |
 | T2 | (2) Two right clicks open the system menu; pick debugger, editor or librarian (62) | TM-143 p3, TM-181 p3 and TM-229 p5 menu screenshots | WORKS (window M6; `psi/live_sessions/system_menu.script`); items come from the held `login.com` | none |
-| T3 | (3) Choose the editor, sweep a window with the mouse (left click, move, left click), type the three classes, save to a disk file (62) | the saved text equals TM-134's printed source; the save message `<file> > write end` (TM-229 p6, via notes) | PARTIAL. Pmacs editing works (find file, insert, kill and yank, write file, two views: `psi/live_sessions/pmacs_edit.script`), but only through a held program's editor. The menu item `pmacs` → `simpos##pmacs` has **no class** (not in `psi/standin/`, checked by grep) | **S3 Pmacs program**; the window sweep exists for `create` (coordinator.esp:71-99) |
+| T3 | (3) Choose the editor, sweep a window with the mouse (left click, move, left click), type the three classes, save to a disk file (62) | the saved text equals TM-134's printed source; the save message `<file> > write end` (TM-229 p6, via notes) | PARTIAL. Pmacs editing works (find file, insert, kill and yank, write file, two views: `psi/live_sessions/pmacs_edit.script`), but only through a held program's editor: every Pmacs session (`pmacs_edit`, `pmacs_editor`, `editor_menu`, `tour_pmacs`) starts the held `disc/exshow.esp` with the harness's `start exshow` (OURS). The menu item `pmacs` → `simpos##pmacs` has **no class** (not in `psi/standin/`, checked by grep) | **S3 Pmacs program**; the window sweep exists for `create` (coordinator.esp:71-99) |
 | T4 | (4) Choose the Librarian, then Catalogue and Compile in the order `trigonometric_function`, `with_user_window`, `hypocycloid_drawer` (62) | Fig. 6-4's Librarian Text (`Printed.`, `Input Class Name.`, `@ name`, `Regist...`, `Compil...`); TM-143 p3's `Cataloguing "escher.esp"...`, `<class>`, `<class> end.` (via notes) | **MISSING.** No `simpos##librarian` class. Compiling is host-side only (`psi/espc.py` → `psi/librarian.py`, both OURS). The in-system library is a kl0 model (assign/check_info/get_class_object) plus a minimal `library_utility.esp` written for MENDELS | **S1 Librarian** (L1-L4 below) |
 | T5 | (5) Choose the debugger; `:- :new(#hypocycloid_drawer,Obj).`, then `:- :initiate(Obj).` or `:initiate(Obj,Radius).`; the object's window takes the keyboard (63) | Fig. 6-3; `> Success !!`; the Variable Window lines | PARTIAL. The debugger as listener works with TM-134's own dialogue shape (`psi/test_boot_route.py` step 3o), but on a stand-in program (`pimfep##pimos_login_requester`), because the tutorial program was taken to be printed only in part | **A1** transcribe the program (§4 W4); float multiply and add in kl0 (`kl0_opcodes.tsv` blt 42 refuses a float operand); 1985 graphics selectors mapped to `as_graphics.esp` (draw_circle exists; `set_point_value`, the polyline and the title forms to check) |
 | T6 | (6) Kill from the system menu; `shut down` removes every window (63) | prose | kill WORKS (coordinator.esp:98, window M6); **shut down: no stand-in** (grep) | XS |
@@ -180,16 +195,31 @@ Each milestone is one brief, and is committed with its test.
      Utility) for the held-era look. Which of the two is the default is
      recorded as INFERENCE.
    - Text pane messages as printed (TM-134 Fig. 6-4; TM-143 p3).
+   - For the held-era look, the oracles are the museum video's
+     `librarian_1` and its 9-item menu (`notes/video.md`).
+   - Check `docs/simpos/window_environment_plan.md` first. It names
+     Librarian sources (line 19) but has no Librarian milestone, so L1
+     does not duplicate it.
    - Size M.
 3. **L2: Catalogue with SIMPOS's own reader.**
    - Run the **HELD COPY** of the SIMPOS 6.1 `librarian_read_term`
      (`cil/src/ds_bep.esp:2331-3121`, stamped
      `icpsi123::>sys>user>soft>librarian>READ.esp.7, 26-Feb-88`) on kl0.
      It reads a source file, splits it into classes and catalogues them.
-   - The four methods CIL stubbed (`compile`, `uncompile`) are the only
-     OURS parts.
+   - The OURS parts:
+     - the four methods CIL stubbed (`compile`, `uncompile`,
+       `abolish_interpretive_code`, `abolish_compiled_code`;
+       `ds_bep.esp:3358-3361`, read);
+     - **the eleven natures that the copy names but does not define**
+       (S2: `librarian_version`, `_delete`, `_package`, `_spy`,
+       `_reference`, `_fdd`, `_subroutine`, `as_assert_utility`,
+       `librarian_catalogue`, `as_class_maker`,
+       `compiler_error_reporter`), stood in as each is reached.
+   - How much espc refuses in `ds_bep.esp` alone is not counted. cil as
+     a whole has 464 refused predicates (`apps_plan.md:133`); measure the
+     file first.
    - The oracle is the class list printed while cataloguing.
-   - Size M. This is also cheap win C3.
+   - Size L (with S2). This is also cheap win C3.
 4. **L3: Compile in the system.** The Librarian's `Compile` calls the
    ESP compiler. That compiler is lost (E1), so:
    - the compile step is `psi/espc.py`, reached through one labelled OURS
@@ -262,10 +292,12 @@ earlier lost-lists:
     demos Escher, Oekaki, Queens, Squares and Bounce.
 - **PIMOS**: the chapters of the held manual
   (`pimosman.tar.Z: Eman/e-*.tex`, chapter list read) against the held
-  3.6 source (`pimos.tar.Z`, directory list read). Every chapter's
-  program is in the source, including the performance meter
-  (`src_util/pmeter`, `pmeter_c`) and ParaGraph. What PIMOS lacks is
-  outside the release (O1-O3).
+  3.6 source (`pimos.tar.Z`, directory list read).
+  - By directory names only, every chapter's program appears to be in
+    the source, including the performance meter (`src_util/pmeter`,
+    `pmeter_c`) and ParaGraph.
+  - Nothing was checked at the level of a chapter's individual commands.
+  - What PIMOS lacks is outside the release (O1-O3).
 - **CSP and FEP**:
   - the primer's boot panel (`primer25.tex`; via `literature_gaps.md` §9);
   - `boot.init` and `PIMM.PARAM` (held);
@@ -445,7 +477,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   CHAL's run-time `make_class_object`.
 - Verdict: **recreatable**. U5 D4 S5.
 
-**S2. The Librarian's other natures.**
+**S2. The Librarian's other natures (folded into §1.3 L2).**
 - Layer: S.
 - What: `librarian_version`, `_delete`, `_package`, `_spy`,
   `_reference`, `_fdd`, `_subroutine`, `as_assert_utility`,
@@ -511,7 +543,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   by debug.tex and not held.
 - Completeness: name and one sentence.
 - Today: nothing.
-- Route / oracle: none faithful. Acquisition (D3).
+- Route / oracle: none faithful. Acquisition: §7 (a3), the 1988 操作説明書.
 - Verdict: **not**. U2 D1.
 
 **S6. The interpreter class (`:interpret(#interpreter, Term)`).**
@@ -641,7 +673,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Layer: S.
 - What: PSI-NET, TCP/IP sockets, TELNET, FTP, ROAM.
 - Docs: TM-430 p3 (prose); TR-283 (ROAM semantics, complete); IPSJ
-  TELNET/FTP papers (held, unread); "Down-sized PSI/SIMPOS TCP/IP
+  TELNET/FTP papers (IPSJ 4E-7, 4E-9, held, read in part,
+  `simpos/subsystems/notes/ipsj.md`); "Down-sized PSI/SIMPOS TCP/IP
   Network System Manual" (cited `Eman/e-network.tex:56,80`, not held).
 - Completeness: behaviour for ROAM, prose for the rest.
 - Today: `tcpip_network_subsystem`, `network_subsystem`,
@@ -868,24 +901,26 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   (`ESPtex/program-e.tex:10018-10045`, read). `finds.md` §5a.4 recorded
   this on 2026-11-24.
 
-**W4. `hypocycloid_drawer` "printed in part".**
-- Where the claim is made: `psi/readme/boot_route.md:711`,
-  `docs/simpos/boot_route.md:749`.
-- In fact TM-134 prints the class whole:
-  - folio 60-61 (PDF p64-65);
-  - its `as_program` form, folio 66 (PDF p70);
-  - its helper classes: `with_user_window` at folio 58 (PDF p62) and
-    `trigonometric_function` at folio 50 (PDF p54).
-- All were read this session, from the page images at 55-70 dpi.
-- What is unread is the exact characters: the transcription at TA must
-  read them at 250-300 dpi.
+**W4. `hypocycloid_drawer` "printed only in part, TM-134 PDF p70".**
+- Where the claim is made: `docs/simpos/boot_route.md:749`;
+  `psi/readme/boot_route.md:711`.
+- PDF p70 (folio 66) is indeed partial. It is the process (`as_program`)
+  form, and its text says it describes "only the range modified or
+  added" (改造・追加の範囲のみ記述する).
+- The base class it modifies is printed whole at folio 60-61 (PDF
+  p64-65). Its helpers are printed too: `with_user_window` at folio 58
+  (PDF p62) and `trigonometric_function` at folio 50 (PDF p54).
+- So both forms can be rebuilt exactly: the base, plus the folio-66
+  changes.
+- Read this session from page images at 55-70 dpi, with the oracle
+  strings at 200 dpi. The transcription (TA) must read the code at
+  250-300 dpi.
 
-**W5. The primer's `sample2`, listed as "missing".**
-- Where the claim is made: `apps_plan.md` §7.
-- In fact it is printed at `primer25.tex:679-701` (read): `:- module
-  sample2.` and its query.
-- The run lacked it only in the home directory. That belongs to the
-  held-items plan (`docs/run_everything_plan.md`).
+**W5. (A note, not a correction.)**
+- `apps_plan.md` §7 says "sample2 is missing (`compile_missing`)" and
+  also says to transcribe the samples from the primer.
+- The primer prints `sample2` (`primer25.tex:679-701`, read), so it is
+  a transcription target, not lost. It belongs to the held-items plan.
 
 **W6. The ESP manuals.**
 - Where the claim is made: `environment_audit.md` §2 row 14.
@@ -897,7 +932,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     volume 3 (Programming), so that part is right.
   - Volume 2 (Operations) and volume 4 (Japanese document edition) are
     not held (`overview-e.tex:186-240`, read). Volume 2 is the manual
-    most wanted for §1 (D2).
+    most wanted for §1 (§7 a1).
 
 **W7. TM-1021 and TM-1022, listed as "held, unread".**
 - Where the claim is made: `environment_audit.md` §5.3.
@@ -914,29 +949,28 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 
 ## 5. Ranking
 
-Owner override first: the tutorial order of §1.3 (TA, L1, L2, L3, P1,
-T-run). After that, by U×D÷S:
+The owner's basics come first (lead's relay, 2026-12-02: "the librarian
+and pmacs first ... usable ... in a tutorial"). The top of the order is
+§1.3's tutorial chain, in dependency order. After it, the rest goes by
+U×D÷S.
 
 | Rank | Entry | U×D÷S | One line |
 |---|---|---|---|
-| 1 | A1 TM-134 tutorial program | 12.5 | Printed whole, with screens and values; transcribing it turns T5/T7 into the real tutorial |
-| 2 | S24 stop_watch + call counter | 8.0 | ESP manual table; an XS fix to a wrong "not printed" claim |
-| 3 | S3 Pmacs program | 5.0 | Editor stand-ins exist; the `simpos##pmacs` program and its menu complete T3 |
-| 4 | S1 Librarian | 4.0 | Screens, messages and SIMPOS 6.1 source copies held; no program today; gates T4 and every install |
-| 5 | S9 file-system classes | 4.0 | TR-524 App. A prints nine classes; today an OURS representation |
-| 6 | A2 printed examples | 6.0 | Second-tutorial material with printed results (the demos excluded) |
-| 7 | S23 `#` constant values | 3.0 | Measured from held code; affects more than 600 read sites |
-| 8 | E1 ESP compiler | 3.0 | The labelled OURS compile behind L3; widen witnessed constructs |
-| 9 | S10 window mixins | 3.0 | Re-base `basic_window` on TM-065's four printed mixins |
-| 10 | S4 debugger | 2.4 | DERIVED SIMPOS debugger source plus its 1992 manual held, unused |
+| 1 | A1 TM-134 tutorial program | 12.5 | Printed whole with screens and values; transcribing it turns T5/T7 into the real tutorial (TA) |
+| 2 | S1 Librarian (with S2) | 4.0 | Screens, messages and SIMPOS 6.1 source copies held; no program today; gates T4 and every application install (L1-L2) |
+| 3 | E1 in-system compile hook | 3.0 | Librarian `Compile` reaching espc (labelled OURS) and the held class generator (L3) |
+| 4 | S3 Pmacs program | 5.0 | Editor stand-ins exist; `simpos##pmacs` and its menu complete T3 (P1) |
+| 5 | S12 login and user (`me`/`me`, `shut down`) | 3.0 | XS items that finish T1 and T6 of the tutorial |
+| 6 | S9 file-system classes | 4.0 | TR-524 App. A prints nine classes; today an OURS representation under Pmacs's saves |
+| 7 | S8 file manipulator | 1.0 | Open in Fig. 6-4; "file handling" for a tutorial; thin documentation, mostly OURS |
+| 8 | S4 debugger in full | 2.4 | DERIVED SIMPOS debugger source plus its 1992 manual, held and unused |
+| 9 | S7 shell | 2.0 | `$ call`; the second (5.0) tutorial |
+| 10 | S24 stop_watch and call counter | 8.0 | ESP manual table; XS fix to a wrong "not printed" claim |
 
-Next: S6 interpreter (2.0), S7 shell (2.0), S12 (3.0, but it only
-serves T1), H2 (3.0), E2 (6.0, but blocked on finding a witness), S11
-(2.0, no caller), H1 (1.5), S19 (0.6).
-
-Rank 6 sits below 3-5 despite its score, and rank 2 sits above 3-5: the
-tutorial needs the program, editor and Librarian before more examples,
-and rank 2 costs almost nothing.
+Next, by score: A2 printed examples (6.0, the second tutorial), S23 `#`
+constants (3.0), S10 window mixins (3.0), H2 (3.0), S6 interpreter
+(2.0, CHAL), S11 (2.0, no caller), H1 (1.5), S19 (0.6). E2 (6.0) waits
+for a witness.
 
 ## 6. Cheap fidelity wins (a held manual or source specifies something we stand in for)
 
@@ -953,24 +987,38 @@ and rank 2 costs almost nothing.
 
 ## 7. Documents referenced in what we hold but not held (acquisition gaps)
 
-**(a) Never searched by title, searchable online: worth a search.**
-- 「SIMPOSプログラミング説明書(II) 入出力編」 (ICOT 1987). This would
-  settle `gaps.md` rank 1, the mixin owners.
-- 「小型化PSI/SIMPOS プログラミング説明書」 and 「… ESP説明書」, SIMPOS 8.0
-  (ICOT 1992, cited `INFO/cesp.j:116-119`).
-- 「PSI/SIMPOS エディタ説明書」 (the Pmacs manual), 「… 操作説明書(I)(II)(III)」
-  and 「… KL0説明書」 (ICOT 1988, cited `cil/man/biblio.tex:84-97`).
-- The ESP/SIMPOS manual set's volume 2, "Operations", and volume 4,
-  "Japanese document edition" (`overview-e.tex:186-240`). Volume 2 is
-  the beginner tutorial (D2).
-- "Down-sized PSI/SIMPOS TCP/IP Network System Manual" and "PSI Network
-  System Manual" (`Eman/e-network.tex:56,80`).
-- IPSJ 29th convention 4E-6 (window classes), and ETL's `espclass` CESP
-  re-creation of 12 SIMPOS window classes (IPSJ 122601, `finds.md` §5).
+**(a) Not searched by exact title, searchable online: worth a search.**
+- a1. The ESP/SIMPOS manual set's volume 2, "Operations", and volume 4,
+  "Japanese document edition" (`overview-e.tex:186-240`).
+  - Volume 2 is the beginner tutorial, the best replacement for TM-134
+    in §1.
+  - The English titles were never queried. The CiNii and NDL queries
+    were Japanese and generic.
+- a2. 「PSI/SIMPOS エディタ説明書」, the Pmacs manual (ICOT 1988, cited
+  `cil/man/biblio.tex:84-97`). Recorded in
+  `simpos/subsystems/sweep_2026-11-24.md:218`, but no search by this
+  exact title is on record.
+- a3. 「… 操作説明書(I)(II)(III)」 and 「… KL0説明書」 (ICOT 1988, same
+  citation; same state).
+- a4. "Down-sized PSI/SIMPOS TCP/IP Network System Manual" and "PSI
+  Network System Manual" (`Eman/e-network.tex:56,80`). Recorded in
+  `sweep_2026-11-24.md`; not searched.
+- a5. IPSJ 29th convention paper 4E-6 (window classes, `gaps.md` rank 1).
+  The IPSJ repository was searched by keyword
+  (`web_search2_2026-11-24.md:181`), not for this paper's number.
 
-A web and catalogue search (CiNii, NDL, IPSJ) for these titles is not on
-record. `psi_acquisition.md` §12-§16 searched for SIMPOS, the window
-system, the Librarian and the shell, not for these titles.
+**(b) Not online: ask the holder (owner action).**
+- JAIST Library, five 1985 manuals: the CSP operating manual (MP7003-1),
+  KL0 built-ins, SIMPOS operating, SIMPOS user's, and SIMPOS 1.5 changes
+  (`literature_gaps.md` App. D Item 8 supplement B).
+  - The SIMPOS user's manual (MP3001-1) would hold Pmacs's 1985 key
+    bindings (`gaps.md` row 7).
+- National Diet Library and Kawasaki library: TR/TM numbers with no PDF
+  (App. D "Consolidated").
+- The PIM/m at the National Museum of Nature and Science, and whatever
+  media came with it.
+- ETL's `espclass`, its CESP re-creation of 12 SIMPOS window classes
+  (IPSJ 122601, `finds.md` §5). Ask the authors.
 
 **(b) On paper at a named library: owner action (a visit or a request).**
 - JAIST Library, five 1985 manuals: the CSP operating manual (MP7003-1),
@@ -992,6 +1040,12 @@ system, the Librarian and the shell, not for these titles.
   PSI/SIMPOS Operating Manual (1),(2)", "Basic System Administration
   Manual for PSI/SIMPOS Systems".
 - QUTE and SAM.
+- 「SIMPOSプログラミング説明書(II) 入出力編」 / 「ESPプログラミング説明書－入出力管理編」:
+  no record in CiNii Books, NDL, Google Books or the IPSJ repository
+  (`web_search2_2026-11-24.md:168-197`).
+- 「小型化PSI/SIMPOS …説明書」, the 3.1, 5.0 and 8.0 editions: CiNii
+  `小型化PSI` gave 0, and the JAIST OPAC was searched
+  (`web_search2_2026-11-24.md:179`, `search_machines_2026-11-24b.md:109`).
 
 Sources: `icot_software_survey.md` §4, §6; `literature_gaps.md` App. D;
 `psi_acquisition.md` §1, §9, §12-§16.
