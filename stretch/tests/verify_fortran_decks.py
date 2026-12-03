@@ -46,6 +46,18 @@ What is checked, per deck (DECKS below):
         frequency and group sums, CHISQUARE and degrees of freedom.
   DATA  (CHITRAN) the input cards and the tape read as the program reads
         them; each sample's mean, SD, max and min against the printed run.
+  DATA, OUTPUT (Kolmogorov, AD0665291) the data sheet read as the program
+        reads it (FORMATs 110-150, then READ (MEDIUM, FMT) with the FMT
+        punched on the sheet), and the printed run: every record against
+        the FORMAT that wrote it (literals at their columns, each number
+        right-justified in its field), the echo against the cards, the
+        data against ln(A + x), the E15.8 statistics recomputed, the test
+        table's U(J), S(J), F(J) (normal CDF to 2.5E-6) and both
+        absolute-difference columns to 13 decimals, D(n), the CRT plot
+        headings' ALPHA and D(ALPHA) from the deck's own DATA lists.
+  OUTNOTES Each output note stands at its record and column; every '?'
+        has an illegible or damaged note.  DNOTES the same for a
+        <deck>.data_notes.tsv on single cards.
   IOD   Every constant unit in READ/WRITE/REWIND/BACKSPACE/END FILE has
         an IOD card (p.25), binary statements go to a B unit, decimal
         ones to a D unit (p.25 rules 1-2).  The name field is the unit
@@ -109,6 +121,32 @@ the file's sha256 compared with the original; clean run after each):
                                            and is not pinned (2 FAIL; re-run
                                            2026-12-02 after p.25's "pure
                                            integer" TAPE rule was read in)
+  Kolmogorov data and run (OBSERVED 2026-12-03):
+  [k1] data card 7: 775. -> -775.          77 FAIL: ORIGINAL/TRANSFORMED DATA 12,
+                                           MINIMUM .. SD, every row's X(J), U(J)
+                                           and F(J) of run 1; A + x < 0 so run 2
+                                           would print ERROR IN TRANSFORMATION;
+                                           records left unaccounted for
+  [k2] p.30 row 5 F(J) ...526 -> ...536    F(J)-S(J-1) and F(J)-S(J) of row 5
+                                           (2 FAIL)
+  [k3] p.30 row 9 F(J)-S(J) last digit     F(J)-S(J) row 9; the two columns'
+       8 -> 3                              F(J) disagree in the 13th decimal
+                                           (2 FAIL)
+  [k4] D(  10) -> D(  11)                  D(11) vs the table's D(10) (1 FAIL)
+  [k5] data card 3: NBR 7 one column left  DNOTES card 3 col 75; card 3 field
+       (it would read as 70)               '7 ' not right-justified (2 FAIL)
+  [k6] p.36 2.0794415417 -> ...427         run 2 TRANSFORMED DATA 1 vs ln(751 +
+                                           x) (1 FAIL)
+  [k7] p.29 MEAN -.48075000 -> -.48075100  OUTNOTES p.29 line 13; run 1 MEAN
+                                           (2 FAIL)
+  [k8] p.31 D(ALPHA) 0.190 -> 0.180        run 1 plot A vs ALPHA(4),
+                                           TABLE(17,4) (1 FAIL)
+  [k9] output_notes: p.30 line 8 col       OUTNOTES p.30 line 8 col 51 (1 FAIL)
+       50 -> 51
+  [k10] p.30 row 5 U(J) one column right   p.30 line 10 col 49 not F14.11
+                                           (1 FAIL)
+  [k11] one RANGE OVERFLOW line deleted    OUTNOTES p.30 line 33; 8 RANGE
+                                           OVERFLOW lines, 9 printed (2 FAIL)
   FIOD unit suffix, p.25-26 (OBSERVED 2026-12-02):
   [f1] chitran card 6: 12B -> 128 (the     NOTES card 6 col 6; COLS card 6 bare
        ink's B read as an 8)               '128' not pinned; IOD unit 12 has no
@@ -916,6 +954,7 @@ def load_json_decks():
             type_extra=set(j.get('type_extra', [])),
             no_fiod=j.get('no_fiod', False),
             iod_bare=set(j.get('iod_bare', [])),
+            data=DATA_CHECKS.get(name),
             list_opt_extra=set(j.get('list_opt_extra', [])),
             functions_extra=set(j.get('functions_extra', [])),
             subroutines_extra=set(j.get('subroutines_extra', [])),
@@ -1005,6 +1044,454 @@ def chitran_output(d):
             'counts + pooled, for X and LN X)' % tests)
 
 
+# ------------------------------------------------- FORMAT layout of a run
+# A printed record is checked against the FORMAT that wrote it: its H
+# literals at their columns, each numeric field right-justified in its
+# span (C22-6751 pp.11-12), nothing outside the FORMAT.  Format control
+# follows the usual rules: it stops at the first data descriptor with no
+# list item left (or at the final ')'), and when the list is not done it
+# starts a new record at the last top-level group.
+
+def fmt_tokens(spec):
+    """FORMAT text from '(' (blanks kept) -> nested list of ('H', text),
+    ('X', n), ('/',), ('P', n), (code, w, d), ('G', repeat, [items])."""
+    pos = [0]
+
+    def skip():
+        while pos[0] < len(spec) and spec[pos[0]] == ' ':
+            pos[0] += 1
+
+    def group():
+        out = []
+        while True:
+            skip()
+            c = spec[pos[0]]
+            if c == ')':
+                pos[0] += 1
+                return out
+            if c == ',':
+                pos[0] += 1; continue
+            if c == '/':
+                pos[0] += 1; out.append(('/',)); continue
+            m = re.match(r'([+-]?\d*) *', spec[pos[0]:])
+            num = m.group(1); pos[0] += len(m.group(0))
+            c = spec[pos[0]]
+            if c == 'H':
+                n = int(num); out.append(('H', spec[pos[0] + 1:pos[0] + 1 + n]))
+                pos[0] += 1 + n; continue
+            if c == '(':
+                pos[0] += 1; out.append(('G', int(num or 1), group())); continue
+            if c == 'X':
+                pos[0] += 1; out.append(('X', int(num))); continue
+            if c == 'P':
+                pos[0] += 1; out.append(('P', int(num or 0))); continue
+            if c in 'EFIA':
+                m = re.match(r'( *\d+)(?:( *\. *)(\d+))?', spec[pos[0] + 1:])
+                pos[0] += 1 + len(m.group(0))
+                for _ in range(int(num or 1)):
+                    out.append((c, int(m.group(1)), int(m.group(3)) if m.group(3) else None))
+                continue
+            raise FormatError('token %r' % spec[pos[0]:pos[0] + 8])
+    skip()
+    pos[0] += 1
+    return group()
+
+
+def fmt_records(spec, nvals):
+    """The records a PRINT of nvals list items lays out: lists of
+    (col0, 'lit', text) and (col0, 'num', (code, w, d), item); col0 is
+    0-based, column 0 being the carriage character."""
+    top = fmt_tokens(spec)
+    recs = [[]]; col = [0]; used = [0]
+
+    class Stop(Exception):
+        pass
+
+    def run(items):
+        for it in items:
+            if it[0] == 'H':
+                recs[-1].append((col[0], 'lit', it[1])); col[0] += len(it[1])
+            elif it[0] == 'X':
+                col[0] += it[1]
+            elif it[0] == '/':
+                recs.append([]); col[0] = 0
+            elif it[0] == 'G':
+                for _ in range(it[1]):
+                    run(it[2])
+            elif it[0] != 'P':
+                if used[0] >= nvals:
+                    raise Stop
+                recs[-1].append((col[0], 'num', it, used[0]))
+                col[0] += it[1]; used[0] += 1
+    rev = max([i for i, it in enumerate(top) if it[0] == 'G'] + [0])
+    try:
+        run(top)
+        while used[0] < nvals:
+            recs.append([]); col[0] = 0
+            before = used[0]
+            run(top[rev:])
+            if used[0] == before:
+                raise FormatError('reversion consumes no list item')
+    except Stop:
+        pass
+    return recs
+
+
+NUMPAT = {'I': r' *-?\d+', 'F': r' *-?\d*\.\d{%d}', 'E': r' *-?\.\d{%d}E[+-]\d\d'}
+
+
+def match_record(line, rec):
+    """(errors, {item: field text}) for one printed line against one record.
+    '?' (illegible, noted) matches any digit."""
+    errs = []; vals = {}; covered = set()
+    L = line.ljust(200)
+    for t in rec:
+        c = t[0]
+        if t[1] == 'lit':
+            got = L[c:c + len(t[2])]
+            if got != t[2]:
+                errs.append('col %d %r, FORMAT literal %r' % (c + 1, got.rstrip(), t[2]))
+            covered |= set(range(c, c + len(t[2])))
+            continue
+        code, w, dd = t[2]
+        got = L[c:c + w]
+        covered |= set(range(c, c + w))
+        if code != 'A':
+            pat = NUMPAT[code] % dd if code != 'I' else NUMPAT[code]
+            if not re.fullmatch(pat, re.sub(r'\?', '0', got)):
+                errs.append('col %d %r is not %s%d%s' % (c + 1, got, code, w,
+                                                         '.%d' % dd if dd is not None else ''))
+        vals[t[3]] = got if code == 'A' else got.strip()
+    for i, ch in enumerate(L):
+        if i not in covered and ch != ' ':
+            errs.append('col %d %r outside the FORMAT' % (i + 1, L[i:i + 12].rstrip()))
+            break
+    return errs, vals
+
+
+def render_template(rec, fill=None):
+    """Lay out a record, each numeric field filled by fill(item, code, w, d)."""
+    out = []
+    for t in rec:
+        if t[1] == 'lit':
+            s = t[2]
+        else:
+            s = (fill(t[3], *t[2]) if fill else '#' * t[2][1]).rjust(t[2][1])
+        out += [' '] * (t[0] - len(out))
+        out[t[0]:t[0] + len(s)] = list(s)
+    return ''.join(out).rstrip()
+
+
+def deck_formats(d):
+    """{label: FORMAT text from '('} for the deck, continuation cards joined
+    over columns 7-72 (blanks kept: they count inside nH)."""
+    fmts = {}; cur = None
+    for c in d.cards:
+        c = c.ljust(80)
+        if c[0] in 'CTB':
+            continue
+        if c[5] not in ' 0' and cur is not None:
+            fmts[cur] += c[6:72]; continue
+        body = c[6:72]
+        if body.replace(' ', '').startswith('FORMAT('):
+            cur = int(c[:5]); fmts[cur] = body[body.index('('):]
+        else:
+            cur = None
+    return {k: v.rstrip() for k, v in fmts.items()}
+
+
+def read_card(spec, card, nvals):
+    """Read one card under a FORMAT (input positions = output positions):
+    list of field strings, nvals items, columns from fmt_records' first
+    record (a READ that needs several cards is read card by card)."""
+    rec = fmt_records(spec, nvals)
+    out = []
+    for r in rec[:1]:
+        for t in r:
+            if t[1] == 'num':
+                c, (code, w, dd) = t[0], t[2]
+                out.append((code, dd, card.ljust(80)[c:c + w]))
+    return out
+
+
+def field_value(code, dd, f):
+    """C22-6751 p.12 input conversion of one field: blanks are zeros; an
+    F/E field without a punched point takes d implied decimals."""
+    s = f.strip()
+    if code == 'I':
+        return int(s) if s else 0
+    if code == 'A':
+        return f
+    if not s:
+        return 0.0
+    return float(s) if '.' in s else float(s) / 10 ** dd
+
+
+def load_output(d, ext='.output'):
+    """[(pdf_page, line_on_page, text)] of a transcribed run, and its notes."""
+    recs = []; page = None; n = 0
+    for l in open(os.path.join(DECKDIR, d.name + ext)):
+        l = l.rstrip('\n')
+        m = re.match(r'#PAGE pdf=(\d+) printed=(\d+)', l)
+        if m:
+            page = int(m.group(1)); n = 0; continue
+        n += 1
+        recs.append((page, n, l))
+    notes = load_tsv(os.path.join(DECKDIR, d.name + ext + '_notes.tsv'))
+    return recs, notes
+
+
+def output_note_checks(d, recs, notes):
+    """Each note's reading stands at its column; each '?' is covered by an
+    illegible or damaged note.  Returns {(page, line): [(col, reading,
+    kind)]} for the asprinted exemptions."""
+    at = {(p, n): t for p, n, t in recs}
+    covered = set(); asp = {}
+    for r in notes:
+        p, n, col, kind, reading = int(r[0]), int(r[1]), int(r[2]), r[3], r[4]
+        t = at.get((p, n), '')
+        d.check(t[col - 1:col - 1 + len(reading)] == reading,
+                'OUTNOTES p.%d line %d col %d: note reads %r, record has %r'
+                % (p, n, col, reading, t[col - 1:col - 1 + len(reading)]))
+        if kind in ('illegible', 'damaged'):
+            covered |= {(p, n, col + i) for i in range(len(reading))}
+        if kind == 'asprinted':
+            asp.setdefault((p, n), []).append((col, reading))
+    for p, n, t in recs:
+        for i, ch in enumerate(t, 1):
+            if ch == '?':
+                d.check((p, n, i) in covered, 'OUTNOTES p.%d line %d col %d: ? with no '
+                        'illegible/damaged note' % (p, n, i))
+    return asp
+
+
+def kolmogorov(d):
+    """DATA and OUTPUT (AD0665291): the data sheet (PDF p.27, printed p.21)
+    read as the program reads it (READ 110, 120, 130, 150, then READ
+    (MEDIUM, FMT) with the FMT punched on card 2), and the printed run
+    (PDF pp.28-41, printed pp.22-35): every record against the FORMAT that
+    wrote it (PRINT 750-1040, 1360 on the printer; 1170-1250 on the CRT
+    plot headings), the echo against the cards, ORIGINAL/TRANSFORMED DATA
+    against the 20 values and ln(A + x), the E15.8 statistics recomputed,
+    the KOLMOGOROV TEST table (U(J) to 11 decimals, S(J) exact, F(J) =
+    FREQ(U) against the normal CDF to 2.5E-6, both absolute-difference
+    columns against F and S to 13 decimals and against each other) and
+    D(n) as their maximum."""
+    import math
+    F = deck_formats(d)
+    cards = [l.rstrip('\n') for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    job = cards[0].ljust(80); fmt = cards[1].ljust(80)
+    vals = lambda spec, card, n: [field_value(*f) for f in read_card(spec, card, n)]
+    ifile = vals(F[120], cards[2], 35)
+    for code, dd, f in read_card(F[120], cards[2], 35):
+        d.check(f.strip() == '' or re.fullmatch(r' *-?\d+', f),
+                'DATA card 3 field %r is not a right-justified I field' % f)
+    nrun, itran, medium, iabcd = ifile[0], ifile[1:14], ifile[14], ifile[15:19]
+    notic, ira, nbr, nc = ifile[19], ifile[20:33], ifile[33], ifile[34]
+    d.check((nrun, medium, notic, nbr, nc) == (2, 2, 15, 7, 1) and
+            [i for i, t in enumerate(itran, 1) if t] == [1, 4],
+            'DATA card 3: NRUN %d, ITRAN %s, MEDIUM %d, NOTIC %d, NBR %d, NC %d'
+            % (nrun, itran, medium, notic, nbr, nc))
+    # MEDIUM 2 is the reader: the FIOD deck's '2 IOD,$READER' (card 5)
+    d.check(d.iod_units().get(medium, (None, ''))[1] == '$READER',
+            'DATA MEDIUM %d is not the $READER unit of the FIOD deck' % medium)
+    ialpha = vals(F[130], cards[3], 65)
+    ia = lambda i, j: ialpha[(j - 1) * 5 + (i - 1)]       # IALPHA(5,13), column order
+    d.check([(i, j) for j in range(1, 14) for i in range(1, 6) if ia(i, j)] == [(4, 1), (4, 4)],
+            'DATA card 4: IALPHA set at %s' % [(i, j) for j in range(1, 14)
+                                               for i in range(1, 6) if ia(i, j)])
+    abcde = vals(F[150], cards[4], 5) if nc else [0.0] * 5
+    # READ (MEDIUM, FMT) ITEST, (XX(I), I = K, KK): NBR values a card
+    xx = []; pos = 5; k = 1
+    while True:
+        f = read_card(fmt[:fmt.rindex(')') + 1], cards[pos], 1 + nbr)
+        for code, dd, s in f[1:]:
+            d.check(s.strip() == '' or re.fullmatch(r' *-?\d*\.\d* *', s),
+                    'DATA card %d field %r: not a value with a punched point' % (pos + 1, s))
+        v = [field_value(*x) for x in f]
+        itest = v[0]; xx += v[1:]; pos += 1
+        if itest:
+            break
+        k += nbr
+    n = k + itest - 1
+    xx = xx[:n]
+    d.check(pos == len(cards), 'DATA %d cards, the program reads %d' % (len(cards), pos))
+    d.check(n == 20, 'DATA N = %d, the sheet holds 20 observations' % n)
+
+    recs, notes = load_output(d)
+    asp = output_note_checks(d, recs, notes)
+    prn = [r for r in recs if not r[2].startswith('$')]
+    crt = [r for r in recs if r[2].startswith('$')]
+    state = {'prn': 0, 'crt': 0}
+
+    def take(stream, label, nv, nrec=None):
+        recs_ = fmt_records(F[label], nv)
+        got = {}
+        lst = prn if stream == 'prn' else crt
+        for rec in recs_:
+            if state[stream] >= len(lst):
+                d.check(False, 'OUTPUT FORMAT %d: the transcription ends early' % label)
+                return [None] * nv
+            p, ln, t = lst[state[stream]]; state[stream] += 1
+            for col, reading in asp.get((p, ln), []):
+                if ',' in reading:      # a comma printed where the FORMAT has '.'
+                    want = render_template(rec)
+                    if want[col - 1:col - 1 + len(reading)] == reading.replace(',', '.'):
+                        t = t[:col - 1] + reading.replace(',', '.') + t[col - 1 + len(reading):]
+            errs, v = match_record(t, rec)
+            d.check(not errs, 'OUTPUT p.%d line %d (FORMAT %d): %s' % (p, ln, label, '; '.join(errs)))
+            got.update(v)
+        return [got.get(i) for i in range(nv)]
+
+    def num(s):
+        return None if s is None or '?' in s else float(s)
+
+    def close(a, b, tol, what):
+        if a is None:
+            return
+        d.check(abs(a - b) <= tol, 'OUTPUT %s: printed %r, expected %.13g' % (what, a, b))
+
+    # the deck's own DATA lists: ALPHA(5) and TABLE(28,5) (printed p.37)
+    txt = ''.join(c.ljust(80)[6:72] for c in d.cards if c[:1] != 'C')
+    datal = lambda pat: [float(x) for x in re.search(pat + r' *\(([^)]*)\)', txt)
+                         .group(1).replace(' ', '').split(',')]
+    alpha = datal(r'DATA *\(ALPHA\(I\), *I *= *1, *5\)')
+    table = {c: datal(r'DATA *\(TABLE *\(I,%d\), *I *= *1, *28\)' % c) for c in range(1, 6)}
+    phi = lambda u: 0.5 * math.erfc(-u / math.sqrt(2))
+    for run, (it, irun) in enumerate([(1, 1), (4, 2)], 1):
+        tag = 'run %d' % run
+        if it == 4 and min(abcde[0] + v for v in xx) <= 0:
+            # cards 340-350: ARG = A + XX(I) negative prints ERROR IN
+            # TRANSFORMATION, which the run does not show
+            d.check(False, 'DATA A + x <= 0: run 2 would print ERROR IN TRANSFORMATION 4')
+            break
+        x = list(xx) if it == 1 else [math.log(abcde[0] + v) for v in xx]
+        # PRINT 750, 760, 770, 790: the echo
+        e = take('prn', 750, 20)
+        d.check(''.join(s for s in e[:10] if s) == job and ''.join(s for s in e[10:] if s) == fmt,
+                'OUTPUT %s: JOB/FMT echo differs from data cards 1-2' % tag)
+        e = take('prn', 760, 20)
+        want = [nrun, irun] + itran + [medium] + iabcd
+        d.check([int(s) if s and '?' not in s else s for s in e] == want,
+                'OUTPUT %s: FORMAT 760 echo %s, cards give %s' % (tag, e, want))
+        e = take('prn', 770, 82)
+        want = [notic] + ira + [nbr, nc, itest] + ialpha
+        d.check([int(s) if s and '?' not in s else s for s in e] == want,
+                'OUTPUT %s: FORMAT 770 echo differs from cards 3-4 and ITEST' % tag)
+        e = take('prn', 790, 5)
+        for s, v in zip(e, abcde):
+            # a blank field reads as minus zero and prints -.000000
+            d.check(s == '-.000000' if v == 0 else (s is not None and '?' not in s
+                                                    and float(s) == v),
+                    'OUTPUT %s: FORMAT 790 %r for %r' % (tag, s, v))
+        # PRINT 820: ORIGINAL and TRANSFORMED DATA, in XXP/XP pairs
+        e = take('prn', 820, 2 * n)
+        for i in range(n):
+            j = (i // 2) * 4 + (i % 2) * 2
+            close(num(e[j]), xx[i], 0, '%s ORIGINAL DATA %d' % (tag, i + 1))
+            close(num(e[j + 1]), x[i], 1.5e-10, '%s TRANSFORMED DATA %d' % (tag, i + 1))
+        # PRINT 920: the statistics, E15.8 (8 digits)
+        e = take('prn', 920, 7)
+        xs = sorted(x); xbar = sum(x) / n
+        s2 = (sum(v * v for v in x) - n * xbar ** 2) / (n - 1); sg = math.sqrt(s2)
+        for s, v, what in zip(e, [xs[0], xs[-1], xs[-1] - xs[0], n, xbar, s2, sg],
+                              'MINIMUM MAXIMUM RANGE N MEAN VARIANCE SD'.split()):
+            if s is None or '?' in s:
+                continue
+            tol = 6e-9 * max(abs(v), 1e-300) * 10 if what != 'N' else 0
+            if what == 'MINIMUM' and it == 4:
+                # ln(751 - 750) = 0; the 7030 ALOG left .43231173E-14 (a
+                # fingerprint of its library, recorded, not an error)
+                d.check(0 < float(s) < 1e-13, 'OUTPUT %s MINIMUM %s: expected a residue '
+                        'below 1E-13 for ALOG(1.)' % (tag, s))
+                continue
+            close(float(s), v, tol, '%s %s' % (tag, what))
+        # PRINT 1010 + 1020: the test table
+        take('prn', 1010, 0)
+        rows = 0
+        while state['prn'] + rows < len(prn) and not prn[state['prn'] + rows][2].startswith('0D('):
+            rows += 1
+        e = take('prn', 1020, 8 * rows)
+        dist = sorted(set(xs)); cum = 0; prevS = 0.0; prevF = None; best = (-1, 0)
+        d.check(rows == len(dist), 'OUTPUT %s: %d table rows, %d distinct values'
+                % (tag, rows, len(dist)))
+        for j in range(min(rows, len(dist))):
+            r = e[8 * j:8 * j + 8]
+            v = dist[j]; cnt = xs.count(v); cum += cnt
+            u = (v - xbar) / sg; S = cum / n
+            d.check(r[0] == str(j + 1), 'OUTPUT %s row %d: index %r' % (tag, j + 1, r[0]))
+            close(num(r[1]), v, 5.0001e-7, '%s row %d X(J)' % (tag, j + 1))
+            d.check(r[2] == str(cnt), 'OUTPUT %s row %d: FREQUENCY %r, data give %d'
+                    % (tag, j + 1, r[2], cnt))
+            close(num(r[3]), u, 1.5e-11, '%s row %d U(J)' % (tag, j + 1))
+            fj = num(r[4])
+            close(fj, phi(u), 2.5e-6, '%s row %d F(J) vs the normal CDF' % (tag, j + 1))
+            close(num(r[5]), S, 0, '%s row %d S(J)' % (tag, j + 1))
+            sn1, sn = num(r[6]), num(r[7])
+            if fj is not None:
+                close(sn1, abs(fj - prevS), 6e-13, '%s row %d F(J)-S(J-1)' % (tag, j + 1))
+                close(sn, abs(fj - S), 6e-13, '%s row %d F(J)-S(J)' % (tag, j + 1))
+            if None not in (sn1, sn, fj):
+                # both columns carry F(J) to 13 decimals: they must agree
+                f_a = prevS + sn1 if fj >= prevS else prevS - sn1
+                f_b = S - sn if fj <= S else S + sn
+                close(f_a, f_b, 1.5e-13, '%s row %d: F(J) from F-S(J-1) vs from F-S(J)'
+                      % (tag, j + 1))
+            if fj is not None:
+                z = max(abs(fj - prevS), abs(fj - S))
+                if z > best[1] + 1e-12:
+                    best = (j + 1, z)
+            prevS = S
+        e = take('prn', 1040, 2)
+        d.check(e[0] == str(best[0]) and e[1] is not None and abs(float(e[1]) - best[1]) <= 5.0001e-5,
+                'OUTPUT %s: D(%s) = %s, the table gives D(%d) = %.4f' % (tag, e[0], e[1], *best))
+        # GRF's RANGE OVERFLOW lines (the plot routine is not in the deck)
+        ov = 0
+        while state['prn'] < len(prn) and prn[state['prn']][2] == '0RANGE OVERFLOW':
+            state['prn'] += 1; ov += 1
+        d.check(ov == 9, 'OUTPUT %s: %d RANGE OVERFLOW lines, 9 printed' % (tag, ov))
+        # CRT headings, plot types A-D for the ALPHA flagged in IALPHA(.,IT)
+        ii = [i for i in range(1, 6) if ia(i, it)][0]
+        # cards 1080-1090: DALPHA = TABLE(N-3, II) for N <= 30
+        dal = table[ii][n - 3 - 1] if n <= 30 else table[ii][27] / math.sqrt(n)
+        icb = int(100. * (1. - alpha[ii - 1]) + .5)
+        for kk, (label, nv) in enumerate([(1190, 2), (1210, 2), (1230, 1), (1250, 0)]):
+            h = take('crt', 1170, 12)
+            d.check(''.join(s for s in h[:10] if s) == job and h[10:] == [str(irun), str(n)],
+                    'OUTPUT %s plot %s heading: %s' % (tag, 'ABCD'[kk], h[10:]))
+            h = take('crt', label, nv)
+            want = {1190: ['%.2f' % alpha[ii - 1], '%.3f' % dal], 1210: [str(icb), '%.3f' % dal],
+                    1230: [str(icb)], 1250: []}[label]
+            d.check(h == want, 'OUTPUT %s plot %s: %s, the deck gives %s (ALPHA(%d), TABLE(%d,%d))'
+                    % (tag, 'ABCD'[kk], h, want, ii, n - 3, ii))
+    take('prn', 1360, 1)
+    d.check(state['prn'] == len(prn) and state['crt'] == len(crt),
+            'OUTPUT %d of %d printer and %d of %d CRT records accounted for'
+            % (state['prn'], len(prn), state['crt'], len(crt)))
+
+
+def data_note_checks(d):
+    """DNOTES: each note in <deck>.data_notes.tsv (card, col, kind, reading,
+    note) must stand at its card and column of <deck>.data."""
+    p = os.path.join(DECKDIR, d.name + '.data_notes.tsv')
+    if not os.path.exists(p):
+        return
+    cards = [l.rstrip('\n').ljust(80) for l in open(os.path.join(DECKDIR, d.name + '.data'))]
+    for r in load_tsv(p):
+        if not r[0].isdigit():
+            continue        # a note on a card range (layout), not on one cell
+        k, col, reading = int(r[0]), int(r[1].split('-')[0]), r[3]
+        got = cards[k - 1][col - 1:col - 1 + len(reading)] if k <= len(cards) else ''
+        d.check(got == reading.replace('_', ' '), 'DNOTES card %d col %d: note reads %r, card has %r'
+                % (k, col, reading, got))
+
+
+# Data and printed-run checks of the decks whose pins are in pins.json.
+DATA_CHECKS = {
+    'ad0665291_kolmogorov': kolmogorov,
+}
+
+
 def main():
     total_f = 0
     decks = dict(DECKS)
@@ -1019,6 +1506,7 @@ def main():
         d.ink_checks()
         d.column_checks()
         d.lang_label_name_checks()
+        data_note_checks(d)
         if cfg.get('data'):
             cfg['data'](d)
         if '--census' in sys.argv:

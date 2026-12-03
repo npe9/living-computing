@@ -1,0 +1,49 @@
+# AD0665291 Kolmogorov printed run: notes on single cells, read in the page images (PDF pp.28-41 = printed pp.22-35).
+# line = record line on that page (after its #PAGE line); col = column of the reading in the record (column 1 = carriage character).
+# kind: faint|damaged|illegible|ambiguous|asprinted. A ? in the output is an illegible character; a digit settled by arithmetic or context says so.
+# pdf_page	line	col	kind	reading	note
+28	12	64	asprinted	-.000000	B, C, D and E print as -.000000 in F14.6: the columns are blank on data card 5 (ad0665291_kolmogorov.data) and the 7030 conversion reads a blank field as minus zero
+35	12	64	asprinted	-.000000	B, C, D and E print as -.000000 in F14.6: the columns are blank on data card 5 (ad0665291_kolmogorov.data) and the 7030 conversion reads a blank field as minus zero
+29	13	66	damaged	-.48075000E+03	the two zeros before E are one bold blot; read as 00 from the glyph outline (two closed ovals)
+29	14	67	damaged	.40106672E+03	the 66 is blotted, the 72 runs into the E; read from the outlines (two closed loops, then 7 and 2)
+30	7	64	faint	0.254191995335	the 1 before 995 prints as a faint stroke with a dot
+30	8	50	faint	-.65886793250	the 3 of 793250 is smeared
+30	8	64	faint	0.254991951900	the 1 before 951900 prints as a faint stroke
+30	13	44	faint	1	FREQUENCY of row 8 prints as a colon-like pair of dots
+30	17	64	damaged	0.490799882937	the 88 is one blot; settled by context: F(J)-S(J-1) on the same line, .1092001170631, gives F = 0.6 - .1092001170631 = 0.4907998829369
+30	17	123	illegible	??	the last two characters of F(J)-S(J) are faint marks (by arithmetic they would be 31: S - F = .1592001170631)
+30	18	122	illegible	???	F(J)-S(J) prints only .1437386369; the last three columns carry no ink (by arithmetic .1437386369638)
+30	19	122	illegible	??	F(J)-S(J) .1989017178??4: the 12th and 13th decimals are fragments (by arithmetic 36)
+30	20	64	faint	0.809086423934	the 6 of 086 is blurred
+30	22	95	damaged	.036095490?925	the 9 and 0 of decimals 8-9 are blotted together; decimal 10 is a faint mark, left illegible (by arithmetic F - S(J-1) = .0360954900925)
+30	23	95	damaged	.0491289627045	the 0 before 45 is broken (prints like a small u)
+30	25	2	asprinted	RANGE OVERFLOW	written by the plot routine GRF (not in the deck), one line per overflowing curve; carriage 0 inferred from the double spacing. The asterisk after the first and the typed footnote under the list ("*RANGE OVERFLOW indicates one or more points are not within the ranges of the axes.") are the report's, omitted
+30	26	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	27	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	28	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	29	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	30	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	31	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	32	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+30	33	2	asprinted	RANGE OVERFLOW	GRF line, carriage 0 inferred from the double spacing
+31	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+32	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+33	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+34	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+38	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+39	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+40	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+41	1	1	asprinted	$2	CRT record (FORMAT 1170, 2H$2): the $2 control characters are not displayed; written from the FORMAT. The plot itself (axes, scales, curves) is not transcribed
+31	3	46	asprinted	FREQUENCY,	the CRT heading shows a comma where the listing's FORMAT has a period (cards 367-368 / 375-376); kept as displayed
+31	4	49	asprinted	FREQUENCY,	comma where the FORMAT has a period, as line 3
+32	3	46	asprinted	FREQUENCY,	the CRT heading shows a comma where the listing's FORMAT has a period (cards 367-368 / 375-376); kept as displayed
+32	4	49	asprinted	FREQUENCY,	comma where the FORMAT has a period, as line 3
+38	3	46	asprinted	FREQUENCY,	the CRT heading shows a comma where the listing's FORMAT has a period (cards 367-368 / 375-376); kept as displayed
+38	4	49	asprinted	FREQUENCY,	comma where the FORMAT has a period, as line 3
+39	3	46	asprinted	FREQUENCY,	the CRT heading shows a comma where the listing's FORMAT has a period (cards 367-368 / 375-376); kept as displayed
+39	4	49	asprinted	FREQUENCY,	comma where the FORMAT has a period, as line 3
+36	9	13	illegible	-8.000000000?	the last decimal of ORIGINAL DATA -8 prints as a glyph like 3 (a broken 0?); run 1 prints the same XX(15) as -8.0000000000 (PDF p.29)
+36	13	67	damaged	.40410086E+01	the 86 is blotted; read from the outlines
+37	7	23	ambiguous	1.609438	the last digit looks like 6; read 8: 1.6094379124 on PDF p.36 rounds to 1.609438 in F14.6 (settled by context)
+37	8	95	faint	.0468554599698	the 69 of 599698 is faint
+37	18	64	damaged	0.792882154847	the 88 is one blot; read from the outline

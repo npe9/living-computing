@@ -304,19 +304,55 @@ and INTVL.
 - ASSIGN with an assigned GO TO;
 - `READ (MEDIUM, FMT)`, a variable unit with a FORMAT read at run time.
 
-**Data.** PDF p.27 (printed p.21) is a handwritten data-card layout
-sheet: FMT `(I2,7F10.5)`, control cards and 20 observations. Not yet
-transcribed.
+**Data.** `ad0665291_kolmogorov.data`: the 8 cards of the handwritten
+data card layout sheet, PDF p.27 (printed p.21), read at 600 dpi against
+its column ruler:
+- the title `EXAMPLE PROBLEM` (READ 110, 10A8) and the run-time FORMAT
+  `(I2,7F10.5)`;
+- the control card (FORMAT 120): NRUN=2, transformations 1 and 4,
+  MEDIUM=2 (the `$READER` unit of the FIOD deck), plot types A-D,
+  NOTIC=15, IRA(4)=2, NBR=7, NC=1;
+- IALPHA (FORMAT 130): alpha level 4 (0.05) for transformations 1 and 4;
+- the constant card (FORMAT 150): A=751., B to E blank;
+- three data cards, 7 + 7 + 6 values, the last with ITEST=6, so N=20.
+`.data_notes.tsv` holds 7 notes (2 ambiguous, 2 damaged, 3 as written):
+the two values with no sign (130 and 775) and the two overwritten 4s are
+settled by the run's own echo. The verifier reads the cards through the
+deck's FORMATs and the punched FMT, as the program does.
 
-**Output.** PDF pp.28-41 (printed pp.22-35), two runs: raw data, and
-the log transform with A=751. They print:
-- the input echo;
-- data statistics in E15.8;
-- the KOLMOGOROV TEST table, whose F(J)=FREQ(U) column has 12 digits (printed to 12 digits, but NWL's FREQ is not the exact normal CDF: it differs by up to 2.2E-6, fortran_bss_plan.md R3, so the column checks FREQ to about 1e-6 only),
-  18 points per run;
-- CRT plots.
-D(n) = 0.2568 and 0.1615 (printed p.36). This is a strong oracle and
-also pins FREQ.
+**Printed output.** `ad0665291_kolmogorov.output` holds PDF pp.28-41
+(printed pp.22-35), 159 records with `#PAGE` lines, in CHITRAN's layout
+(each record starts with its carriage character). Two runs, raw data and
+X = ln(751 + x); each prints:
+- the input echo (FORMATs 750-790);
+- ORIGINAL and TRANSFORMED DATA (820) and the statistics in E15.8 (920);
+- the KOLMOGOROV TEST table (1010-1020), 18 rows, and D(n) (1040):
+  D(10) = 0.2568 and D(12) = 0.1615;
+- 9 RANGE OVERFLOW lines written by GRF, which is not in the deck;
+- on the CRT, four plot frames per run (PDF pp.31-34 and 38-41). Only
+  their headings are transcribed (FORMATs 1170-1250, `$` carriage), not
+  the plots.
+The run ends with TIME IN SECONDS = 25.39 (printed p.31).
+The values were read in the ink at 400-600 dpi, and the records laid out
+by the deck's FORMATs (`tests/verify_fortran_decks.py` checks every
+record against its FORMAT, so a hand edit that breaks a column fails).
+`.output_notes.tsv` holds 45 notes: 6 faint, 7 damaged, 4 illegible,
+1 ambiguous and 27 as printed. 9 '?' glyphs remain, in 5 cells, all in
+the F(J)-S(J) column or one decimal of the -8 data value; each is
+determined by arithmetic, which the note records but the file does not
+use.
+
+What the checks establish (all pass):
+- U(J) = (X - XBAR)/SIGMA agrees with IEEE double arithmetic to all 11
+  printed decimals in both runs;
+- F(J) = FREQ(U) is within 2.5E-6 of the normal CDF (NWL's FREQ is not
+  the exact CDF, fortran_bss_plan.md R3), and the two
+  absolute-difference columns carry F(J) to 13 decimals, consistently;
+- run 2's MINIMUM is `.43231173E-14`: the 7030 ALOG returned 4.3E-15 for
+  ln(1.), not 0. That is a fingerprint of the 7030 library;
+- a blank F14.6 field reads as minus zero: B to E echo as `-.000000`;
+- the CRT headings print a comma after FREQUENCY where the listing's
+  FORMAT has a period (noted as printed).
 
 ### `ad0663887_bichi`: BI-CHI, bivariate-normal chi-square, NWL Dahlgren, 1967
 
@@ -363,6 +399,6 @@ not. Printed p.42 quotes X² = 21.5 and 13.5.
 |---|---|---|---|
 | ad0646577_chitran | 416 cards, verified | cards and tape, verified | 12 pages transcribed, consistency-checked |
 | ad0663887_bichi | 732 cards, verified (sequence numbers) | handwritten coding form, not transcribed | printed, not transcribed |
-| ad0665291_kolmogorov | 432 cards, verified | 20 observations on a handwritten sheet, not transcribed | printed, two runs, not transcribed |
+| ad0665291_kolmogorov | 432 cards, verified | 8 cards from the handwritten sheet, verified through the deck's FORMATs | 14 pages, two runs, transcribed and checked (plot bodies not transcribed) |
 | la3115_necklace | 465 cards, verified | 87 cards, transcribed (data_notes) | printed (parameter block exact; cycles need the missing splines) |
 | la3428_hotflo | 494 cards, verified | 24 cards printed, not transcribed | none printed; plots and tables only |

@@ -135,7 +135,7 @@ of them.
 
 | routine | decks | what it is | can it be rebuilt? |
 |---|---|---|---|
-| FREQ | CHITRAN, Kolmogorov | normal CDF | yes: CHITRAN's THEO FR pins it to ~1e-6; Kolmogorov prints F(J)=FREQ(U) to 12 digits, 18 points per run, but NWL's FREQ differs from the exact CDF by up to 2.2E-6 (fortran_bss_plan.md R3), so it is a ~1e-6 check |
+| FREQ | CHITRAN, Kolmogorov | normal CDF | yes: CHITRAN's THEO FR pins it to ~1e-6; Kolmogorov prints F(J)=FREQ(U) to 12 digits (13 through its F(J)-S(J) columns), 36 points over two runs, now transcribed; NWL's FREQ differs from the exact CDF by up to 2.2E-6 (fortran_bss_plan.md R3), so against the CDF it is a ~1e-6 check, and against a rebuilt FREQ an exact one |
 | BOOL | CHITRAN | moves an 8-character word unconverted | trivial |
 | GRF, CRTID, SETIT, MOVE, SEND, GRSI | BI-CHI, Kolmogorov | NWL CRT plot package | stubbable; GRF also prints RANGE OVERFLOW lines into the output |
 | INTVL | BI-CHI, Kolmogorov | run timer | stub (timings are not an oracle) |
@@ -171,7 +171,7 @@ point to a compiler release later than May 1963 (Q1 in
 | deck | input data | printed output | oracle? |
 |---|---|---|---|
 | CHITRAN | **transcribed**: 6 data cards and tape 4156 (275 values); the DATA check matches the printed MEAN and SD | **transcribed**: 12 pages, 8 tests; the OUTPUT check is consistent | **yes, strongest.** Every number is checked; FREQ to ~1e-6; four bin-edge observations fingerprint 7030 floating point |
-| Kolmogorov | handwritten sheet, PDF p.27: FMT and 20 observations; not yet transcribed | PDF pp.28-41, two runs; not yet transcribed | yes: E15.8 statistics, a 12-digit F(J) column, D(n) |
+| Kolmogorov | **transcribed**: 8 cards from the handwritten sheet (FMT, controls, 20 observations), read through the deck's FORMATs | **transcribed**: PDF pp.28-41, two runs, 159 records (plot bodies not transcribed); every record checked against its FORMAT | **yes.** U(J) matches to 11 decimals, F(J) is FREQ to 2.5E-6, D(n) exact; run 2's MINIMUM `.43231173E-14` (ALOG(1.) is not 0) fingerprints the 7030 library |
 | BI-CHI | handwritten coding form, PDF p.30; not transcribed | PDF pp.31-47; not transcribed | yes for the 8-digit tables; not for the plots or timings |
 | NECKLACE | **transcribed**: 87-card UHTREX data deck | PDF pp.73-78; not transcribed | the parameter block is exact; the 12 cycles hold only if MAXV, SORTB, SPLIN1 and SPLIN2 are rebuilt |
 | HOTFLO | 24 input cards, PDF p.46; not transcribed | **none printed** | no: plots and hand-made tables give 2-4 figures |
@@ -192,10 +192,10 @@ point to a compiler release later than May 1963 (Q1 in
      every column is internally consistent.
    - Risk: it is the largest program (16 units).
 2. **Kolmogorov (AD0665291).** One main program, the smallest surface
-   apart from ASSIGN and assigned GO TO. It has strong printed output,
-   and its 20 input values fit on one sheet. But the CRT plot package
-   is woven through it, and its data sheet and output are not yet
-   transcribed.
+   apart from ASSIGN and assigned GO TO. Its input and printed output
+   are now transcribed and checked, like CHITRAN's. But the CRT plot
+   package is woven through it (GRF also writes the RANGE OVERFLOW
+   lines into the printed output).
 3. **BI-CHI (AD0663887).** One main program, sequence-numbered, good
    8-digit output. It is the largest deck, and it needs the plot
    package and a unit-5 IOD that is not printed.
