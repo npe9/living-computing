@@ -365,8 +365,10 @@ PINNED = {'header': (20480, 8286, 20480),
                # system_register, named from the table's SYSREG (a hit);
                # index +1 54 -> 55 (92 is SYSCLK); 173, 139: blt c3
                # area_size, named from the table's ARSIZE (a hit); index
-               # +1 55 -> 56 (c4 is ARSZLMT)
-               'kl0': (173, 139, 56, 68),
+               # +1 55 -> 56 (c4 is ARSZLMT); 175, 141 since the Librarian
+               # step (2026-12-02): blt 0c list and 02 floating_point, the
+               # table's LIST? and FLT? (hits); index -1 68 -> 69
+               'kl0': (175, 141, 56, 69),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),
