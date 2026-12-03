@@ -997,6 +997,28 @@ class Machine:
                 # set_local_server_socket/2, a class method of the sender's
                 # own class, so it is the object's class (receiver last)
                 return self.proceed() if self.unify(self.x[0], ClassRef(cid)) else self.fail()
+            if (name, arity) in (('get_slot', 3), ('set_slot', 3)):
+                # kl1graph (2026-12-02): class `class`'s get_slot/3 and
+                # set_slot/3, `Obj!slot` and `Obj!slot := V` as sends
+                # (ESPtex/program-e.tex:5987-5988, PROSE; docs/simpos/
+                # subsystems/gaps.md row 4), on an instance or a class
+                # object (kl1graph screen.esp:21 `:set_slot(#pw,super,S)`
+                # on pw's class slot; :25 on an instance).  The receiver is
+                # last, the slot name first (USAGE, the same sources).  A
+                # slot the object has not: refused (the failure behaviour
+                # is the open part of gaps.md row 4)
+                slot, obj = deref(self.x[0]), deref(self.x[2])
+                if not isinstance(slot, Atom):
+                    raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
+                                  '%s/3 slot name %r' % (name, slot))
+                try:
+                    if name == 'get_slot':
+                        return self.proceed() if self.unify(self.x[1], self.get_slot(obj, slot.name)) \
+                            else self.fail()
+                    self.set_slot(obj, slot.name, deref(self.x[1]))
+                except (KeyError, LookupError) as e:
+                    raise Refusal('no method', '%s/3: %r has no slot %s (%s)' % (name, obj, slot.name, e))
+                return self.proceed()
             if section == 'class' and (name, arity) == ('class_name', 2) and cid.startswith('simpos##'):
                 # step 3m: :class_name(Class, Name), one of the four implicit
                 # methods (new, class_name, super, class_object: IPSJ 51390
@@ -3977,6 +3999,10 @@ windev.install(SIMPOS_MODELS, sys.modules[__name__])
 # (standin/standard_io_buffer.esp)
 import mendels_simpos  # noqa: E402
 mendels_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# kl1graph (psi/kl1graph.py, 2026-12-02): the SIMPOS methods its ESP half
+# needs (psi/kl1graph_simpos.py)
+import kl1graph_simpos  # noqa: E402
+kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # the FEP store step (2026-11-28): the file-system methods the held
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402

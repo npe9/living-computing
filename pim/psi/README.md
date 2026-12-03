@@ -102,6 +102,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/mendels_link.md`](readme/mendels_link.md) | 458 | MENDELS history (2026-11-27): the KL1 and ESP halves linked, menus, mixins, the editors |
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
 | [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1460 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-02, newest last) |
+| [`readme/kl1graph.md`](readme/kl1graph.md) | 203 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph and the queue window (milestone K1, 2026-12-02) |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic
@@ -171,6 +172,16 @@ against "The create step's drives" and after, in
 [`readme/mendels_drives.md`](readme/mendels_drives.md)). History:
 [`readme/mendels_link.md`](readme/mendels_link.md) (2026-11-27),
 [`readme/mendels_title.md`](readme/mendels_title.md) (2026-11-28).
+
+**kl1graph ("PP", IFS No.7)**, the second SIMPOS + PIMOS program: its 12
+`.kl1` compiled by PIMOS's own compiler on the model (12/12), its 8
+`.esp` by espc (22 classes); `pp:pp` started, and the manual driven
+through the system menu, define_clause, the textual input of its own
+clause (drawn as the clause graph by PIMOS's layout) and `run` (the queue
+window of Figure 7-1); it stops where the manual draws goals with the
+graphic editor by figure only. Page:
+[`readme/kl1graph.md`](readme/kl1graph.md); tape
+`kl1graph_tapes/clause.json`; screens `docs/simpos/screens/kl1graph_*.png`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

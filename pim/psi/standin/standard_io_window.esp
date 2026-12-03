@@ -129,7 +129,8 @@ class standard_io_window has
         W!input := Input,
         permission(Options, P),
         W!permission := P,
-        title_option(Options, W);
+        title_option(Options, W),
+        superior_option(Options, W);
 
 instance
 
@@ -588,20 +589,36 @@ attribute superior := 0;
 % (window_pane.esp pattern_in/7) with styled lines of the frozen device.
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_line.
+% kl1graph (IFS No.7, 2026-12-02): every draw_* and paint/5 of an
+% inferior standard_io_window is handed to its inferior form
+% (inferior_io_form.esp, which has as_graphics since then), the first
+% clause of each (OURS, as the text methods are handed to it; before,
+% pane_of/2 refused it loudly, `graphics_refused(W, inferior)`).
+% USAGE kl1graph screen.esp:670-676, its ptestw inside the clause window.
+% LABEL: OURS (the inferior form's mechanism)
+:draw_line(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_line(I, A1, A2, A3, A4);
 :draw_line(W, X1, Y1, X2, Y2) :- line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or);
+:draw_line(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_line(I, A1, A2, A3, A4, A5);
 :draw_line(W, X1, Y1, X2, Y2, A) :- integer(A), !,
         line(W, X1, Y1, X2, Y2, A, solid, exclusive_or);
 :draw_line(W, X1, Y1, X2, Y2, Op) :- line(W, X1, Y1, X2, Y2, 1, solid, Op);
+:draw_line(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_line(I, A1, A2, A3, A4, A5, A6);
 :draw_line(W, X1, Y1, X2, Y2, Wd, St) :- line(W, X1, Y1, X2, Y2, Wd, St, exclusive_or);
+:draw_line(W, A1, A2, A3, A4, A5, A6, A7) :- inner(W, I), !, :draw_line(I, A1, A2, A3, A4, A5, A6, A7);
 :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- line(W, X1, Y1, X2, Y2, Wd, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_rectangle.
+:draw_rectangle(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_rectangle(I, A1, A2, A3, A4);
 :draw_rectangle(W, X, Y, Wd, Ht) :- rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or);
+:draw_rectangle(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_rectangle(I, A1, A2, A3, A4, A5, A6);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St) :- rectangle(W, X, Y, Wd, Ht, L, St, exclusive_or);
+:draw_rectangle(W, A1, A2, A3, A4, A5, A6, A7) :- inner(W, I), !, :draw_rectangle(I, A1, A2, A3, A4, A5, A6, A7);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- rectangle(W, X, Y, Wd, Ht, L, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_filled_rectangle.
+:draw_filled_rectangle(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_filled_rectangle(I, A1, A2, A3, A4, A5);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- pane_of(W, P), :fill_in(P, X, Y, Wd, Ht, Op);
+:draw_filled_rectangle(W, A1, A2, A3, A4, A5, A6, A7) :- inner(W, I), !, :draw_filled_rectangle(I, A1, A2, A3, A4, A5, A6, A7);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- !,
         pane_of(W, P), :fill_in(P, X, Y, Wd, Ht, Op);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :- :pattern(#window_pane, Pt), !,
@@ -609,9 +626,12 @@ attribute superior := 0;
 :draw_filled_rectangle(W, _, _, _, _, _, Pattern, _) :- :graphics_refused(W, Pattern);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_string.
+:draw_string(W, A1, A2, A3) :- inner(W, I), !, :draw_string(I, A1, A2, A3);
 :draw_string(W, X, Y, S) :- pane_of(W, P), :draw_string_in(P, X, Y, S, 0, exclusive_or);
+:draw_string(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_string(I, A1, A2, A3, A4);
 :draw_string(W, X, Y, S, Op) :- op_name(Op), !, pane_of(W, P), :draw_string_in(P, X, Y, S, 0, Op);
 :draw_string(W, X, Y, S, Font) :- pane_of(W, P), :draw_string_in(P, X, Y, S, Font, exclusive_or);
+:draw_string(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_string(I, A1, A2, A3, A4, A5);
 :draw_string(W, X, Y, S, Font, Op) :- pane_of(W, P), :draw_string_in(P, X, Y, S, Font, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): transfer.
@@ -736,32 +756,40 @@ attribute superior := 0;
 % neither fix nor a pattern (as the filled shapes).
 % INTERPOLATED (selector: window.md section 2.5, cited above; body OURS):
 % paint.
+:paint(W, A1, A2, A3, A4) :- inner(W, I), !, :paint(I, A1, A2, A3, A4);
 :paint(W, X, Y, Pt, Op) :- op_name(Op), fill_pattern(Pt), !,
         pane_of(W, P), :paint_in(P, X, Y, Pt, Op);
 :paint(W, _, _, Pt, _) :- :graphics_refused(W, Pt);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_circle.
+:draw_circle(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_circle(I, A1, A2, A3, A4, A5, A6);
 :draw_circle(W, CX, CY, R, Wd, St, Op) :- outline(W, CX, CY, R, R, Wd, all, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_ellipse.
+:draw_ellipse(W, A1, A2, A3, A4, A5, A6, A7) :- inner(W, I), !, :draw_ellipse(I, A1, A2, A3, A4, A5, A6, A7);
 :draw_ellipse(W, CX, CY, RX, RY, Wd, St, Op) :- outline(W, CX, CY, RX, RY, Wd, all, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_arc.
+:draw_arc(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_arc(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_arc(W, CX, CY, R, A1, A2, Wd, St, Op) :- angles(W, A1, A2), !,
         outline(W, CX, CY, R, R, Wd, {A1, A2}, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_elliptical_arc.
+:draw_elliptical_arc(W, A1, A2, A3, A4, A5, A6, A7, A8, A9) :- inner(W, I), !, :draw_elliptical_arc(I, A1, A2, A3, A4, A5, A6, A7, A8, A9);
 :draw_elliptical_arc(W, CX, CY, RX, RY, A1, A2, Wd, St, Op) :- angles(W, A1, A2), !,
         outline(W, CX, CY, RX, RY, Wd, {A1, A2}, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_fan.
+:draw_fan(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_fan(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_fan(W, CX, CY, R, A1, A2, Wd, solid, Op) :-
         angles(W, A1, A2), drawing(W, Wd, Op), !,
         pane_of(W, P), :fan_in(P, CX, CY, R, A1, A2, Wd, Op);
 :draw_fan(W, _, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_filled_circle.
+:draw_filled_circle(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_filled_circle(I, A1, A2, A3, A4);
 :draw_filled_circle(W, CX, CY, R, Op) :- filled(W, CX, CY, R, R, all, fix, Op);
+:draw_filled_circle(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_filled_circle(I, A1, A2, A3, A4, A5, A6);
 :draw_filled_circle(W, CX, CY, R, _, Pt, Op) :- filled(W, CX, CY, R, R, all, Pt, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_filled_ellipse.  Window M8's stops resolved (2026-11-26,
@@ -774,20 +802,27 @@ attribute superior := 0;
 % `(W, CX, CY, RX, RY, Pattern, Op)` rests only on TM-785 p40's six-element
 % vector, one element short of the held /8 layout (m8_stops.md §6): its
 % order is INFERENCE, no held caller sends it, and it is kept.
+:draw_filled_ellipse(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_filled_ellipse(I, A1, A2, A3, A4, A5);
 :draw_filled_ellipse(W, CX, CY, RX, RY, Op) :- filled(W, CX, CY, RX, RY, all, fix, Op);
+:draw_filled_ellipse(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_filled_ellipse(I, A1, A2, A3, A4, A5, A6);
 :draw_filled_ellipse(W, CX, CY, RX, RY, Pt, Op) :- filled(W, CX, CY, RX, RY, all, Pt, Op);
+:draw_filled_ellipse(W, A1, A2, A3, A4, A5, A6, A7) :- inner(W, I), !, :draw_filled_ellipse(I, A1, A2, A3, A4, A5, A6, A7);
 :draw_filled_ellipse(W, CX, CY, RX, RY, _, Pt, Op) :- filled(W, CX, CY, RX, RY, all, Pt, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_filled_fan.
+:draw_filled_fan(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_filled_fan(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_filled_fan(W, CX, CY, R, A1, A2, _, Pt, Op) :- angles(W, A1, A2), !,
         filled(W, CX, CY, R, R, {A1, A2}, Pt, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_graph.
 :draw_graph(W, Ps) :- polyline(W, Ps, 0, 1, solid, exclusive_or);
 :draw_graph(W, Ps, _, _, _, _, Wd, St, Op) :- polyline(W, Ps, 0, Wd, St, Op);
+:draw_graph(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_graph(I, A1, A2, A3, A4);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_polygon.
+:draw_polygon(W, A1) :- inner(W, I), !, :draw_polygon(I, A1);
 :draw_polygon(W, Ps) :- polyline(W, Ps, 1, 1, solid, exclusive_or);
+:draw_polygon(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_polygon(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_polygon(W, Ps, _, _, _, _, Wd, St, Op) :- polyline(W, Ps, 1, Wd, St, Op);
 % the mouse in the window's inside, in dots (the window's units: no
 % set_inside_units/3 is stood in)
@@ -908,6 +943,21 @@ title_option(Options, _) :- unbound(Options), !;
 title_option([{title, T} | _], W) :- !, W!title := T;
 title_option([_ | Os], W) :- !, title_option(Os, W);
 title_option(_, _);
+
+% kl1graph (IFS No.7, 2026-12-02): the create option superior(S) (TM-125
+% p13-14 Table 1, PRINTED-INTERFACE: an initiation option of every
+% window; USAGE kl1graph screen.esp:670-671, its clause window's graphic
+% window `:create(#ptestw,[size(470,585),position(5,120),label_flag(off),
+% superior(W)],GW)`, ptestw a standard_io_window) acted on as
+% set_superior/2 is: the inferior form made in S.  Before, the option was
+% kept and not acted on (no MENDELS standard_io_window is made with it:
+% its windows are placed by set_superior/2).  S 0 or unbound: a top window.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1; the form OURS)
+superior_option(Options, _) :- unbound(Options), !;
+superior_option([{superior, S} | _], W) :- bound(S), S \== 0, !,
+        W!superior := S, inferior_made(W, S);
+superior_option([_ | Os], W) :- !, superior_option(Os, W);
+superior_option(_, _);
 
 % the held option permission(P) (window M7); out when none
 permission(Options, out) :- unbound(Options), !;

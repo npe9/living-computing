@@ -118,6 +118,8 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           placed := no;
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
+% kl1graph (2026-12-02), OURS: the name set_name/2 gave (0: none)
+attribute name := 0;
 % the sash flags, off without the sash mixins (labeled_sash.esp: on);
 % whether the window has inferiors (as_superior.esp: yes)
 attribute label_flag := off, border_flag := off, margin_flag := off,
@@ -407,7 +409,17 @@ attribute drawings := [];
 % window is killed.
 % LABEL: INFERENCE (a live window answers, from MENDELS's test; the title
 % OURS)
+:name(W, N) :- W!killed == 0, W!name \== 0, !, N = W!name;
 :name(W, N) :- W!killed == 0, N = W!title;
+% :set_name(W, Name) -- kl1graph (IFS No.7, 2026-12-02).  INTERPOLATED
+% (selector and arguments USAGE kl1graph screen.esp:678-680 on its clause
+% window (a cwindow, this stand-in's), then name/2 read back to find the
+% window's entry in its register table, :262, 330; window.md §2.2: TM-125
+% Fig. 4 has separate LABEL and NAME attributes, as standard_io_window.esp
+% keeps them; body OURS): the name kept, and name/2 answers it from then
+% on in place of the title.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:set_name(W, N) :- W!name := N;
 % INTERPOLATED (selector and body OURS): status_name, the status band's
 % `<class>/<n>` (status_band.esp).
 % LABEL: OURS (the status band)

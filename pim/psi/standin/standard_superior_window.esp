@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_superior_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the
+% superiors; classes.tsv: 33 sends in 9 held programs).  kl1graph (IFS
+% No.7, psi/kl1graph.py, 2026-12-02): a nature of its `swindow` (the PP
+% system window, screen.esp:503-512), `cwindow` (the clause window,
+% :515-526) and `qcwindow` (the queue window, :528-543).
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed (window.md
+% §1.6).  From the name (standard_: a label and a border, the labeled_sash
+% of TM-125 Figure 5; superior_window "the window which can have the
+% sub-windows", TM-125 p8 4.1) and the held superiors' lists (TM-115 p41
+% font_superior_window: as_input_buffer, as_superior, user_window; WINCS
+% my_window1: with_margin, with_label, with_border, as_superior,
+% as_input_buffer, inferior_window; window.md §1.5), as
+% temporary_superior_window.esp has it, with as_input (read/2: a superior
+% reads its own buffer, TM-125 p18) and the base inferior_window in place
+% of temporary_window (a window that stays where it is put).  It has no
+% method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class standard_superior_window has
+
+nature
+        labeled_sash,
+        as_superior,
+        as_input,
+        inferior_window;
+
+end.

@@ -2267,6 +2267,15 @@ class ClauseCompiler:
                     self.clear_way(i, n, src)
                     src = R.where[name]
                     a.pmi(0xa3, i, src)
+                    # SRC an argument register placed already (a variable
+                    # given twice, `l(N,T,I,List,List,LL)`): it holds that
+                    # argument now, not a copy of the variable that dies
+                    # with its last use.  Before (found 2026-12-02 by
+                    # kl1graph parser.esp link/6, whose 5th argument came
+                    # out as the 2nd) clear_way took it as free and parked
+                    # another argument there
+                    if i < src < n:
+                        R.set(src, ('val', 'arg'))
                 self.use(name)
                 R.set(i, ('var', name) if R.remaining[name] > 0 else ('val', 'arg'))
                 continue

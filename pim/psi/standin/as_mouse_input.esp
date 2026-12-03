@@ -1,0 +1,51 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_mouse_input`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class body
+% is lost (docs/simpos/subsystems/window.md §0.3, §1.3: "most-used mixin",
+% 12 held lists).  Until kl1graph (IFS No.7, psi/kl1graph.py, 2026-12-02)
+% it was a nature name only (an opaque node, psi/librarian.py): the menus'
+% clicks are basic_window.esp's (clicked/3, delivered/5).
+%
+% THE MANUALS AND THE HELD CALLERS: window.md §2.7, "Read forms":
+% read_click_with_position/4 `(W, Click, ^X, ^Y)` and /5 with the source
+% window, "wait for a click.  Click may be bound to wait for one button"
+% (USAGE fuzclust input_mat.clu:97, sh_window.net:84; kl1graph screen.esp
+% :61 `:read_click_with_position(S,SW,Click,X,Y)` on its system window,
+% whose clause and queue windows put their input in its buffer,
+% with_superior_input_buffer).  X and Y are in the source window's inside
+% (USAGE kl1graph screen.esp:330-414: command_pro/7 takes the clause
+% window's buttons by Y 5-45, 55-95, ...; input_process1/5 the system
+% button by X >= 1280-30-25, Y =< 50 in the system window).
+
+class as_mouse_input has
+
+instance
+
+% :read_click_with_position(W, Click, ^X, ^Y), /5 (W, ^Source, Click, ^X,
+% ^Y) -- INTERPOLATED (selector and arguments USAGE, above; body OURS):
+% the next input in W's buffer (as_input.esp read/2 reads the same one)
+% that is a mouse click (a code with a position: basic_window.esp
+% delivered/5 gives a key the position `nil`); an input that is not one,
+% or a click of another button when Click is bound, is dropped (OURS:
+% what SIMPOS did with them is not printed).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (window.md §2.7 USAGE; the body OURS)
+:read_click_with_position(W, Click, X, Y) :-
+        :read_click_with_position(W, _, Click, X, Y);
+:read_click_with_position(W, Source, Click, X, Y) :-
+        clicked(W!buffer, Source, Click, X, Y);
+
+local
+
+clicked(B, Source, Click, X, Y) :-
+        :get(B, {S, _, C, X0, Y0}),
+        taken(B, S, C, X0, Y0, Source, Click, X, Y);
+
+taken(_, S, C, X0, Y0, Source, Click, X, Y) :-
+        integer(X0), unbound(Click), !,
+        Source = S, Click = C, X = X0, Y = Y0;
+taken(_, S, C, X0, Y0, Source, Click, X, Y) :-
+        integer(X0), bound(Click), C == Click, !,
+        Source = S, X = X0, Y = Y0;
+taken(B, _, _, _, _, Source, Click, X, Y) :-
+        clicked(B, Source, Click, X, Y);
+
+end.

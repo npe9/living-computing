@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `essential_on_off_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, the on/off
+% menus; classes.tsv tier D, fuzclust read_mato.ctl:8, celplace
+% main.esp:168).  kl1graph (IFS No.7, psi/kl1graph.py, 2026-12-02): its
+% "PP command" system menu (screen.esp cmdmn, :460-478: create/3 with
+% label_font, title, items_list and font; get_size/3; set_position/3;
+% activate/1, read/2, deactivate/1, set_item_status/3; ppuserman.tex
+% Figure 4-2) and its "graph menu" (pp_system_menu, :1793-1807).
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed.  From the
+% held on/off menus' lists (cil es_trc.esp:1883-1892 tracer_gate_menu:
+% labeled_sash, as_on_off_menu, as_single_select, as_multiple_column,
+% as_menu_input, as_mouse_input, inferior_window; celplace windows.esp:222
+% -226) and multi_column_menu.esp's: a label (kl1graph gives a title), an
+% on/off menu, the base inferior_window (a menu on the screen when no
+% superior is given, TM-125 Table 1).  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class essential_on_off_menu has
+
+nature
+        labeled_sash,
+        as_on_off_menu,
+        as_menu,
+        as_single_select,
+        as_mouse_input,
+        inferior_window;
+
+end.
