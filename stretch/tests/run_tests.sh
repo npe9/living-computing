@@ -3279,6 +3279,11 @@ run "BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program
 # RE-PINNED 2026-12-03 (fidelity_plan.md A9 step 6, Table A-2's extra
 # I-box levels on): CYCLES 888 -> 891.  The instrumented scratch build's counts
 # (A9X): xlev=3 xlost=0 xfull=0 xhead=9 drain=3 owe=3 int=0 ebox=0.
+# OBSERVED injections, Table A-2's extra I-box levels ON (fidelity_plan.md
+# A9 step 6 (2), 2026-12-03; scratch copies of the switched-on tree, each
+# deck's checks against the uninjected switched-on run, 891 / 76): RDEC
+# CYCLES 898 only; K1 case S NOT recovered, wheres (the VFL multiplier
+# deck's failure), CYCLES 898, MEMREADS 74; IH zout, CYCLES 888.  The tables above are step 4's.
 run "BOX LEVEL RELEASE: THE DECIMAL ADDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/dec_box_release.strap StretchDecBoxRelTb \
     "PC=4301" \
     "CYCLES=891+-0" \
@@ -3319,6 +3324,12 @@ run "BOX LEVEL RELEASE: THE DECIMAL ADDER (p.3-16, p.3-18, p.48; MODEL)" ./run_p
 # RE-PINNED 2026-12-03 (fidelity_plan.md A9 step 6, Table A-2's extra
 # I-box levels on): CYCLES 914 -> 917.  The instrumented scratch build's counts
 # (A9X): xlev=4 xlost=0 xfull=0 xhead=9 drain=3 owe=3 int=0 ebox=0.
+# OBSERVED injections, Table A-2's extra I-box levels ON (fidelity_plan.md
+# A9 step 6 (2), 2026-12-03; scratch copies of the switched-on tree, each
+# deck's checks against the uninjected switched-on run, 917 / 70): RVFL
+# CYCLES 919 only; K1 case S NOT recovered, wheres half-word 4251,
+# CYCLES 949, MEMREADS 68 (as step 4); IH zout only.  The tables above
+# are step 4's.
 run "BOX LEVEL RELEASE: THE VFL MULTIPLIER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/vfl_box_release.strap StretchVflBoxRelTb \
     "PC=4286" \
     "CYCLES=917+-0" \
@@ -3468,6 +3479,10 @@ run "INTERRUPTION RECOVERY: what is given back runs again once (Perf. Char. p.3-
 # TRACED (step 6 (1)): head 4233 slot 3 -> 0 (-1); head 4247 slot 0 -> 2,
 # so the younger 4249 (same word) in slot 0 is fetched first and the head's
 # operand comes 8 clocks later (lowest slot first): net +7.
+# NOT RE-RUN with Table A-2's extra I-box levels on (A9 step 6 re-ran the
+# divider, decimal, VFL multiplier, int_recovery_levels and
+# int_recovery_index_stores tables only): the K table above is step 4's
+# and earlier.
 run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. p.3-20, Table A-2)" ./run_program.sh ../decks/int_recovery_store.strap StretchIntRecStoreTb \
     "PC=4268" \
     "CYCLES=595+-0" \
@@ -3514,6 +3529,9 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
 # (A9X): xlev=3 xlost=0 xfull=0 xhead=9 drain=0 owe=4 int=0 ebox=0.
 # TRACED (step 6 (1)): head 4250 (word 3265) moves to slot 3; the younger
 # 4251 (word 3264) in slot 0 is fetched first (lowest slot first): +1.
+# OBSERVED injections, Table A-2's extra I-box levels ON (fidelity_plan.md
+# A9 step 6 (2), 2026-12-03): J1 NOT recovered at 4237, wherea, CYCLES
+# 490, MEMREADS 46; J2 x5 x6 x7; J3 whereb, MEMREADS 49 (as step 4).
 run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
     "PC=4260" \
     "CYCLES=480+-0" \
@@ -3565,6 +3583,12 @@ run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (
 # (A9X): xlev=8 xlost=0 xfull=0 xhead=24 drain=0 owe=7 int=0 ebox=0.
 # TRACED (step 6 (1)): heads 4241 and 4305 (word 3265) move from slot 3 to
 # slot 0 and are fetched a clock before the next level's word: -1 each.
+# OBSERVED injections, Table A-2's extra I-box levels ON (fidelity_plan.md
+# A9 step 6 (2), 2026-12-03): SV, SC, SR, SVA dropped: NOT recovered at
+# 4244 / 4260 / 4276 / 4292, the target word (w1-w4), its index (x1-x4),
+# x6, x7, CYCLES 1481 / 1481 / 1477 / 1480, MEMREADS 154.  Z dropped: NOT
+# recovered at 4308, w5 x5 x6 x7, CYCLES 1479, MEMREADS 154.  SIC dropped:
+# NOT recovered at 4324, w6, x8.  The youngest level wins: x9 only.
 run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word given back; oldest wins (Perf. Char. Tables 4, 6-8; R23-9732 Fig 3.2.27)" ./run_program.sh ../decks/int_recovery_index_stores.strap StretchIntRecIxStoresTb \
     "PC=4352" "CYCLES=1467+-0" "MEMREADS=155" \
     "w1:3328=0x0212800000000000" "w2:3329=0x0214800000000000" "w3:3330=0x0216800000000000" "w4:3331=0x0218800000000000" "w5:3332=0x021a800000000000" "w6:3333=0x021c800000000000" "w7:3334=0x021ea00000000000" \

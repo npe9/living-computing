@@ -1552,7 +1552,11 @@ module mkStretchCore(StretchCore);
   // Injections, OBSERVED with the switch on (A9 step 5 part 3, scratch
   // copies): no slot test (armIlevExtra without la.count() < 4) -- the
   // divider box-release deck 921 -> 910 and CONNECT TO MEMORY 539 -> 512,
-  // caught.  NOT CAUGHT: rl_prepare's owed-level stall removed (tried on
+  // caught (part 3, on the divider deck's old shape).  Re-tried on the
+  // landed tree (A9 step 6 (7), the divider deck reshaped): the divider
+  // deck fails wherel (0x0211c... for 0x02116...), CONNECT TO MEMORY fails
+  // d8_29_then_31 and da_61_then_59 -- caught, by data checks on both.
+  // NOT CAUGHT: rl_prepare's owed-level stall removed (tried on
   // the multi-level, CWF DF, divider and CM decks); armInterrupt's
   // ilevOwed test removed, and either `ilevOwed <= 0` clear removed
   // (tried on DS/BB, I/O status, branch guess, int_recovery_store and

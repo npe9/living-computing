@@ -3142,22 +3142,40 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     NOT RE-RUN: `atlas_oracle.py --rebuild` (step 4 recorded it
     byte-identical); the switch moves B, BR, BE, NOP and BEW's time, so
     the atlas numbers for those rows are step 4's, not the landed tree's.
+    (Re-run in step 7 (a), below: 154 of 156 rows identical.)
     The injection tables in run_tests.sh for the decimal, VFL multiplier
     and int_recovery decks still give step 4's numbers; the switched-on
-    sets are in (2) above.
+    sets are in (2) above. (Added beside them in step 7 (a).)
     The slot test re-tried on the landed tree (a scratch copy,
     armIlevExtra without `la.count() < 4`; the StretchCore comment still
     quotes part 3's "921 -> 910" on the old divider deck): the divider
     (reshaped) fails wherel (0x0211c... for 0x02116...), CONNECT TO
     MEMORY fails d8_29_then_31 and da_61_then_59. CAUGHT, now by data
     checks on both.
+- **Step 7, 2026-12-03, part (a): step 6's housekeeping.**
+  - The two stale notes fixed: StretchCore's rl_ilev_extra note now gives
+    step 6 (7)'s re-try of the slot test on the reshaped divider deck
+    beside part 3's "921 -> 910"; run_tests.sh's injection tables for the
+    decimal adder, the VFL multiplier, int_recovery_levels and
+    int_recovery_index_stores carry step 6 (2)'s switched-on sets beside
+    step 4's, and int_recovery_store's says its K table was not re-run
+    switched on (step 6 (2) did not cover it).
+  - THE ATLAS, RE-RUN (atlas_oracle.md "Table A-2's extra I-box levels,
+    re-run"): PDF 102-112, 156 cases, the landed tree against a scratch
+    copy with `iboxMultiLevels` False, each in its own build-atlas. 154
+    rows byte-identical; two (PDF 112 BAL BZAL `unsucc_consec`,
+    `ix_unsucc_consec`) move by -0.0001 clock, one clock over the timed
+    program, NOT TRACED. Before and after alike: exact 34 of 156, median
+    -0.55, mean |r| 2.36 clocks. No generator builds a B, BR, BE, NOP or
+    BEW case, so the atlas does not see the switch; its rows rest on
+    decks/ibox_multi_level_time.strap.
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
   blocked on that item, Left below ("stores made ahead ... by
   T/SWAP/RNX").
 - **Left, in the order of the list above:**
-  - (A9 step 6) the atlas re-run with the switch on; the re-pins
+  - (A9 step 6) the re-pins
     attributed by wait counts but not traced (all but six), and DF every
     fetch-type's MEMREADS 611 -> 609 (INFERRED); part 3's FP noisy mode
     -4 and maintenance-bits -8 (unpinned, INFERRED);
