@@ -128,7 +128,10 @@ named, it is the first the check lists.
                                           a zero low half, so b2 is always
                                           0 and MQ2B skips the product; the
                                           branch waits for MQDDPA's
-                                          operands (step 4d-ii item 3)
+                                          operands (step 4d-ii item 3);
+                                          caught since by
+                                          check_strap2_7030_mqddpa.py's
+                                          injection 1
  27 Box 2: a P-mode dds not taken as a    FAIL guide (DD(P,Q9),5, message
     dds given (Box 11's 42 and N,64,4)    42).  Before the case was added:
                                           NOT CAUGHT here, and main2's

@@ -56,7 +56,8 @@
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
 !   17 a numeric DD form not written yet (step 4d-ii): MQDNUM's operators,
 !      levels and system symbols, DNUM's point and E, MQDD's Box 27 point,
-!      a parenthesis MQDEMB cannot read, a special exponent over 1023
+!      a parenthesis MQDEMB cannot read, a special exponent over 1023,
+!      MQLL4's zero divisor (only MQDNUM's / can give one)
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -4928,6 +4929,230 @@ MQ2Z0   DL(U), MZERO
 MQ2X    LV, $9, MQ2Z
         B, 0($9)
 !
+! MQ1, MQLL4, MQ3 and MQDDPP (MQDDPA, p.112 linkage, chart CI p.111, text
+! pp.112-113), step 4d-ii item 3.  A and B are double precision numbers,
+! two words each at the value fields of $7 and $8 (MQ3: A at $8), the
+! high order word then the low order word as SLO(U) stores it (RefMan
+! printed p.96); the result in the accumulator.  A zero fraction is a
+! zero number (its exponent is not the number's, as in MQ2) and is skipped.
+! MQ1 (A + B; p.112 "simple enough not to warrant flow charts"): CHOSEN,
+! A loaded as MQDNUM's exit loads it, then B's low word and its high word
+! added, normalized; the zero tests first, into MQ1F (a VFL load replaces
+! the accumulator).  A subtraction is the caller's, B negated (CHOSEN: the
+! linkage names no operation bit).  Not called yet: MQDNUM's operators
+! (step 4d-ii item 1) are its user.
+MQ1     LI(BU,64), 0
+        ST(BU,64), MQ1F
+        L(BU,48), 0.12($7)
+        KI(BU,48), 0
+        BAE, MQ1T2
+        LI(BU,1), 1
+        ST(BU,1), MQ1F
+MQ1T2   L(BU,48), 1.12($7)
+        KI(BU,48), 0
+        BAE, MQ1T3
+        LI(BU,1), 1
+        ST(BU,1), MQ1F+.1
+MQ1T3   L(BU,48), 0.12($8)
+        KI(BU,48), 0
+        BAE, MQ1T4
+        LI(BU,1), 1
+        ST(BU,1), MQ1F+.2
+MQ1T4   L(BU,48), 1.12($8)
+        KI(BU,48), 0
+        BAE, MQ1L
+        LI(BU,1), 1
+        ST(BU,1), MQ1F+.3
+MQ1L    BB, MQ1F, MQ1LA
+        BB, MQ1F+.2, MQ1LB
+        DL(U), MZERO
+        B, MQ1X
+MQ1LB   DL(N), 0.0($8)
+        BB, MQ1F+.3, MQ1LB2
+        B, MQ1X
+MQ1LB2  D+(N), 1.0($8)
+        B, MQ1X
+MQ1LA   DL(N), 0.0($7)
+        BB, MQ1F+.1, MQ1LA2
+        B, MQ1B
+MQ1LA2  D+(N), 1.0($7)
+MQ1B    BB, MQ1F+.2, MQ1B1
+        B, MQ1X
+MQ1B1   BB, MQ1F+.3, MQ1B2
+        B, MQ1C
+MQ1B2   D+(N), 1.0($8)
+MQ1C    D+(N), 0.0($8)
+MQ1X    LV, $9, MQ1Z
+        B, 0($9)
+!
+! MQLL4 (A / B), chart CI's right column (p.111) and p.112 Figure 16, the
+! Reference Manual's double precision divide, printed p.101 Figure 31
+! (PDF 104), instruction for instruction: A to the accumulator; D/(N) by
+! b1, the quotient q1 and the remainder r in $RM (chart: "(A1+A2)/B1 +
+! R1/B1", "Q1+R1/B1"); ST(N) q1 ("48 bit fraction only"); D*N(N) q1 by b2;
+! D+(N) $RM, r - q1 b2 (chart: "1/B1(R1 - B2((A1+A2)/B1))"); D/(N) by b1,
+! q2; D+(N) q1 (chart: "Q1+R1/B1-Q2Q1").  Figure 31: "the double
+! precision quotient fraction may be accurate to 95 bits only".  CHOSEN,
+! as MQ2: b2 zero skips the D*N (r alone, L(N) $RM); the zero tests come
+! first (MQLB2), the D*N taking the quotient as D/ left it.  A zero: zero.  B
+! zero: halt 17 (no message is printed for it: p.178's 112 is MQDDPP's;
+! only MQDNUM's operator / divides by a datum, step 4d-ii item 1).
+MQLL4   L(BU,48), 0.12($8)
+        KI(BU,48), 0
+        BAE, MQDEZ7
+        LI(BU,64), 0
+        ST(BU,64), MQLB2
+        L(BU,48), 1.12($8)
+        KI(BU,48), 0
+        BAE, MQLL40
+        LI(BU,1), 1
+        ST(BU,1), MQLB2
+MQLL40  L(BU,48), 0.12($7)
+        KI(BU,48), 0
+        BZAE, MQLL4A
+        DL(U), MZERO
+        B, MQLL4X
+MQLL4A  L(BU,48), 1.12($7)
+        KI(BU,48), 0
+        BAE, MQLL4P
+        DL(N), 0.0($7)
+        D+(N), 1.0($7)
+        B, MQLL4B
+MQLL4P  DL(N), 0.0($7)
+MQLL4B  D/(N), 0.0($8)
+        ST(N), MQLQ1
+        BB, MQLB2, MQLL4M
+        L(N), $RM
+        B, MQLL4D
+MQLL4M  D*N(N), 1.0($8)
+        D+(N), $RM
+MQLL4D  D/(N), 0.0($8)
+        D+(N), MQLQ1
+MQLL4X  LV, $9, MQLL4Z
+        B, 0($9)
+!
+! MQ3 (A ** -1, A at $8; p.112 "MQ3 is much faster than the MQDDPP
+! subroutine for inverting"): CHOSEN, 1 / A by MQLL4.
+MQ3     LVI, $7, MQONE
+        SIC, MQLL4Z
+        B, MQLL4
+        LV, $9, MQ3Z
+        B, 0($9)
+!
+! MQDDPP (A ** B), chart CI's left column (p.111), text p.113.  ("MQ4" on
+! chart CE Box 37, DNADJ's "EXPONENTIATION FOR NUMERIC DD'S", is taken to
+! be this routine: INFERRED, p.112's list has no MQ4.)
+!   Box 1: A zero: message 112 "0 BASE IN DD" (p.178) and a floating zero
+!   (p.113).  Box 2: the first entry of the base**(2**n) table, A.
+!   Boxes 3-5: B to an 18-bit binary integer (+(U) to exponent 48, as
+!   CPLTNM's Box 9), the "new" exponent and its sign saved.  Out of range,
+!   |B| of 2**18 or more: message 113 "EXP. NOT IN RANGE" and the bound,
+!   2**18 - 1 with B's sign (p.113's "-1 + 2**18").  CHOSEN: a B that is
+!   not whole is truncated (p.112's restriction 1 is the caller's).
+!   Box 6: zero: 1.0.  Boxes 7-9 (MQDDPN): the table's entries
+!   base**(2**k), each the square of the last by MQ2, saved in the 36-word
+!   buffer (18 double words, MQPT) only where the new exponent's bit k is
+!   on (CHOSEN: the count of Box 7 is where the shifted exponent runs out).
+!   Box 8: an exponent of 1 needs no squaring.  Box 10: the result 1.0;
+!   Box 11: times each needed entry by MQ2, k upward (CHOSEN, the order).
+!   Box 12: a negative exponent: Box 13, MQ3.
+MQDDPP  L(BU,48), 0.12($7)
+        KI(BU,48), 0
+        BZAE, MQDP2
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.48
+        DL(U), MZERO
+        B, MQDPX
+MQDP2   L(BU,64), 0.0($7)
+        ST(BU,64), MQPT
+        ST(BU,64), MQPE
+        L(BU,64), 1.0($7)
+        ST(BU,64), MQPT+1.0
+        ST(BU,64), MQPE+1.0
+        L(N), 0.0($8)
+        +(U), CPZ48
+        ST(U), MQPW
+        L(BU,1), MQPW+.60
+        ST(BU,1), MQPS
+        L(BU,30), MQPW+.12
+        KI(BU,30), 0
+        BAE, MQDP5
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.49
+        LI(BU,18), (8)777777
+        ST(BU,18), MQPW+.42
+MQDP5   L(BU,18), MQPW+.42
+        ST(BU,64), MQPN
+        ST(BU,64), MQPM
+        KI(BU,18), 0
+        BZAE, MQDP8
+        DL(N), MQONE
+        B, MQDPX
+MQDP8   LVI, $8, MQPT
+        SV, $8, MQPTA
+MQDPN   L(BU,17), MQPM+.46
+        ST(BU,64), MQPM
+        KI(BU,18), 0
+        BAE, MQDP10
+        LVI, $7, MQPE
+        LVI, $8, MQPE
+        SIC, MQ2Z
+        B, MQ2
+        ST(U), MQPE
+        SLO(U), MQPE+1.0
+        LV, $8, MQPTA
+        V+I, $8, 2.0
+        SV, $8, MQPTA
+        L(BU,1), MQPM+.63
+        KI(BU,1), 1
+        BZAE, MQDPN
+        L(BU,64), MQPE
+        ST(BU,64), 0.0($8)
+        L(BU,64), MQPE+1.0
+        ST(BU,64), 1.0($8)
+        B, MQDPN
+MQDP10  L(BU,64), MQONE
+        ST(BU,64), MQPR
+        LI(BU,64), 0
+        ST(BU,64), MQPR+1.0
+        L(BU,64), MQPN
+        ST(BU,64), MQPM
+        LVI, $8, MQPT
+        SV, $8, MQPTA
+MQDP11  L(BU,1), MQPM+.63
+        KI(BU,1), 1
+        BZAE, MQDP11N
+        LVI, $7, MQPR
+        LV, $8, MQPTA
+        SIC, MQ2Z
+        B, MQ2
+        ST(U), MQPR
+        SLO(U), MQPR+1.0
+MQDP11N L(BU,17), MQPM+.46
+        ST(BU,64), MQPM
+        KI(BU,18), 0
+        BAE, MQDP12
+        LV, $8, MQPTA
+        V+I, $8, 2.0
+        SV, $8, MQPTA
+        B, MQDP11
+MQDP12  L(BU,1), MQPS
+        KI(BU,1), 1
+        BZAE, MQDP12P
+        LVI, $8, MQPR
+        SIC, MQ3Z
+        B, MQ3
+        B, MQDPX
+MQDP12P L(BU,48), MQPR+1.12
+        KI(BU,48), 0
+        BAE, MQDP12Q
+        DL(N), MQPR
+        D+(N), MQPR+1.0
+        B, MQDPX
+MQDP12Q DL(N), MQPR
+MQDPX   LV, $9, MQDDPW
+        B, 0($9)
+!
 ! GETFGP: GETFLD entered for MQDD's Box 23 (CHOSEN; the guide names no
 ! entry, and p.100's g.p. has been read by MQDEMB/MQDEMA already): GETFLD's
 ! own initialization, then its Boxes 37-38 for the g.p. in GFGPN and
@@ -5789,6 +6014,66 @@ MQDECZ  DD(BU,64), 0
 MQDNUZ  DD(BU,64), 0
 DNUZ    DD(BU,64), 0
 MQ2Z    DD(BU,64), 0
+! MQDDPA's cells (step 4d-ii item 3): MQ1's zero flags; MQLL4's b2 flag
+! and q1; 1.0 (two words); MQDDPP's 36-word table (MQPT, 18 double words),
+! the current entry (MQPE), the result (MQPR), B aligned (MQPW), its sign,
+! the new exponent and its shifted copy, the table pointer (a value
+! field); the links (p.112 prints Mqiz for MQ1's: CHOSEN MQ1Z; Mqll4z,
+! Mqddpw, Mq3z as printed)
+MQ1F    DD(BU,64), 0
+MQLB2   DD(BU,64), 0
+MQLQ1   DD(BU,64), 0
+MQONE   DD(BU,64), (16)0028000000000000
+        DD(BU,64), 0
+MQPT    DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+MQPE    DD(BU,64), 0
+        DD(BU,64), 0
+MQPR    DD(BU,64), 0
+        DD(BU,64), 0
+MQPW    DD(BU,64), 0
+MQPS    DD(BU,64), 0
+MQPN    DD(BU,64), 0
+MQPM    DD(BU,64), 0
+MQPTA   DD(BU,64), 0
+MQ1Z    DD(BU,64), 0
+MQLL4Z  DD(BU,64), 0
+MQ3Z    DD(BU,64), 0
+MQDDPW  DD(BU,64), 0
 ! Box 11's cells (step 4d-ii): Bem (p.21's two index words), the entry
 ! mode's characters, their count, the last one
 BEM     DD(BU,64), 0
