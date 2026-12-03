@@ -17688,6 +17688,18 @@ rm -f "$BSV_DIR"/StretchFortranIocsOutTb.bsv
 run "FORTRAN IV IOCS formatted input: CHITRAN's reads and run-time FORMAT (decks/fortran_lib)" python3 check_fortran_iocs_in.py
 rm -f "$BSV_DIR"/StretchFortranIocsInTb.bsv
 
+# FORTRAN IV IOCS, binary disk as a pseudo tape (fortran_bss_plan.md R3d
+# item 3): iocs_bin.strap's READ(u) / WRITE(u) / REWIND u through the deck
+# hook FIODSK (here a memory image of the disk), CHITRAN's WRITE(10),
+# REWIND, READ(10) / WRITE(12) and pooled READ(12) replayed; the pooled
+# FREQUENCY columns of tests 4 and 8 counted on the model from the words
+# read back, and their MEAN / SD and RANGE lines printed, against the
+# transcription; the CHOSEN layout parsed from the image; synthetic records
+# across arcs and the fail-loud cases.  INJECTION RECORD:
+# decks/fortran_lib/README.md ("iocs_bin").
+run "FORTRAN IV IOCS binary disk as a pseudo tape: CHITRAN's units 10 and 12 (decks/fortran_lib)" python3 check_fortran_iocs_bin.py
+rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
+
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
 rm -f "$BSV_DIR"/StretchProblem*Tb.bsv "$BSV_DIR"/StretchFigure*Tb.bsv "$BSV_DIR"/StretchXwRefillTb.bsv "$BSV_DIR"/StretchIoReaderPrinterTb.bsv "$BSV_DIR"/StretchIoTapeTb.bsv "$BSV_DIR"/StretchIoDiskTb.bsv "$BSV_DIR"/StretchXmitTb.bsv "$BSV_DIR"/StretchLvsTb.bsv "$BSV_DIR"/StretchIboxWenTb.bsv "$BSV_DIR"/StretchIboxCbTb.bsv "$BSV_DIR"/StretchIboxCbrTb.bsv "$BSV_DIR"/StretchLoaderDeckTb.bsv "$BSV_DIR"/StretchLoaderRelTb.bsv "$BSV_DIR"/StretchLoaderFortTb.bsv "$BSV_DIR"/StretchLoaderBssTb.bsv "$BSV_DIR"/StretchLoaderOctalTb.bsv
