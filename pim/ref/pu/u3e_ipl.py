@@ -245,8 +245,20 @@ PIMM_WAITING = 6
 # STOP 351 switch_on_constant at 2481: the key matched (R04 the label as
 # pimm.py's), 2481 reads MAR2, which the S stage left and 2425 copied to
 # W10: what an ODPF 2 entry leaves in MAR2 is not decided.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=349, words=19145,
-                  stop='351 switch_on_constant 2481: CCF')
+#
+# Fourteenth step (2026-12-03; ref/pu/readme/u3e.md "U3e, fourteenth
+# step"): an ODPF 2 entry's MAR2 = A[x] as held (setup.X_TDAR_MAR2,
+# INFERENCE; only "not a REFo" discriminated); the sp one past an element
+# write_variable filled 'indirect' (u3_goals 'sp_step_indirect'); set-up
+# forms for collect_list (ODPF 1 with ODSF 2: R1a into MDR2,
+# setup.ODSF_MDR) and collect_vector, the freed list cell declared
+# ('collect_list'); 'read_single' carried by a copy; SC2F 2 = rassy's
+# dpt_ir, the instruction's second cell (pu.RULES['sc2_dpt_ir']), and
+# put_constant's form.  351-389 match; STOP 390 integer_to_floating_point:
+# no set-up form (the floating-point builtins, nano-code ODPF 0, OS1F 1,
+# OS2F 4: what the S stage loads is not decided).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=388, words=19263,
+                  stop="390 integer_to_floating_point 'no set-up form for integer_to_floating_point'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -622,6 +634,17 @@ INJECT = {
     'sonv_reports_off': _set(SU, X_TDAR_REPORTS=False),
     'soc_form_off': lambda: SU.FORMS.pop('switch_on_constant'),
     'jmpf8_cndf6_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0x6),
+    # The fourteenth step's rules and declarations off (OBSERVED in the
+    # step's README section)
+    'x_tdar_mar2_off': _set(SU, X_TDAR_MAR2=False),
+    'sp_step_indirect_off': _set(U3, DECLARE_SP_STEP_INDIRECT=False),
+    'collect_list_form_off': lambda: SU.FORMS.pop('collect_list'),
+    'odsf_mdr_off': lambda: SU.ODSF_MDR.clear(),
+    'collect_list_undeclared': _set(U3, DECLARE_COLLECT_LIST=False),
+    'collect_vector_form_off': lambda: SU.FORMS.pop('collect_vector'),
+    'read_single_carried_off': _set(U3, CARRY_READ_SINGLE=False),
+    'sc2_dpt_ir_off': lambda: PU.RULES.update(sc2_dpt_ir=False),
+    'put_constant_form_off': lambda: SU.FORMS.pop('put_constant'),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
@@ -678,11 +701,10 @@ def end_word_case():
     held put_constant routine (31ca-31cc: XR := R04; ...; R04 := XR + 2 in
     the END word) run from its decode entry with the A stage's R04 =
     {COD, pc + 1}, against pimm.py's i_put_constant (two cells: next
-    instruction pc + 2), through U2.compare_next_pc.  Only R04 is
-    compared: put_constant's operand set-up (the constant cell, a
-    two-word instruction's S-bus transfer, thesis p.141 text) is not
-    decided, so MDR1 / R02 are given (OURS) and A[x] is not compared.
-    Returns a list of failures."""
+    instruction pc + 2), through U2.compare_next_pc.  Since the fourteenth
+    step A1 is compared too: 31ca takes the constant, the second cell, from
+    the S2 bus (pu.RULES['sc2_dpt_ir']); before, MDR1 / R02 were given
+    (OURS) and only R04 was compared.  Returns a list of failures."""
     import mekbn
     fw = mekbn.Firmware()
     idx, start, imm = fw.kl1_entries()['put_constant']
@@ -695,14 +717,19 @@ def end_word_case():
     p.ir, p.pc = m.cells[pc], pc
     p.r[U3.R_PC] = (U3.COD, pc + 1)
     r04_0 = p.r[U3.R_PC]
-    p.r[0x02] = (0, 0xe0000100)              # OURS: R02 (sp) given, unread by the compare
-    p.wr[mekbn.MDR1] = m.cells[pc + 1]       # OURS: the constant, not compared
+    # U3e fourteenth step: the constant is the instruction's second cell,
+    # which 31ca takes from the S2 bus itself (pu.RULES['sc2_dpt_ir']); the
+    # code cells are in the firmware's memory, as the ipl run's are.  Before
+    # it, R02 and MDR1 were given (OURS) and A[x] was not compared.
+    p.mem[pc], p.mem[pc + 1] = m.cells[pc], m.cells[pc + 1]
     try:
         n = p.run(start)
     except PU.Unmodelled as e:
         return ['put_constant side case: STOP %s' % e]
     m.load = load                             # compare_next_pc: addresses are m.load + pc
     fails = U3.U2.compare_next_pc(p, m, pc, {'next_pc': want}, 'put_constant', r04_0)
+    if p.an.get(1) != m.reg[1]:
+        fails.append('A1: firmware %s, pimm.py %s' % (fmt_w(p.an.get(1)), fmt_w(m.reg[1])))
     return ['put_constant side case (%d words, %s): %s' % (n, ' '.join('%04x' % u for u, _ in
                                                                      p.trace), f) for f in fails]
 

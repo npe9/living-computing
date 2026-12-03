@@ -39,7 +39,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
               (PU_U3E, '## U3e, eighth step'), (PU_U3E, '## U3e, ninth step'),
               (PU_U3E, '## U3e, tenth step'), (PU_U3E, '## U3e, eleventh step'),
-              (PU_U3E, '## U3e, twelfth step'), (PU_U3E, '## U3e, thirteenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, twelfth step'), (PU_U3E, '## U3e, thirteenth step'),
+              (PU_U3E, '## U3e, fourteenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -100,8 +101,14 @@ PU_OPEN = [
      ' read_car does not: pimm.py gap open); x_tdar form (switch_on_non_vector /'
      ' _constant), MRP at 2401 NOT discriminated; STOP 351 2481: MAR2 after an ODPF 2'
      ' entry not given. Past 4d25: ALF 3 EM2 19 = or (rassy 1x -> x, value NOT'
-     ' discriminated), MCF 0a/19 set_slit_check (INFERENCE); merger probes on to 3c57 /'
-     ' 0e36 / 3d4d; vect2x_cellvar layout still OURS'),
+     ' discriminated), MCF 0a/19 set_slit_check (INFERENCE).'
+     ' Fourteenth step: x_tdar MAR2 := A[x] (X_TDAR_MAR2, INFERENCE; only "not a REFo"'
+     ' discriminated, a REF operand NOT decided); collect_list = push on R1a (ODSF 2 = MDR2,'
+     ' INFERENCE); SC2F 2 = rassy dpt_ir, the second cell (HELD-SOURCE name); STOP 390'
+     ' integer_to_floating_point (no set-up form). Merger probes: 0e36 held TDAR, 3c57 / 3c5c'
+     ' shift_left, alf_sign, 3c5e W18 (all INFERENCE, word-scoped); 3d4d (out_input) not'
+     ' examined; vect2x_cellvar: the firmware\'s layout is an element REFo to a separate'
+     ' variable cell (pimm.py\'s layout stops at 1965), pimm.py NOT changed: next decision'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

@@ -1428,6 +1428,7 @@ def run(verbose=False, entry=None, prog=None):
     prov = Prov()
     prov.harness(p)
     FRESH.clear()
+    READ_SINGLE.clear()
     del FREED[:]
     INDIRECT.clear()
     CARRIED.clear()
@@ -1608,6 +1609,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_sized_pop(p, mem0, fails, 'y')
             if DECLARE_COL_FREE and base in GUARD_OPS:
                 fails = declare_col_free(p, an0, mem0, r0, fails)
+            if base == 'collect_list':
+                fails = declare_collect_list(p, an0, mem0, r0, fails)
             if DECLARE_DEREF_REG and base in GUARD_OPS:
                 fails = declare_deref_reg(p, an0, fails, mem0)
             if base in GUARD_OPS:
@@ -1626,7 +1629,7 @@ def run(verbose=False, entry=None, prog=None):
                     fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
                 if DECLARE_SIZED_POP:
                     fails = declare_sized_pop(p, mem0, fails)
-            if (DECLARE_FRESH_MRB and FRESH) or (DECLARE_READ_INDIRECT and INDIRECT):
+            if (DECLARE_FRESH_MRB and FRESH) or (DECLARE_READ_INDIRECT and INDIRECT) or READ_SINGLE:
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
@@ -1861,6 +1864,11 @@ def same_carried(rn, fv, pv, what):
     CARRY_PICK) a dispatched goal's argument at a pick (u3e_ipl 182)."""
     if CARRY_SAME and CARRY_FRESH_MRB and fv and pv and fv[1] in FRESH and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
         print('      declared: %s holds %s, pimm.py %s (mrb, carried)' % (what, fmt(fv), fmt(pv)))
+        return True
+    if CARRY_READ_SINGLE and fv and pv and not PU.is_stale(fv) and fv[1] in READ_SINGLE \
+            and not fv[0] & 1 and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
+        print('      declared: %s holds %s, pimm.py %s (read_single, carried)'
+              % (what, fmt(fv), fmt(pv)))
         return True
     return rn.same(fv, pv, False, [], what)
 
@@ -2624,6 +2632,38 @@ def declare_col_free(p, an0, mem0, r0, fails):
 
 
 FREED = []
+# U3e fourteenth step (2026-12-03): collect_list x on {LISTo, c} held
+# directly (u3e_ipl 357, the merger's one-message list cell): the held 30a8
+# pushes the cell on R1a, the two-cell free list (c := the old head as it
+# stood, {VECT0x, next}; R1a := {VECT0x, c}).  pimm.py's i_collect_list is
+# a no-op (no GC).  Declared (OURS, a projection, as col_free): the one
+# write, [c] := R1a's old head, and R1a naming c; the cell pair c, c + 1
+# leaves its pairing with pimm.py's (FREED, UNPAIR_FREED).  Injection
+# 'collect_list_undeclared' (OBSERVED: FAIL 357, 'heap f3000006: firmware
+# wrote 11:f3000008, pimm.py no write').
+DECLARE_COLLECT_LIST = True
+
+
+def declare_collect_list(p, an0, mem0, r0, fails):
+    if not DECLARE_COLLECT_LIST:
+        return fails
+    head0, head = r0.get(0x1a), p.r.get(0x1a)
+    own = an0.get(p.ir_field('x'))
+    if not head0 or not head or not own or PU.is_stale(head0) or PU.is_stale(head) \
+            or PU.is_stale(own) or own[0] != pimm.LIST:
+        return fails
+    c = own[1]
+    if head != (VECT0X, c) or p.mem.get(c) != head0:
+        return fails
+    tag = 'heap %x: firmware wrote ' % c
+    out = [f for f in fails if not f.startswith(tag)]
+    if len(out) < len(fails):
+        print('      declared: list cell %x pushed on R1a (its first word the old head %s;'
+              ' pimm.py collects nothing)' % (c, fmt(head0)))
+        FREED.extend((c, c + 1))
+    return out
+
+
 # U3e ninth step (2026-12-01): a cell declare_col_free gave back to R19 ends
 # its pairing with pimm.py's cell under the renaming, at the end of the
 # instruction that freed it (OURS projection, the consequence of the
@@ -2748,6 +2788,11 @@ def carried_fresh_mrb(p, rn, fails):
                 fv = pv = None
             if CARRY_FRESH_MRB and fv and fv[1] in FRESH and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
                 print('      declared: %s %s holds %s, pimm.py %s (mrb, carried)'
+                      % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
+                continue
+            if CARRY_READ_SINGLE and fv and fv[1] in READ_SINGLE and not fv[0] & 1 \
+                    and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
+                print('      declared: %s %s holds %s, pimm.py %s (read_single, carried)'
                       % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
                 continue
             if CARRY_READ_INDIRECT and fv and fv[0] & ~1 == pimm.REF and fv[1] in INDIRECT \
@@ -3207,6 +3252,27 @@ def declare_read_indirect(p, m, rn, lines, after, mem0, fails):
 # R02, + 1 (the cell after a structure is not paired; 'sp_step', the
 # same injection).
 DECLARE_READ_SINGLE = True
+# U3e fourteenth step (2026-12-03): the same structure pointer one past an
+# element cell that write_variable filled 'indirect' (U1's declared
+# difference: the held 3195-3199 put {REFo, a cell popped from R19} in the
+# element, pimm.py's i_write_variable makes the element itself the
+# variable).  That element cell is not paired with pimm.py's (their words
+# differ); the variable cell it refers to is.  Declared (OURS, a
+# projection, 'sp_step_indirect'): R02 = the old R02 + 1 where the old R02's
+# cell held {REF*, c} and pimm.py's sp = the cell paired with c, + 1.
+# Met at u3e_ipl 355 (the fourth element of 184's put_vector_N[04], 188's
+# write_variable).  Injection 'sp_step_indirect_off' (OBSERVED: FAIL 355,
+# 'sp: firmware R02 19:e0004824, pimm.py e0100658').
+DECLARE_SP_STEP_INDIRECT = True
+# U3e fourteenth step: the 'read_single' difference carried by a copy (as
+# 'mrb', CARRY_SAME): a later set_* argument or register holding the
+# firmware's MRB-off reference to a cell read_single declared, where pimm.py
+# holds the same reference MRB on (u3e_ipl 359 set_value of 349's A6).
+# OURS projection.  Injection 'read_single_carried_off' (OBSERVED: FAIL
+# 359, 'cell R10+1 (e00047f1): firmware 06:f200000d, pimm.py argv[1]
+# 07:e010467b').
+CARRY_READ_SINGLE = True
+READ_SINGLE = set()
 
 
 def declare_read_single(p, rn, lines, after, mem0, fails):
@@ -3226,6 +3292,7 @@ def declare_read_single(p, rn, lines, after, mem0, fails):
                     and fv[0] in check_pu.POINTER_TAGS and rn.f2p.get(fv[1]) == pv[1]:
                 print('      declared: A%d := %s, the element as stored (pimm.py %s, MRB on;'
                       ' read_single)' % (i, fmt(fv), fmt(pv)))
+                READ_SINGLE.add(fv[1])
                 continue
         if f.startswith('sp: firmware R02 ') and r02_0 and not PU.is_stale(r02_0):
             r02 = p.r.get(SU.R_SP)
@@ -3234,6 +3301,13 @@ def declare_read_single(p, rn, lines, after, mem0, fails):
                     and rn.f2p.get(r02_0[1]) is not None and rn.f2p[r02_0[1]] + 1 == psp:
                 print('      declared: R02 %s, one past the cell paired with pimm.py\'s %x'
                       ' (sp_step)' % (fmt(r02), psp - 1))
+                continue
+            if DECLARE_SP_STEP_INDIRECT and r02 and r02 == (r02_0[0], r02_0[1] + 1) \
+                    and psp is not None and rn.f2p.get(r02_0[1]) is None and el \
+                    and el[0] & ~1 == pimm.REF and rn.f2p.get(el[1]) is not None \
+                    and rn.f2p[el[1]] + 1 == psp:
+                print('      declared: R02 %s, one past an element holding %s, its variable'
+                      ' paired with pimm.py\'s %x (sp_step_indirect)' % (fmt(r02), fmt(el), psp - 1))
                 continue
         out.append(f)
     return out
