@@ -53,6 +53,12 @@ parent_set, cdr_undf).
 long_em1_free_w_off (pu.py's 3da2 rule off; added 2026-12-01 with the
 probes listx_tail_list, listx_tail_nil, listx_tail_vect2, vect2x,
 vect2x_cellvar), OBSERVED: listx_tail_vect2, vect2x and vect2x_cellvar STOP 3da2.
+U3e fourteenth step (2026-12-03), OBSERVED: tdar_held_off: listx_tail_vect2,
+vect2x, vect2x_cellvar STOP 0e36 (case_branch without a set-up; tail_vect2
+and vect2, MRB off, never reach 0e36); shl_3c57_off: tail_vect2,
+listx_tail_vect2, vect2, vect2x, vect2x_cellvar STOP 3c57 (shift_left);
+long_em1_free_w_3c5e_off: the same five STOP 3c5e (select d EM1 18);
+alf_sign_poison: the same five STOP 3c5e (COND_UNKNOWN); nothing else moves.
 """
 import contextlib
 import copy
@@ -264,7 +270,7 @@ PINNED = {
         'R16 00:00000009 -> 00:00000008',
         'R19 11:f200000d -> 12:f200000c',
     ]),
-    'vect2': (117, '3c57: ALU operation shift_left', [
+    'vect2': (142, None, [
         'M a0000014 None -> 06:a000bbfc',
         'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
@@ -278,6 +284,7 @@ PINNED = {
         'M e0004f56 00:00000000 -> 39:e0004780',
         'M e0004f57 00:00000000 -> 02:00000000',
         'M f200000d 11:f200000e -> 28:e000483d',
+        'M f3000110 08:00000000 -> 06:f200000c',
         'R03 00:0000000d -> 14:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
@@ -286,9 +293,11 @@ PINNED = {
     ]),
     # the reuse arm, then the tail (a vector) back at 3c43: the vector
     # arm as 'vect2' (count 1 -> 2, the goal of the last element, the new
-    # input cell f200000e), stopped at the same enqueue (added 2026-12-01:
-    # PIMOS after the link binds a stream's tail to a vector of two)
-    'tail_vect2': (153, '3c57: ALU operation shift_left', [
+    # input cell f200000e), then on to the end as 'vect2' (added
+    # 2026-12-01: PIMOS after the link binds a stream's tail to a vector
+    # of two; stopped at the enqueue until 2026-12-02, at 3c57 until the
+    # fourteenth step)
+    'tail_vect2': (178, None, [
         'M a0000014 None -> 06:a000bbfc',
         'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
@@ -306,6 +315,7 @@ PINNED = {
         'M f200000d 11:f200000e -> 08:f200000d',
         'M f200000e 11:f200000f -> 28:e000483d',
         'M f3000005 14:f3000100 -> 06:f200000d',
+        'M f3000110 08:00000000 -> 06:f200000c',
         'R03 00:0000000d -> 14:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
@@ -316,7 +326,8 @@ PINNED = {
     # tail reached through the copy is marked; listx_tail_vect2 needs
     # pu.py's long_em1_free_w at 3da2 and then runs the vector arm with
     # the vector MRB on: the element cell marked in place, the goal's a1
-    # a REFx, the same stop at the enqueue 4d25)
+    # a REFx; past the enqueue 4d25 and the slit arm to the end since the
+    # fourteenth step, 2026-12-03)
     'listx_tail_list': (141, None, [
         'M e000483d 06:f200000b -> 06:f200000e',
         'M f2000009 08:00000000 -> 07:f200000c',
@@ -347,7 +358,7 @@ PINNED = {
         'R19 11:f200000d -> 12:f200000c',
         'R1a 11:f3000006 -> 11:f3000008',
     ]),
-    'listx_tail_vect2': (169, '0e36: JMPF 3 case_branch without a set-up in the word before', [
+    'listx_tail_vect2': (207, None, [
         'M a0000014 None -> 06:a000bbfc',
         'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
@@ -370,6 +381,7 @@ PINNED = {
         'M f3000007 None -> 06:f200000d',
         'M f3000100 06:f3000110 -> 07:f3000110',
         'M f3000101 06:f3000111 -> 07:f3000111',
+        'M f3000110 08:00000000 -> 07:f200000c',
         'R03 00:0000000d -> 15:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
@@ -378,8 +390,11 @@ PINNED = {
         'R1b 00:e0004f48 -> 11:e0004f58',
     ]),
     # vect2 with the vector MRB on (2026-12-01): through 3da2
-    # (long_em1_free_w), the element cell marked in place, a1 a REFx
-    'vect2x': (118, '0e36: JMPF 3 case_branch without a set-up in the word before', [
+    # (long_em1_free_w), the element cell marked in place, a1 a REFx;
+    # since the fourteenth step (0e36's held TDAR, the slit arm 3c57-3c5e)
+    # to the end: element 0's variable bound to the input cell,
+    # f3000110 := {REFx, f200000c}
+    'vect2x': (156, None, [
         'M a0000014 None -> 06:a000bbfc',
         'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
@@ -395,18 +410,24 @@ PINNED = {
         'M f200000d 11:f200000e -> 28:e000483d',
         'M f3000100 06:f3000110 -> 07:f3000110',
         'M f3000101 06:f3000111 -> 07:f3000111',
+        'M f3000110 08:00000000 -> 07:f200000c',
         'R03 00:0000000d -> 15:00000000',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
         'R19 11:f200000d -> 11:f200000e',
         'R1b 00:e0004f48 -> 11:e0004f58',
     ]),
-    # vect2x with the element cells unbound variables (2026-12-02; the
-    # IPL's marked vectors are so): the element cell made a REFx to the
-    # merger's input cell f200000c (left as it is here), the goal's a1
-    # that REFx; pimm.py differs (it leaves the variable in the element
-    # cell, a1 a REFx to it): OURS, not compared, see u3e.md
-    'vect2x_cellvar': (118, '0e36: JMPF 3 case_branch without a set-up in the word before', [
+    # vect2x with the element cells unbound variables (2026-12-02: pimm.py's
+    # layout, its write_variable leaves the variable in the element cell).
+    # Since the fourteenth step (2026-12-03) the firmware gets past 0e36
+    # and makes element 0 a REFx to the new GOAL record e0004f48, the
+    # goal's a1 the input cell itself, then STOPs at 1965: not a coherent
+    # merge, where vect2x (the firmware's layout, the element a REFo to a
+    # variable cell, as the held write_variable 3195-3199 writes) runs to
+    # the end.  Evidence that the firmware's layout is the REFo one;
+    # pimm.py is not changed here (u3e.md, fourteenth step).  Not compared
+    'vect2x_cellvar': (173, '1965: CCF: write of MDR1, read from memory never written', [
+        'M a0000005 11:e0004842 -> 11:e0004847',
         'M a0000014 None -> 06:a000bbfc',
         'M a000b802 02:00000000 -> 06:a000bbfc',
         'M a000bbfc 02:00000000 -> 0a:e0004f48',
@@ -422,7 +443,7 @@ PINNED = {
         'M f200000d 11:f200000e -> 28:e000483d',
         'M f3000100 08:00000000 -> 07:e0004f48',
         'M f3000101 08:00000000 -> 07:f200000c',
-        'R03 00:0000000d -> 15:00000000',
+        'R03 00:0000000d -> 00:00000005',
         'R15 3c:00ffffb5 -> 3c:00ffffb4',
         'R16 00:00000009 -> 00:0000000a',
         'R19 11:f200000d -> 11:f200000e',
@@ -689,7 +710,7 @@ PIMM_SAME = ['reuse', 'listx', 'tail_list', 'tail_nil', 'tail_nil_count2', 'list
 PIMM_LOUD = ['int', 'out_bound']    # the firmware stops (not decoded), pimm.py refuses (Unimplemented)
 # Not compared: out_hook, listx_out_hook, nil_out_hook, nil_out_input (a
 # reader woken: the waiting goal held differently), vect2, out_input (the
-# goal of {COD, 210}, stopped at 4d25 on the firmware; pimm.py's goal is
+# goal of {COD, 210}; the firmware STOPs at 3d4d, ADF 3; pimm.py's goal is
 # OURS), parent_ok, parent_set (a frame pimm.py has no record for: its
 # foster parent is a shoen record, the check INFERENCE), cdr_undf,
 # cdr_undf_x (pimm.py's in-cons variable, no firmware case).
@@ -883,6 +904,14 @@ INJECT = {
     # MCF 0a sub-key 19 set_slit_check
     'alu_em2_1x_off': lambda: PU.RULES.update(alu_em2_1x=False),
     'mcf_set_slit_off': lambda: PU.MCF_SUB_FLAGS.pop((0x0a, 0x19)),
+    # U3e fourteenth step (2026-12-03): 0e36's held TDAR, the slit/istr
+    # arm's shifts (3c57, 3c5c), 3c5e's W18, alf_sign
+    'tdar_held_off': lambda: PU.RULES.update(tdar_held=False),
+    'shl_3c57_off': lambda: (PU.GSET_SHIFT_WORDS.discard(0x3c57),
+                             PU.GSET_SHIFT_WORDS.discard(0x3c5c)),
+    'long_em1_free_w_3c5e_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x3c5e),
+    'alf_sign_poison': lambda: PU.__dict__.update(
+        ALF_LATCHED=tuple(n for n in PU.ALF_LATCHED if n != 'alf_sign')),
 }
 
 

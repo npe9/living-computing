@@ -70,6 +70,13 @@ the ECR probe's 3 words reach none of them):
                      WRBF clear and EM1 20-3f while EM1 is otherwise
                      free; the bound is kept as pu.py has it, but no
                      run discriminates it
+  dpt_ir_as_ir       2 runs FAIL (U3e fourteenth step, 2026-12-03): ipl
+                     and ipl_end_word at 31ca (put_constant's first word,
+                     MDR1 the IR cell for the second cell)
+  alf_sign_inverted  1 run FAIL: the sweep at 1079 (c=); no pinned run
+                     reaches an alf_sign test (only the merger probes do,
+                     u3e_merger.py; nor do 0e36 / 3c57 / 3c5c / 3c5e,
+                     mirrored but checked by the sweep alone)
 """
 import contextlib
 import io
@@ -97,22 +104,22 @@ GROUPS = ('check_pu', 'u2_append')
 # ends there.  The ECR probe and the PMPF-set append2 are u3_goals.main's
 # two runs after the nine.
 PINNED = {
-    'append2': (17310, 0, None, 212),
+    'append2': (17310, 0, None, 253),
     # U3e eleventh step (setup.MRP_SOME_ON): suspend's 24b1 now calls 24b8
     # (the REFx stamp on its already-REFx A0, no change), 1 word more; the
     # stream's get_bound_value takes 0cd7 (sw00 set) and binds the list
     # LISTx, its switch_on_non_list 3304's row: 5 words more; was 17362 /
     # 17544
-    'suspend': (17363, 0, None, 136),
-    'stream': (17549, 0, None, 356),
-    'slice': (17801, 0, None, 132),
-    'crr_proceed': (17569, 0, None, 113),
-    'slice_short': (17554, 0, None, 94),
-    'crr_proceed_short': (17426, 1, '219f', 91),
-    'twovar': (17420, 0, None, 134),
-    'prio': (17154, 1, '1d94', 37),
+    'suspend': (17363, 0, None, 158),
+    'stream': (17549, 0, None, 420),
+    'slice': (17801, 0, None, 151),
+    'crr_proceed': (17569, 0, None, 129),
+    'slice_short': (17554, 0, None, 110),
+    'crr_proceed_short': (17426, 1, '219f', 105),
+    'twovar': (17420, 0, None, 152),
+    'prio': (17154, 1, '1d94', 40),
     'ecr_probe': (3, 1, '203a', 2),
-    'append2_pmpf_set': (17312, 0, None, 212),
+    'append2_pmpf_set': (17312, 0, None, 253),
     # every non-zero word of the WCS once from a synthetic state (sweep());
     # 21121 + 2434 = the 23555 non-zero words but 6c21; last stop 7fff
     # U3e: 119 words more stop (ALF 2 special operations, RULES
@@ -144,7 +151,15 @@ PINNED = {
     # The enqueue past 4d25 (2026-12-02): 13 fewer stops again (ALF 3 EM2
     # 19 read as or; MCF 0a sub-key 19 set_slit_check); was (21165, 2390,
     # '7fff', 45561)
-    'sweep': (21178, 2377, '7fff', 45606),
+    # U3e fourteenth step (2026-12-03): dpt_ir (pu.RULES['sc2_dpt_ir']) is a
+    # harness poke (SREG 63, the cell after the instruction in IR): pokes
+    # grow in every run; the sweep: SC2F 2 words with no instruction cell
+    # stop as ref's do, the slit arm's words run: 17 more stop, was
+    # (21178, 2377, '7fff', 45606).  The ipl runs to its set-up stop at
+    # 390 (no PU stop), was (36282, 1, '2481', 1518); u2_append's pokes
+    # were 18869, the boot runs' 212 / 136 / 356 / 132 / 113 / 94 / 91 /
+    # 134 / 37 / 212
+    'sweep': (21161, 2394, '7fff', 45548),
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -154,7 +169,7 @@ PINNED = {
     # with pimm.py's whole memory (u2_append.py snap['mem']), image and
     # stubs, and the stub table grew by 113 cells (asm/pimm_stubs.py
     # FLOAT_FORMS, 284 -> 397); words, stops unchanged
-    'u2_append': (388, 4, '216c,21b3,31ee', 18869),
+    'u2_append': (388, 4, '216c,21b3,31ee', 18885),
     # U3e (ref/pu/u3e_ipl.py): the IPL's stream, 32 instructions after the
     # boot; was (17241, 1, '4c52', 147), the stop at 4c52 (the first ALF 2
     # special operation).  Second step: ALF 2 decoded, instruction 32 runs
@@ -199,7 +214,7 @@ PINNED = {
     # (36216, 0, None, 1462).  The CSP-built start (2026-12-02): the same.
     # Thirteenth step: 349-350 match, STOP 351 at 2481 (MAR2 STALE) in
     # both; was (36256, 1, '34a1', 1504)
-    'ipl': (36282, 1, '2481', 1518),
+    'ipl': (36400, 0, None, 2085),
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -207,7 +222,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=871, psi_run=0)   # 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=876, psi_run=0)   # 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -217,6 +232,9 @@ OP = dict(END=0, RESET=1, R=2, W=3, A=4, WR=5, MEMA=6, MEMV=7, COND=8, CC=9, TDA
 # U3e twelfth step: the special registers a harness writes (u3_goals.SREG_OURS),
 # poked by rassy's number (the bench holds istr only)
 SREG_POKE = {'istr': 34}
+# U3e fourteenth step: dpt_ir (pu.RULES['sc2_dpt_ir']), the cell after the
+# instruction the harness put in IR, poked as special register 63 (OURS number)
+SREG_DPT = 63
 OP_NAME = dict((v, 'MEM' if k == 'MEMA' else k) for k, v in OP.items())
 K_NONE, K_VAL, K_POISON, K_STALE, K_UNKNOWN = 0, 1, 2, 3, 4
 WR_CODE = {PU.XR: 1, 'YR': 2, PU.MDR1: 4, PU.MDR2: 5, PU.MAR1: 6, PU.MAR2: 7}
@@ -237,6 +255,7 @@ FLAG_ID = {n: i for i, n in enumerate(FLAGS)}
 REASONS = [
     (r'micro_pc outside the control store', 1), (r'illegal-instruction trap', 2),
     (r'zero microinstruction', 3), (r'DBGF set', 4), (r'[0-9a-f]{4}: DR(:| read)', 5),
+    (r'SC2F 2 \(dpt_ir\)', 6),
     (r'select d \(WRBF\) with EM1', 20), (r'select d \(WRBF clear\) with EM1', 21),
     (r'select c \(\+\+ rfar\) read with RFAR unset', 23),
     (r'read of A[0-9a-f]+ \(\+\+ rfar\), never set', 25),
@@ -383,7 +402,8 @@ def snap(p):
     return dict(r=dict(p.r), w=dict(p.w), an=dict(p.an), wr=dict(p.wr), cond=p.cond,
                 cc=p.cond_cycle, tdar=p.tdar, flags=dict(p.flags), alf=p.alf, ir=p.ir,
                 c8=p.ir_c8, mstk=list(p.mstk), ntr=len(p.trace),
-                sreg=dict((n, p.sreg[n]) for n in SREG_POKE if n in p.sreg))
+                sreg=dict((n, p.sreg[n]) for n in SREG_POKE if n in p.sreg),
+                dpt=None if p.pc is None else p.mem.get((p.pc + 1) & 0xffffffff))
 
 
 class JDict(dict):
@@ -481,6 +501,8 @@ class Rec:
         for n in sorted(SREG_POKE):
             if b['sreg'].get(n) != s['sreg'].get(n):
                 out.append(vword('SREG', SREG_POKE[n], s['sreg'].get(n)))
+        if b.get('dpt') != s.get('dpt'):
+            out.append(vword('SREG', SREG_DPT, s.get('dpt')))
         if b['ir'] != s['ir'] or b['c8'] != s['c8']:
             out.append(vword('IR', 0, s['ir'], aux=int(bool(s['c8']))))
         if b['mstk'] != s['mstk']:
@@ -852,6 +874,10 @@ INJECT = {
     # select d (WRBF clear) without its upper bound EM1 <= 1f
     'wsel_d_no_upper': ('PimKl1Pu.bsv', "fEM1(x) < 'h10 || fEM1(x) > 'h1f || em1OtherField(x)",
                         "fEM1(x) < 'h10 || em1OtherField(x)"),
+    # U3e fourteenth step: SC2F 2 reads IR, not dpt_ir (the second cell)
+    'dpt_ir_as_ir': ('PimKl1Pu.bsv', "        v = dptIr;\n", "        v = ir;\n"),
+    # alf_sign inverted (cond on the set_alf latch's bit 31)
+    'alf_sign_inverted': ('PimKl1Pu.bsv', "cvOf(la.v.v[31] == 1)", "cvOf(la.v.v[31] == 0)"),
 }
 
 
