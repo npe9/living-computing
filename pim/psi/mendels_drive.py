@@ -75,6 +75,10 @@ import kl0 as K  # noqa: E402
 import mendels  # noqa: E402
 
 TAPE = os.path.join(HERE, 'mendels_tapes', 'doc.json')
+# the execute step's live recording (psi/readme/mendels_drives.md "The
+# execute step"): PIMOS from PROMPT.pkl with test_mendels_drive.EXECUTE;
+# its first 195 exchanges are doc.json's
+EXECUTE_TAPE = os.path.join(HERE, 'mendels_tapes', 'execute.json')
 
 # the Top Menu's items' centres (mendel_win.esp create_phase_window/6,
 # :522-539; inside (338, 22), 16 high)
@@ -178,11 +182,13 @@ def _signature(stop, psi):
     return '%s: %s' % (stop.cause, detail)
 
 
-def run(actions):
-    """-> (signature, actions given, psi)"""
+def run(actions, tape=None):
+    """-> (signature, actions given, psi).  TAPE: the tape PIMOS is played
+    from, TAPE (doc.json) by default; EXECUTE_TAPE for the execute step's
+    live recording (2026-12-02)"""
     d = Drive(actions)
     try:
-        stop, psi, _left = mendels.replay(TAPE, lenient=True, source=d.source)
+        stop, psi, _left = mendels.replay(tape or TAPE, lenient=True, source=d.source)
     except K.Refusal as e:          # a refusal outside the PSI's run
         return '%s: %s' % (e.cause, _NUM.sub('_', str(e.detail))), d.given, None
     except Exception as e:          # a stand-in or tool fault: also a finding

@@ -1145,7 +1145,9 @@ class Compile(unittest.TestCase):
         # blt 13)
         self.assertEqual(len(mendels.esp_sources()), 108)
         ts, rep = mendels.compile_package()
-        self.assertEqual(len(rep['dropped']), 17)
+        # 17 dropped before MENDELS's execute step (2026-12-02): esplex read
+        # mendelmain.esp:480 `****` as four `*` and dropped phase(Class,execute)
+        self.assertEqual(len(rep['dropped']), 16)
         self.assertEqual(rep['failed'], {})
         # 8 refused since the doit step (2026-12-02: espc's
         # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,
@@ -1371,6 +1373,26 @@ class Simpos(unittest.TestCase):
             self.send(b, 'reread')
             (a,) = self.send(b, 'gett', K.Var())
             self.assertEqual(repr(a[0]), repr(K.Atom('load_library')))
+
+    def test_io_buffer_putt3(self):
+        # putt/3 (MENDELS's execute step, 2026-12-02; interf.esp:377-381
+        # atom_string/4): putt/4 without VarsOut, INFERENCE.  The execute
+        # drive writes only atoms with an empty table (an object or method
+        # name, quoted when not a plain name); the table and the refusal
+        # are checked here
+        self.m.reset()
+        b = self.buffer()
+        self.send(b, 'putt', K.Atom('t1(example1,0)'), K.NIL)
+        self.send(b, 'putt', K.Atom('example1'), K.NIL)
+        (s,) = self.send(b, 'getl', K.Var())
+        self.assertEqual(K.deref(s[0]).text, "'t1(example1,0)'example1")
+        v = K.Var()
+        self.send(b, 'reset')
+        self.send(b, 'putt', K.Vec([K.Atom('f'), v, K.Atom('a')]), K.Cons(K.Vec([self.string('N0'), v]), K.NIL))
+        (s,) = self.send(b, 'getl', K.Var())
+        self.assertEqual(K.deref(s[0]).text, 'f(N0,a)')
+        with self.assertRaises(K.Refusal):
+            self.send(b, 'putt', K.Vec([K.Atom('f'), K.Var()]), K.NIL)
 
     def test_reader_package_colon(self):
         # `Package::Module`, as PIMOS writes the loaded modules

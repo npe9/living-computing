@@ -1,6 +1,7 @@
 # MENDELS execute and simulation: plan (manual.j §4 (5)-(6))
 
-Written 2026-12-02 by the pim lead. Status: not started. Sources are the
+Written 2026-12-02 by the pim lead. Status: E0 and E1 done; E2 run
+live and stopped at an owner decision (relink:do's normal(Modules); sections at the end). Sources are the
 held archive `docs/nonlocal/ifs/exper-apps/pimos/mendels.tar.Z`
 (paths below are inside `mendels/`).
 
@@ -102,3 +103,220 @@ step [2]'s external-port window.
   REGISTER/EXECUTE checkpoints in the scratchpad, one per agent.
 - Shared files (psi/kl0.py, kl0_opcodes.tsv, esp_reader.py, census docs)
   as in agent_rules.md.
+
+## E0: the route traced (2026-12-02)
+
+Read from the held archive (paths inside `mendels/`) and checked on the
+drive (E1). Status: done.
+
+**Where to start.** Start from COMPILE_STOP (test_mendels_drive.COMPILE,
+20 actions). That is the register stop's `*: please return` answered with
+RETURN. REGISTER_STOP itself is too early: mdl_check after_KL1compiler/1
+waits there, and the library entry comes after it. At COMPILE_STOP the
+current object is the root `****`: reduce_graphic/0 moved up one level,
+and top_down.esp:93 names the root `'****'`. phase(Class,execute)
+(mendelmain.esp:476-481) needs `get_current_parts_name(#top_down,ObjName)`
+(top_down.esp:695-699) with `ObjName \== ****`. So a drive must expand
+example1 again before `execute`:
+- a click on it in the editor, then the pop-up's expand;
+- the load menu that follows, because example1 was expanded before.
+  top_down.esp:211-216 set_expand_display_data/4 calls read_load_menu/3
+  (:228-236), which offers expand / file / buffer.
+
+At the root the second clause runs (:522-529): `ERR: Current is root`, and
+the phase goes back to top (OBSERVED, mendels_execute_root.png).
+
+**The ESP half, in order** (mendelmain.esp unless named):
+1. The Top Menu's execute. mendel_main's check_phase/2 (:286-291) gives
+   check(bind,execute,2) (:312), so chk_shori/3 (:353-363) shows
+   `Change phase ?`. Yes calls set_phase(execute).
+2. phase(Class,execute) :476-495 calls execute/4 :496-517:
+   - message 2, `*: flat...` (system_io.esp:418);
+   - flat_mdl flat_mendel_net/1 and get_flat_data(no_tbl), then
+     get_obj_list/3 (:572-580): ObjL = [example1];
+   - the completeness check: get_not_completed/2 (:684-696) asks
+     object_lib for each object's type. example1 is `completed` (the
+     register step), so the error branch (messages 12/13) is not taken;
+   - ex_port_data/1 (:582-598): data_main type_all_data(port). example1 has
+     no external port, so the list is [];
+   - message 3, `*: creating interface-data...`;
+   - interface_data/1 (interf.esp:17-28) writes TEMP>interface.kl1
+     (create_file/1 :31-36: delete_path_name, then standard_output_file
+     create/3);
+   - message 9, `*: creating petrinet-link-data...`;
+   - link_data write_link_data/2 (link_data.esp:30-171) writes TEMP>fmnet.dat
+     through c_pro_sys_j tell/2;
+   - message 7, `*: compiling interface-data...`;
+   - set_sw/0 (:670-675, switch_data set_data1/4) and display
+     set_blink_data/1 (display.esp:2057-2070);
+   - Type = normal.
+3. set_next_phase(execute([example1])). check(execute, execute(_), 1)
+   (:329) calls set_phase, and phase(Class, execute(_)) :530 succeeds.
+   exec/3 :225 gives `execute([example1])`.
+4. esp_device.esp: esp_control/2 (:106-108) passes `execute(_)` on, and
+   ck_exit/1 (:44) ends the device's repeat. to_string/3 answers PIMOS's io
+   on device 50 with `execute([example1])`.
+
+**PSI device requests.** None between the click and that answer. The
+drive's exchanges 190-194 are the tape's empty idle ones, and the 196th
+(index 195) is the answer (test_execute EXECUTE_DIVERGED). Both files go
+to the PSI's own store: standard_output_file is a SIMPOS file on the PSI.
+PIMOS reads them through the held pimos_file, as it read
+PARTS>example1.kl1 in the compile step.
+
+**Files written** (E1 pins them, test_mendels_drive EXECUTE_INTERFACE and
+EXECUTE_FMNET):
+- TEMP>interface.kl1.1, 1,019 characters. The header (interf.esp:46-56 write_header/1)
+  and the empty pool clause (:211-212) are interf.esp's literals
+  (HELD-SOURCE). There is one check_method/3 and one do_method/5 clause per
+  flat method, `'t1(example1,0)'` and `'t2(example1,0)'`. Each calls
+  `example1: check_method(t1, [IP1], Ans1)` or `do_method(t1, [IP1],
+  [OP1])` (the held example1.kl1's public check_method/3 and do_method/3),
+  then `fmparts: check_flag/2` or `blink_method/5` (the held fmparts.kl1's
+  public list).
+- TEMP>fmnet.dat.1: the five terms external_type, external, method, place,
+  priority. These are exactly what the held runtime fmnet.kl1 reads
+  (fplink_data/7, :25-35).
+
+**The interface.kl1 verdict.** The held interface.kl1 is NOT what
+interface_data writes, for a port-less net or any other:
+- it has a copyright head;
+- it has `:- module interface.` where the writer pads with spaces
+  (`:- module         interface.`);
+- it has three-line clauses where write_check_method/4's empty case writes
+  `check_method(_,_,_) :- true| true.`;
+- example1 has methods, so TBL is not empty anyway.
+
+It is a shipped stub, so that `interface` exists before the first execute
+(INFERENCE). It is never an oracle for the writer. The flat names are
+quoted because standard_io_buffer putt/3 quotes them; that is INFERENCE,
+and E2's compile settles it.
+
+**tsl output.** Execute does not need it. flat_mdl.esp, interf.esp,
+link_data.esp and switch.esp read no tsl file and call no tsl_input,
+tableau or tab_to_main. The drive runs no tsl phase, and the execute phase
+writes no tsl file. The tsl data that expand reads (top_down.esp:176-177,
+get_tsl_data/put_items) is expand's, not execute's.
+
+**The KL1 half** (read only; E2):
+- main.kl1:97-103 call_KL1/2 takes `execute(ObjNmL)`.
+- execute.kl1 go/2 runs mdl_compiler:compile_interfacedata/2
+  (mdl_comp.kl1:31-39):
+  - esp_utility file_name("temp","interface.kl1");
+  - compile/3;
+  - relink/4 (:162-166): relink:do of `[fmnet,common,interface|ObjNmL]`;
+    fmnet is fmnet.kl1 and common is net_common.kl1;
+  - wt_message/1 (:174-185) deletes TEMP>compiler.msg and writes it again.
+- On normal it runs `shell:go(at(0,0),char(25,5),"font_13")`.
+- end_pipe/3 answers `execute_exit([example1],Result)`.
+- mendelmain.esp:531-546 phase(execute_exit) shows compiler.msg
+  (after_KL1compiler/1), then message 11 or 12, then 13 `please return`.
+
+**Gaps found, and what was done about them:**
+- espc's reader (asm/simpos_census/esplex.py) split mendelmain.esp:480's
+  `****` into four infix `*` and dropped the whole phase(Class,execute)
+  clause (test_mendels's "17 dropped"). Execute then said `ERR: Current is
+  root` inside example1 too. esplex now keeps a symbol run whole when
+  splitting it would put an infix-only operator after the first part.
+  - The rule is OURS (DEC-10 Prolog reads a symbol-character run as one
+    atom). The held evidence is the next item.
+  - KNOWN-PLAINTEXT: utter's fts##basic pp/2 (`write(---->)`,
+    source/FTS/BASIC.esp:545-554) now compiles to its held template
+    (psi/test_librarian.py PLAIN utter 874 -> 875 locals).
+  - The census lists 14 fewer dropped items (485 -> 471: cbcdss,
+    mendels, kappa2, kwic_esp, utter) and 2 fewer refused.
+- standard_io_buffer putt/3 (interf.esp:377-381 atom_string/4) was missing.
+  It is now a model: putt/4 without VarsOut (INFERENCE).
+- The phase/2 watch in mendels.py (OURS) refused at the root. The failing
+  `\==` had choice points above phase's entry barrier, left by the sends
+  in its body, so the failure stayed inside the call. The watch now fires
+  only when no choice point is left above B0.
+
+**Refused predicates on later routes** (not reached by example1's execute;
+for E3/E4):
+- switch_data get_sw_data/4 and its chain (blink.esp's `to_fmnet` side);
+- flat_mdl head_name_modify/3 (vector_tail/3; nets with sub-objects).
+
+## E1: the EXECUTE drive (2026-12-02)
+
+Status: done (tape-only). test_mendels_drive.EXECUTE is COMPILE plus
+these actions, 25 in all, every one OURS input:
+1. the graphic click on example1 at (700, 400);
+2. pop-up row 3, expand;
+3. load menu `file`;
+4. the Top Menu's execute;
+5. `Change phase ?` Yes.
+
+The stop is `waits: no process is ready`. The only unanswered packet is
+device 50's `execute([example1])`. Tests: test_execute (EXECUTE_ROOT, the
+four steps, the stop, the two files, the held anchors) and test_mendels
+test_io_buffer_putt3. Injections: tools/injections/mendels_execute.json.
+
+Screens (docs/simpos/screens/):
+- mendels_execute_root.png: `ERR: Current is root`, execute from
+  COMPILE_STOP;
+- mendels_execute_expanded.png: example1 expanded again;
+- mendels_execute_click.png: `Change phase ?` after the execute click;
+- mendels_execute_stop.png: the system window's `*: flat...`, `*: creating
+  interface-data...`, `*: creating petrinet-link-data...` and `*:
+  compiling interface-data...`, with the Top Menu's execute inverted, at
+  the stop.
+
+## E2: PIMOS live (2026-12-02): stopped at an owner decision
+
+PIMOS was run live from a PROMPT.pkl built in the agent's own scratchpad
+(longrun_ipl.py `--reference --save` and then `--save-prompt`, 40 minutes
+in all). It re-records psi/mendels_tapes/doc.json byte for byte
+(mendels_retape.py, 251 exchanges). The PSI ran the EXECUTE drive
+(`mendels.py live --actions`).
+
+The recording is pinned as a second tape, psi/mendels_tapes/execute.json
+(mendels_drive.EXECUTE_TAPE). doc.json keeps the tsl route and its tableau
+answers. execute.json has 235 exchanges; its first 195 are doc.json's.
+PIMOS ran 11,442,855 instructions. test_mendels_drive test_execute_live
+pins it.
+
+OBSERVED:
+- mdl_compiler compile_interfacedata/2 compiled the written
+  TEMP>interface.kl1. TEMP>compiler.msg shows "Compile Succeeded :
+  interface", `"mendel:: interface" Updated` and "Compilation(s)
+  Succeeded". So PIMOS's compiler accepts the quoted flat names.
+- relink/4 (mdl_comp.kl1:162-165, relink:do/4) relinked, and the shell shows "Relink Succeeded".
+- This PIMOS's relink:do answers `normal([mendel:: fmnet, mendel::
+  example1, mendel:: interface, mendel:: common])`. The V3.0 manual
+  prints the atom `normal` (pimosman Eman/e-proginfo.tex:476-477, PRINTED;
+  :479-481 the same for relink:do/5). This is the load:do/4 mismatch
+  again (psi/mendels.py LOAD_ADAPTER).
+- execute.kl1 go/2 (:10-15) tests `Result = normal` and `Result = abnormal` only.
+  PIMOS reports "Reduction failure occurred !! ...
+  mendel::execute_main:$go/2_0(normal([...]))" and "Job 4 was aborted".
+  shell:go never runs, so no "Shell for fgcs92" window opens.
+- main.kl1's end_pipe/3 still answers `execute_exit([example1],
+  normal([...]))`. mendel_main phase(execute_exit(ObjL,R))
+  (mendelmain.esp:531-546) shows compiler.msg in the system window
+  (after_KL1compiler/1). It then has no clause for R `normal([...])`,
+  and mendels.py's phase/2 watch stops the run there.
+  Screen: docs/simpos/screens/mendels_execute_relink.png.
+
+**The owner's decision** (the blocker for the rest of E2). The bare
+`normal` that execute.kl1 needs has to come from somewhere. The PSI-side
+adapter used for loaded_library cannot reach it: the failing test is in
+KL1, on PIMOS. Options:
+- (a) An OURS KL1 shim that reduces relink:do's normal(_) to `normal`, for
+  example a labelled patched mdl_comp.kl1 relink/4 or execute.kl1 go/2
+  compiled into the mendel package in place of the held one. The held
+  source is unchanged on disk.
+- (b) Make this PIMOS's relink:do answer the V3.0 atom. That changes PIMOS
+  for every caller.
+- (c) Stop E2 here as a documented version mismatch.
+
+With (a), the shell window would follow, and execute_exit(..., normal)
+would reach mendelmain.esp:531-546 (message 11 and `please return`).
+
+Injections, OBSERVED (tools/injections/mendels_execute.json, with test_execute
+and test_execute_live):
+
+| injection | failed |
+|---|---|
+| execute_tape_ignored (run() plays doc.json) | test_execute_live |
+| relink_answer_reduced (the tape's "Relink Succeeded" edited) | test_execute_live |
