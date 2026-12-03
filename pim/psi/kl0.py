@@ -3457,6 +3457,17 @@ class Machine:
                                       self._int(self.x[b], 'area_top_pointer'), 'top')
         self.nxt(code, off)
 
+    # P5b step 5: blt 91 A, ^R (pimmcsp##pseudo_csp_pes set_kl1_heap_limit/2
+    # @dd `91 00 00 00`, the only cell): R := system register A_A.  Held
+    # mnemonic SYSREG; cil src/cil_kl0.esp:269 names system_register/2.
+    # Answered by the model only.  Only A = R, c = 0 is witnessed.
+    def op_system_register(self, code, off, a, b, c, v):
+        if a != b or c:
+            raise Refusal('operand', 'system_register with operands %x %x %x: unwitnessed' % (a, b, c))
+        csp = self._csp(code, off, '91')
+        self.x[b] = csp.system_register(self._int(self.x[a], 'system_register'))
+        self.nxt(code, off)
+
     def op_area_size_limit(self, code, off, a, b, c, v):
         # blt c4 N, Area, ^Limit
         csp = self._csp(code, off, 'c4')

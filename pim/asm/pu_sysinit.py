@@ -360,8 +360,11 @@ PINNED = {'header': (20480, 8286, 20480),
                # three-letter rule; 18 and e7 were named from the table);
                # 171, 137 since P5b step 4 (2026-12-02): blt c1
                # area_top_pointer, c4 area_size_limit, named from the
-               # table's ARTOPPT, ARSZLMT (hits); index -1 67 -> 68
-               'kl0': (171, 137, 54, 68),
+               # table's ARTOPPT, ARSZLMT (hits); index -1 67 -> 68;
+               # 172, 138 since P5b step 5 (2026-12-02): blt 91
+               # system_register, named from the table's SYSREG (a hit);
+               # index +1 54 -> 55 (92 is SYSCLK)
+               'kl0': (172, 138, 55, 68),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

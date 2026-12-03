@@ -151,6 +151,24 @@ LABELS = {
 # pages the loader asks for' (set_code_area_top/3's blt 66).
 AREA_LIMIT = 0x4000
 
+# The system registers of the CSP's own PSI-III that the held CSP reads
+# (blt 91, SYSREG in the held microcode's mnemonic table; P5b step 5).
+# Register 4 is the machine's memory size in pages: HELD-SOURCE meaning,
+# IFS exper-apps/pimos/examds.tar.Z examds/editor2/gc_checker.esp:21-26
+# (`system_register(4,Sys4), system_register(5,Sys5), ... P is S5/S4*100.0,
+# % free memory per system memory`), with register 5 the free pages
+# (kappa2.tar.Z kappa2/user_if/pb/pcn.esp:70-74, its difference printed
+# as `\qpages`).  The VALUE is INFERENCE: 64 Mw, the PSI-III's largest
+# main memory (Nakashima's thesis p.123, docs/psi_microword.md §3b), in
+# 1024-word pages (the page size set_code_area_top/3's normalize_atp/2
+# implies, the AREA_LIMIT note).  No held word gives the Pseudo Multi-PSI
+# CSP's own memory size.  The held reader, pseudo_csp_pes
+# set_kl1_heap_limit/2 @dd-ee, takes Sys4 - 120 - size_of_area5 as the
+# most the heap may be, and $or$0/3 @10a-11d keeps PIMM.PARAM's
+# kl1_heap_limit unless it exceeds half of that: with this value the
+# PARAM's figure is kept (discriminated only as 'large enough').
+SYSTEM_REGISTERS = {4: 0x10000}
+
 
 class DictBackend:
     """PE memory as {(context, address): (tag, value)} (OURS)."""
@@ -227,6 +245,14 @@ class PseudoPSI:
 
     def set_area_top(self, ctx, area, top):
         self.areas.setdefault((ctx, area), {})['top'] = top
+
+    # blt 91 (P5b step 5): a system register of the CSP's own PSI-III
+    def system_register(self, n):
+        """System register N (SYSTEM_REGISTERS); any other refuses."""
+        if n not in SYSTEM_REGISTERS:
+            raise K.Refusal('machine', 'blt 91: system register %d has no model value (csp_machine.'
+                            'SYSTEM_REGISTERS)' % n)
+        return SYSTEM_REGISTERS[n]
 
     # blt 72 / 73
     def read_physical(self, addr):
