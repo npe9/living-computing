@@ -35,6 +35,7 @@ run python3 tools/state.py --check
 run python3 asm/fep_services/savpreds.py --check
 run python3 asm/ptfdump.py --check
 run python3 psi/fepread/check.py
+run python3 tools/test_run_everything.py
 for t in psi/test_*.py; do
     run python3 "$t"
 done
