@@ -55,7 +55,8 @@
 !      moves the unit to the buffer's start, p.100, is not written:
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
 !   17 a numeric DD form not written yet (step 4d-ii): MQDNUM's operators,
-!      levels and system symbols, DNUM's point and E, MQDD's Box 27 point,
+!      levels and system symbols, DNUM's second E (message 50 has no box)
+!      or a specified exponent of 2**24 or more, MQDD's Box 27 point,
 !      a parenthesis MQDEMB cannot read, a special exponent over 1023,
 !      MQLL4's zero divisor (only MQDNUM's / can give one)
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
@@ -4753,15 +4754,19 @@ MQDNX2  DL(N), MQNW0
 MQDNX3  LV, $9, MQDNUZ
         B, 0($9)
 !
-! DNUM (charts CD-CE pp.108-109, text p.110), step 4d-ii item 3: written
-! for an integer.  Linkage as printed: SIC,Dnuz; B,DNUM; the operand's
-! first character in $3, its radix in Drad; out: the double precision
-! result in the accumulator, the next non-blank character in $3.
-!   Box 1 the indicators off, the radix; Boxes 2-4, 6: C (radix not 10),
-!   D (radix over 10).  Box 5: the partial results buffer P.R. zero, the
-!   instruction +.  Boxes 7-10: + or -, - sets the instruction to subtract
-!   (p.110 Boxes 5, 9: "the plus part of the calculation indicated in box
-!   13"; CHOSEN: the digit's sign, the instruction always D+).
+! DNUM (charts CD-CE pp.108-109, text p.110), step 4d-ii item 2: the
+! operand "+n, +n.n, or +n.nE+e" (p.110 Box 1).  Linkage as printed:
+! SIC,Dnuz; B,DNUM; the operand's first character in $3, its radix in
+! Drad; out: the double precision result in the accumulator, the next
+! non-blank character in $3.  The indicators are DNIND's bits 0-3, A-D;
+! bit 4 (CHOSEN) is a point in the datum itself, for Fig. 26's b.
+!   Box 1 the indicators off, the radix, the running exponent DNREX (a
+!   count: the places after the point) zero; Boxes 2-4, 6: C (radix not
+!   10), D (radix over 10).  Box 5 (CD.11, DNCR10, also Box 29's
+!   re-entry): the partial results buffer P.R. zero, the instruction +.
+!   Boxes 7-10: + or -, - sets the instruction to subtract (p.110 Boxes 5,
+!   9: "the plus part of the calculation indicated in box 13"; CHOSEN: the
+!   digit's sign, the instruction always D+).
 !   Box 11 a digit 0-9; Boxes 15, 19 with D on, a letter that could be a
 !   number (p.110 Box 19: "the character can be one of the set A-F").
 !   Box 12 the number below the radix, else Box 17's message 47 "CHAR
@@ -4772,16 +4777,44 @@ MQDNX3  LV, $9, MQDNUZ
 !   MQDDPA subroutines must be in double precision floating point form"),
 !   then D+ of the digit.  CHOSEN, as CPLTNM's: while P.R. is zero it
 !   becomes the digit itself (a zero fraction's exponent is not the
-!   number's).  Then GETCHA and Box 11 again.
-!   NOT WRITTEN (halt 17): Box 21 a point (Boxes 22-23, 14, 18, the running
-!   exponent, DNADJ), Box 27 E (Boxes 28-34).
+!   number's).  Box 14 "HAS THERE BEEN A POINT YET (A ON)", Box 18
+!   "REDUCE THE RUNNING EXPONENT BY ONE" (DNREX counts up).  Then Box 10,
+!   GETCHA, and Box 11 again.
+!   Box 21 DNPER a point: Box 22 "HAVE WE PREVIOUSLY ENCOUNTERED A POINT",
+!   Box 20 message 48 "MORE THAN ONE POINT" (p.177, DNUM's) and on to Box
+!   10; Box 23 A on.
+!   Box 24 DNTSTC (C on: set off), Box 25 (A on), Box 26 DNADJ by the
+!   running exponent, in the radix: CHOSEN, the running exponent is then
+!   zero (it has been applied; Box 34 would apply it again).
+!   Box 27 an E (radix 10 or less; over 10, E is a digit): Box 28 "SET
+!   INDICATORS A AND B ON. SET RADIX TO 10. SAVE P.R.", Box 29 GETCHA and
+!   CD.11 (Box 5): the specified exponent is read as a second operand,
+!   its sign by Boxes 7-9.  FINDING, CHOSEN: as drawn, A on sends each
+!   of the exponent's digits through Box 18, so "17.5E5" would come out
+!   1.75E4 (the running exponent -1, less one for the 5).  C28-6129 p.29
+!   prints "17.5 E 5" as a legal datum, so Box 28's "SAVE P.R." is read
+!   as saving the running exponent with it, and Box 31 adds the specified
+!   exponent to the saved one.  A second E (B on): halt 17 (message 50,
+!   "MORE THAN ONE E IN NUM. DD", p.177, has no box: not written).
+!   Box 30 (B on), Box 31 "ADD SPECIFIED EXPONENT TO RUNNING EXPONENT AND
+!   RETURN PREV. RESULTS"; Boxes 32-33 the exponent (specified less
+!   running) nonzero: Box 34 DNADJ, in the radix then in effect (10 after
+!   an E).  CHOSEN: DNADJ's product becomes P.R., and Box 35 sets it up as
+!   for an integer (the same value Box 34's exit leaves).
+!   Fig. 26's b (CHOSEN, the host's dnum.py, C28-6129 p.29): a digit after
+!   a point in the datum (Box 18 with B off), or an E with a point in the
+!   datum, or a negative, nonzero specified exponent.  DNFRAC is only ever
+!   turned on here (MQDD clears it a field).
 !   Box 35 "SET UP RESULTS FOR USER PROGRAM": DL and D+ of P.R.'s two
 !   words, normalized; zero: the accumulator zero.
+!   DNADJ (chart CE, Boxes 36-38): Box 36 the exponent as a double
+!   precision value (DNXD, unnormalized at exponent 48, the low word
+!   zero); Box 37 "MQ4" (MQDDPP, INFERRED) raises the radix (DNRAD) to it;
+!   Box 38 MQ2 multiplies that by P.R.
 DNUM    LI(BU,64), 0
-        ST(BU,64), DNPR
-        ST(BU,64), DNPR+1.0
-        ST(BU,64), DNSUB
         ST(BU,64), DNIND
+        ST(BU,64), DNREX
+        ST(BU,64), DNSRX
         L(BU,24), DRAD
         KI(BU,24), 10
         BAE, DNCR10
@@ -4792,7 +4825,11 @@ DNUM    LI(BU,64), 0
         BZAH, DNCR10
         LI(BU,1), 1
         ST(BU,1), DNIND+.3
-DNCR10  L(BU,64), CPZ48
+DNCR10  LI(BU,64), 0
+        ST(BU,64), DNPR
+        ST(BU,64), DNPR+1.0
+        ST(BU,64), DNSUB
+        L(BU,64), CPZ48
         ST(BU,64), DNRAD
         L(BU,24), DRAD
         ST(BU,8), DNRAD+.52
@@ -4840,7 +4877,7 @@ DN13    L(BU,64), CPZ48
         BZAE, DN13M
         L(BU,64), DNDIG
         ST(BU,64), DNPR
-        B, DN13X
+        B, DN14
 DN13M   LVI, $7, DNPR
         LVI, $8, DNRAD
         SIC, MQ2Z
@@ -4848,21 +4885,129 @@ DN13M   LVI, $7, DNPR
         D+(N), DNDIG
         ST(U), DNPR
         SLO(U), DNPR+1.0
+! Box 14 (A on), Box 18; b for a digit after the datum's point
+DN14    L(BU,1), DNIND
+        KI(BU,1), 1
+        BZAE, DN13X
+        M+1(BU,24), DNREX
+        L(BU,1), DNIND+.1
+        KI(BU,1), 1
+        BAE, DN13X
+        LI(BU,1), 1
+        ST(BU,1), DNFRAC
 DN13X   SIC, GETCHZ
         B, GETCHA
         B, DNQ1
-! Box 21 DNPER "IS THIS CHARACTER A POINT": not written, halt 17; Box 24
-! (C on, A on: DNADJ) never, A being off; Box 27 E (radix 10 or less):
-! not written, halt 17; Boxes 30, 32: no exponent; Box 35
+! Box 21 DNPER "IS THIS CHARACTER A POINT"; Boxes 22, 20, 23
 DNPER   L(BU,8), MTMP+.16
         KI(BU,8), (8)73
-        BAE, MQDEZ7
-        L(BU,1), DNIND+.3
+        BZAE, DNTSTC
+        L(BU,1), DNIND
         KI(BU,1), 1
-        BAE, DN35
+        BZAE, DN23
+        LI(BU,1), 1
+        ST(BU,1), MMSG+.48
+        B, DN13X
+DN23    LI(BU,1), 1
+        ST(BU,1), DNIND
+        ST(BU,1), DNIND+.4
+        B, DN13X
+! Boxes 24-26 DNTSTC: C on (set off), A on: DNADJ by -DNREX
+DNTSTC  L(BU,1), DNIND+.2
+        KI(BU,1), 1
+        BZAE, DN27
+        LI(BU,1), 0
+        ST(BU,1), DNIND+.2
+        L(BU,1), DNIND
+        KI(BU,1), 1
+        BZAE, DN27
+        L(BU,24), DNREX
+        KI(BU,24), 0
+        BAE, DN27
+        L(BU,64), CPZ48
+        ST(BU,64), DNXD
+        L(BU,24), DNREX
+        ST(BU,24), DNXD+.36
+        LI(BU,1), 1
+        ST(BU,1), DNXD+.60
+        LI(BU,64), 0
+        ST(BU,64), DNXD+1.0
+        ST(BU,64), DNREX
+        SIC, DNADZ
+        B, DNADJ
+! Box 27 an E (D off: with D on an E is a digit); Box 28, Box 29
+DN27    SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)65
+        BZAE, DN30
+        L(BU,1), DNIND+.1
+        KI(BU,1), 1
         BAE, MQDEZ7
+        LI(BU,1), 1
+        ST(BU,1), DNIND
+        ST(BU,1), DNIND+.1
+        LI(BU,24), 10
+        ST(BU,24), DRAD
+        L(BU,64), DNPR
+        ST(BU,64), DNSPR
+        L(BU,64), DNPR+1.0
+        ST(BU,64), DNSPR+1.0
+        L(BU,24), DNREX
+        ST(BU,24), DNSRX
+        SIC, GETCHZ
+        B, GETCHA
+        B, DNCR10
+! Box 30 (B on), Box 31; Boxes 32-34.  The exponent, specified less
+! running, at exponent 48 unnormalized (D+(U) aligns the specified one,
+! an integer, to it)
+DN30    L(BU,64), CPZ48
+        ST(BU,64), DNXD
+        LI(BU,64), 0
+        ST(BU,64), DNXD+1.0
+        L(BU,1), DNIND+.1
+        KI(BU,1), 1
+        BAE, DN31
+        L(BU,24), DNREX
+        ST(BU,24), DNXD+.36
+        KI(BU,24), 0
+        BAE, DN35
+        LI(BU,1), 1
+        ST(BU,1), DNXD+.60
+        B, DN34
+DN31    L(BU,24), DNSRX
+        ST(BU,24), DNXD+.36
+        KI(BU,24), 0
+        BAE, DN31A
+        LI(BU,1), 1
+        ST(BU,1), DNXD+.60
+DN31A   L(BU,1), DNIND+.4
+        KI(BU,1), 1
+        BZAE, DN31B
+        LI(BU,1), 1
+        ST(BU,1), DNFRAC
+DN31B   L(BU,48), DNPR+.12
+        KI(BU,48), 0
+        BAE, DN31D
+        L(BU,1), DNPR+.60
+        KI(BU,1), 1
+        BZAE, DN31C
+        LI(BU,1), 1
+        ST(BU,1), DNFRAC
+DN31C   DL(U), DNXD
+        D+(U), DNPR
+        ST(U), DNXD
+DN31D   L(BU,64), DNSPR
+        ST(BU,64), DNPR
+        L(BU,64), DNSPR+1.0
+        ST(BU,64), DNPR+1.0
+        L(BU,24), DNXD+.12
+        KI(BU,24), 0
+        BZAE, MQDEZ7
+        L(BU,24), DNXD+.36
+        KI(BU,24), 0
+        BAE, DN35
+DN34    SIC, DNADZ
+        B, DNADJ
 DN35    L(BU,48), DNPR+.12
         KI(BU,48), 0
         BZAE, DN35A
@@ -4876,6 +5021,21 @@ DN35A   L(BU,48), DNPR+1.12
         B, DN35X
 DN35B   DL(N), DNPR
 DN35X   LV, $9, DNUZ
+        B, 0($9)
+! DNADJ, Boxes 36-38 (DNXD set by the caller)
+DNADJ   LVI, $7, DNRAD
+        LVI, $8, DNXD
+        SIC, MQDDPW
+        B, MQDDPP
+        ST(U), DNTP
+        SLO(U), DNTP+1.0
+        LVI, $7, DNTP
+        LVI, $8, DNPR
+        SIC, MQ2Z
+        B, MQ2
+        ST(U), DNPR
+        SLO(U), DNPR+1.0
+        LV, $9, DNADZ
         B, 0($9)
 !
 ! MQ2 (MQDDPA, p.112): A x B, double precision, A and B two words each at
@@ -6013,6 +6173,17 @@ MQDEDZ  DD(BU,64), 0
 MQDECZ  DD(BU,64), 0
 MQDNUZ  DD(BU,64), 0
 DNUZ    DD(BU,64), 0
+! DNUM's running exponent (a count), its save and P.R.'s at Box 28, the
+! exponent for DNADJ (Box 36), DNADJ's power, its link
+DNREX   DD(BU,64), 0
+DNSRX   DD(BU,64), 0
+DNSPR   DD(BU,64), 0
+        DD(BU,64), 0
+DNXD    DD(BU,64), 0
+        DD(BU,64), 0
+DNTP    DD(BU,64), 0
+        DD(BU,64), 0
+DNADZ   DD(BU,64), 0
 MQ2Z    DD(BU,64), 0
 ! MQDDPA's cells (step 4d-ii item 3): MQ1's zero flags; MQLL4's b2 flag
 ! and q1; 1.0 (two words); MQDDPP's 36-word table (MQPT, 18 double words),
