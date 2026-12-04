@@ -1495,3 +1495,61 @@ re-run vs 72199b54: 0 lost, 0 superseded, 0 gained, 126 changed, 9 added,
 five u3e_ipl and four check_hash injections above. The 126 changed are
 u3e_ipl injections still caught, their message text moved (the pinned
 counts and stop).
+
+## U3e, seventeenth step: set_vector_element on the held words, and on to put_marked_value (2026-12-04)
+
+**ipl: 427 -> 554 of 1,157 matched, 19,421 -> 20,310 held words. STOP
+557 `put_marked_value`** on a REFo (its own-tag row, entry 3278, not run:
+`setup.ODPF0_OTHER_ROW`, the open item since the seventh step).
+
+**set_vector_element (429), read with rassy.** The held decoder
+`pimmutil##rassy` `basic_mode/4` was run on 5007-503f and 0d87-0d95 (the
+twelfth step's OURS runner, scratch). Instruction 429 is
+`set_vector_element` A4, A0, A1 then A0, A1 (Old, V1): a long vector
+{1e, e0004803} (header {VDESC, body}, n, n), index 83b, New a REF.
+
+| words | rassy (HELD-SOURCE) | reading |
+|---|---|---|
+| 5007 / 5008 -> 0d87 / 0d88 | call 0d87: `@(r1)` -> mdr1, `(mdr1, mar1)`, `cond tag(@(r1) = 6) / 5`; 0d88 the same on `@(r2)` | the routine dereferences A[x] and A[y] itself: no S-stage set-up |
+| 5009 | `wr12 := mdr1`, `mar1 := wr11`, to 501a | W12 the index, MAR1 the vector |
+| 501a | `tag_to_value(mar1)` -> mdr2, `yr := F`, `cond tag(mar1 = 30) / 5` | MDR2 := the tag; COND := a long vector (1e/1f) |
+| 501b | `mdr2 and yr`, `cond tag(mdr2 = 28) / 2`, JMPF 8 CNDF f, EM3 7 | goto 5022 on 501a's COND |
+| 5022-5026, 502c | `read(++mar1)` the two length cells, `xr - mdr2`, `cond carry` | the bound check: index - length, carry = out of bounds |
+| 502d-502f, 4d70 | `mar1 := mar1 + xr` (body + index), `read(mar1, mdr1)` | the old element |
+| 500a-500e, 5032-5033 | 500b `dpt_ir_pull` (WRBF set: DSTF prints `wr17`), 500d `@(r0) := `, 5033 `write(mar1, mdr2)`, 500e `@(r1) := mdr1` | the second cell's w4 / w5: Old into A[w4], New written in place, V1 := V into A[w5] |
+
+`pimm.py` writes in place too (the vector reached with every MRB off), so
+429 matches with no declaration.
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `setup.FORMS['set_vector_element'] = (None, None)` (DFF 3, ODPF 0, EMO2 14): 5007 / 5008 dereference their own operands | OURS, with support (rassy); `(None, None)` vs `('x', None)` NOT discriminated (0d87 loads MDR1 itself) | 429 | `sve_form_off`: STOP 429 'no set-up form' |
+| `pu.TAG_TO_VALUE_WORDS` + 501a | INFERENCE (as 0f32, 0b6c); its value NOT discriminated (the long arm overwrites MDR2 at 5026; only presence) | 429 | `sve_ttv_off`: STOP 429 at 501a |
+| `pu.JMPF8_GOTO_CNDF` + f: JMPF 8 'goto if cond' with CNDF f, COND the word before's | HELD-SOURCE kind (rassy arm 8), timing INFERENCE; 501b's own CNDF f condition is not tested on this path | 429 | `jmpf8_cndff_off`: STOP 429 at 501b |
+| `pu.CND1_WORDS` + 502c: carry (a >= b) | INFERENCE (as 2981, 1e7e) | 429 | `sve_cnd1_borrow`: STOP 429 at 1927 (the exception path) |
+| `pu.PULL_WRBF_WORDS = {500b}`: SC2F 3 is the pull with WRBF set too | HELD-SOURCE name (rassy `sc2f/8` @24b7 keyed on SC2F alone, key 3 `dpt_ir_pull`; printed for 500b); census: 67 SC2F 3 words, 15 WRBF set, none with an S2 destination; INFERENCE, word-scoped | 429 | `pull_wrbf_off`: FAIL 429 (Old / V1 written to A16 / A4, the first cell's fields) |
+| `setup.FORMS['put_vector_3'] = (None, None)`: 3201 calls 3331 (put_vector_4's 3334 one earlier), 3202 `@(r1) := mdr1` to_DST(22) = VECT3o | OURS, with support (rassy) | 449 | `pv3_form_off`: STOP 449 |
+| `setup.FORMS['b_add'] = ('x', None)`: b_subtract's nano-code exactly | OURS (as b_subtract) | 455 | `badd_form_off`: STOP 455 |
+| `setup.S_MATCH_DIRECT_MRB = 1`: the immediate's tag held directly, MRB on (472, switch_on_non_list on {LISTx, ..}): S_CHAIN_ROW's code with no pointers, SRP false, COL false: row 1 (3304 re-stamps LISTx, then 3301) | INFERENCE (as S_DIRECT_MRB_ROW and S_MATCH_MRB_ON) | 472 | `match_direct_mrb_off`: STOP 472 (row UNKNOWN); `match_direct_mrb_row0`: STOP 472 at 3309 (CCF) |
+| `setup.FORMS['new_atom'] = (None, None)` | OURS, with support: 1e40-1e47 read the supply cells, 1e44 writes `@(r1)` | 475 | `new_atom_form_off`: STOP 475 |
+| `u3e_ipl.ATOM_SUPPLY`: (10 : 68) = {ATOM, the next atom}, (10 : 69) = {INT, the count left} | meaning INFERENCE (rassy: 1e40-1e42 form a0000068; 1e43 / 1e44 read them, A[x] := the atom, cond tag ATOM; 1e45 count - 1 zero; 1e46 / 1e47 write count - 1 and atom + 1; `supply_atom_number`, 1e5c-1e66, forms the same a0000068 from its two integers); VALUES OURS: pimm.py's NEW_ATOM0 (its own OURS counter), so the atoms at 475 and 492 agree BY CONSTRUCTION; the count 2^24 - NEW_ATOM0. No held source gives them (`csp_system_address_table` names (10 : N) for N = 0-36, 45-67, 72-75, 79, 159, 160, 192 decimal; PIMM.PARAM has 70-d3 only) | 475, 492 | `atom_next_off`: STOP 475 at 1e44; `atom_next_plus1`: FAIL 475; `atom_count_one`: STOP 475 at 1e4a (the exhausted arm, not run): the count only as "more than one" |
+| `u3_goals.declare_atom_supply`: the two writes, (10 : 68) = {ATOM, A[x] + 1}, (10 : 69) = 2^24 - that; pimm.py's counter writes no cell | OURS projection | 475, 492 | `atom_supply_undeclared`: FAIL 475 |
+| `u3_goals.CARRY_SUSPEND`: the read_single difference (thirteenth step) carried into a suspension: the record's argument cell, and the variable's hook MRB off (the noting reference's, 1c80 / 1c81) where pimm.py's is HOOKx | OURS projection of the open pimm.py gap | 470 | `suspend_carried_off`: FAIL 470 |
+| `u3_goals.DECLARE_WAKE_MERGER`: the merger's copying arm reached by a wake (484, get_bound_value binds a variable a goal waits on to the message list) or a plain get_bound_value (501, the next message): prepair_merger before the compare, declare_merger_unify after (its 'firmware wrote' form too). Both traces run 3d92 (the copying arm's, u3e_merger 'listx'), not 3cff (the reuse arm's) | OURS projection (as merger_mrb) | 484, 501 | `wake_merger_undeclared`: FAIL 484 |
+| `u3_goals.declare_read_deref` / `READ_DEREF`: read_variable on an element {REFo, v}, v bound (530, the copied cons's cdr): the refo row (34a0-34a2, 3498-3499, 3448) makes x := v's value, the element := it in place, v back on R19; pimm.py's read_variable does not dereference (its own comment) and marks: x := {REFx, v'}. Declared when v' (paired) holds the same value; the register difference carried (same_carried) | OURS projection | 530, 540 | `read_deref_undeclared`: FAIL 530; `read_deref_carried_off`: FAIL 540 (set_value's argument) |
+| `u3_goals.declare_r19_refill`: R19 ran out (543, set_variable) and the held refill ran (318c-3190 -> 3378-337a, 3365-336a: 16 cells off R1f, {VECT0x, next}, nil-ended, one more nil at the new R1f, R19 := {REFo, the first}). pimm.py has no free list. When it runs is set by the OURS seed (`check_pu.seed_lists`); R1f's tag also goes 06 -> 11 (not compared) | OURS projection (as declare_refill for R1b) | 543 | `r19_refill_undeclared`: FAIL 543 |
+
+**Bluespec.** `bsv/PimKl1Pu.bsv` mirrors 501a (TAG_TO_VALUE_WORDS), 502c
+(CND1_WORDS), CNDF f in the JMPF 8 goto and the pull at 500b with WRBF
+set. U4a pins moved: ipl 36,558 -> 37,447 words and 2,290 -> 2,993 pokes,
+no PU stop; sweep 21,109 -> 21,113 records and 2,446 -> 2,442 stops;
+coverage 914 -> 985 in both (`pu_coverage.py`, `u4_lockstep.py`).
+
+**Open.** The read_single gap (`pimm.py` marks a list's element, PDSS
+`read_car` and the firmware do not) now has three carried projections
+(argv / record cells, picks, and the suspension with its hook's MRB);
+fixing `pimm.py` instead would move PDSS goldens and tapes (an owner
+decision, not taken). `supply_atom_number`'s writes to (10 : 68) /
+(10 : 69) (1e5c-1e66) were read, not run: running them may settle
+`docs/pimm_semantics.md`'s open question (is X a block's first number or
+its end).

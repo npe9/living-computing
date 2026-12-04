@@ -1642,7 +1642,7 @@ def run(verbose=False, entry=None, prog=None):
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
             if base == 'read_variable' and DECLARE_READ_DEREF:
-                fails = declare_read_deref(p, rn, lines, after, mem0, r0, fails)
+                fails = declare_read_deref(p, m, rn, lines, after, mem0, r0, fails)
             if base == 'read_variable':
                 fails = declare_read_single(p, rn, lines, after, mem0, fails)
             if base == 'new_atom' and DECLARE_ATOM_SUPPLY:
@@ -2241,6 +2241,10 @@ REFILLS = []                  # (old R1f, new R1f) of each refill met (run() emp
 # pimm.py has no free lists, so the cells are the firmware's alone:
 # declared (OURS, a projection, as declare_refill for R1b's) and checked
 # to be that pattern (R1f advanced by R19_REFILL_CELLS, R19 the first).
+# WHEN it runs depends on the OURS seed (check_pu.seed_lists' NFREE cells
+# on R19), not on anything held.  R1f's tag also changes (06 -> 11, the
+# word that sets it not examined): nothing compared reads R1f's tag
+# (the heap check reads its value only); not declared further.
 # Injection 'r19_refill_undeclared' (u3e_ipl.py).
 DECLARE_R19_REFILL = True
 R19_REFILL, R19_REFILL_CELLS = 0x3378, 16
@@ -3197,8 +3201,9 @@ def align_merger_mrb(p, rn, steps, k):
 # compare, declare_merger_unify after it (other_writes' 'firmware wrote'
 # form too: the car marked in place).  The same for a get_value /
 # get_bound_value that is no wake (u3e_ipl 501, the next message on the
-# same stream, whose cdr the firmware reached through a REFx: its copying
-# arm without merger_mrb's alignment).  OURS projection, as merger_mrb's.
+# same stream).  Both run the copying arm without merger_mrb's alignment:
+# their traces hold 3d92 (the copying arm's word, u3e_merger.py 'listx')
+# and not 3cff (the reuse arm's).  OURS projection, as merger_mrb's.
 # Injection 'wake_merger_undeclared' (u3e_ipl.py).
 DECLARE_WAKE_MERGER = True
 
@@ -3404,7 +3409,7 @@ def declare_atom_supply(p, m, fails):
 # here neither does') and its taken marks the reference: x := {REFx, v'}.
 # Declared (OURS, a projection): the firmware's x and element cell both
 # v's value as it stood, MRB off, pimm.py's x {REFx, v'} with v' paired
-# with v; v freed onto R19 (FREED).  The register's difference is carried
+# with v and holding the same value (paired); v freed onto R19 (FREED).  The register's difference is carried
 # as deref_reg's is (later compares meet pimm.py's reference, the
 # firmware's value).  Injection 'read_deref_undeclared' (u3e_ipl.py).
 DECLARE_READ_DEREF = True
@@ -3412,7 +3417,7 @@ CARRY_READ_DEREF = True       # injection 'read_deref_carried_off' (u3e_ipl.py)
 READ_DEREF = set()            # (the firmware's value, pimm.py's {REFx, v'})
 
 
-def declare_read_deref(p, rn, lines, after, mem0, r0, fails):
+def declare_read_deref(p, m, rn, lines, after, mem0, r0, fails):
     r02_0 = after.get('r02_0')
     if not r02_0 or PU.is_stale(r02_0):
         return fails
@@ -3428,6 +3433,11 @@ def declare_read_deref(p, rn, lines, after, mem0, r0, fails):
             or head[1] != v or p.mem.get(v) != (VECT0X, head0[1]):
         return fails
     pv_ = rn.f2p.get(v)
+    # pimm.py's variable v' holds the same value (paired, MRB aside)
+    pw = m.mem.get(pv_) if pv_ is not None else None
+    if not pw or pw[0] & ~1 != val[0] or (rn.f2p.get(val[1]) if val[0] in check_pu.POINTER_TAGS
+                                          else val[1]) != pw[1]:
+        return fails
     out, hit = [], False
     for f in fails:
         w = f.split()

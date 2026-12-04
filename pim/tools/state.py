@@ -42,19 +42,21 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, twelfth step'), (PU_U3E, '## U3e, thirteenth step'),
               (PU_U3E, '## U3e, fourteenth step'),
               (PU_U3E, '## U3e, fifteenth step'),
-              (PU_U3E, '## U3e, sixteenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, sixteenth step'),
+              (PU_U3E, '## U3e, seventeenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
     ('1da3', '1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided'
      ' (prio probes)'),
     ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop);'
-     ' decided carry (a >= b) at 2981 and 1e7e only (CND1_WORDS: b_shift_left,'
-     ' new_vector\'s size check; discriminated)'),
+     ' decided carry (a >= b) at 2981, 1e7e and 502c only (CND1_WORDS: b_shift_left,'
+     ' new_vector\'s size check, set_vector_element\'s bound; discriminated)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
-     ' named, not modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32 (TAG_TO_VALUE_WORDS);'
+     ' named, not modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a'
+     ' (TAG_TO_VALUE_WORDS; 501a\'s value NOT discriminated, only its presence);'
      ' EM2 1-7, 9-f decided (byte_operation), EM2 3\'s half NOT discriminated by a run'),
     ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
      ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
@@ -120,7 +122,22 @@ PU_OPEN = [
      ' arm pimm.py had (check_hash.py), so no pin moved; pimm.py takes its long-vector and'
      ' code/module/shoen arms; still loud: EXFLT (26d8), the 26da / 26df tags (26df\'s CNDF a'
      ' on S1 select 0 not decided), a REF operand (0d87 -> STOP 0d95 ADF 3);'
-     ' STOP 429 set_vector_element (tried: 501a tag_to_value, 501b JMPF 8 undecided)'),
+     ' Seventeenth step: 429-554 match, STOP 557 put_marked_value on a REFo (its own-tag'
+     ' row 3278 not run): SC2F 3 dpt_ir_pull with WRBF set at 500b'
+     ' (PULL_WRBF_WORDS: rassy sc2f/8 keyed on SC2F alone, HELD-SOURCE name; INFERENCE,'
+     ' word-scoped; 15 such words); JMPF 8 CNDF f goto (JMPF8_GOTO_CNDF, timing INFERENCE;'
+     ' 501b\'s own CNDF f NOT tested on the path); set_vector_element / new_atom / put_vector_3'
+     ' forms OURS with support (set_vector_element\'s (None, None) vs (x, None) NOT'
+     ' discriminated: 0d87 loads MDR1 itself); new_atom\'s supply cells (10 : 68) next atom / (10 : 69) count'
+     ' (ATOM_SUPPLY: meaning INFERENCE from 1e40-1e47 and supply_atom_number 1e5c-1e66;'
+     ' values OURS = pimm.py\'s NEW_ATOM0, so the atoms agree by construction; count only'
+     ' > 1 discriminated); supply_atom_number\'s writes not run (may settle pimm_semantics\''
+     ' X/Y question); the immediate\'s tag held directly, MRB on: row 1'
+     ' (S_MATCH_DIRECT_MRB, INFERENCE; row 0 STOPs at 3309); projections OURS: read_single'
+     ' carried into a suspension (CARRY_SUSPEND, the hook MRB off), the merger\'s copying'
+     ' arm in a wake / get_bound_value (DECLARE_WAKE_MERGER), read_variable\'s dereference'
+     ' and collect (READ_DEREF, carried), R19\'s refill (R19_REFILL; when it runs set by the'
+     ' OURS seed)'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),

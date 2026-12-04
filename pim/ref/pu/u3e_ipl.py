@@ -276,8 +276,20 @@ PIMM_WAITING = 6
 # DEREF_GUARD_OPS), integer's and and's forms.  417-428 match; STOP 429
 # set_vector_element (no set-up form: tried as 'x', it stops at 501a, ALF 2
 # tag_to_value, and with that word-scoped, at 501b's JMPF 8; not taken).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=427, words=19421,
-                  stop="429 set_vector_element 'no set-up form for set_vector_element'")
+# Seventeenth step (2026-12-04; ref/pu/readme/u3e.md "U3e, seventeenth
+# step"): set_vector_element on the held firmware (no set-up: 5007 / 5008
+# dereference their own operands; 501a tag_to_value, 501b JMPF 8 on CNDF
+# f, 502c's bound check as carry, 500b's pull with WRBF set), put_vector_3,
+# b_add and new_atom's forms, new_atom's supply cells (10 : 68) / (10 : 69)
+# (ATOM_SUPPLY, OURS values), a list held directly MRB on at a switch's
+# match row (setup.S_MATCH_DIRECT_MRB), and four projections in u3_goals
+# (the read_single difference carried into a suspension, the merger's
+# copying arm reached by a wake / get_bound_value, read_variable's
+# dereference, R19's refill).  429-554 match; STOP 557 at put_marked_value
+# on a REFo (its own-tag row 3278, not run: setup.ODPF0_OTHER_ROW).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=554, words=20310,
+                  stop='557 put_marked_value "ODPF 0 start for put_marked_value on tag 06:'
+                       ' the immediate\'s row not run"')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -312,11 +324,13 @@ VECTOR_LIMIT = [0x800000]
 # server).  No held source gives the IPL's values (the CSP's
 # csp_system_address_table names (10 : N) for N = 0-36, 45-67, 72-75, 79,
 # 159, 160, 192 decimal: not 104 / 105).  VALUE, OURS: the next atom is
-# pimm.py's NEW_ATOM0 (its own counter, OURS too), so both give the same
-# atom; the count is the rest of the 24-bit atom space (pimm.py's limit).
-# Discriminated: the next atom (injection 'atom_next_off': the cell unset,
-# STOP 475 at 1e44; 'atom_next_plus1': FAIL 475, A5); the count only as
-# 'more than one' ('atom_count_one': the exhausted arm, see README).
+# pimm.py's NEW_ATOM0 (its own counter, OURS too), so the atoms 475 and
+# 492 give agree with pimm.py's BY CONSTRUCTION; the count is the rest of
+# the 24-bit atom space (pimm.py's limit).  PIMM.PARAM (u3_goals.PARAMS,
+# 70-d3) has no line for them either.  Injections, OBSERVED: 'atom_next_off'
+# (the cells unset) STOP 475 at 1e44; 'atom_next_plus1' FAIL 475 (the
+# atom); 'atom_count_one' STOP 475 at 1e4a (count - 1 = 0: the exhausted
+# arm, not run): the count is discriminated only as 'more than one'.
 ATOM_SUPPLY_N = (0x68, 0x69)
 ATOM_SUPPLY = [(pimm.ATOM, pimm.NEW_ATOM0), (pimm.INT, 0x1000000 - pimm.NEW_ATOM0)]
 
@@ -693,6 +707,26 @@ INJECT = {
     'soni_deref_undeclared': _set(U3, DEREF_GUARD_OPS=U3.GUARD_OPS),
     'integer_form_off': lambda: SU.FORMS.pop('integer'),
     'and_form_off': lambda: SU.FORMS.pop('and'),
+    # The seventeenth step's rules off (OBSERVED in the step's README section)
+    'sve_form_off': lambda: SU.FORMS.pop('set_vector_element'),
+    'sve_ttv_off': lambda: PU.TAG_TO_VALUE_WORDS.discard(0x501a),
+    'jmpf8_cndff_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0xf),
+    'sve_cnd1_borrow': lambda: PU.CND1_MODE.update({0x502c: 'borrow'}),
+    'pull_wrbf_off': lambda: PU.PULL_WRBF_WORDS.discard(0x500b),
+    'pv3_form_off': lambda: SU.FORMS.pop('put_vector_3'),
+    'badd_form_off': lambda: SU.FORMS.pop('b_add'),
+    'suspend_carried_off': _set(U3, CARRY_SUSPEND=False),
+    'match_direct_mrb_off': _set(SU, S_MATCH_DIRECT_MRB=None),
+    'match_direct_mrb_row0': _set(SU, S_MATCH_DIRECT_MRB=0),
+    'new_atom_form_off': lambda: SU.FORMS.pop('new_atom'),
+    'atom_next_off': lambda: ATOM_SUPPLY.__setitem__(0, None),
+    'atom_next_plus1': lambda: ATOM_SUPPLY.__setitem__(0, (pimm.ATOM, pimm.NEW_ATOM0 + 1)),
+    'atom_count_one': lambda: ATOM_SUPPLY.__setitem__(1, (pimm.INT, 1)),
+    'atom_supply_undeclared': _set(U3, DECLARE_ATOM_SUPPLY=False),
+    'wake_merger_undeclared': _set(U3, DECLARE_WAKE_MERGER=False),
+    'read_deref_undeclared': _set(U3, DECLARE_READ_DEREF=False),
+    'read_deref_carried_off': _set(U3, CARRY_READ_DEREF=False),
+    'r19_refill_undeclared': _set(U3, DECLARE_R19_REFILL=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

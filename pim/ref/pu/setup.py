@@ -801,9 +801,9 @@ S_MATCH_MRB_ON = True
 #   tag: SRP false (the word reached counted), COL false (no pointers,
 #   S_REPORTS_DIRECT): row 0 | 1, switch_on_non_list's 3304 (re-stamps
 #   the list LISTx, then 3301, the list's arm), as S_MATCH_MRB_ON's.
-#   Injections 'match_direct_mrb_off' (None: the old raise, STOP 472) and
-#   'match_direct_mrb_row0' (row 0, the entry: see the README for what it
-#   shows).
+#   Injections, OBSERVED: 'match_direct_mrb_off' (None: the old raise,
+#   STOP 472) and 'match_direct_mrb_row0' (row 0, the entry: STOP 472 at
+#   3309, CCF; so row 1 is told from row 0 by a stop, not by a value).
 S_MATCH_DIRECT_MRB = 1
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared

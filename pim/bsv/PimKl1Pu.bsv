@@ -566,7 +566,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         // byte_operation/3): EM2 1-7, 9-f the field of AS1 by ext_ir's
         // numbering (extIr); EM2 0, 8, 10 and above, or an AS2 input, stop
         Bool one = as2 == 0 && (as1 == 1 || as1 >= 4);
-        if (one && em2 == 0 && (upc == 'h0f32 || upc == 'h0b6c)) begin   // U3e sixth step, merger: TAG_TO_VALUE_WORDS
+        if (one && em2 == 0 && (upc == 'h0f32 || upc == 'h0b6c || upc == 'h501a)) begin   // U3e sixth step, merger, seventeenth: TAG_TO_VALUE_WORDS
           seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, zeroExtend(a.tag[5:0])) };
           res = pv(a.tag, zeroExtend(a.tag[5:0]));
         end
@@ -705,7 +705,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV a = fromMaybe(pvNone, as1s);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
-      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e)) begin    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
+      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c)) begin    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
         if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
         c = cvOf(al.a.v >= al.b.v);
       end
@@ -967,7 +967,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (prevT) kind = 0; else begin kind = 2; target = pgT; end
       conditional = False;
     end
-    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 6 || cnd == 'hb || cnd == 'hc   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step; 6: thirteenth), _flag
+    else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 6 || cnd == 'hb || cnd == 'hc || cnd == 'hf   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step; 6: thirteenth; f: seventeenth), _flag
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)))) begin
@@ -1024,7 +1024,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (push && sp == 32) s = s | sb(95);                       // bench: micro stack depth
     // U3e fifteenth step: SC2F 3 (WRBF clear) = rassy's dpt_ir_pull, the
     // instruction's second cell into IR (pu.RULES['sc2_dpt_ir_pull'])
-    if (fSC2(x) == 3 && !fWRB(x) && dptIr.k == KNone) s = s | sb(6);
+    // seventeenth step: WRBF set too at pu.PULL_WRBF_WORDS (500b)
+    if (fSC2(x) == 3 && (!fWRB(x) || upc == 'h500b) && dptIr.k == KNone) s = s | sb(6);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p3 <= P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop };
@@ -1075,7 +1076,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (r.push) stk[sp] <= upc + 1;
       if (r.push || r.pop) sp <= r.push ? sp + 1 : sp - 1;
       cycle <= cycle + 1;
-      if (fSC2(xw) == 3 && !fWRB(xw)) ir <= dptIr;                 // RULES['sc2_dpt_ir_pull']
+      if (fSC2(xw) == 3 && (!fWRB(xw) || upc == 'h500b)) ir <= dptIr;   // RULES['sc2_dpt_ir_pull'], PULL_WRBF_WORDS
       nextPc <= r.nxt;
       out.enq(PuRes { cycle: cycle, upc: upc, reads: o.reads, wr: nw, regw: regw, memr: memr,
                       memw: q.memw, cond: r.condN, cc: r.ccN, tdar: r.tdarN, mcf: q.mcf,
