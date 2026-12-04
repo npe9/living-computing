@@ -352,8 +352,8 @@ def build():
             cls, st, nxt, bar = 'NOT-RUN', 'SIMPOS entry held under unix/ (apps_plan.md §4)', 'B1, then an ESP census row', 'RUNS-NO-ORACLE'
         elif env == 'UNIX-KLIC':
             k = kl1_bytes(claims)
-            cls, st = ('KLIC-PORT' if k else 'NOT-TARGET'), f'KLIC; {k:,} bytes of KL1 (apps_plan.md §7)'
-            nxt, bar = ('port to PIMOS (OURS, as the pkl1 _r8 adaptations)' if k else 'none'), ('RUNS-NO-ORACLE' if k else 'n/a')
+            cls, st = 'NOT-TARGET', f'KLIC; {k:,} bytes of KL1 (apps_plan.md §7)' + ('; not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)' if k else '')
+            nxt, bar = 'none', 'n/a'
         else:
             cls, st, nxt, bar = 'NOT-TARGET', f'{lang[:40]}: not KL1/ESP (apps_plan.md §7)', 'none (host oracle at most)', 'n/a'
         rows.append(Row(f'C:{no}', f'{e["name"][:60]} (No. {no})',
@@ -387,7 +387,7 @@ def build():
             nxt = 'read README; add a sweep row (apps_plan.md §7 candidate)'
             bar = 'RUNS-NO-ORACLE'
         elif nk:
-            env, cls, nxt, bar = 'UNIX-KLIC', 'KLIC-PORT', 'port to PIMOS (OURS)', 'RUNS-NO-ORACLE'
+            env, cls, nxt, bar = 'UNIX-KLIC', 'NOT-TARGET', 'none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported))', 'n/a'
         elif ne:
             env, cls, nxt, bar = 'SIMPOS', 'NOT-RUN', 'B1, then an ESP census row', 'RUNS-NO-ORACLE'
         else:
@@ -407,10 +407,9 @@ def build():
             nk = count_ext([p], '.kl1')
             sub = rel.split('contest/')[1]
             key = '/'.join(sub.split('/')[:-1]) or sub
-            cls = 'KLIC-PORT' if nk else 'NOT-TARGET'
-            rows.append(Row('K:' + sub, f'KL1 contest {sub}', f'`{rel}`', 'UNIX-KLIC', cls,
+            rows.append(Row('K:' + sub, f'KL1 contest {sub}', f'`{rel}`', 'UNIX-KLIC', 'NOT-TARGET',
                             f'not run; {nk} .kl1 (KLIC era, apps_plan.md §7 "oracle only")',
-                            'port to PIMOS (OURS)' if nk else 'none (no KL1)', 'RUNS-NO-ORACLE' if nk else 'n/a',
+                            'none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported))' if nk else 'none (no KL1)', 'n/a',
                             [key], [p]))
         elif '/klic/' in rel:
             rows.append(Row('K:' + os.path.basename(rel), 'KLIC 3.002 system', f'`{rel}`', 'UNIX-KLIC', 'ORACLE',
