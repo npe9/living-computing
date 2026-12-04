@@ -314,9 +314,13 @@ PIMM_WAITING = 6
 # get_value binding through a REFx with the MRB on (u3_goals
 # DECLARE_GV_ATOM_MRB), the guard's dereferenced register carried into
 # write_value (u3_goals CARRY_DEREF_REG).  1008-1030 match; STOP 1035
-# set_marked_value on an INTo (ODPF7_TAGS_RUN).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1030, words=22633,
-                  stop="1035 set_marked_value 'ODPF 7 start for set_marked_value on tag 00: not run'")
+# set_marked_value on an INTo (ODPF7_TAGS_RUN).  Then set_marked_value on
+# an INTo (setup ODPF7_TAGS_RUN + 00: the 32a0 table's constants row) and
+# the dereference pairs carried into a suspension record (u3_goals
+# CARRY_SUSPEND_DEREF).  1035-1115 match; STOP 1121 write_marked_value (no
+# set-up form).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1115, words=23084,
+                  stop="1121 write_marked_value 'no set-up form for write_marked_value'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -791,6 +795,8 @@ INJECT = {
     'alf_same_tag_false': _set(PU, ALF_SAME_TAG_FALSE=True),
     'gv_atom_mrb_undeclared': _set(U3, DECLARE_GV_ATOM_MRB=False),
     'deref_reg_carried_off': _set(U3, CARRY_DEREF_REG=False),
+    'smv_into_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x00),
+    'suspend_deref_carried_off': _set(U3, CARRY_SUSPEND_DEREF=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

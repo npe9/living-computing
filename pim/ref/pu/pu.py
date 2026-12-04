@@ -568,7 +568,13 @@ J1_CNDF_WORDS.add(0x297a)
 # is not zero); read without, 390c tests 34d5's 'W1d is a REFo' and a
 # bound string reached through a REFo suspends.  34d3 (an unbound
 # variable whose last pointer is not a REFo) does not fit either reading
-# simply: NOT run, not decided.  INFERENCE, word-scoped to 34db
+# simply: NOT run, not decided.  Static support, the routine's REFx side
+# (34d6 -> 34d9 -> the 34e0 table, after a REFx pointer): 34d9 (JMPF 3, a
+# word whose CNDF is free) forms CNDF 1 itself before the branch, and
+# that table's bound exits carry no CNDF (34e2 = 34c2 but for CNDF 1,
+# 34e8-34ed and 34f0 / 34f1 none, where 34c8-34d1 have 1) while its unbound
+# exit 34f2 forms CNDF c (W1d a REF): where COND is already false the
+# exits leave it, where 34d5 left 'REFo' (the 34c0 table) they re-form it.  INFERENCE, word-scoped to 34db
 # (the exit run: 1012's y = {REFo, c}, c = {STRGx, ..}, 34c3 -> 34da ->
 # 34db gives c back, as READ_DEREF_KEPT).  Injection 'j1_cndf_34db_off'
 # (u3e_ipl.py).

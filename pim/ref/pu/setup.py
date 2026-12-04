@@ -577,6 +577,12 @@ ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
 # 'pmv_own_mar1_stale' (MAR1 not given).
 ODPF0_OWN_ROW = True    # injection 'pmv_own_row_off'
 ODPF7_TAGS_RUN = {0x06}     # set_marked_value's A[y] tags run (FORMS above)
+# U3e nineteenth step (2026-12-04): an INTo A[y] too (u3e_ipl 1035): COND
+# false, 32b8's goto not taken, 32b9 case-branches to the 32a0 table on
+# 32b8's case_tag_setup (column 5: INTo 2, 32a2: A[y] := MDR1, [MAR1] :=
+# MDR1, the argument cell).  The same set-up, INFERENCE as above; the
+# integer written to argv[x] is pimm.py's.  Injection 'smv_into_off'.
+ODPF7_TAGS_RUN.add(0x00)
 ODPF7_COND = True           # injections 'smv_cond_off' (None), 'smv_cond_inverted' (False)
 ODPF7_MAR1_ARG = True       # injection 'smv_mar1_off'
 ODPF0_OWN_MAR1 = True   # injection 'pmv_own_mar1_stale'

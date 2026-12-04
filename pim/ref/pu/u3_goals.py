@@ -2533,6 +2533,12 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
                   % (1 + i, fmt(fv), fmt(pv)))
             carried.add(pv)
             continue
+        if CARRY_SUSPEND_DEREF and fv and pv and not PU.is_stale(fv) and (
+                CARRY_PMV_REFO and (tuple(fv), tuple(pv)) in PMV_DEREF
+                or CARRY_DEREF_REG and (tuple(fv), tuple(pv)) in DEREF_PAIRS):
+            print('      declared: suspend record cell %d holds %s, pimm.py %s (dereferenced'
+                  ' value, carried)' % (1 + i, fmt(fv), fmt(pv)))
+            continue
         if not rn.same(fv, pv, False, [], 'arg'):
             fails.append('cell %d %s, pimm.py argument %s' % (1 + i, fmt(p.mem.get(rec + 1 + i)), fmt(pv)))
     if p.mem.get(rec + 12) != (COD, m.mem[g + G_CODE][1]):
@@ -3619,6 +3625,13 @@ CARRY_READ_SINGLE = True
 # 'suspend_carried_off' (u3e_ipl.py).
 CARRY_SUSPEND = True
 READ_SINGLE = set()
+# U3e nineteenth step (2026-12-04): the marked / guard dereference pairs
+# (PMV_DEREF, DEREF_PAIRS: the firmware's value where pimm.py keeps a
+# reference) carried into a suspension record's argument cells too
+# (u3e_ipl 1113: argv 2 holds 00:3fff, set by set_marked_value 1035 from
+# A1, where pimm.py's holds {REFx, ..}).  OURS projection, as
+# CARRY_SUSPEND's.  Injection 'suspend_deref_carried_off' (u3e_ipl.py).
+CARRY_SUSPEND_DEREF = True
 
 
 # U3e seventeenth step (2026-12-04): new_atom's supply cells (u3e_ipl
