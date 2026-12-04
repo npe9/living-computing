@@ -120,7 +120,11 @@ SC2F 3 `dpt_ir_pull`, 390-415 match, STOP 417 at the `hash` built-in;
 sixteenth step: the held hash (26e1) run, and it is the same function as
 `pimm.py`'s PDSS one on every arm `pimm.py` had (`check_hash.py`: no pin
 moved), `pimm.py` takes the firmware's long-vector and code/module/shoen
-arms, 417-428 match, STOP 429 `set_vector_element`). Story:
+arms, 417-428 match, STOP 429 `set_vector_element`; seventeenth step:
+`set_vector_element`, `put_vector_3`, `b_add` and `new_atom` on the held
+words (new_atom's supply cells OURS), a merger stream's second and third
+messages, `read_variable`'s dereference and R19's refill declared,
+429-554 match, STOP 557 `put_marked_value` on a REFo). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep

@@ -162,6 +162,11 @@ FORMS = {
     # TDPF 0, no immediate): the same set-up, MDR1 := A[x].  OURS (pimm.py's
     # i_b_subtract: r[x] - r[y]).  Injection 'bsub_form_off'.
     'b_subtract': ('x', None),
+    # U3e seventeenth step (2026-12-04): b_add x, y, z (entry 2928):
+    # b_subtract's nano-code exactly (ACF 4, DFF 2, ODPF 2, OS1F 4, ODSF
+    # 2, immediate INTo): the same set-up.  OURS (pimm.py's i_b_add).
+    # Injection 'badd_form_off'.
+    'b_add': ('x', None),
     'get_atom': ('s_tag', 'op'),
     # U2 (2026-11-27, third session): get_bound_value x, y (entry 3880,
     # ODPF 4, tag immediate UNDF, like get_atom): the S-stage test on
@@ -328,6 +333,18 @@ FORMS = {
     # list at (10 : 4) itself (3203 -> 3334, as the many-variable suspend)
     # and gives x {VECT4o, the cells}.  Injection 'pv4_form_off'.
     'put_vector_4': (None, None),
+    # U3e seventeenth step (2026-12-04): put_vector_3 x (entry 3201;
+    # nano-code DFF 2, ODPF 0): no operand, as put_vector_4.  OURS, with
+    # support: 3201 calls 3331 (put_vector_4's 3334 one entry earlier: the
+    # size-3 list's pop), 3202 @(r1) := MDR1 stamped to_DST(22), VECT3o
+    # (10h + 2n), rassy.  Injection 'pv3_form_off'.
+    'put_vector_3': (None, None),
+    # U3e seventeenth step (2026-12-04): new_atom x (GMI 22:d2, entry
+    # 1e40; nano-code DFF 2, ODPF 0): no operand read, OURS with support:
+    # 1e40-1e47 read and step the supply cells (10 : 68) / (10 : 69)
+    # themselves (u3e_ipl.ATOM_SUPPLY) and 1e44 writes @(r1) = A[x].
+    # Injection 'new_atom_form_off'.
+    'new_atom': (None, None),
     # U3e: enqueue_goal_external n, label (entry 4c0d; nano-code DFF 1,
     # ODPF 0, ODSF 1, EMO1 5).  The label's address in MAR1
     # ('label_odsf'): INFERENCE, ODSF 1 read as ODSF_MAR reads it for
@@ -465,6 +482,14 @@ FORMS = {
     # decoded here; the ipl's A[x] is a string held directly.  Injection
     # 'hash_form_off' (u3e_ipl.py: STOP 417 'no set-up form').
     'hash': (None, None),
+    # U3e seventeenth step (2026-12-04): set_vector_element x, y, z then
+    # w4 w5 (GMI 22:d0, entry 5007; nano-code DFF 3, ODPF 0, OS1F 0, ODSF
+    # 0, EMO2 14): no set-up, as hash.  OURS, with support: the routine
+    # dereferences its own operands, 5007 calling 0d87 (rassy: MDR1 :=
+    # @(r1) = A[x], cond tag REF / 5, the dereference subroutine) and 5008
+    # 0d88 (@(r2) = A[y]); 5009 keeps them in W11 / W12.  Injection
+    # 'sve_form_off' (u3e_ipl.py: STOP 429 'no set-up form').
+    'set_vector_element': (None, None),
     # U3e sixteenth step: integer x (guard type test, entry 3ac1; nano-code
     # ACF 0, DFF 0, ODPF 6, OS1F 4, ODSF 0, tag immediate INTo): the S-stage
     # tag test on x, as switch_on_non_integer's (ODPF 6, OS1F 4, the same
@@ -769,6 +794,17 @@ ODPF2_S_COND = True
 #   covered (still raises).  Injection 'match_mrb_on_off' (u3_goals: the
 #   old raise, STOP 35).
 S_MATCH_MRB_ON = True
+#   S_MATCH_DIRECT_MRB (U3e seventeenth step, 2026-12-04; INFERENCE): the
+#   immediate's tag held DIRECTLY with its MRB on (no pointer; u3e_ipl
+#   472, switch_on_non_list on {LISTx, ..} in A0), by S_CHAIN_ROW's code
+#   for a chain of no pointers, as S_DIRECT_MRB_ROW reads it for another
+#   tag: SRP false (the word reached counted), COL false (no pointers,
+#   S_REPORTS_DIRECT): row 0 | 1, switch_on_non_list's 3304 (re-stamps
+#   the list LISTx, then 3301, the list's arm), as S_MATCH_MRB_ON's.
+#   Injections, OBSERVED: 'match_direct_mrb_off' (None: the old raise,
+#   STOP 472) and 'match_direct_mrb_row0' (row 0, the entry: STOP 472 at
+#   3309, CCF; so row 1 is told from row 0 by a stop, not by a value).
+S_MATCH_DIRECT_MRB = 1
 #   S_CHAIN_MAR1_PTR (INFERRED): on these rows MAR1 holds the last pointer
 #   the dereference followed, its tag included ({REFx, cell} for a shared
 #   variable), not the bare address S_ENTRY gives (tag 0).  Decided at
@@ -1101,6 +1137,13 @@ def setup(pu, name):
                     pu.flags.update(MRP=mrp_flag(srp), COL=col)
                     return start | (1 | (2 if col else 0)) << 2
             return start + S_ENTRY
+        if odpf6 and S_MATCH_DIRECT_MRB is not None and data[0] == imm | 1 \
+                and data[0] != imm and last is None:
+            # S_MATCH_DIRECT_MRB (U3e seventeenth step, below): the
+            # immediate's tag held directly with its MRB on
+            pu.flags.update(MRP=mrp_flag(False), COL=False)
+            pu.cond, pu.cond_cycle = own[0] == imm, 'S'
+            return start | S_MATCH_DIRECT_MRB << 2
         if odpf6 and data[0] & ~1 != imm & ~1 and last is None and not data[0] & 1:
             # S_OTHER_ROW: another tag, held directly, MRB off: chain 0
             pu.cond, pu.cond_cycle = own[0] == imm, 'S'

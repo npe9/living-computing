@@ -276,8 +276,20 @@ PIMM_WAITING = 6
 # DEREF_GUARD_OPS), integer's and and's forms.  417-428 match; STOP 429
 # set_vector_element (no set-up form: tried as 'x', it stops at 501a, ALF 2
 # tag_to_value, and with that word-scoped, at 501b's JMPF 8; not taken).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=427, words=19421,
-                  stop="429 set_vector_element 'no set-up form for set_vector_element'")
+# Seventeenth step (2026-12-04; ref/pu/readme/u3e.md "U3e, seventeenth
+# step"): set_vector_element on the held firmware (no set-up: 5007 / 5008
+# dereference their own operands; 501a tag_to_value, 501b JMPF 8 on CNDF
+# f, 502c's bound check as carry, 500b's pull with WRBF set), put_vector_3,
+# b_add and new_atom's forms, new_atom's supply cells (10 : 68) / (10 : 69)
+# (ATOM_SUPPLY, OURS values), a list held directly MRB on at a switch's
+# match row (setup.S_MATCH_DIRECT_MRB), and four projections in u3_goals
+# (the read_single difference carried into a suspension, the merger's
+# copying arm reached by a wake / get_bound_value, read_variable's
+# dereference, R19's refill).  429-554 match; STOP 557 at put_marked_value
+# on a REFo (its own-tag row 3278, not run: setup.ODPF0_OTHER_ROW).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=554, words=20310,
+                  stop='557 put_marked_value "ODPF 0 start for put_marked_value on tag 06:'
+                       ' the immediate\'s row not run"')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -300,6 +312,27 @@ IPL_FAIL = None
 # 'nv_cnd1_off', 'nv_cnd1_borrow'.  The exact number is NOT discriminated.
 VECTOR_LIMIT_N = 42
 VECTOR_LIMIT = [0x800000]
+# U3e seventeenth step (2026-12-04): new_atom's supply, the parameter
+# cells (10 : 68) and (10 : 69).  HELD-SOURCE words (rassy, run): 1e40-1e42
+# form a0000068 (A0 >> 8, + 68); 1e43 / 1e44 read the next atom (68; 1e44
+# A[x] := it, cond tag ATOM) and the count left (69); 1e45 tests count - 1
+# for zero; 1e46 / 1e47 write the count - 1 and the atom + 1 back.
+# supply_atom_number (entry 1e5c) forms the same a0000068 (1e60, EM 68)
+# from its two integer operands.  MEANING, INFERENCE: a per-PE block of
+# atom numbers (the next one, how many are left), the block that
+# supply_atom_number hands over (docs/pimm_semantics.md: pimos::top's
+# server).  No held source gives the IPL's values (the CSP's
+# csp_system_address_table names (10 : N) for N = 0-36, 45-67, 72-75, 79,
+# 159, 160, 192 decimal: not 104 / 105).  VALUE, OURS: the next atom is
+# pimm.py's NEW_ATOM0 (its own counter, OURS too), so the atoms 475 and
+# 492 give agree with pimm.py's BY CONSTRUCTION; the count is the rest of
+# the 24-bit atom space (pimm.py's limit).  PIMM.PARAM (u3_goals.PARAMS,
+# 70-d3) has no line for them either.  Injections, OBSERVED: 'atom_next_off'
+# (the cells unset) STOP 475 at 1e44; 'atom_next_plus1' FAIL 475 (the
+# atom); 'atom_count_one' STOP 475 at 1e4a (count - 1 = 0: the exhausted
+# arm, not run): the count is discriminated only as 'more than one'.
+ATOM_SUPPLY_N = (0x68, 0x69)
+ATOM_SUPPLY = [(pimm.ATOM, pimm.NEW_ATOM0), (pimm.INT, 0x1000000 - pimm.NEW_ATOM0)]
 
 
 # The CSP's parameter cells (P5b step 4's correction, 2026-12-02;
@@ -674,6 +707,26 @@ INJECT = {
     'soni_deref_undeclared': _set(U3, DEREF_GUARD_OPS=U3.GUARD_OPS),
     'integer_form_off': lambda: SU.FORMS.pop('integer'),
     'and_form_off': lambda: SU.FORMS.pop('and'),
+    # The seventeenth step's rules off (OBSERVED in the step's README section)
+    'sve_form_off': lambda: SU.FORMS.pop('set_vector_element'),
+    'sve_ttv_off': lambda: PU.TAG_TO_VALUE_WORDS.discard(0x501a),
+    'jmpf8_cndff_off': lambda: PU.JMPF8_GOTO_CNDF.discard(0xf),
+    'sve_cnd1_borrow': lambda: PU.CND1_MODE.update({0x502c: 'borrow'}),
+    'pull_wrbf_off': lambda: PU.PULL_WRBF_WORDS.discard(0x500b),
+    'pv3_form_off': lambda: SU.FORMS.pop('put_vector_3'),
+    'badd_form_off': lambda: SU.FORMS.pop('b_add'),
+    'suspend_carried_off': _set(U3, CARRY_SUSPEND=False),
+    'match_direct_mrb_off': _set(SU, S_MATCH_DIRECT_MRB=None),
+    'match_direct_mrb_row0': _set(SU, S_MATCH_DIRECT_MRB=0),
+    'new_atom_form_off': lambda: SU.FORMS.pop('new_atom'),
+    'atom_next_off': lambda: ATOM_SUPPLY.__setitem__(0, None),
+    'atom_next_plus1': lambda: ATOM_SUPPLY.__setitem__(0, (pimm.ATOM, pimm.NEW_ATOM0 + 1)),
+    'atom_count_one': lambda: ATOM_SUPPLY.__setitem__(1, (pimm.INT, 1)),
+    'atom_supply_undeclared': _set(U3, DECLARE_ATOM_SUPPLY=False),
+    'wake_merger_undeclared': _set(U3, DECLARE_WAKE_MERGER=False),
+    'read_deref_undeclared': _set(U3, DECLARE_READ_DEREF=False),
+    'read_deref_carried_off': _set(U3, CARRY_READ_DEREF=False),
+    'r19_refill_undeclared': _set(U3, DECLARE_R19_REFILL=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
@@ -782,11 +835,16 @@ def main(argv):
     buf = io.StringIO()
     if VECTOR_LIMIT[0] is not None:
         U3.PARAM_OURS[VECTOR_LIMIT_N] = VECTOR_LIMIT[0]
+    for k, v in zip(ATOM_SUPPLY_N, ATOM_SUPPLY):
+        if v is not None:
+            U3.PARAM_OURS[k] = v
     try:
         with contextlib.redirect_stdout(buf):
             out, n = U3.run('-v' in argv, prog='ipl')
     finally:
         U3.PARAM_OURS.pop(VECTOR_LIMIT_N, None)
+        for k in ATOM_SUPPLY_N:
+            U3.PARAM_OURS.pop(k, None)
     pinned = out['fail'] and IPL_FAIL and fail_key(out['fail']) == IPL_FAIL
     for ln in buf.getvalue().splitlines():
         # the pinned difference is not a failure of this check (suite_verdict

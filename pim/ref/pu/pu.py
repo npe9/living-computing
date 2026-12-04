@@ -490,7 +490,8 @@ TDAR_HELD_WORDS = {0x0e36}
 # FAIL 56, the console request empty), 'special_dst_same_alu'.
 S9_LOAD_JR_WORDS = {0x0f1f, 0x0f22, 0x0f25}
 CND1_WORDS = {0x2981,   # RULES['cnd1_scoped'] (U3e sixth step)
-              0x1e7e}   # new_vector's size check, limit - size (U3e eighth step)
+              0x1e7e,   # new_vector's size check, limit - size (U3e eighth step)
+              0x502c}   # set_vector_element's bound, index - length (seventeenth step)
 # U3e eighth step (2026-12-01): a JMPF 1 word's CNDF forms a condition, as
 # any other word's, at J1_CNDF_WORDS only (cndf_free).  HELD-SOURCE for the
 # reading: rassy's special_jump/8 (@30ec) is keyed on EM3, not CNDF (the
@@ -523,6 +524,12 @@ TAG_TO_VALUE_WORDS = {0x0f32}
 # (tag 10h + 2n): INFERENCE, the same reading as 0f32; the size 2 the
 # probe's vector has is what the arm then counts (count + n - 1).
 TAG_TO_VALUE_WORDS.add(0x0b6c)
+# U3e seventeenth step (2026-12-04): 501a, set_vector_element's vector
+# arm, tag_to_value of MAR1 (the dereferenced vector, 5009 MAR1 := W11):
+# 501b 'and' YR (0f) and 501c shift_right_32m 1f give n, as 0b6c-0b6e.
+# INFERENCE, the same reading; word-scoped.  Injection (u3e_ipl.py)
+# 'sve_ttv_off'.
+TAG_TO_VALUE_WORDS.add(0x501a)
 # ALU shift_right_arithmetic (rassy's name, HELD-SOURCE, special_operation
 # 15) at SRA_WORDS: a >> (32 - (b & 63)), sign-extended, as
 # shift_right_32m's amount (RULES['alu_gset']).  INFERENCE: at 0b6d
@@ -673,6 +680,17 @@ MCF_SUB[(0x02, 4)] = 'f_jump'
 # held the same way; nothing run tests it.  Executed: 3a33 (formed), 3a3c
 # (tested), 3a3e (set).  Injection 'susp_flags_rassy' (the MCF lists'
 # pairing: 06 / 0e SUSPF, 07 / 0f CGCF).
+# U3e seventeenth step (2026-12-04): SC2F 3 with WRBF SET is the pull
+# too, at PULL_WRBF_WORDS.  HELD-SOURCE: rassy's sc2f/8 (@24b7) is keyed
+# on SC2F alone (32 keys, key 3 'dpt_ir_pull', 25b7-25ba, no WRBF test),
+# and basic_mode/4 prints 'dpt_ir_pull' for 500b (WRBF set: its DSTF
+# prints 'wr17').  Census (image 2): 67 SC2F 3 words, 15 with WRBF set,
+# none of the 67 with an S2 destination (SD2F 0): the field is never a
+# data read.  INFERENCE that the pull is the same with WRBF set; word-
+# scoped to 500b (set_vector_element: the second cell's w4 / w5 for
+# 500d's @(r0) and 500e's @(r1)).  Injection (u3e_ipl.py)
+# 'pull_wrbf_off' (IR kept: Old and V1 written to A16 / A4).
+PULL_WRBF_WORDS = {0x500b}
 JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
 # U3d second step (2026-11-28): CNDF 3 too, by the same reading (rassy's
 # arm 8 is 'goto' short 'if cond' for every JMPF 8 word, HELD-SOURCE for
@@ -697,6 +715,13 @@ JMPF8_GOTO_CNDF.add(0xb)
 # INFERRED).  Executed at 246b, switch_on_constant's pair search.
 # Injection (u3e_ipl.py) 'jmpf8_cndf6_off'.
 JMPF8_GOTO_CNDF.add(0x6)
+# U3e seventeenth step (2026-12-04): CNDF f (cndf_ef_upper, the ALU
+# input's top tag bits) too, by the same reading (HELD-SOURCE for the
+# kind, the timing 'prev' INFERRED).  Executed at 501b, set_vector_element:
+# 501a's CNDF d (tag(MAR1) = 1e / 5, a long vector) taken, to 5022 (the
+# long-vector arm: its length cell, 5023-5024).  Injection (u3e_ipl.py)
+# 'jmpf8_cndff_off'.
+JMPF8_GOTO_CNDF.add(0xf)
 SUSP_FLAG_OPS = {
     'usage': {0x07: ('SUSPF', False), 0x0f: ('SUSPF', True),
               0x06: ('CGCF', False), 0x0e: ('CGCF', True)},
@@ -1058,6 +1083,8 @@ RULES = {
     # Injection 'dpt_ir_pull_off' (IR kept: FAIL 413, R04 from the first
     # cell's low half).
     'sc2_dpt_ir_pull': True,
+    # U3e seventeenth step (2026-12-04): the pull with WRBF set too, at
+    # PULL_WRBF_WORDS (below).
     # CNDF 7 with EM1 29: COND := the MRB (tag bit 0) of the ALU's AS1
     # input is ON.  INFERRED (U2, 2026-11-27, third session).  Decided at
     # 31ec-31ed (put_reused_structure's 'other' row, MDR1 = the
@@ -2532,7 +2559,8 @@ class PU:
             self.s1_seen = self.read_sel(upc, x, sc1)
         sc2, sd2 = field(x, 'SC2F'), field(x, 'SD2F')
         ir_pull = None
-        if sc2 == 3 and not bit(x, mekbn.WRB_BIT) and RULES['sc2_dpt_ir_pull']:
+        if sc2 == 3 and RULES['sc2_dpt_ir_pull'] and (
+                not bit(x, mekbn.WRB_BIT) or upc in PULL_WRBF_WORDS):
             # RULES['sc2_dpt_ir_pull']: the second cell into IR at the commit
             a = (self.pc + 1) & M32 if self.pc is not None else None
             if a is None or a not in self.mem:
