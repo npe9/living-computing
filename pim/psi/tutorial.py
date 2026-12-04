@@ -37,6 +37,13 @@ system after login, the steps up to Compile, then (T5) the debugger:
                its circle and the prompt `Ratio(2,3,..<199)= `;
   t5_ratio     a click in that window, `3` and RETURN: the curve, three
                cusps (TM-134 Fig. 6-3's first window).
+Since 2026-12-03 T5 is Fig. 6-3 as printed: `:initiate(Object1,351).` and
+ratio 3, then `:new(#hypocycloid_drawer,Object2).`, `:initiate(Object2).`
+and ratio 4 (t5_new2, t5_initiate2, t5_ratio2); both windows at the
+screen's top-left corner (folio 64's caption).  T7 (`--t7`, t7_script) is
+TM-134 §6.6 and Fig. 6-4 in a second session: the process form edited in
+Pmacs, catalogued and compiled again, run as a process from the
+debugger.
 
 Each file's text is psi/tutorial/<class>.esp from its `class` line on (the
 lines above it are this project's notes), typed key by key, RETURN at
@@ -57,6 +64,9 @@ Use:
         # run it, print each stage, write DIR/tutorial_*.png
         # (the Pmacs stages as tutorial_pmacs_*.png, T5's as
         # tutorial_t5_*.png)
+    python3 -I psi/tutorial.py --t7 [--png DIR]
+        # T7, the second session (t7_script): DIR/tutorial_t7_*.png and
+        # tutorial_*_t7_process.png
 """
 import hashlib
 import os
@@ -157,6 +167,7 @@ COMMANDS = ('Check', 'Catalogue', 'Compile', 'Uncompile', 'Save', 'Load', 'Delet
             'Print', 'Info', 'Classes', 'Predicates', 'Execute')
 MENU_ITEM0 = (350, 147)            # the first item's centre (MEASURED)
 ROW = 16                           # one font line plus 2 dots (MEASURED)
+COMMAND_TITLE = (330, 127)         # the Command pane's title strip
 
 
 def typed(text):
@@ -194,24 +205,123 @@ def pmacs_script():
     return out
 
 
-# T5 (2026-12-03): the debugger's item, and a point inside the
-# Hypocycloid window not covered by another (its window, made with no
-# options, at (508, 335), 444 x 509 dots for the default radius 200: OURS
-# places, MEASURED on the drawn frame)
+# T5 (2026-12-03): the debugger's item; a point inside each Hypocycloid
+# window not covered by another (the windows at the top-left corner, as
+# TM-134 folio 64 prints: 743 x 807 dots for radius 351, 446 x 513 for
+# the default 200, MEASURED on the drawn frames), and one inside the
+# debugger's window beside them (at (720, 40): OURS places)
 DEBUGGER_ITEM = (730, 589)
-HYPOCYCLOID_AT = (700, 800)
+OBJECT1_AT = (300, 600)
+OBJECT2_AT = (200, 200)
+DEBUGGER_AT = (1000, 200)
 
 
 def t5_script():
-    """TM-134 §6.5 (5), Fig. 6-3: the debugger, then the dialogue
-    `:new(#hypocycloid_drawer,Object1).` and `:initiate(Object1).`
-    (Fig. 6-3's form for the default radius 200: its Object2 lines), a
-    click in the object's window (it takes the keyboard), the ratio 3."""
+    """TM-134 §6.5 (5), Fig. 6-3 (folio 64) as printed: the debugger,
+    `:new(#hypocycloid_drawer,Object1).`, `:initiate(Object1,351).`, a
+    click in its window (it takes the keyboard), the ratio 3; a click in
+    the debugger (it takes the keyboard back), `:new(#hypocycloid_drawer,
+    Object2).`, `:initiate(Object2).` (the default radius 200), a click in
+    the second window, the ratio 4.  Fig. 6-3's second window was then
+    moved to the centre with the window manipulator (folio 64's caption);
+    that move is not driven (psi/readme/pmacs_program.md "Fig. 6-3")."""
     return [('t5_debugger', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet',
                              'click l %d %d' % DEBUGGER_ITEM, 'quiet']),
             ('t5_new', ['type :new(#hypocycloid_drawer,Object1).', 'key enter', 'quiet']),
-            ('t5_initiate', ['type :initiate(Object1).', 'key enter', 'quiet']),
-            ('t5_ratio', ['click l %d %d' % HYPOCYCLOID_AT, 'quiet', 'type 3', 'key enter', 'quiet'])]
+            ('t5_initiate', ['type :initiate(Object1,351).', 'key enter', 'quiet']),
+            ('t5_ratio', ['click l %d %d' % OBJECT1_AT, 'quiet', 'type 3', 'key enter', 'quiet']),
+            ('t5_new2', ['click l %d %d' % DEBUGGER_AT, 'quiet',
+                         'type :new(#hypocycloid_drawer,Object2).', 'key enter', 'quiet']),
+            ('t5_initiate2', ['type :initiate(Object2).', 'key enter', 'quiet']),
+            ('t5_ratio2', ['click l %d %d' % OBJECT2_AT, 'quiet', 'type 4', 'key enter', 'quiet'])]
+
+
+# T7 (2026-12-03), TM-134 §6.6, Fig. 6-4 (folio 67): a second session.
+# The Pmacs window swept at the lower left, clear of the Librarian's
+# windows (OURS; Fig. 6-4 has Pmacs's echo line at the lower left, under
+# the Hypocycloid window); a point inside the Hypocycloid window (radius
+# 300, at the top-left corner).
+SWEEP7 = ((10, 560), (430, 930))
+SWEEP7_MID = (200, 700)
+PROCESS = 'hypocycloid_drawer_process'
+CYCLOID_AT = (300, 300)
+
+
+def edit_keys(old, new):
+    """Pmacs keys that turn the buffer OLD (the point at its start) into
+    NEW, line by line (difflib's opcodes, top down): C-n to the first line
+    that changes, C-a, C-k for each old line's text and its newline, the
+    new lines typed with RETURN after each.  OURS (how the tutorial's
+    reader edited is not printed; TM-134 §6.6 (2) prints only what
+    changes)."""
+    import difflib
+    a, b = (old + '\n').split('\n'), (new + '\n').split('\n')
+    out, cur = [], 0
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == 'equal':
+            continue
+        out += ['ctrlkey n'] * (j1 - cur) + ['ctrlkey a']
+        for ln in a[i1:i2]:
+            out += (['ctrlkey k'] if ln else []) + ['ctrlkey k']
+        for ln in b[j1:j2]:
+            out += ([('text', ln)] if ln else []) + ['key enter']
+        cur = j2
+    return out
+
+
+def catalogue_compile(c, suffix=''):
+    """The Librarian's Catalogue and Compile of class C (§6.5 (4))."""
+    return [('catalogue_' + c + suffix, ['click l %d %d' % menu_item('Catalogue'), 'quiet',
+                                         'type ' + c, 'key enter', 'quiet',
+                                         'type ' + c + '.esp', 'key enter', 'quiet']),
+            ('compile_' + c + suffix, ['click l %d %d' % menu_item('Compile'), 'quiet',
+                                       'type ' + c, 'key enter', 'quiet'])]
+
+
+def t7_script():
+    """T7 (TM-134 §6.6, Fig. 6-4), on the three files of the first
+    session put on the disk (place()): the Librarian catalogues and
+    compiles trigonometric_function and with_user_window, prints
+    with_user_window (`Printed.`, Fig. 6-4's first line; which class is
+    printed is OURS), catalogues and compiles hypocycloid_drawer; Pmacs
+    visits hypocycloid_drawer.esp (C-x C-f), edits it into the process
+    form of folio 66 (edit_keys) and saves it (C-x C-s, version 2); the
+    Librarian catalogues and compiles hypocycloid_drawer again (so its
+    text pane ends as Fig. 6-4's: `Printed.`, then the class catalogued
+    and compiled twice); the debugger runs Fig. 6-4's three goals
+    `:create(#hypocycloid_drawer,300,Cyc).`, `:create(#process,Proc).`,
+    `:activate(Proc,Cyc).`; a click in the Hypocycloid window, the ratio
+    6: the curve and `Any key(End=^Z)?` (Fig. 6-4); then control-Z: the
+    window killed (operate/2's first clause, folio 66)."""
+    (x1, y1), (x2, y2) = SWEEP7
+    old, new = file_text('hypocycloid_drawer'), file_text(PROCESS)
+    out = [('t7_system_menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+           ('t7_librarian', ['click l %d %d' % LIBRARIAN_ITEM, 'quiet'])]
+    out += catalogue_compile(CLASSES[0], '_t7') + catalogue_compile(CLASSES[1], '_t7')
+    out += [('t7_print', ['click l %d %d' % menu_item('Print'), 'quiet',
+                          'type ' + CLASSES[1], 'key enter', 'quiet'])]
+    out += catalogue_compile(CLASSES[2], '_t7')
+    out += [('t7_pmacs', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet',
+                          'click l %d %d' % PMACS_ITEM, 'quiet',
+                          'click l %d %d' % (x1, y1), 'quiet',
+                          'moveto %d %d' % SWEEP7_MID, 'quiet',
+                          'click l %d %d' % (x2, y2), 'quiet']),
+            ('t7_find', ['ctrlkey x', 'ctrlkey f', 'type hypocycloid_drawer.esp', 'key enter', 'quiet']),
+            ('t7_edited', edit_keys(old, new) + ['quiet']),
+            ('t7_saved', ['ctrlkey x', 'ctrlkey s', 'quiet'])]
+    # the Command pane selected again (a click on its title, OURS place:
+    # Pmacs had the keyboard), then Catalogue and Compile
+    cc = catalogue_compile(CLASSES[2], '_t7_process')
+    cc[0] = (cc[0][0], ['click l %d %d' % COMMAND_TITLE, 'quiet'] + cc[0][1])
+    out += cc
+    out += [('t7_debugger', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet',
+                             'click l %d %d' % DEBUGGER_ITEM, 'quiet']),
+            ('t7_create', ['type :create(#hypocycloid_drawer,300,Cyc).', 'key enter', 'quiet']),
+            ('t7_process', ['type :create(#process,Proc).', 'key enter', 'quiet']),
+            ('t7_activate', ['type :activate(Proc,Cyc).', 'key enter', 'quiet']),
+            ('t7_ratio', ['click l %d %d' % CYCLOID_AT, 'quiet', 'type 6', 'key enter', 'quiet']),
+            ('t7_end', ['ctrlkey z', 'quiet'])]
+    return out
 
 
 def script(typed=True, t5=True):
@@ -220,11 +330,7 @@ def script(typed=True, t5=True):
     out += [('system_menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
             ('librarian', ['click l %d %d' % LIBRARIAN_ITEM, 'quiet'])]
     for c in CLASSES:
-        out.append(('catalogue_' + c, ['click l %d %d' % menu_item('Catalogue'), 'quiet',
-                                       'type ' + c, 'key enter', 'quiet',
-                                       'type ' + c + '.esp', 'key enter', 'quiet']))
-        out.append(('compile_' + c, ['click l %d %d' % menu_item('Compile'), 'quiet',
-                                     'type ' + c, 'key enter', 'quiet']))
+        out += catalogue_compile(c)
     if t5:
         out += t5_script()
     return out
@@ -253,13 +359,16 @@ def compile_lines(lines, t, pos):
     return out, t, pos
 
 
-def run(stages=None, typed=True, t5=True):
+def run(stages=None, typed=True, t5=True, t7=False):
     """Run the drive.  -> (session, stop, {stage: frame rows}).  STAGES
     (default all) stops after the named stage's last batch.  TYPED (the
     default) types the three files in Pmacs; False puts them on the disk
-    (place(), the drive before P1)."""
+    (place(), the drive before P1).  T7: the second session instead
+    (t7_script(), the files placed)."""
     import simpos_live as SL
-    plan = script(typed, t5)
+    if t7:
+        typed = False
+    plan = t7_script() if t7 else script(typed, t5)
     events, t, pos = [], 0, None
     marks = []
     for name, lines in plan:
@@ -351,16 +460,20 @@ def png(rows, path):
 
 def main(argv):
     out = argv[argv.index('--png') + 1] if '--png' in argv else None
-    sess, stop, frames = run(typed='--placed' not in argv)
+    sess, stop, frames = run(typed='--placed' not in argv, t7='--t7' in argv)
     print('stop', stop and (stop.cause, str(stop.detail)[:300]))
     for name, rows in frames.items():
         print(name, frame_sha(rows)[:16])
-        if out:
+        # T7: the second session's own stages only (its Librarian steps
+        # before the edit repeat the first session's)
+        if out and ('--t7' not in argv or name.startswith('t7_') or name.endswith('_t7_process')):
             png(rows, os.path.join(out, 'tutorial_%s.png' % name))
     for c in CLASSES:
         got = saved_files(sess.m, c + '.esp')
         same = [v for v, codes in got if codes == file_codes(file_text(c))]
-        print('file', c, 'versions', [v for v, _c in got], 'equal to the text:', same)
+        proc = [v for v, codes in got if codes == file_codes(file_text(PROCESS))]
+        print('file', c, 'versions', [v for v, _c in got], 'equal to the text:', same,
+              'to the process form:', proc)
     for pane in ('text', 'sink'):
         print('--', pane)
         for s in history(sess.m, pane):

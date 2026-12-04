@@ -46,9 +46,16 @@ nature debugger_window;
 attribute last := 0;
 
 % :create(#window, W) -- INTERPOLATED (selector PRINTED TM-134 folio 58;
-% body OURS): a standard_io_window with no options, its echo off.
+% body OURS): a standard_io_window, its echo off, at the screen's top-left
+% corner: PRINTED, TM-134 folio 64 (PDF p68), the prose over Fig. 6-3
+% (TRANSLATION): "the window of ratio 4 has been moved to the centre with
+% the window manipulator, but its original display position is the
+% top-left corner" (2026-12-03; before, OURS, where the mouse was).  The
+% option {under, hidden_part} (OURS, standard_io_window.esp open/1): only
+% the part under it that holds other windows is saved, and a restack
+% lifts only the part it changes (window_pane.esp create_hidden_part/7).
 :create(Class, W) :-
-        :create(Class, [], W),
+        :create(Class, [{position, 0, 0}, {under, hidden_part}], W),
         :inhibit_echo(W),
         Class!last := W;
 

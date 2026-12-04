@@ -222,22 +222,150 @@ tested code 37, which the drive never sends: it types `%` as JIS
 
 ## Next
 
-1. **Fig. 6-3's first window**, `:initiate(Object1,351)`. Its window is
-   742 x 796 dots (2*(351+20), plus 54: folio 60). It is made and drawn
-   at (358, 137), with its circle and the prompt `Ratio(2,3,..<350)= `
-   (prototype run, 2026-12-03). After the click and the ratio, the run
-   stops at `bitmap_display save/7: winfb status 4`. The debugger
-   (standard_io_window → coordinator → save_memory) is then saving the
-   area under a window it shows. Status 4 is BADSAVE (psi/winfb.py
-   `save_area`): the window box's save memory (65,536 words) or its 16
-   slots are used up. The area of the 742-dot window alone is 47 x 796 =
-   37,412 words. Which limit was hit is NOT YET MEASURED. Fixing either
-   means a bigger save memory in the window box model and its Bluesim
-   twin, or freeing saved areas sooner.
-2. **T7 on the tutorial class:** `:create(#hypocycloid_drawer,300,Cyc)`
-   and the process form (folio 66, the as_program variant).
-3. **Typing cost:** editor_text_buffer `insert/4` on a list is
-   quadratic. A gap buffer (IPSJ 114007) would make typing linear.
-4. **Pmacs:** two left clicks closer together than the double-click time
+1. **Fig. 6-3's manipulator move:** the caption says the ratio-4 window
+   was moved to the centre with the window manipulator. Moving a
+   hidden-part pane saves its image while its under is held (68,706
+   words here, ESTIMATE): over the 65,536-word save memory. Either a move
+   that saves less, or the save memory on SDRAM (H8,
+   `docs/simpos/subsystems/window.md` §7).
+2. **Pmacs:** two left clicks closer together than the double-click time
    merge into `ll`, so the sweep needs a pause between its corners (the
    drive's `quiet`). TM-134 says nothing about the time.
+3. **The Librarian's other nine commands** (Check, Uncompile, Save, Load,
+   Delete, Info, Classes, Predicates, Execute) answer `not stood in.`;
+   TM-134 shows none of them.
+4. **Pmacs's save echo of a visited file** is the full pathname with its
+   version (`>sys>user>pmpsi>hypocycloid_drawer.esp.2 > write end`);
+   Fig. 6-4 shows `hypocycloid_drawer.esp > write end`.
+
+## Fig. 6-3 as printed, T7, the gap buffer and Print (2026-12-03)
+
+The brief: run Fig. 6-3's actual dialogue, T7 on the tutorial class, make
+typing linear, and the Librarian's Print. All four run;
+`psi/test_tutorial.py` pins them (36 tests, about 60 s for both drives).
+
+### Fig. 6-3 as printed
+
+- **The stop, measured.** With radius 351 the window is 743 x 807 dots
+  (2*(351+20) + 3 by that + 54 + 10, the stand-in's frame). Saved whole
+  under it: 37,929 words; the debugger's `> Success !!` then lifts it
+  whole (coordinator uncover/3), another 37,929: 92,904 words of 65,536,
+  BADSAVE with 5 of the 16 slots in use. So the words ran out, not the
+  slots. The whole printed dialogue (two windows) peaks at 137,622 words
+  with whole-rectangle saves (MEASURED, the memory enlarged in a scratch
+  run).
+- **The size of the PSI's save memory** is not in any held document
+  (`docs/simpos/m8_stops.md` §1; TM-225 p10 gives only "several to
+  several tens of times" the frame memory, a lower bound). Raising
+  SAVE_WORDS would be INFERENCE and the frozen-format change that
+  `window.md` §7 leaves to H8. So it stays 65,536 words, and **the
+  tutorial's windows save less** (TM-225 p10, PROSE: a hidden window's
+  image, "all of it or its hidden part", is saved): the MENDELS title
+  raise step's option (b), carried over (OURS):
+  - `window_pane.esp` create_hidden_part/7: create/7's pane, its under
+    saved by save_under/6 (only the box of the windows it covers);
+  - lift_over/2: a restack lifts such a pane only over the part it
+    changes, and does NOT grow the part to the pane's box; what lies
+    under it there is copied out of its under's area (save_memory.esp
+    drawn_below/6) and, when it is laid back, the frame there is copied
+    back into that area (kept_below/6, which refuses loudly when a window
+    below meets the part outside the area);
+  - the copies are windev show_part/11 and keep_part/11: the 2026-11-26
+    extension's `target` and `copy`, no new device command, so
+    `bsv/Win*` and winfb.py are unchanged;
+  - lay/1 after a whole lift and move_to/3 keep the cut form
+    (save_under_below/7, save_under/6);
+  - users: the 1985 `window` (option `{under, hidden_part}`,
+    `standin/window.esp`) and the Pmacs program's window
+    (`under(hidden_part)`, `standin/pmacs.esp`; `pmacs_window.esp`
+    lets an erased pane go before the new one is saved). Every other
+    pane keeps create/7's whole save (window M7's and MENDELS's pins).
+- **Evidence:** the frames are those of the whole-save run with the
+  memory enlarged to 1,048,576 words (identical shas, placed drive);
+  every P1 and Librarian frame keeps its pin; the typed drive peaks at
+  61,131 words (test_t5_save_memory pins the areas in use at the end).
+- **The windows' place, PRINTED:** folio 64's caption (TRANSLATION):
+  "the window of ratio 4 has been moved to the centre with the window
+  manipulator, but its original display position is the top-left
+  corner". So `:create(#window, W)` places it at (0, 0) (before: OURS,
+  centred on the mouse).
+- **The dialogue** (`tutorial.py` t5_script): `:new(...,Object1).`,
+  `:initiate(Object1,351).`, a click in its window, `3`; a click in the
+  debugger, `:new(...,Object2).`, `:initiate(Object2).`, a click in the
+  second window, `4`. The brief said "351, ratio 4"; the print has 351
+  with ratio 3 and the default radius with ratio 4, as driven here.
+
+| stage | screen | vs Fig. 6-3 |
+|---|---|---|
+| t5_initiate | `tutorial_t5_initiate.png`: the 743 x 807 window at the top-left, its circle, `Ratio(2,3,..<350)= ` | matches the prompt and the place (caption) |
+| t5_ratio | `tutorial_t5_ratio.png`: three cusps | matches the first window's curve |
+| t5_new2 | `tutorial_t5_new2.png`: the debugger raised over the window's right edge | Fig. 6-3 also has the debugger over the first window |
+| t5_initiate2 | `tutorial_t5_initiate2.png`: the second window over the first, `<199)= ` | |
+| t5_ratio2 | `tutorial_t5_ratio2.png`: four cusps; the debugger's four goals, each `> Success !!`; the Variable Window's `Object1 = ...,` and `Object2 = ...;` | matches the dialogue and the Variable Window; DIFFERS: the second window stays at the top-left (not moved to the centre), so it hides `Ratio(2,3,..<350)= 3` and part of the first curve; `debugger_1` (theirs `debugger_3`); the status band's user and version are the boot route's |
+
+### T7: the process form, Fig. 6-4
+
+`python3 -I psi/tutorial.py --t7` is a second session (Fig. 6-4 is one:
+its debugger is `debugger_1`), on the three files of the first put on the
+disk (place(), code for code what Pmacs saves, test_typed_equals_placed):
+
+- the Librarian catalogues and compiles trigonometric_function and
+  with_user_window, prints with_user_window, catalogues and compiles
+  hypocycloid_drawer (version 1);
+- Pmacs (swept at the lower left, clear of the Librarian, OURS) visits
+  hypocycloid_drawer.esp (C-x C-f) and edits it into folio 66's process
+  form with C-n, C-a, C-k and typing (`edit_keys`, OURS: line by line
+  from difflib, 115 keys and 1,422 typed characters), then C-x C-s:
+  version 2, code for code `psi/tutorial/hypocycloid_drawer_process.esp`;
+- a click on the Command pane's title gives it the keyboard back; the
+  class is catalogued (the held reader reads version 2) and compiled
+  again, so the text pane ends with Fig. 6-4's 21 lines: `Printed.`,
+  then the class catalogued and compiled twice;
+- the debugger: `:create(#hypocycloid_drawer,300,Cyc).`,
+  `:create(#process,Proc).`, `:activate(Proc,Cyc).`, each `> Success
+  !!`, the Variable Window `Cyc = $hypocycloid_drawer,` `Proc =
+  $process;`; a click in the window, `6`: the six-cusped curve and `Any
+  key(End=^Z)?`; control-Z: `:kill(W)`, the window gone and what it
+  covered drawn back.
+
+`psi/tutorial/hypocycloid_drawer_process.esp` is tm0134_p70.esp (PRINTED)
+plus folios 60-61's locals, corrections marked (C8: `2+(` -> `2*(`, the
+window must hold Fig. 6-4's whole circle of radius 300; C9: `:operat` ->
+operate). test_process_form_differs_only_where_corrected checks it.
+
+| stage | screen | vs Fig. 6-4 |
+|---|---|---|
+| t7_print | `tutorial_t7_print.png`: `Printed.` | matches the first line |
+| t7_find, t7_edited, t7_saved | `tutorial_t7_find.png`, `_edited`, `_saved`: the buffer visited, edited, saved | no printed screen |
+| compile_hypocycloid_drawer_t7_process | `tutorial_compile_hypocycloid_drawer_t7_process.png` | the text pane's last 20 lines match the figure's prefixes; DIFFERS: ours keeps an empty cursor row at the bottom, so `Printed.` has scrolled off (the figure shows it) |
+| t7_activate | `tutorial_t7_activate.png`: the window at the top-left | |
+| t7_ratio | `tutorial_t7_ratio.png` | matches: the window `< Hypocycloid >` at the top-left with `Ratio(2,3,..<299)= 6`, `Any key(End=^Z)?` and the cursor, the six-cusped curve with the rolling circle at the bottom; debugger_1's three goals and Variable Window; the Librarian Text behind them; Pmacs at the lower left under the window. DIFFERS: Pmacs's echo is the full pathname (Next 4); no file_manipulator_1 window; places and sizes of the other windows are OURS |
+| t7_end | `tutorial_t7_end.png`: after control-Z | not printed (§6.6's prose) |
+
+### The gap buffer
+
+editor_text_buffer kept the text as a list and inserted with insert/4,
+copying the list up to the point at every key: 90% of the kl0 steps of
+typing the first file (5.7 M of 6.35 M, MEASURED). Since this step the
+text is a gap buffer in a 16-bit string (OURS; the structure of
+Emacs-like editors, IPSJ 114007 calls Pmacs "Emacs-like"); the list is
+made only when read (text/2; `:text/2` for pmacs_display). Every frame
+of the typed drive keeps its pin, and test_gap_buffer checks 300 random
+inserts and deletes against a Python list. The typed drive takes 31 s
+(was 95 s).
+
+### Print
+
+The Librarian's Print asks `Input Class Name.` (INFERENCE, as Compile),
+then prints `Printed.` (PRINTED, Fig. 6-4's first line). The class's
+catalogued source text goes to `#librarian!printed` (OURS: no printer is
+stood in), from `:source(#library, Name, ^Text)` (OURS,
+`librarian_simpos.py`). A class not catalogued: `Not printed.` (OURS).
+
+### Tests, injections
+
+New tests: test_t5_top_left, test_t5_save_memory, test_t5_first_curve,
+test_gap_buffer, test_process_form_differs_only_where_corrected, and
+TestT7's ten. Changed: test_t5_window (both windows), test_t5_curve
+(Fig. 6-3's last frame), FRAMES (the T5 stages). The injections are in
+`tools/injections/tutorial_t7.json`; INJECTIONS_TABLE

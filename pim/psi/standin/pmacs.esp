@@ -67,8 +67,11 @@ instance
         :get_number_string(#symbolizer, #pmacs!count, NS),
         :append(#string, ["pmacs_", NS], Title),
         place(X, Y, W, H),
+        % under(hidden_part) (2026-12-03, OURS): only the part under the
+        % window that holds other windows is saved (pmacs_window.esp), so
+        % the tutorial's Fig. 6-3 fits the save memory
         :create(#pmacs_window, [title(Title), position(X, Y), size(W, H),
-                                editor(#pmacs_program_editor)], Win),
+                                editor(#pmacs_program_editor), under(hidden_part)], Win),
         first_buffer(B),
         :set_input_buffer(Win, B),
         :activate(Win),

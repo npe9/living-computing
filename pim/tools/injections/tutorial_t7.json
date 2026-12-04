@@ -1,0 +1,91 @@
+{
+  "tests": [
+    "psi/test_tutorial.py"
+  ],
+  "injections": [
+    {
+      "name": "window_not_top_left",
+      "file": "psi/standin/window.esp",
+      "old": ":create(Class, [{position, 0, 0}, {under, hidden_part}], W),",
+      "new": ":create(Class, [{under, hidden_part}], W),"
+    },
+    {
+      "name": "window_whole_save",
+      "file": "psi/standin/window.esp",
+      "old": ":create(Class, [{position, 0, 0}, {under, hidden_part}], W),",
+      "new": ":create(Class, [{position, 0, 0}], W),"
+    },
+    {
+      "name": "part_grown_for_hidden",
+      "file": "psi/standin/coordinator.esp",
+      "old": "part_of([U | Us], B0, B) :- hidden(U!pane), !, part_of(Us, B0, B);\n",
+      "new": ""
+    },
+    {
+      "name": "kept_below_not_copied",
+      "file": "psi/standin/save_memory.esp",
+      "old": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :-\n",
+      "new": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :- !;\nkept_part_off([L, T, R, D], Base, AL, AT, AR, AD) :-\n"
+    },
+    {
+      "name": "pmacs_whole_save",
+      "file": "psi/standin/pmacs.esp",
+      "old": "editor(#pmacs_program_editor), under(hidden_part)], Win),",
+      "new": "editor(#pmacs_program_editor)], Win),"
+    },
+    {
+      "name": "erased_pane_counted",
+      "file": "psi/standin/pmacs_window.esp",
+      "old": "        Window!pane := 0,\n        text_size(Window, Cols, Rows),\n        :create_hidden_part(",
+      "new": "        text_size(Window, Cols, Rows),\n        :create_hidden_part("
+    },
+    {
+      "name": "gap_down_off_by_one",
+      "file": "psi/standin/editor_text_buffer.esp",
+      "old": "        value(G - 1, G1), value(E - 1, E1),\n        string_element(S, G1, C)",
+      "new": "        value(G - 1, G1), value(E - 2, E1),\n        string_element(S, G1, C)"
+    },
+    {
+      "name": "gap_never_grows",
+      "file": "psi/standin/editor_text_buffer.esp",
+      "old": "room(B, N) :- value(B!gap_end - B!gap, F), F >= N, !;",
+      "new": "room(B, N) :- value(B!gap_end - B!gap, F), F >= 0, !;"
+    },
+    {
+      "name": "print_word",
+      "file": "psi/standin/librarian.esp",
+      "old": ":putl(T, \"Printed.\");",
+      "new": ":putl(T, \"Printed\");"
+    },
+    {
+      "name": "print_nothing_kept",
+      "file": "psi/standin/librarian.esp",
+      "old": "        #librarian!printed := [Text | #librarian!printed],\n",
+      "new": ""
+    },
+    {
+      "name": "process_size_misprint",
+      "file": "psi/tutorial/hypocycloid_drawer_process.esp",
+      "old": "Obj!size_x:= 2*(Obj!radius+20),",
+      "new": "Obj!size_x:= 2+(Obj!radius+20),"
+    },
+    {
+      "name": "operate_no_kill",
+      "file": "psi/tutorial/hypocycloid_drawer_process.esp",
+      "old": ":read(W,control#\"z\"),!,:kill(W);",
+      "new": ":read(W,control#\"z\"),!;"
+    },
+    {
+      "name": "show_part_wrong_way",
+      "file": "psi/windev.py",
+      "old": "return part(m, 'show_part/11', 1)",
+      "new": "return part(m, 'show_part/11', 0)"
+    },
+    {
+      "name": "edit_keys_no_kill",
+      "file": "psi/tutorial.py",
+      "old": "out += (['ctrlkey k'] if ln else []) + ['ctrlkey k']",
+      "new": "out += ['ctrlkey k']"
+    }
+  ]
+}

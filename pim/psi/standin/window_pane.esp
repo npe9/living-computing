@@ -97,6 +97,36 @@ class window_pane has
         Pane!under := Area,
         frame(Pane);
 
+% :create_hidden_part(#window_pane, X, Y, Cols, Rows, Font, Pane) -- the
+% TM-134 tutorial, Fig. 6-3 (2026-12-03; selector and body OURS): as
+% create/7, but only the part under the pane that holds other windows is
+% saved (save_memory.esp save_under/6, the cut form), and the pane is a
+% hidden-part pane (attribute hidden_part): a restack lifts it only over
+% the part it changes (lift_over/2).  TM-225 p10 (PROSE, window.md
+% §4.1): a hidden window's image, "all of it or its hidden part", is kept
+% in a save area.  Used by the 1985 `window` stand-in (window.esp, the
+% option {under, hidden_part}): Fig. 6-3's 742 x 796 window saved whole,
+% and lifted whole when the debugger beside it writes, needs 2 x 37,929
+% words of the device's 65,536 (psi/readme/pmacs_program.md "Fig. 6-3").
+% create/7's other users keep the whole save (window M7's pins).
+% INTERPOLATED (selector and body OURS): create_hidden_part; basis above.
+:create_hidden_part(Class, X, Y, Cols, Rows, Font, Pane) :-
+        :new(Class, Pane),
+        metrics(Font, Id, Cw, Ch),
+        Pane!font := Id, Pane!cw := Cw, Pane!ch := Ch,
+        Pane!cols := Cols, Pane!rows := Rows,
+        times(Cols, Cw, 0, Iw), times(Rows, Ch, 0, Ih),
+        Pane!iw := Iw, Pane!ih := Ih,
+        Pane!w := Iw + 6, Pane!h := Ih + Ch + 9,
+        place(Pane, X, Y),
+        Pane!left := Pane!x + 3, Pane!top := Pane!y + Ch + 6,
+        Pane!cx := Pane!left, Pane!cy := Pane!top,
+        :cursor_aside(#coordinator),
+        :save_under(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Area),
+        Pane!under := Area,
+        Pane!hidden_part := yes,
+        frame(Pane);
+
 % :create_surface(#window_pane, Iw, Ih, Font, Pane) -- window M8's stops,
 % step 3 (selector and body OURS; m8_stops.md §2, §7): the pane of a
 % window drawn on before it is shown, or never shown (paragraph p_imag.esp
@@ -207,6 +237,10 @@ attribute under := 0, image := 0;
 % area of its own dots in that part; [] when the restack's part misses it
 % (nothing lifted); 0 otherwise.
 attribute part := 0;
+% the TM-134 tutorial (2026-12-03), OURS: yes for a pane made by
+% create_hidden_part/7 (lifted by lift_over/2; while lifted so, part is
+% [over, Image, L, T, R, D]).
+attribute hidden_part := no;
 % window M8's stops, step 3, OURS: a surface pane's area of bitmap memory
 % (save_memory.esp [Id, Base, Size]; 0: the pane is on the frame) and its
 % words a row.
@@ -295,16 +329,49 @@ attribute inverted := no;
 % its own dots drawn back.
 % INTERPOLATED (selector and body OURS): lay; basis above.
 :lay(Pane) :- Pane!part == [], !, Pane!part := 0;
+:lay(Pane) :- Pane!part = [over, Image, L, T, R, D], !,
+        :kept_below(#save_memory, Pane, L, T, R, D),
+        :restore(#save_memory, Image),
+        Pane!part := 0;
 :lay(Pane) :- Pane!part = [Image, X, Y, W, H], !,
         :save_under_below(#save_memory, Pane, X, Y, W, H, Under),
         Pane!under := Under,
         :restore(#save_memory, Image),
         Pane!part := 0;
+:lay(Pane) :- Pane!hidden_part == yes, !,
+        :save_under_below(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),
+        Pane!under := Under,
+        :restore(#save_memory, Pane!image),
+        Pane!image := 0;
 :lay(Pane) :-
         :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Under),
         Pane!under := Under,
         :restore(#save_memory, Pane!image),
         Pane!image := 0;
+
+% :lift_over(Pane, Part) -- the TM-134 tutorial (2026-12-03; selector and
+% body OURS): a hidden-part pane (create_hidden_part/7) lifted only over
+% its overlap with Part [X0, Y0, X1, Y1] (coordinator.esp lift_all_in/2):
+% its own dots there saved, the overlap cleared and what is under it there
+% drawn back from the part of its under's area that the overlap meets
+% (save_memory.esp drawn_below/6, the device's copy from an area, the
+% 2026-11-26 extension); the under is kept, not freed.  lay/1 copies the
+% frame there back into the under's area (save_memory.esp kept_below/6:
+% what is then below the pane) and draws the saved dots back.  Unlike
+% lift_in/2, the part is not grown to the under's box (a frame's under is
+% restored whole), so a restack for a window beside the pane saves only
+% the overlap: TM-225 p10 (PROSE, window.md §4.1), a hidden window's
+% image, "all of it or its hidden part", is kept in a save area.
+% INTERPOLATED (selector and body OURS): lift_over; basis above.
+:lift_over(Pane, [X0, Y0, X1, Y1]) :-
+        larger(Pane!x, X0, L), larger(Pane!y, Y0, T),
+        low_end(Pane!x + Pane!w, X1, R), low_end(Pane!y + Pane!h, Y1, D),
+        L < R, T < D, !,
+        :save(#save_memory, L, T, R - L, D - T, Image),
+        :fill(#bitmap_display, L, T, R - L, D - T, reset),
+        :drawn_below(#save_memory, Pane, L, T, R, D),
+        Pane!part := [over, Image, L, T, R, D];
+:lift_over(Pane, _) :- Pane!part := [];
 
 % :lift_in(Pane, Part) -- the title raise step (MENDELS, 2026-11-28;
 % selector and body OURS): a frame (a pane whose under is save_memory's
@@ -1146,6 +1213,25 @@ rem16(V, R) :- value(V - V / 16 * 16, R);
 rem64(V, R) :- value(V - V / 64 * 64, R);
 
 moved(Pane, X, Y) :- X == Pane!x, Y == Pane!y, !;
+% the TM-134 tutorial (2026-12-03, OURS): a hidden-part pane is lifted
+% whole (its under drawn back and freed), its new under saved as
+% create_hidden_part/7 saves it (the pane is skipped as lifted: image set),
+% and its own dots drawn at the new place from the lifted image's area
+% (windev show/7; a save area's rows are an area's, pitch ceil(W/16))
+moved(Pane, X, Y) :- Pane!hidden_part == yes, !,
+        W = Pane!w, H = Pane!h,
+        :save(#save_memory, Pane!x, Pane!y, W, H, Image),
+        :restore(#save_memory, Pane!under),
+        Pane!under := 0, Pane!image := Image,
+        :save_under(#save_memory, X, Y, W, H, Under),
+        Pane!under := Under, Pane!image := 0,
+        Image = [_, Base, _], value((W + 15) / 16, Pitch),
+        :show(#bitmap_display, Base, Pitch, W, H, X, Y),
+        :free(#save_memory, Image),
+        value(X - Pane!x, Dx), value(Y - Pane!y, Dy),
+        Pane!x := X, Pane!y := Y,
+        Pane!left := Pane!left + Dx, Pane!top := Pane!top + Dy,
+        Pane!cx := Pane!cx + Dx, Pane!cy := Pane!cy + Dy;
 moved(Pane, X, Y) :-
         W = Pane!w, H = Pane!h, Old = Pane!under,
         :save(#save_memory, Pane!x, Pane!y, W, H, Image),
