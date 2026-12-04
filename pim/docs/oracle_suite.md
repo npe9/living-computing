@@ -283,10 +283,14 @@ In short:
       reads them as PDSS's `blt_put_console` shows them: an integer as
       its character, an 8-bit string as its text, no line feed. The
       calls happen where the guard makes them, in order.
-  - **`substring(` becomes `builtin#substring(`** in b_string,
-    b_string_s and b_string_e. PIMOS writes PDSS's built-in that way
-    (`e-syntax.tex` 1699, held `shell/utils/rmdir.kl1`:76). These three
-    then stop on `set_substring/4`, which has no PIMOS form.
+  - **`substring(`, `set_substring(` and `append_string(` become
+    `builtin#substring(` and so on** in b_string, b_string_s and
+    b_string_e. PIMOS writes these PDSS built-ins that way (held
+    `shell/utils/rmdir.kl1`:76, `server/login/login/int.kl1`:34; 248
+    uses of `builtin#append_string` in the held PIMOS source). OBSERVED
+    before each was added: `undefined predicate found : substring/ 5`,
+    then `set_substring/ 4`, then `append_string/ 3`. With all three,
+    b_string and b_string_s match.
 - **The shim (OURS), `ref/pimm/oracle_pdss_shim.kl1`.** It is compiled
   before a program that names `'Sho-en'` (16 test/ programs) or
   `file:create` (sample check). It has two parts.
@@ -330,11 +334,13 @@ In short:
       queen (two goals each). They differ by 1.6-7.7% for bup,
       espascal and etsmall.
   - **dead and check (24 jobs):** the golden is PDSS's own deadlock
-    detector's report, which PIMOS has no counterpart for.
-    - SUSPENDS: the goal never ends, and nothing is left to run (a
-      perpetual suspension).
-    - PIMOS reports one at a full collection (`e-shoen.tex` `deadlock`,
-      type 0), which these short runs never reach.
+    detector's report.
+    - PIMOS detects the same cases at the instruction and reports them
+      as `deadlock` exceptions, in its own words (`e-shoen.tex`, types
+      10-15: collect_value, suspend on HOOK or VOID, unify of HOOK
+      variables; `merger_deadlock`). So there is no byte compare.
+    - `pimm.py` detects no deadlock. Outcome SUSPENDS: the goal never
+      ends and nothing is left to run. Cause `model`.
   - **bestpath:** names module `bp`, which is not in the distribution.
     PDSS's own run aborts too.
   - **kl1cmp:** kl1cmp1 and kl1cmp2 run as one program, job `s_kl1cmp`,
@@ -344,24 +350,25 @@ In short:
 
 | set | MATCHES | MATCHES-PDSS | DIFFERS | SUSPENDS | STOPS | total |
 |---|---|---|---|---|---|---|
-| pdss_test | 29 | 0 | 11 | - | 40 | 80 |
+| pdss_test | 31 | 0 | 11 | - | 38 | 80 |
 | pdss_sample (jobs) | 10 | 0 | 0 | 15 | 12 | 37 |
 
 - **pdss_test by cause:**
-  - 29 MATCHES;
-  - 28 stop or differ on the model (`model`);
-  - 22 on a PDSS feature PIMOS does not have (`PDSS-only`);
+  - 31 MATCHES;
+  - 27 stop or differ on the model (`model`);
+  - 18 on a PDSS feature PIMOS does not have (`PDSS-only`);
+  - 3 `unsettled` (b_raise_e, b_raise_s, b_type_s; below);
   - 1 on PIMOS's documented behaviour (`PIMOS`).
 - **pdss_sample by cause:**
   - 10 MATCHES;
-  - 15 SUSPENDS (an oracle only PDSS has: `PDSS-only`);
+  - 15 SUSPENDS (`model`: no deadlock detection);
   - 11 model stops;
   - 1 `held` (bestpath).
 - **run_everything rows.** Each D: row takes the worst of its jobs. Of
   the 95:
-  - 39 DONE;
+  - 41 DONE;
   - 11 RUNS-DIFFERS;
-  - 44 STOPS;
+  - 42 STOPS;
   - 1 SEE-ROW (kl1cmp2 runs with kl1cmp1).
 
 ### The model's gaps, by programs blocked
@@ -370,15 +377,16 @@ First stops only: a program past its first stop may meet another.
 
 | gap (`pimm.py`) | blocks |
 |---|---|
-| a goal suspends on a merger input, or a merger input is unified with a hooked variable or another merger input | 10 samples: check_12, 13, 15, 23, 24, go; dead_0, 12, 23, 24 |
-| `write_constant` not executed | 8: write_cnst, and seven `_e` tests (b_arith_e, b_f_arith_e, b_f_func1_e, b_f_func2_e, b_f_tfunc_e, b_func_e, b_logic_e) at their first `C0 = [add_resource(100),start\|C]` |
+| no deadlock detection (`e-shoen.tex` `deadlock` types 10-15): the goal suspends forever (SUSPENDS) | 15 samples: check_0, 10, 11, 20, 21, 22, 30, 31; dead_10, 11, 20, 21, 22, 30, 31 |
+| a goal suspends on a merger input, or a merger input is unified with a hooked variable or another merger input | 10 samples: check_12, 13, 15, 23, 24, go; dead_0, 12, 23, 24 (the same deadlock cases, met first as a merger refusal) |
+| `write_constant` not executed | 8: write_cnst, and seven `_e` tests (b_arith_e, b_f_arith_e, b_f_func1_e, b_f_func2_e, b_f_tfunc_e, b_func_e, b_logic_e), each right after its first group's title; where in the test is not located |
 | `wait_constant` on a structure | 6: check_cnst, jnon_type, jnon_type_s, test_cnst, wait_cnst, wait_cnst_s |
 | priorities: `current_priority`, `enqueue_goal_with_priority` with 2 arguments, `calculate_priority_from_minimum` of -1 | 3: b_pri_pro, b_pri_s, b_pri_e |
 | `predicate_to_code` built-in exception | 3: b_code, b_code_s, b_code_e |
-| a raised exception (tag 0) that no shoen accepts | 2: b_raise_e, b_raise_s (the shim passes PDSS's tag bits to PIMOS's mask unchanged) |
 | guard integer arithmetic that overflows does not fail (`e-builtin.tex` 236-239: it fails) | 1: g_arith (DIFFERS, checks j and k) |
 | unify of two string objects (the KLIC set's gap) | 1: get_val_e |
 | a goal failed inside a shoen | 1: get_cnst_e |
+| built-in exception: not a string | 1: b_string_e |
 | built-in exception: vector | 1: b_vector_e |
 | `diff` on two non-atomic terms | 1: g_diff |
 | guard `or` | 1: g_logic |
@@ -388,7 +396,6 @@ First stops only: a program past its first stop may meet another.
 
 - **No PIMOS built-in:**
   - `intern_atom/2`: b_atom, b_atom_s, b_atom_e (compile);
-  - `set_substring/4`: b_string, b_string_s, b_string_e (compile);
   - `unbound/4`: b_type. PIMOS's is `unbound/2`.
 - **min, max, abs, sin and the like inside `:=` and `$:=`.** PIMOS's
   expressions are only those of `e-syntax.tex`'s table "Arithmetic
@@ -400,10 +407,15 @@ First stops only: a program past its first stop may meet another.
 - **Refused by the held compiler:**
   - the guard `float(X)` blocks is_type (`invalid guard goal`);
   - a predicate with no clause after `otherwise` blocks g_vec_str.
-- **b_type_s, check f.** The expected value 1769188620 is PDSS's hash
-  of a string. The same clause also matches a string in its head. So
-  the cause is not settled: PDSS's hash function or the string-unify
-  gap.
+- **Unsettled.**
+  - **b_type_s, check f.** The expected value 1769188620 is PDSS's hash
+    of a string. The same clause also matches a string in its head. So
+    the cause is either PDSS's hash function or the string-unify gap.
+  - **b_raise_e, b_raise_s.** Each printed `ab` (two raised exceptions
+    reported, as code 12 with PDSS's Info) and then stopped:
+    `refused: an exception (tag 0) no shoen accepts`. The shim passes
+    PDSS's tag and mask bits to PIMOS unchanged. So the cause is either
+    the model or that mapping.
 - **g_f_arith, checks j and k (`PIMOS`).** A float overflow gives
   infinity in PIMOS (`e-builtin.tex` 509), so the guard succeeds. PDSS
   fails the guard (`docs/float.md` "Overflow").
@@ -416,6 +428,17 @@ First stops only: a program past its first stop may meet another.
 |---|---|---|
 | t_b_arith@ans | `add00(2468):-` becomes `add00(2469):-` | DIFFERS, line 2: `*bcdefghi` |
 | t_b_arith@put | one `put_console` left unconverted | STOPS, `refused: put_console` |
+| s_check_10@nostub | the shim served without its window and file stubs | STOPS, `compile: !ERROR! undefined module : work:: window` |
+| t_b_raise_e@low | the shim's answer to `resource_low` left out | STOPS, `Failure> b_raise_e: shoen_check/ 3` |
+
+**What the shim was seen to do.** Letters were printed through it
+(a report the shim passed on or translated): get_cnst_e and get_val_e
+(`abcdefgh` per group), b_pri_e (`ab`), b_string_e and b_vector_e (`a`),
+and b_raise_e and b_raise_s (`ab`). b_raise's `a` needs
+`exception(12,{_,key,info},..)`, so the code-12 mapping and the Info
+rewrite were compared there. Which of the other letters came through an
+exception, and not `terminated`, is not separated. Codes 1, 3, 5, 16, 17
+and 18 are unproven.
 
 **Compare injections.** There are 11 new ones, run by `--check`. All
 came out as predicted:

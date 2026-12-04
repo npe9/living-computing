@@ -50,6 +50,48 @@
    "wall": 9.6,
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>klicshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[klicshim.kl1@0] Compile Module : io\n=>  :- module io .\nCompile Succeeded : io\n\n[klicshim.kl1@24] Compile Module : klicio\n=>  :- module klicio .\nCompile Succeeded : klicio\n\n[klicshim.kl1@48] Compile Module : generic\n=>  :- module generic .\nCompile Succeeded : generic\n\n\"work:: generic\" Loaded\n\"work:: klicio\" Loaded\n\"work:: io\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pp_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pp_b3.kl1@0] Compile Module : main\n=>  :- module main .\nCompile Succeeded : main\n\n\"work:: main\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  Unification failure> -1\n                With> 11\n                Node> 0\n                  Pe> 0\n !! Exception (0 msec)? "
   },
+  "s_check_10@nostub": {
+   "csp": [],
+   "detail": "compile: !ERROR! undefined module : work:: window (referred from : work:: module)",
+   "exact": null,
+   "goal_instructions": 93490,
+   "goal_reductions": null,
+   "instructions": 8803047,
+   "line_at": [
+    0,
+    225609,
+    252994,
+    4510645,
+    8130605,
+    8168325,
+    8603663,
+    8662719,
+    8709557
+   ],
+   "msec": null,
+   "name": "s_check_10@nostub",
+   "outcome": "STOPS",
+   "output": "",
+   "pdss": null,
+   "pdss_reductions": null,
+   "reductions": null,
+   "row": "sample/check",
+   "set": "pdss_sample",
+   "stop": "nothing left to run, 932 goals waiting",
+   "typed": [
+    "compile",
+    "!package work",
+    "pdssshim",
+    "check_b3",
+    "!exit",
+    "listener",
+    "default_package(work).",
+    "statistics.",
+    "module:go(10)."
+   ],
+   "wall": 15.1,
+   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n\"work::Sho-en\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n!ERROR! undefined module : work:: window (referred from : work:: module)\n!ERROR! undefined module : work:: file (referred from : work:: module)\nTotal Number of Warning : 1\nTotal Number of Error : 2\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] Usage : module(ModuleName)\n        module:where(ModuleName)\n        module:aux(ModuleName)\n        module:info(ModuleName)\n        module:remove(ModuleName)\n\n 1071 reductions\n 6 msec\n\n[4] "
+  },
   "t_b_arith@ans": {
    "csp": [
     [
@@ -777,6 +819,145 @@
    ],
    "wall": 10.7,
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_arith_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_arith_b3.kl1@0] Compile Module : b_arith\n=>  :- module b_arith .\nCompile Succeeded : b_arith\n\n\"work:: b_arith\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
+  },
+  "t_b_raise_e@low": {
+   "csp": [
+    [
+     7927426,
+     "C 0fe4fb822e"
+    ],
+    [
+     7927426,
+     "S 251300000b"
+    ],
+    [
+     7927426,
+     "S 0025252520"
+    ],
+    [
+     7927426,
+     "S 004b4c312d"
+    ],
+    [
+     7927426,
+     "S 0042205465"
+    ],
+    [
+     7927426,
+     "S 0073742066"
+    ],
+    [
+     7927426,
+     "S 006f722042"
+    ],
+    [
+     7927426,
+     "S 005f526169"
+    ],
+    [
+     7927426,
+     "S 0073652028"
+    ],
+    [
+     7927426,
+     "S 0045786365"
+    ],
+    [
+     7927426,
+     "S 007074696f"
+    ],
+    [
+     7927426,
+     "S 006e292025"
+    ],
+    [
+     7927426,
+     "S 0025250000"
+    ],
+    [
+     7927428,
+     "C 000000000a"
+    ],
+    [
+     7927434,
+     "C 0fe4fb8de8"
+    ],
+    [
+     7927434,
+     "S 2513000007"
+    ],
+    [
+     7927434,
+     "S 002520425f"
+    ],
+    [
+     7927434,
+     "S 0052616973"
+    ],
+    [
+     7927434,
+     "S 0065202525"
+    ],
+    [
+     7927434,
+     "S 0025252525"
+    ],
+    [
+     7927434,
+     "S 0025252525"
+    ],
+    [
+     7927434,
+     "S 0025252525"
+    ],
+    [
+     7927434,
+     "S 0025200000"
+    ],
+    [
+     7946506,
+     "C 0000000061"
+    ]
+   ],
+   "detail": "listener: goal 1: Failure> b_raise_e: shoen_check/ 3",
+   "exact": null,
+   "goal_instructions": 88412,
+   "goal_reductions": null,
+   "instructions": 7984020,
+   "line_at": [
+    0,
+    225609,
+    252994,
+    4659191,
+    7315733,
+    7353541,
+    7788949,
+    7848724,
+    7895608
+   ],
+   "msec": null,
+   "name": "t_b_raise_e@low",
+   "outcome": "STOPS",
+   "output": "%%% KL1-B Test for B_Raise (Exception) %%%\n% B_Raise %%%%%%%%%%%%%%% a",
+   "pdss": null,
+   "pdss_reductions": null,
+   "reductions": null,
+   "row": "test/b_raise_e",
+   "set": "pdss_test",
+   "stop": "nothing left to run, 990 goals waiting",
+   "typed": [
+    "compile",
+    "!package work",
+    "pdssshim",
+    "b_raise_e_b3",
+    "!exit",
+    "listener",
+    "default_package(work).",
+    "statistics.",
+    "b_raise_e:go."
+   ],
+   "wall": 14.6,
+   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@38] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@40] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@41] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@43] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_raise_e_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_raise_e_b3.kl1@0] Compile Module : b_raise_e\n=>  :- module b_raise_e .\nCompile Succeeded : b_raise_e\n\n\"work:: b_raise_e\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  Failure> b_raise_e: shoen_check/ 3\n    Goal> shoen_check([resource_low|A],B,C)\n    Node> 0\n      Pe> 0\n !! Exception (3 msec)? "
   }
  },
  "programs": {
@@ -1382,9 +1563,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>bup_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[bup_b3.kl1@0] Compile Module : bup\n=>  :- module bup .\nCompile Succeeded : bup\n\n!WARNING![bup_b3.kl1@4] unused predicate found : go1/ 1\n=> go1(T) :- true |\n      goal(sentence,T,[kenkyuusha,wa,computer,wo,kokoromiru],[]) .\n!WARNING![bup_b3.kl1@5] unused predicate found : go2/ 1\n=> go2(T) :- true |\n      goal(sentence,T,[atarashii,nihon,no,icot,no,pim_group,no,kenkyuusha,wa,atarashii,computer,wo,kokoromiru],[]) .\n!WARNING![bup_b3.kl1@7] unused predicate found : go4/ 1\n=> go4(T) :- true |\n      goal(sentence,T,[atarashii,nihon,no,icot,no,pim_group,no,kenkyuusha,wa,atarashii,nihon,no,computer,wo,kokoromiru],[]) .\n!WARNING![bup_b3.kl1@8] unused predicate found : go5/ 1\n=> go5(T) :- true |\n      goal(sentence,T,[atarashii,nihon,no,icot,no,pim_group,no,kenkyuusha,wa,atarashii,nihon,no,pim_group,no,computer,wo,kokoromiru],[]) .\n\"work:: bup\" Loaded\nTotal Number of Warning : 5\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  34860 reductions\n 0 msec\n\n[4] "
   },
   "s_check_0": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 958 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 958 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36158,
    "goal_reductions": null,
@@ -1425,9 +1606,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_10": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36358,
    "goal_reductions": null,
@@ -1468,9 +1649,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_11": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36362,
    "goal_reductions": null,
@@ -1640,9 +1821,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_20": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36362,
    "goal_reductions": null,
@@ -1683,9 +1864,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_21": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36365,
    "goal_reductions": null,
@@ -1726,9 +1907,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_22": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36370,
    "goal_reductions": null,
@@ -1855,9 +2036,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_30": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36361,
    "goal_reductions": null,
@@ -1898,9 +2079,9 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>check_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[check_b3.kl1@0] Compile Module : module\n=>  :- module(module) .\nCompile Succeeded : module\n\n\"work:: module\" Updated\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_check_31": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36364,
    "goal_reductions": null,
@@ -2042,14 +2223,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_10": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 0200012734"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36099,
    "goal_reductions": null,
@@ -2088,14 +2269,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_11": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 0200012735"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36103,
    "goal_reductions": null,
@@ -2180,14 +2361,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_20": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 0200012738"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36106,
    "goal_reductions": null,
@@ -2226,14 +2407,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_21": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 0200012739"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36110,
    "goal_reductions": null,
@@ -2272,14 +2453,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_22": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 020001273a"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 957 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36111,
    "goal_reductions": null,
@@ -2410,14 +2591,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_30": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 020001273d"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36102,
    "goal_reductions": null,
@@ -2456,14 +2637,14 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>dead_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dead_b3.kl1@0] Compile Module : dead\n=>  :- module dead .\nCompile Succeeded : dead\n\n\"work:: dead\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "s_dead_31": {
-   "cause": "PDSS-only",
+   "cause": "model",
    "csp": [
     [
      2465597,
      "C 020001273e"
     ]
    ],
-   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here",
+   "detail": "the goal never ended (nothing left to run, 956 goals waiting); PDSS reports a deadlock here, PIMOS a deadlock exception (not modelled)",
    "exact": null,
    "goal_instructions": 36109,
    "goal_reductions": null,
@@ -11597,7 +11778,7 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_pri_s_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_pri_s_b3.kl1@0] Compile Module : b_pri_s\n=>  :- module b_pri_s .\nCompile Succeeded : b_pri_s\n\n\"work:: b_pri_s\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "t_b_raise_e": {
-   "cause": "model",
+   "cause": "unsettled",
    "csp": [
     [
      8174640,
@@ -11741,7 +11922,7 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_raise_e_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_raise_e_b3.kl1@0] Compile Module : b_raise_e\n=>  :- module b_raise_e .\nCompile Succeeded : b_raise_e\n\n\"work:: b_raise_e\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "t_b_raise_s": {
-   "cause": "model",
+   "cause": "unsettled",
    "csp": [
     [
      8415393,
@@ -11881,30 +12062,433 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_raise_s_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_raise_s_b3.kl1@0] Compile Module : b_raise_s\n=>  :- module b_raise_s .\nCompile Succeeded : b_raise_s\n\n\"work:: b_raise_s\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "t_b_string": {
-   "cause": "PDSS-only",
-   "csp": [],
-   "detail": "compile: !ERROR![b_string_b3.kl1@80] in sss00/ 3 : undefined predicate found : set_substring/ 4",
+   "cause": "",
+   "csp": [
+    [
+     9769427,
+     "C 0fe4b82e94"
+    ],
+    [
+     9769427,
+     "S 250b000008"
+    ],
+    [
+     9769427,
+     "S 0025252520"
+    ],
+    [
+     9769427,
+     "S 004b4c312d"
+    ],
+    [
+     9769427,
+     "S 0042205465"
+    ],
+    [
+     9769427,
+     "S 0073742066"
+    ],
+    [
+     9769427,
+     "S 006f722042"
+    ],
+    [
+     9769427,
+     "S 005f537472"
+    ],
+    [
+     9769427,
+     "S 00696e6720"
+    ],
+    [
+     9769427,
+     "S 0025252500"
+    ],
+    [
+     9769429,
+     "C 000000000a"
+    ],
+    [
+     9769435,
+     "C 0fe4b83a4b"
+    ],
+    [
+     9769435,
+     "S 2513000007"
+    ],
+    [
+     9769435,
+     "S 002520425f"
+    ],
+    [
+     9769435,
+     "S 0053747269"
+    ],
+    [
+     9769435,
+     "S 006e672025"
+    ],
+    [
+     9769435,
+     "S 0025252525"
+    ],
+    [
+     9769435,
+     "S 0025252525"
+    ],
+    [
+     9769435,
+     "S 0025252525"
+    ],
+    [
+     9769435,
+     "S 0025200000"
+    ],
+    [
+     9769451,
+     "C 0000000061"
+    ],
+    [
+     9769477,
+     "C 0000000062"
+    ],
+    [
+     9769482,
+     "C 000000000a"
+    ],
+    [
+     9769487,
+     "C 0fe4b8aab0"
+    ],
+    [
+     9769487,
+     "S 2513000007"
+    ],
+    [
+     9769487,
+     "S 002520425f"
+    ],
+    [
+     9769487,
+     "S 004e65775f"
+    ],
+    [
+     9769487,
+     "S 0053747269"
+    ],
+    [
+     9769487,
+     "S 006e672025"
+    ],
+    [
+     9769487,
+     "S 0025252525"
+    ],
+    [
+     9769487,
+     "S 0025252525"
+    ],
+    [
+     9769487,
+     "S 0025200000"
+    ],
+    [
+     9769508,
+     "C 0000000061"
+    ],
+    [
+     9769529,
+     "C 0000000062"
+    ],
+    [
+     9769534,
+     "C 000000000a"
+    ],
+    [
+     9769539,
+     "C 0fe4be7716"
+    ],
+    [
+     9769539,
+     "S 2513000007"
+    ],
+    [
+     9769539,
+     "S 002520425f"
+    ],
+    [
+     9769539,
+     "S 0053747269"
+    ],
+    [
+     9769539,
+     "S 006e675f45"
+    ],
+    [
+     9769539,
+     "S 006c656d65"
+    ],
+    [
+     9769539,
+     "S 006e742025"
+    ],
+    [
+     9769539,
+     "S 0025252525"
+    ],
+    [
+     9769539,
+     "S 0025200000"
+    ],
+    [
+     9769554,
+     "C 0000000061"
+    ],
+    [
+     9769568,
+     "C 0000000062"
+    ],
+    [
+     9769596,
+     "C 0000000063"
+    ],
+    [
+     9769601,
+     "C 000000000a"
+    ],
+    [
+     9769606,
+     "C 0fe4bf51db"
+    ],
+    [
+     9769606,
+     "S 2513000007"
+    ],
+    [
+     9769606,
+     "S 002520425f"
+    ],
+    [
+     9769606,
+     "S 005365745f"
+    ],
+    [
+     9769606,
+     "S 0053747269"
+    ],
+    [
+     9769606,
+     "S 006e675f45"
+    ],
+    [
+     9769606,
+     "S 006c656d65"
+    ],
+    [
+     9769606,
+     "S 006e742025"
+    ],
+    [
+     9769606,
+     "S 0025200000"
+    ],
+    [
+     9769631,
+     "C 0000000061"
+    ],
+    [
+     9769645,
+     "C 0000000062"
+    ],
+    [
+     9769669,
+     "C 0000000063"
+    ],
+    [
+     9769674,
+     "C 000000000a"
+    ],
+    [
+     9769679,
+     "C 0fe4c73549"
+    ],
+    [
+     9769679,
+     "S 2513000007"
+    ],
+    [
+     9769679,
+     "S 002520425f"
+    ],
+    [
+     9769679,
+     "S 0053756273"
+    ],
+    [
+     9769679,
+     "S 007472696e"
+    ],
+    [
+     9769679,
+     "S 0067202525"
+    ],
+    [
+     9769679,
+     "S 0025252525"
+    ],
+    [
+     9769679,
+     "S 0025252525"
+    ],
+    [
+     9769679,
+     "S 0025200000"
+    ],
+    [
+     9769712,
+     "C 0000000061"
+    ],
+    [
+     9769744,
+     "C 0000000062"
+    ],
+    [
+     9769801,
+     "C 0000000063"
+    ],
+    [
+     9769807,
+     "C 000000000a"
+    ],
+    [
+     9769812,
+     "C 0fe4c612d7"
+    ],
+    [
+     9769812,
+     "S 2513000007"
+    ],
+    [
+     9769812,
+     "S 002520425f"
+    ],
+    [
+     9769812,
+     "S 005365745f"
+    ],
+    [
+     9769812,
+     "S 0053756273"
+    ],
+    [
+     9769812,
+     "S 007472696e"
+    ],
+    [
+     9769812,
+     "S 0067202525"
+    ],
+    [
+     9769812,
+     "S 0025252525"
+    ],
+    [
+     9769812,
+     "S 0025200000"
+    ],
+    [
+     9769845,
+     "C 0000000061"
+    ],
+    [
+     9769867,
+     "C 0000000062"
+    ],
+    [
+     9769908,
+     "C 0000000063"
+    ],
+    [
+     9769913,
+     "C 000000000a"
+    ],
+    [
+     9769918,
+     "C 0fe4ca2d93"
+    ],
+    [
+     9769918,
+     "S 2513000007"
+    ],
+    [
+     9769918,
+     "S 002520425f"
+    ],
+    [
+     9769918,
+     "S 0041707065"
+    ],
+    [
+     9769918,
+     "S 006e645f53"
+    ],
+    [
+     9769918,
+     "S 007472696e"
+    ],
+    [
+     9769918,
+     "S 0067202525"
+    ],
+    [
+     9769918,
+     "S 0025252525"
+    ],
+    [
+     9769918,
+     "S 0025200000"
+    ],
+    [
+     9769959,
+     "C 0000000061"
+    ],
+    [
+     9769999,
+     "C 0000000062"
+    ],
+    [
+     9770062,
+     "C 0000000063"
+    ],
+    [
+     9770067,
+     "C 000000000a"
+    ]
+   ],
+   "detail": "",
    "exact": null,
-   "goal_instructions": 26898,
-   "goal_reductions": null,
-   "instructions": 9729515,
+   "goal_instructions": 50120,
+   "goal_reductions": [
+    82
+   ],
+   "instructions": 9787889,
    "line_at": [
     0,
     225609,
     252994,
-    9124166,
-    9161898,
-    9597093,
-    9655779,
-    9702617
+    9159179,
+    9196831,
+    9631990,
+    9690931,
+    9737769
    ],
    "msec": null,
    "name": "t_b_string",
-   "outcome": "STOPS",
-   "output": "",
-   "pdss": null,
+   "outcome": "MATCHES",
+   "output": "%%% KL1-B Test for B_String %%%\n% B_String %%%%%%%%%%%%%% ab\n% B_New_String %%%%%%%%%% ab\n% B_String_Element %%%%%% abc\n% B_Set_String_Element %% abc\n% B_Substring %%%%%%%%%%% abc\n% B_Set_Substring %%%%%%% abc\n% B_Append_String %%%%%%% abc\n",
+   "pdss": "same",
    "pdss_reductions": null,
-   "reductions": null,
+   "reductions": 82,
    "row": "test/b_string",
    "set": "pdss_test",
    "stop": "nothing left to run, 932 goals waiting",
@@ -11918,38 +12502,135 @@
     "statistics.",
     "b_string:go."
    ],
-   "wall": 9.2,
-   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_string_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_string_b3.kl1@0] Compile Module : b_string\n=>  :- module b_string .\nCompile Aborted : b_string\n\n!ERROR![b_string_b3.kl1@80] in sss00/ 3 : undefined predicate found : set_substring/ 4\n=> sss00(X,Y,Z) :- true |\n      set_substring(X,Y,Z,A) ,\n      sss00ans(A) .\n!ERROR![b_string_b3.kl1@85] in sss01/ 3 : undefined predicate found : set_substring/ 4\n=> sss01(X,Y,Z) :- true |\n      set_substring(X,Y,Z,A) ,\n      sss01ans(A) .\n!ERROR![b_string_b3.kl1@90] in sss02/ 3 : undefined predicate found : set_substring/ 4\n=> sss02(X,Y,Z) :- true |\n      set_substring(X,Y,Z,A) ,\n      sss02ans(A) .\n!ERROR![b_string_b3.kl1@97] in ast00/ 2 : undefined predicate found : append_string/ 3\n=> ast00(X,Y) :- true |\n      append_string(X,Y,A) ,\n      ast00ans(A) .\n!ERROR![b_string_b3.kl1@102] in ast01/ 2 : undefined predicate found : append_string/ 3\n=> ast01(X,Y) :- true |\n      append_string(X,Y,A) ,\n      ast01ans(A) .\n!ERROR![b_string_b3.kl1@107] in ast02/ 2 : undefined predicate found : append_string/ 3\n=> ast02(X,Y) :- true |\n      append_string(X,Y,A) ,\n      ast02ans(A) .\nTotal Number of Warning : 1\nTotal Number of Error : 6\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  Nonexistent module>> b_string\n\n[4] "
+   "wall": 12.6,
+   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_string_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_string_b3.kl1@0] Compile Module : b_string\n=>  :- module b_string .\nCompile Succeeded : b_string\n\n\"work:: b_string\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  82 reductions\n 0 msec\n\n[4] "
   },
   "t_b_string_e": {
-   "cause": "PDSS-only",
-   "csp": [],
-   "detail": "compile: !ERROR![b_string_e_b3.kl1@476] in do_set_substring/ 3 : undefined predicate found : set_substring/ 4",
+   "cause": "model",
+   "csp": [
+    [
+     37973933,
+     "C 0fe4fd21c4"
+    ],
+    [
+     37973933,
+     "S 250b00000b"
+    ],
+    [
+     37973933,
+     "S 0025252520"
+    ],
+    [
+     37973933,
+     "S 004b4c312d"
+    ],
+    [
+     37973933,
+     "S 0042205465"
+    ],
+    [
+     37973933,
+     "S 0073742066"
+    ],
+    [
+     37973933,
+     "S 006f722042"
+    ],
+    [
+     37973933,
+     "S 005f537472"
+    ],
+    [
+     37973933,
+     "S 00696e6720"
+    ],
+    [
+     37973933,
+     "S 0028457863"
+    ],
+    [
+     37973933,
+     "S 0065707469"
+    ],
+    [
+     37973933,
+     "S 006f6e2920"
+    ],
+    [
+     37973933,
+     "S 0025252500"
+    ],
+    [
+     37973935,
+     "C 000000000a"
+    ],
+    [
+     37973941,
+     "C 0fe4fd2d7e"
+    ],
+    [
+     37973941,
+     "S 2513000007"
+    ],
+    [
+     37973941,
+     "S 002520425f"
+    ],
+    [
+     37973941,
+     "S 0053747269"
+    ],
+    [
+     37973941,
+     "S 006e672025"
+    ],
+    [
+     37973941,
+     "S 0025252525"
+    ],
+    [
+     37973941,
+     "S 0025252525"
+    ],
+    [
+     37973941,
+     "S 0025252525"
+    ],
+    [
+     37973941,
+     "S 0025200000"
+    ],
+    [
+     37984107,
+     "C 0000000061"
+    ]
+   ],
+   "detail": "listener: goal 1: (nothing) (run: refused: built-in exception: not a string: (2, 66252))",
    "exact": null,
-   "goal_instructions": 27212,
+   "goal_instructions": 50814,
    "goal_reductions": null,
-   "instructions": 37924730,
+   "instructions": 37992775,
    "line_at": [
     0,
     225609,
     252994,
     4906405,
-    37317952,
-    37355786,
-    37791160,
-    37850680,
-    37897518
+    37362178,
+    37399986,
+    37835348,
+    37895123,
+    37941961
    ],
    "msec": null,
    "name": "t_b_string_e",
    "outcome": "STOPS",
-   "output": "",
+   "output": "%%% KL1-B Test for B_String (Exception) %%%\n% B_String %%%%%%%%%%%%%% a",
    "pdss": null,
    "pdss_reductions": null,
    "reductions": null,
    "row": "test/b_string_e",
    "set": "pdss_test",
-   "stop": "nothing left to run, 932 goals waiting",
+   "stop": "refused: built-in exception: not a string: (2, 66252)",
    "typed": [
     "compile",
     "!package work",
@@ -11961,34 +12642,449 @@
     "statistics.",
     "b_string_e:go."
    ],
-   "wall": 22.1,
-   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_string_e_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_string_e_b3.kl1@0] Compile Module : b_string_e\n=>  :- module b_string_e .\nCompile Aborted : b_string_e\n\n!ERROR![b_string_e_b3.kl1@476] in do_set_substring/ 3 : undefined predicate found : set_substring/ 4\n=> do_set_substring(X,Y,Z) :- true |\n      set_substring(X,Y,Z,A) .\n!ERROR![b_string_e_b3.kl1@477] in do_append_string/ 2 : undefined predicate found : append_string/ 3\n=> do_append_string(X,Y) :- true |\n      append_string(X,Y,A) .\nTotal Number of Warning : 1\nTotal Number of Error : 2\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  Nonexistent module>> b_string_e\n\n[4] "
+   "wall": 21.8,
+   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>pdssshim.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[pdssshim.kl1@0] Compile Module : Sho-en\n=>  :- module'Sho-en' .\nCompile Succeeded : Sho-en\n\n[pdssshim.kl1@39] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n!WARNING![pdssshim.kl1@41] in create/ 2 : always fails : pdssshim_window_create= not_served\n=> create(_,_) :- true |\n      pdssshim_window_create= not_served .\n[pdssshim.kl1@42] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n!WARNING![pdssshim.kl1@44] in create/ 3 : always fails : pdssshim_file_create= not_served\n=> create(_,_,_) :- true |\n      pdssshim_file_create= not_served .\n\"work:: window\" Loaded\n\"work::Sho-en\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 3\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_string_e_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_string_e_b3.kl1@0] Compile Module : b_string_e\n=>  :- module b_string_e .\nCompile Succeeded : b_string_e\n\n\"work:: b_string_e\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3] "
   },
   "t_b_string_s": {
-   "cause": "PDSS-only",
-   "csp": [],
-   "detail": "compile: !ERROR![b_string_s_b3.kl1@66] in sss00/ 0 : undefined predicate found : set_substring/ 4",
+   "cause": "",
+   "csp": [
+    [
+     9415854,
+     "C 0fe4b81f10"
+    ],
+    [
+     9415854,
+     "S 251b00000b"
+    ],
+    [
+     9415854,
+     "S 0025252520"
+    ],
+    [
+     9415854,
+     "S 004b4c312d"
+    ],
+    [
+     9415854,
+     "S 0042205465"
+    ],
+    [
+     9415854,
+     "S 0073742066"
+    ],
+    [
+     9415854,
+     "S 006f722042"
+    ],
+    [
+     9415854,
+     "S 005f537472"
+    ],
+    [
+     9415854,
+     "S 00696e6720"
+    ],
+    [
+     9415854,
+     "S 0028537573"
+    ],
+    [
+     9415854,
+     "S 0070656e64"
+    ],
+    [
+     9415854,
+     "S 0029202525"
+    ],
+    [
+     9415854,
+     "S 0025000000"
+    ],
+    [
+     9415856,
+     "C 000000000a"
+    ],
+    [
+     9415862,
+     "C 0fe4b82aca"
+    ],
+    [
+     9415862,
+     "S 2513000007"
+    ],
+    [
+     9415862,
+     "S 002520425f"
+    ],
+    [
+     9415862,
+     "S 0053747269"
+    ],
+    [
+     9415862,
+     "S 006e672025"
+    ],
+    [
+     9415862,
+     "S 0025252525"
+    ],
+    [
+     9415862,
+     "S 0025252525"
+    ],
+    [
+     9415862,
+     "S 0025252525"
+    ],
+    [
+     9415862,
+     "S 0025200000"
+    ],
+    [
+     9415886,
+     "C 0000000061"
+    ],
+    [
+     9415920,
+     "C 0000000062"
+    ],
+    [
+     9415925,
+     "C 000000000a"
+    ],
+    [
+     9415930,
+     "C 0fe4b892e5"
+    ],
+    [
+     9415930,
+     "S 2513000007"
+    ],
+    [
+     9415930,
+     "S 002520425f"
+    ],
+    [
+     9415930,
+     "S 004e65775f"
+    ],
+    [
+     9415930,
+     "S 0053747269"
+    ],
+    [
+     9415930,
+     "S 006e672025"
+    ],
+    [
+     9415930,
+     "S 0025252525"
+    ],
+    [
+     9415930,
+     "S 0025252525"
+    ],
+    [
+     9415930,
+     "S 0025200000"
+    ],
+    [
+     9415959,
+     "C 0000000061"
+    ],
+    [
+     9415988,
+     "C 0000000062"
+    ],
+    [
+     9415993,
+     "C 000000000a"
+    ],
+    [
+     9415998,
+     "C 0fe4be5ec6"
+    ],
+    [
+     9415998,
+     "S 2513000007"
+    ],
+    [
+     9415998,
+     "S 002520425f"
+    ],
+    [
+     9415998,
+     "S 0053747269"
+    ],
+    [
+     9415998,
+     "S 006e675f45"
+    ],
+    [
+     9415998,
+     "S 006c656d65"
+    ],
+    [
+     9415998,
+     "S 006e742025"
+    ],
+    [
+     9415998,
+     "S 0025252525"
+    ],
+    [
+     9415998,
+     "S 0025200000"
+    ],
+    [
+     9416022,
+     "C 0000000061"
+    ],
+    [
+     9416045,
+     "C 0000000062"
+    ],
+    [
+     9416082,
+     "C 0000000063"
+    ],
+    [
+     9416087,
+     "C 000000000a"
+    ],
+    [
+     9416092,
+     "C 0fe4bf284a"
+    ],
+    [
+     9416092,
+     "S 2513000007"
+    ],
+    [
+     9416092,
+     "S 002520425f"
+    ],
+    [
+     9416092,
+     "S 005365745f"
+    ],
+    [
+     9416092,
+     "S 0053747269"
+    ],
+    [
+     9416092,
+     "S 006e675f45"
+    ],
+    [
+     9416092,
+     "S 006c656d65"
+    ],
+    [
+     9416092,
+     "S 006e742025"
+    ],
+    [
+     9416092,
+     "S 0025200000"
+    ],
+    [
+     9416127,
+     "C 0000000061"
+    ],
+    [
+     9416151,
+     "C 0000000062"
+    ],
+    [
+     9416185,
+     "C 0000000063"
+    ],
+    [
+     9416190,
+     "C 000000000a"
+    ],
+    [
+     9416195,
+     "C 0fe4bffd27"
+    ],
+    [
+     9416195,
+     "S 2513000007"
+    ],
+    [
+     9416195,
+     "S 002520425f"
+    ],
+    [
+     9416195,
+     "S 0053756273"
+    ],
+    [
+     9416195,
+     "S 007472696e"
+    ],
+    [
+     9416195,
+     "S 0067202525"
+    ],
+    [
+     9416195,
+     "S 0025252525"
+    ],
+    [
+     9416195,
+     "S 0025252525"
+    ],
+    [
+     9416195,
+     "S 0025200000"
+    ],
+    [
+     9416239,
+     "C 0000000061"
+    ],
+    [
+     9416282,
+     "C 0000000062"
+    ],
+    [
+     9416349,
+     "C 0000000063"
+    ],
+    [
+     9416355,
+     "C 000000000a"
+    ],
+    [
+     9416360,
+     "C 0fe4c2ef17"
+    ],
+    [
+     9416360,
+     "S 2513000007"
+    ],
+    [
+     9416360,
+     "S 002520425f"
+    ],
+    [
+     9416360,
+     "S 005365745f"
+    ],
+    [
+     9416360,
+     "S 0053756273"
+    ],
+    [
+     9416360,
+     "S 007472696e"
+    ],
+    [
+     9416360,
+     "S 0067202525"
+    ],
+    [
+     9416360,
+     "S 0025252525"
+    ],
+    [
+     9416360,
+     "S 0025200000"
+    ],
+    [
+     9416407,
+     "C 0000000061"
+    ],
+    [
+     9416443,
+     "C 0000000062"
+    ],
+    [
+     9416498,
+     "C 0000000063"
+    ],
+    [
+     9416503,
+     "C 000000000a"
+    ],
+    [
+     9416508,
+     "C 0fe4c64882"
+    ],
+    [
+     9416508,
+     "S 2513000007"
+    ],
+    [
+     9416508,
+     "S 002520425f"
+    ],
+    [
+     9416508,
+     "S 0041707065"
+    ],
+    [
+     9416508,
+     "S 006e645f53"
+    ],
+    [
+     9416508,
+     "S 007472696e"
+    ],
+    [
+     9416508,
+     "S 0067202525"
+    ],
+    [
+     9416508,
+     "S 0025252525"
+    ],
+    [
+     9416508,
+     "S 0025200000"
+    ],
+    [
+     9416559,
+     "C 0000000061"
+    ],
+    [
+     9416609,
+     "C 0000000062"
+    ],
+    [
+     9416680,
+     "C 0000000063"
+    ],
+    [
+     9416685,
+     "C 000000000a"
+    ]
+   ],
+   "detail": "",
    "exact": null,
-   "goal_instructions": 27187,
-   "goal_reductions": null,
-   "instructions": 9416167,
+   "goal_instructions": 50625,
+   "goal_reductions": [
+    98
+   ],
+   "instructions": 9434507,
    "line_at": [
     0,
     225609,
     252994,
-    8810529,
-    8848261,
-    9283456,
-    9342142,
-    9388980
+    8805292,
+    8842944,
+    9278103,
+    9337044,
+    9383882
    ],
    "msec": null,
    "name": "t_b_string_s",
-   "outcome": "STOPS",
-   "output": "",
-   "pdss": null,
+   "outcome": "MATCHES",
+   "output": "%%% KL1-B Test for B_String (Suspend) %%%\n% B_String %%%%%%%%%%%%%% ab\n% B_New_String %%%%%%%%%% ab\n% B_String_Element %%%%%% abc\n% B_Set_String_Element %% abc\n% B_Substring %%%%%%%%%%% abc\n% B_Set_Substring %%%%%%% abc\n% B_Append_String %%%%%%% abc\n",
+   "pdss": "same",
    "pdss_reductions": null,
-   "reductions": null,
+   "reductions": 98,
    "row": "test/b_string_s",
    "set": "pdss_test",
    "stop": "nothing left to run, 932 goals waiting",
@@ -12002,8 +13098,8 @@
     "statistics.",
     "b_string_s:go."
    ],
-   "wall": 9.2,
-   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_string_s_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_string_s_b3.kl1@0] Compile Module : b_string_s\n=>  :- module b_string_s .\nCompile Aborted : b_string_s\n\n!ERROR![b_string_s_b3.kl1@66] in sss00/ 0 : undefined predicate found : set_substring/ 4\n=> sss00 :- true |\n      set_substring(X,Y,Z,A) ,\n      unify(X,Y,Z,S,0,ascii#\"ab\") ,\n      new_string(S,3,8) ,\n      sss00(A) .\n!ERROR![b_string_s_b3.kl1@70] in sss01/ 0 : undefined predicate found : set_substring/ 4\n=> sss01 :- true |\n      set_substring(X,Y,Z,A) ,\n      unify(X,Y,Z,ascii#\"abc\",1,ascii#\"ab\") ,\n      sss01(A) .\n!ERROR![b_string_s_b3.kl1@74] in sss02/ 0 : undefined predicate found : set_substring/ 4\n=> sss02 :- true |\n      set_substring(X,Y,Z,A) ,\n      unify(X,Y,Z,S,1,T) ,\n      new_string(S,3,32) ,\n      new_string(P,2,32) ,\n      set_string_element(P,0,c#\"a\",Q) ,\n      set_string_element(Q,1,c#\"b\",T) ,\n      sss02(A) .\n!ERROR![b_string_s_b3.kl1@80] in ast00/ 0 : undefined predicate found : append_string/ 3\n=> ast00 :- true |\n      append_string(X,Y,A) ,\n      unify(X,Y,ascii#\"ab\",ascii#\"\") ,\n      ast00(A) .\n!ERROR![b_string_s_b3.kl1@84] in ast01/ 0 : undefined predicate found : append_string/ 3\n=> ast01 :- true |\n      append_string(X,Y,A) ,\n      unify(X,Y,ascii#\"ab\",ascii#\"cd\") ,\n      ast01(A) .\n!ERROR![b_string_s_b3.kl1@88] in ast02/ 0 : undefined predicate found : append_string/ 3\n=> ast02 :- true |\n      append_string(X,Y,A) ,\n      unify(X,Y,S,T) ,\n      new_string(S,2,32) ,\n      new_string(P,2,32) ,\n      set_string_element(P,0,c#\"a\",Q) ,\n      set_string_element(Q,1,c#\"b\",T) ,\n      ast02(A) .\nTotal Number of Warning : 1\nTotal Number of Error : 6\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  Nonexistent module>> b_string_s\n\n[4] "
+   "wall": 12.4,
+   "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_string_s_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_string_s_b3.kl1@0] Compile Module : b_string_s\n=>  :- module b_string_s .\nCompile Succeeded : b_string_s\n\n\"work:: b_string_s\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  98 reductions\n 0 msec\n\n[4] "
   },
   "t_b_type": {
    "cause": "PDSS-only",
@@ -12047,7 +13143,7 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_type_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_type_b3.kl1@0] Compile Module : b_type\n=>  :- module b_type .\nCompile Aborted : b_type\n\n!ERROR![b_type_b3.kl1@37] in ubd00/ 1 : undefined predicate found : unbound/ 4\n=> ubd00(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd00ans(A,B,C) .\n!ERROR![b_type_b3.kl1@42] in ubd01/ 1 : undefined predicate found : unbound/ 4\n=> ubd01(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd01ans(A,B,C) .\n!ERROR![b_type_b3.kl1@47] in ubd02/ 1 : undefined predicate found : unbound/ 4\n=> ubd02(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd02ans(A,B,C) .\n!ERROR![b_type_b3.kl1@52] in ubd03/ 1 : undefined predicate found : unbound/ 4\n=> ubd03(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd03ans(A,B,C) .\n!ERROR![b_type_b3.kl1@57] in ubd04/ 1 : undefined predicate found : unbound/ 4\n=> ubd04(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd04ans(A,B,C) .\n!ERROR![b_type_b3.kl1@62] in ubd05/ 1 : undefined predicate found : unbound/ 4\n=> ubd05(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd05ans(A,B,C) .\n!ERROR![b_type_b3.kl1@67] in ubd06/ 1 : undefined predicate found : unbound/ 4\n=> ubd06(X) :- true |\n      unbound(X,A,B,C) ,\n      ubd06ans(A,B,C) .\nTotal Number of Warning : 1\nTotal Number of Error : 7\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  Nonexistent module>> b_type\n\n[4] "
   },
   "t_b_type_s": {
-   "cause": "PDSS-only",
+   "cause": "unsettled",
    "csp": [
     [
      2913702,

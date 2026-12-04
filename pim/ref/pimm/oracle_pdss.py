@@ -17,11 +17,12 @@ ref/pdss/golden/.
 THE PORT (OURS), two rules for every test/ program and nothing else,
 both outside strings and comments:
   put_console(X) -> display_console(X)      (below)
-  substring(...) -> builtin#substring(...)  (b_string, b_string_s,
-      b_string_e: PDSS's built-in substring/5 is a PIMOS pseudo built-in,
-      written builtin#substring (e-syntax.tex 1699, held
-      shell/utils/rmdir.kl1:76); OBSERVED without it: `undefined
-      predicate found : substring/ 5`)
+  substring(...) -> builtin#substring(...), and set_substring(...) ->
+      builtin#set_substring(...)  (b_string, b_string_s, b_string_e:
+      PDSS's built-ins substring/5 and set_substring/4 are PIMOS pseudo
+      built-ins, written builtin#NAME (held shell/utils/rmdir.kl1:76,
+      server/login/login/int.kl1:34); OBSERVED without them: `undefined
+      predicate found : substring/ 5`, then `set_substring/ 4`)
 A program that names 'Sho-en' (16 test/ programs) or file:create
 (sample/check) gets the OURS shim ref/pimm/oracle_pdss_shim.kl1
 compiled before it (see its header).
@@ -72,7 +73,10 @@ THE ORACLES.
            loaded and ran to its end; PDSS's reduction count is kept beside
            the Listener's and never compared.  Three kinds have no oracle
            this runner can compare (ORACLE_KIND): `deadlock` (dead, check:
-           the golden is PDSS's own deadlock detector's report), `none`
+           the golden is PDSS's own deadlock detector's report, in words
+           PIMOS's deadlock exception (e-shoen.tex types 10-15) does not
+           share: outcome SUSPENDS when the goal never ends, nothing left
+           to run, as pimm.py does not detect deadlocks), `none`
            (bestpath: PDSS's run aborts, module bp is not in the
            distribution; kl1cmp: no golden).  Their outcome is NO-ORACLE
            when the goal ends with no failure, else STOPS, with what
@@ -93,6 +97,9 @@ sys.path.insert(0, PDSS)
 import check_headers  # noqa: E402
 
 PUT = re.compile(r'\bput_console\(')
+# PDSS built-ins that PIMOS writes builtin#NAME (held shell/utils/rmdir.kl1:76
+# builtin#substring/5, server/login/login/int.kl1:34 builtin#set_substring/4)
+BUILTIN_HASH = ('substring', 'set_substring', 'append_string')
 SHIM = os.path.join(HERE, 'oracle_pdss_shim.kl1')
 # a program that names one of the shim's modules gets the shim compiled first
 # (bup names window:create too, and compiles without it: OBSERVED run1;
@@ -117,8 +124,9 @@ def pristine():
 def convert(text):
     """(text, n): outside a "string", a 'quoted atom' and a % or /*
     comment, every put_console( made display_console(, and every
-    substring( builtin#substring(; n the number of the first plus 1000
-    times the number of the second"""
+    substring( and set_substring( builtin#substring( and
+    builtin#set_substring(; n the number of the first plus 1000 times
+    the number of the others"""
     out, i, n, L = [], 0, 0, len(text)
     while i < L:
         c = text[i]
@@ -143,10 +151,12 @@ def convert(text):
             n += 1
             i += len('put_console(')
             continue
-        elif c == 's' and text.startswith('substring(', i) and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in '_#:')):
-            out.append('builtin#substring(')
+        elif c in 'sa' and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in '_#:')) and \
+                any(text.startswith(b + '(', i) for b in BUILTIN_HASH):
+            b = next(b for b in BUILTIN_HASH if text.startswith(b + '(', i))
+            out.append('builtin#' + b + '(')
             n += 1000
-            i += len('substring(')
+            i += len(b) + 1
             continue
         else:
             j = i + 1
@@ -182,8 +192,8 @@ def module_of(text):
 # the samples' oracle kinds (see the module's header)
 ORACLE_KIND = {'dead': 'deadlock', 'check': 'deadlock', 'bestpath': 'none', 'kl1cmp': 'none'}
 SAMPLE_WHY = {
-    'deadlock': 'the golden is PDSS\'s own deadlock detector\'s report (MRB, emulator '
-                'deadlock.c); PIMOS has no such report to compare',
+    'deadlock': 'the golden is PDSS\'s own deadlock detector\'s report; PIMOS reports the '
+                'same cases as deadlock exceptions (e-shoen.tex types 10-15) in its own words',
     'none': 'no oracle: bestpath\'s PDSS run aborts (module bp is not in the distribution, '
             'golden/s_bestpath.out); kl1cmp has no golden',
 }
@@ -229,7 +239,7 @@ PUT_CONSOLE = {
     't_b_f_tfunc': 86, 't_b_f_tfunc_e': 172, 't_b_f_tfunc_s': 86, 't_b_func': 50,
     't_b_func_e': 70, 't_b_func_s': 50, 't_b_logic': 56, 't_b_logic_e': 156, 't_b_logic_s': 56,
     't_b_merge': 12, 't_b_pri_e': 44, 't_b_pri_pro': 30, 't_b_pri_s': 18, 't_b_raise_e': 10,
-    't_b_raise_s': 10, 't_b_string': 3054, 't_b_string_e': 1240, 't_b_string_s': 3054,
+    't_b_raise_s': 10, 't_b_string': 9054, 't_b_string_e': 3240, 't_b_string_s': 9054,
     't_b_type': 32, 't_b_type_s': 16, 't_b_vector': 32, 't_b_vector_e': 98, 't_b_vector_s': 32,
     't_br_cnst': 50, 't_check_cnst': 111, 't_g_arith': 194, 't_g_comp': 82, 't_g_diff': 124,
     't_g_f_arith': 142, 't_g_f_comp': 82, 't_g_f_func1': 97, 't_g_f_func2': 90,
@@ -244,18 +254,24 @@ PUT_CONSOLE = {
 
 
 def serve(p, inject=None):
-    """[(home file name, bytes)] for the program: the port of each file"""
+    """[(home file name, bytes)] for the program: the shim, if it takes
+    it, then the port of each file.  inject (an injection,
+    oracle_suite.PORT_INJECTIONS) is f(file, text) -> text, given each
+    file's text as served ('pdssshim' or the port's name)"""
     out = []
     if p['shim']:
         with open(SHIM, 'rb') as fh:
-            out.append(('pdssshim.kl1', fh.read()))
+            text = fh.read().decode('latin-1')
+        if inject:
+            text = inject('pdssshim', text)
+        out.append(('pdssshim.kl1', text.encode('latin-1')))
     for src, f in zip(p['srcs'], [f for f in p['files'] if f != 'pdssshim']):
         text = read(src).decode('latin-1')
         n = 0
         if p['set'] == 'pdss_test':
             text, n = convert(text)
         if inject:
-            text = inject(text)
+            text = inject(f, text)
         out.append((f + '.kl1', (header(p, src, n) + text).encode('latin-1')))
     return out
 
@@ -268,8 +284,9 @@ def header(p, src, n):
         h.append('%%%%   put_console( -> display_console(, %d times (outside strings and comments);' % (n % 1000))
         h.append('%%     the runner reads display_console\'s trace as put_console\'s console text')
         if n >= 1000:
-            h.append('%%%%   substring( -> builtin#substring(, %d times: PDSS\'s built-in substring/5 is' % (n // 1000))
-            h.append('%%     PIMOS\'s builtin#substring (e-syntax.tex 1699; held shell/utils/rmdir.kl1:76)')
+            h.append('%%%%   substring( and set_substring( -> builtin#substring( and builtin#set_substring(,')
+            h.append('%%%%     %d times: PDSS\'s built-ins as PIMOS writes them (held shell/utils/rmdir.kl1:76,' % (n // 1000))
+            h.append('%%     server/login/login/int.kl1:34)')
     else:
         h.append('%%   none')
     return '\n'.join(h) + '\n'

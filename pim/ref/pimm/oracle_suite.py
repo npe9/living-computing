@@ -323,10 +323,19 @@ PORT_INJECTIONS = {
     'fact@mul': ('fact', [('sub', 7, 'R := R1 * N', 'R := R1 + N', 'INJECTION')]),
     'pp@fail': ('pp', [('sub', 12, 'M=[N1|M1], r(L1,M1)', 'M=[N1|M1], r(L1,M1), N1 = -1',
                         'INJECTION')]),
-    # the PDSS sets: a function on the port's text (oracle_pdss.serve)
-    't_b_arith@ans': ('t_b_arith', lambda t: _once(t, 'add00(2468):-', 'add00(2469):-')),
-    't_b_arith@put': ('t_b_arith', lambda t: _once(t, 'display_console(c#"a") | add01.',
-                                                   'put_console(c#"a") | add01.')),
+    # the PDSS sets: f(file, text) on each file as served (oracle_pdss.serve)
+    't_b_arith@ans': ('t_b_arith', lambda f, t: t if f == 'pdssshim' else
+                      _once(t, 'add00(2468):-', 'add00(2469):-')),
+    't_b_arith@put': ('t_b_arith', lambda f, t: t if f == 'pdssshim' else
+                      _once(t, 'display_console(c#"a") | add01.', 'put_console(c#"a") | add01.')),
+    # the shim (oracle_pdss_shim.kl1): its window and file stubs left out;
+    # its answer to resource_low left out
+    's_check_10@nostub': ('s_check_10', lambda f, t: t if f != 'pdssshim' else
+                          t[:t.index(':- module window.')]),
+    't_b_raise_e@low': ('t_b_raise_e', lambda f, t: t if f != 'pdssshim' else
+                        _once(t, '''one(resource_low, C1, C2, O, O1, {A, W}, S1) :- true |
+    W1 := W + 1, S1 = {A, W1}, C1 = [add_resource(0, A)|C2], O = O1.
+''', '')),
 }
 
 
@@ -651,9 +660,11 @@ def outcome_pdss(res, p):
             and res['stop'].startswith('nothing left to run'):
         # the goal never ended and nothing was left to run: a perpetual
         # suspension, where PDSS's detector reports its deadlock.  PIMOS
-        # reports one at a full collection (e-shoen.tex `deadlock`, type 0),
-        # which these short runs never reach
-        return 'SUSPENDS', 'the goal never ended (%s); PDSS reports a deadlock here' % res['stop'], fields
+        # reports these at the instruction too (e-shoen.tex `deadlock`,
+        # types 10-15: collect_value, suspend, unify on HOOK/VOID
+        # variables), which pimm.py does not model
+        return 'SUSPENDS', 'the goal never ended (%s); PDSS reports a deadlock here, ' \
+            'PIMOS a deadlock exception (not modelled)' % res['stop'], fields
     if stopped:
         return 'STOPS', stopped, fields
     if p['oracle_kind'] != 'golden':
@@ -772,35 +783,36 @@ EXPECTED = {
     # PDSS-only (a PDSS built-in, expression or listener feature PIMOS
     # does not have, or an oracle that is PDSS's own deadlock report),
     # PIMOS (PIMOS's documented behaviour differs from PDSS's), held (the
-    # sample is incomplete as held)
+    # sample is incomplete as held), unsettled (two candidate causes,
+    # docs/oracle_suite.md)
     's_append': ('MATCHES', ''),
     's_bestpath': ('STOPS', 'held'),
     's_bup': ('MATCHES', ''),
-    's_check_0': ('SUSPENDS', 'PDSS-only'),
-    's_check_10': ('SUSPENDS', 'PDSS-only'),
-    's_check_11': ('SUSPENDS', 'PDSS-only'),
+    's_check_0': ('SUSPENDS', 'model'),
+    's_check_10': ('SUSPENDS', 'model'),
+    's_check_11': ('SUSPENDS', 'model'),
     's_check_12': ('STOPS', 'model'),
     's_check_13': ('STOPS', 'model'),
     's_check_15': ('STOPS', 'model'),
-    's_check_20': ('SUSPENDS', 'PDSS-only'),
-    's_check_21': ('SUSPENDS', 'PDSS-only'),
-    's_check_22': ('SUSPENDS', 'PDSS-only'),
+    's_check_20': ('SUSPENDS', 'model'),
+    's_check_21': ('SUSPENDS', 'model'),
+    's_check_22': ('SUSPENDS', 'model'),
     's_check_23': ('STOPS', 'model'),
     's_check_24': ('STOPS', 'model'),
-    's_check_30': ('SUSPENDS', 'PDSS-only'),
-    's_check_31': ('SUSPENDS', 'PDSS-only'),
+    's_check_30': ('SUSPENDS', 'model'),
+    's_check_31': ('SUSPENDS', 'model'),
     's_check_go': ('STOPS', 'model'),
     's_dead_0': ('STOPS', 'model'),
-    's_dead_10': ('SUSPENDS', 'PDSS-only'),
-    's_dead_11': ('SUSPENDS', 'PDSS-only'),
+    's_dead_10': ('SUSPENDS', 'model'),
+    's_dead_11': ('SUSPENDS', 'model'),
     's_dead_12': ('STOPS', 'model'),
-    's_dead_20': ('SUSPENDS', 'PDSS-only'),
-    's_dead_21': ('SUSPENDS', 'PDSS-only'),
-    's_dead_22': ('SUSPENDS', 'PDSS-only'),
+    's_dead_20': ('SUSPENDS', 'model'),
+    's_dead_21': ('SUSPENDS', 'model'),
+    's_dead_22': ('SUSPENDS', 'model'),
     's_dead_23': ('STOPS', 'model'),
     's_dead_24': ('STOPS', 'model'),
-    's_dead_30': ('SUSPENDS', 'PDSS-only'),
-    's_dead_31': ('SUSPENDS', 'PDSS-only'),
+    's_dead_30': ('SUSPENDS', 'model'),
+    's_dead_31': ('SUSPENDS', 'model'),
     's_espascal': ('MATCHES', ''),
     's_etsmall': ('MATCHES', ''),
     's_kl1cmp': ('STOPS', 'model'),
@@ -841,13 +853,13 @@ EXPECTED = {
     't_b_pri_e': ('STOPS', 'model'),
     't_b_pri_pro': ('STOPS', 'model'),
     't_b_pri_s': ('STOPS', 'model'),
-    't_b_raise_e': ('STOPS', 'model'),
-    't_b_raise_s': ('STOPS', 'model'),
-    't_b_string': ('STOPS', 'PDSS-only'),
-    't_b_string_e': ('STOPS', 'PDSS-only'),
-    't_b_string_s': ('STOPS', 'PDSS-only'),
+    't_b_raise_e': ('STOPS', 'unsettled'),
+    't_b_raise_s': ('STOPS', 'unsettled'),
+    't_b_string': ('MATCHES', ''),
+    't_b_string_e': ('STOPS', 'model'),
+    't_b_string_s': ('MATCHES', ''),
     't_b_type': ('STOPS', 'PDSS-only'),
-    't_b_type_s': ('DIFFERS', 'PDSS-only'),
+    't_b_type_s': ('DIFFERS', 'unsettled'),
     't_b_vector': ('MATCHES', ''),
     't_b_vector_e': ('STOPS', 'model'),
     't_b_vector_s': ('MATCHES', ''),
@@ -1088,7 +1100,10 @@ def main():
     if not a or a[0] == '--list':
         for k, v in SETS.items():
             for p in v:
-                print('%-12s %-14s %-24s %d edits%s  %s' % (k, p['name'], p['src'], len(p['edits']),
+                n = PD.PUT_CONSOLE.get(p['name'], 0)
+                ne = ('%d edits' % len(p['edits']) if k == 'klic' else
+                      '%d put_console, %d builtin#' % (n % 1000, n // 1000) + (', shim' if p['shim'] else ''))
+                print('%-12s %-14s %-24s %s%s  %s' % (k, p['name'], p['src'], ne,
                                                            ', held file served too' if p['serve_held'] else '',
                                                            ' '.join(p['goals'])))
         return 0

@@ -433,11 +433,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | D:test/b_pri_e | PDSS test b_pri_e | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_pri_e: listener: goal 1: (nothing) (run: refused: calculate_priority_from_minimum of -1); B3 (`ref/pimm/oracle_suite.py`, 1 job, 11,137,999 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
 | D:test/b_pri_pro | PDSS test b_pri_pro | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_pri_pro: listener: goal 1: (nothing) (run: refused: current_priority at 82363798); B3 (`ref/pimm/oracle_suite.py`, 1 job, 6,740,707 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
 | D:test/b_pri_s | PDSS test b_pri_s | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_pri_s: listener: goal 1: (nothing) (run: refused: enqueue_goal_with_priority (6, 3841076416), 2 arguments); B3 (`ref/pimm/oracle_suite.py`, 1 job, 4,693,606 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
-| D:test/b_raise_e | PDSS test b_raise_e | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_raise_e: listener: goal 1: (nothing) (run: refused: an exception (tag 0) no shoen accepts); B3 (`ref/pimm/oracle_suite.py`, 1 job, 8,229,263 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
-| D:test/b_raise_s | PDSS test b_raise_s | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_raise_s: listener: goal 1: (nothing) (run: refused: an exception (tag 0) no shoen accepts); B3 (`ref/pimm/oracle_suite.py`, 1 job, 8,470,055 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
-| D:test/b_string | PDSS test b_string | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_string: compile: !ERROR![b_string_b3.kl1@80] in sss00/ 3 : undefined predicate found : set_substring/ 4; B3 (`ref/pimm/oracle_suite.py`, 1 job, 9,729,515 instructions) | cause: PDSS-only (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
-| D:test/b_string_e | PDSS test b_string_e | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_string_e: compile: !ERROR![b_string_e_b3.kl1@476] in do_set_substring/ 3 : undefined predicate found : set_substring/ 4; B3 (`ref/pimm/oracle_suite.py`, 1 job, 37,924,730 instructions) | cause: PDSS-only (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
-| D:test/b_string_s | PDSS test b_string_s | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_string_s: compile: !ERROR![b_string_s_b3.kl1@66] in sss00/ 0 : undefined predicate found : set_substring/ 4; B3 (`ref/pimm/oracle_suite.py`, 1 job, 9,416,167 instructions) | cause: PDSS-only (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| D:test/b_raise_e | PDSS test b_raise_e | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_raise_e: listener: goal 1: (nothing) (run: refused: an exception (tag 0) no shoen accepts); B3 (`ref/pimm/oracle_suite.py`, 1 job, 8,229,263 instructions) | cause: unsettled (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| D:test/b_raise_s | PDSS test b_raise_s | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_raise_s: listener: goal 1: (nothing) (run: refused: an exception (tag 0) no shoen accepts); B3 (`ref/pimm/oracle_suite.py`, 1 job, 8,470,055 instructions) | cause: unsettled (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| D:test/b_string | PDSS test b_string | `pdss.tar.Z` test/ | PIMOS | DONE | runs: output equal to its header comment (PDSS: matches); B3 (`ref/pimm/oracle_suite.py`, 1 job, 9,787,889 instructions) | none | RUNS-MATCHES | NEW |
+| D:test/b_string_e | PDSS test b_string_e | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_string_e: listener: goal 1: (nothing) (run: refused: built-in exception: not a string: (2, 66252)); B3 (`ref/pimm/oracle_suite.py`, 1 job, 37,992,775 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| D:test/b_string_s | PDSS test b_string_s | `pdss.tar.Z` test/ | PIMOS | DONE | runs: output equal to its header comment (PDSS: matches); B3 (`ref/pimm/oracle_suite.py`, 1 job, 9,434,507 instructions) | none | RUNS-MATCHES | NEW |
 | D:test/b_type | PDSS test b_type | `pdss.tar.Z` test/ | PIMOS | STOPS | stops: t_b_type: compile: !ERROR![b_type_b3.kl1@37] in ubd00/ 1 : undefined predicate found : unbound/ 4; B3 (`ref/pimm/oracle_suite.py`, 1 job, 5,489,657 instructions) | cause: PDSS-only (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
 | D:test/b_type_s | PDSS test b_type_s | `pdss.tar.Z` test/ | PIMOS | RUNS-DIFFERS | runs, differs: t_b_type_s: line 2: got '% B_Hash %%%%%%%%%%%%%%%% abcde*', oracle '% B_Hash %%%%%%%%%%%%%%%% abcdef'; B3 (`ref/pimm/oracle_suite.py`, 1 job, 2,931,664 instructions) | the cause (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
 | D:test/b_vector | PDSS test b_vector | `pdss.tar.Z` test/ | PIMOS | DONE | runs: output equal to its header comment (PDSS: matches); B3 (`ref/pimm/oracle_suite.py`, 1 job, 5,239,526 instructions) | none | RUNS-MATCHES | NEW |
@@ -540,11 +540,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 49 | 0 | 0 | 18 | 0 | 2 | 69 | 57 | 8 |
+| DONE | 51 | 0 | 0 | 18 | 0 | 2 | 71 | 59 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 4 | 0 | 0 | 1 | 6 | 0 | 0 |
 | RUNS-DIFFERS | 15 | 0 | 0 | 0 | 0 | 0 | 15 | 11 | 0 |
-| STOPS | 53 | 2 | 0 | 3 | 0 | 0 | 58 | 47 | 0 |
+| STOPS | 51 | 2 | 0 | 3 | 0 | 0 | 56 | 45 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
@@ -812,11 +812,11 @@ no run yet. It touches `ref/pu/` and
 3. **B3b: PDSS `sample/` (15) and the primer's samples (16, transcribed
    with their printed answers).** 1 agent-run.
    - *B3a and B3b's PDSS part: DONE 2026-12-04* (`ref/pimm/oracle_pdss.py`,
-     `docs/oracle_suite.md` "The PDSS sets"). test/: 29 match the header,
-     11 differ and 40 stop; of those 51, 28 are the model's, 22 PDSS-only
-     features and 1 PIMOS's float overflow. sample/ (37 jobs): 10 match,
-     15 suspend where PDSS reports a deadlock, 12 stop (11 model,
-     bestpath's missing module). The primer's 16 are not done.
+     `docs/oracle_suite.md` "The PDSS sets"). test/: 31 match the header,
+     11 differ and 38 stop; of those 49, 27 are the model's, 18 PDSS-only
+     features, 3 unsettled and 1 PIMOS's float overflow. sample/ (37
+     jobs): 10 match, 15 suspend where PDSS reports a deadlock (the model
+     detects none), 12 stop (11 model, bestpath's missing module). The primer's 16 are not done.
 4. **E1: profile, then the long runs** (§3).
    - 1 agent-run for the profile.
    - Then a background job set of about 5-20 h wall clock. Its
