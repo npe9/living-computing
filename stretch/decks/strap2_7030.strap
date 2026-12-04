@@ -2989,8 +2989,9 @@ COMREC  DD(BU,64), 0
 !   1  the end of the input (GETCHA's FEOF at Box 5)
 !   2  an illegal character (Box 6 at the start, Box 13 in the op): AA.9's
 !      "enter coprocessor", not written
-!   3  ( first: Box 11, an entry mode it does not write (all but A, CC and
-!      IQS, the alphabetic DD's, step 4d-ii)
+!   3  ( first: Box 11 met the end of the card block (or of the input)
+!      before the ): message 32 (4d-ii item 1; before it, every entry mode
+!      but A, CC and IQS was status 3)
 !   4  ' or ; or $ first: AB.17, AB.11 and the suppress character, not written
 !   5  Box 18 not found: MIBA (Box 19) and MBSPEC (Box 22) are not written,
 !      so the branch-on-indicator family and a misspelling end here; so does
@@ -3143,67 +3144,165 @@ MA9H    L(BU,1), FEND
 ! the host's _entry_mode), the rest A, CC or IQS.  Blanks are skipped
 ! (Gcaz off; the terminator is never a blank).  The terminator goes to
 ! Bem+1.0's value field as $3 holds a character (bits 16-23).
-! NOT WRITTEN, still status 3: P (p.21's table has no code for it), Fn,
-! (r) and (.n) (the numeric DD, MQDD Boxes 6-19), anything else, more
-! than four characters, and a block that ends before the ).  Messages 31
-! ILLEGAL ENTRY MODE and 32 NOT CLOSED BY RIGHT PAREN (p.176) wait for
-! them: their places are not printed.  Box 11 goes on to Box 12; p.21
-! Boxes 12-15 test each op character "for legality", so a first one that
-! is not a legal op character is status 2, as Box 13's.
+! The numeric modes (4d-ii item 1, 2026-12-04), p.21's table: Fn 001,
+! (r) radix 010, (.n) "parenthetical integer entry mode" 011, the number
+! in Bem+1's bits 36-60 as MQDEMB puts a field's own (C28-6129 p.28 b
+! "(F15)DD(U), 767.52, ...", p.29 "(F7)DD(B,,4)", "(2)DD(B,16,8)", p.30
+! "(F13)DD(BU,30)", "(8)DD(BU)").  The digits are read as written, in
+! decimal, as MQDEMB's CPLTNM reads them (CHOSEN, the same reading), at
+! most seven digits (CHOSEN: Memv's 24 bits; eight is 31).  Every character to ) is counted; the first
+! eight are kept in Memb (CHOSEN: Memb's one word).  MQDD has no box for
+! an operation's (.n) (chart CJ, p.100): it halts 17 there (NOT WRITTEN).
+! Message 31 ILLEGAL ENTRY MODE (p.176, MAIN's, not serious: N28-1081
+! p.13, 1-18 only): none, more than eight characters, more than seven
+! digits, anything else, among them P.  CHOSEN for P: C28-6129
+! p.16 and p.29 list P (the 120 Character Set), but p.21's table has no
+! code for it and chart CC (p.101) Box 5 has three branches, CC, IQS and
+! A (Boxes 6, 7, 9; no Box 8), so the 7030 program as printed takes no P;
+! the 120 set's grid (RefMan p.166) is not transcribed (charsets.py).
+! CHOSEN recovery (not printed): the mode is dropped (Bem+1 zero, "no
+! entry mode given") and Box 12 goes on from the character after the ).
+! Message 32 ENTRY MODE NOT CLOSED BY RIGHT PAREN (p.176): the card block
+! (or the input) ends before the ); CHOSEN: status 3, the statement lost.
+! Box 11 goes on to Box 12; p.21 Boxes 12-15 test each op character "for
+! legality", so a first one that is not a legal op character is status 2,
+! as Box 13's.
 MA11    L(BU,64), MZERO
         ST(BU,64), MEMB
         LI(BU,24), 0
         ST(BU,24), MEMN
+        ST(BU,24), MEMV
+        ST(BU,24), MEMNX
         LVI, $10, MEMB
 MA11A   SIC, GETCHZ
         B, GETCHA
         L(BU,1), FEOF
         KI(BU,1), 1
-        BAE, MA3
+        BAE, MA11E
         L(BU,1), FEND
         KI(BU,1), 1
-        BAE, MA3
+        BAE, MA11E
         SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)74
         BAE, MA11R
-        ST(BU,8)(V+I), .8($10)
         ST(BU,8), MEML
         M+1(BU,24), MEMN
+        L(BU,8), MEML
+! the digits, MEMV := MEMV x 10 + digit (as CPLTNM's CPDEC), from the
+! first character if it is a digit, else from the second; a non-digit after
+! the first character turns MEMNX on
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        ST(BU,8), MEMD+.16
+        KI(BU,8), 10
+        BAL, MA11G
         L(BU,24), MEMN
-        KI(BU,24), 5
-        BAE, MA3
+        KI(BU,24), 1
+        BAE, MA11K
+        LI(BU,24), 1
+        ST(BU,24), MEMNX
+        B, MA11K
+MA11G   L(BU,24), MEMV
+        +(BU,24), MEMV
+        ST(BU,24), MEMV2
+        +(BU,24), MEMV2
+        ST(BU,24), MEMV4
+        +(BU,24), MEMV4
+        +(BU,24), MEMV2
+        +(BU,24), MEMD
+        ST(BU,24), MEMV
+! the first eight characters into Memb
+MA11K   L(BU,24), MEMN
+        KI(BU,24), 8
+        BAH, MA11A
+        L(BU,8), MEML
+        ST(BU,8)(V+I), .8($10)
         B, MA11A
-! the ): the letters before the terminator name the mode
+! the ): none, or more than eight characters, is 31
 MA11R   L(BU,24), MEMN
+        KI(BU,24), 0
+        BAE, MA11X
+        KI(BU,24), 8
+        BAH, MA11X
+! the first character: a digit is (r); F is Fn and a point (.n), each with
+! at least one digit after it; digits only after the first character
+        L(BU,8), MEMB
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 10
+        BZAL, MA11Q
+        LI(BU,3), 2
+        ST(BU,3), MEMT
+        B, MA11N
+MA11Q   L(BU,8), MEMB
+        KI(BU,8), (8)66
+        BZAE, MA11Q2
+        LI(BU,3), 1
+        B, MA11M
+MA11Q2  KI(BU,8), (8)73
+        BZAE, MA11L
+        LI(BU,3), 3
+MA11M   ST(BU,3), MEMT
+        L(BU,24), MEMN
+        KI(BU,24), 1
+        BAE, MA11X
+MA11N   L(BU,24), MEMNX
+        KI(BU,24), 0
+        BZAE, MA11X
+! at most seven digits (CHOSEN): eight could pass 2**24 and wrap in Memv
+        L(BU,3), MEMT
+        KI(BU,3), 2
+        BZAE, MA11N3
+        L(BU,24), MEMN
+        KI(BU,24), 7
+        BAH, MA11X
+MA11N3  L(BU,24), MEMV
+        ST(BU,25), BEM+1.36
+        L(BU,3), MEMT
+        ST(BU,3), BEM+1.61
+        B, MA11Z
+! the alphabetic modes: the letters before the terminator name the mode
+MA11L   L(BU,24), MEMN
         KI(BU,24), 2
         BZAE, MA11C
         L(BU,8), MEMB
         KI(BU,8), (8)61
-        BZAE, MA3
+        BZAE, MA11X
         LI(BU,3), 4
         B, MA11T
 MA11C   KI(BU,24), 3
         BZAE, MA11I
         L(BU,16), MEMB
         KI(BU,16), (16)3333
-        BZAE, MA3
+        BZAE, MA11X
         LI(BU,3), 5
         B, MA11T
 MA11I   KI(BU,24), 4
-        BZAE, MA3
+        BZAE, MA11X
         L(BU,24), MEMB
         KI(BU,24), (16)392812
-        BZAE, MA3
+        BZAE, MA11X
         LI(BU,3), 6
 MA11T   ST(BU,3), BEM+1.61
         L(BU,8), MEML
         ST(BU,8), BEM+1.16
-        SIC, GETCHZ
+        B, MA11Z
+! 31: the mode dropped (Bem+1 zero), on to Box 12
+MA11X   L(BU,64), MZERO
+        ST(BU,64), BEM+1.0
+        LI(BU,1), 1
+        ST(BU,1), MMSG+.31
+MA11Z   SIC, GETCHZ
         B, GETCHA
         BB, QCOP($3), MA12
         LI(BU,24), 2
         B, MAST
+! 32: the block or the input ended before the )
+MA11E   LI(BU,1), 1
+        ST(BU,1), MMSG+.32
 MA3     LI(BU,24), 3
         B, MAST
 ! Box 12: collect the op characters into Bop
@@ -3750,10 +3849,11 @@ ME      LV, $9, IBUFFW
         SV, $9, BCFLDX
 ! p.176, message 3 "ENTRY MODE WITH NON DD OPER." (MAIN's, serious: status
 ! 7), step 4d-ii.  Its place is not printed: CHOSEN here, once the op is
-! known, for an entry mode Box 11 took (Bemt on) on an op not DD or DDI.
-        L(BU,1), BEM+1.61
-        KI(BU,1), 1
-        BZAE, ME27A
+! known, for an entry mode Box 11 took (any of Bemt, Bemu, Bemv on: an
+! alphabetic or a numeric mode) on an op not DD or DDI.
+        L(BU,3), BEM+1.61
+        KI(BU,3), 0
+        BAE, ME27A
         BB, .36($5), ME27P
         B, ME27M
 ME27P   L(BU,19), 6.32($6)
@@ -4260,7 +4360,13 @@ MQDFUL  LI(BU,24), 16
 ! card block's semicolon): one field, zero, the host's.  Each field starts
 ! from the operation's entry mode, Bem's second word, in the first (p.21:
 ! "the first index word, the radix to be used on the current D field").
-MQDN6   L(BU,64), BEM+1.0
+! An operation's (.n) (Box 11, p.21's 011): no box of charts CJ-CK reads
+! it, nor p.100 (MQDA, MQDN16 and MQDN23 test 001 and 010 only), and
+! C28-6129 prints no example.  NOT WRITTEN: halt 17.
+MQDN6   L(BU,3), BEM+1.61
+        KI(BU,3), 3
+        BAE, MQDEZ7
+        L(BU,64), BEM+1.0
         ST(BU,64), BEM
         LI(BU,1), 1
         ST(BU,1), 6.25($6)
@@ -6783,6 +6889,12 @@ BEM     DD(BU,64), 0
 MEMB    DD(BU,64), 0
 MEMN    DD(BU,64), 0
 MEML    DD(BU,64), 0
+MEMV    DD(BU,64), 0
+MEMV2   DD(BU,64), 0
+MEMV4   DD(BU,64), 0
+MEMD    DD(BU,64), 0
+MEMNX   DD(BU,64), 0
+MEMT    DD(BU,64), 0
 MSECN   DD(BU,64), 0
 MSECB   DD(BU,64), 0
 MJDSN   DD(BU,64), 0
