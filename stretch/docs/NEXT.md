@@ -1977,8 +1977,10 @@ the sources allow.
     on, the run takes 16 traps, and the trap list is pinned
     (`judge7_units`). Deck: `decks/io_tape_unit_ready.strap`.
     `R2G_TAMPER=allready` is the model before the fix.
-  - **Not modelled:** the units share one reel, and a CCW or I/O to a
-    not-ready unit gives no Unit Not Ready Reject.
+  - **Not modelled:** a CCW or I/O to a not-ready unit gives no Unit Not
+    Ready Reject.  (The units' one shared reel is lifted 2026-12-04: in a
+    host build each unit may have its own reel, `$STRETCH_TAPE_<u>`;
+    `tests/check_tape_reels.py`.)
   - **Why KCHOPN, measured:** l.30 is printed `BB1,SRMIND($12),KCHOPN`,
     "BR. IF REMINDER SENT, SET SWTCH", assembled 000001.77 8C 221041.34 0E.
     So it sets SRMIND whenever it runs, branch or not. A probe of the same

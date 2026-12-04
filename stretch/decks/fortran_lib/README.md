@@ -175,7 +175,7 @@ read of sample 1 go through MCP's `$CHEX`, `$RD` and `$WAIT`.
 | file | what | checked by |
 |---|---|---|
 | `iocs_tape.strap` | `IOTGET`, the deck's FIOGET for a decimal tape unit: it finds the unit in FIOREF, gives `$CHEX` with IOCS's table of exits (IOTOE: four `$RET`s, Fig. 4) on the first operation, then `$RD` and `$WAIT`. It judges the status after the wait (EOP alone, else FLIBER) and turns the record's 80 BCD frames into IOCS's A8 record. `IOTREW`, the deck's FIOREW for a decimal tape: `$CHEX` if first, then `$REW` (C22-6678-1 p.45), no `$WAIT`. | `tests/check_fortran_iocs_tape.py` |
-| `iocs_scr.strap` | `IOSGET`, the deck's FIOGET when it has a system reader: for unit 0 (a READ with no unit, C22-6751 p.13) MCP's `$SCR` of one card (C22-6678-1 pp.19-20, the shape of MCP's own YTCSR, listing p.384), then the 80 twelve-bit columns become A8 through IOSTAB (C22-6678-1 Appendix F's punches with `strap2/a8.py`'s codes, generated from `strap/cards.py` and checked against it). Other units go to the deck's `FIOGTT` (IOTGET). The end return and a punch not in Appendix F fail loud. **NOT RUN:** assembled in the tape test and its table checked word for word, but never entered (the run is blocked, see below). | `tests/check_fortran_iocs_tape.py` (IOSTAB only) |
+| `iocs_scr.strap` | `IOSGET`, the deck's FIOGET when it has a system reader: for unit 0 (a READ with no unit, C22-6751 p.13) MCP's `$SCR` of one card (C22-6678-1 pp.19-20, the shape of MCP's own YTCSR, listing p.384), then the 80 twelve-bit columns become A8 through IOSTAB (C22-6678-1 Appendix F's punches with `strap2/a8.py`'s codes, generated from `strap/cards.py` and checked against it). Other units go to the deck's `FIOGTT` (IOTGET). The end return and a punch not in Appendix F fail loud. **RUN** since 2026-12-04: CHITRAN's `READ 400,FORM` and `READ 100` through it, in a job MCP's input program started (see below). | `tests/check_fortran_iocs_tape.py` |
 
 REWIND u (C22-6751 p.14) is one entry, `iocs_bin`'s `IOREW`, chosen at run
 time: a disk IOD is rewound in FIOTAB; any other unit goes to the deck's
@@ -201,14 +201,20 @@ SCAFFOLD:
 - IOCS sits at 150000, entered from *MAIN*; the bench parks it outside PP
   memory and the go job's stub moves it there as the BSS processor is
   entered, after stage 3's PP clear (which reaches the LIM card's 214513);
-- FORM, TAPE and NOBS are planted.
+- NOBS is planted (and, with `R3D4_READER=0`, the old seam, FORM and TAPE).
 
-FORM and TAPE through the system reader (`IOSGET`, MCP's `$SCR`) are
-BLOCKED (plan: "R3d item 4, the system reader, step 2: MEASURED").  With
-the job started from the reader, the JOB card's spool lines are already in
-MCP's print buffer, so BSS's twelve `$SPR` lines overflow it.  The print
-program then gives a `$W` to the OUTPT reel while the BSS processor runs
-under the go job's stub, and the model has one reel for every tape unit.
+FORM and TAPE come through the system reader (`IOSGET`, MCP's `$SCR`)
+since 2026-12-04 (plan: "R3d item 4, the system reader, steps 2-3 with
+per-unit reels: DONE").  The job is started from the reader by MCP's own
+input program (deck JOB `CHITRAN`, TYPE, FORM, the control card); its
+spool lines make BSS's twelfth `$SPR` line a `$W` to the OUTPT reel.  Each
+tape unit can have its own reel (an owner decision, 2026-12-04;
+`bsv/StretchIO.bsv` "THE REELS"), so OUTPT (the common reel) and tape 4156
+(unit 2's own reel) are two reels.  The go job's stub passes MCP-level
+calls and the channel interruptions to MCP and returns to the BSS
+processor only from ARET1 (p.201 l.54); the `$W` is held, OUTPT readied,
+the print record written (152 words), and CHITRAN's two READs take their
+cards through `$SCR` before the tape reads.
 
 Not planted since 2026-12-03: SMAXUB.  The go job now runs its stage 2,
 and IBM's YLIMC (MCP listing p.272 l.45) writes it from the PC area's LIM

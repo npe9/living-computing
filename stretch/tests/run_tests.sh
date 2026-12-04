@@ -17815,7 +17815,12 @@ rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 # $CHEX, $RD and $WAIT through MCP read IDENT and sample 1 off tape 4156;
 # MEAN / SD printed as output line 29.  Second slice: REWIND TAPE (line 72)
 # through IOREW -> FIOREW -> iocs_tape's $REW, then sample 1 read again,
-# bit for bit.  INJECTION RECORD: the test's header.
+# bit for bit.  Since 2026-12-04 (R3d item 4, the system reader, steps
+# 2-3): the job comes from the reader through MCP's input program, CHITRAN's
+# READ 400,FORM and READ 100 take their cards through IOSGET and MCP's $SCR,
+# OUTPT is the common reel and tape 4156 unit 2's own reel (per-unit reels),
+# and BSS's twelfth $SPR line is written to OUTPT.  INJECTION RECORD: the
+# test's header.
 run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
 rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
 

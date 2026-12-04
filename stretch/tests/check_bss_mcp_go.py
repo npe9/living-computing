@@ -158,6 +158,19 @@ STAGE 1, FROM THE READER (2026-12-04; R3d item 4, the system reader, step
   1b  control `B TYPE,GO`: count 00100, SCORG 0, no PC fetch, KSILO untouched.
   1c  control `B TYPE,COMPILGO,FORTRAN`: no rewrite, the fetch asks for
       PCFORTRA, which this disk does not hold.
+FROM_READER, THE STAGE-4 STUB (2026-12-04; used by check_fortran_iocs_tape,
+  plan "R3d item 4 ... steps 2-3 with per-unit reels: DONE").  With the
+  job from the reader, BSS's twelfth $SPR line becomes a $W to OUTPT that
+  MCP holds (its MOUNT bit) while the BSS processor runs under the stub.
+  So, under FROM_READER only (the words of every other run unchanged):
+  - an operation the stub does not serve goes to MCP's SIFAE+2.0 when its
+    STIC is at or above SMCP (MCP's own code), else to BADOP;
+  - the stub's interruption table takes indicators 9-13 (EPGK, UK, EE,
+    EOP, CS) to SIT's own entries, as IPL left them (ITAB_FROM_SIT);
+  - a $RET returns to the BSS processor (IRETP) only from ARET1 (p.201
+    l.54, 222146.40), the print program's own end; every other $RET from
+    MCP's code goes to SIFAE (READER_ARET_ONLY; without it RATPCS's ,DRET,
+    p.209 l.48, resumed the BSS processor early: MEASURED).
 STAGE 2, RUN (2026-12-03; it was planted until then): YC4B5 -> YRDFSO ->
   UNCODE 2.0 -> YLIMC -> YL1 -> YIODSO -> YIO -> YIDCER -> YBCERR -> WJC4G1
   -> YC4INT, all IBM's code.  The PC area holds two cards (PC_AREA, CHOSEN
@@ -446,8 +459,9 @@ dispatcher, *MAIN* and the end of job 2026-11-19).
     turns ready, and CS); nothing in MCP's tables is touched.  Since
     2026-11-19 the tape control's units are selected (UNIT SELECT, below):
     the bench starts with no tape unit ready (TAPEREADY 0; IPL asked for a
-    reel on units 0 and 1) and the operator readies unit 0 only.  NOT
-    MODELLED: the units' data (one reel serves every unit).
+    reel on units 0 and 1) and the operator readies unit 0 only.  The
+    reel is the common one (every unit; per-unit reels since 2026-12-04
+    are opt-in, run_bench's `reels`, and this bench mounts none).
   - Then IBM's code: the CS report (00001) -> KSTORE (p.122) -> KSIGNL
     (p.124 l.53) -> KHUNT/KSTAB (p.125) -> p.126 l.5 BZBZ,SMOUNT($11),
     ZRCPFC clears MOUNT.  The $W, retried from KSUPP, goes through, and
@@ -2256,7 +2270,18 @@ def stage34_prog(state, deck_imgs, kwords):
             "        BXL,IRET0",
             "        KVI,$1,(8)237000.0",
             "        BXL,MRET",
-            "IRET0   BB,BSSEND,SIFAE+2.0",
+            "IRET0   BB,BSSEND,SIFAE+2.0"] + ([
+            # FROM_READER (2026-12-04): only the print program's own end,
+            # ARET1's ,$RET (p.201 l.54, 222146.40), returns to the BSS
+            # processor; any other $RET from MCP's code (at or above SMCP)
+            # is MCP's own -- after a held $W, RATPCS's ,DRET (p.209 l.48,
+            # 222574.40, CT11's SIGNAL fix-up) -- and goes to SIFAE.
+            "        KVI,$1,(8)222146.40",
+            "        BXE,IRETP",
+            "        KVI,$1,(8)%o.%02o" % (field(words[at("SMCP")], 0, 24) // 64,
+                                          field(words[at("SMCP")], 0, 24) % 64),
+            "        BXL,IRETP",
+            "        B,SIFAE+2.0"] if FROM_READER and READER_ARET_ONLY else []) + [
             "IRETP   L(BU,18),NRET",
             "        +I(BU,18),1",
             "        ST(BU,18),NRET",
@@ -2825,6 +2850,9 @@ FROM_READER = None
 # EPGK UK EE EOP CS, 9-13 (bsv/StretchTypes.bsv ind_EPGK..ind_CS; Reference
 # Manual printed p.118).
 ITAB_FROM_SIT = (9, 10, 11, 12, 13)
+# FROM_READER: the stub returns to the BSS processor only from ARET1 (the
+# print program's own end); False is the measured early return (injection).
+READER_ARET_ONLY = True
 
 
 def go_subs():

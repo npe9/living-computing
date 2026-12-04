@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_tape_reels.py -- each tape unit's own reel and position
-(decks/io_tape_reels.strap), on a host-tape build.
+(decks/host_tape/io_tape_reels.strap), on a host-tape build.
 
 THE OWNER DECISION.  2026-12-04: per-unit reels, so MCP's OUTPT tape and
 CHITRAN's tape 4156 are two reels (docs/reading_notes/fortran_bss_plan.md,
@@ -47,7 +47,10 @@ import os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 STRETCH = os.path.dirname(HERE)
 BSV = os.path.join(STRETCH, "bsv")
-DECK = os.path.join(STRETCH, "decks", "io_tape_reels.strap")
+# Not in decks/*.strap: it runs only on a host-tape build, and the STRAP II
+# corpus checks (check_strap2_punch.py, check_strap2_vletable.py) pin the
+# count of decks/*.strap.
+DECK = os.path.join(STRETCH, "decks", "host_tape", "io_tape_reels.strap")
 BSC_DIR = "/opt/homebrew/Cellar/bsc/2026.01"
 MODULE = "StretchTapeReelsTb"
 sys.path[:0] = [os.path.join(STRETCH, "strap"), HERE]

@@ -307,7 +307,7 @@ execution operations: `EX` executes as of 2026-09-25 and `EXIC` as of
   unchanged.  An own reel's writes are traced as `TAPE_WRITE_U<u>`.  The
   vector build (no `HOST_TAPE`, the bitstream path) keeps one reel for
   all units: no BDPI, and no eight more 16-word images.
-  `tests/check_tape_reels.py`, `decks/io_tape_reels.strap`.]*
+  `tests/check_tape_reels.py`, `decks/host_tape/io_tape_reels.strap`.]*
 - **The operator's console, IBM 7152 + 7623, channel 35** —
   Reference Manual printed p.150, which is its whole specification in
   one page. A **WRITE** prints and keeps its place across
