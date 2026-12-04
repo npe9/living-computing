@@ -197,11 +197,14 @@ SCAFFOLD:
 - the go job's trap log is lengthened to 160 traps in this test's
   assembly;
 - the IOD and REEL cards are on TWS;
-- SMAXUB is planted as a LIM card's conversion leaves it (a LIM card on
-  TWS can not do it: YIO refuses it, MEASURED; the PC area's LIM card at
-  YC4B5 is the route, see the plan's "the LIM card: findings");
-- IOCS sits at 150000, entered from *MAIN*;
+- IOCS sits at 150000, entered from *MAIN*; the bench parks it outside PP
+  memory and the go job's stub moves it there as the BSS processor is
+  entered, after stage 3's PP clear (which reaches the LIM card's 214513);
 - FORM, TAPE and NOBS are planted.
+
+Not planted since 2026-12-03: SMAXUB.  The go job now runs its stage 2,
+and IBM's YLIMC (MCP listing p.272 l.45) writes it from the PC area's LIM
+card (plan: "R3d item 4, third slice").
 
 CHOSEN: the reel number 04156, because the printed `REEL,PUL` is a scratch
 reel to MCP. The injections OBSERVED are in the test's header.
