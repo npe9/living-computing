@@ -55,9 +55,7 @@
 !      moves the unit to the buffer's start, p.100, is not written:
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
 !   17 a numeric DD form not written yet (step 4d-ii): a parenthesis
-!      MQDEMB cannot read,
-!      MQLL4's zero divisor (MQDNUM's /, "5/0"), MQDNUM's $INF, a ninth
-!      level, an operation's (.n) entry mode
+!      MQDEMB cannot read, a ninth level, an operation's (.n) entry mode
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -4910,7 +4908,7 @@ MQDEZ7  LI(BU,24), 17
 !   elsewhere: SYSTAB, GETFLD's, holds addresses; CPLTSY's system symbol
 !   path is GETFLD's GFPD).  Box 13 NO (CG.22): Box 38 with message 56
 !   "NON-EXISTENT SYSTEM SYMBOL" (p.177, CPLTSY's; CHOSEN its place).
-!   $INF: NOT WRITTEN (the 7030's infinity in double precision), halt 17.
+!   $INF: MQINF's word, the 7030's infinity (CHOSEN, step 4d-ii item 5).
 !   A constant is a fraction for Fig. 26's b (CHOSEN, the host's).
 !   Boxes 15-18 + or -: MQDNC1, the first order's operator, GETCHA.
 !   Boxes 19-31 * or /: '/' (Box 20 NO) MQDNC2 and /, then GETCHA; '*'
@@ -5351,7 +5349,7 @@ MQNWHX  LV, $9, MQNWHZ
 ! MQNSY (CPLTSY's step for MQDNUM, Box 12): '$' in $3; the name, its
 ! alphameric characters, blank-filled to 8 in A8 (MQNKEY), looked up in
 ! MQCTAB.  Exits: 0 not found (more than 8 characters is not found);
-! 1 found, the constant's two words at $9's value field.  $INF: halt 17.
+! 1 found, the constant's two words at $9's value field.
 MQNSY   L(BU,64), GFBLNK
         ST(BU,64), MQNKEY
         LI(BU,8), 0
@@ -5385,10 +5383,7 @@ MQNSY4  L(BU,64), 0.0($9)
         BAE, MQNSY5
         V+I, $9, 3.0
         B, MQNSY4
-MQNSY5  L(BU,48), 1.12($9)
-        KI(BU,48), 0
-        BAE, MQDEZ7
-        V+I, $9, 1.0
+MQNSY5  V+I, $9, 1.0
         LV, $8, MQNSYZ
         B, .32($8)
 MQNSYN  LV, $8, MQNSYZ
@@ -5847,14 +5842,22 @@ MQFLGX  LV, $9, MQFLZ
 ! a measured +1 ulp, corrected 2026-12-03); the zero tests come first
 ! (MQLB2), the D*N taking the quotient as D/ left it.  A is loaded as
 ! MQDNUM's exit loads it (Figure 31: DL of a2, D+ of a1; CHOSEN).  A zero: zero.  B
-! zero: halt 17 (no message is printed for it: p.178's 112 is MQDDPP's;
-! MQDNUM's Box 51, the operator /, reaches it: "5/0", step 4d-ii item 1).
-MQLL4   L(BU,48), 0.12($8)
-        KI(BU,48), 0
-        BAE, MQDEZ7
-        LI(BU,64), 0
+! zero (MQDNUM's Box 51, the operator /: "5/0"; step 4d-ii item 5): chart
+! CI has no box for it, and the 7030 suppresses a divide by a zero fraction,
+! "the accumulator and the sign byte register remain unchanged" (RefMan
+! printed p.93, PDF 96).  CHOSEN: message 78 "DIVISION BY ZERO, DIVISOR
+! IGNORED" (p.177 gives it to VALUE, the only printed message for a zero
+! divisor; p.178's 112 "0 BASE IN DD" is MQDDPP's, the host's choice) and,
+! as its text and the machine say, A itself (MQLB2's bit 1).
+MQLL4   LI(BU,64), 0
         ST(BU,64), MQLB2
-        L(BU,48), 1.12($8)
+        L(BU,48), 0.12($8)
+        KI(BU,48), 0
+        BZAE, MQLL4Q
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.14
+        ST(BU,1), MQLB2+.1
+MQLL4Q  L(BU,48), 1.12($8)
         KI(BU,48), 0
         BAE, MQLL40
         LI(BU,1), 1
@@ -5871,7 +5874,8 @@ MQLL4A  L(BU,48), 1.12($7)
         D+(N), 1.0($7)
         B, MQLL4B
 MQLL4P  DL(N), 0.0($7)
-MQLL4B  D/(N), 0.0($8)
+MQLL4B  BB, MQLB2+.1, MQLL4X
+        D/(N), 0.0($8)
         ST(N), MQLQ1
         BB, MQLB2, MQLL4M
         DL(N), $RM
@@ -7002,7 +7006,11 @@ MQNKN   DD(BU,64), 0
 ! by its series, loge 2 and log10 e = 1/ln 10 by atanh series, worked to
 ! 400 bits by tests/check_strap2_7030_main9.py, which checks these words);
 ! Fig. 25 (p.193) holds only addresses, and no listing prints them.  $INF
-! (infinity) has zero words: NOT WRITTEN, halt 17.  A zero word ends it.
+! (infinity; N28-1081's page 20 adds it to C28-6129 p.43's list, footnote
+! 12) is MQINF's word, the exponent flag on with a positive exponent sign
+! (RefMan printed p.79: the xFP range "may be considered to have the
+! properties of undefined numbers, sometimes symbolized by infinity"), its
+! low word zero (CHOSEN, step 4d-ii item 5).  A zero word ends the table.
 MQCTAB  DD(BU,64), (16)2739101010101010   ! $PI
         DD(BU,64), (16)004C90FDAA221680
         DD(BU,64), (16)05DC234C4C6628B0
@@ -7016,7 +7024,7 @@ MQCTAB  DD(BU,64), (16)2739101010101010   ! $PI
         DD(BU,64), (16)000B17217F7D1CF0
         DD(BU,64), (16)06179ABC9E3B3980
         DD(BU,64), (16)3925361010101010   ! $INF
-        DD(BU,64), 0
+        DD(BU,64), (16)8008000000000000
         DD(BU,64), 0
         DD(BU,64), 0
 ! Box 11's cells (step 4d-ii): Bem (p.21's two index words), the entry

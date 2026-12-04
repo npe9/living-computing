@@ -47,6 +47,13 @@ THE ITEMS.
     binary exponent >= 1024 is MQINF and 45, <= -1024 zero and 45.
     FINDING (RANGE_FINDING): 1E-308 is in range, but DNADJ raises 10 to 308
     (XFP) before MQ3 inverts it: 45 and zero.
+  $INF and a zero divisor (item 5).  $INF (N28-1081 p.20) is MQINF's word in
+    MQCTAB (CHOSEN; was halt 17); its flag is propagated, so no 45 ($INF,
+    -$INF, 2*$INF; the $INF row follows 0.0E262144, whose unflagged
+    overflow leaves XPO on).  A zero divisor (chart CI has no box; RefMan
+    printed p.93, PDF 96: the divide is suppressed, the accumulator
+    unchanged): CHOSEN, 78 "DIVISION BY ZERO, DIVISOR IGNORED" (p.177,
+    VALUE's) and the dividend (was halt 17).
 
 THE ORACLES.
   guide   main10's unit checks (status, messages, $5, the eight words,
@@ -66,13 +73,17 @@ THE ORACLES.
     and goes on.  It raises 67 on 4S2.6)1, which the deck reads as the g.p.
     (.6)1 (Box 27 as drawn).  It raises 50 on a second E and 113 on an
     exponent of 2**18 or more (dnum.py), where the deck goes on.
+  4 the host raises 56 "NO FLOATING CONSTANT $INF" on $INF and 112
+    "DIVISION BY ZERO IN A DD" on a zero divisor (p.178's 112 is MQDDPP's
+    "0 BASE IN DD"); the deck gives MQINF, and 78 with the dividend.
   3 the host takes every item-4 row in Pass 1 with no message (its range
     check, 113, is Pass 2's: dnum.py _floating_word), and raises 113 on
     0E-16777216 (its exponent 2**18 or more).  The flagged rows' entries
     are therefore checked against the guide only.
 
-MEASURED 2026-12-04: 35 records (34 statements and END), 2,291,313
-model steps.  EXACT and HOST: 8E307 and 1E-307 (pinned).
+MEASURED 2026-12-04: 42 records (41 statements and END), 2,630,508
+model steps.  EXACT: 8E307, 1E-307 and 1.5/0*2; HOST: 8E307 and 1E-307
+(pinned).
 
 MEASURED INJECTIONS, 2026-12-04, each into a copy of the deck (the deck
 itself untouched, SHA-256 before and after; STRAP2_7030_DECK points the
@@ -112,6 +123,18 @@ DNADJ's 1/10**307 by MQ3):
                                           (MQDST's BBZ turns them off on
                                           every flagged result); see item 5
 5 of 7 caught; 14's code removed, 17 re-measured with item 5's $INF row.
+Item 5, 2026-12-04, with the 41 statements (42 records, 2,630,508 model
+steps; EXACT pins 1.5/0*2's -1, DNUM's 15/10):
+ 17 Box 16: XPO and XPU not turned off    FAIL units ($INF gets 45)
+ 18 $INF halts 17 (as before)             FAIL nothing: the old halt tests
+                                          for a zero word, and the word is
+                                          MQINF now; 19 is the real check
+ 19 $INF's word zero (MQCTAB)             FAIL units
+ 20 a zero divisor: no message 78         FAIL units
+ 21 a zero divisor: the divide taken      FAIL units, EXACT
+    (MQLB2 bit 1 not tested)
+ 22 a zero divisor halts 17 (as before)   FAIL the run
+5 of 6 caught (18 inert by construction).
 """
 import os
 import re
@@ -170,6 +193,7 @@ BLOCKS = [
     ("DD(N),0E262144", ("raise", 113)),             # 2**18
     ("DD(N),0E262143", "dd"),                       # 2**18 - 1: no message
     ("DD(N),0.0E262144", "dd"),                     # less the running one: in range
+    ("DD(N),$INF", ("raise", 56)),                  # item 5: MQINF, no 45 (XPO left on above)
     ("DD(N),1E400", ("p1", None)),                  # XPO: 45, MQINF
     ("DD(N),-1E400", ("p1", None)),                 # 45, MQINF negative
     ("DD(N),1E-400", ("p1", None)),                 # 45, zero (XFN)
@@ -185,6 +209,12 @@ BLOCKS = [
     ("DD(N),5X1024", ("p1", None)),                 # X: 113 and 1023
     ("DD(N),5X-1024", ("p1", None)),
     ("DD(N),5X16777216", ("p1", None)),
+    ("DD(N),-$INF", ("raise", 56)),                 # item 5: MQINF negative
+    ("DD(N),2*$INF", ("raise", 56)),                # a propagated flag: no 45
+    ("DD(N),5/0", ("raise", 112)),                  # 78 and 5
+    ("DD(N),5/0+1", ("raise", 112)),                # 78 and 6
+    ("DD(N),0/0", ("raise", 112)),                  # 78 and 0
+    ("DD(N),1.5/0*2", ("raise", 112)),              # 78 and 3
 ]
 # The g.p. written alone, for the guide's chain (the host's GETFLD).
 CHAIN_SRC = {"(.6)1": "DD(N),(.6)1", "(8,.10)17": "DD(N),(8,.10)17",
@@ -193,7 +223,8 @@ CHAIN_SRC = {"(.6)1": "DD(N),(.6)1", "(8,.10)17": "DD(N),(8,.10)17",
 
 # PINNED: the deck's fraction less the exact value's truncation (EXACT) and
 # less the host's (HOST), in units of the 96th bit, by (statement, field).
-EXACT = {("DD(N),8E307", 0): -13, ("DD(N),1E-307", 0): -118384965695188}
+EXACT = {("DD(N),8E307", 0): -13, ("DD(N),1E-307", 0): -118384965695188,
+         ("DD(N),1.5/0*2", 0): -1}
 HOST = {("DD(N),8E307", 0): -8, ("DD(N),1E-307", 0): -118384965695192}
 
 _chains = {}
@@ -213,12 +244,31 @@ class Chart11(M9.Chart):
     """main9's chart walk, with Box 5 after a datum taking any '(' (CHOSEN,
     the deck's): the bit on, the '(' read, Box 32."""
 
+    infp = False
+
     def step(self):
         if self.ch() == "(" and self.datum:
             self.i += 1
             self.gb = True
             return self.box32()
+        if re.match(r"\$INF(?![A-Z0-9])", self.t[self.i:]):    # item 5: MQINF
+            self.i += 4
+            self.datum = True
+            self.zero = INFV
+            self.b = True
+            self.infp = True
+            return None
         return super().step()
+
+    def c2(self):
+        """A zero divisor (item 5, CHOSEN): message 78 and the dividend."""
+        if self.lv["sw2"] == 2:
+            self.c3()
+            if self.lv["l3"] == 0:
+                self.msgs.add(78)
+                self.lv["sw2"] = 3
+                return
+        super().c2()
 
     def dnum(self):
         """main9's DNUM, with a second E (message 50, CHOSEN: passed over,
@@ -311,7 +361,7 @@ def field11(text, fn, radix):
             raise ValueError(f"MQDEMA's unwritten form {inside!r}")
     if i < len(text):
         msgs.add(67)
-    v = ranged(text, v, msgs)
+    v = ranged(text, v, msgs, ch.infp)
     return fn, v, s or 0, x, ch.b, chain, msgs
 
 
@@ -333,7 +383,12 @@ class Inf:
 RANGE_FINDING = {"1E-308": F(0)}
 
 
-def ranged(text, v, msgs):
+# $INF in the guide's arithmetic: a value past the range, whose flag is
+# propagated (no 45).
+INFV = F(2) ** 1100
+
+
+def ranged(text, v, msgs, infp=False):
     """The exponent range (item 4): a value whose binary exponent passes
     +1023 is MQINF with 45, one under -1023 zero with 45 (RefMan printed
     pp.78-79: the 7030's exponent is ten bits and a sign)."""
@@ -344,7 +399,8 @@ def ranged(text, v, msgs):
         return v
     e = dbl(v).exp
     if e >= 1024:
-        msgs.add(45)
+        if not infp:
+            msgs.add(45)
         return Inf(v < 0)
     if e <= -1024:
         msgs.add(45)
@@ -404,7 +460,7 @@ def main():
             raised.append((s, None))
         except Exception as e:                      # noqa: BLE001
             raised.append((s, getattr(e, "number", type(e).__name__)))
-    check("PINNED 2, 3: the host raises where the deck gives the message and goes on; "
+    check("PINNED 2, 3, 4: the host raises where the deck gives the message and goes on; "
           "it takes in Pass 1 what the deck flags 45 or 113 (its 113 is Pass 2's)",
           raised, [(s, k[1]) for s, k in BLOCKS if k != "dd"])
 
