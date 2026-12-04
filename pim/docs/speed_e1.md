@@ -200,7 +200,7 @@ start-up (its first collection and the file serving).
 | row | budget | instructions | s | M instr/s | stop |
 |---|---|---|---|---|---|
 | mgtp_n | 1G | 156,224,303 | 59 | 2.65 | nothing left to run (RUNS-DIFFERS: Ncalc = 31, manual 18) |
-| mmi | 1G | 120,697,672 | 69 | 1.75 | nothing left to run (RUNS-NO-ORACLE) |
+| mmi | 1G | 120,697,672 | 69 | 1.75 | nothing left to run (RUNS-NO-ORACLE; STOPS(failure: Error> multiply_keyed_bag) since the ` Error>` rule, 2026-12-04, ifs_apps.md §2) |
 | multialign_run | 1G | 1,000,000,001 | 174 | 5.75 | budget |
 | multialign_run | 3G | 1,346,945,136 | 221 | 6.09 | heap full |
 | ppss | 1G | 195,974,854 | 83 | 2.36 | model: a variable goals wait on bound to a merger input |

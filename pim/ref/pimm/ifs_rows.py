@@ -55,8 +55,12 @@ PINNED = {
     'colodex+alt': ('STOPS', 'model: complement at N'),
     # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
     # waits on its unbound input (asm/pimm_stubs.py FLOAT_FORMS) and the
-    # runs spend their budgets; before, both stopped there (no stub)
-    'mmi': ('RUNS-NO-ORACLE', '-'),
+    # runs spend their budgets; before, both stopped there (no stub).
+    # mmi ran to its end under E1 (120,697,672 instructions); since the
+    # Listener's ` Error>` rule (ifs_sweep.LISTENER_ERROR, 2026-12-04,
+    # owner) its `Error> multiply_keyed_bag` report is the stop, no
+    # longer RUNS-NO-ORACLE
+    'mmi': ('STOPS', 'failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp'),
     'rodin': ('STOPS', 'memory: the heap full'),
     'rodin+alt': ('STOPS', 'memory: the heap full'),
     'dulcinea': ('STOPS', 'memory: the heap full'),
