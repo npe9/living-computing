@@ -172,7 +172,13 @@ FROM_READER, THE STAGE-4 STUB (2026-12-04; used by check_fortran_iocs_tape,
     l.54, 222146.40), the print program's own end; every other $RET from
     MCP's code goes to SIFAE (READER_ARET_ONLY; without it a $RET of MCP's
     print code after the held $W, p.209 ll.44-48, resumed the BSS processor
-    early: MEASURED).
+    early: MEASURED).  Since 2026-12-04 the address is not written in: it
+    is IBM's symbol ARET1 + .32, asserted against the image's words as
+    p.201's !CHECK lines print them (l.53 `000040.10 00` B,$MCP, l.54
+    `000041.00 80` ,$RET).
+  - READER_OP_TO_SIFAE False (injection, check_fortran_iocs_tape
+    R3D4_TAMPER=mcpop) sends the unserved MCP-level operation to BADOP
+    instead: OBSERVED 23 FAIL there, STOPC 4 at 222266.00 ($W).
 STAGE 2, RUN (2026-12-03; it was planted until then): YC4B5 -> YRDFSO ->
   UNCODE 2.0 -> YLIMC -> YL1 -> YIODSO -> YIO -> YIDCER -> YBCERR -> WJC4G1
   -> YC4INT, all IBM's code.  The PC area holds two cards (PC_AREA, CHOSEN
@@ -1928,6 +1934,19 @@ def stage34_prog(state, deck_imgs, kwords):
     S = im.symtab
     words = base_words()
     at = lambda nm, extra=0: (S[nm] // 64) + extra    # noqa: E731
+    # FROM_READER's $RET rule: the print program's own end is ARET1's
+    # second half-word (MCP listing p.201 ll.53-54: ARET1 B,$MCP / ,$RET),
+    # so its trap's STIC is ARET1+.32.  Derived from IBM's symbol and
+    # checked against IBM's code in the image, as the listing prints it
+    # (decks/mcp_bootstrap_p201.strap's !CHECK lines): 222146.00 `000040.10
+    # 00` (l.53 B,$MCP) and 222146.40 `000041.00 80` (l.54 ,$RET, the
+    # parameter 33.0, C22-6678-1 App. A).
+    aret1_ret = S["ARET1"] + 32
+    _aw = words[aret1_ret // 64]
+    assert S["ARET1"] % 64 == 0 and \
+        (field(_aw, 0, 24), field(_aw, 24, 8)) == (0o40 * 64 + 0o10, 0x00) and \
+        (field(_aw, 32, 24), field(_aw, 56, 8)) == (0o41 * 64, 0x80), \
+        "ARET1 is not p.201 ll.53-54's B,$MCP / ,$RET"
     if os.environ.get("R2G_TAMPER") == "order":   # measurement only:
         deck_imgs = list(deck_imgs)                # cards 40 and 41 swapped
         deck_imgs[40], deck_imgs[41] = deck_imgs[41], deck_imgs[40]
@@ -2239,7 +2258,7 @@ def stage34_prog(state, deck_imgs, kwords):
             "        KVI,$1,(8)%o.%02o" % (field(words[at("SMCP")], 0, 24) // 64,
                                           field(words[at("SMCP")], 0, 24) % 64),
             "        BXL,BADOP0",
-            "        B,SIFAE+2.0"] if FROM_READER else []) + [
+            "        B,SIFAE+2.0"] if FROM_READER and READER_OP_TO_SIFAE else []) + [
             "BADOP0  SX,$3,BADOPX",
             "        B,BADOP",
             "IEOJ    L(BU,18),NEOJ",
@@ -2278,7 +2297,7 @@ def stage34_prog(state, deck_imgs, kwords):
             # processor; any other $RET from MCP's code (at or above SMCP)
             # is MCP's own -- after a held $W, AFTER_W's (p.209 ll.44-48,
             # 222572.40 and 222574.40) -- and goes to SIFAE.
-            "        KVI,$1,(8)222146.40",
+            "        KVI,$1,(8)%o.%02o" % (aret1_ret // 64, aret1_ret % 64),
             "        BXE,IRETP",
             "        KVI,$1,(8)%o.%02o" % (field(words[at("SMCP")], 0, 24) // 64,
                                           field(words[at("SMCP")], 0, 24) % 64),
@@ -2855,6 +2874,11 @@ ITAB_FROM_SIT = (9, 10, 11, 12, 13)
 # FROM_READER: the stub returns to the BSS processor only from ARET1 (the
 # print program's own end); False is the measured early return (injection).
 READER_ARET_ONLY = True
+# FROM_READER: an operation the stub does not serve, from MCP's own code
+# (STIC at or above SMCP), goes to MCP's SIFAE (l.7); False sends it to the
+# stub's BADOP as before 2026-12-04 (injection R3D4_TAMPER=mcpop of
+# check_fortran_iocs_tape.py).
+READER_OP_TO_SIFAE = True
 
 
 def go_subs():
