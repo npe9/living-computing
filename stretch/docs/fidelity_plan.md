@@ -3220,16 +3220,23 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     709 -> 762, decimal VFL refused 261 -> 235, FP internal operand 234 ->
     228, FP to memory 819 -> 792, VFL crossing 697 -> 688, word 7 stores
     446 -> 418, IBOX-4 RNX run 109428 -> 111908, RNX executed 586 -> 606;
-    38 HALTREPORT_ALL lines moved in all, every MEMREADS unchanged but
-    int_recovery_levels' (47 -> 45) and every moved section's deck holding
-    T / TI / SWAP / RNX.
+    39 HALTREPORT_ALL lines moved in all (and the new deck's), every
+    MEMREADS unchanged but int_recovery_levels' (47 -> 45). Of the moved
+    sections run from a deck (24), every deck holds a T / TI / SWAP / RNX
+    (scanned by mnemonic); the 15 run by a script (MCP's boot and IPL,
+    pp.17-19, the binary loader, JA BB6B) were not scanned, and their
+    SWAPs were counted by the probe below. (Commit a3fc3fd0's message says
+    38: a slip.)
   - VARIANT (6), switch on, the 39 moved sections re-run in scratch
     (sub-suites, not a full run), with the 21 other sections whose deck
     holds a T / TI / SWAP / RNX: those 21 pass, the 16 that print a
     HALTREPORT unchanged; SWAP and RNX move by +4 clocks each executed (counted by a
     scratch probe: SWAP 5 -> +20, TRANSMIT's one SWAP +4, Problem 1.2 +20,
     Problem 2.12 +8, JA BB6B +48 / +128, the IBOX-4 RNX run 620 RNX ->
-    +2480): their Table 9 / Table 4 "LA dr", which budgetClocks does not
+    +2480; the probe sat in the dispatch branch only, so an instruction
+    completing in rl_exec_resume was not counted: rnx.strap's +20 against
+    RNX=2 counted, and the MCP sections' SWAP counts, are NOT reconciled):
+    their Table 9 / Table 4 "LA dr", which budgetClocks does not
     charge (SWAP's 7 is Blosk fig.9's set-up and per-word time; RNX's 16
     says "LAdr ... not charged"). STOP: sections that run T / TI with
     older work still move, NOT TRACED to a page: LTRS +98, binary M+ +78,
