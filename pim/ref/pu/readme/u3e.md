@@ -1480,4 +1480,18 @@ FAIL at 26f1 (bsv #35). `bsv/PimmStages.bsv` `op_hash`: the long vector
 through the vector box (`XBHashL`), 0 for COD, MOD and SHREC. New
 lockstep `ref/pimm/lockstep_hash.py` (3 parts, 297 trace lines
 identical): the short arms, a long vector of 8, a code, a module and a
-SHREC cell.
+SHREC cell. Bluespec injections (planted, restored by cp + cmp): `bHashL`
+writing 0 FAILs part 'long vector' at line 49 (R 3: 8 vs 0); COD / MOD /
+SHREC giving their value FAILs part 'code, module, shoen record' at line 18.
+
+**Unchanged (checked):** the PIM/m lockstep's other tests, `ref_scsi`,
+the psi tests (quick_checks PASS, 35), and both MENDELS tapes re-recorded
+live from the 2026-12-03 PROMPT.pkl: `doc.json` 251 exchanges and
+`execute.json` 324 exchanges, each byte for byte identical.
+
+**Injections re-run** (`tools/inject_rediff.sh 72199b54`): 359 injections
+re-run vs 72199b54: 0 lost, 0 superseded, 0 gained, 126 changed, 9 added,
+0 removed (caught in both 335; uncaught in both 24). The 9 added are the
+five u3e_ipl and four check_hash injections above. The 126 changed are
+u3e_ipl injections still caught, their message text moved (the pinned
+counts and stop).
