@@ -390,8 +390,8 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | D:sample/append | PDSS sample append | `pdss.tar.Z` sample/ | PIMOS | DONE | runs: output equal to the PDSS golden; B3 (`ref/pimm/oracle_suite.py`, 1 job, 1,635,114 instructions) | none | RUNS-MATCHES | NEW |
 | D:sample/bestpath | PDSS sample bestpath | `pdss.tar.Z` sample/ | PIMOS | STOPS | stops: s_bestpath: compile: !ERROR! undefined module : work:: bp (referred from : work:: bestpath); B3 (`ref/pimm/oracle_suite.py`, 1 job, 2,095,863 instructions) | cause: held (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
 | D:sample/bup | PDSS sample bup | `pdss.tar.Z` sample/ | PIMOS | DONE | runs: output equal to the PDSS golden; B3 (`ref/pimm/oracle_suite.py`, 1 job, 33,353,348 instructions) | none | RUNS-MATCHES | NEW |
-| D:sample/check | PDSS sample check | `pdss.tar.Z` sample/ | PIMOS | STOPS | stops: s_check_12: listener: goal 1: (nothing) (run: refused: a goal suspends on a merger input: not read on the firmware); s_check_13: listener: goal 1: (nothing) (run: refused: a goal suspends on a merger input: not read on the firmware); ...; B3 (`ref/pimm/oracle_suite.py`, 14 jobs, 127,635,126 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
-| D:sample/dead | PDSS sample dead | `pdss.tar.Z` sample/ | PIMOS | STOPS | stops: s_dead_0: listener: goal 1: (nothing) (run: refused: a goal suspends on a merger input: not read on the firmware); s_dead_12: listener: goal 1: (nothing) (run: refused: a goal suspends on a merger input: not read on the firmware); ...; B3 (`ref/pimm/oracle_suite.py`, 11 jobs, 27,143,085 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| D:sample/check | PDSS sample check | `pdss.tar.Z` sample/ | PIMOS | DONE | runs: a deadlock reported, the same kind and goal as PDSS's; B3 (`ref/pimm/oracle_suite.py`, 14 jobs, 128,024,382 instructions) | none | RUNS-MATCHES | NEW |
+| D:sample/dead | PDSS sample dead | `pdss.tar.Z` sample/ | PIMOS | DONE | runs: a deadlock reported, the same kind and goal as PDSS's; B3 (`ref/pimm/oracle_suite.py`, 11 jobs, 27,438,903 instructions) | none | RUNS-MATCHES | NEW |
 | D:sample/espascal | PDSS sample espascal | `pdss.tar.Z` sample/ | PIMOS | DONE | runs: output equal to the PDSS golden; B3 (`ref/pimm/oracle_suite.py`, 1 job, 28,101,033 instructions) | none | RUNS-MATCHES | NEW |
 | D:sample/etsmall | PDSS sample etsmall | `pdss.tar.Z` sample/ | PIMOS | DONE | runs: output equal to the PDSS golden; B3 (`ref/pimm/oracle_suite.py`, 1 job, 35,928,076 instructions) | none | RUNS-MATCHES | NEW |
 | D:sample/kl1cmp1 | PDSS sample kl1cmp1 | `pdss.tar.Z` sample/ | PIMOS | STOPS | stops: s_kl1cmp: listener: goal 1: (nothing) (run: refused: built-in exception: not an integer: (23, 3776875350)); B3 (`ref/pimm/oracle_suite.py`, 1 job, 105,353,701 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
@@ -540,11 +540,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 51 | 0 | 0 | 18 | 0 | 2 | 71 | 59 | 8 |
+| DONE | 53 | 0 | 0 | 18 | 0 | 2 | 73 | 61 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 4 | 0 | 0 | 1 | 6 | 0 | 0 |
 | RUNS-DIFFERS | 15 | 0 | 0 | 0 | 0 | 0 | 15 | 11 | 0 |
-| STOPS | 51 | 2 | 0 | 3 | 0 | 0 | 56 | 45 | 0 |
+| STOPS | 49 | 2 | 0 | 3 | 0 | 0 | 54 | 43 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
@@ -817,6 +817,10 @@ no run yet. It touches `ref/pu/` and
      features, 3 unsettled and 1 PIMOS's float overflow. sample/ (37
      jobs): 10 match, 15 suspend where PDSS reports a deadlock (the model
      detects none), 12 stop (11 model, bestpath's missing module). The primer's 16 are not done.
+   - *Deadlock detection, 2026-12-04* (`docs/pimm_semantics.md`
+     "Deadlock detection"): the 25 dead and check jobs report PIMOS's
+     deadlock exception, the same kind and goal as PDSS's (DEADLOCK);
+     sample/ is now 10 match, 25 DEADLOCK, 2 stop.
 4. **E1: profile, then the long runs** (§3).
    - 1 agent-run for the profile.
    - Then a background job set of about 5-20 h wall clock. Its

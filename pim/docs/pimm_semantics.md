@@ -427,6 +427,15 @@ INFERENCE (the firmware's detector is not read):
   A deadlock is reported only if a shoen takes it; otherwise the goal
   suspends as before.
 
+INFERENCE: a built-in (add/3 and the like) suspending on a VOID or a
+HOOKo variable is reported at the instruction, type 13 or 11, with the
+built-in's {Mod,Offs}. The manual's only built-in example
+(`e-listener.tex` about 1523-1531, add) is found by the batch GC, not
+at the instruction; the firmware's Info format for a built-in
+(`excpt_tbl.kl1` 58-66) is what says one can be reported. PDSS reports
+the check and dead built-in cases at the instruction
+(`$$$SYSTEM:add/3`).
+
 OURS: VOID and "waits alone" are kept in tables beside the memory
 (the firmware's representation is not known). Both are dropped at a
 collection, which moves cells, so a deadlock met after one is

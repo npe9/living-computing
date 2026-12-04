@@ -5,10 +5,17 @@ made in this process only (the class's methods replaced before the
 checkpoint is loaded and the programs forked), then oracle_suite's live
 run of the named programs into DIR.  The files are not touched.
 
-    pypy3 -I ref/pimm/dl_inject.py INJ PROMPT.pkl DIR [--jobs N] [NAME ...]
+    pypy3 -I ref/pimm/dl_inject.py INJ[,INJ...] PROMPT.pkl DIR [--jobs N] [NAME ...]
         then python3 -I ref/pimm/oracle_suite.py --report DIR
 
-The injections (OBSERVED results: docs/oracle_suite.md "Injections"):
+The injections (OBSERVED 2026-12-04, the full table in docs/oracle_suite.md
+"Injections"; t10-collect on the 25 dead/check jobs, the rest on all 138):
+  t10 -> 4 SUSPENDS; t11 -> 2 SUSPENDS, 6 STOPS; t12 -> 2 DEADLOCK-DIFFERS,
+  5 STOPS; t13 -> 3 SUSPENDS, 1 DEADLOCK-DIFFERS; t14 -> 3 SUSPENDS,
+  1 DEADLOCK-DIFFERS; void -> 7 SUSPENDS, 1 DEADLOCK-DIFFERS; collect -> not
+  caught; mrb, held -> 138 STOPS (false deadlock in PIMOS at 5,866);
+  alone -> 138 STOPS (at 5,653); gcdrop -> not caught.
+
   t10 .. t14  that type not detected (Machine.dl_off)
   void        no variable made VOID by register 31 (dl_void a no-op)
   collect     collect_value makes no variable VOID (type 10 kept)
@@ -90,7 +97,8 @@ def main():
     if len(a) < 3:
         print(__doc__)
         return 2
-    inject(a[0])
+    for name in a[0].split(','):
+        inject(name)
     oracle_suite.run(a[1:])
     return oracle_suite.report([a[2]])
 
