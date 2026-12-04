@@ -6,9 +6,12 @@ the held compiler at the PIMOS shell, runs it at the Listener on the
 reference model (`pimm.py`), and compares its output with the program's
 own oracle. Its first program set is the 21 KLIC 2.002 `test/` programs
 that have a held `.out.cmp`. The owner chose those, and only those, of
-the KLIC-PORT rows (decision 8, 2026-12-03). Each is an OURS port. PDSS
-`test/` and `sample/` (B3a, B3b) are to be added as further sets
-(`SETS` in the runner).
+the KLIC-PORT rows (decision 8, 2026-12-03). Each is an OURS port.
+Since 2026-12-04 it also runs PDSS V2.52.20's `test/` (80 programs, set
+`pdss_test`, B3a) and `sample/` (37 jobs of the 15 files, set
+`pdss_sample`, B3b); their part is `ref/pimm/oracle_pdss.py` and the
+section "The PDSS sets" below. The primer's 16 samples (Lane C item 3)
+are not done.
 
 ## Running it
 
@@ -23,6 +26,10 @@ python3 -I ref/pimm/oracle_suite.py --port NAME        # a port as served
 - `PROMPT.pkl` is the shell-prompt checkpoint (about 1.1 GB, not in
   git) that `ifs_sweep.py` and `mendels_retape.py` read too. The latest
   `docs/handoff/` file gives its path.
+- **The full run of all 138 (21 KLIC, 80 PDSS test/, 37 PDSS sample
+  jobs) took 291 s** with PyPy at 6 jobs (2026-12-04, run2, load
+  average 12-15). A PDSS program takes 6-22 s in its own process
+  (1.6M-40M instructions).
 - **The full run of the 21 took 74-76 s** with PyPy at 4 jobs
   (2026-12-04, load average 12-18, 11 s of it loading the checkpoint).
   Each program takes 10-23 s in its own forked process; the wall time is
@@ -32,7 +39,9 @@ python3 -I ref/pimm/oracle_suite.py --port NAME        # a port as served
   of the suite because it needs `PROMPT.pkl`, not because of its time.
   `--check` does the following:
   - checks each held source and oracle by its sha256 in
-    `klic-2.002.tgz`;
+    `klic-2.002.tgz`, and each PDSS source against
+    `ref/pdss/pristine.sha256`;
+  - re-counts the PDSS port's rules (`PUT_CONSOLE`);
   - checks each port edit against the held line it changes;
   - re-derives each pinned outcome from its pinned window against the
     held `.out.cmp`, and checks it against `EXPECTED`;
@@ -247,3 +256,199 @@ and the copy was restored with `cp` and checked with `cmp`:
   - `serve_written` was added;
   - the iotest and deriv/turtles normalizations were listed.
 - **run2-run5** have the outcomes above. run4 is the pin.
+
+## The PDSS sets (B3a, B3b; 2026-12-04)
+
+`ref/pimm/oracle_pdss.py` defines them; its header is the full account.
+In short:
+
+- **Sources.** `ref/pdss/src/test/` and `sample/`, pristine
+  (`pristine.sha256`). The goals are `ref/pdss/jobs.txt`'s, the ones
+  PDSS's own conformance run types into `golden/`. PDSS's `stat(G)` is
+  the Listener's `statistics.` line, then `G.`. No KL1 stands in for
+  it.
+- **The port (OURS),** two rules, applied outside strings and
+  comments:
+  - **`put_console(` becomes `display_console(`.** That is 6,334 calls
+    in the 80 programs, pinned per program in `PUT_CONSOLE`.
+    - `put_console` is a PIMOS guard built-in too (`e-builtin.tex`
+      1446; held `library/compiler/blt.kl1`:294, op 7d).
+    - `pimm.py` does not execute it, and is not changed here. OBSERVED
+      with one call left unconverted (`t_b_arith@put`): `refused:
+      put_console`.
+    - `display_console` is op 7f, in the same form, and it also never
+      suspends on a bound value or fails. `pimm.py` executes it and
+      traces its value (`C`/`S` events).
+    - The runner keeps those events with their instruction counts. It
+      reads them as PDSS's `blt_put_console` shows them: an integer as
+      its character, an 8-bit string as its text, no line feed. The
+      calls happen where the guard makes them, in order.
+  - **`substring(` becomes `builtin#substring(`** in b_string,
+    b_string_s and b_string_e. PIMOS writes PDSS's built-in that way
+    (`e-syntax.tex` 1699, held `shell/utils/rmdir.kl1`:76). These three
+    then stop on `set_substring/4`, which has no PIMOS form.
+- **The shim (OURS), `ref/pimm/oracle_pdss_shim.kl1`.** It is compiled
+  before a program that names `'Sho-en'` (16 test/ programs) or
+  `file:create` (sample check). It has two parts.
+  - **`'Sho-en':execute/7` onto PIMOS `shoen:execute/7`:**
+    - the code vector is looked up in the module table;
+    - the priorities are mapped;
+    - PDSS's `add_resource(N)` becomes `add_resource(0,N)`;
+    - exceptions get PDSS's numbers (`emulator/pdss.h` 390-399). PIMOS's
+      zero division and out_of_bounds become PDSS's range_overflow
+      (`blt_basic.c`:194);
+    - Info's node is made 0, as PDSS's `runtime/shoen.kl1` writes it;
+    - a PIMOS `resource_low` is answered by the shim and not passed on.
+      Nor is the `resource_added` that acknowledges that answer.
+      OBSERVED without them: b_raise_e failed in
+      `shoen_check([resource_low|_])`, then in
+      `shoen_check([resource_added|_])`.
+  - **Stubs `window:create/2` and `file:create/3`,** which fail loudly
+    if called.
+    - sample/check names them in `io_test/1` and `buffer/0`, which no
+      job runs.
+    - Without them the held compiler refuses the module (OBSERVED
+      run1: `undefined module : work:: window`).
+    - bup names `window:create` too, and compiles without the stub.
+- **Oracles.**
+  - **test/: the header comment** (`check_headers.header`), compared
+    exactly with the console text.
+    - PDSS's own console text (`golden/t_*.out`) is a second oracle. It
+      may stand in for the header (MATCHES-PDSS) only for the seven
+      programs in `ref/pdss/headers_expected.txt`, for the reason
+      recorded there. In this run none of the seven matched either
+      way.
+    - The Listener's window must print nothing for a test.
+  - **sample/: each goal's Listener output against PDSS's.** PDSS's is
+    the golden text from `| ?- ` to `Total of`, with the collector's
+    reports and the blank lines they leave taken out.
+    - It is empty for all ten samples that have one. So MATCHES there
+      means the program compiled, loaded and ended.
+    - PDSS's reduction count is kept beside the Listener's
+      (`pdss_reductions`) and not compared. The two are within 1 for
+      append, prime, prime_dd, semi and tri, and within 2 for qlay and
+      queen (two goals each). They differ by 1.6-7.7% for bup,
+      espascal and etsmall.
+  - **dead and check (24 jobs):** the golden is PDSS's own deadlock
+    detector's report, which PIMOS has no counterpart for.
+    - SUSPENDS: the goal never ends, and nothing is left to run (a
+      perpetual suspension).
+    - PIMOS reports one at a full collection (`e-shoen.tex` `deadlock`,
+      type 0), which these short runs never reach.
+  - **bestpath:** names module `bp`, which is not in the distribution.
+    PDSS's own run aborts too.
+  - **kl1cmp:** kl1cmp1 and kl1cmp2 run as one program, job `s_kl1cmp`,
+    goals go1-go4. It has no golden and is not in `jobs.txt`.
+
+### Counts (pin 2026-12-04, run2)
+
+| set | MATCHES | MATCHES-PDSS | DIFFERS | SUSPENDS | STOPS | total |
+|---|---|---|---|---|---|---|
+| pdss_test | 29 | 0 | 11 | - | 40 | 80 |
+| pdss_sample (jobs) | 10 | 0 | 0 | 15 | 12 | 37 |
+
+- **pdss_test by cause:**
+  - 29 MATCHES;
+  - 28 stop or differ on the model (`model`);
+  - 22 on a PDSS feature PIMOS does not have (`PDSS-only`);
+  - 1 on PIMOS's documented behaviour (`PIMOS`).
+- **pdss_sample by cause:**
+  - 10 MATCHES;
+  - 15 SUSPENDS (an oracle only PDSS has: `PDSS-only`);
+  - 11 model stops;
+  - 1 `held` (bestpath).
+- **run_everything rows.** Each D: row takes the worst of its jobs. Of
+  the 95:
+  - 39 DONE;
+  - 11 RUNS-DIFFERS;
+  - 44 STOPS;
+  - 1 SEE-ROW (kl1cmp2 runs with kl1cmp1).
+
+### The model's gaps, by programs blocked
+
+First stops only: a program past its first stop may meet another.
+
+| gap (`pimm.py`) | blocks |
+|---|---|
+| a goal suspends on a merger input, or a merger input is unified with a hooked variable or another merger input | 10 samples: check_12, 13, 15, 23, 24, go; dead_0, 12, 23, 24 |
+| `write_constant` not executed | 8: write_cnst, and seven `_e` tests (b_arith_e, b_f_arith_e, b_f_func1_e, b_f_func2_e, b_f_tfunc_e, b_func_e, b_logic_e) at their first `C0 = [add_resource(100),start\|C]` |
+| `wait_constant` on a structure | 6: check_cnst, jnon_type, jnon_type_s, test_cnst, wait_cnst, wait_cnst_s |
+| priorities: `current_priority`, `enqueue_goal_with_priority` with 2 arguments, `calculate_priority_from_minimum` of -1 | 3: b_pri_pro, b_pri_s, b_pri_e |
+| `predicate_to_code` built-in exception | 3: b_code, b_code_s, b_code_e |
+| a raised exception (tag 0) that no shoen accepts | 2: b_raise_e, b_raise_s (the shim passes PDSS's tag bits to PIMOS's mask unchanged) |
+| guard integer arithmetic that overflows does not fail (`e-builtin.tex` 236-239: it fails) | 1: g_arith (DIFFERS, checks j and k) |
+| unify of two string objects (the KLIC set's gap) | 1: get_val_e |
+| a goal failed inside a shoen | 1: get_cnst_e |
+| built-in exception: vector | 1: b_vector_e |
+| `diff` on two non-atomic terms | 1: g_diff |
+| guard `or` | 1: g_logic |
+| built-in exception: not an integer (tag 23h) | 1: kl1cmp |
+
+### PDSS-only and PIMOS causes
+
+- **No PIMOS built-in:**
+  - `intern_atom/2`: b_atom, b_atom_s, b_atom_e (compile);
+  - `set_substring/4`: b_string, b_string_s, b_string_e (compile);
+  - `unbound/4`: b_type. PIMOS's is `unbound/2`.
+- **min, max, abs, sin and the like inside `:=` and `$:=`.** PIMOS's
+  expressions are only those of `e-syntax.tex`'s table "Arithmetic
+  Operation Macro".
+  - In a body, every check is `*`, so these DIFFER: b_func, b_func_s,
+    b_f_func1(_s), b_f_func2(_s), b_f_tfunc(_s).
+  - In a guard, the held compiler refuses them (`uninstanciated
+    variable`): g_func, g_f_func1, g_f_func2, g_f_tfunc.
+- **Refused by the held compiler:**
+  - the guard `float(X)` blocks is_type (`invalid guard goal`);
+  - a predicate with no clause after `otherwise` blocks g_vec_str.
+- **b_type_s, check f.** The expected value 1769188620 is PDSS's hash
+  of a string. The same clause also matches a string in its head. So
+  the cause is not settled: PDSS's hash function or the string-unify
+  gap.
+- **g_f_arith, checks j and k (`PIMOS`).** A float overflow gives
+  infinity in PIMOS (`e-builtin.tex` 509), so the guard succeeds. PDSS
+  fails the guard (`docs/float.md` "Overflow").
+
+### Injections (OBSERVED 2026-12-04)
+
+**Port injections.** These are live runs, pinned in `port_injections`:
+
+| injection | change | outcome |
+|---|---|---|
+| t_b_arith@ans | `add00(2468):-` becomes `add00(2469):-` | DIFFERS, line 2: `*bcdefghi` |
+| t_b_arith@put | one `put_console` left unconverted | STOPS, `refused: put_console` |
+
+**Compare injections.** There are 11 new ones, run by `--check`. All
+came out as predicted:
+
+| injection | program | outcome |
+|---|---|---|
+| a check letter of the console made `*` | t_b_arith | DIFFERS, line 2 |
+| the console's last call (an LF) dropped | t_b_arith | DIFFERS, line 10 |
+| the goal's start one instruction late | t_b_arith | DIFFERS, line 1 |
+| console reader: an LF added per call | t_b_arith | DIFFERS, line 2 |
+| console reader: an integer read as its digits | t_b_arith | DIFFERS, line 1 |
+| header reader: the `/*` skip removed | t_br_cnst | DIFFERS, line 1 |
+| header reader: a letter of the header changed | t_b_arith | DIFFERS, line 2 |
+| the Listener printed a line | t_b_arith | STOPS, `goal 1 printed` |
+| sample: the golden output a line | s_queen | DIFFERS, goal 1 |
+| sample: the golden with a goal fewer | s_queen | DIFFERS, `the golden has 1` |
+| sample: the second goal's statistics lost | s_queen | STOPS, listener goal 2 |
+
+The two header-reader injections first came out MATCHES-PDSS: the
+golden was standing in for a broken header. Since then MATCHES-PDSS
+holds only for the programs listed in `headers_expected.txt`.
+
+**Code injections into the runner.** Each was restored with `cp` and
+checked with `cmp`:
+
+| change | `--check` result |
+|---|---|
+| the console reader shows an integer as nothing | FAIL: 68 programs re-derived otherwise |
+| the SUSPENDS rule removed | FAIL: the 15 SUSPENDS re-derived as STOPS |
+| t_b_arith's `PUT_CONSOLE` pin made 113 (it is 114) | FAIL: `114 put_console calls made display_console, pinned 113` |
+
+**The checkpoint.** run1 and run2 used the session 3c7aeb5e
+`scratchpad/e234/PROMPT.pkl`. The b73c2e1d one predates the merger
+replacement and is refused. On e234 the KLIC 21 and their two port
+injections re-ran identical to the earlier pin: outcome, detail,
+instructions, reductions and output.

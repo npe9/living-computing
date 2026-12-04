@@ -1,0 +1,120 @@
+%% OURS (B3, ref/pimm/oracle_pdss.py): PDSS V2.52.20 system modules
+%% that PDSS test/ and sample/ programs call, mapped onto PIMOS.  Served
+%% as HOME>pdssshim.kl1 and compiled into package work before a program
+%% that names one of them.  Nothing here is held code.
+%%
+%% 'Sho-en':execute/7 (PDSS doc.e/pdss.tex 270-312, runtime/shoen.kl1)
+%%   onto PIMOS shoen:execute/7 (e-shoen.tex 66-96, held
+%%   kernel/builtin/shoen.kl1:40).
+%%   - Code: PDSS's code is the vector {Module, Predicate, Arity}
+%%     (macro/pdss builtin#code); PIMOS's is a code object, got here
+%%     from the module table (e-proginfo.tex get_code/5) in package
+%%     work, where the runner compiles the programs (OURS).
+%%   - Priorities: PDSS MinPrio 0 is the parent's lower limit, as
+%%     PIMOS's 0; PDSS MaxPrio 0 is the caller's priority, PIMOS's 4096
+%%     (pdss.tex 289-300, e-shoen.tex 81).  A PDSS MaxPrio above 0 (above
+%%     the caller) has no PIMOS form and is given as 4096 too
+%%     (INFERENCE; no test/ program uses one).
+%%   - Control: PDSS add_resource(N) is PIMOS add_resource(0, N)
+%%     (e-shoen.tex 166); start, stop, abort, statistics as they are.
+%%   - Report: started, resource_added, terminated, aborted, stopped
+%%     as they are (both systems ack a control message in order,
+%%     e-shoen.tex 200-205); resource_low answered (serve/5) and not
+%%     passed on, nor the resource_added of that answer; return_resource and
+%%     statistics_started dropped (PDSS sends neither); exception(Kind,
+%%     Info, NC, NA) as exception(Code, Info0, NC, NA): Code is PDSS's
+%%     number for the kind (emulator/pdss.h 390-399, macro/pdss excp#),
+%%     and Info0 is Info with its element 0, the node, made 0, as PDSS's
+%%     runtime/shoen.kl1 245-262 writes it.  PIMOS's integer_zero_division
+%%     and out_of_bounds are PDSS's range_overflow (1): PDSS raises
+%%     RANGE_OVERFLOW for both (emulator/blt_basic.c:194, the string and
+%%     vector index checks); arity_mismatch is illegal_input (0)
+%%     (INFERENCE); merger_deadlock is deadlock (11); a kind not listed
+%%     is passed on as its atom.
+%%   - The exception mask is passed on as given: PDSS's tag bits are not
+%%     PIMOS's (macro/pdss shoen_tag#, e-shoen.tex Table "Exception Tag
+%%     Bit Positions"); -1 (all) means the same in both.
+%%
+%% window:create/2 and file:create/3 (PDSS's window and file devices):
+%%   named by sample/check.kl1's io_test/1 and buffer/0, which no job
+%%   runs (ref/pdss/jobs.txt).  The held compiler refuses a module that
+%%   names a module it cannot find (OBSERVED: `undefined module :
+%%   work:: window`), so each is a stub that fails loudly if called.
+
+:- module 'Sho-en'.
+:- public execute/7.
+
+execute({M, P, A}, Argv, Min, _Max, Mask, Control, Report) :- true |
+    module_table:cache_table([get_code(work, M, P, A, St)]),
+    execute1(St, Argv, Min, Mask, Control, Report).
+
+execute1(normal(Code), Argv, Min, Mask, Control, Report) :- true |
+    shoen:execute(Code, Argv, Min, 4096, Mask, C1, R1),
+    serve(Control, R1, C1, Report, {0, 0}).
+
+% serve(PdssControl, PimosReport, PimosControl, PdssReport, {Added,
+% Own}): the two streams translated in one process (no merger).  Added
+% is what the PDSS side asked for in all.  A PIMOS resource_low is
+% answered by adding that again, and is not passed on, nor is the
+% resource_added that acknowledges the shim's own add (Own counts them):
+% PDSS sends neither for these programs (its resource counts reductions,
+% PIMOS's twice them, e-shoen.tex 227-233; how close to the bound PIMOS
+% reports is "system dependent", 218-224)
+serve([X|C], R, C1, O, S) :- true |
+    ctl(X, C1, C2, S, S1), serve(C, R, C2, O, S1).
+serve([], R, C1, O, S) :- true | report(R, C1, O, S).
+serve(C, [X|R], C1, O, S) :- true |
+    one(X, C1, C2, O, O1, S, S1), serve(C, R, C2, O1, S1).
+serve(C, [], C1, O, _) :- true | O = [], control(C, C1).
+
+ctl(add_resource(N), C1, C2, {A, W}, S1) :- true |
+    A1 := A + N, S1 = {A1, W}, C1 = [add_resource(0, N)|C2].
+otherwise.
+ctl(X, C1, C2, S, S1) :- true | S1 = S, C1 = [X|C2].
+
+report([X|R], C1, O, S) :- true | one(X, C1, C2, O, O1, S, S1), report(R, C2, O1, S1).
+report([], C1, O, _) :- true | C1 = [], O = [].
+
+control([X|C], C1) :- true | ctl(X, C1, C2, {0, 0}, _), control(C, C2).
+control([], C1) :- true | C1 = [].
+
+one(exception(K, I, NC, NA), C1, C2, O, O1, S, S1) :- vector(I, N), N > 0 |
+    code(K, C),
+    set_vector_element(I, 0, _, 0, I0),
+    S1 = S, C1 = C2, O = [exception(C, I0, NC, NA)|O1].
+one(resource_low, C1, C2, O, O1, {A, W}, S1) :- true |
+    W1 := W + 1, S1 = {A, W1}, C1 = [add_resource(0, A)|C2], O = O1.
+one(resource_added, C1, C2, O, O1, {A, W}, S1) :- W > 0 |
+    W1 := W - 1, S1 = {A, W1}, C1 = C2, O = O1.
+one(return_resource(_, _), C1, C2, O, O1, S, S1) :- true | S1 = S, C1 = C2, O = O1.
+one(statistics_started, C1, C2, O, O1, S, S1) :- true | S1 = S, C1 = C2, O = O1.
+otherwise.
+one(X, C1, C2, O, O1, S, S1) :- true | S1 = S, C1 = C2, O = [X|O1].
+
+code(illegal_input, C) :- true | C = 0.
+code(range_overflow, C) :- true | C = 1.
+code(out_of_bounds, C) :- true | C = 1.
+code(integer_zero_division, C) :- true | C = 1.
+code(integer_overflow, C) :- true | C = 3.
+code(invalid_floating_point_operation, C) :- true | C = 5.
+code(arity_mismatch, C) :- true | C = 0.
+code(illegal_merger_input, C) :- true | C = 8.
+code(reduction_failure, C) :- true | C = 9.
+code(unification_failure, C) :- true | C = 10.
+code(deadlock, C) :- true | C = 11.
+code(merger_deadlock, C) :- true | C = 11.
+code(raised, C) :- true | C = 12.
+code(undefined_module, C) :- true | C = 17.
+code(undefined_predicate, C) :- true | C = 18.
+otherwise.
+code(K, C) :- true | C = K.
+
+:- module window.
+:- public create/2.
+
+create(_, _) :- true | pdssshim_window_create = not_served.
+
+:- module file.
+:- public create/3.
+
+create(_, _, _) :- true | pdssshim_file_create = not_served.
