@@ -729,14 +729,23 @@ EXECUTE_FMNET = (
 #    a click selects it), the datum `a.` (OURS), m1 fires once (:293 [3]:
 #    " : fire( 'm1(pnet,0)' )"), `eos.` (:294 [4]); the port's stream
 #    ends, m1 terminates (net_common.kl1 ck_exist_tokens2/4 :380-385, fmnet.kl1 ck_read_window/3 :278-281),
-#    fmnet's blink stream ends ($blink-end, fmparts.esp:72-77) and the
-#    window is closed (60); a click on the shell (OURS) and `exit` (:294):
-#    the shell's exit_immediately (PIMOS shell.kl1:555-558) aborts and
-#    closes its window device (70, 60), and no prompt follows.
-# PIMOS's run ENDS by itself: every PIMOS goal waits after 18,037,463
-# instructions (the default budget, not reached), and the PSI waits too
-# (PORT_STOP; MENDELS still at `please return`, which the manual does not
-# name)
+#    fmnet's blink stream ends ($blink-end, fmparts.esp:72-77) and PIMOS
+#    aborts and closes the port window's device (70, 60); a click on the
+#    shell (OURS) and `exit` (:294): the shell's exit_immediately (PIMOS
+#    shell.kl1:555-558) aborts and closes its window device (70, 60), and
+#    no prompt follows.
+# The end is shown by those packets (test_port_live), not by the stop
+# string, which doc.json has mid-session too: after them every PIMOS goal
+# waits, at 18,037,463 instructions, under the recording's budget of
+# 100,000,000 (not reached).  The PSI waits too (PORT_STOP; MENDELS still
+# at `please return`, which the manual does not name).  Both PIMOS windows
+# stay in the PSI coordinator's list and on the screen after their close
+# (the open item in the plan); the port window is hidden by the shell
+# only because the click raises the shell.
+# The data phase: extern.esp set_stdio/1 (:298-308) gives every external
+# port with no format stdio, shown `window`, so the picks of `window`
+# below equal the default (a data phase of Yes then exit gives the same
+# frame, OBSERVED); the EXTERN click row is not discriminated
 PORT_NET = [('popup', 0), ('type', 'in!'), ('graphic', 500, 300),
             ('bind', 'create'), ('popup', 3), ('type', 'm1'), ('graphic', 800, 300),
             ('graphic', 500, 300), ('popup', 1), ('graphic', 800, 300)]
@@ -1434,11 +1443,11 @@ class Drives(unittest.TestCase):
 
     def test_port_live(self):
         # port.json, PIMOS live from PROMPT.pkl with PORT (PORT's comment):
-        # the run ends by itself, not by a budget
+        # the run ends by itself, under a budget it does not reach
         with open(D.PORT_TAPE) as f:
             tape = json.load(f)
         self.assertEqual(tape['route'], 'execute')
-        self.assertNotIn('budget', tape)
+        self.assertEqual(tape['budget'], 100000000)
         self.assertEqual([tuple(a) for a in tape['actions']], PORT)
         self.assertEqual(len(tape['exchanges']), PORT_EXCHANGES)
         r = tape['result']

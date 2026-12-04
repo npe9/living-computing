@@ -142,6 +142,7 @@
    "exit"
   ]
  ],
+ "budget": 100000000,
  "exchanges": [
   {
    "from_psi": [],

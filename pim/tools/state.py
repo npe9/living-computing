@@ -139,11 +139,11 @@ MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     '## The port net'))
 MENDELS_NEXT = [
     ('pnet', 'a net that ends (manual.j:269-294 §4 (4)-(6), 2026-12-04): an OURS net, the external input'
-     ' port in! linked to the method m1, registered as pnet; the data phase sets in! to window; execute;'
+     ' port in! linked to the method m1, registered as pnet; the data phase leaves in! as window (the default of set_stdio/1); execute;'
      ' `take "fmnet"` opens the port window \'in(pnet,0)\' (:292), `a.` fires m1 once, `eos.` ends the'
-     ' stream (m1 terminates, $blink-end), `exit` closes the shell; PIMOS goes idle by itself after'
-     ' 18,037,463 instructions (port.json, 308 exchanges, no budget; test_mendels_drive PORT, 33 actions;'
-     ' mendels_port_end.png).  Open: the shell window stays drawn after its close.  Next: tsl [6]-[7] with'
+     ' stream (m1 terminates, $blink-end), `exit` closes the shell (70, 60; the end pinned by these packets);'
+     ' every PIMOS goal then waits, at 18,037,463 instructions (port.json, 308 exchanges, budget 100,000,000 not reached; test_mendels_drive PORT, 33 actions;'
+     ' mendels_port_end.png).  Open: closed PIMOS windows stay on the PSI.  Next: tsl [6]-[7] with'
      ' an OURS .tsl (the owner\'s decision 2026-12-04); psi/readme/mendels_execute_plan.md "The port net"'),
     ('execute([example1])', 'execute and simulation (manual.j:279-294 §4 (5)-(6), plan E0-E4 done'
      ' 2026-12-03): on the execute route (mendels.row_for: the OURS relink adapter in mdl_comp.kl1 relink/4,'

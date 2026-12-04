@@ -93,7 +93,8 @@ TAPE = os.path.join(HERE, 'mendels_tapes', 'doc.json')
 EXECUTE_TAPE = os.path.join(HERE, 'mendels_tapes', 'execute.json')
 # the port step's live recording (psi/readme/mendels_execute_plan.md "The
 # port net"): PIMOS from PROMPT.pkl on the execute route with
-# test_mendels_drive.PORT, the default budget (the run ends by itself)
+# test_mendels_drive.PORT and a budget of 100,000,000 (not reached: the
+# net ends at 18,037,463)
 PORT_TAPE = os.path.join(HERE, 'mendels_tapes', 'port.json')
 
 # the Top Menu's items' centres (mendel_win.esp create_phase_window/6,

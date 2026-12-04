@@ -88,6 +88,16 @@
     "test_port_steps",
     "test_port_replay"
    ]
+  },
+  {
+   "name": "click_kind_ignores_place",
+   "file": "psi/mendels_drive.py",
+   "old": "    elif kind == 'click':\n        x, y = action[1], action[2]",
+   "new": "    elif kind == 'click':\n        x, y = 640, 500",
+   "expect": [
+    "test_port_replay",
+    "test_port_steps"
+   ]
   }
  ]
 }

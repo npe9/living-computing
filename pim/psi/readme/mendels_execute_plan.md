@@ -541,8 +541,13 @@ fails the same 7 tests as before (re-run 2026-12-03).
 Status: done. This runs MENDELS's manual.j §4 (4)-(6) to the end with a
 net that has an external input port.
 - Tape: psi/mendels_tapes/port.json, 308 exchanges, route `execute`,
-  with NO budget. PIMOS's run ends by itself after 18,037,463
-  instructions, with the stop `would suspend: no process is ready`.
+  recorded with a budget of 100,000,000 that it does not reach. The net
+  ends: test_port_live pins the packets that show it (`$blink-end`, then
+  70 and 60 on the port window, then 70 and 60 on the shell after
+  `exit`). After them every PIMOS goal waits, at 18,037,463
+  instructions. The stop string `would suspend: no process is ready`
+  does not show the end by itself, because doc.json has it mid-session
+  too.
 - Tests: test_mendels_drive test_port_steps, test_port_live and
   test_port_replay.
 - Injections: tools/injections/mendels_port.json.
@@ -583,8 +588,13 @@ create menu:
 
 The data phase is pinned by its frame (mendels_port_data.png: the
 EXTERN window shows `in!  window`, and MENDELS waits in phase_window).
-TEMP>fmnet.dat cannot show it, because `stdio` is also the format a port
-gets when the data phase is skipped (link_data.esp init/1). A first
+Neither that frame nor TEMP>fmnet.dat can show the `window` pick itself:
+extern.esp set_stdio/1 (:298-308) gives every external port that has no
+format the format stdio and shows it as `window`. A data phase of only
+Yes then exit gives the same frame (OBSERVED). Picking `file` instead
+(popup row 1) shows that the pick does reach extern.esp: MENDELS then
+asks for a file name (e_i_w_controler waits in system_io, OBSERVED;
+not taken further). A first
 version of the drive skipped the data phase without noticing: its `data`
 pick opened `Change phase ?`, and the next click only closed that menu.
 The injection table showed this, since moving the EXTERN click row
@@ -619,7 +629,7 @@ this: the shell's abort and close answer `exit`.
 - Exchange 306: `exit` is read. shell.kl1 cmdSlct4(exit) (:572) goes
   through cmdSlctExit (:627) to exit_immediately (:555-558), which
   closes the shell's standard I/O (70, 60 on its window). No prompt
-  follows and PIMOS goes idle.
+  follows, and every PIMOS goal then waits.
 
 **Screens** (docs/simpos/screens/):
 - mendels_port_net.png: the net drawn;
@@ -642,10 +652,12 @@ re-recorded too and is also byte-identical.
   tutorial's whole-rectangle saves (psi/readme/pmacs_program.md "Fig. 6-3
   as printed"), and the hidden-part pane is the way out there. That
   change is not made here.
-- On the PSI, the shell's window stays drawn after its close (60)
-  (mendels_port_end.png), while the port window's close removes that
-  window. Nobody has traced whether the PSI should erase a closed
-  window whose stream PIMOS aborted first (70).
+- Both PIMOS windows (the port's and the shell's) stay in the PSI
+  coordinator's window list and on the screen after PIMOS aborts and
+  closes them (70, 60). OBSERVED from the coordinator's `windows` after
+  the drive, and after `eos.`. The port window disappears from view only
+  because the click on the shell raises the shell over it. Whether the
+  held pimfep window classes erase a window on close is not traced.
 - MENDELS itself stays at `please return` (system_io). The manual names
   no step after `exit` (:294), so the drive stops there.
 - The clicks that move the keyboard between the port window and the
@@ -671,9 +683,12 @@ The three putb/gett4 buffer injections change nothing the drive pins
 (the buffer's text is not drawn or written on this path; not traced
 further), so only the unit test catches them.
 test_port_live reads only the tape, so no PSI injection can reach it.
-Two injections from the first table were dropped. extern_row_moved (the
-EXTERN click row moved to y 64, then y 200) was NOT caught: the format
-menu opens where the click lands, and with one port the pane picks
-`in!` from an empty row too. On the drive that skipped the data phase,
+| click_kind_ignores_place (the drive's `click` lands at (640, 500)) | test_port_replay, test_port_steps |
+
+One injection from the first table was dropped: extern_row_moved (the
+EXTERN click row moved to y 64, then y 200) is NOT caught. A click at
+(60, 200) opens no format menu (OBSERVED), but the port still ends up
+`window` by set_stdio/1's default (see above), so nothing the drive
+pins changes. On the drive that skipped the data phase,
 get_atom_string_string_refused and change_item_not_stored were NOT
 caught either, and that is how the skipped phase was found.
