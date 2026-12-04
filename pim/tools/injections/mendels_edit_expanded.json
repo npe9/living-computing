@@ -70,8 +70,8 @@
   {
    "name": "negative_operand_refused",
    "file": "psi/espc.py",
-   "old": "        if y[0] == 'int' and y[1] >= 0:\n            if y[1] >= 256:\n",
-   "new": "        if y[0] == 'int':\n            if not 0 <= y[1] < 256:\n",
+   "old": "        if y[0] == 'int' and 0 <= y[1] <= 255:\n",
+   "new": "        if y[0] == 'int' and y[1] < 0:\n            raise CompileRefusal('arithmetic immediate', '%s %d: negative' % (op, y[1]))\n        if y[0] == 'int' and 0 <= y[1] <= 255:\n",
    "expect": [
     "test_edit_expanded",
     "test_expand",
@@ -89,7 +89,9 @@
    "new": "        L = N,\n",
    "expect": [
     "test_array_put_contents_shorter",
-    "test_expand"
+    "test_edit_expanded",
+    "test_expand",
+    "test_reduce"
    ]
   },
   {

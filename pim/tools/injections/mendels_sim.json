@@ -1,0 +1,104 @@
+{
+ "tests": [
+  "psi/test_mendels_drive.py::test_execute_live,test_simulation,test_execute_route",
+  "psi/test_espc.py::MendelsSlotNeverBound,test_mendels_expand_mdl",
+  "psi/test_mendels.py::test_package",
+  "psi/test_esp_census.py::test_mendels_anchor"
+ ],
+ "injections": [
+  {
+   "name": "adapter_hunk_not_applied",
+   "file": "psi/mendels.py",
+   "old": "    return raw.replace(RELINK_HELD, RELINK_OURS) + RELINK_RESULT",
+   "new": "    return raw + RELINK_RESULT",
+   "expect": [
+    "test_execute_live",
+    "test_execute_route",
+    "test_simulation"
+   ]
+  },
+  {
+   "name": "relink_result_normal1_dropped",
+   "file": "psi/mendels.py",
+   "old": "relink_result(normal(_),Result) :-\n        true |\n        Result = normal.\n",
+   "new": "",
+   "expect": [
+    "test_execute_live",
+    "test_execute_route",
+    "test_simulation"
+   ]
+  },
+  {
+   "name": "adapter_line_not_typed",
+   "file": "psi/mendels.py",
+   "old": "        row['typed'].insert(i + 1, ADAPTER_LINE)",
+   "new": "        pass",
+   "expect": [
+    "test_execute_route"
+   ]
+  },
+  {
+   "name": "windows_not_bridged",
+   "file": "psi/mendels.py",
+   "old": "    return BRIDGED + ((FB.fepm.CREATE_WINDOW,) if row.get('windows') else ())",
+   "new": "    return BRIDGED",
+   "expect": [
+    "test_execute_route"
+   ]
+  },
+  {
+   "name": "shell_com_not_served",
+   "file": "psi/mendels.py",
+   "old": "EXECUTE_SERVE = [(r'^mendels/shell\\.com2$', '>sys>user>MENDEL>KL1>shell.com')]",
+   "new": "EXECUTE_SERVE = []",
+   "expect": [
+    "test_execute_live",
+    "test_execute_route",
+    "test_simulation"
+   ]
+  },
+  {
+   "name": "take_file_other_goal",
+   "file": "psi/mendels.py",
+   "old": "             b'fmnet .\\n')",
+   "new": "             b'fmnet:go .\\n')",
+   "expect": [
+    "test_execute_route",
+    "test_simulation"
+   ]
+  },
+  {
+   "name": "blink_watch_at_the_on",
+   "file": "psi/mendels.py",
+   "old": "BLINK_PRED = ('mendel##display_com', 'cancel_change_method', 4)",
+   "new": "BLINK_PRED = ('mendel##display_com', 'change_color_method', 4)",
+   "expect": [
+    "test_simulation"
+   ]
+  },
+  {
+   "name": "slot_never_bound_rule_off",
+   "file": "psi/espc.py",
+   "old": "            fresh = never_bound_slot_object(t, outside) if f == '=' else set()",
+   "new": "            fresh = set()",
+   "expect": [
+    "test_compiles",
+    "test_loud",
+    "test_mendels_anchor",
+    "test_mendels_expand_mdl",
+    "test_package",
+    "test_simulation"
+   ]
+  },
+  {
+   "name": "slot_never_bound_object_atom",
+   "file": "psi/espc.py",
+   "old": "            o = R.lowest()\n            self.asm.pmi(0xa1, o, o)\n",
+   "new": "            o = R.lowest()\n            self.asm.atom('put', o, '[]')\n",
+   "expect": [
+    "test_compiles",
+    "test_loud"
+   ]
+  }
+ ]
+}

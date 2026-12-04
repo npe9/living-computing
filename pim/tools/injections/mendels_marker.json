@@ -12,14 +12,25 @@
    "old": ":read_sense(_, '$$nil') :- :give_way(#process);",
    "new": ":read_sense(_, '$$nil');",
    "expect": [
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
     "test_in",
     "test_move",
     "test_net",
+    "test_ok",
     "test_or",
     "test_poll",
-    "test_seeds"
+    "test_reduce",
+    "test_register_yes",
+    "test_seeds",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -40,11 +51,23 @@
    "old": "        puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:",
    "new": "        puts = None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:",
    "expect": [
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
+    "test_key_tree_save",
     "test_move",
     "test_net",
-    "test_or"
+    "test_ok",
+    "test_or",
+    "test_reduce",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -53,8 +76,18 @@
    "old": ":warp_mouse(Class, X, Y) :- Class!mouse_x := X, Class!mouse_y := Y;",
    "new": ":warp_mouse(Class, X, Y);",
    "expect": [
+    "test_compile",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
+    "test_ok",
+    "test_reduce",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl",
     "test_warp_mouse"
    ]
   },
@@ -85,7 +118,9 @@
    "old": "drawings(W) :- :drawings_again(W);",
    "new": "drawings(W);",
    "expect": [
-    "test_net"
+    "test_edit_expanded",
+    "test_net",
+    "test_register_yes"
    ]
   },
   {
@@ -94,9 +129,12 @@
    "old": "degrees(A, B) :- A < 0, !, B = A + 180 + 180;",
    "new": "degrees(A, B) :- A < 0, !, B = 0;",
    "expect": [
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
-    "test_net"
+    "test_net",
+    "test_register_yes",
+    "test_simulation"
    ]
   },
   {
@@ -105,8 +143,15 @@
    "old": "            if rx.match(e.text):",
    "new": "            if True:",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
+    "test_ok",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl",
     "test_wildcard"
    ]
   },
@@ -116,9 +161,11 @@
    "old": "            y = self.hoist_slots(y)\n",
    "new": "",
    "expect": [
+    "test_census30_gaps",
     "test_compiled",
     "test_extern",
     "test_garnet",
+    "test_mdl",
     "test_on_kl0",
     "test_package",
     "test_seeds"
@@ -130,10 +177,19 @@
    "old": "        (('simpos##directory', 'class', 'delete', 4), class_delete),\n",
    "new": "",
    "expect": [
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_garnet",
-    "test_mdl"
+    "test_key_tree_save",
+    "test_mdl",
+    "test_ok",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {

@@ -810,6 +810,56 @@ end.'''
         self.assertEqual(s(K.Var(), K.Var()), 0)
 
 
+class MendelsSlotNeverBound(unittest.TestCase):
+    """A slot read whose object is a variable found nowhere else in the
+    clause (MENDELS's simulation step, 2026-12-03; espc.
+    never_bound_slot_object): switch.esp:264-266 chkLink/2's `C =
+    Class!flg` with Class not in its head (and sum's textname.v32:17
+    `:get_textname(_,S) :- S = Class!textname;`, the same slip).  The
+    object is put as a new variable (pmi a1 R R) and read by blt 27, so
+    the clause compiles (before: 'unbound input', and its callers 'calls
+    a refused local' up to get_sw_data/4) and refuses loudly only if it
+    runs (kl0 'unbound receiver').  A variable bound later in the clause
+    still refuses at compile time.
+
+    Injections, OBSERVED 2026-12-03 (tools/injections/mendels_sim.json):
+    the rule off (`fresh = set()`) fails test_compiles, test_loud,
+    test_mendels_expand_mdl, test_package, test_mendels_anchor and
+    test_mendels_drive test_simulation (the first firing stops at
+    get_sw_data/4); the object put as the atom [] instead of a new variable
+    fails test_compiles and test_loud."""
+    T = '''class t has
+attribute flg := 7;
+:ok(C,X) :- X = C!flg;
+:slip(_,X) :- X = Class!flg;
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = compile_one(cls.T)
+        cls.m = K.Machine(espc.library([cls.t]))
+
+    def test_compiles(self):
+        self.assertEqual(self.t.refusals, [])
+        ops = [c[1:] for c in code(self.t, 'slip')]
+        (a1,) = [c for c in ops if c[0] == 0xa1]
+        self.assertEqual(a1[1], a1[2])
+        (get,) = [c for c in ops if c[0] == 0x27]
+        self.assertEqual(get[1], a1[1])          # blt 27's object: the new variable
+        (sol,) = K.call_class_method(self.m, 'user##t', 'ok', [K.Var()])
+        self.assertEqual(K.deref(sol[0]), 7)
+
+    def test_loud(self):
+        with self.assertRaises(K.Refusal) as e:
+            K.call_class_method(self.m, 'user##t', 'slip', [K.Var()])
+        self.assertEqual(e.exception.cause, 'unbound receiver')
+
+    def test_bound_later_refuses(self):
+        src = 'class u has\n:b(C,X) :- X = Obj!flg, Obj = C;\nend.'
+        ts, _failed = espc.compile_text(src, 'user')
+        self.assertEqual([r[1] for r in ts[0].refusals], ['unbound input'])
+
+
 class MendelsMinus(unittest.TestCase):
     """minus/2 (MENDELS's next gaps, owner decision 2026-11-30, "Do
     recommended"; psi/readme/mendels_drives.md "MENDELS's recommended gaps"): minus(X, Y)
@@ -1018,8 +1068,10 @@ end.'''
         _ts, r = mendels.compile_package()
         self.assertEqual([x for x in r['refused'] if x[0] == 'mendel##expand_mdl'], [])
         # 64 -> 8 with new_stack_vector/2 and slots named by a variable
-        # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02)
-        self.assertEqual(len(r['refused']), 8)
+        # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02); 8 -> 2
+        # with a slot read of a never-bound object (switch.esp chkLink/2's
+        # chain, MENDELS's simulation step, 2026-12-03)
+        self.assertEqual(len(r['refused']), 2)
 
 
 class RegisterCache(unittest.TestCase):

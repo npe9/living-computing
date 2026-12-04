@@ -11,12 +11,23 @@
    "old": "        (('simpos##standard_output_file', 'class', 'create', 3), output_create),\n",
    "new": "",
    "expect": [
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_garnet",
+    "test_key_tree_save",
     "test_mdl",
     "test_models_labelled",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_pool_syntax_error_fails",
+    "test_putt4_names",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -25,6 +36,7 @@
    "old": "        v = max([m.get_slot(x, 'version') for x in entries_named(m, d, base)",
    "new": "        v = 0 * max([m.get_slot(x, 'version') for x in entries_named(m, d, base)",
    "expect": [
+    "test_file_utility_copy",
     "test_output_file"
    ]
   },
@@ -44,10 +56,18 @@
    "old": "        output_add(m, s, ([0x0a] if text.codes() else []) + codes)",
    "new": "        output_add(m, s, codes)",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
+    "test_key_tree_save",
     "test_mdl",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -58,7 +78,9 @@
    "expect": [
     "test_execute",
     "test_execute_live",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_simulation"
    ]
   },
   {
@@ -67,10 +89,17 @@
    "old": "        output_add(m, s, ([0x0a] if text.codes() else []) + codes)",
    "new": "        output_add(m, s, codes + [0x0a])",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_mdl",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -79,10 +108,17 @@
    "old": "        output_add(m, s, ([0x0a] if text.codes() else []) + codes)",
    "new": "        output_add(m, s, [0x0a] + codes)",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_mdl",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -91,13 +127,19 @@
    "old": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, v.codes())",
    "new": "        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)\n        output_add(m, s, [ord(c) for c in v.text])",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_garnet",
     "test_key_tree_save",
     "test_mdl",
+    "test_ok",
     "test_output_file",
-    "test_register_yes"
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -106,8 +148,11 @@
    "old": "            return s if prec >= 1000 else '(%s)' % s",
    "new": "            return '(%s)' % s",
    "expect": [
+    "test_compile",
+    "test_expand",
     "test_garnet",
     "test_io_buffer_putt",
+    "test_key_tree_save",
     "test_mdl",
     "test_output_file",
     "test_putt_known_plaintext",
@@ -120,12 +165,18 @@
    "old": "            return s if prec >= 1000 else '(%s)' % s",
    "new": "            return s",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
+    "test_expand",
     "test_io_buffer_putt",
+    "test_key_tree_save",
+    "test_ok",
     "test_output_file",
     "test_putt_known_plaintext",
-    "test_putt_save"
+    "test_putt_save",
+    "test_simulation"
    ]
   },
   {
@@ -134,12 +185,16 @@
    "old": "        if PUTT_NAME.match(t.name) or PUTT_SYMBOL.match(t.name):",
    "new": "        if PUTT_NAME.match(t.name):",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_garnet",
     "test_io_buffer_putt",
     "test_mdl",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_simulation"
    ]
   },
   {
@@ -148,15 +203,21 @@
    "old": "        m.set_slot(f, 'contents', c)\n        m.set_slot(f, 'size', 2 * len(c.codes()))",
    "new": "        pass\n        m.set_slot(f, 'size', 2 * len(c.codes()))",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_garnet",
     "test_key_tree_save",
     "test_mdl",
+    "test_ok",
     "test_output_file",
     "test_pool_syntax_error_fails",
     "test_putt4_names",
-    "test_register_yes"
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   }
  ]

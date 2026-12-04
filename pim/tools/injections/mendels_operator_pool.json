@@ -11,9 +11,19 @@
    "old": "        pool = deref(self.get_slot(inp, 'operators'))\n        if not isinstance(pool, Instance):\n",
    "new": "        pool = deref(self.get_slot(inp, 'operators'))\n        if True:\n",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
-    "test_mdl"
+    "test_gett_pool",
+    "test_in",
+    "test_mdl",
+    "test_ok",
+    "test_pool_syntax_error_fails",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -22,10 +32,19 @@
    "old": "            if not done and post is not None:\n",
    "new": "            if False:\n",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
+    "test_gett_pool",
+    "test_in",
     "test_mdl_held_read",
-    "test_reader_operators"
+    "test_ok",
+    "test_reader_operators",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -34,11 +53,18 @@
    "old": "                lmax = p if typ[0] == 'y' else p - 1\n                rmax = p if typ[-1] == 'y' else p - 1\n",
    "new": "                lmax = p if typ != 'xfx' else p - 1\n                rmax = p - 1\n",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_mdl",
     "test_mdl_held_read",
-    "test_reader_operators"
+    "test_ok",
+    "test_reader_operators",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -47,11 +73,18 @@
    "old": "        seen.add((name, kind))\n        ops.setdefault(name, {})[kind] = (p, typ)\n",
    "new": "        seen.add((name, kind))\n        ops.setdefault(name, {})[kind] = (1000, typ)\n",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_mdl",
     "test_mdl_held_read",
-    "test_reader_operators"
+    "test_ok",
+    "test_reader_operators",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {

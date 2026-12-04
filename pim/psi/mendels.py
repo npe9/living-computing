@@ -5,8 +5,9 @@ PSI (psi/kl0.py, compiled by psi/espc.py), linked as the real system
 linked them, by the FEP's string I/O (fep#create_string_io, 601, and
 its io, 620) to an ESP class of the package `mendel`.  OURS.
 
-    python3 -I psi/mendels.py live PROMPT.pkl [--route doc|prompt] [--answer TEXT ...]
+    python3 -I psi/mendels.py live PROMPT.pkl [--route doc|prompt|execute] [--answer TEXT ...]
                               [--record TAPE] [--png FILE] [--actions JSON] [--budget N]
+                              [--blinks K]
         PROMPT.pkl: the machine at the shell's prompt (ref/pimm/
         ifs_sweep.py's header).  The archive's files served as
         readme.e/install.e put them; shell.com1's lines typed.  --route
@@ -14,7 +15,13 @@ its io, 620) to an ESP class of the package `mendel`.  OURS.
         task directory set there (shell.com1:22-23), so package/2 reads
         the package name from the file; --route prompt: the sweep row's
         lines (no mendel.pac), so package.kl1's read_window asks
-        `package>>` and --answer is typed there.  --actions JSON: a file
+        `package>>` and --answer is typed there; --route execute
+        (2026-12-03): doc plus the OURS relink adapter (mdl_comp.kl1,
+        compiled by one typed line), the held shell.com2 as shell.com,
+        the OURS take file fmnet.com and PIMOS's windows on the PSI
+        (psi/readme/mendels_execute_plan.md "E2 finished, E3, E4");
+        --blinks K: on the execute route, PNGs of the first K blink
+        frames (watch_blinks) beside --png.  --actions JSON: a file
         holding a drive's actions (psi/mendels_drive.py; the pinned tape
         keeps its own under `actions`), given after the scripted picks;
         --budget N: PIMOS's instruction budget (200,000,000).
@@ -109,19 +116,109 @@ LINES_DOC = ['package:define(mendel,user) .', 'setenv task:package = mendel .',
              'graph,decomp,net,scc,prim])', 'mendel .']
 
 
+# The execute route (MENDELS E2-E4, 2026-12-03): the doc route plus the
+# relink adapter, the KL1 shell's startup file and the simulation's take
+# file, and PIMOS's windows on the PSI.
+#
+# THE RELINK ADAPTER (OURS; the owner's decision, 2026-12-03, in-session:
+# one labelled OURS KL1 adapter in MENDELS's mdl_comp.kl1 relink/4, the
+# same kind as LOAD_ADAPTER; PIMOS stays as held).  The held PIMOS 4.0
+# relink:do answers `normal(Loaded)` (pimos.tar.Z src/library/utility/
+# relink.kl1:559 flush(...,Status) -> loader/modtbl.kl1:274-277
+# check_flush, HELD-SOURCE), while MENDELS, written for PIMOS V3.0, tests
+# the bare atom `normal` (pimosman Eman/e-proginfo.tex:476-477, relink:do
+# answers `normal`, PRINTED).  relink/4's Result has three consumers, each
+# testing the atom: execute.kl1 go/2 (:13-15), mdl_comp.kl1 compile_fmnet/2
+# (:134) and mendelmain.esp:531-546 phase(execute_exit(ObjL,R)) (through
+# main.kl1 call_KL1/2).  So the adapter is at their common source,
+# relink/4 (mdl_comp.kl1:162-166): Result0 from relink:do reduced to the
+# atom by relink_result/2.  The file is the held mdl_comp.kl1 with that one
+# hunk replaced (RELINK_HELD -> RELINK_OURS, checked to apply once); it is
+# compiled into the package by a typed line after mendel.exe's load
+# (ADAPTER_LINE, OURS) and relinked by shell.com1:39's own relink, which
+# names mdl_compiler.  The held source on disk is not changed.
+RELINK_HELD = (b"        relink:do(RLinkL,STDO,STDM,Result),\n"
+               b"        merge({STDO,STDM},STD).\n")
+RELINK_OURS = (b"        relink:do(RLinkL,STDO,STDM,Result0),\n"
+               b"        relink_result(Result0,Result),\n"
+               b"        merge({STDO,STDM},STD).\n")
+RELINK_RESULT = b"""
+%----           OURS adapter (not in the held MENDELS; 2026-12-03)
+% PIMOS 4.0 relink:do answers normal(Loaded) (relink.kl1:559,
+% modtbl.kl1:274-277, HELD-SOURCE); MENDELS for PIMOS V3.0 tests the
+% atom normal (e-proginfo.tex:476-477, PRINTED).  relink/4 above passes
+% relink:do's Status through here.
+
+relink_result(normal(_),Result) :-
+        true |
+        Result = normal.
+relink_result(normal,Result) :-
+        true |
+        Result = normal.
+relink_result(abnormal,Result) :-
+        true |
+        Result = abnormal.
+"""
+ADAPTER_PATH = '>sys>user>MENDEL>KL1>mdl_comp.kl1'
+ADAPTER_LINE = 'compile(["mdl_comp.kl1"]) .'
+
+
+def adapter_source():
+    """the held mendels/mdl_comp.kl1 with relink/4's one hunk replaced and
+    relink_result/2 appended (the adapter above): its raw (JIS) bytes"""
+    import ifs_sweep as X
+    raw = X.archive(ARCHIVE)['mendels/mdl_comp.kl1']
+    if raw.count(RELINK_HELD) != 1:
+        raise ValueError('mendels: the held relink/4 hunk is not found once')
+    return raw.replace(RELINK_HELD, RELINK_OURS) + RELINK_RESULT
+
+
 def row_for(route, answers=()):
     """the sweep row (ifs_rows.py mendels) for --route prompt, or the
     documented installation for --route doc (readme.e:18-28, install.e:
-    'Copied Files'; shell.com1:20-23, 39-44)"""
+    'Copied Files'; shell.com1:20-23, 39-44); --route execute: doc plus
+    the execute route's files and line (above, EXECUTE_FILES)"""
     import ifs_sweep as X
     row = dict(X.ROWS['mendels'])
-    if route == 'doc':
+    if route in ('doc', 'execute'):
         row['serve'] = [(r'^mendels/mendel\.exe$', '>sys>user>MENDEL>'),
                         (r'^mendels/mendel\.pac$', '>sys>user>MENDEL>KL1>'),
                         (r'^mendels/mdllibrary\.exe$', '>sys>user>MENDELuser>SYSTEM>')]
         row['typed'] = list(LINES_DOC)
+    if route == 'execute':
+        row['serve'] = row['serve'] + [ent for ent in EXECUTE_SERVE]
+        row['extra'] = [(ADAPTER_PATH, adapter_source())] + list(EXECUTE_EXTRA)
+        i = row['typed'].index('load(">sys>user>MENDEL>mendel.exe") .')
+        row['typed'].insert(i + 1, ADAPTER_LINE)
+        row['windows'] = True
     row['typed'] = list(row['typed']) + list(answers)
     return row
+
+
+# the execute route's held files: shell.com2, the KL1 directory's
+# shell.com (install.e "Copied Files": shell.com2.1 ( shell.com.1 ), and
+# readme.e:150-185 under KL1).  The shell MENDELS opens on execute
+# (execute.kl1:14, shell:go) takes home("shell.com") at its start (PIMOS
+# shell.kl1:283-284 makeSTK(normal, ...)); task:home is the KL1 directory
+# (shell.com1:23), so this is the file it reads: empty in the archive (0
+# bytes, HELD), so the new shell does not start MENDELS again
+EXECUTE_SERVE = [(r'^mendels/shell\.com2$', '>sys>user>MENDEL>KL1>shell.com')]
+# the execute route's OURS files besides the adapter: the take file of
+# manual.j:291 (§4 (6) [1], `take"fmnet"` typed in the "Shell for ..."
+# window).  It is not held: not in the archive, not written by any held
+# MENDELS code (the writers name TEMP>fmnet.dat, fmnet.tsl and fmnet.kl1
+# only: link_data.esp:35, fmnet_data.esp:60, fmnet.esp:23).  PIMOS's take
+# looks for it in the task directory, first as `fmnet`, then `fmnet.com`
+# (shell.kl1 makeDevReq/makeDev, OBSERVED 2026-12-03: two 201s on
+# >sys>user>MENDEL>KL1>fmnet and >...>fmnet.com, both answered 5, then
+# "Unable to open take-file "fmnet" .").  Its one command (INFERENCE):
+# fmnet.kl1's only public goal go/0, the held runtime the execute phase
+# relinks (mdl_comp.kl1:164, [fmnet,common,interface|ObjNmL]), named as
+# shell.com1:42 names mendel's (`mendel .`)
+TAKE_PATH = '>sys>user>MENDEL>KL1>fmnet.com'
+TAKE_TEXT = (b'/* OURS (INFERENCE): the take file of manual.j:291, not held */\n'
+             b'fmnet .\n')
+EXECUTE_EXTRA = [(TAKE_PATH, TAKE_TEXT)]
 
 
 def row_files(row):
@@ -144,7 +241,9 @@ def row_files(row):
         files = X.archive(ent[2] if len(ent) > 2 else row['archive'])
         for n in sorted(n for n in files if re.search(pat, n)):
             raw = files[n]
-            if rename and rename.startswith('>'):
+            if rename and rename.startswith('>') and not rename.endswith('>'):
+                path = rename           # a file served under another name
+            elif rename and rename.startswith('>'):
                 path = rename + os.path.basename(n)
             elif rename and rename.endswith('/'):
                 raise ValueError('mendels: a served tree (%r) is not placed in the PSI tree' % rename)
@@ -154,6 +253,9 @@ def row_files(row):
             if len(data) % 2:
                 raise ValueError('mendels: %s has an odd number of bytes' % n)
             out.append((path, FS.codes_of(data)))
+    for path, raw in row.get('extra', ()):
+        # the execute route's OURS text files, read as a served text file
+        out.append((path, FS.codes_of(L.home_bytes(X.jis_to_euc(raw)))))
     return out
 
 
@@ -176,6 +278,18 @@ def row_files(row):
 BRIDGED = (FB.fepm.CREATE_STRING_IO, 201, 202, 203, 204, 205)
 
 
+def bridged_codes(row):
+    """the FEP codes whose devices are the PSI's for ROW: BRIDGED, and on
+    the execute route (row['windows'], 2026-12-03) also 104, PIMOS's
+    windows (fep_bridge's window M4 rule): the shell execute.kl1:14 opens
+    is drawn by the held pimfep window classes on the PSI and read from its
+    keyboard.  The doc route keeps BRIDGED, so doc.json re-records as
+    before (checked by tools/mendels_retape.py, 2026-12-03).
+    A window made before the checkpoint (the console) stays fep.py's
+    (BridgeFep.packet: a known device)"""
+    return BRIDGED + ((FB.fepm.CREATE_WINDOW,) if row.get('windows') else ())
+
+
 class PimSide:
     """PIMOS from the prompt checkpoint; its Fep made a bridge: a device
     made by 601, and since the FEP store step by 201-205 (a file or a
@@ -194,7 +308,7 @@ class PimSide:
         # the row's files are the PSI's (row_files), not fep.py's
         self.served = [p for p, _c in row_files(row)]
         dev = m.fep
-        dev.__class__ = type('MendelsFep', (FB.BridgeFep,), dict(BRIDGED=BRIDGED))
+        dev.__class__ = type('MendelsFep', (FB.BridgeFep,), dict(BRIDGED=bridged_codes(row)))
         dev.bridged, dev.to_psi = set(), []
         dev.open_file = L.kernel_file
         dev.list_dir = L.home_listing
@@ -732,18 +846,60 @@ def watch_phase(m):
     m.fail = fail
 
 
-def live(pkl, route='doc', answers=(), record=None, actions=None, budget=200_000_000):
+# The blink watch (OURS, MENDELS's simulation step, 2026-12-03).  fmparts
+# (fmparts.esp:13) starts in blink_mode `quick` and nothing held changes it
+# (set_blink_mode/2, :24-32, has no caller in the archive), so each firing
+# is one io from fmnet's blinking/4 (fmnet.kl1:118-124) and blink_graphic/3
+# (fmparts.esp:115-121) turns the method on and off inside it: a frame
+# taken when both sides are idle never shows a lit transition.  The watch
+# takes the frame at the moment display_com's cancel_change_method/4
+# (dis_com.esp:477-498, the "off") is entered, i.e. with the method as
+# change_color_method/4 (:297-327) drew it; it changes nothing in the run
+BLINK_PRED = ('mendel##display_com', 'cancel_change_method', 4)
+
+
+def watch_blinks(m, keep=0):
+    """m.trace wrapped: at each entry of BLINK_PRED, (frame sha256, dots,
+    PNG bytes or None) appended to the returned list (PNG kept for the
+    first KEEP entries).  OURS."""
+    import windev
+    cid, name, arity = BLINK_PRED
+    out, entries = [], {}
+    orig = m.trace
+
+    def tr(code, c):
+        if orig:
+            orig(code, c)
+        if getattr(code, 'id', None) != cid:
+            return
+        ent = entries.get(id(code))
+        if ent is None:
+            ent = entries[id(code)] = {off for off, p in code.preds.items()
+                                       if p.name == name and p.arity == arity}
+        if m.pc[1] in ent:
+            fr = windev.device(m).frame
+            out.append((windev.pbm_sha256(fr), fr.count(),
+                        windev.png_bytes(fr) if len(out) < keep else None))
+    m.trace = tr
+    return out
+
+
+def live(pkl, route='doc', answers=(), record=None, actions=None, budget=200_000_000, blinks=0):
     """PIMOS live from PKL with the PSI side.  ACTIONS (2026-12-01,
     MENDELS compile step): a drive's actions (psi/mendels_drive.py
     Drive), given one at each idle moment after the scripted picks, as a
     replayed drive gives them; the recording keeps them (`actions`), so
-    tools/mendels_retape.py re-records the same run.  OURS input."""
+    tools/mendels_retape.py re-records the same run.  OURS input.
+    BLINKS: the blink watch's frames kept as PNG (watch_blinks; psi.blinks).
+    A BUDGET other than the default is kept in the recording (`budget`):
+    the execute route's simulation never ends by itself (2026-12-03)."""
     pim = PimSide(pkl, row_for(route, answers), budget=budget)
     source = None
     if actions is not None:
         import mendels_drive
         source = mendels_drive.Drive([tuple(a) for a in actions]).source
     psi = PsiSide(route=route, source=source)
+    psi.blinks = watch_blinks(psi.m, keep=blinks) if route == 'execute' else []
     tape = []
     try:
         stop = psi.run(pim_exchange(pim, tape))
@@ -758,13 +914,17 @@ def live(pkl, route='doc', answers=(), record=None, actions=None, budget=200_000
         if actions is not None:
             rec = dict(route=route, answers=list(answers), actions=[list(a) for a in actions],
                        exchanges=tape, result=result)
+        if budget != 200_000_000:
+            rec = dict(rec, budget=budget)
+            rec['exchanges'] = rec.pop('exchanges')     # last, as before
+            rec['result'] = rec.pop('result')
         with open(record, 'w') as f:
             json.dump(rec, f, indent=1)
     return result, psi, pim
 
 
 def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES,
-           picks=TOP_PICKS, source=None):
+           picks=TOP_PICKS, source=None, blinks=None):
     """the PSI side alone, fed the tape's packets from PIMOS; each packet
     the PSI sends checked against the live run's.  KEYS: the user's lines
     (the tape's run typed USER_LINES).  LENIENT: where the PSI's packets
@@ -777,6 +937,7 @@ def replay(path, tape=None, keys=USER_LINES, lenient=False, then=TITLE_LINES,
         with open(path) as f:
             tape = json.load(f)
     psi = PsiSide(keys=keys, route=tape.get('route', 'doc'), then=then, picks=picks, source=source)
+    psi.blinks = watch_blinks(psi.m, keep=blinks) if blinks is not None else []
     left = list(tape['exchanges'])
     if os.environ.get('MENDELS_TRACE'):
         trail = psi.trail = []
@@ -928,9 +1089,16 @@ def main(argv):
             with open(argv[argv.index('--actions') + 1]) as f:
                 actions = json.load(f)
         budget = int(argv[argv.index('--budget') + 1]) if '--budget' in argv else 200_000_000
-        result, psi, _pim = live(argv[2], route, answers, rec, actions, budget)
+        nb = int(argv[argv.index('--blinks') + 1]) if '--blinks' in argv else 0
+        result, psi, _pim = live(argv[2], route, answers, rec, actions, budget, blinks=nb)
         for k, v in result.items():
             print('%s: %r' % (k, v))
+        if psi.blinks:
+            print('blinks: %d, the first %r' % (len(psi.blinks), psi.blinks[0][:2]))
+            for i, (_h, _n, png_) in enumerate(psi.blinks):
+                if png_ is not None and '--png' in argv:
+                    with open('%s.blink%d.png' % (argv[argv.index('--png') + 1], i), 'wb') as f:
+                        f.write(png_)
         if '--png' in argv:
             png(psi, argv[argv.index('--png') + 1])
         return 0
