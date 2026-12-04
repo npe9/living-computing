@@ -93,7 +93,7 @@ typedef enum { XDecode, XDeref1, XDeref2, XNote2, XUnify, XWake, XHash,
                XSusp1, XSusp2, XSusp3,
                XVar1, XVar2, XEnq, XStrInfo, XStrInfo2, XVec, XRead, XReuse1, XReuse2, XVEl, XBVec, XBVec2,
                XBIn, XBInW, XBGo, XBWait1, XBWait2, XBStr, XBn1, XBn2, XBn3, XBn4, XBn5, XBn6, XBn7, XBn8,
-               XBs1, XBs2, XBs3, XBs4, XBs5, XBs6, XBs7, XBs8, XBs9, XBs10, XBs11, XBsOut, XBOut2, XBVOut, XDiv, XVInfo, XMul, XVPut, XExt, XSCnst, XRAtom, XBVEl, XTagVal, XPack, XBMod, XBHash, XBHash2, XSEq, XSCmp, XTimer, XShow, XP2C, XP2Ca, XP2Cw1, XP2Cw2, XP2Cw3, XCode1, XCode2, XCode3, XCode4, XC2P1, XC2P2, XC2P3, XC2P4, XC2P5, XAp1, XAp2, XSWh1, XSWh2, XUnb1, XUnb2, XUnb3, XUnb4, XUnb5, XModG, XMe1, XMe2, XBa1, XBa2, XBa3, XBa4, XBa5, XBa6, XBa7, XBa8, XBa9, XApInfo, XMulX, XDivX, XExtLo, XBc1, XBc2, XBc3, XBc4, XBc5, XBc6, XPackInfo,
+               XBs1, XBs2, XBs3, XBs4, XBs5, XBs6, XBs7, XBs8, XBs9, XBs10, XBs11, XBsOut, XBOut2, XBVOut, XDiv, XVInfo, XMul, XVPut, XExt, XSCnst, XRAtom, XBVEl, XTagVal, XPack, XBMod, XBHash, XBHashL, XBHash2, XSEq, XSCmp, XTimer, XShow, XP2C, XP2Ca, XP2Cw1, XP2Cw2, XP2Cw3, XCode1, XCode2, XCode3, XCode4, XC2P1, XC2P2, XC2P3, XC2P4, XC2P5, XAp1, XAp2, XSWh1, XSWh2, XUnb1, XUnb2, XUnb3, XUnb4, XUnb5, XModG, XMe1, XMe2, XBa1, XBa2, XBa3, XBa4, XBa5, XBa6, XBa7, XBa8, XBa9, XApInfo, XMulX, XDivX, XExtLo, XBc1, XBc2, XBc3, XBc4, XBc5, XBc6, XPackInfo,
                XMgS, XMgM, XMg1, XMb, XMbW, XMbG0, XMbG, XMbE, XMi2w, XUStep, XUL1, XUL2,
                XShIn, XShInW, XShGo, XShC1, XShC2, XShC3, XShS,
                XSEl, XSo1, XSo2, XSo3, XSo4, XMark, XMkEl,
@@ -1818,16 +1818,28 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
       end
     end
     else if (op == op_hash) begin
-      // hash(X, ^Value, ^NewX), PDSS's function: an atom's or
+      // hash(X, ^Value, ^NewX), the held firmware's function (entry
+      // 26e1, pimm.py i_hash; ref/pu/check_hash.py): an atom's or
       // integer's value, -1 for a list, a short vector's size, a
-      // string's by the string box; anything else is refused
+      // string's by the string box (the same as PDSS's); a long
+      // vector's first length cell by the vector box (26d4-26e8); 0
+      // for a code, a module, a shoen record (26dc-26de, 26e0);
+      // anything else is refused
       if (isStrg(a)) begin
         sbox.hashStr(a);
         st <= XBHash;
       end
-      // a float's value too (PDSS blt_b_hash case FLOAT; pimm.py i_hash)
-      else if (isAtomic(a) || (a.tag & 8'hfe) == tag_LISTo || (isVec(a) && !isLongVec(a))) begin
+      else if (isLongVec(a)) begin
+        vbox.info(a);
+        st <= XBHashL;
+      end
+      // a float's value too (26c2; pimm.py i_hash)
+      else if (isAtomic(a) || (a.tag & 8'hfe) == tag_LISTo || isVec(a)) begin
         regs.wr(y, intC(isAtomic(a) ? a.val : (isVec(a) ? sizeOf(a) : 32'hffffffff)));
+        st <= XBHash2;
+      end
+      else if (a.tag == tag_COD || a.tag == tag_MOD || a.tag == tag_SHREC) begin
+        regs.wr(y, intC(0));
         st <= XBHash2;
       end
       else stop(EndUnimp);
@@ -2597,6 +2609,13 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   // hash(X, ^Value, ^NewX): Value, then NewX = X
   rule bHash (st == XBHash);
     let r <- sbox.result;
+    regs.wr(y, r.a);
+    st <= XBHash2;
+  endrule
+
+  // a long vector's first length cell, from the vector box (26d4-26e8)
+  rule bHashL (st == XBHashL);
+    let r <- vbox.result;
     regs.wr(y, r.a);
     st <= XBHash2;
   endrule

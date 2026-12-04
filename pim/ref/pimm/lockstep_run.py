@@ -116,8 +116,9 @@ def by_source(x, names):
             Hm:=((Hm0<<1)/\X) + (Hm0/\X), Hl:=((Hl0<<2)/\X) + (Hl0/\X),
             H0:=((Hf/\X) + (Hm/\X))/\X, H1:=((Hl/\X) + (L/\X))/\X | H:=H0+H1.
 
-    builtin:hash is the hash instruction, whose function is PDSS's
-    here: an atom's number, a string's word count and end words."""
+    builtin:hash is the hash instruction, the held firmware's function
+    (ref/pu/check_hash.py; the same as PDSS's): an atom's number, a
+    string's word count and end words."""
     def h0(x, c):
         if x[0] == 'string':
             n = x[1]

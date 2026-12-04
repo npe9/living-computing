@@ -605,7 +605,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h1ee8 || upc == 'h1ef7      // eighth: new_vector's W1f tests
                   || upc == 'h3c46                       // twelfth: the merger arm's istr test
                   || upc == 'h3c4c                       // the merger replacement: strmx's istr test
-                  || upc == 'h3c57 || upc == 'h3c5c)     // fourteenth: the slit/istr arm
+                  || upc == 'h3c57 || upc == 'h3c5c      // fourteenth: the slit/istr arm
+                  || upc == 'h26f1)                      // sixteenth: the hash's b << 1
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS

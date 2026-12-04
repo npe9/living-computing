@@ -1412,3 +1412,72 @@ injections: `dpt_ir_pull_kept` is caught (ipl at 24ba, IR 400 vs 2), and
 `jmpf2_tdar4_bsv` is caught (ipl at 2401, bsv #81).
 
 **Injections re-run** (`tools/inject_rediff.sh 05516519`): 352 injections re-run vs 05516519: 0 lost, 0 superseded, 0 gained, 128 changed, 7 added, 5 removed (caught in both 328; uncaught in both 24). The 7 added are `wv_old_layout`, `wv_pair_first_off`, `frr_form_off`, `frr_f_as_y`, `otherwise_form_off`, `jmpf2_tdar4` and `dpt_ir_pull_off`. The 5 removed are the declarations this step made dead: `no_indirect_decl`, `read_indirect_carried_off`, `sp_step_indirect_off`, and `sp_set_reused_off` / `sp_set_fresh_off`. Those last two were LOST on the first rerun: with sp past each write_* cell, the new structure no longer lies at the old sp. The forced sp compare is kept, since it is stricter. The script exits 1 whenever anything is REMOVED. The 128 changed are still caught, with their message text moved (matched counts and stops).
+
+## U3e, sixteenth step: the firmware's hash, and on to set_vector_element (2026-12-03)
+
+**ipl: 415 -> 427 of 1,157 matched, 19,352 -> 19,421 held words. STOP
+429 `set_vector_element`** (no set-up form). Owner decision 2026-12-03
+("Do recommended"): `pimm.py` adopts the firmware's hash.
+
+**Finding: the firmware's hash is PDSS's.** The fifteenth step expected
+the held function to differ from `pimm.py`'s (PDSS's `blt_b_hash`,
+then labelled OURS, "lost with the firmware"). Run on `ref/pu`, the
+held routine gives the same value on every input `pimm.py` already
+hashed: every tag `pimm.py` accepted, vectors of 0-6, strings of 0-3
+words with four descriptor top bytes, and 1,000 seeded random strings
+(0 to 4,095 words, MRB on and off; a scratch run of 3,000 more, seed 7,
+agreed too). So no hash value `pimm.py` computed before moves, and no
+pin moves with it: the PDSS goldens, the PIM/m lockstep trace pins,
+the scsi pins, the psi pins and both MENDELS tapes are unchanged
+(checked: see the commit). PROMPT.pkl's PIMOS heap was built with the
+same function, so it needs no rebuild.
+
+The routine, decoded with the held `pimmutil##rassy` `basic_mode/4`
+(the twelfth step's OURS runner) and run on `ref/pu`:
+
+| words | rassy (HELD-SOURCE) | reading | label |
+|---|---|---|---|
+| 26e1 | `wait_mdr1`, `@(r1)` -> `mdr1`, `cond(tag(@(r1) = 6) / 5)` | MDR1 := A[x]; COND := A[x] is a REF | reading INFERENCE |
+| 26e2 / 26c0 | to 26c0 -> 0d87 on COND | the REF arm: a dereference subroutine | NOT run: STOP 0d95 (ADF 3) |
+| 26e3 / 26e4 | `wr11 := mdr1`, `case_tag_setup(mdr1, 4)`; `@(r3) := mdr1` | W11 := X; NewX := X; branch on X's tag | rassy; the table run per tag |
+| 26c2 | `@(r2) := mdr1`, `to_DST(0)` | Value := {INT, X's value}: INT, ATOM, FLT | run, = PDSS |
+| 26c4-26c5 | XR := 1, YR := 0; `@(r2) := xr reverse_sub yr` | Value := -1: a list | run, = PDSS |
+| 26c6-26d3 | `@(r2) := 0` / XR := n, `@(r2) := xr` | Value := n for VECTn | run, = PDSS |
+| 26d4-26e8 | `mar1 := wr11`, `read(++mar1)`, `cond(tag(mdr1 = 13))`, `read(mar1, mdr2)`, `@(r2) := mdr2` | a long vector: Value := its first length cell (the cell `pimm.vsize` reads; lengths 9/8 give 9) | run, beyond PDSS; ADOPTED |
+| 26d6, 26e9-26f6 | `mdr1 / (mdr1, 24)` cond zero; `mar1 := xr + yr`; `mdr1 shift_right_32m 10`; `>> 24`; `mdr1 shift_left 1`; `shift_right_32m 11`; `shift_right_32m 9`; `@(r2) := xr + yr` | h := the descriptor's low 24 bits; h += a + a >> 16 + a >> 24 + b << 1 + b >> 15 + b >> 23 (a the first word, b the last); no word: 26f7, Value := 0 | names HELD-SOURCE; shift_right_32m as 32 - b (U3); shift_left at 26f1 INFERENCE (GSET_SHIFT_WORDS); = PDSS term by term |
+| 26dc-26de, 26e0 | `cond(tag(wr11 = 39 / 38 / 56))`, then `@(r2) := 0` | Value := 0 for a module (27), a code (26), a shoen record (38) | run, beyond PDSS; ADOPTED |
+| 26d8-26d9 | XR := 3; `@(r2) := xr` | Value := 3 for an extended float (3e/3f) | run; NOT adopted (`pimm.py` has no EXFLT) |
+| 26da, 26df | 26da = 26c2 word for word; 26df `cond(tag(dr = 45))` | Value := X's value for 08-0d, 20-25, 28-2f, 32-37, 39-3d | run; NOT adopted: 26df's CNDF a reads S1 select 0, which is DR only at DR_WORDS (`pu.py` reads 0 here); none is KL1 data `pimm.py` hashes |
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `setup.FORMS['hash'] = (None, None)` (nano-code DFF 3, ODPF 0, EMO2 9): no set-up; 26e1 loads A[x] itself | OURS, with support | 417 | `hash_form_off`: STOP 417 'no set-up form' |
+| `pu.GSET_SHIFT_WORDS` + 26f1 (`yr := mdr1 shift_left 1`) | INFERENCE (as 4d3d) | 417; `check_hash.py` | `hash_shl_off`: STOP 417 at 26f1 (u3e_ipl); STOP 26f1 in 5 check_hash cases and 898 of its 1,000 strings (the 102 others have no word) |
+| `pimm.py` `i_hash`: the firmware's arms (above); the long vector and 27/26/38 adopted | HELD-SOURCE (executed) | `check_hash.py` | `pimm_b_shl2` (b << 2): FAIL tags 0e/0f, the 3 string shapes, 898 strings; `lvec_second` (the second length cell): FAIL 'lvect 9/8' only; `code_value`: FAIL tag 26 only |
+| `u3_goals.DEREF_GUARD_OPS`: `declare_col_free` and `declare_deref_reg` also cover `switch_on_non_integer` (422: A0 = {REFo, c}, c the hash code bound by 418's get_value; the firmware frees c onto R19 and leaves the integer in A0) | OURS (projections, as for the other guards) | 422 | `soni_deref_undeclared`: FAIL 422 (reg 0, heap f2000011: firmware writes only) |
+| `setup.FORMS['integer'] = ('s_tag', 'x')` (ODPF 6, OS1F 4, immediate INTo, as switch_on_non_integer's) | OURS, with support (3ac1 the match row, one word) | 424 | `integer_form_off`: STOP 424 |
+| `setup.FORMS['and'] = ('s_odpf3_xy', None)` (less_than's nano-code but DFF 2) | INFERENCE (as less_than) | 425 (the hash code and the pool's mask) | `and_form_off`: STOP 425 |
+
+`set_vector_element` (entry 5007, DFF 3) was tried as `('x', None)`:
+the routine stops at 501a (ALF 2 EM2 0, `tag_to_value` of the vector
+pointer, the 0b6c reading), and with that word-scoped, at 501b's JMPF 8
+(bit 26 with a tag compare: not decided). Neither was taken; the stop
+is the set-up form.
+
+**`ref/pu/check_hash.py`** (new; in `run_tests.sh` and `quick_checks.sh`,
+1.3 s; its injections in `tools/inject_rediff.sh`): `hash 0, 1, 2` on
+`ref/pu` from the held entry against `pimm.py`'s `i_hash`, from the same
+registers and memory. Pinned: 62 tags (29 the same, 33 loud in `pimm.py`
+with the firmware's value pinned), 13 shapes the same, the REF operand's
+stop 0d95, 1,000 seeded strings the same.
+
+**Bluespec.** `bsv/PimKl1Pu.bsv`: 26f1 joins the shift_left words. The
+U4a pins moved: ipl 36,489 -> 36,558 words and 2,223 -> 2,290 pokes, no
+PU stop; sweep 21,108 -> 21,109 records and 2,447 -> 2,446 stops (26f1
+runs); coverage 890 -> 914 in both (26e1-26e4, 26d6, 26e9-26f6, 0940,
+32e1, 3ac1, 3b08-3b09). Injection `hash_shl_bsv`: ipl and the sweep
+FAIL at 26f1 (bsv #35). `bsv/PimmStages.bsv` `op_hash`: the long vector
+through the vector box (`XBHashL`), 0 for COD, MOD and SHREC. New
+lockstep `ref/pimm/lockstep_hash.py` (3 parts, 297 trace lines
+identical): the short arms, a long vector of 8, a code, a module and a
+SHREC cell.

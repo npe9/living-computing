@@ -3997,20 +3997,32 @@ class Machine:
     def i_hash(self, pc, x, y, z, c16):
         # hash(X, ^Value, ^NewX): "unifies Value with a hash code
         # computed according to X, and also unifies NewX with X" (PDSS
-        # manual).  The code is PDSS's (emulator/blt_system.c
-        # blt_b_hash): the value of an atom or integer, -1 for a list,
-        # a vector's length, and for a string its word count plus a
-        # mix of its first and last words.  PIM/m's own function is
-        # lost with the firmware; any function gives a correct table,
-        # so where an entry lies in a hashed table is not the
-        # machine's.  PDSS gives 0 for anything else: refused here.
+        # manual).  The function is the held firmware's (pimm.MEkbn
+        # image 2, entry 26e1, GMI 22:f6), executed on ref/pu and
+        # compared arm by arm and on seeded strings by
+        # ref/pu/check_hash.py (U3e sixteenth step, 2026-12-03; owner
+        # decision 2026-12-03 "Do recommended": pimm.py takes the
+        # firmware's hash).  It is the same function as PDSS's
+        # (emulator/blt_system.c blt_b_hash), which this code was
+        # first taken from: the value of an atom, integer or float
+        # (26c2), -1 for a list (26c4-26c5), a vector's length
+        # (26c6-26d3), and for a string the descriptor's low 24 bits
+        # (the word count) plus a mix of its first word a and last
+        # word b (26e9-26f6).  Taken from the firmware beyond PDSS: a
+        # long vector gives its first length cell (26d4-26e8, the
+        # cell vsize reads); a code, a module and a shoen record give
+        # 0 (26dc-26de's tag tests, then 26e0).  Still refused (the
+        # firmware's arm not decided or not reachable here): an
+        # extended float (26d8: 3, not modelled), and the other tags
+        # (26da: the value, or through 26df, whose CNDF a reads S1
+        # select 0, not decided there).
         def f(w):
             t = w[0] & ~1
-            if t in (INT, ATOM, FLT):   # a float by its bits (blt_system.c:410 case FLOAT)
+            if t in (INT, ATOM, FLT):   # 26c2 (a float by its bits)
                 h = w[1]
-            elif t == LIST:
+            elif t == LIST:             # 26c4-26c5
                 h = 0xffffffff
-            elif t == STRG:
+            elif t == STRG:             # 26d6, 26e9-26f6
                 d = self.mem[w[1]]
                 if d[0] != CDESC:
                     raise RuntimeError('string without a descriptor at %x' % w[1])
@@ -4018,9 +4030,11 @@ class Machine:
                 if h:
                     a, b = self.mem[w[1] + 1][1], self.mem[w[1] + h][1]
                     h += a + (a >> 16) + (a >> 24) + (b << 1) + (b >> 15) + (b >> 23)
-            elif VECT0 <= t <= VECT0 + 12:
+            elif VECT0 <= t <= VECT0 + 14:  # 26c6-26d3; a long vector 26d4-26e8
                 h = self.vsize(w)
-            else:           # a long vector too, for now
+            elif w[0] in (COD, MOD, SHREC):    # 26dc-26de, 26e0
+                h = 0
+            else:
                 raise Unimplemented('hash of %r' % (w,))
             return [(INT, h & 0xffffffff), w]
         self.builtin('hash', [x, y, z], f)

@@ -46,9 +46,11 @@ Two parts:
 
 New on both models:
   new_atom       a counter up from 10000h: the numbering is OURS
-  hash           PDSS's function (emulator/blt_system.c), not known to
-                 be PIM/m's; where a name lies in the pool is therefore
-                 not the machine's
+  hash           PDSS's function (emulator/blt_system.c); since the U3e
+                 sixteenth step (2026-12-03) shown to be the held
+                 firmware's too (ref/pu/check_hash.py), so where a name
+                 lies in the pool is the machine's (on new_atom's OURS
+                 numbers)
   wait_value     on two strings: equal when the descriptors and every
                  word are (PDSS passive_unify)
   floating_point_not_less_than

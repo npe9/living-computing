@@ -455,6 +455,33 @@ FORMS = {
     # put_vector_4's), with support: the routine reads nothing the S
     # stage loads.  Injection 'otherwise_form_off'.
     'otherwise': (None, None),
+    # U3e sixteenth step (2026-12-03): hash x, y, z (GMI 22:f6, entry 26e1;
+    # nano-code DFF 3, ODPF 0, OS1F 0, ODSF 0, EMO2 9): no set-up.  OURS,
+    # with support: 26e1 loads MDR1 := @(r1) = A[x] itself (rassy SC1F
+    # '@(r1)', SD1F 'mdr1') and tests its tag for a REF (CNDF c, EM1 6);
+    # 26e3 saves it in W11 and sets up the tag case (case_tag_setup(mdr1,
+    # 4)), 26e4 branches.  DFF 3's dereference (as string's) is NOT run: a
+    # REF operand takes 26c0 -> 0d87, which stops at 0d95 (ADF 3), not
+    # decoded here; the ipl's A[x] is a string held directly.  Injection
+    # 'hash_form_off' (u3e_ipl.py: STOP 417 'no set-up form').
+    'hash': (None, None),
+    # U3e sixteenth step: integer x (guard type test, entry 3ac1; nano-code
+    # ACF 0, DFF 0, ODPF 6, OS1F 4, ODSF 0, tag immediate INTo): the S-stage
+    # tag test on x, as switch_on_non_integer's (ODPF 6, OS1F 4, the same
+    # immediate).  OURS (pimm.py's i_integer reads g_int(x)), with support:
+    # the run (424, A0 = the integer 422 left there) is one word, 3ac1, the
+    # match row.  Its fail row and a REF operand are NOT run.  Injection
+    # 'integer_form_off' (u3e_ipl.py: STOP 424).
+    'integer': ('s_tag', 'x'),
+    # U3e sixteenth step: and x, y, z (guard arithmetic, entry 3b08;
+    # nano-code ACF 4, DFF 2, ODPF 3, OS1F 0, ODSF 2, tag immediate INTo):
+    # less_than's nano-code but DFF 2, so less_than's 's_odpf3_xy' (MDR1 :=
+    # A[x], MDR2 := A[y], both tested for INTo).  INFERENCE (as less_than),
+    # with support: 3b08 forms MDR1 and MDR2 (the ALU's 'and'), 3b09 writes
+    # A[z]; the run (425: the hash code and the pool's mask) matches
+    # pimm.py's i_and value.  Only both-integers is run.  Injection
+    # 'and_form_off' (u3e_ipl.py: STOP 425).
+    'and': ('s_odpf3_xy', None),
 }
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True

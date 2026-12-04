@@ -590,8 +590,8 @@ def compare(ours, theirs):
     The GC area's order is the order of the assembler's address table,
     kl1cmp_my_pool:keyed_bag get_all (library/assembler/add_tab.kl1,
     my_pool.kl1): by bucket, hasher:hash(Key) /\\ 255, and hasher:hash
-    of an atom or a string is the built-in hash, whose PIM/m function is
-    lost (pimm.py i_hash: PDSS's, OURS) and whose atom numbers are
+    of an atom or a string is the built-in hash, the held firmware's
+    function (pimm.py i_hash; ref/pu/check_hash.py, 2026-12-03), on atom numbers that are
     new_atom's (OURS).  INFERENCE: so the order is the model's, not the
     compiler's (what is shown is that the entries and the offsets that
     name them agree, not why the order differs).  A hash_on_constant

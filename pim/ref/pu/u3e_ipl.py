@@ -267,10 +267,17 @@ PIMM_WAITING = 6
 # guard fails to R11); otherwise's form; JMPF 2's five-bit TDAR
 # (pu.RULES['jmpf2_tdar5'], 413 on a string: 2416); SC2F 3 dpt_ir_pull
 # (pu.RULES['sc2_dpt_ir_pull'], 2417 pulls the label cell).  390-415
-# match; STOP 417 at the hash built-in (no set-up form: the firmware's own
-# hash function 26e1 is held, pimm.py's is PDSS's, OURS; an open decision).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=415, words=19352,
-                  stop="417 hash 'no set-up form for hash'")
+# match; STOP 417 at the hash built-in (no set-up form).
+# Sixteenth step (2026-12-03): the hash built-in on the held firmware (setup
+# FORMS 'hash', no set-up; 26f1 shift_left, pu.GSET_SHIFT_WORDS), whose
+# function is the same as pimm.py's (PDSS's: check_hash.py, every arm and
+# 1000 seeded strings; pimm.py takes the firmware's arms beyond PDSS's);
+# 422's switch_on_non_integer through a single REFo (u3_goals
+# DEREF_GUARD_OPS), integer's and and's forms.  417-428 match; STOP 429
+# set_vector_element (no set-up form: tried as 'x', it stops at 501a, ALF 2
+# tag_to_value, and with that word-scoped, at 501b's JMPF 8; not taken).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=427, words=19421,
+                  stop="429 set_vector_element 'no set-up form for set_vector_element'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -661,6 +668,12 @@ INJECT = {
     'otherwise_form_off': lambda: SU.FORMS.pop('otherwise'),
     'jmpf2_tdar4': lambda: PU.RULES.update(jmpf2_tdar5=False),
     'dpt_ir_pull_off': lambda: PU.RULES.update(sc2_dpt_ir_pull=False),
+    # The sixteenth step's rules off (OBSERVED in the step's README section)
+    'hash_form_off': lambda: SU.FORMS.pop('hash'),
+    'hash_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x26f1),
+    'soni_deref_undeclared': _set(U3, DEREF_GUARD_OPS=U3.GUARD_OPS),
+    'integer_form_off': lambda: SU.FORMS.pop('integer'),
+    'and_form_off': lambda: SU.FORMS.pop('and'),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
