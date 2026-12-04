@@ -129,6 +129,7 @@ sys.path.insert(0, HERE)
 import fep as fepm  # noqa: E402
 import lockstep_shell as ls  # noqa: E402
 import longrun_ipl as L  # noqa: E402
+import pimm  # noqa: E402
 
 IFS = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'ifs')
 HEAP_LIMIT = 50_000_000   # cells; why this size: run_row
@@ -482,6 +483,16 @@ class Capped(ls.Sink):
             self.instructions += 1
             if self.instructions > self.cap:
                 raise Budget('budget of %d instructions spent' % self.cap)
+
+    def many(self, c, n):
+        """n lines, each the letter c (not I), at once (pimm.TERSE)"""
+        assert c != 'I'
+        self.lines += n
+
+
+# Capped reads only a line's first character: pimm.py gives it that
+# alone (pimm.TERSE, E1, docs/speed_e1.md); a subclass is not terse
+pimm.TERSE.add(Capped)
 
 
 WRITE_OPEN = 202  # pimos.vmac:68 fep#write_open(string,?file,^st,?cdr)
