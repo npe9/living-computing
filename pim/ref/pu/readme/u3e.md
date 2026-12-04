@@ -1553,3 +1553,9 @@ decision, not taken). `supply_atom_number`'s writes to (10 : 68) /
 (10 : 69) (1e5c-1e66) were read, not run: running them may settle
 `docs/pimm_semantics.md`'s open question (is X a block's first number or
 its end).
+
+**Injections re-run** (`tools/inject_rediff.sh 0da953c8`): 368 injections
+re-run vs 0da953c8: 0 lost, 0 superseded, 0 gained, 131 changed, 19 added,
+0 removed (caught in both 344; uncaught in both 24). The 19 added are the
+u3e_ipl injections above; the 131 changed are u3e_ipl injections still
+caught, their message text moved (the pinned counts and stop).
