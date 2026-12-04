@@ -1521,6 +1521,52 @@ card, and TMOVE takes CHITRAN's tape IOD with it.  MEASURED:
   (`DeviceWords`). So the reader must be reloaded by further OPERATOR
   ACTIONs, or the reader image enlarged in `bsv/`. FORM and the control
   card alone (30 words) fit, but NOBS stays planted then.
+- **MEASURED 2026-12-03 (`R3D4_SCRPROBE=1 check_fortran_iocs_tape.py`, a
+  diagnosis knob; R3D4_PCLOG=1 for the path): STOPPED, B is not built.**
+  The probe:
+  - loads FORM and the control card into the reader (30 words);
+  - the operator readies the reader (CS on channel 32) when the PP reaches
+    IOCS's first word;
+  - the driver then gives a raw `$SCR` of two cards (C22-6678-1 pp.19-20:
+    FWA, N = 2, M, `B,END`).
+
+  What happens:
+  - On the CS, MCP's spooler reads the reader: reports 32:00001, then
+    32:00110 (EE with EOP, the 32-word image used up), as in the go job's
+    stage 8.
+  - It then runs the card scan VSCAN (MCP listing p.217 ll.7-39): the
+    column-1 test at VSC7 (l.14), then VSC3's step of 15 words.
+    VSC0/RSWITC's test against RJOB and RCOMD (ll.4-5, 21-28) is never
+    reached, because neither card has the B punch in column 1. So both
+    cards are skipped as cards that belong to no job.
+  - The PP's `$SCR` goes through SIFAE to VSCR (p.222 l.13) -> VSCRA ->
+    VREQ, which queues the request.
+  - The spooler then waits for reader I/O: VRDQ -> VACTX -> p.224 ll.16-17
+    `B,DMCP / ,DRIO`, PC at 224527.
+  - Neither the end return nor the normal return is given (SCRF 0, M 0)
+    in 435,000 steps; the run ends at the step cap. Nothing is typed.
+
+  Why: the input program is still where IPL left it, scanning for a JOB or
+  COMD card. JC4's first-card request (SSCR4) at ZJOBC1 is the post-IPL
+  state. This job's JOB and TYPE cards never went through it: stage 1's
+  `$SCR` is a stub. A data card is honoured only inside a job the input
+  program has started, so planting the spooler's state would only replace
+  one plant with another.
+
+  **To lift (in order):**
+  1. Stage 1 of the go job from the reader. JOB and TYPE through the
+     spooler, as stage 8 does for job 2: JC4 from ZJOBC1, SSCR4, then YTCSR's
+     `$SCR`. This replaces the stage-1 `$SCR` stub.
+  2. Room for the cards behind them. JOB + TYPE + FORM + the control card
+     is 60 words; the model's reader holds 32 (`DeviceWords`). Either:
+     - a second operator load mid-run (gen_tb: `loadReaderWord` /
+       `setReaderPos` exist in StretchIO; no bsv/ change), or
+     - a larger reader image in bsv/.
+  3. Then IOCS's system-reader FIOGET: `$SCR` and a Hollerith-to-A8 table.
+     Its oracle is the FORM record equal to today's planted words, and TAPE
+     = 5 from the control card under FORMAT 100.
+
+  NOBS stays planted throughout, since it comes from READ(10), the disk.
 
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 

@@ -107,7 +107,10 @@ R3D4_TAMPER (measurement only) names an injection; R3D4_PCLOG, R3D4_STOP,
 R3D4_OPER, R3D4_STEPS and R3D4_KEEP are diagnosis knobs; R3D4_SCRPROBE=1
 (=nocs: no reader CS) loads FORM and the control card in the reader, readies
 it at DSTART and gives a raw $SCR of two cards first (plan R3d item 4, the
-system reader).
+system reader).  MEASURED 2026-12-03: the spooler reads both cards and its
+scan VSCAN (MCP p.217) skips them (no B in column 1: no JOB/COMD card), and
+the $SCR waits at p.224 l.17's DRIO, never returning (the input program
+never saw this job's JOB and TYPE cards: stage 1's $SCR is a stub).
 
 INJECTIONS, OBSERVED 2026-12-03, THIRD SLICE (SMAXUB from the go job's
 stage 2; control run 0 FAIL):
