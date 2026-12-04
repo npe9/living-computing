@@ -50,9 +50,11 @@ OLD_DOCS = ['docs/apps_plan.md', 'docs/ifs_apps.md', 'docs/esp_census.md',
             'docs/icot_software_survey.md', 'docs/environment_audit.md']
 ARCH = ('.Z', '.gz', '.tgz', '.tar', '.zip', '.lzh')
 
-# The rate, MEASURED 2026-12-02 (docs/run_everything_plan.md §3): ifs_sweep
-# --run from the prompt checkpoint, one job, machine load average ~30.
-RATE_LOW, RATE_MID, RATE_HIGH = 84_000, 120_000, 247_000
+# The rate, MEASURED 2026-12-04 (docs/speed_e1.md "Long runs"): ifs_sweep
+# --run under PyPy after E1, from the prompt checkpoint, 2-3 jobs at once,
+# load average 15-24; the 18 long rows went at 1.59-6.09M instr/s, about
+# 2.5M typical.  (Before E1, 2026-12-02, CPython: 84k-247k, 120k typical.)
+RATE_LOW, RATE_MID, RATE_HIGH = 1_600_000, 2_500_000, 6_100_000
 PER_BYTE_LOW, PER_BYTE_HIGH = 320, 1440
 
 # Archives that are not programs: documents, slides, pictures, data folded
@@ -567,12 +569,16 @@ def counts(rows):
     out.append('| **total** | ' + ' | '.join(str(x) for x in tot) + f' | {len(rows)} | {sum(1 for r in rows if r.new == "NEW")} | {sum(1 for r in rows if r.new == "unnamed")} |')
     return '\n'.join(out)
 
+def rate_k(r):
+    return '%gM' % (r / 1e6) if r >= 1e6 else '%dk' % (r // 1000)
+
+
 def e1_table(rows):
     """Compile-bound rows: estimated instructions to finish the compile."""
     sweep = {r['row']: r for r in sweep_table()}
     js = json.loads(read('docs/ifs_sweep_results.json'))
     run_bound = {'mmi', 'mgtp_n', 'multialign', 'robot'}  # past their compile (ifs_apps.md §3 windows)
-    out = ['| row | class | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | hours at 120k/s (84k-247k) | bound |',
+    out = ['| row | class | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | minutes at ' + rate_k(RATE_MID) + '/s (' + rate_k(RATE_LOW) + '-' + rate_k(RATE_HIGH) + ', PyPy) | bound |',
            '|---|---|---|---|---|---|---|']
     tot_lo = tot_hi = 0
     for r in rows:
@@ -588,11 +594,11 @@ def e1_table(rows):
         bound = 'run (cost unknown)' if name in run_bound or name.startswith('h907') else 'compile'
         if bound == 'compile':
             tot_lo += lo; tot_hi += hi
-        h = lambda x, rate: x / rate / 3600
+        h = lambda x, rate: x / rate / 60
         out.append(f'| {name} | {r.cls} | {k:,} | {spent:,} | {lo/1e6:,.0f}-{hi/1e6:,.0f} | '
-                   f'{h(lo, RATE_MID):.1f}-{h(hi, RATE_MID):.1f} ({h(lo, RATE_HIGH):.1f}-{h(hi, RATE_LOW):.1f}) | {bound} |')
+                   f'{h(lo, RATE_MID):.0f}-{h(hi, RATE_MID):.0f} ({h(lo, RATE_HIGH):.0f}-{h(hi, RATE_LOW):.0f}) | {bound} |')
     out.append(f'| **compile-bound total** | | | | {tot_lo/1e6:,.0f}-{tot_hi/1e6:,.0f} | '
-               f'{tot_lo/RATE_MID/3600:.0f}-{tot_hi/RATE_MID/3600:.0f} ({tot_lo/RATE_HIGH/3600:.0f}-{tot_hi/RATE_LOW/3600:.0f}) | |')
+               f'{tot_lo/RATE_MID/60:.0f}-{tot_hi/RATE_MID/60:.0f} ({tot_lo/RATE_HIGH/60:.0f}-{tot_hi/RATE_LOW/60:.0f}) | |')
     return '\n'.join(out)
 
 def blocks():

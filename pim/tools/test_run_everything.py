@@ -6,7 +6,8 @@
 1. --check passes on the committed doc, and no tracked archive is unclaimed.
 2. Injections, OBSERVED 2026-12-02 (each on a private copy, nothing in the
    tree changes):
-   - a status cell of the doc changed (laputa's BUDGET -> STOPS):
+   - a status cell of the doc changed (laputa's STOPS -> BUDGET; it was
+     BUDGET -> STOPS until E1 moved laputa, 2026-12-04):
      --check FAILS "differs from the generator";
    - an exclusion dropped (the manuals): --check FAILS with
      "unclaimed archive docs/nonlocal/ifs/manuals/...";
@@ -42,9 +43,9 @@ tmp = tempfile.mkdtemp()
 try:
     cp = os.path.join(tmp, 'doc.md')
     s = open(doc, encoding='utf-8').read()
-    m = re.search(r'(\| S:laputa \|[^\n]*?\| )BUDGET( \|)', s)
+    m = re.search(r'(\| S:laputa \|[^\n]*?\| )STOPS( \|)', s)
     ok(m is not None, 'laputa row found')
-    open(cp, 'w', encoding='utf-8').write(s[:m.start()] + m[1] + 'STOPS' + m[2] + s[m.end():])
+    open(cp, 'w', encoding='utf-8').write(s[:m.start()] + m[1] + 'BUDGET' + m[2] + s[m.end():])
     rc, out = check(cp)
     ok(rc == 1 and 'differs from the generator' in out, 'injection: status edited is caught')
 
