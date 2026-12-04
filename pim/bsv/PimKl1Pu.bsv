@@ -675,7 +675,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (a.k == KStale) s = s | sb(45);
         Bit#(6) tg = a.tag[5:0]; Bit#(6) imm = fEM2(x);
         if (tg == 6) code = 8;                                // 'refo': 2 << DEREF_SHIFT (U3e thirteenth step)
-        else if (tg == 7 || (tg & ~1) == (imm & ~1)) s = s | sb(46);   // refx / imm rows: read, not run
+        else if (tg == 7) code = 12;                          // 'refx': 3 << DEREF_SHIFT (U3e eighteenth step)
+        else if ((tg & ~1) == (imm & ~1)) s = s | sb(46);     // imm row: read, not run
       end
       tNew.b = code;
       t = tNew;
@@ -885,7 +886,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (ccf >= 'h14) begin step = True; mdr = ccf[0] == 1 ? wMDR2 : wMDR1; end
       end
       else if (ccf == 'h0f) begin                                 // cancel: MAR2 / MDR2 STALE
-        if (!isValid(nw[wMAR2]) && upc != 'h0dcf) nw = setW(nw, wMAR2, pvStale);   // CANCEL_KEEP_MAR2_WORDS
+        if (!isValid(nw[wMAR2]) && upc != 'h0dcf && upc != 'h0dc2) nw = setW(nw, wMAR2, pvStale);   // CANCEL_KEEP_MAR2_WORDS
         if (!isValid(nw[wMDR2])) nw = setW(nw, wMDR2, pvStale);
       end
       else if (ccf == 'h04) begin end                             // wait
@@ -970,7 +971,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 6 || cnd == 'hb || cnd == 'hc || cnd == 'hf   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step; 6: thirteenth; f: seventeenth), _flag
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
-                 || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)))) begin
+                 || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22))
+             || upc == 'h32b8 || upc == 'h32bc)) begin                  // JMPF8_CTS_WORDS (U3e eighteenth step)
       if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 1; target = upc + sgn4(fEM3(x)); end else kind = 0;
       conditional = False;

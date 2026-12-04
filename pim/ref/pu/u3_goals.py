@@ -1529,6 +1529,9 @@ def run(verbose=False, entry=None, prog=None):
             stop = str(e)
         nw = len(p.trace) - n0
         out['words'] += nw
+        if base == 'otherwise' and OTHERWISE_SUSPENDS and not stop and any(
+                w == (pimm.INT, SUSPENDED) for w in m_lines(m, lines).values()):
+            base = 'suspend'        # OTHERWISE_SUSPENDS: compared as a suspend
         for f in STEP_POKES:                        # injections
             f(p, name)
         if base == 'proceed':
@@ -1626,12 +1629,16 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_susp_push(p, r0, fails)
             if base == 'display_console':
                 fails += cmp_console(p, m, rn, lines, ns0)
-            refo_row = base == 'put_marked_value' and PMV_REFO_ROW in [u for u, _ in p.trace[n0:]]
+            ran = [u for u, _ in p.trace[n0:]]
+            refo_row = base == 'put_marked_value' and PMV_REFO_ROW in ran \
+                or base == 'set_marked_value' and SMV_REFO_ROW in ran
             if refo_row and DECLARE_PMV_REFO_FREE:
                 fails = declare_col_free(p, an0, mem0, r0, fails)
-            if base == 'put_marked_value' and DECLARE_MARKED_CARRIED:
+            if base == 'set_marked_value':
+                fails = declare_set_marked(p, m, rn, lines, r0, fails, refo_row)
+            if base in ('put_marked_value', 'set_marked_value') and DECLARE_MARKED_CARRIED:
                 fails = declare_marked_carried(p, m, fails, refo_row and DECLARE_PMV_REFO)
-            if base != 'put_marked_value':
+            if base not in ('put_marked_value', 'set_marked_value'):
                 CARRIED.difference_update(int(ln.split()[1]) for ln in lines
                                           if ln.startswith('R '))
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
@@ -1641,7 +1648,7 @@ def run(verbose=False, entry=None, prog=None):
                     fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
                 if DECLARE_SIZED_POP:
                     fails = declare_sized_pop(p, mem0, fails)
-            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE:
+            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE or PMV_DEREF:
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
@@ -2440,6 +2447,15 @@ SUSP_WAITERS_ONCE = True      # injection 'waiters_raw' (U3d: pimm.py's hook lis
 DECLARE_DOUBLE_HOOK = True    # injection 'double_hook_undeclared'
 
 
+# U3e eighteenth step (2026-12-04): otherwise when an earlier guard of the
+# predicate waited (pimm.py's i_otherwise: suspend_goal, as i_suspend; the
+# firmware's 1c00 then runs the suspension, u3e_ipl 931, 57 words) is
+# compared as a suspend (cmp_suspend, the picks and the R16 count): OURS,
+# the compare's choice, taken when pimm.py writes a SUSPENDED record.
+# Injection 'otherwise_suspend_off' (u3e_ipl.py).
+OTHERWISE_SUSPENDS = True
+
+
 def m_lines(m, lines):
     """pimm.py's M lines as {absolute address: word}, last write wins."""
     out = {}
@@ -2854,10 +2870,40 @@ CARRIED = set()
 # value is copied on (same_carried: a set_* argument, a record cell, a
 # pick's argument; PMV_DEREF, CARRY_PMV_REFO), as READ_DEREF's.
 PMV_REFO_ROW = 0x3278
+SMV_REFO_ROW = 0x32ba         # set_marked_value's twin of 3278 (U3e eighteenth step)
 DECLARE_PMV_REFO_FREE = True
 DECLARE_PMV_REFO = True
 CARRY_PMV_REFO = True
 PMV_DEREF = set()             # (the firmware's value, pimm.py's {REFx, cell})
+
+
+def declare_set_marked(p, m, rn, lines, r0, fails, refo_row):
+    """set_marked_value x, y (U3e eighteenth step): the argument cell
+    R10 + x against pimm.py's A line (argv[x]), as cmp_set_value's; on
+    the REFo walk (32ba) the firmware's value V against pimm.py's marked
+    reference W when V is the end of W's chain in pimm.py's memory (OURS
+    projection, as declare_marked_carried's; the pair carried, PMV_DEREF)."""
+    cell = r0[0x10][1] + p.ir_field('x')
+    al = [ln.split() for ln in lines if ln.startswith('A ')]
+    if len(al) != 1 or int(al[0][1]) != p.ir_field('x'):
+        return fails + ['set_marked_value: pimm.py A lines %s' % al]
+    pv = (int(al[0][2][:2], 16), int(al[0][2][2:], 16))
+    fv = p.mem.get(cell)
+    tag = 'heap %x: firmware wrote ' % cell
+    out = [f for f in fails if not f.startswith(tag)]
+    if same_carried(rn, fv, pv, 'argv[%d]' % p.ir_field('x')):
+        return out
+    w, n = pv, 0
+    while refo_row and DECLARE_PMV_REFO and w and w[0] & ~1 == pimm.REF and n < 16:
+        w, n = m.mem.get(w[1]), n + 1
+    if refo_row and DECLARE_PMV_REFO and n and w and w[0] not in check_pu.POINTER_TAGS \
+            and fv == (w[0] & ~1, w[1]):
+        print('      declared: argv[%d] := %s, the end of pimm.py\'s chain (set_marked_value'
+              ' refo walk; pimm.py %s)' % (p.ir_field('x'), fmt(fv), fmt(pv)))
+        PMV_DEREF.add((fv, pv))
+        return out
+    return out + ['cell R10+%d (%x): firmware %s, pimm.py argv[%d] %s'
+                  % (p.ir_field('x'), cell, fmt(fv), p.ir_field('x'), fmt(pv))]
 
 
 def declare_marked_carried(p, m, fails, refo_row=False):
@@ -2932,6 +2978,10 @@ def carried_fresh_mrb(p, rn, fails):
             if CARRY_READ_SINGLE and fv and fv[1] in READ_SINGLE and not fv[0] & 1 \
                     and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
                 print('      declared: %s %s holds %s, pimm.py %s (read_single, carried)'
+                      % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
+                continue
+            if CARRY_PMV_REFO and fv and (fv, pv) in PMV_DEREF:
+                print('      declared: %s %s holds %s, pimm.py %s (put_marked_value refo, carried)'
                       % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
                 continue
         out.append(f)

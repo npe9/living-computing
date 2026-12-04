@@ -297,10 +297,15 @@ PIMM_WAITING = 6
 # COL_FREE_OPS) and b_add on a REFo (setup.ODPF2_OTHER_ENTRY: the entry,
 # MDR1 the dereferenced value, COND false; 297a's CNDF 8 forms COND,
 # pu.J1_CNDF_WORDS; the cell freed, the link R19's whole old word,
-# COL_FREE_WHOLE_HEAD).  610-894 match; STOP 898 wait_vector_N (no set-up
-# form).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=894, words=21766,
-                  stop="898 wait_vector_N[03] 'no set-up form for wait_vector_N[03]'")
+# COL_FREE_WHOLE_HEAD).  610-894 match; then wait_vector_N's form (setup
+# 'wait_vector_N', s_tag), otherwise that suspends (u3_goals
+# OTHERWISE_SUSPENDS; setup FORMS 'otherwise' the label, suspend's),
+# read_variable's REFx row (pu.DEREF_RUN 'refx'), set_marked_value
+# (setup 's_odpf7'; pu.JMPF8_CTS_WORDS; u3_goals declare_set_marked, the
+# PMV_DEREF carry in registers).  898-994 match; STOP 999
+# set_vector_element at 0e0b (select d with EM1 1d).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=994, words=22436,
+                  stop='999 set_vector_element 0e0b: select d (WRBF clear) with EM1 1d')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -753,6 +758,15 @@ INJECT = {
     'j1_cndf_297a_off': lambda: PU.J1_CNDF_WORDS.discard(0x297a),
     'badd_col_free_undeclared': _set(U3, COL_FREE_OPS={'set_vector_element'}),
     'col_free_whole_head_off': _set(U3, COL_FREE_WHOLE_HEAD=False),
+    'wvn_form_off': lambda: SU.FORMS.pop('wait_vector_N'),
+    'otherwise_suspend_off': _set(U3, OTHERWISE_SUSPENDS=False),
+    'otherwise_label_off': lambda: SU.FORMS.update(otherwise=(None, None)),
+    'deref_refx_off': lambda: PU.DEREF_RUN.discard('refx'),
+    'smv_form_off': lambda: SU.FORMS.pop('set_marked_value'),
+    'smv_cond_off': _set(SU, ODPF7_COND=None),
+    'smv_cond_inverted': _set(SU, ODPF7_COND=False),
+    'smv_mar1_off': _set(SU, ODPF7_MAR1_ARG=False),
+    'jmpf8_cts_off': lambda: PU.JMPF8_CTS_WORDS.clear(),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

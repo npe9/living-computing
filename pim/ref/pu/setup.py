@@ -181,6 +181,30 @@ FORMS = {
     # immediate ATOMo): the S-stage test on x, pimm.py's i_wait_nil
     # (g_word(x)).  OURS (the operand field, pimm.py's reading).
     'wait_nil': ('s_tag', 'x'),
+    # U3e eighteenth step (2026-12-04): wait_vector_N[k] x (decode 3a9-3ae,
+    # entry 39e0, wait_list's entry and nano-code: ACF 5, DFF 2, ODPF 6,
+    # OS1F 4, ODSF 2, TDPF 1, EMO1 0; the tag immediate VECTko, 10 + 2k):
+    # the S-stage tag test on x, as wait_list's and wait_nil's.  OURS
+    # (pimm.py's wait_vector(n, x) reads g_word(x)), with support: the
+    # shared entry differs only in the immediate, so the S stage's test is
+    # what tells a list from a vector of k.  Injection 'wvn_form_off'.
+    'wait_vector_N': ('s_tag', 'x'),
+    # U3e eighteenth step: set_marked_value x, y (entry 32b8; nano-code ACF
+    # 0, DFF 2, ODPF 7 (its only user), OS1F 0, ODSF 0, TDPF 0, tag
+    # immediate REFo).  's_odpf7' (INFERENCE from the held words read with
+    # mekbn --rtl): one start, the entry, for every tag; MDR1 := A[y] as
+    # held, MAR1 := the argument cell R10 + x, COND := A[y]'s tag is REFo.
+    # Support: 32b8 MAR2 := mrb_on(MDR1), its CNDF 7 EM1 34 case_tag_setup
+    # mdr1 2 on MDR1, and JMPF 8 'goto +2 if cond' on the condition before
+    # it (the S stage's: no word before), to 32ba, the REFo walk (3278's
+    # twin: R19 := {VECT0x, MAR2}, MDR1 := [MAR2]; 32bb links the freed cell
+    # and tests REFo, 32bc goes back; 32bd's JMPF 2 on TDAR); otherwise 32b9
+    # case-branches to the column-5 table at 32a0, whose rows write A[y]
+    # and [MAR1] (32a2 the constants: A[y] := MDR1, [MAR1] := MDR1): so MAR1
+    # is the destination cell, argv[x] as pimm.py's i_set_marked_value.
+    # Only a REFo A[y] is run (u3e_ipl 946; ODPF7_TAGS_RUN).  Injections
+    # 'smv_form_off', 'smv_cond_off', 'smv_cond_inverted', 'smv_mar1_off'.
+    'set_marked_value': ('s_odpf7', 'y'),
     # U3e fourth step (2026-11-30): wait x (entry 38c0; nano-code ACF 5,
     # DFF 2, ODPF 6, OS1F 4, ODSF 2, TDPF 1, tag immediate INTo): wait_nil's
     # nano-code but for the immediate, the same S-stage tag test on x.
@@ -471,7 +495,15 @@ FORMS = {
     # EMO2 7: ACF 0, DFF 0, ODPF 0, OS1F 0, ODSF 0): no set-up.  OURS (as
     # put_vector_4's), with support: the routine reads nothing the S
     # stage loads.  Injection 'otherwise_form_off'.
-    'otherwise': (None, None),
+    # U3e eighteenth step (2026-12-04): ('label', None), suspend's form
+    # (INFERENCE, with support): when an earlier guard waited, 1c01 does not
+    # end and 1c02 jumps to suspend's entry 1c08, which stamps MDR1 COD as
+    # the record's code (cell 12); run at u3e_ipl 931 (the old form left
+    # MDR1 {REFo, f2000001} from before: cell 12 {COD, f2000001} against
+    # pimm.py's label).  otherwise's operands are suspend's (n, label:
+    # pimm.py's i_otherwise calls suspend_goal(pc, x, c16)) and its
+    # nano-code is suspend's but MAF.  Injection 'otherwise_label_off'.
+    'otherwise': ('label', None),
     # U3e sixteenth step (2026-12-03): hash x, y, z (GMI 22:f6, entry 26e1;
     # nano-code DFF 3, ODPF 0, OS1F 0, ODSF 0, EMO2 9): no set-up.  OURS,
     # with support: 26e1 loads MDR1 := @(r1) = A[x] itself (rassy SC1F
@@ -534,6 +566,9 @@ ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
 # run.  Injections (u3e_ipl.py): 'pmv_own_row_off' (the old raise),
 # 'pmv_own_mar1_stale' (MAR1 not given).
 ODPF0_OWN_ROW = True    # injection 'pmv_own_row_off'
+ODPF7_TAGS_RUN = {0x06}     # set_marked_value's A[y] tags run (FORMS above)
+ODPF7_COND = True           # injections 'smv_cond_off' (None), 'smv_cond_inverted' (False)
+ODPF7_MAR1_ARG = True       # injection 'smv_mar1_off'
 ODPF0_OWN_MAR1 = True   # injection 'pmv_own_mar1_stale'
 ODPF0_TDAR = True       # injection 'pmv_tdar_off'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
@@ -1062,6 +1097,22 @@ def setup(pu, name):
         if ODPF0_OTHER_ROW is None:     # injection: the entry whatever the tag
             return start
         return start | ODPF0_OTHER_ROW
+    if mdr == 's_odpf7':
+        # FORMS 'set_marked_value' (U3e eighteenth step, below)
+        if nc['ODPF'] != 7 or imm is None:
+            raise SStageUnknown('ODPF 7 start for %s: ODPF %d, immediate %s'
+                                % (name, nc['ODPF'], imm))
+        own = pu.an[pu.ir_field(mar)]
+        if _pu.is_stale(own) or own[0] not in ODPF7_TAGS_RUN:
+            raise SStageUnknown('ODPF 7 start for %s on %s: not run'
+                                % (name, 'STALE' if _pu.is_stale(own) else 'tag %02x' % own[0]))
+        pu.wr[mekbn.MDR1] = own
+        rec = pu.r.get(R_REC)
+        pu.wr[mekbn.MAR1] = (0, (rec[1] + pu.ir_field('x')) & 0xffffffff) if ODPF7_MAR1_ARG \
+            else _pu.STALE
+        if ODPF7_COND is not None:
+            pu.cond, pu.cond_cycle = (own[0] == imm) == ODPF7_COND, 'S'
+        return start
     if mdr == 'f_r_r':
         # FORMS 'integer_to_floating_point' (U3e fifteenth step, above)
         if nc['ODPF'] != 0 or nc['OS1F'] != 1 or nc['OS2F'] != 4:
