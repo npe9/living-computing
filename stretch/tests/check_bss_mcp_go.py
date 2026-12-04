@@ -82,7 +82,8 @@ matches the disk.  WHAT IS FETCHED, and from where:
   An in-run tamper of BSS, TWS or 22$EOJ patches the bench's disk copy
   (the program's `disk`); the IPL stays the control's.
 THE STUBS THAT REMAIN on this path (each still SCAFFOLD unless named):
-  - stage 1's $SCR (68.32): the TYPE card copied to YBCBU (M-b);
+  - (stage 1's $SCR stub is gone since 2026-12-04: the JOB and TYPE cards
+    come from the reader through MCP's spooler, STAGE 1 below);
   - SIT+21's BD (and FWIT+1's, by SIT+20..47's copy) to STUBIF, which
     now only observes and routes: it logs every 66.32 call (FLOG) and
     sends it to SIFAE+2.0; it plays MCP's dispatcher for the $RET before
@@ -120,8 +121,32 @@ MOVED PINS, STAGE 2 RUN (2026-12-03; A9 step 6 baseline): 1a 98,338
   Stage 8's step cap 4.5M -> 6M (R2G_STEPS8); MEASURED at 4.5M: no
   operator action, 6 stage-8 checks fail.
 
-STAGE 1, three TYPE cards on one compiled bench (a fast_load image swap):
-  1a  `B TYPE,GO,FORTRAN`: $SCR (stub) -> UNCODE (pp.270-273) -> YTOPGO ->
+STAGE 1, FROM THE READER (2026-12-04; R3d item 4, the system reader, step
+  1).  Three decks on one compiled bench (the image by fast_load, each
+  case's deck by gen_tb's reader_deck, so the bench text is shared).  The
+  bench starts where the post-IPL bench stopped: ZJOBC1 (p.391 l.37), job
+  control's wait for a job card, with $IA, the boundaries and the mask as
+  that image's words 2, 3 and 12 hold them (asserted).  The reader holds
+  the JOB card `B JOB,EXAMPLE4` (C22-6678-1 printed p.7: "One JOB card and
+  one TYPE card must be at the beginning of every problem program"; the
+  name CHOSEN) and the case's TYPE card, 30 of its 32 words.  OPERATOR
+  ACTION: the reader readied (CS, channel 32) at ZJOBC1, as in stage 8.
+  MCP's own input program then reads both cards, and its job control runs
+  the JOB card (typed "EXAMPLE4 hh:mm:ss") and YTCSR's $SCR (p.384 ll.6-
+  11) gets the TYPE card from the spooler (VVSCR, p.121 l.14; VSCR p.222).
+  The 18 traps from the CS to that card are stage 8's JOB2_TRAPS[:18], in
+  the same order (MEASURED, all three cases).  The stub at SIT+21 only
+  observes (TLOG: every trap's STIC; SNAP at $SCR and $FETCH) and gives
+  every trap to SIFAE at l.7.  Until 2026-12-04 the bench started at YTCSR
+  with a $SCR stub copying the TYPE card to YBCBU (M-b); every check below
+  passed then and passes now.  1a now takes 191,490 cycles (98,338 from
+  the stub), 1b 123,366.
+  1c's end changed: from the reader the job is real, so the fetch's error
+  return YTCERR -> YBRLOG (p.386 ll.37-41) -> WRESTR (ll.48-55) rejects it
+  ($RET from 020232.40), and the $EOJ path asks for the next card: the
+  spooler types SERVICE THE CARD READER.  With the stub it idled in KFRONT.
+  INJECTIONS (stage 1 only; R2G_TAMPER; OBSERVED, see INJECTIONS).
+  1a  `B TYPE,GO,FORTRAN`: $SCR (the spooler's, since 2026-12-04) -> UNCODE (pp.270-273) -> YTOPGO ->
       YBSSGO, p.271 ll.43-50, rewrites field 3 FORTRAN -> BSS and goes to
       YTOPCG (count 01011) -> YNORR -> p.384 ll.19-22 (KSILO+1.18-22 =
       01011, SCORG = 1) -> YCOJB1 (p.395 ll.44-56) builds "PC"+field 3 and
@@ -691,6 +716,21 @@ IOD_SUBFIELD_SEPARATOR), not Appendix F's 4-8 comma.  MEASURED: with the
 YTCERR -> YPR -> YPRSPL.
 
 INJECTIONS (MEASURED, observed failure sets; R2G_TAMPER, no file edited).
+STAGE 1 FROM THE READER (2026-12-04; stage 1 run alone through G.stage1 and
+G.judge1, so stages 3-8 not run; the control, the full run, 0 FAIL):
+  job1nocs -- no OPERATOR ACTION at ZJOBC1 (the reader never readied): 35
+    FAIL, every stage-1 check: 1a 18, 1b 9, 1c 8.
+    No $MCP call is counted; the trap log is JC4's poll, ZJOBC1's $RET
+    (020421.00), SSCR4 (020031.40) and the spooler's DRET with no card
+    (224451.00), over and over; nothing typed; the 600,000-step cap.
+  job1jox -- the JOB card punched JOX: 29 FAIL (1a 16, 1b 7, 1c 6), the
+    same set less the operator and reader-report checks (3 x 2): the reader
+    is read, but no
+    JOB card is found (VSCAN, p.217 ll.24-28), so JC4 keeps polling.
+  job1typego -- 1a's reader holds `TYPE,GO` (1b's card): 13 FAIL, all 1a's:
+    YBCBU, the count, KSILO+1.18-22, SCORG, the PC area, two calls, KSILO+7,
+    M, KSILO.0, KSILO+1.0, KSILO+2, YCIDBT, $13.  1a stops at YC4B5 as 1b
+    does; 1b and 1c pass.  KSILO comes from the reader's card.
 STAGE 2'S OWN (2026-12-03, each run alone with R2G_ONLY6=1, so stages
 1-6 are judged and stages 7-8 do not run; the control is the full run,
 0 FAIL):
@@ -1141,7 +1181,7 @@ def sym(S, nm, extra=0, alias=None):
 
 def run_bench(tmp, module, progs, reads, stop_hw, step_cap, cycle_bound=40000000,
               mem_dump=None, operator_signal=None, reel=None, tape_ready=None,
-              reader_image=None):
+              reader_image=None, reader_deck=None):
     """Build ONE bench and run it on each of `progs` in turn.  The image is
     read at simulation start from a hex file (gen_tb's fast_load, a
     mkRegFileLoad), so programs that load the same set of words differ only
@@ -1151,14 +1191,21 @@ def run_bench(tmp, module, progs, reads, stop_hw, step_cap, cycle_bound=40000000
     of ({label: value}, output), or (None, error) for a build failure.
     `reel`: a host file mounted as the tape (-D HOST_TAPE, host_tape.c,
     STRETCH_TAPE), with its own build directories; None keeps the model's
-    16-word register tape."""
+    16-word register tape.  `reader_deck` (first_n, refills): each program's
+    deck is its `reader` attribute (gen_tb's reader_deck: the words in a
+    hex file, so programs whose decks differ share the bench)."""
     checks = [(lab, str(w), 0) for lab, w in reads]
     hexf = os.path.join(tmp, module + ".hex")
     kw = dict(step_cap=step_cap, cycle_bound=cycle_bound, stop_at_pc=stop_hw,
               fast_load=hexf, mem_dump=mem_dump, operator_signal=operator_signal,
               tape_ready=tape_ready, reader_image=reader_image,
               pc_log={"1": PC_LOG, "2": PC_LOG2, "3": PC_LOG3, "4": PC_LOG4, "5": PC_LOG5, "6": PC_LOG6, "7": PC_LOG7, "8": PC_LOG8, "9": PC_LOG9}.get(os.environ.get("R2G_PCLOG", "")))
-    src = generate(module, progs[0], checks, **kw)
+    def kwp(prog):
+        if not reader_deck:
+            return kw
+        return dict(kw, reader_deck=(os.path.join(tmp, module + ".rdr"), prog.reader,
+                                     reader_deck[0], reader_deck[1]))
+    src = generate(module, progs[0], checks, **kwp(progs[0]))
     with open(os.path.join(BSV, module + ".bsv"), "w") as fh:
         fh.write(src)
     env = dict(os.environ, BLUESPECDIR=BSC_DIR + "/libexec/lib",
@@ -1193,7 +1240,7 @@ def run_bench(tmp, module, progs, reads, stop_hw, step_cap, cycle_bound=40000000
         for k, prog in enumerate(progs):
             if k:
                 assert sorted(prog.words) == sorted(progs[0].words), "a different word set"
-                assert generate(module, prog, checks, **kw) == src
+                assert generate(module, prog, checks, **kwp(prog)) == src
             if getattr(prog, "disk", None) is not None:
                 env["STRETCH_DISK"] = os.path.join(tmp, "%s.%d.disk" % (module, k))
                 write_disk(env["STRETCH_DISK"], prog.disk)
@@ -1295,52 +1342,87 @@ def set_sysmod(words, S):
     words[w] = (words.get(w, 0) & ~(3 << (62 - b))) | (sm << (62 - b))
 
 
-def stage1_prog(card_text):
-    """The image, the TYPE card in the $SCR stub; the PC area on the disk,
+# STAGE 1 FROM THE READER (R3d item 4, the system reader, step 1,
+# 2026-12-04).  The job's JOB and TYPE cards are in the reader, and MCP's
+# own input program (the spooler) reads them, as stage 8 does for job 2.
+# C22-6678-1 printed p.7 (PDF 7, read in the ink): "One JOB card and one
+# TYPE card must be at the beginning of every problem program in that
+# order"; the JOB card is "B JOB, any identification".  The name is CHOSEN
+# (JOB1_NAME); the TYPE card is the case's.  15 words a card, so the two
+# are 30 of the model's 32 reader words.
+JOB1_NAME = "EXAMPLE4"
+
+
+def stage1_deck(statement, job=None):
+    """The reader's deck for one stage-1 case: the JOB card, the TYPE card."""
+    return [w for c in (type_card("JOB," + (job or JOB1_NAME)), type_card(statement))
+            for w in cards.card_words(c)]
+
+
+# The bench's trap log (TLOG, every IF trap's STIC from the start), and
+# the snapshots at the $SCR and $FETCH calls (SNAP, 4 of 5 words).
+TLOG_N = 48
+
+
+def stage1_prog():
+    """The post-IPL image entered at ZJOBC1, job control's wait for a job
+    card (p.391 l.37, where the post-IPL bench stopped), with the IF hook;
+    the deck is the reader's (stage1_deck), the PC area on the disk,
     fetched by MCP's own DISK FETCH (M-a, 2026-11-24)."""
     im = image()
     S = im.symtab
     words = base_words()
-    card = cards.card_words(card_text)
     drv = ["        SLC,32.0",
            "        B,SDMCP",
            "        SLC,(8)%o.0" % DRIVER_AT,
-           sym(S, "YTCSR"), sym(S, "YBCBU"), sym(S, "YTCINF"), sym(S, "YDFCTA"),
+           sym(S, "YBCBU"), sym(S, "YTCINF"), sym(S, "YDFCTA"),
            sym(S, "STIC"), sym(S, "STLR"), sym(S, "SIFAE"), sym(S, "SIT"),
-           sym(S, "SLRMCP"),
+           sym(S, "SLRMCP"), sym(S, "ZJOBC1"),
            "KSILO1  SYN,(8)%o.0" % (S["KSILO"] // 64 + 1),
            "YDFCW   SYN,(8)%o.0" % (S["YDFCTA"] // 64),
            "SCORGW  SYN,(8)%o.0" % (S["SCORG"] // 64),
-           # the $SCR stub's normal return: past ,YBCBU / ,1.0 / ,0 / B,YC4B
-           # (p.384 ll.8-11; C22-6678-1 p.20's $SCR: FWA, N, M, end, normal)
-           sym(S, "YTCSR", 3 * 64, "RSCR"),
            # JC4 as MCP runs it after IPL: SIT (IPL's word 2), the boundaries
            # IPL's XBOUND sets (p.33 ll.51-52: only 32.0 protected), MCP's
-           # mask (SLRMCP+9.0) and enabled, so B,DMCP traps IF (RefMan
-           # printed p.45, indicator 21) into SIT+21, as at ZJOBC1.
+           # mask (SLRMCP+9.0), as the post-IPL image's words 2, 3 and the
+           # mask hold them at its stop (checked in stage1()); entered at
+           # ZJOBC1 (020416.40), where that bench stopped: SIC,SPRIMR /
+           # BD,SPRIME / ,SJC4 / BE,$+.32 / B,DMCP / ,SDRET (p.391 ll.37-
+           # 42), so B,DMCP traps IF (RefMan printed p.45, indicator 21)
+           # into SIT+21.
            "START   LVI,$1,SIT",
            "        SV,$1,$IA",
            "        LWF(U),BNDW",
            "        ST(BU),$UB,64",
            "        LWF(U),SLRMCP+9.0",
            "        ST(U),$MASK",
-           "        BE,YTCSR",
+           "        B,ZJOBC1",
            "SDMCP   B,SDMCP",
-           # THE IF HOOK (SIT+21's BD, SCAFFOLD): SIFAE's ll.5-6 and 9-10 as
-           # printed, then the $SCR stub (M-b) for 68.32 (DSCR, p.105 l.40),
-           # and MCP's own SIFAE at l.7 for everything else -- $FETCH
-           # (66.32) included, which MCP's DISK FETCH serves from the disk.
-           # NCALL counts the two ($SCR and $FETCH), SNAP keeps words at each.
+           # THE IF HOOK (SIT+21's BD, SCAFFOLD, an observer): SIFAE's ll.5-6
+           # and 9-10 as printed, every trap's STIC logged (TLOG), and then
+           # MCP's own SIFAE at l.7 for every trap -- $SCR (68.32, the
+           # spooler's VVSCR, p.121 l.14) and $FETCH (66.32, DISK FETCH)
+           # included.  NCALL counts those two, SNAP keeps words at the
+           # first four.
            "STUBIF  TI,14,3.0,STLR",
            "        TI,15,17.0,STLR+14.0",
            "        LV,2,STIC",
            "        LVE,3,0.0($2)",
-           "        KVI,3,68.32",
+           "        LX,$4,TLOGP",
+           "        KVI,$4,TLOG+%d.0" % TLOG_N,
+           "        BXE,TLOGX",
+           "        L(BU,64),STIC",
+           "        ST(BU,64),0($4)",
+           "        V+I,$4,1.0",
+           "        SX,$4,TLOGP",
+           "TLOGX   KVI,3,68.32",
            "        BXE,SNAPC",
            "        KVI,3,66.32",
            "        BXE,SNAPC",
            "        B,SIFAE+2.0",
            "SNAPC   LX,$1,NCALL",
+           "        KVI,$1,2.0",
+           "        BXH,SNAPN",
+           "        BXE,SNAPN",
            "        LX,$4,SNAPP",
            "        L(BU,64),YTCINF",
            "        ST(BU,64),0($4)",
@@ -1354,31 +1436,19 @@ def stage1_prog(card_text):
            "        ST(BU,64),4.0($4)",
            "        V+I,$4,5.0",
            "        SX,$4,SNAPP",
-           "        V+I,$1,.32",
+           "SNAPN   V+I,$1,.32",
            "        SX,$1,NCALL",
-           "        KVI,3,66.32",
-           "        BXE,SIFAE+2.0",
-           # $SCR: the first gives the TYPE card; a second is not on this
-           # path (an error print's), and stops (SCR2, the step cap).
-           "        KVI,$1,.32",
-           "        BXE,SCR",
-           "SCR2    B,SCR2"]
-    drv.append("SCR     NOP")
-    for k in range(15):
-        drv += ["        L(BU,64),CARD+%d.0" % k, "        ST(BU,64),YBCBU+%d.0" % k]
-    drv += ["        TI,14,STLR,3.0",
-            "        TI,15,STLR+14.0,17.0",
-            "        BE,RSCR",
-            "        CNOP",
-            "NCALL   XW,0",
-            "SNAPP   XW,SNAP",
-            "SNAP    DRZ(BU,64),20",
-            "BNDW    VF,33.0",
-            "        VF,32.0",
-            "        CNOP"]
-    drv += [("CARD" if i == 0 else "").ljust(8) + "DD(BU,64),(16)%016X" % v
-            for i, v in enumerate(card)]
-    drv.append("        END,START")
+           "        B,SIFAE+2.0",
+           "        CNOP",
+           "NCALL   XW,0",
+           "SNAPP   XW,SNAP",
+           "TLOGP   XW,TLOG",
+           "SNAP    DRZ(BU,64),20",
+           "TLOG    DRZ(BU,64),%d" % TLOG_N,
+           "BNDW    VF,33.0",
+           "        VF,32.0",
+           "        CNOP",
+           "        END,START"]
     d = assemble("\n".join(drv) + "\n")
     for w, v in d.words.items():
         if w in im.words:
@@ -1439,9 +1509,11 @@ def tamper_image(words, S, disk=None):
                     disk[c] = (v & ~m) | (p.words.get(w, 0) & m)
     elif t and t not in ("order", "nocc", "fwa", "abeoj", "nobd", "overlap",
                          "assembled", "lim", "nolim", "twsxw", "itab", "nooper",
-                         "vtape", "allready", "job2nocs", "job2nojob"):
+                         "vtape", "allready", "job2nocs", "job2nojob", "job1nocs",
+                         "job1jox", "job1typego"):
         raise SystemExit("R2G_TAMPER: abssid, order, nocc, fwa, abeoj, nobd,"
-                         " overlap, itab, nooper, vtape, allready, job2nocs, job2nojob or %s, not %r"
+                         " overlap, itab, nooper, vtape, allready, job2nocs, job2nojob,"
+                         " job1nocs, job1jox, job1typego or %s, not %r"
                          % (", ".join(IMAGE_TAMPERS), t))
 
 
@@ -1477,10 +1549,18 @@ def stage1(tmp):
     S = im.symtab
     at = lambda nm, extra=0: (S[nm] // 64) + extra    # noqa: E731
     progs = []
-    for _lab, statement in CASES:
-        prog, d = stage1_prog(type_card(statement))
+    t = os.environ.get("R2G_TAMPER")
+    for k, (_lab, statement) in enumerate(CASES):
+        prog, d = stage1_prog()
+        # R2G_TAMPER (measurement only): job1jox, the JOB card punched
+        # JOX; job1typego, 1a's TYPE card punched TYPE,GO (1b's)
+        if k == 0 and t == "job1typego":
+            statement = "TYPE,GO"
+        prog.reader = stage1_deck(statement)
+        if t == "job1jox":
+            prog.reader = [w for c in (type_card("JOX," + JOB1_NAME), type_card(statement))
+                           for w in cards.card_words(c)]
         prog.disk = {}          # the post-IPL disk as IPL left it
-        t = os.environ.get("R2G_TAMPER")
         if t in ("lim", "nolim"):       # the PC area's LIM card, on the disk
             p0, pn = disk_area(PC_NAME)
             assert pn == len(pc_area_words())
@@ -1495,13 +1575,34 @@ def stage1(tmp):
              ("ycd774", at("YDFCTA", 1)), ("yciodc", at("YCIODC")), ("x13", 16 + 13),
              ("ncall", d.symtab["NCALL"] // 64), ("ssyrft", S["SSYRFT"] // 64),
              ("sjctws", S["SJCTWS"] // 64), ("yeojs", S["YEOJS"] // 64)]
-    reads += [("snap%d" % i, d.symtab["SNAP"] // 64 + i) for i in range(10)]
+    reads += [("snap%d" % i, d.symtab["SNAP"] // 64 + i) for i in range(20)]
+    reads += [("tlogp", d.symtab["TLOGP"] // 64)]
+    reads += [("tlog%d" % i, d.symtab["TLOG"] // 64 + i) for i in range(TLOG_N)]
+    reads += [("ybcbu%d" % i, S["YBCBU"] // 64 + i) for i in range(15)]
     # the PC area as DISK FETCH left it in PP core (stage 2 reads it there)
     assert field(im.words[S["SJCTWS"] // 64], 0, 24) == PC_AT * 64
     reads += [("pc%d" % i, PC_AT + i) for i in range(len(pc_area_words()))]
+    # The start state the driver sets is the post-IPL bench's at its stop
+    # (ZJOBC1): $IA (word 2) = SIT, the boundaries (word 3) IPL's XBOUND,
+    # and the mask (word 12; RefMan printed p.48) SLRMCP+9.0's bits.
+    pi = post_ipl()
+    assert field(pi[2], 0, 18) == S["SIT"] // 64, "%016x" % pi[2]
+    assert pi[3] == 0x0008400000080000, "%016x" % pi[3]
+    mk = im.words[S["SLRMCP"] // 64 + 9]
+    assert (pi[12] ^ mk) & 0x00000FFFFFFF0000 == 0, "%016x %016x" % (pi[12], mk)
+    # OPERATOR ACTION: when job control first waits for a job card at
+    # ZJOBC1 -- the bench's first instruction -- the operator has loaded
+    # the deck and readies the reader (channel 32, the system input reader
+    # IPL named: "READER IS INPUT SOURCE ON CHANNEL 32"): a CS (Reference
+    # Manual printed p.116), as in stage 8.  R2G_TAMPER=job1nocs: none.
+    oper = [] if t == "job1nocs" else [(S["ZJOBC1"] // 32, 32)]
     res = run_bench(tmp, "StretchBssGoTypeTb", progs, reads,
-                    stop_hw=S["YC4B5"] // 32, step_cap=400000)
+                    stop_hw=S["YC4B5"] // 32, step_cap=STAGE1_STEPS,
+                    operator_signal=oper or None, reader_deck=(30, []))
     return res, S, d
+
+
+STAGE1_STEPS = 600000
 
 
 def judge1(res, S, d):
@@ -1513,10 +1614,43 @@ def judge1(res, S, d):
     name = lambda g: (field(g["ycd773"], 32, 32) << 16) | field(g["ycd774"], 0, 16)  # noqa: E731
     ncall = lambda g: field(g["ncall"], 0, 24) // 32     # noqa: E731
     out = {}
+    import check_console_text
     for (lab, statement), (g, o) in zip(CASES, res):
         out[lab] = g
         print(f"INFO stage 1, {statement}: stopped at {g['_stopped']}, {g['_cycles']} cycles,"
               f" {ncall(g)} $MCP call(s)")
+        nt = (field(g["tlogp"], 0, 24) // 64 - d.symtab["TLOG"] // 64)
+        traps = [field(g["tlog%d" % k], 0, 24) for k in range(min(nt, TLOG_N))]
+        g["_traps"] = traps
+        print("INFO stage 1, %s: operator %s; reports %s; %d traps: %s" % (
+            statement, g["_operat"], " ".join("%s:%s" % r for r in g["_reports"]), nt,
+            " ".join("%o.%02o" % (a // 64, a % 64) for a in traps)))
+        g["_text"] = " ".join(check_console_text.console_text(o).split())
+        print("INFO stage 1, %s: console %r" % (statement, g["_text"]))
+        # THE JOB FROM THE READER (2026-12-04), every case: the operator's
+        # CS at ZJOBC1; the reader's reports (its CS, then EE with EOP: the
+        # 32-word image used up after the two cards); the 18 traps from the
+        # CS to YTCSR's card in hand are stage 8's JOB2_TRAPS[:18], each
+        # named there in the ink (pp.215-226, 382-391, 201); the JOB card's
+        # name typed (p.382 l.41 ,DCOMM; the time is the model's clock, not
+        # pinned); YBCBU (p.384 l.8, YTCSR's buffer) holds the reader's
+        # TYPE card.
+        tag = {"GO,FORTRAN": "1a", "GO alone": "1b"}.get(lab, "1c")
+        check(tag + ": OPERATOR ACTION: the deck loaded and the reader readied (channel 32,"
+              " CS) when job control first waits at ZJOBC1",
+              [(c, h) for c, h, _st in g["_operat"]], [(32, hw("ZJOBC1"))])
+        check(tag + ": the reader's reports: its CS, then EE with EOP (two cards, 30 of 32"
+              " words)", [r for r in g["_reports"] if r[0] == "32"],
+              [("32", "00001"), ("32", "00110")])
+        check(tag + ": MCP's input program reads the JOB card and job control asks for the"
+              " TYPE card: the traps from the CS to YTCSR's card in hand are stage 8's"
+              " (JOB2_TRAPS[:18])", g["_traps"][:18], [a for a, _n in JOB2_TRAPS[:18]])
+        check(tag + ": the job announced, the JOB card's name typed (p.382 l.41)",
+              g["_text"].split(" ")[0], JOB1_NAME)
+        if tag != "1c":
+            check(tag + ": YBCBU holds the reader's TYPE card %r (the spooler's $SCR)"
+                  % statement, [g["ybcbu%d" % k] for k in range(15)],
+                  list(cards.card_words(type_card(statement))))
         info = field(g["ytcinf"], 28, 18)               # UNCODE's $12 count (p.273 l.30)
         if lab == "GO,FORTRAN":
             check("1a: UNCODE's normal return, count 01011 (YTOPCG, p.272 l.4)", info, 0b01011)
@@ -1561,6 +1695,16 @@ def judge1(res, S, d):
                   a6("PCFORTRA"))
             check("1c control: ... which the disk does not hold: never at YC4B5",
                   g["_stopped"], None)
+            # MEASURED 2026-12-04, from the reader: the fetch's error return
+            # YTCERR -> YBRLOG (p.386 ll.37-41: the message through YPR, the
+            # spool's ARET1 $RET 222146.40) -> YRESTR = WRESTR (ll.48-55:
+            # YEOJS on, $EOJ primed, $RET from 020232.40); the $EOJ path then
+            # wants the next card and the spooler types SERVICE THE CARD
+            # READER (p.216 l.24).  Before, from the $SCR stub, it idled in
+            # KFRONT.
+            check("1c control: the job is rejected: WRESTR's $RET (p.386 l.55, 020232.40),"
+                  " then the spooler asks for cards", (0o20232 * 64 + 32 in g["_traps"],
+                  g["_text"].endswith("SERVICE THE CARD READER")), (True, True))
     return out
 
 
@@ -1806,11 +1950,12 @@ def stage34_prog(state, deck_imgs, kwords):
     for lab, w in (("ksilo0", at("KSILO")), ("ksilo1", at("KSILO", 1)),
                    ("ksilo2", at("KSILO", 2)), ("ksilo7", at("KSILO", 7)),
                    ("scorg", at("SCORG")), ("ycidbt", at("YCIDBT"))):
-        plant[w] = state[lab]
+        if not FROM_READER:
+            plant[w] = state[lab]
     # ... and the PC area as DISK FETCH left it in PP core at SJCTWS (the
     # names card and the LIM card), which stage 2's YRDFSO reads from $13
     # (1a's $13 is loaded by START, below).
-    for i in range(len(pc_area_words())):
+    for i in range(len(pc_area_words()) if not FROM_READER else 0):
         plant[PC_AT + i] = state["pc%d" % i]
     # STAGE 2 IS RUN (2026-12-03): p.384 YC4B5 .. p.386 WJC4G1 is IBM's
     # code from the PC area's LIM card; SLRBU, SBAPP, SMARK, YEDLL and SMAXUB
@@ -1845,14 +1990,16 @@ def stage34_prog(state, deck_imgs, kwords):
     # are for indicators 20 and 22-47, which MCP's mask (word 12, IF and
     # the always-enabled 0-19) never lets interrupt before the restore.
     # SIT+21, the IF entry, is the $FETCH hook (below), not a marker.
-    for k in [20] + list(range(22, 48)):
+    # FROM_READER: no marker (SIT as IPL left it), since the reader's and
+    # the disk's interrupts come in before any restore.
+    for k in ([20] + list(range(22, 48))) if not FROM_READER else []:
         plant[at("SIT", k)] = SENT
     # SYSMOD AS IBM'S IPL LEAVES IT (REAL, measured; see the header's STAGE
     # 6): 10, bypass.  It shares SCORG's word, SCOMRG, which is copied from
     # stage 1 above, where set_sysmod planted it.
-    assert at("SYSMOD") == at("SCORG") and at("SYSMOD") in plant
+    assert at("SYSMOD") == at("SCORG") and (at("SYSMOD") in plant or FROM_READER)
     sb = 62 - S["SYSMOD"] % 64
-    assert (plant[at("SYSMOD")] >> sb) & 3 == \
+    assert (plant.get(at("SYSMOD"), words[at("SYSMOD")]) >> sb) & 3 == \
         (0 if os.environ.get("R2G_TAMPER") == "overlap" else POST_IPL_SYSMOD)
     for w2, v in plant.items():
         words[w2] = v
@@ -1888,8 +2035,8 @@ def stage34_prog(state, deck_imgs, kwords):
            # STAGE 2 (2026-12-03): entered at YC4B5 with 1a's $13 (the PC
            # area past its names card, count M, the source bit; p.396
            # ll.24-27), as p.396 l.28's B,YC4B5 leaves it.
-           "        LX,$13,X13S",
-           "        BE,YC4B5",
+           ] + (["        B,(8)%o.%02o" % (S["ZJOBC1"] // 64, S["ZJOBC1"] % 64)]
+                if FROM_READER else ["        LX,$13,X13S", "        BE,YC4B5"]) + [
            # 32.0 is protected from the start: a branch there traps.  One
            # that is executed is not expected: stop (STOPC 2).
            "SDMCP   B,LATE",
@@ -2641,6 +2788,12 @@ def lib_used():
 # map is unchanged: the body is one word, as B,E0 / NOP was.
 MAIN_BODY = {0: ["B,$MCP", ",$EOJ"]}
 INSTALL = None      # see stage34_prog's ENTER
+# FROM_READER (None here; set by check_fortran_iocs_tape.py): the stage 3-7
+# bench starts at ZJOBC1 as stage 1 does, with the job's deck in the reader,
+# so the GO phase runs in the job MCP's input program started (R3d item 4,
+# the system reader, step 2).  Nothing of stage 1 is copied then: JC4 runs
+# stages 1-2 again in the same bench.
+FROM_READER = None
 
 
 def go_subs():
