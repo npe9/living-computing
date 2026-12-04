@@ -1616,7 +1616,7 @@ def run(verbose=False, entry=None, prog=None):
                     out['mergers'] += 1
             if base == 'new_vector' and DECLARE_SIZED_POP and NV_SIZED_POP:
                 fails = declare_sized_pop(p, mem0, fails, 'y')
-            if DECLARE_COL_FREE and base in DEREF_GUARD_OPS:
+            if DECLARE_COL_FREE and (base in DEREF_GUARD_OPS or base in COL_FREE_OPS):
                 fails = declare_col_free(p, an0, mem0, r0, fails)
             if base == 'collect_list':
                 fails = declare_collect_list(p, an0, mem0, r0, fails)
@@ -2704,7 +2704,7 @@ def declare_col_free(p, an0, mem0, r0, fails):
     if not head0 or not head or PU.is_stale(head0) or PU.is_stale(head):
         return fails
     c = head[1]
-    if p.mem.get(c) != (VECT0X, head0[1]):
+    if p.mem.get(c) != (VECT0X, head0[1]) and not (COL_FREE_WHOLE_HEAD and p.mem.get(c) == head0):
         return fails
     for i, w in an0.items():
         n = 0
@@ -2722,6 +2722,22 @@ def declare_col_free(p, an0, mem0, r0, fails):
 
 
 FREED = []
+# U3e eighteenth step (2026-12-04): set_vector_element's own dereference
+# (5007 -> 0d87, A[x] a REFo to a long vector, u3e_ipl 610) frees the
+# REFo's cell as the guards' does: 0dcf pushes it on R19 (R19 := {VECT1o,
+# cell}: tag 12 here where 3278 and 0cf8 give 11, R19's tag not compared),
+# 0d95 links it ([cell] := {VECT0x, the old head}).  Declared as col_free
+# (OURS projection).  Injection 'sve_col_free_undeclared' (u3e_ipl.py).
+COL_FREE_OPS = {'set_vector_element'}
+# And b_add (u3e_ipl 636, A[x] a REFo to an integer): the entry's call 2979
+# -> 0ce0 walks the chain from A[x] and frees its cell at 0cee / 0cef
+# (MDR2 := R19, R19 := MAR1, [MAR1] := MDR2): the link is R19's old word
+# whole, whatever its tag (here {VECT1o, ..}, as 0dcf left R19 at 610; 3278
+# and 0d95 write the same whole word, VECT0x when R19 was).
+# COL_FREE_WHOLE_HEAD accepts it (OURS projection, as col_free).  Injections
+# 'badd_col_free_undeclared', 'col_free_whole_head_off' (u3e_ipl.py).
+COL_FREE_OPS.add('b_add')
+COL_FREE_WHOLE_HEAD = True
 # U3e fourteenth step (2026-12-03): collect_list x on {LISTo, c} held
 # directly (u3e_ipl 357, the merger's one-message list cell): the held 30a8
 # pushes the cell on R1a, the two-cell free list (c := the old head as it

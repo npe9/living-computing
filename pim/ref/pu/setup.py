@@ -807,6 +807,18 @@ S_DIRECT_MRB_ROW = 1
 # b_subtract (the call to 2979 taken, then the exception path to 1927).
 # Injection 'odpf2_s_cond_off' (u3e_ipl.py).
 ODPF2_S_COND = True
+# U3e eighteenth step (2026-12-04): the same ODPF 2 entry for an operand of
+# ANOTHER tag (ODPF2_OTHER_ENTRY, INFERENCE): the start is the entry itself
+# (no other row), MDR1 := A[x] as held, and the S stage's tag test COND
+# false, so the entry's JMPF f takes its 'call if not cond' to the
+# operand's dereference (b_add 2928 -> 2979: MAR1 := A[x], call 0ce0;
+# 297a MDR2 := A[y] again, return).  Support: the call exists only for an
+# operand that is not the immediate's tag, and it needs no other start.
+# Scoped to the tags run (ODPF2_OTHER_TAGS: REFo, u3e_ipl 636 b_add);
+# others still raise.  Injection 'odpf2_other_off' (u3e_ipl.py).
+ODPF2_OTHER_ENTRY = True
+ODPF2_OTHER_TAGS = {0x06}
+ODPF2_OTHER_DEREF = True
 #   S_MATCH_MRB_ON (U3e eleventh step, 2026-12-01; INFERENCE): S_CHAIN_MATCH
 #   also when the word reached through pointers is the immediate's tag
 #   with its OWN MRB on ({REFx, S} -> {LISTx, ..}), by the same chain code
@@ -1229,7 +1241,16 @@ def setup(pu, name):
         return start
     if mdr in ('x', 'y'):
         pu.wr[mekbn.MDR1] = pu.an[pu.ir_field(mdr)]
-        if nc['ODPF'] == 2 and imm is not None and pu.wr[mekbn.MDR1][0] & ~1 != imm & ~1:
+        other = nc['ODPF'] == 2 and imm is not None and pu.wr[mekbn.MDR1][0] & ~1 != imm & ~1
+        if other and ODPF2_OTHER_ENTRY and not _pu.is_stale(pu.wr[mekbn.MDR1]) \
+                and pu.wr[mekbn.MDR1][0] in ODPF2_OTHER_TAGS:
+            # ODPF2_OTHER_ENTRY (U3e eighteenth step, below): the entry
+            # itself, COND false, its JMPF f calls the dereference
+            if ODPF2_OTHER_DEREF:
+                pu.wr[mekbn.MDR1], _last = deref(pu, pu.wr[mekbn.MDR1])
+            pu.cond, pu.cond_cycle = False, 'S'
+            return start
+        if other:
             # an ODPF 2 entry with a tag immediate (b_shift_left): only the
             # row for the immediate's tag is run (FORMS 'b_shift_left')
             raise SStageUnknown('ODPF 2 start for %s on tag %02x: the other row not decided'

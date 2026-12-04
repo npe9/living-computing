@@ -128,7 +128,7 @@ function Bit#(16) sgn4(Bit#(4) d) = signExtend(d);     // J4_SIGNED
 // pu.cndf_free: CNDF forms a condition (not in a JMPF 1 word; JMPF 9's does,
 // RULES['jmpf9_cndf']; and the JMPF 1 words of pu.J1_CNDF_WORDS, U3e eighth
 // step: new_vector's page loop 1ef6 / 1ef8)
-function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8;
+function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8 || u == 'h297a;
 
 // pu.em_jump_busy
 function Bool emJumpBusy(MW x);
@@ -796,7 +796,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       s = as; as1s = a1; seen = sn;
       if (dst == 2) nw = setW(nw, wYR, res);                   // RULES['adf2'] 'yr'
       else if (dst == 3 && (upc == 'h3d02 || upc == 'h3d64 || upc == 'h3c7f || upc == 'h3d92
-                            || upc == 'h3e3e || upc == 'h3d5c)) begin   // ADF3_WORDS: rassy's (mdr1, mar1)
+                            || upc == 'h3e3e || upc == 'h3d5c || upc == 'h0d95)) begin   // ADF3_WORDS: rassy's (mdr1, mar1)
         nw = setW(nw, wMDR1, res); nw = setW(nw, wMAR1, res);
       end
       else if (dst != 0) begin
@@ -885,7 +885,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (ccf >= 'h14) begin step = True; mdr = ccf[0] == 1 ? wMDR2 : wMDR1; end
       end
       else if (ccf == 'h0f) begin                                 // cancel: MAR2 / MDR2 STALE
-        if (!isValid(nw[wMAR2])) nw = setW(nw, wMAR2, pvStale);
+        if (!isValid(nw[wMAR2]) && upc != 'h0dcf) nw = setW(nw, wMAR2, pvStale);   // CANCEL_KEEP_MAR2_WORDS
         if (!isValid(nw[wMDR2])) nw = setW(nw, wMDR2, pvStale);
       end
       else if (ccf == 'h04) begin end                             // wait

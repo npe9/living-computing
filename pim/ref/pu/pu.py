@@ -423,6 +423,25 @@ ADF3_WORDS = {0x3d02, 0x3d64}
 # cell: the new input cell off R19) and 3d5c (after a woken output).
 # Word-scoped as above; each run by a probe.
 ADF3_WORDS.update({0x3c7f, 0x3d92, 0x3e3e, 0x3d5c})
+# U3e eighteenth step (2026-12-04): 0d95, the end of 0d87's dereference
+# (set_vector_element's A[x] through a REFo to a long vector, u3e_ipl
+# 610): MDR1, MAR1 := MAR2 (the value reached), [MAR1] := MDR2's old value
+# (the old R19 head: 0dcf pushed the REFo's cell on R19), return.
+# Word-scoped as above (rassy's adf/2 name, keyed on ADF alone).
+# Injection 'adf3_0d95_off' (u3e_ipl.py).
+ADF3_WORDS.add(0x0d95)
+# U3e eighteenth step: CCF 0f 'cancel' (rassy's name, HELD-SOURCE: no
+# memory operation, CCF_RASSY) leaves MAR2 as it was at 0dcf (INFERENCE,
+# word-scoped).  0d8f put the word the REFo pointed at in MAR2 (the value
+# reached, {1e, e0004803} at u3e_ipl 610), 0d90 cased on its tag (TDAR f,
+# a long vector), 0dcf (row f: MDR2 := R19, R19 := {VECT1o, MAR1}, the
+# REFo's cell freed) cancels, and 0d95 returns MAR2 in MDR1 and MAR1 as the
+# dereference's result, which 5009-5026 read as the vector (tag_to_value,
+# the two length cells after it).  The bit reading's 'read ++ mar2'
+# would return the vector + 1.  The table's other rows (0dc2, 0dc8-0dce)
+# and 0d91 are NOT run with it.  Injection 'cancel_keep_mar2_off' (u3e_ipl).
+CANCEL_KEEP_MAR2_WORDS = {0x0dcf}
+CANCEL_STEP_MAR2_WORDS = set()      # injection 'cancel_step_mar2': the bit reading's ++
 # U3e twelfth step: 3d8a, a JMPF 3 case_branch whose own CNDF 7 is a
 # case_tag_setup (rassy: case_tag_setup(mdr1, 2), the word's 'wait_mdr1'
 # on the cell 3d83 reads).  INFERENCE (CASE_OLD_TDAR): the branch takes
@@ -509,6 +528,16 @@ CND1_WORDS = {0x2981,   # RULES['cnd1_scoped'] (U3e sixth step)
 # 1ef5); the count of passes (lc + 1 = 2 for 1024 words, the second page
 # mark at body + 400, beyond the body) is NOT discriminated by pimm.py.
 J1_CNDF_WORDS = {0x1ef6, 0x1ef8}
+# U3e eighteenth step (2026-12-04): 297a, the return of b_add's 2979 (the x
+# operand's call when the S stage's tag test fails: MAR1 := A[x], call 0ce0,
+# the REFo chain's cells back on R19).  297a repeats 2928's data part
+# exactly (SC1F a, SD1F 3: MDR2, MAR2 := A[y]; CNDF 8 EM1 00: COND := A[y]'s
+# tag is INTo), so 2929's JMPF f ('call if not cond') tests A[y] after the
+# detour as it does after 2928 on the direct path (u3e_ipl 455).
+# INFERENCE (as 1ef6); without it 2929 tests the condition 0ce3 left, calls
+# 2930 and ends at the exception (1924 -> 1927).  Injection
+# 'j1_cndf_297a_off' (u3e_ipl.py).
+J1_CNDF_WORDS.add(0x297a)
 _UPC = [None]           # the word being evaluated (cndf_free reads it)
 CND1_MODE = {}          # upc -> 'borrow': a one-word injection (u3e_ipl 'nv_cnd1_borrow')
 # ALF 2 EM2 0, rassy's tag_to_value (HELD-SOURCE name, pu.RULES['alf2']):
@@ -2713,10 +2742,13 @@ class PU:
             if k == 'cancel':
                 # what 'cancel' leaves in MAR2 / MDR2 (the bit reading's
                 # read ++ mar2 mdr2) is not known: STALE, so a path that
-                # depends on it fails loud
+                # depends on it fails loud; but MAR2 kept at
+                # CANCEL_KEEP_MAR2_WORDS (U3e eighteenth step, below)
                 for r in (MAR2, MDR2):
-                    if r not in new:
+                    if r not in new and not (r == MAR2 and upc in CANCEL_KEEP_MAR2_WORDS):
                         new[r] = STALE
+                if upc in CANCEL_STEP_MAR2_WORDS and MAR2 not in new:
+                    new[MAR2] = (old[MAR2][0], (old[MAR2][1] + 1) & M32)   # injection only
         if rd or wr:
             if old[mar] is None:
                 raise Unmodelled(upc, 'CCF: %s never set' % WNAME[mar])

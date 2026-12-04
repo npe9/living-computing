@@ -291,10 +291,16 @@ PIMM_WAITING = 6
 # step"): put_marked_value's own row on a REFo (setup.ODPF0_OWN_ROW: the
 # entry 3278 with MAR1 := A[y]'s pointer; the cell freed to R19 and the
 # value copied, declared against pimm.py's marked reference and carried,
-# u3_goals PMV_DEREF).  557-607 match; STOP 610 set_vector_element on a
-# REF operand (0d87's dereference, 0d95 ADF 3).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=607, words=20528,
-                  stop='610 set_vector_element 0d95: ADF 3')
+# u3_goals PMV_DEREF).  557-607 match; then set_vector_element on a REF
+# operand (0d87's dereference: 0d95 ADF 3, pu.ADF3_WORDS; 0dcf's cancel
+# keeps MAR2, pu.CANCEL_KEEP_MAR2_WORDS; the REFo's cell freed, u3_goals
+# COL_FREE_OPS) and b_add on a REFo (setup.ODPF2_OTHER_ENTRY: the entry,
+# MDR1 the dereferenced value, COND false; 297a's CNDF 8 forms COND,
+# pu.J1_CNDF_WORDS; the cell freed, the link R19's whole old word,
+# COL_FREE_WHOLE_HEAD).  610-894 match; STOP 898 wait_vector_N (no set-up
+# form).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=894, words=21766,
+                  stop="898 wait_vector_N[03] 'no set-up form for wait_vector_N[03]'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -738,6 +744,15 @@ INJECT = {
     'pmv_refo_free_undeclared': _set(U3, DECLARE_PMV_REFO_FREE=False),
     'pmv_refo_regs_undeclared': _set(U3, DECLARE_PMV_REFO=False),
     'pmv_refo_carried_off': _set(U3, CARRY_PMV_REFO=False),
+    'adf3_0d95_off': lambda: PU.ADF3_WORDS.discard(0x0d95),
+    'cancel_keep_mar2_off': lambda: PU.CANCEL_KEEP_MAR2_WORDS.discard(0x0dcf),
+    'cancel_step_mar2': lambda: PU.CANCEL_STEP_MAR2_WORDS.add(0x0dcf),
+    'sve_col_free_undeclared': _set(U3, COL_FREE_OPS=set()),
+    'odpf2_other_off': _set(SU, ODPF2_OTHER_ENTRY=False),
+    'odpf2_other_deref_off': _set(SU, ODPF2_OTHER_DEREF=False),
+    'j1_cndf_297a_off': lambda: PU.J1_CNDF_WORDS.discard(0x297a),
+    'badd_col_free_undeclared': _set(U3, COL_FREE_OPS={'set_vector_element'}),
+    'col_free_whole_head_off': _set(U3, COL_FREE_WHOLE_HEAD=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
