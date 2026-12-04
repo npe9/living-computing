@@ -45,8 +45,13 @@ KLIC_TEST: the 21 programs of KLIC 2.002's test/ that have a held
 .out.cmp (owner, 2026-12-03, decision 8: port only those, as OURS ports
 inside this runner).  client.kl1 and server.kl1 have no .out.cmp and are
 not in the set (they are a socket pair; KLIC's own test/Makefile does not
-run them either).  PDSS test/ and sample/ (B3a, B3b) are to come as
-further sets: add a list to SETS with its own `src`/`oracle` readers.
+run them either).  Since 2026-12-04 the PDSS V2.52.20 sets pdss_test (the
+80 test/ programs, B3a) and pdss_sample (37 jobs of sample/, B3b) are in
+SETS too: oracle_pdss.py defines them, their port rules, the OURS shim
+oracle_pdss_shim.kl1, and their oracles (outcome_pdss below adds
+MATCHES-PDSS and SUSPENDS); the console of a test/ program is the trace
+of display_console kept by the Console sink.  Measured 2026-12-04: all
+138 in 291 s with PyPy at 6 jobs.
 
 THE KLIC PORTS (OURS).  KLIC 2.002 is ICOT Free Software
 (klic-2.002/COPYRIGHT, NO WARRANTY); the held tarball
@@ -102,6 +107,7 @@ import tarfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 PIM = os.path.join(HERE, '..', '..')
 KLIC_TGZ = os.path.join(PIM, 'docs', 'nonlocal', 'klic-2.002.tgz')
 SHIM = os.path.join(HERE, 'oracle_klic_shim.kl1')
@@ -144,7 +150,8 @@ def klic(name, module_line, edits=(), serve_held=False, budget=BUDGET,
                         'the held compiler aborts a module with no public declaration '
                         '(R8, isblt.kl1:100-103)')] + list(edits),
                 serve_held=serve_held, budget=budget, note=note,
-                port_name=name + '_b3', goal='main:main.')
+                port_name=name + '_b3', files=['klicshim', name + '_b3'], goals=['main:main.'],
+                modules=['main'], row='test/' + name)
 
 
 KLIC_TEST = [
@@ -231,7 +238,9 @@ SHAS = {
     'wave': ('84a30ef775234c13', 'e3b0c44298fc1c14'),
 }
 
-SETS = {'klic': KLIC_TEST}
+import oracle_pdss as PD  # noqa: E402
+
+SETS = {'klic': KLIC_TEST, 'pdss_test': PD.PDSS_TEST, 'pdss_sample': PD.PDSS_SAMPLE}
 PROGRAMS = {p['name']: p for s in SETS.values() for p in s}
 NOT_IN_SET = {'client': 'no .out.cmp held (a socket client; test/Makefile does not run it)',
               'server': 'no .out.cmp held (a socket server; test/Makefile does not run it)'}
@@ -314,15 +323,44 @@ PORT_INJECTIONS = {
     'fact@mul': ('fact', [('sub', 7, 'R := R1 * N', 'R := R1 + N', 'INJECTION')]),
     'pp@fail': ('pp', [('sub', 12, 'M=[N1|M1], r(L1,M1)', 'M=[N1|M1], r(L1,M1), N1 = -1',
                         'INJECTION')]),
+    # the PDSS sets: f(file, text) on each file as served (oracle_pdss.serve)
+    't_b_arith@ans': ('t_b_arith', lambda f, t: t if f == 'pdssshim' else
+                      _once(t, 'add00(2468):-', 'add00(2469):-')),
+    't_b_arith@put': ('t_b_arith', lambda f, t: t if f == 'pdssshim' else
+                      _once(t, 'display_console(c#"a") | add01.', 'put_console(c#"a") | add01.')),
+    # the shim (oracle_pdss_shim.kl1): its window and file stubs left out;
+    # its answer to resource_low left out
+    's_check_10@nostub': ('s_check_10', lambda f, t: t if f != 'pdssshim' else
+                          t[:t.index(':- module window.')]),
+    't_b_raise_e@low': ('t_b_raise_e', lambda f, t: t if f != 'pdssshim' else
+                        _once(t, '''one(resource_low, C1, C2, O, O1, {A, W}, S1) :- true |
+    W1 := W + 1, S1 = {A, W1}, C1 = [add_resource(0, A)|C2], O = O1.
+''', '')),
 }
+
+
+def _once(text, old, new):
+    assert text.count(old) == 1, old
+    return text.replace(old, new)
 
 
 # ---- the run ----------------------------------------------------------
 
 def typed(p):
-    files = ['klicshim', p['port_name']]
-    return (['compile', '!package work'] + files + ['!exit', 'listener', 'default_package(work).',
-                                                    'statistics.', p['goal']])
+    return (['compile', '!package work'] + p['files'] + ['!exit', 'listener', 'default_package(work).',
+                                                         'statistics.'] + p['goals'])
+
+
+def served(p, inject=None):
+    """[(home file name, bytes)] the program needs"""
+    if p['set'] != 'klic':
+        return PD.serve(p, inject)
+    with open(SHIM, 'rb') as f:
+        out = [('klicshim.kl1', f.read())]
+    out.append((p['port_name'] + '.kl1', port_text(p, inject).encode('latin-1')))
+    if p['serve_held']:
+        out.append((os.path.basename(p['src']), klic_member(p['src'])))
+    return out
 
 
 def serve_written(f):
@@ -345,6 +383,37 @@ def serve_written(f):
     L.home_file = home_file
 
 
+def Console(cap):
+    """ifs_sweep's Capped sink (the instructions counted, stopped at the
+    budget) that also keeps the console's events, C and S (pimm.py
+    i_display_console), each with the instruction count it came at: the
+    PDSS test/ programs' output (oracle_pdss.py).  OURS, terse as Capped"""
+    import ifs_sweep as sw
+    import pimm
+    global _Console
+    if _Console is None:
+        class _C(sw.Capped):
+            def __init__(self, cap):
+                sw.Capped.__init__(self, cap)
+                self.csp = []
+
+            def append(self, line):
+                self.lines += 1
+                c = line[0]
+                if c == 'I':
+                    self.instructions += 1
+                    if self.instructions > self.cap:
+                        raise sw.Budget('budget of %d instructions spent' % self.cap)
+                elif c == 'C' or c == 'S':
+                    self.csp.append([self.instructions, line])
+        pimm.TERSE.add(_C)
+        _Console = _C
+    return _Console(cap)
+
+
+_Console = None
+
+
 def run_one(m, loaded, kind, p, inject=None, budget=None):
     import ifs_sweep as sw
     import lockstep_shell as ls
@@ -352,16 +421,13 @@ def run_one(m, loaded, kind, p, inject=None, budget=None):
     t0 = time.time()
     m.heap_limit = sw.HEAP_LIMIT
     m.gc_paths = None
-    with open(SHIM, 'rb') as f:
-        L.add_home_file('klicshim.kl1', f.read())
-    L.add_home_file(p['port_name'] + '.kl1', port_text(p, inject).encode('latin-1'))
-    if p['serve_held']:
-        L.add_home_file(os.path.basename(p['src']), klic_member(p['src']))
+    for fn, data in served(p, inject):
+        L.add_home_file(fn, data)
     sw.install_listing()
     sw.install_write_files(m.fep)
     serve_written(m.fep)
     log0 = len(m.fep.log)
-    sink = sw.Capped(budget or p['budget'])
+    sink = Console(budget or p['budget'])
     lines = typed(p)
     events = []
     try:
@@ -371,6 +437,7 @@ def run_one(m, loaded, kind, p, inject=None, budget=None):
     win = ''.join(t for _d, t in dev.log[log0:])
     return dict(name=p['name'], typed=lines, instructions=sink.instructions,
                 goal_from=events[-1] if len(events) >= len(lines) else None,
+                line_at=events, csp=sink.csp,
                 stop=str(stop)[:400], window=win[-300000:], wall=round(time.time() - t0, 1))
 
 
@@ -510,15 +577,131 @@ def oracle_text(p):
     return klic_member(p['oracle']).decode('latin-1')
 
 
+# ---- the compare of the PDSS sets (oracle_pdss.py) ---------------------
+
+STATS1 = re.compile(r' (\d+) reductions\n (\d+) msec\n\n\[(\d+)\] ')
+FAILED = ('Failure>', 'Raised>', ' Error>', '!! Exception', 'Nonexistent module')
+
+
+def goal_index(res, j, p):
+    """the typed line's index of the program's goal j"""
+    return len(res['typed']) - len(p['goals']) + j
+
+
+def listener_goals(res, p):
+    """(goals, stop): each goal's dict(output, reductions, msec) as the
+    Listener showed it, or the first STOPS detail (compile, run, listener)"""
+    win, stop = res['window'], res['stop']
+    k = win.find(LISTENER)
+    comp = win if k < 0 else win[:k]
+    err = [ln for ln in comp.split('\n') if '!ERROR!' in ln]
+    if err:
+        return None, 'compile: ' + err[0][:200]
+    for mod in p['modules']:
+        # `Updated` when the name is inherited from pimos (OBSERVED: the
+        # sample check.kl1's module `module`)
+        if '"work:: %s" Loaded' % mod not in comp and '"work:: %s" Updated' % mod not in comp:
+            return None, 'compile: work::%s not loaded' % mod + ('' if k >= 0 else ' (%s)' % stop[:120])
+    t = res['typed']
+    li = t.index('listener')
+    goals, pos = [], k
+    for j in range(len(p['goals'])):
+        n = goal_index(res, j, p) - li
+        gp = '[%d] ' % n
+        g = win.find(gp, pos)
+        mm = STATS1.search(win, g) if g >= 0 else None
+        if g < 0 or mm is None or int(mm.group(3)) != n + 1:
+            tail = win[g + len(gp):] if g >= 0 else win[k:]
+            first = next((ln for ln in tail.split('\n') if ln.strip()), '(nothing)')
+            run = '' if stop.startswith('nothing left to run') else ' (run: %s)' % stop[:120]
+            return goals, 'listener: goal %d: %s%s' % (j + 1, first.strip()[:200], run)
+        out = win[g + len(gp):mm.start()]
+        for bad in FAILED:
+            if bad in out:
+                return goals, 'listener: goal %d: %s' % (j + 1, next(ln for ln in out.split('\n') if bad in ln).strip()[:200])
+        goals.append(dict(output=out, reductions=int(mm.group(1)), msec=int(mm.group(2))))
+        pos = mm.start() + 1
+    if not stop.startswith('nothing left to run'):
+        return goals, 'run: ' + stop[:200]
+    return goals, None
+
+
+def outcome_pdss(res, p):
+    """(outcome, detail, fields) of a PDSS program's run: oracle_pdss.py's
+    header says what is compared"""
+    goals, stopped = listener_goals(res, p)
+    fields = {}
+    if goals:
+        fields['reductions'] = sum(g['reductions'] for g in goals)
+        fields['goal_reductions'] = [g['reductions'] for g in goals]
+    if p['set'] == 'pdss_test':
+        at = res.get('line_at') or []
+        gi = goal_index(res, 0, p)
+        lo = at[gi] if len(at) > gi else None
+        if lo is not None:
+            fields['output'] = PD.console_text(res['csp'], lo, None)
+        if stopped:
+            return 'STOPS', stopped, fields
+        if goals[0]['output']:
+            return 'STOPS', 'listener: goal 1 printed %r' % goals[0]['output'][:100], fields
+        out, want, pdss = fields['output'], PD.header_text(p), PD.golden_console(p)
+        fields['pdss'] = 'same' if out == pdss else 'differs'
+        if out == want:
+            return 'MATCHES', '', fields
+        why = PD.mismatch_reasons().get(p['name'])
+        if out == pdss and why:
+            # only where PDSS itself differs from the header, for the reason
+            # ref/pdss/headers_expected.txt records: the golden never stands
+            # in for a header otherwise
+            return 'MATCHES-PDSS', 'equal to PDSS\'s console, not to the header: ' + why, fields
+        return 'DIFFERS', first_difference(out, want) + ('' if want == pdss else ' (PDSS\'s console differs too)'), fields
+    fields['output'] = ''.join(g['output'] for g in goals or [])
+    if stopped and p['oracle_kind'] == 'deadlock' and stopped.startswith('listener: goal %d: (nothing)' % (len(goals or []) + 1)) \
+            and res['stop'].startswith('nothing left to run'):
+        # the goal never ended and nothing was left to run: a perpetual
+        # suspension, where PDSS's detector reports its deadlock.  PIMOS
+        # reports these at the instruction too (e-shoen.tex `deadlock`,
+        # types 10-15: collect_value, suspend, unify on HOOK/VOID
+        # variables), which pimm.py does not model
+        return 'SUSPENDS', 'the goal never ended (%s); PDSS reports a deadlock here, ' \
+            'PIMOS a deadlock exception (not modelled)' % res['stop'], fields
+    if stopped:
+        return 'STOPS', stopped, fields
+    if p['oracle_kind'] != 'golden':
+        return 'NO-ORACLE', PD.SAMPLE_WHY[p['oracle_kind']], fields
+    gold = PD.golden_goals(p)
+    fields['pdss_reductions'] = [r for _o, r in gold]
+    if len(gold) != len(goals):
+        return 'DIFFERS', 'the golden has %d goals, the run %d' % (len(gold), len(goals)), fields
+    for j, (g, (o, _r)) in enumerate(zip(goals, gold)):
+        if g['output'] != o:
+            return 'DIFFERS', 'goal %d: %s' % (j + 1, first_difference(g['output'], o)), fields
+    return 'MATCHES', '', fields
+
+
+def derive(r, p):
+    """(outcome, detail, fields) of a result r of program p, any set"""
+    if p['set'] == 'klic':
+        return outcome(r, oracle_text(p))
+    return outcome_pdss(r, p)
+
+
 def judge(res):
     p = PROGRAMS[res['name'].split('@')[0]]
-    o, d, f = outcome(res, oracle_text(p))
-    return dict(outcome=o, detail=d, instructions=res['instructions'],
-                goal_instructions=(res['instructions'] - res['goal_from']) if res.get('goal_from') is not None else None,
-                reductions=f.get('reductions'), msec=f.get('msec'), wall=res.get('wall'),
-                output=f.get('output'), exact=f.get('exact'), stop=res['stop'], name=res['name'],
-                typed=res['typed'],
-                window=res['window'][-WINDOW_KEPT:])
+    o, d, f = derive(res, p)
+    out = dict(outcome=o, detail=d, instructions=res['instructions'],
+               goal_instructions=(res['instructions'] - res['goal_from']) if res.get('goal_from') is not None else None,
+               reductions=f.get('reductions'), msec=f.get('msec'), wall=res.get('wall'),
+               output=f.get('output'), exact=f.get('exact'), stop=res['stop'], name=res['name'],
+               typed=res['typed'],
+               window=res['window'][-WINDOW_KEPT:])
+    if p['set'] != 'klic':
+        at = res.get('line_at') or []
+        lo = at[goal_index(res, 0, p)] if len(at) > goal_index(res, 0, p) else 0
+        out.update(set=p['set'], row=p['row'], line_at=at, goal_reductions=f.get('goal_reductions'),
+                   pdss=f.get('pdss'), pdss_reductions=f.get('pdss_reductions'),
+                   csp=[c for c in res.get('csp', []) if c[0] >= lo])
+    return out
 
 
 WINDOW_KEPT = 40000     # the window's end kept in the pin, for --check's re-derivation
@@ -560,8 +743,8 @@ def summary(argv):
     progs = {n: dict(res[n], cause=EXPECTED.get(n, ('', '?'))[1]) for n in PROGRAMS}
     inj = {n: res[n] for n in PORT_INJECTIONS if n in res}
     with open(RESULTS, 'w') as f:
-        json.dump(dict(set_klic=sorted(p['name'] for p in KLIC_TEST), programs=progs,
-                       port_injections=inj), f, indent=1, sort_keys=True)
+        sets = {'set_' + k: sorted(p['name'] for p in v) for k, v in SETS.items()}
+        json.dump(dict(programs=progs, port_injections=inj, **sets), f, indent=1, sort_keys=True)
         f.write('\n')
     print('oracle_suite: wrote %s (%d programs, %d injections)' % (RESULTS, len(progs), len(inj)))
     return 0
@@ -570,6 +753,7 @@ def summary(argv):
 # ---- the checkpoint-free check ----------------------------------------
 
 # name -> (outcome, cause class): model (the model lacks or differs),
+# (and for the PDSS sets PDSS-only, PIMOS, held: below)
 # port (our port or shim), KLIC-only (a KLIC feature with no PIMOS
 # equivalent), runner (this runner or its FEP services), '' (MATCHES).
 # OBSERVED; docs/oracle_suite.md says why for each
@@ -595,6 +779,129 @@ EXPECTED = {
     'turtles': ('MATCHES-NORMALIZED', ''),
     'vecstr': ('STOPS', 'model'),
     'wave': ('MATCHES', ''),
+    # the PDSS sets (B3a, B3b, 2026-12-04).  Further cause classes:
+    # PDSS-only (a PDSS built-in, expression or listener feature PIMOS
+    # does not have, or an oracle that is PDSS's own deadlock report),
+    # PIMOS (PIMOS's documented behaviour differs from PDSS's), held (the
+    # sample is incomplete as held), unsettled (two candidate causes,
+    # docs/oracle_suite.md)
+    's_append': ('MATCHES', ''),
+    's_bestpath': ('STOPS', 'held'),
+    's_bup': ('MATCHES', ''),
+    's_check_0': ('SUSPENDS', 'model'),
+    's_check_10': ('SUSPENDS', 'model'),
+    's_check_11': ('SUSPENDS', 'model'),
+    's_check_12': ('STOPS', 'model'),
+    's_check_13': ('STOPS', 'model'),
+    's_check_15': ('STOPS', 'model'),
+    's_check_20': ('SUSPENDS', 'model'),
+    's_check_21': ('SUSPENDS', 'model'),
+    's_check_22': ('SUSPENDS', 'model'),
+    's_check_23': ('STOPS', 'model'),
+    's_check_24': ('STOPS', 'model'),
+    's_check_30': ('SUSPENDS', 'model'),
+    's_check_31': ('SUSPENDS', 'model'),
+    's_check_go': ('STOPS', 'model'),
+    's_dead_0': ('STOPS', 'model'),
+    's_dead_10': ('SUSPENDS', 'model'),
+    's_dead_11': ('SUSPENDS', 'model'),
+    's_dead_12': ('STOPS', 'model'),
+    's_dead_20': ('SUSPENDS', 'model'),
+    's_dead_21': ('SUSPENDS', 'model'),
+    's_dead_22': ('SUSPENDS', 'model'),
+    's_dead_23': ('STOPS', 'model'),
+    's_dead_24': ('STOPS', 'model'),
+    's_dead_30': ('SUSPENDS', 'model'),
+    's_dead_31': ('SUSPENDS', 'model'),
+    's_espascal': ('MATCHES', ''),
+    's_etsmall': ('MATCHES', ''),
+    's_kl1cmp': ('STOPS', 'model'),
+    's_prime': ('MATCHES', ''),
+    's_prime_dd': ('MATCHES', ''),
+    's_qlay': ('MATCHES', ''),
+    's_queen': ('MATCHES', ''),
+    's_semi': ('MATCHES', ''),
+    's_tri': ('MATCHES', ''),
+    't_b_arith': ('MATCHES', ''),
+    't_b_arith_e': ('STOPS', 'model'),
+    't_b_arith_s': ('MATCHES', ''),
+    't_b_atom': ('STOPS', 'PDSS-only'),
+    't_b_atom_e': ('STOPS', 'PDSS-only'),
+    't_b_atom_s': ('STOPS', 'PDSS-only'),
+    't_b_code': ('STOPS', 'model'),
+    't_b_code_e': ('STOPS', 'model'),
+    't_b_code_s': ('STOPS', 'model'),
+    't_b_f_arith': ('MATCHES', ''),
+    't_b_f_arith_e': ('STOPS', 'model'),
+    't_b_f_arith_s': ('MATCHES', ''),
+    't_b_f_func1': ('DIFFERS', 'PDSS-only'),
+    't_b_f_func1_e': ('STOPS', 'model'),
+    't_b_f_func1_s': ('DIFFERS', 'PDSS-only'),
+    't_b_f_func2': ('DIFFERS', 'PDSS-only'),
+    't_b_f_func2_e': ('STOPS', 'model'),
+    't_b_f_func2_s': ('DIFFERS', 'PDSS-only'),
+    't_b_f_tfunc': ('DIFFERS', 'PDSS-only'),
+    't_b_f_tfunc_e': ('STOPS', 'model'),
+    't_b_f_tfunc_s': ('DIFFERS', 'PDSS-only'),
+    't_b_func': ('DIFFERS', 'PDSS-only'),
+    't_b_func_e': ('STOPS', 'model'),
+    't_b_func_s': ('DIFFERS', 'PDSS-only'),
+    't_b_logic': ('MATCHES', ''),
+    't_b_logic_e': ('STOPS', 'model'),
+    't_b_logic_s': ('MATCHES', ''),
+    't_b_merge': ('MATCHES', ''),
+    't_b_pri_e': ('STOPS', 'model'),
+    't_b_pri_pro': ('STOPS', 'model'),
+    't_b_pri_s': ('STOPS', 'model'),
+    't_b_raise_e': ('STOPS', 'unsettled'),
+    't_b_raise_s': ('STOPS', 'unsettled'),
+    't_b_string': ('MATCHES', ''),
+    't_b_string_e': ('STOPS', 'model'),
+    't_b_string_s': ('MATCHES', ''),
+    't_b_type': ('STOPS', 'PDSS-only'),
+    't_b_type_s': ('DIFFERS', 'unsettled'),
+    't_b_vector': ('MATCHES', ''),
+    't_b_vector_e': ('STOPS', 'model'),
+    't_b_vector_s': ('MATCHES', ''),
+    't_br_cnst': ('MATCHES', ''),
+    't_check_cnst': ('STOPS', 'model'),
+    't_g_arith': ('DIFFERS', 'model'),
+    't_g_comp': ('MATCHES', ''),
+    't_g_diff': ('STOPS', 'model'),
+    't_g_f_arith': ('DIFFERS', 'PIMOS'),
+    't_g_f_comp': ('MATCHES', ''),
+    't_g_f_func1': ('STOPS', 'PDSS-only'),
+    't_g_f_func2': ('STOPS', 'PDSS-only'),
+    't_g_f_tfunc': ('STOPS', 'PDSS-only'),
+    't_g_func': ('STOPS', 'PDSS-only'),
+    't_g_logic': ('STOPS', 'model'),
+    't_g_vec_str': ('STOPS', 'PDSS-only'),
+    't_get_cnst': ('MATCHES', ''),
+    't_get_cnst_e': ('STOPS', 'model'),
+    't_get_val': ('MATCHES', ''),
+    't_get_val_e': ('STOPS', 'model'),
+    't_is_type': ('STOPS', 'PDSS-only'),
+    't_jnon_type': ('STOPS', 'model'),
+    't_jnon_type_s': ('STOPS', 'model'),
+    't_put_cnst': ('MATCHES', ''),
+    't_put_val': ('MATCHES', ''),
+    't_put_var': ('MATCHES', ''),
+    't_read_var': ('MATCHES', ''),
+    't_reuse': ('MATCHES', ''),
+    't_set_cnst': ('MATCHES', ''),
+    't_set_val': ('MATCHES', ''),
+    't_set_var': ('MATCHES', ''),
+    't_sw_type': ('MATCHES', ''),
+    't_test_cnst': ('STOPS', 'model'),
+    't_type': ('MATCHES', ''),
+    't_type_s': ('MATCHES', ''),
+    't_wait_cnst': ('STOPS', 'model'),
+    't_wait_cnst_s': ('STOPS', 'model'),
+    't_wait_val': ('MATCHES', ''),
+    't_wait_val_s': ('MATCHES', ''),
+    't_write_cnst': ('STOPS', 'model'),
+    't_write_val': ('MATCHES', ''),
+    't_write_var': ('MATCHES', ''),
 }
 # what the first parsetest run's Listener printed when the program's
 # read_open answered abnormal (2026-12-04, before serve_written): a real
@@ -650,7 +957,79 @@ def compare_injections(pin):
     t = out_of('iotest')
     inj('normalized: a TAB of the output a space', 'iotest', ('DIFFERS', 'line 3'),
         window=lambda w: w.replace(t, t.replace('<0009>', ' ', 1), 1))
+    out += pdss_injections(pin)
     return out
+
+
+def pdss_injections(pin):
+    """the PDSS sets' compare injections: each a change to a pinned
+    result or to one of oracle_pdss.py's readers, in this process only"""
+    out = []
+
+    def inj(label, name, predicted, change=None, patch=None):
+        r = json.loads(json.dumps(pin[name]))
+        if change:
+            change(r)
+        saved = {}
+        for k, v in (patch or {}).items():
+            saved[k] = getattr(PD, k)
+            setattr(PD, k, v)
+        try:
+            o, d, _f = outcome_pdss(r, PROGRAMS[name])
+        finally:
+            for k, v in saved.items():
+                setattr(PD, k, v)
+        ok = o == predicted[0] and d.startswith(predicted[1])
+        out.append((ok, '%-44s %s: %s %s (%s)' % (label, name, o, d[:60],
+                                                'as predicted' if ok else 'NOT as predicted')))
+
+    def letter(r):          # the first `a` (61h) the console was given made `*`
+        for c in r['csp']:
+            if c[1] == 'C 0000000061':
+                c[1] = 'C 000000002a'
+                return
+    inj('console: a check letter made *', 't_b_arith', ('DIFFERS', 'line 2'), change=letter)
+    inj('console: its last call (an LF) dropped', 't_b_arith', ('DIFFERS', 'line 10'),
+        change=lambda r: r['csp'].pop())
+    inj('console: the events from the goal on, one late', 't_b_arith', ('DIFFERS', 'line 1'),
+        change=lambda r: r['line_at'].__setitem__(goal_index(r, 0, PROGRAMS['t_b_arith']),
+                                                  r['csp'][0][0] + 1))
+    pieces = PD.console_pieces
+    inj('console reader: an LF added per call', 't_b_arith', ('DIFFERS', 'line 2'),
+        patch={'console_pieces': lambda csp, lo, hi: [x + '\n' for x in pieces(csp, lo, hi)]})
+    inj('console reader: an integer read as its digits', 't_b_arith', ('DIFFERS', 'line 1'),
+        patch={'console_pieces': lambda csp, lo, hi: [x if len(x) != 1 else str(ord(x))
+                                                       for x in pieces(csp, lo, hi)]})
+    raw = PD.check_headers.header
+
+    def no_skip(path):      # check_headers.header without its /* skip
+        out_ = []
+        with open(path, encoding='latin-1') as f:
+            for line in f:
+                if not line.startswith('%'):
+                    break
+                out_.append(line.rstrip())
+        return out_
+    inj('header reader: the /* skip removed', 't_br_cnst', ('DIFFERS', 'line 1'),
+        patch={'header_text': lambda p: '\n'.join(no_skip(os.path.join(PD.SRC, p['src']))) + '\n'})
+    inj('header reader: a letter of the header changed', 't_b_arith', ('DIFFERS', 'line 2'),
+        patch={'header_text': lambda p: '\n'.join(raw(os.path.join(PD.SRC, p['src']))).replace(
+            'abcdefghi', 'abcdefgh*', 1) + '\n'})
+    inj('the Listener printed a line (a test prints nothing there)', 't_b_arith', ('STOPS', 'listener: goal 1 printed'),
+        change=lambda r: r.__setitem__('window', _before_stats(r['window'], 'x\n')))
+    inj('sample: the golden output a line', 's_queen', ('DIFFERS', 'goal 1'),
+        patch={'golden_goals': lambda p: [('x\n', 0), ('', 0)]})
+    inj('sample: the golden with one goal fewer', 's_queen', ('DIFFERS', 'the golden has 1'),
+        patch={'golden_goals': lambda p: [('', 0)]})
+    inj('sample: the second goal\'s statistics lost', 's_queen', ('STOPS', 'listener: goal 2'),
+        change=lambda r: r.__setitem__('window', _cut_second_stats(r['window'])))
+    return out
+
+
+def _cut_second_stats(w):
+    ms = list(STATS1.finditer(w))
+    m = ms[-1]
+    return w[:m.start()] + w[m.end():]
 
 
 def _before_stats(w, text):
@@ -668,10 +1047,18 @@ def check(argv):
             port_text(p)
         except ValueError as e:
             bad.append('%s: %s' % (p['name'], e))
+    for p in PD.PDSS_TEST + PD.PDSS_SAMPLE:
+        for f, why in PD.sha_ok(p):
+            bad.append('%s: %s %s' % (p['name'], f, why))
+    for p in PD.PDSS_TEST:
+        n = PD.convert(PD.read(p['src']).decode('latin-1'))[1]
+        if n != PD.PUT_CONSOLE.get(p['name']):
+            bad.append('%s: %d put_console calls made display_console, pinned %s'
+                       % (p['name'], n, PD.PUT_CONSOLE.get(p['name'])))
     for n, (base, inj) in PORT_INJECTIONS.items():
         try:
-            port_text(PROGRAMS[base], inj)
-        except ValueError as e:
+            served(PROGRAMS[base], inj)
+        except (ValueError, AssertionError) as e:
             bad.append('%s: %s' % (n, e))
     with open(RESULTS) as f:
         doc = json.load(f)
@@ -680,13 +1067,13 @@ def check(argv):
         bad.append('the pin, EXPECTED and the set name different programs')
     for n in sorted(pin):
         r = pin[n]
-        o, d, f = outcome(r, oracle_text(PROGRAMS[n]))
+        o, d, f = derive(r, PROGRAMS[n])
         if (o, d) != (r['outcome'], r['detail']) or f.get('output') != r['output']:
             bad.append('%s: re-derived %s %r, pinned %s %r' % (n, o, d[:60], r['outcome'], r['detail'][:60]))
         if n in EXPECTED and (EXPECTED[n][0], EXPECTED[n][1]) != (r['outcome'], r.get('cause')):
             bad.append('%s: pinned %s (%s), EXPECTED %s' % (n, r['outcome'], r.get('cause'), EXPECTED[n]))
     for n, r in doc.get('port_injections', {}).items():
-        o, d, _f = outcome(r, oracle_text(PROGRAMS[n.split('@')[0]]))
+        o, d, _f = derive(r, PROGRAMS[n.split('@')[0]])
         if (o, d) != (r['outcome'], r['detail']) or o == 'MATCHES':
             bad.append('port injection %s: re-derived %s, pinned %s' % (n, o, r['outcome']))
     inj = compare_injections(pin) if not bad else []
@@ -711,9 +1098,14 @@ def check(argv):
 def main():
     a = sys.argv[1:]
     if not a or a[0] == '--list':
-        for p in KLIC_TEST:
-            print('%-12s %-24s %d edits%s' % (p['name'], p['src'], len(p['edits']),
-                                             ', held file served too' if p['serve_held'] else ''))
+        for k, v in SETS.items():
+            for p in v:
+                n = PD.PUT_CONSOLE.get(p['name'], 0)
+                ne = ('%d edits' % len(p['edits']) if k == 'klic' else
+                      '%d put_console, %d builtin#' % (n % 1000, n // 1000) + (', shim' if p['shim'] else ''))
+                print('%-12s %-14s %-24s %s%s  %s' % (k, p['name'], p['src'], ne,
+                                                           ', held file served too' if p['serve_held'] else '',
+                                                           ' '.join(p['goals'])))
         return 0
     if a[0] == '--run':
         run(a[1:])
@@ -725,7 +1117,9 @@ def main():
     if a[0] == '--check':
         return check(a[1:])
     if a[0] == '--port':
-        sys.stdout.write(port_text(PROGRAMS[a[1]]))
+        for fn, data in served(PROGRAMS[a[1]]):
+            if fn != 'klicshim.kl1':
+                sys.stdout.write(data.decode('latin-1'))
         return 0
     print(__doc__)
     return 2

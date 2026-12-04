@@ -467,15 +467,44 @@ def build():
     for line in read('ref/pdss/headers_expected.txt').split('\n'):
         if line and not line.startswith('#'):
             mism.add(line.split()[0])
+    # B3a/B3b (2026-12-04): run by B3's runner (ref/pimm/oracle_suite.py,
+    # oracle_pdss.py); a row's status is the pin's, the worst of its jobs
+    # (a sample may have several, ref/pdss/jobs.txt)
+    b3all = json.loads(read('docs/oracle_suite_results.json'))['programs']
+    worst = ['STOPS', 'DIFFERS', 'SUSPENDS', 'NO-ORACLE', 'MATCHES-PDSS', 'MATCHES']
     for n, s in sorted(members(NL + 'pdss.tar.Z')):
         mm = re.match(r'(sample|test)/([a-z_0-9]+)\.kl1$', n)
         if not mm:
             continue
         kind, b = mm.groups()
         orc = ('its header comment (PDSS: ' + ('differs, headers_expected.txt' if b in mism else 'matches') + ')') if kind == 'test' else 'PDSS golden transcript'
-        rows.append(Row(f'D:{kind}/{b}', f'PDSS {kind} {b}', f'`pdss.tar.Z` {kind}/', 'PIMOS', 'NOT-RUN',
-                        f'runs on PDSS (`ref/pdss/conformance.sh`, {orc}); not run on the recreation',
-                        'serve as a home file, run at the Listener (B3)', 'RUNS-MATCHES', [kind + '/' + b + '.kl1', b + '.kl1'], []))
+        jobs = sorted((k, r) for k, r in b3all.items() if r.get('row') == f'{kind}/{b}')
+        if not jobs:
+            if kind == 'sample' and b == 'kl1cmp2':
+                st, cls, nxt = 'run with kl1cmp1 as one program (B3 job s_kl1cmp), which see', 'SEE-ROW', 'D:sample/kl1cmp1'
+            else:
+                st, cls, nxt = f'runs on PDSS (`ref/pdss/conformance.sh`, {orc}); not run on the recreation', 'NOT-RUN', \
+                    'serve as a home file, run at the Listener (B3)'
+        else:
+            o = min((r['outcome'] for _k, r in jobs), key=worst.index)
+            ins = sum(r['instructions'] for _k, r in jobs)
+            how = f'B3 (`ref/pimm/oracle_suite.py`, {len(jobs)} job{"s" if len(jobs) > 1 else ""}, {ins:,} instructions)'
+            bad = [(k, r) for k, r in jobs if r['outcome'] == o]
+            det = '; '.join(f'{k}: {r["detail"][:110]}' for k, r in bad[:2]) + ('; ...' if len(bad) > 2 else '')
+            if o == 'MATCHES':
+                st, cls, nxt = f'runs: output equal to {orc if kind == "test" else "the PDSS golden"}; {how}', 'DONE', 'none'
+            elif o == 'MATCHES-PDSS':
+                st, cls, nxt = f'runs: output equal to PDSS\'s console, not to the stale header; {how}', 'DONE', 'none'
+            elif o in ('SUSPENDS', 'NO-ORACLE'):
+                st, cls, nxt = f'runs, no comparable oracle ({o}): {det}; {how}', 'PARTIAL', \
+                    'an oracle PIMOS can be compared with (`docs/oracle_suite.md`)'
+            elif o == 'DIFFERS':
+                st, cls, nxt = f'runs, differs: {det}; {how}', 'RUNS-DIFFERS', 'the cause (`docs/oracle_suite.md`)'
+            else:
+                st, cls, nxt = f'stops: {det}; {how}', 'STOPS', \
+                    f'cause: {bad[0][1].get("cause") or "?"} (`docs/oracle_suite.md`)'
+        rows.append(Row(f'D:{kind}/{b}', f'PDSS {kind} {b}', f'`pdss.tar.Z` {kind}/', 'PIMOS', cls,
+                        st.replace('|', '\\|'), nxt, 'RUNS-MATCHES', [kind + '/' + b + '.kl1', b + '.kl1'], []))
     # A3: KLIC 2.002 test/.  The 21 with a held .out.cmp are OURS ports
     # run by B3's runner (ref/pimm/oracle_suite.py; owner decision 8,
     # 2026-12-03): their status is the pinned docs/oracle_suite_results.json
