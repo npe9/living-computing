@@ -86,7 +86,12 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
                   STOPS(compile: TEXT)
   failure         the Listener's report of a goal's failure (`Failure>`,
                   then `!! Exception`), or of an exception it raised
-                  (`Raised>`, `Data>`, 2026-11-30): the application's own failure,
+                  (`Raised>`, `Data>`, 2026-11-30), or of an exception
+                  PIMOS detected (` Error>`, `Info>`, `Data>`, then
+                  `!! Exception`: exception.kl1 437-442; 2026-12-04,
+                  owner, mmi's `Error> multiply_keyed_bag`; the
+                  `: Command not found.` after it is not one, it answers
+                  a typed line: LISTENER_ERROR): the application's own failure,
                   STOPS(failure: TEXT) (dpool's pool asked for node 1 of
                   one PE, 2026-11-28)
   dependency      `undefined module` / `non existent module` / a file the
@@ -129,6 +134,7 @@ sys.path.insert(0, HERE)
 import fep as fepm  # noqa: E402
 import lockstep_shell as ls  # noqa: E402
 import longrun_ipl as L  # noqa: E402
+import pimm  # noqa: E402
 
 IFS = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'ifs')
 HEAP_LIMIT = 50_000_000   # cells; why this size: run_row
@@ -483,6 +489,16 @@ class Capped(ls.Sink):
             if self.instructions > self.cap:
                 raise Budget('budget of %d instructions spent' % self.cap)
 
+    def many(self, c, n):
+        """n lines, each the letter c (not I), at once (pimm.TERSE)"""
+        assert c != 'I'
+        self.lines += n
+
+
+# Capped reads only a line's first character: pimm.py gives it that
+# alone (pimm.TERSE, E1, docs/speed_e1.md); a subclass is not terse
+pimm.TERSE.add(Capped)
+
 
 WRITE_OPEN = 202  # pimos.vmac:68 fep#write_open(string,?file,^st,?cdr)
 BEEP = 113        # pimos.vmac:40 fep#beep(^st,?cdr)
@@ -681,9 +697,24 @@ FLOAT = re.compile(r'float', re.I)
 
 # A line of the window that is an error: the compiler's and loader's
 # !ERROR!, the shell's syntax error and its `Module not found !!` (a goal
-# whose module is not loaded), the loader's `Load Failed`
+# whose module is not loaded), the loader's `Load Failed`, and the
+# Listener's reports: `Failure>`, `Raised>`, `Exception>` and, since
+# 2026-12-04, `Error>` (PIMOS's own exception, LISTENER_ERROR below)
 ERROR_MARK = re.compile(r'!ERROR!|Illegal|\*\*\* Syntax Error|Syntax error !!|Module not found !!|'
-                        r'Load Failed|unable to open|Failure> |Raised> |Exception> ')
+                        r'Load Failed|unable to open|Failure> |Raised> |Exception> |'
+                        r'(?<![A-Za-z])Error> ')
+
+# The Listener's report of an exception PIMOS detected in the
+# application's goal (2026-12-04, owner: "do your recommendation"):
+# ` Error> ID`, `  Info> TEXT`, `  Data> TERM`, then `!! Exception`
+# (debugger/listener/exception.kl1 437-442, exception_msg(raised,
+# {NodeV,'$PIMOS$'(ID,Info),Data}); the same three lines in
+# utility/ioutls/ptry_mon.kl1 513-518).  Not preceded by a letter, so
+# the compiler's `Syntax Error` and `!ERROR!` are not it.  The case that
+# prompted it: mmi (No. 71) at 120,697,672 instructions, `Error>
+# multiply_keyed_bag`, `Info> tried_to_get_nonexistent_element`, read
+# as RUNS-NO-ORACLE before
+LISTENER_ERROR = re.compile(r'(?<![A-Za-z])Error> ')
 
 
 def is_error(ln):
@@ -697,7 +728,20 @@ def error_lines(win):
     lines, out = win.split('\n'), []
     for k, ln in enumerate(lines):
         if is_error(ln):
-            if 'Raised> ' in ln and 'Data> ' not in ln and k + 1 < len(lines) \
+            m_ = LISTENER_ERROR.search(ln)
+            if m_ and 'Info> ' not in ln:
+                # ` Error> ID`, `Info> ..`, `Data> ..` (exception.kl1
+                # 439-441) as one line, from `Error>` on (not the
+                # application's prompt before it: mmi's `"> " Error>`);
+                # a line already joined (the summary's) is kept as it is
+                more = [x.strip() for x in lines[k + 1:k + 3]]
+                take = [more[0]] if more and more[0].startswith('Info> ') else []
+                if take and len(more) > 1 and more[1].startswith('Data> '):
+                    take.append(more[1])
+                out.append(' '.join([ln[m_.start():].strip()] + take))
+            elif m_:
+                out.append(ln[m_.start():].strip())
+            elif 'Raised> ' in ln and 'Data> ' not in ln and k + 1 < len(lines) \
                     and lines[k + 1].strip().startswith('Data> '):
                 out.append(ln.strip() + ' ' + lines[k + 1].strip())
             elif 'Exception> ' in ln and k + 2 < len(lines) \
@@ -754,7 +798,8 @@ def classify(row, res):
     if first is None and not err and stop.startswith('BUDGET'):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
-        if 'Failure> ' in err or 'Raised> ' in err or 'Exception> ' in err:
+        if 'Failure> ' in err or 'Raised> ' in err or 'Exception> ' in err \
+                or LISTENER_ERROR.search(err):
             # the Listener's failure report (debugger/listener/exception.kl1
             # 239-247 ` Failure>
             # M: P/N`, `Goal>`, `!! Exception`), a goal of the
@@ -766,7 +811,15 @@ def classify(row, res):
             # built-in's exception in an application goal (` Exception>
             # Kind_at_argN`, `Builtin>`, `Caller>`, exception.kl1
             # 464-520; p_chal_gdcc3, 2026-11-30, since the model reports
-            # set_vector_element's exception)
+            # set_vector_element's exception); or, since 2026-12-04
+            # (owner: "do your recommendation"), its report of an
+            # exception PIMOS detected (` Error> ID`, `Info>`, `Data>`,
+            # `!! Exception`, exception.kl1 437-442; LISTENER_ERROR): mmi
+            # (No. 71), `Error> multiply_keyed_bag`, before that read as
+            # RUNS-NO-ORACLE.  The Listener's `: Command not found.`
+            # after it is no rule: it answers a typed line at the
+            # exception's own prompt (exception.kl1 696-698 ->
+            # listener_sub_command, sub_com.kl1 47-48), not a goal
             first = 'failure: ' + err
         elif re.search(r'undefined module|non existent module|not found|cannot open|no such|'
                        r'unable to open', err, re.I):
@@ -1041,7 +1094,15 @@ def injections(results):
     (dpool), its stop made a model stop, then a float stop (OBSERVED:
     dpool reported by each).  classify() without its ALARM_GUARD rule
     FAILs --check on p_chal's pin alone (OBSERVED 2026-11-30, the same
-    way)."""
+    way).  The Listener's ` Error>` rule (2026-12-04): the case
+    `the Listener's Error> rule removed` (LISTENER_ERROR made to match
+    nothing) reports mmi alone, and ERROR_MARK's case now adds mmi
+    (OBSERVED); by hand in the source, a backup restored with cp and
+    cmp, `or LISTENER_ERROR.search(err)` taken out of classify's
+    failure rule FAILs --check on mmi's pin alone (read as `compile:
+    Error> multiply_keyed_bag ...`), and `Error> ` taken out of
+    ERROR_MARK FAILs it on mmi's pin alone (read as RUNS-NO-ORACLE)
+    (OBSERVED 2026-12-04)."""
     import copy
     got = []
     base, bad0 = table(results)
@@ -1096,17 +1157,25 @@ def injections(results):
     # first stop is one (compile:, missing:) and only those
     win_err = {n for n, _o, f in base if f.startswith(('compile:', 'missing:', 'failure:'))}
     cases.append(('ERROR_MARK made to match nothing', ROWS, results, win_err, 'blind'))
+    # the Listener's ` Error>` rule (2026-12-04) taken out of
+    # error_lines and classify (ERROR_MARK still marks the line): every
+    # row whose first stop is that report, and only those (mmi)
+    err_rows = {n for n, _o, f in base if f.startswith('failure: ') and LISTENER_ERROR.search(f)}
+    if err_rows:
+        cases.append(("the Listener's Error> rule removed", ROWS, results, err_rows, 'no-error-rule'))
     ok = True
-    global ERROR_MARK
+    global ERROR_MARK, LISTENER_ERROR
     for case in cases:
         what, rows, res, want = case[:4]
-        saved = ERROR_MARK
+        saved, saved_le = ERROR_MARK, LISTENER_ERROR
         if case[4:] == ('blind',):
             ERROR_MARK = re.compile(r'(?!x)x')
+        elif case[4:] == ('no-error-rule',):
+            LISTENER_ERROR = re.compile(r'(?!x)x')
         try:
             out, bad = table(res, rows)
         finally:
-            ERROR_MARK = saved
+            ERROR_MARK, LISTENER_ERROR = saved, saved_le
         caught = {b.split(':')[0].split(' ')[0] for b in bad}
         good = caught == want
         if case[4:] == ('float',):

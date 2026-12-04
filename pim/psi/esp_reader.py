@@ -539,11 +539,14 @@ def text_codes(K, s):
     return out
 
 
-def read_terms(K, text, pool=None, upto_error=False):
+def read_terms(K, text, pool=None, upto_error=False, var_names=None):
     """POOL: None, or [(Op, Type, Priority), ...] (module doc).
     UPTO_ERROR (the owner's decision, 2026-12-01, kl0.py input_terms):
     -> (the terms before the first one that does not read, the error or
-    None) instead of raising ValueError"""
+    None) instead of raising ValueError.
+    VAR_NAMES (the MENDELS port step, 2026-12-04; kl0.py input_gett4): a
+    list given one {name: Var} per term read, the term's named variables
+    in the order first read ({} for a class segment's term)"""
     if CLASS_START.search(text):
         try:
             segs = class_segments(text)
@@ -556,8 +559,10 @@ def read_terms(K, text, pool=None, upto_error=False):
             for sg in segs:
                 if sg[0] == 'class':
                     out.append(class_term(K, sg[1], sg[2]))
+                    if var_names is not None:
+                        var_names.append({})
                     continue
-                got = read_terms(K, sg[1], pool, upto_error)
+                got = read_terms(K, sg[1], pool, upto_error, var_names)
                 if upto_error:
                     out += got[0]
                     if got[1] is not None:
@@ -590,6 +595,8 @@ def read_terms(K, text, pool=None, upto_error=False):
                 raise
             return out, str(e)
         out.append(t)
+        if var_names is not None:
+            var_names.append(dict(r.vars))
         i = j + 1
     return (out, None) if upto_error else out
 

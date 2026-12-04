@@ -56,14 +56,21 @@ THE ORACLES.
     "$REW completed and new tape at load point"), then RD RET WAIT for each
     record again (MEASURED 2026-12-03, 124 traps).
 
+SMAXUB IS IBM'S (2026-12-03, R3d item 4 third slice).  Until then it was
+planted here as the go job's CHOSEN LIM card's conversion would leave it.
+The go job now runs its stage 2: the PC area's LIM card `LIM,200000,214513`
+goes through YC4B5 -> UNCODE 2.0 -> YLIMC, whose p.272 l.45 writes SMAXUB =
+SMCP (214514.00); nothing after it writes the word, and TMOVE (p.431
+ll.41-45) takes this job's IOD with it.  Checked at the stop.
+
 SCAFFOLD (each labelled where it is built):
   - the IOD and REEL cards on TWS (and in BSS's input, so its table counts
     them, as BSS counts any B card): the compiler chain would leave them;
-  - SMAXUB planted as the go job's CHOSEN LIM card's conversion leaves it
-    (p.272 ll.44-45); the go job plants that card's SLRBU and SBAPP;
   - IOCS and its driver in PP core at IOCS_AT (the library IOCS* is lost;
     the loaded LBIOCS* is check_bss_example4's stub), entered from *MAIN*'s
-    body, B to IOCS_AT;
+    body, B to IOCS_AT.  Since 2026-12-03 the bench parks it at IOCS_STASH
+    and the go job's stub moves it to IOCS_AT as the BSS processor is
+    entered (G.INSTALL): stage 3's PP clear now reaches 214513 (below);
   - FORM, TAPE and NOBS planted (CHITRAN reads them from the system reader
     before line 118: READ 400,FORM and READ 100, not under MCP here);
   - FIOPUT a capture (the print through $SPR is not taken: a twelfth line
@@ -87,7 +94,8 @@ SCAFFOLD (each labelled where it is built):
     IOTREW's return from $REW.  Without it (R3D4_TAMPER=nocs) MCP holds
     the next $RD (p.177 l.41, the REW bit) and the PP gives it again and
     again.
-  - R3D4_TAMPER=limtws (MEASUREMENT, plan R3d item 4 "the LIM card"): a
+  - R3D4_TAMPER=limtws (MEASUREMENT, plan R3d item 4 "the LIM card",
+    taken before stage 2 was run, not re-run since): a
     LIM card on TWS ahead of the IOD card, SMAXUB not planted.  With
     R3D4_STOP=YIDCER the run stops at YIDCER (020454.00) after 2,744,171
     cycles: YIO's UNCODE (disposition 4.0) refuses a LIM card (MCP listing
@@ -96,7 +104,23 @@ SCAFFOLD (each labelled where it is built):
     PTRL to 160 traps in its own assembly (install()).
 
 R3D4_TAMPER (measurement only) names an injection; R3D4_PCLOG, R3D4_STOP,
-R3D4_OPER, R3D4_STEPS and R3D4_KEEP are diagnosis knobs.
+R3D4_OPER, R3D4_STEPS and R3D4_KEEP are diagnosis knobs; R3D4_SCRPROBE=1
+(=nocs: no reader CS) loads FORM and the control card in the reader, readies
+it at DSTART and gives a raw $SCR of two cards first (plan R3d item 4, the
+system reader).  MEASURED 2026-12-03: the spooler reads both cards and its
+scan VSCAN (MCP p.217) skips them (no B in column 1: no JOB/COMD card), and
+the $SCR waits at p.224 l.17's DRIO, never returning (the input program
+never saw this job's JOB and TYPE cards: stage 1's $SCR is a stub).
+
+INJECTIONS, OBSERVED 2026-12-03, THIRD SLICE (SMAXUB from the go job's
+stage 2; control run 0 FAIL):
+  smaxub   -- now the go job's image tamper ylimc45: p.272 l.45's
+              SV,$11,SMAXUB a NOP, so stage 2 leaves SMAXUB 0; IOCS is
+              never entered and the run hits the step cap (12M); TMOVE's
+              reject (p.431 l.45, the first slice's PC log) not re-traced.
+              FAIL: TDONE stop, IDENT, observations, DATA line, path, $RET
+              exits, EOP status, IDENT after REWIND, IOTOE word 0, FIOREF
+              mark, SMAXUB.  (11)
 
 INJECTIONS, OBSERVED 2026-12-03, SECOND SLICE (REWIND; each run alone on
 the second-slice test; every other check passed; control run 0 FAIL):
@@ -129,7 +153,8 @@ where the re-read checks may add to these sets):
   unit     -- FIOREF's unit 6: no entry, IOTERR -> FLIBER, no MCP call.
               FAIL: FLIBER, IDENT, observations, DATA line, path, $RET
               normal, EOP status, IOTOE word 0, FIOREF mark.  (9)
-  smaxub   -- SMAXUB not planted: TMOVE rejects the job (p.431 l.45), IOCS
+  smaxub   -- (then: SMAXUB not planted; now the third slice's, above)
+              TMOVE rejects the job (p.431 l.45), IOCS
               never entered, no stop.  FAIL: TDONE stop, IDENT,
               observations, DATA line, path, $RET normal, EOP status,
               IOTOE word 0, FIOREF mark.  (9)
@@ -159,8 +184,9 @@ from verify_problem_4_fp import fp_value, units        # noqa: E402
 LIBDIR = os.path.join(HERE, "..", "decks", "fortran_lib")
 FRAGMENTS = ["iocs_fmt.strap", "iocs_out.strap", "iocs_in.strap", "iocs_bin.strap",
              "iocs_tape.strap"]
-IOCS_AT = 0o150000          # CHOSEN: PP core above YMAX (30000, the PP clear's
-                            # cap) and below the BSS processor (200000)
+IOCS_AT = 0o150000          # CHOSEN: PP core below the BSS processor (200000)
+IOCS_STASH = 0o260000       # SCAFFOLD: where the bench parks IOCS until the go
+                            # job's stub moves it to IOCS_AT (G.INSTALL)
 TAPE_UNIT = 5               # CHITRAN's data card: TAPE = 5
 REF_5D = 1                  # p.25 rule 3: 2D, 3D are pseudo-IODs
 REC_WORDS = 8
@@ -291,6 +317,11 @@ def iocs_program(data, fm30, nobs):
          "DSTART  B, DGO",
          "TDONE   B, TDONE                    !the bench stops here"]
     L += ["DGO     NOP"]
+    if os.environ.get("R3D4_SCRPROBE"):     # diagnosis only: a raw $SCR of 2 cards
+        L += ["        B, $MCP", "        , $SCR", "        , RDBUF", "        , 2.0",
+              "SCRM    , 0", "        B, SCREND",
+              "        LI(BU,18), 1", "        ST(BU,18), SCRF", "        B, SCRX",
+              "SCREND  LI(BU,18), 2", "        ST(BU,18), SCRF", "SCRX    NOP"]
     L += call("IORS", "C100", "TAPE") + \
         sum([call("IORI", "IDENT+%d.0" % k) for k in range(10)], []) + call("IORE", "0")
     L += call("IORS", "FORM", "TAPE")
@@ -361,6 +392,8 @@ def iocs_program(data, fm30, nobs):
            "FIOTAB  XW, 0.0, 0, 0"]
     for name in ("ZERO", "SUM", "SUM2", "MEAN", "SDEV", "FNOBS", "TMP", "LCNT", "PUTS13", "ERRN"):
         Dd += ["%-7s DD(BU,64), 0" % name]
+    if os.environ.get("R3D4_SCRPROBE"):
+        Dd += ["SCRF    DD(BU,64), 0", "RDBUF   DD(BU,64), 0", "        DR(N), (29)"]
     for name, n in (("IDENT", 10), ("OBS", nobs), ("CAP", 17), ("IDENT2", 10), ("OBS2", nobs)):
         Dd += ["%-7s DD(BU,64), 0" % name, "        DR(N), (%d)" % (n - 1)]
     src = "\n".join(L) + "\n"
@@ -407,28 +440,35 @@ def main():
         if st is None or G.fails:
             check("stage 1 of the go job (the TYPE card to KSILO)", False)
             return 1
-        progA, prog, p2, imgs, exp, d = G.stage34_progs(st["GO,FORTRAN"])
-        pi = G.post_ipl()
-        clash = [w for w in prog_iocs.words if pi.get(w, 0) or w in d.words or prog.words.get(w, 0)]
-        assert not clash, "IOCS over the image at %o" % clash[0]
-        prog.words.update(prog_iocs.words)
+        # SCAFFOLD, IOCS INTO PP CORE.  Since the go job's stage 2 runs
+        # (2026-12-03), stage 3's resume load clears PP memory from 41 to
+        # SBAPP = the LIM card's B, 214513 (p.332 ll.12-17; YL1 keeps B above
+        # YMAX, C22-6728-1 p.56), so IOCS planted at IOCS_AT is cleared
+        # (MEASURED: no MCP call, IDENT and the observations wrong, 9 FAIL).
+        # The bench parks it at IOCS_STASH, outside PP memory, and the go
+        # job's stub moves it to IOCS_AT as it enters the BSS processor,
+        # after that clear; the GO phase (the BSS postprocessor, p.332 l.6
+        # YARSL) clears nothing.
         iocs_end = max(prog_iocs.words)     # the driver, IOCS and its data
-        # SCAFFOLD, with the go job's other LIM plants (check_bss_mcp_go STAGE
-        # 2: SLRBU and SBAPP as the CHOSEN `LIM,200000,214513` leaves them).
-        # The same card's conversion also writes SMAXUB, the reel pool's
-        # bound TMOVE tests (p.431 ll.41-45): p.272 l.44-45, upper limit not
-        # above SMCP, so LV,$11,SMCP / SV,$11,SMAXUB.  The go job never
-        # reaches TMOVE with an IOD, so it never needed it.  MEASURED
-        # without it (2026-12-03): TMOVE rejects at p.431 l.45, TMX1 = 4.
+        G.INSTALL = (IOCS_STASH, IOCS_AT, iocs_end + 1 - IOCS_AT)
+        assert IOCS_STASH + (iocs_end + 1 - IOCS_AT) <= 0o300000
+        # R3D4_TAMPER=smaxub: p.272 l.45's SV,$11,SMAXUB a NOP in core (the
+        # go job's image tamper ylimc45), so stage 2 leaves SMAXUB 0.
+        progA, prog, p2, imgs, exp, d = G.with_tamper(
+            "ylimc45" if TAMPER == "smaxub" else os.environ.get("R2G_TAMPER"),
+            G.stage34_progs, st["GO,FORTRAN"])
+        pi = G.post_ipl()
+        stash = {IOCS_STASH + w - IOCS_AT: v for w, v in prog_iocs.words.items()}
+        clash = [w for w in list(prog_iocs.words) + list(stash)
+                 if pi.get(w, 0) or w in d.words or prog.words.get(w, 0)]
+        assert not clash, "IOCS over the image at %o" % clash[0]
+        prog.words.update(stash)
+        # SMAXUB IS IBM'S (2026-12-03, the go job's stage 2): YLIMC (p.272
+        # l.45) writes it from the PC area's LIM card when stage 2 runs, and
+        # nothing after it writes it, so TMOVE (p.431 ll.41-45) finds it in
+        # the GO phase.  Nothing is planted; the post-IPL word is 0.
         a = S["SMAXUB"] // 64
         assert S["SMAXUB"] % 64 == 0 and pi.get(a, 0) == 0 and prog.words.get(a, 0) == 0
-        st_ = S["STERMI"]
-        assert G.field(pi[st_ // 64], st_ % 64, 24) > G.LIM_A * 64, "l.35 would not take YUCLLC"
-        if TAMPER not in ("smaxub", "limtws"):
-            # l.44 LV,$11,SMCP: SMCP's value field (IPL's 214514.00); l.45
-            # SV: SMAXUB's bits .00-.23.  Lower limit 200000 is below STERMI,
-            # so l.35's BXL takes YUCLLC (l.40), as the CHOSEN card's would.
-            prog.words[a] = (pi[S["SMCP"] // 64] >> 40) << 40
         reel = os.path.join(tmp, "tape4156.tape")
         rw = reel_words()
         with open(reel, "wb") as fh:
@@ -455,6 +495,11 @@ def main():
         if os.environ.get("R3D4_STOP"):     # diagnosis only: stop at an MCP label
             halt = halt + (S[os.environ["R3D4_STOP"]] // 32,)
         reads += [("smaxub", S["SMAXUB"] // 64)]
+        rdr = None
+        if os.environ.get("R3D4_SCRPROBE"):
+            reads += [("scrf", w("SCRF")), ("scrm", w("SCRM"))]
+            reads += [("rdbuf%d" % k, w("RDBUF") + k) for k in range(30)]
+            rdr = [v for c in data[:2] for v in cards.card_words(c)]
         if os.environ.get("R3D4_PCLOG"):    # diagnosis only: *MAIN* and IOCS
             G.PC_LOG9 = [(0o40 * 2, 0o1000 * 2), (IOCS_AT * 2, (iocs_end + 1) * 2),
                          (0o215000 * 2, 0o226000 * 2)]
@@ -471,9 +516,12 @@ def main():
         # first arrival at IOTRW2, IOTREW's return from $REW.
         if TAMPER != "nocs":
             oper.append((sy["IOTRW2"] // 32, 34, 2))
+        if rdr and os.environ.get("R3D4_SCRPROBE") != "nocs":
+            oper.append((sy["DSTART"] // 32, 32))
         r = G.run_bench(tmp, "StretchIocsTapeTb", [prog], reads, stop_hw=halt,
                         step_cap=int(os.environ.get("R3D4_STEPS", 12000000)),
-                        cycle_bound=80000000, operator_signal=oper, reel=reel, tape_ready=0)
+                        cycle_bound=80000000, operator_signal=oper, reel=reel, tape_ready=0,
+                        reader_image=rdr)
     g, out = r[0]
     if g is None:
         print(out[-3000:])
@@ -483,6 +531,13 @@ def main():
         with open(os.environ["R3D4_KEEP"], "w") as fh:
             fh.write(out)
     print("INFO stopped at half-word %s after %s cycles" % (g["_stopped"], g["_cycles"]))
+    if os.environ.get("R3D4_SCRPROBE"):
+        print("INFO SCRPROBE scrf %s scrm %016x" % (g["scrf"], g["scrm"] or 0))
+        want = [v for c in data[:2] for v in cards.card_words(c)]
+        print("INFO SCRPROBE rdbuf == FORM + control card: %s" %
+              ([g["rdbuf%d" % k] for k in range(30)] == want))
+        print("INFO SCRPROBE rdbuf[0:3] %s" % ["%016x" % (g["rdbuf%d" % k] or 0) for k in range(3)])
+        print("INFO SCRPROBE reports %s operator %s" % (g["_reports"], g["_operat"]))
     for nm in ("smaxub", "sbapp", "smaxrn", "x1", "x15", "iotoe0", "iotoe1", "fioref1", "fioref2"):
         print("INFO %s = %016x" % (nm, g[nm] or 0))
     nt = (G.field(g["ptrp"], 0, 24) // 64 - d.symtab["PTRL"] // 64) // 3
@@ -557,6 +612,10 @@ def main():
     check("IOTOE word 0: reference number 1 (.00-.17)", G.field(g["iotoe0"] or 0, 0, 18) == REF_5D)
     check("FIOREF: $CHEX marked given (bit 63)", (g["fioref2"] or 0) & 1 == 1)
     check("no word written on the reel (it is tape 4156; SAVE, PUL protected)", g["_tape"] == [])
+    smcp = G.field(G.post_ipl()[S["SMCP"] // 64], 0, 24)
+    check("SMAXUB = SMCP (%o.%02o) at the stop: YLIMC's (p.272 ll.44-45), from the PC "
+          "area's LIM card in the go job's stage 2, not planted" % (smcp // 64, smcp % 64),
+          G.field(g["smaxub"] or 0, 0, 24) == smcp)
     import check_console_text
     text = " ".join(check_console_text.console_text(out).split())
     print("INFO console: %r" % text[:300])

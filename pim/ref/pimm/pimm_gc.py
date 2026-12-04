@@ -136,6 +136,9 @@ Refused (pimm.Unimplemented): a pointer into the dead part of memory
 below lo or at or above hp, a tag the collector does not know, the
 to-space not fitting.
 """
+import collections
+import itertools
+
 import pimm
 from pimm_layout import (G_LINK, G_STATUS, G_CODE, G_ARGN, G_ARGS, S_NEXT, S_GOAL,
                          SH_PARENT, SH_REPORT, SH_GOAL, SH_SIZE, HEAP,
@@ -165,6 +168,14 @@ class Collector:
     def __init__(self, m):
         self.m = m
         self.mem = m.mem
+        # E1: get and put as the dict's own methods, bound (the same
+        # reads and writes, untraced as below), unless a subclass has
+        # its own
+        if type(self).get is Collector.get:
+            self.get = dict.__getitem__.__get__(self.mem)
+        if type(self).put is Collector.put:
+            self.put = dict.__setitem__.__get__(self.mem)
+        self.bulk = type(self).get is Collector.get and type(self).put is Collector.put
         self.base = m.load + HEAP
         self.lo = getattr(m, 'heap_lo', None) or self.base
         self.hp = m.hp
@@ -253,6 +264,17 @@ class Collector:
         if header is not None:
             self.put(self.alloc(1), header)
         new = self.alloc(n)
+        if self.bulk and (a + n <= new or new + n <= a):
+            # E1: the same writes as the loop below, in bulk (the two
+            # ranges apart, so the order does not show)
+            mem = self.mem
+            cs = list(map(dict.__getitem__, itertools.repeat(mem), range(a, a + n)))
+            bad = next((i for i, c in enumerate(cs) if c[0] == GCFWD), None)
+            if bad is None:
+                dict.update(mem, zip(range(new, new + n), cs))
+                dict.update(mem, zip(range(a, a + n), zip(itertools.repeat(GCFWD),
+                                                          range(new, new + n))))
+                return new
         for i in range(n):
             c = self.get(a + i)
             if c[0] == GCFWD:
@@ -493,8 +515,9 @@ class Collector:
         # the from-space is dead: removed, so that a pointer into it
         # that the collector missed fails loud (KeyError) on the
         # reference; the to-space is kept where it is
-        for a in range(self.lo, self.hp):
-            dict.pop(self.mem, a, None)
+        # (E1: the same pops, the loop in C)
+        collections.deque(map(dict.pop, itertools.repeat(self.mem), range(self.lo, self.hp),
+                              itertools.repeat(None)), maxlen=0)
         m.rq, m.mq, m.mwh, m.mwt = rq, mq, mwh, mwt
         if alarm is not None:
             m.alarm_var = alarm

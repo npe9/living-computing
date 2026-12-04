@@ -45,7 +45,10 @@ THE ORACLES.
   2 Three messages the host raises (fatal, the statement lost) where the
     deck reports and goes on (p.110 Box 17: the digit is used; p.100 Box
     37 and Box 31 go on to Box 29): (8)19, DnumError 47; 17S1(8),
-    FieldError 65; 5Q, FieldError 67.  OPEN for the host.
+    FieldError 65; 5Q, FieldError 67.  OPEN for the host.  Since step
+    4d-ii item 1 (MQDNUM's operators, check_strap2_7030_main9.py) the
+    deck's 5Q is MQDNUM Box 39's improper ending: Box 38's message (66,
+    CHOSEN) and Box 41's zero datum, then MQDD Box 31's 67.
   3 Not a host difference, a FINDING about the guide: an integer of 2**96
     or more cannot be held in 96 bits, and the deck's fraction is not the
     exact integer truncated.  DNUM Box 13 (p.110, "PREVIOUS RESULTS (P.R.)
@@ -72,14 +75,16 @@ alone (no datum, Box 9 NO), 17S10, an S with two digits, a negative number
 with S; X, a negative X, S and X together; g.p.s: (.5)1 with no datum (Box
 22), 572(.59)1 (MQDNUM Box 5, MQDD Box 24), (8)4762(.10)707 (the g.p. in
 the field's radix, C28-6129 p.30 c), (8,.3)5, (.3,8)5, S then a g.p.; a
-second radix after S (65); a character Box 29 cannot take (67).
+second radix after S (65); a character Box 29 cannot take (67, and since
+step 4d-ii item 1 MQDNUM's 66 and a zero datum before it).
 
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
 33 records (32 statements and END), 1.67M model steps.  NOT IN THE RUN:
-the forms that halt 17 (not written: an operator, a system symbol), since
-a halt ends the run; main6's (F7)DD,1 (status 3) stands for an operation's
-entry mode.  A point and E (DNUM, step 4d-ii item 2) are
+the forms that halt 17, since a halt ends the run (operators, levels and
+system symbols are check_strap2_7030_main9.py's since step 4d-ii item 1:
+this run passes with them written, 1,786,966 model steps); main6's
+(F7)DD,1 (status 3) stands for an operation's entry mode.  A point and E (DNUM, step 4d-ii item 2) are
 check_strap2_7030_main8.py's; this run passes unchanged with them written
 (1,700,694 model steps).
 
@@ -296,6 +301,11 @@ def field(text):
         v = v * radix + DIG.index(c)
     if num.startswith("-"):
         v = -v
+    if num and i < len(text) and text[i] not in "SX(":
+        # MQDNUM Box 39 "PROPER ENDING HERE" NO: Box 38's message (66,
+        # CHOSEN) and Box 41's zero result (step 4d-ii item 1); then MQDD.
+        msgs.add(66)
+        v = 0
     s = x = None
     while i < len(text) and text[i] in "SX":
         m = re.match(r"[SX]([+-]?\d*)", text[i:])

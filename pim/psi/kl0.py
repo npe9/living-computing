@@ -1297,8 +1297,17 @@ class Machine:
         and MENDELS cpro_sys.esp:69-70, 158-159 (`:get_atom_string(
         #symbolizer,File,File_name), :create(#standard_input_file,Object,
         File_name)`).  The string is the atom's
-        text (OURS, as enter_atom/3's)."""
+        text (OURS, as enter_atom/3's).
+        A STRING given fails (the MENDELS port step, 2026-12-04;
+        INFERENCE from HELD-SOURCE MENDELS extern.esp:528-533 read_tmp/3,
+        `(:get_atom_string(#symbolizer,Title,T_st), :set_title(Tmp,T_st);
+        :set_title(Tmp,Title))`, whose second branch takes Title as it is:
+        the data phase's caller, execute_com(data, Item_id) :216-220,
+        passes the item id, a string such as "in!").  Any other non-atom
+        is still refused (kl1graph's pinned stop, test_kl1graph)."""
         a = deref(self.x[0])
+        if isinstance(a, Str):
+            return self.fail()
         if not isinstance(a, Atom):
             raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
                           'symbolizer get_atom_string/3 on %r' % (a,))
@@ -1604,7 +1613,7 @@ class Machine:
             return self.fail()
         return self.proceed()
 
-    def input_terms(self, inp):
+    def input_terms(self, inp, var_names=None):
         """The terms of a standard_input_file's file (psi/esp_reader.py,
         OURS), its position, and the reader's error after the last term
         read, or None.  A file that does not read is refused loudly when
@@ -1627,7 +1636,7 @@ class Machine:
         pool = self.input_pool(inp)
         try:
             terms, err = esp_reader.read_terms(sys.modules[__name__], simpos_fs.text_of(text.codes()),
-                                               pool, upto_error=pool is not None), None
+                                               pool, upto_error=pool is not None, var_names=var_names), None
         except ValueError as e:
             raise Refusal('simpos', 'standard_input_file: %s' % e)
         if pool is not None:
@@ -1677,6 +1686,49 @@ class Machine:
             return self.fail()
         self.set_slot(inp, 'position', pos + 1)
         return self.proceed() if self.unify(self.x[0], terms[pos]) else self.fail()
+
+    def input_gett4(self):
+        """:gett(In, Term, VarsIn, VarsOut) -- gett/2 (input_gett) with a
+        variable-name table.  The form USAGE (docs/simpos/subsystems/
+        window.md §2.4, gett/4 `(S, ^Term, VarsIn, VarsOut)`); HELD-SOURCE
+        caller MENDELS obj_code.esp:27-30, which reads PARTS>Obj.mdl with
+        `:gett(File,MDL,[],VI)` and writes every piece of Obj.kl1 with
+        writeq/4 and that VI (cpro_sys.esp:31, putt/4), so a port's
+        variable in the .mdl keeps its name and a fresh variable (check_
+        method's Ans) gets another (the MENDELS port step, 2026-12-04;
+        before, the table went through unchanged, standin/
+        standard_input_file.esp, and both were written `A`).  VarsOut: the
+        term's named variables {Name, Var} not in VarsIn, the first read at
+        the head, before VarsIn (an unbound VarsIn read as [];
+        cpro_sys.esp:104 passes `_`).  OURS: a name VarsIn holds is not
+        unified with VarsIn's variable (every held caller passes [] or
+        `_`).  INFERENCE (as standard_io_buffer gett/4, psi/
+        mendels_simpos.py); the reader OURS."""
+        inp = deref(self.x[3])
+        names = []
+        terms, pos, err = self.input_terms(inp, var_names=names)
+        if pos >= len(terms):
+            if err is not None:
+                if not hasattr(self, 'unread'):
+                    self.unread = []
+                self.unread.append(('standard_input_file', err))
+            return self.fail()
+        vin, known, t = self.x[1], set(), deref(self.x[1])
+        while isinstance(t, Cons):
+            e = deref(t.args[0])
+            if isinstance(e, Vec) and len(e.args) == 2 and isinstance(deref(e.args[0]), Str):
+                known.add(deref(e.args[0]).text)
+            t = deref(t.args[1])
+        if isinstance(t, Var):
+            vin = NIL
+        self.set_slot(inp, 'position', pos + 1)
+        out = vin
+        for n, v in reversed(list(names[pos].items())):
+            if n not in known:
+                out = Cons(Vec([Str(n), v]), out)
+        if not self.unify(self.x[0], terms[pos]):
+            return self.fail()
+        return self.proceed() if self.unify(self.x[2], out) else self.fail()
 
     def input_end(self):
         """:end_of_input(In) -- INTERPOLATED from held source kwic-esp
@@ -4046,6 +4098,8 @@ SIMPOS_MODELS = {
     ('simpos##directory', 'class', 'retrieve', 4): lambda m: m.directory_retrieve(4),
     # step 3l, B6: reading terms (standin/standard_input_file.esp)
     ('simpos##standard_input_file', 'instance', 'gett', 2): Machine.input_gett,
+    # the MENDELS port step (2026-12-04): gett/4 keeps the variable names
+    ('simpos##standard_input_file', 'instance', 'gett', 4): Machine.input_gett4,
     ('simpos##standard_input_file', 'instance', 'end_of_input', 1): Machine.input_end,
     # window M10: a Pmacs save writes a new version (standin/binary_file.esp)
     ('simpos##binary_file', 'instance', 'new_version', 3): Machine.file_new_version,

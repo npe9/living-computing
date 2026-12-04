@@ -34,7 +34,9 @@ an instruction gets Box 34's ZILBO, ZIFP2, ZIFBO and its field "0" encoded
 (ZINFLD 1, ZIFALL off, Ibuffw past it), worked by check_strap2_7030_main2's
 boxes27_39().  The driver gives MAIN its buffer limit (IBUFLM) and records
 four coded words and Ibuffw; the host check adds ZILBO, ZIFBO, ZIFP2,
-ZINFLD, ZIFALL and the coded bits for the same 397 instructions.  15.3M
+ZINFLD, ZIFALL and the coded bits for the same 397 instructions.  17.1M
+model steps measured 2026-12-04, with the entry-mode special "(A" (message
+32, status 3; it was "(A)DD,0", which Box 11 now reads as a 31); 15.3M
 model steps (12.7M before), about two minutes.
 
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
@@ -168,7 +170,7 @@ def main():
     stmts = [(n, f"{n},0") for n in names]
     special = [("BAE", "BAE,0", 5), ("too long", "ABCDEFGHI,0", 5),
                ("modifier", "LX(SEOP),$1,0", 7), ("illegal first", ")X,0", 2),
-               ("illegal in op", "LX)Y,0", 2), ("entry mode", "(A)DD,0", 3),
+               ("illegal in op", "LX)Y,0", 2), ("entry mode", "(A", 3),
                ("quote", "'COMMENT", 4), ("null op", ",0", 0)]
     cards = [card(" ", "", s) for _, s in stmts] + [card(" ", "", s) for _, s, _ in special]
     cards.append(card(" ", "", "B,0;LX,$1,0"))

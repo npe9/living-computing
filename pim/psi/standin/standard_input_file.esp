@@ -57,6 +57,9 @@ attribute chars := 0;
 % OURS: the term of gett/2, the table passed through unchanged (the
 % variable names are not kept by this reader, psi/esp_reader.py).
 % LABEL: INFERENCE (the form USAGE; the table not kept, OURS)
+% Since the MENDELS port step (2026-12-04) kl0's model Machine.input_gett4
+% answers this send first (kl0 SIMPOS_MODELS: a model before the class's
+% own method), and keeps the variable names; this clause is not reached.
 :gett(In, Term, Vars, Vars) :- :gett(In, Term);
 
 % MENDELS's recommended gaps (owner decision 2026-11-30, "Do

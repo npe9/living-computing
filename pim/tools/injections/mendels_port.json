@@ -1,0 +1,103 @@
+{
+ "tests": [
+  "psi/test_mendels_drive.py::test_port_steps,test_port_replay,test_port_live",
+  "psi/test_mendels.py::test_io_buffer_putb_gett4"
+ ],
+ "injections": [
+  {
+   "name": "putb3_newline_added",
+   "file": "psi/mendels_simpos.py",
+   "old": "        set_text(m, b, text(m, b) + s[:n])",
+   "new": "        set_text(m, b, text(m, b) + s[:n] + '\\n')",
+   "expect": [
+    "test_io_buffer_putb_gett4"
+   ]
+  },
+  {
+   "name": "putb3_length_ignored",
+   "file": "psi/mendels_simpos.py",
+   "old": "        set_text(m, b, text(m, b) + s[:n])",
+   "new": "        set_text(m, b, text(m, b) + s)",
+   "expect": [
+    "test_io_buffer_putb_gett4"
+   ]
+  },
+  {
+   "name": "buffer_gett4_vars_in_dropped",
+   "file": "psi/mendels_simpos.py",
+   "old": "        out = K.NIL if isinstance(K.deref(m.x[1]), K.Var) else m.x[1]",
+   "new": "        out = K.NIL",
+   "expect": [
+    "test_io_buffer_putb_gett4"
+   ]
+  },
+  {
+   "name": "file_gett4_names_not_kept",
+   "file": "psi/kl0.py",
+   "old": "        terms, pos, err = self.input_terms(inp, var_names=names)\n        if pos >= len(terms):\n            if err is not None:\n                if not hasattr(self, 'unread'):\n                    self.unread = []\n                self.unread.append(('standard_input_file', err))\n            return self.fail()\n        vin, known",
+   "new": "        terms, pos, err = self.input_terms(inp)\n        if pos >= len(terms):\n            if err is not None:\n                if not hasattr(self, 'unread'):\n                    self.unread = []\n                self.unread.append(('standard_input_file', err))\n            return self.fail()\n        vin, known",
+   "expect": [
+    "test_port_steps",
+    "test_port_replay"
+   ]
+  },
+  {
+   "name": "fresh_variable_name_refused",
+   "file": "psi/kl1graph_simpos.py",
+   "old": "        if name is None and isinstance(K.deref(m.x[0]), K.Var):",
+   "new": "        if False and name is None and isinstance(K.deref(m.x[0]), K.Var):",
+   "expect": [
+    "test_port_steps",
+    "test_port_replay"
+   ]
+  },
+  {
+   "name": "get_atom_string_string_refused",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(a, Str):\n            return self.fail()\n        if not isinstance(a, Atom):",
+   "new": "        if not isinstance(a, Atom):",
+   "expect": [
+    "test_port_steps",
+    "test_port_replay"
+   ]
+  },
+  {
+   "name": "change_item_not_stored",
+   "file": "psi/standin/as_menu.esp",
+   "old": "        replaced(W!items, Id, New, Is), W!items := Is, :redraw(W);",
+   "new": "        replaced(W!items, Id, New, Is), :redraw(W);",
+   "expect": [
+    "test_port_steps"
+   ]
+  },
+  {
+   "name": "resign_window_missing",
+   "file": "psi/standin/with_shared_window.esp",
+   "old": ":resign_window(W);\n",
+   "new": "",
+   "expect": [
+    "test_port_replay"
+   ]
+  },
+  {
+   "name": "extern_title_exit_is_attribute",
+   "file": "psi/mendels_drive.py",
+   "old": "EXTERN_TITLE_ITEMS = {'attribute': (207, 29), 'exit': (300, 29)}",
+   "new": "EXTERN_TITLE_ITEMS = {'attribute': (207, 29), 'exit': (207, 29)}",
+   "expect": [
+    "test_port_steps",
+    "test_port_replay"
+   ]
+  },
+  {
+   "name": "click_kind_ignores_place",
+   "file": "psi/mendels_drive.py",
+   "old": "    elif kind == 'click':\n        x, y = action[1], action[2]",
+   "new": "    elif kind == 'click':\n        x, y = 640, 500",
+   "expect": [
+    "test_port_replay",
+    "test_port_steps"
+   ]
+  }
+ ]
+}

@@ -155,16 +155,51 @@ the `+alt` rows and the variants `h907_nogc`, `h907_shell`,
 2026-11-27, with its partial reruns to 2026-11-28, beside the first
 sweep's counts:
 
-| Outcome | Applications (2026-11-30) | First sweep (2026-11-26) |
-|---|---|---|
-| RUNS-MATCHES | 0 | 0 |
-| RUNS-DIFFERS | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
-| RUNS-NO-ORACLE | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
-| STOPS | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
-| STOPS(float) | 0 (`mmi` until the float stubs, 2026-11-30) | 2 |
-| BUDGET | 9 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`, `mmi`) | 1 |
-| NEEDS-SIMPOS | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
-| NEEDS-OTHER | 5 (robot and p_chal now run) | 7 |
+| Outcome | The ` Error>` rule (2026-12-04) | After E1 (2026-12-04) | Applications (2026-11-30) | First sweep (2026-11-26) |
+|---|---|---|---|---|
+| RUNS-MATCHES | 0 | 0 | 0 | 0 |
+| RUNS-DIFFERS | 5 | 5 (+ `mgtp_n`: `Result = unsat` but `Ncalc = 31`, the manual's 18; `h907_nseq`: nothing printed after `ns(50).`, 1,008 goals waiting) | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
+| RUNS-NO-ORACLE | 3 (`mmi` now STOPS) | 4 (+ `mmi`, `robot`) | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
+| STOPS | 10 (+ `mmi`: `failure: Error> multiply_keyed_bag`) | 9 (+ `laputa`, `rodin`, `dulcinea`: memory; `ppss`, `colodex`: model) | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
+| STOPS(float) | 0 | 0 | 0 (`mmi` until the float stubs, 2026-11-30) | 2 |
+| BUDGET | 0 | 0 | 9 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`, `mmi`) | 1 |
+| NEEDS-SIMPOS | 23 | 23 | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
+| NEEDS-OTHER | 5 | 5 | 5 (robot and p_chal now run) | 7 |
+
+The Listener's ` Error>` rule (2026-12-04, owner: "do your
+recommendation"; `ifs_sweep.LISTENER_ERROR`): the Listener's report of
+an exception PIMOS detected in a goal, ` Error> ID`, `Info>`, `Data>`,
+then `!! Exception` (held PIMOS `debugger/listener/exception.kl1`
+437-442), is the application's own failure, STOPS(failure: TEXT), as
+`Failure>`, `Raised>` and `Exception>` already were. Every row was
+re-checked against it: from the committed summary, whose saved window
+is the whole window for every row but mgtp_n, ldlib, ldlib_mended,
+rodin, dulcinea, dulcinea+alt and objects; from the E1 runs' full
+windows for the first six (and every other E1 row); ldlib and objects
+rerun under PyPy for theirs (no ` Error>` in either; objects ended at
+72,385,608 instructions this time, not the pinned 72,652,650, so its
+summary was not replaced). Only mmi moved: RUNS-NO-ORACLE to STOPS,
+`failure: Error> multiply_keyed_bag Info>
+tried_to_get_nonexistent_element Data> getp(pe= 0,...)`, after its
+`main:go` and the first menu answer `0.`. The `10: Command not
+found.` after it is no rule: the runner's next line `10.` reached the
+exception's own prompt, whose catch-all (exception.kl1 696-698) hands
+it to `listener_sub_command:do` (`sub_com.kl1` 47-48), which prints
+that and redisplays the report (` !! ---------`, exception.kl1 35-39);
+it answers a typed line, not a goal, and always follows a report
+already counted.
+
+After E1 (docs/speed_e1.md, 2026-12-04):
+- **The nine BUDGET rows and their variants** were run again under PyPy
+  with `--budget` 1G or 3G. Each ended before its budget. The
+  instruction counts are in section 3, and the row budgets in
+  ifs_rows.py now sit above those ends.
+- **Five of the second tries moved too:**
+  - `h907_nogc` and `multialign_run` stop at memory;
+  - `h907_shell` runs to its end with nothing printed (RUNS-DIFFERS);
+  - `ldlib_mended` stops at `!ERROR! invalid macro argument`;
+  - `aya+alt` stops at memory.
+- **`h907_nseq+alt`** keeps its 150M budget and its pinned stop.
 
 No row stops at `set_constant` or at a float built-in any more: of
 the 14 behind set_constant and the 5 behind float, 9 now spend their
@@ -374,23 +409,23 @@ from the committed results.
 |---|---|---|---|---|---|---|---|---|
 | mgtp | 22 | `solver-prover/pimos/MGTP/mgtp.tgz` | RUNS-DIFFERS | - |  | `compile; !package work; preotter; otter; !attach clause clause_trans_o; q6.clause; !exit; relink(hyper_o); relink(work::hyper_o); listener; default_package(w...` | `18759 reductions` (manualE.tex:235 (MGTP/G/MERC, N=6)) | 26,598,077 instr.; [6] ; doc mgtp/manualE.tex:86-128, 214-240 |
 | mgtp_tarZ | 22 (unlinked copy) | `solver-prover/pimos/mgtp.tar.Z` | RUNS-DIFFERS | - (code identical to mgtp.tgz: row mgtp) |  | (not run) | none |  |
-| mgtp_n | 91 | `solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz` | BUDGET | budget |  | `setenv task:package=work; listener; compile(["mgtpv0","util"]).; statistics.; print_length(100).; print_depth(20).; mgtpv0: main(1,5,3,[((0,0,0),p(i({4},i(n(...` | `Result = unsat` (INSTALL.j:106); `Ncalc = 18` (INSTALL.j:107) | 150,000,001 instr.; [5] ; doc INSTALL.j:25-130 |
-| h907_nseq | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | BUDGET | budget | compile: Shell>> *** Syntax Error *** | `listener; take("Nseq").; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; ns(50).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `unsat` (aitec19980402.log:29) | 150,000,001 instr.; [28] ; doc nseq/pim/Nseq.com; documents/manual.tex:834; aitec19980402.log:1-33 |
-| h907_nogc | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | BUDGET | budget |  | `listener; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; main:main(50,ns,A).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 400,000,001 instr.; [3] ; doc aitec19980402.log:1-33 (the session as logged, Nseq.com's gc step left out) |
-| h907_shell | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | BUDGET | budget |  | `package:define(mgtp,pimos); setenv task:package=mgtp; load("SYN002-1-020dom_merc"); load("mgtpNS7"); relink(main,problem); listener; default_package(mgtp).; ...` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 400,000,001 instr.; [2] ; doc aitec19980402.log:1-33 with the held objects: the problem's compile stops at the shell as at the Listener (wait_value of a variable with itself, OBSERVED 2026-11-26), so the held SYN002-1-020dom_merc.sav is loaded instead (aliases.com l_syn2), then mgtpNS7.sav, relink(main,problem) (aliases.com r), and the query at the Listener |
-| aya | 73 | `symbolic-proc/pimos/aya.tar.Z` | STOPS | missing: !ERROR! unable to open file : ayaparse | budget | `take("ayainst.com"); compile; prime.aya; !exit; listener; prime:top(20).` | `2 3 5 7 11 13 17 19` (doc/INSTALL:55-63) | 150,000,001 instr.; =>  :- module sceneCl .; doc doc/INSTALL:18-63 |
+| mgtp_n | 91 | `solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz` | RUNS-DIFFERS | - |  | `setenv task:package=work; listener; compile(["mgtpv0","util"]).; statistics.; print_length(100).; print_depth(20).; mgtpv0: main(1,5,3,[((0,0,0),p(i({4},i(n(...` | `Result = unsat` (INSTALL.j:106); `Ncalc = 18` (INSTALL.j:107) | 156,224,303 instr.; [6] ; doc INSTALL.j:25-130 |
+| h907_nseq | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-DIFFERS | - | compile: Shell>> *** Syntax Error *** | `listener; take("Nseq").; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; ns(50).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `unsat` (aitec19980402.log:29) | 774,599,913 instr.; [28] ; doc nseq/pim/Nseq.com; documents/manual.tex:834; aitec19980402.log:1-33 |
+| h907_nogc | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | STOPS | memory: RuntimeError: heap full |  | `listener; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; main:main(50,ns,A).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 447,467,555 instr.; [3] ; doc aitec19980402.log:1-33 (the session as logged, Nseq.com's gc step left out) |
+| h907_shell | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-DIFFERS | - |  | `package:define(mgtp,pimos); setenv task:package=mgtp; load("SYN002-1-020dom_merc"); load("mgtpNS7"); relink(main,problem); listener; default_package(mgtp).; ...` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 767,034,124 instr.; [2] ; doc aitec19980402.log:1-33 with the held objects: the problem's compile stops at the shell as at the Listener (wait_value of a variable with itself, OBSERVED 2026-11-26), so the held SYN002-1-020dom_merc.sav is loaded instead (aliases.com l_syn2), then mgtpNS7.sav, relink(main,problem) (aliases.com r), and the query at the Listener |
+| aya | 73 | `symbolic-proc/pimos/aya.tar.Z` | STOPS | missing: !ERROR! unable to open file : ayaparse | memory: RuntimeError: heap full: past the heap limit | `take("ayainst.com"); compile; prime.aya; !exit; listener; prime:top(20).` | `2 3 5 7 11 13 17 19` (doc/INSTALL:55-63) | 150,000,001 instr.; =>  :- module sceneCl .; doc doc/INSTALL:18-63 |
 | gdcc | 18 | `kbms-clp/pimos/gdcc.tar.gz` | RUNS-DIFFERS | - |  | `take("gdcc.init"); {WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.` | `Y = -X + 1` (README:55); `X**2 = X` (README:56) | 44,536,540 instr.; [13] ; doc README:37-56 |
-| laputa | 51 | `natural-lang/pimos/laputa.tar.Z` | BUDGET | budget |  | `compile([{KL1}])` | none | 200,000,001 instr.; Shell>> ; doc INSTALL:23; jikken.data:5-60 |
+| laputa | 51 | `natural-lang/pimos/laputa.tar.Z` | STOPS | memory: RuntimeError: heap full |  | `compile([{KL1}])` | none | 301,160,852 instr.; Shell>> ; doc INSTALL:23; jikken.data:5-60 |
 | multialign | 75 | `exper-apps/pimos/multialign.tar.Z` | RUNS-NO-ORACLE | - | - | `setenv task:package=work; listener; take"load.pia".` | none | 4,811,047 instr.; [3] ; doc INSTALL:32-34; DOC.pia:27-123 |
-| multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | BUDGET | budget |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 60,000,001 instr.; [1] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
+| multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | STOPS | memory: RuntimeError: heap full |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 1,346,945,136 instr.; [1] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
 | dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | STOPS | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 14,822,099 instr.;  !! Exception (2 msec)? ; doc INSTALL:28-35; test/eval_access.com:14 |
 | ldlib | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.; !ERROR! This module can't be accessed :pimosx; doc INSTALL:11-24 |
-| ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | BUDGET | budget |  | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.;        & stream<<=[info(Message,Args)] .; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
-| ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | BUDGET | budget |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 80,000,001 instr.; =>  :- module andor_top .; doc INSTALL:45-47; README:53-66 |
-| colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | BUDGET | budget | budget | `listener; take("s.com").; test_ex:t.` | none | 80,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>process2.kl1.1; doc install:23-25; Par-Par/test_ex.kl1:14 |
-| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | BUDGET | budget |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 80,000,001 instr.; [2] " Now intializing DIS?? "; doc README:120-176 |
-| rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | BUDGET | budget | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 150,000,001 instr.; [7] ProgFile =["prog>move>from_conf","prog>move>from_exp","prog>move>find_util","prog>move; doc INSTALL:122-135; USAGE:31-64 |
-| dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | BUDGET | budget | budget | `listener; take "install.com".` | none | 150,000,001 instr.; =>  :- module belief .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
+| ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR! invalid macro argument: vector({atom( #),atom(res0)}) |  | `listener; take("Make.com").; compile_all.` | none | 207,991,594 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
+| ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | STOPS | model: a variable goals wait on bound to a merger input: not read on the firmware |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 195,974,854 instr.; [1] ; doc INSTALL:45-47; README:53-66 |
+| colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | STOPS | model: complement at 50634394 | model: complement at 50632773 | `listener; take("s.com").; test_ex:t.` | none | 217,345,765 instr.; [3] ; doc install:23-25; Par-Par/test_ex.kl1:14 |
+| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 120,697,672 instr.;  !! --------- (14165 msec)? ; doc README:120-176 |
+| rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | STOPS | memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 250,178,389 instr.; =>  :- module make_time .; doc INSTALL:122-135; USAGE:31-64 |
+| dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | STOPS | memory: RuntimeError: heap full: past the heap limit | memory: RuntimeError: heap full | `listener; take "install.com".` | none | 105,039,404 instr.; meta:[26]% unload: package(meta,"save>metalib") .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
 | alignsa | 56 | `exper-apps/pimos/alignsa.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module sa .; doc INSTALL:22-27; io3.kl1:31-34 string_io |
 | cbcdss | 69 | `exper-apps/pimos/cbcdss.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; Shell>> ; doc INSTALL:48-50; car.kl1:20-65 string_io car##car_top |
@@ -418,7 +453,7 @@ from the committed results.
 | mssd | 84 | `exper-apps/pimos/mssd.tar.Z` | NEEDS-OTHER | budget |  | `compile; cp1,wavelet,geometric1,data,calcH5,main5_p,socket5; !exit` | none | 60,000,001 instr.; =>  :- module calcH .; doc parallel/compile.me:5; test.me:5; socket5.kl1:186-224 |
 | quixote | 11 | `kbms-clp/pimos/quixote.tar.gz` | NEEDS-OTHER | other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:50-70) |  | (not run) | none |  |
 | qxt_motif | 83 | `exper-apps/pimos/qxt_motif.tar.Z` | NEEDS-OTHER | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) |  | (not run) | none |  |
-| robot | 16 | `kbms-clp/pimos/robot.tar.Z` | BUDGET | budget |  | `take("gdcc.init"); {WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).` | none | 150,000,001 instr.; [det.gdcc] Compile Module : det; doc INSTALL:3-6 |
+| robot | 16 | `kbms-clp/pimos/robot.tar.Z` | RUNS-NO-ORACLE | - |  | `take("gdcc.init"); {WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).` | none | 197,106,352 instr.; [13] ; doc INSTALL:3-6 |
 | p_chal | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) |  | `take("shell.com"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alg# alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2).; {WINDOW}gear: gear(16,R1,R2,R3...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 33,635,274 instr.;  !! Exception (16 msec)? ; doc INSTALL:5-6; README:26-118 |
 | p_chal_normon | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) |  | `package:define(gdcc,pimos); package:define(alg,gdcc); package:define(parser,gdcc); setenv task:package=gdcc; load(">sys>user>ksatoh>gdcc>shell.sav").; relink...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 32,993,053 instr.;  !! --------- (16 msec)? ; doc INSTALL:5-6; README:26-118; shell.com:7-24 typed, rmonitor (:26) left off |
 | p_chal_gdcc3 | 17 | `kbms-clp/pimos/p-chal.tar.Z` | STOPS | failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: code_divide_local/ 4 |  | `take("gdcc.init"); {WINDOW}compile("gear.gdcc").; {WINDOW}# use(alg).; {WINDOW}alloc(100,R1,R2,R3,R4,R5,R6,R7,R8,X1,X2), gear:gear(16,R1,R2,R3,R4,R5,R6,R7,R8...` | `R1 = 3` (README:98); `R6 = (16/5)` (README:103); `X2 = 4` (README:107) | 73,190,239 instr.;  !! Exception (587 msec)? ; doc README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22) |
@@ -463,23 +498,28 @@ of applications each stands in front of. Generated by `--markdown`
 
 | Rank | First stop | Applications | Each, with its next stop (second try) |
 |---|---|---|---|
-| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: budget; compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
-| 2 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 3 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
-| 4 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 5 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 6 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: budget) |
-| 7 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
-| 8 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 9 | `other: a UNIX client ` | 1 | quixote |
-| 10 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 1 | `memory: the heap full` | 3 | laputa, rodin (next: memory: the heap full), dulcinea (next: memory: the heap full) |
+| 2 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***; compile: !ERROR! invalid macro argument: vector) |
+| 3 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
+| 4 | `failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp` | 1 | mmi |
+| 5 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
+| 6 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 7 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 8 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: memory: the heap full) |
+| 9 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 10 | `model: a variable goals wait on bound to a merger input: not read on the firmware` | 1 | ppss |
+| 11 | `model: complement at N` | 1 | colodex (next: model: complement at N) |
+| 12 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 13 | `other: a UNIX client ` | 1 | quixote |
+| 14 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
-undetermined, the budget spent with no stop (30): mgtp_n, h907_nseq (next: compile: Shell>> *** Syntax Error ***; budget), laputa, ppss, colodex (next: budget), mmi, rodin (next: memory: the heap full), dulcinea (next: budget), aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd, robot
+undetermined, the budget spent with no stop (21): aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd
 
 every stop met, first or next (applications it stands in front of):
+- `memory: the heap full`: 6 (laputa, rodin, dulcinea, h907_nseq, aya, multialign)
+- `compile: !ERROR! invalid macro argument: vector`: 1 (ldlib)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
 - `failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c`: 1 (p_chal)
-- `memory: the heap full`: 1 (rodin)
 
 What each is:
 
@@ -1323,11 +1363,12 @@ float stop; ERROR_MARK's adds p_chal (OBSERVED 2026-11-30):
 
 | Injection | Reported |
 |---|---|
-| the stop row's stop removed (`nothing left to run`); with no model or float stop left, a `failure:` row's stop made a model stop | dpool (p_chal until 2026-11-30, p_chal_gdcc3 for a while that day) |
-| the stop row's stop made a float stop (and classified `float:`) | dpool (p_chal until 2026-11-30, p_chal_gdcc3 for a while) |
+| the stop row's stop removed (`nothing left to run`); with no model or float stop left, a `failure:` row's stop made a model stop | ppss since E1 (a model stop again; OBSERVED 2026-12-04); dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while that day) |
+| the stop row's stop made a float stop (and classified `float:`) | ppss since E1; dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while) |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
-| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, p_chal, p_chal_gdcc3, p_chal_normon, pmonitor |
+| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, ldlib_mended, mmi, p_chal, p_chal_gdcc3, p_chal_normon, pmonitor (OBSERVED 2026-12-04) |
+| the Listener's ` Error>` rule removed (LISTENER_ERROR made to match nothing; 2026-12-04) | mmi |
 | mgtp's printed value altered (the archive lookup, `oracles`) | mgtp |
 
 And one in the source (applied, run, reverted from a copy, `--check`
@@ -1356,6 +1397,10 @@ And `Raised> ` taken out of ERROR_MARK (a private copy, restored with
 `cmp`, 2026-11-30): `--check` FAILs on p_chal_gdcc3 alone
 (RUNS-DIFFERS); `Exception> ` taken out of classify's `failure:` rule:
 FAILs on p_chal_gdcc3 alone (classified `compile:`).
+` Error> ` taken out of ERROR_MARK (a backup restored with `cp` and
+`cmp`, 2026-12-04): `--check` FAILs on mmi alone (RUNS-NO-ORACLE);
+`LISTENER_ERROR` taken out of classify's `failure:` rule: FAILs on
+mmi alone (classified `compile: Error> multiply_keyed_bag ...`).
 
 `--check` also runs `services_check`: the runner's directory and
 written-file services (section 1) on a bare `fep.Fep`, no checkpoint,

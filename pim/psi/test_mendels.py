@@ -1396,6 +1396,39 @@ class Simpos(unittest.TestCase):
         with self.assertRaises(K.Refusal):
             self.send(b, 'putt', K.Vec([K.Atom('f'), K.Var()]), K.NIL)
 
+    def test_io_buffer_putb_gett4(self):
+        # the port step (2026-12-04): putb/3 and gett/4, as med_buff.esp
+        # put_head_meth/2 then gett/4 use them for a method's head when a
+        # link is made (manual.j:381-383).  putb/3: the first Len
+        # characters, no newline; gett/4: the term's named variables
+        # before VarsIn, the first read at the head; an unbound VarsIn
+        # read as [] (INFERENCE, psi/mendels_simpos.py)
+        self.m.reset()
+        b = self.buffer()
+        self.send(b, 'putb', self.string('method(m1,['), 11)
+        self.send(b, 'putb', self.string('in(A),out(B)])xyz'), 14)
+        self.assertEqual(K.deref(self.m.get_slot(b, 'text')).text, 'method(m1,[in(A),out(B)])')
+        self.send(b, 'reread')
+        (got,) = self.send(b, 'gett', K.Var(), K.Var(), K.Var())
+        term, _vin, vout = got
+        self.assertEqual(str(K.deref(term).args[1]), 'm1')
+        names = []
+        t = K.deref(vout)
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            names.append(K.deref(e.args[0]).text)
+            t = K.deref(t.args[1])
+        self.assertEqual((names, t), (['A', 'B'], K.NIL))
+        # VarsIn's names kept: A is the table's variable, only B is new
+        a = K.Var()
+        self.send(b, 'reread')
+        (got,) = self.send(b, 'gett', K.Var(), K.Cons(K.Vec([self.string('A'), a]), K.NIL), K.Var())
+        vout = K.deref(got[2])
+        self.assertEqual(K.deref(K.deref(vout.args[0]).args[0]).text, 'B')
+        self.assertEqual(K.deref(K.deref(K.deref(vout.args[1]).args[0]).args[0]).text, 'A')
+        with self.assertRaises(K.Refusal):
+            self.send(b, 'putb', self.string('x'), K.Var())
+
     def test_reader_package_colon(self):
         # `Package::Module`, as PIMOS writes the loaded modules
         t = read('normal([mendel::example1])')
