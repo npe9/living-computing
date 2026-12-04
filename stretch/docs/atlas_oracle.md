@@ -2560,6 +2560,33 @@ untouched.
    - The I-box page (PDF 109): LX ext_direct is −0.08, and the rest
      sit at −0.5 to −2.5.
 
+## Table A-2's extra I-box levels, re-run (fidelity_plan.md A9 step 7 (a), 2026-12-03)
+
+A9 step 6 landed `iboxMultiLevels` on (B, BR, BE, NOP, BEW, SIC BEW and the
+taken SIC CB / CBR load more than one look-ahead level) without re-running
+this oracle. Re-run on the I-box pages, PDF 102-112, `--rebuild --jobs 4
+--tsv`, twice: the landed tree (master 14aad137's `stretch/`, switch on)
+in its own worktree's `build-atlas`, and a scratch copy with only
+`iboxMultiLevels = False`, in the copy's own `build-atlas`.
+
+- 156 cases each (TI 17 on PDF 106, T 30 on PDF 107, the index page PDF
+  109, the count and index branches PDF 112; 628 transcribed cells there
+  have no generator, as before). ALL 156 switched on: exact 34 (22%), mean
+  -2.36, median -0.55, range -50.92 .. -0.02, mean |r| 2.36 clocks.
+- 154 rows byte-identical. Two move, by -0.0001 clock (one clock in the
+  10,000-execution interval): PDF 112 BAL BZAL ARITH RESULT IND
+  `unsucc_consec` and `ix_unsucc_consec`, 13.0148 -> 13.0147 (printed
+  24.00 / 24.03). NOT TRACED: one clock over the whole timed program
+  (case minus baseline), where the switch can add a level only at a B,
+  BR, BE, NOP or BEW the generated program or its baseline contains.
+- So no generated cell sees the switch: the generators build no B, BR,
+  BE, NOP or BEW case (the NONCON branch columns are among the cells with
+  no generator, "What remains"), so step 6's rows are checked by
+  decks/ibox_multi_level_time.strap only.
+- Not re-run: the other pages (the FP and VFL E-box pages, where an I-box
+  branch appears only as the closing count branch, CB, which loads one
+  level either way).
+
 ## What remains
 
 - **Open items for the model** (measured 2026-11-17; nothing in `bsv/`
