@@ -3149,12 +3149,13 @@ MA9H    L(BU,1), FEND
 ! in Bem+1's bits 36-60 as MQDEMB puts a field's own (C28-6129 p.28 b
 ! "(F15)DD(U), 767.52, ...", p.29 "(F7)DD(B,,4)", "(2)DD(B,16,8)", p.30
 ! "(F13)DD(BU,30)", "(8)DD(BU)").  The digits are read as written, in
-! decimal, as MQDEMB's CPLTNM reads them (CHOSEN, the same reading; any
-! value is taken, as there).  Every character to ) is counted; the first
+! decimal, as MQDEMB's CPLTNM reads them (CHOSEN, the same reading), at
+! most seven digits (CHOSEN: Memv's 24 bits; eight is 31).  Every character to ) is counted; the first
 ! eight are kept in Memb (CHOSEN: Memb's one word).  MQDD has no box for
 ! an operation's (.n) (chart CJ, p.100): it halts 17 there (NOT WRITTEN).
 ! Message 31 ILLEGAL ENTRY MODE (p.176, MAIN's, not serious: N28-1081
-! p.13, 1-18 only): anything else, among them P.  CHOSEN for P: C28-6129
+! p.13, 1-18 only): none, more than eight characters, more than seven
+! digits, anything else, among them P.  CHOSEN for P: C28-6129
 ! p.16 and p.29 list P (the 120 Character Set), but p.21's table has no
 ! code for it and chart CC (p.101) Box 5 has three branches, CC, IQS and
 ! A (Boxes 6, 7, 9; no Box 8), so the 7030 program as printed takes no P;
@@ -3251,7 +3252,14 @@ MA11M   ST(BU,3), MEMT
 MA11N   L(BU,24), MEMNX
         KI(BU,24), 0
         BZAE, MA11X
-        L(BU,24), MEMV
+! at most seven digits (CHOSEN): eight could pass 2**24 and wrap in Memv
+        L(BU,3), MEMT
+        KI(BU,3), 2
+        BZAE, MA11N3
+        L(BU,24), MEMN
+        KI(BU,24), 7
+        BAH, MA11X
+MA11N3  L(BU,24), MEMV
         ST(BU,25), BEM+1.36
         L(BU,3), MEMT
         ST(BU,3), BEM+1.61

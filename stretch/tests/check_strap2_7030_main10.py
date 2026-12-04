@@ -42,7 +42,9 @@ THE ORACLES.
     45 (p.176 gives 45 to MQDD, "UNATTAINABLE VALUE") for (XY), (F), (),
     (F1X), (ABCDEFGHI); 85 for (P*) (the host takes P as alphabetic and
     finds no terminator); none for "()", whose _entry_mode reads on past
-    the ")" (it stops only at a ")" after a character).  It raises 45 on "( 1 0 )" as well, keeping the
+    the ")" (it stops only at a ")" after a character).  It takes (123456789) and
+    (12345678) as radices, and (F12345678) as an Fn (the deck: 31, more than eight characters, more
+    than seven digits; CHOSEN, Memv's 24 bits).  It raises 45 on "( 1 0 )" as well, keeping the
     blanks the deck's GETCHA skips (Gcaz off): the deck reads radix 10.
   3 message 3 on (F7)B,1 and (8)LX,$1,5: the host gives none.
   4 (F15 with the card block ending: the deck 32 and status 3, then the
@@ -51,11 +53,11 @@ THE ORACLES.
   5 (.5)DD(N),1: the deck halts 17 (MQDD has no box for an operation's
     (.n)); the host raises 45.
 
-MEASURED 2026-12-04: 22 records (21 statements and END), 1,355,826 model
+MEASURED 2026-12-04: 25 records (24 statements and END), 1,509,306 model
 steps.  EXACT: 143.2 (under (F7)) and -72.1E-4 (under (F12)) -1 ulp, DNUM's
 stepwise decimal fractions, as main8's.  HOST: none.
 
-MEASURED INJECTIONS, 2026-12-04, each into a copy of the deck (the deck
+MEASURED INJECTIONS, 2026-12-04 (the deck with the seven-digit rule), each into a copy of the deck (the deck
 itself untouched, SHA-256 before and after; STRAP2_7030_DECK points the
 test at the copy, STRAP2_7030_TAG its module); control: all checks pass.
 "units" is the guide's check, "exact", "host" the pinned fraction checks,
@@ -79,7 +81,13 @@ test at the copy, STRAP2_7030_TAG its module); control: all checks pass.
     character not flagged                 (F1))
  11 Box 11: F or a point with no digit    FAIL units, exact ((F) taken as
     taken                                 (F0))
-11 of 11 caught.
+ 12 Box 11: more than eight characters    FAIL units, exact ((F12345678)
+    not 31                                taken as an Fn)
+ 13 Box 11: more than seven digits not 31 FAIL units, exact ((12345678) taken
+                                          as a radix)
+13 of 13 caught.  1-11 were measured with the 23 statements before
+(F12345678) was added (for 12, which (123456789) alone did not catch: it
+has more than seven digits too); 12-13 with all 24.
 """
 import concurrent.futures
 import os
@@ -123,7 +131,7 @@ BLOCKS = [
     ("(F15)DD(U),767.52,767.52X-12S11", "dd"),                  # C28 p.28 b
     ("(F15)DD(U),767.52,(F20)767.52S11X-12,398", "dd"),         # p.29 c
     ("(F7)DD(B,,4),.005E3S13,-17,143.2S11,(8)77760,777", "dd"),  # p.29 a
-    ("(2)DD(B,16,8),1101011S377,(10)-972,11101110S201", "dd"),  # p.29 b
+    ("(2)DD(B,16,8),110101S377,(10)-972,11101110S201", "dd"),   # p.29 b (its comma after the dds supplied)
     ("(F12)DD(B,24),1.324E3,-72.1E-4,3.4E-4S1", "dd"),          # p.29 c
     ("(F13)DD(BU,30),17.2,183,(8)70707", "dd"),                 # p.30 a
     ("(2)DD(D,20),111010001101S7", "dd"),                       # p.30 b
@@ -136,6 +144,9 @@ BLOCKS = [
     ("()DD(N),5", ("raise", None)),                             # 31 (PINNED 2)
     ("(F1X)DD(N),5", ("raise", 45)),                            # 31
     ("(ABCDEFGHI)DD(N),5", ("raise", 45)),                      # 31: nine
+    ("(123456789)DD(N),10", ("raise", None)),                   # 31: nine (PINNED 2)
+    ("(12345678)DD(N),10", ("raise", None)),                    # 31: eight digits
+    ("(F12345678)DD(N),5", ("raise", None)),                    # 31: nine (PINNED 2)
     ("(P*)DD(N),5", ("raise", 85)),                             # 31 (CHOSEN)
     ("(F7)B,1", ("st", 7, {3})),                                # PINNED 3
     ("(8)LX,$1,5", ("st", 7, {3})),                             # PINNED 3
@@ -158,9 +169,11 @@ def op_mode(s):
     if not m:
         return None, 10, s, set()
     mode, rest = m.group(1).replace(" ", ""), m.group(2)
-    if re.fullmatch(r"F\d+", mode):
+    if len(mode) > 8:
+        return None, 10, rest, {31}
+    if re.fullmatch(r"F\d{1,7}", mode):
         return int(mode[1:]), 10, rest, set()
-    if re.fullmatch(r"\d+", mode):
+    if re.fullmatch(r"\d{1,7}", mode):
         return None, int(mode), rest, set()
     if re.fullmatch(r"(A|CC|IQS).", mode):
         raise ValueError("an alphabetic mode is main6's")
@@ -201,29 +214,10 @@ def main():
     cards = [c for s, _k in BLOCKS for c in cards_of([""], [s])] + [card(" ", "", "END")]
     hcards = [c for s, _k in HALT_BLOCKS for c in cards_of([""], [s])] + [card(" ", "", "END")]
     n_rec = len(BLOCKS) + 1
-    load = os.environ.get("STRAP2_MAIN10_LOAD")     # a development aid only
-    if load:
-        import json
-        import types
-        import strap_asm
-        import strap2
-        from strap2.cards import deck_cards
-        d = json.load(open(load))
-        r = types.SimpleNamespace(**d["r"])
-        rh = types.SimpleNamespace(**d["rh"])
-        p2 = strap2.compile_cards(deck_cards(M7.deck_text(cards, n_rec)),
-                                  strap_asm.DEFAULT_ORIGIN_BITS)
-        sym = lambda n: p2.val.symbol_value(p2.st.search(n))[0]      # noqa: E731
-    else:
-        with concurrent.futures.ThreadPoolExecutor(2) as ex:
-            fm = ex.submit(M7.run, cards, n_rec)
-            fh = ex.submit(run_halt, hcards)
-            (r, sym), rh = fm.result(), fh.result()
-    save = os.environ.get("STRAP2_MAIN10_SAVE")
-    if save:
-        import json
-        pick = lambda x: {k: getattr(x, k) for k in ("stdout", "stderr", "returncode")}  # noqa: E731
-        json.dump({"r": pick(r), "rh": pick(rh)}, open(save, "w"))
+    with concurrent.futures.ThreadPoolExecutor(2) as ex:
+        fm = ex.submit(M7.run, cards, n_rec)
+        fh = ex.submit(run_halt, hcards)
+        (r, sym), rh = fm.result(), fh.result()
     word = lambda n: sym(n) // 64                                      # noqa: E731
 
     check("PINNED 5: (.5)DD(N),1 halts 17 (MQDD has no box for an operation's (.n))",
