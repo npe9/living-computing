@@ -530,3 +530,7 @@ not cause them:
 - mendels_register_yes write_mode_trailed: test_register_yes no longer
   fails (test_write_mode_keeps_cells still does).
 All three are open; the first is an injection that no test catches now.
+After the merge with master 05516519 (T5's immediates above 255 rewrote
+espc's immediate test), mendels_edit_expanded's negative_operand_refused
+plants the same bug on the new code (a negative immediate refused); it
+fails the same 7 tests as before (re-run 2026-12-03).
