@@ -142,12 +142,17 @@ CTS_COLUMN = lambda k: 7 - k            # noqa: E731 (injection 'cts_col_k')
 #                     (R19 := XR, the cell rewritten as it was) and takes
 #                     x := {REFo, cell} (DEREF_RUN 'refo', INFERENCE as
 #                     the row order is; injection 'deref_refo_off')
-#   3 REFx (MRB on)   349c: follow without freeing, the 3460 table --
-#                     read, not run: raises
+#   3 REFx (MRB on)   349c: follow without freeing, the 3460 table.
+#                     EXECUTED since U3e's eighteenth step (2026-12-04,
+#                     u3e_ipl 940 / 941 read_variable on an element
+#                     {REFx, an unbound variable}): 349c-349d, 3472 x :=
+#                     {REFx, the variable} (W1d), 3473 end: pimm.py's
+#                     value (DEREF_RUN 'refx', INFERENCE as the row order
+#                     is; injection 'deref_refx_off')
 DEREF_SETUP = {0x2d: 4}         # EM1 -> ways; 2f (343a, read_atom..), 2a, 2b read, not run
 DEREF_CODE = {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}   # an injection swaps these
 DEREF_SHIFT = 2                 # TDAR bits 3-2 (thesis p.133); an injection moves it
-DEREF_RUN = {'other', 'refo'}   # the codes run; the others raise (injection 'deref_refo_off')
+DEREF_RUN = {'other', 'refo', 'refx'}   # the codes run; the others raise (injection 'deref_refo_off')
 DEREF_TGT_COLUMN = None         # injection only: read the set-up as this TGT column
 # CNDF 7 EM1 values that are conditions whose meaning is UNKNOWN: COND
 # becomes POISON, which raises if a later word tests it.  28: 24 of its
@@ -423,6 +428,28 @@ ADF3_WORDS = {0x3d02, 0x3d64}
 # cell: the new input cell off R19) and 3d5c (after a woken output).
 # Word-scoped as above; each run by a probe.
 ADF3_WORDS.update({0x3c7f, 0x3d92, 0x3e3e, 0x3d5c})
+# U3e eighteenth step (2026-12-04): 0d95, the end of 0d87's dereference
+# (set_vector_element's A[x] through a REFo to a long vector, u3e_ipl
+# 610): MDR1, MAR1 := MAR2 (the value reached), [MAR1] := MDR2's old value
+# (the old R19 head: 0dcf pushed the REFo's cell on R19), return.
+# Word-scoped as above (rassy's adf/2 name, keyed on ADF alone).
+# Injection 'adf3_0d95_off' (u3e_ipl.py).
+ADF3_WORDS.add(0x0d95)
+# U3e eighteenth step: CCF 0f 'cancel' (rassy's name, HELD-SOURCE: no
+# memory operation, CCF_RASSY) leaves MAR2 as it was at 0dcf (INFERENCE,
+# word-scoped).  0d8f put the word the REFo pointed at in MAR2 (the value
+# reached, {1e, e0004803} at u3e_ipl 610), 0d90 cased on its tag (TDAR f,
+# a long vector), 0dcf (row f: MDR2 := R19, R19 := {VECT1o, MAR1}, the
+# REFo's cell freed) cancels, and 0d95 returns MAR2 in MDR1 and MAR1 as the
+# dereference's result, which 5009-5026 read as the vector (tag_to_value,
+# the two length cells after it).  The bit reading's 'read ++ mar2'
+# would return the vector + 1.  And 0dc2, the same word in the atom's row
+# (check_hash.py's REF case: hash through a REF to an atom now runs to its
+# end and gives pimm.py's A1 / A2; before, STOP 0d95).  The table's other
+# identical rows (0dc8-0dce) and 0d91 are NOT run with it.  Injections
+# 'cancel_keep_mar2_off' (u3e_ipl: 0dcf; check_hash: 0dc2), 'cancel_step_mar2'.
+CANCEL_KEEP_MAR2_WORDS = {0x0dcf, 0x0dc2}
+CANCEL_STEP_MAR2_WORDS = set()      # injection 'cancel_step_mar2': the bit reading's ++
 # U3e twelfth step: 3d8a, a JMPF 3 case_branch whose own CNDF 7 is a
 # case_tag_setup (rassy: case_tag_setup(mdr1, 2), the word's 'wait_mdr1'
 # on the cell 3d83 reads).  INFERENCE (CASE_OLD_TDAR): the branch takes
@@ -509,6 +536,16 @@ CND1_WORDS = {0x2981,   # RULES['cnd1_scoped'] (U3e sixth step)
 # 1ef5); the count of passes (lc + 1 = 2 for 1024 words, the second page
 # mark at body + 400, beyond the body) is NOT discriminated by pimm.py.
 J1_CNDF_WORDS = {0x1ef6, 0x1ef8}
+# U3e eighteenth step (2026-12-04): 297a, the return of b_add's 2979 (the x
+# operand's call when the S stage's tag test fails: MAR1 := A[x], call 0ce0,
+# the REFo chain's cells back on R19).  297a repeats 2928's data part
+# exactly (SC1F a, SD1F 3: MDR2, MAR2 := A[y]; CNDF 8 EM1 00: COND := A[y]'s
+# tag is INTo), so 2929's JMPF f ('call if not cond') tests A[y] after the
+# detour as it does after 2928 on the direct path (u3e_ipl 455).
+# INFERENCE (as 1ef6); without it 2929 tests the condition 0ce3 left, calls
+# 2930 and ends at the exception (1924 -> 1927).  Injection
+# 'j1_cndf_297a_off' (u3e_ipl.py).
+J1_CNDF_WORDS.add(0x297a)
 _UPC = [None]           # the word being evaluated (cndf_free reads it)
 CND1_MODE = {}          # upc -> 'borrow': a one-word injection (u3e_ipl 'nv_cnd1_borrow')
 # ALF 2 EM2 0, rassy's tag_to_value (HELD-SOURCE name, pu.RULES['alf2']):
@@ -692,6 +729,16 @@ MCF_SUB[(0x02, 4)] = 'f_jump'
 # 'pull_wrbf_off' (IR kept: Old and V1 written to A16 / A4).
 PULL_WRBF_WORDS = {0x500b}
 JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
+# U3e eighteenth step (2026-12-04): JMPF 8 'goto if cond' (rassy arm 8,
+# HELD-SOURCE kind; the timing 'prev' as above) also in a word whose CNDF 7
+# is a case_tag_setup (EM1 30-3f: it sets TDAR, forms no COND), at
+# JMPF8_CTS_WORDS: the only two such words of image 2 (census: 29 JMPF 8
+# CNDF 7 words, 2 with EM1 30-3f), set_marked_value's 32b8 (goto 32ba on
+# the S stage's COND, A[y] a REFo: the walk) and 32bc (goto 32ba again on
+# 32bb's CNDF 9, the word read a REFo), the loop 3278-327a has as a branch.
+# INFERENCE; executed at u3e_ipl 946 (32b8 taken, 32bc not).  Injection
+# 'jmpf8_cts_off' (u3e_ipl.py).
+JMPF8_CTS_WORDS = {0x32b8, 0x32bc}
 # U3d second step (2026-11-28): CNDF 3 too, by the same reading (rassy's
 # arm 8 is 'goto' short 'if cond' for every JMPF 8 word, HELD-SOURCE for
 # the kind; the timing 'prev' INFERRED).  Executed at 1d93 (the priority
@@ -2106,6 +2153,19 @@ LONG_EM1_FREE_W_WORDS = {0x3da2, 0x3452}
 # 3da2's; support: the save / restore pair.  Run by the merger probes past
 # 4d25.  Injection 'long_em1_free_w_3c5e_off' (u3e_merger.py).
 LONG_EM1_FREE_W_WORDS.add(0x3c5e)
+# U3e eighteenth step (2026-12-04): 0e0b (DSTF d, EM1 1d, JMPF 6 to 0dfb), the
+# row of the 0e00 dereference table for the old element of
+# set_vector_element (u3e_ipl 999, 4d70 -> 0df0 -> 0e0b): W1d := MDR1, the
+# value reached, as its sibling rows 0e03-0e07 write W1d (rassy-free:
+# their DSTF prints wr1d) before 0dfb frees the cell and returns.
+# INFERENCE as 3452's.  The same word at 0e02, 0e08-0e0a, 0e0c-0e0f is NOT
+# run.  Injection 'long_em1_free_w_0e0b_off' (u3e_ipl.py).
+LONG_EM1_FREE_W_WORDS.add(0x0e0b)
+# And 3443 (SC1F select d, EM1 1d, JMPF 6 to 3455): the same 3440 table as
+# 3452, MAR1 := W1d (the element 34a1 kept), x := MDR1, then 3455 R19 := XR,
+# [MAR1] := MDR1 (u3e_ipl 1009, read_variable through a REFo element to a
+# bound value).  INFERENCE as 3452's.  Injection 'long_em1_free_w_3443_off'.
+LONG_EM1_FREE_W_WORDS.add(0x3443)
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
@@ -2713,10 +2773,13 @@ class PU:
             if k == 'cancel':
                 # what 'cancel' leaves in MAR2 / MDR2 (the bit reading's
                 # read ++ mar2 mdr2) is not known: STALE, so a path that
-                # depends on it fails loud
+                # depends on it fails loud; but MAR2 kept at
+                # CANCEL_KEEP_MAR2_WORDS (U3e eighteenth step, below)
                 for r in (MAR2, MDR2):
-                    if r not in new:
+                    if r not in new and not (r == MAR2 and upc in CANCEL_KEEP_MAR2_WORDS):
                         new[r] = STALE
+                if upc in CANCEL_STEP_MAR2_WORDS and MAR2 not in new:
+                    new[MAR2] = (old[MAR2][0], (old[MAR2][1] + 1) & M32)   # injection only
         if rd or wr:
             if old[mar] is None:
                 raise Unmodelled(upc, 'CCF: %s never set' % WNAME[mar])
@@ -2880,6 +2943,7 @@ class PU:
                 kind, target, conditional = 'call', upc & ~0x3ff | em & 0x3ff, False
         elif jf == 8 and RULES['jmpf8_goto_if'] and (
                 not cnd or RULES['jmpf8_goto_cndf'] and cnd in JMPF8_GOTO_CNDF
+                or upc in JMPF8_CTS_WORDS
                 or RULES['jmpf8_flag'] == 'goto' and cnd == 7 and field(x, 'EM1') in FLAG_CONDS):
             # rassy jmpf/9 arm 8: 'goto' short 'if cond' (RULES['jmpf8_goto_if'])
             if prev_cond is None or is_poison(prev_cond) or is_stale(prev_cond):

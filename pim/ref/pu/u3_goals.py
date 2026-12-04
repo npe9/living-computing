@@ -1430,6 +1430,7 @@ def run(verbose=False, entry=None, prog=None):
     FRESH.clear()
     READ_SINGLE.clear()
     READ_DEREF.clear()
+    PMV_DEREF.clear()
     del FREED[:]
     CARRIED.clear()
     del REFILLS[:]
@@ -1528,6 +1529,9 @@ def run(verbose=False, entry=None, prog=None):
             stop = str(e)
         nw = len(p.trace) - n0
         out['words'] += nw
+        if base == 'otherwise' and OTHERWISE_SUSPENDS and not stop and any(
+                w == (pimm.INT, SUSPENDED) for w in m_lines(m, lines).values()):
+            base = 'suspend'        # OTHERWISE_SUSPENDS: compared as a suspend
         for f in STEP_POKES:                        # injections
             f(p, name)
         if base == 'proceed':
@@ -1615,8 +1619,10 @@ def run(verbose=False, entry=None, prog=None):
                     out['mergers'] += 1
             if base == 'new_vector' and DECLARE_SIZED_POP and NV_SIZED_POP:
                 fails = declare_sized_pop(p, mem0, fails, 'y')
-            if DECLARE_COL_FREE and base in DEREF_GUARD_OPS:
+            if DECLARE_COL_FREE and (base in DEREF_GUARD_OPS or base in COL_FREE_OPS):
                 fails = declare_col_free(p, an0, mem0, r0, fails)
+            if base == 'set_vector_element' and DECLARE_SVE_OLD_DEREF:
+                fails = declare_sve_old_deref(p, m, rn, an0, r0, n0, fails)
             if base == 'collect_list':
                 fails = declare_collect_list(p, an0, mem0, r0, fails)
             if DECLARE_DEREF_REG and base in DEREF_GUARD_OPS:
@@ -1625,9 +1631,16 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_susp_push(p, r0, fails)
             if base == 'display_console':
                 fails += cmp_console(p, m, rn, lines, ns0)
-            if base == 'put_marked_value' and DECLARE_MARKED_CARRIED:
-                fails = declare_marked_carried(p, m, fails)
-            if base != 'put_marked_value':
+            ran = [u for u, _ in p.trace[n0:]]
+            refo_row = base == 'put_marked_value' and PMV_REFO_ROW in ran \
+                or base == 'set_marked_value' and SMV_REFO_ROW in ran
+            if refo_row and DECLARE_PMV_REFO_FREE:
+                fails = declare_col_free(p, an0, mem0, r0, fails)
+            if base == 'set_marked_value':
+                fails = declare_set_marked(p, m, rn, lines, r0, fails, refo_row)
+            if base in ('put_marked_value', 'set_marked_value') and DECLARE_MARKED_CARRIED:
+                fails = declare_marked_carried(p, m, fails, refo_row and DECLARE_PMV_REFO)
+            if base not in ('put_marked_value', 'set_marked_value'):
                 CARRIED.difference_update(int(ln.split()[1]) for ln in lines
                                           if ln.startswith('R '))
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
@@ -1637,7 +1650,7 @@ def run(verbose=False, entry=None, prog=None):
                     fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
                 if DECLARE_SIZED_POP:
                     fails = declare_sized_pop(p, mem0, fails)
-            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE:
+            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE or PMV_DEREF:
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
@@ -1897,6 +1910,10 @@ def same_carried(rn, fv, pv, what):
         return True
     if CARRY_READ_DEREF and fv and pv and not PU.is_stale(fv) and (tuple(fv), tuple(pv)) in READ_DEREF:
         print('      declared: %s holds %s, pimm.py %s (read_deref, carried)'
+              % (what, fmt(fv), fmt(pv)))
+        return True
+    if CARRY_PMV_REFO and fv and pv and not PU.is_stale(fv) and (tuple(fv), tuple(pv)) in PMV_DEREF:
+        print('      declared: %s holds %s, pimm.py %s (put_marked_value refo, carried)'
               % (what, fmt(fv), fmt(pv)))
         return True
     return rn.same(fv, pv, False, [], what)
@@ -2432,6 +2449,15 @@ SUSP_WAITERS_ONCE = True      # injection 'waiters_raw' (U3d: pimm.py's hook lis
 DECLARE_DOUBLE_HOOK = True    # injection 'double_hook_undeclared'
 
 
+# U3e eighteenth step (2026-12-04): otherwise when an earlier guard of the
+# predicate waited (pimm.py's i_otherwise: suspend_goal, as i_suspend; the
+# firmware's 1c00 then runs the suspension, u3e_ipl 931, 57 words) is
+# compared as a suspend (cmp_suspend, the picks and the R16 count): OURS,
+# the compare's choice, taken when pimm.py writes a SUSPENDED record.
+# Injection 'otherwise_suspend_off' (u3e_ipl.py).
+OTHERWISE_SUSPENDS = True
+
+
 def m_lines(m, lines):
     """pimm.py's M lines as {absolute address: word}, last write wins."""
     out = {}
@@ -2696,7 +2722,7 @@ def declare_col_free(p, an0, mem0, r0, fails):
     if not head0 or not head or PU.is_stale(head0) or PU.is_stale(head):
         return fails
     c = head[1]
-    if p.mem.get(c) != (VECT0X, head0[1]):
+    if p.mem.get(c) != (VECT0X, head0[1]) and not (COL_FREE_WHOLE_HEAD and p.mem.get(c) == head0):
         return fails
     for i, w in an0.items():
         n = 0
@@ -2714,6 +2740,79 @@ def declare_col_free(p, an0, mem0, r0, fails):
 
 
 FREED = []
+# U3e eighteenth step (2026-12-04): set_vector_element's own dereference
+# (5007 -> 0d87, A[x] a REFo to a long vector, u3e_ipl 610) frees the
+# REFo's cell as the guards' does: 0dcf pushes it on R19 (R19 := {VECT1o,
+# cell}: tag 12 here where 3278 and 0cf8 give 11, R19's tag not compared),
+# 0d95 links it ([cell] := {VECT0x, the old head}).  Declared as col_free
+# (OURS projection).  Injection 'sve_col_free_undeclared' (u3e_ipl.py).
+COL_FREE_OPS = {'set_vector_element'}
+# And b_add (u3e_ipl 636, A[x] a REFo to an integer): the entry's call 2979
+# -> 0ce0 walks the chain from A[x] and frees its cell at 0cee / 0cef
+# (MDR2 := R19, R19 := MAR1, [MAR1] := MDR2): the link is R19's old word
+# whole, whatever its tag (here {VECT1o, ..}, as 0dcf left R19 at 610; 3278
+# and 0d95 write the same whole word, VECT0x when R19 was).
+# COL_FREE_WHOLE_HEAD accepts it (OURS projection, as col_free).  Injections
+# 'badd_col_free_undeclared', 'col_free_whole_head_off' (u3e_ipl.py).
+COL_FREE_OPS.add('b_add')
+COL_FREE_WHOLE_HEAD = True
+# U3e eighteenth step: set_vector_element whose old element is a REFo to a
+# structure (u3e_ipl 999): the held routine dereferences the old element
+# (502e -> 4d70 -> 0df0, the 0e00 table, 0e0b W1d := the value, 0dfb the
+# cell back on R19) and gives Old the value reached; with A[x] itself a
+# REFo (0d87's 0dcf) two cells go back on R19 in one instruction.  pimm.py
+# gives Old the element as stored and collects nothing.  Declared (OURS
+# projections, as col_free and the put_marked_value refo pair):
+#   - every cell on R19 between its new head and its old one, written in
+#     this instruction, each the target of a REFo the instruction held
+#     (an A register before it, or a word it read), the last linking to
+#     R19's old word;
+#   - 'reg i: firmware V, pimm.py W' with W a reference whose chain in
+#     pimm.py's memory ends at a value the renaming pairs with V (or that
+#     differs from V in the MRB alone where the 'mrb' difference is carried,
+#     FRESH: u3e_ipl 999's VECT3o / VECT3x); the pair carried (PMV_DEREF).
+# Injection 'sve_old_deref_undeclared' (u3e_ipl.py).
+DECLARE_SVE_OLD_DEREF = True
+
+
+def declare_sve_old_deref(p, m, rn, an0, r0, n0, fails):
+    head0, head = r0.get(0x19), p.r.get(0x19)
+    out = fails
+    if head0 and head and not PU.is_stale(head0) and not PU.is_stale(head):
+        written = set(a for c in p.cycles[-(len(p.trace) - n0):] for a, _ in c['mem_writes'])
+        refo = set(w[1] for w in an0.values() if w and not PU.is_stale(w) and w[0] == pimm.REF)
+        refo |= set(w[1] for c in p.cycles[-(len(p.trace) - n0):] for _, w in c['mem_reads']
+                    if w and not PU.is_stale(w) and not PU.is_poison(w) and w[0] == pimm.REF)
+        chain, c = [], head[1]
+        while c != head0[1] and c in written and c in refo and len(chain) < 8:
+            chain.append(c)
+            c = p.mem[c][1]
+        if chain and c == head0[1] and p.mem.get(chain[-1]) in (head0, (VECT0X, head0[1])):
+            tags = tuple('heap %x: firmware wrote ' % a for a in chain)
+            out = [f for f in out if not f.startswith(tags)]
+            print('      declared: cells %s (single references) back on R19 (pimm.py collects'
+                  ' nothing)' % ', '.join('%x' % a for a in chain))
+            FREED.extend(chain)
+    res = []
+    for f in out:
+        hit = re.match(r'reg (\d+): firmware (\w\w):(\w+), pimm\.py (\w\w):(\w+)$', f)
+        if hit:
+            v = (int(hit.group(2), 16), int(hit.group(3), 16))
+            pw = w = (int(hit.group(4), 16), int(hit.group(5), 16))
+            n = 0
+            while w and w[0] & ~1 == pimm.REF and n < 16:
+                w, n = m.mem.get(w[1]), n + 1
+            mrb = CARRY_FRESH_MRB and n and w and v[1] in FRESH and w == (v[0] | 1, rn.f2p.get(v[1]))
+            if n and w and (mrb or rn.same(v, w, False, [], 'old')):
+                print('      declared: A%s := %s, the end of pimm.py\'s chain (set_vector_element'
+                      ' old element; pimm.py %s%s)' % (hit.group(1), fmt(v), fmt(pw),
+                                                    ', the end\'s MRB the mrb carried' if mrb else ''))
+                PMV_DEREF.add((v, pw))
+                continue
+        res.append(f)
+    return res
+
+
 # U3e fourteenth step (2026-12-03): collect_list x on {LISTo, c} held
 # directly (u3e_ipl 357, the merger's one-message list cell): the held 30a8
 # pushes the cell on R1a, the two-cell free list (c := the old head as it
@@ -2812,11 +2911,63 @@ def declare_deref_reg(p, an0, fails, mem0=None):
 # 'pmv_carried_undeclared' (u3e_ipl.py).
 DECLARE_MARKED_CARRIED = True
 CARRIED = set()
+# U3e eighteenth step (2026-12-04): put_marked_value x, y on A[y] a REFo
+# held directly runs the immediate's own row (setup.ODPF0_OWN_ROW): the
+# firmware walks the single reference, gives its cell back to R19 (the
+# cell := {VECT0x, the old head}) and puts the value reached in A[x] and
+# A[y] (MRB as read); pimm.py marks the reference (TR-248 sec. 6, PDSS
+# marks the source first): x = y = {REFx, cell}, and collects nothing.
+# Declared (OURS, projections of the firmware's single-reference GC, which
+# pimm.py does not have): the freed cell as declare_col_free's (the end of
+# A[y]'s REFo chain before the instruction, linked to R19's old head;
+# DECLARE_PMV_REFO_FREE), and the registers as declare_marked_carried's
+# (V the end of pimm.py's chain, a constant; DECLARE_PMV_REFO), x then in
+# CARRIED.  Applied only when the trace holds 3278 (PMV_REFO_ROW).
+# Injections (u3e_ipl.py): 'pmv_refo_free_undeclared',
+# 'pmv_refo_regs_undeclared'.
+# The register pair (V, pimm.py's {REFx, cell}) is then carried where the
+# value is copied on (same_carried: a set_* argument, a record cell, a
+# pick's argument; PMV_DEREF, CARRY_PMV_REFO), as READ_DEREF's.
+PMV_REFO_ROW = 0x3278
+SMV_REFO_ROW = 0x32ba         # set_marked_value's twin of 3278 (U3e eighteenth step)
+DECLARE_PMV_REFO_FREE = True
+DECLARE_PMV_REFO = True
+CARRY_PMV_REFO = True
+PMV_DEREF = set()             # (the firmware's value, pimm.py's {REFx, cell})
 
 
-def declare_marked_carried(p, m, fails):
+def declare_set_marked(p, m, rn, lines, r0, fails, refo_row):
+    """set_marked_value x, y (U3e eighteenth step): the argument cell
+    R10 + x against pimm.py's A line (argv[x]), as cmp_set_value's; on
+    the REFo walk (32ba) the firmware's value V against pimm.py's marked
+    reference W when V is the end of W's chain in pimm.py's memory (OURS
+    projection, as declare_marked_carried's; the pair carried, PMV_DEREF)."""
+    cell = r0[0x10][1] + p.ir_field('x')
+    al = [ln.split() for ln in lines if ln.startswith('A ')]
+    if len(al) != 1 or int(al[0][1]) != p.ir_field('x'):
+        return fails + ['set_marked_value: pimm.py A lines %s' % al]
+    pv = (int(al[0][2][:2], 16), int(al[0][2][2:], 16))
+    fv = p.mem.get(cell)
+    tag = 'heap %x: firmware wrote ' % cell
+    out = [f for f in fails if not f.startswith(tag)]
+    if same_carried(rn, fv, pv, 'argv[%d]' % p.ir_field('x')):
+        return out
+    w, n = pv, 0
+    while refo_row and DECLARE_PMV_REFO and w and w[0] & ~1 == pimm.REF and n < 16:
+        w, n = m.mem.get(w[1]), n + 1
+    if refo_row and DECLARE_PMV_REFO and n and w and w[0] not in check_pu.POINTER_TAGS \
+            and fv == (w[0] & ~1, w[1]):
+        print('      declared: argv[%d] := %s, the end of pimm.py\'s chain (set_marked_value'
+              ' refo walk; pimm.py %s)' % (p.ir_field('x'), fmt(fv), fmt(pv)))
+        PMV_DEREF.add((fv, pv))
+        return out
+    return out + ['cell R10+%d (%x): firmware %s, pimm.py argv[%d] %s'
+                  % (p.ir_field('x'), cell, fmt(fv), p.ir_field('x'), fmt(pv))]
+
+
+def declare_marked_carried(p, m, fails, refo_row=False):
     x, y = p.ir_field('x'), p.ir_field('y')
-    if y not in CARRIED:
+    if y not in CARRIED and not refo_row:
         return fails
     out, ok = [], True
     for f in fails:
@@ -2824,16 +2975,24 @@ def declare_marked_carried(p, m, fails):
         if hit and int(hit.group(1)) in (x, y):
             v = (int(hit.group(2), 16), int(hit.group(3), 16))
             w, n = (int(hit.group(4), 16), int(hit.group(5), 16)), 0
+            pw = w
             while w and w[0] & ~1 == pimm.REF and n < 16:
                 w, n = m.mem.get(w[1]), n + 1
             if n and w and w[0] not in check_pu.POINTER_TAGS and v == (w[0] & ~1, w[1]):
-                print('      declared: A%s := %s, the end of pimm.py\'s chain (carried from'
-                      ' A%d)' % (hit.group(1), fmt(v), y))
+                if y in CARRIED:
+                    print('      declared: A%s := %s, the end of pimm.py\'s chain (carried from'
+                          ' A%d)' % (hit.group(1), fmt(v), y))
+                else:
+                    print('      declared: A%s := %s, the end of pimm.py\'s chain (put_marked_value'
+                          ' refo row; pimm.py %s)' % (hit.group(1), fmt(v), fmt(pw)))
+                    PMV_DEREF.add((v, pw))
                 continue
             ok = False
         out.append(f)
     if ok:
         CARRIED.add(x)
+        if refo_row:                # A[y] holds the value too (x == y at u3e_ipl 557)
+            CARRIED.add(y)
     return out
 
 
@@ -2878,6 +3037,10 @@ def carried_fresh_mrb(p, rn, fails):
             if CARRY_READ_SINGLE and fv and fv[1] in READ_SINGLE and not fv[0] & 1 \
                     and pv == (fv[0] | 1, rn.f2p.get(fv[1])):
                 print('      declared: %s %s holds %s, pimm.py %s (read_single, carried)'
+                      % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
+                continue
+            if CARRY_PMV_REFO and fv and (fv, pv) in PMV_DEREF:
+                print('      declared: %s %s holds %s, pimm.py %s (put_marked_value refo, carried)'
                       % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
                 continue
         out.append(f)
@@ -3413,6 +3576,7 @@ def declare_atom_supply(p, m, fails):
 # as deref_reg's is (later compares meet pimm.py's reference, the
 # firmware's value).  Injection 'read_deref_undeclared' (u3e_ipl.py).
 DECLARE_READ_DEREF = True
+READ_DEREF_KEPT = True        # injection 'read_deref_kept_off' (u3e_ipl.py; eighteenth step)
 CARRY_READ_DEREF = True       # injection 'read_deref_carried_off' (u3e_ipl.py)
 READ_DEREF = set()            # (the firmware's value, pimm.py's {REFx, v'})
 
@@ -3428,14 +3592,21 @@ def declare_read_deref(p, m, rn, lines, after, mem0, r0, fails):
     v = old[1]
     val = mem0.get(v)
     head0, head = r0.get(0x19), p.r.get(0x19)
-    if not val or val[0] & ~1 in (pimm.REF, pimm.UNDF) or val[0] & 1 \
-            or p.mem.get(fel) != val or not head0 or not head or PU.is_stale(head0) \
-            or head[1] != v or p.mem.get(v) != (VECT0X, head0[1]):
+    if not val or val[0] & ~1 in (pimm.REF, pimm.UNDF) \
+            or p.mem.get(fel) != val or not head0 or not head or PU.is_stale(head0):
+        return fails
+    freed = head[1] == v and p.mem.get(v) == (VECT0X, head0[1]) and not val[0] & 1
+    # READ_DEREF_KEPT (U3e eighteenth step): a value with its MRB on (u3e_ipl
+    # 1009, {0f, e0002cea}) takes the 3440 table's row 3, 3443: the
+    # variable is given back (3455 R19 := XR, [v] := the value again, as it
+    # was) and the element := the value in place, x := the value
+    kept = READ_DEREF_KEPT and head[1] == head0[1] and p.mem.get(v) == val   # R19's tag not compared
+    if not freed and not kept:
         return fails
     pv_ = rn.f2p.get(v)
     # pimm.py's variable v' holds the same value (paired, MRB aside)
     pw = m.mem.get(pv_) if pv_ is not None else None
-    if not pw or pw[0] & ~1 != val[0] or (rn.f2p.get(val[1]) if val[0] in check_pu.POINTER_TAGS
+    if not pw or pw[0] & ~1 != val[0] & ~1 or (rn.f2p.get(val[1]) if val[0] in check_pu.POINTER_TAGS
                                           else val[1]) != pw[1]:
         return fails
     out, hit = [], False
@@ -3455,10 +3626,13 @@ def declare_read_deref(p, m, rn, lines, after, mem0, r0, fails):
                 hit = True
                 continue
         out.append(f)
-    if hit:
+    if hit and freed:
         print('      declared: element %x := %s in place, variable %x back on R19 (read_deref;'
               ' pimm.py writes no cell)' % (fel, fmt(val), v))
         FREED.append(v)
+    elif hit:
+        print('      declared: element %x := %s in place, variable %x kept (read_deref;'
+              ' pimm.py writes no cell)' % (fel, fmt(val), v))
     return out
 
 

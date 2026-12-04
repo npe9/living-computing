@@ -124,7 +124,11 @@ arms, 417-428 match, STOP 429 `set_vector_element`; seventeenth step:
 `set_vector_element`, `put_vector_3`, `b_add` and `new_atom` on the held
 words (new_atom's supply cells OURS), a merger stream's second and third
 messages, `read_variable`'s dereference and R19's refill declared,
-429-554 match, STOP 557 `put_marked_value` on a REFo). Story:
+429-554 match, STOP 557 `put_marked_value` on a REFo; eighteenth step:
+the firmware's single-reference collection run (`put_marked_value` and
+`set_marked_value` walking a REFo, `set_vector_element` and `b_add`
+through a REFo, freed cells declared), `otherwise` suspending, 557-1007
+match, STOP 1012 `wait_value`). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep

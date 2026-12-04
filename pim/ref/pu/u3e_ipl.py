@@ -287,9 +287,27 @@ PIMM_WAITING = 6
 # copying arm reached by a wake / get_bound_value, read_variable's
 # dereference, R19's refill).  429-554 match; STOP 557 at put_marked_value
 # on a REFo (its own-tag row 3278, not run: setup.ODPF0_OTHER_ROW).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=554, words=20310,
-                  stop='557 put_marked_value "ODPF 0 start for put_marked_value on tag 06:'
-                       ' the immediate\'s row not run"')
+# Eighteenth step (2026-12-04; ref/pu/readme/u3e.md "U3e, eighteenth
+# step"): put_marked_value's own row on a REFo (setup.ODPF0_OWN_ROW: the
+# entry 3278 with MAR1 := A[y]'s pointer; the cell freed to R19 and the
+# value copied, declared against pimm.py's marked reference and carried,
+# u3_goals PMV_DEREF).  557-607 match; then set_vector_element on a REF
+# operand (0d87's dereference: 0d95 ADF 3, pu.ADF3_WORDS; 0dcf's cancel
+# keeps MAR2, pu.CANCEL_KEEP_MAR2_WORDS; the REFo's cell freed, u3_goals
+# COL_FREE_OPS) and b_add on a REFo (setup.ODPF2_OTHER_ENTRY: the entry,
+# MDR1 the dereferenced value, COND false; 297a's CNDF 8 forms COND,
+# pu.J1_CNDF_WORDS; the cell freed, the link R19's whole old word,
+# COL_FREE_WHOLE_HEAD).  610-894 match; then wait_vector_N's form (setup
+# 'wait_vector_N', s_tag), otherwise that suspends (u3_goals
+# OTHERWISE_SUSPENDS; setup FORMS 'otherwise' the label, suspend's),
+# read_variable's REFx row (pu.DEREF_RUN 'refx'), set_marked_value
+# (setup 's_odpf7'; pu.JMPF8_CTS_WORDS; u3_goals declare_set_marked, the
+# PMV_DEREF carry in registers).  898-994 match; then set_vector_element's
+# old element dereferenced (pu LONG_EM1_FREE_W_WORDS + 0e0b; u3_goals
+# declare_sve_old_deref) and read_variable's 3440 row 3 (+ 3443;
+# READ_DEREF_KEPT).  999-1007 match; STOP 1012 wait_value (no set-up form).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1007, words=22486,
+                  stop="1012 wait_value 'no set-up form for wait_value'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -727,6 +745,34 @@ INJECT = {
     'read_deref_undeclared': _set(U3, DECLARE_READ_DEREF=False),
     'read_deref_carried_off': _set(U3, CARRY_READ_DEREF=False),
     'r19_refill_undeclared': _set(U3, DECLARE_R19_REFILL=False),
+    # The eighteenth step's rules off (OBSERVED in the step's README section)
+    'pmv_own_row_off': _set(SU, ODPF0_OWN_ROW=False),
+    'pmv_own_mar1_stale': _set(SU, ODPF0_OWN_MAR1=False),
+    'pmv_refo_free_undeclared': _set(U3, DECLARE_PMV_REFO_FREE=False),
+    'pmv_refo_regs_undeclared': _set(U3, DECLARE_PMV_REFO=False),
+    'pmv_refo_carried_off': _set(U3, CARRY_PMV_REFO=False),
+    'adf3_0d95_off': lambda: PU.ADF3_WORDS.discard(0x0d95),
+    'cancel_keep_mar2_off': lambda: PU.CANCEL_KEEP_MAR2_WORDS.discard(0x0dcf),
+    'cancel_step_mar2': lambda: PU.CANCEL_STEP_MAR2_WORDS.add(0x0dcf),
+    'sve_col_free_undeclared': _set(U3, COL_FREE_OPS=set()),
+    'odpf2_other_off': _set(SU, ODPF2_OTHER_ENTRY=False),
+    'odpf2_other_deref_off': _set(SU, ODPF2_OTHER_DEREF=False),
+    'j1_cndf_297a_off': lambda: PU.J1_CNDF_WORDS.discard(0x297a),
+    'badd_col_free_undeclared': _set(U3, COL_FREE_OPS={'set_vector_element'}),
+    'col_free_whole_head_off': _set(U3, COL_FREE_WHOLE_HEAD=False),
+    'wvn_form_off': lambda: SU.FORMS.pop('wait_vector_N'),
+    'otherwise_suspend_off': _set(U3, OTHERWISE_SUSPENDS=False),
+    'otherwise_label_off': lambda: SU.FORMS.update(otherwise=(None, None)),
+    'deref_refx_off': lambda: PU.DEREF_RUN.discard('refx'),
+    'smv_form_off': lambda: SU.FORMS.pop('set_marked_value'),
+    'smv_cond_off': _set(SU, ODPF7_COND=None),
+    'smv_cond_inverted': _set(SU, ODPF7_COND=False),
+    'smv_mar1_off': _set(SU, ODPF7_MAR1_ARG=False),
+    'jmpf8_cts_off': lambda: PU.JMPF8_CTS_WORDS.clear(),
+    'long_em1_free_w_0e0b_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x0e0b),
+    'long_em1_free_w_3443_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x3443),
+    'sve_old_deref_undeclared': _set(U3, DECLARE_SVE_OLD_DEREF=False),
+    'read_deref_kept_off': _set(U3, READ_DEREF_KEPT=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

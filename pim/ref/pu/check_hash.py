@@ -18,14 +18,17 @@ code) and A2 (NewX).
             tag is either 'same' (pimm.py gives the firmware's value) or
             'loud' (pimm.py refuses; the firmware's value is printed and
             pinned, ARMS_LOUD).
-  REF       A[x] a reference: the firmware takes 26c0 -> 0d87, the
-            dereference, and stops at 0d95 (ADF 3), not decoded here
-            (pinned, REF_STOP); pimm.py dereferences.
+  REF       A[x] a reference to an atom: the firmware takes 26c0 -> 0d87,
+            the dereference (0dc2's cancel keeping MAR2, 0d95's ADF 3:
+            pu.CANCEL_KEEP_MAR2_WORDS, ADF3_WORDS, U3e eighteenth step),
+            then 26e3 / 26e4 / 26c2; compared with pimm.py's, which
+            dereferences (until 2026-12-04 pinned as the stop at 0d95).
   random    RANDOM_N strings, seed RANDOM_SEED: word counts 0 .. 4095,
             random words, random descriptor top byte, MRB on or off.
 
 Pinned (2026-12-03): 62 tags: 29 same, 33 loud; 13 shapes same; the REF
-stop; 1000 random strings, all the same.
+stop; 1000 random strings, all the same.  2026-12-04: the REF case the
+same (A1 {INT, 99}, A2 {ATOM, 99}).
 
 Injections (--inject NAME), OBSERVED 2026-12-03:
   pimm_b_shl2     pimm.py's b << 1 made b << 2: FAIL tags 0e, 0f, the three
@@ -36,6 +39,8 @@ Injections (--inject NAME), OBSERVED 2026-12-03:
   lvec_second     pimm.py's long vector reads the second length cell:
                   FAIL 'lvect 9/8' only
   code_value      pimm.py gives a code its value, not 0: FAIL tag 26 only
+  cancel_keep_mar2_off  (2026-12-04) 0dc2's cancel leaves MAR2 STALE: the
+                  REF case STOPs at 26e3 (case_tag_setup on MDR1: STALE)
 The firmware is read from docs/nonlocal/psdpim.tar.Z (not in git).
 """
 import os
@@ -68,8 +73,7 @@ ARMS_LOUD = {0x08: 'e0010031', 0x09: 'e0010031', 0x0a: 'e0010031', 0x0b: 'e00100
              0x36: 'e0010031', 0x37: 'e0010031', 0x39: 'e0010031', 0x3a: 'e0010031',
              0x3b: 'e0010031', 0x3c: 'e0010031', 0x3d: 'e0010031',
              0x3e: '00000003', 0x3f: '00000003'}
-REF_STOP = 0x0d95
-PINNED = dict(same=29 + 13, loud=33, ref='stop 0d95', random=RANDOM_N, differ=0)
+PINNED = dict(same=29 + 13, loud=33, ref='same', random=RANDOM_N, differ=0)
 CTX = {}
 
 
@@ -185,10 +189,10 @@ def main(argv):
                   % ('ok  ' if ok else 'FAIL', name, fmt(pr), fmt(fr), n))
     # A[x] a reference
     pr, fr, n = run((pimm.REF, A0 + 0x50), {A0 + 0x50: (pimm.ATOM, 99)})
-    got['ref'] = fr if fr == 'stop %04x' % REF_STOP else 'got ' + fmt(fr)
-    if verbose or got['ref'] != 'stop %04x' % REF_STOP:
+    got['ref'] = 'same' if pr == fr else 'got ' + fmt(fr)
+    if verbose or got['ref'] != 'same':
         print('%s REF operand: pimm.py %s, firmware %s' % (
-            'ok  ' if got['ref'] == 'stop %04x' % REF_STOP else 'FAIL', fmt(pr), fmt(fr)))
+            'ok  ' if got['ref'] == 'same' else 'FAIL', fmt(pr), fmt(fr)))
     # seeded random strings
     rnd = random.Random(RANDOM_SEED)
     for _ in range(RANDOM_N):
@@ -253,6 +257,7 @@ INJECT = {
     'hash_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x26f1),
     'lvec_second': lambda: _pimm_patch(_lvec_second),
     'code_value': lambda: _pimm_patch(_code_value),
+    'cancel_keep_mar2_off': lambda: PU.CANCEL_KEEP_MAR2_WORDS.discard(0x0dc2),
 }
 
 
