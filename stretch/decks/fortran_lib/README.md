@@ -120,8 +120,10 @@ the previous segment's words, for a later BACKSPACE.
 - writing past the reserved arcs (p.26);
 - a READ at or past the end of the data;
 - a list longer than its record;
-- a unit with no disk IOD. This includes `REWIND TAPE`, the decimal tape
-  of item 4.
+- a READ or WRITE of a unit with no disk IOD. A REWIND of one goes to the
+  deck's `FIOREW` (since item 4's second slice): `REWIND TAPE` is
+  `iocs_tape`'s IOTREW, and this check's deck points FIOREW at IOERR, so
+  its REWIND 99 still fails loud.
 
 END FILE and BACKSPACE are not built.
 
@@ -172,7 +174,15 @@ read of sample 1 go through MCP's `$CHEX`, `$RD` and `$WAIT`.
 
 | file | what | checked by |
 |---|---|---|
-| `iocs_tape.strap` | `IOTGET`, the deck's FIOGET for a decimal tape unit: it finds the unit in FIOREF, gives `$CHEX` with IOCS's table of exits (IOTOE: four `$RET`s, Fig. 4) on the first operation, then `$RD` and `$WAIT`. It judges the status after the wait (EOP alone, else FLIBER) and turns the record's 80 BCD frames into IOCS's A8 record. | `tests/check_fortran_iocs_tape.py` |
+| `iocs_tape.strap` | `IOTGET`, the deck's FIOGET for a decimal tape unit: it finds the unit in FIOREF, gives `$CHEX` with IOCS's table of exits (IOTOE: four `$RET`s, Fig. 4) on the first operation, then `$RD` and `$WAIT`. It judges the status after the wait (EOP alone, else FLIBER) and turns the record's 80 BCD frames into IOCS's A8 record. `IOTREW`, the deck's FIOREW for a decimal tape: `$CHEX` if first, then `$REW` (C22-6678-1 p.45), no `$WAIT`. | `tests/check_fortran_iocs_tape.py` |
+
+REWIND u (C22-6751 p.14) is one entry, `iocs_bin`'s `IOREW`, chosen at run
+time: a disk IOD is rewound in FIOTAB; any other unit goes to the deck's
+hook `FIOREW`, IOTREW for a deck with a decimal tape, IOERR for one
+without. The check replays CHITRAN line 72's `REWIND TAPE` after sample
+1, then reads sample 1 again: the same IDENT and the same 150 words. MCP's
+calls after the rewind are `REW`, IOTOE's signal-exit `$RET` (the CS,
+"$REW completed"), then the records again.
 
 The loading deck's table, CHOSEN: `FIOREF` is the count n.0, then two
 words per decimal tape IOD:
@@ -182,8 +192,14 @@ words per decimal tape IOD:
 
 SCAFFOLD:
 - the read count is 8 words, because the model's tape has no gaps;
+- the rewind's channel signal comes from the bench (the model's REWIND
+  sends none), at IOTREW's return from `$REW`;
+- the go job's trap log is lengthened to 160 traps in this test's
+  assembly;
 - the IOD and REEL cards are on TWS;
-- SMAXUB is planted as a LIM card's conversion leaves it;
+- SMAXUB is planted as a LIM card's conversion leaves it (a LIM card on
+  TWS can not do it: YIO refuses it, MEASURED; the PC area's LIM card at
+  YC4B5 is the route, see the plan's "the LIM card: findings");
 - IOCS sits at 150000, entered from *MAIN*;
 - FORM, TAPE and NOBS are planted.
 

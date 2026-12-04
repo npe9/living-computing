@@ -1,7 +1,9 @@
 ! IOCS DECIMAL TAPE READ THROUGH MCP: READ (u,f) list on a decimal tape
-! IOD, the record brought in by MCP's own $CHEX, $RD and $WAIT.  A LIBRARY
-! FRAGMENT: no SLC and no END; it serves iocs_fmt.strap's FIOGET call and
-! needs iocs_out.strap beside it (IOERR) and the loading deck's FIOREF.
+! IOD, the record brought in by MCP's own $CHEX, $RD and $WAIT; and REWIND
+! u, MCP's $REW (IOTREW, below).  A LIBRARY FRAGMENT: no SLC and no END; it
+! serves iocs_fmt.strap's FIOGET call and iocs_bin.strap's IOREW (through
+! the deck's FIOREW), and needs iocs_out.strap beside it (IOERR) and the
+! loading deck's FIOREF.
 ! Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 4".  Checked by
 ! tests/check_fortran_iocs_tape.py, which runs it under MCP from the
 ! post-IPL image.
@@ -76,7 +78,9 @@ IOTGET  SX, $3, IOTSV
         LV, $4, 0($4)                   !its value: the unit's address
         KVI, $4, 0
         BXE, IOTERR                     !the system reader: not here
-        LV, $3, FIOREF                  !the number of entries
+        LVI, $3, IOTRD                  !after the search: the read
+        SV, $3, IOTCON
+IOTFND  LV, $3, FIOREF                  !the number of entries
         LVI, $5, FIOREF+1.0
 IOTFN1  KVI, $3, 0
         BXE, IOTERR                     !no decimal tape IOD for this unit
@@ -87,7 +91,7 @@ IOTFN1  KVI, $3, 0
         V-I, $3, 1.0
         B, IOTFN1
 IOTFN2  SV, $5, IOTENT
-        BB, 1.63($5), IOTRD             !$CHEX already given
+        BB, 1.63($5), IOTGO             !$CHEX already given
         LV, $5, 1.0($5)                 !the reference number
         B, $MCP                         !the first operation: $CHEX (p.23)
         , $CHEX
@@ -95,9 +99,11 @@ IOTFN2  SV, $5, IOTENT
         , IOTOE
         LV, $5, IOTENT
         CM1111(BU,1), 1.63($5)
-IOTRD   LV, $5, IOTENT
-        LV, $5, 1.0($5)
-        B, $MCP                         !$RD (p.43)
+IOTGO   LV, $5, IOTENT
+        LV, $5, 1.0($5)                 !the reference number
+        LV, $3, IOTCON
+        B, 0($3)                        !IOTRD or IOTRW1
+IOTRD   B, $MCP                         !$RD (p.43)
         , $RD
         , 0($5)
         , IOTCW
@@ -126,6 +132,30 @@ IOTEND  LX, $3, IOTSV
         LX, $6, IOTSV+3.0
         LX, $15, IOTSV+4.0
         B, 1.0($15)
+
+! ---- IOTREW: REWIND u of a decimal tape (CHITRAN line 72) ---------------
+! Entered from iocs_bin.strap's IOREW through the loading deck's FIOREW,
+! as IOREW was: $15 the R3a link, a1 the unit's address.  The first
+! operation on the unit gives $CHEX first (p.23), as a read does.  Then
+! MCP's $REW (C22-6678-1 p.45), and back: NO $WAIT (CHOSEN).  MCP holds
+! the unit's next operation while its REW bit is on (MCP listing p.177
+! l.41, "LOOP IF MOUNT OR REW BIT ON") and clears the bit when the unit's
+! channel signal comes in (p.126 l.4, KFAKE l.46): p.45's CS, "$REW
+! completed and new tape at load point".
+IOTREW  SX, $3, IOTSV
+        SX, $4, IOTSV+1.0
+        SX, $5, IOTSV+2.0
+        SX, $6, IOTSV+3.0
+        SX, $15, IOTSV+4.0
+        LV, $4, 0.0($15)                !a1, the unit's address
+        LVI, $3, IOTRW1                 !after the search: the rewind
+        SV, $3, IOTCON
+        B, IOTFND
+IOTRW1  B, $MCP                         !$REW (p.45)
+        , $REW
+        , 0($5)
+IOTRW2  B, IOTEND                       !back to the program
+
 IOTERR  LX, $3, IOTSV
         LX, $4, IOTSV+1.0
         LX, $5, IOTSV+2.0
@@ -150,5 +180,6 @@ IOTBUF  DD(BU,64), 0                    !p.26's 17 words at most
 IOTSV   DD(BU,64), 0
         DR(N), (4)
 IOTENT  XW, 0, 0, 0
+IOTCON  XW, 0, 0, 0                     !where the search goes on: IOTRD/IOTRW1
 IOTK6   XW, 0.6, 0, 0                   !one frame
 IOTK8   XW, 0.8, 0, 0                   !one A8 character

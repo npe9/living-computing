@@ -1,8 +1,8 @@
 ! IOCS BINARY DISK: READ (u) list, WRITE (u) list and REWIND u on a disk
 ! IOD, the disk as a pseudo tape.  A LIBRARY FRAGMENT: no SLC and no END;
 ! it needs iocs_fmt.strap and iocs_out.strap beside it (IOSAVE, IOXIT,
-! IOERR, IOSV, IOFP, IOLP), and the loading deck's FIOTAB, FIODSK and
-! FLIBER.  Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 3".
+! IOERR, IOSV, IOFP, IOLP), and the loading deck's FIOTAB, FIODSK, FIOREW
+! and FLIBER.  Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 3".
 ! Checked by tests/check_fortran_iocs_bin.py.
 !
 ! RECONSTRUCTION.  What is printed, C22-6751 (read in the page images
@@ -40,6 +40,9 @@
 !   IOBWE                                                the record ends
 !   IOBRS / IOBRI / IOBRE                                READ (u), the same
 !   IOREW  a1 = the unit's address                       REWIND u
+!          (a unit with no disk IOD: the loading deck's FIOREW, entered
+!          as IOREW was, so a decimal tape's REWIND is iocs_tape.strap's
+!          IOTREW; R3d item 4, CHOSEN)
 !
 ! FIOTAB, the loading deck's file table (CHOSEN): word 0 the number of
 ! files, n.0; then 8 words per disk IOD:
@@ -212,14 +215,33 @@ IOREW   SX, $14, IOSV+9.0
         LVI, $14, $+1.0
         B, IOSAVE
         LV, $6, 0.0($15)                !a1, the unit
+        CM1111(BU,1), IOBRWF            !a unit with no disk IOD: FIOREW
         CNOP
         LVI, $13, $+1.0
-        B, IOBFND                       !a tape unit (item 4): fails loud
+        B, IOBFND
+        CM0000(BU,1), IOBRWF
         LVI, $3, 0
         SV, $3, 3.0($1)                 !the first arc of the file (p.14)
         SV, $3, 4.0($1)
         SV, $3, 7.0($1)                 !no segment before it
         B, IOBX
+
+! REWIND of a unit with no disk IOD: the caller's registers back, then
+! the loading deck's FIOREW with the caller's link in $15 (a decimal tape:
+! iocs_tape.strap's IOTREW; none: IOERR, the bad stop).  CHOSEN, R3d item 4.
+IORWT   CM0000(BU,1), IOBRWF
+        LX, $1, IOSV
+        LX, $2, IOSV+1.0
+        LX, $3, IOSV+2.0
+        LX, $4, IOSV+3.0
+        LX, $5, IOSV+4.0
+        LX, $6, IOSV+5.0
+        LX, $7, IOSV+6.0
+        LX, $8, IOSV+7.0
+        LX, $13, IOSV+8.0
+        LX, $14, IOSV+9.0
+        LX, $15, IOSV+10.0
+        B, FIOREW
 
 IOBX    LV, $1, IOFP                    !leave the FORMAT state as it was
         LV, $2, IOLP
@@ -229,7 +251,7 @@ IOBX    LV, $1, IOFP                    !leave the FORMAT state as it was
 IOBFND  LV, $8, FIOTAB                  !the number of files
         LVI, $1, FIOTAB+1.0
 IOBFN1  KVI, $8, 0
-        BXE, IOERR                      !no disk IOD for this unit
+        BXE, IOBFNM                     !no disk IOD for this unit
         L(N), 0($6)
         K(N), 0($1)
         BAE, IOBFN2
@@ -238,6 +260,8 @@ IOBFN1  KVI, $8, 0
         B, IOBFN1
 IOBFN2  SV, $1, IOBFE
         B, 0($13)
+IOBFNM  BB, IOBRWF, IORWT               !REWIND: the deck's FIOREW
+        B, IOERR                        !READ or WRITE: fails loud
 
 ! ---- IOBNRM: the position into $3, $2, stepping past a full arc; past
 ! the reserved arcs fails loud.  Link $13. ------------------------------
@@ -341,6 +365,7 @@ IOBBUF  DD(BU,64), 0                    !one arc
 IOBDA   XW, 0, 0, 0                     !FIODSK's absolute arc
 IOBDD   DD(BU,64), 0                    !bit 0: 1 write, 0 read
 IOBFE   XW, 0, 0, 0                     !the statement's table entry
+IOBRWF  DD(BU,64), 0                    !bit 0: IOREW's search (a miss: FIOREW)
 IOBCP   XW, 0, 0, 0                     !the open control word's place
 IOBSN   XW, 0, 0, 0                     !the segment's words (left)
 IOBIT   XW, 0, 0, 0
