@@ -1245,7 +1245,7 @@ From the sweep, not from the documentation alone:
      where **drawing any part of a net stops**, the fixed net and the
      owner's live view alike (`psi/readme/mendels_drives.md` "The create step's drives").
    The stand-ins added for it are listed in `psi/readme/mendels_link.md` "MENDELS".
-2. **aligndp (No.55) and logisim (No.69).** Each has one ESP file
+2. **aligndp (No.55) and logisim (No.59).** Each has one ESP file
    (`dna3d.esp`, 503 lines; `simulation.esp`, 1,691) that reaches the
    KL1 half through `pimfep##as_pimos_string_io_device`, the FEP string
    I/O SIMPOS's login already uses. Their KL1 halves stopped only at
