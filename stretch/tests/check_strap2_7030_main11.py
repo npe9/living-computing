@@ -24,6 +24,14 @@ THE ITEMS.
     to Box 25, not past Box 24) is Box 27 YES too, and a bare point after S
     is read as the chart draws it, as "(.": "4S2.6)1" is 4S2 with the g.p.
     (.6)1.
+  A second E, and a specified exponent of 2**24 or more (item 3).  Message
+    50 "MORE THAN ONE E IN NUM. DD" (p.177, DNUM's) has no box: CHOSEN, as
+    Box 20's 48 for a second point, the E is passed over and the digits
+    after it join the specified exponent ("5E2E3" is 5E23).  The exponent,
+    specified less running, goes to DNADJ whole, and MQDDPP's Boxes 3, 15-16
+    (chart CI p.111) give 113 and the bound 2**18 - 1 for one of 2**18 or
+    more; the rows here are zero data, whose bounded power (it overflows
+    the 7030's exponent) is multiplied away.
 
 THE ORACLES.
   guide   main10's unit checks (status, messages, $5, the eight words,
@@ -41,7 +49,8 @@ THE ORACLES.
   2 the host raises 65 (fatal, the statement lost) on a radix or Fn after
     a datum or after X: 17(8), 17(8),2, 17(F3), 5X3(8); the deck gives 65
     and goes on.  It raises 67 on 4S2.6)1, which the deck reads as the g.p.
-    (.6)1 (Box 27 as drawn).
+    (.6)1 (Box 27 as drawn).  It raises 50 on a second E and 113 on an
+    exponent of 2**18 or more (dnum.py), where the deck goes on.
 
 MEASURED 2026-12-04: 10 records (9 statements and END), 580,824 model
 steps.  EXACT: none.  HOST: none.
@@ -56,6 +65,16 @@ test at the copy, STRAP2_7030_TAG its module); control: all checks pass.
   4 Box 24: no Box 36 (every '(' after a  FAIL the run (the radix read as a
     datum a g.p., as before)              g.p.'s value)
   5 Box 37: no message 65                 FAIL units
+5 of 5 caught (measured with the 9 statements of items 2 and 5).
+Item 3, 2026-12-04, with the 19 statements (20 records, 1,308,912 model
+steps):
+  6 a second E halts 17 (as before)       FAIL the run
+  7 a second E: no message 50             FAIL units
+  8 a second E as Box 28 draws it (P.R.   FAIL units, EXACT (5E2E3 is 2E3)
+    saved again)
+  9 the specified exponent tested in 24   FAIL units (0E16777216: no 113,
+    bits (bits 36-59)                     DNADJ skipped)
+ 10 2**24 or more halts 17 (as before)    FAIL the run
 5 of 5 caught.
 """
 import os
@@ -104,6 +123,16 @@ BLOCKS = [
     ("DD(N),347.89E12(.63,2)1011", "dd"),           # C28-6129 p.30 a, the second case
     ("DD(N),4S2.6)1", ("raise", 67)),               # a bare point after S, as drawn
     ("DD(N),3(.6,8)17", "dd"),
+    ("DD(N),5E2E3", ("raise", 50)),                 # a second E: 50, 5E23
+    ("DD(N),1.5E1E2", ("raise", 50)),               # 1.5E12
+    ("DD(N),2E-1E1", ("raise", 50)),                # 2E-11
+    ("DD(N),7E3E", ("raise", 50)),                  # 7E3
+    ("DD(N),0E16777216", ("raise", 113)),           # 2**24: MQDDPP's 113
+    ("DD(N),0E281474976710656", ("raise", 113)),    # 2**48
+    ("DD(N),0E99999999999999999999", ("raise", 113)),
+    ("DD(N),0E262144", ("raise", 113)),             # 2**18
+    ("DD(N),0E262143", "dd"),                       # 2**18 - 1: no message
+    ("DD(N),0.0E262144", "dd"),                     # less the running one: in range
 ]
 # The g.p. written alone, for the guide's chain (the host's GETFLD).
 CHAIN_SRC = {"(.6)1": "DD(N),(.6)1", "(8,.10)17": "DD(N),(8,.10)17",
@@ -138,6 +167,47 @@ class Chart11(M9.Chart):
             self.gb = True
             return self.box32()
         return super().step()
+
+    def dnum(self):
+        """main9's DNUM, with a second E (message 50, CHOSEN: passed over,
+        its digits joining the specified exponent's) and MQDDPP's range on
+        the exponent, specified less running (113 and the bound 2**18 - 1,
+        its sign kept)."""
+        radix = self.drad
+        digs = M9.DIG[:radix] if radix > 10 else "0123456789"
+        m = re.match(rf"([{digs}.]*)", self.t[self.i:])
+        mant = m.group(1)
+        self.i += m.end()
+        e = None
+        if radix <= 10:
+            m2 = re.match(r"E([+-]?)(\d*)", self.t[self.i:])
+            if m2:
+                sign, d = m2.group(1), m2.group(2)
+                self.i += m2.end()
+                self.drad = 10
+                while self.ch() == "E":
+                    self.msgs.add(50)
+                    self.i += 1
+                    m3 = re.match(r"\d*", self.t[self.i:])
+                    d += m3.group(0)
+                    self.i += m3.end()
+                e = int(sign + (d or "0"))
+        head, _, tail = mant.partition(".")
+        n = 0
+        for c in head + tail:
+            n = n * radix + M9.DIG.index(c)
+        point = "." in mant
+        if e is None:
+            v = F(n, radix ** len(tail))
+        else:
+            x = e - len(tail)
+            if abs(x) >= 1 << 18:
+                self.msgs.add(113)
+                x = (1 if x > 0 else -1) * ((1 << 18) - 1)
+            v = n * F(10) ** x
+        if (point and tail) or (e is not None and (point or e < 0)):
+            self.b = True
+        return v
 
 
 def field11(text, fn, radix):

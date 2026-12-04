@@ -54,9 +54,8 @@
 !   16 MQDD Box 4, MQDALF Box 12: the unit past Bcfxtx (IOFULL, which
 !      moves the unit to the buffer's start, p.100, is not written:
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
-!   17 a numeric DD form not written yet (step 4d-ii): DNUM's second E
-!      (message 50 has no box) or a specified exponent of 2**24 or more,
-!      a parenthesis MQDEMB cannot read, a special exponent over 1023,
+!   17 a numeric DD form not written yet (step 4d-ii): a parenthesis
+!      MQDEMB cannot read, a special exponent over 1023,
 !      MQLL4's zero divisor (MQDNUM's /, "5/0"), MQDNUM's $INF, a ninth
 !      level, an operation's (.n) entry mode
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
@@ -5387,13 +5386,20 @@ MQNSYN  LV, $8, MQNSYZ
 !   1.75E4 (the running exponent -1, less one for the 5).  C28-6129 p.29
 !   prints "17.5 E 5" as a legal datum, so Box 28's "SAVE P.R." is read
 !   as saving the running exponent with it, and Box 31 adds the specified
-!   exponent to the saved one.  A second E (B on): halt 17 (message 50,
-!   "MORE THAN ONE E IN NUM. DD", p.177, has no box: not written).
+!   exponent to the saved one.  A second E (B on, DN27E): message 50,
+!   "MORE THAN ONE E IN NUM. DD" (p.177, DNUM's), which has no box.
+!   CHOSEN, as Box 20's 48 for a second point: the E is passed over and
+!   the digits after it go on into the specified exponent ("5E2E3" is
+!   5E23).  As drawn, Box 28 would save the exponent read so far as P.R.
+!   and lose the datum.
 !   Box 30 (B on), Box 31 "ADD SPECIFIED EXPONENT TO RUNNING EXPONENT AND
 !   RETURN PREV. RESULTS"; Boxes 32-33 the exponent (specified less
 !   running) nonzero: Box 34 DNADJ, in the radix then in effect (10 after
-!   an E).  CHOSEN: DNADJ's product becomes P.R., and Box 35 sets it up as
-!   for an integer (the same value Box 34's exit leaves).
+!   an E).  The exponent goes to DNADJ as the double precision number it
+!   is (DNXD, any size: MQDDPP's Boxes 3, 15-16 give 113 and the bound
+!   2**18 - 1 for one of 2**18 or more).  CHOSEN: DNADJ's product becomes
+!   P.R., and Box 35 sets it up as for an integer (the same value Box 34's
+!   exit leaves).
 !   Fig. 26's b (CHOSEN, the host's dnum.py, C28-6129 p.29): a digit after
 !   a point in the datum (Box 18 with B off), or an E with a point in the
 !   datum, or a negative, nonzero specified exponent.  DNFRAC is only ever
@@ -5535,7 +5541,7 @@ DN27    SV, $3, MTMP
         BZAE, DN30
         L(BU,1), DNIND+.1
         KI(BU,1), 1
-        BAE, MQDEZ7
+        BAE, DN27E
         LI(BU,1), 1
         ST(BU,1), DNIND
         ST(BU,1), DNIND+.1
@@ -5550,6 +5556,13 @@ DN27    SV, $3, MTMP
         SIC, GETCHZ
         B, GETCHA
         B, DNCR10
+! A second E (B on): message 50 "MORE THAN ONE E IN NUM. DD" (p.177,
+! DNUM's), no box: CHOSEN, as Box 20's 48 for a second point, the E is
+! passed over (Box 10, GETCHA) and the digits after it go on into the
+! specified exponent: "5E2E3" is 5E23.
+DN27E   LI(BU,1), 1
+        ST(BU,1), MMSG+.50
+        B, DN13X
 ! Box 30 (B on), Box 31; Boxes 32-34.  The exponent, specified less
 ! running, at exponent 48 unnormalized (D+(U) aligns the specified one,
 ! an integer, to it)
@@ -5593,11 +5606,8 @@ DN31D   L(BU,64), DNSPR
         ST(BU,64), DNPR
         L(BU,64), DNSPR+1.0
         ST(BU,64), DNPR+1.0
-        L(BU,24), DNXD+.12
-        KI(BU,24), 0
-        BZAE, MQDEZ7
-        L(BU,24), DNXD+.36
-        KI(BU,24), 0
+        L(BU,48), DNXD+.12
+        KI(BU,48), 0
         BAE, DN35
 DN34    SIC, DNADZ
         B, DNADJ
