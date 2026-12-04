@@ -195,7 +195,7 @@ SCAFFOLD:
 - the read count is 8 words, because the model's tape has no gaps;
 - the rewind's channel signal comes from the bench (the model's REWIND
   sends none), at IOTREW's return from `$REW`;
-- the go job's trap log is lengthened to 160 traps in this test's
+- the go job's trap log is lengthened to 200 traps in this test's
   assembly;
 - the IOD and REEL cards are on TWS;
 - IOCS sits at 150000, entered from *MAIN*; the bench parks it outside PP

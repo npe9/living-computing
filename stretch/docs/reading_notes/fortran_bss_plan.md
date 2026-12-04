@@ -1800,13 +1800,13 @@ MEASURED (the stop each fix moved):
 `$SCR`. CHOSEN rules, 2026-12-04 (written before coding).**
 - Read (`decks/fortran/ad0646577_chitran.cards`, the main's deck lines;
   ink-verified transcription): line 25 READ 100,NOSAM,TAPE,GROUP,NOTRAN,
-  (IT(I),I=1,NOTRAN); lines 28 GROUP=GROUP+1, 30 IF(GROUP.GT.1.AND.
+  (IT(I),I=1,NOTRAN); lines 29 GROUP=GROUP+1, 30 IF(GROUP.GT.1.AND.
   NOSAM.EQ.1)GROUP=1, 35 IF(GROUP.EQ.1)GO TO 201; line 37 READ 400,POOLID;
   line 39 READ 101,INTOVP,NOINTP,(INTERP(L),L=1,NOINTP) under line 40's
   FORMAT(5X,15I5/((16I5))); lines 41-45, the DO 200 loop over NOJOBS
   (EQUIVALENCE(NOSAM,NOJOBS), line 17): line 43 READ 100,NOBS,INTOV,NOINT,
   (INTER(L),L=1,NOINT), line 44 NOBSA(I)=NOBS, line 45 WRITE(10) of the
-  same items.  CHI then reads them back after its REWIND 10 (line 112):
+  same items.  CHI then reads them back after its REWIND 10 (line 108):
   line 116 READ(10)NOBS,INTOV,NOINT,(INTER(I),I=1,NOINT), and line 120's
   tape read takes NOBS observations.
 - **So NOBS is carried by sample 1's control card** (the data's card 5,
@@ -1826,13 +1826,14 @@ MEASURED (the stop each fix moved):
     (deck words 30-59, 60-89, 90-119).  To be MEASURED, not assumed: that
     each refill comes after the previous load's EE/EOP report and that
     SERVICE THE CARD READER is typed before each.
-  - **The replay:** lines 22 and 25 as before; then lines 28, 30 and 35 on
+  - **The replay:** lines 22 and 25 as before; then lines 29, 30 and 35 on
     the values read (GROUP+1 = 1, or NOSAM = 1, skips the pool cards);
     lines 37 and 39; the DO 200 loop for I = 1..NOSAM, each card into
     its own sample's NOBS, INTOV, NOINT, INTER (as
-    `check_fortran_iocs_in.py`) and NOBSA(I).  Lines 27 and 31-34
-    (GROUP > 3: STOP; the IPRINT = 2 branch) are not replayed; the read
-    values do not take them (checked).
+    `check_fortran_iocs_in.py`) and NOBSA(I).  Lines 27, 28 and 31-34
+    (IPRINT = 1; GROUP > 3: STOP; the IPRINT = 2 branch) are not replayed;
+    the read values do not take them (the control card's check pins
+    GROUP = 1, NOSAM = 2).
   - **SCAFFOLD, the unit-10 leg:** this job's FIOTAB holds no disk IOD
     (R3d item 3 step 3 puts 12B and 10B on the model's disk), so line 45's
     WRITE(10) and line 116's READ(10) are not replayed.  CHI's NOBS is
@@ -1865,7 +1866,8 @@ pool card, sample 1's and sample 2's control cards.  MEASURED:
   (line 45's WRITE(10), line 116's READ(10)) until R3d item 3 step 3.
 - Injections, OBSERVED (the test's header): swapsamp 6 FAIL (NOBS = 125),
   norefill3 15 FAIL (the fifth `$SCR` waits at 224527.00 to the step
-  cap), mcpop 23 FAIL (below); onereel 7, nositio 23 and earlyret 23
+  cap), poolcards 2 FAIL (POOLID and READ 101, as predicted), ptrl160 1
+  FAIL (the trap-log check), mcpop 23 FAIL (below); onereel 7, nositio 23 and earlyret 23
   re-run on step 4.
 
 **The stage-4 stub's FROM_READER rules, 2026-12-04**
@@ -1887,7 +1889,7 @@ pool card, sample 1's and sample 2's control cards.  MEASURED:
 (not fixed; FREQ_DIFFER stays pinned in `check_fortran_iocs_bin.py`).**
 - Where the edges are (exact rational arithmetic, host): in test 4 the
   pooled observations are deviations from each sample's mean (CHI lines
-  136-144), MIN and MAX are sample 1's (MINP, MAXP: 5.7 - mean1 and 24.7 -
+  131 and 134-140), MIN and MAX are sample 1's (MINP, MAXP: 5.7 - mean1 and 24.7 -
   mean1), so RANGE = 19 and DELTA = 0.475 exactly, and JJ = (OBSERV-MIN)/
   DELTA (line 196) is an EXACT integer for every sample-1 observation x
   with x - 5.7 a multiple of 0.475: 5.7, 7.6, 9.5, 11.4, 13.3, 15.2, 17.1,
@@ -1900,27 +1902,27 @@ pool card, sample 1's and sample 2's control cards.  MEASURED:
 - **A host simulation of 48-bit normalized floating point**
   (`tests/study_chitran_bin_edges.py`, host only, not in the suite: each decimal input converted to 48 bits either
   truncated or to nearest; each +, -, / truncated or to nearest; the
-  sample means summed in order, CHI lines 122-129) gives, for test 4:
+  sample means summed in order, CHI lines 126-128) gives, for test 4:
   - input truncated, arithmetic truncated: no observation off its exact
     bin (the model's counts);
   - **input to nearest, arithmetic truncated: exactly 11.4 (twice) and
     22.8 one bin low, i.e. the 7030's printed counts in all 40 cells;**
   - input truncated, arithmetic to nearest: 13.3 and 17.1 low (wrong);
   - both to nearest: seven values low (wrong).
-- **The same holds for test 1** (sample 1, 20 intervals, DELTA = 0.95):
+- **The same holds for tests 1-3** (sample 1, 20 intervals, DELTA = 0.95):
   exact and truncated/truncated arithmetic differ from the printed column
   in rows 6-7 and 18-19 (10/18 printed, 8/20 computed; 3/2 printed, 2/3
   computed); input to nearest with truncated arithmetic reproduces all
   20 printed cells.  Test 3 (sample 2, 15 intervals) has no edge value
-  and every variant matches.  Test 2's transcription has 24 of its 25
-  rows (not compared); tests 5-8 (LN X) need ALOG's last bits and were
+  and every variant matches.  Test 2 (25 intervals) matches under
+  exact, truncated/truncated and nearest/truncated alike; tests 5-8 (LN X) need ALOG's last bits and were
   not simulated.
 - **INFERENCE (not checked on the model):** the 7030 run's decimal input
   conversion (IBM's IOCS F conversion, lost) produced, for these values,
   the binary number nearest the decimal (or at least one not below it),
-  while the arithmetic truncated (the simulation's assumption, as the
-  model's floating point does; the Reference Manual's rule was not
-  re-read for this note).  The model's counts match exact arithmetic, which
+  while the arithmetic truncated (an ASSUMPTION of the simulation, about
+  the 7030 and about the model alike: neither was measured for this
+  note, and the Reference Manual's rule was not re-read).  The model's counts match exact arithmetic, which
   points at our iocs_in.strap F conversion giving a value at or below the
   decimal (it converts by exact powers of ten, CHOSEN).  So the likely
   cause is the reconstructed input conversion, not the model's floating

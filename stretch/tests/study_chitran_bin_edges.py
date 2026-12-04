@@ -2,7 +2,7 @@
 """study_chitran_bin_edges.py -- HOST-ONLY STUDY, not a suite check
 (docs/reading_notes/fortran_bss_plan.md "CHITRAN test 4's FREQ_DIFFER").
 
-CHITRAN's FREQUENCY column bins JJ=(OBSERV(K)-MIN)/DELTA (deck lines 168
+CHITRAN's FREQUENCY column bins JJ=(OBSERV(K)-MIN)/DELTA (deck lines 169
 and 196).  For several observations of sample 1 that quotient is an EXACT
 integer in real arithmetic, so the bin is decided by the last bit of the
 floating point.  This script simulates 48-bit normalized floating point
@@ -11,9 +11,11 @@ converted truncated ('t') or to nearest ('n'), each +, -, / truncated or
 to nearest -- and prints, for test 4 (pooled X, 40 intervals), which
 observations land off their exact-arithmetic bin, and for tests 1 and 3
 (X, one sample) which printed FREQUENCY cells each convention misses.
+The truncated arithmetic is an ASSUMPTION about the 7030 (and the model),
+not measured here.
 
 MEASURED 2026-12-04: input to nearest with truncated arithmetic reproduces
-the printed columns of tests 1, 3 and 4 in every cell; truncated input
+the printed columns of tests 1-4 in every cell; truncated input
 (and exact arithmetic) gives the model's test-4 counts (FREQ_DIFFER in
 check_fortran_iocs_bin.py).  Usage: python3 study_chitran_bin_edges.py
 """
@@ -80,7 +82,7 @@ def printed_tables():
             rows = []
             i += 1
             while i < len(outp) and not outp[i].startswith("0X REPRESENTS"):
-                mm = re.match(r"\s+(-?[\d.]+)\s+(\S+)\s", outp[i])
+                mm = re.match(r"\s+(-?[\d.?]+)\s+(\S+)\s", outp[i])    # '?' an illegible digit
                 if mm:
                     rows.append(mm.group(2))
                 i += 1

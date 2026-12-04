@@ -106,7 +106,7 @@ SCAFFOLD (each labelled where it is built):
     cycles: YIO's UNCODE (disposition 4.0) refuses a LIM card (MCP listing
     p.271 ll.9-15), so a LIM card on TWS can not set SMAXUB.  12 FAIL.
   - THE TRAP LOG: the go job's stub logs 64 traps; this test lengthens
-    PTRL to 160 traps in its own assembly (install()).
+    PTRL to 200 traps in its own assembly (install(); 160 until step 4).
 
 R3D4_TAMPER (measurement only) names an injection; R3D4_PCLOG, R3D4_STOP,
 R3D4_OPER, R3D4_STEPS and R3D4_KEEP are diagnosis knobs; R3D4_SCRPROBE=1
@@ -128,7 +128,7 @@ CHITRAN's main lines 22 and 25:
 through iocs_scr.strap's IOSGET (FIOGET) and MCP's $SCR, then the tape
 reads above with TAPE as read.
 STEP 4 (2026-12-04, plan "the system reader, step 4"): ALL six data
-cards.  After line 25 the replay takes lines 28, 30 and 35 on the values
+cards.  After line 25 the replay takes lines 29, 30 and 35 on the values
 read (GROUP+1 = 1 or NOSAM = 1 skips the pool cards), then
     37  READ 400,POOLID                           FORMAT(10A8)
     39  READ 101,INTOVP,NOINTP,(INTERP(L),L=1,NOINTP)   (5X,15I5/((16I5)))
@@ -149,7 +149,9 @@ CHECKED, besides the oracles above: six $SCRs before $CHEX; FORM is the
 FORM card in A8; NOSAM..IT(2) the control card's integers, IT(3) untouched;
 POOLID card 3 in A8; INTOVP, NOINTP, INTERP(1) = 5, 1, 40, INTERP(2)
 untouched; each sample's NOBS, INTOV, NOINT, INTER and NOBSA(I); NOBS =
-150; SERVICE THE CARD READER typed three times; the trap log not full;
+150; SERVICE THE CARD READER typed three times (a count only: it still
+passes under norefill3, and fails only in the early-stop injections); the
+trap log not full;
 OUTPT gets a label, a tape mark and one 150-word print record from the
 load point and tape 4156 nothing; the reader's reports and the operator
 actions.  Also IOSTAB, word for word, against Appendix F's punches
@@ -160,6 +162,11 @@ TDONE after 9,260,305 cycles; each run alone):
               only: 6 FAIL -- the observations (NOBS = 125: 25 left 0),
               the DATA check, MCP's path (17 records), both DO 200 checks,
               NOBS = 150.  TDONE after 8,931,284 cycles.
+  poolcards -- card 3's first character T, card 4's INTERP(1) 41, in the
+              reader deck only: 2 FAIL, as predicted -- POOLID and READ
+              101.  TDONE after 9,261,699 cycles.
+  ptrl160  -- the trap log at its old 160 traps: 1 FAIL, as predicted --
+              the trap log filled (160 of 160); every other check passed.
   norefill3 -- no third refill: 15 FAIL -- the fifth $SCR is never
               answered, the spooler waits at 224527.00 (p.224 l.17's
               DRIO) to the step cap (12M); TDONE, IDENT, observations,
@@ -271,9 +278,10 @@ IOCS_STASH = 0o260000       # SCAFFOLD: where the bench parks IOCS until the go
 TAPE_UNIT = 5               # CHITRAN's data card: TAPE = 5
 REF_5D = 1                  # p.25 rule 3: 2D, 3D are pseudo-IODs
 REC_WORDS = 8
-PTRL_WORDS = 3 * 200        # the trap log: 200 traps of 3 words (160 was full
-                            # with step 4's six $SCRs, MEASURED 2026-12-04)
 TAMPER = os.environ.get("R3D4_TAMPER", "")
+PTRL_WORDS = 3 * (160 if TAMPER == "ptrl160" else 200)   # the trap log: 200
+                            # traps of 3 words (160 was full with step 4's six
+                            # $SCRs, MEASURED 2026-12-04; ptrl160 the injection)
 # THE SYSTEM READER (R3d item 4, steps 2-3): the job from the reader
 # (check_bss_mcp_go.FROM_READER), FORM and the control card read through
 # IOSGET / MCP's $SCR, OUTPT and tape 4156 two reels (per-unit reels).
@@ -425,9 +433,9 @@ def iocs_program(data, fm30, nobs):
             call("IORI", "0", label="LA0") + \
             ["        V+I, $2, 1.0", "        V-I, $3, 1", "        B, LP0", "LQ0     NOP"]
         L += call("IORE", "0")
-        # Step 4 (fortran_bss_plan.md "the system reader, step 4"): lines 28,
+        # Step 4 (fortran_bss_plan.md "the system reader, step 4"): lines 29,
         # 30 and 35 on the values read -- GROUP+1 = 1, or NOSAM = 1 (GROUP > 1
-        # then becomes 1), skips the pool cards (to 201).  Lines 27 and 31-34
+        # then becomes 1), skips the pool cards (to 201).  Lines 27, 28 and 31-34
         # (GROUP > 3) are not replayed: the read GROUP does not take them.
         L += ["        L(BU,38), GROUP+0.12", "        ST(BU,19), LCNT", "        LV, $3, LCNT",
               "        V+I, $3, 1", "        KVI, $3, 1", "        BXE, G201",
@@ -738,6 +746,10 @@ def main():
             dcards = list(data[:6])
             if TAMPER == "swapsamp":
                 dcards[4], dcards[5] = dcards[5], dcards[4]
+            if TAMPER == "poolcards":   # one POOLID character; INTERP(1) 40 -> 41
+                assert dcards[2][:6] == "SAMPLE" and dcards[3][18:20] == "40"
+                dcards[2] = "T" + dcards[2][1:]
+                dcards[3] = dcards[3][:18] + "41" + dcards[3][20:]
             deck = [G.type_card("JOB,CHITRAN"), G.type_card("TYPE,GO,FORTRAN")] + dcards
             prog.reader = [v for c in deck for v in cards.card_words(c)]
             assert len(prog.reader) == 120
@@ -934,7 +946,8 @@ def main():
     if READER:
         # Each refill answers MCP's own request (p.216 l.24): the message is
         # typed once before each of the three refills.
-        check("SERVICE THE CARD READER typed three times, once before each refill",
+        check("SERVICE THE CARD READER typed three times (the console text; the refills' "
+              "order is the OPERATOR ACTIONS check's)",
               text.count("SERVICE THE CARD READER") == 3)
     check("the trap log did not fill (%d of %d traps)" % (nt, PTRL_WORDS // 3),
           nt < PTRL_WORDS // 3)
