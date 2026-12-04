@@ -1990,14 +1990,16 @@ def stage34_prog(state, deck_imgs, kwords):
     # are for indicators 20 and 22-47, which MCP's mask (word 12, IF and
     # the always-enabled 0-19) never lets interrupt before the restore.
     # SIT+21, the IF entry, is the $FETCH hook (below), not a marker.
-    for k in [20] + list(range(22, 48)):
+    # FROM_READER: no marker (SIT as IPL left it), since the reader's and
+    # the disk's interrupts come in before any restore.
+    for k in ([20] + list(range(22, 48))) if not FROM_READER else []:
         plant[at("SIT", k)] = SENT
     # SYSMOD AS IBM'S IPL LEAVES IT (REAL, measured; see the header's STAGE
     # 6): 10, bypass.  It shares SCORG's word, SCOMRG, which is copied from
     # stage 1 above, where set_sysmod planted it.
-    assert at("SYSMOD") == at("SCORG") and at("SYSMOD") in plant
+    assert at("SYSMOD") == at("SCORG") and (at("SYSMOD") in plant or FROM_READER)
     sb = 62 - S["SYSMOD"] % 64
-    assert (plant[at("SYSMOD")] >> sb) & 3 == \
+    assert (plant.get(at("SYSMOD"), words[at("SYSMOD")]) >> sb) & 3 == \
         (0 if os.environ.get("R2G_TAMPER") == "overlap" else POST_IPL_SYSMOD)
     for w2, v in plant.items():
         words[w2] = v

@@ -301,13 +301,11 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         if refills:
             lines.append("  Reg#(HWordAddr) rfLastPc <- mkReg(0);")
         for k, _r in enumerate(refills):
-            # rfGo (written by `run` only) and rfSig (by rfCopy only) cross
-            # between the two rules: ConfigRegs, so neither orders the other
+            # rfGo is written by `run` and read by the refill's rules: a
+            # ConfigReg, so it orders neither
             lines.append(f"  Reg#(Bit#(16)) rfHits{k} <- mkReg(0);")
             lines.append(f"  Reg#(Bool) rfGo{k} <- mkConfigReg(False);")
             lines.append(f"  Reg#(Bool) rfDone{k} <- mkReg(False);")
-            lines.append(f"  Reg#(Bool) rfSig{k} <- mkConfigReg(False);")
-            lines.append(f"  Reg#(Bool) rfGiven{k} <- mkReg(False);")
             lines.append(f"  Reg#(Bit#(6)) rfIdx{k} <- mkReg(0);")
     lines.append("")
     lines.append("  function Action check(String label, Word64 got, Word64 expected) =")
@@ -513,19 +511,11 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append(f'        $display("OPERATOR ACTION (OURS): console operator {what} at half-word {hw} (arrival {nth}), step %0d", stepCount);')
         lines.append("      end")
         lines.append("    end")
-    # With reader refills the channel signals are given from ONE call site
-    # (sigCh), since a refill's signal is not on a PC condition bsc can
-    # tell apart from the others'.
-    if refills:
-        lines.append("    Maybe#(WordAddr) sigCh = tagged Invalid;")
-        lines.append("    Bool rpos = False;")
     for k, act in enumerate(operator_signal or []):
         hw, ch = act[0], act[1]
         lines.append(f"    if (!opSigDone{k} && core.getPC() == {hw}) begin")
         if len(act) > 2:
             lines.append(f"      core.io.operatorReadyTape({ch}, {act[2]});")
-        elif refills:
-            lines.append(f"      sigCh = tagged Valid {ch};")
         else:
             lines.append(f"      core.io.operatorSignal({ch});")
         lines.append(f"      opSigDone{k} <= True;")
@@ -539,16 +529,7 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append(f"      if (rfHits{k} != '1) rfHits{k} <= rfHits{k} + 1;")
         lines.append(f"      if (rfHits{k} + 1 == {nth}) rfGo{k} <= True;")
         lines.append("    end")
-        lines.append(f"    if (rfSig{k} && !rfGiven{k}) begin")
-        lines.append("      rpos = True;")
-        lines.append("      sigCh = tagged Valid 32;")
-        lines.append(f"      rfGiven{k} <= True;")
-        lines.append(f'      $display("OPERATOR ACTION: the reader refilled with deck words {f0}-{f0 + n - 1} (loaded at arrival {nth} at half-word {hw}) and readied");')
-        lines.append('      $display("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word %0d, step %0d", core.getPC(), stepCount);')
-        lines.append("    end")
-    if refills:
-        lines.append("    if (rpos) core.io.setReaderPos(0);")
-        lines.append("    if (sigCh matches tagged Valid .c) core.io.operatorSignal(c);")
+
     if pc_trail:
         lines.append("    pcTrail0 <= core.getPC();")
         lines.append("    if (core.getPC() != 0) lastNonZeroPc <= core.getPC();")
@@ -597,15 +578,23 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("  endrule")
         lines.append("")
     for k, (hw, nth, f0, n) in enumerate(refills):
-        # the refill's words, one a clock; then `run` resets the reader's
-        # position and gives the signal (rfSig)
-        lines.append(f"  rule rfCopy{k} (phase == {run_phase} && rfGo{k} && !rfDone{k});")
+        # The refill's words, one a clock, then the reader's position back
+        # to 0 and its CS.  setReaderPos and operatorSignal conflict with
+        # the core methods `run` uses (bsc G0004 inside one rule), so they
+        # are rules of their own, MORE URGENT than `run`: `run` (the step
+        # count and the PC watches) misses the clocks they fire in, at
+        # most n + 1 a refill.
+        lines.append(f'  (* descending_urgency = "rfPos{k}, rfCopy{k}, run" *)')
+        lines.append(f"  rule rfCopy{k} (phase == {run_phase} && rfGo{k} && rfIdx{k} < {n});")
         lines.append(f"    core.io.loadReaderWord(truncate(rfIdx{k}), rdeck.sub({f0} + zeroExtend(rfIdx{k})));")
-        lines.append(f"    if (rfIdx{k} + 1 == {n}) begin")
-        lines.append(f"      rfDone{k} <= True;")
-        lines.append(f"      rfSig{k} <= True;")
-        lines.append("    end")
         lines.append(f"    rfIdx{k} <= rfIdx{k} + 1;")
+        lines.append("  endrule")
+        lines.append(f"  rule rfPos{k} (phase == {run_phase} && rfGo{k} && rfIdx{k} == {n} && !rfDone{k});")
+        lines.append("    core.io.setReaderPos(0);")
+        lines.append("    core.io.operatorSignal(32);")
+        lines.append(f"    rfDone{k} <= True;")
+        lines.append(f'    $display("OPERATOR ACTION: the reader refilled with deck words {f0}-{f0 + n - 1} (arrival {nth} at half-word {hw}) and readied");')
+        lines.append(f'    $display("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word {hw}, step %0d", stepCount);')
         lines.append("  endrule")
         lines.append("")
     lines.append(f"  rule afterRun (phase == {run_phase} && ({halt_pred} || stepCount == {step_cap}{stop_or}));")

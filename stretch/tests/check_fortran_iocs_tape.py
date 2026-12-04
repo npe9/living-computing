@@ -112,6 +112,18 @@ scan VSCAN (MCP p.217) skips them (no B in column 1: no JOB/COMD card), and
 the $SCR waits at p.224 l.17's DRIO, never returning (the input program
 never saw this job's JOB and TYPE cards: stage 1's $SCR is a stub).
 
+THE SYSTEM READER (2026-12-04, R3d item 4, the system reader, step 3):
+iocs_scr.strap's IOSGET is ASSEMBLED here but NOT ENTERED (FIOGET stays
+IOTGET).  A READ from the system reader needs the GO phase to run in a job
+MCP's input program started.  That run (check_bss_mcp_go.FROM_READER) was
+MEASURED and is blocked; see fortran_bss_plan.md "step 2: MEASURED".  In
+short, the job's own spool lines make BSS's twelfth $SPR line write to
+OUTPT under the stage-4 stub, and the model has one reel for every unit.
+What is checked now: IOSTAB, word for word, against Appendix F's punches
+(strap/cards.py) and a8.py's A8 codes, before any bench runs.
+  iostab -- OBSERVED 2026-12-04: the '(' entry given ')''s A8 code in the
+            assembled source: that check FAILs (1), and the test exits.
+
 INJECTIONS, OBSERVED 2026-12-03, THIRD SLICE (SMAXUB from the go job's
 stage 2; control run 0 FAIL):
   smaxub   -- now the go job's image tamper ylimc45: p.272 l.45's
@@ -183,7 +195,7 @@ from verify_problem_4_fp import fp_value, units        # noqa: E402
 
 LIBDIR = os.path.join(HERE, "..", "decks", "fortran_lib")
 FRAGMENTS = ["iocs_fmt.strap", "iocs_out.strap", "iocs_in.strap", "iocs_bin.strap",
-             "iocs_tape.strap"]
+             "iocs_tape.strap", "iocs_scr.strap"]
 IOCS_AT = 0o150000          # CHOSEN: PP core below the BSS processor (200000)
 IOCS_STASH = 0o260000       # SCAFFOLD: where the bench parks IOCS until the go
                             # job's stub moves it to IOCS_AT (G.INSTALL)
@@ -367,6 +379,10 @@ def iocs_program(data, fm30, nobs):
           "        ST(BU,18), ERRN",
           "        B, TDONE",
           "FIOGET  B, IOTGET                   !the tape: iocs_tape.strap",
+          # iocs_scr.strap's IOSGET is assembled but NOT entered: the
+          # system reader's run is blocked (fortran_bss_plan.md "R3d item
+          # 4, the system reader, step 2: MEASURED").  Its hook:
+          "FIOGTT  B, IOTGET                   !IOSGET's other units",
           "FIOREW  B, IOTREW                   !REWIND of a decimal tape: iocs_tape.strap",
           "FIODSK  B, IOERR                    !no disk IOD in this job's FIOTAB",
           "FIOPUT  SX, $13, PUTS13             !SCAFFOLD printer: capture the line",
@@ -400,6 +416,12 @@ def iocs_program(data, fm30, nobs):
     for fr in FRAGMENTS:
         src += "\n" + open(os.path.join(LIBDIR, fr)).read()
     src += "\n" + "\n".join(Dd) + "\n"
+    if TAMPER == "iostab":      # '(' given ')''s A8 code in IOSTAB
+        from strap2.a8 import A8
+        old = "%016X  !'('" % ((cards.column_bits("(") << 52) | (A8["("] << 40))
+        new = "%016X  !'('" % ((cards.column_bits("(") << 52) | (A8[")"] << 40))
+        assert src.count(old) == 1
+        src = src.replace(old, new)
     for old, new in TAMPERS.get(TAMPER, ()):
         assert src.count(old) == 1, (TAMPER, old, src.count(old))
         src = src.replace(old, new)
@@ -433,6 +455,19 @@ def main():
     install()
     prog_iocs = iocs_program(data, fm30, nobs)
     sy = prog_iocs.symtab
+    # IOSTAB (iocs_scr.strap, the system reader's column code) against its
+    # sources: C22-6678-1 printed p.56 Appendix F's punches (strap/cards.py)
+    # and the A8 codes (strap/strap2/a8.py).  Checked before any bench.
+    from strap2.a8 import A8
+    tab = [(cards.column_bits(ch) << 52) | (A8[ch] << 40)
+           for ch, rows in cards.APPENDIX_F.items() if rows is not None]
+    t0 = sy["IOSTAB"] // 64
+    got = [prog_iocs.words.get(t0 + k, 0) for k in range(len(tab))]
+    check("IOSTAB is Appendix F's punches (strap/cards.py) with a8.py's A8 codes, %d "
+          "characters, word for word, and IOSTBN = %d" % (len(tab), len(tab)),
+          got == tab and G.field(prog_iocs.words[sy["IOSTBN"] // 64], 0, 18) == len(tab))
+    if TAMPER == "iostab":
+        return 1
     S = G.image().symtab
     with tempfile.TemporaryDirectory() as tmp:
         res, S1, d1 = G.stage1(tmp)
