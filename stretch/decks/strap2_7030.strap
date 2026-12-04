@@ -56,9 +56,9 @@
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
 !   17 a numeric DD form not written yet (step 4d-ii): DNUM's second E
 !      (message 50 has no box) or a specified exponent of 2**24 or more,
-!      MQDD's Box 27 point, a parenthesis MQDEMB cannot read, a special
-!      exponent over 1023, MQLL4's zero divisor (MQDNUM's /, "5/0"),
-!      MQDNUM's $INF, a '(' after a datum that is not a g.p., a ninth level
+!      a parenthesis MQDEMB cannot read, a special exponent over 1023,
+!      MQLL4's zero divisor (MQDNUM's /, "5/0"), MQDNUM's $INF, a ninth
+!      level, an operation's (.n) entry mode
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -4438,18 +4438,21 @@ MQD16A  SIC, MQDNUZ
         B, MQDNUM
         SIC, MQDSZ
         B, MQDST
-! Box 24 "G.P./RADIX BIT ON (TURN OFF)": MQDNUM met '(' and a point after
-! its datum (its Box 5, "COULD THIS BE A G.P.", to CG.21): CK.22, Box 33.
+! Box 24 "G.P./RADIX BIT ON (TURN OFF)": MQDNUM met '(' after its datum
+! (its Box 5, "COULD THIS BE A G.P.", to CG.21): CK.22, Box 33 MQDEMA with
+! the '(' read, then Box 36 (MQD36): a g.p. is Box 23 (CJ.13), a radix or
+! an Fn Box 37's message 65 and Box 29.  The tail is laid first, as at Box
+! 28.
         L(BU,1), MQNGB
         KI(BU,1), 1
         BZAE, MQDN25
         LI(BU,1), 0
         ST(BU,1), MQNGB
-        SIC, MQDEZ
-        B, MQDEMP
         SIC, MQDTZ
         B, MQDT
-        B, MQDN23
+        SIC, MQDEZ
+        B, MQDEMP
+        B, MQD36
 ! Box 22 "CREATE ZERO DATA AND STORE IN DD UNIT" (p.100: "If it was a GP,
 ! MQDD assumes that there was no data, and stores a zero coded
 ! expression"); a as Box 8; then Box 23 with the tail laid
@@ -4524,24 +4527,40 @@ MQDN26  SV, $3, MTMP
         B, MQDN25
 MQD26F  LI(BU,24), 17
         B, ERROR
-! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT": NOT WRITTEN (what a
-! point here begins is not printed): halt 17.  Box 28 "IS IT A LEFT
-! PARENTHESIS": Box 33 MQDEMA "PROCESS G.P. OR RADIX", Box 36 "WAS THE
-! FIELD A G.P.": Box 23; a radix (or an Fn) is Box 37's message 65 (p.100:
-! "another radix at this point would be an error, and is error flagged";
-! p.177's 65 "MORE THAN 1 RADIX OR PAREN. ENTRY", MQDD's), then Box 29.
-! The tail (the sign byte, b, c and the special exponent) is laid first.
+! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT" (chart CK p.99, read in
+! the ink 2026-12-04): YES is Box 33 MQDEMA, as Box 28's YES and CK.22 are.
+! The point is the one MQDNUM leaves when Box 32 evaluated the special
+! exponent and met "(." after it (its Box 5; "5X3(.6)1"): the '(' read,
+! the point in $3, MQDEMP's entry, as at CK.22.  Box 32 goes to CJ.12 (Box
+! 25), not past Box 24, so MQDNUM's g.p./radix bit is still on here.
+! CHOSEN: that bit on (a radix after the special exponent, "5X3(8)") is
+! Box 27 YES too; a point with the bit off (after S, or after MQDNUM's Box
+! 38: "2*(.5+1)") is read as the chart draws it, as "(." (MQDEMA's forms
+! not written halt 17 there, MQDEZ7).  Box 28 "IS IT A LEFT PARENTHESIS":
+! Box 33 MQDEMA "PROCESS G.P. OR RADIX", Box 36 "WAS THE FIELD A G.P.":
+! Box 23; a radix (or an Fn) is Box 37's message 65 (p.100: "another radix
+! at this point would be an error, and is error flagged"; p.177's 65 "MORE
+! THAN 1 RADIX OR PAREN. ENTRY", MQDD's), then Box 29.  The tail (the sign
+! byte, b, c and the special exponent) is laid first.
 MQDN27  SIC, MQDTZ
         B, MQDT
+        L(BU,1), MQNGB
+        KI(BU,1), 1
+        BAE, MQD27P
         SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)73
-        BAE, MQD26F
+        BAE, MQD27P
         KI(BU,8), (8)34
         BZAE, MQDN29D
         SIC, MQDEZ
         B, MQDEM
-        L(BU,1), MQDGP
+        B, MQD36
+MQD27P  LI(BU,1), 0
+        ST(BU,1), MQNGB
+        SIC, MQDEZ
+        B, MQDEMP
+MQD36   L(BU,1), MQDGP
         KI(BU,1), 1
         BAE, MQDN23
         LI(BU,1), 1
@@ -4823,9 +4842,12 @@ MQDEZ7  LI(BU,24), 17
 !   linkage).
 !   Box 3 '(' (connector 11) and Box 4 GETCHA; Box 5 "COULD THIS BE A
 !   G.P.": a point, CG.21.  After a datum the g.p./radix bit (MQNGB) is set
-!   for MQDD Box 24 and Box 39 takes it as a proper ending; NOT WRITTEN: a
-!   '(' after a datum that is not a g.p. (chart: Box 5 NO opens a level,
-!   while p.100 Box 28 has MQDD find a radix there): halt 17.  Before an
+!   for MQDD Box 24 and Box 39 takes it as a proper ending.  CHOSEN
+!   (2026-12-04): after a datum every '(' is Box 5 YES, the '(' read and
+!   the character after it in $3: chart CF draws Box 5 NO to Box 2, a new
+!   level, which would drop the datum ("17(8)" would be 8, no message),
+!   while chart CJ names Box 24's bit "G.P./RADIX" and p.100 has MQDD find
+!   the radix after the datum and flag it (Box 37, 65).  Before an
 !   operand, Box 5 NO is Box 2, a new level.
 !   Box 6 "DO WE HAVE AN INTEGER": a digit or a point; Box 33 "DO WE
 !   POSSIBLY HAVE A HEX CHARACTER": A-F (to DNUM, whose Box 15 decides).
@@ -4893,11 +4915,10 @@ MQV3    SV, $3, MTMP
         L(BU,1), MQNDT
         KI(BU,1), 1
         BZAE, MQV5L
-! Box 5 after a datum: a point is the g.p.; else NOT WRITTEN, halt 17
-        SV, $3, MTMP
-        L(BU,8), MTMP+.16
-        KI(BU,8), (8)73
-        BZAE, MQDEZ7
+! Box 5 after a datum: the g.p./radix bit, whatever follows the '(' (a
+! point, a g.p.; else a radix or an Fn, which MQDD's Box 33 reads and Box
+! 37 flags: chart CJ Box 24, "G.P./RADIX BIT ON", and p.100's "another
+! radix at this point would be an error, and is error flagged")
         LI(BU,1), 1
         ST(BU,1), MQNGB
         B, MQV32
