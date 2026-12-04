@@ -155,16 +155,39 @@ the `+alt` rows and the variants `h907_nogc`, `h907_shell`,
 2026-11-27, with its partial reruns to 2026-11-28, beside the first
 sweep's counts:
 
-| Outcome | After E1 (2026-12-04) | Applications (2026-11-30) | First sweep (2026-11-26) |
-|---|---|---|---|
-| RUNS-MATCHES | 0 | 0 | 0 |
-| RUNS-DIFFERS | 5 (+ `mgtp_n`: `Result = unsat` but `Ncalc = 31`, the manual's 18; `h907_nseq`: nothing printed after `ns(50).`, 1,008 goals waiting) | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
-| RUNS-NO-ORACLE | 4 (+ `mmi`, `robot`) | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
-| STOPS | 9 (+ `laputa`, `rodin`, `dulcinea`: memory; `ppss`, `colodex`: model) | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
-| STOPS(float) | 0 | 0 (`mmi` until the float stubs, 2026-11-30) | 2 |
-| BUDGET | 0 | 9 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`, `mmi`) | 1 |
-| NEEDS-SIMPOS | 23 | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
-| NEEDS-OTHER | 5 | 5 (robot and p_chal now run) | 7 |
+| Outcome | The ` Error>` rule (2026-12-04) | After E1 (2026-12-04) | Applications (2026-11-30) | First sweep (2026-11-26) |
+|---|---|---|---|---|
+| RUNS-MATCHES | 0 | 0 | 0 | 0 |
+| RUNS-DIFFERS | 5 | 5 (+ `mgtp_n`: `Result = unsat` but `Ncalc = 31`, the manual's 18; `h907_nseq`: nothing printed after `ns(50).`, 1,008 goals waiting) | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
+| RUNS-NO-ORACLE | 3 (`mmi` now STOPS) | 4 (+ `mmi`, `robot`) | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
+| STOPS | 10 (+ `mmi`: `failure: Error> multiply_keyed_bag`) | 9 (+ `laputa`, `rodin`, `dulcinea`: memory; `ppss`, `colodex`: model) | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
+| STOPS(float) | 0 | 0 | 0 (`mmi` until the float stubs, 2026-11-30) | 2 |
+| BUDGET | 0 | 0 | 9 (`laputa`, `ppss`, `colodex`, `rodin`, `mgtp_n`, `h907_nseq`, `dulcinea`, `robot`, `mmi`) | 1 |
+| NEEDS-SIMPOS | 23 | 23 | 23 (20 of them undetermined: budget spent while compiling) | 23 (10 undetermined) |
+| NEEDS-OTHER | 5 | 5 | 5 (robot and p_chal now run) | 7 |
+
+The Listener's ` Error>` rule (2026-12-04, owner: "do your
+recommendation"; `ifs_sweep.LISTENER_ERROR`): the Listener's report of
+an exception PIMOS detected in a goal, ` Error> ID`, `Info>`, `Data>`,
+then `!! Exception` (held PIMOS `debugger/listener/exception.kl1`
+437-442), is the application's own failure, STOPS(failure: TEXT), as
+`Failure>`, `Raised>` and `Exception>` already were. Every row was
+re-checked against it: from the committed summary, whose saved window
+is the whole window for every row but mgtp_n, ldlib, ldlib_mended,
+rodin, dulcinea, dulcinea+alt and objects; from the E1 runs' full
+windows for the first six (and every other E1 row); ldlib and objects
+rerun under PyPy for theirs (no ` Error>` in either; objects ended at
+72,385,608 instructions this time, not the pinned 72,652,650, so its
+summary was not replaced). Only mmi moved: RUNS-NO-ORACLE to STOPS,
+`failure: Error> multiply_keyed_bag Info>
+tried_to_get_nonexistent_element Data> getp(pe= 0,...)`, after its
+`main:go` and the first menu answer `0.`. The `10: Command not
+found.` after it is no rule: the runner's next line `10.` reached the
+exception's own prompt, whose catch-all (exception.kl1 696-698) hands
+it to `listener_sub_command:do` (`sub_com.kl1` 47-48), which prints
+that and redisplays the report (` !! ---------`, exception.kl1 35-39);
+it answers a typed line, not a goal, and always follows a report
+already counted.
 
 After E1 (docs/speed_e1.md, 2026-12-04):
 - **The nine BUDGET rows and their variants** were run again under PyPy
@@ -400,7 +423,7 @@ from the committed results.
 | ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR! invalid macro argument: vector({atom( #),atom(res0)}) |  | `listener; take("Make.com").; compile_all.` | none | 207,991,594 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
 | ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | STOPS | model: a variable goals wait on bound to a merger input: not read on the firmware |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 195,974,854 instr.; [1] ; doc INSTALL:45-47; README:53-66 |
 | colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | STOPS | model: complement at 50634394 | model: complement at 50632773 | `listener; take("s.com").; test_ex:t.` | none | 217,345,765 instr.; [3] ; doc install:23-25; Par-Par/test_ex.kl1:14 |
-| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 120,697,672 instr.;  !! --------- (14165 msec)? ; doc README:120-176 |
+| mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 120,697,672 instr.;  !! --------- (14165 msec)? ; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | STOPS | memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit | `listener; take("prog>compile>rodin").` | none | 250,178,389 instr.; =>  :- module make_time .; doc INSTALL:122-135; USAGE:31-64 |
 | dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | STOPS | memory: RuntimeError: heap full: past the heap limit | memory: RuntimeError: heap full | `listener; take "install.com".` | none | 105,039,404 instr.; meta:[26]% unload: package(meta,"save>metalib") .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
@@ -478,16 +501,17 @@ of applications each stands in front of. Generated by `--markdown`
 | 1 | `memory: the heap full` | 3 | laputa, rodin (next: memory: the heap full), dulcinea (next: memory: the heap full) |
 | 2 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***; compile: !ERROR! invalid macro argument: vector) |
 | 3 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 4 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
-| 5 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 6 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 7 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: memory: the heap full) |
-| 8 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
-| 9 | `model: a variable goals wait on bound to a merger input: not read on the firmware` | 1 | ppss |
-| 10 | `model: complement at N` | 1 | colodex (next: model: complement at N) |
-| 11 | `other: Quixote Ver.III ` | 1 | qxt_motif |
-| 12 | `other: a UNIX client ` | 1 | quixote |
-| 13 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
+| 4 | `failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp` | 1 | mmi |
+| 5 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
+| 6 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 7 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 8 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: memory: the heap full) |
+| 9 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
+| 10 | `model: a variable goals wait on bound to a merger input: not read on the firmware` | 1 | ppss |
+| 11 | `model: complement at N` | 1 | colodex (next: model: complement at N) |
+| 12 | `other: Quixote Ver.III ` | 1 | qxt_motif |
+| 13 | `other: a UNIX client ` | 1 | quixote |
+| 14 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
 undetermined, the budget spent with no stop (21): aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd
 
@@ -1339,11 +1363,12 @@ float stop; ERROR_MARK's adds p_chal (OBSERVED 2026-11-30):
 
 | Injection | Reported |
 |---|---|
-| the stop row's stop removed (`nothing left to run`); with no model or float stop left, a `failure:` row's stop made a model stop | dpool (p_chal until 2026-11-30, p_chal_gdcc3 for a while that day) |
-| the stop row's stop made a float stop (and classified `float:`) | dpool (p_chal until 2026-11-30, p_chal_gdcc3 for a while) |
+| the stop row's stop removed (`nothing left to run`); with no model or float stop left, a `failure:` row's stop made a model stop | ppss since E1 (a model stop again; OBSERVED 2026-12-04); dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while that day) |
+| the stop row's stop made a float stop (and classified `float:`) | ppss since E1; dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while) |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
-| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, p_chal, p_chal_gdcc3, p_chal_normon, pmonitor |
+| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, ldlib_mended, mmi, p_chal, p_chal_gdcc3, p_chal_normon, pmonitor (OBSERVED 2026-12-04) |
+| the Listener's ` Error>` rule removed (LISTENER_ERROR made to match nothing; 2026-12-04) | mmi |
 | mgtp's printed value altered (the archive lookup, `oracles`) | mgtp |
 
 And one in the source (applied, run, reverted from a copy, `--check`
@@ -1372,6 +1397,10 @@ And `Raised> ` taken out of ERROR_MARK (a private copy, restored with
 `cmp`, 2026-11-30): `--check` FAILs on p_chal_gdcc3 alone
 (RUNS-DIFFERS); `Exception> ` taken out of classify's `failure:` rule:
 FAILs on p_chal_gdcc3 alone (classified `compile:`).
+` Error> ` taken out of ERROR_MARK (a backup restored with `cp` and
+`cmp`, 2026-12-04): `--check` FAILs on mmi alone (RUNS-NO-ORACLE);
+`LISTENER_ERROR` taken out of classify's `failure:` rule: FAILs on
+mmi alone (classified `compile: Error> multiply_keyed_bag ...`).
 
 `--check` also runs `services_check`: the runner's directory and
 written-file services (section 1) on a bare `fep.Fep`, no checkpoint,

@@ -125,7 +125,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:ldlib | ldlib (No. 74) | `ifs/symbolic-proc/pimos/ldlib.tar.Z` | PIMOS | STOPS | STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (80,000,001 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +alt: compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | RUNS-NO-ORACLE |  |
 | S:ppss | ppss (No. 30) | `ifs/solver-prover/pimos/ppss.tar.Z` | PIMOS | STOPS | STOPS: model: a variable goals wait on bound to a merger input: not read on the firmware (195,974,854 instr.) (ifs_apps.md §3) | model: a variable goals wait on bound to a merger input: not read on the firmware | RUNS-NO-ORACLE |  |
 | S:colodex | colodex (No. 66) | `ifs/exper-apps/pimos/colodex.tar.Z` | both | STOPS | STOPS: model: complement at 50634394 (217,345,765 instr.) (ifs_apps.md §3); +alt: model: complement at 50632773 | model: complement at 50634394; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:mmi | mmi (No. 71) | `ifs/exper-apps/pimos/mmi.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (120,697,672 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
+| S:mmi | mmi (No. 71) | `ifs/exper-apps/pimos/mmi.tar.Z` | PIMOS | STOPS | STOPS: failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p (120,697,672 instr.) (ifs_apps.md §3) | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0 | RUNS-NO-ORACLE |  |
 | S:rodin | rodin (No. 70) | `ifs/exper-apps/pimos/rodin.tar.Z` | PIMOS | STOPS | STOPS: memory: RuntimeError: heap full (250,178,389 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full: past the heap limit | memory: RuntimeError: heap full | RUNS-NO-ORACLE |  |
 | S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | STOPS | STOPS: memory: RuntimeError: heap full: past the heap limit (105,039,404 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit; ESP half: B1 + 6 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:aligndp | aligndp (No. 55) | `ifs/exper-apps/pimos/aligndp.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
@@ -534,11 +534,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 11 | 0 | 0 | 0 | 0 | 2 | 13 | 0 | 8 |
+| DONE | 10 | 0 | 0 | 0 | 0 | 2 | 12 | 0 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 4 | 0 | 0 | 1 | 6 | 0 | 0 |
 | RUNS-DIFFERS | 4 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| STOPS | 8 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 |
+| STOPS | 9 | 2 | 0 | 0 | 0 | 0 | 11 | 0 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
@@ -691,7 +691,7 @@ Reading the table (since E1, 2026-12-04):
   | ppss | 195,974,854 | STOPS: model, `a variable goals wait on bound to a merger input` (compile done, at the Listener) |
   | colodex | 217,345,765 | STOPS: model, `complement` not implemented; +alt the same at 217,233,847 |
   | ldlib_mended | 207,991,594 | STOPS: `!ERROR! invalid macro argument` |
-  | mmi | 120,697,672 | RUNS-NO-ORACLE: main:go runs; the window shows the application's `multiply_keyed_bag` `tried_to_get_nonexistent_element` exception |
+  | mmi | 120,697,672 | RUNS-NO-ORACLE at E1: main:go runs; the window shows the application's `multiply_keyed_bag` `tried_to_get_nonexistent_element` exception. Since the Listener's ` Error>` rule (2026-12-04, owner; ifs_apps.md §2) that report is the stop: STOPS(failure: Error> multiply_keyed_bag) |
   | robot | 197,106,352 | RUNS-NO-ORACLE |
 
 - **The next enabler.** Memory is now the most common stop: 6
