@@ -134,8 +134,17 @@ PU_OPEN = [
 # "The create step's drives" and after.  (key that must appear in that
 # section, the line.)
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
-                    "**The create step's drives"),)
+                    "**The create step's drives"),
+                   (os.path.join(PIM, 'psi', 'readme', 'mendels_execute_plan.md'),
+                    '## The port net'))
 MENDELS_NEXT = [
+    ('pnet', 'a net that ends (manual.j:269-294 §4 (4)-(6), 2026-12-04): an OURS net, the external input'
+     ' port in! linked to the method m1, registered as pnet; the data phase sets in! to window; execute;'
+     ' `take "fmnet"` opens the port window \'in(pnet,0)\' (:292), `a.` fires m1 once, `eos.` ends the'
+     ' stream (m1 terminates, $blink-end), `exit` closes the shell; PIMOS goes idle by itself after'
+     ' 18,037,463 instructions (port.json, 308 exchanges, no budget; test_mendels_drive PORT, 33 actions;'
+     ' mendels_port_end.png).  Open: the shell window stays drawn after its close.  Next: tsl [6]-[7] with'
+     ' an OURS .tsl (the owner\'s decision 2026-12-04); psi/readme/mendels_execute_plan.md "The port net"'),
     ('execute([example1])', 'execute and simulation (manual.j:279-294 §4 (5)-(6), plan E0-E4 done'
      ' 2026-12-03): on the execute route (mendels.row_for: the OURS relink adapter in mdl_comp.kl1 relink/4,'
      ' the owner\'s decision; the held shell.com2 as KL1>shell.com; the OURS take file fmnet.com; PIMOS\'s'
@@ -143,10 +152,10 @@ MENDELS_NEXT = [
      ' execute_exit(...,normal) gives "*: please return"; `take "fmnet"` typed there runs fmnet:go: "*:'
      ' firing methods", t2 and t1 fire in turn, each blinking (mendels_sim_fire_t2.png, _t1.png), 36 by'
      ' PIMOS\'s budget of 20,000,000 (execute.json, 324 exchanges; test_mendels_drive SIM, 26 actions).'
-     '  example1 has no port, so it never ends and `exit` is not typed.  Next: a net with an input port'
-     ' (data phase (4), the external-port window, `eos.`, `exit`); psi/readme/mendels_execute_plan.md'
-     ' "E2 finished, E3, E4"'),
-    ('graph data not exist', 'next: the owner\'s decision at manual.j:265 [6]: no menu appears.  After [5]'
+     '  example1 has no port, so it never ends and `exit` is not typed (the port net does: pnet above);'
+     ' psi/readme/mendels_execute_plan.md "E2 finished, E3, E4"'),
+    ('graph data not exist', 'next (the owner decided 2026-12-04: a tiny OURS .tsl with visible g(..) edges,'
+     ' the next milestone) at manual.j:265 [6]: no menu appears.  After [5]'
      ' doit and `ok.` typed at reduce.esp\'s `ok?` (OURS, the owner\'s decision 2026-12-02), main_reduce'
      ' writes TEMP>tab_to_main.std with no edge (the tableau\'s four edges are all invisible methods, m(..),'
      ' which reduce.esp takes as epsilon moves, :185; the DFA keeps only g(..) transitions, :156 :227), PIMOS'

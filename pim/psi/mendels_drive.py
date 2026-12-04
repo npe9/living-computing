@@ -91,6 +91,10 @@ TAPE = os.path.join(HERE, 'mendels_tapes', 'doc.json')
 # test_mendels_drive.SIM and a budget (2026-12-03); the route's typed
 # adapter line makes it differ from doc.json from exchange 18 on
 EXECUTE_TAPE = os.path.join(HERE, 'mendels_tapes', 'execute.json')
+# the port step's live recording (psi/readme/mendels_execute_plan.md "The
+# port net"): PIMOS from PROMPT.pkl on the execute route with
+# test_mendels_drive.PORT, the default budget (the run ends by itself)
+PORT_TAPE = os.path.join(HERE, 'mendels_tapes', 'port.json')
 
 # the Top Menu's items' centres (mendel_win.esp create_phase_window/6,
 # :522-539; inside (338, 22), 16 high)
