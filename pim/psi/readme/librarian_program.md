@@ -55,16 +55,17 @@ text pane. Its legible text is in
     `Compil`;
   - the text is a scrolling pane in the default font.
 - **Does not match, or not shown:**
-  - Fig. 6-4's first line `Printed.` comes from a Print command, which
-    is not stood in;
+  - Fig. 6-4's first line `Printed.` comes from a Print command, stood
+    in since 2026-12-03 (T7, [`pmacs_program.md`](pmacs_program.md)
+    "Print"; T7's session ends with the figure's 21 lines);
   - the words after `Input ` in Catalogue's second question and after
     `Regist`/`Compil` are hidden in the figure. Ours are INFERENCE;
   - the window's place and size are OURS. Fig. 6-4 has the pane at
     centre with 21 visible lines, ours has 21 lines at (440, 120);
   - TM-143 p3's command pane centres its items, ours are left-aligned
     (as_menu.esp's single column);
-  - Fig. 6-4's debugger_1, file_manipulator_1 and Hypocycloid windows
-    are steps T5 to T7, not run here.
+  - Fig. 6-4's debugger_1 and Hypocycloid windows are T7, run since
+    2026-12-03 (`tutorial.py --t7`); file_manipulator_1 is not.
 - **Fig. 6-3 (PDF p68):** debugger_3 runs `:new(#hypocycloid_drawer,...)`
   and `:initiate(...)`. That is T5. It was not reached on 2026-12-02,
   because espc refused initiate/1. It runs since 2026-12-03
@@ -77,7 +78,8 @@ text pane. Its legible text is in
 | `psi/standin/librarian.esp` class `librarian`: two windows, twelve command names | RECONSTRUCTED-FROM-MANUAL (TM-143 p3; places OURS) |
 | `Input Class Name.`, `@ ` | PRINTED (Fig. 6-4) |
 | `Input File Name.`, `Registering`/`Registered`/`Compiling`/`Compiled` | INFERENCE (Fig. 6-4's prefixes) |
-| ten other commands answer `<Command>: not stood in.` | OURS |
+| Print: `Input Class Name.` INFERENCE, `Printed.` PRINTED (Fig. 6-4), the text kept in `#librarian!printed` OURS (2026-12-03) | see the label column |
+| nine other commands answer `<Command>: not stood in.` | OURS |
 | class `librarian_command_menu` (multi_column_menu + as_input) | OURS |
 | `psi/librarian_simpos.py`: held classes compiled into package `spec_ds` | HELD COPY, unedited |
 | library models get_class_id_in_package/6, catalogue_class/2, make_class_template_from_internal_format/4, abolish_class_object/2, update_class_source_file/4, register/2 | INTERPOLATED (selector HELD COPY; body OURS) |
@@ -178,17 +180,20 @@ without these predicates, and lists them in the entry's `refused`):
 `tools/injections/tutorial.json`. Re-run on 2026-12-03 after P1 and T5
 (OBSERVED; all 7 caught, each matching its `expect`, which was updated to
 these sets: the drive now runs T5 after Compile, so an injection that
-stops a class from compiling also fails test_stop and the T5 tests):
+stops a class from compiling also fails test_stop and the T5 tests).
+Re-run again after Fig. 6-3 and T7 (2026-12-03, all 7 caught, `expect`
+and this table set to the observed sets; none fails fewer tests than
+before, several also fail the new T5 and T7 tests):
 
 | injection | file | failed |
 |---|---|---|
 | fp_always_succeeds | psi/kl0.py | test_floating_point |
-| fp_builtin_gone | psi/espc.py | test_catalogue, test_floating_point, test_frames, test_sin_runs, test_stop, test_t5_curve |
+| fp_builtin_gone | psi/espc.py | test_catalogue, test_floating_point, test_frames, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
 | reader_comment_not_skipped | psi/esp_reader.py | test_segments |
-| question_misworded | psi/standin/librarian.esp | test_frames, test_text_pane |
+| question_misworded | psi/standin/librarian.esp | test_frames, test_t7_frames, test_text_pane |
 | compile_not_marked | psi/librarian_simpos.py | test_catalogue |
 | runnable_line_edited | psi/tutorial/trigonometric_function.esp | test_frames, test_runnable_differs_only_where_corrected |
-| held_catalogue_skipped | psi/standin/librarian.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_window, test_text_pane |
+| held_catalogue_skipped | psi/standin/librarian.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_printed, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane |
 
 register_refuses_any (psi/librarian_simpos.py: refuse to register a class
 with refused predicates) was retired on 2026-12-03. It was caught on

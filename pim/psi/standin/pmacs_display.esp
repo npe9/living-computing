@@ -139,7 +139,8 @@ text_rows(_, R, T) :- value(R - 2, T);
 % Next, the row after it
 mode_line(_, _, off, R, _, _, _, R) :- !;
 mode_line(D, B, _, R, Top, H, Cache, Next) :-
-        count_lines(B!text, 1, Lines),
+        :text(B, Text),
+        count_lines(Text, 1, Lines),
         mode_codes(D, B, Lines, Top, H, Mode),
         cached(D, Cache, Was),
         drawn_line(D, R, Mode, Was, reverse),
@@ -162,7 +163,7 @@ echo_line(D, R) :-
 % point's line Ln in its H rows: Top) drawn from pane row R0 where they
 % differ from Shown0 (none: all); Col the point's column
 view(D, B, R0, H, Top0, Top, Shown0, Shown, Ln, Col) :-
-        Text = B!text,
+        :text(B, Text),
         line_of(Text, B!point, Ln, Col),
         scrolled(Ln, Top0, H, Top),
         kept(Top, Top0, Shown0, Old),

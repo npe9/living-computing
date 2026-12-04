@@ -129,6 +129,11 @@ attribute superior := 0;
 % Window M7, the output permission (as standard_io_window.esp's; `out`
 % unless set_permission/2 sets another: OURS).
 attribute permission := out;
+% the TM-134 tutorial (2026-12-03, OURS): yes when made with the option
+% under(hidden_part) (the Pmacs program, pmacs.esp): its pane saves only
+% the part under it that holds other windows (window_pane.esp
+% create_hidden_part/7).
+attribute hidden_part := no;
 
 % :set_permission(W, P) -- window M7, INTERPOLATED (body OURS), as
 % standard_io_window.esp's.
@@ -735,6 +740,7 @@ option(Window, {size, W, H}) :- integer(W), integer(H), !,
         Window!width := W, Window!height := H, text_fits(Window, W, H);
 option(Window, {status_window, S}) :- !, Window!status := S;
 option(Window, {superior, S}) :- !, Window!superior := S;
+option(Window, {under, hidden_part}) :- !, Window!hidden_part := yes;
 option(_, _);
 
 echoed(Window) :- D = Window!display, D \== 0, !, :message(D, Window!echo);
@@ -782,6 +788,15 @@ open(Window) :-
         Window!number := N;
 
 % a new pane at the window's place and size, its title, its text
+% (an erased pane, drawn_again/1's, is let go first: save_under/6 would
+% count it as a window under the new one)
+pane(Window) :- Window!hidden_part == yes, !,
+        Window!pane := 0,
+        text_size(Window, Cols, Rows),
+        :create_hidden_part(#window_pane, Window!x, Window!y, Cols, Rows, Window!font, P),
+        Window!pane := P,
+        drawn_title(Window),
+        screen(Window, P, Cols, Rows);
 pane(Window) :-
         text_size(Window, Cols, Rows),
         :create(#window_pane, Window!x, Window!y, Cols, Rows, Window!font, P),

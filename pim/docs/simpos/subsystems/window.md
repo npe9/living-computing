@@ -1513,6 +1513,31 @@ base, say) lifts it whole, as before (coordinator raised/2; the base's
 75,520 words). lift_under/6 refuses loudly an under whose box is not
 inside the part (a guard: part_of/3 grows the part by every frame's box).
 
+**The need again, 2026-12-03 (the TM-134 tutorial, Fig. 6-3;
+`psi/readme/pmacs_program.md` "Fig. 6-3 as printed").** MEASURED: with
+every pane saving its whole rectangle, `:initiate(Object1,351)`'s 743 x
+807 window saves 37,929 words under it, and the debugger's next output
+lifts it whole for another 37,929: 92,904 words, BADSAVE (5 of 16 slots
+used, so the words, not the slots); the whole Fig. 6-3 dialogue peaks at
+137,622 words that way. The size was searched again: no held document
+gives it (TM-225 p10's "several to several tens of times" the frame's
+81,920 words is a lower bound only), so a larger SAVE_WORDS would be
+INFERENCE and the frozen-format change of the decision above. Instead,
+option (b) is carried to the tutorial's windows (OURS): a pane made by
+`window_pane.esp` create_hidden_part/7 (the 1985 `window` stand-in, and
+the Pmacs program's window) saves only the part under it that holds other
+windows (save_under/6), and a restack lifts it only over the part the
+restack changes, without growing the part to its box (lift_over/2): what
+lies under it there is copied out of, and back into, its under's area
+piece by piece (save_memory.esp drawn_below/6, kept_below/6, through
+windev show_part/11 and keep_part/11, the 2026-11-26 extension's target
+and copy; no new device command). The frames are those of a run with the
+memory enlarged to 1,048,576 words (MEASURED, identical shas); the
+tutorial peaks at 61,131 words. SAVE_WORDS, the format and WinFbBox.bsv
+are unchanged. Still open: moving such a pane (the manipulator's MOVE,
+which Fig. 6-3's caption says the user did) saves its image while its
+under is still held (68,706 words for Fig. 6-3's second window, ESTIMATE from the areas in use).
+
 **The title step (MENDELS, 2026-11-28; `psi/readme/mendels_title.md`).** After the
 RETURN, title.esp hides its top standard_io_window and kills it. hide/1
 of a top window is now stood in. TM-125 PDF p16 (PRINTED-INTERFACE)
