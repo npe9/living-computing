@@ -92,7 +92,7 @@ def write(K, t):
     return simpos_files.unparse(K, t, who='standard_io_buffer')
 
 
-def read_one(K, text, pool=None):
+def read_one(K, text, pool=None, names=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
     or the buffer's operator pool [(Op, Type, Priority), ...] newest
@@ -106,6 +106,10 @@ def read_one(K, text, pool=None):
     while j < len(toks) and toks[j][0] != 'end':
         j += 1
     r = esp_reader.Reader(K, toks[:j]) if ops is None else esp_reader.OpReader(K, toks[:j], ops)
+    if names is not None:
+        # gett/4's table (OURS: the reader's own name -> variable map,
+        # seeded with VarsIn's and read back after the term)
+        r.vars = names
     t = r.term(1200)
     if r.i != len(r.t):
         raise ValueError('reader: trailing %r' % (r.t[r.i:],))
@@ -136,6 +140,8 @@ LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putt', 3): 'INFERENCE (putt/4 without VarsOut: the table\'s variables written as their names; HELD-SOURCE caller MENDELS interf.esp:377-381 atom_string/4; an unnamed variable refuses: OURS)',
     ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the operator pool read HELD-SOURCE extern.esp:99-102, owner-confirmed 2026-12-01; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
+    ('simpos##standard_io_buffer', 'instance', 'gett', 4): 'INFERENCE (INTERPOLATED: selector and arguments USAGE docs/simpos/subsystems/window.md gett/4 rows, "read a term with a variable-name table"; the table\'s entries {Name, Var} as standin/symbolizer.esp get_variable/5\'s, VarsOut the new names at VarsIn\'s head: INFERENCE; HELD-SOURCE caller MENDELS med_buff.esp:153-155; body OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'putb', 3): 'INFERENCE (INTERPOLATED: selector and meaning USAGE docs/simpos/subsystems/window.md putb/3 rows, "write the first Len characters, no newline"; HELD-SOURCE caller MENDELS med_buff.esp:147-149 putb_S/2; body OURS)',
     ('simpos##standard_io_buffer', 'instance', 'reset', 1): 'INFERENCE',
     ('simpos##standard_io_buffer', 'instance', 'reread', 1): 'INFERENCE',
     ('simpos##symbolizer', 'class', 'is_object', 2): 'INFERENCE',
@@ -240,6 +246,23 @@ def install(models, K):
         set_text(m, b, text(m, b) + simpos_files.unparse(K, m.x[0], who='standard_io_buffer', names=names))
         m.proceed()
 
+    def putb3(m):
+        """:putb(Buf, String, Len): the first Len characters of String
+        appended, no newline (docs/simpos/subsystems/window.md, the putb/3
+        rows, USAGE).  HELD-SOURCE caller: MENDELS med_buff.esp:147-149
+        putb_S/2, which writes a method's head term piece by piece
+        (put_head_meth/2, :86-99) and reads it back with gett/4: reached
+        when a link is made (graphic editor link, manual.j:381-383; the
+        port step, 2026-12-04).  Body OURS."""
+        b = recv(m, 2)
+        s = string_arg(m, 0, 'putb/3')
+        n = K.deref(m.x[1])
+        if not isinstance(n, int):
+            raise K.Refusal('unbound argument' if isinstance(n, K.Var) else 'simpos',
+                            'standard_io_buffer putb/3 length %r' % (n,))
+        set_text(m, b, text(m, b) + s[:n])
+        m.proceed()
+
     def unread(m, b):
         return text(m, b)[K.deref(m.get_slot(b, 'position')):]
 
@@ -265,6 +288,63 @@ def install(models, K):
         t, after = got
         m.set_slot(b, 'position', len(text(m, b)) - len(after))
         return m.proceed() if m.unify(m.x[0], t) else m.fail()
+
+    def gett4(m):
+        """:gett(Buf, Term, VarsIn, VarsOut): gett/2 with a variable-name
+        table (docs/simpos/subsystems/window.md gett/4 rows, USAGE).  A
+        variable named in VarsIn ({Name, Var} entries, as standin/
+        symbolizer.esp get_variable/5 makes them) is that variable; each
+        other name gets a new entry before VarsIn, the first read at the
+        head (INFERENCE; as term_of_line/5 in kl1graph_simpos.py); an
+        unbound VarsIn is read as [] (INFERENCE: med_buff.esp:56-72 pass
+        `_CVI`).  `_` is no entry.  Failing
+        as gett/2 does.  HELD-SOURCE caller: MENDELS med_buff.esp:153-155
+        gett/4 (the method head written by putb/3, read back with its
+        variables: the graphic editor's link, manual.j:381-383; the port
+        step, 2026-12-04).  Body OURS."""
+        b = recv(m, 3)
+        table, t = [], K.deref(m.x[1])
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            if not (isinstance(e, K.Vec) and len(e.args) == 2 and isinstance(K.deref(e.args[0]), K.Str)):
+                raise K.Refusal('simpos', 'standard_io_buffer gett/4: table entry %r' % (e,))
+            table.append((K.deref(e.args[0]).text, e.args[1]))
+            t = K.deref(t.args[1])
+        if isinstance(t, K.Var) and not table:
+            # an unbound VarsIn (med_buff.esp:56, 62, 68: `_CVI`) read as
+            # the empty table (INFERENCE); VarsOut then ends in []
+            pass
+        elif not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'standard_io_buffer gett/4: table %r' % (t,))
+        names = {}
+        for n, v in reversed(table):
+            names[n] = v
+        known = set(names)
+        rest = unread(m, b)
+        try:
+            got = read_one(sys_K(), rest, m.input_pool(b), names=names)
+        except ValueError as e:
+            if not hasattr(m, 'unread'):
+                m.unread = []
+            m.unread.append((rest, str(e)))
+            return m.fail()
+        if got is None:
+            return m.fail()
+        t, after = got
+        m.set_slot(b, 'position', len(text(m, b)) - len(after))
+        # VarsOut: the new names, the first read at the head, before
+        # VarsIn (or before [] for an unbound VarsIn), as pmacs_window's
+        # term_of_line/5 (kl1graph_simpos.py) puts them
+        out = K.NIL if isinstance(K.deref(m.x[1]), K.Var) else m.x[1]
+        for n, v in reversed(list(names.items())):
+            if n not in known:
+                nm = K.Str('')
+                nm.text = n
+                out = K.Cons(K.Vec([nm, v]), out)
+        if not m.unify(m.x[0], t):
+            return m.fail()
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
 
     def getl(m):
         b = recv(m, 1)
@@ -434,5 +514,7 @@ def install(models, K):
     models[(C, 'instance', 'putl', 2)] = putl
     models[(C, 'instance', 'putt', 2)] = putt
     models[(C, 'instance', 'putt', 3)] = putt3
+    models[(C, 'instance', 'putb', 3)] = putb3
+    models[(C, 'instance', 'gett', 4)] = gett4
     models[(C, 'instance', 'gett', 2)] = gett
     models[(C, 'instance', 'getl', 2)] = getl

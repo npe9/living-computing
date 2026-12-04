@@ -44,7 +44,9 @@
 % item_id as the input (basic_window.esp delivered/5), to the
 % superior's buffer when the menu shares it.
 % NOT STOOD IN (fail loud): scrolling, add_item/4, the documentation on
-% the status line, change_item/3.
+% the status line, change_item/3's attribute-list form (garnet_ed.esp:
+% 201-214); its item-vector form is stood in (the MENDELS port step,
+% 2026-12-04, below).
 
 class as_menu has
 
@@ -165,6 +167,24 @@ attribute menu := yes, item_status := [];
 % as retrieve_all_items/2)
 % MENDELS's create step drives (2026-11-28) met it first.
 :retrieve_item(W, Id, I) :- columns(W!items, Cs), found(Cs, Id, I);
+
+% INTERPOLATED (selector and arguments USAGE `(M, Id, NewItem)`,
+% docs/simpos/subsystems/window.md change_item/3 rows, "replace an item";
+% HELD-SOURCE caller MENDELS extern.esp:1185-1202 data_add_item/2, the
+% data phase's port row `in!` replaced by `in!  window` (manual.j:272-273,
+% §4 (4) [3]); body OURS): the item of a single-column menu whose item_id
+% is Id (as retrieve_item/3 matches it) replaced by an impure copy of
+% NewItem, at its place.  No such item: fails (data_add_item/2's last
+% clause then succeeds).  NewItem not an item vector (garnet_ed.esp's
+% attribute list) is not stood in: it goes on to a method no class has, so
+% it fails loud.
+% LABEL: INFERENCE (USAGE; the body OURS)
+% The MENDELS port step (2026-12-04) met it first.
+:change_item(W, Id, Item) :-
+        vector_element(Item, 0, _), !,
+        impure_items([Item], [New]),
+        replaced(W!items, Id, New, Is), W!items := Is, :redraw(W);
+:change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
 local
 
@@ -298,6 +318,10 @@ found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
 
 same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
 same_id(K, Id) :- K == Id;
+
+% change_item/3's replacement: the first item whose id is Id (same_id)
+replaced([I | R], Id, New, [New | R]) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+replaced([I | R], Id, New, [I | R2]) :- replaced(R, Id, New, R2);
 
 key_of([[K, S] | _], Id, S) :- K == Id, !;
 key_of([_ | R], Id, S) :- key_of(R, Id, S);

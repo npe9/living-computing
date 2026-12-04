@@ -46,6 +46,17 @@ to its end, then sends nothing (mendels.replay lenient).  An ACTION:
                         (60, 539 + 16 K), the library's layout 246 dots
                         lower, OBSERVED on mendels_tsl.png (`** empty **`).
                         Fixed sequences only, as `library` (2026-12-02)
+    ('extern', K)       a left click on row K (0 the first) of the EXTERN
+                        window's pane (the external I/O window, manual.j
+                        :271-273; EXTERN_ROW0).  Fixed sequences only, as
+                        `library` (the port step, 2026-12-04)
+    ('externtitle', ITEM)  a left click on the EXTERN window's title's
+                        ITEM (EXTERN_TITLE_ITEMS: attribute, exit).  Fixed
+                        sequences only (the port step, 2026-12-04)
+    ('click', X, Y)     a left click at (X, Y) anywhere on the screen: a
+                        PIMOS window made on the PSI (the external port's
+                        window, the shell), to select it for the keys.
+                        Fixed sequences only (the port step, 2026-12-04)
     ('tsltitle', ITEM)  a left click on the TSL window's title's ITEM
                         (TSL_TITLE_ITEMS: undo, clear, save, doit, exit;
                         mendel_win.esp create_tsl_title/6).  Fixed
@@ -102,6 +113,14 @@ TSL_ROW0 = (60, 539)
 # mendels_tsl.png (the strip at y 512-528)
 TSL_TITLE_ITEMS = {'undo': (30, 520), 'clear': (96, 520), 'save': (168, 520),
                    'doit': (235, 520), 'exit': (300, 520)}
+# the EXTERN window's pane, the external I/O window of manual.j:271-273
+# (§4 (4) [2] 外部入出力ウィンドウ; extern.esp e_i_w_controler's `port`
+# window): row K at (60, 48 + 16 K), the library's layout at the top of the
+# screen, OBSERVED on mendels_port_data.png (`in!`).  Its title's items
+# (EXTERN attribute exit; extern.esp data_set_phase/2 port_title), OBSERVED
+# on the same frame (the strip at y 21-37)
+EXTERN_ROW0 = (60, 48)
+EXTERN_TITLE_ITEMS = {'attribute': (207, 29), 'exit': (300, 29)}
 # the names typed (OURS)
 NAMES = ['p1', 'p2', 's1', 'm1', 'in!', 'out?', '']
 POPUP_ROWS = 6          # the most items a bind title menu has (bind_win.esp:9-82)
@@ -125,6 +144,12 @@ def events(action, last_click):
         x, y = TSL_ROW0[0], TSL_ROW0[1] + 16 * action[1]
     elif kind == 'tsltitle':
         x, y = TSL_TITLE_ITEMS[action[1]]
+    elif kind == 'extern':
+        x, y = EXTERN_ROW0[0], EXTERN_ROW0[1] + 16 * action[1]
+    elif kind == 'externtitle':
+        x, y = EXTERN_TITLE_ITEMS[action[1]]
+    elif kind == 'click':
+        x, y = action[1], action[2]
     elif kind == 'type':
         return FB.key_script(action[1]), last_click
     elif kind == 'move':
