@@ -54,8 +54,8 @@
   {
    "name": "get_atom_string_string_refused",
    "file": "psi/kl0.py",
-   "old": "        if isinstance(a, Str):\n            return self.fail()\n        if not isinstance(a, Atom):",
-   "new": "        if not isinstance(a, Atom):",
+   "old": "        if isinstance(a, Str) or (isinstance(a, int) and not isinstance(a, bool)):",
+   "new": "        if isinstance(a, int) and not isinstance(a, bool):",
    "expect": [
     "test_port_steps",
     "test_port_replay"
