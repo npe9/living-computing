@@ -396,6 +396,7 @@ def Console(cap):
             def __init__(self, cap):
                 sw.Capped.__init__(self, cap)
                 self.csp = []
+                self.dl = []
 
             def append(self, line):
                 self.lines += 1
@@ -406,6 +407,9 @@ def Console(cap):
                         raise sw.Budget('budget of %d instructions spent' % self.cap)
                 elif c == 'C' or c == 'S':
                     self.csp.append([self.instructions, line])
+                elif c == 'E' and line.startswith('E deadlock'):
+                    # pimm.py Machine.dl_raise: a deadlock reported
+                    self.dl.append([self.instructions, line])
         pimm.TERSE.add(_C)
         _Console = _C
     return _Console(cap)
@@ -437,7 +441,7 @@ def run_one(m, loaded, kind, p, inject=None, budget=None):
     win = ''.join(t for _d, t in dev.log[log0:])
     return dict(name=p['name'], typed=lines, instructions=sink.instructions,
                 goal_from=events[-1] if len(events) >= len(lines) else None,
-                line_at=events, csp=sink.csp,
+                line_at=events, csp=sink.csp, deadlocks=sink.dl,
                 stop=str(stop)[:400], window=win[-300000:], wall=round(time.time() - t0, 1))
 
 
@@ -656,6 +660,14 @@ def outcome_pdss(res, p):
             return 'MATCHES-PDSS', 'equal to PDSS\'s console, not to the header: ' + why, fields
         return 'DIFFERS', first_difference(out, want) + ('' if want == pdss else ' (PDSS\'s console differs too)'), fields
     fields['output'] = ''.join(g['output'] for g in goals or [])
+    if stopped and p['oracle_kind'] == 'deadlock' and stopped.startswith('listener: goal 1: ') \
+            and res['stop'].startswith('nothing left to run'):
+        # the Listener reported a deadlock exception for the goal and
+        # waits for a command (exception.kl1 exception/15 read_command):
+        # nothing left to run
+        dl = deadlock_outcome(res, p)
+        if dl:
+            return dl + (fields,)
     if stopped and p['oracle_kind'] == 'deadlock' and stopped.startswith('listener: goal %d: (nothing)' % (len(goals or []) + 1)) \
             and res['stop'].startswith('nothing left to run'):
         # the goal never ended and nothing was left to run: a perpetual
@@ -664,7 +676,7 @@ def outcome_pdss(res, p):
         # types 10-15: collect_value, suspend, unify on HOOK/VOID
         # variables), which pimm.py does not model
         return 'SUSPENDS', 'the goal never ended (%s); PDSS reports a deadlock here, ' \
-            'PIMOS a deadlock exception (not modelled)' % res['stop'], fields
+            'PIMOS a deadlock exception (none reported)' % res['stop'], fields
     if stopped:
         return 'STOPS', stopped, fields
     if p['oracle_kind'] != 'golden':
@@ -677,6 +689,112 @@ def outcome_pdss(res, p):
         if g['output'] != o:
             return 'DIFFERS', 'goal %d: %s' % (j + 1, first_difference(g['output'], o)), fields
     return 'MATCHES', '', fields
+
+
+# ---- deadlock reports (the dead and check samples, 2026-12-04) ---------
+# PIMOS's side: the Listener's first report after the goal's prompt, in
+# the held Listener's words (debugger/listener/exception.kl1
+# deadlock_type_msg 523-545, merger_deadlock_type_msg 551-575, the
+# report's lines 268-410).  PDSS's side: its emulator's line in the
+# golden, `*** Deadlock occurred. [suspend(UNDEFoo)]` and the like, and
+# its `Goals : ` line.  The two are compared as (operation, the kinds of
+# variable) and the predicate (OURS, a correspondence read off the two
+# tables' words):
+#   operation: suspend, unify, collect (PIMOS collect_value)
+#   kinds: PDSS UNDEF = PIMOS VOID, HOOK = HOOK, MGHOK = MGHOK, the MRB
+#   suffixes (o, oo) dropped; PIMOS's merger report [suspend(HOOKo)]
+#   names the goal's side: the variable waited on is the merger's
+#   input, MGHOK
+#   predicate: the one PDSS's `Goals :` names (for a built-in,
+#   `$$$SYSTEM:add/3`, its `Suspended in :` predicate, as the
+#   Listener's `Caller>`; for a merger, `merge/2(in M:P/N)`, M:P/N) is
+#   among those the PIMOS report names (Goal>, Caller>, With>).
+# DEADLOCK: both agree; DEADLOCK-DIFFERS: a deadlock was reported but
+# one of them differs (the detail says which).
+DL_PIMOS = re.compile(r' \*\*\* (Merger deadlock|Deadlock) occurred\. '
+                      r'\[(suspend|unify|collect_value)\((\w+)(?:,(\w+))?\)\]')
+DL_PDSS = re.compile(r'\*\*\* Deadlock (?:occurred|will occur)\. \[(suspend|unify|collect)\((\w+)(?:,(\w+))?\)\]')
+DL_KIND = {'UNDEF': 'VOID', 'VOID': 'VOID', 'HOOK': 'HOOK', 'MGHOK': 'MGHOK'}
+
+
+def _dl_kinds(*names):
+    return tuple(sorted(DL_KIND[n.rstrip('ox')] for n in names if n))
+
+
+def _arity(args):
+    depth, n = 0, 1
+    for ch in args:
+        if ch in '([{':
+            depth += 1
+        elif ch in ')]}':
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            n += 1
+    return n
+
+
+def pimos_deadlock(text):
+    """(merger, op, kinds, type, names) of the first deadlock report in
+    the Listener's text, or None.  type: the exception's Type as the
+    Listener's table words it (10 collect_value, 11 suspend, 12 unify,
+    13 and 14 with VOID); names: M:P/N of each Goal>, Caller>, With>"""
+    mm = DL_PIMOS.search(text)
+    if mm is None:
+        return None
+    merger = mm.group(1) == 'Merger deadlock'
+    op = 'collect' if mm.group(2) == 'collect_value' else mm.group(2)
+    kinds = _dl_kinds(mm.group(3), mm.group(4))
+    typ = {'collect': 10, 'suspend': 11, 'unify': 12}[op] + (2 if 'VOID' in kinds else 0)
+    if merger and op == 'suspend' and kinds == ('HOOK',):
+        kinds = ('MGHOK',)
+    end = text.find(' !! Exception', mm.end())
+    names = set()
+    for ln in text[mm.end():end if end >= 0 else None].split('\n'):
+        g = re.match(r'\s*(Goal|Caller|With|Library)> (\S+): (\w+)(\(.*\)|/ (\d+))?', ln)
+        if g:
+            n = g.group(5) if g.group(5) is not None else \
+                (_arity(g.group(4)[1:-1]) if g.group(4) else 0)
+            names.add('%s:%s/%s' % (g.group(2), g.group(3), n))
+    return merger, op, kinds, typ, names
+
+
+def pdss_deadlock(p):
+    """(op, kinds, predicate) of PDSS's report in the golden"""
+    g = PD.golden(p)
+    mm = DL_PDSS.search(g)
+    goals = re.search(r'^Goals : (.+?) *$', g, re.M).group(1)
+    inm = re.match(r'merge/2\(in (\S+)\)$', goals)
+    if inm:
+        pred = inm.group(1)
+    elif goals.startswith('$$$SYSTEM:'):
+        pred = re.search(r'^Suspended in : (\S+)$', g, re.M).group(1)
+    else:
+        pred = goals
+    return mm.group(1), _dl_kinds(mm.group(2), mm.group(3)), pred
+
+
+def deadlock_outcome(res, p):
+    """(outcome, detail) when the Listener reported a deadlock for the
+    goal, else None"""
+    win = res['window']
+    k = win.find(LISTENER)
+    gp = '[%d] ' % (goal_index(res, 0, p) - res['typed'].index('listener'))
+    g = win.find(gp, k)
+    if k < 0 or g < 0:
+        return None
+    mine = pimos_deadlock(win[g + len(gp):])
+    if mine is None:
+        return None
+    merger, op, kinds, _t, names = mine
+    pop, pkinds, pred = pdss_deadlock(p)
+    ours = '%s %s(%s) at %s' % ('merger_deadlock' if merger else 'deadlock', op, ','.join(kinds),
+                               ' '.join(sorted(names)))
+    theirs = 'PDSS %s(%s) at %s' % (pop, ','.join(pkinds), pred)
+    if (op, kinds) != (pop, pkinds):
+        return 'DEADLOCK-DIFFERS', 'kind: %s; %s' % (ours, theirs)
+    if pred not in names:
+        return 'DEADLOCK-DIFFERS', 'predicate: %s; %s' % (ours, theirs)
+    return 'DEADLOCK', '%s; %s' % (ours, theirs)
 
 
 def derive(r, p):
@@ -693,7 +811,7 @@ def judge(res):
                goal_instructions=(res['instructions'] - res['goal_from']) if res.get('goal_from') is not None else None,
                reductions=f.get('reductions'), msec=f.get('msec'), wall=res.get('wall'),
                output=f.get('output'), exact=f.get('exact'), stop=res['stop'], name=res['name'],
-               typed=res['typed'],
+               typed=res['typed'], deadlocks=res.get('deadlocks', []),
                window=res['window'][-WINDOW_KEPT:])
     if p['set'] != 'klic':
         at = res.get('line_at') or []
@@ -784,35 +902,36 @@ EXPECTED = {
     # does not have, or an oracle that is PDSS's own deadlock report),
     # PIMOS (PIMOS's documented behaviour differs from PDSS's), held (the
     # sample is incomplete as held), unsettled (two candidate causes,
-    # docs/oracle_suite.md)
+    # docs/oracle_suite.md).  DEADLOCK (2026-12-04): the deadlock PDSS
+    # reports, reported by PIMOS's exception (deadlock_outcome)
     's_append': ('MATCHES', ''),
     's_bestpath': ('STOPS', 'held'),
     's_bup': ('MATCHES', ''),
-    's_check_0': ('SUSPENDS', 'model'),
-    's_check_10': ('SUSPENDS', 'model'),
-    's_check_11': ('SUSPENDS', 'model'),
-    's_check_12': ('STOPS', 'model'),
-    's_check_13': ('STOPS', 'model'),
-    's_check_15': ('STOPS', 'model'),
-    's_check_20': ('SUSPENDS', 'model'),
-    's_check_21': ('SUSPENDS', 'model'),
-    's_check_22': ('SUSPENDS', 'model'),
-    's_check_23': ('STOPS', 'model'),
-    's_check_24': ('STOPS', 'model'),
-    's_check_30': ('SUSPENDS', 'model'),
-    's_check_31': ('SUSPENDS', 'model'),
-    's_check_go': ('STOPS', 'model'),
-    's_dead_0': ('STOPS', 'model'),
-    's_dead_10': ('SUSPENDS', 'model'),
-    's_dead_11': ('SUSPENDS', 'model'),
-    's_dead_12': ('STOPS', 'model'),
-    's_dead_20': ('SUSPENDS', 'model'),
-    's_dead_21': ('SUSPENDS', 'model'),
-    's_dead_22': ('SUSPENDS', 'model'),
-    's_dead_23': ('STOPS', 'model'),
-    's_dead_24': ('STOPS', 'model'),
-    's_dead_30': ('SUSPENDS', 'model'),
-    's_dead_31': ('SUSPENDS', 'model'),
+    's_check_0': ('DEADLOCK', ''),
+    's_check_10': ('DEADLOCK', ''),
+    's_check_11': ('DEADLOCK', ''),
+    's_check_12': ('DEADLOCK', ''),
+    's_check_13': ('DEADLOCK', ''),
+    's_check_15': ('DEADLOCK', ''),
+    's_check_20': ('DEADLOCK', ''),
+    's_check_21': ('DEADLOCK', ''),
+    's_check_22': ('DEADLOCK', ''),
+    's_check_23': ('DEADLOCK', ''),
+    's_check_24': ('DEADLOCK', ''),
+    's_check_30': ('DEADLOCK', ''),
+    's_check_31': ('DEADLOCK', ''),
+    's_check_go': ('DEADLOCK', ''),
+    's_dead_0': ('DEADLOCK', ''),
+    's_dead_10': ('DEADLOCK', ''),
+    's_dead_11': ('DEADLOCK', ''),
+    's_dead_12': ('DEADLOCK', ''),
+    's_dead_20': ('DEADLOCK', ''),
+    's_dead_21': ('DEADLOCK', ''),
+    's_dead_22': ('DEADLOCK', ''),
+    's_dead_23': ('DEADLOCK', ''),
+    's_dead_24': ('DEADLOCK', ''),
+    's_dead_30': ('DEADLOCK', ''),
+    's_dead_31': ('DEADLOCK', ''),
     's_espascal': ('MATCHES', ''),
     's_etsmall': ('MATCHES', ''),
     's_kl1cmp': ('STOPS', 'model'),
@@ -1023,6 +1142,18 @@ def pdss_injections(pin):
         patch={'golden_goals': lambda p: [('', 0)]})
     inj('sample: the second goal\'s statistics lost', 's_queen', ('STOPS', 'listener: goal 2'),
         change=lambda r: r.__setitem__('window', _cut_second_stats(r['window'])))
+    gold = PD.golden
+    inj('deadlock: the golden\'s report another kind', 's_dead_11', ('DEADLOCK-DIFFERS', 'kind'),
+        patch={'golden': lambda p: gold(p).replace('[suspend(HOOKoo)]', '[suspend(UNDEFoo)]')})
+    inj('deadlock: the golden\'s goal another predicate', 's_dead_11', ('DEADLOCK-DIFFERS', 'predicate'),
+        patch={'golden': lambda p: gold(p).replace('Goals : dead:hooked/1', 'Goals : dead:unfy/2')})
+    inj('deadlock: the golden\'s merger goal another caller', 's_dead_24', ('DEADLOCK-DIFFERS', 'predicate'),
+        patch={'golden': lambda p: gold(p).replace('(in dead:merge/1)', '(in dead:go/1)')})
+    inj('deadlock: the Listener\'s report another kind', 's_dead_11', ('DEADLOCK-DIFFERS', 'kind'),
+        change=lambda r: r.__setitem__('window', r['window'].replace(
+            ' *** Deadlock occurred. [suspend(HOOKo)]', ' *** Deadlock occurred. [suspend(VOID)]', 1)))
+    inj('deadlock: the Listener\'s report not there', 's_dead_11', ('SUSPENDS', 'the goal never ended'),
+        change=lambda r: r.__setitem__('window', r['window'][:r['window'].rfind('[3] ') + 4]))
     return out
 
 
@@ -1035,6 +1166,29 @@ def _cut_second_stats(w):
 def _before_stats(w, text):
     m = STATS.search(w)
     return w[:m.start()] + text + w[m.start():]
+
+
+def deadlock_events(n, r):
+    """the model's own record of the deadlocks it reported (pimm.py
+    dl_raise's `E deadlock NUM TYPE` events, kept by the Console sink
+    with their instruction counts) against the outcome: none for a
+    program whose outcome is not DEADLOCK*; for one that is, the first
+    is the exception (11 deadlock, 12 merger_deadlock) and Type that
+    the Listener's first report words"""
+    ev = r.get('deadlocks')
+    if ev is None:
+        return ['%s: no deadlock events pinned' % n]
+    if not r['outcome'].startswith('DEADLOCK'):
+        return ['%s: %d deadlock(s) reported, outcome %s: %s' % (n, len(ev), r['outcome'], ev[0][1])] if ev else []
+    win = r['window']
+    p = PROGRAMS[n]
+    k = win.find(LISTENER)
+    g = win.find('[%d] ' % (goal_index(r, 0, p) - r['typed'].index('listener')), k)
+    merger, _op, _k, typ, _n = pimos_deadlock(win[g:])
+    want = 'E deadlock %d %d' % (12 if merger else 11, typ)
+    if not ev or ev[0][1] != want:
+        return ['%s: first deadlock event %s, the Listener\'s report %s' % (n, ev[0][1] if ev else None, want)]
+    return []
 
 
 def check(argv):
@@ -1072,6 +1226,7 @@ def check(argv):
             bad.append('%s: re-derived %s %r, pinned %s %r' % (n, o, d[:60], r['outcome'], r['detail'][:60]))
         if n in EXPECTED and (EXPECTED[n][0], EXPECTED[n][1]) != (r['outcome'], r.get('cause')):
             bad.append('%s: pinned %s (%s), EXPECTED %s' % (n, r['outcome'], r.get('cause'), EXPECTED[n]))
+        bad += deadlock_events(n, r)
     for n, r in doc.get('port_injections', {}).items():
         o, d, _f = derive(r, PROGRAMS[n.split('@')[0]])
         if (o, d) != (r['outcome'], r['detail']) or o == 'MATCHES':

@@ -333,14 +333,42 @@ In short:
       append, prime, prime_dd, semi and tri, and within 2 for qlay and
       queen (two goals each). They differ by 1.6-7.7% for bup,
       espascal and etsmall.
-  - **dead and check (24 jobs):** the golden is PDSS's own deadlock
+  - **dead and check (25 jobs):** the golden is PDSS's own deadlock
     detector's report.
     - PIMOS detects the same cases at the instruction and reports them
-      as `deadlock` exceptions, in its own words (`e-shoen.tex`, types
-      10-15: collect_value, suspend on HOOK or VOID, unify of HOOK
-      variables; `merger_deadlock`). So there is no byte compare.
-    - `pimm.py` detects no deadlock. Outcome SUSPENDS: the goal never
-      ends and nothing is left to run. Cause `model`.
+      as `deadlock` and `merger_deadlock` exceptions, in its own words
+      (`e-shoen.tex` 636-676, types 10-14: collect_value, suspend,
+      unify, on HOOKo, MGHOKo and VOID variables). Since 2026-12-04
+      `pimm.py` does too (`docs/pimm_semantics.md` "Deadlock
+      detection"). The Listener prints the report and waits for a
+      command, so the run ends with nothing left to run.
+    - There is no byte compare: the words differ (PDSS `[suspend(
+      UNDEFoo)]`, PIMOS `[suspend(VOID)]`). The runner compares the
+      Listener's FIRST report with PDSS's (`oracle_suite.py`
+      `deadlock_outcome`; the correspondence is OURS, read off the two
+      tables' words):
+      - the operation (suspend, unify, collect) and the kinds of
+        variable (PDSS UNDEF = PIMOS VOID; HOOK; MGHOK; the MRB
+        suffixes dropped; PIMOS's merger report `[suspend(HOOKo)]` is
+        a goal waiting on the merger's input, MGHOK);
+      - the predicate PDSS's `Goals :` names must be one the PIMOS
+        report names as `Goal>`, `Caller>` or `With>`. For a built-in
+        (`$$$SYSTEM:add/3`) that is PDSS's `Suspended in :`; for a
+        merger (`merge/2(in M:P/N)`), M:P/N.
+    - **DEADLOCK**: both agree. **DEADLOCK-DIFFERS**: a deadlock was
+      reported, but the kind or the predicate differs (the detail says
+      which).
+    - Only the first report is visible in the window. The model's own
+      record of every deadlock it reported (`E deadlock NUM TYPE`, kept
+      by the Console sink with its instruction count) is pinned per
+      program as `deadlocks`. `--check` requires that it is empty for
+      every program whose outcome is not DEADLOCK*. For one that is,
+      its first entry must be the exception and Type the window's
+      report words.
+    - Before 2026-12-04, outcome SUSPENDS: the goal never ended,
+      nothing left to run (15 jobs). The other 10 stopped first on a
+      merger refusal (`a goal suspends on a merger input`; `merger
+      input unified with ...`).
   - **bestpath:** names module `bp`, which is not in the distribution.
     PDSS's own run aborts too.
   - **kl1cmp:** kl1cmp1 and kl1cmp2 run as one program, job `s_kl1cmp`,

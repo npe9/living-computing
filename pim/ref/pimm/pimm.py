@@ -19,9 +19,9 @@ strings.  Garbage collection when collect_garbage asks for it, and
 (R7G stage 5) when the heap reaches Machine.heap_limit, if one is set
 (pimm_gc.py, INFERENCE/OURS; otherwise the heap only grows); the MRB is
 kept (docs/pimm_semantics.md "The MRB") but nothing is reclaimed on
-it; the shoen in its first two stages only (create_shoen,
+it beyond deadlock detection (Machine.dl_*); the shoen (create_shoen,
 start_shoen, termination, shoen_statistics, remove_shoen: "the shoen"
-below); no exceptions.  An instruction
+below; stage 3's exceptions, stop and abort since).  An instruction
 this file does not implement raises Unimplemented: it never guesses.
 
 The SCSI built-ins scsi_init and scsi_command run against a device
@@ -34,7 +34,10 @@ core (no lockstep reaches them): wait_value on a module, a code or a
 shoen's handle (ref_wait_value.py), and wait_value of one variable
 twice, Goal@node(N) for N other than 0 and set_heap_alert
 (ref_node_alert.py), 2026-11-27; processor_profile, waiting on a slot
-of its vector too (ref_ifs_stops.py), 2026-11-30.  The core has
+of its vector too (ref_ifs_stops.py), 2026-11-30; deadlock detection,
+the exceptions deadlock and merger_deadlock (Machine.dl_*, docs/
+pimm_semantics.md "Deadlock detection"), 2026-12-04, not gated by it
+(the machine's semantics; off with Machine.deadlocks = False).  The core has
 since been given read_eagerly, not_equal and wait_vector_1/4/6
 (lockstep_alt.py), b_divide, b_modulo, b_string and
 enqueue_goal_to_processor (lockstep_body.py), string_operation
@@ -139,6 +142,16 @@ EXC_UNIFICATION_FAILURE = 10
 # illegal_input 0 and out_of_bounds 2, Info {Pe, Pos, Mod, Offs, ArgV}
 # (excpt_tbl.kl1 "FIRMWARE FORMAT" 41-45; Machine.builtin_exception)
 EXC_ILLEGAL_INPUT, EXC_OUT_OF_BOUNDS = 0, 2
+# deadlock 11 and merger_deadlock 12, their tag bits 16'8000000 and
+# 16'10000000 (PIMOS macro/pimos/pimos/pimos.vmac 343-344, 364-365), Info
+# in the firmware format (excpt_tbl.kl1 "FIRMWARE FORMAT" 58-66):
+# Machine.dl_* below
+EXC_DEADLOCK, EXC_MERGER_DEADLOCK = 11, 12
+# the register the held compiler names for a reference nothing uses
+# again: a variable with no register is given 31 (library/compiler/
+# outp.kl1 convert_register_number 233-235), and the allocator wraps
+# before it (regass.kl1 incrementRegister 253: at 30 back to 0)
+R_VOID = 31
 # the one-cell body unifications whose failure inside a shoen is reported
 # and the body goes on (Machine.reduce)
 UNIFY_GOES_ON = ('get_atom', 'get_integer', 'get_value', 'get_bound_value', 'get_nil')
@@ -464,12 +477,15 @@ class Machine:
                                 ' on the firmware')
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
+            alone = self.__dict__.get('_dl_alone')
             s = old[1]
             while s:
                 g = self.mem[s + S_GOAL][1]
                 st = self.mem[g + G_STATUS][1]      # shoen << 2 | status
                 if st & 3 == SUSPENDED:
                     self.event('W %d' % (g - self.load))
+                    if alone:
+                        alone.pop(g, None)
                     self.mem[g + G_STATUS] = (INT, st & ~3 | READY)
                     self.ready(g)
                     self.nsusp -= 1
@@ -486,6 +502,8 @@ class Machine:
         a, b = self.deref(a), self.deref(b)
         if self.unbound(a):
             if not (self.unbound(b) and b[1] == a[1]):
+                if self.deadlocks and self.unbound(b) and self.dl_unify(a, b):
+                    return
                 self.bind(a, b)
             return
         if self.unbound(b):
@@ -944,15 +962,7 @@ class Machine:
         174ff86d (bsv/PimmStages.bsv svScan..svOut2; lockstep part
         ref/pimm/lockstep_svex.py); processor_profile is still on this
         model alone (docs/ifs_apps.md 9)"""
-        a = self.load + pc
-        if len(self.im.cells) <= pc < len(self.cells):
-            raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
-        h = a
-        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
-            h -= 1
-        m = h - (self.mem.get(h, (0, 0))[1] & 0xffffff)
-        if self.mem.get(h, (0, 0))[0] != PREDH or self.mem.get(m, (0, 0))[0] != CDESC:
-            raise Unimplemented('built-in exception %d: no module before %x' % (num, a))
+        a, m = self.builtin_site(pc, num)
         outs = []
         words = []
         for w in argv:
@@ -966,6 +976,22 @@ class Machine:
         self.exception(num, 1 << 16 + num, (INT, pos), (MOD, m), (INT, a - m),
                        (VECT0 + 2 * len(words), av))
         return outs
+
+    def builtin_site(self, pc, num):
+        """(a, m): the absolute address of the built-in's instruction at
+        pc and its module (builtin_exception's walk back to the
+        predicate head); refused for a built-in resumed from its stub,
+        or with no module before it"""
+        a = self.load + pc
+        if len(self.im.cells) <= pc < len(self.cells):
+            raise Unimplemented('built-in exception %d from a stub (D-code), not modelled' % num)
+        h = a
+        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
+            h -= 1
+        m = h - (self.mem.get(h, (0, 0))[1] & 0xffffff)
+        if self.mem.get(h, (0, 0))[0] != PREDH or self.mem.get(m, (0, 0))[0] != CDESC:
+            raise Unimplemented('built-in exception %d: no module before %x' % (num, a))
+        return a, m
 
     def rsc_left(self, sh):
         """The resource left of shoen sh, a signed 64-bit integer from
@@ -1252,12 +1278,18 @@ class Machine:
         """Write the goal back as a suspended record, entry = the label,
         arguments = r[0..arity), and hook it on every variable a guard
         noted, in the order noted (a variable noted twice is hooked
-        twice; the status cell makes the goal wake once)."""
+        twice; the status cell makes the goal wake once).  First the
+        deadlock check (dl_goal_suspend): a deadlock reported, the goal
+        is not suspended."""
+        if self.deadlocks and self.dl_goal_suspend(pc, arity, c16):
+            return 'done'
         self.goal_waits += 1
         self.nsusp += 1
         g = self.record(SUSPENDED, pc + 2 + sx16(c16), self.reg[:arity])
         for var in self.waiting:
             self.hook(g, var)
+        if self.deadlocks and len(set(self.waiting)) == 1:
+            self.dl_tables()[1][g] = self.waiting[0]
         self.event('E susp')
         return 'done'
 
@@ -1303,6 +1335,8 @@ class Machine:
             for r, w in zip(outs, f(*vals)):
                 self.reg[r] = w
             return
+        if self.deadlocks and elements is None and self.dl_builtin(operands, dirs, vals, wait[0]):
+            return
         self.builtin_waits += 1
         self.nsusp += 1
         g = self.alloc(G_ARGS + len(operands))
@@ -1319,6 +1353,375 @@ class Machine:
                 self.reg[r] = var
         self.counted()
         self.hook(g, wait[0])
+
+    # ---- deadlock detection (2026-12-04, owner-approved) ---------------
+    # PRINTED, the PIMOS manual: exception `deadlock`, "A deadlock
+    # (perpetual suspension) occurred", Info {Node, Predicate, ArgV,
+    # Type[, Collector]}, and `merger_deadlock`, Info {Node, Builtin,
+    # Inputs, Type[, Collector]} (Eman/e-shoen.tex 636-676); the types
+    # detected at an instruction (e-shoen.tex 649-659):
+    #   10  "An attempt was made to reclaim a HOOKo (MGHOKo) variable.
+    #       (collect_value instruction)"
+    #   11  "An attempt was made to suspend on a HOOKo (MGHOKo) variable.
+    #       (suspend instruction)"
+    #   12  "An attempt was made to unify a pair of HOOKo (MGHOKo)
+    #       variables. (unify instruction)"
+    #   13  "An attempt was made to suspend on a VOID variable."
+    #   14  "An attempt was made to unify a a VOID variable and a HOOKo
+    #       variable."
+    #   (15, "For a HOOKO variable", %release: not met, not made here.)
+    # The Listener's examples of each, with which goal is reported and
+    # what it is reported "With" (the Collector), and that a suspend or
+    # unify deadlock is "reported separately to the Shoen to which each
+    # goal causing the deadlock belongs.  (Two deadlocks are always
+    # reported.)": Eman/e-listener.tex 1576-1813.  The firmware's Info:
+    # HELD-SOURCE, PIMOS kernel/builtin/excpt_tbl.kl1 "FIRMWARE FORMAT"
+    # 58-66 and translate/6 225-311: deadlock {Pe,Type,Code,ArgV[,
+    # Collector]} for a goal, {Pe,Type,Mod,Offs,ArgV[,Collector]} for a
+    # built-in; merger_deadlock {Pe,Type,Mod,Offs,Inputs[,Collector]};
+    # Collector {Code} | {Mod,Offs} | {}.  The Listener's words for each
+    # type: debugger/listener/exception.kl1 523-575.
+    #
+    # INFERENCE (the firmware's detector is not read; these rules are
+    # this model's reading of the manual's words with the MRB, docs/
+    # pimm_semantics.md "Deadlock detection"):
+    # - "o" is a reference whose MRB is off: the variable has at most
+    #   two references, and the one being used is one of them.
+    # - HOOKo: a variable one goal G alone waits on (it waits on nothing
+    #   else, so nothing but this variable wakes it), G's record holding
+    #   it by one argument, MRB off, and G not a built-in's stub goal.
+    #   Then G holds the variable's other reference.
+    # - VOID: a variable with one reference left: made by put_variable,
+    #   set_variable or write_variable with the other reference to
+    #   R_VOID (the compiler's register for a reference nothing uses),
+    #   or a variable whose other reference collect_value reclaimed.
+    #   This is not machine state of the firmware's that we know: kept
+    #   here in a table beside the memory (OURS), as is which goal waits
+    #   on one variable alone; both are dropped at a collection
+    #   (pimm_gc.collect), which moves cells: a deadlock met after it
+    #   is not detected (missed, never invented).
+    # - MGHOKo: a merger's input cell reached MRB off: i_merge gives out
+    #   one reference to it.
+    # - Only a goal that suspends on one variable alone, held by one of
+    #   its arguments, is a suspend deadlock.  A deadlock is reported
+    #   only if every shoen it is reported to has one above it whose
+    #   mask takes the exception (Machine.exception); otherwise nothing
+    #   is detected and the goal suspends as before.  A reported goal
+    #   ends (it is not suspended): the exception's handler goal,
+    #   apply(NewCode, NewArgv), stands for it (Machine.exception).
+    # - The merger's report goes to the shoen that made it (its foster
+    #   parent, R + 2); an abandoned input is given back as a new input
+    #   cell of the same merger in Inputs ("It is possible to connect
+    #   an arbitrary stream to these variables, or to close them with
+    #   []", e-shoen.tex 675); a merger input waited on (type 11) is not
+    #   abandoned: Inputs {} (e-listener.tex 1700).  The merger's report
+    #   comes first where both are made (e-listener.tex 1696-1708,
+    #   1774-1785).
+    # Not on the Bluespec core.
+    deadlocks = True        # off: no detection (a bench, an injection)
+    dl_off = ()             # detection types turned off (injections)
+
+    def dl_tables(self):
+        """(void, alone): the variables with one reference left, and
+        goal record -> the one variable it waits on (OURS, see above)"""
+        d = self.__dict__
+        if '_dl_void' not in d:
+            d['_dl_void'] = set()
+            d['_dl_alone'] = {}
+        return d['_dl_void'], d['_dl_alone']
+
+    def dl_void(self, w):
+        """w, a new variable's reference, is its only one"""
+        if self.deadlocks:
+            self.dl_tables()[0].add(w[1])
+
+    def dl_shoen(self, g):
+        st = self.mem[g + G_STATUS][1]
+        return self.load + (st >> 2) if st >> 2 else 0
+
+    def dl_accepts(self, sh, num):
+        tag = 1 << 16 + num
+        return any(self.mem[s + SH_MASK][1] & tag for s in self.chain_of(sh))
+
+    def dl_vector(self, words):
+        if not words:
+            return (VECT0, 0)
+        v = self.alloc(len(words))
+        for k, w in enumerate(words):
+            self.mem[v + k] = w
+        return (VECT0 + 2 * len(words), v)
+
+    def dl_held_once(self, args, var):
+        """Exactly one of args reaches var, by a path with every MRB off"""
+        n, off = 0, False
+        for a in args:
+            if a[0] & ~1 == REF:
+                d = self.deref(a)
+                if self.unbound(d) and d[1] == var:
+                    n += 1
+                    off = not d[0] & 1
+        return n == 1 and off
+
+    def dl_args(self, g):
+        n = self.mem[g + G_ARGN][1]
+        return [self.mem[g + G_ARGS + i] for i in range(n)]
+
+    def dl_waiter(self, var):
+        """The goal that waits on the HOOK cell var alone and holds its
+        other reference (HOOKo), or 0"""
+        live = set()
+        s = self.mem[var][1]
+        while s:
+            g = self.mem[s + S_GOAL][1]
+            if self.mem[g + G_STATUS][1] & 3 == SUSPENDED:
+                live.add(g)
+            s = self.mem[s + S_NEXT][1]
+        if len(live) != 1:
+            return 0
+        g = live.pop()
+        code = self.mem[g + G_CODE][1] - self.load
+        if self.dl_tables()[1].get(g) != var or len(self.im.cells) <= code < len(self.cells) \
+                or not 0 <= self.mem[g + G_ARGN][1] <= 6 or not self.dl_held_once(self.dl_args(g), var):
+            return 0
+        return g
+
+    def dl_kind(self, w):
+        """What the dereferenced reference w reaches, for detection:
+        ('void', cell), ('hook', cell, G), ('merger', cell, R) or None"""
+        if not self.unbound(w) or w[0] & 1:
+            return None
+        c = self.mem[w[1]]
+        if c[0] == UNDF:
+            return ('void', w[1]) if w[1] in self.dl_tables()[0] else None
+        if c[0] & ~1 == HOOK:
+            g = self.dl_waiter(w[1])
+            return ('hook', w[1], g) if g else None
+        if c[0] == MGHOK:
+            return ('merger', w[1], c[1])
+        return None
+
+    def dl_code(self, g):
+        return (COD, self.mem[g + G_CODE][1])
+
+    def dl_here(self):
+        """{Code} of the predicate the current goal is running: the
+        instruction's predicate head, PREDH, found as builtin_site finds
+        it, and the code two cells after it (i_code reads the head two
+        cells before a code), or {} if none is found"""
+        if self.__dict__.get('pc') is None:
+            return (VECT0, 0)
+        a = self.load + self.pc
+        h = a
+        while self.mem.get(h, (0, 0))[0] != PREDH and h > a - 0x100000:
+            h -= 1
+        if self.mem.get(h, (0, 0))[0] != PREDH:
+            return (VECT0, 0)
+        return self.dl_vector([(COD, h + 2)])
+
+    def dl_merger_site(self, rec):
+        return [self.mem[rec + 3], self.mem[rec + 4]]
+
+    def dl_new_input(self, rec):
+        c = self.alloc(1)
+        self.mem[c] = (MGHOK, rec)
+        return self.dl_vector([(REF, c)])
+
+    def dl_raise(self, sh, num, typ, *slots):
+        """Report one deadlock (num 11) or merger deadlock (12) of type
+        typ to shoen sh, by Machine.exception's path as from a goal of
+        sh"""
+        saved = self.shoen
+        self.shoen = sh
+        try:
+            self.exception(num, 1 << 16 + num, (INT, typ), *slots)
+        finally:
+            self.shoen = saved
+        self.event('E deadlock %d %d' % (num, typ))
+
+    def dl_end(self, g):
+        """The suspended goal g, reported, ends: its handler goal (made
+        in its shoen first) stands for it"""
+        st = self.mem[g + G_STATUS][1]
+        self.mem[g + G_STATUS] = (INT, st & ~3 | TAKEN)
+        self.nsusp -= 1
+        self.dl_tables()[1].pop(g, None)
+        self.ended(self.dl_shoen(g), 0)
+
+    def dl_suspend(self, me, var, mine):
+        """The current goal is about to suspend on var alone, held by
+        one of its arguments MRB off.  me(collector) gives the slots it
+        is reported with, mine() its {Code} or {Mod,Offs} as another's
+        collector; both allocate, so they are called only when a
+        deadlock is reported (nothing on the heap otherwise).  True if a
+        deadlock was reported (the goal is not suspended)"""
+        k = self.dl_kind((REF, var))
+        if k is None:
+            return False
+        sh = self.shoen
+        if k[0] == 'void':
+            if 13 in self.dl_off or not self.dl_accepts(sh, EXC_DEADLOCK):
+                return False
+            self.dl_raise(sh, EXC_DEADLOCK, 13, *me(None))
+            return True
+        if k[0] == 'hook':
+            g = k[2]
+            gsh = self.dl_shoen(g)
+            if 11 in self.dl_off or not (self.dl_accepts(sh, EXC_DEADLOCK)
+                                         and self.dl_accepts(gsh, EXC_DEADLOCK)):
+                return False
+            self.dl_raise(sh, EXC_DEADLOCK, 11, *me(self.dl_vector([self.dl_code(g)])))
+            self.dl_raise(gsh, EXC_DEADLOCK, 11, self.dl_code(g), self.dl_vector(self.dl_args(g)), mine())
+            self.dl_end(g)
+            return True
+        rec = k[2]
+        msh = self.mem[rec + 2][1]
+        if 11 in self.dl_off or not (self.dl_accepts(msh, EXC_MERGER_DEADLOCK)
+                                     and self.dl_accepts(sh, EXC_DEADLOCK)):
+            return False
+        self.dl_raise(msh, EXC_MERGER_DEADLOCK, 11, *self.dl_merger_site(rec), (VECT0, 0), mine())
+        self.dl_raise(sh, EXC_DEADLOCK, 11, *me(self.dl_vector(self.dl_merger_site(rec))))
+        return True
+
+    def dl_goal_suspend(self, pc, arity, c16):
+        """suspend_goal's check: the goal waits on one variable alone,
+        held by one argument MRB off; reported as {Code, ArgV}, Code the
+        label the suspension would resume at (i_suspend's reduction
+        failure takes the same)"""
+        vs = set(self.waiting)
+        if len(vs) != 1 or not 0 <= arity <= 6:
+            return False
+        var = vs.pop()
+        args = list(self.reg[:arity])
+        if not self.dl_held_once(args, var):
+            return False
+        code = (COD, self.load + pc + 2 + sx16(c16))
+
+        def me(collector):
+            words = [code, self.dl_vector(args)]
+            return words if collector is None else words + [collector]
+        return self.dl_suspend(me, var, lambda: self.dl_vector([code]))
+
+    def dl_builtin(self, operands, dirs, vals, var):
+        """builtin()'s check before it suspends on var: its inputs reach
+        var once, MRB off.  Reported as builtin_exception reports a
+        built-in: Mod, Offs, ArgV in register order, an output a fresh
+        variable the register gets too"""
+        pc = self.__dict__.get('pc')     # None: called outside reduce (a bench)
+        if pc is None or len(self.im.cells) <= pc < len(self.cells) or len(operands) > 6:
+            return False
+        hits = [w for w in vals if self.unbound(w) and w[1] == var]
+        if len(hits) != 1 or hits[0][0] & 1:
+            return False
+        a, m = self.builtin_site(pc, EXC_DEADLOCK)
+        site = [(MOD, m), (INT, a - m)]
+
+        def me(collector):
+            words = []
+            for r, d in zip(operands, dirs):
+                if d == 'i':
+                    words.append(self.reg[r])
+                else:
+                    v = self.new_var()
+                    self.reg[r] = v
+                    words.append(v)
+            out = site + [self.dl_vector(words)]
+            return out if collector is None else out + [collector]
+        return self.dl_suspend(me, var, lambda: self.dl_vector(site))
+
+    def dl_unify(self, a, b):
+        """unify()'s check of two unbound cells (dereferenced), before
+        one is bound to the other.  True if a deadlock was reported
+        (nothing is bound)"""
+        ka, kb = self.dl_kind(a), self.dl_kind(b)
+        if ka is None or kb is None:
+            return False
+        kinds = sorted([ka[0], kb[0]])
+        if kinds == ['hook', 'void']:
+            g = (ka if ka[0] == 'hook' else kb)[2]
+            gsh = self.dl_shoen(g)
+            if 14 in self.dl_off or not self.dl_accepts(gsh, EXC_DEADLOCK):
+                return False
+            self.dl_raise(gsh, EXC_DEADLOCK, 14, self.dl_code(g), self.dl_vector(self.dl_args(g)),
+                          self.dl_here())
+            self.dl_end(g)
+            return True
+        if kinds == ['hook', 'hook']:
+            g1, g2 = ka[2], kb[2]
+            s1, s2 = self.dl_shoen(g1), self.dl_shoen(g2)
+            if g1 == g2 or 12 in self.dl_off or not (self.dl_accepts(s1, EXC_DEADLOCK)
+                                                     and self.dl_accepts(s2, EXC_DEADLOCK)):
+                return False
+            self.dl_raise(s1, EXC_DEADLOCK, 12, self.dl_code(g1), self.dl_vector(self.dl_args(g1)),
+                          self.dl_vector([self.dl_code(g2)]))
+            self.dl_raise(s2, EXC_DEADLOCK, 12, self.dl_code(g2), self.dl_vector(self.dl_args(g2)),
+                          self.dl_vector([self.dl_code(g1)]))
+            self.dl_end(g1)
+            self.dl_end(g2)
+            return True
+        if kinds == ['hook', 'merger']:
+            g = (ka if ka[0] == 'hook' else kb)[2]
+            rec = (ka if ka[0] == 'merger' else kb)[2]
+            gsh, msh = self.dl_shoen(g), self.mem[rec + 2][1]
+            if 12 in self.dl_off or not (self.dl_accepts(gsh, EXC_DEADLOCK)
+                                         and self.dl_accepts(msh, EXC_MERGER_DEADLOCK)):
+                return False
+            self.dl_raise(msh, EXC_MERGER_DEADLOCK, 12, *self.dl_merger_site(rec), (VECT0, 0),
+                          self.dl_vector([self.dl_code(g)]))
+            self.dl_raise(gsh, EXC_DEADLOCK, 12, self.dl_code(g), self.dl_vector(self.dl_args(g)),
+                          self.dl_vector(self.dl_merger_site(rec)))
+            self.dl_end(g)
+            return True
+        if kinds == ['merger', 'void']:
+            rec = (ka if ka[0] == 'merger' else kb)[2]
+            msh = self.mem[rec + 2][1]
+            if 14 in self.dl_off or not self.dl_accepts(msh, EXC_MERGER_DEADLOCK):
+                return False
+            self.dl_raise(msh, EXC_MERGER_DEADLOCK, 14, *self.dl_merger_site(rec),
+                          self.dl_new_input(rec), self.dl_here())
+            return True
+        if kinds == ['merger', 'merger']:
+            r1, r2 = ka[2], kb[2]
+            s1, s2 = self.mem[r1 + 2][1], self.mem[r2 + 2][1]
+            if r1 == r2 or 12 in self.dl_off or not (self.dl_accepts(s1, EXC_MERGER_DEADLOCK)
+                                                     and self.dl_accepts(s2, EXC_MERGER_DEADLOCK)):
+                return False
+            self.dl_raise(s1, EXC_MERGER_DEADLOCK, 12, *self.dl_merger_site(r1), self.dl_new_input(r1),
+                          self.dl_vector(self.dl_merger_site(r2)))
+            self.dl_raise(s2, EXC_MERGER_DEADLOCK, 12, *self.dl_merger_site(r2), self.dl_new_input(r2),
+                          self.dl_vector(self.dl_merger_site(r1)))
+            return True
+        return False
+
+    def dl_collect(self, w):
+        """collect_value's check of the reference w (dereferenced) it
+        reclaims: a variable left with one reference becomes VOID; a
+        HOOKo or MGHOKo one is a deadlock of type 10"""
+        if not self.unbound(w) or w[0] & 1:
+            return
+        c = self.mem[w[1]]
+        if c[0] == UNDF:
+            void = self.dl_tables()[0]
+            if w[1] in void:
+                void.discard(w[1])          # its last reference: garbage
+            else:
+                void.add(w[1])
+            return
+        k = self.dl_kind(w)
+        if k is None or 10 in self.dl_off:
+            return
+        if k[0] == 'hook':
+            g = k[2]
+            gsh = self.dl_shoen(g)
+            if self.dl_accepts(gsh, EXC_DEADLOCK):
+                self.dl_raise(gsh, EXC_DEADLOCK, 10, self.dl_code(g), self.dl_vector(self.dl_args(g)),
+                              self.dl_here())
+                self.dl_end(g)
+        elif k[0] == 'merger':
+            rec = k[2]
+            msh = self.mem[rec + 2][1]
+            if self.dl_accepts(msh, EXC_MERGER_DEADLOCK):
+                self.dl_raise(msh, EXC_MERGER_DEADLOCK, 10, *self.dl_merger_site(rec),
+                              self.dl_new_input(rec), self.dl_here())
 
     # What only this model has (see the module's header) is refused
     # unless a bench asks for it, so that the lockstep tests, which
@@ -2171,6 +2574,8 @@ class Machine:
         var = self.new_var()
         self.reg[x] = var
         self.reg[y] = var
+        if x == R_VOID or y == R_VOID:
+            self.dl_void(var)       # one reference used: VOID (deadlock detection)
 
     def i_put_marked_variable(self, pc, x, y, z, c16):
         # as put_variable, both references with the MRB on (PDSS
@@ -2304,6 +2709,8 @@ class Machine:
         self.mem[self.sp] = var
         self.reg[x] = var
         self._sp += 1
+        if x == R_VOID:
+            self.dl_void(var)       # the element its only reference: VOID
 
     def i_write_marked_variable(self, pc, x, y, z, c16):
         # as write_variable; the variable is referenced more than once,
@@ -2394,7 +2801,10 @@ class Machine:
         self.reg[x] = (w[0], a)
 
     def i_collect_value(self, pc, x, y, z, c16):
-        pass        # MRB reclamation of what r[x] points at: no GC here
+        # MRB reclamation of what r[x] points at: no GC here.  Deadlock
+        # detection's type 10 and its VOID variables (dl_collect)
+        if self.deadlocks:
+            self.dl_collect(self.deref(self.reg[x]))
 
     # building and starting goals
     def i_set_value(self, pc, x, y, z, c16):
@@ -2658,6 +3068,8 @@ class Machine:
         var = self.new_var()
         self.argv[x] = var
         self.reg[y] = var
+        if y == R_VOID:
+            self.dl_void(var)       # the argument its only reference: VOID
 
     def i_set_marked_variable(self, pc, x, y, z, c16):
         # as set_variable, the argument and the register with the MRB

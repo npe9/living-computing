@@ -188,7 +188,7 @@ of this module can check, on either model, and injections confirm it:
 | `get_integer` | `23:B9 x c16` | unify `r[x]` with integer `c16` | checked against unbound only |
 | `otherwise` | `23:6A x c16` | clauses below apply only if none above can: if a guard above was waiting on a variable, the goal suspends; else continue | both cases checked. `x` is the arity and the label is the predicate's own first instruction; what the machine uses them for is inferred (re-entry after suspension) |
 | `suspend` | `23:69 x c16` | end of the clauses: suspend if a guard was waiting, else the reduction fails. Same operands as `otherwise` | suspension checked; the failure case inferred |
-| `collect_value` | `23:1D x` | reclaim what `r[x]` refers to (MRB) | not modelled: a no-op in the reference model |
+| `collect_value` | `23:1D x` | reclaim what `r[x]` refers to (MRB) | nothing reclaimed; on the reference model it feeds deadlock detection (type 10, and VOID variables: "Deadlock detection" below), not on the core |
 | `proceed` | `23:60` | the goal is done; the machine takes the next ready goal | checked |
 | `wait` | `23:E0 x` | guard: `r[x]` is bound; if not, note the variable and fail to the next clause | both cases checked |
 | `wait_integer` | `23:A1 x c16` | guard: `r[x]` is the integer `c16` | checked (0 ends `convert_loop`; 16 selects 16-bit strings) |
@@ -311,7 +311,8 @@ The low tag bit of a reference or pointer (tags 04h to 1Fh; `REFo` 06,
 updates in place when the vector is reached with every MRB off
 (PDSS `blt_basic.c`: `if (Mrbof(vect) == MRBOFF)`), and copies
 otherwise, the copy's elements marked. Nothing is reclaimed
-(`collect_*` do nothing; strings and `put_reused_structure` still
+(`collect_*` reclaim nothing; `collect_value` feeds deadlock detection
+on the reference model, below; strings and `put_reused_structure` still
 copy). The rules are PDSS's
 (`emulator/deref.c`, `emulate.c`, `blt_basic.c`, V2.52), the sibling
 whose code we hold; PIM/m's own are described in `M92` pp. 429-430 and
@@ -371,6 +372,77 @@ always single; the vector box's elements; `mark_element`'s write;
 (no test reads a vector whose word is unmarked: `put_vector_N` marks),
 and the merger taking a message unmarked (every message so far is
 already marked or an unbound cell).
+
+## Deadlock detection (reference model only, 2026-12-04)
+
+`pimm.py` reports a perpetual suspension as PIMOS's exception
+`deadlock` (11) or `merger_deadlock` (12) when it is met at an
+instruction, the manual's types 10-14. Not on the Bluespec core.
+The code and the full account: `pimm.py` "deadlock detection"
+(`Machine.dl_*`).
+
+PRINTED or HELD-SOURCE:
+
+- The exceptions and their types: `e-shoen.tex` 636-676 (PIMOS
+  manual, `docs/nonlocal/pimosman.tar.Z`, `Eman/`): 10 collect_value of
+  a HOOKo (MGHOKo) variable; 11 suspend on one; 12 unify of a pair of
+  them; 13 suspend on a VOID variable; 14 unify of a VOID and a HOOKo
+  variable (15, %release, is not made).
+- Examples of each, which goal is reported, what it is reported
+  "With", and "Two deadlocks are always reported" for suspend and
+  unify: `Eman/e-listener.tex` 1576-1813.
+- The firmware's Info (PIMOS `kernel/builtin/excpt_tbl.kl1` "FIRMWARE
+  FORMAT" 58-66, translate/6 225-311): deadlock {Pe,Type,Code,ArgV[,
+  Collector]} for a goal, {Pe,Type,Mod,Offs,ArgV[,Collector]} for a
+  built-in; merger_deadlock {Pe,Type,Mod,Offs,Inputs[,Collector]}.
+  Exception numbers and tag bits: `macro/pimos/pimos/pimos.vmac`
+  343-344, 364-365.
+- Register 31 is the compiler's for a reference nothing uses again
+  (`library/compiler/outp.kl1` 233-235; the allocator wraps at 30,
+  `regass.kl1` 253).
+
+INFERENCE (the firmware's detector is not read):
+
+| term | this model's reading |
+|---|---|
+| `o` | the reference's MRB is off: the variable has two references at most |
+| HOOKo | one goal alone waits on the variable (it waits on nothing else), holds it by one argument, MRB off, and is not a built-in's stub goal |
+| VOID | a variable made with its other reference to r31 (`put_variable`, `set_variable`, `write_variable`), or whose other reference `collect_value` reclaimed |
+| MGHOKo | a merger's input cell reached MRB off |
+
+- A goal that suspends on one variable alone, held by one argument
+  MRB off: VOID gives 13; HOOKo gives 11, reported for both goals;
+  a merger input gives 11 for the goal and merger_deadlock 11 (Inputs
+  {}) for the merger.
+- `unify` of two such cells, before binding: HOOKo and VOID give 14
+  for the waiting goal; HOOKo and HOOKo give 12 for both; HOOKo and a
+  merger input give 12 and merger_deadlock 12; VOID and a merger
+  input give merger_deadlock 14; two merger inputs give two
+  merger_deadlock 12. Nothing is bound.
+- `collect_value` MRB off: a variable becomes VOID; HOOKo gives 10;
+  a merger input gives merger_deadlock 10.
+- An abandoned merger input comes back in Inputs as a new input cell
+  of the same merger.
+- A reported goal ends; the exception's handler goal stands for it.
+  A deadlock is reported only if a shoen takes it; otherwise the goal
+  suspends as before.
+
+OURS: VOID and "waits alone" are kept in tables beside the memory
+(the firmware's representation is not known). Both are dropped at a
+collection, which moves cells, so a deadlock met after one is
+missed, never invented.
+
+Known misses (not detected; the goal suspends as before):
+
+- a built-in's stub goal as the goal already waiting (the manual's
+  `hook_hook_2`/`3`, a built-in suspended first);
+- a goal waiting on several variables, or on a variable reached through
+  a structure, not an argument;
+- the batch-GC types 0-2.
+
+The PDSS samples dead and check (25 jobs) are the test
+(`docs/oracle_suite.md` "The PDSS sets"). Their injections are in
+`docs/oracle_suite.md` "Injections".
 
 ## Runtime state
 
