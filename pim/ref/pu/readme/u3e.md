@@ -1607,6 +1607,13 @@ differs; pins moved: ipl (37,447, 0, None, 2,993) -> (39,623, 0, None,
 5,541), sweep (21,113, 2,442) -> (21,118, 2,437) records / stops, coverage
 985 -> 1,026 in both (`u4_lockstep.py`, `pu_coverage.py`).
 
+**Injections re-run** (`tools/inject_rediff.sh 7b95e136`): 387 injections
+re-run vs 7b95e136: 0 lost, 0 superseded, 0 gained, 154 changed, 28 added,
+0 removed (caught in both 363; uncaught in both 24). The 28 added are the
+u3e_ipl injections above and check_hash's `cancel_keep_mar2_off`; the 154
+changed are still caught, their message text moved (the pinned counts and
+stop, check_hash's REF pin).
+
 **Open.** `wait_value` (DFF 3, ODPF 6) has no set-up form. Not run: the
 walks' second pass (a REFo to a REFo), the REFx twins of both marked
 instructions, the 0dc0 / 0e00 tables' other rows (the same words at
