@@ -1568,6 +1568,162 @@ card, and TMOVE takes CHITRAN's tape IOD with it.  MEASURED:
 
   NOBS stays planted throughout, since it comes from READ(10), the disk.
 
+**R3d item 4, the system reader, step 1: CHOSEN rules, 2026-12-04
+(written before the first run).**
+- Read: C22-6678-1 printed p.7 (PDF 7, in the ink): "One JOB card and one
+  TYPE card must be at the beginning of every problem program in that
+  order"; the JOB card is `B JOB, any identification`.  MCP listing p.391
+  ll.37-42 (ZJOBC1: SIC,SPRIMR / BD,SPRIME / ,SJC4 / BE,$+.32 / B,DMCP /
+  ,SDRET, JC4 primed and MCP's $RET), p.381 ll.44-56 and p.382 ll.1-3
+  (JC4 again: RNOREJ's `,SSCR4`, the first card request, MIFTTT 79.0),
+  p.217 ll.7-39 (VSCAN, the column-1 B test and the JOB/COMD compare).
+- **CHOSEN:**
+  - **The stage-1 bench starts where the post-IPL bench stopped:** at
+    ZJOBC1 (020416.40), with $IA, the boundaries and the mask as the
+    post-IPL image's words 2, 3 and 12 hold them (asserted).  The other
+    registers are not restored: ZJOBC1's next act is MCP's $RET, and the
+    dispatcher sets JC4's registers when it unprimes it.
+  - **The deck in the reader:** the JOB card `B        JOB,EXAMPLE4`
+    (the name CHOSEN: the job is C28-6379's Example 4) and the case's TYPE
+    card, laid out as the TYPE card was (column 1 B, the statement from
+    column 10, 0-3-8 separators).  30 of the reader's 32 words.
+  - **OPERATOR ACTION, the reader readied at ZJOBC1:** the operator loads
+    the deck and readies the reader (CS on channel 32) when job control
+    first waits for a job card, the bench's first instruction.  This is
+    stage 8's action for job 2, the same wait.
+  - **The stage-1 stub becomes an observer only.** SIT+21's BD goes to a
+    hook that logs each trap's STIC (TLOG) and snaps the words at the first
+    four `$SCR`/`$FETCH` calls. Then it gives every trap, `$SCR` included,
+    to MCP's SIFAE at l.7.  The `$SCR` stub (M-b) is deleted.
+  - **The three cases share one bench:** each case's deck is read from a
+    hex file (gen_tb `reader_deck`, a RegFile like the image's
+    `fast_load`), so the bench text is the same for all three.
+  - Stages 3-7 still start at YC4B5 from the post-IPL image, with stage
+    1a's KSILO, SCORG, YCIDBT, $13 and PC area copied in.  So the spooler
+    state that stage 1 leaves (a job started) does NOT reach the GO
+    phase yet.  It is the next step, and IOCS's `$SCR` needs it.
+
+**R3d item 4, the system reader, step 1: BUILT 2026-12-04**
+(`tests/check_bss_mcp_go.py` STAGE 1; `tests/gen_tb.py` `reader_deck`).
+MEASURED:
+- **The premise holds (probe, not kept as a check).** Stage 8 with the
+  deck `JOB,SECOND` plus CHITRAN's FORM card: YTCSR's `$SCR` returned the
+  FORM card into YBCBU, bit for bit.  So once the input program has taken
+  a JOB card, a card with no B punch is queued and handed to `$SCR`.  (The
+  job is then rejected, since the card is no TYPE card.)
+- **Stage 1 runs from the reader.** In all three cases the 18 traps from
+  the reader's CS to YTCSR's card in hand are stage 8's (JOB2_TRAPS[:18]).
+  The reader reports 32:00001 and then 32:00110, and "EXAMPLE4 00:00:00"
+  is typed.  YBCBU holds the reader's TYPE card.
+- **Every stage-1 check passed unchanged,** and so did stages 2-8 and the
+  tape test.  1a now takes 191,490 cycles (98,338 from the stub).
+- **1c ends differently.** The failed PCFORTRA fetch now rejects a real
+  job: YTCERR -> YBRLOG -> WRESTR (p.386 ll.37-55, $RET from 020232.40).
+  The `$EOJ` path then asks for the next card, and the spooler types
+  SERVICE THE CARD READER.  (With the stub, MCP idled in KFRONT.)
+- **Injections (OBSERVED, in the test's header):**
+  - job1nocs: 35 FAIL.
+  - job1jox: 29 FAIL.
+  - job1typego: 13 FAIL, all of them 1a's.
+
+**R3d item 4, the system reader, steps 2-3: CHOSEN rules, 2026-12-04
+(written before coding).**
+- Read: C22-6751 p.13, "DATA INPUT TO THE OBJECT PROGRAM": a READ with
+  no unit reads the system input, one card a record.  C22-6678-1 p.13 note
+  3 (the problem program reads the data after the branch card); pp.19-20
+  ($SCR: FWA, N, M, `B,END`, then the normal return); printed p.56,
+  Appendix F (the punches).  MCP listing p.384 ll.6-11 (YTCSR's `$SCR`:
+  ,YBCBU / ,1.0 / ,0 / B,YC4B); p.216 l.24 ("SERVICE THE CARD READER")
+  and p.224 ll.16-17 (the spooler's B,DMCP / ,DRIO wait at 224526.00).
+- **CHOSEN:**
+  - **The seam (step 2):** in `check_fortran_iocs_tape.py` the stage 3-7
+    bench starts at ZJOBC1 with the job's whole deck in the reader
+    (`check_bss_mcp_go.FROM_READER`).  JC4 runs stages 1-2 again in that
+    bench, so the GO phase runs in the job MCP's input program started.
+    Nothing of stage 1 is copied.  The go job's own stage 3-7 bench is
+    unchanged.  Moving it too would change its fetch log and counts and
+    stage 8's two-deck reader, and is left as a separate step.
+  - **The deck:** `B JOB,CHITRAN`, `B TYPE,GO,FORTRAN`, then CHITRAN's
+    first two data cards, FORM `(8F10.0)` and the control card (`    2
+    5    1    2    1    2`).  That is 60 words.  The IOD and REEL cards
+    and the binary deck stay on TWS (SCAFFOLD, as before).
+  - **OPERATOR ACTION, the reader refilled (step 2):** the reader holds 32
+    words, so the first 30 (JOB and TYPE) are loaded before the run.  The
+    next 30 (FORM and the control card) go in by `gen_tb` `reader_deck`'s
+    refill at the first arrival at 224526.00, the spooler's wait for the
+    reader after it typed SERVICE THE CARD READER.  The source is that
+    printed message: the operator puts the next cards in the hopper and
+    readies the reader (CS).
+  - **IOCS's system reader, IOSGET (step 3, `iocs_scr.strap`):** for unit
+    0 it gives `$SCR` of one card (N = 1.0, M = 0, as YTCSR).  For any
+    other unit it goes to the deck's FIOGTT (B,IOTGET).  The end return
+    fails loud (IOERR).  Columns become A8 through IOSTAB, one word for
+    each Appendix F character that has punches: the 12-bit column in
+    bits 0-11, the A8 code (strap2/a8.py) in bits 16-23.  The table is
+    generated from cards.py and a8.py and checked against them.  `;`
+    (punches 11-0) has a8.py's CHOSEN 0o035.
+  - **The replayed statements:** CHITRAN's main lines 22 and 25, `READ
+    400,FORM` (FORMAT(10A8)) and `READ 100,NOSAM,TAPE,GROUP,NOTRAN,
+    (IT(I),I=1,NOTRAN)` (FORMAT(16I5)).  The tape reads then use the TAPE
+    read here.  NOBS stays planted (READ(10), the disk).
+
+**R3d item 4, the system reader, step 2: MEASURED 2026-12-04, BLOCKED
+(not committed as a check).**  The tape test was run with the seam above:
+FROM_READER, the deck JOB `CHITRAN` / TYPE / FORM / control card, the
+refill at 224526.00, and IOSGET as FIOGET.  The diagnostic edits are not
+kept.
+- The job starts as in the go job's stage 1: the reader is read
+  (32:00001, 32:00110), and "CHITRAN 00:00:00" is typed.  JC4 runs stages
+  1-2 in the bench (SMAXUB = SMCP again).
+- **It stops at the stub's BADOP (STOPC 4) after 4,209,149 cycles, while
+  the BSS processor runs (stage 4):**
+  - STIC is 222266.00, p.204 l.9's `,$W` in the print program's output
+    subroutine CAOS3A (BADOPX: op 1.32, $W).
+  - The cause: the JOB card's path puts the job's own lines into the
+    print buffer (p.382 ll.28-31 and 54-56, ZSPLPR: the JOB card and the
+    time and date; p.201 ARET1).  So BSS's twelve `$SPR` lines (p.17's
+    map) overflow the 12-line record (CNUM 12, p.209 l.49).  The print
+    program writes buffer X to the OUTPT reel during the BSS processor's
+    run.
+  - In the go job's old seam the buffer starts empty, and the twelfth
+    line leaves the record waiting for the output EOJ (stage 4).
+- Why that is a blocker and not a pin to move:
+  - The stage-4 stub (STUB1, SCAFFOLD) serves only the BSS processor's
+    `$SPR`, `$EOJ` and `$RET`.  A real `$W` from MCP's print program
+    under it would need MCP's I/O path under the stub's ITAB and mask.
+  - OUTPT is channel 34 unit 0. Its MOUNT bit is on, so K NO GO would hold
+    the `$W` (as in stage 7) until an operator readies unit 0.
+  - **The model has one reel for every tape unit** (StretchIO, "NOT
+    MODELLED: the units' DATA").  So readying OUTPT would make MCP read a
+    label from, and write the listing onto, tape 4156's reel.  The bench
+    readies unit 2 at the FIRST arrival at KCHOPN, which would now be the
+    OUTPT hold.
+- **Ways forward (owner or a later step to choose):**
+  1. Per-unit reel data in `bsv/` (StretchIO), so OUTPT and tape 4156 are
+     two reels.  Then let the stage-4 stub pass MCP-level traps (STIC in
+     MCP's area) to SIFAE, and ready OUTPT as stage 7 does.
+  2. Or run CHITRAN as the deck C22-6678-1 p.13 prints for an
+     already-compiled job, `TYPE,GO` with LIM, IOD and REEL cards and the
+     binary deck in the reader.  There is no BSS processor run (no stage
+     4), and MCP's resume load reads the deck through `$SCR`.  That needs
+     the binary deck as reader cards and several refills.
+- What step 2 built and kept:
+  - `gen_tb` `reader_deck` refills: copy one word a clock, then
+    `setReaderPos(0)` and the CS in a rule more urgent than `run`.
+    setReaderPos and operatorSignal conflict with getPC and halted inside
+    one rule (bsc G0004, measured), so they need their own rule.
+    **Probe (measurement, not a suite check):** stage 8's bench with
+    `JOB,SECOND` and `TYPE,GO` loaded first and `LIM,200000,214512` plus a
+    blank card as the refill, at the first arrival at 224526.00.  The
+    operator actions came at ZJOBC1 and then at 152236 (224526.00, step
+    5,005,624), after SERVICE THE CARD READER was typed.  The reader
+    reported 32:00001, 32:00110 twice, and SLRBU's B field ended
+    214512: the refilled LIM card went through YLIMC and YL1.
+  - `check_bss_mcp_go.FROM_READER`: the option stays; with it the SIT
+    markers are not planted and SYSMOD is read from the image.
+  - `iocs_scr.strap` (step 3): assembled in the tape test; IOSTAB is
+    checked word for word against cards.py and a8.py; never entered.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.
