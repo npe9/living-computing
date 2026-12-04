@@ -77,9 +77,11 @@ second radix after S (65); a character Box 29 cannot take (67).
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
 33 records (32 statements and END), 1.67M model steps.  NOT IN THE RUN:
-the forms that halt 17 (not written: a point, E, an operator, a system
-symbol), since a halt ends the run; main6's (F7)DD,1 (status 3) stands for
-an operation's entry mode.
+the forms that halt 17 (not written: an operator, a system symbol), since
+a halt ends the run; main6's (F7)DD,1 (status 3) stands for an operation's
+entry mode.  A point and E (DNUM, step 4d-ii item 2) are
+check_strap2_7030_main8.py's; this run passes unchanged with them written
+(1,700,694 model steps).
 
 MEASURED INJECTIONS, 2026-12-03, each into a copy of the deck (the deck
 itself untouched, checked by its SHA-256 before and after; STRAP2_7030_DECK
@@ -128,7 +130,10 @@ named, it is the first the check lists.
                                           a zero low half, so b2 is always
                                           0 and MQ2B skips the product; the
                                           branch waits for MQDDPA's
-                                          operands (step 4d-ii item 3)
+                                          operands (step 4d-ii item 3);
+                                          caught since by
+                                          check_strap2_7030_mqddpa.py's
+                                          injection 1
  27 Box 2: a P-mode dds not taken as a    FAIL guide (DD(P,Q9),5, message
     dds given (Box 11's 42 and N,64,4)    42).  Before the case was added:
                                           NOT CAUGHT here, and main2's
