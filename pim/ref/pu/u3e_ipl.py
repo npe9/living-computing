@@ -300,6 +300,25 @@ IPL_FAIL = None
 # 'nv_cnd1_off', 'nv_cnd1_borrow'.  The exact number is NOT discriminated.
 VECTOR_LIMIT_N = 42
 VECTOR_LIMIT = [0x800000]
+# U3e seventeenth step (2026-12-04): new_atom's supply, the parameter
+# cells (10 : 68) and (10 : 69).  HELD-SOURCE words (rassy, run): 1e40-1e42
+# form a0000068 (A0 >> 8, + 68); 1e43 / 1e44 read the next atom (68; 1e44
+# A[x] := it, cond tag ATOM) and the count left (69); 1e45 tests count - 1
+# for zero; 1e46 / 1e47 write the count - 1 and the atom + 1 back.
+# supply_atom_number (entry 1e5c) forms the same a0000068 (1e60, EM 68)
+# from its two integer operands.  MEANING, INFERENCE: a per-PE block of
+# atom numbers (the next one, how many are left), the block that
+# supply_atom_number hands over (docs/pimm_semantics.md: pimos::top's
+# server).  No held source gives the IPL's values (the CSP's
+# csp_system_address_table names (10 : N) for N = 0-36, 45-67, 72-75, 79,
+# 159, 160, 192 decimal: not 104 / 105).  VALUE, OURS: the next atom is
+# pimm.py's NEW_ATOM0 (its own counter, OURS too), so both give the same
+# atom; the count is the rest of the 24-bit atom space (pimm.py's limit).
+# Discriminated: the next atom (injection 'atom_next_off': the cell unset,
+# STOP 475 at 1e44; 'atom_next_plus1': FAIL 475, A5); the count only as
+# 'more than one' ('atom_count_one': the exhausted arm, see README).
+ATOM_SUPPLY_N = (0x68, 0x69)
+ATOM_SUPPLY = [(pimm.ATOM, pimm.NEW_ATOM0), (pimm.INT, 0x1000000 - pimm.NEW_ATOM0)]
 
 
 # The CSP's parameter cells (P5b step 4's correction, 2026-12-02;
@@ -782,11 +801,16 @@ def main(argv):
     buf = io.StringIO()
     if VECTOR_LIMIT[0] is not None:
         U3.PARAM_OURS[VECTOR_LIMIT_N] = VECTOR_LIMIT[0]
+    for k, v in zip(ATOM_SUPPLY_N, ATOM_SUPPLY):
+        if v is not None:
+            U3.PARAM_OURS[k] = v
     try:
         with contextlib.redirect_stdout(buf):
             out, n = U3.run('-v' in argv, prog='ipl')
     finally:
         U3.PARAM_OURS.pop(VECTOR_LIMIT_N, None)
+        for k in ATOM_SUPPLY_N:
+            U3.PARAM_OURS.pop(k, None)
     pinned = out['fail'] and IPL_FAIL and fail_key(out['fail']) == IPL_FAIL
     for ln in buf.getvalue().splitlines():
         # the pinned difference is not a failure of this check (suite_verdict
