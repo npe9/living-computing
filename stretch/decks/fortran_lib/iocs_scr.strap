@@ -1,0 +1,165 @@
+! IOCS SYSTEM READER THROUGH MCP: READ f, list (a READ with no unit,
+! C22-6751 p.13), one card a record, brought in by MCP's own $SCR from the
+! spooler's input queue.  A LIBRARY FRAGMENT: no SLC and no END; it serves
+! iocs_fmt.strap's FIOGET call (the loading deck's FIOGET is B,IOSGET) and
+! needs iocs_out.strap beside it (IOERR).  A record for any other unit goes
+! on to the loading deck's FIOGTT (a decimal tape: B,IOTGET).
+! Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 4, the system
+! reader".  NOT RUN (2026-12-04): tests/check_fortran_iocs_tape.py
+! assembles it and checks IOSTAB word for word, but nothing enters IOSGET
+! yet: a READ from the system reader needs the GO phase to run in a job
+! MCP's input program started, and that run is blocked (the plan's "step
+! 2: MEASURED").
+!
+! RECONSTRUCTION.  What is printed (page images; printed page = PDF page):
+!   C22-6751 p.13  "DATA INPUT TO THE OBJECT PROGRAM": a READ with no unit
+!         reads the system input, one card a record.
+!   C22-6678-1 p.13 note 3: "The reading of program data which follows
+!         the branch card must be initiated by the problem program".
+!   C22-6678-1 pp.19-20 $SCR: B,$MCP / ,$SCR / ,FWA / ,N / ,M / B,END /
+!         normal return; a card is 15 words, 80 twelve-bit columns.  MCP's
+!         own job control calls it so (MCP listing p.384 ll.6-11, YTCSR:
+!         ,YBCBU / ,1.0 / ,0 / B,YC4B), and that is the shape used here.
+!   C22-6678-1 printed p.56, Appendix F: each character's punches (the
+!         table strap/cards.py APPENDIX_F transcribes).
+!
+! CHOSEN (fortran_bss_plan.md "R3d item 4, the system reader, step 3",
+! written before coding):
+!   - One card a record, N = 1.0, M = 0 (as YTCSR).  The end return (no
+!     more cards for this job) fails loud through IOERR: CHITRAN never
+!     reads past its data.
+!   - The column code: IOSTAB, one word an Appendix F character, the
+!     12-bit column (row 12 first, as the reader delivers it) in bits
+!     0-11 and the character's A8 code (strap/strap2/a8.py, the code
+!     iocs_fmt.strap's scanner reads) in bits 16-23.  A column is looked
+!     up by a linear search; a punch Appendix F does not print fails loud
+!     through IOERR.  The table is generated from cards.py and a8.py and
+!     checked against them by tests/check_fortran_iocs_tape.py.
+!   - The 80 characters go to IOLINE's first 80 bytes; the rest of IOLINE
+!     stays as iocs_fmt.strap left it (blank).
+!
+! REGISTERS: $3-$7 and $15 are saved and restored here; MCP's calls keep
+! the problem program's registers.
+
+IOSGET  SX, $3, IOSSV
+        SX, $4, IOSSV+1.0
+        SX, $5, IOSSV+2.0
+        SX, $6, IOSSV+3.0
+        SX, $7, IOSSV+4.0
+        SX, $15, IOSSV+5.0
+        LV, $6, 0.0($15)                !a1, the record (IOLINE)
+        LV, $4, 0.32($15)               !a2, IOUNIT's address
+        LV, $4, 0($4)                   !its value: 0 for the system reader
+        KVI, $4, 0
+        BXE, IOSRD
+        LX, $3, IOSSV                   !a unit: the deck's other reader
+        LX, $4, IOSSV+1.0
+        LX, $5, IOSSV+2.0
+        LX, $6, IOSSV+3.0
+        LX, $7, IOSSV+4.0
+        LX, $15, IOSSV+5.0
+        B, FIOGTT
+IOSRD   B, $MCP                         !$SCR (C22-6678-1 pp.19-20)
+        , $SCR
+        , IOSBUF
+        , 1.0
+        , 0
+        B, IOSERR                       !end return: no card
+        LVI, $3, IOSBUF                 !column 1
+        LVI, $4, 80.0                   !80 columns
+IOSCV   KVI, $4, 0
+        BXE, IOSEND
+        LVI, $5, IOSTAB
+        LV, $7, IOSTBN                  !the table's length
+IOSCL   KVI, $7, 0
+        BXE, IOSERR                     !a punch not in Appendix F
+        L(BU,12), 0($3)
+        K(BU,12), 0($5)
+        BAE, IOSHIT
+        V+I, $5, 1.0
+        V-I, $7, 1.0
+        B, IOSCL
+IOSHIT  L(BU,8), 0.16($5)
+        ST(BU,8), 0($6)
+        V+, $3, IOSK12
+        V+, $6, IOSK8
+        V-I, $4, 1.0
+        B, IOSCV
+IOSEND  LX, $3, IOSSV
+        LX, $4, IOSSV+1.0
+        LX, $5, IOSSV+2.0
+        LX, $6, IOSSV+3.0
+        LX, $7, IOSSV+4.0
+        LX, $15, IOSSV+5.0
+        B, 1.0($15)
+
+IOSERR  LX, $3, IOSSV
+        LX, $4, IOSSV+1.0
+        LX, $5, IOSSV+2.0
+        LX, $6, IOSSV+3.0
+        LX, $7, IOSSV+4.0
+        LX, $15, IOSSV+5.0
+        B, IOERR
+
+! ---- state ---------------------------------------------------------------
+        CNOP
+IOSBUF  DD(BU,64), 0                    !one card, 15 words
+        DR(N), (14)
+IOSSV   DD(BU,64), 0
+        DR(N), (5)
+IOSK12  XW, 0.12, 0, 0                  !one column
+IOSK8   XW, 0.8, 0, 0                   !one A8 character
+! IOSTAB: one word a character of C22-6678-1 Appendix F (printed p.56)
+! that has punches: the column in bits 0-11, its A8 code in bits 16-23.
+! GENERATED from strap/cards.py APPENDIX_F and strap/strap2/a8.py A8;
+! tests/check_fortran_iocs_tape.py checks it word for word against them.
+IOSTAB  DD(BU,64), (16)9000310000000000  !'A'
+        DD(BU,64), (16)8800320000000000  !'B'
+        DD(BU,64), (16)8400330000000000  !'C'
+        DD(BU,64), (16)8200340000000000  !'D'
+        DD(BU,64), (16)8100350000000000  !'E'
+        DD(BU,64), (16)8080360000000000  !'F'
+        DD(BU,64), (16)8040370000000000  !'G'
+        DD(BU,64), (16)8020380000000000  !'H'
+        DD(BU,64), (16)8010390000000000  !'I'
+        DD(BU,64), (16)5000210000000000  !'J'
+        DD(BU,64), (16)4800220000000000  !'K'
+        DD(BU,64), (16)4400230000000000  !'L'
+        DD(BU,64), (16)4200240000000000  !'M'
+        DD(BU,64), (16)4100250000000000  !'N'
+        DD(BU,64), (16)4080260000000000  !'O'
+        DD(BU,64), (16)4040270000000000  !'P'
+        DD(BU,64), (16)4020280000000000  !'Q'
+        DD(BU,64), (16)4010290000000000  !'R'
+        DD(BU,64), (16)2800120000000000  !'S'
+        DD(BU,64), (16)2400130000000000  !'T'
+        DD(BU,64), (16)2200140000000000  !'U'
+        DD(BU,64), (16)2100150000000000  !'V'
+        DD(BU,64), (16)2080160000000000  !'W'
+        DD(BU,64), (16)2040170000000000  !'X'
+        DD(BU,64), (16)2020180000000000  !'Y'
+        DD(BU,64), (16)2010190000000000  !'Z'
+        DD(BU,64), (16)20000A0000000000  !'0'
+        DD(BU,64), (16)1000010000000000  !'1'
+        DD(BU,64), (16)0800020000000000  !'2'
+        DD(BU,64), (16)0400030000000000  !'3'
+        DD(BU,64), (16)0200040000000000  !'4'
+        DD(BU,64), (16)0100050000000000  !'5'
+        DD(BU,64), (16)0080060000000000  !'6'
+        DD(BU,64), (16)0040070000000000  !'7'
+        DD(BU,64), (16)0020080000000000  !'8'
+        DD(BU,64), (16)0010090000000000  !'9'
+        DD(BU,64), (16)0000100000000000  !' '
+        DD(BU,64), (16)8000300000000000  !'+'
+        DD(BU,64), (16)44202B0000000000  !'$'
+        DD(BU,64), (16)04200B0000000000  !'='
+        DD(BU,64), (16)42202C0000000000  !'*'
+        DD(BU,64), (16)22201C0000000000  !'('
+        DD(BU,64), (16)3000110000000000  !'/'
+        DD(BU,64), (16)82203C0000000000  !')'
+        DD(BU,64), (16)24200C0000000000  !"'"
+        DD(BU,64), (16)60001D0000000000  !';'
+        DD(BU,64), (16)02201B0000000000  !','
+        DD(BU,64), (16)84203B0000000000  !'.'
+        DD(BU,64), (16)4000200000000000  !'-'
+IOSTBN  XW, 49.0, 0, 0                 !the table's length
