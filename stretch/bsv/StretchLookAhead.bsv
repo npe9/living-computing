@@ -182,8 +182,10 @@ endmodule
 interface PreClear;
   method Bool   pending;                  // a test level is in the look-ahead
   method Bool   cleared(HWordAddr pc);    // pc's test level was processed and retired
-  method Bit#(32) loadedAt;               // the clock it was loaded
-  method Action loaded(HWordAddr pc, Bit#(32) at);   // rl_preclear loaded pc's test level
+  method Bit#(32) headAt;                 // the first clock it was the head (every older level gone)
+  method Action loaded(HWordAddr pc, Maybe#(Bit#(32)) headNow);
+                                          // rl_preclear loaded pc's test level (Valid clk: into an empty look-ahead)
+  method Action atHead(Bit#(32) c);       // it is the head in clock c (the first call is kept)
   method Action retired;                  // the test level left the head
   method Action started;                  // the instruction starts: consumed
   method Action forget;                   // housecleaned, or an interruption taken
@@ -192,13 +194,15 @@ endinterface
 module mkPreClear (PreClear);
   Reg#(Maybe#(HWordAddr)) forPc <- mkReg(tagged Invalid);
   Reg#(Bool)              done  <- mkReg(False);
-  Reg#(Bit#(32))          at    <- mkReg(0);
+  Reg#(Bit#(32))          hd    <- mkReg(0);
+  Reg#(Bool)              seen  <- mkReg(False);
   // The methods only raise wires, and one rule of the box's own applies
   // them after the core's arms have read the registers: so the box adds
   // no ordering between the core's rules (each method is called by arms
   // that are exclusive already, and `forget`, called by several, is an
   // OR).
-  RWire#(Tuple2#(HWordAddr, Bit#(32))) loadW <- mkRWire;
+  RWire#(Tuple2#(HWordAddr, Maybe#(Bit#(32)))) loadW <- mkRWire;
+  RWire#(Bit#(32))  headW    <- mkRWire;
   PulseWire         retireW  <- mkPulseWire;
   PulseWire         startW   <- mkPulseWire;
   PulseWire         forgetW  <- mkPulseWireOR;
@@ -209,19 +213,27 @@ module mkPreClear (PreClear);
       forPc <= tagged Invalid;
       done  <= False;
     end
-    else if (loadW.wget matches tagged Valid {.pc, .c}) begin
+    else if (loadW.wget matches tagged Valid {.pc, .*}) begin
       forPc <= tagged Valid pc;
       done  <= False;
-      at    <= c;
     end
     else if (retireW && isValid(forPc))
       done <= True;
+    if (loadW.wget matches tagged Valid {.*, .h}) begin
+      seen <= isValid(h);
+      if (h matches tagged Valid .c) hd <= c;
+    end
+    else if (headW.wget matches tagged Valid .c &&& !seen) begin
+      hd   <= c;
+      seen <= True;
+    end
   endrule
 
   method Bool pending = isValid(forPc) && !done;
   method Bool cleared(HWordAddr pc) = done && forPc == tagged Valid pc;
-  method Bit#(32) loadedAt = at;
-  method Action loaded(HWordAddr pc, Bit#(32) c) = loadW.wset(tuple2(pc, c));
+  method Bit#(32) headAt = hd;
+  method Action loaded(HWordAddr pc, Maybe#(Bit#(32)) headNow) = loadW.wset(tuple2(pc, headNow));
+  method Action atHead(Bit#(32) c) = headW.wset(c);
   method Action retired = retireW.send;
   method Action started = startW.send;
   method Action forget  = forgetW.send;

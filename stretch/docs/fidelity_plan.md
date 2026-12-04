@@ -3169,6 +3169,109 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     -0.55, mean |r| 2.36 clocks. No generator builds a B, BR, BE, NOP or
     BEW case, so the atlas does not see the switch; its rows rest on
     decks/ibox_multi_level_time.strap.
+- **Step 7, 2026-12-03/04, part (b): T, SWAP and RNX's pre-clearing test
+  level. BUILT BEHIND A SWITCH, LEFT OFF: A MEASURED STOP**
+  (StretchCore `preClearLevels` False).
+  - THE PAGES. Perf. Char. Vol. 1 Table A-2 sheet 1 (printed A-10, PDF
+    69, read in the page image): RNX "test, store, NOOP"; T and SWAP
+    "test, stores, NOOP", "LA is pre-cleared by first level", LAAR "N
+    times", "Each N is doubled in SWAP"; EXIC "N stores", its LAAR printed
+    "No times" (ambiguous; spec_lookahead.md §5 reads "N times"). Printed
+    p.3-18 (PDF 36): "empty the LA completely: T, TI, SWAP, SWAP I, RNX,
+    BD". Printed p.3-20 (PDF 38): store operands are shipped to the LA.
+    R23-9732 Fig 3.2.19 (PDF 111): LAOP 00 TEST LEVEL, LAOP 33 I BOX REAL
+    STORE. TR00.722 p.37 (PDF 39): each transmitted word is loaded as a
+    store level, a final level holds the IC and indicators. Buchholz
+    §15.5-15.6 (printed pp.246-247, PDF 271-272): an interruption is taken
+    at its level and the younger levels are housecleaned. Table 9 (cont'd)
+    (printed 3-15, PDF 33, read in the page image): every S variant's
+    setup is "1.2 usec + dec + LA dr"; Table 4 (spec_lookahead.md §2.2):
+    RNX "9.0 + dec + LAdr + LAAR".
+  - READING (StretchLookAhead's mkPreClear note): the instruction's
+    stores start only once its test level has left the look-ahead; an
+    interruption an older level raises is taken with the test level
+    housecleaned and the instruction not started.
+  - THE MODEL (all behind the switch). A stage module of its own,
+    `mkPreClear` (interface `PreClear`: pending, cleared, headAt, loaded,
+    atHead, retired, started, forget) in StretchLookAhead.bsv; a new arm
+    `rl_preclear` (one arm clock, in rl_prepare's place: armPrepareBase,
+    armIlevExtra, armPreClear, armPrepare) loads the LaTest level at the
+    tail; rl_ilev_timer processes it (iboxLevelClocks, outside the
+    interruption window), rl_store_retire retires it, and rl_prepare starts
+    the instruction only then (`preClearHolds`). Cancels (rl_int_recover,
+    the wrong-guess cancel in rl_au_remove, rl_interrupt) forget it. The
+    final NOOP is the level the instruction already loads when it starts
+    (A9 step 3). `rl_preclear_head` records the first clock the level is
+    the head (the load clock into an empty look-ahead).
+  - THE TRANSMIT'S TIME (`preClearCredits`). StretchXmitTiming's fixed
+    part already holds Table 9's "LA dr" in a remainder fit to atlas PDF
+    107. Four variants MEASURED on the atlas (PDF 102-112, 156 cases, own
+    build dir), switch on: (1, 2) the level's wait charged on top, with or
+    without the NOOP: all 47 T / TI cells +4.0 clocks; (3) credited from
+    the level's load clock: atlas byte-identical, but sections with older
+    work in the E-box move DOWN (suite run a9s7c below); (4) credited from
+    the clock rl_ilev_timer begins the level, or (5) from its first head
+    clock: every T / TI cell +1.0 (the load-to-head clock); (6, as built)
+    from its first head clock, or the load clock into an empty look-ahead:
+    atlas byte-identical to the switch-off tree.
+  - SUITE RUN a9s7c, variant (3), switch ON, commit 369b9bdc (RED, 2026-12-03
+    19:20 to 22:36): 11 FAIL sections, all CYCLES only: negative effective
+    address 881 -> 870, LTRS 2138 -> 2222, DCV 2377 -> 2256, decimal LFT
+    709 -> 762, decimal VFL refused 261 -> 235, FP internal operand 234 ->
+    228, FP to memory 819 -> 792, VFL crossing 697 -> 688, word 7 stores
+    446 -> 418, IBOX-4 RNX run 109428 -> 111908, RNX executed 586 -> 606;
+    38 HALTREPORT_ALL lines moved in all, every MEMREADS unchanged but
+    int_recovery_levels' (47 -> 45) and every moved section's deck holding
+    T / TI / SWAP / RNX.
+  - VARIANT (6), switch on, the 39 moved sections re-run in scratch
+    (sub-suites, not a full run), with the 21 other sections whose deck
+    holds a T / TI / SWAP / RNX: those 21 pass, the 16 that print a
+    HALTREPORT unchanged; SWAP and RNX move by +4 clocks each executed (counted by a
+    scratch probe: SWAP 5 -> +20, TRANSMIT's one SWAP +4, Problem 1.2 +20,
+    Problem 2.12 +8, JA BB6B +48 / +128, the IBOX-4 RNX run 620 RNX ->
+    +2480): their Table 9 / Table 4 "LA dr", which budgetClocks does not
+    charge (SWAP's 7 is Blosk fig.9's set-up and per-word time; RNX's 16
+    says "LAdr ... not charged"). STOP: sections that run T / TI with
+    older work still move, NOT TRACED to a page: LTRS +98, binary M+ +78,
+    decimal LFT +59, maintenance bits +10, decimal add +1, FP internal +1,
+    progressive refill -1, VFL crossing -1, and MCP's IPL sections by -2
+    to +266 beyond their SWAPs' +4 (IOD deck +769). The transmit now
+    starts only after its test level has been processed, which waits for
+    the E-box's units to terminate (rl_ilev_timer's condition), and no page
+    read says whether a transmit may start while an older VFL operation is
+    still terminating. A credit can only subtract, and variant (3), the
+    largest, still raised LTRS and LFT, so the residual is in the start,
+    not the credit. A further variant chosen to keep those pins still
+    would be a fit: not made.
+  - LANDED: the code above with the switch OFF (every HALTREPORT_ALL line
+    of the switch-off baseline a9s7a unchanged in run a9s7d, below), and
+    `decks/preclear_test_level.strap` (cases T, S, R behind an
+    interrupting multiply, N alone) pinned to the model's switch-off
+    behaviour, labelled MODEL: the three instructions run ahead and reach
+    the `stored` backstop. Switched on, every data check takes the pages'
+    values. int_recovery_levels case B keeps its backstop pins (switched
+    on it is recovered at 4253, DSTB 0, CYCLES 436, MEMREADS 45).
+  - THE ORDER OF WORK, for the record: run a9s7i (an earlier design,
+    started 16:04:38) was KILLED at 16:15:17 when the atlas showed its
+    +4.0; a9s7a (77786c04, switch off) GREEN; a9s7c (369b9bdc, switch on,
+    variant 3) RED as above; a9s7d the landing.
+  - NOT BUILT: the store levels themselves (one a word, TR00.722 p.37).
+    The transfer writes through mkXmitBox, paced by Table 9's loop, with
+    every arm held off (busyXfer). The LAAR "N times" is not modelled (the
+    model's one LAAR is FP-only).
+- **Part (c): the store rows. NOT BUILT** (part (b) did not land on).
+  T/SWAP's and RNX's test rows are built behind the switch and seen by
+  the deck. EXIC is BLOCKED by a finding, MEASURED switch off and on alike
+  (a scratch probe deck, EXIC in int_recovery_levels case B's place):
+  the interruption is recovered to 4255 ("index restored"), not to the
+  EXIC at 4253; the pseudo-IC store stays (PSI stepped to SUBJ+1,
+  0x0341600000000000) while the subject's effect (X10) is undone: an
+  inconsistent state. EXIC is not counted in storeSeq (isIboxStore
+  covers the SX class, Z, SIC and Transmit only). Fixing its recovery
+  comes before its store row. Words 0-15: words 7-15 wait by
+  eboxRegister, 16-31 are given back, 1-6 may be protected while enabled;
+  p.3-20 places $Z, $IA, $MB, $RM, $FT, $TR in main memory. Recorded, not
+  built.
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
@@ -3186,8 +3289,10 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     interrupt gate is never reached (kept, unreached); the third MCP IOD
     deck read pair is INFERRED, not windowed; the attributed re-pins are
     by wait counts (1a by elimination where the counts do not sum), as in
-    step 4. BD's second level and SIC BD are recorded, not built. RNX,
-    T/SWAP and EXIC wait on the store item below;
+    step 4. BD's second level and SIC BD are recorded, not built. RNX's
+    and T/SWAP's test level is built behind `preClearLevels`, OFF (step 7
+    (b)'s measured stop); their store levels and EXIC wait on the store
+    item below (step 7 (c));
   - (A9 step 5 part 1) the look-ahead serves its operand fetches lowest
     slot first, not oldest level first (StretchLookAhead `collect`): no
     source for either order is cited; it moved two of the faster sections;
@@ -3200,7 +3305,11 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     charged;
   - stores made ahead into words 0-15 or by T/SWAP/RNX (still the
     backstop; a store level for them, or a recovery level holding a
-    storage word, would be the next step);
+    storage word, would be the next step). For T/SWAP/RNX the test level
+    is built, OFF (step 7 (b)): switching it on needs a source for when a
+    transmit may start relative to an older E-box operation's
+    termination (the untraced T / TI moves listed there); EXIC's
+    recovery (step 7 (c)'s finding);
   - the two untraced +1 moves (NEXT.md item 9);
   - the not-taken SIC's empty store level (NEXT.md item 1, backed out
     2026-11-23 because no deck could see it).

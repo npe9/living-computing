@@ -3532,18 +3532,11 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
 # OBSERVED injections, Table A-2's extra I-box levels ON (fidelity_plan.md
 # A9 step 6 (2), 2026-12-03): J1 NOT recovered at 4237, wherea, CYCLES
 # 490, MEMREADS 46; J2 x5 x6 x7; J3 whereb, MEMREADS 49 (as step 4).
-# RE-PINNED 2026-12-03 (fidelity_plan.md A9 step 7 (b), the pre-clearing
-# test level on, StretchCore preClearLevels): case B is recovered at 4253
-# (the TI waits for its test level; the deck's header): WHEREB 4255 ->
-# 4253, DSTB 7 -> 0, CYCLES 480 -> 436, MEMREADS 47 -> 45 (the
-# interruption is taken at the test level, not late after the levels
-# drain by the backstop's path; MODEL behaviour).  The backstop (J3) is no longer reached.
-# OBSERVED injections, the test level ON: see the A9 step 7 lines below.
 run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
     "PC=4260" \
-    "CYCLES=436+-0" \
-    "MEMREADS=45" \
-    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213a00000000000" "dstb:3331=0" \
+    "CYCLES=480+-0" \
+    "MEMREADS=47" \
+    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213e00000000000" "dstb:3331=7" \
     "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0" "x9:25=0"
 
 # >>> EVERY I-BOX STORE INTO AN INDEX WORD IS GIVEN BACK, AND THE OLDEST OLD
@@ -3670,34 +3663,34 @@ run "AN OWED I-BOX LEVEL IS DROPPED AT A WRONG GUESS (Perf. Char. Vol. 1 p.3-24,
 # T, SWAP AND RNX: "LA IS PRE-CLEARED BY FIRST LEVEL" (fidelity_plan.md A9
 # step 7 (b), 2026-12-03; decks/preclear_test_level.strap's header; Perf.
 # Char. Vol. 1 Table A-2, printed A-10, PDF 69, and printed p.3-18, PDF 36).
-# Cases T (TI), S (SWAPI) and R (RNX) each follow an interrupting multiply;
-# the instruction waits for its test level, which is housecleaned with the
-# interruption, so it never starts: every WHERE is the instruction itself
-# (4238, 4252, 4266), DSTT 0, SWA / SWB 3 / 4, OLDN 0, X0's refill OLDN
-# (3335), X1 5 (the pages' pins).  Case N: a TI with nothing pending moves
-# its word (DSTN 7).  CYCLES and MEMREADS are MODEL behaviour.
-# OBSERVED injections (scratch copies of StretchCore.bsv, the deck run alone):
-#   P1 preClearLevels := False          wheret 4240, wheres 4254, wherer
-#                                       4267, dstt 7, swa 4, swb 3, oldn = X1 (5),
-#                                       x0 3336, x1 9; CYCLES 785, MEMREADS 67
-#                                       (three "NOT recovered: an I-box store
-#                                       ran ahead")
-#   P2 rl_prepare's `!preClearHolds`    683, NOT CAUGHT: redundant -- the
-#      removed (start without waiting)  test level is a pending level, and
-#                                       iboxHazard's drain already holds T /
-#                                       SWAP / RNX for it
-#   P4 rl_int_recover's `pre.forget`    683, NOT CAUGHT: the level is
-#      removed                          housecleaned before it was ever
-#                                       marked cleared, so there is nothing
-#                                       to forget on this path
-#   P6 the test level's wait not        CYCLES 687 only (+4, case N: the
-#      credited (preClearCredits'       atlas's +4.0 per T / TI cell)
-#      `from = clk`)
-run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; MODEL)" ./run_program.sh ../decks/preclear_test_level.strap StretchPreClearTb \
-    "PC=4273" "CYCLES=683+-0" "MEMREADS=61" \
-    "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
-    "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
-    "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
+# Cases T (TI), S (SWAPI) and R (RNX) each follow an interrupting multiply.
+# The pages (the deck's header) have the instruction wait for its test
+# level, housecleaned with the interruption: every WHERE the instruction
+# itself (4238, 4252, 4266), nothing stored or renamed.  >>> THE PINS BELOW
+# ARE THE MODEL'S SWITCH-OFF BEHAVIOUR (StretchCore `preClearLevels` False,
+# fidelity_plan.md A9 step 7 (b), a measured stop), NOT THE PAGES': <<< each
+# instruction runs ahead and reaches the `stored` backstop: WHERE is the
+# instruction after it (4240, 4254, 4267), DSTT 7, SWA / SWB exchanged,
+# OLDN = X1, X0's refill 3336, X1 9.  Case N: a TI with nothing pending
+# moves its word (DSTN 7).  CYCLES and MEMREADS are MODEL behaviour.
+# OBSERVED injections (the deck run alone):
+#   preClearLevels := True (the final    every data check takes the pages'
+#   tree, scratch copy)                  value: wheret 4238, wheres 4252,
+#                                        wherer 4266, dstt 0, swa 3, swb 4,
+#                                        oldn 0, x0 3335, x1 5; CYCLES
+#                                        683, MEMREADS 61
+# Measured switched on, on SUPERSEDED credit variants (the credit then
+# started at the level's load clock; fidelity_plan.md A9 step 7 (b)):
+# rl_prepare's `!preClearHolds` removed, 683, NOT CAUGHT (iboxHazard's
+# drain already holds T / SWAP / RNX for the pending level);
+# rl_int_recover's `pre.forget` removed, 683, NOT CAUGHT (the level is
+# housecleaned before it is marked cleared); the credit removed, CYCLES
+# 687 only.
+run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; MODEL, switch OFF)" ./run_program.sh ../decks/preclear_test_level.strap StretchPreClearTb \
+    "PC=4273" "CYCLES=785+-0" "MEMREADS=67" \
+    "wheret:3328=0x0212000000000000" "wheres:3329=0x0213c00000000000" "wherer:3330=0x0215600000000000" \
+    "dstt:3332=7" "swa:3333=4" "swb:3334=3" "oldn:3335=0x0000a00000000000" \
+    "x0:16=0xd08" "x1:17=9" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
 
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50

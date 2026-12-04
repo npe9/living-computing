@@ -25,9 +25,17 @@
 ! is housecleaned, and the instruction has not started: every WHERE is
 ! the instruction after the multiply (NEXTT, NEXTS, NEXTR), DSTT stays 0,
 ! SWA / SWB keep 3 / 4, OLDN stays 0, X1 keeps 5 and X0's refill OLDN,
-! and the trail registers X8-X10 stay 0.  These are the pages' (sourced)
-! pins.  Case N, a transmit with nothing pending, moves its word (DSTN 7).
-! CYCLES and MEMREADS are MODEL behaviour.
+! and the trail registers X8-X10 stay 0.  These are the pages' values.
+! Case N, a transmit with nothing pending, moves its word (DSTN 7).
+! >>> THE RUN LINE PINS THE MODEL'S SWITCH-OFF BEHAVIOUR, NOT THE PAGES'.
+! <<<  StretchCore `preClearLevels` is OFF (fidelity_plan.md A9 step 7 (b),
+! a measured stop): each instruction starts as soon as the look-ahead has
+! drained, runs ahead of the interruption, and its store reaches the
+! `stored` backstop ("NOT recovered: an I-box store ran ahead", three
+! times): WHERET 4240, WHERES 4254, WHERER 4267 (the instruction after
+! each), DSTT 7, SWA / SWB exchanged, OLDN = X1, X0's refill 3336, X1 9
+! (MODEL behaviour, the backstop's).  Switched on (measured 2026-12-03),
+! every check gives the pages' values above, CYCLES 683, MEMREADS 61.
 ! The run line in tests/run_tests.sh has the observed injections.
         SLC, (8)4100.0
 START   BD,  $+.32                   ! disable while IA and the mask are set
