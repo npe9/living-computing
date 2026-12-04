@@ -1222,6 +1222,114 @@ the test's header hold the record).
   END FILE and BACKSPACE (the layout already carries their fields), and
   the test-4 FINDING.
 
+**R3d item 4, the decimal tape through MCP: readings and CHOSEN rules,
+2026-12-03 (written before coding).**
+- Read in the page images (printed page = PDF page in C22-6751 and
+  C22-6678-1; C22-6728-1 likewise):
+  - C22-6751 p.23: IOCS "will perform the necessary $CHEX operation for
+    any given IOD-defined device, at the time that the first operation for
+    that device is encountered"; the I-O Table of Exits "is located inside
+    the IOCS Subroutine". MCP "expects the address of an I-O Table of Exits
+    to be punched on each IOD card loaded, or, at worst, set up by a $CHEX
+    pseudo-op before any activity on an I-O device".
+  - C22-6751 p.25: rule 2 (a decimal IOD's name is u then D); rule 3, an
+    IOD "will be assigned an I-O reference number equal to its relative
+    placement in the IOD-deck excluding pseudo-IOD's"; the exit field of
+    a FORTRAN IOD is void ("the compiling system will delete the field").
+  - C22-6751 p.26: a decimal tape "is not blocked; each WRITE statement
+    creates a series of records, from 1 to 17 words in length, which are
+    not only logical, but also physical records on tape. No control
+    information is generated". Mode and density may be void.
+  - C22-6678-1 pp.8-12: the IOD card (I-O reference number in columns
+    63-66, absolute exit 67-72, both punched by the processor); the TAPE
+    IOD's fields; disposition SAVE "Dismount in any case"; the REEL card,
+    PUL = "Protected, unlabeled" (p.11); the table space above the upper
+    limit, K + 7I + 9U + 2R + 1 words (p.10).
+  - C22-6678-1 p.15 (the six-word table of exits; status bits .09-.13),
+    p.16 (the auto-stacked mode; $15 zero in a fix-up), p.17 ($WAIT,
+    $RET), p.18 ($CHEX), p.43 ($RD and its status bits for a tape),
+    pp.47-48 (Figs. 4-5: MRD, then MWAIT, then the status tested in
+    EXIT+1; EXIT DR(N),2 and four MRETs).
+  - C22-6728-1 p.56 (PDF 56, bypass I-O assignment: the IOD cards are
+    strung out from YIODSO "until the first binary card is encountered",
+    then YC4C9 to WJC4G "the decoding of the IOD and REEL cards, the
+    actual I-O assignment, and the construction of tables by Move"),
+    p.71 (Figure 33, the Decode routine), pp.72 and 79 (Assign and Move).
+  - MCP listing, from the landed, !CHECKed transcriptions (not re-read in
+    the ink this round): p.169 (CCHEX: NEXIT checked against the PP's limits and
+    stored in the file area, STOELO), p.177 (KFRONT: the reference number
+    against SMAXRN, the PP I-O location table at SBAPP, the unit and file
+    areas; l.41 holds every op, $CHEX included, while the unit's MOUNT or
+    REW bit is on), p.385 (YIO, YC4C9, DECODE, TASIGN, TMOVE).
+- **CHOSEN** (no held source prints them):
+  - **FIOREF**, the loading deck's unit table: word 0 the number of
+    entries (n.0), then two words a decimal tape IOD, the unit (a FORTRAN
+    integer) and its reference number (n.0, value field), bit 63 of the
+    second set once `$CHEX` is given. The numbers follow p.25 rule 3; for
+    CHITRAN (2D, 3D pseudo; 5D, 12B, 10B) 5D is 1.
+  - **IOTOE**, IOCS's one table of exits: four `$RET`s, as Fig. 4; the
+    status is judged after `$WAIT`. EOP alone is a record. Anything else
+    (EPGK, UK, EE, no EOP) fails loud through FLIBER. Fig. 4's UK retry is
+    not built.
+  - **The record in core:** frame i is bits 6i..6i+5 of the buffer
+    (Reference Manual printed p.130); its BCD code is the A8 code with two
+    zero bits in front (`iocs_fmt.strap`'s codes). A zero frame cannot be
+    written in even parity, so it is the exchange's fill: a blank. Eighty
+    characters are taken.
+  - **SCAFFOLD, the read count:** 8 words (480 bits and 32 of fill).
+    IBM's IOCS would ask for p.26's 17 words and the gap would end the
+    read; the model's reel has no gaps (StretchTapeSource "no
+    variable-length records"). So the reel holds each record in 8 words,
+    the fill zero. Needed to lift it: inter-block gaps in the model's tape.
+  - **The IOD and REEL cards on TWS** ahead of the compiled program, as
+    the compiler chain would leave them (C22-6728-1 p.56's bypass flow
+    reads them through YRDFSO before the first binary card). SCAFFOLD, as
+    TWS itself is (the reconstructed BSS does not write it).
+
+**R3d item 4, first slice: BUILT 2026-12-03** (`decks/fortran_lib/iocs_tape.strap`,
+`tests/check_fortran_iocs_tape.py`). The go job of `check_bss_mcp_go.py`
+with the two cards on TWS; *MAIN* enters IOCS; `READ(TAPE,100) IDENT` and
+`READ(TAPE,FORM)` of sample 1 go through MCP; the DATA check prints output
+line 29 from the values MCP read. MEASURED along the way (PC logs):
+- **IBM's job control takes the cards.** YIODSO → YIO/UNCODE (YIODC,
+  YREELC) → YC4C9 → DECODE (LDECOD) → TASIGN → TMOVE → resume load.
+  TASIGN assigns channel 34 unit 2: the console types `MOUNT - REEL NUMBER
+  04156 ON CHANNEL 34 UNIT 2`, and the operator readies unit 2 at KCHOPN.
+- **TMOVE needs SMAXUB.** Without it TMOVE rejects the job at p.431
+  ll.41-45 (TMX1 = 4, the reel pool past TBAMCP = SMAXUB = 0). SMAXUB's one
+  writer is the LIM card's conversion (p.272 l.45). The go job plants that
+  card's SLRBU and SBAPP but never needed SMAXUB, because it has no IOD.
+  **SCAFFOLD:** SMAXUB is planted as `LIM,200000,214513` would leave it.
+  STERMI is 236464 > 200000, so l.35 takes YUCLLC and l.44 loads SMCP
+  (214514.00). To lift it: a LIM card on TWS, so that YLIMC writes it.
+- **The printed REEL card makes a scratch reel.** p.46 (PDF p.50, read in
+  the ink) prints `REEL,PUL` with no number. TMOVE p.429 l.25 ("BYPASS
+  PROTECTION IF SCRATCH") takes a blank number for scratch: the label bit
+  is set and SSYSTM stays on. So RVFY (p.183 l.5) reads a label, RV3SCR
+  finds the scratch number, and since the op is not `$W` KILEGL fakes
+  EPGK (p.184 l.5). The first `$RD` ends with EPGK, "First operation to
+  scratch tape" (C22-6678-1 p.43). **CHOSEN:** the reel number 04156
+  (this project's name for the tape; printed nowhere we hold). With a
+  number, an unlabelled reel resets SSYSTM (p.429 ll.36-38) and RVFY skips
+  the verify (p.183 ll.5-10). How NWL's run got past this is open: a
+  number cut from the listing, or a different MCP level.
+- **MCP's calls,** named by each trap's parameter: `CHEX RD RD RET WAIT`,
+  then `RD RET WAIT` per record.
+  - The first `$RD` is held at KNOGO until the unit is ready, and the PP
+    gives it again.
+  - Each record's end runs IOTOE's normal exit before the PP's `$WAIT`.
+  - After the last record the status is EOP alone, and IOTOE word 0 holds
+    reference 1.
+- **Left (in order):**
+  1. REWIND TAPE after each transformation (`$REW`).
+  2. FORM and the data card through the system reader (`$SCR`), not
+     planted.
+  3. Inter-block gaps in the model's tape, so that IOCS can ask for p.26's
+     17 words.
+  4. The UK retry.
+  5. A LIM card instead of the SMAXUB plant.
+  6. R3d item 3 step 3 (FIODSK on io_disk_image).
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.

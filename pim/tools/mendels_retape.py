@@ -7,7 +7,7 @@ in one line.
 
 PROMPT.pkl: the PIMOS machine at the shell's prompt (ref/pimm/ifs_sweep.py's
 header); it is only read (lockstep_shell.load), so no copy is needed.
-Runs `python3 -I psi/mendels.py live PROMPT.pkl --record TMP` (route doc,
+Runs `python3 -I psi/mendels.py live PROMPT.pkl --record TMP` (the pin's route and budget,
 the committed tape's; since 2026-12-01 with `--actions`, the pin's drive,
 when the pin has `actions`), then compares TMP with the pin, by
 default psi/mendels_tapes/doc.json: byte for byte first, then by field
@@ -83,6 +83,11 @@ def main(argv):
             with open(acts, 'w') as f:
                 json.dump(pinned['actions'], f)
             cmd += ['--actions', acts]
+        # the pin's route and budget (2026-12-03: execute.json, route
+        # execute, a budget, as the simulation never ends by itself)
+        cmd += ['--route', pinned.get('route', 'doc')]
+        if 'budget' in pinned:
+            cmd += ['--budget', str(pinned['budget'])]
         with open(log, 'w') as f:
             r = subprocess.run(cmd, cwd=PIM, stdout=f, stderr=subprocess.STDOUT)
         if r.returncode != 0 or not os.path.exists(rec):

@@ -574,28 +574,51 @@ EXECUTE_ANSWER = 'execute([example1])'
 # the exchange where the drive leaves the tape (exchanges 190-197 of the
 # tape are empty idle ones; the PSI's 196th sends the answer)
 EXECUTE_DIVERGED = 195
-# E2, PIMOS live (2026-12-02): the EXECUTE drive recorded from PROMPT.pkl
-# (psi/mendels_tapes/execute.json, mendels_drive.EXECUTE_TAPE; 235
-# exchanges, the first 195 doc.json's).  mdl_compiler compiles
-# TEMP>interface.kl1 ("Compile Succeeded : interface", "mendel::
-# interface" Updated) and relinks ("Relink Succeeded"), but this PIMOS's
-# relink:do answers normal(Modules) where the V3.0 manual prints the atom
-# normal (pimosman Eman/e-proginfo.tex:476-477, PRINTED; the load:do/4
-# mismatch again, mendels.py LOAD_ADAPTER): execute.kl1 go/2's `Result =
-# normal` has no case for it, "Reduction failure ... execute_main:$go/2_0(
-# normal([...]))", Job 4 aborted, so shell:go's "Shell for fgcs92" never
-# opens.  main.kl1's end_pipe/3 still answers execute_exit([example1],
-# normal([...])), and mendel_main's phase(execute_exit(ObjL,R)) shows
-# compiler.msg (after_KL1compiler/1) and then has no case for R: the
-# watch stops there (EXECUTE_LIVE_STOP).  The owner's decision
-EXECUTE_LIVE_STOP = ('mendels: held mendel##mendel_main phase/2 has no clause for {execute_exit,[example1],'
-                     '{normal,[{::,mendel,fmnet},{::,mendel,example1},{::,mendel,interface},{::,mendel,common}]}}'
-                     ' (call_esp/3 would retry the same message)')
-EXECUTE_LIVE_FRAME = ('47aa4ae5a613c55bdd2ade579d2657435b40f3f7d2160ca5ff5e3dbdf7c2bcee', 166528)
-EXECUTE_LIVE_PNG = os.path.join(SCREENS, 'mendels_execute_relink.png')
-EXECUTE_EXIT = ('execute_exit([example1],normal([mendel:: fmnet,mendel:: example1,mendel:: interface,'
-                'mendel:: common]))')
-EXECUTE_LIVE_INSTRUCTIONS = 11442855
+# E2-E4, PIMOS live (2026-12-03; psi/readme/mendels_execute_plan.md "E2
+# finished, E3, E4"): the execute route (mendels.row_for('execute'): the
+# doc route plus the OURS relink adapter compiled after mendel.exe's load,
+# the held shell.com2 as the KL1 directory's shell.com, the OURS take file
+# fmnet.com, PIMOS's windows on the PSI) recorded from PROMPT.pkl with SIM
+# (psi/mendels_tapes/execute.json, mendels_drive.EXECUTE_TAPE; 324
+# exchanges; PIMOS's budget 20,000,000 instructions, kept in the tape, as
+# example1's run never ends by itself).  OBSERVED: "Compile Succeeded :
+# mdl_compiler", "mendel:: mdl_compiler" Updated (the adapter), "Relink
+# Succeeded"; then, for the EXECUTE drive, interface compiled and relinked,
+# relink:do's normal([...]) reduced to `normal` by relink_result/2, so
+# execute.kl1 go/2 runs shell:go(at(0,0),char(25,5),"font_13"): the window
+# " Shell for pimos" (shell.kl1:225-230, getTitle1: task:user, here
+# pimos; the manual's fgcs92, manual.j:285, was its writers' user, and
+# :294 writes "Shell for xxx") at the top left, its prompt `Shell>>`;
+# execute_exit([example1],normal) answered, and MENDELS shows "*: compile
+# succeeded." (message 11) and "*: please return" (13), mendelmain.esp:
+# 531-546 (SIM_SHELL_STOP: it waits in scroll_read; the PSI waits for
+# input).  SIM's last action types `take "fmnet"` into the shell (selected
+# since it opened, OBSERVED: a RETURN typed there goes to it; OURS order:
+# the manual, :291, names nothing about MENDELS's `please return`, which is
+# left waiting).  The take reads >sys>user>MENDEL>KL1>fmnet, then
+# fmnet.com (shell.kl1 makeDevReq/makeDev; the first answered 5), which
+# runs fmnet:go: TEMP>fmnet.dat read, fmparts's ESP device created
+# ($blink-start: "*: firing methods", system_io.esp:421), and each firing
+# an io on('t2(example1,0)'), on('t1(example1,0)'), ... (SIM_FIRES of them
+# by the budget), each written " : fire( 't2(example1,0)' )" (message2 1,
+# system_io.esp:448) and the transition lit and put back (blink_mode
+# quick, fmparts.esp:13, 115-121; SIM_BLINKS, the frames at the watch)
+SIM = EXECUTE + [('type', 'take "fmnet"')]
+SIM_SHELL_STOP = 'waits: mendel##system_io < mendel##mendel_main'
+SIM_SHELL_FRAME = ('baf6fb5b3bed1fbd062a65688c9f030bd4851b356d616d77007f5b3e396bfbae', 165852)
+SIM_SHELL_PNG = os.path.join(SCREENS, 'mendels_sim_shell.png')
+SIM_STOP = 'waits: mendel##system_io < mendel##mendel_main'
+SIM_FRAME = ('267dd47cf9fb5f2bf631a701c50603af016365ce8d3e3ee8f0812c709f6f0ad1', 164179)
+SIM_PNG = os.path.join(SCREENS, 'mendels_sim_run.png')
+SIM_BLINKS = [('b9a4855782118114ad172e8ea9fdc4ef9c606000d3076c0efb67ca75ac52256b', 164940,
+               os.path.join(SCREENS, 'mendels_sim_fire_t2.png')),
+              ('056813c60cd197c1df97ac7647ae7200e09e45206ab981e463cdb18709c46f69', 164740,
+               os.path.join(SCREENS, 'mendels_sim_fire_t1.png'))]
+SIM_FIRES = 36
+SIM_EXCHANGES = 324
+SIM_INSTRUCTIONS = 20000001
+SIM_BUDGET = 20000000
+EXECUTE_EXIT = 'execute_exit([example1],normal)'
 # TEMP>interface.kl1 as interf.esp interface_data/1 wrote it.  The header
 # and the footer clause are interf.esp's literals (:46-56 write_header/1,
 # :211-212 write_pool/3's empty case: HELD-SOURCE); the method clauses
@@ -734,13 +757,14 @@ SEEDS = {
 }
 
 
-def esp_device_io(path):
-    """the ESP device's (device 50's) string I/O on the tape, from the
-    compile1 answer on: ('<', answer) for the PSI's, ('>', text) for
-    PIMOS's io"""
+def esp_device_io(path, dev=50):
+    """the ESP device's (device DEV's: 50 on doc.json, 58 on the execute
+    route's tape, which has the adapter compile's devices before it)
+    string I/O on the tape, from the compile1 answer on: ('<', answer) for
+    the PSI's, ('>', text) for PIMOS's io"""
     with open(path) as f:
         tape = json.load(f)
-    out = [(x[0], x[3]) for x in mendels.strings_io(tape) if x[0] in '<>' and x[1] == 50]
+    out = [(x[0], x[3]) for x in mendels.strings_io(tape) if x[0] in '<>' and x[1] == dev]
     return out[out.index(('<', REGISTER_ANSWER)):]
 
 
@@ -1210,39 +1234,107 @@ class Drives(unittest.TestCase):
             self.assertIn('\n%s(\n' % t, '\n' + EXECUTE_FMNET)
 
     def test_execute_live(self):
-        # E2 (2026-12-02): PIMOS's answer to execute([example1]), live, on
-        # the execute tape: the interface compiled and relinked, then
-        # execute_main:go/2's reduction failure on relink's normal(Modules)
-        # (EXECUTE_LIVE_STOP's comment)
+        # E2 (2026-12-03): PIMOS's answer to execute([example1]), live, on
+        # the execute route's tape: with the OURS relink adapter the shell
+        # window opens and execute_exit(...,normal) is answered (SIM's
+        # comment); the EXECUTE drive stops there, both sides waiting
         sig, given, psi = D.run(EXECUTE, D.EXECUTE_TAPE)
-        self.assertEqual((sig, given), (EXECUTE_LIVE_STOP, len(EXECUTE)))
-        self.assertEqual((psi.diverged, psi.unanswered), (None, []))
+        self.assertEqual((sig, given), (SIM_SHELL_STOP, len(EXECUTE)))
         fr = windev.device(psi.m).frame
-        self.assertEqual((windev.pbm_sha256(fr), fr.count()), EXECUTE_LIVE_FRAME)
-        with open(EXECUTE_LIVE_PNG, 'rb') as f:
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), SIM_SHELL_FRAME)
+        with open(SIM_SHELL_PNG, 'rb') as f:
             self.assertEqual(windev.png_bytes(fr), f.read())
-        io = esp_device_io(D.EXECUTE_TAPE)
-        self.assertEqual(io[-2:], [('<', 'execute([example1])'), ('>', EXECUTE_EXIT)])
+        io = esp_device_io(D.EXECUTE_TAPE, 58)
+        self.assertEqual(io[io.index(('<', 'execute([example1])')) + 1], ('>', EXECUTE_EXIT))
         with open(D.EXECUTE_TAPE) as f:
             tape = json.load(f)
-        with open(D.TAPE) as f:
-            doc = json.load(f)
-        self.assertEqual([tuple(a) for a in tape['actions']], EXECUTE)
-        self.assertEqual(len(tape['exchanges']), 235)
-        self.assertEqual(tape['exchanges'][:195], doc['exchanges'][:195])
-        self.assertNotEqual(tape['exchanges'][195], doc['exchanges'][195])
+        self.assertEqual((tape['route'], tape['budget']), ('execute', SIM_BUDGET))
+        self.assertEqual([tuple(a) for a in tape['actions']], SIM)
+        self.assertEqual(len(tape['exchanges']), SIM_EXCHANGES)
         r = tape['result']
-        self.assertEqual(r['instructions'], EXECUTE_LIVE_INSTRUCTIONS)
-        self.assertEqual(r['stop'], EXECUTE_LIVE_STOP)
-        for line in ('Relink Succeeded', 'Reduction failure occurred',
-                     'mendel::execute_main:$go/2_0(normal([mendel:: fmnet,mendel:: example1,'
-                     'mendel:: interface,mendel:: common]))', 'Job 4 was aborted'):
-            self.assertIn(line, r['window'])
-        self.assertNotIn('fgcs92', r['window'])
+        self.assertEqual((r['instructions'], r['stop']),
+                         (SIM_INSTRUCTIONS, 'Budget: budget of %d instructions spent' % SIM_BUDGET))
+        # PIMOS's console (fep.py's window): the adapter compiled into the
+        # package after the load, then shell.com1:39's relink
+        w = r['window']
+        for line in ('Compile File : >sys>user>MENDEL>KL1>mdl_comp.kl1.1', 'Compile Succeeded : mdl_compiler',
+                     '"mendel:: mdl_compiler" Updated', 'Relink Succeeded'):
+            self.assertIn(line, w)
+        self.assertLess(w.index('Load Succeeded'), w.index('Compile Succeeded : mdl_compiler'))
+        self.assertLess(w.index('Compile Succeeded : mdl_compiler'), w.index('Relink Succeeded'))
+        self.assertNotIn('Reduction failure', w)
         # the compiler's messages, from the PSI's tree (wt_message/1)
         msg = pimos_files(psi.m)['>sys>user>MENDELuser>TEMP>compiler.msg.1'][1].replace('<000a>', '\n')
         self.assertTrue(msg.startswith('Compile File : >sys>user>MENDELuser>TEMP>interface.kl1.1\n'), msg)
         self.assertIn('Compile Succeeded : interface', msg)
+        # the window is the PSI's: PIMOS made it by 104 on the bridge
+        made = [FB.show(bytes.fromhex(x)) for e in tape['exchanges'] for x in e['to_psi']]
+        self.assertEqual(len([p for p in made if p[2] == 104]), 1)
+
+    def test_simulation(self):
+        # E4 (2026-12-03): `take "fmnet"` typed into the shell; fmnet:go
+        # runs example1's net until PIMOS's budget (SIM's comment)
+        sig, given, psi = D.run(SIM, D.EXECUTE_TAPE, blinks=len(SIM_BLINKS))
+        self.assertEqual((sig, given), (SIM_STOP, len(SIM)))
+        # the tape is followed to its end; the PSI's answer to the last
+        # firing's io is the one packet no PIMOS answers (the budget)
+        self.assertEqual(psi.diverged, SIM_EXCHANGES)
+        (last,) = psi.unanswered
+        p = FB.show(last)
+        self.assertEqual((p[:3], FB.fepm.unjis(p[3])), ([168, 0, 1], 'quick'))
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), SIM_FRAME)
+        with open(SIM_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        # the blink watch: one frame per firing, the first two kept
+        self.assertEqual(len(psi.blinks), SIM_FIRES)
+        for (h, n, png), (h2, n2, path) in zip(psi.blinks, SIM_BLINKS):
+            self.assertEqual((h, n), (h2, n2))
+            with open(path, 'rb') as f:
+                self.assertEqual(png, f.read())
+        # the run history: fmparts's device (168) gets $blink-start, then
+        # one on(Name) per firing, t2 and t1 in turn (net_common.kl1's
+        # places and methods; example1's t1 and t2 both s0 -> s0)
+        with open(D.EXECUTE_TAPE) as f:
+            tape = json.load(f)
+        fm = [x[3] for x in mendels.strings_io(tape) if x[0] == '>' and x[1] == 168]
+        self.assertEqual(fm[0], '$blink-start')
+        names = ["on('t2(example1,0)')", "on('t1(example1,0)')"]
+        self.assertEqual(fm[1:], [names[k % 2] for k in range(SIM_FIRES)])
+        # what the take read: the task directory's fmnet (absent), then
+        # fmnet.com, the OURS take file (mendels.TAKE_PATH); then fmnet:go's
+        # fplink_data/7 the link data execute/4 wrote (fmnet.kl1:25-35)
+        opened = [FB.fepm.unjis(p[6]) for e in tape['exchanges'] for x in e['to_psi']
+                  for p in [FB.show(bytes.fromhex(x))] if p[2] == 201 and 'fmnet' in FB.fepm.unjis(p[6])]
+        self.assertEqual(opened, ['>sys>user>MENDEL>KL1>fmnet', '>sys>user>MENDEL>KL1>fmnet.com',
+                                  '>sys>user>MENDELuser>TEMP>fmnet.dat'])
+
+    def test_execute_route(self):
+        # the execute route's setup (mendels.row_for), apart from the doc
+        # route, which keeps doc.json's lines and files
+        doc, ex = mendels.row_for('doc'), mendels.row_for('execute')
+        self.assertEqual(doc['typed'], mendels.LINES_DOC)
+        self.assertNotIn('extra', doc)
+        self.assertEqual(mendels.bridged_codes(doc), mendels.BRIDGED)
+        self.assertEqual(mendels.bridged_codes(ex), mendels.BRIDGED + (104,))
+        i = ex['typed'].index('load(">sys>user>MENDEL>mendel.exe") .')
+        self.assertEqual(ex['typed'][:i + 1] + ex['typed'][i + 2:], mendels.LINES_DOC)
+        self.assertEqual(ex['typed'][i + 1], 'compile(["mdl_comp.kl1"]) .')
+        files = dict(mendels.row_files(ex))
+        self.assertEqual(files['>sys>user>MENDEL>KL1>shell.com'], [])      # the held shell.com2: empty
+        self.assertNotIn('>sys>user>MENDEL>KL1>shell.com', dict(mendels.row_files(doc)))
+        # the adapter: the held mdl_comp.kl1 with relink/4's one hunk
+        # replaced and relink_result/2 appended, nothing else
+        import ifs_sweep as X
+        held = X.archive(mendels.ARCHIVE)['mendels/mdl_comp.kl1']
+        ours = mendels.adapter_source()
+        self.assertEqual(ours, held.replace(mendels.RELINK_HELD, mendels.RELINK_OURS) + mendels.RELINK_RESULT)
+        self.assertIn(b'relink:do(RLinkL,STDO,STDM,Result0),\n        relink_result(Result0,Result),', ours)
+        for head in (b'relink_result(normal(_),Result)', b'relink_result(normal,Result)',
+                     b'relink_result(abnormal,Result)'):
+            self.assertEqual(ours.count(head), 1)
+        self.assertIn(b'OURS adapter', ours)
+        self.assertIn(b'fmnet .', mendels.TAKE_TEXT)
 
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):

@@ -1151,8 +1151,10 @@ class Compile(unittest.TestCase):
         self.assertEqual(rep['failed'], {})
         # 8 refused since the doit step (2026-12-02: espc's
         # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,
-        # db 26 -> 1, table 4 -> 0); 64 before
-        self.assertEqual(len(rep['refused']), 8)
+        # db 26 -> 1, table 4 -> 0); 64 before.  8 -> 2 with a slot read of a
+        # never-bound object (switch.esp:264-266 chkLink/2 and its five
+        # callers; espc never_bound_slot_object, the simulation step 2026-12-03)
+        self.assertEqual(len(rep['refused']), 2)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):

@@ -61,8 +61,10 @@ and with 8 (84); p.16's own example "(AQ)DD(BU,60,6), DONT PANIC Q" (a
 blank after the comma converted); a symbolic b.s.; no terminator (125); a
 D field across a continuation card; a statement with blanks after the
 no-terminator block (Gcaz off again); DDI; two named DDs (the symbol table);
-a statement after the DD in its block; an entry mode on B (3); Fn and a
-numeric DD (statuses 3 and 12: not written); no D field (125).
+a statement after the DD in its block; an entry mode on B (3); an
+operation's Fn (status 3: not written); a numeric DD (status 0 since step
+4d-ii's numeric part, its unit checked by check_strap2_7030_main7.py); no
+D field (125).
 
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
@@ -83,8 +85,10 @@ copy); control: all 16 checks pass.  "units" is the guide's units check,
                                           table (SYMCB, Auvtab)
   5 Box 63: DDI not routed (status 12)    FAIL units, host units, PINNED 1,
                                           statuses
-  6 Box 64: no type test (a numeric DD    FAIL statuses
-    to MQDD)
+  6 Box 64: no type test (a numeric DD    FAIL statuses (measured before
+    to MQDD)                              step 4d-ii's numeric part, which
+                                          routes every DD to MQDD; the type
+                                          test is MQDD Box 5's now, main7)
   7 Box 1: ZIFDD not set                  FAIL units, host units
   8 Box 17: BU,64,8 (the host's)          FAIL units, PINNED 1, the vle table
   9 Box 3: ZIOTPT.32 not stored           FAIL units
@@ -171,7 +175,7 @@ BLOCKS = [
     ([""], ["(A*)DD,X*;B,1"], None),                 # a statement after
     ([""], ["(A*)B,1"], None),                       # 3 (PINNED 6)
     ([""], ["(F7)DD,1"], None),                      # Fn: status 3
-    ([""], ["DD(BU,8),5"], None),                    # numeric: status 12
+    ([""], ["DD(BU,8),5"], None),                    # numeric: MQDD Box 6 (main7)
     ([""], ["(A*)DD"], 84),                          # no D field: 125 (PINNED 5)
 ]
 
@@ -431,8 +435,8 @@ def main():
           pins.get("3"), (True, False))
     check("PINNED 7: (CC*)DD(BU,,12): Box 26's message 37 on the deck, none in the host",
           pins.get("7"), (True, False))
-    want_st = {0: ndd + 2, 7: 1, 3: 1, 12: 2}
-    check("statuses: the DDs, B,1 and B, 1 0, (A*)B,1 7, (F7)DD,1 3, the numeric DD and END 12",
+    want_st = {0: ndd + 3, 7: 1, 3: 1, 12: 1}
+    check("statuses: the DDs, B,1, B, 1 and the numeric DD 0, (A*)B,1 7, (F7)DD,1 3, END 12",
           statuses, want_st)
 
     # -- the table -----------------------------------------------------------

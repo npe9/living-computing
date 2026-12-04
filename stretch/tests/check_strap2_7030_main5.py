@@ -263,7 +263,8 @@ def main():
         op, groups, fields = parse(s)
         g = guide.box26(op, groups)
         g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields,
-                                                          named=first and named)
+                                                          named=first and named,
+                                                          ib=(ua + 8) * 64)
         g_unit = list(g_unit)
         if first and named and g_st == 0:
             digit = (digit + 1) % 10

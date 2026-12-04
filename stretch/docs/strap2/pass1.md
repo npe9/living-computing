@@ -941,3 +941,8 @@ of the current unit. `Machez` holds the location. Error 7.
 27. ZINFLD holds characters on an alphabetic DD [102], fields elsewhere [115]. Figure 14 shows a zero count field for
     a symbol that p.24 treats as a three-byte $00, and GETFLD box 25-27's "prefix and length" is the only other length
     source; who writes the count for `$` is UNSPECIFIED.
+28. MQDD.9 asks "IS NEXT CHARACTER A DECIMAL POINT, HEX OR NUM CHAR" [98], and its NO goes through Boxes 25-31 to the
+    error. Taken literally a field `-17` or `$PI/4` is an error, though MQDNUM tests `+ -` (Box 15) and a system symbol
+    (Box 10) and DNUM tests `+ -` (Box 7) [104, 108], and C28-6129 prints both (pp.28-29). CHOSEN: "num char" is any
+    character MQDNUM can begin with: a digit, A-F, a point, `+`, `-`, `$` (`pass1.py` `_num_start`). A field-start `(`
+    is Box 7's, MQDEMB's radix, Fn or g.p. [100], never an arithmetic parenthesis (`_mqdemb`; 65 otherwise, CHOSEN).

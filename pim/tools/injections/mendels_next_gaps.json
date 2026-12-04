@@ -13,14 +13,25 @@
    "old": "    ('divide_with_remainder', 4): ('44', ('in', 'in', 'out', 'out')),\n",
    "new": "",
    "expect": [
+    "test_compile",
     "test_divide_cells",
     "test_divide_held",
     "test_divide_signs",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
     "test_garnet",
     "test_kappa2",
-    "test_package"
+    "test_mdl",
+    "test_ok",
+    "test_package",
+    "test_reduce",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -40,7 +51,8 @@
    "expect": [
     "test_divide_signs",
     "test_execute",
-    "test_execute_live"
+    "test_execute_live",
+    "test_simulation"
    ]
   },
   {
@@ -50,14 +62,27 @@
    "new": "    if k in ('atom', 'int', 'str', 'class'):",
    "expect": [
     "test_census",
+    "test_compile",
     "test_counts",
     "test_divide_cells",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
     "test_float_head",
     "test_garnet",
     "test_kappa2",
-    "test_package"
+    "test_mdl",
+    "test_mixed_compare",
+    "test_negative_float_and_immediate",
+    "test_ok",
+    "test_package",
+    "test_reduce",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -67,9 +92,21 @@
    "new": "        raise Refusal('pool', 'flt')\n    if k in ('vec', 'svec'):",
    "expect": [
     "test_census",
+    "test_compile",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
-    "test_float_head"
+    "test_expand",
+    "test_float_head",
+    "test_mixed_compare",
+    "test_negative_float_and_immediate",
+    "test_ok",
+    "test_reduce",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -78,13 +115,21 @@
    "old": "            fresh = never_bound_identity(t, outside) if f in NEVER_BOUND_OPS else set()\n",
    "new": "            fresh = set()\n",
    "expect": [
+    "test_compile",
+    "test_counts",
     "test_divide_cells",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_kappa2",
     "test_mdl",
     "test_never_bound",
-    "test_package"
+    "test_ok",
+    "test_package",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -95,23 +140,38 @@
    "expect": [
     "test_adapter_off",
     "test_bad_name",
+    "test_census30_gaps",
+    "test_compile",
+    "test_doit",
+    "test_edit_expanded",
     "test_execute",
     "test_execute_live",
+    "test_expand",
     "test_extern",
     "test_garnet",
     "test_in",
     "test_kappa2",
+    "test_key_tree_save",
     "test_mdl",
+    "test_menu_delete_item",
     "test_mouse",
     "test_move",
     "test_net",
     "test_never_bound",
+    "test_ok",
     "test_or",
     "test_poll",
+    "test_reduce",
+    "test_register_yes",
     "test_retrieve_item",
     "test_same_term",
     "test_seeds",
-    "test_shrink"
+    "test_shrink",
+    "test_simulation",
+    "test_special_reduce",
+    "test_text_buffer_accessor",
+    "test_tsl",
+    "test_window_activity_and_offsets"
    ]
   },
   {
@@ -120,10 +180,17 @@
    "old": "        elif isinstance(x, (Cons, Vec)) and type(x) is type(y) and len(x.args) == len(y.args):",
    "new": "        elif False:",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_mdl",
-    "test_same_term"
+    "test_ok",
+    "test_register_yes",
+    "test_same_term",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -141,10 +208,17 @@
    "old": "        (('simpos##standard_output_file', 'instance', 'putc', 2), output_putc),\n",
    "new": "",
    "expect": [
+    "test_compile",
+    "test_doit",
     "test_execute",
     "test_execute_live",
     "test_mdl",
-    "test_output_file"
+    "test_ok",
+    "test_output_file",
+    "test_register_yes",
+    "test_simulation",
+    "test_special_reduce",
+    "test_tsl"
    ]
   },
   {
@@ -163,9 +237,12 @@
    "new": "            fs = f",
    "expect": [
     "test_adapter_off",
+    "test_doit",
     "test_execute",
     "test_execute_live",
-    "test_io_buffer_putt"
+    "test_io_buffer_putt",
+    "test_ok",
+    "test_simulation"
    ]
   }
  ]

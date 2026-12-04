@@ -345,7 +345,7 @@ def main():
         statuses[st_] = statuses.get(st_, 0) + 1
         op, groups, fields = parse(s)
         g = guide.box26(op, groups)
-        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields)
+        g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields, ib=(ua + 8) * 64)
         g_unit = list(g_unit)
         if first and named and g_st == 0:
             digit = (digit + 1) % 10
