@@ -55,7 +55,7 @@
 !      moves the unit to the buffer's start, p.100, is not written:
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
 !   17 a numeric DD form not written yet (step 4d-ii): a parenthesis
-!      MQDEMB cannot read, a special exponent over 1023,
+!      MQDEMB cannot read,
 !      MQLL4's zero divisor (MQDNUM's /, "5/0"), MQDNUM's $INF, a ninth
 !      level, an operation's (.n) entry mode
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
@@ -4433,7 +4433,22 @@ MQDN16  LI(BU,24), 10
         BZAE, MQD16A
         L(BU,25), BEM+.36
         ST(BU,24), DRAD
-MQD16A  SIC, MQDNUZ
+! The exponent range (step 4d-ii item 4; RefMan printed pp.78-79, 85-86,
+! PDF 81-82, 88-89): the 7030 turns on Exponent Overflow (XPO, indicator
+! 29) when a result's exponent flag is generated with a positive exponent
+! sign, Exponent Underflow (XPU, 32) with a negative one; both are
+! permanent.  CHOSEN: Box 16 turns them off (BBZ) before MQDNUM; a
+! result with the exponent flag on when either has come on since is
+! message 45 "UNATTAINABLE VALUE" (p.176, MQDD's; C28-6129 printed p.54,
+! PDF 57: "The value of a DD was unattainable"; MQDST), the datum past
+! the range C28-6129 printed p.27 (PDF 31) gives, "10-308 to 10308".  A
+! flag propagated from an operand ($INF) turns on neither, and a result
+! without the flag (a zero datum times an overflowed power) is no
+! message.  p.178's 113 "EXP. NOT IN RANGE" is MQDDPP's, for its own
+! exponent (Box 3).
+MQD16A  BBZ, $XPO, MQD16B
+MQD16B  BBZ, $XPU, MQD16C
+MQD16C  SIC, MQDNUZ
         B, MQDNUM
         SIC, MQDSZ
         B, MQDST
@@ -4500,6 +4515,11 @@ MQD21B  L(BU,8), MQNS
 ! MQDNUM"), in decimal (C28-6129 p.27: "interpreted by STRAP as a decimal
 ! integer"); the value aligned to an integer as CPLTNM's Box 9 (+(U) of
 ! exponent 48), magnitude and sign kept for the tail.  Then Box 25.
+! Over 1023 (the 7030's exponent magnitude, ten bits, RefMan printed p.78)
+! or 2**24 and more (step 4d-ii item 4): message 113 "EXP. NOT IN RANGE"
+! (p.178 gives it to MQDDPP; C28-6129 printed p.54, PDF 57: "The exponent
+! specified on a numeric DD is out of range") and the bound 1023, its sign
+! kept, as MQDDPP's Box 16 assigns its bound (CHOSEN).
 MQDN26  SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)27
@@ -4518,14 +4538,16 @@ MQDN26  SV, $3, MTMP
         L(BU,24), MQNXW+.36
         KI(BU,24), 1023
         BAH, MQD26F
-        ST(BU,10), MQNXV+.1
+MQD26S  ST(BU,10), MQNXV+.1
         L(BU,1), MQNXW+.60
         ST(BU,1), MQNXV+.11
         LI(BU,1), 1
         ST(BU,1), MQNHX
         B, MQDN25
-MQD26F  LI(BU,24), 17
-        B, ERROR
+MQD26F  LI(BU,1), 1
+        ST(BU,1), MMSG2+.49
+        LI(BU,24), 1023
+        B, MQD26S
 ! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT" (chart CK p.99, read in
 ! the ink 2026-12-04): YES is Box 33 MQDEMA, as Box 28's YES and CK.22 are.
 ! The point is the one MQDNUM leaves when Box 32 evaluated the special
@@ -4653,17 +4675,43 @@ MQDZD   LV, $9, BCFLDX
         LV, $9, MQDZZ
         B, 0($9)
 ! MQDST (Box 20): the accumulator's exponent and 96-bit fraction (ST(U),
-! SLO(U)), its sign to MQNSB's bit 4; zero: zeros
+! SLO(U)), its sign to MQNSB's bit 4; zero: zeros.  The exponent flag on
+! (step 4d-ii item 4, CHOSEN): an XFP result is stored as MQINF, the
+! exponent 1, 0, 0 and the fraction one half, its sign kept; an XFN result
+! as zero (RefMan printed p.79: the xFN range "may be considered to have
+! the properties of the number zero").
 MQDST   ST(U), MQNW0
         SLO(U), MQNW1
         LV, $9, BCFLDX
-        L(BU,48), MQNW0+.12
+        L(BU,1), MQNW0
+        KI(BU,1), 1
+        BZAE, MQDSTN
+        BBZ, $XPO, MQDSTM
+        BBZ, $XPU, MQDSTM
+        B, MQDSTF
+MQDSTM  LI(BU,1), 1
+        ST(BU,1), MMSG+.45
+MQDSTF  L(BU,1), MQNW0+.11
+        KI(BU,1), 1
+        BAE, MQDSTZ
+        LI(BU,12), (8)4000
+        ST(BU,12)(V+I), .12($9)
+        LI(BU,1), 1
+        ST(BU,1)(V+I), .1($9)
+        LI(BU,47), 0
+        ST(BU,47)(V+I), .47($9)
+        LI(BU,48), 0
+        ST(BU,48)(V+I), .48($9)
+        L(BU,1), MQNW0+.60
+        ST(BU,1), MQNSB+.4
+        B, MQDST2
+MQDSTN  L(BU,48), MQNW0+.12
         KI(BU,48), 0
         BZAE, MQDST1
         L(BU,48), MQNW1+.12
         KI(BU,48), 0
         BZAE, MQDST1
-        LI(BU,12), 0
+MQDSTZ  LI(BU,12), 0
         ST(BU,12)(V+I), .12($9)
         LI(BU,48), 0
         ST(BU,48)(V+I), .48($9)
@@ -5650,7 +5698,8 @@ DNADJ   LVI, $7, DNRAD
 ! by D* (96 bits), and a2 x b1, a1 x b2 each by D* to two words, added
 ! low word first, normalized; a2 x b2 lies below the 96th bit and is left
 ! out.  A product with a zero factor is skipped (a zero fraction's
-! exponent is not the number's, CPLTNM); a1 or b1 zero: zero.
+! exponent is not the number's, CPLTNM); a1 or b1 zero: zero.  The
+! result goes through MQFLG (step 4d-ii item 4).
 MQ2     LI(BU,64), 0
         ST(BU,64), MQ2F
         L(BU,48), 0.12($7)
@@ -5689,7 +5738,9 @@ MQ2G    D+(N), MQT2+1.0
         D+(N), MQT2
         B, MQ2X
 MQ2Z0   DL(U), MZERO
-MQ2X    LV, $9, MQ2Z
+MQ2X    SIC, MQFLZ
+        B, MQFLG
+        LV, $9, MQ2Z
         B, 0($9)
 !
 ! MQ1, MQLL4, MQ3 and MQDDPP (MQDDPA, p.112 linkage, chart CI p.111, text
@@ -5745,7 +5796,41 @@ MQ1B1   BB, MQ1F+.3, MQ1B2
         B, MQ1C
 MQ1B2   D+(N), 1.0($8)
 MQ1C    D+(N), 0.0($8)
-MQ1X    LV, $9, MQ1Z
+MQ1X    SIC, MQFLZ
+        B, MQFLG
+        LV, $9, MQ1Z
+        B, 0($9)
+!
+! MQFLG (step 4d-ii item 4, CHOSEN): MQ1's, MQ2's and MQLL4's result with
+! the exponent flag on is kept singular.  The 7030 gives a flagged result a
+! zero fraction where the result is indeterminate (RefMan printed p.83's
+! Figure 23; Buchholz p.110: infinity "was chosen arbitrarily because the
+! programmer would consider it more alarming"), and every MQDDPA routine,
+! DNUM's Box 35 and MQDNUM's Box 42 read a zero fraction as the number
+! zero.  So a flagged result with a zero fraction becomes MQINF (XFP) or
+! MQEPS (XFN), its sign kept; one with a fraction keeps its high word (the
+! low word of a singular number is not used: MQDST stores MQINF or zero).
+! An unflagged result is untouched (no VFL load: the accumulator is read
+! through the stored word's bit 0, by BB).
+MQFLG   ST(U), MQFT
+        BB, MQFT, MQFLG1
+        B, MQFLGX
+MQFLG1  L(BU,48), MQFT+.12
+        KI(BU,48), 0
+        BZAE, MQFLGK
+        LVI, $9, MQINF
+        L(BU,1), MQFT+.11
+        KI(BU,1), 1
+        BZAE, MQFLGS
+        LVI, $9, MQEPS
+MQFLGS  L(BU,1), MQFT+.60
+        KI(BU,1), 1
+        BZAE, MQFLGL
+        V+I, $9, 1.0
+MQFLGL  DL(U), 0($9)
+        B, MQFLGX
+MQFLGK  DL(U), MQFT
+MQFLGX  LV, $9, MQFLZ
         B, 0($9)
 !
 ! MQLL4 (A / B), chart CI's right column (p.111) and p.112 Figure 16, the
@@ -5795,11 +5880,17 @@ MQLL4M  D*N(N), 1.0($8)
         D+(N), $RM
 MQLL4D  D/(N), 0.0($8)
         D+(N), MQLQ1
-MQLL4X  LV, $9, MQLL4Z
+MQLL4X  SIC, MQFLZ
+        B, MQFLG
+        LV, $9, MQLL4Z
         B, 0($9)
 !
 ! MQ3 (A ** -1, A at $8; p.112 "MQ3 is much faster than the MQDDPP
-! subroutine for inverting"): CHOSEN, 1 / A by MQLL4.
+! subroutine for inverting"): CHOSEN, 1 / A by MQLL4.  An A with the
+! exponent flag on (an overflowed power, step 4d-ii item 4) is MQINF or
+! MQEPS (MQFLG), and the machine's divide gives 1/XFP an XFN and 1/XFN an
+! XFP (Buchholz, Planning a Computer System, p.109 (8.5): "N/inf = eps",
+! "N/eps = inf").
 MQ3     LVI, $7, MQONE
         SIC, MQLL4Z
         B, MQLL4
@@ -6799,10 +6890,25 @@ MQ2Z    DD(BU,64), 0
 ! field); the links (p.112 prints Mqiz for MQ1's: CHOSEN MQ1Z; Mqll4z,
 ! Mqddpw, Mq3z as printed)
 MQ1F    DD(BU,64), 0
+MQFT    DD(BU,64), 0
+MQFLZ   DD(BU,64), 0
 MQLB2   DD(BU,64), 0
 MQLQ1   DD(BU,64), 0
 MQONE   DD(BU,64), (16)0028000000000000
         DD(BU,64), 0
+! MQINF and MQEPS (step 4d-ii item 4, CHOSEN): the infinity and the
+! infinitesimal, positive then negative.  RefMan printed p.79 (PDF 82):
+! "The xFP range may be considered to have the properties of undefined
+! numbers, sometimes symbolized by infinity", exponent flag 1 and
+! exponent sign 0; xFN, flag 1 and sign 1, "the properties of the number
+! zero".  No page prints a word for either: CHOSEN the least such
+! exponent (magnitude 0) and the fraction one half, not zero (a zero
+! fraction is the "order-of-magnitude zero", Buchholz p.109, and MQ1, MQ2
+! and MQDST read a zero fraction as the number zero).
+MQINF   DD(BU,64), (16)8008000000000000
+        DD(BU,64), (16)8008000000000008
+MQEPS   DD(BU,64), (16)8018000000000000
+        DD(BU,64), (16)8018000000000008
 MQPT    DD(BU,64), 0
         DD(BU,64), 0
         DD(BU,64), 0

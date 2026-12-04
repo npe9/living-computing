@@ -32,6 +32,21 @@ THE ITEMS.
     (chart CI p.111) give 113 and the bound 2**18 - 1 for one of 2**18 or
     more; the rows here are zero data, whose bounded power (it overflows
     the 7030's exponent) is multiplied away.
+  The exponent range (item 4; RefMan printed pp.78-79, 83, 85-86, PDF
+    81-82, 86, 88-89; Buchholz pp.109-110; C28-6129 printed pp.27, 54).  A
+    result past +-1023 has the exponent flag; the machine turns on XPO or
+    XPU when it generates one.  CHOSEN: Box 16 turns both off before
+    MQDNUM, and MQDST gives 45 "UNATTAINABLE VALUE" (p.176) when the result
+    is flagged and either came on; it stores XFP as MQINF (the exponent
+    field 1,0,0, the fraction one half, the sign kept) and XFN as zero.
+    MQFLG, at MQ1's, MQ2's and MQLL4's exits, turns a flagged zero
+    fraction (the machine's indeterminate result, Figure 23) into MQINF or
+    MQEPS, so DNUM's Box 35 does not read an overflowed power as the
+    number zero.  X (Box 32) over 1023, or of 2**24 and more, is 113 and
+    the bound 1023 with its sign (was halt 17).  The guide (ranged()):
+    binary exponent >= 1024 is MQINF and 45, <= -1024 zero and 45.
+    FINDING (RANGE_FINDING): 1E-308 is in range, but DNADJ raises 10 to 308
+    (XFP) before MQ3 inverts it: 45 and zero.
 
 THE ORACLES.
   guide   main10's unit checks (status, messages, $5, the eight words,
@@ -51,9 +66,13 @@ THE ORACLES.
     and goes on.  It raises 67 on 4S2.6)1, which the deck reads as the g.p.
     (.6)1 (Box 27 as drawn).  It raises 50 on a second E and 113 on an
     exponent of 2**18 or more (dnum.py), where the deck goes on.
+  3 the host takes every item-4 row in Pass 1 with no message (its range
+    check, 113, is Pass 2's: dnum.py _floating_word), and raises 113 on
+    0E-16777216 (its exponent 2**18 or more).  The flagged rows' entries
+    are therefore checked against the guide only.
 
-MEASURED 2026-12-04: 10 records (9 statements and END), 580,824 model
-steps.  EXACT: none.  HOST: none.
+MEASURED 2026-12-04: 35 records (34 statements and END), 2,291,313
+model steps.  EXACT and HOST: 8E307 and 1E-307 (pinned).
 
 MEASURED INJECTIONS, 2026-12-04, each into a copy of the deck (the deck
 itself untouched, SHA-256 before and after; STRAP2_7030_DECK points the
@@ -76,6 +95,23 @@ steps):
     bits (bits 36-59)                     DNADJ skipped)
  10 2**24 or more halts 17 (as before)    FAIL the run
 5 of 5 caught.
+Item 4, 2026-12-04, with the 34 statements (35 records, 2,291,313 model
+steps; EXACT and HOST pin 8E307's -13/-8 and 1E-307's large truncation,
+DNADJ's 1/10**307 by MQ3):
+ 11 MQDST: no message 45                  FAIL units
+ 12 MQDST: an XFP result stored as zero   FAIL units
+ 13 MQFLG never taken (a flagged zero     FAIL units (1E400 stored as zero,
+    fraction read as zero)                no 45: the first measured state)
+ 14 MQ3: a flagged A divided by MQLL4     FAIL nothing: MQ3's own branch for
+                                          a flagged A was then removed
+                                          (MQFLG makes A MQINF or MQEPS, and
+                                          the divide gives the same word)
+ 15 X over 1023 halts 17 (as before)      FAIL the run
+ 16 X over 1023: no message 113           FAIL units
+ 17 Box 16: XPO and XPU not turned off    FAIL nothing with item 4's rows
+                                          (MQDST's BBZ turns them off on
+                                          every flagged result); see item 5
+5 of 7 caught; 14's code removed, 17 re-measured with item 5's $INF row.
 """
 import os
 import re
@@ -92,7 +128,8 @@ from strap2 import unit as U                        # noqa: E402
 from strap2.bits import field as bits_of            # noqa: E402
 from strap2.pass1 import Pass1                      # noqa: E402
 from check_strap2_7030 import card                  # noqa: E402
-from check_strap2_7030_main2 import Guide, unit_field  # noqa: E402
+from check_strap2_7030_main2 import Guide, unit_field, exp12  # noqa: E402
+from check_strap2_7030_mqddpa import dbl            # noqa: E402
 from check_strap2_7030_main4 import cards_of, HEAD, UNITW  # noqa: E402
 import printed_ops                                  # noqa: E402
 
@@ -133,6 +170,21 @@ BLOCKS = [
     ("DD(N),0E262144", ("raise", 113)),             # 2**18
     ("DD(N),0E262143", "dd"),                       # 2**18 - 1: no message
     ("DD(N),0.0E262144", "dd"),                     # less the running one: in range
+    ("DD(N),1E400", ("p1", None)),                  # XPO: 45, MQINF
+    ("DD(N),-1E400", ("p1", None)),                 # 45, MQINF negative
+    ("DD(N),1E-400", ("p1", None)),                 # 45, zero (XFN)
+    ("DD(N),8E307", "dd"),                          # in range
+    ("DD(N),9E307", ("p1", None)),                  # 2**1023.002: 45
+    ("DD(N),1E-307", "dd"),                         # in range
+    ("DD(N),1E-308", ("p1", None)),                 # FINDING: 45, zero
+    ("DD(N),1E200*1E200", ("p1", None)),            # MQ2's XPO: 45
+    ("DD(N),1E-200*1E-200", ("p1", None)),          # MQ2's XPU: 45, zero
+    ("DD(N),1E2000", ("p1", None)),                 # squared XFP's (MQ2): 45
+    ("DD(N),0E-16777216", ("raise", 113)),          # MQ3 of the overflowed power
+    ("DD(N),5X1023", "dd"),
+    ("DD(N),5X1024", ("p1", None)),                 # X: 113 and 1023
+    ("DD(N),5X-1024", ("p1", None)),
+    ("DD(N),5X16777216", ("p1", None)),
 ]
 # The g.p. written alone, for the guide's chain (the host's GETFLD).
 CHAIN_SRC = {"(.6)1": "DD(N),(.6)1", "(8,.10)17": "DD(N),(8,.10)17",
@@ -141,8 +193,8 @@ CHAIN_SRC = {"(.6)1": "DD(N),(.6)1", "(8,.10)17": "DD(N),(8,.10)17",
 
 # PINNED: the deck's fraction less the exact value's truncation (EXACT) and
 # less the host's (HOST), in units of the 96th bit, by (statement, field).
-EXACT = {}
-HOST = {}
+EXACT = {("DD(N),8E307", 0): -13, ("DD(N),1E-307", 0): -118384965695188}
+HOST = {("DD(N),8E307", 0): -8, ("DD(N),1E-307", 0): -118384965695192}
 
 _chains = {}
 
@@ -236,6 +288,9 @@ def field11(text, fn, radix):
                 s = (s or 0) | int(m.group(1) or "0", 8)
             else:
                 x = int(m.group(1))
+                if abs(x) > 1023:                   # 113 and the bound
+                    msgs.add(113)
+                    x = 1023 if x > 0 else -1023
             i += m.end()
         if text[i:i + 1] == "(":                    # Box 28 (or 27 with the bit)
             paren, i = "(", i + 1
@@ -256,10 +311,54 @@ def field11(text, fn, radix):
             raise ValueError(f"MQDEMA's unwritten form {inside!r}")
     if i < len(text):
         msgs.add(67)
+    v = ranged(text, v, msgs)
     return fn, v, s or 0, x, ch.b, chain, msgs
 
 
+class Inf:
+    """MQINF's value, the sign kept."""
+
+    def __init__(self, neg):
+        self.neg = neg
+
+    def __eq__(self, o):
+        return isinstance(o, Inf) and o.neg == self.neg
+
+    def __repr__(self):
+        return "-INF" if self.neg else "INF"
+
+
+# FINDING: in range, but DNADJ raises 10 to 308 (binary exponent 1024, XFP)
+# before MQ3 inverts it (chart CI Boxes 12-13): an XFN result, 45.
+RANGE_FINDING = {"1E-308": F(0)}
+
+
+def ranged(text, v, msgs):
+    """The exponent range (item 4): a value whose binary exponent passes
+    +1023 is MQINF with 45, one under -1023 zero with 45 (RefMan printed
+    pp.78-79: the 7030's exponent is ten bits and a sign)."""
+    if text in RANGE_FINDING:
+        msgs.add(45)
+        return RANGE_FINDING[text]
+    if not v:
+        return v
+    e = dbl(v).exp
+    if e >= 1024:
+        msgs.add(45)
+        return Inf(v < 0)
+    if e <= -1024:
+        msgs.add(45)
+        return F(0)
+    return v
+
+
 def entry11(fn, v, s, x, b, chain, more, ulp=0):
+    if isinstance(v, Inf):
+        out = "1" + bits_of(fn, 11) if fn is not None else "0"
+        out += "100000000000" + "1" + "0" * 95
+        out += bits_of(s | (8 if v.neg else 0), 8) + ("1" if b else "0")
+        out += "1" + exp12(x) if x is not None else "0"
+        return out + chain + ("1" if more else "0")
     return M9.entry9(fn, v, s, x, b, more, ulp)[:-2] + chain + ("1" if more else "0")
 
 
@@ -305,7 +404,8 @@ def main():
             raised.append((s, None))
         except Exception as e:                      # noqa: BLE001
             raised.append((s, getattr(e, "number", type(e).__name__)))
-    check("PINNED 2: the host raises where the deck gives the message and goes on",
+    check("PINNED 2, 3: the host raises where the deck gives the message and goes on; "
+          "it takes in Pass 1 what the deck flags 45 or 113 (its 113 is Pass 2's)",
           raised, [(s, k[1]) for s, k in BLOCKS if k != "dd"])
 
     # -- the units ---------------------------------------------------------------
@@ -337,14 +437,14 @@ def main():
             off = pos + (12 if fn is not None else 1) + 12
             exact_bits = entry11(fn, v, sb, x, b, chain, more)
             gb = got_all[pos:pos + len(exact_bits)]
-            if v:
+            if v and not isinstance(v, Inf):
                 u = M9.frac_diff(gb, exact_bits, off - pos, v)
                 if u:
                     got_x[(s, k)] = u
             want_bits += entry11(fn, v, sb, x, b, chain, more, EXACT.get((s, k), 0))
             if hbits is not None:
                 hb_ = hbits[pos:pos + len(exact_bits)]
-                if v:
+                if v and not isinstance(v, Inf):
                     hu_ = M9.frac_diff(gb, hb_, off - pos, v)
                     if hu_:
                         got_hx[(s, k)] = hu_
