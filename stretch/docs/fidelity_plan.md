@@ -3276,17 +3276,83 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     model's one LAAR is FP-only).
 - **Part (c): the store rows. NOT BUILT** (part (b) did not land on).
   T/SWAP's and RNX's test rows are built behind the switch and seen by
-  the deck. EXIC is BLOCKED by a finding, MEASURED switch off and on alike
-  (a scratch probe deck, EXIC in int_recovery_levels case B's place):
-  the interruption is recovered to 4255 ("index restored"), not to the
-  EXIC at 4253; the pseudo-IC store stays (PSI stepped to SUBJ+1,
-  0x0341600000000000) while the subject's effect (X10) is undone: an
-  inconsistent state. EXIC is not counted in storeSeq (isIboxStore
-  covers the SX class, Z, SIC and Transmit only). Fixing its recovery
-  comes before its store row. Words 0-15: words 7-15 wait by
+  the deck. EXIC's row waited on a recovery finding (2026-12-03, a
+  scratch probe deck, EXIC in int_recovery_levels case B's place), FIXED
+  2026-12-04 (below). Words 0-15: words 7-15 wait by
   eboxRegister, 16-31 are given back, 1-6 may be protected while enabled;
   p.3-20 places $Z, $IA, $MB, $RM, $FT, $TR in main memory. Recorded, not
   built.
+- **Part (c) first: EXIC'S RECOVERY, FIXED 2026-12-04** (StretchCore
+  `execOpsWaitWindow` True; `decks/int_recovery_exic.strap`).
+  - THE FINDING, CORRECTED. The probe's two set-up instructions (LVI /
+    SVA of the pseudo-IC) moved case B down two half-words: its EXIC was
+    at 4255, not 4253 (the "4253" came from the TI deck). So "recovered
+    to 4255" was the EXIC itself, and right. What was wrong is what stood
+    behind it: the pseudo-IC was left stepped (SUBJ+1) while the subject's
+    index change was given back, so a routine returning to the stored
+    counter would run the EXIC again from the wrong subject.
+  - TRACED (a scratch `$display` at the start, switch off, on the
+    four-case draft, before case 5 was added): every EXIC started in the
+    clock after the multiply's level
+    retired (lastRet.at + 1, intWin, the look-ahead empty), before the
+    interruption was seen; iboxHazard's EX/EXIC drain had nothing left to
+    wait for. Recovery then gave back the index words and indicators only
+    (undoAdvance): the step (a core-storage write in mkEBox.resume) and
+    any non-index subject effect stayed. Switched off, the deck shows it
+    for all three: case 2's EXIC re-runs from SUBJ2+.32 (X14 9, X12 0);
+    cases 3 and 5's subject L(N) runs in the window and the interruption
+    is LOST (WHERE3, WHERE5 0; that the L(N) took ZM's cause away is
+    INFERRED, not traced, and so is the source of the two "interruption
+    instruction at 7072 / 7076 is E-box class" lines, TBL3's entries 16
+    and 18); case 4's counter in $X15 is given back by the index journal.
+    The accumulator check is read at the halt, so it sees case 5 only:
+    case 3 is seen by WHERE3 and PSI3.
+  - THE PAGES. Ref. Manual printed p.48 (PDF 51): interruption "at the
+    end of the operation during which the indicator is turned on",
+    "before execution of the next instruction"; printed p.49 (PDF 52):
+    the counter holds "the location plus one" of the interrupting
+    instruction; printed p.50 (PDF 53): EXIC's step comes after the
+    subject's fetch and before its execution; Perf. Char. Vol. 1 printed
+    p.3-24 (PDF 42): the advance is undone. So the state is the EXIC's
+    own address stored, the pseudo-IC unstepped, the subject not run.
+    p.51 item (d) (PDF 54, the IF / AD priority for a protected and
+    invalid subject address) and a Class S alert raised BY the subject
+    are other questions (A13), not this one.
+  - THE FIX (MODEL): an EX or EXIC does not start while intWin or a
+    recovery is owed (`execOpWaits`, in rl_prepare and prepWouldAct), so
+    the older level's interruption lands first and the operation has not
+    begun. No page read says how the 7030 holds an execution operation
+    back; the gate extends the existing EX/EXIC drain over the model's
+    two latch clocks. Holding only the step in a store level (Table A-2's
+    "N stores") was not taken as the fix: it would leave a non-index
+    subject's effect standing (cases 3 and 5).
+  - Deck: five cases, every data pin the pages' value. CYCLES 1086,
+    MEMREADS 101 (MODEL). Injections, OBSERVED (deck alone, scratch
+    copies): the switch off fails where3, where5, psi1, psi2, psi3, x12,
+    x14, acc, CYCLES 1283, MEMREADS 125; the gate on EXIC only (EX's code
+    010 dropped from isExecOp) fails where5, acc, CYCLES 1124, MEMREADS
+    105; the `intRecWanted` term dropped (intWin only) passes, NOT
+    CAUGHT: rl_prepare already yields to armIntRecover (armPrepareBase),
+    so the term is kept as a guard, unreached.
+  - Full suite on 8c01e330 (`suite_bg.sh`, scratchpad exic1): GREEN,
+    "All regression tests passed.", the only FAIL lines the expected
+    UNREPRODUCED p359 literals; all 450 HALTREPORT_ALL lines of the
+    baseline (b67c, master 03427597's stretch/) identical and in order,
+    plus the new deck's one: no other section moved.
+  - EXIC'S STORE ROW (Table A-2 sheet 1, "N stores"): NOT ATTEMPTED in
+    this step (a judgment, not a source stop). With the gate, every level
+    older than an EX / EXIC has completed and its interruption is known
+    before the operation starts (iboxHazard's drain, then the window), so
+    no older level can houseclean a step held in a store level: it would
+    change no datum, only the look-ahead's occupancy and the clocks of one
+    more I-box level per step at the head (p.3-22's 0.9-1.2 us per I-box
+    level, `iboxLevelClocks`, as decks/ibox_multi_level_time sees the
+    others: so a deck case WOULD see it, in CYCLES). T/SWAP's and RNX's
+    own store levels are not built either. Building it would need mkEBox.resume to name the step's word in the
+    clock it writes it (StretchStorage captureStore's same-clock
+    contract), one store level per execution level, and a fallback
+    (made and counted in storeSeq) when the look-ahead is full. An EX /
+    EXIC subject that reads its own pseudo-IC word is not reached.
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
@@ -3324,7 +3390,7 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     is built, OFF (step 7 (b)): switching it on needs a source for when a
     transmit may start relative to an older E-box operation's
     termination (the untraced T / TI moves listed there); EXIC's
-    recovery (step 7 (c)'s finding);
+    recovery is FIXED (step 7 (c), 2026-12-04), its store row not built;
   - the two untraced +1 moves (NEXT.md item 9);
   - the not-taken SIC's empty store level (NEXT.md item 1, backed out
     2026-11-23 because no deck could see it).

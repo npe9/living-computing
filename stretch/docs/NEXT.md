@@ -160,8 +160,11 @@ STILL OPEN, in order:
    Table A-2's pre-clearing test level that would hold them back is built
    behind StretchCore `preClearLevels`, OFF, fidelity_plan.md A9 step 7
    (b), a measured stop: T / TI sections with older E-box work move by
-   untraced clocks when it is on; EXIC's recovery is inconsistent, A9
-   step 7 (c)); the LAAR and
+   untraced clocks when it is on; an EX / EXIC no longer starts in the
+   two clocks before an older level's interruption is seen (StretchCore
+   `execOpsWaitWindow`, A9 step 7 (c), 2026-12-04, decks/
+   int_recovery_exic.strap): it had left EXIC's pseudo-IC stepped and a
+   non-index subject's effect standing behind a recovered interruption); the LAAR and
    p.3-22's 0.9-1.2 us per I-box level are not modelled for store levels;
    a not-taken SIC gets an empty store level (Table A-2 says none: tried
    2026-11-23 with its own switch and backed out, because no deck could see
@@ -5165,6 +5168,13 @@ register, and the two-level accumulation of the alarm). **Fifteen
 injections, every one observed and every one caught**; each program's
 header carries its own table with the halt address and the source row.
 `EX` has left `audit_opcode_coverage.py`'s `ENCODING_ONLY` set.
+
+**2026-12-04 (fidelity_plan.md A9 step 7 (c)):** `StretchCore.bsv` DID
+need a change after all, once the look-ahead could run I-box work in the
+two clocks before an older level's interruption is seen: an EX / EXIC
+started there left EXIC's pseudo-IC stepped (and a non-index subject's
+effect) behind a recovered interruption. `execOpsWaitWindow` holds them
+back; `decks/int_recovery_exic.strap`.
 
 **`EXIC` EXECUTES TOO (2026-09-29).** Its arm is the misc code `011`
 beside `EX`'s `010`; `exicPsicAddr` is its address function; `ExicCtx`

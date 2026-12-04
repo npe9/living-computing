@@ -1383,6 +1383,41 @@ module mkStretchCore(StretchCore);
                          tagged Valid {.*, .pd}: preClears(pd);
                          default: False;
                        endcase;
+  Bool intWin = st.irqEnabled() && isValid(lastRet)
+                && (clk - validValue(lastRet).at) >= 1 && (clk - validValue(lastRet).at) <= 2;
+  Bool intRise = isValid(intDue) && !intDuePrev && !isValid(intPC);
+  Bool intRecWanted = (intRecReq != intRecAck) || (intRise && intWin);
+  // >>> AN EXECUTION OPERATION WAITS OUT AN OLDER LEVEL'S INTERRUPTION
+  // (fidelity_plan.md A9 step 7 (c), 2026-12-04). <<<  EX / EXIC already
+  // drain the look-ahead before they start (iboxHazard's EX/EXIC note), but
+  // the model lets the I-box prepare in the two clocks after a level
+  // completed, before its interruption is seen (intWin), and recovery then
+  // gives back what ran there (rl_int_recover).  An execution operation's
+  // subject may be ANY instruction (Ref. Manual printed p.49, PDF 52), and
+  // EXIC steps its pseudo-IC in core storage before the subject runs
+  // (printed p.50, PDF 53): neither the step nor a subject's accumulator,
+  // transmit or I/O effect is held by a recovery level, so recovery left
+  // the pseudo-IC stepped (MEASURED 2026-12-03, a scratch probe of
+  // int_recovery_levels case B with an EXIC; decks/int_recovery_exic.strap
+  // cases 1-4).  The pages require the interruption to be taken after the
+  // older instruction and before the next (printed p.48, PDF 51; p.49:
+  // the counter holds "the location plus one" of the interrupting
+  // instruction) with the advance undone (Perf. Char. Vol. 1 printed
+  // p.3-24, PDF 42).  THE MODEL: EX / EXIC do not start inside that window
+  // nor while a recovery is owed (intRecWanted), so the interruption lands
+  // first and the operation has not begun.  MODEL, not a page's mechanism:
+  // no page read says how the 7030 holds an execution operation back from
+  // an older level's interruption (Table A-2 gives EXIC "N stores", store
+  // levels, NOT BUILT: fidelity_plan.md A9 step 7 (c)).  `execOpsWaitWindow` is the
+  // switch (False: they start in the window, as before).
+  Bool execOpsWaitWindow = True;
+  function Bool isExecOp(DecodedInstr d);
+    Bool r = False;
+    if (d matches tagged BranchOrMisc .x &&& x.misc &&& (x.code == 3'b010 || x.code == 3'b011)) r = True;
+    return r;
+  endfunction
+  function Bool execOpWaits(DecodedInstr d) =
+    execOpsWaitWindow && isExecOp(d) && !isValid(intPC) && (intWin || intRecWanted);
   function Bool prepWouldAct();
     Bool r = False;
     if (prepPrepared matches tagged Valid {.len, .di}) begin
@@ -1398,6 +1433,7 @@ module mkStretchCore(StretchCore);
             && ilevOwed == 0                      // the last one's levels are loaded (A9 step 5)
             && !lveBehindStore(di, prepNl)
             && !preClearHolds(di, prepPc)         // its test level first (A9 step 7)
+            && !execOpWaits(di)                   // EX / EXIC: the window first (A9 step 7 (c))
             && !(storeFetchForwarding && fwdPending(prepNl));   // case (3): loading waits
     end
     return r;
@@ -1480,10 +1516,8 @@ module mkStretchCore(StretchCore);
   // An interruption due for any other reason (an I/O report, the timer,
   // an I-box instruction's own indicator, or one already due at the
   // level's completion) is taken as before, after the levels drain.
-  Bool intWin = st.irqEnabled() && isValid(lastRet)
-                && (clk - validValue(lastRet).at) >= 1 && (clk - validValue(lastRet).at) <= 2;
-  Bool intRise = isValid(intDue) && !intDuePrev && !isValid(intPC);
-  Bool intRecWanted = (intRecReq != intRecAck) || (intRise && intWin);
+  // (intWin, intRise and intRecWanted are defined above prepWouldAct,
+  // which reads them through execOpWaits: the note at execOpsWaitWindow.)
 
   // ---- AN I-BOX STORE GOES INTO A STORE LEVEL (plan §1c 5f, 2026-11-20) ----
   // THE PAGES.  Perf. Char. Vol. 1 printed p.3-20 (PDF 38): "All 'to-
@@ -3051,6 +3085,7 @@ module mkStretchCore(StretchCore);
           && !(isValid(sw) && storeNeedsLevel && la.count() == 4)
           && !(iboxLevels && !isValid(intPC) && la.count() == 4)   // LA full stalls the I-box (A9 step 3)
           && !preClearHolds(di, pc)                                 // its test level first (A9 step 7)
+          && !execOpWaits(di)                                       // EX / EXIC: the window first (A9 step 7 (c))
           && !lveBehindStore(di, nl)) begin
         match {.completed, .d1, .tk} <- startExecute(pc, len, di,
                               isValid(intPC) ? tagged Valid pcReg : tagged Invalid);
