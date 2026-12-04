@@ -13,9 +13,10 @@ its §8 summarises this page.
 ## What runs
 
 `python3 -I psi/tutorial.py --png DIR` runs every stage below from the
-system after login: 26 stages, about 130 s, most of it typing the three
-files key by key. `--placed` puts the files on disk as before (OURS) and
-skips the Pmacs stages.
+system after login: 29 stages, about 30 s since the gap buffer (130 s
+before), most of it typing the three files key by key. `--placed` puts
+the files on disk as before (OURS) and skips the Pmacs stages. `--t7`
+runs T7's second session instead (its stages in "T7" below).
 
 | stage | what happens | screen (`docs/simpos/screens/`) |
 |---|---|---|
@@ -33,8 +34,9 @@ skips the Pmacs stages.
 | system_menu ... compile_C | the Librarian's Catalogue and Compile, as in librarian_program.md, now on the typed files | `tutorial_system_menu.png`, `tutorial_librarian.png`, `tutorial_catalogue_*.png`, `tutorial_compile_*.png` |
 | t5_debugger | the system menu's `debugger` | `tutorial_t5_debugger.png`: `debugger_1` and its Variable Window |
 | t5_new | `:new(#hypocycloid_drawer,Object1).` | `tutorial_t5_new.png`: `> Success !!`, `Object1 = $hypocycloid_drawer;` |
-| t5_initiate | `:initiate(Object1).` | `tutorial_t5_initiate.png`: the window `< Hypocycloid >`, its circle and `Ratio(2,3,..<199)= ` |
+| t5_initiate | `:initiate(Object1,351).` (since 2026-12-03; before, `:initiate(Object1).`) | `tutorial_t5_initiate.png`: the window `< Hypocycloid >` at the top-left, its circle and `Ratio(2,3,..<350)= ` |
 | t5_ratio | a click in that window, `3`, RETURN | `tutorial_t5_ratio.png`: the inner circle and the three-cusp curve, `> Success !!` |
+| t5_new2, t5_initiate2, t5_ratio2 | a click in the debugger, `:new(#hypocycloid_drawer,Object2).`, `:initiate(Object2).`, a click in the second window, `4` | `tutorial_t5_new2.png`, `_initiate2`, `_ratio2`: see "Fig. 6-3 as printed" |
 
 Each saved file is version 1 of `me:<class>.esp`. Code for code, it
 equals the text the harness used to place (psi/tutorial/<class>.esp from
@@ -90,41 +92,18 @@ Other changes for T5:
   meant `simpos##with_user_window` (INFERENCE: ESP looks in the user's
   package first).
 
-The debugger then runs `:new(#hypocycloid_drawer,Object1).` and
-`:initiate(Object1).`. A click in the object's window gives it the
+The debugger then ran (P1/T5) `:new(#hypocycloid_drawer,Object1).` and
+`:initiate(Object1).`; since 2026-12-03 it runs Fig. 6-3's whole
+dialogue ("Fig. 6-3 as printed" below). A click in the object's window gives it the
 keyboard, and `3` RETURN draws the curve: 1,257 points, each through two
 `:sin` and two `:cos` of the compiled trigonometric_function.
 
 ## Screens compared with TM-134's figures
 
-- **Fig. 6-3 (PDF p68), debugger_3 and two Hypocycloid windows:**
-  - Matches:
-    - the dialogue's shape: `:- :new(#hypocycloid_drawer,Object1).`,
-      `> Success !!`, an empty line, `:- :initiate(Object1).`, `> Success
-      !!`;
-    - the Variable Window line `Object1 = $hypocycloid_drawer;`;
-    - the window title `< Hypocycloid >`;
-    - its prompt for radius 200, `Ratio(2,3,..<199)= ` followed by the
-      typed digit (Fig. 6-3's second window: `<199)= 4`);
-    - the outer circle, the rolling circle at the bottom inside it, and
-      the curve with ratio-many cusps on the outer circle, one at its
-      bottom.
-  - Differs:
-    - our ratio is 3, theirs 4 in that window;
-    - the figure's first window, `:initiate(Object1,351)`, does not run
-      to the end (see Next); T5 ran `:initiate(Object1)`, radius 200;
-    - the window's place is OURS: (508, 335), from the stand-in's
-      default, where TM-134 moved it by the manipulator.
-    - the debugger is `debugger_1` at the stand-in's place, theirs
-      `debugger_3`.
-- **Fig. 6-4 (PDF p71):**
-  - Matches: Pmacs's line `hypocycloid_drawer.esp > write end`, which
-    is the echo line of `tutorial_pmacs_saved_hypocycloid_drawer.png`.
-  - Differs:
-    - the figure shows the echo cut at its left under another window,
-      and its Pmacs window's place is not visible;
-    - the process form (T7, `:create(#hypocycloid_drawer,300,Cyc)`) is
-      not run on the tutorial class yet.
+- **Fig. 6-3 (PDF p68) and Fig. 6-4 (PDF p71):** compared stage by stage
+  in "Fig. 6-3 as printed" and "T7" below (2026-12-03). Those replace
+  this section's P1/T5 notes (one window at (508, 335), radius 200, the
+  process form not run).
 - **The Pmacs window** has no printed screen in TM-134. The mode line
   and the EDITOR MENU are those of pmacs.md §2 and §4.2 (the video and
   TM-229).
@@ -157,6 +136,23 @@ All additive, or with behaviour unchanged for the existing callers:
 - `librarian_simpos.py made/2`: classes of the same package are passed
   as `known`.
 - New stand-ins: `pmacs.esp`, `pmacs_program_editor.esp`, `window.esp`.
+- **2026-12-03** (Fig. 6-3, T7, the gap buffer, Print), additive or for
+  the new callers only:
+  - `standin/window_pane.esp`: create_hidden_part/7, lift_over/2, the
+    `hidden_part` attribute, lay/1 and moved/3 clauses for such panes;
+  - `standin/save_memory.esp`: drawn_below/6, kept_below/6;
+  - `standin/coordinator.esp`: lifted_in/2 and part_of/3 first clauses
+    for hidden-part panes;
+  - `standin/standard_io_window.esp`: open/1 for `{under, hidden_part}`;
+  - `standin/pmacs_window.esp`, `standin/pmacs.esp`: the Pmacs window
+    hidden-part;
+  - `standin/window.esp`: `{position, 0, 0}` and `{under, hidden_part}`;
+  - `standin/editor_text_buffer.esp` (the gap buffer),
+    `standin/pmacs_display.esp` (reads through `:text/2`);
+  - `standin/librarian.esp` (Print), `librarian_simpos.py` (source/3);
+  - `windev.py`: show_part/11, keep_part/11.
+  No census or step pin moved (QC_WIN=1 quick checks and the full suite
+  pass unchanged).
 
 Pins moved, each checked row by row against bd2704f8 (census dumps), with
 no exact row lost:
@@ -184,8 +180,9 @@ no exact row lost:
 
 ## Tests and injections
 
-`psi/test_tutorial.py` has 22 tests and takes about 95 s, because the
-drive runs once with typing. Since P1 it is in `run_tests.sh` (it was in the quick checks only). The new tests are:
+(P1/T5, before 2026-12-03:) `psi/test_tutorial.py` had 22 tests and
+took about 95 s, because the drive runs once with typing (now 37, about
+60 s: "Tests, injections" below). Since P1 it is in `run_tests.sh` (it was in the quick checks only). The new tests are:
 
 - test_typed_equals_placed;
 - test_pmacs_window;
@@ -247,7 +244,7 @@ tested code 37, which the drive never sends: it types `%` as JIS
 
 The brief: run Fig. 6-3's actual dialogue, T7 on the tutorial class, make
 typing linear, and the Librarian's Print. All four run;
-`psi/test_tutorial.py` pins them (36 tests, about 60 s for both drives).
+`psi/test_tutorial.py` pins them (37 tests, about 60 s for both drives).
 
 ### Fig. 6-3 as printed
 
@@ -289,6 +286,17 @@ typing linear, and the Librarian's Print. All four run;
   memory enlarged to 1,048,576 words (identical shas, placed drive);
   every P1 and Librarian frame keeps its pin; the typed drive peaks at
   61,131 words (test_t5_save_memory pins the areas in use at the end).
+- **Should SIMPOS free saved areas sooner? No (MEASURED).** The six
+  areas in use at Fig. 6-3's end are each the under of a window still on
+  the screen (the Librarian's two panes, the debugger's two, Object1's
+  and Object2's windows); freeing any would lose what that window
+  covers. The overflow came from the size of whole-rectangle saves
+  (37,929 words each for Object1), not from areas held too long. The
+  areas are freed when a window goes (T7: control-Z's `:kill(W)`).
+- **Not exercised by any drive:** window_pane.esp's moved/3 and lay/1
+  clauses for hidden-part panes (a move, and a put-back after a whole
+  lift); injections that disable each are NOT caught by
+  test_tutorial (OBSERVED 2026-12-03 with pim-inject-run: both NOT caught, no test failed). They are UNTESTED.
 - **The windows' place, PRINTED:** folio 64's caption (TRANSLATION):
   "the window of ratio 4 has been moved to the centre with the window
   manipulator, but its original display position is the top-left
@@ -306,7 +314,7 @@ typing linear, and the Librarian's Print. All four run;
 | t5_ratio | `tutorial_t5_ratio.png`: three cusps | matches the first window's curve |
 | t5_new2 | `tutorial_t5_new2.png`: the debugger raised over the window's right edge | Fig. 6-3 also has the debugger over the first window |
 | t5_initiate2 | `tutorial_t5_initiate2.png`: the second window over the first, `<199)= ` | |
-| t5_ratio2 | `tutorial_t5_ratio2.png`: four cusps; the debugger's four goals, each `> Success !!`; the Variable Window's `Object1 = ...,` and `Object2 = ...;` | matches the dialogue and the Variable Window; DIFFERS: the second window stays at the top-left (not moved to the centre), so it hides `Ratio(2,3,..<350)= 3` and part of the first curve; `debugger_1` (theirs `debugger_3`); the status band's user and version are the boot route's |
+| t5_ratio2 | `tutorial_t5_ratio2.png`: four cusps; the debugger's four goals, each `> Success !!`; the Variable Window's `Object1 = ...,` and `Object2 = ...;` | matches the dialogue and the Variable Window's lines; DIFFERS: Object1's 743-dot window covers the left 23 dots of the Variable Window and the Librarian's panes (stacking: it was made after them; the same frame as the enlarged-memory whole-save run, placed shas identical, so not a lift_over artefact); the second window stays at the top-left (not moved to the centre), so it hides `Ratio(2,3,..<350)= 3` and part of the first curve; `debugger_1` (theirs `debugger_3`); the status band's user and version are the boot route's |
 
 ### T7: the process form, Fig. 6-4
 
