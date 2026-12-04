@@ -81,7 +81,10 @@
 // simplification (the user's own stated tolerance: "it's okay if they
 // are intended to work in a simulated environment"), not a case of
 // LOCATE's semantics being unread -- see p.110-111, p.133 for what a
-// multi-unit LOCATE would need if ever added.
+// multi-unit LOCATE would need if ever added.  [Overtaken: LOCATE
+// selects a unit and its ready bit (2026-11-19), and in a host build
+// each unit may have its own reel and position (2026-12-04, "THE
+// REELS" in mkStretchIO).]
 // Chaining and multiple-block operation are also NOT implemented: a
 // transfer is always a single block against a device's own fixed
 // image, and the chain/multiple flags are captured in the control word
@@ -261,6 +264,16 @@ import StretchDiskSource::*;  // DiskSource, mkDiskSourceSmall, and the
                               // DiskIndex/ArcAddr/arcWords typedefs
 import RegFile::*;
 import BRAMCore::*;
+
+// How many reels the tape control's eight units share among them: a
+// host build has the common reel and one per unit (StretchTapeSourceFile,
+// host_tape.c); the vector build has the common reel only.  See "THE
+// REELS" in mkStretchIO.
+`ifdef HOST_TAPE
+typedef TapeFileReels TapeReels;
+`else
+typedef 1 TapeReels;
+`endif
 
 typedef 32 DeviceWords;
 // The console's switch register: exactly three words, Reference
@@ -747,10 +760,15 @@ interface StretchIO;
   //   operatorReadyTape -- testbench: the operator readies one unit; it
   //                       turns ready and, p.116, CS comes on ("whenever
   //                       the unit changes from not-ready to ready").
-  // NOT MODELLED: the units' DATA.  There is one reel (one tape source);
-  // every unit reads and writes it.  And no instruction but LOCATE and
-  // RELEASE is rejected for a not-ready unit (Unit Not Ready Reject,
-  // p.113, is not built).  Only the status bit follows the unit.
+  // THE UNITS' DATA (2026-12-04, owner decision: per-unit reels): every
+  // tape method above (tapeReadReq/Resp, writeTapeWord, tapePos,
+  // setTapePos, tapeCapacity, and the testbench's readTapeWord) acts on
+  // the SELECTED unit's reel -- see "THE REELS" in mkStretchIO.  In a
+  // host build a unit given $STRETCH_TAPE_<u> has its own reel and
+  // position; every other unit, and every unit of the vector build,
+  // shares the common reel and its one position, as before.
+  // NOT MODELLED: no instruction but LOCATE and RELEASE is rejected for
+  // a not-ready unit (Unit Not Ready Reject, p.113, is not built).
   method Action selectTapeUnit(Bit#(3) unit);
   method Action setTapeUnitsReady(Bit#(8) mask);
   method Action operatorReadyTape(WordAddr ch, Bit#(3) unit);
@@ -773,12 +791,37 @@ module mkStretchIO(StretchIO);
   // sixteen-word register image every existing test uses.  USE A
   // SEPARATE -bdir FOR THE TWO: they differ only by a -D, and a .bo
   // built one way is silently wrong for the other.
+  //
+  // THE REELS (2026-12-04, owner decision: per-unit reels).  A reel is
+  // a TapeSource and its position, and the selected unit (LOCATE,
+  // tapeUnit below) picks which reel every tape method acts on:
+  // printed p.120, after LOCATE "all operations giving this channel
+  // address refer to the same device", so READ, WRITE, REWIND,
+  // BACKSPACE and SPACE FILE move the selected unit's tape and no
+  // other.  Reel 0 is the COMMON reel: every unit without a reel of
+  // its own reads, writes and positions it, which is the model exactly
+  // as it was (one reel, one position) for every bench that does not
+  // opt in.
+  //   host build: reel u+1 is unit u's own when $STRETCH_TAPE_<u> is
+  //     set (host_tape.c), so a bench mounts e.g. OUTPT on unit 0 and a
+  //     data tape on unit 2 as two reels, each with its own position.
+  //   vector build: one reel, the common one, for all eight units.  It
+  //     stays the sixteen-register image and pays for no eight more:
+  //     nothing that runs on it mounts two reels.
+  // The position follows the REEL, not the unit: units sharing the
+  // common reel share its position, as they always did.
+  Reg#(Bit#(3)) tapeUnit  <- mkReg(0);   // LOCATE's selection, p.120
 `ifdef HOST_TAPE
-  TapeSource                         tape       <- mkTapeSourceFile;
+  Vector#(TapeReels, TapeSource)     reels <- genWithM(mkTapeSourceFile);
+  function Bit#(4) reelOf(Bit#(3) u) = tapeFileUnitReel(u);
 `else
-  TapeSource                         tape       <- mkTapeSourceVector;
+  Vector#(TapeReels, TapeSource)     reels <- replicateM(mkTapeSourceVector);
+  function Bit#(4) reelOf(Bit#(3) u) = 0;
 `endif
-  Reg#(TapePos) tapePosReg <- mkReg(0);
+  Vector#(TapeReels, Reg#(TapePos))   reelPos <- replicateM(mkReg(0));
+  Bit#(4)       curReel    = reelOf(tapeUnit);
+  TapeSource    tape       = reels[curReel];
+  Reg#(TapePos) tapePosReg = reelPos[curReel];
   Reg#(DevicePos) readerPosReg <- mkReg(0);
   // The disk, chosen the same way and for the same reason (an
   // `import "BDPI"` has no Verilog back end, so it must not be in a
@@ -978,9 +1021,9 @@ module mkStretchIO(StretchIO);
   RWire#(Tuple2#(WordAddr, ControlWord)) cwW  <- mkRWire;
   RWire#(WordAddr)                       clrW <- mkRWire;
   RWire#(WordAddr)                       sigW <- mkRWire;   // operatorSignal
-  // The tape control's selected unit and its units' ready bits (see the
-  // interface).  All ready at power-on: the model as it was.
-  Reg#(Bit#(3)) tapeUnit  <- mkReg(0);
+  // The tape control's units' ready bits (see the interface; the
+  // selected unit, tapeUnit, is declared with the reels above).  All
+  // ready at power-on: the model as it was.
   Reg#(Bit#(8)) tapeReady <- mkReg('1);
   RWire#(Bit#(8)) readyMaskW <- mkRWire;   // setTapeUnitsReady
   RWire#(Bit#(3)) readyUnitW <- mkRWire;   // operatorReadyTape

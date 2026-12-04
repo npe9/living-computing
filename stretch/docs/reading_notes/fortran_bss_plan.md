@@ -1667,6 +1667,9 @@ MEASURED:
     (IT(I),I=1,NOTRAN)` (FORMAT(16I5)).  The tape reads then use the TAPE
     read here.  NOBS stays planted (READ(10), the disk).
 
+*(Superseded 2026-12-04: see "steps 2-3 with per-unit reels: DONE"
+below; this block is the record of the first measurement.)*
+
 **R3d item 4, the system reader, step 2: MEASURED 2026-12-04, BLOCKED
 (not committed as a check).**  The tape test was run with the seam above:
 FROM_READER, the deck JOB `CHITRAN` / TYPE / FORM / control card, the
@@ -1722,7 +1725,76 @@ kept.
   - `check_bss_mcp_go.FROM_READER`: the option stays; with it the SIT
     markers are not planted and SYSMOD is read from the image.
   - `iocs_scr.strap` (step 3): assembled in the tape test; IOSTAB is
-    checked word for word against cards.py and a8.py; never entered.
+    checked word for word against cards.py and a8.py; entered since
+    2026-12-04 (below, "steps 2-3 with per-unit reels: DONE").
+
+**OWNER DECISIONS, 2026-12-04 (recorded as given):**
+- **Per-unit reels** (way forward 1 above), not CHITRAN as a precompiled
+  `TYPE,GO` job (way forward 2 is ruled out).
+- **`REEL,PUL04156` is kept** (the CHOSEN reel number of the first slice;
+  p.46 prints `REEL,PUL`).
+- **STRAP II: P = message 31.**
+
+**Per-unit reels: BUILT 2026-12-04** (`bsv/StretchIO.bsv` "THE REELS",
+`bsv/StretchTapeSourceFile.bsv`, `bsv/host_tape.c`; checked by
+`tests/check_tape_reels.py` on `decks/host_tape/io_tape_reels.strap`).  Reference
+Manual printed p.120 (PDF 123): after LOCATE "all operations giving this
+channel address refer to the same device"; printed p.133 (PDF 136, read in
+the ink 2026-12-04): up to eight units on one tape control.  Every tape
+method acts on the selected unit's reel.  In a host build unit u has its
+own reel and position when `$STRETCH_TAPE_<u>` names a file; every other
+unit shares the common reel `$STRETCH_TAPE` and its one position, as
+before, so a bench that names no own reel is unchanged.  The vector build
+keeps one reel.  `check_bss_mcp_go.run_bench(reels={unit: path})` mounts
+them; an own reel's writes are `got["_tapeu"]`.
+
+**R3d item 4, the system reader, steps 2-3 with per-unit reels: DONE
+2026-12-04** (`check_fortran_iocs_tape.py`, now its default; the old seam
+is `R3D4_READER=0`).  CHITRAN's `READ 400,FORM` and `READ 100,NOSAM,TAPE,
+GROUP,NOTRAN,(IT(I),I=1,NOTRAN)` are read from the system reader through
+MCP's `$SCR` (iocs_scr.strap's IOSGET as FIOGET), in a job MCP's own input
+program started.  The seam as CHOSEN above (deck JOB `CHITRAN` / TYPE /
+FORM / control card, the refill at 224526.00), plus:
+- OUTPT is the common reel, a blank one of `REEL_WORDS` zero words (as
+  stage 7); tape 4156 is unit 2's own reel (`reels={2: ...}`).
+- OPERATOR ACTIONS: the reader at ZJOBC1; unit 0 (OUTPT) at the first
+  arrival at KCHOPN; the reader refilled at 224526.00; unit 2 (tape 4156)
+  at the second arrival at KCHOPN (gen_tb's nth-arrival action,
+  `R3D4_KCH`).
+- Under `FROM_READER` the stage-4 stub (SCAFFOLD) passes a call it does not
+  serve to MCP's SIFAE (l.7) when STIC is at or above SMCP (214514.00); its
+  interruption table takes indicators 9-13 (EPGK UK EE EOP CS) to SIT's own
+  entries, as IPL left them; and a `$RET` returns to the BSS processor
+  (IRETP) only from ARET1 (p.201 l.54, 222146.40), the print program's own
+  end -- every other `$RET` from MCP's code goes to SIFAE.
+MEASURED (the stop each fix moved):
+- Without the `$RET` rule (`R3D4_TAMPER=earlyret`): the print program's
+  `$W` (from 222266.00, p.204 l.9) is held (OUTPT's MOUNT bit), MCP waits
+  at KCHOPN, the operator readies unit 0, the CS is taken; then a `$RET`
+  of the print code after the hold (stage 7's AFTER_W, p.209 ll.44-48,
+  222572.40 / 222574.40; the last trap's STIC was 222574.40) went to
+  IRETP, the stub resumed the BSS
+  processor early (NRET = NSPR = 11 at the stop: the stub counts a $SPR on entry, so the
+  `$W` came inside the eleventh, not the twelfth as read above; that line not
+  done) and it took Address Invalid (indicator 16): STOPC 3 at 222574.40
+  after 4,214,190 cycles, no tape word written.  The earlier INFERRED
+  reading (MCP's return routine needed, M-b) was wrong: the stub's own
+  return rule was.
+- With it: the run reaches IOCS's TDONE (half-word 106497) after 7,994,687
+  cycles.  NSPR = NRET = 12; OUTPT (the common reel) gets 152 words from
+  the load point: a label, a tape mark, one 150-word print record; nothing
+  is written on tape 4156; the console types `CHITRAN 00:00:00`, the SET UP
+  / MOUNT REEL 04156 ON CHANNEL 34 UNIT 2 lines and SERVICE THE CARD
+  READER.  Two `$SCR`s precede MCP's tape path; FORM is `(8F10.0)`, the
+  control card gives NOSAM 2, TAPE 5, GROUP 1, NOTRAN 2, IT 1 2; every
+  earlier check (IDENT, 150 observations, the DATA check's MEAN and SD,
+  REWIND and the re-read) passes on the values read.
+- NOBS stays planted (it is not among READ 400's or READ 100's items).
+- Injections, OBSERVED: `onereel` (the model before per-unit reels:
+  OUTPT and tape 4156 one reel) 7 FAIL, the print record is written over
+  tape 4156's first records and FLIBER is reached; `nositio` (no SIT
+  entries in the stub's table) 17 FAIL, the CS taken by the stub's BADI at
+  222265.40; `earlyret` 17 FAIL (the same set), the stop above.
 
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 

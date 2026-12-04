@@ -35,13 +35,31 @@ import StretchTapeSource::*;
 import Vector::*;
 
 // Value imports -- NOT Action.  That is the whole trick.
-import "BDPI" function Bit#(32) host_tape_loaded();
-import "BDPI" function Bit#(32) host_tape_words();
-import "BDPI" function Bit#(64) host_tape_read_word(Bit#(32) idx);
-import "BDPI" function Action   host_tape_write_word(Bit#(32) idx,
+//
+// EVERY CALL NAMES A REEL (2026-12-04, per-unit reels, an owner
+// decision).  Reel 0 is the common reel, $STRETCH_TAPE, which every
+// unit without a reel of its own uses, exactly as the single reel did
+// before; reel u+1 is unit u's own, $STRETCH_TAPE_<u>.  host_tape.c's
+// header has the details.  One mkTapeSourceFile is one reel.
+import "BDPI" function Bit#(32) host_tape_loaded(Bit#(32) reel);
+import "BDPI" function Bit#(32) host_tape_words(Bit#(32) reel);
+import "BDPI" function Bit#(64) host_tape_read_word(Bit#(32) reel,
+                                                    Bit#(32) idx);
+import "BDPI" function Action   host_tape_write_word(Bit#(32) reel,
+                                                     Bit#(32) idx,
                                                      Bit#(64) d);
+import "BDPI" function Bit#(32) host_tape_unit_reel(Bit#(32) unit);
 
-module mkTapeSourceFile(TapeSource);
+// The reels a host build carries: the common reel and one per unit.
+typedef 9 TapeFileReels;
+
+// Which reel unit u uses (0, the common reel, unless $STRETCH_TAPE_<u>
+// is set; then u+1).  Fixed for a run: host_tape.c reads it once.
+function Bit#(4) tapeFileUnitReel(Bit#(3) u) =
+  truncate(host_tape_unit_reel(zeroExtend(u)));
+
+module mkTapeSourceFile#(Integer reelNo)(TapeSource);
+  Bit#(32) reel = fromInteger(reelNo);
   // One clock of latency, the same as mkTapeSourceVector, and for the
   // same reason: a caller that assumes readResp is available in the
   // clock it requested is wrong against every source.  The CReg is
@@ -52,8 +70,8 @@ module mkTapeSourceFile(TapeSource);
 
   method Action readReq(TapeIndex i);
     Bit#(32) idx = zeroExtend(i);
-    Bool inRange = (idx < host_tape_words());
-    resp[1] <= tagged Valid (inRange ? host_tape_read_word(idx) : 64'd0);
+    Bool inRange = (idx < host_tape_words(reel));
+    resp[1] <= tagged Valid (inRange ? host_tape_read_word(reel, idx) : 64'd0);
   endmethod
 
   method Bool respReady() = isValid(resp[0]);
@@ -70,12 +88,12 @@ module mkTapeSourceFile(TapeSource);
   // it: a 7030 program writing its own boot tape is boot_plan.md M2,
   // not M0.
   method Action write(TapeIndex i, Word64 v);
-    host_tape_write_word(zeroExtend(i), v);
+    host_tape_write_word(reel, zeroExtend(i), v);
   endmethod
 
   method Word64 peek(TapeIndex i);
     Bit#(32) idx = zeroExtend(i);
-    return (idx < host_tape_words()) ? host_tape_read_word(idx) : 64'd0;
+    return (idx < host_tape_words(reel)) ? host_tape_read_word(reel, idx) : 64'd0;
   endmethod
 
   // The real reel length, which is the point: the End Exception test
@@ -85,7 +103,7 @@ module mkTapeSourceFile(TapeSource);
   // which makes every transfer end-except immediately rather than
   // reading zeros and looking like a successful load of nothing.
   method TapeIndex capacity() =
-    (host_tape_loaded() != 0) ? truncate(host_tape_words()) : 0;
+    (host_tape_loaded(reel) != 0) ? truncate(host_tape_words(reel)) : 0;
 endmodule
 
 endpackage

@@ -7454,7 +7454,8 @@ function ActionValue#(IoOutcome)
               // bits of the right effective word address.  The control
               // word's unit-ready bit is then the selected unit's
               // (StretchIO.selectTapeUnit; decks/io_tape_unit_ready.strap).
-              // There is still one reel: data is not per unit.
+              // Since 2026-12-04 the selected unit also picks the reel
+              // (StretchIO "THE REELS"; per-unit in a host build).
               if (tapeCh) begin
                 io.selectTapeUnit(effA2[2:0]);
                 acceptControl();
