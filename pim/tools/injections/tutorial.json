@@ -23,7 +23,16 @@
         "test_frames",
         "test_sin_runs",
         "test_stop",
-        "test_t5_curve"
+        "test_t5_curve",
+        "test_t5_first_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window",
+        "test_t7_curve",
+        "test_t7_frames",
+        "test_t7_killed",
+        "test_t7_stop",
+        "test_t7_window"
       ]
     },
     {
@@ -42,6 +51,7 @@
       "new": "ask(T, \"Input Class Name\", Name),\n        said(T, \"Compiling \"",
       "expect": [
         "test_frames",
+        "test_t7_frames",
         "test_text_pane"
       ]
     },
@@ -76,7 +86,19 @@
         "test_sin_runs",
         "test_stop",
         "test_t5_curve",
+        "test_t5_first_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
         "test_t5_window",
+        "test_t7_catalogued_twice",
+        "test_t7_curve",
+        "test_t7_frames",
+        "test_t7_killed",
+        "test_t7_printed",
+        "test_t7_stop",
+        "test_t7_text_pane",
+        "test_t7_variables",
+        "test_t7_window",
         "test_text_pane"
       ]
     }

@@ -180,17 +180,20 @@ without these predicates, and lists them in the entry's `refused`):
 `tools/injections/tutorial.json`. Re-run on 2026-12-03 after P1 and T5
 (OBSERVED; all 7 caught, each matching its `expect`, which was updated to
 these sets: the drive now runs T5 after Compile, so an injection that
-stops a class from compiling also fails test_stop and the T5 tests):
+stops a class from compiling also fails test_stop and the T5 tests).
+Re-run again after Fig. 6-3 and T7 (2026-12-03, all 7 caught, `expect`
+and this table set to the observed sets; none fails fewer tests than
+before, several also fail the new T5 and T7 tests):
 
 | injection | file | failed |
 |---|---|---|
 | fp_always_succeeds | psi/kl0.py | test_floating_point |
-| fp_builtin_gone | psi/espc.py | test_catalogue, test_floating_point, test_frames, test_sin_runs, test_stop, test_t5_curve |
+| fp_builtin_gone | psi/espc.py | test_catalogue, test_floating_point, test_frames, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
 | reader_comment_not_skipped | psi/esp_reader.py | test_segments |
-| question_misworded | psi/standin/librarian.esp | test_frames, test_text_pane |
+| question_misworded | psi/standin/librarian.esp | test_frames, test_t7_frames, test_text_pane |
 | compile_not_marked | psi/librarian_simpos.py | test_catalogue |
 | runnable_line_edited | psi/tutorial/trigonometric_function.esp | test_frames, test_runnable_differs_only_where_corrected |
-| held_catalogue_skipped | psi/standin/librarian.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_window, test_text_pane |
+| held_catalogue_skipped | psi/standin/librarian.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_printed, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane |
 
 register_refuses_any (psi/librarian_simpos.py: refuse to register a class
 with refused predicates) was retired on 2026-12-03. It was caught on

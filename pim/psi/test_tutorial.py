@@ -45,6 +45,8 @@ reader, the Librarian program, the Pmacs program and the scripted session
    saved as version 2, catalogued and compiled again (the text pane ends
    as Fig. 6-4's 21 lines), the debugger's three goals, the six-cusped
    curve and `Any key(End=^Z)?`, control-Z killing the window.
+6. TestHiddenPart: the hidden-part pane's raise (lay/1) and MOVE
+   (moved/3), which no drive takes, against whole-rectangle saves.
 
 Discriminating (2026-12-02, psi/tools injections via the pim-inject-run
 skill; OBSERVED): see the tables at the end of
@@ -555,6 +557,85 @@ class TestT7(unittest.TestCase):
     def test_t7_frames(self):
         got = {k: T.frame_sha(v)[:16] for k, v in self.frames.items()}
         self.assertEqual(got, FRAMES7)
+
+
+class TestHiddenPart(unittest.TestCase):
+    """window_pane.esp's hidden-part pane (create_hidden_part/7, 2026-12-03,
+    OURS) where no tutorial drive takes it: raised from under another
+    window (lifted whole, then laid back: lay/1's hidden-part clause) and
+    moved by the manipulator's MOVE (moved/3's hidden-part clause).  Three
+    standard_io_windows (the middle one hidden-part, `{under,
+    hidden_part}`) are made, raised, moved and killed in a bare PSI side;
+    each screen equals the same run's with the middle window saving its
+    whole rectangle (the oracle), the end equals the start, and the
+    hidden-part pane's under keeps the cut form (only the box over the
+    window below it, MEASURED 2026-12-03) where a whole save takes the
+    pane's whole rectangle."""
+
+    @staticmethod
+    def scenario(hidden):
+        import fep_bridge as FB
+        import windev
+        m = FB.PsiSide().m
+        A = K.Atom
+
+        def send(obj, name, *args):
+            m.reset()
+            return len(list(m.solve_send(obj, name, list(args) + [obj])))
+
+        def make(x, y, w, h, hid=False):
+            m.reset()
+            opts = K.Cons(K.Vec([A('size'), w, h]), K.Cons(K.Vec([A('position'), x, y]), K.NIL))
+            if hid:
+                opts = K.Cons(K.Vec([A('under'), A('hidden_part')]), opts)
+            ((_o, win),) = K.call_class_method(m, 'simpos##standard_io_window', 'create',
+                                               [opts, K.Var()])
+            assert send(win, 'activate') == 1
+            return win
+        C = K.ClassRef('simpos##coordinator')
+        fr = windev.device(m).frame
+        shots, unders = [], []
+        low = make(200, 200, 300, 120)
+        send(low, 'write_line', K.Str('the window below'))
+        shots.append(list(fr.rows[:944]))
+        a = make(300, 250, 240, 100, hid=hidden)
+        send(a, 'write_line', K.Str('the hidden-part one'))
+        pa = K.deref(m.get_slot(a, 'pane'))
+        top = make(350, 280, 100, 40)
+        send(top, 'write_line', K.Str('on top'))
+        shots.append(list(fr.rows[:944]))
+        oks = [send(C, 'select_window', a)]
+        shots.append(list(fr.rows[:944]))
+        unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
+        oks.append(send(pa, 'move_to', 330, 280))
+        shots.append(list(fr.rows[:944]))
+        unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
+        oks.append(send(C, 'select_window', top))
+        shots.append(list(fr.rows[:944]))
+        oks += [send(top, 'kill'), send(a, 'kill')]
+        shots.append(list(fr.rows[:944]))
+        return oks, shots, unders
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hidden = cls.scenario(True)
+        cls.whole = cls.scenario(False)
+
+    def test_runs(self):
+        self.assertEqual(self.hidden[0], [1] * 5)
+
+    def test_screens_as_whole_saves(self):
+        self.assertEqual([h == w for h, w in zip(self.hidden[1], self.whole[1])], [True] * 6)
+        self.assertEqual(self.hidden[1][-1], self.hidden[1][0])
+
+    def test_unders_cut(self):
+        # after the raise (lay/1's hidden-part clause: save_under_below/7)
+        # and after the move (moved/3's: save_under/6): the cut form, its
+        # box the window below's part under the pane
+        self.assertEqual(self.hidden[2], [
+            '[cut,300,250,237,121,[3,2922,1105],[300,250,503,335]]',
+            '[cut,330,280,237,121,[3,2922,605],[330,280,503,335]]'])
+        self.assertEqual(self.whole[2], ['[3,2922,1815]', '[4,6552,1815]'])
 
 
 # Fig. 6-4's Librarian Text, what is legible of each line

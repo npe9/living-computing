@@ -181,7 +181,7 @@ no exact row lost:
 ## Tests and injections
 
 (P1/T5, before 2026-12-03:) `psi/test_tutorial.py` had 22 tests and
-took about 95 s, because the drive runs once with typing (now 37, about
+took about 95 s, because the drive runs once with typing (now 40, about
 60 s: "Tests, injections" below). Since P1 it is in `run_tests.sh` (it was in the quick checks only). The new tests are:
 
 - test_typed_equals_placed;
@@ -196,26 +196,32 @@ took about 95 s, because the drive runs once with typing (now 37, about
 
 The injections are in `tools/injections/pmacs_program.json`.
 `python3 tools/inject_run.py tools/injections/pmacs_program.json` gave
-(OBSERVED, 2026-12-03; all 13 caught, each matching its `expect`;
-percent_not_typed from its own run with `--only`, after its first form
+(OBSERVED, 2026-12-03; all 13 caught, each matching its `expect`. Re-run
+the same day after Fig. 6-3 and T7, `expect` and this table updated to
+the observed sets; two now fail fewer tests: pmacs_not_swept and
+swept_size_ignored no longer fail test_stop and test_t5_curve, because
+Fig. 6-3's windows are at the top-left now and a misplaced Pmacs window no
+longer pushes the save memory over; both are still caught by test_frames,
+test_pmacs_window and test_t5_save_memory, and pmacs_not_swept by the T7
+tests. percent_not_typed from its own run with `--only`, after its first form
 tested code 37, which the drive never sends: it types `%` as JIS
 0x2173):
 
 | injection | file | failed |
 |---|---|---|
-| pmacs_not_swept | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_stop, test_t5_curve |
-| swept_size_ignored | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_stop, test_t5_curve |
-| save_words_changed | psi/standin/pmacs_program_editor.esp | test_frames, test_pmacs_echo |
-| percent_not_typed | psi/standin/editor_command_interpreter.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_window, test_text_pane, test_typed_equals_placed |
+| pmacs_not_swept | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_t5_save_memory, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
+| swept_size_ignored | psi/standin/coordinator.esp | test_frames, test_pmacs_window, test_t5_save_memory, test_t7_frames, test_t7_killed |
+| save_words_changed | psi/standin/pmacs_program_editor.esp | test_frames, test_pmacs_echo, test_t7_saved |
+| percent_not_typed | psi/standin/editor_command_interpreter.esp | test_catalogue, test_frames, test_held_transcript, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane, test_typed_equals_placed |
 | new_buffers_named_main | psi/standin/standard_editor.esp | test_frames, test_pmacs_buffers |
 | post_queue_lifo | psi/standin/post_queue.esp | test_post_queue_order |
-| set_substring_offset | psi/espc.py | test_frames, test_set_substring, test_stop, test_t5_curve, test_t5_window |
-| immediate_over_255 | psi/espc.py | test_catalogue, test_frames, test_stop, test_t5_curve, test_t5_window |
+| set_substring_offset | psi/espc.py | test_frames, test_set_substring, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_variables, test_t7_window |
+| immediate_over_255 | psi/espc.py | test_catalogue, test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
 | unify_counts_twice | psi/espc.py | test_unify_two_new_temporary |
 | unify_consumes_twice_perm | psi/espc.py | test_unify_two_new |
-| user_package_not_known | psi/librarian_simpos.py | test_frames, test_stop, test_t5_curve, test_t5_window |
-| point_drawn_white | psi/standin/window.esp | test_frames, test_t5_curve |
-| circle_1985_refused | psi/standin/window.esp | test_frames, test_stop, test_t5_curve, test_t5_window |
+| user_package_not_known | psi/librarian_simpos.py | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
+| point_drawn_white | psi/standin/window.esp | test_frames, test_t5_curve, test_t5_first_curve, test_t7_curve, test_t7_frames |
+| circle_1985_refused | psi/standin/window.esp | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
 
 ## Next
 
@@ -234,17 +240,15 @@ tested code 37, which the drive never sends: it types `%` as JIS
 4. **Pmacs's save echo of a visited file** is the full pathname with its
    version (`>sys>user>pmpsi>hypocycloid_drawer.esp.2 > write end`);
    Fig. 6-4 shows `hypocycloid_drawer.esp > write end`.
-5. **Older injection sets:** `tools/injections/pmacs_program.json` and
-   `tutorial.json` were recorded before this step changed test_t5_*;
-   their expected failure sets are not re-run here. Note that
-   kept_below_not_copied and show_part_wrong_way are caught only by the
-   frame pins (test_frames): no named check samples the copied pieces.
+5. kept_below_not_copied and show_part_wrong_way are caught by the
+   frame pins and TestHiddenPart's whole-save oracle, not by a check
+   that samples the copied pieces themselves.
 
 ## Fig. 6-3 as printed, T7, the gap buffer and Print (2026-12-03)
 
 The brief: run Fig. 6-3's actual dialogue, T7 on the tutorial class, make
 typing linear, and the Librarian's Print. All four run;
-`psi/test_tutorial.py` pins them (37 tests, about 60 s for both drives).
+`psi/test_tutorial.py` pins them (40 tests, about 60 s for both drives).
 
 ### Fig. 6-3 as printed
 
@@ -293,10 +297,15 @@ typing linear, and the Librarian's Print. All four run;
   covers. The overflow came from the size of whole-rectangle saves
   (37,929 words each for Object1), not from areas held too long. The
   areas are freed when a window goes (T7: control-Z's `:kill(W)`).
-- **Not exercised by any drive:** window_pane.esp's moved/3 and lay/1
+- **Not exercised by the drives:** window_pane.esp's moved/3 and lay/1
   clauses for hidden-part panes (a move, and a put-back after a whole
-  lift); injections that disable each are NOT caught by
-  test_tutorial (OBSERVED 2026-12-03 with pim-inject-run: both NOT caught, no test failed). They are UNTESTED.
+  lift). Disabling either was first NOT caught (pim-inject-run, OBSERVED).
+  TestHiddenPart (1.3 s, a bare PSI side) now raises a hidden-part
+  standard_io_window from under another and moves it: every screen equals
+  the same run with whole-rectangle saves, the end equals the start, and
+  its under keeps the cut form; hidden_lay_clause_gone and
+  hidden_moved_clause_gone fail test_unders_cut (the fallback clauses
+  draw the same screens but save the whole rectangle).
 - **The windows' place, PRINTED:** folio 64's caption (TRANSLATION):
   "the window of ratio 4 has been moved to the centre with the window
   manipulator, but its original display position is the top-left
@@ -379,23 +388,26 @@ stood in), from `:source(#library, Name, ^Text)` (OURS,
 
 New tests: test_t5_top_left, test_t5_save_memory, test_t5_first_curve,
 test_gap_buffer, test_process_form_differs_only_where_corrected, and
-TestT7's ten. Changed: test_t5_window (both windows), test_t5_curve
+TestT7's ten, TestHiddenPart's three (40 tests in all). Changed: test_t5_window (both windows), test_t5_curve
 (Fig. 6-3's last frame), FRAMES (the T5 stages). The injections are in
-`tools/injections/tutorial_t7.json`, all 14 caught (pim-inject-run):
+`tools/injections/tutorial_t7.json`, all 16 caught (pim-inject-run,
+re-run after TestHiddenPart was added):
 
-| injection | file | failed (OBSERVED 2026-12-03) |
+| injection | file | failed |
 |---|---|---|
-| window_not_top_left | `window.esp` | 12 tests: test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, ... |
-| window_whole_save | `window.esp` | 7 tests: test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, ... |
-| part_grown_for_hidden | `coordinator.esp` | 7 tests: test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, ... |
-| kept_below_not_copied | `save_memory.esp` | test_frames |
+| window_not_top_left | `window.esp` | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_stop, test_t7_window |
+| window_whole_save | `window.esp` | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
+| part_grown_for_hidden | `coordinator.esp` | test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
+| kept_below_not_copied | `save_memory.esp` | test_frames, test_screens_as_whole_saves |
 | pmacs_whole_save | `pmacs.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
 | erased_pane_counted | `pmacs_window.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
-| gap_down_off_by_one | `editor_text_buffer.esp` | 10 tests: test_gap_buffer, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, ... |
-| gap_never_grows | `editor_text_buffer.esp` | 24 tests: test_catalogue, test_frames, test_gap_buffer, test_held_transcript, test_pmacs_buffers, ... |
+| gap_down_off_by_one | `editor_text_buffer.esp` | test_gap_buffer, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
+| gap_never_grows | `editor_text_buffer.esp` | test_catalogue, test_frames, test_gap_buffer, test_held_transcript, test_pmacs_buffers, test_pmacs_echo, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane, test_typed_equals_placed |
 | print_word | `librarian.esp` | test_t7_frames, test_t7_text_pane |
 | print_nothing_kept | `librarian.esp` | test_t7_printed |
 | process_size_misprint | `hypocycloid_drawer_process.esp` | test_t7_curve, test_t7_frames |
 | operate_no_kill | `hypocycloid_drawer_process.esp` | test_process_form_differs_only_where_corrected, test_t7_frames, test_t7_killed |
-| show_part_wrong_way | `windev.py` | test_frames |
-| edit_keys_no_kill | `tutorial.py` | 9 tests: test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, ... |
+| show_part_wrong_way | `windev.py` | test_frames, test_screens_as_whole_saves |
+| edit_keys_no_kill | `tutorial.py` | test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
+| hidden_lay_clause_gone | `window_pane.esp` | test_unders_cut |
+| hidden_moved_clause_gone | `window_pane.esp` | test_unders_cut |

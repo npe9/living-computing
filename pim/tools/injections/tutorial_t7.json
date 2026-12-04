@@ -59,7 +59,8 @@
       "old": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :-\n",
       "new": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :- !;\nkept_part_off([L, T, R, D], Base, AL, AT, AR, AD) :-\n",
       "expect": [
-        "test_frames"
+        "test_frames",
+        "test_screens_as_whole_saves"
       ]
     },
     {
@@ -186,7 +187,8 @@
       "old": "return part(m, 'show_part/11', 1)",
       "new": "return part(m, 'show_part/11', 0)",
       "expect": [
-        "test_frames"
+        "test_frames",
+        "test_screens_as_whole_saves"
       ]
     },
     {
@@ -204,6 +206,24 @@
         "test_t7_text_pane",
         "test_t7_variables",
         "test_t7_window"
+      ]
+    },
+    {
+      "name": "hidden_lay_clause_gone",
+      "file": "psi/standin/window_pane.esp",
+      "old": ":lay(Pane) :- Pane!hidden_part == yes, !,\n",
+      "new": ":lay(Pane) :- Pane!hidden_part == nevermore, !,\n",
+      "expect": [
+        "test_unders_cut"
+      ]
+    },
+    {
+      "name": "hidden_moved_clause_gone",
+      "file": "psi/standin/window_pane.esp",
+      "old": "moved(Pane, X, Y) :- Pane!hidden_part == yes, !,\n",
+      "new": "moved(Pane, X, Y) :- Pane!hidden_part == nevermore, !,\n",
+      "expect": [
+        "test_unders_cut"
       ]
     }
   ]
