@@ -115,6 +115,40 @@ attribute used := [];
         band(X, Y, X + W, Y + H, Box, Box1),
         under_area(Class, Pane!x, Pane!y, Pane!w, Pane!h, Box1, Area);
 
+% THE HIDDEN-PART LIFT (the TM-134 tutorial, 2026-12-03; selectors and
+% bodies OURS): a hidden-part pane (window_pane.esp create_hidden_part/7,
+% lift_over/2) lifted over a rectangle [L, T, R, D] keeps its under; what
+% lies under the pane there is copied between the under's area and the
+% frame, cut to the area's rectangle (the under's box for the cut form,
+% the pane's rectangle for save/6's form), by the device's copy with an
+% area as the source or the destination (windev show_part/11 and
+% keep_part/11, the 2026-11-26 extension's target and copy).  TM-225 p10
+% (PROSE, window.md §4.1): a hidden window's image, "all of it or its
+% hidden part", is kept in a save area, and restacking copies between the
+% save areas and frame memory.
+%
+% :drawn_below(#save_memory, Pane, L, T, R, D) -- the under's dots in the
+% rectangle drawn on the frame (the rectangle is cleared by the caller).
+% INTERPOLATED (selector and body OURS): drawn_below; basis above.
+:drawn_below(Class, Pane, L, T, R, D) :-
+        held(Pane, Pane!under, Base, AL, AT, AR, AD), !,
+        met(AL, AT, AR, AD, L, T, R, D, none, Box),
+        shown_part(Box, Base, AL, AT, AR, AD);
+:drawn_below(_, _, _, _, _, _);
+
+% :kept_below(#save_memory, Pane, L, T, R, D) -- the frame's dots in the
+% rectangle copied into the under's area: what lies below the pane there
+% now (the windows above it are lifted, those below laid).  A window below
+% the pane that meets the rectangle outside the area's rectangle would be
+% lost, and is refused loudly (lift_part_refused/2 is no method).
+% INTERPOLATED (selector and body OURS): kept_below; basis above.
+:kept_below(Class, Pane, L, T, R, D) :-
+        C = #coordinator,
+        below_pane(C!windows, Pane, Below),
+        boxed(Below, L, T, R, D, none, Box0),
+        band(L, T, R, D, Box0, Box1),
+        kept_in(Class, Pane, Box1, L, T, R, D);
+
 % :restore(#save_memory, Area) -- OURS (selector and body): the saved dots
 % drawn back where they were (copy), and the area freed.
 % INTERPOLATED (selector and body OURS): restore; basis above and in the
@@ -240,6 +274,32 @@ under_area(Class, X, Y, W, H, [L, T, R, D], Area) :-
         :save(Class, X, Y, W, H, Area);
 under_area(Class, X, Y, W, H, [L, T, R, D], [cut, X, Y, W, H, Inner, [L, T, R, D]]) :-
         :save(Class, L, T, R - L, D - T, Inner);
+
+% the hidden-part lift (OURS): the under's area and its rectangle
+held(_, [cut, _, _, _, _, [_, Base, _], [L, T, R, D]], Base, L, T, R, D) :- !;
+held(_, [cut | _], _, _, _, _, _) :- !, fail;
+held(Pane, [_, Base, _], Base, L, T, R, D) :-
+        L = Pane!x, T = Pane!y, value(L + Pane!w, R), value(T + Pane!h, D);
+
+shown_part(none, _, _, _, _, _) :- !;
+shown_part([L, T, R, D], Base, AL, AT, AR, AD) :-
+        value((AR - AL + 15) / 16, Pitch),
+        :show_part(#bitmap_display, Base, Pitch, AR - AL, AD - AT,
+                   L - AL, T - AT, R - L, D - T, L, T);
+
+kept_in(Class, Pane, Box, L, T, R, D) :-
+        held(Pane, Pane!under, Base, AL, AT, AR, AD),
+        inside(Box, AL, AT, AR, AD), !,
+        met(AL, AT, AR, AD, L, T, R, D, none, Part),
+        kept_part(Part, Base, AL, AT, AR, AD);
+kept_in(_, _, none, _, _, _, _) :- !;
+kept_in(Class, Pane, Box, _, _, _, _) :- :lift_part_refused(Class, {Pane!under, Box});
+
+kept_part(none, _, _, _, _, _) :- !;
+kept_part([L, T, R, D], Base, AL, AT, AR, AD) :-
+        value((AR - AL + 15) / 16, Pitch),
+        :keep_part(#bitmap_display, Base, Pitch, AR - AL, AD - AT,
+                   L, T, R - L, D - T, L - AL, T - AT);
 
 restored_inner(_, 0) :- !;
 restored_inner(Class, Inner) :- :restore(Class, Inner);

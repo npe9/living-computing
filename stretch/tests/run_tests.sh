@@ -17802,7 +17802,9 @@ rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 # item 4, first slice): the go job with CHITRAN's 5D tape IOD and REEL card
 # on TWS, taken by IBM's job control (DECODE, TASIGN, TMOVE); iocs_tape's
 # $CHEX, $RD and $WAIT through MCP read IDENT and sample 1 off tape 4156;
-# MEAN / SD printed as output line 29.  INJECTION RECORD: the test's header.
+# MEAN / SD printed as output line 29.  Second slice: REWIND TAPE (line 72)
+# through IOREW -> FIOREW -> iocs_tape's $REW, then sample 1 read again,
+# bit for bit.  INJECTION RECORD: the test's header.
 run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
 rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
 

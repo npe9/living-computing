@@ -18,6 +18,13 @@ and iocs_tape) and replays CHI's two tape reads of sample 1 (deck lines
     READ(TAPE,100) IDENT          FORMAT(10A8)
     READ(TAPE,FORM)(OBSERV(I),I=1,NOBS)
 
+then, as CHITRAN's main does after each transformation (line 72), and as
+the next transformation's CHI then reads sample 1 again:
+
+    REWIND TAPE                   (IOREW -> FIOREW -> IOTREW: MCP's $REW)
+    READ(TAPE,100) IDENT          (again)
+    READ(TAPE,FORM)(OBSERV(I),I=1,NOBS)
+
 with TAPE = 5.  IOCS's FIOGET for unit 5 is iocs_tape.strap's IOTGET: the
 first operation gives MCP's own $CHEX with IOCS's table of exits, then each
 record is $RD and $WAIT through MCP, and its frames become the A8 record
@@ -32,6 +39,9 @@ THE ORACLES.
     under the run-time FORMAT (8F10.0); the count NOBS of the data card.
   - The DATA check, test 1: CHITRAN's printed output line 29 (FORMAT 30,
     MEAN and SD), computed on the model from the values MCP read.
+  - After the REWIND, IDENT is "SAMPLE NO. 1" again and the 150
+    observations are bit for bit the first read's (without the rewind
+    the tape would give sample 2).
   - MCP's path, from the trap log, each trap named by its parameter
     half-word: CHEX RD RD RET WAIT, then RD RET WAIT for each further
     record (MEASURED shape: the first $RD is held at KNOGO until the
@@ -41,7 +51,10 @@ THE ORACLES.
     exit word; EOP alone in IOTOE+1 after the last wait; IOTOE word 0
     holds reference number 1 (MCP's); FIOREF marked; no tape word
     written; FLIBER never reached; the console's MOUNT message names
-    channel 34 unit 2.
+    channel 34 unit 2.  After the last record: REW, then one $RET from
+    IOTOE's SIGNAL exit (word 4: C22-6678-1 p.45, $REW's status is CS,
+    "$REW completed and new tape at load point"), then RD RET WAIT for each
+    record again (MEASURED 2026-12-03, 124 traps).
 
 SCAFFOLD (each labelled where it is built):
   - the IOD and REEL cards on TWS (and in BSS's input, so its table counts
@@ -67,10 +80,41 @@ SCAFFOLD (each labelled where it is built):
     R3D4_TAMPER=printedreel.  04156 is this project's name for the tape,
     not printed anywhere we hold.
 
+  - THE REWIND'S CHANNEL SIGNAL (second slice).  The model's REWIND ends
+    at once and sends no CS (bsv/StretchIO.bsv); RefMan printed p.132 has
+    the unit not ready while it rewinds, then ready with a CS.  The bench
+    readies unit 2 (ready and CS) at the first arrival at IOTRW2,
+    IOTREW's return from $REW.  Without it (R3D4_TAMPER=nocs) MCP holds
+    the next $RD (p.177 l.41, the REW bit) and the PP gives it again and
+    again.
+  - R3D4_TAMPER=limtws (MEASUREMENT, plan R3d item 4 "the LIM card"): a
+    LIM card on TWS ahead of the IOD card, SMAXUB not planted.  With
+    R3D4_STOP=YIDCER the run stops at YIDCER (020454.00) after 2,744,171
+    cycles: YIO's UNCODE (disposition 4.0) refuses a LIM card (MCP listing
+    p.271 ll.9-15), so a LIM card on TWS can not set SMAXUB.  12 FAIL.
+  - THE TRAP LOG: the go job's stub logs 64 traps; this test lengthens
+    PTRL to 160 traps in its own assembly (install()).
+
 R3D4_TAMPER (measurement only) names an injection; R3D4_PCLOG, R3D4_STOP,
 R3D4_OPER, R3D4_STEPS and R3D4_KEEP are diagnosis knobs.
 
-INJECTIONS, OBSERVED 2026-12-03 (each run alone; every other check passed):
+INJECTIONS, OBSERVED 2026-12-03, SECOND SLICE (REWIND; each run alone on
+the second-slice test; every other check passed; control run 0 FAIL):
+  norew    -- IOTREW's $REW replaced by NOPs: the re-read gets sample 2;
+              no signal-exit $RET (the bench's CS is ignored, no REW bit).
+              FAIL: path, $RET exits, IDENT after REWIND, observations
+              after REWIND.  (4)
+  nocs     -- no channel signal after the rewind: REW, then the $RD given
+              97 times (held at p.177 l.41, given again) until the trap log
+              fills; step cap.  FAIL: TDONE stop, path, $RET exits, IDENT
+              after REWIND, observations after REWIND.  (5)
+  fiorew   -- the deck's FIOREW pointed at IOERR: REWIND TAPE fails loud,
+              FLIBER, no re-read.  FAIL: FLIBER, path, $RET exits, IDENT
+              after REWIND, observations after REWIND.  (5)
+
+INJECTIONS, OBSERVED 2026-12-03, FIRST SLICE (on the first-slice test,
+before the REWIND and its checks existed; NOT re-run on the second slice,
+where the re-read checks may add to these sets):
   nochex   -- IOTGET's $CHEX removed: MCP calls RD RD, then no stop in 12M
               cycles.  FAIL: TDONE stop, IDENT, observations, DATA line,
               path, $RET normal, EOP status, IOTOE word 0.  (8)
@@ -113,12 +157,14 @@ from check_fortran_iocs_out import (a8_words, fword, iword, statements,   # noqa
 from verify_problem_4_fp import fp_value, units        # noqa: E402
 
 LIBDIR = os.path.join(HERE, "..", "decks", "fortran_lib")
-FRAGMENTS = ["iocs_fmt.strap", "iocs_out.strap", "iocs_in.strap", "iocs_tape.strap"]
+FRAGMENTS = ["iocs_fmt.strap", "iocs_out.strap", "iocs_in.strap", "iocs_bin.strap",
+             "iocs_tape.strap"]
 IOCS_AT = 0o150000          # CHOSEN: PP core above YMAX (30000, the PP clear's
                             # cap) and below the BSS processor (200000)
 TAPE_UNIT = 5               # CHITRAN's data card: TAPE = 5
 REF_5D = 1                  # p.25 rule 3: 2D, 3D are pseudo-IODs
 REC_WORDS = 8
+PTRL_WORDS = 3 * 160        # the trap log: 160 traps of 3 words
 TAMPER = os.environ.get("R3D4_TAMPER", "")
 
 fails = 0
@@ -161,7 +207,15 @@ def install():
     (BSS's input and TWS alike), and *MAIN*'s body a branch to IOCS."""
     iod, reel = iod_cards()
     cols = [text_cols(iod), text_cols(reel)]
-    assert ex4.card_words(cols[0]) == cards.card_words(iod)
+    if TAMPER == "limtws":
+        # MEASUREMENT ONLY: a LIM card on TWS ahead of the IOD card, as the
+        # go job's CHOSEN `LIM,200000,214513` (C22-6678-1 p.8: B in column
+        # 1, the statement from column 10, subfields split by the 0-3-8
+        # punch), with SMAXUB not planted.  See the header.
+        sep = iocd.IOD_SUBFIELD_SEPARATOR
+        lim = ("B" + " " * 8 + sep.join(["LIM", "%o" % G.LIM_A, "%o" % G.LIM_B])).ljust(80)
+        cols[:0] = [text_cols(lim)]
+    assert ex4.card_words(cols[-2]) == cards.card_words(iod)
     orig_build = ex4.build
 
     def build(subs=ex4.SUBS, lib=ex4.LIB, upper=None, mangle=None):
@@ -192,6 +246,19 @@ def install():
         return cs
     G.tws_cards = tws_cards
     G.MAIN_BODY = {0: ["B,(8)%o.0" % IOCS_AT, "NOP"]}
+    # The go job's trap log (its stub, check_bss_mcp_go STAGE 3-6) holds 64
+    # traps; the rewind and the re-read need about 130.  In this test's own
+    # assembly only, PTRL is lengthened to PTRL_WORDS (bench SCAFFOLD; the
+    # stub's own layout moves, its code does not change).
+    orig_asm = G.assemble
+
+    def asm(src):
+        if "PTRL    DRZ(BU,64),192\n" in src:
+            assert src.count("PTRL+192.0") == 1
+            src = src.replace("PTRL    DRZ(BU,64),192\n", "PTRL    DRZ(BU,64),%d\n" % PTRL_WORDS)
+            src = src.replace("PTRL+192.0", "PTRL+%d.0" % PTRL_WORDS)
+        return orig_asm(src)
+    G.assemble = asm
 
 
 def reel_words():
@@ -250,12 +317,27 @@ def iocs_program(data, fm30, nobs):
           "        L(N), SUM2", "        /(N), TMP", "        SRT(N), $L",
           "        ST(U), SDEV"]
     L += call("IOWS", "C30") + call("IOWI", "MEAN") + call("IOWI", "SDEV") + call("IOWE", "0")
+    # CHI returns; the main's line 71 IF(TAPE-2)251,300,251 takes 251 for
+    # TAPE = 5 (not replayed: TAPE is planted), and line 72 is REWIND TAPE,
+    # through IOREW (iocs_bin) and FIOREW to iocs_tape's IOTREW.
+    L += call("IOREW", "TAPE")
+    # The next transformation's CHI reads sample 1 again (lines 118, 120).
+    L += call("IORS", "C100", "TAPE") + \
+        sum([call("IORI", "IDENT2+%d.0" % k) for k in range(10)], []) + call("IORE", "0")
+    L += call("IORS", "FORM", "TAPE")
+    L += ["        LV, $3, LCNT", "        LVI, $2, OBS2",
+          "LP4     KVI, $3, 0", "        BXE, LQ4", "        SV, $2, LA4"] + \
+        call("IORI", "0", label="LA4") + \
+        ["        V+I, $2, 1.0", "        V-I, $3, 1", "        B, LP4", "LQ4     NOP"]
+    L += call("IORE", "0")
     L += ["        B, TDONE"]
     L += ["FLIBER  L(BU,18), ERRN               !SCAFFOLD error exit: count, stop",
           "        +I(BU,18), 1",
           "        ST(BU,18), ERRN",
           "        B, TDONE",
           "FIOGET  B, IOTGET                   !the tape: iocs_tape.strap",
+          "FIOREW  B, IOTREW                   !REWIND of a decimal tape: iocs_tape.strap",
+          "FIODSK  B, IOERR                    !no disk IOD in this job's FIOTAB",
           "FIOPUT  SX, $13, PUTS13             !SCAFFOLD printer: capture the line",
           "        LV, $13, 0.0($15)"]
     for k in range(17):
@@ -273,10 +355,13 @@ def iocs_program(data, fm30, nobs):
            # FIOREF (CHOSEN): one decimal tape IOD, unit 5, reference 1.0
            "FIOREF  XW, 1.0, 0, 0",
            "        DD(BU,64), (16)%016X" % iword(TAPE_UNIT if TAMPER != "unit" else 6),
-           "        XW, %d.0, 0, 0" % REF_5D]
+           "        XW, %d.0, 0, 0" % REF_5D,
+           # FIOTAB (iocs_bin's, CHOSEN): no disk IOD here (R3d item 3 step 3
+           # puts CHITRAN's 12B and 10B on the model's disk)
+           "FIOTAB  XW, 0.0, 0, 0"]
     for name in ("ZERO", "SUM", "SUM2", "MEAN", "SDEV", "FNOBS", "TMP", "LCNT", "PUTS13", "ERRN"):
         Dd += ["%-7s DD(BU,64), 0" % name]
-    for name, n in (("IDENT", 10), ("OBS", nobs), ("CAP", 17)):
+    for name, n in (("IDENT", 10), ("OBS", nobs), ("CAP", 17), ("IDENT2", 10), ("OBS2", nobs)):
         Dd += ["%-7s DD(BU,64), 0" % name, "        DR(N), (%d)" % (n - 1)]
     src = "\n".join(L) + "\n"
     for fr in FRAGMENTS:
@@ -299,6 +384,11 @@ TAMPERS = {
                 "        NOP\n        NOP\n        NOP\n")],
     "frame8": [("        V+, $3, IOTK6\n", "        V+, $3, IOTK8\n")],
     "refno": [("        XW, %d.0, 0, 0\n" % REF_5D, "        XW, 2.0, 0, 0\n")],
+    # REWIND (R3d item 4, second slice)
+    "norew": [("IOTRW1  B, $MCP                         !$REW (p.45)\n"
+               "        , $REW\n        , 0($5)\n",
+               "IOTRW1  NOP\n        NOP\n        NOP\n")],
+    "fiorew": [("FIOREW  B, IOTREW ", "FIOREW  B, IOERR  ")],
 }
 
 
@@ -322,6 +412,7 @@ def main():
         clash = [w for w in prog_iocs.words if pi.get(w, 0) or w in d.words or prog.words.get(w, 0)]
         assert not clash, "IOCS over the image at %o" % clash[0]
         prog.words.update(prog_iocs.words)
+        iocs_end = max(prog_iocs.words)     # the driver, IOCS and its data
         # SCAFFOLD, with the go job's other LIM plants (check_bss_mcp_go STAGE
         # 2: SLRBU and SBAPP as the CHOSEN `LIM,200000,214513` leaves them).
         # The same card's conversion also writes SMAXUB, the reel pool's
@@ -333,7 +424,7 @@ def main():
         assert S["SMAXUB"] % 64 == 0 and pi.get(a, 0) == 0 and prog.words.get(a, 0) == 0
         st_ = S["STERMI"]
         assert G.field(pi[st_ // 64], st_ % 64, 24) > G.LIM_A * 64, "l.35 would not take YUCLLC"
-        if TAMPER != "smaxub":
+        if TAMPER not in ("smaxub", "limtws"):
             # l.44 LV,$11,SMCP: SMCP's value field (IPL's 214514.00); l.45
             # SV: SMAXUB's bits .00-.23.  Lower limit 200000 is below STERMI,
             # so l.35's BXL takes YUCLLC (l.40), as the CHOSEN card's would.
@@ -351,10 +442,12 @@ def main():
                  ("sicbu", at("SICBU"))]
         reads += [("ident%d" % k, w("IDENT") + k) for k in range(10)]
         reads += [("obs%d" % k, w("OBS") + k) for k in range(nobs)]
+        reads += [("ident2_%d" % k, w("IDENT2") + k) for k in range(10)]
+        reads += [("obs2_%d" % k, w("OBS2") + k) for k in range(nobs)]
         reads += [("cap%d" % k, w("CAP") + k) for k in range(17)]
         reads += [("iotoe%d" % k, w("IOTOE") + k) for k in range(6)]
         reads += [("fioref%d" % k, w("FIOREF") + k) for k in range(3)]
-        reads += [("ptrl%d" % k, d.symtab["PTRL"] // 64 + k) for k in range(192)]
+        reads += [("ptrl%d" % k, d.symtab["PTRL"] // 64 + k) for k in range(PTRL_WORDS)]
         reads += [("x%d" % k, 16 + k) for k in range(16)]
         reads += [("main%d" % k, 0o51 + k) for k in range(2)]
         reads += [("iocs%d" % k, IOCS_AT + k) for k in range(4)]
@@ -363,11 +456,21 @@ def main():
             halt = halt + (S[os.environ["R3D4_STOP"]] // 32,)
         reads += [("smaxub", S["SMAXUB"] // 64)]
         if os.environ.get("R3D4_PCLOG"):    # diagnosis only: *MAIN* and IOCS
-            G.PC_LOG9 = [(0o40 * 2, 0o1000 * 2), (IOCS_AT * 2, (IOCS_AT + 0o2000) * 2),
+            G.PC_LOG9 = [(0o40 * 2, 0o1000 * 2), (IOCS_AT * 2, (iocs_end + 1) * 2),
                          (0o215000 * 2, 0o226000 * 2)]
             os.environ["R2G_PCLOG"] = "9"
         oper = os.environ.get("R3D4_OPER")
-        oper = tuple(int(x, 0) for x in oper.split(",")) if oper else (S["KCHOPN"] // 32, 34, 2)
+        oper = [tuple(int(x, 0) for x in oper.split(","))] if oper else [(S["KCHOPN"] // 32, 34, 2)]
+        # SCAFFOLD, THE REWIND'S CHANNEL SIGNAL.  RefMan printed p.132 (PDF
+        # 135): after a REWIND "the unit is not ready.  When the operation
+        # is completed, the unit automatically becomes ready and sends a
+        # channel-signal indication"; C22-6678-1 p.45 gives $REW's CS as
+        # "$REW completed and new tape at load point".  The model's REWIND
+        # is done at once and sends no CS (bsv/StretchIO.bsv), so the bench
+        # readies unit 2 (StretchIO.operatorReadyTape: ready, and CS) at the
+        # first arrival at IOTRW2, IOTREW's return from $REW.
+        if TAMPER != "nocs":
+            oper.append((sy["IOTRW2"] // 32, 34, 2))
         r = G.run_bench(tmp, "StretchIocsTapeTb", [prog], reads, stop_hw=halt,
                         step_cap=int(os.environ.get("R3D4_STEPS", 12000000)),
                         cycle_bound=80000000, operator_signal=oper, reel=reel, tape_ready=0)
@@ -412,29 +515,45 @@ def main():
           len(got) == len(want) and all(p in ("?", o) for p, o in zip(want, got)))
     # The ops, by the parameter half-word each trap's STIC names (C22-6678-1
     # App. A: $CHEX 12.0, $RD 1.0, $WAIT 11.32, $RET 33.0).
-    names = {12 * 64: "CHEX", 1 * 64: "RD", 11 * 64 + 32: "WAIT", 33 * 64: "RET"}
+    names = {12 * 64: "CHEX", 1 * 64: "RD", 11 * 64 + 32: "WAIT", 33 * 64: "RET", 8 * 64: "REW"}
     ops, rets = [], []
     for t in traps:
-        if IOCS_AT <= t // 64 < IOCS_AT + 0o2000:
+        if IOCS_AT <= t // 64 <= iocs_end:
             op = G.field(prog_iocs.words.get(t // 64, 0), 32 * (t % 64 // 32), 24)
-            ops.append(names.get(op, "%o" % op))
-            if names.get(op) == "RET":
+            nm = names.get(op, "%o" % op)
+            if nm == "RET":
                 rets.append(t)
-    print("INFO MCP calls from IOCS: %s" % " ".join(ops))
+                nm += "%d" % (t // 64 - sy["IOTOE"] // 64)     # the IOTOE word
+            ops.append(nm)
+    print("INFO MCP calls from IOCS (%d traps logged): %s" % (nt, " ".join(ops)))
     nrec = 1 + (nobs + 7) // 8
     # MEASURED shape (2026-12-03): the first $RD is held at KNOGO until the
     # operator readies the unit (KCHOPN) and the PP gives it again; each
     # record's end runs IOTOE's normal exit, B,$MCP / ,$RET, before $WAIT.
-    want = ["CHEX", "RD", "RD", "RET", "WAIT"] + ["RD", "RET", "WAIT"] * (nrec - 1)
+    want = ["CHEX", "RD", "RD", "RET5", "WAIT"] + ["RD", "RET5", "WAIT"] * (nrec - 1)
+    # MEASURED (2026-12-03): IOTREW's $REW, then the unit's channel signal
+    # (the bench's, SCAFFOLD) runs IOTOE's SIGNAL exit, word 4 (p.45: CS,
+    # "$REW completed and new tape at load point"), then the re-read.
+    want += ["REW", "RET4"] + ["RD", "RET5", "WAIT"] * nrec
     check("MCP's path: $CHEX once, the first $RD held at KNOGO and given again, then for "
-          "each of %d records $RD, IOTOE's $RET, $WAIT (%d calls)" % (nrec, len(ops)),
+          "each of %d records $RD, IOTOE's $RET, $WAIT; then $REW, its CS through IOTOE's "
+          "signal exit, and the %d records again (%d calls)" % (nrec, nrec, len(ops)),
           ops == want)
     norm = sy["IOTOE"] // 64 + 5
-    check("every $RET is IOTOE's NORMAL exit (word 5, %o), never error/end/signal" % norm,
-          bool(rets) and all(t // 64 == norm for t in rets))
+    sig = [t for t in rets if t // 64 != norm]
+    check("every $RET is IOTOE's NORMAL exit (word 5, %o) but one, the SIGNAL exit (word 4) "
+          "of the rewind's CS; never error or end" % norm,
+          bool(rets) and len(sig) == 1 and sig[0] // 64 == norm - 1
+          and "REW" in ops and "RET4" in ops and ops.index("RET4") == ops.index("REW") + 1)
     tb = G.field(g["iotoe1"] or 0, 9, 5)
     check("after the last $WAIT, IOTOE+1's status is EOP alone (00010): %s" % format(tb, "05b"),
           tb == 0b00010)
+    ident2 = [g["ident2_%d" % k] for k in range(10)]
+    check("after REWIND TAPE, READ(TAPE,100) IDENT reads sample 1's %r again" % ident,
+          ident2 == a8_words(ident.ljust(80)))
+    same = [k + 1 for k in range(nobs) if g["obs2_%d" % k] != g["obs%d" % k]]
+    check("after REWIND TAPE, READ(TAPE,FORM) reads the same %d observations, bit for bit%s"
+          % (nobs, (": differ at " + str(same[:6])) if same else ""), not same)
     check("IOTOE word 0: reference number 1 (.00-.17)", G.field(g["iotoe0"] or 0, 0, 18) == REF_5D)
     check("FIOREF: $CHEX marked given (bit 63)", (g["fioref2"] or 0) & 1 == 1)
     check("no word written on the reel (it is tape 4156; SAVE, PUL protected)", g["_tape"] == [])
