@@ -62,14 +62,15 @@ blank after the comma converted); a symbolic b.s.; no terminator (125); a
 D field across a continuation card; a statement with blanks after the
 no-terminator block (Gcaz off again); DDI; two named DDs (the symbol table);
 a statement after the DD in its block; an entry mode on B (3); an
-operation's Fn (status 3: not written); a numeric DD (status 0 since step
+operation's Fn (status 0 since 4d-ii's Box 11 item, 2026-12-04, its unit
+checked by check_strap2_7030_main10.py; status 3 before); a numeric DD (status 0 since step
 4d-ii's numeric part, its unit checked by check_strap2_7030_main7.py); no
 D field (125).
 
 Run from stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
 20 records (19 statements in 18 card blocks, and END), 2 symbols, a vle
-table of 762 bits; 1.02M model steps.
+table of 762 bits; 1.05M model steps (1,049,497 since Box 11 reads (F7) as a numeric mode, 2026-12-04).
 
 MEASURED INJECTIONS, 2026-12-03, each into a copy of the deck (the deck
 itself untouched, checked with cmp; STRAP2_7030_DECK points the test at the
@@ -174,7 +175,7 @@ BLOCKS = [
     (["MSG2"], ["(IQS*)DD(BU,16,8),OK*"], None),     # named, a dds
     ([""], ["(A*)DD,X*;B,1"], None),                 # a statement after
     ([""], ["(A*)B,1"], None),                       # 3 (PINNED 6)
-    ([""], ["(F7)DD,1"], None),                      # Fn: status 3
+    ([""], ["(F7)DD,1"], None),                      # Fn: status 0 (main10)
     ([""], ["DD(BU,8),5"], None),                    # numeric: MQDD Box 6 (main7)
     ([""], ["(A*)DD"], 84),                          # no D field: 125 (PINNED 5)
 ]
@@ -435,8 +436,8 @@ def main():
           pins.get("3"), (True, False))
     check("PINNED 7: (CC*)DD(BU,,12): Box 26's message 37 on the deck, none in the host",
           pins.get("7"), (True, False))
-    want_st = {0: ndd + 3, 7: 1, 3: 1, 12: 1}
-    check("statuses: the DDs, B,1, B, 1 and the numeric DD 0, (A*)B,1 7, (F7)DD,1 3, END 12",
+    want_st = {0: ndd + 4, 7: 1, 12: 1}
+    check("statuses: the DDs, B,1, B, 1, (F7)DD,1 and the numeric DD 0, (A*)B,1 7, END 12",
           statuses, want_st)
 
     # -- the table -----------------------------------------------------------
