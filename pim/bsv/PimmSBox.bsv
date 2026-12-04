@@ -11,7 +11,7 @@
 //   newStr(n, bits)    a = a new string of n zero elements
 //   poke(s, i, w)      word i := w in place: for the test bench only
 //   show(s)            the string's descriptor and words as `S` trace lines
-//   hashStr(s)         a = the hash code of the string (PDSS's function)
+//   hashStr(s)         a = the hash code of the string (the firmware's, 26e9-26f6)
 //   equal(s1, s2)      ok is whether the strings are the same, word for word
 //   compare(s1, s2)    a = {INT, -1, 0 or 1}, s1's order against s2's for
 //                      string_less_than and string_not_less_than (R7L,
@@ -312,7 +312,8 @@ module mkPimmSBox#(MemPort mem, PimmGBox gbox)(PimmSBox);
     end
   endrule
 
-  // hashStr: PDSS's function (emulator/blt_system.c blt_b_hash)
+  // hashStr: the held firmware's function (26e9-26f6; ref/pu/check_hash.py),
+  // the same as PDSS's (emulator/blt_system.c blt_b_hash)
   rule hash1 (st == SHash1);
     let c <- mem.data;
     j <= c.val;

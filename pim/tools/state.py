@@ -41,7 +41,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, tenth step'), (PU_U3E, '## U3e, eleventh step'),
               (PU_U3E, '## U3e, twelfth step'), (PU_U3E, '## U3e, thirteenth step'),
               (PU_U3E, '## U3e, fourteenth step'),
-              (PU_U3E, '## U3e, fifteenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, fifteenth step'),
+              (PU_U3E, '## U3e, sixteenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -114,8 +115,12 @@ PU_OPEN = [
      ' set_vector_element\'s in-cell-variable copy rule (OURS) NOT re-examined; 23:FC f_r_r'
      ' set-up MDR1 := A[y], MDR2 := F (INFERENCE, rassy-read 35e8-35ec; only F < 4 and a'
      ' non-float A[y] run: the float arithmetic 3625-36ac, prior, NOT run); JMPF 2 TDAR five'
-     ' bits, SC2F 3 dpt_ir_pull into IR (INFERENCE); STOP 417 hash: the firmware\'s hash 26e1'
-     ' vs pimm.py\'s PDSS hash (OURS): decision open'),
+     ' bits, SC2F 3 dpt_ir_pull into IR (INFERENCE). Sixteenth step: the firmware\'s hash 26e1'
+     ' run (hash form OURS; 26f1 shift_left INFERENCE): the same function as PDSS\'s on every'
+     ' arm pimm.py had (check_hash.py), so no pin moved; pimm.py takes its long-vector and'
+     ' code/module/shoen arms; still loud: EXFLT (26d8), the 26da / 26df tags (26df\'s CNDF a'
+     ' on S1 select 0 not decided), a REF operand (0d87 -> STOP 0d95 ADF 3);'
+     ' STOP 429 set_vector_element (tried: 501a tag_to_value, 501b JMPF 8 undecided)'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
@@ -214,6 +219,9 @@ def pu_lines():
     import u3e_merger as MG
     out[-1] += ('; merger probes at 339 (u3e_merger.py): %d pinned, %d stop'
                 % (len(MG.PINNED), sum(1 for v in MG.PINNED.values() if v[1])))
+    import check_hash as H
+    out[-1] += ('; hash (check_hash.py): pimm.py = firmware 26e1 on %d tags/shapes, %d strings,'
+                ' %d tags loud' % (H.PINNED['same'], H.PINNED['random'], H.PINNED['loud']))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -232,10 +240,10 @@ def pu_lines():
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
-         len(MG.INJECT))
+         len(MG.INJECT), len(H.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
-            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d'
-            % ((sum(n),) + n), '',
+            '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
+            ' check_hash %d' % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

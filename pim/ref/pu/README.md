@@ -50,7 +50,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 1414 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
+| [`readme/u3e.md`](readme/u3e.md) | 1497 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 
 ## Current state, per topic
 
@@ -116,8 +116,11 @@ after an ODPF 2 entry; fourteenth step: to 388, STOP 390 at the 23:FC
 float guards; fifteenth step: `pimm.py`'s write_variable in the
 firmware's layout (an element is a reference to a separate variable
 cell), the 23:FC set-up read with rassy, JMPF 2's five-bit TDAR and
-SC2F 3 `dpt_ir_pull`, 390-415 match, STOP 417 at the `hash` built-in,
-whose held function differs from `pimm.py`'s PDSS one: a decision). Story:
+SC2F 3 `dpt_ir_pull`, 390-415 match, STOP 417 at the `hash` built-in;
+sixteenth step: the held hash (26e1) run, and it is the same function as
+`pimm.py`'s PDSS one on every arm `pimm.py` had (`check_hash.py`: no pin
+moved), `pimm.py` takes the firmware's long-vector and code/module/shoen
+arms, 417-428 match, STOP 429 `set_vector_element`). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
@@ -170,3 +173,4 @@ as `ref/pu/readme/PAGE.md "heading"`):
 - The enqueue past 4d25: ALF 3 EM2 19 and set_slit_check, six merger probes on (2026-12-02): [`readme/u3e.md`](readme/u3e.md)
 - U3e, fourteenth step: switch_on_constant to put_constant, the merger probes past the slit arm (2026-12-03): [`readme/u3e.md`](readme/u3e.md)
 - U3e, fifteenth step: write_variable in the firmware's layout, the 23:FC float guards, on to hash (2026-12-03): [`readme/u3e.md`](readme/u3e.md)
+- U3e, sixteenth step: the firmware's hash, and on to set_vector_element (2026-12-03): [`readme/u3e.md`](readme/u3e.md)

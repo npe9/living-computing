@@ -443,8 +443,8 @@ APPS = {
 # every value the same but keyed_bag's F, whose two entries come in the
 # other order (get_all walks the hash table from its top bucket,
 # utility/pool/k_bag.kl1:298-301, and the bucket is hasher:hash of the
-# key: of an atom, builtin hash, whose function here is OURS (PDSS's) on
-# an atom number of OURS); the spacing the held unparser's (as
+# key: of an atom, builtin hash, the firmware's function (ref/pu/
+# check_hash.py, 2026-12-03; the value itself for an atom) on an atom number of OURS); the spacing the held unparser's (as
 # listener_sieve's); print_length(2) is typed first because the primer's
 # answers are cut after two elements (`put("str"), ... ]`,
 # `put(key,"str", ...)`), where the held Listener's own default is 10

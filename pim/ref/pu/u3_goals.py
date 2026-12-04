@@ -1606,11 +1606,11 @@ def run(verbose=False, entry=None, prog=None):
                     out['mergers'] += 1
             if base == 'new_vector' and DECLARE_SIZED_POP and NV_SIZED_POP:
                 fails = declare_sized_pop(p, mem0, fails, 'y')
-            if DECLARE_COL_FREE and base in GUARD_OPS:
+            if DECLARE_COL_FREE and base in DEREF_GUARD_OPS:
                 fails = declare_col_free(p, an0, mem0, r0, fails)
             if base == 'collect_list':
                 fails = declare_collect_list(p, an0, mem0, r0, fails)
-            if DECLARE_DEREF_REG and base in GUARD_OPS:
+            if DECLARE_DEREF_REG and base in DEREF_GUARD_OPS:
                 fails = declare_deref_reg(p, an0, fails, mem0)
             if base in GUARD_OPS:
                 fails = declare_susp_push(p, r0, fails)
@@ -1760,6 +1760,17 @@ def fw_term(mem, w, depth=0):
 GUARD_OPS = ('wait_nil', 'wait_list', 'wait_atom', 'wait_integer', 'wait_value', 'wait',
              'switch_on_non_list')
 DECLARE_GUARD_ALT = True      # injection 'guard_alt_undeclared'
+# U3e sixteenth step (2026-12-03): the guards whose dereference the two
+# projections declare_col_free and declare_deref_reg cover.  Met at u3e_ipl
+# 422: switch_on_non_integer 0 on A0 = {REFo, c}, c the integer hash's
+# code (417's A1, bound by get_value 418): the firmware frees c onto R19
+# ({VECT0x, the old head}) and leaves the integer in A0, pimm.py keeps the
+# reference and collects nothing: the shape both declarations name.  OURS
+# (projections, as for the other guards); the switch's own dereference
+# is the S stage's (setup 's_tag', as switch_on_non_list's).  Injection
+# 'soni_deref_undeclared' (u3e_ipl.py): FAIL 422 (reg 0 and heap
+# f2000011, firmware writes only).
+DEREF_GUARD_OPS = GUARD_OPS + ('switch_on_non_integer',)
 
 
 # U3d second step (2026-11-28): the same difference with nothing skipped,

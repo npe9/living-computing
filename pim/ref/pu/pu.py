@@ -340,6 +340,18 @@ GSET_SHIFT_WORDS.add(0x3c57)
 # (the boot's), so every shift reading gives 0: NOT discriminated.  The
 # same injection 'shl_3c57_off' turns it off.
 GSET_SHIFT_WORDS.add(0x3c5c)
+# U3e sixteenth step (2026-12-03): the hash instruction's string arm,
+# 26f1 YR := MDR1 shift_left 1 (rassy 'yr, mdr1, 1, shift_left', AS2F
+# the EM immediate 1; MDR1 the string's last word, read at 26f0).  The
+# arm 26e9-26f6 is, term by term in rassy's names, h := the descriptor's
+# low 24 bits (26ea), + a + a >> 16 (26ed, shift_right_32m 10) + a >> 24
+# (26ef) with a the first word, + b << 1 (26f1) + b >> 15 (26f3,
+# shift_right_32m 11) + b >> 23 (26f5, shift_right_32m 9) with b the last
+# word, into A[y] (26f6).  INFERENCE (as 4d3d; the name HELD-SOURCE).
+# Discriminated: u3e_ipl instruction 417 and check_hash.py's strings (a
+# last word with bits set: any other shift gives another code than
+# pimm.py's).  Injection 'hash_shl_off' (u3e_ipl.py: STOP 417 at 26f1).
+GSET_SHIFT_WORDS.add(0x26f1)
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
 # the sequence controller's and the other stages' registers are accessed"

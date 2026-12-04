@@ -445,7 +445,7 @@ Other application holdings:
 | `merge_in` (`22:00`) | the merger cell (`MGHOK` tag) acting at unification | `asm/pimm_stubs.py` `MERGE_IN`; `pimm_semantics.md` `merge` | a merger on the `MGHOK` tag as TR-466 3.3 describes |
 | `unify_step` (`22:01`) | in-place structure unification | `asm/pimm_stubs.py` `UNIFY_STEP` (PDSS's goal form) | the firmware's unifier |
 | `new_atom` numbering from 10000h | `supply_atom_number`'s per-processor ranges | `pimm_semantics.md` `new_atom` | the atom-number server path (`top:atom_number_server/7`) |
-| `hash` function | PIM/m's hash built-in | PDSS's `blt_b_hash` | lost with the firmware; any function gives correct tables (`pimm_semantics.md` `hash`) |
+| `hash` function | PIM/m's hash built-in | the held firmware's (entry `26e1`), the same as PDSS's `blt_b_hash` on PDSS's arms | executed on `ref/pu` against `pimm.py` (`ref/pu/check_hash.py`, 2026-12-03); was listed as lost until the U3e sixteenth step (`pimm_semantics.md` `hash`) |
 | `scsi_init` values `1`, `{0,0,0}`, `{16000,8,4,0}` and `scsi_command`'s waiting | the firmware's SCSI primitives | `pimm_semantics.md` rows | the firmware's routines, or a CSP/FEP-side document |
 | Test driver and bench (`ref/pimm/driver.py`, `bsv/PimmDriverTb.bsv`) that make variables, spawn goals and stand in for file buffers | the IPL's caller and the FEP | `ref/pimm/README.md` | the IPL started by a CSP stand-in |
 | Trace format (I/R/A/M/E/G/W/Q/C/S lines) | nothing: a lockstep instrument | `pimm_semantics.md` "Trace" | stays |
