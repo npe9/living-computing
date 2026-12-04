@@ -477,19 +477,43 @@ def build():
         rows.append(Row(f'D:{kind}/{b}', f'PDSS {kind} {b}', f'`pdss.tar.Z` {kind}/', 'PIMOS', 'NOT-RUN',
                         f'runs on PDSS (`ref/pdss/conformance.sh`, {orc}); not run on the recreation',
                         'serve as a home file, run at the Listener (B3)', 'RUNS-MATCHES', [kind + '/' + b + '.kl1', b + '.kl1'], []))
-    # A3: KLIC 2.002 test/
+    # A3: KLIC 2.002 test/.  The 21 with a held .out.cmp are OURS ports
+    # run by B3's runner (ref/pimm/oracle_suite.py; owner decision 8,
+    # 2026-12-03): their status is the pinned docs/oracle_suite_results.json
     km = members(NL + 'klic-2.002.tgz')
     names = {n for n, s in km}
+    b3 = json.loads(read('docs/oracle_suite_results.json'))['programs']
     for n, s in sorted(km):
         mm = re.match(r'klic-2\.002/test/([a-z_0-9]+)\.kl1$', n)
         if not mm:
             continue
         b = mm[1]
         cmp_ = f'klic-2.002/test/{b}.out.cmp' in names
-        rows.append(Row('L:' + b, f'KLIC 2.002 test {b}', '`klic-2.002.tgz` test/', 'UNIX-KLIC', 'KLIC-PORT',
-                        'not run on the recreation' + ('; expected output .out.cmp held' if cmp_ else ''),
-                        'port to PIMOS (OURS) and run at the Listener (B3)', 'RUNS-MATCHES' if cmp_ else 'RUNS-NO-ORACLE',
-                        ['test/' + b], []))
+        if not cmp_:
+            rows.append(Row('L:' + b, f'KLIC 2.002 test {b}', '`klic-2.002.tgz` test/', 'UNIX-KLIC', 'NOT-TARGET',
+                            'no .out.cmp held: not one of the 21 the owner chose to port (decision 8, 2026-12-03)',
+                            'none', 'n/a', ['test/' + b], []))
+            continue
+        r = b3.get(b)
+        if r is None:
+            st, cls, nxt = 'not run on the recreation; expected output .out.cmp held', 'KLIC-PORT', \
+                'port to PIMOS (OURS) and run at the Listener (B3)'
+        else:
+            red = f', {r["reductions"]:,} reductions' if r.get('reductions') is not None else ''
+            how = f'OURS port run by B3 (`ref/pimm/oracle_suite.py`, {r["instructions"]:,} instructions{red})'
+            if r['outcome'] == 'MATCHES':
+                st, cls, nxt = f'runs: output equal to .out.cmp; {how}', 'DONE', 'none'
+            elif r['outcome'] == 'MATCHES-NORMALIZED':
+                st, cls, nxt = f'runs: output equal to .out.cmp after a listed normalization ({r["detail"]}); {how}', \
+                    'DONE', 'none'
+            elif r['outcome'] == 'DIFFERS':
+                st, cls, nxt = f'runs, differs from .out.cmp: {r["detail"]}; {how}', 'RUNS-DIFFERS', \
+                    'the cause (`docs/oracle_suite.md`)'
+            else:
+                st, cls, nxt = f'stops: {r["detail"]}; {how}', 'STOPS', \
+                    f'cause: {r.get("cause") or "?"} (`docs/oracle_suite.md`)'
+        rows.append(Row('L:' + b, f'KLIC 2.002 test {b}', '`klic-2.002.tgz` test/', 'UNIX-KLIC', cls,
+                        st.replace('|', '\\|'), nxt, 'RUNS-MATCHES', ['test/' + b], []))
     for grp in ('disttest', 'shmtest'):
         rows.append(Row('L:' + grp, f'KLIC 2.002 {grp}/ (parallel tests)', f'`klic-2.002.tgz` {grp}/', 'UNIX-KLIC', 'NOT-TARGET',
                         'KLIC distributed/shared-memory runtime tests', 'none (multi-PE deferred)', 'n/a', [grp], []))

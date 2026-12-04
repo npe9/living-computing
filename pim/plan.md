@@ -147,6 +147,15 @@ the whole tutorial.
 enablers ranked by rows unblocked, the measured `pimm.py` rate and the
 batch order (SIMPOS basics first): `docs/run_everything_plan.md`.
 
+**B3, the small-program oracle runner (2026-12-04).**
+`ref/pimm/oracle_suite.py` compiles a held program at the PIMOS shell,
+runs it at the Listener and compares its output with the program's own
+oracle; `--check` is in `run_tests.sh`. Its first set is the 21 KLIC
+2.002 `test/` programs with a `.out.cmp` (OURS ports, owner decision 8):
+15 match exactly, 3 after a listed normalization, 3 stop in the model
+(string unification by contents, an unbound goal priority). PDSS
+`test/` and `sample/` come next as further sets: `docs/oracle_suite.md`.
+
 **The held microprogram (2026-11-26).** ICOT's own KL1 microcode
 (`pimm.MEkbn` image 2) now executes: `ref/pu/` runs it and matches
 `pimm.py` on 22 instructions (rung U1). The rungs from there to a

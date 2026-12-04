@@ -119,6 +119,8 @@ echo "=== PIM/m reference model, several PEs (rung M4, docs/multi_pe.md): the sh
 python3 ref/pimm/m4_shoen.py
 echo "=== IFS applications on PIMOS (docs/ifs_apps.md): the pinned outcome table, the printed results in their archives, the runner's injections ==="
 python3 -I ref/pimm/ifs_sweep.py --check
+echo "=== B3 small-program oracle runner (docs/oracle_suite.md): the 21 KLIC 2.002 test/ ports, pinned outcomes re-derived against the held .out.cmp, the compare's injections ==="
+python3 -I ref/pimm/oracle_suite.py --check
 
 echo "=== PIM/m core (Bluespec) in lockstep with the reference model ==="
 bsv/run_pimm_lockstep.sh
