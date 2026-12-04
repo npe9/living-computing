@@ -47,7 +47,8 @@ import pu  # noqa: E402
 # 876 -> 890 (U3e fifteenth step: 390-415, the 23:FC set-up words 35e8-35ec, 36a7, the switch_on_non_vector string row 2416-2417, 24ba-24bc)
 # 890 -> 914 (U3e sixteenth step: 417-428: the hash routine 26e1-26e4, 26d6, 26e9-26f6; get_value 0940 (418); switch_on_non_integer 32e1 (422); integer 3ac1; and 3b08-3b09)
 # 914 -> 985 (U3e seventeenth step: instructions 429-554 of the ipl run)
-COVERAGE_PINNED = dict(img2_run=1026, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1026 -> 1058 (U3e nineteenth step: instructions 1008-1131 of the ipl run: wait_value 38d6-3a40, 34be-34db, the string compare 3536-354d, 0e3b / 09d0 / 09d1, 323c / 3243, 1d88-1d94)
+COVERAGE_PINNED = dict(img2_run=1058, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

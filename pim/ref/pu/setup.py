@@ -768,8 +768,10 @@ S_ENTRY = 0             # the injections: 's_imm_plus1' 1; 's_imm_row' 'row'
 #   structures, 4 UNDF, 6 the hooks, 8 EXREF, 10 MGHOK/EXMRF (all four
 #   jump to 24b1, the suspension path), 12 REF and the rest.  TDPF 1
 #   (column 6): met at u3e_ipl's wait (38d4, STRGx: column 6 lands on
-#   38ef, column 7 on 38e3, both x := MDR1 and end: NOT discriminated,
-#   'ipl_tdar_tdpf1_col7'; wait_atom's 3979 too, below).  Executed at 2447 (nil, ATOMo: column 7
+#   38ef, column 7 on 38e3, both x := MDR1 and end: NOT discriminated
+#   there; since the U3e nineteenth step discriminated by wait_value's
+#   38d6 case branch on STRGx, 'ipl_tdar_tdpf1_col7' FAIL 1012; wait_atom's
+#   3979 too, below).  Executed at 2447 (nil, ATOMo: column 7
 #   byte 0, row 2440).  Injections 'tdar_col_tdpf' (column = TDPF),
 #   'tdar_col6' (column 6: nil is 0 there too; the side case on VECT0o
 #   tells them apart).
