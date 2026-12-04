@@ -1431,6 +1431,7 @@ def run(verbose=False, entry=None, prog=None):
     READ_SINGLE.clear()
     READ_DEREF.clear()
     PMV_DEREF.clear()
+    DEREF_PAIRS.clear()
     del FREED[:]
     CARRIED.clear()
     del REFILLS[:]
@@ -1495,7 +1496,10 @@ def run(verbose=False, entry=None, prog=None):
     out['pimm_hooks'] = [len({ln.split()[1] for ln in st[2] if ln.startswith('M ')
                               and int(ln.split()[2][:2], 16) & ~1 == HOOKO & ~1})
                          for st in steps if cell_name(p, st[1]) == 'suspend']
+    PIMM_NOW['reg'] = dict(enumerate(s0['reg']))
+    PIMM_NOW['mem'] = dict(s0['mem'])
     for k, (pc, cellv, lines, after) in enumerate(steps):
+        pimm_now_step(m, lines)
         if k < skip_to:                             # declared: guard_to_alt
             out['skipped'].append((k, pc))
             print('skip %2d %5d (pimm.py only: the firmware failed the guard to the'
@@ -1625,8 +1629,13 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_sve_old_deref(p, m, rn, an0, r0, n0, fails)
             if base == 'collect_list':
                 fails = declare_collect_list(p, an0, mem0, r0, fails)
+            if base == 'get_value' and DECLARE_GV_ATOM_MRB:
+                fails = declare_gv_atom_mrb(p, n0, fails)
             if DECLARE_DEREF_REG and base in DEREF_GUARD_OPS:
+                del DEREF_NEW[:]
                 fails = declare_deref_reg(p, an0, fails, mem0)
+                if CARRY_DEREF_REG:
+                    pair_deref_reg(p, m, DEREF_NEW)
             if base in GUARD_OPS:
                 fails = declare_susp_push(p, r0, fails)
             if base == 'display_console':
@@ -1650,7 +1659,7 @@ def run(verbose=False, entry=None, prog=None):
                     fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
                 if DECLARE_SIZED_POP:
                     fails = declare_sized_pop(p, mem0, fails)
-            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE or PMV_DEREF:
+            if (DECLARE_FRESH_MRB and FRESH) or READ_SINGLE or PMV_DEREF or DEREF_PAIRS:
                 fails = carried_fresh_mrb(p, rn, fails)
             if DECLARE_READ_INDIRECT and base in ('read_variable', 'read_variable_without_deref'):
                 fails = declare_read_indirect(p, m, rn, lines, after, mem0, fails)
@@ -1914,6 +1923,10 @@ def same_carried(rn, fv, pv, what):
         return True
     if CARRY_PMV_REFO and fv and pv and not PU.is_stale(fv) and (tuple(fv), tuple(pv)) in PMV_DEREF:
         print('      declared: %s holds %s, pimm.py %s (put_marked_value refo, carried)'
+              % (what, fmt(fv), fmt(pv)))
+        return True
+    if CARRY_DEREF_REG and fv and pv and not PU.is_stale(fv) and (tuple(fv), tuple(pv)) in DEREF_PAIRS:
+        print('      declared: %s holds %s, pimm.py %s (deref_reg, carried)'
               % (what, fmt(fv), fmt(pv)))
         return True
     return rn.same(fv, pv, False, [], what)
@@ -2520,6 +2533,12 @@ def cmp_suspend(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, next_pc, n0
                   % (1 + i, fmt(fv), fmt(pv)))
             carried.add(pv)
             continue
+        if CARRY_SUSPEND_DEREF and fv and pv and not PU.is_stale(fv) and (
+                CARRY_PMV_REFO and (tuple(fv), tuple(pv)) in PMV_DEREF
+                or CARRY_DEREF_REG and (tuple(fv), tuple(pv)) in DEREF_PAIRS):
+            print('      declared: suspend record cell %d holds %s, pimm.py %s (dereferenced'
+                  ' value, carried)' % (1 + i, fmt(fv), fmt(pv)))
+            continue
         if not rn.same(fv, pv, False, [], 'arg'):
             fails.append('cell %d %s, pimm.py argument %s' % (1 + i, fmt(p.mem.get(rec + 1 + i)), fmt(pv)))
     if p.mem.get(rec + 12) != (COD, m.mem[g + G_CODE][1]):
@@ -2660,6 +2679,39 @@ DECLARE_ATOM_MRB = True       # injection 'atom_mrb_undeclared'
 # projection): a woken variable's pointer value differing from pimm.py's
 # in the MRB alone, firmware on.  Injection 'bind_mrb_undeclared'.
 DECLARE_BIND_MRB = True
+# U3e nineteenth step (2026-12-04): 'atom_mrb' outside a wake.  get_value
+# binding a variable it reached through a REFx (0e3b, MCF 0c sets sw01) to
+# an atomic value: 0864 writes the value, 09d0 tests sw01 and 09d1 writes
+# it again with its MRB on (mrb_on, em2_30), as cmp_wake's 0a5c-0a5e do;
+# pimm.py keeps the MRB on pointers only.  Declared (OURS, a projection,
+# as DECLARE_ATOM_MRB): a cell pimm.py binds to an atomic value that the
+# firmware holds with the MRB on, the value equal, written by 09d1.
+# Injection 'gv_atom_mrb_undeclared' (u3e_ipl.py).
+DECLARE_GV_ATOM_MRB = True
+GV_MRB_WORD = 0x09d1
+GV_HEAP_RE = re.compile(r'heap ([0-9a-f]+): firmware ([0-9a-f]{2}):([0-9a-f]{8}), '
+                        r'pimm.py ([0-9a-f]{2}):([0-9a-f]{8})$')
+
+
+def declare_gv_atom_mrb(p, n0, fails):
+    """DECLARE_GV_ATOM_MRB, above: drops 'heap A: firmware {Tx, v},
+    pimm.py {To, v}' for an atomic T when 09d1 ran."""
+    if GV_MRB_WORD not in [u for u, _ in p.trace[n0:]]:
+        return fails
+    out = []
+    for f in fails:
+        mt = GV_HEAP_RE.match(f)
+        if mt:
+            a = int(mt.group(1), 16)
+            fv, pv = [(int(mt.group(k), 16), int(mt.group(k + 1), 16)) for k in (2, 4)]
+            if fv == (pv[0] | 1, pv[1]) and fv != pv and pv[0] not in check_pu.POINTER_TAGS:
+                print('      declared: heap %x := %s, pimm.py %s (bound through a REFx: 09d1'
+                      ' writes the value MRB on, gv_atom_mrb)' % (a, fmt(fv), fmt(pv)))
+                continue
+        out.append(f)
+    return out
+
+
 WAKE_LOOP_REVERSED = False    # injection 'wake_loop_reversed' (the third step's loop)
 DECLARE_DEREF_REG = True      # injection 'deref_reg_undeclared'
 DEREF_REG_MARKED = True       # injection 'deref_reg_marked_off' (U3d)
@@ -2892,6 +2944,7 @@ def declare_deref_reg(p, an0, fails, mem0=None):
                 print('      declared: A%d := %s, the end of its chain (pimm.py keeps the'
                       ' reference)' % (i, fmt(v)))
                 CARRIED.add(i)
+                DEREF_NEW.append(i)
                 continue
         out.append(f)
     return out
@@ -2910,6 +2963,49 @@ def declare_deref_reg(p, an0, fails, mem0=None):
 # register (any other instruction) takes it out.  Injection
 # 'pmv_carried_undeclared' (u3e_ipl.py).
 DECLARE_MARKED_CARRIED = True
+# U3e nineteenth step (2026-12-04): the guard's 'deref_reg' carried into
+# a copy.  wait_value 5, 1 (u3e_ipl 1012) on A1 = {REFo, c}, c holding a
+# string: the firmware's 390d leaves the string in A1 (opda := MDR1, the
+# dereferenced value; 34be's dereference gives c back, as READ_DEREF_KEPT),
+# pimm.py keeps the reference; 1016 write_value 1 copies A1 into a new
+# structure.  Declared (OURS, a projection): the pair (the firmware's
+# value, pimm.py's register) a guard's declare_deref_reg named, held while
+# pimm.py's register is a REF whose chain ends, in pimm.py's memory, at
+# the same value up to the MRB, is carried where it is copied
+# (carried_fresh_mrb, same_carried).  Injection 'deref_reg_carried_off'.
+CARRY_DEREF_REG = True
+DEREF_PAIRS = set()           # (the firmware's value, pimm.py's {REF, cell})
+DEREF_NEW = []                # the registers declare_deref_reg just named
+
+
+PIMM_NOW = {}                 # pimm.py's registers and memory after the step (run())
+
+
+def pimm_now_step(m, lines):
+    for ln in lines:
+        f = ln.split()
+        if f[0] in ('R', 'M'):
+            w = (int(f[2][:2], 16), int(f[2][2:], 16))
+            if f[0] == 'R':
+                PIMM_NOW['reg'][int(f[1])] = w
+            else:
+                PIMM_NOW['mem'][m.load + int(f[1])] = w
+
+
+def pair_deref_reg(p, m, regs):
+    """CARRY_DEREF_REG, above: record the pairs for the registers just
+    declared."""
+    for i in regs:
+        fv, pv = p.an.get(i), PIMM_NOW['reg'].get(i)
+        if not fv or PU.is_stale(fv) or not pv or pv[0] & ~1 != pimm.REF:
+            continue
+        end, n = pv, 0
+        while end and end[0] & ~1 == pimm.REF and n < 16:
+            end, n = PIMM_NOW['mem'].get(end[1]), n + 1
+        if end and (end[0] & ~1, end[1]) == (fv[0] & ~1, fv[1]):
+            DEREF_PAIRS.add((tuple(fv), tuple(pv)))
+
+
 CARRIED = set()
 # U3e eighteenth step (2026-12-04): put_marked_value x, y on A[y] a REFo
 # held directly runs the immediate's own row (setup.ODPF0_OWN_ROW): the
@@ -3041,6 +3137,10 @@ def carried_fresh_mrb(p, rn, fails):
                 continue
             if CARRY_PMV_REFO and fv and (fv, pv) in PMV_DEREF:
                 print('      declared: %s %s holds %s, pimm.py %s (put_marked_value refo, carried)'
+                      % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
+                continue
+            if CARRY_DEREF_REG and fv and (fv, pv) in DEREF_PAIRS:
+                print('      declared: %s %s holds %s, pimm.py %s (deref_reg, carried)'
                       % (w[0], w[1].rstrip(':'), fmt(fv), fmt(pv)))
                 continue
         out.append(f)
@@ -3525,6 +3625,13 @@ CARRY_READ_SINGLE = True
 # 'suspend_carried_off' (u3e_ipl.py).
 CARRY_SUSPEND = True
 READ_SINGLE = set()
+# U3e nineteenth step (2026-12-04): the marked / guard dereference pairs
+# (PMV_DEREF, DEREF_PAIRS: the firmware's value where pimm.py keeps a
+# reference) carried into a suspension record's argument cells too
+# (u3e_ipl 1113: argv 2 holds 00:3fff, set by set_marked_value 1035 from
+# A1, where pimm.py's holds {REFx, ..}).  OURS projection, as
+# CARRY_SUSPEND's.  Injection 'suspend_deref_carried_off' (u3e_ipl.py).
+CARRY_SUSPEND_DEREF = True
 
 
 # U3e seventeenth step (2026-12-04): new_atom's supply cells (u3e_ipl

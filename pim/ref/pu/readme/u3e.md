@@ -1618,3 +1618,61 @@ stop, check_hash's REF pin).
 walks' second pass (a REFo to a REFo), the REFx twins of both marked
 instructions, the 0dc0 / 0e00 tables' other rows (the same words at
 0dc8-0dce, 0e02, 0e08-0e0f), b_add on tags other than REFo.
+
+## U3e, nineteenth step: wait_value on two strings, and on to the priority built-in (2026-12-04)
+
+**ipl: 1,007 -> 1,125 of 1,157 matched, 22,486 -> 23,129 held words. STOP
+1131 `calculate_priority_from_minimum` at `1d94`, CNDF 1** (the prio
+probe's open word; both readings, carry and borrow, reach `1d9d`'s
+`shift_left` in the multiply loop, so the run does not decide it). The
+held words were read with `asm/mekbn.py --rtl` / `--dis`; condition names
+are rassy's `cndf_others` list (`asm/ptfdump.py pimmutil rassy --list`).
+
+**wait_value 5, 1 (1012).** x is `{STRGx, ..}` held directly, y `{REFo, c}`
+with c holding a string. The held path: `38d6` (row 5; `read opda`, CNDF c:
+COND := A[y] is a REF) case-branches on x's tag to `392f`; `390a` falls to
+`390b` on that COND, which calls `34be`, the freeing dereference (`34c0` /
+`34d4` / `34d5` free each REFo's cell; `34c3` -> `34da` -> `34db` give the
+cell back when the value reached is MRB-on, as `READ_DEREF_KEPT`); `390c`
+'jump 3a36 if cond' (3a36: A[y] := MDR1, R04 := R11, the variable pushed
+on R18 / R17: the suspension); `390d` -> `3548`: the two strings, re-stamped
+by `em2_20`, compared (`354a` set_alf on MDR1 - MDR2, `3536` alf_same_tag,
+`354c` -> `353f`-`3544` the word loop on lc), then the end at pimm.py's
+next instruction.
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `setup.FORMS['wait_value'] = ('s_tag', 'x')` (wait's nano-code but DFF 3; its rows read y themselves) | OURS, with support; DFF 3's dereference NOT discriminated (x held directly) | 1012 | `wait_value_form_off`: STOP 1012 |
+| `pu.J1_CNDF_WORDS` + 34db: the routine's exit forms the COND it returns (CNDF 2 on XR + 0: false, bound) | INFERENCE, word-scoped. Static support: the 34c0 table's exits (after 34d5's 'W1d is a REFo') carry CNDF 1 / 2, the 34e0 table's (after 34d9 formed CNDF 1) carry none, its unbound exit 34f2 re-forms CNDF c; 34d3 does not fit simply (NOT run) | 1012 | `j1_cndf_34db_off`: FAIL 1012 (R04 = R11: suspends) |
+| `pu.TDAR_HELD_WORDS` + 354a: 3548's case_tag_setup holds across 3549 (no set-up) | INFERENCE, as 0e36 | 1012 | `tdar_held_354a_off`: STOP 1012 at 354a |
+| `pu.ALF_LATCHED` + `alf_same_tag` (cndf_others 4): the latch inputs' 6-bit tags equal | name HELD-SOURCE, reading INFERENCE; the MRB bit NOT discriminated (both stamped 0e) | 1012 | `alf_same_tag_poison`: STOP 1012 at 354b; `alf_same_tag_false`: FAIL 1012 (35a1, R04 := R11) |
+| `u3_goals.DECLARE_GV_ATOM_MRB`: get_value binding through a REFx (0e3b sets sw01; 09d1 writes the atom again MRB on), pimm.py MRB off | OURS projection, as `DECLARE_ATOM_MRB` (cmp_wake) | 1014 | `gv_atom_mrb_undeclared`: FAIL 1014 (heap e0100206) |
+| `u3_goals.CARRY_DEREF_REG` (`DEREF_PAIRS`; `PIMM_NOW`, pimm.py's registers and memory per step): a guard's dereferenced register paired with pimm.py's reference when its chain ends at the same value, carried into copies | OURS projection | 1016 | `deref_reg_carried_off`: FAIL 1016 (write_value's cell) |
+| `setup.ODPF7_TAGS_RUN` + 00: set_marked_value on an INTo, COND false, 32b9 -> the 32a0 constants row 32a2 | INFERENCE, as the REFo row's set-up; the goto vs the fall-through at this instance NOT discriminated (`smv_cond_off` / `smv_cond_inverted` FAIL first at 946) | 1035 | `smv_into_off`: STOP 1035 |
+| `u3_goals.CARRY_SUSPEND_DEREF`: the PMV_DEREF / DEREF_PAIRS pairs carried into a suspension record's argument cells | OURS projection, as `CARRY_SUSPEND` | 1113 | `suspend_deref_carried_off`: FAIL 1113 (cell 2) |
+| `setup.FORMS['write_marked_value'] = ('s_odpf0', 'x')`: put_marked_value's start on x (323c, TDAR column 5) | OURS, with the held static support (entry \| 4); the own row 3238-323a NOT run | 1121 | `wmv_form_off`: STOP 1121 |
+
+**Bluespec.** `bsv/PimKl1Pu.bsv` mirrors the three pu.py rules (34db in
+`cndfFree`, 354a beside 0e36's held TDAR, alf_same_tag on the latch's
+tags); the forms and the INTo row reach it as pokes. Lockstep: no word
+differs; pins moved: ipl (39,623, 0, None, 5,541) -> (40,266, 1, '1d94',
+6,234) (the PU stop at 1d94 matched on both sides), sweep records and
+stops unchanged (21,118 / 2,437), its pokes 45,518 -> 45,507; coverage
+1,026 -> 1,058 in both (`u4_lockstep.py`, `pu_coverage.py`).
+
+**Injections re-run** (`tools/inject_rediff.sh 2adbf42f`): 415 injections
+re-run vs 2adbf42f: 0 lost, 0 superseded, 1 gained, 177 changed, 10
+added, 0 removed (caught in both 391; uncaught in both 23). The 10 added
+are the table's u3e_ipl injections; the 177 changed are still caught,
+their message text moved with the pin. GAINED: `ipl_tdar_tdpf1_col7`
+(TDPF 1's column 7 instead of 6), NOT discriminated since the fourth step
+(row 41 above), now FAIL 1012: wait_value's 38d6 case-branches on x's
+STRGx through column 6 (column 7 lands elsewhere: reg 5 written {LISTx,
+..}, R04 the alternative).
+
+**Open.** 1d94 (CNDF 1) and the multiply loop's `shift_left` at 1d9d /
+1da0 / 1da2; `pimm.py`'s `calculate_priority_from_minimum` is OURS (the
+range 0..4096, Y = X), so the firmware's value, computed from the shoen's
+range, need not equal it. Not run: 34be's unbound exits (34dc, 34d3, 34f2)
+and its REFx table 34e0, write_marked_value's own row, wait_value's other
+x rows.

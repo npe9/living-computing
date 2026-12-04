@@ -306,8 +306,23 @@ PIMM_WAITING = 6
 # old element dereferenced (pu LONG_EM1_FREE_W_WORDS + 0e0b; u3_goals
 # declare_sve_old_deref) and read_variable's 3440 row 3 (+ 3443;
 # READ_DEREF_KEPT).  999-1007 match; STOP 1012 wait_value (no set-up form).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1007, words=22486,
-                  stop="1012 wait_value 'no set-up form for wait_value'")
+# Nineteenth step (2026-12-04; ref/pu/readme/u3e.md "U3e, nineteenth
+# step"): wait_value on two strings (setup FORMS 'wait_value', s_tag; y's
+# freeing dereference 34be returns COND from its exit word's own CNDF,
+# pu.J1_CNDF_WORDS + 34db; the string compare's case_branch 354a on
+# 3548's set-up, pu.TDAR_HELD_WORDS; 3536's alf_same_tag, pu.ALF_LATCHED),
+# get_value binding through a REFx with the MRB on (u3_goals
+# DECLARE_GV_ATOM_MRB), the guard's dereferenced register carried into
+# write_value (u3_goals CARRY_DEREF_REG).  1008-1030 match; STOP 1035
+# set_marked_value on an INTo (ODPF7_TAGS_RUN).  Then set_marked_value on
+# an INTo (setup ODPF7_TAGS_RUN + 00: the 32a0 table's constants row) and
+# the dereference pairs carried into a suspension record (u3_goals
+# CARRY_SUSPEND_DEREF).  1035-1115 match; STOP 1121 write_marked_value (no
+# set-up form).  Then write_marked_value's form (setup 's_odpf0' on x, as
+# put_marked_value's).  1121-1130 match; STOP 1131
+# calculate_priority_from_minimum at 1d94, CNDF 1 (the prio stop's word).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1125, words=23129,
+                  stop='1131 calculate_priority_from_minimum 1d94: CNDF 1 (condition not known)')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -773,6 +788,18 @@ INJECT = {
     'long_em1_free_w_3443_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x3443),
     'sve_old_deref_undeclared': _set(U3, DECLARE_SVE_OLD_DEREF=False),
     'read_deref_kept_off': _set(U3, READ_DEREF_KEPT=False),
+    # The nineteenth step's rules off (OBSERVED in the step's README section)
+    'wait_value_form_off': lambda: SU.FORMS.pop('wait_value'),
+    'j1_cndf_34db_off': lambda: PU.J1_CNDF_WORDS.discard(0x34db),
+    'tdar_held_354a_off': lambda: PU.TDAR_HELD_WORDS.discard(0x354a),
+    'alf_same_tag_poison': _set(PU, ALF_LATCHED=tuple(n for n in PU.ALF_LATCHED
+                                                     if n != 'alf_same_tag')),
+    'alf_same_tag_false': _set(PU, ALF_SAME_TAG_FALSE=True),
+    'gv_atom_mrb_undeclared': _set(U3, DECLARE_GV_ATOM_MRB=False),
+    'deref_reg_carried_off': _set(U3, CARRY_DEREF_REG=False),
+    'smv_into_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x00),
+    'suspend_deref_carried_off': _set(U3, CARRY_SUSPEND_DEREF=False),
+    'wmv_form_off': lambda: SU.FORMS.pop('write_marked_value'),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

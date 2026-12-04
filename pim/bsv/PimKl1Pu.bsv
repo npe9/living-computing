@@ -128,7 +128,8 @@ function Bit#(16) sgn4(Bit#(4) d) = signExtend(d);     // J4_SIGNED
 // pu.cndf_free: CNDF forms a condition (not in a JMPF 1 word; JMPF 9's does,
 // RULES['jmpf9_cndf']; and the JMPF 1 words of pu.J1_CNDF_WORDS, U3e eighth
 // step: new_vector's page loop 1ef6 / 1ef8)
-function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8 || u == 'h297a;
+function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8 || u == 'h297a
+                                        || u == 'h34db;   // J1_CNDF_WORDS (U3e nineteenth step: 34db)
 
 // pu.em_jump_busy
 function Bool emJumpBusy(MW x);
@@ -658,6 +659,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (em1 == 0) c = cvOf(la.v.v == 0);              // alf_zero
       else if (em1 == 7) c = cvOf(la.a.v > la.b.v);         // alf_high (unsigned)
       else if (em1 == 1) c = cvOf(la.v.v[31] == 1);         // alf_sign (U3e fourteenth step)
+      else if (em1 == 4) c = cvOf(la.a.tag[5:0] == la.b.tag[5:0]);  // alf_same_tag (nineteenth step)
       else c = CPoison;                                      // not ALF_LATCHED
     end
     else if ((cnd == 7 && free && em1 == 'h0d) || (cnd == 6 && free)) begin   // lc_zero / lc_one
@@ -993,7 +995,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (upc == 'h3d8a && tdarN != tdar) btd = tdar;             // CASE_OLD_TDAR_WORDS
       if (btd.k == TS) begin end                                  // RULES['jmpf3_s_tdar']
       else if (btd.k == TNone || !(btd.cyc == cycle - 1
-               || (btd.cyc < cycle && (tdarClean || upc == 'h0e36)))) begin s = s | sb(86); end  // TDAR_HELD_WORDS
+               || (btd.cyc < cycle && (tdarClean || upc == 'h0e36 || upc == 'h354a)))) begin s = s | sb(86); end  // TDAR_HELD_WORDS
       if ((target[5:0] & btd.b[5:0]) != 0 || btd.b > 63) begin s = s | sb(87); end  // RULES['case_wide']
       target = target | zeroExtend(btd.b);
     end

@@ -128,7 +128,10 @@ messages, `read_variable`'s dereference and R19's refill declared,
 the firmware's single-reference collection run (`put_marked_value` and
 `set_marked_value` walking a REFo, `set_vector_element` and `b_add`
 through a REFo, freed cells declared), `otherwise` suspending, 557-1007
-match, STOP 1012 `wait_value`). Story:
+match, STOP 1012 `wait_value`; nineteenth step: `wait_value` on two
+strings (34be's exit COND, the string compare), `set_marked_value` on an
+INTo, `write_marked_value`, dereference pairs carried, 1012-1125 match,
+STOP 1131 `calculate_priority_from_minimum` at 1d94, CNDF 1). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep

@@ -212,6 +212,16 @@ FORMS = {
     # interleave wait_value's (38c0 / 38c2, two words apart).  Injection
     # 'wait_form_off'.
     'wait': ('s_tag', 'x'),
+    # U3e nineteenth step (2026-12-04): wait_value x, y (entry 38c2;
+    # nano-code ACF 5, DFF 3, ODPF 6, OS1F 4, ODSF 2, TDPF 1, tag immediate
+    # INTo): wait's nano-code but DFF 3 (and 'wait' at 38c0, its rows two
+    # words apart).  The S-stage tag test on x (OURS: pimm.py's
+    # i_wait_value reads x and y), with support: the rows read y themselves
+    # (38d6 'read opda', CNDF c: COND := A[y] is a REF; 392f / 390b, MAR1 /
+    # MDR1 := opda).  x held directly {STRGx, ..} takes row 5 (as wait's,
+    # S_DIRECT_MRB_ROW).  DFF 3's dereference (thesis printed p.128) is NOT
+    # discriminated: x is held directly.  Injection 'wait_value_form_off'.
+    'wait_value': ('s_tag', 'x'),
     # U3e fourth step (2026-11-30): wait_integer x, c16 (entry 39a0;
     # nano-code ACF 5, DFF 2, ODPF 4, OS1F 1, ODSF 0, TDPF 1, tag
     # immediate INTo): wait_atom's nano-code (3960) but EMO1 9 and the
@@ -454,6 +464,17 @@ FORMS = {
     # Injections (u3e_ipl.py): 'pmv_form_off', 'pmv_row_entry',
     # 'pmv_tdar_off', 'pmv_tdar_col6', 'pmv_tdar_col7'.
     'put_marked_value': ('s_odpf0', 'y'),
+    # U3e nineteenth step (2026-12-04): write_marked_value x (entry 3238;
+    # nano-code ACF 4, DFF 2, ODPF 0, OS1F 0, ODSF 0, TDPF 2, EMO2 6 = the
+    # tag immediate REFo): put_marked_value's ODPF 0 start on x (the
+    # immediate's own row 3238-323a, a REFo walk like 3278's; the others
+    # entry | 4 = 323c with MDR1 := A[x] and TDAR column 5, the static
+    # support above).  OURS (pimm.py's i_write_marked_value marks reg[x]
+    # and writes it at sp).  Run at u3e_ipl 1121 on {STRGx, ..} held
+    # directly: 323c (MAR2 := R02, MDR2 := MDR1 em2_30, R02 + 1), TDAR 3 ->
+    # 3243 (A[x] := MDR2, [MAR2] := MDR2).  The own row is NOT run.
+    # Injection 'wmv_form_off'.
+    'write_marked_value': ('s_odpf0', 'x'),
     # U3e seventh step (2026-12-01): new_vector x, y (GMI 22:d3, entry 1e7a;
     # nano-code ACF 0, DFF 2, ODPF 0, OS1F 0, ODSF 0, EMO2 7): no set-up.
     # OURS, with support: 1e7a calls 0d87, which loads MDR1 and MAR1 from
@@ -567,6 +588,12 @@ ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
 # 'pmv_own_mar1_stale' (MAR1 not given).
 ODPF0_OWN_ROW = True    # injection 'pmv_own_row_off'
 ODPF7_TAGS_RUN = {0x06}     # set_marked_value's A[y] tags run (FORMS above)
+# U3e nineteenth step (2026-12-04): an INTo A[y] too (u3e_ipl 1035): COND
+# false, 32b8's goto not taken, 32b9 case-branches to the 32a0 table on
+# 32b8's case_tag_setup (column 5: INTo 2, 32a2: A[y] := MDR1, [MAR1] :=
+# MDR1, the argument cell).  The same set-up, INFERENCE as above; the
+# integer written to argv[x] is pimm.py's.  Injection 'smv_into_off'.
+ODPF7_TAGS_RUN.add(0x00)
 ODPF7_COND = True           # injections 'smv_cond_off' (None), 'smv_cond_inverted' (False)
 ODPF7_MAR1_ARG = True       # injection 'smv_mar1_off'
 ODPF0_OWN_MAR1 = True   # injection 'pmv_own_mar1_stale'
@@ -741,8 +768,10 @@ S_ENTRY = 0             # the injections: 's_imm_plus1' 1; 's_imm_row' 'row'
 #   structures, 4 UNDF, 6 the hooks, 8 EXREF, 10 MGHOK/EXMRF (all four
 #   jump to 24b1, the suspension path), 12 REF and the rest.  TDPF 1
 #   (column 6): met at u3e_ipl's wait (38d4, STRGx: column 6 lands on
-#   38ef, column 7 on 38e3, both x := MDR1 and end: NOT discriminated,
-#   'ipl_tdar_tdpf1_col7'; wait_atom's 3979 too, below).  Executed at 2447 (nil, ATOMo: column 7
+#   38ef, column 7 on 38e3, both x := MDR1 and end: NOT discriminated
+#   there; since the U3e nineteenth step discriminated by wait_value's
+#   38d6 case branch on STRGx, 'ipl_tdar_tdpf1_col7' FAIL 1012; wait_atom's
+#   3979 too, below).  Executed at 2447 (nil, ATOMo: column 7
 #   byte 0, row 2440).  Injections 'tdar_col_tdpf' (column = TDPF),
 #   'tdar_col6' (column 6: nil is 0 there too; the side case on VECT0o
 #   tells them apart).

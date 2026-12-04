@@ -44,13 +44,15 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, fifteenth step'),
               (PU_U3E, '## U3e, sixteenth step'),
               (PU_U3E, '## U3e, seventeenth step'),
-              (PU_U3E, '## U3e, eighteenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, eighteenth step'),
+              (PU_U3E, '## U3e, nineteenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
     ('1da3', '1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided'
      ' (prio probes)'),
-    ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop);'
+    ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop; u3e_ipl'
+     ' 1131 too, both readings reach 1d9d shift_left);'
      ' decided carry (a >= b) at 2981, 1e7e and 502c only (CND1_WORDS: b_shift_left,'
      ' new_vector\'s size check, set_vector_element\'s bound; discriminated)'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
@@ -150,12 +152,18 @@ PU_OPEN = [
      ' (ODPF2_OTHER_ENTRY, INFERENCE); set_marked_value (s_odpf7: one start, COND = REFo,'
      ' MAR1 := R10 + x; INFERENCE; the goto vs the 32a0 fall-through NOT discriminated by'
      ' value, only the freeing); otherwise\'s label (suspend\'s form) and OTHERWISE_SUSPENDS;'
-     ' wait_vector_N s_tag (OURS); READ_DEREF_KEPT (an MRB-on value keeps the variable)'),
+     ' wait_vector_N s_tag (OURS); READ_DEREF_KEPT (an MRB-on value keeps the variable).'
+     ' Nineteenth step: 1012-1125 match, STOP 1131 at 1d94: wait_value s_tag (OURS; DFF 3 NOT'
+     ' discriminated); 34db\'s own CNDF forms the COND 34be returns (J1_CNDF_WORDS, INFERENCE;'
+     ' 34be\'s unbound exits 34dc / 34d3 / 34f2 NOT run); 354a TDAR held, alf_same_tag (6-bit'
+     ' tags; the MRB bit NOT discriminated): INFERENCE, word-scoped; set_marked_value on INTo'
+     ' (goto vs fall-through NOT discriminated there); write_marked_value s_odpf0 x (own row'
+     ' NOT run); OURS projections GV_ATOM_MRB, DEREF_PAIRS, CARRY_SUSPEND_DEREF'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
-     ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column NOT discriminated (wait);'
+     ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
      ' discriminated), its REFo row 3278 run since the eighteenth step (ODPF0_OWN_ROW), REFx NOT run'),
 ]

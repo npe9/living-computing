@@ -473,6 +473,14 @@ CASE_OLD_TDAR_WORDS = {0x3d8a}
 # JMPF 1 words between; scoped to this word.  Injection 'tdar_held_off'
 # (u3e_merger.py).
 TDAR_HELD_WORDS = {0x0e36}
+# U3e nineteenth step (2026-12-04): 354a, the string compare's JMPF 3
+# case_branch (wait_value on two strings, u3e_ipl 1012: 390d -> 3548).
+# 3548 makes the set-up (CNDF 7 EM1 38, case_tag_setup mdr1 4, on the x
+# string); 3549 (JMPF 0, CNDF 0) forms none; 354a branches on the TGT
+# byte, base 3520 (STRG -> 3536).  INFERENCE as 0e36's: the TDAR holds
+# across a word that sets nothing up.  Word-scoped.  Injection
+# 'tdar_held_354a_off' (u3e_ipl.py).
+TDAR_HELD_WORDS.add(0x354a)
 # U3e sixth step (2026-12-01): the console service request (S9 and the
 # special registers), word-scoped to the console routines' tail 0f1f-0f33.
 #
@@ -546,6 +554,31 @@ J1_CNDF_WORDS = {0x1ef6, 0x1ef8}
 # 2930 and ends at the exception (1924 -> 1927).  Injection
 # 'j1_cndf_297a_off' (u3e_ipl.py).
 J1_CNDF_WORDS.add(0x297a)
+# U3e nineteenth step (2026-12-04): 34db, an exit of the freeing
+# dereference 34be-34dd (wait_value's 390b calls it for a REF y; 391c,
+# 3573 and 3577 too).  Every caller tests the COND the routine returns
+# with (390c 'jump 3a36 if cond', 391d / 3574 / 3578 branches): 3a36 is
+# the suspension (opda := MDR1, R04 := R11, the variable pushed on R18 /
+# R17).  The routine's exits other than the unbound one are JMPF 1 words
+# with CNDF 1 or 2 (34c2 / 34d3, the same word: MDR1 + 0, CNDF 1; 34c8-
+# 34d1: an ALF 3 em2_30 on MDR1, CNDF 1; 34db: XR + 0, CNDF 2); the
+# unbound exit 34dc (from 34d2, column 5's row 12) has none and keeps
+# 34d2's COND (W1d a REFo).  Read with the word's own CNDF forming COND
+# (as J1_CNDF_WORDS above), 34db returns COND false (XR, a cell address,
+# is not zero); read without, 390c tests 34d5's 'W1d is a REFo' and a
+# bound string reached through a REFo suspends.  34d3 (an unbound
+# variable whose last pointer is not a REFo) does not fit either reading
+# simply: NOT run, not decided.  Static support, the routine's REFx side
+# (34d6 -> 34d9 -> the 34e0 table, after a REFx pointer): 34d9 (JMPF 3, a
+# word whose CNDF is free) forms CNDF 1 itself before the branch, and
+# that table's bound exits carry no CNDF (34e2 = 34c2 but for CNDF 1,
+# 34e8-34ed and 34f0 / 34f1 none, where 34c8-34d1 have 1) while its unbound
+# exit 34f2 forms CNDF c (W1d a REF): where COND is already false the
+# exits leave it, where 34d5 left 'REFo' (the 34c0 table) they re-form it.  INFERENCE, word-scoped to 34db
+# (the exit run: 1012's y = {REFo, c}, c = {STRGx, ..}, 34c3 -> 34da ->
+# 34db gives c back, as READ_DEREF_KEPT).  Injection 'j1_cndf_34db_off'
+# (u3e_ipl.py).
+J1_CNDF_WORDS.add(0x34db)
 _UPC = [None]           # the word being evaluated (cndf_free reads it)
 CND1_MODE = {}          # upc -> 'borrow': a one-word injection (u3e_ipl 'nv_cnd1_borrow')
 # ALF 2 EM2 0, rassy's tag_to_value (HELD-SOURCE name, pu.RULES['alf2']):
@@ -595,6 +628,18 @@ ALF_LATCHED += ('alf_high',)
 # NOT discriminated (no run sets it).  Injection 'alf_sign_poison'
 # (u3e_merger.py).
 ALF_LATCHED += ('alf_sign',)
+# U3e nineteenth step (2026-12-04): alf_same_tag (rassy cndf_others
+# position 4, HELD-SOURCE name) formed from the latch too: the two inputs'
+# tags (6 bits) equal.  INFERENCE from the name.  Formed at 3536 (the
+# string row of 354a's case_branch) on 354a's set_alf latch (MCF EM1 01:
+# MDR1 - MDR2, the two strings' pointers, both stamped by 3548 / 3549's
+# em2_20), tested by 354b's 'jump 35a1 if not cond' (35a1-35a2: R04 :=
+# R11, the guard fails): two strings go on to 354c and the word compare
+# 353f-3544.  Only equal tags run (u3e_ipl 1012); whether the MRB bit is
+# compared is NOT discriminated (both stamped 0e).  Injections
+# 'alf_same_tag_poison' (STOP 1012 at 354b), 'alf_same_tag_false'.
+ALF_LATCHED += ('alf_same_tag',)
+ALF_SAME_TAG_FALSE = False    # injection 'alf_same_tag_false'
 ALF_HIGH_REVERSED = False     # the injection
 # Also decided at suspend's 1c64 (alf_high on 1c63's latch: [b4], the
 # suspension stack base sspb, against R17, ssp, which the first noting's
@@ -1975,6 +2020,8 @@ def alf_cond(latch, name):
         if ALF_HIGH_SIGNED:
             return _signed(x[1] & M32) > _signed(y[1] & M32)
         return x[1] & M32 > y[1] & M32
+    if name == 'alf_same_tag':
+        return a[0] & 63 == b[0] & 63 and not ALF_SAME_TAG_FALSE
     return a[1] & M32 == b[1] & M32
 
 
