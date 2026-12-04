@@ -182,7 +182,8 @@ endmodule
 interface PreClear;
   method Bool   pending;                  // a test level is in the look-ahead
   method Bool   cleared(HWordAddr pc);    // pc's test level was processed and retired
-  method Action loaded(HWordAddr pc);     // rl_preclear loaded pc's test level
+  method Bit#(32) loadedAt;               // the clock it was loaded
+  method Action loaded(HWordAddr pc, Bit#(32) at);   // rl_preclear loaded pc's test level
   method Action retired;                  // the test level left the head
   method Action started;                  // the instruction starts: consumed
   method Action forget;                   // housecleaned, or an interruption taken
@@ -191,12 +192,13 @@ endinterface
 module mkPreClear (PreClear);
   Reg#(Maybe#(HWordAddr)) forPc <- mkReg(tagged Invalid);
   Reg#(Bool)              done  <- mkReg(False);
+  Reg#(Bit#(32))          at    <- mkReg(0);
   // The methods only raise wires, and one rule of the box's own applies
   // them after the core's arms have read the registers: so the box adds
   // no ordering between the core's rules (each method is called by arms
   // that are exclusive already, and `forget`, called by several, is an
   // OR).
-  RWire#(HWordAddr) loadW    <- mkRWire;
+  RWire#(Tuple2#(HWordAddr, Bit#(32))) loadW <- mkRWire;
   PulseWire         retireW  <- mkPulseWire;
   PulseWire         startW   <- mkPulseWire;
   PulseWire         forgetW  <- mkPulseWireOR;
@@ -207,9 +209,10 @@ module mkPreClear (PreClear);
       forPc <= tagged Invalid;
       done  <= False;
     end
-    else if (loadW.wget matches tagged Valid .pc) begin
+    else if (loadW.wget matches tagged Valid {.pc, .c}) begin
       forPc <= tagged Valid pc;
       done  <= False;
+      at    <= c;
     end
     else if (retireW && isValid(forPc))
       done <= True;
@@ -217,7 +220,8 @@ module mkPreClear (PreClear);
 
   method Bool pending = isValid(forPc) && !done;
   method Bool cleared(HWordAddr pc) = done && forPc == tagged Valid pc;
-  method Action loaded(HWordAddr pc) = loadW.wset(pc);
+  method Bit#(32) loadedAt = at;
+  method Action loaded(HWordAddr pc, Bit#(32) c) = loadW.wset(tuple2(pc, c));
   method Action retired = retireW.send;
   method Action started = startW.send;
   method Action forget  = forgetW.send;

@@ -148,6 +148,62 @@ module mkStretchCore(StretchCore);
   // A9 step 7: the pre-clearing test level of T / SWAP / RNX (the note at
   // preClearLevels; StretchLookAhead's mkPreClear).
   PreClear     pre  <- mkPreClear;
+  // >>> T, SWAP AND RNX: "LA IS PRE-CLEARED BY FIRST LEVEL" (fidelity_plan.md
+  // A9 step 7, 2026-12-03). <<<  Table A-2 sheet 1 (printed A-10, PDF 69,
+  // the page image) gives each a test level first, then its store(s), then
+  // a NOOP; the sources and the READING are at StretchLookAhead's
+  // mkPreClear.  THE MODEL: the I-box loads the test level at the tail
+  // (rl_preclear, one arm clock, in rl_prepare's place, behind any older
+  // levels: it is the level that clears them), and the instruction starts
+  // (rl_prepare) only once that level has been processed at the head
+  // (rl_ilev_timer, iboxLevelClocks, which waits out the interruption
+  // window) and retired (rl_store_retire).  An interruption an older level
+  // raises is then taken with the test level housecleaned and the
+  // instruction not yet started: its stores are never made ahead.  Before
+  // this step a transmit started as soon as the look-ahead had drained,
+  // which could be inside the two clocks before the older level's
+  // interruption was seen (intWin), and its stores reached the `stored`
+  // backstop in rl_int_recover (decks/int_recovery_levels.strap case B).
+  // NOT BUILT: the store levels themselves (one a word, TR00.722 p.37):
+  // the transfer still writes through mkXmitBox, paced by Table 9's loop
+  // (StretchXmitTiming), with every arm held off (busyXfer) -- with the
+  // look-ahead pre-cleared no older level can interrupt them, so holding
+  // them would change only the ring's occupancy, which nothing after the
+  // transfer reads while it runs.  The final NOOP is the level the
+  // transmit / RNX already loads when it starts (loadIboxLevel, A9 step 3).
+  // `preClearLevels` is the switch (False: the instruction starts once the
+  // look-ahead has drained, as before).  ON since A9 step 7 (b),
+  // 2026-12-03: decks/preclear_test_level.strap (cases T, S, R) and
+  // int_recovery_levels case B see it; the moved pins and why are in
+  // fidelity_plan.md A9 step 7.
+  Bool preClearLevels = True;
+  // A TRANSMIT'S TEST LEVEL IS PART OF ITS OWN I-BOX TIME.  Its fixed part
+  // (StretchXmitTiming's xmitFixedClocks) holds Table 9's "LA dr" -- "LA
+  // is emptied before the actual transmission of information" (Perf.
+  // Char. Vol. 1 PDF 105, printed 98) -- in a remainder FIT to atlas PDF
+  // 107; the pre-clearing test level is that emptying.  So the transmit's
+  // I-box clock starts when its test level is loaded, and the clocks spent
+  // waiting for the level to leave the look-ahead are taken off its budget
+  // ("budget - elapsed", as rl_exec_resume charges an instruction that
+  // read first).  MEASURED (A9 step 7): charged on top instead, every one
+  // of the 47 generated T / TI cells (atlas PDF 106-107) moved by exactly
+  // +4.0 clocks, from within 1 clock (up to 15 words) to +3.1..+3.9.
+  // Not SWAP (its budget is budgetClocks', not the fit, and holds no LA
+  // drain) nor RNX (Table 4's "LAdr" is not charged: StretchTiming).
+  function Bool preClearCredits(DecodedInstr d, HWordAddr pc);
+    Bool r = False;
+    if (d matches tagged Transmit .t &&& t.swap == 0) r = preClearLevels && pre.cleared(pc);
+    return r;
+  endfunction
+  function Bool preClears(DecodedInstr d);
+    Bool r = False;
+    case (d) matches
+      tagged Transmit .*: r = True;
+      tagged DirIndex .x: r = (x.code == dixop_RNX);
+      default: r = False;
+    endcase
+    return r;
+  endfunction
   // A8 (a), 2026-11-30: the I-box's preparation stages as modules
   // (StretchIBoxStages.bsv): the Y-to-Z transfer and decode, and the index
   // fetch + modification + word-boundary crossing.  rl_prepare calls them.
@@ -675,7 +731,9 @@ module mkStretchCore(StretchCore);
                                            Maybe#(HWordAddr) intIC) =
     actionvalue
       let r <- ebox.start(pc, len, di, replicate(0), 0, OwnerIbox, intIC);
-      startClk <= clk;
+      // A TRANSMIT'S I-BOX TIME STARTS AT ITS TEST LEVEL (preClearCredits).
+      Bit#(32) from = preClearCredits(di, pc) ? pre.loadedAt : clk;
+      startClk <= from;
       if (r matches tagged Valid .o) begin
         commitNext(pc, len, o);
         ixs.post(o.idxWrite);
@@ -692,7 +750,9 @@ module mkStretchCore(StretchCore);
         if (o.xmitStart matches tagged Valid .xs &&& xs.swap)
           $display("StretchCore: SWAP started at half-word %0d, %0d words", pc, xs.remaining);
         Bool taken = branchTaken(pc, len, o);
-        pseq.charge(iboxBudget(di, taken, o));   // completed in the dispatch clock
+        Bit#(16) b0 = iboxBudget(di, taken, o);
+        Bit#(32) waited = clk - from;            // 0 but for a transmit after its test level
+        pseq.charge((waited >= zeroExtend(b0)) ? 0 : b0 - truncate(waited));   // completed in the dispatch clock
         return tuple3(True, isHalt(di, o.next, pc), taken);
       end else
         return tuple3(False, False, False);
@@ -961,7 +1021,9 @@ module mkStretchCore(StretchCore);
   // RECOVERY: WHEN" note below armResume), and younger levels are
   // cancelled, with any I-box store held in a store level among them
   // (never made).  NOT when an I-box store was MADE ahead -- into words
-  // 0-31, T/SWAP, RNX (taken late after the drain, as before), and not for an interruption
+  // 0-15 (taken late after the drain, as before; T/SWAP and RNX start only
+  // once their pre-clearing test level has left, preClearLevels, A9 step
+  // 7, so none of theirs is made ahead), and not for an interruption
   // with any other cause (an I/O report, the timer, an I-box
   // instruction's own indicator): those still wait for the levels to
   // drain here.  docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL".
@@ -1129,8 +1191,9 @@ module mkStretchCore(StretchCore);
   // reshaped so that they discriminate again (int_recovery_levels case B,
   // int_recovery_index_stores case 6, vfl_box_release case T).  Table A-2's
   // "sometimes more" (B/BR/BE/NOP, BEW, SIC BEW, the taken SIC CB/CBR) is
-  // built behind `iboxMultiLevels` below (A9 step 5); BD, SIC BD, RNX,
-  // T/SWAP and EXIC are recorded there, not built.
+  // built behind `iboxMultiLevels` below (A9 step 5); the test level of
+  // T/SWAP and RNX behind `preClearLevels` (A9 step 7); BD, SIC BD, EXIC
+  // and the T/SWAP and RNX store levels are recorded there, not built.
   Bool iboxLevels = True;
   Bit#(32) iboxLevelClocks = 3;
   // >>> TABLE A-2'S SECOND AND LATER I-BOX LEVELS (fidelity_plan.md A9
@@ -1173,9 +1236,11 @@ module mkStretchCore(StretchCore);
   // there (measured: 479 with and without it).  That building it would
   // count that time twice is INFERRED, not sourced.  SIC BD's
   // "pre-cleared by 2 test levels" (the levels column prints one store;
-  // whether two test levels are loaded besides it is not said).  RNX,
-  // T / SWAP, EXIC (their stores are not held in store levels: the NOT
-  // HELD note at storeNeedsLevel).
+  // whether two test levels are loaded besides it is not said).  RNX's and
+  // T / SWAP's store levels (their test level IS built: preClearLevels,
+  // A9 step 7), EXIC (its stores are not held in store levels: the NOT
+  // HELD note at storeNeedsLevel; and see fidelity_plan.md A9 step 7 on
+  // its recovery).
   // SEEN since A9 step 6 (4): BR and the taken SIC CBR have deck cases
   // (decks/ibox_multi_level_time, rows C8 and C9: each level dropped gives
   // 594, not 597).  SIC BEW: n = 1 and n = 0 both give 594, so any change
@@ -1220,41 +1285,6 @@ module mkStretchCore(StretchCore);
   // (rl_ilev_extra), and the level it loads for each.
   Reg#(Bit#(2)) ilevOwed      <- mkReg(0);
   Reg#(LaLevel) ilevOwedLevel <- mkRegU;
-  // >>> T, SWAP AND RNX: "LA IS PRE-CLEARED BY FIRST LEVEL" (fidelity_plan.md
-  // A9 step 7, 2026-12-03). <<<  Table A-2 sheet 1 (printed A-10, PDF 69,
-  // the page image) gives each a test level first, then its store(s), then
-  // a NOOP; the sources and the READING are at StretchLookAhead's
-  // mkPreClear.  THE MODEL: the I-box loads the test level at the tail
-  // (rl_preclear, one arm clock, in rl_prepare's place, behind any older
-  // levels: it is the level that clears them), and the instruction starts
-  // (rl_prepare) only once that level has been processed at the head
-  // (rl_ilev_timer, iboxLevelClocks, which waits out the interruption
-  // window) and retired (rl_store_retire).  An interruption an older level
-  // raises is then taken with the test level housecleaned and the
-  // instruction not yet started: its stores are never made ahead.  Before
-  // this step a transmit started as soon as the look-ahead had drained,
-  // which could be inside the two clocks before the older level's
-  // interruption was seen (intWin), and its stores reached the `stored`
-  // backstop in rl_int_recover (decks/int_recovery_levels.strap case B).
-  // NOT BUILT: the store levels themselves (one a word, TR00.722 p.37):
-  // the transfer still writes through mkXmitBox, paced by Table 9's loop
-  // (StretchXmitTiming), with every arm held off (busyXfer) -- with the
-  // look-ahead pre-cleared no older level can interrupt them, so holding
-  // them would change only the ring's occupancy, which nothing after the
-  // transfer reads while it runs.  The final NOOP is the level the
-  // transmit / RNX already loads when it starts (loadIboxLevel, A9 step 3).
-  // `preClearLevels` is the switch (False: the instruction starts once the
-  // look-ahead has drained, as before).
-  Bool preClearLevels = False;
-  function Bool preClears(DecodedInstr d);
-    Bool r = False;
-    case (d) matches
-      tagged Transmit .*: r = True;
-      tagged DirIndex .x: r = (x.code == dixop_RNX);
-      default: r = False;
-    endcase
-    return r;
-  endfunction
   // The word an I-box store writes, as indexed now, any word; Invalid for
   // every other instruction (iboxStoreWord below drops words 0-31).
   function Maybe#(WordAddr) iboxStoreAddr(DecodedInstr d);
@@ -1337,7 +1367,7 @@ module mkStretchCore(StretchCore);
     return lve && st_;
   endfunction
   // The instruction being prepared waits for its pre-clearing test level
-  // (preClearLevels, the note at ilevOwedLevel).
+  // (the note at preClearLevels).
   function Bool preClearHolds(DecodedInstr d, HWordAddr pc) =
     preClearLevels && !isValid(intPC) && preClears(d) && !pre.cleared(pc);
   Bool prepPreClears = case (prepPrepared) matches
@@ -1482,7 +1512,8 @@ module mkStretchCore(StretchCore);
   // head (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
   // level by iboxHazard, the index words 16-31 are given back by the
-  // recovery levels, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled
+  // recovery levels, words 1-6 are not), T/SWAP, RNX (held instead behind
+  // their pre-clearing test level, preClearLevels), and the LAAR is not modelled
   // for it (Table A-2 says "yes"; the model's one LAAR is FP-only).
   // deferIboxStores is the switch the attributing injection turns off.
   // (deferIboxStores and iboxStoreWord are above prepWouldAct.)
@@ -1568,7 +1599,7 @@ module mkStretchCore(StretchCore);
   // instruction it completed.  Needs a free slot; while there is none the
   // I-box waits (rl_prepare's ilevOwed branch).
   Bool armIlevExtra = armPrepareBase && ilevOwed != 0 && la.count() < 4;
-  // THE PRE-CLEARING TEST LEVEL (preClearLevels, the note at ilevOwedLevel)
+  // THE PRE-CLEARING TEST LEVEL (the note at preClearLevels)
   // is loaded in rl_prepare's place too, when rl_prepare would otherwise
   // reach the instruction (the ladder it walks: the same terms), with a
   // free slot, and once per instruction.
@@ -1636,8 +1667,8 @@ module mkStretchCore(StretchCore);
     eArm.send;
   endrule
 
-  // THE PRE-CLEARING TEST LEVEL OF T / SWAP / RNX (preClearLevels, the
-  // note at ilevOwedLevel): loaded at the tail, LaTest, an I-box level like
+  // THE PRE-CLEARING TEST LEVEL OF T / SWAP / RNX (the note at
+  // preClearLevels): loaded at the tail, LaTest, an I-box level like
   // any other (processed at the head by rl_ilev_timer, retired by
   // rl_store_retire, housecleaned by cancelAll).
   rule rl_preclear (running && armPreClear);
@@ -1646,7 +1677,7 @@ module mkStretchCore(StretchCore);
                     data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                     branch: False, target: 0, storeAddr: tagged Invalid,
                     storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
-    pre.loaded(prepPc);
+    pre.loaded(prepPc, clk);
     pseq.runOn;
     eArm.send;
   endrule
@@ -1770,9 +1801,10 @@ module mkStretchCore(StretchCore);
   // made.  A store into an index word (16-31) is given back by the
   // recovery levels since A9 (b) (storeGivenBack; the machine's own
   // pseudo-store route, R23-9732 Figs 3.2.19-3.2.27).  NOT GIVEN BACK: an
-  // I-box store MADE ahead -- into words 0-15, T/SWAP, any other store
-  // isIboxStore counts (T reaches it: decks/int_recovery_levels.strap
-  // case B), or any store while
+  // I-box store MADE ahead -- into words 0-15, any other store
+  // isIboxStore counts (no longer T/SWAP or RNX: they start after their
+  // test level, preClearLevels, A9 step 7; a TI reached it at
+  // decks/int_recovery_levels.strap case B until then), or any store while
   // deferIboxStores is off -- so when one has started since the level's
   // load there is no recovery at all (`stored`, below); and any indicator
   // other than the index ones.  No time is charged for the housecleaning: no page found
@@ -1798,8 +1830,9 @@ module mkStretchCore(StretchCore);
       // recovery: the interruption is taken after the levels drain, late,
       // as before 2026-11-20 (the wrong-way recovery never meets this:
       // iboxHazard holds an I-box store while a guess is pending).  The
-      // backstop since the store level (docs/NEXT.md); REACHED by
-      // decks/int_recovery_levels.strap case B (a TI), A9 (b).
+      // backstop since the store level (docs/NEXT.md); reached by
+      // decks/int_recovery_levels.strap case B (a TI) from A9 (b) until A9
+      // step 7's pre-clearing test level; UNREACHED by any deck since.
       $display("StretchCore: interruption at half-word %0d NOT recovered: an I-box store ran ahead", nxt);
     else if (advanced || la.count() != 0 || pcReg != nxt) begin
       if (advanced) undoAdvance(r.rec, r.keepX, r.ownInd);

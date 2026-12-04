@@ -31,6 +31,15 @@
 ! for it, the level waits for the interrupting multiply, and the
 ! interruption lands first and is recovered (whereb 4253, x8 0, dstb 0):
 ! no deck reached the backstop.  With the TI first it runs ahead again.
+! RE-PINNED 2026-12-03 (fidelity_plan.md A9 step 7 (b), the pre-clearing
+! test level of T / SWAP / RNX on, StretchCore preClearLevels): the TI
+! loads its test level and does not start until that level has left the
+! look-ahead; the multiply's interruption is taken first, the test level
+! is housecleaned, and the recovery returns the counter to the TI ("index
+! unchanged" at 4253): WHEREB 4255 -> 4253, DSTB 7 -> 0 (the transmit
+! never made its store), X8 and X9 0.  The backstop is no longer reached
+! by any deck.  The TI's place in the trail is kept so the case still
+! sees the difference (switch off: the backstop again, 4255 / 7).
 ! Case A's two NOPs keep its BD out of the two clocks after the multiply
 ! (docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL" item 3, "A BD IN THE
 ! LATCH CLOCKS"): without them the first draft of this deck LOST case A's
@@ -62,12 +71,12 @@ RTNA    BD,  $+.32                   ! case A's routine branches here
         LVI, $X13, TBLB              ! case B's table
         SV,  $X13, $IA
         BE,  $+.32
-! CASE B: a transmit ahead of the multiply: the backstop.
+! CASE B: a transmit behind the multiply (the backstop until A9 step 7).
         L(N), NZF0
         /(N), NZF0
         L(U), ZF0
         *(N), NZF0                   ! ZM on: the interruption
-NEXTB   TI,  1, SRCB, DSTB           ! a store made ahead: not given back
+NEXTB   TI,  1, SRCB, DSTB           ! its test level first (A9 step 7)
         LVI, $X8, 1
         LVI, $X9, 1
         BD,  $+.32
