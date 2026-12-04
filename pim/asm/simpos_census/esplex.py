@@ -286,6 +286,19 @@ def tokenize(text):
     return toks
 
 
+class Paren(list):
+    """A comma term the source wrote in parentheses, `(A, B)`: the same
+    node as an unbracketed one, marked, so a vector `{T, (A, B)}` keeps
+    `(A, B)` as ONE element (psi/espc.py flat_vector).  HELD-SOURCE
+    evidence (MENDELS setting.esp, 2026-12-04): mk_CData/3 makes a
+    partner `{state,(StatName,StatTp)}` (:1305) that partners_AvLnP/5
+    (:869-872) must find among the keys `{Tp,Nm}` built from `(Tp,Nm,_)`
+    with Nm = (StatName,StatTp) (sch_line/6, to_lines/5): a two-element
+    vector.  Read as three elements, the TSL graph's state is never found
+    and the average divides 0 by 0.  A conjunction in a clause body is
+    flattened as before (espc.flat ignores the mark)."""
+
+
 class ParseError(Exception):
     pass
 
@@ -346,6 +359,8 @@ class Reader:
             if v == '(':
                 t = self.parse(1200)
                 self.expect(')')
+                if t[0] == 'cmp' and t[1] == ',' and len(t[2]) == 2:
+                    t = Paren(t)
                 return t, 0
             if v == '[':
                 if self.peek()[1] == ']' and self.peek()[0] == 'punct':

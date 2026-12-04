@@ -1,0 +1,56 @@
+% SCAFFOLDING stand-in for SIMPOS's class `set`, compiled by psi/espc.py
+% into the package `simpos`.  It is NOT SIMPOS: no part of `set` is held
+% as source, and no page we hold prints its methods.  MINIMAL.  The
+% MENDELS TSL-edges step (2026-12-04), for the held
+% mendel##tsl_interface (mendels/tsl_interf.esp): its components
+% `method` and `state` are made by `:create(#set, Set, [])` (:17-18); its
+% graphic/5 (graph) sends `:clear(Set)`, `:add(Set, X)` (method/2,
+% state/2) and `:get_contents(Set, L)`, then builds the drawn graph from
+% the two lists.
+% INTERPOLATED (labelled) from those held callers and from
+% docs/simpos/required/classes.tsv row `set` (create/2 create/3; add/2
+% add_contents/2 clear/1 get_contents/2 in/2 put_contents/2 remove/2:
+% only the four MENDELS sends are stood in).
+% OURS: the model, a list in one slot; an element is added once (a set:
+% add/2 of an element already in it changes nothing, by ==); the
+% contents in the order first added.  The order is what tsl_interf.esp's
+% graph_data/4 lays the drawn methods and states out by, so the graph's
+% layout depends on this OURS choice.
+
+class set has
+
+% INTERPOLATED from: classes.tsv's create/2.
+:create(Class, Set) :- :new(Class, Set);
+% INTERPOLATED from: `:create(#set, Set1, [])` (tsl_interf.esp:17-18):
+% the third argument taken to be the first contents (INFERENCE).
+:create(Class, Set, L) :- :new(Class, Set), add_all(Set, L);
+
+instance
+
+% OURS: the elements, in the order first added.
+attribute elements := [];
+
+% INTERPOLATED from: tsl_interf.esp method/2, state/2 (`:add(Set,
+% Method)`, `:add(Set, State)`).
+:add(Set, X) :- add_one(Set, X);
+% INTERPOLATED from: tsl_interf.esp graphic/5 (`:clear(Method)`).
+:clear(Set) :- Set!elements := [];
+% INTERPOLATED from: tsl_interf.esp graphic/5 (`:get_contents(Method,
+% M_contents)`).
+:get_contents(Set, L) :- L = Set!elements;
+
+local
+
+add_all(_, []) :- !;
+add_all(Set, [X|L]) :- add_one(Set, X), add_all(Set, L);
+
+add_one(Set, X) :- in(X, Set!elements), !;
+add_one(Set, X) :- append(Set!elements, [X], E), Set!elements := E;
+
+in(X, [Y|_]) :- X == Y, !;
+in(X, [_|L]) :- in(X, L);
+
+append([], L, L);
+append([X|L1], L2, [X|L3]) :- append(L1, L2, L3);
+
+end.

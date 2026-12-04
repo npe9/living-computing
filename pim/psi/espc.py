@@ -261,6 +261,22 @@ def flat(t, op=','):
     return [] if t is None else [t]
 
 
+def flat_vector(t):
+    """the elements of a vector `{..}`: its comma spine, stopping at a
+    comma term the source bracketed (esplex.Paren: `{a,(b,c)}` has two
+    elements, the second the term (b,c); 2026-12-04, the MENDELS
+    TSL-edges step, setting.esp:1305)"""
+    if t is not None and t[0] == 'cmp' and t[1] == ',' and len(t[2]) == 2 \
+            and not isinstance(t, esplex.Paren):
+        return flat_vector(t[2][0]) + flat_vector(t[2][1])
+    return [] if t is None else [t]
+
+
+def keep_paren(old, new):
+    """NEW marked esplex.Paren when OLD was (a rebuilt bracketed comma)"""
+    return esplex.Paren(new) if isinstance(old, esplex.Paren) else new
+
+
 def alternatives(t):
     """The alternatives of a disjunction: its RIGHT spine only.  `;` is
     xfy, so `A ; B ; C` (and `A ; (B ; C)`) is one $or$ of three clauses,
@@ -521,7 +537,7 @@ def macro_subst(t, b, fresh):
             fresh[t[1]] = ['var', '_M%d_%s' % (len(fresh) + MacroBank.serial[0], t[1]), t[-1]]
         return fresh[t[1]]
     if k == 'cmp':
-        return ['cmp', t[1], [macro_subst(a, b, fresh) for a in t[2]], t[-1]]
+        return keep_paren(t, ['cmp', t[1], [macro_subst(a, b, fresh) for a in t[2]], t[-1]])
     if k == 'list':
         return ['list', [macro_subst(a, b, fresh) for a in t[1]],
                 None if t[2] is None else macro_subst(t[2], b, fresh), t[-1]]
@@ -600,7 +616,7 @@ class MacroBank:
                 MacroBank.serial[0] += 100
                 return self.expand(macro_subst(exp, b, {}), depth + 1)
         if k == 'cmp':
-            return ['cmp', t[1], [self.expand(a, depth) for a in t[2]], t[-1]]
+            return keep_paren(t, ['cmp', t[1], [self.expand(a, depth) for a in t[2]], t[-1]])
         if k == 'list':
             return ['list', [self.expand(a, depth) for a in t[1]],
                     None if t[2] is None else self.expand(t[2], depth), t[-1]]
@@ -662,7 +678,7 @@ def classify(t, unit):
         tail = classify(t[2], unit) if t[2] is not None else ('atom', '[]')
         return ('list', items, tail)
     if k == 'brace':
-        return ('vec', [classify(x, unit) for x in flat(t[1])])
+        return ('vec', [classify(x, unit) for x in flat_vector(t[1])])
     if k == 'cmp':
         f, args = t[1], t[2]
         if f == '#' and len(args) == 1:
@@ -757,7 +773,7 @@ def quoted(t, unit, deep):
     if k == 'list':
         return classify(t, unit)
     if k == 'brace':
-        return ('vec', [sub(x) for x in flat(t[1])])
+        return ('vec', [sub(x) for x in flat_vector(t[1])])
     return classify(t, unit)
 
 

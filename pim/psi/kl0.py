@@ -1303,10 +1303,17 @@ class Machine:
         `(:get_atom_string(#symbolizer,Title,T_st), :set_title(Tmp,T_st);
         :set_title(Tmp,Title))`, whose second branch takes Title as it is:
         the data phase's caller, execute_com(data, Item_id) :216-220,
-        passes the item id, a string such as "in!").  Any other non-atom
-        is still refused (kl1graph's pinned stop, test_kl1graph)."""
+        passes the item id, a string such as "in!").  An INTEGER given
+        fails too (the MENDELS TSL-edges step, 2026-12-04; INFERENCE from
+        HELD-SOURCE MENDELS draw_graph.esp:1295-1303 line_color/3, whose
+        first clause asks the string of a state's name and whose second
+        gives black: the TSL graph's states are the automaton's node
+        numbers, tsl_interf.esp state/2 and graph_data/4, so the held
+        graph is drawn only if the first clause fails on a number).  Any
+        other non-atom is still refused (kl1graph's pinned stop,
+        test_kl1graph)."""
         a = deref(self.x[0])
-        if isinstance(a, Str):
+        if isinstance(a, Str) or (isinstance(a, int) and not isinstance(a, bool)):
             return self.fail()
         if not isinstance(a, Atom):
             raise Refusal('unbound argument' if isinstance(a, Var) else 'built-in',
