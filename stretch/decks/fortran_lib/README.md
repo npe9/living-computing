@@ -207,7 +207,8 @@ FORM and TAPE come through the system reader (`IOSGET`, MCP's `$SCR`)
 since 2026-12-04 (plan: "R3d item 4, the system reader, steps 2-3 with
 per-unit reels: DONE").  The job is started from the reader by MCP's own
 input program (deck JOB `CHITRAN`, TYPE, FORM, the control card); its
-spool lines make BSS's twelfth `$SPR` line a `$W` to the OUTPT reel.  Each
+spool lines make one of BSS's `$SPR` lines (the eleventh the stub counts,
+measured) a `$W` to the OUTPT reel.  Each
 tape unit can have its own reel (an owner decision, 2026-12-04;
 `bsv/StretchIO.bsv` "THE REELS"), so OUTPT (the common reel) and tape 4156
 (unit 2's own reel) are two reels.  The go job's stub passes MCP-level

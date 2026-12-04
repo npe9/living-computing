@@ -1667,6 +1667,9 @@ MEASURED:
     (IT(I),I=1,NOTRAN)` (FORMAT(16I5)).  The tape reads then use the TAPE
     read here.  NOBS stays planted (READ(10), the disk).
 
+*(Superseded 2026-12-04: see "steps 2-3 with per-unit reels: DONE"
+below; this block is the record of the first measurement.)*
+
 **R3d item 4, the system reader, step 2: MEASURED 2026-12-04, BLOCKED
 (not committed as a check).**  The tape test was run with the seam above:
 FROM_READER, the deck JOB `CHITRAN` / TYPE / FORM / control card, the
@@ -1767,9 +1770,12 @@ FORM / control card, the refill at 224526.00), plus:
 MEASURED (the stop each fix moved):
 - Without the `$RET` rule (`R3D4_TAMPER=earlyret`): the print program's
   `$W` (from 222266.00, p.204 l.9) is held (OUTPT's MOUNT bit), MCP waits
-  at KCHOPN, the operator readies unit 0, the CS is taken; then RATPCS's
-  `,DRET` (p.209 l.48, 222574.40) went to IRETP, the stub resumed the BSS
-  processor early (NRET = NSPR = 11 at the stop, the twelfth line not
+  at KCHOPN, the operator readies unit 0, the CS is taken; then a `$RET`
+  of the print code after the hold (stage 7's AFTER_W, p.209 ll.44-48,
+  222572.40 / 222574.40; the last trap's STIC was 222574.40) went to
+  IRETP, the stub resumed the BSS
+  processor early (NRET = NSPR = 11 at the stop: the stub counts a $SPR on entry, so the
+  `$W` came inside the eleventh, not the twelfth as read above; that line not
   done) and it took Address Invalid (indicator 16): STOPC 3 at 222574.40
   after 4,214,190 cycles, no tape word written.  The earlier INFERRED
   reading (MCP's return routine needed, M-b) was wrong: the stub's own

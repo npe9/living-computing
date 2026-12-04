@@ -160,7 +160,8 @@ STAGE 1, FROM THE READER (2026-12-04; R3d item 4, the system reader, step
       PCFORTRA, which this disk does not hold.
 FROM_READER, THE STAGE-4 STUB (2026-12-04; used by check_fortran_iocs_tape,
   plan "R3d item 4 ... steps 2-3 with per-unit reels: DONE").  With the
-  job from the reader, BSS's twelfth $SPR line becomes a $W to OUTPT that
+  job from the reader, a $SPR line of BSS's (the eleventh the stub counts,
+  MEASURED: NSPR = 11 when it is held) becomes a $W to OUTPT that
   MCP holds (its MOUNT bit) while the BSS processor runs under the stub.
   So, under FROM_READER only (the words of every other run unchanged):
   - an operation the stub does not serve goes to MCP's SIFAE+2.0 when its
@@ -169,8 +170,9 @@ FROM_READER, THE STAGE-4 STUB (2026-12-04; used by check_fortran_iocs_tape,
     EOP, CS) to SIT's own entries, as IPL left them (ITAB_FROM_SIT);
   - a $RET returns to the BSS processor (IRETP) only from ARET1 (p.201
     l.54, 222146.40), the print program's own end; every other $RET from
-    MCP's code goes to SIFAE (READER_ARET_ONLY; without it RATPCS's ,DRET,
-    p.209 l.48, resumed the BSS processor early: MEASURED).
+    MCP's code goes to SIFAE (READER_ARET_ONLY; without it a $RET of MCP's
+    print code after the held $W, p.209 ll.44-48, resumed the BSS processor
+    early: MEASURED).
 STAGE 2, RUN (2026-12-03; it was planted until then): YC4B5 -> YRDFSO ->
   UNCODE 2.0 -> YLIMC -> YL1 -> YIODSO -> YIO -> YIDCER -> YBCERR -> WJC4G1
   -> YC4INT, all IBM's code.  The PC area holds two cards (PC_AREA, CHOSEN
@@ -2274,8 +2276,8 @@ def stage34_prog(state, deck_imgs, kwords):
             # FROM_READER (2026-12-04): only the print program's own end,
             # ARET1's ,$RET (p.201 l.54, 222146.40), returns to the BSS
             # processor; any other $RET from MCP's code (at or above SMCP)
-            # is MCP's own -- after a held $W, RATPCS's ,DRET (p.209 l.48,
-            # 222574.40, CT11's SIGNAL fix-up) -- and goes to SIFAE.
+            # is MCP's own -- after a held $W, AFTER_W's (p.209 ll.44-48,
+            # 222572.40 and 222574.40) -- and goes to SIFAE.
             "        KVI,$1,(8)222146.40",
             "        BXE,IRETP",
             "        KVI,$1,(8)%o.%02o" % (field(words[at("SMCP")], 0, 24) // 64,

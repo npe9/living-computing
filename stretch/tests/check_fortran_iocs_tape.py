@@ -123,7 +123,7 @@ CHITRAN's main lines 22 and 23:
     READ 400,FORM                                 FORMAT(10A8)
     READ 100,NOSAM,TAPE,GROUP,NOTRAN,(IT(I),I=1,NOTRAN)   FORMAT(16I5)
 through iocs_scr.strap's IOSGET (FIOGET) and MCP's $SCR, then the tape
-reads above with TAPE as read.  BSS's twelfth $SPR line becomes a $W to
+reads above with TAPE as read.  a $SPR line of BSS's (the eleventh the stub counts, MEASURED) becomes a $W to
 OUTPT (the job's spool lines fill the buffer): it is held until the
 operator readies unit 0 at KCHOPN and then written to the common reel.
 fortran_bss_plan.md "steps 2-3 with per-unit reels: DONE".
@@ -144,8 +144,9 @@ INJECTIONS (OBSERVED 2026-12-04, R3D4_TAMPER; control: 0 FAIL):
               13) at 222265.40; every READ check, the tape and OUTPT
               checks, the reader, the operator actions, the MOUNT message.
   earlyret -- the stub returns to the BSS processor on any $RET from MCP
-              (as before 2026-12-04): 17 FAIL, the same set -- RATPCS's
-              ,DRET (222574.40) resumes the BSS processor early and it
+              (as before 2026-12-04): 17 FAIL, the same set -- a $RET
+              of MCP's print code after the held $W (stage 7's AFTER_W:
+              222572.40, 222574.40) resumes the BSS processor early and it
               takes Address Invalid (STOPC 3 after 4,214,190 cycles).
 The other R3D4_TAMPER entries above were measured with the old seam.
   iostab -- OBSERVED 2026-12-04: the '(' entry given ')''s A8 code in the
@@ -769,7 +770,7 @@ def main():
         # the load point a one-word label, a tape mark, then the 150-word
         # print record (control character and 12 lines, p.209 l.56).
         wr = dict(g["_tape"])
-        check("OUTPT, its own reel: a label, a tape mark and one 150-word print record "
+        check("OUTPT, the common reel: a label, a tape mark and one 150-word print record "
               "from the load point (%d words written)" % len(g["_tape"]),
               sorted(wr) == list(range(152)) and wr[1] == 0x0F00000000000000
               and len(g["_tape"]) == 152)

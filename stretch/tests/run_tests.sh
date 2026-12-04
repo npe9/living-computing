@@ -17819,7 +17819,8 @@ rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 # 2-3): the job comes from the reader through MCP's input program, CHITRAN's
 # READ 400,FORM and READ 100 take their cards through IOSGET and MCP's $SCR,
 # OUTPT is the common reel and tape 4156 unit 2's own reel (per-unit reels),
-# and BSS's twelfth $SPR line is written to OUTPT.  INJECTION RECORD: the
+# and the BSS $SPR line that overflows the buffer (the eleventh the stub
+# counts) is written to OUTPT.  INJECTION RECORD: the
 # test's header.
 run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
 rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
