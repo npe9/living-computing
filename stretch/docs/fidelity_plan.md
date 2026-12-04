@@ -3243,6 +3243,14 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     largest, still raised LTRS and LFT, so the residual is in the start,
     not the credit. A further variant chosen to keep those pins still
     would be a fit: not made.
+  - THE RESIDUAL, NAMED (one scratch probe run, decks/
+    maintenance_bits_store.strap, its one TI, +10): switched off the TI
+    starts at clock 363, the clock the look-ahead empties. Switched on its
+    test level is the head at 363 (headAt) but rl_ilev_timer begins it only
+    at 394 (31 clocks waiting for the E-box: busyFor(OwnerLA) /
+    unitsTerminated / the window), the TI starts at 397, and the run ends 10
+    clocks later (561 against 551). Whether an I-box level waits
+    for an older VFL operation's termination is the open question.
   - LANDED: the code above with the switch OFF (every HALTREPORT_ALL line
     of the switch-off baseline a9s7a unchanged in run a9s7d, below), and
     `decks/preclear_test_level.strap` (cases T, S, R behind an
