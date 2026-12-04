@@ -48,7 +48,7 @@ copy (STRETCH_DISK), so DISK FETCH's in-core index (read by IPL's run)
 matches the disk.  WHAT IS FETCHED, and from where:
   - 22LOADER (stage 3; stage 7 again) and 22$EOJ (stages 6 and 7): the
     default PROSA's overlay areas, which IPL writes (P1 arcs 0-32).
-  - PCBSS (1a; N = 0, the whole area, M = 15) and PCFORTRA (1c: not in the
+  - PCBSS (1a; N = 0, the whole area, M = 30) and PCFORTRA (1c: not in the
     dictionary, so DISK FETCH's error return, p.396 l.1's B,YTCERR, and
     MCP's error path: YTCERR -> YBRLOG -> YC4B, which clears SCORG and
     idles in KFRONT to the 400,000-cycle cap; 1c's SCORG check is now read
@@ -75,7 +75,7 @@ matches the disk.  WHAT IS FETCHED, and from where:
     PROGRAM", is BEW,$ in the listing.
   The disk dictionary as IPL wrote it (measured, disk_dir()): LBSIN at disk
   word 16723 (45), LBUST* 16768 (30), LBFISIP* 16798 (45), LBIOCS* 16843
-  (105), PCBSS 16948 (15), BSS 16963 (2100), )))))))) 20480 (512, arc 40),
+  (105), PCBSS 16948 (30; 15 until 2026-12-03), BSS 16978 (2100; was 16963), )))))))) 20480 (512, arc 40),
   22$EOJ 15031 (1692), 22LOADER 12948 (1057).  In arcs (512 words):
   22LOADER 25-27, 22$EOJ 29-32, the LB areas 32-33, PCBSS 33, BSS 33-37
   (IPL's last written arc), TWS 40.
@@ -91,8 +91,8 @@ THE STUBS THAT REMAIN on this path (each still SCAFFOLD unless named):
     first run at the second post-BSS fetch (HALT2, STOPC 8);
   - ITAB and STUB1 while the reconstructed BSS runs (stage 4: SIFAE's PP
     half and IRETP for $SPR/$RET, IEOJ for its $EOJ);
-  - stage 2's plants (SLRBU and SBAPP as YL1 leaves them for the CHOSEN
-    LIM, KSILO+8..11);
+  - KSILO+8..11 (BSS's input; stage 2's SLRBU and SBAPP plants are gone
+    since 2026-12-03: IBM's YL1 sets them from the PC area's LIM card);
   - SIT+20..47's MARKER;
   - *MAIN*'s one-word body (MAIN_BODY);
   - the reader's 32-word image (stage 8, FIXTURE);
@@ -109,6 +109,16 @@ MOVED PINS (header numbers and INFO lines; no check pins cycles): every
   the entry, as before).  Stage 8's step cap 3.2M -> 4.5M (R2G_STEPS8): its reader CS
   comes at step 3,195,836, past the old cap.  Step and cycle numbers in
   the stage texts below are the stub's, before M-a.
+MOVED PINS, STAGE 2 RUN (2026-12-03; A9 step 6 baseline): 1a 98,338
+  cycles (the 30-word PC area); stages 3-6 2,628,857 -> 4,034,053, stage 7
+  ZJOBC1 3,462,272 -> 4,869,430, stage 8's reader CS step 3,462,241 ->
+  about 4.87M.  The cause is SBAPP: YL1 now sets it from the LIM card's
+  B = 214513 (ll.41-44 keep B above YMAX, C22-6728-1 p.56), where the plant
+  had capped it at YMAX = 30000, and resume load clears PP memory from 41
+  to SBAPP (C22-6728-1 PDF 86) in stage 3 (the GO phase's YL1 already
+  took KSILO+8's 213766, unchanged).
+  Stage 8's step cap 4.5M -> 6M (R2G_STEPS8); MEASURED at 4.5M: no
+  operator action, 6 stage-8 checks fail.
 
 STAGE 1, three TYPE cards on one compiled bench (a fast_load image swap):
   1a  `B TYPE,GO,FORTRAN`: $SCR (stub) -> UNCODE (pp.270-273) -> YTOPGO ->
@@ -123,23 +133,45 @@ STAGE 1, three TYPE cards on one compiled bench (a fast_load image swap):
   1b  control `B TYPE,GO`: count 00100, SCORG 0, no PC fetch, KSILO untouched.
   1c  control `B TYPE,COMPILGO,FORTRAN`: no rewrite, the fetch asks for
       PCFORTRA, which this disk does not hold.
-STAGE 2 (NOT RUN, PLANTED): YC4B5 -> the PC area's LIM/IOD cards through
-  YRDFSO -> DECODE, TASIGN, TMOVE -> WJC4G1.  The PC area's LIM and IOD
-  cards are not printed anywhere we hold, and Assign/Move need the PP
-  reference tables JC1 builds.  Planted instead (SCAFFOLD): SLRBU as YL1
-  (p.384 ll.36-44) leaves it for a CHOSEN `LIM,200000,214513` (the deck
-  assembles at 200000; MCP's resume load clears PP memory from 41 for
-  SBAPP's count, capped at YMAX = 30000, so the clear stays below the
-  deck), and KSILO+8..11 as check_bss_example4 plants them.  The upper
-  limit was 214777 until 2026-11-18; it is now just below 214514, where the
-  post-IPL image has SBAMCP, "the base address of the I-O location table"
-  for MCP (C22-6728-1 p.274, PDF 274, read in the ink), with IPL's unit
-  tables and channel status table at 214515-214777 (SXCHAN 214724.00).
-  The deck, its tables and BSS's upper limit (KSILO+8, 213766) lie below.
-  MEASURED (R2G_TAMPER=lim, the old 214777): no check fails, so the move
-  rests on the document, not on a failure.
-STAGE 3: entered at YC4INT (p.396 l.30) with stage 1a's KSILO, SCORG and
-  YCIDBT words copied in.  YC4INT steps the chain, YDFCS <- KSILO+2 (BSS),
+STAGE 2, RUN (2026-12-03; it was planted until then): YC4B5 -> YRDFSO ->
+  UNCODE 2.0 -> YLIMC -> YL1 -> YIODSO -> YIO -> YIDCER -> YBCERR -> WJC4G1
+  -> YC4INT, all IBM's code.  The PC area holds two cards (PC_AREA, CHOSEN
+  content): the names card and the chain's LIM card `B LIM,200000,214513`.
+  C22-6728-1 printed p.65 (PDF 65, read in the ink): the compilers' "binary
+  decks, LIM and IOD cards are in PROSA on the disk", and "When KSILO is
+  initialized, JC4 sets up $13 to cause the read source routine (YRDFSO) to
+  transmit LIM and IOD cards from lower memory.  The bypass logic for I-O
+  assignment is then entered at YC4B5"; printed p.208 (PDF 208): "The LIM
+  card and any IOD cards associated with chain are called in by MCP with
+  the first link in the chain."  The stage 3-7 bench starts at YC4B5 with
+  1a's $13 (SJCTWS + 15, count M = 30, the source bit; p.396 ll.24-27) and
+  the 30 words DISK FETCH left at SJCTWS (42), copied from stage 1 as
+  KSILO, SCORG and YCIDBT are.  p.387 YICDTM (ll.15-21) moves the LIM card
+  to YBCBU and counts 30 -> 15; UNCODE (p.270 ll.29-31: column 1 B; p.271
+  l.7, disposition 2.0) takes YLIMC (p.272 ll.19-48): A = 200000 is below
+  STERMI, so YUCLLC; B = 214513 is not above SMCP (214514.00, IPL's), so
+  SMAXUB <- SMCP (l.45) and the normal return.  YL1 (p.384 ll.36-47) sets
+  YEDLL, SLRBU (A at .32, B at .0, the boundary-control bit .57), SMARK
+  and SBAPP (B capped at YMAX 30000).  SCORG 1, so l.48 skips the SYSMOD
+  test and YIODSO reads again: the count reaches 0, so l.20 clears YBCBU's
+  first word (no B card: the area is done); p.385 sends it to YIO, whose
+  UNCODE (4.0) refuses it (YIDCER); YBCERR (p.392) finds column 1 neither
+  T nor B, $10 = YICEM, the IOD count 1.0 (none), and l.51 BXE,WJC4G1;
+  SCORG 1, so YC4INT.  Checked at WJC4G's $RET (Q2SNAP): SLRBU, YEDLL,
+  SBAPP, SMAXUB; and SMAXUB again at the stop (nothing else writes it).
+  SMAXUB is what TMOVE needs when a GO phase has an IOD
+  (check_fortran_iocs_tape.py, which planted it until 2026-12-03).
+  The upper limit was 214777 until 2026-11-18; it is now just below 214514,
+  where the post-IPL image has SBAMCP, "the base address of the I-O
+  location table" for MCP (C22-6728-1 p.274, PDF 274, read in the ink),
+  with IPL's unit tables and channel status table at 214515-214777 (SXCHAN
+  214724.00).  The deck, its tables and BSS's upper limit (KSILO+8,
+  213766) lie below.  MEASURED (R2G_TAMPER=lim, the old 214777, now on the
+  PC area's LIM card): see INJECTIONS.  KSILO+8..11 stay planted as
+  check_bss_example4 plants them (BSS's input).
+STAGE 3: YC4INT (p.396 l.30), reached from stage 2 in the same bench
+  (until 2026-12-03 the bench was entered there with stage 1a's KSILO,
+  SCORG and YCIDBT words copied in).  YC4INT steps the chain, YDFCS <- KSILO+2 (BSS),
   $13 <- YDKCRS, WJC4G (p.386 ll.8-31) sets YLLSAV from SLRBU, SREADS
   <- $13, primes $RESLD and gives $RET (p.386 l.31, BE,DMCP / ,SDRET).
   That call reaches the stub at 32.0 (no trap: stage 3 runs before ENTER
@@ -557,7 +589,7 @@ THE POST-IPL CORE IMAGE (2026-11-18, later).  post_ipl() runs
   the image's own (nothing planted; set_sysmod asserts it); YRLTT+2 is 0
   (nothing planted); KSILO+0..11 are 0 (stage 1 writes 0-2 and 7 and the
   bench plants 8-11 as before); SLRBU is 0 (the stage-2 gap's plant
-  stays); SIT+20..47 equal FWIT (the MARKER stays); SICBU holds 1800 (the
+  stayed until 2026-12-03, when stage 2 was run); SIT+20..47 equal FWIT (the MARKER stays); SICBU holds 1800 (the
   sentinel stays); SXCHAN and the CST are now IBM's (the overlap path
   below).  Stub and disk images go only where the dump holds 0 (asserted).
   MEASURED (R2G_TAMPER=assembled, the assembled image with the old YRLTT
@@ -659,6 +691,25 @@ IOD_SUBFIELD_SEPARATOR), not Appendix F's 4-8 comma.  MEASURED: with the
 YTCERR -> YPR -> YPRSPL.
 
 INJECTIONS (MEASURED, observed failure sets; R2G_TAMPER, no file edited).
+STAGE 2'S OWN (2026-12-03, each run alone with R2G_ONLY6=1, so stages
+1-6 are judged and stages 7-8 do not run; the control is the full run,
+0 FAIL):
+  nolim -- the PC area's second card blank (on the bench's disk copy,
+    which stage 1's DISK FETCH reads): 48 FAIL.  UNCODE refuses the card
+    (column 1 not B), YLCERR -> YBCERR -> YBRLOG, and MCP's own error print
+    puts "LIM CARD ERROR - JOB REJECTED." in the print buffer (stage 4's
+    header check reads it); the job goes to the next job card, ZJOBC1.
+    FAIL: all four stage-2 checks, four of stage 3, 30 of stage 4 (the
+    map, the traps, the tentacle, the relocation table, KSILO+8..11), four
+    of stage 5, six of stage 6.  1a, 1b, 1c pass.
+  lim -- the old CHOSEN `LIM,200000,214777` on the PC area: the same 48
+    FAIL lines (identical) and the same printed "LIM CARD ERROR - JOB REJECTED.".  YLIMC
+    p.272 ll.40-41 (KC,$12,SMCP / BXH,YUER) refuses an upper limit above
+    SMCP (214514); when that limit was a plant (until 2026-12-03) nothing
+    checked it ("0 fail", below).
+  ylimc45 (image) -- p.272 l.45 SV,$11,SMAXUB as NOP: 1 FAIL, the SMAXUB
+    check (0 at WJC4G's $RET and at the stop).  Every other stage-2 word,
+    and stages 3-6, as the control.
 M-a (2026-11-24): THE INJECTIONS BELOW THIS ONE'S OWN WERE MEASURED BEFORE
 M-a, with the stub's $FETCH, and were NOT re-run.  nofetch and dispbypass
 are RETIRED (the stub they changed is deleted).  M-a's own, in-bench
@@ -781,7 +832,8 @@ THE EARLIER INJECTIONS, re-measured on the operator path:
     handles that trap through to K NO GO, the label and the record (six
     operations, 152 words), but not the output EOJ's mark.  It stops at
     the stub's BADF (STOPC 1).
-  lim -- the old CHOSEN LIM,200000,214777: 0 fail (see STAGE 2).
+  lim -- the old CHOSEN LIM,200000,214777, as a plant: 0 fail (since
+    2026-12-03 it is the PC area's card: see STAGE 2'S OWN above).
   eojl17 -- p.381 l.17 BB,SCORG,YC4INT as BZB (on the disk copy too):
     26 fail.  l.18 runs on, and its B,DMCP / ,SKOM traps as an unserved
     op (STOPC 4).  The failures are stage 4's "no other op", six of stage
@@ -843,7 +895,8 @@ THE EARLIER INJECTIONS, re-measured on the operator path:
     1a checks fail (PC area name, M, KSILO count, KSILO+1, KSILO+2,
     YCIDBT, $13, the stop at YC4B5).  1b and 1c pass, and stages 3-7 are
     skipped.
-  Controls: the unmodified pair (113 PASS) and 1b and 1c above.
+  Controls: the unmodified pair (113 PASS then; 123 PASS on 2026-12-03 with
+  stage 2 run, 119 just before it) and 1b and 1c above.
 
 Run with PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../strap:. from tests/.
 R2G_MEASURE=t1,t2,... runs the listed in-bench tampers beside the control
@@ -854,7 +907,7 @@ R2G_PCLOG=8 (after the $W: exit tables, the unit walk, job control), =9 (job
 control's overlay and the spooler),
 R2G_STEPS (stage 7's step cap, 12M), R2G_ONLY6 (the first run alone),
 R2G_ONLY8 (stage 8's bench alone), R2G_NOJOB2 (skip stage 8), R2G_STEPS8
-(stage 8's step cap, 4.5M), R2G_STOP8 (stage 8's stop, a half-word),
+(stage 8's step cap, 6M), R2G_STOP8 (stage 8's stop, a half-word),
 R2G_KEEP (keep the bench output) and R2G_STOP (stage 3's stop, a half-word
 address; 18346 is T N): diagnosis only.
 """
@@ -1204,6 +1257,28 @@ def type_card(statement):
 # p.397 l.1 KFI,YBSSID): the BSS processor's type-area name "BSS" is CHOSEN.
 PC_NAME = "PCBSS   "
 PC_CARD = " BSS"
+# The PC area's second card, the chain's LIM card (stage 2, 2026-12-03):
+# C22-6728-1 printed p.65 (PDF 65, read in the ink): the compilers' "binary
+# decks, LIM and IOD cards are in PROSA on the disk", and JC4 "sets up $13
+# to cause the read source routine (YRDFSO) to transmit LIM and IOD cards
+# from lower memory.  The bypass logic for I-O assignment is then entered
+# at YC4B5."  The card's limits are CHOSEN (LIM_A, LIM_B, below): what was
+# planted before is now punched.  Laid out as the TYPE card (B in column 1,
+# the statement from column 10, 0-3-8 separators).  No IOD card.
+# R2G_TAMPER=lim / nolim (measurement only): the old upper limit 214777 /
+# a blank second card, patched on the bench's disk copy (stage 1 reads it).
+def lim_card(upper=None):
+    return type_card("LIM,%o,%o" % (LIM_A, LIM_B if upper is None else upper))
+
+
+def pc_area_words(tamper=None):
+    """PCBSS's 30 words: the names card, then the LIM card."""
+    second = " " * 80 if tamper == "nolim" else \
+        lim_card(0o214777 if tamper == "lim" else None)
+    return list(cards.card_words(PC_CARD)) + list(cards.card_words(second))
+
+
+PC_AT = 0o42                 # SJCTWS's value (p.103 l.55 VF,(8)42.0): the fetch's FWA
 BSS_PROC = "BSS     "
 
 
@@ -1363,7 +1438,7 @@ def tamper_image(words, S, disk=None):
                     v = disk.get(c, disk_base_word(c))
                     disk[c] = (v & ~m) | (p.words.get(w, 0) & m)
     elif t and t not in ("order", "nocc", "fwa", "abeoj", "nobd", "overlap",
-                         "assembled", "lim", "twsxw", "itab", "nooper",
+                         "assembled", "lim", "nolim", "twsxw", "itab", "nooper",
                          "vtape", "allready", "job2nocs", "job2nojob"):
         raise SystemExit("R2G_TAMPER: abssid, order, nocc, fwa, abeoj, nobd,"
                          " overlap, itab, nooper, vtape, allready, job2nocs, job2nojob or %s, not %r"
@@ -1389,6 +1464,9 @@ IMAGE_TAMPERS = {"lci15": (0o222242 * 64, 32, "LCI,$9,15"),
                  # p.392 l.51 (PDF 142) at 020470.40: BXE,WJC4G1 ("IS NUMBER OF
                  # IODS ZERO") as NOP, so YBCERR goes on to l.52 B,YC4C9
                  "ybc51": (0o20470 * 64 + 32, 32, "NOP"),
+                 # p.272 l.45 (YUCLLH) at 231324.40: SV,$11,SMAXUB as NOP --
+                 # YLIMC converts the PC area's LIM card but leaves SMAXUB
+                 "ylimc45": (0o231324 * 64 + 32, 32, "NOP"),
                  # p.142 (PDF 149) l.42 at 217300.00, CRETBU's CM0000(BU,1),SL
                  # ("CHANGE TO PP LEVEL") as CM1111: the program runs at MCP level
                  "cretsl": (0o217300 * 64, 64, "CM1111(BU,1),(8)215001.04")}
@@ -1402,6 +1480,13 @@ def stage1(tmp):
     for _lab, statement in CASES:
         prog, d = stage1_prog(type_card(statement))
         prog.disk = {}          # the post-IPL disk as IPL left it
+        t = os.environ.get("R2G_TAMPER")
+        if t in ("lim", "nolim"):       # the PC area's LIM card, on the disk
+            p0, pn = disk_area(PC_NAME)
+            assert pn == len(pc_area_words())
+            for i, (a, b) in enumerate(zip(pc_area_words(), pc_area_words(t))):
+                if a != b:
+                    prog.disk[p0 + i] = b
         tamper_image(prog.words, S)
         progs.append(prog)
     reads = [("ksilo0", at("KSILO")), ("ksilo1", at("KSILO", 1)), ("ksilo2", at("KSILO", 2)),
@@ -1411,6 +1496,9 @@ def stage1(tmp):
              ("ncall", d.symtab["NCALL"] // 64), ("ssyrft", S["SSYRFT"] // 64),
              ("sjctws", S["SJCTWS"] // 64), ("yeojs", S["YEOJS"] // 64)]
     reads += [("snap%d" % i, d.symtab["SNAP"] // 64 + i) for i in range(10)]
+    # the PC area as DISK FETCH left it in PP core (stage 2 reads it there)
+    assert field(im.words[S["SJCTWS"] // 64], 0, 24) == PC_AT * 64
+    reads += [("pc%d" % i, PC_AT + i) for i in range(len(pc_area_words()))]
     res = run_bench(tmp, "StretchBssGoTypeTb", progs, reads,
                     stop_hw=S["YC4B5"] // 32, step_cap=400000)
     return res, S, d
@@ -1440,8 +1528,9 @@ def judge1(res, S, d):
                   name(g), a6("PCBSS   "))
             check("1a: two $MCP calls, $SCR then $FETCH", ncall(g), 2)
             check("1a: KSILO+7 zeroed (p.395 l.46)", g["ksilo7"], 0)
-            check("1a: M = 15, the PC area's one card: DISK FETCH read the whole area"
-                  " (N = 0, C22-6678-1 p.21)", field(g["yciodc"], 0, 18), 15)
+            npc = len(pc_area_words())
+            check("1a: M = %d, the PC area's two cards (names, LIM): DISK FETCH read the"
+                  " whole area (N = 0, C22-6678-1 p.21)" % npc, field(g["yciodc"], 0, 18), npc)
             check("1a: KSILO.0-17 = 1, one compiler (p.396 ll.16-18)", field(g["ksilo0"], 0, 18), 1)
             check("1a: KSILO+1.0-17 = 4096 - SSYRFT (p.396 ll.19-21)",
                   field(g["ksilo1"], 0, 18), (4096 - field(g["ssyrft"], 32, 18)) % (1 << 18))
@@ -1451,7 +1540,7 @@ def judge1(res, S, d):
             src = field(g["sjctws"], 0, 24) + 15 * 64
             check("1a: $13 = the PC area past its first card, count M, bit 25 (ll.24-27)",
                   (field(g["x13"], 0, 24), field(g["x13"], 28, 18), field(g["x13"], 25, 1)),
-                  (src, 15, 1))
+                  (src, npc, 1))
             check("1a: stopped at YC4B5 (p.396 l.28 -> p.384 l.24)", g["_stopped"], hw("YC4B5"))
         elif lab == "GO alone":
             check("1b control: count 00100 (YTOPGO, p.271 l.24; YBSSGO l.45 to YNORR)",
@@ -1596,7 +1685,7 @@ def prosa_extra_spec():
         DISK FETCH finds them in the dictionary: "BSS     ", the
         reconstructed BSS processor punched as an absolute deck
         (RECONSTRUCTION: decks/bss_7030.strap); "PCBSS   ", the PC area
-        (RECONSTRUCTION, one card, PC_CARD); the LB areas (lib_areas).
+        (RECONSTRUCTION, two cards: PC_CARD and the LIM card); the LB areas (lib_areas).
         These are system type areas: C22-6728 printed p.96 puts the type
         areas on the master tape after the first four, and UPDATE-30, not
         IPL, puts them there (C22-6728-1 printed p.96).  No listing of any
@@ -1610,7 +1699,7 @@ def prosa_extra_spec():
     def build():
         _p2, imgs, _kw, _exp = bss_deck()
         areas = [(BSS_PROC, bss_area(imgs)),
-                 (PC_NAME, list(cards.card_words(PC_CARD)))] + lib_areas()
+                 (PC_NAME, pc_area_words())] + lib_areas()
         return {"areas": [[n, ["%016x" % v for v in ws]] for n, ws in areas],
                 "beyond": [[TWS_NAME, tws_words()[1]]]}
     return with_tamper(None, build)
@@ -1718,23 +1807,20 @@ def stage34_prog(state, deck_imgs, kwords):
                    ("ksilo2", at("KSILO", 2)), ("ksilo7", at("KSILO", 7)),
                    ("scorg", at("SCORG")), ("ycidbt", at("YCIDBT"))):
         plant[w] = state[lab]
-    # THE GAP, PLANTED (SCAFFOLD): p.384 YC4B5 .. p.386 WJC4G1 is not run.
+    # ... and the PC area as DISK FETCH left it in PP core at SJCTWS (the
+    # names card and the LIM card), which stage 2's YRDFSO reads from $13
+    # (1a's $13 is loaded by START, below).
+    for i in range(len(pc_area_words())):
+        plant[PC_AT + i] = state["pc%d" % i]
+    # STAGE 2 IS RUN (2026-12-03): p.384 YC4B5 .. p.386 WJC4G1 is IBM's
+    # code from the PC area's LIM card; SLRBU, SBAPP, SMARK, YEDLL and SMAXUB
+    # are YL1's and YLIMC's (no longer planted).
     # YEOJS is left as the image has it, 0: p.396 l.30 BBZ takes the branch
     # to YCREJ on a 1 (and zeroes it), and p.274 ll.44-46 set it only for
     # $ABEOJ (C22-6728-1 PDF 65: "terminate compilation immediately if an
     # abnormal EOJ is given (YEOJS = 1)").  MEASURED: planted 1, the run
     # went YCREJ -> WJC4Q -> TMOVE (p.386 l.44, p.423) and never loaded BSS.
     assert not (words.get(at("YEOJS"), 0) >> (63 - S["YEOJS"] % 64)) & 1
-    # SLRBU and SBAPP as p.384 ll.36-44 (YL1) leave them for a LIM card
-    # LIM,A,B: SV A at SLRBU+.32, SC B at SLRBU, SBAPP's count B capped at
-    # YMAX (ll.41-44).
-    # R2G_TAMPER=lim (measurement only): the old limits, LIM,200000,214777.
-    lim_b = 0o214777 if os.environ.get("R2G_TAMPER") == "lim" else LIM_B
-    w = at("SLRBU")
-    v = words.get(w, 0) & ~((0o777777 << 46) | (0o777777 << 14))
-    plant[w] = v | (lim_b << 46) | (LIM_A << 14)
-    w = at("SBAPP")
-    plant[w] = (words.get(w, 0) & ~(0o777777 << 46)) | (min(lim_b, S["YMAX"] // 64) << 46)
     # KSILO+8..11 as check_bss_example4 plants them for BSS (U, sentinels).
     for i, v in enumerate(kwords):
         plant[at("KSILO", 8 + i)] = v
@@ -1777,7 +1863,8 @@ def stage34_prog(state, deck_imgs, kwords):
     drv = ["        SLC,32.0",
            "        B,SDMCP",
            "        SLC,(8)%o.0" % DRV2_AT,
-           sy("YC4INT"), sy("SICBU"), sy("MR4"), sy("MPQR"),
+           sy("YC4B5"), sy("SICBU"), sy("MR4"), sy("MPQR"),
+           sy("SLRBU"), sy("SBAPP"), sy("SMARK"), sy("YEDLL"), sy("SMAXUB"),
            sy("STIC"), sy("STLR"), sy("SL"), sy("MIF6"), sy("SCSPRT"),
            sy("SLRMCP"), sy("MCR"), sy("SIFAE"), sy("SIT"), sy("YPPMEM"),
            # $IA = SIT, MCP's own interruption table, as IPL leaves word 2
@@ -1798,7 +1885,11 @@ def stage34_prog(state, deck_imgs, kwords):
            "        ST(BU),$UB,64",
            "        LWF(U),SLRMCP+9.0",
            "        ST(U),$MASK",
-           "        BE,YC4INT",
+           # STAGE 2 (2026-12-03): entered at YC4B5 with 1a's $13 (the PC
+           # area past its names card, count M, the source bit; p.396
+           # ll.24-27), as p.396 l.28's B,YC4B5 leaves it.
+           "        LX,$13,X13S",
+           "        BE,YC4B5",
            # 32.0 is protected from the start: a branch there traps.  One
            # that is executed is not expected: stop (STOPC 2).
            "SDMCP   B,LATE",
@@ -1815,6 +1906,15 @@ def stage34_prog(state, deck_imgs, kwords):
            # and entered enabled, so B,$MCP is suppressed and traps IF
            # (RefMan printed p.32, from the OCR).
            "ENTER   BD,$+.32" if os.environ.get("R2G_TAMPER") != "nobd" else "ENTER   NOP",
+           ]
+    # INSTALL (None here; set by check_fortran_iocs_tape.py): (stash, to, n)
+    # -- n words the bench parked at `stash` are moved to `to` in PP core as
+    # the BSS processor is entered, after stage 3's PP clear (SCAFFOLD for a
+    # library the GO phase's loader would bring in).
+    if INSTALL:
+        drv += ["        LX,$1,INSTX",
+                "        T,$1,(8)%o.0,(8)%o.0" % (INSTALL[0], INSTALL[1])]
+    drv += [
            "        CM0000(BU,1),SL",
            "        LVI,$1,ITAB",
            "        SV,$1,$IA",
@@ -1873,6 +1973,11 @@ def stage34_prog(state, deck_imgs, kwords):
            "        ST(BU,64),QSNAP+1.0"]
     for k in range(6):
         drv += ["        L(BU,64),(8)215646.0+%d.0" % k, "        ST(BU,64),QSNAP+%d.0" % (k + 2)]
+    # Stage 2's results at WJC4G's $RET (p.386 l.31), before anything
+    # else runs: what YL1 (p.384 ll.36-47) and YLIMC (p.272 l.45) left.
+    for k, nm in enumerate(("SLRBU", "SBAPP", "SMARK", "YEDLL", "YEDLL+1.0", "SMAXUB")):
+        drv += ["        L(BU,64),%s" % (nm if nm != "SMARK" else "(8)215012.0"),
+                "        ST(BU,64),Q2SNAP+%d.0" % k]
     drv += ["        B,SIFAE+2.0",
             # A $FETCH: logged (4 words: STIC, then 64 bits from the
             # calling sequence's .32, 1.32 and 2.32 -- name; RELFWA, FWA;
@@ -2044,6 +2149,9 @@ def stage34_prog(state, deck_imgs, kwords):
             "PREW    DRZ(BU,64),1",
             "SICW    DD(BU,64),(16)%016X" % SICS,
             "QSNAP   DRZ(BU,64),8",
+            "Q2SNAP  DRZ(BU,64),6",
+            "X13S    DD(BU,64),(16)%016X" % state["x13"],
+            "INSTX   XW,0,%d" % (INSTALL[2] if INSTALL else 0),
             "RUNF    DRZ(BU,64),1",
             "BSSEND  DRZ(BU,64),1",
             "NSPR    DRZ(BU,64),1",
@@ -2136,6 +2244,8 @@ def stage34(tmp, state, measure=()):
              ("ydfcs", at("YDFCS")), ("yrldta", at("YRLDTA")), ("yljslt", at("YLJSLT")),
              ("errc", sym2("ERRC") // 64), ("outn", sym2("OUTN") // 64)]
     reads += [("q%d" % i, d.symtab["QSNAP"] // 64 + i) for i in range(8)]
+    reads += [("q2_%d" % i, d.symtab["Q2SNAP"] // 64 + i) for i in range(6)]
+    reads += [("smaxub", at("SMAXUB"))]
     reads += [("ks%d" % i, at("KSILO", i)) for i in range(12)]
     # The stop: YC4B3 (p.274 l.51), where MCP's $EOJ (entered at YC4NO
     # through the tentacle YJC4TT) goes on to the chain's next link by
@@ -2315,7 +2425,7 @@ def stage8(tmp, prog, reads, S, d):
     # processed 3,596,002-3,596,004, the PC at 152236 throughout).
     halt = int(os.environ.get("R2G_STOP8", 0)) or (d.symtab["SSTOP"] // 32, JOB2_STOP + 1)
     return run_bench(tmp, "StretchBssGoJob2Tb", [prog], reads, stop_hw=halt,
-                     step_cap=int(os.environ.get("R2G_STEPS8", 4500000)),
+                     step_cap=int(os.environ.get("R2G_STEPS8", 6000000)),
                      cycle_bound=60000000, mem_dump=(0o200000, 0o23200),
                      operator_signal=oper, reel=reel, tape_ready=0, reader_image=words)
 
@@ -2530,6 +2640,7 @@ def lib_used():
 # initializing routine it inserts first, p.23) is not printed.  The
 # map is unchanged: the body is one word, as B,E0 / NOP was.
 MAIN_BODY = {0: ["B,$MCP", ",$EOJ"]}
+INSTALL = None      # see stage34_prog's ENTER
 
 
 def go_subs():
@@ -2800,6 +2911,29 @@ def judge34(res, p2, imgs, exp, d, sym2):
     mem = g.get("_mem", {})
     S = image().symtab
     print(f"INFO stage 3/4: {g.get('_cycles')} cycles")
+    # Stage 2 (2026-12-03): IBM's code from YC4B5 over the PC area's LIM
+    # card, judged on the words snapped at WJC4G's $RET (Q2SNAP) and on
+    # SMAXUB at the stop (nothing after YLIMC writes it).
+    q2 = [g["q2_%d" % i] or 0 for i in range(6)]
+    for nm, v in zip(("SLRBU", "SBAPP", "SMARK", "YEDLL", "YEDLL+1", "SMAXUB"), q2):
+        print("INFO stage 2 at WJC4G's $RET: %-8s %016x" % (nm, v))
+    smcp = field(g["smcp"], 0, 24)
+    check("2: YL1 (p.384 ll.36-39, 46-47) from the PC area's LIM card: SLRBU+.32 = A"
+          " (lower), SLRBU.0-17 = B (upper), YEDLL.0-17 = A, YEDLL+1.0 = 15.0",
+          (field(q2[0], 32, 18), field(q2[0], 0, 18), field(q2[3], 0, 18), field(q2[4], 0, 18)),
+          (LIM_A, LIM_B, LIM_A, 15))
+    check("2: YL1 l.45 CM1111(BU,1),SLRBU+.57: the boundary-control bit on",
+          field(q2[0], 57, 1), 1)
+    # ll.41-44 KCI,14,YMAX / BXH,$+1.0 / LCI,14,YMAX: B is kept when it is
+    # above YMAX, else YMAX is taken -- C22-6728-1 printed p.56 (PDF 56):
+    # "Before the upper limit is used to establish the PP I-O location
+    # table base address (SBAPP), JC4 makes sure it is greater than YMAX".
+    # (The old plant capped it at YMAX instead: MEASURED, see the header.)
+    check("2: SBAPP count = B, not below YMAX 30000 (ll.41-44; C22-6728-1 p.56)",
+          field(q2[1], 0, 18), max(LIM_B, image().symtab["YMAX"] // 64))
+    check("2: YLIMC p.272 ll.40, 44-45: B below SMCP, so SMAXUB = SMCP (%o.%02o), at"
+          " WJC4G's $RET and at the stop" % (smcp // 64, smcp % 64),
+          (field(q2[5], 0, 24), field(g["smaxub"], 0, 24)), (smcp, smcp))
     # Stage 3: MCP's resume load, every $FETCH MCP's own DISK FETCH.
     log = fetch_log(g)
     nb = [k for k, e in enumerate(log) if e[1] == BSS_PROC]
