@@ -5167,6 +5167,13 @@ injections, every one observed and every one caught**; each program's
 header carries its own table with the halt address and the source row.
 `EX` has left `audit_opcode_coverage.py`'s `ENCODING_ONLY` set.
 
+**2026-12-04 (fidelity_plan.md A9 step 7 (c)):** `StretchCore.bsv` DID
+need a change after all, once the look-ahead could run I-box work in the
+two clocks before an older level's interruption is seen: an EX / EXIC
+started there left EXIC's pseudo-IC stepped (and a non-index subject's
+effect) behind a recovered interruption. `execOpsWaitWindow` holds them
+back; `decks/int_recovery_exic.strap`.
+
 **`EXIC` EXECUTES TOO (2026-09-29).** Its arm is the misc code `011`
 beside `EX`'s `010`; `exicPsicAddr` is its address function; `ExicCtx`
 and `HeldOp.exic` carry the level's state; `mkEBox.resume()` grew from

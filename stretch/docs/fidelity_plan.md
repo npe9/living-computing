@@ -3291,17 +3291,22 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     behind it: the pseudo-IC was left stepped (SUBJ+1) while the subject's
     index change was given back, so a routine returning to the stored
     counter would run the EXIC again from the wrong subject.
-  - TRACED (a scratch `$display` at the start, switch off): every EX /
-    EXIC in the deck started in the clock after the multiply's level
+  - TRACED (a scratch `$display` at the start, switch off, on the
+    four-case draft, before case 5 was added): every EXIC started in the
+    clock after the multiply's level
     retired (lastRet.at + 1, intWin, the look-ahead empty), before the
     interruption was seen; iboxHazard's EX/EXIC drain had nothing left to
     wait for. Recovery then gave back the index words and indicators only
     (undoAdvance): the step (a core-storage write in mkEBox.resume) and
     any non-index subject effect stayed. Switched off, the deck shows it
     for all three: case 2's EXIC re-runs from SUBJ2+.32 (X14 9, X12 0);
-    cases 3 and 5's subject L(N) loads the accumulator in the window and
-    the interruption is LOST (WHERE3, WHERE5 0); case 4's counter in
-    $X15 is given back by the index journal.
+    cases 3 and 5's subject L(N) runs in the window and the interruption
+    is LOST (WHERE3, WHERE5 0; that the L(N) took ZM's cause away is
+    INFERRED, not traced, and so is the source of the two "interruption
+    instruction at 7072 / 7076 is E-box class" lines, TBL3's entries 16
+    and 18); case 4's counter in $X15 is given back by the index journal.
+    The accumulator check is read at the halt, so it sees case 5 only:
+    case 3 is seen by WHERE3 and PSI3.
   - THE PAGES. Ref. Manual printed p.48 (PDF 51): interruption "at the
     end of the operation during which the indicator is turned on",
     "before execution of the next instruction"; printed p.49 (PDF 52):
@@ -3334,17 +3339,16 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     UNREPRODUCED p359 literals; all 450 HALTREPORT_ALL lines of the
     baseline (b67c, master 03427597's stretch/) identical and in order,
     plus the new deck's one: no other section moved.
-  - EXIC'S STORE ROW (Table A-2 sheet 1, "N stores"): RECORDED, NOT BUILT,
-    a reasoned stop. With the gate, every level older than an EX / EXIC
-    has completed and its interruption is known before the operation
-    starts (iboxHazard's drain, then the window), so no older level can
-    houseclean a step held in a store level: holding it would change no
-    datum any deck can read, only the look-ahead's occupancy and the
-    clocks of one more I-box level at the head (rl_ilev_timer's 3, a time
-    CHOSEN for the other I-box levels, with no page of its own for a
-    store level of EXIC's). A deck case could see it only as CYCLES with
-    no number behind them, so it is not built behind `preClearLevels`.
-    Building it would need mkEBox.resume to name the step's word in the
+  - EXIC'S STORE ROW (Table A-2 sheet 1, "N stores"): NOT ATTEMPTED in
+    this step (a judgment, not a source stop). With the gate, every level
+    older than an EX / EXIC has completed and its interruption is known
+    before the operation starts (iboxHazard's drain, then the window), so
+    no older level can houseclean a step held in a store level: it would
+    change no datum, only the look-ahead's occupancy and the clocks of one
+    more I-box level per step at the head (p.3-22's 0.9-1.2 us per I-box
+    level, `iboxLevelClocks`, as decks/ibox_multi_level_time sees the
+    others: so a deck case WOULD see it, in CYCLES). T/SWAP's and RNX's
+    own store levels are not built either. Building it would need mkEBox.resume to name the step's word in the
     clock it writes it (StretchStorage captureStore's same-clock
     contract), one store level per execution level, and a fallback
     (made and counted in storeSeq) when the look-ahead is full. An EX /

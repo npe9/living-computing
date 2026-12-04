@@ -1407,8 +1407,8 @@ module mkStretchCore(StretchCore);
   // nor while a recovery is owed (intRecWanted), so the interruption lands
   // first and the operation has not begun.  MODEL, not a page's mechanism:
   // no page read says how the 7030 holds an execution operation back from
-  // an older level's interruption (Table A-2 gives EXIC "N stores", the
-  // row built behind preClearLevels, not this).  `execOpsWaitWindow` is the
+  // an older level's interruption (Table A-2 gives EXIC "N stores", store
+  // levels, NOT BUILT: fidelity_plan.md A9 step 7 (c)).  `execOpsWaitWindow` is the
   // switch (False: they start in the window, as before).
   Bool execOpsWaitWindow = True;
   function Bool isExecOp(DecodedInstr d);

@@ -3706,14 +3706,16 @@ run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char.
 # (4243, 4271, 4285, 4300), its pseudo-IC unstepped (PSI1 SUBJ1, PSI3
 # SUBJ3, X15 SUBJ4), its subject not run (X10 0, the accumulator holds
 # the product, 0); case 2 resumes at the stored counter and the EXIC runs
-# once (PSI2 SUBJ2+.32, X12 7, X14 0, X11 1).  CYCLES and MEMREADS are
-# MODEL behaviour.
+# once (PSI2 SUBJ2+.32, X12 7, X14 0, X11 1).  `acc` is read at the halt,
+# so it sees case 5 only; case 3 is seen by WHERE3 and PSI3.  CYCLES and
+# MEMREADS are MODEL behaviour.
 # OBSERVED injections (the deck run alone, scratch copies of the tree):
 #   execOpsWaitWindow := False   where3 0, where5 0 (the interruption is
 #                                LOST: the subject L(N) runs in the window
-#                                and the later recovery finds no ZM; two
-#                                "interruption instruction ... E-box class"
-#                                lines follow), psi1 SUBJ1+.32, psi2
+#                                and, INFERRED not traced, removes ZM's
+#                                cause; two "interruption instruction ...
+#                                E-box class" lines follow, untraced),
+#                                psi1 SUBJ1+.32, psi2
 #                                SUBJ2+1.0 (the EXIC re-run from a stepped
 #                                counter), psi3 SUBJ3+1.0, x12 0, x14 9,
 #                                acc NZF0; CYCLES 1283, MEMREADS 125.
