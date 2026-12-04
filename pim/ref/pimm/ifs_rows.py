@@ -29,35 +29,38 @@ WORK = 'setenv task:package=work'
 
 # name -> (outcome, the first stop's beginning): OBSERVED, see ifs_apps.md
 PINNED = {
+    # E1 (docs/speed_e1.md, 2026-12-04): the rows that were BUDGET, run
+    # under PyPy with --budget 1G or 3G to their ends (each row's budget
+    # comment says where); none of them spends its budget now
     'mgtp': ('RUNS-DIFFERS', '-'),
     'mgtp_tarZ': ('RUNS-DIFFERS', '- (code identical to mgtp.tgz: row mgtp)'),
-    'mgtp_n': ('BUDGET', 'budget'),
-    'h907_nseq': ('BUDGET', 'budget'),
+    'mgtp_n': ('RUNS-DIFFERS', '-'),
+    'h907_nseq': ('RUNS-DIFFERS', '-'),
     'h907_nseq+alt': ('STOPS', 'compile: Shell>> *** Syntax Error ***'),
-    'h907_nogc': ('BUDGET', 'budget'),
-    'h907_shell': ('BUDGET', 'budget'),
+    'h907_nogc': ('STOPS', 'memory: the heap full'),
+    'h907_shell': ('RUNS-DIFFERS', '-'),
     'aya': ('STOPS', 'missing: !ERROR! unable to open file : ayaparse'),
-    'aya+alt': ('BUDGET', 'budget'),
+    'aya+alt': ('STOPS', 'memory: the heap full'),
     'gdcc': ('RUNS-DIFFERS', '-'),
-    'laputa': ('BUDGET', 'budget'),
+    'laputa': ('STOPS', 'memory: the heap full'),
     'multialign': ('RUNS-NO-ORACLE', '-'),
     'multialign+alt': ('RUNS-NO-ORACLE', '-'),
-    'multialign_run': ('BUDGET', 'budget'),
+    'multialign_run': ('STOPS', 'memory: the heap full'),
     'dpool': ('STOPS', 'failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2'),
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
-    'ldlib_mended': ('BUDGET', 'budget'),
-    'ppss': ('BUDGET', 'budget'),
-    'colodex': ('BUDGET', 'budget'),
-    'colodex+alt': ('BUDGET', 'budget'),
+    'ldlib_mended': ('STOPS', 'compile: !ERROR! invalid macro argument: vector'),
+    'ppss': ('STOPS', 'model: a variable goals wait on bound to a merger input: not read on the firmware'),
+    'colodex': ('STOPS', 'model: complement at N'),
+    'colodex+alt': ('STOPS', 'model: complement at N'),
     # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
     # waits on its unbound input (asm/pimm_stubs.py FLOAT_FORMS) and the
     # runs spend their budgets; before, both stopped there (no stub)
-    'mmi': ('BUDGET', 'budget'),
-    'rodin': ('BUDGET', 'budget'),
+    'mmi': ('RUNS-NO-ORACLE', '-'),
+    'rodin': ('STOPS', 'memory: the heap full'),
     'rodin+alt': ('STOPS', 'memory: the heap full'),
-    'dulcinea': ('BUDGET', 'budget'),
-    'dulcinea+alt': ('BUDGET', 'budget'),
+    'dulcinea': ('STOPS', 'memory: the heap full'),
+    'dulcinea+alt': ('STOPS', 'memory: the heap full'),
     'aligndp': ('NEEDS-SIMPOS', 'budget'),
     'alignsa': ('NEEDS-SIMPOS', 'budget'),
     'cbcdss': ('NEEDS-SIMPOS', 'budget'),
@@ -92,7 +95,7 @@ PINNED = {
     'mssd': ('NEEDS-OTHER', 'budget'),
     'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
-    'robot': ('BUDGET', 'budget'),
+    'robot': ('RUNS-NO-ORACLE', '-'),
     'p_chal': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
     'p_chal_normon': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
     'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
@@ -207,7 +210,9 @@ def define_rows(row0, archive):
                '[tst(p(i(i(a,i(a,b)),i(a,b))))],'
                '(1,1,2,YYNN),Result,Ncalc,Delta) .'],
         printed=[('Result = unsat', 'INSTALL.j:106'), ('Ncalc = 18', 'INSTALL.j:107')],
-        budget=150_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
+        # it ends at 156,224,303 instructions (nothing left to run): the budget is above that
+        budget=200_000_000)
     row('h907_nseq', no='97/H9-07', archive='contract-research/97/DH9-07/H9-07.tgz',
         doc='nseq/pim/Nseq.com; documents/manual.tex:834; aitec19980402.log:1-33',
         serve=[(r'nseq/pim/[^/]+\.(sav|com|kl1)$', None)],
@@ -215,7 +220,10 @@ def define_rows(row0, archive):
                'load("mgtpNS7").', 'ns(50).'],
         printed=[('Number of Failed Branches = 43782', 'aitec19980402.log:26'),
                  ('unsat', 'aitec19980402.log:29')],
-        budget=150_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
+        # it ends at 774,599,913 instructions (nothing left to run; the +alt row keeps 150M and its pinned stop): the budget is above that
+        budget_alt=150_000_000,
+        budget=800_000_000)
     row('h907_nogc', alt_of='h907_nseq', no='97/H9-07', archive='contract-research/97/DH9-07/H9-07.tgz',
         doc='aitec19980402.log:1-33 (the session as logged, Nseq.com\'s gc step left out)',
         serve=[(r'nseq/pim/[^/]+\.(sav|com|kl1)$', None)],
@@ -226,7 +234,9 @@ def define_rows(row0, archive):
                  ('unsat', 'aitec19980402.log:29')],
         note='second stop: past h907_nseq\'s first (Nseq.com\'s gc.sav step); aliases.com '
              'ns(N) is main:main(N,ns,A) (aliases.com:37)',
-        budget=400_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 447,467,555 instructions (heap full): the budget is above that
+        budget=500_000_000)
     row('h907_shell', alt_of='h907_nseq', no='97/H9-07', archive='contract-research/97/DH9-07/H9-07.tgz',
         doc='aitec19980402.log:1-33 with the held objects: the problem\'s compile stops '
             'at the shell as at the Listener (wait_value of a variable with itself, '
@@ -241,7 +251,9 @@ def define_rows(row0, archive):
                  ('Number of Models = 0', 'aitec19980402.log:27'),
                  ('unsat', 'aitec19980402.log:29')],
         note='the package mgtp is the log\'s ("mgtp:: problem" Updated, line 9)',
-        budget=400_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 767,034,124 instructions (nothing left to run): the budget is above that
+        budget=800_000_000)
     row('aya', no=73, archive='symbolic-proc/pimos/aya.tar.Z',
         doc='doc/INSTALL:18-63',
         serve=[(r'^src/[^/]+$', None)],
@@ -257,7 +269,9 @@ def define_rows(row0, archive):
         # past 150M instructions; it stops at 371,289,179 (OBSERVED
         # 2026-11-26, with --budget 1200000000): the row's budget, for
         # the alt row only (ifs_sweep.row: budget_alt)
-        budget_alt=400_000_000,
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 529,911,012 for the alt row instructions (past the heap limit): the budget is above that
+        budget_alt=600_000_000,
         printed=[('\n2\n3\n5\n7\n11\n13\n17\n19\n', 'doc/INSTALL:55-63')],
         budget=150_000_000)
     row('gdcc', no=18, archive='kbms-clp/pimos/gdcc.tar.gz',
@@ -276,7 +290,9 @@ def define_rows(row0, archive):
         serve=[(r'\.kl1$', None)],
         typed=['compile([{KL1}])'],
         note='"compile every file" (INSTALL:23); the example needs all 55 (60,483 lines)',
-        budget=200_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 301,160,852 instructions (heap full): the budget is above that
+        budget=400_000_000)
     row('multialign', no=75, archive='exper-apps/pimos/multialign.tar.Z',
         doc='INSTALL:32-34; DOC.pia:27-123',
         serve=[(r'^src/[^/]+$', None)],
@@ -293,7 +309,9 @@ def define_rows(row0, archive):
         printed=[('Count = 33', 'DOC.pia:61'), ('Energy = -19749', 'DOC.pia:62')],
         note='the printed run is 12,963,187,445 reductions on PIM/m (DOC.pia:122): only its '
              'first stop is in reach',
-        budget=S)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 1,346,945,136 instructions (heap full): the budget is above that
+        budget=1_400_000_000)
     row('dpool', no=86, archive='symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz',
         doc='INSTALL:28-35; test/eval_access.com:14',
         serve=[(r'^dpool/obj/', 'dpool/'), (r'^dpool/test/dp_bench[^/]*\.kl1$', None)],
@@ -325,7 +343,9 @@ def define_rows(row0, archive):
         mend=[('src/util/misc.kl1', b'\n1w%-----', b'\n%-----')],
         typed=['listener', 'take("Make.com").', 'compile_all.'],
         note='the plain row with misc.kl1:10\'s stray `1w` removed (OURS)',
-        budget=80_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 207,991,594 instructions (nothing left to run): the budget is above that
+        budget=250_000_000)
     row('ppss', no=30, archive='solver-prover/pimos/ppss.tar.Z',
         doc='INSTALL:45-47; README:53-66',
         serve=[(r'^ppss/src/', None)],
@@ -333,33 +353,43 @@ def define_rows(row0, archive):
                '"mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"])',
                'listener', 'andor_top:go(["compute.ar2","cycle.ar2"]).'],
         note='one rand*.kl1 by world count (INSTALL:45-47): rand1024 (OURS, the smallest)',
-        budget=80_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
+        # it ends at 195,974,854 instructions (a model stop): the budget is above that
+        budget=250_000_000)
     row('colodex', no=66, archive='exper-apps/pimos/colodex.tar.Z',
         doc='install:23-25; Par-Par/test_ex.kl1:14',
         serve=[(r'^colodex/Par-Par/', None)],
         typed=['listener', 'take("s.com").', 'test_ex:t.'],
         note='the Par-Par part, the KL1-alone goal test_ex:t (readme:117-133)',
-        budget=80_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 217,345,765, the +alt row 217,233,847 instructions (a model stop): the budget is above that
+        budget=250_000_000)
     row('mmi', no=71, archive='exper-apps/pimos/mmi.tar.Z',
         doc='README:120-176',
         serve=[(r'^system\.sav$', None), (r'^(DIS|MMI|TOTAL)/', '/')],
         typed=[WORK, 'listener', 'load("system.sav").', 'main:go.', '0.', '10.'],
         note='the held system.sav loaded (README:120-121 puts it in the current directory), '
              'then main:go, demand generation (0.), quit (10.) (README:159-176)',
-        budget=80_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
+        # it ends at 120,697,672 instructions (nothing left to run): the budget is above that
+        budget=150_000_000)
     row('rodin', no=70, archive='exper-apps/pimos/rodin.tar.Z',
         doc='INSTALL:122-135; USAGE:31-64',
         serve=[(r'^rodin/(prog|data)/.*(?<!\.sav)$', 'rodin/')],
         typed=['listener', 'take("prog>compile>rodin").'],
         note='rodin.sav is damaged (a JIS text conversion put ESC $ B before the magic): '
              'rebuilt from source as INSTALL:122-130 says',
-        budget=150_000_000,
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 250,178,389 instructions (heap full): the budget is above that
+        budget=300_000_000,
         alt=['listener', '{TAKE prog>compile>rodin}'])
     row('dulcinea', no=42, archive='natural-lang/pimos/dulcinea.tar.Z',
         doc='INSTALL:6-9; install.com:1-23; doc/manual-e:11-37',
         serve=[(r'^(rosi|Bel|soc1|soc2|sancho|dul)/', '/'), (r'^(install\.com|aliases)$', None)],
         typed=['listener', 'take "install.com".'],
-        budget=150_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 105,039,404, the +alt row 407,135,418 instructions (heap full): the budget is above that
+        budget=450_000_000)
     # ================= KL1 half of an application with an ESP half ===
     for name, no, arc, serve, typed, doc in [
         ('aligndp', 55, 'exper-apps/pimos/aligndp.tar.Z', [(r'\.kl1$', None)],
@@ -496,7 +526,9 @@ def define_rows(row0, archive):
                (r'^[a-z]+\.gdcc$', None)],
         typed=['take("gdcc.init")',
                '{WINDOW}compile(["kinematics.gdcc","statics.gdcc","det.gdcc"]).'],
-        budget=150_000_000)
+        # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
+        # it ends at 197,106,352 instructions (nothing left to run): the budget is above that
+        budget=250_000_000)
     # p_chal: INSTALL:5-6, GDCC invoked with its shell.com, which loads
     # GDCC from >sys>user>ksatoh>gdcc (shell.com:12-22: shell, alg and
     # parser, the held ones served there with p_chal's copy.kl1) and

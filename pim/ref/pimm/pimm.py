@@ -232,14 +232,31 @@ def marked(w):
     return (w[0] | 1, w[1]) if 4 <= w[0] < 0x20 and w[0] & ~1 not in (UNDF, HOOK) else w
 
 
+# E1 (docs/speed_e1.md): trace sinks that read only a line's first
+# character (ifs_sweep.Capped counts the lines and the `I` lines) are
+# registered here by their exact class.  Such a sink is given the
+# line's letter alone, as many lines and in the same order, so the
+# counts and the budget's stop are the same; the text, never read, is
+# not formatted (and n such lines at once by its many(letter, n)).
+# Every other sink (a list, a file, a lockstep's) gets
+# the whole line as before.  OURS, a speed measure, not machine state.
+TERSE = set()
+_list_get = list.__getitem__
+_INAME = {}            # reduce(): an instruction's name -> its method's name
+_BITS = bytes.maketrans(b'01', b'\x00\x01')     # string(): '0'/'1' to 0/1
+
+
 class _Regs(list):
     """A register file; every write is traced."""
 
     def __setitem__(self, i, w):
         list.__setitem__(self, i, w)
-        m = self.machine
-        if m.tr is not None:
-            m.tr.append('%s %d %02x%08x' % (self.letter, i, w[0], w[1]))
+        tr = self.machine.tr
+        if tr is not None:
+            if tr.__class__ in TERSE:
+                tr.append(self.letter)
+            else:
+                tr.append('%s %d %02x%08x' % (self.letter, i, w[0], w[1]))
 
 
 class _Code(list):
@@ -260,8 +277,33 @@ class _Mem(dict):
         if not m.load <= a < m.load + m.size:
             raise RuntimeError('write outside memory: %x' % a)
         dict.__setitem__(self, a, w)
-        if m.tr is not None:
-            m.tr.append('M %d %02x%08x' % (a - m.load, w[0], w[1]))
+        tr = m.tr
+        if tr is not None:
+            if tr.__class__ in TERSE:
+                tr.append('M')
+            else:
+                tr.append('M %d %02x%08x' % (a - m.load, w[0], w[1]))
+
+    def block(self, a, ws):
+        """ws written to a, a + 1, ...: the same as one write per cell,
+        in order, each traced (E1: one call for a string's words)."""
+        m = self.machine
+        n = len(ws)
+        if not (m.load <= a and a + n <= m.load + m.size):
+            for i, w in enumerate(ws):
+                self[a + i] = w
+            return
+        tr = m.tr
+        if tr is None:
+            dict.update(self, zip(range(a, a + n), ws))
+        elif tr.__class__ in TERSE:
+            dict.update(self, zip(range(a, a + n), ws))
+            tr.many('M', n)
+        else:
+            put, ap, base = dict.__setitem__, tr.append, a - m.load
+            for i, w in enumerate(ws):
+                put(self, a + i, w)
+                ap('M %d %02x%08x' % (base + i, w[0], w[1]))
 
 
 class Machine:
@@ -512,12 +554,45 @@ class Machine:
         if typ not in (0, 3, 4, 5):
             raise Unimplemented('string element type %d' % typ)
         size = 1 << typ if typ else 1
-        per = 32 // size
-        out = []
-        for i in range(words):
-            x = self.mem[w[1] + 1 + i][1]
-            out += [(x >> (32 - size * (k + 1))) & ((1 << size) - 1) for k in range(per)]
+        mem = self.mem
+        a = w[1] + 1
+        # E1: the words unpacked whole (struct, a bit string), the
+        # elements as the shifts per element gave them: only a word's
+        # low 32 bits are read
+        xs = [mem[a + i][1] & M32 for i in range(words)]
+        if size == 8:
+            out = list(struct.pack('>%dI' % words, *xs))
+        elif size == 16:
+            out = list(struct.unpack('>%dH' % (2 * words), struct.pack('>%dI' % words, *xs)))
+        elif size == 32:
+            out = xs
+        else:
+            out = list(''.join([format(x, '032b') for x in xs]).encode().translate(_BITS))
         return size, out[:len(out) - pad]
+
+    def string_length(self, w):
+        """(size, len(elements)) of string(w), from its descriptor: the
+        same checks and the same answer, the elements not read (E1)."""
+        t, v = self.mem[w[1]]
+        if t != CDESC:
+            raise RuntimeError('string without a descriptor at %x' % w[1])
+        typ, words = (v >> 24) & 7, v & 0xffffff
+        pad = (v >> 27) & (31 if typ == 0 else 3)
+        if typ not in (0, 3, 4, 5):
+            raise Unimplemented('string element type %d' % typ)
+        size = 1 << typ if typ else 1
+        n = words * (32 // size)
+        return size, len(range(n)[:n - pad])
+
+    def string_element(self, w, i):
+        """string(w)[1][i], or None when i is not an element's index:
+        one word read (E1)."""
+        size, n = self.string_length(w)
+        if not 0 <= i < n:
+            return None
+        per = 32 // size
+        x = self.mem[w[1] + 1 + i // per][1]
+        return (x >> (32 - size * (i % per + 1))) & ((1 << size) - 1)
 
     def new_string(self, n, size):
         """A new string of n zero elements of `size` bits."""
@@ -537,10 +612,10 @@ class Machine:
         return self.make_string(size, elems)
 
     def element(self, s, i):
-        _size, elems = self.string(s)
-        if not 0 <= i < len(elems):
+        e = self.string_element(s, i)
+        if e is None:
             raise Unimplemented('built-in exception: string index %d' % i)
-        return (INT, elems[i])
+        return (INT, e)
 
     def make_string(self, size, elems):
         typ = {1: 0, 8: 3, 16: 4, 32: 5}[size]
@@ -550,11 +625,26 @@ class Machine:
         a = self.alloc(1 + words)
         self.mem[a] = (CDESC, (pad << 27) | (typ << 24) | words)
         padded = list(elems) + [0] * pad
-        for i in range(words):
-            x = 0
-            for k in range(per):
-                x = (x << size) | (padded[i * per + k] & ((1 << size) - 1))
-            self.mem[a + 1 + i] = (INT, x)
+        # E1: packed whole (struct, a bit string), each element masked
+        # to its size as the shifts did
+        if size == 8:
+            try:
+                b = bytes(padded)             # every element 0..255
+            except (ValueError, TypeError):
+                b = bytes([e & 0xff for e in padded])
+            xs = struct.unpack('>%dI' % words, b)
+        elif size == 16:
+            try:
+                b = struct.pack('>%dH' % len(padded), *padded)
+            except struct.error:
+                b = struct.pack('>%dH' % len(padded), *[e & 0xffff for e in padded])
+            xs = struct.unpack('>%dI' % words, b)
+        elif size == 32:
+            xs = [e & M32 for e in padded]
+        else:
+            bits = ''.join(['1' if e & 1 else '0' for e in padded])
+            xs = [int(bits[32 * i:32 * i + 32], 2) for i in range(words)]
+        self.mem.block(a + 1, [(INT, x) for x in xs])
         return (STRG | 1, a)
 
     # vectors: {VECTn, address} -> n element cells, n = 1..6, no header
@@ -719,8 +809,26 @@ class Machine:
         units, is OURS.  Nothing for the root, nor for a run of no
         reduction."""
         if self.chain:
-            for sh in self.chain_of(self.shoen):
-                self.set_rsc_left(sh, self.rsc_left(sh) - 2 * self.chain)
+            cls = type(self)
+            if cls.rsc_left is Machine.rsc_left and cls.set_rsc_left is Machine.set_rsc_left \
+                    and cls.chain_of is Machine.chain_of:
+                # E1: chain_of, rsc_left and set_rsc_left inlined: the
+                # same reads and writes in the same order
+                mem, d, sh = self.mem, 2 * self.chain, self.shoen
+                while sh:
+                    v = mem[sh + SH_RSC_HI][1] << 32 | mem[sh + SH_RSC_LO][1]
+                    if v >> 63:
+                        v -= 1 << 64
+                    v -= d
+                    if not -(1 << 63) <= v < 1 << 63:
+                        raise Unimplemented('the resource left of a shoen past 64 bits: %d' % v)
+                    v &= (1 << 64) - 1
+                    mem[sh + SH_RSC_HI] = (INT, v >> 32)
+                    mem[sh + SH_RSC_LO] = (INT, v & M32)
+                    sh = mem[sh + SH_PARENT][1]
+            else:
+                for sh in self.chain_of(self.shoen):
+                    self.set_rsc_left(sh, self.rsc_left(sh) - 2 * self.chain)
         self.ended(self.shoen, self.chain)
 
     def ended(self, sh, red):
@@ -1057,18 +1165,44 @@ class Machine:
         self.alt = None                       # next clause on guard failure
         self.waiting = []                     # variables guards wanted bound, in order
         cells = self.cells
+        # E1: the I event written here, as event() would, unless event
+        # is replaced on this machine (u2_append, u3_goals, r8_entry_trace)
+        own_event = 'event' not in self.__dict__ and type(self).event is Machine.event
+        # and opname's cache read here first (opname fills it)
+        names = self.names if type(self).opname is Machine.opname else {}
+        # and cells[pc] as _Code.__getitem__ reads it (the loaded code,
+        # then the heap)
+        code = type(cells) is _Code
+        if code:
+            ncode, cmem, cload = len(cells), cells.machine.mem, cells.machine.load
         try:
             while True:
                 self.steps += 1
                 if self.steps > limit:
                     raise RuntimeError('step limit')
                 self.pc = pc                  # for a message; not machine state
-                t, v = cells[pc]
+                if code and 0 <= pc:
+                    t, v = _list_get(cells, pc) if pc < ncode else cmem[cload + pc]
+                else:
+                    t, v = cells[pc]
                 if t not in (0x22, 0x23):
                     raise RuntimeError('pc %d is not an instruction: %02x:%08x' % (pc, t, v))
-                name = self.opname(pc)
-                self.event('I %d %02x%08x' % (pc, t, v))
-                fn = getattr(self, 'i_' + name, None)
+                name = names.get(pc)
+                if name is None:
+                    name = self.opname(pc)
+                if own_event:
+                    tr = self.tr
+                    if tr is not None:
+                        if tr.__class__ in TERSE:
+                            tr.append('I')
+                        else:
+                            tr.append('I %d %02x%08x' % (pc, t, v))
+                else:
+                    self.event('I %d %02x%08x' % (pc, t, v))
+                attr = _INAME.get(name)
+                if attr is None:
+                    attr = _INAME[name] = 'i_' + name
+                fn = getattr(self, attr, None)
                 if fn is None:
                     raise Unimplemented('%s at %d' % (name, pc))
                 try:
@@ -1971,18 +2105,18 @@ class Machine:
         w, i = self.g_word(x), self.g_int(y)
         if w is None or i is None or w[0] & ~1 != STRG:
             return self.guard_fail()
-        _size, elems = self.string(w)
-        if not 0 <= i < len(elems):
+        e = self.string_element(w, i)
+        if e is None:
             return self.guard_fail()
-        self.reg[z] = (INT, elems[i])
+        self.reg[z] = (INT, e)
 
     def i_string(self, pc, x, y, z, c16):
         # guard string(S, Length, ElementSize): r[y] := length, r[z] := size
         w = self.g_word(x)
         if w is None or w[0] & ~1 != STRG:
             return self.guard_fail()
-        size, elems = self.string(w)
-        self.reg[y] = (INT, len(elems))
+        size, n = self.string_length(w)
+        self.reg[y] = (INT, n)
         self.reg[z] = (INT, size)
 
     # moves and unification
@@ -2933,7 +3067,7 @@ class Machine:
                 return -1 if wa < wb else 1
         if na != nb:
             return -1 if na < nb else 1
-        la, lb = len(self.string(a)[1]), len(self.string(b)[1])
+        la, lb = self.string_length(a)[1], self.string_length(b)[1]
         return (la > lb) - (la < lb)
 
     def i_string_less_than(self, pc, x, y, z, c16):
@@ -4505,7 +4639,7 @@ class Machine:
         return self.mem[w[1] + 1 + i][1]
 
     def profile_len(self, w):
-        return len(self.string(w)[1])
+        return self.string_length(w)[1]
 
     def profile_copy(self, w):
         """A record's copy, its MRB off (VPIM copies a record whose MRB
