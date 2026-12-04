@@ -297,6 +297,30 @@ def install(models, K):
         d.aim = None
         return m.proceed()
 
+    def show_part(m):
+        # the TM-134 tutorial (2026-12-03, OURS): show_part(#bitmap_display,
+        # Base, Pitch, W, H, SX, SY, CW, CH, DX, DY): the CW x CH dots at
+        # (SX, SY) of the area (Base, Pitch, W, H) copied to the frame at
+        # (DX, DY); keep_part/11 the other way, the frame's CW x CH dots at
+        # (SX, SY) copied into the area at (DX, DY).  Both are the
+        # 2026-11-26 extension's target and copy (no new device command);
+        # the surfaces are the frame after them.  standin/save_memory.esp
+        # drawn_below/6 and kept_below/6 (the hidden-part lift).
+        return part(m, 'show_part/11', 1)
+
+    def keep_part(m):
+        return part(m, 'keep_part/11', 0)
+
+    def part(m, what, which):
+        base, pitch, w, h, sx, sy, cw, ch, dx, dy = ints(m, 10, what)
+        d = device(m)
+        check(d.run(winfb.TARGET, 0, [which, 1, base, pitch, w, h]), what)
+        check(d.run(winfb.TARGET, 0, [1 - which, 0, 0, 0, 0, 0]), what)
+        check(d.run(winfb.COPY, OPS['copy'], [sx, sy, cw, ch, dx, dy]), what)
+        check(d.run(winfb.TARGET, 0, [which, 0, 0, 0, 0, 0]), what)
+        d.aim = None
+        return m.proceed()
+
     def answer(m, base, font_id, font):
         w, h = cell_of(font)
         ok = (m.unify(m.x[base], font_id) and m.unify(m.x[base + 1], w)
@@ -353,6 +377,8 @@ def install(models, K):
         (D, 'class', 'surface', 2): surface_frame,
         (D, 'class', 'surface', 5): surface_area,
         (D, 'class', 'show', 7): show,
+        (D, 'class', 'show_part', 11): show_part,
+        (D, 'class', 'keep_part', 11): keep_part,
         (D, 'class', 'load_font', 5): load_font,
         (D, 'class', 'default_font', 4): default_font,
         (D, 'class', 'get_size', 3): get_size,

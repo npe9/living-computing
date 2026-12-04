@@ -906,6 +906,19 @@ echo(_, _);
 % an inferior form is never drawn as a top window (THE INFERIOR FORM)
 open(W) :- W!inner \== 0, !, :not_stood_in(W, open_of_an_inferior);
 open(W) :- P = W!pane, P \== 0, P!surface == 0, !;
+% the TM-134 tutorial (2026-12-03, OURS): the option {under, hidden_part}
+% (the 1985 `window` stand-in, window.esp) saves only the part under the
+% pane that holds other windows (window_pane.esp create_hidden_part/7)
+open(W) :- hidden_part(W!options), !,
+        cell_size(W, Cols, Rows),
+        position(W!options, X, Y),
+        :create_hidden_part(#window_pane, X, Y, Cols, Rows, W!font, P),
+        S = W!pane,
+        W!pane := P,
+        :add_window(#coordinator, W, N),
+        W!number := N,
+        drawn_title(W),
+        shown_surface(S, P);
 open(W) :-
         cell_size(W, Cols, Rows),
         position(W!options, X, Y),
@@ -916,6 +929,10 @@ open(W) :-
         W!number := N,
         drawn_title(W),
         shown_surface(S, P);
+
+hidden_part(Options) :- unbound(Options), !, fail;
+hidden_part([{under, hidden_part} | _]) :- !;
+hidden_part([_ | Os]) :- hidden_part(Os);
 
 % window M8's stops, step 3 (OURS): a window drawn on before activate/1
 % shows what it drew (the surface pane's dots copied into the new pane's

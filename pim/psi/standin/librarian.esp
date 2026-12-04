@@ -47,7 +47,14 @@
 %     psi/espc.py compiles the catalogued text, the recreation plan's L3
 %     hook; ds_bep.esp:2735 has a commented-out library compile call);
 %   - a failed command: `Not registered.` / `Not compiled.` (OURS);
-%   - the other ten commands answer `<Command>: not stood in.` (OURS) in
+%   - Print (2026-12-03): `Input Class Name.` and `@ ` as Compile asks
+%     (INFERENCE: the class is named as for Compile), then `Printed.`
+%     (PRINTED, Fig. 6-4's first line); what is printed is the class's
+%     catalogued source text (INFERENCE: a librarian prints a class's
+%     listing), and where: no printer is stood in, so the text is kept,
+%     newest first, in the class slot `printed` (OURS; a test reads it);
+%     a class not catalogued: `Not printed.` (OURS);
+%   - the other nine commands answer `<Command>: not stood in.` (OURS) in
 %     the text pane, so a tutorial session goes on (not a refusal); a key
 %     typed while the Command pane is selected is ignored (OURS);
 %   - the class slot `last`, the newest Librarian, is OURS (for
@@ -58,6 +65,8 @@ class librarian has
 nature as_program;
 
 attribute last := 0;
+% OURS: what Print printed, newest first (no printer is stood in).
+attribute printed := [];
 
 instance
 
@@ -113,6 +122,11 @@ command(L, compile) :- !,
         said(T, "Compiling ", Name, " ..."),
         compiled(Name, T),
         :select_window(#coordinator, L!command);
+command(L, print) :- !,
+        T = L!text,
+        ask(T, "Input Class Name.", Name),
+        printed(Name, T),
+        :select_window(#coordinator, L!command);
 command(L, C) :-
         name_of(C, N),
         said(L!text, N, ": not stood in.", "");
@@ -141,12 +155,18 @@ compiled(Name, T) :-
         said(T, "Compiled ", Name, ".");
 compiled(_, T) :- :putl(T, "Not compiled.");
 
+printed(Name, T) :-
+        :enter_atom(#symbolizer, Atom, Name),
+        :source(#library, Atom, Text), !,
+        #librarian!printed := [Text | #librarian!printed],
+        :putl(T, "Printed.");
+printed(_, T) :- :putl(T, "Not printed.");
+
 name_of(check, "Check") :- !;
 name_of(uncompile, "Uncompile") :- !;
 name_of(save, "Save") :- !;
 name_of(load, "Load") :- !;
 name_of(delete, "Delete") :- !;
-name_of(print, "Print") :- !;
 name_of(info, "Info") :- !;
 name_of(classes, "Classes") :- !;
 name_of(predicates, "Predicates") :- !;

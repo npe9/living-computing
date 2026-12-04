@@ -1,0 +1,73 @@
+% The file hypocycloid_drawer.esp of the TM-134 tutorial in its process
+% form (§6.6 (2), folio 66), the second version the scripted session saves
+% (psi/tutorial.py T7): Pmacs edits the subroutine form
+% (hypocycloid_drawer.esp here) into this text and saves it again.
+% PRINTED: TM-134 PDF p70 (folio 66), transcribed in
+% docs/simpos/printed/listings/tm0134_p70.esp; the page prints only what
+% changes or is added, so the locals get_ratio/3, hypocycloid/4 and
+% cycloid/6 are those of folios 60-61 as in hypocycloid_drawer.esp (with
+% its corrections C1, C4-C7, marked there and here).
+% CORRECTED (each marked `% CORRECTED` on its line, and only these):
+%   C1 the subroutine form's corrections C1 and C4-C7 on the locals (see
+%      hypocycloid_drawer.esp);
+%   C2 `Size_x,Size_y` (capitalised: variables) -> size_x,size_y;
+%   C3 `W-Obj!window` -> W=Obj!window (a faint `=`);
+%   C8 `Obj!size_x:= 2+(Obj!radius+20)` -> 2*(...) as on folio 60: Fig.
+%      6-4 (folio 67) shows the whole circle of radius 300 inside the
+%      window, which 2+320 = 322 dots could not hold;
+%   C9 `:operat(Obj,W)` -> operate(Obj,W) (the local's name; operate/2
+%      is local, so no colon);
+%   C10 the printed Japanese comments given in English (TRANSLATION).
+% Everything else is as printed.
+
+class hypocycloid_drawer has
+nature as_program,with_user_window;
+component default_radius:= 200;
+:create(Class,Radius,Obj):- integer(Radius),
+        Radius>100,Radius=<360,Class!default_radius:=Radius,
+        :create(Class,Obj);
+after   :create(Class,Obj):- Obj!radius:=Class!default_radius,
+        Obj!size_x:= 2*(Obj!radius+20),                         % CORRECTED C8
+        Obj!size_y:= Obj!size_x+54,
+        Obj!center_x:= Obj!radius+14,
+        Obj!center_y:= Obj!radius+24,
+        :get_number_string(#symbolizer,Obj!radius-1,String),
+        set_substring(Obj!prompt,13,3,String),
+        Class!default_radius:= 200;             % (TRANSLATION) against keeping the value % CORRECTED C10
+instance component
+        prompt:= "Ratio(2,3,..<   )= ",radius:=200,
+        size_x,size_y,center_x,center_y;                        % CORRECTED C2
+:goal(Obj):- W=Obj!window, :set_size(W, Obj!size_x,Obj!size_y), % CORRECTED C3
+        :set_title(W,"   < Hypocycloid >"),:activate(W),
+        operate(Obj,W);
+local
+operate(Obj,W):- get_ratio(Obj,W,Ratio),
+        hypocycloid(Obj,W,Obj!radius,Ratio),
+        :write_lines(W,"Any key(End=^Z)?"),     % (TRANSLATION) changed, added % CORRECTED C10
+        :read(W,control#"z"),!,:kill(W);
+operate(Obj,W):- operate(Obj,W);                                % CORRECTED C9
+get_ratio(Obj,W,Ratio):- :clear(W),
+        :draw_circle(W, Obj!center_x,Obj!center_y,              % CORRECTED C1
+        Obj!radius ,0,0,1,0,or),
+        :write_lines(W,Obj!prompt),                             % CORRECTED C1
+        :integer_from_keyin(Obj,Ratio),                         % CORRECTED C1
+        Ratio>=2,Ratio<Obj!radius,!,Obj!radius/Ratio=R2,
+        :draw_circle(W, Obj!center_x,Obj!center_y+Obj!radius-R2,
+        R2,0,0,1,0,or);
+get_ratio(Obj,W,Ratio):- get_ratio(Obj,W,Ratio);
+hypocycloid(Obj,W,Radius,Ratio):-
+        integer_to_floating_point(Radius, Real_radius),         % CORRECTED C1
+        integer_to_floating_point(Ratio,Real_ratio),            % CORRECTED C1
+        cycloid(Obj,W,Real_radius, Real_ratio,
+        1.0/Real_radius,0.0);
+cycloid(Obj,W,R1,Rt,Inc,Radian):- Radian>= 6.283185,!;          % CORRECTED C1
+cycloid(Obj,W,R1,Rt,Inc,Ang1):- R1/Rt=R2,Ang1*(Rt-1.0)=Ang2,
+        :sin(#trigonometric_function,Ang1,V1),
+        :sin(#trigonometric_function,Ang2,V2),
+        floating_point_to_integer((R1-R2)*V1-R2*V2,X),          % CORRECTED C1
+        :cos(#trigonometric_function,Ang1,V3),                  % CORRECTED C1
+        :cos(#trigonometric_function,Ang2,V4),                  % CORRECTED C1
+        floating_point_to_integer((R1-R2)*V3+R2*V4,Y),          % CORRECTED C1
+        :set_point_value(W,X+Obj!center_x,Y+Obj!center_y,1),    % CORRECTED C1
+        cycloid(Obj,W,R1,Rt,Inc,Ang1+Inc);                      % CORRECTED C1
+end.

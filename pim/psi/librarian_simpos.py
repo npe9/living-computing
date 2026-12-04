@@ -208,6 +208,7 @@ def install(models, K):
             return m.fail()
         e = state(m)[cid]
         e['text'], e['version'] = src, K.deref(m.x[2])
+        e['source'] = text.codes()      # Print's text (source/3, OURS)
         return m.proceed()
 
     def abolish_class_object(m):
@@ -288,6 +289,20 @@ def install(models, K):
         state(m)[cid]['compiled'] = True
         return m.proceed()
 
+    def source(m):
+        """:source(#library, Name, ^Text) -- OURS (selector and body; the
+        Librarian program's Print, standin/librarian.esp, 2026-12-03): the
+        catalogued source text of the class Name (the class's text as the
+        held reader split it from its file, kept by
+        make_class_template_from_internal_format/4) as a new string; a
+        class not catalogued fails."""
+        cid = entry_named(m, atom_arg(m, 0, 'source/3'))
+        if cid is None or state(m)[cid].get('source') is None:
+            return m.fail()
+        out = K.Str('')
+        out.set_codes(state(m)[cid]['source'])
+        return m.proceed() if m.unify(m.x[1], out) else m.fail()
+
     def made(m, cid):
         """The class object of cid made from its catalogued text by
         psi/espc.py (OURS; see register/2): False when espc cannot compile
@@ -334,6 +349,7 @@ def install(models, K):
     models[(L, 'class', 'register', 2)] = register
     models[(L, 'class', 'catalogued', 2)] = catalogued
     models[(L, 'class', 'compile', 2)] = compile_
+    models[(L, 'class', 'source', 3)] = source
 
 
 def simpos_text(s):

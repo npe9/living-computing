@@ -4,8 +4,9 @@
 reader, the Librarian program, the Pmacs program and the scripted session
 (psi/tutorial.py).  OURS.
 
-    python3 -I psi/test_tutorial.py           (about 95 s: the drive types
-                                               the three files key by key)
+    python3 -I psi/test_tutorial.py           (about 60 s: the drive types
+                                               the three files key by key,
+                                               then T7's second session)
 
 1. TA: each runnable file psi/tutorial/<class>.esp differs from its
    PRINTED transcription (docs/simpos/printed/listings/tm0134_p*.esp) only
@@ -33,10 +34,25 @@ reader, the Librarian program, the Pmacs program and the scripted session
    gives 0.707105 (TM-134 PDF p54, folio 50, PRINTED) to 1e-5, and fails
    for an integer (folio 50 (a): floating_point(R) fails otherwise).
 
+4. Fig. 6-3 as printed (2026-12-03): `:initiate(Object1,351).` and
+   the ratio 3, then Object2 at the default radius and the ratio 4; both
+   windows at the top-left corner (folio 64's caption); their lines,
+   places, curves, and the save memory used (within 65,536 words: the
+   1985 window's and Pmacs's panes save only the hidden part).  The gap
+   buffer of editor_text_buffer against a list model (test_gap_buffer).
+5. T7 (TestT7): TM-134 §6.6 and Fig. 6-4 in a second session: the
+   Librarian's Print (`Printed.`), the process form edited in Pmacs and
+   saved as version 2, catalogued and compiled again (the text pane ends
+   as Fig. 6-4's 21 lines), the debugger's three goals, the six-cusped
+   curve and `Any key(End=^Z)?`, control-Z killing the window.
+6. TestHiddenPart: the hidden-part pane's raise (lay/1) and MOVE
+   (moved/3), which no drive takes, against whole-rectangle saves.
+
 Discriminating (2026-12-02, psi/tools injections via the pim-inject-run
 skill; OBSERVED): see the tables at the end of
 psi/readme/librarian_program.md (`Injections`) and
-psi/readme/pmacs_program.md (`Injections`, P1 and T5, 2026-12-03).
+psi/readme/pmacs_program.md (`Injections`, P1 and T5, 2026-12-03; Fig.
+6-3, T7, the gap buffer and Print: tools/injections/tutorial_t7.json).
 """
 import os
 import re
@@ -116,8 +132,32 @@ class TestTranscription(unittest.TestCase):
                 k += 1
             self.assertEqual(len([1 for s, _c in ours]), len(printed), name)
 
+    def test_process_form_differs_only_where_corrected(self):
+        # T7: the process form (folio 66 prints only what changes) is
+        # tm0134_p70.esp's lines, then folios 60-61's locals from
+        # get_ratio/3 on (tm0134_p64-65.esp); each uncorrected line of
+        # psi/tutorial/hypocycloid_drawer_process.esp is one of them, in
+        # order, and the counts agree
+        def lines(f):
+            with open(os.path.join(LISTINGS, f), encoding='utf-8') as fh:
+                return [s for s, _c in code_lines(fh.read())]
+        p70, sub = lines('tm0134_p70.esp'), lines('tm0134_p64-65.esp')
+        i = next(k for k, ln in enumerate(sub) if ln.startswith('get_ratio(Obj,W,Ratio):-'))
+        printed = p70[:-1] + sub[i:]
+        with open(os.path.join(T.TUTORIAL, T.PROCESS + '.esp'), encoding='utf-8') as fh:
+            ours = code_lines(fh.read())
+        k = 0
+        for s, corrected in ours:
+            if corrected:
+                continue
+            while k < len(printed) and printed[k] != s:
+                k += 1
+            self.assertLess(k, len(printed), '%r is not printed (nor marked CORRECTED)' % s)
+            k += 1
+        self.assertEqual(len(ours), len(printed))
+
     def test_drive_files_are_ascii(self):
-        for name in T.CLASSES:
+        for name in T.CLASSES + (T.PROCESS,):
             self.assertTrue(all(ord(c) < 128 for c in T.file_text(name)), name)
 
 
@@ -226,33 +266,128 @@ class TestDrive(unittest.TestCase):
 
     # ---- T5, the debugger (2026-12-03)
 
+    def _hypocycloid_windows(self):
+        # the two 1985 windows (standin/window.esp) on the coordinator's
+        # stack, oldest first
+        C = K.ClassRef('simpos##coordinator')
+        ws = [w for w in _walk(self.m.get_slot(C, 'windows')) if w.cid == 'simpos##window']
+        return list(reversed(ws))
+
     def test_t5_window(self):
-        # the object's window (standin/window.esp, the newest made): its
-        # lines, oldest first: the prompt with the radius less one (folio
-        # 60; Fig. 6-3 prints `Ratio(2,3,..<350)= ` for 351, here the
-        # default 200), the digit written back by keyin/6, the line ended
-        # by key#lf
-        w = self.m.get_slot(K.ClassRef('simpos##window'), 'last')
-        h = _walk(self.m.get_slot(w, 'history'))
-        lines = [x.text if isinstance(x, K.Str) else x for x in reversed(h)]
-        self.assertEqual(lines, T5_LINES)
+        # Fig. 6-3's two windows' lines, oldest first: the prompt with the
+        # radius less one (folio 60; `Ratio(2,3,..<350)= ` for 351, `<199`
+        # for the default 200, as Fig. 6-3 prints them), the digit written
+        # back by keyin/6, the line ended by key#lf
+        got = []
+        for w in self._hypocycloid_windows():
+            h = _walk(self.m.get_slot(w, 'history'))
+            got.append([x.text if isinstance(x, K.Str) else x for x in reversed(h)])
+        self.assertEqual(got, T5_LINES)
+
+    def test_t5_top_left(self):
+        # both windows made at the screen's top-left corner, TM-134 folio
+        # 64's caption (PRINTED): pane (x, y, w, h), 2*(R+20) + 3 dots
+        # across and that + 54 + 10 down (the stand-in's frame)
+        got = []
+        for w in self._hypocycloid_windows():
+            p = self.m.get_slot(w, 'pane')
+            got.append(tuple(self.m.get_slot(p, a) for a in ('x', 'y', 'w', 'h')))
+        self.assertEqual(got, [(0, 0, 743, 807), (0, 0, 446, 513)])
+
+    def test_t5_save_memory(self):
+        # Fig. 6-3 within the device's 65,536 words (psi/winfb.py): the
+        # areas in use at the end, [Id, Base, Size] by base (save_memory
+        # `used`), MEASURED 2026-12-03: the Librarian's and the debugger's
+        # whole-rectangle saves, Object1's window's hidden part (its box
+        # over Pmacs, the Librarian and the debugger, 703 x 477 dots) and
+        # Object2's (all of it lies on Object1's window, 446 x 513)
+        used = [[K.deref(x) for x in _walk(a)] for a in _walk(self.m.get_slot(
+            K.ClassRef('simpos##save_memory'), 'used'))]
+        self.assertEqual(used, T5_USED)
+        self.assertLessEqual(max(b + n for _i, b, n in used), 65536)
 
     def test_t5_curve(self):
-        # the drawn curve in the last frame: ink at the three cusps of
-        # the ratio-3 hypocycloid (on the outer circle, 120 degrees apart,
-        # one at its bottom, Fig. 6-3) and at its three points nearest
-        # the centre (R/3 from it, opposite the cusps: only the curve
-        # passes there, not the outer or the rolling circle), none about
-        # the centre
-        rows = self.frames['t5_ratio']
-        paper = _pixel(rows, 100, 700)
+        # the drawn curves in the last frame (Fig. 6-3): ink at the four
+        # cusps of Object2's ratio-4 curve (on its outer circle, 90 degrees
+        # apart) and at its four points nearest the centre (R/2 from it,
+        # between the cusps: only the curve passes there), none about its
+        # centre; ink at the cusps and inner points (R/3 from the centre)
+        # of Object1's ratio-3 curve that Object2's window leaves visible,
+        # none at those it covers, none about Object1's centre
+        rows = self.frames['t5_ratio2']
+        paper = _pixel(rows, 1250, 700)
 
         def ink_near(x, y, r=3):
             return any(_pixel(rows, x + i, y + j) != paper
                        for i in range(-r, r + 1) for j in range(-r, r + 1))
-        got = ([ink_near(x, y) for x, y in T5_CUSPS + T5_INNER]
-               + [ink_near(*T5_CENTRE, r=6)])
-        self.assertEqual(got, [True] * 6 + [False])
+        got = [[ink_near(x, y) for x, y in pts] for pts in T5_POINTS]
+        self.assertEqual(got, T5_INK)
+        self.assertEqual([ink_near(x, y, r=6) for x, y in T5_CENTRES], [False, False])
+
+    def test_t5_first_curve(self):
+        # Object1's curve before Object2's window covers it: the three
+        # cusps and the three inner points all inked, the centre clear
+        rows = self.frames['t5_ratio']
+        paper = _pixel(rows, 1250, 700)
+
+        def ink_near(x, y, r=3):
+            return any(_pixel(rows, x + i, y + j) != paper
+                       for i in range(-r, r + 1) for j in range(-r, r + 1))
+        self.assertEqual([ink_near(x, y) for x, y in T5_OBJECT1], [True] * 6)
+        self.assertFalse(ink_near(*T5_CENTRES[0], r=6))
+
+    def test_gap_buffer(self):
+        # editor_text_buffer's gap buffer (2026-12-03, OURS) answers as the
+        # list did: 300 random inserts (a code or a string, at a random
+        # point) and deletes, each followed by the whole text (text/2), a
+        # piece (see_position/4), the point's column and line count,
+        # compared with a Python list doing the same
+        import random
+        rnd = random.Random(1203)
+        ((b, _n),) = K.call_class_method(self.m, 'simpos##editor_text_buffer', 'create',
+                                         [K.Var(), K.Var()])
+        b = K.deref(b)
+        model = []
+
+        def send(name, *args):
+            self.assertTrue(next(self.m.solve_send(b, name, list(args) + [b]), False), name)
+
+        for step in range(300):
+            op = rnd.random()
+            if op < 0.45 or not model:
+                p = rnd.randrange(len(model) + 1)
+                send('move_to', p)
+                if rnd.random() < 0.5:
+                    c = rnd.choice([10, 65, 66, 0x2173])
+                    send('insert_code', c)
+                    model[p:p] = [c]
+                else:
+                    cs = [rnd.choice([10, 97, 98, 99]) for _ in range(rnd.randrange(1, 90))]
+                    s = K.Str('')
+                    s.set_codes(cs)
+                    send('insert_string', s)
+                    model[p:p] = cs
+            else:
+                a = rnd.randrange(len(model) + 1)
+                e = rnd.randrange(a, min(len(model), a + 40) + 1)
+                send('delete', a, e)
+                del model[a:e]
+            T_ = K.Var()
+            send('text', T_)
+            self.assertEqual([K.deref(x) for x in _walk(T_)], model, step)
+            if model:
+                a = rnd.randrange(len(model))
+                n = rnd.randrange(len(model) - a + 1)
+                S = K.Var()
+                send('see_position', a, n, S)
+                self.assertEqual(K.deref(S).codes(), model[a:a + n], step)
+            p = rnd.randrange(len(model) + 1)
+            send('move_to', p)
+            C, N = K.Var(), K.Var()
+            send('column', C)
+            send('line_count', N)
+            start = max([i + 1 for i in range(p) if model[i] == 10] + [0])
+            self.assertEqual((K.deref(C), K.deref(N)), (p - start, model.count(10) + 1), step)
 
     def test_sin_runs(self):
         c = K.ClassRef('user##trigonometric_function')
@@ -334,6 +469,189 @@ class TestDrive(unittest.TestCase):
         self.assertEqual(got, [1, 2, 3])
 
 
+class TestT7(unittest.TestCase):
+    """T7, TM-134 §6.6 (2)-(3) and Fig. 6-4 (folios 66-67): a second
+    session (psi/tutorial.py t7_script)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sess, cls.stop, cls.frames = T.run(t7=True)
+        cls.m = cls.sess.m
+
+    def test_t7_stop(self):
+        # the Hypocycloid's process ended at control-Z; the debugger waits
+        self.assertEqual((self.stop.cause, self.stop.detail),
+                         ('would suspend', 'no process is ready: <simpos##process> has ended'))
+
+    def test_t7_saved(self):
+        # hypocycloid_drawer.esp: version 1 the subroutine form (placed),
+        # version 2 what Pmacs saved after edit_keys: the process form,
+        # code for code psi/tutorial/hypocycloid_drawer_process.esp
+        self.assertEqual(T.saved_files(self.m, 'hypocycloid_drawer.esp'),
+                         [(1, T.file_codes(T.file_text('hypocycloid_drawer'))),
+                          (2, T.file_codes(T.file_text(T.PROCESS)))])
+        self.assertEqual(T.pmacs_echo(self.m), '>sys>user>pmpsi>hypocycloid_drawer.esp.2 > write end')
+
+    def test_t7_text_pane(self):
+        # the Librarian's text pane ends with Fig. 6-4's 21 lines: each
+        # starts with what the figure shows of it (a debugger window hides
+        # the rest from the fourth line on)
+        got = T.history(self.m, 'text')[-21:]
+        self.assertEqual(len(got), 21)
+        self.assertEqual([g[:len(f)] for g, f in zip(got, FIG64_TEXT)], FIG64_TEXT)
+        self.assertEqual(got[:3], ['Printed.', 'Input Class Name.', '@ hypocycloid_drawer'])
+
+    def test_t7_catalogued_twice(self):
+        # the held library_utility read version 1, then version 2
+        sink = T.history(self.m, 'sink')
+        self.assertEqual(sink[-4:], ['Catalogging ">sys>user>pmpsi>hypocycloid_drawer.esp.1"...',
+                                     '   hypocycloid_drawer',
+                                     'Catalogging ">sys>user>pmpsi>hypocycloid_drawer.esp.2"...',
+                                     '   hypocycloid_drawer'])
+
+    def test_t7_printed(self):
+        # Print with_user_window: its catalogued source text, the one
+        # thing printed
+        import simpos_fs as FS
+        got = [FS.text_of(K.deref(t).codes()) for t in
+               _walk(self.m.get_slot(K.ClassRef('simpos##librarian'), 'printed'))]
+        self.assertEqual(len(got), 1)
+        self.assertTrue(got[0].startswith('class with_user_window has\n'), got[0][:40])
+        self.assertTrue(T.file_text('with_user_window').startswith(got[0].rstrip('\n')))
+
+    def test_t7_window(self):
+        # the process's window: the prompt for radius 300 (`<299`), the
+        # ratio 6, the line end, then `Any key(End=^Z)?` (Fig. 6-4)
+        w = self.m.get_slot(K.ClassRef('simpos##window'), 'last')
+        h = _walk(self.m.get_slot(w, 'history'))
+        self.assertEqual([x.text if isinstance(x, K.Str) else x for x in reversed(h)],
+                         ['Ratio(2,3,..<299)= ', '6', '', 'Any key(End=^Z)?'])
+
+    def test_t7_variables(self):
+        # the debugger's Variable Window: Fig. 6-4's `Cyc = $hypocycloid_drawer,
+        # Proc = $process;` (two lines here)
+        C = K.ClassRef('simpos##coordinator')
+        (v,) = [w for w in _walk(self.m.get_slot(C, 'windows'))
+                if isinstance(K.deref(self.m.get_slot(w, 'title')), K.Str)
+                and K.deref(self.m.get_slot(w, 'title')).text == 'Variable Window']
+        self.assertEqual([t.text for t in reversed(_walk(self.m.get_slot(v, 'transcript')))],
+                         ['Cyc = $hypocycloid_drawer,', 'Proc = $process;'])
+
+    def test_t7_curve(self):
+        # Fig. 6-4's six-cusped curve, the centre clear
+        rows = self.frames['t7_ratio']
+        got = [_ink_near(rows, x, y) for x, y in T7_CUSPS + T7_INNER]
+        self.assertEqual(got, [True] * 12)
+        self.assertFalse(_ink_near(rows, *T7_CENTRE, r=6))
+
+    def test_t7_killed(self):
+        # control-Z: :kill(W) (operate/2, folio 66) took the window off;
+        # what it covered is drawn back
+        C = K.ClassRef('simpos##coordinator')
+        self.assertEqual([w for w in _walk(self.m.get_slot(C, 'windows'))
+                          if w.cid == 'simpos##window'], [])
+        rows = self.frames['t7_end']
+        self.assertEqual([_ink_near(rows, x, y) for x, y in T7_CUSPS + T7_INNER], T7_END_INK)
+        self.assertEqual(rows[600:944], self.frames['t7_debugger'][600:944])
+
+    def test_t7_frames(self):
+        got = {k: T.frame_sha(v)[:16] for k, v in self.frames.items()}
+        self.assertEqual(got, FRAMES7)
+
+
+class TestHiddenPart(unittest.TestCase):
+    """window_pane.esp's hidden-part pane (create_hidden_part/7, 2026-12-03,
+    OURS) where no tutorial drive takes it: raised from under another
+    window (lifted whole, then laid back: lay/1's hidden-part clause) and
+    moved by the manipulator's MOVE (moved/3's hidden-part clause).  Three
+    standard_io_windows (the middle one hidden-part, `{under,
+    hidden_part}`) are made, raised, moved and killed in a bare PSI side;
+    each screen equals the same run's with the middle window saving its
+    whole rectangle (the oracle), the end equals the start, and the
+    hidden-part pane's under keeps the cut form (only the box over the
+    window below it, MEASURED 2026-12-03) where a whole save takes the
+    pane's whole rectangle."""
+
+    @staticmethod
+    def scenario(hidden):
+        import fep_bridge as FB
+        import windev
+        m = FB.PsiSide().m
+        A = K.Atom
+
+        def send(obj, name, *args):
+            m.reset()
+            return len(list(m.solve_send(obj, name, list(args) + [obj])))
+
+        def make(x, y, w, h, hid=False):
+            m.reset()
+            opts = K.Cons(K.Vec([A('size'), w, h]), K.Cons(K.Vec([A('position'), x, y]), K.NIL))
+            if hid:
+                opts = K.Cons(K.Vec([A('under'), A('hidden_part')]), opts)
+            ((_o, win),) = K.call_class_method(m, 'simpos##standard_io_window', 'create',
+                                               [opts, K.Var()])
+            assert send(win, 'activate') == 1
+            return win
+        C = K.ClassRef('simpos##coordinator')
+        fr = windev.device(m).frame
+        shots, unders = [], []
+        low = make(200, 200, 300, 120)
+        send(low, 'write_line', K.Str('the window below'))
+        shots.append(list(fr.rows[:944]))
+        a = make(300, 250, 240, 100, hid=hidden)
+        send(a, 'write_line', K.Str('the hidden-part one'))
+        pa = K.deref(m.get_slot(a, 'pane'))
+        top = make(350, 280, 100, 40)
+        send(top, 'write_line', K.Str('on top'))
+        shots.append(list(fr.rows[:944]))
+        oks = [send(C, 'select_window', a)]
+        shots.append(list(fr.rows[:944]))
+        unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
+        oks.append(send(pa, 'move_to', 330, 280))
+        shots.append(list(fr.rows[:944]))
+        unders.append(str(K.resolve(m.get_slot(pa, 'under'))))
+        oks.append(send(C, 'select_window', top))
+        shots.append(list(fr.rows[:944]))
+        oks += [send(top, 'kill'), send(a, 'kill')]
+        shots.append(list(fr.rows[:944]))
+        return oks, shots, unders
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hidden = cls.scenario(True)
+        cls.whole = cls.scenario(False)
+
+    def test_runs(self):
+        self.assertEqual(self.hidden[0], [1] * 5)
+
+    def test_screens_as_whole_saves(self):
+        self.assertEqual([h == w for h, w in zip(self.hidden[1], self.whole[1])], [True] * 6)
+        self.assertEqual(self.hidden[1][-1], self.hidden[1][0])
+
+    def test_unders_cut(self):
+        # after the raise (lay/1's hidden-part clause: save_under_below/7)
+        # and after the move (moved/3's: save_under/6): the cut form, its
+        # box the window below's part under the pane
+        self.assertEqual(self.hidden[2], [
+            '[cut,300,250,237,121,[3,2922,1105],[300,250,503,335]]',
+            '[cut,330,280,237,121,[3,2922,605],[330,280,503,335]]'])
+        self.assertEqual(self.whole[2], ['[3,2922,1815]', '[4,6552,1815]'])
+
+
+# Fig. 6-4's Librarian Text, what is legible of each line
+# (docs/simpos/printed/listings/tm0134_p68_p71_figs.txt)
+FIG64_TEXT = ['Printed.', 'Input Class Name.', '@ hypocycloid_drawer',
+              'Input', '@ hypo', 'Regist', 'Regist', 'Input', '@ hypo', 'Compil', 'Compil',
+              'Input', '@ hypo', 'Input', '@ hypo', 'Regist', 'Regist', 'Input', '@ hypo',
+              'Compil', 'Compil']
+
+
+def _ink_near(rows, x, y, r=3):
+    paper = _pixel(rows, 1250, 700)
+    return any(_pixel(rows, x + i, y + j) != paper
+               for i in range(-r, r + 1) for j in range(-r, r + 1))
+
+
 def _pixel(rows, x, y):
     return rows[y] >> (1279 - x) & 1
 
@@ -346,13 +664,22 @@ def _walk(t):
     return out
 
 
-# T5: the Hypocycloid window's lines, oldest first (test_t5_window)
-T5_LINES = ['Ratio(2,3,..<199)= ', '3', '']
-# the cusps and the centre on the screen, MEASURED 2026-12-03 on the
-# t5_ratio frame (the outer circle's centre (724, 576), radius 200)
-T5_CUSPS = [(724, 776), (551, 476), (897, 476)]
-T5_INNER = [(724, 510), (781, 609), (667, 609)]   # 66 dots out at 270, 30, 150 degrees
-T5_CENTRE = (724, 576)
+# T5: the Hypocycloid windows' lines, oldest first (test_t5_window)
+T5_LINES = [['Ratio(2,3,..<350)= ', '3', ''], ['Ratio(2,3,..<199)= ', '4', '']]
+# the save areas in use after Fig. 6-3 (test_t5_save_memory), MEASURED
+T5_USED = [[0, 0, 1944], [1, 1944, 8242], [2, 10186, 2015], [3, 12201, 6789],
+           [4, 18990, 20988], [5, 39978, 14364]]
+# the curves' points on the screen, MEASURED 2026-12-03 on the frames:
+# Object2's outer circle centred at (217, 244), radius 200 (its window's
+# inside at (3, 20), centre_x/y = R+14, R+24); Object1's at (368, 395),
+# radius 351
+T5_CENTRES = [(368, 395), (217, 244)]
+T5_POINTS = [[(217, 444), (417, 244), (17, 244), (217, 44)],          # Object2's cusps
+             [(288, 315), (146, 315), (146, 173), (288, 173)],        # its inner points
+             [(368, 746), (672, 219), (64, 219)],                     # Object1's cusps
+             [(469, 454), (368, 278), (267, 454)]]                    # its inner points
+T5_INK = [[True] * 4, [True] * 4, [True, True, False], [True, False, False]]
+T5_OBJECT1 = T5_POINTS[2] + T5_POINTS[3]
 
 # each stage's frame (sha256 of the 1280x1024 rows, first 16 hex digits),
 # MEASURED 2026-12-03 (P1, T5); docs/simpos/screens/tutorial_*.png are
@@ -382,9 +709,47 @@ FRAMES = {
     'compile_hypocycloid_drawer': '194ed23c592b16f3',
     't5_debugger': '4de00519abeb3cf8',
     't5_new': '484896c3d363cf7d',
-    't5_initiate': 'e7c5761e159de115',
-    't5_ratio': 'd7e376651cf6e9c5',
+    't5_initiate': '82725f8a68aef565',
+    't5_ratio': '50d4e188a754d977',
+    't5_new2': '495914d7a0698108',
+    't5_initiate2': '7be62b79c2ad9f63',
+    't5_ratio2': '1d6f23ef37a0b730',
 }
+
+# T7 (2026-12-03): each stage's frame, MEASURED as FRAMES
+FRAMES7 = {
+    't7_system_menu': '35e37428977867be',
+    't7_librarian': '8025da450021e582',
+    'catalogue_trigonometric_function_t7': '442e0f0b038a0966',
+    'compile_trigonometric_function_t7': '70e2da93bc6c359a',
+    'catalogue_with_user_window_t7': 'ac91494de3a57850',
+    'compile_with_user_window_t7': 'b78cc99c13e5b7b4',
+    't7_print': 'f5545461756f1259',
+    'catalogue_hypocycloid_drawer_t7': '5b88cf9900b1f33f',
+    'compile_hypocycloid_drawer_t7': '6a101784b8cfb473',
+    't7_pmacs': 'c83070fe9999b92b',
+    't7_find': '84cd65b434f3ab51',
+    't7_edited': 'b0138e5504031036',
+    't7_saved': '66bfc7ec53e1bba7',
+    'catalogue_hypocycloid_drawer_t7_process': '0ed2a350e29588e7',
+    'compile_hypocycloid_drawer_t7_process': '286c86f23982dfa1',
+    't7_debugger': '71220b592264e981',
+    't7_create': '1f443e54e9cac56b',
+    't7_process': 'b8800e831bc734cf',
+    't7_activate': '9ebdf8f34a7c3766',
+    't7_ratio': '892e13702411c1a1',
+    't7_end': 'b0f84401325d9012',
+}
+
+# T7's curve, ratio 6, radius 300: the outer circle centred at (317, 344)
+# (MEASURED as T5's); its six cusps (every 60 degrees from the bottom)
+# and six inner points (2R/3 from the centre, between the cusps)
+T7_CUSPS = [(317, 644), (57, 494), (57, 194), (317, 44), (577, 194), (577, 494)]
+T7_INNER = [(217, 517), (117, 344), (217, 171), (417, 171), (517, 344), (417, 517)]
+T7_CENTRE = (317, 344)
+# after control-Z (t7_end): the window gone, those points show what lies
+# under it (the Librarian's text pane at (577, 194) and (517, 344))
+T7_END_INK = [False, False, False, False, True, False] * 2
 
 
 if __name__ == '__main__':
