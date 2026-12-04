@@ -16,15 +16,13 @@ compared with the program's own oracle.
     python3 -I ref/pimm/oracle_suite.py --summary DIR
         writes docs/oracle_suite_results.json (the pin) from a run
     python3 -I ref/pimm/oracle_suite.py --check
-        IN run_tests.sh, no checkpoint, a few seconds: each held source
+        IN run_tests.sh, no checkpoint, under a second: each held source
         and oracle by its sha256 in the archive, each port edit against
         the held line it changes, each pinned outcome re-derived from its
         pinned output against the held oracle and equal to EXPECTED, and
         the compare's injections (compare_injections) each caught
     python3 -I ref/pimm/oracle_suite.py --port NAME
         the port's text as served (header and all)
-    python3 -I ref/pimm/oracle_suite.py --markdown [DIR]
-        the result table for docs/oracle_suite.md
 
 A DOCUMENTED LONG RUNNER (--run), NOT part of run_tests.sh: PROMPT.pkl is
 the machine saved at the shell's prompt (lockstep_shell.py's header),
@@ -33,9 +31,12 @@ the machine saved at the shell's prompt (lockstep_shell.py's header),
 `listener`, `default_package(work).`, then the program's goal.  The
 runner adds, each OURS: R7G's collector with ifs_sweep's 50M-cell heap
 limit and its FEP services (ifs_sweep.install_listing,
-install_write_files), `statistics.` typed before the goal (the
-Listener's own reduction count, task_mon.kl1 display_statistics), an
-instruction budget per program.
+install_write_files), serve_written (a file the run wrote served back
+for reading), `statistics.` typed before the goal (the Listener's own
+reduction count, task_mon.kl1 display_statistics), an instruction
+budget per program.  Measured 2026-12-04: the 21 in 74-76 s with PyPy at
+4 jobs (11 s of it loading PROMPT.pkl); two runs identical on every
+field but the wall time.
 
 PROGRAM SETS.  A set is a list of programs; each program names where its
 source and its oracle are held, how it is ported (if at all), what is
@@ -67,21 +68,26 @@ is served as NAME_b3.kl1, and the held file as NAME.kl1, byte for byte.
 
 THE COMPARE.  The program's output is the window's text after the goal's
 prompt `[N] ` up to the Listener's statistics ` R reductions\\n M msec\\n\\n`
-and its next prompt.  It is compared with the held .out.cmp exactly,
-byte for byte (each window character as its ASCII; a TAB as 9): no
-normalization is made for any of the 21 (NORMALIZE is empty; each entry
-would name its program and why).  Outcomes:
+and its next prompt (the goal's prompt is `[3] `: goal_prompt()).  It
+is compared with the held .out.cmp exactly, byte for byte.  Three
+programs also have a NORMALIZE entry, each listed there with its reason:
+deriv and turtles (the space PIMOS's unparser writes before a
+symbol-character functor) and iotest (a TAB, which the FEP stand-in logs
+as <0009>).  Outcomes:
   MATCHES   compiled and loaded, the goal ended with no failure, the
             output equal to the oracle (also when the oracle is empty:
             then the compile, the load and the ending are what is tested)
+  MATCHES-NORMALIZED   the same, equal only after the program's NORMALIZE
+            entry; the exact compare's first difference is kept (`exact`)
   DIFFERS   the same but the output not equal: the first differing line
             (1-based) with both sides
   STOPS     the compile refused it (`!ERROR!`), the module not loaded,
             the Listener reported a failure or error, the model refused
             something, or the budget was spent: the first such
 Wall time is recorded and never compared.  `instructions` is the whole
-run (compile included) and is pinned; `reductions` is the Listener's
-count for the goal alone (its task, the shim's goals included).
+run (compile included) and is pinned; `goal_instructions` those from the
+goal's line on; `reductions` is the Listener's count for the goal alone
+(its task, the shim's goals included).
 
 THE OUTCOMES are in EXPECTED with their cause class (model / port /
 KLIC-only / runner), and docs/oracle_suite.md says why for each that is
@@ -248,7 +254,10 @@ def drop_symbol_space(text):
 SYMBOL_WHY = ('the space the held unparser writes before a symbol-character functor '
               '(uparse.kl1:577-581) dropped')
 NORMALIZE = {'deriv': (drop_symbol_space, SYMBOL_WHY),
-             'turtles': (drop_symbol_space, SYMBOL_WHY)}
+             'turtles': (drop_symbol_space, SYMBOL_WHY),
+             'iotest': (lambda t: decode(t),
+                        'a control character the FEP stand-in logs as <00hh> read as that byte '
+                        '(fep.unjis; the TABs of the source, element 9, INFERENCE)')}
 
 
 # ---- ports ------------------------------------------------------------
@@ -425,23 +434,34 @@ def run(argv):
 
 STATS = re.compile(r' (\d+) reductions\n (\d+) msec\n\n\[(\d+)\] $')
 LISTENER = '*** KL1 LISTENER'
-
-
 CONTROL = re.compile(r'<00([01][0-9a-f])>')
 
 
-def decode(win):
-    """the window's text as the program's characters: fep.unjis writes a
-    16-bit character it has no letter for as <hhll>; a control character
-    (00hh, hh < 20h: the TAB of iotest's source, served as element 9 by
-    longrun_ipl.home_bytes) is that byte.  The only reading the compare
-    makes; it changes iotest's output alone (its TABs)"""
-    return CONTROL.sub(lambda mm: chr(int(mm.group(1), 16)), win)
+def decode(text):
+    """iotest's normalization (NORMALIZE): fep.unjis writes a 16-bit
+    character it has no letter for as <hhll>; a control character (00hh,
+    hh < 20h) is read as that byte.  iotest prints its own source, whose
+    TABs longrun_ipl.home_bytes serves as element 9 (INFERENCE, its
+    comment: the PSI's control characters as one-byte elements), and
+    putc gives them back to the window as 0009"""
+    return CONTROL.sub(lambda mm: chr(int(mm.group(1), 16)), text)
+
+
+def goal_prompt(res):
+    """the Listener's prompt before the goal: `[N] `, N the goal's place
+    among the lines typed after `listener` (default_package [1],
+    statistics [2], the goal [3])"""
+    t = res['typed']
+    return '[%d] ' % (len(t) - t.index('listener') - 1)
 
 
 def outcome(res, oracle):
-    """(outcome, detail, fields) of a run's result against the oracle text"""
-    win, stop = decode(res['window']), res['stop']
+    """(outcome, detail, fields) of a run's result against the oracle
+    text.  MATCHES: the output equal to the oracle byte for byte;
+    MATCHES-NORMALIZED: equal only after the program's NORMALIZE entry
+    (the exact first difference is then in fields['exact']); DIFFERS;
+    STOPS"""
+    win, stop = res['window'], res['stop']
     fields = {}
     k = win.find(LISTENER)
     comp = win if k < 0 else win[:k]
@@ -452,25 +472,28 @@ def outcome(res, oracle):
         return 'STOPS', 'compile: work::main not loaded' + ('' if k >= 0 else ' (%s)' % stop[:120]), fields
     if not stop.startswith('nothing left to run'):
         return 'STOPS', 'run: ' + stop[:200], fields
-    # the goal's prompt: the last `[N] ` before the goal's answer
-    n = len(re.findall(r'\[\d+\] ', win[k:]))
+    gp = goal_prompt(res)
+    g = win.rfind(gp)
     m = STATS.search(win)
-    goal_prompt = '[%d] ' % (n - 1)
-    g = win.rfind(goal_prompt)
-    if m is None or g < 0 or g < k:
-        tail = win[g + len(goal_prompt):] if g >= k else win[k:]
+    if g < k or m is None or m.start() < g:
+        tail = win[g + len(gp):] if g >= k else win[k:]
         first = next((ln for ln in tail.split('\n') if ln.strip()), '(nothing)')
-        return 'STOPS', 'listener: ' + first[:200], fields
-    out = win[g + len(goal_prompt):m.start()]
+        return 'STOPS', 'listener: ' + first.strip()[:200], fields
+    out = win[g + len(gp):m.start()]
     fields.update(reductions=int(m.group(1)), msec=int(m.group(2)), output=out)
     for bad in ('Failure>', 'Raised>', ' Error>', '!! Exception', 'Nonexistent module'):
         if bad in out:
-            return 'STOPS', 'listener: ' + next(ln for ln in out.split('\n') if bad in ln)[:200], fields
+            return 'STOPS', 'listener: ' + next(ln for ln in out.split('\n') if bad in ln).strip()[:200], fields
+    if out == oracle:
+        return 'MATCHES', '', fields
+    exact = first_difference(out, oracle)
     norm = NORMALIZE.get(res['name'].split('@')[0])
-    got = norm[0](out) if norm else out
-    if got == oracle:
-        return 'MATCHES', ('normalized: ' + norm[1]) if norm else '', fields
-    return ('DIFFERS',) + (first_difference(got, oracle),) + (fields,)
+    if norm and norm[0](out) == oracle:
+        fields['exact'] = exact
+        return 'MATCHES-NORMALIZED', norm[1], fields
+    if norm:
+        return 'DIFFERS', first_difference(norm[0](out), oracle) + ' (normalized)', fields
+    return 'DIFFERS', exact, fields
 
 
 def first_difference(got, want):
@@ -493,7 +516,8 @@ def judge(res):
     return dict(outcome=o, detail=d, instructions=res['instructions'],
                 goal_instructions=(res['instructions'] - res['goal_from']) if res.get('goal_from') is not None else None,
                 reductions=f.get('reductions'), msec=f.get('msec'), wall=res.get('wall'),
-                output=f.get('output'), stop=res['stop'], name=res['name'],
+                output=f.get('output'), exact=f.get('exact'), stop=res['stop'], name=res['name'],
+                typed=res['typed'],
                 window=res['window'][-WINDOW_KEPT:])
 
 
@@ -518,7 +542,7 @@ def load_pin():
 def report(argv):
     res = load_dir(argv[0]) if argv else load_pin()
     for n, r in res.items():
-        print('%-14s %-8s %12s %10s %7s  %s' % (n, r['outcome'], r['instructions'],
+        print('%-14s %-18s %12s %10s %7s  %s' % (n, r['outcome'], r['instructions'],
                                                r['reductions'], r['wall'], r['detail'][:100]))
     counts = {}
     for n, r in res.items():
@@ -533,7 +557,7 @@ def summary(argv):
     missing = [n for n in PROGRAMS if n not in res]
     if missing:
         raise SystemExit('oracle_suite: no result for %s' % missing)
-    progs = {n: res[n] for n in PROGRAMS}
+    progs = {n: dict(res[n], cause=EXPECTED.get(n, ('', '?'))[1]) for n in PROGRAMS}
     inj = {n: res[n] for n in PORT_INJECTIONS if n in res}
     with open(RESULTS, 'w') as f:
         json.dump(dict(set_klic=sorted(p['name'] for p in KLIC_TEST), programs=progs,
@@ -549,7 +573,34 @@ def summary(argv):
 # port (our port or shim), KLIC-only (a KLIC feature with no PIMOS
 # equivalent), runner (this runner or its FEP services), '' (MATCHES).
 # OBSERVED; docs/oracle_suite.md says why for each
-EXPECTED = {}
+EXPECTED = {
+    'atomfunc': ('STOPS', 'model'),
+    'deriv': ('MATCHES-NORMALIZED', ''),
+    'fact': ('MATCHES', ''),
+    'hanoi': ('MATCHES', ''),
+    'iotest': ('MATCHES-NORMALIZED', ''),
+    'kkqueen': ('MATCHES', ''),
+    'life': ('MATCHES', ''),
+    'mastermind': ('MATCHES', ''),
+    'merge': ('MATCHES', ''),
+    'parsetest': ('MATCHES', ''),
+    'pascal': ('MATCHES', ''),
+    'pp': ('MATCHES', ''),
+    'primes': ('MATCHES', ''),
+    'primesp': ('MATCHES', ''),
+    'prio': ('STOPS', 'model'),
+    'puzzle': ('MATCHES', ''),
+    'qlay': ('MATCHES', ''),
+    'qsort': ('MATCHES', ''),
+    'turtles': ('MATCHES-NORMALIZED', ''),
+    'vecstr': ('STOPS', 'model'),
+    'wave': ('MATCHES', ''),
+}
+# what the first parsetest run's Listener printed when the program's
+# read_open answered abnormal (2026-12-04, before serve_written): a real
+# failure report, used by compare_injections
+FAILURE_TAIL = (' Unification failure> abnormal\n                With> normal([getwt(A), ... ])\n'
+                '                Node> 0\n                  Pe> 0\n !! Exception (56 msec)?')
 
 
 def compare_injections(pin):
@@ -569,7 +620,7 @@ def compare_injections(pin):
     f = out_of('fact')
     inj('a digit of the output changed', 'fact', ('DIFFERS', 'line 1'),
         window=lambda w: w.replace(f, f.replace('9', '8', 1), 1))
-    inj('the output\'s last newline dropped', 'fact', ('DIFFERS', 'line 1'),
+    inj('the output\'s last newline dropped', 'fact', ('DIFFERS', 'line 2'),
         window=lambda w: w.replace(f, f[:-1], 1))
     inj('another program\'s oracle', 'fact', ('DIFFERS', 'line 1'),
         oracle=oracle_text(PROGRAMS['qsort']))
@@ -577,8 +628,8 @@ def compare_injections(pin):
         oracle=oracle_text(PROGRAMS['fact']) + 'x\n')
     inj('an empty oracle, the output a line', 'pp', ('DIFFERS', 'line 1'),
         window=lambda w: _before_stats(w, 'x\n'))
-    inj('an empty oracle, the goal failed', 'pp', ('STOPS', 'listener'),
-        window=lambda w: _before_stats(w, 'Failure> main:main\n'))
+    inj('an empty oracle, the goal failed', 'pp', ('STOPS', 'listener: Unification failure'),
+        window=lambda w: w[:w.rfind('[3] ') + 4] + FAILURE_TAIL)
     inj('an empty oracle, the module not loaded', 'pp', ('STOPS', 'compile'),
         window=lambda w: w.replace('"work:: main" Loaded', '', 1))
     inj('an empty oracle, a compile error', 'pp', ('STOPS', 'compile'),
@@ -588,6 +639,17 @@ def compare_injections(pin):
     p = out_of('pascal')
     inj('a long line cut (print_length)', 'pascal', ('DIFFERS', 'line 1'),
         window=lambda w: w.replace(p, p[:200] + ', ... ]\n', 1))
+    d = out_of('deriv')
+    inj('normalized: a digit of the output changed', 'deriv', ('DIFFERS', 'line 7'),
+        window=lambda w: w.replace(d, d.replace('3', '4', 1), 1))
+    keep = NORMALIZE.pop('deriv')
+    try:
+        inj('normalized: the NORMALIZE entry removed', 'deriv', ('DIFFERS', 'line 1'))
+    finally:
+        NORMALIZE['deriv'] = keep
+    t = out_of('iotest')
+    inj('normalized: a TAB of the output a space', 'iotest', ('DIFFERS', 'line 3'),
+        window=lambda w: w.replace(t, t.replace('<0009>', ' ', 1), 1))
     return out
 
 
@@ -621,8 +683,8 @@ def check(argv):
         o, d, f = outcome(r, oracle_text(PROGRAMS[n]))
         if (o, d) != (r['outcome'], r['detail']) or f.get('output') != r['output']:
             bad.append('%s: re-derived %s %r, pinned %s %r' % (n, o, d[:60], r['outcome'], r['detail'][:60]))
-        if n in EXPECTED and EXPECTED[n][0] != r['outcome']:
-            bad.append('%s: pinned %s, EXPECTED %s' % (n, r['outcome'], EXPECTED[n][0]))
+        if n in EXPECTED and (EXPECTED[n][0], EXPECTED[n][1]) != (r['outcome'], r.get('cause')):
+            bad.append('%s: pinned %s (%s), EXPECTED %s' % (n, r['outcome'], r.get('cause'), EXPECTED[n]))
     for n, r in doc.get('port_injections', {}).items():
         o, d, _f = outcome(r, oracle_text(PROGRAMS[n.split('@')[0]]))
         if (o, d) != (r['outcome'], r['detail']) or o == 'MATCHES':

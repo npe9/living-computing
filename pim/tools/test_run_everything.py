@@ -15,7 +15,9 @@
      --check FAILS "unclaimed archive docs/nonlocal/ifs/kbms-clp/klic/
      bigqxt/server-org.tgz".
 3. Pinned facts: the row count and a few rows' classes, so a generator
-   change that silently drops a set of rows fails here.
+   change that silently drops a set of rows fails here (since 2026-12-04
+   also the L: rows' B3 outcomes: 18 DONE, atomfunc STOPS, client and
+   server NOT-TARGET).
 """
 import contextlib, io, os, re, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,5 +73,9 @@ ok(sum(1 for r in rows if r.rid.startswith('R:')) == 88, 'contract research: 88 
 ok(by['A:pkl1/fact'].cls == 'DONE', 'pkl1 fact runs (APPS pkl1_fact)')
 ok(by['E:chal'].env == 'SIMPOS' and by['E:chal'].bar == 'RUNS-MATCHES', 'CHAL: SIMPOS, printed session')
 ok(by['C:26'].cls == 'LOST', 'QUTE lost')
+# B3 (2026-12-04): the KLIC test/ rows from docs/oracle_suite_results.json
+ok(by['L:fact'].cls == 'DONE' and by['L:atomfunc'].cls == 'STOPS', 'KLIC test rows carry B3\'s outcome')
+ok(by['L:client'].cls == 'NOT-TARGET' and by['L:server'].cls == 'NOT-TARGET', 'KLIC client/server: no .out.cmp, not targets')
+ok(sum(1 for r in rows if r.rid.startswith('L:') and r.cls == 'DONE') == 18, 'KLIC test: 18 DONE')
 print('test_run_everything: ' + ('PASS' if not fails else f'FAIL ({fails})'))
 sys.exit(1 if fails else 0)

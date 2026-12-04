@@ -7,20 +7,30 @@
 %%   io:outstream(S)   -> the task's standard output (cat.kl1's
 %%                        shoen:raise(pimos_tag#shell,get_std_out,..),
 %%                        answered by the Listener, task_mon.kl1:237)
-%%   print(X)          -> puttq(X) once X is ground (io.kl1 waitAll:
-%%                        KLIC prints only a fully bound term; klic.tex
-%%                        "Output Messages with Prolog-like Interface":
-%%                        putt is the same as puttq)
+%%   print(X)          -> puttq(X) once X is ground.  io.kl1:63-75: print
+%%                        waits for the whole term (waitAll), then C's
+%%                        fprint (runtime/print.c:27-161): canonical,
+%%                        no operators (`*(x,x)`), no depth or length
+%%                        limit, atoms written bare, strings in double
+%%                        quotes (gstring.c:514-536).  puttq is PIMOS's
+%%                        writer that quotes strings; it would also
+%%                        quote an atom that needs it, which fprint
+%%                        does not (none of the 21 prints one).  putt
+%%                        writes a string bare (vecstr would differ)
 %%   putc, nl, flush, puts, sync, fclose: as io.kl1 / termio.kl1
-%%   no print limits: KLIC prints a term whole, so each PIMOS stream
-%%                        is sent print_depth/length/string/atom limits
-%%                        of 1000000 first (e-ioutls.tex "print_depth")
-%%   no operators: KLIC writes terms with "no operators" (klic.tex,
-%%                        "Output Messages with Prolog-like Interface";
-%%                        io.kl1's print is runtime fprint, the same
-%%                        writer), so each PIMOS output stream is given
-%%                        an empty operator pool first (e-ioutls.tex
-%%                        change_op_pool, operator:empty_pool)
+%%   no print limits: each PIMOS output stream is first sent
+%%                        print_depth/length/string/atom limits of
+%%                        1000000 (e-ioutls.tex "print_depth")
+%%   no operators: each PIMOS output stream is first given an empty
+%%                        operator pool (e-ioutls.tex change_op_pool,
+%%                        operator:empty_pool), as fprint uses none,
+%%                        and KLIC's klicio putt/putwt neither
+%%                        (klic.tex "Output Messages with Prolog-like
+%%                        Interface": "no operators are used").  The
+%%                        first live run (2026-12-04) had the default
+%%                        pool: deriv printed `x* x* ..`, turtles
+%%                        `9- to`; the mapping was then made from these
+%%                        sources, for all 21 at once
 %%   io:instream(P,S)  -> a file request's open(P,read(..)) through
 %%                        buffer:input_filter (grep.kl1's route)
 %%   klicio:klicio(S)  -> read_open, write_open (a file request's open),

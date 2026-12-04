@@ -51,8 +51,9 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
   directory that also holds its archive. The `.pl` files under
   `Museum/` are LaTeX2HTML leftovers.
 - **Other inputs.** The script also reads `ref/pimm/lockstep_shell.py`
-  (APPS names), `ref/pdss/headers_expected.txt` and
-  `docs/pkl1/klic_oracle/`. A merge that changes any input, or a new
+  (APPS names), `ref/pdss/headers_expected.txt`,
+  `docs/pkl1/klic_oracle/` and `docs/oracle_suite_results.json` (B3's
+  pinned outcomes, the L: rows). A merge that changes any input, or a new
   archive under `nonlocal/`, needs a `--write`, or quick_checks fails.
 - **The id prefix says where a row comes from:**
 
@@ -86,8 +87,12 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
   agents are working on now; they keep their committed outcome in the
   status text. PARTIAL marks a system piece that runs in part.
   KLIC-PORT marks KL1 written for KLIC that would run here only as an
-  OURS port. Running those is an open owner decision: `apps_plan.md` §0
-  recorded KLIC entries as not targets. SEE-ROW marks DH9-07, which is
+  OURS port. The owner decided (2026-12-03, decision 8) to port only
+  the 21 KLIC 2.002 `test/` programs with a held `.out.cmp`, inside the
+  B3 runner; those L: rows now carry B3's outcome (`docs/oracle_suite.md`),
+  and `L:client`/`L:server` (no `.out.cmp`) are NOT-TARGET. The other
+  KLIC-PORT rows (K:, R:, C:) are not targets by the same decision; their
+  class is not yet changed in the generator. SEE-ROW marks DH9-07, which is
   swept as S:h907_nseq. ORACLE
   marks an executor or system already used as an oracle. VARIANT marks
   another copy of a held item. NOT-TARGET and LOST mean what they say.
@@ -476,29 +481,29 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | D:test/write_cnst | PDSS test write_cnst | `pdss.tar.Z` test/ | PIMOS | NOT-RUN | runs on PDSS (`ref/pdss/conformance.sh`, its header comment (PDSS: matches)); not run on the recreation | serve as a home file, run at the Listener (B3) | RUNS-MATCHES | NEW |
 | D:test/write_val | PDSS test write_val | `pdss.tar.Z` test/ | PIMOS | NOT-RUN | runs on PDSS (`ref/pdss/conformance.sh`, its header comment (PDSS: matches)); not run on the recreation | serve as a home file, run at the Listener (B3) | RUNS-MATCHES | NEW |
 | D:test/write_var | PDSS test write_var | `pdss.tar.Z` test/ | PIMOS | NOT-RUN | runs on PDSS (`ref/pdss/conformance.sh`, its header comment (PDSS: matches)); not run on the recreation | serve as a home file, run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:atomfunc | KLIC 2.002 test atomfunc | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:client | KLIC 2.002 test client | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-NO-ORACLE | NEW |
-| L:deriv | KLIC 2.002 test deriv | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:fact | KLIC 2.002 test fact | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:hanoi | KLIC 2.002 test hanoi | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:iotest | KLIC 2.002 test iotest | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:kkqueen | KLIC 2.002 test kkqueen | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:life | KLIC 2.002 test life | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:mastermind | KLIC 2.002 test mastermind | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:merge | KLIC 2.002 test merge | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:parsetest | KLIC 2.002 test parsetest | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:pascal | KLIC 2.002 test pascal | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:pp | KLIC 2.002 test pp | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:primes | KLIC 2.002 test primes | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:primesp | KLIC 2.002 test primesp | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:prio | KLIC 2.002 test prio | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:puzzle | KLIC 2.002 test puzzle | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:qlay | KLIC 2.002 test qlay | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:qsort | KLIC 2.002 test qsort | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:server | KLIC 2.002 test server | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-NO-ORACLE | NEW |
-| L:turtles | KLIC 2.002 test turtles | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:vecstr | KLIC 2.002 test vecstr | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
-| L:wave | KLIC 2.002 test wave | `klic-2.002.tgz` test/ | UNIX-KLIC | KLIC-PORT | not run on the recreation; expected output .out.cmp held | port to PIMOS (OURS) and run at the Listener (B3) | RUNS-MATCHES | NEW |
+| L:atomfunc | KLIC 2.002 test atomfunc | `klic-2.002.tgz` test/ | UNIX-KLIC | STOPS | stops: run: refused: unify of two string objects; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 13,194,738 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| L:client | KLIC 2.002 test client | `klic-2.002.tgz` test/ | UNIX-KLIC | NOT-TARGET | no .out.cmp held: not one of the 21 the owner chose to port (decision 8, 2026-12-03) | none | n/a | NEW |
+| L:deriv | KLIC 2.002 test deriv | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp after a listed normalization (the space the held unparser writes before a symbol-character functor (uparse.kl1:577-581) dropped); OURS port run by B3 (`ref/pimm/oracle_suite.py`, 10,148,898 instructions, 16,115 reductions) | none | RUNS-MATCHES | NEW |
+| L:fact | KLIC 2.002 test fact | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 7,928,520 instructions, 696 reductions) | none | RUNS-MATCHES | NEW |
+| L:hanoi | KLIC 2.002 test hanoi | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,602,859 instructions, 12,956 reductions) | none | RUNS-MATCHES | NEW |
+| L:iotest | KLIC 2.002 test iotest | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp after a listed normalization (a control character the FEP stand-in logs as <00hh> read as that byte (fep.unjis; the TABs of the source, element 9, INFERENCE)); OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,672,404 instructions, 7,267 reductions) | none | RUNS-MATCHES | NEW |
+| L:kkqueen | KLIC 2.002 test kkqueen | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 22,578,532 instructions, 696,519 reductions) | none | RUNS-MATCHES | NEW |
+| L:life | KLIC 2.002 test life | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 27,146,713 instructions, 357,719 reductions) | none | RUNS-MATCHES | NEW |
+| L:mastermind | KLIC 2.002 test mastermind | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 40,585,585 instructions, 1,525,963 reductions) | none | RUNS-MATCHES | NEW |
+| L:merge | KLIC 2.002 test merge | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,660,261 instructions, 20,811 reductions) | none | RUNS-MATCHES | NEW |
+| L:parsetest | KLIC 2.002 test parsetest | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 9,737,332 instructions, 26,637 reductions) | none | RUNS-MATCHES | NEW |
+| L:pascal | KLIC 2.002 test pascal | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 11,031,346 instructions, 36,628 reductions) | none | RUNS-MATCHES | NEW |
+| L:pp | KLIC 2.002 test pp | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,384,078 instructions, 16,401 reductions) | none | RUNS-MATCHES | NEW |
+| L:primes | KLIC 2.002 test primes | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 22,361,943 instructions, 790,990 reductions) | none | RUNS-MATCHES | NEW |
+| L:primesp | KLIC 2.002 test primesp | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 9,287,289 instructions, 17,794 reductions) | none | RUNS-MATCHES | NEW |
+| L:prio | KLIC 2.002 test prio | `klic-2.002.tgz` test/ | UNIX-KLIC | STOPS | stops: run: refused: enqueue_goal_with_priority (6, 3844683810), 1 arguments; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,301,579 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| L:puzzle | KLIC 2.002 test puzzle | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 70,172,375 instructions, 284,086 reductions) | none | RUNS-MATCHES | NEW |
+| L:qlay | KLIC 2.002 test qlay | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 11,662,796 instructions, 20,174 reductions) | none | RUNS-MATCHES | NEW |
+| L:qsort | KLIC 2.002 test qsort | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,649,811 instructions, 1,868 reductions) | none | RUNS-MATCHES | NEW |
+| L:server | KLIC 2.002 test server | `klic-2.002.tgz` test/ | UNIX-KLIC | NOT-TARGET | no .out.cmp held: not one of the 21 the owner chose to port (decision 8, 2026-12-03) | none | n/a | NEW |
+| L:turtles | KLIC 2.002 test turtles | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp after a listed normalization (the space the held unparser writes before a symbol-character functor (uparse.kl1:577-581) dropped); OURS port run by B3 (`ref/pimm/oracle_suite.py`, 20,440,211 instructions, 165,701 reductions) | none | RUNS-MATCHES | NEW |
+| L:vecstr | KLIC 2.002 test vecstr | `klic-2.002.tgz` test/ | UNIX-KLIC | STOPS | stops: run: refused: unify of two string objects; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,201,501 instructions) | cause: model (`docs/oracle_suite.md`) | RUNS-MATCHES | NEW |
+| L:wave | KLIC 2.002 test wave | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 21,092,162 instructions, 5,628 reductions) | none | RUNS-MATCHES | NEW |
 | L:disttest | KLIC 2.002 disttest/ (parallel tests) | `klic-2.002.tgz` disttest/ | UNIX-KLIC | NOT-TARGET | KLIC distributed/shared-memory runtime tests | none (multi-PE deferred) | n/a | NEW |
 | L:shmtest | KLIC 2.002 shmtest/ (parallel tests) | `klic-2.002.tgz` shmtest/ | UNIX-KLIC | NOT-TARGET | KLIC distributed/shared-memory runtime tests | none (multi-PE deferred) | n/a | NEW |
 | U:paragraph | PIMOS src_util/paragraph | `pimos.tar.Z` src_util/ | SIMPOS | NOT-RUN | held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9); esp 83, kl1 0, c/h 0 | B1, then run on kl0 | RUNS-NO-ORACLE |  |
@@ -534,20 +539,20 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 10 | 0 | 0 | 0 | 0 | 2 | 12 | 0 | 8 |
+| DONE | 10 | 0 | 0 | 18 | 0 | 2 | 30 | 18 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 4 | 0 | 0 | 1 | 6 | 0 | 0 |
 | RUNS-DIFFERS | 4 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| STOPS | 9 | 2 | 0 | 0 | 0 | 0 | 11 | 0 | 0 |
+| STOPS | 9 | 2 | 0 | 3 | 0 | 0 | 14 | 3 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
 | NOT-RUN | 123 | 0 | 18 | 0 | 0 | 0 | 141 | 95 | 10 |
-| KLIC-PORT | 0 | 0 | 0 | 104 | 0 | 0 | 104 | 23 | 77 |
+| KLIC-PORT | 0 | 0 | 0 | 81 | 0 | 0 | 81 | 0 | 77 |
 | ORACLE | 0 | 0 | 0 | 21 | 0 | 4 | 25 | 4 | 0 |
 | VARIANT | 2 | 0 | 0 | 0 | 2 | 0 | 4 | 3 | 0 |
 | SEE-ROW | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| NOT-TARGET | 0 | 0 | 0 | 2 | 70 | 0 | 72 | 2 | 48 |
+| NOT-TARGET | 0 | 0 | 0 | 4 | 70 | 0 | 74 | 4 | 48 |
 | LOST | 0 | 0 | 1 | 0 | 1 | 0 | 2 | 0 | 0 |
 | **total** | 153 | 27 | 23 | 127 | 73 | 8 | 411 | 127 | 143 |
 
@@ -710,7 +715,7 @@ and no other.
 | # | Enabler | Rows it unblocks | Alone | Notes |
 |---|---|---|---|---|
 | 1 | **B3: an oracle runner for small PIMOS programs.** Serve each as a home file, compile, run at the Listener, compare with the program's oracle. | 111 (D: 95, P: 16) | untested | pkl1's eight took one step (R8). PDSS programs print through `put_console` and the `ascii#`/`key#`/`c#` macros, so an OURS shim is needed (and `stat/1` for the reduction counts). That a PDSS program compiles under PIMOS's compiler is not yet shown. The primer's samples need transcribing. |
-| 2 | **Port KLIC KL1 to PIMOS (OURS)**, as the pkl1 `_r8` adaptations. **An open owner decision**: `apps_plan.md` §0 recorded KLIC entries as not targets. | 104 KLIC-PORT (K: 40, R: 37, L: 23, C: 4) | 21 with an oracle (L:) | Cost per row ranges from a one-file test to Quixote's 5.9 MB of KL1. Not estimated. |
+| 2 | **Port KLIC KL1 to PIMOS (OURS)**, as the pkl1 `_r8` adaptations. Owner decision 8 (2026-12-03): only the 21 KLIC 2.002 `test/` programs with a `.out.cmp`, inside B3. **DONE 2026-12-04** (`docs/oracle_suite.md`): 18 match (3 after a listed normalization), 3 stop in the model. | the 21 L: rows | 21 | The other KLIC-PORT rows (K: 40, R: 37, C: 4) are not targets by the same decision. |
 | 3 | **B1: SIMPOS basics.** A usable session: Librarian, PMACS, compiling, cataloguing and running an ESP program, the shell and Top Menu. | 49 (both 27, SIMPOS 18, Y1-Y4) | 4 (Y1-Y4) | No ESP half runs from a menu without it. The owner put it first (2026-12-02). |
 | 4 | **E1: speed.** DONE 2026-12-04 (docs/speed_e1.md): PyPy plus pure-Python hot spots; long runs took every BUDGET row to its end. | 34 (the e1 block before E1) | 11 PIMOS-only (mgtp_n, h907_nseq, aya, laputa, multialign, ldlib, ppss, mmi, rodin, mssd, robot), each now at the stop that follows (§3) | The other 23 also need B1/E4 for their ESP half. See §3 for the numbers. |
 | 5 | **E4: SIMPOS classes per ESP half** (the census gap beyond MENDELS) | 41 census rows | 0 | Each row's own cost is in `apps_plan.md` §1 E5. It follows B1. |
@@ -792,7 +797,9 @@ no run yet. It touches `ref/pu/` and
 1. **kl1graph**, in flight now.
 2. **B3a: the oracle runner and PDSS `test/`** (80 programs).
    - A new `ref/pimm/oracle_suite.py`, which uses
-     `longrun_ipl.add_home_file` as `mp1_rebuild.py` does.
+     `longrun_ipl.add_home_file` as `mp1_rebuild.py` does. The runner
+     exists since 2026-12-04, with the KLIC `test/` set (item 6); PDSS
+     `test/` is to be added to it as another program set (its `SETS`).
    - An OURS shim for PDSS's `stat/1` and its macro differences.
    - The compare is against the header comment and
      `ref/pdss/golden/`.
@@ -811,14 +818,12 @@ no run yet. It touches `ref/pu/` and
    - 1 agent-run to classify the outcomes.
 5. **The sweep's one-row stops and the reading rows** (§4 items 6-7).
    1-2 agent-runs.
-6. **The KLIC port, if the owner decides for it** (an open decision,
-   §4 item 2):
-   - first the KLIC `test/` (23, oracle `.out.cmp`; 1 agent-run);
-   - then the contest sources (40 with KL1);
-   - then contract research (37);
-   - then Kappa, GDCC 4.0, pia and Quixote KLIC.
-   - Past the tests, the cost is not estimated. Each port is labelled
-     OURS.
+6. **The KLIC port** (owner decision 8, 2026-12-03, §4 item 2): only
+   the 21 KLIC `test/` programs with a `.out.cmp`, as OURS ports inside
+   the B3 runner. DONE 2026-12-04 (`ref/pimm/oracle_suite.py`,
+   `docs/oracle_suite.md`): 15 match exactly, 3 after a listed
+   normalization, 3 stop in the model. The contest sources, contract
+   research, Kappa, GDCC 4.0, pia and Quixote KLIC are not targets.
 7. **E3 sockets** (editalign, mssd), then quixote and qxt_motif with a
    UNIX-side client (OURS). 1-2 agent-runs.
 
