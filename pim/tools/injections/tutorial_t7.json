@@ -7,85 +7,204 @@
       "name": "window_not_top_left",
       "file": "psi/standin/window.esp",
       "old": ":create(Class, [{position, 0, 0}, {under, hidden_part}], W),",
-      "new": ":create(Class, [{under, hidden_part}], W),"
+      "new": ":create(Class, [{under, hidden_part}], W),",
+      "expect": [
+        "test_frames",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_first_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window",
+        "test_t7_curve",
+        "test_t7_frames",
+        "test_t7_killed",
+        "test_t7_stop",
+        "test_t7_window"
+      ]
     },
     {
       "name": "window_whole_save",
       "file": "psi/standin/window.esp",
       "old": ":create(Class, [{position, 0, 0}, {under, hidden_part}], W),",
-      "new": ":create(Class, [{position, 0, 0}], W),"
+      "new": ":create(Class, [{position, 0, 0}], W),",
+      "expect": [
+        "test_frames",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_first_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window"
+      ]
     },
     {
       "name": "part_grown_for_hidden",
       "file": "psi/standin/coordinator.esp",
       "old": "part_of([U | Us], B0, B) :- hidden(U!pane), !, part_of(Us, B0, B);\n",
-      "new": ""
+      "new": "",
+      "expect": [
+        "test_frames",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_first_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window"
+      ]
     },
     {
       "name": "kept_below_not_copied",
       "file": "psi/standin/save_memory.esp",
       "old": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :-\n",
-      "new": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :- !;\nkept_part_off([L, T, R, D], Base, AL, AT, AR, AD) :-\n"
+      "new": "kept_part([L, T, R, D], Base, AL, AT, AR, AD) :- !;\nkept_part_off([L, T, R, D], Base, AL, AT, AR, AD) :-\n",
+      "expect": [
+        "test_frames"
+      ]
     },
     {
       "name": "pmacs_whole_save",
       "file": "psi/standin/pmacs.esp",
       "old": "editor(#pmacs_program_editor), under(hidden_part)], Win),",
-      "new": "editor(#pmacs_program_editor)], Win),"
+      "new": "editor(#pmacs_program_editor)], Win),",
+      "expect": [
+        "test_frames",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window"
+      ]
     },
     {
       "name": "erased_pane_counted",
       "file": "psi/standin/pmacs_window.esp",
       "old": "        Window!pane := 0,\n        text_size(Window, Cols, Rows),\n        :create_hidden_part(",
-      "new": "        text_size(Window, Cols, Rows),\n        :create_hidden_part("
+      "new": "        text_size(Window, Cols, Rows),\n        :create_hidden_part(",
+      "expect": [
+        "test_frames",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window"
+      ]
     },
     {
       "name": "gap_down_off_by_one",
       "file": "psi/standin/editor_text_buffer.esp",
       "old": "        value(G - 1, G1), value(E - 1, E1),\n        string_element(S, G1, C)",
-      "new": "        value(G - 1, G1), value(E - 2, E1),\n        string_element(S, G1, C)"
+      "new": "        value(G - 1, G1), value(E - 2, E1),\n        string_element(S, G1, C)",
+      "expect": [
+        "test_gap_buffer",
+        "test_t7_catalogued_twice",
+        "test_t7_curve",
+        "test_t7_frames",
+        "test_t7_killed",
+        "test_t7_saved",
+        "test_t7_stop",
+        "test_t7_text_pane",
+        "test_t7_variables",
+        "test_t7_window"
+      ]
     },
     {
       "name": "gap_never_grows",
       "file": "psi/standin/editor_text_buffer.esp",
       "old": "room(B, N) :- value(B!gap_end - B!gap, F), F >= N, !;",
-      "new": "room(B, N) :- value(B!gap_end - B!gap, F), F >= 0, !;"
+      "new": "room(B, N) :- value(B!gap_end - B!gap, F), F >= 0, !;",
+      "expect": [
+        "test_catalogue",
+        "test_frames",
+        "test_gap_buffer",
+        "test_held_transcript",
+        "test_pmacs_buffers",
+        "test_pmacs_echo",
+        "test_sin_runs",
+        "test_stop",
+        "test_t5_curve",
+        "test_t5_first_curve",
+        "test_t5_save_memory",
+        "test_t5_top_left",
+        "test_t5_window",
+        "test_t7_catalogued_twice",
+        "test_t7_curve",
+        "test_t7_frames",
+        "test_t7_killed",
+        "test_t7_saved",
+        "test_t7_stop",
+        "test_t7_text_pane",
+        "test_t7_variables",
+        "test_t7_window",
+        "test_text_pane",
+        "test_typed_equals_placed"
+      ]
     },
     {
       "name": "print_word",
       "file": "psi/standin/librarian.esp",
       "old": ":putl(T, \"Printed.\");",
-      "new": ":putl(T, \"Printed\");"
+      "new": ":putl(T, \"Printed\");",
+      "expect": [
+        "test_t7_frames",
+        "test_t7_text_pane"
+      ]
     },
     {
       "name": "print_nothing_kept",
       "file": "psi/standin/librarian.esp",
       "old": "        #librarian!printed := [Text | #librarian!printed],\n",
-      "new": ""
+      "new": "",
+      "expect": [
+        "test_t7_printed"
+      ]
     },
     {
       "name": "process_size_misprint",
       "file": "psi/tutorial/hypocycloid_drawer_process.esp",
       "old": "Obj!size_x:= 2*(Obj!radius+20),",
-      "new": "Obj!size_x:= 2+(Obj!radius+20),"
+      "new": "Obj!size_x:= 2+(Obj!radius+20),",
+      "expect": [
+        "test_t7_curve",
+        "test_t7_frames"
+      ]
     },
     {
       "name": "operate_no_kill",
       "file": "psi/tutorial/hypocycloid_drawer_process.esp",
       "old": ":read(W,control#\"z\"),!,:kill(W);",
-      "new": ":read(W,control#\"z\"),!;"
+      "new": ":read(W,control#\"z\"),!;",
+      "expect": [
+        "test_process_form_differs_only_where_corrected",
+        "test_t7_frames",
+        "test_t7_killed"
+      ]
     },
     {
       "name": "show_part_wrong_way",
       "file": "psi/windev.py",
       "old": "return part(m, 'show_part/11', 1)",
-      "new": "return part(m, 'show_part/11', 0)"
+      "new": "return part(m, 'show_part/11', 0)",
+      "expect": [
+        "test_frames"
+      ]
     },
     {
       "name": "edit_keys_no_kill",
       "file": "psi/tutorial.py",
       "old": "out += (['ctrlkey k'] if ln else []) + ['ctrlkey k']",
-      "new": "out += ['ctrlkey k']"
+      "new": "out += ['ctrlkey k']",
+      "expect": [
+        "test_t7_catalogued_twice",
+        "test_t7_curve",
+        "test_t7_frames",
+        "test_t7_killed",
+        "test_t7_saved",
+        "test_t7_stop",
+        "test_t7_text_pane",
+        "test_t7_variables",
+        "test_t7_window"
+      ]
     }
   ]
 }

@@ -237,6 +237,11 @@ tested code 37, which the drive never sends: it types `%` as JIS
 4. **Pmacs's save echo of a visited file** is the full pathname with its
    version (`>sys>user>pmpsi>hypocycloid_drawer.esp.2 > write end`);
    Fig. 6-4 shows `hypocycloid_drawer.esp > write end`.
+5. **Older injection sets:** `tools/injections/pmacs_program.json` and
+   `tutorial.json` were recorded before this step changed test_t5_*;
+   their expected failure sets are not re-run here. Note that
+   kept_below_not_copied and show_part_wrong_way are caught only by the
+   frame pins (test_frames): no named check samples the copied pieces.
 
 ## Fig. 6-3 as printed, T7, the gap buffer and Print (2026-12-03)
 
@@ -368,4 +373,21 @@ New tests: test_t5_top_left, test_t5_save_memory, test_t5_first_curve,
 test_gap_buffer, test_process_form_differs_only_where_corrected, and
 TestT7's ten. Changed: test_t5_window (both windows), test_t5_curve
 (Fig. 6-3's last frame), FRAMES (the T5 stages). The injections are in
-`tools/injections/tutorial_t7.json`; INJECTIONS_TABLE
+`tools/injections/tutorial_t7.json`, all 14 caught (pim-inject-run):
+
+| injection | file | failed (OBSERVED 2026-12-03) |
+|---|---|---|
+| window_not_top_left | `window.esp` | 12 tests: test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, ... |
+| window_whole_save | `window.esp` | 7 tests: test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, ... |
+| part_grown_for_hidden | `coordinator.esp` | 7 tests: test_frames, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, ... |
+| kept_below_not_copied | `save_memory.esp` | test_frames |
+| pmacs_whole_save | `pmacs.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
+| erased_pane_counted | `pmacs_window.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
+| gap_down_off_by_one | `editor_text_buffer.esp` | 10 tests: test_gap_buffer, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, ... |
+| gap_never_grows | `editor_text_buffer.esp` | 24 tests: test_catalogue, test_frames, test_gap_buffer, test_held_transcript, test_pmacs_buffers, ... |
+| print_word | `librarian.esp` | test_t7_frames, test_t7_text_pane |
+| print_nothing_kept | `librarian.esp` | test_t7_printed |
+| process_size_misprint | `hypocycloid_drawer_process.esp` | test_t7_curve, test_t7_frames |
+| operate_no_kill | `hypocycloid_drawer_process.esp` | test_process_form_differs_only_where_corrected, test_t7_frames, test_t7_killed |
+| show_part_wrong_way | `windev.py` | test_frames |
+| edit_keys_no_kill | `tutorial.py` | 9 tests: test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, ... |
