@@ -318,9 +318,11 @@ PIMM_WAITING = 6
 # an INTo (setup ODPF7_TAGS_RUN + 00: the 32a0 table's constants row) and
 # the dereference pairs carried into a suspension record (u3_goals
 # CARRY_SUSPEND_DEREF).  1035-1115 match; STOP 1121 write_marked_value (no
-# set-up form).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1115, words=23084,
-                  stop="1121 write_marked_value 'no set-up form for write_marked_value'")
+# set-up form).  Then write_marked_value's form (setup 's_odpf0' on x, as
+# put_marked_value's).  1121-1130 match; STOP 1131
+# calculate_priority_from_minimum at 1d94, CNDF 1 (the prio stop's word).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1125, words=23129,
+                  stop='1131 calculate_priority_from_minimum 1d94: CNDF 1 (condition not known)')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -797,6 +799,7 @@ INJECT = {
     'deref_reg_carried_off': _set(U3, CARRY_DEREF_REG=False),
     'smv_into_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x00),
     'suspend_deref_carried_off': _set(U3, CARRY_SUSPEND_DEREF=False),
+    'wmv_form_off': lambda: SU.FORMS.pop('write_marked_value'),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

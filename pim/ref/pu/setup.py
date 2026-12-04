@@ -464,6 +464,17 @@ FORMS = {
     # Injections (u3e_ipl.py): 'pmv_form_off', 'pmv_row_entry',
     # 'pmv_tdar_off', 'pmv_tdar_col6', 'pmv_tdar_col7'.
     'put_marked_value': ('s_odpf0', 'y'),
+    # U3e nineteenth step (2026-12-04): write_marked_value x (entry 3238;
+    # nano-code ACF 4, DFF 2, ODPF 0, OS1F 0, ODSF 0, TDPF 2, EMO2 6 = the
+    # tag immediate REFo): put_marked_value's ODPF 0 start on x (the
+    # immediate's own row 3238-323a, a REFo walk like 3278's; the others
+    # entry | 4 = 323c with MDR1 := A[x] and TDAR column 5, the static
+    # support above).  OURS (pimm.py's i_write_marked_value marks reg[x]
+    # and writes it at sp).  Run at u3e_ipl 1121 on {STRGx, ..} held
+    # directly: 323c (MAR2 := R02, MDR2 := MDR1 em2_30, R02 + 1), TDAR 3 ->
+    # 3243 (A[x] := MDR2, [MAR2] := MDR2).  The own row is NOT run.
+    # Injection 'wmv_form_off'.
+    'write_marked_value': ('s_odpf0', 'x'),
     # U3e seventh step (2026-12-01): new_vector x, y (GMI 22:d3, entry 1e7a;
     # nano-code ACF 0, DFF 2, ODPF 0, OS1F 0, ODSF 0, EMO2 7): no set-up.
     # OURS, with support: 1e7a calls 0d87, which loads MDR1 and MAR1 from
