@@ -1,0 +1,133 @@
+%% OURS (B3, 2026-12-04): KLIC 2.002's I/O and generic objects, as far
+%% as the 21 KLIC 2.002 test/ programs use them, on PIMOS's own
+%% streams.  Served as HOME>klicshim.kl1 and compiled into the package
+%% work before each port (ref/pimm/oracle_suite.py).  Not ICOT code.
+%% Each message follows KLIC 2.002's own definition (runtime/io.kl1,
+%% runtime/termio.kl1, documents/klic.tex), mapped once for all 21:
+%%   io:outstream(S)   -> the task's standard output (cat.kl1's
+%%                        shoen:raise(pimos_tag#shell,get_std_out,..),
+%%                        answered by the Listener, task_mon.kl1:237)
+%%   print(X)          -> puttq(X) once X is ground (io.kl1 waitAll:
+%%                        KLIC prints only a fully bound term; klic.tex
+%%                        "Output Messages with Prolog-like Interface":
+%%                        putt is the same as puttq)
+%%   putc, nl, flush, puts, sync, fclose: as io.kl1 / termio.kl1
+%%   no print limits: KLIC prints a term whole, so each PIMOS stream
+%%                        is sent print_depth/length/string/atom limits
+%%                        of 1000000 first (e-ioutls.tex "print_depth")
+%%   no operators: KLIC writes terms with "no operators" (klic.tex,
+%%                        "Output Messages with Prolog-like Interface";
+%%                        io.kl1's print is runtime fprint, the same
+%%                        writer), so each PIMOS output stream is given
+%%                        an empty operator pool first (e-ioutls.tex
+%%                        change_op_pool, operator:empty_pool)
+%%   io:instream(P,S)  -> a file request's open(P,read(..)) through
+%%                        buffer:input_filter (grep.kl1's route)
+%%   klicio:klicio(S)  -> read_open, write_open (a file request's open),
+%%                        mktemp(T,F): F = T itself (OURS: no unique
+%%                        name is needed, one run per process),
+%%                        unlink(P,R): R = 0 with nothing deleted
+%%                        (OURS: the FEP stand-in serves no delete)
+%%   getwt, putwt (KLIC: putwt is putwtq), getc, putc, nl, fclose(R)
+%%   generic:new(merge,In,Out)    -> merge(In,Out)
+%%   generic:new(vector,V,N)      -> new_vector(V,N)
+%%   generic:element(V,I,E)       -> vector_element / string_element
+%%   generic:set_element(V,I,E,V1)   -> set_vector_element /
+%%                                      set_string_element
+%%   generic:set_element(V,I,O,E,V1) -> set_vector_element(V,I,O,E,V1)
+:- module io.
+:- public outstream/1, instream/2, klic_form/2.
+
+outstream(S) :- true |
+    shoen:raise(pimos_tag#shell, get_std_out, Out),
+    klic_form(Out, Out1),
+    out(S, Out1).
+
+klic_form(Out, Out1) :- true |
+    operator:empty_pool(Ops),
+    Out = [change_op_pool(Ops),
+           print_depth(1000000), print_length(1000000),
+           print_string_length(1000000), print_atom_length(1000000)|Out1].
+
+out([], Out) :- true | Out = [].
+out([putc(C)|S], Out) :- true | Out = [putc(C)|O], out(S, O).
+out([nl|S], Out) :- true | Out = [nl|O], out(S, O).
+out([flush|S], Out) :- true | Out = [flush(_)|O], out(S, O).
+out([print(X)|S], Out) :- true | ground(X, D), put_ground(D, X, S, Out).
+out([puts(Str)|S], Out) :- true | Out = [putb(Str)|O], out(S, O).
+out([sync(X)|S], Out) :- true | X = 0, out(S, Out).
+
+put_ground(done, X, S, Out) :- true | Out = [puttq(X)|O], out(S, O).
+
+ground([H|T], D) :- true | ground(H, D1), ground(T, D2), both(D1, D2, D).
+ground(X, D) :- vector(X, N) | ground_v(X, 0, N, D).
+otherwise.
+ground(X, D) :- wait(X) | D = done.
+
+ground_v(X, I, N, D) :- I < N, vector_element(X, I, E) |
+    I1 := I + 1, ground(E, D1), ground_v(X, I1, N, D2), both(D1, D2, D).
+ground_v(_, N, N, D) :- true | D = done.
+
+both(done, done, D) :- true | D = done.
+
+instream(P, S) :- true |
+    shoen:raise(pimos_tag#task, general_request, [file(normal(FR, _, _))]),
+    FR = [open(P, read(R))],
+    in_open(R, S).
+
+in_open(normal(F, _, _), S) :- true | buffer:input_filter(B, F), in(S, B).
+
+in([], B) :- true | B = [].
+in([getc(C)|S], B) :- true | B = [getc(C)|B1], in(S, B1).
+in([sync(X)|S], B) :- true | X = 0, in(S, B).
+
+:- module klicio.
+:- public klicio/1.
+
+klicio(S) :- true |
+    shoen:raise(pimos_tag#task, general_request, [file(normal(FR, _, _))]),
+    kio(S, FR).
+
+kio([], FR) :- true | FR = [].
+kio([read_open(P, R)|S], FR) :- true |
+    FR = [open(P, read(St))|FR1], rd(St, R), kio(S, FR1).
+kio([write_open(P, R)|S], FR) :- true |
+    FR = [open(P, write(St))|FR1], wr(St, R), kio(S, FR1).
+kio([mktemp(T, F)|S], FR) :- true | F = T, kio(S, FR).
+kio([unlink(_, R)|S], FR) :- true | R = 0, kio(S, FR).
+
+rd(normal(F, _, _), R) :- true | buffer:input_filter(B, F), R = normal(In), fin(In, B).
+otherwise.
+rd(_, R) :- true | R = abnormal.
+
+wr(normal(F, _, _), R) :- true |
+    buffer:output_filter(B, F), io:klic_form(B, B1), R = normal(Out), fout(Out, B1).
+otherwise.
+wr(_, R) :- true | R = abnormal.
+
+fin([], B) :- true | B = [].
+fin([getwt(T)|S], B) :- true | B = [getwt(T)|B1], fin(S, B1).
+fin([getc(C)|S], B) :- true | B = [getc(C)|B1], fin(S, B1).
+fin([fclose(R)|S], B) :- true | B = [], R = 0, fin(S, []).
+
+fout([], B) :- true | B = [].
+fout([putwt(T)|S], B) :- true | B = [putwtq(T)|B1], fout(S, B1).
+fout([putc(C)|S], B) :- true | B = [putc(C)|B1], fout(S, B1).
+fout([nl|S], B) :- true | B = [nl|B1], fout(S, B1).
+fout([fclose(R)|S], B) :- true | B = [flush(St)], closed(St, R), fout(S, []).
+
+closed(normal, R) :- true | R = 0.
+
+:- module generic.
+:- public new/3, element/3, set_element/4, set_element/5.
+
+new(merge, In, Out) :- true | merge(In, Out).
+new(vector, V, N) :- true | new_vector(V, N).
+
+element(V, I, E) :- vector(V, _), vector_element(V, I, X) | E = X.
+element(V, I, E) :- string(V, _, _), string_element(V, I, X) | E = X.
+
+set_element(V, I, E, V1) :- vector(V, _) | set_vector_element(V, I, _, E, V1).
+set_element(V, I, E, V1) :- string(V, _, _) | set_string_element(V, I, E, V1).
+
+set_element(V, I, O, E, V1) :- vector(V, _) | set_vector_element(V, I, O, E, V1).

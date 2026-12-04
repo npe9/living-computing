@@ -1,0 +1,674 @@
+#!/usr/bin/env python3
+"""B3 (docs/run_everything_plan.md section 4 item 1): the small-program
+oracle runner for PIMOS.  Each program is served as a home file, compiled
+by the held compiler at the shell, run at the Listener, and its output
+compared with the program's own oracle.
+
+    python3 -I ref/pimm/oracle_suite.py --list
+        every program of every set: its source, its oracle, its port edits
+    pypy3 -I ref/pimm/oracle_suite.py --run PROMPT.pkl DIR [--jobs N] [--budget N] [NAME ...]
+        each program (default: every one of every set), from the shell's
+        prompt, in a forked process of its own; the result in
+        DIR/NAME.json; then --report DIR.  A NAME of the form NAME@INJ
+        runs the port with the injection INJ (PORT_INJECTIONS) made
+    python3 -I ref/pimm/oracle_suite.py --report [DIR]
+        each program's outcome, from DIR or the committed results
+    python3 -I ref/pimm/oracle_suite.py --summary DIR
+        writes docs/oracle_suite_results.json (the pin) from a run
+    python3 -I ref/pimm/oracle_suite.py --check
+        IN run_tests.sh, no checkpoint, a few seconds: each held source
+        and oracle by its sha256 in the archive, each port edit against
+        the held line it changes, each pinned outcome re-derived from its
+        pinned output against the held oracle and equal to EXPECTED, and
+        the compare's injections (compare_injections) each caught
+    python3 -I ref/pimm/oracle_suite.py --port NAME
+        the port's text as served (header and all)
+    python3 -I ref/pimm/oracle_suite.py --markdown [DIR]
+        the result table for docs/oracle_suite.md
+
+A DOCUMENTED LONG RUNNER (--run), NOT part of run_tests.sh: PROMPT.pkl is
+the machine saved at the shell's prompt (lockstep_shell.py's header),
+~1.1 GB, not in git.  Reference model only (pimm.py).  The route is R8's
+(lockstep_shell._pkl1b): `compile`, `!package work`, the files, `!exit`,
+`listener`, `default_package(work).`, then the program's goal.  The
+runner adds, each OURS: R7G's collector with ifs_sweep's 50M-cell heap
+limit and its FEP services (ifs_sweep.install_listing,
+install_write_files), `statistics.` typed before the goal (the
+Listener's own reduction count, task_mon.kl1 display_statistics), an
+instruction budget per program.
+
+PROGRAM SETS.  A set is a list of programs; each program names where its
+source and its oracle are held, how it is ported (if at all), what is
+typed, and how its output is compared.  The first set (2026-12-04) is
+KLIC_TEST: the 21 programs of KLIC 2.002's test/ that have a held
+.out.cmp (owner, 2026-12-03, decision 8: port only those, as OURS ports
+inside this runner).  client.kl1 and server.kl1 have no .out.cmp and are
+not in the set (they are a socket pair; KLIC's own test/Makefile does not
+run them either).  PDSS test/ and sample/ (B3a, B3b) are to come as
+further sets: add a list to SETS with its own `src`/`oracle` readers.
+
+THE KLIC PORTS (OURS).  KLIC 2.002 is ICOT Free Software
+(klic-2.002/COPYRIGHT, NO WARRANTY); the held tarball
+docs/nonlocal/klic-2.002.tgz is in git, and each source is read from it
+at run time and never copied.  A port is the held text with the edits of
+its program's `edits` (adapted(): ('after', N, TEXT), ('drop', A, B),
+('sub', N, OLD, NEW)), each checked against the held line (--check), and
+a header comment, made from the edits, that lists every change.  Every
+port gets one edit, `:- public main/0.` after `:- module main.` (the
+held compiler aborts a module with no public declaration, R8).  KLIC's
+I/O and generic objects are not edited in the programs: the OURS module
+file ref/pimm/oracle_klic_shim.kl1 (modules io, klicio, generic, mapped
+from KLIC 2.002's own runtime/io.kl1 and termio.kl1; see its header) is
+served as HOME>klicshim.kl1 and compiled into work first, so a program's
+io:outstream/1 etc. reach it.  The edits beyond the public line are the
+KLIC-only syntax the held compiler refuses, and are listed per program
+in KLIC_TEST.  A program that reads its own source (iotest, parsetest)
+is served as NAME_b3.kl1, and the held file as NAME.kl1, byte for byte.
+
+THE COMPARE.  The program's output is the window's text after the goal's
+prompt `[N] ` up to the Listener's statistics ` R reductions\\n M msec\\n\\n`
+and its next prompt.  It is compared with the held .out.cmp exactly,
+byte for byte (each window character as its ASCII; a TAB as 9): no
+normalization is made for any of the 21 (NORMALIZE is empty; each entry
+would name its program and why).  Outcomes:
+  MATCHES   compiled and loaded, the goal ended with no failure, the
+            output equal to the oracle (also when the oracle is empty:
+            then the compile, the load and the ending are what is tested)
+  DIFFERS   the same but the output not equal: the first differing line
+            (1-based) with both sides
+  STOPS     the compile refused it (`!ERROR!`), the module not loaded,
+            the Listener reported a failure or error, the model refused
+            something, or the budget was spent: the first such
+Wall time is recorded and never compared.  `instructions` is the whole
+run (compile included) and is pinned; `reductions` is the Listener's
+count for the goal alone (its task, the shim's goals included).
+
+THE OUTCOMES are in EXPECTED with their cause class (model / port /
+KLIC-only / runner), and docs/oracle_suite.md says why for each that is
+not MATCHES.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import tarfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PIM = os.path.join(HERE, '..', '..')
+KLIC_TGZ = os.path.join(PIM, 'docs', 'nonlocal', 'klic-2.002.tgz')
+SHIM = os.path.join(HERE, 'oracle_klic_shim.kl1')
+RESULTS = os.path.join(PIM, 'docs', 'oracle_suite_results.json')
+BUDGET = 2_000_000_000
+
+# ---- held sources -----------------------------------------------------
+
+_tars = {}
+
+
+def klic_member(path):
+    """the bytes of klic-2.002/PATH in the held tarball"""
+    if 'klic' not in _tars:
+        with tarfile.open(KLIC_TGZ) as t:
+            _tars['klic'] = {m.name: t.extractfile(m).read() for m in t.getmembers()
+                             if m.isfile() and m.name.startswith('klic-2.002/test/')}
+    return _tars['klic']['klic-2.002/' + path]
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+# ---- the KLIC 2.002 test/ set -----------------------------------------
+
+PUBLIC = ':- public main/0.'
+LOWER = ('@lower_priority', '@priority($,-1)')
+LOWER_WHY = ('KLIC @lower_priority (klic.tex "Priority": the parent\'s priority less 1) '
+             'as PIMOS @priority($,-1) (e-syntax.tex "Self-relative specification": '
+             'the held compiler takes priority($,R), newnorm.kl1:834)')
+
+
+def klic(name, module_line, edits=(), serve_held=False, budget=BUDGET,
+         note=''):
+    """a program of KLIC_TEST: test/NAME.kl1 with its .out.cmp; EDITS
+    besides the public line, each (kind, line, ..., why)"""
+    return dict(name=name, set='klic', src='test/%s.kl1' % name, oracle='test/%s.out.cmp' % name,
+                edits=[('after', module_line, PUBLIC,
+                        'the held compiler aborts a module with no public declaration '
+                        '(R8, isblt.kl1:100-103)')] + list(edits),
+                serve_held=serve_held, budget=budget, note=note,
+                port_name=name + '_b3', goal='main:main.')
+
+
+KLIC_TEST = [
+    klic('atomfunc', 5, (
+        ('sub', 990, 'atom_table:get_atom_string(A,C)', 'atom_table:get_atom_name(A,normal(C))',
+         'KLIC\'s atom_table:get_atom_string/2 is PIMOS\'s get_atom_name/2, its answer '
+         'wrapped in normal/1 (server/atom/atom_tbl.kl1:27-33)'),
+        ('sub', 993, 'functor(A,C,E) | comp(B,D,F).',
+         'vector(A,N), vector_element(A,0,C0) | C=C0, E := N-1, comp(B,D,F).',
+         'KLIC\'s guard functor/3 has no PIMOS built-in; a PIMOS structure is a vector '
+         'whose element 0 is the functor (e-kl1.tex)'),
+    )),
+    klic('deriv', 1, (
+        ('sub', 20, '(x^2+2)*(x^3+3)', "('^'(x,2)+2)*('^'(x,3)+3)",
+         'the held reader refuses KLIC\'s infix ^ (OBSERVED: *** Syntax Error ***); '
+         'the same term in prefix form'),
+        ('sub', 25, '/V^2', "/'^'(V,2)", 'as line 20'),
+        ('sub', 26, 'd(U^N,X,D)', "d('^'(U,N),X,D)", 'as line 20'),
+        ('sub', 26, 'DU*N*U^N1', "DU*N*'^'(U,N1)", 'as line 20'),
+    )),
+    klic('fact', 1),
+    klic('hanoi', 19),
+    klic('iotest', 1, (
+        ('sub', 2, ')@lower_priority,', '),',
+         'the held compiler refuses a pragma on another module\'s goal '
+         '(newnorm.kl1:633 "not implemented"); the priority only orders the reading'),
+    ), serve_held=True),
+    klic('kkqueen', 20),
+    klic('life', 50, (
+        ('sub', 174, LOWER[0], LOWER[1], LOWER_WHY),
+    )),
+    klic('mastermind', 16),
+    klic('merge', 1),
+    klic('parsetest', 1, serve_held=True),
+    klic('pascal', 12),
+    klic('pp', 1),
+    klic('primes', 1),
+    klic('primesp', 1, (
+        ('sub', 8, LOWER[0], LOWER[1], LOWER_WHY),
+    )),
+    klic('prio', 1, (
+        ('sub', 6, 'builtin:print(N)@priority(N)', 'print1(N)@priority(*,N)',
+         'KLIC\'s builtin:print cannot be stood in for (`builtin:` is the compiler\'s own, '
+         'R8) and a pragma on another module\'s goal is refused (newnorm.kl1:633): a '
+         'local print1/1 (below) at KLIC\'s absolute priority N as PIMOS\'s rate N '
+         '(e-syntax.tex "Rate specification", priority(*,R), newnorm.kl1:829)'),
+        ('after', 6, 'print1(N) :- true | io:outstream([print(N),nl]).',
+         'print1/1: KLIC builtin:print(X) writes X and a newline (klic.tex, the debugger '
+         'example; prio.out.cmp one number a line)'),
+    )),
+    klic('puzzle', 29),
+    klic('qlay', 5),
+    klic('qsort', 1),
+    klic('turtles', 12),
+    klic('vecstr', 1),
+    klic('wave', 21),
+]
+
+# the held sources' and oracles' sha256 (klic-2.002.tgz, test/), the
+# first 16 hex digits, pinned so a changed archive is noticed (--check).
+# e3b0c442... is the empty file: five oracles are empty (the program
+# prints nothing; MATCHES then needs the compile, load and ending)
+SHAS = {
+    'atomfunc': ('c26035fa53caa3fa', 'e3b0c44298fc1c14'),
+    'deriv': ('5a07700d2e3ca350', 'de4f372fa8e2b8d9'),
+    'fact': ('a2f9b0abfcf52907', '29094e2e2045d299'),
+    'hanoi': ('cf4e0f04aa708e7d', '93acd367386ad3b4'),
+    'iotest': ('97dc593a141d237d', '97dc593a141d237d'),
+    'kkqueen': ('c7e72b4f92146625', '816869656b553b0a'),
+    'life': ('cf245a53a716cb3e', '7231b43564614442'),
+    'mastermind': ('6d0230946dfb27f1', 'e58c15bbbfaa1686'),
+    'merge': ('5f9a40da52dc2ed0', 'e3b0c44298fc1c14'),
+    'parsetest': ('2aa9c0c55c8c2f2a', 'e3b0c44298fc1c14'),
+    'pascal': ('743d8bc87fd62f28', '2c30b2c20535df64'),
+    'pp': ('7e6e2e4c09286f0f', 'e3b0c44298fc1c14'),
+    'primes': ('e5d4ad061eb690c6', '5e92818aed32b4c3'),
+    'primesp': ('6019d605e3ffd11e', 'c02efad74c4db35b'),
+    'prio': ('bc8bf8b81b5ab64d', '2f5e590c4d96b7c7'),
+    'puzzle': ('a06ad9f60c8f7c45', '979b894f2d91bf19'),
+    'qlay': ('45064a2e4aaddae0', '13c1dc569ae4a0d7'),
+    'qsort': ('7e614d913aae9e88', '9e3a321170d91a91'),
+    'turtles': ('68b4e23eae3ae326', '6906807e00eaf748'),
+    'vecstr': ('1920d0981c9dddfa', 'd14e30787d6c660b'),
+    'wave': ('84a30ef775234c13', 'e3b0c44298fc1c14'),
+}
+
+SETS = {'klic': KLIC_TEST}
+PROGRAMS = {p['name']: p for s in SETS.values() for p in s}
+NOT_IN_SET = {'client': 'no .out.cmp held (a socket client; test/Makefile does not run it)',
+              'server': 'no .out.cmp held (a socket server; test/Makefile does not run it)'}
+# name -> (function, why).  The held unparser writes a space before a
+# symbol-character atom whose token follows a `(`, `,` or `[`
+# (utility/ioutls/uparse.kl1 checkQuote, 577-581: Cur=specialAtom after
+# Pre=normal), so that the two cannot run together on reading; KLIC's
+# writer does not.  The space is dropped where a run of symbol
+# characters opens a structure (`-(`, `*(`), nothing else: a layout of
+# PIMOS's printer, not of the program.  Only the two programs that print
+# structures with a symbol-character functor (KLIC writes them in
+# canonical form, `*(x,x)`)
+SYMBOL_SPACE = re.compile(r' (?=[-+*/\\^<>=~:.?@#&$]+\()')
+
+
+def drop_symbol_space(text):
+    return SYMBOL_SPACE.sub('', text)
+
+
+SYMBOL_WHY = ('the space the held unparser writes before a symbol-character functor '
+              '(uparse.kl1:577-581) dropped')
+NORMALIZE = {'deriv': (drop_symbol_space, SYMBOL_WHY),
+             'turtles': (drop_symbol_space, SYMBOL_WHY)}
+
+
+# ---- ports ------------------------------------------------------------
+
+def adapted(lines, edits):
+    """lines with the edits made: ('after', N, TEXT, why) puts TEXT after
+    held line N; ('drop', A, B, why) drops held lines A..B; ('sub', N,
+    OLD, NEW, why) replaces OLD (which must be in held line N) by NEW"""
+    out = []
+    for i, x in enumerate(lines, 1):
+        for e in edits:
+            if e[0] == 'sub' and e[1] == i:
+                if e[2] not in x:
+                    raise ValueError('edit %r: %r not in held line %d %r' % (e[:4], e[2], i, x))
+                x = x.replace(e[2], e[3], 1)
+        if not any(e[0] == 'drop' and e[1] <= i <= e[2] for e in edits):
+            out.append(x)
+        out += [e[2] for e in edits if e[0] == 'after' and e[1] == i]
+    return out
+
+
+def header(p):
+    """the port's header comment: OURS, its source, every change"""
+    h = ['%%%% OURS port (B3, ref/pimm/oracle_suite.py) of KLIC 2.002 %s' % p['src'],
+         '%% (ICOT Free Software, klic-2.002/COPYRIGHT, NO WARRANTY), held in',
+         '%% docs/nonlocal/klic-2.002.tgz; held lines are numbered as there.',
+         '%% KLIC I/O and generic objects: ref/pimm/oracle_klic_shim.kl1 (OURS).',
+         '%% Every change from the held text:']
+    for e in p['edits']:
+        if e[0] == 'sub':
+            h.append('%%%%   line %d: %s -> %s' % (e[1], e[2], e[3]))
+            why = e[4]
+        elif e[0] == 'after':
+            h.append('%%%%   after line %d: added %s' % (e[1], e[2]))
+            why = e[3]
+        else:
+            h.append('%%%%   lines %d-%d dropped' % (e[1], e[2]))
+            why = e[3]
+        h.append('%%%%     (%s)' % why)
+    return h
+
+
+def port_text(p, inject=None):
+    """the port as served: header then the held text with the edits"""
+    held = klic_member(p['src']).decode('latin-1')
+    assert held.endswith('\n'), p['src']
+    edits = list(p['edits']) + (list(inject) if inject else [])
+    return '\n'.join(header(p) + adapted(held[:-1].split('\n'), edits)) + '\n'
+
+
+# The live injections into a port (--run NAME@INJ): extra edits, made
+# after the port's own.  OBSERVED results in docs/oracle_suite.md
+PORT_INJECTIONS = {
+    'fact@mul': ('fact', [('sub', 7, 'R := R1 * N', 'R := R1 + N', 'INJECTION')]),
+    'pp@fail': ('pp', [('sub', 12, 'M=[N1|M1], r(L1,M1)', 'M=[N1|M1], r(L1,M1), N1 = -1',
+                        'INJECTION')]),
+}
+
+
+# ---- the run ----------------------------------------------------------
+
+def typed(p):
+    files = ['klicshim', p['port_name']]
+    return (['compile', '!package work'] + files + ['!exit', 'listener', 'default_package(work).',
+                                                    'statistics.', p['goal']])
+
+
+def serve_written(f):
+    """A file this run wrote (ifs_sweep.install_write_files keeps it in
+    f.written, path -> 16-bit JIS bytes) is served back for reading as
+    the home file of its last path component, once written: parsetest
+    writes a file and reads it again (KLIC write_open, then read_open of
+    the same name).  fep.py serves only the home files it was given.
+    OURS, this runner's only, in its own process (longrun_ipl.home_file
+    wrapped)"""
+    import fep as fepm
+    import longrun_ipl as L
+    orig = L.home_file
+
+    def home_file(name):
+        for path, data in getattr(f, 'written', {}).items():
+            if path.split('>')[-1] == name:
+                L.add_home_file(name, fepm.unjis(data).encode('latin-1'))
+        return orig(name)
+    L.home_file = home_file
+
+
+def run_one(m, loaded, kind, p, inject=None, budget=None):
+    import ifs_sweep as sw
+    import lockstep_shell as ls
+    import longrun_ipl as L
+    t0 = time.time()
+    m.heap_limit = sw.HEAP_LIMIT
+    m.gc_paths = None
+    with open(SHIM, 'rb') as f:
+        L.add_home_file('klicshim.kl1', f.read())
+    L.add_home_file(p['port_name'] + '.kl1', port_text(p, inject).encode('latin-1'))
+    if p['serve_held']:
+        L.add_home_file(os.path.basename(p['src']), klic_member(p['src']))
+    sw.install_listing()
+    sw.install_write_files(m.fep)
+    serve_written(m.fep)
+    log0 = len(m.fep.log)
+    sink = sw.Capped(budget or p['budget'])
+    lines = typed(p)
+    events = []
+    try:
+        _o, events, stop, dev = ls.play(m, loaded, kind, lines, sink)
+    except sw.Budget as e:
+        stop, dev = 'BUDGET: %s' % e, m.fep
+    win = ''.join(t for _d, t in dev.log[log0:])
+    return dict(name=p['name'], typed=lines, instructions=sink.instructions,
+                goal_from=events[-1] if len(events) >= len(lines) else None,
+                stop=str(stop)[:400], window=win[-300000:], wall=round(time.time() - t0, 1))
+
+
+def run(argv):
+    import lockstep_shell as ls
+    pkl, outdir = argv[0], argv[1]
+    jobs, names, budget = 3, [], None
+    rest = argv[2:]
+    while rest:
+        a = rest.pop(0)
+        if a == '--jobs':
+            jobs = int(rest.pop(0))
+        elif a == '--budget':
+            budget = int(rest.pop(0))
+        else:
+            names.append(a)
+    names = names or list(PROGRAMS)
+    for n in names:
+        if n not in PROGRAMS and n not in PORT_INJECTIONS:
+            raise SystemExit('oracle_suite: no program %r' % n)
+    os.makedirs(outdir, exist_ok=True)
+    m, loaded, _info, kind = ls.load(pkl)
+    assert kind == 'prompt', 'oracle_suite runs from a prompt checkpoint'
+    m.ahead = False
+    t0 = time.time()
+    todo, running = list(names), {}
+    while todo or running:
+        while todo and len(running) < jobs:
+            name = todo.pop(0)
+            dest = os.path.join(outdir, name + '.json')
+            pid = os.fork()
+            if pid == 0:
+                code = 1
+                try:
+                    if name in PORT_INJECTIONS:
+                        base, inj = PORT_INJECTIONS[name]
+                        res = run_one(m, loaded, kind, PROGRAMS[base], inj, budget)
+                        res['name'] = name
+                    else:
+                        res = run_one(m, loaded, kind, PROGRAMS[name], None, budget)
+                    with open(dest + '.tmp', 'w') as fh:
+                        json.dump(res, fh)
+                    os.rename(dest + '.tmp', dest)
+                    code = 0
+                except BaseException:
+                    import traceback
+                    traceback.print_exc()
+                finally:
+                    sys.stderr.flush()
+                    os._exit(code)
+            running[pid] = name
+            ls.say('running %s (pid %d)' % (name, pid))
+        pid, st = os.wait()
+        name = running.pop(pid)
+        ls.say('done %s: %s' % (name, 'ok' if st == 0 else 'FAILED %d' % st))
+    ls.say('all done: %d programs in %.0f s, %d at a time' % (len(names), time.time() - t0, jobs))
+    return 0
+
+
+# ---- the compare ------------------------------------------------------
+
+STATS = re.compile(r' (\d+) reductions\n (\d+) msec\n\n\[(\d+)\] $')
+LISTENER = '*** KL1 LISTENER'
+
+
+CONTROL = re.compile(r'<00([01][0-9a-f])>')
+
+
+def decode(win):
+    """the window's text as the program's characters: fep.unjis writes a
+    16-bit character it has no letter for as <hhll>; a control character
+    (00hh, hh < 20h: the TAB of iotest's source, served as element 9 by
+    longrun_ipl.home_bytes) is that byte.  The only reading the compare
+    makes; it changes iotest's output alone (its TABs)"""
+    return CONTROL.sub(lambda mm: chr(int(mm.group(1), 16)), win)
+
+
+def outcome(res, oracle):
+    """(outcome, detail, fields) of a run's result against the oracle text"""
+    win, stop = decode(res['window']), res['stop']
+    fields = {}
+    k = win.find(LISTENER)
+    comp = win if k < 0 else win[:k]
+    err = [ln for ln in comp.split('\n') if '!ERROR!' in ln]
+    if err:
+        return 'STOPS', 'compile: ' + err[0][:200], fields
+    if '"work:: main" Loaded' not in comp:
+        return 'STOPS', 'compile: work::main not loaded' + ('' if k >= 0 else ' (%s)' % stop[:120]), fields
+    if not stop.startswith('nothing left to run'):
+        return 'STOPS', 'run: ' + stop[:200], fields
+    # the goal's prompt: the last `[N] ` before the goal's answer
+    n = len(re.findall(r'\[\d+\] ', win[k:]))
+    m = STATS.search(win)
+    goal_prompt = '[%d] ' % (n - 1)
+    g = win.rfind(goal_prompt)
+    if m is None or g < 0 or g < k:
+        tail = win[g + len(goal_prompt):] if g >= k else win[k:]
+        first = next((ln for ln in tail.split('\n') if ln.strip()), '(nothing)')
+        return 'STOPS', 'listener: ' + first[:200], fields
+    out = win[g + len(goal_prompt):m.start()]
+    fields.update(reductions=int(m.group(1)), msec=int(m.group(2)), output=out)
+    for bad in ('Failure>', 'Raised>', ' Error>', '!! Exception', 'Nonexistent module'):
+        if bad in out:
+            return 'STOPS', 'listener: ' + next(ln for ln in out.split('\n') if bad in ln)[:200], fields
+    norm = NORMALIZE.get(res['name'].split('@')[0])
+    got = norm[0](out) if norm else out
+    if got == oracle:
+        return 'MATCHES', ('normalized: ' + norm[1]) if norm else '', fields
+    return ('DIFFERS',) + (first_difference(got, oracle),) + (fields,)
+
+
+def first_difference(got, want):
+    a, b = got.split('\n'), want.split('\n')
+    for i in range(max(len(a), len(b))):
+        x = a[i] if i < len(a) else '(no line)'
+        y = b[i] if i < len(b) else '(no line)'
+        if x != y:
+            return 'line %d: got %r, oracle %r' % (i + 1, x[:120], y[:120])
+    return 'equal lines, different bytes'
+
+
+def oracle_text(p):
+    return klic_member(p['oracle']).decode('latin-1')
+
+
+def judge(res):
+    p = PROGRAMS[res['name'].split('@')[0]]
+    o, d, f = outcome(res, oracle_text(p))
+    return dict(outcome=o, detail=d, instructions=res['instructions'],
+                goal_instructions=(res['instructions'] - res['goal_from']) if res.get('goal_from') is not None else None,
+                reductions=f.get('reductions'), msec=f.get('msec'), wall=res.get('wall'),
+                output=f.get('output'), stop=res['stop'], name=res['name'],
+                window=res['window'][-WINDOW_KEPT:])
+
+
+WINDOW_KEPT = 40000     # the window's end kept in the pin, for --check's re-derivation
+
+
+def load_dir(d):
+    out = {}
+    for fn in sorted(os.listdir(d)):
+        if fn.endswith('.json'):
+            with open(os.path.join(d, fn)) as f:
+                r = json.load(f)
+            out[r['name']] = judge(r)
+    return out
+
+
+def load_pin():
+    with open(RESULTS) as f:
+        return json.load(f)['programs']
+
+
+def report(argv):
+    res = load_dir(argv[0]) if argv else load_pin()
+    for n, r in res.items():
+        print('%-14s %-8s %12s %10s %7s  %s' % (n, r['outcome'], r['instructions'],
+                                               r['reductions'], r['wall'], r['detail'][:100]))
+    counts = {}
+    for n, r in res.items():
+        if '@' not in n:
+            counts[r['outcome']] = counts.get(r['outcome'], 0) + 1
+    print('oracle suite: ' + ', '.join('%s %d' % kv for kv in sorted(counts.items())))
+    return 0
+
+
+def summary(argv):
+    res = load_dir(argv[0])
+    missing = [n for n in PROGRAMS if n not in res]
+    if missing:
+        raise SystemExit('oracle_suite: no result for %s' % missing)
+    progs = {n: res[n] for n in PROGRAMS}
+    inj = {n: res[n] for n in PORT_INJECTIONS if n in res}
+    with open(RESULTS, 'w') as f:
+        json.dump(dict(set_klic=sorted(p['name'] for p in KLIC_TEST), programs=progs,
+                       port_injections=inj), f, indent=1, sort_keys=True)
+        f.write('\n')
+    print('oracle_suite: wrote %s (%d programs, %d injections)' % (RESULTS, len(progs), len(inj)))
+    return 0
+
+
+# ---- the checkpoint-free check ----------------------------------------
+
+# name -> (outcome, cause class): model (the model lacks or differs),
+# port (our port or shim), KLIC-only (a KLIC feature with no PIMOS
+# equivalent), runner (this runner or its FEP services), '' (MATCHES).
+# OBSERVED; docs/oracle_suite.md says why for each
+EXPECTED = {}
+
+
+def compare_injections(pin):
+    """each a change to a pinned result or to the oracle, in this
+    process only, and the outcome predicted for it"""
+    out = []
+
+    def inj(label, name, predicted, window=None, oracle=None):
+        r = dict(pin[name])
+        if window is not None:
+            r['window'] = window(r['window'])
+        o, d, _f = outcome(r, oracle if oracle is not None else oracle_text(PROGRAMS[name]))
+        ok = o == predicted[0] and d.startswith(predicted[1])
+        out.append((ok, '%-44s %s: %s %s (%s)' % (label, name, o, d[:60],
+                                                'as predicted' if ok else 'NOT as predicted')))
+    out_of = lambda n: pin[n]['output']    # noqa: E731
+    f = out_of('fact')
+    inj('a digit of the output changed', 'fact', ('DIFFERS', 'line 1'),
+        window=lambda w: w.replace(f, f.replace('9', '8', 1), 1))
+    inj('the output\'s last newline dropped', 'fact', ('DIFFERS', 'line 1'),
+        window=lambda w: w.replace(f, f[:-1], 1))
+    inj('another program\'s oracle', 'fact', ('DIFFERS', 'line 1'),
+        oracle=oracle_text(PROGRAMS['qsort']))
+    inj('the oracle with a line more', 'fact', ('DIFFERS', 'line 2'),
+        oracle=oracle_text(PROGRAMS['fact']) + 'x\n')
+    inj('an empty oracle, the output a line', 'pp', ('DIFFERS', 'line 1'),
+        window=lambda w: _before_stats(w, 'x\n'))
+    inj('an empty oracle, the goal failed', 'pp', ('STOPS', 'listener'),
+        window=lambda w: _before_stats(w, 'Failure> main:main\n'))
+    inj('an empty oracle, the module not loaded', 'pp', ('STOPS', 'compile'),
+        window=lambda w: w.replace('"work:: main" Loaded', '', 1))
+    inj('an empty oracle, a compile error', 'pp', ('STOPS', 'compile'),
+        window=lambda w: w.replace('Compile Succeeded : main', '!ERROR! x\nCompile Succeeded : main', 1))
+    inj('an empty oracle, no statistics line', 'pp', ('STOPS', 'listener'),
+        window=lambda w: STATS.sub('[9] ', w))
+    p = out_of('pascal')
+    inj('a long line cut (print_length)', 'pascal', ('DIFFERS', 'line 1'),
+        window=lambda w: w.replace(p, p[:200] + ', ... ]\n', 1))
+    return out
+
+
+def _before_stats(w, text):
+    m = STATS.search(w)
+    return w[:m.start()] + text + w[m.start():]
+
+
+def check(argv):
+    bad = []
+    for p in KLIC_TEST:
+        s = (sha(klic_member(p['src']))[:16], sha(klic_member(p['oracle']))[:16])
+        if s != SHAS[p['name']]:
+            bad.append('%s: held sha256 %s, pinned %s' % (p['name'], s, SHAS[p['name']]))
+        try:
+            port_text(p)
+        except ValueError as e:
+            bad.append('%s: %s' % (p['name'], e))
+    for n, (base, inj) in PORT_INJECTIONS.items():
+        try:
+            port_text(PROGRAMS[base], inj)
+        except ValueError as e:
+            bad.append('%s: %s' % (n, e))
+    with open(RESULTS) as f:
+        doc = json.load(f)
+    pin = doc['programs']
+    if sorted(pin) != sorted(PROGRAMS) or sorted(EXPECTED) != sorted(PROGRAMS):
+        bad.append('the pin, EXPECTED and the set name different programs')
+    for n in sorted(pin):
+        r = pin[n]
+        o, d, f = outcome(r, oracle_text(PROGRAMS[n]))
+        if (o, d) != (r['outcome'], r['detail']) or f.get('output') != r['output']:
+            bad.append('%s: re-derived %s %r, pinned %s %r' % (n, o, d[:60], r['outcome'], r['detail'][:60]))
+        if n in EXPECTED and EXPECTED[n][0] != r['outcome']:
+            bad.append('%s: pinned %s, EXPECTED %s' % (n, r['outcome'], EXPECTED[n][0]))
+    for n, r in doc.get('port_injections', {}).items():
+        o, d, _f = outcome(r, oracle_text(PROGRAMS[n.split('@')[0]]))
+        if (o, d) != (r['outcome'], r['detail']) or o == 'MATCHES':
+            bad.append('port injection %s: re-derived %s, pinned %s' % (n, o, r['outcome']))
+    inj = compare_injections(pin) if not bad else []
+    for ok, line in inj:
+        print('injection ' + line)
+        if not ok:
+            bad.append('compare injection not as predicted')
+    for b in bad:
+        print('  ' + b)
+    if bad:
+        print('oracle suite check: FAIL')
+        return 1
+    counts = {}
+    for r in pin.values():
+        counts[r['outcome']] = counts.get(r['outcome'], 0) + 1
+    print('oracle suite check: PASS (%d programs: %s; %d compare injections and %d port '
+          'injections as predicted)' % (len(pin), ', '.join('%s %d' % kv for kv in sorted(counts.items())),
+                                       len(inj), len(doc.get('port_injections', {}))))
+    return 0
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] == '--list':
+        for p in KLIC_TEST:
+            print('%-12s %-24s %d edits%s' % (p['name'], p['src'], len(p['edits']),
+                                             ', held file served too' if p['serve_held'] else ''))
+        return 0
+    if a[0] == '--run':
+        run(a[1:])
+        return report([a[2]])
+    if a[0] == '--report':
+        return report(a[1:])
+    if a[0] == '--summary':
+        return summary(a[1:])
+    if a[0] == '--check':
+        return check(a[1:])
+    if a[0] == '--port':
+        sys.stdout.write(port_text(PROGRAMS[a[1]]))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, HERE)
+    sys.exit(main())
