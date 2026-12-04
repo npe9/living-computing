@@ -351,6 +351,41 @@ end.''')
         (r,) = K.call_class_method(m, 'user##v', 'put', [K.Var()])
         self.assertEqual([K.deref(e) for e in r[0].args], [1, 2, 3, 4])
 
+    def test_vector_bracketed_comma(self):
+        # the MENDELS TSL-edges step (2026-12-04): a comma term the source
+        # brackets inside a vector is ONE element, `{s,(A,B)}` two
+        # elements (esplex.Paren, espc.flat_vector; HELD-SOURCE MENDELS
+        # setting.esp:1305 `{state,(StatName,StatTp)}`, matched against
+        # `{Tp,Nm}` with Nm = (StatName,StatTp)); an unbracketed
+        # `{s,A,B}` stays three, and psi/esp_reader.py's runtime reader
+        # (gett) reads `{s,(1,on)}` as two elements too
+        t = compile_one('''class v2 has
+:body(C,A,B,V) :- V = {s,(A,B)};
+:head(C,{s,(A,B)},A,B);
+:inlist(C,A,B,L) :- L = [{s,(A,B)}];
+:left(C,A,B,V) :- V = {(A,B),c};
+:flat(C,A,B,V) :- V = {s,A,B};
+:conj(C,A,B) :- (A = 1, B = 2);
+end.''')
+        m = K.Machine(espc.library([t]))
+        (r,) = K.call_class_method(m, 'user##v2', 'body', [1, 2, K.Var()])
+        self.assertEqual(repr(K.deref(r[2])), '{s,{,,1,2}}')
+        v = K.Vec([K.Atom('s'), K.Vec([K.Atom(','), 1, 2])])
+        (r,) = K.call_class_method(m, 'user##v2', 'head', [v, K.Var(), K.Var()])
+        self.assertEqual([K.deref(x) for x in r[1:]], [1, 2])
+        (r,) = K.call_class_method(m, 'user##v2', 'inlist', [1, 2, K.Var()])
+        self.assertEqual(repr(K.deref(r[2])), '[{s,{,,1,2}}]')
+        (r,) = K.call_class_method(m, 'user##v2', 'left', [1, 2, K.Var()])
+        self.assertEqual(repr(K.deref(r[2])), '{{,,1,2},c}')
+        (r,) = K.call_class_method(m, 'user##v2', 'flat', [1, 2, K.Var()])
+        self.assertEqual(repr(K.deref(r[2])), '{s,1,2}')
+        # a bracketed conjunction in a body is still two goals
+        (r,) = K.call_class_method(m, 'user##v2', 'conj', [K.Var(), K.Var()])
+        self.assertEqual([K.deref(x) for x in r], [1, 2])
+        import esp_reader
+        rd = esp_reader.Reader(K, esp_reader.tokens('{s,(1,on)}'))
+        self.assertEqual(len(K.deref(rd.term(1200)).args), 2)
+
     def test_compare(self):
         t = compile_one(self.T)
         # receiver last: X in A0, Y in A1.  X =< Y is `67 Y X`
@@ -2042,7 +2077,9 @@ class Standins(unittest.TestCase):
                 'librarian_subroutine', 'as_assert_utility', 'librarian_catalogue',
                 'as_class_maker', 'compiler_error_reporter', 'esp_macro_expander',
                 'esp_macro_expander_for_compiler', 'editor_yank_buffer',
-                'named_yank_buffer_subsystem')]))
+                'named_yank_buffer_subsystem')] + [
+            # the MENDELS TSL-edges step (2026-12-04): tsl_interf.esp's sets
+            'simpos##set']))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's

@@ -1591,7 +1591,10 @@ transition (HELD-SOURCE reading).  Why the tableau marks all four
 invisible is not in the held .kl1 files: tableau.kl1 reads
 atomic_propositions([2]) and formulas([]), and no held .kl1 holds the
 word `invisible` (the compiled tableau in mendel.exe does); INFERENCE:
-`domain([2])` names neither method t1 nor t2.
+`domain([2])` names neither method t1 nor t2.  (Corrected 2026-12-04:
+the rule IS held, in the graph module's source mendels/graph_omg_pe.k
+:209-227, a `.k` file the search above missed; the inference holds.  See
+"The TSL edges" below.)
 
 (2) PIMOS (live): it closes main_reduce's device and sends `tableau_exit`
 to the main ESP device (main.kl1 call_KL1/2 :104-108; test_mendels
@@ -1767,3 +1770,101 @@ byte-identical after):
 | putt3_table_ignored | test_io_buffer_putt3 |
 | putt3_unnamed_written (no refusal) | test_io_buffer_putt3 |
 | phase_watch_ignores_b0 (the watch as before) | test_execute |
+
+
+**The TSL edges (2026-12-04).**  The owner's decision (2026-12-04):
+"write a tiny OURS .tsl input, labelled OURS (no held .tsl exists), that
+gives reduce.esp an automaton with visible g(..) edges, so manual.j §4
+(3) [6]'s display menu (graph, mdl, exit) and [7] are reached".  The
+input is not a file: one domain line typed at `tsl>` (manual.j:262-263
+[3]-[4], keyboard), as the doit step typed `domain([2])`, and no
+formula.  OURS:
+
+    domain(['t1(example1,1)'])
+
+(1) The rule, HELD-SOURCE.  The tableau's graph module is held as source,
+mendels/graph_omg_pe.k (module `graph`, compiled into mendel.exe, which
+shell.com1 loads and relinks).  For each method the net can fire,
+generate_new_node_net/6 (:209-214) asks prim:member(MID, APL).
+generate_new_node_net2/7's `yes` clause (:216-222) decomposes it with
+decomp.kl1 decomp_main(single, [MID], F, EL); for no formula that is
+d(single,AP,true) (:100-101), `e([AP],[],[])`, so the label is
+l([MID],[]).  Its `no` clause (:223-227) labels it l([MID],invisible).
+APL is main_to_tab.tsl's atomic_propositions, the domain lines' elements
+(tsl_input.esp domain_elements/2 :392-397, written at :382).  MID is the
+flat method's name (fmnet_data.esp put_number/3 :204-208), OBSERVED in
+TEMP>fmnet.tsl as `m('t1(example1,1)',[0,1],[0,1])` and
+`m('t2(example1,1)',...)`.  domain([2]) names neither, so the doit
+step's four edges were all invisible.  main_reduce.es trans_edge_form2/3
+(:79-82) then makes l([AP],invisible) `m(AP)` (an epsilon move) and any
+other one-AP label `g(AP)`.  ck_only_domain/2 (tsl_input.esp:721-724)
+takes any non-empty list of atomic terms, so the quoted atom is a legal
+domain.  INFERENCE: that the PSI's putt/2 writes it back quoted
+(psi/simpos_files.unparse's quoting is OURS); tsl_interf.esp edge_chk/1
+needs the automaton's method read back as an atom (`atom(M)`), which a
+putt that did not quote would break.  OBSERVED (tsl.json): tableau.std
+has t1's edges e(1,1,..) and e(2,1,..) visible, l(['t1(example1,1)'],[],..),
+and t2's invisible; tab_to_main.std is `methods(['t1(example1,1)'])`,
+`start_node(1)`, `omega_nodes([1])`, `e(1,1,'t1(example1,1)')`: one
+state and one self-loop (t2's epsilon moves merge node 2 into node 1).
+
+(2) [6]-[7] (tsl_interf.esp tableau_graph/2).  data_chk/2 keeps the edge,
+so show_menu/3's second clause (:120-127) shows the `display` menu at
+the mouse (mendels_tsl_menu.png).  graph (row 0): graphic/5 collects the
+methods and states (two simpos `set`s), pipe_data/3 and graph_data/4
+build the drawing, and draw_graphics setting_refresh/2 draws the start
+state (marked) and t1, linked both ways (mendels_tsl_graph.png).
+display/5's third clause repeats, so the menu comes back.  exit (row 2):
+graphic/5 gives exit, resume_graphics/5 puts the net back, tsl_input.esp
+reread_tsl/3 gives NextStage top, and MENDELS waits for a Top Menu pick
+(EDGES_STOP; mendels_tsl_exit.png, the same as the live end frame).  The
+manual's [6] "exitを★して，TSLフェーズをexit" and [7] "メニューが現れるので
+適当に★" are read as this one menu: picked once (graph, [7]), then exit
+([6]).  The held code shows no other menu here.  mdl and [8] save are
+not driven.
+
+(3) New on the PSI side, found on the way (each stopped loudly before):
+- simpos `set` (psi/standin/set.esp): create/3, add/2, clear/1,
+  get_contents/2.  Only prose is printed (TR-056 p8: a set is a bag with
+  no duplicates); the order of the contents is OURS (first added) and
+  fixes the graph's layout.
+- A bracketed comma term inside a vector is ONE element.  `{state,
+  (StatName,StatTp)}` (setting.esp:1305, mk_CData/3) must equal the key
+  `{Tp,Nm}` that sch_line/6 builds from `(Tp,Nm,_)`.  espc read it as
+  three elements, so partners_AvLnP/5 (:869-877) found no partner and
+  divided 0 by 0.  Now esplex marks a bracketed comma (esplex.Paren) and
+  espc.flat_vector stops at it.  A conjunction in a body is flattened as
+  before, and psi/esp_reader.py's runtime reader already read
+  `{s,(1,on)}` as two elements.  Only setting.esp:1305 has this form in
+  MENDELS and the stand-ins (scanned).  doc.json, execute.json and
+  port.json were re-recorded on this tree: byte-identical.  test_espc
+  test_vector_bracketed_comma.
+- get_atom_string/3 fails on an integer (INFERENCE from draw_graph.esp
+  line_color/3 :1295-1303, whose first clause asks the string of a
+  state's name, here a node number, and whose second clause gives black).
+
+(4) The tape.  psi/mendels_tapes/tsl.json, recorded live from PROMPT.pkl
+(route doc) with EDGES (31 actions): 253 exchanges, the first 215 the
+same as doc.json's; PIMOS 10,304,511 instructions to the stop.  Every
+goal waits; the main ESP device's io that brought tableau_exit is not
+answered, since the Top Menu waits inside it.  Re-recorded:
+byte-identical.  doc.json keeps domain([2]) and its `WAR: TSL graph
+data not exist` stop.  Tests: test_mendels_drive test_edges_steps (each
+prefix's stop, frame and screen; the three files) and test_edges_live
+(the tape).
+
+Injections, OBSERVED 2026-12-04 (`tools/inject_run.py
+tools/injections/mendels_edges.json`):
+
+| injection | failed |
+|---|---|
+| vector_paren_flattened (espc's brace back to flat/1) | test_edges_steps, test_vector_bracketed_comma |
+| get_atom_string_integer_refused | test_edges_steps |
+| set_duplicates_kept (set add/2 keeps a second 1) | test_edges_steps |
+| drive_domain_names_no_method (`domain([2])` again) | test_edges_live, test_edges_steps |
+| drive_picks_mdl_not_graph (row 1 for row 0) | test_edges_live, test_edges_steps |
+
+(5 of 5 caught, each as documented; the tree byte-identical after.)  One
+more was tried and dropped: set_order_reversed (add/2 puts the element
+first) is NOT caught, since this graph has one method and one state, so
+no order shows; the OURS order stays undiscriminated.

@@ -102,7 +102,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmacs.md`](readme/pmacs.md) | 45 | The Pmacs reconstruction |
 | [`readme/mendels_link.md`](readme/mendels_link.md) | 458 | MENDELS history (2026-11-27): the KL1 and ESP halves linked, menus, mixins, the editors |
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
-| [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1460 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-02, newest last) |
+| [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1870 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-04, newest last) |
 | [`readme/pmacs_program.md`](readme/pmacs_program.md) | 371 | The Pmacs program and the tutorial typed in it (P1, T5, T7; 2026-12-03): the swept window, typing and saving (a gap buffer), Fig. 6-3 as printed (hidden-part saves), the process form (Fig. 6-4), the Librarian's Print |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
@@ -166,7 +166,12 @@ compiling them (live) and the library entry, then the tsl phase:
 window's `ok?` answered `ok.`, and PIMOS's `tableau_exit`: the automaton
 has no edge, so MENDELS warns `WAR: TSL graph data not exist` and shows
 no menu (manual.j:265 [6]; the tape's drive since the ok step,
-2026-12-02). A tape-only drive from the compile step reaches the execute
+2026-12-02). With an OURS domain naming the method t1,
+`domain(['t1(example1,1)'])`, the tableau's t1 edges are visible, the
+automaton has the edge e(1,1,t1), and [6]-[7] are reached: the display
+menu (graph, mdl, exit), the automaton drawn, exit out of the tsl phase
+(`mendels_tapes/tsl.json`, live; 2026-12-04, "The TSL edges" in
+[`readme/mendels_drives.md`](readme/mendels_drives.md)). A tape-only drive from the compile step reaches the execute
 phase (§4 (5)): MENDELS writes TEMP>interface.kl1 and TEMP>fmnet.dat and
 hands `execute([example1])` to the KL1 side. Live, on the execute route
 (an OURS relink adapter in mdl_comp.kl1, the owner's decision

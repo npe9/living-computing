@@ -1,19 +1,23 @@
 % SCAFFOLDING stand-in for SIMPOS's class `set`, compiled by psi/espc.py
 % into the package `simpos`.  It is NOT SIMPOS: no part of `set` is held
-% as source, and no page we hold prints its methods.  MINIMAL.  The
-% MENDELS TSL-edges step (2026-12-04), for the held
-% mendel##tsl_interface (mendels/tsl_interf.esp): its components
+% as source.  MINIMAL.  The MENDELS TSL-edges step (2026-12-04), for the
+% held mendel##tsl_interface (mendels/tsl_interf.esp): its components
 % `method` and `state` are made by `:create(#set, Set, [])` (:17-18); its
 % graphic/5 (graph) sends `:clear(Set)`, `:add(Set, X)` (method/2,
 % state/2) and `:get_contents(Set, L)`, then builds the drawn graph from
 % the two lists.
+% PRINTED (prose only): TR-056 p8 (PDF p10) "(5) Other pools": "A bag is
+% an unordered pool, where an element is not identified by its position,
+% and a set is a bag which does not allow any duplicated objects."  So
+% add/2 of an element already in the set changes nothing.
 % INTERPOLATED (labelled) from those held callers and from
 % docs/simpos/required/classes.tsv row `set` (create/2 create/3; add/2
 % add_contents/2 clear/1 get_contents/2 in/2 put_contents/2 remove/2:
-% only the four MENDELS sends are stood in).
-% OURS: the model, a list in one slot; an element is added once (a set:
-% add/2 of an element already in it changes nothing, by ==); the
-% contents in the order first added.  The order is what tsl_interf.esp's
+% only the four MENDELS sends are stood in).  The TMs that row cites
+% (tm0009 ... tm0134) have no text layer and were not read for `set`.
+% OURS: the model, a list in one slot; "the same object" taken as ==;
+% the contents in the order first added (a bag is unordered, so the
+% printed text fixes no order).  The order is what tsl_interf.esp's
 % graph_data/4 lays the drawn methods and states out by, so the graph's
 % layout depends on this OURS choice.
 

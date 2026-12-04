@@ -1,0 +1,56 @@
+{
+ "tests": [
+  "psi/test_mendels_drive.py::test_edges_steps,test_edges_live",
+  "psi/test_espc.py::test_vector_bracketed_comma"
+ ],
+ "injections": [
+  {
+   "name": "vector_paren_flattened",
+   "file": "psi/espc.py",
+   "old": "        return ('vec', [classify(x, unit) for x in flat_vector(t[1])])",
+   "new": "        return ('vec', [classify(x, unit) for x in flat(t[1])])",
+   "expect": [
+    "test_edges_steps",
+    "test_vector_bracketed_comma"
+   ]
+  },
+  {
+   "name": "get_atom_string_integer_refused",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(a, Str) or (isinstance(a, int) and not isinstance(a, bool)):",
+   "new": "        if isinstance(a, Str):",
+   "expect": [
+    "test_edges_steps"
+   ]
+  },
+  {
+   "name": "set_duplicates_kept",
+   "file": "psi/standin/set.esp",
+   "old": "add_one(Set, X) :- in(X, Set!elements), !;\n",
+   "new": "",
+   "expect": [
+    "test_edges_steps"
+   ]
+  },
+  {
+   "name": "drive_domain_names_no_method",
+   "file": "psi/test_mendels_drive.py",
+   "old": "EDGES_DOMAIN = \"domain(['t1(example1,1)'])\"",
+   "new": "EDGES_DOMAIN = \"domain([2])\"",
+   "expect": [
+    "test_edges_live",
+    "test_edges_steps"
+   ]
+  },
+  {
+   "name": "drive_picks_mdl_not_graph",
+   "file": "psi/test_mendels_drive.py",
+   "old": "EDGES = EDGES_DOIT + [('popup', 0), ('popup', 2)]",
+   "new": "EDGES = EDGES_DOIT + [('popup', 1), ('popup', 2)]",
+   "expect": [
+    "test_edges_live",
+    "test_edges_steps"
+   ]
+  }
+ ]
+}

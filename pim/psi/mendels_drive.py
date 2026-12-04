@@ -96,6 +96,11 @@ EXECUTE_TAPE = os.path.join(HERE, 'mendels_tapes', 'execute.json')
 # test_mendels_drive.PORT and a budget of 100,000,000 (not reached: the
 # net ends at 18,037,463)
 PORT_TAPE = os.path.join(HERE, 'mendels_tapes', 'port.json')
+# the TSL-edges step's live recording (psi/readme/mendels_drives.md "The
+# TSL edges"): PIMOS from PROMPT.pkl on the doc route with
+# test_mendels_drive.EDGES (an OURS domain naming the method t1); the same
+# as doc.json to the tableau, then the tableau's edges differ
+EDGES_TAPE = os.path.join(HERE, 'mendels_tapes', 'tsl.json')
 
 # the Top Menu's items' centres (mendel_win.esp create_phase_window/6,
 # :522-539; inside (338, 22), 16 high)

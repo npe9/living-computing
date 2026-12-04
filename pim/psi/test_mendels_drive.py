@@ -235,7 +235,10 @@ accessor and census-30 seed 40" (tools/injections/mendels_expand_seed40.json),
 "MENDELS's census-30 gaps" (tools/injections/mendels_census30_gaps.json;
 test_menu_delete_item, test_window_activity_and_offsets, test_census30_gaps);
 psi/readme/mendels_execute_plan.md "The port net" (tools/injections/
-mendels_port.json; test_port_steps, test_port_live, test_port_replay).
+mendels_port.json; test_port_steps, test_port_live, test_port_replay);
+psi/readme/mendels_drives.md "The TSL edges" (tools/injections/
+mendels_edges.json; test_edges_steps, test_edges_live, and test_espc
+test_vector_bracketed_comma), whose table is the OBSERVED set.
 """
 import json
 import os
@@ -805,6 +808,68 @@ PORT_FMNET = ("external_type(\n        [stdio],\n        []).\n\nexternal(\n"
               "        [('in(pnet,0)',[I1],0)],\n        []).\n\nmethod(\n"
               "        [('m1(pnet,0)',[I1],[],nor,0)]).\n\nplace([]).\n\npriority(\n"
               "        ['m1(pnet,0)']).")
+
+# the TSL-edges step (2026-12-04; the owner's decision 2026-12-04: an OURS
+# TSL input whose automaton has a visible g(..) edge, so manual.j:265-266
+# §4 (3) [6]-[7] are reached), from TSL_STOP on psi/mendels_tapes/tsl.json
+# (PIMOS live from PROMPT.pkl, route doc, with EDGES).  The input, OURS
+# (the manual names none): the one domain line EDGES_DOMAIN typed at
+# `tsl>` ([4], the keyboard append, as DOIT's `domain([2])`), no formula.
+# The held rule it relies on (HELD-SOURCE): graph_omg_pe.k (the tableau's
+# graph module, compiled into mendel.exe) generate_new_node_net/6
+# :209-214 asks prim:member(MID, APL) of each method the net can fire;
+# generate_new_node_net2/7 :216-222 (yes) decomposes it with decomp.kl1
+# d(single,AP,true) :100-101, label l([MID],[]), a visible edge, and
+# :223-227 (no) labels it l([MID],invisible).  APL is main_to_tab.tsl's
+# atomic_propositions, the domain's elements (tsl_input.esp
+# domain_elements/2 :392-397, written :382); MID is the name fmnet_data
+# gives a flat method (fmnet_data.esp put_number/3 :204-208, OBSERVED in
+# TEMP>fmnet.tsl as 't1(example1,1)').  domain([2]) names no method, so
+# DOIT's four edges were all invisible; this domain names t1, so t1's
+# edges are l(['t1(example1,1)'],[],..) (EDGES_TABLEAU, OBSERVED) and
+# main_reduce.es trans_edge_form2/3 (:79-82) makes them g(..): the
+# automaton e(1,1,'t1(example1,1)') (EDGES_WRITTEN).  The quoted atom is
+# what ck_only_domain/2 (:721-724, atomic_list) accepts; that the PSI's
+# putt/2 writes it quoted is INFERENCE (simpos_files.unparse, OURS
+# quoting), backed by tsl_interf.esp edge_chk/1, which needs the edge's
+# method read back as an atom.  Then ([6]-[7], tsl_interf.esp
+# tableau_graph/2): the display menu (graph, mdl, exit; show_menu/3
+# :120-127) appears at the mouse; graph (row 0) draws the automaton
+# (graphic/5, draw_graphics setting_refresh/2) and the menu comes back
+# (display/5's repeat); exit (row 2) restores the net (resume_graphics/5)
+# and leaves the tsl phase (tsl_input.esp reread_tsl/3, NextStage top):
+# MENDELS waits for a Top Menu pick (EDGES_STOP).  New on the PSI side:
+# simpos set (standin/set.esp), a bracketed comma in a vector as one
+# element (esplex.Paren; setting.esp:1305), get_atom_string/3 failing on
+# an integer (draw_graph.esp line_color/3)
+EDGES_DOMAIN = "domain(['t1(example1,1)'])"
+EDGES_DOIT = TSL + [('type', EDGES_DOMAIN), ('type', ''), ('tsltitle', 'doit'), ('type', 'ok.')]
+EDGES = EDGES_DOIT + [('popup', 0), ('popup', 2)]
+# each prefix's stop and frame (OBSERVED on tsl.json) and its screen
+EDGES_STEPS = [
+    (EDGES_DOIT, 'waits: mendel##tsl_interface',
+     ('776957e643f117cde4d8af992b4eb247954b2cd379272da9e936635cde969091', 158103),
+     os.path.join(SCREENS, 'mendels_tsl_menu.png')),
+    (EDGES[:-1], 'waits: mendel##tsl_interface',
+     ('89f1be76258fd67318e204b9f9cd261988f508f2b3998821c7d6e7d2d1ff124a', 160938),
+     os.path.join(SCREENS, 'mendels_tsl_graph.png')),
+    (EDGES, 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main',
+     ('e9db0ed05b0ebf5e72364b3abb9979fd41cdc19dbf0f16e1108f282afb2229a3', 156491),
+     os.path.join(SCREENS, 'mendels_tsl_exit.png')),
+]
+EDGES_STOP = EDGES_STEPS[-1][1]
+EDGES_WRITTEN = {
+    'main_to_tab.tsl.1': "ptl.<000a>atomic_propositions(['t1(example1,1)']).<000a>formulas([]).<000a>",
+    'tab_to_main.std.1': ("omega_automaton. <000a>methods(['t1(example1,1)']). <000a>start_node(1). <000a>"
+                          "omega_nodes([1]). <000a>e(1,1,'t1(example1,1)'). <000a>")}
+EDGES_TABLEAU = ('>sys>user>MENDELuser>TEMP>tableau.std.1', 542,
+                 "e(0,1,l([],[],[0,1],omg([])),sat).<000a>e(1,1,l(['t1(example1,1)'],[],[0,1],omg([])),sat)."
+                 "<000a>e(1,2,l(['t2(example1,1)'],invisible,[0,1],omg([invisible])),sat).<000a>"
+                 "e(2,1,l(['t1(example1,1)'],[],[0,1],omg([])),sat).<000a>"
+                 "e(2,2,l(['t2(example1,1)'],invisible,[0,1],omg([invisible])),sat).<000a>")
+EDGES_EXCHANGES = 253
+EDGES_INSTRUCTIONS = 10304511
+EDGES_LIVE_STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
 
 # each click's stop (signature, frame), OBSERVED: the `Change phase ?`
 # menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
@@ -1505,6 +1570,54 @@ class Drives(unittest.TestCase):
         self.assertEqual((h, n), PORT_FIRE[:2])
         with open(PORT_FIRE[2], 'rb') as f:
             self.assertEqual(png, f.read())
+
+    def test_edges_steps(self):
+        # the TSL-edges step (EDGES's comment), replayed on tsl.json: the
+        # display menu after `ok.`, the automaton drawn after graph, the
+        # net back after exit; each stop, frame and screen; what doit,
+        # the tableau and main_reduce wrote
+        for acts, stop, frame, png in EDGES_STEPS:
+            with self.subTest(n=len(acts)):
+                sig, given, psi = D.run(acts, D.EDGES_TAPE)
+                self.assertEqual((sig, given), (stop, len(acts)))
+                self.assertIsNone(psi.diverged)
+                self.assertEqual(psi.unanswered, [])
+                fr = windev.device(psi.m).frame
+                self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame)
+                with open(png, 'rb') as f:
+                    self.assertEqual(windev.png_bytes(fr), f.read())
+        got = {n.split('>')[-1]: t for n, _sz, t in written(psi.m)}
+        self.assertEqual(len(got), 12)
+        for k, v in EDGES_WRITTEN.items():
+            self.assertEqual(got[k], v, k)
+        name, size, text = EDGES_TABLEAU
+        b, t = pimos_files(psi.m)[name]
+        self.assertEqual((len(b), t), (size, text))
+
+    def test_edges_live(self):
+        # tsl.json, PIMOS live from PROMPT.pkl with EDGES: doc.json's
+        # exchanges to the domain line (215 OBSERVED), the tableau asked
+        # and answered, main_reduce's `ok`, then tableau_exit to the main
+        # ESP device, whose io MENDELS has not answered at the stop (the
+        # Top Menu waits inside it)
+        with open(D.EDGES_TAPE) as f:
+            tape = json.load(f)
+        with open(D.TAPE) as f:
+            doc = json.load(f)
+        self.assertEqual(tape['route'], 'doc')
+        self.assertEqual([tuple(a) for a in tape['actions']], EDGES)
+        self.assertEqual(len(tape['exchanges']), EDGES_EXCHANGES)
+        self.assertEqual(tape['exchanges'][:215], doc['exchanges'][:215])
+        self.assertNotEqual(tape['exchanges'][215], doc['exchanges'][215])
+        r = tape['result']
+        self.assertEqual((r['instructions'], r['stop']), (EDGES_INSTRUCTIONS, EDGES_LIVE_STOP))
+        self.assertEqual((r['screen']['sha256'], r['screen']['dots']), EDGES_STEPS[-1][2])
+        io = mendels.strings_io(tape)
+        self.assertEqual(io[-5:], [('create', 143, 'mendel##main_reduce'), ('>', 143, 0, 'nothing'),
+                                   ('>', 50, 0, 'tableau_exit'), ('close', 143), ('<', 143, 1, 'ok')])
+        self.assertIn(('<', 50, 1, 'tableau'), io)
+        # no answer to tableau_exit on the main ESP device
+        self.assertFalse([x for x in io[io.index(('>', 50, 0, 'tableau_exit')):] if x[0] == '<' and x[1] == 50])
 
     def test_execute_route(self):
         # the execute route's setup (mendels.row_for), apart from the doc
