@@ -1559,3 +1559,55 @@ re-run vs 0da953c8: 0 lost, 0 superseded, 0 gained, 131 changed, 19 added,
 0 removed (caught in both 344; uncaught in both 24). The 19 added are the
 u3e_ipl injections above; the 131 changed are u3e_ipl injections still
 caught, their message text moved (the pinned counts and stop).
+
+## U3e, eighteenth step: the firmware's single-reference collection, and on to wait_value (2026-12-04)
+
+**ipl: 554 -> 1,007 of 1,157 matched, 20,310 -> 22,486 held words. STOP
+1012 `wait_value`** (no set-up form). The held words were read with
+`asm/mekbn.py --rtl` / `--dis` (field names as rassy's where earlier steps
+took them from it).
+
+**What the held code does that pimm.py does not.** A REFo (MRB off) is the
+only reference to its cell, so a routine that reads through it gives the
+cell back to the one-cell free list R19 (cell := R19's old word, R19 := the
+cell) and keeps the value reached: `put_marked_value` (3278-327b) and
+`set_marked_value` (32ba-32bc) walk the chain, freeing each cell;
+`set_vector_element`'s own dereferences (0d87 -> 0dcf / 0d95 for A[x]; 4d70
+-> 0df0 -> 0e0b / 0dfb for the old element) and `b_add`'s (2928 -> 2979 ->
+0ce0-0cef) do the same. `pimm.py` has no collection: it marks the reference
+(TR-248 sec. 6) and keeps it. Every such difference is declared below as an
+OURS projection, and the (firmware value, `pimm.py` reference) pair is
+carried where the value is copied on (`u3_goals.PMV_DEREF`: 574 set_value,
+584 an enqueue record cell, 601 a pick's A1, 951 put_value, 999 Old).
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `setup.ODPF0_OWN_ROW`: put_marked_value's own row, the entry 3278, MAR1 := A[y]'s pointer (tag 00), MDR1 STALE, TDAR None | INFERENCE (3278 pushes MAR1 on R19 and reads [MAR1]; 3279 links, CNDF 9 REFo; 327a case_tag_setup mdr1 2 and branch back on a REFo; 327b case-branches to 3260, 3262 for an integer); MDR1 NOT discriminated; 557 is `put_marked_value 0, 0` (x = y): which of 3279 / 327a writes A[x] NOT discriminated | 557 | `pmv_own_row_off`: STOP 557 (the old raise); `pmv_own_mar1_stale`: STOP 557 at 3278 (MAR1 STALE) |
+| `u3_goals` PMV_REFO_ROW: the freed cell (declare_col_free), the registers = the end of pimm.py's chain (declare_marked_carried; x and y join CARRIED), the pair carried (CARRY_PMV_REFO) | OURS projections | 557, 574, 584, 601 | `pmv_refo_free_undeclared`: FAIL 557 (heap f200000b); `pmv_refo_regs_undeclared`: FAIL 557 (reg 0); `pmv_refo_carried_off`: FAIL 574 (argv[2]) |
+| `pu.ADF3_WORDS` + 0d95 (MDR1, MAR1 := MAR2, the value reached) | rassy adf/2 name (HELD-SOURCE), word-scoped | 610 | `adf3_0d95_off`: STOP 610 at 0d95 |
+| `pu.CANCEL_KEEP_MAR2_WORDS` {0dcf, 0dc2}: CCF 0f 'cancel' leaves MAR2 | INFERENCE; the bit reading's `read ++ mar2` is discriminated (vector + 1); 0dc2 by check_hash's REF case, which now runs to its end and equals pimm.py (pin 'stop 0d95' -> 'same') | 610; check_hash REF | `cancel_keep_mar2_off`: STOP 610 at 501b (u3e_ipl), REF got stop 26e3 (check_hash); `cancel_step_mar2`: STOP 610 at 5029 (a read never written) |
+| `u3_goals.COL_FREE_OPS` {set_vector_element, b_add} and COL_FREE_WHOLE_HEAD (the link is R19's old word whole: 0dcf leaves R19 {VECT1o, ..}, 0cef {REFo, ..}; R19's tag is not compared) | OURS projections | 610, 636 | `sve_col_free_undeclared`: FAIL 610 (heap f2000010); `badd_col_free_undeclared`, `col_free_whole_head_off`: FAIL 636 (heap f200000f) |
+| `setup.ODPF2_OTHER_ENTRY` / `ODPF2_OTHER_DEREF`: an ODPF 2 entry (b_add) on another tag (REFo): the entry, MDR1 := A[x] dereferenced, COND false, so 2928's JMPF f calls 2979 (MAR1 := A[x]; 0ce0 frees the chain) | INFERENCE (0ce0-0cef write no MDR1 and 2929 adds MDR1: the value must be there); scoped to REFo | 636 | `odpf2_other_off`: STOP 636 (the old raise); `odpf2_other_deref_off`: FAIL 636 (reg 0: the pointer + 1) |
+| `pu.J1_CNDF_WORDS` + 297a: the return word's CNDF 8 forms COND (A[y] INTo), as 2928's (297a repeats 2928's data part exactly) | INFERENCE (as 1ef6) | 636 | `j1_cndf_297a_off`: STOP 636 at 1927 (the exception path) |
+| `setup.FORMS['wait_vector_N'] = ('s_tag', 'x')`: wait_list's entry 39e0 and nano-code, the immediate VECTko | OURS, with support | 898 | `wvn_form_off`: STOP 898 |
+| `setup.FORMS['otherwise'] = ('label', None)`: suspend's form; 1c02 jumps to suspend's 1c08, which stamps MDR1 COD as cell 12 | INFERENCE | 931 | `otherwise_label_off`: FAIL 931 (cell 12 {COD, f2000001}) |
+| `u3_goals.OTHERWISE_SUSPENDS`: otherwise that suspends (pimm.py writes a SUSPENDED record) compared as a suspend | OURS (the compare's choice) | 931 | `otherwise_suspend_off`: FAIL 931 (the record's cells) |
+| `pu.DEREF_RUN` + 'refx': read_variable's 349c row (follow without freeing; 3472 x := {REFx, the variable}) | INFERENCE (as the row order is) | 940, 941 | `deref_refx_off`: STOP 940 at 34a1 |
+| `setup.FORMS['set_marked_value'] = ('s_odpf7', 'y')`: ODPF 7 (its only user), one start, MDR1 := A[y], MAR1 := R10 + x, COND := A[y] is REFo | INFERENCE (32b8's goto on the S stage's COND to the walk 32ba; 32b9's 32a0 table writes [MAR1], the argument cell); the goto vs falling to 32a0 (whose REFo row also reaches the value) NOT discriminated by pimm.py's values, only by the freeing | 946 | `smv_form_off`: STOP 946; `smv_cond_off`, `smv_cond_inverted`: FAIL 946 (32a0's path: the value, no free, undeclared); `smv_mar1_off`: STOP 946 at 32c2 |
+| `pu.JMPF8_CTS_WORDS` {32b8, 32bc}: JMPF 8 'goto if cond' in a word whose CNDF 7 is a case_tag_setup (the only two in image 2) | HELD-SOURCE kind (rassy arm 8), INFERENCE | 946 | `jmpf8_cts_off`: STOP 946 at 32b8 |
+| `u3_goals.declare_set_marked` (argv[x] against pimm.py's A line; on the walk, the value against pimm.py's marked reference, carried) | OURS projection | 946, 951 | (as `pmv_refo_regs_undeclared`) |
+| `pu.LONG_EM1_FREE_W_WORDS` + 0e0b (W1d := MDR1, as its sibling rows 0e03-0e07) and + 3443 (MAR1 := W1d, as 3452) | INFERENCE (as 3452) | 999, 1009 | `long_em1_free_w_0e0b_off`: STOP 999 at 0e0b; `long_em1_free_w_3443_off`: STOP 1009 at 3443 |
+| `u3_goals.declare_sve_old_deref`: the R19 chain of cells freed in one instruction (each a REFo's target), Old = the end of pimm.py's chain (the end's MRB as the carried 'mrb') | OURS projection | 999 | `sve_old_deref_undeclared`: FAIL 999 (two freed cells, reg 0) |
+| `u3_goals.READ_DEREF_KEPT`: read_variable on {REFo, v}, v holding an MRB-on value: row 3 (3443 -> 3455) gives v back (R19 as it was, [v] the value again), the element := the value in place | OURS projection (as READ_DEREF) | 1009 | `read_deref_kept_off`: FAIL 1009 |
+
+**Bluespec.** `bsv/PimKl1Pu.bsv` mirrors the pu.py rules (0d95 in ADF 3,
+0dcf / 0dc2 cancel keeping MAR2, 297a's CNDF, the refx dereference code,
+32b8 / 32bc, 0e0b / 3443); the set-ups reach it as pokes. Lockstep: no word
+differs; pins moved: ipl (37,447, 0, None, 2,993) -> (39,623, 0, None,
+5,541), sweep (21,113, 2,442) -> (21,118, 2,437) records / stops, coverage
+985 -> 1,026 in both (`u4_lockstep.py`, `pu_coverage.py`).
+
+**Open.** `wait_value` (DFF 3, ODPF 6) has no set-up form. Not run: the
+walks' second pass (a REFo to a REFo), the REFx twins of both marked
+instructions, the 0dc0 / 0e00 tables' other rows (the same words at
+0dc8-0dce, 0e02, 0e08-0e0f), b_add on tags other than REFo.

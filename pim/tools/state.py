@@ -43,7 +43,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, fourteenth step'),
               (PU_U3E, '## U3e, fifteenth step'),
               (PU_U3E, '## U3e, sixteenth step'),
-              (PU_U3E, '## U3e, seventeenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, seventeenth step'),
+              (PU_U3E, '## U3e, eighteenth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -121,7 +122,7 @@ PU_OPEN = [
      ' run (hash form OURS; 26f1 shift_left INFERENCE): the same function as PDSS\'s on every'
      ' arm pimm.py had (check_hash.py), so no pin moved; pimm.py takes its long-vector and'
      ' code/module/shoen arms; still loud: EXFLT (26d8), the 26da / 26df tags (26df\'s CNDF a'
-     ' on S1 select 0 not decided), a REF operand (0d87 -> STOP 0d95 ADF 3);'
+     ' on S1 select 0 not decided); a REF operand runs since the eighteenth step (check_hash REF same);'
      ' Seventeenth step: 429-554 match, STOP 557 put_marked_value on a REFo (its own-tag'
      ' row 3278 not run): SC2F 3 dpt_ir_pull with WRBF set at 500b'
      ' (PULL_WRBF_WORDS: rassy sc2f/8 keyed on SC2F alone, HELD-SOURCE name; INFERENCE,'
@@ -137,14 +138,26 @@ PU_OPEN = [
      ' carried into a suspension (CARRY_SUSPEND, the hook MRB off), the merger\'s copying'
      ' arm in a wake / get_bound_value (DECLARE_WAKE_MERGER), read_variable\'s dereference'
      ' and collect (READ_DEREF, carried), R19\'s refill (R19_REFILL; when it runs set by the'
-     ' OURS seed)'),
+     ' OURS seed). Eighteenth step: 557-1007 match, STOP 1012 wait_value (no set-up form):'
+     ' put_marked_value\'s own row 3278 on a REFo (ODPF0_OWN_ROW: MAR1 := A[y]\'s pointer,'
+     ' INFERENCE; MDR1 NOT given; x = y at 557 so A[x] vs A[y] writes NOT discriminated); the'
+     ' firmware\'s single-reference GC declared as OURS projections (the freed cells: col_free,'
+     ' COL_FREE_OPS, COL_FREE_WHOLE_HEAD, declare_sve_old_deref; the value against pimm.py\'s'
+     ' marked reference, carried: PMV_DEREF); 0d95 ADF 3, 0dcf / 0dc2 cancel keeps MAR2'
+     ' (CANCEL_KEEP_MAR2_WORDS, INFERENCE, the step discriminated), 297a CNDF 8 (J1_CNDF_WORDS),'
+     ' 0e0b / 3443 W1d (LONG_EM1_FREE_W_WORDS), 32b8 / 32bc goto (JMPF8_CTS_WORDS), DEREF_RUN'
+     ' refx: INFERENCE, word-scoped; b_add on a REFo: the entry, MDR1 dereferenced, COND false'
+     ' (ODPF2_OTHER_ENTRY, INFERENCE); set_marked_value (s_odpf7: one start, COND = REFo,'
+     ' MAR1 := R10 + x; INFERENCE; the goto vs the 32a0 fall-through NOT discriminated by'
+     ' value, only the freeing); otherwise\'s label (suspend\'s form) and OTHERWISE_SUSPENDS;'
+     ' wait_vector_N s_tag (OURS); READ_DEREF_KEPT (an MRB-on value keeps the variable)'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
      ' discriminated (quota near 2^24)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column NOT discriminated (wait);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
-     ' discriminated), its REFo row 3278 and REFx NOT run'),
+     ' discriminated), its REFo row 3278 run since the eighteenth step (ODPF0_OWN_ROW), REFx NOT run'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
