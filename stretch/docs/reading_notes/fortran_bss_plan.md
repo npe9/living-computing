@@ -1302,6 +1302,8 @@ line 29 from the values MCP read. MEASURED along the way (PC logs):
   **SCAFFOLD:** SMAXUB is planted as `LIM,200000,214513` would leave it.
   STERMI is 236464 > 200000, so l.35 takes YUCLLC and l.44 loads SMCP
   (214514.00). To lift it: a LIM card on TWS, so that YLIMC writes it.
+  [LIFTED 2026-12-03, but not that way: a LIM card on TWS is refused; the
+  PC area's LIM card in the go job's stage 2 does it, third slice.]
 - **The printed REEL card makes a scratch reel.** p.46 (PDF p.50, read in
   the ink) prints `REEL,PUL` with no number. TMOVE p.429 l.25 ("BYPASS
   PROTECTION IF SCRATCH") takes a blank number for scratch: the label bit
@@ -1416,7 +1418,80 @@ during the build, not before it.
   LIM card CHOSEN as `LIM,200000,214513`. That changes the shared go job
   (`check_bss_mcp_go.py`, the HALTREPORT_ALL baseline). Left for a
   separate step. Whether SMAXUB survives from the processor phase to
-  the GO phase's TMOVE is not traced.
+  the GO phase's TMOVE is not traced.  **Done 2026-12-03 (third slice,
+  below): it survives, and the plant is gone.**
+
+**R3d item 4, stage 2 of the go job: readings and CHOSEN rules, 2026-12-03
+(written before coding).**
+- Read in the page images (C22-6728-1, printed page = PDF page):
+  - p.65 (PDF 65), Compiler Control: compilers' "binary decks, LIM and
+    IOD cards are in PROSA on the disk"; "When KSILO is initialized, JC4
+    sets up $13 to cause the read source routine (YRDFSO) to transmit LIM
+    and IOD cards from lower memory.  The bypass logic for I-O assignment
+    is then entered at YC4B5."  Also: YLASTC goes "directly to YL1 for BSS
+    jobs".
+  - p.56 (PDF 56), Bypass I-O Assignment: "the LIM card is read at YC4B5.
+    The read source routine is used because the flow is rejoined at this
+    point for compiler LIM and IOD cards"; the limits go to YEDLL, SLRBU
+    and SMARK; the IOD sequence "is skipped for jobs with no IOD cards.
+    At the end SCORG is checked so that special action may be taken for
+    compiler at YC4INT."
+  - p.208 (PDF 208): "The LIM card and any IOD cards associated with
+    chain are called in by MCP with the first link in the chain.  The
+    limits become the upper and lower boundaries for the entire chain."
+  - MCP listing (landed transcriptions): p.396 ll.24-27 ($13 = SJCTWS +
+    15, count M, the source bit), p.387 ll.15-21 (YICDTM: 15 words from
+    $13, count down 15; when the count reaches zero the card's first word
+    is cleared, l.20, so the card after the area is no B card), p.384
+    ll.24-56, p.270 ll.29-31 (UNCODE: column 1 must be B), p.271 ll.1-8
+    (disposition 2.0 -> YLIMC), p.272 ll.19-48 (YLIMC; l.45 SMAXUB), p.385
+    ll.1-13, p.392 ll.27-51 (YIDCER -> YBCERR -> no IODs -> WJC4G1), p.386
+    l.7 (WJC4G1 -> YC4INT).
+- **CHOSEN** (no held source prints the PC area's cards):
+  - **PCBSS holds two cards:** the names card ` BSS` (as before) and the
+    LIM card `B        LIM,200000,214513` (column 1 B, the statement from
+    column 10, subfields split by the 0-3-8 punch, as the TYPE card).
+    Its limits are the go job's CHOSEN limits, unchanged; no IOD card
+    (BSS's own I/O is through $SPR).  So M = 30.
+  - **The seam moves.** Stage 1a still stops at YC4B5; the stage 3-7
+    bench now starts at YC4B5 with 1a's $13, the PC area as DISK FETCH
+    left it in PP core (SJCTWS, 30 words) and 1a's KSILO, SCORG and YCIDBT
+    words, and IBM's code runs YC4B5 -> YRDFSO -> UNCODE 2.0 -> YLIMC ->
+    YL1 -> YIODSO -> YIO -> YIDCER -> YBCERR -> WJC4G1 -> YC4INT.  SLRBU,
+    SBAPP (and SMAXUB, SMARK, YEDLL) are no longer planted.
+  - KSILO+8..11 stay planted (BSS's input, check_bss_example4).
+
+**R3d item 4, third slice: stage 2 of the go job, BUILT 2026-12-03**
+(`tests/check_bss_mcp_go.py` STAGE 2, `tests/check_fortran_iocs_tape.py`).
+SMAXUB is no longer planted: IBM's YLIMC writes it from the PC area's LIM
+card, and TMOVE takes CHITRAN's tape IOD with it.  MEASURED:
+- **The path is as read.** Stages 3-8 of the go job pass on it. At WJC4G's
+  $RET: SLRBU = 200000 at .32, 214513 at .0, bit .57 on; YEDLL = 200000;
+  YEDLL+1 = 15.0; SMAXUB = SMCP (214514.00), the same at the stop.
+- **The plant had SBAPP wrong.** p.384 ll.41-44 (KCI,14,YMAX / BXH,$+1.0
+  / LCI,14,YMAX) keep B when it is above YMAX. C22-6728-1 p.56 says JC4
+  "makes sure it is greater than YMAX". So SBAPP = 214513, not the plant's
+  30000. Consequences:
+  - Resume load's PP clear in stage 3 (p.332 ll.12-17) now reaches 214513,
+    which adds about 1.4M cycles (stage 7 at ZJOBC1: 3,462,272 ->
+    4,869,430). Stage 8's step cap goes 4.5M -> 6M.
+  - The clear erases anything planted in PP core before stage 3. The tape
+    test's IOCS (SCAFFOLD at 150000) is now parked outside PP memory. The
+    go job's stub moves it into place as it enters the BSS processor
+    (`G.INSTALL`). MEASURED without the move: no MCP call, 9 FAIL.
+- **IBM's diagnostics run.** A blank second PC card (nolim), or the old
+  limits `LIM,200000,214777` (lim, upper above SMCP: p.272 ll.40-41), is
+  refused. MCP prints "LIM CARD ERROR - JOB REJECTED." and the job is
+  skipped; 48 identical FAILs each.
+- Injections, all OBSERVED and recorded in the two tests' headers: nolim,
+  lim, ylimc45 (l.45 a NOP: only the SMAXUB check fails), and the tape
+  test's smaxub (now ylimc45 there: 11 FAIL).
+- **Left (in order), revised:**
+  1. FORM and the data cards through the system reader (`$SCR`). See
+     "item 4, the system reader" below.
+  2. In `bsv/`: inter-record gaps, the rewind's not-ready interval and CS,
+     Fig. 4's UK retry.
+  3. R3d item 3 step 3 (FIODSK on io_disk_image).
 
 **R3d item 4, the system reader: findings, 2026-12-03 (READINGS; not built).**
 - C22-6678-1 p.13, note 3: "The reading of program data which follows
@@ -1446,6 +1521,52 @@ during the build, not before it.
   (`DeviceWords`). So the reader must be reloaded by further OPERATOR
   ACTIONs, or the reader image enlarged in `bsv/`. FORM and the control
   card alone (30 words) fit, but NOBS stays planted then.
+- **MEASURED 2026-12-03 (`R3D4_SCRPROBE=1 check_fortran_iocs_tape.py`, a
+  diagnosis knob; R3D4_PCLOG=1 for the path): STOPPED, B is not built.**
+  The probe:
+  - loads FORM and the control card into the reader (30 words);
+  - the operator readies the reader (CS on channel 32) when the PP reaches
+    IOCS's first word;
+  - the driver then gives a raw `$SCR` of two cards (C22-6678-1 pp.19-20:
+    FWA, N = 2, M, `B,END`).
+
+  What happens:
+  - On the CS, MCP's spooler reads the reader: reports 32:00001, then
+    32:00110 (EE with EOP, the 32-word image used up), as in the go job's
+    stage 8.
+  - It then runs the card scan VSCAN (MCP listing p.217 ll.7-39): the
+    column-1 test at VSC7 (l.14), then VSC3's step of 15 words.
+    VSC0/RSWITC's test against RJOB and RCOMD (ll.4-5, 21-28) is never
+    reached, because neither card has the B punch in column 1. So both
+    cards are skipped as cards that belong to no job.
+  - The PP's `$SCR` goes through SIFAE to VSCR (p.222 l.13) -> VSCRA ->
+    VREQ, which queues the request.
+  - The spooler then waits for reader I/O: VRDQ -> VACTX -> p.224 ll.16-17
+    `B,DMCP / ,DRIO`, PC at 224527.
+  - Neither the end return nor the normal return is given (SCRF 0, M 0)
+    in 435,000 steps; the run ends at the step cap. Nothing is typed.
+
+  Why: the input program is still where IPL left it, scanning for a JOB or
+  COMD card. JC4's first-card request (SSCR4) at ZJOBC1 is the post-IPL
+  state. This job's JOB and TYPE cards never went through it: stage 1's
+  `$SCR` is a stub. A data card is honoured only inside a job the input
+  program has started, so planting the spooler's state would only replace
+  one plant with another.
+
+  **To lift (in order):**
+  1. Stage 1 of the go job from the reader. JOB and TYPE through the
+     spooler, as stage 8 does for job 2: JC4 from ZJOBC1, SSCR4, then YTCSR's
+     `$SCR`. This replaces the stage-1 `$SCR` stub.
+  2. Room for the cards behind them. JOB + TYPE + FORM + the control card
+     is 60 words; the model's reader holds 32 (`DeviceWords`). Either:
+     - a second operator load mid-run (gen_tb: `loadReaderWord` /
+       `setReaderPos` exist in StretchIO; no bsv/ change), or
+     - a larger reader image in bsv/.
+  3. Then IOCS's system-reader FIOGET: `$SCR` and a Hollerith-to-A8 table.
+     Its oracle is the FORM record equal to today's planted words, and TAPE
+     = 5 from the control card under FORMAT 100.
+
+  NOBS stays planted throughout, since it comes from READ(10), the disk.
 
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
