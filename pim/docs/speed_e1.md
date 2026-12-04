@@ -60,9 +60,10 @@ Further checks:
   `pypy3`, PyPy 8.1.1 / Python 3.12) unchanged. The same pickles load,
   and the fingerprints are identical.
   - `tools/quick_checks.sh` passes under PyPy (35 checks) with a
-    `python3` -> `pypy3` shim first on PATH. It took 8m42s, against
-    about 1 min on an idle CPython: the checks are short scripts, and
-    PyPy's warm-up costs more than it saves there.
+    `python3` -> `pypy3` shim first on PATH. It took 8m42s (load about
+    10). The CPython run of the same day took 17m14s at a load of
+    15-40, so the two are not comparable. The quick_checks header says
+    "about 1 min" for an idle machine.
   - The full suite was not run under PyPy.
 - **Strings.**
   - `Machine.string` unpacks the words whole (struct, or a bit string
@@ -83,12 +84,25 @@ Further checks:
     benches, and subclasses such as bench_e1's hashing one.
 - **`reduce()`.**
   - The opname cache and the code fetch are inlined, and method names
-    are cached. The dispatch is still `getattr` on the machine, so a
-    method patched on the class or the instance is still taken.
+    are cached. The dispatch of an instruction is still `getattr` on
+    the machine, so an `i_*` method patched on the class or the
+    instance is still taken.
   - The `I` event is written inline unless `event` is replaced on the
-    machine (u2_append, u3_goals, r8_entry_trace).
+    machine (u2_append, u3_goals, r8_entry_trace) or `type(self).event`
+    is not `Machine.event`.
   - `end_reduction`'s resource walk up the shoen chain is inlined
-    unless `rsc_left`, `set_rsc_left` or `chain_of` is overridden.
+    unless `rsc_left`, `set_rsc_left` or `chain_of` differs from
+    Machine's on the machine's class.
+  - **Caveat on these guards.** A patch assigned to `Machine.event`,
+    `Machine.opname` or `Machine.rsc_left` and its kind on the class
+    itself would be bypassed, as would an instance patch of `opname`,
+    `rsc_left`, `set_rsc_left` or `chain_of`.
+    - None exists in the tree (grep, 2026-12-04). The patches found
+      replace `i_*` methods, `alloc` and `merger_*` (u3e_merger), or
+      `reduce` and `end_reduction` on an instance or on PE
+      (r9_mgtp_probe, m4_shoen). Each of those is still taken.
+    - A future patch of one of the inlined methods must go through a
+      subclass.
 - **`pimm_gc`.**
   - The from-space is dropped in C: the same pops.
   - A block (a string, a module, a record) is copied with two
@@ -203,6 +217,13 @@ start-up (its first collection and the file serving).
 | ldlib_mended | 3G | 207,991,594 | 108 | 1.93 | compile: invalid macro argument |
 | robot | 3G | 197,106,352 | 104 | 1.90 | nothing left to run (RUNS-NO-ORACLE) |
 | aya+alt | 3G | 529,911,012 | 207 | 2.56 | past the heap limit |
+
+**The PyPy-made pins hold under CPython.** mgtp_n was run again with
+`python3` (CPython 3.15, after E1) and its own new budget (200M, no
+`--budget`). It ended at the same 156,224,303 instructions, with
+`Result = unsat` and `Ncalc = 31`. It took 281 s, about 556k instr/s.
+Only this row was cross-checked; the other pins come from the one PyPy
+run each.
 
 What moved is recorded in `run_everything_plan.md` §3 ("E1, done"),
 `ifs_apps.md` §2-§4 and `ifs_rows.py`. Every former BUDGET row now ends

@@ -274,6 +274,12 @@ def build():
         if out == 'RUNS-NO-ORACLE' and pv and by[pv]['out'] == 'BUDGET':
             cls = 'BUDGET'
             nxt = f'E1 speed: {pv} (the documented query) spends its budget'
+        elif out == 'RUNS-NO-ORACLE' and pv and by[pv]['out'] not in ('RUNS-MATCHES', 'RUNS-NO-ORACLE'):
+            # the variant that carries the printed result (the documented
+            # query) has not printed it: the row takes its class (since
+            # E1, 2026-12-04, multialign_run stops at memory)
+            cls = by[pv]['out']
+            nxt = f'{pv} (the documented query): {by[pv]["stop"][:90]}'
         elif out == 'RUNS-DIFFERS':
             nxt = 'the difference (ifs_apps.md §4)'
         elif out == 'RUNS-NO-ORACLE':

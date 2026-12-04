@@ -120,7 +120,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:aya | aya (No. 73) | `ifs/symbolic-proc/pimos/aya.tar.Z` | PIMOS | STOPS | STOPS: missing: !ERROR! unable to open file : ayaparse (150,000,001 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full: past the heap limit | missing: !ERROR! unable to open file : ayaparse | RUNS-MATCHES |  |
 | S:gdcc | gdcc (No. 18) | `ifs/kbms-clp/pimos/gdcc.tar.gz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (44,536,540 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
 | S:laputa | laputa (No. 51) | `ifs/natural-lang/pimos/laputa.tar.Z` | PIMOS | STOPS | STOPS: memory: RuntimeError: heap full (301,160,852 instr.) (ifs_apps.md §3) | memory: RuntimeError: heap full | RUNS-NO-ORACLE |  |
-| S:multialign | multialign (No. 75) | `ifs/exper-apps/pimos/multialign.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (4,811,047 instr.); multialign_run: STOPS (ifs_apps.md §3) | none (done bar met) | RUNS-MATCHES |  |
+| S:multialign | multialign (No. 75) | `ifs/exper-apps/pimos/multialign.tar.Z` | PIMOS | STOPS | RUNS-NO-ORACLE (4,811,047 instr.); multialign_run: STOPS (ifs_apps.md §3) | multialign_run (the documented query): memory: RuntimeError: heap full | RUNS-MATCHES |  |
 | S:dpool | dpool (No. 86) | `ifs/symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | PIMOS | STOPS | STOPS: failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 (14,822,099 instr.) (ifs_apps.md §3) | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 | RUNS-NO-ORACLE |  |
 | S:ldlib | ldlib (No. 74) | `ifs/symbolic-proc/pimos/ldlib.tar.Z` | PIMOS | STOPS | STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (80,000,001 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +alt: compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | RUNS-NO-ORACLE |  |
 | S:ppss | ppss (No. 30) | `ifs/solver-prover/pimos/ppss.tar.Z` | PIMOS | STOPS | STOPS: model: a variable goals wait on bound to a merger input: not read on the firmware (195,974,854 instr.) (ifs_apps.md §3) | model: a variable goals wait on bound to a merger input: not read on the firmware | RUNS-NO-ORACLE |  |
@@ -534,11 +534,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 12 | 0 | 0 | 0 | 0 | 2 | 14 | 0 | 8 |
+| DONE | 11 | 0 | 0 | 0 | 0 | 2 | 13 | 0 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 4 | 0 | 0 | 1 | 6 | 0 | 0 |
 | RUNS-DIFFERS | 4 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
-| STOPS | 7 | 2 | 0 | 0 | 0 | 0 | 9 | 0 | 0 |
+| STOPS | 8 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
