@@ -2,9 +2,10 @@
 
 Written 2026-12-02 by the pim lead. Status: E0-E4 done (2026-12-03):
 the OURS relink adapter (the owner's decision), the "Shell for pimos"
-window, `take "fmnet"` and example1's simulation run to a fixed budget
-(sections at the end). Next: a net that ends (an input port, the data
-phase), then tsl [6]-[8]. Sources are the
+window, `take "fmnet"` and example1's simulation run to a fixed budget.
+The port net is done too (2026-12-04): a net that ends, through data
+(4), execute (5) and (6) to `eos.` and `exit` (sections at the end).
+Next: tsl [6]-[8] with an OURS .tsl (the owner's decision 2026-12-04). Sources are the
 held archive `docs/nonlocal/ifs/exper-apps/pimos/mendels.tar.Z`
 (paths below are inside `mendels/`).
 
@@ -534,3 +535,160 @@ After the merge with master 05516519 (T5's immediates above 255 rewrote
 espc's immediate test), mendels_edit_expanded's negative_operand_refused
 plants the same bug on the new code (a negative immediate refused); it
 fails the same 7 tests as before (re-run 2026-12-03).
+
+## The port net: a net that ends (2026-12-04)
+
+Status: done. This runs MENDELS's manual.j §4 (4)-(6) to the end with a
+net that has an external input port.
+- Tape: psi/mendels_tapes/port.json, 308 exchanges, route `execute`,
+  recorded with a budget of 100,000,000 that it does not reach. The net
+  ends: test_port_live pins the packets that show it (`$blink-end`, then
+  70 and 60 on the port window, then 70 and 60 on the shell after
+  `exit`). After them every PIMOS goal waits, at 18,037,463
+  instructions. The stop string `would suspend: no process is ready`
+  does not show the end by itself, because doc.json has it mid-session
+  too.
+- Tests: test_mendels_drive test_port_steps, test_port_live and
+  test_port_replay.
+- Injections: tools/injections/mendels_port.json.
+
+The owner's TSL-edges decision (2026-12-04: an OURS .tsl, the next
+milestone) was not needed here, because this net does not go through
+the tsl phase.
+
+**The net (OURS: manual.j names none of it).**
+- An external input port `in!` (§5 :329-331: create, extern_port, and a
+  name ending in `!` for an input port).
+- A method `m1` (:354-356).
+- The link in! -> m1 (:381-383).
+
+The net has no state, so m1's only input is the port's stream, and the
+net ends when that stream ends. It is registered as `pnet` with the
+title `Port Net` (§4 (2) :242-245). test_port_steps pins what register
+writes:
+- PARTS>pnet.mdl: `object pnet([],[in],[])` and
+  `method(m1,[],[],[],[],[in(A)],[],nor)`;
+- PARTS>pnet.kl1: `check_method(m1,[A],B)`;
+- TEMP>fmnet.dat: `external_type([stdio],[])`,
+  `external([('in(pnet,0)',[I1],0)],[])` and `place([])`.
+
+**The drive** is test_mendels_drive.PORT, 33 actions, starting from the
+create menu:
+
+| manual.j | step | actions |
+|---|---|---|
+| :329-331, :354-356, :381-383 | the port, the method, the link | PORT_NET (10) |
+| :223, :242-245 | BIND exit; bind, utility, reduce, register yes, name, title, RETURN | PORT_REGISTER (+8) |
+| :273-277 (4) [1]-[4] | pnet expanded again (pop-up expand, load menu `file`); data, then Yes at `Change phase ?`; `in!` in the EXTERN window; `window`; the EXTERN title's exit | PORT_DATA (+8) |
+| :284 (5) | execute (from the data phase it asks no `Change phase ?`) | PORT_EXECUTE (+1) |
+| :291 (6) [1] | `take "fmnet"` in " Shell for pimos" | +1 |
+| :292 [2] | the port's window 'in(pnet,0)' opens at the top left | (PIMOS) |
+| :293 [3] | a click in that window (OURS), then `a.` (OURS): " : fire( 'm1(pnet,0)' )" | +2 |
+| :294 [4] | `eos.`; a click on the shell (OURS), then `exit` | +3 |
+
+The data phase is pinned by its frame (mendels_port_data.png: the
+EXTERN window shows `in!  window`, and MENDELS waits in phase_window).
+Neither that frame nor TEMP>fmnet.dat can show the `window` pick itself:
+extern.esp set_stdio/1 (:298-308) gives every external port that has no
+format the format stdio and shows it as `window`. A data phase of only
+Yes then exit gives the same frame (OBSERVED). Picking `file` instead
+(popup row 1) shows that the pick does reach extern.esp: MENDELS then
+asks for a file name (e_i_w_controler waits in system_io, OBSERVED;
+not taken further). A first
+version of the drive skipped the data phase without noticing: its `data`
+pick opened `Change phase ?`, and the next click only closed that menu.
+The injection table showed this, since moving the EXTERN click row
+changed nothing. The tape was the same (308 exchanges), because the data
+phase is PSI-side only.
+
+**New on the PSI side** (commit e6f03bdf). Every model and stand-in is
+labelled INFERENCE, with an OURS body. No pimm.py change was needed.
+- standard_io_buffer putb/3 and gett/4 (used by med_buff.esp
+  put_head_meth/2, which writes a method's head when a link is made).
+- symbolizer get_variable_string/5 now names a fresh variable.
+- standard_input_file gett/4 keeps the variable names. Without this,
+  obj_code.esp wrote `check_method(m1,[A],A)`, with both variables
+  named A.
+- get_atom_string/3 fails on a string (extern.esp read_tmp/3).
+- as_menu change_item/3 (extern.esp data_add_item/2).
+- with_shared_window resign_window/1 (fmparts.esp:72-77, at
+  `$blink-end`).
+- The drive's new action kinds: extern, externtitle and click.
+
+**How the run ends, from the tape.** Within an exchange, the PSI's
+answers come first and PIMOS's packets answer them. Exchange 306 shows
+this: the shell's abort and close answer `exit`.
+- Exchange 295: `a.` is read, `>>` is shown again, and fmparts gets
+  `on('m1(pnet,0)')`.
+- Exchange 298: `eos.` is read and fmnet.kl1 ck_read_window/3
+  (:278-281) ends the stream. m1 terminates (net_common.kl1
+  ck_exist_tokens2/4 :380-385: "the run ends when the input stream is
+  empty"), and fmparts gets `$blink-end`.
+- Exchange 299: the port window is aborted and closed (70, 60).
+- Exchange 300: `Shell>> ` is shown again.
+- Exchange 306: `exit` is read. shell.kl1 cmdSlct4(exit) (:572) goes
+  through cmdSlctExit (:627) to exit_immediately (:555-558), which
+  closes the shell's standard I/O (70, 60 on its window). No prompt
+  follows, and every PIMOS goal then waits.
+
+**Screens** (docs/simpos/screens/):
+- mendels_port_net.png: the net drawn;
+- mendels_port_data.png: the EXTERN window, showing `in!  window`;
+- mendels_port_window.png: the port window, showing `>>`;
+- mendels_port_run.png: `>>a.`, after m1 fired;
+- mendels_port_fire.png: the blink frame of `on('m1(pnet,0)')`;
+- mendels_port_end.png: the end.
+
+**Tapes.** doc.json (251 exchanges) and execute.json (324) were
+re-recorded live on this tree and are byte-identical. port.json was
+re-recorded too and is also byte-identical.
+
+**Open:**
+- A click on the full-screen MENDELS base while the shell window is on
+  top raises the base, and the coordinator then saves the whole screen
+  (1280 x 944, 75,520 words > the 65,536-word save memory). This fails
+  loudly: `simpos: bitmap_display save/7: winfb status 4`. A drive with
+  an extra click after execute reached it. It is the same gap as the
+  tutorial's whole-rectangle saves (psi/readme/pmacs_program.md "Fig. 6-3
+  as printed"), and the hidden-part pane is the way out there. That
+  change is not made here.
+- Both PIMOS windows (the port's and the shell's) stay in the PSI
+  coordinator's window list and on the screen after PIMOS aborts and
+  closes them (70, 60). OBSERVED from the coordinator's `windows` after
+  the drive, and after `eos.`. The port window disappears from view only
+  because the click on the shell raises the shell over it. Whether the
+  held pimfep window classes erase a window on close is not traced.
+- MENDELS itself stays at `please return` (system_io). The manual names
+  no step after `exit` (:294), so the drive stops there.
+- The clicks that move the keyboard between the port window and the
+  shell are OURS: the manual says only "input". Their places are the
+  windows' OBSERVED positions.
+
+**Injections** (tools/injections/mendels_port.json, run with
+tools/inject_run.py), OBSERVED:
+
+| injection | failed (OBSERVED) |
+|---|---|
+| putb3_newline_added (putb/3 appends a newline) | test_io_buffer_putb_gett4 |
+| putb3_length_ignored (the whole string, not its first Len) | test_io_buffer_putb_gett4 |
+| buffer_gett4_vars_in_dropped (VarsOut without VarsIn) | test_io_buffer_putb_gett4 |
+| file_gett4_names_not_kept (kl0 input_gett4 without var_names) | test_port_replay, test_port_steps |
+| fresh_variable_name_refused (get_variable_string/5) | test_port_replay, test_port_steps |
+| get_atom_string_string_refused | test_port_replay, test_port_steps |
+| change_item_not_stored (as_menu change_item/3 redraws only) | test_port_steps |
+| resign_window_missing (with_shared_window) | test_port_replay |
+| extern_title_exit_is_attribute (the drive's EXTERN exit on `attribute`) | test_port_replay, test_port_steps |
+
+The three putb/gett4 buffer injections change nothing the drive pins
+(the buffer's text is not drawn or written on this path; not traced
+further), so only the unit test catches them.
+test_port_live reads only the tape, so no PSI injection can reach it.
+| click_kind_ignores_place (the drive's `click` lands at (640, 500)) | test_port_replay, test_port_steps |
+
+One injection from the first table was dropped: extern_row_moved (the
+EXTERN click row moved to y 64, then y 200) is NOT caught. A click at
+(60, 200) opens no format menu (OBSERVED), but the port still ends up
+`window` by set_stdio/1's default (see above), so nothing the drive
+pins changes. On the drive that skipped the data phase,
+get_atom_string_string_refused and change_item_not_stored were NOT
+caught either, and that is how the skipped phase was found.

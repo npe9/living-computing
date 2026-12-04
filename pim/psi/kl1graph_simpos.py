@@ -13,7 +13,7 @@ import esp_reader
 LABELS = {
     ('simpos##symbolizer', 'class', 'get_object_string', 3):
         'INFERENCE (the form `$` + class name from kl1graph screen.esp:262-281, 395-405 HELD-SOURCE)',
-    ('simpos##symbolizer', 'class', 'get_variable_string', 5): 'INFERENCE (USAGE kl1graph parser.esp:40; the pairs OURS)',
+    ('simpos##symbolizer', 'class', 'get_variable_string', 5): 'INFERENCE (USAGE kl1graph parser.esp:40; the pairs OURS; a fresh variable\'s new name INFERENCE, MENDELS med_buff.esp:66-73)',
     ('simpos##symbolizer', 'class', 'get_variable_token', 5): 'INFERENCE (USAGE kl1graph parser.esp:41, :68-71; the pairs OURS)',
     ('simpos##pmacs_window', 'class', 'term_of_line', 5): 'OURS (the reader psi/esp_reader.py; the operators PRINTED, program-e.tex:7816-7852)',
 }
@@ -70,8 +70,26 @@ def install(models, K):
         kl1graph parser.esp:40 (Var a variable of the clause gett/4 read,
         Vi the tree gett/4 gave).  The name Var has in Vi, Vo = Vi; a
         variable not in Vi is refused (OURS: the held caller names only
-        the clause's own variables, which gett/4 entered)."""
+        the clause's own variables, which gett/4 entered).
+        Since the MENDELS port step (2026-12-04): an UNBOUND variable not
+        in Vi gets a new name, Vo = [{Name, Var} | Vi].  HELD-SOURCE
+        caller MENDELS med_buff.esp:66-73 new_meth_variable/3
+        (`:get_variable_string(#symbolizer,_NewVar,NewVarS,CVI,_NVI)`, a
+        fresh variable for a new link's end, med_graph.esp).  INFERENCE:
+        the name is the first of `A`, `B`, ... `Z`, `A1`, ... that Vi
+        does not hold (simpos_files.putt4_names's sequence, KNOWN-
+        PLAINTEXT for its first, `A`, in the held example*.kl1); a bound
+        term not in Vi is still refused."""
         name, vi = named(m, 'string')
+        if name is None and isinstance(K.deref(m.x[0]), K.Var):
+            taken = {n.text for n, _v in pairs(m, m.x[2]) if isinstance(n, K.Str)}
+            i = 0
+            while True:
+                name = chr(ord('A') + i % 26) + (str(i // 26) if i >= 26 else '')
+                i += 1
+                if name not in taken:
+                    break
+            vi = K.Cons(K.Vec([K.Str(name), m.x[0]]), m.x[2])
         if name is None:
             raise K.Refusal('simpos', 'symbolizer get_variable_string/5: a variable not in the tree')
         return m.proceed() if (m.unify(m.x[1], K.Str(name)) and m.unify(m.x[3], vi)) else m.fail()

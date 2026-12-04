@@ -233,7 +233,9 @@ accessor and census-30 seed 40" (tools/injections/mendels_expand_seed40.json),
 "MENDELS writes a file" (tools/injections/mendels_output_file.json) and
 "MENDELS's phase drives" (tools/injections/mendels_phase_drives.json),
 "MENDELS's census-30 gaps" (tools/injections/mendels_census30_gaps.json;
-test_menu_delete_item, test_window_activity_and_offsets, test_census30_gaps).
+test_menu_delete_item, test_window_activity_and_offsets, test_census30_gaps);
+psi/readme/mendels_execute_plan.md "The port net" (tools/injections/
+mendels_port.json; test_port_steps, test_port_live, test_port_replay).
 """
 import json
 import os
@@ -698,6 +700,111 @@ EXECUTE_FMNET = (
     '\n'
     'priority(\n'
     "        [exp('t1(example1,0)'),'t2(example1,0)']).")
+
+# The port step (2026-12-04; psi/readme/mendels_execute_plan.md "The port
+# net"): a net that ENDS, manual.j §4 (4)-(6).  OURS: the net and every
+# name and datum typed (manual.j names none of them); the steps are the
+# manual's.  From the `create` menu (mendels.TOP_PICKS):
+#  - an external input port `in!` (§5 :329-331: create, extern_port, the
+#    name with `!` for an input port, the place), a method `m1` (:354-356),
+#    and the link in! -> m1 (:381-383: the port's pop-up `link`, then the
+#    method, "please select binding-partner");
+#  - the BIND title's exit (§4 (1) [3] :223);
+#  - Top Menu bind, utility, reduce (§4 (2) :242-245); `register?` yes (as
+#    REGISTER, the owner's decision for example1, manual.j:43); the object
+#    name `pnet` and the title `Port Net` (OURS: $current has no name to
+#    offer); PIMOS compiles PARTS>pnet.kl1 and answers compiled1(pnet,
+#    ...,normal); `please return` answered RETURN (as COMPILE);
+#  - pnet expanded again (its pop-up's expand, the load menu's `file`, as
+#    EXECUTE), so the current object is not the root (mendelmain.esp:476);
+#  - the data phase (§4 (4) :273-277): Top Menu data and its `Change phase ?` Yes, the EXTERN window's
+#    `in!`, the format menu's `window` (row 0: window file list show,
+#    extern.esp:216-220), the EXTERN title's exit;
+#  - execute (§4 (5) :284): from the data phase it asks no `Change phase ?`
+#    (a click there lands on the MENDELS base and raises it over the shell:
+#    a full-screen save, BADSAVE, the open item in the plan)
+#  - `take "fmnet"` in " Shell for pimos" (§4 (6) [1] :291); the external
+#    port's window 'in(pnet,0)' opens at the top left (:292 [2]); a click
+#    in it (OURS: the shell keeps the keys until another window is chosen;
+#    a click selects it), the datum `a.` (OURS), m1 fires once (:293 [3]:
+#    " : fire( 'm1(pnet,0)' )"), `eos.` (:294 [4]); the port's stream
+#    ends, m1 terminates (net_common.kl1 ck_exist_tokens2/4 :380-385, fmnet.kl1 ck_read_window/3 :278-281),
+#    fmnet's blink stream ends ($blink-end, fmparts.esp:72-77) and PIMOS
+#    aborts and closes the port window's device (70, 60); a click on the
+#    shell (OURS) and `exit` (:294): the shell's exit_immediately (PIMOS
+#    shell.kl1:555-558) aborts and closes its window device (70, 60), and
+#    no prompt follows.
+# The end is shown by those packets (test_port_live), not by the stop
+# string, which doc.json has mid-session too: after them every PIMOS goal
+# waits, at 18,037,463 instructions, under the recording's budget of
+# 100,000,000 (not reached).  The PSI waits too (PORT_STOP; MENDELS still
+# at `please return`, which the manual does not name).  Both PIMOS windows
+# stay in the PSI coordinator's list and on the screen after their close
+# (the open item in the plan); the port window is hidden by the shell
+# only because the click raises the shell.
+# The data phase: extern.esp set_stdio/1 (:298-308) gives every external
+# port with no format stdio, shown `window`, so the picks of `window`
+# below equal the default (a data phase of Yes then exit gives the same
+# frame, OBSERVED); the EXTERN click row is not discriminated
+PORT_NET = [('popup', 0), ('type', 'in!'), ('graphic', 500, 300),
+            ('bind', 'create'), ('popup', 3), ('type', 'm1'), ('graphic', 800, 300),
+            ('graphic', 500, 300), ('popup', 1), ('graphic', 800, 300)]
+PORT_REGISTER = PORT_NET + [('bind', 'exit'), ('top', 'bind'), ('bind', 'utility'), ('popup', 0),
+                            ('popup', 0), ('type', 'pnet'), ('type', 'Port Net'), ('type', '')]
+PORT_DATA = PORT_REGISTER + [('graphic', 808, 418), ('popup', 3), ('popup', 0),
+                             ('top', 'data'), ('popup', 0), ('extern', 0), ('popup', 0), ('externtitle', 'exit')]
+PORT_EXECUTE = PORT_DATA + [('top', 'execute')]
+PORT = PORT_EXECUTE + [('type', 'take "fmnet"'), ('click', 60, 40), ('type', 'a.'), ('type', 'eos.'),
+                       ('click', 230, 80), ('type', 'exit')]
+# each prefix's stop and frame (OBSERVED; PORT_NET on doc.json, the others
+# on port.json), and its screen (None: not saved)
+PORT_STEPS = [
+    (PORT_NET, None, 'waits: mendel##mendel_window < mendel##piping',
+     ('2bce891f230c61dacc5f40cec7534214311da2c5c668faf1ee8e313282c750d9', 157317),
+     os.path.join(SCREENS, 'mendels_port_net.png')),
+    (PORT_REGISTER, D.PORT_TAPE, 'waits: mendel##mendel_window < mendel##piping',
+     ('2b0d3a7c6702cf6a165fb6d88d272945ca520dd40b14e31396666ad58b45e278', 157554), None),
+    (PORT_DATA, D.PORT_TAPE, 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main',
+     ('fab894e26fb84ba14e0d49447d7a5986e79f8a0804994a1fb20ab26d36edfe40', 158743),
+     os.path.join(SCREENS, 'mendels_port_data.png')),
+    (PORT_EXECUTE, D.PORT_TAPE, 'waits: mendel##system_io < mendel##mendel_main',
+     ('c71c16cee66cf7316e72668a1ccab3b67866a786089df37685fcfbb64040a9f3', 162189), None),
+    (PORT[:28], D.PORT_TAPE, 'waits: mendel##system_io < mendel##mendel_main',
+     ('5eb373a982b2b3bae0ed21664a933a3766f012534d3bccf177e896687644bc4f', 162062),
+     os.path.join(SCREENS, 'mendels_port_window.png')),
+    (PORT[:30], D.PORT_TAPE, 'waits: mendel##system_io < mendel##mendel_main',
+     ('d6d801cbfddd830db2cd333b58f8279c3ba8f7bf3bce456ba0eed9cfc2da1461', 161936),
+     os.path.join(SCREENS, 'mendels_port_run.png')),
+]
+PORT_STOP = 'waits: mendel##system_io < mendel##mendel_main'
+PORT_FRAME = ('417e8efff45dbbb9c049b91b276d99437be3f4cd3d4975d9d6e9a88759f5f7f8', 162208)
+PORT_PNG = os.path.join(SCREENS, 'mendels_port_end.png')
+PORT_FIRE = ('7dffdfc3f0a0bca5a230358dd58977c4e31605670bca3a44d56e0f964ece1075', 161150,
+             os.path.join(SCREENS, 'mendels_port_fire.png'))
+PORT_EXCHANGES = 308
+PORT_INSTRUCTIONS = 18037463
+PORT_LIVE_STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
+# the devices on port.json (OBSERVED): the ESP device, fmparts's, the
+# shell's window and the external port's window
+PORT_DEVICES = dict(esp=58, fmparts=168, shell=153, port=170)
+# what register wrote (OBSERVED, register.esp regist_1/2: object_mdl.esp
+# write_mdl/3, then obj_code.esp from that .mdl).  m1's head has the
+# port's variable (A, in(A)); obj_code.esp writes check_method's Ans with
+# writeq/4 and gett/4's table, so it is B (kl0 input_gett4)
+PORT_MDL = ("object  pnet([],[in],[]);\n\ndec\n        fmethods([]);\n        states([],[]);\n"
+            "        slots([]);\n        ports([]);\n\nbody\n\nmeth\n"
+            "        method(m1,[],[],[],[],[in(A)],[],nor):-\n                true |\n                true;\n"
+            "\njunk\n\n\nend.")
+PORT_KL1 = (":- module pnet.\n:- with_macro pimos.\n:- public\n        check_method / 3,\n"
+            "        do_method / 3.\n\n\n\ncheck_method(m1,[A],B):-\n        true | B = yes.\n\n"
+            "otherwise.\ncheck_method(_,_,Ans):-\n        true | Ans = no.\n\n"
+            "do_method(m1,[A],B):-\n        true | B = [],true.\n\n")
+# TEMP>fmnet.dat (link_data.esp, OBSERVED): the port's type stdio (the
+# data phase's `window`, link_data.esp:500-522 init/1), its stream to m1
+PORT_FMNET = ("external_type(\n        [stdio],\n        []).\n\nexternal(\n"
+              "        [('in(pnet,0)',[I1],0)],\n        []).\n\nmethod(\n"
+              "        [('m1(pnet,0)',[I1],[],nor,0)]).\n\nplace([]).\n\npriority(\n"
+              "        ['m1(pnet,0)']).")
 
 # each click's stop (signature, frame), OBSERVED: the `Change phase ?`
 # menu open (mendel_main waits for it); Yes: the tsl phase, tsl_input
@@ -1308,6 +1415,96 @@ class Drives(unittest.TestCase):
                   for p in [FB.show(bytes.fromhex(x))] if p[2] == 201 and 'fmnet' in FB.fepm.unjis(p[6])]
         self.assertEqual(opened, ['>sys>user>MENDEL>KL1>fmnet', '>sys>user>MENDEL>KL1>fmnet.com',
                                   '>sys>user>MENDELuser>TEMP>fmnet.dat'])
+
+    def test_port_steps(self):
+        # the port step's prefixes (PORT's comment): each stop, frame and
+        # screen; the EXTERN window's row after the data phase
+        for acts, tape, stop, frame, png in PORT_STEPS:
+            with self.subTest(n=len(acts)):
+                sig, given, psi = D.run(acts, tape)
+                self.assertEqual((sig, given), (stop, len(acts)))
+                fr = windev.device(psi.m).frame
+                self.assertEqual((windev.pbm_sha256(fr), fr.count()), frame)
+                if png:
+                    with open(png, 'rb') as f:
+                        self.assertEqual(windev.png_bytes(fr), f.read())
+                if acts is PORT_REGISTER:
+                    files = pimos_files(psi.m)
+                    got = [files['>sys>user>MENDELuser>PARTS>pnet.%s.1' % x][1].replace('<000a>', '\n')
+                           for x in ('mdl', 'kl1')]
+                    self.assertEqual(got, [PORT_MDL, PORT_KL1])
+                    self.assertEqual(library_items(psi.m)[0], 'pnet')
+                if acts is PORT_EXECUTE:
+                    files = pimos_files(psi.m)
+                    fm = files['>sys>user>MENDELuser>TEMP>fmnet.dat.1'][1].replace('<000a>', '\n')
+                    self.assertEqual(fm, PORT_FMNET)
+                    itf = files['>sys>user>MENDELuser>TEMP>interface.kl1.1'][1].replace('<000a>', '\n')
+                    self.assertIn("        pnet: do_method(m1, [IP1], []),\n", itf)
+
+    def test_port_live(self):
+        # port.json, PIMOS live from PROMPT.pkl with PORT (PORT's comment):
+        # the run ends by itself, under a budget it does not reach
+        with open(D.PORT_TAPE) as f:
+            tape = json.load(f)
+        self.assertEqual(tape['route'], 'execute')
+        self.assertEqual(tape['budget'], 100000000)
+        self.assertEqual([tuple(a) for a in tape['actions']], PORT)
+        self.assertEqual(len(tape['exchanges']), PORT_EXCHANGES)
+        r = tape['result']
+        self.assertEqual((r['instructions'], r['stop']), (PORT_INSTRUCTIONS, PORT_LIVE_STOP))
+        dv = PORT_DEVICES
+        esp = [(x[0], x[3]) for x in mendels.strings_io(tape) if x[0] in '<>' and x[1] == dv['esp']]
+        for a, b in (('compile1(pnet,[example1,example2,example3])',
+                      'compiled1(pnet,[pnet,example1,example2,example3],normal)'),
+                     ('execute([pnet])', 'execute_exit([pnet],normal)')):
+            self.assertEqual(esp[esp.index(('<', a)) + 1], ('>', b))
+        # the run history (fmparts's device): one firing, then the end
+        fm = [x[3] for x in mendels.strings_io(tape) if x[0] == '>' and x[1] == dv['fmparts']]
+        self.assertEqual(fm, ['$blink-start', "on('m1(pnet,0)')", '$blink-end'])
+        # the windows' packets, in order: (exchange, direction, device,
+        # code or answer text)
+        seq = []
+        for i, e in enumerate(tape['exchanges']):
+            for k in ('from_psi', 'to_psi'):       # the PSI's first (each answers an earlier request)
+                for x in e[k]:
+                    p = FB.show(bytes.fromhex(x))
+                    if p[0] in (dv['shell'], dv['port']):
+                        txt = FB.fepm.unjis(p[3]) if k == 'from_psi' and len(p) > 3 else None
+                        seq.append((i, k[0], p[0], p[2] if k == 'to_psi' else txt))
+        port = [x for x in seq if x[2] == dv['port']]
+        self.assertEqual(port[0][3], 104)                        # made by PIMOS on the bridge
+        self.assertIn((port[1][0] + 1, 't', dv['port'], 130), port)   # its title next
+        typed = [x for x in port if x[1] == 'f' and x[3]]
+        self.assertEqual([x[3] for x in typed], ['a.', 'eos.'])
+        # after eos.: $blink-end, then the port window closed (60)
+        eos_at = typed[1][0]
+        self.assertIn((eos_at + 1, 't', dv['port'], 60), port)
+        # the shell: its prompt again after the net ended, then `exit`,
+        # then abort and close (70, 60) and no prompt after
+        shell = [x for x in seq if x[2] == dv['shell'] and x[0] > eos_at]
+        ex = [x for x in shell if x[1] == 'f' and x[3] == 'exit']
+        self.assertEqual(len(ex), 1)
+        self.assertIn(111, [x[3] for x in shell if x[0] < ex[0][0] and x[1] == 't'])   # `Shell>> `
+        after = [x[3] for x in shell if x[0] >= ex[0][0] and x[1] == 't']
+        self.assertEqual(after, [70, 60])
+        made = [FB.show(bytes.fromhex(x)) for e in tape['exchanges'] for x in e['to_psi']]
+        self.assertEqual(len([p for p in made if p[2] == 104]), 2)   # the shell and the port
+
+    def test_port_replay(self):
+        # the whole drive on port.json: the tape followed to its end,
+        # the end frame, the firing's blink frame
+        sig, given, psi = D.run(PORT, D.PORT_TAPE, blinks=1)
+        self.assertEqual((sig, given), (PORT_STOP, len(PORT)))
+        self.assertIsNone(psi.diverged)
+        self.assertEqual(psi.unanswered, [])
+        fr = windev.device(psi.m).frame
+        self.assertEqual((windev.pbm_sha256(fr), fr.count()), PORT_FRAME)
+        with open(PORT_PNG, 'rb') as f:
+            self.assertEqual(windev.png_bytes(fr), f.read())
+        ((h, n, png),) = psi.blinks
+        self.assertEqual((h, n), PORT_FIRE[:2])
+        with open(PORT_FIRE[2], 'rb') as f:
+            self.assertEqual(png, f.read())
 
     def test_execute_route(self):
         # the execute route's setup (mendels.row_for), apart from the doc

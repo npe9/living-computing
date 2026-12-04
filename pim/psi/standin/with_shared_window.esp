@@ -24,4 +24,12 @@ instance
 % LABEL: INFERENCE (the meaning from the name and cil's use; no-op OURS)
 :assign_window(W);
 
+% INTERPOLATED (selector USAGE MENDELS fmparts.esp:72-77, blink/2's
+% `$blink-end` clause, `( :resign_window(Base) ; true )` on the base its
+% `$blink-start` clause assigned; body OURS): the converse of
+% assign_window/1, nothing to do here (see the head).  The MENDELS port
+% step (2026-12-04) met it first: a net that ends.
+% LABEL: INFERENCE (the converse of assign_window/1; no-op OURS)
+:resign_window(W);
+
 end.
