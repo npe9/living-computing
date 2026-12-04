@@ -212,6 +212,16 @@ FORMS = {
     # interleave wait_value's (38c0 / 38c2, two words apart).  Injection
     # 'wait_form_off'.
     'wait': ('s_tag', 'x'),
+    # U3e nineteenth step (2026-12-04): wait_value x, y (entry 38c2;
+    # nano-code ACF 5, DFF 3, ODPF 6, OS1F 4, ODSF 2, TDPF 1, tag immediate
+    # INTo): wait's nano-code but DFF 3 (and 'wait' at 38c0, its rows two
+    # words apart).  The S-stage tag test on x (OURS: pimm.py's
+    # i_wait_value reads x and y), with support: the rows read y themselves
+    # (38d6 'read opda', CNDF c: COND := A[y] is a REF; 392f / 390b, MAR1 /
+    # MDR1 := opda).  x held directly {STRGx, ..} takes row 5 (as wait's,
+    # S_DIRECT_MRB_ROW).  DFF 3's dereference (thesis printed p.128) is NOT
+    # discriminated: x is held directly.  Injection 'wait_value_form_off'.
+    'wait_value': ('s_tag', 'x'),
     # U3e fourth step (2026-11-30): wait_integer x, c16 (entry 39a0;
     # nano-code ACF 5, DFF 2, ODPF 4, OS1F 1, ODSF 0, TDPF 1, tag
     # immediate INTo): wait_atom's nano-code (3960) but EMO1 9 and the
