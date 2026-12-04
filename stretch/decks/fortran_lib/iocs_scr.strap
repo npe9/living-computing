@@ -5,11 +5,10 @@
 ! needs iocs_out.strap beside it (IOERR).  A record for any other unit goes
 ! on to the loading deck's FIOGTT (a decimal tape: B,IOTGET).
 ! Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 4, the system
-! reader".  NOT RUN (2026-12-04): tests/check_fortran_iocs_tape.py
-! assembles it and checks IOSTAB word for word, but nothing enters IOSGET
-! yet: a READ from the system reader needs the GO phase to run in a job
-! MCP's input program started, and that run is blocked (the plan's "step
-! 2: MEASURED").
+! reader".  RUN (2026-12-04): tests/check_fortran_iocs_tape.py checks
+! IOSTAB word for word, then runs CHITRAN's READ 400,FORM and READ 100
+! through IOSGET and MCP's $SCR in a job MCP's input program started (the
+! plan's "steps 2-3 with per-unit reels: DONE").
 !
 ! RECONSTRUCTION.  What is printed (page images; printed page = PDF page):
 !   C22-6751 p.13  "DATA INPUT TO THE OBJECT PROGRAM": a READ with no unit

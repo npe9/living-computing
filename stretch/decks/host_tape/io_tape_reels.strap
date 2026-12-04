@@ -1,0 +1,117 @@
+! io_tape_reels.strap -- EACH TAPE UNIT HAS ITS OWN REEL, AND ITS OWN
+! POSITION; UNITS WITHOUT ONE SHARE THE COMMON REEL AS BEFORE.
+!
+! WHY IT EXISTS, AND WHO ASKED FOR IT.  The owner chose per-unit reels on
+! 2026-12-04 (docs/reading_notes/fortran_bss_plan.md, R3d item 4 step 2):
+! CHITRAN's run from the system reader stopped because MCP's OUTPT tape
+! (channel 34 unit 0) and tape 4156 (unit 2) were one reel in the model.
+! Run by tests/check_tape_reels.py on a host-tape build (-D HOST_TAPE,
+! bsv/host_tape.c): the common reel is $STRETCH_TAPE, unit u's own reel
+! $STRETCH_TAPE_<u>.
+!
+! WHAT THE MANUAL SAYS.  Reference Manual printed p.120 (PDF 123, read in
+! the ink), LOCATE: "Once a device is so selected, all operations giving
+! this channel address refer to the same device until a LOCATE is given
+! to select another device on that control unit."  Printed p.133: the
+! tape control accommodates up to eight tape units.  So READ, WRITE and
+! REWIND after a LOCATE move the selected unit's tape, and only it.
+!
+! THE DECK.  Channel 34, disabled throughout (the status bits stay in the
+! control word and nothing interrupts).  Units 1 and 2 are the units the
+! check gives reels of their own; units 0 and 3 have none.  Every tape
+! word is distinct, so a word read names its reel and its position
+! (check_tape_reels.py's images: the common reel 0xC00+i, unit 1's
+! 0xA10+i, unit 2's 0xB20+i, eight words each).
+!   R1,R2  unit 1, RD 2                 own: A0 A1 (unit 1 from 0)
+!   R3     unit 2, RD 1                 own: B0 (unit 2 has its own
+!                                       position: not 2)
+!          unit 2, W 1 of D1            own: D1 lands on unit 2's word 1
+!   R4     unit 1, RD 1                 own: A2 (unit 1 kept its place;
+!                                       unit 2's W did not touch reel 1)
+!          unit 1, REWIND
+!   R5     unit 2, RD 1                 own: B2 (unit 1's REWIND did not
+!                                       move unit 2)
+!          unit 2, REWIND
+!   R6,R7  unit 2, RD 2                 own: B0 D1 (the W is on unit 2's
+!                                       reel, where it was written)
+!   R8,R9  unit 1, RD 2                 own: A0 A1 (rewound; no D1)
+!   R10    unit 0, RD 1                 own: C0 (the common reel from 0)
+!   R11    unit 3, RD 1                 own: C1 (units 0 and 3 share the
+!                                       common reel AND its position)
+!          unit 3, W 1 of D2            common word 2
+!          unit 0, REWIND
+!   R12-14 unit 0, RD 3                 own: C0 C1 D2
+!   PC=PASS
+! With no own reel (only $STRETCH_TAPE, every bench before this deck) the
+! same deck runs on one reel with one position, as the model always did;
+! the check derives that run's values from a one-reel walk of the deck.
+!
+! CTL function codes are written in decimal: REWIND 136 = 94.
+!
+! INJECTIONS: see tests/check_tape_reels.py's header (OBSERVED sets).
+
+        SLC, (8)300.0
+START   BD,  $+.32                   ! disabled throughout
+        LVI, $X1,  34                ! the tape's channel
+        LVI, $X2,  1.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 1
+        RD,  0($X1), CW1
+        LVI, $X2,  2.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 2
+        RD,  0($X1), CW3
+        W,   0($X1), CWD1
+        LVI, $X2,  1.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 1
+        RD,  0($X1), CW4
+        CTL, 0($X1), 94              ! REWIND unit 1
+        LVI, $X2,  2.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 2
+        RD,  0($X1), CW5
+        CTL, 0($X1), 94              ! REWIND unit 2
+        RD,  0($X1), CW6
+        LVI, $X2,  1.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 1
+        RD,  0($X1), CW8
+        LVI, $X2,  0.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 0
+        RD,  0($X1), CW10
+        LVI, $X2,  3.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 3
+        RD,  0($X1), CW11
+        W,   0($X1), CWD2
+        LVI, $X2,  0.0
+        LOC(SEOP), 0($X1), 0.0($X2)  ! unit 0
+        CTL, 0($X1), 94              ! REWIND unit 0
+        RD,  0($X1), CW12
+PASS    BEW, $
+        CNOP
+
+        SLC, (8)500.0
+CW1     CW, R1, 2, 0
+CW3     CW, R3, 1, 0
+CWD1    CW, D1, 1, 0
+CW4     CW, R4, 1, 0
+CW5     CW, R5, 1, 0
+CW6     CW, R6, 2, 0
+CW8     CW, R8, 2, 0
+CW10    CW, R10, 1, 0
+CW11    CW, R11, 1, 0
+CWD2    CW, D2, 1, 0
+CW12    CW, R12, 3, 0
+D1      DD(BU,64), 3333
+D2      DD(BU,64), 4444
+R1      DD(BU,64), 0
+R2      DD(BU,64), 0
+R3      DD(BU,64), 0
+R4      DD(BU,64), 0
+R5      DD(BU,64), 0
+R6      DD(BU,64), 0
+R7      DD(BU,64), 0
+R8      DD(BU,64), 0
+R9      DD(BU,64), 0
+R10     DD(BU,64), 0
+R11     DD(BU,64), 0
+R12     DD(BU,64), 0
+R13     DD(BU,64), 0
+R14     DD(BU,64), 0
+        END, START

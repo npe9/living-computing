@@ -12,7 +12,7 @@ for the full write-up.
 | `TapeSourceFile.bsv` | host-file backing via value-typed `import "BDPI"` — **built and run**, six streaming words out of a real file |
 | `TapeSourceSD.bsv` | the ULX3S microSD leg |
 | `TapeTb.bsv` | its testbench |
-| `host_tape.c` | the BDPI C side |
+| `host_tape.c` | the BDPI C side (one reel; the in-tree `bsv/host_tape.c` has per-unit reels since 2026-12-04, and this copy was deliberately not changed: nothing builds it) |
 | `sd_reader_shim.v`, `sdcmd_ctrl_split.v` | split-tristate SD core files, needed because yosys will not take the inout form |
 
 **This is NOT what `bsv/StretchTapeSource.bsv` currently does**, and the

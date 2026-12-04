@@ -2583,6 +2583,15 @@ run "TAPE CONTROL: LOCATE selects a unit, and CCW's unit-ready bit is that unit'
     "c0:320=0x0000200000000000" "c1:321=0x0" "c2:322=0x0000210000000000" \
     "c3:323=0x0000010000000000" "c4:324=0x0000210000000000" "c5:325=0x0000210000000000" "PC=418"
 
+# >>> EACH TAPE UNIT ITS OWN REEL AND POSITION, 2026-12-04 (owner decision). <<<
+# Reference Manual printed p.120 (PDF 123) and p.133 (PDF 136), read in the
+# ink: after LOCATE every operation refers to the selected unit; up to eight
+# units on one control.  A host-tape build (-D HOST_TAPE): units 1 and 2 get
+# their own reels ($STRETCH_TAPE_1/_2), units 0 and 3 share the common reel;
+# then the same deck on the common reel alone (the model as it was).
+# MEASURED INJECTIONS: check_tape_reels.py's header.
+run "TAPE UNITS: each unit's own reel and position, the common reel shared as before" python3 check_tape_reels.py
+
 run "MCP's ENTRY: BE into a protected word, SIC/BD interrupt entry" ./run_program.sh ../decks/be_sic_interrupt_entry.strap StretchBeSicTb "PC=4250" \
     "saved_ic:2368=149155349377587200" "entries:2369=35184372088832"
 
@@ -17861,7 +17870,13 @@ rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 # $CHEX, $RD and $WAIT through MCP read IDENT and sample 1 off tape 4156;
 # MEAN / SD printed as output line 29.  Second slice: REWIND TAPE (line 72)
 # through IOREW -> FIOREW -> iocs_tape's $REW, then sample 1 read again,
-# bit for bit.  INJECTION RECORD: the test's header.
+# bit for bit.  Since 2026-12-04 (R3d item 4, the system reader, steps
+# 2-3): the job comes from the reader through MCP's input program, CHITRAN's
+# READ 400,FORM and READ 100 take their cards through IOSGET and MCP's $SCR,
+# OUTPT is the common reel and tape 4156 unit 2's own reel (per-unit reels),
+# and the BSS $SPR line that overflows the buffer (the eleventh the stub
+# counts) is written to OUTPT.  INJECTION RECORD: the
+# test's header.
 run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
 rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
 

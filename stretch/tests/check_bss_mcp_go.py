@@ -158,6 +158,21 @@ STAGE 1, FROM THE READER (2026-12-04; R3d item 4, the system reader, step
   1b  control `B TYPE,GO`: count 00100, SCORG 0, no PC fetch, KSILO untouched.
   1c  control `B TYPE,COMPILGO,FORTRAN`: no rewrite, the fetch asks for
       PCFORTRA, which this disk does not hold.
+FROM_READER, THE STAGE-4 STUB (2026-12-04; used by check_fortran_iocs_tape,
+  plan "R3d item 4 ... steps 2-3 with per-unit reels: DONE").  With the
+  job from the reader, a $SPR line of BSS's (the eleventh the stub counts,
+  MEASURED: NSPR = 11 when it is held) becomes a $W to OUTPT that
+  MCP holds (its MOUNT bit) while the BSS processor runs under the stub.
+  So, under FROM_READER only (the words of every other run unchanged):
+  - an operation the stub does not serve goes to MCP's SIFAE+2.0 when its
+    STIC is at or above SMCP (MCP's own code), else to BADOP;
+  - the stub's interruption table takes indicators 9-13 (EPGK, UK, EE,
+    EOP, CS) to SIT's own entries, as IPL left them (ITAB_FROM_SIT);
+  - a $RET returns to the BSS processor (IRETP) only from ARET1 (p.201
+    l.54, 222146.40), the print program's own end; every other $RET from
+    MCP's code goes to SIFAE (READER_ARET_ONLY; without it a $RET of MCP's
+    print code after the held $W, p.209 ll.44-48, resumed the BSS processor
+    early: MEASURED).
 STAGE 2, RUN (2026-12-03; it was planted until then): YC4B5 -> YRDFSO ->
   UNCODE 2.0 -> YLIMC -> YL1 -> YIODSO -> YIO -> YIDCER -> YBCERR -> WJC4G1
   -> YC4INT, all IBM's code.  The PC area holds two cards (PC_AREA, CHOSEN
@@ -446,8 +461,9 @@ dispatcher, *MAIN* and the end of job 2026-11-19).
     turns ready, and CS); nothing in MCP's tables is touched.  Since
     2026-11-19 the tape control's units are selected (UNIT SELECT, below):
     the bench starts with no tape unit ready (TAPEREADY 0; IPL asked for a
-    reel on units 0 and 1) and the operator readies unit 0 only.  NOT
-    MODELLED: the units' data (one reel serves every unit).
+    reel on units 0 and 1) and the operator readies unit 0 only.  The
+    reel is the common one (every unit; per-unit reels since 2026-12-04
+    are opt-in, run_bench's `reels`, and this bench mounts none).
   - Then IBM's code: the CS report (00001) -> KSTORE (p.122) -> KSIGNL
     (p.124 l.53) -> KHUNT/KSTAB (p.125) -> p.126 l.5 BZBZ,SMOUNT($11),
     ZRCPFC clears MOUNT.  The $W, retried from KSUPP, goes through, and
@@ -1181,7 +1197,7 @@ def sym(S, nm, extra=0, alias=None):
 
 def run_bench(tmp, module, progs, reads, stop_hw, step_cap, cycle_bound=40000000,
               mem_dump=None, operator_signal=None, reel=None, tape_ready=None,
-              reader_image=None, reader_deck=None):
+              reader_image=None, reader_deck=None, reels=None):
     """Build ONE bench and run it on each of `progs` in turn.  The image is
     read at simulation start from a hex file (gen_tb's fast_load, a
     mkRegFileLoad), so programs that load the same set of words differ only
@@ -1221,6 +1237,14 @@ def run_bench(tmp, module, progs, reads, stop_hw, step_cap, cycle_bound=40000000
     if reel or disked:
         bd, sd, dflag, link = "build-loader-reel", "simbuild-loader-reel", ["-D", "HOST_TAPE"], \
             ["host_tape.c"]
+    # PER-UNIT REELS (2026-12-04, owner decision; bsv/host_tape.c): `reels`
+    # {unit: path} mounts each as that unit's own reel ($STRETCH_TAPE_<u>);
+    # every other unit uses `reel`, the common reel.  Without `reels` no
+    # unit has its own, whatever the caller's environment says.
+    for u in range(8):
+        env.pop("STRETCH_TAPE_%d" % u, None)
+    for u, path in (reels or {}).items():
+        env["STRETCH_TAPE_%d" % u] = path
     if reel:
         env["STRETCH_TAPE"], env["STRETCH_TAPE_TRACE"] = reel, "1"
     elif disked:
@@ -1264,6 +1288,9 @@ def run_bench(tmp, module, progs, reads, stop_hw, step_cap, cycle_bound=40000000
             # the reel, as written (host_tape.c's STRETCH_TAPE_TRACE), in order
             got["_tape"] = [(int(a), int(v, 16))
                             for a, v in re.findall(r"^TAPE_WRITE (\d+) ([0-9a-f]+)", out, re.M)]
+            # an own reel's writes (`reels`), by unit
+            got["_tapeu"] = [(int(u), int(a), int(v, 16)) for u, a, v in
+                             re.findall(r"^TAPE_WRITE_U(\d) (\d+) ([0-9a-f]+)", out, re.M)]
             got["_oper"] = len(re.findall(r"^OPERATOR ACTION:", out, re.M))
             got["_operat"] = [(int(c), int(h), int(st)) for c, h, st in re.findall(
                 r"^OPERATOR ACTION: channel signal on channel (\d+).* at half-word (\d+),"
@@ -2202,8 +2229,18 @@ def stage34_prog(state, deck_imgs, kwords):
             "        KVI,3,68.0",
             "        BXE,IEOJ",
             "        KVI,3,33.0",
-            "        BXE,IRET",
-            "        SX,$3,BADOPX",
+            "        BXE,IRET"] + ([
+            # FROM_READER (2026-12-04): a call from MCP's own code (STIC at
+            # or above SMCP, 214514.00) is MCP's, not the BSS processor's:
+            # its print program's $W of a full print record to OUTPT (p.204
+            # l.9, from 222266.00) goes to SIFAE as any MCP-level call
+            # (SCAFFOLD, the stub's way forward 1, fortran_bss_plan.md).
+            "        LV,$1,STIC",
+            "        KVI,$1,(8)%o.%02o" % (field(words[at("SMCP")], 0, 24) // 64,
+                                          field(words[at("SMCP")], 0, 24) % 64),
+            "        BXL,BADOP0",
+            "        B,SIFAE+2.0"] if FROM_READER else []) + [
+            "BADOP0  SX,$3,BADOPX",
             "        B,BADOP",
             "IEOJ    L(BU,18),NEOJ",
             "        +I(BU,18),1",
@@ -2235,7 +2272,18 @@ def stage34_prog(state, deck_imgs, kwords):
             "        BXL,IRET0",
             "        KVI,$1,(8)237000.0",
             "        BXL,MRET",
-            "IRET0   BB,BSSEND,SIFAE+2.0",
+            "IRET0   BB,BSSEND,SIFAE+2.0"] + ([
+            # FROM_READER (2026-12-04): only the print program's own end,
+            # ARET1's ,$RET (p.201 l.54, 222146.40), returns to the BSS
+            # processor; any other $RET from MCP's code (at or above SMCP)
+            # is MCP's own -- after a held $W, AFTER_W's (p.209 ll.44-48,
+            # 222572.40 and 222574.40) -- and goes to SIFAE.
+            "        KVI,$1,(8)222146.40",
+            "        BXE,IRETP",
+            "        KVI,$1,(8)%o.%02o" % (field(words[at("SMCP")], 0, 24) // 64,
+                                          field(words[at("SMCP")], 0, 24) % 64),
+            "        BXL,IRETP",
+            "        B,SIFAE+2.0"] if FROM_READER and READER_ARET_ONLY else []) + [
             "IRETP   L(BU,18),NRET",
             "        +I(BU,18),1",
             "        ST(BU,18),NRET",
@@ -2314,6 +2362,12 @@ def stage34_prog(state, deck_imgs, kwords):
             "FLOGE   SYN,$",
             "ITAB    SYN,$"]
     for k in range(64):     # the interruption table: IF to STUBIF, else BADI
+        if FROM_READER and k in ITAB_FROM_SIT:
+            # FROM_READER: the channel indicators enter MCP's own I/O path,
+            # SIT's entry as IPL left it, so the OUTPT $W that MCP gives
+            # while the BSS processor runs can be held, mounted and ended.
+            drv += ["        DD(BU,64),(16)%016X" % words[at("SIT", k)]]
+            continue
         drv += ["        SIC,STIC" if k == 21 else "        SIC,BADIC+%d.0" % k,
                 "        BD,STUBIF" if k == 21 else "        BD,BADI"]
     drv += ["        END,START"]
@@ -2794,6 +2848,13 @@ INSTALL = None      # see stage34_prog's ENTER
 # the system reader, step 2).  Nothing of stage 1 is copied then: JC4 runs
 # stages 1-2 again in the same bench.
 FROM_READER = None
+# FROM_READER: the indicators whose stub-table entries are MCP's own (SIT's):
+# EPGK UK EE EOP CS, 9-13 (bsv/StretchTypes.bsv ind_EPGK..ind_CS; Reference
+# Manual printed p.118).
+ITAB_FROM_SIT = (9, 10, 11, 12, 13)
+# FROM_READER: the stub returns to the BSS processor only from ARET1 (the
+# print program's own end); False is the measured early return (injection).
+READER_ARET_ONLY = True
 
 
 def go_subs():
