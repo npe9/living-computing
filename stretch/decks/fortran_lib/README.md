@@ -24,8 +24,8 @@ entered by the 7030 FORTRAN convention as ruled in R3a:
 
 Not here: EXP, SIN, COS and TANH (on C22-6751 p.17's list, but CHITRAN does
 not call them), the initializing routine (R3b), and IOCS's remaining MCP
-paths (`$SPR` printing, `$REW`, the system reader; the decimal tape read is
-`iocs_tape.strap`, below).
+path for `$SPR` printing (the decimal tape and its `$REW` are
+`iocs_tape.strap`, the system reader `iocs_scr.strap`, below).
 
 ## IOCS: formatted output and input (R3d items 1 and 2)
 
@@ -201,7 +201,10 @@ SCAFFOLD:
 - IOCS sits at 150000, entered from *MAIN*; the bench parks it outside PP
   memory and the go job's stub moves it there as the BSS processor is
   entered, after stage 3's PP clear (which reaches the LIM card's 214513);
-- NOBS is planted (and, with `R3D4_READER=0`, the old seam, FORM and TAPE).
+- with `R3D4_READER=0`, the old seam, NOBS, FORM and TAPE are planted;
+  in the default seam nothing a card carries is planted, but the unit-10
+  leg (line 45's WRITE(10), line 116's READ(10)) is not replayed: NOBS is
+  sample 1's word as its card was read (no disk IOD in this job's FIOTAB).
 
 FORM and TAPE come through the system reader (`IOSGET`, MCP's `$SCR`)
 since 2026-12-04 (plan: "R3d item 4, the system reader, steps 2-3 with
@@ -216,6 +219,14 @@ calls and the channel interruptions to MCP and returns to the BSS
 processor only from ARET1 (p.201 l.54); the `$W` is held, OUTPT readied,
 the print record written (152 words), and CHITRAN's two READs take their
 cards through `$SCR` before the tape reads.
+
+Since step 4 (2026-12-04, plan: "the system reader, step 4") ALL six of
+CHITRAN's data cards come through `$SCR`: FORM, the control card, POOLID,
+the pool card (READ 101 under `(5X,15I5/((16I5)))`, NOINTP = 1) and both
+samples' control cards (the DO 200 loop, lines 41-45), so NOBS = 150 is
+read from sample 1's card (line 43).  The reader keeps its 32 words; the
+operator refills it with two cards at each of the spooler's three waits
+(224526.00), each after MCP types SERVICE THE CARD READER.
 
 Not planted since 2026-12-03: SMAXUB.  The go job now runs its stage 2,
 and IBM's YLIMC (MCP listing p.272 l.45) writes it from the PC area's LIM

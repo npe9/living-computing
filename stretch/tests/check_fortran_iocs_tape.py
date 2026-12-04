@@ -71,9 +71,12 @@ SCAFFOLD (each labelled where it is built):
     body, B to IOCS_AT.  Since 2026-12-03 the bench parks it at IOCS_STASH
     and the go job's stub moves it to IOCS_AT as the BSS processor is
     entered (G.INSTALL): stage 3's PP clear now reaches 214513 (below);
-  - NOBS planted (not among READ 400's or READ 100's items).  FORM and
-    TAPE come from the system reader (THE SYSTEM READER, below); with
-    R3D4_READER=0, the old seam, they are planted too;
+  - nothing a card carries is planted (THE SYSTEM READER, below; with
+    R3D4_READER=0, the old seam, NOBS, FORM and TAPE are).  The unit-10
+    leg is not replayed: line 45's WRITE(10) and CHI's line 116 READ(10)
+    (no disk IOD in this job's FIOTAB), so CHI's NOBS is sample 1's word
+    as its card was read at line 43 (per-sample words, else the DO 200
+    loop would leave sample 2's 125);
   - FIOPUT a capture (the DATA check's line is not printed through $SPR);
   - THE REEL: tape 4156 is unit 2's own reel ($STRETCH_TAPE_2, per-unit
     reels since 2026-12-04, StretchIO "THE REELS"); OUTPT, unit 0, is the
@@ -119,35 +122,73 @@ the default; R3D4_READER=0 is the old seam).  The job comes from the
 reader through MCP's own input program (check_bss_mcp_go.FROM_READER):
 JOB,CHITRAN and TYPE,GO,FORTRAN, then CHITRAN's FORM card and control card
 (the refill at the spooler's wait, 224526.00).  *MAIN* first replays
-CHITRAN's main lines 22 and 23:
+CHITRAN's main lines 22 and 25:
     READ 400,FORM                                 FORMAT(10A8)
     READ 100,NOSAM,TAPE,GROUP,NOTRAN,(IT(I),I=1,NOTRAN)   FORMAT(16I5)
 through iocs_scr.strap's IOSGET (FIOGET) and MCP's $SCR, then the tape
-reads above with TAPE as read.  a $SPR line of BSS's (the eleventh the stub counts, MEASURED) becomes a $W to
+reads above with TAPE as read.
+STEP 4 (2026-12-04, plan "the system reader, step 4"): ALL six data
+cards.  After line 25 the replay takes lines 28, 30 and 35 on the values
+read (GROUP+1 = 1 or NOSAM = 1 skips the pool cards), then
+    37  READ 400,POOLID                           FORMAT(10A8)
+    39  READ 101,INTOVP,NOINTP,(INTERP(L),L=1,NOINTP)   (5X,15I5/((16I5)))
+    41-45  DO 200 I=1,NOJOBS: READ 100,NOBS,INTOV,NOINT,(INTER(L),L=1,
+           NOINT); NOBSA(I)=NOBS          (each sample into its own words)
+and the tape reads take NOBS = 150 from sample 1's card.  The deck is JOB,
+TYPE and the six cards, 120 words; the reader keeps its 32 words and is
+refilled with two cards at each of the first three arrivals at 224526.00,
+each after MCP typed SERVICE THE CARD READER (MEASURED: three times, each
+refill after the previous load's EE/EOP report).  TDONE after 9,260,305
+cycles (7,994,687 before step 4: the four more $SCRs, two more refills and
+the spooler's reading of them, +1,265,618).  The trap log is lengthened
+to 200 traps (160 were full).  a $SPR line of BSS's (the eleventh the stub counts, MEASURED) becomes a $W to
 OUTPT (the job's spool lines fill the buffer): it is held until the
 operator readies unit 0 at KCHOPN and then written to the common reel.
 fortran_bss_plan.md "steps 2-3 with per-unit reels: DONE".
-CHECKED, besides the oracles above: two $SCRs before $CHEX; FORM is the
+CHECKED, besides the oracles above: six $SCRs before $CHEX; FORM is the
 FORM card in A8; NOSAM..IT(2) the control card's integers, IT(3) untouched;
+POOLID card 3 in A8; INTOVP, NOINTP, INTERP(1) = 5, 1, 40, INTERP(2)
+untouched; each sample's NOBS, INTOV, NOINT, INTER and NOBSA(I); NOBS =
+150; SERVICE THE CARD READER typed three times; the trap log not full;
 OUTPT gets a label, a tape mark and one 150-word print record from the
 load point and tape 4156 nothing; the reader's reports and the operator
 actions.  Also IOSTAB, word for word, against Appendix F's punches
 (strap/cards.py) and a8.py's A8 codes, before any bench runs.
-INJECTIONS (OBSERVED 2026-12-04, R3D4_TAMPER; control: 0 FAIL):
+INJECTIONS (OBSERVED 2026-12-04 on step 4, R3D4_TAMPER; control: 0 FAIL,
+TDONE after 9,260,305 cycles; each run alone):
+  swapsamp -- the two samples' control cards swapped in the reader deck
+              only: 6 FAIL -- the observations (NOBS = 125: 25 left 0),
+              the DATA check, MCP's path (17 records), both DO 200 checks,
+              NOBS = 150.  TDONE after 8,931,284 cycles.
+  norefill3 -- no third refill: 15 FAIL -- the fifth $SCR is never
+              answered, the spooler waits at 224527.00 (p.224 l.17's
+              DRIO) to the step cap (12M); TDONE, IDENT, observations,
+              DATA, path, $RET exits, EOP, IDENT after REWIND, IOTOE word
+              0, FIOREF, both DO 200 checks, NOBS, the reader's reports,
+              the operator actions.
+  mcpop    -- the stub sends an operation from MCP's own code (STIC at or
+              above SMCP) to its BADOP, not SIFAE (check_bss_mcp_go
+              READER_OP_TO_SIFAE False): 23 FAIL, every bench check but
+              FLIBER, the re-read's bit-for-bit compare (both reads empty),
+              SMAXUB and the trap log -- STOPC 4 at STIC 222266.00, BADOPX
+              op 1.32 ($W, p.204 l.9), after 4,212,339 cycles: the BLOCKED
+              stop of plan "step 2: MEASURED", as predicted.
   onereel  -- one reel (tape 4156) for every unit, the model before
               per-unit reels: 7 FAIL -- FLIBER reached (ERRN 1), IDENT,
               the observations, the DATA check, MCP's path, every $RET,
               IDENT after the rewind: the print record (152 words) is
-              written over tape 4156's first records.
+              written over tape 4156's first records.  (Re-run on step 4:
+              the same 7; before step 4 also 7.)
   nositio  -- the stub's interruption table without SIT's channel entries
-              (9-13): 17 FAIL -- the stub's BADI takes the CS (indicator
-              13) at 222265.40; every READ check, the tape and OUTPT
-              checks, the reader, the operator actions, the MOUNT message.
+              (9-13): 23 FAIL (17 before step 4; the 6 new step-4 card
+              checks fail too), the same set as mcpop -- the stub's BADI
+              takes the CS (indicator 13) at 222265.40 (STOPC 3).
   earlyret -- the stub returns to the BSS processor on any $RET from MCP
-              (as before 2026-12-04): 17 FAIL, the same set -- a $RET
+              (as before 2026-12-04): 23 FAIL, the same set -- a $RET
               of MCP's print code after the held $W (stage 7's AFTER_W:
               222572.40, 222574.40) resumes the BSS processor early and it
-              takes Address Invalid (STOPC 3 after 4,214,190 cycles).
+              takes Address Invalid (STOPC 3 at 222574.40 after 4,218,430
+              cycles; 4,214,190 before step 4).
 The other R3D4_TAMPER entries above were measured with the old seam.
   iostab -- OBSERVED 2026-12-04: the '(' entry given ')''s A8 code in the
             assembled source: that check FAILs (1), and the test exits.
@@ -230,7 +271,8 @@ IOCS_STASH = 0o260000       # SCAFFOLD: where the bench parks IOCS until the go
 TAPE_UNIT = 5               # CHITRAN's data card: TAPE = 5
 REF_5D = 1                  # p.25 rule 3: 2D, 3D are pseudo-IODs
 REC_WORDS = 8
-PTRL_WORDS = 3 * 160        # the trap log: 160 traps of 3 words
+PTRL_WORDS = 3 * 200        # the trap log: 200 traps of 3 words (160 was full
+                            # with step 4's six $SCRs, MEASURED 2026-12-04)
 TAMPER = os.environ.get("R3D4_TAMPER", "")
 # THE SYSTEM READER (R3d item 4, steps 2-3): the job from the reader
 # (check_bss_mcp_go.FROM_READER), FORM and the control card read through
@@ -383,6 +425,50 @@ def iocs_program(data, fm30, nobs):
             call("IORI", "0", label="LA0") + \
             ["        V+I, $2, 1.0", "        V-I, $3, 1", "        B, LP0", "LQ0     NOP"]
         L += call("IORE", "0")
+        # Step 4 (fortran_bss_plan.md "the system reader, step 4"): lines 28,
+        # 30 and 35 on the values read -- GROUP+1 = 1, or NOSAM = 1 (GROUP > 1
+        # then becomes 1), skips the pool cards (to 201).  Lines 27 and 31-34
+        # (GROUP > 3) are not replayed: the read GROUP does not take them.
+        L += ["        L(BU,38), GROUP+0.12", "        ST(BU,19), LCNT", "        LV, $3, LCNT",
+              "        V+I, $3, 1", "        KVI, $3, 1", "        BXE, G201",
+              "        L(BU,38), NOSAM+0.12", "        ST(BU,19), LCNT", "        LV, $3, LCNT",
+              "        KVI, $3, 1", "        BXE, G201"]
+        # line 37 READ 400,POOLID; line 39 READ 101,INTOVP,NOINTP,(INTERP(L),
+        # L=1,NOINTP) under FORMAT(5X,15I5/((16I5)))
+        L += call("IORS", "C400") + \
+            sum([call("IORI", "POOLID+%d.0" % k) for k in range(10)], []) + call("IORE", "0")
+        L += call("IORS", "C101") + call("IORI", "INTOVP") + call("IORI", "NOINTP")
+        L += ["        L(BU,38), NOINTP+0.12", "        ST(BU,19), LCNT", "        LV, $3, LCNT",
+              "        LVI, $2, INTERP",
+              "LPP     KVI, $3, 0", "        BXE, LQP", "        SV, $2, LAP"] + \
+            call("IORI", "0", label="LAP") + \
+            ["        V+I, $2, 1.0", "        V-I, $3, 1", "        B, LPP", "LQP     NOP"]
+        L += call("IORE", "0")
+        # 201 DO 200 I=1,NOJOBS (NOJOBS = NOSAM, line 17's EQUIVALENCE):
+        # line 43 READ 100,NOBS,INTOV,NOINT,(INTER(L),L=1,NOINT), line 44
+        # NOBSA(I)=NOBS.  Each sample's card into its own words (SNOBSs ..
+        # SINTRs): SCAFFOLD for line 45's WRITE(10) record, which CHI's
+        # line 116 READ(10) gives back (no disk IOD in this job's FIOTAB).
+        # The replay holds two samples; NOSAM > 2 fails loud (FLIBER).
+        L += ["G201    L(BU,38), NOSAM+0.12", "        ST(BU,19), LCNT", "        LV, $4, LCNT"]
+        for sm in range(2):
+            L += ["        KVI, $4, 0", "        BXE, D200X"]
+            L += call("IORS", "C100M") + call("IORI", "SNOBS%d" % sm) + \
+                call("IORI", "SINTV%d" % sm) + call("IORI", "SNINT%d" % sm)
+            L += ["        L(BU,38), SNINT%d+0.12" % sm, "        ST(BU,19), LCNT",
+                  "        LV, $3, LCNT", "        LVI, $2, SINTR%d" % sm,
+                  "LPS%d    KVI, $3, 0" % sm, "        BXE, LQS%d" % sm,
+                  "        SV, $2, LAS%d" % sm] + \
+                call("IORI", "0", label="LAS%d" % sm) + \
+                ["        V+I, $2, 1.0", "        V-I, $3, 1", "        B, LPS%d" % sm,
+                 "LQS%d    NOP" % sm]
+            L += call("IORE", "0")
+            L += ["        L(BU,64), SNOBS%d" % sm, "        ST(BU,64), NOBSA+%d.0" % sm,
+                  "        V-I, $4, 1"]
+        L += ["        KVI, $4, 0", "        BXE, D200X", "        B, FLIBER"]
+        # CHI's line 116 READ(10)NOBS,...: record 1, sample 1's as written
+        # (SCAFFOLD, above).
+        L += ["D200X   L(BU,64), SNOBS0", "        ST(BU,64), NOBS"]
     L += call("IORS", "C100", "TAPE") + \
         sum([call("IORI", "IDENT+%d.0" % k) for k in range(10)], []) + call("IORE", "0")
     L += call("IORS", "FORM", "TAPE")
@@ -450,17 +536,26 @@ def iocs_program(data, fm30, nobs):
         assert format_text(main["400"]) == "(10A8)" and format_text(main["100"]) == "(16I5)"
         Dd += words("C400", a8_words(format_text(main["400"])))
         Dd += words("C100M", a8_words(format_text(main["100"])))
+        assert format_text(main["101"]) == "(5X,15I5/((16I5)))"
+        Dd += words("C101", a8_words(format_text(main["101"])))
         # read from the reader, not planted
         Dd += ["FORM    DD(BU,64), 0", "        DR(N), (9)",
                "TAPE    DD(BU,64), 0"]
         for name in ("NOSAM", "GROUP", "NOTRAN"):
             Dd += ["%-7s DD(BU,64), 0" % name]
         Dd += ["IT      DD(BU,64), 0", "        DR(N), (11)"]
+        for name in ("INTOVP", "NOINTP", "SNOBS0", "SINTV0", "SNINT0", "SNOBS1", "SINTV1",
+                     "SNINT1"):
+            Dd += ["%-7s DD(BU,64), 0" % name]
+        for name, n in (("POOLID", 10), ("INTERP", 100), ("SINTR0", 100), ("SINTR1", 100),
+                        ("NOBSA", 2)):
+            Dd += ["%-7s DD(BU,64), 0" % name, "        DR(N), (%d)" % (n - 1)]
+        Dd += ["NOBS    DD(BU,64), 0                !read: sample 1's card, line 43"]
     else:
         Dd += words("FORM", a8_words(data[0]))
         Dd += ["TAPE    DD(BU,64), (16)%016X" % iword(TAPE_UNIT)]
-    Dd += ["NOBS    DD(BU,64), (16)%016X" % iword(nobs),
-           "ONE     DD(BU,64), (16)%016X" % fword(1),
+        Dd += ["NOBS    DD(BU,64), (16)%016X" % iword(nobs)]
+    Dd += ["ONE     DD(BU,64), (16)%016X" % fword(1),
            # FIOREF (CHOSEN): one decimal tape IOD, unit 5, reference 1.0
            "FIOREF  XW, 1.0, 0, 0",
            "        DD(BU,64), (16)%016X" % iword(TAPE_UNIT if TAMPER != "unit" else 6),
@@ -540,6 +635,10 @@ def main():
             G.ITAB_FROM_SIT = ()
         if TAMPER == "earlyret":
             G.READER_ARET_ONLY = False
+        # mcpop: an operation the stub does not serve, from MCP's own code
+        # (STIC at or above SMCP), goes to the stub's BADOP, not SIFAE
+        if TAMPER == "mcpop":
+            G.READER_OP_TO_SIFAE = False
     with tempfile.TemporaryDirectory() as tmp:
         res, S1, d1 = G.stage1(tmp)
         st = G.judge1(res, S1, d1)
@@ -632,10 +731,16 @@ def main():
             # and readied at the spooler's wait for the reader, 224526.00,
             # after SERVICE THE CARD READER; OUTPT (unit 0) readied at the
             # first KCHOPN wait, tape 4156 (unit 2) at the second.
-            deck = [G.type_card("JOB,CHITRAN"), G.type_card("TYPE,GO,FORTRAN"),
-                    data[0], data[1]]
+            # Step 4: all six data cards, two a refill (plan "the system
+            # reader, step 4").  R3D4_TAMPER=swapsamp swaps the two samples'
+            # control cards in the reader only (the oracle keeps the
+            # transcription's order); norefill3 leaves out the third refill.
+            dcards = list(data[:6])
+            if TAMPER == "swapsamp":
+                dcards[4], dcards[5] = dcards[5], dcards[4]
+            deck = [G.type_card("JOB,CHITRAN"), G.type_card("TYPE,GO,FORTRAN")] + dcards
             prog.reader = [v for c in deck for v in cards.card_words(c)]
-            assert len(prog.reader) == 60
+            assert len(prog.reader) == 120
             outpt = os.path.join(tmp, "outpt.tape")
             with open(outpt, "wb") as fh:
                 fh.write(bytes(8 * G.REEL_WORDS))
@@ -643,12 +748,21 @@ def main():
             oper = [(S["ZJOBC1"] // 32, 32), (S["KCHOPN"] // 32, 34, 0, int(kch[0])),
                     (S["KCHOPN"] // 32, 34, 2, int(kch[1]))] + oper[1:]
             bench = dict(reel=outpt, reels={2: reel},
-                         reader_deck=(30, [(G.JOB2_STOP, 1, 30, 30)]))
+                         reader_deck=(30, [(G.JOB2_STOP, k, 30 * k, 30)
+                                           for k in ((1, 2) if TAMPER == "norefill3"
+                                                     else (1, 2, 3))]))
             if TAMPER == "onereel":     # the model before per-unit reels
                 bench = dict(reel=reel, reader_deck=bench["reader_deck"])
             reads += [("form%d" % k, w("FORM") + k) for k in range(10)]
             reads += [(nm.lower(), w(nm)) for nm in ("NOSAM", "TAPE", "GROUP", "NOTRAN")]
             reads += [("it%d" % k, w("IT") + k) for k in range(3)]
+            reads += [("poolid%d" % k, w("POOLID") + k) for k in range(10)]
+            reads += [(nm.lower(), w(nm)) for nm in ("INTOVP", "NOINTP", "SNOBS0", "SINTV0",
+                                                     "SNINT0", "SNOBS1", "SINTV1", "SNINT1")]
+            reads += [("interp%d" % k, w("INTERP") + k) for k in range(2)]
+            reads += [("sintr%d_%d" % (sm, k), w("SINTR%d" % sm) + k)
+                      for sm in range(2) for k in range(3)]
+            reads += [("nobsa%d" % k, w("NOBSA") + k) for k in range(2)]
             reads += [("stic", S["STIC"] // 64), ("badopx", d.symtab["BADOPX"] // 64)]
             reads += [("badic%d" % k, d.symtab["BADIC"] // 64 + k) for k in range(64)]
             reads += [(nm.lower(), d.symtab[nm] // 64) for nm in ("NRET", "NSPR")]
@@ -738,9 +852,9 @@ def main():
     # (the bench's, SCAFFOLD) runs IOTOE's SIGNAL exit, word 4 (p.45: CS,
     # "$REW completed and new tape at load point"), then the re-read.
     want += ["REW", "RET4"] + ["RD", "RET5", "WAIT"] * nrec
-    if READER:      # IOSGET's $SCR, one card a record: FORM, the control card
-        want = ["SCR", "SCR"] + want
-    check("MCP's path: %s$CHEX once," % ("$SCR for each of the two cards, " if READER else "") + " the first $RD held at KNOGO and given again, then for "
+    if READER:      # IOSGET's $SCR, one card a record: CHITRAN's six data cards
+        want = ["SCR"] * 6 + want
+    check("MCP's path: %s$CHEX once," % ("$SCR for each of the six cards, " if READER else "") + " the first $RD held at KNOGO and given again, then for "
           "each of %d records $RD, IOTOE's $RET, $WAIT; then $REW, its CS through IOTOE's "
           "signal exit, and the %d records again (%d calls)" % (nrec, nrec, len(ops)),
           ops == want)
@@ -781,14 +895,33 @@ def main():
         check("READ 100,NOSAM,TAPE,GROUP,NOTRAN,(IT(I),I=1,NOTRAN) through MCP's $SCR: %s "
               "(FORTRAN integers), IT(3) untouched" % ctl,
               got == [iword(v) for v in ctl] and g["it2"] == 0)
-        check("the reader: CS and EE with EOP for JOB and TYPE, then again for FORM and the "
-              "control card after the refill",
-              [x for x in g["_reports"] if x[0] == "32"] == [("32", "00001"), ("32", "00110")] * 2)
-        check("OPERATOR ACTIONS: the reader readied at ZJOBC1 and refilled at the spooler's wait "
-              "(224526.00); OUTPT (unit 0) and tape 4156 (unit 2) readied at KCHOPN",
-              [(c, h) for c, h, _s in g["_operat"]][:4] ==
-              [(32, S["ZJOBC1"] // 32), (34, S["KCHOPN"] // 32), (32, G.JOB2_STOP),
-               (34, S["KCHOPN"] // 32)])
+        check("READ 400,POOLID through MCP's $SCR: POOLID = %r (card 3 in A8)" % data[2].rstrip(),
+              [g["poolid%d" % k] for k in range(10)] == a8_words(data[2].ljust(80)))
+        c4 = [int(data[3][5 + 5 * k:10 + 5 * k]) for k in range(3)]
+        check("READ 101,INTOVP,NOINTP,(INTERP(L),L=1,NOINTP) under (5X,15I5/((16I5))) through "
+              "MCP's $SCR: %s, INTERP(2) untouched (no '/', no seventh card)" % c4,
+              [g["intovp"], g["nointp"], g["interp0"]] == [iword(v) for v in c4]
+              and g["interp1"] == 0)
+        for sm in range(2):
+            cs = [int(data[4 + sm][5 * k:5 * k + 5]) for k in range(len(data[4 + sm].rstrip()) // 5)]
+            got = [g["snobs%d" % sm], g["sintv%d" % sm], g["snint%d" % sm]] + \
+                [g["sintr%d_%d" % (sm, k)] for k in range(cs[2])]
+            check("DO 200, I = %d: READ 100,NOBS,INTOV,NOINT,(INTER(L),L=1,NOINT) through MCP's "
+                  "$SCR: %s, INTER(%d) untouched; NOBSA(%d) = NOBS"
+                  % (sm + 1, cs, cs[2] + 1, sm + 1),
+                  got == [iword(v) for v in cs] and g["sintr%d_%d" % (sm, cs[2])] == 0
+                  and g["nobsa%d" % sm] == iword(cs[0]))
+        check("NOBS for CHI's tape read = %d, sample 1's card (line 43), not planted"
+              % int(data[4][:5]), g["nobs"] == iword(int(data[4][:5])))
+        check("the reader: CS and EE with EOP for JOB and TYPE, then again for each of the "
+              "three refills (two cards each)",
+              [x for x in g["_reports"] if x[0] == "32"] == [("32", "00001"), ("32", "00110")] * 4)
+        check("OPERATOR ACTIONS: the reader readied at ZJOBC1; OUTPT (unit 0) readied at "
+              "KCHOPN; the reader refilled three times at the spooler's wait (224526.00); tape "
+              "4156 (unit 2) readied at KCHOPN",
+              [(c, h) for c, h, _s in g["_operat"]][:6] ==
+              [(32, S["ZJOBC1"] // 32), (34, S["KCHOPN"] // 32)] + [(32, G.JOB2_STOP)] * 3 +
+              [(34, S["KCHOPN"] // 32)])
     smcp = G.field(G.post_ipl()[S["SMCP"] // 64], 0, 24)
     check("SMAXUB = SMCP (%o.%02o) at the stop: YLIMC's (p.272 ll.44-45), from the PC "
           "area's LIM card in the go job's stage 2, not planted" % (smcp // 64, smcp % 64),
@@ -798,6 +931,13 @@ def main():
     print("INFO console: %r" % text[:300])
     check("the console's MOUNT message names channel 34 unit 2 (TASIGN's choice) and reel 04156",
           re.search(r"MOUNT - REEL NUMBER +04156 +ON CHANNEL +34 UNIT 2\b", text) is not None)
+    if READER:
+        # Each refill answers MCP's own request (p.216 l.24): the message is
+        # typed once before each of the three refills.
+        check("SERVICE THE CARD READER typed three times, once before each refill",
+              text.count("SERVICE THE CARD READER") == 3)
+    check("the trap log did not fill (%d of %d traps)" % (nt, PTRL_WORDS // 3),
+          nt < PTRL_WORDS // 3)
     print("check_fortran_iocs_tape: %d checks failed" % fails)
     print("ALL CHECKS PASSED" if not fails else "FAILED")
     return 1 if fails else 0
