@@ -54,6 +54,9 @@
 !   16 MQDD Box 4, MQDALF Box 12: the unit past Bcfxtx (IOFULL, which
 !      moves the unit to the buffer's start, p.100, is not written:
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
+!   17 a numeric DD form not written yet (step 4d-ii): MQDNUM's operators,
+!      levels and system symbols, DNUM's point and E, MQDD's Box 27 point,
+!      a parenthesis MQDEMB cannot read, a special exponent over 1023
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -3978,20 +3981,15 @@ ME31    LI(BU,24), 11
 ! A, CC or IQS entry mode in Bem (Bemt, Box 11), goes to MQDD (chart CJ
 ! p.98, whose Boxes 1-4 come before its own Box 5's alphabetic test, as p.26
 ! has it: "After some indicator settings are fixed by MQDD, MQDALF handles
-! the alphabetic DD's").  CHOSEN until MQDD's numeric boxes (6-37), MQDNUM
-! and DNUM are written: a numeric DD is status 12 here, its unit untouched.
+! the alphabetic DD's").  Since 4d-ii's numeric part (2026-12-03) both
+! types go to MQDD, whose Box 5 tells them apart.
 ME33    L(BU,19), 6.32($6)
         KI(BU,19), PNDD
-        BAE, MQDDT
+        BAE, MQDD
         KI(BU,19), PNDDI
-        BAE, MQDDT
+        BAE, MQDD
         KI(BU,19), PNSYN
         BAE, MQS
-        LI(BU,24), 12
-        B, MAST
-MQDDT   L(BU,1), BEM+1.61
-        KI(BU,1), 1
-        BAE, MQDD
         LI(BU,24), 12
         B, MAST
 !
@@ -4014,6 +4012,7 @@ MQDD    LI(BU,1), 1
         ST(BU,1), 3.25($6)
         LI(BU,24), 0
         ST(BU,24), MFIELD
+        ST(BU,24), MQNFC
 ! Box 2, "DDS GIVEN FOR THIS UNIT" (ZIFDSF, the third word's bit 31, Box
 ! 26's).  No: Box 10, alphabetic (it always is here), Box 17 "SET DDS TO
 ! BU,8,8" (p.100: "If no dds is given by the programmer, the dds will be
@@ -4021,12 +4020,29 @@ MQDD    LI(BU,1), 1
 ! and ZIFDSF on.  The host sets BU,64,8 (dds13("BU", 0, 8)): pinned in
 ! check_strap2_7030_main6.py, OPEN for the host.  Chart CJ draws Box 17 to
 ! connector 14 (docs/strap2/pass1.md section 8 item 24); the text has no
-! such step, and Box 3 follows (CHOSEN).
+! such step, and Box 3 follows (CHOSEN).  Box 10 NO, a numeric DD: Box 11
+! "SET DDS TO N,64,4 AND EXECUTE ERROR MESSAGE" (p.100: "N for others"),
+! ZIDDS N (0o3), f.l. 64 (0), b.s. 4: 0o6004, and message 42 "STRAP
+! ASSIGNED DDS" (p.176, MAIN's; CHOSEN, the host's: p.177's 46 "DR OR DD
+! WITHOUT DDS" is MQR's), not serious.  The same connector question: Box
+! 3 follows.
         L(BU,1), 2.31($6)
         KI(BU,1), 1
         BAE, MQDDAA
+! CHOSEN, the host's: a P-mode dds (ZIFPMN, the third word's bit 26; p.23:
+! its symbol's characters kept for VALUE) is a dds given: no Box 10-11.
+        L(BU,1), 2.26($6)
+        KI(BU,1), 1
+        BAE, MQDDAA
+        L(BU,1), BEM+1.61
+        KI(BU,1), 1
+        BZAE, MQD11
         LI(BU,13), (8)12210
-        ST(BU,13), 3.50($6)
+        B, MQD17
+MQD11   LI(BU,1), 1
+        ST(BU,1), MMSG+.42
+        LI(BU,13), (8)6004
+MQD17   ST(BU,13), 3.50($6)
         LI(BU,1), 1
         ST(BU,1), 2.31($6)
 ! Box 3 MQDDAA (p.100): "The location in the control word Ibuffw is stored
@@ -4044,7 +4060,10 @@ MQDDAA  L(BU,24), IBUFFW
         K(BU,24), BCFXTX
         BAH, MQDFUL
 ! Box 5: alphabetic, MQDALF (p.100: "control is immediately transferred
-! to MQDALF").
+! to MQDALF"); numeric (Bemt off), Box 6, MQDN6.
+        L(BU,1), BEM+1.61
+        KI(BU,1), 1
+        BZAE, MQDN6
 !
 ! MQDALF, MAIN's alphabetic DD processing (chart CC p.101, text pp.102-103,
 ! read in the ink 2026-12-03).  On entry (p.102): "the comma immediately
@@ -4204,6 +4223,730 @@ MQA17C  L(BU,2), BEM+1.62
         B, ME38
 MQDFUL  LI(BU,24), 16
         B, ERROR
+!
+! MQDD's numeric DD, Boxes 6-37 (charts CJ p.98 and CK p.99, text p.100,
+! p.26, p.21, Fig. 26 p.193, read in the ink 2026-12-03), step 4d-ii's
+! numeric part.  Entered from Box 5 with the character after the op (or
+! its dds) in $3, and again from Box 29 through Box 3 (CJ.11) for each
+! further field.  Each field becomes Fig. 26's entry at Bcfldx:
+!   a (1: Fn), [Fn, 11 bits], the exponent (12), the fraction (96), the
+!   sign byte (8), b, c, [the special exponent, 12], d, [n (6) and the
+!   g.p.'s coded expression], e (1: another field follows).
+! Fig. 26's 12 + 96 + 8 are the accumulator's double precision form:
+! bits 0-11 (the exponent flag, ten bits, the exponent sign), the 96-bit
+! fraction, bits 12-107, and the accumulator sign byte register, 8 bits,
+! the fraction's sign at bit 4 (Reference Manual printed pp.39-40), where
+! MQDNUM leaves its result (p.107: "The double precision result is in the
+! accumulator").  So the entry is stored from the accumulator: ST(U) and
+! SLO(U) (RefMan printed p.96), the exponent and the 96 bits copied.
+! CHOSEN: the S entry ORed into that sign byte as written, right justified
+! (C28-6129 p.27: "inserted by means of a logical OR into any previously
+! calculated sign byte"; OUTPUT places it by the byte size, which Pass 1
+! may not know).  CHOSEN: a zero result is stored all zeros (the
+! accumulator's zero carries an exponent that is not the number's; the
+! host's Dbl()).  CHOSEN, the host's: b (Fig. 26: "the numeric DD is in
+! the normalized mode") is DNUM's indicator A or a negative E (C28-6129
+! p.29: a decimal fraction is "converted to normalized floating binary";
+! "17 E-5 is a decimal fraction and will be normalized"); 0 for every
+! integer.  The special exponent's 12 bits are laid as the exponent's.
+! CHOSEN, the host's: ZINFLD counts the fields.
+! ZIOTPT.25 on (p.158: "Numeric DD's are identified by the bit Ziotpt.25
+! being on ... This was turned on by the MQDD subroutine"; no box names the
+! step: CHOSEN, at Box 6).
+! Box 6: GETCHA, the field's first character.  CHOSEN: with no comma in
+! $3 the field is empty and GETCHA is not called (it would read past the
+! card block's semicolon): one field, zero, the host's.  Each field starts
+! from the operation's entry mode, Bem's second word, in the first (p.21:
+! "the first index word, the radix to be used on the current D field").
+MQDN6   L(BU,64), BEM+1.0
+        ST(BU,64), BEM
+        LI(BU,1), 1
+        ST(BU,1), 6.25($6)
+        LI(BU,64), 0
+        ST(BU,64), MQNSB
+        ST(BU,64), MQNHX
+        ST(BU,64), MQNGB
+        ST(BU,64), MQDGP
+        ST(BU,64), DNFRAC
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQDN7
+        SIC, GETCHZ
+        B, GETCHA
+! Box 7: "IS IT A LEFT PARENTHESIS"; Box 14 MQDEMB, Box 19 "WAS IT A GP
+! INSTEAD OF RADIX"
+MQDN7   SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)34
+        BZAE, MQDN8
+        SIC, MQDEZ
+        B, MQDEM
+        L(BU,1), MQDGP
+        KI(BU,1), 1
+        BAE, MQDN22
+! Box 8 "F ENTRY MODE" (Bemv with Bemt, Bemu off, p.21's 001), Box 15
+! "STORE FN IN DD UNIT": a = 1 and n in 11 bits (Fig. 26); else a = 0.
+! p.100 Box 8: "If there was a Fn-entry mode, the bit Bemv was turned on
+! by main Pass 1"; MQDEMB turns it on for a field's own (C28-6129 p.28 b's
+! "(F20) 767.52"), its n in the radix's bits 36-60 (CHOSEN).
+MQDN8   SIC, MQDAZ
+        B, MQDA
+! Box 9: "IS NEXT CHARACTER A DECIMAL POINT, HEX OR NUM CHAR".  CHOSEN: a
+! digit, A-F, a point, + - or $, the characters MQDNUM can begin with
+! (its Boxes 6, 10, 15; DNUM Box 7; docs/strap2/pass1.md section 8 item
+! 28).  Else no datum: zero (CHOSEN, as Box 22), and Box 25.
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)73
+        BAE, MQDN16
+        KI(BU,8), (8)60
+        BAE, MQDN16
+        KI(BU,8), (8)40
+        BAE, MQDN16
+        KI(BU,8), (8)53
+        BAE, MQDN16
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 16
+        BAL, MQDN16
+        SIC, MQDZZ
+        B, MQDZD
+        B, MQDN25
+! Box 16 MQDNUM "EVALUATE THE FIELD", in the field's radix (Bem's first
+! word: Bemu alone, p.21's 010, its bits 36-60; else 10; p.110: "The
+! radix in effect for this field is in location, Drad.  (This radix is
+! set up by MQDD before MQDNUM gets control ...)"); Box 20 "STORE
+! EVALUATED DATA IN DD UNIT"
+MQDN16  LI(BU,24), 10
+        ST(BU,24), DRAD
+        L(BU,3), BEM+.61
+        KI(BU,3), 2
+        BZAE, MQD16A
+        L(BU,25), BEM+.36
+        ST(BU,24), DRAD
+MQD16A  SIC, MQDNUZ
+        B, MQDNUM
+        SIC, MQDSZ
+        B, MQDST
+! Box 24 "G.P./RADIX BIT ON (TURN OFF)": MQDNUM met '(' and a point after
+! its datum (its Box 5, "COULD THIS BE A G.P.", to CG.21): CK.22, Box 33.
+        L(BU,1), MQNGB
+        KI(BU,1), 1
+        BZAE, MQDN25
+        LI(BU,1), 0
+        ST(BU,1), MQNGB
+        SIC, MQDEZ
+        B, MQDEMP
+        SIC, MQDTZ
+        B, MQDT
+        B, MQDN23
+! Box 22 "CREATE ZERO DATA AND STORE IN DD UNIT" (p.100: "If it was a GP,
+! MQDD assumes that there was no data, and stores a zero coded
+! expression"); a as Box 8; then Box 23 with the tail laid
+MQDN22  SIC, MQDAZ
+        B, MQDA
+        SIC, MQDZZ
+        B, MQDZD
+        SIC, MQDTZ
+        B, MQDT
+        B, MQDN23
+! Box 25 MQDC "IS THERE A SPECIAL SIGN BYTE"; Box 21 "STORE SPECIAL SIGN":
+! the octal digits after S (C28-6129 p.27: "Any integer that follows the
+! s is interpreted by STRAP as an octal integer"), ORed into MQNSB
+MQDN25  SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)22
+        BZAE, MQDN26
+        LI(BU,8), 0
+        ST(BU,8), MQNS
+MQD21A  SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 8
+        BZAL, MQD21B
+        ST(BU,8), MTMP2
+        L(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MQNS
+        +(BU,8), MTMP2
+        ST(BU,8), MQNS
+        B, MQD21A
+MQD21B  L(BU,8), MQNS
+        CM0111(BU,8), MQNSB
+        B, MQDN25
+! Box 26 MQDE "IS THERE A SPECIAL EXPONENT"; Box 32 "EVALUATE EXPONENT
+! AND STORE IN DD UNIT" (p.100: "Special exponents are evaluated by
+! MQDNUM"), in decimal (C28-6129 p.27: "interpreted by STRAP as a decimal
+! integer"); the value aligned to an integer as CPLTNM's Box 9 (+(U) of
+! exponent 48), magnitude and sign kept for the tail.  Then Box 25.
+MQDN26  SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)27
+        BZAE, MQDN27
+        SIC, GETCHZ
+        B, GETCHA
+        LI(BU,24), 10
+        ST(BU,24), DRAD
+        SIC, MQDNUZ
+        B, MQDNUM
+        +(U), CPZ48
+        ST(U), MQNXW
+        L(BU,24), MQNXW+.12
+        KI(BU,24), 0
+        BZAE, MQD26F
+        L(BU,24), MQNXW+.36
+        KI(BU,24), 1023
+        BAH, MQD26F
+        ST(BU,10), MQNXV+.1
+        L(BU,1), MQNXW+.60
+        ST(BU,1), MQNXV+.11
+        LI(BU,1), 1
+        ST(BU,1), MQNHX
+        B, MQDN25
+MQD26F  LI(BU,24), 17
+        B, ERROR
+! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT": NOT WRITTEN (what a
+! point here begins is not printed): halt 17.  Box 28 "IS IT A LEFT
+! PARENTHESIS": Box 33 MQDEMA "PROCESS G.P. OR RADIX", Box 36 "WAS THE
+! FIELD A G.P.": Box 23; a radix (or an Fn) is Box 37's message 65 (p.100:
+! "another radix at this point would be an error, and is error flagged";
+! p.177's 65 "MORE THAN 1 RADIX OR PAREN. ENTRY", MQDD's), then Box 29.
+! The tail (the sign byte, b, c and the special exponent) is laid first.
+MQDN27  SIC, MQDTZ
+        B, MQDT
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)73
+        BAE, MQD26F
+        KI(BU,8), (8)34
+        BZAE, MQDN29D
+        SIC, MQDEZ
+        B, MQDEM
+        L(BU,1), MQDGP
+        KI(BU,1), 1
+        BAE, MQDN23
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.1
+        B, MQDN29D
+! Box 23 MQDH "GETFLD, GET CODED EXPRESSION FOR G.P.": d = 1, n and the
+! g.p.'s value through GETFLD (GETFGP below), which takes any further
+! g.p.s itself (Boxes 37-38 of GETFLD, p.85).  Its radix is the one the
+! g.p. names, else the field's (C28-6129 p.30 c: "(8)DD(BU), 4762(.10)707
+! ... 707 is written in octal"; CHOSEN, the host's gp_radix).  CK.21 is
+! Box 27: a point or a parenthesis can no longer follow, GETFLD having
+! ended the field (CHOSEN: on to Box 29).
+MQDN23  L(BU,8), MQDGR
+        KI(BU,8), 0
+        BZAE, MQD23R
+        L(BU,3), BEM+.61
+        KI(BU,3), 2
+        BZAE, MQD23R
+        L(BU,25), BEM+.36
+        ST(BU,8), MQDGR
+MQD23R  L(BU,24), MQDGN
+        ST(BU,24), GFGPN
+        L(BU,8), MQDGR
+        ST(BU,8), GFGPR
+        SIC, GETFLZ
+        B, GETFGP
+        B, MQDN29
+! no g.p.: d = 0
+MQDN29D LV, $9, BCFLDX
+        LI(BU,1), 0
+        ST(BU,1)(V+I), .1($9)
+        SV, $9, BCFLDX
+! Box 29 MQDL "IS NEXT CHARACTER A COMMA": e = 1, the count, CJ.11 (Box
+! 3); Box 30 "IS IT A SEMICOLON": e = 0, Box 34 "EXIT BRANCH TO MEDAF";
+! Box 31 MQDN "ERROR MESSAGE" (CHOSEN 67 "INAPPROPRIATE CHAR.", GETFLD's
+! on p.177, the host's: no MQDD number is printed for it), Box 35 GETCHA,
+! Box 29.  The card block's false semicolon is a semicolon (p.26).
+! CHOSEN, the host's: a quote (a comment, p.79) ends the field as a
+! semicolon does (docs/strap2/pass1.md section 8 item 14).
+MQDN29  SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQDN30
+        LV, $9, BCFLDX
+        LI(BU,1), 1
+        ST(BU,1)(V+I), .1($9)
+        SV, $9, BCFLDX
+        M+1(BU,24), MQNFC
+        B, MQDDAA
+MQDN30  KI(BU,8), (8)35
+        BAE, MQDN34
+        KI(BU,8), (8)14
+        BAE, MQDN34
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.3
+        SIC, GETCHZ
+        B, GETCHA
+        B, MQDN29
+MQDN34  LV, $9, BCFLDX
+        LI(BU,1), 0
+        ST(BU,1)(V+I), .1($9)
+        SV, $9, BCFLDX
+        M+1(BU,24), MQNFC
+        L(BU,24), MQNFC
+        ST(BU,18), 3.32($6)
+        B, ME38
+!
+! MQDA (Boxes 8, 15): a, and n for Fn
+MQDA    LV, $9, BCFLDX
+        L(BU,3), BEM+.61
+        KI(BU,3), 1
+        BAE, MQDA1
+        LI(BU,1), 0
+        ST(BU,1)(V+I), .1($9)
+        B, MQDA2
+MQDA1   LI(BU,1), 1
+        ST(BU,1)(V+I), .1($9)
+        L(BU,25), BEM+.36
+        ST(BU,11)(V+I), .11($9)
+MQDA2   SV, $9, BCFLDX
+        LV, $9, MQDAZ
+        B, 0($9)
+! MQDZD: a zero datum, the exponent and the fraction (Boxes 22, 9 NO)
+MQDZD   LV, $9, BCFLDX
+        LI(BU,12), 0
+        ST(BU,12)(V+I), .12($9)
+        LI(BU,48), 0
+        ST(BU,48)(V+I), .48($9)
+        ST(BU,48)(V+I), .48($9)
+        SV, $9, BCFLDX
+        LV, $9, MQDZZ
+        B, 0($9)
+! MQDST (Box 20): the accumulator's exponent and 96-bit fraction (ST(U),
+! SLO(U)), its sign to MQNSB's bit 4; zero: zeros
+MQDST   ST(U), MQNW0
+        SLO(U), MQNW1
+        LV, $9, BCFLDX
+        L(BU,48), MQNW0+.12
+        KI(BU,48), 0
+        BZAE, MQDST1
+        L(BU,48), MQNW1+.12
+        KI(BU,48), 0
+        BZAE, MQDST1
+        LI(BU,12), 0
+        ST(BU,12)(V+I), .12($9)
+        LI(BU,48), 0
+        ST(BU,48)(V+I), .48($9)
+        ST(BU,48)(V+I), .48($9)
+        B, MQDST2
+MQDST1  L(BU,12), MQNW0
+        ST(BU,12)(V+I), .12($9)
+        L(BU,48), MQNW0+.12
+        ST(BU,48)(V+I), .48($9)
+        L(BU,48), MQNW1+.12
+        ST(BU,48)(V+I), .48($9)
+        L(BU,1), MQNW0+.60
+        ST(BU,1), MQNSB+.4
+MQDST2  SV, $9, BCFLDX
+        LV, $9, MQDSZ
+        B, 0($9)
+! MQDT: the tail, once a field: the sign byte, b, c, the special exponent
+MQDT    LV, $9, BCFLDX
+        L(BU,8), MQNSB
+        ST(BU,8)(V+I), .8($9)
+        L(BU,1), DNFRAC
+        ST(BU,1)(V+I), .1($9)
+        L(BU,1), MQNHX
+        ST(BU,1)(V+I), .1($9)
+        KI(BU,1), 1
+        BZAE, MQDT1
+        L(BU,12), MQNXV
+        ST(BU,12)(V+I), .12($9)
+MQDT1   SV, $9, BCFLDX
+        LV, $9, MQDTZ
+        B, 0($9)
+!
+! MQDEMB / MQDEMA (Boxes 14, 19, 33, 36; p.100: "If there was a left
+! parenthesis, it is followed by either a radix or GP.  This number is
+! evaluated by Mqdemb, using CPLTNM"): '(' in $3 (MQDEM), or '(' and the
+! point already read by MQDNUM (MQDEMP, Box 24's CK.22).  The numbers are
+! CPLTNM's digits as written, in decimal (CPDEC), as GETFLD's g.p. n.
+!   (.n), (.n,r): a g.p., MQDGP on, n and r (0: none)
+!   (r,.n): a g.p. (C28-6129 p.30)
+!   (Fn): Bemv in Bem's first word, n in its bits 36-60
+!   (r): Bemu in Bem's first word, r in its bits 36-60 (p.21)
+! On exit $3 holds the character after the ')'.  NOT WRITTEN: any other
+! form (an error whose number and recovery are not printed): halt 17.
+MQDEM   SIC, GETCHZ
+        B, GETCHA
+MQDEMP  LI(BU,64), 0
+        ST(BU,64), MQDGP
+        ST(BU,64), MQDGR
+        ST(BU,8), GFSRAD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)73
+        BAE, MQDEG
+        KI(BU,8), (8)66
+        BAE, MQDEF
+        SIC, MQDEDZ
+        B, MQDED
+        L(BU,24), CPDEC
+        ST(BU,24), MQDGW
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MQDERG
+        SIC, MQDECZ
+        B, MQDEC
+        LI(BU,64), 0
+        ST(BU,64), BEM
+        L(BU,24), MQDGW
+        ST(BU,25), BEM+.36
+        LI(BU,3), 2
+        ST(BU,3), BEM+.61
+        B, MQDEX
+! (r,.n)
+MQDERG  SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)73
+        BZAE, MQDEZ7
+        L(BU,24), MQDGW
+        ST(BU,8), MQDGR
+        SIC, GETCHZ
+        B, GETCHA
+        SIC, MQDEDZ
+        B, MQDED
+        L(BU,24), CPDEC
+        ST(BU,24), MQDGN
+        B, MQDEGC
+! (.n) and (.n,r)
+MQDEG   SIC, GETCHZ
+        B, GETCHA
+        SIC, MQDEDZ
+        B, MQDED
+        L(BU,24), CPDEC
+        ST(BU,24), MQDGN
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQDEGC
+        SIC, GETCHZ
+        B, GETCHA
+        SIC, MQDEDZ
+        B, MQDED
+        L(BU,24), CPDEC
+        ST(BU,8), MQDGR
+MQDEGC  SIC, MQDECZ
+        B, MQDEC
+        LI(BU,1), 1
+        ST(BU,1), MQDGP
+        B, MQDEX
+! (Fn)
+MQDEF   SIC, GETCHZ
+        B, GETCHA
+        SIC, MQDEDZ
+        B, MQDED
+        SIC, MQDECZ
+        B, MQDEC
+        LI(BU,64), 0
+        ST(BU,64), BEM
+        L(BU,24), CPDEC
+        ST(BU,25), BEM+.36
+        LI(BU,3), 1
+        ST(BU,3), BEM+.61
+MQDEX   LV, $9, MQDEZ
+        B, 0($9)
+! MQDED: digits by CPLTNM (radix 10, GFSRAD 0); not a digit: halt 17
+MQDED   SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 10
+        BZAL, MQDEZ7
+        LI(BU,8), 0
+        ST(BU,8), GFSRAD
+        SIC, CPLTNZ
+        B, CPLTNM
+        LV, $9, MQDEDZ
+        B, 0($9)
+! MQDEC: the ')' and the character after it; anything else: halt 17
+MQDEC   SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)74
+        BZAE, MQDEZ7
+        SIC, GETCHZ
+        B, GETCHA
+        LV, $9, MQDECZ
+        B, 0($9)
+MQDEZ7  LI(BU,24), 17
+        B, ERROR
+!
+! MQDNUM (chart CF-CH pp.104-106, text p.107), step 4d-ii item 2: NOT
+! WRITTEN but for one datum.  Linkage as printed: SIC,Mqdnuz; B,MQDNUM;
+! the first character in $3; out: the next non-blank character in $3,
+! the double precision result in the accumulator.  Written: Box 6 "DO WE
+! HAVE AN INTEGER", Box 8 DNUM (a digit, A-F, a point, + or -: CHOSEN,
+! DNUM's Box 7 takes the sign, where Box 15 makes it a first order
+! operator; the value is the same); then Box 3 (connector 11): '(' and
+! Box 4's GETCHA, Box 5 "COULD THIS BE A G.P.": a point, the g.p./radix
+! bit (MQNGB, MQDD Box 24) and the exit (CG.21, Box 39 "PROPER ENDING").
+! Else the end: a comma, semicolon, quote, S or X ends the field (p.107
+! Boxes 32-42); any other character is left to MQDD (Boxes 25-31).
+! Halt 17, not written: a system symbol (Box 10, CPLTSY), the operators
+! (Boxes 15-31) and their levels (Boxes 2-3, 35-37), and a '(' after a
+! datum that is not a g.p.
+MQDNUM  LI(BU,1), 0
+        ST(BU,1), MQNGB
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)53
+        BAE, MQDEZ7
+        KI(BU,8), (8)34
+        BAE, MQDEZ7
+        SIC, DNUZ
+        B, DNUM
+! the result kept through the tests below (a VFL load replaces the
+! accumulator), and put back at the exit
+        ST(U), MQNW0
+        SLO(U), MQNW1
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)60
+        BAE, MQDEZ7
+        KI(BU,8), (8)40
+        BAE, MQDEZ7
+        KI(BU,8), (8)54
+        BAE, MQDEZ7
+        KI(BU,8), (8)61
+        BAE, MQDEZ7
+        KI(BU,8), (8)34
+        BZAE, MQDNX
+        SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)73
+        BZAE, MQDEZ7
+        LI(BU,1), 1
+        ST(BU,1), MQNGB
+MQDNX   L(BU,48), MQNW0+.12
+        KI(BU,48), 0
+        BZAE, MQDNX1
+        DL(U), MZERO
+        B, MQDNX3
+MQDNX1  L(BU,48), MQNW1+.12
+        KI(BU,48), 0
+        BAE, MQDNX2
+        DL(N), MQNW0
+        D+(N), MQNW1
+        B, MQDNX3
+MQDNX2  DL(N), MQNW0
+MQDNX3  LV, $9, MQDNUZ
+        B, 0($9)
+!
+! DNUM (charts CD-CE pp.108-109, text p.110), step 4d-ii item 3: written
+! for an integer.  Linkage as printed: SIC,Dnuz; B,DNUM; the operand's
+! first character in $3, its radix in Drad; out: the double precision
+! result in the accumulator, the next non-blank character in $3.
+!   Box 1 the indicators off, the radix; Boxes 2-4, 6: C (radix not 10),
+!   D (radix over 10).  Box 5: the partial results buffer P.R. zero, the
+!   instruction +.  Boxes 7-10: + or -, - sets the instruction to subtract
+!   (p.110 Boxes 5, 9: "the plus part of the calculation indicated in box
+!   13"; CHOSEN: the digit's sign, the instruction always D+).
+!   Box 11 a digit 0-9; Boxes 15, 19 with D on, a letter that could be a
+!   number (p.110 Box 19: "the character can be one of the set A-F").
+!   Box 12 the number below the radix, else Box 17's message 47 "CHAR
+!   ILLEGAL IN RADIX SPEC." (p.177, DNUM's), the digit used (CHOSEN, as
+!   CPLTNM's p.71 note).  Box 13 "PREVIOUS RESULTS (P.R.) TIMES RADIX+NO.
+!   BECOMES NEW P.R.": MQ2 (P.R. times the radix, both double precision,
+!   p.110 Box 36: "The values to be arithmetically combined by any of the
+!   MQDDPA subroutines must be in double precision floating point form"),
+!   then D+ of the digit.  CHOSEN, as CPLTNM's: while P.R. is zero it
+!   becomes the digit itself (a zero fraction's exponent is not the
+!   number's).  Then GETCHA and Box 11 again.
+!   NOT WRITTEN (halt 17): Box 21 a point (Boxes 22-23, 14, 18, the running
+!   exponent, DNADJ), Box 27 E (Boxes 28-34).
+!   Box 35 "SET UP RESULTS FOR USER PROGRAM": DL and D+ of P.R.'s two
+!   words, normalized; zero: the accumulator zero.
+DNUM    LI(BU,64), 0
+        ST(BU,64), DNPR
+        ST(BU,64), DNPR+1.0
+        ST(BU,64), DNSUB
+        ST(BU,64), DNIND
+        L(BU,24), DRAD
+        KI(BU,24), 10
+        BAE, DNCR10
+        LI(BU,1), 1
+        ST(BU,1), DNIND+.2
+        L(BU,24), DRAD
+        KI(BU,24), 10
+        BZAH, DNCR10
+        LI(BU,1), 1
+        ST(BU,1), DNIND+.3
+DNCR10  L(BU,64), CPZ48
+        ST(BU,64), DNRAD
+        L(BU,24), DRAD
+        ST(BU,8), DNRAD+.52
+        LI(BU,64), 0
+        ST(BU,64), DNRAD+1.0
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)60
+        BAE, DN10
+        KI(BU,8), (8)40
+        BZAE, DNQ1
+        LI(BU,1), 1
+        ST(BU,1), DNSUB
+DN10    SIC, GETCHZ
+        B, GETCHA
+! Box 11 DNQ1
+DNQ1    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 10
+        BAL, DN12
+        L(BU,1), DNIND+.3
+        KI(BU,1), 1
+        BZAE, DNPER
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 16
+        BZAL, DNPER
+! Box 12; Box 17 message 47, the digit used
+DN12    ST(BU,8), DNDV
+        K(BU,24), DRAD
+        BAL, DN13
+        LI(BU,1), 1
+        ST(BU,1), MMSG+.47
+! Box 13
+DN13    L(BU,64), CPZ48
+        ST(BU,64), DNDIG
+        L(BU,8), DNDV
+        ST(BU,8), DNDIG+.52
+        L(BU,1), DNSUB
+        ST(BU,1), DNDIG+.60
+        L(BU,48), DNPR+.12
+        KI(BU,48), 0
+        BZAE, DN13M
+        L(BU,64), DNDIG
+        ST(BU,64), DNPR
+        B, DN13X
+DN13M   LVI, $7, DNPR
+        LVI, $8, DNRAD
+        SIC, MQ2Z
+        B, MQ2
+        D+(N), DNDIG
+        ST(U), DNPR
+        SLO(U), DNPR+1.0
+DN13X   SIC, GETCHZ
+        B, GETCHA
+        B, DNQ1
+! Box 21 DNPER "IS THIS CHARACTER A POINT": not written, halt 17; Box 24
+! (C on, A on: DNADJ) never, A being off; Box 27 E (radix 10 or less):
+! not written, halt 17; Boxes 30, 32: no exponent; Box 35
+DNPER   L(BU,8), MTMP+.16
+        KI(BU,8), (8)73
+        BAE, MQDEZ7
+        L(BU,1), DNIND+.3
+        KI(BU,1), 1
+        BAE, DN35
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)65
+        BAE, MQDEZ7
+DN35    L(BU,48), DNPR+.12
+        KI(BU,48), 0
+        BZAE, DN35A
+        DL(U), MZERO
+        B, DN35X
+DN35A   L(BU,48), DNPR+1.12
+        KI(BU,48), 0
+        BAE, DN35B
+        DL(N), DNPR
+        D+(N), DNPR+1.0
+        B, DN35X
+DN35B   DL(N), DNPR
+DN35X   LV, $9, DNUZ
+        B, 0($9)
+!
+! MQ2 (MQDDPA, p.112): A x B, double precision, A and B two words each at
+! the value fields of $7 and $8 (p.112's linkage: "SIC, Mq2z; B, MQ2"),
+! the high order word, then the low order word as SLO stores it (RefMan
+! printed p.96); the result in the accumulator.  p.112: "MQ1, MQ2, and MQ3
+! are simple enough not to warrant flow charts": CHOSEN, RefMan printed
+! p.101's way (Figures 28 and 31, the double precision examples): a1 x b1
+! by D* (96 bits), and a2 x b1, a1 x b2 each by D* to two words, added
+! low word first, normalized; a2 x b2 lies below the 96th bit and is left
+! out.  A product with a zero factor is skipped (a zero fraction's
+! exponent is not the number's, CPLTNM); a1 or b1 zero: zero.
+MQ2     LI(BU,64), 0
+        ST(BU,64), MQ2F
+        L(BU,48), 0.12($7)
+        KI(BU,48), 0
+        BAE, MQ2Z0
+        L(BU,48), 0.12($8)
+        KI(BU,48), 0
+        BAE, MQ2Z0
+        L(BU,48), 1.12($7)
+        KI(BU,48), 0
+        BAE, MQ2B
+        L(U), 1.0($7)
+        D*(N), 0.0($8)
+        ST(U), MQT1
+        SLO(U), MQT1+1.0
+        LI(BU,1), 1
+        ST(BU,1), MQ2F
+MQ2B    L(BU,48), 1.12($8)
+        KI(BU,48), 0
+        BAE, MQ2C
+        L(U), 0.0($7)
+        D*(N), 1.0($8)
+        ST(U), MQT2
+        SLO(U), MQT2+1.0
+        LI(BU,1), 1
+        ST(BU,1), MQ2F+.1
+MQ2C    L(U), 0.0($7)
+        D*(N), 0.0($8)
+        BB, MQ2F, MQ2D
+        B, MQ2E
+MQ2D    D+(N), MQT1+1.0
+        D+(N), MQT1
+MQ2E    BB, MQ2F+.1, MQ2G
+        B, MQ2X
+MQ2G    D+(N), MQT2+1.0
+        D+(N), MQT2
+        B, MQ2X
+MQ2Z0   DL(U), MZERO
+MQ2X    LV, $9, MQ2Z
+        B, 0($9)
+!
+! GETFGP: GETFLD entered for MQDD's Box 23 (CHOSEN; the guide names no
+! entry, and p.100's g.p. has been read by MQDEMB/MQDEMA already): GETFLD's
+! own initialization, then its Boxes 37-38 for the g.p. in GFGPN and
+! GFGPR (GFGPT: 1, n in 6 bits, its value an expression in that radix)
+! with the character after the ')' in $3.  Linkage as GETFLD's: SIC,
+! Getflz; B, GETFGP; out: $3 the character after the field, Bcfldx past
+! the coded expression.
+GETFGP  SX, $2, GFSAV2
+        LV, $2, BCFLDX
+        L(BU,24), BCFXTX
+        ST(BU,24), GFLIM
+        LI(BU,6), 0
+        ST(BU,6), GFLIM+.18
+        LI(BU,8), 0
+        ST(BU,8), GFSN
+        ST(BU,8), GFDEP
+        LI(BU,1), 0
+        ST(BU,1), GFINR
+        B, GFGPT
 !
 ! MQS, MAIN's processing of a SYN (chart DE p.121, text p.122 and p.27,
 ! read in the ink 2026-12-03).  Entered with the comma (or what follows the
@@ -5001,6 +5744,51 @@ MQACN   DD(BU,64), 0
 MQAST0  DD(BU,64), 0
 MQAN    DD(BU,64), 0
 MQAX    DD(BU,64), 0
+! MQDD's numeric cells (step 4d-ii, numeric part): ZINFLD's count, the sign
+! byte, the S entry, the X entry (its 12 bits, MQNXV), the g.p./radix bit
+! (Box 24), the accumulator stored (MQNW0, MQNW1), MQDEMB's g.p. (n, r) and
+! number; DNUM's Drad (p.110), P.R. (two words), the radix and the digit
+! as floating words, the subtract instruction (DNSUB), the indicators A-D
+! (DNIND bits 0-3); MQ2's two products (two words each) and their flags;
+! the links (Mqdnuz, Dnuz, Mq2z as p.107, p.110, p.112 name them)
+MQNFC   DD(BU,64), 0
+MQNSB   DD(BU,64), 0
+MQNS    DD(BU,64), 0
+MQNHX   DD(BU,64), 0
+MQNGB   DD(BU,64), 0
+MQNXV   DD(BU,64), 0
+MQNXW   DD(BU,64), 0
+MQNW0   DD(BU,64), 0
+MQNW1   DD(BU,64), 0
+MQDGP   DD(BU,64), 0
+MQDGN   DD(BU,64), 0
+MQDGR   DD(BU,64), 0
+MQDGW   DD(BU,64), 0
+DNFRAC  DD(BU,64), 0
+DRAD    DD(BU,64), 0
+DNPR    DD(BU,64), 0
+        DD(BU,64), 0
+DNRAD   DD(BU,64), 0
+        DD(BU,64), 0
+DNDIG   DD(BU,64), 0
+DNDV    DD(BU,64), 0
+DNSUB   DD(BU,64), 0
+DNIND   DD(BU,64), 0
+MQT1    DD(BU,64), 0
+        DD(BU,64), 0
+MQT2    DD(BU,64), 0
+        DD(BU,64), 0
+MQ2F    DD(BU,64), 0
+MQDEZ   DD(BU,64), 0
+MQDAZ   DD(BU,64), 0
+MQDZZ   DD(BU,64), 0
+MQDSZ   DD(BU,64), 0
+MQDTZ   DD(BU,64), 0
+MQDEDZ  DD(BU,64), 0
+MQDECZ  DD(BU,64), 0
+MQDNUZ  DD(BU,64), 0
+DNUZ    DD(BU,64), 0
+MQ2Z    DD(BU,64), 0
 ! Box 11's cells (step 4d-ii): Bem (p.21's two index words), the entry
 ! mode's characters, their count, the last one
 BEM     DD(BU,64), 0

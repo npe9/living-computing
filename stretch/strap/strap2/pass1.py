@@ -851,23 +851,39 @@ class Pass1:
         raise FieldError(45, f"ENTRY MODE {m} ON A NUMERIC DD")
 
     def _numeric_field(self, p, fn, radix, _more):
-        """Boxes 6-29: entry mode, number, S and X in either order, then g.p."""
+        """Boxes 6-37 (chart CJ pp.98-99, text p.100), with no character read
+        past the one in $3:
+          Box 7 '(' at the field's start: 14 MQDEMB, the radix, Fn or g.p.,
+            classified as it is read (_mqdemb); a g.p. is Box 22's zero datum.
+          Box 9 a character that can begin a number (a point, a hex or
+            numeric character, CHOSEN with + - $, MQDNUM's Boxes 10, 15 and
+            DNUM's Box 7): 16 MQDNUM.  Otherwise no datum, zero (CHOSEN, as
+            Box 22).
+          Boxes 25-26 S and X, in either order (C28-6129 p.29 b).
+          Boxes 27-28, 33, 36: '(' again is a g.p. (Box 23, GETFLD); a radix
+            or an entry mode there is Box 37's message 65."""
         g = self.g
         gf = self.getfld
         chain = Expr()
         chain.null = True
-        if g.ch == "(" and not gf._peek_gp():
-            # 14 MQDEMB: a field's own entry mode overrules the operation's.
-            got = self._field_entry()
-            if got is not None:
-                fn, radix = got
-        value = Number(Dbl())
-        if g.ch is not None and g.ch not in ",;'(":
+        value = None
+        gp = None
+        if g.ch == "(":
+            kind, a, b = self._mqdemb()
+            # A field's own entry mode overrules the operation's, whole
+            # (C28-6129 p.29 a: "(8) 77760" is octal under (F7)).
+            if kind == "fn":
+                fn, radix = a, 0
+            elif kind == "radix":
+                fn, radix = None, a
+            else:
+                gp = (a, b)
+        if gp is None and self._num_start(g.ch, radix):
             value = Scan(g, radix).expression()
-        elif g.ch == "(" and not gf._peek_gp():
-            value = Scan(g, radix).expression()
+        if value is None:
+            value = Number(Dbl())
         sbits = xexp = None
-        while g.ch is not None and g.ch.upper() in ("S", "X"):
+        while gp is None and g.ch is not None and g.ch.upper() in ("S", "X"):
             if g.ch.upper() == "S":
                 g.next()
                 v = 0
@@ -880,35 +896,79 @@ class Pass1:
                 g.next()
                 x = Scan(g, 10)._unary()
                 xexp = int(x.v.exact())
-        gf.gp_radix = radix
-        gf.gp_chain(chain)
-        gf.gp_radix = 0
+        if gp is None and g.ch == "(":
+            kind, a, b = self._mqdemb()
+            if kind != "gp":
+                # p.100 Boxes 27-29: "another radix at this point would be an
+                # error, and is error flagged" -- p.177's "65 MQDD MORE THAN 1
+                # RADIX OR PAREN. ENTRY".
+                raise FieldError(65, "MORE THAN 1 RADIX OR PAREN. ENTRY")
+            gp = (a, b)
+        if gp is not None:
+            gf.gp_radix = radix
+            gf.pending = gf._checked_gp(gp)
+            gf._gp_values(chain, False)
+            gf.gp_radix = 0
         # encode(): "1111 0" for the null head, then the chain with its final 0.
         bits = encode(chain)[5:]
         return store_entry(self.mem, p, fn, value, sbits, xexp, bits, False)
 
-    def _field_entry(self):
-        """'(F7)' or '(8)': the entry mode, or None if this parenthesis opens an
-        expression.  Decided by looking ahead, as GETFLD's radix prefix is."""
+    @staticmethod
+    def _num_start(c, radix):
+        """Box 9: "IS NEXT CHARACTER A DECIMAL POINT, HEX OR NUM CHAR"."""
+        if c is None:
+            return False
+        return c.isdigit() or c.upper() in "ABCDEF" or c in ".+-$"
+
+    def _mqdemb(self):
+        """MQDEMB / MQDEMA (Boxes 14, 19, 33, 36): '(' in $3; the parenthesis
+        read one character at a time and classified as it closes, as the
+        chart's GETCHA gives it: ('fn', n, None) for (Fn), ('radix', r, None)
+        for (r), ('gp', n, r) for (.n), (.n,r) and (r,.n) (C28-6129 pp.25,
+        30).  The numbers are read in decimal, as GETFLD's g.p. n is.  $3
+        holds the character after ')' on exit."""
         g = self.g
-        card, col = g.card, g.col
-        text = ""
-        while card is not None and col < 72 and card[col] != ")":
-            text += card[col]
-            col += 1
-        t = text.replace(" ", "").upper()
-        fn = None
-        radix = 0
-        if t[:1] == "F" and t[1:].isdigit():
-            fn = int(t[1:])
-        elif t.isdigit():
-            radix = int(t)
-        else:
-            return None
-        while g.ch != ")":
+
+        def digits():
+            if g.ch is None or not g.ch.isdigit():
+                raise FieldError(65, "MORE THAN 1 RADIX OR PAREN. ENTRY")
+            v = 0
+            while g.ch is not None and g.ch.isdigit():
+                v = v * 10 + int(g.ch)
+                g.next()
+            return v
+
+        def close():
+            if g.ch != ")":
+                raise FieldError(65, "MORE THAN 1 RADIX OR PAREN. ENTRY")
             g.next()
+
         g.next()
-        return fn, radix
+        if g.ch == ".":
+            g.next()
+            n = digits()
+            r = None
+            if g.ch == ",":
+                g.next()
+                r = digits()
+            close()
+            return "gp", n, r
+        if g.ch is not None and g.ch.upper() == "F":
+            g.next()
+            n = digits()
+            close()
+            return "fn", n, None
+        v = digits()
+        if g.ch == ",":
+            g.next()
+            if g.ch != ".":
+                raise FieldError(65, "MORE THAN 1 RADIX OR PAREN. ENTRY")
+            g.next()
+            n = digits()
+            close()
+            return "gp", n, v
+        close()
+        return "radix", v, None
 
     def _mx(self, unit):
         """MX [128-129]: three fields L, LP, N with no g.p., ZIFP2 on, ZIFALL off.
