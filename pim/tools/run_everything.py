@@ -471,7 +471,8 @@ def build():
     # oracle_pdss.py); a row's status is the pin's, the worst of its jobs
     # (a sample may have several, ref/pdss/jobs.txt)
     b3all = json.loads(read('docs/oracle_suite_results.json'))['programs']
-    worst = ['STOPS', 'DIFFERS', 'SUSPENDS', 'NO-ORACLE', 'MATCHES-PDSS', 'MATCHES']
+    worst = ['STOPS', 'DIFFERS', 'DEADLOCK-DIFFERS', 'SUSPENDS', 'NO-ORACLE', 'MATCHES-PDSS',
+             'DEADLOCK', 'MATCHES']
     for n, s in sorted(members(NL + 'pdss.tar.Z')):
         mm = re.match(r'(sample|test)/([a-z_0-9]+)\.kl1$', n)
         if not mm:
@@ -495,10 +496,15 @@ def build():
                 st, cls, nxt = f'runs: output equal to {orc if kind == "test" else "the PDSS golden"}; {how}', 'DONE', 'none'
             elif o == 'MATCHES-PDSS':
                 st, cls, nxt = f'runs: output equal to PDSS\'s console, not to the stale header; {how}', 'DONE', 'none'
+            elif o == 'DEADLOCK':
+                # 2026-12-04: PIMOS's deadlock exception, the same kind and
+                # goal as PDSS's detector report (oracle_suite.py
+                # deadlock_outcome; no byte compare)
+                st, cls, nxt = f'runs: a deadlock reported, the same kind and goal as PDSS\'s; {how}', 'DONE', 'none'
             elif o in ('SUSPENDS', 'NO-ORACLE'):
                 st, cls, nxt = f'runs, no comparable oracle ({o}): {det}; {how}', 'PARTIAL', \
                     'an oracle PIMOS can be compared with (`docs/oracle_suite.md`)'
-            elif o == 'DIFFERS':
+            elif o in ('DIFFERS', 'DEADLOCK-DIFFERS'):
                 st, cls, nxt = f'runs, differs: {det}; {how}', 'RUNS-DIFFERS', 'the cause (`docs/oracle_suite.md`)'
             else:
                 st, cls, nxt = f'stops: {det}; {how}', 'STOPS', \

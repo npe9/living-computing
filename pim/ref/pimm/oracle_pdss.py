@@ -72,11 +72,14 @@ THE ORACLES.
            text is empty, and MATCHES says only that the program compiled,
            loaded and ran to its end; PDSS's reduction count is kept beside
            the Listener's and never compared.  Three kinds have no oracle
-           this runner can compare (ORACLE_KIND): `deadlock` (dead, check:
-           the golden is PDSS's own deadlock detector's report, in words
-           PIMOS's deadlock exception (e-shoen.tex types 10-15) does not
-           share: outcome SUSPENDS when the goal never ends, nothing left
-           to run, as pimm.py does not detect deadlocks), `none`
+           this runner can compare byte for byte (ORACLE_KIND): `deadlock`
+           (dead, check: the golden is PDSS's own deadlock detector's
+           report, in words PIMOS's deadlock exception (e-shoen.tex
+           636-676, types 10-14) does not share; since 2026-12-04 pimm.py
+           reports it, and oracle_suite.py deadlock_outcome compares the
+           Listener's first report with PDSS's by kind and predicate:
+           DEADLOCK or DEADLOCK-DIFFERS; SUSPENDS when the goal never
+           ends with no report, nothing left to run), `none`
            (bestpath: PDSS's run aborts, module bp is not in the
            distribution; kl1cmp: no golden).  Their outcome is NO-ORACLE
            when the goal ends with no failure, else STOPS, with what

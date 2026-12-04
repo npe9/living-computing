@@ -333,25 +333,68 @@ In short:
       append, prime, prime_dd, semi and tri, and within 2 for qlay and
       queen (two goals each). They differ by 1.6-7.7% for bup,
       espascal and etsmall.
-  - **dead and check (24 jobs):** the golden is PDSS's own deadlock
+  - **dead and check (25 jobs):** the golden is PDSS's own deadlock
     detector's report.
     - PIMOS detects the same cases at the instruction and reports them
-      as `deadlock` exceptions, in its own words (`e-shoen.tex`, types
-      10-15: collect_value, suspend on HOOK or VOID, unify of HOOK
-      variables; `merger_deadlock`). So there is no byte compare.
-    - `pimm.py` detects no deadlock. Outcome SUSPENDS: the goal never
-      ends and nothing is left to run. Cause `model`.
+      as `deadlock` and `merger_deadlock` exceptions, in its own words
+      (`e-shoen.tex` 636-676, types 10-14: collect_value, suspend,
+      unify, on HOOKo, MGHOKo and VOID variables). Since 2026-12-04
+      `pimm.py` does too (`docs/pimm_semantics.md` "Deadlock
+      detection"). The Listener prints the report and waits for a
+      command, so the run ends with nothing left to run.
+    - There is no byte compare: the words differ (PDSS `[suspend(
+      UNDEFoo)]`, PIMOS `[suspend(VOID)]`). The runner compares the
+      Listener's FIRST report with PDSS's (`oracle_suite.py`
+      `deadlock_outcome`; the correspondence is OURS, read off the two
+      tables' words):
+      - the operation (suspend, unify, collect) and the kinds of
+        variable (PDSS UNDEF = PIMOS VOID; HOOK; MGHOK; the MRB
+        suffixes dropped; PIMOS's merger report `[suspend(HOOKo)]` is
+        a goal waiting on the merger's input, MGHOK);
+      - the predicate PDSS's `Goals :` names must be one the PIMOS
+        report names as `Goal>`, `Caller>` or `With>`. For a built-in
+        (`$$$SYSTEM:add/3`) that is PDSS's `Suspended in :`; for a
+        merger (`merge/2(in M:P/N)`), M:P/N.
+    - **DEADLOCK**: both agree. **DEADLOCK-DIFFERS**: a deadlock was
+      reported, but the kind or the predicate differs (the detail says
+      which).
+    - Only the first report is visible in the window. The model's own
+      record of every deadlock it reported (`E deadlock NUM TYPE`, kept
+      by the Console sink with its instruction count) is pinned per
+      program as `deadlocks`. `--check` requires that it is empty for
+      every program whose outcome is not DEADLOCK*. For one that is,
+      its first entry must be the exception and Type the window's
+      report words.
+    - Before 2026-12-04, outcome SUSPENDS: the goal never ended,
+      nothing left to run (15 jobs). The other 10 stopped first on a
+      merger refusal (`a goal suspends on a merger input`; `merger
+      input unified with ...`).
   - **bestpath:** names module `bp`, which is not in the distribution.
     PDSS's own run aborts too.
   - **kl1cmp:** kl1cmp1 and kl1cmp2 run as one program, job `s_kl1cmp`,
     goals go1-go4. It has no golden and is not in `jobs.txt`.
 
-### Counts (pin 2026-12-04, run2)
+### Counts (pin 2026-12-04, deadlock detection, run full2)
 
-| set | MATCHES | MATCHES-PDSS | DIFFERS | SUSPENDS | STOPS | total |
-|---|---|---|---|---|---|---|
-| pdss_test | 31 | 0 | 11 | - | 38 | 80 |
-| pdss_sample (jobs) | 10 | 0 | 0 | 15 | 12 | 37 |
+| set | MATCHES | MATCHES-PDSS | DIFFERS | DEADLOCK | SUSPENDS | STOPS | total |
+|---|---|---|---|---|---|---|---|
+| pdss_test | 31 | 0 | 11 | - | - | 38 | 80 |
+| pdss_sample (jobs) | 10 | 0 | 0 | 25 | 0 | 2 | 37 |
+
+Before deadlock detection (run2, the same day): pdss_sample 10 MATCHES,
+15 SUSPENDS, 12 STOPS. The 25 that changed are the dead and check jobs
+(SUSPENDS: check_0, 10, 11, 20, 21, 22, 30, 31, dead_10, 11, 20, 21, 22,
+30, 31; STOPS on a merger refusal: check_12, 13, 15, 23, 24, go, dead_0,
+12, 23, 24); all 25 are DEADLOCK, none DEADLOCK-DIFFERS. The other 113
+programs and the 6 port injections are identical to run2 on outcome,
+detail, instructions, reductions and output, and report no deadlock.
+False-positive probe outside this suite (OBSERVED 2026-12-04, unpinned):
+14 IFS sweep rows (multialign, +alt, mendels, editalign, +alt, dpool,
+mgtp, p_chal, p_chal_normon, gdcc, kl1graph, gog_kl1, logisim,
+consort; `ifs_sweep.py --run` from the same e234 checkpoint) report
+no deadlock. Four of them (multialign, mendels, editalign, dpool) run
+to the same instruction count and stop with detection on and off. The
+MENDELS retape is identical (251 exchanges).
 
 - **pdss_test by cause:**
   - 31 MATCHES;
@@ -361,24 +404,25 @@ In short:
   - 1 on PIMOS's documented behaviour (`PIMOS`).
 - **pdss_sample by cause:**
   - 10 MATCHES;
-  - 15 SUSPENDS (`model`: no deadlock detection);
-  - 11 model stops;
+  - 25 DEADLOCK (dead, check);
+  - 1 model stop (kl1cmp);
   - 1 `held` (bestpath).
 - **run_everything rows.** Each D: row takes the worst of its jobs. Of
   the 95:
-  - 41 DONE;
+  - 43 DONE (dead and check, STOPS before deadlock detection);
   - 11 RUNS-DIFFERS;
-  - 42 STOPS;
+  - 40 STOPS;
   - 1 SEE-ROW (kl1cmp2 runs with kl1cmp1).
 
 ### The model's gaps, by programs blocked
 
 First stops only: a program past its first stop may meet another.
+The two top rows of 2026-12-04 (no deadlock detection, 15 samples;
+a goal suspending on, or unifying, a merger input, 10 samples) are
+closed by deadlock detection; no other row moved.
 
 | gap (`pimm.py`) | blocks |
 |---|---|
-| no deadlock detection (`e-shoen.tex` `deadlock` types 10-15): the goal suspends forever (SUSPENDS) | 15 samples: check_0, 10, 11, 20, 21, 22, 30, 31; dead_10, 11, 20, 21, 22, 30, 31 |
-| a goal suspends on a merger input, or a merger input is unified with a hooked variable or another merger input | 10 samples: check_12, 13, 15, 23, 24, go; dead_0, 12, 23, 24 (the same deadlock cases, met first as a merger refusal) |
 | `write_constant` not executed | 8: write_cnst, and seven `_e` tests (b_arith_e, b_f_arith_e, b_f_func1_e, b_f_func2_e, b_f_tfunc_e, b_func_e, b_logic_e), each right after its first group's title; where in the test is not located |
 | `wait_constant` on a structure | 6: check_cnst, jnon_type, jnon_type_s, test_cnst, wait_cnst, wait_cnst_s |
 | priorities: `current_priority`, `enqueue_goal_with_priority` with 2 arguments, `calculate_priority_from_minimum` of -1 | 3: b_pri_pro, b_pri_s, b_pri_e |
@@ -440,7 +484,7 @@ rewrite were compared there. Which of the other letters came through an
 exception, and not `terminated`, is not separated. Codes 1, 3, 5, 16, 17
 and 18 are unproven.
 
-**Compare injections.** There are 11 new ones, run by `--check`. All
+**Compare injections.** There are 16 new ones (11, then 5 for the deadlock compare on 2026-12-04), run by `--check`. All
 came out as predicted:
 
 | injection | program | outcome |
@@ -456,6 +500,11 @@ came out as predicted:
 | sample: the golden output a line | s_queen | DIFFERS, goal 1 |
 | sample: the golden with a goal fewer | s_queen | DIFFERS, `the golden has 1` |
 | sample: the second goal's statistics lost | s_queen | STOPS, listener goal 2 |
+| deadlock: the golden's report another kind (`[suspend(UNDEFoo)]`) | s_dead_11 | DEADLOCK-DIFFERS, kind |
+| deadlock: the golden's `Goals :` another predicate | s_dead_11 | DEADLOCK-DIFFERS, predicate |
+| deadlock: the golden's merger `(in dead:go/1)` | s_dead_24 | DEADLOCK-DIFFERS, predicate |
+| deadlock: the Listener's report another kind (`[suspend(VOID)]`) | s_dead_11 | DEADLOCK-DIFFERS, kind |
+| deadlock: the Listener's report not in the window | s_dead_11 | SUSPENDS |
 
 The two header-reader injections first came out MATCHES-PDSS: the
 golden was standing in for a broken header. Since then MATCHES-PDSS
@@ -467,11 +516,35 @@ checked with `cmp`:
 | change | `--check` result |
 |---|---|
 | the console reader shows an integer as nothing | FAIL: 68 programs re-derived otherwise |
-| the SUSPENDS rule removed | FAIL: the 15 SUSPENDS re-derived as STOPS |
+| the SUSPENDS rule removed (before deadlock detection; no SUSPENDS since) | FAIL: the 15 SUSPENDS re-derived as STOPS |
+| the DEADLOCK rule removed (`deadlock_outcome` not called; 2026-12-04) | FAIL: the 25 DEADLOCK re-derived as STOPS (`listener: goal 1: *** ...`) |
+| PDSS's UNDEF read as HOOK in the correspondence (`DL_KIND`) | FAIL: 4 re-derived (check_0, check_10, dead_0, dead_10: PDSS's `[suspend(UNDEFoo)]`; dead_20 and check_20 name `VOID` in PDSS's own words) |
 | t_b_arith's `PUT_CONSOLE` pin made 113 (it is 114) | FAIL: `114 put_console calls made display_console, pinned 113` |
+
+**Detector injections (pimm.py deadlock detection, 2026-12-04).** Each
+is a change to `Machine.dl_*` made in the running process only
+(`ref/pimm/dl_inject.py INJ PROMPT.pkl DIR NAME...`, the file not
+touched), run on the 25 dead and check jobs (the last four on all 138
+programs). OBSERVED; every other job stayed DEADLOCK:
+
+| injection | jobs no longer DEADLOCK |
+|---|---|
+| t10: type 10 off | 4 SUSPENDS: check_30, check_31, dead_30, dead_31 |
+| t11: type 11 off | 2 SUSPENDS (check_11, dead_11); 6 STOPS on the merger refusal `a goal suspends on a merger input` (check_12, 13, 15, go, dead_0, dead_12) |
+| t12: type 12 off | 2 DEADLOCK-DIFFERS (check_22, dead_22: the bound goals suspend again and report suspend(HOOK), PDSS unify(HOOK,HOOK)); 5 STOPS on the merger refusal `merger input unified with ...` (check_23, 24, dead_0, 23, 24) |
+| t13: type 13 off | 3 SUSPENDS (check_0, check_10, dead_10); dead_0 DEADLOCK-DIFFERS (its next case, suspend(HOOK), reported first) |
+| t14: type 14 off | 3 SUSPENDS (check_20, check_21, dead_21); dead_20 DEADLOCK-DIFFERS (the bound goal suspends on the VOID: suspend(VOID)) |
+| void: no VOID from register 31 | 7 SUSPENDS (check_0, 10, 20, 21, dead_10, 20, 21); dead_0 DEADLOCK-DIFFERS |
+| collect: collect_value makes no VOID | none: not caught (no job reaches a VOID made by collect_value) |
+| mrb: the MRB not looked at (all 138 programs) | all 138 STOPS: a false deadlock (type 11) in PIMOS at instruction 5,866, before any program is compiled (`work::... not loaded`) |
+| held: "the goal holds the variable once" not checked (all 138) | all 138 STOPS, the same false deadlock at 5,866 |
+| alone: "the goal waits on it alone" not checked (all 138) | all 138 STOPS: a false deadlock (type 10) in PIMOS at 5,653 |
+| gcdrop: the tables kept across a collection (all 138) | none: not caught (all 138 identical to the pin on the five fields; no program reports a deadlock after a collection that moved a VOID or a waiting goal) |
 
 **The checkpoint.** run1 and run2 used the session 3c7aeb5e
 `scratchpad/e234/PROMPT.pkl`. The b73c2e1d one predates the merger
 replacement and is refused. On e234 the KLIC 21 and their two port
 injections re-ran identical to the earlier pin: outcome, detail,
-instructions, reductions and output.
+instructions, reductions and output. The deadlock-detection pin (run
+full2, 529 s at 6 jobs, load average over 100) used the same e234
+checkpoint.

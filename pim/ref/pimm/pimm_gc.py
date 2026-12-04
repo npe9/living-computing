@@ -550,5 +550,11 @@ class Collector:
 
 def collect(m):
     """One collection of m, by its class's collector if it names one
-    (a PE, pimm_pe.py), else this one."""
-    return getattr(m, 'Collector', Collector)(m).run()
+    (a PE, pimm_pe.py), else this one.  Deadlock detection's tables
+    (pimm.py Machine.dl_tables: cell and record addresses, which the
+    collection moves) are dropped after it: a deadlock that depends on
+    what they held is then missed, never invented (OURS)."""
+    r = getattr(m, 'Collector', Collector)(m).run()
+    m.__dict__.pop('_dl_void', None)
+    m.__dict__.pop('_dl_alone', None)
+    return r
