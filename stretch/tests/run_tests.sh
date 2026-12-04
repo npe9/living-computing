@@ -3697,6 +3697,34 @@ run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char.
     "wheret:3328=0x0212000000000000" "wheres:3329=0x0213c00000000000" "wherer:3330=0x0215600000000000" \
     "dstt:3332=7" "swa:3333=4" "swb:3334=3" "oldn:3335=0x0000a00000000000" \
     "x0:16=0xd08" "x1:17=9" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
+# AN EXECUTION OPERATION WAITS OUT AN OLDER LEVEL'S INTERRUPTION
+# (fidelity_plan.md A9 step 7 (c), 2026-12-04; decks/int_recovery_exic
+# .strap's header; StretchCore `execOpsWaitWindow`).  Five cases, each an
+# EXIC (cases 1-4) or EX (case 5) behind an interrupting multiply.  The
+# pages (Ref. Manual printed pp.48-50, PDF 51-53; Perf. Char. Vol. 1
+# printed p.3-24, PDF 42): every WHERE is the execution operation itself
+# (4243, 4271, 4285, 4300), its pseudo-IC unstepped (PSI1 SUBJ1, PSI3
+# SUBJ3, X15 SUBJ4), its subject not run (X10 0, the accumulator holds
+# the product, 0); case 2 resumes at the stored counter and the EXIC runs
+# once (PSI2 SUBJ2+.32, X12 7, X14 0, X11 1).  CYCLES and MEMREADS are
+# MODEL behaviour.
+# OBSERVED injections (the deck run alone, scratch copies of the tree):
+#   execOpsWaitWindow := False   where3 0, where5 0 (the interruption is
+#                                LOST: the subject L(N) runs in the window
+#                                and the later recovery finds no ZM; two
+#                                "interruption instruction ... E-box class"
+#                                lines follow), psi1 SUBJ1+.32, psi2
+#                                SUBJ2+1.0 (the EXIC re-run from a stepped
+#                                counter), psi3 SUBJ3+1.0, x12 0, x14 9,
+#                                acc NZF0; CYCLES 1283, MEMREADS 125.
+#                                where1, where4, x10, x15 still pass: the
+#                                index journal gives the index words back.
+run "AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION (Ref. Manual pp.48-50; Perf. Char. p.3-24; MODEL)" ./run_program.sh ../decks/int_recovery_exic.strap StretchIntRecExicTb \
+    "PC=4306" "CYCLES=1086+-0" "MEMREADS=101" \
+    "where1:3328=0x0212600000000000" "where3:3329=0x0215e00000000000" "where4:3330=0x0217a00000000000" \
+    "where5:3331=0x0219800000000000" "psi1:3332=0x0341c00000000000" "psi2:3333=0x0342200000000000" "psi3:3334=0x0342400000000000" \
+    "x8:24=0" "x9:25=0" "x10:26=0" "x11:27=0x0000200000000000" "x12:28=0x0000e00000000000" "x14:30=0" \
+    "x15:31=0x0342800000000000" "acc:8=0"
 
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50

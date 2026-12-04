@@ -1,0 +1,169 @@
+! INTERRUPTION RECOVERY AROUND AN EXIC: AN EXECUTION OPERATION DOES NOT
+! START WHILE AN OLDER LEVEL'S INTERRUPTION IS STILL UNKNOWN, 2026-12-04
+! (docs/fidelity_plan.md §A9 step 7 (c); StretchCore `execOpsWaitWindow`).
+!
+! THE PAGES.  Ref. Manual printed p.48 (PDF 51): interruption "at the end
+! of the operation during which the indicator is turned on", "permitted
+! after the execution of an instruction is completed ... and before
+! execution of the next instruction"; printed p.49 (PDF 52): the
+! instruction counter then "contains the location plus one of that
+! instruction"; printed p.50 (PDF 53): EXIC steps its pseudo-instruction
+! counter after the subject is fetched, before it is executed.  Perf.
+! Char. Vol. 1 printed p.3-24 (PDF 42): "All changes ... due to the advance
+! processing by the I-box must now be undone"; Ref. Manual printed p.9
+! (PDF 12): the look-ahead "makes the machine appear as if it were dealing
+! with only one instruction at a time".  So when the multiply before an
+! EXIC interrupts (ZM, entry 33), the stored counter names the EXIC, its
+! pseudo-IC is NOT stepped, and its subject has NOT run.
+!
+! Every case: an older divide holds the E-box (int_recovery_levels' shape),
+! then the interrupting multiply, then the EXIC.
+! Case 1: subject LVI $X10 (an index change); the routine skips the EXIC.
+!   WHERE1 = NEXT1, PSI1 = SUBJ1 (unstepped), X10 0, X8 0 (the trail).
+! Case 2: the routine is one LVI $X11 at the entry, and the program
+!   resumes AT THE STORED COUNTER: the EXIC runs exactly once.  PSI2 =
+!   SUBJ2 + .32 (one step), X12 7, X14 0 (the half-word after SUBJ2 is
+!   not run), X11 1.
+! Case 3: subject L(N) (the accumulator, which no recovery level holds);
+!   the routine skips the EXIC.  WHERE3 = NEXT3, PSI3 = SUBJ3, the
+!   accumulator holds the multiply's product, not NZF0.
+! Case 4: the counter is index word $X15; the routine skips the EXIC.
+!   WHERE4 = NEXT4, X15 = SUBJ4 (unstepped), X9 0.
+! Case 5: an EXECUTE whose subject is case 3's L(N); the routine skips
+!   it.  WHERE5 = NEXT5.
+! Before the fix (2026-12-03 finding, a scratch probe of case 1): the
+! counter was right (the EXIC), X10 was given back by the index journal,
+! but the pseudo-IC stayed stepped: the EXIC started in the two clocks
+! after the multiply completed (the model's latch window, StretchCore
+! `intWin`), and recovery cannot give back a core-storage word or the
+! accumulator.
+! The run line in tests/run_tests.sh has the observed injections.
+        SLC, (8)4100.0
+START   BD,  $+.32                   ! disable while IA and the mask are set
+        BBZ, $ZM,  $+1.0
+        BB1, 12.33, $+1.0            ! ZM's mask bit := ONE
+        LVI, $X13, TBL1
+        SV,  $X13, $IA
+        LVI, $X13, SUBJ1
+        SVA, $X13, PSI1              ! case 1's pseudo-IC names SUBJ1
+        LVI, $X13, SUBJ2
+        SVA, $X13, PSI2
+        LVI, $X13, SUBJ3
+        SVA, $X13, PSI3
+        LVI, $X15, SUBJ4             ! case 4's pseudo-IC is $X15
+        BE,  $+.32                   ! ENABLE
+! CASE 1
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT1   EXIC, PSI1
+        LVI, $X8, 1                  ! the trail
+        NOP
+        NOP
+        BD,  $+.32
+RTN1    BD,  $+.32                   ! case 1's routine branches here
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBL2
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 2
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT2   EXIC, PSI2                   ! the routine resumes here
+        NOP
+        NOP
+        BD,  $+.32
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBL3
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 3
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT3   EXIC, PSI3
+        NOP
+        NOP
+        BD,  $+.32
+RTN3    BD,  $+.32
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBL4
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 4
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT4   EXIC, $X15
+        LVI, $X9, 1
+        NOP
+        NOP
+        BD,  $+.32
+RTN4    BD,  $+.32
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBL5
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE 5: EXECUTE, the same gate
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXT5   EX,  SUBJ5
+        NOP
+        NOP
+        BD,  $+.32
+RTN5    BD,  $+.32
+        B,   PASS
+PASS    BEW, $
+        SLC, (8)6300.0
+ZF0     DD(BU,64), 0                 ! fraction 0, exponent 0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+        SLC, (8)6400.0
+WHERE1  DD, 0                        ! the counter each routine stored
+WHERE3  DD, 0
+WHERE4  DD, 0
+WHERE5  DD, 0
+PSI1    DD, 0                        ! the pseudo-IC words
+PSI2    DD, 0
+PSI3    DD, 0
+SUBJ1   LVI, $X10, 7                 ! the subjects
+        SLC, (8)6410.0
+SUBJ2   LVI, $X12, 7
+        LVI, $X14, 9                 ! run only by a second step
+        SLC, (8)6411.0
+SUBJ3   L(N), NZF0
+        SLC, (8)6412.0
+SUBJ4   LVI, $X9, 5
+        SLC, (8)6413.0
+SUBJ5   L(N), NZF0
+        SLC, (8)6500.0
+TBL1    DD, 0
+        SLC, (8)6541.0
+        SIC, WHERE1                  ! entry 33 = ZM, case 1
+        B,   RTN1
+        SLC, (8)6600.0
+TBL2    DD, 0
+        SLC, (8)6641.0
+        LVI, $X11, 1                 ! entry 33 = ZM, case 2: then the EXIC
+        SLC, (8)6700.0
+TBL3    DD, 0
+        SLC, (8)6741.0
+        SIC, WHERE3                  ! entry 33 = ZM, case 3
+        B,   RTN3
+        SLC, (8)7000.0
+TBL4    DD, 0
+        SLC, (8)7041.0
+        SIC, WHERE4                  ! entry 33 = ZM, case 4
+        B,   RTN4
+        SLC, (8)7100.0
+TBL5    DD, 0
+        SLC, (8)7141.0
+        SIC, WHERE5                  ! entry 33 = ZM, case 5
+        B,   RTN5
+        END, START
