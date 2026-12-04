@@ -367,7 +367,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       // thirteenth step, read_variable's unbound row)
       // U3e fourteenth step: 3c5e too, and JMPF a (pu.LONG_JMPF_W: rassy's
       // jmpf/9 arm a prints its target with long/4)
-      Bool longFree = (upc == 'h3da2 || upc == 'h3452 || upc == 'h3c5e) && !em1OtherFieldNoJump(x)
+      Bool longFree = (upc == 'h3da2 || upc == 'h3452 || upc == 'h3c5e || upc == 'h0e0b || upc == 'h3443) && !em1OtherFieldNoJump(x)
                       && (fJMP(x) == 3 || fJMP(x) == 6 || fJMP(x) == 7 || fJMP(x) == 'ha
                           || fJMP(x) == 'hb || fJMP(x) == 'he || fJMP(x) == 'hf);
       if (fEM1(x) < 'h10 || fEM1(x) > 'h1f || (em1OtherField(x) && !longFree)) s = s | sb(21);

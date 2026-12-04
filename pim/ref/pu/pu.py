@@ -2153,6 +2153,19 @@ LONG_EM1_FREE_W_WORDS = {0x3da2, 0x3452}
 # 3da2's; support: the save / restore pair.  Run by the merger probes past
 # 4d25.  Injection 'long_em1_free_w_3c5e_off' (u3e_merger.py).
 LONG_EM1_FREE_W_WORDS.add(0x3c5e)
+# U3e eighteenth step (2026-12-04): 0e0b (DSTF d, EM1 1d, JMPF 6 to 0dfb), the
+# row of the 0e00 dereference table for the old element of
+# set_vector_element (u3e_ipl 999, 4d70 -> 0df0 -> 0e0b): W1d := MDR1, the
+# value reached, as its sibling rows 0e03-0e07 write W1d (rassy-free:
+# their DSTF prints wr1d) before 0dfb frees the cell and returns.
+# INFERENCE as 3452's.  The same word at 0e02, 0e08-0e0a, 0e0c-0e0f is NOT
+# run.  Injection 'long_em1_free_w_0e0b_off' (u3e_ipl.py).
+LONG_EM1_FREE_W_WORDS.add(0x0e0b)
+# And 3443 (SC1F select d, EM1 1d, JMPF 6 to 3455): the same 3440 table as
+# 3452, MAR1 := W1d (the element 34a1 kept), x := MDR1, then 3455 R19 := XR,
+# [MAR1] := MDR1 (u3e_ipl 1009, read_variable through a REFo element to a
+# bound value).  INFERENCE as 3452's.  Injection 'long_em1_free_w_3443_off'.
+LONG_EM1_FREE_W_WORDS.add(0x3443)
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs

@@ -302,10 +302,12 @@ PIMM_WAITING = 6
 # OTHERWISE_SUSPENDS; setup FORMS 'otherwise' the label, suspend's),
 # read_variable's REFx row (pu.DEREF_RUN 'refx'), set_marked_value
 # (setup 's_odpf7'; pu.JMPF8_CTS_WORDS; u3_goals declare_set_marked, the
-# PMV_DEREF carry in registers).  898-994 match; STOP 999
-# set_vector_element at 0e0b (select d with EM1 1d).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=994, words=22436,
-                  stop='999 set_vector_element 0e0b: select d (WRBF clear) with EM1 1d')
+# PMV_DEREF carry in registers).  898-994 match; then set_vector_element's
+# old element dereferenced (pu LONG_EM1_FREE_W_WORDS + 0e0b; u3_goals
+# declare_sve_old_deref) and read_variable's 3440 row 3 (+ 3443;
+# READ_DEREF_KEPT).  999-1007 match; STOP 1012 wait_value (no set-up form).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1007, words=22486,
+                  stop="1012 wait_value 'no set-up form for wait_value'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -767,6 +769,10 @@ INJECT = {
     'smv_cond_inverted': _set(SU, ODPF7_COND=False),
     'smv_mar1_off': _set(SU, ODPF7_MAR1_ARG=False),
     'jmpf8_cts_off': lambda: PU.JMPF8_CTS_WORDS.clear(),
+    'long_em1_free_w_0e0b_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x0e0b),
+    'long_em1_free_w_3443_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x3443),
+    'sve_old_deref_undeclared': _set(U3, DECLARE_SVE_OLD_DEREF=False),
+    'read_deref_kept_off': _set(U3, READ_DEREF_KEPT=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
