@@ -56,7 +56,8 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
              stop_at_pc_hits=1, pc_log=None, mem_reads=None,
              operator_signal=None, tape_ready=None,
              ecc_flips=None, ecc_counts=None,
-             console_actions=None, console_neutral=None, lamp_checks=None):
+             console_actions=None, console_neutral=None, lamp_checks=None,
+             reader_deck=None):
     """console_actions: optional list of (half-word, nth, action) -- THE
     OPERATOR AT THE 7152 (OURS; docs/console.md §1).  At the instruction
     counter's nth ARRIVAL at the half-word the bench does `action`, one of
@@ -122,6 +123,21 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     the program-word loader below (see StretchIO.bsv's file header for
     why this reuses that pattern instead of real file I/O).
 
+    reader_deck: optional (path, words, first_n, refills) -- THE DECK IN
+    THE READER'S HOPPER, written to a hex file at `path` and read into a
+    RegFile at elaboration (as fast_load reads the image), so programs
+    whose decks differ but have the same length share one bench.  The
+    first `first_n` words are loaded before the run, as reader_image is
+    (not both).  `refills` is a list of (half-word, nth, first, n): THE
+    OPERATOR REFILLS THE READER.  At the instruction counter's nth
+    arrival at the half-word, words first..first+n-1 of the deck are
+    copied into the reader (one a clock, core.io.loadReaderWord), the
+    reader's position goes back to 0 (core.io.setReaderPos) and the
+    reader is readied: a channel signal on channel 32 (operatorSignal),
+    displayed as an OPERATOR ACTION line.  The model's reader holds 32
+    words (StretchIO DeviceWords), so a deck longer than that goes in by
+    refills.  Unused, the generated text is unchanged.
+
     console_checks: optional list of (label:str, device_index:int,
     expected:int) -- the same against core.io.readConsoleReq/Resp, for what
     a program WROTE TO THE OPERATOR'S CONSOLE (StretchIO.chanConsole).
@@ -168,8 +184,10 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     lines.append("import StretchStorage::*;")
     lines.append("import StretchIO::*;")
     lines.append("import StretchCore::*;")
-    if fast_load:
+    if fast_load or reader_deck:
         lines.append("import RegFile::*;")
+    if reader_deck and reader_deck[3]:
+        lines.append("import ConfigReg::*;")
     # THE DISK IMAGE IS SAVED HERE, AT THE END OF THE RUN, in a host
     # build only (STRETCH_DISK_SAVE, bsv/host_tape.c host_disk_save).
     # Behind `ifdef for the BDPI reason StretchIO.bsv gives: a build
@@ -268,6 +286,29 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     lines.append("  Reg#(Bit#(32)) fails <- mkReg(0);")
     if mem_dump:
         lines.append("  Reg#(Bit#(32)) dumpI <- mkReg(0);")
+    refills = []
+    if reader_deck:
+        rd_path, rd_words, rd_first, refills = reader_deck
+        refills = list(refills or [])
+        assert not reader_image, "reader_deck and reader_image are exclusive"
+        assert 0 < rd_first <= 32 and rd_first <= len(rd_words)
+        for _hw, _nth, f0, n in refills:
+            assert 0 < n <= 32 and 0 <= f0 and f0 + n <= len(rd_words), (f0, n)
+        with open(rd_path, "w") as fh:
+            for v in rd_words:
+                fh.write(f"{v & ((1 << 64) - 1):016x}\n")
+        lines.append(f'  RegFile#(Bit#(16), Bit#(64)) rdeck <- mkRegFileLoad("{rd_path}", 0, {len(rd_words) - 1});')
+        if refills:
+            lines.append("  Reg#(HWordAddr) rfLastPc <- mkReg(0);")
+        for k, _r in enumerate(refills):
+            # rfGo (written by `run` only) and rfSig (by rfCopy only) cross
+            # between the two rules: ConfigRegs, so neither orders the other
+            lines.append(f"  Reg#(Bit#(16)) rfHits{k} <- mkReg(0);")
+            lines.append(f"  Reg#(Bool) rfGo{k} <- mkConfigReg(False);")
+            lines.append(f"  Reg#(Bool) rfDone{k} <- mkReg(False);")
+            lines.append(f"  Reg#(Bool) rfSig{k} <- mkConfigReg(False);")
+            lines.append(f"  Reg#(Bool) rfGiven{k} <- mkReg(False);")
+            lines.append(f"  Reg#(Bit#(6)) rfIdx{k} <- mkReg(0);")
     lines.append("")
     lines.append("  function Action check(String label, Word64 got, Word64 expected) =")
     lines.append("    action")
@@ -352,7 +393,15 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
 
     n_reader = len(reader_image)
     reader_load_phase = n_load
-    if n_reader:
+    if reader_deck:
+        n_reader = reader_deck[2]
+        lines.append(f"  rule loadReader (phase >= {reader_load_phase} && phase < {reader_load_phase + n_reader});")
+        lines.append(f"    Bit#(16) i = truncate(phase - {reader_load_phase});")
+        lines.append("    core.io.loadReaderWord(truncate(i), rdeck.sub(i));")
+        lines.append("    phase <= phase + 1;")
+        lines.append("  endrule")
+        lines.append("")
+    elif n_reader:
         lines.append(f"  rule loadReader (phase >= {reader_load_phase} && phase < {reader_load_phase + n_reader});")
         lines.append(f"    case (phase - {reader_load_phase})")
         for i, val in enumerate(reader_image):
@@ -464,17 +513,42 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append(f'        $display("OPERATOR ACTION (OURS): console operator {what} at half-word {hw} (arrival {nth}), step %0d", stepCount);')
         lines.append("      end")
         lines.append("    end")
+    # With reader refills the channel signals are given from ONE call site
+    # (sigCh), since a refill's signal is not on a PC condition bsc can
+    # tell apart from the others'.
+    if refills:
+        lines.append("    Maybe#(WordAddr) sigCh = tagged Invalid;")
+        lines.append("    Bool rpos = False;")
     for k, act in enumerate(operator_signal or []):
         hw, ch = act[0], act[1]
         lines.append(f"    if (!opSigDone{k} && core.getPC() == {hw}) begin")
         if len(act) > 2:
             lines.append(f"      core.io.operatorReadyTape({ch}, {act[2]});")
+        elif refills:
+            lines.append(f"      sigCh = tagged Valid {ch};")
         else:
             lines.append(f"      core.io.operatorSignal({ch});")
         lines.append(f"      opSigDone{k} <= True;")
         unit = f" (tape unit {act[2]} made ready)" if len(act) > 2 else ""
         lines.append(f'      $display("OPERATOR ACTION: channel signal on channel {ch}{unit} at half-word {hw}, step %0d", stepCount);')
         lines.append("    end")
+    if refills:
+        lines.append("    rfLastPc <= core.getPC();")
+    for k, (hw, nth, f0, n) in enumerate(refills):
+        lines.append(f"    if (core.getPC() == {hw} && rfLastPc != {hw}) begin")
+        lines.append(f"      if (rfHits{k} != '1) rfHits{k} <= rfHits{k} + 1;")
+        lines.append(f"      if (rfHits{k} + 1 == {nth}) rfGo{k} <= True;")
+        lines.append("    end")
+        lines.append(f"    if (rfSig{k} && !rfGiven{k}) begin")
+        lines.append("      rpos = True;")
+        lines.append("      sigCh = tagged Valid 32;")
+        lines.append(f"      rfGiven{k} <= True;")
+        lines.append(f'      $display("OPERATOR ACTION: the reader refilled with deck words {f0}-{f0 + n - 1} (loaded at arrival {nth} at half-word {hw}) and readied");')
+        lines.append('      $display("OPERATOR ACTION: channel signal on channel 32 (reader refill) at half-word %0d, step %0d", core.getPC(), stepCount);')
+        lines.append("    end")
+    if refills:
+        lines.append("    if (rpos) core.io.setReaderPos(0);")
+        lines.append("    if (sigCh matches tagged Valid .c) core.io.operatorSignal(c);")
     if pc_trail:
         lines.append("    pcTrail0 <= core.getPC();")
         lines.append("    if (core.getPC() != 0) lastNonZeroPc <= core.getPC();")
@@ -520,6 +594,18 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
             lines.append(f"      {j}: core.io.operatorType(8'h{c:02x});")
         lines.append("    endcase")
         lines.append(f"    conTypeIdx{k} <= conTypeIdx{k} + 1;")
+        lines.append("  endrule")
+        lines.append("")
+    for k, (hw, nth, f0, n) in enumerate(refills):
+        # the refill's words, one a clock; then `run` resets the reader's
+        # position and gives the signal (rfSig)
+        lines.append(f"  rule rfCopy{k} (phase == {run_phase} && rfGo{k} && !rfDone{k});")
+        lines.append(f"    core.io.loadReaderWord(truncate(rfIdx{k}), rdeck.sub({f0} + zeroExtend(rfIdx{k})));")
+        lines.append(f"    if (rfIdx{k} + 1 == {n}) begin")
+        lines.append(f"      rfDone{k} <= True;")
+        lines.append(f"      rfSig{k} <= True;")
+        lines.append("    end")
+        lines.append(f"    rfIdx{k} <= rfIdx{k} + 1;")
         lines.append("  endrule")
         lines.append("")
     lines.append(f"  rule afterRun (phase == {run_phase} && ({halt_pred} || stepCount == {step_cap}{stop_or}));")

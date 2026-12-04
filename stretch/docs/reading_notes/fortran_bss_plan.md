@@ -1568,6 +1568,64 @@ card, and TMOVE takes CHITRAN's tape IOD with it.  MEASURED:
 
   NOBS stays planted throughout, since it comes from READ(10), the disk.
 
+**R3d item 4, the system reader, step 1: CHOSEN rules, 2026-12-04
+(written before the first run).**
+- Read: C22-6678-1 printed p.7 (PDF 7, in the ink): "One JOB card and one
+  TYPE card must be at the beginning of every problem program in that
+  order"; the JOB card is `B JOB, any identification`.  MCP listing p.391
+  ll.37-42 (ZJOBC1: SIC,SPRIMR / BD,SPRIME / ,SJC4 / BE,$+.32 / B,DMCP /
+  ,SDRET, JC4 primed and MCP's $RET), p.381 ll.44-56 and p.382 ll.1-3
+  (JC4 again: RNOREJ's `,SSCR4`, the first card request, MIFTTT 79.0),
+  p.217 ll.7-39 (VSCAN, the column-1 B test and the JOB/COMD compare).
+- **CHOSEN:**
+  - **The stage-1 bench starts where the post-IPL bench stopped:** at
+    ZJOBC1 (020416.40), with $IA, the boundaries and the mask as the
+    post-IPL image's words 2, 3 and 12 hold them (asserted).  The other
+    registers are not restored: ZJOBC1's next act is MCP's $RET, and the
+    dispatcher sets JC4's registers when it unprimes it.
+  - **The deck in the reader:** the JOB card `B        JOB,EXAMPLE4`
+    (the name CHOSEN: the job is C28-6379's Example 4) and the case's TYPE
+    card, laid out as the TYPE card was (column 1 B, the statement from
+    column 10, 0-3-8 separators).  30 of the reader's 32 words.
+  - **OPERATOR ACTION, the reader readied at ZJOBC1:** the operator loads
+    the deck and readies the reader (CS on channel 32) when job control
+    first waits for a job card, the bench's first instruction.  This is
+    stage 8's action for job 2, the same wait.
+  - **The stage-1 stub becomes an observer only.** SIT+21's BD goes to a
+    hook that logs each trap's STIC (TLOG) and snaps the words at the first
+    four `$SCR`/`$FETCH` calls. Then it gives every trap, `$SCR` included,
+    to MCP's SIFAE at l.7.  The `$SCR` stub (M-b) is deleted.
+  - **The three cases share one bench:** each case's deck is read from a
+    hex file (gen_tb `reader_deck`, a RegFile like the image's
+    `fast_load`), so the bench text is the same for all three.
+  - Stages 3-7 still start at YC4B5 from the post-IPL image, with stage
+    1a's KSILO, SCORG, YCIDBT, $13 and PC area copied in.  So the spooler
+    state that stage 1 leaves (a job started) does NOT reach the GO
+    phase yet.  It is the next step, and IOCS's `$SCR` needs it.
+
+**R3d item 4, the system reader, step 1: BUILT 2026-12-04**
+(`tests/check_bss_mcp_go.py` STAGE 1; `tests/gen_tb.py` `reader_deck`).
+MEASURED:
+- **The premise holds (probe, not kept as a check).** Stage 8 with the
+  deck `JOB,SECOND` plus CHITRAN's FORM card: YTCSR's `$SCR` returned the
+  FORM card into YBCBU, bit for bit.  So once the input program has taken
+  a JOB card, a card with no B punch is queued and handed to `$SCR`.  (The
+  job is then rejected, since the card is no TYPE card.)
+- **Stage 1 runs from the reader.** In all three cases the 18 traps from
+  the reader's CS to YTCSR's card in hand are stage 8's (JOB2_TRAPS[:18]).
+  The reader reports 32:00001 and then 32:00110, and "EXAMPLE4 00:00:00"
+  is typed.  YBCBU holds the reader's TYPE card.
+- **Every stage-1 check passed unchanged,** and so did stages 2-8 and the
+  tape test.  1a now takes 191,490 cycles (98,338 from the stub).
+- **1c ends differently.** The failed PCFORTRA fetch now rejects a real
+  job: YTCERR -> YBRLOG -> WRESTR (p.386 ll.37-55, $RET from 020232.40).
+  The `$EOJ` path then asks for the next card, and the spooler types
+  SERVICE THE CARD READER.  (With the stub, MCP idled in KFRONT.)
+- **Injections (OBSERVED, in the test's header):**
+  - job1nocs: 35 FAIL.
+  - job1jox: 29 FAIL.
+  - job1typego: 13 FAIL, all of them 1a's.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.
