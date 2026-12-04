@@ -3321,15 +3321,34 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     two latch clocks. Holding only the step in a store level (Table A-2's
     "N stores") was not taken as the fix: it would leave a non-index
     subject's effect standing (cases 3 and 5).
-  - Deck: five cases, every data pin the pages' value, each case's
-    failure set observed with the switch off (tests/run_tests.sh at the
-    run line). CYCLES 1086, MEMREADS 101 (MODEL).
-  - STILL NOT BUILT: EXIC's store row (Table A-2 "N stores"): the step is
-    still written at once; with the gate no older level can interrupt it
-    from the window, but a level loaded before the EXIC is drained first
-    (iboxHazard), so the row would change only the look-ahead's
-    occupancy. An EX / EXIC subject that reads its own pseudo-IC word is
-    not reached.
+  - Deck: five cases, every data pin the pages' value. CYCLES 1086,
+    MEMREADS 101 (MODEL). Injections, OBSERVED (deck alone, scratch
+    copies): the switch off fails where3, where5, psi1, psi2, psi3, x12,
+    x14, acc, CYCLES 1283, MEMREADS 125; the gate on EXIC only (EX's code
+    010 dropped from isExecOp) fails where5, acc, CYCLES 1124, MEMREADS
+    105; the `intRecWanted` term dropped (intWin only) passes, NOT
+    CAUGHT: rl_prepare already yields to armIntRecover (armPrepareBase),
+    so the term is kept as a guard, unreached.
+  - Full suite on 8c01e330 (`suite_bg.sh`, scratchpad exic1): GREEN,
+    "All regression tests passed.", the only FAIL lines the expected
+    UNREPRODUCED p359 literals; all 450 HALTREPORT_ALL lines of the
+    baseline (b67c, master 03427597's stretch/) identical and in order,
+    plus the new deck's one: no other section moved.
+  - EXIC'S STORE ROW (Table A-2 sheet 1, "N stores"): RECORDED, NOT BUILT,
+    a reasoned stop. With the gate, every level older than an EX / EXIC
+    has completed and its interruption is known before the operation
+    starts (iboxHazard's drain, then the window), so no older level can
+    houseclean a step held in a store level: holding it would change no
+    datum any deck can read, only the look-ahead's occupancy and the
+    clocks of one more I-box level at the head (rl_ilev_timer's 3, a time
+    CHOSEN for the other I-box levels, with no page of its own for a
+    store level of EXIC's). A deck case could see it only as CYCLES with
+    no number behind them, so it is not built behind `preClearLevels`.
+    Building it would need mkEBox.resume to name the step's word in the
+    clock it writes it (StretchStorage captureStore's same-clock
+    contract), one store level per execution level, and a fallback
+    (made and counted in storeSeq) when the look-ahead is full. An EX /
+    EXIC subject that reads its own pseudo-IC word is not reached.
 - **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
   A-2 gives them a store level. Their stores are not held in store
   levels (the NOT HELD note at `storeNeedsLevel`), so the rows are

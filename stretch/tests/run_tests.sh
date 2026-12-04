@@ -3719,6 +3719,10 @@ run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char.
 #                                acc NZF0; CYCLES 1283, MEMREADS 125.
 #                                where1, where4, x10, x15 still pass: the
 #                                index journal gives the index words back.
+#   the gate on EXIC only (EX's    where5 0, acc NZF0; CYCLES 1124,
+#   code 010 out of isExecOp)      MEMREADS 105.
+#   intWin only (`|| intRecWanted`  ALL PASS, NOT CAUGHT: rl_prepare already
+#   dropped)                       yields to armIntRecover; kept as a guard.
 run "AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION (Ref. Manual pp.48-50; Perf. Char. p.3-24; MODEL)" ./run_program.sh ../decks/int_recovery_exic.strap StretchIntRecExicTb \
     "PC=4306" "CYCLES=1086+-0" "MEMREADS=101" \
     "where1:3328=0x0212600000000000" "where3:3329=0x0215e00000000000" "where4:3330=0x0217a00000000000" \
