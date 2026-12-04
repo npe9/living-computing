@@ -388,6 +388,13 @@ Before deadlock detection (run2, the same day): pdss_sample 10 MATCHES,
 12, 23, 24); all 25 are DEADLOCK, none DEADLOCK-DIFFERS. The other 113
 programs and the 6 port injections are identical to run2 on outcome,
 detail, instructions, reductions and output, and report no deadlock.
+False-positive probe outside this suite (OBSERVED 2026-12-04, unpinned):
+14 IFS sweep rows (multialign, +alt, mendels, editalign, +alt, dpool,
+mgtp, p_chal, p_chal_normon, gdcc, kl1graph, gog_kl1, logisim,
+consort; `ifs_sweep.py --run` from the same e234 checkpoint) report
+no deadlock. Four of them (multialign, mendels, editalign, dpool) run
+to the same instruction count and stop with detection on and off. The
+MENDELS retape is identical (251 exchanges).
 
 - **pdss_test by cause:**
   - 31 MATCHES;

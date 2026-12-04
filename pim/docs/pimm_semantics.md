@@ -447,7 +447,14 @@ Known misses (not detected; the goal suspends as before):
   `hook_hook_2`/`3`, a built-in suspended first);
 - a goal waiting on several variables, or on a variable reached through
   a structure, not an argument;
-- the batch-GC types 0-2.
+- the batch-GC types 0-2;
+- type 15 (`e-shoen.tex` 657, %release): not made. The model has no
+  `%release`, so it can never meet one.
+
+Untested (their injections are not caught, `docs/oracle_suite.md`
+"Injections"): the VOID left by collect_value (no dead or check job
+reaches one), and the tables dropped at a collection (no job deadlocks
+after a collection that moved a VOID or a waiting goal).
 
 The PDSS samples dead and check (25 jobs) are the test
 (`docs/oracle_suite.md` "The PDSS sets"). Their injections are in
