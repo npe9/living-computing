@@ -156,7 +156,12 @@ STILL OPEN, in order:
    3.2.27; A9 (b) step 2, 2026-12-01; decks/int_recovery_index_stores.strap
    pins SV, SC, SR, SVA, Z and SIC),
    and the backstop is REACHED by decks/int_recovery_levels.strap case B,
-   a TI run ahead); the LAAR and
+   a TI run ahead, and by decks/preclear_test_level.strap's three cases;
+   Table A-2's pre-clearing test level that would hold them back is built
+   behind StretchCore `preClearLevels`, OFF, fidelity_plan.md A9 step 7
+   (b), a measured stop: T / TI sections with older E-box work move by
+   untraced clocks when it is on; EXIC's recovery is inconsistent, A9
+   step 7 (c)); the LAAR and
    p.3-22's 0.9-1.2 us per I-box level are not modelled for store levels;
    a not-taken SIC gets an empty store level (Table A-2 says none: tried
    2026-11-23 with its own switch and backed out, because no deck could see

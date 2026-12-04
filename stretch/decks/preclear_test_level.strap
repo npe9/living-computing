@@ -1,0 +1,119 @@
+! T, SWAP AND RNX: "LA IS PRE-CLEARED BY FIRST LEVEL", 2026-12-03
+! (docs/fidelity_plan.md §A9 step 7; StretchCore `preClearLevels`,
+! StretchLookAhead's mkPreClear).
+!
+! THE PAGES.  Perf. Char. Vol. 1 Table A-2 sheet 1 (printed A-10, PDF 69,
+! read in the page image): RNX "test, store, NOOP", T and SWAP "test,
+! stores, NOOP", both "LA is pre-cleared by first level"; printed p.3-18
+! (PDF 36): "The following instructions empty the LA completely: T, TI,
+! SWAP, SWAP I, RNX, BD."  The test level (LAOP 00, R23-9732 Fig 3.2.19,
+! PDF 111) is where an interruption is taken "in step with other
+! interruptions" (printed p.3-22, PDF 40); Buchholz §15.5-15.6 (printed
+! pp.246-247, PDF 271-272): the levels behind the interrupting one are
+! housecleaned and the instruction counter returned to the instruction
+! after it.  READING (StretchLookAhead's mkPreClear): the instruction's
+! stores start only once its test level has left the look-ahead.
+!
+! Each case: an older divide holds the E-box so the trail runs ahead of
+! the interrupting multiply (ZM, entry 33; int_recovery_levels case B's
+! shape), and the trail opens with the pre-clearing instruction:
+!   T  TI,1,SRCT,DSTT      (one word, SRCT 7 into DSTT)
+!   S  SWAPI,1,SWA,SWB     (SWA 3 and SWB 4 exchanged)
+!   R  RNX,$X1,NEWN        (X1 stored at X0's refill OLDN, X0's refill
+!                           := NEWN, X1 := NEWN's word 9)
+! With the test level the interruption is taken at the test level, which
+! is housecleaned, and the instruction has not started: every WHERE is
+! the instruction after the multiply (NEXTT, NEXTS, NEXTR), DSTT stays 0,
+! SWA / SWB keep 3 / 4, OLDN stays 0, X1 keeps 5 and X0's refill OLDN,
+! and the trail registers X8-X10 stay 0.  These are the pages' values.
+! Case N, a transmit with nothing pending, moves its word (DSTN 7).
+! >>> THE RUN LINE PINS THE MODEL'S SWITCH-OFF BEHAVIOUR, NOT THE PAGES'.
+! <<<  StretchCore `preClearLevels` is OFF (fidelity_plan.md A9 step 7 (b),
+! a measured stop): each instruction starts as soon as the look-ahead has
+! drained, runs ahead of the interruption, and its store reaches the
+! `stored` backstop ("NOT recovered: an I-box store ran ahead", three
+! times): WHERET 4240, WHERES 4254, WHERER 4267 (the instruction after
+! each), DSTT 7, SWA / SWB exchanged, OLDN = X1, X0's refill 3336, X1 9
+! (MODEL behaviour, the backstop's).  Switched on (measured 2026-12-03),
+! every check gives the pages' values above, CYCLES 683, MEMREADS 61.
+! The run line in tests/run_tests.sh has the observed injections.
+        SLC, (8)4100.0
+START   BD,  $+.32                   ! disable while IA and the mask are set
+        LVI, $X13, TBLT
+        SV,  $X13, $IA
+        BBZ, $ZM,  $+1.0
+        BB1, 12.33, $+1.0            ! ZM's mask bit := ONE
+        LRI, $X0,  OLDN              ! RNX's old name (case R)
+        LVI, $X1,  5                 ! RNX's J register (case R)
+        BE,  $+.32                   ! ENABLE
+! CASE T: a transmit behind the interrupting multiply.
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTT   TI,  1, SRCT, DSTT           ! its test level first
+        LVI, $X8, 1
+        BD,  $+.32
+RTNT    BD,  $+.32                   ! case T's routine branches here
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBLS
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE S: a swap.
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTS   SWAPI, 1, SWA, SWB           ! its test level first
+        LVI, $X9, 1
+        BD,  $+.32
+RTNS    BD,  $+.32                   ! case S's routine branches here
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBLR
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE R: a rename.
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTR   RNX, $X1, NEWN               ! its test level first
+        LVI, $X10, 1
+        BD,  $+.32
+RTNR    BD,  $+.32                   ! case R's routine branches here
+! CASE N: a transmit with nothing ahead of it and nothing pending.  Its
+! test level's wait is its own I-box time (StretchCore preClearCredits):
+! CYCLES sees it.
+        TI,  1, SRCT, DSTN
+        B,   PASS
+PASS    BEW, $
+        SLC, (8)6300.0
+ZF0     DD(BU,64), 0                 ! fraction 0, exponent 0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+        SLC, (8)6400.0
+WHERET  DD, 0                        ! the counter case T's interruption left
+WHERES  DD, 0                        ! ... case S's
+WHERER  DD, 0                        ! ... case R's
+SRCT    DD(BU,64), 7                 ! TI's source word
+DSTT    DD, 0                        ! TI's destination word
+SWA     DD(BU,64), 3                 ! SWAPI's two words
+SWB     DD(BU,64), 4
+OLDN    DD, 0                        ! RNX's old name: X1 would be stored here
+NEWN    DD(BU,64), 9                 ! RNX's new name: X1 would be loaded from here
+DSTN    DD, 0                        ! case N's destination: 7
+        SLC, (8)6500.0
+TBLT    DD, 0
+        SLC, (8)6541.0
+ZMRTNT  SIC, WHERET                  ! entry 33 = ZM, case T
+        B,   RTNT
+        SLC, (8)6600.0
+TBLS    DD, 0
+        SLC, (8)6641.0
+ZMRTNS  SIC, WHERES                  ! entry 33 = ZM, case S
+        B,   RTNS
+        SLC, (8)6700.0
+TBLR    DD, 0
+        SLC, (8)6741.0
+ZMRTNR  SIC, WHERER                  ! entry 33 = ZM, case R
+        B,   RTNR
+        END, START
