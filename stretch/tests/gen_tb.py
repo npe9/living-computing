@@ -93,6 +93,9 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     its own half-word's first arrival, and an action may be (half-word,
     channel, unit): the operator readies that TAPE unit
     (StretchIO.operatorReadyTape: the unit turns ready and CS comes on).
+    (half-word, channel, unit, nth) readies the tape unit at the nth
+    arrival instead, so several units can be readied, one at each wait,
+    at the same half-word (MCP's KCHOPN waits for each mount).
 
     ecc_flips: optional {word_addr: [IBM positions 0-71]} -- STORAGE
     WORDS WITH BAD CHECK BITS, a test hook (OURS; fidelity_plan.md A10).
@@ -272,8 +275,19 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("  Reg#(HWordAddr) pcLogLast <- mkReg(0);")
     if operator_signal and not isinstance(operator_signal, list):
         operator_signal = [operator_signal]
+    # Actions with an arrival count (half-word, channel, unit, nth) are
+    # taken apart: grouped by half-word, one arrival counter each.
+    op_nth = {}
+    for act in operator_signal or []:
+        if len(act) > 3:
+            op_nth.setdefault(act[0], []).append(act)
+    operator_signal = [a for a in operator_signal or [] if len(a) <= 3]
     for k, _a in enumerate(operator_signal or []):
         lines.append(f"  Reg#(Bool) opSigDone{k} <- mkReg(False);")
+    if op_nth:
+        lines.append("  Reg#(HWordAddr) opNthLastPc <- mkReg(0);")
+    for hw in op_nth:
+        lines.append(f"  Reg#(Bit#(16)) opNthHits{hw} <- mkReg(0);")
     console_actions = console_actions or []
     lamp_checks = lamp_checks or []
     if console_actions:
@@ -521,6 +535,19 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append(f"      opSigDone{k} <= True;")
         unit = f" (tape unit {act[2]} made ready)" if len(act) > 2 else ""
         lines.append(f'      $display("OPERATOR ACTION: channel signal on channel {ch}{unit} at half-word {hw}, step %0d", stepCount);')
+        lines.append("    end")
+    if op_nth:
+        lines.append("    opNthLastPc <= core.getPC();")
+    for hw, acts in op_nth.items():
+        lines.append(f"    if (core.getPC() == {hw} && opNthLastPc != {hw}) begin")
+        lines.append(f"      if (opNthHits{hw} != '1) opNthHits{hw} <= opNthHits{hw} + 1;")
+        lines.append(f"      case (opNthHits{hw} + 1)")
+        for _hw, ch, unit, nth in acts:
+            lines.append(f"        {nth}: begin")
+            lines.append(f"          core.io.operatorReadyTape({ch}, {unit});")
+            lines.append(f'          $display("OPERATOR ACTION: channel signal on channel {ch} (tape unit {unit} made ready) at half-word {hw}, step %0d", stepCount);')
+            lines.append("        end")
+        lines.append("      endcase")
         lines.append("    end")
     if refills:
         lines.append("    rfLastPc <= core.getPC();")

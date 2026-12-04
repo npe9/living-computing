@@ -204,6 +204,10 @@ REF_5D = 1                  # p.25 rule 3: 2D, 3D are pseudo-IODs
 REC_WORDS = 8
 PTRL_WORDS = 3 * 160        # the trap log: 160 traps of 3 words
 TAMPER = os.environ.get("R3D4_TAMPER", "")
+# THE SYSTEM READER (R3d item 4, steps 2-3): the job from the reader
+# (check_bss_mcp_go.FROM_READER), FORM and the control card read through
+# IOSGET / MCP's $SCR, OUTPT and tape 4156 two reels (per-unit reels).
+READER = os.environ.get("R3D4_READER", "") == "1"
 
 fails = 0
 
@@ -334,6 +338,21 @@ def iocs_program(data, fm30, nobs):
               "SCRM    , 0", "        B, SCREND",
               "        LI(BU,18), 1", "        ST(BU,18), SCRF", "        B, SCRX",
               "SCREND  LI(BU,18), 2", "        ST(BU,18), SCRF", "SCRX    NOP"]
+    if READER:
+        # THE SYSTEM READER (R3d item 4 step 3): CHITRAN's main lines 22 and
+        # 25, READ 400,FORM (FORMAT(10A8)) and READ 100,NOSAM,TAPE,GROUP,
+        # NOTRAN,(IT(I),I=1,NOTRAN) (FORMAT(16I5)), a2 = 0: the system
+        # reader, iocs_scr.strap's IOSGET through MCP's $SCR.
+        L += call("IORS", "C400") + \
+            sum([call("IORI", "FORM+%d.0" % k) for k in range(10)], []) + call("IORE", "0")
+        L += call("IORS", "C100M") + call("IORI", "NOSAM") + call("IORI", "TAPE") + \
+            call("IORI", "GROUP") + call("IORI", "NOTRAN")
+        L += ["        L(BU,38), NOTRAN+0.12", "        ST(BU,19), LCNT", "        LV, $3, LCNT",
+              "        LVI, $2, IT",
+              "LP0     KVI, $3, 0", "        BXE, LQ0", "        SV, $2, LA0"] + \
+            call("IORI", "0", label="LA0") + \
+            ["        V+I, $2, 1.0", "        V-I, $3, 1", "        B, LP0", "LQ0     NOP"]
+        L += call("IORE", "0")
     L += call("IORS", "C100", "TAPE") + \
         sum([call("IORI", "IDENT+%d.0" % k) for k in range(10)], []) + call("IORE", "0")
     L += call("IORS", "FORM", "TAPE")
@@ -378,10 +397,11 @@ def iocs_program(data, fm30, nobs):
           "        +I(BU,18), 1",
           "        ST(BU,18), ERRN",
           "        B, TDONE",
-          "FIOGET  B, IOTGET                   !the tape: iocs_tape.strap",
-          # iocs_scr.strap's IOSGET is assembled but NOT entered: the
-          # system reader's run is blocked (fortran_bss_plan.md "R3d item
-          # 4, the system reader, step 2: MEASURED").  Its hook:
+          ("FIOGET  B, IOSGET                   !the system reader: iocs_scr.strap"
+           if READER else
+           "FIOGET  B, IOTGET                   !the tape: iocs_tape.strap"),
+          # Without READER, iocs_scr.strap's IOSGET is assembled but NOT
+          # entered.  Its hook for the other units:
           "FIOGTT  B, IOTGET                   !IOSGET's other units",
           "FIOREW  B, IOTREW                   !REWIND of a decimal tape: iocs_tape.strap",
           "FIODSK  B, IOERR                    !no disk IOD in this job's FIOTAB",
@@ -395,9 +415,21 @@ def iocs_program(data, fm30, nobs):
     Dd = ["        CNOP"]
     Dd += words("C100", a8_words(fc["100"]))
     Dd += words("C30", a8_words(fm30))
-    Dd += words("FORM", a8_words(data[0]))
-    Dd += ["TAPE    DD(BU,64), (16)%016X" % iword(TAPE_UNIT),
-           "NOBS    DD(BU,64), (16)%016X" % iword(nobs),
+    if READER:
+        main = statements(9, 75)
+        assert format_text(main["400"]) == "(10A8)" and format_text(main["100"]) == "(16I5)"
+        Dd += words("C400", a8_words(format_text(main["400"])))
+        Dd += words("C100M", a8_words(format_text(main["100"])))
+        # read from the reader, not planted
+        Dd += ["FORM    DD(BU,64), 0", "        DR(N), (9)",
+               "TAPE    DD(BU,64), 0"]
+        for name in ("NOSAM", "GROUP", "NOTRAN"):
+            Dd += ["%-7s DD(BU,64), 0" % name]
+        Dd += ["IT      DD(BU,64), 0", "        DR(N), (11)"]
+    else:
+        Dd += words("FORM", a8_words(data[0]))
+        Dd += ["TAPE    DD(BU,64), (16)%016X" % iword(TAPE_UNIT)]
+    Dd += ["NOBS    DD(BU,64), (16)%016X" % iword(nobs),
            "ONE     DD(BU,64), (16)%016X" % fword(1),
            # FIOREF (CHOSEN): one decimal tape IOD, unit 5, reference 1.0
            "FIOREF  XW, 1.0, 0, 0",
@@ -469,6 +501,8 @@ def main():
     if TAMPER == "iostab":
         return 1
     S = G.image().symtab
+    if READER:
+        G.FROM_READER = True
     with tempfile.TemporaryDirectory() as tmp:
         res, S1, d1 = G.stage1(tmp)
         st = G.judge1(res, S1, d1)
@@ -553,10 +587,33 @@ def main():
             oper.append((sy["IOTRW2"] // 32, 34, 2))
         if rdr and os.environ.get("R3D4_SCRPROBE") != "nocs":
             oper.append((sy["DSTART"] // 32, 32))
+        bench = dict(reel=reel, reader_image=rdr)
+        if READER:
+            # THE DECK IN THE READER (CHOSEN, plan "steps 2-3"): JOB and TYPE,
+            # then FORM and the control card.  OPERATOR ACTIONS: the reader
+            # readied at ZJOBC1 (as stage 1); refilled with the data cards
+            # and readied at the spooler's wait for the reader, 224526.00,
+            # after SERVICE THE CARD READER; OUTPT (unit 0) readied at the
+            # first KCHOPN wait, tape 4156 (unit 2) at the second.
+            deck = [G.type_card("JOB,CHITRAN"), G.type_card("TYPE,GO,FORTRAN"),
+                    data[0], data[1]]
+            prog.reader = [v for c in deck for v in cards.card_words(c)]
+            assert len(prog.reader) == 60
+            outpt = os.path.join(tmp, "outpt.tape")
+            with open(outpt, "wb") as fh:
+                fh.write(bytes(8 * G.REEL_WORDS))
+            kch = os.environ.get("R3D4_KCH", "1,2").split(",")
+            oper = [(S["ZJOBC1"] // 32, 32), (S["KCHOPN"] // 32, 34, 0, int(kch[0])),
+                    (S["KCHOPN"] // 32, 34, 2, int(kch[1]))] + oper[1:]
+            bench = dict(reel=outpt, reels={2: reel},
+                         reader_deck=(30, [(G.JOB2_STOP, 1, 30, 30)]))
+            reads += [("form%d" % k, w("FORM") + k) for k in range(10)]
+            reads += [(nm.lower(), w(nm)) for nm in ("NOSAM", "TAPE", "GROUP", "NOTRAN")]
+            reads += [("it%d" % k, w("IT") + k) for k in range(3)]
+            reads += [("stic", S["STIC"] // 64), ("badopx", d.symtab["BADOPX"] // 64)]
         r = G.run_bench(tmp, "StretchIocsTapeTb", [prog], reads, stop_hw=halt,
                         step_cap=int(os.environ.get("R3D4_STEPS", 12000000)),
-                        cycle_bound=80000000, operator_signal=oper, reel=reel, tape_ready=0,
-                        reader_image=rdr)
+                        cycle_bound=80000000, operator_signal=oper, tape_ready=0, **bench)
     g, out = r[0]
     if g is None:
         print(out[-3000:])
@@ -566,6 +623,16 @@ def main():
         with open(os.environ["R3D4_KEEP"], "w") as fh:
             fh.write(out)
     print("INFO stopped at half-word %s after %s cycles" % (g["_stopped"], g["_cycles"]))
+    if READER:
+        import check_console_text
+        print("INFO READER: STOPC %s, STIC %o.%02o, BADOPX %016x" % (
+            G.field(g["stopc"] or 0, 0, 18), G.field(g["stic"] or 0, 0, 24) // 64,
+            G.field(g["stic"] or 0, 0, 24) % 64, g["badopx"] or 0))
+        print("INFO READER: operator %s" % g["_operat"])
+        print("INFO READER: reports %s" % " ".join("%s:%s" % x for x in g["_reports"]))
+        print("INFO READER: OUTPT (common reel) %d words written; own reels %s" % (
+            len(g["_tape"]), sorted(set(u for u, _a, _v in g["_tapeu"]))))
+        print("INFO READER: console %r" % " ".join(check_console_text.console_text(out).split()))
     if os.environ.get("R3D4_SCRPROBE"):
         print("INFO SCRPROBE scrf %s scrm %016x" % (g["scrf"], g["scrm"] or 0))
         want = [v for c in data[:2] for v in cards.card_words(c)]

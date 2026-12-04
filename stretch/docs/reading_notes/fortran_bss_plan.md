@@ -1724,6 +1724,26 @@ kept.
   - `iocs_scr.strap` (step 3): assembled in the tape test; IOSTAB is
     checked word for word against cards.py and a8.py; never entered.
 
+**OWNER DECISIONS, 2026-12-04 (recorded as given):**
+- **Per-unit reels** (way forward 1 above), not CHITRAN as a precompiled
+  `TYPE,GO` job (way forward 2 is ruled out).
+- **`REEL,PUL04156` is kept** (the CHOSEN reel number of the first slice;
+  p.46 prints `REEL,PUL`).
+- **STRAP II: P = message 31.**
+
+**Per-unit reels: BUILT 2026-12-04** (`bsv/StretchIO.bsv` "THE REELS",
+`bsv/StretchTapeSourceFile.bsv`, `bsv/host_tape.c`; checked by
+`tests/check_tape_reels.py` on `decks/io_tape_reels.strap`).  Reference
+Manual printed p.120 (PDF 123): after LOCATE "all operations giving this
+channel address refer to the same device"; printed p.133 (PDF 136, read in
+the ink 2026-12-04): up to eight units on one tape control.  Every tape
+method acts on the selected unit's reel.  In a host build unit u has its
+own reel and position when `$STRETCH_TAPE_<u>` names a file; every other
+unit shares the common reel `$STRETCH_TAPE` and its one position, as
+before, so a bench that names no own reel is unchanged.  The vector build
+keeps one reel.  `check_bss_mcp_go.run_bench(reels={unit: path})` mounts
+them; an own reel's writes are `got["_tapeu"]`.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.

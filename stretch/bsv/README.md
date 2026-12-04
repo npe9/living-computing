@@ -294,8 +294,20 @@ execution operations: `EX` executes as of 2026-09-25 and `EXIC` as of
   `TAPEREADY=MASK`; the default is every unit ready, as before).  Found
   by naming the traps MCP took after its held $W: one CS readied every
   unit, so MCP's KSTAB (MCP printed p.126 l.2) cleared CT21's MOUNT too.
-  One reel still serves every unit, and a not-ready unit gives no Unit
-  Not Ready Reject (NOT MODELLED); `decks/io_tape_unit_ready.strap`.]*
+  A not-ready unit gives no Unit Not Ready Reject (NOT MODELLED);
+  `decks/io_tape_unit_ready.strap`.  **Per-unit reels, 2026-12-04 (an
+  owner decision):** every tape method acts on the selected unit's reel
+  (printed p.120, PDF 123: after LOCATE "all operations giving this
+  channel address refer to the same device"; printed p.133, PDF 136, both
+  read in the ink: up to eight units on one control).  In a host build
+  (`-D HOST_TAPE`, `host_tape.c`) unit u has its own reel and its own
+  position when `$STRETCH_TAPE_<u>` names a file; every other unit
+  shares the common reel `$STRETCH_TAPE` and its one position, which is
+  the model as it was, so a bench that sets no `STRETCH_TAPE_<u>` is
+  unchanged.  An own reel's writes are traced as `TAPE_WRITE_U<u>`.  The
+  vector build (no `HOST_TAPE`, the bitstream path) keeps one reel for
+  all units: no BDPI, and no eight more 16-word images.
+  `tests/check_tape_reels.py`, `decks/io_tape_reels.strap`.]*
 - **The operator's console, IBM 7152 + 7623, channel 35** —
   Reference Manual printed p.150, which is its whole specification in
   one page. A **WRITE** prints and keeps its place across
@@ -2408,7 +2420,8 @@ of these).
    one-tape-unit-per-channel simplification — a bigger step than
    anything else in this list, see `StretchIO.bsv` "INSTRUCTIONS";
    *partly overtaken 2026-11-19: LOC selects a unit and each unit has
-   its own ready bit, but the units still share one reel*);
+   its own ready bit; 2026-12-04: in a host build each unit may have
+   its own reel and position, `$STRETCH_TAPE_<u>`*);
    chaining and multiple-block operation (currently decoded into the
    control word but ignored by the transfer FSM — every RD/W is a
    single block against a device's one fixed image); CBJ for an

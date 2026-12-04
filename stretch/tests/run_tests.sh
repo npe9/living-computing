@@ -2583,6 +2583,15 @@ run "TAPE CONTROL: LOCATE selects a unit, and CCW's unit-ready bit is that unit'
     "c0:320=0x0000200000000000" "c1:321=0x0" "c2:322=0x0000210000000000" \
     "c3:323=0x0000010000000000" "c4:324=0x0000210000000000" "c5:325=0x0000210000000000" "PC=418"
 
+# >>> EACH TAPE UNIT ITS OWN REEL AND POSITION, 2026-12-04 (owner decision). <<<
+# Reference Manual printed p.120 (PDF 123) and p.133 (PDF 136), read in the
+# ink: after LOCATE every operation refers to the selected unit; up to eight
+# units on one control.  A host-tape build (-D HOST_TAPE): units 1 and 2 get
+# their own reels ($STRETCH_TAPE_1/_2), units 0 and 3 share the common reel;
+# then the same deck on the common reel alone (the model as it was).
+# MEASURED INJECTIONS: check_tape_reels.py's header.
+run "TAPE UNITS: each unit's own reel and position, the common reel shared as before" python3 check_tape_reels.py
+
 run "MCP's ENTRY: BE into a protected word, SIC/BD interrupt entry" ./run_program.sh ../decks/be_sic_interrupt_entry.strap StretchBeSicTb "PC=4250" \
     "saved_ic:2368=149155349377587200" "entries:2369=35184372088832"
 
