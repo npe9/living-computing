@@ -511,6 +511,30 @@ FORMS = {
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
+# U3e eighteenth step (2026-12-04): put_marked_value's own row, the entry
+# (3278) for an operand with the immediate's tag held directly (a REFo,
+# MRB off).  ODPF0_OWN_ROW (INFERENCE, from the held words read with
+# mekbn --rtl): the S stage gives MAR1 := A[y]'s pointer, nothing else.
+# Support: 3278 reads [MAR1] into MDR1 and pushes MAR1 on R19, the one-cell
+# free list (XR, MDR2 := the old head; MAR2, R19 := {VECT0x, MAR1}); 3279
+# links it ([MAR1] := the old head), A[x] := the word read, CNDF 9 its
+# REFo test; 327a MAR1, A[y] := the word read and branches back to 3278
+# on a REFo (the chain walk, each single reference freed as it is
+# passed), and its CNDF 7 EM1 34 is case_tag_setup mdr1 2 (column 5) on
+# the word read (pu.CASE_TAG_SETUP); 327b's JMPF 3 case-branches to 3260
+# | that TDAR (an integer: 2, 3262: A[x] := MDR1, then 3297 end).  So no
+# word of the row reads MDR1 or TDAR from the S stage: MDR1 is left STALE
+# (whether the S stage loads it is NOT discriminated) and TDAR None; MAR1's
+# tag is never read (R19 takes {VECT0x, MAR1's value}), so it is given 00
+# (OURS).  Run at u3e_ipl 557 (put_marked_value 0, 0: x = y, so which of
+# 3279's and 327a's register writes is A[x] and which A[y] is NOT
+# discriminated; A0 = {REFo, f200000b}, the cell an integer): 3278, 3279,
+# 327a, 327b, 3262, 3297.  The walk's second pass (a REFo to a REFo),
+# 3260's other rows and the MRB-on twin (REFx: entry or entry | 4) are NOT
+# run.  Injections (u3e_ipl.py): 'pmv_own_row_off' (the old raise),
+# 'pmv_own_mar1_stale' (MAR1 not given).
+ODPF0_OWN_ROW = True    # injection 'pmv_own_row_off'
+ODPF0_OWN_MAR1 = True   # injection 'pmv_own_mar1_stale'
 ODPF0_TDAR = True       # injection 'pmv_tdar_off'
 ODPF0_COLUMN = lambda tdpf: 7 - tdpf    # noqa: E731 (injections 'pmv_tdar_col6' / '_col7')
 LABEL_CELL_ADDR = False     # injection 'psc_form_label' (u3e_ipl.py)
@@ -1007,9 +1031,16 @@ def setup(pu, name):
             raise SStageUnknown('ODPF 0 start for %s: ODPF %d, immediate %s'
                                 % (name, nc['ODPF'], imm))
         own = pu.an[pu.ir_field(mar)]
+        if ODPF0_OWN_ROW and not _pu.is_stale(own) and own[0] == imm:
+            # the immediate's own row (U3e eighteenth step, ODPF0_OWN_ROW
+            # below): the entry itself, MAR1 := A[y]'s pointer
+            pu.wr[mekbn.MAR1] = (0, own[1]) if ODPF0_OWN_MAR1 else _pu.STALE
+            pu.wr[mekbn.MDR1] = _pu.STALE
+            pu.tdar = None
+            return start
         if _pu.is_stale(own) or own[0] & ~1 == imm & ~1:
-            # the immediate's own row (entry 3278, [MAR1] read) and its
-            # MRB-on twin: not run, so not decided (ODPF0_OTHER_ROW)
+            # the immediate's MRB-on twin (REFx): not run, so not decided
+            # (entry or entry | 4)
             raise SStageUnknown('ODPF 0 start for %s on tag %s: the immediate\'s row not run'
                                 % (name, 'STALE' if _pu.is_stale(own) else '%02x' % own[0]))
         pu.wr[mekbn.MDR1] = own

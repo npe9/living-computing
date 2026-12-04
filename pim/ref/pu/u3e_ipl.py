@@ -287,9 +287,14 @@ PIMM_WAITING = 6
 # copying arm reached by a wake / get_bound_value, read_variable's
 # dereference, R19's refill).  429-554 match; STOP 557 at put_marked_value
 # on a REFo (its own-tag row 3278, not run: setup.ODPF0_OTHER_ROW).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=554, words=20310,
-                  stop='557 put_marked_value "ODPF 0 start for put_marked_value on tag 06:'
-                       ' the immediate\'s row not run"')
+# Eighteenth step (2026-12-04; ref/pu/readme/u3e.md "U3e, eighteenth
+# step"): put_marked_value's own row on a REFo (setup.ODPF0_OWN_ROW: the
+# entry 3278 with MAR1 := A[y]'s pointer; the cell freed to R19 and the
+# value copied, declared against pimm.py's marked reference and carried,
+# u3_goals PMV_DEREF).  557-607 match; STOP 610 set_vector_element on a
+# REF operand (0d87's dereference, 0d95 ADF 3).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=607, words=20528,
+                  stop='610 set_vector_element 0d95: ADF 3')
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -727,6 +732,12 @@ INJECT = {
     'read_deref_undeclared': _set(U3, DECLARE_READ_DEREF=False),
     'read_deref_carried_off': _set(U3, CARRY_READ_DEREF=False),
     'r19_refill_undeclared': _set(U3, DECLARE_R19_REFILL=False),
+    # The eighteenth step's rules off (OBSERVED in the step's README section)
+    'pmv_own_row_off': _set(SU, ODPF0_OWN_ROW=False),
+    'pmv_own_mar1_stale': _set(SU, ODPF0_OWN_MAR1=False),
+    'pmv_refo_free_undeclared': _set(U3, DECLARE_PMV_REFO_FREE=False),
+    'pmv_refo_regs_undeclared': _set(U3, DECLARE_PMV_REFO=False),
+    'pmv_refo_carried_off': _set(U3, CARRY_PMV_REFO=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

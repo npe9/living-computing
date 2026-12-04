@@ -1430,6 +1430,7 @@ def run(verbose=False, entry=None, prog=None):
     FRESH.clear()
     READ_SINGLE.clear()
     READ_DEREF.clear()
+    PMV_DEREF.clear()
     del FREED[:]
     CARRIED.clear()
     del REFILLS[:]
@@ -1625,8 +1626,11 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_susp_push(p, r0, fails)
             if base == 'display_console':
                 fails += cmp_console(p, m, rn, lines, ns0)
+            refo_row = base == 'put_marked_value' and PMV_REFO_ROW in [u for u, _ in p.trace[n0:]]
+            if refo_row and DECLARE_PMV_REFO_FREE:
+                fails = declare_col_free(p, an0, mem0, r0, fails)
             if base == 'put_marked_value' and DECLARE_MARKED_CARRIED:
-                fails = declare_marked_carried(p, m, fails)
+                fails = declare_marked_carried(p, m, fails, refo_row and DECLARE_PMV_REFO)
             if base != 'put_marked_value':
                 CARRIED.difference_update(int(ln.split()[1]) for ln in lines
                                           if ln.startswith('R '))
@@ -1897,6 +1901,10 @@ def same_carried(rn, fv, pv, what):
         return True
     if CARRY_READ_DEREF and fv and pv and not PU.is_stale(fv) and (tuple(fv), tuple(pv)) in READ_DEREF:
         print('      declared: %s holds %s, pimm.py %s (read_deref, carried)'
+              % (what, fmt(fv), fmt(pv)))
+        return True
+    if CARRY_PMV_REFO and fv and pv and not PU.is_stale(fv) and (tuple(fv), tuple(pv)) in PMV_DEREF:
+        print('      declared: %s holds %s, pimm.py %s (put_marked_value refo, carried)'
               % (what, fmt(fv), fmt(pv)))
         return True
     return rn.same(fv, pv, False, [], what)
@@ -2812,11 +2820,33 @@ def declare_deref_reg(p, an0, fails, mem0=None):
 # 'pmv_carried_undeclared' (u3e_ipl.py).
 DECLARE_MARKED_CARRIED = True
 CARRIED = set()
+# U3e eighteenth step (2026-12-04): put_marked_value x, y on A[y] a REFo
+# held directly runs the immediate's own row (setup.ODPF0_OWN_ROW): the
+# firmware walks the single reference, gives its cell back to R19 (the
+# cell := {VECT0x, the old head}) and puts the value reached in A[x] and
+# A[y] (MRB as read); pimm.py marks the reference (TR-248 sec. 6, PDSS
+# marks the source first): x = y = {REFx, cell}, and collects nothing.
+# Declared (OURS, projections of the firmware's single-reference GC, which
+# pimm.py does not have): the freed cell as declare_col_free's (the end of
+# A[y]'s REFo chain before the instruction, linked to R19's old head;
+# DECLARE_PMV_REFO_FREE), and the registers as declare_marked_carried's
+# (V the end of pimm.py's chain, a constant; DECLARE_PMV_REFO), x then in
+# CARRIED.  Applied only when the trace holds 3278 (PMV_REFO_ROW).
+# Injections (u3e_ipl.py): 'pmv_refo_free_undeclared',
+# 'pmv_refo_regs_undeclared'.
+# The register pair (V, pimm.py's {REFx, cell}) is then carried where the
+# value is copied on (same_carried: a set_* argument, a record cell, a
+# pick's argument; PMV_DEREF, CARRY_PMV_REFO), as READ_DEREF's.
+PMV_REFO_ROW = 0x3278
+DECLARE_PMV_REFO_FREE = True
+DECLARE_PMV_REFO = True
+CARRY_PMV_REFO = True
+PMV_DEREF = set()             # (the firmware's value, pimm.py's {REFx, cell})
 
 
-def declare_marked_carried(p, m, fails):
+def declare_marked_carried(p, m, fails, refo_row=False):
     x, y = p.ir_field('x'), p.ir_field('y')
-    if y not in CARRIED:
+    if y not in CARRIED and not refo_row:
         return fails
     out, ok = [], True
     for f in fails:
@@ -2824,16 +2854,24 @@ def declare_marked_carried(p, m, fails):
         if hit and int(hit.group(1)) in (x, y):
             v = (int(hit.group(2), 16), int(hit.group(3), 16))
             w, n = (int(hit.group(4), 16), int(hit.group(5), 16)), 0
+            pw = w
             while w and w[0] & ~1 == pimm.REF and n < 16:
                 w, n = m.mem.get(w[1]), n + 1
             if n and w and w[0] not in check_pu.POINTER_TAGS and v == (w[0] & ~1, w[1]):
-                print('      declared: A%s := %s, the end of pimm.py\'s chain (carried from'
-                      ' A%d)' % (hit.group(1), fmt(v), y))
+                if y in CARRIED:
+                    print('      declared: A%s := %s, the end of pimm.py\'s chain (carried from'
+                          ' A%d)' % (hit.group(1), fmt(v), y))
+                else:
+                    print('      declared: A%s := %s, the end of pimm.py\'s chain (put_marked_value'
+                          ' refo row; pimm.py %s)' % (hit.group(1), fmt(v), fmt(pw)))
+                    PMV_DEREF.add((v, pw))
                 continue
             ok = False
         out.append(f)
     if ok:
         CARRIED.add(x)
+        if refo_row:                # A[y] holds the value too (x == y at u3e_ipl 557)
+            CARRIED.add(y)
     return out
 
 
