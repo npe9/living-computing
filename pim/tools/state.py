@@ -174,7 +174,7 @@ PU_OPEN = [
      ' set_marked_value on a REFx (1135): ODPF7_TAGS_RUN + 07, COND false, 32b9 -> the REFx row'
      ' 32a1 (read, not freed), 3298-3299, ATOMx row 32a5 (MRB off, discriminated), 32b4; the value'
      ' vs pimm.py\'s {REFx, cell} declared (SMV_REFX_ROW, OURS projection); the 32ba walk vs 32a1'
-     ' NOT discriminated at 1135; a second hop, rows 8-f, 32b2 NOT run'),
+     ' told apart only by the walk projection\'s REFo premise; a second hop, rows 8-f, 32b2 NOT run'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

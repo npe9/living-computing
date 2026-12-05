@@ -1653,7 +1653,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails += cmp_console(p, m, rn, lines, ns0)
             ran = [u for u, _ in p.trace[n0:]]
             refo_row = base == 'put_marked_value' and PMV_REFO_ROW in ran \
-                or base == 'set_marked_value' and SMV_REFO_ROW in ran
+                or base == 'set_marked_value' and SMV_REFO_ROW in ran \
+                and smv_y_tag(p, an0) == pimm.REF
             if refo_row and DECLARE_PMV_REFO_FREE:
                 fails = declare_col_free(p, an0, mem0, r0, fails)
             refx_row = base == 'set_marked_value' and DECLARE_SMV_REFX \
@@ -3108,6 +3109,17 @@ PMV_DEREF = set()             # (the firmware's value, pimm.py's {REFx, cell})
 # must stay undeclared.  Injection (u3e_ipl.py): 'smv_refx_undeclared'.
 SMV_REFX_ROW = 0x32a1
 DECLARE_SMV_REFX = True
+# The REFo walk's projection (a single reference's cell freed, the value
+# reached) holds only when A[y] WAS a REFo before the instruction: a walk
+# entered on a REFx (a shared cell) is left undeclared.  Without this the
+# walk on a REFx gives the same value, word count, R19 and memory at 1135
+# as 32a1 and was declared as the walk (injection 'smv_cond_mrb_blind'
+# then PASSed, only its declaration lines differing).
+
+
+def smv_y_tag(p, an0):
+    a = an0.get(p.ir_field('y'))
+    return None if not a or PU.is_stale(a) else a[0]
 
 
 def declare_set_marked(p, m, rn, lines, r0, fails, refo_row, row='refo walk'):
