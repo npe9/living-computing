@@ -338,6 +338,10 @@ the observed point is the first STOP / FAIL line.
                           190 / 188 words: probes, CNDF f not told apart
   prio_loop_carry / _borrow  prio STOP at 1da3 (JMPF 1 multiway, low-bit
                           source UNKNOWN), 22 / 24 words: probes
+  (U3e twentieth step, 2026-12-05: 1d94 carry adopted, the multiply run;
+  cnd1_carry and prio_loop_carry are the pinned run now, SUPERSEDED below;
+  cnd1_borrow and prio_loop_borrow: prio MOVED, 4 of 15 matched as
+  pinned but 67 words for 44, the swapped factors)
   Re-diffed (changed only): c_on_true twovar FAIL 6 (wait_atom R04; was
   STOP 10), f_jump_raise twovar STOP 6 at 3971 (was 3978), ccf_bits
   append2 STOP 8 at 2267 (was 2250, CNDF d).
@@ -692,10 +696,15 @@ CRRP_HELD_PINNED = dict(steps=26, matched=26, slices=0, picks=12, words=432, sto
                         residual=([], [], [[]] * 12))
 TWOVAR_PIMM_HOOKS = [2]
 # 'prio' (path c): two instructions matched, the stop inside the builtin.
-PRIO_WORDS = 17
-PRIO_PINNED = dict(steps=15, matched=2, slices=0, picks=0, words=PRIO_WORDS,
-                   stop=(2, '1d94: CNDF 1 (condition not known)'),
-                   residual=([], [], []))
+# U3e twentieth step (2026-12-05): the builtin runs to its end (the
+# multiply, pu.MULTIWAY_JR_WORDS; A3 = fffff x 64 = 063fff9c, VPIM's
+# formula, DECLARE_PRIO_FORMULA; digits 4 and 6: table rows 1d84 / 1d86),
+# set_variable matches, and the stop is enqueue_goal_with_priority's
+# set-up (no setup.FORMS entry: pimm.py drops the priority).
+PRIO_WORDS = 44
+PRIO_PINNED = dict(steps=15, matched=4, slices=0, picks=0, words=PRIO_WORDS,
+                   stop=(4, "'no set-up form for enqueue_goal_with_priority'"),
+                   residual=([], ['R19', 'cell f2000000'], []))
 STOP_PINS = {'slice': lambda: SLICE_HELD_PINNED, 'crr_proceed': lambda: CRRP_HELD_PINNED,
              'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED,
              'twovar': lambda: TWOVAR_PINNED, 'prio': lambda: PRIO_PINNED}
@@ -1629,6 +1638,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_sve_old_deref(p, m, rn, an0, r0, n0, fails)
             if base == 'collect_list':
                 fails = declare_collect_list(p, an0, mem0, r0, fails)
+            if base == 'calculate_priority_from_minimum' and DECLARE_PRIO_FORMULA:
+                fails = declare_prio_formula(p, an0, fails)
             if base == 'get_value' and DECLARE_GV_ATOM_MRB:
                 fails = declare_gv_atom_mrb(p, n0, fails)
             if DECLARE_DEREF_REG and base in DEREF_GUARD_OPS:
@@ -2976,6 +2987,51 @@ DECLARE_MARKED_CARRIED = True
 CARRY_DEREF_REG = True
 DEREF_PAIRS = set()           # (the firmware's value, pimm.py's {REF, cell})
 DEREF_NEW = []                # the registers declare_deref_reg just named
+# U3e twentieth step (2026-12-05): calculate_priority_from_minimum x, y on
+# the held firmware (1dda-1de8, the multiply subroutine 1d92-1da9,
+# pu.MULTIWAY_JR_WORDS) gives A[y] := low + ((high - low) >> 12) * X, with
+# high / low the current foster parent's cells 9 / 10 (R13's record, the
+# boot's 20f5-20f7: {INTo, ffffffff}, {INTo, 0}).  That is VPIM's formula
+# (kblt_b_calculate_priority_from_minimum, interpreter/klb_body_blt_cont.
+# psl.c, s_GetFPMaxPriority / s_GetFPMinPriority, _PRIO_SHIFT_AMOUNT 12,
+# b_MultiplyWithTag: HELD-SOURCE, vpim.tar.Z, docs/nonlocal/MANIFEST.md).
+# pimm.py has no shoen and gives Y = X (OURS, pimm_semantics.md).
+# Declared (a projection): the 'reg y' difference is dropped when the
+# firmware's value is the formula on the firmware's own record (checked
+# here, word for word: PRIO_FORMULA) and pimm.py's is X.  Not carried:
+# nothing copies A[y] before the stop (1132-1134 match without it).
+# Injections (u3e_ipl.py) 'prio_formula_undeclared', 'prio_formula_check'.
+DECLARE_PRIO_FORMULA = True
+PRIO_FORMULA = [12]           # VPIM's _PRIO_SHIFT_AMOUNT (an injection changes it)
+
+
+def declare_prio_formula(p, an0, fails):
+    """DECLARE_PRIO_FORMULA, above."""
+    x, y = p.ir_field('x'), p.ir_field('y')
+    out = []
+    for f in fails:
+        if f.startswith('reg %d: firmware ' % y):
+            fv, xv = p.an.get(y), an0.get(x)
+            fp = p.r.get(0x13)
+            hi = fp and p.mem.get((fp[1] + 9) & PU.M32)
+            lo = fp and p.mem.get((fp[1] + 10) & PU.M32)
+            w = f.split()
+            try:
+                pv = w[w.index('pimm.py') + 1].split(':')
+                pv = (int(pv[0], 16), int(pv[1], 16))
+            except (ValueError, IndexError):
+                pv = None
+            ok = all(v and not PU.is_stale(v) for v in (fv, xv, hi, lo)) and pv
+            if ok:
+                want = (lo[1] + (((hi[1] - lo[1]) & PU.M32) >> PRIO_FORMULA[0]) * xv[1]) & PU.M32
+                ok = fv == (pimm.INT, want) and pv == (pimm.INT, xv[1])
+            if ok:
+                print('      declared: A%d := %s = %x + ((%x - %x) >> %d) * %x (VPIM\'s formula'
+                      ' on R13\'s record), pimm.py %s (prio_formula, OURS range)'
+                      % (y, fmt(fv), lo[1], hi[1], lo[1], PRIO_FORMULA[0], xv[1], fmt(pv)))
+                continue
+        out.append(f)
+    return out
 
 
 PIMM_NOW = {}                 # pimm.py's registers and memory after the step (run())
@@ -4131,6 +4187,16 @@ INJECT = {
     'col_free_undeclared': lambda: globals().update(DECLARE_COL_FREE=False),
     'prio_loop_carry': lambda: _prio_loop('carry'),
     'prio_loop_borrow': lambda: _prio_loop('borrow'),
+}
+# U3e twentieth step (2026-12-05): the U3d probes that read CNDF 1 as
+# 'carry' everywhere are the adopted reading at 1d94 now (pu.CND1_WORDS),
+# so the prio run under them is the pinned run; the rule is covered by
+# u3e_ipl's 'mul_cnd1_off' (STOP 1131 at 1d94) and 'mul_cnd1_borrow'
+# (caught by the word count).  The borrow probes stay: prio under them
+# takes the swap and moves.
+SUPERSEDED = {
+    'cnd1_carry': 'pu.CND1_WORDS 1d94 (u3e_ipl mul_cnd1_off, mul_cnd1_borrow)',
+    'prio_loop_carry': 'pu.CND1_WORDS 1d94 and pu.MUL_SHIFT_WORDS (u3e_ipl mul_cnd1_off, mul_shl_off)',
 }
 
 

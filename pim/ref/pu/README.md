@@ -131,7 +131,11 @@ through a REFo, freed cells declared), `otherwise` suspending, 557-1007
 match, STOP 1012 `wait_value`; nineteenth step: `wait_value` on two
 strings (34be's exit COND, the string compare), `set_marked_value` on an
 INTo, `write_marked_value`, dereference pairs carried, 1012-1125 match,
-STOP 1131 `calculate_priority_from_minimum` at 1d94, CNDF 1). Story:
+STOP 1131 `calculate_priority_from_minimum` at 1d94, CNDF 1; twentieth
+step: the builtin's radix-16 multiply 1d92-1da9 run (1d94 carry, jr at
+1da2, 1da3's goto jr), its value VPIM's formula on the boot's shoen range
+(declared against `pimm.py`'s OURS Y = X), 1131-1134 match, STOP 1135
+`set_marked_value` on a REFx). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep

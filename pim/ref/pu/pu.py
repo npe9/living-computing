@@ -357,6 +357,17 @@ GSET_SHIFT_WORDS.add(0x3c5c)
 # last word with bits set: any other shift gives another code than
 # pimm.py's).  Injection 'hash_shl_off' (u3e_ipl.py: STOP 417 at 26f1).
 GSET_SHIFT_WORDS.add(0x26f1)
+# U3e twentieth step (2026-12-05): the multiply subroutine 1d92-1da9
+# (MULTIWAY_JR_WORDS): 1d9d MAR1, W16 := MDR1 shift_left 4 (AS1F 2 / AS2F
+# 0: mdr1 with the EM1 constant 4, rassy's with_constant), 1da0 W16 :=
+# MDR1 shift_left 4 (the next pass's 16m), 1da2 MAR2 := MDR1 shift_left
+# MDR2 (MDR2 = 3 from 1da1's S1 EM3 immediate: 8m), and 1da5 MDR1 :=
+# MDR1 shift_left 2 (the overflow check's digit count x 4).  INFERENCE
+# (as 4d3d; the name HELD-SOURCE); discriminated by the product, u3e_ipl
+# 1131 (VPIM's formula, u3_goals.DECLARE_PRIO_FORMULA).  Injection
+# 'mul_shl_off' (u3e_ipl.py: STOP 1131 at 1d9d).
+MUL_SHIFT_WORDS = {0x1d9d, 0x1da0, 0x1da2, 0x1da5}
+GSET_SHIFT_WORDS.update(MUL_SHIFT_WORDS)
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
 # the sequence controller's and the other stages' registers are accessed"
@@ -526,7 +537,8 @@ TDAR_HELD_WORDS.add(0x354a)
 S9_LOAD_JR_WORDS = {0x0f1f, 0x0f22, 0x0f25}
 CND1_WORDS = {0x2981,   # RULES['cnd1_scoped'] (U3e sixth step)
               0x1e7e,   # new_vector's size check, limit - size (U3e eighth step)
-              0x502c}   # set_vector_element's bound, index - length (seventeenth step)
+              0x502c,   # set_vector_element's bound, index - length (seventeenth step)
+              0x1d94}   # the multiply's factor order, MDR1 - MDR2 (twentieth step)
 # U3e eighth step (2026-12-01): a JMPF 1 word's CNDF forms a condition, as
 # any other word's, at J1_CNDF_WORDS only (cndf_free).  HELD-SOURCE for the
 # reading: rassy's special_jump/8 (@30ec) is keyed on EM3, not CNDF (the
@@ -607,7 +619,31 @@ TAG_TO_VALUE_WORDS.add(0x501a)
 # shown only on the probe's VECT2 (n = 2), NOT discriminated otherwise.
 SRA_WORDS = {0x0b6d}
 SPECIAL_DST_WORDS = {0x0f21, 0x0f2a, 0x0f2e, 0x0f31, 0x0f32, 0x0f33}
-SPECIAL_REGS = {0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
+# U3e twentieth step (2026-12-05): the multiply subroutine 1d92-1da9 that
+# calculate_priority_from_minimum calls (1de6) for VPIM's
+# 'low + ((high - low) >> 12) * ratio' (kblt_b_calculate_priority_from_
+# minimum, interpreter/klb_body_blt_cont.psl.c, HELD-SOURCE): a radix-16
+# shift-and-add, one multiplier digit per pass.  Each pass 1da1 forms the
+# digit (MDR2 and YR, YR = f from 1d92), 1da2 writes 'jr' (DSTF e, EM1 10:
+# rassy prints jr as 1da2's destination although its WRBF is set,
+# ref/pu/readme/rassy.md "The rassy-decoding step", row 'JMPF 1 at 1da3',
+# HELD-SOURCE) and 1da3 is rassy's 'base(goto(jr), 1D80)' (same row,
+# HELD-SOURCE form): a jump to 1d80 | the digit, the table 1d81-1d8f that
+# adds digit x MDR1 into XR from MDR1 = m, MDR2 = 2m (1da3), MAR2 = 8m
+# (1da2) and MAR1 = 16m (1da3).  INFERENCE: jr takes the PREVIOUS word's
+# ALU result (SPECIAL_DST_PREV_ALU, as the console words; WRBF ignored at
+# SPECIAL_DST_WRBF_WORDS only), and the base's low four bits are JR's
+# (MULTIWAY_JR_WORDS, RULES['multiway_jr']; the base is 16-aligned, so OR
+# and + agree).  Lineage: the PSI-I microword's BJF, 'indirect branch to
+# JR' (Nakashima thesis Fig. 3-11, printed p.74, docs/psi_microword.md),
+# and JR among the PIM/m PU's sequencer registers (Fig. 3-21, printed
+# p.126).  Discriminated by the product (u3e_ipl 1131 against VPIM's
+# formula, u3_goals.PRIO_FORMULA): injections 'mul_jr_same_alu',
+# 'mul_jr_plus1', 'mul_jr_off' (u3e_ipl.py).
+SPECIAL_DST_WRBF_WORDS = {0x1da2}
+SPECIAL_DST_SAME_WORDS = set()   # injection 'mul_jr_same_alu': the word's own result there
+MULTIWAY_JR_WORDS = {0x1da3}
+SPECIAL_REGS ={0x10: 'jr', 0x18: 'wcs0', 0x19: 'wcs1', 0x1a: 'wcs2', 0x1b: 'wcs3',
                 0x1c: 'gevc_low', 0x1d: 'gevc_high', 0x1e: 'mcr', 0x1f: 'msr'}
 # U3 third step (2026-11-27): alf_high (rassy position 7) is formed from the
 # latch as well: the ALU's first input above its second, unsigned (the
@@ -1645,6 +1681,11 @@ RULES = {
     's9_load_jr': True,
     'tag_to_value': True,
     'special_dst': 'prev',
+    # U3e twentieth step: 1da3's goto jr (MULTIWAY_JR_WORDS); False raises
+    # again (injection 'mul_jr_off'); multiway_jr_add != 0 is the probe
+    # 'mul_jr_plus1' (the digit off by one)
+    'multiway_jr': True,
+    'multiway_jr_add': 0,
     # SD1F 2 / 3: the S1 value goes to MDR1 and MAR1 / MDR2 and MAR2 at
     # once.  rassy's sd1f/2 (@2959): 0 nop, 1 xr, 2 the pair ', mdr1
     # mar1', 3 ', mdr2 mar2' (the two pool constants just before the
@@ -2748,14 +2789,16 @@ class PU:
                 if dst in new:
                     raise Unmodelled(upc, 'ADF and a bus load one register (%s)' % WNAME[dst])
                 new[dst] = res
-            if d == 0xe and not bit(x, mekbn.WRB_BIT) and upc in SPECIAL_DST_WORDS \
+            if d == 0xe and ((not bit(x, mekbn.WRB_BIT) and upc in SPECIAL_DST_WORDS)
+                             or upc in SPECIAL_DST_WRBF_WORDS) \
                     and RULES['special_dst']:
                 # a special register (SPECIAL_REGS by EM1), SPECIAL_DST_PREV_ALU
                 name = SPECIAL_REGS.get(field(x, 'EM1'))
                 if name is None:
                     raise Unmodelled(upc, 'DSTF e EM1 %02x: special register not named'
                                      % field(x, 'EM1'))
-                v = self.alu_prev if RULES['special_dst'] == 'prev' else res
+                v = self.alu_prev if RULES['special_dst'] == 'prev' \
+                    and upc not in SPECIAL_DST_SAME_WORDS else res
                 if v is None or v is UNKNOWN:
                     # nothing in the PE reads these registers back here; the
                     # harness that reads them (u3_goals.cmp_console) FAILs on STALE
@@ -3056,7 +3099,15 @@ class PU:
             kind, conditional = 'jump', False
         taken = True if cj_taken is None else cj_taken
         if mekbn.jk(x) == 1 and kind in ('jump', 'end', 'return'):
-            if kind == 'jump' and em & 4:
+            if kind == 'jump' and em & 4 and upc in MULTIWAY_JR_WORDS \
+                    and RULES['multiway_jr']:
+                # rassy's base(goto(jr), base): the low four bits from JR
+                # (MULTIWAY_JR_WORDS, INFERENCE)
+                jr = self.sreg.get('jr')
+                if jr is None or is_stale(jr) or is_poison(jr):
+                    raise Unmodelled(upc, 'JMPF 1 goto jr with no JR value')
+                target |= (jr[1] + RULES['multiway_jr_add']) & 15
+            elif kind == 'jump' and em & 4:
                 # S2b: a multiway, low target bits ORed in at run time
                 # from a source not identified (INFERRED, inference doc 2.2)
                 raise Unmodelled(upc, 'JMPF 1 EM bit 2: multiway, low-bit source UNKNOWN')
@@ -3076,7 +3127,9 @@ class PU:
                 if RULES['j1_cond_prev_strict'] and self.cond_cycle != cycle - 1:
                     raise Unmodelled(upc, 'JMPF 1 %s?: COND not formed by the previous word' % kind)
                 taken = not prev_cond if em & 1 else bool(prev_cond)
-            elif em & 1:
+            elif em & 1 and not (em & 4 and upc in MULTIWAY_JR_WORDS and RULES['multiway_jr']):
+                # (EM & 7 = 5 at a goto jr is the multiway's own form, as
+                # the size dispatches 1c3e / 1c54, docs/pseudo_pimm_microcode.md)
                 raise Unmodelled(upc, 'JMPF 1 %s with EM bit 0' % kind)
         elif conditional:
             raise Unmodelled(upc, 'conditional %s (not decided)' % kind)

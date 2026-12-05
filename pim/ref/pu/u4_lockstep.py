@@ -59,7 +59,13 @@ the ECR probe's 3 words reach none of them):
                      stream and twovar at 1c65 (its own set-up), the
                      sweep at 01de
   cnd1_no_stop       2 runs FAIL: prio at 1d94 (ref stops, the PU runs
-                     on), the sweep at 0105: the stop path
+                     on), the sweep at 0105: the stop path.  Since U3e's
+                     twentieth step (1d94 decided): 1 run, the sweep at 0105
+  mul_jr_plus1_bsv   3 runs FAIL (U3e twentieth step, 2026-12-05): prio,
+                     ipl and the sweep at 1da3 (the next micro-PC)
+  mul_jr_same_bsv    2 runs FAIL: prio and ipl at 1da3 (prio's first pass,
+                     1d88 for 1d84; ipl's second, 1d80 for 1d8d: its
+                     first coincides, 8m's low bits are the digit 8)
   alf2_all_stop      2 runs FAIL (U3e second step, 2026-11-30; replaces
                      the first step's alf2_no_stop): ipl at 4c52 (the PU
                      stops, ref computes R03 := 1), the sweep at 0126
@@ -125,7 +131,11 @@ PINNED = {
     'slice_short': (17554, 0, None, 110),
     'crr_proceed_short': (17426, 1, '219f', 105),
     'twovar': (17420, 0, None, 152),
-    'prio': (17154, 1, '1d94', 40),
+    # U3e twentieth step: the builtin's multiply runs (1d94 CNDF 1, the
+    # shift_left words, jr at 1da2, 1da3's goto jr mirrored), the run
+    # reaches its set-up stop at 4 (enqueue_goal_with_priority), no PU
+    # stop; was (17154, 1, '1d94', 40)
+    'prio': (17181, 0, None, 45),
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 253),
     # every non-zero word of the WCS once from a synthetic state (sweep());
@@ -181,7 +191,9 @@ PINNED = {
     # U3e nineteenth step (2026-12-04): records and stops unchanged; 11 fewer
     # pokes (34db, 354a, alf_same_tag form COND / hold TDAR in the words
     # the sweep runs); was (21118, 2437, '7fff', 45518)
-    'sweep': (21118, 2437, '7fff', 45507),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # U3e twentieth step: 1d94, 1d9d, 1da0, 1da2, 1da5, 1da3 no longer
+    # stop (6 words more form a record); was (21118, 2437, '7fff', 45507)
+    'sweep': (21124, 2431, '7fff', 45521),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -250,7 +262,10 @@ PINNED = {
     # Nineteenth step: 1008-1125 match (wait_value's 34db COND, 354a TDAR,
     # alf_same_tag mirrored), the run stops in the PU at 1d94 (CNDF 1, the
     # prio stop), matched; was (39623, 0, None, 5541)
-    'ipl': (40266, 1, '1d94', 6234),   # (37447, 0, None, 2993) before U3e step 18
+    # Twentieth step: 1131-1134 match (the multiply), the run reaches its
+    # set-up stop at 1135 (set_marked_value on a REFx), no PU stop; was
+    # (40266, 1, '1d94', 6234)
+    'ipl': (40302, 0, None, 6249),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -258,7 +273,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1058, psi_run=0)   # 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1079, psi_run=0)   # 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -325,7 +340,7 @@ REASONS = [
     (r'JMPF [0-9a-f] conditional (with no condition|tests)', 85),
     (r'JMPF 3 case_branch without a set-up in the word before', 86),
     (r'JMPF 3 (case_branch base .* overlaps|TGT byte)', 87),
-    (r'JMPF 1 EM bit 2: multiway', 88), (r'JMPF 1 \w+\? ', 89),
+    (r'JMPF 1 EM bit 2: multiway', 88), (r'JMPF 1 goto jr with no JR value', 88), (r'JMPF 1 \w+\? ', 89),
     (r'JMPF 1 \w+ with EM bit 0', 90), (r'conditional \w+ \(not decided\)', 91),
     (r'return with an empty micro stack', 92), (r'\+\+ rfar read twice', 94),
 ]
@@ -922,6 +937,12 @@ INJECT = {
                         "(base[3:0] & tdarN.b[3:0]) != 0 || tdarN.b > 15"),
     # U3e sixteenth step: 26f1 (the hash's b << 1) not a shift_left word
     'hash_shl_bsv': ('PimKl1Pu.bsv', "|| upc == 'h26f1)", ")"),
+    # U3e twentieth step: 1da3's goto jr one row off, and jr from 1da2's own
+    # ALU result (pu.MULTIWAY_JR_WORDS, SPECIAL_DST_PREV_ALU)
+    'mul_jr_plus1_bsv': ('PimKl1Pu.bsv', "else target = target | zeroExtend(jr.v[3:0]);",
+                         "else target = target | zeroExtend(jr.v[3:0] + 1);"),
+    'mul_jr_same_bsv': ('PimKl1Pu.bsv', "jr <= isValid(aluPrev) ? validValue(aluPrev).v : pvStale;",
+                        "jr <= isValid(q.seen) ? validValue(q.seen).v : pvStale;"),
 }
 
 

@@ -166,7 +166,9 @@ stops at cell 33. Crr runs out in `proceed`: the run stops at cell 10. A
 suspend on two variables pushes the first onto the suspension stack, takes
 the many-variable path to the allocator `3334`, and stops at cell 1a4. An
 `@priority` goal stops inside `calculate_priority_from_minimum` (`1d94`,
-the carry condition) (`ref/pu/readme/u3d.md`, "U3d, second step"). *Third
+the carry condition) (`ref/pu/readme/u3d.md`, "U3d, second step"; since
+U3e's twentieth step, 2026-12-05, the builtin runs to its end and the
+stop is `enqueue_goal_with_priority`'s set-up, `ref/pu/readme/u3e.md`). *Third
 step* (2026-11-28): the boot loads PIMM.PARAM's values at the cells the
 CSP gives them and runs three more of `start`'s held calls (the sized
 free lists, the export table, the GSET; 4924 words). Cell 1a4 is the

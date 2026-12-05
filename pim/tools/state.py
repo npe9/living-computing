@@ -45,16 +45,20 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, sixteenth step'),
               (PU_U3E, '## U3e, seventeenth step'),
               (PU_U3E, '## U3e, eighteenth step'),
-              (PU_U3E, '## U3e, nineteenth step'))  # an item's key in any
+              (PU_U3E, '## U3e, nineteenth step'),
+              (PU_U3E, '## U3e, twentieth step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
-    ('1da3', '1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided'
-     ' (prio probes)'),
-    ('CNDF 1', '1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop; u3e_ipl'
-     ' 1131 too, both readings reach 1d9d shift_left);'
-     ' decided carry (a >= b) at 2981, 1e7e and 502c only (CND1_WORDS: b_shift_left,'
-     ' new_vector\'s size check, set_vector_element\'s bound; discriminated)'),
+    ('1da3', '1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1\'s ALU result at 1da2 (DSTF e,'
+     ' WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped,'
+     ' discriminated by the product); OR vs + NOT told apart; other goto-jr words not run.'
+     ' The product: VPIM\'s low + ((high - low) >> 12) x X on R13\'s record'
+     ' (DECLARE_PRIO_FORMULA, OURS projection; pimm.py\'s Y = X OURS); 1da5\'s shift amount'
+     ' and the zero-digit, swap, negative and overflow arms NOT run'),
+    ('CNDF 1', 'CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated)'
+     ' and 1d94 (the multiply\'s factor order: NOT discriminated by value, only by the word'
+     ' count); the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
