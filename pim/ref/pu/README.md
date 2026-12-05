@@ -51,6 +51,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
 | [`readme/u3e.md`](readme/u3e.md) | 1497 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
+| [`readme/routine_check.md`](readme/routine_check.md) | 186 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 
 ## Current state, per topic
 
@@ -144,6 +145,19 @@ reads the shared cell, frees nothing; the value reached declared against
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
 with `pu.py` word for word on the lockstep runs counted in `STATE.md`, and over a sweep of the
 whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
+
+**F2, the routine harness (`routine_check.py`).** The held words run one
+instruction from a pre-state the firmware-level model (`../pimf/`)
+generated, and the result is compared with the model's step.
+- Of the 79 form kinds, 65 are reached and 64 have every sample equal
+  (MODEL-STARTED, 560 of 565 samples equal).
+- `put_structured_constant` stops at 31db: a COND carried across the
+  boundary.
+- `enqueue_goal_with_priority` (k 1142) stops at 4c5f: select d with
+  WRBF set and EM1 19, either R19 or W0d.
+- The model reaches k 1141, so the other 14 kinds are UNREACHED.
+
+Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added
