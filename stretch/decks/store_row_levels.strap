@@ -28,15 +28,14 @@
 ! the transmit reads each word after storing the one before (Ref. Manual
 ! printed p.30, forward transmission), so FILL+1..FILL+3 are all FILL's 6
 ! whether or not the stores are held.  Case N: a TI with nothing pending.
-! >>> THE RUN LINE PINS THE MODEL'S SWITCH-OFF BEHAVIOUR, NOT THE PAGES'.
-! <<<  With StretchCore `storeRowLevels` False the three instructions'
-! stores are made at once and reach the `stored` backstop ("NOT
-! recovered: an I-box store ran ahead", three times): WHERET 4240, WHERES
-! 4254, WHERER 4267, DSTT 7, SWA / SWB exchanged, OLDN = X1, X0's refill
-! 3336, X1 9; CYCLES 949, MEMREADS 79 (MODEL).  Switched on (measured
-! 2026-12-04, a scratch copy) every data check takes the pages' values,
-! CYCLES 943, MEMREADS 83.  The run line in tests/run_tests.sh has the
-! observed injections.
+! The run line pins the pages' values: StretchCore `storeRowLevels` is
+! ON (fidelity_plan.md A9 step 8, landed 2026-12-05); CYCLES 943,
+! MEMREADS 83 are MODEL behaviour.  Switched OFF (commit e0257043) the
+! three instructions' stores were made at once and reached the `stored`
+! backstop ("NOT recovered: an I-box store ran ahead", three times):
+! WHERET 4240, WHERES 4254, WHERER 4267, DSTT 7, SWA / SWB exchanged,
+! OLDN = X1, X0's refill 3336, X1 9; CYCLES 949, MEMREADS 79.  The run
+! line in tests/run_tests.sh has the observed injections.
         SLC, (8)4100.0
 START   BD,  $+.32                   ! disable while IA and the mask are set
         LVI, $X13, TBLT

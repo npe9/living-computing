@@ -164,12 +164,9 @@ module mkStretchCore(StretchCore);
   // which could be inside the two clocks before the older level's
   // interruption was seen (intWin), and its stores reached the `stored`
   // backstop in rl_int_recover (decks/int_recovery_levels.strap case B).
-  // NOT BUILT: the store levels themselves (one a word, TR00.722 p.37):
-  // the transfer still writes through mkXmitBox, paced by Table 9's loop
-  // (StretchXmitTiming), with every arm held off (busyXfer) -- with the
-  // look-ahead pre-cleared no older level can interrupt them, so holding
-  // them would change only the ring's occupancy, which nothing after the
-  // transfer reads while it runs.  The final NOOP is the level the
+  // The store levels themselves (one a word, TR00.722 p.37) are built
+  // since A9 step 8, independently of this switch: `storeRowLevels`.  The
+  // final NOOP is the level the
   // transmit / RNX already loads when it starts (loadIboxLevel, A9 step 3).
   // `preClearLevels` is the switch (False: the instruction starts once the
   // look-ahead has drained, as before).  OFF: A MEASURED STOP (A9 step 7
@@ -1257,8 +1254,7 @@ module mkStretchCore(StretchCore);
   // count that time twice is INFERRED, not sourced.  SIC BD's
   // "pre-cleared by 2 test levels" (the levels column prints one store;
   // whether two test levels are loaded besides it is not said).  RNX,
-  // T / SWAP, EXIC (their stores are not held in store levels: the NOT
-  // HELD note at storeNeedsLevel).
+  // T / SWAP, EXIC: their store levels are `storeRowLevels`' (A9 step 8).
   // SEEN since A9 step 6 (4): BR and the taken SIC CBR have deck cases
   // (decks/ibox_multi_level_time, rows C8 and C9: each level dropped gives
   // 594, not 597).  SIC BEW: n = 1 and n = 0 both give 594, so any change
@@ -1417,7 +1413,9 @@ module mkStretchCore(StretchCore);
   // first and the operation has not begun.  MODEL, not a page's mechanism:
   // no page read says how the 7030 holds an execution operation back from
   // an older level's interruption (Table A-2 gives EXIC "N stores", store
-  // levels, NOT BUILT: fidelity_plan.md A9 step 7 (c)).  `execOpsWaitWindow` is the
+  // levels, built since A9 step 8 (`storeRowLevels`): MEASURED with this gate
+  // off, they hold the step but not a non-index subject's effect, so both
+  // stay).  `execOpsWaitWindow` is the
   // switch (False: they start in the window, as before).
   Bool execOpsWaitWindow = True;
   function Bool isExecOp(DecodedInstr d);
@@ -1564,8 +1562,9 @@ module mkStretchCore(StretchCore);
   // head (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
   // level by iboxHazard, the index words 16-31 are given back by the
-  // recovery levels, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled
+  // recovery levels, words 1-6 are not), and the LAAR is not modelled
   // for it (Table A-2 says "yes"; the model's one LAAR is FP-only).
+  // T/SWAP, RNX and EXIC's step: held since A9 step 8 (`storeRowLevels`).
   // deferIboxStores is the switch the attributing injection turns off.
   // (deferIboxStores and iboxStoreWord are above prepWouldAct.)
   Bool storeNeedsLevel = deferIboxStores && !isValid(intPC)
@@ -1630,8 +1629,18 @@ module mkStretchCore(StretchCore);
   // "N times" (the model's one LAAR is FP-only); EXIC's LAAR, printed "No
   // times" (ambiguous).  `storeRowLevels` is the switch (False: these
   // stores are written at once and T / SWAP / RNX are counted as made when
-  // they start, as before).
-  Bool storeRowLevels = False;
+  // they start, as before).  LANDED TRUE in A9 step 8 (2026-12-05): switched
+  // on, 451 of the suite's 453 halt reports were identical; the two that
+  // moved are the backstop decks (int_recovery_levels case B,
+  // preclear_test_level), now at the pages' values, their read and clock
+  // moves TRACED to the recovery (fidelity_plan.md §A9 step 8).  Reached
+  // there only by a FIRST store with a recovery owed: a transmit, SWAP or
+  // RNX reads before it stores, so the latch clocks have passed, and an
+  // owed interruption is taken before a SWAP's first write.  The later-word
+  // paths (xmitWaitsHeld, retireBesideXmit, the fallback, SWAP's second
+  // store) are built and NOT REACHED by any deck (injections NOT CAUGHT,
+  // tests/run_tests.sh at decks/store_row_levels).
+  Bool storeRowLevels = True;
   function Bool rowInstr(DecodedInstr d);
     Bool r = False;
     case (d) matches
@@ -1960,9 +1969,10 @@ module mkStretchCore(StretchCore);
   // made.  A store into an index word (16-31) is given back by the
   // recovery levels since A9 (b) (storeGivenBack; the machine's own
   // pseudo-store route, R23-9732 Figs 3.2.19-3.2.27).  NOT GIVEN BACK: an
-  // I-box store MADE ahead -- into words 0-15, T/SWAP, any other store
-  // isIboxStore counts (T reaches it: decks/int_recovery_levels.strap
-  // case B), or any store while
+  // I-box store MADE ahead -- into words 0-15, a store row's fallback
+  // with the look-ahead full (`storeRowLevels`; before A9 step 8 every
+  // T/SWAP/RNX, which decks/int_recovery_levels.strap case B reached), or
+  // any store while
   // deferIboxStores is off -- so when one has started since the level's
   // load there is no recovery at all (`stored`, below); and any indicator
   // other than the index ones.  No time is charged for the housecleaning: no page found
@@ -1989,7 +1999,9 @@ module mkStretchCore(StretchCore);
       // as before 2026-11-20 (the wrong-way recovery never meets this:
       // iboxHazard holds an I-box store while a guess is pending).  The
       // backstop since the store level (docs/NEXT.md); REACHED by
-      // decks/int_recovery_levels.strap case B (a TI), A9 (b).
+      // decks/int_recovery_levels.strap case B (a TI), A9 (b), until A9
+      // step 8 held the TI's store (`storeRowLevels`): no suite section
+      // prints this line since (its log windows, run s8onrun).
       $display("StretchCore: interruption at half-word %0d NOT recovered: an I-box store ran ahead", nxt);
     else if (advanced || la.count() != 0 || pcReg != nxt) begin
       if (advanced) undoAdvance(r.rec, r.keepX, r.ownInd);
