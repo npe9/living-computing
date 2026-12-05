@@ -201,8 +201,11 @@ PINNED = dict(parts=7, lines=1547)
 # U3e fifteenth step (2026-12-03): pimm.py's write_variable takes a
 # separate variable cell per element (its M line); the IPL parts were
 # 1456151 2674355 2645873 2674760 322833 70737, both models moved together
-PINNED_IPL = {'one file': 1458326, 'two files': 2687330, 'characters': 2658803,
-              'late': 2687735, 'odd': 323948, 'small buffer': 71096}
+# F1 close (2026-12-05): pimm.py's put_list / put_reused_structure of a list
+# MRB off (the held 31d0); the IPL parts were 1458326 2687330 2658803 2687735
+# 323948 71096, both models moved together (re-pinned from the check's report)
+PINNED_IPL = {'one file': 1457869, 'two files': 2684101, 'characters': 2655596,
+              'late': 2684506, 'odd': 323620, 'small buffer': 70966}
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 NIL = (pimm.ATOM, 0)
 BUFFER = 61

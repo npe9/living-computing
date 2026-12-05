@@ -181,7 +181,7 @@ of this module can check, on either model, and injections confirm it:
 | `integer` (guard) | `23:E2 x` | succeeds if `r[x]` is an integer; unbound is noted and fails (manual: suspend), anything else fails | checked, except the unbound case (a `wait` always precedes it) |
 | `modulo` (guard) | `23:F8 x y z` | `r[z]` := remainder of `r[x]` by `r[y]`; an unbound operand is noted and fails; a non-integer or a zero divisor fails the guard (manual: "Fail, Exception"). The remainder takes the dividend's sign, as PDSS's C `%` (`emulator/blt_basic.c`): for negative operands that is PDSS's behaviour, not established for PIM/m. On the Bluespec the divide box takes 32 steps; the count is ours | checked for a small positive length mod 2 only (`lockstep_deca.py`); negative operands and the zero divisor are NOT run |
 | `put_vector_1`, `_5`, `_6` | `23:39`, `3D`, `3E` | as `put_vector_2..4` | `_5` checked; `_1`, `_6` not run |
-| `put_list` | `23:2E x` | two new cells, car then cdr, filled by the two `write_*` that follow; `r[x]` := a list pointer to them | checked (`lockstep_dect.py`) |
+| `put_list` | `23:2E x` | two new cells, car then cdr, filled by the two `write_*` that follow; `r[x]` := a list pointer to them, MRB off (`LISTo`, the held `31d0`; MRB on before F1's close, 2026-12-05) | checked (`lockstep_dect.py`; `ref/pu/check_pu.py` put_list, no declared difference since F1's close) |
 | `put_constant` | `23:30 x`, then a cell | `r[x]` := the whole next cell (`klb_opr.kl1` `r_c40`); two cells | checked for an integer constant (`lockstep_deca.py`); the tag being carried is NOT checked |
 | `get_nil` | `23:BA x` | unify `r[x]` with `[]` (the atom 0) | checked |
 | `wait_atom` | `23:80+r`, atom in the low 24 bits | guard: `r` dereferenced must be that atom; unbound is noted and fails | checked |
@@ -334,15 +334,23 @@ TR-248 (`literature_gaps.md` section 3) and agree where they speak.
   (Mrbof(ptr) == MRBON) SetMrbof(car, MRBON)").
 - **Off:** the result of `new_vector`, the copy `set_vector_element`
   makes (in place the vector's word is given back as it was, which
-  is off), and a new variable's two references.
+  is off), a new variable's two references, and (since F1's close,
+  2026-12-05) a new list: `put_list`'s pointer and
+  `put_reused_structure`'s of a list, as the held words write them
+  (`31d0` `{LISTo, MAR1}`, TGIF 2 EM1 04; `31ec`-`31ee`). A list so made
+  that reaches a merger's input is reused in place (the merger's reuse
+  arm, `3d01`-`3d0c`) where it was copied before; a second reference
+  is marked by the compiler's `*_marked_*` forms, as for vectors.
 - **On:** every other structure pointer, as before (`put_vector_N`,
-  `put_list`, constants in a module), and whatever the test driver
-  passes from a slot, which it keeps.
+  `put_reused_structure` of a vector, constants in a module), and
+  whatever the test driver passes from a slot, which it keeps.
 
 Ours, not the sources': integers and atoms are never marked (PDSS
 marks them; nothing reads the bit); the guard `vector_element` marks
 its result whatever the vector's MRB (PDSS only when it is on); list
-cells are always treated as multiply referenced; the copy in
+cells were always treated as multiply referenced until F1's close
+(2026-12-05: a new list's pointer is now MRB off, as the firmware's);
+the copy in
 `set_vector_element` marks the new vector's elements but does not go
 back and mark the old one's (PDSS does; the old vector is only reached
 by marked pointers); an element cell that is itself an unbound
@@ -371,8 +379,11 @@ always single; the vector box's elements; `mark_element`'s write;
 `new_vector` and the copy coming back marked; the driver's slots).
 **Not caught**: `read_variable` marking although the vector is single
 (no test reads a vector whose word is unmarked: `put_vector_N` marks),
-and the merger taking a message unmarked (every message so far is
-already marked or an unbound cell).
+and the merger taking a message unmarked (every message then was
+already marked or an unbound cell; since F1's close, 2026-12-05, the
+lists `put_list` makes are unmarked, and the u3e run's merger messages
+take the reuse arm on both models: `ref/pu/u3e_ipl.py` injections
+`put_list_mrb_on` and `reused_list_mrb_on`, no Bluespec injection).
 
 ## Deadlock detection (reference model only, 2026-12-04)
 

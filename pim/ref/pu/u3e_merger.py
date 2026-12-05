@@ -667,11 +667,10 @@ def probe_all(names):
 
 
 def _run_to(setup, orig, got):
-    """The ipl run with setup hooked, merger_mrb off (the probes start
-    from the held run's state: A0 MRB off), to _Done."""
+    """The ipl run with setup hooked (the probes start from the held run's
+    state: A0 MRB off; since F1's close the ipl itself runs on it, no
+    merger_mrb to turn off), to _Done."""
     SU.setup = setup
-    mrb = U3.DECLARE_MERGER_MRB
-    U3.DECLARE_MERGER_MRB = False
     if E.VECTOR_LIMIT[0] is not None:
         U3.PARAM_OURS[E.VECTOR_LIMIT_N] = E.VECTOR_LIMIT[0]
     try:
@@ -682,7 +681,6 @@ def _run_to(setup, orig, got):
                 pass
     finally:
         SU.setup = orig
-        U3.DECLARE_MERGER_MRB = mrb
         U3.PARAM_OURS.pop(E.VECTOR_LIMIT_N, None)
     return got
 
@@ -901,9 +899,8 @@ INJECT = {
     'adf3_3d92_off': lambda: PU.ADF3_WORDS.discard(0x3d92),
     'adf3_3e3e_off': lambda: PU.ADF3_WORDS.discard(0x3e3e),
     'adf3_3d5c_off': lambda: PU.ADF3_WORDS.discard(0x3d5c),
-    # the twelfth step's 3cff rule (pu.ALF_PREV_WORDS): u3e_ipl's run no
-    # longer reaches it since merger_mrb sends the ipl down the copying arm
-    # (2026-12-01); the reuse-arm probes do
+    # the twelfth step's 3cff rule (pu.ALF_PREV_WORDS): the reuse-arm
+    # probes reach it (and u3e_ipl's run again since F1's close)
     'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
     'long_em1_free_w_off': lambda: PU.RULES.update(long_em1_free_w=False),
     # the enqueue past 4d25 (2026-12-02): ALF 3 EM2 19 read as 9 (or), and

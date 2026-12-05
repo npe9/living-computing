@@ -3,14 +3,15 @@
 held firmware's state pimf does not keep are dead across instruction
 boundaries on u3e's run.
 
-    python3 ref/pimf/live_u3e.py [-v]
+    python3 ref/pimf/live_u3e.py [-v] [--cond-all]
 
 ref/pu's u3e run (record_u3e.record, u3e_ipl's own U3.run) is recorded a
 second time with, before every instruction's set-up:
   - every W register but W1f poisoned (STALE),
   - every working register (MAR, MDR, XR, YR, ...; pu.wr) poisoned,
   - every special register but istr poisoned,
-  - the flags CGCF, sw00 and sw01 deleted.
+  - the flags CGCF, sw00 and sw01 deleted,
+  - COND poisoned, except before put_structured_constant (COND_LIVE_INTO).
 The poisoned run must still give u3e_ipl's pin (record_u3e refuses
 otherwise) AND, at every boundary, the same compared state (state.PARTS:
 R, A, memory, W1f, istr, the FLAGS) as the clean run: each step's
@@ -33,6 +34,16 @@ import state as ST  # noqa: E402
 
 SU, PU = RU.SU, RU.PU
 DEAD_FLAGS = ('CGCF', 'sw00', 'sw01')
+# COND (pu.cond, the latch the last word that formed one left) is poisoned
+# too, but for the instructions whose held words test a COND none of their
+# own words formed: put_structured_constant (31db's JMPF 1 'end?'; F2's
+# finding, routine_check.py --fields; state.py "COND").  POISON_COND_ALL
+# (the injection --cond-all) poisons it there as well: OBSERVED, the
+# poisoned run STOPs at the first put_structured_constant (k 0, 31db:
+# 'JMPF 1 end? tests a condition formed from a value the harness does
+# not know'; record_u3e: 'u3e matched 0, pinned 1136').
+POISON_COND = True
+COND_LIVE_INTO = {'put_structured_constant'}
 
 
 def poisoned(orig):
@@ -47,6 +58,8 @@ def poisoned(orig):
                 pu.sreg[k] = PU.STALE
         for f in DEAD_FLAGS:
             pu.flags.pop(f, None)
+        if POISON_COND and SU.base(name) not in COND_LIVE_INTO:
+            pu.cond, pu.cond_cycle = PU.STALE, None
         return orig(pu, name)
     return setup
 
@@ -58,6 +71,8 @@ def compared(d):
 
 
 def main(argv):
+    if '--cond-all' in argv:
+        COND_LIVE_INTO.clear()
     clean = RU.load(quiet=True)
     orig = SU.setup
     SU.setup = poisoned(orig)
@@ -78,8 +93,8 @@ def main(argv):
                 break
         else:
             n += 1
-    print('live_u3e: W (but W1f), MAR/MDR/XR/YR, sreg (but istr), CGCF/sw00/sw01 poisoned before every'
-          ' instruction: u3e matched %d, %d/%d boundaries with the compared state equal to the clean run: %s'
+    print('live_u3e: W (but W1f), MAR/MDR/XR/YR, sreg (but istr), CGCF/sw00/sw01, COND (but into'
+          ' put_structured_constant) poisoned before every instruction: u3e matched %d, %d/%d boundaries with the compared state equal to the clean run: %s'
           % (bad['matched'], n, len(clean['steps']), 'FAIL ' + fail if fail else 'PASS'))
     return 1 if fail else 0
 

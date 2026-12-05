@@ -33,14 +33,12 @@ these pre-states are MODEL-STARTED (owner decision 1 of the plan).
 The S stage: setup.FORMS is the instruction's S-stage pipeline (MDR1 /
 MAR1 from An, the tag test's entry row), not a pre-state writer, so it is
 used as decided; u3_goals' per-instruction harness writes (pimm.py's state
-carried, the projections) are NOT used.  The one value the model takes
-that it did not generate is F1's named harness input, A0 at k 339
-(u3_goals.align_merger_mrb, OURS, pimf_vs_u3e.HARNESS_INPUTS), so every
-sample from 339 on is on that trajectory.  --strict runs the model with no
-input (it reaches 356 instructions): there the held words at the merger's
-get_value (k 339) take the reuse arm from the model's own pre-state and
-equal the model, so the input is ref/pu's trajectory's need, not the
-held words'.
+carried, the projections) are NOT used.  Until F1's close (2026-12-05)
+the one value the model took that it did not generate was F1's named
+harness input, A0 at k 339 (u3_goals.align_merger_mrb, OURS); --strict
+ran the model without it (to 356 instructions, the held words at k 339
+equal to the model on the reuse arm).  Since F1's close there is no
+input: pimf runs u3e on its own, and --strict and the default agree.
 
 COMPARED after the instruction: the R file (R04 included), the A file,
 the whole memory, W1f, istr, state.FLAGS, and the next pc (ref/pu's from
@@ -120,6 +118,9 @@ import setup as SU  # noqa: E402
 import pu as PU  # noqa: E402
 import record_u3e as RU  # noqa: E402
 import pimf_vs_u3e as V  # noqa: E402
+# F1's named harness input (A0 at k 339) is gone since F1's close
+# (2026-12-05): pimf runs u3e with none, so --strict and the default agree
+HARNESS_INPUTS = getattr(V, 'HARNESS_INPUTS', {})
 import pimf  # noqa: E402
 import state as ST  # noqa: E402
 import kbn  # noqa: E402
@@ -233,14 +234,14 @@ class ModelRun:
         self.rec = RU.load(quiet=True)
         self.strict = strict
         self.ks = [rs['k'] for rs in self.rec['steps']]
-        self.inputs = {rs['k']: rs['pre'] for rs in self.rec['steps'] if rs['k'] in V.HARNESS_INPUTS}
+        self.inputs = {rs['k']: rs['pre'] for rs in self.rec['steps'] if rs['k'] in HARNESS_INPUTS}
         self.dk, _ = census_kinds()
 
     def apply_inputs(self, k, st):
         """F1's named harness input before step k (the caller applies it
         after comparing the previous step's post-state)"""
         if k in self.inputs:
-            for part, key in [(p, kk) for p, kk, _ in V.HARNESS_INPUTS[k]]:
+            for part, key in [(p, kk) for p, kk, _ in HARNESS_INPUTS[k]]:
                 getattr(st, part)[key] = self.inputs[k][part][key]
 
     def boundaries(self):
@@ -838,9 +839,11 @@ _LABEL_ODSF_MAR = dict(SU.LABEL_ODSF_MAR)
 # index (N = 1) and the model-only shapes once; pinned counts
 SUITE_N = 1
 PSC_PIN = {'carried': (4, 5), 's_tag': (5, 5)}
-STRICT_PIN = (357, 351, 356, True)
+STRICT_PIN = (1137, 1131, 1136, True)   # F1 close; (357, 351, 356, True) before
 STRICT_MERGER_J = 337        # u3e's k 339 (k 177 and 181 are skipped steps)
-SUITE_PIN = (65, 64, ['put_structured_constant'], 267, 1, 12, 279, 276)
+# F1 close (2026-12-05): 11 model-only shapes, 278 samples, 275 equal (12, 279, 276 on the
+# old trajectory: the merger's copying arm after 339)
+SUITE_PIN = (65, 64, ['put_structured_constant'], 267, 1, 11, 278, 275)
 
 
 def first_bad(cnt):

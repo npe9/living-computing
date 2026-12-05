@@ -56,8 +56,26 @@ still 1136): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the special
 registers but istr (jr, wcs0-2, mcr: display_console's request, which
 pimf keeps as its console output instead), the flags CGCF, sw00, sw01.
 MRP and COL are the S stage's chain reports, made new by every
-instruction's set-up (setup.setup pops them).  COND, TDAR and the alf
-latch never outlive a word.  The set-up forms (setup.FORMS) load
+instruction's set-up (setup.setup pops them).  TDAR and the alf latch
+never outlive a word; COND does not either (live_u3e.py poisons it before
+every instruction), except into put_structured_constant.
+
+COND INTO put_structured_constant (F2's finding, ref/pu/routine_check.py
+--fields; recorded at F1's close, 2026-12-05): the entry word 31db's JMPF 1
+'end?' tests a COND no word of the instruction forms; COND true would end
+the instruction there, skipping 31dc's write-back of the marked constant
+into the label cell ([MAR1] := MDR1).  ref/pu's continuous run carries
+the previous instruction's last COND into it (False at all 5 u3e
+occurrences).  Its source is NOT decided by the held words: 'carried'
+(the previous word's COND) or the S stage's ODPF 4 tag test of the label
+cell against the entry's immediate 05 (LISTx, MRB-blind; INFERENCE, the
+reading the entry's own nano-code suggests) both give False on u3e,
+whose constants are all STRGx (MRB on).  pimf keeps no COND: its
+put_structured_constant takes the cell as it stands (31db's mrb_on and
+31dc's write-back leave an MRB-on constant as it was), and raises
+Unreached on an MRB-off one; a LIST constant would tell the readings
+apart.  live_u3e.py leaves COND unpoisoned into this one instruction
+(--cond-all poisons it there too: STOP at k 0, 31db).  The set-up forms (setup.FORMS) load
 MDR1 / MAR1 from An at the S stage; pimf reads An directly.
 
 HEAP RECORD LAYOUTS (the cells the firmware writes; offsets from the

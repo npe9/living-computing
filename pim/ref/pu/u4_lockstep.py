@@ -243,7 +243,7 @@ PINNED = {
     # 3d8a's case_branch on the old TDAR): 339 runs to its end, 52 words
     # more, no PU stop (ref FAILs 339 against pimm.py, pinned in
     # u3e_ipl.IPL_FAIL); was (36164, 1, '3c46', 1462).  The merger
-    # replacement (2026-12-01): 339 runs the copying arm (merger_mrb) and
+    # replacement (2026-12-01): 339 ran the copying arm (merger_mrb, removed at F1's close) and
     # the run goes on to 349's read_variable, STOP 34a1 in both; was
     # (36216, 0, None, 1462).  The CSP-built start (2026-12-02): the same.
     # Thirteenth step: 349-350 match, STOP 351 at 2481 (MAR2 STALE) in
@@ -269,7 +269,11 @@ PINNED = {
     # 32a1, 3298-3299, 32a5, 32b4: no new PU rule), the run reaches its
     # set-up stop at 1142 (enqueue_goal_with_priority), no PU stop; was
     # (40302, 0, None, 6249)
-    'ipl': (40319, 0, None, 6286),   # (37447, 0, None, 2993) before U3e step 18
+    # F1 close (2026-12-05): no merger_mrb; 339 and the merger's later
+    # messages run the reuse arm on the held MRB, 358 collect_vector's row 4,
+    # 525 get_value's col_free (no new PU rule: the Bluespec PU matches word
+    # for word, 107 words fewer); was (40319, 0, None, 6286)
+    'ipl': (40212, 0, None, 6265),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -277,7 +281,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1084, psi_run=0)   # 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1078, psi_run=0)   # 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value

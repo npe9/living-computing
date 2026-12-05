@@ -1,7 +1,7 @@
 """pimf: get_value / get_bound_value, the body unifier (0802-09d1) and
 the merger's unify-time half (3c42-3e..).  See pimf.py for the labels."""
 from pimf import routine, Unreached, fmt, REF, REFx, UNDF, MGHOK, LIST, HOOK
-from guards import sderef
+from guards import sderef, free_refo
 
 
 def chain_end(m, w):
@@ -34,9 +34,27 @@ def bind(m, var, refs, value):
     m.setM(var[1], value)
 
 
+VECT1o = 0x12
+
+
+def free_merger_refs(m, refs):
+    """a merger's input reached through a cell, the one reference: that
+    cell goes back on R19 ({VECT1o, cell}, the cell := R19's word; 0d52 ->
+    0cf8, as the guards' col_free; HELD 525, and 484 where the reuse arm's
+    3d02 pops it again as its new variable).  Longer chains NOT run."""
+    if len(refs) == 1:
+        return
+    if len(refs) != 2 or refs[0][0] != REF:
+        raise Unreached('get_value: a chain %s to a merger input not run' % [fmt(r) for r in refs])
+    free_refo(m, refs[0], VECT1o)
+
+
 def unify(m, a, b):
     ka, wa, ra = chain_end(m, a)
     kb, wb, rb = chain_end(m, b)
+    for k, r in ((ka, ra), (kb, rb)):
+        if k == 'merger' and not any(x[0] == REFx for x in r):
+            free_merger_refs(m, r)
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
@@ -91,9 +109,9 @@ def merger_message(m, c, rec, v):
     the new cons; the input's tail variable := {REFx, c} (HELD 339, 484).
     The 'reuse' arm (a LISTo, 3d01-3d0c): the cons itself is the output's
     new cons, its cdr := {REFo, var}, the tail variable := {REFo, c}
-    (HELD on the held words in u3e_merger.py's probe 'reuse' only, the
-    tail an unbound variable; not on u3e's trajectory, where 339's A0 is
-    the named harness input)."""
+    (HELD 339, 484, 501, ...: u3e's trajectory since F1's close; its new
+    variable the cell free_merger_refs gave back when the input was
+    reached through one, else R19's head)."""
     cons = v[1]
     cdr = m.M(cons + 1)
     if not (v[0] & 1):

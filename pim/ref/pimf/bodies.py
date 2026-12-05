@@ -133,10 +133,21 @@ def collect_value_3000(m):
 
 @routine('collect_vector')
 def collect_vector_3016(m):
-    """A[x] a vector with its MRB on: nothing (HELD 358); NOT run otherwise"""
+    """A[x] a vector with its MRB on: nothing (3016, the copying arm's
+    trajectory before F1's close); a VECT4o held directly, the one
+    reference: row 4 (3012 -> 306c, 3078-307c) pushes it on the size-4
+    list: (10 : 4) := {VECT0x, v}, [v] := the old head (MAR1 the vector,
+    setup.S_MAR1_ODSF1, INFERENCE; HELD 358).  Sizes 1 / 2 (3069 / 306a,
+    R19 / R1a) and 3, 5, 6 (306b-306e) read, NOT run"""
     w = m.A(m.x)
-    if not (w[0] & 1 and VECT0 <= w[0] <= VECT0 + 15):
+    if w[0] & 1 and VECT0 <= w[0] <= VECT0 + 15:
+        return
+    if w[0] != VECT0 + 8:
         raise Unreached('collect_vector of %s' % fmt(w))
+    head = 0xa0000004
+    old = m.M(head)
+    m.setM(head, (VECT0 | 1, w[1]))
+    m.setM(w[1], old)
 
 
 @routine('collect_list')

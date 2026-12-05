@@ -47,7 +47,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, eighteenth step'),
               (PU_U3E, '## U3e, nineteenth step'),
               (PU_U3E, '## U3e, twentieth step'),
-              (PU_U3E, '## U3e, twenty-first step'))  # an item's key in any
+              (PU_U3E, '## U3e, twenty-first step'),
+              (PU_U3E, '## U3e, F1 close'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -96,8 +97,8 @@ PU_OPEN = [
      ' stream\'s 24 (bind through REFx -> LISTx, BIND_MRB declared, OURS); 2442 (51 etc.) NOT'
      ' discriminated. {REFx} -> {LISTx} on the match side row 1 (S_MATCH_MRB_ON, INFERENCE).'
      ' 339 get_value: the merger\'s unify-time half (0802 -> 09ce -> 3c42) runs to its end'
-     ' (twelfth step); since the replacement 339 matches (merger_mrb, OURS: the firmware given'
-     ' pimm.py\'s MRB, the copying arm), 340-348 match, STOP 349 read_variable 34a1.'
+     ' (twelfth step); since F1\'s close (2026-12-05) both machines run its reuse arm on the'
+     ' held MRB (put_list 31d0 {LISTo}; pimm.py the same; merger_mrb removed).'
      ' Twelfth step: 3c46 = rassy \'xr shift_left 10\' (XR << 16, COND the'
      ' sign: HELD-SOURCE form) on XR := DR = istr (3c44\'s special-register read; DR the'
      ' thesis p.129 interface register; DR_WORDS, INFERENCE; istr 0 OURS, SREG_OURS): shift'
@@ -142,8 +143,8 @@ PU_OPEN = [
      ' > 1 discriminated); supply_atom_number\'s writes not run (may settle pimm_semantics\''
      ' X/Y question); the immediate\'s tag held directly, MRB on: row 1'
      ' (S_MATCH_DIRECT_MRB, INFERENCE; row 0 STOPs at 3309); projections OURS: read_single'
-     ' carried into a suspension (CARRY_SUSPEND, the hook MRB off), the merger\'s copying'
-     ' arm in a wake / get_bound_value (DECLARE_WAKE_MERGER), read_variable\'s dereference'
+     ' carried into a suspension (CARRY_SUSPEND, the hook MRB off), the merger\'s arm'
+     ' in a wake / get_bound_value (DECLARE_WAKE_MERGER; the reuse arm since F1\'s close), read_variable\'s dereference'
      ' and collect (READ_DEREF, carried), R19\'s refill (R19_REFILL; when it runs set by the'
      ' OURS seed). Eighteenth step: 557-1007 match, STOP 1012 wait_value (no set-up form):'
      ' put_marked_value\'s own row 3278 on a REFo (ODPF0_OWN_ROW: MAR1 := A[y]\'s pointer,'

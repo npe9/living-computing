@@ -833,6 +833,17 @@ X_TDAR_REPORTS = True   # 'x_tdar' (switch_on_non_vector) gives MRP / COL; injec
 # 's_mar1_kept' (MAR1 keeps the previous instruction's value, the old
 # behaviour).
 S_MAR1_DIRECT_STALE = True
+# F1 close (2026-12-05): an ODPF 6 entry whose ODSF is 1 (collect_vector,
+# code, module, log_event) and whose operand is held directly loads MAR1
+# with the operand's value field, the structure's address (INFERENCE:
+# ODSF 1 names MAR1 as NANO_ODPF1's ODSF_MAR does; the ODSF 2 entries
+# keep S_MAR1_DIRECT_STALE).  Decided at collect_vector's row 4 (3012 ->
+# 306c-307c, u3e_ipl 358, a VECT4o held directly, the one reference):
+# 306c MDR1 := MAR1, 307a MDR2 := {VECT0x, MDR1}, 307b writes it into the
+# size-4 free list's head (10 : 4) and 307c the old head into [MAR1]'s
+# first cell: the vector freed onto its sized list (the inverse of
+# u3_goals.declare_sized_pop).  Injection 's_mar1_odsf1_off' (u3e_ipl.py).
+S_MAR1_ODSF1 = True
 # U3, third step (2026-11-27): the other side of the tag test reached
 # THROUGH pointers (an operand that is a REF to a variable cell: the
 # suspension's first instruction, switch_on_non_list on an unbound
@@ -1242,6 +1253,8 @@ def setup(pu, name):
         pu.wr[mekbn.MDR1] = data
         if last is not None:
             pu.wr[mekbn.MAR1] = (0, last)
+        elif S_MAR1_ODSF1 and nc['ODPF'] == 6 and nc['ODSF'] == 1:
+            pu.wr[mekbn.MAR1] = (0, data[1])        # S_MAR1_ODSF1 (F1 close)
         elif S_MAR1_DIRECT_STALE and nc['ODPF'] == 6:
             pu.wr[mekbn.MAR1] = _pu.STALE
         if base(name) in S_CONST:

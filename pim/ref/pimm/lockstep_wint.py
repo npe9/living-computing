@@ -61,7 +61,10 @@ import lockstep_link as link  # noqa: E402
 # U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
 # layout (a separate variable cell, its M line, per element written), 2058651 -> 2068883 trace
 # lines in both models; every trace identical
-PINNED = dict(parts=3, lines=2068883)
+# F1 close (2026-12-05): put_list / put_reused_structure of a list MRB off (the held
+# 31d0), so a list element marked in its cell is now written (an M line) and a
+# merger reuses an unshared cons: 2068883 -> 2067291 trace lines, both models
+PINNED = dict(parts=3, lines=2067291)
 FILE = 'pimm_patch_scsifep360E.sav'
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 ES = (42, 0xffffff)

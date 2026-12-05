@@ -190,8 +190,12 @@ ODD = ('abnormal', (8, [ord(c) for c in 'internal error while reading unloaded f
 # write_variable takes the firmware's layout (a separate variable cell per
 # element written), so the heap grew (387,646 682,221 662,275 682,383
 # 217,748 35,598 before); the wire counts did not.
-PINNED = {'one file': (19, 389692), 'two files': (31, 694415), 'characters': (29, 674429),
-          'late': (31, 694577), 'odd': (21, 218762), 'small buffer': (13, 35902)}
+# Re-pinned for the F1 close (2026-12-05): pimm.py's put_list and
+# put_reused_structure of a list give MRB off (the held 31d0), so a merger
+# reuses an unshared cons and the heap shrank (389,692 694,415 674,429
+# 694,577 218,762 35,902 before); the wire counts did not.
+PINNED = {'one file': (19, 389340), 'two files': (31, 691936), 'characters': (29, 671966),
+          'late': (31, 692098), 'odd': (21, 218513), 'small buffer': (13, 35801)}
 
 
 FILES = {}          # the .sav files read so far, by path

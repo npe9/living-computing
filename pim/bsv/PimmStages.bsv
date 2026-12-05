@@ -1458,7 +1458,9 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     let a <- gbox.allocResult;
     sp <= a;
     spSingle <= False;
-    regs.wr(x, op == op_put_list ? mkCell(tag_LISTo + 1, absAddr(a))
+    // put_list's pointer MRB off, the one reference, as the held 31d0
+    // ({LISTo, MAR1}) and pimm.py's i_put_list (F1 close, 2026-12-05)
+    regs.wr(x, op == op_put_list ? mkCell(tag_LISTo, absAddr(a))
                                  : mkCell(tag_VECT0o + (vectorN << 1) + 1, absAddr(a)));
     next;
   endrule
@@ -1526,7 +1528,9 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     let a <- gbox.allocResult;
     sp <= a;
     spSingle <= False;
-    regs.wr(x, mkCell(reuseTag, absAddr(a)));
+    // a list's new cons MRB off, as put_list (F1 close; pimm.py's
+    // REUSED_LIST_MRB_OFF); a vector keeps r[y]'s tag
+    regs.wr(x, mkCell((reuseTag & 8'hfe) == tag_LISTo ? tag_LISTo : reuseTag, absAddr(a)));
     next;
   endrule
 

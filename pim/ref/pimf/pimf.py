@@ -270,8 +270,15 @@ def put_atom_31ce(m):
 
 @routine('put_structured_constant')
 def put_structured_constant_31db(m):
-    """A[x] := the cell at pc + 2 + c16 (HELD 0, 9, 33)"""
-    m.setA(m.x, m.M(m.label()))
+    """A[x] := the cell at pc + 2 + c16 (HELD 0, 9, 33): 31db x :=
+    mrb_on(MDR1), then (COND false, state.py "COND INTO
+    put_structured_constant") 31dc writes it back to the label cell; every
+    constant met is MRB on already (STRGx), so both are the cell as it
+    stands.  An MRB-off constant NOT run (the COND's source not decided)"""
+    w = m.M(m.label())
+    if w[0] < 0x20 and not w[0] & 1:
+        raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
+    m.setA(m.x, w)
 
 
 @routine('put_vector_N')
