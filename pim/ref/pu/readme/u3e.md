@@ -1739,7 +1739,20 @@ Lockstep PASS, no word differs; pins moved: ipl (40,266, 1, '1d94',
 (17,181, 0, None, 45), sweep (21,118 / 2,437) -> (21,124 / 2,431);
 coverage 1,058 -> 1,079 in both (`u4_lockstep.py`, `pu_coverage.py`).
 
-**Injections re-run**: REDIFF_LINE
+**Injections re-run** (`tools/inject_rediff.sh 8863f2a7`): 425 injections
+re-run vs 8863f2a7: 0 lost, 2 superseded, 1 gained, 228 changed, 10
+added, 0 removed (caught in both 400; uncaught in both 22). The 10 added
+are the table's u3e_ipl injections; the 228 changed are still caught,
+their message text moved with the pins. SUPERSEDED: u3_goals
+`cnd1_carry` and `prio_loop_carry`, the U3d probes that read CNDF 1 as
+carry, are now the adopted reading at 1d94 (u3_goals.SUPERSEDED; covered
+by `mul_cnd1_off` / `mul_cnd1_borrow`). GAINED: u3_goals `wrbf_low_w`
+(select 3 with WRBF set as the W bank), NOT discriminated since the
+rassy step, now STOP in prio at 1da0 ('MAR2 <- W03', read as R03 = lc by
+`RULES['wrbf_low_r']`: lc feeds the exit's digit count 1da4). Bluespec
+injections (`u4_lockstep.py inject`): `mul_jr_plus1_bsv` 3 runs FAIL
+(prio, ipl, sweep at 1da3), `mul_jr_same_bsv` 2 runs FAIL (prio, ipl at
+1da3), `cnd1_no_stop` now the sweep alone (0105).
 
 **Open.** Not run: a zero digit (1da2's 'goto if cond' on 1da1's zero),
 lc running out, the swap 1d9b-1d9c, the negative operands (1d95-1d98,
