@@ -1694,8 +1694,9 @@ with A[y] := low + the product (1de7-1de8). That is VPIM's
 klb_body_blt_cont.psl.c in `vpim.tar.Z`, HELD-SOURCE, disk-only per
 `docs/nonlocal/MANIFEST.md`): `s_GetFPMaxPriority` / `s_GetFPMinPriority`,
 `b_SubtractWithDNTC`, `b_ShiftRightImmediateWithDNTC` by
-`_PRIO_SHIFT_AMOUNT` 12, `b_MultiplyWithTag`, then `b_AddWithTag` of the
-low bound. 1d92-1da9 is a radix-16 shift-and-add multiply:
+`_PRIO_SHIFT_AMOUNT` 12 (basics/bsc_reg_ope.psl.c -> `p_ShiftRight`, a
+logical shift: DOCUMENT/6j.tex's p_ShiftRight: 'logical shift right'),
+`b_MultiplyWithTag`, then `b_AddWithTag` of the low bound. 1d92-1da9 is a radix-16 shift-and-add multiply:
 
 - 1d92-1d94: W14 := MDR1, YR := f, W15 := {INTx, MDR2}; 1d93's sign test
   (CNDF 3) and 1d94's 'jump 1d9a if not cond' take the non-negative path;
@@ -1710,15 +1711,16 @@ low bound. 1d92-1da9 is a radix-16 shift-and-add multiply:
   d-f: 16m - ..) and goes to 1d9f: MDR1 := 16m, MDR2 := MDR2 >> 4 (CNDF
   2: no digits left); 1da0 W16 := MDR1 << 4, 'goto 1da4 if cond'.
 - 1da4-1da8 (the exit): (5 - lc) x 4 plus the top digit's bit count (the
-  rows' MAR1 := EM1, 1-4) into YR; 1da6 forms sw00 (the sign flag),
-  tested by 1da7; 1da7 MDR1 >> (32 - YR) with CNDF 2 (an overflow test:
-  zero here); 1da8 W14 := XR, return.
+  rows' MAR1 := EM1, 1-4) into YR; 1da6 forms sw00, tested by 1da7
+  (false: 1da8); 1da7 MDR1 >> (32 - YR) with CNDF 2 (zero here); 1da8
+  W14 := XR, return. Read, not run, INFERENCE: sw00 the product's sign
+  (1da9 negates), 1da7's zero test an overflow check.
 
 | rule / form | label | where | injection: OBSERVED |
 |---|---|---|---|
 | `pu.CND1_WORDS` + 1d94: CNDF 1 = carry (a >= b), as at 2981 / 1e7e / 502c | INFERENCE, word-scoped; the product is the same either way (borrow swaps the factors): NOT discriminated by value | 1131 | `mul_cnd1_off`: STOP 1131 at 1d94 (the old pin); `mul_cnd1_borrow`: 1129 matched, STOP 1135, 23,181 words (caught by the pinned word count alone: the larger factor as multiplier takes more passes) |
 | `pu.MUL_SHIFT_WORDS` (1d9d, 1da0, 1da2, 1da5) in `GSET_SHIFT_WORDS`: shift_left by the EM1 constant (1d9d, 1da0: 4; 1da5: 2) or by MDR2 (1da2: 3) | name HELD-SOURCE, INFERENCE as 4d3d; 1d9d / 1da0 / 1da2 discriminated by the product; 1da5's amount NOT discriminated (presence only: it feeds the overflow test, zero either way here) | 1131 | `mul_shl_off`: STOP 1131 at 1d9d; `mul_shl_1da5_off`: STOP 1131 at 1da5 |
-| `pu.SPECIAL_DST_WRBF_WORDS` + 1da2: DSTF e EM1 10 = jr although WRBF is set; jr := the previous word's ALU result (SPECIAL_DST_PREV_ALU) | destination HELD-SOURCE (rassy prints jr: `readme/rassy.md` "The rassy-decoding step", row 'JMPF 1 at 1da3'); previous-result timing INFERENCE (as the console words) | 1131 | `mul_jr_same_alu` (1da2's own result): STOP 1131 at 6c81 (pass 1 coincides, 8m's low bits are the digit 8; pass 2 takes row 0, 1d80's jump out of the routine); `mul_jr_wrbf_off`: FAIL 1131 (A14 aa9ff556: jr left by the console's S9 words) |
+| `pu.SPECIAL_DST_WRBF_WORDS` + 1da2: DSTF e EM1 10 = jr although WRBF is set; jr := the previous word's ALU result (SPECIAL_DST_PREV_ALU) | destination HELD-SOURCE (rassy prints jr: `readme/rassy.md` "The rassy-decoding step", row 'JMPF 1 at 1da3'); previous-result timing INFERENCE (as the console words) | 1131 | `mul_jr_same_alu` (1da2's own result): STOP 1131 at 6c81 (pass 1 coincides, 8m's low bits are the digit 8; pass 2 takes row 0, 1d80's jump out of the routine); `mul_jr_wrbf_off`: FAIL 1131 (A14 aa9ff556: 1da3 reads a jr no word of this pass wrote) |
 | `pu.MULTIWAY_JR_WORDS` + 1da3, `RULES['multiway_jr']`: the target's low four bits := JR's; EM & 7 = 5 is the multiway's own form (as 1c3e / 1c54, `docs/pseudo_pimm_microcode.md` section 10), not a condition | form HELD-SOURCE (rassy 'base(goto(jr), 1D80)'); OR vs + not told apart (16-aligned base); INFERENCE. Lineage: PSI-I's BJF 'indirect branch to JR' (Nakashima thesis Fig. 3-11, printed p.74) and JR among the PU's sequencer registers (Fig. 3-21, printed p.126; `docs/psi_microword.md`) | 1131 | `mul_jr_off`: STOP 1131 at 1da3; `mul_jr_plus1` (digit + 1): FAIL 1131 (A14 fe8ff017) |
 | `u3_goals.DECLARE_PRIO_FORMULA`: the 'reg y' difference dropped when the firmware's A[y] = low + ((high - low) >> 12) x X on R13's record and `pimm.py`'s = X | OURS projection; the formula HELD-SOURCE (VPIM); `pimm.py`'s range OURS (`docs/pimm_semantics.md`) | 1131 | `prio_formula_undeclared`: FAIL 1131 (reg 14 ed7ff128 vs ed8); `prio_formula_shift11`: FAIL 1131 (the check refuses) |
 

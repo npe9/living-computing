@@ -2993,7 +2993,8 @@ DEREF_NEW = []                # the registers declare_deref_reg just named
 # high / low the current foster parent's cells 9 / 10 (R13's record, the
 # boot's 20f5-20f7: {INTo, ffffffff}, {INTo, 0}).  That is VPIM's formula
 # (kblt_b_calculate_priority_from_minimum, interpreter/klb_body_blt_cont.
-# psl.c, s_GetFPMaxPriority / s_GetFPMinPriority, _PRIO_SHIFT_AMOUNT 12,
+# psl.c, s_GetFPMaxPriority / s_GetFPMinPriority, _PRIO_SHIFT_AMOUNT 12
+# by p_ShiftRight, a logical shift (vpim DOCUMENT/6j.tex),
 # b_MultiplyWithTag: HELD-SOURCE, vpim.tar.Z, docs/nonlocal/MANIFEST.md).
 # pimm.py has no shoen and gives Y = X (OURS, pimm_semantics.md).
 # Declared (a projection): the 'reg y' difference is dropped when the
