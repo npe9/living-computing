@@ -193,6 +193,13 @@ and citation fixes are in place; `run_tests.sh` passes.
 
 #### WP2 — FPGA timing: decide and execute
 
+**Decided (owner, 2026-12-05, in-session): "it's okay for the cycle and
+block diagram accurate board to be slow."** The board build runs at
+whatever clock the documented pipeline closes at (28.32 MHz measured;
+it is built and run at 25 MHz); nothing is retimed or reordered for
+Fmax. A timing miss stays a warning. Board steps (H4/H7) still come
+last (owner, 2026-11-26).
+
 Status (2026-11-19, corrected by WP4.3): the recorded 10.22 MHz does
 not reproduce. `bsv/run_fpga_build.sh` on the current tree measures
 28.32 MHz (PASS at 25 MHz); a pristine `git archive HEAD` build measured
