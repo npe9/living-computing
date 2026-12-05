@@ -1,0 +1,158 @@
+"""pimf: get_value / get_bound_value, the body unifier (0802-09d1) and
+the merger's unify-time half (3c42-3e..).  See pimf.py for the labels."""
+from pimf import routine, Unreached, fmt, REF, REFx, UNDF, MGHOK, LIST, HOOK
+from guards import sderef
+
+
+def chain_end(m, w):
+    """-> (kind, word): 'var' and the REF word to the unbound cell, 'merger'
+    and the last REF word before a {MGHOK, ..} cell, or 'value' and the
+    value; plus the REF words followed"""
+    refs = []
+    while w[0] & ~1 == REF:
+        c = m.M(w[1])
+        refs.append(w)
+        if c[0] == UNDF:
+            return 'var', w, refs
+        if c[0] == MGHOK:
+            return 'merger', w, refs
+        if c[0] in (HOOK, HOOK | 1):
+            return 'hook', w, refs
+        if len(refs) > 64:
+            raise Unreached('deref: a cycle')
+        w = c
+    return 'value', w, refs
+
+
+def bind(m, var, refs, value):
+    """the variable's cell := the value; in get_value, a variable reached
+    through a REFx gets the value with its MRB on (sw01: 0864 / 09d0-09d1,
+    HELD 1014: {ATOMx, ..}); get_bound_value (3880) writes it as it is
+    (HELD 1126: {LISTo, ..} through a REFx)"""
+    if m.name == 'get_value' and any(r[0] == REFx for r in refs) and value[0] & ~1 != REF:
+        value = (value[0] | 1, value[1])
+    m.setM(var[1], value)
+
+
+def unify(m, a, b):
+    ka, wa, ra = chain_end(m, a)
+    kb, wb, rb = chain_end(m, b)
+    if ka == 'var' and kb == 'value':
+        bind(m, wa, ra, wb)
+    elif kb == 'var' and ka == 'value':
+        bind(m, wb, rb, wa)
+    elif ka == 'var' and kb == 'merger':
+        if any(r[0] == REFx for r in ra):
+            raise Unreached('unify: a shared variable to a merger')
+        m.setM(wa[1], wb)
+    elif ka == 'merger' and kb == 'value':
+        merger_bind(m, any(r[0] == REFx for r in ra), wa[1], wb)
+    elif kb == 'merger' and ka == 'value':
+        merger_bind(m, any(r[0] == REFx for r in rb), wb[1], wa)
+    else:
+        raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
+
+
+def mark(w):
+    """a word with its MRB on (pointers and atoms; tags under 20)"""
+    if w[0] < 0x20 and w[0] not in (UNDF, 0):
+        return (w[0] | 1, w[1])
+    return w
+
+
+def merger_bind(m, strm_mrb, c, v):
+    """the merger input cell c ({MGHOK, rec}) unified with the bound value
+    v: the get_value's 0842 dispatch to the merger's 3c42-3dxx (u3e
+    twelfth step; pimm.Machine.merger_bind, written from u3e_merger.py's
+    probes on the held words; HELD 339, 484, 501)"""
+    rec = m.M(c)[1]
+    if m.M(rec + 2) != m.R(0x13):
+        raise Unreached('merger: another foster parent (3de7)')
+    if strm_mrb:
+        # 'strmx' (3e35-3e40): the old input cell := the value MRB on, a
+        # new input cell off R19 (HELD 484)
+        v = mark(v)
+        m.setM(c, v)
+        c = m.pop1()
+        m.setM(c, (MGHOK, rec))
+    while True:
+        if v[0] & ~1 != LIST:
+            raise Unreached('merger input bound to %s: not run' % fmt(v))
+        v = merger_message(m, c, rec, v)
+        if v is None:
+            return
+
+
+def merger_message(m, c, rec, v):
+    """one message, the list v on the input c: the 'listx' arm (3c04 ->
+    3d8b-3d97): the car and the cdr cell marked in place, a new cons off
+    R1a {car, {REFo, var}} with a new variable off R19 (UNDF, its own
+    address), the record's output := {REFo, var}, the old output bound to
+    the new cons; the input's tail variable := {REFx, c} (HELD 339, 484).
+    The 'reuse' arm (a LISTo, 3d01-3d0c): the cons itself is the output's
+    new cons, its cdr := {REFo, var}, the tail variable := {REFo, c}
+    (HELD on the held words in u3e_merger.py's probe 'reuse' only, the
+    tail an unbound variable; not on u3e's trajectory, where 339's A0 is
+    the named harness input)."""
+    cons = v[1]
+    cdr = m.M(cons + 1)
+    if not (v[0] & 1):
+        kind, t, refs = chain_end(m, cdr)
+        if kind != 'var' or cdr[0] != REF:
+            raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
+        var = m.pop1()
+        m.setM(var, (UNDF, var))
+        m.setM(cons + 1, (REF, var))
+        old = m.M(rec)
+        m.setM(rec, (REF, var))
+        merger_output(m, old, (LIST, cons))
+        m.setM(t[1], (REF, c))
+        return None
+    car = mark(m.M(cons))
+    if car != m.M(cons):
+        m.setM(cons, car)
+    if mark(cdr) != cdr:
+        m.setM(cons + 1, mark(cdr))
+    new = m.pop2()
+    var = m.pop1()
+    m.setM(var, (UNDF, var))
+    m.setM(new, car)
+    m.setM(new + 1, (REF, var))
+    old = m.M(rec)
+    m.setM(rec, (REF, var))
+    merger_output(m, old, (LIST, new))
+    kind, t, refs = chain_end(m, mark(cdr))
+    if kind != 'var':
+        raise Unreached('merger: the input\'s tail %s (%s) not run' % (fmt(t), kind))
+    m.setM(t[1], (REFx, c))
+    return None
+
+
+def merger_output(m, out, w):
+    """the merger's old output bound to w: an unbound variable written; one
+    goals wait on ({HOOKo, goal}) written and the goal woken onto R14
+    (HELD 484)"""
+    kind, o, refs = chain_end(m, out)
+    if kind == 'var':
+        m.setM(o[1], w)
+        return
+    g = m.M(o[1])
+    if kind != 'hook' or g[0] != HOOK or o[0] != REF:
+        raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
+    m.setM(o[1], w)
+    wake(m, g[1])
+
+
+def wake(m, g):
+    """the goal record g, suspended, goes back on R14 (its link := R14,
+    R14 := {HOOKo, g}; HELD 484)"""
+    m.setM(g + 15, m.R(0x14))
+    m.setR(0x14, (HOOK, g))
+
+
+@routine('get_value', 'get_bound_value')
+def get_value_38a0(m):
+    """unify A[x] with A[y]: an unbound variable takes the other side's
+    value (HELD 48, 160, 430, 448), or the last REF before a merger's
+    input cell (HELD 168, 525)"""
+    unify(m, m.A(m.x), m.A(m.y))

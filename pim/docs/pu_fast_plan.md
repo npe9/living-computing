@@ -168,6 +168,30 @@ then, not on every step.
 - Check: `pimf_vs_u3e.py` PASS 1136/1136 boundaries.
 - Injections: drop the single-reference collection, the merger record
   layout, and the R19 refill. Each must fail at its first boundary.
+- **Result (2026-12-05, measured).** `ref/pimf/` (state.py the layout
+  F2 imports; pimf.py, guards.py, unify.py, bodies.py, heap.py,
+  structs.py one function per decode entry, arms the held words did
+  not run raise `Unreached`). `pimf_vs_u3e.py`: 1136/1136 boundaries
+  equal (R file, A file, all memory, W1f, istr, the flags; no masked
+  field) with ONE named harness input, A0 at 339
+  (`u3_goals.align_merger_mrb`, OURS, a projection inside ref/pu's own
+  trajectory, not pimf's); 337/1136 with none (`--strict`, pinned:
+  pimf takes the merger's reuse arm, whose writes are u3e_merger.py's
+  held `reuse` probe, ref/pu the copying arm). pimf drives itself: its
+  own next pc is checked against ref/pu's at each boundary. It starts
+  from ref/pu's recorded post-boot state (the CSP-built start); the
+  boot itself is not modelled. `live_u3e.py`: the state left out (W but
+  W1f, MAR/MDR/XR/YR, sreg but istr, CGCF/sw00/sw01) poisoned before
+  every instruction leaves the compared state equal at all 1136.
+  Injections (`--injections`), OBSERVED: single_ref first unequal at
+  163 (R19), merger_layout at 167 (the record's cell 1), r19_refill at
+  543 (R19). Speed: pimf alone ~270k instructions/s (CPython).
+- oracle_suite: **0 programs reached**. Every oracle_suite program runs
+  at the PIMOS Listener from PROMPT.pkl (pimm.py's machine at the
+  shell's prompt); pimf has neither PIMOS's boot nor a pimm.py-state
+  import, and covers only u3e's kinds. On u3e itself pimm.py is
+  already compared with ref/pu (u3_goals' compares), so pimf = ref/pu
+  there.
 
 **F2. Routine harness.**
 - `ref/pu/routine_check.py KIND [SHAPE] [N]` takes N census sample
