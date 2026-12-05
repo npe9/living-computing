@@ -31,6 +31,12 @@
 ! for it, the level waits for the interrupting multiply, and the
 ! interruption lands first and is recovered (whereb 4253, x8 0, dstb 0):
 ! no deck reached the backstop.  With the TI first it runs ahead again.
+! RE-PINNED 2026-12-05 (fidelity_plan.md A9 step 8, StretchCore
+! `storeRowLevels` ON): the TI's stored word now waits in a store level
+! and is housecleaned, so case B no longer reaches the backstop: WHEREB
+! 4253 (the TI itself), DSTB 0, X8 and X9 0; MEMREADS 47 -> 49 (the
+! instruction words refetched at 4253).  The text above is the switch-off
+! behaviour.
 ! Case A's two NOPs keep its BD out of the two clocks after the multiply
 ! (docs/NEXT.md "AN INTERRUPTION RAISED BY A LEVEL" item 3, "A BD IN THE
 ! LATCH CLOCKS"): without them the first draft of this deck LOST case A's

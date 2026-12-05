@@ -3353,11 +3353,129 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     contract), one store level per execution level, and a fallback
     (made and counted in storeSeq) when the look-ahead is full. An EX /
     EXIC subject that reads its own pseudo-IC word is not reached.
-- **RECORDED, NOT BUILT, the store rows (RNX, T/SWAP, EXIC).** Table
-  A-2 gives them a store level. Their stores are not held in store
-  levels (the NOT HELD note at `storeNeedsLevel`), so the rows are
-  blocked on that item, Left below ("stores made ahead ... by
-  T/SWAP/RNX").
+- **The store rows (RNX, T/SWAP, EXIC): BUILT AND LANDED ON in step 8
+  (2026-12-04/05, below).** (Until then: RECORDED, NOT BUILT; their
+  stores were not held in store levels, the NOT HELD note at
+  `storeNeedsLevel`.)
+- **Step 8, 2026-12-04/05: the store rows, one store level per stored
+  word. LANDED ON** (StretchCore `storeRowLevels` True).
+  - THE PAGES. Perf. Char. Vol. 1 Table A-2 sheet 1 (printed A-10, PDF
+    69, the page image, read for step 7 (b)): RNX "test, store, NOOP";
+    T and SWAP "test, stores, NOOP", "Each N is doubled in SWAP"; EXIC
+    "N stores". TR00.722 p.37 (PDF 39): each transmitted word is loaded
+    as a store level, a final level holds the IC and indicators.
+    Buchholz §15.3 (printed p.240, PDF 265), §15.5-15.6 (printed
+    pp.246-247, PDF 271-272): a store reaches storage at its level's
+    turn, and an interruption an older level raises housecleans it
+    unmade. Ref. Manual printed p.30 (PDF 33): forward transmission takes
+    each pair by incrementing, so a transmit into its own source area
+    reads what it has just stored.
+  - THE REPORT (the idiomatic-Bluespec part): each unit says which
+    core-storage word it stored, in the clock it stores it, as a return
+    value. ExecDone.rowStore: T's first word (the Transmit arm) and RNX's
+    store at the old name (dirIndexOp, through IndexOutcome). mkXmitBox's
+    `step`, now an ActionValue: every later T word, and both SWAP phases
+    (a SWAP word is two stores, "doubled"). mkEBox.resume's second
+    result: EXIC's pseudo-IC step, written in the clock its subject is
+    installed. StretchStorage captureStore also catches a writeWordTail
+    (RNX's store goes that way); a captured tail is not parked.
+  - THE MODEL. The core holds the reported word in a store level at the
+    tail in that clock (holdStoreInLevel) when a level is needed:
+    storeNeedsLevel for the instruction's own store (an older level
+    pending, the latch window, a recovery owed); for a transmit's later
+    words also while an earlier held store of it is pending (stores in
+    order). Words 0-31 are never held (StretchStorage writes them to
+    registers): 16-31 are given back by the recovery levels, 0-15 are
+    counted as made. A held first store owes the final NOOP (ilevOwed,
+    rl_ilev_extra): stores, then NOOP. A SWAP loads its NOOP when it
+    starts, before its stores (they are the box's): the table's order is
+    not kept there. THE FALLBACK: with the look-ahead full the word is
+    written and counted in storeSeq (the `stored` backstop). The
+    dispatch-time storeSeq count of T / SWAP / RNX is replaced by a count
+    of the words actually made. During a transfer: a held store at the
+    head retires between words (`retireBesideXmit`; the box does not step
+    that clock, so a release never meets its write); the box does not
+    read or write a word a pending level holds (`xmitWaitsHeld`); an owed
+    interruption is taken between words (`recoverBesideXmit`), aborting
+    the rest (xbox.abort). The three keep the box from waiting on a
+    level that waits on a recovery that waits on the box.
+  - REACHED, AND NOT. Every hold seen in the switched-on suite (probe
+    lines, scratch copy, run s8onrun) is a FIRST store made with a
+    recovery owed: the TI of int_recovery_levels case B, the TI and RNX
+    of decks/preclear_test_level and of the new deck. A transmit, SWAP or
+    RNX reads before it stores, so by its first store the two latch
+    clocks have passed, and with no interruption nothing is held; with
+    one, the recovery is taken at the first clock the box is quiet, before
+    a SWAP's first write (the SWAPs are aborted there, 0 store levels).
+    So the later-word paths -- `xmitWaitsHeld`, `retireBesideXmit`, the
+    fallback, SWAP's second store -- are BUILT, UNREACHED on the current
+    tree (injections below: NOT CAUGHT). EXIC's step: with
+    `execOpsWaitWindow` no level is pending and no window open when an
+    EXIC runs, so it is not held either. MEASURED with the gate off
+    (`execOpsWaitWindow` False, store rows on; decks/int_recovery_exic
+    alone, scratch copy): the step IS held and housecleaned -- psi1, psi2,
+    x12 and x14 now pass, where step 7 (c)'s gate-off run failed them --
+    but where3, where5, psi3 and acc still fail (CYCLES 1240, MEMREADS
+    120): a non-index subject's effect (case 3's L(N)) is in no level, as
+    step 7 (c) said. So the store row does not replace the gate; both
+    stay.
+  - SUITE RUNS. s8off (e0257043, switch off; scratchpad s8off): GREEN,
+    "All regression tests passed.", the only FAIL lines the expected
+    UNREPRODUCED p359 literals; all 453 HALTREPORT_ALL lines of the
+    baseline (b68, master fdbc7170) identical and in order, plus the new
+    deck's. s8onrun (a scratch copy of e0257043 with the switch on and
+    probe displays; RED only by the pins below and two census pins the
+    copy predated): 451 of 453 HALTREPORT_ALL lines identical; the two
+    moved are the two backstop decks, every MCP and transmit section
+    unmoved. No section printed "an I-box store ran ahead" in its log
+    window (one did, switch off).
+  - THE MOVES, each TRACED (a read-trace display, switch on and off, the
+    three decks; scratch copy):
+    - int_recovery_levels case B: the TI is recovered (WHEREB 4253, the
+      TI; DSTB 0), the pages' values. MEMREADS 47 -> 49: words 2126 /
+      2127, the instruction fetch restarted at the TI by rl_int_recover
+      (its "refetch" note). CYCLES 480 unchanged.
+    - preclear_test_level, the three cases: the pages' values (step 7
+      (b)'s, now without the test level). MEMREADS 67 -> 71: +2 per
+      recovery (2119/2120, 2126/2127, 2133/2134), -2 for the SWAP's two
+      reads (3333, 3334) never made; the other reads are the same words,
+      some in other look-ahead slots. CYCLES 785 -> 771: each
+      interruption is taken at the recovery instead of after the
+      instruction ran (the backstop); the split by case is not measured.
+    - store_row_levels (new): the same three cases, 949 -> 943, 79 -> 83
+      by the same reads.
+    So every moved halt is the pages' data and the recovery that gives
+    it; the clocks are MODEL timing (no page times the housecleaning).
+  - DECK `decks/store_row_levels.strap` (cases T, S, R as in
+    preclear_test_level with the test level off; P a three-word fill
+    behind a multiply that does not interrupt; N a TI alone). Every data
+    pin is the pages' value; CYCLES 943, MEMREADS 83 (MODEL).
+    Injections, OBSERVED (the deck alone, the switch on, in the worktree,
+    each reversed by its exact inverse, the files byte-identical after):
+    - StretchStorage's tail capture off (RNX's storeTailW not held):
+      CAUGHT, oldn 0x0000a00000000000, CYCLES 944, MEMREADS 83.
+    - `xbox.abort` removed from rl_int_recover: CAUGHT, swa 4, swb 3
+      (the SWAP finishes after the recovery), CYCLES 964, MEMREADS 85.
+    - `recoverBesideXmit` := False: CYCLES 964, MEMREADS 85 only, data
+      pass (the recovery waits for the transmit to finish).
+    - `storeRowLevels` := False: the switch-off values (wheret/s/r, dstt,
+      swa, swb, oldn, x0, x1 fail; CYCLES 949, MEMREADS 79).
+    - NOT CAUGHT (943 / 83, every check passes): `xmitWaitsHeld` off;
+      `retireBesideXmit` off; the fallback count when the look-ahead is
+      full; SWAP's phase-2 report; the owed I-box NOOP level. No deck
+      reaches them: a hold happens only at a FIRST stored word with a
+      recovery owed (case P never holds, since T reads before it stores
+      and the window has passed). Recorded as unreached, not as tested.
+  - preclear_test_level and int_recovery_levels case B re-pinned to the
+    pages' values (their headers). The pre-clearing test level stays OFF
+    (step 7 (b)'s stop is unchanged: it is about when a transmit may
+    start, which the store levels do not decide).
+  - NOT BUILT: a store level for every word whether needed or not (the
+    table's occupancy: Table 9's loop, fit to atlas PDF 107, already
+    holds the transmit's time, and step 7 (b) measured a level's time
+    on top as +4.0 on every T cell; that it would double-count is
+    INFERRED, not sourced); the LAAR "N times" (the model's one LAAR is
+    FP-only); EXIC's LAAR, printed "No times" (ambiguous).
 - **Left, in the order of the list above:**
   - (A9 step 6) the re-pins
     attributed by wait counts but not traced (all but six), and DF every
@@ -3372,8 +3490,8 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     by wait counts (1a by elimination where the counts do not sum), as in
     step 4. BD's second level and SIC BD are recorded, not built. RNX's
     and T/SWAP's test level is built behind `preClearLevels`, OFF (step 7
-    (b)'s measured stop); their store levels and EXIC wait on the store
-    item below (step 7 (c));
+    (b)'s measured stop); their store levels and EXIC's are LANDED ON
+    (step 8);
   - (A9 step 5 part 1) the look-ahead serves its operand fetches lowest
     slot first, not oldest level first (StretchLookAhead `collect`): no
     source for either order is cited; it moved two of the faster sections;
@@ -3384,13 +3502,13 @@ entries split** (`ebox_roadmap.md` steps 5 and 7).
     PDF 11 and 63 list the steps only; R23-9732 Figs 3.2.22-3.2.23 print
     no duration, ibox_la_spec.md §11 item 4). Recorded as no-source, not
     charged;
-  - stores made ahead into words 0-15 or by T/SWAP/RNX (still the
-    backstop; a store level for them, or a recovery level holding a
-    storage word, would be the next step). For T/SWAP/RNX the test level
-    is built, OFF (step 7 (b)): switching it on needs a source for when a
-    transmit may start relative to an older E-box operation's
-    termination (the untraced T / TI moves listed there); EXIC's
-    recovery is FIXED (step 7 (c), 2026-12-04), its store row not built;
+  - stores made ahead into words 0-15 (still the backstop). T/SWAP,
+    RNX and EXIC hold their stores in store levels since step 8
+    (2026-12-05); their later-word paths are built and unreached, and the
+    fallback (look-ahead full) still counts toward the backstop. The test
+    level of T/SWAP/RNX is built, OFF (step 7 (b)): switching it on needs
+    a source for when a transmit may start relative to an older E-box
+    operation's termination;
   - the two untraced +1 moves (NEXT.md item 9);
   - the not-taken SIC's empty store level (NEXT.md item 1, backed out
     2026-11-23 because no deck could see it).

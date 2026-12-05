@@ -148,15 +148,20 @@ STILL OPEN, in order:
    never made when an older level interrupts. The model holds the write in
    a store level (StretchCore `deferIboxStores`, `rl_store_retire`;
    StretchStorage `captureStore`); `decks/int_recovery_store.strap`, and
-   `int_recovery_resume` case F now recovers. LEFT: a store MADE ahead --
-   into words 0-31 (1-6 are in no record), T/SWAP, RNX -- still blocks
+   `int_recovery_resume` case F now recovers. T/SWAP and RNX's stored
+   words (and EXIC's, unreached behind `execOpsWaitWindow`) wait in store
+   levels too since fidelity_plan.md A9 step 8 (StretchCore
+   `storeRowLevels`, ON 2026-12-05, decks/store_row_levels.strap; no
+   suite deck reaches the backstop any more). LEFT: a store MADE ahead --
+   into words 0-31 (1-6 are in no record) -- still blocks
    recovery (the `stored` backstop; since A9 (b), 2026-11-30, a store
    into an index word 16-31 is given back by the recovery levels instead,
    which is the machine's own pseudo-store route (R23-9732 Figs 3.2.19-
    3.2.27; A9 (b) step 2, 2026-12-01; decks/int_recovery_index_stores.strap
    pins SV, SC, SR, SVA, Z and SIC),
-   and the backstop is REACHED by decks/int_recovery_levels.strap case B,
-   a TI run ahead, and by decks/preclear_test_level.strap's three cases;
+   and the backstop was REACHED by decks/int_recovery_levels.strap case B,
+   a TI run ahead, and by decks/preclear_test_level.strap's three cases
+   until step 8 held their stores;
    Table A-2's pre-clearing test level that would hold them back is built
    behind StretchCore `preClearLevels`, OFF, fidelity_plan.md A9 step 7
    (b), a measured stop: T / TI sections with older E-box work move by

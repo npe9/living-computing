@@ -976,10 +976,26 @@ endmodule
 // READ's time (2 from index storage, 10 or 17 from core).  A SWAP is not
 // paced: Table 9 (cont'd) has its times but no atlas page measures them,
 // and its three phases keep their old clocks.
+//
+// >>> EACH WORD IT STORES IS REPORTED IN THE CLOCK IT IS WRITTEN
+// (fidelity_plan.md A9 step 8, 2026-12-04). <<<  Table A-2 (Perf. Char.
+// Vol. 1 printed A-10, PDF 69) gives T and SWAP "stores", "Each N is
+// doubled in SWAP", and TR00.722 p.37 loads each transmitted word as a
+// store level.  `step` returns the word it wrote this clock (a SWAP
+// writes two a word, in phases 1 and 2), so that StretchCore can hold it
+// in a store level in that clock (`storeRowLevels`; StretchStorage
+// captureStore's same-clock contract).  `current`, `quiet` and
+// `phase2` let the core stall the next word behind a held one and take
+// an interruption between words; `abort` drops the rest of the transfer
+// when that interruption housecleans the transmit's levels.
 interface XmitBox;
   method Action start(XmitXfer x);   // the words after the arm's first
   method Bool   busy;                // a transfer is still draining
-  method Action step;                // one clock of it (rl_xmit)
+  method ActionValue#(Maybe#(WordAddr)) step;   // one clock of it (rl_xmit): the word written
+  method Maybe#(XmitXfer) current;   // the word in hand (its two addresses)
+  method Bool   quiet;               // no read outstanding: between words, or SWAP phase 2
+  method Bool   phase2;              // SWAP phase 2: the next clock writes the sending word, no read
+  method Action abort;               // drop the rest (an interruption housecleaned it)
 endinterface
 
 module mkXmitBox #(StretchStorage st) (XmitBox);
@@ -1006,9 +1022,18 @@ module mkXmitBox #(StretchStorage st) (XmitBox);
   endmethod
 
   method Bool busy = isValid(pending);
+  method Maybe#(XmitXfer) current = pending;
+  method Bool quiet = !readIssued;
+  method Bool phase2 = isValid(pending) && validValue(pending).swap && swapPhase == 2;
+  method Action abort;
+    pending <= tagged Invalid;
+    readIssued <= False;
+    swapPhase <= 0;
+  endmethod
 
-  method Action step;
+  method ActionValue#(Maybe#(WordAddr)) step;
     let x = validValue(pending);
+    Maybe#(WordAddr) wrote = tagged Invalid;
     // THE NEXT PAIR.  p.30: forward obtains each successive pair "by
     // incrementing the previous addresses by one", backward "by
     // decrementing".
@@ -1027,6 +1052,7 @@ module mkXmitBox #(StretchStorage st) (XmitBox);
       // phase 1, go back into the sending word.  Both ends were checked
       // in phase 0.
       st.writeWord(x.src, swapHeld);
+      wrote = tagged Valid x.src;
       swapPhase <= 0;
       if (x.remaining == 1) begin
         $display("StretchCore: SWAP finished, %0d clocks in rl_xmit",
@@ -1070,15 +1096,18 @@ module mkXmitBox #(StretchStorage st) (XmitBox);
         // PHASE 1: `v` is the RECEIVING word.  Write the sending word's
         // value into it and keep `v` for phase 2.
         st.writeWord(x.dst, swapHeld);
+        wrote = tagged Valid x.dst;
         swapHeld <= v;
         swapPhase <= 2;
       end else begin
         st.writeWord(x.dst, v);
+        wrote = tagged Valid x.dst;
         pending <= (x.remaining == 1) ? tagged Invalid
                                       : tagged Valid nextWord;
       end
     end
     swapClocks <= swapClk;
+    return wrote;
   endmethod
 endmodule
 

@@ -6365,8 +6365,12 @@ Staged, each step green and committed:
      I-box stores MADE ahead, so the `stored` guard is the backstop for
      what is not held: stores into words 0-31 (7-15 wait on a pending
      level by iboxHazard; 16-31 are in the recovery record; 1-6 are not),
-     T/SWAP, RNX, KC/LVE (isIboxStore counts them), and everything with
-     the switch off. No suite run reaches it now (no "an I-box store ran
+     KC/LVE (isIboxStore counts them), a T/SWAP/RNX word when the
+     look-ahead is full, and everything with the switch off. T/SWAP and
+     RNX (and EXIC's step) hold each stored word in a store level of its
+     own since fidelity_plan.md A9 step 8 (StretchCore `storeRowLevels`,
+     ON 2026-12-05; the E-box and mkXmitBox report the word in the clock
+     they write it; decks/store_row_levels.strap). No suite run reaches it now (no "an I-box store ran
      ahead" line). NOT MODELLED: the LAAR for these levels (Table A-2 says
      "yes"; the model's one LAAR is FP-only); a not-taken SIC still gets a
      store level, with nothing captured (Table A-2: "SIC store level will

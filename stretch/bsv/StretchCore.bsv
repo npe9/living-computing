@@ -164,12 +164,9 @@ module mkStretchCore(StretchCore);
   // which could be inside the two clocks before the older level's
   // interruption was seen (intWin), and its stores reached the `stored`
   // backstop in rl_int_recover (decks/int_recovery_levels.strap case B).
-  // NOT BUILT: the store levels themselves (one a word, TR00.722 p.37):
-  // the transfer still writes through mkXmitBox, paced by Table 9's loop
-  // (StretchXmitTiming), with every arm held off (busyXfer) -- with the
-  // look-ahead pre-cleared no older level can interrupt them, so holding
-  // them would change only the ring's occupancy, which nothing after the
-  // transfer reads while it runs.  The final NOOP is the level the
+  // The store levels themselves (one a word, TR00.722 p.37) are built
+  // since A9 step 8, independently of this switch: `storeRowLevels`.  The
+  // final NOOP is the level the
   // transmit / RNX already loads when it starts (loadIboxLevel, A9 step 3).
   // `preClearLevels` is the switch (False: the instruction starts once the
   // look-ahead has drained, as before).  OFF: A MEASURED STOP (A9 step 7
@@ -252,6 +249,14 @@ module mkStretchCore(StretchCore);
   // loop's period.  Started by the instruction that set ExecDone's
   // xmitStart; stepped by rl_xmit below.
   XmitBox xbox <- mkXmitBox(st);
+  // The instruction whose transfer the box drains (its store levels name
+  // it: `storeRowLevels`, A9 step 8).  Written at every xbox.start.
+  Reg#(Tuple3#(HWordAddr, InstrLen, DecodedInstr)) xmitOwner <- mkRegU;
+  function Action startXmit(HWordAddr pc, InstrLen len, DecodedInstr di, XmitXfer xs) =
+    action
+      xbox.start(xs);
+      xmitOwner <= tuple3(pc, len, di);
+    endaction;
 
   // THE I-BOX BUDGET A COMPLETED INSTRUCTION LEAVES, at both places one
   // completes outside a look-ahead level (rl_prepare's dispatch and
@@ -740,8 +745,9 @@ module mkStretchCore(StretchCore);
       end
     endaction;
 
-  // Returns (completed in this clock, halted, branched).
-  function ActionValue#(Tuple3#(Bool, Bool, Bool)) startExecute(HWordAddr pc, InstrLen len, DecodedInstr di,
+  // Returns (completed in this clock, halted, branched, the store row's
+  // word written this clock: ExecDone.rowStore).
+  function ActionValue#(Tuple4#(Bool, Bool, Bool, Maybe#(WordAddr))) startExecute(HWordAddr pc, InstrLen len, DecodedInstr di,
                                            Maybe#(HWordAddr) intIC) =
     actionvalue
       let r <- ebox.start(pc, len, di, replicate(0), 0, OwnerIbox, intIC);
@@ -753,7 +759,7 @@ module mkStretchCore(StretchCore);
         ixs.post(o.idxWrite);
         pendingTailWrite <= o.tailWrite;
         ioPending <= o.ioStart;
-        if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
+        if (o.xmitStart matches tagged Valid .xs) startXmit(pc, len, di, xs);
         // >>> A SWAP THAT RUNS SAYS SO. <<<  The question "does any
         // program in this corpus execute a SWAP?" stayed open for
         // four commits and was answered with an indicator trail that
@@ -767,9 +773,9 @@ module mkStretchCore(StretchCore);
         Bit#(16) b0 = iboxBudget(di, taken, o);
         Bit#(32) waited = clk - from;            // 0 but for a transmit after its test level
         pseq.charge((waited >= zeroExtend(b0)) ? 0 : b0 - truncate(waited));   // completed in the dispatch clock
-        return tuple3(True, isHalt(di, o.next, pc), taken);
+        return tuple4(True, isHalt(di, o.next, pc), taken, o.rowStore);
       end else
-        return tuple3(False, False, False);
+        return tuple4(False, False, False, tagged Invalid);
     endactionvalue;
 
   // =====================================================================
@@ -1248,8 +1254,7 @@ module mkStretchCore(StretchCore);
   // count that time twice is INFERRED, not sourced.  SIC BD's
   // "pre-cleared by 2 test levels" (the levels column prints one store;
   // whether two test levels are loaded besides it is not said).  RNX,
-  // T / SWAP, EXIC (their stores are not held in store levels: the NOT
-  // HELD note at storeNeedsLevel).
+  // T / SWAP, EXIC: their store levels are `storeRowLevels`' (A9 step 8).
   // SEEN since A9 step 6 (4): BR and the taken SIC CBR have deck cases
   // (decks/ibox_multi_level_time, rows C8 and C9: each level dropped gives
   // 594, not 597).  SIC BEW: n = 1 and n = 0 both give 594, so any change
@@ -1408,7 +1413,9 @@ module mkStretchCore(StretchCore);
   // first and the operation has not begun.  MODEL, not a page's mechanism:
   // no page read says how the 7030 holds an execution operation back from
   // an older level's interruption (Table A-2 gives EXIC "N stores", store
-  // levels, NOT BUILT: fidelity_plan.md A9 step 7 (c)).  `execOpsWaitWindow` is the
+  // levels, built since A9 step 8 (`storeRowLevels`): MEASURED with this gate
+  // off, they hold the step but not a non-index subject's effect, so both
+  // stay).  `execOpsWaitWindow` is the
   // switch (False: they start in the window, as before).
   Bool execOpsWaitWindow = True;
   function Bool isExecOp(DecodedInstr d);
@@ -1555,8 +1562,9 @@ module mkStretchCore(StretchCore);
   // head (rl_ilev_timer), for this level and for every other I-box level.  NOT HELD: a store into
   // words 0-31 (written at once, as before; words 7-15 wait on a pending
   // level by iboxHazard, the index words 16-31 are given back by the
-  // recovery levels, words 1-6 are not), T/SWAP, RNX, and the LAAR is not modelled
+  // recovery levels, words 1-6 are not), and the LAAR is not modelled
   // for it (Table A-2 says "yes"; the model's one LAAR is FP-only).
+  // T/SWAP, RNX and EXIC's step: held since A9 step 8 (`storeRowLevels`).
   // deferIboxStores is the switch the attributing injection turns off.
   // (deferIboxStores and iboxStoreWord are above prepWouldAct.)
   Bool storeNeedsLevel = deferIboxStores && !isValid(intPC)
@@ -1570,6 +1578,99 @@ module mkStretchCore(StretchCore);
                       storeAddr2: tagged Invalid, carry: LaCarry{addr: 0, lbo: 0}});
       st.captureStore(la.tail(), w);
     endaction;
+  // >>> THE STORE ROWS: T / SWAP, RNX AND EXIC HOLD EACH STORED WORD IN A
+  // STORE LEVEL (fidelity_plan.md A9 step 8, 2026-12-04). <<<  Perf. Char.
+  // Vol. 1 Table A-2 sheet 1 (printed A-10, PDF 69, the page image): RNX
+  // "test, store, NOOP"; T and SWAP "test, stores, NOOP", "Each N is
+  // doubled in SWAP"; EXIC "N stores".  TR00.722 p.37 (PDF 39): each
+  // transmitted word is loaded as a store level, and a final level holds
+  // the IC and indicators.  The store reaches storage when its level
+  // reaches the store-check counter, and an interruption an older level
+  // raises housecleans it (Buchholz §15.3, §15.6; the note above).
+  // THE MODEL (behind `storeRowLevels`).  Each instruction reports the
+  // core-storage word it writes IN THE CLOCK IT WRITES IT: the transmit's
+  // first word and RNX's store in ExecDone.rowStore, every later word of a
+  // T / SWAP from mkXmitBox's step (two a word for SWAP, its phases 1 and
+  // 2), and EXIC's pseudo-IC step from mkEBox.resume.  The core holds the
+  // word in a store level loaded at the tail in that clock (holdStoreInLevel,
+  // StretchStorage captureStore, which since this step also catches RNX's
+  // writeWordTail) when a level is needed -- for the instruction's own
+  // first store as for SX (storeNeedsLevel: an older level pending, the
+  // interruption window, a recovery owed), and for a transmit's later
+  // words also while an earlier held store of it is still pending, so the
+  // stores reach storage in order.  A store level is an I-box level
+  // (`iboxLevelClocks` at the head, rl_ilev_timer) and is retired by
+  // rl_store_retire.  THE FALLBACK: with the look-ahead full the word is
+  // written at once and counted as a store MADE ahead (storeSeq), so an
+  // interruption behind it meets the `stored` backstop, as before.  Words
+  // 0-31 are never held (StretchStorage writes them to registers at once):
+  // 16-31 are given back by the recovery levels, 0-15 are counted as made.
+  // When the instruction's first store is held, its final NOOP level is
+  // owed and loaded after (rl_ilev_extra): Table A-2's order, stores then
+  // NOOP.  A SWAP loads its NOOP when it starts, before its stores (its
+  // first store comes from the box), as before this step.
+  // DURING THE TRANSFER (the store-level parts of busyXfer): a held store at
+  // the head may retire between the box's words (retireBesideXmit; the box
+  // does not step in that clock, so a release never meets the box's
+  // write); the box does not read or write a word held in a pending level
+  // until it has retired (xmitWaitsHeld: a word moved twice in one
+  // transmit, T,n,A,A+1, must read what the transmit stored, Ref. Manual
+  // printed p.30); and an interruption owed is taken between two words
+  // (recoverBesideXmit), housecleaning the held stores and dropping the
+  // rest of the transfer (xbox.abort), the instruction counter returned to
+  // the transmit -- or, if any of its words was made (the fallback), not
+  // recovered (`stored`) and the transfer goes on.  These three are what
+  // keep the box from waiting for ever on a level that waits on a recovery
+  // that waits on the box.
+  // NOT BUILT: a store level for every word whether or not a level is
+  // needed (the table's occupancy; Table 9's loop time, fit to atlas PDF
+  // 107, already holds the transmit's time, and A9 step 7 (b) MEASURED a
+  // level's time charged on top as +4.0 on every T cell); T / SWAP's LAAR
+  // "N times" (the model's one LAAR is FP-only); EXIC's LAAR, printed "No
+  // times" (ambiguous).  `storeRowLevels` is the switch (False: these
+  // stores are written at once and T / SWAP / RNX are counted as made when
+  // they start, as before).  LANDED TRUE in A9 step 8 (2026-12-05): switched
+  // on, 451 of the suite's 453 halt reports were identical; the two that
+  // moved are the backstop decks (int_recovery_levels case B,
+  // preclear_test_level), now at the pages' values, their read and clock
+  // moves TRACED to the recovery (fidelity_plan.md §A9 step 8).  Reached
+  // there only by a FIRST store with a recovery owed: a transmit, SWAP or
+  // RNX reads before it stores, so the latch clocks have passed, and an
+  // owed interruption is taken before a SWAP's first write.  The later-word
+  // paths (xmitWaitsHeld, retireBesideXmit, the fallback, SWAP's second
+  // store) are built and NOT REACHED by any deck (injections NOT CAUGHT,
+  // tests/run_tests.sh at decks/store_row_levels).
+  Bool storeRowLevels = True;
+  function Bool rowInstr(DecodedInstr d);
+    Bool r = False;
+    case (d) matches
+      tagged Transmit .*: r = True;
+      tagged DirIndex .x: r = (x.code == dixop_RNX);
+      default: r = False;
+    endcase
+    return r;
+  endfunction
+  // A store row's word: held only in core storage; counted as made unless
+  // the recovery levels give it back (16-31).
+  function Bool rowHoldable(Maybe#(WordAddr) w) = isValid(w) && validValue(w) >= 32;
+  function Bool rowCounts(Maybe#(WordAddr) w) =
+    isValid(w) && !(indexStoresByLevels && validValue(w) >= 16 && validValue(w) <= 31);
+  Vector#(4, LaLevel) laNow = la.levels();
+  function Bool heldStoreAt(WordAddr w);
+    Bool r = False;
+    for (Integer k = 0; k < 4; k = k + 1)
+      if (laNow[k].valid && laNow[k].ibox &&& laNow[k].storeAddr matches tagged Valid .a &&& a == w) r = True;
+    return r;
+  endfunction
+  Bool heldStorePending = False;
+  for (Integer k = 0; k < 4; k = k + 1)
+    if (laNow[k].valid && laNow[k].ibox && isValid(laNow[k].storeAddr)) heldStorePending = True;
+  // The instruction's own store (first word, RNX, EXIC's step) ...
+  function Bool rowHolds(Maybe#(WordAddr) w) =
+    storeRowLevels && rowHoldable(w) && storeNeedsLevel && la.count() < 4;
+  // ... and a transmit's later words.
+  Bool xmitNeedsLevel = storeRowLevels && deferIboxStores && !isValid(intPC)
+                        && (intWin || intRecWanted || heldStorePending);
   // THE I-BOX LEVEL WITH NO STORE (iboxLevels, the note at deferIboxStores).
   // Its kind is descriptive only (LaLevel's note): IX Rec. for an
   // instruction that can change an index word, NOOP (indicator transfer
@@ -1599,9 +1700,13 @@ module mkStretchCore(StretchCore);
   // In the clock an I-box instruction loads its first level: what it owes
   // besides (iboxMultiLevels; rl_ilev_extra loads them).  `held`: the first
   // level is a held store level.
-  function Action oweIboxLevels(HWordAddr pc, InstrLen len, DecodedInstr d, Bool taken, Bool held) =
+  function Action oweIboxLevels(HWordAddr pc, InstrLen len, DecodedInstr d, Bool taken, Bool held, Bool rowHeld) =
     action
-      match {.n, .k} = iboxExtraLevels(d, taken, held);
+      match {.n0, .k0} = iboxExtraLevels(d, taken, held);
+      // A store row whose first store is held owes its final NOOP
+      // (`storeRowLevels`): Table A-2's "stores, NOOP".
+      Bit#(2) n = rowHeld ? 1 : n0;
+      LaKind  k = rowHeld ? LaNoop : k0;
       if (n != 0) begin
         ilevOwed <= n;
         ilevOwedLevel <= LaLevel{valid: True, kind: k, ibox: True, di: d, pc: pc, len: len, da: tagged Invalid,
@@ -1618,11 +1723,24 @@ module mkStretchCore(StretchCore);
   Bool ilevDone = !iboxLevels
                   || (isValid(ilevFrom) && clk - validValue(ilevFrom) + 1 >= iboxLevelClocks);
   Bool headStore = la.count() != 0 && la.headLevel().ibox;
-  Bool armStoreRetire = !armRecover && !busyXfer && !ixs.pending
+  // THE STORE-LEVEL PARTS OF A TRANSFER (`storeRowLevels`, the note there):
+  // the box draining is the only transfer in progress ...
+  Bool onlyXmit = xbox.busy && !isValid(ioPending) && !st.storeTailPending() && !isValid(pendingTailWrite);
+  // ... a held store at the head retires between its words ...
+  Bool retireBesideXmit = storeRowLevels && onlyXmit && la.count() != 0
+                          && isValid(la.headLevel().storeAddr);
+  // ... an interruption owed is taken between two words ...
+  Bool recoverBesideXmit = storeRowLevels && onlyXmit && xbox.quiet;
+  // ... and the box does not touch a word a pending level holds.
+  Bool xmitWaitsHeld = False;
+  if (xbox.current matches tagged Valid .xc)
+    xmitWaitsHeld = storeRowLevels && xbox.quiet
+                    && (heldStoreAt(xc.src) || (!xbox.phase2 && heldStoreAt(xc.dst)));
+  Bool armStoreRetire = !armRecover && (!busyXfer || retireBesideXmit) && !ixs.pending
                         && !resumeReady && headStore && !intWin && !intRecWanted
                         && (st.writeReady() || !isValid(la.headLevel().storeAddr))
                         && ilevDone;
-  Bool armIntRecover = intRecWanted && !armRecover && !busyXfer && !ixs.pending
+  Bool armIntRecover = intRecWanted && !armRecover && (!busyXfer || recoverBesideXmit) && !ixs.pending
                        && !ebox.busy();
   Bool armRemove   = armRemoveBase && !intWin && !intRecWanted;
 
@@ -1851,9 +1969,10 @@ module mkStretchCore(StretchCore);
   // made.  A store into an index word (16-31) is given back by the
   // recovery levels since A9 (b) (storeGivenBack; the machine's own
   // pseudo-store route, R23-9732 Figs 3.2.19-3.2.27).  NOT GIVEN BACK: an
-  // I-box store MADE ahead -- into words 0-15, T/SWAP, any other store
-  // isIboxStore counts (T reaches it: decks/int_recovery_levels.strap
-  // case B), or any store while
+  // I-box store MADE ahead -- into words 0-15, a store row's fallback
+  // with the look-ahead full (`storeRowLevels`; before A9 step 8 every
+  // T/SWAP/RNX, which decks/int_recovery_levels.strap case B reached), or
+  // any store while
   // deferIboxStores is off -- so when one has started since the level's
   // load there is no recovery at all (`stored`, below); and any indicator
   // other than the index ones.  No time is charged for the housecleaning: no page found
@@ -1880,11 +1999,14 @@ module mkStretchCore(StretchCore);
       // as before 2026-11-20 (the wrong-way recovery never meets this:
       // iboxHazard holds an I-box store while a guess is pending).  The
       // backstop since the store level (docs/NEXT.md); REACHED by
-      // decks/int_recovery_levels.strap case B (a TI), A9 (b).
+      // decks/int_recovery_levels.strap case B (a TI), A9 (b), until A9
+      // step 8 held the TI's store (`storeRowLevels`): no suite section
+      // prints this line since (its log windows, run s8onrun).
       $display("StretchCore: interruption at half-word %0d NOT recovered: an I-box store ran ahead", nxt);
     else if (advanced || la.count() != 0 || pcReg != nxt) begin
       if (advanced) undoAdvance(r.rec, r.keepX, r.ownInd);
       la.cancelAll();      // with any store levels: their stores are never made
+      if (storeRowLevels && xbox.busy) xbox.abort;   // and the rest of a transfer they held (A9 step 8)
       ilevOwed <= 0;       // and any level the youngest instruction still owed (A9 step 5)
       pre.forget;          // and a pre-clearing test level (A9 step 7)
       guessPending <= False;
@@ -1918,7 +2040,7 @@ module mkStretchCore(StretchCore);
     la.retireHead();
     if (iboxLevels) ilevFrom <= tagged Invalid;
     eArm.send;
-    pseq.runOn;
+    if (!xbox.busy) pseq.runOn;   // not under a transfer (rl_xmit's rule: the note on `ib`)
     haltedReg <= False;
   endrule
 
@@ -2442,7 +2564,7 @@ module mkStretchCore(StretchCore);
     haltedReg <= False;
   endrule
 
-  rule rl_xmit (running && armXmit);
+  rule rl_xmit (running && armXmit && !armStoreRetire && !armIntRecover && !xmitWaitsHeld);
     // One clock of an in-flight multi-word TRANSMIT or SWAP: the
     // transmit loop's box does the word (StretchIBox.bsv mkXmitBox,
     // where the Reference Manual printed p.30 reading, the per-word
@@ -2450,7 +2572,20 @@ module mkStretchCore(StretchCore);
     // since 2026-11-27, the loop's period by destination now live).
     // This rule is the off-pipe arm that owns the machine while it
     // drains; armXmit above proves it exclusive with the others.
-    xbox.step;
+    let w <- xbox.step;
+    // THE WORD IT WROTE THIS CLOCK, held in a store level when one is
+    // needed (`storeRowLevels`), or written: the fallback, counted as a
+    // store made ahead, when the look-ahead is full.  A word written with
+    // no level needed is not counted (no older level can be recovered
+    // past it), which also keeps a long transfer from wrapping the 8-bit
+    // count.
+    if (storeRowLevels &&& w matches tagged Valid .a) begin
+      match {.opc, .olen, .odi} = xmitOwner;
+      if (rowHoldable(w) && xmitNeedsLevel && la.count() < 4)
+        holdStoreInLevel(opc, olen, odi, a);
+      else if (rowCounts(w) && xmitNeedsLevel)
+        storeSeq <= storeSeq + 1;
+    end
     eArm.send;
     haltedReg <= False;
   endrule
@@ -2502,12 +2637,12 @@ module mkStretchCore(StretchCore);
     Bool charged = False;     // a look-ahead level completed: ebn is its charge
     Bool chargeFp = False;
     resumeYielded <= False;
-    let r <- ebox.resume();
+    match {.r, .stepW} <- ebox.resume();
     if (r matches tagged Valid .o) begin
       ixs.post(o.idxWrite);
       pendingTailWrite <= o.tailWrite;
       ioPending <= o.ioStart;
-      if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
+      if (o.xmitStart matches tagged Valid .xs) startXmit(pc, len, di, xs);
       if (o.xmitStart matches tagged Valid .xs &&& xs.swap)
         $display("StretchCore: SWAP started at half-word %0d, %0d words", pc, xs.remaining);
       if (fromLA) begin
@@ -2579,13 +2714,18 @@ module mkStretchCore(StretchCore);
         commitNext(pc, len, o);
         // An I-box store that read its word first (SV, SC, SR, SVA, SIC)
         // completes here: held in a store level, or counted as made.
+        Bool rowHeld = rowHolds(o.rowStore);   // a store row's first store held (`storeRowLevels`)
         if (iboxLevels && !isValid(intPC))   // the levels after its first (A9 step 5)
           oweIboxLevels(pc, len, di, branchTaken(pc, len, o),
-                        isValid(iboxStoreWord(di)) && storeNeedsLevel);
+                        isValid(iboxStoreWord(di)) && storeNeedsLevel, rowHeld);
         if (iboxStoreWord(di) matches tagged Valid .w &&& storeNeedsLevel)
           holdStoreInLevel(pc, len, di, w);
+        else if (rowHeld)
+          holdStoreInLevel(pc, len, di, validValue(o.rowStore));
         else begin
           if (isValid(iboxStoreWord(di))) storeSeq <= storeSeq + 1;
+          else if (storeRowLevels && rowInstr(di) && rowCounts(o.rowStore))
+            storeSeq <= storeSeq + 1;    // a store row counts the word it made
           // ITS LEVEL (iboxLevels), as at a dispatch that completes.  The
           // slot was free at the dispatch, and nothing is loaded while the
           // read is out (rl_prepare waits on busyFor(OwnerIbox)).
@@ -2605,6 +2745,16 @@ module mkStretchCore(StretchCore);
         pseq.charge((elapsed >= zeroExtend(budget)) ? 0 : budget - truncate(elapsed));
         done = isHalt(di, o.next, pc);
       end
+    end
+    // EXIC'S PSEUDO-IC STEP, written in this clock (mkEBox.resume reports
+    // it): held in a store level when one is needed (`storeRowLevels`;
+    // Table A-2's EXIC "N stores", one per execution level), or counted as
+    // made ahead when the look-ahead is full.  With `execOpsWaitWindow` no
+    // level is pending and no window open when an EXIC runs, so the hold
+    // is not reached on the current tree (fidelity_plan.md A9 step 8).
+    else if (storeRowLevels &&& stepW matches tagged Valid .sw2) begin
+      if (rowHolds(stepW)) holdStoreInLevel(pc, len, di, sw2);
+      else if (rowCounts(stepW) && storeNeedsLevel) storeSeq <= storeSeq + 1;
     end
     if (charged) ebox.terminate(chargeFp, ebn);
     eArm.send;
@@ -2662,7 +2812,7 @@ module mkStretchCore(StretchCore);
       ixs.post(o.idxWrite);
       pendingTailWrite <= o.tailWrite;
       ioPending <= o.ioStart;
-      if (o.xmitStart matches tagged Valid .xs) xbox.start(xs);
+      if (o.xmitStart matches tagged Valid .xs) startXmit(h.pc, h.len, h.di, xs);
       if (o.xmitStart matches tagged Valid .xs &&& xs.swap)
         $display("StretchCore: SWAP started at half-word %0d, %0d words", h.pc, xs.remaining);
       // + the second operand level of a crossing field (A6 step 2,
@@ -2893,7 +3043,7 @@ module mkStretchCore(StretchCore);
       commitNext(pc, len, ExecDone{next: pc + ((len == Full) ? 2 : 1), idxWrite: tagged Invalid,
                                    ioStart: tagged Invalid, xmitStart: tagged Invalid,
                                    xmitTiming: tagged Invalid, tailWrite: tagged Invalid,
-                                   branched: False});
+                                   branched: False, rowStore: tagged Invalid});
     end
     else if (prepared matches tagged Valid {.len, .di} &&& isEboxClass(di)) begin
       if (la.count() < 4 && !progressivePending) begin
@@ -3087,8 +3237,9 @@ module mkStretchCore(StretchCore);
           && !preClearHolds(di, pc)                                 // its test level first (A9 step 7)
           && !execOpWaits(di)                                       // EX / EXIC: the window first (A9 step 7 (c))
           && !lveBehindStore(di, nl)) begin
-        match {.completed, .d1, .tk} <- startExecute(pc, len, di,
+        match {.completed, .d1, .tk, .rs} <- startExecute(pc, len, di,
                               isValid(intPC) ? tagged Valid pcReg : tagged Invalid);
+        Bool rowHeld = completed && rowHolds(rs);   // its first store held (`storeRowLevels`)
         done = d1;
         Bool refused = uncountRefused && ebox.busyFor(OwnerLA) && !completed;
         if (!refused) begin
@@ -3099,11 +3250,16 @@ module mkStretchCore(StretchCore);
           // level); one that reads first is counted, or held, when it
           // completes (rl_exec_resume).
           if (completed && iboxLevels && !isValid(intPC))   // the levels after its first (A9 step 5)
-            oweIboxLevels(pc, len, di, tk, isValid(sw) && storeNeedsLevel);
+            oweIboxLevels(pc, len, di, tk, isValid(sw) && storeNeedsLevel, rowHeld);
           if (completed &&& sw matches tagged Valid .w &&& storeNeedsLevel)
             holdStoreInLevel(pc, len, di, w);
+          else if (rowHeld)
+            holdStoreInLevel(pc, len, di, validValue(rs));
           else begin
-            if (isIboxStore(di) && (completed || !isValid(sw)) && !storeGivenBack(di))
+            if (storeRowLevels && rowInstr(di)) begin
+              if (rowCounts(rs)) storeSeq <= storeSeq + 1;   // a store row counts the word it made
+            end
+            else if (isIboxStore(di) && (completed || !isValid(sw)) && !storeGivenBack(di))
               storeSeq <= storeSeq + 1;
             // ITS LEVEL (iboxLevels): loaded at completion; one that reads
             // first loads it in rl_exec_resume.

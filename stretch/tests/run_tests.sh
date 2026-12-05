@@ -3548,11 +3548,19 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
 # OBSERVED injections, Table A-2's extra I-box levels ON (fidelity_plan.md
 # A9 step 6 (2), 2026-12-03): J1 NOT recovered at 4237, wherea, CYCLES
 # 490, MEMREADS 46; J2 x5 x6 x7; J3 whereb, MEMREADS 49 (as step 4).
+# RE-PINNED 2026-12-05 (fidelity_plan.md A9 step 8, storeRowLevels ON):
+# case B's TI now puts its stored word in a store level, so the backstop is
+# no longer reached: the interruption is recovered to the TI (WHEREB 4255 ->
+# 4253), the level is housecleaned (DSTB 7 -> 0, the pages' value), MEMREADS
+# 47 -> 49 (TRACED: the refetch of the instruction words at 4253; CYCLES
+# unchanged at 480).  With the switch on, no deck in the suite prints the
+# backstop's "NOT recovered: an I-box store ran ahead" line; J1-J3 were not
+# re-run switched on (step 8's injections are store_row_levels' own).
 run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
     "PC=4260" \
     "CYCLES=480+-0" \
-    "MEMREADS=47" \
-    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213e00000000000" "dstb:3331=7" \
+    "MEMREADS=49" \
+    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213a00000000000" "dstb:3331=0" \
     "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0" "x9:25=0"
 
 # >>> EVERY I-BOX STORE INTO AN INDEX WORD IS GIVEN BACK, AND THE OLDEST OLD
@@ -3682,12 +3690,17 @@ run "AN OWED I-BOX LEVEL IS DROPPED AT A WRONG GUESS (Perf. Char. Vol. 1 p.3-24,
 # Cases T (TI), S (SWAPI) and R (RNX) each follow an interrupting multiply.
 # The pages (the deck's header) have the instruction wait for its test
 # level, housecleaned with the interruption: every WHERE the instruction
-# itself (4238, 4252, 4266), nothing stored or renamed.  >>> THE PINS BELOW
-# ARE THE MODEL'S SWITCH-OFF BEHAVIOUR (StretchCore `preClearLevels` False,
-# fidelity_plan.md A9 step 7 (b), a measured stop), NOT THE PAGES': <<< each
-# instruction runs ahead and reaches the `stored` backstop: WHERE is the
-# instruction after it (4240, 4254, 4267), DSTT 7, SWA / SWB exchanged,
-# OLDN = X1, X0's refill 3336, X1 9.  Case N: a TI with nothing pending
+# itself (4238, 4252, 4266), nothing stored or renamed.  The test level
+# itself is still OFF (StretchCore `preClearLevels` False, fidelity_plan.md
+# A9 step 7 (b), a measured stop).  RE-PINNED 2026-12-05 (A9 step 8,
+# `storeRowLevels` ON): each instruction's stored word now waits in a store
+# level and is housecleaned with the interruption, so every data check
+# takes the pages' value by that route (before: each reached the `stored`
+# backstop, WHERE 4240 / 4254 / 4267, DSTT 7, SWA / SWB exchanged, OLDN =
+# X1, X0 3336, X1 9; CYCLES 785, MEMREADS 67).  CYCLES 785 -> 771, MEMREADS
+# 67 -> 71: TRACED, +2 reads per recovery (the instruction words refetched
+# at the recovered instruction), -2 for the SWAP's reads never made; the
+# CYCLES split by case is not measured.  Case N: a TI with nothing pending
 # moves its word (DSTN 7).  CYCLES and MEMREADS are MODEL behaviour.
 # OBSERVED injections (the deck run alone):
 #   preClearLevels := True (the final    every data check takes the pages'
@@ -3703,10 +3716,10 @@ run "AN OWED I-BOX LEVEL IS DROPPED AT A WRONG GUESS (Perf. Char. Vol. 1 p.3-24,
 # housecleaned before it is marked cleared); the credit removed, CYCLES
 # 687 only.
 run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; MODEL, switch OFF)" ./run_program.sh ../decks/preclear_test_level.strap StretchPreClearTb \
-    "PC=4273" "CYCLES=785+-0" "MEMREADS=67" \
-    "wheret:3328=0x0212000000000000" "wheres:3329=0x0213c00000000000" "wherer:3330=0x0215600000000000" \
-    "dstt:3332=7" "swa:3333=4" "swb:3334=3" "oldn:3335=0x0000a00000000000" \
-    "x0:16=0xd08" "x1:17=9" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
+    "PC=4273" "CYCLES=771+-0" "MEMREADS=71" \
+    "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
+    "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
+    "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
 # AN EXECUTION OPERATION WAITS OUT AN OLDER LEVEL'S INTERRUPTION
 # (fidelity_plan.md A9 step 7 (c), 2026-12-04; decks/int_recovery_exic
 # .strap's header; StretchCore `execOpsWaitWindow`).  Five cases, each an
@@ -3741,6 +3754,39 @@ run "AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION 
     "where5:3331=0x0219800000000000" "psi1:3332=0x0341c00000000000" "psi2:3333=0x0342200000000000" "psi3:3334=0x0342400000000000" \
     "x8:24=0" "x9:25=0" "x10:26=0" "x11:27=0x0000200000000000" "x12:28=0x0000e00000000000" "x14:30=0" \
     "x15:31=0x0342800000000000" "acc:8=0"
+# T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (fidelity_plan.md A9
+# step 8, 2026-12-04; decks/store_row_levels.strap's header; StretchCore
+# `storeRowLevels`).  Cases T (TI), S (SWAPI) and R (RNX) behind an
+# interrupting multiply with the test level OFF (`preClearLevels`), P a
+# three-word fill behind a multiply that does not interrupt, N a TI alone.
+# The pages (the deck's header): every WHERE the instruction itself (4238,
+# 4252, 4266), nothing stored or renamed, FILL propagated.  The data pins
+# are the pages' values (switch ON since 2026-12-05).  Switch OFF (commit
+# e0257043) each store was made at once and reached the `stored` backstop:
+# WHERE the instruction after it (4240, 4254, 4267), DSTT 7, SWA / SWB
+# exchanged, OLDN = X1, X0 3336, X1 9; CYCLES 949, MEMREADS 79.  CYCLES and
+# MEMREADS are MODEL behaviour (943 / 83: TRACED, +2 reads per recovery for
+# the refetched instruction words, -2 for the SWAP's reads never made).
+# OBSERVED injections (switch on, the deck run alone in the worktree, each
+# reverted by the exact inverse patch, the file hash checked):
+#   StretchStorage tail capture off   oldn 0x0000a00000000000; CYCLES 944
+#   (RNX's storeTailW not held)
+#   xbox.abort removed (rl_int_recover)  swa 4, swb 3; CYCLES 964,
+#                                     MEMREADS 85
+#   recoverBesideXmit := False        CYCLES 964, MEMREADS 85 only
+#   storeRowLevels := False           wheret/s/r, dstt, swa, swb, oldn,
+#                                     x0, x1; CYCLES 949, MEMREADS 79
+#   NOT CAUGHT (943 / 83, all pass): xmitWaitsHeld off; retireBesideXmit
+#   off; the fallback count when the look-ahead is full; SWAP's phase-2
+#   report; the owed I-box NOOP level.  These paths are reached by no
+#   deck: a hold happens only at a FIRST stored word with a recovery owed
+#   (case P never holds; T reads before it stores, so the window passes).
+run "T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; TR00.722 p.37; MODEL)" ./run_program.sh ../decks/store_row_levels.strap StretchStoreRowTb \
+    "PC=4280" "CYCLES=943+-0" "MEMREADS=83" \
+    "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
+    "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
+    "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7" \
+    "fill1:3339=6" "fill2:3340=6" "fill3:3341=6"
 
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
