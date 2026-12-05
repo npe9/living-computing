@@ -137,7 +137,8 @@ descriptor has five cells where the image's own have four.
 Then whole files: `ipl_file_decoder:decode/8`, the predicate the
 IPL's loader calls, on two real patch files from magic number to atom
 table (`lockstep_file.py`, `lockstep_file3.py`); B4's minimum is in
-(`calculate_priority_from_minimum` over a range of ours,
+(`calculate_priority_from_minimum`, over a range of ours until
+2026-12-05, now the boot's and VPIM's formula, `ref_prio_min.py`;
 `enqueue_goal_with_priority` with the priority dropped). Still stood
 in for by the test: the reader (`ipl_loader:read_unload_file/7`, the
 sum check) and the atom table (`ipl_loader:decode_atom/3`), both real
@@ -275,7 +276,8 @@ the clauses it uses, as the tests do.
   `change_element_size`, a file read error; the merger's
   refusals and a vector on a merger's input.
 - Not caught by any run: `calculate_priority_from_minimum`'s result
-  register (and its value is read by nothing); a file whose atom table
+  register (its value is checked against the firmware's by
+  `ref_prio_min.py`, and read by nothing); a file whose atom table
   has names; a 5702h file's comment; `new_module`'s refusals; integer keys in a
   built `hash_on_constant` table; the guard `add`'s overflow; `wait_nil` and
   `read_atom` offered another atom; `set_integer` with a negative

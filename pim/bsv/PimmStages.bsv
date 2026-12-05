@@ -1898,11 +1898,14 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     end
     else if (op == op_calculate_priority_from_minimum) begin
       // calculate_priority_from_minimum(X, ^Y), X in 0..4096 (manual).
-      // No shoen here: its priority range is taken as 0..4096, so
-      // Y = X.  That range is ours.
+      // VPIM's formula, run on the held firmware (pimm.py, ref/pu
+      // readme/u3e.md "U3e, twentieth step"): Y = low + ((high - low)
+      // >> 12) * X on the boot's foster parent, high ffffffff, low 0
+      // (OURS inside a created shoen, which drops its priorities), so
+      // Y = X * fffff = (X << 20) - X, 32 bits.
       if (!isInt(a) || a.val > 4096) stop(EndUnimp);
       else begin
-        regs.wr(y, intC(a.val));
+        regs.wr(y, intC((a.val << 20) - a.val));
         finish(tagged Next afterBuiltin);
       end
     end

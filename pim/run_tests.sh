@@ -103,10 +103,11 @@ python3 ref/pimm/test_jtoa.py
 echo "=== PIM/m reference model alone: the IPL's own SCSI file service (prototype) ==="
 python3 ref/pimm/ref_scsi.py
 
-echo "=== PIM/m reference models alone, one PE and several: wait_value on modules, codes and shoen handles; get_heap_size; X = X, @node, set_heap_alert; @priority of 12 arguments, list, unification_failure; clause_info, @node of 13 arguments waiting ==="
+echo "=== PIM/m reference models alone, one PE and several: wait_value on modules, codes and shoen handles; get_heap_size; X = X, @node, set_heap_alert; @priority of 12 arguments, list, unification_failure; clause_info, @node of 13 arguments waiting; calculate_priority_from_minimum against the held firmware's values ==="
 python3 ref/pimm/ref_wait_value.py
 python3 ref/pimm/ref_node_alert.py
 python3 ref/pimm/ref_prio_list.py
+python3 ref/pimm/ref_prio_min.py
 python3 ref/pimm/ref_ifs_stops.py
 
 echo "=== PIM/m reference model, several PEs (rung M1, docs/multi_pe.md): PIMOS's seqgc and gc on 1, 2, 4 PEs ==="

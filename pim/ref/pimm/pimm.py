@@ -87,6 +87,10 @@ SHREC = 0x38
 # ref/pu u3_goals), and the record's size
 MGHOK, GOAL, FPREC = 0x28, 0x3c, 0x39
 MERGER_SIZE = 5
+# The priority range calculate_priority_from_minimum reads: the boot's
+# foster-parent record, cells 9 / 10 = {INTo, ffffffff} / {INTo, 0} (held
+# firmware 20f5-20f7, ref/pu/readme/u3e.md "U3e, twentieth step").
+PRIO_HIGH, PRIO_LOW = 0xffffffff, 0
 # THE CLOCK (system_timer, set_timer; fep.py's time of day): it advances
 # with the instructions both models execute, one tick of the system
 # timer (1/16 msec, PIMOS manual e-builtin.tex:1537-1549) every
@@ -2844,14 +2848,25 @@ class Machine:
     def i_calculate_priority_from_minimum(self, pc, x, y, z, c16):
         # calculate_priority_from_minimum(X, ^Y): "the logical priority
         # corresponding to X is calculated from the logical priority
-        # range for the shoen"; X is 0..4096 (manual).  There is no
-        # shoen here: the range is taken as 0..4096, so Y = X.  That
-        # range is ours.
+        # range for the shoen"; X is 0..4096 (manual).  The formula is
+        # VPIM's (HELD-SOURCE, vpim.tar.Z, docs/nonlocal/MANIFEST.md:
+        # src/interpreter/klb_body_blt_cont.psl.c 1137-1142, 1191-1201,
+        # kblt_b_calculate_priority_from_minimum): Y = low + ((high -
+        # low) >> 12) * X, the shift logical (p_ShiftRight), 32 bits.
+        # The held firmware computes the same (ref/pu/readme/u3e.md "U3e,
+        # twentieth step": 1dda-1de8 and the multiply 1d92-1da9, run on
+        # the held words: X = 3800 gives ed7ff128, X = 100 063fff9c).
+        # high / low are the current foster parent's cells 9 / 10, which
+        # the boot writes as ffffffff / 0 (20f5-20f7, same section).
+        # There is no shoen here (create_shoen drops its priorities), so
+        # every goal is taken to run under the boot's foster parent:
+        # exact for the root, OURS inside a created shoen.  So Y = X *
+        # fffff.  Outside 0..4096 (the manual's range_overflow) is refused.
         def f(v):
             v = self.need_int(v)
             if not 0 <= v <= 4096:
                 raise Unimplemented('calculate_priority_from_minimum of %d' % v)
-            return [(INT, v)]
+            return [(INT, (PRIO_LOW + ((PRIO_HIGH - PRIO_LOW) >> 12) * v) & 0xffffffff)]
         self.builtin('calculate_priority_from_minimum', [x, y], f)
 
     def i_calculate_priority_from_current(self, pc, x, y, z, c16):
@@ -2867,7 +2882,15 @@ class Machine:
         # the current priority is the range's top, 4096 (ours; PDSS
         # starts a shoen's goals at its maximum, emulator/shoen.c:100,
         # 166).  So Y = 4096 + X for X < 0, 4096 for X >= 0, and
-        # shoen:execute/7's X = C - 4096 gives C.
+        # shoen:execute/7's X = C - 4096 gives C.  NOT moved to the
+        # boot's range with _from_minimum (2026-12-05): VPIM's formula
+        # (klb_body_blt_cont.psl.c 1253-1320: Cp + ((high - Cp) >> 12) *
+        # X for X >= 0, Cp + ((Cp - low) >> 12) * X for X < 0) needs the
+        # current goal's priority Cp, which the firmware keeps per goal
+        # (R12, cpr; the boot goal's is 0, ref/pu/readme/u3.md 20e7-210b)
+        # and this model does not (enqueue_goal_with_priority drops it).
+        # The firmware's routine is not run; the value is read by nothing
+        # (create_shoen drops it).
         def f(v):
             v = self.need_int(v)
             if not -4096 <= v <= 4096:
