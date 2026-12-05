@@ -1018,7 +1018,7 @@ EXPECTED = {
     't_wait_cnst_s': ('STOPS', 'model'),
     't_wait_val': ('MATCHES', ''),
     't_wait_val_s': ('MATCHES', ''),
-    't_write_cnst': ('STOPS', 'model'),
+    't_write_cnst': ('MATCHES', ''),
     't_write_val': ('MATCHES', ''),
     't_write_var': ('MATCHES', ''),
 }

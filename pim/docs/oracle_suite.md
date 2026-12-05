@@ -374,12 +374,20 @@ In short:
   - **kl1cmp:** kl1cmp1 and kl1cmp2 run as one program, job `s_kl1cmp`,
     goals go1-go4. It has no golden and is not in `jobs.txt`.
 
-### Counts (pin 2026-12-04, deadlock detection, run full2)
+### Counts (pin 2026-12-04, write_constant, run wc full)
 
 | set | MATCHES | MATCHES-PDSS | DIFFERS | DEADLOCK | SUSPENDS | STOPS | total |
 |---|---|---|---|---|---|---|---|
-| pdss_test | 31 | 0 | 11 | - | - | 38 | 80 |
+| pdss_test | 32 | 0 | 11 | - | - | 37 | 80 |
 | pdss_sample (jobs) | 10 | 0 | 0 | 25 | 0 | 2 | 37 |
+
+write_constant (2026-12-04, run wc full, 277 s at 6 jobs, the same
+e234 checkpoint): write_cnst STOPS -> MATCHES; the seven `_e` tests
+stay STOPS, further on (the gaps table below); the other 130 programs
+and the 6 port injections are identical to the deadlock-detection pin
+on every field but wall time and msec, and none reports a deadlock.
+Before that, the deadlock-detection pin (run full2): pdss_test 31
+MATCHES, 38 STOPS.
 
 Before deadlock detection (run2, the same day): pdss_sample 10 MATCHES,
 15 SUSPENDS, 12 STOPS. The 25 that changed are the dead and check jobs
@@ -397,8 +405,8 @@ to the same instruction count and stop with detection on and off. The
 MENDELS retape is identical (251 exchanges).
 
 - **pdss_test by cause:**
-  - 31 MATCHES;
-  - 27 stop or differ on the model (`model`);
+  - 32 MATCHES;
+  - 26 stop or differ on the model (`model`);
   - 18 on a PDSS feature PIMOS does not have (`PDSS-only`);
   - 3 `unsettled` (b_raise_e, b_raise_s, b_type_s; below);
   - 1 on PIMOS's documented behaviour (`PIMOS`).
@@ -409,9 +417,10 @@ MENDELS retape is identical (251 exchanges).
   - 1 `held` (bestpath).
 - **run_everything rows.** Each D: row takes the worst of its jobs. Of
   the 95:
-  - 43 DONE (dead and check, STOPS before deadlock detection);
+  - 44 DONE (dead and check, STOPS before deadlock detection; write_cnst
+    since write_constant);
   - 11 RUNS-DIFFERS;
-  - 40 STOPS;
+  - 39 STOPS;
   - 1 SEE-ROW (kl1cmp2 runs with kl1cmp1).
 
 ### The model's gaps, by programs blocked
@@ -419,14 +428,26 @@ MENDELS retape is identical (251 exchanges).
 First stops only: a program past its first stop may meet another.
 The two top rows of 2026-12-04 (no deadlock detection, 15 samples;
 a goal suspending on, or unifying, a merger input, 10 samples) are
-closed by deadlock detection; no other row moved.
+closed by deadlock detection; no other row moved. The next top row,
+`write_constant` not executed (8 programs), is closed by its
+implementation (2026-12-04, `pimm.py` `i_write_constant`,
+`docs/pimm_semantics.md`): write_cnst MATCHES, and the seven `_e`
+tests run further, to the rows marked "since write_constant" below.
+Each `_e` test met it at its first case, an integer outside 24 bits
+or a float in the argument vector of `execute_in_shoen` (b_arith_e
+`{16#"7FFFFFFF",0,Z}`, b_logic_e `{16#"5A5A5A5A",-1,Z}`,
+b_f_arith_e `{3.0e38,3.0e38,Z}`), so each stopped with no letter
+printed.
 
 | gap (`pimm.py`) | blocks |
 |---|---|
-| `write_constant` not executed | 8: write_cnst, and seven `_e` tests (b_arith_e, b_f_arith_e, b_f_func1_e, b_f_func2_e, b_f_tfunc_e, b_func_e, b_logic_e), each right after its first group's title; where in the test is not located |
 | `wait_constant` on a structure | 6: check_cnst, jnon_type, jnon_type_s, test_cnst, wait_cnst, wait_cnst_s |
+| built-in exception: not an integer (`pimm.py` `need_int`, the illegal_input a body built-in raises on it is not made) | 3: b_arith_e (since write_constant: `a*c*`, then add04's `{0,atom,Z}`, tag 2), b_f_func1_e (since write_constant: six groups, then B_Integer_To_Float's first case `{100.0,Z}`, a float, tag 30h), kl1cmp (tag 23h) |
+| the goal never ends after its last group: `nothing left to run`, about 1,100 goals waiting, no deadlock reported; cause not located | 3, each since write_constant, every group's line printed (with `*` for PDSS-only min, max, abs and the like, `PDSS-only` below): b_f_func2_e, b_f_tfunc_e, b_func_e |
 | priorities: `current_priority`, `enqueue_goal_with_priority` with 2 arguments, `calculate_priority_from_minimum` of -1 | 3: b_pri_pro, b_pri_s, b_pri_e |
 | `predicate_to_code` built-in exception | 3: b_code, b_code_s, b_code_e |
+| built-in exception: a float built-in on a non-float | 1: b_f_arith_e (since write_constant: `*b`, then add02's `{3.0e38,1234,Z}`) |
+| built-in exception: shift count out of range | 1: b_logic_e (since write_constant: B_Shift_Left's first case, `{16#"5A5A5A5A",-1,Z}`) |
 | guard integer arithmetic that overflows does not fail (`e-builtin.tex` 236-239: it fails) | 1: g_arith (DIFFERS, checks j and k) |
 | unify of two string objects (the KLIC set's gap) | 1: get_val_e |
 | a goal failed inside a shoen | 1: get_cnst_e |
@@ -434,7 +455,6 @@ closed by deadlock detection; no other row moved.
 | built-in exception: vector | 1: b_vector_e |
 | `diff` on two non-atomic terms | 1: g_diff |
 | guard `or` | 1: g_logic |
-| built-in exception: not an integer (tag 23h) | 1: kl1cmp |
 
 ### PDSS-only and PIMOS causes
 
@@ -474,6 +494,18 @@ closed by deadlock detection; no other row moved.
 | t_b_arith@put | one `put_console` left unconverted | STOPS, `refused: put_console` |
 | s_check_10@nostub | the shim served without its window and file stubs | STOPS, `compile: !ERROR! undefined module : work:: window` |
 | t_b_raise_e@low | the shim's answer to `resource_low` left out | STOPS, `Failure> b_raise_e: shoen_check/ 3` |
+
+**write_constant injections (2026-12-04).** Each is a change to
+`Machine.i_write_constant` made in the running process only
+(`ref/pimm/wc_inject.py INJ PROMPT.pkl DIR NAME...`, the file not
+touched), run on the 8 programs that execute it. OBSERVED:
+
+| injection | outcome |
+|---|---|
+| skip: one cell, not two | all 8 STOPS: `pc N is not an instruction` (the constant cell, `00:7fffffff`, `00:5a5a5a5a` or a float `30:...`) |
+| nosp: the structure pointer not advanced | all 8 runs crash (KeyError in `apply`: the argument vector's last element never written) |
+| cell: the opcode cell written, not the constant | t_write_cnst STOPS (`wait_constant on a structure`); b_arith_e and b_f_arith_e stop earlier and b_f_func1_e on another value, each refusing the opcode cell (tag 23h) as a built-in's argument; the other four unchanged |
+| int0: an integer constant written as 0 (floats kept) | none: not caught. All 8 identical to the real run; the two-cell integer form reaches only `_e` cases that print `a` or `*` either way here. Recorded untested |
 
 **What the shim was seen to do.** Letters were printed through it
 (a report the shim passed on or translated): get_cnst_e and get_val_e
