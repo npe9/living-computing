@@ -265,8 +265,18 @@ numerical switches channel 34 unit 3; the operator (OURS) answers the
 request by unlatching key 29 and pressing ENTER. MCP marks the unit not
 available and, since the P1 deck needs it, stops with "IO ASSIGNMENTS CAN
 NOT BE MADE" (printed p.27 lines 12-13). Option keys 28, 30 and 31 are not
-exercised; which routine reads them, and whether it runs before this
-bench's stop, was not traced. The date/time acceptance check
+exercised. TRACED 2026-12-05 (page images, MCP_Mar63_001-249 PDF 37 and
+40): key 30 is tested at printed p.30 line 6, location 001554.00,
+`BZB,X LR IN+.30,X MODE 1 - IF JOBS ARE TO BE REJECTED` (the "MCP IPL
+REJECT REPORT", which then reads the count from numerical-switch columns
+10-11, `X LR IN+1.36`/`+1.40`, lines 7-13); key 31 at p.30 line 19,
+001564.00, `X MODE1 BZB,X LR IN+.31,X 32 - IF NON-INSTALLATION MCP MODE`
+(the "MCP MODE REPORT", which writes "SPECIFY MCP OPERATING MODE",
+lines 27-34); key 28 at printed p.33 line 53, 001712.40,
+`BB,X LR IN+.28,X 37 8 - BRANCH IF SUPPRESS MESSAGES`. All three come after
+p.27's stop in listing order; whether control reaches them in this
+bench's run was not run, and the reject and mode reports need operator
+answers (OURS) this bench does not script. Not built: a bench for them. The date/time acceptance check
 (no "DATE/TIME INVALID") is proven: with month 13 in the keys
 (`MCP_OPT_DATE=133063`, OURS) MCP types "DATE/TIME INVALID RETRY VIA COMD,
 CLOCK" (printed p.24 line 32) and that check alone fails.
@@ -308,7 +318,7 @@ operations"; one pulse per press, 0.750 µs).
 | Consecutive Display A20 | as Display, but "the contents of register W is increased by 1"; "the contents of register X is gated into register 2Y before the new word is received" | BUILT 2026-11-30 (checked) |
 | Store A22 | address from the address keys; "The contents of the panel switches ... are gated to the storage-out bus, into register 1Y, through the I checker, and into register X"; then to index storage, or "through the I checker to a level of lookahead with ECC bits" and stored, or for internal storage "from the lookahead level to the transfer-out bus and, with VFL parity, into the desired register" | BUILT 2026-11-30 through the storage interface's writeWord (external, index and internal storage checked) |
 | Consecutive Store A24 | "the same as store except that the address ... is obtained by increasing the contents of register W [and] by 1" | BUILT 2026-11-30 (checked) |
-| Enter Instruction A26 | "The contents of the panel switches are set into register 1Y with instruction unit parity. No other action is produced by this switch. The instruction may be executed by depressing the single operation start switch ... The left half of register 1Y is operated upon first." | BUILT 2026-11-30: into 1Y only (checked); executing it NOT BUILT |
+| Enter Instruction A26 | "The contents of the panel switches are set into register 1Y with instruction unit parity. No other action is produced by this switch. The instruction may be executed by depressing the single operation start switch ... The left half of register 1Y is operated upon first." | BUILT 2026-11-30: into 1Y only (checked). Executed by Single Operation BUILT 2026-12-05: `core.enterInstruction`, the I-box's 1Y for the counter's word (INFERENCE: which address is not on the page), left half first; the next word comes from storage (checked) |
 
 No timing is given for any of them.
 
@@ -318,14 +328,14 @@ No timing is given for any of them.
 |---|---|---|
 | Start Clock D20 | "allows controlled clock pulses to be distributed to the CPU." | the core's run latch, `StretchCore.start` (bench) |
 | Stop Clock D22 | "stops distribution of the controlled clock pulses." | `StretchCore.stop` (bench) |
-| Program Start D24 | "allows the CPU to resume high-speed operation, by resetting the program halt trigger." | NOT BUILT |
-| Program Halt D26 | "turns on the program halt trigger that suppresses lookahead loading, allowing the instruction unit to fill up and wait for lookahead. Normally, it is depressed in order to stop the program in arithmetic mode and allow manual intervention. Upon entry into arithmetic mode, the first arithmetic instruction will be executed, after which the CPU will stop in arithmetic mode in the normal program halt status." | NOT BUILT |
-| AXXB Mode C18 | with the clock stopped, "controlled pulses to be distributed at one-third their normal frequency. This mode is terminated upon depression of clock stop." | NOT BUILT |
-| 1 / 2 / 3 Pulse C20 / C22 / C24 | "a single controlled clock pulse either A or B, depending upon the status of the clock"; two (A-B or B-A); three (A-B-A or B-A-B). "The clock must be stopped before this control is effective." | NOT BUILT |
-| Single Operation B26 | "Each depression of this switch allows one instruction to be executed. This is accomplished by allowing only one level of lookahead to be filled as a result of switch operation. Thus, the instruction unit remains full and the arithmetic units execute each instruction as it is loaded into lookahead from the instruction unit." Stepping procedure: stop clock, single operation, then 1/2/3 pulse; "At the completion of the instruction further pulsing has no effect." With program start after the clock is stopped, "the 1-pulse, 2-pulse and 3-pulse buttons are effective indefinitely. At any time upon depression of start clock, high-speed operation is resumed." | NOT BUILT |
-| Multi-Op key | p.28: "When the Multi-Op key on the CPU maintenance console is held down, it causes instructions to single step at a rate of 10 instructions per second." (No location given; p.23's Multiple Operation F58 is presumably it.) | NOT BUILT |
-| Multiple Operation F58 | p.23: "the same effect as repeated depressions of the single operation switch ... repeated continually whenever this switch is in the down position" | NOT BUILT |
-| Repeat Instruction F56 | p.23: "gate the contents of the panel keys into registers 1Y and 2Y alternately; it does not initiate any operation. With this switch down, depressing of the program start key causes the CPU to continually execute the contents of the panel keys instead of instructions from storage; depressing of single operation executes the instruction in the panel keys." Full word, two half words, or a boundary cross-over (left half in keys 32-63, right half in 0-31); a branch target "should be between 64 and 2047; this will allow continuous panel key fetching." | NOT BUILT |
+| Program Start D24 | "allows the CPU to resume high-speed operation, by resetting the program halt trigger." | BUILT 2026-12-05: `pressProgramStart`, `core.programHalt(False)` |
+| Program Halt D26 | "turns on the program halt trigger that suppresses lookahead loading, allowing the instruction unit to fill up and wait for lookahead. Normally, it is depressed in order to stop the program in arithmetic mode and allow manual intervention. Upon entry into arithmetic mode, the first arithmetic instruction will be executed, after which the CPU will stop in arithmetic mode in the normal program halt status." | BUILT 2026-12-05: `pressProgramHalt`, the core's program halt trigger: rl_prepare starts no instruction, what has started finishes; `core.haltStatus()` is "the normal program halt status" (nothing in flight). "Arithmetic mode" is not modelled (the model has no mode separate from running) |
+| AXXB Mode C18 | with the clock stopped, "controlled pulses to be distributed at one-third their normal frequency. This mode is terminated upon depression of clock stop." | NOT BUILT: the model's clock is a count, with no frequency for a third of it to change |
+| 1 / 2 / 3 Pulse C20 / C22 / C24 | "a single controlled clock pulse either A or B, depending upon the status of the clock"; two (A-B or B-A); three (A-B-A or B-A-B). "The clock must be stopped before this control is effective." | BUILT 2026-12-05: `pressPulse(n)`, the run latch up for exactly n clocks, one clock being one A-or-B pulse (`clock_unit.md`); refused while the clock runs. The A/B phase is not modelled. MEASURED: NOT CLOCK-EXACT against a straight run (§3) |
+| Single Operation B26 | "Each depression of this switch allows one instruction to be executed. This is accomplished by allowing only one level of lookahead to be filled as a result of switch operation. Thus, the instruction unit remains full and the arithmetic units execute each instruction as it is loaded into lookahead from the instruction unit." Stepping procedure: stop clock, single operation, then 1/2/3 pulse; "At the completion of the instruction further pulsing has no effect." With program start after the clock is stopped, "the 1-pulse, 2-pulse and 3-pulse buttons are effective indefinitely. At any time upon depression of start clock, high-speed operation is resumed." | BUILT 2026-12-05: `pressSingleOperation`, `core.singleOperation`: one instruction past the trigger (one, not one level: an I-box instruction's owed levels load too, INFERENCE). p.28's procedure stepped over ten instructions (I-box, FP, a guessed branch, a crossing full word, a taken branch); further pulsing has no effect; Program Start then pulses run on (checked). Single Operation turns the trigger on and lets one instruction past it (INFERENCE: p.28's sequence presses no Program Halt, and p.26's "further pulsing has no effect" needs the machine to stop again); the Enter Instruction bench section follows p.28's five steps exactly |
+| Multi-Op key | p.28: "When the Multi-Op key on the CPU maintenance console is held down, it causes instructions to single step at a rate of 10 instructions per second." (No location given; p.23's Multiple Operation F58 is presumably it.) | BUILT 2026-12-05 as F58 at that rate: 333,333 clocks of 0.3 µs a step, counted in the console's own clock |
+| Multiple Operation F58 | p.23: "the same effect as repeated depressions of the single operation switch ... repeated continually whenever this switch is in the down position" | BUILT 2026-12-05: `setMultipleOperation`, a single operation at the switch going down and every 0.1 s after; three in two periods (checked) |
+| Repeat Instruction F56 | p.23: "gate the contents of the panel keys into registers 1Y and 2Y alternately; it does not initiate any operation. With this switch down, depressing of the program start key causes the CPU to continually execute the contents of the panel keys instead of instructions from storage; depressing of single operation executes the instruction in the panel keys." Full word, two half words, or a boundary cross-over (left half in keys 32-63, right half in 0-31); a branch target "should be between 64 and 2047; this will allow continuous panel key fetching." | BUILT 2026-12-05: `setRepeatInstruction`, `core.panelWord`: every word the instruction buffers deliver is the panel keys' output (the fetch still runs; its word is replaced). Single operation executes it, Program Start repeats it (checked: X1 against the counter), and p.23's cross-over decodes as one full word (checked). The 64-2047 range is stated but not explained by the page; the model substitutes at any address |
 
 ### 2.4 Resets and IPL (printed pp.25-26, first-hand)
 
@@ -343,7 +353,7 @@ No timing is given for any of them.
 |---|---|---|
 | Disable Time Clock Advance F50 | "suppresses time clock advance when in the down position." | NOT BUILT |
 | Disable Interrupt F51 | "prevents all interrupts that normally result from action of the indicator register, including those from forced enable in execute instructions." | NOT BUILT |
-| Disable Lookahead 1-4 F52-F55 | "Each of these switches suppresses the operation of its respective level of lookahead." | NOT BUILT |
+| Disable Lookahead 1-4 F52-F55 | "Each of these switches suppresses the operation of its respective level of lookahead." R23-9732 printed 1-5 (PDF 276) step 7, timing the MEM SEL LA pulses with a Load in both panel-key half words, Master Reset, Start Clock, Start Program: "bypass other lookahead levels by means of LA disable switches" | BUILT 2026-12-05: `setDisableLookahead`, `core.disableLookahead`: a disabled level is bypassed and the machine runs on the others, a capacity (`laCap`; which physical level is not visible in the model, INFERENCE). One level: same results, 129 clocks against 111 (checked slower); all four: nothing starts (INFERENCE) |
 | Time Clock Test F57 | "allows the time clock to run as in normal operation while the CPU is stopped." | NOT BUILT |
 | Inhibit Scan F59, Error Stop F60 | the four-row table on p.23 (scan / clock stop on a detected error) | NOT BUILT |
 | Scan Test F67, Ring Reset B14, Ring Step B16, Scan B18 | the indicator scanner (detail in R23-9711, not held) | NOT BUILT |
@@ -370,7 +380,17 @@ No timing is given for any of them.
 Not specified: the starting address (presumably register W, not said), the
 write data, the cycle count or rate, where the error shows.
 
-Model: NOT BUILT (§3).
+Model: BUILT 2026-12-05 in `StretchMaintConsole.bsv` (the storage
+interface, as Display), with each unspecified point an INFERENCE: the
+first address is W made an index address (16 + its low four bits; p.27
+has W feed "the index address bus"), F63 advances it within the 16 index
+words, wrapping; the word read goes to 1Y and X as in Display; F62's write
+puts back the word just read; one cycle when the last is done. Checked:
+F61 with F63 from 30 (wraps to 16), F61 alone (W stays), F62 with F63
+over a wrap (every word unchanged), the test stops when the switch goes
+off, A16 refused while the clock runs. F64 (Error Stop) is held but NOT
+BUILT in effect: the model's index storage has no check bits, so the I
+checker never finds an error to stop on.
 
 ### 2.7 Indicators, format rollers, power and marginal check (*(index)*)
 
@@ -451,13 +471,50 @@ index and internal storage checked), Enter Instruction (into 1Y only), Start Clo
 Stop Clock, with W, 1Y, 2Y and X visible. The rule that display and store
 are refused while the clock runs is an INFERENCE.
 
+**Maintenance console, the instruction-unit controls, BUILT 2026-12-05**
+(`fidelity_plan.md` A12 step 2). Six small `StretchCore` methods, all off
+at reset (the note above `yz` in `StretchCore.bsv`): `programHalt`,
+`singleOperation`, `haltStatus`, `panelWord`, `enterInstruction`,
+`disableLookahead`. `StretchMaintConsole.bsv` drives them: Program Halt
+D26 / Program Start D24, Single Operation B26, 1/2/3 Pulse C20-C24,
+Multiple Operation F58 (the Multi-Op key, 10 a second), Repeat Instruction
+F56, Enter Instruction's execution, Disable Lookahead F52-F55, and the
+index-storage test F61-F64 / A16 (in the console, through `core.mem`).
+Bench sections 8-13 of `bsv/StretchMaintConsoleTest.bsv`; observed
+injections in its header and in `tests/run_tests.sh`.
+
+**THE PULSES ARE NOT CLOCK-EXACT (MEASURED 2026-12-05).** The step program
+(ten instructions) runs to its BEW in 111 clocks from the Start Clock press
+to the bench seeing the halt (MEASURED; 109 running clocks is DERIVED,
+111 - 2 for the press and the await), in 101 1-pulses, and in 35 3-pulses
+(up to 105 clocks); single-operation stepping takes 119. The results are
+the same every way (checked). Cause, READ FROM THE CODE and not proven by
+an injection: `StretchMemory`'s `tick` counts a unit's busy and read time
+on every simulator clock, stopped or not (the SAU/PAU's own rules are not
+gated on the run latch either); a storage reference in flight while the
+CPU clock is stopped finishes in the stopped clocks.
+
+Under the trigger `halted()` lasts one clock only (`rl_prepare` writes it
+every clock it fires); a bench stepping with the console waits on
+`haltStatus()`. Disable Lookahead was run with one level and with none;
+two and three levels were not run. That the 7030's storage, a separate unit, did the same is
+plausible and NOT SOURCED. The counts are pinned in the bench as
+measured.
+
 **Maintenance console, NOT BUILT, with the reason** (also
-`fidelity_plan.md` A12): Program Halt, Single Operation, the 1/2/3 pulse
-keys, Multi-Op, Repeat Instruction, Enter Instruction's execution, the
-disable-look-ahead switches and the index-storage test all act on the
-look-ahead loading, the instruction unit or index storage, which another
-milestone (A8) was restructuring at the time of writing. 1Y's ECC check
-bits are not visible (the storage interface returns the corrected word).
-The error stops and feature inhibits have no check circuits to act on.
-Power, marginal check, the scanner and the format rollers are
+`fidelity_plan.md` A12): AXXB Mode (the model's clock has no frequency);
+the A/B phase of a pulse (one model clock is one pulse slot,
+`clock_unit.md`, with no phase); "arithmetic mode" (the model has no mode
+apart from running); F64's error stop and the error triggers (index
+storage and the I checker have no check circuits); the feature inhibits
+F50, F51, F57 and the error stops F59, F60 (no check circuits, no scanner);
+Master, Error Trigger and Computer Reset and the pulsed modes F69/F70
+(R23-9713 p.25 gives what each resets, not the state that is reset; the
+CPU-side sequences are in R23-9698/R23-9699, not held, p.16). 1Y's ECC
+check bits are not visible (the storage interface returns the corrected
+word). Power, marginal check, the scanner and the format rollers are
 electrical.
+
+**END on WRITE (§1.6), still not built, 2026-12-05.** Sourced (p.155),
+but it is `StretchIO.bsv`'s console WRITE, which the FORTRAN session owns
+at this date, and it moves the PAST T MOVE run's pins (above).

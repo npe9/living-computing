@@ -11570,7 +11570,40 @@ run "ECC: THE STORAGE WORD'S CODE, EVERY SINGLE CORRECTED, EVERY DOUBLE DETECTED
 #   Consecutive Display does not step W
 #     -> consec_display_1y, consec_display_w (2 FAILED)
 #   no clock-stopped interlock -> store_refused_while_running (1 FAILED)
-run "MAINTENANCE CONSOLE: PANEL KEYS, DISPLAY, STORE, START/STOP CLOCK (R23-9713 pp.19-27)" "$TESTS_DIR/run_maint_console_test.sh"
+#   (RE-RUN 2026-12-05 on the extended bench, scratch copies: the first two
+#   unchanged; the interlock one now also fails section 8's
+#   stepping_program_stored_refused, which pins the refused count: 2 FAILED)
+#   (2026-12-05, sections 8-13, the instruction-unit controls; each on a
+#   scratch copy of bsv/, the worktree untouched, sources checked clean):
+#   single operation never used up (opStarted leaves opSeen)
+#     -> watchdog: hangs at section 8b's first single operation
+#   no halt gate in rl_prepare (prepWouldAct's kept)
+#     -> further_pulsing_no_effect_pc, single_op_2_pc, single_op_5_pc,
+#        single_op_6_pc, single_op_8_pc, repeat_crossover_full_word_pc,
+#        multi_op_three_in_two_periods (7 FAILED)
+#   Disable Lookahead ignored (laCap always 4)
+#     -> one_level_slower, all_levels_off_nothing_starts (2 FAILED)
+#   panel word not substituted (Repeat Instruction)
+#     -> repeat_single_op_1_x1, repeat_single_op_3_x1,
+#        repeat_continual_x1_matches_pc, repeat_continual_ran_on,
+#        repeat_crossover_full_word_pc, multi_op_three_in_two_periods
+#        (6 FAILED)
+#   entered word at every address (not only the counter's word)
+#     -> watchdog: section 7's program never halts (section 6's entry)
+#   Single Operation leaves the trigger off
+#     -> watchdog: hangs at section 9 (p.28's sequence, no Program Halt)
+#   every pulse press gives one clock
+#     -> pulsed_1_count, pulsed_3_presses (2 FAILED)
+#   Multi-Op at twice the rate -> multi_op_three_in_two_periods (1 FAILED)
+#   index test without F63's advance
+#     -> ist_read_advance_w, ist_read_advance_x (2 FAILED)
+#   F62 writes the panel keys back, not the word read
+#     -> ist_write_cycles_word_16 .. _30 (15 FAILED; word 31 is the panel
+#        keys' value at the time, so it cannot differ)
+#   NOT INJECTED: the trigger's term in prepWouldAct (a resume yields to a
+#   prepare that does not act for one clock at most, resumeYielded), and its
+#   term in preClearWants (dead while preClearLevels is False).
+run "MAINTENANCE CONSOLE: PANEL KEYS, DISPLAY, STORE, CLOCK, PROGRAM HALT, SINGLE OPERATION, PULSES, REPEAT, LOOK-AHEAD, INDEX TEST (R23-9713 pp.19-28)" "$TESTS_DIR/run_maint_console_test.sh"
 # -- 1b. StretchDecode's instruction formats swept against the length
 # tag jb_ax3a p.140 states, over all 2^14 half-words (both with the
 # address field zeroed and all ones).  Not a program: it drives

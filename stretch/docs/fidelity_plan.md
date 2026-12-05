@@ -3686,14 +3686,37 @@ goes as far as the pages specify, as testbench-visible controls.
   `core.mem`; external, index and internal storage checked), Enter Instruction (into 1Y only, as p.27 says), Start
   Clock and Stop Clock (the core's run latch), with registers W, 1Y, 2Y
   and X visible to the bench.
+- STEP 2, BUILT 2026-12-05: the controls that act on the instruction
+  unit and look-ahead. Six small StretchCore methods, all off at reset
+  (the note above `yz` in `StretchCore.bsv`): `programHalt`,
+  `singleOperation`, `haltStatus`, `panelWord`, `enterInstruction`,
+  `disableLookahead`; the look-ahead full tests read `laFull`
+  (`la.count() >= laCap`, 4 at reset). The console drives Program Halt
+  D26 / Start D24 (p.25), Single Operation B26 (p.26, p.28's procedure),
+  1/2/3 Pulse C20-C24 (p.25), Multiple Operation F58 at the Multi-Op
+  key's 10 a second (p.23, p.28), Repeat Instruction F56 with p.23's
+  cross-over, Enter Instruction's execution (p.27), Disable Lookahead
+  F52-F55 (p.23; bypassed per R23-9732 printed 1-5, PDF 276) and the
+  index-storage test F61-F64 / A16 (p.24, p.27). Bench sections 8-13,
+  injections in its header. INFERENCES, each in `console.md` §2: which
+  address an entered word is for; Single Operation turning the trigger on;
+  one instruction, not one level, per press; a disabled level as one slot
+  fewer; the index test's start address, wrap, write data and pacing.
+  MEASURED: pulse stepping is not clock-exact (101 1-pulses against 109
+  straight clocks on the bench's program): the storage units count their
+  time on every simulator clock, stopped or not (`console.md` §3).
 - NOT BUILT, each with its reason:
-  - Program Halt/Start, Single Operation, 1/2/3 Pulse, Multi-Op, Repeat
-    Instruction (F56), executing an entered instruction, Disable
-    Look-ahead, the index-storage test (F61-F64, A16). Each acts on the
-    instruction unit, look-ahead loading or index storage, which A8 was
-    restructuring at the time. The hook each needs is one small
-    StretchCore method: a halt-at-instruction-boundary request, a
-    one-instruction step, and an I-box "re-execute" bit.
+  - AXXB Mode and a pulse's A/B phase: the model's clock is a count of
+    pulse slots, with no frequency or phase (`clock_unit.md`).
+  - F64's error stop: index storage and the I checker have no check
+    circuits, so the test never finds an error.
+  - Master, Error Trigger and Computer Reset, and the pulsed modes F69 /
+    F70: p.25 names what each resets, not the state; the CPU sequences
+    are in R23-9698 / R23-9699 (p.16), not held.
+  - Option keys 28, 30, 31 (`console.md` §1.9): traced to MCP printed
+    p.30 lines 6 and 19 and p.33 line 53; no bench runs them.
+  - END on WRITE (p.155): `StretchIO.bsv`, owned by the FORTRAN session
+    at this date, and it moves the PAST T MOVE run's pins.
   - 1Y with its ECC check bits: the storage interface returns the
     corrected word only.
   - The error-stop and feature-inhibit switches (p.23-24): the model

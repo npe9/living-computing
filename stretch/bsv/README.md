@@ -66,6 +66,7 @@ pulled from bitsavers.org):
 | `StretchStoreTiming.bsv` | The extra time of a VFL field that crosses a word boundary (2026-11-30, `../docs/fidelity_plan.md` A6): `xoverFetchClocks`, the second operand level's E-box time (4 memory / 10 internal register, FITS on PDF 147 L), charged at StretchCore's two E-box charge sites for a level with `da2` (the second word, fetched ahead by look-ahead since A6 step 2; Table A-2's note, PDF 71); and `xoverStoreClocks`, the second store level's LAAR period (5 / 11, FITS on PDF 151 ST), from which `laarRetire` sets `xoverLoadFreeAt` / `xoverLaarFreeAt`. Bench `mkStoreTimingTb` (`../tests/run_store_timing_test.sh`), observed injections in its header; decks `vfl_cross_store_laar`, `vfl_cross_fetch_second_word`. |
 | `StretchTiming.bsv` | The per-instruction time-budget tables (`iboxCycles`, `eboxClocks`, `budgetClocks`) from IBM's Performance Characteristics, as pure functions. |
 | `StretchCore.bsv` | The synthesized core (`(* synthesize *)`, one compilation unit): instantiates the stages above and the E-box and orchestrates them with per-clock RULES (`rl_la_fetch` = `la.collect()`, `rl_ic_controls` = `ibuf.advance(...)`, then one of six mutually-exclusive decision arms — see the file's rules section) plus the preparation logic and the branch-guess snapshot/recovery state. `step()` is a clock enable: one call advances the core one clock; `halted()` reports that an instruction branched to its own address (the `BEW, $` idiom), which STRAP-program runners (`../tests/gen_tb.py`) poll to stop on rather than a fixed step count. A progressive-indexing VFL instruction takes two clocks (see "Toolchain" item 7); an RD/W input-output instruction takes as many clocks as the block has words, one word drained per clock, device-kind-dependent capacity (see `StretchIO.bsv`). |
+| `StretchMaintConsole.bsv` | The IBM 7101 CPU maintenance console (R23-9713; `../docs/console.md` §2-§3, `../docs/fidelity_plan.md` A12): a module OUTSIDE the core that drives its interfaces. Panel keys and set-up switches, address keys, Maintenance Mode, Display / Store and their consecutive forms, Enter Instruction, Start / Stop Clock (2026-11-30); Program Halt / Start, Single Operation, 1/2/3 Pulse, Multiple Operation, Repeat Instruction, Enter Instruction's execution, Disable Lookahead and the index-storage test (2026-12-05) through the core's six console methods (see "The maintenance console's hooks" below). Bench `StretchMaintConsoleTest.bsv` (`../tests/run_maint_console_test.sh`), observed injections in its header. |
 | `StretchSmoke.bsv` | Hand-assembled smoke test (predates the STRAP assembler; kept as a decoder/executor regression test independent of it). |
 
 ## Bit-numbering convention
@@ -1689,6 +1690,32 @@ flags anything.
 Not built: the IJ route, the E-box operand's own route, the exchange's
 block termination, and the I-checker conflicts.
 `../docs/fidelity_plan.md` A10 gives the sources for each.
+
+### The maintenance console's hooks (2026-12-05)
+
+The 7101 console's instruction-unit controls reach the core through six
+small `StretchCore` methods (`../docs/fidelity_plan.md` A12 step 2; the
+note above `yz` in `StretchCore.bsv`). Every one is off at reset, and the
+core then runs exactly as without them.
+- `programHalt(on)`: the program halt trigger (R23-9713 p.25). While it
+  holds, `rl_prepare` starts no instruction (also `prepWouldAct` and
+  `preClearWants`); what has started finishes.
+- `singleOperation()`: turns the trigger on and lets one instruction past
+  it (p.26; p.28's procedure). A request/seen pair, consumed at
+  `rl_prepare`'s four start sites.
+- `haltStatus()`: the trigger holds and nothing is in flight.
+- `panelWord(w)`: Repeat Instruction (p.23). The lookup `mkYZTransfer`
+  uses returns the panel word for every buffered word; the fetch itself
+  still runs.
+- `enterInstruction(w)`: Enter Instruction (p.27). The word is the I-box's
+  1Y for the counter's word until the counter leaves it.
+- `disableLookahead(d)`: F52-F55 (p.23), a bypassed level each
+  (R23-9732 printed 1-5). The look-ahead full tests read `laFull`
+  (`la.count() >= laCap`).
+Pulses need no hook: the console raises the run latch for 1, 2 or 3
+clocks. They are not clock-exact against a straight run, because
+`StretchMemory`'s `tick` runs on every simulator clock
+(`../docs/console.md` §3, measured).
 
 ### Documented simplifications (deliberate, not oversights)
 
