@@ -200,6 +200,43 @@ then, not on every step.
 - Check: the 79 kinds with forms pass on their census shapes from
   generated pre-states. 1142 `enqueue_goal_with_priority` passes or
   stops on a named field. u3e_ipl's pin unchanged.
+- **Result (2026-12-05, measured; `ref/pu/readme/routine_check.md`).**
+  - **The harness.** A fresh `PU` takes pimf's boundary state, with the
+    dead parts poisoned and the S stage from `setup.FORMS`. Nothing
+    carries over from an earlier ref/pu step, so every sample is
+    MODEL-STARTED. The compare covers R, A, all memory, W1f, istr, the
+    flags and the next pc. No field is masked.
+  - **Reach.** pimf runs 1136 instructions (u3e's k 0-1141, about 270k
+    instructions/s) and stops at k 1142: no routine and no form for
+    `enqueue_goal_with_priority`. Every census sample at or after 1142
+    is UNREACHED.
+  - **Kinds.** 65 of the 79 form kinds are reached, and 64 pass on
+    every sample (`--table 3`):
+    - census shapes: 267 run at their census index, 264 equal;
+    - model-only shapes: 12, all equal;
+    - samples: 565 in all, 560 equal.
+  - **Kinds not reached (14).** They are first seen at k 1184
+    (`set_integer`) or later.
+  - **Named field 1: `put_structured_constant`, 31db.** The entry
+    word's JMPF 1 tests a COND that the previous instruction left.
+    That is live state across the boundary, which F1's NOT STATE list
+    and `live_u3e.py` miss. Two readings, `carried` (4/5 equal) and
+    `s_tag` (the S stage's ODPF 4 tag test against 05, INFERENCE, 5/5
+    equal). They are NOT discriminated: every constant met is STRGx.
+  - **Named field 2: 1142 `enqueue_goal_with_priority`.** It stops at
+    4c5f, select d with WRBF set and EM1 19, under both S-stage MDR1
+    readings (the label, or A[x]); those two are NOT told apart at
+    4c5c. The 4c5f candidates are R19 (R(10 | EM1) read past f) or W0d
+    (mekbn's static print). With either, the next stop is 4c60, select
+    d with WRBF clear and EM1 11.
+  - **`--strict`** (no harness input): the merger's get_value at 339
+    is equal from the model's own pre-state. The held words take the
+    reuse arm.
+  - **Checks.** `--suite` is in `run_tests.sh` and takes 15 s. It runs
+    four injections, each OBSERVED at its first sample: model
+    single_ref at 163, held_label_odsf at 32, npc_fallthrough at 34,
+    poison W1f at 165. u3e_ipl's pin is unchanged, since no ref/pu
+    rule or form was edited.
 
 **F3. The 79 missing kinds, in parallel by family.**
 Two agents, disjoint families, ordered by volume times first

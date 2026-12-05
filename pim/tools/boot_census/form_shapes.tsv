@@ -1,0 +1,407 @@
+# The census shapes (tools/boot_census/census.py, full_shapes.tsv of the run on master 022d1dfe)
+# of the 79 kinds with a ref/pu/setup.FORMS entry: every shape first seen before
+# instruction 1157 (u3e's bench run), and one "(later)" row per kind summing the shapes first
+# seen at or after it (count = their instructions, first = the earliest, last column = how many).
+# Made by filtering full_shapes.tsv (not kept, several hundred KB); read by ref/pu/routine_check.py.
+kind	A[x] tag	A[x] deref	A[y] tag	A[y] deref	count	first	shapes
+put_structured_constant	INTo	-	INTo	-	211	0	1
+put_structured_constant	VECT4x	-	INTo	-	10	9	1
+put_structured_constant	REFo	-	INTo	-	323	33	1
+put_structured_constant	(later)				1551	193894030	16
+put_vector_4	INTo	-	REFx	LISTx	12	1	1
+put_vector_4	INTo	-	LISTx	-	5	184	1
+put_vector_4	REFo	-	LISTx	-	2	476	1
+put_vector_4	VECT4x	-	LISTx	-	2	493	1
+put_vector_4	(later)				141272	1999	180
+write_atom	REFx	-	REFx	LISTx	3915	2	1
+write_atom	LISTx	-	LISTx	-	7332	185	1
+write_atom	VECT3x	-	REFx	LISTx	1	1120	1
+write_atom	(later)				498425	1195	191
+write_value	STRGx	-	REFx	LISTx	1398	3	1
+write_value	REFx	-	REFx	LISTx	44072	5	1
+write_value	VECT4x	-	REFx	LISTx	20596	7	1
+write_value	LISTx	-	REFx	LISTx	87	17	1
+write_value	STRGx	-	LISTx	-	1028	186	1
+write_value	VECT4x	-	LISTx	-	17773	190	1
+write_value	REFo	-	VECT3x	-	37552	450	1
+write_value	ATOMo	-	VECT3x	-	38	451	1
+write_value	ATOMo	-	LISTx	-	10	479	1
+write_value	REFx	-	VECT3x	-	1457546	1017	1
+write_value	INTo	-	VECT3x	-	211895	1018	1
+write_value	VECT3x	-	VECT3x	-	70783	1124	1
+write_value	(later)				4595490	1198	391
+write_marked_variable	INTo	-	REFx	LISTx	2	4	1
+write_marked_variable	(later)				1294	1592	38
+put_list	STRGx	-	REFx	LISTx	2	6	1
+put_list	STRGx	-	LISTx	-	1	189	1
+put_list	VECT3x	-	VECT3x	-	2323	1127	1
+put_list	(later)				2095920	1197	284
+write_variable	INTo	-	REFx	LISTx	5163	8	1
+write_variable	INTo	-	LISTx	-	693110	188	1
+write_variable	VECT4x	-	LISTx	-	8	191	1
+write_variable	REFo	-	LISTx	-	1553334	480	1
+write_variable	STRGx	-	LISTx	-	14	483	1
+write_variable	REFo	-	VECT3x	-	65553	1122	1
+write_variable	REFx	-	VECT3x	-	320300	1125	1
+write_variable	LISTx	-	LISTx	-	78322	1128	1
+write_variable	(later)				2108756	1196	348
+set_atom	REFx	-	REFx	LISTx	4	18	1
+set_atom	(later)				296	1189	24
+set_value	REFx	-	REFx	LISTx	25501	19	1
+set_value	REFx	-	REFx	REFx	180412	20	1
+set_value	LISTx	-	REFx	REFx	450	21	1
+set_value	VECT4x	-	REFx	REFx	416	23	1
+set_value	REFx	-	REFo	REFo	158494	25	1
+set_value	INTo	-	REFx	REFx	383	27	1
+set_value	REFx	-	LISTx	-	927	29	1
+set_value	INTo	-	REFo	REFo	99802	59	1
+set_value	LISTx	-	LISTx	-	19	192	1
+set_value	REFo	-	REFo	REFo	1494338	197	1
+set_value	LISTx	-	REFo	REFo	78623	198	1
+set_value	INTo	-	LISTx	-	1335	207	1
+set_value	INTo	-	INTo	-	114689	393	1
+set_value	VECTo	-	INTo	-	914	394	1
+set_value	STRGx	-	INTo	-	2968	395	1
+set_value	REFx	-	VECTo	-	4217	396	1
+set_value	REFo	-	REFx	REFx	85543	398	1
+set_value	REFo	-	ATOMo	-	536156	399	1
+set_value	FLTo	-	REFo	REFo	10135	402	1
+set_value	REFo	-	REFx	LISTx	861583	540	1
+set_value	REFo	-	REFx	INTo	78939	574	1
+set_value	REFo	-	REFo	INTo	425396	575	1
+set_value	STRGx	-	REFo	INTo	6	576	1
+set_value	REFx	-	REFo	VECTo	30350	577	1
+set_value	STRGx	-	REFx	INTo	51	968	1
+set_value	REFx	-	REFx	ATOMo	803	1134	1
+set_value	STRGx	-	REFx	REFx	1692	1141	1
+set_value	(later)				2890374	1169	311
+set_variable	REFo	-	REFx	LISTx	21522	24	1
+set_variable	REFx	-	REFx	REFx	2739	35	1
+set_variable	INTo	-	REFo	REFo	63869	60	1
+set_variable	INTo	-	INTo	-	26090	69	1
+set_variable	REFo	-	LISTx	-	36016	193	1
+set_variable	INTo	-	ATOMo	-	164	360	1
+set_variable	VECTo	-	INTo	-	43	362	1
+set_variable	VECT4x	-	INTo	-	7150	363	1
+set_variable	ATOMo	-	INTo	-	44	397	1
+set_variable	REFo	-	ATOMo	-	50310	541	1
+set_variable	REFo	-	INTo	-	113993	542	1
+set_variable	VECT4x	-	REFo	VECT3x	349	544	1
+set_variable	REFo	-	REFo	REFo	383945	573	1
+set_variable	ATOMo	-	REFo	INTo	3	578	1
+set_variable	REFo	-	REFo	INTo	26636	663	1
+set_variable	VECT4x	-	VECT4x	-	90938	949	1
+set_variable	REFo	-	FLTo	-	5404	967	1
+set_variable	REFx	-	REFx	LISTx	6513	970	1
+set_variable	(later)				1305715	1164	271
+set_nil	REFx	-	REFo	REFo	2	26	1
+set_nil	(later)				133	1225	9
+enqueue_goal	INTo	-	REFo	REFo	7120	28	1
+enqueue_goal	REFx	-	REFx	REFx	148	30	1
+enqueue_goal	REFo	-	STRGx	-	122	36	1
+enqueue_goal	REFo	-	REFo	REFo	24709	70	1
+enqueue_goal	LISTx	-	REFo	REFo	2569	199	1
+enqueue_goal	REFo	-	LISTx	-	21434	209	1
+enqueue_goal	VECT4x	-	INTo	-	48840	364	1
+enqueue_goal	FLTo	-	INTo	-	104	403	1
+enqueue_goal	FLTo	-	REFx	INTo	10031	584	1
+enqueue_goal	REFo	-	INTo	-	411618	950	1
+enqueue_goal	REFo	-	REFx	INTo	5638	974	1
+enqueue_goal	(later)				1076547	1226	194
+enqueue_goal_external	REFx	-	INTo	-	229	32	1
+enqueue_goal_external	(later)				512	1176	13
+execute_external	REFx	-	INTo	-	874	34	1
+execute_external	INTo	-	INTo	-	628	63	1
+execute_external	REFo	-	INTo	-	11405	202	1
+execute_external	(later)				1046	193894124	15
+execute	REFx	-	STRGx	-	160	37	1
+execute	INTo	-	INTo	-	1446711	72	1
+execute	LISTx	-	REFo	REFo	445	174	1
+execute	LISTx	-	INTo	-	18200	211	1
+execute	LISTx	-	REFo	LISTo	1	345	1
+execute	REFo	-	INTo	-	2290289	375	1
+execute	VECTo	-	REFo	REFo	1	406	1
+execute	STRGx	-	STRGx	-	7	408	1
+execute	ATOMo	-	ATOMo	-	67	460	1
+execute	REFo	-	REFo	INTo	39436	556	1
+execute	REFo	-	REFx	INTo	119496	562	1
+execute	REFo	-	REFo	REFo	151082	587	1
+execute	REFx	-	REFo	VECT3x	5550	1005	1
+execute	REFx	-	REFo	REFo	104178	1150	1
+execute	(later)				3591390	1193	241
+try_me_else	STRGx	-	STRGx	-	30606	38	1
+try_me_else	REFo	-	REFo	STRGx	1354	50	1
+try_me_else	REFo	-	REFo	REFo	1160555	64	1
+try_me_else	INTo	-	INTo	-	4125483	73	1
+try_me_else	LISTx	-	LISTx	-	758538	203	1
+try_me_else	REFo	-	REFo	LISTo	410	346	1
+try_me_else	REFo	-	REFo	INTo	1141969	421	1
+try_me_else	ATOMo	-	ATOMo	-	226555	461	1
+try_me_else	REFx	-	REFx	REFx	1237235	467	1
+try_me_else	REFx	-	REFx	LISTx	1610001	527	1
+try_me_else	REFx	-	REFx	INTo	389281	563	1
+try_me_else	REFo	-	REFo	VECT3x	292740	1006	1
+try_me_else	(later)				6204140	1157	128
+switch_on_non_list	STRGx	-	STRGx	-	187	39	1
+switch_on_non_list	REFo	-	REFo	STRGx	105	51	1
+switch_on_non_list	REFo	-	REFo	REFo	2308	176	1
+switch_on_non_list	REFo	-	REFo	LISTo	317	347	1
+switch_on_non_list	REFx	-	REFx	REFx	1217841	468	1
+switch_on_non_list	LISTx	-	LISTx	-	733018	472	1
+switch_on_non_list	ATOMo	-	ATOMo	-	31603	523	1
+switch_on_non_list	REFx	-	REFx	LISTx	1598204	528	1
+switch_on_non_list	REFx	-	ATOMo	-	24519	1116	1
+switch_on_non_list	(later)				1787305	1392	113
+switch_on_non_atom	STRGx	-	STRGx	-	28	40	1
+switch_on_non_atom	REFo	-	REFo	STRGx	25	52	1
+switch_on_non_atom	STRGx	-	INTo	-	53	385	1
+switch_on_non_atom	STRGx	-	REFx	INTo	6	566	1
+switch_on_non_atom	(later)				2842535	1218	123
+wait	STRGx	-	STRGx	-	29026	41	1
+wait	REFo	-	REFo	STRGx	1246	53	1
+wait	REFo	-	REFo	REFo	2503	163	1
+wait	REFo	-	LISTx	-	9294	334	1
+wait	STRGx	-	INTo	-	1433927	388	1
+wait	INTo	-	REFo	INTo	482	423	1
+wait	STRGx	-	REFx	INTo	71	569	1
+wait	REFx	-	REFo	INTo	30864	604	1
+wait	(later)				4978802	1396	181
+string	STRGx	-	REFx	REFx	28481	43	1
+string	STRGx	-	INTo	-	1563602	46	1
+string	REFo	-	REFo	STRGx	240	54	1
+string	STRGx	-	STRGx	-	86	415	1
+string	(later)				1093120	1397	73
+wait_integer	INTo	-	STRGx	-	28896	44	1
+wait_integer	INTo	-	REFo	STRGx	857	55	1
+wait_integer	INTo	-	INTo	-	97624	446	1
+wait_integer	INTo	-	REFo	VECT3x	262182	1008	1
+wait_integer	(later)				4308761	1159	51
+get_value	REFo	-	STRGx	-	42932	48	1
+get_value	INTo	-	REFo	REFo	418140	160	1
+get_value	REFo	-	REFo	REFo	252605	168	1
+get_value	LISTx	-	REFo	REFo	57884	339	1
+get_value	REFo	-	INTo	-	63556	418	1
+get_value	REFo	-	VECTo	-	1118640	430	1
+get_value	REFo	-	REFo	REFx	6558	525	1
+get_value	REFx	-	REFo	REFo	57464	558	1
+get_value	ATOMo	-	REFx	REFx	59	1014	1
+get_value	(later)				2044625	1490	99
+proceed	STRGx	-	STRGx	-	446	49	1
+proceed	REFo	-	REFo	STRGx	5960	58	1
+proceed	INTo	-	INTo	-	1191464	161	1
+proceed	ATOMo	-	ATOMo	-	102159	526	1
+proceed	VECT3x	-	VECT3x	-	181726	1020	1
+proceed	(later)				372517	1696	58
+display_console	REFo	-	REFo	STRGx	23	56	1
+display_console	(later)				4	203118269	4
+collect_value	REFo	-	REFo	STRGx	231	57	1
+collect_value	INTo	-	STRGx	-	16	416	1
+collect_value	REFx	-	REFo	VECT3x	146338	1013	1
+collect_value	(later)				736836	1454	247
+put_integer	INTo	-	INTo	-	3037161	62	1
+put_integer	INTo	-	REFo	REFo	91213	66	1
+put_integer	REFo	-	REFo	REFo	10584	71	1
+put_integer	LISTx	-	INTo	-	3120	201	1
+put_integer	REFo	-	LISTx	-	15084	205	1
+put_integer	LISTx	-	LISTx	-	4123	210	1
+put_integer	REFo	-	REFo	LISTo	29	343	1
+put_integer	VECTo	-	STRGx	-	1	407	1
+put_integer	VECT3x	-	VECT3x	-	27132	454	1
+put_integer	ATOMo	-	ATOMo	-	34262	463	1
+put_integer	REFo	-	STRGx	-	28899	588	1
+put_integer	REFx	-	STRGx	-	152	979	1
+put_integer	REFx	-	INTo	-	21607	1130	1
+put_integer	(later)				6325681	1227	387
+switch_on_non_integer	INTo	-	REFo	REFo	12367	65	1
+switch_on_non_integer	INTo	-	INTo	-	4503653	74	1
+switch_on_non_integer	INTo	-	LISTx	-	9325	204	1
+switch_on_non_integer	STRGx	-	INTo	-	53	386	1
+switch_on_non_integer	STRGx	-	STRGx	-	34	412	1
+switch_on_non_integer	REFo	-	REFo	INTo	1004883	422	1
+switch_on_non_integer	REFx	-	REFx	INTo	310618	564	1
+switch_on_non_integer	STRGx	-	REFx	INTo	6	567	1
+switch_on_non_integer	(later)				3466163	1404	126
+less_than	INTo	-	INTo	-	3968841	67	1
+less_than	(later)				183901	1681	5
+b_shift_left	INTo	-	INTo	-	807156	79	1
+b_shift_left	(later)				16657	523128	2
+not_less_than	INTo	-	INTo	-	133247	159	1
+not_less_than	(later)				220601	1683	6
+put_marked_value	REFo	-	REFo	INTo	872943	164	1
+put_marked_value	INTo	-	INTo	-	80794	376	1
+put_marked_value	(later)				2657027	1520	66
+new_vector	REFx	-	LISTx	-	17	165	1
+new_vector	REFx	-	VECTo	-	11	336	1
+new_vector	(later)				7561	1330	27
+put_variable	REFx	-	INTo	-	17020	166	1
+put_variable	FLTo	-	INTo	-	1	428	1
+put_variable	FLTo	-	REFx	INTo	10031	609	1
+put_variable	REFo	-	REFx	INTo	5411	998	1
+put_variable	(later)				380077	6720	211
+merge	REFo	-	REFo	REFo	192	167	1
+merge	(later)				672	195117126	45
+b_subtract	REFx	-	INTo	-	1608	170	1
+b_subtract	(later)				47608	1708	5
+put_value	INTo	-	REFo	REFo	2837547	171	1
+put_value	REFo	-	LISTx	-	19408	200	1
+put_value	INTo	-	REFo	LISTo	1	342	1
+put_value	REFo	-	INTo	-	846371	365	1
+put_value	INTo	-	INTo	-	6720915	366	1
+put_value	INTo	-	VECTo	-	4903	368	1
+put_value	VECTo	-	STRGx	-	17	369	1
+put_value	VECT4x	-	REFx	REFx	104900	370	1
+put_value	REFx	-	ATOMo	-	3158	371	1
+put_value	STRGx	-	REFo	REFo	29023	372	1
+put_value	ATOMo	-	REFo	REFo	4705	373	1
+put_value	REFx	-	REFo	REFo	2330141	374	1
+put_value	REFo	-	REFo	REFo	9877507	378	1
+put_value	INTo	-	STRGx	-	7912	404	1
+put_value	VECTo	-	REFo	STRGx	15436	431	1
+put_value	INTo	-	REFx	REFx	997594	432	1
+put_value	INTo	-	ATOMo	-	67833	433	1
+put_value	VECTo	-	REFo	REFo	8203	434	1
+put_value	ATOMo	-	INTo	-	19484	437	1
+put_value	LISTx	-	LISTx	-	884	485	1
+put_value	REFo	-	REFo	REFx	37500	486	1
+put_value	LISTx	-	ATOMo	-	822	519	1
+put_value	REFx	-	REFo	INTo	130980	546	1
+put_value	REFo	-	REFo	INTo	266479	547	1
+put_value	REFo	-	REFo	VECTo	175415	549	1
+put_value	REFo	-	STRGx	-	60726	550	1
+put_value	REFx	-	STRGx	-	18432	585	1
+put_value	REFo	-	REFx	REFx	370960	613	1
+put_value	REFo	-	ATOMo	-	104222	614	1
+put_value	ATOMo	-	REFo	INTo	44425	618	1
+put_value	LISTx	-	REFx	REFx	31719	925	1
+put_value	REFx	-	REFx	INTo	195256	951	1
+put_value	REFx	-	REFo	VECTo	105778	952	1
+put_value	LISTx	-	REFo	REFo	1008267	1143	1
+put_value	REFx	-	REFx	ATOMo	30997	1145	1
+put_value	(later)				6339747	1209	427
+wait_nil	REFo	-	REFo	REFo	146	177	1
+wait_nil	REFx	-	REFx	REFx	207101	469	1
+wait_nil	ATOMo	-	ATOMo	-	23601	524	1
+wait_nil	(later)				2721	522574	4
+suspend	LISTx	-	INTo	-	8100	178	1
+suspend	INTo	-	INTo	-	717	182	1
+suspend	REFo	-	INTo	-	1041634	893	1
+suspend	REFx	-	INTo	-	175685	1113	1
+suspend	(later)				12686	1343	17
+write_nil	LISTx	-	LISTx	-	910	187	1
+write_nil	(later)				867	13591588	27
+read_variable	LISTx	-	REFo	LISTo	16	348	1
+read_variable	VECT4x	-	REFo	LISTo	22	349	1
+read_variable	INTo	-	REFo	LISTo	57	352	1
+read_variable	REFx	-	REFo	LISTo	160	353	1
+read_variable	REFo	-	LISTx	-	33583	473	1
+read_variable	LISTx	-	LISTx	-	703528	491	1
+read_variable	ATOMo	-	REFx	LISTx	82268	529	1
+read_variable	VECT4x	-	REFx	LISTx	617	530	1
+read_variable	INTo	-	REFx	LISTx	1376930	533	1
+read_variable	REFo	-	REFx	LISTx	2093039	534	1
+read_variable	VECT4x	-	LISTx	-	6	902	1
+read_variable	REFx	-	LISTx	-	724444	920	1
+read_variable	INTo	-	REFo	VECT3x	271569	1009	1
+read_variable	REFo	-	REFo	VECT3x	335650	1010	1
+read_variable	REFx	-	REFx	LISTx	1795384	1023	1
+read_variable	STRGx	-	REFx	LISTx	2198	1028	1
+read_variable	REFx	-	ATOMo	-	440	1117	1
+read_variable	REFo	-	ATOMo	-	1180	1118	1
+read_variable	(later)				5972126	1160	334
+switch_on_non_vector	VECT4x	-	REFo	REFo	14133	350	1
+switch_on_non_vector	STRGx	-	STRGx	-	8	413	1
+switch_on_non_vector	INTo	-	REFo	VECTo	7441	442	1
+switch_on_non_vector	VECT4x	-	INTo	-	24415	531	1
+switch_on_non_vector	VECT4x	-	REFo	INTo	3091	652	1
+switch_on_non_vector	STRGx	-	REFx	REFx	3	985	1
+switch_on_non_vector	REFo	-	REFx	REFx	5676	1007	1
+switch_on_non_vector	(later)				5220949	1219	281
+switch_on_constant	INTo	-	REFo	LISTo	128	351	1
+switch_on_constant	ATOMo	-	REFo	LISTo	104	356	1
+switch_on_constant	ATOMo	-	ATOMo	-	71981	462	1
+switch_on_constant	INTo	-	REFx	LISTx	332164	532	1
+switch_on_constant	ATOMo	-	REFx	LISTx	358660	537	1
+switch_on_constant	(later)				2019151	1639	101
+collect_list	REFo	-	REFo	LISTo	154	357	1
+collect_list	REFx	-	REFx	LISTx	1331048	538	1
+collect_list	(later)				745820	1519	42
+collect_vector	VECT4x	-	REFo	LISTo	27	358	1
+collect_vector	VECT4x	-	REFx	LISTx	117773	539	1
+collect_vector	(later)				1959716	1163	134
+put_constant	REFo	-	INTo	-	1	389	1
+put_constant	REFo	-	REFx	INTo	10035	570	1
+put_constant	ATOMo	-	REFx	INTo	5405	964	1
+put_constant	(later)				239142	1458	22
+floating_point_not_less_than	VECTo	-	STRGx	-	1	390	1
+floating_point_not_less_than	REFo	-	STRGx	-	3	571	1
+floating_point_not_less_than	REFx	-	STRGx	-	3	965	1
+floating_point_not_less_than	(later)				30858	7050	2
+otherwise	REFo	-	INTo	-	540994	391	1
+otherwise	VECT4x	-	INTo	-	99	899	1
+otherwise	REFx	-	INTo	-	1855702	966	1
+otherwise	STRGx	-	INTo	-	536	1156	1
+otherwise	(later)				677947	1220	19
+hash	STRGx	-	STRGx	-	7	417	1
+hash	(later)				41629	7072	3
+integer	INTo	-	REFo	INTo	1	424	1
+integer	REFx	-	REFo	INTo	30864	605	1
+integer	(later)				1980024	1400	20
+and	REFo	-	INTo	-	738	425	1
+and	REFo	-	REFx	INTo	41308	606	1
+and	(later)				202855	6717	5
+set_vector_element	VECTo	-	INTo	-	25551	429	1
+set_vector_element	REFo	-	INTo	-	1101681	610	1
+set_vector_element	(later)				42634	4943	21
+put_atom	INTo	-	REFo	STRGx	4	439	1
+put_atom	(later)				2183865	1377	84
+put_vector_0	INTo	-	INTo	-	28171	447	1
+put_vector_0	(later)				20944	7208	39
+get_bound_value	REFx	-	VECT0o	-	48916	448	1
+get_bound_value	REFo	-	VECT3x	-	936358	453	1
+get_bound_value	REFo	-	LISTx	-	1484902	484	1
+get_bound_value	REFx	-	LISTx	-	879	1126	1
+get_bound_value	(later)				755052	1589	23
+put_vector_3	VECT0o	-	VECT0o	-	26817	449	1
+put_vector_3	ATOMo	-	ATOMo	-	1	1119	1
+put_vector_3	(later)				420557	1368	199
+write_integer	VECT3x	-	VECT3x	-	83510	452	1
+write_integer	(later)				45506	1874	41
+b_add	INTo	-	INTo	-	2642819	455	1
+b_add	REFo	-	INTo	-	100073	636	1
+b_add	(later)				23684	521961	10
+new_atom	INTo	-	LISTx	-	1	475	1
+new_atom	ATOMo	-	LISTx	-	2	492	1
+new_atom	(later)				10030	7094	1
+put_reused_structure	LISTx	-	LISTx	-	161	481	1
+put_reused_structure	REFo	-	REFo	VECT3x	205400	1015	1
+put_reused_structure	REFo	-	REFx	LISTx	819	1123	1
+put_reused_structure	(later)				816842	1492	55
+wait_vector_3	VECT4x	-	LISTx	-	2	898	1
+wait_vector_3	(later)				494313	1485	51
+set_marked_value	REFo	-	REFo	INTo	53695	946	1
+set_marked_value	REFo	-	REFx	INTo	174223	1035	1
+set_marked_value	INTo	-	REFx	ATOMo	522	1135	1
+set_marked_value	(later)				76921	1712	88
+wait_value	REFx	-	REFo	STRGx	671539	1012	1
+wait_value	(later)				211309	1582	20
+wait_atom	ATOMo	-	ATOMo	-	12373	1115	1
+wait_atom	REFo	-	REFo	REFo	11984	1155	1
+wait_atom	(later)				1990507	1162	135
+write_marked_value	STRGx	-	VECT3x	-	22	1121	1
+write_marked_value	(later)				273585	3400	123
+calculate_priority_from_minimum	INTo	-	INTo	-	41	1131	1
+calculate_priority_from_minimum	(later)				19	13592130	2
+set_integer	(later)				37200	1184	61
+put_vector_2	(later)				1532752	1194	289
+wait_vector_2	(later)				73521	1473	63
+get_atom	(later)				269663	1491	73
+get_nil	(later)				5366	8985	51
+put_nil	(later)				12264	522640	48
+put_vector_1	(later)				604	980731	33
+read_variable_without_deref	(later)				878007	195116020	422
+wait_vector_4	(later)				1360	195117591	37
+put_marked_variable	(later)				838	195119510	82
+wait_vector_6	(later)				195	195120787	9
+wait_vector_5	(later)				144	195122342	13
+wait_vector_1	(later)				199	195132314	7
+set_marked_variable	(later)				349	202668380	16

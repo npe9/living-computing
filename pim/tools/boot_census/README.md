@@ -11,3 +11,10 @@ and first index. `full_missing.tsv`: the kinds with no `ref/pu/setup.FORMS`
 entry. Measured on master 022d1dfe (link 195,115,915 + go 8,558,059 =
 203,673,974 instructions; 158 kinds, 79 without a form). The operand-shape
 tables (several hundred KB) are not kept; re-run to get them.
+
+`form_shapes.tsv` (2026-12-05) holds the census shapes of the 79 kinds
+with a form. It keeps every shape first seen before instruction 1157 (u3e's
+bench run), and one `(later)` row per kind that sums the rest. It was
+filtered from that run's `full_shapes.tsv`. `ref/pu/routine_check.py`
+(plan F2) reads it. That run kept no A[x] deref tag: `analyse.py` pads
+four-field shape keys, so the column is always `-`.
