@@ -100,7 +100,10 @@ import lockstep_modc as modc  # noqa: E402
 # U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
 # layout (a separate variable cell, its M line, per element written), 8604654 -> 8671098 trace
 # lines in both models; every trace identical
-PINNED = dict(parts=2, lines=8671098)
+# F1 close (2026-12-05): put_list / put_reused_structure of a list MRB off (the held
+# 31d0), so a list element marked in its cell is now written (an M line) and a
+# merger reuses an unshared cons: 8671098 -> 8655405 trace lines, both models
+PINNED = dict(parts=2, lines=8655405)
 UNIFIED = 23        # vector pairs the second part's link unifies: three steps each
 # (label, the file list)
 PARTS = [('load', ['pimm_patch_hash360E.sav']),

@@ -78,8 +78,11 @@ import lockstep_modc as modc  # noqa: E402
 
 # U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
 # layout (a separate variable cell, its M line, per element written), 105793 -> 106467 trace
-# lines in both models; every trace identical
-PINNED = dict(parts=9, lines=106467, entries=40)
+# lines in both models; every trace identical.  F1 close (2026-12-05): put_list's
+# pointer MRB off (the held 31d0), so the body vector_element (22:CC) marking a
+# list element in its cell now writes it (an M line, LISTo -> LISTx) where the
+# cell held LISTx already: 106467 -> 106507 (+40, one per entry), both models
+PINNED = dict(parts=9, lines=106507, entries=40)
 MODULES = ('system2defined2servers', 'task2std2abnormal', 'shoen')
 POSITIONS = (0, 5)
 SPARE = 4

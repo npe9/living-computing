@@ -499,6 +499,20 @@ rows stop before or apart from it (`current_priority`, an unbound
 priority, X = -1). `calculate_priority_from_current` keeps its PDSS
 form (it needs the running goal's priority, which the models drop).
 
+**`put_list`'s MRB off (F1 close, 2026-12-05).** `pimm.py`'s `put_list`
+and `put_reused_structure` of a list now give the pointer MRB off, as
+the held 31d0 does (`ref/pu/readme/u3e.md` "U3e, F1 close"); an
+unshared list reaching a merger is reused in place. Re-run from the
+e234 checkpoint (138 programs, PyPy at 4 jobs, 387 s, then the 9 port
+injections): **no outcome, instruction count, reduction count or output
+moved** (DEADLOCK 25, DIFFERS 14, MATCHES 57, MATCHES-NORMALIZED 3,
+STOPS 39). Only heap addresses moved: the first `csp` entry of 70
+`t_*` programs, and the address inside 6 refusal details (prio,
+s_kl1cmp, t_b_pri_pro, t_b_pri_s, t_g_logic, t_b_arith@put). The
+checkpoint was built by the old `pimm.py`, so PIMOS's boot to the
+prompt is not re-run under the change here (the full suite's PIMOS
+runs cover it).
+
 ### The shim's cause (`port`), fixed 2026-12-05: a closed control stream
 
 **Before (pin 2026-12-04).** Since write_constant, b_f_func2_e,

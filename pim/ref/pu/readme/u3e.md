@@ -1815,3 +1815,66 @@ runs), pins moved ipl (40,302, 0, None, 6,249) -> (40,319, 0, None,
 a call to 4caa): its set-up form is the next step; it records the
 priority, where `pimm.py`'s builtin is being changed in parallel, so it
 was left for after that lands.
+
+## U3e, F1 close: put_list's MRB as the held words write it, the merger's reuse arm on u3e (2026-12-05)
+
+**ipl: 1,136 of 1,157 matched (unchanged), 23,182 -> 23,075 held words,
+STOP 1142 as before; no harness input.** Plan F1 (`docs/pu_fast_plan.md`)
+had one: 'merger_mrb' (`u3_goals.align_merger_mrb`, OURS), the firmware's
+A0 given `pimm.py`'s MRB before 339's get_value, so that it ran the
+merger's copying arm as `pimm.py` did.
+
+**The deciding microword.** `put_list` is 31d0-31d2 (ipl 189). 31d0
+(`2090000300021000`) writes A[x] := {LISTo, MAR1}: DSTF 9 (opd9), TGIF 2,
+EM1 04, the LIST tag with its MRB bit clear (MRB on would be EM1 05).
+31d1 (R1a := MDR1) and 31d2 (R02 := {REFo, MAR1}) leave A[x] alone. The
+list reaches 339's A0 through put_value (200), set_value (207),
+enqueue_goal (209) and the pick at 332: no `*_marked_*` form, so MRB off
+is the held run's state, not a misdecided field. HELD, as U1 already had
+it (`check_pu.py` declared 'mrb' for it).
+
+**Branch taken: `pimm.py` changed.** Its `i_put_list` gives {LIST} MRB
+off, and `i_put_reused_structure` of a list too (481 meets one: the held
+31ec-31ee give the structure MRB off; `pimm.REUSED_LIST_MRB_OFF`). Vectors
+keep their declared 'mrb'. `pimm.py` already had the reuse arm
+(`merger_message` 'reuse'), so both machines now reuse the cons at 339,
+484, 501, ... The same two lines are in `bsv/PimmStages.bsv`
+(`vectorMade`, `reuse2`). `check_pu.py`'s put_list cases declare nothing.
+
+**What the held trajectory then runs**, each new reading or declaration:
+
+| where | what | label | injection: OBSERVED |
+|---|---|---|---|
+| every put_list / reused list | the structure's other cells paired when the pointers are equal (`u3_goals.pair_fresh_same`) | harness pairing | `fresh_same_unpaired`: FAIL 8 |
+| 339, 484, 501, ... | the merger's arm detected by the reuse arm's 3d01 in the trace as well as by `pimm.py`'s MGHOK writes; the new variable's value word {UNDF, own} declared ('merger_var') | OURS | `wake_merger_undeclared`: FAIL 339 |
+| 358 collect_vector | a VECT4o held directly: row 4 (3012 -> 306c, 3078-307c) pushes the vector on (10 : 4): (10 : 4) := {VECT0x, v}, [v] := the old head. Needs MAR1 = the vector: `setup.S_MAR1_ODSF1`, an ODPF 6 entry with ODSF 1 (collect_vector, code, module, log_event) loads MAR1 with a directly held operand's value field (the ODSF 2 entries keep S_MAR1_DIRECT_STALE) | MAR1 INFERENCE (ODSF 1 = MAR1 as NANO_ODPF1); the push `u3_goals.declare_collect_vector` OURS projection (`pimm.py` collects nothing) | `s_mar1_odsf1_off`: STOP 358 at 307b (MDR2 STALE); `collect_vector_undeclared`: FAIL 358 |
+| 484, 501, 518, 907, 924 | the input reached through a cell holding {REFo, input}, its one reference: 0d52 -> 0cf8 put it on R19 and 3d02 (ADF 3) pops it again as the reuse arm's new variable; `pimm.py` takes a new cell: the firmware cell's old pairing ends (`u3_goals.REUSE_CELL`) | OURS (pairing) | `reuse_cell_kept`: FAIL 484 |
+| 525 get_value | y a REFo to the cell holding the merger input's reference: the cell back on R19 ({VECT1o, cell}), as the guards' col_free (`COL_FREE_OPS` + get_value) | OURS projection | `gv_col_free_undeclared`: FAIL 525 |
+| the decided field | `pimm.py`'s put_list MRB on again | | `put_list_mrb_on`: FAIL 6 (the first put_list: reg 4 firmware 04, `pimm.py` 05) |
+| | `pimm.py`'s put_reused_structure of a list MRB on again | | `reused_list_mrb_on`: FAIL 484 |
+
+`merger_mrb_off` is SUPERSEDED (a no-op; `put_list_mrb_on` catches the
+field). `alf_prev_off`, superseded since the merger replacement, is
+caught here again (STOP 339 at 3d00). The copying arm (3c04, 3d8b-3d9a)
+and the strmx arm (3e35-3e40) are no longer run by the ipl; they stay
+pinned by `u3e_merger.py`'s probes. Coverage 1,084 -> 1,078 (47 words
+lost, 41 gained: `pu_coverage.py`). Bluespec PU lockstep: no new rule,
+matched word for word, pin (40,319, 0, None, 6,286) -> (40,212, 0, None,
+6,265).
+
+**ref/pimf.** `pimf_vs_u3e.py` 1136/1136 with no harness input (the
+--strict mode and HARNESS_INPUTS removed; any harness write but R04
+fails). pimf's new arms: collect_vector row 4 (`bodies.py`), the merger
+input's reference cell freed (`unify.free_merger_refs`, then the reuse
+arm's `pop1` takes it back). Injections re-pinned: single_ref 163,
+merger_layout 167, r19_refill 1132 (was 543: the run's one R19 refill is
+now 1132's). `routine_check.py --suite`: --strict = the default (1137
+boundaries, 1131 equal, stop 1136); the N=1 sample 278 / 275 equal, 11
+model-only shapes (was 279 / 276, 12).
+
+**COND into put_structured_constant** (F2's finding): 31db's JMPF 1
+'end?' tests a COND none of its words forms. `live_u3e.py` now poisons
+COND before every instruction but that one (`--cond-all`: STOP at k 0,
+31db). The held words do not decide its source (all u3e constants are
+STRGx); `ref/pimf/state.py` "COND INTO put_structured_constant", and pimf
+raises Unreached on an MRB-off constant.

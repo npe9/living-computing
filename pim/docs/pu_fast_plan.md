@@ -168,7 +168,7 @@ then, not on every step.
 - Check: `pimf_vs_u3e.py` PASS 1136/1136 boundaries.
 - Injections: drop the single-reference collection, the merger record
   layout, and the R19 refill. Each must fail at its first boundary.
-- **Result (2026-12-05, measured).** `ref/pimf/` (state.py the layout
+- **Result, first part (2026-12-05, measured; superseded by "Closed" below).** `ref/pimf/` (state.py the layout
   F2 imports; pimf.py, guards.py, unify.py, bodies.py, heap.py,
   structs.py one function per decode entry, arms the held words did
   not run raise `Unreached`). `pimf_vs_u3e.py`: 1136/1136 boundaries
@@ -186,6 +186,21 @@ then, not on every step.
   Injections (`--injections`), OBSERVED: single_ref first unequal at
   163 (R19), merger_layout at 167 (the record's cell 1), r19_refill at
   543 (R19). Speed: pimf alone ~270k instructions/s (CPython).
+- **Closed (2026-12-05, measured; ref/pu/readme/u3e.md "U3e, F1
+  close").** `pimf_vs_u3e.py` PASS 1136/1136 with no harness input and
+  no projection (the --strict mode and the input bookkeeping removed).
+  The held `put_list` 31d0 writes {LISTo, MAR1} (TGIF 2, EM1 04: MRB
+  off), and nothing marks the list before 339; so `pimm.py`'s put_list
+  (and put_reused_structure of a list) now give MRB off too, also in
+  `bsv/PimmStages.bsv`, and `align_merger_mrb` is gone: both machines
+  run the merger's reuse arm. u3e's pin: 1136 of 1157, STOP 1142
+  unchanged, 23,182 -> 23,075 held words; the held trajectory adds
+  collect_vector's row 4 at 358 (setup.S_MAR1_ODSF1, INFERENCE), the
+  reused reference cell at 484 / 501 / 518 / 907 / 924 and get_value's
+  col_free at 525. Injections single_ref 163, merger_layout 167,
+  r19_refill 1132 (was 543). COND is now poisoned by `live_u3e.py`
+  except into put_structured_constant (31db, F2's finding; its source
+  not decided, `ref/pimf/state.py`).
 - oracle_suite: **0 programs reached**. Every oracle_suite program runs
   at the PIMOS Listener from PROMPT.pkl (pimm.py's machine at the
   shell's prompt); pimf has neither PIMOS's boot nor a pimm.py-state

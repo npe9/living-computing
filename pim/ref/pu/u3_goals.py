@@ -1539,21 +1539,6 @@ def run(verbose=False, entry=None, prog=None):
         except (PU.Unmodelled, KeyError) as e:
             stop = str(e)
         nw = len(p.trace) - n0
-        if os.environ.get('U3_DBG_ADDR'):           # DEBUG-TMP
-            for _a in os.environ['U3_DBG_ADDR'].split(','):
-                _a = int(_a, 16)
-                if mem0.get(_a) != p.mem.get(_a):
-                    print('      dbg %d mem %x: %s -> %s' % (k, _a, mem0.get(_a), p.mem.get(_a)))
-            if str(k) in os.environ.get('U3_DBG_K', '').split(','):
-                for _a in sorted(set(mem0) | set(p.mem)):
-                    if mem0.get(_a) != p.mem.get(_a):
-                        print('      dbgk %d mem %x: %s -> %s' % (k, _a, fmt(mem0.get(_a)) if mem0.get(_a) else None, fmt(p.mem.get(_a))))
-                for _i in sorted(set(an0) | set(p.an)):
-                    if an0.get(_i) != p.an.get(_i):
-                        print('      dbgk %d A%d: %s -> %s' % (k, _i, an0.get(_i), p.an.get(_i)))
-                print('      dbgk %d A0..: %s' % (k, [p.an.get(i) for i in range(8)]))
-            if r0.get(0x19) != p.r.get(0x19):
-                print('      dbg %d R19 %s -> %s' % (k, r0.get(0x19), p.r.get(0x19)))
         out['words'] += nw
         if base == 'otherwise' and OTHERWISE_SUSPENDS and not stop and any(
                 w == (pimm.INT, SUSPENDED) for w in m_lines(m, lines).values()):
@@ -1579,10 +1564,6 @@ def run(verbose=False, entry=None, prog=None):
         if stop and not (empty and stop.startswith('%04x:' % U2.EMPTY_STOP)):
             out['stop'] = (k, pc, name, stop)
             print('STOP %2d %5d %-22s %s' % (k, pc, name, stop))
-            if os.environ.get('U3_STOP_TRACE'):     # DEBUG-TMP
-                for u, x in p.trace[n0:]:
-                    print('      %04x %016x' % (u, x))
-                print('      wr', p.wr, 'xr/yr', getattr(p, 'xr', None), getattr(p, 'yr', None))
             break
         out['done'] += 1
         rl = [ln for ln in lines if ln[:2] in ('R ', 'M ')]
@@ -1621,8 +1602,6 @@ def run(verbose=False, entry=None, prog=None):
             out['wakes'] += len(woken)
             wm = DECLARE_WAKE_MERGER and (merger_lines(lines)
                                           or REUSE_ARM in [u for u, _ in p.trace[n0:]])
-            if os.environ.get('U3_STOP_TRACE'):     # DEBUG-TMP
-                print('      dbg wm', wm, {hex(a): (hex(rn.p2f[a]) if a in rn.p2f else None) for a in (0xe01046b6, 0xe01046b4, 0xe0104678)}, hex(rn.f2p.get(0xf2000009, 0)))
             if wm:
                 prepair_merger(p, m, rn, lines, mem0)
             fails = cmp_wake(p, m, rn, lines, woken, an0, mem0, r0, fw2pg, pg2fw)
@@ -1735,9 +1714,6 @@ def run(verbose=False, entry=None, prog=None):
         if fails:
             out['fail'] = (k, pc, name, fails)
             print('FAIL %2d %5d %-22s %d words: %s' % (k, pc, name, nw, '; '.join(fails)))
-            if os.environ.get('U3_STOP_TRACE'):     # DEBUG-TMP
-                print('      words', ' '.join('%04x' % u for u, _ in p.trace[n0:]))
-                print('      lines', lines)
             break
         out['matched'] += 1
         out['ok_steps'].append((k, SU.base(name), out['picks']))

@@ -243,7 +243,7 @@ PINNED = {
     # 3d8a's case_branch on the old TDAR): 339 runs to its end, 52 words
     # more, no PU stop (ref FAILs 339 against pimm.py, pinned in
     # u3e_ipl.IPL_FAIL); was (36164, 1, '3c46', 1462).  The merger
-    # replacement (2026-12-01): 339 runs the copying arm (merger_mrb) and
+    # replacement (2026-12-01): 339 ran the copying arm (merger_mrb, removed at F1's close) and
     # the run goes on to 349's read_variable, STOP 34a1 in both; was
     # (36216, 0, None, 1462).  The CSP-built start (2026-12-02): the same.
     # Thirteenth step: 349-350 match, STOP 351 at 2481 (MAR2 STALE) in
@@ -269,7 +269,11 @@ PINNED = {
     # 32a1, 3298-3299, 32a5, 32b4: no new PU rule), the run reaches its
     # set-up stop at 1142 (enqueue_goal_with_priority), no PU stop; was
     # (40302, 0, None, 6249)
-    'ipl': (40319, 0, None, 6286),   # (37447, 0, None, 2993) before U3e step 18
+    # F1 close (2026-12-05): no merger_mrb; 339 and the merger's later
+    # messages run the reuse arm on the held MRB, 358 collect_vector's row 4,
+    # 525 get_value's col_free (no new PU rule: the Bluespec PU matches word
+    # for word, 107 words fewer); was (40319, 0, None, 6286)
+    'ipl': (40212, 0, None, 6265),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),

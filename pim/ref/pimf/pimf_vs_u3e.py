@@ -4,7 +4,7 @@ u3e's instruction stream (ipl_loader:load/4 from the CSP-built start) on
 its own, and at every instruction boundary its state equals ref/pu's
 (the held microcode's) with no projection and no masked field.
 
-    python3 ref/pimf/pimf_vs_u3e.py [-v] [--strict] [--inject NAME] [--injections]
+    python3 ref/pimf/pimf_vs_u3e.py [-v] [--inject NAME] [--injections]
 
 The liveness of the state left out (state.py NOT STATE) is checked by
 live_u3e.py.
@@ -18,16 +18,14 @@ so that is full equality, and the end state is compared whole as well),
 W1f and istr (state.py), and the next instruction's address against the
 one ref/pu's harness gives next.
 
-Harness inputs: ref/pu's harness writes the firmware's state between
-instructions in two ways (record_u3e's 'pre' diffs):
-  - R04 := {COD, pc + 1} at every instruction: pimf's own A stage writes
-    the same (pimf.Machine.step), so nothing is shared;
-  - A0 at 339 (u3_goals.align_merger_mrb, OURS: the firmware given
-    pimm.py's MRB on a put_list's LIST before the merger's get_value).
-    This is a projection in ref/pu's own trajectory: a model that runs
-    on its own cannot produce it.  It is applied to pimf as a NAMED
-    harness input (HARNESS_INPUTS) and counted in the verdict line;
-    --strict leaves it out and shows where the trajectories part.
+Harness inputs: none.  ref/pu's harness writes the firmware's state
+between instructions only as R04 := {COD, pc + 1} at every instruction,
+which pimf's own A stage writes the same (pimf.Machine.step); any other
+harness write between instructions ('pre' diffs) fails the check.  Until
+F1's close (2026-12-05) there was one, A0 at 339 (u3_goals.
+align_merger_mrb, OURS: pimm.py's put_list MRB given to the firmware);
+pimm.py's put_list now gives the held MRB (off), the projection is gone,
+and the --strict mode that left it out is the only mode.
 """
 import os
 import sys
@@ -39,14 +37,8 @@ import record_u3e as RU  # noqa: E402
 import state as ST  # noqa: E402
 import pimf  # noqa: E402
 
-# the step index k (u3e's numbering) -> [(part, key, why)]
-HARNESS_INPUTS = {
-    339: [('an', 0, 'u3_goals.align_merger_mrb (merger_mrb, OURS): the LIST\'s MRB set before the'
-                    ' merger\'s get_value')],
-}
-
 # Injections (one model rule broken each) -> the boundary k it must
-# first fail at.  OBSERVED 2026-12-05 (pimf_vs_u3e.py --inject NAME, and
+# first fail at.  OBSERVED 2026-12-05, re-pinned at F1's close (pimf_vs_u3e.py --inject NAME, and
 # --injections runs all three and asserts each k):
 #   single_ref     free_refo does nothing (no REFo cell back on R19)
 #   merger_layout  merge's record cells 1 and 2 swapped ({GOAL, 1} / R13)
@@ -54,7 +46,7 @@ HARNESS_INPUTS = {
 INJECT = {
     'single_ref': 163,
     'merger_layout': 167,
-    'r19_refill': 543,
+    'r19_refill': 1132,         # 543 before F1's close: the reuse arm takes fewer cells, the one refill is 1132's
 }
 
 
@@ -65,7 +57,7 @@ def ref_state(boot):
     return s
 
 
-def run(verbose=False, strict=False):
+def run(verbose=False):
     rec = RU.load(quiet=not verbose)
     ref = ref_state(rec['boot'])
     st = ref.copy()
@@ -73,7 +65,6 @@ def run(verbose=False, strict=False):
     steps = rec['steps']
     ok = 0
     fail = None
-    inputs_used = []
     t0 = time.time()
     for i, rs in enumerate(steps):
         k = rs['k']
@@ -81,13 +72,9 @@ def run(verbose=False, strict=False):
         for part, key, val in [(p, kk, v) for p in ('r', 'an', 'mem') for kk, v in rs['pre'][p].items()]:
             if part == 'r' and key == 4:
                 continue                    # pimf's own A stage writes it (checked below)
-            named = [h for h in HARNESS_INPUTS.get(k, []) if h[:2] == (part, key)]
-            if not named:
-                fail = (k, rs['name'], ['harness write %s %s not named' % (part, key)])
-                break
-            if not strict:
-                getattr(st, part)[key] = val
-                inputs_used.append((k, part, key))
+            fail = (k, rs['name'], ['harness write %s %s %s: no harness input is allowed'
+                                    % (part, key, ST.fmt(val))])
+            break
         if fail:
             break
         if m.npc != rs['pc']:
@@ -128,24 +115,14 @@ def run(verbose=False, strict=False):
     end_diff = None
     if not fail:
         end_diff = st.diff(ref, limit=20)
-    return dict(ok=ok, total=len(steps), fail=fail, end_diff=end_diff, inputs=inputs_used,
-                seconds=dt, n=m.n)
-
-
-# --strict (no harness input): the boundaries equal before the first
-# unequal one, and where (OBSERVED 2026-12-05): pimf takes the merger's
-# reuse arm on the unaligned A0 (its writes those of u3e_merger.py's
-# held 'reuse' probe), ref/pu the copying arm on the aligned one
-STRICT_PIN = (337, 339)
+    return dict(ok=ok, total=len(steps), fail=fail, end_diff=end_diff, seconds=dt, n=m.n)
 
 
 def model_speed(min_seconds=0.5):
     """instructions/s of pimf alone (no compare, no recording): the
-    u3e stream from the boot state, the named harness input applied"""
+    u3e stream from the boot state"""
     rec = RU.load(quiet=True)
     boot = ref_state(rec['boot'])
-    inputs = {rs['k']: [(p, kk, v) for p in ('an',) for kk, v in rs['pre'][p].items()]
-              for rs in rec['steps'] if rs['k'] in HARNESS_INPUTS}
     ks = [rs['k'] for rs in rec['steps']]
     n, dt = 0, 0.0
     while dt < min_seconds:
@@ -153,8 +130,6 @@ def model_speed(min_seconds=0.5):
         m = pimf.Machine(st, rec['steps'][0]['pc'])
         t0 = time.perf_counter()
         for k in ks:
-            for part, key, val in inputs.get(k, ()):
-                getattr(st, part)[key] = val
             m.step()
         dt += time.perf_counter() - t0
         n += len(ks)
@@ -183,7 +158,7 @@ def main(argv):
             raise SystemExit('no injection %s (%s)' % (name, ', '.join(INJECT)))
         pimf.INJECTED.add(name)
         print('injected: %s' % name)
-    out = run('-v' in argv, '--strict' in argv)
+    out = run('-v' in argv)
     if out['fail']:
         k, name, d = out['fail']
         print('FAIL %d %s: %s%s' % (k, name, '; '.join(d[:12]), ' ...' if len(d) > 12 else ''))
@@ -191,22 +166,13 @@ def main(argv):
         print('FAIL end state: %s' % '; '.join('%s %s pimf %s ref %s' % (p, kk, ST.fmt(a), ST.fmt(b))
                                                for p, kk, a, b in out['end_diff']))
     good = not out['fail'] and not out['end_diff'] and out['ok'] == out['total']
-    if '--strict' in argv or pimf.INJECTED:
-        print('pimf vs u3e%s: %d/%d boundaries equal, %d harness input(s): %s'
-              % (' (strict)' if '--strict' in argv else '', out['ok'], out['total'],
-                 len(out['inputs']), 'PASS' if good else 'FAIL'))
+    if pimf.INJECTED:
+        print('pimf vs u3e: %d/%d boundaries equal: %s' % (out['ok'], out['total'],
+                                                         'PASS' if good else 'FAIL'))
         return 0 if good else 1
-    strict = run(strict=True)
-    got = (strict['ok'], strict['fail'] and strict['fail'][0])
-    if got != STRICT_PIN:
-        print('FAIL --strict: %d equal, first unequal %s; pinned %d, %d' % (got + STRICT_PIN))
-        good = False
-    print('pimf vs u3e: %d/%d boundaries equal (R, A, memory, W1f, istr, the flags; no masked field) '
-          'with %d named harness input (%s, OURS in ref/pu\'s own trajectory); %d/%d with none '
-          '(unequal from %s, pinned); pimf alone %.0f instructions/s: %s'
-          % (out['ok'], out['total'], len(out['inputs']),
-             ', '.join('%d A%x' % (k, kk) for k, p, kk in out['inputs']) or 'none',
-             strict['ok'], strict['total'], got[1], model_speed(), 'PASS' if good else 'FAIL'))
+    print('pimf vs u3e: %d/%d boundaries equal (R, A, memory, W1f, istr, the flags; no masked field; '
+          'no harness input, no projection); pimf alone %.0f instructions/s: %s'
+          % (out['ok'], out['total'], model_speed(), 'PASS' if good else 'FAIL'))
     return 0 if good else 1
 
 
