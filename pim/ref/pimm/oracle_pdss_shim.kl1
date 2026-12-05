@@ -31,6 +31,34 @@
 %%     vector index checks); arity_mismatch is illegal_input (0)
 %%     (INFERENCE); merger_deadlock is deadlock (11); a kind not listed
 %%     is passed on as its atom.
+%%   - A closed control stream (serve/5, removed/4): "When the control
+%%     stream is closed, the Sho-en is abandoned" (doc.e/pdss.tex
+%%     367-369).  PDSS's runtime/shoen.kl1 then stops, aborts and removes
+%%     the shoen (normal_control([]) 97-101, reported_control([]) 147-151,
+%%     reported_low([]) 190-194) and goes on passing reports (removed/2,
+%%     removed_reported/2, 219-241) until the shoen ends: then it sends
+%%     `terminated` and closes the report stream, reading no more.  After
+%%     the shoen has ended, a closed control stream closes the report
+%%     stream at once (exit([]) 216-218).  No ack for its own abort.
+%%     The shim does the same: it sends `abort` and closes PIMOS's control
+%%     stream at once (PIMOS's control([]) removes the shoen, held
+%%     kernel/builtin/shoen.kl1 139-140), passes PIMOS's reports on until
+%%     `terminated`, then closes the PDSS report stream and drains the
+%%     rest (return_resource, the close) unread.  The ack of
+%%     its own abort is dropped (PDSS sends none): PIMOS acks control
+%%     messages in order (e-shoen.tex 200-205), so the shim counts the
+%%     PDSS side's aborts not yet acked (K) and passes that many
+%%     `aborted` on, dropping the next (OURS).  On a shoen already
+%%     terminated, PIMOS acks the abort with `aborted` only (no error;
+%%     pimm.py i_abort_shoen, after VPIM), so the report stream closes
+%%     with nothing more, as PDSS's exit([]).  Every test/ program that
+%%     calls 'Sho-en' closes its control stream after `terminated` (C=[])
+%%     or right after its own `abort` (C=[abort]); none closes it on a
+%%     live shoen, so the shim's abort never meets one (grep of the 16).  It does not wait for PIMOS's report stream to
+%%     end before closing PIMOS's control stream: PIMOS ends it only
+%%     after control is closed (held shoen.kl1 139-140, the monitor
+%%     diagram 352-375), so waiting deadlocked each shoen (4 goals left
+%%     per shoen, docs/oracle_suite.md "The shim's cause").
 %%   - The exception mask is passed on as given: PDSS's tag bits are not
 %%     PIMOS's (macro/pdss shoen_tag#, e-shoen.tex Table "Exception Tag
 %%     Bit Positions"); -1 (all) means the same in both.
@@ -50,7 +78,7 @@ execute({M, P, A}, Argv, Min, _Max, Mask, Control, Report) :- true |
 
 execute1(normal(Code), Argv, Min, Mask, Control, Report) :- true |
     shoen:execute(Code, Argv, Min, 4096, Mask, C1, R1),
-    serve(Control, R1, C1, Report, {0, 0}).
+    serve(Control, R1, C1, Report, {0, 0}, 0).
 
 % serve(PdssControl, PimosReport, PimosControl, PdssReport, {Added,
 % Own}): the two streams translated in one process (no merger).  Added
@@ -59,21 +87,50 @@ execute1(normal(Code), Argv, Min, Mask, Control, Report) :- true |
 % resource_added that acknowledges the shim's own add (Own counts them):
 % PDSS sends neither for these programs (its resource counts reductions,
 % PIMOS's twice them, e-shoen.tex 227-233; how close to the bound PIMOS
-% reports is "system dependent", 218-224)
-serve([X|C], R, C1, O, S) :- true |
-    ctl(X, C1, C2, S, S1), serve(C, R, C2, O, S1).
-serve([], R, C1, O, S) :- true | report(R, C1, O, S).
-serve(C, [X|R], C1, O, S) :- true |
-    one(X, C1, C2, O, O1, S, S1), serve(C, R, C2, O1, S1).
-serve(C, [], C1, O, _) :- true | O = [], control(C, C1).
+% reports is "system dependent", 218-224).  K counts the PDSS side's
+% aborts not yet acknowledged by PIMOS's `aborted`.
+serve([X|C], R, C1, O, S, K) :- true |
+    ctl(X, C1, C2, S, S1), sent(X, K, K1), serve(C, R, C2, O, S1, K1).
+serve([], R, C1, O, S, K) :- true | C1 = [abort], removed(R, O, S, K).
+serve(C, [X|R], C1, O, S, K) :- true |
+    acked(X, K, K1),
+    one(X, C1, C2, O, O1, S, S1), serve(C, R, C2, O1, S1, K1).
+% PIMOS's report stream closes only after its control stream is closed
+% (held shoen.kl1 139-140), which only the clause for [] above does; so
+% the next clause is not reached under PIMOS (INFERENCE) and is kept as
+% the symmetric case.
+serve(C, [], C1, O, _, _) :- true | O = [], control(C, C1).
+
+sent(abort, K, K1) :- true | K1 := K + 1.
+otherwise.
+sent(_, K, K1) :- true | K1 = K.
+
+acked(aborted, K, K1) :- true | K1 := K - 1.
+otherwise.
+acked(_, K, K1) :- true | K1 = K.
 
 ctl(add_resource(N), C1, C2, {A, W}, S1) :- true |
     A1 := A + N, S1 = {A1, W}, C1 = [add_resource(0, N)|C2].
 otherwise.
 ctl(X, C1, C2, S, S1) :- true | S1 = S, C1 = [X|C2].
 
-report([X|R], C1, O, S) :- true | one(X, C1, C2, O, O1, S, S1), report(R, C2, O1, S1).
-report([], C1, O, _) :- true | C1 = [], O = [].
+% removed(PimosReport, PdssReport, S, K): the PDSS control stream is
+% closed (PDSS runtime/shoen.kl1 removed/2 219-230): reports passed on
+% until `terminated`, which closes the PDSS report stream.  The first K
+% `aborted` acknowledge the PDSS side's own aborts and are passed on;
+% the next is the ack of the shim's abort and is dropped (K is then -1).
+removed([X|R], O, S, K) :- true | rm(X, R, O, S, K).
+removed([], O, _, _) :- true | O = [].
+
+rm(terminated, R, O, _, _) :- true | O = [terminated], drain(R).
+rm(aborted, R, O, S, K) :- K > 0 |
+    K1 := K - 1, O = [aborted|O1], removed(R, O1, S, K1).
+rm(aborted, R, O, S, 0) :- true | removed(R, O, S, -1).
+otherwise.
+rm(X, R, O, S, K) :- true | one(X, _, _, O, O1, S, S1), removed(R, O1, S1, K).
+
+drain([_|R]) :- true | drain(R).
+drain([]) :- true | true.
 
 control([X|C], C1) :- true | ctl(X, C1, C2, {0, 0}, _), control(C, C2).
 control([], C1) :- true | C1 = [].

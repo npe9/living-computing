@@ -336,7 +336,22 @@ PORT_INJECTIONS = {
                         _once(t, '''one(resource_low, C1, C2, O, O1, {A, W}, S1) :- true |
     W1 := W + 1, S1 = {A, W1}, C1 = [add_resource(0, A)|C2], O = O1.
 ''', '')),
+    # the shim's old wait (before 2026-12-05): a closed PDSS control
+    # stream closes PIMOS's only when PIMOS's report stream ends, which
+    # PIMOS ends only after its control stream is closed
+    't_b_func_e@wait': ('t_b_func_e', lambda f, t: _old_wait(t) if f == 'pdssshim' else t),
+    't_b_f_func2_e@wait': ('t_b_f_func2_e', lambda f, t: _old_wait(t) if f == 'pdssshim' else t),
+    't_b_f_tfunc_e@wait': ('t_b_f_tfunc_e', lambda f, t: _old_wait(t) if f == 'pdssshim' else t),
 }
+
+
+def _old_wait(text):
+    text = _once(text, 'serve([], R, C1, O, S, K) :- true | C1 = [abort], removed(R, O, S, K).',
+                 'serve([], R, C1, O, S, _) :- true | report(R, C1, O, S).')
+    return _once(text, 'drain([_|R]) :- true | drain(R).',
+                 'report([X|R], C1, O, S) :- true | one(X, C1, C2, O, O1, S, S1), report(R, C2, O1, S1).\n'
+                 'report([], C1, O, _) :- true | C1 = [], O = [].\n\n'
+                 'drain([_|R]) :- true | drain(R).')
 
 
 def _once(text, old, new):
@@ -957,13 +972,13 @@ EXPECTED = {
     't_b_f_func1_e': ('STOPS', 'model'),
     't_b_f_func1_s': ('DIFFERS', 'PDSS-only'),
     't_b_f_func2': ('DIFFERS', 'PDSS-only'),
-    't_b_f_func2_e': ('STOPS', 'port'),
+    't_b_f_func2_e': ('DIFFERS', 'PDSS-only'),
     't_b_f_func2_s': ('DIFFERS', 'PDSS-only'),
     't_b_f_tfunc': ('DIFFERS', 'PDSS-only'),
-    't_b_f_tfunc_e': ('STOPS', 'port'),
+    't_b_f_tfunc_e': ('DIFFERS', 'PDSS-only'),
     't_b_f_tfunc_s': ('DIFFERS', 'PDSS-only'),
     't_b_func': ('DIFFERS', 'PDSS-only'),
-    't_b_func_e': ('STOPS', 'port'),
+    't_b_func_e': ('DIFFERS', 'PDSS-only'),
     't_b_func_s': ('DIFFERS', 'PDSS-only'),
     't_b_logic': ('MATCHES', ''),
     't_b_logic_e': ('STOPS', 'model'),
