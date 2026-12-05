@@ -16,8 +16,66 @@
 //   7. Start Clock runs the stored program (p.25); a Store while it runs
 //      is refused (the INFERENCE in StretchMaintConsole.bsv); Stop Clock;
 //      Display shows what the program stored.
+// THE INSTRUCTION-UNIT CONTROLS (2026-12-05, fidelity_plan.md A12 step 2):
+//   8. a ten-instruction program (below) stored with Store; (a) run
+//      straight; (b) Program Halt, then p.28's Single Operation + 1-pulses,
+//      one instruction a press (I-box, FP levels, a guessed BRZ, a
+//      crossing full-word VFL, a taken B), checking the counter after
+//      each, that further pulsing has no effect (p.26), and the results
+//      equal the straight run's; (c) one single operation, then Program
+//      Start, then 3-pulses to the end (p.26 "effective indefinitely");
+//      (d)(e) the whole program by 1-pulses and by 3-pulses, the counts
+//      pinned as MEASURED (below); a pulse refused while the clock runs.
+//   9. Enter Instruction executed, p.28's five steps exactly (no Program
+//      Halt press): LVI $2,7 | V+I $2,9 entered at the counter's word,
+//      the left half first, then storage's next word; the stored word at
+//      the counter is not run.
+//  10. Repeat Instruction (p.23): V+I $1,1 | V+I $1,2 in the panel keys,
+//      by single operation, then continually under Program Start (X1
+//      checked against the counter), then p.23's cross-over (L(BU,8) with
+//      its left half in keys 32-63) decoding as one full word.
+//  11. Multiple Operation (p.23) at 10 a second (p.28): three single
+//      operations in two periods (666,666 clocks) and a bit.
+//  12. Disable Lookahead (p.23): one level runs the program to the same
+//      results, slower; all four off, nothing starts (INFERENCE).
+//  13. The index-storage test (p.24, p.27): F61 with F63 from W = 30
+//      (wraps to 16), F61 alone, F62 with F63 over a wrap (every word
+//      unchanged), stopping when the switch goes off, A16 refused while
+//      the clock runs.
+// Index values are in half-word units: an immediate 1 is bit 32 of the
+// value field (0x0000200000000000).
+//
+// MEASURED, and pinned (pulsed_1_count 101, pulsed_3_presses 35): the
+// straight run takes 109 running clocks (111 from the Start Clock press to
+// the bench seeing the halt), 101 1-pulses, 35 3-pulses.  NOT CLOCK-EXACT,
+// because StretchMemory's `tick` counts a unit's busy and read time on
+// every simulator clock, stopped or not, so a reference in flight
+// finishes in the stopped clocks (docs/console.md §3).  Single-operation
+// stepping takes 119 (the trigger drains between instructions).  A move
+// of these pins needs a cause.
+//
 // The instruction counter is set by the bench (core.setPC): R23-9713
 // names no key that sets it (docs/console.md §2.7).
+//
+// THE STEPPING PROGRAM (sections 8, 12), assembled by strap/strap_asm.py:
+//         SLC, (8)200.0
+//   START LVI, $1, 5.0
+//         L(N), FA
+//         +(N), FB
+//         ST(N), FC
+//         BRZ, BAD
+//         L(BU,8), VA
+//         ST(BU,8), VC
+//         B, NEXT
+//   BAD   BEW, $
+//   NEXT  SX, $1, 165
+//         BEW, $
+//         SLC, (8)240.0
+//   FA    DD(BU,64), 0      (and FB, FC, VA, VC; FA, FB, VA stored by the
+//                            bench, OURS)
+// words 128-134 = sp0-sp6 below; START = half-word 256, BEW = 268.
+// The panel-key words (enterVal, repeatVal, multiVal, crossVal) are the
+// same assembler's half words, recombined.
 //
 // THE PROGRAM, assembled by strap/strap_asm.py from
 //         SLC, (8)100.0
@@ -27,8 +85,10 @@
 // gives word 64 = 0x00014301001E0310, word 65 = 0x0010500000000000,
 // START = half-word 128.
 //
-// INJECTIONS, OBSERVED (each reverted by its exact inverse patch): see the
-// table in tests/run_tests.sh above the run line.
+// INJECTIONS, OBSERVED (each reverted by its exact inverse patch, or, for
+// sections 8-13, made on a scratch copy): see the table in
+// tests/run_tests.sh above the run line.  Every one of the ten made for
+// sections 8-13 is caught; three of them as a watchdog hang.
 
 package StretchMaintConsoleTest;
 
