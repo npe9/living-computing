@@ -94,6 +94,14 @@ interface StretchCore;
   // Press INITIAL PROGRAM LOAD and let a unit raise a channel signal:
   // Reference Manual printed p.126.  See the method body.
   method Action iplStart();
+  // THE 7101 MAINTENANCE CONSOLE'S HOOKS (R23-9713 pp.23-27; the note
+  // above yz in mkStretchCore).  Driven by StretchMaintConsole.bsv.
+  method Action programHalt(Bool on);        // D26 sets, D24 resets the trigger
+  method Action singleOperation();           // B26: one instruction past it
+  method Bool   haltStatus();                // stopped under it, nothing in flight
+  method Action panelWord(Maybe#(Word64) w); // F56: 1Y/2Y take the panel keys
+  method Action enterInstruction(Word64 w);  // A26: 1Y for the counter's word
+  method Action disableLookahead(Bit#(4) d); // F52-F55, one bit a level
   interface StretchStorage mem;  // direct access for test setup/inspection
   interface StretchIO io;        // simulated device access for test
                                   // setup/inspection -- see StretchIO.bsv
@@ -218,7 +226,78 @@ module mkStretchCore(StretchCore);
   // A8 (a), 2026-11-30: the I-box's preparation stages as modules
   // (StretchIBoxStages.bsv): the Y-to-Z transfer and decode, and the index
   // fetch + modification + word-boundary crossing.  rl_prepare calls them.
-  YZTransfer   yz     <- mkYZTransfer(ibuf);
+  //
+  // >>> THE 7101 MAINTENANCE CONSOLE'S HOOKS (fidelity_plan.md A12,
+  // 2026-12-05; docs/console.md §2.3, §2.5; R23-9713 pp.23-28). <<<  The
+  // console itself is StretchMaintConsole.bsv, outside the core; these are
+  // the trigger and gates its switches reach.  AT RESET EVERY ONE IS OFF
+  // AND THE CORE RUNS EXACTLY AS WITHOUT THEM: consoleHolds is False,
+  // laCap is 4 (laFull is la.count() == 4), and the lookup below is
+  // ibuf.lookup.  All ConfigRegs, for `running`'s reason (a G0004 between
+  // the console's methods and the rules that read them).
+  //   PROGRAM HALT TRIGGER (D26 sets, D24 Program Start resets, p.25): "the
+  //     program halt trigger that suppresses lookahead loading, allowing the
+  //     instruction unit to fill up and wait for lookahead".  Here: no
+  //     instruction is started (rl_prepare's gate, prepWouldAct,
+  //     preClearWants); one already started finishes, owed levels included.
+  //   SINGLE OPERATION (B26, p.26): "Each depression of this switch allows
+  //     one instruction to be executed ... by allowing only one level of
+  //     lookahead to be filled".  A request / seen pair (restartSeq's
+  //     pattern): each press lets rl_prepare start ONE instruction past the
+  //     trigger.  One instruction, not one level: an I-box instruction that
+  //     owes further levels (iboxMultiLevels) loads them too (INFERENCE:
+  //     p.26 says both "one instruction" and "one level").
+  //   PANEL WORD (Repeat Instruction F56, p.23): "gate the contents of the
+  //     panel keys into registers 1Y and 2Y alternately"; every word the
+  //     instruction buffers deliver is the panel word instead of storage's.
+  //     The fetch itself still runs (address, timing), only its word is
+  //     replaced.  So a full word, two half words, and p.23's cross-over
+  //     (left half in keys 32-63, right half in keys 0-31) all follow from
+  //     the ordinary decode.
+  //   ENTERED INSTRUCTION (Enter Instruction A26, p.27): "set into register
+  //     1Y ... The instruction may be executed by depressing the single
+  //     operation start switch ... The left half of register 1Y is operated
+  //     upon first."  1Y here is the word the I-box holds for the counter's
+  //     word: it is the entered word until the counter leaves that word.
+  //     WHICH address the I-box takes it for is not on the page: the
+  //     counter's word (INFERENCE).
+  //   DISABLE LOOKAHEAD 1-4 (F52-F55, p.23): "suppresses the operation of
+  //     its respective level".  R23-9732 printed 1-5 (PDF 276), step 7:
+  //     "bypass other lookahead levels by means of LA disable switches" --
+  //     a disabled level is bypassed and the machine runs on the others.
+  //     The model's levels are a ring of positions, not numbered hardware,
+  //     so a bypassed level is one slot fewer: laCap.  Which physical
+  //     level a slot is has no effect the model can show (INFERENCE).
+  Reg#(Bool)     progHalt  <- mkConfigReg(False);
+  Reg#(Bit#(8))  opReq     <- mkConfigReg(0);    // written by singleOperation
+  Reg#(Bit#(8))  opSeen    <- mkConfigReg(0);    // written by rl_prepare
+  Reg#(Maybe#(Word64)) panelW <- mkConfigReg(tagged Invalid);
+  Reg#(Word64)   enterW    <- mkConfigReg(0);
+  Reg#(WordAddr) enterAt   <- mkConfigReg(0);
+  Reg#(Bit#(8))  enterReq  <- mkConfigReg(0);    // written by enterInstruction
+  Reg#(Bit#(8))  enterSeen <- mkConfigReg(0);    // written by rl_ic_controls
+  Reg#(Bit#(4))  laDisabled <- mkConfigReg(0);
+  Bit#(3) laCap = 4 - zeroExtend(pack(countOnes(laDisabled)));
+  Bool laFull = la.count() >= laCap;
+  Bool consoleHolds = progHalt && opReq == opSeen;
+  Bool entered = enterReq != enterSeen;
+  function Maybe#(Word64) consoleLookup(WordAddr w);
+    Maybe#(Word64) r = ibuf.lookup(w);
+    if (panelW matches tagged Valid .p &&& isValid(r)) r = tagged Valid p;
+    if (entered && w == enterAt) r = tagged Valid enterW;
+    return r;
+  endfunction
+  InstrBuffers ibufC = (interface InstrBuffers;
+                          method Action advance(WordAddr pcw, Bool restart) = ibuf.advance(pcw, restart);
+                          method Maybe#(Word64) lookup(WordAddr w) = consoleLookup(w);
+                        endinterface);
+  // A started instruction uses up one Single Operation (rl_prepare's four
+  // start sites).  With the trigger off the pair is kept level.
+  function Action opStarted() =
+    action
+      opSeen <= progHalt ? opSeen + 1 : opReq;
+    endaction;
+  YZTransfer   yz     <- mkYZTransfer(ibufC);
   IndexModify  idxmod <- mkIndexModify(st);
   // The harness's clock enable and the halt flag it polls (see the
   // rules section below for the contract).
@@ -1434,9 +1513,10 @@ module mkStretchCore(StretchCore);
       // yield: measured, that also moved Perf. Char. Vol. 2's M+ EXTERNAL
       // columns (atlas PDF 100-101) further from the printed times.
       if (!isEboxClass(di) && !branchLevel)
-        r = !iboxHazard(st, guessPending, di, prepNl)
-            && !(deferIboxStores && isValid(iboxStoreWord(di)) && la.count() == 4)
-            && !(iboxLevels && la.count() == 4)   // its level needs a slot (A9 step 3)
+        r = !consoleHolds                       // the program halt trigger (A12)
+            && !iboxHazard(st, guessPending, di, prepNl)
+            && !(deferIboxStores && isValid(iboxStoreWord(di)) && laFull)
+            && !(iboxLevels && laFull)   // its level needs a slot (A9 step 3)
             && ilevOwed == 0                      // the last one's levels are loaded (A9 step 5)
             && !lveBehindStore(di, prepNl)
             && !preClearHolds(di, prepPc)         // its test level first (A9 step 7)
@@ -1667,7 +1747,7 @@ module mkStretchCore(StretchCore);
     if (laNow[k].valid && laNow[k].ibox && isValid(laNow[k].storeAddr)) heldStorePending = True;
   // The instruction's own store (first word, RNX, EXIC's step) ...
   function Bool rowHolds(Maybe#(WordAddr) w) =
-    storeRowLevels && rowHoldable(w) && storeNeedsLevel && la.count() < 4;
+    storeRowLevels && rowHoldable(w) && storeNeedsLevel && !laFull;
   // ... and a transmit's later words.
   Bool xmitNeedsLevel = storeRowLevels && deferIboxStores && !isValid(intPC)
                         && (intWin || intRecWanted || heldStorePending);
@@ -1758,14 +1838,14 @@ module mkStretchCore(StretchCore);
   // loaded in rl_prepare's place: the I-box is still loading the
   // instruction it completed.  Needs a free slot; while there is none the
   // I-box waits (rl_prepare's ilevOwed branch).
-  Bool armIlevExtra = armPrepareBase && ilevOwed != 0 && la.count() < 4;
+  Bool armIlevExtra = armPrepareBase && ilevOwed != 0 && !laFull;
   // THE PRE-CLEARING TEST LEVEL (the note at preClearLevels)
   // is loaded in rl_prepare's place too, when rl_prepare would otherwise
   // reach the instruction (the ladder it walks: the same terms), with a
   // free slot, and once per instruction.
-  Bool preClearWants = preClearLevels && !isValid(intPC) && prepPreClears
+  Bool preClearWants = preClearLevels && !isValid(intPC) && prepPreClears && !consoleHolds
                        && !pre.pending && !pre.cleared(prepPc)
-                       && la.count() < 4 && ilevOwed == 0
+                       && !laFull && ilevOwed == 0
                        && !ebox.busyFor(OwnerIbox) && pseq.remaining == 0 && !isValid(intDue)
                        && st.writeReady() && !xoverPending(prepNl) && !(clk < xoverLoadFreeAt)
                        && !(storeFetchForwarding && fwdPending(prepNl))
@@ -1891,6 +1971,10 @@ module mkStretchCore(StretchCore);
     // deliberately standing still (p.48).
     HWordAddr fetchPC = fromMaybe(pcReg, intPC);
     ibuf.advance(fetchPC[18:1], restart);
+    // The entered instruction's word is used up once the counter leaves it
+    // (the console's hooks, above yz).  Not on a restart: a setPC made
+    // before the entry is still pending in the first clock.
+    if (entered && fetchPC[18:1] != enterAt) enterSeen <= enterReq;
 
     if (restart) begin
       restartSeen <= restartSeq;
@@ -2581,7 +2665,7 @@ module mkStretchCore(StretchCore);
     // count.
     if (storeRowLevels &&& w matches tagged Valid .a) begin
       match {.opc, .olen, .odi} = xmitOwner;
-      if (rowHoldable(w) && xmitNeedsLevel && la.count() < 4)
+      if (rowHoldable(w) && xmitNeedsLevel && !laFull)
         holdStoreInLevel(opc, olen, odi, a);
       else if (rowCounts(w) && xmitNeedsLevel)
         storeSeq <= storeSeq + 1;
@@ -2730,7 +2814,7 @@ module mkStretchCore(StretchCore);
           // slot was free at the dispatch, and nothing is loaded while the
           // read is out (rl_prepare waits on busyFor(OwnerIbox)).
           if (iboxLevels && !isValid(intPC)) begin
-            if (la.count() == 4)
+            if (laFull)
               $display("FAIL StretchCore: an I-box level at %0d finds the look-ahead full", pc);
             else loadIboxLevel(pc, len, di);
           end
@@ -3027,6 +3111,10 @@ module mkStretchCore(StretchCore);
     end
     else if (instrStored)
       noAction;   // a pending level stores into this instruction (above)
+    else if (consoleHolds)
+      // THE PROGRAM HALT TRIGGER (the console's hooks, above yz): no
+      // instruction is started until Program Start or Single Operation.
+      noAction;
     else if (prepared matches tagged Valid {.len, .di}
              &&& isEboxClass(di) &&& isValid(intPC)) begin
       // NOT IMPLEMENTED, and loud about it.  An interruption
@@ -3044,9 +3132,10 @@ module mkStretchCore(StretchCore);
                                    ioStart: tagged Invalid, xmitStart: tagged Invalid,
                                    xmitTiming: tagged Invalid, tailWrite: tagged Invalid,
                                    branched: False, rowStore: tagged Invalid});
+      opStarted;
     end
     else if (prepared matches tagged Valid {.len, .di} &&& isEboxClass(di)) begin
-      if (la.count() < 4 && !progressivePending) begin
+      if (!laFull && !progressivePending) begin
         // ONE derivation of this instruction's addresses, used for both
         // the operand read below and the level's storeAddr further
         // down -- see StretchIBox's prepareExec.
@@ -3200,6 +3289,7 @@ module mkStretchCore(StretchCore);
           Bit#(16) paid = pseq.paidFor(pc);
           pseq.charge((prepClk > paid) ? prepClk - paid : 0);
           pseq.discard;
+          opStarted;
         end
       end
     end else if (prepared matches tagged Valid {.len, .di} &&& di matches tagged BranchInd .bi
@@ -3208,7 +3298,7 @@ module mkStretchCore(StretchCore);
       // §6d). Load it as a branch level with its target, mark its
       // position among the recovery levels (rlev), and carry on down
       // the fall-through path. One guess at a time.
-      if (!guessPending && la.count() < 4 && !progressivePending) begin
+      if (!guessPending && !laFull && !progressivePending) begin
         la.load(LaLevel{valid: True, kind: Whole, ibox: False, di: di, pc: pc, len: len, da: tagged Invalid,
                         data: tagged Invalid, fetchIssued: False, da2: tagged Invalid, data2: tagged Invalid, fetch2Issued: False, waitFor: tagged Invalid, fwd: False,
                         branch: True, target: effAddr19(st, bi.addr, {3'b0, bi.idx}),
@@ -3217,6 +3307,7 @@ module mkStretchCore(StretchCore);
         rlev.setMark(la.tail(), LevelMark{pos: rlev.pos, adv: advSeq, sto: storeSeq, oth: otherSeq});
         guessPending <= True;
         pcReg <= pc + ((len == Full) ? 2 : 1);
+        opStarted;
         pseq.charge(2 * 6);   // the branch's four-level load (Blosk p.39)
         pseq.discard;
       end
@@ -3232,8 +3323,8 @@ module mkStretchCore(StretchCore);
       Maybe#(WordAddr) sw = iboxStoreWord(di);
       if ((!ebox.busyFor(OwnerLA) || yieldToPrepare || besideHold)
           && !iboxHazard(st, guessPending, di, nl)
-          && !(isValid(sw) && storeNeedsLevel && la.count() == 4)
-          && !(iboxLevels && !isValid(intPC) && la.count() == 4)   // LA full stalls the I-box (A9 step 3)
+          && !(isValid(sw) && storeNeedsLevel && laFull)
+          && !(iboxLevels && !isValid(intPC) && laFull)   // LA full stalls the I-box (A9 step 3)
           && !preClearHolds(di, pc)                                 // its test level first (A9 step 7)
           && !execOpWaits(di)                                       // EX / EXIC: the window first (A9 step 7 (c))
           && !lveBehindStore(di, nl)) begin
@@ -3243,6 +3334,7 @@ module mkStretchCore(StretchCore);
         done = d1;
         Bool refused = uncountRefused && ebox.busyFor(OwnerLA) && !completed;
         if (!refused) begin
+          opStarted;
           if (preClearLevels && preClears(di)) pre.started;   // its test level consumed (A9 step 7)
           advSeq <= advSeq + 1;   // the I-box has advanced (interruption recovery)
           iboxAt <= clk;          // ... in this clock (rl_int_watch)
@@ -3318,6 +3410,27 @@ module mkStretchCore(StretchCore);
       remaining: 1, suppressEop: True, skip: False, untilMark: False,
       zeroFill: False };
     iplActive <= True;
+  endmethod
+
+  method Action programHalt(Bool on);
+    progHalt <= on;
+  endmethod
+  method Action singleOperation();
+    if (progHalt) opReq <= opReq + 1;
+  endmethod
+  method Bool haltStatus() = consoleHolds && !armRecover && !busyXfer && !ixs.pending
+                             && !resumeReady && !headReady && la.count() == 0
+                             && !ebox.busy() && pseq.remaining == 0 && ilevOwed == 0;
+  method Action panelWord(Maybe#(Word64) w);
+    panelW <= w;
+  endmethod
+  method Action enterInstruction(Word64 w);
+    enterW <= w;
+    enterAt <= pcReg[18:1];
+    enterReq <= enterReq + 1;
+  endmethod
+  method Action disableLookahead(Bit#(4) d);
+    laDisabled <= d;
   endmethod
 
   interface mem = st;
