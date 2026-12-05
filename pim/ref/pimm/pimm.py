@@ -2682,6 +2682,27 @@ class Machine:
         self.mem[self.sp] = (INT, v & 0xffffffff)
         self._sp += 1
 
+    def i_write_constant(self, pc, x, y, z, c16):
+        # write_constant(C), 23:20 c40 (library/assembler/inst_tab.kl1
+        # 35): two cells, the constant the whole next cell, as
+        # put_constant's; it is written at the structure pointer, which
+        # moves on one, as write_integer's.  HELD-SOURCE, the assembler
+        # (klb_opr.kl1 59-86): a constant in -2^23..2^23-1 goes out as
+        # write_integer (opcode + 1, c24), so the two-cell form holds a
+        # float or an integer outside 24 bits; [] and an atom never
+        # reach it (compiler/instrtbl.kl1 109-110, 130-131: write_nil,
+        # write_atom).  The compiler writes it for an atomic argument of
+        # a structure built in a body or a guard (comp.kl1 259, 426).
+        # PRINTED: TR-246 p. 7 `write_constant C`, (HP) = C, HP advanced
+        # (as listed in docs/kl1_model_status.md; the report not
+        # reopened); PDSS splits it per type and place
+        # (compiler/outp.kl1 434-465, emulator/emulate.c 1217-1222
+        # write_car_float etc.).  The microcode's routine is pimm.MEkbn
+        # 3191 (ref/pu/readme/u3e.md, the two-cell routines), not run
+        self.mem[self.sp] = self.cells[pc + 1]
+        self._sp += 1
+        return pc + 2
+
     def i_write_nil(self, pc, x, y, z, c16):
         self.mem[self.sp] = NIL
         self._sp += 1
