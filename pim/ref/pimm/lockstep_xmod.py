@@ -50,7 +50,10 @@ part loaded before, as a probe of 2026-11-23 had it, every address is
   takes a separate variable cell per element) again: the same call at
   697431, to the module at 606058, predicate at 606099 (the same opcode
   and modules, the target 41 past the module; re-pinned from the
-  suite's report).
+  suite's report).  Since the F1 close (2026-12-05: put_list MRB off,
+  the held 31d0) again: the same call at 690262, to the module at
+  599808, predicate at 599849 (the same opcode and modules, the
+  target 41 past the module; re-pinned from the check's report).
 It is found on the loaded memory by the probe's method (a call whose
 descriptor has a cache field of 0, an unbound module variable and a
 key another loaded module's table holds), the first enqueue_goal_
@@ -121,7 +124,7 @@ import lockstep_modc as modc  # noqa: E402
 # merger reuses an unshared cons: 7430579 -> 7415171 trace lines, both models
 PINNED = dict(parts=2, lines=7415171)
 FILE = 'pimm_patch_mkdir360E.sav'
-SITE = (697431, 0x66, 606058, 606099)   # pc, opcode, called module, target
+SITE = (690262, 0x66, 599808, 599849)   # pc, opcode, called module, target
 DEPTH = 2                   # references from the module field to {MOD, ..}
 
 

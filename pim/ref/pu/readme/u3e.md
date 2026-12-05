@@ -41,7 +41,7 @@ module dereference (`4c0d`-`4c34`, `0e20`-`0e36`, `4d70`-`4d7b`).
 | `SP_SET_FRESH` (put_list / put_vector_N always set sp) | OURS | `sp_set_fresh_off`: FAIL 6 (REMOVED in the fifteenth step: no longer reachable) |
 | `SET_ONE` (set_atom / set_integer / set_nil compared as argv) | OURS | `set_one_value_only`: FAIL 18 |
 | `CARRY_FRESH_MRB` ('mrb' carried in registers and cells, U3d's) | OURS (declared) | `carried_mrb_off`: FAIL 7 |
-| `same_carried` ('mrb' carried into set_* argv and enqueue_goal records) | OURS (declared) | `same_carried_off`: FAIL 29 |
+| `same_carried` ('mrb' carried into set_* argv and enqueue_goal records) | OURS (declared) | `same_carried_off`: SUPERSEDED (F1 close: no marked reused list left to carry; was FAIL 29) |
 | FORMS `enqueue_goal_external` ('label_odsf': ODSF 1 -> MAR1; MDR2 STALE) | INFERENCE (ODSF_MAR's reading) | `ege_label_mar2`: FAIL 32; `ege_form_off`: STOP 32 |
 | `JMPF8_GOTO_CNDF` + c | kind HELD-SOURCE (rassy arm 8), timing INFERENCE | `jmpf8_cndfc_off`: STOP 32 at `4c34` |
 | `RULES['alf2_as_alf3']` False | INFERENCE (use and census) | `alf2_as_alf3`: STOP 32 at `4c56` |
@@ -1878,3 +1878,15 @@ COND before every instruction but that one (`--cond-all`: STOP at k 0,
 31db). The held words do not decide its source (all u3e constants are
 STRGx); `ref/pimf/state.py` "COND INTO put_structured_constant", and pimf
 raises Unreached on an MRB-off constant.
+
+**Injections re-run** (`tools/inject_rediff.sh master`, vs fd0fdeae):
+439 injections, 0 lost after two were marked SUPERSEDED (the run itself
+printed 2 lost, 1 superseded, 1 gained, 7 added, 0 removed): U3d's
+`fresh_mrb_carried_off` and u3e's `same_carried_off` carry a declared
+'mrb' list that pimm.py marked, and pimm.py's reused list is now MRB off
+as the firmware's, so neither carry is met by its run; the carry is still
+caught by `carried_mrb_off` (FAIL 7) and a marked list by
+`reused_list_mrb_on` (FAIL 484). `merger_mrb_off` SUPERSEDED by
+`put_list_mrb_on`; `alf_prev_off` GAINED (STOP 339 at 3d00: the reuse
+arm now runs). The 199 CHANGED differ in pin text or first failing
+boundary only.

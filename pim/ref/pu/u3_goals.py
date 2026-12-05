@@ -251,8 +251,9 @@ the observed point is the first STOP / FAIL line.
   wake_loop_reversed FAIL 24 (woken records' links)
   read_indirect_undeclared  FAIL 37
   read_indirect_carried_off REMOVED (U3e fifteenth step: nothing carried)
-  fresh_mrb_undeclared      FAIL 38
-  fresh_mrb_carried_off     FAIL 41 (get_bound_value's copy)
+  fresh_mrb_undeclared      FAIL 40 (F1 close; was FAIL 38)
+  fresh_mrb_carried_off     SUPERSEDED (F1 close: pimm.py's reused list MRB off;
+                            was FAIL 41, get_bound_value's copy)
   sp_set_reused_off  REMOVED (U3e fifteenth step: no longer reachable)
   deref_reg_marked_off  FAIL 35
   setvar_form_op     FAIL 1 (set_marked_variable's record cell)
@@ -4135,6 +4136,13 @@ def _r13_harness():
 # Injections a later rule made moot (tools/inject_rediff.sh prints them
 # SUPERSEDED, not LOST): {name: what now covers their words}.
 SUPERSEDED = {
+    # F1 close (2026-12-05): pimm.py's put_reused_structure of a list is
+    # MRB off as the firmware's (the held 31d0), so U3d's copy at 41 holds
+    # no declared 'mrb' list that pimm.py marks and the carry is not met
+    # there (inject_rediff vs fd0fdeae: not caught).  The carry itself is
+    # still caught by u3e_ipl's 'carried_mrb_off' (FAIL 7); a pimm.py
+    # reused list MRB on again by 'reused_list_mrb_on' (FAIL 484)
+    'fresh_mrb_carried_off': 'u3e_ipl.py carried_mrb_off, reused_list_mrb_on',
     # U3e eleventh step: under setup.MRP_SOME_ON the stream's S is bound
     # {LISTx, ..} (BIND_MRB), so the resumed consumer's A0 := {LISTx, ..} is
     # the stored word itself, which DEREF_REG_STORED also accepts; the

@@ -15,7 +15,8 @@ import sys
 import lockstep_file
 
 # U3e fifteenth step (2026-12-03): write_variable in the firmware's layout, 624279 -> 632500 trace lines
-lockstep_file.PINNED = dict(parts=1, lines=632500, cells=1365)
+# F1 close (2026-12-05): put_list MRB off (held 31d0): 632500 -> 632504, both models
+lockstep_file.PINNED = dict(parts=1, lines=632504, cells=1365)
 lockstep_file.FILES = ('pimm_patch_shutl360E.sav',)
 lockstep_file.NAME = 'file3'
 

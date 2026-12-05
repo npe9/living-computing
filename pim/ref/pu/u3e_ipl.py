@@ -875,6 +875,12 @@ SUPERSEDED = {
     # (put_list's MRB, the held 31d0 TGIF 2 EM1 04) is caught by
     # 'put_list_mrb_on' (pimm.py's MRB on again: FAIL at the first put_list)
     'merger_mrb_off': 'u3e_ipl.py put_list_mrb_on',
+    # F1 close: pimm.py's reused list is MRB off as the firmware's, so no
+    # set_* argument or enqueue_goal record holds a declared 'mrb' list
+    # that pimm.py marks; same_carried's 'mrb' branch is no longer met by
+    # the ipl run (inject_rediff vs fd0fdeae: not caught).  A pimm.py
+    # reused list MRB on again is caught by 'reused_list_mrb_on' (FAIL 484)
+    'same_carried_off': 'u3e_ipl.py reused_list_mrb_on, put_list_mrb_on',
     # 2026-12-05: pimm.py computes the firmware's priority formula, so
     # DECLARE_PRIO_FORMULA is off and these two have nothing to remove;
     # the plain 1131 compare (prio_pimm_identity) and ref/pimm/

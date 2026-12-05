@@ -200,7 +200,11 @@ then, not on every step.
   col_free at 525. Injections single_ref 163, merger_layout 167,
   r19_refill 1132 (was 543). COND is now poisoned by `live_u3e.py`
   except into put_structured_constant (31db, F2's finding; its source
-  not decided, `ref/pimf/state.py`).
+  not decided, `ref/pimf/state.py`). inject_rediff vs fd0fdeae: 439
+  re-run, 0 lost (two carries of a marked reused list SUPERSEDED, 7
+  added, alf_prev_off gained). KL1 results unchanged: the oracle_suite
+  and run_everything pins moved only in addresses, and the pimm
+  lockstep pins only in trace-line counts and xmod's call site.
 - oracle_suite: **0 programs reached**. Every oracle_suite program runs
   at the PIMOS Listener from PROMPT.pkl (pimm.py's machine at the
   shell's prompt); pimf has neither PIMOS's boot nor a pimm.py-state
