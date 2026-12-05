@@ -1796,6 +1796,143 @@ MEASURED (the stop each fix moved):
   entries in the stub's table) 17 FAIL, the CS taken by the stub's BADI at
   222265.40; `earlyret` 17 FAIL (the same set), the stop above.
 
+**R3d item 4, the system reader, step 4: ALL of CHITRAN's cards through
+`$SCR`. CHOSEN rules, 2026-12-04 (written before coding).**
+- Read (`decks/fortran/ad0646577_chitran.cards`, the main's deck lines;
+  ink-verified transcription): line 25 READ 100,NOSAM,TAPE,GROUP,NOTRAN,
+  (IT(I),I=1,NOTRAN); lines 29 GROUP=GROUP+1, 30 IF(GROUP.GT.1.AND.
+  NOSAM.EQ.1)GROUP=1, 35 IF(GROUP.EQ.1)GO TO 201; line 37 READ 400,POOLID;
+  line 39 READ 101,INTOVP,NOINTP,(INTERP(L),L=1,NOINTP) under line 40's
+  FORMAT(5X,15I5/((16I5))); lines 41-45, the DO 200 loop over NOJOBS
+  (EQUIVALENCE(NOSAM,NOJOBS), line 17): line 43 READ 100,NOBS,INTOV,NOINT,
+  (INTER(L),L=1,NOINT), line 44 NOBSA(I)=NOBS, line 45 WRITE(10) of the
+  same items.  CHI then reads them back after its REWIND 10 (line 108):
+  line 116 READ(10)NOBS,INTOV,NOINT,(INTER(I),I=1,NOINT), and line 120's
+  tape read takes NOBS observations.
+- **So NOBS is carried by sample 1's control card** (the data's card 5,
+  `  150    5    2   20   25`), line 43; the disk only carries it from the
+  main to CHI.  The "NOBS stays planted, since it comes from READ(10)"
+  above named only the last leg.
+- **CHOSEN:**
+  - **The deck:** JOB, TYPE, then all six data cards in their order (FORM,
+    the control card, POOLID, the pool card, sample 1's and sample 2's
+    control cards): 8 cards, 120 words.
+  - **OPERATOR ACTIONS, three refills, not a larger reader.**  No held
+    source sizes the model's reader image, and the 7030 reader is fed
+    from a hopper the operator fills; MCP's own message SERVICE THE CARD
+    READER (p.216 l.24) asks for exactly that.  The reader is left at
+    32 words (`DeviceWords`, bsv/ unchanged) and refilled with two cards
+    at each of the first three arrivals at the spooler's wait, 224526.00
+    (deck words 30-59, 60-89, 90-119).  To be MEASURED, not assumed: that
+    each refill comes after the previous load's EE/EOP report and that
+    SERVICE THE CARD READER is typed before each.
+  - **The replay:** lines 22 and 25 as before; then lines 29, 30 and 35 on
+    the values read (GROUP+1 = 1, or NOSAM = 1, skips the pool cards);
+    lines 37 and 39; the DO 200 loop for I = 1..NOSAM, each card into
+    its own sample's NOBS, INTOV, NOINT, INTER (as
+    `check_fortran_iocs_in.py`) and NOBSA(I).  Lines 27, 28 and 31-34
+    (IPRINT = 1; GROUP > 3: STOP; the IPRINT = 2 branch) are not replayed;
+    the read values do not take them (the control card's check pins
+    GROUP = 1, NOSAM = 2).
+  - **SCAFFOLD, the unit-10 leg:** this job's FIOTAB holds no disk IOD
+    (R3d item 3 step 3 puts 12B and 10B on the model's disk), so line 45's
+    WRITE(10) and line 116's READ(10) are not replayed.  CHI's NOBS is
+    sample 1's, as read from its card at line 43: the round trip would
+    give back what was written.  Without per-sample words NOBS would be
+    sample 2's 125 after the loop.
+
+**R3d item 4, the system reader, step 4: DONE 2026-12-04**
+(`tests/check_fortran_iocs_tape.py`).  All six of CHITRAN's data cards
+come through MCP's `$SCR` (IOSGET): FORM, the control card, POOLID, the
+pool card, sample 1's and sample 2's control cards.  MEASURED:
+- **Three refills, not a larger reader (as CHOSEN).**  The reader reports
+  32:00001 and 32:00110 four times; the operator actions come at ZJOBC1
+  (step 101), KCHOPN unit 0 (4,213,246), 224526.00 three times
+  (5,183,628, 5,851,997, 6,458,447), KCHOPN unit 2 (7,108,415) and IOTRW2
+  (8,213,588); SERVICE THE CARD READER is typed three times, so every
+  refill answers MCP's own request.  Each refill comes after the previous
+  load's EE/EOP report; none dropped a card (all six cards' values check).
+- **Six `$SCR`s before `$CHEX`;** READ 101 stops before its `/` (INTERP(2)
+  untouched, no seventh card).
+- **Values read:** POOLID card 3 in A8; INTOVP 5, NOINTP 1, INTERP(1) 40;
+  sample 1: NOBS 150, INTOV 5, NOINT 2, INTER 20 25; sample 2: 125, 5, 1,
+  15; NOBSA = 150, 125; the tape reads take NOBS = 150.  Every earlier
+  check (IDENT, 150 observations, MEAN/SD, REWIND, the re-read, TDONE)
+  passes on them.
+- **Cycles:** TDONE after 9,260,305 (7,994,687 before): +1,265,618, the
+  four more `$SCR`s and the spooler's two more refills and reads.  The
+  trap log (this test's assembly) was full at 160 traps and is now 200.
+- **Nothing a card carries is planted.**  Left SCAFFOLD: the unit-10 leg
+  (line 45's WRITE(10), line 116's READ(10)) until R3d item 3 step 3.
+- Injections, OBSERVED (the test's header): swapsamp 6 FAIL (NOBS = 125),
+  norefill3 15 FAIL (the fifth `$SCR` waits at 224527.00 to the step
+  cap), poolcards 2 FAIL (POOLID and READ 101, as predicted), ptrl160 1
+  FAIL (the trap-log check), mcpop 23 FAIL (below); onereel 7, nositio 23 and earlyret 23
+  re-run on step 4.
+
+**The stage-4 stub's FROM_READER rules, 2026-12-04**
+(`tests/check_bss_mcp_go.py`):
+- **IRETP's address is derived, not written in.**  The rule took a `$RET`
+  to the BSS processor only from STIC = 222146.40, a literal.  It is now
+  IBM's symbol ARET1 (p.201 l.53, the image's symbol table) + .32, the
+  half-word of l.54's `,$RET`; the bench asserts that the image's word at
+  ARET1 is what p.201's !CHECK lines print (`000040.10 00` B,$MCP,
+  `000041.00 80` ,$RET).  The generated words are unchanged (the same
+  value), so the go job's own runs are untouched.
+- **New injection for "an unserved operation from MCP's code (STIC >=
+  SMCP) goes to SIFAE":** `READER_OP_TO_SIFAE` False (tape test
+  `R3D4_TAMPER=mcpop`) sends it to BADOP.  OBSERVED: 23 FAIL, STOPC 4 at
+  STIC 222266.00, BADOPX op 1.32 ($W, p.204 l.9) after 4,212,339 cycles:
+  exactly the BLOCKED stop recorded in "step 2: MEASURED" above.
+
+**CHITRAN test 4's FREQ_DIFFER (4 of 40 cells): investigation, 2026-12-04
+(not fixed; FREQ_DIFFER stays pinned in `check_fortran_iocs_bin.py`).**
+- Where the edges are (exact rational arithmetic, host): in test 4 the
+  pooled observations are deviations from each sample's mean (CHI lines
+  131 and 134-140), MIN and MAX are sample 1's (MINP, MAXP: 5.7 - mean1 and 24.7 -
+  mean1), so RANGE = 19 and DELTA = 0.475 exactly, and JJ = (OBSERV-MIN)/
+  DELTA (line 196) is an EXACT integer for every sample-1 observation x
+  with x - 5.7 a multiple of 0.475: 5.7, 7.6, 9.5, 11.4, 13.3, 15.2, 17.1,
+  22.8, 24.7.  Such an observation's bin is decided by the last bit of the
+  floating-point arithmetic.
+- **Exact arithmetic gives the model's counts:** rows 12/13 = 10/16 and
+  36/37 = 2/3, as FREQ_DIFFER pins.  The 7030 printed 12/14 and 3/2: the
+  two observations 11.4 (JJ = 12) and the one 22.8 (JJ = 36) fell one bin
+  LOW on the 7030, and the other seven edge values did not.
+- **A host simulation of 48-bit normalized floating point**
+  (`tests/study_chitran_bin_edges.py`, host only, not in the suite: each decimal input converted to 48 bits either
+  truncated or to nearest; each +, -, / truncated or to nearest; the
+  sample means summed in order, CHI lines 126-128) gives, for test 4:
+  - input truncated, arithmetic truncated: no observation off its exact
+    bin (the model's counts);
+  - **input to nearest, arithmetic truncated: exactly 11.4 (twice) and
+    22.8 one bin low, i.e. the 7030's printed counts in all 40 cells;**
+  - input truncated, arithmetic to nearest: 13.3 and 17.1 low (wrong);
+  - both to nearest: seven values low (wrong).
+- **The same holds for tests 1-3** (sample 1, 20 intervals, DELTA = 0.95):
+  exact and truncated/truncated arithmetic differ from the printed column
+  in rows 6-7 and 18-19 (10/18 printed, 8/20 computed; 3/2 printed, 2/3
+  computed); input to nearest with truncated arithmetic reproduces all
+  20 printed cells.  Test 3 (sample 2, 15 intervals) has no edge value
+  and every variant matches.  Test 2 (25 intervals) matches under
+  exact, truncated/truncated and nearest/truncated alike; tests 5-8 (LN X) need ALOG's last bits and were
+  not simulated.
+- **INFERENCE (not checked on the model):** the 7030 run's decimal input
+  conversion (IBM's IOCS F conversion, lost) produced, for these values,
+  the binary number nearest the decimal (or at least one not below it),
+  while the arithmetic truncated (an ASSUMPTION of the simulation, about
+  the 7030 and about the model alike: neither was measured for this
+  note, and the Reference Manual's rule was not re-read).  The model's counts match exact arithmetic, which
+  points at our iocs_in.strap F conversion giving a value at or below the
+  decimal (it converts by exact powers of ten, CHOSEN).  So the likely
+  cause is the reconstructed input conversion, not the model's floating
+  point or the CHOSEN reading of JJ.
+- **To settle it (left):** dump the model's words for 11.4, 22.8 and
+  15.2 after iocs_in's F conversion and compare with the truncated and the
+  nearest 48-bit values; if iocs_in truncates, a rounding F conversion is
+  a library change whose oracle is tests 1 and 4's printed columns (60
+  cells) -- to be written down as CHOSEN before coding.
+
 **R3e. STOP/RETURN/PAUSE/dump paths** to `$MCP`/`$ABEOJ`. Oracle: p.23's good-stop and bad-stop lists.
 
 **Test vehicle until R5.** The C22-6751 App. C STRAP subprogram (pp.34-35, transcribed), plus hand-translated STRAP equivalents of small DTIC programs.

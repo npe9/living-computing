@@ -54,11 +54,8 @@
 !   16 MQDD Box 4, MQDALF Box 12: the unit past Bcfxtx (IOFULL, which
 !      moves the unit to the buffer's start, p.100, is not written:
 !      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
-!   17 a numeric DD form not written yet (step 4d-ii): DNUM's second E
-!      (message 50 has no box) or a specified exponent of 2**24 or more,
-!      MQDD's Box 27 point, a parenthesis MQDEMB cannot read, a special
-!      exponent over 1023, MQLL4's zero divisor (MQDNUM's /, "5/0"),
-!      MQDNUM's $INF, a '(' after a datum that is not a g.p., a ninth level
+!   17 a numeric DD form not written yet (step 4d-ii): a parenthesis
+!      MQDEMB cannot read, a ninth level, an operation's (.n) entry mode
 !  100+n STRAP II message n, until the error routine is written (p.176-178):
 !      149 a symbol over 128 characters, 156 a system symbol not found
 !      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
@@ -4434,22 +4431,40 @@ MQDN16  LI(BU,24), 10
         BZAE, MQD16A
         L(BU,25), BEM+.36
         ST(BU,24), DRAD
-MQD16A  SIC, MQDNUZ
+! The exponent range (step 4d-ii item 4; RefMan printed pp.78-79, 85-86,
+! PDF 81-82, 88-89): the 7030 turns on Exponent Overflow (XPO, indicator
+! 29) when a result's exponent flag is generated with a positive exponent
+! sign, Exponent Underflow (XPU, 32) with a negative one; both are
+! permanent.  CHOSEN: Box 16 turns them off (BBZ) before MQDNUM; a
+! result with the exponent flag on when either has come on since is
+! message 45 "UNATTAINABLE VALUE" (p.176, MQDD's; C28-6129 printed p.54,
+! PDF 57: "The value of a DD was unattainable"; MQDST), the datum past
+! the range C28-6129 printed p.27 (PDF 31) gives, "10-308 to 10308".  A
+! flag propagated from an operand ($INF) turns on neither, and a result
+! without the flag (a zero datum times an overflowed power) is no
+! message.  p.178's 113 "EXP. NOT IN RANGE" is MQDDPP's, for its own
+! exponent (Box 3).
+MQD16A  BBZ, $XPO, MQD16B
+MQD16B  BBZ, $XPU, MQD16C
+MQD16C  SIC, MQDNUZ
         B, MQDNUM
         SIC, MQDSZ
         B, MQDST
-! Box 24 "G.P./RADIX BIT ON (TURN OFF)": MQDNUM met '(' and a point after
-! its datum (its Box 5, "COULD THIS BE A G.P.", to CG.21): CK.22, Box 33.
+! Box 24 "G.P./RADIX BIT ON (TURN OFF)": MQDNUM met '(' after its datum
+! (its Box 5, "COULD THIS BE A G.P.", to CG.21): CK.22, Box 33 MQDEMA with
+! the '(' read, then Box 36 (MQD36): a g.p. is Box 23 (CJ.13), a radix or
+! an Fn Box 37's message 65 and Box 29.  The tail is laid first, as at Box
+! 28.
         L(BU,1), MQNGB
         KI(BU,1), 1
         BZAE, MQDN25
         LI(BU,1), 0
         ST(BU,1), MQNGB
-        SIC, MQDEZ
-        B, MQDEMP
         SIC, MQDTZ
         B, MQDT
-        B, MQDN23
+        SIC, MQDEZ
+        B, MQDEMP
+        B, MQD36
 ! Box 22 "CREATE ZERO DATA AND STORE IN DD UNIT" (p.100: "If it was a GP,
 ! MQDD assumes that there was no data, and stores a zero coded
 ! expression"); a as Box 8; then Box 23 with the tail laid
@@ -4498,6 +4513,11 @@ MQD21B  L(BU,8), MQNS
 ! MQDNUM"), in decimal (C28-6129 p.27: "interpreted by STRAP as a decimal
 ! integer"); the value aligned to an integer as CPLTNM's Box 9 (+(U) of
 ! exponent 48), magnitude and sign kept for the tail.  Then Box 25.
+! Over 1023 (the 7030's exponent magnitude, ten bits, RefMan printed p.78)
+! or 2**24 and more (step 4d-ii item 4): message 113 "EXP. NOT IN RANGE"
+! (p.178 gives it to MQDDPP; C28-6129 printed p.54, PDF 57: "The exponent
+! specified on a numeric DD is out of range") and the bound 1023, its sign
+! kept, as MQDDPP's Box 16 assigns its bound (CHOSEN).
 MQDN26  SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)27
@@ -4516,32 +4536,50 @@ MQDN26  SV, $3, MTMP
         L(BU,24), MQNXW+.36
         KI(BU,24), 1023
         BAH, MQD26F
-        ST(BU,10), MQNXV+.1
+MQD26S  ST(BU,10), MQNXV+.1
         L(BU,1), MQNXW+.60
         ST(BU,1), MQNXV+.11
         LI(BU,1), 1
         ST(BU,1), MQNHX
         B, MQDN25
-MQD26F  LI(BU,24), 17
-        B, ERROR
-! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT": NOT WRITTEN (what a
-! point here begins is not printed): halt 17.  Box 28 "IS IT A LEFT
-! PARENTHESIS": Box 33 MQDEMA "PROCESS G.P. OR RADIX", Box 36 "WAS THE
-! FIELD A G.P.": Box 23; a radix (or an Fn) is Box 37's message 65 (p.100:
-! "another radix at this point would be an error, and is error flagged";
-! p.177's 65 "MORE THAN 1 RADIX OR PAREN. ENTRY", MQDD's), then Box 29.
-! The tail (the sign byte, b, c and the special exponent) is laid first.
+MQD26F  LI(BU,1), 1
+        ST(BU,1), MMSG2+.49
+        LI(BU,24), 1023
+        B, MQD26S
+! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT" (chart CK p.99, read in
+! the ink 2026-12-04): YES is Box 33 MQDEMA, as Box 28's YES and CK.22 are.
+! The point is the one MQDNUM leaves when Box 32 evaluated the special
+! exponent and met "(." after it (its Box 5; "5X3(.6)1"): the '(' read,
+! the point in $3, MQDEMP's entry, as at CK.22.  Box 32 goes to CJ.12 (Box
+! 25), not past Box 24, so MQDNUM's g.p./radix bit is still on here.
+! CHOSEN: that bit on (a radix after the special exponent, "5X3(8)") is
+! Box 27 YES too; a point with the bit off (after S, or after MQDNUM's Box
+! 38: "2*(.5+1)") is read as the chart draws it, as "(." (MQDEMA's forms
+! not written halt 17 there, MQDEZ7).  Box 28 "IS IT A LEFT PARENTHESIS":
+! Box 33 MQDEMA "PROCESS G.P. OR RADIX", Box 36 "WAS THE FIELD A G.P.":
+! Box 23; a radix (or an Fn) is Box 37's message 65 (p.100: "another radix
+! at this point would be an error, and is error flagged"; p.177's 65 "MORE
+! THAN 1 RADIX OR PAREN. ENTRY", MQDD's), then Box 29.  The tail (the sign
+! byte, b, c and the special exponent) is laid first.
 MQDN27  SIC, MQDTZ
         B, MQDT
+        L(BU,1), MQNGB
+        KI(BU,1), 1
+        BAE, MQD27P
         SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)73
-        BAE, MQD26F
+        BAE, MQD27P
         KI(BU,8), (8)34
         BZAE, MQDN29D
         SIC, MQDEZ
         B, MQDEM
-        L(BU,1), MQDGP
+        B, MQD36
+MQD27P  LI(BU,1), 0
+        ST(BU,1), MQNGB
+        SIC, MQDEZ
+        B, MQDEMP
+MQD36   L(BU,1), MQDGP
         KI(BU,1), 1
         BAE, MQDN23
         LI(BU,1), 1
@@ -4635,17 +4673,43 @@ MQDZD   LV, $9, BCFLDX
         LV, $9, MQDZZ
         B, 0($9)
 ! MQDST (Box 20): the accumulator's exponent and 96-bit fraction (ST(U),
-! SLO(U)), its sign to MQNSB's bit 4; zero: zeros
+! SLO(U)), its sign to MQNSB's bit 4; zero: zeros.  The exponent flag on
+! (step 4d-ii item 4, CHOSEN): an XFP result is stored as MQINF, the
+! exponent 1, 0, 0 and the fraction one half, its sign kept; an XFN result
+! as zero (RefMan printed p.79: the xFN range "may be considered to have
+! the properties of the number zero").
 MQDST   ST(U), MQNW0
         SLO(U), MQNW1
         LV, $9, BCFLDX
-        L(BU,48), MQNW0+.12
+        L(BU,1), MQNW0
+        KI(BU,1), 1
+        BZAE, MQDSTN
+        BBZ, $XPO, MQDSTM
+        BBZ, $XPU, MQDSTM
+        B, MQDSTF
+MQDSTM  LI(BU,1), 1
+        ST(BU,1), MMSG+.45
+MQDSTF  L(BU,1), MQNW0+.11
+        KI(BU,1), 1
+        BAE, MQDSTZ
+        LI(BU,12), (8)4000
+        ST(BU,12)(V+I), .12($9)
+        LI(BU,1), 1
+        ST(BU,1)(V+I), .1($9)
+        LI(BU,47), 0
+        ST(BU,47)(V+I), .47($9)
+        LI(BU,48), 0
+        ST(BU,48)(V+I), .48($9)
+        L(BU,1), MQNW0+.60
+        ST(BU,1), MQNSB+.4
+        B, MQDST2
+MQDSTN  L(BU,48), MQNW0+.12
         KI(BU,48), 0
         BZAE, MQDST1
         L(BU,48), MQNW1+.12
         KI(BU,48), 0
         BZAE, MQDST1
-        LI(BU,12), 0
+MQDSTZ  LI(BU,12), 0
         ST(BU,12)(V+I), .12($9)
         LI(BU,48), 0
         ST(BU,48)(V+I), .48($9)
@@ -4823,9 +4887,12 @@ MQDEZ7  LI(BU,24), 17
 !   linkage).
 !   Box 3 '(' (connector 11) and Box 4 GETCHA; Box 5 "COULD THIS BE A
 !   G.P.": a point, CG.21.  After a datum the g.p./radix bit (MQNGB) is set
-!   for MQDD Box 24 and Box 39 takes it as a proper ending; NOT WRITTEN: a
-!   '(' after a datum that is not a g.p. (chart: Box 5 NO opens a level,
-!   while p.100 Box 28 has MQDD find a radix there): halt 17.  Before an
+!   for MQDD Box 24 and Box 39 takes it as a proper ending.  CHOSEN
+!   (2026-12-04): after a datum every '(' is Box 5 YES, the '(' read and
+!   the character after it in $3: chart CF draws Box 5 NO to Box 2, a new
+!   level, which would drop the datum ("17(8)" would be 8, no message),
+!   while chart CJ names Box 24's bit "G.P./RADIX" and p.100 has MQDD find
+!   the radix after the datum and flag it (Box 37, 65).  Before an
 !   operand, Box 5 NO is Box 2, a new level.
 !   Box 6 "DO WE HAVE AN INTEGER": a digit or a point; Box 33 "DO WE
 !   POSSIBLY HAVE A HEX CHARACTER": A-F (to DNUM, whose Box 15 decides).
@@ -4841,7 +4908,7 @@ MQDEZ7  LI(BU,24), 17
 !   elsewhere: SYSTAB, GETFLD's, holds addresses; CPLTSY's system symbol
 !   path is GETFLD's GFPD).  Box 13 NO (CG.22): Box 38 with message 56
 !   "NON-EXISTENT SYSTEM SYMBOL" (p.177, CPLTSY's; CHOSEN its place).
-!   $INF: NOT WRITTEN (the 7030's infinity in double precision), halt 17.
+!   $INF: MQINF's word, the 7030's infinity (CHOSEN, step 4d-ii item 5).
 !   A constant is a fraction for Fig. 26's b (CHOSEN, the host's).
 !   Boxes 15-18 + or -: MQDNC1, the first order's operator, GETCHA.
 !   Boxes 19-31 * or /: '/' (Box 20 NO) MQDNC2 and /, then GETCHA; '*'
@@ -4893,11 +4960,10 @@ MQV3    SV, $3, MTMP
         L(BU,1), MQNDT
         KI(BU,1), 1
         BZAE, MQV5L
-! Box 5 after a datum: a point is the g.p.; else NOT WRITTEN, halt 17
-        SV, $3, MTMP
-        L(BU,8), MTMP+.16
-        KI(BU,8), (8)73
-        BZAE, MQDEZ7
+! Box 5 after a datum: the g.p./radix bit, whatever follows the '(' (a
+! point, a g.p.; else a radix or an Fn, which MQDD's Box 33 reads and Box
+! 37 flags: chart CJ Box 24, "G.P./RADIX BIT ON", and p.100's "another
+! radix at this point would be an error, and is error flagged")
         LI(BU,1), 1
         ST(BU,1), MQNGB
         B, MQV32
@@ -5283,7 +5349,7 @@ MQNWHX  LV, $9, MQNWHZ
 ! MQNSY (CPLTSY's step for MQDNUM, Box 12): '$' in $3; the name, its
 ! alphameric characters, blank-filled to 8 in A8 (MQNKEY), looked up in
 ! MQCTAB.  Exits: 0 not found (more than 8 characters is not found);
-! 1 found, the constant's two words at $9's value field.  $INF: halt 17.
+! 1 found, the constant's two words at $9's value field.
 MQNSY   L(BU,64), GFBLNK
         ST(BU,64), MQNKEY
         LI(BU,8), 0
@@ -5317,10 +5383,7 @@ MQNSY4  L(BU,64), 0.0($9)
         BAE, MQNSY5
         V+I, $9, 3.0
         B, MQNSY4
-MQNSY5  L(BU,48), 1.12($9)
-        KI(BU,48), 0
-        BAE, MQDEZ7
-        V+I, $9, 1.0
+MQNSY5  V+I, $9, 1.0
         LV, $8, MQNSYZ
         B, .32($8)
 MQNSYN  LV, $8, MQNSYZ
@@ -5366,13 +5429,20 @@ MQNSYN  LV, $8, MQNSYZ
 !   1.75E4 (the running exponent -1, less one for the 5).  C28-6129 p.29
 !   prints "17.5 E 5" as a legal datum, so Box 28's "SAVE P.R." is read
 !   as saving the running exponent with it, and Box 31 adds the specified
-!   exponent to the saved one.  A second E (B on): halt 17 (message 50,
-!   "MORE THAN ONE E IN NUM. DD", p.177, has no box: not written).
+!   exponent to the saved one.  A second E (B on, DN27E): message 50,
+!   "MORE THAN ONE E IN NUM. DD" (p.177, DNUM's), which has no box.
+!   CHOSEN, as Box 20's 48 for a second point: the E is passed over and
+!   the digits after it go on into the specified exponent ("5E2E3" is
+!   5E23).  As drawn, Box 28 would save the exponent read so far as P.R.
+!   and lose the datum.
 !   Box 30 (B on), Box 31 "ADD SPECIFIED EXPONENT TO RUNNING EXPONENT AND
 !   RETURN PREV. RESULTS"; Boxes 32-33 the exponent (specified less
 !   running) nonzero: Box 34 DNADJ, in the radix then in effect (10 after
-!   an E).  CHOSEN: DNADJ's product becomes P.R., and Box 35 sets it up as
-!   for an integer (the same value Box 34's exit leaves).
+!   an E).  The exponent goes to DNADJ as the double precision number it
+!   is (DNXD, any size: MQDDPP's Boxes 3, 15-16 give 113 and the bound
+!   2**18 - 1 for one of 2**18 or more).  CHOSEN: DNADJ's product becomes
+!   P.R., and Box 35 sets it up as for an integer (the same value Box 34's
+!   exit leaves).
 !   Fig. 26's b (CHOSEN, the host's dnum.py, C28-6129 p.29): a digit after
 !   a point in the datum (Box 18 with B off), or an E with a point in the
 !   datum, or a negative, nonzero specified exponent.  DNFRAC is only ever
@@ -5514,7 +5584,7 @@ DN27    SV, $3, MTMP
         BZAE, DN30
         L(BU,1), DNIND+.1
         KI(BU,1), 1
-        BAE, MQDEZ7
+        BAE, DN27E
         LI(BU,1), 1
         ST(BU,1), DNIND
         ST(BU,1), DNIND+.1
@@ -5529,6 +5599,13 @@ DN27    SV, $3, MTMP
         SIC, GETCHZ
         B, GETCHA
         B, DNCR10
+! A second E (B on): message 50 "MORE THAN ONE E IN NUM. DD" (p.177,
+! DNUM's), no box: CHOSEN, as Box 20's 48 for a second point, the E is
+! passed over (Box 10, GETCHA) and the digits after it go on into the
+! specified exponent: "5E2E3" is 5E23.
+DN27E   LI(BU,1), 1
+        ST(BU,1), MMSG+.50
+        B, DN13X
 ! Box 30 (B on), Box 31; Boxes 32-34.  The exponent, specified less
 ! running, at exponent 48 unnormalized (D+(U) aligns the specified one,
 ! an integer, to it)
@@ -5572,11 +5649,8 @@ DN31D   L(BU,64), DNSPR
         ST(BU,64), DNPR
         L(BU,64), DNSPR+1.0
         ST(BU,64), DNPR+1.0
-        L(BU,24), DNXD+.12
-        KI(BU,24), 0
-        BZAE, MQDEZ7
-        L(BU,24), DNXD+.36
-        KI(BU,24), 0
+        L(BU,48), DNXD+.12
+        KI(BU,48), 0
         BAE, DN35
 DN34    SIC, DNADZ
         B, DNADJ
@@ -5619,7 +5693,8 @@ DNADJ   LVI, $7, DNRAD
 ! by D* (96 bits), and a2 x b1, a1 x b2 each by D* to two words, added
 ! low word first, normalized; a2 x b2 lies below the 96th bit and is left
 ! out.  A product with a zero factor is skipped (a zero fraction's
-! exponent is not the number's, CPLTNM); a1 or b1 zero: zero.
+! exponent is not the number's, CPLTNM); a1 or b1 zero: zero.  The
+! result goes through MQFLG (step 4d-ii item 4).
 MQ2     LI(BU,64), 0
         ST(BU,64), MQ2F
         L(BU,48), 0.12($7)
@@ -5658,7 +5733,9 @@ MQ2G    D+(N), MQT2+1.0
         D+(N), MQT2
         B, MQ2X
 MQ2Z0   DL(U), MZERO
-MQ2X    LV, $9, MQ2Z
+MQ2X    SIC, MQFLZ
+        B, MQFLG
+        LV, $9, MQ2Z
         B, 0($9)
 !
 ! MQ1, MQLL4, MQ3 and MQDDPP (MQDDPA, p.112 linkage, chart CI p.111, text
@@ -5714,7 +5791,41 @@ MQ1B1   BB, MQ1F+.3, MQ1B2
         B, MQ1C
 MQ1B2   D+(N), 1.0($8)
 MQ1C    D+(N), 0.0($8)
-MQ1X    LV, $9, MQ1Z
+MQ1X    SIC, MQFLZ
+        B, MQFLG
+        LV, $9, MQ1Z
+        B, 0($9)
+!
+! MQFLG (step 4d-ii item 4, CHOSEN): MQ1's, MQ2's and MQLL4's result with
+! the exponent flag on is kept singular.  The 7030 gives a flagged result a
+! zero fraction where the result is indeterminate (RefMan printed p.83's
+! Figure 23; Buchholz p.110: infinity "was chosen arbitrarily because the
+! programmer would consider it more alarming"), and every MQDDPA routine,
+! DNUM's Box 35 and MQDNUM's Box 42 read a zero fraction as the number
+! zero.  So a flagged result with a zero fraction becomes MQINF (XFP) or
+! MQEPS (XFN), its sign kept; one with a fraction keeps its high word (the
+! low word of a singular number is not used: MQDST stores MQINF or zero).
+! An unflagged result is untouched (no VFL load: the accumulator is read
+! through the stored word's bit 0, by BB).
+MQFLG   ST(U), MQFT
+        BB, MQFT, MQFLG1
+        B, MQFLGX
+MQFLG1  L(BU,48), MQFT+.12
+        KI(BU,48), 0
+        BZAE, MQFLGK
+        LVI, $9, MQINF
+        L(BU,1), MQFT+.11
+        KI(BU,1), 1
+        BZAE, MQFLGS
+        LVI, $9, MQEPS
+MQFLGS  L(BU,1), MQFT+.60
+        KI(BU,1), 1
+        BZAE, MQFLGL
+        V+I, $9, 1.0
+MQFLGL  DL(U), 0($9)
+        B, MQFLGX
+MQFLGK  DL(U), MQFT
+MQFLGX  LV, $9, MQFLZ
         B, 0($9)
 !
 ! MQLL4 (A / B), chart CI's right column (p.111) and p.112 Figure 16, the
@@ -5731,14 +5842,22 @@ MQ1X    LV, $9, MQ1Z
 ! a measured +1 ulp, corrected 2026-12-03); the zero tests come first
 ! (MQLB2), the D*N taking the quotient as D/ left it.  A is loaded as
 ! MQDNUM's exit loads it (Figure 31: DL of a2, D+ of a1; CHOSEN).  A zero: zero.  B
-! zero: halt 17 (no message is printed for it: p.178's 112 is MQDDPP's;
-! MQDNUM's Box 51, the operator /, reaches it: "5/0", step 4d-ii item 1).
-MQLL4   L(BU,48), 0.12($8)
-        KI(BU,48), 0
-        BAE, MQDEZ7
-        LI(BU,64), 0
+! zero (MQDNUM's Box 51, the operator /: "5/0"; step 4d-ii item 5): chart
+! CI has no box for it, and the 7030 suppresses a divide by a zero fraction,
+! "the accumulator and the sign byte register remain unchanged" (RefMan
+! printed p.93, PDF 96).  CHOSEN: message 78 "DIVISION BY ZERO, DIVISOR
+! IGNORED" (p.177 gives it to VALUE, the only printed message for a zero
+! divisor; p.178's 112 "0 BASE IN DD" is MQDDPP's, the host's choice) and,
+! as its text and the machine say, A itself (MQLB2's bit 1).
+MQLL4   LI(BU,64), 0
         ST(BU,64), MQLB2
-        L(BU,48), 1.12($8)
+        L(BU,48), 0.12($8)
+        KI(BU,48), 0
+        BZAE, MQLL4Q
+        LI(BU,1), 1
+        ST(BU,1), MMSG2+.14
+        ST(BU,1), MQLB2+.1
+MQLL4Q  L(BU,48), 1.12($8)
         KI(BU,48), 0
         BAE, MQLL40
         LI(BU,1), 1
@@ -5755,7 +5874,8 @@ MQLL4A  L(BU,48), 1.12($7)
         D+(N), 1.0($7)
         B, MQLL4B
 MQLL4P  DL(N), 0.0($7)
-MQLL4B  D/(N), 0.0($8)
+MQLL4B  BB, MQLB2+.1, MQLL4X
+        D/(N), 0.0($8)
         ST(N), MQLQ1
         BB, MQLB2, MQLL4M
         DL(N), $RM
@@ -5764,11 +5884,17 @@ MQLL4M  D*N(N), 1.0($8)
         D+(N), $RM
 MQLL4D  D/(N), 0.0($8)
         D+(N), MQLQ1
-MQLL4X  LV, $9, MQLL4Z
+MQLL4X  SIC, MQFLZ
+        B, MQFLG
+        LV, $9, MQLL4Z
         B, 0($9)
 !
 ! MQ3 (A ** -1, A at $8; p.112 "MQ3 is much faster than the MQDDPP
-! subroutine for inverting"): CHOSEN, 1 / A by MQLL4.
+! subroutine for inverting"): CHOSEN, 1 / A by MQLL4.  An A with the
+! exponent flag on (an overflowed power, step 4d-ii item 4) is MQINF or
+! MQEPS (MQFLG), and the machine's divide gives 1/XFP an XFN and 1/XFN an
+! XFP (Buchholz, Planning a Computer System, p.109 (8.5): "N/inf = eps",
+! "N/eps = inf").
 MQ3     LVI, $7, MQONE
         SIC, MQLL4Z
         B, MQLL4
@@ -6768,10 +6894,25 @@ MQ2Z    DD(BU,64), 0
 ! field); the links (p.112 prints Mqiz for MQ1's: CHOSEN MQ1Z; Mqll4z,
 ! Mqddpw, Mq3z as printed)
 MQ1F    DD(BU,64), 0
+MQFT    DD(BU,64), 0
+MQFLZ   DD(BU,64), 0
 MQLB2   DD(BU,64), 0
 MQLQ1   DD(BU,64), 0
 MQONE   DD(BU,64), (16)0028000000000000
         DD(BU,64), 0
+! MQINF and MQEPS (step 4d-ii item 4, CHOSEN): the infinity and the
+! infinitesimal, positive then negative.  RefMan printed p.79 (PDF 82):
+! "The xFP range may be considered to have the properties of undefined
+! numbers, sometimes symbolized by infinity", exponent flag 1 and
+! exponent sign 0; xFN, flag 1 and sign 1, "the properties of the number
+! zero".  No page prints a word for either: CHOSEN the least such
+! exponent (magnitude 0) and the fraction one half, not zero (a zero
+! fraction is the "order-of-magnitude zero", Buchholz p.109, and MQ1, MQ2
+! and MQDST read a zero fraction as the number zero).
+MQINF   DD(BU,64), (16)8008000000000000
+        DD(BU,64), (16)8008000000000008
+MQEPS   DD(BU,64), (16)8018000000000000
+        DD(BU,64), (16)8018000000000008
 MQPT    DD(BU,64), 0
         DD(BU,64), 0
         DD(BU,64), 0
@@ -6865,7 +7006,11 @@ MQNKN   DD(BU,64), 0
 ! by its series, loge 2 and log10 e = 1/ln 10 by atanh series, worked to
 ! 400 bits by tests/check_strap2_7030_main9.py, which checks these words);
 ! Fig. 25 (p.193) holds only addresses, and no listing prints them.  $INF
-! (infinity) has zero words: NOT WRITTEN, halt 17.  A zero word ends it.
+! (infinity; N28-1081's page 20 adds it to C28-6129 p.43's list, footnote
+! 12) is MQINF's word, the exponent flag on with a positive exponent sign
+! (RefMan printed p.79: the xFP range "may be considered to have the
+! properties of undefined numbers, sometimes symbolized by infinity"), its
+! low word zero (CHOSEN, step 4d-ii item 5).  A zero word ends the table.
 MQCTAB  DD(BU,64), (16)2739101010101010   ! $PI
         DD(BU,64), (16)004C90FDAA221680
         DD(BU,64), (16)05DC234C4C6628B0
@@ -6879,7 +7024,7 @@ MQCTAB  DD(BU,64), (16)2739101010101010   ! $PI
         DD(BU,64), (16)000B17217F7D1CF0
         DD(BU,64), (16)06179ABC9E3B3980
         DD(BU,64), (16)3925361010101010   ! $INF
-        DD(BU,64), 0
+        DD(BU,64), (16)8008000000000000
         DD(BU,64), 0
         DD(BU,64), 0
 ! Box 11's cells (step 4d-ii): Bem (p.21's two index words), the entry
