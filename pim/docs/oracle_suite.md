@@ -374,12 +374,32 @@ In short:
   - **kl1cmp:** kl1cmp1 and kl1cmp2 run as one program, job `s_kl1cmp`,
     goals go1-go4. It has no golden and is not in `jobs.txt`.
 
-### Counts (pin 2026-12-04, write_constant, run wc full)
+### Counts (pin 2026-12-05, the shim's closed control stream, run full)
 
 | set | MATCHES | MATCHES-PDSS | DIFFERS | DEADLOCK | SUSPENDS | STOPS | total |
 |---|---|---|---|---|---|---|---|
-| pdss_test | 32 | 0 | 11 | - | - | 37 | 80 |
+| pdss_test | 32 | 0 | 14 | - | - | 34 | 80 |
 | pdss_sample (jobs) | 10 | 0 | 0 | 25 | 0 | 2 | 37 |
+
+The shim's closed control stream (2026-12-05, run full, 309 s at 6
+jobs, the same e234 checkpoint; "The shim's cause" below): b_func_e,
+b_f_func2_e and b_f_tfunc_e STOPS (`port`) -> DIFFERS (`PDSS-only`),
+each ending at 932 goals waiting. Compared with the write_constant pin
+field by field:
+- 108 programs and 4 port injections (fact@mul, pp@fail,
+  t_b_arith@ans, t_b_arith@put): identical on every field but wall time.
+- The other 27 programs that compile the shim (14 check jobs, 13 `_e`
+  tests) and s_check_10@nostub: the same outcome, detail, output and
+  console text. The instructions grow by 0.34M-1.10M (the longer shim
+  compiled), and with them the instruction stamps (`line_at`, `csp`,
+  `deadlocks`: the same events). The goal's own instructions moved by
+  -71 to +9,125 (the shim's extra goals `sent`/`acked` in each
+  `execute_in_shoen`). b_code_e's stop names a heap address 5 words
+  further on (`predicate_to_code((2, 75586), ...)`, was 75581).
+- t_b_raise_e@low: still STOPS on `shoen_check([resource_low|_])`, but
+  in the first case, before its `a` (was: after it, in the second).
+  INFERENCE: the shim's extra reductions move when PIMOS's
+  `resource_low` lands relative to the shoen's exception.
 
 write_constant (2026-12-04, run wc full, 277 s at 6 jobs, the same
 e234 checkpoint): write_cnst STOPS -> MATCHES; the seven `_e` tests
@@ -408,8 +428,9 @@ MENDELS retape is identical (251 exchanges).
 - **pdss_test by cause:**
   - 32 MATCHES;
   - 23 stop or differ on the model (`model`);
-  - 18 on a PDSS feature PIMOS does not have (`PDSS-only`);
-  - 3 on the shim (`port`: b_f_func2_e, b_f_tfunc_e, b_func_e; below);
+  - 21 on a PDSS feature PIMOS does not have (`PDSS-only`; b_f_func2_e,
+    b_f_tfunc_e and b_func_e since 2026-12-05, below);
+  - 0 on the shim (`port`; the three of 2026-12-04 fixed, below);
   - 3 `unsettled` (b_raise_e, b_raise_s, b_type_s; below);
   - 1 on PIMOS's documented behaviour (`PIMOS`).
 - **pdss_sample by cause:**
@@ -421,8 +442,9 @@ MENDELS retape is identical (251 exchanges).
   the 95:
   - 44 DONE (dead and check, STOPS before deadlock detection; write_cnst
     since write_constant);
-  - 11 RUNS-DIFFERS;
-  - 39 STOPS;
+  - 14 RUNS-DIFFERS (b_func_e, b_f_func2_e, b_f_tfunc_e since
+    2026-12-05);
+  - 36 STOPS;
   - 1 SEE-ROW (kl1cmp2 runs with kl1cmp1).
 
 ### The model's gaps, by programs blocked
@@ -437,7 +459,9 @@ implementation (2026-12-04, `pimm.py` `i_write_constant`,
 tests run further: four to the model rows marked "since
 write_constant" below, three (b_f_func2_e, b_f_tfunc_e, b_func_e) to
 the end of their output and then a wait between the shim and PIMOS
-("The shim's cause" below, `port`).
+("The shim's cause" below, `port`). That wait is fixed in the shim
+(2026-12-05): the three now end and DIFFER on a PDSS-only cause; no new
+model stop is reached by them.
 Each `_e` test met it at its first case, an integer outside 24 bits
 or a float in the argument vector of `execute_in_shoen` (b_arith_e
 `{16#"7FFFFFFF",0,Z}`, b_logic_e `{16#"5A5A5A5A",-1,Z}`,
@@ -460,43 +484,82 @@ printed.
 | `diff` on two non-atomic terms | 1: g_diff |
 | guard `or` | 1: g_logic |
 
-### The shim's cause (`port`): a shoen's report stream never closes
+### The shim's cause (`port`), fixed 2026-12-05: a closed control stream
 
-Since write_constant, b_f_func2_e, b_f_tfunc_e and b_func_e print
-every group's line and then never end: `nothing left to run`, 1079
-(b_func_e), 1087 (b_f_func2_e) and 1255 (b_f_tfunc_e) goals waiting,
-no deadlock reported. write_cnst, which makes no shoen, ends at 932.
-The three are exactly 932 + 23 + 4 x the test's `execute_in_shoen`
-cases (31, 33, 75): each shoen leaves 4 goals waiting, whatever it
-reported.
+**Before (pin 2026-12-04).** Since write_constant, b_f_func2_e,
+b_f_tfunc_e and b_func_e printed every group's line and then never
+ended: `nothing left to run`, 1079 (b_func_e), 1087 (b_f_func2_e) and
+1255 (b_f_tfunc_e) goals waiting, no deadlock reported. write_cnst,
+which makes no shoen, ends at 932. The three were exactly 932 + 23 + 4
+x the test's `execute_in_shoen` cases (31, 33, 75): each shoen left 4
+goals waiting. A probe (OBSERVED 2026-12-04, unpinned) found one of the
+4 in the shim's old `report/4`, three in PIMOS modules.
 
-Located (OBSERVED 2026-12-04, a scratch probe wrapping
-`Machine.hook`, b_func_e against write_cnst, unpinned): 4 buckets of
-31 to 32 goals each, one per shoen. One is in the shim's module, the
-shim's only arity-4 predicate that waits on a list, `report/4`
-(`oracle_pdss_shim.kl1` 75-76; INFERENCE from the arity and its first
-instructions); three are in PIMOS modules, not named.
-
-Why (HELD-SOURCE): PIMOS closes a shoen's report stream only after its
-control stream is closed. `control([],Sh) :- remove_shoen(Sh)`
+**Why (HELD-SOURCE).** PIMOS closes a shoen's report stream only after
+its control stream is closed: `control([],Sh) :- remove_shoen(Sh)`
 (`pimos/src/kernel/builtin/shoen.kl1` 139-140), and the same file's
 `monitor` state diagram (352-375): after `terminated`, `Cin==[]` gives
 `Cout<=[]`, then `R==[]`. The model closes the report stream at
-remove_shoen (`pimm.py` 770-787, VPIM's order). The shim's `serve/5`,
-once the PDSS control stream is closed, calls `report(R, C1, O, S)`,
-which closes PIMOS's control stream `C1` only when `R` ends
-(`report([], C1, O, _) :- C1 = [], O = []`). Each waits for the other.
-The PDSS tests close their control stream after `terminated` or
-`abort` and never read the rest of the report. So every `_e` test
-(each calls `execute_in_shoen`) would end this way once past its
-model stops; none of the 15 test/ programs that call it ends in the
-pin. The shim is not changed here.
+remove_shoen (`pimm.py` `remove`, VPIM's order). The shim's old
+`serve/5`, once the PDSS control stream was closed, called
+`report(R, C1, O, S)`, which closed PIMOS's control stream `C1` only
+when `R` ended. Each waited for the other.
 
-The `*` marks in these three lines are not separated from this cause.
-The `cell` injection below wrote the opcode cell for every two-cell
-constant, and these three ran identically, so their constants did not
-decide any letter. They are counted as min, max, abs and the like
-inside `:=` (`PDSS-only`, below) by the non-`_e` tests' cause.
+**What PDSS does (HELD-SOURCE).** "When the control stream is closed,
+the Sho-en is abandoned" (`ref/pdss/src/doc.e/pdss.tex` 367-369).
+PDSS's `runtime/shoen.kl1`: on a closed control stream before the
+shoen ends, it stops, aborts and removes the shoen
+(`normal_control([])` 97-101, `reported_control([])` 147-151,
+`reported_low([])` 190-194) and keeps passing reports (`removed/2`
+219-230, `removed_reported/2` 232-241) until the shoen's `succeeded`
+or `aborted`, which it sends as `terminated`, closing the report
+stream and reading no more. After the shoen has ended, a closed
+control stream closes the report stream at once (`exit([])` 216-218).
+It sends no ack for its own abort.
+
+**The fix (OURS, `ref/pimm/oracle_pdss_shim.kl1`, header and
+`serve/6`, `removed/4`).** On a closed PDSS control stream the shim
+sends `abort` and closes PIMOS's control stream at once
+(`C1 = [abort]`); it passes PIMOS's reports on until `terminated`,
+then closes the PDSS report stream and drains the rest (the
+return_resource, the close) unread. PIMOS acks in order (e-shoen.tex
+200-205), so the shim counts the PDSS side's aborts not yet acked and
+passes that many `aborted` on, dropping the next (its own). On a
+shoen already terminated PIMOS acks the abort with `aborted` only
+(`pimm.py` `i_abort_shoen`, after VPIM), so the PDSS report stream
+closes with nothing more, as PDSS's `exit([])`. The clause for
+PIMOS's report stream closing first (`serve(C, [], ...)`) is kept;
+it is not reached under PIMOS (INFERENCE: R closes only after C1).
+Every test/ program that calls `'Sho-en'` (16) closes its control
+stream after `terminated` (`C=[]`) or right after its own `abort`
+(`C=[abort]`), so the shim's abort never meets a live shoen in the
+suite: that path is untested.
+
+**After (pin 2026-12-05).** The three end at 932 goals waiting, back at
+the Listener's prompt with their statistics line, and DIFFER:
+
+| program | before | after | goal reductions | first difference |
+|---|---|---|---|---|
+| b_func_e | STOPS, 1079 waiting | DIFFERS, 932 waiting | 3391 | line 2, `% B_Min ... ab**********` |
+| b_f_func2_e | STOPS, 1087 waiting | DIFFERS, 932 waiting | 3609 | line 2, `% B_Float_Min ... a**********` |
+| b_f_tfunc_e | STOPS, 1255 waiting | DIFFERS, 932 waiting | 8201 | line 2, `% B_Float_Sin ... ab*****` |
+
+Their cause is `PDSS-only` (min, max, abs, sin and the like inside
+`:=` and `$:=`, below). Checked letter by letter (OBSERVED, a scratch
+script over the 16 group lines of the three): every case whose
+expected answer is `success` prints its letter and every case that
+expects an exception prints `*`. So no shoen raised an exception and
+each ended `terminated`: the function was not evaluated, as in the
+non-`_e` siblings, not an exception the shim mapped wrongly (a report
+`shoen_check` has no clause for would have suspended, not printed `*`).
+None of the three reaches a new model stop.
+
+**Injection (OBSERVED 2026-12-05, pinned).** `t_b_func_e@wait`,
+`t_b_f_func2_e@wait`, `t_b_f_tfunc_e@wait` serve the shim with the old
+wait restored (`serve([], ...)` calling `report/4`, which closes `C1`
+only when `R` ends). All three STOPS, `listener: goal 1: (nothing)`,
+at 1079, 1087 and 1255 goals waiting: the old pin's counts exactly.
+The other 135 programs were not run with it.
 
 ### PDSS-only and PIMOS causes
 
@@ -507,7 +570,9 @@ inside `:=` (`PDSS-only`, below) by the non-`_e` tests' cause.
   expressions are only those of `e-syntax.tex`'s table "Arithmetic
   Operation Macro".
   - In a body, every check is `*`, so these DIFFER: b_func, b_func_s,
-    b_f_func1(_s), b_f_func2(_s), b_f_tfunc(_s).
+    b_f_func1(_s), b_f_func2(_s), b_f_tfunc(_s). In b_func_e,
+    b_f_func2_e and b_f_tfunc_e (since 2026-12-05) every case that
+    expects an exception prints `*`: none is raised.
   - In a guard, the held compiler refuses them (`uninstanciated
     variable`): g_func, g_f_func1, g_f_func2, g_f_tfunc.
 - **Refused by the held compiler:**
@@ -535,7 +600,10 @@ inside `:=` (`PDSS-only`, below) by the non-`_e` tests' cause.
 | t_b_arith@ans | `add00(2468):-` becomes `add00(2469):-` | DIFFERS, line 2: `*bcdefghi` |
 | t_b_arith@put | one `put_console` left unconverted | STOPS, `refused: put_console` |
 | s_check_10@nostub | the shim served without its window and file stubs | STOPS, `compile: !ERROR! undefined module : work:: window` |
-| t_b_raise_e@low | the shim's answer to `resource_low` left out | STOPS, `Failure> b_raise_e: shoen_check/ 3` |
+| t_b_raise_e@low | the shim's answer to `resource_low` left out | STOPS, `Failure> b_raise_e: shoen_check/ 3` (since 2026-12-05 in the first case, no `a`) |
+| t_b_func_e@wait | the shim's old wait on a closed control stream (2026-12-05) | STOPS, `listener: goal 1: (nothing)`, 1079 goals waiting |
+| t_b_f_func2_e@wait | the same | STOPS, 1087 goals waiting |
+| t_b_f_tfunc_e@wait | the same | STOPS, 1255 goals waiting |
 
 **write_constant injections (2026-12-04).** Each is a change to
 `Machine.i_write_constant` made in the running process only
