@@ -16,7 +16,33 @@ Sources, in order of authority (labels as pim/tools/agent_rules.md):
   OURS          the bench's own inputs (the goal, the seeded free lists)
 
 Arms the u3e run never reached raise Unreached: pimf is loud where the
-held words have not decided it.
+held words have not decided it.  A routine's operand roles come from its
+S-stage form (ref/pu/setup.py FORMS), which carries its own label (many
+are INFERENCE with support); a HELD routine here is "HELD on that form".
+
+u3_goals' projections (ref/pu against pimm.py) and what pimf does in
+their place, all compared with ref/pu at every boundary (HELD on u3e):
+  col_free, PMV refo free, the REFo walk    free_refo (guards.py): the
+        REFo's cell onto R19, the tag the REFo's or R19's per routine
+  PMV_DEREF, SMV_REFX_ROW, marked_carried   heap.marked: REFo followed
+        and freed, REFx followed with the MRB dropped, nothing freed
+  READ_DEREF / READ_DEREF_KEPT, read_single structs.read_variable's arms
+  merger, merger_mrb (layout), wake_merger  heap.merge's 5-cell record,
+        unify.merger_bind / merger_message / merger_output / wake
+  refill, R19_REFILL, sized_pop             Machine.refill_cells,
+        refill_records, popn (the sized free-list heads)
+  new_vector, nv_top                        heap.new_vector
+  atom_supply                               bodies.new_atom
+  bind_mrb, gv_atom_mrb, atom_mrb           unify.bind (MRB on through a
+        REFx in get_value; get_bound_value writes the value as is)
+  sve_old_deref                             structs.set_vector_element
+  collect_list                              bodies.collect_list
+  guard_alt, deref_reg, susp_push           guards' fail exits and
+        note_suspension (R17 / R18 / SUSPF)
+  console                                   bodies.display_console
+  prio formula (already off)                calculate_priority_from_minimum
+The one projection that stays is merger_mrb's A0 at 339 (ref/pu's
+trajectory itself, applied as a named harness input, pimf_vs_u3e.py).
 
     from pimf import Machine
     m = Machine(state.State(...), npc)
@@ -34,6 +60,11 @@ from state import (State, STALE, INT, ATOM, ATOMx, LIST, LISTx, REF, REFx, UNDF,
 
 VECT0x = 0x11
 GOAL = 0x3c          # the goal record's word 0 tag (u2_append GOAL, 4c01 TGIF 3 EM2 3c)
+
+
+# fault injections (pimf_vs_u3e.py --inject): names of model rules turned
+# off or broken; empty in every real run
+INJECTED = set()
 
 
 class Unreached(Exception):
@@ -71,14 +102,23 @@ def decode_table():
 
 
 class Machine:
-    def __init__(self, st, npc):
+    def __init__(self, st, npc=None):
         self.s = st
-        self.npc = npc          # the next instruction's address (the A stage's fetch)
+        if npc is not None:
+            st.npc = npc        # the next instruction's address (the A stage's fetch)
         self.log = {'r': set(), 'an': set(), 'mem': set()}
         self.n = 0
         self.dec = decode_table()
         self.console = []       # display_console's requests (wcs0-2, mcr)
         self.sreg = {}
+
+    @property
+    def npc(self):
+        return self.s.npc
+
+    @npc.setter
+    def npc(self, a):
+        self.s.npc = a & M32
 
     # -- state access, logged (the compare reads the log)
     def R(self, n):
@@ -146,7 +186,7 @@ class Machine:
         h = self.R(0x19)
         c = h[1]
         nxt = self.M(c)
-        if nxt[0] == ATOM:
+        if nxt[0] == ATOM and 'r19_refill' not in INJECTED:
             self.refill_cells()
         else:
             self.setR(0x19, nxt)

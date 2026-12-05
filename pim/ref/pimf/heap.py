@@ -1,5 +1,6 @@
 """pimf: the marked moves, new_vector, merge and suspend.  See pimf.py
 for the labels."""
+import pimf
 from pimf import (routine, Unreached, fmt, dispatch, argv_write, sp_write, INT, ATOM, REF, REFx,
                   HOOK, VDESC, VECT, MOD, CDESC, PREDH, MGHOK, NIL, COD, GOAL)
 from guards import sderef, free_refo
@@ -110,8 +111,12 @@ def merge_3e54(m):
     m.setR(3, (INT, 0xd))
     m.setM(c, (MGHOK, rec))
     m.setM(rec, out)
-    m.setM(rec + 1, (GOAL, 1))
-    m.setM(rec + 2, m.R(0x13))
+    if 'merger_layout' in pimf.INJECTED:
+        m.setM(rec + 1, m.R(0x13))
+        m.setM(rec + 2, (GOAL, 1))
+    else:
+        m.setM(rec + 1, (GOAL, 1))
+        m.setM(rec + 2, m.R(0x13))
     m.setM(rec + 3, (MOD, mod))
     m.setM(rec + 4, (INT, m.pc - mod))
     m.setA(m.y, (REF, c))

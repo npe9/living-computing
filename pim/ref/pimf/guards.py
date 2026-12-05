@@ -1,5 +1,6 @@
 """pimf: the guard routines (switch_on_*, wait*, the compares, string,
 otherwise).  See pimf.py for the labels."""
+import pimf
 from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF, STRG,
                   CDESC, VECT0, VECT, NIL)
 
@@ -14,6 +15,10 @@ def sderef(m, w):
         refs.append(w)
         if c[0] == UNDF:
             return None, refs
+        if c[0] in (0x0a, 0x0b, 0x28):
+            # a hooked variable or a merger's input cell: no arm of the
+            # S stage's dereference for it was run (u3e)
+            raise Unreached('%s: deref reaches %s, not run' % (m.name, fmt(c)))
         if len(refs) > 64:
             raise Unreached('deref: a cycle')
         w = c
@@ -24,7 +29,10 @@ def note_suspension(m, var):
     """a guard met an unbound variable (the 3310-row path, 3a33-3a3f;
     u3_goals: R17 'ssp' := [b4] - 1, the stack empty; R18 'sst' := the
     variable; SUSPF set; HELD 176) and goes to the alternative: R04 :=
-    R11 as it is (HELD 176: {REFo, alt})"""
+    R11 as it is (HELD 176: {REFo, alt}).  A second noting before the
+    suspend (the held twovar run) is NOT modelled: raised"""
+    if m.s.flags.get('SUSPF'):
+        raise Unreached('%s: a second noting (SUSPF set), not modelled' % m.name)
     m.setR(0x17, (INT, (m.M(0xb4)[1] - 1) & M32))
     m.setR(0x18, var)
     m.s.flags['SUSPF'] = True
@@ -50,6 +58,8 @@ def free_refo(m, ref, tag=None):
     """the single-reference collection: the cell a REFo pointed at goes on
     R19: the cell := R19's word, R19 := {tag, cell} (tag the REFo's own
     in the switch rows, R19's own in wait's; HELD 347, 163)"""
+    if 'single_ref' in pimf.INJECTED:
+        return
     c = ref[1]
     m.setM(c, m.R(0x19))
     m.setR(0x19, (ref[0] if tag is None else tag, c))

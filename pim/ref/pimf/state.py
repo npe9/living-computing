@@ -46,6 +46,10 @@ THE COMPARED STATE (pimf_vs_u3e.py compares all of it at each boundary)
         slit_check, interrupt_all, interrupt, csbrk, trcmd) and PMPF (the
         boot's, reset)
 
+  npc   the next instruction's address (the A stage's fetch).  Not R04:
+        an end word leaves R04 = next + 1 (END_WORD_R04), a guard's
+        fail exit R11's word (tag REFo); so it is kept apart
+
 NOT STATE (dead at every boundary, proved by the poison probe
 live_u3e.py: each poisoned or deleted before every instruction, u3e
 still 1136): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the special
@@ -58,9 +62,12 @@ MDR1 / MAR1 from An at the S stage; pimf reads An directly.
 
 HEAP RECORD LAYOUTS (the cells the firmware writes; offsets from the
 record's address)
-  goal record (16 cells, off R1b): 0 next in the ready queue, 1 the
-      code {COD, a}, 2.. the arguments; R10 points at it while it runs
-      (u3_goals cmp_enqueue, U3 declaration)
+  goal record (16 cells, off R1b; u2_append's notes on proceed, held
+      216c-2224 / 4c00-4c15): 0 {GOAL, arity}, 1.. the arguments,
+      12 {COD, code}, 13 the priority (R12), 14 the foster parent
+      (R13), 15 the link (the ready stack R14 is chained through it;
+      a suspended goal's 15 is nil); a free record's 0 links the free
+      list (R1b)
   foster parent {FPREC, a} (R13): the shoen record; priority range in
       its cells (ref_prio_min.py, VPIM klb_body_blt_cont.psl.c)
   merger: input cell {MGHOK, R} + 5-cell record {output, {GOAL, n},
@@ -107,9 +114,10 @@ def fmt(w):
 class State:
     """One boundary's state.  mem is shared by reference with the
     runner; copy() takes a deep copy for checkpoints."""
-    __slots__ = ('r', 'an', 'mem', 'w1f', 'istr', 'flags')
+    __slots__ = ('r', 'an', 'mem', 'w1f', 'istr', 'flags', 'npc')
 
-    def __init__(self, r=None, an=None, mem=None, w1f=(0, 0), istr=(0, 0), flags=None):
+    def __init__(self, r=None, an=None, mem=None, w1f=(0, 0), istr=(0, 0), flags=None, npc=None):
+        self.npc = npc
         self.r = dict(r or {})
         self.an = dict(an or {})
         self.mem = dict(mem or {})
@@ -118,7 +126,7 @@ class State:
         self.flags = {k: v for k, v in (flags or {}).items() if k in FLAGS}
 
     def copy(self):
-        return State(self.r, self.an, self.mem, self.w1f, self.istr, self.flags)
+        return State(self.r, self.an, self.mem, self.w1f, self.istr, self.flags, self.npc)
 
     def diff(self, other, limit=None):
         """[(part, key, mine, other's)] where self and other differ."""

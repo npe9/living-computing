@@ -16,6 +16,8 @@ def chain_end(m, w):
             return 'var', w, refs
         if c[0] == MGHOK:
             return 'merger', w, refs
+        if c[0] in (HOOK, HOOK | 1):
+            return 'hook', w, refs
         if len(refs) > 64:
             raise Unreached('deref: a cycle')
         w = c
@@ -87,11 +89,25 @@ def merger_message(m, c, rec, v):
     R1a {car, {REFo, var}} with a new variable off R19 (UNDF, its own
     address), the record's output := {REFo, var}, the old output bound to
     the new cons; the input's tail variable := {REFx, c} (HELD 339, 484).
-    The 'reuse' arm (a LISTo whose cdr is not a variable cell) NOT run."""
+    The 'reuse' arm (a LISTo, 3d01-3d0c): the cons itself is the output's
+    new cons, its cdr := {REFo, var}, the tail variable := {REFo, c}
+    (HELD on the held words in u3e_merger.py's probe 'reuse' only, the
+    tail an unbound variable; not on u3e's trajectory, where 339's A0 is
+    the named harness input)."""
     cons = v[1]
     cdr = m.M(cons + 1)
     if not (v[0] & 1):
-        raise Unreached('merger: the reuse arm (a LISTo message) not run')
+        kind, t, refs = chain_end(m, cdr)
+        if kind != 'var' or cdr[0] != REF:
+            raise Unreached('merger reuse arm: the tail %s (%s) not run' % (fmt(cdr), kind))
+        var = m.pop1()
+        m.setM(var, (UNDF, var))
+        m.setM(cons + 1, (REF, var))
+        old = m.M(rec)
+        m.setM(rec, (REF, var))
+        merger_output(m, old, (LIST, cons))
+        m.setM(t[1], (REF, c))
+        return None
     car = mark(m.M(cons))
     if car != m.M(cons):
         m.setM(cons, car)
@@ -120,11 +136,11 @@ def merger_output(m, out, w):
     if kind == 'var':
         m.setM(o[1], w)
         return
-    if kind != 'value' or not refs or o[0] != HOOK:
+    g = m.M(o[1])
+    if kind != 'hook' or g[0] != HOOK or o[0] != REF:
         raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
-    var = refs[-1]
-    m.setM(var[1], w)
-    wake(m, o[1])
+    m.setM(o[1], w)
+    wake(m, g[1])
 
 
 def wake(m, g):

@@ -43,6 +43,10 @@ python3 ref/pu/u3_goals.py
 echo "=== held KL1 microprogram on the IPL's own stream (ref/pu/u3e_ipl.py, rung U3e first step: pinned stop) ==="
 python3 ref/pu/u3e_ipl.py
 python3 ref/pu/u3e_merger.py
+echo "=== the firmware-level model pimf on u3e's stream, every boundary equal to ref/pu (ref/pimf, docs/pu_fast_plan.md F1) ==="
+python3 ref/pimf/pimf_vs_u3e.py
+python3 ref/pimf/pimf_vs_u3e.py --injections
+python3 ref/pimf/live_u3e.py
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="

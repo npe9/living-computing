@@ -1,7 +1,7 @@
 """pimf: built-ins and collects (b_*, integer, and, hash, new_atom,
 integer_to_floating_point, display_console, collect_*, put_variable,
 put_constant).  See pimf.py for the labels."""
-from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, STRG, CDESC, VECT0, COD
+from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, UNDF, STRG, CDESC, VECT0, COD
 from guards import sderef, free_refo, fail_alt
 
 
@@ -65,14 +65,14 @@ def integer_3ac1(m):
 
 @routine('integer_to_floating_point')
 def integer_to_floating_point_35e8(m):
-    """A[x] not an INT: the guard fails, R04 := R11 (HELD 390); the
-    conversion NOT run"""
-    w = m.A(m.x)
-    v, refs = sderef(m, w)
-    if v is not None and v[0] & ~1 == INT:
+    """integer_to_floating_point x y z, the form f_r_r (setup.FORMS,
+    INFERENCE): MDR1 := A[y], the function F in x.  A[y] not an INT: the
+    guard fails, R04 := R11 (HELD 390, 571, 965: each a string held
+    directly in A[y]); the conversion and a REF operand NOT run (the S
+    stage's dereference of A[y] is not discriminated, setup.py)"""
+    w = m.A(m.y)
+    if w[0] & ~1 in (INT, REF, UNDF):
         raise Unreached('integer_to_floating_point on %s' % fmt(w))
-    # a REF followed, nothing freed (HELD 571); an unbound variable too,
-    # not noted (no suspension, HELD 965)
     fail_alt(m)
 
 
