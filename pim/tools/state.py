@@ -46,7 +46,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, seventeenth step'),
               (PU_U3E, '## U3e, eighteenth step'),
               (PU_U3E, '## U3e, nineteenth step'),
-              (PU_U3E, '## U3e, twentieth step'))  # an item's key in any
+              (PU_U3E, '## U3e, twentieth step'),
+              (PU_U3E, '## U3e, twenty-first step'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -169,7 +170,11 @@ PU_OPEN = [
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
-     ' discriminated), its REFo row 3278 run since the eighteenth step (ODPF0_OWN_ROW), REFx NOT run'),
+     ' discriminated), its REFo row 3278 run since the eighteenth step (ODPF0_OWN_ROW), REFx NOT run.'
+     ' set_marked_value on a REFx (1135): ODPF7_TAGS_RUN + 07, COND false, 32b9 -> the REFx row'
+     ' 32a1 (read, not freed), 3298-3299, ATOMx row 32a5 (MRB off, discriminated), 32b4; the value'
+     ' vs pimm.py\'s {REFx, cell} declared (SMV_REFX_ROW, OURS projection); the 32ba walk vs 32a1'
+     ' NOT discriminated at 1135; a second hop, rows 8-f, 32b2 NOT run'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

@@ -135,7 +135,10 @@ STOP 1131 `calculate_priority_from_minimum` at 1d94, CNDF 1; twentieth
 step: the builtin's radix-16 multiply 1d92-1da9 run (1d94 carry, jr at
 1da2, 1da3's goto jr), its value VPIM's formula on the boot's shoen range
 (declared against `pimm.py`'s OURS Y = X), 1131-1134 match, STOP 1135
-`set_marked_value` on a REFx). Story:
+`set_marked_value` on a REFx; twenty-first step: that REFx row run (32a1
+reads the shared cell, frees nothing; the value reached declared against
+`pimm.py`'s marked reference), 1135-1141 match, STOP 1142
+`enqueue_goal_with_priority`). Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
