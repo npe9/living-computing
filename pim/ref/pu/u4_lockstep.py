@@ -281,7 +281,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1084, psi_run=0)   # 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1078, psi_run=0)   # 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
