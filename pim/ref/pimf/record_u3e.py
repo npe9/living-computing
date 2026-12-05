@@ -19,7 +19,7 @@ The record (a dict, pickled):
          the set-up form, a diff against the previous post), post (a
          diff against pre), words, stop)
   ok     u3e's matched (k, base) list (out['ok_steps'])
-State = dict(r, w, an, wr, sreg, mem); a diff = same keys, each
+State = dict(r, w, an, wr, sreg, flags, mem); a diff = same keys, each
 {key: value or DEL}.
 """
 import os
@@ -35,7 +35,7 @@ import setup as SU  # noqa: E402
 import pu as PU  # noqa: E402
 
 DEL = 'DEL'
-PARTS = ('r', 'w', 'an', 'wr', 'sreg', 'mem')
+PARTS = ('r', 'w', 'an', 'wr', 'sreg', 'flags', 'mem')
 
 
 def snap(p):
@@ -66,6 +66,26 @@ def apply(s, d):
                 t.pop(key, None)
             else:
                 t[key] = v
+
+
+def apply_state(st, d):
+    """a recorded diff applied to a state.State (r, an, mem; W1f, istr)"""
+    for part in ('r', 'an', 'mem'):
+        t = getattr(st, part)
+        for key, v in d[part].items():
+            if v == DEL:
+                t.pop(key, None)
+            else:
+                t[key] = v
+    for key, v in d['flags'].items():
+        if v == DEL:
+            st.flags.pop(key, None)
+        else:
+            st.flags[key] = v
+    if 0x1f in d['w']:
+        st.w1f = d['w'][0x1f]
+    if 'istr' in d['sreg']:
+        st.istr = d['sreg']['istr']
 
 
 def plain(v):

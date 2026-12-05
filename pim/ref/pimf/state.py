@@ -39,10 +39,21 @@ THE COMPARED STATE (pimf_vs_u3e.py compares all of it at each boundary)
         MAR1/2, MDR1/2, XR, YR dead at every boundary
   istr  the special register istr (SREG_OURS: 0, OURS), read by the
         merger's 3c44
+  flags SUSPF, the suspension flag (rassy 'cond' 20 / MCF set_ reset_;
+        pu.FLAG_CONDS 14): the guards' noting rows set it, otherwise /
+        proceed test it.  Also carried, constant: the harness's hardware
+        flags (OURS, u3_goals.SUSP_FLAGS / u2_append.EXECUTE_FLAGS:
+        slit_check, interrupt_all, interrupt, csbrk, trcmd) and PMPF (the
+        boot's, reset)
 
-NOT STATE (dead at every boundary, proved by the poison probe in
-pimf_vs_u3e.py --liveness): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the
-flags, COND, TDAR, the alf latch.  The set-up forms (setup.FORMS) load
+NOT STATE (dead at every boundary, proved by the poison probe
+live_u3e.py: each poisoned or deleted before every instruction, u3e
+still 1136): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the special
+registers but istr (jr, wcs0-2, mcr: display_console's request, which
+pimf keeps as its console output instead), the flags CGCF, sw00, sw01.
+MRP and COL are the S stage's chain reports, made new by every
+instruction's set-up (setup.setup pops them).  COND, TDAR and the alf
+latch never outlive a word.  The set-up forms (setup.FORMS) load
 MDR1 / MAR1 from An at the S stage; pimf reads An directly.
 
 HEAP RECORD LAYOUTS (the cells the firmware writes; offsets from the
@@ -63,7 +74,8 @@ record's address)
 
 STALE = 'POISON:STALE'      # the recorder's name for PU.STALE
 
-PARTS = ('r', 'an', 'mem', 'w1f', 'istr')
+PARTS = ('r', 'an', 'mem', 'w1f', 'istr', 'flags')
+FLAGS = ('SUSPF', 'slit_check', 'interrupt_all', 'interrupt', 'csbrk', 'trcmd', 'PMPF')
 
 # tags (asm/kbn.py TAGS)
 INT, INTx, ATOM, ATOMx, LIST, LISTx, REF, REFx, UNDF = 0, 1, 2, 3, 4, 5, 6, 7, 8
@@ -84,7 +96,8 @@ M32 = 0xffffffff
 
 
 def fmt(w):
-    if w is None:
+    if w is None or isinstance(w, bool):
+        return str(w)
         return '-'
     if isinstance(w, str):
         return w[7:] if w.startswith('POISON:') else w
@@ -94,17 +107,18 @@ def fmt(w):
 class State:
     """One boundary's state.  mem is shared by reference with the
     runner; copy() takes a deep copy for checkpoints."""
-    __slots__ = ('r', 'an', 'mem', 'w1f', 'istr')
+    __slots__ = ('r', 'an', 'mem', 'w1f', 'istr', 'flags')
 
-    def __init__(self, r=None, an=None, mem=None, w1f=(0, 0), istr=(0, 0)):
+    def __init__(self, r=None, an=None, mem=None, w1f=(0, 0), istr=(0, 0), flags=None):
         self.r = dict(r or {})
         self.an = dict(an or {})
         self.mem = dict(mem or {})
         self.w1f = w1f
         self.istr = istr
+        self.flags = {k: v for k, v in (flags or {}).items() if k in FLAGS}
 
     def copy(self):
-        return State(self.r, self.an, self.mem, self.w1f, self.istr)
+        return State(self.r, self.an, self.mem, self.w1f, self.istr, self.flags)
 
     def diff(self, other, limit=None):
         """[(part, key, mine, other's)] where self and other differ."""
@@ -119,4 +133,7 @@ class State:
         for part in ('w1f', 'istr'):
             if getattr(self, part) != getattr(other, part):
                 out.append((part, None, getattr(self, part), getattr(other, part)))
+        for f in FLAGS:
+            if self.flags.get(f) != other.flags.get(f):
+                out.append(('flags', f, self.flags.get(f), other.flags.get(f)))
         return out

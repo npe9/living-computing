@@ -1,0 +1,503 @@
+#!/usr/bin/env python3
+"""pimf: a firmware-level model of the PIM/m processor (docs/pu_fast_plan.md,
+F1).  One KL1-B instruction at a time, in the firmware's own state
+(state.py), one function per micro-routine entry (the decode table's
+entry, named by its rassy label and start address), not per microword.
+
+Sources, in order of authority (labels as pim/tools/agent_rules.md):
+  HELD          what ref/pu's run of the held KL1 microcode (pimm.MEkbn
+                image 2) does at u3e's boundaries (ref/pu/u3e_ipl.py,
+                1136 instructions; the u3_goals / setup decisions named
+                in each routine)
+  HELD-SOURCE   VPIM (docs/nonlocal/MANIFEST.md, vpim.tar.Z) PSL source,
+                file:line
+  INFERENCE     where the held words did not run the arm (the arm raises
+                Unreached instead, never guessed)
+  OURS          the bench's own inputs (the goal, the seeded free lists)
+
+Arms the u3e run never reached raise Unreached: pimf is loud where the
+held words have not decided it.
+
+    from pimf import Machine
+    m = Machine(state.State(...), npc)
+    m.step()                -> the routine name run
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
+from state import (State, STALE, INT, ATOM, ATOMx, LIST, LISTx, REF, REFx, UNDF, HOOK,  # noqa: E402,F401
+                   STRG, STRGx, VDESC, VECT0, VECT, COD, MOD, CDESC, PREDH, MGHOK, FPREC, DREF,
+                   NIL, M32, fmt)
+
+VECT0x = 0x11
+GOAL = 0x3c          # the goal record's word 0 tag (u2_append GOAL, 4c01 TGIF 3 EM2 3c)
+
+
+class Unreached(Exception):
+    """An arm of a routine the held words have not run (or a state the
+    model does not decide): pimf stops here, loud."""
+
+
+def sx16(v):
+    v &= 0xffff
+    return v - 0x10000 if v & 0x8000 else v
+
+
+def sx24(v):
+    v &= 0xffffff
+    return v - 0x1000000 if v & 0x800000 else v
+
+
+_DECODE = {}
+
+
+def decode_table():
+    """{(tag, op): (name, base, family index)} from the held decode table
+    (mekbn.Firmware.kl1_entries, image 2's KL1 classes 2 / 3)."""
+    if not _DECODE:
+        import mekbn
+        fw = mekbn.Firmware()
+        for name, e in fw.kl1_entries().items():
+            idx = e[0]
+            tag = {2: 0x22, 3: 0x23}[idx >> 8]
+            base, fam = name, None
+            if '[' in name:
+                base, fam = name.split('[')[0], int(name.split('[')[1][:2], 16)
+            _DECODE[(tag, idx & 255)] = (name, base, fam)
+    return _DECODE
+
+
+class Machine:
+    def __init__(self, st, npc):
+        self.s = st
+        self.npc = npc          # the next instruction's address (the A stage's fetch)
+        self.log = {'r': set(), 'an': set(), 'mem': set()}
+        self.n = 0
+        self.dec = decode_table()
+        self.console = []       # display_console's requests (wcs0-2, mcr)
+        self.sreg = {}
+
+    # -- state access, logged (the compare reads the log)
+    def R(self, n):
+        return self.s.r.get(n)
+
+    def setR(self, n, v):
+        self.s.r[n] = v
+        self.log['r'].add(n)
+
+    def A(self, n):
+        return self.s.an.get(n)
+
+    def setA(self, n, v):
+        self.s.an[n] = v
+        self.log['an'].add(n)
+
+    def M(self, a):
+        a &= M32
+        if a not in self.s.mem:
+            raise Unreached('read of cell %08x, never written' % a)
+        return self.s.mem[a]
+
+    def setM(self, a, v):
+        a &= M32
+        self.s.mem[a] = (v[0], v[1] & M32)
+        self.log['mem'].add(a)
+
+    # -- one instruction
+    def step(self):
+        pc = self.npc
+        cell = self.s.mem.get(pc)
+        if cell is None or (cell[0], cell[1] >> 24 & 255) not in self.dec:
+            raise Unreached('no instruction at %08x: %s' % (pc, fmt(cell)))
+        name, base, fam = self.dec[(cell[0], cell[1] >> 24 & 255)]
+        v = cell[1]
+        self.pc, self.cell, self.name, self.fam = pc, cell, name, fam
+        self.x, self.y, self.z = v >> 16 & 255, v >> 8 & 255, v & 255
+        self.c16, self.c24 = v & 0xffff, v & 0xffffff
+        for p in self.log.values():
+            p.clear()
+        # the A stage: R04 := the next cell (HELD: every boundary's harness
+        # write is {COD, pc + 1}, and the straight-line routines leave it)
+        self.setR(4, (COD, pc + 1))
+        self.npc = pc + 1
+        fn = ROUTINES.get(base)
+        if fn is None:
+            raise Unreached('%s: no routine' % name)
+        fn(self)
+        self.n += 1
+        return name
+
+    # -- shared micro-routines -------------------------------------------
+    def label(self, off=None):
+        """the address pc + 2 + c16 (try_me_else, execute, enqueue_goal's
+        code: HELD at 38, 37, 28)"""
+        return (self.pc + 2 + sx16(self.c16 if off is None else off)) & M32
+
+    def jump(self, a, tag=COD):
+        self.setR(4, (tag, a))
+        self.npc = a
+
+    def pop1(self):
+        """a cell off R19 (fvp): R19 := the cell's word, the cell := UNDF
+        (HELD: set_variable 24, write_variable 8)"""
+        h = self.R(0x19)
+        c = h[1]
+        nxt = self.M(c)
+        if nxt[0] == ATOM:
+            self.refill_cells()
+        else:
+            self.setR(0x19, nxt)
+        self.setM(c, (UNDF, 0))
+        return c
+
+    R19_REFILL_CELLS = 16       # u3_goals.R19_REFILL_CELLS (observed)
+
+    def refill_cells(self):
+        """R19's refill (3378 -> 3365-336a, HELD 543): 16 cells carved from
+        R1f, each {VECT0x, the next}, the last nil; the cell after them
+        {ATOMo, 0}; R19 := {REFo, the first}, R1f := {VECT0x, past them},
+        R03 := -1 (the loop's lc)"""
+        base = self.R(0x1f)[1]
+        n = self.R19_REFILL_CELLS
+        for i in range(n):
+            self.setM(base + i, (VECT0x, base + i + 1) if i < n - 1 else NIL)
+        self.setM(base + n, NIL)
+        self.setR(0x19, (REF, base))
+        self.setR(0x1f, (VECT0x, base + n))
+        self.setR(3, (INT, M32))
+
+    def pop2(self):
+        """a two-cell (list) record off R1a (HELD: put_list 6)"""
+        h = self.R(0x1a)
+        c = h[1]
+        nxt = self.M(c)
+        if nxt[0] == ATOM:
+            raise Unreached('R1a empty: the refill not modelled')
+        self.setR(0x1a, nxt)
+        return c
+
+    def popn(self, n):
+        """an n-cell record off the sized list head at (10 : n)
+        (a0000000 + n; HELD: put_vector_N 1)"""
+        head = 0xa0000000 + n
+        h = self.M(head)
+        c = h[1]
+        nxt = self.M(c)
+        if nxt[0] == ATOM:
+            raise Unreached('f%dp empty: the sized refill not modelled' % n)
+        self.setM(head, nxt)
+        # the sized pop's subroutine 3337-3346 leaves R03 := 5 and R1f
+        # retagged REFo (HELD 1, 165, 167)
+        self.setR(3, (INT, 5))
+        self.setR(0x1f, (REF, self.R(0x1f)[1]))
+        return c
+
+
+ROUTINES = {}
+
+
+def routine(*names):
+    def deco(fn):
+        for n in names:
+            ROUTINES[n] = fn
+        return fn
+    return deco
+
+
+# ---------------------------------------------------------------- moves
+@routine('put_value')
+def put_value_31da(m):
+    """A[x] := A[y] (HELD 171)"""
+    m.setA(m.x, m.A(m.y))
+
+
+@routine('put_integer')
+def put_integer_31cd(m):
+    """A[x] := {INT, the 16-bit constant} (HELD 62); its sign arm NOT run"""
+    if m.c16 & 0x8000:
+        raise Unreached('put_integer: a negative constant (sign extension not run)')
+    m.setA(m.x, (INT, m.c16))
+
+
+@routine('put_atom')
+def put_atom_31ce(m):
+    """A[family] := {ATOM, the 24-bit constant} (HELD 439)"""
+    m.setA(m.fam, (ATOM, m.c24))
+
+
+@routine('put_structured_constant')
+def put_structured_constant_31db(m):
+    """A[x] := the cell at pc + 2 + c16 (HELD 0, 9, 33)"""
+    m.setA(m.x, m.M(m.label()))
+
+
+@routine('put_vector_N')
+def put_vector_N(m):
+    """put_vector_N[n] x: n = 0: A[x] := {VECT0, 0} (31f8, HELD 447);
+    else an n-cell record off f<n>p, A[x] and R02 := {VECTn, it},
+    (the pop's R03 := 5, R1f retagged) (3201 / 3203, HELD 1, 449)"""
+    n = m.fam
+    if n == 0:
+        m.setA(m.x, (VECT0, 0))
+        return
+    if n not in (3, 4):
+        raise Unreached('put_vector_N[%02x]: not run' % n)
+    c = m.popn(n)
+    w = (VECT0 + 2 * n, c)
+    m.setA(m.x, w)
+    m.setR(2, w)
+
+
+@routine('put_list')
+def put_list_31d0(m):
+    """a cons off R1a: A[x] := {LIST, c}, R02 := {REFo, c} (HELD 6)"""
+    c = m.pop2()
+    m.setA(m.x, (LIST, c))
+    m.setR(2, (REF, c))
+
+
+# --------------------------------------------------- writes at R02 (sp)
+def sp_write(m, w):
+    sp = m.R(2)
+    m.setM(sp[1], w)
+    m.setR(2, (sp[0], sp[1] + 1))
+
+
+@routine('write_value')
+def write_value_31c9(m):
+    sp_write(m, m.A(m.x))
+
+
+@routine('write_atom')
+def write_atom_31c8(m):
+    sp_write(m, (ATOM, m.c24))
+
+
+@routine('write_integer')
+def write_integer_31c7(m):
+    if m.c24 & 0x800000:
+        raise Unreached('write_integer: a negative constant')
+    sp_write(m, (INT, m.c24))
+
+
+@routine('write_nil')
+def write_nil_3193(m):
+    sp_write(m, NIL)
+
+
+@routine('write_variable', 'write_marked_variable')
+def write_variable_3195(m):
+    """a fresh variable off R19 at sp and in A[x]: REFo (write_variable
+    3195) or REFx (write_marked_variable 3197) (HELD 8, 4)"""
+    c = m.pop1()
+    w = (REFx if m.name == 'write_marked_variable' else REF, c)
+    m.setA(m.x, w)
+    sp_write(m, w)
+
+
+# ------------------------------------------------- writes at R10 (argv)
+def argv_write(m, n, w):
+    m.setM(m.R(0x10)[1] + n, w)
+
+
+@routine('set_value')
+def set_value_3187(m):
+    """argv[x] := A[y] (HELD 19, 20)"""
+    argv_write(m, m.x, m.A(m.y))
+
+
+@routine('set_atom')
+def set_atom_3188(m):
+    argv_write(m, m.fam, (ATOM, m.c24))
+
+
+@routine('set_nil')
+def set_nil_3189(m):
+    argv_write(m, m.x, NIL)
+
+
+@routine('set_variable')
+def set_variable_318b(m):
+    """a fresh variable off R19: argv[x] and A[y] := {REFo, c} (HELD 24)"""
+    c = m.pop1()
+    m.setA(m.y, (REF, c))
+    argv_write(m, m.x, (REF, c))
+
+
+# ---------------------------------------------------------------- goals
+@routine('try_me_else')
+def try_me_else_216a(m):
+    """R11 := {REFo, the alternative} (HELD 38)"""
+    m.setR(0x11, (REF, m.label()))
+
+
+@routine('execute')
+def execute_4cc0(m):
+    """crr - 2, R04 := the label (HELD 37: 4 words)"""
+    crr = m.R(0x15)
+    m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
+    m.jump(m.label())
+
+
+def enqueue(m, arity, code):
+    """enqueue_goal's record writes (4c00-4c15, HELD 28): R10's record
+    takes {GOAL, arity}, the code, R13, the old R14; it becomes R14 (the
+    ready stack's top); R10 := the next record off R1b; crr - 1; ccc + 1"""
+    g = m.R(0x10)
+    a = g[1]
+    m.setM(a, (GOAL, arity))
+    m.setM(a + 12, (COD, code))
+    m.setM(a + 14, m.R(0x13))
+    m.setM(a + 15, m.R(0x14))
+    m.setR(0x14, (g[0], a))
+    nxt = m.R(0x1b)
+    m.setR(0x10, (g[0], nxt[1]))
+    link = m.M(nxt[1])
+    if link[0] == ATOM:
+        refill_records(m)               # 4c0b -> 3380
+    else:
+        m.setR(0x1b, link)
+    crr = m.R(0x15)
+    m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+
+
+REFILL_RECORDS = 8      # u3_goals.REFILL_RECORDS (observed)
+
+
+def refill_records(m):
+    """R1b's refill (3380 -> 336b-3375, HELD 199): eight 16-cell records
+    carved from R1f, cells 1-15 {INT, 0}, cell 0 the link to the next
+    ({VECT0x, ..} in the first, {REFo, ..} after, nil in the last); R1b
+    := {REFo, the first}, R1f past them, R03 := -1 (the loop's lc)"""
+    hp = m.R(0x1f)
+    base = hp[1]
+    for k in range(REFILL_RECORDS):
+        a = base + 16 * k
+        if k == REFILL_RECORDS - 1:
+            link = NIL
+        else:
+            link = (VECT0x if k == 0 else REF, a + 16)
+        m.setM(a, link)
+        for i in range(1, 16):
+            m.setM(a + i, (INT, 0))
+    m.setR(0x1b, (REF, base))
+    m.setR(0x1f, (hp[0], base + 16 * REFILL_RECORDS))
+    m.setR(3, (INT, M32))
+
+
+@routine('enqueue_goal')
+def enqueue_goal_4c00(m):
+    enqueue(m, m.x, m.label())
+
+
+def module_entry(m, a, key):
+    """the code address of the predicate key in the module whose
+    descriptor cell is a (TM-662 fig. 2, as pimm.Machine.entry; the
+    firmware's walk 4c4c-4c5b, HELD 32): -> (code, R03 after the walk)"""
+    table = a + 2 + m.M(a + 1)[1]
+    slot = table + 1 + (key[1] & m.M(table)[1])
+    st, sv = m.M(slot)
+    if st != INT:
+        raise Unreached('module slot %08x: %s' % (slot, fmt((st, sv))))
+    cnt = sv >> 16
+    for k in range(cnt):
+        p = slot + sx16(sv) + 2 * k
+        if m.M(p) == key:
+            return (p + 1 + sx16(m.M(p + 1)[1])) & M32, cnt - k - 1
+    raise Unreached('module walk: no such predicate %s' % fmt(key))
+
+
+def deref_plain(m, w):
+    """follow REF words to the end of the chain (no freeing)"""
+    n = 0
+    while w[0] & ~1 == REF:
+        c = m.M(w[1])
+        if c[0] == UNDF:
+            return w
+        w = c
+        n += 1
+        if n > 64:
+            raise Unreached('deref: a cycle')
+    return w
+
+
+def external(m):
+    """the descriptor at the label: cache {DREF, code}, the module
+    dereferenced to {MOD, a}, then the walk (4c2f-4c3a, HELD 32, 34)"""
+    e = m.label()
+    if m.M(e) != (INT, 0):
+        raise Unreached('external: a filled cache field')
+    mod = deref_plain(m, m.M(e + 1))
+    if mod[0] != MOD:
+        raise Unreached('external: module field %s' % fmt(mod))
+    code, r03 = module_entry(m, mod[1], m.M(e + 2))
+    m.setM(e, (DREF, code))
+    m.setM(e + 1, mod)
+    m.setR(3, (INT, r03))
+    return code
+
+
+@routine('enqueue_goal_external')
+def enqueue_goal_external_4c0d(m):
+    code = external(m)
+    enqueue(m, m.x, code)
+
+
+@routine('execute_external')
+def execute_external_4cdc(m):
+    code = external(m)
+    crr = m.R(0x15)
+    m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
+    m.jump(code)
+
+
+@routine('proceed')
+def proceed_216c(m):
+    """the scheduler (216c-2224, u2_append's notes, HELD 49): R10's record
+    onto R1b, R10 := R14, R14 := its link, R04 := its code, the
+    arguments into A0.. (cells 1.., at least two), R03 := arity - 3"""
+    g = m.R(0x10)
+    m.setM(g[1], (VECT0x, m.R(0x1b)[1]))
+    m.setR(0x1b, (INT, g[1]))
+    crr = m.R(0x15)
+    if crr[1] - 1 <= 0:
+        raise Unreached('proceed: crr ran out (217a)')
+    m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
+    top = m.R(0x14)
+    if top[0] == ATOM:
+        raise Unreached('proceed: the ready stack is empty (21b2)')
+    a = top[1]
+    m.setR(0x10, top)
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    dispatch(m, a)
+
+
+def dispatch(m, a):
+    """take the goal record a as the current goal (proceed's 2171-2224,
+    suspend's tail): R04 := its code, R12 := its priority (cell 13), its
+    foster parent (cell 14) R13's, R14 := its link (cell 15), R03 := lc
+    = arity - 3, the arguments into A0.. (at least two), R06 := their
+    count (HELD 49, 178, 470, 1113)"""
+    code = m.M(a + 12)
+    m.setR(0x12, m.M(a + 13))
+    if m.M(a + 14) != m.R(0x13):
+        raise Unreached('another foster parent (2250)')
+    m.setR(0x14, m.M(a + 15))
+    n = m.M(a)[1]
+    m.setR(3, (GOAL, (min(n - 3, -1)) & M32))       # lc after 2218-2222 (HELD 420)
+    k = max(n, 2)
+    m.setR(6, (INT, k))
+    for i in range(k):
+        m.setA(i, m.M(a + 1 + i))
+    m.jump(code[1], code[0])
+
+
+import guards  # noqa: E402,F401  (registers its routines)
+import unify  # noqa: E402,F401
+import bodies  # noqa: E402,F401
+import heap  # noqa: E402,F401
+import structs  # noqa: E402,F401
