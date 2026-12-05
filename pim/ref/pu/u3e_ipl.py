@@ -334,7 +334,20 @@ PIMM_WAITING = 6
 # not freed; 3298-3299 then the ATOMx row 32a5, 32b4), the value reached
 # declared against pimm.py's marked reference (u3_goals SMV_REFX_ROW).
 # 1135-1141 match; STOP 1142 enqueue_goal_with_priority (no set-up form).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1136, words=23182,
+# F1 close (2026-12-05; ref/pu/readme/u3e.md "F1 close"): 'merger_mrb'
+# removed.  pimm.py's put_list and put_reused_structure of a list give the
+# pointer MRB off as the held 31d0 ({LISTo, MAR1}, TGIF 2 EM1 04) and
+# 31ec-31ee do, so at 339 both machines run the merger's reuse arm
+# (3d01-3d0c, 72 words where the copying arm took 90) on the held state.
+# What the held trajectory then runs that the copying one masked: 358
+# collect_vector on its 4-vector's one reference, row 4 (3012, 306c-307c,
+# the vector pushed on (10 : 4); setup.S_MAR1_ODSF1, u3_goals
+# declare_collect_vector); 484 / 501 / ... the reuse arm again, its new
+# variable in the reused reference cell (3d02 ADF 3 from MAR1; u3_goals
+# REUSE_CELL); 525 get_value's col_free (u3_goals COL_FREE_OPS).  No stop
+# moved: 1136 of 1157 matched, STOP 1142 as before; 23075 held words
+# (23182 before).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1136, words=23075,
                   stop="1142 enqueue_goal_with_priority 'no set-up form for enqueue_goal_with_priority'")
 IPL_FAIL = None
 
@@ -681,7 +694,9 @@ INJECT = {
     # ODPF 2 entry's S-stage COND off; b_subtract's set-up form off
     'merger_undeclared': _set(U3, DECLARE_MERGER=False),
     'merger_r16_off': _set(U3, MERGERS_IN_R16=False),
-    'merger_mrb_off': _set(U3, DECLARE_MERGER_MRB=False),
+    # F1 close (2026-12-05): the switch is gone (align_merger_mrb removed);
+    # a no-op kept for the record, SUPERSEDED below
+    'merger_mrb_off': lambda: None,
     'deref_reg_plain_off': _set(U3, DEREF_REG_PLAIN=False),
     'merger_out_poke': lambda: U3.STEP_POKES.append(_merge_poke(0)),
     'merger_count_poke': lambda: U3.STEP_POKES.append(_merge_poke(1)),
@@ -707,8 +722,9 @@ INJECT = {
     'mg_shl_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x3c46),
     'istr_unset': lambda: U3.SREG_OURS.pop('istr'),
     'istr_bit15': lambda: U3.SREG_OURS.update(istr=(0, 0x8000)),
-    # NOT caught here since 2026-12-01 (the run takes the copying arm,
-    # 'merger_mrb'); caught in u3e_merger.py
+    # NOT caught here 2026-12-01 .. 2026-12-05 (the run took the copying
+    # arm, 'merger_mrb'); caught here again since F1's close (STOP 339 at
+    # 3d00, the reuse arm) and in u3e_merger.py
     'alf_prev_off': lambda: PU.RULES.update(alf_prev=False),
     'adf3_off': lambda: PU.RULES.update(adf3_pair=False),
     'case_old_tdar_off': lambda: PU.RULES.update(case_old_tdar=False),
@@ -831,13 +847,34 @@ INJECT = {
     'smv_refx_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x07),
     'smv_cond_mrb_blind': _set(SU, ODPF7_COND_MRB_BLIND=True),
     'smv_refx_undeclared': _set(U3, DECLARE_SMV_REFX=False),
+    # F1 close (2026-12-05; ref/pu/readme/u3e.md "F1 close"), OBSERVED:
+    # pimm.py's put_list MRB on again (the old 'mrb'); its put_reused_structure
+    # of a list MRB on again; put_list's other cell not paired; an ODSF 1
+    # entry's MAR1 STALE again; collect_vector's push, the reused reference
+    # cell's pairing and get_value's col_free undeclared
+    'put_list_mrb_on': lambda: _pimm_put_list_mrb_on(),
+    'reused_list_mrb_on': _set(pimm, REUSED_LIST_MRB_OFF=False),
+    'fresh_same_unpaired': _set(U3, PAIR_FRESH_SAME=False),
+    's_mar1_odsf1_off': _set(SU, S_MAR1_ODSF1=False),
+    'collect_vector_undeclared': _set(U3, DECLARE_COLLECT_VECTOR=False),
+    'reuse_cell_kept': _set(U3, REUSE_CELL=False),
+    'gv_col_free_undeclared': lambda: U3.COL_FREE_OPS.discard('get_value'),
 }
+
+
+def _pimm_put_list_mrb_on():
+    def put_list(self, pc, x, y, z, c16):
+        a = self.alloc(2)
+        self.sp = a
+        self.reg[x] = (pimm.LIST + 1, a)
+    pimm.Machine.i_put_list = put_list
+
+
 SUPERSEDED = {
-    # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339
-    # down the copying arm, so the run no longer reaches 3cff (the reuse
-    # arm's parent test, pu.ALF_PREV_WORDS); the same rule off is caught by
-    # the reuse-arm probes at 339 (11 of them STOP 3d00)
-    'alf_prev_off': 'u3e_merger.py alf_prev_off',
+    # F1 close (2026-12-05): align_merger_mrb removed; the decided field
+    # (put_list's MRB, the held 31d0 TGIF 2 EM1 04) is caught by
+    # 'put_list_mrb_on' (pimm.py's MRB on again: FAIL at the first put_list)
+    'merger_mrb_off': 'u3e_ipl.py put_list_mrb_on',
     # 2026-12-05: pimm.py computes the firmware's priority formula, so
     # DECLARE_PRIO_FORMULA is off and these two have nothing to remove;
     # the plain 1131 compare (prio_pimm_identity) and ref/pimm/

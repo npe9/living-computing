@@ -91,6 +91,9 @@ MERGER_SIZE = 5
 # foster-parent record, cells 9 / 10 = {INTo, ffffffff} / {INTo, 0} (held
 # firmware 20f5-20f7, ref/pu/readme/u3e.md "U3e, twentieth step").
 PRIO_HIGH, PRIO_LOW = 0xffffffff, 0
+# put_reused_structure of a list gives the new cons MRB off, as put_list
+# (F1 close, 2026-12-05; False only for ref/pu's 'reused_list_mrb_on')
+REUSED_LIST_MRB_OFF = True
 # THE CLOCK (system_timer, set_timer; fep.py's time of day): it advances
 # with the instructions both models execute, one tick of the system
 # timer (1/16 msec, PIMOS manual e-builtin.tex:1537-1549) every
@@ -2628,10 +2631,15 @@ class Machine:
         self.unify(self.reg[x], NIL)
 
     def i_put_list(self, pc, x, y, z, c16):
-        # two cells, car then cdr, filled by the two write_* that follow
+        # two cells, car then cdr, filled by the two write_* that follow.
+        # The pointer MRB off, the one reference, as the held 31d0 writes
+        # it ({LISTo, MAR1}: TGIF 2, EM1 04; F1 close, 2026-12-05, ref/pu/
+        # readme/u3e.md "F1 close"); it was MRB on (U1's declared 'mrb').
+        # A second reference is marked by the compiler's *_marked_* forms,
+        # and an MRB-off list reaching a merger is reused (merger_message)
         a = self.alloc(2)
         self.sp = a
-        self.reg[x] = (LIST + 1, a)
+        self.reg[x] = (LIST, a)
 
     # Building a vector: put_vector_N takes N cells and points r[x] at
     # them; the N write_* instructions that follow fill them in order.
@@ -2823,7 +2831,10 @@ class Machine:
             return
         a = self.alloc(z)
         self.sp = a
-        self.reg[x] = (w[0], a)
+        # a list's new cons MRB off, the one reference, as put_list (F1
+        # close: the held 31ec-31ee give x the structure MRB off; vectors
+        # keep r[y]'s tag, U1's declared 'mrb')
+        self.reg[x] = (LIST if REUSED_LIST_MRB_OFF and w[0] & ~1 == LIST else w[0], a)
 
     def i_collect_value(self, pc, x, y, z, c16):
         # MRB reclamation of what r[x] points at: no GC here.  Deadlock

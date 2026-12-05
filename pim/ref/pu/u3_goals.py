@@ -1526,8 +1526,6 @@ def run(verbose=False, entry=None, prog=None):
             cell_name(p, cellv) in FRESH_CELLS
         after['r02_0'] = p.r.get(SU.R_SP)
         name = '?'
-        aligned = DECLARE_MERGER_MRB and cell_name(p, cellv) == 'get_value' \
-            and align_merger_mrb(p, rn, steps, k)
         n0 = len(p.trace)
         ns0 = len(p.sreg_log)
         an0, mem0, r0 = dict(p.an), dict(p.mem), dict(p.r)
@@ -1541,6 +1539,21 @@ def run(verbose=False, entry=None, prog=None):
         except (PU.Unmodelled, KeyError) as e:
             stop = str(e)
         nw = len(p.trace) - n0
+        if os.environ.get('U3_DBG_ADDR'):           # DEBUG-TMP
+            for _a in os.environ['U3_DBG_ADDR'].split(','):
+                _a = int(_a, 16)
+                if mem0.get(_a) != p.mem.get(_a):
+                    print('      dbg %d mem %x: %s -> %s' % (k, _a, mem0.get(_a), p.mem.get(_a)))
+            if str(k) in os.environ.get('U3_DBG_K', '').split(','):
+                for _a in sorted(set(mem0) | set(p.mem)):
+                    if mem0.get(_a) != p.mem.get(_a):
+                        print('      dbgk %d mem %x: %s -> %s' % (k, _a, fmt(mem0.get(_a)) if mem0.get(_a) else None, fmt(p.mem.get(_a))))
+                for _i in sorted(set(an0) | set(p.an)):
+                    if an0.get(_i) != p.an.get(_i):
+                        print('      dbgk %d A%d: %s -> %s' % (k, _i, an0.get(_i), p.an.get(_i)))
+                print('      dbgk %d A0..: %s' % (k, [p.an.get(i) for i in range(8)]))
+            if r0.get(0x19) != p.r.get(0x19):
+                print('      dbg %d R19 %s -> %s' % (k, r0.get(0x19), p.r.get(0x19)))
         out['words'] += nw
         if base == 'otherwise' and OTHERWISE_SUSPENDS and not stop and any(
                 w == (pimm.INT, SUSPENDED) for w in m_lines(m, lines).values()):
@@ -1566,6 +1579,10 @@ def run(verbose=False, entry=None, prog=None):
         if stop and not (empty and stop.startswith('%04x:' % U2.EMPTY_STOP)):
             out['stop'] = (k, pc, name, stop)
             print('STOP %2d %5d %-22s %s' % (k, pc, name, stop))
+            if os.environ.get('U3_STOP_TRACE'):     # DEBUG-TMP
+                for u, x in p.trace[n0:]:
+                    print('      %04x %016x' % (u, x))
+                print('      wr', p.wr, 'xr/yr', getattr(p, 'xr', None), getattr(p, 'yr', None))
             break
         out['done'] += 1
         rl = [ln for ln in lines if ln[:2] in ('R ', 'M ')]
@@ -1602,9 +1619,12 @@ def run(verbose=False, entry=None, prog=None):
         elif any(ln.startswith('W ') for ln in lines):
             woken = [m.load + int(ln.split()[1]) for ln in lines if ln.startswith('W ')]
             out['wakes'] += len(woken)
-            wm = DECLARE_WAKE_MERGER and merger_lines(lines)
+            wm = DECLARE_WAKE_MERGER and (merger_lines(lines)
+                                          or REUSE_ARM in [u for u, _ in p.trace[n0:]])
+            if os.environ.get('U3_STOP_TRACE'):     # DEBUG-TMP
+                print('      dbg wm', wm, {hex(a): (hex(rn.p2f[a]) if a in rn.p2f else None) for a in (0xe01046b6, 0xe01046b4, 0xe0104678)}, hex(rn.f2p.get(0xf2000009, 0)))
             if wm:
-                prepair_merger(p, m, rn, lines)
+                prepair_merger(p, m, rn, lines, mem0)
             fails = cmp_wake(p, m, rn, lines, woken, an0, mem0, r0, fw2pg, pg2fw)
             if wm:
                 fails = declare_merger_unify(p, m, rn, mem0, fails)
@@ -1616,13 +1636,13 @@ def run(verbose=False, entry=None, prog=None):
             mg = pair_merger(p, m, rn, lines, pc) if DECLARE_MERGER and base == 'merge' else None
             if base in REG_PAIR_FIRST:
                 reg_pair_first(p, rn, lines)
-            # the copying arm without merger_mrb's alignment (DECLARE_WAKE_MERGER)
-            um = not aligned and DECLARE_WAKE_MERGER and base in ('get_value', 'get_bound_value') \
-                and merger_lines(lines)
-            if aligned or um:
-                prepair_merger(p, m, rn, lines)
+            # the merger's arm in a get_value (DECLARE_WAKE_MERGER)
+            um = DECLARE_WAKE_MERGER and base in ('get_value', 'get_bound_value') \
+                and (merger_lines(lines) or REUSE_ARM in [u for u, _ in p.trace[n0:]])
+            if um:
+                prepair_merger(p, m, rn, lines, mem0)
             fails = U2.compare(p, m, rn, rl, after, name, an0, mem0)
-            if aligned or um:
+            if um:
                 fails = declare_merger_unify(p, m, rn, mem0, fails)
             if nv:
                 fails = declare_new_vector(p, rn, nv, fails)
@@ -1638,6 +1658,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails = declare_sve_old_deref(p, m, rn, an0, r0, n0, fails)
             if base == 'collect_list':
                 fails = declare_collect_list(p, an0, mem0, r0, fails)
+            if base == 'collect_vector':
+                fails = declare_collect_vector(p, an0, mem0, fails)
             if base == 'calculate_priority_from_minimum' and DECLARE_PRIO_FORMULA:
                 fails = declare_prio_formula(p, an0, fails)
             if base == 'get_value' and DECLARE_GV_ATOM_MRB:
@@ -1671,9 +1693,13 @@ def run(verbose=False, entry=None, prog=None):
                 CARRIED.difference_update(int(ln.split()[1]) for ln in lines
                                           if ln.startswith('R '))
             if DECLARE_FRESH_MRB and base == 'put_reused_structure':
+                if PAIR_FRESH_SAME:
+                    pair_fresh_same(p, rn, lines, p.ir_field('z'))
                 fails = declare_fresh_mrb(p, rn, lines, after, fails)
             if base in FRESH_CELLS:                 # U3e: U1's 'mrb' and the sized pop
-                if DECLARE_FRESH_MRB:
+                if PAIR_FRESH_SAME:
+                    pair_fresh_same(p, rn, lines, FRESH_CELLS[base])
+                if DECLARE_FRESH_MRB and base != 'put_list':    # put_list: no 'mrb' since F1's close
                     fails = declare_fresh_mrb(p, rn, lines, after, fails, FRESH_CELLS[base])
                 if DECLARE_SIZED_POP:
                     fails = declare_sized_pop(p, mem0, fails)
@@ -1709,6 +1735,9 @@ def run(verbose=False, entry=None, prog=None):
         if fails:
             out['fail'] = (k, pc, name, fails)
             print('FAIL %2d %5d %-22s %d words: %s' % (k, pc, name, nw, '; '.join(fails)))
+            if os.environ.get('U3_STOP_TRACE'):     # DEBUG-TMP
+                print('      words', ' '.join('%04x' % u for u, _ in p.trace[n0:]))
+                print('      lines', lines)
             break
         out['matched'] += 1
         out['ok_steps'].append((k, SU.base(name), out['picks']))
@@ -2826,6 +2855,13 @@ COL_FREE_OPS = {'set_vector_element'}
 # 'badd_col_free_undeclared', 'col_free_whole_head_off' (u3e_ipl.py).
 COL_FREE_OPS.add('b_add')
 COL_FREE_WHOLE_HEAD = True
+# F1 close (2026-12-05): get_value whose y is a REFo to the cell holding
+# the merger input's reference (u3e_ipl 525 since the merger reuses: the
+# stream's tail variable, its one reference): 0c0f-0e72 walk the chain
+# and the cell goes back on R19 (R19 := {VECT1o, cell}, [cell] := R19's
+# old word), as the guards' col_free.  Declared so (OURS projection).
+# Injection 'gv_col_free_undeclared' (u3e_ipl.py).
+COL_FREE_OPS.add('get_value')
 # U3e eighteenth step: set_vector_element whose old element is a REFo to a
 # structure (u3e_ipl 999): the held routine dereferences the old element
 # (502e -> 4d70 -> 0df0, the 0e00 table, 0e0b W1d := the value, 0dfb the
@@ -2912,6 +2948,38 @@ def declare_collect_list(p, an0, mem0, r0, fails):
         print('      declared: list cell %x pushed on R1a (its first word the old head %s;'
               ' pimm.py collects nothing)' % (c, fmt(head0)))
         FREED.extend((c, c + 1))
+    return out
+
+
+# F1 close (2026-12-05): collect_vector x on {VECTno, v} held directly,
+# MRB off (u3e_ipl 358 since put_list's MRB went off on both machines: the
+# merger reused the cons, and its car, a 4-vector, is read with its one
+# reference): row 4 (3012 -> 306c-307c) pushes the vector on the size-n
+# free list whose head is (10 : n): (10 : n) := {VECT0x, v}, [v] := the
+# old head (setup.S_MAR1_ODSF1).  pimm.py's i_collect_vector is a no-op
+# (no GC).  Declared (OURS, a projection, as collect_list): the two
+# writes; the cells v .. v + n - 1 leave their pairing with pimm.py's
+# (FREED, UNPAIR_FREED).  Injection 'collect_vector_undeclared'.
+DECLARE_COLLECT_VECTOR = True
+
+
+def declare_collect_vector(p, an0, mem0, fails):
+    if not DECLARE_COLLECT_VECTOR:
+        return fails
+    own = an0.get(p.ir_field('x'))
+    if not own or PU.is_stale(own) or own[0] & 1 or not pimm.VECT0 < own[0] <= pimm.VECT0 + 12:
+        return fails
+    n, v = (own[0] - pimm.VECT0) >> 1, own[1]
+    h = PU.param_base() + n
+    head0 = mem0.get(h)
+    if p.mem.get(h) != (VECT0X, v) or not head0 or p.mem.get(v) != head0:
+        return fails
+    tags = ('heap %x: firmware wrote ' % h, 'heap %x: firmware wrote ' % v)
+    out = [f for f in fails if not f.startswith(tags)]
+    if len(out) < len(fails):
+        print('      declared: vector %x (%d cells) pushed on (10 : %d) (its first word the old'
+              ' head %s; pimm.py collects nothing)' % (v, n, n, fmt(head0)))
+        FREED.extend(range(v, v + n))
     return out
 
 
@@ -3277,6 +3345,29 @@ def declare_fresh_mrb(p, rn, lines, after, fails, cells=None):
     return out
 
 
+# F1 close (2026-12-05): put_list's pointer is MRB off on both machines
+# (the held 31d0 writes A[x] := {LISTo, MAR1}: TGIF 2, EM1 04; pimm.py's
+# i_put_list since then).  The two pointers are then equal and the
+# compare pairs the first cell only: the structure's other cells are
+# paired here, cell by cell, as declare_fresh_mrb pairs them when the MRB
+# differs (a structural fact of the two allocators, no declaration).
+# Injection 'fresh_same_unpaired' (u3e_ipl.py).
+PAIR_FRESH_SAME = True
+
+
+def pair_fresh_same(p, rn, lines, cells):
+    x = p.ir_field('x')
+    fv = p.an.get(x)
+    pv = [ln.split()[2] for ln in lines if ln.startswith('R %d ' % x)]
+    pv = (int(pv[0][:2], 16), int(pv[0][2:], 16)) if pv else None
+    if not fv or not pv or PU.is_stale(fv) or fv[0] != pv[0] or fv[0] not in check_pu.POINTER_TAGS:
+        return
+    if rn.f2p.get(fv[1]) not in (None, pv[1]) or rn.p2f.get(pv[1]) not in (None, fv[1]):
+        return
+    for k in range(cells):
+        rn.pair(fv[1] + k, pv[1] + k)
+
+
 # U3e (2026-11-30): the put_* that build a new structure, and its cells.
 # The firmware takes them off a free list and gives x the pointer MRB off;
 # pimm.py takes them at hp and marks the pointer MRB on: U1's declared
@@ -3509,61 +3600,29 @@ def declare_merger(p, rn, mg, fails):
     return out
 
 
-# The merger replacement (2026-12-01): 'merger_mrb' (OURS projection).
-# pimm.py writes put_list's pointer MRB on, the firmware MRB off (U1's
-# declared difference 'mrb', docs/pimm_semantics.md).  At a merger's
-# input the MRB picks the arm: MRB off the firmware reuses the cons (its
-# reuse arm, the pinned run's), MRB on it copies it (the copying arm,
-# u3e_merger.py 'listx'), and pimm.py, MRB on, always copies.  So before
-# a get_value whose firmware operand is a list MRB off, pimm.py's the
-# same list (paired) MRB on, and whose other operand is a reference to a
-# merger input cell, the firmware's register is given pimm.py's MRB, and
-# the firmware's copying arm runs (the reuse arm stays pinned by
-# u3e_merger.py 'reuse').  The firmware's later state is then the copying
-# arm's, not the held run's.
-DECLARE_MERGER_MRB = True     # injection 'merger_mrb_off' (u3e_ipl.py)
-
-
-def align_merger_mrb(p, rn, steps, k):
-    t, v = p.ir
-    x, y = (v >> 16) & 255, (v >> 8) & 255
-    for a, b in ((x, y), (y, x)):
-        fw, other = p.an.get(a), p.an.get(b)
-        if not fw or fw[0] != pimm.LIST or not other or other[0] & ~1 != pimm.REF:
-            continue
-        cell = p.mem.get(other[1])
-        if not cell or cell[0] != MGHOK:
-            continue
-        pv = None
-        for st in reversed(steps[:k]):
-            for ln in st[2]:
-                f = ln.split()
-                if f[0] == 'R' and int(f[1]) == a:
-                    pv = (int(f[2][:2], 16), int(f[2][2:], 16))
-            if pv:
-                break
-        if pv != (pimm.LIST | 1, rn.f2p.get(fw[1])):
-            continue
-        p.an[a] = (fw[0] | 1, fw[1])
-        print('      declared: A%d %s -> %02x:%08x before the merger\'s unify: pimm.py\'s'
-              ' %s (put_list\'s MRB, \'mrb\'; merger_mrb: the copying arm)'
-              % (a, fmt(fw), fw[0] | 1, fw[1], fmt(pv)))
-        return True
-    return False
-
-
-# U3e seventeenth step (2026-12-04): the same copying arm reached by a
-# wake (cmp_wake: u3e_ipl 484, get_bound_value binds a variable a goal
-# waits on to a list whose cdr is a merger's input stream; pimm.py's M
-# lines write the stream's {MGHOK, record}): prepair_merger before the
-# compare, declare_merger_unify after it (other_writes' 'firmware wrote'
-# form too: the car marked in place).  The same for a get_value /
-# get_bound_value that is no wake (u3e_ipl 501, the next message on the
-# same stream).  Both run the copying arm without merger_mrb's alignment:
-# their traces hold 3d92 (the copying arm's word, u3e_merger.py 'listx')
-# and not 3cff (the reuse arm's).  OURS projection, as merger_mrb's.
+# The merger replacement (2026-12-01) had 'merger_mrb', an OURS
+# projection: pimm.py's put_list marked its pointer MRB on where the held
+# 31d0 writes {LISTo, MAR1} (TGIF 2, EM1 04), and before u3e_ipl 339's
+# get_value the firmware's A0 was given pimm.py's MRB so that it ran the
+# merger's copying arm as pimm.py did.  Removed at F1's close
+# (2026-12-05): pimm.py's put_list (and put_reused_structure of a list)
+# give the pointer MRB off as the held words do, both machines run the
+# reuse arm (3d01-3d0c) on the held trajectory, and the firmware's state
+# is its own.  Its injection 'merger_mrb_off' is SUPERSEDED (u3e_ipl.py).
+#
+# The merger's arm reached by a wake (cmp_wake: u3e_ipl 484, a
+# get_bound_value binds a variable a goal waits on to a list whose cdr is
+# a merger's input stream) or by a get_value / get_bound_value that is no
+# wake (339, 501, ...): prepair_merger before the compare pairs the new
+# cells through the writes, declare_merger_unify after it declares the
+# new variable's value word.  Detected by pimm.py's M lines writing a
+# merger cell (the copying arm, 3d92, u3e_merger.py 'listx': no longer
+# met in the ipl) or by the reuse arm's 3d01 in the trace.  OURS
+# (pairing and a declared value word; no firmware state is changed).
 # Injection 'wake_merger_undeclared' (u3e_ipl.py).
 DECLARE_WAKE_MERGER = True
+REUSE_ARM = 0x3d01             # the reuse arm's first word (u3e_merger.py 'reuse')
+REUSE_CELL = True
 
 
 def merger_lines(lines):
@@ -3571,9 +3630,10 @@ def merger_lines(lines):
     return any(ln.startswith('M ') and int(ln.split()[2][:2], 16) == MGHOK for ln in lines)
 
 
-def prepair_merger(p, m, rn, lines):
-    """merger_mrb's copying arm: its new cells (the cons off R1a, the
-    variable off R19; pimm.py's off its heap) are reached only through
+def prepair_merger(p, m, rn, lines, mem0=None):
+    """The merger's arm: its new cells (the reuse arm's variable off R19
+    or in the reused reference cell; the copying arm's cons off R1a and
+    variable; pimm.py's off its heap) are reached only through
     cells, so pair them before the compare by following each pimm.py
     write to a paired cell to the firmware's word there, to a fixed point
     (OURS: where each machine takes cells)."""
@@ -3582,6 +3642,23 @@ def prepair_merger(p, m, rn, lines):
         f = ln.split()
         if f[0] == 'M':
             pm.append((m.load + int(f[1]), (int(f[2][:2], 16), int(f[2][2:], 16))))
+    if mem0 is not None and REUSE_CELL:
+        # the reuse arm's new variable in a cell the firmware reused (F1
+        # close, u3e_ipl 484: 3d02's ADF 3 takes MAR1, the cell the input
+        # was reached through, {REFo, the input cell}, its one reference;
+        # at 339 the input was held in a register and 3d02 popped R19):
+        # pimm.py collects nothing, so that cell's old pairing ends (OURS,
+        # as UNPAIR_FREED).  Injection 'reuse_cell_kept' (u3e_ipl.py).
+        for pa, pv in pm:
+            fa = rn.p2f.get(pa)
+            fv = p.mem.get(fa) if fa is not None else None
+            if fv and fv[0] == pv[0] and fv[0] & ~1 == pimm.REF and fv[1] in rn.f2p \
+                    and pv[1] not in rn.p2f and p.mem.get(fv[1]) == (pimm.UNDF, fv[1]) \
+                    and mem0.get(fv[1]) != p.mem.get(fv[1]):
+                old = rn.f2p.pop(fv[1])
+                rn.p2f.pop(old, None)
+                print('      declared: cell %x reused as the merger\'s new variable (its one'
+                      ' reference); unpaired from pimm.py %x (reuse_cell)' % (fv[1], old))
     more = True
     while more:
         more = False
@@ -3597,12 +3674,13 @@ def prepair_merger(p, m, rn, lines):
 
 
 def declare_merger_unify(p, m, rn, mem0, fails):
-    """merger_mrb's copying arm, the writes the two hold differently:
-    the new variable's value word (the firmware's {UNDF, its own address},
-    pimm.py's {UNDF, 0}: neither reads it, OURS), the car cell marked in
-    place where pimm.py's was marked already (put_list's 'mrb'), and the
-    old cdr cell's REF re-stamped REFx, a cell pimm.py does not have (its
-    variable is in the cons: U1's 'indirect')."""
+    """The merger's arm, the writes the two hold differently: the new
+    variable's value word (the firmware's {UNDF, its own address},
+    pimm.py's {UNDF, 0}: neither reads it, OURS, 'merger_var'); on the
+    copying arm (not met in the ipl since F1's close) also the car cell
+    marked in place where pimm.py's was marked already, and the old cdr
+    cell's REF re-stamped REFx, a cell pimm.py does not have
+    ('merger_copy')."""
     out = []
     for f in fails:
         w = f.split()
@@ -3610,7 +3688,7 @@ def declare_merger_unify(p, m, rn, mem0, fails):
             pa = int(w[1].rstrip(':'), 16)
             fa = rn.p2f.get(pa)
             if fa is not None and p.mem.get(fa) == (pimm.UNDF, fa):
-                print('      declared: new variable %x := %s, pimm.py %x {UNDF, 0} (merger_mrb)'
+                print('      declared: new variable %x := %s, pimm.py %x {UNDF, 0} (merger_var)'
                       % (fa, fmt(p.mem.get(fa)), pa))
                 continue
         if f.startswith('heap ') and (f.endswith('pimm.py no write') or ': firmware wrote ' in f):
@@ -3622,11 +3700,11 @@ def declare_merger_unify(p, m, rn, mem0, fails):
                 if pw and pw[0] == new[0] and old[0] in check_pu.POINTER_TAGS \
                         and rn.f2p.get(old[1]) == pw[1]:
                     print('      declared: %x %s -> %s marked in place, pimm.py %x holds it'
-                          ' marked (\'mrb\'; merger_mrb)' % (a, fmt(old), fmt(new), pa))
+                          ' marked (\'mrb\'; merger_copy)' % (a, fmt(old), fmt(new), pa))
                     continue
                 if pa is None and old[0] == pimm.REF and rn.f2p.get(old[1]) is not None:
                     print('      declared: %x %s -> %s, the cdr cell re-stamped; pimm.py holds'
-                          ' the variable %x in the cons (\'indirect\'; merger_mrb)'
+                          ' the variable %x in the cons (\'indirect\'; merger_copy)'
                           % (a, fmt(old), fmt(new), rn.f2p[old[1]]))
                     continue
         out.append(f)

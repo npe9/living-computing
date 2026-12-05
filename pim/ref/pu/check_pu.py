@@ -109,7 +109,9 @@ CASES = [
     # now writes the firmware's layout and the case declares nothing.
     ('write_variable', (4, 0, 0), {}, ()),
     ('put_variable', (3, 8, 0), {}, ()),
-    ('put_list', (6, 0, 0), {}, ('mrb',)),
+    # put_list declared 'mrb' (pimm.py MRB on) until F1's close
+    # (2026-12-05): pimm.py now gives {LISTo} as the held 31d0 does
+    ('put_list', (6, 0, 0), {}, ()),
     ('put_vector_N[01]', (6, 0, 0), {}, ('mrb',)),
     ('put_vector_N[02]', (5, 0, 0), {}, ('mrb',)),
     ('put_vector_N[00]', (5, 0, 0), {}, ()),
@@ -125,7 +127,7 @@ CASES = [
     # not run").  These cases pass when the run stops inside 3365-337f.
     ('set_variable', (2, 9, 0), {}, ('exhaust',)),
     ('put_variable', (3, 8, 0), {}, ('exhaust',)),
-    ('put_list', (6, 0, 0), {}, ('exhaust', 'mrb')),
+    ('put_list', (6, 0, 0), {}, ('exhaust',)),
     ('put_vector_N[01]', (6, 0, 0), {}, ('exhaust', 'mrb')),
 ]
 REFILL = set(range(0x3365, 0x3380)) | {0x3324, 0x3329, 0x3330}   # the refill and the allocators' arms into it
