@@ -325,7 +325,8 @@ PIMM_WAITING = 6
 # step"): the builtin's multiply subroutine 1d92-1da9 (1d94 CNDF 1 carry,
 # pu.CND1_WORDS; the shift_left words, pu.MUL_SHIFT_WORDS; jr written at
 # 1da2 and 1da3's goto jr, pu.MULTIWAY_JR_WORDS), A14 = VPIM's formula
-# on R13's record (u3_goals.DECLARE_PRIO_FORMULA).  1131-1134 match; STOP
+# on R13's record (pimm.py the same since 2026-12-05; the declaration
+# u3_goals.DECLARE_PRIO_FORMULA is off).  1131-1134 match; STOP
 # 1135 set_marked_value on a REFx (tag 07: setup.ODPF7_TAGS_RUN).
 # U3e twenty-first step (2026-12-05; ref/pu/readme/u3e.md "U3e,
 # twenty-first step"): set_marked_value on a REFx (setup ODPF7_TAGS_RUN +
@@ -823,6 +824,9 @@ INJECT = {
     'mul_jr_wrbf_off': lambda: PU.SPECIAL_DST_WRBF_WORDS.discard(0x1da2),
     'prio_formula_undeclared': _set(U3, DECLARE_PRIO_FORMULA=False),
     'prio_formula_shift11': _set(U3, PRIO_FORMULA=[11]),
+    # pimm.py's old Y = X (its range 0..4096): with the declaration off
+    # (2026-12-05) the 1131 compare catches it
+    'prio_pimm_identity': _set(pimm, PRIO_HIGH=4096),
     # The twenty-first step's rules off (OBSERVED in the step's README section)
     'smv_refx_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x07),
     'smv_cond_mrb_blind': _set(SU, ODPF7_COND_MRB_BLIND=True),
@@ -834,6 +838,12 @@ SUPERSEDED = {
     # arm's parent test, pu.ALF_PREV_WORDS); the same rule off is caught by
     # the reuse-arm probes at 339 (11 of them STOP 3d00)
     'alf_prev_off': 'u3e_merger.py alf_prev_off',
+    # 2026-12-05: pimm.py computes the firmware's priority formula, so
+    # DECLARE_PRIO_FORMULA is off and these two have nothing to remove;
+    # the plain 1131 compare (prio_pimm_identity) and ref/pimm/
+    # ref_prio_min.py catch a wrong pimm.py formula instead
+    'prio_formula_undeclared': 'u3e_ipl.py prio_pimm_identity; ref/pimm/ref_prio_min.py',
+    'prio_formula_shift11': 'u3e_ipl.py prio_pimm_identity; ref/pimm/ref_prio_min.py',
 }
 
 

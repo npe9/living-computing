@@ -364,7 +364,7 @@ GSET_SHIFT_WORDS.add(0x26f1)
 # MDR2 (MDR2 = 3 from 1da1's S1 EM3 immediate: 8m), and 1da5 MDR1 :=
 # MDR1 shift_left 2 (the overflow check's digit count x 4).  INFERENCE
 # (as 4d3d; the name HELD-SOURCE); discriminated by the product, u3e_ipl
-# 1131 (VPIM's formula, u3_goals.DECLARE_PRIO_FORMULA).  Injection
+# 1131 (VPIM's formula, which pimm.py computes too).  Injection
 # 'mul_shl_off' (u3e_ipl.py: STOP 1131 at 1d9d).
 MUL_SHIFT_WORDS = {0x1d9d, 0x1da0, 0x1da2, 0x1da5}
 GSET_SHIFT_WORDS.update(MUL_SHIFT_WORDS)

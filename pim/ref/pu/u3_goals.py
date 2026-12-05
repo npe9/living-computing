@@ -3009,7 +3009,12 @@ DEREF_NEW = []                # the registers declare_deref_reg just named
 # here, word for word: PRIO_FORMULA) and pimm.py's is X.  Not carried:
 # nothing copies A[y] before the stop (1132-1134 match without it).
 # Injections (u3e_ipl.py) 'prio_formula_undeclared', 'prio_formula_check'.
-DECLARE_PRIO_FORMULA = True
+# OFF since 2026-12-05: pimm.py now computes VPIM's formula on the boot's
+# range (ref/pimm/pimm.py i_calculate_priority_from_minimum, PRIO_HIGH /
+# PRIO_LOW), so 1131 matches with no projection; the compare itself
+# catches a pimm.py that gives X again (injection 'prio_pimm_identity').
+# The two injections above are SUPERSEDED (u3e_ipl.py).
+DECLARE_PRIO_FORMULA = False
 PRIO_FORMULA = [12]           # VPIM's _PRIO_SHIFT_AMOUNT (an injection changes it)
 
 

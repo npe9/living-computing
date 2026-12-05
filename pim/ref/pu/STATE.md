@@ -24,11 +24,11 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - coverage, Bluespec PU in lockstep: image 2 1084 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 438 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 205, u3e_merger 20, check_hash 5
+- 439 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 206, u3e_merger 20, check_hash 5
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)
-- 1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped, discriminated by the product); OR vs + NOT told apart; other goto-jr words not run. The product: VPIM's low + ((high - low) >> 12) x X on R13's record (DECLARE_PRIO_FORMULA, OURS projection; pimm.py's Y = X OURS); 1da5's shift amount and the zero-digit, swap, negative and overflow arms NOT run
+- 1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped, discriminated by the product); OR vs + NOT told apart; other goto-jr words not run. The product: VPIM's low + ((high - low) >> 12) x X on R13's record (pimm.py computes the same since 2026-12-05, DECLARE_PRIO_FORMULA off); 1da5's shift amount and the zero-digit, swap, negative and overflow arms NOT run
 - CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated) and 1d94 (the multiply's factor order: NOT discriminated by value, only by the word count); the other CNDF 1 words raise
 - 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned)
 - ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior): named, not modelled (the sweep's ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a (TAG_TO_VALUE_WORDS; 501a's value NOT discriminated, only its presence); EM2 1-7, 9-f decided (byte_operation), EM2 3's half NOT discriminated by a run

@@ -55,7 +55,7 @@ PU_OPEN = [
      ' WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped,'
      ' discriminated by the product); OR vs + NOT told apart; other goto-jr words not run.'
      ' The product: VPIM\'s low + ((high - low) >> 12) x X on R13\'s record'
-     ' (DECLARE_PRIO_FORMULA, OURS projection; pimm.py\'s Y = X OURS); 1da5\'s shift amount'
+     ' (pimm.py computes the same since 2026-12-05, DECLARE_PRIO_FORMULA off); 1da5\'s shift amount'
      ' and the zero-digit, swap, negative and overflow arms NOT run'),
     ('CNDF 1', 'CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated)'
      ' and 1d94 (the multiply\'s factor order: NOT discriminated by value, only by the word'
