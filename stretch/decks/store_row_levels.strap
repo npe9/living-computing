@@ -1,0 +1,129 @@
+! T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL, 2026-12-04
+! (docs/fidelity_plan.md §A9 step 8; StretchCore `storeRowLevels`).
+!
+! THE PAGES.  Perf. Char. Vol. 1 Table A-2 sheet 1 (printed A-10, PDF 69,
+! read in the page image): RNX "test, store, NOOP"; T and SWAP "test,
+! stores, NOOP", "Each N is doubled in SWAP"; EXIC "N stores".  TR00.722
+! p.37 (PDF 39): each transmitted word is loaded as a store level and a
+! final level holds the IC and indicators.  Buchholz §15.3 (printed p.240,
+! PDF 265): a store reaches storage when the store-check counter reaches
+! its level, in order; §15.5-15.6 (printed pp.246-247, PDF 271-272): an
+! interruption an older level raises housecleans the younger levels and
+! returns the instruction counter to the instruction after it.  So a store
+! of T, SWAP or RNX made behind the interrupting multiply is never made,
+! and the instruction is run again after the routine.
+!
+! Cases T, S and R are decks/preclear_test_level.strap's, with the test
+! level left OFF (StretchCore `preClearLevels` False): each instruction
+! starts in the two clocks after the multiply completed, before its
+! interruption is seen (the model's latch window, `intWin`).
+!   T  TI,1,SRCT,DSTT     one store level (SRCT 7 into DSTT)
+!   S  SWAPI,1,SWA,SWB    two ("Each N is doubled in SWAP")
+!   R  RNX,$X1,NEWN       one (X1 at X0's refill OLDN); X0's refill and X1
+!                         are given back by the index recovery levels
+! The pages' values: every WHERE is the instruction itself (4238, 4252,
+! 4266), DSTT 0, SWA / SWB 3 / 4, OLDN 0, X0's refill OLDN, X1 5, the
+! trail X8-X10 0.
+! Case P: TI,3,FILL,FILL+1.0 behind a multiply that does not interrupt:
+! the transmit reads each word after storing the one before (Ref. Manual
+! printed p.30, forward transmission), so FILL+1..FILL+3 are all FILL's 6
+! whether or not the stores are held.  Case N: a TI with nothing pending.
+! The run line pins the pages' values: StretchCore `storeRowLevels` is
+! ON (fidelity_plan.md A9 step 8, landed 2026-12-05); CYCLES 943,
+! MEMREADS 83 are MODEL behaviour.  Switched OFF (commit e0257043) the
+! three instructions' stores were made at once and reached the `stored`
+! backstop ("NOT recovered: an I-box store ran ahead", three times):
+! WHERET 4240, WHERES 4254, WHERER 4267, DSTT 7, SWA / SWB exchanged,
+! OLDN = X1, X0's refill 3336, X1 9; CYCLES 949, MEMREADS 79.  The run
+! line in tests/run_tests.sh has the observed injections.
+        SLC, (8)4100.0
+START   BD,  $+.32                   ! disable while IA and the mask are set
+        LVI, $X13, TBLT
+        SV,  $X13, $IA
+        BBZ, $ZM,  $+1.0
+        BB1, 12.33, $+1.0            ! ZM's mask bit := ONE
+        LRI, $X0,  OLDN              ! RNX's old name (case R)
+        LVI, $X1,  5                 ! RNX's J register (case R)
+        BE,  $+.32                   ! ENABLE
+! CASE T: a one-word transmit behind the interrupting multiply.
+        L(N), NZF0
+        /(N), NZF0                   ! an older divide holds the E-box
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTT   TI,  1, SRCT, DSTT           ! its word held in a store level
+        LVI, $X8, 1
+        BD,  $+.32
+RTNT    BD,  $+.32                   ! case T's routine branches here
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBLS
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE S: a one-word swap: two store levels ("Each N is doubled in SWAP").
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTS   SWAPI, 1, SWA, SWB
+        LVI, $X9, 1
+        BD,  $+.32
+RTNS    BD,  $+.32                   ! case S's routine branches here
+        BBZ, $ZM,  $+1.0
+        LVI, $X13, TBLR
+        SV,  $X13, $IA
+        BE,  $+.32
+! CASE R: a rename: its store of X1 at the old name held.
+        L(N), NZF0
+        /(N), NZF0
+        L(U), ZF0
+        *(N), NZF0                   ! ZM on: the interruption
+NEXTR   RNX, $X1, NEWN
+        LVI, $X10, 1
+        BD,  $+.32
+RTNR    BD,  $+.32                   ! case R's routine branches here
+! CASE P: a three-word fill (FILL into FILL+1 ... FILL+3) behind a
+! multiply that does NOT interrupt: each word read is the word the
+! transmit has just stored (Ref. Manual printed p.30), held or not.
+        L(N), NZF0
+        /(N), NZF0
+        L(U), NZF0
+        *(N), NZF0                   ! nonzero product: no interruption
+        TI,  3, FILL, FILL+1.0
+        B,   CASEN
+! CASE N: a transmit with nothing ahead of it and nothing pending.
+CASEN   TI,  1, SRCT, DSTN
+        B,   PASS
+PASS    BEW, $
+        SLC, (8)6300.0
+ZF0     DD(BU,64), 0                 ! fraction 0, exponent 0
+NZF0    DD(BU,64), 2251799813685248  ! fraction 2**47, exponent 0
+        SLC, (8)6400.0
+WHERET  DD, 0                        ! the counter case T's interruption left
+WHERES  DD, 0                        ! ... case S's
+WHERER  DD, 0                        ! ... case R's
+SRCT    DD(BU,64), 7                 ! TI's source word
+DSTT    DD, 0                        ! TI's destination word
+SWA     DD(BU,64), 3                 ! SWAPI's two words
+SWB     DD(BU,64), 4
+OLDN    DD, 0                        ! RNX's old name: X1 would be stored here
+NEWN    DD(BU,64), 9                 ! RNX's new name: X1 would be loaded from here
+DSTN    DD, 0                        ! case N's destination: 7
+FILL    DD(BU,64), 6                 ! case P: the word propagated
+        DD, 0
+        DD, 0
+        DD, 0
+        SLC, (8)6500.0
+TBLT    DD, 0
+        SLC, (8)6541.0
+ZMRTNT  SIC, WHERET                  ! entry 33 = ZM, case T
+        B,   RTNT
+        SLC, (8)6600.0
+TBLS    DD, 0
+        SLC, (8)6641.0
+ZMRTNS  SIC, WHERES                  ! entry 33 = ZM, case S
+        B,   RTNS
+        SLC, (8)6700.0
+TBLR    DD, 0
+        SLC, (8)6741.0
+ZMRTNR  SIC, WHERER                  ! entry 33 = ZM, case R
+        B,   RTNR
+        END, START
