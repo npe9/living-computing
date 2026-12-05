@@ -17,8 +17,9 @@ docs/oracle_suite.md "Injections"):
          00:7fffffff` in b_arith_e, b_func_e; `30:...` a float in the
          other float tests; `00:5a5a5a5a` in b_logic_e)
   nosp   the structure pointer not moved on -> all 8 runs crash (FAILED,
-         KeyError in apply's taken/2: the vector's last element never
-         written)
+         a KeyError in taken() reading a cell never written: 7 through
+         apply, the _e tests' argument vector; write_cnst through
+         read_variable, a list read in a head)
   cell   the opcode cell written, not the constant -> t_write_cnst STOPS
          (`wait_constant on a structure`); b_arith_e and b_f_arith_e
          stop earlier, and b_f_func1_e on another value, each refusing

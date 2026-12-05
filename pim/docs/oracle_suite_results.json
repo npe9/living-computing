@@ -8288,7 +8288,7 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_f_func2_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_f_func2_b3.kl1@0] Compile Module : b_f_func2\n=>  :- module b_f_func2 .\nCompile Succeeded : b_f_func2\n\n\"work:: b_f_func2\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  89 reductions\n 0 msec\n\n[4] "
   },
   "t_b_f_func2_e": {
-   "cause": "model",
+   "cause": "port",
    "csp": [
     [
      15400182,
@@ -9623,7 +9623,7 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_f_tfunc_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_f_tfunc_b3.kl1@0] Compile Module : b_f_tfunc\n=>  :- module b_f_tfunc .\nCompile Succeeded : b_f_tfunc\n\n\"work:: b_f_tfunc\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  121 reductions\n 0 msec\n\n[4] "
   },
   "t_b_f_tfunc_e": {
-   "cause": "model",
+   "cause": "port",
    "csp": [
     [
      28558692,
@@ -11374,7 +11374,7 @@
    "window": "** KL1 Compiler **\nCOMPILE> Package : work\n!WARNING! not included in the working packages : work\nCOMPILE> Compile File : PSI::>sys>user>pmpsi>b_func_b3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[b_func_b3.kl1@0] Compile Module : b_func\n=>  :- module b_func .\nCompile Succeeded : b_func\n\n\"work:: b_func\" Loaded\nTotal Number of Warning : 1\nCOMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2]  20 reductions\n 0 msec\n\n[3]  74 reductions\n 0 msec\n\n[4] "
   },
   "t_b_func_e": {
-   "cause": "model",
+   "cause": "port",
    "csp": [
     [
      15009693,

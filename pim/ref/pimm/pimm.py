@@ -2694,7 +2694,8 @@ class Machine:
         # write_atom).  The compiler writes it for an atomic argument of
         # a structure built in a body or a guard (comp.kl1 259, 426).
         # PRINTED: TR-246 p. 7 `write_constant C`, (HP) = C, HP advanced
-        # (docs/kl1_model_status.md); PDSS splits it per type and place
+        # (as listed in docs/kl1_model_status.md; the report not
+        # reopened); PDSS splits it per type and place
         # (compiler/outp.kl1 434-465, emulator/emulate.c 1217-1222
         # write_car_float etc.).  The microcode's routine is pimm.MEkbn
         # 3191 (ref/pu/readme/u3e.md, the two-cell routines), not run
