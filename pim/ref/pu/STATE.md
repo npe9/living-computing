@@ -21,7 +21,7 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - lockstep: 15 runs, 215219 held words matched word for word, stops 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
 - sweep of the whole WCS (each non-zero word once): 21124 records and 2431 stops identical
 - coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 1078 of 18343 non-zero words (5.9%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 1084 of 18343, syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 1078 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
 - 446 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 213, u3e_merger 20, check_hash 5
