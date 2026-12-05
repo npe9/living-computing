@@ -472,7 +472,7 @@ printed.
 |---|---|
 | `wait_constant` on a structure | 6: check_cnst, jnon_type, jnon_type_s, test_cnst, wait_cnst, wait_cnst_s |
 | built-in exception: not an integer (`pimm.py` `need_int`, the illegal_input a body built-in raises on it is not made) | 3: b_arith_e (since write_constant: `a*c*`, then add04's `{0,atom,Z}`, tag 2), b_f_func1_e (since write_constant: six groups, then B_Integer_To_Float's first case `{100.0,Z}`, a float, tag 30h), kl1cmp (tag 23h) |
-| priorities: `current_priority`, `enqueue_goal_with_priority` with 2 arguments, `calculate_priority_from_minimum` of -1 | 3: b_pri_pro, b_pri_s, b_pri_e |
+| priorities: `current_priority`, `enqueue_goal_with_priority` with 2 arguments, `calculate_priority_from_minimum` of -1 (its `range_overflow` exception not made; the value in range is the firmware's since 2026-12-05, below) | 3: b_pri_pro, b_pri_s, b_pri_e |
 | `predicate_to_code` built-in exception | 3: b_code, b_code_s, b_code_e |
 | built-in exception: a float built-in on a non-float | 1: b_f_arith_e (since write_constant: `*b`, then add02's `{3.0e38,1234,Z}`) |
 | built-in exception: shift count out of range | 1: b_logic_e (since write_constant: B_Shift_Left's first case, `{16#"5A5A5A5A",-1,Z}`) |
@@ -483,6 +483,21 @@ printed.
 | built-in exception: vector | 1: b_vector_e |
 | `diff` on two non-atomic terms | 1: g_diff |
 | guard `or` | 1: g_logic |
+
+**`calculate_priority_from_minimum`'s value (2026-12-05).** `pimm.py`
+gave Y = X over a range of ours (0..4096); it now gives VPIM's
+`low + ((high - low) >> 12) * X` on the boot's range ffffffff / 0, the
+value the held firmware computes (`docs/pimm_semantics.md`,
+`ref/pimm/ref_prio_min.py`). Re-run from the e234 checkpoint (138
+programs and the 9 port injections, PyPy at 6 jobs): **no program
+moved**: every pinned field but the wall time is identical (outcome,
+detail, instructions, reductions, output, window), DEADLOCK 25, DIFFERS
+14, MATCHES 57, MATCHES-NORMALIZED 3, STOPS 39; `run_everything.py
+--write` changed no row (411). As expected: the value reaches only
+`enqueue_goal_with_priority`, which drops it, and the three priority
+rows stop before or apart from it (`current_priority`, an unbound
+priority, X = -1). `calculate_priority_from_current` keeps its PDSS
+form (it needs the running goal's priority, which the models drop).
 
 ### The shim's cause (`port`), fixed 2026-12-05: a closed control stream
 
