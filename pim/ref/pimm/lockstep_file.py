@@ -47,8 +47,11 @@ New on both models:
   calculate_priority_from_minimum(X, ^Y)   22:ED.  "The logical
                         priority corresponding to X is calculated from
                         the logical priority range for the shoen", X in
-                        0..4096 (manual).  No shoen here: the range is
-                        taken as 0..4096, Y = X.  The range is OURS.
+                        0..4096 (manual).  Since 2026-12-05 VPIM's
+                        formula on the boot's range ffffffff / 0, run on
+                        the held firmware: Y = X * fffff (pimm.py,
+                        ref_prio_min.py); Y = X (range 0..4096, OURS)
+                        when this test was written.
   enqueue_goal_with_priority  23:64, two cells: the priority's
                         register, the label, and the arity in the next
                         cell's top byte (assembler/klb_opr.kl1
