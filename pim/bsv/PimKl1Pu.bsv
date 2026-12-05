@@ -328,6 +328,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   Reg#(Maybe#(Bit#(6))) prevSreg <- mkReg(Invalid);
   Reg#(Maybe#(Bit#(6))) prevSregW <- mkReg(Invalid);   // the same, WRBF set or clear (DR_WRB_WORDS)
   Reg#(Maybe#(AluSeen)) aluPrev <- mkReg(Invalid);
+  // U3e twentieth step: jr (special register 10), written at 1da2 with the
+  // previous word's ALU result, read by 1da3's goto jr (pu.MULTIWAY_JR_WORDS)
+  Reg#(PV) jr <- mkReg(pvNone);
   Reg#(PV) ir <- mkReg(pvNone);
   Reg#(Bool) irC8 <- mkReg(False);
   Vector#(32, Reg#(Bit#(16))) stk <- replicateM(mkReg(0));
@@ -607,7 +610,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h3c46                       // twelfth: the merger arm's istr test
                   || upc == 'h3c4c                       // the merger replacement: strmx's istr test
                   || upc == 'h3c57 || upc == 'h3c5c      // fourteenth: the slit/istr arm
-                  || upc == 'h26f1)                      // sixteenth: the hash's b << 1
+                  || upc == 'h26f1                       // sixteenth: the hash's b << 1
+                  || upc == 'h1d9d || upc == 'h1da0      // twentieth: the multiply,
+                  || upc == 'h1da2 || upc == 'h1da5)     // pu.MUL_SHIFT_WORDS
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS
@@ -708,7 +713,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV a = fromMaybe(pvNone, as1s);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
-      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c)) begin    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
+      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c || upc == 'h1d94)) begin    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
         if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
         c = cvOf(al.a.v >= al.b.v);
       end
@@ -808,7 +813,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         nw = setW(nw, dst, res);
       end
       if (d == 'he && !fWRB(x) && (upc == 'h0f21 || upc == 'h0f2a || upc == 'h0f2e
-          || upc == 'h0f31 || upc == 'h0f32 || upc == 'h0f33)) begin end   // SPECIAL_DST_WORDS: not the RF
+          || upc == 'h0f31 || upc == 'h0f32 || upc == 'h0f33)
+          || d == 'he && upc == 'h1da2) begin end   // SPECIAL_DST_WORDS, SPECIAL_DST_WRBF_WORDS: not the RF
       else if (d != 0) begin
         if (d == 'hc && !fWRB(x)) begin                           // RULES['dstf_c_rfar']
           PV rf = rr[6];
@@ -1004,12 +1010,16 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (kind == 5 && isValid(cj)) begin kind = 1; conditional = False; end
     Bool taken = fromMaybe(True, cj);
     if (j == 1 && (kind == 1 || kind == 3 || kind == 4)) begin
-      if (kind == 1 && em[2] == 1) s = s | sb(88);              // S2b multiway
+      if (kind == 1 && em[2] == 1 && upc == 'h1da3) begin      // MULTIWAY_JR_WORDS: goto jr
+        if (jr.k != KVal) s = s | sb(88);
+        else target = target | zeroExtend(jr.v[3:0]);
+      end
+      else if (kind == 1 && em[2] == 1) s = s | sb(88);         // S2b multiway
       if (conditional) begin
         if (!prevOk) s = s | sb(89);
         taken = em[0] == 1 ? !prevT : prevT;                      // RULES['j1_bit0_false'], ..clear_true
       end
-      else if (em[0] == 1) s = s | sb(90);
+      else if (em[0] == 1 && !(kind == 1 && em[2] == 1 && upc == 'h1da3)) s = s | sb(90);
     end
     else if (conditional) s = s | sb(91);
     Maybe#(Bit#(16)) nxt = Invalid; Bool push = False; Bool pop = False;
@@ -1075,6 +1085,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (q.flagw matches tagged Valid {.f, .b}) flags[f] <= tagged Valid b;
       alf <= q.alfN;
       aluPrev <= q.seen;
+      if (upc == 'h1da2 && fDST(xw) == 'he)                      // SPECIAL_DST_PREV_ALU: jr
+        jr <= isValid(aluPrev) ? validValue(aluPrev).v : pvStale;
       prevSreg <= (fSC1(xw) == 'he && !fWRB(xw) && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
       prevSregW <= (fSC1(xw) == 'he && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
       if (r.push) stk[sp] <= upc + 1;
@@ -1102,6 +1114,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     for (Integer i = 0; i < valueOf(NFlags); i = i + 1) flags[i] <= Invalid;
     alf <= Alf { k: ANone, a: pvNone, b: pvNone, v: pvNone };
     istr <= pvNone; dptIr <= pvNone; prevSreg <= Invalid; prevSregW <= Invalid; aluPrev <= Invalid;
+    jr <= pvNone;
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;
   endmethod
   method Action pokeR(Bit#(5) n, PV v) if (st == Idle) = rr[n]._write(v);

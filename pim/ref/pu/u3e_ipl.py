@@ -321,8 +321,14 @@ PIMM_WAITING = 6
 # set-up form).  Then write_marked_value's form (setup 's_odpf0' on x, as
 # put_marked_value's).  1121-1130 match; STOP 1131
 # calculate_priority_from_minimum at 1d94, CNDF 1 (the prio stop's word).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1125, words=23129,
-                  stop='1131 calculate_priority_from_minimum 1d94: CNDF 1 (condition not known)')
+# U3e twentieth step (2026-12-05; ref/pu/readme/u3e.md "U3e, twentieth
+# step"): the builtin's multiply subroutine 1d92-1da9 (1d94 CNDF 1 carry,
+# pu.CND1_WORDS; the shift_left words, pu.MUL_SHIFT_WORDS; jr written at
+# 1da2 and 1da3's goto jr, pu.MULTIWAY_JR_WORDS), A14 = VPIM's formula
+# on R13's record (u3_goals.DECLARE_PRIO_FORMULA).  1131-1134 match; STOP
+# 1135 set_marked_value on a REFx (tag 07: setup.ODPF7_TAGS_RUN).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1129, words=23165,
+                  stop="1135 set_marked_value 'ODPF 7 start for set_marked_value on tag 07: not run'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -800,6 +806,17 @@ INJECT = {
     'smv_into_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x00),
     'suspend_deref_carried_off': _set(U3, CARRY_SUSPEND_DEREF=False),
     'wmv_form_off': lambda: SU.FORMS.pop('write_marked_value'),
+    # The twentieth step's rules off (OBSERVED in the step's README section)
+    'mul_cnd1_off': lambda: PU.CND1_WORDS.discard(0x1d94),
+    'mul_cnd1_borrow': lambda: PU.CND1_MODE.update({0x1d94: 'borrow'}),
+    'mul_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update(PU.MUL_SHIFT_WORDS),
+    'mul_shl_1da5_off': lambda: PU.GSET_SHIFT_WORDS.discard(0x1da5),
+    'mul_jr_off': lambda: PU.RULES.update(multiway_jr=False),
+    'mul_jr_plus1': lambda: PU.RULES.update(multiway_jr_add=1),
+    'mul_jr_same_alu': lambda: PU.SPECIAL_DST_SAME_WORDS.add(0x1da2),
+    'mul_jr_wrbf_off': lambda: PU.SPECIAL_DST_WRBF_WORDS.discard(0x1da2),
+    'prio_formula_undeclared': _set(U3, DECLARE_PRIO_FORMULA=False),
+    'prio_formula_shift11': _set(U3, PRIO_FORMULA=[11]),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

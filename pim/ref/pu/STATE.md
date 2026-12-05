@@ -13,23 +13,23 @@ Pins: ref/pu/u3_goals.py, u3e_ipl.py, u2_append.py, check_pu.py. Story: ref/pu/r
 - slice_short: 16/33, 417 words, stop 16 cell 201
 - crr_proceed_short: 16/26, 289 words, stop 16 219f: ALU input from a read of memory never written
 - twovar: 18/18, 283 words, no stop
-- prio: 2/15, 17 words, stop 2 1d94: CNDF 1 (condition not known)
+- prio: 4/15, 44 words, stop 4 'no set-up form for enqueue_goal_with_priority'
 - ECR probe (crr_proceed + 2038): 203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled
-- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 1125/1157, 23129 words, stop 1131 calculate_priority_from_minimum 1d94: CNDF 1 (condition not known); merger probes at 339 (u3e_merger.py): 31 pinned, 5 stop; hash (check_hash.py): pimm.py = firmware 26e1 on 42 tags/shapes, 1000 strings, 33 tags loud
+- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 1129/1157, 23165 words, stop 1135 set_marked_value 'ODPF 7 start for set_marked_value on tag 07: not run'; merger probes at 339 (u3e_merger.py): 31 pinned, 5 stop; hash (check_hash.py): pimm.py = firmware 26e1 on 42 tags/shapes, 1000 strings, 33 tags loud
 
 ## U4a: the Bluespec PU (bsv/PimKl1Pu.bsv; bsv/run_pu_lockstep.sh, pins in ref/pu/u4_lockstep.py)
-- lockstep: 15 runs, 215246 held words matched word for word, stops 1d94, 1d94, 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
-- sweep of the whole WCS (each non-zero word once): 21118 records and 2437 stops identical
-- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 1058 of 18343 non-zero words (5.8%), syspsi 0 of 5213
-- coverage, Bluespec PU in lockstep: image 2 1058 of 18343, syspsi 0 of 5213
+- lockstep: 15 runs, 215309 held words matched word for word, stops 203a, 216c,21b3,31ee, 219f, 336a,3378,337d matched
+- sweep of the whole WCS (each non-zero word once): 21124 records and 2431 stops identical
+- coverage, ref/pu pinned runs (ref/pu/pu_coverage.py): image 2 1079 of 18343 non-zero words (5.9%), syspsi 0 of 5213
+- coverage, Bluespec PU in lockstep: image 2 1079 of 18343, syspsi 0 of 5213
 
 ## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)
-- 425 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 192, u3e_merger 20, check_hash 5
+- 435 in all: check_pu 11, u2_append 81, u3_goals 116, u3e_ipl 202, u3e_merger 20, check_hash 5
 
 ## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)
 - 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short)
-- 1da3 JMPF 1 goto jr: JR the source (rassy), base/JR combination undecided (prio probes)
-- 1d94 CNDF 1: carry or borrow, not decidable by value here (prio stop; u3e_ipl 1131 too, both readings reach 1d9d shift_left); decided carry (a >= b) at 2981, 1e7e and 502c only (CND1_WORDS: b_shift_left, new_vector's size check, set_vector_element's bound; discriminated)
+- 1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped, discriminated by the product); OR vs + NOT told apart; other goto-jr words not run. The product: VPIM's low + ((high - low) >> 12) x X on R13's record (DECLARE_PRIO_FORMULA, OURS projection; pimm.py's Y = X OURS); 1da5's shift amount and the zero-digit, swap, negative and overflow arms NOT run
+- CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated) and 1d94 (the multiply's factor order: NOT discriminated by value, only by the word count); the other CNDF 1 words raise
 - 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned)
 - ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior): named, not modelled (the sweep's ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a (TAG_TO_VALUE_WORDS; 501a's value NOT discriminated, only its presence); EM2 1-7, 9-f decided (byte_operation), EM2 3's half NOT discriminated by a run
 - u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE, held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored form (DEREF_REG_STORED, OURS)

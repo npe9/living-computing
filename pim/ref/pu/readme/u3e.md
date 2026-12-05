@@ -1676,3 +1676,89 @@ range 0..4096, Y = X), so the firmware's value, computed from the shoen's
 range, need not equal it. Not run: 34be's unbound exits (34dc, 34d3, 34f2)
 and its REFx table 34e0, write_marked_value's own row, wait_value's other
 x rows.
+
+## U3e, twentieth step: the priority built-in's multiply, and on to set_marked_value on a REFx (2026-12-05)
+
+**ipl: 1,125 -> 1,129 of 1,157 matched, 23,129 -> 23,165 held words. STOP
+1135 `set_marked_value` on a REFx** (tag 07: `setup.ODPF7_TAGS_RUN` has
+no row for it). The held words were read with `asm/mekbn.py --rtl` /
+`--dis`; S1 selects 5-7 are rassy's EM1-EM3 immediates (`pu.S1_IMM`),
+AS1F 2 is rassy's `with_constant` (`RULES['alu_sources']`).
+
+**The routine.** `calculate_priority_from_minimum` 1dda-1de8 reads the
+current foster parent's cells 9 / 10 (R13's record; the boot's 20f5-20f7
+wrote {INTo, ffffffff}, {INTo, 0}), forms (high - low) >> 12 (1de4-1de5,
+shift_right_32m 14), calls 1d92 with MDR1 = that and MDR2 = X, and ends
+with A[y] := low + the product (1de7-1de8). That is VPIM's
+`kblt_b_calculate_priority_from_minimum` (interpreter/
+klb_body_blt_cont.psl.c in `vpim.tar.Z`, HELD-SOURCE, disk-only per
+`docs/nonlocal/MANIFEST.md`): `s_GetFPMaxPriority` / `s_GetFPMinPriority`,
+`b_SubtractWithDNTC`, `b_ShiftRightImmediateWithDNTC` by
+`_PRIO_SHIFT_AMOUNT` 12 (basics/bsc_reg_ope.psl.c -> `p_ShiftRight`, a
+logical shift: DOCUMENT/6j.tex's p_ShiftRight: 'logical shift right'),
+`b_MultiplyWithTag`, then `b_AddWithTag` of the low bound. 1d92-1da9 is a radix-16 shift-and-add multiply:
+
+- 1d92-1d94: W14 := MDR1, YR := f, W15 := {INTx, MDR2}; 1d93's sign test
+  (CNDF 3) and 1d94's 'jump 1d9a if not cond' take the non-negative path;
+  1d94 MAR1 := 6 (S1 EM2) and forms CNDF 1 on MDR1 - MDR2.
+- 1d9a: XR := 0 (S1 EM1), lc := 6; 'branch 1d9d' on 1d94's carry, else
+  1d9b-1d9c swap the factors, so the smaller one is the multiplier.
+- each pass: 1da1 digit := MDR2 and f (MCF, CNDF 2 zero), MDR2 := 3 (S1
+  EM3), lc - 1; 1da2 MAR2 := MDR1 << 3 (8m) and jr := 1da1's digit;
+  1da3 MAR1 := W16 (16m), MDR2 := MDR1 + MDR1 (2m), 'base(goto(jr),
+  1D80)'; the row 1d80 | digit adds digit x m into XR from m, 2m, 8m and
+  16m (row 3: 2m + m, 5: 4m + m, 6: 8m - 2m, 7: 8m - m, 9-c: 8m + ..,
+  d-f: 16m - ..) and goes to 1d9f: MDR1 := 16m, MDR2 := MDR2 >> 4 (CNDF
+  2: no digits left); 1da0 W16 := MDR1 << 4, 'goto 1da4 if cond'.
+- 1da4-1da8 (the exit): (5 - lc) x 4 plus the top digit's bit count (the
+  rows' MAR1 := EM1, 1-4) into YR; 1da6 forms sw00, tested by 1da7
+  (false: 1da8); 1da7 MDR1 >> (32 - YR) with CNDF 2 (zero here); 1da8
+  W14 := XR, return. Read, not run, INFERENCE: sw00 the product's sign
+  (1da9 negates), 1da7's zero test an overflow check.
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `pu.CND1_WORDS` + 1d94: CNDF 1 = carry (a >= b), as at 2981 / 1e7e / 502c | INFERENCE, word-scoped; the product is the same either way (borrow swaps the factors): NOT discriminated by value | 1131 | `mul_cnd1_off`: STOP 1131 at 1d94 (the old pin); `mul_cnd1_borrow`: 1129 matched, STOP 1135, 23,181 words (caught by the pinned word count alone: the larger factor as multiplier takes more passes) |
+| `pu.MUL_SHIFT_WORDS` (1d9d, 1da0, 1da2, 1da5) in `GSET_SHIFT_WORDS`: shift_left by the EM1 constant (1d9d, 1da0: 4; 1da5: 2) or by MDR2 (1da2: 3) | name HELD-SOURCE, INFERENCE as 4d3d; 1d9d / 1da0 / 1da2 discriminated by the product; 1da5's amount NOT discriminated (presence only: it feeds the overflow test, zero either way here) | 1131 | `mul_shl_off`: STOP 1131 at 1d9d; `mul_shl_1da5_off`: STOP 1131 at 1da5 |
+| `pu.SPECIAL_DST_WRBF_WORDS` + 1da2: DSTF e EM1 10 = jr although WRBF is set; jr := the previous word's ALU result (SPECIAL_DST_PREV_ALU) | destination HELD-SOURCE (rassy prints jr: `readme/rassy.md` "The rassy-decoding step", row 'JMPF 1 at 1da3'); previous-result timing INFERENCE (as the console words) | 1131 | `mul_jr_same_alu` (1da2's own result): STOP 1131 at 6c81 (pass 1 coincides, 8m's low bits are the digit 8; pass 2 takes row 0, 1d80's jump out of the routine); `mul_jr_wrbf_off`: FAIL 1131 (A14 aa9ff556: 1da3 reads a jr no word of this pass wrote) |
+| `pu.MULTIWAY_JR_WORDS` + 1da3, `RULES['multiway_jr']`: the target's low four bits := JR's; EM & 7 = 5 is the multiway's own form (as 1c3e / 1c54, `docs/pseudo_pimm_microcode.md` section 10), not a condition | form HELD-SOURCE (rassy 'base(goto(jr), 1D80)'); OR vs + not told apart (16-aligned base); INFERENCE. Lineage: PSI-I's BJF 'indirect branch to JR' (Nakashima thesis Fig. 3-11, printed p.74) and JR among the PU's sequencer registers (Fig. 3-21, printed p.126; `docs/psi_microword.md`) | 1131 | `mul_jr_off`: STOP 1131 at 1da3; `mul_jr_plus1` (digit + 1): FAIL 1131 (A14 fe8ff017) |
+| `u3_goals.DECLARE_PRIO_FORMULA`: the 'reg y' difference dropped when the firmware's A[y] = low + ((high - low) >> 12) x X on R13's record and `pimm.py`'s = X | OURS projection; the formula HELD-SOURCE (VPIM); `pimm.py`'s range OURS (`docs/pimm_semantics.md`) | 1131 | `prio_formula_undeclared`: FAIL 1131 (reg 14 ed7ff128 vs ed8); `prio_formula_shift11`: FAIL 1131 (the check refuses) |
+
+Values: ipl 1131 X = 3800 (ed8): (ffffffff - 0) >> 12 = fffff, A14 :=
+ed7ff128 = fffff x ed8 (digits 8, d, e: rows 1d88, 1d8d -> 1d8e -> 1d88,
+1d8e -> 1d88). u3_goals `prio`: X = 100 (64), A3 := 063fff9c (digits 4,
+6: rows 1d84 -> 1d91, 1d86 -> 1d91); the prio run now matches 4 of 15 and
+stops at `enqueue_goal_with_priority`'s set-up (no `setup.FORMS` entry;
+was stop 2 at 1d94). In the ipl 1132-1134 (`set_variable`, two
+`set_value`) match; nothing copies A14 before the stop.
+
+**Bluespec.** `bsv/PimKl1Pu.bsv` mirrors the rules: 1d94 in the CNDF 1
+list, the four shift words, a `jr` register written at 1da2 from
+`aluPrev` (not the register file), 1da3's goto jr (a stop, bit 88, when
+jr holds no value; `u4_lockstep.REASONS` maps ref's new message to it).
+Lockstep PASS, no word differs; pins moved: ipl (40,266, 1, '1d94',
+6,234) -> (40,302, 0, None, 6,249), prio (17,154, 1, '1d94', 40) ->
+(17,181, 0, None, 45), sweep (21,118 / 2,437) -> (21,124 / 2,431);
+coverage 1,058 -> 1,079 in both (`u4_lockstep.py`, `pu_coverage.py`).
+
+**Injections re-run** (`tools/inject_rediff.sh 8863f2a7`): 425 injections
+re-run vs 8863f2a7: 0 lost, 2 superseded, 1 gained, 228 changed, 10
+added, 0 removed (caught in both 400; uncaught in both 22). The 10 added
+are the table's u3e_ipl injections; the 228 changed are still caught,
+their message text moved with the pins. SUPERSEDED: u3_goals
+`cnd1_carry` and `prio_loop_carry`, the U3d probes that read CNDF 1 as
+carry, are now the adopted reading at 1d94 (u3_goals.SUPERSEDED; covered
+by `mul_cnd1_off` / `mul_cnd1_borrow`). GAINED: u3_goals `wrbf_low_w`
+(select 3 with WRBF set as the W bank), NOT discriminated since the
+rassy step, now STOP in prio at 1da0 ('MAR2 <- W03', read as R03 = lc by
+`RULES['wrbf_low_r']`: lc feeds the exit's digit count 1da4). Bluespec
+injections (`u4_lockstep.py inject`): `mul_jr_plus1_bsv` 3 runs FAIL
+(prio, ipl, sweep at 1da3), `mul_jr_same_bsv` 2 runs FAIL (prio, ipl at
+1da3), `cnd1_no_stop` now the sweep alone (0105).
+
+**Open.** Not run: a zero digit (1da2's 'goto if cond' on 1da1's zero),
+lc running out, the swap 1d9b-1d9c, the negative operands (1d95-1d98,
+sw00 and 1da9's negate), the overflow exit after 1da7 (its CNDF 2's
+consumer not identified), table rows 1-3, 5, 7, 9-c, f. `pimm.py`'s
+builtin keeps its OURS range (ref/pimm is not this step's); the
+firmware's priority reaches no compare before 1135.
