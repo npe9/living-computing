@@ -40,6 +40,14 @@ the practices learned in pim sessions.
   NEW in the milestone; re-run the full injection table (or
   `inject_rediff`) once, at the end. Stop early only at a real blocker or
   an owner decision, and report how far the milestone got.
+- Microcode work follows `docs/pu_fast_plan.md` (owner, 2026-12-05,
+  in-session: "Make a higher level model of the pim/m and use that to
+  figure out the microcode. Bluesim seems like the slow part."). Do not
+  mirror ref/pu rules into `bsv/PimKl1Pu.bsv` or run the Bluesim PU
+  lockstep per step: the Bluespec catch-up is batched at milestones
+  (plan F5), unless the brief says otherwise. Routines decided from a
+  pre-state the model generated mid-boot are labelled MODEL-STARTED.
+  Up to three pim agents may run at once in this phase (the lead's cap).
 - Append history to a README sparingly: the current state belongs in the
   STATE file and the index's short current-state lines; a dated step
   section goes at the end of its topic page in `readme/` (a new page when

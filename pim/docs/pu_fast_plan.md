@@ -1,0 +1,235 @@
+# The quickest route to PIMOS on the held microcode (plan, 2026-12-05)
+
+The owner, 2026-12-05: "Make a plan to get to the end in the quickest way
+possible", then "Make a higher level model of the pim/m and use that to
+figure out the microcode. Bluesim seems like the slow part."
+
+"The end" here is `docs/pu_microcode_plan.md`'s ladder:
+- **U3:** PIMOS boots on the held KL1 microcode (`pimm.MEkbn` image 2)
+  to the same milestones as `pimm.py`.
+- **U4:** the Bluespec PU replaces `mkPimmExec`'s hand-written sequencer.
+- **U5:** the PSI-III ESP store (`syspsi`).
+
+The evidence rules do not change: labels, held words only,
+discriminating injections. What changes is the order and the loop.
+
+## Where we are (measured 2026-12-05)
+
+The census (`tools/boot_census/`, from an instrumented full `pimm.py`
+boot, `longrun_ipl.py --reference --go --fep`, 885 s):
+
+| | |
+|---|---|
+| Full boot | **203,673,974** pimm.py instructions: link (`ipl_loader:load/4`, 20 files) 195,115,915, go 8,558,059 |
+| U3e today | 1136 of the first 1157 link instructions match; stop 1142 `enqueue_goal_with_priority` |
+| Instruction kinds | 158 executed (link 107, go 147) |
+| Set-up forms | 79 kinds have one (`ref/pu/setup.FORMS`) and run 93.5% of all instructions (98.0% of go); 79 kinds have none |
+| Microcode words run | 1,084 of 18,343 in image 2; 0 of 5,213 in `syspsi` |
+
+The volume of the missing kinds is in built-ins inside loops: `add`
+2.99M, `b_string_element` 2.48M, `string_element` 1.41M,
+`exclusive_or` 1.41M, `b_and` 1.04M. The first 15 missing, in boot
+order:
+- `enqueue_goal_with_priority` (1142)
+- `get_integer`
+- `wait_constant`
+- `change_element_size`
+- `b_shift_right`
+- `b_and`
+- `b_exclusive_or`
+- `read_atom`
+- `b_string_element`
+- `add`
+- `equal`
+- `b_or`
+- `modulo`
+- `new_string`
+- `put_vector` (1740)
+
+**Instruction 1157** is not an I/O instruction:
+- On the bench route, `pimm.py` runs dry. The harness binds the open
+  stream (`normal(F)`, OURS), and `load_file/9` resumes. This needs the
+  firmware's empty-ready-queue path and a wake.
+- On the real `ipl:boot0` route, the SCSI built-ins talk through a
+  low-memory block at `1a0` (`scsi_init` 6153 reads `1a0`, writes
+  `1a0+63`), not by a jump into `syspsi`. Only `scsi_command` (6030)
+  reaches an upper-store word (6c06, from 6129).
+
+So the board's undocumented I/O is a narrow boundary, a memory mailbox.
+It does not block U3.
+
+**Throughput:**
+- The microcode engine runs about 103k words/s, at 20.4 words per
+  pimm.py instruction (u3e's mix).
+- A full boot on the engine alone would take about 11 h.
+- Through today's compare harness it would take about 350 h.
+  `u3_goals.run` copies the whole memory every instruction, and the
+  heap reaches 77M cells after the link.
+- `pimm.py` itself takes 590 s.
+
+## Why the current loop is slow
+
+Each U3e step decodes the one stop at the frontier, then:
+- hand-writes its set-up form;
+- declares the differences from `pimm.py`'s different state as OURS
+  projections;
+- mirrors the rule into `bsv/PimKl1Pu.bsv`;
+- re-runs the Bluesim lockstep;
+- runs the full suite.
+
+Twenty-one steps (2026-11-30 to 12-05) reached instruction 1136 of 203.7M.
+
+Three things make it slow:
+- **One stop at a time.** Two agents can't work at once.
+- **`pimm.py` keeps its state differently from the firmware.** Each
+  step spends much of its work declaring and carrying projections.
+- **Bluesim and the suite run on every step.**
+
+## The approach: a firmware-level model of PIM/m
+
+**`ref/pimf/`** is a model of the PIM/m processor one KL1-B instruction
+at a time, kept in the firmware's own state:
+- the PU registers by role: R10 argv, R13 foster parent, R15 crr,
+  R16 mergers, R19 free list, R1a, R1f heap top;
+- the heap layouts the firmware writes: goal records, merger record,
+  foster-parent record, vector headers;
+- the single-reference collection, the ready queues and the
+  suspension records.
+
+It has one function per micro-routine entry (rassy label), not per
+microword.
+
+**Its sources**, in order of authority:
+1. Everything U2/U3/U3e has already run on the held words.
+2. VPIM (`vpim.tar.Z`): ICOT's PSL source of the same KL1 processor for
+   the other PIM models. It has reduction, suspension, shoen, GC,
+   built-ins and SCSI, and is already used as HELD-SOURCE for the
+   priority formula.
+3. `pimm.py`, for KL1-level results.
+
+Where PIM/m may differ from VPIM, the model is labelled INFERENCE until
+the held words decide it.
+
+**What it buys:**
+1. **A prediction for every routine.** `ref/pu` runs the held words
+   from the model's state before an instruction and compares with the
+   model's state after it. A difference points at one field decision.
+   Today the differences are mostly projection bookkeeping.
+2. **Generated set-up.** The pre-state comes from the model, so "no
+   set-up form" stops disappear. FORMS becomes a check, not a
+   prerequisite.
+3. **Routines out of boot order.** The census gives, for each kind and
+   operand shape, real instruction indices in the boot. The model runs
+   the boot at `pimm.py` speed and hands `ref/pu` a pre-state at any of
+   them. Routines can then be decoded in parallel by family, instead of
+   waiting for the frontier.
+4. **No projections.** The model writes what the firmware writes. The
+   OURS projections in `u3_goals` (PMV_DEREF, col_free, the merger,
+   READ_DEREF, ...) become model behaviour that the held words confirm
+   or refute.
+5. **Speed.** The long run compares at routine boundaries, only the
+   cells written, against the model, instead of copying the whole
+   memory every instruction.
+
+`pimm.py` stays the KL1-level oracle (oracle_suite, run_everything).
+The model must give the same KL1 results (console, terms) on the same
+runs.
+
+**Bluesim leaves the per-step loop.** `PimKl1Pu.bsv` mirrors decided
+rules in batches at milestones. Its lockstep runs on census samples
+then, not on every step.
+
+## Milestones (each with its check)
+
+**F0. Close and measure (lead, now).**
+- Commit the priority declaration change.
+- Time the suite's Bluesim share, `bsv/run_pu_lockstep.sh` and the
+  pimm lockstep, to confirm "Bluesim is the slow part".
+- Check: the measured split, recorded here.
+
+**F1. The model reproduces u3e.**
+- `ref/pimf/` runs `ipl_loader:load/4` from the CSP-built start that
+  u3e uses.
+- At every one of u3e's 1136 matched instruction boundaries, the
+  model's registers and memory equal `ref/pu`'s, with no projection.
+- The same model, run on the oracle_suite programs it reaches, gives
+  `pimm.py`'s results.
+- Check: `pimf_vs_u3e.py` PASS 1136/1136 boundaries.
+- Injections: drop the single-reference collection, the merger record
+  layout, and the R19 refill. Each must fail at its first boundary.
+
+**F2. Routine harness.**
+- `ref/pu/routine_check.py KIND [SHAPE] [N]` takes N census sample
+  points from the model's boot run, runs the held words from the
+  model's pre-state, and compares the post-state.
+- Check: the 79 kinds with forms pass on their census shapes from
+  generated pre-states. 1142 `enqueue_goal_with_priority` passes or
+  stops on a named field. u3e_ipl's pin unchanged.
+
+**F3. The 79 missing kinds, in parallel by family.**
+Two agents, disjoint families, ordered by volume times first
+occurrence:
+- (A) arithmetic and bit built-ins: `add`, `subtract`, `modulo`,
+  `equal`, `b_and`/`b_or`/`b_exclusive_or`/`b_shift_right`, ...
+- (B) strings and vectors: `b_string_element`, `string_element`,
+  `new_string`, `change_element_size`, `put_vector*`,
+  `string_operation`, ...
+- (C) goals and scheduling: `enqueue_goal_with_priority`, the empty
+  ready queue, suspension and wake, shoen, `get_integer` /
+  `wait_constant` / `read_atom` rows.
+- (D) SCSI built-ins with the `1a0` mailbox as the board boundary (the
+  device side OURS, labelled), `scsi_command`'s 6c06.
+
+Each kind is done when every census shape of it passes on the held
+words, with one discriminating injection per decided field. Agents
+batch several kinds per milestone; quick checks between kinds and one
+suite at the end.
+
+**F4. The counted run.**
+- The microcode from the start through the link and go, compared at
+  routine boundaries against the model, with the real `ipl:boot0` /
+  SCSI route instead of the bench bind at 1157.
+- Profile the engine first: a per-word decode cache, and the
+  written-cells compare.
+- Check: the boot milestones and final heap terms of
+  `docs/pu_microcode_plan.md` U3, and the console's "Shell>>".
+- This closes U3 and, with the held console processor's start, P5b.
+
+**F5. Bluespec catch-up and U4.**
+- `PimKl1Pu.bsv` takes the decided rules in batches. Bluesim lockstep
+  runs on census samples per kind.
+- Then the swap: `mkPimmExec`'s sequencer replaced by the held WCS
+  (U4).
+
+**F6. U5, the same method for the PSI-III.**
+- The higher-level model is `psi/`'s KL0 machine.
+- Decode `sysidat` (KL0 decode table) and `sysinit`, then run held
+  SIMPOS KL0 code on `syspsi` against `psi/`.
+- It can start beside F3 if a slot is free, since it uses a different
+  oracle.
+
+## Decisions (owner, 2026-12-05, in-session)
+
+1. **Mid-boot starts count as evidence**, labelled MODEL-STARTED; the
+   counted from-the-start run (F4) stays the U3 check. ("Yes")
+2. **The Bluespec mirror is batched at milestones** (F5), not per step
+   ("Batch at milestones"); this replaces 2026-12-02's "batching not
+   approved".
+3. **Up to three pim agents at once** for this phase ("Allow 3"; the
+   rule was two, 2026-11-30).
+4. Open: whether `ref/pimf/` replaces `pimm.py` in the core's lockstep
+   once U3 closes. `pimm.py` stays the KL1 oracle until then.
+
+## Order and rough size
+
+```
+F0 -> F1 -> F2 -> F3 (three families at a time) -> F4 -> F5;  F6 beside F3 if slots allow
+```
+
+- F1 and F2 are one agent milestone each.
+- F3 is the bulk: 79 kinds, about 10 families. The built-ins are short
+  routines, and agents take several kinds per milestone.
+- F4 is mostly engine speed and the SCSI boundary.
+
+Sizes are to be re-measured after F2 from how long the first families
+take.
