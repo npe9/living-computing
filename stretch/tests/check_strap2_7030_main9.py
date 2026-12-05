@@ -57,8 +57,8 @@ THE ORACLES.
   CHOSEN in the deck and the guide: Box 2 zeros the 0th level, as Box 1
   does, so "2*(-3)" is -6 (as drawn it is -2: injection 12).
 
-NOT IN THE RUN (each halts 17, which ends a run): $INF; a '(' after a datum
-that is not a g.p.; a divisor of zero (MQLL4, "5/0"); a ninth level;
+NOT IN THE RUN (each halts 17, which ends a run): a ninth level; ($INF, a
+'(' after a datum and a divisor of zero are main11's, step 4d-ii items 2-5);
 "2*(.5+1)" (Box 5 takes "(." for a g.p.: CG.21, Box 33, Box 38's 66 and
 zero; then MQDD Box 27 halts 17 on the point).  A field starting with '('
 is MQDD Box 7's radix, Fn or g.p. (MQDEMB), never a level.
@@ -489,9 +489,11 @@ def table_check():
     for n in ("PI", "E", "M", "N"):
         want.append(int("".join(format(a8.a8(c), "02X") for c in n.ljust(8)), 16))
         want += list(words(dbl(CONST[n])))
-    want += [int("".join(format(a8.a8(c), "02X") for c in "INF".ljust(8)), 16), 0, 0, 0]
+    # $INF: MQINF's high word, low word zero (step 4d-ii item 5, main11)
+    want += [int("".join(format(a8.a8(c), "02X") for c in "INF".ljust(8)), 16),
+             0x8008000000000000, 0, 0]
     check("MQCTAB: $PI, $E, $M, $N as their 96-bit truncations (400-bit values), $INF "
-          "zero, then the end", [hex(w) for w in got], [hex(w) for w in want])
+          "MQINF, then the end", [hex(w) for w in got], [hex(w) for w in want])
     check("MQCTAB: the host's dnum.system_constant (other series, 140 bits) gives the "
           "same four", [tuple(words(D.system_constant(n))) for n in ("PI", "E", "M", "N")],
           [tuple(words(dbl(CONST[n]))) for n in ("PI", "E", "M", "N")])
