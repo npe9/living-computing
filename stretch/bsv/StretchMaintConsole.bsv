@@ -16,7 +16,8 @@
 // is a module that drives the core's existing interfaces: the storage
 // interface (`core.mem`) for display and store, the run latch
 // (`core.start` / `core.stop`) for the clock.
-// Nothing inside mkStretchCore changed for it.
+// Nothing inside mkStretchCore changed for the 2026-11-30 controls; the
+// 2026-12-05 ones use the six console methods it gained (below).
 //
 // WHAT IS BUILT (each press is a testbench input -- OURS, the CE):
 //   panel keys D29-D60/B29-B60 and the set-up switches F65/F66 (p.19,
@@ -163,6 +164,7 @@ module mkStretchMaintConsole#(StretchCore core)(StretchMaintConsole);
   Reg#(Bit#(19)) multiCnt <- mkReg(0);
   Reg#(Bit#(4))  disLa    <- mkReg(0);       // F52-F55
   PulseWire      pwSingle <- mkPulseWire;    // B26 pressed this clock
+  RWire#(Bool)   rwHalt   <- mkRWire;        // D26 (True) / D24 (False) pressed
   Reg#(UInt#(2)) pulses   <- mkReg(0);       // pulses still to give
   Reg#(Bool)     pulseRun <- mkReg(False);   // the latch is up for them
   // The index-storage test (F61-F64, A16).
@@ -247,8 +249,10 @@ module mkStretchMaintConsole#(StretchCore core)(StretchMaintConsole);
   // Single Operation (B26) and Multiple Operation (F58): F58 "has the same
   // effect as repeated depressions of the single operation switch" (p.23),
   // the first at the switch's going down, then every multiOpPeriod clocks.
-  rule rl_single_op (maint && (pwSingle || (multiSw && multiCnt == 0)));
-    core.singleOperation();
+  // One rule drives the core's trigger, so its two writers never meet.
+  rule rl_halt_ctl (maint && (isValid(rwHalt.wget) || pwSingle || (multiSw && multiCnt == 0)));
+    if (rwHalt.wget matches tagged Valid .h) core.programHalt(h);
+    else core.singleOperation();
   endrule
   rule rl_multi_count (multiSw);
     multiCnt <= (multiCnt == fromInteger(multiOpPeriod - 1)) ? 0 : multiCnt + 1;
@@ -361,19 +365,19 @@ module mkStretchMaintConsole#(StretchCore core)(StretchMaintConsole);
     // p.25: "allows the CPU to resume high-speed operation, by resetting
     // the program halt trigger."
     if (!maint) refused <= refused + 1;
-    else core.programHalt(False);
+    else rwHalt.wset(False);
   endmethod
   method Action pressProgramHalt();
     // p.25: "turns on the program halt trigger that suppresses lookahead
     // loading".
     if (!maint) refused <= refused + 1;
-    else core.programHalt(True);
+    else rwHalt.wset(True);
   endmethod
   method Action pressSingleOperation();
     // p.26: "Each depression of this switch allows one instruction to be
-    // executed."  Effective under the program halt trigger (the core's
-    // singleOperation); p.28's stepping sequence presses it with the clock
-    // stopped and then pulses.
+    // executed."  The core's singleOperation turns the trigger on and lets
+    // one instruction past it; p.28's stepping sequence presses it with the
+    // clock stopped and then pulses.
     if (!maint) refused <= refused + 1;
     else pwSingle.send;
   endmethod

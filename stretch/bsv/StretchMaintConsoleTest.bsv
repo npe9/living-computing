@@ -370,9 +370,9 @@ module mkMaintConsoleTb(Empty);
     // half words into 1Y, the left first; the stored word at the counter
     // (LVI $1,5.0 | L(N),FA) is not executed, and the next word comes from
     // storage again.
+    // p.28's sequence exactly: no Program Halt press (8d left it off).
     storeAt(17, x1Mark);
     storeAt(18, 0);
-    mc.pressProgramHalt();
     core.setPC(256);
     mc.setPanelKeys(enterVal);          // LVI $2,7 | V+I $2,9
     mc.pressEnterInstruction();

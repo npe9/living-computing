@@ -244,7 +244,9 @@ module mkStretchCore(StretchCore);
   //     one instruction to be executed ... by allowing only one level of
   //     lookahead to be filled".  A request / seen pair (restartSeq's
   //     pattern): each press lets rl_prepare start ONE instruction past the
-  //     trigger.  One instruction, not one level: an I-box instruction that
+  //     trigger, and turns the trigger on (p.28's stepping sequence presses
+  //     no Program Halt: INFERENCE).  One instruction, not one level: an
+  //     I-box instruction that
   //     owes further levels (iboxMultiLevels) loads them too (INFERENCE:
   //     p.26 says both "one instruction" and "one level").
   //   PANEL WORD (Repeat Instruction F56, p.23): "gate the contents of the
@@ -3415,8 +3417,12 @@ module mkStretchCore(StretchCore);
   method Action programHalt(Bool on);
     progHalt <= on;
   endmethod
+  // Single Operation turns the trigger on and lets one instruction past it
+  // (INFERENCE: p.28's stepping sequence presses no Program Halt, and p.26's
+  // "further pulsing has no effect" needs the machine to stop again).
   method Action singleOperation();
-    if (progHalt) opReq <= opReq + 1;
+    progHalt <= True;
+    opReq <= opReq + 1;
   endmethod
   method Bool haltStatus() = consoleHolds && !armRecover && !busyXfer && !ixs.pending
                              && !resumeReady && !headReady && la.count() == 0
