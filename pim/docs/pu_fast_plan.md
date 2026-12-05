@@ -146,6 +146,17 @@ then, not on every step.
 - Time the suite's Bluesim share, `bsv/run_pu_lockstep.sh` and the
   pimm lockstep, to confirm "Bluesim is the slow part".
 - Check: the measured split, recorded here.
+- **Measured 2026-12-05** (master 8ceca0cd, full `run_tests.sh` with
+  per-section timestamps, PASS with the 21 expected formal FAILs):
+  total 3461 s. `bsv/run_pimm_lockstep.sh` 1181 s (34%, the slowest
+  section); `bsv/run_pu_lockstep.sh` 48 s; the other nine
+  Bluesim/Bluespec sections 458 s (window framebuffer box 296 s, FEP
+  emulator 135 s). Bluesim-titled sections total 1687 s (49%); the rest
+  1774 s, led by the MENDELS bind-phase drives (470 s), the ESP compiler
+  (192 s) and multi-PE M4 (178 s). So Bluesim is about half the suite,
+  and the pimm lockstep alone is a third: moving it to census samples
+  (F5) is the largest single saving. The ref/pu lockstep is not the
+  slow part.
 
 **F1. The model reproduces u3e.**
 - `ref/pimf/` runs `ipl_loader:load/4` from the CSP-built start that
