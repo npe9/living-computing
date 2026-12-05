@@ -11570,6 +11570,9 @@ run "ECC: THE STORAGE WORD'S CODE, EVERY SINGLE CORRECTED, EVERY DOUBLE DETECTED
 #   Consecutive Display does not step W
 #     -> consec_display_1y, consec_display_w (2 FAILED)
 #   no clock-stopped interlock -> store_refused_while_running (1 FAILED)
+#   (RE-RUN 2026-12-05 on the extended bench, scratch copies: the first two
+#   unchanged; the interlock one now also fails section 8's
+#   stepping_program_stored_refused, which pins the refused count: 2 FAILED)
 #   (2026-12-05, sections 8-13, the instruction-unit controls; each on a
 #   scratch copy of bsv/, the worktree untouched, sources checked clean):
 #   single operation never used up (opStarted leaves opSeen)
@@ -11597,6 +11600,9 @@ run "ECC: THE STORAGE WORD'S CODE, EVERY SINGLE CORRECTED, EVERY DOUBLE DETECTED
 #   F62 writes the panel keys back, not the word read
 #     -> ist_write_cycles_word_16 .. _30 (15 FAILED; word 31 is the panel
 #        keys' value at the time, so it cannot differ)
+#   NOT INJECTED: the trigger's term in prepWouldAct (a resume yields to a
+#   prepare that does not act for one clock at most, resumeYielded), and its
+#   term in preClearWants (dead while preClearLevels is False).
 run "MAINTENANCE CONSOLE: PANEL KEYS, DISPLAY, STORE, CLOCK, PROGRAM HALT, SINGLE OPERATION, PULSES, REPEAT, LOOK-AHEAD, INDEX TEST (R23-9713 pp.19-28)" "$TESTS_DIR/run_maint_console_test.sh"
 # -- 1b. StretchDecode's instruction formats swept against the length
 # tag jb_ax3a p.140 states, over all 2^14 half-words (both with the

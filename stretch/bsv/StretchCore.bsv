@@ -3424,6 +3424,9 @@ module mkStretchCore(StretchCore);
     progHalt <= True;
     opReq <= opReq + 1;
   endmethod
+  // Under the trigger halted() lasts one clock only (rl_prepare writes
+  // haltedReg <= done every clock it fires): a bench stepping with the
+  // console waits on haltStatus(), not halted().
   method Bool haltStatus() = consoleHolds && !armRecover && !busyXfer && !ixs.pending
                              && !resumeReady && !headReady && la.count() == 0
                              && !ebox.busy() && pseq.remaining == 0 && ilevOwed == 0;

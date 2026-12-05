@@ -484,14 +484,20 @@ Bench sections 8-13 of `bsv/StretchMaintConsoleTest.bsv`; observed
 injections in its header and in `tests/run_tests.sh`.
 
 **THE PULSES ARE NOT CLOCK-EXACT (MEASURED 2026-12-05).** The step program
-(ten instructions) runs to its BEW in 109 clocks straight (111 from the
-Start Clock press to the bench seeing the halt), in 101 1-pulses, and in
-35 3-pulses (up to 105 clocks); single-operation stepping takes 119. The
-results are the same every way (checked). Cause, from the code:
-`StretchMemory`'s `tick` counts a unit's busy and read time on every
-simulator clock, stopped or not, and so do the SAU/PAU passes; a storage
-reference in flight while the CPU clock is stopped finishes in the
-stopped clocks. That the 7030's storage, a separate unit, did the same is
+(ten instructions) runs to its BEW in 111 clocks from the Start Clock press
+to the bench seeing the halt (MEASURED; 109 running clocks is DERIVED,
+111 - 2 for the press and the await), in 101 1-pulses, and in 35 3-pulses
+(up to 105 clocks); single-operation stepping takes 119. The results are
+the same every way (checked). Cause, READ FROM THE CODE and not proven by
+an injection: `StretchMemory`'s `tick` counts a unit's busy and read time
+on every simulator clock, stopped or not (the SAU/PAU's own rules are not
+gated on the run latch either); a storage reference in flight while the
+CPU clock is stopped finishes in the stopped clocks.
+
+Under the trigger `halted()` lasts one clock only (`rl_prepare` writes it
+every clock it fires); a bench stepping with the console waits on
+`haltStatus()`. Disable Lookahead was run with one level and with none;
+two and three levels were not run. That the 7030's storage, a separate unit, did the same is
 plausible and NOT SOURCED. The counts are pinned in the bench as
 measured.
 
