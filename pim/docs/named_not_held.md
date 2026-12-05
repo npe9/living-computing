@@ -18,7 +18,11 @@ run.
   width, so some titles stop mid-phrase (TR-020 "... (POPS) in").
 - **Systems found: 108** (one table row each; §4)
   - **HELD: 31.** The system is in `docs/nonlocal/`, verified by listing
-    the archive member in this session.
+    the archive member in this session. For 4 of the 31, the identity
+    of the package with the named system is INFERENCE: the package never
+    uses the name, and the match rests on its description and
+    references. These are COGITO, Consort, the PIMOS load-balancing
+    utility and the multiple-alignment editor.
   - **HELD-PART: 7.** One component, one version or one sub-module is on
     disk; the rest is not.
   - 9 of these 38 are held under another catalogue title, and the survey
@@ -66,25 +70,42 @@ evidence says.
    an unnamed tool its title words. The report column is every title that
    matches. A title matched by description rather than by name is said so
    in the row's note.
-4. **Holdings.** Every compressed archive under `docs/nonlocal/` was
-   listed with Python `tarfile`: the eight top-level archives,
-   `klic-2.002.tgz`, `ifs/`, `icot-other/`, `cmu/` and `pim-m/`. That
-   gave 42,731 file and member paths. Each name was searched in those
-   paths.
+4. **Holdings.** Every tar archive under `docs/nonlocal/` (`.tar.Z`,
+   `.tgz`, `.tar.gz`) was listed with Python `tarfile`. That covers the
+   eight top-level archives, `klic-2.002.tgz`, `ifs/`, `icot-other/`,
+   `cmu/` and `pim-m/`.
+   - 363 of the 364 archives listed. The exception,
+     `icot-other/Museum/FinalEval/GIF/tm1216.tgz`, is a report archive.
+   - The listing gave 42,731 file and member paths. Each name was
+     searched in those paths.
+   - Not opened: `.lzh` and `.zip` files, single-file `.Z` files, and
+     archives nested inside archives. About 100 such files exist; they
+     count only by their own names.
    - A path hit is not a status. `makefile.iris`, `siflib`, `pool.kl1`,
      `expression.c`, `individuals/*.gif` and `missfont.log` were all
      false.
    - So each archive's documentation members were also searched by name
      and by TR/TM number: README, DOC, INSTALL, MAN, `*.tex`, `*.j`.
    - So were the 100 IFS abstract pages (`ifs/_catalogue/abst/NNN.html`).
-   - For the CITED-ONLY systems that rank high in §3, the full text of
-     every archive member under 1.5 MB was searched as well. The names
-     searched were PROTON, ASTRON, SEMACS, MASCOT, Time Warp Router,
-     font editor, GCL, SUP-INF, KNOA, EPSILON, CTAS, DUALS, Mandala,
-     MECHANICOT, PHOENIX, SHOOTX, WIREX, COGITO, Juan, YAGLR, QPC and
-     Talos. The hits that matter are quoted in the rows; the rest were a
-     dictionary entry, flex's `SYM_EPSILON` and bytes inside audio
-     files.
+   - For the CITED-ONLY systems, the full text of every archive member
+     under 1.5 MB was searched as well, in two passes. Both passes kept
+     one hit per name per archive.
+   - **Pass 1**, case-sensitive: GCL, SUP-INF, KNOA, EPSILON, CTAS, DUALS,
+     Mandala, MECHANICOT, PHOENIX, SHOOTX, WIREX, COGITO, Juan, YAGLR,
+     QPC and Talos.
+   - **Pass 2**, case-insensitive, for every name in §3's top 10: proton,
+     astron, semacs, mascot, "time warp router", font_editor/"font
+     editor", microassembler, マイクロプログラム・アセンブラ, 図形ツール,
+     coordinator, and "kbms phi"/"phi system".
+   - No copy of any of these turned up. The hits that matter are quoted
+     in the rows.
+   - Two of the hits show SIMPOS classes being called, not their code.
+     `#coordinator` is used by the ESP code of IFS 19, 32, 47, 58 and 69
+     (`:whiteboard`, `:information`, `:login_user`), and EUODHILOS uses
+     `#font_editor`.
+   - The other hits were dictionary entries (a tagger lexicon, PROSITE
+     `proton_translocation`, a CIL word list), flex's `SYM_EPSILON`, and
+     bytes inside audio files.
 5. **On disk.** A report counts as on disk if a PDF named `trNNNN`/`tmNNNN`
    or `TR-NNNN`/`TM-NNNN` exists anywhere under `pim/`. There are 395 such
    files, most of them in `docs/nonlocal/lit/trtm/`. Their contents were
@@ -121,8 +142,11 @@ the row says otherwise).
     `src/system/atms.esp`, `ratms.esp`, `net.esp`, `node.esp`, `env.esp`
     and the rest.
   - It cites the APRICOT/0 Users Manual as TM-0676.
-  - It runs on PSI-II, SIMPOS 5.1. So the brief's example is not
-    CITED-ONLY.
+  - It runs on PSI-II, SIMPOS 5.1.
+  - So APRICOT/0, previously recorded as not held (TR-363, TM-667, TM-676
+    with no copy), is held as embedded in KNOV.
+  - Whether these 14 files are the complete system that TM-676 documents
+    was not checked.
 - **SAX** = IFS 41 "The Syntactic Analyzer" (`synana.tar.Z`, `PARSER/sax`;
   abstract 041).
 - **LAX** = IFS 37 "Morphological Analyzing Program" (`morphana.tar.Z`
@@ -133,8 +157,10 @@ the row says otherwise).
 - **ANDOR-II** is the language of IFS 30 PPSS (`ppss.tar.Z` README:
   "ANDOR-II program is compiled and executed on Multi-PSI").
 - **Metis, Multi-PSI version**, is `metis/` inside IFS 61 MENDELS ZONE
-  (18 ESP/KL1 files). That it is the term-rewriting Metis of TM-226 is
-  INFERENCE.
+  (18 ESP/KL1 files). It is the term-rewriting Metis (READ):
+  - `metcpc.kl1` is headed "superposition process for Knuth-Bendix";
+  - `metis_command.` defines "Knuth - Bendix (automatic execution)";
+  - the files use rewrite, narrowing and equations throughout.
 - **GRAPE**: IFS 29 is "a sub-module of ... GRAPE".
 - **LTB** in parts:
   - IFS 47 is LTB-KWIC.
@@ -219,7 +245,7 @@ they were at master `8fb13eec`, before the links to this file were added.
 
 | System | Reports naming it | On disk | Status | Where held / evidence | Ran on | Survey | Note |
 |---|---|---|---|---|---|---|---|
-| APRICOT, APRICOT/0 (hypothetical reasoning) | TR-363 (88.04, 井上克已); TM-667 (89.06, 井上克已); TM-676 (89.06, 太田好彦) | 0/3 | **HELD** | inside IFS 21 `knov.tar.Z`: README file list `<< Apricot/0 >>`, 14 ESP files in `src/system/` (`atms.esp`, `ratms.esp`, `net.esp`, ...), reference "APRICOT/0 Users Manual ... TM-0676" (READ). TR-363's 1988 APRICOT = the /0 version: INFERENCE | PSI-II / SIMPOS 5.1, ESP (KNOV README, READ) | no | the brief's example; not CITED-ONLY |
+| APRICOT, APRICOT/0 (hypothetical reasoning) | TR-363 (88.04, 井上克已); TM-667 (89.06, 井上克已); TM-676 (89.06, 太田好彦) | 0/3 | **HELD** | inside IFS 21 `knov.tar.Z`: README file list `<< Apricot/0 >>`, 14 ESP files in `src/system/` (`atms.esp`, `ratms.esp`, `net.esp`, ...), reference "APRICOT/0 Users Manual ... TM-0676" (READ). TR-363's 1988 APRICOT = the /0 version: INFERENCE | PSI-II / SIMPOS 5.1, ESP (KNOV README, READ) | no | previously recorded as not held; held as embedded in KNOV, completeness against TM-676 not checked |
 | SAX (Sequential Analyzer for syntaX and semantics) | TR-200 (86.09, 松本裕治); TR-367 (88.04, 山崎重一郎) | 0/2 | **HELD** | IFS 41 `synana.tar.Z` ("The Syntactic Analyzer"): abstract 041 "SAX ... system is a syntactic a[nalyzer]", member `PARSER/sax` (READ); SAX grammar also in IFS 34 `lug-fse.tar.Z` `FSE/SAX-Grm/` | PSI / SIMPOS, ESP (IFS 41 page) | no | TR-367's SAX debugging environment: not identified |
 | LAX (Japanese lexical analyser) | TR-362 (88.03, 杉村領一) | 0/1 | **HELD** | IFS 37 `morphana.tar.Z` ("Morphological Analyzing Program"): README "What is LAX system?", `doc/overview.tex` "A Japanese Lexical Analyzer LAX" (READ); used by IFS 44 and 46 (abstracts) | UNIX / CESP; `_simpos/` files also present (READ) | no | |
 | COGITO (summarising support system) | TM-415 (87.11, 小松英二); TM-751 (n.d., 安原 宏) | 0/2 | **HELD** | IFS 45 `sum.tar.Z` ("Summarizing Support System"): README references are three COGITO papers, the last "Summarizing Support System COGITO" (1989) (READ). Identity: INFERENCE (the README never says "this is COGITO") | PSI / SIMPOS, ESP (IFS 45 page) | no | |
@@ -249,10 +275,10 @@ they were at master `8fb13eec`, before the links to this file were added.
 | PerformanceMonitor | TM-887 (90.08, 田口 毅); TM-1064 (91.06, 谷 葭) | 0/2 | **HELD** | IFS 62 `pmonitor.tar.Z` = TM-1064 by title; TM-887 (a meta-interpreter monitor, 1990) the same tool: INFERENCE | pseudo Multi-PSI / PIMOS | yes | |
 | Strategy Management Shell | TM-1130 (91.11, Y.Kanda) | 0/1 | **HELD** | IFS 8 | PIM / PIMOS 3.0 | yes | |
 | PIMOS load-balancing utility | TR-796 (92.08, 古市昌一) | 0/1 | **HELD** | IFS 74 `ldlib.tar.Z` (README: "load distribution utility"); identity with TR-796: INFERENCE | PIM / PIMOS, KL1 | yes | |
-| Multiple-alignment editor | TR-877 (94.05, M.Ishikawa); TM-1287 (93.10, M.Hirosawa) | 0/2 | **HELD** | IFS 76 `editalign.tar.Z` (README cites TR-793 by the same group); identity: INFERENCE | PIM/m / PIMOS + UNIX | yes | |
+| Multiple-alignment editor | TR-877 (94.05, M.Ishikawa); TM-1287 (93.10, M.Hirosawa) | 0/2 | **HELD** | IFS 76 `editalign.tar.Z`: abstract 076 "three functions: Alignment Editor, Automatic Alignment, and Reference to a Data Base PROSITE"; README "editor and a constraint-oriented partial aligner", cites TR-793 (READ). Identity with the titles: INFERENCE, from the matching description | PIM/m / PIMOS + UNIX | yes | |
 | ANDOR-II (AND/OR-parallel problem-solving language) | TR-235 (87.03, 竹内彰一); TR-558 (90.05, K.Takahashi); TR-608 (91.01, K.Takahashi); TM-817 (89.10, 坂本忠昭) | 0/4 | **HELD-PART** | IFS 30 `ppss.tar.Z` (Parallel Problem Solving System): README "ANDOR-II program is compiled and executed on Multi-PSI"; `tandor.kl1`, `andor_io.kl1` (READ). The TR-608 debugger: not found | Multi-PSI / PIMOS, KL1 (README, READ) | no | |
 | A'UM, A'UM-90 | TR-308 (87.10, K.Yoshida); TR-335 (88.01, K.Yoshida); TR-388 (88.06, K.Yoshida); TR-561 (90.05, K.Yoshida); TR-643 (91.05, 小西弘一); TM-664 (89.06, 吉田かおる); TM-690 (89.06, 吉田かおる); TM-1138 (91.12, 小西弘一); TM-1139 (91.12, 小西弘一); TM-1140 (91.12, 小西弘一); TM-1149 (92.01, 丸山 勉) | 0/11 | **HELD-PART** | IFS 5 `aum-1.2c.tar.Z` (UNIX); it has no `.kl1` member, so the A'UM-90 parallel version of TM-1139/1140 and the V.1 system of TM-690 are not identified | UNIX (IFS 5); parallel version: UNKNOWN | yes | |
-| Metis, Metis-AS (term-rewriting system generator) | TR-753 (92.03, A.Ohsuga); TR-853 (93.08, 大須賀明彦); TR-899 (94.11, A.Oosuga); TM-226 (86.08, A.Ohsuga); TM-806 (89.09, 大須賀昭彦) | 0/5 | **HELD-PART** | `metis/` in IFS 61 `mendels.tar.Z`: 18 files, ESP + KL1, `metis.kl1` "Metis MAIN, Multi-PSI version 1.0, 09-Mar-91", `INSTALL.j` "Multi-PSI版Metis" (READ); abstract 061 cites Ohsuga's Metis paper. Same system as TM-226/TR-753: INFERENCE. Metis-AS: not found | Multi-PSI / PIMOS + SIMPOS (READ) | no | TM-806 is on Metis's extended unification |
+| Metis, Metis-AS (term-rewriting system generator) | TR-753 (92.03, A.Ohsuga); TR-853 (93.08, 大須賀明彦); TR-899 (94.11, A.Oosuga); TM-226 (86.08, A.Ohsuga); TM-806 (89.09, 大須賀昭彦) | 0/5 | **HELD-PART** | `metis/` in IFS 61 `mendels.tar.Z`: 18 files, ESP + KL1, `metis.kl1` "Metis MAIN, Multi-PSI version 1.0, 09-Mar-91", `INSTALL.j` "Multi-PSI版Metis" (READ); abstract 061 cites Ohsuga's Metis paper; `metcpc.kl1` "superposition process for Knuth-Bendix" and the command table's "Knuth - Bendix (automatic execution)" show it is the term-rewriting Metis (READ). Metis-AS: not found | Multi-PSI / PIMOS + SIMPOS (READ) | no | TM-806 is on Metis's extended unification |
 | GRAPE (knowledge-acquisition groupware) | TR-640 (91.04, 國藤進); TR-795 (92.08, H.Ueda); TM-820 (89.10, 国藤 進); TM-860 (90.02, 国藤 進); TM-934 (90.08, 国藤 進); TM-935 (90.08, 国藤 進); TM-982 (91.01, 上田晴康); TM-983 (91.01, 國藤 進); TM-997 (91.01, 國藤 進); TM-1040 (91.04, 上田晴康); TM-1135 (91.11, 國藤 進); TM-1136 (91.11, 國藤 進) | 0/12 | **HELD-PART** | IFS 29 `fuzclust.tar.Z`: abstract 029 "a sub-module of ... GRAPE"; `INSTALL` "install GRAPE", `*.grape` files (READ). The rest of GRAPE (planning support, TM-982): not found | PSI-II / SIMPOS, ESP (IFS 29 page) | no | |
 | LTB (Language Tool Box) | TR-521 (89.11, K.Akasaka); TM-755 (89.07, 田中裕一); TM-756 (89.07, 田中裕一) | 0/3 | **HELD-PART** | LTB-KWIC = IFS 47 `kwic-esp.tar.Z` (`INSTALL.j`: `ltbroot:source>kwic`); IFS 37 `doc/overview.tex` is the LTB/LAX overview; IFS 43 README "based on the sentence generation sub-system of LTB v2.1" (CESP port) (READ). LTB as released: not found | PSI / SIMPOS, ESP (IFS 47 INSTALL.j, READ) | no | |
 | BUP (bottom-up parser) | TR-038 (84.12, 森下太朗); TR-490 (89.07, H.Hirakawa) | 0/2 | **HELD-PART** | `BUP/bup.esp` in IFS 28 `euod.tar.Z`; `sample/bup.kl1` in `pdss.tar.Z` (a KL1 benchmark). That these are BUP-method parsers: INFERENCE from file names. The 1984 BUP system: not found | 1984 system: UNKNOWN; the held copy: PSI / SIMPOS ESP | no | |
