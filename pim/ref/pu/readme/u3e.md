@@ -1798,7 +1798,13 @@ collection: on this row nothing is collected by either side.
 | COND on a REFx (`setup.ODPF7_COND_MRB_BLIND`, the tag compared without its MRB), and `u3_goals` the REFo walk's projection scoped to its premise (A[y] a REFo before the instruction, `smv_y_tag`) | the goto to the walk 32ba vs 32b9's table: INFERENCE; the premise OURS (the projection's own) | 1135 | `smv_cond_mrb_blind`: FAIL 1135 (reg 3 and argv[4]). The walk 32ba-32bd, 32c5, 32b7 on a REFx gives the same value in 7 words, R19 put back at 32b7 and no cell left changed; before the premise was added the walk was declared and the run PASSed (only its declaration lines differed), so the firmware's own state does not tell the two apart at 1135: what catches it is that the single-reference walk's projection is refused on a shared (REFx) cell |
 
 Nothing copies A3 or argv[4] between 1135 and the stop, so the carried
-pair is not exercised here. **Bluespec:** no change; lockstep PASS (16
+pair is not exercised here.
+
+**Injections re-run** (`tools/inject_rediff.sh b7ce4427`): 435
+injections re-run vs b7ce4427: 0 lost, 0 superseded, 0 gained, 198
+changed, 3 added, 0 removed (caught in both 411; uncaught in both 24, as
+before). The 3 added are the table's; the 198 changed are still caught,
+their message text moved with the pin. **Bluespec:** no change; lockstep PASS (16
 runs), pins moved ipl (40,302, 0, None, 6,249) -> (40,319, 0, None,
 6,286); coverage 1,079 -> 1,084 in both (`u4_lockstep.py`,
 `pu_coverage.py`).
