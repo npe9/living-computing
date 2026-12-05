@@ -190,6 +190,9 @@ interface StretchStorage;
   // instruction must see storage as it is, and the core keeps a younger
   // one waiting on the store level (levelHolds, waitFor).  The caller
   // guarantees that no other store reaches writeWord in a release clock.
+  // A write through writeWordTail to word `a` with no writeWord beside it
+  // is captured too, and is then not parked as a tail (RNX's store,
+  // StretchCore `storeRowLevels`, fidelity_plan.md A9 step 8).
   method Action captureStore(Bit#(2) slot, WordAddr a);
   method Action releaseCaptured(Bit#(2) slot);
 
@@ -818,6 +821,10 @@ module mkStretchStorage(StretchStorage);
     // this clock's write.  `newStore` stands for storeW below.
     Maybe#(MemReq) newStore = isValid(storeW.wget) ? storeW.wget : faultW.wget;
     Vector#(4, Maybe#(MemReq)) capNext = readVReg(capSt);
+    // A store made through writeWordTail (RNX's store of the old index
+    // word, fidelity_plan.md A9 step 8) is held the same way, and is then
+    // not parked as a tail: `tailCaptured`.
+    Bool tailCaptured = False;
     if (capW.wget matches tagged Valid {.cs, .ca}) begin
       capNext[cs] = tagged Invalid;
       if (storeW.wget matches tagged Valid .r) begin
@@ -826,6 +833,13 @@ module mkStretchStorage(StretchStorage);
           newStore = tagged Invalid;
         end else
           $display("StretchStorage: I-box store held for word %0d was written to %0d: queued, NOT held", ca, r.addr);
+      end
+      else if (storeTailW.wget matches tagged Valid .t) begin
+        if (t.addr == ca) begin
+          capNext[cs] = tagged Valid t;
+          tailCaptured = True;
+        end else
+          $display("StretchStorage: I-box store held for word %0d was written (tail) to %0d: NOT held", ca, t.addr);
       end
     end
     if (relW.wget matches tagged Valid .rs) begin
@@ -880,7 +894,7 @@ module mkStretchStorage(StretchStorage);
       if (newStore matches tagged Valid .r &&& r.flip == 0 &&& storeQ.notFull)
         fwdNext = tagged Valid tuple2(r.addr, r.data);
     fwdStoreReg <= fwdNext;
-    if (storeTailW.wget matches tagged Valid .t2) tailNext = tagged Valid t2;
+    if (storeTailW.wget matches tagged Valid .t2 &&& !tailCaptured) tailNext = tagged Valid t2;
     storeTail <= tailNext;
     Bool busUsed = False;
     if (storeQ.notEmpty && mbcu.canAccept(storeQ.first.addr)) begin

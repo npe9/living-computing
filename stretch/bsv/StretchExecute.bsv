@@ -3068,6 +3068,15 @@ typedef struct {
   // was set to a branch target (every arm that sets one below), False
   // when the branch was suppressed (EXE, AD, IF) or not successful.
   Bool branched;
+  // THE CORE-STORAGE WORD A STORE-ROW INSTRUCTION WROTE IN THIS CLOCK
+  // (fidelity_plan.md A9 step 8, 2026-12-04): a TRANSMIT's first word
+  // (its receiving address) and RNX's store of the old index word at the
+  // old name -- Table A-2's "stores" (Perf. Char. Vol. 1 printed A-10, PDF
+  // 69).  Reported in the clock of the write so that the instruction unit
+  // can hold it in a store level (StretchCore `storeRowLevels`,
+  // StretchStorage captureStore's same-clock contract).  Invalid for
+  // every other instruction and when the store was suppressed.
+  Maybe#(WordAddr) rowStore;
 } ExecDone deriving (Bits, Eq, FShow);
 
 // >>> WHAT execute() HANDS BACK IS A SUM, AND IT USED TO BE SPELLED AS
@@ -6478,6 +6487,7 @@ typedef struct {
   Bit#(4)          idxWriteReg;
   IndexWord        idxWriteVal;
   Word64           ind;
+  Maybe#(WordAddr) rowStore;    // RNX's store at the old name (ExecDone.rowStore)
 } IndexOutcome;
 
 function ActionValue#(IndexOutcome)
@@ -6486,6 +6496,7 @@ function ActionValue#(IndexOutcome)
                Bool lveTimedOut);
   actionvalue
     Maybe#(WordAddr) needsRead = tagged Invalid;
+    Maybe#(WordAddr) rowStore = tagged Invalid;
     Bool doIdxWrite = False;
     Bit#(4) idxWriteReg = 0;
     IndexWord idxWriteVal = IndexWord{addr:0, sign:0, flag:0, spare:0, count:0, refill:0};
@@ -6890,6 +6901,7 @@ function ActionValue#(IndexOutcome)
             ind = setBit(setBit(ind, ind_AD, 1), ind_DF, 1);
           else if (prefetchCount >= 1) begin
             st.writeWordTail(oldName, packIndexWord(x));
+            rowStore = tagged Valid oldName;    // Table A-2's "store" (ExecDone.rowStore)
             IndexWord nx0 = x0;
             nx0.refill = truncate(newName);
             if (di_.j != 0) st.writeWord(addrIndexBase, packIndexWord(nx0));
@@ -6904,7 +6916,7 @@ function ActionValue#(IndexOutcome)
       end  // DF suppression (mask 1) -- see vflIntOp's matching end
     return IndexOutcome{needsRead: needsRead, doIdxWrite: doIdxWrite,
                         idxWriteReg: idxWriteReg, idxWriteVal: idxWriteVal,
-                        ind: ind};
+                        ind: ind, rowStore: rowStore};
   endactionvalue
 endfunction
 
@@ -6928,6 +6940,7 @@ function ActionValue#(IndexOutcome)
                Vector#(NPrefetch, Word64) prefetch, Bit#(2) prefetchCount, Word64 ind0);
   actionvalue
     Maybe#(WordAddr) needsRead = tagged Invalid;
+    Maybe#(WordAddr) rowStore = tagged Invalid;
     Bool doIdxWrite = False;
     Bit#(4) idxWriteReg = 0;
     IndexWord idxWriteVal = IndexWord{addr:0, sign:0, flag:0, spare:0, count:0, refill:0};
@@ -7138,7 +7151,7 @@ function ActionValue#(IndexOutcome)
       endcase
     return IndexOutcome{needsRead: needsRead, doIdxWrite: doIdxWrite,
                         idxWriteReg: idxWriteReg, idxWriteVal: idxWriteVal,
-                        ind: ind};
+                        ind: ind, rowStore: rowStore};
   endactionvalue
 endfunction
 
@@ -7823,6 +7836,8 @@ function ActionValue#(ExecDispatch)
     // moved by the arm itself and the rest by StretchCore's rl_xmit.
     Maybe#(XmitXfer) xmitStart = tagged Invalid;
     Maybe#(XmitTiming) xmitTiming = tagged Invalid;
+    // A store row's word written this clock (ExecDone.rowStore).
+    Maybe#(WordAddr) rowStore = tagged Invalid;
 
     case (di) matches
 
@@ -7865,6 +7880,7 @@ function ActionValue#(ExecDispatch)
         IndexOutcome xo <- dirIndexOp(st, di_, prefetch, prefetchCount, ind,
                                       ex.lveTimedOut);
         needsRead   = xo.needsRead;
+        rowStore    = xo.rowStore;
         doIdxWrite  = xo.doIdxWrite;
         idxWriteReg = xo.idxWriteReg;
         idxWriteVal = xo.idxWriteVal;
@@ -8665,6 +8681,7 @@ function ActionValue#(ExecDispatch)
             if (protViolates(st, dstBase)) ind = setBit(ind, ind_DS, 1);
             else begin
               st.writeWord(dstBase, prefetch[0]);
+              rowStore = tagged Valid dstBase;   // Table A-2's first store (ExecDone.rowStore)
               // ITS TIME IS THE DESTINATION'S (StretchXmitTiming.bsv,
               // Table 9), decided here from the address just written:
               // the transmit may overwrite the very index register its
@@ -9225,7 +9242,8 @@ function ActionValue#(ExecDispatch)
       return tagged Complete ExecDone{ next: next, idxWrite: vflPending,
                                        ioStart: ioStart, xmitStart: xmitStart,
                                        xmitTiming: xmitTiming,
-                                       tailWrite: tailWrite, branched: branched };
+                                       tailWrite: tailWrite, branched: branched,
+                                       rowStore: rowStore };
     end else begin
       // Bailed out partway through: the arm that set `needsRead` did
       // so before touching any of these, so returning the function-
@@ -9349,7 +9367,13 @@ interface EBox;
   method Action holdTerm();
   method Bool unitsTerminated();
   method Tuple3#(HWordAddr, InstrLen, DecodedInstr) pending();   // the held instruction
-  method ActionValue#(Maybe#(ExecDone)) resume();
+  // The completed instruction (Invalid while it is still held) and THE
+  // CORE-STORAGE WORD AN EXIC's PSEUDO-IC STEP WROTE IN THIS CLOCK
+  // (fidelity_plan.md A9 step 8: Table A-2's EXIC "N stores", one per
+  // execution level), reported in the clock of the write so that the
+  // instruction unit can hold it in a store level (StretchCore
+  // `storeRowLevels`).  Invalid in every other clock.
+  method ActionValue#(Tuple2#(Maybe#(ExecDone), Maybe#(WordAddr))) resume();
 endinterface
 
 module mkEBox #(StretchStorage st, StretchIO io) (EBox);
@@ -9551,7 +9575,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
   // same reason the step's write and execute()'s own writes are put in
   // the two arms of ONE if/else below, where bsc can see they are
   // exclusive, rather than left to be proved so by analysis.
-  method ActionValue#(Maybe#(ExecDone)) resume();
+  method ActionValue#(Tuple2#(Maybe#(ExecDone), Maybe#(WordAddr))) resume();
     let h = validValue(held);
 
     // By default the arrived word is an OPERAND: re-run the same held
@@ -9804,7 +9828,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
                                   t0: h.t0};
       prefetch <= rpf;
       prefetchCount <= rcnt;
-      return tagged Invalid;
+      return tuple2(tagged Invalid, isValid(stepWrite) ? tagged Valid tpl_1(validValue(stepWrite)) : tagged Invalid);
     end else begin
       let r <- execute(st, io, rpc, rlen, rdi, rpf, rcnt, h.intIC, rex, rbox);
       case (r) matches
@@ -9827,7 +9851,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
                                     exic: rexic, t0: h.t0};
         prefetch <= rpf;
         prefetchCount <= rcnt;
-        return tagged Invalid;
+        return tuple2(tagged Invalid, tagged Invalid);
       end
       tagged NeedOperand .a: begin
         st.readWordReq(a);
@@ -9840,12 +9864,12 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
                                     exic: rexic, t0: h.t0};
         prefetch <= rpf;
         prefetchCount <= rcnt;
-        return tagged Invalid;
+        return tuple2(tagged Invalid, tagged Invalid);
       end
       tagged Complete .d: begin
         held <= tagged Invalid;
         boxWait <= False;
-        return tagged Valid d;
+        return tuple2(tagged Valid d, tagged Invalid);
       end
       endcase
     end

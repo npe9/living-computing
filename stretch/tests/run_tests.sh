@@ -3740,6 +3740,24 @@ run "AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION 
     "where5:3331=0x0219800000000000" "psi1:3332=0x0341c00000000000" "psi2:3333=0x0342200000000000" "psi3:3334=0x0342400000000000" \
     "x8:24=0" "x9:25=0" "x10:26=0" "x11:27=0x0000200000000000" "x12:28=0x0000e00000000000" "x14:30=0" \
     "x15:31=0x0342800000000000" "acc:8=0"
+# T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (fidelity_plan.md A9
+# step 8, 2026-12-04; decks/store_row_levels.strap's header; StretchCore
+# `storeRowLevels`).  Cases T (TI), S (SWAPI) and R (RNX) behind an
+# interrupting multiply with the test level OFF (`preClearLevels`), P a
+# three-word fill behind a multiply that does not interrupt, N a TI alone.
+# The pages (the deck's header): every WHERE the instruction itself (4238,
+# 4252, 4266), nothing stored or renamed, FILL propagated.  >>> THE PINS
+# BELOW ARE THE MODEL'S SWITCH-OFF BEHAVIOUR (`storeRowLevels` False), NOT
+# THE PAGES': <<< each store is made at once and reaches the `stored`
+# backstop: WHERE the instruction after it (4240, 4254, 4267), DSTT 7, SWA /
+# SWB exchanged, OLDN = X1, X0's refill 3336, X1 9.  CYCLES and MEMREADS are
+# MODEL behaviour.
+run "T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; TR00.722 p.37; MODEL, switch OFF)" ./run_program.sh ../decks/store_row_levels.strap StretchStoreRowTb \
+    "PC=4280" "CYCLES=949+-0" "MEMREADS=79" \
+    "wheret:3328=0x0212000000000000" "wheres:3329=0x0213c00000000000" "wherer:3330=0x0215600000000000" \
+    "dstt:3332=7" "swa:3333=4" "swb:3334=3" "oldn:3335=0x0000a00000000000" \
+    "x0:16=0xd08" "x1:17=9" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7" \
+    "fill1:3339=6" "fill2:3340=6" "fill3:3341=6"
 
 # THE SECOND INDEX OF A VFL INSTRUCTION (bits 60-63) MODIFIES ITS
 # LENGTH, BYTE SIZE AND OFFSET, index bits 3-18 aligned with bits 35-50
