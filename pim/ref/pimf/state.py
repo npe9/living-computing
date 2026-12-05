@@ -1,0 +1,122 @@
+"""pimf's state: the PIM/m processor as the KL1 firmware keeps it, at a
+KL1-B instruction boundary (docs/pu_fast_plan.md, "The approach", F1).
+
+This module is the layout only (F2 and later import it); the routines
+that change it are in pimf.py.  Every name below is the role the held
+words give a register or cell, with its source label.
+
+THE COMPARED STATE (pimf_vs_u3e.py compares all of it at each boundary)
+  r     the register file R01..R1f by number, {n: (tag, value)}.  Roles
+        (u3_goals / u2_append / setup decisions on the held words):
+          R02 sp        structure pointer (put_*/set_*/write_* fill at it)
+          R03           scratch result (compares, b_*)
+          R04 pc        the KL1-B program counter, {COD, a} (pimf.fetch
+                        writes a + 1, the A stage, as the harness does)
+          R06           scratch
+          R10 cgp       the current goal record (rassy 'cgp', U1)
+          R11           the clause's alternative label (try_me_else)
+          R12 cpr       the current priority (rassy 'cpr')
+          R13           the foster parent {FPREC, a} (the shoen record)
+          R14 gsp       the goal stack, the ready goals (rassy 'gsp')
+          R15 crr       the reduction count (rassy 'crr')
+          R16 ccc       the children count (rassy 'ccc'; MERGERS_IN_R16)
+          R17 ssp, R18 sst   the suspension stack and its cache
+          R19 fvp       the one-cell free list (rassy 'fvp'), each free
+                        cell {VECT0x, next}, the last {ATOMo, 0}
+          R1a           the two-cell free list (same chaining, step 2)
+          R1b fgp       the free goal records (16 cells, rassy 'fgp')
+          R1f hp        the heap top (rassy 'hp')
+        A register (STALE) is a value the harness does not know: pimf
+        holds the same marker, ST.STALE, and compares it as itself.
+  an    the argument registers A0..A31, {n: (tag, value)} (pimm.py reg[])
+  mem   the memory, {address: (tag, value)}: the image (code, atoms,
+        modules), the goal's cells, the parameter block at a0000000
+        ((10 : N), PU.param_base), the sized free list heads at 1a0 + N
+        (f3p .. f256p, the CSP's names), the heap from ihp up
+  w1f   W1f, the only work register live across a boundary (the boot's
+        crr arm writes it, 20a8; the page loop of new_vector reads it):
+        record_u3e / pimf_vs_u3e's poison probe shows every other W and
+        MAR1/2, MDR1/2, XR, YR dead at every boundary
+  istr  the special register istr (SREG_OURS: 0, OURS), read by the
+        merger's 3c44
+
+NOT STATE (dead at every boundary, proved by the poison probe in
+pimf_vs_u3e.py --liveness): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the
+flags, COND, TDAR, the alf latch.  The set-up forms (setup.FORMS) load
+MDR1 / MAR1 from An at the S stage; pimf reads An directly.
+
+HEAP RECORD LAYOUTS (the cells the firmware writes; offsets from the
+record's address)
+  goal record (16 cells, off R1b): 0 next in the ready queue, 1 the
+      code {COD, a}, 2.. the arguments; R10 points at it while it runs
+      (u3_goals cmp_enqueue, U3 declaration)
+  foster parent {FPREC, a} (R13): the shoen record; priority range in
+      its cells (ref_prio_min.py, VPIM klb_body_blt_cont.psl.c)
+  merger: input cell {MGHOK, R} + 5-cell record {output, {GOAL, n},
+      {FPREC, R13}, {MOD, m}, {INTo, pc - m}} (u3e tenth step;
+      Multi-PSI TR-466 Fig. 2 order, INFERENCE)
+  vector: header {VDESC, body}, n, n off f3p, the body at R1f
+      (kbnheap.kl1; u3e ninth step)
+  suspension: the variable cell becomes {HOOKo, rec} (u3_goals
+      cmp_suspend)
+"""
+
+STALE = 'POISON:STALE'      # the recorder's name for PU.STALE
+
+PARTS = ('r', 'an', 'mem', 'w1f', 'istr')
+
+# tags (asm/kbn.py TAGS)
+INT, INTx, ATOM, ATOMx, LIST, LISTx, REF, REFx, UNDF = 0, 1, 2, 3, 4, 5, 6, 7, 8
+HOOK, HOOKx, MHOOK, VDESC, STRG, STRGx = 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f
+VECT0 = 0x10
+VECT = 0x1e
+COD, MOD, PREDH, CDESC, MGHOK = 0x26, 0x27, 0x24, 0x25, 0x28
+FLT = 0x30
+FPREC, DREF = 0x39, 0x3b
+NIL = (ATOM, 0)
+
+# register roles
+R_SP, R_PC = 0x02, 0x04
+R_ARGV, R_LABEL, R_FP, R_GOAL, R_CRR, R_MERGERS = 0x10, 0x11, 0x13, 0x14, 0x15, 0x16
+R_QHEAD, R_QTAIL, R_FREE, R_FREE2, R_REC, R_HP = 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1f
+
+M32 = 0xffffffff
+
+
+def fmt(w):
+    if w is None:
+        return '-'
+    if isinstance(w, str):
+        return w[7:] if w.startswith('POISON:') else w
+    return '%02x:%08x' % (w[0], w[1] & M32)
+
+
+class State:
+    """One boundary's state.  mem is shared by reference with the
+    runner; copy() takes a deep copy for checkpoints."""
+    __slots__ = ('r', 'an', 'mem', 'w1f', 'istr')
+
+    def __init__(self, r=None, an=None, mem=None, w1f=(0, 0), istr=(0, 0)):
+        self.r = dict(r or {})
+        self.an = dict(an or {})
+        self.mem = dict(mem or {})
+        self.w1f = w1f
+        self.istr = istr
+
+    def copy(self):
+        return State(self.r, self.an, self.mem, self.w1f, self.istr)
+
+    def diff(self, other, limit=None):
+        """[(part, key, mine, other's)] where self and other differ."""
+        out = []
+        for part in ('r', 'an', 'mem'):
+            a, b = getattr(self, part), getattr(other, part)
+            for k in sorted(set(a) | set(b), key=lambda x: (str(type(x)), x)):
+                if a.get(k) != b.get(k):
+                    out.append((part, k, a.get(k), b.get(k)))
+                    if limit and len(out) >= limit:
+                        return out
+        for part in ('w1f', 'istr'):
+            if getattr(self, part) != getattr(other, part):
+                out.append((part, None, getattr(self, part), getattr(other, part)))
+        return out

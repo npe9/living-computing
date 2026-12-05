@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Record ref/pu's state at every instruction boundary of the u3e run
+(ref/pu/u3e_ipl.py, ipl_loader:load/4 on the held microcode), once, to a
+file, so that pimf_vs_u3e.py compares against it without re-running the
+held words per check.
+
+    python3 ref/pimf/record_u3e.py [OUT]     default: ref/pimf/u3e_boundaries.pkl (gitignored)
+
+Read-only with respect to ref/pu and u3_goals: it runs u3e_ipl's own run
+(U3.run, prog 'ipl', the pinned 1136/1157) and only wraps PU.run and
+setup.setup to take copies.  The recorded run must still give u3e_ipl's
+pin; the recorder checks that and refuses otherwise.
+
+The record (a dict, pickled):
+  boot   the state after the boot (the first instruction's pre-state,
+         before the harness's per-instruction writes), full
+  steps  one entry per instruction ref/pu RAN: dict(k, pc, cell, name,
+         pre (the state after the harness's per-instruction writes and
+         the set-up form, a diff against the previous post), post (a
+         diff against pre), words, stop)
+  ok     u3e's matched (k, base) list (out['ok_steps'])
+State = dict(r, w, an, wr, sreg, mem); a diff = same keys, each
+{key: value or DEL}.
+"""
+import os
+import pickle
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'pu'))
+import u3e_ipl  # noqa: E402
+import u3_goals as U3  # noqa: E402
+import setup as SU  # noqa: E402
+import pu as PU  # noqa: E402
+
+DEL = 'DEL'
+PARTS = ('r', 'w', 'an', 'wr', 'sreg', 'mem')
+
+
+def snap(p):
+    return {k: dict(getattr(p, k)) for k in PARTS}
+
+
+def diff(a, b):
+    """b relative to a."""
+    out = {}
+    for k in PARTS:
+        x, y = a[k], b[k]
+        d = {}
+        for key, v in y.items():
+            if key not in x or x[key] is not v and x[key] != v:
+                d[key] = v
+        for key in x:
+            if key not in y:
+                d[key] = DEL
+        out[k] = d
+    return out
+
+
+def apply(s, d):
+    for k in PARTS:
+        t = s[k]
+        for key, v in d[k].items():
+            if v == DEL:
+                t.pop(key, None)
+            else:
+                t[key] = v
+
+
+def plain(v):
+    """Poison values (STALE, UNKNOWN) as their names, for pickling."""
+    if isinstance(v, PU._Poison):
+        return 'POISON:%s' % v
+    return v
+
+
+def plaind(d):
+    return {k: {kk: plain(v) for kk, v in d[k].items()} for k in PARTS}
+
+
+def record():
+    rec = {'boot': None, 'steps': []}
+    cur = {}
+    orig_setup, orig_run = SU.setup, PU.PU.run
+    state = {'last': None, 'armed': None}
+
+    def setup(pu, name):
+        if rec['boot'] is None:
+            rec['boot'] = None
+        s = snap(pu)
+        if state['last'] is None:
+            state['last'] = s
+            rec['boot'] = plaind({k: s[k] for k in PARTS})
+            pre_d = {k: {} for k in PARTS}
+        else:
+            pre_d = None
+        try:
+            start = orig_setup(pu, name)
+        except Exception:
+            state['armed'] = None
+            raise
+        s2 = snap(pu)
+        if pre_d is None:
+            pre_d = diff(state['last'], s2)
+        else:
+            pre_d = diff(s, s2)
+        state['armed'] = dict(name=name, ir=pu.ir, pc=pu.pc, pre=s2, pre_d=pre_d,
+                              n0=len(pu.trace))
+        return start
+
+    def run(self, upc, limit=2000):
+        a = state['armed']
+        if a is None:
+            return orig_run(self, upc, limit)
+        state['armed'] = None
+        stop = None
+        try:
+            return orig_run(self, upc, limit)
+        except PU.Unmodelled as e:
+            stop = str(e)
+            raise
+        finally:
+            s3 = snap(self)
+            rec['steps'].append(dict(pc=a['pc'], cell=a['ir'], name=a['name'],
+                                     pre=plaind(a['pre_d']), post=plaind(diff(a['pre'], s3)),
+                                     words=len(self.trace) - a['n0'], stop=stop,
+                                     path=tuple(u for u, _ in self.trace[a['n0']:])))
+            state['last'] = s3
+
+    SU.setup = setup
+    PU.PU.run = run
+    import contextlib
+    import io
+    buf = io.StringIO()
+    U3.PARAM_OURS[u3e_ipl.VECTOR_LIMIT_N] = u3e_ipl.VECTOR_LIMIT[0]
+    for k, v in zip(u3e_ipl.ATOM_SUPPLY_N, u3e_ipl.ATOM_SUPPLY):
+        U3.PARAM_OURS[k] = v
+    try:
+        with contextlib.redirect_stdout(buf):
+            out, n = U3.run(False, prog='ipl')
+    finally:
+        SU.setup, PU.PU.run = orig_setup, orig_run
+    lines = buf.getvalue().splitlines()
+    # the step index k of each ran instruction, from u3_goals' own lines
+    ks = [int(ln.split()[1]) for ln in lines
+          if ln.split()[:1] and ln.split()[0] in ('ok', 'FAIL', 'STOP') and ln.split()[1].isdigit()]
+    if out['matched'] != u3e_ipl.IPL_PINNED['matched']:
+        raise SystemExit('record_u3e: u3e matched %d, pinned %d' % (out['matched'],
+                                                                 u3e_ipl.IPL_PINNED['matched']))
+    if out['stop'] and len(ks) == len(rec['steps']) + 1:
+        ks = ks[:-1]                # the stop's set-up raised: nothing ran
+    if len(ks) != len(rec['steps']):
+        raise SystemExit('record_u3e: %d step lines, %d recorded runs' % (len(ks), len(rec['steps'])))
+    for k, st in zip(ks, rec['steps']):
+        st['k'] = k
+    rec['ok'] = list(out['ok_steps'])
+    rec['skipped'] = list(out['skipped'])
+    rec['matched'] = out['matched']
+    rec['stop'] = out['stop'] and out['stop'][:3]
+    return rec
+
+
+def source_hash():
+    """sha1 of the sources the record depends on (ref/pu, ref/pimm/pimm.py,
+    asm/): a record with another hash is stale."""
+    import hashlib
+    h = hashlib.sha1()
+    root = os.path.join(HERE, '..', '..')
+    for d in ('ref/pu', 'ref/pimm', 'asm'):
+        for f in sorted(os.listdir(os.path.join(root, d))):
+            if f.endswith('.py'):
+                with open(os.path.join(root, d, f), 'rb') as fh:
+                    h.update(f.encode() + fh.read())
+    return h.hexdigest()
+
+
+def load(path=None, quiet=False):
+    """The record, re-recorded when missing or stale (source_hash)."""
+    path = path or DEFAULT
+    want = source_hash()
+    if os.path.exists(path):
+        with open(path, 'rb') as f:
+            rec = pickle.load(f)
+        if rec.get('hash') == want:
+            return rec
+    rec = record()
+    rec['hash'] = want
+    with open(path, 'wb') as f:
+        pickle.dump(rec, f, protocol=4)
+    if not quiet:
+        print('record_u3e: re-recorded %d instructions -> %s' % (len(rec['steps']), path))
+    return rec
+
+
+DEFAULT = os.path.join(HERE, 'u3e_boundaries.pkl')
+
+
+def main(argv):
+    path = argv[1] if len(argv) > 1 else DEFAULT
+    t = time.time()
+    rec = record()
+    rec['hash'] = source_hash()
+    with open(path, 'wb') as f:
+        pickle.dump(rec, f, protocol=4)
+    print('record_u3e: %d instructions ran, %d matched, stop %s, %.1f s -> %s'
+          % (len(rec['steps']), rec['matched'], rec['stop'], time.time() - t, path))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
