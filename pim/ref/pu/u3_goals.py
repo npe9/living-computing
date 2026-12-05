@@ -1653,13 +1653,20 @@ def run(verbose=False, entry=None, prog=None):
                 fails += cmp_console(p, m, rn, lines, ns0)
             ran = [u for u, _ in p.trace[n0:]]
             refo_row = base == 'put_marked_value' and PMV_REFO_ROW in ran \
-                or base == 'set_marked_value' and SMV_REFO_ROW in ran
+                or base == 'set_marked_value' and SMV_REFO_ROW in ran \
+                and smv_y_tag(p, an0) == pimm.REF
             if refo_row and DECLARE_PMV_REFO_FREE:
                 fails = declare_col_free(p, an0, mem0, r0, fails)
+            refx_row = base == 'set_marked_value' and DECLARE_SMV_REFX \
+                and SMV_REFX_ROW in ran and not refo_row
             if base == 'set_marked_value':
-                fails = declare_set_marked(p, m, rn, lines, r0, fails, refo_row)
+                fails = declare_set_marked(p, m, rn, lines, r0, fails, refo_row or refx_row,
+                                           'refx row' if refx_row else 'refo walk')
             if base in ('put_marked_value', 'set_marked_value') and DECLARE_MARKED_CARRIED:
-                fails = declare_marked_carried(p, m, fails, refo_row and DECLARE_PMV_REFO)
+                fails = declare_marked_carried(p, m, fails, refo_row and DECLARE_PMV_REFO
+                                               or refx_row,
+                                               'set_marked_value refx row' if refx_row
+                                               else 'put_marked_value refo row')
             if base not in ('put_marked_value', 'set_marked_value'):
                 CARRIED.difference_update(int(ln.split()[1]) for ln in lines
                                           if ln.startswith('R '))
@@ -3087,9 +3094,35 @@ DECLARE_PMV_REFO_FREE = True
 DECLARE_PMV_REFO = True
 CARRY_PMV_REFO = True
 PMV_DEREF = set()             # (the firmware's value, pimm.py's {REFx, cell})
+# U3e twenty-first step (2026-12-05): set_marked_value on a REFx (u3e_ipl
+# 1135; setup.ODPF7_TAGS_RUN + 07).  COND false, 32b9 case-branches on
+# 32b8's case_tag_setup (column 5) to row 1, 32a1: W1d := MAR2, MDR1 :=
+# [MAR2], the shared cell read and NOT freed (no R19 write: the MRB is on);
+# 3298 sets up the case again on the word read and 3299 branches to its row
+# (1135: 32a5, an ATOMx: A[y] := {ATOMo, MDR1}, 32b4 [MAR1] := MDR1).  So
+# the firmware stores the VALUE REACHED in A[y] and argv[x]; pimm.py's
+# i_set_marked_value keeps the marked reference {REFx, cell}.  Declared
+# (OURS projection, as the REFo walk's but with no freed cell): the
+# registers and argv[x] against the end of pimm.py's chain (MRB dropped),
+# the pair carried (PMV_DEREF).  Keyed on 32a1 alone (SMV_REFX_ROW): the
+# REFo injections smv_cond_off / smv_cond_inverted reach 32a0 -> 3298 and
+# must stay undeclared.  Injection (u3e_ipl.py): 'smv_refx_undeclared'.
+SMV_REFX_ROW = 0x32a1
+DECLARE_SMV_REFX = True
+# The REFo walk's projection (a single reference's cell freed, the value
+# reached) holds only when A[y] WAS a REFo before the instruction: a walk
+# entered on a REFx (a shared cell) is left undeclared.  Without this the
+# walk on a REFx gives the same value, word count, R19 and memory at 1135
+# as 32a1 and was declared as the walk (injection 'smv_cond_mrb_blind'
+# then PASSed, only its declaration lines differing).
 
 
-def declare_set_marked(p, m, rn, lines, r0, fails, refo_row):
+def smv_y_tag(p, an0):
+    a = an0.get(p.ir_field('y'))
+    return None if not a or PU.is_stale(a) else a[0]
+
+
+def declare_set_marked(p, m, rn, lines, r0, fails, refo_row, row='refo walk'):
     """set_marked_value x, y (U3e eighteenth step): the argument cell
     R10 + x against pimm.py's A line (argv[x]), as cmp_set_value's; on
     the REFo walk (32ba) the firmware's value V against pimm.py's marked
@@ -3111,14 +3144,14 @@ def declare_set_marked(p, m, rn, lines, r0, fails, refo_row):
     if refo_row and DECLARE_PMV_REFO and n and w and w[0] not in check_pu.POINTER_TAGS \
             and fv == (w[0] & ~1, w[1]):
         print('      declared: argv[%d] := %s, the end of pimm.py\'s chain (set_marked_value'
-              ' refo walk; pimm.py %s)' % (p.ir_field('x'), fmt(fv), fmt(pv)))
+              ' %s; pimm.py %s)' % (p.ir_field('x'), fmt(fv), row, fmt(pv)))
         PMV_DEREF.add((fv, pv))
         return out
     return out + ['cell R10+%d (%x): firmware %s, pimm.py argv[%d] %s'
                   % (p.ir_field('x'), cell, fmt(fv), p.ir_field('x'), fmt(pv))]
 
 
-def declare_marked_carried(p, m, fails, refo_row=False):
+def declare_marked_carried(p, m, fails, refo_row=False, label='put_marked_value refo row'):
     x, y = p.ir_field('x'), p.ir_field('y')
     if y not in CARRIED and not refo_row:
         return fails
@@ -3136,8 +3169,8 @@ def declare_marked_carried(p, m, fails, refo_row=False):
                     print('      declared: A%s := %s, the end of pimm.py\'s chain (carried from'
                           ' A%d)' % (hit.group(1), fmt(v), y))
                 else:
-                    print('      declared: A%s := %s, the end of pimm.py\'s chain (put_marked_value'
-                          ' refo row; pimm.py %s)' % (hit.group(1), fmt(v), fmt(pw)))
+                    print('      declared: A%s := %s, the end of pimm.py\'s chain (%s;'
+                          ' pimm.py %s)' % (hit.group(1), fmt(v), label, fmt(pw)))
                     PMV_DEREF.add((v, pw))
                 continue
             ok = False

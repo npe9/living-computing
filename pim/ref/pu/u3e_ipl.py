@@ -327,8 +327,14 @@ PIMM_WAITING = 6
 # 1da2 and 1da3's goto jr, pu.MULTIWAY_JR_WORDS), A14 = VPIM's formula
 # on R13's record (u3_goals.DECLARE_PRIO_FORMULA).  1131-1134 match; STOP
 # 1135 set_marked_value on a REFx (tag 07: setup.ODPF7_TAGS_RUN).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1129, words=23165,
-                  stop="1135 set_marked_value 'ODPF 7 start for set_marked_value on tag 07: not run'")
+# U3e twenty-first step (2026-12-05; ref/pu/readme/u3e.md "U3e,
+# twenty-first step"): set_marked_value on a REFx (setup ODPF7_TAGS_RUN +
+# 07: 32b9's case to the 32a0 table's REFx row 32a1, the shared cell read,
+# not freed; 3298-3299 then the ATOMx row 32a5, 32b4), the value reached
+# declared against pimm.py's marked reference (u3_goals SMV_REFX_ROW).
+# 1135-1141 match; STOP 1142 enqueue_goal_with_priority (no set-up form).
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1136, words=23182,
+                  stop="1142 enqueue_goal_with_priority 'no set-up form for enqueue_goal_with_priority'")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -817,6 +823,10 @@ INJECT = {
     'mul_jr_wrbf_off': lambda: PU.SPECIAL_DST_WRBF_WORDS.discard(0x1da2),
     'prio_formula_undeclared': _set(U3, DECLARE_PRIO_FORMULA=False),
     'prio_formula_shift11': _set(U3, PRIO_FORMULA=[11]),
+    # The twenty-first step's rules off (OBSERVED in the step's README section)
+    'smv_refx_off': lambda: SU.ODPF7_TAGS_RUN.discard(0x07),
+    'smv_cond_mrb_blind': _set(SU, ODPF7_COND_MRB_BLIND=True),
+    'smv_refx_undeclared': _set(U3, DECLARE_SMV_REFX=False),
 }
 SUPERSEDED = {
     # The merger replacement (2026-12-01): 'merger_mrb' sends the ipl's 339

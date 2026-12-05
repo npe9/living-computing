@@ -594,6 +594,18 @@ ODPF7_TAGS_RUN = {0x06}     # set_marked_value's A[y] tags run (FORMS above)
 # MDR1, the argument cell).  The same set-up, INFERENCE as above; the
 # integer written to argv[x] is pimm.py's.  Injection 'smv_into_off'.
 ODPF7_TAGS_RUN.add(0x00)
+# U3e twenty-first step (2026-12-05): a REFx A[y] too (u3e_ipl 1135).  The
+# same set-up (INFERENCE as above): COND false (the immediate is REFo, the
+# tag 07), so 32b8's goto is not taken and 32b9 case-branches on 32b8's
+# case_tag_setup mdr1 2 (column 5, held TGT: REFx -> row 1) to 32a1, which
+# reads the shared cell through MAR2 = mrb_on(MDR1) WITHOUT freeing it;
+# 3298-3299 set up and branch on the word read (an ATOMx at 1135: row 5,
+# 32a5 A[y] := {ATOMo, MDR1}; 32b4 [MAR1] := MDR1).  The value reached is
+# declared against pimm.py's marked reference (u3_goals SMV_REFX_ROW).
+# Injections 'smv_refx_off' (the old stop), 'smv_cond_mrb_blind' (COND
+# compares the tag without its MRB bit, so a REFx takes the freeing walk).
+ODPF7_TAGS_RUN.add(0x07)
+ODPF7_COND_MRB_BLIND = False   # injection 'smv_cond_mrb_blind'
 ODPF7_COND = True           # injections 'smv_cond_off' (None), 'smv_cond_inverted' (False)
 ODPF7_MAR1_ARG = True       # injection 'smv_mar1_off'
 ODPF0_OWN_MAR1 = True   # injection 'pmv_own_mar1_stale'
@@ -1140,7 +1152,8 @@ def setup(pu, name):
         pu.wr[mekbn.MAR1] = (0, (rec[1] + pu.ir_field('x')) & 0xffffffff) if ODPF7_MAR1_ARG \
             else _pu.STALE
         if ODPF7_COND is not None:
-            pu.cond, pu.cond_cycle = (own[0] == imm) == ODPF7_COND, 'S'
+            t = own[0] & ~1 if ODPF7_COND_MRB_BLIND else own[0]
+            pu.cond, pu.cond_cycle = (t == imm) == ODPF7_COND, 'S'
         return start
     if mdr == 'f_r_r':
         # FORMS 'integer_to_floating_point' (U3e fifteenth step, above)

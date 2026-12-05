@@ -1762,3 +1762,56 @@ sw00 and 1da9's negate), the overflow exit after 1da7 (its CNDF 2's
 consumer not identified), table rows 1-3, 5, 7, 9-c, f. `pimm.py`'s
 builtin keeps its OURS range (ref/pimm is not this step's); the
 firmware's priority reaches no compare before 1135.
+
+## U3e, twenty-first step: set_marked_value on a REFx, and on to enqueue_goal_with_priority (2026-12-05)
+
+**ipl: 1,129 -> 1,136 of 1,157 matched, 23,165 -> 23,182 held words.
+STOP 1142 `enqueue_goal_with_priority`** (no `setup.FORMS` entry). No new
+`pu.py` rule: every word on the path already had one. Words read with
+`asm/mekbn.py --rtl` / `--dis`; names as `pu.RULES` took them from rassy
+(`readme/rassy.md` "The rassy-decoding step"; `em2_mrb` 30 = `mrb_on`,
+CNDF 7 EM1 34 = `case_tag_setup mdr1 2`, JMPF 8 = 'goto if cond').
+
+**The path at 1135** (`set_marked_value 4, 3`, A3 = {REFx, a cell holding
+an ATOMx}): 32b8, 32b9, 32a1, 3298, 3299, 32a5, 32b4 (7 words).
+
+| word | reading | label |
+|---|---|---|
+| 32b8 | MAR2 := mrb_on(MDR1); case_tag_setup mdr1 2 (column 5); JMPF 8 'goto 32ba if cond', COND = the S stage's A[y] is REFo: false for tag 07 | names HELD-SOURCE; S-stage COND INFERENCE (eighteenth step) |
+| 32b9 | MDR2 := MAR2; case-branch to 32a0 on TDAR: the held TGT's column 5 maps 06 -> 0, 07 -> 1, 00 / 02 -> 2, 01 -> 4, 03 -> 5 | table HELD (TGT); branch form INFERENCE (as at 946 / 1035) |
+| 32a1 | W1d := MAR2; MDR1 := [MAR2] (the shared cell, read); no R19 write: nothing freed; JMPF 1 jump 3298 (its CNDF 8 has no consumer here) | read INFERENCE; CNDF 8 NOT discriminated |
+| 3298 | 32b8's data part again: MAR2 := mrb_on(MDR1), case_tag_setup mdr1 2 on the word read | as 32b8 |
+| 3299 | XR := W1d; MDR2 := MAR2; case-branch to 32a0 again (row 5 for the ATOMx) | XR / MDR2 have no consumer on this path: NOT discriminated |
+| 32a5 | MDR1, A[y] := {ATOMo, MDR1} (TGIF 2: the MRB dropped), jump 32b4 | discriminated: the compare wants the MRB off |
+| 32b4 | [MAR1] := MDR1 (argv[x], MAR1 = R10 + x from the S stage), end | discriminated (argv[4]) |
+
+So on a REFx the firmware stores the VALUE REACHED (here the atom
+00010000, MRB off) in A[y] and argv[x], and frees nothing (the cell is
+shared: MRB on). `pimm.py`'s `i_set_marked_value` keeps the marked
+reference {REFx, e0100206}. What differs is the dereference, not
+collection: on this row nothing is collected by either side.
+
+| rule / form | label | where | injection: OBSERVED |
+|---|---|---|---|
+| `setup.ODPF7_TAGS_RUN` + 07: the s_odpf7 start on a REFx | INFERENCE (as the eighteenth step's start) | 1135 | `smv_refx_off`: STOP 1135 (the old pin) |
+| `u3_goals.SMV_REFX_ROW` (32a1), DECLARE_SMV_REFX: A[y] and argv[x] against the end of `pimm.py`'s chain, MRB dropped; the pair carried (PMV_DEREF). Keyed on 32a1 alone, not 32a0 / 3298 (the REFo injections `smv_cond_off` / `_inverted` reach 32a0 -> 3298 and still FAIL 946) | OURS projection (as the REFo walk's, no freed cell) | 1135 | `smv_refx_undeclared`: FAIL 1135 (reg 3 and argv[4]: firmware 02:00010000, `pimm.py` 07:e0100206) |
+| COND on a REFx (`setup.ODPF7_COND_MRB_BLIND`, the tag compared without its MRB), and `u3_goals` the REFo walk's projection scoped to its premise (A[y] a REFo before the instruction, `smv_y_tag`) | the goto to the walk 32ba vs 32b9's table: INFERENCE; the premise OURS (the projection's own) | 1135 | `smv_cond_mrb_blind`: FAIL 1135 (reg 3 and argv[4]). The walk 32ba-32bd, 32c5, 32b7 on a REFx gives the same value in 7 words, R19 put back at 32b7 and no cell left changed; before the premise was added the walk was declared and the run PASSed (only its declaration lines differed), so the firmware's own state does not tell the two apart at 1135: what catches it is that the single-reference walk's projection is refused on a shared (REFx) cell |
+
+Nothing copies A3 or argv[4] between 1135 and the stop, so the carried
+pair is not exercised here.
+
+**Injections re-run** (`tools/inject_rediff.sh b7ce4427`): 435
+injections re-run vs b7ce4427: 0 lost, 0 superseded, 0 gained, 198
+changed, 3 added, 0 removed (caught in both 411; uncaught in both 24, as
+before). The 3 added are the table's; the 198 changed are still caught,
+their message text moved with the pin. **Bluespec:** no change; lockstep PASS (16
+runs), pins moved ipl (40,302, 0, None, 6,249) -> (40,319, 0, None,
+6,286); coverage 1,079 -> 1,084 in both (`u4_lockstep.py`,
+`pu_coverage.py`).
+
+**Open.** Not run: a second hop (a REFx to a REF: 3299's row 0 / 1 again,
+3296's R19 := XR), the 32a0 table's rows 8-f, 32b2 ({REFx, XR}). STOP
+1142 `enqueue_goal_with_priority` (entry 4c5c: MDR1 := opd9, R0d := MDR1,
+a call to 4caa): its set-up form is the next step; it records the
+priority, where `pimm.py`'s builtin is being changed in parallel, so it
+was left for after that lands.

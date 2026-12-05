@@ -49,7 +49,8 @@ import pu  # noqa: E402
 # 914 -> 985 (U3e seventeenth step: instructions 429-554 of the ipl run)
 # 1026 -> 1058 (U3e nineteenth step: instructions 1008-1131 of the ipl run: wait_value 38d6-3a40, 34be-34db, the string compare 3536-354d, 0e3b / 09d0 / 09d1, 323c / 3243, 1d88-1d94)
 # 1058 -> 1079 (U3e twentieth step: calculate_priority_from_minimum 1dda-1de8 to its end, the multiply 1d9a-1da8 and the table rows 1d84 / 1d86 / 1d88 / 1d8d / 1d8e / 1d91)
-COVERAGE_PINNED = dict(img2_run=1079, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1079 -> 1084 (U3e twenty-first step: set_marked_value's REFx row 32a1, 3298, 3299, the ATOMx row 32a5, 32b4)
+COVERAGE_PINNED = dict(img2_run=1084, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 
