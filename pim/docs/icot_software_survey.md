@@ -603,6 +603,21 @@ has an undeclared ESP part is unchecked: none was opened.
 
 ## 4. Not in IFS: lost, unpublished or not found
 
+This section covers system software only. `named_not_held.md`
+(2026-12-04) sweeps every ICOT TR/TM title for named research systems as
+well. It finds 108 systems: 31 HELD, 7 HELD-PART, 0 PUBLIC, 70
+CITED-ONLY. Nine of the held ones sit under catalogue titles that this
+survey does not connect to their names:
+- APRICOT/0, inside IFS 21 KNOV;
+- SAX = IFS 41;
+- LAX = IFS 37;
+- COGITO = IFS 45;
+- ANDOR-II, in IFS 30;
+- a Multi-PSI Metis, in IFS 61;
+- part of GRAPE = IFS 29;
+- parts of LTB, in IFS 37, 43 and 47;
+- BUP parsers, in IFS 28 and PDSS.
+
 For each: evidence that it existed, what was searched, and who might
 hold it. "Searched" refers to this session's checks plus Appendix D of
 `literature_gaps.md` (SECONDARY: 23,910 crawled paths of the UEDA

@@ -400,6 +400,12 @@ INFERENCE/OURS (the owner allows this: memory "Infer what's missing").
 - **The FGCS'92 PIM/m benchmark programs** (`pimos_roadmap.md` §6): not
   identified as files. Search the held archives and TRs for their text
   first.
+- **Research systems named only in TR/TM titles**: `named_not_held.md`
+  (2026-12-04), one row per system, 70 CITED-ONLY.
+  - Its §3 ranks the ones that ran on PSI or PIMOS: the PSI microprogram
+    assembler, the font editor, SEMACS, the graphics tool, Coordinator,
+    PROTON, PHI, ASTRON, the Time Warp router, MASCOT.
+  - APRICOT/0 is not among them: it is held, inside IFS 21 KNOV.
 
 ## 7. The rest, one line each
 
