@@ -51,7 +51,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, twenty-first step'),
               (PU_U3E, '## U3e, F1 close'),
               (PU_U3E, '## U3e, F3 family (C)'),
-              (PU_FAMA, '## F3 family (A), first milestone'))  # an item's key in any
+              (PU_FAMA, '## F3 family (A), first milestone'),
+              (PU_U3E, '## U3e, F3 family (C) continued'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -177,7 +178,13 @@ PU_OPEN = [
      ' discriminated (quota near 2^24); the same for enqueue_goal_with_priority (F3 (C), label_mdr1:'
      ' the label in MDR1 discriminated, R15 in MDR2 only known vs STALE); its goal stack entry'
      ' cell order (0 goal, 1 lower, 2 higher) HELD, pstr bit 16 = the high-priority event INFERENCE'
-     ' (VPIM); its other arms (same / lower / non-empty entry, existing higher entry) NOT run'),
+     ' (VPIM); its other arms (same / lower / non-empty entry, existing higher entry) NOT run.'
+     ' The slit switch (F3 (C) continued): Cell 201 = a proceed (CELL_201, INFERENCE,'
+     ' OURS placement; the requeue sets R04 := 201); shift_left at 4cc5 / 4cc6 / 4c18 and proceed\'s'
+     ' event-arm words (INFERENCE, word-scoped): only bit 16\'s amount discriminated, 21c0 / 21b3'
+     ' NOT; END_PENDING_FRAMES {4cc2} (INFERENCE); 4cc7 (bit 18), 4ccd (bit 21) and the lowest'
+     ' entry\'s empty arm NOT run; STOP 1152 6c81 CCF 0e set_misc_command (switch_on_non_vector on'
+     ' an unbound variable, syspsi 6c07-6c81); prio past its rejoin diverges from pimm.py (7 wait_atom)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'

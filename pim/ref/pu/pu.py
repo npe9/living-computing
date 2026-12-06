@@ -399,7 +399,7 @@ GSET_SHIFT_WORDS.update(FAMA_SHIFT_WORDS)
 # raise again: STOP 1150 at 4cc5).
 SLIT_SHIFT_WORDS = {0x4cc5, 0x4cc6, 0x4c18}
 GSET_SHIFT_WORDS.update(SLIT_SHIFT_WORDS)
-# And proceed's event arm (u3e 1151, the proceed at cell 201,
+# And proceed's event arm (u3e 1150.1, the proceed at cell 201,
 # u3_goals.CELL_201): 21d7 XR := W1f, then one 'xr shift_left EM1' per
 # event bit, each a sign test (CNDF 3) branched on by the next word: 21d8
 # c (bit 19), 21d9 e (bit 17), 21e0 9 .. (21e0 EM1 9: bit 22), 21e6 8 (bit
@@ -417,7 +417,7 @@ GSET_SHIFT_WORDS.update(SLIT_SHIFT_WORDS)
 # XR := W1f, 21b3 'xr shift_left f', bit 16 on the sign, 21b4's
 # conditional return on it.  pstr is 0 there (2203 cleared it): NOT
 # discriminated (any amount gives sign clear).  U2's pinned stop at 21b3
-# (u2_append, the empty queue) is the same word.
+# (u2_append, the empty queue) was the same word; it moves to 21be.
 PROCEED_EVENT_SHIFT_WORDS = {0x21d8, 0x21d9, 0x21e0, 0x21e6, 0x21ed, 0x21fb, 0x21c0, 0x21b3}
 GSET_SHIFT_WORDS.update(PROCEED_EVENT_SHIFT_WORDS)
 # An instruction may end with a return still on the micro stack when the

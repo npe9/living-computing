@@ -62,21 +62,31 @@ lands on are sampled N times (MODEL-ONLY).  tools/boot_census/
 form_shapes.tsv holds the 80 form kinds' census shapes first seen before
 1157 and one row per kind for the rest.
 
-HOW FAR THE MODEL REACHES.  pimf runs 1144 instructions, u3e's k 0..1149
-(the 6 guard_to_alt steps skipped), ~300k instructions/s, and stops at
-k 1150, execute, on the slit event 1142's enqueue_goal_with_priority
-raised (F3 family (C), 2026-12-05; it stopped at 1142 before, no routine
-and no form).  Every census shape first seen at or after 1150 is
-UNREACHED (printed with its census index and count, never filled from
-FORMS or pimm.py); see REACH_STOP and the suite's pin for the counts.
+HOW FAR THE MODEL REACHES.  pimf runs 1150 instructions, u3e's k 0..1151
+with the firmware-order segment 1150.1-1150.4 between 1150 and 1151 (the
+slit switch: proceed at cell 201, the higher goal's try_me_else,
+wait_atom, otherwise; F3 family (C) continued, 2026-12-05), ~265k
+instructions/s, and stops at k 1152, switch_on_non_vector on an unbound
+REFo (pimf raises; ref/pu stops at 6c81, CCF 0e).  PLAN DECISION 4 (owner,
+2026-12-05): past u3e 1150 the firmware's order is not pimm.py's, so a
+census index at or after ORDER_SPLIT (1151) names pimm.py's instruction:
+such a row is sampled BY KIND + SHAPE in the model's own run (the model
+occurrences of the same kind and MRB-blind key; 'by kind + shape' in the
+row), never at its index, and is UNREACHED when the model has none.  A
+step k of the form 'K.J' is the J-th firmware-order instruction after
+u3e's K.
 
-MEASURED 2026-12-05, F3 family (C) (--table 3): 66 of 80 form kinds run,
-64 with every sample equal (put_structured_constant differs at 31db;
-execute's third REFo,REFo,REFo sample is k 1150, the reach stop, where
-both pimf and ref/pu stop); 269 census shapes run at their census index
-(265 equal), 1 not run (wait_nil, skipped), 11 model-only shapes (all
-equal); 568 samples, 562 equal.  --calibrate: 1145 boundaries, 1139
-equal (the 5 put_structured_constant and k 1150).  (At F1's close: 65 of
+MEASURED 2026-12-05, F3 family (C) continued (--table 3): 66 of 80 form
+kinds run, 64 with every sample equal (put_structured_constant differs at
+31db; switch_on_non_vector's model-only REFo,REFo,REFo sample is k 1152,
+the reach stop, where both stop); 271 census shapes run (268 equal; two by
+kind + shape past 1151: wait_atom REFo,REFo,REFo census 1155 and otherwise
+STRGo,INTo,- census 1156, both equal), 1 not run (wait_nil, skipped), 13
+model-only shapes (12 equal: + proceed REFo,REFo,REFo, the proceed at cell
+201); 572 samples, 566 equal; 8019 shapes UNREACHED.  --calibrate: 1151
+boundaries, 1145 equal (the 5 put_structured_constant and k 1152).  (At
+F3 (C): 1145 / 1139, stop k 1150, execute's third REFo,REFo,REFo sample
+was the stop; it is now equal.)  (At F1's close: 65 of
 79, 267 shapes, 565 samples / 560, 1137 / 1131, stop k 1142.)  The two
 named fields:
   put_structured_constant, 31db: its entry word's JMPF 1 'end?' tests a
@@ -628,8 +638,8 @@ def table(n, kind='all', shp='all', quiet=False, verbose=False):
             print(row_line(r))
         nk = len(fk) if kind == 'all' else 1
         print('routine_check %s %s N=%d: %d of %d kind(s) run, %d with every sample equal, %d with a'
-              ' difference (%s); %d not reached (%s); census shapes before k %d: %d run at their census'
-              ' index (%d all equal), %d not run; %d model-only shapes (%d all equal); %d census shapes'
+              ' difference (%s); %d not reached (%s); census shapes before k %d: %d run (at their census'
+              ' index, or by kind + shape past ORDER_SPLIT; %d all equal), %d not run; %d model-only shapes (%d all equal); %d census shapes'
               ' UNREACHED; %d samples (MODEL-STARTED), %d equal; %.1f s'
               % (kind, shp, n, len(cnt['kinds']), nk, len(cnt['kinds_ok']), len(cnt['kinds_bad']),
                  ', '.join('%s at k %s' % (k, v[0]) for k, v in sorted(cnt['kinds_bad'].items())) or 'none',
