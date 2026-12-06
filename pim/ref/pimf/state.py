@@ -36,7 +36,9 @@ THE COMPARED STATE (pimf_vs_u3e.py compares all of it at each boundary)
   w1f   W1f, the only work register live across a boundary (the boot's
         crr arm writes it, 20a8; the page loop of new_vector reads it):
         record_u3e / pimf_vs_u3e's poison probe shows every other W and
-        MAR1/2, MDR1/2, XR, YR dead at every boundary
+        MAR1/2, MDR1/2, XR, YR dead at every boundary.  It is rassy's
+        'pstr'; bit 16 (10000) is set by enqueue_goal_with_priority's
+        4d25 with slit_check, VPIM's _HIGH_PRIO_GOAL_EVENT (INFERENCE)
   istr  the special register istr (SREG_OURS: 0, OURS), read by the
         merger's 3c44
   flags SUSPF, the suspension flag (rassy 'cond' 20 / MCF set_ reset_;
@@ -52,7 +54,7 @@ THE COMPARED STATE (pimf_vs_u3e.py compares all of it at each boundary)
 
 NOT STATE (dead at every boundary, proved by the poison probe
 live_u3e.py: each poisoned or deleted before every instruction, u3e
-still 1136): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the special
+still 1144): W00-W1e, MAR1, MAR2, MDR1, MDR2, XR, YR, the special
 registers but istr (jr, wcs0-2, mcr: display_console's request, which
 pimf keeps as its console output instead), the flags CGCF, sw00, sw01.
 MRP and COL are the S stage's chain reports, made new by every
@@ -95,6 +97,13 @@ record's address)
       (kbnheap.kl1; u3e ninth step)
   suspension: the variable cell becomes {HOOKo, rec} (u3_goals
       cmp_suspend)
+  goal stack entry (F3 (C), held 4d1a-4d3e at u3e 1142): 4 cells at
+      gseb (cell b6) + (priority >> gsesh (cell b7)) x 4: 0 the top goal
+      {HOOKo, rec} (its records chained through cell 15), 1 the lower
+      entry {REFo, ..}, 2 the higher entry {REFo, ..}; hpr (a0000014,
+      the CSP's csp_system_address_table) the highest entry.  The
+      current goal's entry is the one of R12.  VPIM's entry
+      (str_pr_goal_stack.psl.c) orders them 2, 0, 3 (1 its priority).
 """
 
 STALE = 'POISON:STALE'      # the recorder's name for PU.STALE

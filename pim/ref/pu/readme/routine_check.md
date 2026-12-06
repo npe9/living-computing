@@ -15,7 +15,7 @@ header. In short:
 - **Compared.** R (with R04), A, the whole memory, W1f, istr, the
   `state.FLAGS` and the next pc. No field is masked.
 - **Samples.** Each census row of a kind and operand shape whose first
-  index is below 1142 is run AT that index (u3e's step k), and at N - 1
+  index is below the reach (1150) is run AT that index (u3e's step k), and at N - 1
   more of the model's occurrences of the shape the model has there.
   - The census shape is taken on `pimm.py`'s registers, the model's on
     the firmware's. They differ where `pimm.py` keeps a reference the
@@ -23,33 +23,35 @@ header. In short:
     printed.
   - Shapes no census row lands on are MODEL-ONLY rows.
   - `tools/boot_census/form_shapes.tsv` holds the census rows.
-- **Reach.** pimf runs 1136 instructions (u3e's k 0-1141, at about 270k
-  instructions/s) and stops at k 1142 `enqueue_goal_with_priority`. That
-  instruction has no routine in pimf and no `setup.FORMS` entry. Every
-  census shape first seen at or after 1142 is UNREACHED. None is filled
-  from FORMS or from `pimm.py`.
+- **Reach.** pimf runs 1144 instructions (u3e's k 0-1149, at about 300k
+  instructions/s) and stops at k 1150 `execute`, on the slit event that
+  1142's `enqueue_goal_with_priority` raised (F3 (C), below; it stopped
+  at 1142 until then). Every census shape first seen at or after 1150 is
+  UNREACHED. None is filled from FORMS or from `pimm.py`.
 
-## Measured (2026-12-05, `--table 3`)
+## Measured (2026-12-05, `--table 3`, after F3 family (C))
 
-- **Kinds.** 65 of the 79 form kinds run. 64 have every sample equal.
-  `put_structured_constant` stops on a named field (31db, below). The
-  other 14 kinds are first seen at k 1184 or later, so they are not
-  reached.
-- **Census shapes.** 267 run at their census index, 264 of them equal.
+- **Kinds.** 66 of the 80 form kinds run. 64 have every sample equal.
+  - `put_structured_constant` stops on a named field (31db, below).
+  - `execute`'s third REFo,REFo,REFo sample is k 1150, the reach stop,
+    where pimf and ref/pu both stop.
+  - The other 14 kinds are first seen at k 1184 or later, so they are not
+    reached.
+- **Census shapes.** 269 run at their census index, 265 of them equal.
   One is not run: `wait_nil` at 177, a step u3e skips as declared.
-- **Model-only shapes.** 12, all equal.
-- **Samples.** 565 in all (MODEL-STARTED), 560 equal.
+- **Model-only shapes.** 11, all equal.
+- **Samples.** 568 in all (MODEL-STARTED), 562 equal.
 - **Unreached shapes.** 8022.
 - **Other runs.**
-  - `--calibrate` runs every boundary the model reaches: 1137, of which
-    1131 are equal. The six that differ are the 5
-    `put_structured_constant` samples and k 1142.
-  - `--strict` runs the model with no harness input. It reaches 356
-    instructions, and 351 of 357 boundaries are equal. The merger's
-    `get_value` (u3e's k 339) is equal from the model's own pre-state:
-    the held words take the reuse arm, as pimf does. The stop is
-    `collect_vector`, and there both pimf and ref/pu stop.
+  - `--calibrate` runs every boundary the model reaches: 1145, of which
+    1139 are equal. The six that differ are the 5
+    `put_structured_constant` samples and k 1150.
+  - `--suite`'s N = 1 sample: 66 kinds, 65 all equal, 269 census shapes,
+    280 samples, 277 equal (SUITE_PIN). `--strict`, the model with no
+    harness input, equals `--calibrate`: 1145 / 1139, stop 1144 (k 1150).
 - **Time.** `--suite` takes 15 s.
+- At F1's close (before F3 (C)): 65 of 79 kinds, 267 shapes, 565 / 560
+  samples, 1137 / 1131 boundaries, stop k 1142.
 
 ## The named fields
 
@@ -73,33 +75,148 @@ it. `--fields` tries two readings:
 Both readings give False on every sample, because the constants met are
 STRGx. So the two are NOT discriminated.
 
-**`enqueue_goal_with_priority`, k 1142 (`--p1142`).** The model's
-pre-state has x = 0e, A[0e] = {INT, ed7ff128}
-(`calculate_priority_from_minimum`'s result) and R15 = {GOAL, ffff50}.
-The entry is 4c5c, nano-code DFF 1, ODPF 0, OS1F 2, ODSF 0, EMO1 5.
+**`enqueue_goal_with_priority`, k 1142 (`--p1142`): decided (F3 family
+(C), 2026-12-05).** F2 left two questions open here. Both are now decided
+on the held words, MODEL-STARTED from pimf's pre-state (x = 0e, A[0e] =
+{INT, ed7ff128}, R12 = cpr = 0, R15 = {GOAL, ffff50}). The routine runs
+to its end: 45 words, 4c5c-4c66 with 4c25-4c2e, 3349 and 4d1a-4d3e.
 
-- With no S-stage MDR1, 4c5d's JMPF f has no usable COND. 4c5c forms it
-  from MDR1 (CNDF a; R0d := MDR1).
-- The two S-stage readings, applied in-process only (`setup.FORMS` is
-  untouched):
-  - MDR1 := the label (enqueue_goal's form);
-  - MDR1 := A[x], the priority.
+`--p1142` runs all six combinations against pimf's own step, OBSERVED:
 
-  Both give COND true, because both values have tag INT. So 4c5d's call
-  of 4caa is not taken, and the two readings are NOT told apart.
-- Under both readings the run stops at **4c5f**: `YR := select d`, WRBF
-  set, EM1 19. ref/pu reads a WRBF-set select d as R(10 | EM1) only for
-  EM1 0-f, and every other such word in the image has EM1 0-f. The
-  candidates:
-  - R19 (fvp): R(10 | EM1) read past f;
-  - W0d: the select's own number, as in `asm/mekbn.py --rtl`'s static
-    `YR<-W0d` and the `wsel_d_off` reading.
+| S-stage MDR1 | 4c5f YR | result |
+|---|---|---|
+| the label | EM3 (1) | **equal** |
+| the label | R19 | R16 = ccc + R19's address (e0008fd2) |
+| the label | W0d | R16 STALE (W0d is dead) |
+| A[x] | EM3 | cell 12 {COD, ed7ff128}: the priority as the code |
+| A[x] | R19 / W0d | both differences |
 
-  Given either one in-process, the run stops next at 4c60: select d with
-  WRBF clear, EM1 11. W(EM1) needs EM1 10-1f, and 4c60's EM is also its
-  jump to 4c92. So the value 4c5f reads is not used before that stop.
+**The S-stage MDR1 is the label** (setup FORMS `label_mdr1`,
+`LABEL_MDR1_ODSF`). R15 goes into MDR2 (`LABEL_MDR1_MDR2_EMO1`).
+- Nano-code: OS1F 2 is the thesis's source (2), "an operand field of the
+  instruction" (printed p.128). The three other OS1F 2 / EMO1 5 entries
+  put the label in the register their ODSF names (enqueue_goal_external
+  ODSF 1 and execute_external ODSF 3: MAR1; execute ODSF 2: MDR2) and
+  R(10 | EMO1) = R15 in a data register. So ODSF 0 is MDR1, the one left.
+  INFERENCE with support.
+- The held words: 4c5c writes W10 := MDR1 (the S-stage value) while it
+  loads MDR1 := opd9 = A[x]. CNDF a tests the S1 tag (A[x]'s, INT), so
+  COND is the priority's tag. That is why F2 saw COND true under both
+  readings: COND never looked at the S-stage MDR1. 4c5d keeps the
+  priority in W11. The record's code cell is {COD, W10} (4c26), as in
+  enqueue_goal's 4c03.
+- Discriminated. With MDR1 := A[x], cell 12 holds the priority, where
+  pimm.py's code is the label (u3e FAIL 1142, injection `egp_mdr1_x`).
+- R15 in MDR2: 4c5e makes R15 := MDR2 - 1, crr - 1, as 4c0e does. Only
+  "known vs STALE" is discriminated (`egp_mdr2_stale`: R15 STALE). The
+  value is not, as for enqueue_goal_external (quota near 2^24).
 
-This is the F3 family (C) frontier.
+**4c5f's YR is the immediate EM3**, neither F2 candidate
+(`pu.RULES['s2_imm_wrbf']`, word-scoped `S2_IMM_WRBF_WORDS = {4c5f}`).
+- The select is on the S2 bus (SC2F d, SD2F 1), not S1 or DSTF.
+  HELD-SOURCE: rassy's `sc2f/8` (@24b7, a hash on SC2F) arm d
+  (@266f-2674) prints hex(EM3), its argument 4, and tests no WRBF. Its
+  arm e (@2675) is the one that reads more arguments. So the S2 select
+  d is EM3 with WRBF set as well as clear (`S2_IMM` covered only WRBF
+  clear).
+- Here EM3 = 1, and 4c60's R16 := MAR2 + YR is ccc + 1, enqueue_goal's
+  count.
+- Census: 21 image-2 words have SC2F d, WRBF set and an S2 destination,
+  and none was run before. EM3 is 1-7 or f in all of them. EM1 is over f
+  in 9 of them, where R(10 | EM1) would name no register. 8 of
+  `wsel_d_em1`'s 14 counter-examples (0517, 0ab4-0abc, 1989, 357c, 4172,
+  4c5f, 63d6) are such S2 selects, not that rule's at all.
+- Word-scoped, as `PULL_WRBF_WORDS` (500b) is for the same arm table.
+  The other 20 words are read, not run.
+- Injections: `s2_imm_wrbf_off` STOP 1142 at 4c5f; `egp_yr_r19` FAIL
+  1142 R16 e0008fd2; `egp_yr_w0d` STOP 1142 at 4c5f (read of W0d, never
+  set).
+
+**4c60**: SC1F select d, WRBF clear, EM1 11, JMPF b to 4c92 (EM2 09, EM3
+2): MDR1 := W11, the priority 4c5d kept. `LONG_EM1_FREE_W_WORDS` gets
+4c60 (INFERENCE, as 3452). Injection `long_em1_free_w_4c60_off`: STOP
+1142 at 4c60. Not taken (no slit event), so 4c61 carries on.
+
+**The routine** (u3_goals `cmp_enqueue_priority`, pimf
+`enqueue_goal_with_priority_4c5c`). It is VPIM's
+`f_PushGoalToStackWithPriority_Sub` (`functions/f_reduce_goal_queue.psl.c`
+194-310, HELD-SOURCE for the algorithm), with PIM/m's own entry layout:
+- the record (R10's): {GOAL, n}, the arguments, 12 {COD, label}, 13 the
+  priority, 14 R13, 15 the link (4c25-4c2e). R10 := R1b as it stands (4c2e
+  MAR1 := R1b, 4c62 R10 := MAR1: HOOKo in u3e, REFo in `prio`, so the two
+  samples tell "as is" from {HOOKo, ..}). R1b := its link (3349); crr - 1,
+  ccc + 1.
+- the goal stack entry: gseb (cell b6) + (priority >> gsesh (cell b7)) x 4
+  (4d38-4d3e), the PIMM.PARAM names. VPIM `s_GetEntryPosition`
+  (`structures/str_pr_goal_stack.psl.c` 460-472) also uses 4-cell
+  entries. The current goal's entry C uses R12 (cpr).
+- E differs from C (4d1c-4d1d): the goal goes onto E's own stack, [E] :=
+  {HOOKo, record}, cell 15 the old [E] (4d1f-4d21). R14 is untouched.
+- E was empty (4d20 CNDF 9 on nil), above C (4d21 CNDF 3) and no higher
+  entry is set (pstr = W1f bit 16 clear, 4d22). This is VPIM's (2.a),
+  "the first goal of a priority above the current one":
+  - pstr |= 10000 (4d25, ALF 3 EM2 19 = or) and MCF set_slit_check;
+  - hpr := {REFo, E} ((10 : 20) decimal is `hpr` in the CSP's
+    csp_system_address_table, cell a0000014);
+  - [E + 1] := {REFo, C}, the lower link;
+  - [C + 2] := {REFo, E}, the higher link.
+
+  The VPIM counterparts are s_InsertAsHighestStackEntry, s_SetMaxPriority
+  and b_SetEventFlag(_HIGH_PRIO_GOAL_EVENT).
+- Labels:
+  - PIM/m's entry offsets (0 goal, 1 lower, 2 higher) are the held
+    words'. VPIM's are 2, 0, 3, with the physical priority in 1.
+  - Bit 16 as the high-priority event is INFERENCE from VPIM (its flag
+    is `_SCR_FLAG_10`).
+  - The index is PRINTED: PIMM.PARAM's own comment on gsesh is "Goal
+    Stack Entry Table "GSET" Shift Count (16'20 - log2(Entry))"
+    (`docs/pseudo_pimm_microcode.md` "gseb = 10:B800"). The held 4d3b
+    computes exactly 32 - [b7] = log2(entries) = 8, and 4d3c shifts
+    the priority right by 32 minus that (rassy `shift_right_32m`).
+  - The structure is PRINTED for Multi-PSI/V2: "a goal stack table ...
+    pointers to goal stacks corresponding to physical priorities. The
+    processor picks up the topmost goal of the highest non-empty goal
+    stack" (TR-585 sec. 3). The pre-emption is printed there too: the
+    leftmost goal runs next "unless the goal stack of the higher priority
+    has a goal" (TR-715 4.1), and every reduction ends with a slit check
+    (TR-715 4.1). These are quoted in `docs/literature_gaps.md`
+    "Multi-PSI/V2".
+  - No TM-862 page and no other pim/docs text gives hpr, the entry's
+    cell order or pstr's bits; grep of pim/docs found only PIMM.PARAM's
+    names.
+- R16 (ccc) counts the goals on higher entries too (u3_goals `r16_check`
+  `prio_goals`, VPIM's `D_GoalCntInStack` at PUSH). Injection
+  `r16_no_prio`: FAIL 1142.
+- pimm.py has one ready queue and drops the priority (OURS). Its record
+  is mapped to the firmware's, and its link is not compared.
+- Arms not run (each a named FAIL in u3_goals, an Unreached in pimf):
+  - a non-INT priority (4caa, the dereference);
+  - a slit event at 4c60 / 4c28;
+  - the R1b refill (3350);
+  - E = C (4d1e, R14's push);
+  - a non-empty E;
+  - E below C (4d23, VPIM (1.c));
+  - an existing higher entry (4d26, VPIM (3.a) / (3.b)).
+
+**Samples.** k 1142 (u3e) and u3_goals `prio`'s 4 (priority 063fff9c,
+entry a000b818) both take the (2.a) arm. The census has 60 occurrences in
+all, in three shapes (a census re-run on this branch, `tools/boot_census/`
+README): A[x] INTo and A[y] INTo 40 times, first 1142, sampled and equal
+(`routine_check.py enqueue_goal_with_priority`); A[y] a REFo to a REFo 8
+times, first 1606, and a REFo to an INTo 12 times, first 173,575,787,
+both UNREACHED (past the 1150 stop).
+
+**Where it stops next.** 4d25 sets slit_check, so the next instruction
+that tests it takes its event arm. That is u3e's 1150 `execute`, 4cc0's
+CNDF 7 EM1 19, then 4cc5, whose ALU `shift_left` is not decided. `prio`
+stops at the same word. Statically, 4cc5-4cd4 call the event handler 4cf4
+and jump to 4c11, the goal switch that slice's requeue uses. So the
+firmware pre-empts the running goal for the new higher-priority one,
+which pimm.py, with no priorities, does not. From 1150 on, pimm.py's
+instruction order and the firmware's differ. The census indices past
+1150 (set_integer 1184, get_integer 1382, ...) are pimm.py's order, not
+the firmware's: reaching them needs the event arm decoded and the
+compare moved to pimf.
 
 ## Per kind (`--table 3`; samples = the census index + up to 2 more per shape)
 

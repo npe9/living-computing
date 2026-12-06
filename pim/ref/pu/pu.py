@@ -1464,7 +1464,12 @@ RULES = {
     # S2 immediate, an EM jump target).  Counter-evidence kept: of the 99
     # words, 14 also use EM1 elsewhere (0517, 0ab4-0abc, 1989, 357c, 3c39,
     # 4172, 4c5f, 63d6, 75a4, 79c9 by CNDF 7 / MCF / SC2F 8), where the
-    # reading would double-use the field.  Off (the injection
+    # reading would double-use the field.  F3 (C), 2026-12-05: of those,
+    # 0517, 0ab4-0abc, 1989, 357c, 4172, 4c5f and 63d6 are S2 selects
+    # (SC2F d, WRBF set): rassy's sc2f/8 prints EM3 there, an immediate
+    # (RULES['s2_imm_wrbf'], decided at 4c5f and word-scoped there), so
+    # 8 of the 14 counter-examples are not this reading's at all: support
+    # for R(10 | EM1) being a DSTF / SC1F reading.  Off (the injection
     # 'wsel_d_off'): W0d again.  Census: 53 of the 99 select-d words
     # are admitted (EM1 0-f, no other EM1 consumer).
     'wsel_d_em1': True,
@@ -1838,6 +1843,23 @@ RULES = {
     # (twovar: SC1F 5, EM1 25, the old 'W05'; rassy prints '25').
     # Injection 's1_imm_wrbf_off': W05-W07 again (the old wrbf reading).
     's1_imm_wrbf': True,
+    # F3 family (C), 2026-12-05: S2 select d is the immediate EM3 with WRBF
+    # set too (S2_IMM; before, a WRBF-set S2 select d fell to sel_name's
+    # R(10 | EM1), RULES['wsel_d_em1']).  HELD-SOURCE: rassy's sc2f/8
+    # (@24b7, a hash on SC2F) arm d (@266f-2674) prints hex(EM3), its
+    # argument 4, and reads no other argument (no WRBF test; arm e at
+    # @2675 is the one that does).  Census (image 2): 21 words with SC2F
+    # d, WRBF set and an S2 destination, none run before; EM3 is 1-7 or f
+    # in all, EM1 over f in 9 of them (0175 0517 0ab4-0abc 1989), so
+    # R(10 | EM1) would not even name a register there.  Run at 4c5f
+    # (enqueue_goal_with_priority, u3e 1142): YR := 1, and 4c60's
+    # R16 := MAR2 + YR is ccc + 1, enqueue_goal's count (pimf enqueue).
+    # Word-scoped (S2_IMM_WRBF_WORDS, as PULL_WRBF_WORDS for the same arm
+    # table): only 4c5f is run; the other 20 are read, not run.  Injections
+    # (u3e_ipl.py): 's2_imm_wrbf_off' (the old R(10 | EM1) reading: STOP at
+    # 4c5f, EM1 19 used by CNDF 7), 'egp_yr_r19' / 'egp_yr_w0d' (F2's two
+    # candidates given at 4c5f: R16 = ccc + R19 / a STALE YR).
+    's2_imm_wrbf': True,
     # The rassy-decoding step: CNDF e / f, a masked compare of a tag's top
     # bits (COND_RULES, _cnd_tag_upper).  HELD-SOURCE: rassy's cndf/7 arms e
     # (@907) and f (@922), run on every EM1, print 'cond tag(OPD = EM1 &
@@ -1936,6 +1958,7 @@ EXT_IR = {0: (0, 32, False), 1: (0, 16, False), 2: (0, 24, False), 3: (16, 16, F
           8: (0, 32, False), 9: (0, 16, True), 0xa: (0, 24, True), 0xb: (16, 16, True),
           0xc: (0, 8, True), 0xd: (8, 8, True), 0xe: (16, 8, True), 0xf: (24, 8, True)}
 S2_IMM = {0xd: 'EM3'}
+S2_IMM_WRBF_WORDS = {0x4c5f}    # RULES['s2_imm_wrbf'], word-scoped (F3 (C))
 # ALF 2's byte_operation (RULES['alf2']): EM2 -> (shift, width, signed),
 # rassy's keys 1-7 and 9-f, EXT_IR's rows; 0 and 8 are not field
 # extracts (tag_to_value, prior) and are left out.
@@ -2254,6 +2277,11 @@ LONG_EM1_FREE_W_WORDS.add(0x0e0b)
 # [MAR1] := MDR1 (u3e_ipl 1009, read_variable through a REFo element to a
 # bound value).  INFERENCE as 3452's.  Injection 'long_em1_free_w_3443_off'.
 LONG_EM1_FREE_W_WORDS.add(0x3443)
+# F3 family (C), 2026-12-05: 4c60 (SC1F select d, WRBF clear, EM1 11, JMPF
+# b to 4c92 = 4c00 | EM2 09 << 4 | EM3 2): MDR1 := W11, the priority 4c5d
+# kept there (enqueue_goal_with_priority, u3e 1142).  INFERENCE as 3452's.
+# Injection 'long_em1_free_w_4c60_off' (u3e_ipl.py).
+LONG_EM1_FREE_W_WORDS.add(0x4c60)
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
@@ -2372,7 +2400,8 @@ class PU:
                 return self.read_dr(upc)
             return (0, 0)
         imm = (S1_IMM if bus == 1 else S2_IMM).get(sel) if EM_IMM else None
-        if imm and (not bit(x, mekbn.WRB_BIT) or (bus == 1 and RULES['s1_imm_wrbf'])):
+        if imm and (not bit(x, mekbn.WRB_BIT) or (bus == 1 and RULES['s1_imm_wrbf'])
+                    or (bus == 2 and RULES['s2_imm_wrbf'] and upc in S2_IMM_WRBF_WORDS)):
             # an EM-field immediate on the bus (S1_IMM / S2_IMM, rassy)
             v = (0, field(x, imm))
             self._reads.append((imm, v))

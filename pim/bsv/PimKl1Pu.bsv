@@ -371,7 +371,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       // thirteenth step, read_variable's unbound row)
       // U3e fourteenth step: 3c5e too, and JMPF a (pu.LONG_JMPF_W: rassy's
       // jmpf/9 arm a prints its target with long/4)
-      Bool longFree = (upc == 'h3da2 || upc == 'h3452 || upc == 'h3c5e || upc == 'h0e0b || upc == 'h3443) && !em1OtherFieldNoJump(x)
+      // F3 family (C): 4c60 too (enqueue_goal_with_priority, MDR1 := W11)
+      Bool longFree = (upc == 'h3da2 || upc == 'h3452 || upc == 'h3c5e || upc == 'h0e0b || upc == 'h3443
+                       || upc == 'h4c60) && !em1OtherFieldNoJump(x)
                       && (fJMP(x) == 3 || fJMP(x) == 6 || fJMP(x) == 7 || fJMP(x) == 'ha
                           || fJMP(x) == 'hb || fJMP(x) == 'he || fJMP(x) == 'hf);
       if (fEM1(x) < 'h10 || fEM1(x) > 'h1f || (em1OtherField(x) && !longFree)) s = s | sb(21);
@@ -397,7 +399,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   // pu.read_sel
   function Rd readSel(MW x, Bit#(5) sel, Bool bus1);
     Rd r = Rd { stop: 0, v: pv(0, 0), log: Invalid, step: Invalid };
-    Bool imm = bus1 ? (sel >= 5 && sel <= 7) : (sel == 'hd && !fWRB(x));   // S1_IMM / S2_IMM
+    // S1_IMM / S2_IMM; S2 select d with WRBF set at 4c5f (pu.S2_IMM_WRBF_WORDS, F3 (C))
+    Bool imm = bus1 ? (sel >= 5 && sel <= 7) : (sel == 'hd && (!fWRB(x) || upc == 'h4c5f));
     if (sel == 0 && !fWRB(x) && bus1 && (upc == 'h3c45 || upc == 'h3e40)) begin   // DR_WORDS: DR (pu.read_dr)
       // 3e40: the previous word's WRBF may be set (pu.DR_WRB_WORDS, the merger replacement)
       if ((upc == 'h3e40 ? prevSregW : prevSreg) != tagged Valid 34 || istr.k != KVal) r.stop = r.stop | sb(5);

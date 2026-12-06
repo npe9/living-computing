@@ -702,9 +702,15 @@ TWOVAR_PIMM_HOOKS = [2]
 # formula, DECLARE_PRIO_FORMULA; digits 4 and 6: table rows 1d84 / 1d86),
 # set_variable matches, and the stop is enqueue_goal_with_priority's
 # set-up (no setup.FORMS entry: pimm.py drops the priority).
-PRIO_WORDS = 44
-PRIO_PINNED = dict(steps=15, matched=4, slices=0, picks=0, words=PRIO_WORDS,
-                   stop=(4, "'no set-up form for enqueue_goal_with_priority'"),
+# F3 family (C) (2026-12-05): enqueue_goal_with_priority runs (setup FORMS
+# 'label_mdr1'; cmp_enqueue_priority), a second sample of its (2.a) arm on
+# another pre-state: priority 063fff9c -> entry a000b818, and R1b tagged
+# REFo (the boot's refill), so R10 := R1b keeps that tag (4c2e / 4c62), where
+# u3e 1142's R1b was HOOKo: the two samples tell 'R1b as is' from {HOOKo,
+# ..}.  The stop moves to 5, execute's slit event arm 4cc5, as u3e's 1150.
+PRIO_WORDS = 91
+PRIO_PINNED = dict(steps=15, matched=5, slices=0, picks=0, words=PRIO_WORDS,
+                   stop=(5, '4cc5: ALU operation shift_left'),
                    residual=([], ['R19', 'cell f2000000'], []))
 STOP_PINS = {'slice': lambda: SLICE_HELD_PINNED, 'crr_proceed': lambda: CRRP_HELD_PINNED,
              'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED,
@@ -1400,6 +1406,7 @@ def chain(p, w):
 
 
 R16_COUNTS_SUSPENDED = True   # injection 'r16_queue_only'
+R16_COUNTS_PRIO = True        # injection 'r16_no_prio' (F3 (C): enqueue_goal_with_priority's goal uncounted)
 
 
 def r16_check(p, what, susp=0):
@@ -1413,9 +1420,11 @@ def r16_check(p, what, susp=0):
     'r16_queue_only' (the step-2 reading): FAIL at the suspend."""
     q = chain(p, p.r.get(0x14))
     r16 = p.r.get(0x16)
-    n = len(q) + 1 + (susp if R16_COUNTS_SUSPENDED else 0)
+    hi = prio_goals(p) if R16_COUNTS_PRIO else 0     # F3 (C): the higher priority entries' goals
+    n = len(q) + 1 + (susp if R16_COUNTS_SUSPENDED else 0) + hi
     if not r16 or r16[1] != n:
-        return ['%s: R16 %s, queue length %d + 1 + %d suspended' % (what, fmt(r16), len(q), susp)]
+        return ['%s: R16 %s, queue length %d + 1 + %d suspended + %d on higher entries'
+                % (what, fmt(r16), len(q), susp, hi)]
     return []
 
 
@@ -1577,6 +1586,9 @@ def run(verbose=False, entry=None, prog=None):
         elif base == 'enqueue_goal_external' and EGE_AS_ENQUEUE:
             fails = cmp_enqueue_external(p, m, rn, lines, after, prev_after, an0, mem0, r0,
                                          fw2pg, pg2fw, n0, pc, cellv)
+        elif base == 'enqueue_goal_with_priority' and EGP_DECLARE:
+            fails = cmp_enqueue_priority(p, m, rn, lines, after, prev_after, an0, mem0, r0,
+                                         fw2pg, pg2fw, n0, pc, cellv)
         elif base == 'execute_external' and EEX_DECLARE:
             fails = cmp_execute_external(p, m, rn, lines, after, name, an0, mem0, pc, cellv,
                                          r04_0, n0)
@@ -1700,8 +1712,8 @@ def run(verbose=False, entry=None, prog=None):
                 fails += U2.compare_next_pc(p, m, pc, after, name, r04_0)
         if DECLARE_R19_REFILL and R19_REFILL in [u for u, _ in p.trace[n0:]]:
             fails = declare_r19_refill(p, r0, fails)
-        if base in ('enqueue_goal', 'enqueue_goal_external', 'proceed', 'suspend', 'wake',
-                    'slice') or base == 'merge' and DECLARE_MERGER:
+        if base in ('enqueue_goal', 'enqueue_goal_external', 'enqueue_goal_with_priority',
+                    'proceed', 'suspend', 'wake', 'slice') or base == 'merge' and DECLARE_MERGER:
             fails += r16_check(p, name, out['suspends'] - out['wakes'] + out['mergers'])
         if UNPAIR_FREED:
             # the freed cells' pairings end (UNPAIR_FREED)
@@ -2103,6 +2115,124 @@ def cmp_enqueue_external(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2
     for c, r in EGE_CELLS_13_14:
         if p.mem.get(rec + c) != r0.get(r):
             fails.append('cell %d %s, R%02x %s' % (c, fmt(p.mem.get(rec + c)), r, fmt(r0.get(r))))
+    return fails
+
+
+# F3 family (C), 2026-12-05: enqueue_goal_with_priority x, label (entry 4c5c,
+# setup FORMS 'label_mdr1'), u3e 1142.  The held routine (45 words, 4c5c-4c66
+# with 4c25-4c2e, 3349, 4d1a-4d3e) is VPIM's f_PushGoalToStackWithPriority_Sub
+# (functions/f_reduce_goal_queue.psl.c 194-310, HELD-SOURCE for the
+# algorithm) with PIM/m's own entry layout:
+#   - the record: R10's, {GOAL, n}, cells 1..n the arguments, 12 {COD,
+#     label}, 13 the priority A[x] (the goal's own, VPIM's "overwrite the
+#     priority", klb_fork.psl.c 263-266), 14 R13, 15 the link (4c25-4c2e,
+#     enqueue_goal_external's record writer); R10 := the next off R1b (3349);
+#     crr - 1 (4c5e), ccc + 1 (4c5f-4c60: YR := EM3 1, pu RULES['s2_imm_wrbf']);
+#   - the goal stack entry of the priority: gseb (cell b6) + (prio >> gsesh
+#     (cell b7)) * 4 (4d38-4d3e; PIMM.PARAM's names, u3_goals PARAM_PLAIN;
+#     VPIM s_GetEntryPosition, str_pr_goal_stack.psl.c 460-472: base + (phys
+#     - min) * 4, 4-cell entries, logical >> shift);
+#   - the entry differs from the current goal's (R12 = cpr; 4d1c-4d1d): the
+#     goal goes onto the entry's own stack, [E] := {HOOKo, record}, cell 15
+#     the entry's old top (4d1f-4d21; VPIM (1.b)-(3.b) "PUSH"); R14 is not
+#     touched;
+#   - the entry was empty (nil, 4d20 CNDF 9), higher than the current
+#     (4d21 CNDF 3) and no higher entry yet (pstr = W1f bit 16 clear, 4d22):
+#     VPIM's (2.a) "the first goal of a priority above the current one":
+#     the event flag set (W1f |= 10000, 4d25, and MCF set_slit_check), hpr
+#     (10 : 20, PIMM.PARAM's name for (10 : 14) hex, csp_system_address_table)
+#     := {REFo, E}, E + 1 := {REFo, C} (the lower link), C + 2 := {REFo, E}
+#     (the higher link) (4d25-4d2c; VPIM s_InsertAsHighestStackEntry and
+#     s_SetMaxPriority; PIM/m's entry offsets 0 goal, 1 lower, 2 higher are
+#     the held words', VPIM's are 2, 0, 3).
+# The other arms (a non-INT priority 4caa, a slit event at 4c60 / 4c28, the
+# R1b refill 3350, the same entry 4d1e, a non-empty entry, a lower entry
+# 4d23, an existing higher entry 4d26) are not run: FAIL here, named.
+# pimm.py has one ready queue and drops the priority (OURS): its record is
+# mapped to the firmware's (fw2pg) and its link is not compared.
+HPR = 0xa0000014            # (10 : 14), PIMM.PARAM / the CSP's 'hpr'
+GSEB_CELL, GSESH_CELL = 0xb6, 0xb7    # PARAM_PLAIN (the cells; GSEB / GSESH above are the values)
+PSTR_HIGH_PRIO = 0x10000    # W1f (rassy 'pstr') bit 16: VPIM _HIGH_PRIO_GOAL_EVENT (INFERENCE)
+EGP_PATH = (0x4c61, 0x4c2d, 0x3349, 0x4d1f, 0x4d22, 0x4d25, 0x4d2c)
+EGP_NOT_RUN = {0x4caa: 'the dereference of a non-INT priority', 0x4c92: 'a slit event at 4c60',
+               0x4c29: 'a slit event at 4c28', 0x3350: 'the R1b refill', 0x4d1e: 'the current entry',
+               0x4d23: 'an entry below the current one', 0x4d26: 'an existing higher entry'}
+EGP_DECLARE = True          # injection 'egp_undeclared' (the generic compare)
+
+
+def prio_entry(mem, prio):
+    """the goal stack entry of a priority (4d38-4d3e)"""
+    return (mem[GSEB_CELL][1] + ((prio & 0xffffffff) >> mem[GSESH_CELL][1] << 2)) & 0xffffffff
+
+
+def prio_goals(p):
+    """the goals on the priority entries above the current one (hpr down
+    the lower links to cpr's entry): R16 counts them (VPIM b_IncrementReg
+    D_GoalCntInStack at PUSH)"""
+    h = p.mem.get(HPR)
+    if not h or h[0] != pimm.REF or GSEB_CELL not in p.mem or not p.r.get(0x12):
+        return 0
+    cur = prio_entry(p.mem, p.r[0x12][1])
+    e, n, hops = h[1], 0, 0
+    while e != cur and hops < 256:
+        n += len(chain(p, p.mem.get(e)))
+        nxt = p.mem.get(e + 1)
+        if not nxt or nxt[0] != pimm.REF:
+            break
+        e, hops = nxt[1], hops + 1
+    return n
+
+
+def cmp_enqueue_priority(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, pc, cellv):
+    path = [u for u, _ in p.trace[n0:]]
+    fails = ['enqueue_goal_with_priority: %s (%04x) not declared' % (why, u)
+             for u, why in sorted(EGP_NOT_RUN.items()) if u in path]
+    fails += ['enqueue_goal_with_priority: %04x not on the path' % u for u in EGP_PATH if u not in path]
+    if fails:
+        return fails
+    g = after['rq']
+    rec = r0[0x10][1]
+    n = m.mem[g + G_ARGN][1]
+    if g in pg2fw:
+        return ['enqueue_goal_with_priority: pimm.py record %x seen before' % g]
+    fw2pg[rec], pg2fw[g] = g, rec
+    x = (cellv[1] >> 16) & 255
+    prio = an0.get(x)
+    if p.mem.get(rec) != (GOAL, n):
+        fails.append('cell 0 %s, want {GOAL, %d}' % (fmt(p.mem.get(rec)), n))
+    for i in range(n):
+        pv = m.mem[g + G_ARGS + i]
+        if not same_carried(rn, p.mem.get(rec + 1 + i), pv, 'record cell %d' % (1 + i)):
+            fails.append('cell %d %s, pimm.py argument %s' % (1 + i, fmt(p.mem.get(rec + 1 + i)), fmt(pv)))
+    if p.mem.get(rec + 12) != (COD, m.mem[g + G_CODE][1]):
+        fails.append('cell 12 %s, pimm.py code {COD, %x}' % (fmt(p.mem.get(rec + 12)), m.mem[g + G_CODE][1]))
+    if p.mem.get(rec + 13) != prio:
+        fails.append('cell 13 %s, the priority A%02x %s' % (fmt(p.mem.get(rec + 13)), x, fmt(prio)))
+    if p.mem.get(rec + 14) != r0.get(0x13):
+        fails.append('cell 14 %s, R13 %s' % (fmt(p.mem.get(rec + 14)), fmt(r0.get(0x13))))
+    e, c = prio_entry(mem0, prio[1]), prio_entry(mem0, r0[0x12][1])
+    want = {rec + 15: mem0.get(e), e: (HOOKO, rec), HPR: (pimm.REF, e), e + 1: (pimm.REF, c),
+            c + 2: (pimm.REF, e)}
+    if mem0.get(e) != NIL:
+        fails.append('entry %x was %s, not empty' % (e, fmt(mem0.get(e))))
+    for a, v in sorted(want.items()):
+        if p.mem.get(a) != v:
+            fails.append('cell %x %s, want %s' % (a, fmt(p.mem.get(a)), fmt(v)))
+    w1f = p.w.get(0x1f)
+    if not w1f or not w1f[1] & PSTR_HIGH_PRIO or not p.flags.get('slit_check'):
+        fails.append('pstr W1f %s / slit_check %s: the high-priority event not set'
+                     % (fmt(w1f), p.flags.get('slit_check')))
+    for r, v in ((0x14, r0.get(0x14)), (0x12, r0.get(0x12)), (0x10, r0.get(0x1b))):
+        if p.r.get(r) != v:
+            fails.append('R%02x %s, want %s' % (r, fmt(p.r.get(r)), fmt(v)))
+    if p.r.get(0x15) != (r0[0x15][0], (r0[0x15][1] - 1) & 0xffffffff):
+        fails.append('R15 %s, want crr - 1' % fmt(p.r.get(0x15)))
+    fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14} | set(want))
+    fails += an_unchanged(p, an0, 'enqueue_goal_with_priority')
+    if not fails:
+        print('      declared: priority %s -> goal stack entry %x (current %x): [%x] := record %x,'
+              ' hpr, lower / higher links, pstr bit 16 (VPIM (2.a)); pimm.py\'s link not compared'
+              % (fmt(prio), e, c, e, rec))
     return fails
 
 

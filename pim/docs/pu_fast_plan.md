@@ -21,7 +21,7 @@ boot, `longrun_ipl.py --reference --go --fep`, 885 s):
 | | |
 |---|---|
 | Full boot | **203,673,974** pimm.py instructions: link (`ipl_loader:load/4`, 20 files) 195,115,915, go 8,558,059 |
-| U3e today | 1136 of the first 1157 link instructions match; stop 1142 `enqueue_goal_with_priority` |
+| U3e today | 1144 of the first 1157 link instructions match; stop 1150 `execute` at 4cc5, the slit event 1142's `enqueue_goal_with_priority` raised (1136 / stop 1142 before F3 (C)) |
 | Instruction kinds | 158 executed (link 107, go 147) |
 | Set-up forms | 79 kinds have one (`ref/pu/setup.FORMS`) and run 93.5% of all instructions (98.0% of go); 79 kinds have none |
 | Microcode words run | 1,084 of 18,343 in image 2; 0 of 5,213 in `syspsi` |
@@ -275,6 +275,23 @@ Each kind is done when every census shape of it passes on the held
 words, with one discriminating injection per decided field. Agents
 batch several kinds per milestone; quick checks between kinds and one
 suite at the end.
+
+- **Progress, family (C), first milestone (2026-12-05, measured;
+  `ref/pu/readme/routine_check.md` "enqueue_goal_with_priority").**
+  `enqueue_goal_with_priority` runs on the held words (45 words) and
+  matches at u3e 1142 and in `prio`. F2's two open fields are decided by
+  the compare with pimf (`routine_check.py --p1142`: only the label in
+  MDR1 and 4c5f's YR = the immediate EM3 equal; the other five pairs
+  differ in cell 12 or R16). The routine is VPIM's
+  f_PushGoalToStackWithPriority_Sub (2.a) on PIM/m's goal stack entry
+  table (PIMM.PARAM gseb / gsesh, hpr). u3e 1144 of 1157, STOP 1150
+  `execute` 4cc5; `pimf_vs_u3e.py` PASS 1144/1144 with no harness input.
+  The next stop is the slit event's arm: 4c11, the goal switch to the
+  higher-priority goal (TR-715 4.1). pimm.py has no priorities, so from
+  1150 its instruction order is not the firmware's. Families A, B and D
+  sample kinds pimf first meets after 1150 (set_integer 1184 ...), so they
+  need either that arm decoded (the compare then against pimf, not
+  pimm.py's order) or pre-states that do not pass through 1150.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

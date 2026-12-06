@@ -39,14 +39,16 @@ import pimf  # noqa: E402
 
 # Injections (one model rule broken each) -> the boundary k it must
 # first fail at.  OBSERVED 2026-12-05, re-pinned at F1's close (pimf_vs_u3e.py --inject NAME, and
-# --injections runs all three and asserts each k):
+# --injections runs them all and asserts each k):
 #   single_ref     free_refo does nothing (no REFo cell back on R19)
 #   merger_layout  merge's record cells 1 and 2 swapped ({GOAL, 1} / R13)
 #   r19_refill     R19's refill (3378) not run: R19 left the empty atom
+#   egp_no_links   enqueue_goal_with_priority writes no hpr / entry links (F3 (C))
 INJECT = {
     'single_ref': 163,
     'merger_layout': 167,
     'r19_refill': 1132,         # 543 before F1's close: the reuse arm takes fewer cells, the one refill is 1132's
+    'egp_no_links': 1142,       # F3 (C): enqueue_goal_with_priority without hpr and the entry links
 }
 
 

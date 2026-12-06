@@ -18,3 +18,10 @@ bench run), and one `(later)` row per kind that sums the rest. It was
 filtered from that run's `full_shapes.tsv`. `ref/pu/routine_check.py`
 (plan F2) reads it. That run kept no A[x] deref tag: `analyse.py` pads
 four-field shape keys, so the column is always `-`.
+
+F3 family (C) (2026-12-05): `enqueue_goal_with_priority` got a form
+(`label_mdr1`). Its `full_kinds.tsv` form column is Y, its
+`full_missing.tsv` row is gone, and `form_shapes.tsv` has its rows (80
+kinds) from a re-run of the census on that branch: link + go counts
+unchanged; shapes INTo/INTo 40 first 1142, INTo/REFo-REFo 8 first 1606,
+INTo/REFo-INTo 12 first 173,575,787. The other rows are still 022d1dfe's.

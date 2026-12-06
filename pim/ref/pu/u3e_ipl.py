@@ -347,8 +347,16 @@ PIMM_WAITING = 6
 # REUSE_CELL); 525 get_value's col_free (u3_goals COL_FREE_OPS).  No stop
 # moved: 1136 of 1157 matched, STOP 1142 as before; 23075 held words
 # (23182 before).
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1136, words=23075,
-                  stop="1142 enqueue_goal_with_priority 'no set-up form for enqueue_goal_with_priority'")
+# F3 family (C) (2026-12-05; ref/pu/readme/routine_check.md
+# "enqueue_goal_with_priority"): 1142 runs its 45 held words (setup FORMS
+# 'label_mdr1', pu RULES['s2_imm_wrbf'], 4c60 in LONG_EM1_FREE_W_WORDS),
+# compared by u3_goals.cmp_enqueue_priority: the goal onto its priority's
+# own goal stack entry (a000bbb4), hpr and the entry links set, the
+# high-priority event raised (pstr bit 16, slit_check).  1143-1149 match;
+# STOP 1150 execute at 4cc5, the slit event's arm (its first word an ALU
+# shift_left not decided).  1144 of 1157 matched, 23129 held words.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1144, words=23129,
+                  stop="1150 execute 4cc5: ALU operation shift_left")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -859,7 +867,31 @@ INJECT = {
     'collect_vector_undeclared': _set(U3, DECLARE_COLLECT_VECTOR=False),
     'reuse_cell_kept': _set(U3, REUSE_CELL=False),
     'gv_col_free_undeclared': lambda: U3.COL_FREE_OPS.discard('get_value'),
+    # F3 family (C) (2026-12-05; ref/pu/readme/routine_check.md
+    # "enqueue_goal_with_priority"), OBSERVED there: the decided fields of
+    # 1142 each off or given F2's other candidates, and the compare's parts
+    'egp_form_off': lambda: SU.FORMS.pop('enqueue_goal_with_priority'),
+    'egp_mdr1_x': _set(SU, LABEL_MDR1_X=True),
+    'egp_mdr2_stale': _set(SU, LABEL_MDR1_MDR2_EMO1=False),
+    's2_imm_wrbf_off': lambda: PU.RULES.update(s2_imm_wrbf=False),
+    'egp_yr_r19': lambda: _yr_4c5f(('R', 0x19)),
+    'egp_yr_w0d': lambda: _yr_4c5f(('W', 0x0d)),
+    'long_em1_free_w_4c60_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x4c60),
+    'egp_undeclared': _set(U3, EGP_DECLARE=False),
+    'r16_no_prio': _set(U3, R16_COUNTS_PRIO=False),
 }
+
+
+def _yr_4c5f(reg):
+    """4c5f's WRBF-set S2 select d read as reg (F2's candidates)"""
+    PU.RULES['s2_imm_wrbf'] = False
+    orig = PU.PU.sel_name
+
+    def sel_name(self, x, sel):
+        if self._upc == 0x4c5f and sel == 0xd and PU.bit(x, PU.mekbn.WRB_BIT):
+            return reg
+        return orig(self, x, sel)
+    PU.PU.sel_name = sel_name
 
 
 def _pimm_put_list_mrb_on():

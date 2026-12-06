@@ -55,7 +55,9 @@ import pu  # noqa: E402
 # 3e35-3e40 and their callers; 41 gained, the reuse arm 3c47/3c48, 3cff-3d09,
 # get_value's chain col_free 0cda-0cf9 / 0d52, collect_vector's row 4 3012,
 # 306c, 3078-307c)
-COVERAGE_PINNED = dict(img2_run=1078, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1078 -> 1098 (F3 family (C), 2026-12-05: enqueue_goal_with_priority 4c5c-4c66,
+# 4d1a-4d3e on the ipl's 1142 and prio's 4, and execute's 4cc5 up to the stop)
+COVERAGE_PINNED = dict(img2_run=1098, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

@@ -64,7 +64,7 @@ first	count	kind	form	decode names (count, form?)	entry	first pc
 1115	2014864	wait_atom	Y	wait_atom[05]:1791576 wait_atom:145221 wait_atom[07]:33046 wait_atom[06]:17537 wait_atom[01]:14302 wait_atom[02]:4955 wait_atom[04]:3354 wait_atom[03]:2429 wait_atom[08]:1070 wait_atom[0a]:799 wait_atom[09]:380 wait_atom[0b]:48 wait_atom[0d]:39 wait_atom[0e]:30 wait_atom[0c]:25 wait_atom[0f]:22 wait_atom[17]:7 wait_atom[10]:7 wait_atom[12]:7 wait_atom[11]:6 wait_atom[14]:4	385->3960	10163
 1121	273607	write_marked_value	Y	write_marked_value:273607	327->3238	10169
 1131	60	calculate_priority_from_minimum	Y	calculate_priority_from_minimum:60	2ed->1dda	10179
-1142	60	enqueue_goal_with_priority	N	enqueue_goal_with_priority:60!	364->4c5c	10190
+1142	60	enqueue_goal_with_priority	Y	enqueue_goal_with_priority:60	364->4c5c	10190
 1184	37200	set_integer	Y	set_integer:37200	311->3182	10383
 1194	1532752	put_vector_2	Y	put_vector_N[02]:1532752	33a->31fd	10734
 1382	29603	get_integer	N	get_integer:29603!	3b9->3840	58

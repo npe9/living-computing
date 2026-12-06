@@ -7,7 +7,7 @@ entry, named by its rassy label and start address), not per microword.
 Sources, in order of authority (labels as pim/tools/agent_rules.md):
   HELD          what ref/pu's run of the held KL1 microcode (pimm.MEkbn
                 image 2) does at u3e's boundaries (ref/pu/u3e_ipl.py,
-                1136 instructions; the u3_goals / setup decisions named
+                1144 instructions; the u3_goals / setup decisions named
                 in each routine)
   HELD-SOURCE   VPIM (docs/nonlocal/MANIFEST.md, vpim.tar.Z) PSL source,
                 file:line
@@ -65,6 +65,18 @@ GOAL = 0x3c          # the goal record's word 0 tag (u2_append GOAL, 4c01 TGIF 3
 # fault injections (pimf_vs_u3e.py --inject): names of model rules turned
 # off or broken; empty in every real run
 INJECTED = set()
+
+
+# the routines whose held words test the slit flag (CNDF 7 EM1 19, image 2
+# scan 2026-12-05: create_shoen, apply*, suspend, proceed, the enqueues,
+# execute*, scsi_where, and the merger's unify-time 3c47 / 3c4d); with the
+# flag set pimf stops at them (their event arms are not run).  The merger's
+# arm is reached through unify (get_value etc.), not guarded here: no run
+# reaches a merger with the flag set (u3e stops at 1150)
+SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying', 'apply_tracing',
+                'suspend', 'proceed', 'enqueue_goal', 'enqueue_goal_external',
+                'enqueue_goal_with_priority', 'enqueue_goal_to_processor', 'execute',
+                'execute_external', 'increment_resource_by_one', 'scsi_where'}
 
 
 class Unreached(Exception):
@@ -166,6 +178,11 @@ class Machine:
         fn = ROUTINES.get(base)
         if fn is None:
             raise Unreached('%s: no routine' % name)
+        if self.s.flags.get('slit_check') and base in SLIT_TESTERS:
+            # the slit event (enqueue_goal_with_priority's 4d25): these
+            # routines' held words test it (CNDF 7 EM1 19), their event arms
+            # are not run (u3e 1150: execute 4cc5)
+            raise Unreached('%s: a slit event pending, its event arm not run' % name)
         fn(self)
         self.n += 1
         return name
@@ -492,6 +509,75 @@ def external(m):
 def enqueue_goal_external_4c0d(m):
     code = external(m)
     enqueue(m, m.x, code)
+
+
+HPR = 0xa0000014           # (10 : 14), the CSP's 'hpr' (csp_system_address_table)
+GSEB_CELL, GSESH_CELL = 0xb6, 0xb7     # PIMM.PARAM gseb / gsesh (u3_goals PARAM_PLAIN)
+PSTR_HIGH_PRIO = 0x10000   # W1f ('pstr') bit 16, VPIM's _HIGH_PRIO_GOAL_EVENT (INFERENCE)
+
+
+def prio_entry(m, prio):
+    """the goal stack entry of a priority: gseb + (prio >> gsesh) * 4
+    (4d38-4d3e, HELD 1142; VPIM s_GetEntryPosition, 4-cell entries)"""
+    return (m.M(GSEB_CELL)[1] + ((prio & M32) >> m.M(GSESH_CELL)[1] << 2)) & M32
+
+
+@routine('enqueue_goal_with_priority')
+def enqueue_goal_with_priority_4c5c(m):
+    """x the priority, the label, the arity in the next cell's top byte
+    (HELD 1142, 45 words; VPIM f_PushGoalToStackWithPriority_Sub,
+    functions/f_reduce_goal_queue.psl.c 194-310, HELD-SOURCE for the
+    algorithm).  R10's record takes {GOAL, arity}, {COD, label}, the
+    priority (cell 13), R13, and the link; R10 := the next off R1b; crr -
+    1, ccc + 1.  Not on R14: onto the stack of the priority's own entry E
+    ([E] := {HOOKo, record}, cell 15 E's old top).  Run arm only (VPIM
+    (2.a)): E empty, above the current goal's entry C (R12), no higher
+    entry yet (pstr bit 16 clear): pstr |= bit 16 and slit_check set (the
+    event: 4d25), hpr := {REFo, E}, [E + 1] := {REFo, C}, [C + 2] :=
+    {REFo, E}.  Every other arm raises."""
+    prio = m.A(m.x)
+    if prio is None or prio[0] != INT:
+        raise Unreached('enqueue_goal_with_priority: priority %s, the dereference call 4caa not run'
+                        % fmt(prio))
+    if m.s.flags.get('slit_check'):
+        raise Unreached('enqueue_goal_with_priority: a slit event at 4c60 (4c92) not run')
+    arity = m.M(m.pc + 1)[1] >> 24
+    g = m.R(0x10)
+    a = g[1]
+    e, c = prio_entry(m, prio[1]), prio_entry(m, m.R(0x12)[1])
+    if e == c:
+        raise Unreached('enqueue_goal_with_priority: the current entry (4d1e) not run')
+    old = m.M(e)
+    if old != NIL:
+        raise Unreached('enqueue_goal_with_priority: a non-empty entry %08x not run' % e)
+    if (prio[1] & M32) >> m.M(GSESH_CELL)[1] < (m.R(0x12)[1] & M32) >> m.M(GSESH_CELL)[1]:
+        raise Unreached('enqueue_goal_with_priority: an entry below the current (4d23) not run')
+    w1f = m.s.w1f
+    if w1f[1] & PSTR_HIGH_PRIO:
+        raise Unreached('enqueue_goal_with_priority: an existing higher entry (4d26) not run')
+    m.setM(a, (GOAL, arity))
+    m.setM(a + 12, (COD, m.label()))
+    m.setM(a + 13, prio)
+    m.setM(a + 14, m.R(0x13))
+    m.setM(a + 15, old)
+    nxt = m.R(0x1b)
+    link = m.M(nxt[1])
+    if link[0] == ATOM:
+        raise Unreached('enqueue_goal_with_priority: the R1b refill 3350 not run')
+    m.setR(0x10, nxt)                    # 4c2e MAR1 := R1b, 4c62 R10 := MAR1: the tag as R1b holds it (u3_goals prio: REFo)
+    m.setR(0x1b, link)
+    m.setM(e, (HOOK, a))
+    if 'egp_no_links' not in INJECTED:
+        m.setM(HPR, (REF, e))
+        m.setM(e + 1, (REF, c))
+        m.setM(c + 2, (REF, e))
+    m.s.w1f = (w1f[0], w1f[1] | PSTR_HIGH_PRIO)
+    m.s.flags['slit_check'] = True
+    crr = m.R(0x15)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    m.setR(4, (COD, m.pc + 3))           # the END_WORD_R04 form, next + 1 (4c66)
+    m.npc = m.pc + 2
 
 
 @routine('execute_external')
