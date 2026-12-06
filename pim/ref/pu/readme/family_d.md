@@ -35,9 +35,13 @@ SC2F b immediate. Under rassy's reading (`readme/rassy.md`), `EM 1a0` is
   @139-150 puts them from its parameters of the same names. HELD-SOURCE.
 - Neither routine touches a device. What is OURS is these cells' values:
   peno, pecx and pecy, each tagged INTo, the tag as `u3_goals`' PARAMS.
-  This matters now, because `scsi_init`'s Obj takes (10 : 0)'s tag.
+  It matters now, because `scsi_init`'s Obj takes (10 : 0)'s tag on the
+  held words. That is NOT discriminated: every case seeds INTo.
+  Milestone 2 adds a case with another tag.
 
-**6c06 is a micro-trap, not a device call.** `scsi_command`'s 6129 is
+**6c06 is a micro-trap, not a device call** (read statically with
+`asm/mekbn.py`'s printer, NOT with rassy: rassy is to be run on 6c06 /
+6c34 / 6c35 before `scsi_command` is modelled). `scsi_command`'s 6129 is
 `call 6c06`. 6c04-6c06 all `call 6c34`, which calls 6c7d (the register
 dump to the console processor) and then loads class 2 into MDR1
 (`MDR1 <- R05`, EM1 2) before 6c40. This is the same table that
@@ -45,16 +49,20 @@ dump to the console processor) and then loads class 2 into MDR1
 
 6129 is reached through 6126-6128 (three `call 6660`, a bare return).
 Those are reached from:
-- 21 of the 48 rows of the case table 6000-602f (rows of eight, each
-  ending in a return at 6007, 600f, ...);
-- 6213, 6314 and 6320.
+- 21 of the 48 rows of the jump table 6000-602f (rows of eight; the
+  returns are at 6007, 6017, 601f, 6027 and 602f). `scsi_command`'s
+  60b7, 60b9, 60bb, 60bd and 60bf jump into it (JMPF 1, at 6000, 6010,
+  6018, 6020 and 6028);
+- 6213, 6314 and 6320, outside `scsi_command`.
 
-So 6c06 is where `scsi_command` traps on the rows it does not handle. It
-is not the command's path to the device. 611c-6125 are its exception
-exits (W10 := the argument position, then 1924), as VPIM's
-`excep_arg_pos`. The device side of `scsi_command` is the command-record
-table PIMM.PARAM declares under "SCSI": `cmdrecn` 5 and `screcb`
-(10 : 15C00) (plain cells d2 / d3). It is not run here.
+So 6c06 is where these paths trap on the rows they do not handle, not
+the command's path to the device (static reading, not run). 611c-6125 are
+`scsi_command`'s exception exits (W10 := the argument position, then 1924),
+as VPIM's `excep_arg_pos`. Where its device side is, is NOT established:
+PIMM.PARAM's "SCSI" lines, `cmdrecn` 5 and `screcb` (10 : 15C00) (plain
+cells d2 / d3), are the candidate. No S2 immediate of 6030-6125 is d2, d3
+or 15C00 (a scan of SC2F 8-c; other address paths not read). INFERENCE.
+It is not run here.
 
 ### The routines
 
@@ -119,7 +127,8 @@ The `scsi_init` cases are:
 | 1x8 | STOP 61e0, shift_left |
 | 16x16 | STOP 61ce, shift_left |
 
-So the firmware puts a SCSI port on every second PE in x. That is not
+Read off these lists alone (OBSERVED, held only, pecy 4 or less;
+INFERENCE): the firmware puts a SCSI port on every second PE in x. That is not
 PIMOS's `kl1_network` table ({1,0,0,6} for more than 8 nodes with one
 FEP), which counts FEPs, not ports. R1a at its last cell runs to
 [{0,0,0,6}] on the held words (pimf: R1a's refill not modelled). f4p

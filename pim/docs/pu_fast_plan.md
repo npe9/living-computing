@@ -380,10 +380,12 @@ suite at the end.
     peno in the CSP's table. `scsi_init` writes (10 : 63) and (10 : 61),
     VPIM's `D_ScsiSelectVect` / `D_ScsiInterruptStr` (INFERENCE).
     `scsi_where` reads pecx / pecy (plain a4 / a5).
-  - **6c06 is the micro-trap table's class 2** (6c34). It is reached from
-    21 unhandled rows of `scsi_command`'s case table 6000-602f. It is not
-    a device call. `scsi_command`'s device side is the command records
-    (PIMM.PARAM `cmdrecn` 5, `screcb` (10 : 15C00)): not yet run.
+  - **6c06 is the micro-trap table's class 2** (6c34; read with mekbn's
+    printer, rassy not yet run on it). It is reached from 21 unhandled rows
+    of the jump table 6000-602f, which `scsi_command`'s 60b7-60bf jump
+    into. It is not a device call (static reading). Where `scsi_command`'s
+    device side is, is not established: PIMM.PARAM's `cmdrecn` 5 and
+    `screcb` (10 : 15C00) are the candidate (INFERENCE). Not yet run.
   - Decisions (INFERENCE, word-scoped): 615c shift_left; 3346 (the sized
     allocator's return) leaves the S1 value unstamped. No pinned run
     moved but the WCS sweep (615c: 21262 -> 21263 records).

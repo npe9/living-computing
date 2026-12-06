@@ -13,10 +13,12 @@ compare with ref/pu is not circular):
                D_ScsiInterruptStr; and klb_body_blt_io.psl.c
                kblt_b_scsi_init (2219-2275, the full one): the report
                vector is a new variable kept in D_ScsiSelectVect (PIM/s
-               gives {0,0,0} instead).  The allocation order (the report
-               variable, then Info's variable, then the vector) and the
-               register order (Obj, then the report variable, then Info)
-               are VPIM's.
+               gives {0,0,0} instead).  The register order (Obj, then the
+               report variable, then Info) is VPIM's.  The allocation
+               order here (the report variable, Info's variable, then the
+               vector) is the held words' (VPIM allocates the vector
+               before Info's variable); NOT discriminated, the variables
+               and the vector come off different free lists (R19, f4p).
   HELD-SOURCE  PIMOS src/bios/boot/scsi_conf.kl1 (scsi_where's stand-in
                and its grammar: [{Cluster, Processor, SCSI_PORT,
                MY_UNIT}]; the default and the one-FEP clauses give
