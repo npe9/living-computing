@@ -331,6 +331,11 @@ arms are checked only by the sweep's one-word form.
 changed. `u3e_ipl frr_f_as_y` is still caught, but under it 390
 (integer_to_floating_point) now runs 9 words where it used to STOP at
 3625, the float routine's set_exsw00, which is now admitted.
+After the rebase, `tools/inject_rediff.sh bbd4a08a` (F3 (C) continued)
+re-ran 466 injections: 0 lost, 0 gained, 0 added and 2 changed. One is
+the same `frr_f_as_y`. The other, `u3_goals execute_mdr1_stale`, is only
+the traceback's path (the temporary tree against this one); it fails at
+the same place.
 
 ### What remains in family (A)
 
