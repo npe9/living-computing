@@ -57,6 +57,12 @@ vector / b_vector (FAMB5_*: the 'x_tdar0' form, a wrapper round
 setup.setup; FINDING: b_vector passes an MRB-on vector through, VPIM
 copies it); ref/pu/readme/family_b.md "third milestone".
 
+FAMILY (A), LEFTOVERS (2026-12-06): the bodies' exception arms (compared
+at 1927, the first word of the exception routine 1924 that these
+pre-states cannot carry: 'exc-equal', W10's code against VPIM's class)
+and the bodies' y as a REFx (FAMA3_*, apply_fama3()); ref/pu/readme/
+family_a.md "leftovers".
+
 THE BASES (u3e's step k; the model's pre-state there):
   guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
   body  455  b_add, INTo,INTo
@@ -162,19 +168,19 @@ PIN = {
     'exclusive_or': (15, 15, 10),
     'shift_left': (13, 13, 10),
     'shift_right': (13, 13, 12),
-    'b_shift_left': (8, 8, 24),
-    'b_shift_right': (8, 8, 24),
-    'b_add': (9, 9, 22),
-    'b_subtract': (9, 9, 22),
-    'b_and': (8, 8, 21),
-    'b_or': (8, 8, 21),
-    'b_exclusive_or': (8, 8, 21),
+    'b_shift_left': (15, 9, 43, 6),
+    'b_shift_right': (15, 9, 43, 6),
+    'b_add': (18, 11, 38, 7),
+    'b_subtract': (16, 11, 38, 5),
+    'b_and': (14, 10, 37, 4),
+    'b_or': (14, 10, 37, 4),
+    'b_exclusive_or': (14, 10, 37, 4),
     'multiply': (28, 26, 58),
     'divide': (27, 27, 59),
     'modulo': (27, 27, 56),
-    'b_multiply': (17, 17, 65),
-    'b_divide': (21, 21, 70),
-    'b_modulo': (21, 21, 67),
+    'b_multiply': (26, 20, 93, 2),
+    'b_divide': (29, 23, 95, 6),
+    'b_modulo': (29, 23, 92, 6),
 }
 
 _PRE = {}
@@ -246,6 +252,8 @@ def run_case(kind, which, ox, oy, ext=()):
     try:
         pimf.Machine(post, st.npc).step()
     except pimf.Unreached as e:
+        if hasattr(e, 'cls'):       # arith.BodyException (F3 family (A) leftovers)
+            return exc_compare(post, p, pc, stop, words, e)
         return 'UNREACHED', words, 'pimf: %s%s' % (e, '; ' + stop if stop else '')
     if stop:
         return 'STOP', words, stop
@@ -269,12 +277,18 @@ def run_kind(kind, verbose=False):
 
 
 def report(kinds, verbose=False, quiet=False):
+    """{kind: (cases, equal, held words)}, plus the exc-equal count as a
+    fourth field for a kind that has exception cases (F3 family (A)
+    leftovers)"""
     out = {}
     for k in kinds:
         n, eq, nw, res = run_kind(k, verbose and not quiet)
-        out[k] = (n, eq, nw)
+        exc = sum(1 for r in res if r[3].startswith('exc-'))
+        exq = sum(1 for r in res if r[3] == 'exc-equal')
+        out[k] = (n, eq, nw) if not exc else (n, eq, nw, exq)
         if not quiet:
-            print('%-14s %2d SYNTHETIC cases, %2d equal, %3d held words' % (k, n, eq, nw))
+            print('%-14s %2d SYNTHETIC cases, %2d equal, %3d held words%s'
+                  % (k, n, eq, nw, '' if not exc else ', %d exception cases, %d exc-equal' % (exc, exq)))
     return out
 
 
@@ -423,37 +437,37 @@ INJECTIONS = {
     'model_div_lc_off': _inj_model('div_lc_off'),
 }
 INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
-    'synth_body_form_y': (21, ['b_and', 'b_exclusive_or', 'b_or']),
+    'synth_body_form_y': (36, ['b_and', 'b_exclusive_or', 'b_or']),
     'synth_xy_tested_x': (9, ['add', 'divide', 'modulo', 'multiply', 'not_equal', 'not_less_than', 'shift_left', 'shift_right', 'subtract']),
-    'synth_j1_29b9_off': (13, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
-    'synth_j1_2933_off': (2, ['b_add', 'b_subtract']),
-    'synth_j1_29bc_off': (1, ['b_shift_right']),
+    'synth_j1_29b9_off': (15, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
+    'synth_j1_2933_off': (6, ['b_add', 'b_subtract']),
+    'synth_j1_29bc_off': (2, ['b_shift_right']),
     'synth_jmpf8_not': (36, ['and', 'exclusive_or', 'new_string', 'or', 'shift_left', 'shift_right']),
     'synth_jmpf8_off': (41, ['and', 'exclusive_or', 'new_string', 'or', 'shift_left', 'shift_right']),
     'synth_shl_3af2_off': (8, ['shift_left']),
-    'synth_cnd1_off': (31, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
-    'synth_cnd1_borrow': (27, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
-    'synth_odpf2_refx_off': (10, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'synth_cnd1_off': (37, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
+    'synth_cnd1_borrow': (33, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
+    'synth_odpf2_refx_off': (19, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
     'model_guard_deref_frees': (54, ['add', 'and', 'divide', 'equal', 'exclusive_or', 'less_than', 'modulo', 'multiply', 'not_equal', 'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
-    'model_y_free_own_tag': (10, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
-    'model_y_no_r03': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
-    'synth_exsw00_off': (135, ['b_divide', 'b_modulo', 'b_multiply', 'divide', 'modulo', 'multiply']),
-    'synth_exsw00_reversed': (15, ['divide', 'modulo', 'multiply']),
-    'synth_mul_jr_off': (31, ['b_multiply', 'multiply']),
-    'synth_mul_shl_off': (43, ['b_multiply', 'multiply']),
-    'synth_mul_cnd1_off': (43, ['b_multiply', 'multiply']),
-    'synth_mul_cnd1_borrow': (23, ['b_multiply', 'multiply']),
-    'synth_prior_plus1': (45, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_prior_index': (45, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_prior_off': (56, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_alf_ovf_off': (78, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_alf_ovf_false': (6, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_div_const_off': (72, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_j1_252e_off': (62, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'model_y_free_own_tag': (12, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'model_y_no_r03': (23, ['add_extended', 'b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'synth_exsw00_off': (153, ['b_divide', 'b_modulo', 'b_multiply', 'divide', 'modulo', 'multiply']),
+    'synth_exsw00_reversed': (23, ['b_divide', 'b_modulo', 'divide', 'modulo', 'multiply']),
+    'synth_mul_jr_off': (34, ['b_multiply', 'multiply']),
+    'synth_mul_shl_off': (46, ['b_multiply', 'multiply']),
+    'synth_mul_cnd1_off': (46, ['b_multiply', 'multiply']),
+    'synth_mul_cnd1_borrow': (25, ['b_multiply', 'multiply']),
+    'synth_prior_plus1': (48, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_prior_index': (48, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_prior_off': (60, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_alf_ovf_off': (84, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_alf_ovf_false': (8, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_div_const_off': (76, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_j1_252e_off': (66, ['b_divide', 'b_modulo', 'divide', 'modulo']),
     'synth_end_mstk_off': (8, ['divide', 'modulo']),
-    'synth_muldiv_form_y': (48, ['b_divide', 'b_modulo', 'b_multiply']),
-    'model_mul_lc_off': (29, ['b_multiply', 'multiply']),
-    'model_div_lc_off': (50, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_muldiv_form_y': (63, ['b_divide', 'b_modulo', 'b_multiply']),
+    'model_mul_lc_off': (31, ['b_multiply', 'multiply']),
+    'model_div_lc_off': (56, ['b_divide', 'b_modulo', 'divide', 'modulo']),
 }
 
 # -- F3 family (B): vectors and strings (2026-12-06; ref/pu/readme/family_b.md)
@@ -579,7 +593,7 @@ FAMB_INJECT = {     # OBSERVED 2026-12-06 (re-measured with the second milestone
     'synth_famb_cnd1_off': (16, ['b_vector_element', 'vector_element']),
     'synth_famb_cnd1_borrow': (16, ['b_vector_element', 'vector_element']),
     'synth_famb_cancel_off': (6, ['b_string', 'b_string_element', 'b_vector', 'b_vector_element', 'set_string_element']),
-    'synth_famb_adf3_off': (8, ['b_string_element', 'b_vector', 'b_vector_element', 'new_string', 'set_string_element']),
+    'synth_famb_adf3_off': (30, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_string_element', 'b_subtract', 'b_vector', 'b_vector_element', 'new_string', 'set_string_element', 'subtract_extended']),
     'synth_famb_pull_off': (6, ['b_string']),
     'synth_ttv_501a_off': (25, ['b_vector_element', 'vector_element']),
     'model_vect_r03_off': (23, ['b_vector_element', 'vector_element']),
@@ -1084,6 +1098,255 @@ FAMB5_INJECTIONS = {
 }
 
 
+# -- F3 family (A), leftovers (2026-12-06; ref/pu/readme/family_a.md
+# "leftovers"): the bodies' exception arms, the bodies' y as a REFx.
+# SYNTHETIC and MODEL-STARTED, the first milestone's bases.
+#
+# THE EXCEPTION ARMS.  Every body's exit to the exception routine 1924
+# loads W10 := YR, the code (2976 / 2978 for add / subtract, 29be-29c5
+# for the and / or / shift family, 2549-254c for the multiply / divide),
+# then 1924 / 1926 load XR := R04, MDR1 := 1, YR := a constant, and 1927
+# (CNDF 1) STOPs: the routine needs R1c, which these pre-states do not
+# give (admitted as carry for a probe it ran to 1984: 'read of R1c, never
+# set'), so it is NOT run.  The compare is made at 1927, the routine's
+# first undecided word: R, A, all memory, W1f, istr and the flags (none
+# of 1924-1926 writes them), the next pc excepted (1924 leaves R04, so
+# R04 itself is still compared), and W10 against the class pimf raises
+# (arith.BodyException: VPIM's class and D_WorkExcepArgPos).  The codes,
+# as family (D)'s (synth_scsi.EXCEPTION_CODES), read against VPIM's
+# classes (INFERENCE, checked case by case; FAMA3_EXC_CODES):
+#   1  _ILLEGAL_INPUT_EXCP, position 0 (x)   2975 / 29be
+#   2  _ILLEGAL_INPUT_EXCP, position 1 (y)   2974 / 29c1
+#   8  _RANGE_OVERFLOW_EXCP, position 1      29c4 (the shift count)
+#   10 _INTEGER_OVERFLOW_EXCP                2976, 253e
+#   11 _INTEGER_ZERO_DIVISION_EXCP           2541
+# Result 'exc-equal' (counted apart from 'equal'); 'exc-unequal' when the
+# state or the class differs.
+#
+# THE ENTRY'S OTHER ROW for a non-integer x held directly (FAMA3_ODPF2_ROW,
+# INFERENCE, scoped to FAMA3_BODIES): an ODPF 2 entry with a tag immediate
+# starts at entry | 4 for a bound operand that is neither the immediate's
+# tag nor a REF (S_OTHER_ROW's 'entry | 4 | chain', chain 0 for an
+# operand held directly, in rows of one word: every body entry here has
+# the same 8 words, entry | 4 = call 0d87 (MDR1 := A[x], R03 := 1), then
+# a branch back to entry + 1 on an integer, else entry | 7 = the jump to
+# the illegal-x exit).  entry | 7 itself gives the same W10 and leaves
+# R03: told apart by R03 (injection 'synth_odpf2_row7').
+FAMA3_BODIES = ('b_add', 'b_subtract', 'b_multiply', 'b_divide', 'b_modulo', 'b_and', 'b_or',
+                'b_exclusive_or', 'b_shift_left', 'b_shift_right')
+FAMA3_ODPF2_ROW = [4]
+FAMA3_EXC_CODES = {1: ('illegal_input', 0), 2: ('illegal_input', 1), 8: ('range_overflow', 1),
+                   10: ('integer_overflow', None), 11: ('zero_division', None)}
+_FAMA3_EXC_CODES = dict(FAMA3_EXC_CODES)
+FAMA3_EXC_ENTRIES = {0x1924, 0x1925}
+FAMA3_EXC_STOP = 'STOP 1927'
+FAMA3_UNBOUND = (ST.UNDF, ST.HOOK, ST.HOOKx, 0x0c, ST.MGHOK)
+_SETUP_FAMA3 = [None]
+
+
+def _setup_fama3(pu, name):
+    form = SU.FORMS.get(SU.base(name))
+    if form is not None and form[0] == 's_odpf3_dff3':
+        return _setup_odpf3_dff3(pu, name)
+    try:
+        return _SETUP_FAMA3[0](pu, name)
+    except SU.SStageUnknown as e:
+        own = pu.an.get(pu.ir_field('x'))
+        if FAMA3_ODPF2_ROW[0] is None or SU.base(name) not in FAMA3_BODIES \
+                or 'ODPF 2 start' not in str(e) or own is None or PU.is_stale(own) \
+                or own[0] & ~1 in (INT, ST.REF) or own[0] in FAMA3_UNBOUND:
+            raise
+        idx, start, imm = pu.fw.kl1_entries()[name]
+        return start | FAMA3_ODPF2_ROW[0]
+
+
+def _setup_odpf3_dff3(pu, name):
+    """'s_odpf3_dff3' (FAMA4_FORMS, the *_extended): 's_odpf3_xy' without
+    the S stage's dereference: MDR1 := A[x], MDR2 := A[y] as held, both
+    tags tested against the immediate, entry | 4 when either is not it"""
+    pu.tdar = None
+    for k in ('MRP', 'COL'):
+        pu.flags.pop(k, None)
+    idx, start, imm = pu.fw.kl1_entries()[name]
+    nc = SU.nano(pu.fw, idx)
+    pu.ir_c8 = SU.base(name) in SU.IR_C8
+    if nc['ODPF'] != 3 or imm is None:
+        raise SU.SStageUnknown('s_odpf3_dff3 start for %s: ODPF %d, immediate %s'
+                               % (name, nc['ODPF'], imm))
+    d1, d2 = pu.an[pu.ir_field('x')], pu.an[pu.ir_field('y')]
+    if PU.is_stale(d1) or PU.is_stale(d2):
+        raise SU.SStageUnknown('s_odpf3_dff3 start for %s on a value the harness does not know' % name)
+    if FAMA4_EXT_DEREF[0]:          # injection: the guards' S-stage dereference
+        d1, _ = SU.deref(pu, d1)
+        d2, _ = SU.deref(pu, d2)
+    pu.wr[SU.mekbn.MDR1], pu.wr[SU.mekbn.MDR2] = d1, d2
+    ok = all(d[0] & ~1 == imm & ~1 for d in (d1, d2))
+    if SU.ODPF3_XY_COND is not None:
+        pu.cond, pu.cond_cycle = ok if SU.ODPF3_XY_COND else not ok, 'S'
+    return start | (0 if ok else 1) << SU.ODPF3_SHIFT
+
+
+FAMA4_EXT_DEREF = [False]
+
+
+def apply_fama3():
+    _SETUP_FAMA3[0] = SU.setup
+    SU.setup = _setup_fama3
+    SU.FORMS.update(FAMA4_FORMS)
+    PU.CND1_WORDS.update(FAMA4_CND1_WORDS)
+
+
+def exc_compare(post, p, pc, stop, words, e):
+    """pimf raised the exception e; the held words must have entered 1924
+    and STOPped at 1927: compare the state there, and W10's class"""
+    if not (words & FAMA3_EXC_ENTRIES) or not stop or FAMA3_EXC_STOP not in stop:
+        return 'exc-unequal', words, 'pimf %s; held %s' % (e, stop or 'no exception')
+    d = [x for x in RC.compare(post, p, pc) if not x.startswith('next pc')]
+    code = RC.plain(p.w.get(0x10))
+    held = FAMA3_EXC_CODES.get(code[1] if isinstance(code, tuple) else None)
+    if held != (e.cls, e.pos):
+        d.insert(0, 'W10 %s = %s, pimf %s %s' % (ST.fmt(code), held, e.cls, e.pos))
+    return ('exc-equal' if not d else 'exc-unequal'), words, '; '.join(d[:3])
+
+
+LISTO = (ST.LIST, 0xe0400200)
+EXC_ADD = [('body', MAX, ONE), ('body', MIN, MONE), ('body', AT, P), ('body', LISTO, P),
+           ('body', P, AT), ('ref', KEEP, AT), ('ref', XREFX, I(0x7fffffff))]
+EXC_SUB = [('body', MIN, ONE), ('body', MAX, MONE), ('body', AT, P), ('body', P, AT), ('ref', KEEP, AT)]
+EXC_BITS = [('body', AT, P), ('body', LISTO, P), ('body', P, AT), ('ref', KEEP, AT)]
+EXC_SHIFT = [('body', P, I(32)), ('body', P, MONE), ('body', P, MIN), ('body', AT, ONE), ('body', P, AT),
+             ('ref', KEEP, I(32))]
+EXC_MUL = [('body', I(0x10000), I(0x8000)), ('body', MIN, MONE), ('body', I(46341), I(46341)),
+           ('body', MIN, I(2)), ('body', AT, P), ('body', P, AT), ('ref', KEEP, I(0x7fffffff))]
+EXC_DIV = [('body', P, ZERO), ('body', ZERO, ZERO), ('body', MIN, MONE), ('body', AT, P), ('body', P, AT),
+           ('ref', KEEP, ZERO)]
+# the bodies' y as a REFx (0d88 -> 0da2, family (B)'s ADF 3 reading)
+Y_REFX = [('ref', P, XREFX), ('ref', XREFX, XREFX)]
+FAMA3_CASES = {
+    'b_add': EXC_ADD + Y_REFX, 'b_subtract': EXC_SUB + Y_REFX,
+    'b_and': EXC_BITS + Y_REFX, 'b_or': EXC_BITS + Y_REFX, 'b_exclusive_or': EXC_BITS + Y_REFX,
+    'b_shift_left': EXC_SHIFT + [('ref', P, XREFX)], 'b_shift_right': EXC_SHIFT + [('ref', P, XREFX)],
+    'b_multiply': EXC_MUL + Y_REFX, 'b_divide': EXC_DIV + Y_REFX, 'b_modulo': EXC_DIV + Y_REFX,
+}
+# FIRMWARE DIFFERS FROM THE CONTRACT (OBSERVED 2026-12-06): a body
+# multiply's overflow exit 253e -> 2549-254b writes A[x] := W11 (x, saved
+# at 2949) and A[y] := W12 (254a: select d, WRBF clear, W(EM1 12)), but
+# the multiply never writes W12 (24d2-24f7, 2948-2952: no W12 write;
+# the divide's 250b and the modulo's 24f9 save y there).  So the
+# exception sees A[y] = whatever W12 held (STALE here).  VPIM leaves A2 =
+# the dereferenced y (f_ActiveDeref in place), and arith.py keeps VPIM's.
+FAMA3_UNEQUAL = {('b_multiply', 'body', I(0x10000), I(0x8000)), ('b_multiply', 'body', MIN, MONE),
+                 ('b_multiply', 'body', I(46341), I(46341)), ('b_multiply', 'body', MIN, I(2))}
+FAMA3_PIN = None
+
+
+def _inj_fama3_row(row):
+    return lambda: FAMA3_ODPF2_ROW.__setitem__(0, row)
+
+
+def _inj_exc_codes_swap(a, b):
+    def f():
+        FAMA3_EXC_CODES[a], FAMA3_EXC_CODES[b] = FAMA3_EXC_CODES[b], FAMA3_EXC_CODES[a]
+    return f
+
+
+FAMA3_INJECTIONS = {
+    'synth_odpf2_row7': _inj_fama3_row(7),
+    'synth_odpf2_row_off': _inj_fama3_row(None),
+    'synth_exc_codes_1_2': _inj_exc_codes_swap(1, 2),
+    'synth_exc_codes_10_11': _inj_exc_codes_swap(10, 11),
+    'model_exc_no_args': _inj_model('exc_no_args'),
+    'model_exc_x_no_r03': _inj_model('exc_x_no_r03'),
+    'model_y_refx_frees': _inj_model('y_refx_frees'),
+}
+FAMA3_INJECT = {     # OBSERVED 2026-12-06 (the leftovers' injections, FAMA4's too)
+    'model_ext_no_carry': (4, ['add_extended']),
+    'model_complement_neg': (6, ['complement']),
+    'synth_ext_s_deref': (10, ['add_extended', 'subtract_extended']),
+    'synth_ext_cnd1_borrow': (12, ['subtract_extended']),
+    'synth_ext_cnd1_off': (28, ['add_extended', 'subtract_extended']),
+    'synth_ext_form_x': (32, ['add_extended', 'subtract_extended']),
+    'synth_comp_form_y': (8, ['complement']),
+    'model_y_refx_frees': (20, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'model_exc_x_no_r03': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'model_exc_no_args': (12, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'synth_exc_codes_10_11': (13, ['b_add', 'b_divide', 'b_modulo', 'b_subtract']),
+    'synth_exc_codes_1_2': (37, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'synth_odpf2_row_off': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'synth_odpf2_row7': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+}
+
+
+# -- F3 family (A), leftovers continued: complement (3b20) and add_extended
+# / subtract_extended (29c8 / 29d8), against ref/pimf/arith.py (the PIMOS
+# manual for complement; the manual, VPIM's kblt_b_*_extended and pimm.py
+# for the extended).  SYNTHETIC and MODEL-STARTED.
+#   - FORMS complement ('x', None) (INFERENCE, OURS with support: 3b20's
+#     ALU and 3b22's xor read MDR1, no word loads it; no run kind has its
+#     nano-code ACF 4 DFF 2 ODPF 0 EMO2 14).  A REF x NOT run (whether the
+#     S stage dereferences here is not decided).  Injection
+#     'synth_comp_form_y' (MDR1 := A[y]).
+#   - FORMS add_extended / subtract_extended 's_odpf3_dff3' (INFERENCE):
+#     ODPF 3 with the immediate INTo, the guards' both-tested form, but
+#     with no S-stage dereference (the nano-code's DFF 3, where the guards
+#     have DFF 2): both operands as held, entry | 4 when either is not an
+#     INTo.  Support, static: the guards' entry | 4 is the fail exit (3a6c:
+#     their S stage has dereferenced), the extended's entry | 4 calls the
+#     dereference subroutine 0d87 (29cc / 29dc / 29ec / 29fc), useful only
+#     if a REF arrives there.  Injections 'synth_ext_form_x' ('x': MDR2
+#     not loaded, STOP) and 'synth_ext_s_deref' (the guards' dereference:
+#     a REF operand's cell kept, R03 left).
+#   - CNDF 1 carry at 29c8 / 29d0 (add: the sum's carry out, 29d1's JMPF 8
+#     takes 29d3, Zh := 1) and 29d8 / 29e0 (subtract: 'carry' = X >= Y
+#     unsigned, 29e1's JMPF c takes 29e3, Borrow := 1, when it is false):
+#     rassy's 'cond carry' (HELD-SOURCE name) word-scoped, as 2981.
+#     Injections 'synth_ext_cnd1_off' (STOP), 'synth_ext_cnd1_borrow'.
+#   multiply_extended (29e8 -> 254d-2575) and divide_extended (29f8 ->
+#   2576-25xx) NOT run: their routines need prior at 2559, rotates and
+#   more (STOP 2559 / 25a2), a milestone of their own.
+FAMA4_FORMS = {'complement': ('x', None), 'add_extended': ('s_odpf3_dff3', None),
+               'subtract_extended': ('s_odpf3_dff3', None)}
+FAMA4_CND1_WORDS = {0x29c8, 0x29d0, 0x29d8, 0x29e0}
+EXT_X = (('cell2', 0x03000000), ('regs', (2, 1, 0)))
+EXT_XR = (('cell2', 0x03000000), ('regs', (7, 1, 0)))      # at 'ref': A[7] a REFo to an INTo
+U32 = I(0xffffffff)
+COMP_GUARD = [('guard', KEEP, KEEP), ('guard', P, KEEP), ('guard', N, KEEP), ('guard', ZERO, KEEP),
+              ('guard', MONE, KEEP), ('guard', MIN, KEEP), ('guard', AT, KEEP), ('guard', LISTO, KEEP)]
+
+
+def ext(which, e, pairs):
+    return [(which, x, y, e) for x, y in pairs]
+
+
+EXT_PAIRS = [(P, Q), (Q, P), (U32, I(2)), (U32, U32), (ZERO, ZERO), (MIN, MIN), (I(1), I(2)), (AT, P),
+             (LISTO, P), (P, AT)]
+EXT_CASES = ext('body', EXT_X, EXT_PAIRS) + ext('ref', EXT_XR, [(KEEP, P), (KEEP, U32), (P, XREF),
+                                                                (XREFX, P), (P, XREFX), (KEEP, AT)])
+FAMA4_CASES = {'complement': COMP_GUARD, 'add_extended': EXT_CASES, 'subtract_extended': EXT_CASES}
+FAMA4_PIN = {'complement': (8, 8, 6), 'add_extended': (16, 12, 28, 4),     # OBSERVED 2026-12-06
+             'subtract_extended': (16, 12, 28, 4)}
+
+
+def _inj_fama4_forms(**forms):
+    return lambda: SU.FORMS.update(forms)
+
+
+def _inj_fama4_cnd1_borrow():
+    PU.CND1_MODE.update({u: 'borrow' for u in FAMA4_CND1_WORDS})
+
+
+FAMA4_INJECTIONS = {
+    'synth_comp_form_y': _inj_fama4_forms(complement=('y', None)),
+    'synth_ext_form_x': _inj_fama4_forms(add_extended=('x', None), subtract_extended=('x', None)),
+    'synth_ext_cnd1_off': lambda: PU.CND1_WORDS.difference_update(FAMA4_CND1_WORDS),
+    'synth_ext_cnd1_borrow': _inj_fama4_cnd1_borrow,
+    'synth_ext_s_deref': lambda: FAMA4_EXT_DEREF.__setitem__(0, True),
+    'model_complement_neg': _inj_model('complement_neg'),
+    'model_ext_no_carry': _inj_model('ext_no_carry'),
+}
+FAMA4_INJECT = None
+
+
 _SAVE = {}
 SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
               'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS',
@@ -1135,6 +1398,10 @@ def clear_injections():
     NS_JR_PLUS1[0] = False
     SE_YR_PLUS1[0] = False
     VEC_TDAR_COL[0] = None
+    FAMA3_ODPF2_ROW[0] = 4
+    FAMA4_EXT_DEREF[0] = False
+    FAMA3_EXC_CODES.clear()
+    FAMA3_EXC_CODES.update(_FAMA3_EXC_CODES)
     pimf.INJECTED.clear()
 
 
@@ -1169,6 +1436,20 @@ if FAMB4_PIN is not None:
 INJECTIONS.update(FAMB4_INJECTIONS)
 if FAMB4_INJECT is not None:
     INJECT.update(FAMB4_INJECT)
+for _k, _v in FAMA3_CASES.items():
+    CASES[_k] = CASES[_k] + _v
+CASES.update(FAMA4_CASES)
+if FAMA4_PIN is not None:
+    PIN.update(FAMA4_PIN)
+INJECTIONS.update(FAMA4_INJECTIONS)
+if FAMA4_INJECT is not None:
+    INJECT.update(FAMA4_INJECT)
+if FAMA3_PIN is not None:
+    PIN.update(FAMA3_PIN)
+KNOWN_UNEQUAL |= FAMA3_UNEQUAL
+INJECTIONS.update(FAMA3_INJECTIONS)
+if FAMA3_INJECT is not None:
+    INJECT.update(FAMA3_INJECT)
 
 
 def all_cases():
@@ -1190,7 +1471,7 @@ def suite():
           % ('ok' if ok else 'FAIL', len(out), sum(v[0] for v in out.values()),
              sum(v[1] for v in out.values()), '' if ok else '; got %s' % out))
     base = all_cases()
-    bad = {(k,) + tuple(CASES[k][i]) for (k, i), r in base.items() if r != 'equal'}
+    bad = {(k,) + tuple(CASES[k][i]) for (k, i), r in base.items() if r not in ('equal', 'exc-equal')}
     ok = bad == KNOWN_UNEQUAL
     good &= ok
     print('%-4s synth_check: the cases not equal are exactly KNOWN_UNEQUAL (%d, firmware differs'
@@ -1217,6 +1498,7 @@ def suite():
 
 def main(argv):
     apply_famb2()
+    apply_fama3()
     save()
     if '--suite' in argv:
         return suite()

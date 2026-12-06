@@ -192,7 +192,13 @@ Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
 first seen past 1150, run from pimf pre-states before 1142 with the
 instruction and operands replaced: 18 kinds, 207 cases, all equal to
 pimf's contract routines (`../pimf/arith.py`, from VPIM). None counts as
-done until re-run at a reached shape. multiply / divide / modulo remain.
+done until re-run at a reached shape. Since then: multiply / divide /
+modulo (second milestone), and the leftovers (2026-12-06): the bodies'
+exception arms compared at 1924's entry (50 exc-equal; FINDING: the body
+multiply's overflow exit writes A[y] := W12, never set on its path), the
+bodies' y as a REFx, complement, add_extended, subtract_extended (DFF 3:
+no S-stage dereference). Family (A) 27 kinds; all families 41 kinds, 614
+cases, 546 equal, 58 exc-equal, 10 KNOWN_UNEQUAL.
 Story: [`readme/family_a.md`](readme/family_a.md).
 
 **F3 family (B), SYNTHETIC (`synth_check.py`, `../pimf/vector.py`).**
