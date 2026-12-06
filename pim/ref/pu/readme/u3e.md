@@ -2322,3 +2322,10 @@ fits it being a D-code stub (proceed), but does not source it.
 The census's injections are local to `dcode_sites.py`. They are not in
 inject_rediff's set, which re-runs `--inject` of check_pu, u2_append,
 u3_goals, u3e_ipl, u3e_merger and check_hash.
+
+**Re-diff and suite.**
+- `tools/inject_rediff.sh 316f3d0d`: 472 injections re-run: 0 lost, 0
+  gained, 0 added, 0 removed. 1 changed: u3_goals `execute_mdr1_stale`,
+  a traceback's tree path.
+- Full suite: PASS (21 expected FAIL lines), with `dcode_sites` PASS 41,
+  pimf vs u3e 1152/1152 and lockstep PASS (16 runs). No pin moved.
