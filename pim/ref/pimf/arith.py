@@ -261,13 +261,27 @@ def body_operands(m):
     return a, b
 
 
-def body_result(m, f, cls=OVERFLOW, pos=None):
+def overflow_dst(m, v):
+    """VPIM's add / subtract / multiply write A3 BEFORE the overflow test
+    (b_AddWithTag / b_SubtractWithTag / b_MultiplyWithTag, bsc_reg_ope.psl.c
+    474-517: p_Add .. then p_MoveTag(src1, dst); kblt_b_integer_add's
+    p_IfOverflow comes after), so the exception sees A3 = the result's low
+    32 bits, INTo (HELD-SOURCE).  The held words restore A[z] (292a / 292b,
+    24ef / 24f7): FIRMWARE DIFFERS, synth_check FAMA3_UNEQUAL"""
+    if 'exc_dst_kept' not in pimf.INJECTED:
+        m.setA(m.z, (INT, v & M32))
+
+
+def body_result(m, f, cls=OVERFLOW, pos=None, raw=None):
     """A[z] := f(a, b); f None is the exception cls (VPIM's
-    i_ExecuteBodyArith3Arg: the overflow, D_NULL; the shift count,
-    _RANGE_OVERFLOW_EXCP, _ONE)"""
+    i_ExecuteBodyArith3Arg: the overflow, D_NULL, A3 written first (raw,
+    overflow_dst); the shift count, _RANGE_OVERFLOW_EXCP, _ONE, tested
+    before the shift, A3 not written)"""
     a, b = body_operands(m)
     r = f(_signed(a[1]), _signed(b[1]))
     if r is None:
+        if raw is not None:
+            overflow_dst(m, raw(_signed(a[1]), _signed(b[1])))
         raise_exception(m, cls, pos, x=a, y=b)
     m.setA(m.z, (INT, r & M32))
 
@@ -275,14 +289,14 @@ def body_result(m, f, cls=OVERFLOW, pos=None):
 @routine('b_add')
 def b_add_2928(m):
     """A[z] := A[x] + A[y] (HELD 455, 636); an overflow is the exception
-    (VPIM i_ExecuteBodyArith3Arg 1139-1141), not run"""
-    body_result(m, lambda a, b: no_overflow(a + b))
+    (VPIM i_ExecuteBodyArith3Arg 1139-1141)"""
+    body_result(m, lambda a, b: no_overflow(a + b), raw=lambda a, b: a + b)
 
 
 @routine('b_subtract')
 def b_subtract_2938(m):
-    """A[z] := A[x] - A[y] (HELD 170); an overflow is the exception, not run"""
-    body_result(m, lambda a, b: no_overflow(a - b))
+    """A[z] := A[x] - A[y] (HELD 170); an overflow is the exception"""
+    body_result(m, lambda a, b: no_overflow(a - b), raw=lambda a, b: a - b)
 
 
 @routine('b_shift_left')
@@ -457,6 +471,12 @@ def body_muldiv(m, f, lc):
     r = f(sa, sb)
     m.setR(3, lc(sa, sb, m.R(3)))
     if r is None:
+        # the multiply's overflow: A3 written first (overflow_dst).  The
+        # divide's zero divisor and 2^31 / -1: A3 is whatever the host's
+        # _Divide / _Modulo leaves (VPIM's machine primitive, unspecified):
+        # left as it was here (OURS)
+        if f is mul_or_none:
+            overflow_dst(m, sa * sb)
         raise_exception(m, ZERODIV if sb == 0 else OVERFLOW, None, x=a, y=b)
     m.setA(m.z, (INT, r & M32))
 

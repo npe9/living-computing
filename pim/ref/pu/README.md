@@ -194,18 +194,21 @@ instruction and operands replaced: 18 kinds, 207 cases, all equal to
 pimf's contract routines (`../pimf/arith.py`, from VPIM). None counts as
 done until re-run at a reached shape. Since then: multiply / divide /
 modulo (second milestone), and the leftovers (2026-12-06): the bodies'
-exception arms compared at 1924's entry (50 exc-equal; FINDING: the body
-multiply's overflow exit writes A[y] := W12, never set on its path), the
+exception arms compared at 1924's entry (45 exc-equal; FINDINGs: the
+held words keep the old A[z] at an overflow where VPIM writes the
+wrapped result, and the body multiply's overflow exit writes A[y] :=
+W12, never set on its path), the
 bodies' y as a REFx, complement, add_extended, subtract_extended (DFF 3:
 no S-stage dereference). Family (A) 27 kinds; all families 41 kinds, 614
-cases, 546 equal, 58 exc-equal, 10 KNOWN_UNEQUAL.
+cases, 546 equal, 53 exc-equal, 15 KNOWN_UNEQUAL.
 Story: [`readme/family_a.md`](readme/family_a.md).
 
 **F3 family (B), SYNTHETIC (`synth_check.py`, `../pimf/vector.py`).**
 vector_element, b_vector_element, string, b_string, put_vector_N
 1 / 2 / 5 / 6, string_element, b_string_element, set_string_element
 (with the copy of an MRB-on string), new_string, vector and b_vector:
-14 kinds of family (B); all families 38 kinds, 501 cases, 495 equal.
+14 kinds of family (B); all families then 38 kinds, 501 cases, 495 equal
+(41 / 614 / 546 since family (A)'s leftovers).
 FINDINGs pinned: the guard copies the element without the vector's MRB
 (VPIM ORs it in); b_vector passes an MRB-on vector through (VPIM copies
 it). 1f0d decoded (rassy base(goto(jr), 1E30)). change_element_size,

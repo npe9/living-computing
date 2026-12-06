@@ -170,8 +170,8 @@ PIN = {
     'shift_right': (13, 13, 12),
     'b_shift_left': (15, 9, 43, 6),
     'b_shift_right': (15, 9, 43, 6),
-    'b_add': (18, 11, 38, 7),
-    'b_subtract': (16, 11, 38, 5),
+    'b_add': (18, 11, 38, 4),
+    'b_subtract': (16, 11, 38, 3),
     'b_and': (14, 10, 37, 4),
     'b_or': (14, 10, 37, 4),
     'b_exclusive_or': (14, 10, 37, 4),
@@ -447,7 +447,7 @@ INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'synth_shl_3af2_off': (8, ['shift_left']),
     'synth_cnd1_off': (37, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
     'synth_cnd1_borrow': (33, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
-    'synth_odpf2_refx_off': (19, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'synth_odpf2_refx_off': (18, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
     'model_guard_deref_frees': (54, ['add', 'and', 'divide', 'equal', 'exclusive_or', 'less_than', 'modulo', 'multiply', 'not_equal', 'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
     'model_y_free_own_tag': (12, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
     'model_y_no_r03': (23, ['add_extended', 'b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
@@ -1222,21 +1222,43 @@ EXC_DIV = [('body', P, ZERO), ('body', ZERO, ZERO), ('body', MIN, MONE), ('body'
            ('ref', KEEP, ZERO)]
 # the bodies' y as a REFx (0d88 -> 0da2, family (B)'s ADF 3 reading)
 Y_REFX = [('ref', P, XREFX), ('ref', XREFX, XREFX)]
-FAMA3_CASES = {
+# x, y, z three different registers (the bases' own are x 7, y 0, z 0, so
+# a write to A[y] would hide A[z]'s): x 2, y 1, z 0 at 'body', x 7 (the
+# REFo to an INTo), y 1, z 0 at 'ref'
+FAMA3_REGS = {'body': (('regs', (2, 1, 0)),), 'ref': (('regs', (7, 1, 0)),)}
+
+
+def fama3_regs(cases):
+    return [c + (FAMA3_REGS[c[0]],) for c in cases]
+
+
+FAMA3_CASES = {k: fama3_regs(v) for k, v in {
     'b_add': EXC_ADD + Y_REFX, 'b_subtract': EXC_SUB + Y_REFX,
     'b_and': EXC_BITS + Y_REFX, 'b_or': EXC_BITS + Y_REFX, 'b_exclusive_or': EXC_BITS + Y_REFX,
     'b_shift_left': EXC_SHIFT + [('ref', P, XREFX)], 'b_shift_right': EXC_SHIFT + [('ref', P, XREFX)],
     'b_multiply': EXC_MUL + Y_REFX, 'b_divide': EXC_DIV + Y_REFX, 'b_modulo': EXC_DIV + Y_REFX,
-}
-# FIRMWARE DIFFERS FROM THE CONTRACT (OBSERVED 2026-12-06): a body
-# multiply's overflow exit 253e -> 2549-254b writes A[x] := W11 (x, saved
-# at 2949) and A[y] := W12 (254a: select d, WRBF clear, W(EM1 12)), but
-# the multiply never writes W12 (24d2-24f7, 2948-2952: no W12 write;
-# the divide's 250b and the modulo's 24f9 save y there).  So the
-# exception sees A[y] = whatever W12 held (STALE here).  VPIM leaves A2 =
-# the dereferenced y (f_ActiveDeref in place), and arith.py keeps VPIM's.
-FAMA3_UNEQUAL = {('b_multiply', 'body', I(0x10000), I(0x8000)), ('b_multiply', 'body', MIN, MONE),
-                 ('b_multiply', 'body', I(46341), I(46341)), ('b_multiply', 'body', MIN, I(2))}
+}.items()}
+# FIRMWARE DIFFERS FROM THE CONTRACT (OBSERVED 2026-12-06), two ways:
+#  - A[z] at an overflow (b_add, b_subtract, b_multiply: 9 cases).  VPIM
+#    writes A3 := the result's low 32 bits BEFORE its overflow test
+#    (b_AddWithTag / b_SubtractWithTag / b_MultiplyWithTag, bsc_reg_ope.psl.c
+#    474-517), so its exception sees that value; the held words restore
+#    A[z] (292a XR := A[z], 292b A[z] := XR; the multiply 24ef MAR1 :=
+#    A[z], 24f7 A[z] := MAR1), except 2^31 x -1, where 24e3 writes A[z] :=
+#    0 (as the guard's KNOWN_UNEQUAL).  arith.overflow_dst keeps VPIM's.
+#  - A[y] at a body multiply's overflow (4 of those 9).  The exit 253e ->
+#    2549-254b writes A[x] := W11 (x, saved at 2949) and A[y] := W12 (254a:
+#    select d, WRBF clear, W(EM1 12)), but the multiply never writes W12
+#    (24d2-24f7, 2948-2952: no W12 write; the divide's 250b and the
+#    modulo's 24f9 save y there).  So the exception sees A[y] = whatever
+#    W12 held (STALE here).  VPIM leaves A2 = the dereferenced y
+#    (f_ActiveDeref in place), and arith.py keeps VPIM's.
+_EB, _ER = FAMA3_REGS['body'], FAMA3_REGS['ref']
+FAMA3_UNEQUAL = {('b_add', 'body', MAX, ONE, _EB), ('b_add', 'body', MIN, MONE, _EB),
+                 ('b_add', 'ref', XREFX, I(0x7fffffff), _ER),
+                 ('b_subtract', 'body', MIN, ONE, _EB), ('b_subtract', 'body', MAX, MONE, _EB),
+                 ('b_multiply', 'body', I(0x10000), I(0x8000), _EB), ('b_multiply', 'body', MIN, MONE, _EB),
+                 ('b_multiply', 'body', I(46341), I(46341), _EB), ('b_multiply', 'body', MIN, I(2), _EB)}
 FAMA3_PIN = None
 
 
@@ -1257,9 +1279,11 @@ FAMA3_INJECTIONS = {
     'synth_exc_codes_10_11': _inj_exc_codes_swap(10, 11),
     'model_exc_no_args': _inj_model('exc_no_args'),
     'model_exc_x_no_r03': _inj_model('exc_x_no_r03'),
+    'model_exc_dst_kept': _inj_model('exc_dst_kept'),
     'model_y_refx_frees': _inj_model('y_refx_frees'),
 }
 FAMA3_INJECT = {     # OBSERVED 2026-12-06 (the leftovers' injections, FAMA4's too)
+    'model_exc_dst_kept': (5, ['b_add', 'b_subtract']),
     'model_ext_no_carry': (4, ['add_extended']),
     'model_complement_neg': (6, ['complement']),
     'synth_ext_s_deref': (10, ['add_extended', 'subtract_extended']),
@@ -1269,8 +1293,8 @@ FAMA3_INJECT = {     # OBSERVED 2026-12-06 (the leftovers' injections, FAMA4's t
     'synth_comp_form_y': (8, ['complement']),
     'model_y_refx_frees': (20, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
     'model_exc_x_no_r03': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
-    'model_exc_no_args': (12, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
-    'synth_exc_codes_10_11': (13, ['b_add', 'b_divide', 'b_modulo', 'b_subtract']),
+    'model_exc_no_args': (11, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'synth_exc_codes_10_11': (8, ['b_divide', 'b_modulo']),
     'synth_exc_codes_1_2': (37, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
     'synth_odpf2_row_off': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
     'synth_odpf2_row7': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
