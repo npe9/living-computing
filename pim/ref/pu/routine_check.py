@@ -83,7 +83,7 @@ the reach stop, where both stop); 271 census shapes run (268 equal; two by
 kind + shape past 1151: wait_atom REFo,REFo,REFo census 1155 and otherwise
 STRGo,INTo,- census 1156, both equal), 1 not run (wait_nil, skipped), 13
 model-only shapes (12 equal: + proceed REFo,REFo,REFo, the proceed at cell
-201); 572 samples, 566 equal; 8019 shapes UNREACHED.  --calibrate: 1151
+201); 572 samples, 566 equal; 8056 shapes UNREACHED (91 form kinds since F3 family (A); 8019 of 80).  --calibrate: 1151
 boundaries, 1145 equal (the 5 put_structured_constant and k 1152).  (At
 F3 (C): 1145 / 1139, stop k 1150, execute's third REFo,REFo,REFo sample
 was the stop; it is now equal.)  (At F1's close: 65 of

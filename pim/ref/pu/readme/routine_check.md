@@ -46,12 +46,12 @@ header. In short:
 
 ## Measured (2026-12-05, `--table 3`, after F3 family (C) continued)
 
-- **Kinds.** 66 of the 80 form kinds run. 64 have every sample equal.
+- **Kinds.** 66 of the 91 form kinds run (80 before F3 family (A)). 64 have every sample equal.
   - `put_structured_constant` stops on a named field (31db, below).
   - `switch_on_non_vector`'s model-only REFo,REFo,REFo sample is k 1152,
     the reach stop, where pimf and ref/pu both stop.
-  - The other 14 kinds are first seen (census) at k 1184 or later and
-    the model has none of them, so they are not reached.
+  - The other 25 kinds never occur in the model's run (the 14 of
+    the 80 first seen in the census at k 1184 or later), so they are not reached.
 - **Census shapes.** 271 run, 268 of them equal. Two are run by kind +
   shape past 1151, both equal: `wait_atom` REFo,REFo,REFo (census first
   1155) and `otherwise` STRGo,INTo,- (census first 1156). One is not
@@ -59,7 +59,7 @@ header. In short:
 - **Model-only shapes.** 13, 12 equal. New: `proceed` REFo,REFo,REFo
   (the proceed at cell 201, equal) and `switch_on_non_vector` (k 1152).
 - **Samples.** 572 in all (MODEL-STARTED), 566 equal.
-- **Unreached shapes.** 8019.
+- **Unreached shapes.** 8056 (8019 with the 80 kinds before F3 family (A)).
 - **Other runs.**
   - `--calibrate` runs every boundary the model reaches: 1151, of which
     1145 are equal. The six that differ are the 5

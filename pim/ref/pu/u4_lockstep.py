@@ -212,8 +212,9 @@ PINNED = {
     # (FAMA_SHIFT_WORDS) run instead of stopping: 9 more records, 9 fewer
     # stops, 30 more pokes (29b9 / 29bc / 2933 / 2943 form COND); was
     # (21126, 2429, '7fff', 45531)
-    # F3 (C) continued: the 15 new shift words form records (re-pinned below)
-    'sweep': (21135, 2420, '7fff', 45561),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # F3 (C) continued (rebased on F3 (A)): the 15 new shift words form records,
+    # 31 more pokes; was (21135, 2420, '7fff', 45561)
+    'sweep': (21150, 2405, '7fff', 45592),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
