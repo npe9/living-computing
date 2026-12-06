@@ -129,7 +129,8 @@ function Bit#(16) sgn4(Bit#(4) d) = signExtend(d);     // J4_SIGNED
 // RULES['jmpf9_cndf']; and the JMPF 1 words of pu.J1_CNDF_WORDS, U3e eighth
 // step: new_vector's page loop 1ef6 / 1ef8)
 function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8 || u == 'h297a
-                                        || u == 'h34db;   // J1_CNDF_WORDS (U3e nineteenth step: 34db)
+                                        || u == 'h34db    // J1_CNDF_WORDS (U3e nineteenth step: 34db)
+                                        || u == 'h29b9 || u == 'h2933 || u == 'h2943 || u == 'h29bc;   // F3 family (A)
 
 // pu.em_jump_busy
 function Bool emJumpBusy(MW x);
@@ -615,7 +616,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h3c57 || upc == 'h3c5c      // fourteenth: the slit/istr arm
                   || upc == 'h26f1                       // sixteenth: the hash's b << 1
                   || upc == 'h1d9d || upc == 'h1da0      // twentieth: the multiply,
-                  || upc == 'h1da2 || upc == 'h1da5)     // pu.MUL_SHIFT_WORDS
+                  || upc == 'h1da2 || upc == 'h1da5      // pu.MUL_SHIFT_WORDS
+                  || upc == 'h3af2)                      // F3 family (A): pu.FAMA_SHIFT_WORDS
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS
@@ -716,7 +718,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       PV a = fromMaybe(pvNone, as1s);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
-      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c || upc == 'h1d94)) begin    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
+      else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c || upc == 'h1d94    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
+                            || upc == 'h3af0 || upc == 'h3af6 || upc == 'h3af9 || upc == 'h2992 || upc == 'h2989)) begin   // FAMA_CND1_WORDS
         if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
         c = cvOf(al.a.v >= al.b.v);
       end
@@ -983,7 +986,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
                  || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22))
-             || upc == 'h32b8 || upc == 'h32bc)) begin                  // JMPF8_CTS_WORDS (U3e eighteenth step)
+             || upc == 'h32b8 || upc == 'h32bc                          // JMPF8_CTS_WORDS (U3e eighteenth step)
+             || upc == 'h3b0d || upc == 'h3b15 || upc == 'h3b1d || upc == 'h3af6 || upc == 'h3af9)) begin   // JMPF8_FAMA_WORDS (F3 family (A))
       if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 1; target = upc + sgn4(fEM3(x)); end else kind = 0;
       conditional = False;
