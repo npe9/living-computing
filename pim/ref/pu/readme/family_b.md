@@ -830,6 +830,13 @@ cases):
 
 The kinds each changes are in `synth_check.py`'s INJECT dicts.
 
+### Re-diff and the pinned runs
+
+`tools/inject_rediff.sh 6a62e5f8`: 487 injections re-run, 0 lost, 0
+gained, 1 changed (u3_goals `execute_mdr1_stale`, the traceback's path
+only, as before). u3e_ipl 1148/1157 unchanged; pimf_vs_u3e 1152/1152
+PASS; quick_checks PASS (35 checks).
+
 ### Probed, not added (step 3)
 
 Each with form (None, None), strings planted:
