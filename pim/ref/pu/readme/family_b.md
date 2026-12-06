@@ -250,8 +250,8 @@ traceback's file path (the temporary worktree vs this one).
 - string_element / b_string_element: done SYNTHETIC in the second
   milestone (below). Its probe note here ("509a reads YR := W0d, STALE;
   its value decides the even / odd element") is corrected there.
-- set_string_element: 0d89's REF arm, STOP 0de2 (JMPF 1 multiway) on a
-  REFo z.
+- set_string_element: done SYNTHETIC in the second milestone (below);
+  the 0de2 stop noted here is not reached there.
 - new_string: STOP 1e8d (JMPF 8, bit 26).
 - vector / b_vector: STOP 3ad0 / 3ad1 (JMPF 3 case_branch with no set-up:
   ACF 4 / TDPF 4, the S stage's tag case not given).
@@ -276,7 +276,8 @@ and bases. **Where the readings live:** in `ref/pu/synth_check.py`
 own runs only (its `main()`, before `save()`). So no pinned run and no
 lockstep sweep word moves, and `bsv/PimKl1Pu.bsv` is not mirrored: moving
 them into pu.py and the BSV is plan F5's batched catch-up. pu.py gets two
-INERT mechanisms, empty sets that only synth_check fills:
+INERT mechanisms (code in pu.py that acts only on words in its set),
+empty sets that only synth_check fills:
 `MSTK_READ_POP_WORDS`, `SHIFT_LOW5_WORDS`, `SUB_WITH_ONE_WORDS` and
 `ALU_CONST_EM1_SHARED_WORDS`.
 
@@ -533,9 +534,8 @@ no pinned run: 0d89 5062-5069 5078 507b-507d 5080 5082-508e 5090-5097
 - an index out of range, a negative or over-wide element, or an atom
   element: STOP 1927 (the exception).
 
-With these readings no case stops at 0de2, the earlier stop: every
-operand form above, REFo and REFx included, runs to the end. Which
-reading cleared it is not recorded.
+No case reaches 0de2, the stop the first milestone noted: every operand
+form above, REFo and REFx included, runs to the end.
 
 | injection | cases changed | kinds |
 |---|---|---|
@@ -545,7 +545,13 @@ reading cleared it is not recorded.
 | synth_sse_low5_off | 1 | set_string_element |
 | synth_sse_sub1_off | 7 | set_string_element |
 | synth_sse_const_off | 3 | set_string_element |
+| synth_sse_sub1_as_sub | 7 | set_string_element |
 | model_set_str_low_first | 18 | set_string_element |
+
+`synth_sse_sub1_as_sub` is a WRONG VALUE (sub_with_one read as a - b, at
+508e / 5094), not a STOP: the same 7 cases change. The shift and
+sub_with_one words were also removed one at a time: each is needed (5082
+8 cases, 5092 4, 5096 3; 508e 4, 5094 3).
 
 `model_set_str_low_first` makes the contract put element 0 at the bottom.
 The 2 cases it does not change are the 32-bit ones, which have one

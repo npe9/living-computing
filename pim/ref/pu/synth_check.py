@@ -45,8 +45,9 @@ ref/pu/readme/family_b.md.  FAMB_UNEQUAL joins KNOWN_UNEQUAL, FAMB_PIN
 PIN, FAMB_INJECT INJECT.
 
 FAMILY (B), SECOND MILESTONE (2026-12-06): string_element, b_string_element
-(FAMB2_*; ref/pu/readme/family_b.md "second milestone").  Its word
-readings are applied by apply_famb2() in main() only: pu.py, the pinned
+(FAMB2_*) and set_string_element (FAMB3_*, apply_famb3()); ref/pu/readme/
+family_b.md "second milestone".  Its word readings are applied by
+apply_famb2() in main() only: pu.py, the pinned
 runs and the lockstep sweep do not see them (plan F5 moves them).
 
 THE BASES (u3e's step k; the model's pre-state there):
@@ -792,7 +793,21 @@ FAMB3_CONST_WORDS = {0x5096}
 FAMB3_FORMS = {'set_string_element': (None, None)}
 
 
+# A WRONG VALUE for sub_with_one (injection only, SUB1_AS_SUB): read as
+# a - b (no -1) at FAMB3_SUB1_WORDS; the 'off' injection only STOPs.
+SUB1_AS_SUB = [False]
+_ALU_VALUES = PU.PU._alu_values
+
+
+def _alu_values_sub1(self, upc, x, a, b, tag_a):
+    r = _ALU_VALUES(self, upc, x, a, b, tag_a)
+    if not SUB1_AS_SUB[0] or upc not in FAMB3_SUB1_WORDS or not isinstance(r, tuple):
+        return r
+    return (r[0], (r[1] + 1) & ST.M32)
+
+
 def apply_famb3():
+    PU.PU._alu_values = _alu_values_sub1
     PU.MULTIWAY_JR_WORDS.update(FAMB3_MULTIWAY_WORDS)
     PU.GSET_SHIFT_WORDS.update(FAMB3_SHIFT_WORDS)
     PU.SHIFT_LOW5_WORDS.update(FAMB3_LOW5_WORDS)
@@ -824,6 +839,7 @@ FAMB3_INJECTIONS = {
     'synth_sse_low5_off': _inj_famb2_off('SHIFT_LOW5_WORDS', FAMB3_LOW5_WORDS),
     'synth_sse_sub1_off': _inj_famb2_off('SUB_WITH_ONE_WORDS', FAMB3_SUB1_WORDS),
     'synth_sse_const_off': _inj_famb2_off('ALU_CONST_EM1_SHARED_WORDS', FAMB3_CONST_WORDS),
+    'synth_sse_sub1_as_sub': lambda: SUB1_AS_SUB.__setitem__(0, True),
     'model_set_str_low_first': lambda: pimf.INJECTED.add('set_str_low_first'),
 }
 FAMB3_INJECT = {    # OBSERVED 2026-12-06
@@ -833,6 +849,7 @@ FAMB3_INJECT = {    # OBSERVED 2026-12-06
     'synth_sse_low5_off': (1, ['set_string_element']),
     'synth_sse_sub1_off': (7, ['set_string_element']),
     'synth_sse_const_off': (3, ['set_string_element']),
+    'synth_sse_sub1_as_sub': (7, ['set_string_element']),
     'model_set_str_low_first': (18, ['set_string_element']),
 }
 
@@ -883,6 +900,7 @@ def clear_injections():
     PU.PRIOR_MODE[0] = 'clz'
     PU.ALF_OVF_FALSE[0] = False
     TTV_501A_MODE[0] = None
+    SUB1_AS_SUB[0] = False
     pimf.INJECTED.clear()
 
 

@@ -1207,8 +1207,10 @@ GSET_SHIFT_WORDS.update(SCSI_SHIFT_WORDS)
 # TGIF 3 and an S1 destination keep the stamp.  Injection
 # 'synth_scsi_3346_stamped'.
 TGIF3_S1_PLAIN_WORDS = {0x3346}
-# F3 family (B), second milestone (2026-12-06, SYNTHETIC): two mechanisms,
-# INERT here (empty sets: no pinned run and no sweep word changes).  The
+# F3 family (B), second milestone (2026-12-06, SYNTHETIC): four mechanisms,
+# INERT while their sets are empty (as here: no pinned run and no sweep word
+# changes); their code is the mstk pop in evaluate, the shift amount's low
+# five bits, the sub_with_one arm and em1_busy's exemption.  The
 # words are named by ref/pu/synth_check.py (FAMB2_*), which fills these
 # sets for its own SYNTHETIC cases only; ref/pu/readme/family_b.md "second
 # milestone".  Moving them here (and mirroring PimKl1Pu.bsv) is plan F5's.
