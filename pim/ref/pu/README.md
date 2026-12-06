@@ -53,7 +53,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
-| [`readme/family_b.md`](readme/family_b.md) | 271 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6 on the held words from SYNTHETIC pre-states, the FINDING (the guard's element without the vector's MRB), what remains |
+| [`readme/family_b.md`](readme/family_b.md) | 277 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6 on the held words from SYNTHETIC pre-states, the FINDING (the guard's element without the vector's MRB), what remains |
 
 ## Current state, per topic
 

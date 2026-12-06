@@ -231,7 +231,13 @@ returns the element as it is, LISTo.
 (21264, 2291, 45889), pinned. The FORMS and pimf changes reach no
 pinned run.
 
-### Re-diff (`tools/inject_rediff.sh 8c83441c`)
+### Re-diff (`tools/inject_rediff.sh 316f3d0d`, after the rebase)
+
+472 injections re-run vs 316f3d0d: 0 lost, 0 gained, 1 changed, 0 added,
+0 removed (caught in both 445, uncaught in both 27). The changed one is
+again u3_goals `execute_mdr1_stale`, the traceback's path only.
+
+Before the rebase, `tools/inject_rediff.sh 8c83441c`:
 
 466 injections re-run vs 8c83441c: 0 lost, 0 gained, 1 changed, 0 added,
 0 removed (caught in both 439, uncaught in both 27, the documented ones).
