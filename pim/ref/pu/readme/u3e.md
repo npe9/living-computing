@@ -2184,16 +2184,16 @@ the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
 | words | value | what the words do |
 |---|---|---|
 | 201c-201d, 2025-2026 | 20c | the micro start (entries 2000 / 2001 / 2003): `pc := C + 200`, then `set_pcr`, `wait`, end. The CPU's first KL1-B instruction is fetched at 20c. |
-| 201a-201b | 200 | the same path: `pc := 200` (before 201d overwrites it) |
+| 201a-201b | 200 | the same path (entry 2000): `pc := 200` after a test (201a `cond(zero)`); whether 201b is conditional, and so which of 200 / 20c that path leaves, is NOT decided. Only 2025-2026 (entries 2001 / 2003) is unconditional. |
 | 2107-2108 | 202 | START's boot goal record, cell 12 `{COD, 2 + 200}` (TGIF 1 stamps COD) |
 | 4c4a-4c4b, 4d00-4d01 | 201 | the requeue after crr's run-out / the slit event (`CELL_201`) |
 | 0320-0321 | 202 | GC region (nearest entry `COLGBG`): `pc := 202` on a zero test |
-| 409a-409b, 46ae-46af, 472d-472e, 482c-482d | 202 | `pc := 202`, then a call to 0352 / 035a (the 45d0 `TRAP` area for three of them) |
+| 409a-409b, 46ae-46af, 472d-472e, 482c-482d | 202 | `pc := 202`, then a call to 0352 / 035a (xr := b / 8, then 75b6 / 7b31: a report path; the 45d0 `TRAP` area for three of them). At least 46ae's path reloads pc from a saved area afterwards (46b2-46b7), so there pc = 202 is transient. |
 | 22c9-22ce | 203 | `xr := pc`, build a record off R19, `pc := 203`, call 0352, `pc := xr` |
 | 05b8-05b9 | 205 | `pc := 205` (nearest entry `BIND_HK`) |
 | 4dd6-4dd9 | 208 | 208 written into a record (cell + c) |
 | 1af0, 1b03 | 20a | pc compared with 20a |
-| 209f | 204 | START's crr arm (PIMM.PARAM's `stadr 16'204`, "Firmware debug use only") |
+| 209f-20a0 | 204 | START's crr arm: 4 + 200 into rassy's `ap` (20a0). It has the same value as PIMM.PARAM's `stadr 16'204` ("Firmware debug use only"), and that match of values is the only link. |
 
 - So 200-20c are fixed KL1-B addresses the microprogram itself uses
   (HELD words; the role of each beyond "pc := it" is NOT decided).
@@ -2223,8 +2223,8 @@ the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
   algorithm): priority `_IDLE_GOAL_PRIO` (= 0, str_pr_goal_stack.psl.c),
   code `DCODE_IDLE_GOAL`, no arguments, under the dummy foster parent; a
   slave PE starts with KLB_PC at the idle goal's D-code.
-- PIM/m's boot goal (2104-210b) matches field for field what is held:
-  priority 0 (R12 := {INTo, 0}, 2102), cell 0 {GOAL, 0} (no arguments),
+- PIM/m's boot goal (2104-210b) agrees with it on what was compared (VPIM's
+  record layout itself was NOT compared): priority 0 (R12 := {INTo, 0}, 2102), cell 0 {GOAL, 0} (no arguments),
   cell 14 R13 = the record 20fc stores at (10 : 4f), PIMM.PARAM's `dmfp`
   (the dummy foster parent), queued on the priority-0 entry, counted in
   R16. **INFERENCE: BOOTREC is PIM/m's idle goal, and cell 202 is the
@@ -2233,6 +2233,18 @@ the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
   The CSP's boot goal is not this record. The pseudo CSP's
   `start_pimos_2/2` throws it as a packet (below), and the idle loop is
   what would receive it.
+- **A tension, open.** The firmware also loads pc := 202 on its GC and
+  trap / report paths (0321, 409b, 46af, 472e, 482d). An idle wait fits
+  those badly, unless they are transient as at 46ae-46b7. So two claims
+  are kept apart:
+  - "BOOTREC is the idle goal" rests on the record: priority 0, no
+    arguments, the dummy FP.
+  - "cell 202 holds the idle goal's whole code" is weaker. 202 may be a
+    D-code entry that several paths share.
+- Held support for D-code on the Pseudo PIM/m: the CSP's trace-mode
+  macro (csp_cstrace_mode_macro, HELD-SOURCE name) has a bit
+  `ltrace_dcode_enable`, beside `ltrace_trace_on_enable`,
+  `ltrace_start_enable` and `ltrace_builtin_enable`.
 
 **The negative list: who loads the low KL1-B block (and START's cell
 20c).** Searched by content, not file name:
@@ -2253,6 +2265,12 @@ the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
   - Read statically, NOT run. No cell write in 200..20c was found on
     this path; the `put(pc, ..)` register path into the pseudo PE was
     not followed to its context word.
+  - Content grep of all five packages' listings (pimmcsp, pimmutil,
+    pimfep, pimscsi, mpsicspR):
+    - integer literals 200-20c: one hit, 200 as a hash-table key in
+      csp_cstrace_handler.
+    - atoms with idle / dcode: trace-mode and PE-state names only.
+    - `pseudo_mpc write/6 @260` was NOT read.
   - `pseudo_memory` / `pseudo_pe_process` `start_code/3`,
     `set_start_code/3` read and write a context word (+70), not KL1-B
     memory. No sender was found in pimmcsp or pimmutil.
@@ -2260,6 +2278,11 @@ the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
   sysinit (asm/pu_sysinit.py map: microprogram, TGT tables, text,
   mnemonics), sysidat, syspsi. None holds KL1-B code at 200..; the 41
   sites above only form the addresses.
+  - The same immediate scan was run once over `pu_store.stores().init`
+    (sysinit, 5851 words) and `.psi` (syspsi, 24414 words).
+  - It found 15 and 30 words with S2 immediate 200, none 201-20f, and
+    none of them writes pc.
+  - So the low block is named only by the KL1 microprogram.
 - **The IPL image** pimm_ipl.kbn: its cell 0 is module
   `ipl_file_decoder` (asm/kbndis.py); cell 20c is inside
   `check_GC_element/8`, as recorded before. The .sym, .ldb and pimos.ipl

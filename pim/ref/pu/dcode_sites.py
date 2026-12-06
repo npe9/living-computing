@@ -23,7 +23,7 @@ with rassy (2107-2108 = 202, 201c-201d and 2025-2026 = 20c, 4c4a-4c4b =
 
 What it backs (the doc's table): the firmware itself names a block of
 KL1-B cells at 200..20c, and loads pc from it (0321 202, 05b9 205, 201b
-200, 201d / 2026 20c, 22cb 203, 409b / 46af / 472e / 482d 202, 4c4b /
+200 (whether conditionally NOT decided), 201d / 2026 20c, 22cb 203, 409b / 46af / 472e / 482d 202, 4c4b /
 4d01 201), and writes 202 as the boot goal's code (2107-2108) and 208
 into a record (4dd7).  It does NOT say what instruction lies at any of
 those cells: no held loader writes them (the doc's negative list).
