@@ -40,8 +40,36 @@ compare with ref/pu is not circular):
                clause [{0,0,0,6}], whatever pecx / pecy hold.
   NOT MODELLED scsi_where on a machine of more than one PE with PMPF
                clear (the mesh's SCSI layout: no held source gives it;
-               the held words' lists are OBSERVED in synth_scsi.py),
-               scsi_command / scsi_abort / scsi_reset / scsi_bus_reset.
+               the held words' lists are OBSERVED in synth_scsi.py).
+
+Second milestone (2026-12-06; ref/pu/readme/family_d.md "second
+milestone"): scsi_command, scsi_abort, scsi_reset, scsi_bus_reset.
+  HELD-SOURCE  VPIM klb_body_blt_io.psl.c: kblt_b_scsi_command (69-...,
+               i_ScsiCommandExceptionCheck 401-700: Unit 0..7, LUN
+               0..2047, the CDB an 8-bit string of 5, 9 or 11 bytes
+               (f_scsi_ope.psl.c f_IfScsiInvalidPhysicalCommandLength),
+               Length 0.._MAX_LEN_OF_TRANS_DATA_IN_COMMAND and at most the
+               data string's length (less DataPos unless Direction 0),
+               Direction 0..2, Data an 8-bit string, DataPos 0..its
+               length; an unbound operand or element suspends, the
+               D-code goal); kblt_b_scsi_abort (1859, its check 1996: SCSI
+               and ID integers; NewSCSI := SCSI); kblt_b_scsi_reset (2045,
+               its check 2130: Unit 0..7, LUN 0..2047; NewSCSI := SCSI);
+               kblt_b_scsi_bus_reset (2428, its check 2541: a 4-vector
+               {Node, PE, Port, ID}).
+  INFERENCE    the length limit is 16'4000 (scsi_init's
+               _SIMP_SCSI_COMM_REC_BUF_SIZE), not the full VPIM's 16000:
+               the PIM/s value, as scsi_init's Info.
+  NOT MODELLED scsi_command's accepted path (the command record and its
+               queues: no contract gives the PIM/m layout; the held
+               record is OBSERVED in synth_scsi.py), every exception
+               (the firmware's 1924 is not run anywhere) and every
+               suspension.  pimf classifies each case (command_class) and
+               raises Unreached naming the class; synth_scsi.py compares
+               the class with the held words' exit.  scsi_abort / _reset
+               model only a machine with no command pending (the held
+               pool init's empty queues); scsi_bus_reset only the arm that
+               changes nothing (four stub calls 6660 on the held words).
 
 Every arm here is SYNTHETIC (ref/pu/synth_scsi.py: a pimf pre-state with
 the instruction and the parameter cells replaced, labelled SYNTHETIC and
@@ -49,7 +77,7 @@ MODEL-STARTED); the boot meets these kinds only at instruction 195,117,227
 and later (tools/boot_census/full_kinds.tsv), past u3e.
 """
 import pimf
-from pimf import routine, Unreached, M32, INT, REF, LIST, NIL
+from pimf import routine, Unreached, M32, INT, REF, LIST, NIL, fmt
 
 VECT4 = 0x18                    # VECT4o (asm/kbn.py TAGS)
 PENO = 0xa0000000               # (10 : 0), peno
@@ -82,7 +110,8 @@ def scsi_init_6153(m):
     """scsi_init(^Obj, ^TargetInterruptVector, ^Info): A[x], A[y], A[z]"""
     peno = m.M(PENO)
     shift = 8 if 'scsi_obj_shift8' in pimf.INJECTED else SHIFT_CL
-    m.setA(m.x, (peno[0], (peno[1] << shift) & M32))
+    tag = INT if 'scsi_obj_int_tag' in pimf.INJECTED else peno[0]     # (10 : 0)'s own tag
+    m.setA(m.x, (tag, (peno[1] << shift) & M32))
     rep = new_variable(m)
     m.setA(m.y, rep)
     sel, intr = SELECT_VECT, INTERRUPT_STR
@@ -115,3 +144,172 @@ def scsi_where_61b2(m):
     m.setM(c, (VECT4, v))
     m.setM(c + 1, NIL)
     m.setA(m.x, (LIST, c))
+
+
+# -- second milestone: scsi_command, scsi_abort, scsi_reset, scsi_bus_reset --
+MAX_UNIT, MAX_LUN = 7, 2047             # VPIM _SCSI_MAX_UNIT_NUMBER / _SCSI_MAX_LUN
+CDB_LENGTHS = (5, 9, 11)                # VPIM f_IfScsiInvalidPhysicalCommandLength
+MAX_LENGTH = COMM_REC_BUF               # INFERENCE: the PIM/s size (VPIM's full 16000)
+STRG8 = 8
+
+
+def _sderef(m, w):
+    from guards import sderef
+    return sderef(m, w)[0]
+
+
+def _string8(m, w):
+    """the byte length of an 8-bit string word, else None"""
+    from vector import string_parts
+    if w is None or w[0] & ~1 != pimf.STRG:
+        return None
+    size, n = string_parts(m, w)
+    return n if size == STRG8 else None
+
+
+def _int(w, lo, hi):
+    """'ref' / 'illegal' / 'range' / None (fine) for an element"""
+    if w is None:
+        return 'ref'
+    if w[0] != INT:
+        return 'illegal'
+    v = w[1] - (1 << 32) if w[1] & 0x80000000 else w[1]
+    return 'range' if not lo <= v <= hi else None
+
+
+def command_class(m):
+    """VPIM's classification of scsi_command(SCSI, InVect, ...):
+    ('exception', 'illegal' | 'range', position) / ('suspend',) /
+    ('accepted',).  The positions are VPIM's: 0 SCSI, 1 InVect (and its
+    elements)."""
+    from vector import vector_parts
+    scsi = _sderef(m, m.A(m.x))
+    if scsi is None:
+        return ('suspend',)
+    if scsi[0] != INT:
+        return ('exception', 'illegal', 0)
+    v = _sderef(m, m.A(m.y))
+    if v is None:
+        return ('suspend',)
+    parts = vector_parts(m, v)
+    if parts is None or parts[1] != 7:
+        return ('exception', 'illegal', 1)
+    base = parts[0]
+    e = [_sderef(m, m.M(base + i)) for i in range(7)]
+    for i, (lo, hi) in ((0, (0, MAX_UNIT)), (1, (0, MAX_LUN))):
+        r = _int(e[i], lo, hi)
+        if r:
+            return ('suspend',) if r == 'ref' else ('exception', r, 1)
+    if e[2] is None:
+        return ('suspend',)
+    n = _string8(m, e[2])
+    if n is None:
+        return ('exception', 'illegal', 1)
+    if n not in CDB_LENGTHS and 'scsi_cmd_no_cdb_check' not in pimf.INJECTED:
+        return ('exception', 'range', 1)
+    r = _int(e[3], 0, MAX_LENGTH)
+    if r:
+        return ('suspend',) if r == 'ref' else ('exception', r, 1)
+    r = _int(e[4], 0, 2)
+    if r:
+        return ('suspend',) if r == 'ref' else ('exception', r, 1)
+    if e[5] is None:
+        return ('suspend',)
+    dl = _string8(m, e[5])
+    if dl is None:
+        return ('exception', 'illegal', 1)
+    if e[3][1] > dl:
+        return ('exception', 'range', 1)
+    # VPIM 638-656: DataPos < 0, or b_IfRangeOver (>=) the data length
+    # unless DataPos is 0 (a 0-length string at position 0 is no exception)
+    r = _int(e[6], 0, 0x7fffffff)
+    if not r and e[6][1] >= dl and e[6][1] != 0:
+        r = 'range'
+    if r:
+        return ('suspend',) if r == 'ref' else ('exception', r, 1)
+    if e[4][1] != 0 and e[3][1] > dl - e[6][1]:
+        return ('exception', 'range', 1)
+    return ('accepted',)
+
+
+@routine('scsi_command')
+def scsi_command_6030(m):
+    """scsi_command(SCSI, {Unit, LUN, CDB, Length, Dir, Data, DataPos},
+    ^NewData, ^TransferredLength, ^ID, ^Result, ^NewSCSI): classified
+    only (see the header)"""
+    c = command_class(m)
+    raise Unreached('scsi_command: %s (not modelled)' % ' '.join(str(x) for x in c))
+
+
+def _new_scsi(m, reg, last):
+    """NewSCSI := SCSI; R03 := the position of the last operand the held
+    words dereference (0d87 / 0d88 / 0d89 load R03 with 1 / 2 / 3,
+    arith.int_operand_y's INFERENCE; these routines call them
+    unconditionally: 612a / 612d, 6141 / 6144 / 6149, 6176)"""
+    m.setA(reg, m.A(m.x))
+    if 'scsi_no_r03' not in pimf.INJECTED:
+        m.setR(3, (INT, last))
+
+
+@routine('scsi_abort')
+def scsi_abort_612a(m):
+    """scsi_abort(SCSI, ID, ^NewSCSI): SCSI and ID integers (VPIM
+    i_ScsiAbortExceptionCheck); with no command pending, NewSCSI := SCSI"""
+    for w in (m.A(m.x), m.A(m.y)):
+        d = _sderef(m, w)
+        if d is None:
+            raise Unreached('scsi_abort: suspend (not modelled)')
+        if d[0] != INT:
+            raise Unreached('scsi_abort: exception illegal (not modelled)')
+    _new_scsi(m, m.z, 2)
+
+
+@routine('scsi_reset')
+def scsi_reset_6141(m):
+    """scsi_reset(SCSI, Unit, LUN, ^NewSCSI), two cells (NewSCSI's
+    register the second cell's top byte): VPIM i_ScsiResetExceptionCheck;
+    with no command pending, NewSCSI := SCSI"""
+    scsi = _sderef(m, m.A(m.x))
+    if scsi is None or scsi[0] != INT:
+        raise Unreached('scsi_reset: %s (not modelled)'
+                        % ('suspend' if scsi is None else 'exception illegal'))
+    for reg, hi in ((m.y, MAX_UNIT), (m.z, MAX_LUN)):
+        r = _int(_sderef(m, m.A(reg)), 0, hi)
+        if r:
+            raise Unreached('scsi_reset: %s (not modelled)' % ('suspend' if r == 'ref' else
+                                                               'exception ' + r))
+    w4 = m.M(m.pc + 1)[1] >> (0 if 'scsi_reset_w4_low' in pimf.INJECTED else 24) & 255
+    _new_scsi(m, w4, 3)
+    # R04 := next (6150-6151: XR := R04, R04 := XR + 1 from the A stage's
+    # pc + 1; HELD), not the END_WORD_R04 form
+    m.setR(4, (pimf.COD, m.pc + 2))
+    m.npc = m.pc + 2
+
+
+@routine('scsi_bus_reset')
+def scsi_bus_reset_6176(m):
+    """scsi_bus_reset({Node, PE, Port, ID}): VPIM
+    i_ScsiBusResetExceptionCheck (a 4-vector; Node this cluster, ID 0..7);
+    only the arm that changes nothing is modelled (PE, Port 0 and ID 6:
+    the four stub calls of the held words)"""
+    from vector import vector_parts
+    v = _sderef(m, m.A(m.x))
+    if v is None:
+        raise Unreached('scsi_bus_reset: suspend (not modelled)')
+    parts = vector_parts(m, v)
+    if parts is None or parts[1] != 4:
+        raise Unreached('scsi_bus_reset: exception illegal (not modelled)')
+    e = [_sderef(m, m.M(parts[0] + i)) for i in range(4)]
+    if any(w is None for w in e):
+        raise Unreached('scsi_bus_reset: suspend (not modelled)')
+    if any(w[0] != INT for w in e):
+        raise Unreached('scsi_bus_reset: exception illegal (not modelled)')
+    if not 0 <= e[3][1] <= MAX_UNIT:
+        raise Unreached('scsi_bus_reset: exception range (not modelled)')
+    if e[0][1] != m.M(PENO)[1]:
+        # VPIM: Node in 0.._MAX_CLUSTER but not D_CL_Number (this cluster;
+        # PIM/m's is peno, INFERENCE) -> illegal input
+        raise Unreached('scsi_bus_reset: exception illegal (not modelled)')
+    if e[1:] != [(INT, 0), (INT, 0), (INT, SCSI_UNIT)]:
+        raise Unreached('scsi_bus_reset on %s: not modelled' % ', '.join(fmt(w) for w in e))
+    m.setR(3, (INT, 1))                 # _new_scsi's R03 (6176 calls 0d87)

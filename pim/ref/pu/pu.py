@@ -1230,6 +1230,15 @@ MSTK_READ_POP_WORDS = set()
 SHIFT_LOW5_WORDS = set()
 SUB_WITH_ONE_WORDS = set()
 ALU_CONST_EM1_SHARED_WORDS = set()
+# F3 family (D), second milestone (2026-12-06, SYNTHETIC): INERT here (empty
+# sets).  ref/pu/synth_scsi.py (FAMD2_*) fills them for its own SYNTHETIC
+# cases only; ref/pu/readme/family_d.md "second milestone".  Moving them
+# here (and mirroring PimKl1Pu.bsv) is plan F5's.
+#  ALU_EM2_MRB_OP_WORDS: ALF 3 EM2 21-2f / 31-3f is rassy's
+#   [mrb_off, op] / [mrb_on, op] (special_operation/4's 20 / 30 clauses,
+#   HELD-SOURCE form): the value of op (EM2 & f, RASSY_ALU), its tag's MRB
+#   bit (bit 0) cleared / set (INFERENCE, as RULES['em2_mrb'] for 20 / 30).
+ALU_EM2_MRB_OP_WORDS = set()
 
 
 class _Poison(object):
@@ -2914,11 +2923,16 @@ class PU:
             v = a[1] - b[1]
         else:
             em2 = field(x, 'EM2')       # ALF 3's table (ALF 2 only by 'alf2_as_alf3')
+            if upc in ALU_EM2_MRB_OP_WORDS and em2 & 0xf and em2 >> 4 in (2, 3):
+                mrb = 'off' if em2 >> 4 == 2 else 'on'      # inert unless a harness fills it
+                em2 &= 0xf
             if RULES['alu_em2_1x'] and 0x11 <= em2 <= 0x1f:
                 em2 -= 0x10             # RULES['alu_em2_1x']: rassy's 10-1f clause
             op = mekbn.RASSY_ALU.get(em2, 'em2_%02x' % em2)
             if op == 'pass_as2':
                 v = b[1]
+            elif op in ('+', '-') and mrb:      # ALU_EM2_MRB_OP_WORDS only
+                v = a[1] + b[1] if op == '+' else a[1] - b[1]
             elif op == 'and':
                 v = a[1] & b[1]
             elif op == 'or':
@@ -2950,6 +2964,8 @@ class PU:
         tag = a[0] if tag_a else b[0]
         if field(x, 'TGIF') & 2:
             tag = self.stamp_tag(x)
+        if mrb:                         # ALU_EM2_MRB_OP_WORDS only
+            tag = tag & ~1 if mrb == 'off' else tag | 1
         return (tag, v & M32)
 
     def _alf2(self, upc, x, a, b, tag_a):
