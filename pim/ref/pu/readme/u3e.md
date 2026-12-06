@@ -2164,3 +2164,161 @@ compare's choice; plan decision 4):
 lost, 0 removed, 6 added (this step's u3e_ipl ones, all caught), 227
 changed: 226 u3e_ipl whose only difference is the moved pin's text in the
 summary line, and u3_goals `execute_mdr1_stale` (a traceback's tree path).
+
+## U3e, F3 family (C), cell 202: the held search (2026-12-06)
+
+**Result: a documented negative.** No held source lays the KL1-B code
+at cells 200-20c. STOP 1157 stays pinned (1148/1157, 23,421 words), and
+nothing runs past it. `CELL_201` stays INFERENCE (OURS placement). One
+new pinned check, `ref/pu/dcode_sites.py --check` (`DCODE_SITES`), backs
+the held facts below. The run's pins, pimf, routine_check and
+u4_lockstep do not move.
+
+**What the held words do say: the firmware names a low KL1-B block.**
+`dcode_sites.py` lists every word of the KL1 WCS whose S2 immediate is in
+200..20f (rassy's assembled, byte-rotated SC2F 8-c immediate, the same
+reading pu.py uses). There are 41 sites. Read word by word with rassy
+(`basic_mode/4`, the twelfth step's runner, scratch), the ones that reach
+the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
+
+| words | value | what the words do |
+|---|---|---|
+| 201c-201d, 2025-2026 | 20c | the micro start (entries 2000 / 2001 / 2003): `pc := C + 200`, then `set_pcr`, `wait`, end. The CPU's first KL1-B instruction is fetched at 20c. |
+| 201a-201b | 200 | the same path: `pc := 200` (before 201d overwrites it) |
+| 2107-2108 | 202 | START's boot goal record, cell 12 `{COD, 2 + 200}` (TGIF 1 stamps COD) |
+| 4c4a-4c4b, 4d00-4d01 | 201 | the requeue after crr's run-out / the slit event (`CELL_201`) |
+| 0320-0321 | 202 | GC region (nearest entry `COLGBG`): `pc := 202` on a zero test |
+| 409a-409b, 46ae-46af, 472d-472e, 482c-482d | 202 | `pc := 202`, then a call to 0352 / 035a (the 45d0 `TRAP` area for three of them) |
+| 22c9-22ce | 203 | `xr := pc`, build a record off R19, `pc := 203`, call 0352, `pc := xr` |
+| 05b8-05b9 | 205 | `pc := 205` (nearest entry `BIND_HK`) |
+| 4dd6-4dd9 | 208 | 208 written into a record (cell + c) |
+| 1af0, 1b03 | 20a | pc compared with 20a |
+| 209f | 204 | START's crr arm (PIMM.PARAM's `stadr 16'204`, "Firmware debug use only") |
+
+- So 200-20c are fixed KL1-B addresses the microprogram itself uses
+  (HELD words; the role of each beyond "pc := it" is NOT decided).
+- The micro start loads pc := 20c, the held `boot.init`'s
+  `start(pimos,"20c")`. That supports, from held words, that START (decode
+  37b, `u3_goals.START_CELL`, OURS) is the instruction at cell 20c. The
+  cell's content is still not given by any loader.
+- The 22c9-22ce pattern (code := a fixed address, then a record and a
+  call) has the shape of VPIM's D-code goals (`f_DcodeEnqueue*`): a
+  goal whose code is a program preloaded in the system code area.
+
+**The lineage: TM-1044 (VPIM, held in `vpim.tar.Z`, DOCUMENT/TM-1044.j).**
+- s5.tex "Dコード": D-code is "KL1 programs loaded into the system code
+  area in advance at start-up"; goals the processor makes for its own
+  reasons take that code.
+- s5.tex "idleゴール": each PE runs a special D-code goal, the idle goal.
+  It is put on the ready-goal stack at start-up at the lowest priority,
+  and runs when nothing else is left:
+  `dcode_idle_goal :- idle | builtin:pims_shut_down. alternatively.
+  dcode_idle_goal :- true | dcode_idle_goal.`
+- The commented lines under it: "the idle goal is needed only for VPIM
+  (PIM/s), not on each real machine" is followed by "That's a lie" and
+  "It was a lie. Sorry". So the real machines have it too.
+- s6.tex: "at physical priority 0 of each PE an idle goal is always
+  linked".
+- init_vpim.psl.c `i_CreateIdleGoal_Sub` (VPIM source, HELD-SOURCE for the
+  algorithm): priority `_IDLE_GOAL_PRIO` (= 0, str_pr_goal_stack.psl.c),
+  code `DCODE_IDLE_GOAL`, no arguments, under the dummy foster parent; a
+  slave PE starts with KLB_PC at the idle goal's D-code.
+- PIM/m's boot goal (2104-210b) matches field for field what is held:
+  priority 0 (R12 := {INTo, 0}, 2102), cell 0 {GOAL, 0} (no arguments),
+  cell 14 R13 = the record 20fc stores at (10 : 4f), PIMM.PARAM's `dmfp`
+  (the dummy foster parent), queued on the priority-0 entry, counted in
+  R16. **INFERENCE: BOOTREC is PIM/m's idle goal, and cell 202 is the
+  idle goal's D-code.** On this reading, STOP 1157 is "the PE went
+  idle", the firmware's counterpart of pimm.py's empty-queue end ('Q').
+  The CSP's boot goal is not this record. The pseudo CSP's
+  `start_pimos_2/2` throws it as a packet (below), and the idle loop is
+  what would receive it.
+
+**The negative list: who loads the low KL1-B block (and START's cell
+20c).** Searched by content, not file name:
+- **The CSP's boot commands** (pimmcsp.ptf, `asm/ptfdump.py --list`,
+  all 281 classes dumped):
+  - `impl` writes pimm.MEkbn at 4200.. and PE words 6 and 7
+    (psi/csp_impl.py, OBSERVED);
+  - `ipl` writes the image at e0000000.. and the three parameter cells
+    (psi/csp_ipl.py, OBSERVED);
+  - `start` (csp_boot_command start_pimos/1 @2cd) turns the
+    `start_adr` string ("20c") with hex_to_dec and sends
+    `start_pimos/2`. The pseudo version (pseudo_csp_pes_control
+    @142-175) sends `system_start`, `put(pc, Addr)` to the PE, `start`,
+    then `start_pimos_2/2` @1ea. That reads parameters boot, fep,
+    number_of_feps, number_of_pes and ipl_offset, and sends
+    `throw_goal_and_read/6` (kl1_message_handler throw_goal/7 @21d,
+    make_throw_goal_packet/7 @388: a network packet).
+  - Read statically, NOT run. No cell write in 200..20c was found on
+    this path; the `put(pc, ..)` register path into the pseudo PE was
+    not followed to its context word.
+  - `pseudo_memory` / `pseudo_pe_process` `start_code/3`,
+    `set_start_code/3` read and write a context word (+70), not KL1-B
+    memory. No sender was found in pimmcsp or pimmutil.
+- **The firmware files**: pimm.MEkbn (decode table, images 1 and 2),
+  sysinit (asm/pu_sysinit.py map: microprogram, TGT tables, text,
+  mnemonics), sysidat, syspsi. None holds KL1-B code at 200..; the 41
+  sites above only form the addresses.
+- **The IPL image** pimm_ipl.kbn: its cell 0 is module
+  `ipl_file_decoder` (asm/kbndis.py); cell 20c is inside
+  `check_GC_element/8`, as recorded before. The .sym, .ldb and pimos.ipl
+  name no low block.
+- **The parameter files**: PIMM.PARAM gives `stadr 16'204`, `bmadr
+  16'2E6` (pre-IPL defaults in the same low range; the CSP overwrites
+  both at ipl). Its area map puts nothing at area 0 200..20c. PIMM.CONFIG
+  has no addresses.
+- **Named, not held**: `pmpsi:pimm_patch.com` (boot.init's `patch` line;
+  icot_software_survey.md §6); the primer's `pmpsi:kl1kp.kbn` (a .kbn
+  IMPL file) and `pmpsi:kl1pat.com`. They are the only named files that
+  could carry a KL1-B block, and none is held.
+- **VPIM**: `i_LoadDCode()` calls `_On_Symmetry_load_dcode()`, "differs
+  per real machine" (no body held). The D-code programs are given only
+  as KL1 text, not as PIM/m KL1-B.
+- **PIMOS source** (pimos.tar.Z, 636 files): no D-code or idle-goal
+  program (grep `idle`, `dcode`, `d_code`; the hits are monitors and a
+  shell test).
+- **PDSS** (pdss.tar.Z): the emulator has no D-code area.
+- **Held PDFs with a text layer** (644, pdftotext): no "Dコード", "D-code"
+  or "idle goal". Page-image-only scans were NOT searched.
+
+**For the owner (decision).** The most defensible placement for 202, if
+the run is to go past 1157: **the idle goal's D-code (INFERENCE, VPIM
+TM-1044 lineage).** Its PIM/m KL1-B form is not held:
+- VPIM compiles it as two clauses. The first has the guard built-in
+  `idle` with a fail label (kblt_idle: request goals, loop on the slit
+  check, fail on an event, commit on a halt). The second is `execute`
+  of itself.
+- The PIM/m decode table names no `idle`. Its class-3 neighbours are
+  `NOP` 370, `HALT` 371 and `START` 37b (sysinit mnemonics).
+  - HALT's entry 0ef0 tests `interrupt`, pstr shifted by a and by d, and
+    PMPF.
+    That would fit an event wait, but it is NOT decoded.
+- With no other goal and no packet, the idle loop has nothing to wake
+  it. So a run past 1157 would show only the loop's first words, on a
+  guessed instruction.
+
+Options:
+1. Keep STOP 1157 as the end of the IPL stream ("idle reached"), and
+   reword the stop text to say so.
+2. Place 202 as `HALT` (or a two-instruction idle form) as a probe, not a
+   pinned match: INFERENCE, with the checks that backed cell 201
+   (`r16_check`, BOOTREC kept queued, the slit arm's 201 path).
+3. Look for the D-code module in further material (a PIM/m firmware
+   listing, kl1kp.kbn, the patch file).
+
+`CELL_201`'s INFERENCE label stays: no source places it either. That
+201 lies in the same firmware-named block, beside the idle goal's 202,
+fits it being a D-code stub (proceed), but does not source it.
+
+**Injections, OBSERVED** (`dcode_sites.py --check --inject NAME`):
+
+| injection | what is broken | observed |
+|---|---|---|
+| `no_rotate` | the S2 immediate not byte-rotated | FAIL: 30 pinned sites missing (the 11 SC2F c sites stay) |
+| `s1_imm_off` | the S1 immediate not read | FAIL: 8 differ (201c 2025 209f 2107 4c4a 6c49 78b9 78d5) |
+| `pc_dstf_5` | DSTF 5 taken for pc | FAIL: 13 differ (the pc-writing sites) |
+
+The census's injections are local to `dcode_sites.py`. They are not in
+inject_rediff's set, which re-runs `--inject` of check_pu, u2_append,
+u3_goals, u3e_ipl, u3e_merger and check_hash.
