@@ -217,8 +217,9 @@ PINNED = {
     # F3 family (A), second milestone (multiply / divide / modulo, SYNTHETIC):
     # exsw00 admitted as a flag (MCF sub-key 15 at 33 words, cond 15 at 41,
     # image 2), the MUL2_* / DIV_* / PRIOR / ALF_OVF / MCF_EM1_CONST word
-    # sets (rebased on F3 (C) continued); was (21150, 2405, '7fff', 45592)
-    'sweep': None,   # REPIN
+    # sets: 112 more records, 112 fewer stops, 287 more pokes (rebased on F3
+    # (C) continued); was (21150, 2405, '7fff', 45592)
+    'sweep': (21262, 2293, '7fff', 45879),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
