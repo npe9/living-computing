@@ -166,26 +166,7 @@ def wait_atom_3960(m):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 
 
-def _signed(v):
-    return v - (1 << 32) if v & 0x80000000 else v
-
-
-@routine('less_than')
-def less_than_3a48(m):
-    """A[x] < A[y] (INT): on; else R04 := R11 (HELD 67, 157)"""
-    a, b = m.A(m.x), m.A(m.y)
-    if a[0] != INT or b[0] != INT:
-        raise Unreached('less_than on %s, %s' % (fmt(a), fmt(b)))
-    if not _signed(a[1]) < _signed(b[1]):
-        fail_alt(m)
-
-
-@routine('not_less_than')
-def not_less_than_3a50(m):
-    """A[x] >= A[y]: on (HELD 159); the fail arm NOT run"""
-    a, b = m.A(m.x), m.A(m.y)
-    if a[0] != INT or b[0] != INT or _signed(a[1]) < _signed(b[1]):
-        raise Unreached('not_less_than: fail or non-INT arm not run')
+# less_than, not_less_than: arith.py (F3 family (A))
 
 
 @routine('string')

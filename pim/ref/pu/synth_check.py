@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""F3 family (A) of docs/pu_fast_plan.md: the integer arithmetic and bit
+built-ins run on the held words from SYNTHETIC pre-states.
+
+    python3 ref/pu/synth_check.py [KIND ...] [-v]   the cases, one line per kind
+    python3 ref/pu/synth_check.py --suite           pins and injections (run_tests.sh)
+    python3 ref/pu/synth_check.py --inject NAME [KIND ...]
+
+WHY SYNTHETIC.  The u3e run stops at k 1150 (execute 4cc5, the slit event
+F3 (C) raised), and every family (A) kind is first met after it in the
+boot census (add 1649, equal 1650, b_and 1459, ...), so routine_check.py
+cannot sample them.  Here each case takes the model's (ref/pimf) state
+at a boundary it DOES reach, before 1142 (so pstr and slit_check are as
+the boot leaves them), and replaces two things:
+  - the instruction cell at the next pc: the family (A) kind's opcode
+    (the decode table's tag 22 / 23 and opcode byte), the base
+    instruction's x, y, z fields kept;
+  - A[x] and A[y]: the case's operands (or the base's own, 'keep').
+Nothing else is touched.  The held words run from that state through
+routine_check.held_run (a fresh PU, the dead parts poisoned, the S stage
+from setup.FORMS), pimf (ref/pimf/arith.py, the built-in's contract from
+VPIM, NOT from the held words) steps the same state, and
+routine_check.compare compares R, A, all memory, W1f, istr, the flags
+and the next pc, no field masked.
+
+LABELS.  Every result here is SYNTHETIC and MODEL-STARTED.  No kind is
+counted as done until it is re-run at a shape the boot reaches
+(routine_check.py, once the run passes 1150).  The operand shapes are
+the census's for the sibling kinds (INTo,INTo: less_than 67, b_add 455;
+REFo,INTo: b_add 636); the family's own census shapes are in
+tools/boot_census/form_shapes.tsv's (later) rows.
+
+THE BASES (u3e's step k; the model's pre-state there):
+  guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
+  body  455  b_add, INTo,INTo
+  ref   636  b_add, A[x] a REFo to an INTo (b_add's dereference arm, HELD)
+"""
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import routine_check as RC  # noqa: E402
+import setup as SU  # noqa: E402
+import pu as PU  # noqa: E402
+import pimf  # noqa: E402
+import state as ST  # noqa: E402
+
+INT, ATOM = ST.INT, ST.ATOM
+BASES = {'guard': 67, 'body': 455, 'ref': 636}
+
+# operands: (tag, value) words, 'keep' the base's own
+P, Q = (INT, 0x0f0f1234), (INT, 0x00ff00f0)         # positive, different bits
+N = (INT, (-5) & 0xffffffff)
+MAX, MIN = (INT, 0x7fffffff), (INT, 0x80000000)
+ONE, MONE, ZERO = (INT, 1), (INT, 0xffffffff), (INT, 0)
+AT = (ATOM, 0x123)                                  # bound, not an integer
+AT3 = (ATOM, 3)                                     # ... with a value a shift count could be
+KEEP = 'keep'
+XREF = 'xref'           # the base's A[x] (at 'ref': a REFo to an INTo), as this operand
+
+COMPARE = [('guard', KEEP, KEEP), ('guard', P, Q), ('guard', Q, P), ('guard', P, P),
+           ('guard', N, P), ('guard', P, N), ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP)]
+GUARD_ARITH = [('guard', KEEP, KEEP), ('guard', P, Q), ('guard', Q, P), ('guard', N, Q),
+               ('guard', MAX, ONE), ('guard', MIN, MONE), ('guard', MIN, ONE), ('guard', MAX, MONE),
+               ('guard', ZERO, MIN), ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP)]
+BODY_BITS = [('body', KEEP, KEEP), ('body', P, Q), ('body', N, Q), ('body', MIN, MONE),
+             ('ref', KEEP, KEEP), ('ref', KEEP, P), ('ref', P, XREF)]
+BODY_ARITH = BODY_BITS[:3] + [('body', MAX, ZERO), ('body', MIN, ZERO)] + BODY_BITS[4:]
+C = [(INT, n) for n in (0, 1, 4, 31, 32, 0xffffffff)]
+SHIFT_GUARD = [('guard', P, c) for c in C] + [('guard', N, C[2]), ('guard', AT, C[1]), ('guard', P, AT),
+                                              ('guard', P, AT3), ('ref', KEEP, C[2])]
+SHIFT_BODY = [('body', P, c) for c in C[:4]] + [('body', N, C[2]), ('ref', KEEP, C[2]), ('ref', P, XREF)]
+CASES = {
+    'less_than': COMPARE, 'not_less_than': COMPARE, 'equal': COMPARE, 'not_equal': COMPARE,
+    'add': GUARD_ARITH, 'subtract': GUARD_ARITH, 'and': GUARD_ARITH, 'or': GUARD_ARITH,
+    'exclusive_or': GUARD_ARITH,
+    'shift_left': SHIFT_GUARD, 'shift_right': SHIFT_GUARD,
+    'b_shift_left': SHIFT_BODY, 'b_shift_right': SHIFT_BODY,
+    'b_add': BODY_ARITH, 'b_subtract': BODY_ARITH,
+    'b_and': BODY_BITS, 'b_or': BODY_BITS, 'b_exclusive_or': BODY_BITS,
+}
+
+# OBSERVED (2026-12-05): kind -> (cases, equal, distinct held words run)
+PIN = {'less_than': (9, 9, 7), 'not_less_than': (9, 9, 7), 'equal': (9, 9, 7), 'not_equal': (9, 9, 7),
+       'add': (12, 12, 6), 'subtract': (12, 12, 6), 'and': (12, 12, 10), 'or': (12, 12, 10),
+       'exclusive_or': (12, 12, 10), 'shift_left': (11, 11, 10), 'shift_right': (11, 11, 12),
+       'b_shift_left': (7, 7, 24), 'b_shift_right': (7, 7, 24), 'b_add': (8, 8, 22),
+       'b_subtract': (8, 8, 22), 'b_and': (7, 7, 21), 'b_or': (7, 7, 21), 'b_exclusive_or': (7, 7, 21)}
+
+_PRE = {}
+
+
+def base_pre(which):
+    if which not in _PRE:
+        _PRE[which] = RC.pre_state_at(BASES[which])
+    return _PRE[which]
+
+
+def opcode(kind):
+    idx = RC.FW_entries()[kind][0]
+    return {2: 0x22, 3: 0x23}[idx >> 8], idx & 255
+
+
+def make(kind, which, ox, oy):
+    pre, _ = base_pre(which)
+    st = pre.copy()
+    st.npc = pre.npc
+    v = pre.mem[pre.npc][1]
+    x, y = v >> 16 & 255, v >> 8 & 255
+    tag, op = opcode(kind)
+    st.mem[pre.npc] = (tag, op << 24 | (v & 0xffffff))
+    bx = pre.an.get(x)
+    if ox != KEEP:
+        st.an[x] = bx if ox == XREF else ox
+    if oy != KEEP:
+        st.an[y] = bx if oy == XREF else oy
+    return st
+
+
+def fmt_op(o):
+    return o if o in (KEEP, XREF) else ST.fmt(o)
+
+
+def run_case(kind, which, ox, oy):
+    """-> (result, words, detail): result 'equal', 'unequal', 'STOP' (ref/pu)
+    or 'UNREACHED' (pimf)"""
+    st = make(kind, which, ox, oy)
+    p, pc, n, stop = RC.held_run(st, kind)
+    words = {u for u, _ in p.trace}
+    post = st.copy()
+    post.npc = st.npc
+    try:
+        pimf.Machine(post, st.npc).step()
+    except pimf.Unreached as e:
+        return 'UNREACHED', words, 'pimf: %s%s' % (e, '; ' + stop if stop else '')
+    if stop:
+        return 'STOP', words, stop
+    d = RC.compare(post, p, pc)
+    return ('equal' if not d else 'unequal'), words, '; '.join(d[:3])
+
+
+def run_kind(kind, verbose=False):
+    res = []
+    words = set()
+    for which, ox, oy in CASES[kind]:
+        r, w, det = run_case(kind, which, ox, oy)
+        words |= w
+        res.append((which, ox, oy, r, det))
+        if verbose or r != 'equal':
+            print('   %-14s %-5s %-12s %-12s %s%s' % (kind, which, fmt_op(ox), fmt_op(oy), r,
+                                                    ': ' + det if det else ''))
+    eq = sum(1 for r in res if r[3] == 'equal')
+    return len(res), eq, len(words), res
+
+
+def report(kinds, verbose=False, quiet=False):
+    out = {}
+    for k in kinds:
+        n, eq, nw, res = run_kind(k, verbose and not quiet)
+        out[k] = (n, eq, nw)
+        if not quiet:
+            print('%-14s %2d SYNTHETIC cases, %2d equal, %3d held words' % (k, n, eq, nw))
+    return out
+
+
+# -- injections (each a decision of this step; OBSERVED in INJECT) -----------
+def _inj_body_form_y():
+    for k in ('b_and', 'b_or', 'b_exclusive_or'):
+        SU.FORMS[k] = ('y', None)
+
+
+def _inj_xy_tested_x():
+    SU.ODPF3_XY_TESTED = 1
+
+
+def _inj_j1_29b9_off():
+    PU.J1_CNDF_WORDS.discard(0x29b9)
+
+
+def _inj_jmpf8_cndd_not():
+    PU.JMPF8_FAMA_NOT[0] = True
+
+
+def _inj_jmpf8_cndd_off():
+    PU.JMPF8_FAMA_WORDS.clear()
+
+
+def _inj_j1_29bc_off():
+    PU.J1_CNDF_WORDS.discard(0x29bc)
+
+
+def _inj_j1_2933_off():
+    PU.J1_CNDF_WORDS.difference_update({0x2933, 0x2943})
+
+
+def _inj_shl_off():
+    PU.GSET_SHIFT_WORDS.difference_update(PU.FAMA_SHIFT_WORDS)
+
+
+def _inj_cnd1_off():
+    PU.CND1_WORDS.difference_update(PU.FAMA_CND1_WORDS)
+
+
+def _inj_cnd1_borrow():
+    PU.CND1_MODE.update({u: 'borrow' for u in PU.FAMA_CND1_WORDS})
+
+
+def _inj_model(name):
+    return lambda: pimf.INJECTED.add(name)
+
+
+INJECTIONS = {
+    'synth_body_form_y': _inj_body_form_y,
+    'synth_xy_tested_x': _inj_xy_tested_x,
+    'synth_j1_29b9_off': _inj_j1_29b9_off,
+    'synth_j1_2933_off': _inj_j1_2933_off,
+    'synth_j1_29bc_off': _inj_j1_29bc_off,
+    'synth_jmpf8_not': _inj_jmpf8_cndd_not,
+    'synth_jmpf8_off': _inj_jmpf8_cndd_off,
+    'synth_shl_3af2_off': _inj_shl_off,
+    'synth_cnd1_off': _inj_cnd1_off,
+    'synth_cnd1_borrow': _inj_cnd1_borrow,
+    'model_guard_deref_frees': _inj_model('guard_deref_frees'),
+    'model_y_free_own_tag': _inj_model('y_free_own_tag'),
+    'model_y_no_r03': _inj_model('y_no_r03'),
+}
+INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
+    'synth_body_form_y': (18, ['b_and', 'b_exclusive_or', 'b_or']),
+    'synth_xy_tested_x': (6, ['add', 'not_equal', 'not_less_than', 'shift_left', 'shift_right', 'subtract']),
+    'synth_j1_29b9_off': (8, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
+    'synth_j1_2933_off': (2, ['b_add', 'b_subtract']),
+    'synth_j1_29bc_off': (1, ['b_shift_right']),
+    'synth_jmpf8_not': (11, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
+    'synth_jmpf8_off': (16, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
+    'synth_shl_3af2_off': (6, ['shift_left']),
+    'synth_cnd1_off': (26, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
+    'synth_cnd1_borrow': (22, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
+    'model_guard_deref_frees': (11, ['add', 'and', 'equal', 'exclusive_or', 'less_than', 'not_equal',
+                                     'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
+    'model_y_free_own_tag': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left',
+                                 'b_shift_right', 'b_subtract']),
+    'model_y_no_r03': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right',
+                           'b_subtract']),
+}
+
+_SAVE = {}
+
+
+def save():
+    _SAVE['forms'] = dict(SU.FORMS)
+    _SAVE['tested'] = SU.ODPF3_XY_TESTED
+    _SAVE['j1'] = set(PU.J1_CNDF_WORDS)
+    _SAVE['cndd'] = set(PU.JMPF8_FAMA_WORDS)
+    _SAVE['gset'] = set(PU.GSET_SHIFT_WORDS)
+    _SAVE['cnd1'] = set(PU.CND1_WORDS)
+    _SAVE['cnd1_mode'] = dict(PU.CND1_MODE)
+
+
+def clear_injections():
+    SU.FORMS.clear()
+    SU.FORMS.update(_SAVE['forms'])
+    SU.ODPF3_XY_TESTED = _SAVE['tested']
+    PU.J1_CNDF_WORDS.clear()
+    PU.J1_CNDF_WORDS.update(_SAVE['j1'])
+    PU.JMPF8_FAMA_WORDS.clear()
+    PU.JMPF8_FAMA_WORDS.update(_SAVE['cndd'])
+    PU.JMPF8_FAMA_NOT[0] = False
+    for name in ('gset', 'cnd1'):
+        tgt = {'gset': PU.GSET_SHIFT_WORDS, 'cnd1': PU.CND1_WORDS}[name]
+        tgt.clear()
+        tgt.update(_SAVE[name])
+    PU.CND1_MODE.clear()
+    PU.CND1_MODE.update(_SAVE['cnd1_mode'])
+    pimf.INJECTED.clear()
+
+
+def all_cases():
+    """{(kind, i): result} for every case"""
+    out = {}
+    for k in CASES:
+        for i, (which, ox, oy) in enumerate(CASES[k]):
+            out[(k, i)] = run_case(k, which, ox, oy)[0]
+    return out
+
+
+def suite():
+    t0 = time.time()
+    good = True
+    out = report(list(CASES), quiet=True)
+    ok = PIN is not None and out == PIN
+    good &= ok
+    print('%-4s synth_check: %d kinds, %d SYNTHETIC cases, %d equal (MODEL-STARTED)%s'
+          % ('ok' if ok else 'FAIL', len(out), sum(v[0] for v in out.values()),
+             sum(v[1] for v in out.values()), '' if ok else '; got %s' % out))
+    base = all_cases()
+    for name in INJECTIONS:
+        clear_injections()
+        INJECTIONS[name]()
+        try:
+            got = all_cases()
+        finally:
+            clear_injections()
+        new = sorted(kc for kc in got if got[kc] != base[kc])
+        kinds = sorted({k for k, _ in new})
+        res = (len(new), kinds)
+        ok = INJECT is not None and INJECT.get(name) == res
+        good &= ok
+        print('%-4s injection %-24s %d cases changed, kinds %s%s'
+              % ('ok' if ok else 'FAIL', name, len(new), ' '.join(kinds) or 'none',
+                 '' if ok else ' (pinned %s)' % (INJECT.get(name),)))
+    print('synth_check suite: %s (%.1f s)' % ('PASS' if good else 'FAIL', time.time() - t0))
+    return 0 if good else 1
+
+
+def main(argv):
+    save()
+    if '--suite' in argv:
+        return suite()
+    verbose = '-v' in argv
+    args = [a for a in argv[1:] if not a.startswith('-')]
+    if '--inject' in argv:
+        name = argv[argv.index('--inject') + 1]
+        args.remove(name)
+        INJECTIONS[name]()
+    kinds = args or list(CASES)
+    t0 = time.time()
+    out = report(kinds, verbose)
+    print('synth_check: %d kinds, %d SYNTHETIC cases, %d equal (%.1f s)'
+          % (len(out), sum(v[0] for v in out.values()), sum(v[1] for v in out.values()),
+             time.time() - t0))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

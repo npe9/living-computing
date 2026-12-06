@@ -19,41 +19,13 @@ def int_operand(m, n):
     return v
 
 
-def arith(m, f):
-    a = int_operand(m, m.x)
-    b = int_operand(m, m.y)
-    m.setA(m.z, (INT, f(a[1], b[1]) & M32))
+# arith (b_add, b_subtract): arith.py (F3 family (A))
 
 
-@routine('b_add')
-def b_add_2928(m):
-    """A[z] := A[x] + A[y] (HELD 455, 636)"""
-    arith(m, lambda a, b: a + b)
+# b_shift_left: arith.py (F3 family (A))
 
 
-@routine('b_subtract')
-def b_subtract_2938(m):
-    """A[z] := A[x] - A[y] (HELD 170)"""
-    arith(m, lambda a, b: a - b)
-
-
-@routine('b_shift_left')
-def b_shift_left_2980(m):
-    """A[z] := A[x] << A[y] (HELD 79; 2981's carry test, the overflow arm
-    NOT run)"""
-    a, b = m.A(m.x), m.A(m.y)
-    if a[0] != INT or b[0] != INT or b[1] > 31 or (a[1] << b[1]) > 0x7fffffff:
-        raise Unreached('b_shift_left on %s, %s' % (fmt(a), fmt(b)))
-    m.setA(m.z, (INT, a[1] << b[1]))
-
-
-@routine('and')
-def and_3b08(m):
-    """A[z] := A[x] & A[y] (HELD 425)"""
-    a, b = m.A(m.x), m.A(m.y)
-    if a[0] != INT or b[0] != INT:
-        raise Unreached('and on %s, %s' % (fmt(a), fmt(b)))
-    m.setA(m.z, (INT, a[1] & b[1]))
+# and: arith.py (F3 family (A))
 
 
 @routine('integer')
