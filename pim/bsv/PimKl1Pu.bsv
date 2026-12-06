@@ -747,7 +747,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
       else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c || upc == 'h1d94    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
                             || upc == 'h24d4 || upc == 'h24d8 || upc == 'h24d9      // MUL2_CND1_WORDS
-                            || upc == 'h3af0 || upc == 'h3af6 || upc == 'h3af9 || upc == 'h2992 || upc == 'h2989)) begin   // FAMA_CND1_WORDS
+                            || upc == 'h3af0 || upc == 'h3af6 || upc == 'h3af9 || upc == 'h2992 || upc == 'h2989      // FAMA_CND1_WORDS
+                            || upc == 'h5020)) begin   // FAMB_CND1_WORDS (F3 family (B))
         if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
         c = cvOf(al.a.v >= al.b.v);
       end
@@ -838,7 +839,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       s = as; as1s = a1; seen = sn;
       if (dst == 2) nw = setW(nw, wYR, res);                   // RULES['adf2'] 'yr'
       else if (dst == 3 && (upc == 'h3d02 || upc == 'h3d64 || upc == 'h3c7f || upc == 'h3d92
-                            || upc == 'h3e3e || upc == 'h3d5c || upc == 'h0d95)) begin   // ADF3_WORDS: rassy's (mdr1, mar1)
+                            || upc == 'h3e3e || upc == 'h3d5c || upc == 'h0d95
+                            || upc == 'h0dab || upc == 'h0da2)) begin   // ADF3_WORDS: rassy's (mdr1, mar1); FAMB_ADF3_WORDS
         nw = setW(nw, wMDR1, res); nw = setW(nw, wMAR1, res);
       end
       else if (dst != 0) begin
@@ -938,7 +940,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (ccf >= 'h14) begin step = True; mdr = ccf[0] == 1 ? wMDR2 : wMDR1; end
       end
       else if (ccf == 'h0f) begin                                 // cancel: MAR2 / MDR2 STALE
-        if (!isValid(nw[wMAR2]) && upc != 'h0dcf && upc != 'h0dc2) nw = setW(nw, wMAR2, pvStale);   // CANCEL_KEEP_MAR2_WORDS
+        if (!isValid(nw[wMAR2]) && upc != 'h0dcf && upc != 'h0dc2 && upc != 'h0dcb && upc != 'h0dd0) nw = setW(nw, wMAR2, pvStale);   // CANCEL_KEEP_MAR2_WORDS (+ FAMB_CANCEL_WORDS)
         if (!isValid(nw[wMDR2])) nw = setW(nw, wMDR2, pvStale);
       end
       else if (ccf == 'h04) begin end                             // wait
@@ -1084,7 +1086,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     // U3e fifteenth step: SC2F 3 (WRBF clear) = rassy's dpt_ir_pull, the
     // instruction's second cell into IR (pu.RULES['sc2_dpt_ir_pull'])
     // seventeenth step: WRBF set too at pu.PULL_WRBF_WORDS (500b)
-    if (fSC2(x) == 3 && (!fWRB(x) || upc == 'h500b) && dptIr.k == KNone) s = s | sb(6);
+    if (fSC2(x) == 3 && (!fWRB(x) || upc == 'h500b || upc == 'h3ae9) && dptIr.k == KNone) s = s | sb(6);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p3 <= P3 { condN: condN, ccN: ccN, tdarN: tdarN, regw: regw, nxt: nxt, push: push, pop: pop };
@@ -1138,7 +1140,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (r.push) stk[sp] <= upc + 1;
       if (r.push || r.pop) sp <= r.push ? sp + 1 : sp - 1;
       cycle <= cycle + 1;
-      if (fSC2(xw) == 3 && (!fWRB(xw) || upc == 'h500b)) ir <= dptIr;   // RULES['sc2_dpt_ir_pull'], PULL_WRBF_WORDS
+      if (fSC2(xw) == 3 && (!fWRB(xw) || upc == 'h500b || upc == 'h3ae9)) ir <= dptIr;   // RULES['sc2_dpt_ir_pull'], PULL_WRBF_WORDS (+ FAMB_PULL_WORDS)
       nextPc <= r.nxt;
       out.enq(PuRes { cycle: cycle, upc: upc, reads: o.reads, wr: nw, regw: regw, memr: memr,
                       memw: q.memw, cond: r.condN, cc: r.ccN, tdar: r.tdarN, mcf: q.mcf,

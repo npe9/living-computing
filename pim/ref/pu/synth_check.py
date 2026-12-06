@@ -36,6 +36,14 @@ ref/pu/readme/family_a.md "F3 family (A), second milestone".  The cases
 whose held result differs from the contract are pinned in KNOWN_UNEQUAL
 (--suite asserts exactly that set).
 
+FAMILY (B), FIRST MILESTONE (2026-12-06): vector_element, b_vector_element,
+string, b_string, put_vector_N[01] / [02] / [05] / [06] against
+ref/pimf/vector.py (VPIM's struct built-ins, PIMOS manual, pimm.py), the
+cases planting their own vectors and strings at e0400000 and setting the
+register fields (make()'s ext: 'regs', 'z', 'cell2', 'mem');
+ref/pu/readme/family_b.md.  FAMB_UNEQUAL joins KNOWN_UNEQUAL, FAMB_PIN
+PIN, FAMB_INJECT INJECT.
+
 THE BASES (u3e's step k; the model's pre-state there):
   guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
   body  455  b_add, INTo,INTo
@@ -170,20 +178,33 @@ def opcode(kind):
     return {2: 0x22, 3: 0x23}[idx >> 8], idx & 255
 
 
-def make(kind, which, ox, oy):
+def make(kind, which, ox, oy, ext=()):
+    """the case's pre-state; ext (family (B)): ('regs', (x, y, z)) the
+    instruction's register fields, ('z', word) A[z], ('cell2', v) the
+    second cell {00, v}, ('mem', ((address, word), ..)) cells planted"""
     pre, _ = base_pre(which)
+    ext = dict(ext)
     st = pre.copy()
     st.npc = pre.npc
     v = pre.mem[pre.npc][1]
-    x, y = v >> 16 & 255, v >> 8 & 255
+    if 'regs' in ext:
+        rx, ry, rz = ext['regs']
+        v = (v & 0xff000000) | rx << 16 | ry << 8 | rz
+    x, y, z = v >> 16 & 255, v >> 8 & 255, v & 255
     tag, op = opcode(kind)
     st.mem[pre.npc] = (tag, op << 24 | (v & 0xffffff))
     bx = pre.an.get(x)
-    sub = {XREF: bx, XREFX: (ST.REFx, bx[1])}
+    sub = {XREF: bx, XREFX: (ST.REFx, bx[1]) if bx else None}
     if ox != KEEP:
         st.an[x] = sub.get(ox, ox) if isinstance(ox, str) else ox
     if oy != KEEP:
         st.an[y] = sub.get(oy, oy) if isinstance(oy, str) else oy
+    if 'z' in ext:
+        st.an[z] = ext['z']
+    if 'cell2' in ext:
+        st.mem[pre.npc + 1] = (0x00, ext['cell2'])
+    for a, w in ext.get('mem', ()):
+        st.mem[a] = w
     return st
 
 
@@ -191,10 +212,20 @@ def fmt_op(o):
     return o if isinstance(o, str) else ST.fmt(o)
 
 
-def run_case(kind, which, ox, oy):
+def fmt_ext(rest):
+    if not rest:
+        return ''
+    e = dict(rest[0])
+    out = ['%s=%s' % (k, ST.fmt(e[k]) if k == 'z' else e[k]) for k in ('regs', 'z') if k in e]
+    if 'cell2' in e:
+        out.append('w4=%x' % (e['cell2'] >> 24))
+    return '[%s] ' % ' '.join(out)
+
+
+def run_case(kind, which, ox, oy, ext=()):
     """-> (result, words, detail): result 'equal', 'unequal', 'STOP' (ref/pu)
     or 'UNREACHED' (pimf)"""
-    st = make(kind, which, ox, oy)
+    st = make(kind, which, ox, oy, ext)
     p, pc, n, stop = RC.held_run(st, kind)
     words = {u for u, _ in p.trace}
     post = st.copy()
@@ -212,13 +243,14 @@ def run_case(kind, which, ox, oy):
 def run_kind(kind, verbose=False):
     res = []
     words = set()
-    for which, ox, oy in CASES[kind]:
-        r, w, det = run_case(kind, which, ox, oy)
+    for case in CASES[kind]:
+        which, ox, oy = case[:3]
+        r, w, det = run_case(kind, *case)
         words |= w
         res.append((which, ox, oy, r, det))
         if verbose or r != 'equal':
-            print('   %-14s %-5s %-12s %-12s %s%s' % (kind, which, fmt_op(ox), fmt_op(oy), r,
-                                                    ': ' + det if det else ''))
+            print('   %-14s %-5s %-12s %-12s %s%s%s' % (kind, which, fmt_op(ox), fmt_op(oy),
+                                                      fmt_ext(case[3:]), r, ': ' + det if det else ''))
     eq = sum(1 for r in res if r[3] == 'equal')
     return len(res), eq, len(words), res
 
@@ -411,9 +443,146 @@ INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'model_div_lc_off': (50, ['b_divide', 'b_modulo', 'divide', 'modulo']),
 }
 
+# -- F3 family (B): vectors and strings (2026-12-06; ref/pu/readme/family_b.md)
+# The cases plant their own structures (FAMB_MEM, at e0400000, above every
+# cell the bases hold) and set the register fields (x 2, y 1, z 0; a body's
+# second cell w4 3), so one base serves each: guard 67, body 455.
+V3, V1, V2U, VL, VR = 0xe0400000, 0xe0400010, 0xe0400030, 0xe0400100, 0xe0400040
+V3o, V3x, V1o, V2u = (0x16, V3), (0x17, V3), (0x12, V1), (0x14, V2U)
+VLo, VLx = (ST.VECT, VL), (ST.VECT | 1, VL)
+FAMB_MEM = ((V3, (INT, 0x11)), (V3 + 1, (ATOM, 0x22)), (V3 + 2, (ST.LIST, 0xe0400200)),
+            (V1, (ST.LISTx, 0xe0400220)),
+            (V2U, (INT, 1)), (V2U + 1, (ST.UNDF, V2U + 1)),
+            (VL, (ST.VDESC, VL + 3)), (VL + 1, (INT, 7)), (VL + 2, (INT, 7)),
+            (VL + 3, (INT, 0x55)), (VL + 4, (ST.LIST, 0xe0400200)), (VL + 5, (0x12, V1)),
+            (VL + 6, (INT, 0)), (VL + 7, (INT, 1)), (VL + 8, (INT, 2)),
+            (VL + 9, (ST.LISTx, 0xe0400210)),
+            (VR, V3o), (VR + 1, I(1)), (VR + 2, VLo), (VR + 3, I(6)))
+R_V3, R_I1, R_VL, R_I6 = (ST.REF, VR), (ST.REF, VR + 1), (ST.REF, VR + 2), (ST.REF, VR + 3)
+X_V3, X_I1 = (ST.REFx, VR), (ST.REFx, VR + 1)
+EXT_G = (('mem', FAMB_MEM), ('regs', (2, 1, 0)))
+EXT_B = (('cell2', 0x03000000), ('mem', FAMB_MEM), ('regs', (2, 1, 0)))
+
+
+def famb(which, ext, pairs):
+    return [(which, a, b, ext) for a, b in pairs]
+
+
+VE_GUARD = famb('guard', EXT_G, [(V3o, I(0)), (V3o, I(1)), (V3o, I(2)), (V3x, I(0)), (V3x, I(2)),
+                                 (V1o, I(0)), (V2u, I(1)), (VLo, I(0)), (VLo, I(1)), (VLo, I(6)),
+                                 (VLx, I(1))])
+VE_BODY = famb('body', EXT_B, [(V3o, I(0)), (V3o, I(1)), (V3o, I(2)), (V3x, I(1)), (V1o, I(0)),
+                               (VLo, I(0)), (VLo, I(1)), (VLo, I(6)), (VLx, I(2)),
+                               (R_V3, I(1)), (X_V3, I(1)), (V3o, R_I1), (V3o, X_I1),
+                               (R_VL, R_I6)])
+EXT_S = (('cell2', 0x03040000), ('mem', FAMB_MEM), ('regs', (2, 1, 0)), ('z', I(0x99)))
+SVE_BODY = famb('body', EXT_S, [(V3o, I(0)), (V3o, I(1)), (V3o, I(2)), (V1o, I(0)), (V2u, I(0)),
+                                (VLo, I(0)), (VLo, I(1)), (VLo, I(6)), (R_V3, I(1)), (R_VL, I(5)),
+                                (V3o, R_I1), (R_VL, R_I6)])
+# strings {STRG, a} -> {CDESC, pad << 27 | type << 24 | words}, the words
+# (pimm.py string(); the descriptor's form PRINTED in kbnheap.kl1 as
+# pimm.py cites): 16-bit x 4, 8-bit x 5 (pad 3), 32-bit x 2, 1-bit x 27 (pad 5)
+S16, S8, S32, S1, SR = 0xe0400300, 0xe0400310, 0xe0400320, 0xe0400330, 0xe0400340
+S16o, S16x, S8o, S32o, S1o = (ST.STRG, S16), (ST.STRGx, S16), (ST.STRG, S8), (ST.STRG, S32), (ST.STRG, S1)
+FAMB_SMEM = ((S16, (ST.CDESC, 0x04000002)), (S16 + 1, (INT, 0x214e214f)), (S16 + 2, (INT, 0x21502151)),
+             (S8, (ST.CDESC, 0x1b000002)), (S8 + 1, (INT, 0x41424344)), (S8 + 2, (INT, 0x45000000)),
+             (S32, (ST.CDESC, 0x05000002)), (S32 + 1, (INT, 0x12345678)), (S32 + 2, (INT, 0x9abcdef0)),
+             (S1, (ST.CDESC, 0x28000001)), (S1 + 1, (INT, 0xa5a5a5a0)),
+             (SR, S16o), (SR + 1, S8o))
+EXT_SG = (('mem', FAMB_SMEM), ('regs', (2, 1, 0)))
+EXT_SB = (('cell2', 0x03000000), ('mem', FAMB_SMEM), ('regs', (2, 1, 0)))
+STR_GUARD = famb('guard', EXT_SG, [(S16o, KEEP), (S16x, KEEP), (S8o, KEEP), (S32o, KEEP), (S1o, KEEP)])
+STR_BODY = famb('body', EXT_SB, [(S16o, KEEP), (S8o, KEEP), (S32o, KEEP), (S1o, KEEP),
+                                 ((ST.REF, SR), KEEP), ((ST.REF, SR + 1), KEEP)])
+# put_vector_N[n] x for the sizes the boot's run did not take: A[x] (and its
+# old value) as the base has it; both bases, x 2
+PV = [('guard', KEEP, KEEP, (('regs', (2, 1, 0)),)), ('body', KEEP, KEEP, (('regs', (2, 1, 0)),))]
+FAMB_CASES = {'vector_element': VE_GUARD, 'b_vector_element': VE_BODY,
+              'string': STR_GUARD, 'b_string': STR_BODY,
+              'put_vector_N[01]': PV, 'put_vector_N[02]': PV, 'put_vector_N[05]': PV,
+              'put_vector_N[06]': PV}
+# OBSERVED 2026-12-06: kind -> (cases, equal, distinct held words run)
+FAMB_PIN = {
+    'vector_element': (11, 9, 28),
+    'b_vector_element': (14, 14, 47),
+    'string': (5, 5, 10),
+    'b_string': (6, 6, 21),
+    'put_vector_N[01]': (2, 2, 3),
+    'put_vector_N[02]': (2, 2, 3),
+    'put_vector_N[05]': (2, 2, 10),
+    'put_vector_N[06]': (2, 2, 10),
+}
+# FIRMWARE DIFFERS FROM THE CONTRACT (OBSERVED 2026-12-06): the guard
+# vector_element on a vector held with its MRB on (VECT3x, the long VECTx)
+# whose element is a pointer (a LISTo): the held 502e / 5012 / 5013 copy
+# the element as it is, VPIM's s_GetVectElementPosReg ORs the vector's
+# MRB into it (str_vector.psl.c 599, 641; ref/pimf/vector.py read_or).
+FAMB_UNEQUAL = {('vector_element', 'guard', V3x, I(2), EXT_G),
+                ('vector_element', 'guard', VLx, I(1), EXT_G)}
+
+
+def _inj_forms_off(*kinds):
+    def f():
+        for k in kinds:
+            SU.FORMS.pop(k, None)
+    return f
+
+
+def _inj_set_off(name, sub):
+    def f():
+        getattr(PU, name).difference_update(getattr(PU, sub))
+    return f
+
+
+def _inj_famb_cnd1_borrow():
+    PU.CND1_MODE.update({u: 'borrow' for u in PU.FAMB_CND1_WORDS})
+
+
+FAMB_INJECTIONS = {
+    'synth_vect_form_off': _inj_forms_off('vector_element', 'b_vector_element'),
+    'synth_bstr_form_off': _inj_forms_off('b_string'),
+    'synth_famb_cnd1_off': _inj_set_off('CND1_WORDS', 'FAMB_CND1_WORDS'),
+    'synth_famb_cnd1_borrow': _inj_famb_cnd1_borrow,
+    'synth_famb_cancel_off': _inj_set_off('CANCEL_KEEP_MAR2_WORDS', 'FAMB_CANCEL_WORDS'),
+    'synth_famb_adf3_off': _inj_set_off('ADF3_WORDS', 'FAMB_ADF3_WORDS'),
+    'synth_famb_pull_off': _inj_set_off('PULL_WRBF_WORDS', 'FAMB_PULL_WORDS'),
+    'synth_ttv_501a_off': lambda: PU.TAG_TO_VALUE_WORDS.discard(0x501a),
+    'model_vect_r03_off': lambda: pimf.INJECTED.add('vect_r03_off'),
+    'model_vect_no_mrb_or': lambda: pimf.INJECTED.add('vect_no_mrb_or'),
+    'model_vect_no_mrb_on': lambda: pimf.INJECTED.add('vect_no_mrb_on'),
+    'model_refx_no_mrb': lambda: pimf.INJECTED.add('refx_no_mrb'),
+    'model_r03_pos_off': lambda: pimf.INJECTED.add('r03_pos_off'),
+    'model_w4_second_byte': lambda: pimf.INJECTED.add('w4_second_byte'),
+    'synth_pv56_form_off': _inj_forms_off('put_vector_5', 'put_vector_6'),
+    'model_famb_put_vector_off': lambda: pimf.INJECTED.add('famb_put_vector_off'),
+    'model_pv1_r1a': lambda: pimf.INJECTED.add('pv1_r1a'),
+    'model_pv56_head8': lambda: pimf.INJECTED.add('pv56_head8'),
+}
+FAMB_INJECT = {     # OBSERVED 2026-12-06
+    'synth_vect_form_off': (25, ['b_vector_element', 'vector_element']),
+    'synth_bstr_form_off': (6, ['b_string']),
+    'synth_famb_cnd1_off': (16, ['b_vector_element', 'vector_element']),
+    'synth_famb_cnd1_borrow': (16, ['b_vector_element', 'vector_element']),
+    'synth_famb_cancel_off': (3, ['b_string', 'b_vector_element']),
+    'synth_famb_adf3_off': (2, ['b_vector_element']),
+    'synth_famb_pull_off': (6, ['b_string']),
+    'synth_ttv_501a_off': (25, ['b_vector_element', 'vector_element']),
+    'model_vect_r03_off': (23, ['b_vector_element', 'vector_element']),
+    'model_vect_no_mrb_or': (2, ['vector_element']),
+    'model_vect_no_mrb_on': (3, ['b_vector_element']),
+    'model_refx_no_mrb': (1, ['b_vector_element']),
+    'model_r03_pos_off': (6, ['b_string']),
+    'model_w4_second_byte': (20, ['b_string', 'b_vector_element']),
+    'synth_pv56_form_off': (4, ['put_vector_N[05]', 'put_vector_N[06]']),
+    'model_famb_put_vector_off': (8, ['put_vector_N[01]', 'put_vector_N[02]', 'put_vector_N[05]', 'put_vector_N[06]']),
+    'model_pv1_r1a': (2, ['put_vector_N[01]']),
+    'model_pv56_head8': (4, ['put_vector_N[05]', 'put_vector_N[06]']),
+}
+
 _SAVE = {}
 SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
-              'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS')
+              'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS',
+              'ADF3_WORDS', 'CANCEL_KEEP_MAR2_WORDS', 'PULL_WRBF_WORDS', 'TAG_TO_VALUE_WORDS')
 
 
 def save():
@@ -456,12 +625,20 @@ def clear_injections():
     pimf.INJECTED.clear()
 
 
+CASES.update(FAMB_CASES)
+if FAMB_PIN is not None:
+    PIN.update(FAMB_PIN)
+KNOWN_UNEQUAL |= FAMB_UNEQUAL
+INJECTIONS.update(FAMB_INJECTIONS)
+INJECT.update(FAMB_INJECT)
+
+
 def all_cases():
     """{(kind, i): result} for every case"""
     out = {}
     for k in CASES:
-        for i, (which, ox, oy) in enumerate(CASES[k]):
-            out[(k, i)] = run_case(k, which, ox, oy)[0]
+        for i, case in enumerate(CASES[k]):
+            out[(k, i)] = run_case(k, *case)[0]
     return out
 
 

@@ -218,8 +218,11 @@ PINNED = {
     # exsw00 admitted as a flag (MCF sub-key 15 at 33 words, cond 15 at 41,
     # image 2), the MUL2_* / DIV_* / PRIOR / ALF_OVF / MCF_EM1_CONST word
     # sets: 112 more records, 112 fewer stops, 287 more pokes (rebased on F3
-    # (C) continued); was (21150, 2405, '7fff', 45592)
-    'sweep': (21262, 2293, '7fff', 45879),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # (C) continued); was (21150, 2405, '7fff', 45592).  F3 family (B), first
+    # milestone (2026-12-06): FAMB_CND1 5020, FAMB_CANCEL 0dcb / 0dd0,
+    # FAMB_ADF3 0dab / 0da2, FAMB_PULL 3ae9 (mirrored in PimKl1Pu.bsv): 2
+    # more records, 2 fewer stops, 10 more pokes; was (21262, 2293, '7fff', 45879)
+    'sweep': (21264, 2291, '7fff', 45889),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed

@@ -34,6 +34,7 @@ MAX_LINES = 40
 PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_FAMA = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_a.md')
+PU_FAMB = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_b.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
@@ -54,7 +55,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_FAMA, '## F3 family (A), first milestone'),
               (PU_U3E, '## U3e, F3 family (C) continued'),
               (PU_FAMA, '## F3 family (A), second milestone'),
-              (PU_U3E, '## U3e, F3 family (C), past 1152'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C), past 1152'),
+              (PU_FAMB, '## F3 family (B), first milestone'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -67,10 +69,11 @@ PU_OPEN = [
     ('CNDF 1', 'CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated)'
      ' and 1d94 (the multiply\'s factor order: NOT discriminated by value, only by the word'
      ' count), and SYNTHETIC the shift count checks 3af0, 3af6, 3af9, 2992, 2989'
-     ' (FAMA_CND1_WORDS: F3 family (A), ref/pu/synth_check.py), and SYNTHETIC the multiply'
+     ' (FAMA_CND1_WORDS: F3 family (A), ref/pu/synth_check.py), the short vector\'s bound 5020'
+     ' (FAMB_CND1_WORDS: F3 family (B)), and SYNTHETIC the multiply'
      ' copy 24d4 / 24d8 / 24d9 (MUL2_CND1_WORDS, the factor order: discriminated by the'
-     ' product, the loop\'s 5-digit cap makes the wrong order overflow); synth_check 24 kinds'
-     ' 348 cases, 346 equal, 2 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
+     ' product, the loop\'s 5-digit cap makes the wrong order overflow); synth_check 32 kinds'
+     ' 392 cases, 388 equal, 4 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
      ' done until re-run at a reached shape; the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),

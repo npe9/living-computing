@@ -603,6 +603,30 @@ FORMS = {
     'b_multiply': ('x', None),
     'b_divide': ('x', None),
     'b_modulo': ('x', None),
+    # F3 family (B), first milestone (2026-12-06, SYNTHETIC;
+    # ref/pu/readme/family_b.md): b_vector_element 5000 has
+    # set_vector_element's nano-code (ACF 0, DFF 3, ODPF 0, OS1F 0, ODSF 0,
+    # EMO2 14; the entry aside) and vector_element 5011 the same but DFF 2:
+    # no set-up, as set_vector_element.  INFERENCE by identical nano-code
+    # (vector_element's by all but DFF), with support: 5000 / 5001 call
+    # 0d87 / 0d88 (@(r1) / @(r2)), and 5011 loads MAR1 := A[x] and MDR1 :=
+    # A[y] itself, before anything reads them.  Injection
+    # 'synth_vect_form_off' (STOP 'no set-up form').
+    'b_vector_element': (None, None),
+    'vector_element': (None, None),
+    # b_string 3adb (nano-code ACF 0, DFF 0, ODPF 2, OS1F 4, ODSF 0, EMO2 0e,
+    # the immediate 85): string's (3ad7: 'x') but DFF 0 and the
+    # immediate's tag: MDR1 := A[x].  INFERENCE (as string), with support:
+    # 3adb calls 0d87 (@(r1), the dereference) when the entry's own tag
+    # test fails, and otherwise reads the descriptor through MDR1.
+    # Injection 'synth_bstr_form_off' (STOP 'no set-up form').
+    'b_string': ('x', None),
+    # put_vector_N[05] 3205 / [06] 3207: put_vector_3's and _4's nano-code
+    # (the entry aside): no set-up.  INFERENCE by identical nano-code, with
+    # support: each calls its sized pop (3337 / 333a, beside 3331 / 3334)
+    # and reads nothing the S stage loads.  Injection 'synth_pv56_form_off'.
+    'put_vector_5': (None, None),
+    'put_vector_6': (None, None),
 }
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True

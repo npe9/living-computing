@@ -49,7 +49,7 @@ python3 ref/pimf/pimf_vs_u3e.py --injections
 python3 ref/pimf/live_u3e.py
 echo "=== the routine harness: the held words from the model's mid-run pre-states, census sample points (ref/pu/routine_check.py, docs/pu_fast_plan.md F2) ==="
 python3 ref/pu/routine_check.py --suite
-echo "=== F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_check.py) ==="
+echo "=== F3 families (A) and (B): the integer, vector and string built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_check.py) ==="
 python3 ref/pu/synth_check.py --suite
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check

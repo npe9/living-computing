@@ -317,6 +317,18 @@ suite at the end.
   - Remaining: multiply / divide / modulo (bodies too), which use exsw00,
     the shared 24d2 / 250a / 24f8 and ALF 2 `prior`. Also not run: the
     bodies' REFx y, unbound operands, and the exceptions.
+- **Progress, family (B), first milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_b.md`).** `ref/pimf/vector.py` models
+  vector_element, b_vector_element, string, b_string and put_vector_N
+  1 / 2 / 5 / 6 from VPIM's struct built-ins; synth_check plants
+  vectors and strings above the bases' cells.
+  - 8 kinds, 44 cases, 42 equal, 2 KNOWN_UNEQUAL (FINDING: the guard's
+    element keeps its own MRB; VPIM ORs in the vector's).
+  - Word-scoped decisions: CNDF 1 at 5020, cancel keeps MAR2 at 0dcb /
+    0dd0, ADF 3 at 0dab / 0da2, the pull at 3ae9 (BSV mirrored, sweep
+    re-pinned +2 records); 18 injections, all discriminating.
+  - Remaining: string_element / b_string_element (509a reads W0d,
+    STALE), set_string_element, new_string, vector / b_vector, the rest.
 - **Progress, family (C), continued (2026-12-05, measured;
   `ref/pu/readme/u3e.md` "U3e, F3 family (C) continued").** The slit
   event's arm runs on the held words, and the pre-emption is OBSERVED
