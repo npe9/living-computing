@@ -54,7 +54,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 277 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6 on the held words from SYNTHETIC pre-states, the FINDING (the guard's element without the vector's MRB), what remains |
-| [`readme/family_d.md`](readme/family_d.md) | 203 | F3 family (D): the SCSI built-ins `scsi_init` / `scsi_where` from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 a micro-trap |
+| [`readme/family_d.md`](readme/family_d.md) | 365 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 
 ## Current state, per topic
 
@@ -204,8 +204,13 @@ pre-state at 455 with the instruction and the CSP's parameter cells
 `../pimf/scsi.py` (from VPIM's PIM/s firmware and PIMOS's scsi_conf.kl1),
 11 that pimf does not model (the held lists pinned as OBSERVED). The
 plan's "1a0 mailbox" is the (10 : N) area; `scsi_command`'s 6c06 is the
-micro-trap table's class 2 (static reading). `scsi_command` remains; its
-device side is not established (PIMM.PARAM's command records, INFERENCE).
+micro-trap table's class 2 (rassy: cancel, then the register dump to the
+console processor). Second milestone: `scsi_command`, `scsi_abort`,
+`scsi_reset`, `scsi_bus_reset`; 6 kinds, 77 cases, 24 equal, 37
+class-equal (pimf names VPIM's exit class, the held words leave by it), 5
+FINDINGs against VPIM. `scsi_command` takes its record from the pool that
+the held 6342 builds from PIMM.PARAM's cmdrecn / screcb (HELD run; d4 / d5
+OURS); the device side past the record is not established.
 Story: [`readme/family_d.md`](readme/family_d.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`

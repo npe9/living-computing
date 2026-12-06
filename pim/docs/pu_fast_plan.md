@@ -392,6 +392,25 @@ suite at the end.
   - FINDING against pimm.py (left alone, decision 4): the firmware's Info
     is {16384, 4096, 1, V} and Obj is peno << 16. pimm.py's stand-in
     values are {MAX_BUFFER, 8, 4, 0} and 1.
+- **Progress, family (D), second milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_d.md` "second milestone").** `scsi_command`,
+  `scsi_abort`, `scsi_reset`, `scsi_bus_reset` added; `scsi_where`'s 61ce
+  / 61e0 decided (1 x 8 runs; 16 x 16 now STOPs at the refill 3347).
+  - Result: 6 kinds, 77 cases, 24 equal, 37 class-equal, 5 class-unequal
+    (FINDINGs), 11 not modelled; 437 held words.
+  - **cmdrecn / screcb is the link, run on the held words.** The held
+    6342 builds (10 : 5d)'s list of cmdrecn records 1030h apart from
+    screcb; `scsi_command` pops it and writes its record at a0015c00.
+    d4 / d5 (the other two pools) are OURS, the start path INFERENCE.
+    The device side past the record is not established (no misc word in
+    the ranges read).
+  - 6c06 = cancel + call 6c34 (register dump to the console processor);
+    6c35 sets class 2 (rassy).
+  - FINDINGs against VPIM: the firmware never checks DataPos alone, checks
+    Length + DataPos for Direction 0 too, and gives bus_reset's foreign
+    Node code 8 (VPIM: illegal input).
+  - New inert pu mechanism `ALU_EM2_MRB_OP_WORDS` (6051); every decision
+    word-scoped in `synth_scsi.FAMD2_*`. No pinned run moved.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at
