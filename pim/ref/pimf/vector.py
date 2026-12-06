@@ -3,6 +3,8 @@ built-ins.  See pimf.py for the labels.  First milestone (2026-12-06):
 vector_element (the guard, 23:EE) and b_vector_element (the body, 22:CC).
 Second milestone (2026-12-06): string_element (the guard) and
 b_string_element (the body), from VPIM's s_GetStringElement and pimm.py.
+Third milestone (2026-12-06): new_string, set_string_element's copy of an
+MRB-on string, vector (the guard) and b_vector (the body).
 
 Written from the built-ins' contracts, NOT from the held words (so the
 compare with ref/pu is not circular):
@@ -305,12 +307,12 @@ def set_string_element_5062(m):
     e = body_operand(m, m.z, 3)
     if s[0] & ~1 != STRG or i[0] & ~1 != INT or e[0] & ~1 != INT:
         raise Unreached('set_string_element(%s, %s, %s): the exception' % (fmt(s), fmt(i), fmt(e)))
-    if s[0] & 1:
-        raise Unreached('set_string_element: a string with its MRB on (the copy) not run')
     size, n = string_parts(m, s)
     if not i[1] < n or (size < 32 and not e[1] < 1 << size):
         raise Unreached('set_string_element: index %d / element %x outside (the exception)'
                         % (i[1], e[1]))
+    if s[0] & 1:
+        s = copy_string(m, s)
     per = 32 // size
     a = s[1] + 1 + i[1] // per
     shift = 32 - size * (i[1] % per + 1)
@@ -364,3 +366,155 @@ def put_vector_N_famb(m):
     w = (VECT0 + 2 * n, c)
     m.setA(m.x, w)
     m.setR(2, w)
+
+
+# -- new_string (third milestone, 2026-12-06) ---------------------------------
+# The contract: pimm.py i_new_string / new_string / make_string (operands
+# x Length, y ElementSize, z ^String, one cell, as asm/bltdir.py 'iio';
+# the descriptor {CDESC, pad << 27 | type << 24 | words}, PRINTED in
+# kbnheap.kl1 string_cdesc as pimm.py cites; the words zero) and VPIM
+# kblt_b_new_string (klb_body_blt_struct.psl.c 803-; HELD-SOURCE: Length
+# an integer >= 0, ElementSize 1, 8, 16 or 32, else the exception; the
+# string f_AllocString'ed and f_InitializeString'ed word by word,
+# f_reduce_string_ope.psl.c 49-100).  VPIM's operand order differs (two
+# cells, A1 the output), and so do its size classes
+# (s_AllocStrgMRBoffWithDesc_Sub, str_string.psl.c 438-: 1, 2, 4, 8 cells,
+# a power of two).  Which free list serves which size here is the PIM/m
+# firmware's (HELD-derived, labelled): the record of words + 1 cells off
+# R19 (1), R1a (2) or the sized head (10 : n) (3 .. 7), the lists
+# put_vector_N takes (pimf.popn: 3 and 4 HELD, 5 and 6 INFERENCE; 7 by the
+# same table 1e30-1e37).  Injection 'new_string_pow2' (VPIM's classes).
+def _new_string_cell(m, n):
+    if 'new_string_pow2' in pimf.INJECTED:
+        n = 1 << (n - 1).bit_length()
+    if n == 1:
+        h = m.R(0x19)
+        nxt = m.M(h[1])
+        if nxt[0] == pimf.ATOM:
+            raise Unreached('new_string: R19 empty, the refill not run')
+        m.setR(0x19, nxt)
+        return h[1]
+    if n == 2:
+        return m.pop2()
+    if n <= 7:
+        return m.popn(n)
+    raise Unreached('new_string: a record of %d cells (1eeb, STOP 1f07) not run' % n)
+
+
+@routine('new_string')
+def new_string_1e8a(m):
+    """new_string(Length = A[x], ElementSize = A[y], ^S = A[z]): both
+    dereferenced (0d87 / 0d88, x first); a string of Length zero elements
+    of ElementSize bits: its descriptor and its words {INT, 0}; A[z] :=
+    {STRGo, it}.  A record of 8 cells or more, a negative or non-integer
+    Length, an ElementSize not 1 / 8 / 16 / 32: Unreached (not run).
+    SYNTHETIC."""
+    ln = body_operand(m, m.x, 1)
+    sz = body_operand(m, m.y, 2)
+    if ln[0] & ~1 != INT or sz[0] & ~1 != INT or sz[1] not in (1, 8, 16, 32) \
+            or ln[1] >= 0x80000000:
+        raise Unreached('new_string(%s, %s): the exception' % (fmt(ln), fmt(sz)))
+    size, n = sz[1], ln[1]
+    typ = {1: 0, 8: 3, 16: 4, 32: 5}[size]
+    per = 32 // size
+    words = (n + per - 1) // per
+    pad = words * per - n
+    c = _new_string_cell(m, words + 1)
+    m.setM(c, (CDESC, pad << 27 | typ << 24 | words))
+    if 'new_string_fill_off' not in pimf.INJECTED:
+        for k in range(words):
+            m.setM(c + 1 + k, (INT, 0))
+    # R03 (HELD-derived, labelled): the fill loop's counter lc as 1f0e-1f17
+    # leave it (n - 1 for a record of 2 or 3 cells, -1 from 4), or 3326's
+    # 0d for the one-cell record (no fill).  Injection 'new_string_r03_off'.
+    if 'new_string_r03_off' not in pimf.INJECTED:
+        cells = words + 1
+        m.setR(3, (INT, 0xd if cells == 1 else cells - 1 if cells < 4 else 0xffffffff))
+    m.setA(m.z, (STRG, c))
+
+
+def copy_string(m, s):
+    """set_string_element's copy of an MRB-on string (VPIM
+    kblt_b_set_string_element: 'a copy of A1 (MRB on)', f_CopyStringMRB,
+    f_reduce_string_ope.psl.c 100-: a record allocated as new_string's,
+    the descriptor and every word copied): -> {STRGo, the copy}.  The
+    original is not written.  R03 (HELD-derived, labelled): the copy loop
+    506f-5071 counts on the descriptor word, leaving {CDESC, 0}; set_string
+    _element's 0d89 R03 := 3 comes before it.  Injections
+    'set_str_copy_off' (in place, as an MRB-off string), 'set_str_copy_r03_off'."""
+    if 'set_str_copy_off' in pimf.INJECTED:
+        return (STRG, s[1])
+    d = m.M(s[1])
+    words = d[1] & 0xffffff
+    c = _new_string_cell(m, words + 1)
+    m.setM(c, d)
+    for k in range(words):
+        m.setM(c + 1 + k, m.M(s[1] + 1 + k))
+    if 'set_str_copy_r03_off' not in pimf.INJECTED:
+        m.setR(3, (CDESC, 0))
+    return (STRG, c)
+
+
+# -- vector (guard, 3ad0) and b_vector (body, 3ad1), third milestone ---------
+def vector_size(m, v):
+    """n of a vector word (0 for VECT0), None if it is not one"""
+    if v[0] & ~1 == VECT0:
+        return 0
+    parts = vector_parts(m, v)
+    return None if parts is None else parts[1]
+
+
+@routine('vector')
+def vector_3ad0(m):
+    """guard vector(V = A[x], ^Size = A[y]): V a vector held directly:
+    A[y] := {INT, n}, the next instruction; anything else held directly
+    fails the guard (pimm.py i_vector).  VPIM's guard kblt_vector_size
+    (klb_guard_blt_struct.psl.c 30-78) has V 'dereferenced and
+    type-checked' as its precondition, so a REF or unbound V is outside
+    the contract: Unreached.  The fail exit is fail_alt_plus1.  SYNTHETIC."""
+    v = m.A(m.x)
+    if v[0] & ~1 in (REF, UNDF):
+        raise Unreached('vector: operand %s outside the precondition' % fmt(v))
+    n = vector_size(m, v)
+    if n is None:
+        fail_alt_plus1(m)
+        return
+    m.setA(m.y, (INT, n))
+
+
+def copy_short_vector(m, v, n):
+    """VPIM f_CopyShortVectorMRB (an MRB-on short vector: a new record,
+    the elements copied with their MRB on, s_AllocVectN): the record off
+    put_vector_N's lists (INFERENCE, as put_vector_N_famb).  Only to give
+    the contract's result: the held words do not copy (FINDING)."""
+    if n == 0:
+        return (v[0] & ~1, v[1])
+    c = _new_string_cell(m, n)
+    for k in range(n):
+        m.setM(c + k, mrb_on(m.M(v[1] + k)))
+    return (v[0] & ~1, c)
+
+
+@routine('b_vector')
+def b_vector_3ad1(m):
+    """body vector(V = A[x], ^Size = A[y], ^NewV = A[z]) (VPIM
+    kblt_b_vector_size, klb_body_blt_struct.psl.c 80-145, HELD-SOURCE;
+    pimm.py i_b_vector; PIMOS manual e-builtin.tex 750-755): V
+    dereferenced (0d87, only for a REF: the entry's row 3aa1, R03 := 1
+    there), a vector: A[y] := {INT, n}, A[z] := V, or VPIM's copy of V when
+    its MRB is on (f_CopyShortVectorMRB / f_CopyLongVectorMRB).  A
+    non-vector: the exception (Unreached).  An MRB-on long vector: the copy
+    not modelled (Unreached).  Injection 'b_vector_no_copy' (pimm.py's X
+    itself).  SYNTHETIC."""
+    w = m.A(m.x)
+    v = body_operand(m, m.x, 1) if w[0] & ~1 in (REF, UNDF) else w
+    n = vector_size(m, v)
+    if n is None:
+        raise Unreached('b_vector of %s: the exception' % fmt(v))
+    out = v
+    if v[0] & 1 and 'b_vector_no_copy' not in pimf.INJECTED:
+        if v[0] & ~1 == VECT:
+            raise Unreached('b_vector: an MRB-on long vector (VPIM\'s copy) not modelled')
+        out = copy_short_vector(m, v, n)
+    m.setA(m.y, (INT, n))
+    m.setA(m.z, out)

@@ -329,6 +329,18 @@ suite at the end.
     re-pinned +2 records); 18 injections, all discriminating.
   - Remaining: string_element / b_string_element (509a reads W0d,
     STALE), set_string_element, new_string, vector / b_vector, the rest.
+- **Progress, family (B), second and third milestones (2026-12-06,
+  SYNTHETIC; `ref/pu/readme/family_b.md`).** string_element,
+  b_string_element, set_string_element (in place, and the copy of an
+  MRB-on string), new_string, vector and b_vector; readings word-scoped
+  in synth_check (FAMB2-FAMB5), no pu.py / BSV edit (F5's catch-up).
+  - All families: 38 kinds, 501 cases, 495 equal, 6 KNOWN_UNEQUAL (new
+    FINDING: b_vector passes an MRB-on vector through, VPIM copies it).
+  - 1f0d decoded: rassy's base(goto(jr), 1E30), jr from 1f0c; the fill
+    loop's end needed 1f0f / 1f15's own CNDF. 509a's YR discriminated
+    by the copy (509c W1c := words + YR).
+  - Remaining: new_string past 7 cells, change_element_size, the string
+    compares, copy / move / search kinds.
 - **Progress, family (C), continued (2026-12-05, measured;
   `ref/pu/readme/u3e.md` "U3e, F3 family (C) continued").** The slit
   event's arm runs on the held words, and the pre-emption is OBSERVED
