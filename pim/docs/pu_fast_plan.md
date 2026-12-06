@@ -21,7 +21,7 @@ boot, `longrun_ipl.py --reference --go --fep`, 885 s):
 | | |
 |---|---|
 | Full boot | **203,673,974** pimm.py instructions: link (`ipl_loader:load/4`, 20 files) 195,115,915, go 8,558,059 |
-| U3e today | 1146 of the first 1157 link instructions match, and the slit switch at 1150 runs in the firmware's order (1150.1-1150.4); stop 1152 `switch_on_non_vector` at 6c81, CCF 0e on an unbound variable (1144 / stop 1150 before F3 (C) continued, 1136 / stop 1142 before F3 (C)) |
+| U3e today | 1148 of the first 1157 link instructions match, the slit switch at 1150 runs in the firmware's order (1150.1-1150.4), and pimm.py's 1154-1156 are those steps, run earlier; stop 1157, the boot goal's code at cell 202, not given (1146 / stop 1152 before F3 (C) past 1152, 1144 / stop 1150 before F3 (C) continued, 1136 / stop 1142 before F3 (C)) |
 | Instruction kinds | 158 executed (link 107, go 147) |
 | Set-up forms | 79 kinds had one (`ref/pu/setup.FORMS`) and ran 93.5% of all instructions (98.0% of go); 79 had none. Since F3 (C): 80 and 78 (`enqueue_goal_with_priority`, 60 instructions) |
 | Microcode words run | 1,098 of 18,343 in image 2 (1,084 before F3 (C)); 0 of 5,213 in `syspsi` |
@@ -332,6 +332,21 @@ suite at the end.
   - pimf models the requeue, the switch and the empty arm:
     `pimf_vs_u3e.py` PASS 1150/1150.
   - routine_check samples past 1151 by kind + shape (decision 4).
+- **Progress, family (C), past 1152 (2026-12-06, measured;
+  `ref/pu/readme/u3e.md` "U3e, F3 family (C), past 1152").** The u3e run
+  reaches pimm.py's end:
+  - 1152 `switch_on_non_vector` on a REFo to an unbound variable: its S
+    stage dereferences (`setup.X_TDAR_DEREF`, INFERENCE, word-scoped; the
+    REF row 2400 jumps to the syspsi micro-trap entry 6c07, so the old stop
+    6c81 was inside a trap), the UNDF row notes the variable.
+  - 1153 `otherwise` suspends; the firmware's pick is the boot goal, since
+    pimm.py's pick is the higher goal the firmware ran at 1150.2-1150.4
+    (`u3_goals.RAN_EARLIER`: pimm.py's 1154-1156 are those steps, not
+    counted as matched).
+  - u3e 1148 of 1157, STOP 1157: the boot goal's code, cell 202, which no
+    held source gives. `pimf_vs_u3e.py` PASS 1152/1152.
+  - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
+    `prio` past its rejoin, `switch_on_constant` on a REF.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

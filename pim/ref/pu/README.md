@@ -145,7 +145,10 @@ held words (the label in MDR1, 4c5f's S2 select d the immediate EM3, the
 goal onto its priority's goal stack entry, the high-priority event set),
 1142-1149 match; F3 (C) continued: the slit event's arm and the goal
 switch at cell 201 run in the firmware's order (1150.1-1150.4), 1150-1151
-match, STOP 1152 `switch_on_non_vector` at 6c81, CCF 0e).
+match; past 1152: `switch_on_non_vector`'s S stage dereferences a REF (its
+REF row is the micro-trap entry 6c07, so 6c81 was a trap), 1152-1153 match,
+pimm.py's 1154-1156 ran earlier in the firmware's order, 1148 of 1157 matched,
+STOP 1157: the boot goal's code at cell 202, which no held source gives).
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 
@@ -156,17 +159,17 @@ whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
 **F2, the routine harness (`routine_check.py`).** The held words run one
 instruction from a pre-state the firmware-level model (`../pimf/`)
 generated, and the result is compared with the model's step.
-- Of the 91 form kinds (80 before F3 family (A)), 66 are reached and 64 have every sample equal
-  (MODEL-STARTED, 566 of 572 samples equal; `switch_on_non_vector`'s
-  sample is the k 1152 stop).
+- Of the 91 form kinds (80 before F3 family (A)), 66 are reached and 65 have every sample equal
+  (MODEL-STARTED; `--suite` 281 of 284 samples equal; `switch_on_non_vector`'s
+  REFo sample at k 1152 equal since F3 (C), past 1152).
 - `put_structured_constant` stops at 31db: a COND carried across the
   boundary.
 - `enqueue_goal_with_priority` (k 1142), F2's second named field, is
   decided (F3 family (C)): of the S-stage MDR1 readings and 4c5f's YR
   candidates only the label and the immediate EM3 equal pimf's step
   (`--p1142`).
-- The model reaches k 1151 through the slit switch (it stops at 1152,
-  `switch_on_non_vector` on an unbound variable). Past 1151 census rows
+- The model reaches pimm.py's end, k 1157, through the slit switch and the
+  boot pick at 1153 (it stops at the boot goal's code, cell 202). Past 1151 census rows
   are sampled by kind + shape in the model's run (plan decision 4); the
   kinds the model never meets are UNREACHED.
 

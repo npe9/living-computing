@@ -1465,7 +1465,7 @@ def run(verbose=False, entry=None, prog=None):
            'boot_residual': None, 'boot_stop': None, 'boot_words': None,
            'prog_residual': set(), 'skipped': [], 'suspends': 0, 'wakes': 0,
            'mergers': 0, 'susp_residual': [], 'slices': 0,
-           'ok_steps': []}
+           'ok_steps': [], 'ran_earlier': 0, 'ran_earlier_steps': []}
     prov = Prov()
     prov.harness(p)
     FRESH.clear()
@@ -1539,8 +1539,24 @@ def run(verbose=False, entry=None, prog=None):
                          for st in steps if cell_name(p, st[1]) == 'suspend']
     PIMM_NOW['reg'] = dict(enumerate(s0['reg']))
     PIMM_NOW['mem'] = dict(s0['mem'])
+    del FW_RAN[:]
+    RAN_EARLIER_SKIP.clear()
     for k, (pc, cellv, lines, after) in enumerate(steps):
         pimm_now_step(m, lines)
+        RUN_CTX.update(steps=steps, k=k)
+        if k in RAN_EARLIER_SKIP:                   # declared: RAN_EARLIER
+            out['ran_earlier_steps'].append((k, pc, RAN_EARLIER_SKIP[k]))
+            print('ranb %2d %5d %-22s run earlier in the firmware\'s order, as %s'
+                  % (k, pc, cell_name(p, cellv), RAN_EARLIER_SKIP[k]))
+            if k == len(steps) - 1:
+                # pimm.py's end; the firmware has dispatched the boot goal,
+                # whose code no held source gives (BOOT_CODE_STOP)
+                bc = p.r.get(R_PC)
+                out['stop'] = (k + 1, None, BOOT_CODE_STOP,
+                               'the boot goal dispatched at the empty queue, its code at'
+                               ' cell %x, which no held source gives' % (bc[1] if bc else 0))
+                print('STOP %2d %5s %-22s %s' % (k + 1, '-', BOOT_CODE_STOP, out['stop'][3]))
+            continue
         if k < skip_to:                             # declared: guard_to_alt
             out['skipped'].append((k, pc))
             print('skip %2d %5d (pimm.py only: the firmware failed the guard to the'
@@ -1824,10 +1840,12 @@ def run(verbose=False, entry=None, prog=None):
     print('read by the other instructions (pimm.py\'s cells and R04 declared apart): %s'
           % ', '.join(out['prog_residual']))
     print('%d of %d instructions executed and matched, %d held microinstructions; '
-          '%d picks (%d compared with pimm.py, %d empty, %d the boot goal, firmware only)%s'
+          '%d picks (%d compared with pimm.py, %d empty, %d the boot goal, firmware only%s)%s'
           % (out['matched'], len(steps), out['words'], out['picks'], out['dispatched'],
-             out['empty'], out['boot_pick'], '' if not out['stop']
-             else '; first stop: instruction %d (%d %s)' % out['stop'][:3]))
+             out['empty'], out['boot_pick'],
+             ', %d the boot goal after pimm.py\'s pick ran earlier (RAN_EARLIER)' % out['ran_earlier']
+             if out.get('ran_earlier') else '', '' if not out['stop']
+             else '; first stop: instruction %d (%s %s)' % out['stop'][:3]))
     if prog in ANSWER_ARGS and not out['stop'] and not out['fail'] and steps:
         # the answer (U3d): each output argument read out of the firmware's
         # memory (fw_term) against pimm.py's (Machine.term)
@@ -2718,6 +2736,8 @@ def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
             return ('fw %d.%d %08x' % (k, j, pc), 'FAIL')
         out['fw_only'] = out.get('fw_only', 0) + 1
         out['fw_kinds'] = out.get('fw_kinds', []) + [SU.base(name)]
+        FW_RAN.append({'k': k, 'j': j, 'pc': pc, 'base': SU.base(name),
+                       'rec': r0.get(0x10, (0, None))[1]})
         print('fw   %d.%d %08x %-22s %d words (firmware order)' % (k, j, pc, name, nw))
         if verbose:
             for c in p.cycles[n0:]:
@@ -2728,6 +2748,68 @@ def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
                   % (requeued, rejoin))
             return None
     return ('fw %d' % k, 'the requeued goal not taken up again in %d instructions' % FW_SEGMENT_LIMIT)
+
+
+# F3 (C) continued, past 1152 (2026-12-06): RAN_EARLIER.  pimm.py has no
+# priorities, so a goal the firmware ran in its own order after the slit
+# switch (fw_segment: the higher entry's goal, u3e 1150.2-1150.4) is still
+# in pimm.py's queue, and pimm.py picks it later (u3e 1153, the requeued
+# goal's otherwise: pimm.py's G is that record).  The firmware's queue no
+# longer holds it.  Compared instead (OURS, the compare's choice; plan
+# decision 4: pimf is the order oracle past 1150):
+#   (1) pimm.py's pick is the firmware record fw_segment ran (FW_RAN);
+#   (2) pimm.py's steps from the next on are, pc for pc and kind for kind,
+#       that segment's steps for the record, up to pimm.py's end;
+#   (3) pimm.py's last of them ends on an empty queue ('Q');
+#   (4) the firmware's own pick passes cmp_pick's boot-goal checks (its
+#       queue holds only the boot goal, as pimm.py's is empty).
+# Those steps are then not run again: 'ran earlier' (RAN_EARLIER_SKIP),
+# not counted as matched (they ran on the firmware's pre-states, checked by
+# pimf_vs_u3e.py only).  Injection 'ran_earlier_off' (u3e_ipl.py).
+RAN_EARLIER = True
+RAN_EARLIER_DROP = 0          # injection 'ran_earlier_short': the segment's last step dropped
+FW_RAN = []                   # fw_segment's steps: {k, j, pc, base, rec}
+RAN_EARLIER_SKIP = {}         # pimm.py step -> 'K.J' (run()); set by ran_earlier
+RUN_CTX = {}                  # run(): the steps and the current k, for ran_earlier
+BOOT_CODE_STOP = 'boot goal code'
+
+
+def ran_earlier(p, m, g, pg2fw, an0):
+    """RAN_EARLIER's checks (2)-(4); marks pimm.py's steps as run earlier."""
+    fails = []
+    steps, k = RUN_CTX['steps'], RUN_CTX['k']
+    seg = [f for f in FW_RAN if f['rec'] == pg2fw[g]]
+    seg = seg[:len(seg) - RAN_EARLIER_DROP]
+    rest = steps[k + 1:]
+    if len(rest) != len(seg):
+        fails.append('ran earlier: pimm.py has %d steps left, the firmware ran %d for record %x'
+                     % (len(rest), len(seg), pg2fw[g]))
+    for i, (st, f) in enumerate(zip(rest, seg)):
+        if (m.load + st[0]) & 0xffffffff != f['pc'] or cell_name(p, st[1]) != f['base'] \
+                and not (f['base'] == 'otherwise' and cell_name(p, st[1]) == 'otherwise'):
+            fails.append('ran earlier: pimm.py step %d %x %s, the firmware\'s %d.%d %x %s'
+                         % (k + 1 + i, m.load + st[0], cell_name(p, st[1]), f['k'], f['j'],
+                            f['pc'], f['base']))
+    if not rest or 'Q' not in rest[-1][2]:
+        fails.append('ran earlier: pimm.py does not end on an empty queue after them')
+    if BOOTREC is None or p.r.get(0x10) != (HOOKO, BOOTREC):
+        fails.append('ran earlier: the firmware picks R10 %s, not the boot goal'
+                     % fmt(p.r.get(0x10)))
+    else:
+        if p.r.get(R_PC) != p.mem.get(BOOTREC + 12) or p.r.get(R_PC, (0,))[0] != COD:
+            fails.append('boot goal: R04 %s, the record\'s cell 12 %s'
+                         % (fmt(p.r.get(R_PC)), fmt(p.mem.get(BOOTREC + 12))))
+        if p.r.get(0x14) != p.mem.get(BOOTREC + 15) or p.r.get(0x14) != NIL:
+            fails.append('boot goal: R14 %s, the record\'s link %s'
+                         % (fmt(p.r.get(0x14)), fmt(p.mem.get(BOOTREC + 15))))
+        for i in sorted(set(p.an) | set(an0)):
+            if p.an.get(i) != an0.get(i) and not (
+                    i < 2 and p.an.get(i) == p.mem.get(BOOTREC + 1 + i)):
+                fails.append('boot goal: A%d written %s' % (i, fmt(p.an.get(i))))
+    if not fails:
+        for i, f in enumerate(seg):
+            RAN_EARLIER_SKIP[k + 1 + i] = '%d.%d' % (f['k'], f['j'])
+    return fails
 
 
 def cmp_slit_switch(p, r0, an0, mem0, flags0, w1f0, requeued):
@@ -2821,6 +2903,8 @@ def cmp_pick(p, m, rn, lines, after, an0, fw2pg, pg2fw, next_pc, n0):
         return 'empty', fails
     g = m.load + int(gl[0].split()[1])
     code = m.mem[g + G_CODE][1]
+    if RAN_EARLIER and g in pg2fw and any(f['rec'] == pg2fw[g] for f in FW_RAN):
+        return 'ran_earlier', ran_earlier(p, m, g, pg2fw, an0)
     if next_pc is None or code != m.load + next_pc:
         fails.append('pimm.py\'s pick %x has code %x, its next instruction %r' % (g, code, next_pc))
     if p.r.get(R_PC) != (COD, code):

@@ -53,7 +53,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, F3 family (C)'),
               (PU_FAMA, '## F3 family (A), first milestone'),
               (PU_U3E, '## U3e, F3 family (C) continued'),
-              (PU_FAMA, '## F3 family (A), second milestone'))  # an item's key in any
+              (PU_FAMA, '## F3 family (A), second milestone'),
+              (PU_U3E, '## U3e, F3 family (C), past 1152'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -189,8 +190,13 @@ PU_OPEN = [
      ' OURS placement; the requeue sets R04 := 201); shift_left at 4cc5 / 4cc6 / 4c18 and proceed\'s'
      ' event-arm words (INFERENCE, word-scoped): only bit 16\'s amount discriminated, 21c0 / 21b3'
      ' NOT; END_PENDING_FRAMES {4cc2} (INFERENCE); 4cc7 (bit 18), 4ccd (bit 21) and the lowest'
-     ' entry\'s empty arm NOT run; STOP 1152 6c81 CCF 0e set_misc_command (switch_on_non_vector on'
-     ' an unbound variable, syspsi 6c07-6c81); prio past its rejoin diverges from pimm.py (7 wait_atom)'),
+     ' entry\'s empty arm NOT run; prio past its rejoin diverges from pimm.py (7 wait_atom).'
+     ' Past 1152: switch_on_non_vector\'s S stage dereferences a REF (X_TDAR_DEREF, INFERENCE,'
+     ' word-scoped; 2401\'s REF row goes to the micro-trap entry 6c07, so 6c81 CCF 0e is a trap,'
+     ' not decoded); MAR1 last pointer vs A[x] NOT discriminated; a bound REF, a chain of two NOT'
+     ' run; switch_on_constant left without it (open); pimm.py\'s 1154-1156 ran earlier in the'
+     ' firmware\'s order (RAN_EARLIER, OURS compare); STOP 1157 the boot goal\'s code at cell 202'
+     ' (no held source)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
