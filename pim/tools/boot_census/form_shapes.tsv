@@ -1,5 +1,5 @@
 # The census shapes (tools/boot_census/census.py, full_shapes.tsv of the run on master 022d1dfe)
-# of the 80 kinds with a ref/pu/setup.FORMS entry: every shape first seen before
+# of the kinds with a ref/pu/setup.FORMS entry (80; 91 since F3 family (A), whose 11 have (later) rows only): every shape first seen before
 # instruction 1157 (u3e's bench run), and one "(later)" row per kind summing the shapes first
 # seen at or after it (count = their instructions, first = the earliest, last column = how many).
 # Made by filtering full_shapes.tsv (not kept, several hundred KB); read by ref/pu/routine_check.py.
@@ -407,3 +407,14 @@ wait_vector_1	(later)				199	195132314	7
 set_marked_variable	(later)				349	202668380	16
 enqueue_goal_with_priority	INTo	-	INTo	-	40	1142	1
 enqueue_goal_with_priority	(later)				20	1606	2
+equal	(later)				767046	1650	3
+not_equal	(later)				358	195117752	4
+add	(later)				2989304	1649	4
+subtract	(later)				45900	1869	2
+exclusive_or	(later)				1405034	3451	2
+shift_left	(later)				604	195119165	2
+shift_right	(later)				44336	195119239	3
+b_and	(later)				1038608	1459	7
+b_or	(later)				876037	1665	5
+b_exclusive_or	(later)				28704	1460	1
+b_shift_right	(later)				885400	1457	4

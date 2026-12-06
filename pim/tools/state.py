@@ -33,6 +33,7 @@ MAX_LINES = 40
 # one of those sections, the line.)  A section is (page, head).
 PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
+PU_FAMA = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_a.md')
 PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
@@ -49,7 +50,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, twentieth step'),
               (PU_U3E, '## U3e, twenty-first step'),
               (PU_U3E, '## U3e, F1 close'),
-              (PU_U3E, '## U3e, F3 family (C)'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C)'),
+              (PU_FAMA, '## F3 family (A), first milestone'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -61,7 +63,10 @@ PU_OPEN = [
      ' and the zero-digit, swap, negative and overflow arms NOT run'),
     ('CNDF 1', 'CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated)'
      ' and 1d94 (the multiply\'s factor order: NOT discriminated by value, only by the word'
-     ' count); the other CNDF 1 words raise'),
+     ' count), and SYNTHETIC the shift count checks 3af0, 3af6, 3af9, 2992, 2989'
+     ' (FAMA_CND1_WORDS: F3 family (A), ref/pu/synth_check.py 18 kinds 207/207 cases;'
+     ' no kind done until re-run at a reached shape; multiply / divide / modulo remain);'
+     ' the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
     ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
@@ -73,7 +78,8 @@ PU_OPEN = [
      ' form (DEREF_REG_STORED, OURS)'),
     ('x_val', 'u3e display_console set-up MDR1 := A[x], MAR1 := its value (x_val, INFERENCE,'
      ' TM-862 A/S stages); dereference first NOT discriminated (A0 held directly);'
-     ' less_than tests both tags, NOT discriminated from x alone (lt_tested_x)'),
+     ' less_than tests both tags, NOT discriminated from x alone at u3e (lt_tested_x;'
+     ' SYNTHETIC: synth_xy_tested_x, F3 family (A))'),
     ('load_jr', 'u3e S9 = rassy load_jr, JR := 7ff8 | CNDF & 7 (INFERENCE), and DSTF e ='
      ' special registers wcs0-2 / mcr taking the PREVIOUS word\'s ALU result (INFERENCE,'
      ' discriminated by cmp_console vs the CSP\'s register_halt): word-scoped to 0f1f-0f33;'

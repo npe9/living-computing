@@ -1,59 +1,34 @@
 """pimf: built-ins and collects (b_*, integer, and, hash, new_atom,
 integer_to_floating_point, display_console, collect_*, put_variable,
 put_constant).  See pimf.py for the labels."""
-from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, UNDF, STRG, CDESC, VECT0, COD
+from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD
 from guards import sderef, free_refo, fail_alt
 
 
 def int_operand(m, n):
-    """an INT operand held directly, or through one REFo (dereferenced
-    into A[n], the REFo's cell freed onto R19 with the REFo's own tag;
-    b_add 2928, 12 words, HELD 636)"""
+    """a body's first operand: an INT held directly, or through one REFo
+    (dereferenced by 0ce0, the REFo's cell freed onto R19 with the REFo's
+    own tag; b_add 2928, 12 words, HELD 636) or one REFx (0ce0, nothing
+    freed: the MRB on, a shared reference; SYNTHETIC, setup
+    ODPF2_OTHER_TAGS, F3 family (A))"""
     w = m.A(n)
     if w[0] == INT:
         return w
     v, refs = sderef(m, w)
-    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] != REF:
+    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
         raise Unreached('%s: operand %s' % (m.name, fmt(w)))
-    free_refo(m, refs[0])
+    if refs[0][0] == REF:
+        free_refo(m, refs[0])
     return v
 
 
-def arith(m, f):
-    a = int_operand(m, m.x)
-    b = int_operand(m, m.y)
-    m.setA(m.z, (INT, f(a[1], b[1]) & M32))
+# arith (b_add, b_subtract): arith.py (F3 family (A))
 
 
-@routine('b_add')
-def b_add_2928(m):
-    """A[z] := A[x] + A[y] (HELD 455, 636)"""
-    arith(m, lambda a, b: a + b)
+# b_shift_left: arith.py (F3 family (A))
 
 
-@routine('b_subtract')
-def b_subtract_2938(m):
-    """A[z] := A[x] - A[y] (HELD 170)"""
-    arith(m, lambda a, b: a - b)
-
-
-@routine('b_shift_left')
-def b_shift_left_2980(m):
-    """A[z] := A[x] << A[y] (HELD 79; 2981's carry test, the overflow arm
-    NOT run)"""
-    a, b = m.A(m.x), m.A(m.y)
-    if a[0] != INT or b[0] != INT or b[1] > 31 or (a[1] << b[1]) > 0x7fffffff:
-        raise Unreached('b_shift_left on %s, %s' % (fmt(a), fmt(b)))
-    m.setA(m.z, (INT, a[1] << b[1]))
-
-
-@routine('and')
-def and_3b08(m):
-    """A[z] := A[x] & A[y] (HELD 425)"""
-    a, b = m.A(m.x), m.A(m.y)
-    if a[0] != INT or b[0] != INT:
-        raise Unreached('and on %s, %s' % (fmt(a), fmt(b)))
-    m.setA(m.z, (INT, a[1] & b[1]))
+# and: arith.py (F3 family (A))
 
 
 @routine('integer')

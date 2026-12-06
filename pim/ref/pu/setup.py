@@ -565,6 +565,33 @@ FORMS = {
     # pimm.py's i_and value.  Only both-integers is run.  Injection
     # 'and_form_off' (u3e_ipl.py: STOP 425).
     'and': ('s_odpf3_xy', None),
+    # F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py, no
+    # boot-reached shape yet).  Each entry's nano-code is a run kind's
+    # exactly (setup.nano, fields ACF..EMO2, immediate INTo), so its
+    # set-up is that kind's form (INFERENCE as theirs, with support):
+    #   equal 3a58, not_equal 3a60 = less_than's (ACF 4, DFF 0, ODPF 3,
+    #     OS1F 0, ODSF 2);
+    #   add 3a68, subtract 3a70, or 3b10, exclusive_or 3b18 = and's (the
+    #     same but DFF 2);
+    #   b_and 29a0, b_or 29a8, b_exclusive_or 29b0 = b_shift_left's (ACF 5,
+    #     DFF 2, ODPF 2, OS1F 4, ODSF 2).
+    # Discriminated by synth_check's runs against pimf's contract routines
+    # (ref/pimf/arith.py, VPIM); injections 'synth_form_y' (MDR1 := A[y]
+    # for the bodies) and 'synth_xy_tested_x' (ODPF3_XY_TESTED 1).
+    'equal': ('s_odpf3_xy', None),
+    'not_equal': ('s_odpf3_xy', None),
+    'add': ('s_odpf3_xy', None),
+    'subtract': ('s_odpf3_xy', None),
+    'or': ('s_odpf3_xy', None),
+    'exclusive_or': ('s_odpf3_xy', None),
+    'b_and': ('x', None),
+    'b_or': ('x', None),
+    'b_exclusive_or': ('x', None),
+    # the same step, the shifts: shift_left 3af0, shift_right 3af8 = and's
+    # nano-code; b_shift_right 2990 = b_shift_left's.
+    'shift_left': ('s_odpf3_xy', None),
+    'shift_right': ('s_odpf3_xy', None),
+    'b_shift_right': ('x', None),
 }
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
@@ -928,6 +955,16 @@ ODPF2_S_COND = True
 # others still raise.  Injection 'odpf2_other_off' (u3e_ipl.py).
 ODPF2_OTHER_ENTRY = True
 ODPF2_OTHER_TAGS = {0x06}
+# F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py): REFx too
+# (the census's commonest body operand after INTo: b_and 853797, b_shift_right
+# 850030 instructions with A[x] a REFx).  The same entry, COND false, the
+# call to the operand's dereference (2979 / 29b8: MAR1 := A[x], call 0ce0),
+# where 0ce1 returns at once on the INTo it reads, nothing freed (the MRB
+# on: a shared reference).  INFERENCE (as REFo); discriminated by the
+# result on x = {REFx, -> 1} (b_add P + 1, b_and P & 1 = 0, and R19 kept).
+# Injection 'synth_odpf2_refx_off' (STOP again).  A REFx y (0d88 -> 0da2's
+# ADF 3) is NOT run.
+ODPF2_OTHER_TAGS.add(0x07)
 ODPF2_OTHER_DEREF = True
 #   S_MATCH_MRB_ON (U3e eleventh step, 2026-12-01; INFERENCE): S_CHAIN_MATCH
 #   also when the word reached through pointers is the immediate's tag

@@ -25,3 +25,13 @@ F3 family (C) (2026-12-05): `enqueue_goal_with_priority` got a form
 kinds) from a re-run of the census on that branch: link + go counts
 unchanged; shapes INTo/INTo 40 first 1142, INTo/REFo-REFo 8 first 1606,
 INTo/REFo-INTo 12 first 173,575,787. The other rows are still 022d1dfe's.
+
+F3 family (A) (2026-12-05): forms for `equal`, `not_equal`, `add`,
+`subtract`, `exclusive_or`, `shift_left`, `shift_right`, `b_and`, `b_or`,
+`b_exclusive_or` and `b_shift_right` (`or` has a form too, but the boot
+never executes it). Their `full_kinds.tsv` form column is Y and their
+`full_missing.tsv` rows are gone, leaving 91 form kinds. `form_shapes.tsv`
+has one `(later)` row for each of them. All are first seen at 1457 or
+later, from a census re-run on that branch. The link and go counts are
+unchanged; the other rows' "first pc" column still holds 022d1dfe's
+values.

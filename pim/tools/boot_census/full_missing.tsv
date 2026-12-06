@@ -2,23 +2,15 @@ first	count	kind	decode names without a form	entry	reach(words, >=6800, empty, j
 1382	29603	get_integer	get_integer	3b9->3840	2 words; upper: ; empty []; jmpf2 0
 1389	40	wait_constant	wait_constant	3a0->39c0	6 words; upper: ; empty []; jmpf2 0
 1431	29480	change_element_size	change_element_size	2da->56f1	395 words; upper: 6c22<-1982@18 6c21<-1a31@19 75b6<-0353@65; empty ['0d9d']; jmpf2 1
-1457	885400	b_shift_right	b_shift_right	2c6->2990	412 words; upper: 6c22<-1982@19 6c21<-1a31@20 75b6<-0353@66; empty ['0d9d']; jmpf2 1
-1459	1038608	b_and	b_and	2c7->29a0	406 words; upper: 6c22<-1982@21 6c21<-1a31@22 75b6<-0353@68; empty ['0d9d']; jmpf2 1
-1460	28704	b_exclusive_or	b_exclusive_or	2c9->29b0	406 words; upper: 6c22<-1982@21 6c21<-1a31@22 75b6<-0353@68; empty ['0d9d']; jmpf2 1
 1483	87790	read_atom	read_atom	3b3->3434	6 words; upper: ; empty []; jmpf2 0
 1524	2477441	b_string_element	b_string_element	2cd->505c	393 words; upper: 6c22<-1982@20 6c21<-1a31@21 75b6<-0353@67; empty ['0d9d']; jmpf2 1
-1649	2989304	add	add	3f4->3a68	6 words; upper: ; empty []; jmpf2 0
-1650	767046	equal	equal	3f2->3a58	6 words; upper: ; empty []; jmpf2 0
-1665	876037	b_or	b_or	2c8->29a8	406 words; upper: 6c22<-1982@21 6c21<-1a31@22 75b6<-0353@68; empty ['0d9d']; jmpf2 1
 1685	7205	modulo	modulo	3f8->3a88	413 words; upper: 6c22<-1982@27 6c21<-1a31@28 75b6<-0353@74; empty []; jmpf2 0
 1689	37581	new_string	new_string	2d4->1e8a	399 words; upper: 6c22<-19c8@20 6c21<-1a31@21 75b6<-0353@67; empty ['0d9d']; jmpf2 1
 1740	1023	put_vector	put_vector	33f->320a	40 words; upper: ; empty []; jmpf2 0
-1869	45900	subtract	subtract	3f5->3a70	6 words; upper: ; empty []; jmpf2 0
 1873	26140	put_vector_5	put_vector_N[05]	33d->3205	16 words; upper: ; empty []; jmpf2 0
 1879	25035	string_operation	string_operation	2b0->5400	395 words; upper: 6c22<-1982@18 6c21<-1a31@19 75b6<-0353@65; empty ['0d9d']; jmpf2 1
 2445	18309	hash_on_constant	hash_on_constant	32d->2437	33 words; upper: ; empty []; jmpf2 1
 3448	1405294	string_element	string_element	3ef->5058	8 words; upper: ; empty []; jmpf2 0
-3451	1405034	exclusive_or	exclusive_or	3ec->3b18	5 words; upper: ; empty []; jmpf2 0
 5658	17196	vector	vector	3e4->3ad0	4 words; upper: ; empty []; jmpf2 0
 7660	10956	set_string_element	set_string_element	2d1->5062	564 words; upper: 6c21<-5079@18 6c22<-1f20@19 75b6<-0353@69; empty ['0d9d']; jmpf2 1
 8999	2169	b_multiply	b_multiply	2c2->2948	441 words; upper: 6c22<-2546@19 6c21<-1a31@22 75b6<-0353@68; empty ['0d9d']; jmpf2 1
@@ -37,11 +29,8 @@ first	count	kind	decode names without a form	entry	reach(words, >=6800, empty, j
 195117227	1	scsi_where	scsi_where	2a0->61b2	83 words; upper: ; empty []; jmpf2 0
 195117616	279	enqueue_goal_to_processor	enqueue_goal_to_processor	365->4c67	517 words; upper: 6c21<-4cbe@15 6c22<-1982@26 75b6<-0353@63; empty ['0d9d', '1a12']; jmpf2 1
 195117705	1	scsi_init	scsi_init	2df->6153	44 words; upper: ; empty []; jmpf2 0
-195117752	358	not_equal	not_equal	3f3->3a60	6 words; upper: ; empty []; jmpf2 0
 195119033	20932	floating_point	floating_point	3e6->35e0	4 words; upper: ; empty []; jmpf2 0
 195119076	263	divide	divide	3f7->3a80	417 words; upper: 6c22<-1982@27 6c21<-1a31@28 75b6<-0353@74; empty []; jmpf2 0
-195119165	604	shift_left	shift_left	3e8->3af0	10 words; upper: ; empty []; jmpf2 0
-195119239	44336	shift_right	shift_right	3e9->3af8	11 words; upper: ; empty []; jmpf2 0
 195119541	73	multiply	multiply	3f6->3a78	393 words; upper: 6c22<-2546@16 6c21<-1a31@31 75b6<-0353@77; empty []; jmpf2 0
 195120163	324	put_vector_6	put_vector_N[06]	33e->3207	16 words; upper: ; empty []; jmpf2 0
 195120797	127	scsi_command	scsi_command	2db->6030	1239 words; upper: 6c22<-1982@18 6c21<-0df1@18 75b6<-0353@65 6c06<-6129@72; empty ['0d9d', '65fe']; jmpf2 1

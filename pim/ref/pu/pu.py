@@ -368,6 +368,15 @@ GSET_SHIFT_WORDS.add(0x26f1)
 # 'mul_shl_off' (u3e_ipl.py: STOP 1131 at 1d9d).
 MUL_SHIFT_WORDS = {0x1d9d, 0x1da0, 0x1da2, 0x1da5}
 GSET_SHIFT_WORDS.update(MUL_SHIFT_WORDS)
+# F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py; this
+# agent's words only, NOT 4cc5 or any word on the 1150 path): the guard
+# shift_left's 3af2 (z := {INTo, MDR1 shift_left MDR2}), b_shift_left's
+# 2983 word exactly.  INFERENCE (as 2983); discriminated by the built-in's
+# contract (VPIM klb_guard_blt_arith.psl.c 475-497: A1 shifted left A2
+# places, A2 in 0..31) on synth_check's counts 0, 1, 4, 31.  Injection
+# 'synth_shl_3af2_off' (STOP 3af2, ALU operation shift_left).
+FAMA_SHIFT_WORDS = {0x3af2}
+GSET_SHIFT_WORDS.update(FAMA_SHIFT_WORDS)
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
 # the sequence controller's and the other stages' registers are accessed"
@@ -539,6 +548,17 @@ CND1_WORDS = {0x2981,   # RULES['cnd1_scoped'] (U3e sixth step)
               0x1e7e,   # new_vector's size check, limit - size (U3e eighth step)
               0x502c,   # set_vector_element's bound, index - length (seventeenth step)
               0x1d94}   # the multiply's factor order, MDR1 - MDR2 (twentieth step)
+# F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py): the shift
+# built-ins' count checks, 'as1_2 - YR' with YR = EM2 20 (32) and CNDF 1:
+# 3af0 (shift_left), 3af6 (its other row), 3af9 (shift_right), 2992
+# (b_shift_right), 2989 (b_shift_left's y detour).  'carry' as 2981: COND
+# = count >= 32 unsigned, so a negative count too (VPIM 475-497 / 541-563:
+# A2 >= 32 or A2 < 0 goes to the fail label; the bodies' InvalidArgRange,
+# klb_body_blt_arith.psl.c 1157-1165).  INFERENCE (as 2981); discriminated
+# by counts 31, 32 and -1.  Injection 'synth_cnd1_off' (STOP 3af0 etc.),
+# 'synth_cnd1_borrow' (CND1_MODE 'borrow' at these words: FAIL).
+FAMA_CND1_WORDS = {0x3af0, 0x3af6, 0x3af9, 0x2992, 0x2989}
+CND1_WORDS.update(FAMA_CND1_WORDS)
 # U3e eighth step (2026-12-01): a JMPF 1 word's CNDF forms a condition, as
 # any other word's, at J1_CNDF_WORDS only (cndf_free).  HELD-SOURCE for the
 # reading: rassy's special_jump/8 (@30ec) is keyed on EM3, not CNDF (the
@@ -566,6 +586,38 @@ J1_CNDF_WORDS = {0x1ef6, 0x1ef8}
 # 2930 and ends at the exception (1924 -> 1927).  Injection
 # 'j1_cndf_297a_off' (u3e_ipl.py).
 J1_CNDF_WORDS.add(0x297a)
+# F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py): 29b9, the
+# same return for the ACF 5 bodies' x detour (b_shift_left 2980, b_shift_right
+# 2990, b_and 29a0, b_or 29a8, b_exclusive_or 29b0 all call 29b8: MAR1 :=
+# A[x], call 0ce0).  29b9 repeats their entry word's data part (SC1F a, SD1F
+# 3, CNDF c EM1 00: COND := A[y]'s tag is INTo, MRB-blind), and the next
+# word's JMPF d ('call if not cond', 29a1) or JMPF f tests it, as 297a for
+# b_add.  INFERENCE (as 297a).  Without it 29a1 tests 0ce3's COND and an
+# integer y goes through 29ba's dereference 0d88, whose 0d88 writes R03 :=
+# 2 (FAIL: R03 against pimf, whose built-ins do not touch R03).  Injection
+# 'synth_j1_29b9_off' (synth_check.py).
+J1_CNDF_WORDS.add(0x29b9)
+# F3 family (A), the same step: 2933 / 2943, the returns of b_add's /
+# b_subtract's y detour (2929 / 2939 'call 2930 if not cond': W11 := MDR1,
+# 0d88 dereferences A[y], 2931-2932 test it and restore MDR1, then 2933
+# redoes the operation and returns).  2933 repeats 2929's operation word
+# (AS1F 4, AS2F 3, ALF 0 / 1, CNDF 7 EM1 09, the overflow condition), and
+# 292a's 'end?' tests it as it does 2929's on the direct path (HELD 455).
+# INFERENCE (as 297a).  Without them 292a tests 2931's tag COND and an
+# integer sum ends at the exception (1924, STOP 1927).  SYNTHETIC
+# (synth_check 'ref' P, xref).  Injection 'synth_j1_2933_off'.
+J1_CNDF_WORDS.update({0x2933, 0x2943})
+# And 29bc, the return of the ACF 5 bodies' y detour 29ba (W11 := MDR1,
+# 0d88 dereferences A[y], 29bb tests its tag, 29bc MDR1 := W11, MDR2 :=
+# the count, 'return?' on 29bb's test).  Its CNDF 2 (zero, on its AS1 input
+# MDR1 as read: the dereferenced count) is what b_shift_right's 2992
+# ('jump 2998 if not cond': a non-zero count shifts, a zero one ends at
+# 2993 with z := x) tests after the detour, as 2991's on the direct path.
+# b_shift_left re-tests the count itself after the detour (2989); b_and,
+# b_or, b_exclusive_or read no COND after it.  INFERENCE (as 297a);
+# SYNTHETIC (synth_check b_shift_right 'ref' P, xref: count 1).  Injection
+# 'synth_j1_29bc_off' (z := x, the zero-count arm).
+J1_CNDF_WORDS.add(0x29bc)
 # U3e nineteenth step (2026-12-04): 34db, an exit of the freeing
 # dereference 34be-34dd (wait_value's 390b calls it for a REF y; 391c,
 # 3573 and 3577 too).  Every caller tests the COND the routine returns
@@ -820,6 +872,28 @@ JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
 # INFERENCE; executed at u3e_ipl 946 (32b8 taken, 32bc not).  Injection
 # 'jmpf8_cts_off' (u3e_ipl.py).
 JMPF8_CTS_WORDS = {0x32b8, 0x32bc}
+# F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py): JMPF 8
+# 'goto if cond' (rassy arm 8, HELD-SOURCE kind; timing 'prev' as above)
+# also with CNDF d, at the guard and / or / exclusive_or's other row
+# (entry | 4: 3b0c COND := A[x]'s tag is INTo, CNDF d EM1 00 on the AS1
+# input MDR1; 3b0d XR := MDR2 op MDR1, its own CNDF d on MDR2 = A[y], and
+# 'goto 3b09 if' 3b0c's COND, where 3b09's 'end?' takes 3b0d's test of
+# A[y]; else 3b0e -> 3b23, the fail exit).  INFERENCE, word-scoped to the
+# three words (census: image 2 has other JMPF 8 CNDF d words, not run).
+# Discriminated by the contract (VPIM klb_guard_blt_arith.psl.c, pimm.py,
+# the PIMOS manual: a guard fails on a non-integer): read 'goto if not
+# cond' (injection 'synth_jmpf8_cndd_not'), a non-integer x with an
+# integer y succeeds.  Injection 'synth_jmpf8_cndd_off' (STOP again).
+JMPF8_FAMA_WORDS = {0x3b0d, 0x3b15, 0x3b1d}
+# and, by the same reading, the shift guards' JMPF 8 words whose own CNDF
+# is 1 (the count check): 3af9 (shift_right: 'goto 3b00 if' 3af8's CNDF 2,
+# a zero count, where 3b00 writes z := x) and 3af6 (shift_left's other row:
+# 'goto 3af1 if' 3af5's CNDF d, A[y] an integer, where 3af1 tests 3af6's
+# own count check and 3af2 shifts).  Discriminated: a zero count against
+# counts 1 and 4 (shift_right); x an integer with y the atom 3, a value
+# under 32 (shift_left: read 'goto if not cond', it shifts).
+JMPF8_FAMA_WORDS.update({0x3af9, 0x3af6})
+JMPF8_FAMA_NOT = [False]    # the injection 'synth_jmpf8_cndd_not'
 # U3d second step (2026-11-28): CNDF 3 too, by the same reading (rassy's
 # arm 8 is 'goto' short 'if cond' for every JMPF 8 word, HELD-SOURCE for
 # the kind; the timing 'prev' INFERRED).  Executed at 1d93 (the priority
@@ -3062,12 +3136,12 @@ class PU:
                 kind, target, conditional = 'call', upc & ~0x3ff | em & 0x3ff, False
         elif jf == 8 and RULES['jmpf8_goto_if'] and (
                 not cnd or RULES['jmpf8_goto_cndf'] and cnd in JMPF8_GOTO_CNDF
-                or upc in JMPF8_CTS_WORDS
+                or upc in JMPF8_CTS_WORDS or upc in JMPF8_FAMA_WORDS
                 or RULES['jmpf8_flag'] == 'goto' and cnd == 7 and field(x, 'EM1') in FLAG_CONDS):
             # rassy jmpf/9 arm 8: 'goto' short 'if cond' (RULES['jmpf8_goto_if'])
             if prev_cond is None or is_poison(prev_cond) or is_stale(prev_cond):
                 raise Unmodelled(upc, 'JMPF 8 conditional goto with no usable condition')
-            if bool(prev_cond):
+            if bool(prev_cond) != (JMPF8_FAMA_NOT[0] and upc in JMPF8_FAMA_WORDS):
                 d = field(x, 'EM3')
                 kind, target = 'jump', upc + (d - 16 if mekbn.J4_SIGNED and d >= 8 else d)
             else:

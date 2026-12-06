@@ -197,7 +197,12 @@ PINNED = {
     # stop (6 words more form a record); was (21118, 2437, '7fff', 45507)
     # F3 family (C): 4c5f and 4c60 run instead of stopping; was (21124, 2431,
     # '7fff', 45521)
-    'sweep': (21126, 2429, '7fff', 45531),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # F3 family (A) (SYNTHETIC, synth_check.py): 3af0 / 3af6 / 3af9 / 2992 /
+    # 2989 (FAMA_CND1_WORDS), 3b0d / 3b15 / 3b1d (JMPF8_FAMA_WORDS), 3af2
+    # (FAMA_SHIFT_WORDS) run instead of stopping: 9 more records, 9 fewer
+    # stops, 30 more pokes (29b9 / 29bc / 2933 / 2943 form COND); was
+    # (21126, 2429, '7fff', 45531)
+    'sweep': (21135, 2420, '7fff', 45561),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
