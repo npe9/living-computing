@@ -225,7 +225,12 @@ PINNED = {
     # PROBE 202 (2026-12-06): halt's 0ef5 a shift word (pu.HALT_SHIFT_WORDS,
     # mirrored): 1 more record, 1 fewer stop, 2 more pokes; was (21264, 2291,
     # '7fff', 45889)
-    'sweep': (21265, 2290, '7fff', 45891),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # F3 family (D), first milestone (scsi_init / scsi_where, SYNTHETIC):
+    # 615c's shift_left (pu.SCSI_SHIFT_WORDS) forms a record where both
+    # stopped; 3346's unstamped S1 (TGIF3_S1_PLAIN_WORDS) moves no sweep
+    # count; 1 more record, 1 fewer stop, 1 more poke, re-measured on
+    # 9941e7e9; was (21265, 2290, '7fff', 45891)
+    'sweep': (21266, 2289, '7fff', 45892),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed

@@ -108,10 +108,10 @@ first	count	kind	form	decode names (count, form?)	entry	first pc
 194558439	161	code	N	code:161!	3fa->3aca	10330
 195115968	164	apply	N	apply:164!	2f1->1aa6	17462
 195116020	878007	read_variable_without_deref	Y	read_variable_without_deref:878007	3a7->345a	499964
-195117227	1	scsi_where	N	scsi_where:1!	2a0->61b2	63011878
+195117227	1	scsi_where	Y	scsi_where:1!	2a0->61b2	63011878
 195117591	1360	wait_vector_4	Y	wait_vector_N[04]:1360	3ac->39e0	63220832
 195117616	279	enqueue_goal_to_processor	N	enqueue_goal_to_processor:279!	365->4c67	63220857
-195117705	1	scsi_init	N	scsi_init:1!	2df->6153	65086831
+195117705	1	scsi_init	Y	scsi_init:1!	2df->6153	65086831
 195117752	358	not_equal	Y	not_equal:358	3f3->3a60	63221317
 195119033	20932	floating_point	N	floating_point:20932!	3e6->35e0	15523293
 195119076	263	divide	N	divide:263!	3f7->3a80	70462540

@@ -634,6 +634,16 @@ FORMS = {
     'put_vector_5': (None, None),
     'put_vector_6': (None, None),
 }
+# F3 family (D) (2026-12-06, SYNTHETIC: ref/pu/synth_scsi.py,
+# ref/pu/readme/family_d.md): scsi_init 6153 and scsi_where 61b2.  Their
+# entries' nano-code is all zero but DFF (0 / 2) and EMO2 18h (ACF, ODPF,
+# OS1F, ODSF, TDPF, EMO1 0, no tag immediate; scsi_command, scsi_reset,
+# scsi_bus_reset share scsi_init's, scsi_abort scsi_where's): no S-stage
+# operand.  (None, None): MDR1 and MAR1 STALE.  OURS, NOT discriminated:
+# both routines write MAR1 and MDR1 before they read them (6159-615b,
+# 61b2-61b4; set_nil has the same zero fields and a MAR1 form, so the
+# nano-code alone does not decide it).  Injection 'synth_scsi_form_off'.
+FORMS.update({'scsi_init': (None, None), 'scsi_where': (None, None)})
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)

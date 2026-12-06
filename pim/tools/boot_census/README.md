@@ -35,3 +35,10 @@ has one `(later)` row for each of them. All are first seen at 1457 or
 later, from a census re-run on that branch. The link and go counts are
 unchanged; the other rows' "first pc" column still holds 022d1dfe's
 values.
+
+F3 family (D), first milestone (2026-12-06): forms for `scsi_init` and
+`scsi_where` (`ref/pu/readme/family_d.md`). Their `full_kinds.tsv` form
+column is Y and their `full_missing.tsv` rows are gone. Both run once in
+the boot, at 195,117,705 and 195,117,227 (go, past u3e), so they have no
+`form_shapes.tsv` row: the census was not re-run (its shape column says
+nothing for these outputs-only kinds).
