@@ -129,6 +129,12 @@ SYNTHETIC. `or` is never executed in the boot census.
     INFERENCE. Injections `model_y_free_own_tag` (7) and
     `model_y_no_r03` (7).
 
+`tools/inject_rediff.sh 72b67858` re-ran 455 injections: 0 lost and 1
+changed. `u3e_ipl j1_cndf_297a_off` is still caught, but at 636 b_add
+now runs 19 words through the y detour 2930 and 2933's COND, where it
+used to STOP at 1927. synth_check's injections are not in that script;
+`--suite` asserts them.
+
 `--suite` (in `run_tests.sh`) runs all 14 injections on every case and
 asserts the number of cases whose result changed, and their kinds.
 
