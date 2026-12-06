@@ -1840,9 +1840,11 @@ def run(verbose=False, entry=None, prog=None):
     print('read by the other instructions (pimm.py\'s cells and R04 declared apart): %s'
           % ', '.join(out['prog_residual']))
     print('%d of %d instructions executed and matched, %d held microinstructions; '
-          '%d picks (%d compared with pimm.py, %d empty, %d the boot goal, firmware only)%s'
+          '%d picks (%d compared with pimm.py, %d empty, %d the boot goal, firmware only%s)%s'
           % (out['matched'], len(steps), out['words'], out['picks'], out['dispatched'],
-             out['empty'], out['boot_pick'], '' if not out['stop']
+             out['empty'], out['boot_pick'],
+             ', %d the boot goal after pimm.py\'s pick ran earlier (RAN_EARLIER)' % out['ran_earlier']
+             if out.get('ran_earlier') else '', '' if not out['stop']
              else '; first stop: instruction %d (%s %s)' % out['stop'][:3]))
     if prog in ANSWER_ARGS and not out['stop'] and not out['fail'] and steps:
         # the answer (U3d): each output argument read out of the firmware's

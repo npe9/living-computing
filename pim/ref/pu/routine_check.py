@@ -79,7 +79,8 @@ row), never at its index, and is UNREACHED when the model has none.  A
 step k of the form 'K.J' is the J-th firmware-order instruction after
 u3e's K.
 
-MEASURED 2026-12-05, F3 family (C) continued (--table 3): 66 of 80 form
+MEASURED 2026-12-05, F3 family (C) continued (--table 3; predates F3 (C),
+past 1152, which re-pinned only --suite and --strict, see SUITE_PIN): 66 of 80 form
 kinds run, 64 with every sample equal (put_structured_constant differs at
 31db; switch_on_non_vector's model-only REFo,REFo,REFo sample is k 1152,
 the reach stop, where both stop); 271 census shapes run (268 equal; two by

@@ -2117,7 +2117,9 @@ compare's choice; plan decision 4):
   `fw_segment` ran (`FW_RAN`); (2) pimm.py's remaining steps are that
   segment's, pc for pc and kind for kind (10162 / 10163 / 10218 =
   e00027b2 / b3 / ea); (3) pimm.py's last ends on an empty queue ('Q');
-  (4) the firmware's pick passes the boot-goal checks.
+  (4) the firmware's pick passes the boot-goal checks. Checks (1) and
+  (2) have injections (`ran_earlier_off`, `ran_earlier_short`); (3) and
+  (4) have none of their own.
 - Those three steps print as `ranb` and are pinned (`IPL_PINNED['ran']`),
   NOT counted as matched: they ran on the firmware's pre-states, which
   only pimf checks.
@@ -2147,7 +2149,7 @@ compare's choice; plan decision 4):
 | `sonv_deref_off` | no dereference | STOP 1152 6c81: CCF 0e (the old pin) |
 | `sonv_mar1_addr` | MAR1 := {INT, the cell} | FAIL 1152: reg 0 firmware wrote 00:f2000009 (24b1) |
 | `sonv_mrp_true` | MRP reported true | FAIL 1152: reg 0 firmware wrote 07:f2000009 (12 words) |
-| `sonv_col_true` | COL reported true | FAIL 1152: heap e00027b2 written (16 words, the cell freed) |
+| `sonv_col_true` | COL reported true | FAIL 1152: heap e00027b2 := 11:e0008fca (16 words): the COL arm pushes [W10] onto R19 (R19 was e0008fca); W10 here is a leftover (e00027b2, from 1150.2), 2401 does not load it: the COL arm's W10 source NOT decided |
 | `ran_earlier_off` | the pick compared with pimm.py's | FAIL 1153: R04 26:00000202, pimm.py's next goal's code {COD, e00027b2}; R10 ... |
 | `ran_earlier_short` | the segment one step short | FAIL 1153: pimm.py has 3 steps left, the firmware ran 2 |
 | `sonv_ref_label` (pimf) | pimm.py's branch, no noting | first unequal boundary 1152: r 18 |

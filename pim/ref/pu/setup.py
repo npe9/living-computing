@@ -904,7 +904,8 @@ X_TDAR_MAR2 = True
 # MAR1's tag ('sonv_mar1_addr').  NOT discriminated: MAR1 the last
 # pointer vs A[x] itself (one hop: the same word).  The reports MRP /
 # COL false here, discriminated ('sonv_mrp_true': 241a's MRP arm stamps
-# A0 REFx; 'sonv_col_true': 24b1's COL arm frees the cell; OBSERVED in
+# A0 REFx; 'sonv_col_true': 24b1's COL arm pushes [W10], a leftover, onto
+# R19 (its W10 source NOT decided); OBSERVED in
 # ref/pu/readme/u3e.md "U3e, F3 family (C), past 1152").  Not
 # run: a REF to a bound word, a chain of two, an MRB on in the chain.
 # switch_on_constant (the same nano-code but TDPF 0, column 7, whose REF

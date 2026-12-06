@@ -28,6 +28,14 @@ header. In short:
   and 1151, at about 265k instructions/s. It stops at k 1152,
   `switch_on_non_vector` on an unbound REFo. (It stopped at k 1150 after
   F3 (C), at 1142 before.) None is filled from FORMS or from `pimm.py`.
+  Since F3 (C), past 1152 (2026-12-06; `u3e.md` "U3e, F3 family (C), past
+  1152"): pimf runs 1152 instructions to u3e's k 1153, whose otherwise
+  picks the boot goal, and stops at its code, cell 202 (no instruction
+  cell); `REACH_STOP` 1157, pimm.py's end. `--suite` re-pinned: 65 of 66
+  form kinds all equal (`switch_on_non_vector`'s REFo sample at 1152
+  equal), 281 of 284 samples; `--strict` 1152 boundaries, 1147 equal. The
+  `--table 3` / `--calibrate` counts on this page predate that step and
+  were not re-measured.
 - **Past 1150: by kind + shape (plan decision 4, owner 2026-12-05).**
   From 1150 on, the firmware's order is not `pimm.py`'s, so a census index
   at or after `ORDER_SPLIT` (1151) names `pimm.py`'s instruction, not the
