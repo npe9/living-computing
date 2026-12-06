@@ -2625,8 +2625,8 @@ tools/injections/csp_after_start.json`: 9 of 9 caught, as documented):
 | `arms_drop_last_call` | the @15b last call not read | test_arms |
 | `param_pair_base_1a1` | the parameter-cell form read at 1a1 | test_param_readers |
 
-**Re-diff and suite** (head rebased onto 6a62e5f8):
-- `tools/inject_rediff.sh 6a62e5f8`: 487 re-run, 0 lost, 0 gained, 0
+**Re-diff and suite** (head rebased onto f91fce31):
+- `tools/inject_rediff.sh f91fce31`: 487 re-run, 0 lost, 0 gained, 0
   added, 0 removed; 1 changed, output only (u3_goals
   `execute_mdr1_stale`, a traceback path).
 - Full suite: PASS (21 expected FAIL lines); u3e ipl 1148/1157, pimf vs
