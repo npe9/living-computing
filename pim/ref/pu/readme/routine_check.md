@@ -36,6 +36,13 @@ header. In short:
   kind + shape" in the row. It is never sampled at its index. With no
   model occurrence it is UNREACHED. A step k written `K.J` is the J-th
   firmware-order instruction after u3e's K.
+  - The match is the census key against the model's key, and the two are
+    known to differ where pimm.py keeps a reference the firmware has
+    dereferenced (e.g. census REFo,REFo,VECT3o, model REFo,VECT3o,-). So a
+    by-shape row can miss (UNREACHED though the model runs the kind) or
+    pair with a model shape that is not the census's.
+  - The model's start holds cell 201 (`u3_goals.CELL_201`, an OURS
+    placement, INFERENCE), so its pre-states past 1150 rest on it.
 
 ## Measured (2026-12-05, `--table 3`, after F3 family (C) continued)
 

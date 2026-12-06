@@ -1999,7 +1999,11 @@ has a caught injection:
 - **`r16_check` counts every entry below hpr** but the current one
   (`prio_goals`).
 
-**pimf** (`ref/pimf`) follows the firmware past 1150:
+**pimf** (`ref/pimf`) follows the firmware past 1150. Its start state is
+u3e's recorded boot state, which holds cell 201 as `u3_goals` lays it: so
+"no harness input" in `pimf_vs_u3e.py` and routine_check's MODEL-STARTED
+pre-states past 1150 rest on that OURS placement (INFERENCE) too.
+pimf's routines:
 - `execute_slit`: the requeue.
 - `proceed_slit`: the switch at 201.
 - `empty_arm`, from suspend: the lower entry.
@@ -2037,9 +2041,18 @@ inject NAME` for the Bluespec ones.
 - u4_lockstep `ipl` (40494, 1, '6c81', 6342), `prio` (17369, 0, None,
   70), the sweep and the coverage 1161 / 6 (the first syspsi words).
 
+The two new comparers, `cmp_execute_slit` and `cmp_slit_switch`, are
+not discriminated by a FAIL-type injection of their own: every
+firmware-side injection above STOPs or FAILs before or around them
+(`slit_bit16_clear` is compared as a slice, `r16_below_off` FAILs in
+`r16_check`). The state they check is covered through the pimf
+injections (`slit_no_requeue`, `switch_no_save`, `empty_no_unlink`)
+against the recorded ref/pu boundaries.
+
 **Re-diff.** `tools/inject_rediff.sh 72b67858`: 455 injections re-run, 0
 lost, 0 removed, 11 added (this step's u3e_ipl ones), 262 changed. The
-lines that differ are the moved pins' text (u3e's and `prio`'s pinned
+lines that differ (checked on `ttv_off` run whole: only the `pinned {...}`
+tail) are the moved pins' text (u3e's and `prio`'s pinned
 stop, u2_append's 21b3 -> 21be), with one exit status changed: u2_append
 `absent_read_raise` (caught in both, by its output before) now also exits
 1, the empty case stopping at 21bd's read of b7 (the empty arm now runs

@@ -180,7 +180,8 @@ def main(argv):
                                                          'PASS' if good else 'FAIL'))
         return 0 if good else 1
     print('pimf vs u3e: %d/%d boundaries equal (R, A, memory, W1f, istr, the flags; no masked field; '
-          'no harness input, no projection); pimf alone %.0f instructions/s: %s'
+          'no harness input, no projection; the start holds cell 201, u3_goals.CELL_201, an OURS'
+          ' placement, INFERENCE); pimf alone %.0f instructions/s: %s'
           % (out['ok'], out['total'], model_speed(), 'PASS' if good else 'FAIL'))
     return 0 if good else 1
 
