@@ -293,6 +293,30 @@ suite at the end.
   sample kinds pimf first meets after 1150 (set_integer 1184 ...), so they
   need either that arm decoded (the compare then against pimf, not
   pimm.py's order) or pre-states that do not pass through 1150.
+- **Progress, family (A), first milestone (2026-12-05, SYNTHETIC;
+  `ref/pu/readme/family_a.md`).** `ref/pu/synth_check.py` takes pimf's
+  state at a boundary before 1142 (less_than 67, b_add 455 / 636) and
+  replaces the instruction cell (the kind's opcode, x / y / z kept) and
+  A[x] / A[y]. The held words run against `ref/pimf/arith.py`, written
+  from VPIM's guard / body arithmetic, the PIMOS manual and pimm.py, not
+  from the held words.
+  - Result: 18 kinds, 207 cases, all equal, 133 held words:
+    less_than, not_less_than, equal, not_equal, add, subtract, and, or,
+    exclusive_or, shift_left, shift_right, and b_add, b_subtract, b_and,
+    b_or, b_exclusive_or, b_shift_left, b_shift_right.
+  - Decisions (INFERENCE, word- or tag-scoped, 14 injections all caught):
+    - forms by identical nano-code;
+    - J1_CNDF 29b9 / 2933 / 2943 / 29bc;
+    - JMPF 8 goto-if at 3b0d / 3b15 / 3b1d / 3af6 / 3af9;
+    - CNDF 1 carry at the count checks;
+    - shift_left at 3af2 only;
+    - REFx as a body's x.
+  - `lt_tested_x` (both operands tested) is now discriminated
+    synthetically.
+  - **None counts as done until re-run at a reached shape.**
+  - Remaining: multiply / divide / modulo (bodies too), which use exsw00,
+    the shared 24d2 / 250a / 24f8 and ALF 2 `prior`. Also not run: the
+    bodies' REFx y, unbound operands, and the exceptions.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

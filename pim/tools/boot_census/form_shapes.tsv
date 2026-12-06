@@ -1,5 +1,5 @@
 # The census shapes (tools/boot_census/census.py, full_shapes.tsv of the run on master 022d1dfe)
-# of the 80 kinds with a ref/pu/setup.FORMS entry: every shape first seen before
+# of the kinds with a ref/pu/setup.FORMS entry (80; 91 since F3 family (A), whose 11 have (later) rows only): every shape first seen before
 # instruction 1157 (u3e's bench run), and one "(later)" row per kind summing the shapes first
 # seen at or after it (count = their instructions, first = the earliest, last column = how many).
 # Made by filtering full_shapes.tsv (not kept, several hundred KB); read by ref/pu/routine_check.py.

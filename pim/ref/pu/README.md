@@ -52,6 +52,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
+| [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 
 ## Current state, per topic
 
@@ -153,7 +154,7 @@ whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
 **F2, the routine harness (`routine_check.py`).** The held words run one
 instruction from a pre-state the firmware-level model (`../pimf/`)
 generated, and the result is compared with the model's step.
-- Of the 80 form kinds, 66 are reached and 64 have every sample equal
+- Of the 91 form kinds (80 before F3 family (A)), 66 are reached and 64 have every sample equal
   (MODEL-STARTED, 562 of 568 samples equal; `execute`'s third sample is
   the k 1150 stop).
 - `put_structured_constant` stops at 31db: a COND carried across the
@@ -166,6 +167,13 @@ generated, and the result is compared with the model's step.
   so the kinds first seen later are UNREACHED.
 
 Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
+
+**F3 family (A), SYNTHETIC (`synth_check.py`).** The integer built-ins,
+first seen past 1150, run from pimf pre-states before 1142 with the
+instruction and operands replaced: 18 kinds, 207 cases, all equal to
+pimf's contract routines (`../pimf/arith.py`, from VPIM). None counts as
+done until re-run at a reached shape. multiply / divide / modulo remain.
+Story: [`readme/family_a.md`](readme/family_a.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added
