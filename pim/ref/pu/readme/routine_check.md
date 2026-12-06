@@ -206,6 +206,22 @@ README): A[x] INTo and A[y] INTo 40 times, first 1142, sampled and equal
 times, first 1606, and a REFo to an INTo 12 times, first 173,575,787,
 both UNREACHED (past the 1150 stop).
 
+**Injections, OBSERVED** (`u3e_ipl.py --inject NAME`, the first STOP /
+FAIL; `pimf_vs_u3e.py --inject NAME` for the last):
+
+| injection | what is broken | observed |
+|---|---|---|
+| `egp_form_off` | no set-up form | STOP 1142: no set-up form |
+| `egp_mdr1_x` | MDR1 := A[x] | FAIL 1142: cell 12 26:ed7ff128, pimm.py's code {COD, e00027b2} |
+| `egp_mdr2_stale` | MDR2 not R15 | FAIL 1142: R15 STALE, want crr - 1 |
+| `s2_imm_wrbf_off` | `s2_imm_wrbf` off | STOP 1142 at 4c5f: select d (WRBF) with EM1 19 not decided |
+| `egp_yr_r19` | 4c5f YR := R19 | FAIL 1142: R16 00:e0008fd2 |
+| `egp_yr_w0d` | 4c5f YR := W0d | STOP 1142 at 4c5f: read of W0d, never set |
+| `long_em1_free_w_4c60_off` | 4c60 not W(EM1) | STOP 1142 at 4c60: select d with EM1 11 not decided |
+| `egp_undeclared` | the compare off | FAIL 1142: hpr a0000014, a000b802, a000bbb4/5, the record cells written, pimm.py no write |
+| `r16_no_prio` | R16 not counting higher entries | FAIL 1142: R16 00:00000009 |
+| `egp_no_links` (pimf) | no hpr / entry links in pimf | first unequal boundary 1142: mem a0000014 |
+
 **Where it stops next.** 4d25 sets slit_check, so the next instruction
 that tests it takes its event arm. That is u3e's 1150 `execute`, 4cc0's
 CNDF 7 EM1 19, then 4cc5, whose ALU `shift_left` is not decided. `prio`
@@ -303,7 +319,7 @@ compare moved to pimf.
 | set_marked_variable | 202668380 | 349 | 0 (0) | 0 (0) | 0/0 | 16 (349) |
 
 **Injections re-run** (`tools/inject_rediff.sh 3b4ba3ff`): 446
-injections, 0 lost, 0 superseded, 9 added (the ones above, all caught),
+injections, 0 lost, 0 superseded, 9 added (the u3e_ipl ones in the table above, all caught),
 1 gained: u3_goals `reverse_sub_plain` (4d3b's `alu_gset` read as a - b)
 now moves `prio`, FAIL 4: with its non-zero priority the goal lands on
 another entry and the path takes 4d1e. It was not discriminated before

@@ -6,7 +6,7 @@ with the model's own step.
 
     python3 ref/pu/routine_check.py KIND [SHAPE] [N] [-v]
             KIND: a census kind (pimm.py's name, e.g. write_value) or 'all' (the
-            79 kinds with a setup.FORMS entry); SHAPE: 'all' (default) or the
+            80 kinds with a setup.FORMS entry); SHAPE: 'all' (default) or the
             census shape 'TX,TY,DTY' (A[x] tag, A[y] tag, A[y] deref tag, MRB-blind,
             e.g. REFo,REFo,LISTo; the census's four-field form is accepted);
             N: samples per shape (default 3)
@@ -59,7 +59,7 @@ census row is sampled AT its census index (the model's pre-state at u3e's
 step k = first) and at N - 1 more of the model's occurrences of the model
 shape found there; both shapes are printed.  Model shapes no census row
 lands on are sampled N times (MODEL-ONLY).  tools/boot_census/
-form_shapes.tsv holds the 79 form kinds' census shapes first seen before
+form_shapes.tsv holds the 80 form kinds' census shapes first seen before
 1157 and one row per kind for the rest.
 
 HOW FAR THE MODEL REACHES.  pimf runs 1144 instructions, u3e's k 0..1149

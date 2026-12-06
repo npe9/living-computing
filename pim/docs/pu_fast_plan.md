@@ -23,14 +23,14 @@ boot, `longrun_ipl.py --reference --go --fep`, 885 s):
 | Full boot | **203,673,974** pimm.py instructions: link (`ipl_loader:load/4`, 20 files) 195,115,915, go 8,558,059 |
 | U3e today | 1144 of the first 1157 link instructions match; stop 1150 `execute` at 4cc5, the slit event 1142's `enqueue_goal_with_priority` raised (1136 / stop 1142 before F3 (C)) |
 | Instruction kinds | 158 executed (link 107, go 147) |
-| Set-up forms | 79 kinds have one (`ref/pu/setup.FORMS`) and run 93.5% of all instructions (98.0% of go); 79 kinds have none |
-| Microcode words run | 1,084 of 18,343 in image 2; 0 of 5,213 in `syspsi` |
+| Set-up forms | 79 kinds had one (`ref/pu/setup.FORMS`) and ran 93.5% of all instructions (98.0% of go); 79 had none. Since F3 (C): 80 and 78 (`enqueue_goal_with_priority`, 60 instructions) |
+| Microcode words run | 1,098 of 18,343 in image 2 (1,084 before F3 (C)); 0 of 5,213 in `syspsi` |
 
 The volume of the missing kinds is in built-ins inside loops: `add`
 2.99M, `b_string_element` 2.48M, `string_element` 1.41M,
 `exclusive_or` 1.41M, `b_and` 1.04M. The first 15 missing, in boot
 order:
-- `enqueue_goal_with_priority` (1142)
+- `enqueue_goal_with_priority` (1142): done, F3 (C)
 - `get_integer`
 - `wait_constant`
 - `change_element_size`
@@ -286,8 +286,9 @@ suite at the end.
   f_PushGoalToStackWithPriority_Sub (2.a) on PIM/m's goal stack entry
   table (PIMM.PARAM gseb / gsesh, hpr). u3e 1144 of 1157, STOP 1150
   `execute` 4cc5; `pimf_vs_u3e.py` PASS 1144/1144 with no harness input.
-  The next stop is the slit event's arm: 4c11, the goal switch to the
-  higher-priority goal (TR-715 4.1). pimm.py has no priorities, so from
+  The next stop is the slit event's arm 4cc5. Read statically (not run,
+  INFERENCE): it calls the event handler 4cf4 and goes to 4c11, the goal
+  switch, i.e. to the higher-priority goal (TR-715 4.1). pimm.py has no priorities, so from
   1150 its instruction order is not the firmware's. Families A, B and D
   sample kinds pimf first meets after 1150 (set_integer 1184 ...), so they
   need either that arm decoded (the compare then against pimf, not
