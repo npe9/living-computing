@@ -15,7 +15,7 @@ header. In short:
 - **Compared.** R (with R04), A, the whole memory, W1f, istr, the
   `state.FLAGS` and the next pc. No field is masked.
 - **Samples.** Each census row of a kind and operand shape whose first
-  index is below the reach (1150) is run AT that index (u3e's step k), and at N - 1
+  index is below 1151 (ORDER_SPLIT) is run AT that index (u3e's step k), and at N - 1
   more of the model's occurrences of the shape the model has there.
   - The census shape is taken on `pimm.py`'s registers, the model's on
     the firmware's. They differ where `pimm.py` keeps a reference the
@@ -23,35 +23,55 @@ header. In short:
     printed.
   - Shapes no census row lands on are MODEL-ONLY rows.
   - `tools/boot_census/form_shapes.tsv` holds the census rows.
-- **Reach.** pimf runs 1144 instructions (u3e's k 0-1149, at about 300k
-  instructions/s) and stops at k 1150 `execute`, on the slit event that
-  1142's `enqueue_goal_with_priority` raised (F3 (C), below; it stopped
-  at 1142 until then). Every census shape first seen at or after 1150 is
-  UNREACHED. None is filled from FORMS or from `pimm.py`.
+- **Reach.** pimf runs 1150 instructions: u3e's k 0-1151, with the
+  firmware-order segment 1150.1-1150.4 (the slit switch) between 1150
+  and 1151, at about 265k instructions/s. It stops at k 1152,
+  `switch_on_non_vector` on an unbound REFo. (It stopped at k 1150 after
+  F3 (C), at 1142 before.) None is filled from FORMS or from `pimm.py`.
+- **Past 1150: by kind + shape (plan decision 4, owner 2026-12-05).**
+  From 1150 on, the firmware's order is not `pimm.py`'s, so a census index
+  at or after `ORDER_SPLIT` (1151) names `pimm.py`'s instruction, not the
+  model's. Such a census row is sampled by kind + shape in pimf's own run:
+  the model's occurrences of the same kind and MRB-blind key, marked "by
+  kind + shape" in the row. It is never sampled at its index. With no
+  model occurrence it is UNREACHED. A step k written `K.J` is the J-th
+  firmware-order instruction after u3e's K.
+  - The match is the census key against the model's key, and the two are
+    known to differ where pimm.py keeps a reference the firmware has
+    dereferenced (e.g. census REFo,REFo,VECT3o, model REFo,VECT3o,-). So a
+    by-shape row can miss (UNREACHED though the model runs the kind) or
+    pair with a model shape that is not the census's.
+  - The model's start holds cell 201 (`u3_goals.CELL_201`, an OURS
+    placement, INFERENCE), so its pre-states past 1150 rest on it.
 
-## Measured (2026-12-05, `--table 3`, after F3 family (C))
+## Measured (2026-12-05, `--table 3`, after F3 family (C) continued)
 
-- **Kinds.** 66 of the 80 form kinds run. 64 have every sample equal.
+- **Kinds.** 66 of the 91 form kinds run (80 before F3 family (A)). 64 have every sample equal.
   - `put_structured_constant` stops on a named field (31db, below).
-  - `execute`'s third REFo,REFo,REFo sample is k 1150, the reach stop,
-    where pimf and ref/pu both stop.
-  - The other 14 kinds are first seen at k 1184 or later, so they are not
-    reached.
-- **Census shapes.** 269 run at their census index, 265 of them equal.
-  One is not run: `wait_nil` at 177, a step u3e skips as declared.
-- **Model-only shapes.** 11, all equal.
-- **Samples.** 568 in all (MODEL-STARTED), 562 equal.
-- **Unreached shapes.** 8022.
+  - `switch_on_non_vector`'s model-only REFo,REFo,REFo sample is k 1152,
+    the reach stop, where pimf and ref/pu both stop.
+  - The other 25 kinds never occur in the model's run (the 14 of
+    the 80 first seen in the census at k 1184 or later), so they are not reached.
+- **Census shapes.** 271 run, 268 of them equal. Two are run by kind +
+  shape past 1151, both equal: `wait_atom` REFo,REFo,REFo (census first
+  1155) and `otherwise` STRGo,INTo,- (census first 1156). One is not
+  run: `wait_nil` at 177, a step u3e skips as declared.
+- **Model-only shapes.** 13, 12 equal. New: `proceed` REFo,REFo,REFo
+  (the proceed at cell 201, equal) and `switch_on_non_vector` (k 1152).
+- **Samples.** 572 in all (MODEL-STARTED), 566 equal.
+- **Unreached shapes.** 8056 (8019 with the 80 kinds before F3 family (A)).
 - **Other runs.**
-  - `--calibrate` runs every boundary the model reaches: 1145, of which
-    1139 are equal. The six that differ are the 5
-    `put_structured_constant` samples and k 1150.
-  - `--suite`'s N = 1 sample: 66 kinds, 65 all equal, 269 census shapes,
-    280 samples, 277 equal (SUITE_PIN). `--strict`, the model with no
-    harness input, equals `--calibrate`: 1145 / 1139, stop 1144 (k 1150).
-- **Time.** `--suite` takes 15 s.
-- At F1's close (before F3 (C)): 65 of 79 kinds, 267 shapes, 565 / 560
-  samples, 1137 / 1131 boundaries, stop k 1142.
+  - `--calibrate` runs every boundary the model reaches: 1151, of which
+    1145 are equal. The six that differ are the 5
+    `put_structured_constant` samples and k 1152.
+  - `--suite`'s N = 1 sample: 66 kinds, 64 all equal, 271 census shapes,
+    13 model-only, 284 samples, 280 equal (SUITE_PIN). `--strict` equals
+    `--calibrate`: 1151 / 1145, stop at the model's j 1150 (k 1152).
+- **Time.** `--suite` takes about 18 s.
+- After F3 (C), before it continued: 66 kinds, 65 equal, 269 shapes,
+  568 / 562 samples, 1145 / 1139 boundaries, stop k 1150. At F1's close:
+  65 of 79 kinds, 267 shapes, 565 / 560 samples, 1137 / 1131 boundaries,
+  stop k 1142.
 
 ## The named fields
 
@@ -222,17 +242,14 @@ FAIL; `pimf_vs_u3e.py --inject NAME` for the last):
 | `r16_no_prio` | R16 not counting higher entries | FAIL 1142: R16 00:00000009 |
 | `egp_no_links` (pimf) | no hpr / entry links in pimf | first unequal boundary 1142: mem a0000014 |
 
-**Where it stops next.** 4d25 sets slit_check, so the next instruction
-that tests it takes its event arm. That is u3e's 1150 `execute`, 4cc0's
-CNDF 7 EM1 19, then 4cc5, whose ALU `shift_left` is not decided. `prio`
-stops at the same word. Statically, 4cc5-4cd4 call the event handler 4cf4
-and jump to 4c11, the goal switch that slice's requeue uses. So the
-firmware pre-empts the running goal for the new higher-priority one,
-which pimm.py, with no priorities, does not. From 1150 on, pimm.py's
-instruction order and the firmware's differ. The census indices past
-1150 (set_integer 1184, get_integer 1382, ...) are pimm.py's order, not
-the firmware's: reaching them needs the event arm decoded and the
-compare moved to pimf.
+**Where it stopped next (F3 (C)).** 4d25 sets slit_check, so the next
+instruction that tests it takes its event arm: u3e's 1150 `execute`,
+4cc0's CNDF 7 EM1 19, then 4cc5. F3 (C) continued decided that arm and
+runs it on the held words (the static reading "4cc5-4cd4 jump to 4c11,
+the goal switch" was half right: execute only requeues; the switch is
+proceed's event arm at cell 201): see [`u3e.md`](u3e.md) "U3e, F3 family
+(C) continued". The census indices past 1150 are `pimm.py`'s order; this
+harness samples them by kind + shape (above).
 
 ## Per kind (`--table 3`; samples = the census index + up to 2 more per shape)
 

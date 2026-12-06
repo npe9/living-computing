@@ -1915,3 +1915,152 @@ lines), so the lockstep still matches ref/pu word for word: ipl and
 the same arm (priority 063fff9c, entry a000b818, R1b tagged REFo); it now
 stops at 5, 4cc5, too. `ref/pimf`: `enqueue_goal_with_priority_4c5c`;
 `pimf_vs_u3e.py` PASS 1144/1144; injection `egp_no_links` at 1142.
+
+## U3e, F3 family (C) continued: the slit switch on the held words (2026-12-05)
+
+**Result.** 1146 of 1157 matched, 23,357 held words. STOP 1152
+`switch_on_non_vector` at 6c81: CCF 0e (rassy `set_misc_command mdr1`),
+not modelled. A0 there is a REFo f2000009 to an unbound (UNDF) cell, so
+the instruction takes its unbound arm 2401 -> 2400 -> 6c07 -> 6c36 ->
+6c7d-6c80 -> 6c81, the first syspsi words any pinned run reaches.
+`pimf_vs_u3e.py` PASS 1150/1150; u4_lockstep PASS (16 runs); routine_check
+`--suite` PASS. (STOP 1150 4cc5, 1144 matched, before.)
+
+**The pre-emption is OBSERVED** on the held words, given one INFERENCE
+(cell 201, below):
+- **1150 `execute`** (44 words): 4cc0's slit_check holds, 4cc1 calls 4cc5
+  (JMPF b, a call). pstr (W1f) bits 18 and 21 are clear (4cc5, 4cc6), and
+  `pstr & df0000` is non-zero (4ccc-4cd1). So 4cd2's return is not taken,
+  and the arm requeues the goal as crr's run-out does: 4cd3 -> 4cf4 ->
+  4cd4 -> 4c11 -> 4c18 -> 4c12 -> 4c25 -> 4c13-4c15.
+  - Writes: R10's record holds {GOAL, n}, A0..An-1, {COD, label}, R12,
+    R13 and the old R14. R14 := {HOOKo, record}. R10 := the next record
+    off R1b. crr - 2 + 1. R16 + 1.
+  - 4cf6-4d02 set R04 := 201 (4d00 #50 = 2 ror 24 = 200, then + 1).
+  - The event stays pending.
+  - 4cc1's call frame is left on the micro stack: `END_PENDING_FRAMES`.
+- **1150.1 the proceed at cell 201** (74 words):
+  - It undoes the requeue's R10 pop, R16 + 1 and crr + 1 (216c-2172).
+  - 21d7-21fb test pstr bit by bit. Bit 16 is set, so the arm runs
+    22de-22e3, the entry switch: the current entry := R14, and R14 :=
+    the higher entry's (hpr) top.
+  - 2200-2203 clear bit 16. 2208 MCF 02 sub 19 = `reset_slit_check`.
+  - 220f-2224 dispatch the higher goal (entry a000b800, goal e00047a0).
+  - This is VPIM `f_HigherPriorityGoal` + `i_DequeueNewGoal`
+    (HELD-SOURCE for the algorithm).
+- **1150.2 `try_me_else`, 1150.3 `wait_atom`** (12 words): the higher
+  goal's A0 is unbound, so the variable is noted (SUSPF).
+- **1150.4 `otherwise`** (90 words): the goal suspends. R14 is nil, so
+  the empty arm runs:
+  - 21b2-21b4: bit 16 is clear, so no return.
+  - 21bb-21ca: the current entry and its links are emptied, and the
+    lower entry's top is taken. That top is the goal 1150 requeued,
+    e00047e0.
+- **Rejoin at e0002872.** 1151 `try_me_else` matches pimm.py again.
+
+`u3_goals.fw_segment` runs 1150.1-1150.4 in the firmware's order, with no
+pimm.py compare. Each step is checked by `r16_check`, and the first by
+`cmp_slit_switch`. pimf and `record_u3e` name these steps `K.J`.
+
+**`prio` is the second sample.** At 5 its proceed at 201 switches (66
+words, entry a000b818), then 5.2 `get_atom`, 5.3 `proceed`, and the
+rejoin. Past the rejoin the firmware and pimm.py diverge: 7 `wait_atom`
+FAILs. So `prio` is pinned to stop at the rejoin (`REJOIN_STOP`): matched
+6, 232 words.
+
+**Decisions.** Each is word-scoped, mirrored in `bsv/PimKl1Pu.bsv`, and
+has a caught injection:
+- **`shift_left` at 4cc5, 4cc6, 4c18 (`pu.SLIT_SHIFT_WORDS`).**
+  - The form is AS1F 3 / AS2F 1, ALF 3, EM2 c: XR shifted by the EM1
+    constant. This is the form rassy prints for 3c46 (`xr shift_left
+    10`, as1f_and_as2f/6). The name is HELD-SOURCE; the operation is
+    INFERENCE, as at 4d3d.
+  - The sign of the result (CNDF 3) is the tested bit: pstr bit 18 at
+    4cc5 (EM1 d) and bit 21 at 4cc6 (EM1 a).
+  - It is discriminated only as far as bit 16 is not shifted onto the
+    sign.
+- **proceed's event arm (`pu.PROCEED_EVENT_SHIFT_WORDS`).**
+  - The amounts EM1 c, e, 9, 8, b, f test bits 19, 17, 22, 23, 20, 16.
+    They are distinct word by word, which supports the per-word EM1
+    reading.
+  - Only 21fb's f (bit 16) is discriminated.
+  - 21c0 (priority 0) and 21b3 (pstr 0) are NOT discriminated.
+- **MCF 02 sub 19 = `reset_slit_check`** (`MCF_SUB_FLAGS`): the twin of
+  0a sub 19, `set_slit_check`.
+- **`END_PENDING_FRAMES` {4cc2}** (INFERENCE): the MSTK is a 32-word stack
+  with its own address register (thesis p.126, TM-858), so a frame left
+  at an instruction's end is dropped.
+- **Cell 201 = a proceed** (`u3_goals.CELL_201` {0x23, 60000000}, laid
+  for the `ipl` and `prio` runs): **INFERENCE, OURS placement.**
+  - No held image we load writes cell 201.
+  - Support: the requeue sets R04 := 201. A proceed there exactly undoes
+    the requeue's R10 pop, R16 + 1 and crr + 1. Proceed's event arm then
+    runs whole on the held words, and the run rejoins pimm.py.
+- **`r16_check` counts every entry below hpr** but the current one
+  (`prio_goals`).
+
+**pimf** (`ref/pimf`) follows the firmware past 1150. Its start state is
+u3e's recorded boot state, which holds cell 201 as `u3_goals` lays it: so
+"no harness input" in `pimf_vs_u3e.py` and routine_check's MODEL-STARTED
+pre-states past 1150 rest on that OURS placement (INFERENCE) too.
+pimf's routines:
+- `execute_slit`: the requeue.
+- `proceed_slit`: the switch at 201.
+- `empty_arm`, from suspend: the lower entry.
+- `wait_atom`'s unbound arm.
+
+routine_check samples past 1151 by kind + shape in pimf's run (plan
+decision 4; [`routine_check.md`](routine_check.md) "Reach").
+
+**Injections, OBSERVED.** Run `u3e_ipl.py --inject NAME`, except
+`pimf_vs_u3e.py --inject NAME` for the pimf ones and `u4_lockstep.py
+inject NAME` for the Bluespec ones.
+
+| injection | what is broken | observed |
+|---|---|---|
+| `slit_shl_off` | 4cc5/4cc6/4c18 not shifts | STOP 1150 4cc5 |
+| `slit_shl_4cc5_f` | 4cc5 shifts by f (bit 16 on the sign) | STOP 1150 4d46 (read of memory never written) |
+| `end_pending_off` | 4cc1's frame kept | STOP 1150 4c15: end with 1 return(s) pending |
+| `slit_bit18` | pstr bit 18 poked | STOP 1150 4d46 |
+| `slit_bit21` | pstr bit 21 poked | STOP 1150 6c21: illegal-instruction trap |
+| `slit_bit16_clear` | pstr bit 16 cleared | FAIL 1150: 4cd2 returns to 4cc2 (the first held run of `jmpf_b_call`'s return), compared as a slice |
+| `cell201_off` | cell 201 not laid | STOP 1151 cell 201 (slit) |
+| `proceed_shl_off` | proceed's shifts off | STOP 1150.1 21d8 |
+| `proceed_shl_21fb_e` | 21fb shifts by e | STOP 1150.1 2225 shift_left |
+| `mcf_reset_slit_off` | MCF 02 sub 19 undecoded | STOP 1150.1 2208 MCF with EM1 02 |
+| `r16_below_off` | `r16_check` counts the current entry | FAIL 1150.1 R16 count |
+| `slit_no_requeue` (pimf) | execute_slit leaves R14 | first unequal boundary 1150: r 14 |
+| `switch_no_save` (pimf) | the current entry not saved | first unequal boundary 1150.1: mem a000b800 |
+| `empty_no_unlink` (pimf) | the emptied entry's links kept | first unequal boundary 1150.4: mem a000b802 |
+| `slit_shl_bsv` (BSV) | 4cc5 not a shift | 3 runs FAIL at 4cc5: prio, sweep, ipl |
+| `reset_slit_bsv` (BSV) | MCF 02 sub 19 sets the flag | 3 runs FAIL: prio and ipl at 2208, the sweep at 20ac |
+
+**Pins moved:**
+- u2_append's `EMPTY_STOP` moves 21b3 -> 21be. 21b3 now runs, and 21be
+  reads the goal stack entry the snapshot does not seed.
+- u4_lockstep `ipl` (40494, 1, '6c81', 6342), `prio` (17369, 0, None,
+  70), the sweep and the coverage 1161 / 6 (the first syspsi words).
+
+The two new comparers, `cmp_execute_slit` and `cmp_slit_switch`, are
+not discriminated by a FAIL-type injection of their own: every
+firmware-side injection above STOPs or FAILs before or around them
+(`slit_bit16_clear` is compared as a slice, `r16_below_off` FAILs in
+`r16_check`). The state they check is covered through the pimf
+injections (`slit_no_requeue`, `switch_no_save`, `empty_no_unlink`)
+against the recorded ref/pu boundaries.
+
+**Re-diff.** `tools/inject_rediff.sh 72b67858`: 455 injections re-run, 0
+lost, 0 removed, 11 added (this step's u3e_ipl ones), 262 changed. The
+lines that differ (checked on `ttv_off` run whole: only the `pinned {...}`
+tail) are the moved pins' text (u3e's and `prio`'s pinned
+stop, u2_append's 21b3 -> 21be), with one exit status changed: u2_append
+`absent_read_raise` (caught in both, by its output before) now also exits
+1, the empty case stopping at 21bd's read of b7 (the empty arm now runs
+past 21b3).
+
+**Open arms past 1150:**
+- 1152 `switch_on_non_vector` on an unbound variable: 6c81 CCF 0e
+  (`set_misc_command mdr1`) and the syspsi words around it.
+- `prio`'s order divergence past its rejoin (7 `wait_atom`).
+- The 4cc7 (bit 18) and 4ccd (bit 21) event arms.
+- A lowest entry with no lower link, at the empty arm.

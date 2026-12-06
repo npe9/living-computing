@@ -355,8 +355,21 @@ PIMM_WAITING = 6
 # high-priority event raised (pstr bit 16, slit_check).  1143-1149 match;
 # STOP 1150 execute at 4cc5, the slit event's arm (its first word an ALU
 # shift_left not decided).  1144 of 1157 matched, 23129 held words.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1144, words=23129,
-                  stop="1150 execute 4cc5: ALU operation shift_left")
+# F3 family (C) continued (2026-12-05; ref/pu/readme/u3e.md "U3e, F3
+# family (C) continued"): 1150 runs execute's slit-event arm (pu
+# SLIT_SHIFT_WORDS, END_PENDING_FRAMES; u3_goals.cmp_execute_slit): the
+# goal requeued on R14, R04 = 201.  Cell 201 holds a proceed
+# (u3_goals.CELL_201, INFERENCE), and the firmware runs on in its own order
+# (u3_goals.fw_segment, 'fw' below): 1150.1 the proceed at 201 switches to
+# the higher entry (OBSERVED: cmp_slit_switch; pu PROCEED_EVENT_SHIFT_WORDS,
+# reset_slit_check), 1150.2-1150.4 the higher goal runs try_me_else,
+# wait_atom and suspends in otherwise, whose pick takes the requeued goal
+# (lower entry) up again at pimm.py's 1151.  1151 matches; STOP 1152
+# switch_on_non_vector on an unbound REFo, 2401 -> 2400 -> 6c07 .. 6c81
+# (CCF 0e).  1146 of 1157 matched, 23357 held words.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1146, words=23357,
+                  stop="1152 switch_on_non_vector 6c81: CCF 0e (rassy set_misc_command mdr1)",
+                  fw=('proceed', 'try_me_else', 'wait_atom', 'otherwise'))
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -879,7 +892,34 @@ INJECT = {
     'long_em1_free_w_4c60_off': lambda: PU.LONG_EM1_FREE_W_WORDS.discard(0x4c60),
     'egp_undeclared': _set(U3, EGP_DECLARE=False),
     'r16_no_prio': _set(U3, R16_COUNTS_PRIO=False),
+    # F3 family (C) continued (2026-12-05; ref/pu/readme/u3e.md "U3e, F3
+    # family (C) continued"), OBSERVED there: the slit arm's and the
+    # switch's rules off, the shift amounts moved, pstr poked after 1142
+    'slit_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update(PU.SLIT_SHIFT_WORDS),
+    'slit_shl_4cc5_f': lambda: PU.SHIFT_AMOUNT_OVERRIDE.update({0x4cc5: 0xf}),
+    'end_pending_off': lambda: PU.END_PENDING_FRAMES.clear(),
+    'slit_bit18': lambda: U3.STEP_POKES.append(_pstr_poke(1 << 18, 0)),
+    'slit_bit21': lambda: U3.STEP_POKES.append(_pstr_poke(1 << 21, 0)),
+    'slit_bit16_clear': lambda: U3.STEP_POKES.append(_pstr_poke(0, U3.PSTR_HIGH_PRIO)),
+    'cell201_off': _set(U3, CELL_201_PROGS=set()),
+    'proceed_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update(PU.PROCEED_EVENT_SHIFT_WORDS),
+    'proceed_shl_21fb_e': lambda: PU.SHIFT_AMOUNT_OVERRIDE.update({0x21fb: 0xe}),
+    'mcf_reset_slit_off': lambda: PU.MCF_SUB_FLAGS.pop((0x02, 0x19)),
+    'r16_below_off': _set(U3, R16_BELOW_CURRENT=False),
 }
+
+
+def _pstr_poke(set_bits, clear_bits):
+    """pstr (W1f) poked once, after the first put_value that follows 1142's
+    enqueue_goal_with_priority (1143; the harness's write, injections only)"""
+    done = []
+
+    def f(p, name):
+        t, v = p.w.get(0x1f, (0, 0))
+        if not done and SU.base(name) == 'put_value' and v & U3.PSTR_HIGH_PRIO:
+            p.w[0x1f] = (t, (v | set_bits) & ~clear_bits)
+            done.append(1)
+    return f
 
 
 def _yr_4c5f(reg):
@@ -1039,7 +1079,8 @@ def main(argv):
         print(ln)
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
-                                                  ':'.join(out['stop'][3].split(':')[:2])))
+                                                  ':'.join(out['stop'][3].split(':')[:2])),
+               fw=tuple(out.get('fw_kinds', ())))
     fail = out['fail'] and fail_key(out['fail'])
     # the firmware's heap stays below pimm.py's (PIMM_HEAP): R1f, its top
     r1f = out['pu'].r.get(0x1f)

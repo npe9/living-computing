@@ -143,7 +143,9 @@ reads the shared cell, frees nothing; the value reached declared against
 `enqueue_goal_with_priority`; F3 family (C): that instruction run on the
 held words (the label in MDR1, 4c5f's S2 select d the immediate EM3, the
 goal onto its priority's goal stack entry, the high-priority event set),
-1142-1149 match, STOP 1150 `execute` at 4cc5, the slit event's arm).
+1142-1149 match; F3 (C) continued: the slit event's arm and the goal
+switch at cell 201 run in the firmware's order (1150.1-1150.4), 1150-1151
+match, STOP 1152 `switch_on_non_vector` at 6c81, CCF 0e).
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 
@@ -155,16 +157,18 @@ whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
 instruction from a pre-state the firmware-level model (`../pimf/`)
 generated, and the result is compared with the model's step.
 - Of the 91 form kinds (80 before F3 family (A)), 66 are reached and 64 have every sample equal
-  (MODEL-STARTED, 562 of 568 samples equal; `execute`'s third sample is
-  the k 1150 stop).
+  (MODEL-STARTED, 566 of 572 samples equal; `switch_on_non_vector`'s
+  sample is the k 1152 stop).
 - `put_structured_constant` stops at 31db: a COND carried across the
   boundary.
 - `enqueue_goal_with_priority` (k 1142), F2's second named field, is
   decided (F3 family (C)): of the S-stage MDR1 readings and 4c5f's YR
   candidates only the label and the immediate EM3 equal pimf's step
   (`--p1142`).
-- The model reaches k 1149 (it stops at 1150, execute's slit event arm),
-  so the kinds first seen later are UNREACHED.
+- The model reaches k 1151 through the slit switch (it stops at 1152,
+  `switch_on_non_vector` on an unbound variable). Past 1151 census rows
+  are sampled by kind + shape in the model's run (plan decision 4); the
+  kinds the model never meets are UNREACHED.
 
 Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
 

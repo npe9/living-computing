@@ -44,11 +44,18 @@ import pimf  # noqa: E402
 #   merger_layout  merge's record cells 1 and 2 swapped ({GOAL, 1} / R13)
 #   r19_refill     R19's refill (3378) not run: R19 left the empty atom
 #   egp_no_links   enqueue_goal_with_priority writes no hpr / entry links (F3 (C))
+#   slit_no_requeue, switch_no_save, empty_no_unlink   F3 (C) continued: the
+#                  slit arm, the switch at cell 201, the empty arm (k 'K.J' is
+#                  the J-th firmware-order instruction after u3e K)
 INJECT = {
     'single_ref': 163,
     'merger_layout': 167,
     'r19_refill': 1132,         # 543 before F1's close: the reuse arm takes fewer cells, the one refill is 1132's
     'egp_no_links': 1142,       # F3 (C): enqueue_goal_with_priority without hpr and the entry links
+    # F3 (C) continued: the slit arm, the switch, the empty arm (firmware-order k 'K.J')
+    'slit_no_requeue': 1150,    # execute_slit leaves R14 (the goal not on the stack)
+    'switch_no_save': '1150.1', # proceed_slit does not save R14 into the current entry
+    'empty_no_unlink': '1150.4',  # empty_arm leaves the emptied entry's links
 }
 
 
@@ -163,7 +170,7 @@ def main(argv):
     out = run('-v' in argv)
     if out['fail']:
         k, name, d = out['fail']
-        print('FAIL %d %s: %s%s' % (k, name, '; '.join(d[:12]), ' ...' if len(d) > 12 else ''))
+        print('FAIL %s %s: %s%s' % (k, name, '; '.join(d[:12]), ' ...' if len(d) > 12 else ''))
     if out['end_diff']:
         print('FAIL end state: %s' % '; '.join('%s %s pimf %s ref %s' % (p, kk, ST.fmt(a), ST.fmt(b))
                                                for p, kk, a, b in out['end_diff']))
@@ -173,7 +180,8 @@ def main(argv):
                                                          'PASS' if good else 'FAIL'))
         return 0 if good else 1
     print('pimf vs u3e: %d/%d boundaries equal (R, A, memory, W1f, istr, the flags; no masked field; '
-          'no harness input, no projection); pimf alone %.0f instructions/s: %s'
+          'no harness input, no projection; the start holds cell 201, u3_goals.CELL_201, an OURS'
+          ' placement, INFERENCE); pimf alone %.0f instructions/s: %s'
           % (out['ok'], out['total'], model_speed(), 'PASS' if good else 'FAIL'))
     return 0 if good else 1
 

@@ -62,21 +62,31 @@ lands on are sampled N times (MODEL-ONLY).  tools/boot_census/
 form_shapes.tsv holds the 80 form kinds' census shapes first seen before
 1157 and one row per kind for the rest.
 
-HOW FAR THE MODEL REACHES.  pimf runs 1144 instructions, u3e's k 0..1149
-(the 6 guard_to_alt steps skipped), ~300k instructions/s, and stops at
-k 1150, execute, on the slit event 1142's enqueue_goal_with_priority
-raised (F3 family (C), 2026-12-05; it stopped at 1142 before, no routine
-and no form).  Every census shape first seen at or after 1150 is
-UNREACHED (printed with its census index and count, never filled from
-FORMS or pimm.py); see REACH_STOP and the suite's pin for the counts.
+HOW FAR THE MODEL REACHES.  pimf runs 1150 instructions, u3e's k 0..1151
+with the firmware-order segment 1150.1-1150.4 between 1150 and 1151 (the
+slit switch: proceed at cell 201, the higher goal's try_me_else,
+wait_atom, otherwise; F3 family (C) continued, 2026-12-05), ~265k
+instructions/s, and stops at k 1152, switch_on_non_vector on an unbound
+REFo (pimf raises; ref/pu stops at 6c81, CCF 0e).  PLAN DECISION 4 (owner,
+2026-12-05): past u3e 1150 the firmware's order is not pimm.py's, so a
+census index at or after ORDER_SPLIT (1151) names pimm.py's instruction:
+such a row is sampled BY KIND + SHAPE in the model's own run (the model
+occurrences of the same kind and MRB-blind key; 'by kind + shape' in the
+row), never at its index, and is UNREACHED when the model has none.  A
+step k of the form 'K.J' is the J-th firmware-order instruction after
+u3e's K.
 
-MEASURED 2026-12-05, F3 family (C) (--table 3): 66 of 80 form kinds run,
-64 with every sample equal (put_structured_constant differs at 31db;
-execute's third REFo,REFo,REFo sample is k 1150, the reach stop, where
-both pimf and ref/pu stop); 269 census shapes run at their census index
-(265 equal), 1 not run (wait_nil, skipped), 11 model-only shapes (all
-equal); 568 samples, 562 equal.  --calibrate: 1145 boundaries, 1139
-equal (the 5 put_structured_constant and k 1150).  (At F1's close: 65 of
+MEASURED 2026-12-05, F3 family (C) continued (--table 3): 66 of 80 form
+kinds run, 64 with every sample equal (put_structured_constant differs at
+31db; switch_on_non_vector's model-only REFo,REFo,REFo sample is k 1152,
+the reach stop, where both stop); 271 census shapes run (268 equal; two by
+kind + shape past 1151: wait_atom REFo,REFo,REFo census 1155 and otherwise
+STRGo,INTo,- census 1156, both equal), 1 not run (wait_nil, skipped), 13
+model-only shapes (12 equal: + proceed REFo,REFo,REFo, the proceed at cell
+201); 572 samples, 566 equal; 8056 shapes UNREACHED (91 form kinds since F3 family (A); 8019 of 80).  --calibrate: 1151
+boundaries, 1145 equal (the 5 put_structured_constant and k 1152).  (At
+F3 (C): 1145 / 1139, stop k 1150, execute's third REFo,REFo,REFo sample
+was the stop; it is now equal.)  (At F1's close: 65 of
 79, 267 shapes, 565 samples / 560, 1137 / 1131, stop k 1142.)  The two
 named fields:
   put_structured_constant, 31db: its entry word's JMPF 1 'end?' tests a
@@ -134,7 +144,16 @@ import kbn  # noqa: E402
 
 CENSUS_KINDS = os.path.join(PIM, 'tools', 'boot_census', 'full_kinds.tsv')
 FORM_SHAPES = os.path.join(PIM, 'tools', 'boot_census', 'form_shapes.tsv')
-REACH_STOP = 1150           # the model's first stop (k): execute's slit event arm (1142 before F3 (C))
+REACH_STOP = 1152           # u3e's k of the model's first stop: 1152 switch_on_non_vector on an unbound REFo
+                            # (F3 (C) continued; 1150 execute's slit arm in F3 (C), 1142 before)
+# Plan decision 4 (owner, 2026-12-05): past u3e 1150 the firmware's order is
+# not pimm.py's (the slit switch runs the higher goal first), so a census
+# index past 1150 (at or after ORDER_SPLIT) names pimm.py's instruction, not
+# the model's (1150 itself, the execute that requeues, is the same in both).
+# Those census rows are sampled by kind + shape in the model's own run
+# (RUN-BY-SHAPE: the model occurrences with the same kind and MRB-blind
+# key), never at their index; with no such occurrence they are UNREACHED.
+ORDER_SPLIT = 1151
 OPREG = ('wait_atom', 'get_atom', 'put_atom')     # census.py OPREG
 
 CUR_J = [None]              # the sample being run (run_samples), for HELD_HOOKS
@@ -467,7 +486,20 @@ def plan(kind, shp, n, fk, occ, j2key, k2j, skipped):
             continue
         if sh is not None and shp != 'all' and census_key(sh) != want_key(shp):
             continue
-        if sh is None or first >= REACH_STOP:
+        if sh is not None and first >= ORDER_SPLIT:
+            ck = (kd, census_key(sh))
+            if ck in merged:        # the key sampled already (an earlier census row): counts summed
+                merged[ck]['count'] += count
+                continue
+            if ck in occ:
+                # plan decision 4: by kind + shape in the model's own run
+                row = dict(kind=kd, census=ck[1], first=first, count=count, nsh=1, model=ck[1],
+                           status='RUN', by_shape=True, js=spread(occ[ck], n), nocc=len(occ[ck]))
+                merged[ck] = row
+                used.add(ck)
+                rows.append(row)
+                continue
+        if sh is None or first >= ORDER_SPLIT:
             rows.append(dict(kind=kd, census=None if sh is None else census_key(sh), first=first,
                              count=count, nsh=nsh, status='UNREACHED', js=[]))
             continue
@@ -525,8 +557,9 @@ def row_line(r):
     if r['status'] == 'NOT-RUN':
         return 'NOT-RUN    %-28s census %-22s at k %d: %s' % (r['kind'], c, r['first'], r['why'])
     tag = 'ok' if not r['bad'] else 'DIFF'
-    where = 'census first %d (count %d)' % (r['first'], r['count']) if r['first'] is not None \
-        else 'MODEL-ONLY'
+    where = 'census first %d (count %d)%s' % (r['first'], r['count'], ', by kind + shape (past %d)'
+                                             % ORDER_SPLIT if r.get('by_shape') else '') \
+        if r['first'] is not None else 'MODEL-ONLY'
     return '%-10s %-28s census %-22s model %-22s %d/%d equal, %s, model occurrences %d%s' \
         % (tag, r['kind'], c, ','.join(r['model']), r['ok'], len(r['js']), where, r['nocc'],
            '; first at k %s: %s' % r['bad'] if r['bad'] else '')
@@ -605,8 +638,8 @@ def table(n, kind='all', shp='all', quiet=False, verbose=False):
             print(row_line(r))
         nk = len(fk) if kind == 'all' else 1
         print('routine_check %s %s N=%d: %d of %d kind(s) run, %d with every sample equal, %d with a'
-              ' difference (%s); %d not reached (%s); census shapes before k %d: %d run at their census'
-              ' index (%d all equal), %d not run; %d model-only shapes (%d all equal); %d census shapes'
+              ' difference (%s); %d not reached (%s); census shapes before k %d: %d run (at their census'
+              ' index, or by kind + shape past ORDER_SPLIT; %d all equal), %d not run; %d model-only shapes (%d all equal); %d census shapes'
               ' UNREACHED; %d samples (MODEL-STARTED), %d equal; %.1f s'
               % (kind, shp, n, len(cnt['kinds']), nk, len(cnt['kinds_ok']), len(cnt['kinds_bad']),
                  ', '.join('%s at k %s' % (k, v[0]) for k, v in sorted(cnt['kinds_bad'].items())) or 'none',
@@ -826,18 +859,24 @@ _LABEL_ODSF_MAR = dict(SU.LABEL_ODSF_MAR)
 # index (N = 1) and the model-only shapes once; pinned counts
 SUITE_N = 1
 PSC_PIN = {'carried': (4, 5), 's_tag': (5, 5)}
-STRICT_PIN = (1145, 1139, 1144, True)   # F3 (C): 1142 equal, stop 1150 (slit event); (1137, 1131, 1136) at F1 close, (357, 351, 356) before
+STRICT_PIN = (1151, 1145, 1150, True)   # F3 (C) continued: through the slit switch, the model's j 1150 = u3e's 1152; (1145, 1139, 1144) at F3 (C), (1137, 1131, 1136) at F1 close, (357, 351, 356) before
 STRICT_MERGER_J = 337        # u3e's k 339 (k 177 and 181 are skipped steps)
 # F1 close (2026-12-05): 11 model-only shapes, 278 samples, 275 equal (12, 279, 276 on the
 # old trajectory: the merger's copying arm after 339)
 # F3 (C) (2026-12-05): enqueue_goal_with_priority reached and equal (66 kinds, 65 equal),
 # census shapes run 269 (267: +1142 and one more below 1150), 280 samples, 277 equal
-SUITE_PIN = (66, 65, ['put_structured_constant'], 269, 1, 11, 280, 277)
+# F3 (C) continued (2026-12-05): past the slit switch, wait_atom REFo,REFo,REFo (census 1155)
+# and otherwise STRGo,INTo,- (census 1156) sampled by kind + shape (ORDER_SPLIT), both equal;
+# model-only + 2: proceed REFo,REFo,REFo (the proceed at cell 201, equal) and
+# switch_on_non_vector at u3e 1152, the reach stop (pimf and ref/pu both stop: open)
+SUITE_PIN = (66, 64, ['put_structured_constant', 'switch_on_non_vector'], 271, 1, 13, 284, 280)
 
 
 def first_bad(cnt):
     rows = cnt['rows']['RUN'] + cnt['rows']['MODEL-ONLY']
-    bad = sorted((r['bad'][0], r['kind'], r['bad'][1]) for r in rows if r['bad'])
+    # k is u3e's step: an int, or 'K.J' for a firmware-order step (F3 (C) continued)
+    bad = sorted(((r['bad'][0], r['kind'], r['bad'][1]) for r in rows if r['bad']),
+                 key=lambda b: (-1.0 if b[0] is None else float(b[0]), b[1]))
     return bad
 
 

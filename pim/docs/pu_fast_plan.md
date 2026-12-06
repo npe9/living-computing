@@ -21,7 +21,7 @@ boot, `longrun_ipl.py --reference --go --fep`, 885 s):
 | | |
 |---|---|
 | Full boot | **203,673,974** pimm.py instructions: link (`ipl_loader:load/4`, 20 files) 195,115,915, go 8,558,059 |
-| U3e today | 1144 of the first 1157 link instructions match; stop 1150 `execute` at 4cc5, the slit event 1142's `enqueue_goal_with_priority` raised (1136 / stop 1142 before F3 (C)) |
+| U3e today | 1146 of the first 1157 link instructions match, and the slit switch at 1150 runs in the firmware's order (1150.1-1150.4); stop 1152 `switch_on_non_vector` at 6c81, CCF 0e on an unbound variable (1144 / stop 1150 before F3 (C) continued, 1136 / stop 1142 before F3 (C)) |
 | Instruction kinds | 158 executed (link 107, go 147) |
 | Set-up forms | 79 kinds had one (`ref/pu/setup.FORMS`) and ran 93.5% of all instructions (98.0% of go); 79 had none. Since F3 (C): 80 and 78 (`enqueue_goal_with_priority`, 60 instructions) |
 | Microcode words run | 1,098 of 18,343 in image 2 (1,084 before F3 (C)); 0 of 5,213 in `syspsi` |
@@ -317,6 +317,21 @@ suite at the end.
   - Remaining: multiply / divide / modulo (bodies too), which use exsw00,
     the shared 24d2 / 250a / 24f8 and ALF 2 `prior`. Also not run: the
     bodies' REFx y, unbound operands, and the exceptions.
+- **Progress, family (C), continued (2026-12-05, measured;
+  `ref/pu/readme/u3e.md` "U3e, F3 family (C) continued").** The slit
+  event's arm runs on the held words, and the pre-emption is OBSERVED
+  (given cell 201 = a proceed, INFERENCE, OURS placement):
+  - 1150 `execute` requeues the goal on R14 and goes to cell 201.
+  - The proceed there switches to the higher entry (22de-22e3, 2200-2208)
+    and runs the higher goal, which suspends (1150.2-1150.4).
+  - The empty arm takes the lower entry's requeued goal, and 1151 matches
+    pimm.py again.
+  - `shift_left` is decided word-scoped at 4cc5 / 4cc6 / 4c18 and in
+    proceed's event arm (rassy's `xr shift_left N` form).
+  - u3e 1146 of 1157, STOP 1152 6c81 (CCF 0e).
+  - pimf models the requeue, the switch and the empty arm:
+    `pimf_vs_u3e.py` PASS 1150/1150.
+  - routine_check samples past 1151 by kind + shape (decision 4).
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

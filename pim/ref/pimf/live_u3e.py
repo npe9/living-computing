@@ -89,7 +89,7 @@ def main(argv):
             break
         for which in ('pre', 'post'):
             if compared(a[which]) != compared(b[which]):
-                fail = 'k %d %s: the %s diff differs' % (a['k'], a['name'], which)
+                fail = 'k %s %s: the %s diff differs' % (a['k'], a['name'], which)
                 break
         else:
             n += 1

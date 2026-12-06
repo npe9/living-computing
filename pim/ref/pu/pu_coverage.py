@@ -57,7 +57,10 @@ import pu  # noqa: E402
 # 306c, 3078-307c)
 # 1078 -> 1098 (F3 family (C), 2026-12-05: enqueue_goal_with_priority 4c5c-4c66,
 # 4d1a-4d3e on the ipl's 1142 and prio's 4, and execute's 4cc5 up to the stop)
-COVERAGE_PINNED = dict(img2_run=1098, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1098 -> 1161, syspsi 0 -> 6 (F3 family (C) continued, 2026-12-05: execute's
+# slit arm 4cc5-4d02, proceed's event arm 21d7-2224 and empty arm 21b2-21ca,
+# the firmware-order steps' words, and 1152's unbound arm 2400, 6c07-6c81)
+COVERAGE_PINNED = dict(img2_run=1161, img2_nz=18343, psi_run=6, psi_nz=5213)
 PSI_FROM = 0x6800
 
 
