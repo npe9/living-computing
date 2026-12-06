@@ -134,11 +134,13 @@ The cases:
 - **3ae9 pulls the second cell** (`pu.FAMB_PULL_WORDS`, added to
   `PULL_WRBF_WORDS`, as 500b). Without it, 3aea's opd8 is the first
   cell's opcode register (A0b). `synth_famb_pull_off`.
-- **tag_to_value at 501a.** Its value was NOT discriminated at u3e
-  (`pu.TAG_TO_VALUE_WORDS`, only its presence). It now is,
-  SYNTHETICALLY, as a short vector's n = (tag & f) >> 1, through R03 and
-  the bound on VECT1, 2 and 3. A 6-bit vs 8-bit tag is NOT told apart.
-  `synth_ttv_501a_off`.
+- **tag_to_value at 501a.** Its value is still NOT discriminated by
+  an injection (`pu.TAG_TO_VALUE_WORDS`, only its presence:
+  `synth_ttv_501a_off` takes the word out and it stops). What is new is
+  that its result, a short vector's n = (tag & f) >> 1 read through R03
+  and the bound, gives equal results on VECT1, 2 and 3 SYNTHETICALLY. No
+  injection of a wrong value at 501a was run; a 6-bit vs 8-bit tag is
+  NOT told apart.
 - **pimf** (`ref/pimf/vector.py`):
   - R03 is the size word 502e writes, HELD-derived: {the vector's tag,
     n} for a short vector, {INT, n} for a long one. `model_vect_r03_off`.
@@ -154,7 +156,9 @@ The cases:
     `model_w4_second_byte`.
   - put_vector 1 / 2 come off R19 / R1a (VPIM's `s_AllocVect1/2`), and
     5 / 6 off (10 : 5) / (10 : 6). The latter is INFERENCE from 3 / 4,
-    and VPIM's sharing (`b_Alloc8`) is refuted.
+    not VPIM's sharing (`b_Alloc8`): the held words take (10 : 5) /
+    (10 : 6) in both bases, whose (10 : 8) head is not empty, so
+    `model_pv56_head8` gives a different record, not an Unreached.
     `model_famb_put_vector_off`, `model_pv1_r1a`, `model_pv56_head8`.
 
 ### Injections, OBSERVED (`synth_check.py --suite`, all on every case)
