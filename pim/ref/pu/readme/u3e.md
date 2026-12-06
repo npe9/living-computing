@@ -2469,3 +2469,14 @@ u4_lockstep (`u4_lockstep.py inject halt_shl_bsv`, 0ef5 removed from
 - coverage 1161 -> 1170 (ref/pu and the Bluespec PU): 0ef0 0ef1 0ef4
   0ef5 0ef7-0efb.
 - pimf_vs_u3e: unchanged, PASS 1152/1152.
+
+**Re-diff and suite (probe head 0b38512f).**
+- `tools/inject_rediff.sh 7723bdfa`: 472 re-run: 0 lost, 0 gained, 0
+  removed, 15 added (the probe's, all caught). 233 changed, each caught
+  before and after (exit 1 -> 1), with only the output text different:
+  - 232 u3e_ipl: the new `probe_separate` line, the reworded stop and the
+    probe summary;
+  - 1 u3_goals `execute_mdr1_stale`: a traceback path.
+- Full suite: PASS (21 expected FAIL lines): u3e ipl 1148/1157, dcode_sites
+  PASS 41, pimf vs u3e 1152/1152, lockstep PASS (16 runs). quick_checks
+  PASS (35).
