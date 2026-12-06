@@ -378,6 +378,13 @@ suite at the end.
     reached (INFERENCE)", and 202 is laid as a probe, HALT (INFERENCE):
     1 probe step, never matched (halt, 27 words), the console halt request
     80, the CSP stops the PE (`ref/pu/readme/u3e.md` "the cell 202 probe").
+  - After idle (2026-12-06, `ref/pu/readme/u3e.md` "what the CSP sends
+    after idle"; `psi/csp_after_start.py`, held CSP code run on kl0): the
+    held boot's start(pimos, 20c) throws no goal, and the CSP sends
+    nothing to an idle PE. Only start(pimos, 200) throws the goal packet
+    and a read packet, then starts the PE at KL1-B 200. So nothing held
+    carries the run past 1157. Missing: cell 200's code, the firmware's
+    packet-receive path, and the pseudo PE processes in the start step.
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
 - **Progress, family (D), first milestone (2026-12-06, SYNTHETIC;

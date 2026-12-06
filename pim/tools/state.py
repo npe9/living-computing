@@ -58,7 +58,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, F3 family (C), past 1152'),
               (PU_FAMB, '## F3 family (B), first milestone'),
               (PU_U3E, '## U3e, F3 family (C), cell 202'),
-              (PU_U3E, '## U3e, F3 family (C), the cell 202 probe'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C), the cell 202 probe'),
+              (PU_U3E, '## U3e, F3 family (C): what the CSP sends after idle'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -208,7 +209,10 @@ PU_OPEN = [
      ' VPIM TM-1044 s5/s6), PIM/m form NOT held; STOP 1157 reworded "idle reached (INFERENCE)".'
      ' PROBE 202 (owner decision): 202 laid as HALT (INFERENCE), 1 probe step (27 words, NOT'
      ' matched), console halt request 80 -> the CSP stops the PE; halt\'s MDR1 OURS, 0ef5 amount NOT'
-     ' discriminated, interrupt / PMPF / trace arms NOT run'),
+     ' discriminated, interrupt / PMPF / trace arms NOT run. After idle (psi/csp_after_start.py,'
+     ' held CSP run on kl0): start(pimos, 20c) throws no goal, the CSP sends nothing while the PE'
+     ' idles; only start(pimos, 200) throws the goal packet and a read packet, then starts the PE at'
+     ' KL1-B 200 (cell 200 NOT held); the firmware\'s packet-receive path NOT identified'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'

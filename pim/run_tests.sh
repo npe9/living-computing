@@ -97,6 +97,9 @@ python3 -I psi/test_csp_impl.py
 echo "=== PSI side: P5b step 4, the held CSP's ipl loads pimm_ipl.kbn and puts ihp/stadr/bmadr (oracle: ref/pu/u3e_ipl.py's loader, word for word) ==="
 python3 -I psi/test_csp_ipl.py
 
+echo "=== PSI side: u3e past idle, what the held CSP sends at and after start (start_pimos 20c / 200, the goal and read packets, halt_check's answers) ==="
+python3 -I psi/test_csp_after_start.py
+
 echo "=== PSI side: P5b step 5, the held CSP makes its pseudo PE processes (pseudo_multi_psi create/8) up to physical word 5; csp_pe_state's font ==="
 python3 -I psi/test_csp_pmp.py
 
