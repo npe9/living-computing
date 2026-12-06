@@ -50,6 +50,13 @@ family_b.md "second milestone".  Its word readings are applied by
 apply_famb2() in main() only: pu.py, the pinned
 runs and the lockstep sweep do not see them (plan F5 moves them).
 
+FAMILY (B), THIRD MILESTONE (2026-12-06): new_string (FAMB4_*: 1f0d decoded
+as rassy's base(goto(jr), 1E30), jr from 1f0c), set_string_element's copy
+of an MRB-on string (5076's jr), 509a's YR discriminated by the copy, and
+vector / b_vector (FAMB5_*: the 'x_tdar0' form, a wrapper round
+setup.setup; FINDING: b_vector passes an MRB-on vector through, VPIM
+copies it); ref/pu/readme/family_b.md "third milestone".
+
 THE BASES (u3e's step k; the model's pre-state there):
   guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
   body  455  b_add, INTo,INTo
@@ -421,8 +428,8 @@ INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'synth_j1_29b9_off': (13, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
     'synth_j1_2933_off': (2, ['b_add', 'b_subtract']),
     'synth_j1_29bc_off': (1, ['b_shift_right']),
-    'synth_jmpf8_not': (13, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
-    'synth_jmpf8_off': (18, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
+    'synth_jmpf8_not': (36, ['and', 'exclusive_or', 'new_string', 'or', 'shift_left', 'shift_right']),
+    'synth_jmpf8_off': (41, ['and', 'exclusive_or', 'new_string', 'or', 'shift_left', 'shift_right']),
     'synth_shl_3af2_off': (8, ['shift_left']),
     'synth_cnd1_off': (31, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
     'synth_cnd1_borrow': (27, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
@@ -571,16 +578,16 @@ FAMB_INJECT = {     # OBSERVED 2026-12-06 (re-measured with the second milestone
     'synth_bstr_form_off': (6, ['b_string']),
     'synth_famb_cnd1_off': (16, ['b_vector_element', 'vector_element']),
     'synth_famb_cnd1_borrow': (16, ['b_vector_element', 'vector_element']),
-    'synth_famb_cancel_off': (5, ['b_string', 'b_string_element', 'b_vector_element', 'set_string_element']),
-    'synth_famb_adf3_off': (5, ['b_string_element', 'b_vector_element', 'set_string_element']),
+    'synth_famb_cancel_off': (6, ['b_string', 'b_string_element', 'b_vector', 'b_vector_element', 'set_string_element']),
+    'synth_famb_adf3_off': (8, ['b_string_element', 'b_vector', 'b_vector_element', 'new_string', 'set_string_element']),
     'synth_famb_pull_off': (6, ['b_string']),
     'synth_ttv_501a_off': (25, ['b_vector_element', 'vector_element']),
     'model_vect_r03_off': (23, ['b_vector_element', 'vector_element']),
     'model_vect_no_mrb_or': (2, ['vector_element']),
     'model_vect_no_mrb_on': (3, ['b_vector_element']),
-    'model_refx_no_mrb': (2, ['b_string_element', 'b_vector_element']),
-    'model_r03_pos_off': (39, ['b_string', 'b_string_element', 'set_string_element']),
-    'model_w4_second_byte': (53, ['b_string', 'b_string_element', 'b_vector_element', 'set_string_element']),
+    'model_refx_no_mrb': (3, ['b_string_element', 'b_vector_element', 'set_string_element']),
+    'model_r03_pos_off': (41, ['b_string', 'b_string_element', 'b_vector', 'set_string_element']),
+    'model_w4_second_byte': (61, ['b_string', 'b_string_element', 'b_vector_element', 'set_string_element']),
     'synth_pv56_form_off': (4, ['put_vector_N[05]', 'put_vector_N[06]']),
     'model_famb_put_vector_off': (8, ['put_vector_N[01]', 'put_vector_N[02]', 'put_vector_N[05]', 'put_vector_N[06]']),
     'model_pv1_r1a': (2, ['put_vector_N[01]']),
@@ -686,6 +693,8 @@ def apply_famb2():
     PU.ADF3_WORDS.update(FAMB2_ADF3_WORDS)
     SU.FORMS.update(FAMB2_FORMS)
     apply_famb3()
+    apply_famb4()
+    apply_famb5()
 
 
 # a 1-bit string of 40 (two words, pad 24): the index past 32
@@ -743,19 +752,20 @@ FAMB2_INJECTIONS = {
 }
 FAMB2_INJECT = {    # OBSERVED 2026-12-06
     'synth_se_form_off': (38, ['b_string_element', 'string_element']),
-    'synth_se_s2imm_off': (0, []),          # NOT discriminated (YR overwritten)
-    'synth_se_jr_off': (56, ['b_string_element', 'set_string_element', 'string_element']),
-    'synth_se_jr_same_alu': (56, ['b_string_element', 'set_string_element', 'string_element']),
-    'synth_se_multiway_off': (56, ['b_string_element', 'set_string_element', 'string_element']),
-    'synth_se_cnd1_off': (56, ['b_string_element', 'set_string_element', 'string_element']),
-    'synth_se_cnd1_borrow': (56, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_s2imm_off': (8, ['set_string_element']),  # third milestone: the copy's 509c W1c := words + YR
+                                                        # (0 before: YR overwritten on the other paths)
+    'synth_se_jr_off': (64, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_jr_same_alu': (64, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_multiway_off': (64, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_cnd1_off': (64, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_cnd1_borrow': (64, ['b_string_element', 'set_string_element', 'string_element']),
     'synth_se_j1_509e_off': (1, ['string_element']),
     'synth_se_j1_50ba_off': (5, ['b_string_element', 'set_string_element', 'string_element']),
     'synth_se_mstk_pop_off': (2, ['string_element']),
-    'synth_se_shl_off': (29, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_shl_off': (33, ['b_string_element', 'set_string_element', 'string_element']),
     'synth_se_low5_off': (2, ['b_string_element', 'string_element']),
     'synth_se_pull_off': (13, ['b_string_element']),
-    'synth_se_adf3_off': (1, ['b_string_element']),
+    'synth_se_adf3_off': (2, ['b_string_element', 'set_string_element']),
     'synth_ttv_501a_plus2': (15, ['b_vector_element', 'vector_element']),
     'synth_ttv_501a_value': (16, ['b_vector_element', 'vector_element']),
     'model_str_elem_low_first': (21, ['b_string_element', 'string_element']),
@@ -831,7 +841,8 @@ SSE_BODY = [sse(S16o, I(0), I(0x41)), sse(S16o, I(1), I(0x41)), sse(S16o, I(3), 
             sse((ST.REF, SR), I(1), I(0x41)), sse(S16o, R_I1, I(0x41)), sse(S16o, X_I1, I(0x41)),
             sse(S16o, I(1), R_I1), sse(S16o, I(1), X_I1)]
 FAMB3_CASES = {'set_string_element': SSE_BODY}
-FAMB3_PIN = {'set_string_element': (20, 20, 76)}     # OBSERVED 2026-12-06
+FAMB3_PIN = {'set_string_element': (28, 28, 107)}    # OBSERVED 2026-12-06; (20, 20, 76)
+                                                    # before the third milestone's 8 copy cases
 FAMB3_INJECTIONS = {
     'synth_sse_form_off': _inj_forms_off('set_string_element'),
     'synth_sse_multiway_off': _inj_famb2_off('MULTIWAY_JR_WORDS', FAMB3_MULTIWAY_WORDS),
@@ -843,15 +854,235 @@ FAMB3_INJECTIONS = {
     'model_set_str_low_first': lambda: pimf.INJECTED.add('set_str_low_first'),
 }
 FAMB3_INJECT = {    # OBSERVED 2026-12-06
-    'synth_sse_form_off': (20, ['set_string_element']),
-    'synth_sse_multiway_off': (20, ['set_string_element']),
-    'synth_sse_shl_off': (15, ['set_string_element']),
-    'synth_sse_low5_off': (1, ['set_string_element']),
-    'synth_sse_sub1_off': (7, ['set_string_element']),
-    'synth_sse_const_off': (3, ['set_string_element']),
-    'synth_sse_sub1_as_sub': (7, ['set_string_element']),
-    'model_set_str_low_first': (18, ['set_string_element']),
+    'synth_sse_form_off': (28, ['set_string_element']),
+    'synth_sse_multiway_off': (28, ['set_string_element']),
+    'synth_sse_shl_off': (21, ['set_string_element']),
+    'synth_sse_low5_off': (2, ['set_string_element']),
+    'synth_sse_sub1_off': (10, ['set_string_element']),
+    'synth_sse_const_off': (5, ['set_string_element']),
+    'synth_sse_sub1_as_sub': (10, ['set_string_element']),
+    'model_set_str_low_first': (25, ['set_string_element']),
 }
+
+# -- F3 family (B), third milestone (2026-12-06): new_string (body, 1e8a).
+# ref/pu/readme/family_b.md "third milestone".  1e8a / 1e8b call 0d87 /
+# 0d88 (x Length, y ElementSize, into W11 / W12); 1e8c-1e94 test the tags
+# and the size; 1e95-1ea2 form the descriptor's top bits and the word
+# count and check it against the limit cell (10 : 2a) (value OURS); 1ea3
+# calls 1ee8, the allocation shared with new_vector (u3e's ninth step),
+# with MDR1 = words + 1 cells; 1ea4 calls 1f0e, the zero fill; 1ea5-1ea7
+# write the descriptor and A[z] := {STRGo, it}.  A one-cell record (Length
+# 0) goes 1e96 -> 1ea8 -> 3326 (R19) with no fill.  The readings
+# (SYNTHETIC, INFERENCE unless marked, word-scoped, each with an injection):
+#  - 1f0d, the brief's blocker, DECODED: rassy's special_jump/8 (@30ec, the
+#    JMPF 1 kind keyed on EM3) key d (@31a1) prints 'base' with the pool
+#    constant 'goto jr' (its pmi 49 operand resolved to that slot) and the
+#    long address: base(goto(jr), 1E30) (HELD-SOURCE).  1f0d is one of the
+#    70 image-2 JMPF 1 words with EM3 = d (ref/pu/readme/rassy.md's count
+#    of base(goto(jr), N)), with 1da3, 509c, 5069 already so read.  The
+#    jump register is written by 1f0c: DSTF e, EM1 10, WRBF clear = 'jr'
+#    (rassy special_registers/3, HELD-SOURCE name, as 509b), taking the
+#    previous word's ALU result (SPECIAL_DST_PREV_ALU, INFERENCE): 1f0b's
+#    MAR1 := MDR1 + 0, the record's cell count.  So 1f0d = 1e30 | n
+#    (MULTIWAY_JR_WORDS, INFERENCE as 1da3): 1e31 R19 (1 cell), 1e32 R1a
+#    (2), 1e33-1e37 the sized allocators 3 .. 7 (1e30 {VECT0o, 0}: 0 cells).
+#  - The endless fill loop the second milestone saw was NOT 1f0d: with the
+#    goto jr read it still looped, because 1f0f's own CNDF 3 (the sign of
+#    n - 4) formed no COND, so 1f10's branch to the short tail was not
+#    taken and 1f11 set lc := n - 4 = -1.  1f0f and 1f15 are JMPF 1
+#    conditional returns whose CNDF forms COND (J1_CNDF_WORDS, as 297a /
+#    509e: a return has no target nibble for the CNDF to select):
+#    1f0f CNDF 3 = sign (n < 4: the tail 1f15-1f17), 1f15 CNDF 6 = lc_one
+#    (lc before the word, RULES['lc_ops'] 'old'), which 1f16's 'return ?'
+#    tests: without it a two-cell record gets a third zero, written into
+#    the next free record's first cell.
+#  - 1e8d JMPF 8 = 'goto if cond' on 1e8c's CNDF 8 (Length's tag INTo),
+#    as JMPF8_FAMA_WORDS (rassy arm 8, kind HELD-SOURCE; timing 'prev').
+#  - 1ea0 shift_left (GSET_SHIFT_WORDS, rassy's name HELD-SOURCE): the pad
+#    into the descriptor's top bits.  1ea1 CNDF 1 = carry (CND1_WORDS, as
+#    5020): the word count against the limit (10 : 2a), whose value is
+#    OURS: the boundary NOT discriminated.
+#  - FORMS new_string = (None, None): no set-up, 1e8a / 1e8b call 0d87 /
+#    0d88 first (as b_string_element).
+FAMB4_JMPF8_WORDS = {0x1e8d}
+FAMB4_SHIFT_WORDS = {0x1ea0}
+FAMB4_CND1_WORDS = {0x1ea1}
+FAMB4_JR_WORDS = {0x1f0c}
+FAMB4_MULTIWAY_WORDS = {0x1f0d}
+FAMB4_J1_WORDS = {0x1f0f, 0x1f15}
+FAMB4_FORMS = {'new_string': (None, None)}
+NS_JR_PLUS1 = [False]       # injection: jr one more at 1f0c (a wrong value)
+SE_YR_PLUS1 = [False]       # injection: 509a's YR one more (a wrong value)
+_COMMIT = PU.PU.commit
+
+
+def _commit_ns(self, c):
+    if SE_YR_PLUS1[0] and c['micro_pc'] == 0x509a and isinstance(c['wr'].get('YR'), tuple):
+        y = c['wr']['YR']
+        c['wr']['YR'] = (y[0], y[1] + 1)
+    if NS_JR_PLUS1[0] and c['micro_pc'] == 0x1f0c:
+        c['sregw'] = [(n, (v[0], v[1] + 1) if n == 'jr' and isinstance(v, tuple) else v)
+                      for n, v in c['sregw']]
+    return _COMMIT(self, c)
+
+
+def apply_famb4():
+    PU.PU.commit = _commit_ns
+    PU.JMPF8_FAMA_WORDS.update(FAMB4_JMPF8_WORDS)
+    PU.GSET_SHIFT_WORDS.update(FAMB4_SHIFT_WORDS)
+    PU.CND1_WORDS.update(FAMB4_CND1_WORDS)
+    PU.SPECIAL_DST_WORDS.update(FAMB4_JR_WORDS)
+    PU.MULTIWAY_JR_WORDS.update(FAMB4_MULTIWAY_WORDS)
+    PU.J1_CNDF_WORDS.update(FAMB4_J1_WORDS)
+    PU.SPECIAL_DST_WORDS.update(FAMB4_SSE_JR_WORDS)
+    SU.FORMS.update(FAMB4_FORMS)
+
+
+EXT_NS = (('mem', FAMB_MEM), ('regs', (2, 1, 0)))
+# cells = words + 1: 1 (Length 0), 2, 3, 4 (1f11's lc 0), 5, 6, 7; each
+# element size; Length and ElementSize through a REFo and a REFx
+NS_BODY = famb('body', EXT_NS, [(I(0), I(8)), (I(0), I(1)),
+                                (I(1), I(32)), (I(4), I(8)), (I(2), I(16)), (I(32), I(1)),
+                                (I(3), I(16)), (I(2), I(32)), (I(33), I(1)), (I(5), I(8)),
+                                (I(3), I(32)), (I(9), I(8)),
+                                (I(4), I(32)), (I(7), I(16)),
+                                (I(5), I(32)), (I(20), I(8)),
+                                (I(6), I(32)), (I(12), I(16)), (I(192), I(1)),
+                                (R_I6, I(32)), (R_I1, I(16)), (X_I1, I(8)), (I(40), X_I1)])
+FAMB4_CASES = {'new_string': NS_BODY}
+FAMB4_PIN = {'new_string': (23, 23, 82)}      # OBSERVED 2026-12-06
+FAMB4_INJECTIONS = {
+    'synth_ns_form_off': _inj_forms_off('new_string'),
+    'synth_ns_jmpf8_off': _inj_famb2_off('JMPF8_FAMA_WORDS', FAMB4_JMPF8_WORDS),
+    'synth_ns_shl_off': _inj_famb2_off('GSET_SHIFT_WORDS', FAMB4_SHIFT_WORDS),
+    'synth_ns_cnd1_off': _inj_famb2_off('CND1_WORDS', FAMB4_CND1_WORDS),
+    'synth_ns_cnd1_borrow': lambda: PU.CND1_MODE.update({u: 'borrow' for u in FAMB4_CND1_WORDS}),
+    'synth_ns_jr_off': _inj_famb2_off('SPECIAL_DST_WORDS', FAMB4_JR_WORDS),
+    'synth_ns_jr_same_alu': lambda: PU.SPECIAL_DST_SAME_WORDS.update(FAMB4_JR_WORDS),
+    'synth_ns_jr_plus1': lambda: NS_JR_PLUS1.__setitem__(0, True),
+    'synth_ns_multiway_off': _inj_famb2_off('MULTIWAY_JR_WORDS', FAMB4_MULTIWAY_WORDS),
+    'synth_ns_j1_1f0f_off': _inj_famb2_off('J1_CNDF_WORDS', {0x1f0f}),
+    'synth_ns_j1_1f15_off': _inj_famb2_off('J1_CNDF_WORDS', {0x1f15}),
+    'model_new_string_pow2': lambda: pimf.INJECTED.add('new_string_pow2'),
+    'model_new_string_r03_off': lambda: pimf.INJECTED.add('new_string_r03_off'),
+    'model_new_string_fill_off': lambda: pimf.INJECTED.add('new_string_fill_off'),
+}
+FAMB4_INJECT = {    # OBSERVED 2026-12-06
+    'synth_ns_form_off': (23, ['new_string']),
+    'synth_ns_jmpf8_off': (23, ['new_string']),
+    'synth_ns_shl_off': (21, ['new_string']),
+    'synth_ns_cnd1_off': (21, ['new_string']),
+    'synth_ns_cnd1_borrow': (21, ['new_string']),
+    'synth_ns_jr_off': (29, ['new_string', 'set_string_element']),
+    'synth_ns_jr_same_alu': (29, ['new_string', 'set_string_element']),
+    'synth_ns_jr_plus1': (12, ['new_string', 'set_string_element']),
+    'synth_ns_multiway_off': (29, ['new_string', 'set_string_element']),
+    'synth_ns_j1_1f0f_off': (11, ['new_string']),
+    'synth_ns_j1_1f15_off': (6, ['new_string']),
+    'model_new_string_pow2': (19, ['new_string', 'set_string_element']),
+    'model_new_string_r03_off': (23, ['new_string']),
+    'model_new_string_fill_off': (21, ['new_string']),
+    'synth_sse_copy_jr_off': (8, ['set_string_element']),
+    'synth_se_s2imm_plus1': (8, ['set_string_element']),
+    'model_set_str_copy_off': (8, ['set_string_element']),
+    'model_set_str_copy_r03_off': (8, ['set_string_element']),
+}
+
+# -- the same milestone: set_string_element's copy (an MRB-on S, the second
+# milestone's STOP 1f0d).  5067 / 5068 -> 506c calls 1ee7 (new_string's
+# allocation, words + 1 cells, the readings above); 506d-5071 copy the
+# descriptor and the words (the loop counted on the descriptor word);
+# 5072-5075 re-read the copy's descriptor type (5074 MDR1 >> 24, 5075 'and'
+# with EM2's 7), and 5076, DSTF e EM1 10 WRBF clear, writes jr := 5075's
+# ALU result (SPECIAL_DST_WORDS, as 1f0c / 509b: rassy's 'jr', HELD-SOURCE
+# name; previous word's ALU INFERENCE), and returns to 5069, whose goto jr
+# picks the type's arm.  Without 5076 jr is still 1f0c's cell count, and
+# the element is written by the wrong size's arm (a 16-bit string through
+# 507b, the 8-bit one).  The copy is then updated in place, A[w4] :=
+# {STRGo, the copy}; the original is not written (VPIM f_CopyStringMRB).
+FAMB4_SSE_JR_WORDS = {0x5076}
+SSE_COPY = [sse(S16x, I(1), I(0x41)), sse(S16x, I(3), I(0xffff)),
+            sse((ST.STRGx, S8), I(4), I(0x7e)), sse((ST.STRGx, S32), I(0), I(5)),
+            sse((ST.STRGx, S1), I(0), I(0)), sse((ST.STRGx, S1), I(1), I(1)),
+            sse((ST.STRGx, S1L), I(34), I(0)), sse((ST.REFx, SR), I(1), I(0x41))]
+FAMB4_INJECTIONS.update({
+    'synth_sse_copy_jr_off': _inj_famb2_off('SPECIAL_DST_WORDS', FAMB4_SSE_JR_WORDS),
+    'synth_se_s2imm_plus1': lambda: SE_YR_PLUS1.__setitem__(0, True),
+    'model_set_str_copy_off': lambda: pimf.INJECTED.add('set_str_copy_off'),
+    'model_set_str_copy_r03_off': lambda: pimf.INJECTED.add('set_str_copy_r03_off'),
+})
+
+# -- the same milestone: vector (guard, 3ad0) and b_vector (body, 3ad1).
+# Nano-code ACF 4, DFF 2 / 3, ODPF 0, OS1F 0, ODSF 0, TDPF 4, no tag
+# immediate.  Both entries are a JMPF 3 case_branch (3aa0 / 3aa1 | TDAR),
+# the rows one per tag class: the guard's even, the body's odd.  The form
+# 'x_tdar0' (INFERENCE, word-scoped to these two kinds; it lives here, a
+# wrapper round setup.setup, not in setup.py): switch_on_non_vector's
+# 'x_tdar' set-up (MDR1 := A[x], TDAR := the TGT byte of its tag, column
+# 7 - TDPF = 3: HELD table, S_TDAR's reading) but on ODPF 0, as the ODPF 0
+# entries put_marked_value / write_marked_value load MDR1 := the operand
+# for their other row.  Column 3 maps VECT0 .. VECT6 to 6, 8, .. 12 and
+# VECT to 14 (MRB-blind), REF 0, INT 2, LIST 4, STRG 16, UNDF 1a: a row
+# per vector size.  Injection 'synth_vec_form_off' (no form: STOP),
+# 'synth_vec_tdar_col5' (column 5, the other S_TDAR column).
+FAMB5_FORMS = {'vector': ('x_tdar0', None), 'b_vector': ('x_tdar0', None)}
+VEC_TDAR_COL = [None]       # injection: the column, not 7 - TDPF
+_SETUP = SU.setup
+
+
+def _setup_x_tdar0(pu, name):
+    form = SU.FORMS.get(SU.base(name))
+    if form is None or form[0] != 'x_tdar0':
+        return _SETUP(pu, name)
+    pu.tdar = None
+    for k in ('MRP', 'COL'):
+        pu.flags.pop(k, None)
+    idx, start, imm = pu.fw.kl1_entries()[name]
+    nc = SU.nano(pu.fw, idx)
+    pu.ir_c8 = SU.base(name) in SU.IR_C8
+    if nc['ODPF'] != 0 or imm is not None:
+        raise SU.SStageUnknown('x_tdar0 start for %s: ODPF %d, immediate %s'
+                               % (name, nc['ODPF'], imm))
+    own = pu.an[pu.ir_field('x')]
+    if PU.is_stale(own):
+        raise SU.SStageUnknown('x_tdar0 start for %s on a value the harness does not know' % name)
+    pu.wr[SU.mekbn.MDR1] = own
+    pu.wr[SU.mekbn.MAR1] = PU.STALE
+    col = SU.TDAR_COLUMN(nc['TDPF']) if VEC_TDAR_COL[0] is None else VEC_TDAR_COL[0]
+    pu.tdar = ('S', pu.tgt[col][own[0] & 63])
+    return start
+
+
+def apply_famb5():
+    SU.setup = _setup_x_tdar0
+    SU.FORMS.update(FAMB5_FORMS)
+
+
+V0o = (0x10, 0)
+VEC_GUARD = famb('guard', EXT_G, [(V0o, KEEP), (V1o, KEEP), (V2u, KEEP), (V3o, KEEP), (V3x, KEEP),
+                                  (VLo, KEEP), (VLx, KEEP), (S16o, KEEP), (I(3), KEEP),
+                                  ((ATOM, 0x22), KEEP), ((ST.LIST, 0xe0400200), KEEP)])
+VEC_BODY = famb('body', EXT_NS, [(V0o, KEEP), (V1o, KEEP), (V2u, KEEP), (V3o, KEEP), (VLo, KEEP),
+                                (R_V3, KEEP), (R_VL, KEEP), (V3x, KEEP), (X_V3, KEEP)])
+FAMB5_CASES = {'vector': VEC_GUARD, 'b_vector': VEC_BODY}
+# FIRMWARE DIFFERS FROM THE CONTRACT (OBSERVED 2026-12-06): b_vector on an
+# MRB-on short vector (held directly, or reached through a REFx) passes
+# the vector through as it is (3ad1 -> 3aad: A[z] := MDR1, no memory
+# written); VPIM kblt_b_vector_size copies it (f_CopyShortVectorMRB, 'A3
+# := a copy of A1').  pimm.py gives X itself (OURS).
+FAMB5_UNEQUAL = {('b_vector', 'body', V3x, KEEP, EXT_NS), ('b_vector', 'body', X_V3, KEEP, EXT_NS)}
+FAMB5_PIN = {'vector': (11, 11, 14), 'b_vector': (9, 7, 22)}     # OBSERVED 2026-12-06
+FAMB5_INJECT = {    # OBSERVED 2026-12-06
+    'synth_vec_form_off': (20, ['b_vector', 'vector']),
+    'synth_vec_tdar_col5': (14, ['b_vector', 'vector']),
+    'model_b_vector_no_copy': (2, ['b_vector']),
+}
+FAMB5_INJECTIONS = {
+    'synth_vec_form_off': _inj_forms_off('vector', 'b_vector'),
+    'synth_vec_tdar_col5': lambda: VEC_TDAR_COL.__setitem__(0, 5),
+    'model_b_vector_no_copy': lambda: pimf.INJECTED.add('b_vector_no_copy'),
+}
+
 
 _SAVE = {}
 SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
@@ -901,6 +1132,9 @@ def clear_injections():
     PU.ALF_OVF_FALSE[0] = False
     TTV_501A_MODE[0] = None
     SUB1_AS_SUB[0] = False
+    NS_JR_PLUS1[0] = False
+    SE_YR_PLUS1[0] = False
+    VEC_TDAR_COL[0] = None
     pimf.INJECTED.clear()
 
 
@@ -923,6 +1157,18 @@ if FAMB3_PIN is not None:
 INJECTIONS.update(FAMB3_INJECTIONS)
 if FAMB3_INJECT is not None:
     INJECT.update(FAMB3_INJECT)
+CASES.update(FAMB4_CASES)
+CASES['set_string_element'] = SSE_BODY + SSE_COPY
+CASES.update(FAMB5_CASES)
+KNOWN_UNEQUAL |= FAMB5_UNEQUAL
+PIN.update(FAMB5_PIN)
+INJECTIONS.update(FAMB5_INJECTIONS)
+INJECT.update(FAMB5_INJECT)
+if FAMB4_PIN is not None:
+    PIN.update(FAMB4_PIN)
+INJECTIONS.update(FAMB4_INJECTIONS)
+if FAMB4_INJECT is not None:
+    INJECT.update(FAMB4_INJECT)
 
 
 def all_cases():

@@ -75,8 +75,8 @@ PU_OPEN = [
      ' (FAMB_CND1_WORDS: F3 family (B)), the string element\'s bound 50bb / 50ad'
      ' (FAMB2_CND1_WORDS: F3 family (B), second milestone), and SYNTHETIC the multiply'
      ' copy 24d4 / 24d8 / 24d9 (MUL2_CND1_WORDS, the factor order: discriminated by the'
-     ' product, the loop\'s 5-digit cap makes the wrong order overflow); synth_check 35 kinds'
-     ' 450 cases, 446 equal, 4 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
+     ' product, the loop\'s 5-digit cap makes the wrong order overflow); synth_check 38 kinds'
+     ' 501 cases, 495 equal, 6 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
      ' done until re-run at a reached shape; the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),

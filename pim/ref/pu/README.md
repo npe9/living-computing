@@ -53,7 +53,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
-| [`readme/family_b.md`](readme/family_b.md) | 277 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6 on the held words from SYNTHETIC pre-states, the FINDING (the guard's element without the vector's MRB), what remains |
+| [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 203 | F3 family (D): the SCSI built-ins `scsi_init` / `scsi_where` from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 a micro-trap |
 
 ## Current state, per topic
@@ -191,10 +191,14 @@ done until re-run at a reached shape. multiply / divide / modulo remain.
 Story: [`readme/family_a.md`](readme/family_a.md).
 
 **F3 family (B), SYNTHETIC (`synth_check.py`, `../pimf/vector.py`).**
-vector_element, b_vector_element, string, b_string and put_vector_N
-1 / 2 / 5 / 6: 8 kinds, 44 cases, 42 equal, 2 pinned FINDING (the
-guard copies the element without the vector's MRB; VPIM ORs it in).
-44 held words run by no pinned run. string_element and the rest remain.
+vector_element, b_vector_element, string, b_string, put_vector_N
+1 / 2 / 5 / 6, string_element, b_string_element, set_string_element
+(with the copy of an MRB-on string), new_string, vector and b_vector:
+14 kinds of family (B); all families 38 kinds, 501 cases, 495 equal.
+FINDINGs pinned: the guard copies the element without the vector's MRB
+(VPIM ORs it in); b_vector passes an MRB-on vector through (VPIM copies
+it). 1f0d decoded (rassy base(goto(jr), 1E30)). change_element_size,
+the string compares, copy / move / search remain.
 Story: [`readme/family_b.md`](readme/family_b.md).
 
 **F3 family (D), SYNTHETIC (`synth_scsi.py`).** `scsi_init` and

@@ -576,3 +576,284 @@ element per word.
 - **509a's YR := EM3:** still NOT discriminated (0 cases change).
 - **set_vector_element's synthetic arms:** structs.py's R03 tag issue is
   left to that file's owner, as recorded above.
+
+## F3 family (B), third milestone (2026-12-06)
+
+**SYNTHETIC and MODEL-STARTED, as before.** Same harness and bases. The
+readings live in `ref/pu/synth_check.py` (`FAMB4_*`, `apply_famb4()`;
+`FAMB5_*`, `apply_famb5()`), applied for synth_check's own runs only.
+No pu.py, setup.py, pimm.py or BSV edit: no pinned run and no sweep word
+moves (plan F5 moves them).
+
+All families now: **38 kinds, 501 cases, 495 equal, 6 KNOWN_UNEQUAL**
+(the 2 multiply, the 2 vector_element and 2 new b_vector FINDING cases).
+Family (B) adds new_string, vector and b_vector, and 8 copy cases to
+set_string_element.
+
+| kind | cases | equal | words |
+|---|---|---|---|
+| new_string | 23 | 23 | 82 |
+| vector | 11 | 11 | 14 |
+| b_vector | 9 | 7 | 22 |
+| set_string_element | 28 (was 20) | 28 | 107 (was 76) |
+
+### 1f0d decoded (the second milestone's blocker)
+
+1f0d (`JMPF 1, EM 1e3d`) is **base(goto(jr), 1E30)**:
+- **HELD-SOURCE.** rassy's `special_jump/8` (@30ec) keys a JMPF 1 word
+  on EM3. Key d (@31a1) prints `base`, then the pool constant its
+  `pmi 49 00 cf 2e` operand names, then the long address. That operand
+  lands on the third of special_jump's pool slots: the one after
+  `if cond` / `if not cond`, holding `goto jr` (`ptfdump.py pimmutil
+  rassy --list`). Key c prints `base(goto(N), jr)` instead.
+- **The census.** Image 2 has 70 JMPF 1 words with EM3 = d, which is
+  rassy.md's count for `base(goto(jr), N)`. 1f0d is one of them, beside
+  1da3, 509c and 5069 (already read so), and 1f0a, 1c3e, 1c54, 31b1,
+  3210 and 4e39 (the size tables of docs/pseudo_pimm_microcode.md).
+- **jr is written by 1f0c.** Its DSTF e, EM1 10, WRBF clear is `jr`
+  (rassy `special_registers/3`, HELD-SOURCE name, as 509b). It takes the
+  previous word's ALU result (SPECIAL_DST_PREV_ALU, INFERENCE): 1f0b's
+  MAR1 := MDR1 + 0, the record's cell count n.
+- So 1f0d = 1e30 | n (MULTIWAY_JR_WORDS; base | jr is INFERENCE, as
+  1da3). The entries are 1e31 R19 (1 cell), 1e32 R1a (2), and 1e33-1e37
+  the sized allocators 3 .. 7. 1e30 is {VECT0o, 0}.
+- **The endless fill loop was not 1f0d.** With the goto jr reading it
+  still looped. The cause was 1f0f: a JMPF 1 conditional return whose
+  CNDF 3 (the sign of n - 4) formed no COND. So 1f10's branch to the
+  short tail was not taken, and 1f11 set lc := n - 4 = -1.
+
+### new_string (body, 1e8a)
+
+Operands: x Length, y ElementSize, z ^String, one cell (`asm/bltdir.py`
+'iio'; pimm.py `i_new_string`). VPIM's b_new_string has two cells and
+A1 the output: a different order.
+
+The words:
+- 1e8a / 1e8b call 0d87 / 0d88 (W11 / W12).
+- 1e8c-1e94 test the tags and the size 1 / 8 / 16 / 32.
+- 1e95-1ea2 form the descriptor's top bits and the word count, and check
+  the count against (10 : 2a).
+- 1ea3 calls 1ee8, new_vector's allocation, with MDR1 = words + 1.
+- 1ea4 calls 1f0e, the zero fill. 1ea5-1ea7 write the descriptor and
+  A[z] := {STRGo, it}.
+- Length 0 is a one-cell record: 1e96 -> 1ea8 -> 3326 (R19), no fill.
+
+**Decisions** (`FAMB4_*`; INFERENCE unless marked, word-scoped, each with
+an injection):
+- 1f0d goto jr (above). Injections: `synth_ns_multiway_off`,
+  `synth_ns_jr_off` (STOP), `synth_ns_jr_same_alu` (1f0c's own ALU, 0:
+  1e30, a WRONG record), `synth_ns_jr_plus1` (a WRONG VALUE: one size
+  up).
+- 1f0f and 1f15 J1_CNDF_WORDS (as 297a / 509e: a return has no target
+  nibble for CNDF to select):
+  - 1f0f CNDF 3 = sign, so n < 4 takes the tail 1f15-1f17.
+  - 1f15 CNDF 6 = lc_one (lc before the word), which 1f16's `return ?`
+    tests.
+  - `synth_ns_j1_1f0f_off`: the 2- and 3-cell records loop to the step
+    limit.
+  - `synth_ns_j1_1f15_off`: only the 2-cell records change. The fill
+    writes a third zero into the next free record's first cell.
+- 1e8d JMPF 8 `goto if cond` on 1e8c's CNDF 8 (Length's tag INTo), as
+  JMPF8_FAMA_WORDS (rassy arm 8, the kind HELD-SOURCE). Injection
+  `synth_ns_jmpf8_off`. Family (A)'s `synth_jmpf8_not` / `_off` act on
+  the whole set and now change new_string too (re-pinned 13 -> 36,
+  18 -> 41).
+- 1ea0 shift_left (rassy name HELD-SOURCE): the pad into the
+  descriptor. Injection `synth_ns_shl_off`.
+- 1ea1 CNDF 1 = carry: the word count against (10 : 2a). That cell's
+  value is OURS, so the boundary is NOT discriminated. Injections
+  `synth_ns_cnd1_off` and `synth_ns_cnd1_borrow`.
+- FORMS new_string = (None, None). Injection `synth_ns_form_off`.
+
+**The contract** (`ref/pimf/vector.py` new_string_1e8a):
+- **Sources.** pimm.py `new_string` / `make_string` give the descriptor
+  {CDESC, pad << 27 | type << 24 | words} (PRINTED, kbnheap.kl1
+  string_cdesc) and the zero words. VPIM `kblt_b_new_string`
+  (klb_body_blt_struct.psl.c 803-) and `f_AllocString` /
+  `f_InitializeString` (f_reduce_string_ope.psl.c 49-100), HELD-SOURCE,
+  give the checks and the fill.
+- **The free list per size: HELD-derived, labelled.** words + 1 cells
+  off R19 (1), R1a (2) or (10 : n) (3 .. 7), the lists put_vector_N
+  takes. VPIM's size classes are powers of two
+  (`s_AllocStrgMRBoffWithDesc_Sub`, str_string.psl.c 438-).
+  `model_new_string_pow2` (VPIM's classes): 19 cases change.
+- **R03: HELD-derived, labelled.** It is the fill's lc: n - 1 for 2 or 3
+  cells, -1 from 4, and 3326's 0d for 1 cell. `model_new_string_r03_off`.
+- `model_new_string_fill_off`: the 21 cases with words change.
+- 8 cells or more, a negative or non-integer Length, and a size not
+  1 / 8 / 16 / 32 are Unreached.
+
+**Cases (23, all equal):**
+- cells 1 to 7, each element size, including 1f11's lc 0 at 4 cells;
+- the 1-bit 33 (pad 31) and 192;
+- Length through a REFo and a REFx, and ElementSize through a REFx.
+
+**Observed, not compared:**
+- 8 cells or more (13 16-bit elements on): STOP 1f07 shift_left, ahead
+  of 1f08's prior and 1f0a's second goto jr into 1e38-1e3d.
+- Length -1 or an atom, and size 4 or an atom: the exception, STOP 6c81
+  (CCF 0e).
+
+### set_string_element's copy (an MRB-on S)
+
+The words:
+- 5067 / 5068 -> 506c call 1ee7: new_string's allocation (the readings
+  above).
+- 506d-5071 copy the descriptor and the words.
+- 5072-5075 re-read the copy's type.
+- 5076 (DSTF e, EM1 10, WRBF clear) writes jr := 5075's ALU result (the
+  type: SPECIAL_DST_WORDS, as 1f0c) and returns to 5069, whose goto jr
+  picks the size's arm.
+
+Without 5076, jr is still 1f0c's cell count, and a 16-bit string is set
+by the 8-bit arm (`synth_sse_copy_jr_off`: 8 cases).
+
+The contract (VPIM `kblt_b_set_string_element`, `f_CopyStringMRB`):
+- the copy is allocated as new_string's and updated in place;
+- A[w4] := {STRGo, the copy}, and the original is not written;
+- R03 := {CDESC, 0}, the copy loop's counter (HELD-derived:
+  `model_set_str_copy_r03_off`);
+- `model_set_str_copy_off` (in place): 8 cases change.
+
+Cases (8, all equal): a 16-bit (two), an 8-bit, a 32-bit, a 1-bit (two),
+the 40-bit 1-bit, each with its MRB on, and a 16-bit through a REFx.
+
+### 509a's YR := EM3: discriminated now
+
+509c is `W1c := MDR2 + YR`: the word count plus 509a's YR = 1, so W1c is
+the cell count. The copy path reads it at 5068 (MDR1 := W1c, the size
+1ee7 allocates) and in the copy loop. The other paths overwrite YR, as
+the second milestone found, and never read W1c.
+- `synth_se_s2imm_off` (YR := R17 / ssp) now changes the 8 copy cases
+  (STOP 5071, a read past the string). It was 0 before.
+- `synth_se_s2imm_plus1` (YR := 2, a WRONG VALUE): the same 8 cases
+  (STOP 5072).
+
+### vector (guard, 3ad0) and b_vector (body, 3ad1)
+
+Nano-code: ACF 4, DFF 2 / 3, ODPF 0, TDPF 4, no tag immediate. Each
+entry is a JMPF 3 case_branch, 3aa0 / 3aa1 | TDAR: the guard's rows
+even, the body's odd.
+
+**The form `x_tdar0`** (INFERENCE, a wrapper round `setup.setup` in
+synth_check, word-scoped to these two kinds; `FAMB5_FORMS`):
+- MDR1 := A[x], TDAR := the TGT byte of its tag, column 7 - TDPF = 3.
+  That is switch_on_non_vector's `x_tdar` (HELD table, S_TDAR's reading)
+  on ODPF 0, as the ODPF 0 entries put_marked_value and
+  write_marked_value load MDR1 := the operand.
+- Column 3 maps VECT0 .. VECT6 to 6, 8, .. 12 and VECT to 14, all
+  MRB-blind; REF 0, INT 2, LIST 4, STRG 16. So 3aa6 / 3aa8 .. 3aae write
+  the sizes 0 .. 4, 3ab4 a long vector's size cell (3ad4-3ad6), and the
+  rest fail the guard (3ad9 / 3ada) or go to the body's exception (3ade).
+  The body's REF row 3aa1 calls 0d87 and re-enters 3ad1.
+- `synth_vec_form_off` (STOP): 20 cases. `synth_vec_tdar_col5` (the other
+  S_TDAR column): 14.
+
+**The contract** (vector_3ad0, b_vector_3ad1):
+- Sources: pimm.py `i_vector` / `i_b_vector`, VPIM `kblt_vector_size`
+  (guard, operand pre-dereferenced) and `kblt_b_vector_size`
+  (klb_body_blt_struct.psl.c 80-145).
+- Guard cases (11, all equal): VECT0 .. VECT3, VECT3x, a long vector o
+  and x, and the fails (a string, an integer, an atom, a list).
+- Body cases (9, 7 equal): VECT0 .. VECT3, a long vector, through a REFo
+  (V3 and the long one), and the 2 FINDING cases below.
+
+**FINDING (SYNTHETIC, 2 cases, `FAMB5_UNEQUAL`):** b_vector on an MRB-on
+short vector (V3x held directly, or V3 through a REFx) passes the vector
+through as it is.
+- The held words: 3ad1 -> 3aad, A[z] := MDR1, no memory written.
+- VPIM's `kblt_b_vector_size` copies it (`f_CopyShortVectorMRB`: "A3 :=
+  a copy of A1").
+- pimm.py gives X itself (OURS).
+- `model_b_vector_no_copy`: both cases become equal.
+- An MRB-on long vector's copy is not modelled (Unreached).
+
+### Held words
+
+185 distinct run by the new kinds and copy cases. 99 of them were not
+run by an earlier synth kind, and **79 are run by no pinned run either**:
+1e32-1e37 1e8a-1e8d 1e90-1ea9 1ee7 1f0b-1f0d 1f15-1f16 332d 333e-333f
+3aa1-3aa2 3aa4 3aa6-3aad 3ab4-3ab6 3ad0-3ad6 3ad9-3ada 506c-5076.
+
+### INFERENCE list (this milestone)
+
+- 1f0c / 5076 jr := the previous word's ALU result (the jr name is
+  HELD-SOURCE);
+- 1f0d base | jr (the goto jr form is HELD-SOURCE);
+- 1f0f / 1f15 a JMPF 1 return's CNDF forms COND;
+- 1e8d JMPF 8 timing;
+- 1ea1 carry;
+- the x_tdar0 form;
+- the free list per string size (HELD-derived), and 7 cells off
+  (10 : 7) by the same table;
+- R03 after new_string and after the copy (HELD-derived).
+
+### Injections, OBSERVED (`synth_check.py --suite`, PASS)
+
+| injection | cases changed | kinds |
+|---|---|---|
+| synth_ns_form_off | 23 | new_string |
+| synth_ns_jmpf8_off | 23 | new_string |
+| synth_ns_shl_off | 21 | new_string |
+| synth_ns_cnd1_off | 21 | new_string |
+| synth_ns_cnd1_borrow | 21 | new_string |
+| synth_ns_jr_off | 29 | new_string set_string_element |
+| synth_ns_jr_same_alu | 29 | new_string set_string_element |
+| synth_ns_jr_plus1 | 12 | new_string set_string_element |
+| synth_ns_multiway_off | 29 | new_string set_string_element |
+| synth_ns_j1_1f0f_off | 11 | new_string |
+| synth_ns_j1_1f15_off | 6 | new_string |
+| model_new_string_pow2 | 19 | new_string set_string_element |
+| model_new_string_r03_off | 23 | new_string |
+| model_new_string_fill_off | 21 | new_string |
+| synth_sse_copy_jr_off | 8 | set_string_element |
+| synth_se_s2imm_plus1 | 8 | set_string_element |
+| model_set_str_copy_off | 8 | set_string_element |
+| model_set_str_copy_r03_off | 8 | set_string_element |
+| synth_vec_form_off | 20 | b_vector vector |
+| synth_vec_tdar_col5 | 14 | b_vector vector |
+| model_b_vector_no_copy | 2 | b_vector |
+
+Re-pinned by the new cases (the shared 0d87 / 0d88, 5098-50c1, the copy
+cases):
+- synth_jmpf8_not 13 -> 36; synth_jmpf8_off 18 -> 41;
+- synth_famb_cancel_off 5 -> 6; synth_famb_adf3_off 5 -> 8;
+- model_refx_no_mrb 2 -> 3; model_r03_pos_off 39 -> 41;
+- model_w4_second_byte 53 -> 61; synth_se_s2imm_off 0 -> 8;
+- synth_se_jr_off, _jr_same_alu, _multiway_off, _cnd1_off and
+  _cnd1_borrow 56 -> 64; synth_se_shl_off 29 -> 33;
+- synth_se_adf3_off 1 -> 2;
+- synth_sse_form_off and _multiway_off 20 -> 28; synth_sse_shl_off
+  15 -> 21; _low5_off 1 -> 2; _sub1_off and _sub1_as_sub 7 -> 10;
+  _const_off 3 -> 5;
+- model_set_str_low_first 18 -> 25.
+
+The kinds each changes are in `synth_check.py`'s INJECT dicts.
+
+### Re-diff and the pinned runs
+
+`tools/inject_rediff.sh 6a62e5f8`: 487 injections re-run, 0 lost, 0
+gained, 1 changed (u3_goals `execute_mdr1_stale`, the traceback's path
+only, as before). u3e_ipl 1148/1157 unchanged; pimf_vs_u3e 1152/1152
+PASS; quick_checks PASS (35 checks).
+
+### Probed, not added (step 3)
+
+Each with form (None, None), strings planted:
+- change_element_size and string_less_than / string_not_less_than share
+  5715-571d. They STOP at 571b shift_left. With 571b read so (probe
+  only), they STOP at 56ff / 570d and 56e2, more shift_left words.
+  string_less_than of an 8-bit and a 16-bit string ran to its end there
+  (37 words, not compared).
+- copy_string_elements, move_string_elements and search_character read
+  A[17..19] at 0d8a: their second cell's operand layout is not set.
+- search_characters and string_operation went to the exception (STOP
+  1927) on the operands tried.
+
+### What remains
+
+- new_string past 7 cells (1f07 shift_left, 1f08 prior, 1f0a's goto jr
+  into 1e38-1e3d).
+- An MRB-on long vector in b_vector (VPIM's copy).
+- The step-3 kinds above.
+- set_vector_element's R03 tag issue (structs.py), left to its owner.
