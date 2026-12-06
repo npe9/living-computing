@@ -1135,6 +1135,42 @@ GSET_SHIFT_WORDS.update(DIV_SHIFT_WORDS)
 # is the sequencer's), word-scoped to 2548.  Injection
 # 'synth_end_mstk_off' (STOP 2548: an end with a return pending).
 END_DROPS_MSTK_WORDS = {0x2548}
+# F3 family (B), first milestone (2026-12-06, SYNTHETIC: ref/pu/synth_check.py,
+# ref/pu/readme/family_b.md): the short vector's bound check 5020, 'XR -
+# MDR2' (the index less the size 501a-501c take from the vector's tag),
+# CNDF 1: 'carry' as 502c, the long vector's (seventeenth step), so COND =
+# index >= n unsigned, and the next word's goto takes it to 5030, the
+# exception (5030 -> 504e -> 1924).  INFERENCE (as 502c), word-scoped.
+# Discriminated by the in-range indices (0 .. n-1 pass); the boundary n
+# itself NOT run (the exception).  Injections 'synth_famb_cnd1_off' (STOP
+# 5020), 'synth_famb_cnd1_borrow' (an in-range index goes to the exception).
+FAMB_CND1_WORDS = {0x5020}
+CND1_WORDS.update(FAMB_CND1_WORDS)
+# The same milestone: 0dcb and 0dd0, the rows of 0d90's tag case for a
+# short vector of three (VECT3, b_vector_element's A[x] through a REFo)
+# and a string (STRGo, b_string's), the same word as 0dcf (MDR2 := R19,
+# R19 := {VECT1o, MAR1}, CCF f cancel): MAR2 kept (CANCEL_KEEP_MAR2_WORDS,
+# INFERENCE as 0dcf, word-scoped), so 0d95 returns the value reached.
+# Injection 'synth_famb_cancel_off' (0d95 returns STALE: STOP 501b / 3add).
+FAMB_CANCEL_WORDS = {0x0dcb, 0x0dd0}
+CANCEL_KEEP_MAR2_WORDS.update(FAMB_CANCEL_WORDS)
+# The same milestone: 0dab and 0da2, the REFx rows of 0d87's and 0d88's
+# dereference (0d9c's tag case on the word the REFx points at; 0dab for a
+# short vector, 0da2 for an integer): ADF 3 = (mdr1, mar1) := the value
+# reached (ADF3_WORDS, rassy's pair, HELD-SOURCE name, as 0d95), 0dab's
+# 'em2_30' the REFx's MRB put on it (the vector reached through a REFx is
+# shared: PDSS deref.c SetAll(.., MRBON), as pimm.py's deref).
+# Word-scoped (family (A) left 0da2 STOP: "a body's y as a REFx").
+# Injection 'synth_famb_adf3_off' (STOP 0dab / 0da2).
+FAMB_ADF3_WORDS = {0x0dab, 0x0da2}
+ADF3_WORDS.update(FAMB_ADF3_WORDS)
+# The same milestone: 3ae9, b_string's last data word (MDR1 := W11, the
+# string; R04 := R04 + 1, SC2F 3 with WRBF set): the second cell pulled
+# into IR (PULL_WRBF_WORDS, INFERENCE as 500b, word-scoped), so 3aea's
+# opd8 is the second cell's w4 (^NewString).  Without it opd8 is the
+# first cell's opcode register (A0b).  Injection 'synth_famb_pull_off'.
+FAMB_PULL_WORDS = {0x3ae9}
+PULL_WRBF_WORDS.update(FAMB_PULL_WORDS)
 
 
 class _Poison(object):

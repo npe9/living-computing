@@ -753,3 +753,4 @@ import bodies  # noqa: E402,F401
 import heap  # noqa: E402,F401
 import structs  # noqa: E402,F401
 import arith  # noqa: E402,F401  (F3 family (A): the integer built-ins)
+import vector  # noqa: E402,F401  (F3 family (B): the vector and string built-ins)
