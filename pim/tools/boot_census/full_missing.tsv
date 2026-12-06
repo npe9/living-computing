@@ -26,9 +26,7 @@ first	count	kind	decode names without a form	entry	reach(words, >=6800, empty, j
 194525984	108	predicate_to_code	predicate_to_code	2f3->1ae4	452 words; upper: 6c22<-19c8@20 6c21<-1a31@21 75b6<-0353@67; empty ['0d9d']; jmpf2 1
 194558439	161	code	code	3fa->3aca	3 words; upper: ; empty []; jmpf2 0
 195115968	164	apply	apply	2f1->1aa6	553 words; upper: 6c21<-4d42@16 6c22<-19c8@20 75b6<-0353@67; empty ['0d9d', '1a12']; jmpf2 1
-195117227	1	scsi_where	scsi_where	2a0->61b2	83 words; upper: ; empty []; jmpf2 0
 195117616	279	enqueue_goal_to_processor	enqueue_goal_to_processor	365->4c67	517 words; upper: 6c21<-4cbe@15 6c22<-1982@26 75b6<-0353@63; empty ['0d9d', '1a12']; jmpf2 1
-195117705	1	scsi_init	scsi_init	2df->6153	44 words; upper: ; empty []; jmpf2 0
 195119033	20932	floating_point	floating_point	3e6->35e0	4 words; upper: ; empty []; jmpf2 0
 195119076	263	divide	divide	3f7->3a80	417 words; upper: 6c22<-1982@27 6c21<-1a31@28 75b6<-0353@74; empty []; jmpf2 0
 195119541	73	multiply	multiply	3f6->3a78	393 words; upper: 6c22<-2546@16 6c21<-1a31@31 75b6<-0353@77; empty []; jmpf2 0

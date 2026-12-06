@@ -368,6 +368,28 @@ suite at the end.
     80, the CSP stops the PE (`ref/pu/readme/u3e.md` "the cell 202 probe").
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
+- **Progress, family (D), first milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_d.md`).** `ref/pu/synth_scsi.py` runs `scsi_init`
+  and `scsi_where` from pimf's state at 455, with the instruction and the
+  CSP's parameter cells replaced. The model is `ref/pimf/scsi.py`, written
+  from VPIM's PIM/s `kblt_b_simple_scsi_init` / `_where` and PIMOS's
+  `scsi_conf.kl1`.
+  - Result: 2 kinds, 28 cases, 17 equal, 0 unequal, 11 not modelled by
+    pimf (the held lists pinned as OBSERVED); 88 held words.
+  - **The "1a0" mailbox above is the old 6-bit reading.** It is (10 : 0),
+    peno in the CSP's table. `scsi_init` writes (10 : 63) and (10 : 61),
+    VPIM's `D_ScsiSelectVect` / `D_ScsiInterruptStr` (INFERENCE).
+    `scsi_where` reads pecx / pecy (plain a4 / a5).
+  - **6c06 is the micro-trap table's class 2** (6c34). It is reached from
+    21 unhandled rows of `scsi_command`'s case table 6000-602f. It is not
+    a device call. `scsi_command`'s device side is the command records
+    (PIMM.PARAM `cmdrecn` 5, `screcb` (10 : 15C00)): not yet run.
+  - Decisions (INFERENCE, word-scoped): 615c shift_left; 3346 (the sized
+    allocator's return) leaves the S1 value unstamped. No pinned run
+    moved but the WCS sweep (615c: 21262 -> 21263 records).
+  - FINDING against pimm.py (left alone, decision 4): the firmware's Info
+    is {16384, 4096, 1, V} and Obj is peno << 16. pimm.py's stand-in
+    values are {MAX_BUFFER, 8, 4, 0} and 1.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

@@ -54,6 +54,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 277 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6 on the held words from SYNTHETIC pre-states, the FINDING (the guard's element without the vector's MRB), what remains |
+| [`readme/family_d.md`](readme/family_d.md) | 194 | F3 family (D): the SCSI built-ins `scsi_init` / `scsi_where` from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 a micro-trap |
 
 ## Current state, per topic
 
@@ -166,7 +167,7 @@ whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
 **F2, the routine harness (`routine_check.py`).** The held words run one
 instruction from a pre-state the firmware-level model (`../pimf/`)
 generated, and the result is compared with the model's step.
-- Of the 91 form kinds (80 before F3 family (A)), 66 are reached and 65 have every sample equal
+- Of the 93 form kinds (80 before F3 family (A), 91 before (D)), 66 are reached and 65 have every sample equal
   (MODEL-STARTED; `--suite` 281 of 284 samples equal; `switch_on_non_vector`'s
   REFo sample at k 1152 equal since F3 (C), past 1152).
 - `put_structured_constant` stops at 31db: a COND carried across the
@@ -195,6 +196,16 @@ vector_element, b_vector_element, string, b_string and put_vector_N
 guard copies the element without the vector's MRB; VPIM ORs it in).
 44 held words run by no pinned run. string_element and the rest remain.
 Story: [`readme/family_b.md`](readme/family_b.md).
+
+**F3 family (D), SYNTHETIC (`synth_scsi.py`).** `scsi_init` and
+`scsi_where` (first met at boot instruction 195,117,227) run from a pimf
+pre-state at 455 with the instruction and the CSP's parameter cells
+(peno, pecx, pecy) replaced: 2 kinds, 28 cases, 17 equal to
+`../pimf/scsi.py` (from VPIM's PIM/s firmware and PIMOS's scsi_conf.kl1),
+11 that pimf does not model (the held lists pinned as OBSERVED). The
+plan's "1a0 mailbox" is the (10 : N) area; `scsi_command`'s 6c06 is the
+micro-trap table's class 2. `scsi_command` remains.
+Story: [`readme/family_d.md`](readme/family_d.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added

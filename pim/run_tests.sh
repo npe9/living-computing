@@ -53,6 +53,8 @@ echo "=== the routine harness: the held words from the model's mid-run pre-state
 python3 ref/pu/routine_check.py --suite
 echo "=== F3 families (A) and (B): the integer, vector and string built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_check.py) ==="
 python3 ref/pu/synth_check.py --suite
+echo "=== F3 family (D): the SCSI built-ins scsi_init / scsi_where on the held words from SYNTHETIC pre-states (ref/pu/synth_scsi.py) ==="
+python3 ref/pu/synth_scsi.py --suite
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="

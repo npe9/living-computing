@@ -1183,6 +1183,30 @@ ADF3_WORDS.update(FAMB_ADF3_WORDS)
 # first cell's opcode register (A0b).  Injection 'synth_famb_pull_off'.
 FAMB_PULL_WORDS = {0x3ae9}
 PULL_WRBF_WORDS.update(FAMB_PULL_WORDS)
+# F3 family (D) (2026-12-06, SYNTHETIC: ref/pu/synth_scsi.py,
+# ref/pu/readme/family_d.md; this agent's words only).
+# scsi_init's 615c MDR1 := MDR1 shift_left 10 (AS1F 2 / AS2F 0: MDR1 with
+# the EM1 constant 10h, rassy's with_constant, as 1d9d / 1da5), MDR1 the
+# cell (10 : 0) that 6159-615b read (the CSP's csp_system_address_table
+# names it peno).  INFERENCE (as 4d3d; the name HELD-SOURCE); the amount
+# discriminated by synth_scsi's peno values 1, 5, 7f, 12345 against VPIM's
+# kblt_b_simple_scsi_init (b_ShiftLeftImmediateWithTag ..., _SHIFT_LEN_16).
+# Injection 'synth_scsi_shl_off' (STOP 615c, ALU operation shift_left).
+SCSI_SHIFT_WORDS = {0x615c}
+GSET_SHIFT_WORDS.update(SCSI_SHIFT_WORDS)
+# 3346, the sized allocator's return word (3331-3346, every size; TGIF 3,
+# SD1F 2, SC1F d = W(EM1) = W1c, the {VECTko, cell} 3343 made; JMPF 1, so
+# EM2 06 is also return-address bits): the S1 value goes to MDR1 and MAR1
+# WITHOUT the EM2 stamp; the ALU's (R1f's) stamp stays.  INFERENCE,
+# word-scoped.  Discriminated: scsi_init's 6165 (A[z] := MDR1, no stamp of
+# its own) and scsi_where's 61ea (the list's car := MDR1) must give a
+# 4-vector (VPIM s_AllocVect4; PIMOS scsi_conf.kl1's [{0,0,0,6}]); the
+# stamp gives {REFo, cell} (an INTo when dereferenced) and an EM1 stamp
+# VECT6o.  Every other caller of 3331-333f (new_vector 1e85, ...) stamps
+# MDR1 itself, so no pinned run moves.  The other 47 image-2 words with
+# TGIF 3 and an S1 destination keep the stamp.  Injection
+# 'synth_scsi_3346_stamped'.
+TGIF3_S1_PLAIN_WORDS = {0x3346}
 
 
 class _Poison(object):
@@ -3017,7 +3041,8 @@ class PU:
             if sd1 not in WNAME and not pair:
                 raise Unmodelled(upc, 'SD1F %d' % sd1)
             v = self.s1_seen = self.read_sel(upc, x, sc1)
-            if field(x, 'TGIF') & 1 and not is_stale(v):
+            if field(x, 'TGIF') & 1 and not is_stale(v) \
+                    and not (field(x, 'TGIF') == 3 and upc in TGIF3_S1_PLAIN_WORDS):
                 v = (self.stamp_tag(x), v[1])
             for r in pair or (sd1,):
                 new[r] = v

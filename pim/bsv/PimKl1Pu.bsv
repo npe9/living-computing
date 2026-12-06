@@ -468,7 +468,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       o.stop = r.stop; o.reads = addRd(o.reads, r.log); o.rfar = addStep(o.rfar, r.step);
       o.s1 = tagged Valid r.v;
       PV v = r.v;
-      if (fTGI(x)[0] == 1 && v.k != KStale) begin
+      if (fTGI(x)[0] == 1 && v.k != KStale
+          && !(fTGI(x) == 3 && upc == 'h3346)) begin     // F3 family (D): pu.TGIF3_S1_PLAIN_WORDS
         if (v.k != KVal) o.stop = o.stop | sb(27);
         v = PV { k: v.k, tag: stampTag(x), v: v.v };
       end
@@ -640,7 +641,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h24dd || upc == 'h24e5 || upc == 'h24e7 || upc == 'h24ed   // pu.MUL2_SHIFT_WORDS
                   || upc == 'h2526 || upc == 'h252a || upc == 'h252b || upc == 'h252c   // pu.DIV_SHIFT_WORDS
                   || upc == 'h252f || upc == 'h2530 || upc == 'h2533 || upc == 'h2534
-                  || upc == 'h251d || upc == 'h251e)
+                  || upc == 'h251d || upc == 'h251e
+                  || upc == 'h615c)                      // F3 family (D): pu.SCSI_SHIFT_WORDS
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS
