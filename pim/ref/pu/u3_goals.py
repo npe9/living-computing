@@ -1552,10 +1552,11 @@ def run(verbose=False, entry=None, prog=None):
                 # pimm.py's end; the firmware has dispatched the boot goal,
                 # whose code no held source gives (BOOT_CODE_STOP)
                 bc = p.r.get(R_PC)
-                out['stop'] = (k + 1, None, BOOT_CODE_STOP,
-                               'the boot goal dispatched at the empty queue, its code at'
-                               ' cell %x, which no held source gives' % (bc[1] if bc else 0))
+                out['stop'] = (k + 1, None, BOOT_CODE_STOP, BOOT_CODE_WHY % (bc[1] if bc else 0))
                 print('STOP %2d %5s %-22s %s' % (k + 1, '-', BOOT_CODE_STOP, out['stop'][3]))
+                if (prog or 'append2') in PROBE_PROGS:
+                    # the last pinned point stays here; PROBE 202 runs on, apart
+                    probe_segment(p, k + 1, out, prov, verbose)
             continue
         if k < skip_to:                             # declared: guard_to_alt
             out['skipped'].append((k, pc))
@@ -2771,7 +2772,154 @@ RAN_EARLIER_DROP = 0          # injection 'ran_earlier_short': the segment's las
 FW_RAN = []                   # fw_segment's steps: {k, j, pc, base, rec}
 RAN_EARLIER_SKIP = {}         # pimm.py step -> 'K.J' (run()); set by ran_earlier
 RUN_CTX = {}                  # run(): the steps and the current k, for ran_earlier
-BOOT_CODE_STOP = 'boot goal code'
+BOOT_CODE_STOP = 'idle reached (INFERENCE)'
+BOOT_CODE_WHY = ('the boot goal (the idle goal, INFERENCE: VPIM TM-1044 s5/s6, priority 0, no'
+                 ' arguments) dispatched at the empty queue: the PE has gone idle; its code at'
+                 ' cell %x, which no held source gives')
+
+
+# PROBE 202 (owner decision 2026-12-06, "Probe 202"; ref/pu/readme/u3e.md
+# "U3e, F3 family (C), the cell 202 probe").  STOP 1157 above stays the
+# last pinned point: pimm.py has ended, and every step after it is the
+# firmware's alone, with NO held source for the code it runs.  The probe
+# lays cell 202 as a KL1-B HALT (decode 371, entry 0ef0; INFERENCE, OURS
+# placement: the idle goal's VPIM body ends in builtin:pims_shut_down when
+# every PE is idle, and this run has one PE) and runs on from the boot
+# goal's dispatch.  Its steps are PROBE steps:
+#   - printed 'prob 1157.PJ', never 'ok' or 'fw' (record_u3e.py sets them
+#     aside by out['probe'], so pimf_vs_u3e compares what it did before);
+#   - counted in out['probe'] only, never in out['matched'], out['words'],
+#     out['ok_steps'], FW_RAN or out['fw_kinds'] (u3e_ipl.py checks this
+#     apart: probe_separate);
+#   - checked: r16_check after each step; R10 still the boot record, its 16
+#     cells and cell 201 (CELL_201) unchanged (the boot goal stays the
+#     running goal, the 201 path intact); for HALT, one console service
+#     request (mcr written once), code 80 at 7ff8 (pimmcsp##
+#     csp_halt_interrupt register_halt/3 @44a: key 80 -> @4cf, which reads
+#     7ff9 and calls halt_check/3 @70c; HELD-SOURCE clauses, read, not run).
+# halt_check/4 (@71f) keys on the 7ff9 word: 1000 trace_begin, 1001
+# synchronized_gc, 3000 memory_1_bit_error (each 'start': the PE goes on),
+# anything else writes 'cpu_halt' and answers 'stop'.  So with 7ff9 = 0 the
+# CSP stops the PE: the probe's end (PROBE_CSP_ANSWER, the clause's reading).
+# HALT's run (OBSERVED, 27 words): 0ef0 cond interrupt (false, OURS flag)
+# YR := 1000; 0ef1 XR := pstr, YR := a, mdr1 - yr cond zero, JMPF e on
+# 0ef0's interrupt -> 0ef4; 0ef4 XR := pstr, YR := d; 0ef5 'xr shift_left
+# yr' cond sign (pstr bit 18; pu.HALT_SHIFT_WORDS), JMPF c on 0ef1's zero
+# (MDR1 is not 1000) -> 0ef7; 0ef7 cond PMPF (false: the boot reset it at
+# 2014), 0ef8 -> 0ef9 set_sw01, 0efa YR := 80, 0efb -> 0f1f, the console
+# tail (S9_LOAD_JR, wcs0 := 80 at 7ff8, 7ff9 := MDR1, mcr := 100).
+# MDR1 at 0ef1 ('wait_mdr1'): halt's nano-code is ACF 5 ODPF 0 ODSF 1, no
+# operand form decided; PROBE_HALT_MDR1 (OURS) gives it {0, 0} (the value
+# the dispatch left there too).  With it STALE the run stops at 0ef5 (the
+# JMPF c tests a condition formed from it).  Not run: the interrupt arm
+# (0ef2's shift), the PMPF arm (0efc .. 0eff, call 0351 -> 0353 -> 75b6:
+# the same report routine as the pc := 202 sites' 0352 / 035a, XR 8 here,
+# b there), the trace arm (0ef6, MDR1 1000 with pstr bit 18).
+PROBE_CELL_202 = (0x23, 0x71000000)     # INFERENCE (OURS placement): HALT, decode 371
+PROBE_PROGS = {'ipl'}
+PROBE_LIMIT = 8                          # probe steps at most
+PROBE_HALT_MDR1 = (0, 0)                 # OURS: halt's code word (MDR1 at 0ef1), not decided
+PROBE_CSP_ANSWER = {0x1000: 'trace_begin, start', 0x1001: 'synchronized_gc, start',
+                    0x3000: 'memory_1_bit_error, start'}      # else 'cpu_halt, stop'
+PROBE_LEAK = None                        # injections only: 'matched', 'fw', 'words'
+PROBE_POKE = None                        # injections only: f(p) after each probe step
+PROBE_PRE = None                         # injections only: f(p) before the probe
+
+
+def probe_segment(p, k, out, prov, verbose):
+    """PROBE 202: the firmware's steps after the boot goal's dispatch, with
+    cell 202 laid as PROBE_CELL_202; reported apart (out['probe']), never
+    matched.  -> None; out['probe'] = {steps, words, stop, fail}."""
+    pr = out['probe'] = {'steps': [], 'words': 0, 'stop': None, 'fail': None, 'runs': 0}
+    bc = p.r.get(R_PC)
+    if bc != (COD, 0x202) or p.mem.get(0x202) is not None:
+        pr['fail'] = ['probe: R04 %s, cell 202 %s: not the pinned stop' % (fmt(bc), fmt(p.mem.get(0x202)))]
+        print('FAIL %d.P0 probe: %s' % (k, pr['fail'][0]))
+        return
+    p.mem[0x202] = PROBE_CELL_202                   # INFERENCE (OURS placement)
+    prov.mem[0x202] = 'harness'
+    if PROBE_PRE is not None:
+        PROBE_PRE(p)
+    rec = BOOTREC
+    rec0 = dict((a, p.mem.get(a)) for a in range(rec, rec + 16))
+    c201 = p.mem.get(SLICE_R04)
+    for j in range(1, PROBE_LIMIT + 1):
+        pc = p.r[R_PC][1]
+        cell = p.mem.get(pc)
+        if cell is None:
+            pr['stop'] = 'P%d %08x: cell %x empty (no held source)' % (j, pc, pc)
+            break
+        p.ir, p.pc = cell, pc
+        p.r[R_PC] = (COD, (pc + 1) & 0xffffffff)
+        prov.reg[('R', R_PC)] = 'harness'
+        n0, ns0 = len(p.trace), len(p.sreg_log)
+        try:
+            name = SU.decode(p)
+            start = SU.setup(p, name)
+            pr['runs'] += 1                         # record_u3e.py sets these runs aside
+            if SU.base(name) == 'halt':
+                p.wr[SU.mekbn.MDR1] = PROBE_HALT_MDR1   # OURS (PROBE_HALT_MDR1)
+            p.run(start, limit=3000)
+        except (PU.Unmodelled, KeyError) as e:
+            pr['stop'] = 'P%d %08x %s: %s' % (j, pc, cell_name(p, cell), e)
+            print('STOP %d.P%d %08x %s (probe): %s' % (k, j, pc, cell_name(p, cell), e))
+            break
+        nw = len(p.trace) - n0
+        prov.firmware(p, n0)
+        if PROBE_POKE is not None:
+            PROBE_POKE(p)
+        base = SU.base(name)
+        fails = r16_check(p, name, out['suspends'] - out['wakes'] + out['mergers'])
+        if p.r.get(0x10) != (HOOKO, rec):
+            fails.append('probe: R10 %s, not the boot record %x' % (fmt(p.r.get(0x10)), rec))
+        fails += ['probe: boot record cell %d %s, was %s' % (a - rec, fmt(p.mem.get(a)), fmt(v))
+                  for a, v in sorted(rec0.items()) if p.mem.get(a) != v]
+        if p.mem.get(SLICE_R04) != c201:
+            fails.append('probe: cell 201 %s, was %s' % (fmt(p.mem.get(SLICE_R04)), fmt(c201)))
+        answer = None
+        if base == 'halt':
+            words, reqs, cf = console_request(p, ns0)
+            fails += cf
+            code = words.get(CONSOLE_WCS, (None, None))[1]
+            arg = words.get(CONSOLE_WCS + 1)
+            if len(reqs) != 1:
+                fails.append('halt: %d service requests (mcr writes), want 1' % len(reqs))
+            if code is None or code & 0xff != 0x80:
+                fails.append('halt: code %s at 7ff8, want 80 (register_halt/3 key 80)'
+                             % (code is not None and '%x' % code))
+            if arg is None:
+                fails.append('halt: no word at 7ff9 (halt_check/4 reads it)')
+            else:
+                answer = PROBE_CSP_ANSWER.get(arg[1], 'cpu_halt, stop')
+        if fails:
+            pr['fail'] = fails
+            print('FAIL %d.P%d %08x %-22s %d words: %s' % (k, j, pc, name, nw, '; '.join(fails)))
+            break
+        pr['steps'].append((j, pc, base, nw))
+        if PROBE_LEAK == 'matched':                 # injection: a probe step counted as matched
+            out['matched'] += 1
+            out['ok_steps'].append((k, base, out['picks']))
+        elif PROBE_LEAK == 'fw':                    # injection: a probe step as a firmware-order step
+            out['fw_kinds'] = out.get('fw_kinds', []) + [base]
+            FW_RAN.append({'k': k, 'j': j, 'pc': pc, 'base': base, 'rec': rec})
+        if PROBE_LEAK == 'words':                   # injection: its words in the pinned count
+            out['words'] += nw
+        else:
+            pr['words'] += nw
+        print('prob %d.P%d %08x %-22s %d words (PROBE: cell 202 INFERENCE, not matched)%s'
+              % (k, j, pc, name, nw, '; console 80, 7ff9 %s -> the CSP: %s' % (fmt(arg), answer)
+                 if answer else ''))
+        if verbose:
+            for c in p.cycles[n0:]:
+                print('      %04x %016x' % (c['micro_pc'], c['microword']))
+        if answer and answer.endswith('stop'):
+            pr['stop'] = ('P%d %08x halt: console request 80, 7ff9 %s; the CSP\'s halt_check/4'
+                          ' answers %s (HELD clause, read): the PE halted' % (j, pc, fmt(arg), answer))
+            break
+    else:
+        pr['stop'] = 'P%d: the probe limit %d' % (PROBE_LIMIT, PROBE_LIMIT)
+    print('     probe: %d step(s), %d held words (not matched, not counted); stop %s'
+          % (len(pr['steps']), pr['words'], pr['stop']))
 
 
 def ran_earlier(p, m, g, pg2fw, an0):

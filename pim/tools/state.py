@@ -57,7 +57,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_FAMA, '## F3 family (A), second milestone'),
               (PU_U3E, '## U3e, F3 family (C), past 1152'),
               (PU_FAMB, '## F3 family (B), first milestone'),
-              (PU_U3E, '## U3e, F3 family (C), cell 202'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C), cell 202'),
+              (PU_U3E, '## U3e, F3 family (C), the cell 202 probe'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -203,7 +204,10 @@ PU_OPEN = [
      ' (no held source). Cell 202 (F3 (C)): no held loader of the low KL1-B block 200-20c'
      ' (negative list, u3e.md); the firmware forms 200-20c itself (DCODE_SITES, 41 sites pinned;'
      ' micro start pc := 20c, START\'s cell); BOOTREC = the idle goal, 202 its D-code (INFERENCE,'
-     ' VPIM TM-1044 s5/s6), PIM/m form NOT held (owner question: STOP 1157 as "idle reached", or a probe)'),
+     ' VPIM TM-1044 s5/s6), PIM/m form NOT held; STOP 1157 reworded "idle reached (INFERENCE)".'
+     ' PROBE 202 (owner decision): 202 laid as HALT (INFERENCE), 1 probe step (27 words, NOT'
+     ' matched), console halt request 80 -> the CSP stops the PE; halt\'s MDR1 OURS, 0ef5 amount NOT'
+     ' discriminated, interrupt / PMPF / trace arms NOT run'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'

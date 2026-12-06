@@ -286,6 +286,12 @@ FORMS = {
     # (the goal-record free list, never set: scheduler state the harness
     # does not hold; ref/pu/readme/u2.md "Next, for U2").
     'proceed': (None, None),
+    # PROBE 202 (2026-12-06, u3_goals.probe_segment, cell 202 laid as HALT,
+    # INFERENCE): halt (entry 0ef0; nano-code ACF 5, ODPF 0, ODSF 1) has no
+    # operand form decided.  OURS: none here; the probe gives MDR1 itself
+    # (u3_goals.PROBE_HALT_MDR1, the code word 0ef1 tests and 7ff9 gets).
+    # Injection 'probe_off' (u3e_ipl.py) leaves it unused.
+    'halt': (None, None),
     # U3 (2026-11-27, first session): enqueue_goal n, label (entry 4c00;
     # nano-code DFF 1, ODPF 1, EMO1 b, ODSF 2).  INFERRED, two parts:
     # (1) the label, pc + 2 + c16 as pimm.py's i_enqueue_goal, in MDR1,

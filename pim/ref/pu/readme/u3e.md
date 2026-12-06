@@ -2330,6 +2330,9 @@ Options:
 3. Look for the D-code module in further material (a PIM/m firmware
    listing, kl1kp.kbn, the patch file).
 
+**Decided (owner, 2026-12-06): option 2.** See "U3e, F3 family (C), the
+cell 202 probe" below.
+
 `CELL_201`'s INFERENCE label stays: no source places it either. That
 201 lies in the same firmware-named block, beside the idle goal's 202,
 fits it being a D-code stub (proceed), but does not source it.
@@ -2352,3 +2355,117 @@ u3_goals, u3e_ipl, u3e_merger and check_hash.
   a traceback's tree path.
 - Full suite: PASS (21 expected FAIL lines), with `dcode_sites` PASS 41,
   pimf vs u3e 1152/1152 and lockstep PASS (16 runs). No pin moved.
+
+## U3e, F3 family (C), the cell 202 probe (2026-12-06)
+
+**Owner decision (2026-12-06), option 2, "Probe 202".** STOP 1157 stays
+the last pinned match (1148/1157, 23,421 words). Its text is reworded
+"idle reached (INFERENCE)": the boot goal is read as VPIM's idle goal
+(above). Past it, cell 202 is laid as a **probe**:
+- KL1-B `HALT` (decode 371, entry 0ef0), INFERENCE, OURS placement. It
+  is laid only when the probe starts, in the ipl run only
+  (`u3_goals.PROBE_PROGS`).
+- Why HALT: the idle goal's VPIM body ends in `builtin:pims_shut_down`
+  once every PE is idle, and this run has one PE.
+- Its steps are reported apart and never counted as matched, as
+  RAN_EARLIER's `ranb` lines are not.
+
+**Result.** `u3_goals.probe_segment` runs 1 probe step: `halt`, 27 held
+words.
+- It files the console halt request: code 80 at WCS 7ff8, 7ff9 := 0,
+  and mcr written once.
+- The CSP's reading of that request is HELD-SOURCE clauses, read and not
+  run:
+  - `pimmcsp##csp_halt_interrupt register_halt/3` @44a keys 80 to @4cf.
+    That reads 7ff9 and calls `halt_check/3` @70c.
+  - `halt_check/4` @71f keys on the 7ff9 word: 1000 `trace_begin`, 1001
+    `synchronized_gc`, 3000 `memory_1_bit_error` (each answers `start`).
+    Any other word writes `cpu_halt` and answers `stop`.
+- So with 7ff9 = 0 the CSP stops the PE. That is where the probe ends:
+  `P1 00000202 halt: ... the PE halted`.
+- `u3e_ipl.py` pins it as `probe`, `probe_words` and `probe_stop`, beside
+  the unchanged matched/words/stop.
+
+**HALT's tests, decoded from rassy names** (`basic_mode/4`, the
+twelfth step's runner), and the arm each one selects:
+
+| word | rassy | here |
+|---|---|---|
+| 0ef0 | `yr := >>(10,18)` (1000), `cond(interrupt)` | false (OURS flag, as everywhere in u3e) |
+| 0ef1 | `wait_mdr1`, `xr := pstr`, `yr := A`, `mdr1 - yr`, `cond(zero)`; JMPF e on 0ef0's interrupt | no interrupt: jump to 0ef4 |
+| 0ef4 | `xr := pstr`, `yr := D` | |
+| 0ef5 | `xr shift_left yr`, `cond(sign)` (pstr bit 18); JMPF c on 0ef1's zero | MDR1 is not 1000: jump to 0ef7 |
+| 0ef6 | conditional end on 0ef5's sign | not run (reached only when MDR1 = 1000) |
+| 0ef7 | `cond(PMPF)` | false: the boot reset it at 2014 (HELD words) |
+| 0ef8-0efb | PMPF arm skipped; `set_sw01`; `yr := 80`; to 0f1f | |
+| 0f1f-0f3e | the console tail (S9_LOAD_JR, SPECIAL_DST_PREV_ALU, the sixth step) | wcs0 := 80 at 7ff8, 7ff9 := MDR1, mcr := 100 |
+
+**Decisions, labelled:**
+- `PROBE_CELL_202` = {23, 71000000}: INFERENCE (OURS placement).
+- `PROBE_HALT_MDR1` = {0, 0}: **OURS.** halt's nano-code is ACF 5,
+  ODPF 0, ODSF 1, and its operand form is NOT decided (`setup.FORMS
+  'halt'` gives none). MDR1 at 0ef1 is the code word that 0ef1 tests
+  and that 7ff9 gets. {0, 0} is also what the dispatch (2224) left
+  there.
+  - With MDR1 STALE the run stops at 0ef5.
+  - With 1000 it takes 0ef6 and the CSP answers `start`.
+  - So the probe's path depends on this OURS value.
+- `pu.HALT_SHIFT_WORDS` {0ef5}: 'xr shift_left yr' (AS1F 1, the amount
+  from YR = d), word-scoped, mirrored in `PimKl1Pu.bsv`.
+  - The operation is INFERENCE, as 4cc5's.
+  - It is NOT discriminated in the pinned run: 0ef5's JMPF tests 0ef1's
+    zero. The amount is discriminated only on the injected trace arm
+    (`halt_trace_bit18` / `_shl_c` below).
+  - 0ef2 (the interrupt arm) is not admitted.
+- Not run:
+  - the interrupt arm (0ef2);
+  - the PMPF arm 0efc-0eff: call 0351, `xr := 8`, then 0353 -> 75b6.
+    This is the same report routine as the pc := 202 sites' 0352 / 035a
+    (`xr := b`), a held link that bears on the tension above;
+  - the trace arm (0ef6).
+
+**Checks at each probe step:**
+- `r16_check`;
+- R10 still the boot record, whose 16 cells are unchanged (the boot
+  goal is kept);
+- cell 201 unchanged (CELL_201, the slit arm's 201 path);
+- for halt, one service request, code 80, a word at 7ff9.
+
+`probe_separate` (`u3e_ipl.py`) checks that no step at or past pimm.py's
+end is in `ok_steps` or `FW_RAN`, and that matched = `len(ok_steps)`.
+`ref/pimf/record_u3e.py` sets the probe's runs aside by
+`out['probe']['runs']`, so pimf_vs_u3e stays at 1152/1152 with no halt
+model.
+
+**Injections, OBSERVED** (`u3e_ipl.py --inject NAME`; every one ends FAIL):
+
+| injection | what is broken | observed |
+|---|---|---|
+| `probe_off` | no probe | FAIL: no probe lines; probe () against the pin |
+| `probe_as_matched` | a probe step counted as matched | FAIL: 1149 matched; probe_separate "a step past pimm.py's 1157 counted as matched" |
+| `probe_as_fw` | a probe step as a firmware-order step | FAIL: fw kinds + halt; probe_separate "... counted as firmware order" |
+| `probe_words_counted` | the probe's words in the pinned count | FAIL: 23448 words, probe_words 0 |
+| `probe_bootrec_poke` | the boot record's cell 12 written | FAIL 1157.P1: "boot record cell 12 26:00000203, was 26:00000202" |
+| `probe_cell201_poke` | cell 201 written | FAIL 1157.P1: "cell 201 23:70000000, was 23:60000000" |
+| `probe_r16_poke` | R16 + 1 | FAIL 1157.P1: R16 0a, queue 0 + 1 + 8 suspended |
+| `probe_csp_start` | halt_check read as `start` for 0 | FAIL: the probe goes on; stop "P2 00000203: cell 203 empty" |
+| `halt_shl_off` | 0ef5 not a shift word | FAIL: STOP 1157.P1 at 0ef5 (ALU operation shift_left) |
+| `halt_mdr1_stale` | halt's MDR1 STALE | FAIL: STOP 1157.P1 at 0ef5 (JMPF c on a STALE condition) |
+| `halt_mdr1_1000` | halt's MDR1 1000 | FAIL: 28 words (0ef6), 7ff9 1000, the CSP `trace_begin, start`, then cell 203 empty |
+| `halt_trace_bit18` | MDR1 1000 and pstr bit 18 | FAIL 1157.P1: 5 words (ends at 0ef6), no service request |
+| `halt_trace_bit18_shl_c` | the same, 0ef5's amount c | FAIL: 28 words, the request filed (bit 18 not on the sign), the CSP `start` |
+| `halt_interrupt` | interrupt pending | FAIL: STOP 1157.P1 at 0ef2 (not admitted) |
+| `halt_pmpf` | PMPF set | FAIL: STOP 1157.P1 at 787e (the PMPF arm via 0351 -> 75b6, a read of memory never written) |
+
+u4_lockstep (`u4_lockstep.py inject halt_shl_bsv`, 0ef5 removed from
+`PimKl1Pu.bsv`'s shift list): caught, 2 runs FAIL, the sweep and ipl at
+0ef5 (bsv #35, ALU operation not modelled).
+
+**Pins moved (both PUs matched word for word, lockstep PASS, 16 runs):**
+- u4_lockstep ipl (40558, 0, None, 6349) -> (40585, 0, None, 6354):
+  halt's 27 words and 5 pokes.
+- sweep (21264, 2291, '7fff', 45889) -> (21265, 2290, '7fff', 45891):
+  0ef5 now forms a record.
+- coverage 1161 -> 1170 (ref/pu and the Bluespec PU): 0ef0 0ef1 0ef4
+  0ef5 0ef7-0efb.
+- pimf_vs_u3e: unchanged, PASS 1152/1152.

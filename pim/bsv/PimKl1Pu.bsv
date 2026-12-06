@@ -636,6 +636,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h21e0 || upc == 'h21e6      // pu.PROCEED_EVENT_SHIFT_WORDS
                   || upc == 'h21ed || upc == 'h21fb
                   || upc == 'h21c0 || upc == 'h21b3
+                  || upc == 'h0ef5                       // PROBE 202: halt's pstr test, pu.HALT_SHIFT_WORDS
                   || upc == 'h24dd || upc == 'h24e5 || upc == 'h24e7 || upc == 'h24ed   // pu.MUL2_SHIFT_WORDS
                   || upc == 'h2526 || upc == 'h252a || upc == 'h252b || upc == 'h252c   // pu.DIV_SHIFT_WORDS
                   || upc == 'h252f || upc == 'h2530 || upc == 'h2533 || upc == 'h2534

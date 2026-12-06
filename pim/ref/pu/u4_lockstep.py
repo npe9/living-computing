@@ -221,8 +221,11 @@ PINNED = {
     # (C) continued); was (21150, 2405, '7fff', 45592).  F3 family (B), first
     # milestone (2026-12-06): FAMB_CND1 5020, FAMB_CANCEL 0dcb / 0dd0,
     # FAMB_ADF3 0dab / 0da2, FAMB_PULL 3ae9 (mirrored in PimKl1Pu.bsv): 2
-    # more records, 2 fewer stops, 10 more pokes; was (21262, 2293, '7fff', 45879)
-    'sweep': (21264, 2291, '7fff', 45889),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # more records, 2 fewer stops, 10 more pokes; was (21262, 2293, '7fff', 45879).
+    # PROBE 202 (2026-12-06): halt's 0ef5 a shift word (pu.HALT_SHIFT_WORDS,
+    # mirrored): 1 more record, 1 fewer stop, 2 more pokes; was (21264, 2291,
+    # '7fff', 45889)
+    'sweep': (21265, 2290, '7fff', 45891),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -316,7 +319,11 @@ PINNED = {
     # Bluespec PU matches word for word), 1152 takes 241a -> 24b1 -> 3a34-3a40,
     # 1153 otherwise suspends and picks the boot goal; no stop (the run ends
     # at pimm.py's end); was (40494, 1, '6c81', 6342)
-    'ipl': (40558, 0, None, 6349),   # (37447, 0, None, 2993) before U3e step 18
+    # PROBE 202 (2026-12-06, u3_goals.probe_segment): cell 202 laid as HALT
+    # (INFERENCE), halt's 27 words run after the last pinned point (0ef5 a
+    # shift word, mirrored), 5 more pokes (the probe's cell, MDR1 OURS, R04 ...);
+    # was (40558, 0, None, 6349)
+    'ipl': (40585, 0, None, 6354),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -324,7 +331,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1161, psi_run=0)   # F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1170, psi_run=0)   # PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -999,6 +1006,8 @@ INJECT = {
     'slit_shl_bsv': ('PimKl1Pu.bsv', "|| upc == 'h4cc5 || upc == 'h4cc6", "|| upc == 'h4cc6"),
     'reset_slit_bsv': ('PimKl1Pu.bsv', "flagw = tagged Valid tuple2(fSlit, me1 == 'h0a);",
                        "flagw = tagged Valid tuple2(fSlit, True);"),
+    # PROBE 202 (2026-12-06): halt's 0ef5 not a shift word (pu.HALT_SHIFT_WORDS)
+    'halt_shl_bsv': ('PimKl1Pu.bsv', "                  || upc == 'h0ef5 ", "                  // "),
 }
 
 

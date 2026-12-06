@@ -171,6 +171,15 @@ def record():
     ks = [kof(ln.split()[1]) for ln in lines
           if ln.split()[:1] and ln.split()[0] in ('ok', 'FAIL', 'STOP', 'fw')
           and ln.split()[1].replace('.', '', 1).isdigit()]
+    # PROBE 202 (u3_goals.probe_segment, 2026-12-06): the probe's steps run
+    # after the last pinned point on a cell no held source gives; they are
+    # set aside by their own count (out['probe']['runs'], each probe step
+    # whose held words started, a stopped or failed one too), never
+    # compared by pimf
+    npr = (out.get('probe') or {}).get('runs', 0)
+    rec['probe'] = npr
+    if npr:
+        del rec['steps'][len(rec['steps']) - npr:]
     if out['matched'] != u3e_ipl.IPL_PINNED['matched']:
         raise SystemExit('record_u3e: u3e matched %d, pinned %d' % (out['matched'],
                                                                  u3e_ipl.IPL_PINNED['matched']))
