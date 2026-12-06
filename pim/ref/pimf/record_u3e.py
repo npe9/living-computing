@@ -163,8 +163,14 @@ def record():
         SU.setup, PU.PU.run = orig_setup, orig_run
     lines = buf.getvalue().splitlines()
     # the step index k of each ran instruction, from u3_goals' own lines
-    ks = [int(ln.split()[1]) for ln in lines
-          if ln.split()[:1] and ln.split()[0] in ('ok', 'FAIL', 'STOP') and ln.split()[1].isdigit()]
+    # (F3 (C) continued: 'fw K.J' lines are the firmware-order instructions
+    # after u3e 1150's slit requeue, u3_goals.fw_segment; their k is the
+    # string 'K.J')
+    def kof(tok):
+        return int(tok) if tok.isdigit() else tok
+    ks = [kof(ln.split()[1]) for ln in lines
+          if ln.split()[:1] and ln.split()[0] in ('ok', 'FAIL', 'STOP', 'fw')
+          and ln.split()[1].replace('.', '', 1).isdigit()]
     if out['matched'] != u3e_ipl.IPL_PINNED['matched']:
         raise SystemExit('record_u3e: u3e matched %d, pinned %d' % (out['matched'],
                                                                  u3e_ipl.IPL_PINNED['matched']))
@@ -174,7 +180,8 @@ def record():
         raise SystemExit('record_u3e: %d step lines, %d recorded runs' % (len(ks), len(rec['steps'])))
     for k, st in zip(ks, rec['steps']):
         st['k'] = k
-    if out['stop'] and rec['steps'] and rec['steps'][-1]['k'] == out['stop'][0]:
+    if out['stop'] and rec['steps'] and (rec['steps'][-1]['k'] == out['stop'][0]
+                                         or rec['steps'][-1]['stop']):
         # the stop's held words ran part way (F3 (C): 1150 execute, 4cc0-4cc5)
         # before raising: not a boundary, not compared
         rec['steps'].pop()

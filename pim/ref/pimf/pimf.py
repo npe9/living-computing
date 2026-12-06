@@ -77,6 +77,10 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
                 'suspend', 'proceed', 'enqueue_goal', 'enqueue_goal_external',
                 'enqueue_goal_with_priority', 'enqueue_goal_to_processor', 'execute',
                 'execute_external', 'increment_resource_by_one', 'scsi_where'}
+# F3 family (C) continued (2026-12-05): the event arms run on the held words
+# (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
+# flag themselves (execute_slit, proceed_slit)
+SLIT_ARMS = {'execute', 'proceed'}
 
 
 class Unreached(Exception):
@@ -178,7 +182,7 @@ class Machine:
         fn = ROUTINES.get(base)
         if fn is None:
             raise Unreached('%s: no routine' % name)
-        if self.s.flags.get('slit_check') and base in SLIT_TESTERS:
+        if self.s.flags.get('slit_check') and base in SLIT_TESTERS and base not in SLIT_ARMS:
             # the slit event (enqueue_goal_with_priority's 4d25): these
             # routines' held words test it (CNDF 7 EM1 19), their event arms
             # are not run (u3e 1150: execute 4cc5)
@@ -400,7 +404,10 @@ def try_me_else_216a(m):
 
 @routine('execute')
 def execute_4cc0(m):
-    """crr - 2, R04 := the label (HELD 37: 4 words)"""
+    """crr - 2, R04 := the label (HELD 37: 4 words); the slit event
+    pending: execute_slit"""
+    if m.s.flags.get('slit_check'):
+        return execute_slit(m)
     crr = m.R(0x15)
     m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
     m.jump(m.label())
@@ -580,6 +587,114 @@ def enqueue_goal_with_priority_4c5c(m):
     m.npc = m.pc + 2
 
 
+PSTR_EVENTS = 0xdf0000         # 4ccc's opda (SC2F a: df ror 16), tested by 4cd1
+CELL_201 = 0x201               # 4d00-4d01: R04 := 200 + 1 (u3_goals.SLICE_R04)
+
+
+def execute_slit(m):
+    """execute with the slit event pending (HELD 1150, 44 words; u3_goals
+    cmp_execute_slit): 4cc1 calls 4cc5; pstr bits 18 (4cc5) and 21 (4cc6)
+    clear, pstr & df0000 non-zero (4cd1: no return); the goal requeued on
+    R14 as crr's run-out requeues it: R10's record {GOAL, n}, A0..An-1
+    (1c2c, R03 := -1, R06 := n), {COD, label}, R12, R13, the old R14;
+    R14 := {HOOKo, record}; R10 := {HOOKo, the next off R1b}; crr - 2 + 1
+    (4cc0, 4cd4); R16 + 1 (4c11); R04 := {INT, 201} (4d00-4d01).  The event
+    stays pending (pstr, slit_check) for the code at 201."""
+    pstr = m.s.w1f[1]
+    if pstr & (1 << 18) or pstr & (1 << 21):
+        raise Unreached('execute: pstr %08x, the bit 18 / 21 arms (4cc7, 4ccd) not run' % pstr)
+    if not pstr & PSTR_EVENTS:
+        raise Unreached('execute: pstr %08x, no event of df0000: 4cd2\'s return to 4cc2 not run' % pstr)
+    n = m.x
+    g = m.R(0x10)
+    a = g[1]
+    m.setM(a, (GOAL, n))
+    for i in range(n):
+        m.setM(a + 1 + i, m.A(i))
+    m.setR(3, (GOAL, M32))
+    m.setR(6, (INT, n))
+    m.setM(a + 12, (COD, m.label()))
+    m.setM(a + 13, m.R(0x12))
+    m.setM(a + 14, m.R(0x13))
+    m.setM(a + 15, m.R(0x14))
+    if 'slit_no_requeue' not in INJECTED:
+        m.setR(0x14, (HOOK, a))
+    nxt = m.R(0x1b)
+    link = m.M(nxt[1])
+    if link[0] == ATOM:
+        raise Unreached('execute: the R1b refill 3380 (4c16) not run')
+    m.setR(0x10, (HOOK, nxt[1]))
+    m.setR(0x1b, link)
+    crr = m.R(0x15)
+    m.setR(0x15, (GOAL, (crr[1] - 2 + 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    m.jump(CELL_201, INT)
+
+
+PSTR_PROCEED_TESTED = (1 << 19) | (1 << 17) | (1 << 22) | (1 << 23) | (1 << 20)   # 21d8 .. 21ed
+
+
+def proceed_slit(m):
+    """proceed (the KL1 code at cell 201, u3_goals.CELL_201, INFERENCE)
+    with the slit event pending (HELD 1150.1, 74 words; u3_goals
+    cmp_slit_switch): R10's record back on R1b, crr - 1, R16 - 1 (216c-
+    2172), 21d5 R10 off R1b again; pstr bits 19, 17, 22, 23, 20 clear, bit
+    16 set (21fb): the current entry C := R14 (22de-22e1), R14 := the
+    higher entry E's (hpr) top (22e2-22e3), pstr bit 16 and slit_check
+    cleared (2200-2208), R1b := {HOOKo, R10's record} (339f), and E's top
+    goal dispatched (220f-2224).  E's own cell is left as it was (the
+    current entry's cell is written only when it is left).  VPIM
+    f_HigherPriorityGoal + i_DequeueNewGoal (HELD-SOURCE for the algorithm)."""
+    pstr = m.s.w1f[1]
+    if pstr & PSTR_PROCEED_TESTED:
+        raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % pstr)
+    if not pstr & PSTR_HIGH_PRIO:
+        raise Unreached('proceed: pstr %08x, bit 16 clear: the arm past 21fb not run' % pstr)
+    g = m.R(0x10)
+    m.setM(g[1], (VECT0x, m.R(0x1b)[1]))
+    crr = m.R(0x15)
+    m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    c = prio_entry(m, m.R(0x12)[1])
+    if 'switch_no_save' not in INJECTED:
+        m.setM(c, m.R(0x14))
+    h = m.M(HPR)
+    if h[0] != REF:
+        raise Unreached('proceed: hpr %s' % fmt(h))
+    top = m.M(h[1])
+    if top[0] != HOOK:
+        raise Unreached('proceed: the higher entry %08x holds %s' % (h[1], fmt(top)))
+    m.s.w1f = (m.s.w1f[0], pstr & ~PSTR_HIGH_PRIO)
+    m.s.flags['slit_check'] = False
+    m.setR(0x1b, (HOOK, g[1]))
+    m.setR(0x10, top)
+    dispatch(m, top[1])
+
+
+def empty_arm(m):
+    """R14 nil at a pick (proceed's 2170 / suspend's tail -> 21b2, HELD
+    1150.4, the higher goal's suspension): pstr bit 16 clear (21b3); the
+    current entry C (R12's, 21bb) emptied: C := nil, C + 1 (its lower
+    link) := nil, and the lower entry L's higher link L + 2 := nil (21c6-
+    21ca); L's top goal dispatched (R14 := L's stack).  hpr is left as it
+    was.  The lowest entry (no lower link) is not run."""
+    if m.s.w1f[1] & PSTR_HIGH_PRIO:
+        raise Unreached('the empty arm with pstr bit 16 set (21b4) not run')
+    c = prio_entry(m, m.R(0x12)[1])
+    low = m.M(c + 1)
+    if low[0] != REF:
+        raise Unreached('the empty arm at entry %08x: no lower entry (%s), not run' % (c, fmt(low)))
+    m.setM(c, NIL)
+    if 'empty_no_unlink' not in INJECTED:
+        m.setM(c + 1, NIL)
+        m.setM(low[1] + 2, NIL)
+    top = m.M(low[1])
+    if top[0] != HOOK:
+        raise Unreached('the empty arm: the lower entry %08x holds %s' % (low[1], fmt(top)))
+    m.setR(0x10, top)
+    dispatch(m, top[1])
+
+
 @routine('execute_external')
 def execute_external_4cdc(m):
     code = external(m)
@@ -593,6 +708,8 @@ def proceed_216c(m):
     """the scheduler (216c-2224, u2_append's notes, HELD 49): R10's record
     onto R1b, R10 := R14, R14 := its link, R04 := its code, the
     arguments into A0.. (cells 1.., at least two), R03 := arity - 3"""
+    if m.s.flags.get('slit_check'):
+        return proceed_slit(m)
     g = m.R(0x10)
     m.setM(g[1], (VECT0x, m.R(0x1b)[1]))
     m.setR(0x1b, (INT, g[1]))
@@ -602,7 +719,8 @@ def proceed_216c(m):
     m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
     top = m.R(0x14)
     if top[0] == ATOM:
-        raise Unreached('proceed: the ready stack is empty (21b2)')
+        raise Unreached('proceed: the ready stack is empty (21b2): its arm run only from'
+                        ' suspend (empty_arm), not modelled here')
     a = top[1]
     m.setR(0x10, top)
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))

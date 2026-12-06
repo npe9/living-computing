@@ -26,7 +26,7 @@ def show(rec, idx, full, w=True):
     st = rec['steps'][idx]
     s = full[idx]
     t, v = st['cell']
-    print('== k %d  pc %x  %s  op %02x x %d y %d z %d  (%d words, entry %04x)'
+    print('== k %s  pc %x  %s  op %02x x %d y %d z %d  (%d words, entry %04x)'
           % (st['k'], st['pc'], st['name'], v >> 24 & 255, v >> 16 & 255, v >> 8 & 255, v & 255,
              st['words'], st['path'][0] if st['path'] else -1))
     print('   pre: %s  R11 %s' % (s['ops'], s['r11']))

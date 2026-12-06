@@ -617,7 +617,13 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h26f1                       // sixteenth: the hash's b << 1
                   || upc == 'h1d9d || upc == 'h1da0      // twentieth: the multiply,
                   || upc == 'h1da2 || upc == 'h1da5      // pu.MUL_SHIFT_WORDS
-                  || upc == 'h3af2)                      // F3 family (A): pu.FAMA_SHIFT_WORDS
+                  || upc == 'h3af2                       // F3 family (A): pu.FAMA_SHIFT_WORDS
+                  || upc == 'h4cc5 || upc == 'h4cc6      // F3 (C) continued: execute's slit arm,
+                  || upc == 'h4c18                       // pu.SLIT_SHIFT_WORDS
+                  || upc == 'h21d8 || upc == 'h21d9      // proceed's event arm and empty arm,
+                  || upc == 'h21e0 || upc == 'h21e6      // pu.PROCEED_EVENT_SHIFT_WORDS
+                  || upc == 'h21ed || upc == 'h21fb
+                  || upc == 'h21c0 || upc == 'h21b3)
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS
@@ -870,8 +876,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           if (sub == 'h1a) begin                                 // MCF_SUB_FLAGS: PMPF
             flagw = tagged Valid tuple2(fPMPF, me1 == 'h0a); mcf = tagged Valid me1;
           end
-          else if (me1 == 'h0a && sub == 'h19) begin             // MCF_SUB_FLAGS: set_slit_check
-            flagw = tagged Valid tuple2(fSlit, True); mcf = tagged Valid me1;
+          else if (sub == 'h19) begin                            // MCF_SUB_FLAGS: set_ / reset_slit_check
+            flagw = tagged Valid tuple2(fSlit, me1 == 'h0a); mcf = tagged Valid me1;
           end
           else if (sub == 2 || (me1 == 2 && sub == 4))          // MCF_SUB: rf_lock / unlock, f_jump
             mcf = tagged Valid me1;

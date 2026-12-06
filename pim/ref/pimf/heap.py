@@ -146,7 +146,7 @@ def suspend(m, arity, label):
     m.setR(0x1b, (HOOK, m.R(0x1b)[1]))
     top = m.R(0x14)
     if top[0] == ATOM:
-        raise Unreached('suspend: the ready stack is empty')
+        return pimf.empty_arm(m)        # F3 (C) continued: the lower entry (HELD 1150.4)
     m.setR(0x10, top)
     dispatch(m, top[1])
 

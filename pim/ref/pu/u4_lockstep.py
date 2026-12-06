@@ -91,6 +91,12 @@ the ECR probe's 3 words reach none of them):
                      reaches an alf_sign test (only the merger probes do,
                      u3e_merger.py; nor do 0e36 / 3c57 / 3c5c / 3c5e,
                      mirrored but checked by the sweep alone)
+  slit_shl_bsv       3 runs FAIL (F3 (C) continued, 2026-12-05): prio, the
+                     sweep and ipl at 4cc5 (bsv #35, ALU operation not
+                     modelled; ref shifts pstr by EM1)
+  reset_slit_bsv     3 runs FAIL: prio and ipl at 2208 (f[slit_check=1],
+                     ref 0: proceed's event arm clears it), the sweep at
+                     20ac (the same MCF 02 sub 19 word)
 """
 import contextlib
 import io
@@ -137,7 +143,11 @@ PINNED = {
     # stop; was (17154, 1, '1d94', 40)
     # F3 family (C): enqueue_goal_with_priority runs, both stop at 5's 4cc5;
     # was (17181, 0, None, 45)
-    'prio': (17228, 1, '4cc5', 54),
+    # F3 (C) continued (2026-12-05): 4cc5 / 4cc6 / 4c18 and proceed's event-arm
+    # shifts word-scoped (mirrored in PimKl1Pu.bsv), cell 201 laid: the slit arm,
+    # the switch at 201 and the rejoin run, no PU stop (u3_goals stops prio at
+    # the rejoin, REJOIN_STOP); was (17228, 1, '4cc5', 54)
+    'prio': (17369, 0, None, 70),
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 253),
     # every non-zero word of the WCS once from a synthetic state (sweep());
@@ -202,6 +212,7 @@ PINNED = {
     # (FAMA_SHIFT_WORDS) run instead of stopping: 9 more records, 9 fewer
     # stops, 30 more pokes (29b9 / 29bc / 2933 / 2943 form COND); was
     # (21126, 2429, '7fff', 45531)
+    # F3 (C) continued: the 15 new shift words form records (re-pinned below)
     'sweep': (21135, 2420, '7fff', 45561),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
@@ -212,7 +223,9 @@ PINNED = {
     # with pimm.py's whole memory (u2_append.py snap['mem']), image and
     # stubs, and the stub table grew by 113 cells (asm/pimm_stubs.py
     # FLOAT_FORMS, 284 -> 397); words, stops unchanged
-    'u2_append': (388, 4, '216c,21b3,31ee', 18885),
+    # F3 (C) continued: the empty arm's 21b3 shift runs, the stop is 21be
+    # (u2_append.EMPTY_STOP); was (388, 4, '216c,21b3,31ee', 18885)
+    'u2_append': (400, 4, '216c,21be,31ee', 18885),
     # U3e (ref/pu/u3e_ipl.py): the IPL's stream, 32 instructions after the
     # boot; was (17241, 1, '4c52', 147), the stop at 4c52 (the first ALF 2
     # special operation).  Second step: ALF 2 decoded, instruction 32 runs
@@ -286,7 +299,10 @@ PINNED = {
     # S2 select d = EM3 and 4c60's W(EM1), both word-scoped, mirrored in
     # PimKl1Pu.bsv), 1143-1149 too, and both PUs stop at 1150's 4cc5 (execute's
     # slit event arm); was (40212, 0, None, 6265)
-    'ipl': (40266, 1, '4cc5', 6302),   # (37447, 0, None, 2993) before U3e step 18
+    # F3 (C) continued (2026-12-05): the slit arm, the firmware-order segment
+    # 1150.1-1150.4 and 1151 run; both PUs stop at 1152's 6c81 (CCF 0e,
+    # switch_on_non_vector on an unbound REFo); was (40266, 1, '4cc5', 6302)
+    'ipl': (40494, 1, '6c81', 6342),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -294,7 +310,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1098, psi_run=0)   # 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1161, psi_run=6)   # F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -964,6 +980,11 @@ INJECT = {
                          "else target = target | zeroExtend(jr.v[3:0] + 1);"),
     'mul_jr_same_bsv': ('PimKl1Pu.bsv', "jr <= isValid(aluPrev) ? validValue(aluPrev).v : pvStale;",
                         "jr <= isValid(q.seen) ? validValue(q.seen).v : pvStale;"),
+    # F3 (C) continued: 4cc5 not a shift word (pu.SLIT_SHIFT_WORDS), and
+    # MCF 02 sub 19 setting the slit flag instead of clearing it (reset_slit_check)
+    'slit_shl_bsv': ('PimKl1Pu.bsv', "|| upc == 'h4cc5 || upc == 'h4cc6", "|| upc == 'h4cc6"),
+    'reset_slit_bsv': ('PimKl1Pu.bsv', "flagw = tagged Valid tuple2(fSlit, me1 == 'h0a);",
+                       "flagw = tagged Valid tuple2(fSlit, True);"),
 }
 
 

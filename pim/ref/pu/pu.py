@@ -377,6 +377,61 @@ GSET_SHIFT_WORDS.update(MUL_SHIFT_WORDS)
 # 'synth_shl_3af2_off' (STOP 3af2, ALU operation shift_left).
 FAMA_SHIFT_WORDS = {0x3af2}
 GSET_SHIFT_WORDS.update(FAMA_SHIFT_WORDS)
+# F3 family (C) continued (2026-12-05): execute's slit-event arm, entered by
+# 4cc1's JMPF b (a call, RULES['jmpf_b_call']) when 4cc0's slit_check holds
+# (1142's enqueue_goal_with_priority set it, 4d25).  4cc1 XR := W1f (pstr);
+# 4cc5 'xr shift_left d' and 4cc6 'xr shift_left a' (AS1F 3 / AS2F 1, ALF
+# 3, EM2 c, CNDF 3: XR with the EM1 constant, the form rassy printed for
+# 3c46, 'xr shift_left 10', as1f_and_as2f/6, RULES['alu_sources'] 'rassy';
+# EM1 d / a here, so the sign is pstr bit 18 / bit 21; the YR load in the
+# same words, R0d / W0d, is not an ALU input), and 4c18 the same 'xr
+# shift_left d' on W1f again (4c11 XR := W(EM1 1f)) after the event's
+# requeue.  The name HELD-SOURCE (rassy), the operation INFERENCE (as
+# 4d3d).  4ccc's YR := opda (SC2F a, (EM2 & f) << 4 | EM1 & f = df ror 16 =
+# df0000) and 4cd1's XR and YR test the other event bits, bits 21 and 18
+# apart: pstr 10000 (bit 16, 1142's high-priority event) gives both shifts'
+# signs clear and a non-zero and, so 4cd2's conditional return is not
+# taken and the arm requeues the goal (4cd3 -> 4cf4 -> 4cd4 -> 4c11 -> 4c18
+# -> 4c12 -> 4c25 -> 4c13-4c15).  Discriminated: the shift amounts only as
+# far as bit 16 is not moved to the sign (any amount but 15 gives the same
+# run); the injections 'slit_bit18' / 'slit_bit21' (u3e_ipl.py, pstr bits
+# poked) take the other arms.  Injection 'slit_shl_off' (all three
+# raise again: STOP 1150 at 4cc5).
+SLIT_SHIFT_WORDS = {0x4cc5, 0x4cc6, 0x4c18}
+GSET_SHIFT_WORDS.update(SLIT_SHIFT_WORDS)
+# And proceed's event arm (u3e 1151, the proceed at cell 201,
+# u3_goals.CELL_201): 21d7 XR := W1f, then one 'xr shift_left EM1' per
+# event bit, each a sign test (CNDF 3) branched on by the next word: 21d8
+# c (bit 19), 21d9 e (bit 17), 21e0 9 .. (21e0 EM1 9: bit 22), 21e6 8 (bit
+# 23), 21ed b (bit 20), 21fb f (bit 16, set: 21fc-2203 clear it, 22de the
+# entry switch).  The same form as 4cc5 (rassy's 'xr shift_left N'); the
+# EM1 amounts differ word by word, so a reading that ignored EM1 would
+# test one bit eight times.  Discriminated: only 21fb's amount (f puts
+# bit 16, the one set, on the sign; with any other the arm passes the
+# event by and 22de is not reached); the others give sign clear for any
+# amount but f.  And 21c0 'mdr1 shift_left 0' in the entry subroutine
+# 21bb-21c1 (gseb + (prio >> gsesh) << 2 as 4d38-4d3e, 4d3d's twin;
+# priority 0 here, NOT discriminated).  Injection 'proceed_shl_off'.
+# 21b3, the empty arm (21b2, reached when R14 is nil: here the
+# suspension's pick in 'otherwise' after the higher goal suspends): 21b2
+# XR := W1f, 21b3 'xr shift_left f', bit 16 on the sign, 21b4's
+# conditional return on it.  pstr is 0 there (2203 cleared it): NOT
+# discriminated (any amount gives sign clear).  U2's pinned stop at 21b3
+# (u2_append, the empty queue) is the same word.
+PROCEED_EVENT_SHIFT_WORDS = {0x21d8, 0x21d9, 0x21e0, 0x21e6, 0x21ed, 0x21fb, 0x21c0, 0x21b3}
+GSET_SHIFT_WORDS.update(PROCEED_EVENT_SHIFT_WORDS)
+# An instruction may end with a return still on the micro stack when the
+# frame is 4cc1's call (return address 4cc2): execute's slit-event arm
+# returns (4cd2) only when no event bit of df0000 is set; every other path
+# out of it (4cd3 -> 4c11 -> 4c15 / 4c17, 4ccd, 4cd0) ends the instruction
+# with 4cc1's frame unused.  INFERENCE (word-scoped): the MSTK is a 32-word
+# microprogram address stack (thesis p.126, Fig. 3-21; TM-858 "16-bit by
+# 32-word"), with its own address register (rassy special register 17
+# 'mstkar'), so a frame left at an end is overwritten, not an error.  The
+# frame is dropped at the end.  Off (injection 'end_pending_off'): STOP
+# 1150 at 4c15 'end with 1 return(s) pending'.
+END_PENDING_FRAMES = {0x4cc2}
+SHIFT_AMOUNT_OVERRIDE = {}      # injections only: {upc: a shift_left amount in place of the word's}
 # U3e twelfth step: S1 select 0 ('dr', rassy's sc1f/7 name for select 0,
 # HELD-SOURCE) is DR, the phase-1 register "that is the interface when
 # the sequence controller's and the other stages' registers are accessed"
@@ -976,6 +1031,13 @@ MCF_SUB_FLAGS = {(0x02, 0x1a): ('PMPF', False), (0x0a, 0x1a): ('PMPF', True)}
 # admitted (reset_slit_check, 20ac, not run).  Injection
 # 'mcf_set_slit_off' (u3e_merger.py): STOP 4d25 (MCF with EM1 0a).
 MCF_SUB_FLAGS[(0x0a, 0x19)] = ('slit_check', True)
+# F3 family (C) continued (2026-12-05): MCF EM1 02 with sub-key 19 is
+# rassy's reset_slit_check (the same --pairs table, HELD-SOURCE name),
+# INFERRED to clear the flag 4d25 sets, as PMPF's pair.  Executed at 2208,
+# proceed's event arm, after 2200-2203 clear pstr bit 16 and 22de-22e3
+# switch R14 to the higher entry's stack (u3e 1151, the proceed at cell 201).
+# Injection 'mcf_reset_slit_off' (u3e_ipl.py): STOP 1151 at 2208.
+MCF_SUB_FLAGS[(0x02, 0x19)] = ('slit_check', False)
 
 
 class _Poison(object):
@@ -2678,6 +2740,8 @@ class PU:
             elif op == 'shift_left_rotate' and RULES['alu_rotate']:
                 v = ror32(a[1], 32 - (b[1] & 31))       # RULES['alu_rotate']: rotate left
             elif op == 'shift_left' and RULES['alu_gset'] and upc in GSET_SHIFT_WORDS:
+                if upc in SHIFT_AMOUNT_OVERRIDE:        # injections only
+                    b = (b[0], SHIFT_AMOUNT_OVERRIDE[upc])
                 v = (a[1] << (b[1] & 31)) if b[1] & 63 < 32 else 0
             elif op == 'shift_right_arithmetic' and RULES['alu_sra'] and upc in SRA_WORDS:
                 n = 32 - (b[1] & 63)
@@ -3324,6 +3388,8 @@ class PU:
             # held words completed (committed) before the stop
             e.words = len(self.trace) - n0
             raise
+        if self.mstk and all(f in END_PENDING_FRAMES for f in self.mstk):
+            self.mstk = []              # END_PENDING_FRAMES: 4cc1's frame, dropped at the end
         if self.mstk:
             raise Unmodelled(self.trace[-1][0], 'end with %d return(s) pending' % len(self.mstk))
         return len(self.trace) - n0

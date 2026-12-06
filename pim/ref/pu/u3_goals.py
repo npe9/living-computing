@@ -711,9 +711,26 @@ TWOVAR_PIMM_HOOKS = [2]
 # REFo (the boot's refill), so R10 := R1b keeps that tag (4c2e / 4c62), where
 # u3e 1142's R1b was HOOKo: the two samples tell 'R1b as is' from {HOOKo,
 # ..}.  The stop moves to 5, execute's slit event arm 4cc5, as u3e's 1150.
-PRIO_WORDS = 91
-PRIO_PINNED = dict(steps=15, matched=5, slices=0, picks=0, words=PRIO_WORDS,
-                   stop=(5, '4cc5: ALU operation shift_left'),
+# 'prio' stops where the firmware takes the requeued goal up again: past a
+# real switch pimm.py's order is not the firmware's (plan decision 4).  Run
+# on (OBSERVED 2026-12-05), its next instruction FAILs: 7 wait_atom, "no
+# branch: firmware falls through to 32781, pimm.py next instruction 32783"
+# -- the higher goal ran first on the firmware (5.2 get_atom bound the
+# variable), so the requeued goal's wait_atom passes where pimm.py's waits.
+REJOIN_STOP_PROGS = {'prio'}
+REJOIN_STOP = 'rejoin'
+REJOIN_STOP_WHY = ('the requeued goal taken up again after the slit switch: pimm.py\'s order'
+                   ' is not the firmware\'s past it (plan decision 4)')
+# F3 family (C) continued (2026-12-05): 5 runs execute's slit arm
+# (cmp_execute_slit, 37 words), then the firmware's order (CELL_201,
+# fw_segment): 5.1 the proceed at 201 switches to entry a000b818
+# (cmp_slit_switch, 66 words), 5.2 get_atom, 5.3 proceed (the higher goal
+# ends; its empty arm takes the lower entry's requeued goal); the stop is
+# the rejoin (REJOIN_STOP_PROGS).  A second sample of the switch, on
+# another priority and pre-state.
+PRIO_WORDS = 232
+PRIO_PINNED = dict(steps=15, matched=6, slices=0, picks=0, words=PRIO_WORDS,
+                   stop=(6, REJOIN_STOP_WHY),
                    residual=([], ['R19', 'cell f2000000'], []))
 STOP_PINS = {'slice': lambda: SLICE_HELD_PINNED, 'crr_proceed': lambda: CRRP_HELD_PINNED,
              'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED,
@@ -1437,6 +1454,8 @@ def run(verbose=False, entry=None, prog=None):
     m, s0, steps, pc0 = PIMM_RUNS.get(prog, pimm_run)()
     p = PU.PU()
     p.mem.update(s0['mem'])
+    if (prog or 'append2') in CELL_201_PROGS:
+        p.mem[SLICE_R04] = CELL_201                 # INFERENCE (OURS placement): CELL_201
     check_pu.seed_lists(p, U2.NFREE)
     U2.seed_execute(p)
     p.flags.update(SUSP_FLAGS)                      # OURS: no interrupt pending
@@ -1577,6 +1596,9 @@ def run(verbose=False, entry=None, prog=None):
         if stop and not (empty and stop.startswith('%04x:' % U2.EMPTY_STOP)):
             out['stop'] = (k, pc, name, stop)
             print('STOP %2d %5d %-22s %s' % (k, pc, name, stop))
+            if verbose:                 # the stopped instruction's words, as for 'ok'
+                for c in p.cycles[n0:]:
+                    print('      %04x %016x' % (c['micro_pc'], c['microword']))
             break
         out['done'] += 1
         rl = [ln for ln in lines if ln[:2] in ('R ', 'M ')]
@@ -1613,6 +1635,9 @@ def run(verbose=False, entry=None, prog=None):
             out['slices'] += 1
             fails = cmp_execute_slice(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0)
             base = 'slice'
+        elif base == 'execute' and SLIT_ARM in [u for u, _ in p.trace[n0:]]:
+            fails = cmp_execute_slit(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0)
+            base = 'slit'
         elif any(ln.startswith('W ') for ln in lines):
             woken = [m.load + int(ln.split()[1]) for ln in lines if ln.startswith('W ')]
             out['wakes'] += len(woken)
@@ -1716,7 +1741,7 @@ def run(verbose=False, entry=None, prog=None):
         if DECLARE_R19_REFILL and R19_REFILL in [u for u, _ in p.trace[n0:]]:
             fails = declare_r19_refill(p, r0, fails)
         if base in ('enqueue_goal', 'enqueue_goal_external', 'enqueue_goal_with_priority',
-                    'proceed', 'suspend', 'wake', 'slice') or base == 'merge' and DECLARE_MERGER:
+                    'proceed', 'suspend', 'wake', 'slice', 'slit') or base == 'merge' and DECLARE_MERGER:
             fails += r16_check(p, name, out['suspends'] - out['wakes'] + out['mergers'])
         if UNPAIR_FREED:
             # the freed cells' pairings end (UNPAIR_FREED)
@@ -1752,6 +1777,27 @@ def run(verbose=False, entry=None, prog=None):
             p.r[0x14] = tuple(p.r[0x14])            # injection: the harness writes R14
             prov.reg[('R', 0x14)] = 'harness'
         prev_after = after
+        if base == 'slit':
+            nxt = steps[k + 1][0] if k + 1 < len(steps) else None
+            if SLICE_R04 not in p.mem:
+                # as the slice: the firmware's next KL1 instruction is at cell 201
+                out['stop'] = (k + 1, nxt, SLIT_STOP, '4c15 ends with R04 = 201 after the slit'
+                               ' event\'s requeue: the next KL1 instruction is at cell 201, which'
+                               ' no held source gives')
+                print('STOP %2d %5s %-22s %s' % (k + 1, out['stop'][1], SLIT_STOP, out['stop'][3]))
+                break
+            # CELL_201 placed: the firmware runs on in its own order until it
+            # takes the requeued goal up again at pimm.py's next instruction
+            seg = fw_segment(p, m, k, r0[0x10][1], None if nxt is None else m.load + nxt,
+                             out, prov, verbose)
+            if seg:
+                out['stop'] = (k + 1, nxt) + seg
+                print('     (the run stops in the firmware-order segment: %s %s)' % seg)
+                break
+            if (prog or 'append2') in REJOIN_STOP_PROGS:
+                out['stop'] = (k + 1, nxt, REJOIN_STOP, REJOIN_STOP_WHY)
+                print('STOP %2d %5s %-22s %s' % (k + 1, nxt, REJOIN_STOP, REJOIN_STOP_WHY))
+                break
         if base == 'slice':
             # the firmware's next KL1 instruction is at cell 201 (R04, 4d01)
             if SLICE_R04 in p.mem:              # the pin's claim: nothing wrote cell 201
@@ -2169,21 +2215,30 @@ def prio_entry(mem, prio):
 
 
 def prio_goals(p):
-    """the goals on the priority entries above the current one (hpr down
-    the lower links to cpr's entry): R16 counts them (VPIM b_IncrementReg
-    D_GoalCntInStack at PUSH)"""
+    """the goals on the priority entries other than the current one (hpr
+    down the lower links, cpr's entry skipped: its goals are R14's chain):
+    R16 counts them (VPIM b_IncrementReg D_GoalCntInStack at PUSH).  F3 (C)
+    continued: after the slit switch (u3e 1151) the current entry is the
+    higher one and the requeued goals sit on the lower entry's stack, so
+    the walk goes on below cpr's entry to the end of the lower links."""
     h = p.mem.get(HPR)
     if not h or h[0] != pimm.REF or GSEB_CELL not in p.mem or not p.r.get(0x12):
         return 0
     cur = prio_entry(p.mem, p.r[0x12][1])
     e, n, hops = h[1], 0, 0
-    while e != cur and hops < 256:
-        n += len(chain(p, p.mem.get(e)))
+    while hops < 256:
+        if e != cur:
+            n += len(chain(p, p.mem.get(e)))
+        elif not R16_BELOW_CURRENT:             # injection: the F3 (C) walk (stop at cpr)
+            break
         nxt = p.mem.get(e + 1)
         if not nxt or nxt[0] != pimm.REF:
             break
         e, hops = nxt[1], hops + 1
     return n
+
+
+R16_BELOW_CURRENT = True
 
 
 def cmp_enqueue_priority(p, m, rn, lines, after, prev, an0, mem0, r0, fw2pg, pg2fw, n0, pc, cellv):
@@ -2527,6 +2582,195 @@ def cmp_execute_slice(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0):
     fails += an_unchanged(p, an0, 'slice')
     if not fails:
         fw2pg[rec] = ('slice', after['next_pc'])
+    return fails
+
+
+# F3 family (C) continued (2026-12-05): execute's slit-event arm, 4cc1's
+# call to 4cc5 taken on 4cc0's slit_check (pu.SLIT_SHIFT_WORDS,
+# END_PENDING_FRAMES).  u3e 1150 is the first execute after 1142's
+# enqueue_goal_with_priority set the event (pstr bit 16, slit_check).  The
+# held words: 4cc5 / 4cc6 test pstr bits 18 / 21 (clear), 4ccc YR := df0000,
+# 4cd1 pstr and df0000 non-zero, so 4cd2 does not return; 4cd3 W10 := {COD,
+# the label}, call 4cf4: 4cf4-4cf5 the arguments A0..An-1 into R10's record
+# cells 1..n (suspend's counted copy 1c2c), 4cf6-4d02-4d00-4d01 R04 := 201
+# (as the slice: 4d00 #50 = 200, + 1); 4cd4 R15 := crr + 1, COND :=
+# slit_check (still set); 4c11 R16 + 1, and its JMPF 8 takes 4c18 on the
+# flag: 4c18 pstr bit 18 clear, 4c19 to 4c12; 4c12 -> 4c25-4c2e the record
+# writer (cell 0 {GOAL, n}, 12 {COD, label}, 13 R0e, 14 W1d), whose 4c28
+# falls through to 4c29 on 4c25's slit_check (the flag set; 1142 took 4c2d):
+# cell 15 := W0d where the slice's 4c2d writes the old R14 (W0e); 4c13-4c15
+# R10 := the next record off R1b, R14 := {HOOKo, the requeued record}; the
+# instruction ends at 4c15 with 4cc1's frame pending (END_PENDING_FRAMES).
+# So the event requeues the running goal on the CURRENT priority's stack
+# (R14), as crr's run-out does, and leaves R04 = 201: the switch to the
+# higher entry is not made by these words (pstr bit 16 and slit_check stay
+# set for whatever runs at 201).  pimm.py runs on in the same goal.
+SLIT_ARM = 0x4cc5             # execute's slit-event arm's first word
+SLIT_STOP = 'cell 201 (slit)'
+
+
+def cmp_execute_slit(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0):
+    """The slit-event arm's writes against pimm.py's execute (declared: the
+    firmware requeues the goal on R14, pimm.py runs on in it)."""
+    fails = []
+    rec = r0[0x10][1]
+    n = p.ir[1] >> 16 & 0xff                  # execute n, @label: the arity
+    want_code = (COD, m.load + after['next_pc']) if after.get('next_pc') is not None else None
+    if p.mem.get(rec) != (GOAL, n):
+        fails.append('slit: cell 0 %s, want {GOAL, %d}' % (fmt(p.mem.get(rec)), n))
+    rl = {int(ln.split()[1]): (int(ln.split()[2][:2], 16), int(ln.split()[2][2:], 16))
+          for ln in lines if ln.startswith('R ')}
+    for i in range(n):
+        pv = rl.get(i, after['reg'][i] if after.get('reg') else None)
+        if p.mem.get(rec + 1 + i) != an0.get(i) or not same_carried(rn, p.mem.get(rec + 1 + i), pv,
+                                                                     'record cell %d' % (1 + i)):
+            fails.append('slit: cell %d %s, A%d %s, pimm.py %s'
+                         % (1 + i, fmt(p.mem.get(rec + 1 + i)), i, fmt(an0.get(i)), fmt(pv)))
+    if p.mem.get(rec + 12) != want_code:
+        fails.append('slit: cell 12 %s, pimm.py\'s next instruction %s'
+                     % (fmt(p.mem.get(rec + 12)), fmt(want_code)))
+    if p.mem.get(rec + 13) != r0.get(0x12):
+        fails.append('slit: cell 13 %s, R12 (cpr) %s' % (fmt(p.mem.get(rec + 13)),
+                                                         fmt(r0.get(0x12))))
+    if p.mem.get(rec + 14) != r0.get(0x13):
+        fails.append('slit: cell 14 %s, R13 %s' % (fmt(p.mem.get(rec + 14)), fmt(r0.get(0x13))))
+    if p.mem.get(rec + 15) != r0[0x14]:
+        fails.append('slit: cell 15 %s, the old R14 %s' % (fmt(p.mem.get(rec + 15)), fmt(r0[0x14])))
+    if p.r.get(0x14) != (HOOKO, rec):
+        fails.append('slit: R14 %s, want {HOOKo, %x}' % (fmt(p.r.get(0x14)), rec))
+    if p.r.get(0x10, (0, None))[1] != r0[0x1b][1]:
+        fails.append('slit: R10 %s, want the popped record %x'
+                     % (fmt(p.r.get(0x10)), r0[0x1b][1]))
+    if p.r.get(R_PC, (0, None))[1] != SLICE_R04:
+        fails.append('slit: R04 %s, want %x (4d00-4d01)' % (fmt(p.r.get(R_PC)), SLICE_R04))
+    if p.r.get(0x15, (0, None))[1] != (r0[0x15][1] - 2 + 1) & 0xffffffff:
+        fails.append('slit: R15 %s, want 4cc0\'s crr - 2, + 1 (4cd4)' % fmt(p.r.get(0x15)))
+    if not p.flags.get('slit_check') or not (p.w.get(0x1f) or (0, 0))[1] & PSTR_HIGH_PRIO:
+        fails.append('slit: the event cleared (slit_check %s, pstr %s): want it pending'
+                     % (p.flags.get('slit_check'), fmt(p.w.get(0x1f))))
+    fails += other_writes(p, mem0, {rec, rec + 12, rec + 13, rec + 14, rec + 15}
+                          | set(rec + 1 + i for i in range(n)))
+    fails += an_unchanged(p, an0, 'slit')
+    if not fails:
+        fw2pg[rec] = ('slit', after['next_pc'])
+    return fails
+
+
+# F3 family (C) continued: cell 201.  4d01 leaves R04 = 201 after the
+# slit event's requeue (and after crr's run-out, the slice), and no held
+# source gives the KL1 code there (the CSP's ipl places only the image and
+# three parameter cells, psi/csp_ipl.py; the boot goal's code is 2107-2108's
+# R07 + 200 + 2, beside it).  INFERENCE (OURS placement): cell 201 holds a
+# KL1-B proceed (decode class 3, opcode 60, the entry 216c).  Support, all
+# held words: the requeue pops a fresh R10 off R1b (4c13), adds 1 to R16
+# (4c11) and to crr (4cd4), and proceed's 216c-2172 undo each (R10's
+# record back on R1b, R16 - 1, crr - 1); proceed's slit arm (2171 CNDF 7
+# EM1 19, 2172 to 21d4) then runs whole on the held words (74 words: 21d5
+# R10 off R1b again, 21d7-21fb test pstr bit by bit, 21fb bit 16 set,
+# 22de-22e3 the current entry := R14 and R14 := [hpr's entry], 2200-2203
+# pstr bit 16 cleared, 2208 reset_slit_check, 220f-2224 the dispatch of
+# the higher entry's goal: R10, R12 its priority, R04 its code, A0..).
+# Placed in the ipl run only (CELL_201_PROGS); the slice runs keep their
+# pinned stop at cell 201.  Injection 'cell201_off': STOP 1151 cell 201.
+CELL_201 = (0x23, 0x60000000)
+CELL_201_PROGS = {'ipl', 'prio'}
+FW_SEGMENT_LIMIT = 64
+
+
+def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
+    """The firmware's own order after the slit requeue (u3e 1150): the
+    proceed at cell 201, then each KL1 instruction at the firmware's R04,
+    until it takes the requeued goal up again at pimm.py's next
+    instruction (R10 = the requeued record, R04 = rejoin + 1).  Compared
+    here: the switch (cmp_slit_switch) and R16 at each step; every step
+    against ref/pimf by pimf_vs_u3e.py (the order oracle past 1150, plan
+    decision 4).  -> None, or (stop name, reason)."""
+    for j in range(1, FW_SEGMENT_LIMIT + 1):
+        pc = p.r[R_PC][1]
+        cell = p.mem.get(pc)
+        p.ir, p.pc = cell, pc
+        p.r[R_PC] = (COD, (pc + 1) & 0xffffffff)
+        prov.reg[('R', R_PC)] = 'harness'
+        n0 = len(p.trace)
+        r0, an0, mem0 = dict(p.r), dict(p.an), dict(p.mem)
+        flags0, w1f0 = dict(p.flags), p.w.get(0x1f)
+        try:
+            name = SU.decode(p)
+            p.run(SU.setup(p, name), limit=3000)
+        except (PU.Unmodelled, KeyError) as e:
+            print('STOP %d.%d %08x %s (firmware order): %s' % (k, j, pc, cell_name(p, cell), e))
+            if verbose:
+                for c in p.cycles[n0:]:
+                    print('      %04x %016x' % (c['micro_pc'], c['microword']))
+            return ('fw %d.%d %08x' % (k, j, pc), '%s (firmware order) %s' % (cell_name(p, cell), e))
+        nw = len(p.trace) - n0
+        out['words'] += nw
+        prov.firmware(p, n0)
+        fails = []
+        if j == 1:
+            fails = cmp_slit_switch(p, r0, an0, mem0, flags0, w1f0, requeued)
+        if SU.base(name) == 'suspend' or SU.base(name) == 'otherwise' and flags0.get('SUSPF'):
+            out['suspends'] += 1                    # a goal suspended (R16 keeps counting it)
+        fails += r16_check(p, name, out['suspends'] - out['wakes'] + out['mergers'])
+        if fails:
+            out['fail'] = (k, pc, name, fails)
+            print('FAIL %d.%d %08x %-22s %d words: %s' % (k, j, pc, name, nw, '; '.join(fails)))
+            return ('fw %d.%d %08x' % (k, j, pc), 'FAIL')
+        out['fw_only'] = out.get('fw_only', 0) + 1
+        out['fw_kinds'] = out.get('fw_kinds', []) + [SU.base(name)]
+        print('fw   %d.%d %08x %-22s %d words (firmware order)' % (k, j, pc, name, nw))
+        if verbose:
+            for c in p.cycles[n0:]:
+                print('      %04x %016x' % (c['micro_pc'], c['microword']))
+        if rejoin is not None and p.r.get(0x10, (0, None))[1] == requeued \
+                and p.r.get(R_PC) == (COD, rejoin):
+            print('      the requeued goal %x taken up again at %08x: pimm.py\'s order from here'
+                  % (requeued, rejoin))
+            return None
+    return ('fw %d' % k, 'the requeued goal not taken up again in %d instructions' % FW_SEGMENT_LIMIT)
+
+
+def cmp_slit_switch(p, r0, an0, mem0, flags0, w1f0, requeued):
+    """The proceed at cell 201 with the event pending (u3e 1151): VPIM's
+    f_HigherPriorityGoal (functions/f_event_self_int.psl.c 30-45: the
+    current goal pushed, the current priority updated, the event reset),
+    then i_DequeueNewGoal, on the held words: the current entry C (R12's)
+    := R14 (the requeued stack), R14 := the higher entry E's (hpr) stack,
+    its top goal dispatched (R10, R12 := its cell 13, R04 := its code, A0..
+    := its cells 1..), pstr bit 16 and slit_check cleared, crr - 1
+    (proceed's own), R10's fresh record back on R1b."""
+    fails = []
+    h = mem0.get(HPR)
+    if not h or h[0] != pimm.REF:
+        return ['slit switch: hpr %s, not a pointer to an entry' % fmt(h)]
+    e = h[1]
+    c = prio_entry(mem0, r0[0x12][1])
+    top = mem0.get(e)
+    if not top or top[0] != HOOKO:
+        return ['slit switch: entry %x holds %s, not a goal' % (e, fmt(top))]
+    g = top[1]
+    if p.mem.get(c) != r0.get(0x14):
+        fails.append('slit switch: entry %x := %s, want R14 %s' % (c, fmt(p.mem.get(c)), fmt(r0.get(0x14))))
+    if p.r.get(0x10) != top:
+        fails.append('slit switch: R10 %s, want E\'s top %s' % (fmt(p.r.get(0x10)), fmt(top)))
+    if p.r.get(0x12) != mem0.get(g + 13):
+        fails.append('slit switch: R12 %s, want its priority %s' % (fmt(p.r.get(0x12)), fmt(mem0.get(g + 13))))
+    if p.r.get(0x14) != mem0.get(g + 15):
+        fails.append('slit switch: R14 %s, want its link %s' % (fmt(p.r.get(0x14)), fmt(mem0.get(g + 15))))
+    if p.r.get(R_PC) != mem0.get(g + 12):
+        fails.append('slit switch: R04 %s, want its code %s' % (fmt(p.r.get(R_PC)), fmt(mem0.get(g + 12))))
+    n = mem0.get(g, (0, 0))[1]
+    for i in range(n):
+        if p.an.get(i) != mem0.get(g + 1 + i):
+            fails.append('slit switch: A%d %s, want cell %d %s' % (i, fmt(p.an.get(i)), 1 + i,
+                                                                 fmt(mem0.get(g + 1 + i))))
+    if p.flags.get('slit_check') or (p.w.get(0x1f) or (0, 0))[1] & PSTR_HIGH_PRIO:
+        fails.append('slit switch: the event still pending (slit_check %s, pstr %s)'
+                     % (p.flags.get('slit_check'), fmt(p.w.get(0x1f))))
+    if p.r.get(0x1b, (0, None))[1] != r0[0x10][1]:
+        fails.append('slit switch: R1b %s, want R10\'s record %x back' % (fmt(p.r.get(0x1b)), r0[0x10][1]))
+    if p.r.get(0x15, (0, None))[1] != (r0[0x15][1] - 1) & 0xffffffff:
+        fails.append('slit switch: R15 %s, want crr - 1' % fmt(p.r.get(0x15)))
     return fails
 
 

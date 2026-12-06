@@ -359,7 +359,8 @@ after the pick), and no cell written but the freed record (declared:
 R1b := it, its cell 0 := {VECT0x, old R1b}).  Cases: the queue empty
 with crr 8 and 1 (the empty arm 21b2 entered through 2170 / 217b,
 checked in the trace; nothing dispatched, pick 0; pinned stop
-EMPTY_STOP 21b3, an ALF 3 shift), one goal of arity 2, and two goals
+EMPTY_STOP 21be, the read of the unseeded goal stack entry; 21b3, the
+ALF 3 shift, before F3 (C) continued), one goal of arity 2, and two goals
 whose newest has arity 0 .. 11.  All 15 ok.
 Injections, observed (append itself unchanged at 15 of 16 in each):
   rec_code_13     cells 12 / 13 swapped: the 13 queued cases FAIL on R04
@@ -804,17 +805,22 @@ REC_CODE, REC_PRIO, REC_PARENT, REC_LINK = 12, 13, 14, 15   # injection 'rec_cod
 ARG_BASE = 1            # cell of the first argument (injection 'args_from_2')
 EMPTY_LINK = NIL        # the empty queue's R14 (injection 'empty_int0')
 REC_PARENT_VALUE = None  # cell 14 as R13 (injection 'parent_other')
-# proceed's empty arm (21b2, entered from 2170's call or 217b's JMPF 9)
-# stops at its second word: 21b3 is an ALF 3 shift_left of W1f (by EM1
-# 15, then 21b4 returns on the sign: bit 16 of W1f), and the shift
-# operations are not modelled.  Past it the arm returns, or 21b5 starts
+# proceed's empty arm (21b2, entered from 2170's call or 217b's JMPF 9):
+# its second word 21b3 is an ALF 3 shift_left of W1f (by EM1 15, then
+# 21b4 returns on the sign: bit 16 of W1f).  Since F3 family (C)
+# continued (2026-12-05) 21b3 is a word-scoped shift (pu.
+# PROCEED_EVENT_SHIFT_WORDS: u3e 1150.4 runs this arm whole on the held
+# words), so the arm runs on, bit 16 clear, to 21be, which reads the
+# current goal stack entry (R12's, 21bb) that this snapshot never seeds:
+# 'read of memory never written'; the stop is 21be (21b3 before).
+# Past it the arm returns, or 21b5 starts
 # a search of the goal stacks by priority that reads the Goal Stack
 # Entry Table parameters at fixed cells b7 / b6 (PIMM.PARAM's gsesh and
 # gseb, INFERENCE), which neither model holds.  So the empty case
 # compares only: the arm was entered, no goal was dispatched (R04 and
 # the A registers as they were), and no cell but the freed record was
 # written; pimm.py's pick returns 0.  The stop is pinned here.
-EMPTY_STOP = 0x21b3
+EMPTY_STOP = 0x21be       # 0x21b3 before F3 (C) continued
 EMPTY_ARM = 0x21b2
 
 

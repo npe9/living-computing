@@ -161,7 +161,16 @@ def wait_nil_3980(m):
 
 @routine('wait_atom')
 def wait_atom_3960(m):
+    """A[x] the atom: on; unbound (a REF to UNDF): noted, to the
+    alternative (HELD 1150.3, 12 words: the higher goal after the slit
+    switch); every other arm raises"""
     w = m.A(m.x)
+    if w[0] & ~1 == REF:
+        v, refs = sderef(m, w)
+        if v is None:
+            note_suspension(m, refs[-1])
+            return
+        raise Unreached('wait_atom: through a REF to %s, not run' % fmt(v))
     if w != (ATOM, m.c16):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 
