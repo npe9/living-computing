@@ -2157,3 +2157,8 @@ compare's choice; plan decision 4):
 `pu_coverage` syspsi 6 -> 0 (image 2 1161 unchanged: 241a, 24b1, 24b2,
 3a34-3a40 were run before); routine_check `SUITE_PIN`, `STRICT_PIN`,
 `REACH_STOP`.
+
+**Re-diff.** `tools/inject_rediff.sh 8c83441c`: 466 injections re-run, 0
+lost, 0 removed, 6 added (this step's u3e_ipl ones, all caught), 227
+changed: 226 u3e_ipl whose only difference is the moved pin's text in the
+summary line, and u3_goals `execute_mdr1_stale` (a traceback's tree path).
