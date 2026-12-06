@@ -220,7 +220,10 @@ the observed point is the first STOP / FAIL line.
   adf2_pair          STOP 16, 4d3e
   sc2_e_off          STOP 16, 4d1c (W0e)
   gset_ops_off       STOP 16, 4d3b (reverse_sub)
-  reverse_sub_plain, shr_by_b  unchanged (priority 0): not discriminated
+  reverse_sub_plain, shr_by_b  unchanged (priority 0): not discriminated by
+                     these runs; since F3 (C) (2026-12-05) reverse_sub_plain
+                     moves prio (FAIL 4: its priority 063fff9c lands on another
+                     entry, 4d1e taken); shr_by_b was already caught elsewhere
   r16_queue_only     FAIL 12: R16 3, queue 1 + 1
   guard_alt_undeclared  FAIL 10: R04 against pimm.py's next instruction
   double_hook_undeclared  FAIL 12: X hooked twice by pimm.py

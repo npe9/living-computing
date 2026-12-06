@@ -301,3 +301,12 @@ compare moved to pimf.
 | wait_vector_5 | 195122342 | 144 | 0 (0) | 0 (0) | 0/0 | 13 (144) |
 | wait_vector_1 | 195132314 | 199 | 0 (0) | 0 (0) | 0/0 | 7 (199) |
 | set_marked_variable | 202668380 | 349 | 0 (0) | 0 (0) | 0/0 | 16 (349) |
+
+**Injections re-run** (`tools/inject_rediff.sh 3b4ba3ff`): 446
+injections, 0 lost, 0 superseded, 9 added (the ones above, all caught),
+1 gained: u3_goals `reverse_sub_plain` (4d3b's `alu_gset` read as a - b)
+now moves `prio`, FAIL 4: with its non-zero priority the goal lands on
+another entry and the path takes 4d1e. It was not discriminated before
+(priority 0). The 246 CHANGED differ in the pinned count or stop text
+only (the moved u3e and `prio` pins).
+
