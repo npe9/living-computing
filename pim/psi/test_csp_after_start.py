@@ -7,6 +7,8 @@ reached", 2026-12-06): psi/csp_after_start.py's pins, one test per reading.
 Pinned (OBSERVED 2026-12-06; the readings and labels are in
 psi/csp_after_start.py's docstring and ref/pu/readme/u3e.md "U3e, F3 family
 (C): what the CSP sends after idle"):
+  - start_pimos/2's arm cells (ARMS); no reader of bmadr / stadr in the
+    1a0 + N form, the form 204b / 20fc read ihp / dmfp in (PARAM_READERS);
   - the send order of seven held clauses (ORDER) and the parameters two of
     them read (PARAMS); halt_check's keys, real and pseudo (HALT_KEYS); only
     pimos_front_end defines throw_goal_and_read/6, nothing /5;
@@ -19,7 +21,7 @@ psi/csp_after_start.py's docstring and ref/pu/readme/u3e.md "U3e, F3 family
     the packets, "IPL is not done yet"; 202: "Abnormal start address".
 
 Injections, OBSERVED 2026-12-06 (`python3 tools/inject_run.py
-tools/injections/csp_after_start.json`), 7 of 7 caught, each its set:
+tools/injections/csp_after_start.json`), 9 of 9 caught, each its set:
   - order_reads_sorted (order() sorts the sends): test_order
   - halt_keys_drop_1000 (halt_keys() drops key 1000): test_halt_keys
   - params_first_atom_kept (params() keeps the first atom it saw):
@@ -30,6 +32,8 @@ tools/injections/csp_after_start.json`), 7 of 7 caught, each its set:
     test_packets, test_start, test_vary
   - putf_x_decimal (\\x printed in decimal): test_start
   - start_addr_20c_as_200 (run_start passes 200 for 20c): test_start
+  - arms_drop_last_call (arms() skips @15b): test_arms
+  - param_pair_base_1a1 (the 1a0 + N form read at 1a1): test_param_readers
 """
 import os
 import sys
@@ -58,6 +62,12 @@ class TestAfterStart(unittest.TestCase):
         for sel, want in A.DEFINERS.items():
             self.assertEqual(A.definers(sel), want)
         self.assertEqual(A.definers('throw_goal_and_read/5'), ())
+
+    def test_arms(self):
+        self.assertEqual(A.arms(), A.ARMS)
+
+    def test_param_readers(self):
+        self.assertEqual(A.param_readers(), A.PARAM_READERS)
 
     def test_packets(self):
         pk, _steps = A.run_throw()

@@ -39,7 +39,9 @@ shape with no address arms: start_through/3, then throw_goal_and_read/5
 (no number_of_pes; no held class defines the /5), write, put(mpcntset),
 pe_halt_wait_and_go/2.
 
-READINGS, each pinned by --check:
+READINGS, each pinned by --check (also ARMS, the eight cells of the
+arms, and PARAM_READERS: no held word reads bmadr (10 : 49) or stadr
+(10 : 4b) in the 1a0 + N form that finds 204b's ihp and 20fc's dmfp):
 1. ORDER (HELD listings, asm/ptfdump.py): the sends and local calls of
    each clause in code order.
 2. HALT_KEYS (HELD): halt_check's keys.  Real `csp_halt_interrupt
@@ -344,6 +346,47 @@ START = {
 }
 
 
+# The cells that make start_pimos/2 @142 three arms (HELD; ptfdump's
+# rendering): the 20c test and its else-target, the last call into the
+# local start/1 (62 = deallocate_execute_local: the arm ends there), the
+# 200 test, and the 20c retry after the prompt.
+ARMS = {0x142: 'pmi a7  02 02 0c', 0x143: 'blt f2  01 02 17',
+        0x15b: 'pmi 62  0b ff 9c   -> @f9', 0x15c: 'pmi a7  02 02 00',
+        0x15d: 'blt f2  01 02 00', 0x15e: 'pmi 61  00 00 8a   -> @1ea',
+        0x174: 'pmi a7  01 02 0c', 0x175: 'pmi 61  00 ff cb   -> @142'}
+
+
+def arms():
+    c, cells = clause('pimmcsp', 'pseudo_csp_pes_control', 0x142)
+    return {n: D.show(c, (n, t, lo, v)) for n, t, lo, v in cells if n in ARMS}
+
+
+# Who reads the CSP's parameter cells (10 : N), address 1a0 + N: a word
+# whose EM low byte is N followed by a word with EM 1a0, the form of 204b
+# (ihp, N = 4a) and 20fc (dmfp, N = 4f).  HELD words: the KL1 WCS
+# (pimm.MEkbn image 2 as asm/pu_store.py loads it) and syspsi.
+PARAM_READERS = {'kl1_wcs': {0x49: (), 0x4a: (0x204b,), 0x4b: (), 0x4f: (0x20fc,)},
+                 'psi': {0x49: (), 0x4a: (), 0x4b: (), 0x4f: ()}}
+PAIR_BASE = 0x1a0
+
+
+def param_readers():
+    sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pu'))
+    import pu_store
+    from mekbn import field
+    st = pu_store.stores()
+    out = {}
+    for nm in PARAM_READERS:
+        ws = getattr(st, nm)
+        got = {k: [] for k in PARAM_READERS[nm]}
+        for a in range(1, len(ws)):
+            x, w = ws[a], ws[a - 1]
+            if x and w and field(x, 'EM') & 0xffff == PAIR_BASE and field(w, 'EM') & 0xff in got:
+                got[field(w, 'EM') & 0xff].append(a - 1)
+        out[nm] = {k: tuple(v) for k, v in got.items()}
+    return out
+
+
 def hexs(bs):
     return ' '.join('%02x' % b for b in bs)
 
@@ -366,6 +409,11 @@ def checks():
         out.append(('definers %s' % sel, got == want, ' '.join(got)))
     got = definers('throw_goal_and_read/5')
     out.append(('definers throw_goal_and_read/5', got == (), ' '.join(got) or 'none held'))
+    got = arms()
+    out.append(('start_pimos/2 arms', got == ARMS,
+                ' '.join('@%x %s;' % (n, got[n]) for n in sorted(got))))
+    got = param_readers()
+    out.append(('(10 : N) readers', got == PARAM_READERS, repr(got)))
     base, steps = run_throw()
     ok = base is not None and tuple(hexs(p) for p in base) == PACKETS
     out.append(('packets %s' % (ARGS,), ok,

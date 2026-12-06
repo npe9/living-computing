@@ -46,6 +46,20 @@
       "expect": ["test_start"]
     },
     {
+      "name": "arms_drop_last_call",
+      "file": "psi/csp_after_start.py",
+      "old": "for n, t, lo, v in cells if n in ARMS}",
+      "new": "for n, t, lo, v in cells if n in ARMS and n != 0x15b}",
+      "expect": ["test_arms"]
+    },
+    {
+      "name": "param_pair_base_1a1",
+      "file": "psi/csp_after_start.py",
+      "old": "PAIR_BASE = 0x1a0",
+      "new": "PAIR_BASE = 0x1a1",
+      "expect": ["test_param_readers"]
+    },
+    {
       "name": "start_addr_20c_as_200",
       "file": "psi/csp_after_start.py",
       "old": "I.send(m, pes, 'start_pimos', [addr])",

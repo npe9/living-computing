@@ -2497,7 +2497,7 @@ PE past "idle reached".** STOP 1157 stays the last pinned match
 (1148/1157, 23,421 words), and the probe stays 1 step. No u3e pin moves.
 The new evidence is held CSP code run on psi/kl0.py:
 `psi/csp_after_start.py`, pinned by `psi/test_csp_after_start.py`
-(in run_tests.sh, 8 tests).
+(in run_tests.sh, 10 tests).
 
 **The held boot throws no goal.** The pseudo `start_pimos/2` @142 (the
 target of boot.init's `start(pimos,"20c")`, via csp_boot_command
@@ -2514,8 +2514,20 @@ So the order, from held clauses:
 - With **20c** (boot.init): the PE starts at KL1-B 20c, u3e's START. The
   CSP then sits in `pe_halt_wait_and_go/2` (csp_stream_interface @113 ->
   `$or$10/5` @3c5). On an interrupt it runs interrupt_processor and waits
-  again; on control-C it stops the PEs. **It sends nothing while the PE
-  idles.** That is u3e's state at 1157.
+  again; on control-C it stops the PEs. Read statically, the wait also
+  returns when a halt is answered `stop`: `$or$11` @3a3 has a `c0; f0`
+  alternative, and the pseudo `restart/3`'s stop and hard_error arms end
+  in `fe` (fail). **It sends nothing while the PE idles.** In u3e the
+  goals at 1157 come from the OURS bench goal, queued by the harness; the
+  held 20c path queues none.
+- The step from boot.init's "20c" to `pes start_pimos(20c)` (csp_boot_command
+  start_pimos/1 @2cd, hex_to_dec) is read statically; the runs send
+  `start_pimos` to the pes directly.
+- The arms rest on eight cells, pinned as ARMS: `a7 02 02 0c` (A2 := 20c)
+  @142, `f2 01 02 17` (else to @15c) @143, `62 .. -> @f9` (the last call:
+  the 20c arm ends in start/1) @15b, `a7 02 02 00` (200) @15c, its test
+  @15d, `61 -> @1ea` @15e, and the retry `a7 01 02 0c`, `61 -> @142` at
+  @174-175.
 - With **200** (GO/PIMos 200, not in boot.init): the goal packet and a
   read packet go out **first**, and then the PE starts at KL1-B 200.
 - The real PIM/m clause, `csp_pe_control start_pimos/2` @f1, has no
@@ -2560,8 +2572,15 @@ packet. Byte positions were found by varying one argument at a time:
 
 **Exactly what is missing to run past idle on held behaviour:**
 1. On the held boot (20c), no CSP clause sends anything to an idle PE.
-   The next held input would be an operator command (GO/PIMos 200, or a
-   halt or abort), which boot.init does not contain.
+   What starts the IPL then is NOT decided. The held ipl/1 writes stadr
+   (10 : 4b) = {COD, e0001e81}, `ipl:boot/0`, but no held word reads it:
+   - the scan for the parameter-cell form (a word with EM low byte N, the
+     next with EM 1a0) finds 204b (ihp, 4a) and 20fc (dmfp, 4f), the known
+     readers, and none for bmadr (49) or stadr (4b), in the KL1 WCS and
+     in syspsi (pinned as PARAM_READERS);
+   - so the reader of stadr, if the firmware has one, is in another
+     address form or in the unheld low KL1-B block (PIMM.PARAM's
+     pre-IPL stadr is 204, and 209f-20a0 forms 204 in START's crr arm).
 2. On the 200 path, the PE starts at KL1-B **200**: the firmware-named
    low block, which no held loader writes (the cell 202 negative list).
    The micro start's 201a-201b `pc := 200` arm is NOT decided.
@@ -2592,7 +2611,7 @@ to the front end. The argument values of the stand-alone run (boot 0,
 fep 0, number_of_feps 1, number_of_pes 1, ipl_offset 0) are OURS.
 
 **Injections, OBSERVED** (`python3 tools/inject_run.py
-tools/injections/csp_after_start.json`: 7 of 7 caught, as documented):
+tools/injections/csp_after_start.json`: 9 of 9 caught, as documented):
 
 | injection | what is broken | failed |
 |---|---|---|
@@ -2603,3 +2622,12 @@ tools/injections/csp_after_start.json`: 7 of 7 caught, as documented):
 | `packet_byte_order` | each packet's bytes reversed | test_nfeps, test_packets, test_start, test_vary |
 | `putf_x_decimal` | `\x` printed in decimal | test_start |
 | `start_addr_20c_as_200` | start(pimos, 20c) run as 200 | test_start |
+| `arms_drop_last_call` | the @15b last call not read | test_arms |
+| `param_pair_base_1a1` | the parameter-cell form read at 1a1 | test_param_readers |
+
+**Re-diff and suite** (head rebased onto 6a62e5f8):
+- `tools/inject_rediff.sh 6a62e5f8`: 487 re-run, 0 lost, 0 gained, 0
+  added, 0 removed; 1 changed, output only (u3_goals
+  `execute_mdr1_stale`, a traceback path).
+- Full suite: PASS (21 expected FAIL lines); u3e ipl 1148/1157, pimf vs
+  u3e 1152/1152, no pin moved. quick_checks PASS (36).
