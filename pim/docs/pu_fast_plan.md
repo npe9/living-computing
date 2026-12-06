@@ -326,8 +326,13 @@ suite at the end.
    approved".
 3. **Up to three pim agents at once** for this phase ("Allow 3"; the
    rule was two, 2026-11-30).
-4. Open: whether `ref/pimf/` replaces `pimm.py` in the core's lockstep
-   once U3 closes. `pimm.py` stays the KL1 oracle until then.
+4. **Past u3e 1150, `ref/pimf/` is the order oracle** (owner,
+   2026-12-05, "Do recommended"): `pimm.py` drops goal priority
+   (pimm.py:3042), so past the first real goal switch its census
+   indexes are not the firmware's order. u3e and routine_check past
+   1150 follow pimf's own run and sample by kind+shape. `pimm.py` and
+   `bsv/PimmStages.bsv` stay as they are; whether pimf replaces
+   `pimm.py` in the core's lockstep is decided at U3 close.
 
 ## Order and rough size
 
