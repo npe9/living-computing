@@ -1550,3 +1550,15 @@ Each has a line in `lit/SOURCES.tsv` (retrieval "fetched 2026-11-26,
 other PIMs search") and one in `lit/SHA256SUMS`, where the `SOURCES.tsv`
 line was recomputed. Twelve more reports were fetched in the same
 search and not added. `docs/other_pims.md` §1 lists them.
+
+## Addendum 2026-12-05: the Am29332 data sheet (F3 family (A), `prior`)
+
+One file was fetched for the meaning of rassy's ALU operation `prior`
+(ALF 2 EM2 8), read as the Am29332's PRIORITIZE
+(`ref/pu/pu.py` PRIOR_WORDS, `ref/pu/readme/family_a.md`):
+
+| Item | URL | Local path | Bytes | SHA-256 | Status |
+|---|---|---|---|---|---|
+| AMD, Am29300 Family Handbook (1985), "Priority Encoder", PDF page 119, Table 2 | https://bitsavers.mirrorservice.org/components/amd/bitslice/1985_AM29300_Family_Handbook.pdf | `lit/web/bitsavers.org/components/amd/bitslice/1985_AM29300_Family_Handbook.pdf` (disk only; the fetching agent kept it in its scratch, not in the master tree's `lit/`: re-fetch and check the checksum) | 5847374 | `80be29809b2f04448672082419f40544c968241e7cd44ed1e0335f9c4ab5f0b6` | FULL TEXT (scan with an OCR layer) |
+
+No redistribution terms are stated, so the file stays out of git.

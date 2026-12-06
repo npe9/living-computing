@@ -168,3 +168,181 @@ now has 9 more records and 9 fewer stops, all identical
 **Depends on 1150.** Nothing in these routines reads W1f or tests the
 slit flag: no family (A) word run here has CNDF 7 EM1 19. They wait on
 1150 only for reach.
+
+## F3 family (A), second milestone
+
+multiply, divide, modulo and b_multiply, b_divide, b_modulo (2026-12-05).
+**SYNTHETIC and MODEL-STARTED**, from the first milestone's three bases
+(guard 67, body 455, ref 636), with the same harness. None counts as
+done until it is re-run at a reached shape.
+
+### Measured (`python3 ref/pu/synth_check.py`)
+
+6 new kinds, 141 cases: **139 equal, 2 pinned unequal** (below), 165
+distinct held words (148 not run by the first milestone; 119 of them in
+the shared routines 24c0-2550). All 24 kinds: 348 cases, 346 equal, 281
+held words.
+
+| kind | cases | equal | words | kind | cases | equal | words |
+|---|---|---|---|---|---|---|---|
+| multiply | 28 | 26 | 58 | b_multiply | 17 | 17 | 65 |
+| divide | 27 | 27 | 59 | b_divide | 21 | 21 | 70 |
+| modulo | 27 | 27 | 56 | b_modulo | 21 | 21 | 67 |
+
+The cases are the signs (all four for each kind), the overflow of each
+sign (2^16 x 2^15 against -2^16 x 2^15, which fits; 46340^2 against
+46341^2), the least integer 2^31 in either place (by 1, -1, 2, -2, 7,
+itself), a zero factor, dividend and divisor, the divide by zero and
+2^31 / -1 (both fail), a non-integer either side, and a REFo / REFx to an
+INTo as x or y. A body's overflow or zero divisor is the built-in's
+exception (1924) and is not run (pimf raises Unreached), so the bodies
+carry no such case.
+
+### The routines (the held words, read)
+
+- **The entries.** Each sets or resets exsw00 (below). The guards then
+  jump into the shared routines with XR := R11 (the fail label): the
+  multiply 24d2, the divide 250a, the modulo 24f8. The bodies run
+  b_add's operand detours first (the same words, 2979 / 0d88 / 0d87).
+- **The multiply, 24d2-24f7,** is calculate_priority_from_minimum's
+  1d92-1da9 (U3e twentieth step) again, word for word at 24d2-24e7 =
+  1d92-1da7 + 740, except for the jumps and the tail. It takes both
+  magnitudes (24d3-24d7, sw00 := the product's sign) and orders them
+  (CNDF 1 at 24d4 / 24d8 / 24d9). It then adds a radix-16 digit of the
+  smaller one per pass through the jr table at 24c0 | digit (24e6-24e8,
+  '-- lc' from 6). The tail 24e9-24f7 checks the high part and the
+  sign, puts the product in A[z] (24f0) or restores A[z] (24f7), then
+  goes to the shared overflow exit 253e.
+- **The divide, 2521-2537,** is called by 24fb / 24fe / 2502 / 2505 (the
+  modulo) and 250e / 2512 / 2516 / 2519 (the divide), one per sign pair.
+  It is a non-restoring division:
+  - 2521-2523: the zero divisor goes to 2541, and the zero dividend to
+    253d (0, 0).
+  - 2524-2527: the dividend is normalised with `prior` (below), and
+    lc := its bit count.
+  - 2528-2529: the least integer goes to 2539.
+  - 252a-2537: one quotient bit per pass. 2531 rotates a 1 in and 2534
+    shifts a 0 in, so the -1 << bits mask built at 252b ends as the
+    quotient.
+  - 2517-251f: fix the signs and write A[z].
+- **The exits.** 253e (overflow, code 10) and 2541 (zero divisor, code
+  11) test exsw00. Set: R04 := R11, end (2547-2548, the guard fails).
+  Clear: W10 := the code, then the exception 1924 (2549-254c).
+
+### Decisions (each INFERENCE unless marked, word-scoped, each with an injection)
+
+- **exsw00** (`pu.EXSW00_OPS`, `FLAG_CONDS` 15). MCF EM1 0a / 02 with
+  sub-key 15 are rassy's set_exsw00 / reset_exsw00, and cond position
+  21 is exsw00 (HELD-SOURCE names). Reading set / reset and the cond as
+  one flag is INFERENCE (as PMPF's). Injections:
+  - `synth_exsw00_off`: 135 cases, STOP at the entries;
+  - `synth_exsw00_reversed`: 15 guard cases, where the fail exit becomes
+    the exception.
+- **`prior` = the Am29332's PRIORITIZE** (`pu.PRIOR_WORDS` 2525).
+  - rassy names the operation (byte_operation 8, HELD-SOURCE). The
+    thesis names the Am29332 as PSI-II's ALU for ALF type 2
+    (docs/psi_microword.md).
+  - AMD's Am29300 Family Handbook (1985), "Priority Encoder", PDF page
+    119, says the encoder gives "a 5-bit wide binary code to indicate
+    location of the most significant one in the operand". The output is
+    zero when none is set or when the MSB is set. Table 2, 32-bit width:
+    bit 31 -> 0 .. bit 0 -> 31. The file is kept on disk only, recorded
+    in `docs/nonlocal/LIT_MANIFEST.md` (addendum 2026-12-05).
+  - So prior(v) is the count of leading zeros, and 0 for v = 0. The
+    32-bit width is INFERENCE: rassy gives no width.
+  - At 2525 YR := prior(XR), 2526 XR := XR << YR, and 2527 R03 := 32 -
+    YR. 2527 loops back to 2525 while the sign is clear, so a reading
+    that counts fewer than the leading zeros (a byte-limited count) is
+    made up by the loop and is **NOT discriminated**. A larger count
+    loses bits.
+  - Injections: `synth_prior_plus1` (clz + 1: 45 cases),
+    `synth_prior_index` (31 - clz, the bit's index: 45),
+    `synth_prior_off` (STOP: 56).
+- **`MUL2_*`, the multiply's copy of the twentieth step's readings**:
+  - CND1_WORDS 24d4 / 24d8 / 24d9 (carry, as 1d94);
+  - GSET_SHIFT_WORDS 24dd / 24e5 / 24e7 / 24ed;
+  - jr's write at 24e7 (SPECIAL_DST_WRBF_WORDS);
+  - the multiway goto jr at 24e8 (MULTIWAY_JR_WORDS).
+
+  Here the factor order **is** discriminated: with the larger factor as
+  the multiplier, the 5-digit cap makes products that fit overflow.
+  Injections: `synth_mul_cnd1_borrow` (23), `synth_mul_cnd1_off` (43),
+  `synth_mul_jr_off` (31), `synth_mul_shl_off` (43).
+- **The divide's shift words** (`pu.DIV_SHIFT_WORDS`: 2526, 252a-252c,
+  252f, 2530, 2533, 2534, 251d, 251e) and **`MCF_EM1_CONST_WORDS`**
+  (252c, 2530, 2533). Those three shift MDR2 by the EM1 constant while
+  MCF set_alf reads EM1 01 in the same word. Read as one field feeding
+  both, a shift by 1. Injection `synth_div_const_off` (72: STOP 252c).
+- **252e's own CNDF 3** (`DIV_J1_CNDF_WORDS`, a JMPF 1 return word, as
+  297a): the sign of R - D, which 252f's JMPF 8 tests. Injection
+  `synth_j1_252e_off` (62).
+- **`cond alf_overflow`** (rassy position 3, HELD-SOURCE name) at 2528
+  (`ALF_OVF_WORDS`). It reads the set_alf latch's add / subtract
+  overflow: 250c's 0 - x for a negative dividend, true only for the
+  least integer. Injections:
+  - `synth_alf_ovf_off` (POISON: 78, STOP 2529);
+  - `synth_alf_ovf_false` (6: 2^31 / +-1 and 2^31 mod 1 go through the
+    loop and leave R03 0; the quotient is the same).
+- **The end at 2548 discards a pending return** (`END_DROPS_MSTK_WORDS`):
+  the zero divisor's exit is reached from inside the subroutine 2521.
+  Injection `synth_end_mstk_off` (8: STOP 2548).
+- **The forms** (`setup.FORMS`): multiply / divide / modulo have add's
+  nano-code, and the bodies have b_add's. Injection `synth_muldiv_form_y`
+  (48).
+- **pimf** (`ref/pimf/arith.py`):
+  - The contract is VPIM's guards and bodies: an overflow or a zero
+    divisor fails, and 2^31 / -1 is the division overflow, modulo
+    included (INFERENCE: VPIM holds no `_Divide` / `_Modulo` body).
+  - **FINDING (SYNTHETIC):** the held words truncate the quotient toward
+    zero and give the remainder the dividend's sign, which is pimm.py's
+    and PDSS's C convention. It was "not established for PIM/m" before.
+  - HELD-derived side effects: R03 (rassy's lc). For the multiply it is
+    6 - the passes (the smaller magnitude's hex digits, at most 5; 6
+    for a zero factor or a 2^31 magnitude). For the divide it is
+    unchanged for a zero divisor or dividend, 32 for 2^31 / +-1, and 0
+    otherwise. Injections `model_mul_lc_off` (29) and `model_div_lc_off`
+    (50).
+
+**FIRMWARE DIFFERS FROM THE CONTRACT (2 cases, pinned in
+`synth_check.KNOWN_UNEQUAL`).** Take a guard multiply whose larger
+magnitude is 2^31 and whose product is positive: 2^31 x -1 and 2^31 x
+2^31. The held 24e3 writes A[z] := 0 (XR, the empty product) before the
+fail exit. VPIM fails before any write, and arith.py keeps VPIM's. A
+guard's A[z] is the clause's output register, so the fail exit makes the
+value dead. This is a state difference, not a semantic one. When the
+product is negative, 24e2 / 24e3 restore A[z], and 2^31 x 1 = 2^31
+fits.
+
+Old pins re-observed (the new kinds widen them): `synth_xy_tested_x` 9
+(was 6), `synth_odpf2_refx_off` 10 (7), `model_guard_deref_frees` 54
+(42), `model_y_free_own_tag` 10 (7).
+
+The Bluespec PU (`bsv/PimKl1Pu.bsv`) mirrors every word set above, the
+exsw00 flag (`fExsw00`; the flag indices renumbered, u4_lockstep.FLAGS
+sorted) and the alf_overflow latch. Lockstep PASS. The sweep moves
+21150 / 2405 -> 21262 / 2293 (pinned, on F3 (C) continued bbd4a08a),
+all identical. exsw00 is
+admitted as a flag, not word by word (33 MCF writers and 41 cond readers
+in image 2, the float routines among them). The pinned runs reach none
+of the new words, so the BSV's prior / alf_overflow / multiway-24e8
+arms are checked only by the sweep's one-word form.
+
+`tools/inject_rediff.sh 129488c4` re-ran 455 injections: 0 lost and 1
+changed. `u3e_ipl frr_f_as_y` is still caught, but under it 390
+(integer_to_floating_point) now runs 9 words where it used to STOP at
+3625, the float routine's set_exsw00, which is now admitted.
+After the rebase, `tools/inject_rediff.sh bbd4a08a` (F3 (C) continued)
+re-ran 466 injections: 0 lost, 0 gained, 0 added and 2 changed. One is
+the same `frr_f_as_y`. The other, `u3_goals execute_mdr1_stale`, is only
+the traceback's path (the temporary tree against this one); it fails at
+the same place.
+
+### What remains in family (A)
+
+- The bodies' overflow / zero divisor (the exception 1924 with W10 :=
+  10 / 11: not run), a body's y as a REFx (0d88 -> 0da2 ADF 3: STOP), an
+  unbound operand, and a REF chain of two or more.
+- `add_extended`, `multiply_extended` (29e8), `divide_extended` (29f8),
+  the `*_bignum` built-ins, and `complement`.
+- Re-running every kind at a reached census shape once the u3e run
+  passes 1150.

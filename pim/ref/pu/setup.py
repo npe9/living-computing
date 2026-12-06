@@ -592,6 +592,16 @@ FORMS = {
     'shift_left': ('s_odpf3_xy', None),
     'shift_right': ('s_odpf3_xy', None),
     'b_shift_right': ('x', None),
+    # the second milestone (2026-12-05): multiply 3a78, divide 3a80, modulo
+    # 3a88 = add's nano-code; b_multiply 2948, b_divide 2958, b_modulo 2968
+    # = b_add's (ACF 4, DFF 2, ODPF 2, OS1F 4, ODSF 2).  Injection
+    # 'synth_muldiv_form_y' (MDR1 := A[y] for the bodies).
+    'multiply': ('s_odpf3_xy', None),
+    'divide': ('s_odpf3_xy', None),
+    'modulo': ('s_odpf3_xy', None),
+    'b_multiply': ('x', None),
+    'b_divide': ('x', None),
+    'b_modulo': ('x', None),
 }
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True

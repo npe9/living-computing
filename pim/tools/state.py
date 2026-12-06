@@ -52,7 +52,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, F1 close'),
               (PU_U3E, '## U3e, F3 family (C)'),
               (PU_FAMA, '## F3 family (A), first milestone'),
-              (PU_U3E, '## U3e, F3 family (C) continued'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C) continued'),
+              (PU_FAMA, '## F3 family (A), second milestone'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -65,15 +66,20 @@ PU_OPEN = [
     ('CNDF 1', 'CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated)'
      ' and 1d94 (the multiply\'s factor order: NOT discriminated by value, only by the word'
      ' count), and SYNTHETIC the shift count checks 3af0, 3af6, 3af9, 2992, 2989'
-     ' (FAMA_CND1_WORDS: F3 family (A), ref/pu/synth_check.py 18 kinds 207/207 cases;'
-     ' no kind done until re-run at a reached shape; multiply / divide / modulo remain);'
-     ' the other CNDF 1 words raise'),
+     ' (FAMA_CND1_WORDS: F3 family (A), ref/pu/synth_check.py), and SYNTHETIC the multiply'
+     ' copy 24d4 / 24d8 / 24d9 (MUL2_CND1_WORDS, the factor order: discriminated by the'
+     ' product, the loop\'s 5-digit cap makes the wrong order overflow); synth_check 24 kinds'
+     ' 348 cases, 346 equal, 2 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
+     ' done until re-run at a reached shape; the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
-    ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag) and 8 (prior):'
-     ' named, not modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a'
+    ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag): named, not'
+     ' modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a'
      ' (TAG_TO_VALUE_WORDS; 501a\'s value NOT discriminated, only its presence);'
-     ' EM2 1-7, 9-f decided (byte_operation), EM2 3\'s half NOT discriminated by a run'),
+     ' EM2 1-7, 9-f decided (byte_operation), EM2 3\'s half NOT discriminated by a run;'
+     ' EM2 8 (prior) = the Am29332 PRIORITIZE, the leading zeros, at 2525 only (PRIOR_WORDS,'
+     ' SYNTHETIC, the divide; a count below the leading zeros NOT discriminated: 2527 loops;'
+     ' the other 15 prior words raise)'),
     ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
      ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
      ' form (DEREF_REG_STORED, OURS)'),

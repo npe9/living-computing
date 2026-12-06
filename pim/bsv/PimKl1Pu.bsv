@@ -65,11 +65,12 @@ function Vector#(8, Maybe#(PV)) setW(Vector#(8, Maybe#(PV)) l, WrIx k, PV x);
 endfunction
 
 // the flags (u4_lockstep.FLAGS, sorted by name)
-typedef 13 NFlags;
+typedef 14 NFlags;
 typedef Bit#(4) FlIx;
 FlIx fCGCF = 0; FlIx fCOL = 1; FlIx fMRP = 2; FlIx fPMPF = 3; FlIx fSUSPF = 4; FlIx fCsbrk = 5;
-FlIx fInterrupt = 6; FlIx fInterruptAll = 7; FlIx fSlit = 8; FlIx fSw00 = 9; FlIx fSw01 = 10;
-FlIx fSw02 = 11; FlIx fTrcmd = 12;
+FlIx fExsw00 = 6;    // F3 family (A), multiply / divide / modulo: pu.EXSW00_OPS
+FlIx fInterrupt = 7; FlIx fInterruptAll = 8; FlIx fSlit = 9; FlIx fSw00 = 10; FlIx fSw01 = 11;
+FlIx fSw02 = 12; FlIx fTrcmd = 13;
 
 // the stop reasons met in a word, one bit each (bsv/PimKl1PuTb.bsv's
 // stopW names them; ref/pu/u4_lockstep.REASONS maps pu.py's messages to
@@ -130,7 +131,8 @@ function Bit#(16) sgn4(Bit#(4) d) = signExtend(d);     // J4_SIGNED
 // step: new_vector's page loop 1ef6 / 1ef8)
 function Bool cndfFree(Bit#(16) u, MW x) = jk(x) != 1 || fJMP(x) == 9 || u == 'h1ef6 || u == 'h1ef8 || u == 'h297a
                                         || u == 'h34db    // J1_CNDF_WORDS (U3e nineteenth step: 34db)
-                                        || u == 'h29b9 || u == 'h2933 || u == 'h2943 || u == 'h29bc;   // F3 family (A)
+                                        || u == 'h29b9 || u == 'h2933 || u == 'h2943 || u == 'h29bc   // F3 family (A)
+                                        || u == 'h252e;   // pu.DIV_J1_CNDF_WORDS
 
 // pu.em_jump_busy
 function Bool emJumpBusy(MW x);
@@ -288,6 +290,7 @@ typedef struct {
   Vector#(8, Maybe#(PV)) nw; Vector#(4, Maybe#(RdE)) regw;
   Maybe#(PV) as1s; Maybe#(AluSeen) seen; Bool r6w;
   Maybe#(Bit#(6)) mcf; Maybe#(Tuple2#(FlIx, Bool)) flagw; Alf alfN;
+  Maybe#(Bool) alfOvfN;
   Bool rd; WrIx mdr; Bit#(32) addr; Maybe#(Tuple2#(Bit#(32), PV)) memw;
 } P2 deriving (Bits);
 
@@ -332,6 +335,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   // U3e twentieth step: jr (special register 10), written at 1da2 with the
   // previous word's ALU result, read by 1da3's goto jr (pu.MULTIWAY_JR_WORDS)
   Reg#(PV) jr <- mkReg(pvNone);
+  // F3 family (A): the set_alf latch's add / subtract overflow (pu.ALF_OVF_WORDS)
+  Reg#(Maybe#(Bool)) alfOvf <- mkReg(Invalid);
   Reg#(PV) ir <- mkReg(pvNone);
   Reg#(Bool) irC8 <- mkReg(False);
   Vector#(32, Reg#(Bit#(16))) stk <- replicateM(mkReg(0));
@@ -536,7 +541,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     PV k = pv(0, e32(fEM2(x)));
     Bool kErr = False;
     if (em2Busy(x)) begin
-      if (em1Busy(x)) kErr = True;
+      if (em1Busy(x) && !((upc == 'h252c || upc == 'h2530 || upc == 'h2533)   // pu.MCF_EM1_CONST_WORDS
+                          && fMCF(x) && fEM1(x) == 1)) kErr = True;
       k = pv(0, e32(fEM1(x)));
     end
     PV a = pv(0, 0); PV b = pv(0, 0); Bool tagA = True;
@@ -577,6 +583,12 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (one && em2 == 0 && (upc == 'h0f32 || upc == 'h0b6c || upc == 'h501a)) begin   // U3e sixth step, merger, seventeenth: TAG_TO_VALUE_WORDS
           seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, zeroExtend(a.tag[5:0])) };
           res = pv(a.tag, zeroExtend(a.tag[5:0]));
+        end
+        else if (one && em2 == 8 && upc == 'h2525) begin          // pu.PRIOR_WORDS: the Am29332's PRIORITIZE
+          Bit#(32) n = 0;
+          for (Integer i = 0; i < 32; i = i + 1) if (av[i] == 1) n = fromInteger(31 - i);
+          seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, n) };
+          res = pv(tagA ? a.tag : b.tag, n);
         end
         else if (!one || em2 == 0 || em2 == 8 || em2 > 15) s = s | sb(36);
         else begin
@@ -623,7 +635,11 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
                   || upc == 'h21d8 || upc == 'h21d9      // proceed's event arm and empty arm,
                   || upc == 'h21e0 || upc == 'h21e6      // pu.PROCEED_EVENT_SHIFT_WORDS
                   || upc == 'h21ed || upc == 'h21fb
-                  || upc == 'h21c0 || upc == 'h21b3)
+                  || upc == 'h21c0 || upc == 'h21b3
+                  || upc == 'h24dd || upc == 'h24e5 || upc == 'h24e7 || upc == 'h24ed   // pu.MUL2_SHIFT_WORDS
+                  || upc == 'h2526 || upc == 'h252a || upc == 'h252b || upc == 'h252c   // pu.DIV_SHIFT_WORDS
+                  || upc == 'h252f || upc == 'h2530 || upc == 'h2533 || upc == 'h2534
+                  || upc == 'h251d || upc == 'h251e)
                 v = bb < 32 ? av << bv[4:0] : 0;          // shift_left at GSET_SHIFT_WORDS
               else s = s | sb(35);
           15: if (upc == 'h0b6d) begin                    // shift_right_arithmetic at SRA_WORDS
@@ -676,6 +692,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (em1 == 7) c = cvOf(la.a.v > la.b.v);         // alf_high (unsigned)
       else if (em1 == 1) c = cvOf(la.v.v[31] == 1);         // alf_sign (U3e fourteenth step)
       else if (em1 == 4) c = cvOf(la.a.tag[5:0] == la.b.tag[5:0]);  // alf_same_tag (nineteenth step)
+      else if (em1 == 3 && upc == 'h2528 && la == alf) begin  // pu.ALF_OVF_WORDS: alf_overflow
+        if (!isValid(alfOvf)) s = s | sb(42);
+        c = cvOf(fromMaybe(False, alfOvf));
+      end
       else c = CPoison;                                      // not ALF_LATCHED
     end
     else if ((cnd == 7 && free && em1 == 'h0d) || (cnd == 6 && free)) begin   // lc_zero / lc_one
@@ -708,8 +728,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     end
     else if (cnd == 7 && free && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
              || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
-             || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22)) begin       // FLAG_CONDS
+             || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22 || em1 == 'h15)) begin       // FLAG_CONDS
       FlIx f = case (em1)
+        'h15: fExsw00;
         'h19: fSlit; 'h21: fInterruptAll; 'h1e: fMRP; 'h1f: fCOL; 'h10: fSw00; 'h11: fSw01;
         'h12: fSw02; 'h1a: fPMPF; 'h13: fCGCF; 'h14: fSUSPF; 'h20: fInterrupt; 'h23: fCsbrk;
         default: fTrcmd; endcase;
@@ -725,6 +746,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if (cnd == 4) s = s | sb(49);                                   // no rule
       else if (aluStale) c = CStale;                          // before the rule, as evaluate
       else if (cnd == 1 && (upc == 'h2981 || upc == 'h1e7e || upc == 'h502c || upc == 'h1d94    // RULES['cnd1_scoped'] 'carry', CND1_WORDS
+                            || upc == 'h24d4 || upc == 'h24d8 || upc == 'h24d9      // MUL2_CND1_WORDS
                             || upc == 'h3af0 || upc == 'h3af6 || upc == 'h3af9 || upc == 'h2992 || upc == 'h2989)) begin   // FAMA_CND1_WORDS
         if (!isValid(seen) || fALF(x) != 1) s = s | sb(50);
         c = cvOf(al.a.v >= al.b.v);
@@ -826,7 +848,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       end
       if (d == 'he && !fWRB(x) && (upc == 'h0f21 || upc == 'h0f2a || upc == 'h0f2e
           || upc == 'h0f31 || upc == 'h0f32 || upc == 'h0f33)
-          || d == 'he && upc == 'h1da2) begin end   // SPECIAL_DST_WORDS, SPECIAL_DST_WRBF_WORDS: not the RF
+          || d == 'he && (upc == 'h1da2 || upc == 'h24e7)) begin end   // SPECIAL_DST_WORDS, SPECIAL_DST_WRBF_WORDS: not the RF
       else if (d != 0) begin
         if (d == 'hc && !fWRB(x)) begin                           // RULES['dstf_c_rfar']
           PV rf = rr[6];
@@ -849,6 +871,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Maybe#(Bit#(6)) mcf = Invalid;
     Maybe#(Tuple2#(FlIx, Bool)) flagw = Invalid;
     Alf alfN = alf;
+    Maybe#(Bool) alfOvfN = alfOvf;
     if (fMCF(x)) begin
       let me1 = fEM1(x); Bit#(5) sub = fEM2(x)[4:0];
       case (me1)
@@ -864,6 +887,12 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           if (!isValid(seen)) s = s | sb(64);
           let sn = validValue(seen);
           alfN = Alf { k: ALatch, a: sn.a, b: sn.b, v: sn.v };
+          alfOvfN = Invalid;                                     // ALF_OVF_WORDS: the add / subtract's overflow
+          if (fALF(x) <= 1 && sn.a.k == KVal && sn.b.k == KVal) begin
+            Int#(33) sa = signExtend(unpack(sn.a.v)); Int#(33) sbv = signExtend(unpack(sn.b.v));
+            Int#(33) r = fALF(x) == 0 ? sa + sbv : sa - sbv;
+            alfOvfN = tagged Valid (r < -2147483648 || r > 2147483647);
+          end
           mcf = tagged Valid me1;
         end
         'h10: begin                                              // -- lc (RULES['lc_ops'])
@@ -875,6 +904,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         'h02, 'h0a: begin
           if (sub == 'h1a) begin                                 // MCF_SUB_FLAGS: PMPF
             flagw = tagged Valid tuple2(fPMPF, me1 == 'h0a); mcf = tagged Valid me1;
+          end
+          else if (sub == 'h15) begin                            // pu.EXSW00_OPS: set / reset_exsw00
+            flagw = tagged Valid tuple2(fExsw00, me1 == 'h0a); mcf = tagged Valid me1;
           end
           else if (sub == 'h19) begin                            // MCF_SUB_FLAGS: set_ / reset_slit_check
             flagw = tagged Valid tuple2(fSlit, me1 == 'h0a); mcf = tagged Valid me1;
@@ -930,7 +962,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (s != 0) begin out.enq(stopped(s)); st <= Idle; nextPc <= Invalid; end
     else begin
       p2 <= P2 { nw: nw, regw: regw, as1s: as1s, seen: seen, r6w: r6w, mcf: mcf, flagw: flagw,
-                 alfN: alfN, rd: rd, mdr: mdr, addr: addr, memw: memw };
+                 alfN: alfN, alfOvfN: alfOvfN, rd: rd, mdr: mdr, addr: addr, memw: memw };
       st <= Seq;
     end
   endrule
@@ -1023,7 +1055,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (kind == 5 && isValid(cj)) begin kind = 1; conditional = False; end
     Bool taken = fromMaybe(True, cj);
     if (j == 1 && (kind == 1 || kind == 3 || kind == 4)) begin
-      if (kind == 1 && em[2] == 1 && upc == 'h1da3) begin      // MULTIWAY_JR_WORDS: goto jr
+      if (kind == 1 && em[2] == 1 && (upc == 'h1da3 || upc == 'h24e8)) begin      // MULTIWAY_JR_WORDS: goto jr
         if (jr.k != KVal) s = s | sb(88);
         else target = target | zeroExtend(jr.v[3:0]);
       end
@@ -1032,7 +1064,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
         if (!prevOk) s = s | sb(89);
         taken = em[0] == 1 ? !prevT : prevT;                      // RULES['j1_bit0_false'], ..clear_true
       end
-      else if (em[0] == 1 && !(kind == 1 && em[2] == 1 && upc == 'h1da3)) s = s | sb(90);
+      else if (em[0] == 1 && !(kind == 1 && em[2] == 1 && (upc == 'h1da3 || upc == 'h24e8))) s = s | sb(90);
     end
     else if (conditional) s = s | sb(91);
     Maybe#(Bit#(16)) nxt = Invalid; Bool push = False; Bool pop = False;
@@ -1097,8 +1129,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       tdarClean <= (r.tdarN.k == TE && r.tdarN.cyc == cycle) ? True : (tdarClean && jk(xw) == 1);
       if (q.flagw matches tagged Valid {.f, .b}) flags[f] <= tagged Valid b;
       alf <= q.alfN;
+      alfOvf <= q.alfOvfN;
       aluPrev <= q.seen;
-      if (upc == 'h1da2 && fDST(xw) == 'he)                      // SPECIAL_DST_PREV_ALU: jr
+      if ((upc == 'h1da2 || upc == 'h24e7) && fDST(xw) == 'he)   // SPECIAL_DST_PREV_ALU: jr
         jr <= isValid(aluPrev) ? validValue(aluPrev).v : pvStale;
       prevSreg <= (fSC1(xw) == 'he && !fWRB(xw) && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
       prevSregW <= (fSC1(xw) == 'he && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
@@ -1126,6 +1159,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     tdar <= Tdar { k: TNone, cyc: 0, b: 0 }; tdarClean <= False;
     for (Integer i = 0; i < valueOf(NFlags); i = i + 1) flags[i] <= Invalid;
     alf <= Alf { k: ANone, a: pvNone, b: pvNone, v: pvNone };
+    alfOvf <= Invalid;
     istr <= pvNone; dptIr <= pvNone; prevSreg <= Invalid; prevSregW <= Invalid; aluPrev <= Invalid;
     jr <= pvNone;
     ir <= pvNone; irC8 <= False; sp <= 0; cycle <= 0; nextPc <= Invalid;

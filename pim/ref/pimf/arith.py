@@ -225,3 +225,168 @@ def b_or_29a8(m):
 def b_exclusive_or_29b0(m):
     """A[z] := A[x] ^ A[y] (VPIM 922; SYNTHETIC)"""
     body_result(m, lambda a, b: a ^ b)
+
+
+# -- multiply / divide / modulo (F3 family (A), second milestone) ---------
+# The contract (the result, the fail / exception cases):
+#   VPIM klb_guard_blt_arith.psl.c kblt_integer_multiply 692-750 (A3 :=
+#   A1 x A2; an overflow goes to Lfail), kblt_integer_divide 753-815 and
+#   kblt_integer_modulo 817-879 (a zero divisor (p_IfZeroDivide) or an
+#   overflow (p_IfOverflow) goes to Lfail; the 'overflow' of a division is
+#   read as the one quotient that does not fit, the least integer by -1,
+#   for modulo too: INFERENCE, VPIM holds no body for _Divide / _Modulo);
+#   the bodies (klb_body_blt_arith.psl.c): the same cases are the
+#   built-in's exception, not run here (Unreached).
+#   The quotient truncated toward zero and the remainder with the
+#   dividend's sign: pimm.py i_divide / i_modulo (PDSS's C / and %, 'not
+#   established for PIM/m' there).  The held words give the same on
+#   synth_check's signed cases (FINDING, SYNTHETIC).
+# Side effects no contract names (HELD-derived, labelled so: the held
+# routines' scratch, compared because compare masks nothing):
+#   R03 (rassy's lc, the loop counter): mul_lc, div_lc below.
+#   A guard multiply whose larger magnitude is 2^31 and whose product is
+#   positive and not 0 (the least integer by itself or by a negative):
+#   the held 24e3 writes A[z] := 0 (XR, the empty product) before the fail
+#   exit; VPIM fails before any write.  FIRMWARE DIFFERS FROM THE
+#   CONTRACT: kept to the contract here, and synth_check pins those cases
+#   unequal (synth_check.KNOWN_UNEQUAL).
+
+MIN32 = -(1 << 31)
+
+
+def _digits16(v):
+    n = 0
+    while v:
+        n += 1
+        v >>= 4
+    return n
+
+
+def mul_lc(a, b):
+    """R03 after the held multiply 24d2-24f7 (HELD-derived): 24da loads
+    lc := 6 and each radix-16 pass ('-- lc' at 24e6) takes one digit of
+    the smaller magnitude, at most 5 (the loop ends when the digits run
+    out, or at lc 1: a factor of 6 digits cannot give a product that
+    fits).  A zero factor, or a larger magnitude of 2^31 (24df's overflow
+    test on 0 - it), runs no pass."""
+    ma, mb = abs(a), abs(b)
+    big, m = max(ma, mb), min(ma, mb)
+    if m == 0 or big == 1 << 31:
+        return 6
+    return 6 - min(_digits16(m), 5)
+
+
+def div_lc(a, b, r03):
+    """R03 after the held divide 2521-2537 (HELD-derived): unchanged for a
+    zero divisor (2522 -> 2541) or a zero dividend (2523 -> 253d); 2524
+    lc := 32, which stays for a dividend of 2^31 by +-1 (2528 -> 2539);
+    otherwise 2527 lc := the dividend's bits and the loop counts it down
+    to 0."""
+    if b == 0 or a == 0:
+        return r03
+    if a == MIN32 and abs(b) == 1:
+        return (INT, 32)
+    return (INT, 0)
+
+
+def _quot(a, b):
+    q = abs(a) // abs(b)
+    return -q if (a < 0) != (b < 0) else q
+
+
+def _rem(a, b):
+    r = abs(a) % abs(b)
+    return -r if a < 0 else r
+
+
+def mul_or_none(a, b):
+    return no_overflow(a * b)
+
+
+def div_or_none(a, b):
+    if b == 0 or (a == MIN32 and b == -1):
+        return None
+    return _quot(a, b)
+
+
+def mod_or_none(a, b):
+    if b == 0 or (a == MIN32 and b == -1):
+        return None
+    return _rem(a, b)
+
+
+def mul_lc_r(a, b, r03):
+    if 'mul_lc_off' in pimf.INJECTED:
+        return r03
+    return (INT, mul_lc(a, b))
+
+
+def div_lc_r(a, b, r03):
+    if 'div_lc_off' in pimf.INJECTED:
+        return r03
+    return div_lc(a, b, r03)
+
+
+def guard_muldiv(m, f, lc):
+    ab = guard_ints(m)
+    if ab is None:
+        fail_alt(m)
+        return
+    a, b = ab
+    m.setR(3, lc(a, b, m.R(3)))
+    r = f(a, b)
+    if r is None:
+        fail_alt(m)
+        return
+    m.setA(m.z, (INT, r & M32))
+
+
+@routine('multiply')
+def multiply_3a78(m):
+    """A[z] := A[x] x A[y], an overflow fails (VPIM 692; SYNTHETIC)"""
+    guard_muldiv(m, mul_or_none, mul_lc_r)
+
+
+@routine('divide')
+def divide_3a80(m):
+    """A[z] := A[x] / A[y] truncated; 0 or the overflow fails (VPIM 753;
+    SYNTHETIC)"""
+    guard_muldiv(m, div_or_none, div_lc_r)
+
+
+@routine('modulo')
+def modulo_3a88(m):
+    """A[z] := A[x] mod A[y], the dividend's sign; 0 or the overflow fails
+    (VPIM 817; SYNTHETIC)"""
+    guard_muldiv(m, mod_or_none, div_lc_r)
+
+
+def body_muldiv(m, f, lc):
+    a = int_operand(m, m.x)
+    b = int_operand_y(m)
+    sa, sb = _signed(a[1]), _signed(b[1])
+    r = f(sa, sb)
+    if r is None:
+        raise Unreached('%s on %s, %s: the exception arm not run' % (m.name, fmt(a), fmt(b)))
+    m.setR(3, lc(sa, sb, m.R(3)))
+    m.setA(m.z, (INT, r & M32))
+
+
+@routine('b_multiply')
+def b_multiply_2948(m):
+    """A[z] := A[x] x A[y]; an overflow is the exception, not run (SYNTHETIC)"""
+    body_muldiv(m, mul_or_none, mul_lc_r)
+
+
+@routine('b_divide')
+def b_divide_2958(m):
+    """A[z] := A[x] / A[y] truncated; 0 or the overflow is the exception,
+    not run (SYNTHETIC)"""
+    body_muldiv(m, div_or_none, div_lc_r)
+
+
+@routine('b_modulo')
+def b_modulo_2968(m):
+    """A[z] := A[x] mod A[y]; 0 or the overflow is the exception, not run
+    (SYNTHETIC)"""
+    body_muldiv(m, mod_or_none, div_lc_r)
