@@ -319,7 +319,17 @@ Old pins re-observed (the new kinds widen them): `synth_xy_tested_x` 9
 
 The Bluespec PU (`bsv/PimKl1Pu.bsv`) mirrors every word set above, the
 exsw00 flag (`fExsw00`; the flag indices renumbered, u4_lockstep.FLAGS
-sorted) and the alf_overflow latch.
+sorted) and the alf_overflow latch. Lockstep PASS. The sweep moves
+21135 / 2420 -> 21247 / 2308 (pinned), all identical. exsw00 is
+admitted as a flag, not word by word (33 MCF writers and 41 cond readers
+in image 2, the float routines among them). The pinned runs reach none
+of the new words, so the BSV's prior / alf_overflow / multiway-24e8
+arms are checked only by the sweep's one-word form.
+
+`tools/inject_rediff.sh 129488c4` re-ran 455 injections: 0 lost and 1
+changed. `u3e_ipl frr_f_as_y` is still caught, but under it 390
+(integer_to_floating_point) now runs 9 words where it used to STOP at
+3625, the float routine's set_exsw00, which is now admitted.
 
 ### What remains in family (A)
 
