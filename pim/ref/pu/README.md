@@ -149,7 +149,13 @@ switch at cell 201 run in the firmware's order (1150.1-1150.4), 1150-1151
 match; past 1152: `switch_on_non_vector`'s S stage dereferences a REF (its
 REF row is the micro-trap entry 6c07, so 6c81 was a trap), 1152-1153 match,
 pimm.py's 1154-1156 ran earlier in the firmware's order, 1148 of 1157 matched,
-STOP 1157: the boot goal's code at cell 202, which no held source gives).
+STOP 1157 "idle reached (INFERENCE)": the boot goal's code at cell 202,
+which no held source gives; cell 202's search: a documented negative, the
+firmware's own low KL1-B block 200-20c pinned by `dcode_sites.py`, the boot
+goal read as the idle goal (INFERENCE, VPIM TM-1044); u3e.md "cell 202".
+PROBE 202 (owner decision): 202 laid as HALT (INFERENCE), 1 probe step
+apart from the matched (halt, 27 words), the console halt request 80, and
+the CSP's halt_check/4 stops the PE; u3e.md "the cell 202 probe").
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 

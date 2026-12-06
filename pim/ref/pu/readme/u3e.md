@@ -2164,3 +2164,319 @@ compare's choice; plan decision 4):
 lost, 0 removed, 6 added (this step's u3e_ipl ones, all caught), 227
 changed: 226 u3e_ipl whose only difference is the moved pin's text in the
 summary line, and u3_goals `execute_mdr1_stale` (a traceback's tree path).
+
+## U3e, F3 family (C), cell 202: the held search (2026-12-06)
+
+**Result: a documented negative.** No held source lays the KL1-B code
+at cells 200-20c. STOP 1157 stays pinned (1148/1157, 23,421 words), and
+nothing runs past it. `CELL_201` stays INFERENCE (OURS placement). One
+new pinned check, `ref/pu/dcode_sites.py --check` (`DCODE_SITES`), backs
+the held facts below. The run's pins, pimf, routine_check and
+u4_lockstep do not move.
+
+**What the held words do say: the firmware names a low KL1-B block.**
+`dcode_sites.py` lists every word of the KL1 WCS whose S2 immediate is in
+200..20f (rassy's assembled, byte-rotated SC2F 8-c immediate, the same
+reading pu.py uses). There are 41 sites. Read word by word with rassy
+(`basic_mode/4`, the twelfth step's runner, scratch), the ones that reach
+the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
+
+| words | value | what the words do |
+|---|---|---|
+| 201c-201d, 2025-2026 | 20c | the micro start (entries 2000 / 2001 / 2003): `pc := C + 200`, then `set_pcr`, `wait`, end. The CPU's first KL1-B instruction is fetched at 20c. |
+| 201a-201b | 200 | the same path (entry 2000): `pc := 200` after a test (201a `cond(zero)`); whether 201b is conditional, and so which of 200 / 20c that path leaves, is NOT decided. Only 2025-2026 (entries 2001 / 2003) is unconditional. |
+| 2107-2108 | 202 | START's boot goal record, cell 12 `{COD, 2 + 200}` (TGIF 1 stamps COD) |
+| 4c4a-4c4b, 4d00-4d01 | 201 | the requeue after crr's run-out / the slit event (`CELL_201`) |
+| 0320-0321 | 202 | GC region (nearest entry `COLGBG`): `pc := 202` on a zero test |
+| 409a-409b, 46ae-46af, 472d-472e, 482c-482d | 202 | `pc := 202`, then a call to 0352 / 035a (xr := b / 8, then 75b6 / 7b31: a report path; the 45d0 `TRAP` area for three of them). At least 46ae's path reloads pc from a saved area afterwards (46b2-46b7), so there pc = 202 is transient. |
+| 22c9-22ce | 203 | `xr := pc`, build a record off R19, `pc := 203`, call 0352, `pc := xr` |
+| 05b8-05b9 | 205 | `pc := 205` (nearest entry `BIND_HK`) |
+| 4dd6-4dd9 | 208 | 208 written into a record (cell + c) |
+| 1af0, 1b03 | 20a | pc compared with 20a |
+| 209f-20a0 | 204 | START's crr arm: 4 + 200 into rassy's `ap` (20a0). It has the same value as PIMM.PARAM's `stadr 16'204` ("Firmware debug use only"), and that match of values is the only link. |
+
+- So 200-20c are fixed KL1-B addresses the microprogram itself uses
+  (HELD words; the role of each beyond "pc := it" is NOT decided).
+- The micro start loads pc := 20c, the held `boot.init`'s
+  `start(pimos,"20c")`. That supports, from held words, that START (decode
+  37b, `u3_goals.START_CELL`, OURS) is the instruction at cell 20c. The
+  cell's content is still not given by any loader.
+- The 22c9-22ce pattern (code := a fixed address, then a record and a
+  call) has the shape of VPIM's D-code goals (`f_DcodeEnqueue*`): a
+  goal whose code is a program preloaded in the system code area.
+
+**The lineage: TM-1044 (VPIM, held in `vpim.tar.Z`, DOCUMENT/TM-1044.j).**
+- s5.tex "Dコード": D-code is "KL1 programs loaded into the system code
+  area in advance at start-up"; goals the processor makes for its own
+  reasons take that code.
+- s5.tex "idleゴール": each PE runs a special D-code goal, the idle goal.
+  It is put on the ready-goal stack at start-up at the lowest priority,
+  and runs when nothing else is left:
+  `dcode_idle_goal :- idle | builtin:pims_shut_down. alternatively.
+  dcode_idle_goal :- true | dcode_idle_goal.`
+- The commented lines under it: "the idle goal is needed only for VPIM
+  (PIM/s), not on each real machine" is followed by "That's a lie" and
+  "It was a lie. Sorry". So the real machines have it too.
+- s6.tex: "at physical priority 0 of each PE an idle goal is always
+  linked".
+- init_vpim.psl.c `i_CreateIdleGoal_Sub` (VPIM source, HELD-SOURCE for the
+  algorithm): priority `_IDLE_GOAL_PRIO` (= 0, str_pr_goal_stack.psl.c),
+  code `DCODE_IDLE_GOAL`, no arguments, under the dummy foster parent; a
+  slave PE starts with KLB_PC at the idle goal's D-code.
+- PIM/m's boot goal (2104-210b) agrees with it on what was compared (VPIM's
+  record layout itself was NOT compared): priority 0 (R12 := {INTo, 0}, 2102), cell 0 {GOAL, 0} (no arguments),
+  cell 14 R13 = the record 20fc stores at (10 : 4f), PIMM.PARAM's `dmfp`
+  (the dummy foster parent), queued on the priority-0 entry, counted in
+  R16. **INFERENCE: BOOTREC is PIM/m's idle goal, and cell 202 is the
+  idle goal's D-code.** On this reading, STOP 1157 is "the PE went
+  idle", the firmware's counterpart of pimm.py's empty-queue end ('Q').
+  The CSP's boot goal is not this record. The pseudo CSP's
+  `start_pimos_2/2` throws it as a packet (below), and the idle loop is
+  what would receive it.
+- **A tension, open.** The firmware also loads pc := 202 on its GC and
+  trap / report paths (0321, 409b, 46af, 472e, 482d). An idle wait fits
+  those badly, unless they are transient as at 46ae-46b7. So two claims
+  are kept apart:
+  - "BOOTREC is the idle goal" rests on the record: priority 0, no
+    arguments, the dummy FP.
+  - "cell 202 holds the idle goal's whole code" is weaker. 202 may be a
+    D-code entry that several paths share.
+- Held support for D-code on the Pseudo PIM/m: the CSP's trace-mode
+  macro (csp_cstrace_mode_macro, HELD-SOURCE name) has a bit
+  `ltrace_dcode_enable`, beside `ltrace_trace_on_enable`,
+  `ltrace_start_enable` and `ltrace_builtin_enable`.
+
+**The negative list: who loads the low KL1-B block (and START's cell
+20c).** Searched by content, not file name:
+- **The CSP's boot commands** (pimmcsp.ptf, `asm/ptfdump.py --list`,
+  all 281 classes dumped):
+  - `impl` writes pimm.MEkbn at 4200.. and PE words 6 and 7
+    (psi/csp_impl.py, OBSERVED);
+  - `ipl` writes the image at e0000000.. and the three parameter cells
+    (psi/csp_ipl.py, OBSERVED);
+  - `start` (csp_boot_command start_pimos/1 @2cd) turns the
+    `start_adr` string ("20c") with hex_to_dec and sends
+    `start_pimos/2`. The pseudo version (pseudo_csp_pes_control
+    @142-175) sends `system_start`, `put(pc, Addr)` to the PE, `start`,
+    then `start_pimos_2/2` @1ea. That reads parameters boot, fep,
+    number_of_feps, number_of_pes and ipl_offset, and sends
+    `throw_goal_and_read/6` (kl1_message_handler throw_goal/7 @21d,
+    make_throw_goal_packet/7 @388: a network packet).
+  - Read statically, NOT run. No cell write in 200..20c was found on
+    this path; the `put(pc, ..)` register path into the pseudo PE was
+    not followed to its context word.
+  - Content grep of all five packages' listings (pimmcsp, pimmutil,
+    pimfep, pimscsi, mpsicspR):
+    - integer literals 200-20c: one hit, 200 as a hash-table key in
+      csp_cstrace_handler.
+    - atoms with idle / dcode: trace-mode and PE-state names only.
+    - `pseudo_mpc write/6 @260` was NOT read.
+  - `pseudo_memory` / `pseudo_pe_process` `start_code/3`,
+    `set_start_code/3` read and write a context word (+70), not KL1-B
+    memory. No sender was found in pimmcsp or pimmutil.
+- **The firmware files**: pimm.MEkbn (decode table, images 1 and 2),
+  sysinit (asm/pu_sysinit.py map: microprogram, TGT tables, text,
+  mnemonics), sysidat, syspsi. None holds KL1-B code at 200..; the 41
+  sites above only form the addresses.
+  - The same immediate scan was run once over `pu_store.stores().init`
+    (sysinit, 5851 words) and `.psi` (syspsi, 24414 words).
+  - It found 15 and 30 words with S2 immediate 200, none 201-20f, and
+    none of them writes pc.
+  - So the low block is named only by the KL1 microprogram.
+- **The IPL image** pimm_ipl.kbn: its cell 0 is module
+  `ipl_file_decoder` (asm/kbndis.py); cell 20c is inside
+  `check_GC_element/8`, as recorded before. The .sym, .ldb and pimos.ipl
+  name no low block.
+- **The parameter files**: PIMM.PARAM gives `stadr 16'204`, `bmadr
+  16'2E6` (pre-IPL defaults in the same low range; the CSP overwrites
+  both at ipl). Its area map puts nothing at area 0 200..20c. PIMM.CONFIG
+  has no addresses.
+- **Named, not held**: `pmpsi:pimm_patch.com` (boot.init's `patch` line;
+  icot_software_survey.md §6); the primer's `pmpsi:kl1kp.kbn` (a .kbn
+  IMPL file) and `pmpsi:kl1pat.com`. They are the only named files that
+  could carry a KL1-B block, and none is held.
+- **VPIM**: `i_LoadDCode()` calls `_On_Symmetry_load_dcode()`, "differs
+  per real machine" (no body held). The D-code programs are given only
+  as KL1 text, not as PIM/m KL1-B.
+- **PIMOS source** (pimos.tar.Z, 636 files): no D-code or idle-goal
+  program (grep `idle`, `dcode`, `d_code`; the hits are monitors and a
+  shell test).
+- **PDSS** (pdss.tar.Z): the emulator has no D-code area.
+- **Held PDFs with a text layer** (644, pdftotext): no "Dコード", "D-code"
+  or "idle goal". Page-image-only scans were NOT searched.
+
+**For the owner (decision).** The most defensible placement for 202, if
+the run is to go past 1157: **the idle goal's D-code (INFERENCE, VPIM
+TM-1044 lineage).** Its PIM/m KL1-B form is not held:
+- VPIM compiles it as two clauses. The first has the guard built-in
+  `idle` with a fail label (kblt_idle: request goals, loop on the slit
+  check, fail on an event, commit on a halt). The second is `execute`
+  of itself.
+- The PIM/m decode table names no `idle`. Its class-3 neighbours are
+  `NOP` 370, `HALT` 371 and `START` 37b (sysinit mnemonics).
+  - HALT's entry 0ef0 tests `interrupt`, pstr shifted by a and by d, and
+    PMPF.
+    That would fit an event wait, but it is NOT decoded.
+- With no other goal and no packet, the idle loop has nothing to wake
+  it. So a run past 1157 would show only the loop's first words, on a
+  guessed instruction.
+
+Options:
+1. Keep STOP 1157 as the end of the IPL stream ("idle reached"), and
+   reword the stop text to say so.
+2. Place 202 as `HALT` (or a two-instruction idle form) as a probe, not a
+   pinned match: INFERENCE, with the checks that backed cell 201
+   (`r16_check`, BOOTREC kept queued, the slit arm's 201 path).
+3. Look for the D-code module in further material (a PIM/m firmware
+   listing, kl1kp.kbn, the patch file).
+
+**Decided (owner, 2026-12-06): option 2.** See "U3e, F3 family (C), the
+cell 202 probe" below.
+
+`CELL_201`'s INFERENCE label stays: no source places it either. That
+201 lies in the same firmware-named block, beside the idle goal's 202,
+fits it being a D-code stub (proceed), but does not source it.
+
+**Injections, OBSERVED** (`dcode_sites.py --check --inject NAME`):
+
+| injection | what is broken | observed |
+|---|---|---|
+| `no_rotate` | the S2 immediate not byte-rotated | FAIL: 30 pinned sites missing (the 11 SC2F c sites stay) |
+| `s1_imm_off` | the S1 immediate not read | FAIL: 8 differ (201c 2025 209f 2107 4c4a 6c49 78b9 78d5) |
+| `pc_dstf_5` | DSTF 5 taken for pc | FAIL: 13 differ (the pc-writing sites) |
+
+The census's injections are local to `dcode_sites.py`. They are not in
+inject_rediff's set, which re-runs `--inject` of check_pu, u2_append,
+u3_goals, u3e_ipl, u3e_merger and check_hash.
+
+**Re-diff and suite.**
+- `tools/inject_rediff.sh 316f3d0d`: 472 injections re-run: 0 lost, 0
+  gained, 0 added, 0 removed. 1 changed: u3_goals `execute_mdr1_stale`,
+  a traceback's tree path.
+- Full suite: PASS (21 expected FAIL lines), with `dcode_sites` PASS 41,
+  pimf vs u3e 1152/1152 and lockstep PASS (16 runs). No pin moved.
+
+## U3e, F3 family (C), the cell 202 probe (2026-12-06)
+
+**Owner decision (2026-12-06), option 2, "Probe 202".** STOP 1157 stays
+the last pinned match (1148/1157, 23,421 words). Its text is reworded
+"idle reached (INFERENCE)": the boot goal is read as VPIM's idle goal
+(above). Past it, cell 202 is laid as a **probe**:
+- KL1-B `HALT` (decode 371, entry 0ef0), INFERENCE, OURS placement. It
+  is laid only when the probe starts, in the ipl run only
+  (`u3_goals.PROBE_PROGS`).
+- Why HALT: the idle goal's VPIM body ends in `builtin:pims_shut_down`
+  once every PE is idle, and this run has one PE.
+- Its steps are reported apart and never counted as matched, as
+  RAN_EARLIER's `ranb` lines are not.
+
+**Result.** `u3_goals.probe_segment` runs 1 probe step: `halt`, 27 held
+words.
+- It files the console halt request: code 80 at WCS 7ff8, 7ff9 := 0,
+  and mcr written once.
+- The CSP's reading of that request is HELD-SOURCE clauses, read and not
+  run:
+  - `pimmcsp##csp_halt_interrupt register_halt/3` @44a keys 80 to @4cf.
+    That reads 7ff9 and calls `halt_check/3` @70c.
+  - `halt_check/4` @71f keys on the 7ff9 word: 1000 `trace_begin`, 1001
+    `synchronized_gc`, 3000 `memory_1_bit_error` (each answers `start`).
+    Any other word writes `cpu_halt` and answers `stop`.
+- So with 7ff9 = 0 the CSP stops the PE. That is where the probe ends:
+  `P1 00000202 halt: ... the PE halted`.
+- `u3e_ipl.py` pins it as `probe`, `probe_words` and `probe_stop`, beside
+  the unchanged matched/words/stop.
+
+**HALT's tests, decoded from rassy names** (`basic_mode/4`, the
+twelfth step's runner), and the arm each one selects:
+
+| word | rassy | here |
+|---|---|---|
+| 0ef0 | `yr := >>(10,18)` (1000), `cond(interrupt)` | false (OURS flag, as everywhere in u3e) |
+| 0ef1 | `wait_mdr1`, `xr := pstr`, `yr := A`, `mdr1 - yr`, `cond(zero)`; JMPF e on 0ef0's interrupt | no interrupt: jump to 0ef4 |
+| 0ef4 | `xr := pstr`, `yr := D` | |
+| 0ef5 | `xr shift_left yr`, `cond(sign)` (pstr bit 18); JMPF c on 0ef1's zero | MDR1 is not 1000: jump to 0ef7 |
+| 0ef6 | conditional end on 0ef5's sign | not run (reached only when MDR1 = 1000) |
+| 0ef7 | `cond(PMPF)` | false: the boot reset it at 2014 (HELD words) |
+| 0ef8-0efb | PMPF arm skipped; `set_sw01`; `yr := 80`; to 0f1f | |
+| 0f1f-0f3e | the console tail (S9_LOAD_JR, SPECIAL_DST_PREV_ALU, the sixth step) | wcs0 := 80 at 7ff8, 7ff9 := MDR1, mcr := 100 |
+
+**Decisions, labelled:**
+- `PROBE_CELL_202` = {23, 71000000}: INFERENCE (OURS placement).
+- `PROBE_HALT_MDR1` = {0, 0}: **OURS.** halt's nano-code is ACF 5,
+  ODPF 0, ODSF 1, and its operand form is NOT decided (`setup.FORMS
+  'halt'` gives none). MDR1 at 0ef1 is the code word that 0ef1 tests
+  and that 7ff9 gets. {0, 0} is also what the dispatch (2224) left
+  there.
+  - With MDR1 STALE the run stops at 0ef5.
+  - With 1000 it takes 0ef6 and the CSP answers `start`.
+  - So the probe's path depends on this OURS value.
+- `pu.HALT_SHIFT_WORDS` {0ef5}: 'xr shift_left yr' (AS1F 1, the amount
+  from YR = d), word-scoped, mirrored in `PimKl1Pu.bsv`.
+  - The operation is INFERENCE, as 4cc5's.
+  - It is NOT discriminated in the pinned run: 0ef5's JMPF tests 0ef1's
+    zero. The amount is discriminated only on the injected trace arm
+    (`halt_trace_bit18` / `_shl_c` below).
+  - 0ef2 (the interrupt arm) is not admitted.
+- Not run:
+  - the interrupt arm (0ef2);
+  - the PMPF arm 0efc-0eff: call 0351, `xr := 8`, then 0353 -> 75b6.
+    This is the same report routine as the pc := 202 sites' 0352 / 035a
+    (`xr := b`), a held link that bears on the tension above;
+  - the trace arm (0ef6).
+
+**Checks at each probe step:**
+- `r16_check`;
+- R10 still the boot record, whose 16 cells are unchanged (the boot
+  goal is kept);
+- cell 201 unchanged (CELL_201, the slit arm's 201 path);
+- for halt, one service request, code 80, a word at 7ff9.
+
+`probe_separate` (`u3e_ipl.py`) checks that no step at or past pimm.py's
+end is in `ok_steps` or `FW_RAN`, and that matched = `len(ok_steps)`.
+`ref/pimf/record_u3e.py` sets the probe's runs aside by
+`out['probe']['runs']`, so pimf_vs_u3e stays at 1152/1152 with no halt
+model.
+
+**Injections, OBSERVED** (`u3e_ipl.py --inject NAME`; every one ends FAIL):
+
+| injection | what is broken | observed |
+|---|---|---|
+| `probe_off` | no probe | FAIL: no probe lines; probe () against the pin |
+| `probe_as_matched` | a probe step counted as matched | FAIL: 1149 matched; probe_separate "a step past pimm.py's 1157 counted as matched" |
+| `probe_as_fw` | a probe step as a firmware-order step | FAIL: fw kinds + halt; probe_separate "... counted as firmware order" |
+| `probe_words_counted` | the probe's words in the pinned count | FAIL: 23448 words, probe_words 0 |
+| `probe_bootrec_poke` | the boot record's cell 12 written | FAIL 1157.P1: "boot record cell 12 26:00000203, was 26:00000202" |
+| `probe_cell201_poke` | cell 201 written | FAIL 1157.P1: "cell 201 23:70000000, was 23:60000000" |
+| `probe_r16_poke` | R16 + 1 | FAIL 1157.P1: R16 0a, queue 0 + 1 + 8 suspended |
+| `probe_csp_start` | halt_check read as `start` for 0 | FAIL: the probe goes on; stop "P2 00000203: cell 203 empty" |
+| `halt_shl_off` | 0ef5 not a shift word | FAIL: STOP 1157.P1 at 0ef5 (ALU operation shift_left) |
+| `halt_mdr1_stale` | halt's MDR1 STALE | FAIL: STOP 1157.P1 at 0ef5 (JMPF c on a STALE condition) |
+| `halt_mdr1_1000` | halt's MDR1 1000 | FAIL: 28 words (0ef6), 7ff9 1000, the CSP `trace_begin, start`, then cell 203 empty |
+| `halt_trace_bit18` | MDR1 1000 and pstr bit 18 | FAIL 1157.P1: 5 words (ends at 0ef6), no service request |
+| `halt_trace_bit18_shl_c` | the same, 0ef5's amount c | FAIL: 28 words, the request filed (bit 18 not on the sign), the CSP `start` |
+| `halt_interrupt` | interrupt pending | FAIL: STOP 1157.P1 at 0ef2 (not admitted) |
+| `halt_pmpf` | PMPF set | FAIL: STOP 1157.P1 at 787e (the PMPF arm via 0351 -> 75b6, a read of memory never written) |
+
+u4_lockstep (`u4_lockstep.py inject halt_shl_bsv`, 0ef5 removed from
+`PimKl1Pu.bsv`'s shift list): caught, 2 runs FAIL, the sweep and ipl at
+0ef5 (bsv #35, ALU operation not modelled).
+
+**Pins moved (both PUs matched word for word, lockstep PASS, 16 runs):**
+- u4_lockstep ipl (40558, 0, None, 6349) -> (40585, 0, None, 6354):
+  halt's 27 words and 5 pokes.
+- sweep (21264, 2291, '7fff', 45889) -> (21265, 2290, '7fff', 45891):
+  0ef5 now forms a record.
+- coverage 1161 -> 1170 (ref/pu and the Bluespec PU): 0ef0 0ef1 0ef4
+  0ef5 0ef7-0efb.
+- pimf_vs_u3e: unchanged, PASS 1152/1152.
+
+**Re-diff and suite (probe head 0b38512f).**
+- `tools/inject_rediff.sh 7723bdfa`: 472 re-run: 0 lost, 0 gained, 0
+  removed, 15 added (the probe's, all caught). 233 changed, each caught
+  before and after (exit 1 -> 1), with only the output text different:
+  - 232 u3e_ipl: the new `probe_separate` line, the reworded stop and the
+    probe summary;
+  - 1 u3_goals `execute_mdr1_stale`: a traceback path.
+- Full suite: PASS (21 expected FAIL lines): u3e ipl 1148/1157, dcode_sites
+  PASS 41, pimf vs u3e 1152/1152, lockstep PASS (16 runs). quick_checks
+  PASS (35).

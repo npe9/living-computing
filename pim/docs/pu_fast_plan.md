@@ -357,6 +357,15 @@ suite at the end.
     counted as matched).
   - u3e 1148 of 1157, STOP 1157: the boot goal's code, cell 202, which no
     held source gives. `pimf_vs_u3e.py` PASS 1152/1152.
+  - Cell 202 (2026-12-06, `ref/pu/readme/u3e.md` "cell 202"): no held
+    loader of the low KL1-B block 200-20c (negative list). The firmware
+    forms those addresses itself (`ref/pu/dcode_sites.py`, 41 sites; the
+    micro start sets pc := 20c, START's cell). BOOTREC reads as the idle
+    goal, 202 its D-code (INFERENCE, VPIM TM-1044 s5/s6). Owner decision
+    (2026-12-06): STOP 1157 stays the last pinned point, reworded "idle
+    reached (INFERENCE)", and 202 is laid as a probe, HALT (INFERENCE):
+    1 probe step, never matched (halt, 27 words), the console halt request
+    80, the CSP stops the PE (`ref/pu/readme/u3e.md` "the cell 202 probe").
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
 

@@ -64,7 +64,9 @@ import pu  # noqa: E402
 # dereferences (setup.X_TDAR_DEREF), so 2401 takes the UNDF row 241a -> 24b1,
 # words already run elsewhere; 2400 and the trap words 6c07-6c81 are no longer
 # reached; image 2 unchanged at 1161)
-COVERAGE_PINNED = dict(img2_run=1161, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1161 -> 1170 (PROBE 202, 2026-12-06, u3_goals.probe_segment: halt's
+# 0ef0 0ef1 0ef4 0ef5 0ef7-0efb; its console tail 0f1f-0f3e was run before)
+COVERAGE_PINNED = dict(img2_run=1170, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

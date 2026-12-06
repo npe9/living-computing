@@ -420,6 +420,18 @@ GSET_SHIFT_WORDS.update(SLIT_SHIFT_WORDS)
 # (u2_append, the empty queue) was the same word; it moves to 21be.
 PROCEED_EVENT_SHIFT_WORDS = {0x21d8, 0x21d9, 0x21e0, 0x21e6, 0x21ed, 0x21fb, 0x21c0, 0x21b3}
 GSET_SHIFT_WORDS.update(PROCEED_EVENT_SHIFT_WORDS)
+# PROBE 202 (2026-12-06, u3_goals.probe_segment; run only by the probe,
+# cell 202 laid as HALT, INFERENCE): halt's 0ef5 'xr shift_left yr' (AS1F
+# 1 / AS2F 1, ALF 3, EM2 c, CNDF 3: rassy's names, the amount from YR, which
+# 0ef4 loads with EM1 d, and XR := W1f (pstr) in the same word), so the sign
+# is pstr bit 18, as 4cc5's.  The operation INFERENCE (as 4cc5 / 4d3d);
+# the operand pair is rassy's.  NOT discriminated in the probe's run: 0ef5's
+# own JMPF c tests 0ef1's zero (MDR1 = 1000?), not this sign, which only
+# 0ef6's conditional end (reached when MDR1 is 1000) would read.  0ef2 (the
+# interrupt arm's twin) is not run and not admitted.  Injection
+# 'halt_shl_off' (u3e_ipl.py: STOP 1157.P1 at 0ef5).
+HALT_SHIFT_WORDS = {0x0ef5}
+GSET_SHIFT_WORDS.update(HALT_SHIFT_WORDS)
 # An instruction may end with a return still on the micro stack when the
 # frame is 4cc1's call (return address 4cc2): execute's slit-event arm
 # returns (4cd2) only when no event bit of df0000 is set; every other path

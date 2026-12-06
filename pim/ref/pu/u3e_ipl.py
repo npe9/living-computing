@@ -377,11 +377,24 @@ PIMM_WAITING = 6
 # and pimm.py's 1154-1156 are those steps (u3_goals.RAN_EARLIER, 'ranb'
 # below, not counted as matched).  STOP 1157: the boot goal's code, cell
 # 202, which no held source gives.  1148 of 1157 matched, 23421 held words.
+# PROBE 202 (2026-12-06, owner decision "Probe 202"; ref/pu/readme/u3e.md
+# "U3e, F3 family (C), the cell 202 probe"): STOP 1157 stays the last
+# pinned point, reworded "idle reached (INFERENCE)" (the boot goal read as
+# VPIM's idle goal).  The probe (u3_goals.probe_segment) lays cell 202 as
+# HALT (INFERENCE) and runs on: 1 probe step, halt, 27 held words, kept
+# apart ('probe', 'probe_words', 'probe_stop'; not in matched / words / fw);
+# it files the console halt request (80 at 7ff8, 7ff9 0) and the CSP's
+# halt_check/4 answers stop (HELD clause, read): the PE halted.
 IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1148, words=23421,
-                  stop="1157 boot goal code the boot goal dispatched at the empty queue, its code"
-                       " at cell 202, which no held source gives",
+                  stop="1157 idle reached (INFERENCE) the boot goal (the idle goal, INFERENCE"
+                       ": VPIM TM-1044 s5/s6, priority 0, no arguments) dispatched at the empty"
+                       " queue",
                   fw=('proceed', 'try_me_else', 'wait_atom', 'otherwise'),
-                  ran=('1150.2', '1150.3', '1150.4'))
+                  ran=('1150.2', '1150.3', '1150.4'),
+                  probe=((1, 0x202, 'halt', 27),), probe_words=27,
+                  probe_stop="P1 00000202 halt: console request 80, 7ff9 00:00000000; the CSP's"
+                             " halt_check/4 answers cpu_halt, stop (HELD clause, read): the PE"
+                             " halted")
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -926,6 +939,33 @@ INJECT = {
     'sonv_col_true': _set(SU, X_TDAR_FORCE={'COL': True}),
     'ran_earlier_off': _set(U3, RAN_EARLIER=False),
     'ran_earlier_short': _set(U3, RAN_EARLIER_DROP=1),
+    # PROBE 202 (2026-12-06; ref/pu/readme/u3e.md "U3e, F3 family (C), the
+    # cell 202 probe"), OBSERVED there.  The separation (a probe step never
+    # matched, never firmware order, its words apart):
+    'probe_off': _set(U3, PROBE_PROGS=set()),
+    'probe_as_matched': _set(U3, PROBE_LEAK='matched'),
+    'probe_as_fw': _set(U3, PROBE_LEAK='fw'),
+    'probe_words_counted': _set(U3, PROBE_LEAK='words'),
+    # the probe's own checks (the boot goal kept, the 201 path, R16, the CSP
+    # reading) and halt's arms
+    'probe_bootrec_poke': _set(U3, PROBE_POKE=lambda p: p.mem.__setitem__(
+        U3.BOOTREC + 12, (U3.COD, 0x203))),
+    'probe_cell201_poke': _set(U3, PROBE_POKE=lambda p: p.mem.__setitem__(
+        U3.SLICE_R04, (0x23, 0x70000000))),
+    'probe_r16_poke': _set(U3, PROBE_POKE=lambda p: p.r.__setitem__(
+        0x16, (p.r[0x16][0], p.r[0x16][1] + 1))),
+    'probe_csp_start': lambda: U3.PROBE_CSP_ANSWER.update({0: 'cpu_halt, start'}),
+    'halt_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update(PU.HALT_SHIFT_WORDS),
+    'halt_mdr1_stale': _set(U3, PROBE_HALT_MDR1=PU.STALE),
+    'halt_mdr1_1000': _set(U3, PROBE_HALT_MDR1=(0, 0x1000)),
+    'halt_trace_bit18': _set(U3, PROBE_HALT_MDR1=(0, 0x1000),
+                             PROBE_PRE=lambda p: p.w.__setitem__(0x1f, (0, 1 << 18))),
+    'halt_trace_bit18_shl_c': lambda: (
+        _set(U3, PROBE_HALT_MDR1=(0, 0x1000),
+             PROBE_PRE=lambda p: p.w.__setitem__(0x1f, (0, 1 << 18)))(),
+        PU.SHIFT_AMOUNT_OVERRIDE.update({0x0ef5: 0xc})),
+    'halt_interrupt': _set(U3, PROBE_PRE=lambda p: p.flags.__setitem__('interrupt', True)),
+    'halt_pmpf': _set(U3, PROBE_PRE=lambda p: p.flags.__setitem__('PMPF', True)),
 }
 
 
@@ -1102,6 +1142,19 @@ def main(argv):
                                                   ':'.join(out['stop'][3].split(':')[:2])),
                fw=tuple(out.get('fw_kinds', ())),
                ran=tuple(r for _k, _pc, r in out.get('ran_earlier_steps', ())))
+    pr = out.get('probe') or {}
+    got.update(probe=tuple(pr.get('steps', ())), probe_words=pr.get('words'),
+               probe_stop=pr.get('stop'))
+    # probe_separate: a probe step is never a matched or firmware-order step
+    # (only pimm.py's steps, k < n, are matched; FW_RAN is fw_segment's)
+    sep = [] if not pr.get('fail') else ['probe FAIL: %s' % '; '.join(pr['fail'])]
+    if any(kk >= n for kk, _b, _p in out['ok_steps']) or out['matched'] != len(out['ok_steps']):
+        sep.append('a step past pimm.py\'s %d counted as matched' % n)
+    if any(f['k'] >= n for f in U3.FW_RAN):
+        sep.append('a step past pimm.py\'s %d counted as firmware order' % n)
+    print('%s  probe_separate: %d probe step(s) kept apart from the %d matched%s'
+          % ('FAIL' if sep else 'ok  ', len(pr.get('steps', ())), out['matched'],
+             ': ' + '; '.join(sep) if sep else ''))
     fail = out['fail'] and fail_key(out['fail'])
     # the firmware's heap stays below pimm.py's (PIMM_HEAP): R1f, its top
     r1f = out['pu'].r.get(0x1f)
@@ -1112,10 +1165,11 @@ def main(argv):
     side = end_word_case()
     print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
           % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
-    ok = got == IPL_PINNED and fail == IPL_FAIL and not side and heap_ok
+    ok = got == IPL_PINNED and fail == IPL_FAIL and not side and heap_ok and not sep
     print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
-          ' fail in %s: %s'
-          % (got['matched'], n, got['words'], got['stop'], fail and fail[0], 'PASS' if ok else
+          ' fail in %s; PROBE 202 (not matched): %d step(s), %d words, %s: %s'
+          % (got['matched'], n, got['words'], got['stop'], fail and fail[0],
+             len(got['probe']), got['probe_words'] or 0, got['probe_stop'], 'PASS' if ok else
              'FAIL (pinned %s, %s; got %s, %s)' % (IPL_PINNED, IPL_FAIL, got, fail)))
     return 0 if ok else 1
 
