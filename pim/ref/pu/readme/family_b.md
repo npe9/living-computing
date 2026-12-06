@@ -857,3 +857,183 @@ Each with form (None, None), strings planted:
 - An MRB-on long vector in b_vector (VPIM's copy).
 - The step-3 kinds above.
 - set_vector_element's R03 tag issue (structs.py), left to its owner.
+
+
+## F3 family (B), fourth milestone (2026-12-06)
+
+**SYNTHETIC and MODEL-STARTED, as before.** Same harness and bases
+(guard 67, body 455). The readings live in `ref/pu/synth_check.py`
+(`FAMB6_*`, `FAMB6_SCH`, `apply_famb6()` / `apply_famb6_sch()`), applied
+for synth_check's own runs only. No pu.py, setup.py, pimm.py or BSV edit
+(owner decision 4: pimm.py untouched), so no pinned run and no sweep word
+moves. The contracts are in `ref/pimf/vector.py` (the fourth-milestone
+block at its end).
+
+All families now: **42 kinds, 606 cases, 600 equal, 6 KNOWN_UNEQUAL**
+(unchanged: the 2 multiply, 2 vector_element, 2 b_vector). No new
+FINDING: every new case is equal. (After the rebase onto family (A)'s
+leftovers: 45 kinds, 719 cases, 651 equal, 53 exc-equal, 15
+KNOWN_UNEQUAL; see the re-pins below.)
+
+| kind | entry | cases | equal | words |
+|---|---|---|---|---|
+| string_less_than | guard 56cb | 28 | 28 | 45 |
+| string_not_less_than | guard 56d2 | 28 | 28 | 45 |
+| change_element_size | body 56f1 | 28 | 28 | 82 |
+| search_character | body 5570 | 21 | 21 | 166 |
+
+### string_less_than / string_not_less_than (guards)
+
+The contract's order is VPIM's `s_WhichIsLessString`
+(`str_string.psl.c` 1797-1990, HELD-SOURCE): element sizes first, then
+the words from the first as unsigned, then the word count, then the
+element count. The held words agree on all 28 pairs (8 / 16 / 1 / 32 bit,
+equal prefixes, a top-bit word, the empty string, a string and its copy,
+a word before the last differing). A REF operand is Observed, not
+compared (Unreached in the contract: the guard suspends).
+
+- 5712-571d compute a string's length in words; 571b, 56e2, 56ff, 5702,
+  5703, 570b, 570d are shift_left (`FAMB6_SHIFT_WORDS`, rassy's name,
+  HELD-SOURCE).
+- The loop: 56e2-56e4 set lc (R03) from the shorter string; 56e8 is MCF
+  EM1 11, which rassy prints `{--(lc),set_alf}` (names HELD-SOURCE; the
+  semantics, R03 - 1 together with set_alf, INFERENCE).
+- 56ea / 56ef return COND = alf_carry, read as S1's word >= S2's
+  unsigned (`FAMB6_CARRY_WORDS`, INFERENCE). **NOT discriminated:** >=
+  against >; the two words are reached only when the words differ.
+- 56e1 / 56f0 / 56ea / 56ef are JMPF 1 returns whose own CNDF forms the
+  COND returned (J1_CNDF, as 1f0f / 1f15).
+- R03 after the compare (HELD-derived, labelled): lc0 = ceil(min(n) x
+  size / 32) - 1; -1 if the words before the last are equal; n - 2 - k
+  if word k differs; not written for two sizes or an empty string.
+
+### change_element_size (body)
+
+VPIM `kblt_b_change_element_size` (`klb_body_blt_struct` 3555-3720),
+`f_ChangeElementSize_Sub` and `s_GetConvertedStrDesc` (HELD-SOURCE). The
+held words rewrite the descriptor **in place** when the MRB is off (as
+VPIM: the string itself, `f_CopyStringMRB`), copy it through 1ee7's
+copy_string when the MRB is on, and clear the bits past the old end in
+the last word (5709-570c) when the length is not a whole word. The
+clear is seen only with a pad that is not zero (SG8, SG1: outside
+VPIM's / pimm.py's representation, which pads with zero), so it is
+recorded, not a FINDING.
+
+### search_character (body, two cells, r6)
+
+The second cell's layout is HELD-SOURCE: PIMOS
+`library/assembler/klb_opr.kl1` p(r6) (Reg4 << 24 | Reg5 << 16 | Reg6 <<
+8) and `inst_tab.kl1` (22:D9 r6); `compiler/blt.kl1` 663-665 gives four
+in, two out. So A[w4] is the code, A[w5] ^Position, A[w6] ^NewString.
+The contract is VPIM `kblt_b_search_character` (2728-3088, HELD-SOURCE):
+End < Start searches from the rear; -1 if none; a code too wide for the
+element is the exception (any integer for 32 bits).
+
+Readings (word-scoped in `FAMB6_SCH`, INFERENCE unless marked):
+- 5579 pulls the second cell (PULL_WRBF, rassy's dpt_ir_pull, HELD name).
+- 55ac / 55c4 shift_left: (Start & 3) << 1.
+- 55ad / 55c5 jr := the previous ALU result (SPECIAL_DST; the jr name
+  HELD-SOURCE); 55ae / 55c6 go to base | jr (MULTIWAY_JR; rassy's
+  base(goto(jr), N) form HELD-SOURCE): the byte to start at.
+- JMPF 8 with lc_zero = goto if the previous COND (JMPF8_FAMA): 55b9,
+  55bb, 55bd, 55bf, 55d4, 55d6, 55d8, 55e8, 55ea, 55f9, 560a.
+- 560f select d with WRBF clear, EM1 11: W11, the string
+  (LONG_EM1_FREE_W, as 3da2 / 3452).
+- 559b: the ALU constant is EM2 (1), which also feeds the S1 immediate
+  (`FAMB6_SETS['const_em2']`); 558f, the forward step, has its constant
+  in EM2 = 1. Discriminated against EM1 (`synth_sch_const_em1`, 1 case).
+- R03 (HELD-derived): |End - Pos| at a find, -1 when none is found.
+
+The loops read one word past the string; a cell is planted after S16 and
+S32 holding a code that is searched for and not found.
+
+### Held words
+
+264 distinct run by the four kinds; 236 were not run by an earlier synth
+kind, and **all 236 are run by no pinned run**: 0d8a 5570-5590 5592-559c
+559e-55a0 55a3-55ae 55b0-55b5 55b8-55c0 55c2-55c6 55c8-55c9 55d0-55e5
+55e8-55eb 55ed-55f3 55f6-55fa 55fc-560b 560d-5611 56cb-5727 575a-575b.
+
+### INFERENCE list (this milestone)
+
+- 56e8 MCF 11's semantics (R03 - 1 with set_alf; the names HELD-SOURCE);
+- 56ea / 56ef alf_carry as >= unsigned (> not discriminated);
+- 56e1 / 56f0 / 56ea / 56ef J1 returns' CNDF forms COND;
+- 571b ... 570d, 55ac / 55c4 shift_left (names HELD-SOURCE);
+- 5579's pull; 55ad / 55c5 jr; 55ae / 55c6 base | jr;
+- the JMPF 8 words of search_character;
+- 560f W(EM1) with WRBF clear;
+- 559b's constant from EM2;
+- R03 after the compares and after search_character (HELD-derived).
+
+### Injections, OBSERVED (`synth_check.py --suite`, PASS)
+
+| injection | cases changed | kinds |
+|---|---|---|
+| synth_sc_form_off | 84 | change_element_size string_less_than string_not_less_than |
+| synth_sc_shl_off | 101 | change_element_size search_character string_less_than string_not_less_than |
+| synth_ces_shl_off | 28 | change_element_size |
+| synth_sc_j1_56e1_off | 10 | string_less_than string_not_less_than |
+| synth_sc_j1_56f0_off | 12 | string_less_than string_not_less_than |
+| synth_sc_j1_56ea_off | 6 | string_less_than string_not_less_than |
+| synth_sc_j1_56ef_off | 6 | string_less_than string_not_less_than |
+| synth_sc_mcf11_off | 36 | string_less_than string_not_less_than |
+| synth_sc_mcf11_no_lc | 36 | string_less_than string_not_less_than |
+| synth_sc_carry_off | 24 | string_less_than string_not_less_than |
+| synth_sc_carry_borrow | 24 | string_less_than string_not_less_than |
+| model_strcmp_signed | 8 | string_less_than string_not_less_than |
+| model_strcmp_r03_off | 28 | string_less_than string_not_less_than |
+| model_ces_copy_always | 24 | change_element_size |
+| model_ces_tail_off | 5 | change_element_size |
+| synth_sch_form_off | 21 | search_character |
+| synth_sch_pull_off | 21 | search_character |
+| synth_sch_shl_off | 9 | search_character |
+| synth_sch_jr_off | 9 | search_character |
+| synth_sch_jr_same_alu | 7 | search_character |
+| synth_sch_multiway_off | 9 | search_character |
+| synth_sch_jmpf8_off | 14 | search_character |
+| synth_sch_longw_off | 6 | search_character |
+| synth_sch_const_off | 2 | search_character |
+| synth_sch_const_em1 | 1 | search_character |
+| model_second_cell_swap | 21 | search_character |
+| model_search_r03_off | 21 | search_character |
+| model_search_first_last | 5 | search_character |
+
+Re-pinned by the new cases (the shared 0d87-0d8b, the 5712-571d length,
+string_elem's byte order, the copy through 1ee7, the JMPF 8 reading):
+- synth_jmpf8_not 36 -> 50; synth_jmpf8_off 41 -> 55;
+- synth_famb_cancel_off 6 -> 8; synth_famb_adf3_off 8 -> 10;
+- model_refx_no_mrb 3 -> 5; model_r03_pos_off 41 -> 65;
+- synth_se_adf3_off 2 -> 4; model_str_elem_low_first 21 -> 31;
+- synth_ns_jr_off, _jr_same_alu, _multiway_off 29 -> 33;
+- model_new_string_pow2 19 -> 23;
+- model_set_str_copy_off, _copy_r03_off 8 -> 12.
+
+Rebased onto master 6887f074 (2026-12-07), after family (A)'s leftovers
+had widened `synth_famb_adf3_off` to 30 (the extended and b_ bodies,
+`readme/family_a.md`): with both, it changes 32 cases (30 + this
+milestone's change_element_size and search_character), OBSERVED; the
+synth_check suite then reports 45 kinds, 719 cases, 651 equal, 15
+KNOWN_UNEQUAL, and no other injection moved.
+
+### Probed, not added
+
+- copy_string_elements (body 25c8, r7; second cell 25d1's pull): with a
+  second string planted, it runs 2681-2691 (the length / bound checks)
+  and, on an 8-bit case whose Length ran past S2 (so the exception is
+  right), goes to 1925 and STOPs at 1927 (CNDF 1 not decided); for 16-bit it reaches the copy loop 2608-2627 and STOPs at 2627
+  (JMPF 1 multiway, low-bit source not decided) after 2623 shift_left.
+  The operand order is PIMOS `mpimos/utl.kl1` / manual e-builtin.tex:
+  (S1, P1, L, S2, P2, ^NewS1, ^NewS2).
+- move_string_elements, search_characters, string_operation: not probed
+  further this milestone.
+
+### What remains
+
+- copy_string_elements (2627's multiway, 1927's CNDF 1), then
+  move_string_elements (25ea; manual: String, Position, Length,
+  ShiftCount, ^NewString).
+- search_characters and string_operation on the normal path.
+- new_string past 7 cells (1f07 shift_left, 1f08 prior, 1f0a's goto jr).
+- An MRB-on long vector in b_vector (VPIM's copy).
+- set_vector_element's R03 tag issue (structs.py), left to its owner.

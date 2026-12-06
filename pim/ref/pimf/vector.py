@@ -518,3 +518,188 @@ def b_vector_3ad1(m):
         out = copy_short_vector(m, v, n)
     m.setA(m.y, (INT, n))
     m.setA(m.z, out)
+
+
+# -- fourth milestone (2026-12-06): string_less_than / string_not_less_than
+# (guards) and change_element_size (body) ------------------------------------
+# The order, from the contract (NOT the held words): VPIM
+# src/structures/str_string.psl.c s_WhichIsLessString 1797-1990 (HELD-SOURCE;
+# called by f_StringLessThan_Sub, functions/f_reduce_string_ope.psl.c
+# 236-251): the element sizes first (the smaller size is the smaller
+# string), then the words from the first, compared as unsigned (its
+# sign-split compare), a string whose words run out first the smaller, and
+# two of the same words ordered by their element counts.  pimm.py
+# string_order is the same (PIMOS manual e-builtin.tex 813).
+def string_order(m, a, b):
+    """-1, 0 or 1: the string a against the string b.  Injection
+    'strcmp_signed' (the words compared as signed)."""
+    sa, na = string_parts(m, a)
+    sb, nb = string_parts(m, b)
+    if sa != sb:
+        return -1 if sa < sb else 1
+    wa, wb = m.M(a[1])[1] & 0xffffff, m.M(b[1])[1] & 0xffffff
+    for k in range(min(wa, wb)):
+        x, y = m.M(a[1] + 1 + k)[1], m.M(b[1] + 1 + k)[1]
+        if 'strcmp_signed' in pimf.INJECTED:
+            x, y = x ^ 0x80000000, y ^ 0x80000000
+        if x != y:
+            return -1 if x < y else 1
+    if wa != wb:
+        return -1 if wa < wb else 1
+    return (na > nb) - (na < nb)
+
+
+def strcmp_r03(m, a, b):
+    """R03 after the held compare (HELD-derived, labelled): 56e2-56e4 set
+    lc := the shorter string's words less one (min(n1, n2) << type, - 1,
+    >> 5), and the loop 56e8-56e9 counts it down once per word compared
+    (56e8's MCF 11 '-- lc'): -1 when the words up to the shorter string's
+    last were all equal, lc0 - (k + 1) when word k (not the last) differs.
+    Two element sizes, or an empty string: R03 is not written.  Injection
+    'strcmp_r03_off'."""
+    sa, na = string_parts(m, a)
+    sb, nb = string_parts(m, b)
+    if 'strcmp_r03_off' in pimf.INJECTED or sa != sb or min(na, nb) == 0:
+        return
+    n = (min(na, nb) * sa + 31) >> 5
+    for k in range(n - 1):
+        if m.M(a[1] + 1 + k)[1] != m.M(b[1] + 1 + k)[1]:
+            m.setR(3, (INT, (n - 2 - k) & 0xffffffff))
+            return
+    m.setR(3, (INT, 0xffffffff))
+
+
+def _string_guard(m, want):
+    """string_less_than / string_not_less_than(S1 = A[x], S2 = A[y]): both
+    strings held directly; want(order) is the guard's test; anything but two
+    strings fails the guard (pimm.py i_string_less_than; the manual's 'Fail
+    if either is not a string', e-builtin.tex 816-837).  VPIM's guard
+    (klb_guard_blt_struct.psl.c kblt_string_less_than 330-386) has A1, A2
+    dereferenced and type-checked as its precondition: a REF operand is
+    outside it (Unreached).  The fail exit is fail_alt_plus1.  SYNTHETIC."""
+    a, b = m.A(m.x), m.A(m.y)
+    for w in (a, b):
+        if w[0] & ~1 in (REF, UNDF):
+            raise Unreached('%s: operand %s outside the precondition' % (m.name, fmt(w)))
+    if a[0] & ~1 != STRG or b[0] & ~1 != STRG:
+        fail_alt_plus1(m)
+        return
+    o = string_order(m, a, b)
+    strcmp_r03(m, a, b)
+    if not want(o):
+        fail_alt_plus1(m)
+
+
+@routine('string_less_than')
+def string_less_than_56cb(m):
+    _string_guard(m, lambda o: o < 0)
+
+
+@routine('string_not_less_than')
+def string_not_less_than_56d2(m):
+    _string_guard(m, lambda o: o >= 0)
+
+
+# change_element_size: VPIM klb_body_blt_struct.psl.c kblt_b_change_element_size
+# 3555-3720 (HELD-SOURCE): A1 a string, A2 an integer 1 / 8 / 16 / 32 (each
+# dereferenced; else the exception), f_CopyStringMRB (A1 itself when its MRB
+# is off, else a copy: f_reduce_string_ope.psl.c 100-135) and
+# f_ChangeElementSize_Sub (1308-1352): only the descriptor is rewritten
+# (s_GetConvertedStrDesc, str_string.psl.c 224-246: the bit length kept, the
+# element count rounded up to the new size, the words past the old end zero),
+# A3 := the string.  pimm.py i_change_element_size gives the same elements
+# (as a new string; it refuses a change to 1 bit, which VPIM takes).
+def converted_desc(m, s, new):
+    size, n = string_parts(m, s)
+    count = (n * size + new - 1) // new
+    per = 32 // new
+    words = (count + per - 1) // per
+    typ = {1: 0, 8: 3, 16: 4, 32: 5}[new]
+    return (CDESC, (words * per - count) << 27 | typ << 24 | words)
+
+
+@routine('change_element_size')
+def change_element_size_56f1(m):
+    """change_element_size(S = A[x], NewSize = A[y], ^NewS = A[z]): S and
+    NewSize dereferenced (0d87 / 0d88, R03 := 1 / 2); an MRB-off S has its
+    descriptor rewritten in place, an MRB-on S (held so, or reached through
+    a REFx) is copied first (copy_string: R03 := {CDESC, 0}) and the copy's
+    descriptor rewritten; A[z] := {STRGo, the string}.  A non-string, a
+    size not 1 / 8 / 16 / 32: the exception (Unreached).  Injection
+    'ces_copy_always' (pimm.py's new string).  SYNTHETIC."""
+    s = body_operand(m, m.x, 1)
+    new = body_operand(m, m.y, 2)
+    if s[0] & ~1 != STRG or new[0] & ~1 != INT or new[1] not in (1, 8, 16, 32):
+        raise Unreached('change_element_size(%s, %s): the exception' % (fmt(s), fmt(new)))
+    desc = converted_desc(m, s, new[1])
+    size, n = string_parts(m, s)
+    out = (STRG, s[1])
+    if s[0] & 1 or 'ces_copy_always' in pimf.INJECTED:
+        out = copy_string(m, s)
+    m.setM(out[1], desc)
+    # the bits past the old end in the last word are zero afterwards: the
+    # manual's 'pads with zero elements' when widening (pimm.py's quotation;
+    # VPIM assumes the pad already zero, s_GetConvertedStrDesc's note), and
+    # HELD-derived (labelled) when narrowing (5709-570c clear it either
+    # way).  Only a pad that is not zero shows it.  Injection 'ces_tail_off'.
+    bits = n * size
+    if bits % 32 and 'ces_tail_off' not in pimf.INJECTED:
+        a = out[1] + 1 + (bits - 1) // 32
+        w = m.M(a)
+        keep = (0xffffffff << (32 - bits % 32)) & 0xffffffff
+        if w[1] & ~keep:
+            m.setM(a, (w[0], w[1] & keep))
+    m.setA(m.z, out)
+
+
+def second_cell_regs(m, k):
+    """the first k bytes of the second cell, from the top: the operands 4,
+    5, 6, 7 of an r5 / r6 / r7 instruction (HELD-SOURCE: PIMOS
+    library/assembler/klb_opr.kl1 p(r5) / p(r6) / p(r7): Reg4 << 24, Reg5
+    << 16, Reg6 << 8, Reg7).  Injection 'second_cell_swap' (bytes 1 and 2
+    swapped)."""
+    v = m.M(m.pc + 1)[1]
+    regs = [v >> 24 & 255, v >> 16 & 255, v >> 8 & 255, v & 255][:k]
+    if 'second_cell_swap' in pimf.INJECTED and k >= 3:
+        regs[1], regs[2] = regs[2], regs[1]
+    return regs
+
+
+@routine('search_character')
+def search_character_5570(m):
+    """two cells, r6: search_character(S = A[x], Start = A[y], End = A[z],
+    Code = A[w4], ^Pos = A[w5], ^NewS = A[w6]) (assembler/inst_tab.kl1 321
+    'r6'; compiler/blt.kl1 663-665, four in, two out).  The contract: VPIM
+    klb_body_blt_struct.psl.c kblt_b_search_character 2728-3088 (HELD-SOURCE)
+    and pimm.py i_search_character: S, Start, End and Code dereferenced in
+    that order (0d87 / 0d88 / 0d89 / 0d8a); the first element equal to Code
+    from Start to End, End included, from the rear when End < Start; -1 if
+    none; NewS := S as dereferenced.  Start or End outside the string, a
+    non-string, a Code that is not an integer or too wide for the element
+    (any integer for 32 bits): the exception (Unreached).  R03
+    (HELD-derived, labelled): the search loop's lc, |End - Pos| at a find,
+    -1 when none is found.  Injections 'search_r03_off', 'search_first_last'
+    (the last match, not the first).  SYNTHETIC."""
+    w4, w5, w6 = second_cell_regs(m, 3)
+    s = body_operand(m, m.x, 1)
+    a = body_operand(m, m.y, 2)
+    b = body_operand(m, m.z, 3)
+    c = body_operand(m, w4, 4)
+    if s[0] & ~1 != STRG or a[0] & ~1 != INT or b[0] & ~1 != INT or c[0] & ~1 != INT:
+        raise Unreached('search_character: the exception (an operand of the wrong type)')
+    size, n = string_parts(m, s)
+    a, b, code = a[1], b[1], c[1]
+    if not (a < n and b < n):
+        raise Unreached('search_character: Start %d / End %d outside %d (the exception)' % (a, b, n))
+    if size != 32 and not code < 1 << size:
+        raise Unreached('search_character: code %x too wide (the exception)' % code)
+    step = 1 if b >= a else -1
+    idx = list(range(a, b + step, step))
+    if 'search_first_last' in pimf.INJECTED:
+        idx.reverse()
+    pos = next((i for i in idx if string_elem(m, s, i) == code), None)
+    if 'search_r03_off' not in pimf.INJECTED:
+        m.setR(3, (INT, 0xffffffff if pos is None else abs(b - pos)))
+    m.setA(w5, (INT, 0xffffffff if pos is None else pos))
+    m.setA(w6, s)
+    m.jump(m.pc + 2)

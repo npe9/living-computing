@@ -358,6 +358,18 @@ suite at the end.
     by the copy (509c W1c := words + YR).
   - Remaining: new_string past 7 cells, change_element_size, the string
     compares, copy / move / search kinds.
+- **Progress, family (B), fourth milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_b.md`).** change_element_size, string_less_than,
+  string_not_less_than, search_character (its second cell's layout
+  HELD-SOURCE, klb_opr.kl1 p(r6)); FAMB6 readings in synth_check, no
+  pu.py / BSV edit.
+  - All families: 42 kinds, 606 cases, 600 equal, 6 KNOWN_UNEQUAL (no
+    new FINDING); 236 held words run by no pinned run. Rebased on
+    family (A)'s leftovers: 45 kinds, 719 cases, 651 equal, 53
+    exc-equal, 15 KNOWN_UNEQUAL.
+  - Remaining: copy_string_elements (STOP 2627 multiway), move_string_
+    elements, search_characters, string_operation, new_string past 7
+    cells.
 - **Progress, family (C), continued (2026-12-05, measured;
   `ref/pu/readme/u3e.md` "U3e, F3 family (C) continued").** The slit
   event's arm runs on the held words, and the pre-emption is OBSERVED

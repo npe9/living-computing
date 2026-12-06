@@ -78,8 +78,8 @@ PU_OPEN = [
      ' (FAMB2_CND1_WORDS: F3 family (B), second milestone), and SYNTHETIC the multiply'
      ' copy 24d4 / 24d8 / 24d9 (MUL2_CND1_WORDS, the factor order: discriminated by the'
      ' product, the loop\'s 5-digit cap makes the wrong order overflow), and SYNTHETIC the'
-     ' extended entries\' carry 29c8 / 29d0 / 29d8 / 29e0 (FAMA4_CND1_WORDS); synth_check 41'
-     ' kinds 614 cases, 546 equal, 53 exc-equal (the bodies\' exception arms, compared at'
+     ' extended entries\' carry 29c8 / 29d0 / 29d8 / 29e0 (FAMA4_CND1_WORDS); synth_check 45'
+     ' kinds 719 cases, 651 equal, 53 exc-equal (the bodies\' exception arms, compared at'
      ' 1924\'s entry), 15 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
      ' done until re-run at a reached shape; the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
