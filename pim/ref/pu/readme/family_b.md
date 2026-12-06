@@ -58,7 +58,8 @@ by neither family (A) nor any pinned run** (check_pu, u2_append,
 u3_goals, u3e_ipl): 0d92 0d9c 0da2 0dab 0dcb 0dd0 3205-3208 333a-333c
 3adb-3add 3ae9-3aeb 3df6 3df7 3e02 3e03 3e08 3e09 4d75 5000-5006
 5011-5013 5018 5019 501c 501e 501f 5020 5021 5031.
-All 32 kinds: 392 cases, 388 equal, 4 KNOWN_UNEQUAL.
+All 32 kinds: 392 cases, 388 equal, 4 KNOWN_UNEQUAL. (After the second
+milestone: 35 kinds, 450 cases, 446 equal.)
 
 | kind | cases | equal | words |
 |---|---|---|---|
@@ -549,3 +550,23 @@ reading cleared it is not recorded.
 `model_set_str_low_first` makes the contract put element 0 at the bottom.
 The 2 cases it does not change are the 32-bit ones, which have one
 element per word.
+
+### What remains after the second milestone
+
+- **new_string (body, 1e8a).** Probed, not added. 1e8a / 1e8b call 0d87
+  / 0d88. Read so far, scratch only, INFERENCE:
+  - 1e8d needs a JMPF 8 reading (as JMPF8_FAMA_WORDS);
+  - 1ea0 is a shift_left;
+  - 1ea1 is a CNDF 1.
+  With those, the run reaches the allocation 1ee8 and STOPs at 1f0d:
+  "JMPF 1 EM bit 2: multiway, low-bit source UNKNOWN". That is an
+  undecoded field. A guess there (goto jr) runs on into the fill loop
+  1f12, where 1f11 sets R03 := -1 and the loop does not end (the step
+  limit). Deciding 1f0d's low-bit source comes first; the copy path of
+  set_string_element (an MRB-on S, also STOP 1f0d) waits on the same
+  decision.
+- **vector / b_vector (STOP 3ad0), change_element_size, string_operation,
+  and the copy / search / compare kinds:** not probed in this milestone.
+- **509a's YR := EM3:** still NOT discriminated (0 cases change).
+- **set_vector_element's synthetic arms:** structs.py's R03 tag issue is
+  left to that file's owner, as recorded above.
