@@ -1890,3 +1890,28 @@ caught by `carried_mrb_off` (FAIL 7) and a marked list by
 `put_list_mrb_on`; `alf_prev_off` GAINED (STOP 339 at 3d00: the reuse
 arm now runs). The 199 CHANGED differ in pin text or first failing
 boundary only.
+
+## U3e, F3 family (C): `enqueue_goal_with_priority` (2026-12-05)
+
+1142 runs its 45 held words and matches. 1143-1149 match. STOP 1150
+`execute` at 4cc5, the slit event's arm (its first ALU `shift_left` is
+not decided). 1144 of 1157 matched, 23,129 held words. The decisions,
+the evidence, the injections and the arms not run are in
+[`routine_check.md`](routine_check.md) "enqueue_goal_with_priority":
+- setup FORMS `label_mdr1`: the label in MDR1, R15 (crr) in MDR2, so
+  R15 (crr) := crr - 1 as enqueue_goal_external's; the label is
+  discriminated (cell 12), the MDR2 value is not;
+- `pu.RULES['s2_imm_wrbf']`: 4c5f's WRBF-set S2 select d is the
+  immediate EM3 (rassy sc2f/8 arm d), word-scoped;
+- 4c60 in `LONG_EM1_FREE_W_WORDS`: MDR1 := W11, the priority;
+- u3_goals `cmp_enqueue_priority`: the goal onto its priority's goal
+  stack entry (gseb + (priority >> gsesh) x 4), hpr and the entry links,
+  pstr (W1f) bit 16 and slit_check set: VPIM's (2.a). `r16_check` counts
+  the higher entries' goals.
+
+The two pu.py rules are mirrored in `bsv/PimKl1Pu.bsv` (two word-scoped
+lines), so the lockstep still matches ref/pu word for word: ipl and
+`prio` stop at 4cc5 in both PUs. `prio` (u3_goals) is a second sample of
+the same arm (priority 063fff9c, entry a000b818, R1b tagged REFo); it now
+stops at 5, 4cc5, too. `ref/pimf`: `enqueue_goal_with_priority_4c5c`;
+`pimf_vs_u3e.py` PASS 1144/1144; injection `egp_no_links` at 1142.

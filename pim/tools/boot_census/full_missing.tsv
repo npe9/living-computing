@@ -1,5 +1,4 @@
 first	count	kind	decode names without a form	entry	reach(words, >=6800, empty, jmpf2)
-1142	60	enqueue_goal_with_priority	enqueue_goal_with_priority	364->4c5c	497 words; upper: 6c21<-4d42@12 6c22<-1982@26 75b6<-0353@63; empty ['0d9d', '1a12']; jmpf2 1
 1382	29603	get_integer	get_integer	3b9->3840	2 words; upper: ; empty []; jmpf2 0
 1389	40	wait_constant	wait_constant	3a0->39c0	6 words; upper: ; empty []; jmpf2 0
 1431	29480	change_element_size	change_element_size	2da->56f1	395 words; upper: 6c22<-1982@18 6c21<-1a31@19 75b6<-0353@65; empty ['0d9d']; jmpf2 1

@@ -389,6 +389,11 @@ FORMS = {
     # the U3e fourth step (LABEL_ODSF_MDR2_EMO1, below).
     # Injection 'ege_label_mar2' (MAR2 for ODSF 1: STALE MAR1).
     'enqueue_goal_external': ('label_odsf', None),
+    # F3 family (C), 2026-12-05: enqueue_goal_with_priority x, label (entry
+    # 4c5c; nano-code DFF 1, ODPF 0, OS1F 2, ODSF 0, EMO1 5): the label in
+    # MDR1, R15 (crr) in MDR2; the priority A[x] the held 4c5c reads itself
+    # (opd9).  INFERENCE with support: LABEL_MDR1_ODSF, below.
+    'enqueue_goal_with_priority': ('label_mdr1', None),
     # U3e fourth step (2026-11-30): execute_external label (entry 4cdc;
     # nano-code DFF 0, ODPF 0, OS1F 2, ODSF 3, EMO1 5): the same operand
     # type as enqueue_goal_external (assembler/klb_opr.kl1 p(c8_c16_ext);
@@ -639,6 +644,24 @@ LABEL_ODSF = {2: 'MDR2'}    # 'label_mdr2': ODSF -> register (an injection chang
 # instruction's MDR1 instead.
 EXECUTE_MDR1_STALE = True
 EXECUTE_MDR1_EMO1 = True     # U3: MDR1 := R(10 | EMO1) (in setup())
+# F3 family (C), 2026-12-05: 'label_mdr1', enqueue_goal_with_priority's
+# S stage (entry 4c5c; nano-code DFF 1, ODPF 0, OS1F 2, ODSF 0, EMO1 5).
+# INFERENCE, from the nano-code pattern of the other OS1F 2 / EMO1 5
+# entries: OS1F 2 is the thesis's (2) "an operand field of the
+# instruction" (printed p.128), which in enqueue_goal_external (ODSF 1:
+# MAR1), execute_external (ODSF 3: MAR1) and execute (ODSF 2: MDR2) is the
+# label; so ODSF 0 is MDR1 here, the one destination left; and EMO1 5
+# puts R15 (crr) in the other data register, as LABEL_ODSF_MDR2_EMO1 /
+# EXECUTE_MDR1_EMO1.  Held-word support: 4c5c writes W10 := MDR1 (the
+# S-stage value) while loading MDR1 := opd9 = A[x] (the priority, whose
+# S1 tag CNDF a tests: COND = INT), 4c5d keeps that in W11, and the goal
+# record's code cell is later {COD, W10} (4c7f / 4c9c), as enqueue_goal's
+# 4c03; 4c5e's R15 := MDR2 - 1 is crr - 1 as 4c0e's.  Injections
+# 'egp_mdr1_x' (MDR1 := A[x], the other reading F2 carried) and
+# 'egp_mdr2_stale' (u3e_ipl.py).
+LABEL_MDR1_ODSF = (0,)
+LABEL_MDR1_MDR2_EMO1 = True     # injection 'egp_mdr2_stale'
+LABEL_MDR1_X = False            # injection 'egp_mdr1_x': MDR1 := A[x], F2's other reading
 # Entries whose constant operand is the low 8 bits (format r_r_c8,
 # kl1_encoding.md): pu.RULES['sc2f1_ir'] raises where c8 and c16 differ.
 IR_C8 = ('put_reused_structure',)
@@ -1224,6 +1247,17 @@ def setup(pu, name):
             # from the label, not the label from another address holding
             # the same value: that is NOT discriminated
             pu.wr[mekbn.MAR1] = (0, a)
+        return start
+    if mdr == 'label_mdr1':
+        # F3 (C), enqueue_goal_with_priority (LABEL_MDR1_ODSF, below): the
+        # label into MDR1 (ODSF 0), R(10 | EMO1) into MDR2
+        if nc['ODSF'] not in LABEL_MDR1_ODSF or nc['OS1F'] != 2:
+            raise SStageUnknown('label set-up for %s with ODSF %d, OS1F %d: not run here'
+                                % (name, nc['ODSF'], nc['OS1F']))
+        pu.wr[mekbn.MDR1] = (0, (pu.pc + 2 + sx16(v)) & 0xffffffff) if not LABEL_MDR1_X \
+            else pu.an.get(pu.ir_field('x'), _pu.STALE)
+        pu.wr[mekbn.MDR2] = pu.r.get(0x10 | nc['EMO1'], _pu.STALE) if LABEL_MDR1_MDR2_EMO1 \
+            else _pu.STALE
         return start
     if mdr == 'label_mdr2':
         reg = {'MDR1': mekbn.MDR1, 'MDR2': mekbn.MDR2}.get(LABEL_ODSF.get(nc['ODSF']))

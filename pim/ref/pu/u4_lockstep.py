@@ -135,7 +135,9 @@ PINNED = {
     # shift_left words, jr at 1da2, 1da3's goto jr mirrored), the run
     # reaches its set-up stop at 4 (enqueue_goal_with_priority), no PU
     # stop; was (17154, 1, '1d94', 40)
-    'prio': (17181, 0, None, 45),
+    # F3 family (C): enqueue_goal_with_priority runs, both stop at 5's 4cc5;
+    # was (17181, 0, None, 45)
+    'prio': (17228, 1, '4cc5', 54),
     'ecr_probe': (3, 1, '203a', 2),
     'append2_pmpf_set': (17312, 0, None, 253),
     # every non-zero word of the WCS once from a synthetic state (sweep());
@@ -193,7 +195,9 @@ PINNED = {
     # the sweep runs); was (21118, 2437, '7fff', 45518)
     # U3e twentieth step: 1d94, 1d9d, 1da0, 1da2, 1da5, 1da3 no longer
     # stop (6 words more form a record); was (21118, 2437, '7fff', 45507)
-    'sweep': (21124, 2431, '7fff', 45521),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # F3 family (C): 4c5f and 4c60 run instead of stopping; was (21124, 2431,
+    # '7fff', 45521)
+    'sweep': (21126, 2429, '7fff', 45531),   # (21113, 2442, '7fff', 45504) before U3e step 18
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -273,7 +277,11 @@ PINNED = {
     # messages run the reuse arm on the held MRB, 358 collect_vector's row 4,
     # 525 get_value's col_free (no new PU rule: the Bluespec PU matches word
     # for word, 107 words fewer); was (40319, 0, None, 6286)
-    'ipl': (40212, 0, None, 6265),   # (37447, 0, None, 2993) before U3e step 18
+    # F3 family (C) (2026-12-05): 1142 enqueue_goal_with_priority runs (4c5f's
+    # S2 select d = EM3 and 4c60's W(EM1), both word-scoped, mirrored in
+    # PimKl1Pu.bsv), 1143-1149 too, and both PUs stop at 1150's 4cc5 (execute's
+    # slit event arm); was (40212, 0, None, 6265)
+    'ipl': (40266, 1, '4cc5', 6302),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -281,7 +289,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1078, psi_run=0)   # 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1098, psi_run=0)   # 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value

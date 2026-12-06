@@ -48,7 +48,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, nineteenth step'),
               (PU_U3E, '## U3e, twentieth step'),
               (PU_U3E, '## U3e, twenty-first step'),
-              (PU_U3E, '## U3e, F1 close'))  # an item's key in any
+              (PU_U3E, '## U3e, F1 close'),
+              (PU_U3E, '## U3e, F3 family (C)'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -167,7 +168,10 @@ PU_OPEN = [
      ' NOT run); OURS projections GV_ATOM_MRB, DEREF_PAIRS, CARRY_SUSPEND_DEREF'),
     ('R15 (crr) := crr - 1', 'u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED'
      ' (S stage MDR2 := R(10 | EMO1), INFERENCE; thesis p.128 WR set-up), value NOT'
-     ' discriminated (quota near 2^24)'),
+     ' discriminated (quota near 2^24); the same for enqueue_goal_with_priority (F3 (C), label_mdr1:'
+     ' the label in MDR1 discriminated, R15 in MDR2 only known vs STALE); its goal stack entry'
+     ' cell order (0 goal, 1 lower, 2 higher) HELD, pstr bit 16 = the high-priority event INFERENCE'
+     ' (VPIM); its other arms (same / lower / non-empty entry, existing higher entry) NOT run'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'

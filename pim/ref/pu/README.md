@@ -50,8 +50,8 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
-| [`readme/u3e.md`](readme/u3e.md) | 1497 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
-| [`readme/routine_check.md`](readme/routine_check.md) | 186 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
+| [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
+| [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 
 ## Current state, per topic
 
@@ -139,7 +139,11 @@ step: the builtin's radix-16 multiply 1d92-1da9 run (1d94 carry, jr at
 `set_marked_value` on a REFx; twenty-first step: that REFx row run (32a1
 reads the shared cell, frees nothing; the value reached declared against
 `pimm.py`'s marked reference), 1135-1141 match, STOP 1142
-`enqueue_goal_with_priority`). Story:
+`enqueue_goal_with_priority`; F3 family (C): that instruction run on the
+held words (the label in MDR1, 4c5f's S2 select d the immediate EM3, the
+goal onto its priority's goal stack entry, the high-priority event set),
+1142-1149 match, STOP 1150 `execute` at 4cc5, the slit event's arm).
+Story:
 [`readme/u3e.md`](readme/u3e.md).
 
 **U4a (the Bluespec PU, `../../bsv/PimKl1Pu.bsv`).** Runs in lockstep
@@ -149,13 +153,17 @@ whole WCS; counts in `STATE.md`. Story: [`readme/u4a.md`](readme/u4a.md).
 **F2, the routine harness (`routine_check.py`).** The held words run one
 instruction from a pre-state the firmware-level model (`../pimf/`)
 generated, and the result is compared with the model's step.
-- Of the 79 form kinds, 65 are reached and 64 have every sample equal
-  (MODEL-STARTED, 560 of 565 samples equal).
+- Of the 80 form kinds, 66 are reached and 64 have every sample equal
+  (MODEL-STARTED, 562 of 568 samples equal; `execute`'s third sample is
+  the k 1150 stop).
 - `put_structured_constant` stops at 31db: a COND carried across the
   boundary.
-- `enqueue_goal_with_priority` (k 1142) stops at 4c5f: select d with
-  WRBF set and EM1 19, either R19 or W0d.
-- The model reaches k 1141, so the other 14 kinds are UNREACHED.
+- `enqueue_goal_with_priority` (k 1142), F2's second named field, is
+  decided (F3 family (C)): of the S-stage MDR1 readings and 4c5f's YR
+  candidates only the label and the immediate EM3 equal pimf's step
+  (`--p1142`).
+- The model reaches k 1149 (it stops at 1150, execute's slit event arm),
+  so the kinds first seen later are UNREACHED.
 
 Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
 

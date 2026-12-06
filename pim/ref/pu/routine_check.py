@@ -6,7 +6,7 @@ with the model's own step.
 
     python3 ref/pu/routine_check.py KIND [SHAPE] [N] [-v]
             KIND: a census kind (pimm.py's name, e.g. write_value) or 'all' (the
-            79 kinds with a setup.FORMS entry); SHAPE: 'all' (default) or the
+            80 kinds with a setup.FORMS entry); SHAPE: 'all' (default) or the
             census shape 'TX,TY,DTY' (A[x] tag, A[y] tag, A[y] deref tag, MRB-blind,
             e.g. REFo,REFo,LISTo; the census's four-field form is accepted);
             N: samples per shape (default 3)
@@ -59,22 +59,26 @@ census row is sampled AT its census index (the model's pre-state at u3e's
 step k = first) and at N - 1 more of the model's occurrences of the model
 shape found there; both shapes are printed.  Model shapes no census row
 lands on are sampled N times (MODEL-ONLY).  tools/boot_census/
-form_shapes.tsv holds the 79 form kinds' census shapes first seen before
+form_shapes.tsv holds the 80 form kinds' census shapes first seen before
 1157 and one row per kind for the rest.
 
-HOW FAR THE MODEL REACHES.  pimf runs 1136 instructions, u3e's k 0..1141
-(the 6 guard_to_alt steps skipped), ~270k instructions/s, and stops at
-k 1142, enqueue_goal_with_priority (no routine; no setup.FORMS entry
-either).  Every census shape first seen at or after 1142 is UNREACHED
-(printed with its census index and count, never filled from FORMS or
-pimm.py): 14 of the 79 form kinds (set_integer 1184 .. set_marked_variable
-202,668,380) and 8022 shapes of the other 65.
+HOW FAR THE MODEL REACHES.  pimf runs 1144 instructions, u3e's k 0..1149
+(the 6 guard_to_alt steps skipped), ~300k instructions/s, and stops at
+k 1150, execute, on the slit event 1142's enqueue_goal_with_priority
+raised (F3 family (C), 2026-12-05; it stopped at 1142 before, no routine
+and no form).  Every census shape first seen at or after 1150 is
+UNREACHED (printed with its census index and count, never filled from
+FORMS or pimm.py); see REACH_STOP and the suite's pin for the counts.
 
-MEASURED 2026-12-05 (--table 3): 65 of 79 form kinds run, 64 with every
-sample equal; 267 census shapes run at their census index (264 equal), 1
-not run (wait_nil, skipped), 12 model-only shapes (all equal); 565
-samples, 560 equal.  --calibrate: 1137 boundaries, 1131 equal (the 5
-put_structured_constant and k 1142).  The two named fields:
+MEASURED 2026-12-05, F3 family (C) (--table 3): 66 of 80 form kinds run,
+64 with every sample equal (put_structured_constant differs at 31db;
+execute's third REFo,REFo,REFo sample is k 1150, the reach stop, where
+both pimf and ref/pu stop); 269 census shapes run at their census index
+(265 equal), 1 not run (wait_nil, skipped), 11 model-only shapes (all
+equal); 568 samples, 562 equal.  --calibrate: 1145 boundaries, 1139
+equal (the 5 put_structured_constant and k 1150).  (At F1's close: 65 of
+79, 267 shapes, 565 samples / 560, 1137 / 1131, stop k 1142.)  The two
+named fields:
   put_structured_constant, 31db: its entry word's JMPF 1 'end?' tests a
     COND no word of the instruction formed (pu: 'JMPF 1 end? with no
     condition formed').  ref/pu's continuous run passes the previous
@@ -86,7 +90,10 @@ put_structured_constant and k 1142).  The two named fields:
     test of the fetched cell against the entry's immediate 05 (LISTx),
     MRB-blind (INFERENCE): 5/5 equal.  Both False on every sample (the
     constants met are STRGx), so NOT discriminated.
-  enqueue_goal_with_priority, k 1142 (--p1142, P1142_* below).
+  enqueue_goal_with_priority, k 1142 (--p1142, P1142_* below): DECIDED in
+    F3 family (C): of the S-stage MDR1 readings (the label, A[x]) and
+    4c5f's YR (the immediate EM3, F2's R19 and W0d) only the label + EM3
+    equal pimf's step.
 
 INJECTIONS (--inject NAME; OBSERVED 2026-12-05, --suite asserts each: the
 first sample, by k, that differs on the suite sample and not without it):
@@ -127,7 +134,7 @@ import kbn  # noqa: E402
 
 CENSUS_KINDS = os.path.join(PIM, 'tools', 'boot_census', 'full_kinds.tsv')
 FORM_SHAPES = os.path.join(PIM, 'tools', 'boot_census', 'form_shapes.tsv')
-REACH_STOP = 1142           # the model's first instruction it has no routine for (k)
+REACH_STOP = 1150           # the model's first stop (k): execute's slit event arm (1142 before F3 (C))
 OPREG = ('wait_atom', 'get_atom', 'put_atom')     # census.py OPREG
 
 CUR_J = [None]              # the sample being run (run_samples), for HELD_HOOKS
@@ -635,82 +642,62 @@ def run_held(pre, name, limit=4000):
     return stop, w, [u for u, _ in p.trace], p
 
 
-# enqueue_goal_with_priority (k 1142) has no setup.FORMS entry.  Its entry
-# 4c5c (nano-code DFF 1, ODPF 0, OS1F 2, ODSF 0, EMO1 5) reads the S
-# stage's MDR1 (4c5c: R0d := MDR1, CNDF a; 4c5d's JMPF f tests that COND).
-# The two candidate S-stage readings, applied IN-PROCESS only (setup.FORMS
-# is not changed, so no pin moves):
-P1142_READINGS = [
-    ('label', 'MDR1 := the label pc + 2 + c16 (enqueue_goal\'s and try_me_else\'s form: the DFF 1'
-              ' entries\' operand is a label)'),
-    ('x', 'MDR1 := A[x], the priority register (pimm.py i_enqueue_goal_with_priority: x the'
-          ' priority, the label in c16)'),
-]
-# OBSERVED 2026-12-05 (the model's pre-state at k 1142: x = 0e, A[0e] =
-# {INT, ed7ff128} (calculate_priority_from_minimum's result), R15 {GOAL,
-# ffff50}): with no S-stage MDR1 4c5d stops (no usable condition); with
-# either reading 4c5c's COND is true (both values tag INT, so 4c5d's call
-# of 4caa is not taken and the two are NOT told apart there) and the run
-# stops at 4c5f (XR := W1f; YR := select d, WRBF set, EM1 19): the register
-# not decided.  pu's WRBF-set select d is R(10 | EM1) for EM1 0-f only
-# (RULES['wsel_d_em1']; the census: every other WRBF-set select-d word has
-# EM1 0-f), so the two readings are R19 (R(10 | EM1) read past f, fvp)
-# and W0d (the select's own number, asm/mekbn.py --rtl's static print
-# 'YR<-W0d', the 'wsel_d_off' reading).  Each given in-process
-# (P1142_NEXT_READINGS), the run then stops at 4c60 on the WRBF-clear
-# select d with EM1 11 (W(EM1) needs EM1 10-1f; 4c60's EM is also its
-# jump to 4c92), the same under both: the 4c5f value is not read before.
-P1142_PIN = dict(field_at='4c5f', path=('4c5c', '4c5d', '4c5e'))
-P1142_NEXT = 0x4c5f
-P1142_NEXT_READINGS = [
-    ('R(10 | EM1), wsel_d_em1 read past EM1 f', ('R', 0x19)),
-    ('the select\'s own number, mekbn --rtl / wsel_d_off', ('W', 0x0d)),
-]
+# enqueue_goal_with_priority, k 1142 (F3 family (C), 2026-12-05; F2 named it
+# as an open field).  The two questions F2 left open, each run on the held
+# words from the model's pre-state at k 1142 and compared with pimf's own
+# step (ref/pu/readme/routine_check.md "enqueue_goal_with_priority"):
+#   the S-stage MDR1 (entry 4c5c; nano-code OS1F 2, ODSF 0, EMO1 5):
+#     'label' = setup FORMS 'label_mdr1' (the label in MDR1, R15 in MDR2);
+#     'x'     = MDR1 := A[x], the priority (setup.LABEL_MDR1_X)
+#   4c5f's YR := S2 select d, WRBF set, EM1 19 / EM3 1:
+#     'EM3'   = the immediate EM3 (pu.RULES['s2_imm_wrbf'], rassy sc2f/8 arm d)
+#     'R19'   = R(10 | EM1) read past f (F2's first candidate)
+#     'W0d'   = the select's number (F2's second candidate; W0d is dead, STALE)
+# OBSERVED: see P1142_PIN and ref/pu/readme/routine_check.md.
+P1142_K = 1142
+P1142_MDR1 = [('label', False), ('x', True)]
+P1142_YR = [('EM3', None), ('R19', ('R', 0x19)), ('W0d', ('W', 0x0d))]
+P1142_PIN = {('label', 'EM3'): 'equal'}     # every other pair: unequal (diffs or a stop)
 
 
 def p1142(verbose=False, quiet=False):
-    pre, name = pre_state_at(REACH_STOP)
-    v = pre.mem[pre.npc][1]
-    x = v >> 16 & 255
-    lines = ['p1142 %s at k %d (MODEL-STARTED; pc %08x, x %02x, A[x] %s, R15 %s): no setup.FORMS entry, pimf'
-             ' has no routine' % (name, REACH_STOP, pre.npc, x, ST.fmt(pre.an.get(x)), ST.fmt(pre.r.get(0x15)))]
-    stops = []
-    saved = SU.FORMS.get('enqueue_goal_with_priority')
+    import pimf as PF
+    pre, name = pre_state_at(P1142_K)
+    x = pre.mem[pre.npc][1] >> 16 & 255
+    st = pre.copy()
+    st.npc = pre.npc
+    PF.Machine(st, pre.npc).step()
+    lines = ['p1142 %s at k %d (MODEL-STARTED; pc %08x, x %02x, A[x] %s, R12 %s): the held words'
+             ' against pimf\'s step' % (name, P1142_K, pre.npc, x, ST.fmt(pre.an.get(x)),
+                                          ST.fmt(pre.r.get(0x12)))]
+    res = {}
+    orig, ox = PU.PU.sel_name, SU.LABEL_MDR1_X
+    save = PU.RULES['s2_imm_wrbf']
     try:
-        stop, w, path, p = run_held(pre, name)
-        lines.append('  no S-stage form: %s after %d word(s)' % (stop, w))
-        for form, why in P1142_READINGS:
-            SU.FORMS['enqueue_goal_with_priority'] = (form, None)
-            stop, w, path, p = run_held(pre, name)
-            stops.append((stop, tuple('%04x' % u for u in path)))
-            lines.append('  reading %-5s (%s): COND after 4c5c %s; %s after %d word(s), path %s'
-                         % (form, why, p.cond, stop or 'ENDS', w, ' '.join('%04x' % u for u in path[:12])))
-        SU.FORMS['enqueue_goal_with_priority'] = (P1142_READINGS[0][0], None)
-        orig = PU.PU.sel_name
-        for what, reg in P1142_NEXT_READINGS:
-            def sel_name(self, x, sel, _reg=reg):
-                if self._upc == P1142_NEXT and sel == 0xd and PU.bit(x, PU.mekbn.WRB_BIT):
-                    return _reg
-                return orig(self, x, sel)
-            PU.PU.sel_name = sel_name
-            try:
-                stop, w, path, p = run_held(pre, name)
-            finally:
-                PU.PU.sel_name = orig
-            lines.append('  then 4c5f select d := %s (%s, in-process): %s after %d word(s), path %s'
-                         % ('%s%02x' % reg, what, stop or 'ENDS', w, ' '.join('%04x' % u for u in path[:40])))
+        for mn, mx in P1142_MDR1:
+            for yn, reg in P1142_YR:
+                SU.LABEL_MDR1_X = mx
+
+                def sel_name(self, xw, sel, _reg=reg):
+                    if _reg and self._upc == 0x4c5f and sel == 0xd and PU.bit(xw, PU.mekbn.WRB_BIT):
+                        return _reg
+                    return orig(self, xw, sel)
+                PU.PU.sel_name = sel_name
+                PU.RULES['s2_imm_wrbf'] = reg is None
+                p, pc, words, stop = held_run(pre, name)
+                d = [] if stop else compare(st, p, pc)
+                res[(mn, yn)] = 'equal' if not stop and not d else 'unequal'
+                lines.append('  MDR1 %-5s YR %-3s: %d words, %s' % (
+                    mn, yn, words, stop or ('equal' if not d else '%d differences: %s'
+                                            % (len(d), '; '.join(d[:3])))))
     finally:
-        if saved is None:
-            SU.FORMS.pop('enqueue_goal_with_priority', None)
-        else:
-            SU.FORMS['enqueue_goal_with_priority'] = saved
-    same = len(set(stops)) == 1
-    pinned = same and stops[0][0] and stops[0][0].startswith(P1142_PIN['field_at'] + ':') \
-        and stops[0][1] == P1142_PIN['path']
-    lines.append('p1142 enqueue_goal_with_priority: stops on a named field, %s under both S-stage readings'
-                 ' (R19 = R(10 | EM1) vs W0d, the select\'s number; either way next 4c60, select d WRBF clear EM1 11); the S-stage MDR1 itself NOT discriminated'
-                 ' (COND true either way): %s' % (stops[0][0] if stops else '?', 'pinned' if pinned else
-                                                  'NOT AS PINNED'))
+        PU.PU.sel_name, SU.LABEL_MDR1_X = orig, ox
+        PU.RULES['s2_imm_wrbf'] = save
+    pinned = len(res) == 6 and all(v == P1142_PIN.get(k, 'unequal') for k, v in res.items())
+    lines.append('p1142 enqueue_goal_with_priority: of the S-stage MDR1 readings (label, A[x]) and 4c5f\'s'
+                 ' YR (EM3, R19, W0d) only %s equal to pimf: %s'
+                 % (', '.join('%s + %s' % k for k, v in sorted(res.items()) if v == 'equal') or 'none',
+                    'pinned' if pinned else 'NOT AS PINNED'))
     if not quiet:
         print('\n'.join(lines))
     return pinned, lines
@@ -839,11 +826,13 @@ _LABEL_ODSF_MAR = dict(SU.LABEL_ODSF_MAR)
 # index (N = 1) and the model-only shapes once; pinned counts
 SUITE_N = 1
 PSC_PIN = {'carried': (4, 5), 's_tag': (5, 5)}
-STRICT_PIN = (1137, 1131, 1136, True)   # F1 close; (357, 351, 356, True) before
+STRICT_PIN = (1145, 1139, 1144, True)   # F3 (C): 1142 equal, stop 1150 (slit event); (1137, 1131, 1136) at F1 close, (357, 351, 356) before
 STRICT_MERGER_J = 337        # u3e's k 339 (k 177 and 181 are skipped steps)
 # F1 close (2026-12-05): 11 model-only shapes, 278 samples, 275 equal (12, 279, 276 on the
 # old trajectory: the merger's copying arm after 339)
-SUITE_PIN = (65, 64, ['put_structured_constant'], 267, 1, 11, 278, 275)
+# F3 (C) (2026-12-05): enqueue_goal_with_priority reached and equal (66 kinds, 65 equal),
+# census shapes run 269 (267: +1142 and one more below 1150), 280 samples, 277 equal
+SUITE_PIN = (66, 65, ['put_structured_constant'], 269, 1, 11, 280, 277)
 
 
 def first_bad(cnt):

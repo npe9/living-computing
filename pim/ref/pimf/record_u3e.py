@@ -174,6 +174,10 @@ def record():
         raise SystemExit('record_u3e: %d step lines, %d recorded runs' % (len(ks), len(rec['steps'])))
     for k, st in zip(ks, rec['steps']):
         st['k'] = k
+    if out['stop'] and rec['steps'] and rec['steps'][-1]['k'] == out['stop'][0]:
+        # the stop's held words ran part way (F3 (C): 1150 execute, 4cc0-4cc5)
+        # before raising: not a boundary, not compared
+        rec['steps'].pop()
     rec['ok'] = list(out['ok_steps'])
     rec['skipped'] = list(out['skipped'])
     rec['matched'] = out['matched']
@@ -192,6 +196,8 @@ def source_hash():
             if f.endswith('.py'):
                 with open(os.path.join(root, d, f), 'rb') as fh:
                     h.update(f.encode() + fh.read())
+    with open(os.path.abspath(__file__), 'rb') as fh:      # this recorder itself
+        h.update(fh.read())
     return h.hexdigest()
 
 
