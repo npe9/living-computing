@@ -157,6 +157,11 @@ goal read as the idle goal (INFERENCE, VPIM TM-1044); u3e.md "cell 202".
 PROBE 202 (owner decision): 202 laid as HALT (INFERENCE), 1 probe step
 apart from the matched (halt, 27 words), the console halt request 80, and
 the CSP's halt_check/4 stops the PE; u3e.md "the cell 202 probe").
+After idle (`psi/csp_after_start.py`, held CSP run on kl0): boot.init's
+start(pimos, 20c) throws no goal and the CSP sends nothing to an idle PE;
+only start(pimos, 200) throws the goal and read packets, then starts the
+PE at KL1-B 200 (not held). A documented negative; u3e.md "what the CSP
+sends after idle".
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 

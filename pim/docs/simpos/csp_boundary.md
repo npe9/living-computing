@@ -904,3 +904,20 @@ unify_integer_word_plus_one, list_stack_pop_fifo, build_skips_create8),
    `cause/5` are not stood in; it has not been dispatched yet.
 3. csp_pe_state: `library get_predicates/4`.
 4. The two parameter-cell differences above, for ref/pu (u3_goals).
+
+## 12. start_pimos/2 run on its own (2026-12-06)
+
+`psi/csp_after_start.py` (pinned by `psi/test_csp_after_start.py`; the
+account is `ref/pu/readme/u3e.md` "what the CSP sends after idle") sends
+the pseudo `start_pimos/2` straight to the main program's pes, after the
+held ipl/1, without going through boot/1:
+- `start(pimos, 20c)` (boot.init): no packet; system_start's pe_state
+  run(0), then a stop at `pseudo_pe_process alive/1`. The PE processes of
+  section 10 are not built in that machine; wiring them in is the next
+  step toward the start step.
+- `start(pimos, 200)`: the front end's throw_goal_and_read/6 puts the
+  goal packet (72 bytes) and the read packet (15 bytes) first, then the
+  console line, then the same stop.
+- Their OURS wiring: a recorder for the output network handler, putf/3
+  with \d / \x (INFERENCE), and the main program's fep slot set to a
+  held pimos_front_end.

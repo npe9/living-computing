@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""What the held console processor sends the PE at and after `start`, and
+what it does when the PE halts (u3e past "idle reached", 2026-12-06;
+ref/pu/readme/u3e.md "U3e, F3 family (C): what the CSP sends after idle").
+
+    python3 -I psi/csp_after_start.py           print every reading
+    python3 -I psi/csp_after_start.py --check   compare with the pins: PASS / FAIL lines
+
+RESULT.  The held boot (boot.init's `start(pimos,"20c")`) throws no goal.
+The pseudo `start_pimos/2` @142 has three arms, keyed on the address (the
+put_integer immediates 20c and 200, @142 and @15c):
+  - 20c: system_start, then (read statically: the run stops before them)
+    self put(pc, 200), get_pe(0, PE), PE put(pc, 20c), the local start/1 @f9 (one_of_pe, candidate_pe, start_pe, continue,
+    and as its last call the CSP's wait loop pe_halt_wait_and_go/2).  No
+    packet.  The PE runs from KL1-B 20c (u3e's START) with nothing queued
+    by the CSP.  RUN: system_start's pe_state run(0), then a stop at
+    pseudo_pe_process alive/1 (the pseudo PE processes, psi/csp_pmp.py, are
+    not built in this machine).
+  - 200: start_pimos_2/2 @1ea: parameter boot, fep, number_of_feps,
+    number_of_pes, ipl_offset; the front end's throw_goal_and_read/6 (two
+    packets: the boot goal, then a read of its first argument); the console
+    line "Throw_goal & read Messages were thrown from FEP1 to PE0." with
+    "(Number of FEPs = 1  Offset = 16'5c)"; then start/2 @22
+    (check_ipl_offset @19b, system_start, and statically put(pc, Addr),
+    start/1).  RUN after the held ipl/1: both
+    packets, the line, then pe_state run(0) and the same alive/1 stop.
+    Without ipl, check_ipl_offset asks "Abnormal start : IPL is not done
+    yet !!!" (offset 0).
+  - any other: "Abnormal start address : \\x ! continue (y/n) ?", and on
+    y the 20c arm (@174-175).  RUN with 202: the prompt, then blt 81 (the
+    console read) refuses.
+So the goal packet goes out only with GO/PIMos 200, BEFORE the PE starts
+at KL1-B 200.  While the PE is idle after 20c, the CSP sends nothing; it
+sits in pe_halt_wait_and_go/2 (csp_stream_interface @113 -> $or$10/5
+@3c5: on an interrupt, interrupt_processor and wait again; on control-C,
+stop the PEs).
+The real PIM/m clause (`csp_pe_control start_pimos/2` @f1) has the same
+shape with no address arms: start_through/3, then throw_goal_and_read/5
+(no number_of_pes; no held class defines the /5), write, put(mpcntset),
+pe_halt_wait_and_go/2.
+
+READINGS, each pinned by --check (also ARMS, the eight cells of the
+arms, and PARAM_READERS: no held word reads bmadr (10 : 49) or stadr
+(10 : 4b) in the 1a0 + N form that finds 204b's ihp and 20fc's dmfp):
+1. ORDER (HELD listings, asm/ptfdump.py): the sends and local calls of
+   each clause in code order.
+2. HALT_KEYS (HELD): halt_check's keys.  Real `csp_halt_interrupt
+   halt_check/4` @71f: 1000 trace_begin, 1001 synchronized_gc, 3000
+   memory_1_bit_error (start), any other word cpu_halt (stop); its
+   restart/2 @5c on stop: start_flag_off, stop_command/1, nothing sent.
+   Pseudo `pseudo_csp_halt_interrupt halt_check/3` @2ca: 1000, 1001
+   (start), else stop; reached from pe_halt_interrupt/5 @84's key 16.  How
+   the pseudo's key 16 relates to the firmware's console request 80 at
+   7ff8 is NOT decided (process_interrupt/4 not traced).
+3. PACKETS (OBSERVED: held code on psi/kl0.py).  `pimos_front_end
+   throw_goal_and_read/6` @b7 -> throw_goal/6 -> `kl1_message_handler
+   throw_goal/7` @21d -> make_throw_goal_packet/7 @388 -> the output
+   network handler's put/2; then read/3 -> read/4 @a2 -> a read packet.
+   Run alone at ARGS (OURS values) and inside start(pimos, 200) (the
+   parameters the held init and ipl leave: fep 7f, ipl_offset 5c).
+   What the bytes show (positions OBSERVED by varying one argument; names
+   INFERENCE):
+     - byte 1 = boot (again at 41 and 62), byte 3 = 80 + fep (again at
+       70); in the read packet boot at 1 and 4, 80 + fep at 9 and 13,
+       bytes 6-7 change with fep;
+     - bytes 15-18 = number_of_pes;
+     - byte 39 = number_of_feps = the goal's argument count; each argument
+       is 5 bytes {32, boot, 20, 00, id}, ids 1, 3, ..: 32 is EXREFo in
+       asm/kbn.py's TAGS, so the arguments are variables the CSP exports
+       (1-4 run; 0, 5, 6 fail);
+     - byte 69 = ipl_offset, in the code part (bytes 60-71, from {26, 34}:
+       26 is COD, 34 EXVALo in the same TAGS);
+     - the read packet names export id 1: the CSP reads the goal's first
+       argument back.
+   The thrown goal has number_of_feps arguments; the IPL's entry ipl:boot
+   (stadr e0001e81) has none.  Which code the code part names (ipl_offset
+   5c is not a field of the image's header) is NOT decided.
+
+OURS wiring (wire(), run_start()): the front end by its held create/2 and
+the message handler by its held create/3; the output network handler is a
+recorder (the held pseudo_mpsi_network_handler send_to_PE/2 @33 is not
+run); the PE-state window's run/2 a recorder; the console's putf/3 takes
+\\d and \\x (INFERENCE); the main program's fep slot := the front end.
+"""
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
+import ptfdump as D  # noqa: E402
+
+# (package, class, clause offset) -> the sends (selector name/arity) and
+# local calls (@offset) in code order.  HELD listings.
+ORDER = {
+    ('pimmcsp', 'csp_pe_control', 0xf1): (
+        'parameter/3', 'parameter/3', 'parameter/3', 'parameter/3', 'start_through/3',
+        'throw_goal_and_read/5', 'write/2', 'put/3', 'pe_halt_wait_and_go/2'),
+    ('pimmcsp', 'pseudo_csp_pes_control', 0x142): (
+        'system_start/1', 'put/3', 'get_pe/3', 'put/3', '@f9', '@1ea',
+        'putf/3', 'flash/1', 'getc/2', '@226', '@142'),
+    ('pimmcsp', 'pseudo_csp_pes_control', 0xf9): (
+        'one_of_pe/2', 'candidate_pe/2', 'start_pe/2', 'continue/1', 'pe_halt_wait_and_go/2'),
+    ('pimmcsp', 'pseudo_csp_pes_control', 0x1ea): (
+        'parameter/3', 'parameter/3', 'parameter/3', 'parameter/3', 'parameter/3',
+        'throw_goal_and_read/6', 'write/2', 'start/2'),
+    ('pimmcsp', 'pimos_front_end', 0xb7): ('throw_goal/6', 'read/3'),
+    ('pimmcsp', 'kl1_message_handler', 0x21d): ('create/2', '@388', 'write_packet/2', 'put/2'),
+    ('pimmcsp', 'csp_halt_interrupt', 0x5c): (
+        '@37d', 'stop_command/1', '@37d', 'stop_command/1', '@37d', 'check_abort/2', '@37d',
+        'system_netstart/1', 'restart/1'),
+}
+# The atoms that ORDER's parameter/3 sends read, in order (HELD).
+PARAMS = {
+    ('pimmcsp', 'csp_pe_control', 0xf1): ('boot', 'fep', 'number_of_feps', 'ipl_offset'),
+    ('pimmcsp', 'pseudo_csp_pes_control', 0x1ea): ('boot', 'fep', 'number_of_feps',
+                                                    'number_of_pes', 'ipl_offset'),
+}
+# halt_check's integer keys and the atoms its arms answer (HELD).
+HALT_KEYS = {
+    ('pimmcsp', 'csp_halt_interrupt', 0x71f): ((0x1000, 0x1001, 0x3000),
+                                               ('start', 'start', 'start', 'stop')),
+    ('pimmcsp', 'pseudo_csp_halt_interrupt', 0x2ca): ((0x1000, 0x1001), ('start', 'start', 'stop')),
+}
+# Which classes define throw_goal_and_read (any arity), in the five packages.
+DEFINERS = {'throw_goal_and_read/6': ('pimmcsp##pimos_front_end',)}
+
+_CLASSES = {}
+
+
+def klass(pkg, name):
+    if pkg not in _CLASSES:
+        _CLASSES[pkg] = {c['id'].split('##')[1]: c for c in D.parse(pkg)[2]}
+    c = _CLASSES[pkg][name]
+    cs = D.cells(c)[0]
+    return c, cs, D.preds(c, cs)
+
+
+def clause(pkg, name, off):
+    """The cells of the predicate whose code starts at OFF (to the next
+    predicate's head)."""
+    c, cs, ps = klass(pkg, name)
+    offs = sorted(p[0] for p in ps)
+    if off not in offs:
+        raise KeyError('%s %s: no predicate at @%x' % (pkg, name, off))
+    k = offs.index(off)
+    hi = offs[k + 1] - 4 if k + 1 < len(offs) else D.cells(c)[3]
+    return c, [x for x in cs if off <= x[0] < hi]
+
+
+def order(pkg, name, off):
+    """Sends and local calls (pmi 60/61/62) in code order."""
+    c, cells = clause(pkg, name, off)
+    out = []
+    for n, t, lo, v in cells:
+        if t == 0x01 and lo:
+            out.append('%s/%d' % (D.sym(c, v), lo))
+        elif t == 0x20 and v >> 24 in (0x60, 0x61, 0x62):
+            s16 = v & 0xffff
+            s16 = s16 - 0x10000 if s16 & 0x8000 else s16
+            out.append('@%x' % (n + 2 + s16))
+    return tuple(out)
+
+
+def params(pkg, name, off):
+    """The atoms put in r0 just before each parameter/3 send."""
+    c, cells = clause(pkg, name, off)
+    out, last = [], None
+    for n, t, lo, v in cells:
+        if t == 0x60 and lo == 0x80:
+            last = D.sym(c, v)
+        elif t == 0x01 and lo == 3 and D.sym(c, v) == 'parameter':
+            out.append(last)
+    return tuple(out)
+
+
+def halt_keys(pkg, name, off):
+    """(the integer keys of the clause's first switch, the start/stop atoms
+    its arms unify, in order)."""
+    c, cells = clause(pkg, name, off)
+    keys = tuple(v for n, t, lo, v in cells if t == 0x00 and v >= 0x1000)
+    ans = tuple(D.sym(c, v) for n, t, lo, v in cells
+                if t == 0x60 and not lo & 0x80 and D.sym(c, v) in ('start', 'stop'))
+    return keys, ans
+
+
+def definers(sel):
+    """Classes in the five packages whose predicates include SEL."""
+    nm, ar = sel.split('/')
+    out = []
+    for pkg in ('pimmcsp', 'pimmutil', 'pimfep', 'pimscsi', 'mpsicspR'):
+        for c in D.parse(pkg)[2]:
+            cs = D.cells(c)[0]
+            if any(p[3] == nm and p[4] == int(ar) for p in D.preds(c, cs)):
+                out.append(c['id'])
+    return tuple(sorted(out))
+
+
+# ---- the packets (held code on kl0) ----
+
+NETOUT = 'csp_after_start##netout'   # OURS: the output network handler's stand-in
+# (fep, boot, number_of_feps, number_of_pes, ipl_offset): OURS values
+ARGS = (0, 0, 1, 1, 0)
+PACKETS = (
+    '00 00 00 80 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff ff 00 00 00 00 ff ff '
+    'ff ff 00 00 00 05 00 00 00 00 01 32 00 20 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 '
+    '00 00 26 34 00 20 00 00 00 00 00 00 80 00',
+    '00 00 06 32 00 00 01 00 32 80 20 00 01 80 00',
+)
+# argument index -> (the value put instead of ARGS', the byte positions of
+# each packet that change): OBSERVED.
+VARY = {
+    0: (0x63, ((3, 70), (6, 7, 9, 13))),     # fep: 80 + fep
+    1: (0x63, ((1, 41, 62), (1, 4))),        # boot
+    3: (0x63, ((18,), ())),                  # number_of_pes
+    4: (0x63, ((69,), ())),                  # ipl_offset
+}
+NFEPS2 = ('02 32 00 20 00 01 32 00 20 00 03', 39)   # number_of_feps 2: two exports, ids 1, 3
+NFEPS_FAIL = (0, 5, 6)                               # number_of_feps values that fail (1-4 run)
+
+
+def wire(m, events):
+    """OURS wiring shared by the runs: the output network handler's
+    recorder, the PE-state window's run/2 recorder, and the console's
+    putf/3 with \\d and \\x (decimal and hexadecimal: INFERENCE from the
+    held texts "FEP\\d to PE\\d" and "Offset = 16'\\x"; psi/csp_machine.py's
+    format_text refuses them, and is not changed here).  -> the held front
+    end, its message handler made by the held create/3."""
+    import kl0 as K
+    import csp_impl as I
+    import csp_machine as CM
+
+    def netout_put(mm):
+        events.append(('packet', K.resolve(mm.x[0])))
+        return mm.proceed()
+
+    def pe_state_run(mm):
+        events.append(('pe_state run', K.resolve(mm.x[0])))
+        return mm.proceed()
+
+    def putf3(mm):
+        b = CM._buffer(mm, 2)
+        fmt = CM._text(mm, 0, 'putf/3 format')
+        args = CM._args(mm.x[1])
+        out, k = [], 0
+        for tok in re.split(r'(\\[dx])', fmt):
+            if tok in ('\\d', '\\x'):
+                out.append(('%d' if tok == '\\d' else '%x') % K.resolve(args[k]))
+                k += 1
+            else:
+                out.append(tok)
+        CM._set_buffer_text(mm, b, CM._buffer_text(mm, b) + CM.format_text(''.join(out), args[k:]))
+        return mm.proceed()
+    m.models[(NETOUT, 'instance', 'put', 2)] = netout_put
+    m.models[(CM.PE_STATE, 'instance', 'run', 2)] = pe_state_run
+    m.models[('simpos##standard_io_buffer', 'instance', 'putf', 3)] = putf3
+    fe = I.send(m, I.C('pimos_front_end'), 'create', [K.Var()])[0]
+    I.send(m, I.C('kl1_message_handler'), 'create', [K.Var(), fe])
+    I.send(m, fe, 'set_output_network_handler', [K.Instance(NETOUT, [])])
+    return fe
+
+
+def packet_bytes(m, p):
+    import kl0 as K
+    import csp_impl as I
+    size = I.send(m, p, 'get_size', [K.Var()])[0]
+    msg = K.deref(m.get_slot(p, 'message'))
+    return [int(h, 16) for h in re.findall(r'<([0-9a-f]{4})>', repr(msg))][:size]
+
+
+def run_throw(args=ARGS, max_steps=5000000):
+    """The front end's throw_goal_and_read/6 alone.  -> (packets as byte
+    lists, kl0 steps), or (None, outcome) if it does not succeed."""
+    import kl0 as K
+    import csp_impl as I
+    m, _psi = I.machine(max_steps)
+    events = []
+    fe = wire(m, events)
+    s0 = m.steps
+    try:
+        I.send(m, fe, 'throw_goal_and_read', list(args))
+    except I.Stopped as e:
+        return None, e.outcome
+    return [packet_bytes(m, p) for k, p in events if k == 'packet'], m.steps - s0
+
+
+def run_start(addr, ipl=True):
+    """The held pseudo `start_pimos/2` (pseudo_csp_pes_control @142, the
+    boot command start(pimos, ADDR)'s target, csp_boot_command start_pimos/1
+    @2cd) on the main program's pes, after the held ipl/1 (psi/csp_ipl.py)
+    when IPL.  OURS: the main program's slot fep := the held front end
+    (wire()); the pseudo PE processes (psi/csp_pmp.py) are not built here.
+    -> dict(outcome, events [(kind, value)], console lines added)."""
+    import kl0 as K
+    import csp_impl as I
+    if ipl:
+        import csp_ipl
+        o = csp_ipl.run()
+        if o['outcome'] != 'success':
+            return dict(outcome='ipl: ' + o['outcome'], events=[], console=[])
+        m, psi, main = o['m'], o['psi'], o['main']
+    else:
+        m, psi = I.machine(20000000)
+        main = I.build(m)
+    events = []
+    m.set_slot(main, 'fep', wire(m, events))
+    pes = K.deref(m.get_slot(main, 'pes'))
+    c0 = len(''.join(psi.console))
+    try:
+        I.send(m, pes, 'start_pimos', [addr])
+        outcome = 'success'
+    except I.Stopped as e:
+        outcome = e.outcome
+    ev = [(k, hexs(packet_bytes(m, v)) if k == 'packet' else v) for k, v in events]
+    text = ''.join(psi.console)[c0:].replace('<000a>', '\n')
+    return dict(outcome=outcome, events=ev,
+                console=[ln.strip() for ln in text.split('\n') if ln.strip()])
+
+
+# start(pimos, ADDR) -> (the stop, events in order, console lines): OBSERVED.
+ALIVE = ('refused simpos: send pimmcsp##pseudo_pe_process:alive/1 (no primary in the held '
+         'classes; stand-in ancestors simpos##process simpos##with_link simpos##waiting_frame)')
+PACKETS_IPL = (
+    '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff ff 00 00 00 00 ff ff '
+    'ff ff 00 00 00 05 00 00 00 00 01 32 00 20 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 '
+    '00 00 26 34 00 20 00 00 00 00 00 5c ff 00',
+    '00 00 06 32 00 00 00 02 32 ff 20 00 01 ff 00',
+)
+START = {
+    (0x20c, True): (ALIVE, (('pe_state run', 0),), ('start(0)',)),
+    (0x200, True): (ALIVE, (('packet', PACKETS_IPL[0]), ('packet', PACKETS_IPL[1]),
+                            ('pe_state run', 0)),
+                    ('Throw_goal & read Messages were thrown from FEP1 to PE0.',
+                     "(Number of FEPs = 1      Offset = 16'5c)", 'start(0)')),
+    (0x200, False): ('refused opcode: blt 81 (pimmcsp##csp_read_console_utility @37)',
+                     (('packet', '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff '
+                       'ff 00 00 00 00 ff ff ff ff 00 00 00 05 00 00 00 00 01 32 00 20 00 01 00 00 '
+                       '00 00 00 00 00 00 00 00 00 00 00 00 00 26 34 00 20 00 00 00 00 00 00 ff 00'),
+                      ('packet', PACKETS_IPL[1])),
+                     ('Throw_goal & read Messages were thrown from FEP1 to PE0.',
+                      "(Number of FEPs = 1      Offset = 16'0)",
+                      'Abnormal start : IPL is not done yet !!! continue (y/n) ?')),
+    (0x202, True): ('refused opcode: blt 81 (pimmcsp##csp_read_console_utility @37)', (),
+                    ('Abnormal start address : 202 ! continue (y/n) ?',)),
+}
+
+
+# The cells that make start_pimos/2 @142 three arms (HELD; ptfdump's
+# rendering): the 20c test and its else-target, the last call into the
+# local start/1 (62 = deallocate_execute_local: the arm ends there), the
+# 200 test, and the 20c retry after the prompt.
+ARMS = {0x142: 'pmi a7  02 02 0c', 0x143: 'blt f2  01 02 17',
+        0x15b: 'pmi 62  0b ff 9c   -> @f9', 0x15c: 'pmi a7  02 02 00',
+        0x15d: 'blt f2  01 02 00', 0x15e: 'pmi 61  00 00 8a   -> @1ea',
+        0x174: 'pmi a7  01 02 0c', 0x175: 'pmi 61  00 ff cb   -> @142'}
+
+
+def arms():
+    c, cells = clause('pimmcsp', 'pseudo_csp_pes_control', 0x142)
+    return {n: D.show(c, (n, t, lo, v)) for n, t, lo, v in cells if n in ARMS}
+
+
+# Who reads the CSP's parameter cells (10 : N), address 1a0 + N: a word
+# whose EM low byte is N followed by a word with EM 1a0, the form of 204b
+# (ihp, N = 4a) and 20fc (dmfp, N = 4f).  HELD words: the KL1 WCS
+# (pimm.MEkbn image 2 as asm/pu_store.py loads it) and syspsi.
+PARAM_READERS = {'kl1_wcs': {0x49: (), 0x4a: (0x204b,), 0x4b: (), 0x4f: (0x20fc,)},
+                 'psi': {0x49: (), 0x4a: (), 0x4b: (), 0x4f: ()}}
+PAIR_BASE = 0x1a0
+
+
+def param_readers():
+    sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pu'))
+    import pu_store
+    from mekbn import field
+    st = pu_store.stores()
+    out = {}
+    for nm in PARAM_READERS:
+        ws = getattr(st, nm)
+        got = {k: [] for k in PARAM_READERS[nm]}
+        for a in range(1, len(ws)):
+            x, w = ws[a], ws[a - 1]
+            if x and w and field(x, 'EM') & 0xffff == PAIR_BASE and field(w, 'EM') & 0xff in got:
+                got[field(w, 'EM') & 0xff].append(a - 1)
+        out[nm] = {k: tuple(v) for k, v in got.items()}
+    return out
+
+
+def hexs(bs):
+    return ' '.join('%02x' % b for b in bs)
+
+
+def checks():
+    """-> [(name, ok, detail)]."""
+    out = []
+    for k, want in ORDER.items():
+        got = order(*k)
+        out.append(('order %s @%x' % (k[1], k[2]), got == want, ' '.join(got)))
+    for k, want in PARAMS.items():
+        got = params(*k)
+        out.append(('params %s @%x' % (k[1], k[2]), got == want, ' '.join(got)))
+    for k, want in HALT_KEYS.items():
+        got = halt_keys(*k)
+        out.append(('halt keys %s @%x' % (k[1], k[2]), got == want,
+                    '%s -> %s' % (' '.join('%x' % x for x in got[0]), ' '.join(got[1]))))
+    for sel, want in DEFINERS.items():
+        got = definers(sel)
+        out.append(('definers %s' % sel, got == want, ' '.join(got)))
+    got = definers('throw_goal_and_read/5')
+    out.append(('definers throw_goal_and_read/5', got == (), ' '.join(got) or 'none held'))
+    got = arms()
+    out.append(('start_pimos/2 arms', got == ARMS,
+                ' '.join('@%x %s;' % (n, got[n]) for n in sorted(got))))
+    got = param_readers()
+    out.append(('(10 : N) readers', got == PARAM_READERS, repr(got)))
+    base, steps = run_throw()
+    ok = base is not None and tuple(hexs(p) for p in base) == PACKETS
+    out.append(('packets %s' % (ARGS,), ok,
+                '%s; %d kl0 steps' % (' | '.join(hexs(p) for p in base), steps)
+                if base else steps))
+    for (addr, ipl), want in sorted(START.items()):
+        r = run_start(addr, ipl)
+        got = (r['outcome'], tuple(r['events']), tuple(r['console']))
+        out.append(('start(pimos, %x)%s' % (addr, ' after ipl' if ipl else ''), got == want,
+                    '%s; events %s; console %s' % (got[0], [e[0] for e in got[1]], list(got[2]))))
+    if base is None:
+        return out
+    for i, (val, want) in sorted(VARY.items()):
+        a = list(ARGS)
+        a[i] = val
+        pk, _ = run_throw(tuple(a))
+        diff = None if pk is None or len(pk) != len(base) else tuple(
+            tuple(j for j in range(max(len(p), len(q)))
+                  if j >= len(p) or j >= len(q) or p[j] != q[j]) for p, q in zip(base, pk))
+        out.append(('vary arg %d = %x' % (i, val), diff == want, repr(diff)))
+    a = list(ARGS)
+    a[2] = 2
+    pk, _ = run_throw(tuple(a))
+    seg, at = NFEPS2
+    ok = pk is not None and hexs(pk[0][at:at + 11]) == seg
+    out.append(('number_of_feps 2', ok, hexs(pk[0][at:at + 11]) if pk else 'failed'))
+    for v in NFEPS_FAIL:
+        a = list(ARGS)
+        a[2] = v
+        pk, why = run_throw(tuple(a))
+        out.append(('number_of_feps %d fails' % v, pk is None, why if pk is None else 'succeeded'))
+    return out
+
+
+def main(argv):
+    res = checks()
+    for name, ok, detail in res:
+        if '--check' in argv:
+            print('%s %s: %s' % ('PASS' if ok else 'FAIL', name, detail))
+        else:
+            print('%s: %s' % (name, detail))
+    if '--check' in argv:
+        bad = [r for r in res if not r[1]]
+        print('csp_after_start: %s (%d checks)' % ('FAIL %d' % len(bad) if bad else 'PASS',
+                                                    len(res)))
+        return 1 if bad else 0
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -2262,13 +2262,22 @@ the KL1-B pc (DSTF 4, rassy `pc`) or a goal's code are:
     number_of_feps, number_of_pes and ipl_offset, and sends
     `throw_goal_and_read/6` (kl1_message_handler throw_goal/7 @21d,
     make_throw_goal_packet/7 @388: a network packet).
+    *Corrected 2026-12-06 ("what the CSP sends after idle" below): these
+    are alternative arms keyed on the address, not one sequence. 20c
+    starts the PE with no packet; only 200 reaches `start_pimos_2/2`.*
   - Read statically, NOT run. No cell write in 200..20c was found on
     this path; the `put(pc, ..)` register path into the pseudo PE was
     not followed to its context word.
   - Content grep of all five packages' listings (pimmcsp, pimmutil,
     pimfep, pimscsi, mpsicspR):
     - integer literals 200-20c: one hit, 200 as a hash-table key in
-      csp_cstrace_handler.
+      csp_cstrace_handler. *Corrected 2026-12-06: that grep read only
+      integer cells. The put_integer immediates (KL0 `a7`) hold 20c and
+      200 in pseudo_csp_pes_control start_pimos/2 (@142, @14a, @15c,
+      @174) and 200 in pseudo_pe_process activate/1 @197 (the start
+      code). The other a7 200 sites are in login, trace-memory and
+      console-break classes (buffer/2, get_trace_memory/6, step_fail/1
+      and the like: sizes or counts by their names, INFERENCE).*
     - atoms with idle / dcode: trace-mode and PE-state names only.
     - `pseudo_mpc write/6 @260` was NOT read.
   - `pseudo_memory` / `pseudo_pe_process` `start_code/3`,
@@ -2480,3 +2489,145 @@ u4_lockstep (`u4_lockstep.py inject halt_shl_bsv`, 0ef5 removed from
 - Full suite: PASS (21 expected FAIL lines): u3e ipl 1148/1157, dcode_sites
   PASS 41, pimf vs u3e 1152/1152, lockstep PASS (16 runs). quick_checks
   PASS (35).
+
+## U3e, F3 family (C): what the CSP sends after idle (2026-12-06)
+
+**Result: a documented negative. Nothing from the held CSP reaches the
+PE past "idle reached".** STOP 1157 stays the last pinned match
+(1148/1157, 23,421 words), and the probe stays 1 step. No u3e pin moves.
+The new evidence is held CSP code run on psi/kl0.py:
+`psi/csp_after_start.py`, pinned by `psi/test_csp_after_start.py`
+(in run_tests.sh, 10 tests).
+
+**The held boot throws no goal.** The pseudo `start_pimos/2` @142 (the
+target of boot.init's `start(pimos,"20c")`, via csp_boot_command
+start_pimos/1 @2cd) has three arms, keyed on the address. The keys are
+put_integer (KL0 `a7`) immediates: 20c at @142, 200 at @15c.
+
+| address | what the held clause does | run on kl0 (OBSERVED) |
+|---|---|---|
+| 20c | `system_start`, then self `put(pc, 200)`, `get_pe(0, PE)`, PE `put(pc, 20c)`, local `start/1` @f9: one_of_pe, candidate_pe, start_pe, continue, and as its last call the CSP's wait loop `pe_halt_wait_and_go/2`. No packet. | after ipl: pe_state run(0), then a stop at `pseudo_pe_process alive/1` (the pseudo PE processes, psi/csp_pmp.py, are not built in this machine); the sends after system_start are read statically. |
+| 200 | `start_pimos_2/2` @1ea: parameter boot, fep, number_of_feps, number_of_pes, ipl_offset; the front end's `throw_goal_and_read/6`; `write`; `start/2` @22 (check_ipl_offset @19b, system_start, put(pc, Addr), start/1). | after ipl: two packets, then the console line "Throw_goal & read Messages were thrown from FEP1 to PE0. (Number of FEPs = 1 Offset = 16'5c)", then run(0) and the same alive/1 stop. Without ipl: "Abnormal start : IPL is not done yet !!!". |
+| other | "Abnormal start address : \x ! continue (y/n) ?"; on y the 20c arm (@174-175). | 202: the prompt, then blt 81 (the console read) refuses. |
+
+So the order, from held clauses:
+- With **20c** (boot.init): the PE starts at KL1-B 20c, u3e's START. The
+  CSP then sits in `pe_halt_wait_and_go/2` (csp_stream_interface @113 ->
+  `$or$10/5` @3c5). On an interrupt it runs interrupt_processor and waits
+  again; on control-C it stops the PEs. Read statically, the wait also
+  returns when a halt is answered `stop`: `$or$11` @3a3 has a `c0; f0`
+  alternative, and the pseudo `restart/3`'s stop and hard_error arms end
+  in `fe` (fail). **It sends nothing while the PE idles.** In u3e the
+  goals at 1157 come from the OURS bench goal, queued by the harness; the
+  held 20c path queues none.
+- The step from boot.init's "20c" to `pes start_pimos(20c)` (csp_boot_command
+  start_pimos/1 @2cd, hex_to_dec) is read statically; the runs send
+  `start_pimos` to the pes directly.
+- The arms rest on eight cells, pinned as ARMS: `a7 02 02 0c` (A2 := 20c)
+  @142, `f2 01 02 17` (else to @15c) @143, `62 .. -> @f9` (the last call:
+  the 20c arm ends in start/1) @15b, `a7 02 02 00` (200) @15c, its test
+  @15d, `61 -> @1ea` @15e, and the retry `a7 01 02 0c`, `61 -> @142` at
+  @174-175.
+- With **200** (GO/PIMos 200, not in boot.init): the goal packet and a
+  read packet go out **first**, and then the PE starts at KL1-B 200.
+- The real PIM/m clause, `csp_pe_control start_pimos/2` @f1, has no
+  address arms: `start_through/3`, then `throw_goal_and_read/5`, `write`,
+  the FEP's `put(mpcntset, ..)`, then `pe_halt_wait_and_go/2`. No held
+  class defines `throw_goal_and_read/5` (only `pimos_front_end
+  throw_goal_and_read/6` @b7, which also takes number_of_pes).
+
+**The halt answers** (HELD; pinned as HALT_KEYS):
+- Real `csp_halt_interrupt halt_check/4` @71f: 1000, 1001 and 3000
+  answer `start`; any other word `cpu_halt`, `stop`. Its `restart/2` @5c
+  on `stop`: start_flag_off, then `stop_command/1`, the CSP's prompt. No
+  restart, nothing sent. So the probe's halt (7ff9 = 0) ends the CSP's
+  part too.
+- Pseudo `pseudo_csp_halt_interrupt halt_check/3` @2ca: 1000 and 1001
+  only (no 3000). It is reached from `pe_halt_interrupt/5` @84's key 16,
+  and `pes_halt_interrupt/6` @63 sends `system_stop/1` before it asks.
+- How the pseudo's key 16 relates to the firmware's console request 80
+  at 7ff8 is NOT decided (`process_interrupt/4` not traced). The probe's
+  citation of the real class stands for the firmware's 7ff8 words.
+
+**The two packets** (held code on kl0, OBSERVED). The path is
+`pimos_front_end throw_goal_and_read/6` @b7 -> `kl1_message_handler
+throw_goal/7` @21d -> `make_throw_goal_packet/7` @388 -> the output
+network handler's `put/2`, then `read/3` -> `read/4` @a2 -> a read
+packet. Byte positions were found by varying one argument at a time:
+- the goal packet is 72 bytes. Byte 1 is the boot PE, byte 3 is
+  80 + fep. Bytes 15-18 are number_of_pes. Byte 39 is number_of_feps,
+  the goal's argument count.
+- Each argument is 5 bytes `{32, boot, 20, 00, id}`, ids 1, 3, and so
+  on. 32 is EXREFo in asm/kbn.py's TAGS, so these are variables the CSP
+  exports (number_of_feps 1-4 run; 0, 5 and 6 fail).
+- The code part, bytes 60-71, starts `{26, 34}` (COD, EXVALo) and holds
+  ipl_offset at byte 69.
+- The read packet (15 bytes) names export id 1: the CSP reads the goal's
+  first argument back.
+- Inside start(pimos, 200), after the held init and ipl, fep is 7f
+  (byte 3 = ff) and ipl_offset is 5c.
+- NOT decided: which code the code part names. 5c is no field of the
+  image's header, and the goal has number_of_feps arguments where the
+  IPL's entry `ipl:boot` (stadr e0001e81) has none.
+
+**Exactly what is missing to run past idle on held behaviour:**
+1. On the held boot (20c), no CSP clause sends anything to an idle PE.
+   What starts the IPL then is NOT decided. The held ipl/1 writes stadr
+   (10 : 4b) = {COD, e0001e81}, `ipl:boot/0`, but no held word reads it:
+   - the scan for the parameter-cell form (a word with EM low byte N, the
+     next with EM 1a0) finds 204b (ihp, 4a) and 20fc (dmfp, 4f), the known
+     readers, and none for bmadr (49) or stadr (4b), in the KL1 WCS and
+     in syspsi (pinned as PARAM_READERS);
+   - so the reader of stadr, if the firmware has one, is in another
+     address form or in the unheld low KL1-B block (PIMM.PARAM's
+     pre-IPL stadr is 204, and 209f-20a0 forms 204 in START's crr arm).
+2. On the 200 path, the PE starts at KL1-B **200**: the firmware-named
+   low block, which no held loader writes (the cell 202 negative list).
+   The micro start's 201a-201b `pc := 200` arm is NOT decided.
+3. The goal packet's delivery into the PE:
+   - on the pseudo machine, through `pseudo_mpsi_network_handler
+     send_to_PE/2` @33 (not run);
+   - on the real one, the network. The firmware routine that receives a
+     packet is not identified: no held mnemonic names one (sysinit's
+     class-3 table has NOP, HALT, LOGEV, .., START, the console
+     instructions), and VPIM names packet arrival as slit-check flag 0
+     (`_NW_MSG_PACKET_ARV_EVENT`, bsc_slit_check.psl.c); PIM/m's pstr bit
+     for it is NOT known.
+4. The pseudo start step itself stops at `pseudo_pe_process alive/1`. Its
+   PE processes are psi/csp_pmp.py's (P5b step 5), not wired into this
+   machine.
+5. The `throw_goal_and_read/5` receiver of the real clause is not held.
+
+Also corrected above (the cell 202 negative list): start_pimos/2's
+arms, and the put_integer immediates 200 / 20c that the integer-literal
+grep missed.
+
+**OURS wiring** (labelled in the file): the front end and message
+handler are made by their held create/2 and create/3. The output
+network handler and the PE-state window's run/2 are recorders. The
+console's putf/3 takes `\d` and `\x` (INFERENCE from the held texts;
+psi/csp_machine.py is not changed). The main program's fep slot is set
+to the front end. The argument values of the stand-alone run (boot 0,
+fep 0, number_of_feps 1, number_of_pes 1, ipl_offset 0) are OURS.
+
+**Injections, OBSERVED** (`python3 tools/inject_run.py
+tools/injections/csp_after_start.json`: 9 of 9 caught, as documented):
+
+| injection | what is broken | failed |
+|---|---|---|
+| `order_reads_sorted` | the send order read sorted | test_order |
+| `halt_keys_drop_1000` | key 1000 not read | test_halt_keys |
+| `params_first_atom_kept` | each parameter/3 given the first atom | test_params |
+| `netout_drops_read` | the read packet not recorded | test_packets, test_start, test_vary |
+| `packet_byte_order` | each packet's bytes reversed | test_nfeps, test_packets, test_start, test_vary |
+| `putf_x_decimal` | `\x` printed in decimal | test_start |
+| `start_addr_20c_as_200` | start(pimos, 20c) run as 200 | test_start |
+| `arms_drop_last_call` | the @15b last call not read | test_arms |
+| `param_pair_base_1a1` | the parameter-cell form read at 1a1 | test_param_readers |
+
+**Re-diff and suite** (head rebased onto f91fce31):
+- `tools/inject_rediff.sh f91fce31`: 487 re-run, 0 lost, 0 gained, 0
+  added, 0 removed; 1 changed, output only (u3_goals
+  `execute_mdr1_stale`, a traceback path).
+- Full suite: PASS (21 expected FAIL lines); u3e ipl 1148/1157, pimf vs
+  u3e 1152/1152, no pin moved. quick_checks PASS (36).
