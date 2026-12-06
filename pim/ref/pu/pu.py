@@ -1207,6 +1207,27 @@ GSET_SHIFT_WORDS.update(SCSI_SHIFT_WORDS)
 # TGIF 3 and an S1 destination keep the stamp.  Injection
 # 'synth_scsi_3346_stamped'.
 TGIF3_S1_PLAIN_WORDS = {0x3346}
+# F3 family (B), second milestone (2026-12-06, SYNTHETIC): two mechanisms,
+# INERT here (empty sets: no pinned run and no sweep word changes).  The
+# words are named by ref/pu/synth_check.py (FAMB2_*), which fills these
+# sets for its own SYNTHETIC cases only; ref/pu/readme/family_b.md "second
+# milestone".  Moving them here (and mirroring PimKl1Pu.bsv) is plan F5's.
+#  MSTK_READ_POP_WORDS: SC1F e with EM1 13 and no S1 destination reads
+#   'mstk' (rassy's special-register name for EM1 13, SREG_READ_NAMES,
+#   HELD-SOURCE): the micro return stack's top, popped (INFERENCE).
+#  SHIFT_LOW5_WORDS: shift_left takes its amount's low five bits (an
+#   amount of 32 shifts by 0), where the GSET rule gives 0 for 32-63
+#   (INFERENCE).
+#  SUB_WITH_ONE_WORDS: ALU operation 7, rassy's 'sub_with_one' (HELD-SOURCE
+#   name), is a - b - 1 (INFERENCE: '-' is operation 4, and as
+#   add_with_one is a + b + 1).
+#  ALU_CONST_EM1_SHARED_WORDS: the ALU constant is EM1 where an S2
+#   immediate also takes EM1 (one field feeding both, as
+#   MCF_EM1_CONST_WORDS; INFERENCE).
+MSTK_READ_POP_WORDS = set()
+SHIFT_LOW5_WORDS = set()
+SUB_WITH_ONE_WORDS = set()
+ALU_CONST_EM1_SHARED_WORDS = set()
 
 
 class _Poison(object):
@@ -2830,7 +2851,8 @@ class PU:
         if not em2_busy(x):
             return (0, field(x, 'EM2'))
         if em1_busy(x) and not (upc in MCF_EM1_CONST_WORDS and bit(x, 18)
-                                and field(x, 'EM1') == 0x01):
+                                and field(x, 'EM1') == 0x01) \
+                and upc not in ALU_CONST_EM1_SHARED_WORDS:
             raise Unmodelled(upc, 'ALU constant: EM1 and EM2 both in use (field UNKNOWN)')
         return (0, field(x, 'EM1'))
 
@@ -2903,6 +2925,8 @@ class PU:
                 v = a[1] ^ b[1]
             elif op == 'add_with_one' and RULES['alu_with_one']:
                 v = a[1] + b[1] + (RULES['alu_with_one'] != 'plain')
+            elif op == 'sub_with_one' and upc in SUB_WITH_ONE_WORDS:
+                v = a[1] - b[1] - 1         # SUB_WITH_ONE_WORDS (inert unless a harness fills it)
             elif op == 'reverse_sub' and RULES['alu_gset']:
                 v = b[1] - a[1] if RULES['alu_gset'] != 'reverse_sub_plain' else a[1] - b[1]
             elif op == 'shift_right_32m' and RULES['alu_gset']:
@@ -2913,7 +2937,7 @@ class PU:
             elif op == 'shift_left' and RULES['alu_gset'] and upc in GSET_SHIFT_WORDS:
                 if upc in SHIFT_AMOUNT_OVERRIDE:        # injections only
                     b = (b[0], SHIFT_AMOUNT_OVERRIDE[upc])
-                v = (a[1] << (b[1] & 31)) if b[1] & 63 < 32 else 0
+                v = (a[1] << (b[1] & 31)) if b[1] & 63 < 32 or upc in SHIFT_LOW5_WORDS else 0
             elif op == 'shift_right_arithmetic' and RULES['alu_sra'] and upc in SRA_WORDS:
                 n = 32 - (b[1] & 63)
                 sa = a[1] - (1 << 32) if a[1] & 0x80000000 else a[1]
@@ -3509,6 +3533,12 @@ class PU:
             nxt = None
         else:
             raise Unmodelled(upc, 'flow kind %s' % kind)
+        if upc in MSTK_READ_POP_WORDS:
+            # MSTK_READ_POP_WORDS (inert unless a harness fills it): 'mstk' read, popped
+            if field(x, 'SC1F') != 0xe or field(x, 'EM1') != 0x13 or field(x, 'SD1F') \
+                    or bit(x, mekbn.WRB_BIT) or push or pop or not self.mstk:
+                raise Unmodelled(upc, 'mstk read: not the form decided')
+            pop = True
         if self._rfar_step:
             if len(self._rfar_step) > 1 or any(n == ('R', 6) for n, _ in regw):
                 raise Unmodelled(upc, '++ rfar read twice, or with RFAR written, in one word')

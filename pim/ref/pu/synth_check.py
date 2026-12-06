@@ -44,6 +44,11 @@ register fields (make()'s ext: 'regs', 'z', 'cell2', 'mem');
 ref/pu/readme/family_b.md.  FAMB_UNEQUAL joins KNOWN_UNEQUAL, FAMB_PIN
 PIN, FAMB_INJECT INJECT.
 
+FAMILY (B), SECOND MILESTONE (2026-12-06): string_element, b_string_element
+(FAMB2_*; ref/pu/readme/family_b.md "second milestone").  Its word
+readings are applied by apply_famb2() in main() only: pu.py, the pinned
+runs and the lockstep sweep do not see them (plan F5 moves them).
+
 THE BASES (u3e's step k; the model's pre-state there):
   guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
   body  455  b_add, INTo,INTo
@@ -558,31 +563,286 @@ FAMB_INJECTIONS = {
     'model_pv1_r1a': lambda: pimf.INJECTED.add('pv1_r1a'),
     'model_pv56_head8': lambda: pimf.INJECTED.add('pv56_head8'),
 }
-FAMB_INJECT = {     # OBSERVED 2026-12-06
+FAMB_INJECT = {     # OBSERVED 2026-12-06 (re-measured with the second milestone's cases:
+                   # cancel, adf3, refx_no_mrb, r03_pos, w4_second_byte also change
+                   # b_string_element's, the shared 0d87 / 0d88)
     'synth_vect_form_off': (25, ['b_vector_element', 'vector_element']),
     'synth_bstr_form_off': (6, ['b_string']),
     'synth_famb_cnd1_off': (16, ['b_vector_element', 'vector_element']),
     'synth_famb_cnd1_borrow': (16, ['b_vector_element', 'vector_element']),
-    'synth_famb_cancel_off': (3, ['b_string', 'b_vector_element']),
-    'synth_famb_adf3_off': (2, ['b_vector_element']),
+    'synth_famb_cancel_off': (5, ['b_string', 'b_string_element', 'b_vector_element', 'set_string_element']),
+    'synth_famb_adf3_off': (5, ['b_string_element', 'b_vector_element', 'set_string_element']),
     'synth_famb_pull_off': (6, ['b_string']),
     'synth_ttv_501a_off': (25, ['b_vector_element', 'vector_element']),
     'model_vect_r03_off': (23, ['b_vector_element', 'vector_element']),
     'model_vect_no_mrb_or': (2, ['vector_element']),
     'model_vect_no_mrb_on': (3, ['b_vector_element']),
-    'model_refx_no_mrb': (1, ['b_vector_element']),
-    'model_r03_pos_off': (6, ['b_string']),
-    'model_w4_second_byte': (20, ['b_string', 'b_vector_element']),
+    'model_refx_no_mrb': (2, ['b_string_element', 'b_vector_element']),
+    'model_r03_pos_off': (39, ['b_string', 'b_string_element', 'set_string_element']),
+    'model_w4_second_byte': (53, ['b_string', 'b_string_element', 'b_vector_element', 'set_string_element']),
     'synth_pv56_form_off': (4, ['put_vector_N[05]', 'put_vector_N[06]']),
     'model_famb_put_vector_off': (8, ['put_vector_N[01]', 'put_vector_N[02]', 'put_vector_N[05]', 'put_vector_N[06]']),
     'model_pv1_r1a': (2, ['put_vector_N[01]']),
     'model_pv56_head8': (4, ['put_vector_N[05]', 'put_vector_N[06]']),
 }
 
+# -- F3 family (B), second milestone (2026-12-06): string_element (guard,
+# 5058) and b_string_element (body, 505c), both through the subroutine
+# 5098-50c1.  ref/pu/readme/family_b.md "second milestone".  The word
+# readings below are SYNTHETIC and live HERE, not in pu.py: apply_famb2()
+# adds them to pu.py's sets for this harness's runs only (main(), before
+# save()), so no pinned run and no lockstep sweep word moves; moving them
+# into pu.py (and PimKl1Pu.bsv) is plan F5's batched catch-up.  Each
+# INFERENCE unless marked, word-scoped, each with an injection.
+#  - 509a S2 select d, WRBF set = the immediate EM3 (S2_IMM_WRBF_WORDS;
+#    HELD-SOURCE: rassy's sc2f/8 arm d prints hex(EM3), as 4c5f): YR := 1.
+#    Every path overwrites YR before reading it (50a0 / 50b0 / 50b6 YR :=
+#    the pad; the 32-bit path reads no YR): value NOT discriminated.
+#  - 509b DSTF e, EM1 10 = jr := the previous word's ALU result (509a's
+#    'MDR2 and 7', the descriptor's type: SPECIAL_DST_WORDS, as 0f21 and
+#    1da2's SPECIAL_DST_PREV_ALU) and 509c rassy's base(goto(jr)) = 50a8 |
+#    jr & f (MULTIWAY_JR_WORDS, as 1da3): type 0 (1-bit) 50a8, 3 (8-bit)
+#    50ab, 4 (16-bit) 50ac, 5 (32-bit) 50ad; 1, 2, 6, 7 -> 6c21 (the trap).
+#  - 50bb (the bound, MAR2 - XR: the index against the length, called for
+#    1-, 8- and 16-bit) and 50ad (the 32-bit one, the same subtract)
+#    CNDF 1 = carry (CND1_WORDS, as 5020 / 502c): COND = index >= length
+#    unsigned (a negative index is outside).
+#  - two JMPF 1 returns' own CNDF forms COND (J1_CNDF_WORDS, as 297a), the
+#    COND 5059's 'end if not COND' tests (false: the end, success; true:
+#    the guard's fail 505a / 505b, or the body's 505f branch to the
+#    exception 50c2): 509e (XR := 2, the index not an integer) CNDF 2 on no
+#    ALU = zero (cnd_noalu 'zero'): true; 50ba (the 16-bit even element,
+#    the top half) CNDF 3 = the element's sign: false.  The other exits'
+#    CNDF are NOT decided and not needed: 509d (XR := 1, not a string) and
+#    50b5 (XR := 9, out of range) find COND true already (5098's CNDF d,
+#    50bb's carry), 50b4 / 50a4 (8-bit, 1-bit) find it false (50bb's).
+#  - 50be SC1F e EM1 13 with no destination = a read of 'mstk' (rassy's
+#    special-register name, HELD-SOURCE) that pops the micro return stack
+#    (pu.MSTK_READ_POP_WORDS): the out-of-range exit from 50bb's level (a
+#    call from 50a1 / 50b1 / 50b7) drops that frame, so 50b5's return goes
+#    to 5059, not into the element read.
+#  - shift_left at 50a8 (XR := words << 5, the 1-bit length), 50ab (<< 2,
+#    the 8-bit one), 50b2 (YR := index << 3, the byte's bit offset), 50b3
+#    (XR := the word << YR), 50a3 (MDR2 := the word << (index & 1f))
+#    (GSET_SHIFT_WORDS, rassy's 'shift_left', as 3af2); at 50b3 the
+#    amount's low five bits (pu.SHIFT_LOW5_WORDS): 50b2 does not mask the
+#    index, so the 8-bit element 4 (offset 32) is read only so; 50a2's
+#    'and 1f' before 50a3 is counter-evidence (a mask a 5-bit shifter would
+#    not need), kept.
+#  - 5060 (b_string_element's last data word: MDR1 := W11, R04 := R04 +
+#    1, SC2F 3 with WRBF set) pulls the second cell into IR (PULL_WRBF_WORDS,
+#    as 3ae9 / 500b), so 5061's opd8 is w4; without it A[the first cell's
+#    op field] (A0d) is written.
+#  - 0db0, 0d87's REFx row for a string (the same word as 0dab, the short
+#    vector's): ADF 3 = (mdr1, mar1) := the value reached, em2_30 its MRB
+#    on (ADF3_WORDS, rassy's pair, HELD-SOURCE name, as 0dab).
+#  - FORMS string_element = vector_element's (nano-code DFF 2, EMO2 14 /
+#    14: ACF 0, ODPF 0, OS1F 0, ODSF 0): no set-up, 5058 loads MAR1 :=
+#    A[x], MDR2 := A[y] itself; b_string_element = b_vector_element's (DFF
+#    3): no set-up, 505c / 505d call 0d87 / 0d88.
+FAMB2_S2_IMM_WORDS = {0x509a}
+FAMB2_JR_WORDS = {0x509b}
+FAMB2_MULTIWAY_WORDS = {0x509c}
+FAMB2_CND1_WORDS = {0x50bb, 0x50ad}
+FAMB2_J1_WORDS = {0x509e, 0x50ba}
+FAMB2_MSTK_POP_WORDS = {0x50be}
+FAMB2_SHIFT_WORDS = {0x50a8, 0x50ab, 0x50b2, 0x50b3, 0x50a3}
+FAMB2_LOW5_WORDS = {0x50b3}
+FAMB2_PULL_WORDS = {0x5060}
+FAMB2_ADF3_WORDS = {0x0db0}
+FAMB2_FORMS = {'string_element': (None, None), 'b_string_element': (None, None)}
+
+
+# tag_to_value at 501a (the short vector's size, first milestone: presence
+# only): a WRONG VALUE there, an injection only (TTV_501A_MODE): 'plus2'
+# (the tag + 2: n + 1) and 'value' (the word's value field, not its tag).
+# 6-bit vs 8-bit (a[0] & 3f vs & ff) stays NOT told apart: every vector
+# tag is under 40; and the MRB bit is dropped by 501b's 'and f' / '>> 1'.
+TTV_501A_MODE = [None]
+_ALF2 = PU.PU._alf2
+
+
+def _alf2_501a(self, upc, x, a, b, tag_a):
+    r = _ALF2(self, upc, x, a, b, tag_a)
+    if upc != 0x501a or TTV_501A_MODE[0] is None:
+        return r
+    v = r[1] + 2 if TTV_501A_MODE[0] == 'plus2' else a[1] & ST.M32
+    self.alu_seen = (a, b, v)
+    return (r[0], v)
+
+
+def apply_famb2():
+    PU.PU._alf2 = _alf2_501a
+    PU.S2_IMM_WRBF_WORDS.update(FAMB2_S2_IMM_WORDS)
+    PU.SPECIAL_DST_WORDS.update(FAMB2_JR_WORDS)
+    PU.MULTIWAY_JR_WORDS.update(FAMB2_MULTIWAY_WORDS)
+    PU.CND1_WORDS.update(FAMB2_CND1_WORDS)
+    PU.J1_CNDF_WORDS.update(FAMB2_J1_WORDS)
+    PU.MSTK_READ_POP_WORDS.update(FAMB2_MSTK_POP_WORDS)
+    PU.GSET_SHIFT_WORDS.update(FAMB2_SHIFT_WORDS)
+    PU.SHIFT_LOW5_WORDS.update(FAMB2_LOW5_WORDS)
+    PU.PULL_WRBF_WORDS.update(FAMB2_PULL_WORDS)
+    PU.ADF3_WORDS.update(FAMB2_ADF3_WORDS)
+    SU.FORMS.update(FAMB2_FORMS)
+    apply_famb3()
+
+
+# a 1-bit string of 40 (two words, pad 24): the index past 32
+S1L = 0xe0400350
+S1Lo = (ST.STRG, S1L)
+FAMB2_SMEM = FAMB_SMEM + ((S1L, (ST.CDESC, 0xc0000002)), (S1L + 1, (INT, 0xa5a5a5a5)),
+                          (S1L + 2, (INT, 0x3c000000)))
+EXT_SEG = (('mem', FAMB2_SMEM), ('regs', (2, 1, 0)))
+EXT_SEB = (('cell2', 0x03000000), ('mem', FAMB_MEM + FAMB2_SMEM), ('regs', (2, 1, 0)))
+SE_GUARD = famb('guard', EXT_SEG, [(S16o, I(0)), (S16o, I(1)), (S16o, I(2)), (S16o, I(3)),
+                                   (S16o, I(4)), (S16o, I(-1)), (S16x, I(1)),
+                                   (S8o, I(0)), (S8o, I(3)), (S8o, I(4)), (S8o, I(5)),
+                                   (S32o, I(0)), (S32o, I(1)), (S32o, I(2)),
+                                   (S1o, I(0)), (S1o, I(1)), (S1o, I(26)), (S1o, I(27)),
+                                   (S1Lo, I(31)), (S1Lo, I(32)), (S1Lo, I(34)), (S1Lo, I(39)),
+                                   (S1Lo, I(40)), (I(5), I(1)), (S16o, AT)])
+SE_BODY = famb('body', EXT_SEB, [(S16o, I(0)), (S16o, I(1)), (S16o, I(3)), (S8o, I(0)),
+                                 (S8o, I(4)), (S32o, I(1)), (S1o, I(26)), (S1Lo, I(34)),
+                                 (S16x, I(1)), ((ST.REF, SR), I(1)), ((ST.REFx, SR), I(2)),
+                                 (S8o, R_I1), (S8o, X_I1)])
+FAMB2_CASES = {'string_element': SE_GUARD, 'b_string_element': SE_BODY}
+# OBSERVED 2026-12-06: kind -> (cases, equal, distinct held words run)
+FAMB2_PIN = {'string_element': (25, 25, 38), 'b_string_element': (13, 13, 49)}
+FAMB2_UNEQUAL = set()
+
+
+def _inj_famb2_off(name, sub):
+    def f():
+        getattr(PU, name).difference_update(sub)
+    return f
+
+
+def _inj_famb2_jr_same():
+    PU.SPECIAL_DST_SAME_WORDS.update(FAMB2_JR_WORDS)
+
+
+FAMB2_INJECTIONS = {
+    'synth_se_form_off': _inj_forms_off('string_element', 'b_string_element'),
+    'synth_se_s2imm_off': _inj_famb2_off('S2_IMM_WRBF_WORDS', FAMB2_S2_IMM_WORDS),
+    'synth_se_jr_off': _inj_famb2_off('SPECIAL_DST_WORDS', FAMB2_JR_WORDS),
+    'synth_se_jr_same_alu': _inj_famb2_jr_same,
+    'synth_se_multiway_off': _inj_famb2_off('MULTIWAY_JR_WORDS', FAMB2_MULTIWAY_WORDS),
+    'synth_se_cnd1_off': _inj_famb2_off('CND1_WORDS', FAMB2_CND1_WORDS),
+    'synth_se_cnd1_borrow': lambda: PU.CND1_MODE.update({u: 'borrow' for u in FAMB2_CND1_WORDS}),
+    'synth_se_j1_509e_off': _inj_famb2_off('J1_CNDF_WORDS', {0x509e}),
+    'synth_se_j1_50ba_off': _inj_famb2_off('J1_CNDF_WORDS', {0x50ba}),
+    'synth_se_mstk_pop_off': _inj_famb2_off('MSTK_READ_POP_WORDS', FAMB2_MSTK_POP_WORDS),
+    'synth_se_shl_off': _inj_famb2_off('GSET_SHIFT_WORDS', FAMB2_SHIFT_WORDS),
+    'synth_se_low5_off': _inj_famb2_off('SHIFT_LOW5_WORDS', FAMB2_LOW5_WORDS),
+    'synth_se_pull_off': _inj_famb2_off('PULL_WRBF_WORDS', FAMB2_PULL_WORDS),
+    'synth_se_adf3_off': _inj_famb2_off('ADF3_WORDS', FAMB2_ADF3_WORDS),
+    'synth_ttv_501a_plus2': lambda: TTV_501A_MODE.__setitem__(0, 'plus2'),
+    'synth_ttv_501a_value': lambda: TTV_501A_MODE.__setitem__(0, 'value'),
+    'model_str_elem_low_first': lambda: pimf.INJECTED.add('str_elem_low_first'),
+}
+FAMB2_INJECT = {    # OBSERVED 2026-12-06
+    'synth_se_form_off': (38, ['b_string_element', 'string_element']),
+    'synth_se_s2imm_off': (0, []),          # NOT discriminated (YR overwritten)
+    'synth_se_jr_off': (56, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_jr_same_alu': (56, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_multiway_off': (56, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_cnd1_off': (56, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_cnd1_borrow': (56, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_j1_509e_off': (1, ['string_element']),
+    'synth_se_j1_50ba_off': (5, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_mstk_pop_off': (2, ['string_element']),
+    'synth_se_shl_off': (29, ['b_string_element', 'set_string_element', 'string_element']),
+    'synth_se_low5_off': (2, ['b_string_element', 'string_element']),
+    'synth_se_pull_off': (13, ['b_string_element']),
+    'synth_se_adf3_off': (1, ['b_string_element']),
+    'synth_ttv_501a_plus2': (15, ['b_vector_element', 'vector_element']),
+    'synth_ttv_501a_value': (16, ['b_vector_element', 'vector_element']),
+    'model_str_elem_low_first': (21, ['b_string_element', 'string_element']),
+}
+
+# -- the same milestone: set_string_element (body, 5062).  It dereferences
+# x, y, z (0d87 / 0d88 / 0d89), calls 5098 (string_element's subroutine:
+# the old element read, the type's jr at 509b), and writes the element
+# into the word in place (an MRB-off string); an MRB-on string goes to the
+# copy (5068 -> 506c call 1ee7, the allocation: STOP 1f0d, not run).  The
+# readings (SYNTHETIC, INFERENCE unless marked, word-scoped):
+#  - 5069 rassy's base(goto(jr)) = 5078 | jr (MULTIWAY_JR_WORDS, as 509c),
+#    jr still 509b's (the type): 5078 1-bit, 507b 8-bit, 507c 16-bit,
+#    507d 32-bit; 5079 / 507a / 507e / 507f -> 6c21.
+#  - shift_left at 5082 (XR := the element << 16, the high half), 5092
+#    (MDR2 := 1 << ~index, the bit to set), 5096 (MDR1 << 1, the rotated
+#    word's top bit out) (GSET_SHIFT_WORDS, rassy's name HELD-SOURCE); at
+#    5092 the amount's low five bits (pu.SHIFT_LOW5_WORDS, as 50b3: the
+#    amount is ~index, unmasked).
+#  - 508e / 5094 ALU 7, rassy's 'sub_with_one' (HELD-SOURCE name) = a - b
+#    - 1 (pu.SUB_WITH_ONE_WORDS): YR / MDR2 := 0 - index - 1 = ~index,
+#    the bit's distance from the bottom, 31 - index mod 32.
+#  - 5096's ALU constant is EM1 (1) although SC2F 8's S2 immediate takes
+#    EM1 too (pu.ALU_CONST_EM1_SHARED_WORDS, one field feeding both, as
+#    MCF_EM1_CONST_WORDS): the clear of a 1-bit element is rotate left by
+#    the index (5095), shift left 1 (5096), rotate left by ~index (5097).
+#  - FORMS set_string_element = string_element's nano-code (DFF 2, EMO2
+#    14, ACF 0, ODPF 0, OS1F 0, ODSF 0): no set-up; 5062-5064 call 0d87 /
+#    0d88 / 0d89 before anything reads the S stage's registers.
+FAMB3_MULTIWAY_WORDS = {0x5069}
+FAMB3_SHIFT_WORDS = {0x5082, 0x5092, 0x5096}
+FAMB3_LOW5_WORDS = {0x5092}
+FAMB3_SUB1_WORDS = {0x508e, 0x5094}
+FAMB3_CONST_WORDS = {0x5096}
+FAMB3_FORMS = {'set_string_element': (None, None)}
+
+
+def apply_famb3():
+    PU.MULTIWAY_JR_WORDS.update(FAMB3_MULTIWAY_WORDS)
+    PU.GSET_SHIFT_WORDS.update(FAMB3_SHIFT_WORDS)
+    PU.SHIFT_LOW5_WORDS.update(FAMB3_LOW5_WORDS)
+    PU.SUB_WITH_ONE_WORDS.update(FAMB3_SUB1_WORDS)
+    PU.ALU_CONST_EM1_SHARED_WORDS.update(FAMB3_CONST_WORDS)
+    SU.FORMS.update(FAMB3_FORMS)
+
+
+EXT_SSE = (('cell2', 0x03000000), ('mem', FAMB_MEM + FAMB2_SMEM), ('regs', (2, 1, 0)))
+
+
+def sse(s, i, e):
+    return ('body', s, i, EXT_SSE + (('z', e),))
+
+
+SSE_BODY = [sse(S16o, I(0), I(0x41)), sse(S16o, I(1), I(0x41)), sse(S16o, I(3), I(0xffff)),
+            sse(S8o, I(1), I(0x7e)), sse(S8o, I(3), I(0x7e)), sse(S8o, I(4), I(0x7e)),
+            sse(S32o, I(0), I(0x41)), sse(S32o, I(1), I(-1)),
+            sse(S1o, I(1), I(1)), sse(S1o, I(0), I(0)), sse(S1o, I(26), I(0)), sse(S1o, I(2), I(1)),
+            sse(S1Lo, I(32), I(1)), sse(S1Lo, I(34), I(0)), sse(S1Lo, I(39), I(1)),
+            sse((ST.REF, SR), I(1), I(0x41)), sse(S16o, R_I1, I(0x41)), sse(S16o, X_I1, I(0x41)),
+            sse(S16o, I(1), R_I1), sse(S16o, I(1), X_I1)]
+FAMB3_CASES = {'set_string_element': SSE_BODY}
+FAMB3_PIN = {'set_string_element': (20, 20, 76)}     # OBSERVED 2026-12-06
+FAMB3_INJECTIONS = {
+    'synth_sse_form_off': _inj_forms_off('set_string_element'),
+    'synth_sse_multiway_off': _inj_famb2_off('MULTIWAY_JR_WORDS', FAMB3_MULTIWAY_WORDS),
+    'synth_sse_shl_off': _inj_famb2_off('GSET_SHIFT_WORDS', FAMB3_SHIFT_WORDS),
+    'synth_sse_low5_off': _inj_famb2_off('SHIFT_LOW5_WORDS', FAMB3_LOW5_WORDS),
+    'synth_sse_sub1_off': _inj_famb2_off('SUB_WITH_ONE_WORDS', FAMB3_SUB1_WORDS),
+    'synth_sse_const_off': _inj_famb2_off('ALU_CONST_EM1_SHARED_WORDS', FAMB3_CONST_WORDS),
+    'model_set_str_low_first': lambda: pimf.INJECTED.add('set_str_low_first'),
+}
+FAMB3_INJECT = {    # OBSERVED 2026-12-06
+    'synth_sse_form_off': (20, ['set_string_element']),
+    'synth_sse_multiway_off': (20, ['set_string_element']),
+    'synth_sse_shl_off': (15, ['set_string_element']),
+    'synth_sse_low5_off': (1, ['set_string_element']),
+    'synth_sse_sub1_off': (7, ['set_string_element']),
+    'synth_sse_const_off': (3, ['set_string_element']),
+    'model_set_str_low_first': (18, ['set_string_element']),
+}
+
 _SAVE = {}
 SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
               'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS',
-              'ADF3_WORDS', 'CANCEL_KEEP_MAR2_WORDS', 'PULL_WRBF_WORDS', 'TAG_TO_VALUE_WORDS')
+              'ADF3_WORDS', 'CANCEL_KEEP_MAR2_WORDS', 'PULL_WRBF_WORDS', 'TAG_TO_VALUE_WORDS',
+              'S2_IMM_WRBF_WORDS', 'SPECIAL_DST_WORDS', 'SPECIAL_DST_SAME_WORDS',
+              'MSTK_READ_POP_WORDS', 'SHIFT_LOW5_WORDS', 'SUB_WITH_ONE_WORDS',
+              'ALU_CONST_EM1_SHARED_WORDS')
 
 
 def save():
@@ -622,6 +882,7 @@ def clear_injections():
         getattr(PU, n).update(v)
     PU.PRIOR_MODE[0] = 'clz'
     PU.ALF_OVF_FALSE[0] = False
+    TTV_501A_MODE[0] = None
     pimf.INJECTED.clear()
 
 
@@ -631,6 +892,19 @@ if FAMB_PIN is not None:
 KNOWN_UNEQUAL |= FAMB_UNEQUAL
 INJECTIONS.update(FAMB_INJECTIONS)
 INJECT.update(FAMB_INJECT)
+CASES.update(FAMB2_CASES)
+if FAMB2_PIN is not None:
+    PIN.update(FAMB2_PIN)
+KNOWN_UNEQUAL |= FAMB2_UNEQUAL
+INJECTIONS.update(FAMB2_INJECTIONS)
+if FAMB2_INJECT is not None:
+    INJECT.update(FAMB2_INJECT)
+CASES.update(FAMB3_CASES)
+if FAMB3_PIN is not None:
+    PIN.update(FAMB3_PIN)
+INJECTIONS.update(FAMB3_INJECTIONS)
+if FAMB3_INJECT is not None:
+    INJECT.update(FAMB3_INJECT)
 
 
 def all_cases():
@@ -678,6 +952,7 @@ def suite():
 
 
 def main(argv):
+    apply_famb2()
     save()
     if '--suite' in argv:
         return suite()

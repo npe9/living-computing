@@ -1,6 +1,8 @@
 """pimf: family (B) of docs/pu_fast_plan.md F3, the vector and string
 built-ins.  See pimf.py for the labels.  First milestone (2026-12-06):
 vector_element (the guard, 23:EE) and b_vector_element (the body, 22:CC).
+Second milestone (2026-12-06): string_element (the guard) and
+b_string_element (the body), from VPIM's s_GetStringElement and pimm.py.
 
 Written from the built-ins' contracts, NOT from the held words (so the
 compare with ref/pu is not circular):
@@ -42,7 +44,7 @@ Injection 'vect_r03_off'.
 """
 import pimf
 from pimf import routine, Unreached, fmt, INT, REF, UNDF, VDESC, VECT, VECT0, STRG, CDESC
-from guards import sderef, free_refo
+from guards import sderef, free_refo, fail_alt_plus1
 
 VECT1 = 0x12
 
@@ -210,6 +212,115 @@ def b_string_3adb(m):
     m.setA(w4, s)
     # 3ae9 writes R04 := the next instruction (R04 + 1), a word before
     # the end: the plain next pc (not the END_WORD_R04 form)
+    m.jump(m.pc + 2)
+
+
+# -- string_element / b_string_element (second milestone, 2026-12-06) -------
+# The element, from the contract (NOT the held words): VPIM
+# src/structures/str_string.psl.c s_GetStringElement 707-748 (the word
+# pos / per-word + 1 past the descriptor, shifted right by (per-word - 1 -
+# pos mod per-word) x size, masked to the size, INT with the MRB off,
+# b_SetImmTypeMRBoff 747), and pimm.py string_element (element 0 the top
+# of the first word).  HELD-SOURCE.
+def string_elem(m, s, i):
+    """the element i of the string word s, None when i is outside it
+    (unsigned: a negative index is outside)"""
+    size, n = string_parts(m, s)
+    if not i < n:
+        return None
+    if 'str_elem_low_first' in pimf.INJECTED:      # the injection: element 0 at the bottom
+        per = 32 // size
+        return (m.M(s[1] + 1 + i // per)[1] >> (size * (i % per))) & ((1 << size) - 1)
+    per = 32 // size
+    w = m.M(s[1] + 1 + i // per)[1]
+    return (w >> (32 - size * (i % per + 1))) & ((1 << size) - 1)
+
+
+@routine('string_element')
+def string_element_5058(m):
+    """guard string_element(S = A[x], I = A[y], ^E = A[z]): S a string,
+    I an integer index inside it: A[z] := {INT, the element}, the next
+    instruction; otherwise the guard fails (pimm.py i_string_element:
+    'anything but a string and a position inside it fails the guard').
+    VPIM's guard (klb_guard_blt_struct.psl.c kblt_string_element 179-210)
+    has the same read with the operands dereferenced and type-checked as
+    its precondition, so the contract is taken for operands held
+    directly; a REF operand is outside it: Unreached.  The fail exit is
+    R04 := R11 + 1 (guards.fail_alt_plus1, the END_WORD_R04 form).
+    SYNTHETIC."""
+    s, i = m.A(m.x), m.A(m.y)
+    for w in (s, i):
+        if w[0] & ~1 in (REF, UNDF):
+            raise Unreached('string_element: operand %s outside the precondition' % fmt(w))
+    e = None
+    if s[0] & ~1 == STRG and i[0] & ~1 == INT:
+        e = string_elem(m, s, i[1])
+    if e is None:
+        fail_alt_plus1(m)
+        return
+    m.setA(m.z, (INT, e))
+
+
+@routine('b_string_element')
+def b_string_element_505c(m):
+    """two cells (w4 in the second): b_string_element(S = A[x], I = A[y],
+    ^E = A[z], ^S1 = A[w4]) (VPIM klb_body_blt_struct.psl.c
+    kblt_b_string_element 975-1070; pimm.py i_b_string_element): S and I
+    dereferenced (x first, 0d87 / 0d88 as b_vector_element), S a string, I
+    an integer 0 .. n-1: A[z] := {INT, the element}, A[w4] := S as
+    dereferenced (p_MoveWord).  Out of range, a non-string or a
+    non-integer: the exception (not run: Unreached).  SYNTHETIC."""
+    w4 = second_w4(m)
+    s = body_operand(m, m.x, 1)
+    i = body_operand(m, m.y, 2)
+    if s[0] & ~1 != STRG or i[0] & ~1 != INT:
+        raise Unreached('b_string_element(%s, %s): the exception' % (fmt(s), fmt(i)))
+    e = string_elem(m, s, i[1])
+    if e is None:
+        raise Unreached('b_string_element: index %d outside (the exception)' % i[1])
+    m.setA(m.z, (INT, e))
+    m.setA(w4, s)
+    # 5060 writes R04 := R04 + 1 a word before the end, as b_string's
+    # 3ae9: the plain next pc (not the END_WORD_R04 form)
+    m.jump(m.pc + 2)
+
+
+@routine('set_string_element')
+def set_string_element_5062(m):
+    """two cells (w4 in the second): set_string_element(S = A[x], I = A[y],
+    E = A[z], ^S1 = A[w4]) (VPIM klb_body_blt_struct.psl.c
+    kblt_b_set_string_element 1141-1300, HELD-SOURCE): S, I and E
+    dereferenced in that order (0d87 / 0d88 / 0d89, R03 := 1 / 2 / 3); S a
+    string, I in 0 .. n-1, E an integer that fits the element size (any
+    integer for 32 bits, else 0 .. 2^size - 1).  S with its MRB off is
+    updated in place (VPIM: 'A1 (MRB off), or a copy of A1 (MRB on)'; its
+    s_PutStringElement, str_string.psl.c 777-) and A[w4] := S with the MRB
+    off.  pimm.py's set_element always copies (its own note: 'the machine
+    may update in place when s is singly referenced'): not this contract.
+    An MRB-on string (the copy, f_CopyStringMRB) and every exception arm:
+    Unreached.  SYNTHETIC."""
+    w4 = second_w4(m)
+    s = body_operand(m, m.x, 1)
+    i = body_operand(m, m.y, 2)
+    e = body_operand(m, m.z, 3)
+    if s[0] & ~1 != STRG or i[0] & ~1 != INT or e[0] & ~1 != INT:
+        raise Unreached('set_string_element(%s, %s, %s): the exception' % (fmt(s), fmt(i), fmt(e)))
+    if s[0] & 1:
+        raise Unreached('set_string_element: a string with its MRB on (the copy) not run')
+    size, n = string_parts(m, s)
+    if not i[1] < n or (size < 32 and not e[1] < 1 << size):
+        raise Unreached('set_string_element: index %d / element %x outside (the exception)'
+                        % (i[1], e[1]))
+    per = 32 // size
+    a = s[1] + 1 + i[1] // per
+    shift = 32 - size * (i[1] % per + 1)
+    if 'set_str_low_first' in pimf.INJECTED:        # the injection: element 0 at the bottom
+        shift = size * (i[1] % per)
+    mask = ((1 << size) - 1) << shift
+    t, w = m.M(a)
+    m.setM(a, (t, (w & ~mask) | (e[1] << shift & mask)))
+    m.setA(w4, (STRG, s[1]))
+    # 5090 R04 := R04 + 1 a word before the end 5091 (as b_string_element)
     m.jump(m.pc + 2)
 
 

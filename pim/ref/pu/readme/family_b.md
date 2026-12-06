@@ -246,18 +246,9 @@ traceback's file path (the temporary worktree vs this one).
 
 ### What remains in family (B)
 
-- **string_element / b_string_element** (2.5M + 1.4M boot
-  instructions). Probed to 50bb:
-  - 509b / 509c is a multiway on the element type (DSTF e jr, 'goto jr'
-    as 1da2 / 1da3: it runs with SPECIAL_DST_WRBF / MULTIWAY_JR there);
-  - 50bb is CNDF 1;
-  - 50ab / 50b2 shift_left;
-  - 50b5 / 50ba are JMPF 1 returns with their own CNDF (J1_CNDF form);
-  - 509a reads YR := W0d, a work register no word of the routine writes
-    (STALE in the harness: 4 writers in image 2, 95 readers). Its value
-    decides the even / odd element.
-
-  NOT decided: the next milestone.
+- string_element / b_string_element: done SYNTHETIC in the second
+  milestone (below). Its probe note here ("509a reads YR := W0d, STALE;
+  its value decides the even / odd element") is corrected there.
 - set_string_element: 0d89's REF arm, STOP 0de2 (JMPF 1 multiway) on a
   REFo z.
 - new_string: STOP 1e8d (JMPF 8, bit 26).
@@ -275,3 +266,286 @@ traceback's file path (the temporary worktree vs this one).
   `put_vector` kind).
 - Re-running every kind at a reached census shape, once the u3e run
   passes 1152.
+
+## F3 family (B), second milestone (2026-12-06)
+
+**SYNTHETIC and MODEL-STARTED, as the first milestone.** Same harness
+and bases. **Where the readings live:** in `ref/pu/synth_check.py`
+(`FAMB2_*`, `apply_famb2()`), applied to pu.py's sets for synth_check's
+own runs only (its `main()`, before `save()`). So no pinned run and no
+lockstep sweep word moves, and `bsv/PimKl1Pu.bsv` is not mirrored: moving
+them into pu.py and the BSV is plan F5's batched catch-up. pu.py gets two
+INERT mechanisms, empty sets that only synth_check fills:
+`MSTK_READ_POP_WORDS`, `SHIFT_LOW5_WORDS`, `SUB_WITH_ONE_WORDS` and
+`ALU_CONST_EM1_SHARED_WORDS`.
+
+### string_element (guard, 5058) and b_string_element (body, 505c)
+
+Both call the subroutine 5098-50c1 (set_string_element 5062 calls it
+too, below). The words, read from the runs (`synth_check.py -v`):
+- 5058: MAR1 := A[x], MDR2 := A[y], CNDF c (STRGo, MRB-blind), call 5098.
+  The body's 505c / 505d call 0d87 / 0d88 first, and 505e calls 5098.
+- 5098: MDR1 := [MAR1] (the descriptor), MAR1 + 1, W1d := the index
+  (CNDF d; 509d / 509e are the exits, XR := 1 not a string, XR := 2 the
+  index not an integer).
+- 5099: MDR2 := the type (ALF 2 EM2 7, the descriptor's top byte & 7).
+- 509a: XR := W1d, YR := 1, and ALU MDR2 and 7.
+- 509b: jr := 509a's ALU result.
+- 509c: goto 50a8 | jr. The type picks the arm: 0 (1-bit) 50a8, 3 (8-bit)
+  50ab, 4 (16-bit) 50ac, 5 (32-bit) 50ad. 50a9 / 50aa / 50ae / 50af go
+  to the trap 6c21.
+- Each size's arm forms the length from the word count and the pad
+  (50a0 / 50b0 / 50b6 YR := descriptor shift_right_32m 5, the pad).
+  Then it calls 50bb, the bound and the word.
+- 50bb: MAR2 - XR, the index against the length.
+- 50bc: MDR2 := index >> (32 - k), the word offset; k = 1b / 1e / 1f
+  from 50a1 / 50b1 / 50b7.
+- 50bd: MAR1 += it.
+- Then each arm reads the word:
+  - 1-bit 50a2-50a4: YR := index & 1f, << YR, >> 31;
+  - 8-bit 50b2-50b4: YR := index << 3, << YR, >> 24;
+  - 16-bit 50b8-50ba: index & 1 picks the low (50b9) or high (50ba) half;
+  - 32-bit 50bf-50c1: the word.
+- 5059: A[z] := MDR2 (INTo stamped), and ends unless COND. The guard's
+  fail is 505a (A[z] restored) and 505b (R04 := R11 + 1). The body's is
+  505f's branch to the exception 50c2.
+- The body's 5060 / 5061: A[w4] := the string.
+
+The first milestone's probe note "509a reads YR := W0d, which decides
+even / odd" was wrong:
+- 509a's S2 select d with WRBF set read R17 (ssp, by wsel_d_em1) before.
+- rassy's sc2f/8 arm d prints EM3 there, an immediate (HELD-SOURCE, as
+  4c5f), so YR := 1.
+- Every path then overwrites YR before reading it, so the value is NOT
+  discriminated.
+- The parity is 50b8's 'XR and 1' on the index (W1d, 5098's).
+
+**Decisions** (`synth_check.FAMB2_*`). Each is INFERENCE unless marked,
+word-scoped, and has an injection:
+- **509a S2 imm** (S2_IMM_WRBF_WORDS): HELD-SOURCE form, value NOT
+  discriminated (`synth_se_s2imm_off`: 0 cases).
+- **509b jr / 509c multiway** (SPECIAL_DST_WORDS, MULTIWAY_JR_WORDS, as
+  1da2 / 1da3; rassy's jr and base(goto(jr)) names HELD-SOURCE): the
+  previous word's ALU result.
+  - `synth_se_jr_off`, `synth_se_multiway_off`: STOP.
+  - `synth_se_jr_same_alu`: 509b's own result, the word count, takes the
+    wrong arm or the trap.
+- **50bb / 50ad CNDF 1 = carry** (CND1_WORDS, as 5020 / 502c): COND is
+  index >= length, unsigned, so -1 is outside. Discriminated in both
+  directions: the in-range indices and the boundary n (the guard fails
+  at n, the body STOPs at the exception's 1927, so the body has no
+  boundary case). `synth_se_cnd1_off`, `synth_se_cnd1_borrow`.
+- **J1 CNDF at 509e and 50ba** (J1_CNDF_WORDS, as 297a):
+  - 509e CNDF 2 with no ALU = zero (cnd_noalu 'zero'): COND true, the
+    fail. `synth_se_j1_509e_off`: the non-integer index succeeds.
+  - 50ba CNDF 3 = the element's sign: false, the end.
+    `synth_se_j1_50ba_off`: the even 16-bit elements fail.
+  - The other exits' CNDF are NOT decided, and none is needed. 509d and
+    50b5 find COND already true (5098's CNDF d, 50bb's carry). 50b4 and
+    50a4 find it false (50bb's). Each was taken out alone; no case
+    changes.
+- **50be pops the micro stack** (pu.MSTK_READ_POP_WORDS). SC1F e, EM1
+  13, no destination: a read of 'mstk', rassy's special-register name
+  for EM1 13 (SREG_READ_NAMES, HELD-SOURCE). The pop is INFERENCE. 50be
+  is the out-of-range exit at 50bb's call level (from 50a1 / 50b1 /
+  50b7). Without the pop, 50b5's return goes into 50b8's element read.
+  - It is the only such word in image 2; syspsi has 72.
+  - `synth_se_mstk_pop_off`: the 16-bit out-of-range cases succeed with an
+    element (2 cases). In the 8-bit and 1-bit arms the wrong return also
+    fails, so they do not discriminate the pop.
+- **shift_left at 50a8, 50ab, 50b2, 50b3, 50a3** (GSET_SHIFT_WORDS, rassy's
+  name HELD-SOURCE, as 3af2). `synth_se_shl_off` (STOP).
+- **50b3's amount: its low five bits** (pu.SHIFT_LOW5_WORDS). 50b2's
+  YR := index << 3 is not masked, so the 8-bit element 4 (amount 32) is
+  read right only so. The GSET rule gives 0 for amounts 32-63, an OURS
+  rule never discriminated before. Counter-evidence, kept: 50a2's
+  'and 1f' before 50a3, a mask a 5-bit shifter would not need.
+  `synth_se_low5_off`: the 8-bit element 4, guard and body (2 cases).
+- **5060 pulls the second cell** (PULL_WRBF_WORDS, as 3ae9 / 500b), so
+  5061 writes A[w4]. Without the pull it writes A0d, the first cell's
+  op field. `synth_se_pull_off`.
+- **0db0 ADF 3** (ADF3_WORDS, rassy's (mdr1, mar1), HELD-SOURCE name).
+  0db0 is 0d87's REFx row for a string, the same word as 0dab. The
+  string reached through a REFx gets its MRB on (em2_30).
+  `synth_se_adf3_off` (STOP 0db0).
+- **FORMS** (`FAMB2_FORMS`): string_element takes vector_element's
+  nano-code, b_string_element b_vector_element's (DFF 2 / 3, EMO2 14,
+  ACF 0, ODPF 0, OS1F 0, ODSF 0): no set-up, (None, None).
+  `synth_se_form_off`.
+
+**The contract** (`ref/pimf/vector.py` string_elem, string_element_5058,
+b_string_element_505c):
+- **The element:** VPIM `src/structures/str_string.psl.c`
+  s_GetStringElement 707-748 (HELD-SOURCE): word pos / per-word + 1, then
+  >> (per-word - 1 - pos mod per-word) x size, masked, INT with the MRB
+  off. pimm.py string_element gives the same: element 0 is the top of
+  the first word. `model_str_elem_low_first` (element 0 at the bottom).
+- **The guard** (pimm.py i_string_element): anything but a string and an
+  index inside it fails the guard. VPIM's guard kblt_string_element
+  (klb_guard_blt_struct.psl.c 179-210) has the operands dereferenced and
+  type-checked as its precondition. So the cases hold the operands
+  directly, and a REF operand is Unreached. The held words fail the
+  guard on a REFo string or index (observed, not compared).
+- **The body** (VPIM kblt_b_string_element, klb_body_blt_struct.psl.c
+  975-1070; pimm.py i_b_string_element): S and I dereferenced, A3 := the
+  element, A4 := S (p_MoveWord, as dereferenced). An index outside, a
+  non-string or a non-integer: the exception (Unreached). The end is the
+  plain next pc (5060 R04 := R04 + 1 a word before the end, as b_string).
+
+**Cases** (25 guard, 13 body, all equal):
+- guard: the 16-bit string's four elements (even, odd, first, last),
+  4 = n and -1 (fail), the 16-bit string with its MRB on;
+- guard: 8-bit 0, 3, 4 and 5 = n (fail);
+- guard: 32-bit 0, 1 and 2 (fail);
+- guard: 1-bit 0, 1, 26 and 27 (fail);
+- guard: a 1-bit string of 40 (FAMB2_SMEM at e0400350): 31, 32, 34, 39
+  and 40 (fail);
+- guard: a non-string (fail) and an atom index (fail);
+- body: 16-bit 0, 1, 3; 8-bit 0, 4; 32-bit 1; 1-bit 26; the 40-bit 34; the
+  16-bit with its MRB on; the string through a REFo and a REFx; the index
+  through a REFo and a REFx.
+
+**Held words:** 57 run, 45 of them not run by the earlier synth kinds,
+and all 45 run by no pinned run either: 0db0 5058-5061 5098-509e
+50a0-50a4 50a8 50ab-50ad 50b0-50c1.
+
+**tag_to_value at 501a: a wrong value now.** synth_check wraps
+`PU._alf2` at 501a (`TTV_501A_MODE`, injections only):
+- `synth_ttv_501a_plus2` (the tag + 2, n + 1): 15 cases change;
+- `synth_ttv_501a_value` (the value field instead of the tag): 16 change.
+
+The tag's width is still NOT told apart (6-bit vs 8-bit): every vector
+tag is under 40. Nor is the MRB bit, which 501b's 'and f' / '>> 1' drops.
+
+### Injections, OBSERVED (`synth_check.py --suite`)
+
+| injection | cases changed | kinds |
+|---|---|---|
+| synth_se_form_off | 38 | b_string_element string_element |
+| synth_se_s2imm_off | 0 | (NOT discriminated) |
+| synth_se_jr_off | 56 | b_string_element set_string_element string_element |
+| synth_se_jr_same_alu | 56 | b_string_element set_string_element string_element |
+| synth_se_multiway_off | 56 | b_string_element set_string_element string_element |
+| synth_se_cnd1_off | 56 | b_string_element set_string_element string_element |
+| synth_se_cnd1_borrow | 56 | b_string_element set_string_element string_element |
+| synth_se_j1_509e_off | 1 | string_element |
+| synth_se_j1_50ba_off | 5 | b_string_element set_string_element string_element |
+| synth_se_mstk_pop_off | 2 | string_element |
+| synth_se_shl_off | 29 | b_string_element set_string_element string_element |
+| synth_se_low5_off | 2 | b_string_element string_element |
+| synth_se_pull_off | 13 | b_string_element |
+| synth_se_adf3_off | 1 | b_string_element |
+| synth_ttv_501a_plus2 | 15 | b_vector_element vector_element |
+| synth_ttv_501a_value | 16 | b_vector_element vector_element |
+| model_str_elem_low_first | 21 | b_string_element string_element |
+
+The first milestone's injections that also change b_string_element (the
+shared 0d87 / 0d88), re-pinned:
+- synth_famb_cancel_off 3 -> 5;
+- synth_famb_adf3_off 2 -> 5;
+- model_refx_no_mrb 1 -> 2;
+- model_r03_pos_off 6 -> 39;
+- model_w4_second_byte 20 -> 53.
+
+(The counts include set_string_element's cases, below: they share 0d87 /
+0d88 and 5098-50c1.)
+
+No other injection changes.
+
+### set_string_element (body, 5062)
+
+**The words.**
+- 5062-5064 call 0d87 / 0d88 / 0d89: S, I and E are dereferenced, with
+  R03 := 1 / 2 / 3, into W11 / W12 / W13.
+- 5065 calls 5098, string_element's subroutine. It reads the old element
+  and leaves 509b's jr (the type) set.
+- 5066 tests that E is an integer; if not, 506a, the exception.
+- 5067 / 5068 send an MRB-on S to the copy: 506c calls 1ee7, the
+  allocation. It STOPs at 1f0d and is not run.
+- 5069 is a multiway on the type, base 5078:
+  - 5078: 1-bit (508d);
+  - 507b: 8-bit (5080, the rotate path);
+  - 507c: 16-bit (5082);
+  - 507d: 32-bit (5091);
+  - 5079 / 507a / 507e / 507f: to 6c21.
+- 5090 writes the word and does R04 += 1.
+- 5091 ends with A[w4] := S, stamped STRGo.
+- An index outside the string, or an element too wide for the size, goes
+  to the exception 1924 (STOP 1927, not compared).
+
+**The 1-bit arm.** 508d tests the element (element - 1, zero test).
+- Element 1:
+  - 508e YR := ~index;
+  - 5092 MDR2 := 1 << ~index;
+  - 5093 ors it into the word.
+- Element 0:
+  - 5094 MDR2 := ~index;
+  - 5095 rotates the word left by the index (the bit to the top);
+  - 5096 shifts it left by 1 (the bit drops out);
+  - 5097 rotates left by ~index (back into place, the bit now 0).
+
+**Decisions.** Each is INFERENCE unless marked, word-scoped, and lives in
+`FAMB3_*` / `apply_famb3()` in synth_check.py; its injection follows it.
+- 5069 `goto jr` = 5078 | jr (MULTIWAY_JR_WORDS, as at 509c).
+  Injection `synth_sse_multiway_off`.
+- shift_left at 5082, 5092 and 5096 (GSET_SHIFT_WORDS; the name is
+  rassy's, HELD-SOURCE). At 5092 only the amount's low five bits count
+  (SHIFT_LOW5_WORDS, as at 50b3): the amount is ~index. Injections
+  `synth_sse_shl_off` and `synth_sse_low5_off`.
+- ALU 7 at 508e / 5094 is rassy's 'sub_with_one' (the name HELD-SOURCE),
+  read as a - b - 1 (SUB_WITH_ONE_WORDS): 0 - index - 1 = ~index.
+  Injection `synth_sse_sub1_off`.
+- 5096's ALU constant is EM1 (1), although SC2F 8's S2 immediate also
+  takes EM1 (ALU_CONST_EM1_SHARED_WORDS: one field feeds both, as with
+  MCF_EM1_CONST_WORDS). Without this reading the word STOPs ("EM1 and EM2
+  both in use"). With it, every 1-bit clear gives the contract's word.
+  Injection `synth_sse_const_off`: the 3 element-0 cases STOP.
+- FORMS set_string_element = (None, None): string_element's nano-code,
+  with no set-up. Injection `synth_sse_form_off`.
+
+**The contract** (`ref/pimf/vector.py`, `set_string_element_5062`) comes
+from VPIM, HELD-SOURCE: `kblt_b_set_string_element`
+(klb_body_blt_struct.psl.c 1141-1300) and `s_PutStringElement`
+(str_string.psl.c 777-).
+- An MRB-off S is updated in place, and A[w4] := S with the MRB off.
+- Element 0 is at the top of the word.
+- pimm.py's set_element always copies; its own note says the machine may
+  update in place. So pimm.py is not used as the contract here.
+- An MRB-on S (the copy) and every exception arm are Unreached.
+
+**Cases:** 20, all equal (`FAMB3_PIN` (20, 20, 76)):
+- 16-bit: indexes 0, 1 and 3, including the element 0xffff;
+- 8-bit: indexes 1, 3 and 4 (4 is in the second word);
+- 32-bit: index 0, and the element -1;
+- 1-bit, set and clear: indexes 0, 1, 2 and 26, and the 40-bit string at
+  32, 34 and 39;
+- S through a REFo; I and E each through a REFo and a REFx.
+
+**Held words:** 76 run. 35 of them are run by no other synth kind and by
+no pinned run: 0d89 5062-5069 5078 507b-507d 5080 5082-508e 5090-5097
+(the 1-bit and 16-bit arms, the rotate path, and the write at 5090 /
+5091). 5081 and 508f are not run.
+
+**Observed, not compared:**
+- an MRB-on S: STOP 1f0d (the copy's allocation, 1f0d's JMPF 1
+  multiway);
+- an index out of range, a negative or over-wide element, or an atom
+  element: STOP 1927 (the exception).
+
+With these readings no case stops at 0de2, the earlier stop: every
+operand form above, REFo and REFx included, runs to the end. Which
+reading cleared it is not recorded.
+
+| injection | cases changed | kinds |
+|---|---|---|
+| synth_sse_form_off | 20 | set_string_element |
+| synth_sse_multiway_off | 20 | set_string_element |
+| synth_sse_shl_off | 15 | set_string_element |
+| synth_sse_low5_off | 1 | set_string_element |
+| synth_sse_sub1_off | 7 | set_string_element |
+| synth_sse_const_off | 3 | set_string_element |
+| model_set_str_low_first | 18 | set_string_element |
+
+`model_set_str_low_first` makes the contract put element 0 at the bottom.
+The 2 cases it does not change are the 32-bit ones, which have one
+element per word.
