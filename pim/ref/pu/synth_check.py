@@ -30,6 +30,12 @@ the census's for the sibling kinds (INTo,INTo: less_than 67, b_add 455;
 REFo,INTo: b_add 636); the family's own census shapes are in
 tools/boot_census/form_shapes.tsv's (later) rows.
 
+THE SECOND MILESTONE (2026-12-05): multiply / divide / modulo and their
+bodies (the shared routines 24d2-24f7, 2521-2537, the exits 253e / 2541),
+ref/pu/readme/family_a.md "F3 family (A), second milestone".  The cases
+whose held result differs from the contract are pinned in KNOWN_UNEQUAL
+(--suite asserts exactly that set).
+
 THE BASES (u3e's step k; the model's pre-state there):
   guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
   body  455  b_add, INTo,INTo
@@ -77,6 +83,39 @@ SHIFT_GUARD = [('guard', P, c) for c in C] + [('guard', N, C[2]), ('guard', AT, 
                                               ('ref', P, XREF)]
 SHIFT_BODY = [('body', P, c) for c in C[:4]] + [('body', N, C[2]), ('ref', KEEP, C[2]), ('ref', P, XREF),
                                                ('ref', XREFX, C[2])]
+# multiply / divide / modulo (the second milestone): signs, the overflow of
+# each sign, 2^31 in either place, zero, and a non-integer
+def I(n):
+    return (INT, n & 0xffffffff)
+
+
+MUL_PAIRS = [(I(7), I(3)), (I(-7), I(3)), (I(3), I(-7)), (I(-3), I(-7)), (I(0), I(7)), (I(7), I(0)),
+             (I(0x10000), I(0x8000)), (I(-0x10000), I(0x8000)), (I(0x8000), I(-0x10000)),
+             (I(46340), I(46340)), (I(46341), I(46341)), (I(0x12345), I(-0x678)),
+             (I(0x7fffffff), ONE), (MIN, ONE), (ONE, MIN), (MIN, MONE), (MIN, MIN), (MIN, I(2)),
+             (I(0x10), I(0x8000000)), (I(0xfff), I(0xfff))]
+MUL_GUARD = [('guard', KEEP, KEEP), ('guard', P, Q)] + [('guard', a, b) for a, b in MUL_PAIRS] + [
+    ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP), ('ref', P, XREF), ('ref', XREFX, P),
+    ('ref', P, XREFX)]
+MUL_BODY = [('body', KEEP, KEEP)] + [('body', a, b) for a, b in MUL_PAIRS
+                                    if b != MIN and (a, b) not in ((I(0x10000), I(0x8000)), (I(0x8000), I(-0x10000)), (I(46341), I(46341)),
+                                                                   (MIN, MONE), (MIN, I(2)), (I(0x10), I(0x8000000)))] + [
+    ('ref', KEEP, KEEP), ('ref', KEEP, I(3)), ('ref', P, XREF), ('ref', XREFX, I(3))]
+DIV_PAIRS = [(I(100), I(7)), (I(-100), I(7)), (I(100), I(-7)), (I(-100), I(-7)), (I(7), I(100)),
+             (I(0), I(5)), (MIN, ONE), (MIN, I(7)), (MIN, I(-2)), (MIN, MIN), (I(7), MIN),
+             (MAX, ONE), (ONE, ONE), (MIN, I(0x40000000)), (P, Q), (I(0x7ffffffe), MAX)]
+DIV_GUARD = [('guard', KEEP, KEEP)] + [('guard', a, b) for a, b in DIV_PAIRS] + [
+    ('guard', I(5), ZERO), ('guard', I(-5), ZERO), ('guard', ZERO, ZERO), ('guard', MIN, MONE),
+    ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP), ('ref', P, XREF), ('ref', XREFX, P),
+    ('ref', P, XREFX)]
+DIV_BODY = [('body', KEEP, KEEP)] + [('body', a, b) for a, b in DIV_PAIRS] + [
+    ('ref', KEEP, KEEP), ('ref', KEEP, I(3)), ('ref', P, XREF), ('ref', XREFX, I(3))]
+# FIRMWARE DIFFERS FROM THE CONTRACT (OBSERVED 2026-12-05): a guard
+# multiply whose larger magnitude is 2^31 with a positive product not 0:
+# the held 24e3 writes A[z] := 0 before the fail exit, VPIM fails before
+# any write (ref/pimf/arith.py).  These cases are pinned unequal.
+KNOWN_UNEQUAL = {('multiply', 'guard', MIN, MONE), ('multiply', 'guard', MIN, MIN)}
+
 CASES = {
     'less_than': COMPARE, 'not_less_than': COMPARE, 'equal': COMPARE, 'not_equal': COMPARE,
     'add': GUARD_ARITH, 'subtract': GUARD_ARITH, 'and': GUARD_ARITH, 'or': GUARD_ARITH,
@@ -85,6 +124,8 @@ CASES = {
     'b_shift_left': SHIFT_BODY, 'b_shift_right': SHIFT_BODY,
     'b_add': BODY_ARITH, 'b_subtract': BODY_ARITH,
     'b_and': BODY_BITS, 'b_or': BODY_BITS, 'b_exclusive_or': BODY_BITS,
+    'multiply': MUL_GUARD, 'divide': DIV_GUARD, 'modulo': DIV_GUARD,
+    'b_multiply': MUL_BODY, 'b_divide': DIV_BODY, 'b_modulo': DIV_BODY,
 }
 
 # OBSERVED (2026-12-05): kind -> (cases, equal, distinct held words run)
@@ -107,6 +148,12 @@ PIN = {
     'b_and': (8, 8, 21),
     'b_or': (8, 8, 21),
     'b_exclusive_or': (8, 8, 21),
+    'multiply': (28, 26, 58),
+    'divide': (27, 27, 59),
+    'modulo': (27, 27, 56),
+    'b_multiply': (17, 17, 65),
+    'b_divide': (21, 21, 70),
+    'b_modulo': (21, 21, 67),
 }
 
 _PRE = {}
@@ -232,6 +279,67 @@ def _inj_odpf2_refx_off():
     SU.ODPF2_OTHER_TAGS.discard(0x07)
 
 
+def _inj_exsw00_off():
+    for k in PU.EXSW00_OPS:
+        PU.MCF_SUB_FLAGS.pop(k, None)
+
+
+def _inj_exsw00_reversed():
+    for k, (name, val) in PU.EXSW00_OPS.items():
+        PU.MCF_SUB_FLAGS[k] = (name, not val)
+
+
+def _inj_mul_jr_off():
+    PU.MULTIWAY_JR_WORDS.discard(0x24e8)
+
+
+def _inj_mul_shl_off():
+    PU.GSET_SHIFT_WORDS.difference_update(PU.MUL2_SHIFT_WORDS)
+
+
+def _inj_mul_cnd1_off():
+    PU.CND1_WORDS.difference_update(PU.MUL2_CND1_WORDS)
+
+
+def _inj_mul_cnd1_borrow():
+    PU.CND1_MODE.update({u: 'borrow' for u in PU.MUL2_CND1_WORDS})
+
+
+def _inj_prior(mode):
+    def f():
+        PU.PRIOR_MODE[0] = mode
+    return f
+
+
+def _inj_prior_off():
+    PU.PRIOR_WORDS.clear()
+
+
+def _inj_alf_ovf_off():
+    PU.ALF_OVF_WORDS.clear()
+
+
+def _inj_alf_ovf_false():
+    PU.ALF_OVF_FALSE[0] = True
+
+
+def _inj_div_const_off():
+    PU.MCF_EM1_CONST_WORDS.clear()
+
+
+def _inj_j1_252e_off():
+    PU.J1_CNDF_WORDS.difference_update(PU.DIV_J1_CNDF_WORDS)
+
+
+def _inj_end_mstk_off():
+    PU.END_DROPS_MSTK_WORDS.clear()
+
+
+def _inj_muldiv_form_y():
+    for k in ('b_multiply', 'b_divide', 'b_modulo'):
+        SU.FORMS[k] = ('y', None)
+
+
 def _inj_model(name):
     return lambda: pimf.INJECTED.add(name)
 
@@ -251,10 +359,27 @@ INJECTIONS = {
     'model_guard_deref_frees': _inj_model('guard_deref_frees'),
     'model_y_free_own_tag': _inj_model('y_free_own_tag'),
     'model_y_no_r03': _inj_model('y_no_r03'),
+    'synth_exsw00_off': _inj_exsw00_off,
+    'synth_exsw00_reversed': _inj_exsw00_reversed,
+    'synth_mul_jr_off': _inj_mul_jr_off,
+    'synth_mul_shl_off': _inj_mul_shl_off,
+    'synth_mul_cnd1_off': _inj_mul_cnd1_off,
+    'synth_mul_cnd1_borrow': _inj_mul_cnd1_borrow,
+    'synth_prior_plus1': _inj_prior('plus1'),
+    'synth_prior_index': _inj_prior('index'),
+    'synth_prior_off': _inj_prior_off,
+    'synth_alf_ovf_off': _inj_alf_ovf_off,
+    'synth_alf_ovf_false': _inj_alf_ovf_false,
+    'synth_div_const_off': _inj_div_const_off,
+    'synth_j1_252e_off': _inj_j1_252e_off,
+    'synth_end_mstk_off': _inj_end_mstk_off,
+    'synth_muldiv_form_y': _inj_muldiv_form_y,
+    'model_mul_lc_off': _inj_model('mul_lc_off'),
+    'model_div_lc_off': _inj_model('div_lc_off'),
 }
 INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'synth_body_form_y': (21, ['b_and', 'b_exclusive_or', 'b_or']),
-    'synth_xy_tested_x': (6, ['add', 'not_equal', 'not_less_than', 'shift_left', 'shift_right', 'subtract']),
+    'synth_xy_tested_x': (9, ['add', 'divide', 'modulo', 'multiply', 'not_equal', 'not_less_than', 'shift_left', 'shift_right', 'subtract']),
     'synth_j1_29b9_off': (13, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
     'synth_j1_2933_off': (2, ['b_add', 'b_subtract']),
     'synth_j1_29bc_off': (1, ['b_shift_right']),
@@ -263,13 +388,32 @@ INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'synth_shl_3af2_off': (8, ['shift_left']),
     'synth_cnd1_off': (31, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
     'synth_cnd1_borrow': (27, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
-    'synth_odpf2_refx_off': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
-    'model_guard_deref_frees': (42, ['add', 'and', 'equal', 'exclusive_or', 'less_than', 'not_equal', 'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
-    'model_y_free_own_tag': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'synth_odpf2_refx_off': (10, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'model_guard_deref_frees': (54, ['add', 'and', 'divide', 'equal', 'exclusive_or', 'less_than', 'modulo', 'multiply', 'not_equal', 'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
+    'model_y_free_own_tag': (10, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
     'model_y_no_r03': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'synth_exsw00_off': (135, ['b_divide', 'b_modulo', 'b_multiply', 'divide', 'modulo', 'multiply']),
+    'synth_exsw00_reversed': (15, ['divide', 'modulo', 'multiply']),
+    'synth_mul_jr_off': (31, ['b_multiply', 'multiply']),
+    'synth_mul_shl_off': (43, ['b_multiply', 'multiply']),
+    'synth_mul_cnd1_off': (43, ['b_multiply', 'multiply']),
+    'synth_mul_cnd1_borrow': (23, ['b_multiply', 'multiply']),
+    'synth_prior_plus1': (45, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_prior_index': (45, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_prior_off': (56, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_alf_ovf_off': (78, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_alf_ovf_false': (6, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_div_const_off': (72, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_j1_252e_off': (62, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_end_mstk_off': (8, ['divide', 'modulo']),
+    'synth_muldiv_form_y': (48, ['b_divide', 'b_modulo', 'b_multiply']),
+    'model_mul_lc_off': (29, ['b_multiply', 'multiply']),
+    'model_div_lc_off': (50, ['b_divide', 'b_modulo', 'divide', 'modulo']),
 }
 
 _SAVE = {}
+SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
+              'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS')
 
 
 def save():
@@ -281,6 +425,8 @@ def save():
     _SAVE['odpf2'] = set(SU.ODPF2_OTHER_TAGS)
     _SAVE['cnd1'] = set(PU.CND1_WORDS)
     _SAVE['cnd1_mode'] = dict(PU.CND1_MODE)
+    _SAVE['mcf_sub'] = dict(PU.MCF_SUB_FLAGS)
+    _SAVE['sets'] = {n: set(getattr(PU, n)) for n in SAVED_SETS}
 
 
 def clear_injections():
@@ -300,6 +446,13 @@ def clear_injections():
     SU.ODPF2_OTHER_TAGS.update(_SAVE['odpf2'])
     PU.CND1_MODE.clear()
     PU.CND1_MODE.update(_SAVE['cnd1_mode'])
+    PU.MCF_SUB_FLAGS.clear()
+    PU.MCF_SUB_FLAGS.update(_SAVE['mcf_sub'])
+    for n, v in _SAVE['sets'].items():
+        getattr(PU, n).clear()
+        getattr(PU, n).update(v)
+    PU.PRIOR_MODE[0] = 'clz'
+    PU.ALF_OVF_FALSE[0] = False
     pimf.INJECTED.clear()
 
 
@@ -322,6 +475,12 @@ def suite():
           % ('ok' if ok else 'FAIL', len(out), sum(v[0] for v in out.values()),
              sum(v[1] for v in out.values()), '' if ok else '; got %s' % out))
     base = all_cases()
+    bad = {(k,) + tuple(CASES[k][i]) for (k, i), r in base.items() if r != 'equal'}
+    ok = bad == KNOWN_UNEQUAL
+    good &= ok
+    print('%-4s synth_check: the cases not equal are exactly KNOWN_UNEQUAL (%d, firmware differs'
+          ' from the contract)%s' % ('ok' if ok else 'FAIL', len(KNOWN_UNEQUAL),
+                                     '' if ok else '; got %s' % sorted(map(str, bad))))
     for name in INJECTIONS:
         clear_injections()
         INJECTIONS[name]()

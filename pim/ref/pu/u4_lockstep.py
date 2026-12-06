@@ -214,7 +214,11 @@ PINNED = {
     # (21126, 2429, '7fff', 45531)
     # F3 (C) continued (rebased on F3 (A)): the 15 new shift words form records,
     # 31 more pokes; was (21135, 2420, '7fff', 45561)
-    'sweep': (21150, 2405, '7fff', 45592),   # (21113, 2442, '7fff', 45504) before U3e step 18
+    # F3 family (A), second milestone (multiply / divide / modulo, SYNTHETIC):
+    # exsw00 admitted as a flag (MCF sub-key 15 at 33 words, cond 15 at 41,
+    # image 2), the MUL2_* / DIV_* / PRIOR / ALF_OVF / MCF_EM1_CONST word
+    # sets (rebased on F3 (C) continued); was (21150, 2405, '7fff', 45592)
+    'sweep': None,   # REPIN
     # U3e first item (2026-11-30): check_pu's 34 cases and u2_append's 26
     # runs, one PU each; every word matched, their stops too (the
     # refills' 336a / 3378 / 337d; u2_append's pinned 216c, its proceed
@@ -354,7 +358,7 @@ REASONS = [
     (r'ALU input from a read of memory never written', 32), (r'ALU input never set', 33),
     (r'MRB \w+ with a TGIF stamp', 34), (r'ALU operation ', 35),
     (r'ALF 2 special operation', 36),
-    (r'case_tag_setup in a JMPF', 40), (r'case_tag_setup on ', 41), (r'no set_alf latch', 42),
+    (r'case_tag_setup in a JMPF', 40), (r'case_tag_setup on ', 41), (r'no set_alf latch', 42), (r'alf_overflow on a latch', 42),
     (r'lc condition with R03', 43), (r'dereference set-up with no ALU input', 44),
     (r'dereference set-up on a value the harness', 45),
     (r'dereference set-up EM1 .* takes the', 46), (r'flag \w+, value not given', 47),

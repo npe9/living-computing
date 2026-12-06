@@ -1038,6 +1038,103 @@ MCF_SUB_FLAGS[(0x0a, 0x19)] = ('slit_check', True)
 # switch R14 to the higher entry's stack (u3e 1151, the proceed at cell 201).
 # Injection 'mcf_reset_slit_off' (u3e_ipl.py): STOP 1151 at 2208.
 MCF_SUB_FLAGS[(0x02, 0x19)] = ('slit_check', False)
+# F3 family (A), multiply / divide / modulo (2026-12-05, SYNTHETIC:
+# ref/pu/synth_check.py; ref/pu/readme/family_a.md "second milestone").
+# exsw00: MCF EM1 0a / 02 with sub-key 15 (21) is rassy's set_exsw00 /
+# reset_exsw00 (the --pairs table above, HELD-SOURCE), and 'cond exsw00'
+# is position 21 (15) of the cond list.  INFERRED, as PMPF's pair, that
+# they are one flag.  The guards' entries (3a78 / 3a80 / 3a88) set it, the
+# bodies' (2949 / 2959 / 2969) reset it, and the shared exits 253e /
+# 2541 test it: set, R04 := R11 (the guard's fail label, 2547); clear,
+# W10 := the code and the exception 1924 (2549-254c).  Discriminated by a
+# guard's overflow / zero divisor (the fail exit).  Injection
+# 'synth_exsw00_off' (the MCF raises: STOP at the entry) and
+# 'synth_exsw00_reversed' (set and reset swapped: a guard's overflow goes
+# to 1924 and STOPs, a body's 'fails').
+EXSW00_OPS = {(0x0a, 0x15): ('exsw00', True), (0x02, 0x15): ('exsw00', False)}
+MCF_SUB_FLAGS.update(EXSW00_OPS)
+FLAG_CONDS[0x15] = 'exsw00'
+# The multiply 24d2-24f7 (multiply 3a79, b_multiply 2950 / 2951) is the
+# same routine as calculate_priority_from_minimum's 1d92-1da9 (U3e
+# twentieth step: CND1_WORDS 1d94, MUL_SHIFT_WORDS, SPECIAL_DST_WRBF_WORDS
+# 1da2, MULTIWAY_JR_WORDS 1da3) word for word at 24d2-24e7 = 1d92-1da7
+# + 740, but the jumps (the digit table at 24c0 | jr, 24e8 = 1da3) and the
+# tail 24e9-24f7 (the overflow check of the high digits).  The same
+# readings, word-scoped to this copy: MUL2_CND1_WORDS (24d4 / 24d8 / 24d9
+# = 1d94 / 1d98 / 1d99, the factor order |x| - |y|: NOT discriminated by
+# value, a swap leaves the product), MUL2_SHIFT_WORDS (24dd / 24e5 / 24e7
+# / 24ed = 1d9d / 1da0 / 1da2 / 1da5), 24e7 jr's write (= 1da2) and 24e8
+# the multiway (= 1da3).  INFERENCE (as the twentieth step's); discriminated
+# by the product against the contract (arith.py, VPIM's multiply) on
+# synth_check's cases.  Injections 'synth_mul_jr_off' (STOP 24e8),
+# 'synth_mul_shl_off' (STOP 24dd).
+MUL2_CND1_WORDS = {0x24d4, 0x24d8, 0x24d9}
+CND1_WORDS.update(MUL2_CND1_WORDS)
+MUL2_SHIFT_WORDS = {0x24dd, 0x24e5, 0x24e7, 0x24ed}
+GSET_SHIFT_WORDS.update(MUL2_SHIFT_WORDS)
+SPECIAL_DST_WRBF_WORDS.add(0x24e7)
+MULTIWAY_JR_WORDS.add(0x24e8)
+# The divide 2521-2537 (divide 3a81 -> 250a, modulo 3a89 -> 24f8, the
+# bodies 2960-2962 / 2970-2972 the same).  2525 is ALF 2 EM2 8, rassy's
+# byte_operation 'prior' (HELD-SOURCE name, ref/pu/readme/rassy.md).
+# Read as the Am29332's PRIORITIZE (the ALU docs/psi_microword.md names
+# for PSI-II's ALF type 2, thesis printed p.144): 'a 5-bit binary code to
+# indicate location of the most significant one in the operand ... If
+# none of the inputs are HIGH or the most significant bit of the data
+# type specified is HIGH then the output is zero' (AMD, Am29300 Family
+# Handbook, 1985, p. 1-17 'Priority Encoder', PDF page 119, Table 2: for
+# the 32-bit width bit 31 -> 0 .. bit 0 -> 31; docs/nonlocal/
+# LIT_MANIFEST.md, disk only).  So prior(v) = the count of leading zeros,
+# 0 for v = 0, the 32-bit width (INFERENCE: rassy names no width).  At
+# 2525 YR := prior(XR) and 2526 XR := XR shift_left YR normalise the
+# dividend, 2527 R03 := 32 - YR (its bits, the loop count), and 2527
+# loops back to 2525 while the sign is clear (a count smaller than the
+# leading zeros would be made up by the loop: NOT discriminated from a
+# byte-limited count; a larger one loses bits).  Injections
+# 'synth_prior_plus1' (clz + 1), 'synth_prior_index' (31 - clz: the bit's
+# index) and 'synth_prior_off' (STOP 2525).
+PRIOR_WORDS = {0x2525}
+PRIOR_MODE = ['clz']        # injections: 'plus1', 'index'
+DIV_SHIFT_WORDS = {0x2526}
+GSET_SHIFT_WORDS.update(DIV_SHIFT_WORDS)
+# 'cond alf_overflow' (rassy position 3, HELD-SOURCE name) on the set_alf
+# latch: the latched add / subtract overflowed (signed), as CNDF 7 EM1 09
+# reads the word's own (INFERENCE).  At 2528 it reads 250c's / 24fd's
+# latch, 0 - x of a negative dividend: x the least integer (the one
+# dividend whose magnitude has bit 31 set; 2524 skips the normalisation
+# for it).  ALF_OVF_WORDS only.  Injections 'synth_alf_ovf_off' (COND
+# POISON: STOP 2529) and 'synth_alf_ovf_false' (always clear: the least
+# integer's quotient wrong).
+ALF_OVF_WORDS = {0x2528}
+ALF_OVF_FALSE = [False]      # injection 'synth_alf_ovf_false'
+# The divide's loop 252c / 2530 / 2533: ALU 'shift_left' of MDR2 by a
+# constant (AS1F 2), with MCF set_alf in the same word.  EM2 is the ALU
+# operation and EM3 the jump, so the constant is EM1, which is also
+# set_alf's code 01: read as one field feeding both, a shift by 1 (the
+# restoring division's one bit per pass).  INFERENCE, word-scoped
+# (MCF_EM1_CONST_WORDS, only with MCF EM1 01); discriminated by the
+# quotient.  Injection 'synth_div_const_off' (STOP 252c).
+MCF_EM1_CONST_WORDS = {0x252c, 0x2530, 0x2533}
+# The divide's loop 252e-2537 is a non-restoring division, one quotient
+# bit per pass: 252e R := R - D (-- lc) and its own CNDF 3 forms the sign
+# that 252f's JMPF 8 tests (to the add loop 2533-2537 when negative), as
+# the return words of J1_CNDF_WORDS (INFERENCE, as 297a); 2530 / 2533 form
+# alf_sign on the latch BEFORE their own set_alf, the dividend's next bit
+# (as the existing latch reading); 2531 rotates a 1 into the quotient,
+# 2534 shifts a 0 in; 251d / 251e shift the last bit in (DIV_SHIFT_WORDS).
+# Discriminated by the quotient and the remainder against the contract.
+# Injection 'synth_j1_252e_off' (FAIL: the wrong quotient).
+DIV_J1_CNDF_WORDS = {0x252e}
+J1_CNDF_WORDS.update(DIV_J1_CNDF_WORDS)
+DIV_SHIFT_WORDS.update({0x252a, 0x252b, 0x252c, 0x252f, 0x2530, 0x2533, 0x2534, 0x251d, 0x251e})
+GSET_SHIFT_WORDS.update(DIV_SHIFT_WORDS)
+# The shared fail exit 2547-2548 (R04 := R11, end) is reached from inside
+# the divide subroutine (2516 / 2502 ... call 2521, whose 2522 goes to the
+# zero divisor's 2541): the end discards the pending return.  INFERENCE
+# (the end starts the next instruction's decode; the micro return stack
+# is the sequencer's), word-scoped to 2548.  Injection
+# 'synth_end_mstk_off' (STOP 2548: an end with a return pending).
+END_DROPS_MSTK_WORDS = {0x2548}
 
 
 class _Poison(object):
@@ -2483,6 +2580,7 @@ class PU:
         self.flags = {}         # FLAG_CONDS' hardware flags, set by a harness (OURS)
         self.mcf_log = []       # (upc, EM1) of each MCF_UNKNOWN operation executed
         self.alf = None         # the set_alf latch (MCF_NAMED 01, ALF_CONDS)
+        self.alf_ovf = None     # its add / subtract's overflow (ALF_OVF_WORDS)
         self.ir = None          # the KL1-B instruction (tag, value) in the E stage
         self.pc = None          # its address (the A stage's, OURS: set by a harness)
         self.ir_c8 = False      # the instruction's constant is c8 (setup.IR_C8)
@@ -2659,7 +2757,8 @@ class PU:
             return (0, field(x, 'EM3'))
         if not em2_busy(x):
             return (0, field(x, 'EM2'))
-        if em1_busy(x):
+        if em1_busy(x) and not (upc in MCF_EM1_CONST_WORDS and bit(x, 18)
+                                and field(x, 'EM1') == 0x01):
             raise Unmodelled(upc, 'ALU constant: EM1 and EM2 both in use (field UNKNOWN)')
         return (0, field(x, 'EM1'))
 
@@ -2771,6 +2870,16 @@ class PU:
             v = a[0] & 63
             self.alu_seen = (a, b, v)
             return (a[0], v)
+        if em2 == 8 and upc in PRIOR_WORDS:
+            # rassy's prior (PRIOR_WORDS): the Am29332's PRIORITIZE, 32 bits
+            v = a[1] & M32
+            n = 32 - v.bit_length() if v else 0
+            if PRIOR_MODE[0] == 'plus1':
+                n += 1
+            elif PRIOR_MODE[0] == 'index':
+                n = v.bit_length() - 1 if v else 0
+            self.alu_seen = (a, b, n)
+            return (a[0], n)
         if em2 not in ALF2_FIELDS:
             name = {0: 'tag_to_value', 0x10: 'value_to_tag', 8: 'prior'}.get(em2, 'unnamed')
             raise Unmodelled(upc, 'ALF 2 special operation (EM2 %x, rassy %s): not modelled'
@@ -2977,6 +3086,7 @@ class PU:
         mcf = None
         flagw = {}          # MCF_FLAG_OPS: flag -> value, committed with the word
         alf = self.alf
+        alf_ovf = self.alf_ovf
         if bit(x, 18):
             if field(x, 'EM1') in MCF_FLAG_OPS:
                 name, val = MCF_FLAG_OPS[field(x, 'EM1')]
@@ -2992,6 +3102,11 @@ class PU:
                 if self.alu_seen is None:
                     raise Unmodelled(upc, 'MCF set_alf with no ALU operation')
                 alf = POISON if self.alu_seen[2] is UNKNOWN else self.alu_seen
+                alf_ovf = None
+                if field(x, 'ALF') in (0, 1) and alf is not POISON and not is_stale(alf[2]):
+                    sa, sb = _signed(alf[0][1] & M32), _signed(alf[1][1] & M32)
+                    r = sa + sb if field(x, 'ALF') == 0 else sa - sb
+                    alf_ovf = not -(1 << 31) <= r < 1 << 31
                 mcf = 0x01
             elif field(x, 'EM1') == 0x10 and RULES['lc_ops']:
                 lc = self.r.get(3)
@@ -3107,6 +3222,10 @@ class PU:
                 raise Unmodelled(upc, 'CNDF 7 EM1 %02x (%s): no set_alf latch'
                                  % (em1, ALF_CONDS[em1]))
             cond_new, cond_cycle = alf_cond(latch, ALF_CONDS[em1]), cycle
+            if em1 == 0x03 and upc in ALF_OVF_WORDS and latch is self.alf:
+                if self.alf_ovf is None:
+                    raise Unmodelled(upc, 'alf_overflow on a latch that is not an add / subtract')
+                cond_new = self.alf_ovf and not ALF_OVF_FALSE[0]
         elif cnd == 7 and cndf_free(x) and em1 == 0x0d and RULES['lc_ops']:
             cond_new, cond_cycle = lc_cond(self, upc, 0, old_r3), cycle      # lc_zero
         elif cnd == 6 and cndf_free(x) and RULES['lc_ops']:
@@ -3325,7 +3444,7 @@ class PU:
                 'reg_reads': list(self._reads), 'wr': new, 'reg_writes': regw,
                 'mem_reads': memr, 'mem_writes': memw,
                 'cond': cond_new, 'cond_cycle': cond_cycle, 'tdar': tdar, 'mcf': mcf,
-                'flags': flagw, 'alf': alf, 'sregw': sregw, 'alu_res': res,
+                'flags': flagw, 'alf': alf, 'alf_ovf': alf_ovf, 'sregw': sregw, 'alu_res': res,
                 'alu_seen': self.alu_seen, 'ir_pull': ir_pull,
                 'push': upc + 1 if push else None, 'pop': pop,
                 'next': nxt}
@@ -3344,6 +3463,7 @@ class PU:
         self.flags.update(c.get('flags') or {})
         if 'alf' in c:
             self.alf = c['alf']
+            self.alf_ovf = c.get('alf_ovf')
         if c.get('mcf') is not None:
             self.mcf_log.append((c['micro_pc'], c['mcf']))
         for name, v in c.get('sregw') or ():
@@ -3390,6 +3510,8 @@ class PU:
             raise
         if self.mstk and all(f in END_PENDING_FRAMES for f in self.mstk):
             self.mstk = []              # END_PENDING_FRAMES: 4cc1's frame, dropped at the end
+        if self.mstk and self.trace[-1][0] in END_DROPS_MSTK_WORDS:
+            self.mstk = []          # END_DROPS_MSTK_WORDS: the end discards the calls
         if self.mstk:
             raise Unmodelled(self.trace[-1][0], 'end with %d return(s) pending' % len(self.mstk))
         return len(self.trace) - n0

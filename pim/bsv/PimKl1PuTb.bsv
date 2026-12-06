@@ -39,8 +39,9 @@ endfunction
 function Action flagW(FlIx f);
   case (f)
     0: $write("CGCF"); 1: $write("COL"); 2: $write("MRP"); 3: $write("PMPF"); 4: $write("SUSPF");
-    5: $write("csbrk"); 6: $write("interrupt"); 7: $write("interrupt_all"); 8: $write("slit_check");
-    9: $write("sw00"); 10: $write("sw01"); 11: $write("sw02"); default: $write("trcmd");
+    5: $write("csbrk"); 6: $write("exsw00"); 7: $write("interrupt"); 8: $write("interrupt_all");
+    9: $write("slit_check"); 10: $write("sw00"); 11: $write("sw01"); 12: $write("sw02");
+    default: $write("trcmd");
   endcase
 endfunction
 

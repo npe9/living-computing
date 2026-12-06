@@ -458,7 +458,7 @@ def main(argv):
     upc = SU.dispatch(p)[1]
     keys = {'cycle', 'micro_pc', 'microword', 'reg_reads', 'wr', 'reg_writes',
             'mem_reads', 'mem_writes', 'cond', 'cond_cycle', 'tdar', 'mcf', 'push', 'pop',
-            'next', 'flags', 'alf', 'sregw', 'alu_res', 'alu_seen', 'ir_pull'}
+            'next', 'flags', 'alf', 'alf_ovf', 'sregw', 'alu_res', 'alu_seen', 'ir_pull'}
     ok = True
     try:
         while upc is not None:
