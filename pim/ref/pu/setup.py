@@ -129,7 +129,8 @@ FORMS = {
     # U3e thirteenth step (2026-12-02): switch_on_non_vector x, y (entry
     # 2401; nano-code ACF 5, DFF 0, ODPF 2, OS1F 4, ODSF 2, TDPF 4, no tag
     # immediate).  'x_tdar' (OURS, with support): MDR1 := A[x] (ODPF 2,
-    # as b_shift_left's 'x'; DFF 0, no dereference), MAR1 STALE, and the
+    # as b_shift_left's 'x'; DFF 0; since F3 (C) continued a REF is
+    # dereferenced, X_TDAR_DEREF), MAR1 STALE (held directly), and the
     # S stage's multiway set-up S_TDAR: TDAR := the TGT byte of A[x]'s tag,
     # column 7 - TDPF = 3, for 2401's JMPF 2 case_branch (S_TDAR's own
     # reading of this entry: VECT1..VECT6 land on the six rows 2408-2412,
@@ -878,10 +879,39 @@ S_REPORTS_DIRECT = {'COL': False}
 # {REFo, c}, c = {INTo, 4} (scratch, not pinned) takes the REF row
 # 242c -> 24a6 -> 24a8 -> 248d: the else label, not the key's, so under
 # x_tdar's reading (MDR1 := A[x], no dereference) a bound REF would part
-# from pimm.py's g_word: what the S stage does for a REF operand is NOT
-# decided (the ipl run meets none).  Injection 'x_tdar_mar2_off'
+# from pimm.py's g_word: what the S stage does for a REF operand was NOT
+# decided (the ipl run met none until 1152: X_TDAR_DEREF, for
+# switch_on_non_vector only).  Injection 'x_tdar_mar2_off'
 # (u3e_ipl.py; OBSERVED: STOP 351 at 2481, the old pin).
 X_TDAR_MAR2 = True
+# F3 (C) continued, past 1152 (2026-12-06): X_TDAR_DEREF.  For
+# switch_on_non_vector the S stage dereferences a REF operand (thesis
+# printed p.137, "repeats the fetch until the tag is not ref", DOCUMENTED
+# for the S stage), despite its nano-code's DFF 0: MDR1 := the value
+# reached, TDAR from ITS tag, MAR1 := the last pointer followed
+# (X_TDAR_MAR1_PTR, as S_CHAIN_MAR1_PTR), MAR2 := A[x] as held
+# (X_TDAR_MAR2), the chain's reports MRP / COL (chain_reports).
+# INFERENCE, word-scoped to this kind.  Support, held words: TGT column 3
+# (TDPF 4) gives REFo / REFx the byte 00, so 2401's case_branch sends a REF
+# held in A[x] to the row 2400, a JMPF 1 jump to 6c07, an entry of the
+# syspsi micro-trap table 6c00-6c25 (every entry 'cancel, call 6c3N', each
+# 6c3N+1 loading its class 0-7 into MDR1 before 6c40; 6c21, the
+# illegal-instruction trap, is class 7, 6c07 class 3; 6c7d-6c96 write the
+# registers out by exec_misc_write): a REF there is a trap, not an arm.
+# Run at u3e 1152 (A0 {REFo, f2000009} -> {UNDF}): the UNDF row 241a ->
+# 24b1 (A[x] := MAR1) -> 3a34-3a40, the guard's noting, as pimm.py's
+# g_word.  Discriminated: the dereference (injection 'sonv_deref_off'),
+# MAR1's tag ('sonv_mar1_addr').  NOT discriminated: MAR1 the last
+# pointer vs A[x] itself (one hop: the same word).  The reports MRP /
+# COL false here, discriminated ('sonv_mrp_true': 241a's MRP arm stamps
+# A0 REFx; 'sonv_col_true': 24b1's COL arm frees the cell; OBSERVED in
+# ref/pu/readme/u3e.md "U3e, F3 family (C), past 1152").  Not
+# run: a REF to a bound word, a chain of two, an MRB on in the chain.
+# switch_on_constant (the same nano-code but TDPF 0, column 7, whose REF
+# byte 12 has its own row 242c) is left without the dereference: open.
+X_TDAR_DEREF = {'switch_on_non_vector'}
+X_TDAR_MAR1_PTR = True    # injection 'sonv_mar1_addr' (MAR1 := {INT, the cell})
+X_TDAR_FORCE = {}         # injections 'sonv_mrp_true', 'sonv_col_true'
 X_TDAR_REPORTS = True   # 'x_tdar' (switch_on_non_vector) gives MRP / COL; injection 'sonv_reports_off'
 # U2, 2026-11-27, seventh session: for these entries, an operand held
 # directly (no pointer followed) leaves MAR1 with a value the harness
@@ -1414,17 +1444,24 @@ def setup(pu, name):
         own = pu.an[pu.ir_field('x')]
         if _pu.is_stale(own):
             raise SStageUnknown('x_tdar start for %s on a value the harness does not know' % name)
-        pu.wr[mekbn.MDR1] = own
-        pu.wr[mekbn.MAR1] = _pu.STALE
+        data, last = own, None
+        if own[0] & ~1 == 0x06 and base(name) in X_TDAR_DEREF:
+            data, last = deref(pu, own)         # X_TDAR_DEREF (F3 (C) continued, 1152)
+        pu.wr[mekbn.MDR1] = data
+        pu.wr[mekbn.MAR1] = _pu.STALE if last is None else (
+            last_pointer(pu.mem, own) if X_TDAR_MAR1_PTR else (0, last))
         if X_TDAR_MAR2:
             pu.wr[mekbn.MAR2] = own
-        pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][own[0] & 63])
+        pu.tdar = ('S', pu.tgt[TDAR_COLUMN(nc['TDPF'])][data[0] & 63])
         if X_TDAR_REPORTS:
             # the chain reports for an operand held directly (S_REPORTS_DIRECT,
             # S_DIRECT_MRB_ROW: the word itself counted): COL false, MRP =
-            # its own MRB (INFERENCE; 2401's CNDF 7 EM1 1e tests MRP)
-            srp, _col = chain_reports(pu.mem, own, own)
-            pu.flags.update(MRP=mrp_flag(srp), COL=False)
+            # its own MRB (INFERENCE; 2401's CNDF 7 EM1 1e tests MRP);
+            # through pointers (X_TDAR_DEREF) the chain's reports
+            srp, col = chain_reports(pu.mem, own, data, pu.tgt[5])
+            pu.flags.update(MRP=mrp_flag(srp), COL=col if last is not None else False)
+        if last is not None:
+            pu.flags.update(X_TDAR_FORCE)       # injections only
         return start
     if mdr in ('x', 'y'):
         pu.wr[mekbn.MDR1] = pu.an[pu.ir_field(mdr)]

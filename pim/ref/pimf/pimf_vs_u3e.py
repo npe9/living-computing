@@ -56,6 +56,9 @@ INJECT = {
     'slit_no_requeue': 1150,    # execute_slit leaves R14 (the goal not on the stack)
     'switch_no_save': '1150.1', # proceed_slit does not save R14 into the current entry
     'empty_no_unlink': '1150.4',  # empty_arm leaves the emptied entry's links
+    # F3 (C) continued past 1152: switch_on_non_vector on a REF to an unbound
+    # variable takes the label without noting it (pimm.py's branch)
+    'sonv_ref_label': 1152,
 }
 
 
@@ -119,7 +122,7 @@ def run(verbose=False):
             break
         ok += 1
         if verbose:
-            print('ok   %4d %08x %s' % (k, rs['pc'], name))
+            print('ok   %6s %08x %s' % (k, rs['pc'], name))
     dt = time.time() - t0
     end_diff = None
     if not fail:

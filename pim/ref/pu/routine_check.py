@@ -62,12 +62,15 @@ lands on are sampled N times (MODEL-ONLY).  tools/boot_census/
 form_shapes.tsv holds the 80 form kinds' census shapes first seen before
 1157 and one row per kind for the rest.
 
-HOW FAR THE MODEL REACHES.  pimf runs 1150 instructions, u3e's k 0..1151
+HOW FAR THE MODEL REACHES.  pimf runs 1152 instructions, u3e's k 0..1153
 with the firmware-order segment 1150.1-1150.4 between 1150 and 1151 (the
 slit switch: proceed at cell 201, the higher goal's try_me_else,
 wait_atom, otherwise; F3 family (C) continued, 2026-12-05), ~265k
-instructions/s, and stops at k 1152, switch_on_non_vector on an unbound
-REFo (pimf raises; ref/pu stops at 6c81, CCF 0e).  PLAN DECISION 4 (owner,
+instructions/s; 1153's otherwise picks the boot goal, and the model stops
+at its code, cell 202, which no held source gives (REACH_STOP 1157,
+pimm.py's end: its 1154-1156 are the segment's steps; F3 (C), past 1152,
+2026-12-06: before, it stopped at k 1152, switch_on_non_vector on an
+unbound REFo).  PLAN DECISION 4 (owner,
 2026-12-05): past u3e 1150 the firmware's order is not pimm.py's, so a
 census index at or after ORDER_SPLIT (1151) names pimm.py's instruction:
 such a row is sampled BY KIND + SHAPE in the model's own run (the model
@@ -144,8 +147,10 @@ import kbn  # noqa: E402
 
 CENSUS_KINDS = os.path.join(PIM, 'tools', 'boot_census', 'full_kinds.tsv')
 FORM_SHAPES = os.path.join(PIM, 'tools', 'boot_census', 'form_shapes.tsv')
-REACH_STOP = 1152           # u3e's k of the model's first stop: 1152 switch_on_non_vector on an unbound REFo
-                            # (F3 (C) continued; 1150 execute's slit arm in F3 (C), 1142 before)
+REACH_STOP = 1157           # u3e's k of the model's first stop: 1157, pimm.py's end, where the
+                            # firmware's boot goal (code at cell 202, not given) is next (F3 (C)
+                            # continued past 1152; 1152 switch_on_non_vector before, 1150 in F3 (C),
+                            # 1142 before)
 # Plan decision 4 (owner, 2026-12-05): past u3e 1150 the firmware's order is
 # not pimm.py's (the slit switch runs the higher goal first), so a census
 # index past 1150 (at or after ORDER_SPLIT) names pimm.py's instruction, not
@@ -283,6 +288,11 @@ class ModelRun:
             # equal to ref/pu's at each); --strict: the model's own count
             k = (self.ks[j] if j < len(self.ks) else REACH_STOP) if not self.strict else None
             cell = st.mem.get(st.npc)
+            if cell is None:
+                # F3 (C) continued past 1152: the boot goal's code (cell 202)
+                # after the boot pick at u3e 1153; no held source gives it
+                self.stop = (j, k, '?', 'no instruction cell at %08x' % st.npc)
+                return
             try:
                 name = m.dec[(cell[0], cell[1] >> 24 & 255)][0]
             except (KeyError, TypeError):
@@ -444,7 +454,9 @@ def run_samples(picks, strict=False, verbose=False):
                                                          ','.join(sh), words,
                                                          ': ' + '; '.join(diffs[:4]) if diffs else ''))
 
+    st_last = None
     for j, k, name, kind, sh, st, m in mr.boundaries():
+        st_last = st
         if pend:
             close(pend, st)
             pend = None
@@ -456,7 +468,12 @@ def run_samples(picks, strict=False, verbose=False):
         if j in picks:
             CUR_J[0] = j
             pend = (j, k, name, kind, sh) + held_run(st, name)
-    if pend:                    # the model stopped on the pick itself
+    if pend and mr.stop and mr.stop[0] > pend[0]:
+        # the model stepped the pick and stopped before the next boundary
+        # (no instruction cell there): its state, stepped in place, is the
+        # post-state
+        close(pend, st_last)
+    elif pend:                  # the model stopped on the pick itself
         j, k, name, kind, sh, p, pc, words, stop = pend
         out.append((j, k, name, kind, sh, ['pimf STOP %s' % mr.stop[3]] + ([stop] if stop else []), words))
     return out, mr
@@ -859,7 +876,7 @@ _LABEL_ODSF_MAR = dict(SU.LABEL_ODSF_MAR)
 # index (N = 1) and the model-only shapes once; pinned counts
 SUITE_N = 1
 PSC_PIN = {'carried': (4, 5), 's_tag': (5, 5)}
-STRICT_PIN = (1151, 1145, 1150, True)   # F3 (C) continued: through the slit switch, the model's j 1150 = u3e's 1152; (1145, 1139, 1144) at F3 (C), (1137, 1131, 1136) at F1 close, (357, 351, 356) before
+STRICT_PIN = (1152, 1147, 1152, True)   # F3 (C) continued past 1152: to the boot pick, the model's j 1151 = u3e's 1153 equal, stop at cell 202; (1151, 1145, 1150) at F3 (C) continued: through the slit switch, the model's j 1150 = u3e's 1152; (1145, 1139, 1144) at F3 (C), (1137, 1131, 1136) at F1 close, (357, 351, 356) before
 STRICT_MERGER_J = 337        # u3e's k 339 (k 177 and 181 are skipped steps)
 # F1 close (2026-12-05): 11 model-only shapes, 278 samples, 275 equal (12, 279, 276 on the
 # old trajectory: the merger's copying arm after 339)
@@ -869,7 +886,9 @@ STRICT_MERGER_J = 337        # u3e's k 339 (k 177 and 181 are skipped steps)
 # and otherwise STRGo,INTo,- (census 1156) sampled by kind + shape (ORDER_SPLIT), both equal;
 # model-only + 2: proceed REFo,REFo,REFo (the proceed at cell 201, equal) and
 # switch_on_non_vector at u3e 1152, the reach stop (pimf and ref/pu both stop: open)
-SUITE_PIN = (66, 64, ['put_structured_constant', 'switch_on_non_vector'], 271, 1, 13, 284, 280)
+# F3 (C) continued past 1152 (2026-12-06): switch_on_non_vector's REFo sample (u3e 1152) equal
+# (setup.X_TDAR_DEREF; pimf notes the variable): 65 kinds equal, 281 samples equal
+SUITE_PIN = (66, 65, ['put_structured_constant'], 271, 1, 13, 284, 281)
 
 
 def first_bad(cnt):

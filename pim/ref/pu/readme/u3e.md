@@ -2064,3 +2064,96 @@ past 21b3).
 - `prio`'s order divergence past its rejoin (7 `wait_atom`).
 - The 4cc7 (bit 18) and 4ccd (bit 21) event arms.
 - A lowest entry with no lower link, at the empty arm.
+
+## U3e, F3 family (C), past 1152: switch_on_non_vector's dereference and the boot pick (2026-12-06)
+
+**Result.** 1148 of 1157 matched (was 1146), 23,421 held words. The run
+reaches pimm.py's end: 1152 and 1153 match, pimm.py's 1154-1156 are the
+steps the firmware ran earlier in its own order (1150.2-1150.4), and the
+firmware's last pick is the boot goal. STOP 1157 `boot goal code`: the
+boot goal's code is at cell 202, which no held source gives (the CSP's
+ipl places only the image and three parameter cells). `pimf_vs_u3e.py`
+PASS 1152/1152 (to the boot pick, no harness input); u4_lockstep PASS (16
+runs, `ipl` (40558, 0, None, 6349), no stop); routine_check `--suite`
+PASS (65 of 66 form kinds all equal, 281 of 284 samples; `--strict` 1152
+boundaries, 1147 equal, the 5 put_structured_constant).
+
+**6c81 is a trap, not an arm** (held words, read with rassy
+`basic_mode/4`, the twelfth step's runner, scratch):
+- 6c00-6c25 are all `cancel (pipeline_cancel), call 6c3N`; each 6c3N calls
+  6c7d and its 6c3N+1 loads a class 0-7 into MDR1 before 6c40. 6c21 (the
+  illegal-instruction trap, `pu.TRAP_ILLEGAL`) is class 7; 6c07 is class 3.
+- 6c7d-6c96 write the registers out with `exec_misc_write` (a dump to the
+  console processor); 6c81 is its `set_misc_command mdr1`.
+- TGT column 3 (switch_on_non_vector's TDPF 4) gives REFo / REFx the byte
+  00, so 2401's case_branch sends a REF in A[x] to row 2400, a JMPF 1 jump
+  to 6c07. A REF reaching 2401 is a trap.
+- So CCF 0e is not decoded and not needed: the path now avoids it.
+
+**Decision: X_TDAR_DEREF** (`setup.py`, INFERENCE, word-scoped to
+`switch_on_non_vector`):
+- The S stage dereferences a REF A[x] (thesis printed p.137, "repeats the
+  fetch until the tag is not ref", DOCUMENTED for the S stage), although
+  the entry's nano-code has DFF 0.
+- MDR1 := the value reached, TDAR from ITS tag; MAR1 := the last pointer
+  followed (as `S_CHAIN_MAR1_PTR`); MAR2 := A[x] as held (`X_TDAR_MAR2`);
+  MRP / COL from the chain (`chain_reports`).
+- At 1152, A0 = {REFo, f2000009} -> {UNDF}: the UNDF row 241a (cond MRP,
+  false) -> 24b1 (A[x] := MAR1, cond COL, false) -> 24b2 -> 3a34-3a40, the
+  guard's noting (R18 := the variable, SUSPF), on to the alternative: the
+  same as pimm.py's `g_word` (11 words).
+- `switch_on_constant` has the same nano-code but TDPF 0 (column 7, whose
+  REF byte 12 has a row of its own, 242c): left WITHOUT the dereference.
+  The asymmetry is open.
+
+**Accounting past the slit switch: RAN_EARLIER** (`u3_goals.py`, OURS, the
+compare's choice; plan decision 4):
+- 1153 `otherwise` suspends the requeued goal (e00047e0, on f2000009).
+  pimm.py, with no priorities, then picks the higher goal e00047a0, which
+  the firmware already ran at 1150.2-1150.4 (and suspended).
+- The firmware's queue holds only the boot goal: R10 = BOOTREC e0004790,
+  R04 = its cell 12 {COD, 202}, R14 nil (its link).
+- Checked instead of the pick: (1) pimm.py's pick is the record
+  `fw_segment` ran (`FW_RAN`); (2) pimm.py's remaining steps are that
+  segment's, pc for pc and kind for kind (10162 / 10163 / 10218 =
+  e00027b2 / b3 / ea); (3) pimm.py's last ends on an empty queue ('Q');
+  (4) the firmware's pick passes the boot-goal checks.
+- Those three steps print as `ranb` and are pinned (`IPL_PINNED['ran']`),
+  NOT counted as matched: they ran on the firmware's pre-states, which
+  only pimf checks.
+- pimf (`guards.switch_on_non_vector_2401`) dereferences and notes the
+  same way, and reaches the boot pick on its own. routine_check's model
+  run now ends at cell 202 (`REACH_STOP` 1157).
+
+**What is not decided here:**
+- MAR1 the last pointer vs A[x] itself: one hop, the same word, NOT
+  discriminated.
+- Not run: a REF to a bound word (vector or not), a chain of two, an MRB
+  on in the chain.
+- The 1150 open items stay open, none on this path: 1153's pick is an
+  ordinary pick off R14 (1c00-1c80, 2209, 220a-2224; the empty arm 21b2 is
+  not run), so the lowest entry's empty arm is still NOT run; 4cc7 (bit
+  18) and 4ccd (bit 21) are NOT run.
+- `prio` past its rejoin: still 7 `wait_atom` FAIL with the rejoin stop
+  lifted (the higher goal's `get_atom` bound X before the firmware's
+  `wait_atom`; pimm.py's has not run: an order divergence in data, not a
+  re-ordered pick), so RAN_EARLIER does not apply; pinned as before.
+
+**Injections, OBSERVED.** `u3e_ipl.py --inject NAME`, `pimf_vs_u3e.py
+--inject NAME` for the pimf one.
+
+| injection | what is broken | observed |
+|---|---|---|
+| `sonv_deref_off` | no dereference | STOP 1152 6c81: CCF 0e (the old pin) |
+| `sonv_mar1_addr` | MAR1 := {INT, the cell} | FAIL 1152: reg 0 firmware wrote 00:f2000009 (24b1) |
+| `sonv_mrp_true` | MRP reported true | FAIL 1152: reg 0 firmware wrote 07:f2000009 (12 words) |
+| `sonv_col_true` | COL reported true | FAIL 1152: heap e00027b2 written (16 words, the cell freed) |
+| `ran_earlier_off` | the pick compared with pimm.py's | FAIL 1153: R04 26:00000202, pimm.py's next goal's code {COD, e00027b2}; R10 ... |
+| `ran_earlier_short` | the segment one step short | FAIL 1153: pimm.py has 3 steps left, the firmware ran 2 |
+| `sonv_ref_label` (pimf) | pimm.py's branch, no noting | first unequal boundary 1152: r 18 |
+
+**Pins moved:** u3e_ipl (1148, 23421, STOP 1157, `ran`); u4_lockstep
+`ipl` (40558, 0, None, 6349) and the Bluespec coverage syspsi 6 -> 0;
+`pu_coverage` syspsi 6 -> 0 (image 2 1161 unchanged: 241a, 24b1, 24b2,
+3a34-3a40 were run before); routine_check `SUITE_PIN`, `STRICT_PIN`,
+`REACH_STOP`.

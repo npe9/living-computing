@@ -60,7 +60,11 @@ import pu  # noqa: E402
 # 1098 -> 1161, syspsi 0 -> 6 (F3 family (C) continued, 2026-12-05: execute's
 # slit arm 4cc5-4d02, proceed's event arm 21d7-2224 and empty arm 21b2-21ca,
 # the firmware-order steps' words, and 1152's unbound arm 2400, 6c07-6c81)
-COVERAGE_PINNED = dict(img2_run=1161, img2_nz=18343, psi_run=6, psi_nz=5213)
+# syspsi 6 -> 0 (F3 family (C) continued past 1152, 2026-12-06: 1152's S stage
+# dereferences (setup.X_TDAR_DEREF), so 2401 takes the UNDF row 241a -> 24b1,
+# words already run elsewhere; 2400 and the trap words 6c07-6c81 are no longer
+# reached; image 2 unchanged at 1161)
+COVERAGE_PINNED = dict(img2_run=1161, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

@@ -367,9 +367,21 @@ PIMM_WAITING = 6
 # (lower entry) up again at pimm.py's 1151.  1151 matches; STOP 1152
 # switch_on_non_vector on an unbound REFo, 2401 -> 2400 -> 6c07 .. 6c81
 # (CCF 0e).  1146 of 1157 matched, 23357 held words.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1146, words=23357,
-                  stop="1152 switch_on_non_vector 6c81: CCF 0e (rassy set_misc_command mdr1)",
-                  fw=('proceed', 'try_me_else', 'wait_atom', 'otherwise'))
+# F3 family (C) continued, past 1152 (2026-12-06; ref/pu/readme/u3e.md
+# "U3e, F3 family (C), past 1152"): 1152 switch_on_non_vector's S
+# stage dereferences its REF operand (setup.X_TDAR_DEREF, INFERENCE: 2401's
+# REF row 2400 goes to the micro-trap entry 6c07), so the unbound variable
+# takes the UNDF row 241a -> 24b1 and the guard notes it (3a34-3a40); 1152
+# matches.  1153 otherwise suspends the requeued goal; its pick is the boot
+# goal: pimm.py's pick is the higher goal the firmware ran at 1150.2-1150.4,
+# and pimm.py's 1154-1156 are those steps (u3_goals.RAN_EARLIER, 'ranb'
+# below, not counted as matched).  STOP 1157: the boot goal's code, cell
+# 202, which no held source gives.  1148 of 1157 matched, 23421 held words.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1148, words=23421,
+                  stop="1157 boot goal code the boot goal dispatched at the empty queue, its code"
+                       " at cell 202, which no held source gives",
+                  fw=('proceed', 'try_me_else', 'wait_atom', 'otherwise'),
+                  ran=('1150.2', '1150.3', '1150.4'))
 IPL_FAIL = None
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
@@ -906,6 +918,14 @@ INJECT = {
     'proceed_shl_21fb_e': lambda: PU.SHIFT_AMOUNT_OVERRIDE.update({0x21fb: 0xe}),
     'mcf_reset_slit_off': lambda: PU.MCF_SUB_FLAGS.pop((0x02, 0x19)),
     'r16_below_off': _set(U3, R16_BELOW_CURRENT=False),
+    # F3 family (C) continued past 1152 (2026-12-06; ref/pu/readme/u3e.md
+    # "U3e, F3 family (C), past 1152"), OBSERVED there
+    'sonv_deref_off': _set(SU, X_TDAR_DEREF=set()),
+    'sonv_mar1_addr': _set(SU, X_TDAR_MAR1_PTR=False),
+    'sonv_mrp_true': _set(SU, X_TDAR_FORCE={'MRP': True}),
+    'sonv_col_true': _set(SU, X_TDAR_FORCE={'COL': True}),
+    'ran_earlier_off': _set(U3, RAN_EARLIER=False),
+    'ran_earlier_short': _set(U3, RAN_EARLIER_DROP=1),
 }
 
 
@@ -1080,7 +1100,8 @@ def main(argv):
     got = dict(steps=n, matched=out['matched'], words=out['words'],
                stop=out['stop'] and '%d %s %s' % (out['stop'][0], out['stop'][2],
                                                   ':'.join(out['stop'][3].split(':')[:2])),
-               fw=tuple(out.get('fw_kinds', ())))
+               fw=tuple(out.get('fw_kinds', ())),
+               ran=tuple(r for _k, _pc, r in out.get('ran_earlier_steps', ())))
     fail = out['fail'] and fail_key(out['fail'])
     # the firmware's heap stays below pimm.py's (PIMM_HEAP): R1f, its top
     r1f = out['pu'].r.get(0x1f)

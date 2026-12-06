@@ -221,11 +221,23 @@ def switch_on_constant_2425(m):
 @routine('switch_on_non_vector')
 def switch_on_non_vector_2401(m):
     """two cells: a vector VECTn: A[y] := n, R02 := it, on to pc + 2;
-    anything else held directly: to pc + 2 + the second cell (HELD 350,
-    413, 442)"""
+    anything else held directly: to pc + 2 + the second cell; a REF to an
+    unbound variable: noted
+    (HELD 350, 413, 442, 1152)"""
     w = m.A(m.x)
     if w[0] & ~1 == REF:
-        raise Unreached('switch_on_non_vector on a REF')
+        # F3 (C) continued (setup.X_TDAR_DEREF): the S stage's dereference;
+        # unbound: 241a -> 24b1 A[x] := the last pointer, 3a34-3a40 noted
+        # (HELD 1152); a REF to a bound word is not run
+        v, refs = sderef(m, w)
+        if v is None and 'sonv_ref_label' in pimf.INJECTED:
+            m.jump(m.pc + 2 + sx16(m.M(m.pc + 1)[1]))   # injection: pimm.py's branch, no noting
+            return
+        if v is None:
+            m.setA(m.x, refs[-1])
+            note_suspension(m, refs[-1])
+            return
+        raise Unreached('switch_on_non_vector through a REF to %s, not run' % fmt(v))
     if VECT0 + 2 <= w[0] <= VECT0 + 13:
         m.setA(m.y, (INT, (w[0] - VECT0) >> 1))
         m.setR(2, w)
