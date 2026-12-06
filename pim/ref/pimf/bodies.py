@@ -1,21 +1,24 @@
 """pimf: built-ins and collects (b_*, integer, and, hash, new_atom,
 integer_to_floating_point, display_console, collect_*, put_variable,
 put_constant).  See pimf.py for the labels."""
-from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, UNDF, STRG, CDESC, VECT0, COD
+from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD
 from guards import sderef, free_refo, fail_alt
 
 
 def int_operand(m, n):
-    """an INT operand held directly, or through one REFo (dereferenced
-    into A[n], the REFo's cell freed onto R19 with the REFo's own tag;
-    b_add 2928, 12 words, HELD 636)"""
+    """a body's first operand: an INT held directly, or through one REFo
+    (dereferenced by 0ce0, the REFo's cell freed onto R19 with the REFo's
+    own tag; b_add 2928, 12 words, HELD 636) or one REFx (0ce0, nothing
+    freed: the MRB on, a shared reference; SYNTHETIC, setup
+    ODPF2_OTHER_TAGS, F3 family (A))"""
     w = m.A(n)
     if w[0] == INT:
         return w
     v, refs = sderef(m, w)
-    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] != REF:
+    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
         raise Unreached('%s: operand %s' % (m.name, fmt(w)))
-    free_refo(m, refs[0])
+    if refs[0][0] == REF:
+        free_refo(m, refs[0])
     return v
 
 

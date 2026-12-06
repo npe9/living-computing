@@ -955,6 +955,16 @@ ODPF2_S_COND = True
 # others still raise.  Injection 'odpf2_other_off' (u3e_ipl.py).
 ODPF2_OTHER_ENTRY = True
 ODPF2_OTHER_TAGS = {0x06}
+# F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py): REFx too
+# (the census's commonest body operand after INTo: b_and 853797, b_shift_right
+# 850030 instructions with A[x] a REFx).  The same entry, COND false, the
+# call to the operand's dereference (2979 / 29b8: MAR1 := A[x], call 0ce0),
+# where 0ce1 returns at once on the INTo it reads, nothing freed (the MRB
+# on: a shared reference).  INFERENCE (as REFo); discriminated by the
+# result on x = {REFx, -> 1} (b_add P + 1, b_and P & 1 = 0, and R19 kept).
+# Injection 'synth_odpf2_refx_off' (STOP again).  A REFx y (0d88 -> 0da2's
+# ADF 3) is NOT run.
+ODPF2_OTHER_TAGS.add(0x07)
 ODPF2_OTHER_DEREF = True
 #   S_MATCH_MRB_ON (U3e eleventh step, 2026-12-01; INFERENCE): S_CHAIN_MATCH
 #   also when the word reached through pointers is the immediate's tag

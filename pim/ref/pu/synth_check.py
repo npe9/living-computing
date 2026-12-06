@@ -59,19 +59,24 @@ AT = (ATOM, 0x123)                                  # bound, not an integer
 AT3 = (ATOM, 3)                                     # ... with a value a shift count could be
 KEEP = 'keep'
 XREF = 'xref'           # the base's A[x] (at 'ref': a REFo to an INTo), as this operand
+XREFX = 'xrefx'         # the same pointer with the MRB on: a REFx to the INTo
 
 COMPARE = [('guard', KEEP, KEEP), ('guard', P, Q), ('guard', Q, P), ('guard', P, P),
-           ('guard', N, P), ('guard', P, N), ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP)]
+           ('guard', N, P), ('guard', P, N), ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP),
+           ('ref', P, XREF), ('ref', XREFX, P), ('ref', P, XREFX)]
 GUARD_ARITH = [('guard', KEEP, KEEP), ('guard', P, Q), ('guard', Q, P), ('guard', N, Q),
                ('guard', MAX, ONE), ('guard', MIN, MONE), ('guard', MIN, ONE), ('guard', MAX, MONE),
-               ('guard', ZERO, MIN), ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP)]
+               ('guard', ZERO, MIN), ('guard', AT, P), ('guard', P, AT), ('ref', KEEP, KEEP),
+               ('ref', P, XREF), ('ref', XREFX, P), ('ref', P, XREFX)]
 BODY_BITS = [('body', KEEP, KEEP), ('body', P, Q), ('body', N, Q), ('body', MIN, MONE),
-             ('ref', KEEP, KEEP), ('ref', KEEP, P), ('ref', P, XREF)]
+             ('ref', KEEP, KEEP), ('ref', KEEP, P), ('ref', P, XREF), ('ref', XREFX, P)]
 BODY_ARITH = BODY_BITS[:3] + [('body', MAX, ZERO), ('body', MIN, ZERO)] + BODY_BITS[4:]
 C = [(INT, n) for n in (0, 1, 4, 31, 32, 0xffffffff)]
 SHIFT_GUARD = [('guard', P, c) for c in C] + [('guard', N, C[2]), ('guard', AT, C[1]), ('guard', P, AT),
-                                              ('guard', P, AT3), ('ref', KEEP, C[2])]
-SHIFT_BODY = [('body', P, c) for c in C[:4]] + [('body', N, C[2]), ('ref', KEEP, C[2]), ('ref', P, XREF)]
+                                              ('guard', P, AT3), ('ref', KEEP, C[2]), ('ref', XREFX, C[2]),
+                                              ('ref', P, XREF)]
+SHIFT_BODY = [('body', P, c) for c in C[:4]] + [('body', N, C[2]), ('ref', KEEP, C[2]), ('ref', P, XREF),
+                                               ('ref', XREFX, C[2])]
 CASES = {
     'less_than': COMPARE, 'not_less_than': COMPARE, 'equal': COMPARE, 'not_equal': COMPARE,
     'add': GUARD_ARITH, 'subtract': GUARD_ARITH, 'and': GUARD_ARITH, 'or': GUARD_ARITH,
@@ -83,11 +88,26 @@ CASES = {
 }
 
 # OBSERVED (2026-12-05): kind -> (cases, equal, distinct held words run)
-PIN = {'less_than': (9, 9, 7), 'not_less_than': (9, 9, 7), 'equal': (9, 9, 7), 'not_equal': (9, 9, 7),
-       'add': (12, 12, 6), 'subtract': (12, 12, 6), 'and': (12, 12, 10), 'or': (12, 12, 10),
-       'exclusive_or': (12, 12, 10), 'shift_left': (11, 11, 10), 'shift_right': (11, 11, 12),
-       'b_shift_left': (7, 7, 24), 'b_shift_right': (7, 7, 24), 'b_add': (8, 8, 22),
-       'b_subtract': (8, 8, 22), 'b_and': (7, 7, 21), 'b_or': (7, 7, 21), 'b_exclusive_or': (7, 7, 21)}
+PIN = {
+    'less_than': (12, 12, 7),
+    'not_less_than': (12, 12, 7),
+    'equal': (12, 12, 7),
+    'not_equal': (12, 12, 7),
+    'add': (15, 15, 6),
+    'subtract': (15, 15, 6),
+    'and': (15, 15, 10),
+    'or': (15, 15, 10),
+    'exclusive_or': (15, 15, 10),
+    'shift_left': (13, 13, 10),
+    'shift_right': (13, 13, 12),
+    'b_shift_left': (8, 8, 24),
+    'b_shift_right': (8, 8, 24),
+    'b_add': (9, 9, 22),
+    'b_subtract': (9, 9, 22),
+    'b_and': (8, 8, 21),
+    'b_or': (8, 8, 21),
+    'b_exclusive_or': (8, 8, 21),
+}
 
 _PRE = {}
 
@@ -112,15 +132,16 @@ def make(kind, which, ox, oy):
     tag, op = opcode(kind)
     st.mem[pre.npc] = (tag, op << 24 | (v & 0xffffff))
     bx = pre.an.get(x)
+    sub = {XREF: bx, XREFX: (ST.REFx, bx[1])}
     if ox != KEEP:
-        st.an[x] = bx if ox == XREF else ox
+        st.an[x] = sub.get(ox, ox) if isinstance(ox, str) else ox
     if oy != KEEP:
-        st.an[y] = bx if oy == XREF else oy
+        st.an[y] = sub.get(oy, oy) if isinstance(oy, str) else oy
     return st
 
 
 def fmt_op(o):
-    return o if o in (KEEP, XREF) else ST.fmt(o)
+    return o if isinstance(o, str) else ST.fmt(o)
 
 
 def run_case(kind, which, ox, oy):
@@ -207,6 +228,10 @@ def _inj_cnd1_borrow():
     PU.CND1_MODE.update({u: 'borrow' for u in PU.FAMA_CND1_WORDS})
 
 
+def _inj_odpf2_refx_off():
+    SU.ODPF2_OTHER_TAGS.discard(0x07)
+
+
 def _inj_model(name):
     return lambda: pimf.INJECTED.add(name)
 
@@ -222,27 +247,26 @@ INJECTIONS = {
     'synth_shl_3af2_off': _inj_shl_off,
     'synth_cnd1_off': _inj_cnd1_off,
     'synth_cnd1_borrow': _inj_cnd1_borrow,
+    'synth_odpf2_refx_off': _inj_odpf2_refx_off,
     'model_guard_deref_frees': _inj_model('guard_deref_frees'),
     'model_y_free_own_tag': _inj_model('y_free_own_tag'),
     'model_y_no_r03': _inj_model('y_no_r03'),
 }
 INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
-    'synth_body_form_y': (18, ['b_and', 'b_exclusive_or', 'b_or']),
+    'synth_body_form_y': (21, ['b_and', 'b_exclusive_or', 'b_or']),
     'synth_xy_tested_x': (6, ['add', 'not_equal', 'not_less_than', 'shift_left', 'shift_right', 'subtract']),
-    'synth_j1_29b9_off': (8, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
+    'synth_j1_29b9_off': (13, ['b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right']),
     'synth_j1_2933_off': (2, ['b_add', 'b_subtract']),
     'synth_j1_29bc_off': (1, ['b_shift_right']),
-    'synth_jmpf8_not': (11, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
-    'synth_jmpf8_off': (16, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
-    'synth_shl_3af2_off': (6, ['shift_left']),
-    'synth_cnd1_off': (26, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
-    'synth_cnd1_borrow': (22, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
-    'model_guard_deref_frees': (11, ['add', 'and', 'equal', 'exclusive_or', 'less_than', 'not_equal',
-                                     'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
-    'model_y_free_own_tag': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left',
-                                 'b_shift_right', 'b_subtract']),
-    'model_y_no_r03': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right',
-                           'b_subtract']),
+    'synth_jmpf8_not': (13, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
+    'synth_jmpf8_off': (18, ['and', 'exclusive_or', 'or', 'shift_left', 'shift_right']),
+    'synth_shl_3af2_off': (8, ['shift_left']),
+    'synth_cnd1_off': (31, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
+    'synth_cnd1_borrow': (27, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
+    'synth_odpf2_refx_off': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'model_guard_deref_frees': (42, ['add', 'and', 'equal', 'exclusive_or', 'less_than', 'not_equal', 'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
+    'model_y_free_own_tag': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
+    'model_y_no_r03': (7, ['b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
 }
 
 _SAVE = {}
@@ -254,6 +278,7 @@ def save():
     _SAVE['j1'] = set(PU.J1_CNDF_WORDS)
     _SAVE['cndd'] = set(PU.JMPF8_FAMA_WORDS)
     _SAVE['gset'] = set(PU.GSET_SHIFT_WORDS)
+    _SAVE['odpf2'] = set(SU.ODPF2_OTHER_TAGS)
     _SAVE['cnd1'] = set(PU.CND1_WORDS)
     _SAVE['cnd1_mode'] = dict(PU.CND1_MODE)
 
@@ -271,6 +296,8 @@ def clear_injections():
         tgt = {'gset': PU.GSET_SHIFT_WORDS, 'cnd1': PU.CND1_WORDS}[name]
         tgt.clear()
         tgt.update(_SAVE[name])
+    SU.ODPF2_OTHER_TAGS.clear()
+    SU.ODPF2_OTHER_TAGS.update(_SAVE['odpf2'])
     PU.CND1_MODE.clear()
     PU.CND1_MODE.update(_SAVE['cnd1_mode'])
     pimf.INJECTED.clear()

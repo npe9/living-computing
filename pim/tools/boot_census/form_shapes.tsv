@@ -407,3 +407,14 @@ wait_vector_1	(later)				199	195132314	7
 set_marked_variable	(later)				349	202668380	16
 enqueue_goal_with_priority	INTo	-	INTo	-	40	1142	1
 enqueue_goal_with_priority	(later)				20	1606	2
+equal	(later)				767046	1650	3
+not_equal	(later)				358	195117752	4
+add	(later)				2989304	1649	4
+subtract	(later)				45900	1869	2
+exclusive_or	(later)				1405034	3451	2
+shift_left	(later)				604	195119165	2
+shift_right	(later)				44336	195119239	3
+b_and	(later)				1038608	1459	7
+b_or	(later)				876037	1665	5
+b_exclusive_or	(later)				28704	1460	1
+b_shift_right	(later)				885400	1457	4
