@@ -66,7 +66,9 @@ import pu  # noqa: E402
 # reached; image 2 unchanged at 1161)
 # 1161 -> 1170 (PROBE 202, 2026-12-06, u3_goals.probe_segment: halt's
 # 0ef0 0ef1 0ef4 0ef5 0ef7-0efb; its console tail 0f1f-0f3e was run before)
-COVERAGE_PINNED = dict(img2_run=1170, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1170 -> 1187 (F3 (C), the event arm past 4828, 2026-12-07: START's own
+# 2056-2061 in u3e's boot, u3_goals.START_CLEARS, with 2099-209e and 209b)
+COVERAGE_PINNED = dict(img2_run=1187, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 
