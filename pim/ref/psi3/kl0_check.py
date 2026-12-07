@@ -11,6 +11,7 @@ is compared with the model's own step.
     python3 ref/psi3/kl0_check.py             the census table
     python3 ref/psi3/kl0_check.py --suite     the pins, one PASS line (in run_tests.sh)
     python3 ref/psi3/kl0_check.py --seq       the longest held stretch, in lockstep
+    python3 ref/psi3/kl0_check.py --synth     the SYNTHETIC sweep (second milestone)
     python3 ref/psi3/kl0_check.py --inject NAME [--suite]
     python3 ref/psi3/kl0_check.py --injections [--check]
 
@@ -57,7 +58,13 @@ address, sysidat; the conditional end at 1121 / 1131).
 RESULT LABELS
 equal / DIFFER (a compared field differs; printed with the field) / STOP
 (the stand-in or the PU refuses; printed with the reason) / NO FORM (a
-kind with no set-up form: not run).  The suite pins the counts.
+kind with no set-up form: not run) / FINDING (the held words differ from
+psi/kl0.py where kl0.py's answer is out of the machine's range: a 32-bit
+overflow) / REFUSED (SYNTHETIC only: kl0.py refuses the operands; the
+held words' answer is printed).  A run that reaches the fail word or
+the exception entry (kl0_pu.LEAVE) stops there and is judged against
+whether the model went on to the next cell (run_sample).  The suite
+pins the counts.
 
 Injections, OBSERVED: INJ_OBSERVED below (the pin keys each moves);
 --injections --check re-runs every one in its own process and fails
@@ -121,7 +128,7 @@ def shape(idx, v, pre):
         return (shape_of(pre[b]) if b in pre else 'unset',)
     if form == 'c16':
         return ('imm<0' if v & 0x8000 else 'imm>=0',)
-    if form in ('x', 'x_c8'):
+    if form in ('x', 'x_c8', 'x_c16_tag'):
         return (shape_of(pre[a]) if a in pre else 'unset',)
     if form == 'xy_imm':
         return tuple(shape_of(pre[r]) if r in pre else 'unset' for r in (a, b))
@@ -129,7 +136,10 @@ def shape(idx, v, pre):
 
 
 def workload():
-    """Run the held workload; yield (code id, offset, cell tag, value, pre, post)."""
+    """Run the held workload; yield (code id, offset, cell tag, value, pre,
+    post, went_on): went_on is True when the model's next instruction is
+    the next cell of the same code (the instruction succeeded and did not
+    jump), False when it is elsewhere (it failed, jumped or called)."""
     out = []
     orig = kl0.Machine.__init__
 
@@ -139,7 +149,8 @@ def workload():
 
         def tr(code, c):
             if pending:
-                out.append(pending.pop() + (dict(self.x),))
+                p = pending.pop()
+                out.append(p + (dict(self.x), (code.id, c[0]) == (p[0], p[1] + 1)))
             if c[1] in (0x20, 0x21) and isinstance(c[3], int):
                 pending.append((code.id, c[0], c[1], c[3], dict(self.x)))
         self.trace = tr
@@ -151,8 +162,15 @@ def workload():
     return out
 
 
-def run_sample(cell_tag, v, pre, post):
-    """-> ('equal' | 'DIFFER' | 'STOP', detail, words)"""
+def run_sample(cell_tag, v, pre, post, went_on=True):
+    """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words)
+
+    A run that reaches kl0_pu.LEAVE stops there: 'fail' is equal when the
+    model did not go on to the next cell (it failed), DIFFER when it did;
+    'exception' is a FINDING when the model's result is beyond 32 bits
+    (the held words trap where psi/kl0.py computes an unbounded integer),
+    else DIFFER.  A run that ends normally while the model failed is
+    DIFFER."""
     proj = Proj()
     pu = kl0_pu.KL0PU()
     for r in range(32):
@@ -168,6 +186,21 @@ def run_sample(cell_tag, v, pre, post):
         return 'STOP', 'S stage: %s' % e.args[0], 0
     except PU.Unmodelled as e:
         return 'STOP', 'held word %s' % e, getattr(e, 'words', 0)
+    words = ' '.join('%04x' % c['micro_pc'] for c in pu.cycles)
+    if pu.reached:
+        kind, at = pu.reached
+        if kind == 'fail':
+            if went_on:
+                return 'DIFFER', 'held words fail (%04x), the model went on' % at, n
+            return 'equal', 'words %s -> fail' % words, n
+        big = [r for r, t in post.items() if isinstance(t, int) and not isinstance(t, bool)
+               and proj(t) is None]
+        if big:
+            return 'FINDING', 'held words take the exception (%04x); the model computes' \
+                ' %d, beyond 32 bits' % (at, post[big[0]]), n
+        return 'DIFFER', 'held words take the exception (%04x)' % at, n
+    if not went_on and post is not None:
+        return 'DIFFER', 'held words end, the model did not go on (failed)', n
     diffs = []
     for r in sorted(set(post) | {r for r in range(32) if not PU.is_stale(pu.an.get(r))}):
         want = proj(post[r]) if r in post else None
@@ -180,7 +213,7 @@ def run_sample(cell_tag, v, pre, post):
         diffs.append('memory written %r' % (pu.writes[:2],))
     if diffs:
         return 'DIFFER', '; '.join(diffs[:3]), n
-    return 'equal', 'words %s' % ' '.join('%04x' % c['micro_pc'] for c in pu.cycles), n
+    return 'equal', 'words %s' % words, n
 
 
 def fmtw(w):
@@ -191,16 +224,16 @@ def census(samples=None):
     """-> {(idx, shape): row}; row: dict(n, run, equal, DIFFER, STOP, first, detail)"""
     samples = samples if samples is not None else workload()
     rows = collections.OrderedDict()
-    for cid, off, ct, v, pre, post in samples:
+    for cid, off, ct, v, pre, post, went_on in samples:
         idx = sysidat.index('pmi' if ct == 0x20 else 'blt', v >> 24)
         key = (idx, shape(idx, v, pre))
-        r = rows.setdefault(key, dict(n=0, run=0, equal=0, DIFFER=0, STOP=0, first='%s@%x' % (cid, off),
+        r = rows.setdefault(key, dict(n=0, run=0, equal=0, DIFFER=0, STOP=0, FINDING=0, first='%s@%x' % (cid, off),
                                       details=collections.Counter(), words=collections.Counter()))
         r['n'] += 1
         if idx not in kl0_pu.FORMS0 or r['run'] >= SAMPLES_PER_SHAPE:
             continue
         r['run'] += 1
-        res, det, n = run_sample(ct, v, pre, post)
+        res, det, n = run_sample(ct, v, pre, post, went_on)
         r[res] += 1
         if res != 'equal':
             r['details'][res + ' ' + det] += 1
@@ -221,7 +254,7 @@ def summary(rows):
         s['executed'] += r['n']
         if idx in kl0_pu.FORMS0:
             s['formed'] += r['n']
-            for k in ('run', 'equal', 'DIFFER', 'STOP'):
+            for k in ('run', 'equal', 'DIFFER', 'FINDING', 'STOP'):
                 s[k] += r[k]
                 kinds[idx][k] += r[k]
             kinds[idx]['shapes'] += 1
@@ -288,11 +321,13 @@ def lockstep(stretch):
         if w is not None:
             pu.an[r] = w
     matched = 0
-    for cid, off, ct, v, pre, post in stretch:
+    for cid, off, ct, v, pre, post, went_on in stretch:
         try:
             kl0_pu.run(pu, ct, v)
         except (S.SStageUnknown, PU.Unmodelled) as e:
             return matched, 'STOP @%x: %s' % (off, e)
+        if pu.reached:
+            return matched, 'STOP @%x: the held words leave by %s %04x' % ((off,) + pu.reached)
         for r in range(32):
             want = proj(post[r]) if r in post else None
             got = pu.an.get(r)
@@ -321,18 +356,137 @@ def seq_report(samples, top=3):
     return out
 
 
+# ---- the SYNTHETIC sweep (--synth; second milestone)
+# The held instruction cells of the arithmetic kinds and get_integer, each
+# run again with SYNTHETIC integer operands in place of the held ones: the
+# first held cell of the kind (its register bytes and constant as the held
+# code has them) is kept, A[x] (and A[y]) take every value of SYNTH_VALUES
+# (pairs from SYNTH_PAIRS), and the held words' result is compared with
+# psi/kl0.py's own op_ method run on the same registers (a bare Machine:
+# x, nxt and fail only; kl0.py is not changed).  Labels as the census,
+# and REFUSED: kl0.py refuses the operands (the held words' answer is
+# printed, an input for the PSI side, not a FINDING).
+SYNTH_VALUES = (0, 1, -1, 2, -2, 3, -3, 7, -7, 10, -10, 100, -100, 0x7fff, -0x8000, 46340, 46341,
+                65536, -65536, 123456789, -123456789, 0x3fffffff, 0x40000000, 0x7fffffff,
+                -0x7fffffff, -0x80000000)
+SYNTH_PAIRS = (0, 1, -1, 7, -7, 0x7fffffff, -0x80000000, 0x40000000, -0x40000001, 123456789)
+SYNTH_KINDS = (0x140, 0x141, 0x145, 0x146, 0x148, 0x149, 0x027)
+
+
+def model_op(ct, v, pre):
+    """psi/kl0.py's op for the cell on registers pre -> (went_on, post) or
+    ('REFUSED', the refusal's text)."""
+    rows = {(r['class'], r['opcode']): r for r in kl0.load_table() if r['witness'].strip()}
+    r = rows[('pmi' if ct == 0x20 else 'blt', '%02x' % (v >> 24))]
+    m = kl0.Machine.__new__(kl0.Machine)
+    m.x = dict(pre)
+    went = []
+    m.nxt = lambda code, off, k=1: went.append(k == 1)
+    m.fail = lambda: went.append(False)
+    a, b, c = (v >> 16) & 255, (v >> 8) & 255, v & 255
+    try:
+        getattr(m, 'op_' + r['mnemonic'])(None, 0, a, b, c, v)
+    except kl0.Refusal as e:
+        return 'REFUSED', str(e)
+    except (KeyError, AttributeError, TypeError) as e:     # a bare Machine lacks it
+        return 'REFUSED', 'the model raised %r' % e
+    return went[0], m.x
+
+
+def refused_answers(srows):
+    """{dividend: the held words' quotient} of the REFUSED rows."""
+    out = {}
+    for k, ops, lab, det in srows:
+        if lab == 'REFUSED' and ' = ' in det:
+            out[ops[0]] = int(det.rsplit(' = ', 1)[1])
+        elif lab == 'REFUSED':
+            out[ops[0]] = det
+    return out
+
+
+def synth(samples):
+    """-> {kind name: Counter of labels}, [(kind, operands, label, detail)]"""
+    first = {}
+    for smp in samples:
+        idx = kind(smp)
+        if idx in SYNTH_KINDS and idx not in first:
+            first[idx] = smp
+    out, rows = {}, []
+    for idx in SYNTH_KINDS:
+        if idx not in first or idx not in kl0_pu.FORMS0:
+            continue            # under an injection: the kind is not run (its pin moves)
+        cid, off, ct, v, pre, post, went_on = first[idx]
+        a, b = (v >> 16) & 255, (v >> 8) & 255
+        form = kl0_pu.FORMS0[idx][0]
+        cases = [(x,) for x in SYNTH_VALUES] if form != 'xy_imm' else \
+            [(x, y) for x in SYNTH_PAIRS for y in SYNTH_PAIRS]
+        cnt = out.setdefault(name(idx), collections.Counter())
+        for ops in cases:
+            pre2 = {r: t for r, t in pre.items() if isinstance(t, int) and not isinstance(t, bool)}
+            pre2[a] = ops[0]
+            if len(ops) > 1:
+                pre2[b] = ops[1]
+            m = model_op(ct, v, pre2)
+            if m[0] == 'REFUSED':
+                proj = Proj()
+                lab = 'REFUSED'
+                pu = kl0_pu.KL0PU()
+                for r in range(32):
+                    pu.an[r] = PU.STALE
+                for r, t in pre2.items():
+                    pu.an[r] = proj(t)
+                try:
+                    kl0_pu.run(pu, ct, v)
+                    c = v & 255
+                    w = pu.an.get(c)
+                    held = 'the held words %s' % (
+                        'leave by %s %04x' % pu.reached if pu.reached else
+                        'give A%02x = %d' % (c, w[1] - (1 << 32) if w[1] >> 31 else w[1]))
+                except (S.SStageUnknown, PU.Unmodelled) as e:
+                    held = 'STOP %s' % e
+                rows.append((name(idx), ops, lab, held))
+                cnt[lab] += 1
+                continue
+            res, det, _ = run_sample(ct, v, pre2, m[1], m[0])
+            cnt[res] += 1
+            if res != 'equal':
+                rows.append((name(idx), ops, res, det))
+    return out, rows
+
+
 # ---- pins
-# (run, equal, differ, stop, shapes, shapes all equal, held words of the equal runs)
+# (run, equal, differ, FINDING, stop, shapes, shapes all equal, held word paths)
+MUL_WORDS = '11ad 11ae 1412 1413 1414 141a 141b 141c 141d'
 PINNED = {
-    'pmi 21 GVART': (70, 28, 0, 42, 5, 1, '0454 0455'),
-    'pmi a3 PVALT': (196, 196, 0, 0, 6, 6, '0c02'),
-    'pmi a7 PINT': (42, 42, 0, 0, 2, 2, '0806'),
-    'blt 40 ADD': (61, 40, 0, 21, 2, 1, '1120 1121'),
-    'blt 41 SUB': (11, 1, 0, 10, 2, 1, '1130 1131'),
-    'blt 45 ADDcnst': (48, 40, 0, 8, 2, 1, '11a1 11a2'),
-    'blt 46 SUBcnst': (45, 40, 0, 5, 2, 1, '11a7 11a8'),
+    'pmi 21 GVART': (70, 28, 0, 0, 42, 5, 1, '0454 0455'),
+    'pmi a3 PVALT': (196, 196, 0, 0, 0, 6, 6, '0c02'),
+    'pmi a7 PINT': (42, 42, 0, 0, 0, 2, 2, '0806'),
+    'blt 40 ADD': (61, 40, 0, 0, 21, 2, 1, '1120 1121'),
+    'blt 41 SUB': (11, 1, 0, 0, 10, 2, 1, '1130 1131'),
+    'blt 45 ADDcnst': (48, 40, 0, 0, 8, 2, 1, '11a1 11a2'),
+    'blt 46 SUBcnst': (45, 40, 0, 0, 5, 2, 1, '11a7 11a8'),
+    # second milestone
+    'blt 48 MULcnst': (16, 16, 0, 0, 0, 1, 1, MUL_WORDS + ' 141e / ' + MUL_WORDS +
+                       ' 141f 1420 1426 1427 1428 1402 1424 1425 142b 142c 142d 142e 142f 1430'),
+    'blt 49 DIVcnst': (23, 22, 0, 0, 1, 2, 1, '7 paths, sha1 b9344429b89a'),
+    'pmi 27 GINT': (47, 7, 0, 0, 40, 2, 1, '0026 0018 / 0026 0018 0019 -> fail'),
 }
-PINNED_TOTAL = (24718, 98, 819)     # executed, kinds executed, executed with a form
+# the SYNTHETIC sweep (--synth): {kind: {label: count}} and the held words'
+# answers where psi/kl0.py refuses (divide_constant of a negative dividend
+# by the held cell's constant 4)
+SYNTH_PINNED = {
+    'blt 40 ADD': {'equal': 82, 'FINDING': 18},
+    'blt 41 SUB': {'equal': 82, 'FINDING': 18},
+    'blt 45 ADDcnst': {'equal': 25, 'FINDING': 1},
+    'blt 46 SUBcnst': {'equal': 25, 'FINDING': 1},
+    'blt 48 MULcnst': {'equal': 21, 'FINDING': 5},
+    'blt 49 DIVcnst': {'equal': 15, 'REFUSED': 11},
+    'pmi 27 GINT': {'equal': 26},
+}
+SYNTH_REFUSED_PINNED = {-1: 0, -2: 0, -3: 0, -7: -1, -10: -2, -100: -25, -32768: -8192,
+                        -65536: -16384, -123456789: -30864197, -2147483647: -536870911,
+                        -2147483648: -536870912}
+PINNED_TOTAL = (24718, 98, 1489)     # executed, kinds executed, executed with a form
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 32, 32,
                'STOP @59: pmi 2a GLIST, no set-up form')]
 
@@ -349,6 +503,25 @@ INJECTIONS = {
     'c8_in_mdr1': lambda: kl0_pu.FORMS0.update({0x145: ('c8_mdr1', None, ()), 0x146: ('c8_mdr1', None, ())}),
     'no_scope_guard': lambda: setattr(kl0_pu, 'kl1_scoped', lambda: {-1}),
     'opaque_guard_off': lambda: setattr(kl0_pu, 'TAG_CNDF', ()),
+    # second milestone
+    'tgt_52c0': lambda: setattr(kl0_pu, 'KL0_TGT', 0x52c0),
+    'tgt_col_tdpf': lambda: setattr(kl0_pu, 'TGT_COLUMN', lambda tdpf: tdpf),
+    'tgt_none': lambda: setattr(kl0_pu, 'KL0_TGT', None),
+    'cnd5_ne': lambda: PU.COND_RULES.update({5: lambda pu, upc, x, a: pu.alu_seen[2] & M32 != 0}),
+    'leave_off': lambda: setattr(kl0_pu, 'LEAVE', {}),
+    'seed_stale_off': lambda: setattr(kl0_pu, 'SEED_STALE', False),
+    'mul_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].clear(),
+    'mul_shift_off': lambda: kl0_pu.KL0_WORDS['GSET_SHIFT_WORDS'].difference_update(
+        {0x141d, 0x1424, 0x1425, 0x1427, 0x142c, 0x142e}),
+    'mul_jr_off': lambda: kl0_pu.KL0_WORDS['MULTIWAY_JR_WORDS'].clear(),
+    'div_prior_off': lambda: kl0_pu.KL0_WORDS['PRIOR_WORDS'].clear(),
+    'div_shift_off': lambda: kl0_pu.KL0_WORDS['GSET_SHIFT_WORDS'].difference_update(
+        {0x148e, 0x1492, 0x1493, 0x1494, 0x1497, 0x1498, 0x149b, 0x149c, 0x1485, 0x1486,
+         0x1441, 0x1442}),
+    'div_alf_ovf_off': lambda: kl0_pu.KL0_WORDS['ALF_OVF_WORDS'].clear(),
+    'div_const_off': lambda: kl0_pu.KL0_WORDS['MCF_EM1_CONST_WORDS'].clear(),
+    'div_j1_off': lambda: kl0_pu.KL0_WORDS['J1_CNDF_WORDS'].clear(),
+    'gint_form_off': lambda: kl0_pu.FORMS0.pop(0x027),
 }
 
 
@@ -360,26 +533,50 @@ def pin_state(rows):
     for (idx, sh), r in rows.items():
         for d in r['words']:
             paths[idx].add(d[len('words '):])
-    return {name(i): (k['run'], k['equal'], k['DIFFER'], k['STOP'], k['shapes'], k['shapes_equal'],
-                      ' / '.join(sorted(paths[i])))
+    return {name(i): (k['run'], k['equal'], k['DIFFER'], k['FINDING'], k['STOP'], k['shapes'],
+                      k['shapes_equal'], fmt_paths(paths[i]))
             for i, k in sorted(kinds.items())}, (s['executed'], s['kinds_executed'], s['formed'])
 
 
-# OBSERVED (2026-12-06): the pin keys each injection moves ('' = none).
+def fmt_paths(ps):
+    """Up to two held-word paths verbatim; more as a count and a digest."""
+    import hashlib
+    j = ' / '.join(sorted(ps))
+    if len(ps) <= 2:
+        return j
+    return '%d paths, sha1 %s' % (len(ps), hashlib.sha1(j.encode()).hexdigest()[:12])
+
+
+# OBSERVED (2026-12-06; second milestone 2026-12-07, every set re-observed):
+# the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, pmi 21 GVART, pmi a3 PVALT, '
-                 'pmi a7 PINT, seq',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, pmi a7 PINT, seq',
-    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, pmi 21 GVART, seq, total',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi a7 PINT, seq, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth refused',
+    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, seq, total, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
     'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT',
     'c16_unsigned': 'pmi a7 PINT',
-    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, pmi a7 PINT, seq',
+    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
     'twin_off_put_value_as_integer': 'pmi a3 PVALT',
-    'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, seq',
-    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, seq',
-    'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq',
+    'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD, synth blt 46 SUBcnst, synth blt 48 MULcnst',
+    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth refused',
+    'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst',
     'no_scope_guard': '',
     'opaque_guard_off': 'pmi 21 GVART',
+    'tgt_52c0': 'pmi 27 GINT, synth pmi 27 GINT',
+    'tgt_col_tdpf': 'pmi 27 GINT, synth pmi 27 GINT',
+    'tgt_none': 'pmi 27 GINT, synth pmi 27 GINT',
+    'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT',
+    'leave_off': 'pmi 27 GINT, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth pmi 27 GINT',
+    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
+    'mul_cnd1_off': 'blt 48 MULcnst, synth blt 48 MULcnst',
+    'mul_shift_off': 'blt 48 MULcnst, synth blt 48 MULcnst',
+    'mul_jr_off': 'blt 48 MULcnst, synth blt 48 MULcnst',
+    'div_prior_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
+    'div_shift_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
+    'div_alf_ovf_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
+    'div_const_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
+    'div_j1_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
+    'gint_form_off': 'pmi 27 GINT, total, synth pmi 27 GINT',
 }
 
 
@@ -414,6 +611,13 @@ def main(argv):
         INJECTIONS[argv[1]]()
         argv = argv[2:]
     samples = workload()
+    if argv[:1] == ['--synth']:
+        sy, srows = synth(samples)
+        for k, v in sy.items():
+            print('%-16s %s' % (k, ', '.join('%s %d' % kv for kv in sorted(v.items()))))
+        for k, ops, lab, det in srows:
+            print('  %-16s %-26s %-8s %s' % (k, ops, lab, det))
+        return 0
     if argv[:1] == ['--seq']:
         for cid, off, n, m, stop in seq_report(samples):
             print('%s @%x: %d instructions, %d matched in lockstep; %s' % (cid, off, n, m, stop))
@@ -430,15 +634,27 @@ def main(argv):
             bad.append('seq: got %r, pinned %r' % (seq, PINNED_SEQ))
         if tot != PINNED_TOTAL:
             bad.append('total: got %r, pinned %r' % (tot, PINNED_TOTAL))
+        sy, srows = synth(samples)
+        sy = {k: dict(v) for k, v in sy.items()}
+        for k in sorted(set(sy) | set(SYNTH_PINNED)):
+            if sy.get(k) != SYNTH_PINNED.get(k):
+                bad.append('synth %s: got %r, pinned %r' % (k, sy.get(k), SYNTH_PINNED.get(k)))
+        ref = refused_answers(srows)
+        if ref != SYNTH_REFUSED_PINNED:
+            bad.append('synth refused: got %r, pinned %r' % (ref, SYNTH_REFUSED_PINNED))
         for b in bad:
             print('FAIL kl0_check ' + b)
         if not bad:
-            print('PASS kl0_check: %d samples run, %d equal, 0 differ, %d stop (%s); lockstep '
-                  '%s @%x %d/%d, %s' % (
+            print('PASS kl0_check: %d samples run, %d equal, %d differ, %d FINDING, %d stop (%s);'
+                  ' lockstep %s @%x %d/%d, %s; SYNTHETIC %d cases: %s' % (
                       sum(v[0] for v in got.values()), sum(v[1] for v in got.values()),
-                      sum(v[3] for v in got.values()),
+                      sum(v[2] for v in got.values()), sum(v[3] for v in got.values()),
+                      sum(v[4] for v in got.values()),
                       ', '.join('%s %d/%d' % (k.split()[2], v[1], v[0]) for k, v in sorted(got.items())),
-                      seq[0][0], seq[0][1], seq[0][3], seq[0][2], seq[0][4]))
+                      seq[0][0], seq[0][1], seq[0][3], seq[0][2], seq[0][4],
+                      sum(sum(v.values()) for v in sy.values()),
+                      ', '.join('%s %d' % (lab, sum(v.get(lab, 0) for v in sy.values()))
+                                for lab in ('equal', 'FINDING', 'REFUSED', 'DIFFER', 'STOP'))))
         return 1 if bad else 0
     table(rows)
     return 0

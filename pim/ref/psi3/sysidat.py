@@ -53,8 +53,19 @@ docs/pu_microcode_inference.md 5 have the rest)
    1, tags 17..22: 10..1a), the shape KL1's 5300 column 3 has over
    VECT0o..; tags 16..22 are svct0..svct6 in layers/KL0.md 2's table
    (pairing INFERENCE there).  MEASURED; meaning INFERENCE: both are
-   KL0 tables.  Which column a KL0 case_tag_setup selects is NOT
-   decided, so the KL0 PU (kl0_pu.py) raises on any tag dispatch.
+   KL0 tables.
+6. Which table and column the KL0 S stage reads (second milestone,
+   MEASURED; 'kl0_tgt'): of the KL0 entries with TDPF non-zero, 19 reach
+   a case_branch (JMPF 2: base = its address + EM3 signed; JMPF 3 with
+   CNDF 0: the page-relative base) on their straight line from the start
+   before any E-stage case_tag_setup (CNDF 7 EM1 30-3f), so the TDAR it
+   ORs in is the S stage's.  For each, every byte of the candidate
+   column is ORed into the base: 5280 at column 7 - TDPF (KL1's rule,
+   setup.TDAR_COLUMN) lands 184 of 184 bytes on non-zero syspsi words
+   with no byte overlapping the base's bits; 5280 at column TDPF lands
+   131 of 144 (12 clash), 52c0 118 of 157 / 118 of 139, the KL1 table
+   5300 189 of 295 / 205 of 299.  So KL0's tag table is 5280, column
+   7 - TDPF (kl0_pu.KL0_TGT); the 52c0 table's role is open.
 
 Usage:
     python3 ref/psi3/sysidat.py --check        the pins (in run_tests.sh)
@@ -148,6 +159,54 @@ def svct_columns(st):
     return out
 
 
+def first_case_branch(psi, a, depth=0):
+    """The first case_branch on the straight line from a: ('S', its
+    address, base) when no E-stage case_tag_setup precedes it, ('E', ...)
+    when one does, None when the line ends or branches first."""
+    import mekbn
+    for k in range(a, a + 12):
+        x = psi[k]
+        if not x:
+            return None
+        if mekbn.field(x, 'CNDF') == 7 and 0x30 <= mekbn.field(x, 'EM1') <= 0x3f:
+            return ('E', k, None)
+        j = mekbn.field(x, 'JMPF')
+        if j == 2:
+            d = mekbn.field(x, 'EM3')
+            return ('S', k, k + (d - 16 if d >= 8 else d))
+        if j == 3 and mekbn.field(x, 'CNDF') == 0:
+            return ('S', k, k & ~0x3ff | mekbn.field(x, 'EM') & 0x3ff)
+        kind, t, falls = mekbn.flow(k, x)
+        if kind == 'jump' and not falls and t is not None and t != k and depth < 2:
+            return first_case_branch(psi, t, depth + 1)
+        if not falls:
+            return None
+    return None
+
+
+def kl0_tgt(st):
+    """{'TABLE column-rule': (entries, bytes, landed, clashing with the base)}"""
+    out = {}
+    tabs = {b: pu_sysinit.tgt(st, b) for b in (0x5280, 0x52c0, 0x5300)}
+    for i in range(0x200):
+        if not st.idat[i] or fields(st.idat[i])['TDPF'] == 0:
+            continue
+        tdpf = fields(st.idat[i])['TDPF']
+        fc = first_case_branch(st.psi, start(st.idat, i))
+        if not fc or fc[0] != 'S':
+            continue
+        base = fc[2]
+        for b, T in tabs.items():
+            for rule, col in (('7-TDPF', 7 - tdpf), ('TDPF', tdpf)):
+                ys = set(T[col])
+                r = out.setdefault('%04x %s' % (b, rule), [0, 0, 0, 0])
+                r[0] += 1
+                r[1] += len(ys)
+                r[2] += sum(1 for y in ys if not base & y and st.psi[base | y])
+                r[3] += sum(1 for y in ys if base & y)
+    return {k: tuple(v) for k, v in sorted(out.items())}
+
+
 def measure(st=None):
     st = st or pu_store.stores()
     idat, fw, psi = st.idat, st.fw, st.psi
@@ -173,6 +232,7 @@ def measure(st=None):
         ('put_value_t', 'pmi', 0xa3), ('put_integer', 'pmi', 0xa7), ('add', 'blt', 0x40),
         ('proceed', 'pmi', 0xf0), ('allocate', 'pmi', 0x5f), ('get_integer', 'pmi', 0x27))}
     m['svct_columns'] = svct_columns(st)
+    m['kl0_tgt'] = kl0_tgt(st)
     return m
 
 
@@ -194,6 +254,9 @@ PINNED = {
     'named': {'put_value_t': 'PVALT', 'put_integer': 'PINT', 'add': 'ADD',
               'proceed': 'PROC', 'allocate': 'ALLOC', 'get_integer': 'GINT'},
     'svct_columns': {'5280': [5], '52c0': [1]},
+    'kl0_tgt': {'5280 7-TDPF': (19, 184, 184, 0), '5280 TDPF': (19, 144, 131, 12),
+                '52c0 7-TDPF': (19, 157, 118, 28), '52c0 TDPF': (19, 139, 118, 11),
+                '5300 7-TDPF': (19, 295, 189, 87), '5300 TDPF': (19, 299, 205, 72)},
 }
 
 INJECTIONS = {
@@ -234,13 +297,18 @@ def check(verbose=True):
         fails.append('NANO differs from ref/pu/setup.NANO')
     for f in fails:
         print('FAIL sysidat ' + f)
+    t = got['kl0_tgt']
+    if [k for k, v in t.items() if v[2] == v[1] and not v[3]] != ['5280 7-TDPF']:
+        fails.append('kl0_tgt: the only full landing is not 5280 at 7 - TDPF')
     if not fails and verbose:
         print('PASS sysidat: %d words, %d populated (%d KL0 + %d alternates); %d of 512 equal '
               'to pimm.MEkbn classes 0/1, the other 16 at 0x400-0x40f; starts land %d/%d; '
-              'kl0_opcodes.tsv %d/%d rows populated' % (
+              'kl0_opcodes.tsv %d/%d rows populated; KL0 tag table 5280 column 7 - TDPF lands '
+              '%d/%d case_branch bytes over %d entries, no other candidate all' % (
                   got['words'], got['populated'], got['populated_kl0'], got['alt_equal'],
                   got['equal_kl1_table'], got['start_lands'], got['populated'],
-                  got['tsv_populated'], got['tsv_rows']))
+                  got['tsv_populated'], got['tsv_rows'], t['5280 7-TDPF'][2],
+                  t['5280 7-TDPF'][1], t['5280 7-TDPF'][0]))
     return not fails
 
 

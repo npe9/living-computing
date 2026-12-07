@@ -20,11 +20,12 @@ WHAT IS HELD AND WHAT IS STOOD IN
   name image-2 addresses; below 0x6800 syspsi holds different code at
   those addresses, so a KL0 run that executes one of them raises
   (KL1_SCOPED) instead of borrowing a KL1 decision.  The KL1 tag table
-  (5300) is replaced by a table that raises: which of sysinit's 5280 /
-  52c0 is KL0's, and which column a KL0 set-up selects, is open
-  (sysidat.py item 5).  pu.py's KL1 dereference (setup.deref, KL1 tag
-  numbers) is not used: the stand-in refuses a non-integer where the
-  KL1 form dereferences.
+  (5300) is replaced by KL0's, sysinit 5280 read at column 7 - TDPF
+  (second milestone, MEASURED: sysidat.py item 6).  pu.py's KL1
+  dereference (setup.deref, KL1 tag numbers) is not used: the stand-in
+  refuses a non-integer where the KL1 form dereferences.
+- CARRIED, WORD-SCOPED (second milestone): the multiply and divide
+  routines' words take their image-2 twins' readings (KL0_WORDS).
 - OURS: the S stage (FORMS0 below), the instruction register (the KL0
   cell's tag and value, cell tag 0x20 pmi / 0x21 blt), and the
   projection of psi/kl0.py's terms to (tag, value) words (kl0_check.py).
@@ -58,6 +59,7 @@ sys.path.insert(0, HERE)
 import mekbn          # noqa: E402
 import pu as PU       # noqa: E402
 import pu_store       # noqa: E402
+import pu_sysinit     # noqa: E402
 import setup as S     # noqa: E402
 import sysidat        # noqa: E402
 
@@ -82,12 +84,36 @@ _SCOPED = []
 
 
 class NoTGT(object):
-    """The KL0 tag table: not decided (sysidat.py item 5)."""
+    """A tag table that raises (the injection 'tgt_none': the first
+    milestone's state, before sysidat.py's kl0_tgt measurement)."""
 
     def __getitem__(self, k):
-        raise PU.Unmodelled(PU._UPC[0], 'KL0 tag dispatch: which TGT (5280 / 52c0) and'
-                            ' column KL0 uses is not decided')
+        raise PU.Unmodelled(PU._UPC[0], 'KL0 tag dispatch: no tag table')
 
+
+# The KL0 tag table (second milestone, MEASURED by sysidat.py 'kl0_tgt'):
+# sysinit 5280, read with KL1's column rule 7 - TDPF (setup.TDAR_COLUMN).
+# Of the 19 KL0 entries with TDPF non-zero whose first case_branch takes
+# the S stage's TDAR, 5280 at 7 - TDPF lands every byte of its column on a
+# non-zero syspsi word (184 of 184, no byte clashing with the base); 52c0
+# and the KL1 table 5300 do not, nor does column TDPF.  Injections
+# 'tgt_52c0', 'tgt_col_tdpf', 'tgt_none'.
+KL0_TGT = 0x5280
+TGT_COLUMN = S.TDAR_COLUMN    # 7 - TDPF (injection tgt_col_tdpf: TDPF)
+
+# Where a KL0 instruction leaves the routine other than by its end word
+# (second milestone; INFERENCE from the held words, MEASURED counts):
+# 08c3 the common fail word (145 held jumps to it, each after XR := R18;
+# FAIL's own start 08c1 enters beside it), 682c the exception entry (155
+# held jumps; the words before it put the code in W10, as 11a5 / 11af).
+# A run that reaches one stops there with pu.reached = ('fail' | 'exception',
+# address); the micro stack is dropped (a fail / exception does not return).
+LEAVE = {0x08c3: 'fail', 0x682c: 'exception'}
+# Registers the model does not hold (the firmware's W and R files) start
+# STALE: a non-decisive read passes, a decisive use raises (OURS; as the
+# A registers the model never set).  Second milestone: before, a read of
+# one raised at once ('never set'), which stopped the divide at 1490.
+SEED_STALE = True
 
 # FORMS0: decode index -> (form, the KL1 twin's name, nano fields that may
 # differ from the twin's)
@@ -109,7 +135,71 @@ FORMS0 = {
     # is refused here, not computed.
     0x145: ('x_c8', None, ()),
     0x146: ('x_c8', None, ()),
+    # second milestone: multiply_constant / divide_constant have
+    # add_constant's nano-code in every field (MEASURED, kl0_pu --counts),
+    # so the same form (OURS, with the same support): 11ad / 11b1 test
+    # MDR1 and go to the multiply 1412 / the divide 1439.
+    0x148: ('x_c8', None, ()),
+    0x149: ('x_c8', None, ()),
+    # get_integer A, n (OURS, with support): 0026 compares MDR1 - MDR2
+    # (CNDF 5, eq) and case_branches (JMPF 3) to 0010 | TDAR, where the
+    # TGT byte of an integer (tag 0, column 7 - 1 = 6) is 08: 0018 ends
+    # if the values were equal, else 0019 goes to the fail word.  So the
+    # S stage leaves A[x] in MDR1, the sign-extended immediate (tag EMO2)
+    # in MDR2 and TDAR := TGT[7 - TDPF][A[x]'s tag].  Only an integer
+    # A[x] is run (a variable binds: memory, not modelled).
+    0x027: ('x_c16_tag', None, ()),
 }
+# KL0_WORDS: ref/pu rules decided on image-2 words, carried to the syspsi
+# words a KL0 run reaches (INFERENCE, word-scoped to syspsi; see
+# README.md "Carried rules").  {pu.py set name: syspsi addresses}.  Each
+# address joins the set only while that word is evaluated, so no KL1 run
+# in the same process sees it; kl1_scoped() is measured without them.
+#
+# The multiply 1412-1430 (multiply_constant 11ad -> 11ae -> 1412; second
+# milestone).  It is the radix-16 digit loop of image 2's 24c0-24e8 (the
+# multiply of F3 family (A), itself U3e's 1d92-1da7) at offset 10c0, with
+# its digit table at 1400 | JR (24c0 | jr) and its own tail 1428-1430.
+# 1400-1428 against 24c0-24e8 (kl0_pu.py --counts): 9 words equal, 7 differ
+# only in page bits, 13 in at most 4 bits, 12 in more (the table rows,
+# 1424, 1428).  Readings carried:
+#   CND1_WORDS 1414 1418 1419 (= 24d4 24d8 24d9, equal words: 'carry'
+#     a >= b, the factor order |x| - |y| and the signs);
+#   GSET_SHIFT_WORDS 141d 1425 1427 (= 24dd 24e5 24e7, within 4 bits) and
+#     1424 142c 142e (shift_right_32m / shift_left with no close twin: the
+#     generic ALF 3 reading only);
+#   SPECIAL_DST_WRBF_WORDS 1427 (= 24e7: JR := the ALU result);
+#   MULTIWAY_JR_WORDS 1428 (goto 1400 | JR; 24e8's role, not its word).
+# All INFERENCE, word-scoped to syspsi.  Discriminated by the product
+# (kl0_check.py: the held samples and the SYNTHETIC sweep); injections
+# 'mul_cnd1_off', 'mul_shift_off', 'mul_jr_off'.
+KL0_WORDS = {
+    'CND1_WORDS': {0x1414, 0x1418, 0x1419},
+    'GSET_SHIFT_WORDS': {0x141d, 0x1424, 0x1425, 0x1427, 0x142c, 0x142e},
+    'SPECIAL_DST_WRBF_WORDS': {0x1427},
+    'MULTIWAY_JR_WORDS': {0x1428},
+}
+# The divide 1489-14a4 (divide_constant 11b1 -> 1439 -> call 1489) is
+# image 2's 2521-253c word for word but for register selects and the page
+# bits (offset 1098; 148d = 2525, 148e = 2526, 1494 = 252c, 1496 = 252e,
+# ... equal), and divide_constant's tail 1439-1444 repeats 147d-1488 =
+# 2515-2520.  Each syspsi word takes its twin's reading (F3 family (A),
+# SYNTHETIC there; INFERENCE here, word-scoped):
+#   PRIOR_WORDS 148d (= 2525, the leading zeros);
+#   GSET_SHIFT_WORDS 148e 1492 1493 1494 1497 1498 149b 149c 1485 1486
+#     1441 1442 (= DIV_SHIFT_WORDS 2526 252a 252b 252c 252f 2530 2533 2534
+#     251d 251e, the last two through 1485 / 1486's equal words);
+#   ALF_OVF_WORDS 1490 (= 2528, the latched overflow; W14 for W12);
+#   MCF_EM1_CONST_WORDS 1494 1498 149b (= 252c 2530 2533);
+#   J1_CNDF_WORDS 1496 (= 252e, the return word forms its own COND).
+# Discriminated by the quotient; injections 'div_prior_off',
+# 'div_shift_off', 'div_alf_ovf_off', 'div_const_off', 'div_j1_off'.
+KL0_WORDS['PRIOR_WORDS'] = {0x148d}
+KL0_WORDS['GSET_SHIFT_WORDS'] |= {0x148e, 0x1492, 0x1493, 0x1494, 0x1497, 0x1498, 0x149b,
+                                  0x149c, 0x1485, 0x1486, 0x1441, 0x1442}
+KL0_WORDS['ALF_OVF_WORDS'] = {0x1490}
+KL0_WORDS['MCF_EM1_CONST_WORDS'] = {0x1494, 0x1498, 0x149b}
+KL0_WORDS['J1_CNDF_WORDS'] = {0x1496}
 TAG_CNDF = (8, 9, 0xa, 0xb, 0xc, 0xd, 0xe, 0xf)   # pu.COND_RULES' tag tests
 OPAQUE = 0x3f          # kl0_check.Proj's word for a term with no decided KL0 form
 # injection switches (kl0_check.py --inject)
@@ -126,19 +216,35 @@ class KL0PU(PU.PU):
         PU.PU.__init__(self, fw=st.fw)
         self.st = st
         self.img = st.psi if STORE == 'psi' else st.kl1_wcs
-        self.tgt = NoTGT()
+        self.tgt = NoTGT() if KL0_TGT is None else pu_sysinit.tgt(st, KL0_TGT)
+        self.reached = None
+        if SEED_STALE:
+            for n in range(32):
+                self.w.setdefault(n, PU.STALE)
+                self.r.setdefault(n, PU.STALE)
         if not _SCOPED:
             _SCOPED.append(kl1_scoped())
         self.scoped = _SCOPED[0]
 
     def step(self, upc):
+        if upc in LEAVE:
+            self.reached = (LEAVE[upc], upc)
+            self.mstk = []
+            return None
         if upc is not None and upc < SHARED_LO and upc in self.scoped:
             raise PU.Unmodelled(upc, 'KL1_SCOPED: a ref/pu rule scoped to image 2\'s word'
                                 ' %04x; syspsi holds other code there' % upc)
         return PU.PU.step(self, upc)
 
     def evaluate(self, upc):
-        c = PU.PU.evaluate(self, upc)
+        carried = [(name, PU.__dict__[name]) for name, ws in KL0_WORDS.items() if upc in ws]
+        for name, ws in carried:
+            ws.add(upc)
+        try:
+            c = PU.PU.evaluate(self, upc)
+        finally:
+            for name, ws in carried:
+                ws.discard(upc)
         if mekbn.field(self.img[upc], 'CNDF') in TAG_CNDF:
             seen = [v for _, v in c['reg_reads']] + list((c['alu_seen'] or ())[:2]) + \
                 [getattr(self, 's1_seen', None)]
@@ -197,6 +303,18 @@ def setup0(pu, idx):
         # no earlier word of the routine forms)
         pu.cond, pu.cond_cycle = S_COND, 'S'
         return start
+    if form == 'x_c16_tag':
+        d1 = operand(pu, 'x')
+        if d1[0] != nc['EMO2']:
+            raise S.SStageUnknown('%s on tag %02x: only an integer operand is run (a variable'
+                                  ' binds through memory)' % (st.mnemonic(idx), d1[0]))
+        c = v & 0xffff
+        if C16_SIGNED and c & 0x8000:
+            c -= 0x10000
+        pu.wr[mekbn.MDR1] = d1
+        pu.wr[mekbn.MDR2] = (nc['EMO2'], c & M32)
+        pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        return start
     if form == 'c16':
         c = v & 0xffff
         if C16_SIGNED and c & 0x8000:
@@ -232,3 +350,52 @@ def run(pu, cell_tag, value, limit=400):
     a = setup0(pu, idx)
     n = pu.run(a, limit)
     return idx, a, n
+
+
+def counts():
+    """The README's counts that no pin covers (they move when ref/pu adds
+    word-scoped sets or KL1 forms): word-scoped addresses, nano twins."""
+    st = pu_store.stores()
+    kl1 = {}
+    for n, (i, _, imm) in st.fw.kl1_entries().items():
+        f = S.nano(st.fw, i)
+        kl1.setdefault(tuple(f[k] for k in NANO_TWIN_FIELDS) + (imm is None,), []).append(n)
+    pop = [i for i in range(0x200) if st.idat[i]]
+    key = [tuple(sysidat.fields(st.idat[i])[k] for k in NANO_TWIN_FIELDS)
+           + ((st.idat[i] >> 35) & 3 == 0,) for i in pop]
+    tw = [k for k in key if k in kl1]
+    formed = [k for k in tw if any(n in S.FORMS for n in kl1[k])]
+    cnst = sysidat.fields(st.idat[0x145])
+    same = [i for i in (0x146, 0x148, 0x149) if sysidat.fields(st.idat[i]) == dict(
+        cnst, MAF=sysidat.fields(st.idat[i])['MAF'])]
+    print('word-scoped image-2 addresses (KL1_SCOPED): %d' % len(kl1_scoped()))
+    print('populated KL0 entries %d; with an exact nano twin in KL1 (ACF..EMO1 and the start'
+          ' form) %d, of them with a KL1 set-up form %d' % (len(pop), len(tw), len(formed)))
+    print('entries with add_constant\'s nano-code but MAF: %s' % ' '.join('%03x' % i for i in same))
+    for what, lo, hi, off in TWIN_RANGES:
+        print('%s %04x-%04x against image 2 %04x-: %s' % (what, lo, hi, lo + off,
+                                                          twin_compare(st, lo, hi, off)))
+
+
+# The KL0 routines whose words take their image-2 twins' readings (KL0_WORDS)
+TWIN_RANGES = (('multiply', 0x1400, 0x1428, 0x10c0), ('divide', 0x1485, 0x14a4, 0x1098))
+
+
+def twin_compare(st, lo, hi, off):
+    """Counts of syspsi words lo..hi against image 2's lo + off ..: equal,
+    differing only in the page-relative address bits 9..0, in at most 4
+    other bits, more."""
+    import collections
+    c = collections.Counter()
+    for a in range(lo, hi + 1):
+        x, y = st.psi[a], st.kl1_wcs[a + off]
+        if not x and not y:
+            continue
+        c['equal' if x == y else 'page bits' if x >> 10 == y >> 10 else
+          '<= 4 bits' if bin(x ^ y).count('1') <= 4 else 'more'] += 1
+    return ', '.join('%s %d' % (k, c[k]) for k in ('equal', 'page bits', '<= 4 bits', 'more'))
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--counts']:
+        counts()

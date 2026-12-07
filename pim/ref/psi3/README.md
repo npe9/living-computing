@@ -12,34 +12,49 @@ committed (the tools print rows at run time and pin counts and a digest).
     python3 ref/psi3/sysidat.py --injections     its injections (in run_tests.sh)
     python3 ref/psi3/sysidat.py --row 140        one entry decoded; --table all; --names vs kl0_opcodes.tsv
     python3 ref/psi3/kl0_check.py                the census table
-    python3 ref/psi3/kl0_check.py --suite        the pins, one line (in run_tests.sh, ~2 s)
+    python3 ref/psi3/kl0_check.py --suite        the pins, one line (in run_tests.sh, ~3 s)
     python3 ref/psi3/kl0_check.py --seq          the longest held stretches in lockstep
-    python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (~25 s)
+    python3 ref/psi3/kl0_check.py --synth        the SYNTHETIC sweep, every case not equal printed
+    python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (~70 s)
+    python3 ref/psi3/kl0_pu.py --counts          the counts no pin covers (scoped addresses, nano twins, routine twins)
 
 Files: `sysidat.py` (the decode table), `kl0_pu.py` (the KL0 PU: ref/pu's
 `PU` on syspsi, unchanged, plus the KL0 S-stage stand-in), `kl0_check.py`
 (the harness). Nothing in `ref/pu/` or `psi/` was changed.
 
-## Current state (2026-12-06, first milestone)
+## Current state (2026-12-07, second milestone)
 
 - **sysidat decoded** (`sysidat.py`; source `PMPSI.DIR/sysidat`): the
   KL0 half of the decode table of `pimm.MEkbn`, in the same 56-bit
   nano-code, indexed by class << 8 | opcode. Pinned (below).
-- **Held KL0 code on syspsi against `psi/kl0.py`**: 473 samples of 7
-  instruction kinds from the held six-package workload, **387 equal, 0
-  differ, 86 STOP**; a 32-instruction held stretch, `paragraph##
-  predicate_bottom_icon` `draw_box/7` @39-@58 (`p_icon2.esp:43-51`, the
-  `X+W-1` ... coordinates), **32 of 32 matched in lockstep, STOP @59
-  `get_list` (no set-up form)**.
+- **The KL0 tag table decided** (second milestone, MEASURED): sysinit
+  5280, read at column 7 - TDPF as KL1's 5300 is. 184 of 184 case_branch
+  bytes of 19 entries land on held words; no other table or column does
+  ("Second milestone" below).
+- **Held KL0 code on syspsi against `psi/kl0.py`**: 559 samples of 10
+  instruction kinds from the held six-package workload, **432 equal, 0
+  differ, 127 STOP**. New kinds: multiply_constant 16/16, divide_constant
+  22/23 (1 STOP: a variable operand), get_integer 7/47 (40 STOP: a
+  variable binds through memory). The lockstep stretch `paragraph##
+  predicate_bottom_icon` `draw_box/7` @39-@58 (`p_icon2.esp:43-51`)
+  still matches **32 of 32, STOP @59 `get_list`**.
+- **SYNTHETIC sweep**: the held cells of 7 kinds run again on 330
+  integer operand sets: 276 equal, **43 FINDING** (32-bit overflow:
+  the held words trap at 682c, `psi/kl0.py` computes an unbounded
+  integer), 11 where kl0.py refuses (negative dividends: the held
+  divide_constant truncates toward zero).
+- **Control store**: syspsi is a 32K-word store by its own layout (no
+  address field reaches bit 15). This agrees with TM-862, TR-564, TR-799,
+  Giho 65(6) Fig. 3 and the thesis p.124, and not with TM-858's 64 Kw.
+- **Floats**: the int-to-single and int-to-double conversions round and
+  normalise in microcode. Whether float add, multiply and divide use the
+  FPP is not decided ("Second milestone", Floats).
 - **sysinit**: not re-decoded here. `asm/pu_sysinit.py` and
   `docs/pu_microcode_inference.md` 5 hold its map (init microcode at
   5000, three tag tables 5280 / 52c0 / 5300, messages, the mnemonic
-  table at 5b81 + index, the decode-table copy at 6800). One KL0 fact is
-  added (sysidat.py item 5): 5280 and 52c0 both carry a column that
-  steps by 2 over KL0 tags 17..22 (svct1..svct6), so both are read as
-  KL0 tables (INFERENCE). Open: which one a KL0 machine loads, which
-  column each set-up selects, what the init microcode at 5000
-  initialises.
+  table at 5b81 + index, the decode-table copy at 6800). KL0 facts added
+  here: sysidat.py items 5 and 6 (5280 is KL0's table; 52c0's role is
+  open). Still open: what the init microcode at 5000 initialises.
 
 ## sysidat (step 1)
 
@@ -98,10 +113,10 @@ registers are compared with the model's.
 
 - `KL0PU` is `ref/pu/pu.py`'s `PU` with the WCS set to syspsi.
   `pu.py`'s 121 word-scoped addresses (every `*_WORDS` / `*_FRAMES`
-  set, all image-2 addresses below 6800) raise if a KL0 run executes
-  one (KL1_SCOPED); none is executed on the paths run. The tag table
-  raises (which KL0 table and column: open). The KL1 dereference is
-  not used.
+  set, all image-2 addresses below 6800; `kl0_pu.py --counts`) raise if
+  a KL0 run executes one (KL1_SCOPED); none is executed on the paths
+  run. The tag table is sysinit 5280 since the second milestone (it
+  raised before). The KL1 dereference is not used.
 - FORMS0. Each form is the KL1 form (`ref/pu/setup.FORMS`) of the KL1
   entry with the same nano-code from ACF to EMO1 (the "nano twin"),
   checked at run time. Otherwise it is OURS, with the support named:
@@ -115,7 +130,8 @@ registers are compared with the model's.
 | blt 45 add_constant, 46 subtract_constant | 11a1, 11a7 | MDR1 := A[x], MDR2 := (EMO2, the y byte); COND := A[x] int | no twin: OURS, with support (11a1 / 11a7 are ADD's / SUB's first word); COND INFERENCE as ADD's |
 
 Of the 455 populated KL0 entries, 116 have an exact nano twin in KL1
-(93 of them with a KL1 form). The kinds executed most often (GVARP,
+(93 of them with a KL1 form; `kl0_pu.py --counts`, measured at master
+7650e09c: the counts move when ref/pu adds forms, so they are not pinned). The kinds executed most often (GVARP,
 ALLOC, UVART, TRYM, ...) have none. They need the environment and
 choice-point frames in memory, which is the next step.
 
@@ -144,6 +160,12 @@ which has no set-up form.
 
 ## Injections, OBSERVED (`--injections --check`, `sysidat.py --injections`)
 
+The "Moves" column of the first-milestone rows is what they moved on
+2026-12-06. Since the second milestone most also move the new kinds and
+the SYNTHETIC pins. The full observed set of every injection is
+`kl0_check.INJ_OBSERVED`, re-observed on 2026-12-07: 27 injections, 26
+caught.
+
 | Injection | What it plants | Moves (observed) |
 |---|---|---|
 | sysidat `pack_shift40` | high half read at bit 40 (the KL1 compaction) | equal_kl1_table |
@@ -161,6 +183,178 @@ which has no set-up form.
 | `c8_in_mdr1` | add/subtract_constant's operands swapped | ADDcnst, SUBcnst, seq |
 | `opaque_guard_off` | opaque words may reach a tag test | GVART: all 70 "equal", the 42 opaque samples taking 0454's not-undefined arm, an agreement the projection makes (why the guard exists) |
 | `no_scope_guard` | the KL1_SCOPED guard off | nothing: no word-scoped address is on the paths run (expected) |
+| `tgt_52c0` | the tag table 52c0 | GINT, synth GINT |
+| `tgt_col_tdpf` | the column TDPF, not 7 - TDPF | GINT, synth GINT |
+| `tgt_none` | no tag table (the first milestone) | GINT, synth GINT |
+| `cnd5_ne` | CNDF 5 = not equal | GINT, synth GINT |
+| `leave_off` | no fail / exception exits (LEAVE) | GINT, synth ADD, SUB, ADDcnst, SUBcnst, MULcnst, GINT |
+| `seed_stale_off` | W / R registers not seeded STALE | DIVcnst, GINT, synth DIVcnst, GINT, refused |
+| `mul_cnd1_off` | 1414 / 1418 / 1419 carry not carried | MULcnst, synth MULcnst |
+| `mul_shift_off` | the multiply's shift words not carried | MULcnst, synth MULcnst |
+| `mul_jr_off` | 1428 goto jr not carried | MULcnst, synth MULcnst |
+| `div_prior_off` | 148d prior not carried | DIVcnst, synth DIVcnst, refused |
+| `div_shift_off` | the divide's shift words not carried | DIVcnst, synth DIVcnst, refused |
+| `div_alf_ovf_off` | 1490 alf_overflow not carried | DIVcnst, synth DIVcnst, refused |
+| `div_const_off` | 1494 / 1498 / 149b EM1 constant not carried | DIVcnst, synth DIVcnst, refused |
+| `div_j1_off` | 1496's own COND not carried | DIVcnst, synth DIVcnst, refused |
+| `gint_form_off` | get_integer has no form | GINT, total, synth GINT |
+
+## Second milestone (2026-12-07)
+
+### The KL0 tag table (`sysidat.py` item 6, pin `kl0_tgt`)
+
+Of the KL0 entries with TDPF non-zero, 19 reach a case_branch on their
+straight line from the start before any E-stage case_tag_setup. So the
+TDAR each one ORs in is the S stage's (JMPF 2: base = address + EM3
+signed; JMPF 3 with CNDF 0: the page-relative base). Every byte of each
+candidate column was ORed into each base:
+
+| Table, column | Bytes | Land on a non-zero word | Overlap the base |
+|---|---|---|---|
+| **5280, 7 - TDPF** | 184 | **184** | **0** |
+| 5280, TDPF | 144 | 131 | 12 |
+| 52c0, 7 - TDPF | 157 | 118 | 28 |
+| 52c0, TDPF | 139 | 118 | 11 |
+| 5300 (KL1), 7 - TDPF | 295 | 189 | 87 |
+| 5300 (KL1), TDPF | 299 | 205 | 72 |
+
+So KL0's table is 5280, read by KL1's column rule (MEASURED). The PU
+runs with it (`kl0_pu.KL0_TGT`). get_integer runs on it: the integer
+tag's byte in column 6 is 08, and 0026's case_branch goes to 0010 | 08 =
+0018, which ends if the values were equal and otherwise goes on to 0019
+(fail). What 52c0 is for stays open.
+
+### New kinds
+
+| Kind | Start | Form (`kl0_pu.FORMS0`) | Run | Equal | Stop |
+|---|---|---|---|---|---|
+| blt 48 MULcnst | 11ad | x_c8, as add_constant (the same nano-code but MAF) | 16 | 16 | 0 |
+| blt 49 DIVcnst | 11b1 | x_c8 | 23 | 22 | 1 (a variable operand) |
+| pmi 27 GINT | 0026 | x_c16_tag: MDR1 := A[x], MDR2 := (EMO2, sign-extended n), TDAR := TGT[7 - TDPF][tag] | 47 | 7 (6 go on, 1 fails as the model does) | 40 (a variable: binding is memory) |
+
+Each form is OURS with support. The multiply and the divide are long
+loops. They run on the held words because each word takes the reading
+its image-2 twin already has. The twin readings are carried word-scoped
+to syspsi in `kl0_pu.KL0_WORDS`; each word joins ref/pu's set only while
+it is evaluated:
+
+- **Multiply 1412-1430** (11ad -> 1412) is the radix-16 digit loop of
+  image 2's 24c0-24e8, at offset 10c0, with its digit table at 1400 | JR.
+  Comparing 1400-1428 with 24c0-24e8: 9 words equal, 7 differ only in
+  page bits, 13 in at most 4 bits, 12 in more. The carried readings:
+  CND1 1414 / 1418 / 1419 (equal words), shifts 141d / 1425 / 1427, JR's
+  write 1427, goto jr 1428. Three shift words have no close twin and
+  take only the generic ALF 3 reading: 1424, 142c and 142e.
+- **Divide 1489-14a4** (11b1 -> 1439 -> call 1489) is image 2's
+  2521-253c at offset 1098. Comparing 1485-14a4: 21 words equal, 5
+  differ only in page bits, 3 in at most 4 bits, 3 in more. The carried
+  readings: prior 148d, shifts (DIV_SHIFT), alf_overflow 1490,
+  MCF_EM1_CONST 1494 / 1498 / 149b, 1496's own COND. divide_constant's
+  tail 1439-1444 repeats 147d-1488.
+- **Leaving the routine** (`kl0_pu.LEAVE`, INFERENCE): 08c3 is the
+  common fail word (145 held jumps to it, after XR := R18) and 682c is
+  the exception entry (155). A run stops there, and the micro stack is
+  dropped.
+- **Registers the model does not hold**: W and R start STALE (OURS).
+  Before, a read of one stopped the run at once (the divide at 1490,
+  W14).
+
+Without J1_CNDF at 1496, and before 1485 / 1486 were carried, every
+divide sample DIFFERED (the quotient was wrong). So the carried
+readings are discriminated by the quotient, not merely admitted
+(injections `div_*`).
+
+### SYNTHETIC sweep (`--synth`, pinned)
+
+The first held cell of each kind is run again with its register bytes
+and constant as the held code has them, A[x] (and A[y]) taking every
+value of `SYNTH_VALUES` (pairs from `SYNTH_PAIRS`). Each result is
+compared with `psi/kl0.py`'s own `op_` method on the same registers (a
+bare Machine; kl0.py is unchanged).
+
+| Kind | Cases | Equal | FINDING | Model refuses |
+|---|---|---|---|---|
+| ADD | 100 | 82 | 18 | |
+| SUB | 100 | 82 | 18 | |
+| ADDcnst | 26 | 25 | 1 | |
+| SUBcnst | 26 | 25 | 1 | |
+| MULcnst (constant 4) | 26 | 21 | 5 | |
+| DIVcnst (constant 4) | 26 | 15 | | 11 |
+| GINT | 26 | 26 | | |
+
+- **FINDING (43)**: on a result beyond 32 bits, the held words take the
+  exception entry 682c. ADD goes 1120 (CNDF 7 EM1 09, the overflow) ->
+  1121, which ends only without overflow -> 1122 -> 1129 -> 1128 -> 682c.
+  SUB does the same from 1130. The multiply goes through its tail 1436 ->
+  1429 -> 142a. `psi/kl0.py` computes the
+  unbounded Python integer (e.g. 2147483647 + 1 = 2147483648). This is a
+  gap in the PSI side, not acted on here: `psi/` belongs to another
+  agent's path.
+- **Model refuses (11)**: `psi/kl0.py` refuses divide_constant of a
+  negative dividend ("rounding of a negative quotient unwitnessed").
+  The held words truncate toward zero: -1 / 4 = 0, -7 / 4 = -1, -10 / 4
+  = -2, -2147483648 / 4 = -536870912. These are pinned in
+  `SYNTH_REFUSED_PINNED`, as an input for the PSI side.
+- get_integer: the held cell's immediate succeeds and every other value
+  fails, as the model does. This discriminates CNDF 5's polarity and the
+  tag table on KL0 (`cnd5_ne`, `tgt_*`).
+
+### Control-store size (what syspsi's layout says)
+
+- syspsi has 32,768 words, non-zero up to 7fff.
+- None of its 1455 absolute calls (JMPF 5, a 16-bit EM operand) targets
+  8000 or above, and none of its 3973 JMPF 1 jumps sets EM bit 15.
+- The highest decode start is 775a. The 11 sysidat words with bit 15
+  set are all paged-form entries, where bit 15 is not part of the
+  start address.
+- So the KL0 microprogram addresses a 32K-word store with 15-bit
+  addresses (MEASURED).
+
+The sources, with page images checked:
+
+- Agree with 32K: Giho 65(6) printed p.84 (PDF p.90) Fig. 3, the PSI/UX
+  inference part, "WCS 32Kx64 ビット" with `WCS_ADR<14:0>`; TM-862 PDF
+  p.6 (printed p.4) "32K-word WCS"; TR-564 PDF p.3 Fig. 1 "WCS
+  (32Kw x 64b)". The thesis also gives 64 bit x 32 Kw on p.124
+  (`docs/psi_microword.md` 3b). TR-799 was not re-checked here.
+- Disagrees: TM-858 PDF p.1 (printed p.2), "64-bit by 64-Kword writable
+  control store" and a "16-bit by 32-word microprogram address stack"
+  (16 bits would address 64K).
+
+INFERENCE: TM-858 describes the PU chip's design limit (its address
+stack is 16 bits wide). The boards and the held firmware use 32K, and
+KL0 and KL1 are swapped into it (`docs/icot_software_survey.md`:
+"dynamically swapped"). The same TM-858 page gives the decode table as
+54-bit by 512 words and the TGT as 8-bit by 512 words. sysidat's nano
+field is 56 bits, and its KL0 half has 512 entries (+16). Each tag
+table is 64 tags x 8 columns = 512 bytes.
+
+### Floats (for the owner's 2026-12-07 float decision; nothing changed)
+
+- **int -> single (NtoSFL, blt 6c)**: 1350 -> 1d5e-1d60 -> 1e8f-1e94
+  -> 1e7f-1e82. It normalises in microcode (1d5e `prior(XR)`, 1d60
+  shift_left, looping). At 1e8f it loads YR := 80, adds it to the
+  left-justified 32-bit mantissa (1e90), shifts right (1e93), and
+  assembles the result word (1e82). So the rounding is done by the
+  microcode: an add of half the dropped byte, then a shift (INFERENCE).
+  Whether a tie is then made even (1e91-1e94: xor and a conditional
+  jump) is not decided.
+- **int -> double (NtoDFLT, blt 60)**: 1338 -> 1d13-1d19 -> 1e83-1e8e.
+  It normalises in microcode (prior, shift) and splits the mantissa
+  over two words written to memory. This is exact, so no rounding is
+  needed.
+- Neither path has a bus or memory command other than 1eb6's read of
+  [R05], which leads to the exception exit.
+- **Float add / multiply / divide**: not traced. multiply / divide's
+  integer arms are the microcode loops above. Their float arms go into
+  shared code (6800 and above) that this milestone does not follow.
+  rassy names `edr write_command`, `edr write_data` and `edr read`
+  (EDR: Giho Fig. 3's bus to the FPP), but which microword field values
+  those are is not decoded. So **whether the float arithmetic calls the
+  FPP is not decided**.
+- The thesis's "FPP does mul/div" (p.130, `docs/psi_microword.md` 3b)
+  does not hold for KL0's integer multiply_constant / divide_constant.
+  Those run in the PU's microcode and were executed equal here.
 
 ## INFERENCE list
 
@@ -170,7 +364,11 @@ which has no set-up form.
   KL1's.
 - 0x1a0-0x1af against 0x400-0x40f: two variants of the I/O built-ins.
   Which one a machine loads is not stated.
-- sysinit 5280 / 52c0 are KL0 tag tables (svct columns).
+- sysinit 5280 / 52c0 are KL0 tag tables (svct columns); 5280 is the
+  one the S stage reads (MEASURED, second milestone).
+- The twin readings carried to the multiply and divide words
+  (`kl0_pu.KL0_WORDS`), the fail / exception exits (`LEAVE`), the
+  get_integer / multiply_constant / divide_constant forms.
 - The nano-twin forms (put_value_t, put_integer, add, subtract). The
   S-stage COND of add / subtract (KL1's ODPF3_XY_COND) and of
   add/subtract_constant.
@@ -186,8 +384,11 @@ which has no set-up form.
 
 - Environment and choice-point frames (Y registers in memory: GVARP,
   PVALP, ALLOC, PROC, TRYM, RETRYM) and the S-stage dereference (DFF 2
-  / 3), with KL0's ref / undef tags. That needs the KL0 tag table
-  (sysinit 5280 / 52c0) decided.
+  / 3), with KL0's ref / undef tags, now that the tag table is 5280:
+  which KL0 tags its rows group (column 6: tags 0 and 1 -> 08, 6 -> 00)
+  is the next reading.
 - A longer lockstep: `draw_box/7` continues with `get_list` @59 and
   `unify_*`.
+- The float arms of multiply / divide and the `edr` field values (the
+  FPP question above).
 - sysinit's init microcode (5000-523f) on the PU: what it writes.

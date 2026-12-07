@@ -627,8 +627,27 @@ suite at the end.
   KL0 instructions of the six held packages run on syspsi against
   `psi/kl0.py` (`ref/psi3/kl0_check.py`): 7 kinds, 473 samples, 387
   equal, 0 differ, 86 STOP; `draw_box/7` (paragraph) 32 of 32 in
-  lockstep, STOP at `get_list`. Next: environment / choice-point frames
-  and the S-stage dereference, which need sysinit's KL0 tag table.
+  lockstep, STOP at `get_list`.
+- Status (2026-12-07, second milestone, `ref/psi3/README.md` "Second
+  milestone"):
+  - The KL0 tag table is decided by measurement: sysinit 5280, column
+    7 - TDPF. 184 of 184 case_branch bytes land; no other candidate
+    does.
+  - multiply_constant, divide_constant and get_integer were added. The
+    multiply and divide routines take their image-2 twins' readings,
+    word-scoped. Over 10 kinds: 559 held samples, 432 equal, 0 differ,
+    127 STOP.
+  - A SYNTHETIC sweep of 7 kinds ran 330 cases: 276 equal and 43
+    FINDING. The FINDING: a 32-bit overflow traps at 682c, where
+    `psi/kl0.py` computes an unbounded integer. In 11 more cases kl0.py
+    refuses; there the held divide_constant truncates a negative
+    dividend toward zero.
+  - 27 injections, 26 caught.
+  - syspsi addresses 32K words (no address bit 15 anywhere).
+    Int-to-float conversion rounds in microcode. Whether float
+    arithmetic uses the FPP is not decided.
+  - Next: environment / choice-point frames and the S-stage dereference
+    (KL0 ref / undef tags).
 
 ## Decisions (owner, 2026-12-05, in-session)
 
