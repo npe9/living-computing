@@ -30,8 +30,13 @@ held result pinned), and the STOP each accepted shoen case reaches.
 202 distinct held words, **146 run by no pinned run, synth_check or
 synth_scsi** (158 by no pinned run), among them every word of 3211-321a,
 1db0-1dd9, 2152-2160, the shoen entries' checks, and the multiply's table
-rows 1d81-1d85, 1d90, 1d9b, 1d9c, 1d9e (scratch count over the four
-coverage drivers plus the two harnesses' `--words`).
+rows 1d81-1d85, 1d90, 1d9b, 1d9c, 1d9e (on 05eaeafd; scratch count:
+the words `pu_coverage.measure` collects from its four drivers, synth_scsi's
+`--words`, and synth_check's `run_case` words, as it has no `--words`).
+Rebased onto 6107fba6 (families (A) extended, (B) fourth, (C) goal packet,
+(D) third and (E) first merged): the suite passes with every pin
+unchanged; 137 of the 202 are run by no pinned run, synth_check,
+synth_scsi or synth_code (the same scratch count).
 
 | kind | census | cases | equal | exc-equal | class-equal | pinned other | held words |
 |---|---|---|---|---|---|---|---|
