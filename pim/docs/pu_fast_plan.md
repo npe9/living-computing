@@ -561,7 +561,10 @@ suite at the end.
   - FINDINGs against pimm.py (left alone, decision 4): ties round away
     from zero (369b / 369c); a NaN fails every compare (35fa-35ff ->
     36a7) and propagates through + - * / (36ca -> 37cc); inf = inf fails
-    (3671 -> 35f9-35ff); -2^31 to integer fails (363a-363c).
+    (3671 -> 35f9-35ff); -2^31 to integer fails (363a-363c). The NaN
+    propagation differs only from an OURS choice in pimm.py; the held
+    words agree there with IEEE, the manual and VPIM (family_f.md
+    "FINDINGs, oracle by oracle").
   - New inert pu sets `LOAD_JR_WORDS`, `JR_PLUS_N_WORDS`,
     `MCF_LC_ALF_WORDS`, `ALF_CARRY_WORDS`; every decision word-scoped in
     `synth_float.FAMF_*`. Left: the extended float itself.
