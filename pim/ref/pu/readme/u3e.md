@@ -3001,8 +3001,56 @@ idle reached, PROBE 202 one step).
 Next:
 - 4258's 'cond tag0' (rassy keys 28 / 29), then the rest of the type-0
   packet;
-- the owner decision on (10 : 68);
+- the order of top:go1/4's first `supply_atom_number` against the
+  IPL's first new_atom (below);
 - a path from idle to the poll (21a1's run-out arm, or HALT's PMPF arm).
 
 **Injections, OBSERVED** (`u3e_packet.py --inject`, each failing only the
 checks in the file's header): 12 new, 26 in all, all caught.
+
+## U3e: START in the firmware's own order (owner, 2026-12-07)
+
+**Owner decision, 2026-12-07, in-session, on the (10 : 68) question:
+"Follow firmware".**
+
+- **What changed.** u3e's boot runs START 209f-20c0 whole, in its own
+  order (`u3_goals.START_FULL_PROGS`, `START_NET_END` 20c0). wpkbb / wpkbl
+  are laid first (`u3_goals.WPKB`, OURS). 20b4 writes (10 : 68) := {INT,
+  0} over the OURS atom supply.
+- **The new pin.** 472 of 1157 matched, 19663 words, STOP 475 new_atom
+  4e8a, CNDF 1 (was 1148 / 1157 idle, 23421 words). PROBE 202's halt and
+  the 1150.x steps no longer run.
+- **The path to the stop.**
+  - 1e43 reads (10 : 68) = INT 0, and 1e45 branches to 1e54.
+  - 4e4f is shared by three slow arms: 1e02, 1e54 (new_atom) and 1f28.
+    It backs MAR1 up from R04 and calls 4e84.
+  - 4e84-4e88 read [3200 + (R00 >> 24)]. 1980 and 1b88 index the same
+    table by a top byte. Nothing in this boot writes 3200; what the table
+    is remains INFERENCE (a per-code table).
+- **How the held code fills the supply.** top:go1/4 is decompiled held
+  binary (`ref/pimm/lockstep_atom.py`; no held source):
+  - it first calls `supply_atom_number(512, 15872, _)`;
+  - then `atom_number_server(..., 16384, 8192, 16777216, ...)` hands out
+    blocks of 8192.
+  - supply_atom_number is entry 1e5c. Through 0d88 / 1e60 it addresses
+    a0000068 ((10 : 68)).
+  - In pimm.py's 1157-step stream no supply_atom_number comes before
+    new_atom at 475. So which comes first in the held boot is open.
+  - u3e's ATOM_SUPPLY values stay **OURS**. VPIM's i_InitNewAtomCounter
+    (ATOM:0, a counter with no supply) is a comparison only.
+- **What still runs the old boot (OURS order, labelled).**
+  - `u3e_ipl.py` runs it second, pinned at the old figures
+    (`IPL_OLD_ORDER_PINNED`: 1148 / 1157, PROBE 202), so the checks of
+    instructions 476-1157 and their injections keep a run that reaches
+    them (without it, 100 u3e injections were lost).
+  - `u3e_packet.py`'s probes boot with START's network set-up skipped,
+    the only boot that reaches 1157. Their numbers are unchanged.
+  - `ref/pimf/pimf_vs_u3e.py` now compares the 472 boundaries (472/472
+    equal).
+- **Pins moved.**
+  - `pu_coverage` 1187 -> 1220 (both runs; START's network set-up and
+    new_atom's empty-supply arm are new words).
+  - `u4_lockstep` ipl (43573, 1, '4e8a', 2544): the Bluespec PU matches
+    the stop; the old boot is the run `ipl_old_order` (47335, 0, None,
+    6354).
+  - BSV coverage 1220.

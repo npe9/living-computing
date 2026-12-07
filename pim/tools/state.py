@@ -246,8 +246,12 @@ PU_OPEN = [
      ' table entry made (START\'s own 2056-2061 clears now in u3e\'s boot, pins unchanged),'
      ' stop 4258 cond tag0 (EM1 28) not decided. wpkbb / wpkbl: no held value (OURS'
      ' a0020000 / a0027fff, value NOT discriminated); START 20a8-20c0 in u3e\'s boot writes'
-     ' (10 : 68) := INT 0 over the OURS atom supply: 472 matched, stop 475 new_atom (owner'
-     ' decision; u3e keeps CRR_ARM_END 20a9)'),
+     ' (10 : 68) := INT 0 over the OURS atom supply. Owner 2026-12-07 "Follow firmware": u3e runs'
+     ' START 209f-20c0 whole (START_FULL_PROGS), 472 of 1157, stop 475 new_atom 4e8a (1e54 ->'
+     ' 4e4f -> 4e84 reads [3200 + R00 >> 24], never written); held fill: top:go1/4\'s'
+     ' supply_atom_number(512, 15872, _) then blocks of 8192 (decompiled held binary), not before'
+     ' 475 in pimm.py\'s stream (order open; supply values OURS); the probes keep the old boot'
+     ' (OURS order), and u3e_ipl.py runs that old boot second, pinned 1148/1157'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'

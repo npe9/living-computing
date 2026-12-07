@@ -68,7 +68,11 @@ import pu  # noqa: E402
 # 0ef0 0ef1 0ef4 0ef5 0ef7-0efb; its console tail 0f1f-0f3e was run before)
 # 1170 -> 1187 (F3 (C), the event arm past 4828, 2026-12-07: START's own
 # 2056-2061 in u3e's boot, u3_goals.START_CLEARS, with 2099-209e and 209b)
-COVERAGE_PINNED = dict(img2_run=1187, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1187 -> 1220 (owner, 2026-12-07, "Follow firmware": START 20a8-20c0 in
+# its own order, u3e stops at 475 new_atom 4e8a; START's network set-up and
+# new_atom's empty-supply arm are new words; u3e_ipl's second run, the old
+# boot with the set-up skipped, OURS order, keeps the 476-1157 words)
+COVERAGE_PINNED = dict(img2_run=1220, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

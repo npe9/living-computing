@@ -133,16 +133,17 @@ START IN ITS OWN ORDER (item 1): 20a8 YR := b8, 20a9 MAR1 := b8, 20aa
 reads [b8] = wpkbb (mreg/2 @3e4).  No held source gives b8 / b9 (WPKBB's
 note: searched by content, the held initialize's 89 words, PIMM.PARAM,
 pimmutil's parameter-file maker, every held .ptf class naming them; the
-held TR/TM PDFs have no text layer and were not searched).  With the OURS
-WPKBB / WPKBL laid, the check start_in_order runs u3e with START's
-20a8-20c0 in the boot (u3_goals.CRR_ARM_END 20c0, scratch): START itself
-writes (10 : 68) := {INT, 0} (20b4) over the OURS atom supply (u3e
-ATOM_SUPPLY: {ATOM, NEW_ATOM0}), and u3e falls from 1148 to 472 matched,
-STOP 475 new_atom 4e8a (CNDF 1 not known; 1e43 reads (10 : 68) = INT 0).
-So the held boot starts the atom supply at INT 0 and the first new_atom
-takes another arm than pimm.py's: an OWNER DECISION (keep the OURS supply
-laid after START, or follow the firmware's arm), not tuned here.  u3e's
-boot keeps CRR_ARM_END 20a9; its pins do not move.
+held TR/TM PDFs have no text layer and were not searched): OURS values,
+u3_goals.WPKB.  START itself writes (10 : 68) := {INT, 0} (20b4) over the
+OURS atom supply (u3e ATOM_SUPPLY: {ATOM, NEW_ATOM0}); u3e falls from 1148
+to 472 matched, STOP 475 new_atom 4e8a (1e43 reads (10 : 68) = INT 0,
+1e45 -> 1e54 -> 4e4f -> 4e84, which reads [3200 + (R00 >> 24)], never
+written).  OWNER DECISION, 2026-12-07, in-session: "Follow firmware".  So
+u3e's boot runs START 209f-20c0 whole (u3_goals.START_FULL_PROGS) and its
+pins are 472 / STOP 475; the check start_in_order is that pinned run.  The
+probes below start from the boot with START's network set-up skipped (the
+only boot that reaches 1157: OURS order, labelled), so they keep their
+numbers.
 
 THE EVENT ARM PAST 4828 (2026-12-07, ref/pu/readme/u3e.md "the event arm
 past 4828"; word-scoped readings, the PACKET_* sets, INFERENCE unless
@@ -251,7 +252,7 @@ START_NET = 0x20a8            # START's network set-up in its own order, 20a8-20
 # Laid (OURS order) before START's set-up runs; START writes them into
 # (10 : 18) wpkbwp, (10 : 19) wpkbrp.  The value is NOT discriminated
 # (no run reads the write buffer); presence is (injection wpkb_unlaid).
-WPKBB, WPKBL = 0xa0020000, 0xa0027fff
+WPKBB, WPKBL = U3.WPKB[0xb8], U3.WPKB[0xb9]     # u3_goals.WPKB (OURS)
 # (10 : 9): read and written back by the event arm's 482f-4837 (MDR1 :=
 # [(10 : 0) + 9], 4833 {INTo, it}, 4835 its bit 17 tested, 4837 stored).
 # No held source writes it (not among the held initialize's 89 words, not
@@ -440,11 +441,20 @@ def state():
             if old is not None:
                 old(p)
         U3.PROBE_PRE = pre
+        # the state at 1157 exists only with START's network set-up skipped
+        # (the boot before the owner's "Follow firmware", 2026-12-07: u3e
+        # now stops at 475): the probes start from that run (OURS order)
+        full = 'ipl' in U3.START_FULL_PROGS
+        U3.START_FULL_PROGS.discard('ipl')
+        E.OLD_ORDER[0] = False
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 E.main([])
         finally:
+            E.OLD_ORDER[0] = True
             U3.PROBE_PRE = old
+            if full:
+                U3.START_FULL_PROGS.add('ipl')
     p = copy.deepcopy(_STATE['p'])
     del p.mem[0x202]              # the probe 202's HALT (u3_goals.PROBE_CELL_202): not this probe's
     return p
@@ -596,9 +606,8 @@ START_ORDER_PINNED = ('472 of 1157', '475 new_atom 4e8a: CNDF 1 (condition not k
 
 
 def start_in_order():
-    """u3e with START's network set-up run in its own order (scratch:
-    u3_goals.CRR_ARM_END 20c0, wpkbb / wpkbl laid): (matched, stop, the
-    set-up's writes)."""
+    """u3e as pinned (START 209f-20c0 whole, the owner's "Follow
+    firmware"): (matched, stop, START's writes from 20a8 on)."""
     saved = U3.CRR_ARM_END, dict(U3.PARAMS), U3.run_upto
     writes = []
 
@@ -610,17 +619,19 @@ def start_in_order():
             if upc == U3.CRR_ARM:
                 writes.extend('%x:=%s' % (a & 0xffffffff, fmt(d)) for c in p.cycles[n0:]
                               for a, d in c['mem_writes'])
-    U3.CRR_ARM_END, U3.run_upto = 0x20c0, run_upto
-    if not NO_WPKB[0]:
-        U3.PARAMS[0xb8], U3.PARAMS[0xb9] = WPKBB, WPKBL
+    U3.run_upto = run_upto
+    wpkb = dict(U3.WPKB)
+    if NO_WPKB[0]:
+        U3.WPKB.clear()
     buf = io.StringIO()
+    E.OLD_ORDER[0] = False
     try:
         with contextlib.redirect_stdout(buf):
             E.main([])
     finally:
+        E.OLD_ORDER[0] = True
         U3.CRR_ARM_END, U3.run_upto = saved[0], saved[2]
-        U3.PARAMS.clear()
-        U3.PARAMS.update(saved[1])
+        U3.WPKB.update(wpkb)
     line = [ln for ln in buf.getvalue().splitlines() if ln.startswith('u3e ipl:')]
     stop = [ln for ln in buf.getvalue().splitlines() if ln.startswith('STOP')]
     m = line[0].split(': ', 1)[1].split(' instructions')[0] if line else '?'

@@ -1267,7 +1267,7 @@ def run_upto(p, upc, stop):
     return len(p.trace) - n0
 
 
-def boot(p, hp, entry=None, params=None, clears=False):
+def boot(p, hp, entry=None, params=None, clears=False, full_start=False):
     """start's held words, in place of the old INITIAL stand-in (module
     docstring "The boot").  Returns [(what, words)]; raises Unmodelled."""
     p.ir = START_CELL                               # OURS: start's cell
@@ -1324,7 +1324,14 @@ def boot(p, hp, entry=None, params=None, clears=False):
     if clears:
         # START's own 2056-2061 (after 208e, in its order; START_CLEAR_PROGS)
         done.append(('2056-2061 clears', run_upto(p, START_CLEARS, START_CLEARS_END)))
-    done.append(('209f-20a8 R11 R16 R15 W1f', run_upto(p, CRR_ARM, CRR_ARM_END)))
+    if full_start:
+        # START 209f-20c0 in the firmware's own order (START_FULL_PROGS; owner,
+        # 2026-12-07, "Follow firmware"): wpkbb / wpkbl laid first (OURS)
+        for a, v in WPKB.items():
+            p.mem[a] = (pimm.INT, v)
+        done.append(('209f-20c0 START', run_upto(p, CRR_ARM, START_NET_END)))
+    else:
+        done.append(('209f-20a8 R11 R16 R15 W1f', run_upto(p, CRR_ARM, CRR_ARM_END)))
     done.append(('20e7 R13 R12 R14', p.call(FP_GOAL)))
     done.append(('202d-2030 R10', p.run(START_TAIL)))
     return done
@@ -1375,6 +1382,18 @@ COLD_ECR = False
 # unchanged with it (u3e 1148/1157); injection 'start_clears_off'.
 START_CLEARS, START_CLEARS_END = 0x2056, 0x2062
 START_CLEAR_PROGS = set()
+# Owner decision, 2026-12-07, in-session, on the (10 : 68) question ("START
+# in its own order zeroes the OURS atom supply"): "Follow firmware".  For
+# the programs in START_FULL_PROGS (u3e_ipl.py adds 'ipl') the boot runs
+# START's 209f-20c0 whole, the network set-up 20a8-20c0 included, in the
+# firmware's order, and accepts what follows: 20b4 writes (10 : 68) :=
+# {INT, 0} over the OURS atom supply.  20aa reads [b8] wpkbb; both b8 and
+# b9 are laid (u3e_packet's wpkb_unlaid); WPKB's values are OURS (no held source gives them:
+# ref/pu/u3e_packet.py WPKBB's note): a0020000 / a0027fff, the read
+# buffer's size past the SCSI records.  START_NET_END: 20c0's return.
+START_FULL_PROGS = set()
+START_NET_END = 0x20c0
+WPKB = {0xb8: 0xa0020000, 0xb9: 0xa0027fff}
 ECR_PINNED = '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
 SIZED_REFILLS = True          # injection 'refills_off'
 REFILLS_FROM, BET_INIT, GSET_INIT = 0x2065, 0x2070, 0x208e
@@ -1502,7 +1521,8 @@ def run(verbose=False, entry=None, prog=None):
         hp = params[U2.param_hp()][1]
     out['pu'] = p
     try:
-        done = boot(p, hp, entry, params, clears=prog in START_CLEAR_PROGS)
+        done = boot(p, hp, entry, params, clears=prog in START_CLEAR_PROGS,
+                    full_start=prog in START_FULL_PROGS)
     except PU.Unmodelled as e:
         out['boot_stop'] = str(e)
         print('STOP boot: %s' % e)

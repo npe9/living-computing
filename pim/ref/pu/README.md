@@ -160,6 +160,11 @@ goal read as the idle goal (INFERENCE, VPIM TM-1044); u3e.md "cell 202".
 PROBE 202 (owner decision): 202 laid as HALT (INFERENCE), 1 probe step
 apart from the matched (halt, 27 words), the console halt request 80, and
 the CSP's halt_check/4 stops the PE; u3e.md "the cell 202 probe").
+**Now (owner, 2026-12-07, "Follow firmware"):** the boot runs START
+209f-20c0 in its own order, 20b4 zeroes the OURS atom supply (10 : 68),
+and u3e is pinned at 472 of 1157, STOP 475 new_atom 4e8a; the 1148/1157
+figures above are the old boot's (START's network set-up skipped), which
+the packet probes still use; u3e.md "START in the firmware's own order".
 After idle (`psi/csp_after_start.py`, held CSP run on kl0): boot.init's
 start(pimos, 20c) throws no goal and the CSP sends nothing to an idle PE;
 only start(pimos, 200) throws the goal and read packets, then starts the
