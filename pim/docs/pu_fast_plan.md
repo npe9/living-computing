@@ -334,6 +334,35 @@ suite at the end.
     KNOWN_UNEQUAL.
   - Remaining: multiply_extended (STOP 2559), divide_extended (STOP
     25a2), the bignum kinds, unbound operands, REF chains.
+- **Progress, family (A), the remaining kinds (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_a.md` "the remaining kinds").** FAMA5 readings,
+  word-scoped in synth_check, no pu.py / BSV edit.
+  - multiply_extended (254d-2575, shift-and-add over the smaller
+    factor) 24 cases, divide_extended (2576-25c6, the 32-bit paths and a
+    64-bit restoring loop; overflow to 1925) 32 cases: all equal or
+    exc-equal, no FINDING; 150 held words newly run; 16 injections
+    OBSERVED.
+  - All families: 43 kinds, 670 cases, 588 equal, 67 exc-equal, 15
+    KNOWN_UNEQUAL.
+  - Remaining: the bignum compares (probed: the length arm 50cc-50d1
+    undecided), add / subtract_bignum, multiply_bignum_word, unbound
+    operands, REF chains, complement on a REF.
+- **Progress, family (A), the bignum kinds (2026-12-07, SYNTHETIC;
+  `ref/pu/readme/family_a.md` "the bignum kinds").** FAMA6 / FAMA7
+  readings, word-scoped in synth_check, no pu.py / BSV edit.
+  - bignum_less_than / bignum_not_less_than 39 + 39 cases, all equal;
+    add_bignum 51, subtract_bignum 53, multiply_bignum_word 25 cases;
+    the record sizes, the shrink, R03 / R04 and the string reclaim
+    HELD-derived, each with a model injection.
+  - FINDINGs (11 cases KNOWN_UNEQUAL): MRB-on operands passed through
+    (VPIM copies), add_bignum's empty-X reclaim reads past Y,
+    multiply_bignum_word by 1 returns X and tests Y's type before X's
+    leading zero; multiply_bignum_word never reclaims X (modelled as
+    held).
+  - All families: 52 kinds, 982 cases, 852 equal, 104 exc-equal, 26
+    KNOWN_UNEQUAL.
+  - Remaining: REF / unbound bignum operands, records over 7 cells, REF
+    chains, complement on a REF.
 - **Progress, family (B), first milestone (2026-12-06, SYNTHETIC;
   `ref/pu/readme/family_b.md`).** `ref/pimf/vector.py` models
   vector_element, b_vector_element, string, b_string and put_vector_N

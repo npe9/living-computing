@@ -63,6 +63,19 @@ pre-states cannot carry: 'exc-equal', W10's code against VPIM's class)
 and the bodies' y as a REFx (FAMA3_*, apply_fama3()); ref/pu/readme/
 family_a.md "leftovers".
 
+FAMILY (A), THE REMAINING KINDS (2026-12-06): multiply_extended (254d-2575, a
+shift-and-add over the smaller factor's bits, the low word built in MAR2
+over a sentinel of ones) and divide_extended (2576-25c6: the 32-bit paths,
+one through the shared 2521, and a 64-bit restoring loop), FAMA5_*, applied
+by apply_fama3(); ref/pu/readme/family_a.md "the remaining kinds".
+
+FAMILY (A), THE BIGNUM KINDS (2026-12-07): bignum_less_than / bignum_not_less_than
+(50c8 / 50e3, the 's_odpf3_bn' form, FAMA6_*) and add_bignum, subtract_bignum,
+multiply_bignum_word (5103-5206, the 's_bn_body' form, the Am29332 carry
+chain, the string reclaim 30b4-30bb, FAMA7_*), applied by apply_fama5();
+the cases plant their own bignums (e0400400, e0400a00); FINDINGs in
+FAMA7_UNEQUAL; ref/pu/readme/family_a.md "the bignum kinds".
+
 THE BASES (u3e's step k; the model's pre-state there):
   guard  67  less_than (x 2, y 1, z 0; R11 the alternative)
   body  455  b_add, INTo,INTo
@@ -449,7 +462,7 @@ INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'synth_cnd1_borrow': (33, ['b_shift_left', 'b_shift_right', 'shift_left', 'shift_right']),
     'synth_odpf2_refx_off': (18, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
     'model_guard_deref_frees': (54, ['add', 'and', 'divide', 'equal', 'exclusive_or', 'less_than', 'modulo', 'multiply', 'not_equal', 'not_less_than', 'or', 'shift_left', 'shift_right', 'subtract']),
-    'model_y_free_own_tag': (12, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'model_y_free_own_tag': (14, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'divide_extended', 'multiply_extended', 'subtract_extended']),
     'model_y_no_r03': (23, ['add_extended', 'b_add', 'b_and', 'b_exclusive_or', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
     'synth_exsw00_off': (153, ['b_divide', 'b_modulo', 'b_multiply', 'divide', 'modulo', 'multiply']),
     'synth_exsw00_reversed': (23, ['b_divide', 'b_modulo', 'divide', 'modulo', 'multiply']),
@@ -457,13 +470,13 @@ INJECT = {      # OBSERVED 2026-12-05: (cases whose result changed, the kinds)
     'synth_mul_shl_off': (46, ['b_multiply', 'multiply']),
     'synth_mul_cnd1_off': (46, ['b_multiply', 'multiply']),
     'synth_mul_cnd1_borrow': (25, ['b_multiply', 'multiply']),
-    'synth_prior_plus1': (48, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_prior_index': (48, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_prior_off': (60, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_alf_ovf_off': (84, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_prior_plus1': (64, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo', 'multiply_extended']),
+    'synth_prior_index': (64, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo', 'multiply_extended']),
+    'synth_prior_off': (76, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo', 'multiply_extended']),
+    'synth_alf_ovf_off': (87, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo']),
     'synth_alf_ovf_false': (8, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_div_const_off': (76, ['b_divide', 'b_modulo', 'divide', 'modulo']),
-    'synth_j1_252e_off': (66, ['b_divide', 'b_modulo', 'divide', 'modulo']),
+    'synth_div_const_off': (90, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo']),
+    'synth_j1_252e_off': (69, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo']),
     'synth_end_mstk_off': (8, ['divide', 'modulo']),
     'synth_muldiv_form_y': (63, ['b_divide', 'b_modulo', 'b_multiply']),
     'model_mul_lc_off': (31, ['b_multiply', 'multiply']),
@@ -1195,6 +1208,7 @@ def apply_fama3():
     SU.setup = _setup_fama3
     SU.FORMS.update(FAMA4_FORMS)
     PU.CND1_WORDS.update(FAMA4_CND1_WORDS)
+    apply_fama5()
 
 
 def exc_compare(post, p, pc, stop, words, e):
@@ -1287,16 +1301,16 @@ FAMA3_INJECT = {     # OBSERVED 2026-12-06 (the leftovers' injections, FAMA4's t
     'model_exc_dst_kept': (5, ['b_add', 'b_subtract']),
     'model_ext_no_carry': (4, ['add_extended']),
     'model_complement_neg': (6, ['complement']),
-    'synth_ext_s_deref': (10, ['add_extended', 'subtract_extended']),
+    'synth_ext_s_deref': (15, ['add_extended', 'divide_extended', 'multiply_extended', 'subtract_extended']),
     'synth_ext_cnd1_borrow': (12, ['subtract_extended']),
     'synth_ext_cnd1_off': (28, ['add_extended', 'subtract_extended']),
     'synth_ext_form_x': (32, ['add_extended', 'subtract_extended']),
     'synth_comp_form_y': (8, ['complement']),
-    'model_y_refx_frees': (20, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'model_y_refx_frees': (22, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'divide_extended', 'multiply_extended', 'subtract_extended']),
     'model_exc_x_no_r03': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
-    'model_exc_no_args': (11, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
-    'synth_exc_codes_10_11': (8, ['b_divide', 'b_modulo']),
-    'synth_exc_codes_1_2': (37, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'subtract_extended']),
+    'model_exc_no_args': (12, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'multiply_extended', 'subtract_extended']),
+    'synth_exc_codes_10_11': (13, ['b_divide', 'b_modulo', 'divide_extended']),
+    'synth_exc_codes_1_2': (44, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'divide_extended', 'multiply_extended', 'subtract_extended']),
     'synth_odpf2_row_off': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
     'synth_odpf2_row7': (14, ['b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract']),
 }
@@ -1327,8 +1341,7 @@ FAMA3_INJECT = {     # OBSERVED 2026-12-06 (the leftovers' injections, FAMA4's t
 #     rassy's 'cond carry' (HELD-SOURCE name) word-scoped, as 2981.
 #     Injections 'synth_ext_cnd1_off' (STOP), 'synth_ext_cnd1_borrow'.
 #   multiply_extended (29e8 -> 254d-2575) and divide_extended (29f8 ->
-#   2576-25xx) NOT run: their routines need prior at 2559, rotates and
-#   more (STOP 2559 / 25a2), a milestone of their own.
+#   2576-25c6): FAMA5_* below (the remaining kinds).
 FAMA4_FORMS = {'complement': ('x', None), 'add_extended': ('s_odpf3_dff3', None),
                'subtract_extended': ('s_odpf3_dff3', None)}
 FAMA4_CND1_WORDS = {0x29c8, 0x29d0, 0x29d8, 0x29e0}
@@ -1678,6 +1691,655 @@ FAMB6_INJECT = {
 }
 
 
+# -- F3 family (A), the remaining kinds (2026-12-06): multiply_extended (29e8
+# -> 254d-2575) and divide_extended (29f8 -> 2576-25c6, 2521), against
+# ref/pimf/arith.py (the PIMOS manual 638-660, VPIM kblt_b_multiply_extended
+# / kblt_b_divide_extended, pimm.py; the R03 / R04 side effects
+# HELD-derived).  SYNTHETIC and MODEL-STARTED; ref/pu/readme/family_a.md
+# "the remaining kinds".  The readings (each INFERENCE, word-scoped, applied
+# by apply_fama3(); pu.py, the pinned runs and the lockstep sweep do not
+# see them):
+#   FAMA5_CND1_WORDS   CNDF 1 'carry' (rassy 'cond carry', HELD-SOURCE name;
+#                      a >= b unsigned after a subtract, as 2981 / 24d4):
+#                      254d the factor order (the smaller the multiplier),
+#                      257a Xl >= Y, 2593 the remainder >= Y (the 32-bit
+#                      loop), 25a3 Xh >= Y (the overflow), 25bc / 25c1 the
+#                      64-bit loop's compare.
+#   FAMA5_PRIOR_WORDS  2559 prior (the Am29332 PRIORITIZE, as 2525):
+#                      2559-255b normalise the multiplier, lc := its bits + 1.
+#   FAMA5_SHIFT_WORDS  shift_left (GSET_SHIFT_WORDS' reading, as the divide's).
+#   FAMA5_J1_WORDS     a JMPF 1 word's own CNDF forms COND (J1_CNDF_WORDS, as
+#                      297a / 252e): 2568 CNDF 3 (the sign of hi rotated, the
+#                      bit that goes to the low word: 2569's goto), 256e CNDF
+#                      7 EM1 02 (alf_carry, below: 256f's jump).
+#   FAMA5_ALF_CARRY_WORDS  'cond alf_carry' (rassy position 2, HELD-SOURCE
+#                      name) on the set_alf latch = the carry out of the
+#                      latched add (2567 / 256d W10 := hi + multiplicand,
+#                      MCF set_alf): 256e only, add only (anything else raises).
+#   FAMA5_EM1_CONST_WORDS  MCF_EM1_CONST_WORDS' reading (the ALU constant is
+#                      EM1 = set_alf's code 01, a shift by 1): 2591 / 2596 /
+#                      2599 (= 252c / 2530 / 2533 word for word), 258b, 25a8.
+#   FAMA5_ADF3_WORDS   ADF 3 = (MDR1, MAR1) (ADF3_WORDS, rassy HELD-SOURCE
+#                      name): 25a4.
+#   FAMA5_JMPF8_WORDS  JMPF 8 'goto if cond' with CNDF a in the same word
+#                      (2a00: the y detour's return to the z test).
+#   FAMA3_EXC_CODES[3] illegal input, position 2 (divide_extended's Y: 2a0c).
+FAMA5_FORMS = {'multiply_extended': ('s_odpf3_dff3', None), 'divide_extended': ('s_odpf3_dff3', None)}
+FAMA5_CND1_WORDS = {0x254d, 0x257a, 0x2593, 0x25a3, 0x25bc, 0x25c1}
+FAMA5_PRIOR_WORDS = {0x2559}
+FAMA5_SHIFT_WORDS = {0x255a, 0x255f, 0x2586, 0x258b, 0x2591, 0x2594, 0x2595, 0x2596, 0x2597, 0x2599,
+                     0x259d, 0x25a2, 0x25a4, 0x25a8, 0x25af, 0x25b0, 0x25b3, 0x25b4, 0x25b6, 0x25b9,
+                     0x25ba, 0x25bd, 0x25be, 0x25bf, 0x25c3}
+FAMA5_J1_WORDS = {0x2568, 0x256e}
+FAMA5_ALF_CARRY_WORDS = {0x256e}
+FAMA5_EM1_CONST_WORDS = {0x258b, 0x2591, 0x2596, 0x2599, 0x25a8}
+FAMA5_ADF3_WORDS = {0x25a4}
+FAMA5_JMPF8_WORDS = {0x2a00}
+FAMA5_ALF_CARRY = ['carry']     # injections: 'off' (POISON), 'false'
+_FAMA5_ALF_COND = [None]        # the alf_cond in force when apply_fama5() runs (family (B)'s wrapper)
+
+
+def _alf_cond_fama5(latch, name):
+    if name != 'alf_carry' or PU._UPC[0] not in FAMA5_ALF_CARRY_WORDS or FAMA5_ALF_CARRY[0] == 'off':
+        return _FAMA5_ALF_COND[0](latch, name)
+    if latch is None or PU.is_poison(latch):
+        return PU.POISON
+    a, b, v = latch
+    if PU.is_stale(a) or PU.is_stale(b) or PU.is_stale(v):
+        return PU.STALE
+    if (a[1] + b[1]) & PU.M32 != v & PU.M32:
+        raise PU.Unmodelled(PU._UPC[0], 'alf_carry on a latch that is not an add')
+    return (a[1] & PU.M32) + (b[1] & PU.M32) > PU.M32 and FAMA5_ALF_CARRY[0] != 'false'
+
+
+def apply_fama5():
+    SU.FORMS.update(FAMA5_FORMS)
+    PU.CND1_WORDS.update(FAMA5_CND1_WORDS)
+    PU.PRIOR_WORDS.update(FAMA5_PRIOR_WORDS)
+    PU.GSET_SHIFT_WORDS.update(FAMA5_SHIFT_WORDS)
+    PU.J1_CNDF_WORDS.update(FAMA5_J1_WORDS)
+    PU.MCF_EM1_CONST_WORDS.update(FAMA5_EM1_CONST_WORDS)
+    PU.ADF3_WORDS.update(FAMA5_ADF3_WORDS)
+    PU.JMPF8_CTS_WORDS.update(FAMA5_JMPF8_WORDS)
+    _FAMA5_ALF_COND[0] = PU.alf_cond
+    PU.alf_cond = _alf_cond_fama5
+    apply_fama6()
+    FAMA3_EXC_CODES[3] = _FAMA3_EXC_CODES[3] = ('illegal_input', 2)
+
+
+def clear_fama5():
+    """the remaining kinds' own toggles (clear_injections calls it)"""
+    FAMA5_ALF_CARRY[0] = 'carry'
+    PU.JMPF8_CTS_WORDS.update(FAMA5_JMPF8_WORDS)
+
+
+def mxe(pairs, which='body', e=None):
+    return [(which, x, y, e or EXT_X) for x, y in pairs]
+
+
+def dxe(which, h, lo, y, regs=(2, 1, 5)):
+    e = (('cell2', 0x03040000), ('regs', regs)) + ((('z', y),) if y is not None else ())
+    return (which, h, lo, e)
+
+
+MX_PAIRS = [(P, Q), (Q, P), (I(7), I(3)), (I(3), I(7)), (ZERO, I(5)), (I(5), ZERO), (ONE, ONE),
+            (U32, U32), (I(3), U32), (MIN, MIN), (MIN, I(0x80000003)), (I(0x80000001), I(0x80000001)),
+            (I(0xdeadbeef), I(0xfeedface)), (I(0x12345678), I(0x9abcdef0)), (I(0xfffe), I(0x10001)),
+            (AT, P), (LISTO, P), (P, AT)]
+MX_CASES = mxe(MX_PAIRS) + mxe([(KEEP, P), (KEEP, U32), (P, XREF), (XREFX, P), (P, XREFX), (KEEP, AT)],
+                               'ref', EXT_XR)
+DX_TRIPLES = [(0, 100, 7), (0, 5, 7), (0, 0, 7), (0, 0x7fffffff, 0x12345678), (0, 3, 0x80000000),
+              (0, 0x80000005, 7), (0, 0xffffffff, 3), (0, 0xffffffff, 0xffffffff),
+              (0, 0xfffffff0, 0x80000001), (0, 0x80000000, 0x90000000), (1, 5, 7), (6, 0xffffffff, 7),
+              (0x12345678, 0x9abcdef0, 0xfedcba98), (0xfffffffe, 0xffffffff, 0xffffffff),
+              (0x7fffffff, 0, 0x80000000), (0xabc, 0xdef, 0x10000), (0x40000000, 1, 0x80000001),
+              (2, 0x80000000, 3), (0, 5, 0), (7, 5, 0), (7, 5, 7), (8, 5, 7), (0xffffffff, 0, 1)]
+DX_CASES = [dxe('body', I(h), I(lo), I(y)) for h, lo, y in DX_TRIPLES] + [
+    dxe('body', AT, I(100), I(7)), dxe('body', LISTO, I(100), I(7)), dxe('body', ZERO, AT, I(7)),
+    dxe('body', ZERO, I(100), AT), dxe('body', ZERO, I(100), LISTO),
+    dxe('ref', KEEP, I(100), I(7), (7, 1, 5)), dxe('ref', ZERO, XREF, I(7), (7, 1, 5)),
+    dxe('ref', ZERO, I(100), None, (2, 1, 7)), dxe('ref', ZERO, XREFX, I(7), (7, 1, 5))]
+FAMA5_CASES = {'multiply_extended': MX_CASES, 'divide_extended': DX_CASES}
+FAMA5_PIN = {'multiply_extended': (24, 20, 66, 4), 'divide_extended': (32, 22, 140, 10)}    # OBSERVED 2026-12-06
+FAMA5_UNEQUAL = set()
+
+
+def _inj_fama5_drop(name, words):
+    return lambda: getattr(PU, name).difference_update(words)
+
+
+def _inj_fama5_borrow(words):
+    return lambda: PU.CND1_MODE.update({u: 'borrow' for u in words})
+
+
+FAMA5_INJECTIONS = {
+    'synth_mx_cnd1_off': _inj_fama5_drop('CND1_WORDS', {0x254d}),
+    'synth_mx_cnd1_borrow': _inj_fama5_borrow({0x254d}),
+    'synth_dx_cnd1_off': _inj_fama5_drop('CND1_WORDS', FAMA5_CND1_WORDS - {0x254d}),
+    'synth_dx_cnd1_borrow': _inj_fama5_borrow(FAMA5_CND1_WORDS - {0x254d}),
+    'synth_mx_prior_off': _inj_fama5_drop('PRIOR_WORDS', FAMA5_PRIOR_WORDS),
+    'synth_mx_j1_off': _inj_fama5_drop('J1_CNDF_WORDS', FAMA5_J1_WORDS),
+    'synth_mx_alf_carry_off': lambda: FAMA5_ALF_CARRY.__setitem__(0, 'off'),
+    'synth_mx_alf_carry_false': lambda: FAMA5_ALF_CARRY.__setitem__(0, 'false'),
+    'synth_fama5_shl_off': _inj_fama5_drop('GSET_SHIFT_WORDS', FAMA5_SHIFT_WORDS),
+    'synth_dx_em1_const_off': _inj_fama5_drop('MCF_EM1_CONST_WORDS', FAMA5_EM1_CONST_WORDS),
+    'synth_dx_adf3_off': _inj_fama5_drop('ADF3_WORDS', FAMA5_ADF3_WORDS),
+    'synth_dx_jmpf8_off': _inj_fama5_drop('JMPF8_CTS_WORDS', FAMA5_JMPF8_WORDS),
+    'synth_exc_codes_2_3': _inj_exc_codes_swap(2, 3),
+    'model_mul_ext_lc_off': _inj_model('mul_ext_lc_off'),
+    'model_div_ext_lc_off': _inj_model('div_ext_lc_off'),
+    'model_div_ext_r04_late': _inj_model('div_ext_r04_late'),
+}
+FAMA5_INJECT = {    # OBSERVED 2026-12-06 (synth_famb_adf3_off: family (B)'s pin, widened by these cases)
+    'synth_famb_adf3_off': (33, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_string_element', 'b_subtract', 'b_vector', 'b_vector_element', 'divide_extended', 'multiply_extended', 'new_string', 'set_string_element', 'subtract_extended']),
+    'synth_mx_cnd1_off': (20, ['multiply_extended']),
+    'synth_mx_cnd1_borrow': (6, ['multiply_extended']),
+    'synth_dx_cnd1_off': (25, ['divide_extended']),
+    'synth_dx_cnd1_borrow': (24, ['divide_extended']),
+    'synth_mx_prior_off': (13, ['multiply_extended']),
+    'synth_mx_j1_off': (13, ['multiply_extended']),
+    'synth_mx_alf_carry_off': (18, ['multiply_extended']),
+    'synth_mx_alf_carry_false': (4, ['multiply_extended']),
+    'synth_fama5_shl_off': (29, ['divide_extended', 'multiply_extended']),
+    'synth_dx_em1_const_off': (11, ['divide_extended']),
+    'synth_dx_adf3_off': (12, ['divide_extended']),
+    'synth_dx_jmpf8_off': (3, ['divide_extended']),
+    'synth_exc_codes_2_3': (24, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'divide_extended', 'multiply_extended', 'subtract_extended']),
+    'model_mul_ext_lc_off': (18, ['multiply_extended']),
+    'model_div_ext_lc_off': (27, ['divide_extended']),
+    'model_div_ext_r04_late': (3, ['divide_extended']),
+}
+
+
+
+# -- F3 family (A), the bignum kinds (2026-12-07): the compares
+# bignum_less_than (50c8-50e2) and bignum_not_less_than (50e3-5102), against
+# ref/pimf/arith.py (the PIMOS manual 665-697, VPIM s_IfBignumLessThan /
+# s_CompareBIGNUM, pimm.py bignum_order; R03 HELD-derived).  SYNTHETIC and
+# MODEL-STARTED; ref/pu/readme/family_a.md "the bignum kinds".  The
+# readings (each INFERENCE, word-scoped, applied by apply_fama6(); pu.py,
+# the pinned runs and the lockstep sweep do not see them):
+#   FAMA6_FORMS        's_odpf3_bn': ODPF 3 with no tag immediate (the S
+#                      stage of a two-operand guard): MDR1 := A[x], MDR2 :=
+#                      A[y], each dereferenced as 's_odpf3_xy' does, and
+#                      MAR2 := A[y] (50ca reads y's descriptor through MAR2,
+#                      no word of the routine writes it first); the entry
+#                      itself (no immediate, no row).
+#   FAMA6_CND1_WORDS   CNDF 1 'carry' (as 2981): 50d8 / 50db and 50f8 / 50fb,
+#                      the word pair's subtract, x >= y unsigned.
+#   FAMA6_ALF_CARRY_WORDS  'cond alf_carry' (rassy position 2) on the
+#                      set_alf latch of a SUBTRACT = a >= b unsigned (the
+#                      carry of a + ~b + 1): 50d5, on 50d2's n_x - n_y.
+#   FAMA6_J1_WORDS     a JMPF 1 word's own CNDF forms COND (as 2568 / 256e):
+#                      50d6 / 50d9 (CNDF 7 EM1 00 alf_zero: the counts or the
+#                      words equal), 50f4, 50fa.
+FAMA6_FORMS = {'bignum_less_than': ('s_odpf3_bn', None), 'bignum_not_less_than': ('s_odpf3_bn', None)}
+FAMA6_CND1_WORDS = {0x50d8, 0x50db, 0x50f8, 0x50fb}
+FAMA6_ALF_CARRY_WORDS = {0x50d5}
+FAMA6_J1_WORDS = {0x50d6, 0x50d9, 0x50f4, 0x50fa}
+FAMA6_ALF_CARRY = ['carry']     # injections: 'borrow' (a < b), 'off' (POISON)
+FAMA6_BN_MAR2 = ['y']           # injection: 'x' (MAR2 := A[x])
+_SETUP_FAMA6 = [None]
+
+
+def _alf_cond_fama6(latch, name):
+    if name != 'alf_carry' or PU._UPC[0] not in FAMA6_ALF_CARRY_WORDS or FAMA6_ALF_CARRY[0] == 'off':
+        return _alf_cond_fama5(latch, name)
+    if latch is None or PU.is_poison(latch):
+        return PU.POISON
+    a, b, v = latch
+    if PU.is_stale(a) or PU.is_stale(b) or PU.is_stale(v):
+        return PU.STALE
+    if (a[1] - b[1]) & PU.M32 != v & PU.M32:
+        raise PU.Unmodelled(PU._UPC[0], 'alf_carry (FAMA6) on a latch that is not a subtract')
+    ge = a[1] & PU.M32 >= b[1] & PU.M32
+    return ge if FAMA6_ALF_CARRY[0] == 'carry' else not ge
+
+
+def _setup_odpf3_bn(pu, name):
+    """'s_odpf3_bn' (FAMA6_FORMS): see the comment above"""
+    pu.tdar = None
+    for k in ('MRP', 'COL'):
+        pu.flags.pop(k, None)
+    idx, start, imm = pu.fw.kl1_entries()[name]
+    nc = SU.nano(pu.fw, idx)
+    if nc['ODPF'] != 3 or imm is not None:
+        raise SU.SStageUnknown('s_odpf3_bn start for %s: ODPF %d, immediate %s'
+                               % (name, nc['ODPF'], imm))
+    pu.ir_c8 = SU.base(name) in SU.IR_C8
+    d1, _ = SU.deref(pu, pu.an[pu.ir_field('x')])
+    d2, _ = SU.deref(pu, pu.an[pu.ir_field('y')])
+    pu.wr[SU.mekbn.MDR1], pu.wr[SU.mekbn.MDR2] = d1, d2
+    pu.wr[SU.mekbn.MAR2] = d2 if FAMA6_BN_MAR2[0] == 'y' else d1
+    return start
+
+
+def _setup_fama6(pu, name):
+    form = SU.FORMS.get(SU.base(name))
+    if form is not None and form[0] == 's_odpf3_bn':
+        return _setup_odpf3_bn(pu, name)
+    return _SETUP_FAMA6[0](pu, name)
+
+
+def apply_fama6():
+    _SETUP_FAMA6[0] = SU.setup
+    SU.setup = _setup_fama6
+    SU.FORMS.update(FAMA6_FORMS)
+    PU.CND1_WORDS.update(FAMA6_CND1_WORDS)
+    PU.J1_CNDF_WORDS.update(FAMA6_J1_WORDS)
+    PU.alf_cond = _alf_cond_fama6
+    apply_fama7()
+
+
+def clear_fama6():
+    FAMA6_ALF_CARRY[0] = 'carry'
+    FAMA6_BN_MAR2[0] = 'y'
+
+
+# the bignums: {STRG, a} -> {CDESC, 05 << 24 | n}, n words, element 0 the
+# most significant (the PIMOS manual 703-709); a 16-bit string, a REF to a
+# bignum, all at e0400400 (above family (B)'s structures)
+BN = 0xe0400400
+
+
+def bn_cells(addr, words, typ=5):
+    return ((addr, (ST.CDESC, typ << 24 | len(words))),) + tuple(
+        (addr + 1 + i, I(w)) for i, w in enumerate(words))
+
+
+BN_NUMS = {'A': [5], 'B': [7], 'L2': [1, 0], 'L2b': [1, 5], 'L2c': [2, 0], 'H': [0x80000000],
+           'H2': [0x7fffffff], 'X3a': [1, 2, 3], 'X3b': [1, 2, 4], 'X3c': [2, 0, 0],
+           'X3d': [0xffffffff, 2, 3], 'E': [], 'Z': [0, 5]}
+BN_ADDR = {k: BN + 0x10 * i for i, k in enumerate(sorted(BN_NUMS))}
+BN_S16, BN_REF = BN + 0x200, BN + 0x210
+BN_MEM = sum((bn_cells(BN_ADDR[k], BN_NUMS[k]) for k in sorted(BN_NUMS)), ()) + \
+    bn_cells(BN_S16, [0x12345678], 4) + ((BN_REF, (ST.STRG, BN_ADDR['X3a'])),)
+EXT_BN = (('mem', BN_MEM), ('regs', (2, 1, 0)))
+
+
+def bns(k):
+    return (ST.STRG, BN_ADDR[k])
+
+
+BNC_PAIRS = [('A', 'B'), ('B', 'A'), ('A', 'A'), ('L2', 'A'), ('A', 'L2'), ('H', 'A'), ('A', 'H'),
+             ('H', 'H2'), ('E', 'A'), ('A', 'E'), ('E', 'E'), ('X3a', 'X3b'), ('X3b', 'X3a'),
+             ('X3a', 'X3a'), ('X3c', 'X3b'), ('X3b', 'X3c'), ('X3d', 'X3a'), ('X3a', 'X3d'),
+             ('L2', 'L2b'), ('L2c', 'L2b'), ('L2b', 'L2c'), ('Z', 'A'), ('A', 'Z'), ('Z', 'E'),
+             ('E', 'Z'), ('Z', 'L2'), ('L2', 'Z'), ('X3b', 'Z'), ('X3a', 'L2'), ('L2', 'X3a')]
+BNC_CASES = [('guard', bns(a), bns(b), EXT_BN) for a, b in BNC_PAIRS] + [
+    ('guard', (ST.STRG, BN_S16), bns('A'), EXT_BN), ('guard', bns('A'), (ST.STRG, BN_S16), EXT_BN),
+    ('guard', I(5), bns('A'), EXT_BN), ('guard', bns('A'), I(5), EXT_BN),
+    ('guard', AT3, bns('A'), EXT_BN),
+    ('guard', (ST.STRGx, BN_ADDR['X3a']), bns('X3b'), EXT_BN),
+    ('guard', bns('X3b'), (ST.STRGx, BN_ADDR['X3a']), EXT_BN),
+    ('guard', (ST.REF, BN_REF), bns('X3b'), EXT_BN), ('guard', bns('X3b'), (ST.REF, BN_REF), EXT_BN)]
+FAMA6_CASES = {'bignum_less_than': BNC_CASES, 'bignum_not_less_than': BNC_CASES}
+FAMA6_PIN = {'bignum_less_than': (39, 39, 27), 'bignum_not_less_than': (39, 39, 32)}     # OBSERVED 2026-12-07
+FAMA6_UNEQUAL = set()
+
+
+def _inj_fama6_set(lst, v):
+    return lambda: lst.__setitem__(0, v)
+
+
+FAMA6_INJECTIONS = {
+    'synth_bn_cnd1_off': _inj_fama5_drop('CND1_WORDS', FAMA6_CND1_WORDS),
+    'synth_bn_cnd1_borrow': _inj_fama5_borrow(FAMA6_CND1_WORDS),
+    'synth_bn_j1_off': _inj_fama5_drop('J1_CNDF_WORDS', FAMA6_J1_WORDS),
+    'synth_bn_alf_carry_off': _inj_fama6_set(FAMA6_ALF_CARRY, 'off'),
+    'synth_bn_alf_carry_borrow': _inj_fama6_set(FAMA6_ALF_CARRY, 'borrow'),
+    'synth_bn_mar2_x': _inj_fama6_set(FAMA6_BN_MAR2, 'x'),
+    'model_bignum_lc_off': _inj_model('bignum_lc_off'),
+}
+FAMA6_INJECT = {    # OBSERVED 2026-12-07
+    'synth_bn_cnd1_off': (40, ['bignum_less_than', 'bignum_not_less_than']),
+    'synth_bn_cnd1_borrow': (40, ['bignum_less_than', 'bignum_not_less_than']),
+    'synth_bn_j1_off': (20, ['bignum_less_than', 'bignum_not_less_than']),
+    'synth_bn_alf_carry_off': (24, ['bignum_less_than']),
+    'synth_bn_alf_carry_borrow': (24, ['bignum_less_than']),
+    'synth_bn_mar2_x': (43, ['bignum_less_than', 'bignum_not_less_than']),
+    'model_bignum_lc_off': (74, ['bignum_less_than', 'bignum_not_less_than']),
+}
+
+
+
+# -- F3 family (A), the bignum kinds (2026-12-07): the bodies add_bignum
+# (5103-5148), subtract_bignum (5149-51bc) and multiply_bignum_word
+# (51bd-5206, the word multiply 2565 of multiply_extended), with the exits
+# 5207-5212 and the string reclaim 30b4-30bb, against ref/pimf/arith.py
+# (the PIMOS manual 703-727, VPIM kblt_b_*_bignum / f_*_BIGNUM_Sub /
+# s_*_BIGNUM, pimm.py; the record sizes, the reclaims and R03
+# HELD-derived).  SYNTHETIC and MODEL-STARTED; ref/pu/readme/family_a.md
+# "the bignum kinds".  The readings (each INFERENCE, word-scoped, applied
+# by apply_fama7(); pu.py, the pinned runs and the lockstep sweep do not
+# see them):
+#   FAMA7_FORMS        's_bn_body': MAR1 := A[x], MDR2 := A[y] as held (5103 /
+#                      5149 / 51bd copy MAR1 to MDR1, W11 and MDR2 to W12
+#                      before anything else reads them; no S-stage
+#                      dereference: the REF arms call 0d87 / 0d88, not run).
+#   FAMA7_CND1_WORDS   CNDF 1 'carry' (as 2981) on an add / subtract: 511e,
+#                      5126, 5168 (the lengths), 5120 (the top word + 1),
+#                      51f0 (the factor order, as 254d), 51e2 (the
+#                      product's add), and the reclaim's 30b9 (the record's
+#                      count against opda).
+#   FAMA7_CARRY_OPS    the Am29332 carry chain: 'add_with_carry' (rassy EM2,
+#                      HELD-SOURCE name) = a + b + c and 'sub_with_carry' =
+#                      a + ~b + c, c the carry out of the set_alf latch's
+#                      operation (an add a + b + c', a subtract a + ~b + c',
+#                      sub_with_one a + ~b); CNDF 1 on such a word is its own
+#                      carry out: add_with_carry 5136 / 513a, sub_with_carry
+#                      519f / 51a3, add_with_one 5121 (CNDF 1: x0 + y0 + 1
+#                      carries).
+#   FAMA7_ALF_CARRY_WORDS  'cond alf_carry' on the latch = that carry out:
+#                      5142 (the add's last carry), 51b9 / 51bc (the
+#                      subtract's compare 51b6, a subtract: x >= y).
+#   FAMA7_J1_WORDS     a JMPF 1 word's own CNDF forms COND: 51b9, 51bc.
+#   FAMA7_SUB1_WORDS   sub_with_one (SUB_WITH_ONE_WORDS) a - b - 1: 517e, 5187
+#                      (CNDF 2: the top words differ by one, flag sw01).
+#   FAMA7_CONST_EM2_WORDS  the ALU constant is EM2 although SC2F 9's S2
+#                      immediate takes EM2 too (one field feeding both, as
+#                      ALU_CONST_EM1_SHARED_WORDS): 5142, 51ae (R03 := MDR2 - 1).
+#   FAMA7_LONG_EM1_W   select d = W(EM1) in a long jump word (LONG_EM1_FREE_W
+#                      _WORDS): 511c, W12 (Y) for the reclaim.
+#   FAMA7_JMPF8_WORDS  JMPF 8 'goto if cond' with CNDF 1 in the word: 30b9
+#                      (to 30b6, the two-cell list R1a).
+#   FAMA7_PRIOR_WORDS  prior (as 2525 / 2559): 51f9.
+#   FAMA7_SHIFT_WORDS  shift_left (GSET_SHIFT_WORDS): 51fa, 51ff.
+FAMA7_KINDS = ('add_bignum', 'subtract_bignum', 'multiply_bignum_word')
+FAMA7_FORMS = {k: ('s_bn_body', None) for k in FAMA7_KINDS}
+FAMA7_CND1_WORDS = {0x511e, 0x5126, 0x5168, 0x5120, 0x51f0, 0x51e2, 0x30b9}
+FAMA7_AWC_WORDS = {0x5136, 0x513a}
+FAMA7_SWC_WORDS = {0x519f, 0x51a3}
+FAMA7_AWO_WORDS = {0x5121}
+FAMA7_ALF_CARRY_WORDS = {0x5142, 0x51b9, 0x51bc}
+FAMA7_J1_WORDS = {0x51b9, 0x51bc}
+FAMA7_SUB1_WORDS = {0x517e, 0x5187}
+FAMA7_CONST_EM2_WORDS = {0x5142, 0x51ae}
+FAMA7_LONG_EM1_W = {0x511c}
+FAMA7_JMPF8_WORDS = {0x30b9}
+FAMA7_PRIOR_WORDS = {0x51f9}
+FAMA7_SHIFT_WORDS = {0x51fa, 0x51ff}
+FAMA7_OPS3 = {'add_with_one': ('add', 1), 'add_with_carry': ('add', None),
+              'sub_with_one': ('sub', 0), 'sub_with_carry': ('sub', None)}
+FAMA7_MODE = {'carry_in': 'latch', 'form': 'xy'}    # injections: carry_in 'zero' / 'one'; form 'swap'
+FAMA7_CUR = [None]
+_FAMA7_SAVED = {}
+
+
+def fama7_carry(a, b, op):
+    kind, c = op
+    a, b = a[1] & PU.M32, b[1] & PU.M32
+    return (a + b + c if kind == 'add' else a + (~b & PU.M32) + c) > PU.M32
+
+
+def _alu_values_fama7(self, upc, x, a, b, tag_a):
+    FAMA7_CUR[0] = self
+    self.fama7_op = None
+    alf = PU.field(x, 'ALF')
+    if alf == 0:
+        self.fama7_op = ('add', 0)
+    elif alf == 1:
+        self.fama7_op = ('sub', 1)
+    elif alf == 3 and upc in FAMA7_AWC_WORDS | FAMA7_SWC_WORDS | FAMA7_AWO_WORDS:
+        op = FAMA7_OPS3.get(PU.mekbn.RASSY_ALU.get(PU.field(x, 'EM2')))
+        if op and not any(v is None or PU.is_stale(v) or PU.is_poison(v) for v in (a, b)):
+            kind, c = op
+            if c is None:
+                mode = FAMA7_MODE['carry_in']
+                if mode == 'latch':
+                    lop = getattr(self, 'fama7_alf_op', None)
+                    if lop is None or self.alf is None or PU.is_poison(self.alf):
+                        raise PU.Unmodelled(upc, '%s with no set_alf latch' % op)
+                    c = 1 if fama7_carry(self.alf[0], self.alf[1], lop) else 0
+                else:
+                    c = 0 if mode == 'zero' else 1
+            self.fama7_op = (kind, c)
+            v = a[1] + b[1] + c if kind == 'add' else a[1] + (~b[1] & PU.M32) + c
+            self.as1_seen = a
+            self.alu_seen = (a, b, v)
+            tag = a[0] if tag_a else b[0]
+            if PU.field(x, 'TGIF') & 2:
+                tag = self.stamp_tag(x)
+            return (tag, v & PU.M32)
+    return _FAMA7_SAVED['alu'](self, upc, x, a, b, tag_a)
+
+
+def _commit_fama7(self, c):
+    if c.get('alf') is not self.alf:
+        self.fama7_alf_op = getattr(self, 'fama7_op', None)
+    return _FAMA7_SAVED['commit'](self, c)
+
+
+def _cnd1_fama7(pu, upc, x, a):
+    if upc in FAMA7_AWC_WORDS | FAMA7_SWC_WORDS | FAMA7_AWO_WORDS and PU.field(x, 'ALF') == 3 \
+            and getattr(pu, 'fama7_op', None) is not None:
+        return fama7_carry(pu.alu_seen[0], pu.alu_seen[1], pu.fama7_op)
+    return _FAMA7_SAVED['cnd1'](pu, upc, x, a)
+
+
+def _alf_cond_fama7(latch, name):
+    if name == 'alf_carry' and PU._UPC[0] in FAMA7_ALF_CARRY_WORDS:
+        pu = FAMA7_CUR[0]
+        op = getattr(pu, 'fama7_alf_op', None)
+        if latch is None or PU.is_poison(latch) or op is None:
+            return PU.POISON
+        return fama7_carry(latch[0], latch[1], op)
+    return _FAMA7_SAVED['alf_cond'](latch, name)
+
+
+def _alu_const_fama7(self, upc, x):
+    if upc in FAMA7_CONST_EM2_WORDS:
+        return (0, PU.field(x, 'EM2'))
+    return _FAMA7_SAVED['const'](self, upc, x)
+
+
+def _setup_fama7(pu, name):
+    if SU.base(name) not in FAMA7_KINDS or SU.FORMS.get(SU.base(name), (None,))[0] != 's_bn_body':
+        return _FAMA7_SAVED['setup'](pu, name)
+    pu.tdar = None
+    for k in ('MRP', 'COL'):
+        pu.flags.pop(k, None)
+    idx, start, imm = pu.fw.kl1_entries()[name]
+    nc = SU.nano(pu.fw, idx)
+    if nc['ODPF'] != 2 or nc['OS1F'] != 7 or imm is not None:
+        raise SU.SStageUnknown('s_bn_body start for %s: ODPF %d, OS1F %d' % (name, nc['ODPF'], nc['OS1F']))
+    pu.ir_c8 = SU.base(name) in SU.IR_C8
+    ax, ay = pu.an[pu.ir_field('x')], pu.an[pu.ir_field('y')]
+    if FAMA7_MODE['form'] == 'swap':
+        ax, ay = ay, ax
+    pu.wr[SU.mekbn.MAR1], pu.wr[SU.mekbn.MDR2] = ax, ay
+    return start
+
+
+def apply_fama7():
+    _FAMA7_SAVED.update(alu=PU.PU._alu_values, commit=PU.PU.commit, cnd1=PU.COND_RULES[1],
+                        alf_cond=PU.alf_cond, const=PU.PU.alu_const, setup=SU.setup)
+    PU.PU._alu_values = _alu_values_fama7
+    PU.PU.commit = _commit_fama7
+    PU.COND_RULES[1] = _cnd1_fama7
+    PU.alf_cond = _alf_cond_fama7
+    PU.PU.alu_const = _alu_const_fama7
+    SU.setup = _setup_fama7
+    SU.FORMS.update(FAMA7_FORMS)
+    PU.CND1_WORDS.update(FAMA7_CND1_WORDS)
+    PU.J1_CNDF_WORDS.update(FAMA7_J1_WORDS)
+    PU.SUB_WITH_ONE_WORDS.update(FAMA7_SUB1_WORDS)
+    PU.LONG_EM1_FREE_W_WORDS.update(FAMA7_LONG_EM1_W)
+    PU.JMPF8_CTS_WORDS.update(FAMA7_JMPF8_WORDS)
+    PU.PRIOR_WORDS.update(FAMA7_PRIOR_WORDS)
+    PU.GSET_SHIFT_WORDS.update(FAMA7_SHIFT_WORDS)
+
+
+def clear_fama7():
+    FAMA7_MODE.update(carry_in='latch', form='xy')
+    FAMA7_ALF_CARRY_WORDS.clear()
+    FAMA7_ALF_CARRY_WORDS.update({0x5142, 0x51b9, 0x51bc})
+    FAMA7_CONST_EM2_WORDS.clear()
+    FAMA7_CONST_EM2_WORDS.update({0x5142, 0x51ae})
+    PU.JMPF8_CTS_WORDS.update(FAMA7_JMPF8_WORDS)
+    PU.LONG_EM1_FREE_W_WORDS.update(FAMA7_LONG_EM1_W)
+
+
+# the bignums of the bodies, at e0400a00 (BN2_NUMS, 0x10 apart); E and E2
+# empty, the cell after each {INT, 77} (what the empty string's record
+# does not own: 5114 / 5116 read it); E0 empty with {INT, 0} after it; a
+# 16-bit and an 8-bit string at e0400f00 / e0400f10
+BN2 = 0xe0400a00
+BN2_NUMS = {'p1': [5], 'p2': [7], 'f1': [0xffffffff], 'f2': [0xffffffff, 0xffffffff],
+            'f2b': [0xffffffff, 0xffffffff], 'q2': [1, 2], 'r2': [0xfffffffe, 0], 's2': [1, 5],
+            't3': [1, 2, 3], 'u2': [0x80000000, 1], 'u2b': [0x80000000, 1], 'E': [], 'E2': [],
+            'E0': [], 'Z': [0, 1], 'f3': [0xffffffff] * 3, 'v3': [0xffffffff, 0xffffffff, 0xfffffffb],
+            'w2': [0xfffffffe, 0xffffffff], 'o2': [1, 1], 'g3': [7, 0xffffffff, 0xffffffff],
+            'h3': [1, 2, 4], 'k3': [1, 0, 0], 'm2': [1, 0], 'a2': [2, 0], 'c2': [2, 5], 'd2': [1, 3],
+            'e2': [3, 0], 'a4': [1, 0, 0, 7], 'b4': [5, 6, 7, 8]}
+BN2_ADDR = {k: BN2 + 0x10 * i for i, k in enumerate(sorted(BN2_NUMS))}
+BN2_S16, BN2_S8 = 0xe0400f00, 0xe0400f10
+BN2_MEM = sum((bn_cells(BN2_ADDR[k], BN2_NUMS[k]) for k in sorted(BN2_NUMS)), ()) + \
+    ((BN2_ADDR['E'] + 1, I(0x77)), (BN2_ADDR['E2'] + 1, I(0x77)), (BN2_ADDR['E0'] + 1, I(0))) + \
+    bn_cells(BN2_S16, [5], 4) + bn_cells(BN2_S8, [5], 3)
+
+
+def b2(k):
+    """'p1' a bignum MRB off, 'p1x' MRB on"""
+    if k.endswith('x') and k[:-1] in BN2_NUMS:
+        return (ST.STRGx, BN2_ADDR[k[:-1]])
+    return (ST.STRG, BN2_ADDR[k])
+
+
+EXT_BN2 = (('mem', BN2_MEM), ('regs', (2, 1, 0)))
+EXT_BN2S = EXT_BN2 + (('cell2', 0x03000000),)     # subtract_bignum: Z = A[3]
+S16B, S8B = (ST.STRG, BN2_S16), (ST.STRG, BN2_S8)
+BN_EXC = [(S16B, b2('p1')), (b2('p1'), S16B), (S8B, b2('p1')), (I(5), b2('p1')), (b2('p1'), I(5)),
+          (AT, b2('p1')), (b2('p1'), AT), (LISTO, b2('p1')), (b2('Z'), b2('p1')), (b2('p1'), b2('Z')),
+          (b2('Z'), AT), (AT, b2('Z')), (S16B, b2('Z')), (b2('E'), b2('Z')), (b2('Z'), b2('E'))]
+
+
+def bn2_cases(pairs, ext, exc=()):
+    return [('body', b2(a), b2(b), ext) for a, b in pairs] + [('body', a, b, ext) for a, b in exc]
+
+
+AB_PAIRS = [('p1', 'p2'), ('f1', 'p1'), ('p1', 'f1'), ('f2', 'p1'), ('p1', 'f2'), ('q2', 'p1'),
+            ('p1', 'q2'), ('r2', 's2'), ('s2', 'r2'), ('f2', 'f2b'), ('t3', 'q2'), ('q2', 't3'),
+            ('u2', 'u2b'), ('p1', 'f3'), ('f3', 'p1'), ('v3', 'p1'), ('p1', 'v3'), ('w2', 'o2'),
+            ('o2', 'w2'), ('g3', 'p1'), ('p1', 'g3'), ('q2', 'f3'), ('f3', 'q2'),
+            ('p1x', 'p2'), ('p1', 'p2x'), ('q2x', 'f3'), ('E', 'p1'), ('p1', 'E'), ('E', 'E0'),
+            ('E0', 'E'), ('Ex', 'E2'), ('Ex', 'p1'), ('p1', 'Ex'), ('E', 'p1x'), ('p1x', 'E'),
+            ('E', 'E2')]
+SB_PAIRS = [('p2', 'p1'), ('p1', 'p2'), ('p1', 'p1x'), ('f2', 'f2b'), ('q2', 'p1'), ('p1', 'q2'),
+            ('s2', 'r2'), ('r2', 's2'), ('t3', 'q2'), ('q2', 't3'), ('t3', 'h3'), ('h3', 't3'),
+            ('k3', 'f2'), ('f2', 'k3'), ('m2', 'p1'), ('k3', 'p1'), ('q2', 'o2'), ('f3', 'p1'),
+            ('g3', 't3'), ('a2', 's2'), ('s2', 'a2'), ('c2', 'd2'), ('d2', 'c2'), ('e2', 's2'),
+            ('a4', 'b4'), ('b4', 'a4'), ('a4', 'p1'), ('b4', 't3'), ('t3', 'b4'), ('p1x', 'p2'),
+            ('E', 'E2'), ('p1', 'E'), ('E', 'p1'), ('Ex', 'p1'), ('p1', 'Ex'), ('E', 'p1x'),
+            ('p1x', 'E'), ('Ex', 'E2')]
+MB_PAIRS = [(b2(a), I(y)) for a, y in (
+    ('p1', 3), ('q2', 3), ('f2', 0xffffffff), ('t3', 7), ('f3', 2), ('b4', 0x10000), ('p1x', 3),
+    ('p1', 0x80000000), ('f2', 2), ('a4', 0xffffffff), ('p1', 0), ('p1x', 0), ('E', 0), ('E', 5),
+    ('p1', 1), ('p1x', 1), ('Ex', 3))]
+MB_EXC = [(S16B, I(2)), (I(5), I(3)), (AT, I(3)), (b2('Z'), I(3)), (b2('p1'), AT), (b2('p1'), LISTO),
+          (b2('Z'), AT), (b2('E'), AT)]
+FAMA7_CASES = {'add_bignum': bn2_cases(AB_PAIRS, EXT_BN2, BN_EXC),
+               'subtract_bignum': bn2_cases(SB_PAIRS, EXT_BN2S, BN_EXC),
+               'multiply_bignum_word': [('body', a, b, EXT_BN2) for a, b in MB_PAIRS + MB_EXC]}
+FAMA7_PIN = {'add_bignum': (51, 32, 122, 15), 'subtract_bignum': (53, 35, 174, 15), 'multiply_bignum_word': (25, 14, 135, 7)}    # OBSERVED 2026-12-07
+# FINDINGs (firmware differs from the contract; OBSERVED 2026-12-07):
+#  - X empty and Y MRB on (or the reverse): the held words write the MRB-on
+#    string's pointer itself into the result, VPIM copies it
+#    (f_CopyStringMRB); subtract_bignum then leaves X unreclaimed as well;
+#  - add_bignum with X and Y both empty: X is reclaimed only when the cell
+#    after Y's descriptor holds 0 (5116 reads Y's first word past its end;
+#    5117's zero test reaches 520c without 5118's MRB test): E + E2 and
+#    E0 + E (E's next cell 77), E + E0 (0 there) equal;
+#  - multiply_bignum_word with Y = 1 returns X itself (VPIM a new string);
+#  - multiply_bignum_word of an empty MRB-on X: X itself (VPIM a copy);
+#  - multiply_bignum_word tests Y's type before X's leading zero (R03 := 2,
+#    illegal_input position 1 for X = [0, 1], Y an atom); VPIM tests X's
+#    leading zero first (position 0).
+FAMA7_UNEQUAL = {('add_bignum', 'body', b2('E'), b2('p1x'), EXT_BN2),
+                 ('add_bignum', 'body', b2('p1x'), b2('E'), EXT_BN2),
+                 ('add_bignum', 'body', b2('E'), b2('E2'), EXT_BN2),
+                 ('add_bignum', 'body', b2('E0'), b2('E'), EXT_BN2),
+                 ('subtract_bignum', 'body', b2('E'), b2('p1x'), EXT_BN2S),
+                 ('subtract_bignum', 'body', b2('p1x'), b2('E'), EXT_BN2S),
+                 ('subtract_bignum', 'body', b2('Ex'), b2('E2'), EXT_BN2S),
+                 ('multiply_bignum_word', 'body', b2('p1'), I(1), EXT_BN2),
+                 ('multiply_bignum_word', 'body', b2('p1x'), I(1), EXT_BN2),
+                 ('multiply_bignum_word', 'body', b2('Ex'), I(3), EXT_BN2),
+                 ('multiply_bignum_word', 'body', b2('Z'), AT, EXT_BN2)}
+
+
+def _inj_fama7_mode(**kw):
+    return lambda: FAMA7_MODE.update(kw)
+
+
+def _inj_fama7_clear(st):
+    return lambda: st.clear()
+
+
+FAMA7_INJECTIONS = {
+    'synth_bnb_form_swap': _inj_fama7_mode(form='swap'),
+    'synth_bnb_cnd1_off': _inj_fama5_drop('CND1_WORDS', FAMA7_CND1_WORDS - {0x30b9}),
+    'synth_bnb_cnd1_borrow': _inj_fama5_borrow(FAMA7_CND1_WORDS - {0x30b9}),
+    'synth_bnb_carry_in_zero': _inj_fama7_mode(carry_in='zero'),
+    'synth_bnb_carry_in_one': _inj_fama7_mode(carry_in='one'),
+    'synth_bnb_alf_carry_off': _inj_fama7_clear(FAMA7_ALF_CARRY_WORDS),
+    'synth_bnb_j1_off': _inj_fama5_drop('J1_CNDF_WORDS', FAMA7_J1_WORDS),
+    'synth_bnb_sub1_off': _inj_fama5_drop('SUB_WITH_ONE_WORDS', FAMA7_SUB1_WORDS),
+    'synth_bnb_const_em2_off': _inj_fama7_clear(FAMA7_CONST_EM2_WORDS),
+    'synth_bnb_long_em1_off': _inj_fama5_drop('LONG_EM1_FREE_W_WORDS', FAMA7_LONG_EM1_W),
+    'synth_bnb_reclaim_cnd1_borrow': _inj_fama5_borrow({0x30b9}),
+    'synth_bnb_reclaim_jmpf8_off': _inj_fama5_drop('JMPF8_CTS_WORDS', FAMA7_JMPF8_WORDS),
+    'synth_bnb_prior_off': _inj_fama5_drop('PRIOR_WORDS', FAMA7_PRIOR_WORDS),
+    'synth_bnb_shl_off': _inj_fama5_drop('GSET_SHIFT_WORDS', FAMA7_SHIFT_WORDS),
+    'model_bignum_free_off': _inj_model('bignum_free_off'),
+    'model_add_bignum_record': _inj_model('add_bignum_record'),
+    'model_add_bignum_r03_off': _inj_model('add_bignum_r03_off'),
+    'model_sub_bignum_no_skip': _inj_model('sub_bignum_no_skip'),
+    'model_sub_bignum_r03_off': _inj_model('sub_bignum_r03_off'),
+    'model_mul_bignum_reclaim': _inj_model('mul_bignum_reclaim'),
+    'model_mul_bignum_r03_off': _inj_model('mul_bignum_r03_off'),
+    'model_bignum_exc_no_r03': _inj_model('bignum_exc_no_r03'),
+}
+FAMA7_INJECT = {    # OBSERVED 2026-12-07 (the other families' pins widened by these cases)
+    'synth_prior_plus1': (73, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo', 'multiply_bignum_word', 'multiply_extended']),
+    'synth_prior_index': (73, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo', 'multiply_bignum_word', 'multiply_extended']),
+    'synth_prior_off': (85, ['b_divide', 'b_modulo', 'divide', 'divide_extended', 'modulo', 'multiply_bignum_word', 'multiply_extended']),
+    'synth_ns_jr_off': (91, ['add_bignum', 'change_element_size', 'multiply_bignum_word', 'new_string', 'set_string_element', 'subtract_bignum']),
+    'synth_ns_jr_same_alu': (91, ['add_bignum', 'change_element_size', 'multiply_bignum_word', 'new_string', 'set_string_element', 'subtract_bignum']),
+    'synth_ns_jr_plus1': (15, ['add_bignum', 'new_string', 'set_string_element']),
+    'synth_ns_multiway_off': (91, ['add_bignum', 'change_element_size', 'multiply_bignum_word', 'new_string', 'set_string_element', 'subtract_bignum']),
+    'model_new_string_pow2': (56, ['add_bignum', 'change_element_size', 'multiply_bignum_word', 'new_string', 'set_string_element', 'subtract_bignum']),
+    'synth_exc_codes_1_2': (81, ['add_bignum', 'add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'divide_extended', 'multiply_bignum_word', 'multiply_extended', 'subtract_bignum', 'subtract_extended']),
+    'synth_mx_j1_off': (21, ['multiply_bignum_word', 'multiply_extended']),
+    'synth_mx_alf_carry_off': (28, ['multiply_bignum_word', 'multiply_extended']),
+    'synth_mx_alf_carry_false': (6, ['multiply_bignum_word', 'multiply_extended']),
+    'synth_exc_codes_2_3': (39, ['add_bignum', 'add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_subtract', 'divide_extended', 'multiply_bignum_word', 'multiply_extended', 'subtract_bignum', 'subtract_extended']),
+    'synth_bnb_form_swap': (88, ['add_bignum', 'multiply_bignum_word', 'subtract_bignum']),
+    'synth_bnb_cnd1_off': (68, ['add_bignum', 'multiply_bignum_word', 'subtract_bignum']),
+    'synth_bnb_cnd1_borrow': (51, ['add_bignum', 'subtract_bignum']),
+    'synth_bnb_carry_in_zero': (36, ['add_bignum', 'subtract_bignum']),
+    'synth_bnb_carry_in_one': (37, ['add_bignum', 'subtract_bignum']),
+    'synth_bnb_alf_carry_off': (35, ['add_bignum', 'subtract_bignum']),
+    'synth_bnb_j1_off': (9, ['subtract_bignum']),
+    'synth_bnb_sub1_off': (10, ['subtract_bignum']),
+    'synth_bnb_const_em2_off': (30, ['add_bignum', 'subtract_bignum']),
+    'synth_bnb_long_em1_off': (3, ['add_bignum']),
+    'synth_bnb_reclaim_cnd1_borrow': (47, ['add_bignum', 'subtract_bignum']),
+    'synth_bnb_reclaim_jmpf8_off': (57, ['add_bignum', 'multiply_bignum_word', 'subtract_bignum']),
+    'synth_bnb_prior_off': (9, ['multiply_bignum_word']),
+    'synth_bnb_shl_off': (9, ['multiply_bignum_word']),
+    'model_bignum_free_off': (65, ['add_bignum', 'multiply_bignum_word', 'subtract_bignum']),
+    'model_add_bignum_record': (2, ['add_bignum']),
+    'model_add_bignum_r03_off': (26, ['add_bignum']),
+    'model_sub_bignum_no_skip': (3, ['subtract_bignum']),
+    'model_sub_bignum_r03_off': (22, ['subtract_bignum']),
+    'model_mul_bignum_reclaim': (9, ['multiply_bignum_word']),
+    'model_mul_bignum_r03_off': (10, ['multiply_bignum_word']),
+    'model_bignum_exc_no_r03': (19, ['add_bignum', 'multiply_bignum_word', 'subtract_bignum']),
+    'synth_famb_adf3_off': (35, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_string_element', 'b_subtract', 'b_vector', 'b_vector_element', 'change_element_size', 'divide_extended', 'multiply_extended', 'new_string', 'search_character', 'set_string_element', 'subtract_extended']),
+}
+
+
 _SAVE = {}
 SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
               'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS',
@@ -1734,6 +2396,9 @@ def clear_injections():
     FAMA3_EXC_CODES.clear()
     FAMA3_EXC_CODES.update(_FAMA3_EXC_CODES)
     clear_famb6()
+    clear_fama5()
+    clear_fama6()
+    clear_fama7()
     pimf.INJECTED.clear()
 
 
@@ -1789,6 +2454,27 @@ KNOWN_UNEQUAL |= FAMB6_UNEQUAL
 INJECTIONS.update(FAMB6_INJECTIONS)
 if FAMB6_INJECT is not None:
     INJECT.update(FAMB6_INJECT)
+CASES.update(FAMA5_CASES)
+if FAMA5_PIN is not None:
+    PIN.update(FAMA5_PIN)
+KNOWN_UNEQUAL |= FAMA5_UNEQUAL
+INJECTIONS.update(FAMA5_INJECTIONS)
+if FAMA5_INJECT is not None:
+    INJECT.update(FAMA5_INJECT)
+CASES.update(FAMA6_CASES)
+if FAMA6_PIN is not None:
+    PIN.update(FAMA6_PIN)
+KNOWN_UNEQUAL |= FAMA6_UNEQUAL
+INJECTIONS.update(FAMA6_INJECTIONS)
+if FAMA6_INJECT is not None:
+    INJECT.update(FAMA6_INJECT)
+CASES.update(FAMA7_CASES)
+if FAMA7_PIN is not None:
+    PIN.update(FAMA7_PIN)
+KNOWN_UNEQUAL |= FAMA7_UNEQUAL
+INJECTIONS.update(FAMA7_INJECTIONS)
+if FAMA7_INJECT is not None:
+    INJECT.update(FAMA7_INJECT)
 
 
 def all_cases():
