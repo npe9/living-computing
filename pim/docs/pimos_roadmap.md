@@ -792,6 +792,14 @@ wherever it is held, stand-ins only where nothing is held.
   `$version` on blt 78 (WCS 6800..7fff, not modelled). kanji_16.font is
   MENDELS's OURS substitute, imported; csp_pe_state create/3 then stops at
   `library get_predicates/4`.*
+  *2026-12-06: step 5, the goal packet into the PE (`ref/pu/readme/u3e.md`
+  "the goal packet into the PE"). `start(pimos, 200)` runs to the CSP's
+  wait (`stream_set get/2`) once `process alive/1` is stood in; the held
+  `send_to_PE/2` writes the goal and read packets into PE 0's network
+  buffer (`psi/csp_after_start.py`); the firmware's receive routine is
+  46eb (`ref/pu/u3e_packet.py`), which stops on START's network set-up
+  (20a9-20c0, not run in u3e) before it reads the packet. stadr's reader
+  is `execute_first_predicate` (2032). The u3e pins do not move.*
 
 ## 10. The other PIM machines (added 2026-11-23, third in order)
 

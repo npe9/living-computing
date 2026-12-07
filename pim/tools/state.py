@@ -59,7 +59,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_FAMB, '## F3 family (B), first milestone'),
               (PU_U3E, '## U3e, F3 family (C), cell 202'),
               (PU_U3E, '## U3e, F3 family (C), the cell 202 probe'),
-              (PU_U3E, '## U3e, F3 family (C): what the CSP sends after idle'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C): what the CSP sends after idle'),
+              (PU_U3E, '## U3e, F3 family (C): the goal packet into the PE'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -214,7 +215,15 @@ PU_OPEN = [
      ' discriminated, interrupt / PMPF / trace arms NOT run. After idle (psi/csp_after_start.py,'
      ' held CSP run on kl0): start(pimos, 20c) throws no goal, the CSP sends nothing while the PE'
      ' idles; only start(pimos, 200) throws the goal packet and a read packet, then starts the PE at'
-     ' KL1-B 200 (cell 200 NOT held); the firmware\'s packet-receive path NOT identified'),
+     ' KL1-B 200 (cell 200 NOT held). Second step (the goal packet into the PE): the 200 arm runs'
+     ' to the CSP\'s wait (stream_set get/2) once alive/1 is stood in; the held send_to_PE/2'
+     ' (pseudo_scsi_handler -> pseudo_memory write_packet/3) writes the packets one byte a word into'
+     ' PE 0\'s buffer at [a1] = 30000004 (alias physical = PE 0 memory: INFERENCE); the receive'
+     ' routine 46eb (reads rpkbl, rpkbb, (10 : 1a) rpkbwp, [a1] pmp_ncab: names HELD) is called from'
+     ' proceed\'s event arm under pstr bit 19 (INFERENCE); probes from 1157 stop at 46f0 ((10 : 1a)'
+     ' never written: START\'s 20a9-20c0 not run in u3e) and, with it run first (OURS order), at'
+     ' 46f1 CNDF 1, before the packet; what sets bit 19 NOT found; stadr\'s reader is'
+     ' execute_first_predicate 2032 (decode 379)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
@@ -322,6 +331,11 @@ def pu_lines():
     import check_hash as H
     out[-1] += ('; hash (check_hash.py): pimm.py = firmware 26e1 on %d tags/shapes, %d strings,'
                 ' %d tags loud' % (H.PINNED['same'], H.PINNED['random'], H.PINNED['loud']))
+    import u3e_packet as PK
+    out[-1] += ('; packet probes after idle (u3e_packet.py, receive routine %04x, the held CSP\'s'
+                ' goal packet laid): %s' % (PK.ENTRY, '; '.join(
+                    '%s %d words, stop %s' % (n, v[0], v[1].split(':')[0] + ' ' + v[1].split(': ')[1])
+                    for n, v in sorted(PK.PINNED.items()))))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -340,10 +354,10 @@ def pu_lines():
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
-         len(MG.INJECT), len(H.INJECT))
+         len(MG.INJECT), len(H.INJECT), len(PK.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
-            ' check_hash %d' % ((sum(n),) + n), '',
+            ' check_hash %d, u3e_packet %d' % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

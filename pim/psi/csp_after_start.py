@@ -13,17 +13,21 @@ put_integer immediates 20c and 200, @142 and @15c):
     self put(pc, 200), get_pe(0, PE), PE put(pc, 20c), the local start/1 @f9 (one_of_pe, candidate_pe, start_pe, continue,
     and as its last call the CSP's wait loop pe_halt_wait_and_go/2).  No
     packet.  The PE runs from KL1-B 20c (u3e's START) with nothing queued
-    by the CSP.  RUN: system_start's pe_state run(0), then a stop at
-    pseudo_pe_process alive/1 (the pseudo PE processes, psi/csp_pmp.py, are
-    not built in this machine).
+    by the CSP.  RUN: system_start's pe_state run(0), then (since
+    simpos##process alive/1 is stood in, psi/standin/process.esp; the
+    earlier stop there was that missing method, not unbuilt PE processes)
+    a stop at pseudo_csp_pes_control @153, get_pe/3 sent to the pes slot,
+    a monogyny_hash_index (not stood in).
   - 200: start_pimos_2/2 @1ea: parameter boot, fep, number_of_feps,
     number_of_pes, ipl_offset; the front end's throw_goal_and_read/6 (two
     packets: the boot goal, then a read of its first argument); the console
     line "Throw_goal & read Messages were thrown from FEP1 to PE0." with
     "(Number of FEPs = 1  Offset = 16'5c)"; then start/2 @22
     (check_ipl_offset @19b, system_start, and statically put(pc, Addr),
-    start/1).  RUN after the held ipl/1: both
-    packets, the line, then pe_state run(0) and the same alive/1 stop.
+    start/1).  RUN after the held ipl/1 and init/1's control-stream sends
+    @1e2-1ed (control_stream(), OURS order): both packets, the line,
+    pe_state run(0), start/1 whole, and a stop in its last call, the CSP's
+    wait: csp_stream_interface @127, stream_set get/2 (START_AT).
     Without ipl, check_ipl_offset asks "Abnormal start : IPL is not done
     yet !!!" (offset 0).
   - any other: "Abnormal start address : \\x ! continue (y/n) ?", and on
@@ -75,6 +79,24 @@ arms, and PARAM_READERS: no held word reads bmadr (10 : 49) or stadr
    The thrown goal has number_of_feps arguments; the IPL's entry ipl:boot
    (stadr e0001e81) has none.  Which code the code part names (ipl_offset
    5c is not a field of the image's header) is NOT decided.
+
+4. PARAM_READERS_BASE_FIRST: the same pairs with the 1a0 word first.
+   stadr (10 : 4b) is read at 2032-2033, execute_first_predicate (decode
+   379, HELD name), which loads pc from it; dmfp at 40f2; bmadr none.
+5. DELIVER (OBSERVED, run_deliver(), check_deliver()): the held
+   pimscsi##pseudo_scsi_handler (pseudo_multi_psi's network_handler, made
+   by create/8) send_to_PE/2 @43 -> send_packet/3 @11c -> pseudo_memory
+   write_packet/3 @87 reads physical a1 (pmp_ncab) for PE 0's entry
+   30000004 (start, limit, write ptr, read ptr; NET_INIT, written by
+   init), writes each packet one byte a word (first | 100, last | 180) at
+   the write pointer and moves it: 30001808..3000184f, then
+   30001850..3000185e, pointer 3000185f.  Each send then refuses in the
+   packet's log/1, after the delivery.  network_words(): the 97 words
+   ref/pu/u3e_packet.py lays into the firmware.
+   OURS / INFERENCE: physical a1, a2 and area 3 aliased onto PE 0's
+   words (context 1; init writes them with blt 83, write_packet uses blt
+   72/73); the recorded packets handed to send_to_PE/2 directly
+   (pseudo_multi_psi's draining process, execute/4 @11f-12c, not run).
 
 OURS wiring (wire(), run_start()): the front end by its held create/2 and
 the message handler by its held create/3; the output network handler is a
@@ -285,6 +307,23 @@ def run_throw(args=ARGS, max_steps=5000000):
     return [packet_bytes(m, p) for k, p in events if k == 'packet'], m.steps - s0
 
 
+def control_stream(m, main):
+    """The held init/1's sends @1e2-1ed (pseudo_mpsi_csp_main_program),
+    which csp_impl.build() does not run: the main program's packet stream
+    (get_packet_stream/2), its mpc (get_mpc/2), and mpc
+    set_control_stream/2.  pseudo_mpc candidate_pe/2 @15f puts
+    {candidate_pe, ..} on that stream (without it: 'send put/2 to 0').
+    OURS: only the sends are taken from init/1, after ipl (init/1 runs them
+    before the boot commands); the steps between (initiate_fep_process/1,
+    spawn_process/1, pe_power_on/1) are not run."""
+    import kl0 as K
+    import csp_impl as I
+    ps = I.send(m, main, 'get_packet_stream', [K.Var()])[0]
+    mpc = I.send(m, main, 'get_mpc', [K.Var()])[0]
+    I.send(m, mpc, 'set_control_stream', [ps])
+    return ps
+
+
 def run_start(addr, ipl=True):
     """The held pseudo `start_pimos/2` (pseudo_csp_pes_control @142, the
     boot command start(pimos, ADDR)'s target, csp_boot_command start_pimos/1
@@ -305,22 +344,37 @@ def run_start(addr, ipl=True):
         main = I.build(m)
     events = []
     m.set_slot(main, 'fep', wire(m, events))
+    control_stream(m, main)
     pes = K.deref(m.get_slot(main, 'pes'))
     c0 = len(''.join(psi.console))
     try:
         I.send(m, pes, 'start_pimos', [addr])
-        outcome = 'success'
+        outcome, at = 'success', None
     except I.Stopped as e:
-        outcome = e.outcome
+        outcome, at = e.outcome, where(m)
     ev = [(k, hexs(packet_bytes(m, v)) if k == 'packet' else v) for k, v in events]
     text = ''.join(psi.console)[c0:].replace('<000a>', '\n')
-    return dict(outcome=outcome, events=ev,
+    return dict(outcome=outcome, events=ev, at=at, m=m, psi=psi, main=main, raw=events,
                 console=[ln.strip() for ln in text.split('\n') if ln.strip()])
 
 
+def where(m):
+    """'class @offset' of the send kl0 refused (its pc), or None."""
+    pc = m.pc
+    if not isinstance(pc, tuple) or len(pc) < 2 or not isinstance(pc[1], int):
+        return None
+    return '%s @%x' % (getattr(pc[0], 'id', pc[0]), pc[1])
+
+
 # start(pimos, ADDR) -> (the stop, events in order, console lines): OBSERVED.
-ALIVE = ('refused simpos: send pimmcsp##pseudo_pe_process:alive/1 (no primary in the held '
-         'classes; stand-in ancestors simpos##process simpos##with_link simpos##waiting_frame)')
+# Until 2026-12-06 (second step) both arms stopped at pseudo_pe_process
+# alive/1: a missing stand-in method (simpos##process alive/1, added), not
+# unbuilt PE processes (csp_impl.build() runs create/8 since 2026-12-03).
+WAIT = 'refused simpos: send simpos##stream_set:get/2 (not in the stand-in)'
+GET_PE = 'refused simpos: send simpos##monogyny_hash_index:get_pe/3 (not in the stand-in)'
+# where each stop is (kl0's pc at the refused send): OBSERVED.
+START_AT = {(0x200, True): 'pimmcsp##csp_stream_interface @127',
+            (0x20c, True): 'pimmcsp##pseudo_csp_pes_control @153'}
 PACKETS_IPL = (
     '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff ff 00 00 00 00 ff ff '
     'ff ff 00 00 00 05 00 00 00 00 01 32 00 20 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 '
@@ -328,8 +382,8 @@ PACKETS_IPL = (
     '00 00 06 32 00 00 00 02 32 ff 20 00 01 ff 00',
 )
 START = {
-    (0x20c, True): (ALIVE, (('pe_state run', 0),), ('start(0)',)),
-    (0x200, True): (ALIVE, (('packet', PACKETS_IPL[0]), ('packet', PACKETS_IPL[1]),
+    (0x20c, True): (GET_PE, (('pe_state run', 0),), ('start(0)',)),
+    (0x200, True): (WAIT, (('packet', PACKETS_IPL[0]), ('packet', PACKETS_IPL[1]),
                             ('pe_state run', 0)),
                     ('Throw_goal & read Messages were thrown from FEP1 to PE0.',
                      "(Number of FEPs = 1      Offset = 16'5c)", 'start(0)')),
@@ -367,23 +421,199 @@ def arms():
 # (pimm.MEkbn image 2 as asm/pu_store.py loads it) and syspsi.
 PARAM_READERS = {'kl1_wcs': {0x49: (), 0x4a: (0x204b,), 0x4b: (), 0x4f: (0x20fc,)},
                  'psi': {0x49: (), 0x4a: (), 0x4b: (), 0x4f: ()}}
+# The other order (second step, 2026-12-06): the word with EM 1a0 (rassy's
+# SC2F immediate a0000000, (10 : 0)) first, then the word with N on the
+# same S2 select.  It finds the stadr reader the first form missed: 2032-
+# 2033, the decode entry of execute_first_predicate (decode 379; PIMOS
+# assembler opcode 23 79, docs/kl1_encoding.md: HELD name), which loads
+# pc (R04) from [(10 : 4b)] (2034-2036; ref/pu/readme/u2.md read it as
+# bmadr by place, but the CSP's mreg/2 names (10 : 4b) stadr).  No reader
+# of bmadr (49) in either form.
+PARAM_READERS_BASE_FIRST = {'kl1_wcs': {0x49: (), 0x4a: (), 0x4b: (0x2032,), 0x4f: (0x40f2,)},
+                            'psi': {0x49: (), 0x4a: (), 0x4b: (), 0x4f: ()}}
 PAIR_BASE = 0x1a0
 
 
-def param_readers():
+def param_readers(base_first=False):
+    """{store: {N: (the first word of each pair, ..)}}: the 1a0 + N form;
+    BASE_FIRST, the 1a0 word first, then N on the same SC2F."""
     sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pu'))
     import pu_store
     from mekbn import field
     st = pu_store.stores()
+    pins = PARAM_READERS_BASE_FIRST if base_first else PARAM_READERS
     out = {}
-    for nm in PARAM_READERS:
+    for nm in pins:
         ws = getattr(st, nm)
-        got = {k: [] for k in PARAM_READERS[nm]}
+        got = {k: [] for k in pins[nm]}
         for a in range(1, len(ws)):
             x, w = ws[a], ws[a - 1]
-            if x and w and field(x, 'EM') & 0xffff == PAIR_BASE and field(w, 'EM') & 0xff in got:
+            if base_first:
+                if x and w and field(w, 'EM') & 0xffff == PAIR_BASE \
+                        and field(x, 'SC2F') == field(w, 'SC2F') and field(x, 'EM') & 0xff in got:
+                    got[field(x, 'EM') & 0xff].append(a - 1)
+            elif x and w and field(x, 'EM') & 0xffff == PAIR_BASE and field(w, 'EM') & 0xff in got:
                 got[field(w, 'EM') & 0xff].append(a - 1)
         out[nm] = {k: tuple(v) for k, v in got.items()}
+    return out
+
+
+# ---- delivery: the held send_to_PE/2 into the PE's receive buffer ----
+#
+# The network handler the PE processes' class holds: pseudo_multi_psi's
+# instance slot network_handler, made by create/8 (a pimscsi##
+# pseudo_scsi_handler; HELD).  Its send_to_PE/2 @43 (method/3, the
+# buffering check @c2, get_message/2, send_packet/3 @11c) ends in
+# pseudo_memory write_packet/3 @87 (class method, HELD), which reads
+# physical word a1 (blt 72) -- csp_system_address_table's pmp_ncab (mreg/2
+# @388-389: `pmp_ncab` -> mm a1, HELD) -- takes PE p's entry at [a1] + 4p,
+# reads its limit (+1) and write pointer (+2), writes the packet one byte a
+# word (blt 73; fill_buffer0 @2c7 marks the first byte | 100, fill_buffer
+# @26b the last | 180), then the new write pointer at +2.
+#
+# OURS / INFERENCE (the alias): the held init (csp_sys_init init_reg/3)
+# writes pmp_ncab, pmp_ncas and the network table into PE 0's memory with
+# blt 83 (context 1: a1 = 30000004, a2 = 1800, 30000000-30000007), while
+# write_packet reads and writes them with blt 72 / 73 (physical).  For the
+# two to meet, physical a1, a2 and area 3 (3xxxxxxx) are taken to be PE
+# 0's words (SHARED below: INFERENCE that the Pseudo PIM/m's PEs share one
+# PSI-III memory -- docs/pseudo_pimm_firmware.md: the firmware runs on a
+# PSI-III -- and create/8 makes the network area in area 3 of context 0,
+# the common heap).  Also OURS: the hop from the front end's output to
+# send_to_PE.  The held front end's output network handler is the main
+# program's packet send stream (fep_invoker goal/8 @a8), drained by
+# pseudo_multi_psi's process (goal/1 @c2 -> loop/2 -> $or$3/4 @5e1 get/2 ->
+# execute/4 @10c, its `device` arm @11f-12c send_to_PE/2); that process is
+# not run here (spawn_process/1 not run), so the packets the recorder kept
+# are handed to send_to_PE/2 directly, in order.
+SHARED_PLAIN = (0xa1, 0xa2)
+
+
+def shared(a):
+    a &= 0xffffffff
+    return a in SHARED_PLAIN or a >> 28 == 3
+
+
+def run_deliver():
+    """The held boot steps init and ipl (clear and impl left out), start(pimos,
+    200), then send_to_PE/2 on each packet the front end put.  -> dict(start
+    (the start's stop), sends [(outcome, reads, writes)], words {addr: (tag,
+    value)} of PE 0's memory in SHARED after the sends)."""
+    import kl0 as K
+    import csp_impl as I
+    import csp_ipl
+    m, psi = csp_ipl.machine(50000000)
+    main = I.build(m)
+    I.send(m, main, 'initialize', [])
+    csp_ipl.set_boot_slot(m, main, 'ipl_file', csp_ipl.IPL_FILE)
+    csp_ipl.set_boot_slot(m, main, 'sym_file', csp_ipl.SYM_FILE)
+    I.send(m, main, 'ipl', [])
+    log = []
+    rp0, wp0 = psi.read_physical, psi.write_physical
+
+    def rp(a):
+        if shared(a):
+            w = psi.pe.read(1, a & 0xffffffff)
+            if w is None:
+                raise K.Refusal('machine', 'blt 72: shared word %x never written' % (a & 0xffffffff))
+            log.append(('r', a & 0xffffffff, w))
+            return w
+        return rp0(a)
+
+    def wp(a, t, v):
+        if shared(a):
+            log.append(('w', a & 0xffffffff, (t, v & 0xffffffff)))
+            psi.pe.write(1, a & 0xffffffff, t, v & 0xffffffff)
+            return None
+        return wp0(a, t, v)
+    psi.read_physical, psi.write_physical = rp, wp
+    events = []
+    m.set_slot(main, 'fep', wire(m, events))
+    control_stream(m, main)
+    pes = K.deref(m.get_slot(main, 'pes'))
+    try:
+        I.send(m, pes, 'start_pimos', [0x200])
+        start = 'success'
+    except I.Stopped as e:
+        start = e.outcome
+    pmp = K.deref(m.get_slot(I.C('pseudo_multi_psi'), 'self_instance'))
+    nh = K.deref(m.get_slot(pmp, 'network_handler'))
+    sends = []
+    for k, p in events:
+        if k != 'packet':
+            continue
+        n0 = len(log)
+        try:
+            I.send(m, nh, 'send_to_PE', [p])
+            out = 'success'
+        except I.Stopped as e:
+            out = e.outcome
+        sends.append((out, tuple((a, w) for r, a, w in log[n0:] if r == 'r'),
+                      tuple((a, w) for r, a, w in log[n0:] if r == 'w')))
+    words = {a: (t, v & 0xffffffff) for (c, a), (t, v) in psi.pe.words.items()
+             if c == 1 and shared(a)}
+    return dict(start=start, sends=sends, words=words, handler=nh.cid)
+
+
+# OBSERVED (run_deliver()): the handler, the start's stop (as run_start),
+# init's network words before the sends, and per packet the entry read, the
+# words written and the new write pointer.  After its writes, each
+# send_to_PE/2 stops in the packet's log/1 (pimscsi##packet32 @57, a
+# 32-bit packet's log; the front end made a pimmcsp##packet), past the
+# delivery.
+DELIVER_HANDLER = 'pimscsi##pseudo_scsi_handler'
+NET_INIT = {0xa1: 0x30000004, 0xa2: 0x1800,
+            0x30000000: 0x30000008, 0x30000001: 0x30001808, 0x30000002: 0x30000008,
+            0x30000003: 0x30000008, 0x30000004: 0x30001808, 0x30000005: 0x30003008,
+            0x30000006: 0x30001808, 0x30000007: 0x30001808}
+PE0_ENTRY = 0x30000004       # [a1] + 4 * 0: start, limit, write pointer, read pointer
+DELIVER = (
+    ('refused built-in: copy_string_elements 0+72 of 1 into 0 of 1024', 0x30001808, 0x30001850),
+    ('refused built-in: copy_string_elements 0+15 of 1 into 0 of 1024', 0x30001850, 0x3000185f),
+)
+HEAD_MARK, TAIL_MARK = 0x100, 0x180
+
+
+def packet_words(bs, at):
+    """{address: (0, word)}: the bytes BS laid one a word from AT, the first
+    | HEAD_MARK, the last | TAIL_MARK (write_packet/3's layout, OBSERVED)."""
+    out = {}
+    for i, b in enumerate(bs):
+        w = b | (HEAD_MARK if i == 0 else 0) | (TAIL_MARK if i == len(bs) - 1 else 0)
+        out[at + i] = (0, w)
+    return out
+
+
+def network_words():
+    """PE 0's network words after the two sends, rebuilt from the pins
+    (NET_INIT, DELIVER, PACKETS_IPL): what ref/pu/u3e_packet.py lays in the
+    firmware's memory.  check_deliver() proves the held run writes exactly
+    these."""
+    w = {a: (0, v) for a, v in NET_INIT.items()}
+    for (_o, at, end), pk in zip(DELIVER, PACKETS_IPL):
+        w.update(packet_words([int(h, 16) for h in pk.split()], at))
+        w[PE0_ENTRY + 2] = (0, end)
+    return w
+
+
+def check_deliver(r=None):
+    """-> [(name, ok, detail)] for run_deliver()."""
+    r = r or run_deliver()
+    out = [('deliver: handler', r['handler'] == DELIVER_HANDLER, r['handler']),
+           ('deliver: start stop', r['start'] == WAIT, r['start'])]
+    for k, ((o, at, end), pk, (got_o, reads, writes)) in enumerate(zip(DELIVER, PACKETS_IPL, r['sends'])):
+        bs = [int(h, 16) for h in pk.split()]
+        want_r = ((0xa1, (0, PE0_ENTRY)), (PE0_ENTRY + 1, (0, NET_INIT[PE0_ENTRY + 1])),
+                  (PE0_ENTRY + 2, (0, at)))
+        want_w = sorted(packet_words(bs, at).items()) + [(PE0_ENTRY + 2, (0, end))]
+        out.append(('deliver %d: outcome' % k, got_o == o, got_o))
+        out.append(('deliver %d: entry reads' % k, reads == want_r,
+                    ' '.join('%x=%x' % (a, w[1]) for a, w in reads)))
+        out.append(('deliver %d: %d words %x..%x, pointer %x' % (k, len(bs), at, end - 1, end),
+                    sorted(writes[:-1]) + [writes[-1]] == want_w if writes else False,
+                    '%d writes' % len(writes)))
+    out.append(('deliver: PE 0 network words', r['words'] == network_words(),
+                '%d words' % len(r['words'])))
     return out
 
 
@@ -414,6 +644,9 @@ def checks():
                 ' '.join('@%x %s;' % (n, got[n]) for n in sorted(got))))
     got = param_readers()
     out.append(('(10 : N) readers', got == PARAM_READERS, repr(got)))
+    got = param_readers(base_first=True)
+    out.append(('(10 : N) readers, base first', got == PARAM_READERS_BASE_FIRST, repr(got)))
+    out += check_deliver()
     base, steps = run_throw()
     ok = base is not None and tuple(hexs(p) for p in base) == PACKETS
     out.append(('packets %s' % (ARGS,), ok,
@@ -424,6 +657,8 @@ def checks():
         got = (r['outcome'], tuple(r['events']), tuple(r['console']))
         out.append(('start(pimos, %x)%s' % (addr, ' after ipl' if ipl else ''), got == want,
                     '%s; events %s; console %s' % (got[0], [e[0] for e in got[1]], list(got[2]))))
+        if (addr, ipl) in START_AT:
+            out.append(('start(pimos, %x) stops at' % addr, r['at'] == START_AT[(addr, ipl)], r['at']))
     if base is None:
         return out
     for i, (val, want) in sorted(VARY.items()):
