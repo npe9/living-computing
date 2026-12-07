@@ -67,10 +67,28 @@ decided. 493 held words were run (`--words`).
   form has DFF 0, so whether the guard dereferences first is not decided
   (pimf raises Unreached).
 
-### FINDINGs against the contract (pimm.py untouched, owner decision 4)
+### FINDINGs, oracle by oracle (pimm.py untouched, owner decision 4)
 
-The contract is pimm.py's float section and `e-builtin.tex`:423-610
-(PRINTED). Each FINDING below is pinned by its case index in `FINDINGS`.
+pimf (`float.py`) computes each result from pimm.py's float section and
+the PIMOS manual `e-builtin.tex`:423-610 (PRINTED), so a FINDING is first
+of all a difference from pimm.py. The table also gives the other oracles.
+Each FINDING is pinned by its case index in `synth_float.FINDINGS`.
+Labels: the held side is HELD (the words run), SYNTHETIC and
+MODEL-STARTED; each difference is OBSERVED. 12 + 3 + 8 + 2 + 1 = 26.
+
+| # | FINDING (cases) | pimm.py | PIMOS manual (PRINTED) | IEEE 754 | VPIM (SECONDARY) |
+|---|---|---|---|---|---|
+| 1 | ties round away from zero (12) | differs: nearest even (INFERENCE, `docs/float.md` "Rounding") | silent on rounding; `e-syntax.tex`:243 says single precision "in accordance with IEEE" | differs, if the default mode (nearest even) is meant (INFERENCE) | differs: keeps doubles in FPU registers, so these results are exact (header, `klb_guard_blt_floating_point.psl.c`:16-18, HELD-SOURCE) |
+| 2 | a NaN fails not_equal (3) | differs: succeeds (Python `!=`) | silent on NaN ("Succeeds if Float1 is not equal to Float2", :484) | differs: unordered, so not_equal holds | not readable: not_equal fails iff `p_If_FLT_EQ` after `p_FLT_Compare` (HELD-SOURCE), but `_FLT_Compare` / `_If_FLT_*` are not in `vpim.tar.Z` |
+| 3 | + - * / propagate a NaN operand (8) | differs: fails, an OURS choice (`pimm.py` `f32_op` docstring) | agrees (INFERENCE): Fail, Exception lists only a non-float operand and the invalid operations (:508-573) | agrees: a quiet NaN propagates (its sign is unspecified, so sub's ffc00000 is allowed) | agrees: NaN and infinite results are not failures (header :18, HELD-SOURCE) |
+| 4 | inf = inf fails: equal, not_less_than (2) | differs: succeeds | silent (:467) | differs: inf = inf | not readable (as 2) |
+| 5 | floating_point_to_integer(-2^31) fails (1) | differs: 80000000 | differs (INFERENCE): fails only "If an overflow occurs" (:588), and -2^31 is a 32-bit integer | differs: in range | not readable: `_IfOverflow` / `_FloatingPointToInteger` are not in `vpim.tar.Z` |
+
+So FINDING 3 is a difference from an OURS choice in pimm.py, not from a
+contract. The held words agree with IEEE, the manual and VPIM there.
+FINDINGs 1, 2, 4 and 5 differ from IEEE as well as from pimm.py. A NaN
+operand is OURS in every case: no case here makes one (inf - inf, 0 * inf,
+0 / 0 and inf / inf fail on both sides).
 
 1. **Ties round away from zero, not to nearest even.** 12 cases:
    - int-to-float 16777217 gives 4b800001, -16777217 gives cb800001, and
@@ -80,16 +98,15 @@ The contract is pimm.py's float section and `e-builtin.tex`:423-610
    The guards and the bodies alike. The held words are the pack at 369b
    `YR <- #wide` (half an ulp) and 369c `XR <- XR + YR`, then a truncating
    shift. No sticky bit and no even test is read.
-2. **A NaN operand fails every compare, not_equal included.** 3 cases.
+2. **A NaN operand fails every compare, not_equal included.** 3 cases
+   (the other compares fail on a NaN in pimm.py too, so they are equal).
    The class dispatch 3666-3671 sends an exponent of `ff` to the class
    exits 35fa-35ff. Those load XR := R11 and go to 36a7 / 36a8
-   (R04 := R11, end), which is the fail. IEEE and pimm.py make
-   not_equal succeed.
+   (R04 := R11, end), which is the fail.
 3. **+ - * / propagate a NaN operand instead of failing.** 8 cases.
    Add (NaN, 1) runs 3672 / 3673 / 3677 and then 36ca: `MDR1 <- W18`
    (the NaN operand), and 37cc / 37cd write it as FLTo with
    R04 := pc + 3. sub (1, NaN) gives ffc00000, the sign flipped.
-   pimm.py fails the guard (the invalid operation).
 4. **Two infinities are not equal.** equal(inf, inf) and
    not_less_than(inf, inf) fail. 3671 takes the two-`ff` class to 35f9,
    which compares the mantissas (35fd `alu <- XR - YR`). 35ff then takes
@@ -97,10 +114,11 @@ The contract is pimm.py's float section and `e-builtin.tex`:423-610
 5. **floating_point_to_integer(-2^31) fails.** The range check is
    symmetric: 363a `YR <- #wide`, 363b `MDR1 <- MAR2 - YR`, and 363c, a
    CNDF 1 carry test on the exponent. So exponent 9e fails for either
-   sign. pimm.py converts it to 80000000.
+   sign.
 
-Two side effects of the held words are now modelled in `float.py`
-(HELD-derived, so they are equal and not FINDINGs):
+**HELD-derived side effects (equal, not FINDINGs).** `float.py` models the
+side effects no contract states from the held words, so the 407 equal
+cases include them:
 
 - **R03 (rassy's lc).** add / sub leave the alignment distance in R03
   (`lc_align`). multiply / divide leave {INTo, 0} after their mantissa
@@ -109,8 +127,10 @@ Two side effects of the held words are now modelled in `float.py`
   bodies' 0d88 / 0d89 detours load R03 with the operand's position
   (2 / 3) first.
 - **23:6E F8 writes NewX before it fails.** 58e1 `W11 <- MDR1` writes
-  A[z] := X before the tag test. pimm.py writes nothing (a FINDING
-  against pimm.py; pimf follows the held words).
+  A[z] := X before the tag test. Against pimm.py (it writes nothing),
+  not a contract FINDING, as `family_h.md` FINDING 3: pimf follows the
+  held words, so the case is equal and not among the 26.
+- **23:6E F4-F7 fail to R11 + 1** (58e0 -> 5a2b / 5a2c).
 
 ### Decisions (word-scoped, inert in pu.py; synth_float's FAMF_* fills them)
 
@@ -174,7 +194,8 @@ silent.
   - R03 planted {INTo, 5}, so that the mul / div loops' R03 shows.
   - W = 3, the output register.
 - **SECONDARY.** VPIM's `klb_guard_blt_floating_point` (FPU registers
-  holding doubles). It is not used as the contract.
+  holding doubles). It is not used as the contract; it is an oracle column
+  in the FINDINGs table.
 
 ### Left (family F)
 
@@ -185,5 +206,10 @@ silent.
   1927 and a REF operand's detour through 0d88 / 0d89 into the
   suspension.
 - floating_point on a REFo (the dereference).
-- pimm.py's rounding, NaN and inf/inf contract (FINDINGs 1-5) needs an
-  owner decision. pimm.py stays untouched (decision 4).
+- Owner decision: whether pimm.py follows the held words on FINDINGs 1-5.
+  pimm.py stays untouched (decision 4). FINDING 3 differs only from an
+  OURS choice in pimm.py (the held words agree with IEEE, the manual and
+  VPIM there).
+- Compares on mixed-sign infinities (inf vs -inf) are not run. FINDING 4's
+  mechanism (two `ff` exponents go to the class fail) predicts that they
+  fail too.

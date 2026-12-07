@@ -20,33 +20,41 @@ own (docs/float.md section 2, assembler/inst_tab.kl1):
     floating_point_divide)               2 _multiply, 3 _divide
 The census counts (tools/boot_census/full_kinds.tsv): floating_point
 20932 (first at boot instruction 195,119,033), 23:FC 30865 (first at u3e
-390, floating_point_not_less_than on a string: HELD).  The body forms
-22:CE / 22:CF and the extended floats (23:6E extended_floating_point, 14
-in the census; 23:6F, 22:BC-BF) are NOT run here (family_f.md "What
-remains").
+390, floating_point_not_less_than on a string: HELD), 23:6E
+extended_floating_point 14.  Also run here: the body forms 22:CE f_r_r(F)
+(F 0 b_floating_point_to_integer, 1 b_integer_to_floating_point) and 22:CF
+f_r_r_r(F) (F 0-3 b_floating_point_add .. _divide), and 23:6E's fail arms
+on operands that are NOT extended floats (F 0-8).  The extended float
+itself (23:6E on an extended operand, 23:6F, 22:BC-BF) is NOT run
+(family_f.md "Left (family F)").
 
 The method is ref/pu/synth_check.py's (family (A)): each case takes the
 model's (ref/pimf) state at u3e's step 67 (less_than; synth_check's
-'guard' base) and replaces the instruction cell (the kind's opcode, the
-function F in x, y 1, z 0, and for 23:FD the second cell {00, w << 24}, w
-3) and A[1] / A[0] (or A[x] for floating_point).  Nothing else is touched.
+'guard' base) for the guards, or at u3e's step 455 (b_add; the 'body'
+base) for the bodies, and replaces the instruction cell (the kind's
+opcode, the function F in x, y 1, z 0, and for 23:FD the second cell
+{00, w << 24}, w 3) and A[1] / A[0] (or A[x] for floating_point).
+Nothing else is touched but R03 (planted, below).
 The held words run through routine_check.held_run; pimf
-(ref/pimf/float.py, the PIMOS manual's contract and pimm.py's IEEE single
-arithmetic, NOT the held words) steps the same state, and
+(ref/pimf/float.py: the PIMOS manual's contract and pimm.py's IEEE single
+arithmetic for the results, plus the held words' side effects, HELD-derived,
+family_f.md) steps the same state, and
 routine_check.compare compares R, A, all memory, W1f, istr, the flags and
 the next pc, no field masked.
 
 THE FPU QUESTION.  No FPU chip is in the PIM/m PE's path: the held words
 compute every single float on the integer ALU (unpack 367f / 368d, the
 operand classes 3666-367e, prior-normalise 37d7-37de, round and pack
-369b-36a2 / 37ce-37e9; family_f.md "The routines").  So there is no FPU
+369b-36a2 / 37ce-37e9; family_f.md "The float format and the FPU
+question").  So there is no FPU
 datasheet to cite (docs/float.md's MC68882 INFERENCE was for PSI-UX's
 inference unit and the extended floats).
 
 LABELS.  Every result here is SYNTHETIC and MODEL-STARTED.  No kind is
 done until it is re-run at a shape the boot reaches.  The cases where the
 held words differ from the contract are pinned in FINDINGS, each with the
-held words that decide it (family_f.md).
+held words that decide it and the oracle it differs from (pimm.py, the
+PIMOS manual, IEEE 754, VPIM: family_f.md "FINDINGs, oracle by oracle").
 """
 import os
 import sys

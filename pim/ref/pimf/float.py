@@ -8,8 +8,13 @@ multiply, 3 divide).  See pimf.py for the labels, ref/pu/readme/family_f.md
 for the write-up.  Imported in pimf.py as 'float_family' (the module name
 would shadow the builtin).
 
-Written from the built-ins' contracts, NOT from the held words (so the
-compare with ref/pu is not circular):
+The results (the value written, success or fail) are written from the
+built-ins' contracts, NOT from the held words (so the compare with ref/pu
+is not circular).  The side effects no contract states are HELD-derived,
+read off the held words, and marked so where they are written: R03
+(rassy's lc) after add / subtract (lc_align) and multiply / divide
+(lc_muldiv), the bodies' R03 := 2 / 3, 23:6E F8's NewX write before its
+fail, and 23:6E F4-F7's fail exit R04 := R11 + 1.  The contracts:
   PRINTED      the PIMOS manual (pimosman.tar.Z) e-builtin.tex:423-610:
                "Fail, Exception" if an input is not a float (an integer
                for integer_to_floating_point), on an invalid operation
@@ -38,7 +43,8 @@ INFERENCE, U3e fifteenth step; 23:FD has 23:FC's nano-code): A[y] is
 dereferenced by the S stage (sderef), A[z] is read as it is (35ea /
 364a load MDR2 from the register file, SC1F @(r3)); a REF in A[z] or an
 unbound A[y] (the suspension) is not run: Unreached.  The fail exit is
-guards.fail_alt (R04 := R11); a failing guard writes nothing.
+guards.fail_alt (R04 := R11; 23:6E F4-F7: R11 + 1); a failing guard
+writes nothing (but 23:6E F8, which writes NewX first).
 Every arm here is SYNTHETIC (ref/pu/synth_float.py) but the
 not_less_than on a string (HELD 390 / 571 / 965, bodies.py's old arm).
 """
