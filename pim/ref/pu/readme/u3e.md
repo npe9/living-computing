@@ -2700,6 +2700,10 @@ ROUTINE / CALLERS / GUARD).
   - `[a1]` pmp_ncab (46f3), the cell the CSP's write_packet reads.
 - The names are HELD. Their expansion (receive packet buffer base, limit,
   write pointer, read pointer) is INFERENCE.
+- So is the routine's job, read statically: it copies packets from the
+  network area the CSP writes (through [a1]) into the PE's receive buffer.
+  The probes stop before 46f3 and the loop 46fd-470f, so the direction
+  and the copy are not run.
 - Callers: proceed's event arm (21dc), 02ee, 0356 / 0358 (after 035c-035d
   read (10 : a1)), 05c8, 4726 and 46a6.
 - 21dc runs when pstr bit 19 is set. 21d8 tests the bit, and 21d9 jumps

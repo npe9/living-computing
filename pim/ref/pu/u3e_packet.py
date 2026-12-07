@@ -17,11 +17,13 @@ is the CSP's (csp_system_address_table, HELD-SOURCE):
   - 46f3 [a1] pmp_ncab (mreg/2 @389), the word the CSP's
     pseudo_memory write_packet/3 @87 reads (blt 72) to find PE p's network
     entry at [a1] + 4p (psi/csp_after_start.py, the delivery).
-So the routine takes packets out of the network area the CSP writes
-(through [a1]) into the PE's own receive packet buffer (rpkbb .. rpkbl,
-pointers rpkbwp / rpkbrp): the receive side of the Pseudo PIM/m's network.
-The expansions of the names (receive packet buffer base / limit / write
-pointer / read pointer) are INFERENCE; the names and cells are HELD.
+INFERENCE (a static reading; the probes stop before 46f3 and the loop
+46fd-470f run): the routine takes packets out of the network area the CSP
+writes (through [a1]) into the PE's own receive packet buffer (rpkbb ..
+rpkbl, pointers rpkbwp / rpkbrp), the receive side of the Pseudo PIM/m's
+network; the direction and the copy are not run.  The expansions of the
+names (receive packet buffer base / limit / write pointer / read pointer)
+are INFERENCE too; the names and cells are HELD.
 Callers (asm/mekbn.flow, static): 21dc (call; proceed's event arm,
 21d7-21fb, which tests pstr = W1f bit by bit), 02ee (call), 0356 / 0358
 (jumps, after 035c-035d read (10 : a1)), 05c8 (jump), 4726 and 46a6 (call).
@@ -59,7 +61,8 @@ u3e), then on one undecided condition word.
 
 INJECTIONS (--inject NAME), OBSERVED 2026-12-06, each fails only the
 checks named:
-  - no_net_words (the network words not laid): net_words only; neither
+  - no_net_words (the network words not laid; net_words reads the state
+    after lay(): 0 of 97 words there): net_words only; neither
     probe moves, which is the OBSERVED form of "the probes stop before the
     packet words"
   - entry_46ec (enter at 46ec, one word late): receive, receive_after_start_net
@@ -93,6 +96,8 @@ ROUTINE_S1 = {0x46ed: 0x1a}   # 46ed's S1 immediate: (10 : 0) + 1a, rpkbwp
 CALLERS = {0x02ee: 'call', 0x0356: 'jump', 0x0358: 'jump', 0x05c8: 'jump', 0x21dc: 'call',
            0x4726: 'call', 0x46a6: 'call'}
 GUARD = (0x21d8, 19)          # the word that tests pstr for 21dc, and the bit
+# the state's a1 (pmp_ncab), the goal packet's first and last words once laid
+LAID = ('00:30000004', '00:00000100', '00:00000180')
 
 _STATE = {}
 NO_NET = [False]              # injections
@@ -243,8 +248,14 @@ def checks(verbose=False):
     got = guard()
     out.append(('guard', got == GUARD, '%04x tests pstr bit %d' % got))
     nw = net_words()
-    out.append(('net_words', not NO_NET[0] and len(nw) == 97 and nw[0xa1] == (0, 0x30000004),
-                '%d words laid' % (0 if NO_NET[0] else len(nw))))
+    p = state()
+    lay(p)
+    laid = sum(1 for a, v in nw.items() if p.mem.get(a) == v)
+    out.append(('net_words', len(nw) == 97 and laid == len(nw)
+                and tuple(fmt(p.mem.get(a)) for a in (0xa1, 0x30001808, 0x3000184f)) == LAID,
+                '%d of %d words in the state as laid; a1 = %s, 30001808 = %s, 3000184f = %s'
+                % (laid, len(nw), fmt(p.mem.get(0xa1)), fmt(p.mem.get(0x30001808)),
+                   fmt(p.mem.get(0x3000184f)))))
     for nm in PROBES:
         words, stop, reads, writes, trace = probe(nm)
         pin = PINNED.get(nm)
