@@ -459,6 +459,22 @@ suite at the end.
     Node code 8 (VPIM: illegal input).
   - New inert pu mechanism `ALU_EM2_MRB_OP_WORDS` (6051); every decision
     word-scoped in `synth_scsi.FAMD2_*`. No pinned run moved.
+- **Progress, family (E), first milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_e.md`).** `ref/pu/synth_code.py` runs
+  `new_instruction`, `hash_on_constant`, `predicate_to_code` and `atom`
+  (MRB-off operands held directly) against `ref/pimf/code.py`.
+  - Result: 4 kinds, 123 cases, 87 equal, 17 class-equal, 5 FINDINGs, 14
+    not modelled or STOP; 136 held words (106 not run by a pinned run).
+  - Decisions word-scoped in `synth_code.py`: value_to_tag at 1ead (tag
+    := value & ff), shift_left at 1aeb, four FORMS by nano-code; 14
+    injections (4 harness-side, 10 model), all discriminating. No pinned
+    run moved. All three F3 SYNTHETIC harnesses: 55 kinds, 933 cases.
+  - FINDINGs: 2430 writes hash_on_constant's A[x] back with the MRB off
+    (VPIM writes nothing); predicate_to_code makes the 3-vector for a
+    negative Arity (manual: an exception; candidate). Against pimm.py:
+    new_instruction takes Tags 4-1f, hash_on_constant compares values only.
+  - Remaining: `new_module`, `apply`, `code`, `module`,
+    `code_to_predicate`; atom's S-stage dispatch at 3abe.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

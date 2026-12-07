@@ -55,6 +55,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
+| [`readme/family_e.md`](readme/family_e.md) | 236 | F3 family (E): the code and module built-ins (`new_instruction`, `hash_on_constant`, `atom`, `predicate_to_code`) from SYNTHETIC pre-states (`synth_code.py`); value_to_tag at 1ead; the FINDINGs (2430's MRB-off write-back, a negative Arity) |
 
 ## Current state, per topic
 
@@ -240,6 +241,20 @@ record is parked on (10 : 5a) / (10 : 5b) for the GC exit's drain 60d8.
 leaves the SCSI words, into the FEP packet builder 468d (STOP 4690);
 nothing held describes PIM/m's SCSI board, so the device side is OURS.
 Story: [`readme/family_d.md`](readme/family_d.md).
+
+**F3 family (E), SYNTHETIC (`synth_code.py`).** `new_instruction`,
+`hash_on_constant`, `predicate_to_code` and `atom` (an operand held
+directly, MRB off) from a pimf pre-state at 455 / 67 against
+`../pimf/code.py` (PIMOS's compiler and loader, VPIM's hash_on_atom /
+_integer, the PIMOS manual): 4 kinds, 123 cases, 87 equal, 17
+class-equal, 5 FINDINGs (2430 writes hash_on_constant's A[x] back with
+the MRB off; predicate_to_code makes the 3-vector for a negative Arity),
+14 not modelled or STOP (held exits pinned). value_to_tag (1ead, ALF 2
+EM2 10) decided word-scoped; atom's S-stage dispatch (3abe) not decided.
+`new_module`, `apply`, `code`, `module`, `code_to_predicate` remain.
+All three F3 SYNTHETIC harnesses: 55 kinds, 933 cases (synth_check 45 /
+719, synth_scsi 6 / 91, synth_code 4 / 123).
+Story: [`readme/family_e.md`](readme/family_e.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added

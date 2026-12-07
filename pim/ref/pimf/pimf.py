@@ -755,3 +755,25 @@ import structs  # noqa: E402,F401
 import arith  # noqa: E402,F401  (F3 family (A): the integer built-ins)
 import vector  # noqa: E402,F401  (F3 family (B): the vector and string built-ins)
 import scsi  # noqa: E402,F401  (F3 family (D): the SCSI built-ins)
+
+
+def _load_code():
+    """F3 family (E): the code and module built-ins, ref/pimf/code.py,
+    loaded by path (the name is the standard library's `code` too).  When
+    ref/pimf is first on sys.path, `import code` anywhere (pdb does) loads
+    this file instead of the library's, which then imports pimf: that
+    half-loaded module is returned here and registers its routines when it
+    finishes (pdb imports; its `interact` command would not work)"""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'code.py')
+    mod = sys.modules.get('code')
+    if mod is not None and os.path.abspath(getattr(mod, '__file__', '') or '') == path:
+        return mod
+    spec = importlib.util.spec_from_file_location('pimf_code', path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules['pimf_code'] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+code = _load_code()
