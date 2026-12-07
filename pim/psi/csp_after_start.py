@@ -97,6 +97,19 @@ arms, and PARAM_READERS: no held word reads bmadr (10 : 49) or stadr
    words (context 1; init writes them with blt 83, write_packet uses blt
    72/73); the recorded packets handed to send_to_PE/2 directly
    (pseudo_multi_psi's draining process, execute/4 @11f-12c, not run).
+6. INIT (OBSERVED, run_init(), check_init(); F3 (C), the packet drained,
+   2026-12-07): the held initialize alone writes 89 words of PE 0's
+   memory (context 1).  Among them (10 : 0) = a0000000 := {0, 0}: peno,
+   put by csp_sys_init $or$2/1 @3ae-3ba (one_of_pe/2, pe_number, put(peno,
+   ..)), the PE's own number.  The firmware's network poll (035e-035f)
+   and receive routine (46f4-46f5) read it: PE p's entry is [a1] + 4p.
+   pe0_param_words() is what ref/pu/u3e_packet.py lays from it.  Also
+   pinned: [a0] (pmp_pes) := 1, where u3_goals.PARAM_A0 is OURS 0 (a
+   FINDING: u3e passes with either, NOT discriminated); and b8 / b9
+   (wpkbb / wpkbl, mreg/2 @3e4 / @3e8) NOT written -- START's 20aa reads
+   [b8] (u3e_packet.py's START_NET note).  The boot step `clear` writes
+   nothing here: the pseudo main program holds no clear/1 (the send is
+   refused; boot.init's clear_file is "(Don't care on Pseudo)").
 
 OURS wiring (wire(), run_start()): the front end by its held create/2 and
 the message handler by its held create/3; the output network handler is a
@@ -596,6 +609,43 @@ def network_words():
     return w
 
 
+def run_init():
+    """The held boot step initialize alone: -> {addr: (tag, value)}, the
+    PE 0 words it writes (context 1)."""
+    import csp_impl as I
+    import csp_ipl
+    m, psi = csp_ipl.machine(50000000)
+    main = I.build(m)
+    I.send(m, main, 'initialize', [])
+    return {a & 0xffffffff: (t, v & 0xffffffff) for (c, a), (t, v) in psi.pe.words.items()
+            if c == INIT_CONTEXT}
+
+
+# OBSERVED (run_init()): see the docstring, item 6
+INIT_CONTEXT = 1
+INIT_COUNT = 89
+INIT_PENO = (0xa0000000, (0, 0))      # (10 : 0) peno, PE 0's number
+INIT_A0 = (0xa0, (0, 1))              # pmp_pes (u3_goals.PARAM_A0: OURS 0)
+INIT_NOT_WRITTEN = (0xb8, 0xb9)       # wpkbb, wpkbl
+
+
+def pe0_param_words():
+    """{address: (tag, word)}: the held initialize's parameter word the
+    firmware's packet routines read and the u3e state lacks (peno), rebuilt
+    from the pin; check_init() proves the held run writes it."""
+    return dict([INIT_PENO])
+
+
+def check_init(w=None):
+    """-> [(name, ok, detail)] for run_init()."""
+    w = w if w is not None else run_init()
+    return [('init: %d words' % INIT_COUNT, len(w) == INIT_COUNT, '%d words' % len(w)),
+            ('init: peno (10 : 0)', w.get(INIT_PENO[0]) == INIT_PENO[1], repr(w.get(INIT_PENO[0]))),
+            ('init: pmp_pes [a0]', w.get(INIT_A0[0]) == INIT_A0[1], repr(w.get(INIT_A0[0]))),
+            ('init: wpkbb / wpkbl not written', not any(a in w for a in INIT_NOT_WRITTEN),
+             ' '.join('%x' % a for a in INIT_NOT_WRITTEN if a in w) or 'none')]
+
+
 def check_deliver(r=None):
     """-> [(name, ok, detail)] for run_deliver()."""
     r = r or run_deliver()
@@ -647,6 +697,7 @@ def checks():
     got = param_readers(base_first=True)
     out.append(('(10 : N) readers, base first', got == PARAM_READERS_BASE_FIRST, repr(got)))
     out += check_deliver()
+    out += check_init()
     base, steps = run_throw()
     ok = base is not None and tuple(hexs(p) for p in base) == PACKETS
     out.append(('packets %s' % (ARGS,), ok,

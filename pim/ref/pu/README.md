@@ -162,7 +162,13 @@ After idle (`psi/csp_after_start.py`, held CSP run on kl0): boot.init's
 start(pimos, 20c) throws no goal and the CSP sends nothing to an idle PE;
 only start(pimos, 200) throws the goal and read packets, then starts the
 PE at KL1-B 200 (not held). A documented negative; u3e.md "what the CSP
-sends after idle".
+sends after idle". The packet drained (`u3e_packet.py`, probes, not
+counted): the held network poll 035c-0366 sets pstr bit 19 when PE 0's
+network entry holds bytes, proceed's event arm calls the receive routine
+46eb, which copies the held CSP's 87 bytes into the receive ring
+(rpkbb..), clears bit 19, sets bit 20; the arm runs on to 4820 and stops at
+4828 (select 0 after an istr read, not decided); u3e.md "the packet
+drained".
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 

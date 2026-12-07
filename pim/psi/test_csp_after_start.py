@@ -51,6 +51,11 @@ tools/injections/csp_after_start.json`), 14 of 14 caught, each its set:
     test_network_words
   - base_first_as_n_first (the base-first scan runs as N-first):
     test_param_readers_base_first
+Added 2026-12-07 (F3 (C), the packet drained; test_init pins the held
+initialize: 89 PE 0 words, peno (10 : 0) = 0, [a0] = 1, b8 / b9 not
+written), OBSERVED, 16 of 16 caught with the two below:
+  - init_peno_pe1 (the peno pin read as 1): test_init
+  - init_context_0 (run_init keeps context 0's words): test_init
 """
 import os
 import sys
@@ -136,6 +141,13 @@ class TestAfterStart(unittest.TestCase):
         self.assertEqual(len(w), 97)
         self.assertEqual(w[A.PE0_ENTRY + 2], (0, 0x3000185f))
         self.assertEqual((w[0x30001808], w[0x3000184f]), ((0, 0x100), (0, 0x180)))
+
+    def test_init(self):
+        # the held initialize alone: 89 PE 0 words, peno (10 : 0) = 0 (what
+        # ref/pu/u3e_packet.py lays), [a0] = 1, b8 / b9 not written
+        bad = [(n, d) for n, ok, d in A.check_init() if not ok]
+        self.assertEqual(bad, [])
+        self.assertEqual(A.pe0_param_words(), {0xa0000000: (0, 0)})
 
 
 if __name__ == '__main__':
