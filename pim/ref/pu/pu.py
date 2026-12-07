@@ -1250,6 +1250,26 @@ ALU_CONST_EM1_SHARED_WORDS = set()
 #   HELD-SOURCE form): the value of op (EM2 & f, RASSY_ALU), its tag's MRB
 #   bit (bit 0) cleared / set (INFERENCE, as RULES['em2_mrb'] for 20 / 30).
 ALU_EM2_MRB_OP_WORDS = set()
+# F3 family (F), floating point (2026-12-06, SYNTHETIC): INERT here (empty
+# sets).  ref/pu/synth_float.py (FAMF_*) fills them for its own SYNTHETIC
+# cases only; ref/pu/readme/family_f.md.  Moving them here (and mirroring
+# PimKl1Pu.bsv) is plan F5's.
+#  LOAD_JR_WORDS: a JMPF 1 word with EM3 f is rassy's 'load_jr'
+#   (special_jump/8 key f, HELD-SOURCE name, as the S9 words): JR := the
+#   word's printed target ((EM & 7ff0) | CNDF, which gives the S9 words'
+#   7ff8 | CNDF & 7), no jump (INFERENCE, generalising S9_LOAD_JR).
+#  JR_PLUS_N_WORDS: a JMPF 1 word with EM3 c is rassy's 'base(goto(N), jr)'
+#   (special_jump/8 key c, HELD-SOURCE form): goto JR + N, N = EM >> 4
+#   (INFERENCE: base JR, N the printed target's high digits).
+#  MCF_LC_ALF_WORDS: MCF EM1 11 is mc1 1 '-- lc' with mc2 1 set_alf (rassy
+#   mcf/5 -> mc1/2, the EM1 = mc1 << 4 | mc2 reading of MCF_NAMED's note,
+#   INFERENCE): both effects in one word.
+#  ALF_CARRY_WORDS: 'cond alf_carry' (rassy position 2, HELD-SOURCE name)
+#   on a latched add: the carry out, a + b >= 2^32 unsigned (INFERENCE).
+LOAD_JR_WORDS = set()
+JR_PLUS_N_WORDS = set()
+MCF_LC_ALF_WORDS = set()
+ALF_CARRY_WORDS = set()
 
 
 class _Poison(object):
@@ -3236,12 +3256,25 @@ class PU:
                     r = sa + sb if field(x, 'ALF') == 0 else sa - sb
                     alf_ovf = not -(1 << 31) <= r < 1 << 31
                 mcf = 0x01
-            elif field(x, 'EM1') == 0x10 and RULES['lc_ops']:
+            elif (field(x, 'EM1') == 0x10 or (field(x, 'EM1') == 0x11 and upc in MCF_LC_ALF_WORDS)) \
+                    and RULES['lc_ops']:
                 lc = self.r.get(3)
                 if lc is None or is_stale(lc):
                     raise Unmodelled(upc, 'MCF -- lc with R03 unset or not known')
                 regw.append((('R', 3), (lc[0], (lc[1] - 1) & M32)))
                 mcf = 0x10
+                if field(x, 'EM1') == 0x11:
+                    # MCF_LC_ALF_WORDS (F3 family (F)): mc1 '-- lc' and mc2
+                    # set_alf in one word, the set_alf arm's latch as above
+                    if self.alu_seen is None:
+                        raise Unmodelled(upc, 'MCF set_alf with no ALU operation')
+                    alf = POISON if self.alu_seen[2] is UNKNOWN else self.alu_seen
+                    alf_ovf = None
+                    if field(x, 'ALF') in (0, 1) and alf is not POISON and not is_stale(alf[2]):
+                        sa, sb = _signed(alf[0][1] & M32), _signed(alf[1][1] & M32)
+                        r = sa + sb if field(x, 'ALF') == 0 else sa - sb
+                        alf_ovf = not -(1 << 31) <= r < 1 << 31
+                    mcf = 0x01
             elif (field(x, 'EM1'), field(x, 'EM2') & 0x1f) in MCF_SUB_FLAGS \
                     and RULES['mcf_sub_flags']:
                 name, val = MCF_SUB_FLAGS[(field(x, 'EM1'), field(x, 'EM2') & 0x1f)]
@@ -3350,6 +3383,12 @@ class PU:
                 raise Unmodelled(upc, 'CNDF 7 EM1 %02x (%s): no set_alf latch'
                                  % (em1, ALF_CONDS[em1]))
             cond_new, cond_cycle = alf_cond(latch, ALF_CONDS[em1]), cycle
+            if em1 == 0x02 and upc in ALF_CARRY_WORDS and not is_poison(latch) \
+                    and not any(is_stale(v) for v in latch):
+                # ALF_CARRY_WORDS (F3 family (F)): the carry out of the
+                # latched add, a + b >= 2^32 unsigned
+                a, b, _v = latch
+                cond_new = (a[1] & M32) + (b[1] & M32) > M32
             if em1 == 0x03 and upc in ALF_OVF_WORDS and latch is self.alf:
                 if self.alf_ovf is None:
                     raise Unmodelled(upc, 'alf_overflow on a latch that is not an add / subtract')
@@ -3467,6 +3506,10 @@ class PU:
             # rassy's load_jr (S9_LOAD_JR_WORDS): JR := 7ff8 | CNDF & 7, no jump
             sregw.append(('jr', (0, 0x7ff8 | cnd & 7)))
             kind, conditional = 'next', False
+        elif mekbn.jk(x) == 1 and upc in LOAD_JR_WORDS and field(x, 'EM3') == 0xf:
+            # LOAD_JR_WORDS (F3 family (F)): rassy's load_jr, JR := the target
+            sregw.append(('jr', (0, target)))
+            kind, conditional = 'next', False
         cj_taken = None
         if kind == 'branch' or (jf & 8 and mekbn.jk(x) in (3, 4, 6)):
             # conditional JMPF a / b / c / e: RULES['cjump_time'] and
@@ -3514,7 +3557,14 @@ class PU:
             kind, conditional = 'jump', False
         taken = True if cj_taken is None else cj_taken
         if mekbn.jk(x) == 1 and kind in ('jump', 'end', 'return'):
-            if kind == 'jump' and em & 4 and upc in MULTIWAY_JR_WORDS \
+            if kind == 'jump' and upc in JR_PLUS_N_WORDS and field(x, 'EM3') == 0xc:
+                # JR_PLUS_N_WORDS (F3 family (F)): rassy's base(goto(N), jr)
+                jr = self.sreg.get('jr')
+                if jr is None or is_stale(jr) or is_poison(jr):
+                    raise Unmodelled(upc, 'JMPF 1 base(goto(N), jr) with no JR value')
+                target = (jr[1] + (target >> 4)) & 0x7fff
+                em &= ~5        # the key's own EM bits: not a multiway, not a condition
+            elif kind == 'jump' and em & 4 and upc in MULTIWAY_JR_WORDS \
                     and RULES['multiway_jr']:
                 # rassy's base(goto(jr), base): the low four bits from JR
                 # (MULTIWAY_JR_WORDS, INFERENCE)

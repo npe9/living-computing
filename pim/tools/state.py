@@ -67,7 +67,8 @@ PU_OPEN = [
      ' crr_proceed_short)'),
     ('1da3', '1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1\'s ALU result at 1da2 (DSTF e,'
      ' WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped,'
-     ' discriminated by the product); OR vs + NOT told apart; other goto-jr words not run.'
+     ' discriminated by the product); OR vs + NOT told apart; SYNTHETIC 364d / 3601 / 3664'
+     ' (FAMF_MULTIWAY_WORDS, synth_float.py, F3 family (F)); other goto-jr words not run.'
      ' The product: VPIM\'s low + ((high - low) >> 12) x X on R13\'s record'
      ' (pimm.py computes the same since 2026-12-05, DECLARE_PRIO_FORMULA off); 1da5\'s shift amount'
      ' and the zero-digit, swap, negative and overflow arms NOT run'),
@@ -83,7 +84,8 @@ PU_OPEN = [
      ' multiply_extended / divide_extended 254d, 257a, 2593, 25a3, 25bc, 25c1 (FAMA5_CND1_WORDS;'
      ' 254d\'s order NOT discriminated by the product), and SYNTHETIC the bignum kinds'
      ' 50d8 / 50db / 50f8 / 50fb (FAMA6_CND1_WORDS) and 511e, 5126, 5168, 5120, 51f0, 51e2,'
-     ' 30b9 (FAMA7_CND1_WORDS); synth_check 52'
+     ' 30b9 (FAMA7_CND1_WORDS), and SYNTHETIC the floats\' 20 words (FAMF_CND1_WORDS,'
+     ' synth_float.py, F3 family (F)); synth_check 52'
      ' kinds 982 cases, 852 equal, 104 exc-equal (the bodies\' exception arms, compared at'
      ' 1924\'s entry), 26 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
      ' done until re-run at a reached shape; the other CNDF 1 words raise'),
@@ -96,7 +98,9 @@ PU_OPEN = [
      ' EM2 8 (prior) = the Am29332 PRIORITIZE, the leading zeros, at 2525 (PRIOR_WORDS,'
      ' SYNTHETIC, the divide; a count below the leading zeros NOT discriminated: 2527 loops)'
      ' and 2559 (FAMA5_PRIOR_WORDS, SYNTHETIC, multiply_extended; again NOT discriminated'
-     ' below: 255b loops); the other 14 prior words raise; SYNTHETIC 18dd stamps the result'
+     ' below: 255b loops) and 3634 / 37d7 / 37da / 37de (FAMF_PRIOR_WORDS, SYNTHETIC, the'
+     ' floats\' normalise, F3 family (F)); the other prior words raise (image 2 has 23 ALF 2'
+     ' EM2 8 words, counted 2026-12-07); SYNTHETIC 18dd stamps the result'
      ' INTo under TGIF 2 (TTV_STAMP_WORDS, F3 family (G), ref/pu/synth_data.py: 11 kinds 114'
      ' cases, 87 equal, 13 FINDING, 4 OPEN: CNDF 5 values-only compare at read_atom /'
      ' wait_constant / diff, get_constant\'s MRB-on cell)'),
@@ -110,7 +114,10 @@ PU_OPEN = [
     ('load_jr', 'u3e S9 = rassy load_jr, JR := 7ff8 | CNDF & 7 (INFERENCE), and DSTF e ='
      ' special registers wcs0-2 / mcr taking the PREVIOUS word\'s ALU result (INFERENCE,'
      ' discriminated by cmp_console vs the CSP\'s register_halt): word-scoped to 0f1f-0f33;'
-     ' other S9 words raise, other DSTF e still R0e; WCS word assembly OURS'),
+     ' other S9 words raise, other DSTF e still R0e; WCS word assembly OURS. SYNTHETIC: EM3 f'
+     ' = load_jr at 7 words and EM3 c = goto JR + n at 8 (LOAD_JR_WORDS / JR_PLUS_N_WORDS,'
+     ' inert in pu.py, filled by synth_float.FAMF_*, F3 family (F), INFERENCE), and DSTF e ='
+     ' jr from the previous word\'s ALU at 364b / 3662 (FAMF_SPECIAL_DST_WORDS)'),
     ('VECTOR_LIMIT', 'u3e (10 : 42) = new_vector\'s size limit (VECTOR_LIMIT: meaning'
      ' INFERENCE, VPIM; value 800000 OURS), only >= 400 discriminated; JMPF 1 CNDF a condition'
      ' at 1ef6 / 1ef8 (J1_CNDF_WORDS, INFERENCE, rassy), pass count NOT discriminated.'

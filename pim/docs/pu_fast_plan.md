@@ -549,6 +549,25 @@ suite at the end.
     147 of the 176 words run by no other run (`synth_data.py --new-words`).
   - Remaining: put_vector (STOP 320c shift_left / 320d select d EM1 1e,
     not decided in pu.py), read_eagerly, unbound.
+- **Progress, family (F), first milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_f.md`).** `ref/pu/synth_float.py` runs 23:E6, 23:FC
+  (compares and conversions), 23:FD (+ - * /), the bodies 22:CE / 22:CF,
+  and 23:6E's fail arms on non-extended operands. The model is
+  `ref/pimf/float.py`.
+  - Result: 26 kinds, 435 cases, 407 equal, 26 FINDINGs, 1 STOP, 1 not
+    decided; 493 held words; 14 injections, all caught.
+  - No FPU chip: IEEE single on the integer ALU (unpack 367f / 368d,
+    classes 3666-367e, PRIORITIZE 37d7-37de, pack 369b-36a2).
+  - FINDINGs against pimm.py (left alone, decision 4): ties round away
+    from zero (369b / 369c); a NaN fails every compare (35fa-35ff ->
+    36a7) and propagates through + - * / (36ca -> 37cc); inf = inf fails
+    (3671 -> 35f9-35ff); -2^31 to integer fails (363a-363c). The NaN
+    propagation differs only from an OURS choice in pimm.py; the held
+    words agree there with IEEE, the manual and VPIM (family_f.md
+    "FINDINGs, oracle by oracle").
+  - New inert pu sets `LOAD_JR_WORDS`, `JR_PLUS_N_WORDS`,
+    `MCF_LC_ALF_WORDS`, `ALF_CARRY_WORDS`; every decision word-scoped in
+    `synth_float.FAMF_*`. Left: the extended float itself.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

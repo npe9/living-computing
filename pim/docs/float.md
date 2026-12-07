@@ -147,6 +147,13 @@ guard or body):
   (`e-builtin.tex`:561).
 - **Rounding.** INFERENCE: round to nearest even. No held source
   states the mode. It is IEEE's default, and the 68882's default mode.
+  The held PIM/m microcode does not do that (SYNTHETIC FINDING, F3
+  family (F), `ref/pu/readme/family_f.md`). It has no FPU chip: it does
+  single floats on the integer ALU and packs at 369b / 369c, which adds
+  half an ulp and truncates, so ties round away from zero
+  (int-to-float 16777217 gives 4b800001). It also fails every compare
+  on a NaN and propagates a NaN through + - * /. pimm.py is unchanged
+  (owner decision 4).
 - **Comparisons** are numeric (IEEE). So `0.0 $=:= -0.0` succeeds,
   although the two do not unify (bit patterns).
 
