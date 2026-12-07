@@ -137,6 +137,24 @@
       "expect": [
         "test_param_readers_base_first"
       ]
+    },
+    {
+      "name": "init_peno_pe1",
+      "file": "psi/csp_after_start.py",
+      "old": "INIT_PENO = (0xa0000000, (0, 0))",
+      "new": "INIT_PENO = (0xa0000000, (0, 1))",
+      "expect": [
+        "test_init"
+      ]
+    },
+    {
+      "name": "init_context_0",
+      "file": "psi/csp_after_start.py",
+      "old": "INIT_CONTEXT = 1\n",
+      "new": "INIT_CONTEXT = 0\n",
+      "expect": [
+        "test_init"
+      ]
     }
   ]
 }

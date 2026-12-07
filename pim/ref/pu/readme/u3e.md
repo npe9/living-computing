@@ -2770,3 +2770,126 @@ to 46eb in place of 21dc's. The steps are never matched.
   - routine_imm_em1: routine
 - `tools/inject_run.py tools/injections/csp_after_start.json`: 14
   injections, listed in the test's header.
+
+## U3e, F3 family (C): the packet drained (2026-12-07)
+
+**Result: the firmware takes the held CSP's goal packet into its receive
+ring, on the held words.** The network poll sets pstr bit 19, proceed's
+event arm calls the receive routine 46eb, and 46eb copies the 87 bytes,
+clears bit 19 and sets bit 20. The arm runs on to 4820 and stops at 4828.
+These are probes (`ref/pu/u3e_packet.py`, OURS entries, never matched).
+u3e's pins do not move (1148/1157, STOP 1157 idle reached, PROBE 202 one
+step), and routine_check is unchanged.
+
+**What the receive routine needed** (word-scoped readings, the `PACKET_*`
+sets in u3e_packet.py, put into pu.py's sets only while a probe runs):
+- **peno.** 46f4-46f5 and the poll's 035e-035f read (10 : 0) peno: PE p's
+  network entry is [a1] + (peno shift_left 2). The u3e state never had it.
+  The held initialize writes it: csp_sys_init `$or$2/1` @3ae-3ba, put(peno,
+  pe_number), 0 for PE 0 (OBSERVED: `psi/csp_after_start.py` run_init /
+  check_init, test_init). The probes lay that one word.
+- **46f1 CNDF 1 (item 2).** 46f1 computes rpkbrp - rpkbwp. Its COND is
+  tested by 46fa's JMPF e (`cjump_time` 'prev': the words between form
+  none). Read as 'carry' (rp >= wp unsigned, as pu.CND1_WORDS), it chooses
+  the contiguous arm 46fb when rp >= wp and the wrapping arm 4707 otherwise.
+  - At the held state (an empty ring, rp = wp - 1) both arms give the same
+    writes: NOT discriminated there.
+  - The wrap probe (OURS pointers, wp a000afe0) discriminates. 'carry'
+    copies 32 bytes to rpkbl, wraps and copies 55 at rpkbb (wp :=
+    a0003037). 'borrow' writes 55 bytes past rpkbl into srhtb a000b000..
+    (injection cnd1_46f1_borrow).
+  - So what passes 46f1 is a known (10 : 1a) / (10 : 1b), which START's
+    20ae / 20af write.
+- **46fb / 4707 form their own CNDF 1** (free - bytes), as 297a / 34db (a
+  JMPF 1 word's CNDF, pu.J1_CNDF_WORDS's reading). 46fc / 4708's 'return?
+  bit0' tests it: return when there is no room. Without it, they test 46fa's
+  zero (false while bytes wait), always return, and the copy loop 46fd is
+  unreachable from 46eb (injection j1_46fb_4707_off: 42 words, 0 bytes).
+- 4709 CNDF 1 (the room to rpkbl): carry, NOT discriminated against borrow
+  at the held state. 46f5 / 035f shift_left: the amount is 2, NOT
+  discriminated (peno 0). 46fe ADF 3 (rassy's pair, as pu.ADF3_WORDS):
+  discriminated by the bytes landing at rpkbb. 4704 sub_with_one (a - b -
+  1, as pu.SUB_WITH_ONE_WORDS): the mask is exactly ~80000, so it clears
+  the bit the poll set (a - b leaves it: sub1_4704_plain).
+
+**The run** (receive_after_start_net, 226 words):
+- START's 20a9-20c0 run first (OURS order), then 46eb.
+- The 87 network bytes land at a0003000..a0003056 in order.
+- rpkbwp := a0003057, and the network entry's write and read pointers are
+  reset to its start, 30001808.
+- pstr := 100000. rpkbrp stays a0002fff: the consumer is later code.
+
+**Item 3: who sets pstr bit 19.**
+- Census: 25 image-2 words write W1f (DSTF 1f, WRBF set). Two have 80000 in
+  a rassy S2 immediate of the word or the three before it: 0366 and 21a1,
+  both 'or' forms. Pinned as `bit19_writers`.
+- The earlier search missed them because asm/mekbn's RTL prints the raw EM
+  (`#40`), not rassy's rotated immediate (80000).
+- **0366, the network poll 035c-0366** (RUN):
+  - 035c-0363 read PE 0's entry ([a1] + 4·peno), its write and read
+    pointers;
+  - 0364 CNDF 2 zero of wp - rp;
+  - 0365 'return?' when no bytes wait;
+  - 0366 pstr |= 80000.
+  - Probe `poll`: W1f := 80000. Probe `poll_empty` (wp = rp, OURS): returns
+    at 0365, W1f 0.
+  - Its one caller is 0354, after 0353's call 75b6 (the FEP send path,
+    family D). The chain 0350-0358 is called by the console built-ins,
+    HALT's PMPF arm, 211a (increment_resource_by_one's arm, decode 37a) and
+    others, and 0356 / 0358 then jump to 46eb.
+  - So the PE receives after a send (INFERENCE). No idle loop reaching 035c
+    was found.
+- **21a1, proceed's run-out arm 219b-21a1** (213e and 217d call 219b), NOT
+  run. Bit 0 of ECR cell 10 (219e; no held source gives it) decides 21a0's
+  'return?'; otherwise pstr |= 80000. This reads as a poll request when the
+  reductions run out (INFERENCE).
+- Bit 19 is cleared by the receive routine itself (4704-4705, RUN).
+- So bit 19 means "the network area has bytes, or a poll is asked"
+  (INFERENCE). The other bits set: 17 (02d7, 7c73), 18 (228e), 20 (46e6,
+  4706), 21 (227b), 22 (7298), 16 (4d25).
+
+**The event arm** (probe `event_arm`, 264 words):
+- START's set-up, then the poll, then 21d7 (OURS entry, standing for an
+  instruction end that tests pstr).
+- 21d8 sees bit 19, and 21dc calls 46eb (the drain).
+- 21df tests bit 17, the same 'xr shift_left EM1' form as
+  pu.PROCEED_EVENT_SHIFT_WORDS (`PACKET_SHIFT_WORDS`; injection
+  event_21df_off). Then come bit 22 and bit 23 (clear) and bit 20 (set).
+- 21f4 calls 130b (R13's record, R15), then 21f7 calls 4820.
+- **STOP 4828.** XR := S1 select 0 with WRBF set, right after 4827's
+  special-register read of istr (SC1F e, EM1 22). That shape is neither
+  3c45's (WRBF clear on the select-0 word) nor 3e40's (WRBF on the reading
+  word). So DR vs R00 is NOT decided and the word is not admitted. Next:
+  rassy's print of 4827-4828, and what 4820-4830 do with the ring (482a
+  reads [bb] rpkbl, 482c the immediate 202).
+
+**Item 1: START's network set-up in its own order** (not run in u3e):
+- 20a8 YR := b8, 20a9 MAR1 := b8, and 20aa reads [b8] = wpkbb (mreg/2 @3e4).
+- No held source writes b8:
+  - PIMM.PARAM has no wpkbb or wpkbl line;
+  - the held initialize writes 89 words, not b8 or b9 (check_init,
+    OBSERVED);
+  - `clear` writes nothing: the pseudo main program holds no clear/1 (the
+    send is refused), and boot.init's clear_file is "(Don't care on
+    Pseudo)".
+- Run so (CRR_ARM_END 20c0, a scratch run), the boot stops at 20ac (CCF:
+  write of MDR1, read from memory never written).
+- START's set-up also writes (10 : 68), the OURS atom supply (u3e
+  ATOM_SUPPLY). So it cannot simply join the boot.
+- Next: a held source for wpkbb / wpkbl (the real Multi-PSI CSP's
+  parameter file, not held), or an owner decision on an OURS value.
+
+**A finding, not adopted:** the held initialize writes [a0] (pmp_pes) :=
+1, where u3_goals.PARAM_A0 is OURS 0. u3e passes with either (a scratch
+run): NOT discriminated.
+
+**Item 4** (the pseudo_multi_psi process draining the packet stream) was
+not reached in this milestone: the hop to send_to_PE/2 stays OURS.
+
+**Injections, OBSERVED.**
+- `u3e_packet.py --inject`: 14 of 14 caught, each with its set in the
+  file's header. Seven are new: peno_unlaid, cnd1_46f1_borrow,
+  j1_46fb_4707_off, adf3_46fe_off, sub1_4704_plain, shift_035f_off and
+  event_21df_off. The old ones now also move the new probes.
+- `tools/inject_run.py tools/injections/csp_after_start.json`: 16
+  injections. The two new ones are init_peno_pe1 and init_context_0.

@@ -60,7 +60,8 @@ PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, F3 family (C), cell 202'),
               (PU_U3E, '## U3e, F3 family (C), the cell 202 probe'),
               (PU_U3E, '## U3e, F3 family (C): what the CSP sends after idle'),
-              (PU_U3E, '## U3e, F3 family (C): the goal packet into the PE'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C): the goal packet into the PE'),
+              (PU_U3E, '## U3e, F3 family (C): the packet drained'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -222,8 +223,16 @@ PU_OPEN = [
      ' routine 46eb (reads rpkbl, rpkbb, (10 : 1a) rpkbwp, [a1] pmp_ncab: names HELD) is called from'
      ' proceed\'s event arm under pstr bit 19 (INFERENCE); probes from 1157 stop at 46f0 ((10 : 1a)'
      ' never written: START\'s 20a9-20c0 not run in u3e) and, with it run first (OURS order), at'
-     ' 46f1 CNDF 1, before the packet; what sets bit 19 NOT found; stadr\'s reader is'
-     ' execute_first_predicate 2032 (decode 379)'),
+     ' 46f1 CNDF 1, before the packet; stadr\'s reader is execute_first_predicate 2032 (decode'
+     ' 379). The packet drained (probes): peno (10 : 0) = 0 laid as the held initialize writes it;'
+     ' 46f1 CNDF 1 = carry, tested by 46fa\'s JMPF e (rp >= wp: arm 46fb, else the wrapping arm'
+     ' 4707; discriminated only by an OURS wrap state), 46fb / 4707 form their own CNDF 1 (else'
+     ' the copy is unreachable), 46f5 / 035f shift amount NOT discriminated, 46fe ADF 3, 4704'
+     ' a - b - 1 (PACKET_* in u3e_packet.py, word-scoped, INFERENCE): 87 bytes copied into the'
+     ' ring at rpkbb, bit 19 cleared, bit 20 set; pstr bit 19 set by the network poll 0366'
+     ' (run) and 21a1 (crr run-out, ECR cell 10 bit 0; not run); the event arm stops at 4828'
+     ' (select 0 with WRBF set after an istr read: DR vs R00 not decided); START\'s 20aa in order'
+     ' reads [b8] wpkbb, which no held source writes'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
@@ -333,8 +342,10 @@ def pu_lines():
                 ' %d tags loud' % (H.PINNED['same'], H.PINNED['random'], H.PINNED['loud']))
     import u3e_packet as PK
     out[-1] += ('; packet probes after idle (u3e_packet.py, receive routine %04x, the held CSP\'s'
-                ' goal packet laid): %s' % (PK.ENTRY, '; '.join(
-                    '%s %d words, stop %s' % (n, v[0], v[1].split(':')[0] + ' ' + v[1].split(': ')[1])
+                ' goal packet and peno laid): %s' % (PK.ENTRY, '; '.join(
+                    '%s %d words, %s' % (n, v[0], 'stop %s' % (v[1].split(':')[0] + ' '
+                                                             + v[1].split(': ')[1])
+                                         if v[1] else 'no stop')
                     for n, v in sorted(PK.PINNED.items()))))
     import pu_coverage as C
     import u4_lockstep as L
