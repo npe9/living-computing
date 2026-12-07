@@ -544,6 +544,10 @@ def placement():
 U3.PIMM_RUNS['ipl'] = ipl_trace
 U3.PROGRAMS['ipl'] = (None, None)
 U3.BOOT_PARAMS['ipl'] = lambda: csp_params() if CSP_PARAMS[0] else None
+# START's own 2056-2061 (the hash tables and the multi-packet queue area
+# cleared, u3_goals.START_CLEARS): run in the u3e boot (F3 (C), the event
+# arm past 4828); pins unchanged
+U3.START_CLEAR_PROGS.add('ipl')
 
 def _set(mod, **kw):
     return lambda: [setattr(mod, k, v) for k, v in kw.items()]

@@ -168,9 +168,12 @@ sends after idle". The packet drained (`u3e_packet.py`, probes, not
 counted): the held network poll 035c-0366 sets pstr bit 19 when PE 0's
 network entry holds bytes, proceed's event arm calls the receive routine
 46eb, which copies the held CSP's 87 bytes into the receive ring
-(rpkbb..), clears bit 19, sets bit 20; the arm runs on to 4820 and stops at
-4828 (select 0 after an istr read, not decided); u3e.md "the packet
-drained".
+(rpkbb..), clears bit 19, sets bit 20; u3e.md "the packet drained".
+Past 4828 (select 0 = DR, rassy): STOP 4833, where (10 : 9) has no held
+writer. With it laid OURS, the packet reader, its type dispatch 4848 and a
+black import entry run, to STOP 4258 ('cond tag0'). wpkbb / wpkbl are OURS
+(no held value). START's own order zeroes the OURS atom supply: an owner
+decision. u3e.md "the event arm past 4828".
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 

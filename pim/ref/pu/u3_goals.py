@@ -1267,7 +1267,7 @@ def run_upto(p, upc, stop):
     return len(p.trace) - n0
 
 
-def boot(p, hp, entry=None, params=None):
+def boot(p, hp, entry=None, params=None, clears=False):
     """start's held words, in place of the old INITIAL stand-in (module
     docstring "The boot").  Returns [(what, words)]; raises Unmodelled."""
     p.ir = START_CELL                               # OURS: start's cell
@@ -1321,6 +1321,9 @@ def boot(p, hp, entry=None, params=None):
         done.append(('208e GSET', p.call(GSET_INIT, limit=40000)))
     else:
         done.append(('3380 R1b refill', p.call(R1B_REFILL)))
+    if clears:
+        # START's own 2056-2061 (after 208e, in its order; START_CLEAR_PROGS)
+        done.append(('2056-2061 clears', run_upto(p, START_CLEARS, START_CLEARS_END)))
     done.append(('209f-20a8 R11 R16 R15 W1f', run_upto(p, CRR_ARM, CRR_ARM_END)))
     done.append(('20e7 R13 R12 R14', p.call(FP_GOAL)))
     done.append(('202d-2030 R10', p.run(START_TAIL)))
@@ -1360,6 +1363,18 @@ CRR_SHORT = [None]            # crr after the boot's arm, OURS when set (boot())
 # needs no writer; 2057 (2056-2062) is the same SC2F c.  The stop stays
 # (ECR_PINNED): CCF 1b's rule is the gap.
 COLD_ECR = False
+# F3 family (C), 2026-12-07 (ref/pu/readme/u3e.md "the event arm past
+# 4828"): START's 2056-2061, after 208e's call (GSET) in its own order,
+# fill the multi-packet queue area [be] - 40 .. (240 words) through 2059's
+# call 209b, and the four hash tables behtb, bihtb, srhtb, sridhtb (2099
+# with MAR1 := a9, ad, c9, cb: each mask cell, its base the cell before)
+# with {ATOMo, 0}: 6720 writes, 6750 words, HELD words in START's order.
+# Run for the programs in START_CLEAR_PROGS (u3e_ipl.py adds 'ipl'); 2062's
+# jump 6323 is not run (the boot goes on at 209f as before).  The packet
+# arm's import-table lookup (1f61, bihtb) reads these cells.  Pins
+# unchanged with it (u3e 1148/1157); injection 'start_clears_off'.
+START_CLEARS, START_CLEARS_END = 0x2056, 0x2062
+START_CLEAR_PROGS = set()
 ECR_PINNED = '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
 SIZED_REFILLS = True          # injection 'refills_off'
 REFILLS_FROM, BET_INIT, GSET_INIT = 0x2065, 0x2070, 0x208e
@@ -1487,7 +1502,7 @@ def run(verbose=False, entry=None, prog=None):
         hp = params[U2.param_hp()][1]
     out['pu'] = p
     try:
-        done = boot(p, hp, entry, params)
+        done = boot(p, hp, entry, params, clears=prog in START_CLEAR_PROGS)
     except PU.Unmodelled as e:
         out['boot_stop'] = str(e)
         print('STOP boot: %s' % e)

@@ -474,6 +474,16 @@ DR_WORDS = {0x3c45}
 # input cell), which 3e40 -> 3c4c joins to the direct arm.
 DR_WORDS.add(0x3e40)
 DR_WRB_WORDS = {0x3e40}
+# F3 family (C), 2026-12-07 (ref/pu/readme/u3e.md "the event arm past
+# 4828"): S1 select 0 with WRBF set ON THE SELECTING WORD is DR too, at
+# DR_SEL_WRBF_WORDS (empty here; ref/pu/u3e_packet.py fills it with 4828
+# while a probe runs).  HELD-SOURCE: rassy's sc1f/7 prints 'dr' for select
+# 0 with WRBF 0 and 1 alike (the note at RULES['s1_imm_wrbf']); the
+# word's WRBF is its DSTF's (4828 writes W1d).  And R00 / W00 can never be
+# written (DSTF 0 is no destination), so a register reading has no
+# writer.  INFERENCE that DR holds the previous word's special-register
+# read (4827: SC1F e, EM1 22, istr), as at 3c45.
+DR_SEL_WRBF_WORDS = set()
 # rassy's special_registers/3 names by EM1 (binary_reverse_engineering.md
 # section 3, HELD-SOURCE): those a DR read may name
 SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10: 'jr',
@@ -852,6 +862,12 @@ MCF_UNKNOWN = {0x06, 0x07}
 # instruction from pimm.py's order and compares R04): recorded only, as
 # MCF_UNKNOWN.  Executed at 2461.  Injection 'mcf08_raise': raises.
 MCF_NAMED = {0x08: 'pipeline_cancel'}
+# F3 family (C), 2026-12-07: MCF EM1 30 = mc1 key 3, rassy's pool slot
+# 0118 '++ sr' (HELD-SOURCE name, the decoder note below), read as R01 :=
+# R01 + 1 as EM1 20 '++ gr' is R02 + 1 (S1 select 1 is rassy's 'sr').
+# INFERENCE, word-scoped (empty here; ref/pu/u3e_packet.py fills it with
+# 41fd-41ff, the packet word assembly, while a probe runs).
+MCF_30_SR_WORDS = set()
 # U2, 2026-11-27, seventh session: rassy's MCF decoder, HELD-SOURCE
 # (asm/ptfdump.py pimmutil rassy --list: mcf/5 @2ce4 hands the field to
 # mc1/2 @355b, a 4-way switch whose key 0 calls mc2/3 @357b and whose keys
@@ -2744,6 +2760,8 @@ class PU:
         return ('R', sel)
 
     def read_sel(self, upc, x, sel, bus=1):
+        if sel == 0 and bus == 1 and upc in DR_SEL_WRBF_WORDS and RULES['dr_sreg']:
+            return self.read_dr(upc)
         if sel == 0 and not bit(x, mekbn.WRB_BIT):
             if bus == 1 and upc in DR_WORDS and RULES['dr_sreg']:
                 return self.read_dr(upc)
@@ -3254,6 +3272,12 @@ class PU:
                 if sp is None or is_stale(sp):
                     raise Unmodelled(upc, 'MCF 20 with R02 unset or not known')
                 regw.append((('R', 2), (sp[0], (sp[1] + 1) & M32)))
+            elif field(x, 'EM1') == 0x30 and upc in MCF_30_SR_WORDS:
+                # rassy mc1 key 3, '++ sr' (MCF_30_SR_WORDS, INFERENCE)
+                sr = self.r.get(1)
+                if sr is None or is_stale(sr) or is_poison(sr):
+                    raise Unmodelled(upc, 'MCF 30 with R01 unset or not known')
+                regw.append((('R', 1), (sr[0], (sr[1] + 1) & M32)))
             elif field(x, 'EM1') in MCF_UNKNOWN or field(x, 'EM1') in MCF_NAMED:
                 mcf = field(x, 'EM1')       # recorded only (MCF_UNKNOWN, MCF_NAMED)
             else:

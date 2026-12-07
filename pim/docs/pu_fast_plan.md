@@ -443,6 +443,16 @@ suite at the end.
     and a read packet, then starts the PE at KL1-B 200. So nothing held
     carries the run past 1157. Missing: cell 200's code, the firmware's
     packet-receive path, and the pseudo PE processes in the start step.
+  - The event arm past 4828 (2026-12-07, probes; `ref/pu/readme/u3e.md`
+    "the event arm past 4828"): 4828's select 0 with WRBF set is DR
+    (rassy, HELD-SOURCE name). Two values are missing. (10 : 9) has no
+    held writer, so the probe lays it as OURS INT 0. With it, the packet
+    reader, its type dispatch (4848, goto 4800 | jr) and a black import
+    entry run, to STOP 4258 ('cond tag0'). wpkbb / wpkbl have no held
+    value (OURS). START 20a8-20c0 in u3e's boot zeroes the OURS atom
+    supply (10 : 68), so u3e would fall to 472: an owner decision. u3e
+    stays 1148/1157. START's own hash-table clears 2056-2061 now run in
+    the boot.
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
 - **Progress, family (D), first milestone (2026-12-06, SYNTHETIC;

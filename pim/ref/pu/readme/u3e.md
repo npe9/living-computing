@@ -2893,3 +2893,116 @@ not reached in this milestone: the hop to send_to_PE/2 stays OURS.
   event_21df_off. The old ones now also move the new probes.
 - `tools/inject_run.py tools/injections/csp_after_start.json`: 16
   injections. The two new ones are init_peno_pe1 and init_context_0.
+
+## U3e, F3 family (C): the event arm past 4828 (2026-12-07)
+
+**Result: the event arm runs past 4828 into the packet reader and its
+type dispatch, and stops twice for missing values.** These are probes
+(`ref/pu/u3e_packet.py`). u3e's pins do not move (1148/1157, STOP 1157
+idle reached, PROBE 202 one step).
+
+**wpkbb / wpkbl (item 1): no held value.**
+- Searched by content: the held initialize's 89 words, PIMM.PARAM, and
+  pimmutil's parameter-file maker.
+  - The maker's area map has a Read Packet Buffer and no write buffer.
+  - Every held `.ptf` class that names wpkbb / wpkbl / wpkbwp / wpkbrp is
+    an address table: pimmcsp `csp_system_address_table` @3e4 / @3e8 /
+    @484 / @488, and the real Multi-PSI CSP's
+    `mpsicsp##csp_system_address_table` @3da / @3de.
+  - The held TR/TM PDFs have no text layer, so they were NOT searched.
+- Readers in image 2 (rassy immediates):
+  - b8 at 20a8 (START), 7511 and 7624;
+  - b9 at 7914-796d, the send side, not run;
+  - 0ee9 and 1b33 load b8 as a number.
+- The value is OURS: `WPKBB` / `WPKBL` = a0020000 / a0027fff, in area 10
+  past the SCSI records, the read buffer's size.
+  - NOT discriminated: no run reads the write buffer.
+  - Presence is discriminated (injection `wpkb_unlaid`: STOP 20ac).
+- The probes now run START's set-up in its own order, from 20a8. It
+  writes (10 : 18) wpkbwp := wpkbb and (10 : 19) := wpkbb. The other
+  writes are pinned in `START_ORDER_PINNED`.
+- **Finding, an owner decision.** In u3e's boot, START 20a8-20c0 (the
+  check `start_in_order`, a scratch run) writes (10 : 68) := {INT, 0}
+  at 20b4. That is over the OURS atom supply {ATOM, NEW_ATOM0}.
+  - u3e falls to 472 matched, STOP 475 new_atom 4e8a (CNDF 1 not known;
+    1e43 reads (10 : 68) = INT 0).
+  - So the held boot starts the atom supply at INT 0, and the first
+    new_atom takes another arm than pimm.py's.
+  - The options: keep the OURS supply laid after START, or follow the
+    firmware's arm. Not tuned here. u3e keeps `CRR_ARM_END` 20a9.
+
+**START's own 2056-2061 now run in u3e's boot.**
+- Where: after 208e's call, in START's order (`u3_goals.START_CLEARS`,
+  for `START_CLEAR_PROGS` = {'ipl'}).
+- What they do: they fill [be] - 40 .. (240 words) through 2059's call
+  209b. Through 2099, with MAR1 := a9 / ad / c9 / cb (each mask cell,
+  the base the cell before), they fill the four hash tables behtb,
+  bihtb, srhtb and sridhtb with {ATOMo, 0}: 6720 writes in 6750 words.
+- The pins are unchanged. The packet arm's import lookup reads these
+  cells (injection `start_clears_off`: STOP 1f64).
+
+**4828 (item 2): S1 select 0 with WRBF set = DR.**
+- `pu.DR_SEL_WRBF_WORDS`, filled by the probe.
+- rassy's sc1f/7 prints 'dr' for select 0 with WRBF 0 and 1 alike
+  (HELD-SOURCE; the note at `RULES['s1_imm_wrbf']`).
+- 4828's WRBF belongs to its DSTF (W1d).
+- R00 has no writer, since DSTF 0 is no destination.
+- XR := istr, 4827's read (SC1F e, EM1 22, WRBF clear: the DR_SREG form).
+- Discriminated:
+  - istr bit 15 (OURS 0 otherwise) turns 482b's branch to 7b36, an arm
+    not run (`istr_bit15`);
+  - off, STOP 4828 on R00 (`dr_4828_off`).
+
+**The chain** (word-scoped, the `PACKET_*` sets, INFERENCE unless named):
+- 4829: S2 select d with WRBF set = EM3 (as 4c5f), YR := 1, and 'xr
+  shift_left 10' on istr.
+- 482b: sub_with_one (wp - rp - 1: 57 bytes wait).
+- 482f: pstr bit 17.
+- 4832: carry (rp + 200 against rpkbl).
+- **STOP 4833 (event_arm): (10 : 9) never written.**
+  - It is read at 482f, put {INTo, it} at 4833, and stored back at 4837.
+  - No held writer: it is not among the held initialize's 89 words or
+    START's writes.
+  - The CSP's (10 : N) list goes 8, 10, so 9 has no name.
+  - The u3e state has the free lists (10 : 3)-(10 : 8) and
+    (10 : a)-(10 : d), but not 9.
+- The probe `event_arm_c9` lays (10 : 9) = {INT, 0} (OURS, as cleared
+  memory) and runs on:
+  - 4845 calls 42d0, the packet reader. 42d1 reads the first byte (100:
+    the start mark, value 0) and compares it with peno. 41ee-41f0 read
+    the next bytes. 41f0 is MCF set_exsw02 (rassy name, HELD-SOURCE; one
+    flag with its cond, as exsw00's pair).
+  - **The packet type dispatch.** 4846 alu := the byte, 4847 jr := it
+    (DSTF e EM1 10, the previous word's ALU), 4848 goto 4800 | jr & f
+    (as 1da3's multiway). Type 0 -> 4800 -> 11f0 -> 4249.
+  - 41fa-4200 assemble a 32-bit word from four bytes: shifts 24 / 16 / 8;
+    41fd-4200 MCF EM1 30 = rassy mc1 key 3 '++ sr', R01 + 1
+    (`pu.MCF_30_SR_WORDS`, HELD-SOURCE name). The words are ff00000f and
+    7fffffff (41fb's amount is discriminated: `shift_41fb_16` changes
+    the entry).
+  - 1f5e-1f78: the black import hash table lookup (bihtb a0010c00, mask
+    7ff). Slot 3 is empty, so 1f48-1f4d take an entry from (10 : 1e) and
+    1f72-1f78 write it: [a0011400..] = {01:ff00000f, 7fffffff, 1, ..,
+    nil}, and slot 3 := a0011400. This reads as an import of the FEP's
+    exported variable (INFERENCE).
+  - **STOP 4258:** JMPF 8 with CNDF 7 EM1 28, rassy's 'cond tag0'
+    (`pu.COND_UNKNOWN`). Not decided.
+- NOT discriminated:
+  - (10 : 9)'s value: 0 against any single bit gives the same run, and
+    ffff returns at 4839 (`cell9_ffff`);
+  - the shifts at 41fc / 424a / 424e;
+  - wpkbb's value.
+
+**The counted path past 1157: still blocked.**
+- The held boot (start(pimos, 20c)) throws no goal.
+- No held idle loop reaches the poll 035c.
+- So the probes still enter by OURS calls.
+
+Next:
+- 4258's 'cond tag0' (rassy keys 28 / 29), then the rest of the type-0
+  packet;
+- the owner decision on (10 : 68);
+- a path from idle to the poll (21a1's run-out arm, or HALT's PMPF arm).
+
+**Injections, OBSERVED** (`u3e_packet.py --inject`, each failing only the
+checks in the file's header): 12 new, 26 in all, all caught.
