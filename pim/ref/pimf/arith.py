@@ -582,3 +582,492 @@ def add_extended_29c8(m):
 def subtract_extended_29d8(m):
     """Z := X - Y modulo 2^32, Borrow := 1 when X < Y unsigned (SYNTHETIC)"""
     extended(m, lambda a, b: (1 if a < b else 0, a - b))
+
+
+# -- multiply_extended, divide_extended (F3 family (A), the remaining kinds,
+# 2026-12-06, SYNTHETIC).  The results from the contracts (the PIMOS
+# manual, VPIM, pimm.py); the R03 / R04 side effects HELD-derived (the held
+# words' loop counter lc and the exits' order, each with a model injection).
+def mul_ext_lc(a, b, r03):
+    """R03 after the held multiply_extended 254d-2575 (HELD-derived): the
+    smaller factor m (unsigned, 254d) is the multiplier; 2552 / 2553 write
+    0, 0 for m = 0 and leave lc; else 2558 / 255b load lc := 33 - the
+    leading zeros (the bits of m, plus one), one pass per bit, the last
+    pass (m's bit 'bits', 0) returning at 2568 with lc 0.  For m of 32
+    bits the extra pass tests m's bit 0 again (rotated round): set, it
+    returns at 256e before 2568's '-- lc', so lc is left at 1"""
+    if 'mul_ext_lc_off' in pimf.INJECTED:
+        return r03
+    m = min(a, b)
+    if m == 0:
+        return r03
+    return (INT, 1 if m >> 31 and m & 1 else 0)
+
+
+@routine('multiply_extended')
+def multiply_extended_29e8(m):
+    """body multiply_extended(X, Y, ^Zh, ^Zl): X * Y read as 32-bit
+    unsigned, Zh := the high word, Zl := the low (the PIMOS manual
+    e-builtin.tex 638-645; VPIM kblt_b_multiply_extended,
+    klb_body_blt_bignum.psl.c 221-238; pimm.py i_multiply_extended).  The
+    operands as add_extended's (ext_x, int_operand_y); R03 mul_ext_lc"""
+    def f(a, b):
+        p = a * b
+        return p >> 32, p
+    a = ext_x(m)
+    X_VALUE[0] = a
+    try:
+        b = int_operand_y(m)
+    finally:
+        X_VALUE[0] = None
+    hi, lo = f(a[1] & M32, b[1] & M32)
+    w4 = m.M(m.pc + 1)[1] >> 24
+    m.setR(3, mul_ext_lc(a[1] & M32, b[1] & M32, m.R(3)))
+    m.setA(m.z, (INT, hi))
+    m.setA(w4, (INT, lo & M32))
+    m.setR(4, (pimf.COD, m.pc + 2))
+    m.npc = m.pc + 2
+
+
+def int_operand_z(m, x, y):
+    """divide_extended's third operand Y = A[z] (VPIM kblt_b_divide_extended:
+    f_ActiveDeref, an INT or the exception, position 2): held directly, or
+    through one REFo / REFx, dereferenced by 0d89 (2a03; R03 := 3, as 0d87
+    / 0d88's 1 / 2; a REFo's cell onto R19 with VECT1o, as int_operand_y).
+    Another bound value: the exit 2a0a-2a0d, W10 := 3 (INFERENCE: the
+    position + 1, as 1 / 2 for x / y)"""
+    w = m.A(m.z)
+    if w[0] == INT:
+        return w
+    m.setR(3, (INT, 3))
+    if bound_other(w):
+        raise_exception(m, ILLEGAL, 2, x=x, y=y)
+    v, refs = sderef(m, w)
+    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
+        raise Unreached('%s: operand %s' % (m.name, fmt(w)))
+    if refs[0][0] == REF:
+        free_refo(m, refs[0], VECT1)
+    return v
+
+
+def div_ext_r03(h, lo, d, r03):
+    """R03 after the held divide_extended 2576-25c6 (HELD-derived): 2578
+    loads lc := 32 (with the zero divisor's branch: so 32 at that
+    exception too); the loops count it to 0, and the paths with no loop
+    keep 32: Xh = 0 with Xl < Y (257c / 258f: Z := 0) or with Y >= 2^31
+    (258d: Z := 1).  The overflow exit (25aa) keeps 32"""
+    if 'div_ext_lc_off' in pimf.INJECTED:
+        return r03
+    if d == 0 or h >= d or h == 0 and (lo < d or d >> 31):
+        return (INT, 32)
+    return (INT, 0)
+
+
+@routine('divide_extended')
+def divide_extended_29f8(m):
+    """body divide_extended(Xh, Xl, Y, ^Z, ^Mod): the unsigned 64-bit Xh:Xl
+    divided by the unsigned 32-bit Y, Z := the quotient, Mod := the
+    remainder (the PIMOS manual e-builtin.tex 647-660 'devide_extended';
+    VPIM kblt_b_divide_extended, klb_body_blt_bignum.psl.c 294-405: Y = 0
+    is _INTEGER_ZERO_DIVISION_EXCP, then Xh >= Y (the quotient wider than
+    32 bits) _INTEGER_OVERFLOW_EXCP; pimm.py i_divide_extended).  Xh =
+    A[x], Xl = A[y], Y = A[z], Z = A[w4], Mod = A[w5], w4 / w5 the second
+    cell's first two bytes.  R03 div_ext_r03; at the overflow R04 := the
+    next instruction first (HELD-derived: 25a1 writes it before 25a3's
+    test, so the exception sees it; the zero divisor's 257f does not)"""
+    a = ext_x(m)
+    X_VALUE[0] = a
+    try:
+        b = int_operand_y(m)
+    finally:
+        X_VALUE[0] = None
+    c = int_operand_z(m, a, b)
+    h, lo, d = a[1] & M32, b[1] & M32, c[1] & M32
+    m.setR(3, div_ext_r03(h, lo, d, m.R(3)))
+    if d == 0:
+        raise_exception(m, ZERODIV, None, x=a, y=b)
+    if h >= d:
+        if 'div_ext_r04_late' not in pimf.INJECTED:
+            m.setR(4, (pimf.COD, m.pc + 2))
+        raise_exception(m, OVERFLOW, None, x=a, y=b)
+    q, r = divmod(h << 32 | lo, d)
+    w = m.M(m.pc + 1)[1]
+    m.setA(w >> 24, (INT, q))
+    m.setA(w >> 16 & 0xff, (INT, r))
+    m.setR(4, (pimf.COD, m.pc + 2))
+    m.npc = m.pc + 2
+
+
+
+# -- the bignum compares (F3 family (A), the bignum kinds, 2026-12-07,
+# SYNTHETIC).  The results from the contracts (the PIMOS manual, VPIM,
+# pimm.py), NOT from the held words.
+STRG = 0x0e
+
+
+def bignum_words(m, w):
+    """the elements of a bignum operand, dereferenced as the S stage does
+    (sderef: no cell freed), or None when it is not a 32-bit string
+    multiple-precision integer: not a string, an element size other than
+    32 (the descriptor's type, bits 26..24, other than 5), or a leading
+    zero word (VPIM str_bignum.psl.c s_IfBignumLessThan: the guard fails;
+    pimm.py bignum_order).  An unbound operand: Unreached (the suspension
+    arm is not run)"""
+    v, refs = sderef(m, w)
+    if v is None:
+        raise Unreached('%s: an unbound operand (the suspension arm) not run' % m.name)
+    if v[0] & ~1 != STRG:
+        return None
+    d = m.M(v[1])[1]
+    if (d >> 24) & 7 != 5:
+        return None
+    n = d & 0xffffff
+    e = [m.M(v[1] + 1 + i)[1] & M32 for i in range(n)]
+    if e and e[0] == 0:
+        return None
+    return e
+
+
+def bignum_lc(m, less):
+    """R03 after the held compares 50c8 / 50e3 (HELD-derived, the loop
+    counter lc): 50ca loads lc := A[x]'s element count, the descriptor's
+    low 24 bits with its tag (CDESC), once A[x] is a string; the type,
+    empty and leading-zero tests leave it.  Unequal lengths: lc - 1 when
+    the guard fails (50d7 / its twin decrement before the fail jump), lc
+    when it succeeds.  Equal lengths n, the first differing word i: 0
+    when i >= n - 1, else n - 1 - i when A[x]'s word is the smaller, n -
+    2 - i when the larger (one decrement per word pair, 50d7 / 50da,
+    the ending word's own).  None: R03 unchanged (A[x] not a string)"""
+    if 'bignum_lc_off' in pimf.INJECTED:
+        return None
+    vx, _ = sderef(m, m.A(m.x))
+    if vx is None or vx[0] & ~1 != STRG:
+        return None
+    d = m.M(vx[1])
+    lc = (d[0], d[1] & 0xffffff)
+    a = bignum_words(m, m.A(m.x))
+    b = bignum_words(m, m.A(m.y))
+    if a is None or b is None or not a or not b:
+        return lc
+    if len(a) != len(b):
+        ok = (len(a) < len(b)) == less
+        return lc if ok else (lc[0], lc[1] - 1)
+    n = len(a)
+    i = next((k for k in range(n) if a[k] != b[k]), n)
+    if i >= n - 1:
+        return (lc[0], 0)
+    return (lc[0], n - 1 - i if a[i] < b[i] else n - 2 - i)
+
+
+def bignum_compare(m, less):
+    """the guard's result on bignum_order, R03 bignum_lc"""
+    o = bignum_order(m)
+    lc = bignum_lc(m, less)
+    if lc is not None:
+        m.setR(3, lc)
+    if o is None or (o >= 0 if less else o < 0):
+        fail_alt(m)
+
+
+def bignum_order(m):
+    """-1, 0, 1 for A[x] against A[y] read as unsigned multiple-precision
+    integers (the PIMOS manual e-builtin.tex 665-697: "32-bit strings ...
+    handled as though they represented unsigned integer values.  The MSB
+    is the zeroth element and is zero suppressed"; VPIM s_CompareBIGNUM:
+    the longer is the larger, equal lengths word by word from element 0),
+    or None when either is not a bignum (the guard fails)"""
+    a = bignum_words(m, m.A(m.x))
+    b = bignum_words(m, m.A(m.y))
+    if a is None or b is None:
+        return None
+    if len(a) != len(b):
+        return -1 if len(a) < len(b) else 1
+    return (a > b) - (a < b)
+
+
+@routine('bignum_less_than')
+def bignum_less_than_50c8(m):
+    """guard bignum_less_than(B1, B2): B1 < B2, else R04 := R11 (SYNTHETIC)"""
+    bignum_compare(m, True)
+
+
+@routine('bignum_not_less_than')
+def bignum_not_less_than_50e3(m):
+    """guard bignum_not_less_than(B1, B2): B1 >= B2, else R04 := R11 (SYNTHETIC)"""
+    bignum_compare(m, False)
+
+
+# -- add_bignum (F3 family (A), the bignum kinds, 2026-12-07, SYNTHETIC).  The
+# value from the contracts (the PIMOS manual 703-717, VPIM kblt_b_add_bignum
+# / f_Add_BIGNUM_Sub / s_Add_BIGNUM, pimm.py i_add_bignum); the record it is
+# written into, the reclaim of the operands and R03 HELD-derived (each
+# with a model injection).
+BIGNUM_TYPE = 5
+
+
+def body_bignum(m, n, pos):
+    """a body bignum operand held directly (the REF arms, 0d87 / 0d88, are
+    NOT run here): -> (word, elements); VPIM's Exception_<pos> when it is
+    bound to anything other than a 32-bit string, or has a leading zero
+    word (VPIM kblt_b_add_bignum: the type first, the leading zero after
+    both types)"""
+    w = m.A(n)
+    if w[0] & ~1 != STRG:
+        if w[0] in UNBOUND_TAGS or w[0] & ~1 == REF:
+            raise Unreached('%s: operand %s (the dereference / suspension) not run' % (m.name, fmt(w)))
+        # not a string: the entry calls 0d87 / 0d88 (R03 := the position,
+        # 1-based, as body_x / int_operand_y), which returns on it
+        if 'bignum_exc_no_r03' not in pimf.INJECTED:
+            m.setR(3, (INT, pos + 1))
+        raise_exception(m, ILLEGAL, pos)
+    d = m.M(w[1])[1]
+    if (d >> 24) & 7 != BIGNUM_TYPE:
+        raise_exception(m, ILLEGAL, pos)
+    return w, [m.M(w[1] + 1 + i)[1] & M32 for i in range(d & 0xffffff)]
+
+
+def free_string(m, w):
+    """the reclaim of an MRB-off string's record (HELD-derived: 5207 / 5208
+    -> 520a -> 30b4, 30b7-30ba): cells := its words + 1; 1 cell onto R19
+    (30b5), 2 onto R1a (30b6), 3 .. 7 onto the sized head (10 : cells)
+    (30ba -> 3097 / 3098): the record's first cell := the old head, the
+    head := {VECT0x, record}.  An MRB-on string is not reclaimed.
+    Injection 'bignum_free_off'"""
+    if w[0] & 1 or 'bignum_free_off' in pimf.INJECTED:
+        return
+    cells = (m.M(w[1])[1] & 0xffffff) + 1
+    if cells == 1:
+        h = m.R(0x19)
+        m.setM(w[1], h)
+        m.setR(0x19, (VECT0x, w[1]))
+    elif cells == 2:
+        h = m.R(0x1a)
+        m.setM(w[1], h)
+        m.setR(0x1a, (VECT0x, w[1]))
+    elif cells <= 7:
+        head = 0xa0000000 + cells
+        m.setM(w[1], m.M(head))
+        m.setM(head, (VECT0x, w[1]))
+    else:
+        raise Unreached('%s: the reclaim of a record of %d cells (30b9 -> 6c21) not run' % (m.name, cells))
+
+
+VECT0x = 0x11
+
+
+def bn_value(e):
+    v = 0
+    for x in e:
+        v = v << 32 | x
+    return v
+
+
+@routine('add_bignum')
+def add_bignum_5103(m):
+    """body add_bignum(BigX = A[x], BigY = A[y], ^BigZ = A[z]): the unsigned
+    sum.  X empty: A[z] := Y as it is, X reclaimed; Y empty: A[z] := X, Y
+    reclaimed (VPIM: f_CopyStringMRB, a pointer copy of an MRB-off
+    string).  Otherwise a new string of the longer's length, one word more
+    when the last carry is 1, then X and Y reclaimed (MRB off).  The record
+    (HELD-derived, add_bignum_record): one cell more than the words when
+    the top words can carry (equal lengths with x0 + y0 + 1 >= 2^32, or the
+    longer's top word all ones: 5120 / 5121), the words then moved down
+    when no carry came (5145-5148), the record's last cell left with the
+    low word.  SYNTHETIC"""
+    from vector import _new_string_cell
+    wx, ex = body_bignum(m, m.x, 0)
+    X_VALUE[0] = None
+    wy, ey = body_bignum(m, m.y, 1)
+    if ex and ex[0] == 0:
+        raise_exception(m, ILLEGAL, 0)
+    if ey and ey[0] == 0:
+        raise_exception(m, ILLEGAL, 1)
+    if not ex or not ey:
+        keep, drop = (wy, wx) if not ex else (wx, wy)
+        m.setA(m.z, copy_mrb(m, keep))
+        free_string(m, drop)
+        return
+    n = max(len(ex), len(ey))
+    s = bn_value(ex) + bn_value(ey)
+    if len(ex) == len(ey):
+        wide = ex[0] + ey[0] + 1 > M32
+    else:
+        wide = (ex if len(ex) > len(ey) else ey)[0] == M32
+    if 'add_bignum_record' in pimf.INJECTED:
+        wide = s >> (32 * n) != 0
+    words = n + (1 if s >> (32 * n) else 0)
+    c = _new_string_cell(m, n + 1 + (1 if wide else 0))
+    m.setM(c, (CDESC, BIGNUM_TYPE << 24 | words))
+    for i in range(words):
+        m.setM(c + 1 + i, (INT, (s >> (32 * (words - 1 - i))) & M32))
+    if wide and words == n:
+        m.setM(c + 1 + n, (INT, s & M32))
+    m.setA(m.z, (STRG, c))
+    if 'add_bignum_r03_off' not in pimf.INJECTED:
+        m.setR(3, add_bignum_r03(ex, ey, words > n))
+    free_string(m, wx)
+    free_string(m, wy)
+
+
+def add_bignum_r03(ex, ey, carry):
+    """R03 after the held add (HELD-derived): the word loops count lc down
+    to 0 (5135 / 513b, lc tagged CDESC from the length); a last carry
+    loads lc := the words - 1 = n at 5142 (the shorter's ... tag: INT when
+    Y is the longer, CDESC otherwise, as observed).  Injection
+    'add_bignum_r03_off'"""
+    n = max(len(ex), len(ey))
+    if not carry:
+        return (CDESC, 0)
+    return (INT if len(ey) > len(ex) else CDESC, n)
+
+
+STRG, CDESC = 0x0e, 0x25
+
+
+def bignum_operands(m):
+    """X = A[x], Y = A[y] for add / subtract_bignum: (wx, ex, wy, ey), or
+    VPIM's exception (kblt_b_add_bignum / kblt_b_subtract_bignum: X's type
+    (position 0), Y's (1), then a leading zero word in X (0), in Y (1))"""
+    wx, ex = body_bignum(m, m.x, 0)
+    wy, ey = body_bignum(m, m.y, 1)
+    if ex and ex[0] == 0:
+        raise_exception(m, ILLEGAL, 0)
+    if ey and ey[0] == 0:
+        raise_exception(m, ILLEGAL, 1)
+    return wx, ex, wy, ey
+
+
+@routine('subtract_bignum')
+def subtract_bignum_5149(m):
+    """body subtract_bignum(BigX = A[x], BigY = A[y], ^Borrow = A[z], ^BigZ =
+    A[w4]): |X - Y|, Borrow 1 when X < Y (the PIMOS manual 720-727; VPIM
+    kblt_b_subtract_bignum / f_Subtract_BIGNUM_Sub; pimm.py
+    i_subtract_bignum).  Y empty: Z := X, Borrow 0, Y reclaimed; X empty:
+    Z := Y, Borrow 1, X reclaimed; X = Y: Z := a new empty string, Borrow
+    0.  Otherwise a new string, then X and Y reclaimed (MRB off).
+    The record (HELD-derived, labelled): equal lengths skip the equal top
+    words (51b6-51bc), so it is sized by the words from the first that
+    differs; unequal, by the longer; the difference is written at that
+    width and, when it has leading zero words, its words moved down
+    (51b0-51b5), the cells past them left as written.  SYNTHETIC"""
+    from vector import _new_string_cell
+    wx, ex, wy, ey = bignum_operands(m)
+    w4 = m.M(m.pc + 1)[1] >> 24
+    if not ey or not ex:
+        keep, drop, borrow = (wx, wy, 0) if not ey else (wy, wx, 1)
+        m.setA(m.z, (INT, borrow))
+        m.setA(w4, copy_mrb(m, keep))
+        free_string(m, drop)
+        m.setR(4, (pimf.COD, m.pc + 2))
+        m.npc = m.pc + 2
+        return
+    vx, vy = bn_value(ex), bn_value(ey)
+    if vx == vy:
+        c = _new_string_cell(m, 1)
+        m.setM(c, (CDESC, BIGNUM_TYPE << 24))
+        m.setR(3, (INT, 0xd))
+        m.setA(m.z, (INT, 0))
+        m.setA(w4, (STRG, c))
+    else:
+        n = max(len(ex), len(ey))
+        if len(ex) == len(ey) and 'sub_bignum_no_skip' not in pimf.INJECTED:
+            n -= next(i for i in range(n) if ex[i] != ey[i])
+        d = abs(vx - vy)
+        k = max(1, (d.bit_length() + 31) // 32)
+        c = _new_string_cell(m, n + 1)
+        for i in range(n):
+            m.setM(c + 1 + i, (INT, (d >> (32 * (n - 1 - i))) & M32))
+        for i in range(k):
+            m.setM(c + 1 + i, (INT, (d >> (32 * (k - 1 - i))) & M32))
+        m.setM(c, (CDESC, BIGNUM_TYPE << 24 | k))
+        m.setA(m.z, (INT, 1 if vx < vy else 0))
+        m.setA(w4, (STRG, c))
+        if n > 1 and 'sub_bignum_r03_off' not in pimf.INJECTED:
+            m.setR(3, sub_bignum_r03(ex, ey, n, k))
+    free_string(m, wx)
+    free_string(m, wy)
+    m.setR(4, (pimf.COD, m.pc + 2))
+    m.npc = m.pc + 2
+
+
+def sub_bignum_r03(ex, ey, n, k):
+    """R03 after the held subtract of width n > 1 (HELD-derived; a width of
+    1 takes 518c-5193, no loop, R03 as the allocation left it): the word
+    loops count lc to 0; when the result's top word can be 0 (the larger's
+    top word, from the first differing one, less the smaller's, 0 if it is
+    shorter, is 1: 517e / 5187 'sub_with_one' zero, flag sw01) 51ae loads
+    lc := n - 1 (from MDR2: tagged INT when Y is the longer, else CDESC),
+    which the move-down loop (51b0-51b5) counts to 0 when leading zeros
+    came (k < n); otherwise {CDESC, 0}.  Injection 'sub_bignum_r03_off'"""
+    big, small = (ex, ey) if bn_value(ex) > bn_value(ey) else (ey, ex)
+    i = len(big) - n
+    top_s = small[i] if len(small) == len(big) else 0
+    if big[i] - top_s != 1:
+        return (CDESC, 0)
+    tag = INT if len(ey) > len(ex) else CDESC
+    return (tag, n - 1 if k == n else 0)
+
+
+def copy_mrb(m, w):
+    """VPIM f_CopyStringMRB: an MRB-off string's pointer as it is, an MRB-on
+    one copied into a new record (vector.copy_string)"""
+    if not w[0] & 1:
+        return w
+    from vector import copy_string
+    return copy_string(m, w)
+
+
+@routine('multiply_bignum_word')
+def multiply_bignum_word_51bd(m):
+    """body multiply_bignum_word(BigX = A[x], Y = A[y], ^BigZ = A[z]): X times
+    Y read as 32-bit unsigned (the PIMOS manual 703-709; VPIM
+    kblt_b_multiply_bignum_by_word / f_Multiply_BIGNUM_By_Word_Sub /
+    s_Multiply_BIGNUM_By_Word; pimm.py i_multiply_bignum_word).  X's type,
+    X's leading zero (position 0), then Y not an integer (position 1:
+    0d88, R03 := 2).  X empty: A[z] := X (copied when MRB on, VPIM); Y =
+    0: a new empty string, X reclaimed; otherwise a new string of X's
+    length + 1 (VPIM's), the product written at that width and moved down
+    a word when its top word is 0 (51e9-51ee: the record's last cell left
+    as written), X not reclaimed (HELD-derived, below).  SYNTHETIC"""
+    from vector import _new_string_cell
+    wx, ex = body_bignum(m, m.x, 0)
+    if ex and ex[0] == 0:
+        raise_exception(m, ILLEGAL, 0)
+    y = m.A(m.y)
+    if y[0] != INT:
+        if y[0] in UNBOUND_TAGS or y[0] & ~1 == REF:
+            raise Unreached('%s: operand %s (the dereference / suspension) not run' % (m.name, fmt(y)))
+        if 'bignum_exc_no_r03' not in pimf.INJECTED:
+            m.setR(3, (INT, 2))
+        raise_exception(m, ILLEGAL, 1)
+    yv = y[1] & M32
+    if not ex:
+        m.setA(m.z, copy_mrb(m, wx))
+        return
+    if yv == 0:
+        c = _new_string_cell(m, 1)
+        m.setM(c, (CDESC, BIGNUM_TYPE << 24))
+        m.setR(3, (INT, 0xd))
+        m.setA(m.z, (STRG, c))
+        free_string(m, wx)
+        return
+    n = len(ex) + 1
+    p = bn_value(ex) * yv
+    k = n if p >> (32 * (n - 1)) else n - 1
+    c = _new_string_cell(m, n + 1)
+    for i in range(n):
+        m.setM(c + 1 + i, (INT, (p >> (32 * (n - 1 - i))) & M32))
+    for i in range(k):
+        m.setM(c + 1 + i, (INT, (p >> (32 * (k - 1 - i))) & M32))
+    m.setM(c, (CDESC, BIGNUM_TYPE << 24 | k))
+    m.setA(m.z, (STRG, c))
+    if 'mul_bignum_r03_off' not in pimf.INJECTED:
+        m.setR(3, (CDESC, 0))       # HELD-derived: the word loop's lc
+    # HELD-derived (a FINDING against VPIM, heap only): X is NOT reclaimed
+    # here.  51ee reads W11 for the reclaim test, and the word multiply
+    # 2565 (multiply_extended's, F3 (A) remaining kinds) has overwritten
+    # W11 with its high word, so 520c's tag test fails.  VPIM reclaims an
+    # MRB-off X (f_Multiply_BIGNUM_By_Word_Sub L_END3).  Injection
+    # 'mul_bignum_reclaim' (VPIM's)
+    if 'mul_bignum_reclaim' in pimf.INJECTED:
+        free_string(m, wx)

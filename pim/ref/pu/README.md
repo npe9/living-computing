@@ -52,7 +52,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
-| [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
+| [`readme/family_a.md`](readme/family_a.md) | 831 | F3 family (A): the integer, extended and bignum built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 | [`readme/family_e.md`](readme/family_e.md) | 236 | F3 family (E): the code and module built-ins (`new_instruction`, `hash_on_constant`, `atom`, `predicate_to_code`) from SYNTHETIC pre-states (`synth_code.py`); value_to_tag at 1ead; the FINDINGs (2430's MRB-off write-back, a negative Arity) |
@@ -200,9 +200,16 @@ held words keep the old A[z] at an overflow where VPIM writes the
 wrapped result, and the body multiply's overflow exit writes A[y] :=
 W12, never set on its path), the
 bodies' y as a REFx, complement, add_extended, subtract_extended (DFF 3:
-no S-stage dereference). Family (A) 27 kinds; all families then 41 kinds,
-614 cases, 546 equal, 53 exc-equal, 15 KNOWN_UNEQUAL (45 / 719 / 651
-since family (B)'s fourth milestone).
+no S-stage dereference); the remaining kinds (2026-12-06):
+multiply_extended and divide_extended (24 + 32 cases, all equal or
+exc-equal, 150 held words newly run). Then the bignum kinds (2026-12-07): bignum_less_than,
+bignum_not_less_than, add_bignum, subtract_bignum, multiply_bignum_word
+(207 cases, 162 held words newly read; FINDINGs: an MRB-on operand
+passed through where VPIM copies it, add_bignum's reclaim of an empty X
+reading past Y, multiply by 1 returns X, multiply never reclaims X,
+multiply tests Y before X's leading zero). Family (A) 34 kinds; all
+families 52 kinds, 982 cases, 852 equal, 104 exc-equal,
+26 KNOWN_UNEQUAL (with family (B)'s fourth milestone).
 Story: [`readme/family_a.md`](readme/family_a.md).
 
 **F3 family (B), SYNTHETIC (`synth_check.py`, `../pimf/vector.py`).**
@@ -210,9 +217,9 @@ vector_element, b_vector_element, string, b_string, put_vector_N
 1 / 2 / 5 / 6, string_element, b_string_element, set_string_element
 (with the copy of an MRB-on string), new_string, vector and b_vector,
 change_element_size, string_less_than / string_not_less_than and
-search_character: 18 kinds of family (B); all families 45 kinds, 719
+search_character: 18 kinds of family (B); all families then 45 kinds, 719
 cases, 651 equal, 53 exc-equal, 15 KNOWN_UNEQUAL (with family (A)'s
-leftovers).
+leftovers; 52 / 982 / 852 with its bignum kinds).
 FINDINGs pinned: the guard copies the element without the vector's MRB
 (VPIM ORs it in); b_vector passes an MRB-on vector through (VPIM copies
 it). 1f0d decoded (rassy base(goto(jr), 1E30)). copy / move

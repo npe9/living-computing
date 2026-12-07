@@ -78,9 +78,13 @@ PU_OPEN = [
      ' (FAMB2_CND1_WORDS: F3 family (B), second milestone), and SYNTHETIC the multiply'
      ' copy 24d4 / 24d8 / 24d9 (MUL2_CND1_WORDS, the factor order: discriminated by the'
      ' product, the loop\'s 5-digit cap makes the wrong order overflow), and SYNTHETIC the'
-     ' extended entries\' carry 29c8 / 29d0 / 29d8 / 29e0 (FAMA4_CND1_WORDS); synth_check 45'
-     ' kinds 719 cases, 651 equal, 53 exc-equal (the bodies\' exception arms, compared at'
-     ' 1924\'s entry), 15 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
+     ' extended entries\' carry 29c8 / 29d0 / 29d8 / 29e0 (FAMA4_CND1_WORDS), and SYNTHETIC'
+     ' multiply_extended / divide_extended 254d, 257a, 2593, 25a3, 25bc, 25c1 (FAMA5_CND1_WORDS;'
+     ' 254d\'s order NOT discriminated by the product), and SYNTHETIC the bignum kinds'
+     ' 50d8 / 50db / 50f8 / 50fb (FAMA6_CND1_WORDS) and 511e, 5126, 5168, 5120, 51f0, 51e2,'
+     ' 30b9 (FAMA7_CND1_WORDS); synth_check 52'
+     ' kinds 982 cases, 852 equal, 104 exc-equal (the bodies\' exception arms, compared at'
+     ' 1924\'s entry), 26 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
      ' done until re-run at a reached shape; the other CNDF 1 words raise'),
     ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
      ' PMPF-set only; not pinned)'),
@@ -88,9 +92,10 @@ PU_OPEN = [
      ' modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a'
      ' (TAG_TO_VALUE_WORDS; 501a\'s value NOT discriminated, only its presence);'
      ' EM2 1-7, 9-f decided (byte_operation), EM2 3\'s half NOT discriminated by a run;'
-     ' EM2 8 (prior) = the Am29332 PRIORITIZE, the leading zeros, at 2525 only (PRIOR_WORDS,'
-     ' SYNTHETIC, the divide; a count below the leading zeros NOT discriminated: 2527 loops;'
-     ' the other 15 prior words raise)'),
+     ' EM2 8 (prior) = the Am29332 PRIORITIZE, the leading zeros, at 2525 (PRIOR_WORDS,'
+     ' SYNTHETIC, the divide; a count below the leading zeros NOT discriminated: 2527 loops)'
+     ' and 2559 (FAMA5_PRIOR_WORDS, SYNTHETIC, multiply_extended; again NOT discriminated'
+     ' below: 255b loops); the other 14 prior words raise'),
     ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
      ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
      ' form (DEREF_REG_STORED, OURS)'),

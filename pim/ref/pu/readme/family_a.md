@@ -555,11 +555,277 @@ Pins widened by these cases: `model_y_free_own_tag` 12,
 
 ### What remains in family (A)
 
-- multiply_extended, divide_extended, the four bignum kinds and the two
-  bignum compares.
-- The unbound operand (the guards' suspension arm, the bodies' D-code
-  suspension), a REF chain of two or more, and complement on a REF.
-- The exception routine 1924 itself, past 1927, which needs R1c and so a
-  real pre-state.
+See "the remaining kinds" below.
+
+## F3 family (A), the remaining kinds: multiply_extended, divide_extended (2026-12-06)
+
+**SYNTHETIC and MODEL-STARTED**, the body base (455) and the ref base
+(636), the same harness. The readings live in `synth_check.py`
+(`FAMA5_*`, `apply_fama5()`, called from `apply_fama3()`), not in
+`pu.py`: the pinned runs, the lockstep sweep and the Bluespec PU do not
+see them (plan F5 moves them). None counts as done until it is re-run at
+a reached shape.
+
+### Measured (`python3 ref/pu/synth_check.py`)
+
+| kind | cases | equal | exception cases | exc-equal | held words |
+|---|---|---|---|---|---|
+| multiply_extended | 24 | 20 | 4 | 4 | 66 |
+| divide_extended | 32 | 22 | 10 | 10 | 140 |
+
+No FINDING: every case equals the contract (no new KNOWN_UNEQUAL).
+190 held words run by the new cases, **150 not run by any case before**:
+1925, 254d-25c6, 29e8-29ea, 29ec-29f1, 29f8-2a06, 2a0a-2a0c. The pinned
+cases run every word of 254d-2575 and 2576-25c6. Besides the pins, 300
+random operand pairs of each kind (a scratch run, not in the suite) were
+all equal or exc-equal.
+
+All families: **43 kinds, 670 cases, 588 equal, 67 exc-equal, 15
+KNOWN_UNEQUAL**.
+
+The contracts (`ref/pimf/arith.py`): the PIMOS manual (`e-builtin.tex`
+638-660, `devide_extended`), VPIM `kblt_b_multiply_extended` /
+`kblt_b_divide_extended` (`klb_body_blt_bignum.psl.c` 221-405: Y = 0 is
+the zero-division exception, then Xh >= Y the overflow) and pimm.py's
+`i_multiply_extended` / `i_divide_extended`. divide_extended's operands:
+Xh = A[x], Xl = A[y], Y = A[z], Z = A[w4], Mod = A[w5] (the second
+cell's first two bytes).
+
+### The routines (the held words, read)
+
+- **multiply_extended, 254d-2575.** 254d orders the factors (CNDF 1: the
+  smaller is the multiplier, in XR; the larger in YR). Zero: 2552 / 2553
+  write 0, 0. Otherwise 2557-255b normalise a copy with `prior`, so lc
+  := 33 - the leading zeros (the bits, plus one), and call 2565. That is
+  a right-shifting shift-and-add, one multiplier bit per pass, the bit
+  rotated into the sign of XR:
+  - 2567 / 256d: W10 := hi + multiplicand, set_alf; taken when the bit is
+    1.
+  - 256e: COND := alf_carry. 256f -> 2570-2575 when it carries: the
+    carry goes into hi's top, by 2572's + 1 on an even sum before 2573's
+    rotate.
+  - 2568: W11 := hi rotated right 1, '-- lc'. Its own CNDF 3 forms the
+    sign, the bit leaving hi, which 2569's JMPF 8 tests.
+  - 256a / 256b-256c: hi >> 1, and MAR2 (the low word) shifted right
+    (bit 0) or rotated (bit 1). MAR2 starts as all ones (2565), so a
+    rotate always brings in a 1: the sentinel.
+  - The last pass (bit 'bits', always 0) returns at 2568. 255d-2561
+    align: Zh := hi >> (32 - n), Zl := hi << n | MAR2 >> (32 - n). A
+    32-bit multiplier (2558 -> 2562) is already aligned: 2563 / 2564.
+- **divide_extended, 29f8 -> 2576-25c6.**
+  - The entry: x and y as add_extended's. 29f8 tests A[z]'s tag (CNDF a),
+    and a non-integer z goes through 0d89 (R03 := 3) to the exit
+    2a0a-2a0d, W10 := 3.
+  - 2576-2578: lc := 32. A zero divisor goes to 257f, W10 := 0b, 1924.
+  - **Xh = 0** (alf_zero on 2576's latch):
+    - Xl < Y: Z := 0, Mod := Xl (257c-257e, 258f-2590).
+    - Xl < 2^31: the shared signed divide 2521 (2580), then 2581-2587, as
+      the body divide's 2516-251f.
+    - Xl >= 2^31: Y >= 2^31 gives Z := 1 (258d / 258e); otherwise a
+      restoring loop, 2591-25a0, a copy of 252c-2537 with CNDF 1 carry at
+      2593.
+  - **Xh != 0:**
+    - 25a1: R04 := the next instruction.
+    - 25a3: Xh >= Y (CNDF 1) is the overflow: 25aa W10 := 0a (YR := 10,
+      decimal, at 25a3), to **1925**. 1925 differs from 1924 only in
+      MDR1 := 2 for 1, which is not compared at 1927: meaning not
+      decided.
+    - Otherwise 25a4-25c6: a 64-bit restoring loop on (MAR1, MAR2), the
+      quotient built in XR.
+
+### Decisions (each INFERENCE unless marked, word-scoped, each with an injection)
+
+- **CNDF 1 carry** (`FAMA5_CND1_WORDS`, rassy's `cond carry`,
+  HELD-SOURCE name, as 2981 / 24d4). The words: 254d (the factor
+  order), 257a (Xl >= Y), 2593 (the 32-bit loop), 25a3 (the overflow),
+  25bc / 25c1 (the 64-bit loop). Injections:
+  - `synth_mx_cnd1_off` (20: STOP 254d);
+  - `synth_dx_cnd1_off` (25);
+  - `synth_dx_cnd1_borrow` (24: wrong quotients, the overflow taken or
+    missed).
+
+  **254d's order is NOT discriminated by the product.**
+  `synth_mx_cnd1_borrow` (6) changes only R03: the zero arm, and lc for
+  a 32-bit multiplier.
+- **`prior` at 2559** (`FAMA5_PRIOR_WORDS`, the Am29332 PRIORITIZE, as
+  2525). 255b loops back while the sign is clear, so a count below the
+  leading zeros is again **NOT discriminated**. Injections:
+  - `synth_mx_prior_off` (13);
+  - the second milestone's `synth_prior_plus1` / `_index` / `_off`, which
+    widen to 64 / 64 / 76 (multiply_extended's normalisation and
+    divide_extended's 2521).
+- **A JMPF 1 word's own CNDF** (`FAMA5_J1_WORDS`, as 297a / 252e): 2568
+  (CNDF 3, the bit leaving hi) and 256e (CNDF 7 EM1 02). Injection
+  `synth_mx_j1_off` (13: wrong products).
+- **`cond alf_carry`** (rassy position 2, HELD-SOURCE name) on the
+  set_alf latch = the carry out of the latched add (2567 / 256d, MCF
+  set_alf). It is read at 256e only, on an add only (anything else
+  raises). Injections:
+  - `synth_mx_alf_carry_off` (POISON: 18);
+  - `synth_mx_alf_carry_false` (4, the cases whose hi + multiplicand
+    carries: wrong Zh).
+- **The ALU constant EM1 = set_alf's 01** (`FAMA5_EM1_CONST_WORDS`,
+  `MCF_EM1_CONST_WORDS`' reading: a shift by 1):
+  - 2591 / 2596 / 2599 are 252c / 2530 / 2533 word for word;
+  - 25a8;
+  - 258b, where EM1 feeds three fields (the S1 immediate MDR1 := 1, the
+    ALU constant, set_alf's code).
+
+  Injection `synth_dx_em1_const_off` (11).
+- **ADF 3 = (MDR1, MAR1) at 25a4** (`FAMA5_ADF3_WORDS`, rassy's pair,
+  HELD-SOURCE name). Injection `synth_dx_adf3_off` (12).
+- **shift_left** at 25 words (`FAMA5_SHIFT_WORDS`, the GSET reading).
+  Injection `synth_fama5_shl_off` (29).
+- **JMPF 8 'goto if cond' with CNDF a in the word** at 2a00 (the y
+  detour's return to the z test; `FAMA5_JMPF8_WORDS`, added to
+  `JMPF8_CTS_WORDS`). Injection `synth_dx_jmpf8_off` (3: the REF y cases
+  and the illegal y).
+- **W10 3 = illegal input, position 2** (`FAMA3_EXC_CODES[3]`, the
+  position + 1 as 1 / 2). Injection `synth_exc_codes_2_3` (24).
+- **pimf, HELD-derived side effects:**
+  - R03 after multiply_extended (`mul_ext_lc`): unchanged for a zero
+    factor, 1 for a smaller factor with bits 31 and 0 set, else 0.
+  - R03 after divide_extended (`div_ext_r03`): 32 at the zero divisor,
+    at the overflow and on the paths with no loop (Xh = 0 with Xl < Y or
+    Y >= 2^31), else 0.
+  - At divide_extended's overflow, R04 := the next instruction (25a1
+    writes it before 25a3's test).
+
+  Model injections `model_mul_ext_lc_off` (18), `model_div_ext_lc_off`
+  (27), `model_div_ext_r04_late` (3).
+
+Old pins re-observed (the new cases widen them):
+- the second milestone's: `synth_prior_plus1` / `_index` / `_off` 64 /
+  64 / 76, `synth_alf_ovf_off` 87, `synth_div_const_off` 90,
+  `synth_j1_252e_off` 69;
+- the leftovers': `model_y_free_own_tag` 14, `synth_ext_s_deref` 15,
+  `synth_exc_codes_1_2` 44, `synth_exc_codes_10_11` 13,
+  `model_exc_no_args` 12, `model_y_refx_frees` 22;
+- family (B)'s `synth_famb_adf3_off` 33, re-pinned from `FAMA5_INJECT`
+  so `FAMB_INJECT` is untouched.
+
+### INFERENCE list (this step)
+
+- CNDF 1 = carry at 254d, 257a, 2593, 25a3, 25bc, 25c1.
+- prior at 2559.
+- The own CNDF of the JMPF 1 words 2568 and 256e.
+- alf_carry at 256e = the carry out of the latched add.
+- EM1 as the ALU constant at 258b, 2591, 2596, 2599, 25a8.
+- ADF 3 at 25a4.
+- JMPF 8 with CNDF a at 2a00.
+- The 25 shift_left words.
+- W10 3 = illegal input, position 2.
+- divide_extended's z read through 0d89 with R03 := 3, and a REFo z's
+  cell freed with VECT1o (as int_operand_y).
+- multiply_extended's operands as add_extended's (`s_odpf3_dff3`).
+- 1925's MDR1 := 2: its meaning is not decided.
+
+## F3 family (A), the bignum kinds (2026-12-07)
+
+**SYNTHETIC and MODEL-STARTED**, the guard base (67) for the compares and
+the body base (455) for the bodies. The readings live in `synth_check.py`
+(`FAMA6_*` / `FAMA7_*`, `apply_fama6()` / `apply_fama7()`, called from
+`apply_fama5()`), not in `pu.py`: the pinned runs, the lockstep sweep and
+the Bluespec PU do not see them. None counts as done until it is re-run
+at a reached shape.
+
+### Measured (`python3 ref/pu/synth_check.py`)
+
+| kind | cases | equal | exception cases | exc-equal | KNOWN_UNEQUAL | held words |
+|---|---|---|---|---|---|---|
+| bignum_less_than | 39 | 39 | 0 | 0 | 0 | 27 |
+| bignum_not_less_than | 39 | 39 | 0 | 0 | 0 | 32 |
+| add_bignum | 51 | 32 | 15 | 15 | 4 | 122 |
+| subtract_bignum | 53 | 35 | 15 | 15 | 3 | 174 |
+| multiply_bignum_word | 25 | 14 | 8 | 7 | 4 | 135 |
+
+All families: **52 kinds, 982 cases, 852 equal, 104 exc-equal, 26
+KNOWN_UNEQUAL** (with family (B)'s fourth milestone; before: 47 / 775 / 693 / 67 / 15).
+
+The contracts (`ref/pimf/arith.py`): the PIMOS manual (703-727), VPIM
+`s_IfBignumLessThan` / `s_IfBignumNotLessThan` (`str_bignum.psl.c`),
+`kblt_b_add_bignum` / `kblt_b_subtract_bignum` /
+`kblt_b_multiply_bignum_by_word` (`klb_body_blt_bignum.psl.c`) and
+`f_Add_BIGNUM_Sub` / `f_Subtract_BIGNUM_Sub` /
+`f_Multiply_BIGNUM_By_Word_Sub` (`f_reduce_bignum.psl.c`), and pimm.py.
+What VPIM leaves to the implementation is HELD-derived and labelled so in
+the code, each with a model injection: R03 after a compare
+(`bignum_lc`), the result record's size (add: the longer + 1, + 1 more
+when the top words can carry; subtract: from the first differing word;
+multiply: X's length + 1), the leading-zero shrink that moves the words
+down and leaves the record's last cells as written, R03 / R04 after
+each body, and the string reclaim (`free_string`: 1 cell to R19, 2 to
+R1a, 3-7 to the sized head at a0000000 + n; an MRB-on string kept).
+
+The cases plant their own bignums (compares at e0400400, bodies at
+e0400a00; an empty string's next cell set, because 5114 / 5116 read it).
+Exceptions are compared at 1927 (exc-equal), as the leftovers.
+
+### The routines (the held words, read)
+
+- **The compares, 50c8 / 50e3.** The `s_odpf3_bn` form (MDR1 / MDR2 :=
+  A[x] / A[y] dereferenced, MAR2 := A[y]); the length arm and the word
+  loop (50d2's subtract, alf_carry at 50d5, CNDF 1 at 50d8 / 50db /
+  50f8 / 50fb, the J1 words 50d6 / 50d9 / 50f4 / 50fa forming their own
+  COND).
+- **add_bignum, 5103-5148.** The type tests 510f-5113, the lengths 511e,
+  the empty cases 5117-511c, the carry tests 5120 / 5121, the allocator
+  1ee2, the add_with_carry loops 5134-513b, the descriptor 5140, the
+  carry word 5142-5144, the shift down 5145-5148, then 5207 / 5208
+  reclaim X then Y through 520a and 30b4-30bb.
+- **subtract_bignum, 5149-51bc.** The lengths 5168, the word compare
+  51b6-51bc (borrow), the one-word path 518c-5193 (a 2-cell record), the
+  equal case 5194-5197 (a new empty string), the sub_with_carry loops
+  519f / 51a3, the leading-zero shrink 51a5-51b5 (R03 := MDR2 - 1 at
+  51ae).
+- **multiply_bignum_word, 51bd-5206.** Y = 0 at 51d2-51d5 (a new empty
+  string), the product loop 51de-51e5 over 51f0-5206, which calls the
+  word multiply 2565 (multiply_extended's), the descriptor 51e6-51e8 and
+  the shrink 51ea-51ee.
+
+### Readings (INFERENCE, word-scoped)
+
+- CNDF 1 'carry' at 511e, 5126, 5168, 5120, 51f0, 51e2 and the reclaim's
+  30b9 (FAMA7_CND1_WORDS); JMPF 8 at 30b9.
+- The Am29332 carry chain: add_with_carry / sub_with_carry (rassy EM2
+  names) take the carry out of the set_alf latch's operation; CNDF 1 on
+  an ALF 3 word is its own carry out (5136 / 513a, 519f / 51a3, 5121).
+- alf_carry at 5142, 51b9 / 51bc; J1 own CNDF at 51b9 / 51bc.
+- sub_with_one at 517e / 5187; the ALU constant from EM2 at 5142 / 51ae;
+  W(EM1) at the long word 511c; prior at 51f9; shift_left at 51fa / 51ff.
+- The body form `s_bn_body`: MAR1 := A[x], MDR2 := A[y], no S-stage
+  dereference (the REF arms call 0d87 / 0d88, not run).
+
+### FINDINGs (KNOWN_UNEQUAL, OBSERVED 2026-12-07)
+
+- X empty and Y MRB on (either order): the held words put the MRB-on
+  pointer itself in the result; VPIM copies it (`f_CopyStringMRB`).
+  subtract_bignum's `Ex - E2` likewise passes Ex through.
+- add_bignum with X and Y both empty reclaims X only when the cell after
+  Y's descriptor holds 0 (5117's zero test on that cell reaches 520c and
+  skips 5118's MRB test): `E + E2`, `E0 + E` unequal, `E + E0` equal.
+- multiply_bignum_word with Y = 1 returns X itself (VPIM: a new string);
+  of an empty MRB-on X, X itself (VPIM: a copy).
+- multiply_bignum_word does not reclaim X after a product: 51ee tests W11,
+  which the word multiply 2565 has overwritten. VPIM reclaims an MRB-off
+  X. This one is modelled as the firmware does (not KNOWN_UNEQUAL);
+  injection `model_mul_bignum_reclaim` puts VPIM's reclaim back.
+- multiply_bignum_word tests Y's type before X's leading zero (X = [0, 1],
+  Y an atom: position 1, R03 := 2); VPIM tests X's leading zero first
+  (position 0).
+
+### Injections (OBSERVED; `synth_check.py --suite`)
+
+See `FAMA6_INJECT` / `FAMA7_INJECT` in `synth_check.py` for the pinned
+counts; every reading and every HELD-derived model rule has one, and
+each changes only the bignum kinds.
+
+### What remains in family (A)
+
+- REF operands of the bignum kinds (0dd3 ADF 3 stops), unbound operands
+  (suspension), a REF chain of two or more, complement on a REF.
+- A bignum record of more than 7 cells (the reclaim's large-record path,
+  not modelled: Unreached).
+- 1924 / 1925 past 1927 (needs R1c, a real pre-state).
 - Re-running every kind at a reached census shape once the u3e run
   passes 1150.
