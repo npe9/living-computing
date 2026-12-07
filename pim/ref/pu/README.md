@@ -282,7 +282,7 @@ milestone: `wait_list`, `wait_vector_0`, `wait_vector`, `wait_constant`,
 `get_constant`, `jump`, `diff`: 11 kinds, 114 cases, 87 equal, 13
 FINDINGs, 4 OPEN (three the CNDF 5 values-only compare, one
 get_constant's MRB-on constant cell), 34 injections. All four F3
-SYNTHETIC harnesses: 66 kinds, 1047 cases (synth_check 45 / 719,
+SYNTHETIC harnesses: 73 kinds, 1310 cases (synth_check 52 / 982,
 synth_scsi 6 / 91, synth_code 4 / 123, synth_data 11 / 114).
 Story: [`readme/family_g.md`](readme/family_g.md).
 
