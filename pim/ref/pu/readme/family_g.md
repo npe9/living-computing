@@ -55,7 +55,7 @@ documented negative: there are no cases.
 ### Measured (`python3 ref/pu/synth_data.py`)
 
 4 kinds, 60 SYNTHETIC cases, **41 equal**, 13 unequal (12 FINDING, 1
-OPEN), 6 UNREACHED or STOP. 84 distinct held words run, 69 of them run by no pinned run and no other family before (`--new-words tag_and_value get_integer read_atom mark_element`, against check_pu, u2_append, u3_goals, u3e_ipl, synth_check and synth_scsi; synth_code since the rebase onto 6624f8da; re-measured on 6107fba6).
+OPEN), 6 UNREACHED or STOP. 84 distinct held words run, 69 of them run by no pinned run and no other family before (`--new-words tag_and_value get_integer read_atom mark_element`, against check_pu, u2_append, u3_goals, u3e_ipl, synth_check and synth_scsi; synth_code since the rebase onto 6624f8da, synth_shoen since b21c5867).
 The new words: 0c04-0c05, 0c16-0c17, 0c30, 0d42, 186c, 1870-1873, 18dd-18e0,
 1945, 3040, 3044-3045, 304a-304f, 3054-3055, 30a9-30ab, 30ad-30ae, 30b3,
 3402, 3405, 3416-3417, 3432, 3434, 3438-343c, 343f, 3496-3497, 349a-349b,
@@ -198,7 +198,7 @@ sets did not move.
 | diff | 11 | 8 | 1 OPEN | 2 | 29 |
 
 Both milestones together: 11 kinds, 114 cases, 87 equal, 176 distinct
-held words run, 147 of them run by no pinned run and no other family (`--new-words`, against the same set as above; the second milestone adds 78). Both re-measured after the rebases onto 552f66a4 (families (A), (B) fourth and (D) third milestones in) 6624f8da (family (E) first milestone in, synth_code added to `OTHER_RUNS`) and 6107fba6 (family (A) extended and bignum in): unchanged. `--new-words` runs each other run in its own process and counts every word it evaluates, as `pu_coverage.py`.
+held words run, 147 of them run by no pinned run and no other family (`--new-words`, against the same set as above; the second milestone adds 78). Both re-measured after the rebases onto 552f66a4 (families (A), (B) fourth and (D) third milestones in) 6624f8da (family (E) first milestone in, synth_code added to `OTHER_RUNS`) 6107fba6 (family (A) extended and bignum in) and b21c5867 (families (H) and (C) in, synth_shoen added to `OTHER_RUNS`): unchanged. `--new-words` runs each other run in its own process and counts every word it evaluates, as `pu_coverage.py`.
 
 Decisions (each a FORMS entry, kind-scoped; injection `synth_<k>_form_off`
 moves every case of its kind: `synth_wl_form_off`, `synth_wv0_form_off`,

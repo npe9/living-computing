@@ -9,7 +9,7 @@ held words from SYNTHETIC pre-states (ref/pu/readme/family_g.md).
     python3 ref/pu/synth_data.py --words           the distinct held words run
     python3 ref/pu/synth_data.py --new-words [KIND ...]  those run by no other run
                      (check_pu, u2_append, u3_goals, u3e_ipl, synth_check,
-                     synth_scsi, synth_code; each in its own process; about 1 min)
+                     synth_scsi, synth_code, synth_shoen; each in its own process; about 1 min)
 
 The method is ref/pu/synth_check.py's (family (A)): each case takes the
 model's (ref/pimf) state at one of synth_check's bases (u3e's step 67, a
@@ -364,7 +364,7 @@ def held_words(kinds=None):
 
 
 OTHER_RUNS = ('check_pu', 'u2_append', 'u3_goals', 'u3e_ipl', 'synth_check', 'synth_scsi',
-              'synth_code')
+              'synth_code', 'synth_shoen')
 _OTHER = r"""
 import contextlib, importlib, io, sys
 sys.path.insert(0, %r)
