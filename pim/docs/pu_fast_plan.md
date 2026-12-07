@@ -317,6 +317,23 @@ suite at the end.
   - Remaining: multiply / divide / modulo (bodies too), which use exsw00,
     the shared 24d2 / 250a / 24f8 and ALF 2 `prior`. Also not run: the
     bodies' REFx y, unbound operands, and the exceptions.
+- **Progress, family (A), leftovers (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_a.md` "leftovers").** Readings word-scoped in
+  synth_check (FAMA3 / FAMA4), no pu.py / BSV edit (F5's catch-up).
+  - The bodies' exception arms (to 1924, W10 the code): compared at 1927,
+    1924's first undecided word (R1c), as 'exc-equal'; W10 1 / 2 / 8 /
+    10 / 11 (decimal) read as VPIM's illegal x / illegal y / range /
+    overflow / zero division. FINDINGs (9 cases pinned): at an overflow
+    the held words keep the old A[z] where VPIM writes the wrapped
+    result first; the body multiply's overflow exit writes A[y] := W12,
+    which its path never writes.
+  - The bodies' y as a REFx (0da2, family (B)'s reading), complement,
+    add_extended, subtract_extended (DFF 3 read as no S-stage
+    dereference: entry | 4 calls 0d87).
+  - All families: 41 kinds, 614 cases, 546 equal, 53 exc-equal, 15
+    KNOWN_UNEQUAL.
+  - Remaining: multiply_extended (STOP 2559), divide_extended (STOP
+    25a2), the bignum kinds, unbound operands, REF chains.
 - **Progress, family (B), first milestone (2026-12-06, SYNTHETIC;
   `ref/pu/readme/family_b.md`).** `ref/pimf/vector.py` models
   vector_element, b_vector_element, string, b_string and put_vector_N

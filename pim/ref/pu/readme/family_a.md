@@ -346,3 +346,220 @@ the same place.
   the `*_bignum` built-ins, and `complement`.
 - Re-running every kind at a reached census shape once the u3e run
   passes 1150.
+
+(The first two items are taken up in "leftovers" below.)
+
+## F3 family (A), leftovers: the bodies' exceptions and REFx y (2026-12-06)
+
+**SYNTHETIC and MODEL-STARTED**, the first milestone's bases (body 455,
+ref 636), the same harness. The readings live in `synth_check.py`
+(`FAMA3_*`, `apply_fama3()`), not in `pu.py`: the pinned runs, the
+lockstep sweep and the Bluespec PU do not see them (plan F5 moves them).
+None counts as done until it is re-run at a reached shape.
+
+### Measured (`python3 ref/pu/synth_check.py`)
+
+10 body kinds widened by 73 cases: 54 exception cases (**45 exc-equal,
+9 pinned exc-unequal**, two FINDINGs below), 18 with y a REFx (all
+equal) and one plain b_multiply case. Each exception case puts x, y and
+z in three different registers (`FAMA3_REGS`: x 2, y 1, z 0 at 'body';
+x 7, the REFo, at 'ref'), since the bases' own y and z are both 0 and a
+write to A[y] would hide A[z]'s. 229 held words run by the new cases, **68 not run by any case
+before**: 1924, 1926, 24eb, 2540, 2543, 2549-254c, 292b-292f, 293b-293f,
+294c-294f, 2952, 295c-295f, 2963, 296c-296f, 2973-2978, 2984-2987,
+2994-2997, 29a4-29a7, 29ac-29af, 29b4-29b7, 29bd-29c5.
+
+| kind | cases | equal | exception cases | exc-equal |
+|---|---|---|---|---|
+| b_add | 18 | 11 | 7 | 4 |
+| b_subtract | 16 | 11 | 5 | 3 |
+| b_and / b_or / b_exclusive_or | 14 each | 10 | 4 | 4 |
+| b_shift_left / b_shift_right | 15 each | 9 | 6 | 6 |
+| b_multiply | 26 | 20 | 6 | 2 |
+| b_divide | 29 | 23 | 6 | 6 |
+| b_modulo | 29 | 23 | 6 | 6 |
+
+### The exception arms (the held words, read)
+
+Every body exit to the exception routine loads W10 := YR, the code, and
+jumps to 1924: 2974-2978 (the add / subtract / multiply / divide
+entries), 29be-29c5 (the and / or / shift family), 2549-254c (the
+multiply / divide's overflow 253e and zero divisor 2541). Before W10 the
+exits write A[x] := MDR1 and A[y] := MDR2 (opd9 / opda), the dereferenced
+operands, as VPIM's in-place `f_ActiveDeref` leaves A1 / A2.
+
+**1924 is not run.** 1924 / 1926 load XR := R04, MDR1 := 1 and YR := a
+constant, and 1927's CNDF 1 STOPs. Admitted as carry for a probe, the
+routine ran to 1984 and stopped on "read of R1c, never set", so these
+pre-states cannot carry it. The compare is made at the STOP at 1927:
+R, A, all memory, W1f, istr and the flags (none of 1924-1926 writes
+them), only the next pc excepted, plus W10 against the class pimf raises
+(`arith.BodyException`, a subclass of `Unreached`: VPIM's class and
+D_WorkExcepArgPos). The result is `exc-equal`, counted apart from
+`equal`.
+
+### Decisions (each INFERENCE unless marked, scoped to these kinds, each with an injection)
+
+- **The codes** (`FAMA3_EXC_CODES`), each read against VPIM's class
+  (`f_reduce_exception_handler.psl.c` 2243-2263,
+  `klb_body_blt_arith.psl.c` 1062-1109 and 1120-1215, HELD-SOURCE), and
+  in agreement with family (D)'s `synth_scsi.EXCEPTION_CODES` (1, 2, 8):
+  - 1: illegal input, x (2975 / 29be);
+  - 2: illegal input, y (2974 / 29c1);
+  - 8: range overflow, the shift count (29c4);
+  - 10 (decimal; W10 = 0a): integer overflow (2976, 253e);
+  - 11 (decimal; W10 = 0b): zero division (2541).
+
+  Injections `synth_exc_codes_1_2` (37 cases, the extended's too) and
+  `synth_exc_codes_10_11` (8: b_add / b_subtract's overflow cases are
+  pinned unequal on A[z], so only the divide / modulo's show).
+- **The entry's other row for a non-integer x held directly**
+  (`FAMA3_ODPF2_ROW` 4, a wrapper round `setup.setup` for these ten
+  kinds). Each body entry here has the same eight words:
+  - entry | 4: call 0d87 (MDR1 := A[x], R03 := 1);
+  - entry | 5 / 6: a branch back to entry + 1 on an integer;
+  - entry | 7: the jump to the illegal-x exit.
+
+  Entry | 4 is S_OTHER_ROW's "entry | 4 | chain", chain 0 for an
+  operand held directly, in rows of one word. Entry | 7 gives the same
+  W10 but leaves R03 as it was. Injections `synth_odpf2_row7` (14: R03)
+  and `synth_odpf2_row_off` (14: STOP). **Row 4 vs 7 is NOT discriminated
+  by a contract value:** pimf's R03 := 1 for x was written from this same
+  reading, and row 7 run with `model_exc_x_no_r03` changes 0 cases. Row
+  4 is chosen on the S_OTHER_ROW analogy alone.
+- **R03 at the illegal-input exits** (pimf `body_x`, `int_operand_y`):
+  1 for x (0d87), 2 for y (0d88), the 1-based argument position, read as
+  VPIM's D_WorkExcepArgPos + 1 (OURS for x; see row 4 above). Injection
+  `model_exc_x_no_r03` (14).
+- **A[x], A[y] at the exits** (pimf `raise_exception`): the
+  dereferenced operands. Injection `model_exc_no_args` (11: the REF
+  operands).
+- **A[z] at an overflow** (pimf `overflow_dst`, HELD-SOURCE): VPIM
+  writes A3 := the result's low 32 bits BEFORE its overflow test
+  (`b_AddWithTag` / `b_SubtractWithTag` / `b_MultiplyWithTag`,
+  `bsc_reg_ope.psl.c` 474-517: `p_Add` etc., then `p_MoveTag(src1,
+  dst)`; `p_IfOverflow` comes after). The shift's range test comes
+  before the shift (A3 unwritten), and the divide's zero divisor leaves
+  A3 to the host's `_Divide` (unspecified; left as it was, OURS).
+  Injection `model_exc_dst_kept` (5).
+- **The bodies' y as a REFx.** 0d88's REFx row ends at 0da2 (ADF 3,
+  family (B)'s `FAMB_ADF3_WORDS` reading, unchanged here). Nothing is
+  freed, because the MRB is on and the reference is shared, as for a
+  REFx x. R03 := 2. Injection `model_y_refx_frees` (18; 20 with the
+  extended kinds). Family (B)'s `synth_famb_adf3_off` now changes these
+  cases too (8 -> 26; 30 with the extended kinds).
+
+The exception cases also discriminate `synth_exsw00_reversed` on the
+bodies (15 -> 23): b_divide / b_modulo's zero divisor then ends at the
+guard's fail exit 2547.
+
+**FIRMWARE DIFFERS FROM THE CONTRACT (9 cases, pinned in
+`FAMA3_UNEQUAL`), two ways.**
+
+*A[z] at an overflow* (all 9: b_add 3, b_subtract 2, b_multiply 4).
+VPIM's exception sees A3 = the wrapped result (above). The held words
+restore A[z]: the add / subtract read XR := A[z] at 292a and write it
+back at 292b; the multiply saves MAR1 := A[z] at 24ef and writes it
+back at 24f7, except 2^31 x -1, where 24e3 writes A[z] := 0 (as the
+guard's KNOWN_UNEQUAL). So the exception sees the old A[z].
+
+*A[y] at a multiply's overflow* (4 of the 9). These are a body multiply's overflow cases
+(2^16 x 2^15, 2^31 x -1, 46341^2, 2^31 x 2). The exit 253e -> 2549-254b
+writes A[x] := W11 (x, saved at 2949) and A[y] := W12 (254a: select d,
+WRBF clear, W(EM1 12)). But no word on the multiply's path writes W12
+(2948-2952, 24d2-24f7); the divide's 250b and the modulo's 24f9 save y
+there. So the exception sees A[y] = whatever W12 last held (STALE in the
+harness). VPIM leaves A2 the dereferenced y, and arith.py keeps VPIM's.
+
+Old pins re-observed (the new cases widen them): `synth_body_form_y`
+36, `synth_j1_29b9_off` 15, `synth_j1_2933_off` 6, `synth_j1_29bc_off`
+2, `synth_cnd1_off` 37, `synth_cnd1_borrow` 33, `synth_odpf2_refx_off`
+18, `model_y_no_r03` 19, `synth_exsw00_off` 153, `synth_mul_jr_off` 34,
+`synth_mul_shl_off` 46, `synth_mul_cnd1_off` 46, `synth_mul_cnd1_borrow`
+25, `synth_prior_plus1` / `_index` / `_off` 48 / 48 / 60,
+`synth_alf_ovf_off` / `_false` 84 / 8, `synth_div_const_off` 76,
+`synth_j1_252e_off` 66, `synth_muldiv_form_y` 63, `model_mul_lc_off` 31,
+`model_div_lc_off` 56, and family (B)'s `synth_famb_adf3_off` 26.
+
+### complement, add_extended, subtract_extended
+
+The same day, the same harness (`FAMA4_*` in `synth_check.py`).
+
+**The contracts.**
+- complement: the PIMOS manual (`e-builtin.tex` 405-419: "inverts each
+  bit", a non-integer fails). VPIM deleted `kblt_integer_complement` on
+  1990-02-28 and pimm.py has none, so the manual is the only contract.
+  complement is not in the boot census.
+- add_extended / subtract_extended: the manual (622-638), VPIM's
+  `kblt_b_add_extended` / `_subtract_extended` and
+  `i_BodyBltExtendedInt4Arg_Sub` (`klb_body_blt_bignum.psl.c` 92-160,
+  426-475) and pimm.py's `i_add_extended` / `i_subtract_extended`. X and Y
+  are read as 32-bit unsigned. A[z] := Zh (the carry, or the borrow) and
+  A[w4] := Zl, with w4 the second cell's first byte. add_extended runs 26
+  times in the census (from 202667064); subtract_extended does not run.
+
+**Measured.** complement 8 cases, 8 equal, 6 held words.
+add_extended and subtract_extended each 16 cases, 12 equal, 4
+exception cases exc-equal (illegal x, illegal y, and both through a
+REFo x), 28 held words. 31 held words not run by any case before:
+29c8-29d4 and 29d8-29e4 (less 29cb / 29db, which are empty), 2a07-2a09,
+2a0d, and 3b20-3b22. All 41 kinds: 614 cases, 546 equal, 53 exc-equal,
+15 KNOWN_UNEQUAL.
+
+**Decisions** (INFERENCE unless marked, scoped to these kinds):
+- **complement's form `('x', None)`.** This is OURS with support: 3b20's
+  ALU and 3b22's xor read MDR1, and no word loads it. No run kind has
+  complement's nano-code (ACF 4, DFF 2, ODPF 0, EMO2 14). A REF x is NOT
+  run: whether this S stage dereferences is not decided. Injection
+  `synth_comp_form_y` (8). Model injection `model_complement_neg`
+  (negation for inversion: 6).
+- **The extended entries' form `s_odpf3_dff3`.** This is `s_odpf3_xy`
+  (the guards' ODPF 3 both-tested start) **without the S stage's
+  dereference**, read from the nano-code's DFF 3 where the guards have DFF
+  2. Both operands are tested as held, and entry | 4 is taken when either
+  is not an INTo. Static support: the guards' entry | 4 is their fail
+  exit (3a6c: their S stage has dereferenced), but the extended's entry |
+  4 calls the dereference subroutine 0d87 (29cc / 29dc / 29ec / 29fc),
+  which is useful only if a REF can arrive there. Run, a REFo x is
+  dereferenced by 0d87 and its cell freed onto R19 with VECT1o, R03 := 1.
+  Injections `synth_ext_s_deref` (the guards' dereference instead: 10
+  cases, the REF cases, the cell kept and R03 left) and `synth_ext_form_x`
+  (32: STOP). **The support is static only:** pimf's `ext_x` (the free,
+  R03 := 1) was written from this reading, so `synth_ext_s_deref` bites
+  only against a model fitted to it. DFF 3 against the guards' DFF 2 is
+  weak evidence too: b_add and b_and have DFF 2 and also dereference in
+  the microcode.
+- **CNDF 1 carry at 29c8 / 29d0 and 29d8 / 29e0** (`FAMA4_CND1_WORDS`,
+  rassy's `cond carry`, HELD-SOURCE name, word-scoped as at 2981). For
+  the add (ALF 0) it is the carry out of the sum, and 29d1's JMPF 8 takes
+  29d3 (Zh := 1). For the subtract (ALF 1) "carry" means X >= Y unsigned,
+  and 29e1's JMPF c takes 29e3 (Borrow := 1) when it is false.
+  Injections `synth_ext_cnd1_off` (28: STOP) and `synth_ext_cnd1_borrow`
+  (12, subtract_extended only: the add's carry does not depend on the
+  mode). Model injection `model_ext_no_carry` (4).
+- **R04 := pc + 2** (pimf `extended`, HELD-derived): the end at 29d4 /
+  29e4 does not add the END_WORD_R04 + 1 that the two-cell vector bodies'
+  end does.
+
+**Not run:** multiply_extended (29e8 -> 254d-2575: STOP 2559, `prior`
+on a new word, then rotates) and divide_extended (29f8 -> 2576-: STOP
+25a2, shift_left). Each is a milestone of its own, like the second
+milestone's 24d2 / 2521. The bignum kinds were not attempted. The
+bignum compares 50c8 / 50e3 are short loops over string elements.
+bignum_not_less_than, subtract_bignum and multiply_bignum_word run in
+the census (1, 2 and 1 times).
+
+Pins widened by these cases: `model_y_free_own_tag` 12,
+`model_y_no_r03` 23, `synth_exc_codes_1_2` 37, `model_exc_no_args` 12,
+`model_y_refx_frees` 20, and family (B)'s `synth_famb_adf3_off` 30.
+
+### What remains in family (A)
+
+- multiply_extended, divide_extended, the four bignum kinds and the two
+  bignum compares.
+- The unbound operand (the guards' suspension arm, the bodies' D-code
+  suspension), a REF chain of two or more, and complement on a REF.
+- The exception routine 1924 itself, past 1927, which needs R1c and so a
+  real pre-state.
+- Re-running every kind at a reached census shape once the u3e run
+  passes 1150.

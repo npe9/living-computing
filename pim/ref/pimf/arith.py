@@ -26,11 +26,15 @@ The guard's fail exit is R04 := R11 as it is (guards.fail_alt, HELD 157);
 an overflow leaves A3 as it was (VPIM: the fail label before any write).
 The dereference of a guard operand is the S stage's (setup 's_odpf3_xy'):
 it follows REF words and frees nothing (INFERENCE: no word of the guard
-routines writes memory).  An unbound operand (suspension) and a body's
-non-integer operand (the exception) are not run: Unreached.
+routines writes memory).  An unbound operand (suspension) is not run:
+Unreached.  A body's exception (a non-integer, an overflow, a zero
+divisor, a shift count out of range) raises BodyException, an Unreached
+that names VPIM's class: the exception routine itself (the firmware's
+1924) is not modelled, and synth_check compares the state at its entry
+(F3 family (A) leftovers, 2026-12-06, SYNTHETIC).
 """
 import pimf
-from pimf import routine, Unreached, fmt, M32, INT, REF
+from pimf import routine, Unreached, fmt, M32, INT, REF, REFx
 from guards import sderef, fail_alt, free_refo
 from bodies import int_operand
 
@@ -133,6 +137,67 @@ def exclusive_or_3b18(m):
     guard_result(m, lambda a, b: a ^ b)
 
 
+# -- the bodies' exception arms (F3 family (A), leftovers, 2026-12-06) ------
+# VPIM klb_body_blt_arith.psl.c (HELD-SOURCE): i_BodyBltArith3Arg_Sub
+# 1062-1109 (A1 dereferenced first: not an integer and bound ->
+# _ILLEGAL_INPUT_EXCP, argument position _ZERO, A2 not looked at; then A2:
+# _ILLEGAL_INPUT_EXCP, _ONE); i_ExecuteBodyArith3Arg 1120-1215 (an add /
+# subtract / multiply overflow, and the divide's 2^31 / -1 ->
+# _INTEGER_OVERFLOW_EXCP, position D_NULL; a zero divisor ->
+# _INTEGER_ZERO_DIVISION_EXCP, D_NULL; a shift count >= 32 or < 0 ->
+# _RANGE_OVERFLOW_EXCP, _ONE); f_ActiveDeref dereferences A1 / A2 IN PLACE
+# (their SUBARG MODIFY), so the exception sees the values, not the REFs.
+# pimf stops at the exception's request (BodyException, an Unreached: the
+# routine f_Exception_3Arg_IIO_Sub, the firmware's 1924, is not modelled);
+# synth_check compares the held words' state at 1924's entry with it.
+class BodyException(Unreached):
+    """a body built-in raised its exception: cls VPIM's class, pos its
+    D_WorkExcepArgPos (None for D_NULL)"""
+
+    def __init__(self, name, cls, pos):
+        Unreached.__init__(self, '%s: exception %s%s (not modelled)'
+                           % (name, cls, '' if pos is None else ' %d' % pos))
+        self.cls, self.pos = cls, pos
+
+
+ILLEGAL, RANGE, OVERFLOW, ZERODIV = 'illegal_input', 'range_overflow', 'integer_overflow', 'zero_division'
+UNBOUND_TAGS = {0x08, 0x0a, 0x0b, 0x0c, 0x28}      # UNDF, HOOKo/x, MHOOK, MGHOK
+
+
+def bound_other(w):
+    """w is bound to something not an integer (held directly: the REF
+    arms are int_operand's / int_operand_y's)"""
+    return w[0] & ~1 not in (INT, REF) and w[0] not in UNBOUND_TAGS
+
+
+def raise_exception(m, cls, pos, x=None, y=None):
+    """the exception request.  The held exits write A[x] := MDR1 and A[y]
+    := MDR2 (2974-2977 / 29be-29c4: opd9 / opda) before W10 and 1924, as
+    VPIM's in-place dereference leaves A1 / A2 (x, y: the values the
+    operands were dereferenced to, None: as they are)"""
+    if 'exc_no_args' not in pimf.INJECTED:
+        if x is not None:
+            m.setA(m.x, x)
+        if y is not None:
+            m.setA(m.y, y)
+    raise BodyException(m.name, cls, pos)
+
+
+def body_x(m):
+    """a body's first operand, as int_operand, or VPIM's Exception_0 on
+    one held directly bound to a non-integer.  The held entry's other row
+    for it (entry | 4, synth_check FAMA3_ODPF2_ROW, INFERENCE) calls 0d87,
+    which loads R03 := 1 (as 0d88's R03 := 2 for y: the argument position,
+    1-based, VPIM's D_WorkExcepArgPos + 1, INFERENCE) and falls through
+    to the illegal-input exit (entry | 7 -> 2975 / 29be: W10 := 1)"""
+    w = m.A(m.x)
+    if bound_other(w):
+        if 'exc_x_no_r03' not in pimf.INJECTED:
+            m.setR(3, (INT, 1))
+        raise_exception(m, ILLEGAL, 0)
+    return int_operand(m, m.x)
+
+
 def int_operand_y(m):
     """a body's second operand: an INT held directly, or through one REFo,
     dereferenced by the @(r2) subroutine 0d88 (the bodies' 2930 / 29ba
@@ -145,13 +210,26 @@ def int_operand_y(m):
     w = m.A(m.y)
     if w[0] == INT:
         return w
+    if bound_other(w):
+        # VPIM's Exception_1: the y detour (29ba / 2930 -> 0d88, R03 := 2)
+        # returns on the non-integer, and the exit 2974 / 29c1 sets W10 := 2
+        # (F3 family (A) leftovers, SYNTHETIC)
+        m.setR(3, (INT, 2))
+        raise_exception(m, ILLEGAL, 1, x=X_VALUE[0])
     v, refs = sderef(m, w)
-    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] != REF:
+    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
         raise Unreached('%s: operand %s' % (m.name, fmt(w)))
-    free_refo(m, refs[0], None if 'y_free_own_tag' in pimf.INJECTED else VECT1)
+    if refs[0][0] == REF or 'y_refx_frees' in pimf.INJECTED:
+        free_refo(m, refs[0], None if 'y_free_own_tag' in pimf.INJECTED else VECT1)
+    # a REFx (the MRB on, a shared reference): 0d88's REFx row ends at
+    # 0da2 (ADF 3: MDR1, MAR1 := the value; family (B)'s reading), nothing
+    # freed (F3 family (A) leftovers, SYNTHETIC, as int_operand's REFx x)
     if 'y_no_r03' not in pimf.INJECTED:
         m.setR(3, (INT, 2))
     return v
+
+
+X_VALUE = [None]        # the first operand's value, for the exception's A[x]
 
 
 def count(b):
@@ -173,40 +251,66 @@ def shift_right_3af8(m):
     guard_result(m, lambda a, b: None if count(b) is None else (a & M32) >> b)
 
 
-def body_result(m, f):
-    a = int_operand(m, m.x)
-    b = int_operand_y(m)
+def body_operands(m):
+    a = body_x(m)
+    X_VALUE[0] = a
+    try:
+        b = int_operand_y(m)
+    finally:
+        X_VALUE[0] = None
+    return a, b
+
+
+def overflow_dst(m, v):
+    """VPIM's add / subtract / multiply write A3 BEFORE the overflow test
+    (b_AddWithTag / b_SubtractWithTag / b_MultiplyWithTag, bsc_reg_ope.psl.c
+    474-517: p_Add .. then p_MoveTag(src1, dst); kblt_b_integer_add's
+    p_IfOverflow comes after), so the exception sees A3 = the result's low
+    32 bits, INTo (HELD-SOURCE).  The held words restore A[z] (292a / 292b,
+    24ef / 24f7): FIRMWARE DIFFERS, synth_check FAMA3_UNEQUAL"""
+    if 'exc_dst_kept' not in pimf.INJECTED:
+        m.setA(m.z, (INT, v & M32))
+
+
+def body_result(m, f, cls=OVERFLOW, pos=None, raw=None):
+    """A[z] := f(a, b); f None is the exception cls (VPIM's
+    i_ExecuteBodyArith3Arg: the overflow, D_NULL, A3 written first (raw,
+    overflow_dst); the shift count, _RANGE_OVERFLOW_EXCP, _ONE, tested
+    before the shift, A3 not written)"""
+    a, b = body_operands(m)
     r = f(_signed(a[1]), _signed(b[1]))
     if r is None:
-        raise Unreached('%s on %s, %s: the exception arm not run' % (m.name, fmt(a), fmt(b)))
+        if raw is not None:
+            overflow_dst(m, raw(_signed(a[1]), _signed(b[1])))
+        raise_exception(m, cls, pos, x=a, y=b)
     m.setA(m.z, (INT, r & M32))
 
 
 @routine('b_add')
 def b_add_2928(m):
     """A[z] := A[x] + A[y] (HELD 455, 636); an overflow is the exception
-    (VPIM i_ExecuteBodyArith3Arg 1139-1141), not run"""
-    body_result(m, lambda a, b: no_overflow(a + b))
+    (VPIM i_ExecuteBodyArith3Arg 1139-1141)"""
+    body_result(m, lambda a, b: no_overflow(a + b), raw=lambda a, b: a + b)
 
 
 @routine('b_subtract')
 def b_subtract_2938(m):
-    """A[z] := A[x] - A[y] (HELD 170); an overflow is the exception, not run"""
-    body_result(m, lambda a, b: no_overflow(a - b))
+    """A[z] := A[x] - A[y] (HELD 170); an overflow is the exception"""
+    body_result(m, lambda a, b: no_overflow(a - b), raw=lambda a, b: a - b)
 
 
 @routine('b_shift_left')
 def b_shift_left_2980(m):
     """A[z] := A[x] << A[y] (HELD 79; other counts SYNTHETIC); a count
     outside 0..31 is the exception (VPIM 1157-1160, InvalidArgRange), not run"""
-    body_result(m, lambda a, b: None if count(b) is None else a << b)
+    body_result(m, lambda a, b: None if count(b) is None else a << b, RANGE, 1)
 
 
 @routine('b_shift_right')
 def b_shift_right_2990(m):
     """A[z] := A[x] >> A[y], logical (SYNTHETIC); a count outside 0..31
     is the exception (VPIM 1161-1165), not run"""
-    body_result(m, lambda a, b: None if count(b) is None else (a & M32) >> b)
+    body_result(m, lambda a, b: None if count(b) is None else (a & M32) >> b, RANGE, 1)
 
 
 @routine('b_and')
@@ -362,19 +466,24 @@ def modulo_3a88(m):
 
 
 def body_muldiv(m, f, lc):
-    a = int_operand(m, m.x)
-    b = int_operand_y(m)
+    a, b = body_operands(m)
     sa, sb = _signed(a[1]), _signed(b[1])
     r = f(sa, sb)
-    if r is None:
-        raise Unreached('%s on %s, %s: the exception arm not run' % (m.name, fmt(a), fmt(b)))
     m.setR(3, lc(sa, sb, m.R(3)))
+    if r is None:
+        # the multiply's overflow: A3 written first (overflow_dst).  The
+        # divide's zero divisor and 2^31 / -1: A3 is whatever the host's
+        # _Divide / _Modulo leaves (VPIM's machine primitive, unspecified):
+        # left as it was here (OURS)
+        if f is mul_or_none:
+            overflow_dst(m, sa * sb)
+        raise_exception(m, ZERODIV if sb == 0 else OVERFLOW, None, x=a, y=b)
     m.setA(m.z, (INT, r & M32))
 
 
 @routine('b_multiply')
 def b_multiply_2948(m):
-    """A[z] := A[x] x A[y]; an overflow is the exception, not run (SYNTHETIC)"""
+    """A[z] := A[x] x A[y]; an overflow is the exception (SYNTHETIC)"""
     body_muldiv(m, mul_or_none, mul_lc_r)
 
 
@@ -387,6 +496,89 @@ def b_divide_2958(m):
 
 @routine('b_modulo')
 def b_modulo_2968(m):
-    """A[z] := A[x] mod A[y]; 0 or the overflow is the exception, not run
+    """A[z] := A[x] mod A[y]; 0 or the overflow is the exception
     (SYNTHETIC)"""
     body_muldiv(m, mod_or_none, div_lc_r)
+
+
+# -- complement, add_extended, subtract_extended (F3 family (A) leftovers,
+# 2026-12-06, SYNTHETIC) ------------------------------------------------
+@routine('complement')
+def complement_3b20(m):
+    """guard complement(Integer, ^NewInteger): A[y] := A[x] with every bit
+    inverted; a non-integer fails (the PIMOS manual, e-builtin.tex 405-419;
+    VPIM deleted kblt_integer_complement on 1990-02-28 and pimm.py has
+    none, so the manual is the only contract).  A[x] held directly only:
+    a REF x (whether the S stage dereferences for this nano-code, ACF 4
+    DFF 2 ODPF 0, is not decided) and an unbound x are not run"""
+    w = m.A(m.x)
+    if w[0] & ~1 == REF or w[0] in UNBOUND_TAGS:
+        raise Unreached('complement: operand %s (not run)' % fmt(w))
+    if w[0] & ~1 != INT:
+        fail_alt(m)
+        return
+    v = (w[1] ^ M32) if 'complement_neg' not in pimf.INJECTED else -_signed(w[1])
+    m.setA(m.y, (INT, v & M32))
+
+
+def ext_x(m):
+    """an *_extended body's first operand.  Its entry is ODPF 3 (the
+    guards' both-tested form): any operand not an integer held directly
+    takes entry | 4, the call of 0d87 (R03 := 1), which dereferences x as
+    0d88 does y (a REFo's cell freed onto R19 with VECT1o, a REFx's not)
+    and returns to the entry on an integer, else the illegal-x exit 2a07
+    (W10 := 1).  So R03 := 1 whenever x or y is not an integer held
+    directly (y's 0d88 then makes it 2)"""
+    w = m.A(m.x)
+    if w[0] == INT and m.A(m.y)[0] == INT:
+        return w
+    m.setR(3, (INT, 1))
+    if w[0] == INT:
+        return w
+    if bound_other(w):
+        raise_exception(m, ILLEGAL, 0)
+    v, refs = sderef(m, w)
+    if v is None or v[0] != INT or len(refs) != 1 or refs[0][0] not in (REF, REFx):
+        raise Unreached('%s: operand %s' % (m.name, fmt(w)))
+    if refs[0][0] == REF:
+        free_refo(m, refs[0], VECT1)
+    return v
+
+
+def extended(m, f):
+    """two cells: body f(X = A[x], Y = A[y], ^Zh = A[z], ^Zl = A[w4]), w4 the
+    second cell's first byte (VPIM klb_body_blt_bignum.psl.c: 'A1 | A2 /
+    A3 | A4', I_DIntUDst = field 3, I_DIntLDst = field 4); X, Y read as
+    32-bit unsigned (the PIMOS manual 622-638; VPIM kblt_b_add_extended 92,
+    subtract 156; pimm.py i_add_extended / i_subtract_extended); the
+    operands as the other bodies' (x first, a non-integer the exception,
+    VPIM i_BodyBltExtendedInt4Arg_Sub).  Then R04 := the next instruction
+    (pc + 2: HELD-derived, the end at 29d4 / 29e4 adds nothing, unlike
+    the END_WORD_R04 bodies)"""
+    a = ext_x(m)
+    X_VALUE[0] = a
+    try:
+        b = int_operand_y(m)
+    finally:
+        X_VALUE[0] = None
+    hi, lo = f(a[1] & M32, b[1] & M32)
+    w4 = m.M(m.pc + 1)[1] >> 24
+    m.setA(m.z, (INT, hi))
+    m.setA(w4, (INT, lo & M32))
+    m.setR(4, (pimf.COD, m.pc + 2))
+    m.npc = m.pc + 2
+
+
+@routine('add_extended')
+def add_extended_29c8(m):
+    """Zl := the low 32 bits of X + Y, Zh := the carry (SYNTHETIC)"""
+    def f(a, b):
+        s = a + b
+        return (s >> 32 if 'ext_no_carry' not in pimf.INJECTED else 0), s
+    extended(m, f)
+
+
+@routine('subtract_extended')
+def subtract_extended_29d8(m):
+    """Z := X - Y modulo 2^32, Borrow := 1 when X < Y unsigned (SYNTHETIC)"""
+    extended(m, lambda a, b: (1 if a < b else 0, a - b))
