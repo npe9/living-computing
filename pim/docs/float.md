@@ -63,6 +63,30 @@ Three things point that way:
 - the PSI-UX inference unit's FPP is an MC68882 (Giho 65(6), table 1,
   `docs/literature_gaps.md`).
 
+The hardware papers, read by the two-engine OCR (`tools/ocr/README.md`,
+2026-12-07; PRINTED; both engines read each quoted line, up to
+punctuation, except TM-1109's, which tesseract garbled and which was
+read on the page image, as was the Giho table):
+
+- Giho 65(6) PDF p. 83 = printed p. 77, 表1 PSI/UX series hardware:
+  推論部 (inference part) CPU 推論VLSI (PU, CU), 浮動小数点プロセッサ
+  MC68882; 汎用部 (general part) CPU MC68030 with its own MC68882.
+  Printed p. 85 (PDF p. 91), "(3) FPP (Floating Point Processor)":
+  単精度／倍精度の浮動小数点演算及び関数演算 (single and double precision
+  arithmetic and functions) on a dedicated floating-point LSI.
+- PIM/m's processing element has a floating-point processor beside the
+  PU, CU and NU: TM-862 Fig. 2 (PDF p. 5, the box `FPP`), TM-858 p. 1,
+  TM-1159 p. 2, TR-799 PDF p. 3, TR-742 PDF p. 3 ("other peripheral
+  chips including a floating point processor are installed on one
+  printed circuit board" with the PU, CU and NU), TM-1109 PDF p. 7
+  (図9: "3つのVLSI
+  チップPU、CU、NUと、浮動小数点プロセッサを中心に構成されている").
+  None of them names the part or describes its interface.  Of the PU's
+  own arithmetic they say only "Main resources are a 32-bit ALU, a
+  40-bit by 32-word register file ..." (TM-858 p. 1) and "Two of those
+  registers are input to ALU" (TM-862 PDF p. 8, the E stage's second
+  phase).  That PIM/m's FPP is also an MC68882 stays INFERENCE.
+
 It is **not modelled**. Its guards fail on anything but an extended
 float, as before, and refuse an extended float (`pimm.py`
 `i_extended_floating_point`, `ext_float_compare`).
