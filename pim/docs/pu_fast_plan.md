@@ -621,6 +621,14 @@ suite at the end.
   SIMPOS KL0 code on `syspsi` against `psi/`.
 - It can start beside F3 if a slot is free, since it uses a different
   oracle.
+- Status (2026-12-06, first milestone, `ref/psi3/README.md`): sysidat
+  decoded (the KL0 half of `pimm.MEkbn`'s decode table, 496 of 512 equal,
+  index class << 8 | opcode, pinned by `ref/psi3/sysidat.py`); held
+  KL0 instructions of the six held packages run on syspsi against
+  `psi/kl0.py` (`ref/psi3/kl0_check.py`): 7 kinds, 473 samples, 387
+  equal, 0 differ, 86 STOP; `draw_box/7` (paragraph) 32 of 32 in
+  lockstep, STOP at `get_list`. Next: environment / choice-point frames
+  and the S-stage dereference, which need sysinit's KL0 tag table.
 
 ## Decisions (owner, 2026-12-05, in-session)
 
