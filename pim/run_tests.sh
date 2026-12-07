@@ -61,6 +61,8 @@ echo "=== F3 family (E): the code and module built-ins (new_instruction, hash_on
 python3 ref/pu/synth_code.py --suite
 echo "=== F3 family (H): the shoen, processor and timer built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_shoen.py) ==="
 python3 ref/pu/synth_shoen.py --suite
+echo "=== F3 family (G): data, unify and wait (tag_and_value, get_integer, read_atom, mark_element, wait_list, wait_vector_0, wait_vector, wait_constant, get_constant, jump, diff) on the held words from SYNTHETIC pre-states (ref/pu/synth_data.py) ==="
+python3 ref/pu/synth_data.py --suite
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="

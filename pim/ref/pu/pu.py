@@ -154,6 +154,12 @@ DEREF_CODE = {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}   # an injection swaps
 DEREF_SHIFT = 2                 # TDAR bits 3-2 (thesis p.133); an injection moves it
 DEREF_RUN = {'other', 'refo', 'refx'}   # the codes run; the others raise (injection 'deref_refo_off')
 DEREF_TGT_COLUMN = None         # injection only: read the set-up as this TGT column
+# F3 family (G) (2026-12-06, ref/pu/synth_data.py): words whose CNDF 7 EM1
+# (upc -> EM1) is the dereference set-up above although the word is not
+# JMPF 0 (3439, read_atom's 'end ?' word, EM1 2f, before 343a's case
+# branch), every row run there.  INFERENCE, word-scoped; empty here,
+# filled by synth_data.apply_famg() only.
+DEREF_SETUP_WORDS = {}
 # CNDF 7 EM1 values that are conditions whose meaning is UNKNOWN: COND
 # becomes POISON, which raises if a later word tests it.  28: 24 of its
 # 54 words carry a conditional JMPF a/e (a condition, not a set-up); the
@@ -731,6 +737,11 @@ TAG_TO_VALUE_WORDS.add(0x0b6c)
 # INFERENCE, the same reading; word-scoped.  Injection (u3e_ipl.py)
 # 'sve_ttv_off'.
 TAG_TO_VALUE_WORDS.add(0x501a)
+# F3 family (G) (2026-12-06, ref/pu/synth_data.py): tag_to_value words whose
+# TGIF 2 stamps the result's tag (18dd, tag_and_value: {INTo, the tag}, as
+# VPIM kblt_tag_and_value).  INFERENCE, word-scoped; empty here, filled by
+# synth_data.apply_famg() only (0b6c's TGIF 2 is NOT discriminated).
+TTV_STAMP_WORDS = set()
 # ALU shift_right_arithmetic (rassy's name, HELD-SOURCE, special_operation
 # 15) at SRA_WORDS: a >> (32 - (b & 63)), sign-extended, as
 # shift_right_32m's amount (RULES['alu_gset']).  INFERENCE: at 0b6d
@@ -2983,6 +2994,8 @@ class PU:
             # rassy's tag_to_value (TAG_TO_VALUE_WORDS): the AS1 input's tag
             v = a[0] & 63
             self.alu_seen = (a, b, v)
+            if upc in TTV_STAMP_WORDS and field(x, 'TGIF') & 2:
+                return (self.stamp_tag(x), v)
             return (a[0], v)
         if em2 == 8 and upc in PRIOR_WORDS:
             # rassy's prior (PRIOR_WORDS): the Am29332's PRIORITIZE, 32 bits
@@ -3025,7 +3038,7 @@ class PU:
             kind = 'imm'
         else:
             kind = 'other'
-        if kind not in DEREF_RUN and DEREF_CODE == {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}:
+        if kind not in DEREF_RUN and upc not in DEREF_SETUP_WORDS and DEREF_CODE == {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}:
             raise Unmodelled(upc, 'dereference set-up EM1 %02x: tag %02x takes the %s row'
                              ' (read, not run)' % (field(x, 'EM1'), t, kind))
         return DEREF_CODE[kind]
@@ -3354,7 +3367,8 @@ class PU:
                 raise Unmodelled(upc, 'case_tag_setup on a value the harness does not know')
             col = TGT_COLUMN[field(x, 'EM1')]
             tdar = (cycle, self.tgt[col][self.as1_seen[0] & 63])
-        elif cnd == 7 and mekbn.jk(x) == 0 and field(x, 'EM1') in DEREF_SETUP:
+        elif cnd == 7 and (mekbn.jk(x) == 0 and field(x, 'EM1') in DEREF_SETUP
+                           or DEREF_SETUP_WORDS.get(upc) == field(x, 'EM1')):
             tdar = (cycle, self.deref_code(upc, x) << DEREF_SHIFT)
         elif cnd == 7 and cndf_free(x) and field(x, 'EM1') == 0x28 and RULES['em1_28_s1_mrb'] \
                 and self.s1_seen is not None and not is_poison(self.s1_seen):
