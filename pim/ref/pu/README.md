@@ -56,6 +56,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 | [`readme/family_e.md`](readme/family_e.md) | 236 | F3 family (E): the code and module built-ins (`new_instruction`, `hash_on_constant`, `atom`, `predicate_to_code`) from SYNTHETIC pre-states (`synth_code.py`); value_to_tag at 1ead; the FINDINGs (2430's MRB-off write-back, a negative Arity) |
+| [`readme/family_h.md`](readme/family_h.md) | 185 | F3 family (H): save, restore, current_processor, current_node, calculate_priority_from_current, system_timer, start_shoen, allow_shoen_resource_report, add_shoen_resource, raise from SYNTHETIC pre-states (`synth_shoen.py`); the save area at (10 : 1100); FINDINGs (tags not stamped, raise waits for Info); create_shoen, enqueue_goal_to_processor, set_timer (22:FF is modname_to_module), to_processor left |
 
 ## Current state, per topic
 
@@ -262,6 +263,20 @@ EM2 10) decided word-scoped; atom's S-stage dispatch (3abe) not decided.
 All three F3 SYNTHETIC harnesses: 55 kinds, 933 cases (synth_check 45 /
 719, synth_scsi 6 / 91, synth_code 4 / 123).
 Story: [`readme/family_e.md`](readme/family_e.md).
+
+**F3 family (H), SYNTHETIC (`synth_shoen.py`, `../pimf/shoen.py`).**
+save / restore (the KL1-B register save area at (10 : 1100), PLACEMENT),
+current_processor (peno, pecx, pecy), current_node (the foster parent's
+cell 15, min << 16 | count, INFERENCE), calculate_priority_from_current
+(both arms, VPIM's formula) and system_timer (held only: hardware
+registers 10 / 3a) from a pimf pre-state at 455; start_shoen,
+allow_shoen_resource_report, add_shoen_resource and raise classified by
+VPIM's checks. 10 kinds, 83 cases, 34 equal, 6 exc-equal, 32
+class-equal. FINDINGs: the processor / node outputs keep the cells' tags
+(VPIM stamps INT); raise waits for Info (VPIM: Tag only). create_shoen,
+enqueue_goal_to_processor, set_timer (22:FF decodes to
+modname_to_module) and to_processor (pimm.py's own opcode) left.
+Story: [`readme/family_h.md`](readme/family_h.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added

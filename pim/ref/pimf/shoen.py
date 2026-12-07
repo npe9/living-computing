@@ -192,6 +192,68 @@ def calculate_priority_from_current_1dbe(m):
 TIMER_CELLS = (0x10, 0x3a)
 
 
+# -- the shoen built-ins and raise: classified, not modelled (second
+# milestone).  No held source gives PIM/m's shoen record, so the accepted
+# arms are not modelled (an 'equal' there would be circular); pimf names
+# the class VPIM's checks give and raises Unreached with it, and
+# synth_shoen.py compares the class with the held words' exit (family
+# (D)'s class-equal).
+#   HELD-SOURCE  VPIM klb_body_blt_shoen.psl.c: kblt_b_start_shoen
+#                (751-...), kblt_b_add_shoen_resource (1143-...),
+#                kblt_b_allow_shoen_resource_report (1260-...): the
+#                shoen operand dereferenced, SHREC accepted, unbound
+#                suspends (the D-code goal), anything else illegal input
+#                at argument 0; add_shoen_resource then High (argument 1)
+#                and Low (argument 2), each an INT, unbound suspends;
+#                kblt_b_raise (1574-...): Tag dereferenced, an INT
+#                accepted, unbound suspends, else illegal input at 0.
+#   HELD         SHREC is tag 38 (asm/kbn.py TAGS, the image's names).
+SHREC = 0x38
+
+
+def classify(m, checks):
+    """checks: [(register, accept(word), argument position)] in VPIM's order"""
+    for n, ok, pos in checks:
+        w = m.A(n)
+        v, _ = sderef(m, w) if w[0] & ~1 == REF else (w, [])
+        if v is None or v[0] == UNDF:
+            raise Unreached('%s: suspend (not modelled)' % m.name)
+        if v[0] in (0x0a, 0x0b, 0x0c, 0x28):
+            raise Unreached('%s: suspend (not modelled)' % m.name)
+        if not ok(v):
+            raise Unreached('%s: exception illegal_input %d (not modelled)' % (m.name, pos))
+    raise Unreached('%s: accepted (not modelled)' % m.name)
+
+
+def is_shrec(v):
+    return v[0] == SHREC or ('shrec_any_record' in pimf.INJECTED and v[0] in (SHREC, 0x39))
+
+
+def is_int(v):
+    return v[0] == INT
+
+
+@routine('start_shoen', 'allow_shoen_resource_report')
+def start_shoen_1400(m):
+    """start_shoen(Shoen, ^New) / allow_shoen_resource_report(Shoen, ^New)"""
+    classify(m, [(m.x, is_shrec, 0)])
+
+
+@routine('add_shoen_resource')
+def add_shoen_resource_131c(m):
+    """add_shoen_resource(Shoen, High, Low, ^New)"""
+    checks = [(m.x, is_shrec, 0), (m.y, is_int, 1), (m.z, is_int, 2)]
+    if 'asr_low_first' in pimf.INJECTED:
+        checks = [checks[0], checks[2], checks[1]]
+    classify(m, checks)
+
+
+@routine('raise')
+def raise_1adc(m):
+    """raise(Tag, Info, Data): Tag dereferenced (VPIM: Tag only)"""
+    classify(m, [(m.x, is_int, 0)])
+
+
 @routine('system_timer')
 def system_timer_2152(m):
     raise Unreached('system_timer: the hardware timer registers (plain cells %s) not modelled'

@@ -78,13 +78,14 @@ FAMH_FORMS = {'save': ('c16', None), 'restore': ('c16', None),
 FAMH_SHIFT_WORDS = {0x2156}
 # the exception codes (W10 at 1924; synth_check FAMA3_EXC_CODES' classes,
 # VPIM _ILLEGAL_INPUT_EXCP / _RANGE_OVERFLOW_EXCP; INFERENCE)
-EXC_CODES = {1: 'illegal_input', 2: 'illegal_input', 8: 'range_overflow'}
+EXC_CODES = {1: 'illegal_input', 2: 'illegal_input', 3: 'illegal_input', 8: 'range_overflow'}
 
 
 def apply_famh():
     SC.apply_fama3()
     SU.FORMS.update(FAMH_FORMS)
     PU.GSET_SHIFT_WORDS.update(FAMH_SHIFT_WORDS)
+    PU.ADF3_WORDS.update(FAMH_ADF3_WORDS)
 
 
 def I(n):
@@ -159,6 +160,100 @@ TIMER = [C('system_timer', (7, 8, 0), mem={0x10: I(0x12345678), 0x3a: I(0x9abc)}
 CASES = {'save': SAVE, 'restore': RESTORE, 'current_processor': PRC, 'current_node': NODE,
          'calculate_priority_from_current': CPC, 'system_timer': TIMER}
 
+# -- the second milestone: the shoen built-ins and raise, classified ------
+# (pimf's class from VPIM's checks against the held words' exit: family
+# (D)'s class-equal).  A shoen handle {SHREC, a record}: the record's cells
+# are NOT planted (no held source gives PIM/m's shoen record), so an
+# accepted case runs until its first read of the record and STOPs there:
+# that STOP is pinned (OBSERVED, held only).
+CLASSED = ('start_shoen', 'allow_shoen_resource_report', 'add_shoen_resource', 'raise')
+REC = 0xe0400400
+SH = (shoen.SHREC, REC)
+UV = (ST.REF, CELL)                         # a REFo to an unbound cell
+UVMEM = {CELL: (ST.UNDF, CELL)}
+REF2 = 0xe0400310                           # a REFo to a bound value
+AT = (ST.ATOM, 3)
+SHOEN_OPS = [(SH, {}), (AT, {}), (I(3), {}), (UV, UVMEM), ((ST.REF, REF2), {REF2: SH}),
+             ((ST.LIST, CELL), {}), ((0x39, FP), {})]
+# start_shoen / allow_shoen_resource_report: nano-code ACF 5, DFF 2 (as
+# calculate_priority_from_*), EMO2 5 / 4: ('x', None) INFERENCE (EMO2
+# differs); NOT discriminated: both entries call 0d87, which reads A[x].
+# add_shoen_resource the same (EMO2 4), raise (None, None) (nano-code zero
+# but EMO2 6; 1adc calls 0d87 itself): OURS, NOT discriminated.
+# 0dd3 (0d87's row for a REF to a bound value other than INT, reached by
+# the REF-to-SHREC cases) is the same microword as 0da2 (3c00000f80800004):
+# ADF 3 = rassy's (mdr1, mar1), family (B)'s reading there.  INFERENCE,
+# word-scoped (pu.ADF3_WORDS at run time).
+FAMH_ADF3_WORDS = {0x0dd3}
+FAMH_FORMS.update({'start_shoen': ('x', None), 'allow_shoen_resource_report': ('x', None),
+                   'add_shoen_resource': ('x', None), 'raise': (None, None)})
+
+
+def one(kind, op, mem):
+    return C(kind, (7, 8, 0), {7: op}, mem)
+
+
+def asr(s, h, low, mem=None):
+    m = {pre_npc1(): (0, 0x0a000000)}
+    m.update(mem or {})
+    return C('add_shoen_resource', (7, 8, 9), {7: s, 8: h, 9: low}, m)
+
+
+def pre_npc1():
+    return 0xe000349a           # the base's next pc + 1: the second cell (w4 = a)
+
+
+def rz(t, info=I(1), data=I(2), mem=None):
+    return C('raise', (7, 8, 9), {7: t, 8: info, 9: data}, mem)
+
+
+CASES.update({
+    'start_shoen': [one('start_shoen', o, mm) for o, mm in SHOEN_OPS],
+    'allow_shoen_resource_report': [one('allow_shoen_resource_report', o, mm) for o, mm in SHOEN_OPS],
+    'add_shoen_resource': [asr(SH, I(0), I(100)), asr(AT, I(0), I(1)), asr(SH, AT, I(1)),
+                           asr(SH, I(0), AT), asr(SH, UV, I(1), UVMEM), asr(SH, I(0), UV, UVMEM),
+                           asr(UV, AT, I(1), UVMEM), asr(SH, AT, UV, UVMEM), asr(SH, UV, AT, UVMEM),
+                           asr((ST.REF, REF2), I(0), I(1), {REF2: SH}), asr(I(1), I(0), I(1)),
+                           asr(SH, (ST.LIST, CELL), I(1))],
+    'raise': [rz(I(5)), rz(AT), rz(UV, mem=UVMEM), rz(I(5), UV, mem=UVMEM), rz(I(5), I(1), UV, mem=UVMEM),
+              rz((ST.REF, REF2), mem={REF2: I(5)}), rz((ST.LIST, CELL)), rz(I(5), AT, AT)],
+})
+SUSPEND_WORDS = range(0x4d70, 0x4d90)       # synth_scsi.held_class's
+EXC_WORDS = {0x1920, 0x1924}
+
+
+# the first word past each routine's operand checks (read off the held
+# traces: the accepted and the exception paths part there)
+ACCEPT_WORDS = {'start_shoen': 0x1403, 'allow_shoen_resource_report': 0x1341,
+                'add_shoen_resource': 0x1325, 'raise': 0x1ae1}
+# W10 at the exception entry: VPIM's illegal input at argument W10 - 1
+# (1 / 2 / 3 at the first / second / third operand; family (D)'s 1 / 2 and
+# add_shoen_resource's 3; INFERENCE)
+ILLEGAL_AT = {1: 0, 2: 1, 3: 2}
+
+
+def held_class(p, stop, kind):
+    """the held exit: 'exception illegal_input <W10 - 1>' (1924 or 1920
+    entered), 'suspend' (4d70-4d8f entered), 'accepted' (the routine's
+    ACCEPT_WORDS word run; with the STOP if one), else the STOP"""
+    words = [u for u, _ in p.trace]
+    if EXC_WORDS & set(words):
+        code = RC.plain(p.w.get(0x10))
+        c = code[1] if isinstance(code, tuple) else None
+        return 'exception illegal_input %d' % ILLEGAL_AT[c] if c in ILLEGAL_AT else \
+            'exception W10 %s' % ST.fmt(code)
+    if any(u in SUSPEND_WORDS for u in words):
+        return 'suspend'
+    if ACCEPT_WORDS[kind] in words:
+        return 'accepted' + (' (%s)' % stop if stop else '')
+    return stop or 'end'
+
+
+def pimf_class(msg):
+    """'start_shoen: exception illegal_input 0 (not modelled)' -> 'exception
+    illegal_input 0'"""
+    return msg.split(': ', 1)[-1].replace(' (not modelled)', '')
+
 
 def make(case):
     kind, (x, y, z), an, mem, r = case
@@ -207,12 +302,17 @@ def run_case(case):
     kind = case[0]
     p, pc, n, stop = RC.held_run(st, kind)
     words = {u for u, _ in p.trace}
-    obs = held_obs(p, kind, case, stop)
+    obs = held_class(p, stop, kind) if kind in CLASSED else held_obs(p, kind, case, stop)
     post = st.copy()
     post.npc = st.npc
     try:
         pimf.Machine(post, st.npc).step()
     except pimf.Unreached as e:
+        if kind in CLASSED and str(e).startswith(kind + ': ') and '(not modelled)' in str(e):
+            want = pimf_class(str(e))
+            got = obs.split(' (')[0]
+            return ('class-equal' if want == got else 'class-unequal'), words, \
+                'pimf %s, held %s' % (want, obs), obs
         if hasattr(e, 'cls'):
             r, det = exc_compare(post, p, pc, stop, words, e)
             return r, words, det, obs
@@ -232,7 +332,9 @@ def fmt_case(c):
     return ' '.join(out)
 
 
-RESULTS = ('equal', 'exc-equal', 'unequal', 'exc-unequal', 'UNREACHED', 'STOP')
+RESULTS = ('equal', 'exc-equal', 'class-equal', 'unequal', 'exc-unequal', 'class-unequal', 'UNREACHED',
+           'STOP')
+AGREE = ('equal', 'exc-equal', 'class-equal')
 
 
 def run_kind(kind, verbose=False, quiet=False):
@@ -241,9 +343,9 @@ def run_kind(kind, verbose=False, quiet=False):
         r, w, det, obs = run_case(c)
         words |= w
         res.append((c, r, det, obs))
-        if verbose or (r not in ('equal', 'exc-equal') and not quiet):
+        if verbose or (r not in AGREE and not quiet):
             print('   %-60s %s%s%s' % (fmt_case(c), r, ': ' + det if det else '',
-                                      '  held %s' % (obs,) if r not in ('equal', 'exc-equal') else ''))
+                                      '  held %s' % (obs,) if r not in AGREE else ''))
     counts = tuple(sum(1 for x in res if x[1] == k) for k in RESULTS)
     return (len(res),) + counts + (len(words),), res
 
@@ -253,21 +355,23 @@ def report(kinds, verbose=False, quiet=False):
     for k in kinds:
         out[k], _ = run_kind(k, verbose and not quiet, quiet)
         if not quiet:
-            n, eq, xeq, ue, xue, un, stp, nw = out[k]
-            print('%-32s %2d SYNTHETIC cases, %2d equal, %2d exc-equal, %d unequal, %d exc-unequal, '
-                  '%d UNREACHED, %d STOP, %3d held words' % (k, n, eq, xeq, ue, xue, un, stp, nw))
+            n, eq, xeq, ceq, ue, xue, cue, un, stp, nw = out[k]
+            print('%-28s %2d cases, %2d equal, %2d exc-equal, %2d class-equal, %d unequal, %d exc-unequal, '
+                  '%d class-unequal, %d UNREACHED, %d STOP, %3d held words'
+                  % (k, n, eq, xeq, ceq, ue, xue, cue, un, stp, nw))
     return out
 
 
 def findings():
     """the cases pimf (the contract) and the held words decide apart, and
-    the UNREACHED ones with the held words' own result: kind -> [(case
-    index, result, the held observation)]"""
+    the UNREACHED ones with the held words' own result, and the accepted
+    class-equal ones with the held words' STOP: kind -> [(case index,
+    result, the held observation)]"""
     out = {}
     for k in CASES:
         for i, c in enumerate(CASES[k]):
             r, _, det, obs = run_case(c)
-            if r not in ('equal', 'exc-equal'):
+            if r not in AGREE or (r == 'class-equal' and obs.startswith('accepted')):
                 out.setdefault(k, []).append((i, r, obs))
     return out
 
@@ -281,28 +385,69 @@ def held_words():
 
 
 # -- the pins (OBSERVED 2026-12-06) -----------------------------------------
-# kind -> (cases, equal, exc-equal, unequal, exc-unequal, UNREACHED, STOP, held words)
-PIN = {   'calculate_priority_from_current': (21, 14, 6, 0, 0, 1, 0, 76),
-    'current_node': (7, 6, 0, 1, 0, 0, 0, 7),
-    'current_processor': (6, 5, 0, 1, 0, 0, 0, 7),
-    'restore': (5, 4, 0, 0, 0, 1, 0, 6),
-    'save': (6, 5, 0, 0, 0, 1, 0, 4),
-    'system_timer': (4, 0, 0, 0, 0, 4, 0, 12)}
+# kind -> (cases, equal, exc-equal, class-equal, unequal, exc-unequal, class-unequal,
+#          UNREACHED, STOP, held words)
+PIN = {   'add_shoen_resource': (12, 0, 0, 11, 0, 0, 1, 0, 0, 38),
+    'allow_shoen_resource_report': (7, 0, 0, 7, 0, 0, 0, 0, 0, 36),
+    'calculate_priority_from_current': (21, 14, 6, 0, 0, 0, 0, 1, 0, 76),
+    'current_node': (7, 6, 0, 0, 1, 0, 0, 0, 0, 7),
+    'current_processor': (6, 5, 0, 0, 1, 0, 0, 0, 0, 7),
+    'raise': (8, 0, 0, 7, 0, 0, 1, 0, 0, 52),
+    'restore': (5, 4, 0, 0, 0, 0, 0, 1, 0, 6),
+    'save': (6, 5, 0, 0, 0, 0, 0, 1, 0, 4),
+    'start_shoen': (7, 0, 0, 7, 0, 0, 0, 0, 0, 36),
+    'system_timer': (4, 0, 0, 0, 0, 0, 0, 4, 0, 12)}
 # kind -> [(case, result, the held words' observation)]: each unequal case a
 # FINDING against the contract, each UNREACHED pinned as held only
-FINDINGS = {   'calculate_priority_from_current': [   (   20, 'UNREACHED',
+FINDINGS = {   'add_shoen_resource': [   (   0, 'class-equal',
+                                  'accepted (ref/pu STOP 15d3: ALU input from a read of memory '
+                                  'never written (AS1F 4, AS2F 1))'),
+                              (   5, 'class-unequal',
+                                  'ref/pu STOP 0de2: JMPF 1 EM bit 2: multiway, low-bit source '
+                                  'UNKNOWN'),
+                              (   9, 'class-equal',
+                                  'accepted (ref/pu STOP 15d3: ALU input from a read of memory '
+                                  'never written (AS1F 4, AS2F 1))')],
+    'allow_shoen_resource_report': [   (   0, 'class-equal',
+                                           'accepted (ref/pu STOP 157f: ALU input from a read of '
+                                           'memory never written (AS1F 4, AS2F 0))'),
+                                       (   4, 'class-equal',
+                                           'accepted (ref/pu STOP 157f: ALU input from a read of '
+                                           'memory never written (AS1F 4, AS2F 0))')],
+    'calculate_priority_from_current': [   (   20, 'UNREACHED',
                                                'ref/pu STOP 4d82: ALU constant: EM1 and EM2 both '
                                                'in use (field UNKNOWN)')],
     'current_node': [(6, 'unequal', 'A0=00:00000001 A7=02:00000001 A8=00:00000005')],
     'current_processor': [(5, 'unequal', 'A7=02:00000003 A8=00:00000004 A9=00:00000002')],
+    'raise': [   (   0, 'class-equal',
+                     'accepted (ref/pu STOP 195d: CCF: write of MDR1, read from memory never '
+                     'written)'),
+                 (3, 'class-unequal', 'suspend'),
+                 (   4, 'class-equal',
+                     'accepted (ref/pu STOP 195d: CCF: write of MDR1, read from memory never '
+                     'written)'),
+                 (   5, 'class-equal',
+                     'accepted (ref/pu STOP 195d: CCF: write of MDR1, read from memory never '
+                     'written)'),
+                 (   7, 'class-equal',
+                     'accepted (ref/pu STOP 195d: CCF: write of MDR1, read from memory never '
+                     'written)')],
     'restore': [   (   4, 'UNREACHED',
                        'ref/pu STOP 3219: ALU input from a read of memory never written (AS1F 4, '
                        'AS2F 0)')],
     'save': [(5, 'UNREACHED', '00:00000009')],
+    'start_shoen': [   (   0, 'class-equal',
+                           'accepted (ref/pu STOP 157f: ALU input from a read of memory never '
+                           'written (AS1F 4, AS2F 0))'),
+                       (   4, 'class-equal',
+                           'accepted (ref/pu STOP 157f: ALU input from a read of memory never '
+                           'written (AS1F 4, AS2F 0))')],
     'system_timer': [   (0, 'UNREACHED', 'A0=00:00000001 A7=00:00009abc A8=00:ffff6544'),
                         (1, 'UNREACHED', 'A0=00:00000001 A7=00:00000001 A8=00:ffffffff'),
                         (2, 'UNREACHED', 'A0=00:00000001 A7=00:00000000 A8=00:00000000'),
                         (3, 'UNREACHED', 'A0=00:00000001 A7=00:ffffedcc')]}
+
+
 def _inj_forms_off(*kinds):
     return lambda: [SU.FORMS.pop(k, None) for k in kinds]
 
@@ -316,6 +461,11 @@ INJECTIONS = {
     'synth_h_proc_node_form_off': _inj_forms_off('current_processor', 'current_node'),
     'synth_h_cpc_form_off': _inj_forms_off('calculate_priority_from_current'),
     'synth_h_timer_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update(FAMH_SHIFT_WORDS),
+    'synth_h_adf3_0dd3_off': lambda: PU.ADF3_WORDS.difference_update(FAMH_ADF3_WORDS),
+    'synth_h_shoen_forms_off': _inj_forms_off('start_shoen', 'allow_shoen_resource_report',
+                                              'add_shoen_resource', 'raise'),
+    'model_h_shrec_any_record': _inj_model('shrec_any_record'),
+    'model_h_asr_low_first': _inj_model('asr_low_first'),
     'model_h_save_offset_z': _inj_model('save_offset_z'),
     'model_h_prc_keep_tag': _inj_model('prc_keep_tag'),
     'model_h_prc_xy_swap': _inj_model('prc_xy_swap'),
@@ -324,20 +474,29 @@ INJECTIONS = {
     'model_h_cpc_low_is_high': _inj_model('cpc_low_is_high'),
 }
 # OBSERVED: name -> (cases changed in result, detail or held observation, the kinds)
-INJECT = {   'model_h_cpc_limit_4097': (2, ['calculate_priority_from_current']),
+INJECT = {   'model_h_asr_low_first': (2, ['add_shoen_resource']),
+    'model_h_cpc_limit_4097': (2, ['calculate_priority_from_current']),
     'model_h_cpc_low_is_high': (3, ['calculate_priority_from_current']),
     'model_h_node_halves_swap': (6, ['current_node']),
     'model_h_prc_keep_tag': (2, ['current_node', 'current_processor']),
     'model_h_prc_xy_swap': (5, ['current_processor']),
     'model_h_save_offset_z': (0, []),
+    'model_h_shrec_any_record': (2, ['allow_shoen_resource_report', 'start_shoen']),
+    'synth_h_adf3_0dd3_off': (   3,
+                                 [   'add_shoen_resource', 'allow_shoen_resource_report',
+                                     'start_shoen']),
     'synth_h_cpc_form_off': (21, ['calculate_priority_from_current']),
     'synth_h_proc_node_form_off': (13, ['current_node', 'current_processor']),
     'synth_h_saverestore_form_off': (11, ['restore', 'save']),
+    'synth_h_shoen_forms_off': (   34,
+                                   [   'add_shoen_resource', 'allow_shoen_resource_report', 'raise',
+                                       'start_shoen']),
     'synth_h_timer_shl_off': (4, ['system_timer'])}
+
 _SAVE = {}
 
 
-SAVED_SETS = ('GSET_SHIFT_WORDS',)
+SAVED_SETS = ('GSET_SHIFT_WORDS', 'ADF3_WORDS')
 
 
 def save():
@@ -370,9 +529,11 @@ def suite():
     out = report(list(CASES), quiet=True)
     ok = out == PIN
     good &= ok
-    print('%-4s synth_shoen: %d kinds, %d SYNTHETIC cases, %d equal, %d exc-equal (MODEL-STARTED)%s'
+    print('%-4s synth_shoen: %d kinds, %d SYNTHETIC cases, %d equal, %d exc-equal, %d class-equal '
+          '(MODEL-STARTED)%s'
           % ('ok' if ok else 'FAIL', len(out), sum(v[0] for v in out.values()),
              sum(v[1] for v in out.values()), sum(v[2] for v in out.values()),
+             sum(v[3] for v in out.values()),
              '' if ok else '; got %s' % out))
     got = findings()
     ok = got == FINDINGS
@@ -436,9 +597,9 @@ def main(argv):
     kinds = args or list(CASES)
     t0 = time.time()
     out = report(kinds, verbose)
-    print('synth_shoen: %d kinds, %d SYNTHETIC cases, %d equal, %d exc-equal (%.1f s)'
+    print('synth_shoen: %d kinds, %d SYNTHETIC cases, %d equal, %d exc-equal, %d class-equal (%.1f s)'
           % (len(out), sum(v[0] for v in out.values()), sum(v[1] for v in out.values()),
-             sum(v[2] for v in out.values()), time.time() - t0))
+             sum(v[2] for v in out.values()), sum(v[3] for v in out.values()), time.time() - t0))
     return 0
 
 
