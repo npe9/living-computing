@@ -1,31 +1,36 @@
-# OCR of the held PDFs: two independent readings
+# OCR of the held PDFs: three independent readings
 
 Owner request, 2026-12-07: "OCR the pdfs with no text layer using the same
 techniques we did in the stretch".  This is the Stretch method
 (`stretch/tools/README_vision.md`, `vision_ocr.swift`, `multi_read.py`,
 `tess_cache.py`) applied to the 1,677 PDFs under `pim/docs/nonlocal/`:
 
-- two INDEPENDENT engines read every page: macOS Vision
-  (`vision_ocr.swift`, copied from Stretch, `usesLanguageCorrection` OFF)
-  and tesseract 5.5 (LSTM, `jpn` + `eng` traineddata);
+- INDEPENDENT engines read every page: macOS Vision (`vision_ocr.swift`,
+  copied from Stretch, `usesLanguageCorrection` OFF), tesseract 5.5
+  (LSTM, `jpn` + `eng` traineddata) and, since round 2, the National Diet
+  Library's NDLOCR-Lite (a third engine, best on Japanese);
 - each writes a TSV per page: `y x confidence text w h`, one row per text
   line, coordinates normalised to the page, y from the top;
 - pages are rendered by `pdftoppm -gray` at a measured dpi (300, below);
-- where the two engines disagree, a reader FLAGS it (`ocr_grep.py` marks
-  the pages where both engines match).  Nothing here "fixes" a reading
-  with a language model; a reading is what an engine saw.
+- where the engines disagree, a reader FLAGS it (`ocr_grep.py` marks the
+  pages where two engines match; `ocr_vote.py` marks each character as
+  decided by two of three engines or disputed).  Nothing here "fixes" a
+  reading with a language model; a reading is what an engine saw.
 
 ## Files
 
 | File | What it does |
 |---|---|
 | `vision_ocr.swift` | The Vision reader (Stretch's, adapted: ja-JP + en-US, several images per process, `--supported`). Compiled on demand into `<ocr>/bin/vision_ocr`. |
-| `ocr_lib.py` | Rendering, both engines, the TSV format, normalisation (NFKC, whitespace removed) and the scoring helpers. |
+| `ocr_lib.py` | Rendering, the engines (Vision, tesseract with optional model dir, preprocessing and column crops, NDLOCR-Lite), the TSV format, normalisation (NFKC, whitespace removed) and the scoring helpers. |
+| `ndl_run.py` | Runs NDLOCR-Lite's own `ocr.py` unchanged, with its onnxruntime and thread pools capped (`NDL_THREADS`, default 2) for a shared machine. |
+| `ocr_vote.py PDF PAGE` | Per-character 2-of-3 vote between the three readings of a page; disputed characters shown as `[a|b|c]`. |
+| `ocr_measure2.py` | Round 2 measurement (tessdata_best, binarisation, deskew, cleanup, column crops, NDLOCR, the vote). `--quick` for the adopted readers only. |
 | `ocr_batch.py` | The resumable batch: `run`, `status`, `queue`, `agree`, `manifest`. |
 | `priority.txt` | The batch's order (tier 1: the PU, its arithmetic, floats; tier 2: TR/TMs cited by `docs/float.md`, `docs/pu_microcode_plan.md`, `docs/environment_audit.md`; then the rest). |
 | `ocr_measure.py` | The accuracy measurement below, re-runnable. |
 | `truth/tm0862_p3.txt` | Ground truth keyed by hand (ICOT TM, AIST terms as the PDF). |
-| `test_ocr_lib.py` | Pure checks of the helpers (< 1 s), with 4 injections OBSERVED in its header. |
+| `test_ocr_lib.py` | Pure checks of the helpers and the vote (< 1 s), with the injections OBSERVED in its header. |
 | `MANIFEST.tsv` | Generated: every PDF read, pages, ja/en page split, dpi, engines, sha256 of each engine's TSVs. |
 | `../ocr_grep.py` | The search helper. |
 
@@ -42,17 +47,22 @@ tools, this README and `MANIFEST.tsv`.
 
     ocr/<pdf path without .pdf>/pNNNN.vis.tsv   Vision
     ocr/<pdf path without .pdf>/pNNNN.tes.tsv   tesseract
+    ocr/<pdf path without .pdf>/pNNNN.ndl.tsv   NDLOCR-Lite (round 2)
     ocr/<pdf path without .pdf>/meta.json       per-page language, dpi, versions
     ocr/PROGRESS.txt  ocr/batch.log  ocr/textlayer.tsv  ocr/bin/
+    ocr/tessdata_best/  ocr/ndlocr/   (round 2 downloads, below)
 
 ## How to search
 
     python3 pim/tools/ocr_grep.py -i 'floating point'
     python3 pim/tools/ocr_grep.py '浮動小数点' --path giho
     python3 pim/tools/ocr_grep.py -i 'MC6888[12]' --engine vis
+    python3 pim/tools/ocr_grep.py '要素プロセッサ' --agreed
+    python3 pim/tools/ocr/ocr_vote.py lit/trtm/tm1109.pdf 7
 
-One line per matching OCR line: `pdf p.N [vis|tes] y=...  text`, with
-`*` after the engine when BOTH engines match on that page.  Matching is
+One line per matching OCR line: `pdf p.N [vis|tes|ndl] y=...  text`, with
+`*` after the engine when at least two engines match on that page
+(`--agreed` prints only those).  Matching is
 per line on NFKC text with spaces next to CJK removed; a phrase split
 across lines is not found.  A one-engine match is a lead: look at the
 page image before quoting it.  To read a whole page, `cut -f4` its TSV;
@@ -152,6 +162,86 @@ Microprocessor` in Vision and `A 40-bit` in tesseract (the page says 40);
 TM-1159 p. 2 `noating point` (Vision) against `floating point`
 (tesseract).
 
+## Round 2: improving the Japanese reading (2026-12-07)
+
+Owner, 2026-12-07, in-session: "Do recommended" (the coordinator's list:
+tessdata_best, column crops, image cleanup, NDLOCR as a third engine, a
+2-of-3 vote).  Measured by `ocr_measure2.py` on the same truth pages, all
+at 300 dpi; character accuracy (1 - CER), and wall seconds per page on
+the shared machine (load 25-70, indicative only):
+
+| Reader | EN | JA | s/page |
+|---|---|---|---|
+| Vision (adopted, unchanged) | 99.13% | 91.87% | 0.4-0.5 |
+| tesseract jpn+eng, tessdata_fast (adopted, unchanged) | 99.07% | 82.99% | 2.0 |
+| tesseract, **tessdata_best** | 98.89% | 83.02% | 8.3 |
+| tessdata_best + Sauvola binarisation (`thresholding_method=2`) | 98.76% | 82.43% | 8.4 |
+| tessdata_best + `magick -deskew 40%` | 99.01% | 84.55% | 9.3 |
+| tessdata_best + deskew, despeckle, `-lat 25x25-8%` | 98.83% | 73.60% | 9.5 |
+| tessdata_fast + deskew | 98.82% | 82.42% | 2.9 |
+| tessdata_best, column crops (psm 4) | 98.89% | 82.68% | = best |
+| **NDLOCR-Lite** (adopted, third engine) | 94.92% | **95.60%** | 3.6-5.2 |
+| vote, pivot Vision (adopted for English pages) | **99.44%** (99.6% decided) | 93.87% | - |
+| vote, pivot NDLOCR (adopted for Japanese pages) | 98.88% | 95.45% (**98.4% decided**) | - |
+
+(The truth pages are one column, so column crops matter only on
+two-column pages: on 11 of them (TM-858 pp. 1-2, TM-1159 pp. 2-4,
+TM-1109 pp. 2-7; columns found on all 11) tesseract's character agreement
+with NDLOCR went 89.5% -> 90.6% and with Vision 82.6% -> 82.4%: no
+measurable gain.  NDLOCR and Vision agree on 90.2% of characters there.)
+
+**Adopted:**
+- **NDLOCR-Lite as the third reader** (`.ndl.tsv`): on Japanese it is the
+  best engine by far (95.6% against Vision's 91.9% and tesseract's 83.0%;
+  it reads `タイプ一覧` where Vision reads `タイブー覧`).  It is the
+  weakest on English (94.9%: `P1M/m`, `Gencration`).  It reads somewhat
+  fewer characters than Vision on the JA pages (5,793 against 6,091
+  scored): JA is scored for precision only, so part of its lead may be
+  text it skips.
+- **The vote** (`ocr_vote.py`), pivot per page language: on English,
+  Vision pivot, 99.44% (above any single engine), 99.6% of characters
+  decided by two engines.  On Japanese, NDLOCR pivot, 95.45% (NDLOCR
+  alone 95.60%: the vote does not raise Japanese accuracy, and why --
+  e.g. Vision and tesseract outvoting a right NDLOCR glyph -- is not yet
+  broken down), with 98.4% of
+  characters decided and 1.6% marked disputed, which is what it is for.
+- **tesseract stays on tessdata_fast, no preprocessing, no columns.**
+  tessdata_best gains nothing on these pages and is 4x slower;
+  best + deskew gains 1.6 points on JA (83.0 -> 84.6) at 4.5x the time,
+  while the vote is carried by NDLOCR and Vision; Sauvola and the
+  local-threshold cleanup make it worse; deskew with the fast models
+  makes it worse.  Pages already read keep their tesseract and Vision
+  TSVs; the batch adds NDLOCR to them (tier 1 first, in queue order).
+
+**Bug found on the way:** with `--tessdata-dir`, tesseract cannot find
+the `tsv` config file (it lives in the installed `tessdata/configs`) and
+silently prints plain text, exit 0, which parsed as an EMPTY page.  The
+reader now asks for TSV by variables (`-c tessedit_create_tsv=1`; output
+byte-identical with the installed models, md5 checked) and refuses
+output that is not TSV.  No batch page was affected (the batch never
+used `--tessdata-dir`).
+
+**Downloads (disk-only, under the main checkout's `pim/docs/nonlocal/ocr/`):**
+- `tessdata_best/` from `https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/`
+  (Apache-2.0), fetched 2026-12-07; sha256:
+  `jpn.traineddata` 36bdf9ac823f5911e624c30d0553e890b8abc7c31a65b3ef14da943658c40b79,
+  `eng.traineddata` 8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba,
+  `jpn_vert.traineddata` 1258be6eb2a9851f18043234ad18cca13ed32690bfff62b335c898bbea371548,
+  `osd.traineddata` 9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff.
+  Not used by the batch (above); kept for `ocr_measure2.py`.  The
+  installed models (Homebrew tesseract-lang 4.1.0, `jpn` 2.4 MB) are
+  untouched.
+- `ndlocr/`: NDLOCR-Lite, National Diet Library, `ndl-lab/ndlocr-lite`
+  on GitHub, branch master at commit 339d8e458774f8f63b833135df16ccae500eb04a
+  (2026-12-02), source archive
+  `https://codeload.github.com/ndl-lab/ndlocr-lite/zip/refs/heads/master`,
+  sha256 cac2dc70e44c84b0e30ae7b295948f9495ddaf8ba04e88f7c2eb7d5cba95030a;
+  CC BY 4.0 (its LICENCE; its bundled layout model also falls under the
+  DINOv3 licence and DEIMv2's Apache-2.0, per its README).  CPU only,
+  run from its own venv (`ndlocr/venv`, Python 3.13 via uv,
+  `requirements.txt` without the GUI package `flet`; onnxruntime 1.23.2,
+  OpenCV 4.11.0, NumPy 2.2.2), through `ndl_run.py`.
+
 ## Scope and throughput
 
 `ocr_batch.py queue` (2026-12-07): 1,677 PDFs, 20,589 pages.  61 PDFs
@@ -169,7 +259,8 @@ worker) took 966 s, 3.2 s a page.  The full run at 4 workers measured
 suites running); after the restart with the load guard at 32 it ran at
 about 2,100 pages an hour.  ESTIMATE: 6 to 7 hours for the 14,866 pages
 (12,700 left at 16:10 on 2026-12-07), longer while the load holds
-workers back.
+workers back.  That was round 1 (two engines); with NDLOCR added the
+cost per page doubles: see "Status" for the current estimate.
 
 **Agreement over the bulk** (tier 1, 506 pages, `ocr_batch.py agree`):
 English pages (141) agree on 94.6% of characters, 47.0% of them in
@@ -197,12 +288,20 @@ plot, reproducibly) and on blank pages carrying only a page number
 (TM-1044 PDF pp. 19, 35, 85), where tesseract still reads something.  The long run is started from a copy of these tools
 in `ocr/bin/tools/` so it does not depend on an agent worktree.
 
-## Status (2026-12-07)
+## Status (2026-12-07, 16:50)
 
-Tier 1's 23 PDFs (with the forced Giho range, 506 pages) are read.  The
-193 IPSJ papers (757 pages) were added to tier 1 after it ran and are
-read first by the background run, which then does the rest:
-`ocr/PROGRESS.txt` (pid, PDFs and pages done, rate, ETA), log
-`ocr/batch.log`, stdout `ocr/run3.out`.  When it ends: `grep FAILED
-ocr/batch.log`, `run` again for those, then `manifest` and commit.  When it finishes, run
+Round 1 (Vision + tesseract) read 279 PDFs, 2,710 pages: tier 1 (23
+PDFs and the forced Giho range), the 193 IPSJ papers, and the first
+tier-2 TR/TMs.  The batch was then restarted with the round-2
+configuration (pid in `ocr/PROGRESS.txt`, log `ocr/batch.log`, stdout
+`ocr/run4.out`): in queue order it adds NDLOCR to the pages already read
+(tier 1 first) and reads the rest with all three engines.  PROGRESS
+counts only pages complete under the CURRENT configuration, so it
+restarted near zero.  At the restart it ran at about 860 pages an hour
+with the machine's load held at 35-40 by other jobs (the guard at 32
+pauses workers): ESTIMATE 15-18 hours for all 14,866 pages at that load,
+fewer if the load drops (the per-page cost is about 0.5 s Vision, 2 s
+tesseract, 4 s NDLOCR, 0.5 s rendering, per worker).
+
+When it ends: `grep FAILED ocr/batch.log`, `run` again for those, then
 `ocr_batch.py manifest` and commit `MANIFEST.tsv`.

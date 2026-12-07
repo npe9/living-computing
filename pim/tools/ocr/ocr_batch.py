@@ -63,11 +63,18 @@ DPI = 300                      # chosen from the measurement (README.md)
 VIS_JA, VIS_EN = "ja-JP,en-US", "en-US,ja-JP"
 JPN_LANG, JPN_PSM = "jpn+eng", 3
 ENG_LANG, ENG_PSM = "jpn+eng", 3   # measured: as good as eng on English
+# Round 2 (README.md "Round 2"): set from ocr_measure2.py.
+TES_BEST = False               # tessdata_best: no gain, 4x slower (README.md)
+TES_COLUMNS = False            # column crops placed from Vision's boxes
+TES_PREP = None                # ImageMagick ops before tesseract, or None
+TES_PREP_TAG = ""
+USE_NDL = True                 # NDLOCR-Lite as the third reader (.ndl.tsv)
+NDL_VERSION = "ndlocr-lite@339d8e45"
 CJK_ENGLISH_BELOW = 0.05
 TEXT_LAYER_CHARS_PER_PAGE = 200
 CHUNK = 8
 LOAD_MAX = 32.0               # stop adding work early: the cap is ~40
-TOOL_VERSION = "pim-ocr-1"
+TOOL_VERSION = "pim-ocr-2"
 
 
 def now():
@@ -163,9 +170,54 @@ def out_dir(rel):
     return os.path.join(L.ocr_root(), rel[:-4])
 
 
+def tes_tag():
+    """Names the tesseract configuration a .tes.tsv was made with."""
+    return "%s-%s-psm%d%s%s" % ("best" if TES_BEST else "fast", JPN_LANG, JPN_PSM,
+                                "-col" if TES_COLUMNS else "", "-" + TES_PREP_TAG if TES_PREP else "")
+
+
+def ndl_tag():
+    return NDL_VERSION if USE_NDL else None
+
+
+def load_meta(d):
+    """meta.json, upgraded from the pim-ocr-1 form (lang dict, fast models)."""
+    mp_ = os.path.join(d, "meta.json")
+    if not os.path.exists(mp_):
+        return None
+    m = json.load(open(mp_))
+    if "pages" not in m:
+        m["pages"] = {k: {"lang": v, "tes": "fast-jpn+eng-psm3", "ndl": None}
+                      for k, v in m.get("lang", {}).items()}
+    return m
+
+
+def page_state(d, m, p):
+    """Which engines page p still needs: subset of {'vis','tes','ndl'}."""
+    need = set()
+    f = lambda e: os.path.join(d, "p%04d.%s.tsv" % (p, e))   # noqa: E731
+    info = (m or {}).get("pages", {}).get(str(p), {})
+    if not os.path.exists(f("vis")) or "lang" not in info:
+        need.add("vis")
+    if not os.path.exists(f("tes")) or info.get("tes") != tes_tag():
+        need.add("tes")
+    if USE_NDL and (not os.path.exists(f("ndl")) or info.get("ndl") != ndl_tag()):
+        need.add("ndl")
+    return need
+
+
 def page_done(d, p):
-    return (os.path.exists(os.path.join(d, "p%04d.vis.tsv" % p)) and
-            os.path.exists(os.path.join(d, "p%04d.tes.tsv" % p)))
+    """All current engines' readings are on disk for page p."""
+    return not page_state(d, load_meta(d), p)
+
+
+def pdf_complete(rel, pages_hint, n_pages_):
+    d = out_dir(rel)
+    m = load_meta(d)
+    if not m:
+        return False
+    pages = pages_hint or range(1, n_pages_ + 1)
+    return all(not page_state(d, m, p) for p in pages)
 
 
 def wait_load():
@@ -175,12 +227,19 @@ def wait_load():
 
 def read_pdf(args):
     """One PDF; any error is returned, not raised, so one bad file cannot end
-    the run.  A failed PDF gets no meta.json and is retried by the next run
-    (its finished pages are kept)."""
+    the run.  The pages finished so far are recorded in meta.json after each
+    chunk, so a failed or killed PDF resumes where it stopped."""
     try:
         return _read_pdf(args)
     except Exception as e:      # noqa: BLE001
         return args[1], -1, "FAILED %s: %s" % (type(e).__name__, str(e)[:300])
+
+
+def write_meta(d, m):
+    p = os.path.join(d, "meta.json")
+    with open(p + ".tmp", "w") as f:
+        json.dump(m, f, indent=0)
+    os.replace(p + ".tmp", p)
 
 
 def _read_pdf(args):
@@ -190,16 +249,23 @@ def _read_pdf(args):
     os.makedirs(d, exist_ok=True)
     n = L.n_pages(pdf)
     pages = pages or list(range(1, n + 1))
-    meta_p = os.path.join(d, "meta.json")
-    langs = {}
-    if os.path.exists(meta_p):
-        langs = json.load(open(meta_p)).get("lang", {})
-    todo = [p for p in pages if not page_done(d, p)]
+    m = load_meta(d) or {"pages": {}}
+    m.update({"pdf": rel, "pages_in_pdf": n, "forced_over_text_layer": forced, "dpi": DPI,
+              "vision": {"ja": VIS_JA, "en": VIS_EN, "languageCorrection": False},
+              "tesseract": {"tag": tes_tag(), "version": tess_version(),
+                            "tessdata": "tessdata_best (README.md)" if TES_BEST else "installed"},
+              "ndlocr": ndl_tag(), "tool": TOOL_VERSION})
+    m.pop("lang", None); m.pop("pages_read", None); m.pop("finished", None)
+    todo = [(p, page_state(d, m, p)) for p in pages]
+    todo = [(p, need) for p, need in todo if need]
+    best = L.tessdata_best() if TES_BEST else None
+    if TES_BEST and not best:
+        raise RuntimeError("tessdata_best missing (README.md)")
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="pimocr") as td:
         for i in range(0, len(todo), CHUNK):
             wait_load()
-            ch = todo[i:i + CHUNK]
+            ch = dict(todo[i:i + CHUNK])
             pngs = {}
             for p in ch:                      # render each page alone: chunks can be sparse
                 got = L.render(pdf, p, p, DPI, os.path.join(td, "p%d" % p))
@@ -207,28 +273,46 @@ def _read_pdf(args):
                     pngs[p] = next(iter(got.values()))
             if not pngs:
                 continue
-            vis = L.vision([pngs[p] for p in sorted(pngs)], VIS_JA, vbin)
-            en = [p for p in sorted(pngs)
-                  if L.cjk_fraction(vis[pngs[p]]) < CJK_ENGLISH_BELOW]
-            if en:
-                vis.update(L.vision([pngs[p] for p in en], VIS_EN, vbin))
+            vis = {}
+            vneed = [p for p in sorted(pngs) if "vis" in ch[p]]
+            if vneed:
+                r = L.vision([pngs[p] for p in vneed], VIS_JA, vbin)
+                en = [p for p in vneed if L.cjk_fraction(r[pngs[p]]) < CJK_ENGLISH_BELOW]
+                if en:
+                    r.update(L.vision([pngs[p] for p in en], VIS_EN, vbin))
+                for p in vneed:
+                    vis[p] = r[pngs[p]]
+                    L.write_tsv(os.path.join(d, "p%04d.vis.tsv" % p), vis[p])
+                    m["pages"].setdefault(str(p), {})["lang"] = "en" if p in en else "ja"
+            nd = {}
+            nneed = [p for p in sorted(pngs) if "ndl" in ch[p]]
+            if nneed:
+                r = L.ndl([pngs[p] for p in nneed], td)
+                for p in nneed:
+                    L.write_tsv(os.path.join(d, "p%04d.ndl.tsv" % p), r[pngs[p]])
+                    m["pages"].setdefault(str(p), {})["ndl"] = ndl_tag()
             for p in sorted(pngs):
-                is_en = p in en
-                tes = L.tesseract(pngs[p], ENG_LANG if is_en else JPN_LANG,
-                                  ENG_PSM if is_en else JPN_PSM)
-                L.write_tsv(os.path.join(d, "p%04d.tes.tsv" % p), tes)
-                L.write_tsv(os.path.join(d, "p%04d.vis.tsv" % p), vis[pngs[p]])
-                langs[str(p)] = "en" if is_en else "ja"
+                if "tes" in ch[p]:
+                    src = pngs[p]
+                    if TES_PREP:
+                        src = L.magick(pngs[p], os.path.join(td, "prep%d.png" % p), TES_PREP)
+                    split = None
+                    if TES_COLUMNS:
+                        vr = vis.get(p) or L.read_tsv(os.path.join(d, "p%04d.vis.tsv" % p))
+                        split = L.columns(vr)
+                    if split is not None:
+                        tes = L.tesseract_columns(src, split, td, lang=JPN_LANG, tessdata=best)
+                    else:
+                        tes = L.tesseract(src, JPN_LANG, JPN_PSM, tessdata=best)
+                    L.write_tsv(os.path.join(d, "p%04d.tes.tsv" % p), tes)
+                    m["pages"].setdefault(str(p), {})["tes"] = tes_tag()
+                    if src != pngs[p]:
+                        os.remove(src)
                 os.remove(pngs[p])
-    meta = {"pdf": rel, "pages_in_pdf": n, "pages_read": sorted(int(k) for k in langs),
-            "forced_over_text_layer": forced, "dpi": DPI,
-            "vision": {"ja": VIS_JA, "en": VIS_EN, "languageCorrection": False},
-            "tesseract": {"ja": [JPN_LANG, JPN_PSM], "en": [ENG_LANG, ENG_PSM],
-                          "version": tess_version()},
-            "lang": langs, "tool": TOOL_VERSION, "finished": now()}
-    with open(meta_p + ".tmp", "w") as f:
-        json.dump(meta, f, indent=0)
-    os.replace(meta_p + ".tmp", meta_p)
+            write_meta(d, m)
+    m["complete"] = all(not page_state(d, m, p) for p in pages)
+    m["finished"] = now()
+    write_meta(d, m)
     return rel, len(todo), time.time() - t0
 
 
@@ -251,19 +335,23 @@ def pages_on_disk(d):
     got = []
     for f in os.listdir(d) if os.path.isdir(d) else []:
         m = re.match(r"p(\d{4})\.tes\.tsv$", f)
-        if m and page_done(d, int(m.group(1))):
+        if m and os.path.exists(os.path.join(d, "p%s.vis.tsv" % m.group(1))):
             got.append(int(m.group(1)))
     return sorted(got)
 
 
 def count_done(order):
+    """PDFs and pages read with the CURRENT configuration (all engines)."""
     pdfs = pages = 0
     for rel, pg, _ in order:
         d = out_dir(rel)
-        if os.path.exists(os.path.join(d, "meta.json")):
-            pdfs += 1
-        if os.path.isdir(d):
-            pages += len(glob.glob(os.path.join(d, "p*.tes.tsv")))
+        m = load_meta(d)
+        if not m:
+            continue
+        ps = pg or range(1, m.get("pages_in_pdf", 0) + 1)
+        ok = sum(1 for p in ps if not page_state(d, m, p))
+        pages += ok
+        pdfs += ok == len(ps) and len(ps) > 0
     return pdfs, pages
 
 
@@ -295,7 +383,7 @@ def run(a):
     order, tl = queue(root)
     if a.only:
         order = [o for o in order if re.search(a.only, o[0])]
-    todo = [o for o in order if not os.path.exists(os.path.join(out_dir(o[0]), "meta.json"))]
+    todo = [o for o in order if not pdf_complete(o[0], o[1], tl[o[0]][0])]
     if a.max_pdfs:
         todo = todo[:a.max_pdfs]
     log = open(os.path.join(L.ocr_root(), "batch.log"), "a")
@@ -335,17 +423,23 @@ def manifest(a):
         mp_ = os.path.join(d, "meta.json")
         if not os.path.exists(mp_):
             continue
-        m = json.load(open(mp_))
+        m = load_meta(d)
         pr = pages_on_disk(d)
         vis = [os.path.join(d, "p%04d.vis.tsv" % p) for p in pr]
         tes = [os.path.join(d, "p%04d.tes.tsv" % p) for p in pr]
-        nen = sum(1 for p in pr if m["lang"].get(str(p)) == "en")
-        nja = sum(1 for p in pr if m["lang"].get(str(p)) == "ja")
+        ndl = [os.path.join(d, "p%04d.ndl.tsv" % p) for p in pr]
+        has_ndl = bool(pr) and all(os.path.exists(f) for f in ndl)
+        lang = {k: v.get("lang") for k, v in m["pages"].items()}
+        tags = sorted({m["pages"].get(str(p), {}).get("tes") or "?" for p in pr})
+        nen = sum(1 for p in pr if lang.get(str(p)) == "en")
+        nja = sum(1 for p in pr if lang.get(str(p)) == "ja")
         rows.append("\t".join([rel, str(m["pages_in_pdf"]), str(len(pr)),
                                "%d/%d" % (nja, nen) + ("" if nja + nen == len(pr) else "/%d?" % (len(pr) - nja - nen)),
                                str(m["dpi"]),
-                               "vision+tesseract", "forced" if forced else "",
-                               sha_files(vis), sha_files(tes)]))
+                               "vision+tesseract" + ("+ndlocr" if has_ndl else ""),
+                               ",".join(tags), "forced" if forced else "",
+                               sha_files(vis), sha_files(tes),
+                               sha_files(ndl) if has_ndl else "-"]))
     out = os.path.join(HERE, "MANIFEST.tsv")
     with open(out, "w") as f:
         f.write("# Generated by `python3 pim/tools/ocr/ocr_batch.py manifest`; do not edit.\n"
@@ -353,7 +447,10 @@ def manifest(a):
                 "# was read.  sha256 = of the page TSVs concatenated in page order.\n"
                 "# ja/en_pages: Vision's language choice per page; a third '/N?' counts pages read\n"
                 "# by a run killed before it wrote meta.json (language not recorded).\n"
-                "# pdf\tpages_in_pdf\tpages_read\tja/en_pages\tdpi\tengines\tforced\tsha256_vis\tsha256_tes\n")
+                "# tesseract: configuration tag(s) of its pages (fast = tessdata_fast,\n"
+                "# best = tessdata_best; README.md).\n"
+                "# pdf\tpages_in_pdf\tpages_read\tja/en_pages\tdpi\tengines\ttesseract\tforced"
+                "\tsha256_vis\tsha256_tes\tsha256_ndl\n")
         f.write("\n".join(rows) + ("\n" if rows else ""))
     print("%s: %d PDFs" % (os.path.relpath(out), len(rows)))
 
@@ -372,9 +469,9 @@ def agree(a):
         mp_ = os.path.join(d, "meta.json")
         if not os.path.exists(mp_):
             continue
-        m = json.load(open(mp_))
+        m = load_meta(d)
         for p in pages_on_disk(d):
-            lang = m["lang"].get(str(p))
+            lang = m["pages"].get(str(p), {}).get("lang")
             if lang is None:    # read by a killed run: language not recorded
                 continue
             v = L.read_tsv(os.path.join(d, "p%04d.vis.tsv" % int(p)))

@@ -106,14 +106,47 @@ def vision(pngs, langs, binary=None):
     return res
 
 
-def tesseract(png, lang, psm=3):
-    """tesseract word TSV grouped into lines, in the Vision row format."""
+def tessdata_best():
+    """tessdata_best models, fetched into the gitignored ocr/ tree (URL and
+    sha256 in README.md); None when absent (then the system models)."""
+    d = os.path.join(nonlocal_dir(), "ocr", "tessdata_best")
+    return d if os.path.exists(os.path.join(d, "jpn.traineddata")) else None
+
+
+def png_size(png):
+    import struct
+    with open(png, "rb") as f:
+        head = f.read(24)
+    return struct.unpack(">II", head[16:24])
+
+
+def magick(src, dst, ops):
+    subprocess.run(["magick", src] + ops + [dst], check=True, timeout=300,
+                   stderr=subprocess.DEVNULL)
+    return dst
+
+
+def tesseract(png, lang, psm=3, tessdata=None, config=(), frame=None):
+    """tesseract word TSV grouped into lines, in the Vision row format.
+    tessdata: a --tessdata-dir (None = the installed models); config: extra
+    -c settings; frame (x0, y0, w, h, W, H) maps a crop's pixels back to
+    the full page's normalised coordinates."""
     env = dict(os.environ, OMP_THREAD_LIMIT="1")
-    r = subprocess.run(["tesseract", png, "-", "-l", lang, "--psm", str(psm), "tsv"],
-                       capture_output=True, text=True, env=env, timeout=600)
+    cmd = ["tesseract", png, "-", "-l", lang, "--psm", str(psm)]
+    if tessdata:
+        cmd += ["--tessdata-dir", tessdata]
+    for c in config:
+        cmd += ["-c", c]
+    # TSV by variables, not the "tsv" config file: that file lives in the
+    # installed tessdata/configs and is missing from a --tessdata-dir, where
+    # tesseract then silently prints plain text (exit 0) instead.
+    cmd += ["-c", "tessedit_create_tsv=1", "-c", "tessedit_create_txt=0"]
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
     if r.returncode != 0:
         raise RuntimeError("tesseract exit %d: %s" % (r.returncode, r.stderr.strip()[:200]))
     out = r.stdout
+    if not out.startswith("level\t"):
+        raise RuntimeError("tesseract wrote no TSV: %s" % (r.stderr.strip() or out)[:200])
     lines = {}
     W = H = None
     for ln in out.splitlines()[1:]:
@@ -132,15 +165,99 @@ def tesseract(png, lang, psm=3):
     rows = []
     if not W:
         return rows
+    fx, fy, FW, FH = (frame[0], frame[1], frame[4], frame[5]) if frame else (0, 0, W, H)
     for ws in lines.values():
         ws.sort()
         x0 = min(w[0] for w in ws); y0 = min(w[1] for w in ws)
         x1 = max(w[0] + w[2] for w in ws); y1 = max(w[1] + w[3] for w in ws)
         conf = sum(w[4] for w in ws) / len(ws) / 100.0
         text = join_words([w[5] for w in ws])
-        rows.append((y0 / H, x0 / W, conf, text, (x1 - x0) / W, (y1 - y0) / H))
+        rows.append(((fy + y0) / FH, (fx + x0) / FW, conf, text, (x1 - x0) / FW, (y1 - y0) / FH))
     rows.sort(key=lambda r: (r[0], r[1]))
     return rows
+
+
+def columns(rows, min_lines=5):
+    """Two text columns from another engine's line boxes (as Stretch placed
+    its crops from Vision's reading): the gap between lines that end left
+    of the middle and lines that start right of it.  Returns the split x
+    (normalised) or None for a one-column page."""
+    left = [r for r in rows if r[1] + r[4] <= 0.53 and r[4] > 0.08]
+    right = [r for r in rows if r[1] >= 0.47 and r[4] > 0.08]
+    if len(left) < min_lines or len(right) < min_lines:
+        return None
+    lmax = sorted(r[1] + r[4] for r in left)[int(len(left) * 0.9) - 1]
+    rmin = sorted(r[1] for r in right)[len(right) // 10]
+    if rmin - lmax < 0.005:
+        return None
+    return (lmax + rmin) / 2
+
+
+def tesseract_columns(png, split, td, **kw):
+    """tesseract on each column crop alone (psm 4, one column), joined."""
+    W, H = png_size(png)
+    xs = int(split * W)
+    rows = []
+    for i, (x0, w) in enumerate(((0, xs), (xs, W - xs))):
+        crop = magick(png, os.path.join(td, "col%d_%s" % (i, os.path.basename(png))),
+                      ["-crop", "%dx%d+%d+0" % (w, H, x0), "+repage"])
+        rows += tesseract(crop, psm=4, frame=(x0, 0, w, H, W, H), **kw)
+        os.remove(crop)
+    rows.sort(key=lambda r: (r[0], r[1]))
+    return rows
+
+
+NDL_DIR = "ndlocr"
+
+
+def ndl_paths():
+    """NDLOCR-Lite (National Diet Library, CC BY 4.0) unpacked under ocr/ndlocr
+    with its own venv; see README.md.  None when not installed."""
+    d = os.path.join(nonlocal_dir(), "ocr", NDL_DIR)
+    src = os.path.join(d, "dl", "ndlocr-lite-master", "src")
+    py = os.path.join(d, "venv", "bin", "python")
+    return (py, src) if os.path.exists(os.path.join(src, "ocr.py")) and os.path.exists(py) else None
+
+
+def ndl(pngs, td):
+    """NDLOCR-Lite over several page images in one process; {png: [row]}."""
+    py, src = ndl_paths()
+    ind = os.path.join(td, "ndl_in"); outd = os.path.join(td, "ndl_out")
+    for d in (ind, outd):
+        os.makedirs(d, exist_ok=True)
+    names = {}
+    for i, p in enumerate(pngs):
+        n = "i%04d.png" % i
+        os.symlink(os.path.abspath(p), os.path.join(ind, n))
+        names[n[:-4]] = p
+    env = dict(os.environ, OMP_NUM_THREADS="1")
+    r = subprocess.run([py, os.path.join(HERE, "ndl_run.py"), src,
+                        "--sourcedir", ind, "--output", outd], cwd=src,
+                       capture_output=True, text=True, env=env, timeout=300 + 60 * len(pngs))
+    if r.returncode != 0:
+        raise RuntimeError("ndlocr exit %d: %s" % (r.returncode, r.stderr.strip()[-300:]))
+    res = {}
+    import json
+    for stem, p in names.items():
+        jf = os.path.join(outd, stem + ".json")
+        if not os.path.exists(jf):
+            raise RuntimeError("ndlocr wrote no %s" % jf)
+        d = json.load(open(jf))
+        W, H = d["imginfo"]["img_width"], d["imginfo"]["img_height"]
+        rows = []
+        for block in d["contents"]:
+            for c in block:
+                t = (c.get("text") or "").replace("\t", " ")
+                if not t.strip():
+                    continue
+                xs = [q[0] for q in c["boundingBox"]]; ys = [q[1] for q in c["boundingBox"]]
+                rows.append((min(ys) / H, min(xs) / W, float(c.get("confidence", 0)), t,
+                             (max(xs) - min(xs)) / W, (max(ys) - min(ys)) / H))
+        rows.sort(key=lambda r: (r[0], r[1]))
+        res[p] = rows
+    import shutil
+    shutil.rmtree(ind); shutil.rmtree(outd)
+    return res
 
 
 def join_words(ws):
