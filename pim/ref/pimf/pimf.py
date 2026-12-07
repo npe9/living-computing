@@ -756,6 +756,7 @@ import arith  # noqa: E402,F401  (F3 family (A): the integer built-ins)
 import vector  # noqa: E402,F401  (F3 family (B): the vector and string built-ins)
 import scsi  # noqa: E402,F401  (F3 family (D): the SCSI built-ins)
 import shoen  # noqa: E402,F401  (F3 family (H): shoen, processor and timer built-ins)
+import data  # noqa: E402,F401  (F3 family (G): data, unify and wait)
 
 
 def _load_code():

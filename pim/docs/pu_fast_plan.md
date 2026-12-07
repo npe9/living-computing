@@ -523,6 +523,30 @@ suite at the end.
     ODSF 3 set-up), set_timer (22:FF decodes to modname_to_module),
     to_processor (pimm.py's own opcode, nothing held), 0d89's unbound arm
     (0de2).
+- **Progress, family (G), first milestone (2026-12-06, SYNTHETIC;
+  `ref/pu/readme/family_g.md`).** Data, unify and wait, the kinds with no
+  family: `tag_and_value`, `get_integer`, `read_atom`, `mark_element` in
+  `ref/pu/synth_data.py` against `ref/pimf/data.py`.
+  - Result: 4 kinds, 60 cases, 41 equal, 12 FINDINGs, 1 OPEN, 6
+    UNREACHED / STOP; 84 held words.
+  - FINDINGs: mark_element does not mark an atomic element and turns an
+    MRB-on one off (VPIM's atomic policy; PDSS marks it); get_integer
+    through an MRB-on path binds {INTx, c16} (row 1, 3844; PDSS agrees,
+    VPIM gives INTo).
+  - OPEN: read_atom passes an integer of the atom's number (3438 CNDF 5
+    on the values).
+  - Decisions word- or kind-scoped in `synth_data.FAMG_*`; two new inert
+    pu.py sets, `TTV_STAMP_WORDS` (18dd) and `DEREF_SETUP_WORDS` (3439).
+    22 injections, all discriminating. No pinned run moved.
+  - `unify_step` is pimm.py's stub (22:01, not in the decode table).
+  - Second milestone: wait_list, wait_vector_0, wait_vector,
+    wait_constant, get_constant, jump, diff. Together 11 kinds, 114
+    cases, 87 equal, 13 FINDINGs, 4 OPEN, 10 UNREACHED / STOP; 176 held
+    words; 34 injections. New FINDING: get_constant through a REFx binds
+    {ATOMx, C}. New OPEN: wait_constant and diff compare an integer and
+    an atom of the same number equal (CNDF 5 on the values).
+  - Remaining: put_vector (STOP 320c shift_left / 320d select d EM1 1e,
+    not decided in pu.py), read_eagerly, unbound.
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

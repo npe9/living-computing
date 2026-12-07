@@ -57,6 +57,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 | [`readme/family_e.md`](readme/family_e.md) | 236 | F3 family (E): the code and module built-ins (`new_instruction`, `hash_on_constant`, `atom`, `predicate_to_code`) from SYNTHETIC pre-states (`synth_code.py`); value_to_tag at 1ead; the FINDINGs (2430's MRB-off write-back, a negative Arity) |
 | [`readme/family_h.md`](readme/family_h.md) | 194 | F3 family (H): save, restore, current_processor, current_node, calculate_priority_from_current, system_timer, start_shoen, allow_shoen_resource_report, add_shoen_resource, raise from SYNTHETIC pre-states (`synth_shoen.py`); the save area at (10 : 1100); FINDINGs (tags not stamped, raise waits for Info); create_shoen, enqueue_goal_to_processor, set_timer (22:FF is modname_to_module), to_processor left |
+| [`readme/family_g.md`](readme/family_g.md) | 253 | F3 family (G): data, unify and wait (`tag_and_value`, `get_integer`, `read_atom`, `mark_element`; then the waits, `get_constant`, `jump`, `diff`) from SYNTHETIC pre-states (`synth_data.py`); the FINDINGs, the OPEN CNDF 5 question, `unify_step` not a firmware kind |
 
 ## Current state, per topic
 
@@ -269,6 +270,19 @@ EM2 10) decided word-scoped; atom's S-stage dispatch (3abe) not decided.
 All three F3 SYNTHETIC harnesses: 55 kinds, 933 cases (synth_check 45 /
 719, synth_scsi 6 / 91, synth_code 4 / 123).
 Story: [`readme/family_e.md`](readme/family_e.md).
+**F3 family (G), SYNTHETIC (`synth_data.py`).** Data, unify and wait,
+first milestone: `tag_and_value`, `get_integer`, `read_atom`,
+`mark_element` from synth_check's bases, against `../pimf/data.py`
+(VPIM, PDSS, pimm.py's readings): 4 kinds, 60 cases, 41 equal, 12
+FINDINGs (mark_element leaves atomic elements unmarked, as VPIM's atomic
+policy and not PDSS; get_integer binds {INTx, ..} through an MRB-on
+path, as PDSS and not VPIM), 1 OPEN (read_atom's CNDF 5 on the values).
+`unify_step` is pimm.py's own stub, not a firmware kind. Second
+milestone: `wait_list`, `wait_vector_0`, `wait_vector`, `wait_constant`,
+`get_constant`, `jump`, `diff`: 11 kinds, 114 cases, 87 equal, 13
+FINDINGs, 4 OPEN (three the CNDF 5 values-only compare, one
+get_constant's MRB-on constant cell), 34 injections.
+Story: [`readme/family_g.md`](readme/family_g.md).
 
 **F3 family (H), SYNTHETIC (`synth_shoen.py`, `../pimf/shoen.py`).**
 save / restore (the KL1-B register save area at (10 : 1100), PLACEMENT),
