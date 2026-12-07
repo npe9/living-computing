@@ -8,63 +8,135 @@
       "file": "psi/csp_after_start.py",
       "old": "    return tuple(out)\n\n\ndef params",
       "new": "    return tuple(sorted(out))\n\n\ndef params",
-      "expect": ["test_order"]
+      "expect": [
+        "test_order"
+      ]
     },
     {
       "name": "halt_keys_drop_1000",
       "file": "psi/csp_after_start.py",
       "old": "t == 0x00 and v >= 0x1000)",
       "new": "t == 0x00 and v >= 0x1001)",
-      "expect": ["test_halt_keys"]
+      "expect": [
+        "test_halt_keys"
+      ]
     },
     {
       "name": "params_first_atom_kept",
       "file": "psi/csp_after_start.py",
       "old": "            last = D.sym(c, v)\n",
       "new": "            last = last or D.sym(c, v)\n",
-      "expect": ["test_params"]
+      "expect": [
+        "test_params"
+      ]
     },
     {
       "name": "netout_drops_read",
       "file": "psi/csp_after_start.py",
       "old": "        events.append(('packet', K.resolve(mm.x[0])))",
       "new": "        if not any(e[0] == 'packet' for e in events):\n            events.append(('packet', K.resolve(mm.x[0])))",
-      "expect": ["test_packets", "test_start", "test_vary"]
+      "expect": [
+        "test_deliver",
+        "test_packets",
+        "test_start",
+        "test_vary"
+      ]
     },
     {
       "name": "packet_byte_order",
       "file": "psi/csp_after_start.py",
       "old": "repr(msg))][:size]",
       "new": "repr(msg))][:size][::-1]",
-      "expect": ["test_nfeps", "test_packets", "test_start", "test_vary"]
+      "expect": [
+        "test_nfeps",
+        "test_packets",
+        "test_start",
+        "test_vary"
+      ]
     },
     {
       "name": "putf_x_decimal",
       "file": "psi/csp_after_start.py",
       "old": "('%d' if tok == '\\\\d' else '%x')",
       "new": "('%d')",
-      "expect": ["test_start"]
+      "expect": [
+        "test_start"
+      ]
     },
     {
       "name": "arms_drop_last_call",
       "file": "psi/csp_after_start.py",
       "old": "for n, t, lo, v in cells if n in ARMS}",
       "new": "for n, t, lo, v in cells if n in ARMS and n != 0x15b}",
-      "expect": ["test_arms"]
+      "expect": [
+        "test_arms"
+      ]
     },
     {
       "name": "param_pair_base_1a1",
       "file": "psi/csp_after_start.py",
       "old": "PAIR_BASE = 0x1a0",
       "new": "PAIR_BASE = 0x1a1",
-      "expect": ["test_param_readers"]
+      "expect": [
+        "test_param_readers",
+        "test_param_readers_base_first"
+      ]
     },
     {
       "name": "start_addr_20c_as_200",
       "file": "psi/csp_after_start.py",
       "old": "I.send(m, pes, 'start_pimos', [addr])",
       "new": "I.send(m, pes, 'start_pimos', [0x200 if addr == 0x20c else addr])",
-      "expect": ["test_start"]
+      "expect": [
+        "test_start"
+      ]
+    },
+    {
+      "name": "alive_fails",
+      "file": "psi/standin/process.esp",
+      "old": ":alive(Process) :- Process!status \\== on_release ;",
+      "new": ":alive(Process) :- fail ;",
+      "expect": [
+        "test_start"
+      ]
+    },
+    {
+      "name": "control_stream_skipped",
+      "file": "psi/csp_after_start.py",
+      "old": "    I.send(m, mpc, 'set_control_stream', [ps])\n",
+      "new": "",
+      "expect": [
+        "test_deliver",
+        "test_start"
+      ]
+    },
+    {
+      "name": "alias_off",
+      "file": "psi/csp_after_start.py",
+      "old": "    return a in SHARED_PLAIN or a >> 28 == 3",
+      "new": "    return False",
+      "expect": [
+        "test_deliver"
+      ]
+    },
+    {
+      "name": "head_mark_lost",
+      "file": "psi/csp_after_start.py",
+      "old": "HEAD_MARK, TAIL_MARK = 0x100, 0x180",
+      "new": "HEAD_MARK, TAIL_MARK = 0, 0x180",
+      "expect": [
+        "test_deliver",
+        "test_network_words"
+      ]
+    },
+    {
+      "name": "base_first_as_n_first",
+      "file": "psi/csp_after_start.py",
+      "old": "            if base_first:\n",
+      "new": "            if False:\n",
+      "expect": [
+        "test_param_readers_base_first"
+      ]
     }
   ]
 }

@@ -361,6 +361,20 @@
         ;   :allow_interrupt(#process), !,
             fail ) ;
 
+    % :alive(Process) -- Process has not been released.  P5b step 5,
+    % F3 family (C) (2026-12-06).
+    % INTERPOLATED: the selector and its use are HELD (pimmcsp##
+    % pseudo_pe_process set_epcb_entry/5 @af, set_pcb_entry/4 @cd,
+    % set_acb_entry/5 @ec: get_process/3 from pe_number_table, then
+    % `:alive(Process)`, then the PCB / EPCB / ACB write; a test, no
+    % result argument); no held or printed body.  INFERENCE: a process is
+    % alive until release/1 (HELD, pseudo_pe_process @17a-17e:
+    % `:status(Self, dormant, on_release)`, then the boot process frees
+    % it) has marked it on_release.  A dormant process is alive (TR-056
+    % PDF p18: dormant "when it has just been created", and the PE's
+    % process is suspended for pmp_scheduler when the PCB is written).
+    :alive(Process) :- Process!status \== on_release ;
+
     % :clear_masks(Process) -- no interrupt mask is in force.  Step 3j.
     % INTERPOLATED from: its one call, in the printed activate/2 below
     % (TM-100 Fig. 3.1, PDF p9), and the printed slot mask_count := 0,

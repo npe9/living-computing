@@ -43,6 +43,8 @@ python3 ref/pu/u3_goals.py
 echo "=== held KL1 microprogram on the IPL's own stream (ref/pu/u3e_ipl.py, rung U3e first step: pinned stop) ==="
 python3 ref/pu/u3e_ipl.py
 python3 ref/pu/u3e_merger.py
+echo "=== the firmware's packet-receive routine 46eb fed the held CSP's goal packet (ref/pu/u3e_packet.py; u3e.md \"the goal packet into the PE\") ==="
+python3 ref/pu/u3e_packet.py
 echo "=== the firmware's low KL1-B block: held words that form 200..20f (ref/pu/dcode_sites.py --check; u3e.md \"cell 202\") ==="
 python3 ref/pu/dcode_sites.py --check
 echo "=== the firmware-level model pimf on u3e's stream, every boundary equal to ref/pu (ref/pimf, docs/pu_fast_plan.md F1) ==="

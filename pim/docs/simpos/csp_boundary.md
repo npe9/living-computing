@@ -921,3 +921,32 @@ held ipl/1, without going through boot/1:
 - Their OURS wiring: a recorder for the output network handler, putf/3
   with \d / \x (INFERENCE), and the main program's fep slot set to a
   held pimos_front_end.
+
+*Corrected 2026-12-06 (§13): the PE processes were built (create/8 runs
+in `csp_impl.build()` since §11); the stop was a missing stand-in method,
+`process alive/1`.*
+
+## 13. To the CSP's wait, and the delivery (2026-12-06)
+
+The account is `ref/pu/readme/u3e.md` "the goal packet into the PE".
+- **`simpos##process alive/1`** (`psi/standin/process.esp`, INTERPOLATED;
+  held use: `pseudo_pe_process` set_pcb_entry/4 @cd and its EPCB / ACB
+  siblings): alive until release/1 marks the process on_release. The
+  census gains its row (9,969, success); no row changes outcome.
+- **The control stream.** `pseudo_mpc candidate_pe/2` @15f puts on the
+  stream init/1 hands mpc @1e2-1ed (`get_packet_stream/2`,
+  `set_control_stream/2`); `csp_after_start.control_stream()` runs those
+  sends (OURS: after ipl, alone of init's later steps).
+- **Stops now:** 200 at `csp_stream_interface @127` (`stream_set get/2`,
+  the CSP's wait in `pe_halt_wait_and_go/2`); 20c at
+  `pseudo_csp_pes_control @153` (`get_pe/3` to the pes slot, a
+  `monogyny_hash_index`).
+- **The delivery** (`run_deliver()`, pinned by `check_deliver`): the
+  held `pseudo_scsi_handler send_to_PE/2` (pseudo_multi_psi's slot
+  network_handler, made by create/8) -> `pseudo_memory write_packet/3`:
+  blt 72 of physical a1 (pmp_ncab), PE 0's entry at 30000004, the
+  packets written one byte a word (blt 73) at 30001808.., write pointer
+  3000185f. OURS / INFERENCE: physical a1, a2 and area 3 are PE 0's
+  words (init writes them with blt 83), and the packets are handed to
+  send_to_PE/2 directly (pseudo_multi_psi's draining process is not
+  run).

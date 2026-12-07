@@ -16,24 +16,41 @@ psi/csp_after_start.py's docstring and ref/pu/readme/u3e.md "U3e, F3 family
     byte positions each argument moves, number_of_feps 2 (two exports),
     0 / 5 / 6 fail;
   - start(pimos, 20c) after ipl: no packet, pe_state run(0), stop at
-    pseudo_pe_process alive/1; start(pimos, 200) after ipl: both packets,
-    then the console line, then run(0), the same stop; 200 without ipl:
-    the packets, "IPL is not done yet"; 202: "Abnormal start address".
+    pseudo_csp_pes_control @153 (get_pe/3); start(pimos, 200) after ipl
+    and the control stream: both packets, then the console line, then
+    run(0), start/1 whole, stop at the CSP's wait (csp_stream_interface
+    @127, stream_set get/2); 200 without ipl: the packets, "IPL is not
+    done yet"; 202: "Abnormal start address" (START_AT);
+  - stadr's reader in the base-first form: execute_first_predicate 2032
+    (PARAM_READERS_BASE_FIRST);
+  - the delivery: send_to_PE/2 writes both packets into PE 0's network
+    buffer, one byte a word, write pointer 3000185f (DELIVER, NET_INIT);
+    network_words() is 97 words (test_deliver, test_network_words).
 
 Injections, OBSERVED 2026-12-06 (`python3 tools/inject_run.py
-tools/injections/csp_after_start.json`), 9 of 9 caught, each its set:
+tools/injections/csp_after_start.json`), 14 of 14 caught, each its set:
   - order_reads_sorted (order() sorts the sends): test_order
   - halt_keys_drop_1000 (halt_keys() drops key 1000): test_halt_keys
   - params_first_atom_kept (params() keeps the first atom it saw):
     test_params
   - netout_drops_read (the recorder keeps only the first packet):
-    test_packets, test_start, test_vary
+    test_deliver, test_packets, test_start, test_vary
   - packet_byte_order (packet_bytes() reverses each packet): test_nfeps,
     test_packets, test_start, test_vary
   - putf_x_decimal (\\x printed in decimal): test_start
   - start_addr_20c_as_200 (run_start passes 200 for 20c): test_start
   - arms_drop_last_call (arms() skips @15b): test_arms
-  - param_pair_base_1a1 (the 1a0 + N form read at 1a1): test_param_readers
+  - param_pair_base_1a1 (the 1a0 + N form read at 1a1): test_param_readers,
+    test_param_readers_base_first
+  - alive_fails (process alive/1 always fails): test_start (the delivery
+    hands the packets to send_to_PE/2 itself, so it does not move)
+  - control_stream_skipped (no set_control_stream/2): test_deliver,
+    test_start
+  - alias_off (physical a1 / area 3 not PE 0's words): test_deliver
+  - head_mark_lost (the first byte's | 100 not expected): test_deliver,
+    test_network_words
+  - base_first_as_n_first (the base-first scan runs as N-first):
+    test_param_readers_base_first
 """
 import os
 import sys
@@ -102,6 +119,23 @@ class TestAfterStart(unittest.TestCase):
             r = A.run_start(addr, ipl)
             self.assertEqual((r['outcome'], tuple(r['events']), tuple(r['console'])), want,
                              (hex(addr), ipl))
+            if (addr, ipl) in A.START_AT:
+                self.assertEqual(r['at'], A.START_AT[(addr, ipl)], hex(addr))
+
+    def test_param_readers_base_first(self):
+        self.assertEqual(A.param_readers(base_first=True), A.PARAM_READERS_BASE_FIRST)
+
+    def test_deliver(self):
+        bad = [(n, d) for n, ok, d in A.check_deliver() if not ok]
+        self.assertEqual(bad, [])
+
+    def test_network_words(self):
+        # the rebuilt words (what ref/pu/u3e_packet.py lays): 10 init words
+        # + 72 + 15 packet words; the write pointer moved past both
+        w = A.network_words()
+        self.assertEqual(len(w), 97)
+        self.assertEqual(w[A.PE0_ENTRY + 2], (0, 0x3000185f))
+        self.assertEqual((w[0x30001808], w[0x3000184f]), ((0, 0x100), (0, 0x180)))
 
 
 if __name__ == '__main__':

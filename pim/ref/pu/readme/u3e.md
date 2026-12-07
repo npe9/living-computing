@@ -2631,3 +2631,138 @@ tools/injections/csp_after_start.json`: 9 of 9 caught, as documented):
   `execute_mdr1_stale`, a traceback path).
 - Full suite: PASS (21 expected FAIL lines); u3e ipl 1148/1157, pimf vs
   u3e 1152/1152, no pin moved. quick_checks PASS (36).
+
+## U3e, F3 family (C): the goal packet into the PE (2026-12-06)
+
+**Result: the held CSP's goal packet reaches PE 0's network buffer, and
+the firmware's receive routine is identified. The microcode does not yet
+run on the packet.** u3e's pins do not move (1148/1157, STOP 1157 idle
+reached, PROBE 202 1 step). New:
+- `psi/csp_after_start.py`: the 200 arm to the CSP's wait, and the
+  delivery (`psi/test_csp_after_start.py`, 13 tests);
+- `ref/pu/u3e_packet.py`: the routine (static) and two probes (in
+  run_tests.sh and inject_rediff.sh).
+
+**Correction to "what the CSP sends after idle".** The stop at
+`pseudo_pe_process alive/1` was a missing stand-in method. It was not
+unbuilt PE processes: `csp_impl.build()` has run create/8 since
+2026-12-03. The fix stands in `simpos##process alive/1`
+(`psi/standin/process.esp`, INTERPOLATED: a process is alive until
+release/1 marks it on_release). Its held use: set_pcb_entry/4 @cd and
+its two siblings test it before the PCB write. With it:
+- `start(pimos, 200)` after ipl runs through start/2 and start/1:
+  one_of_pe, candidate_pe, start_pe, continue. candidate_pe (pseudo_mpc
+  @147-15f) puts `{candidate_pe, ..}` on the main program's packet
+  stream once mpc's control stream is set. That needs init/1's sends
+  @1e2-1ed, run here in an OURS order. The arm reaches the CSP's wait,
+  `pe_halt_wait_and_go/2`, and stops at `csp_stream_interface @127`,
+  `stream_set get/2` (not stood in). That is the CSP waiting, as the
+  static reading said.
+- `start(pimos, 20c)` stops at `pseudo_csp_pes_control @153`: get_pe/3
+  sent to the pes slot, a `monogyny_hash_index` (not stood in).
+
+**How send_to_PE delivers** (held code on kl0, OBSERVED, pinned by
+`check_deliver`):
+- The PE side's network handler is pseudo_multi_psi's slot
+  `network_handler`, made by create/8. It is a
+  `pimscsi##pseudo_scsi_handler`, not the older
+  `pseudo_mpsi_network_handler`.
+- The front end's output goes to the main program's packet send stream
+  (fep_invoker goal/8 @a8). pseudo_multi_psi's process drains it:
+  `goal/1` @c2 -> `loop/2` -> `$or$3/4` @5e1 get/2 -> `execute/4` @10c,
+  whose `device` arm @11f-12c sends send_to_PE/2. That process is not run
+  (spawn_process/1 is not), so the recorded packets go to send_to_PE/2
+  directly (an OURS hop).
+- The path is `send_to_PE/2` @43 -> `send_packet/3` @11c -> `pseudo_memory
+  write_packet/3` @87. write_packet reads physical word a1 (blt 72), the
+  CSP's `pmp_ncab` (mreg/2 @388-389, HELD).
+- PE p's entry is at [a1] + 4p: start, limit, write pointer, read
+  pointer. Init writes PE 0's at 30000004 (30001808, 30003008, 30001808,
+  30001808), and a second entry at 30000000.
+- The packet goes in one byte a word (blt 73): the first byte | 100, the
+  last | 180 (fill_buffer0 @2c7, fill_buffer @26b). Then comes the new
+  write pointer. The goal packet lands at 30001808-3000184f, the read
+  packet at 30001850-3000185e, and the pointer ends at 3000185f.
+- Each send then stops in the packet's `log/1` (pimscsi##packet32 @57;
+  the front end made a pimmcsp##packet). That is after the delivery.
+- **The alias is INFERENCE (OURS).** Init writes a1, a2 and the network
+  table into PE 0's memory with blt 83; write_packet reads and writes
+  them with blt 72/73. Here they are one store: physical a1, a2 and area
+  3 are PE 0's words. The grounds: the Pseudo PIM/m runs on one PSI-III,
+  and create/8 puts the network area in area 3 of context 0.
+
+**The firmware's receive routine: 46eb** (static, `u3e_packet.py`
+ROUTINE / CALLERS / GUARD).
+- Its held immediates name the CSP's cells:
+  - `[bb]` rpkbl and `[ba]` rpkbb (mreg/2 @3f1, @3ed);
+  - `(10 : 1a)` rpkbwp. The CSP's (10 : N) list has wpkbwp 18, wpkbrp 19,
+    rpkbwp 1a and rpkbrp 1b;
+  - `[a1]` pmp_ncab (46f3), the cell the CSP's write_packet reads.
+- The names are HELD. Their expansion (receive packet buffer base, limit,
+  write pointer, read pointer) is INFERENCE.
+- Callers: proceed's event arm (21dc), 02ee, 0356 / 0358 (after 035c-035d
+  read (10 : a1)), 05c8, 4726 and 46a6.
+- 21dc runs when pstr bit 19 is set. 21d8 tests the bit, and 21d9 jumps
+  to 21e0 when it is clear, as the pinned run (bit 16 only) does.
+- So pstr bit 19 = "a packet arrived": INFERENCE. VPIM's packet arrival is
+  SCR flag 0, in PIM/s numbering, so it is lineage only.
+- What sets bit 19 is NOT found.
+
+**The probes.** Each starts from the 1157 state with PE 0's network
+words laid as the held CSP leaves them. The entry is OURS: a micro call
+to 46eb in place of 21dc's. The steps are never matched.
+
+| probe | words | stop |
+|---|---|---|
+| `receive` | 5 (46eb-46ef) | 46f0: (10 : 1a) rpkbwp never written |
+| `receive_after_start_net` | 24 + 6 | 46f1: CNDF 1 (rassy `cond carry`) on rpkbwp vs rpkbrp |
+
+- START's 20ae and 20af write (10 : 1a) and (10 : 1b) (:= [ba] and
+  [ba] - 1), inside START's call to 209f (209f-20c0, ending in a return).
+  u3e runs only 209f-20a8 (`u3_goals.CRR_ARM_END` = 20a9).
+- The second probe runs 20a9-20c0 first (OURS order: after idle, not in
+  START). Its 20aa read takes the MAR of the word before (e0004780). So
+  its writes to (10 : 18), (10 : 19) and the cells 44, 47, 4c, 67, 68,
+  6a, 800 and 900 are not evidence.
+- Neither probe reads the packet words. The injection `no_net_words`
+  moves neither probe, which is the OBSERVED form of that.
+
+**Item 4: the stadr reader is found.**
+- The old scan of the 1a0 + N pairs looked for the N word first. The
+  other order (the 1a0 word first, then N on the same S2 select;
+  `PARAM_READERS_BASE_FIRST`) finds 2032-2033.
+- That is **`execute_first_predicate`**, decode 379 (PIMOS assembler
+  opcode 23 79, `docs/kl1_encoding.md`: HELD name). It loads pc (R04)
+  from [(10 : 4b)] (2034-2036).
+- `readme/u2.md` read that cell as bmadr, by place. The CSP's mreg/2
+  names (10 : 4b) stadr.
+- So ipl/1's stadr = {COD, e0001e81} (ipl:boot/0) is read by an
+  instruction, not by the boot.
+- No word reads bmadr (49) in either form.
+- A guess, NOT taken: that cell 200 (where the 200 arm starts the PE)
+  holds `execute_first_predicate`. Nothing held lays cell 200.
+
+**The missing pieces, narrowed** (there were five):
+1. The 20c path: unchanged. Nothing sends to an idle PE.
+2. Cell 200: still not held. New: execute_first_predicate is the held
+   instruction that turns stadr into pc.
+3. Packet receive: the routine is **identified** (46eb). It is blocked
+   first by START's network set-up 20a9-20c0, which u3e does not run
+   (20aa's address form), then by 46f1's CNDF 1. Who sets pstr bit 19 is
+   not found.
+4. The PE processes: done (alive/1), and the CSP reaches its wait. The
+   pseudo_multi_psi process that drains the packet stream is not run
+   (an OURS hop to send_to_PE/2).
+5. `throw_goal_and_read/5`: still not held.
+
+**Injections, OBSERVED.**
+- `u3e_packet.py --inject`, 7 of 7 caught:
+  - no_net_words: net_words
+  - entry_46ec: receive, receive_after_start_net
+  - skip_start_net: receive_after_start_net
+  - rpkb_swap: both probes
+  - guard_bit_18: guard
+  - callers_jumps_only: callers
+  - routine_imm_em1: routine
+- `tools/inject_run.py tools/injections/csp_after_start.json`: 14
+  injections, listed in the test's header.
