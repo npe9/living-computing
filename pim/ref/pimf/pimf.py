@@ -779,3 +779,4 @@ def _load_code():
 
 
 code = _load_code()
+import float as float_family  # noqa: E402,F401  (F3 family (F): the floating-point built-ins; after bodies)

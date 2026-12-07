@@ -56,6 +56,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 | [`readme/family_e.md`](readme/family_e.md) | 236 | F3 family (E): the code and module built-ins (`new_instruction`, `hash_on_constant`, `atom`, `predicate_to_code`) from SYNTHETIC pre-states (`synth_code.py`); value_to_tag at 1ead; the FINDINGs (2430's MRB-off write-back, a negative Arity) |
+| [`readme/family_f.md`](readme/family_f.md) | 189 | F3 family (F): the floating-point built-ins (23:E6, 23:FC, 23:FD, the bodies 22:CE / 22:CF, 23:6E on non-extended operands) from SYNTHETIC pre-states (`synth_float.py`); no FPU chip, single floats on the integer ALU; FINDINGs: ties round away from zero, NaN fails every compare and propagates through + - * /, inf = inf fails, -2^31 to integer fails |
 | [`readme/family_h.md`](readme/family_h.md) | 194 | F3 family (H): save, restore, current_processor, current_node, calculate_priority_from_current, system_timer, start_shoen, allow_shoen_resource_report, add_shoen_resource, raise from SYNTHETIC pre-states (`synth_shoen.py`); the save area at (10 : 1100); FINDINGs (tags not stamped, raise waits for Info); create_shoen, enqueue_goal_to_processor, set_timer (22:FF is modname_to_module), to_processor left |
 | [`readme/family_g.md`](readme/family_g.md) | 255 | F3 family (G): data, unify and wait (`tag_and_value`, `get_integer`, `read_atom`, `mark_element`; then the waits, `get_constant`, `jump`, `diff`) from SYNTHETIC pre-states (`synth_data.py`); the FINDINGs, the OPEN CNDF 5 question, `unify_step` not a firmware kind |
 
@@ -302,6 +303,17 @@ modname_to_module) and to_processor (pimm.py's own opcode) left.
 All four F3 SYNTHETIC harnesses: 72 kinds, 1279 cases (synth_check 52 /
 982, synth_scsi 6 / 91, synth_code 4 / 123, synth_shoen 10 / 83).
 Story: [`readme/family_h.md`](readme/family_h.md).
+**F3 family (F), SYNTHETIC (`synth_float.py`).** The floating-point
+built-ins run on the held words from pimf pre-states (u3e 67's guard,
+455's body): 26 kinds, 435 cases, 407 equal to `../pimf/float.py`, 26
+FINDINGs against pimm.py's contract (pinned by case), 1 STOP (the body's
+-2^31 exception path at 1927), 1 not decided; 493 held words. There is
+no FPU: the held words do IEEE single on the integer ALU, and round ties
+away from zero (369b / 369c), fail every compare on a NaN, propagate a
+NaN through + - * /, fail inf = inf, and fail -2^31 to integer. The
+extended float itself (23:6E on an extended operand, 23:6F, 22:BC-BF)
+remains.
+Story: [`readme/family_f.md`](readme/family_f.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`
 table; the observed failure sets are written in the step that added
