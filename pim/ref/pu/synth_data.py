@@ -6,6 +6,10 @@ held words from SYNTHETIC pre-states (ref/pu/readme/family_g.md).
     python3 ref/pu/synth_data.py --suite           pins and injections (run_tests.sh)
     python3 ref/pu/synth_data.py --inject NAME [KIND ...]
     python3 ref/pu/synth_data.py --observe         print the values to pin
+    python3 ref/pu/synth_data.py --words           the distinct held words run
+    python3 ref/pu/synth_data.py --new-words [KIND ...]  those run by no other run
+                     (check_pu, u2_append, u3_goals, u3e_ipl, synth_check,
+                     synth_scsi; each in its own process; about 1 min)
 
 The method is ref/pu/synth_check.py's (family (A)): each case takes the
 model's (ref/pimf) state at one of synth_check's bases (u3e's step 67, a
@@ -351,11 +355,44 @@ def report(kinds, verbose=False, quiet=False):
     return out
 
 
-def held_words():
+def held_words(kinds=None):
     w = set()
-    for k in CASES:
+    for k in kinds or CASES:
         for c in CASES[k]:
             w |= run_case(c)[1]
+    return w
+
+
+OTHER_RUNS = ('check_pu', 'u2_append', 'u3_goals', 'u3e_ipl', 'synth_check', 'synth_scsi')
+_OTHER = r"""
+import contextlib, importlib, io, sys
+sys.path.insert(0, %r)
+import pu
+seen, ev = set(), pu.PU.evaluate
+def evaluate(self, upc):
+    c = ev(self, upc)
+    seen.add(c['micro_pc'])  # every word evaluated, as pu_coverage.py
+    return c
+pu.PU.evaluate = evaluate
+m = importlib.import_module(%r)
+with contextlib.redirect_stdout(io.StringIO()):
+    try:
+        m.main([%r])
+    except SystemExit:
+        pass
+print(' '.join('%%x' %% u for u in sorted(seen)))
+"""
+
+
+def other_words():
+    """the words every other run evaluates, each run in its own process (the
+    synth harnesses' apply_* sets are module-global)"""
+    import subprocess
+    w = set()
+    for name in OTHER_RUNS:
+        out = subprocess.run([sys.executable, '-c', _OTHER % (HERE, name, name)],
+                             capture_output=True, text=True, check=True).stdout
+        w |= {int(x, 16) for x in out.split()}
     return w
 
 
@@ -586,6 +623,13 @@ def main(argv):
         INJECTIONS[name]()
     if '--words' in argv:
         print(' '.join('%04x' % u for u in sorted(held_words())))
+        return 0
+    if '--new-words' in argv:
+        mine = held_words([TAV if a == 'tag_and_value' else a for a in args])
+        new = sorted(mine - other_words())
+        print(' '.join('%04x' % u for u in new))
+        print('synth_data: %d distinct held words run, %d run by no other run (%s)'
+              % (len(mine), len(new), ', '.join(OTHER_RUNS)))
         return 0
     kinds = [TAV if a == 'tag_and_value' else a for a in args] or list(CASES)
     t0 = time.time()

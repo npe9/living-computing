@@ -96,7 +96,10 @@ PU_OPEN = [
      ' EM2 8 (prior) = the Am29332 PRIORITIZE, the leading zeros, at 2525 (PRIOR_WORDS,'
      ' SYNTHETIC, the divide; a count below the leading zeros NOT discriminated: 2527 loops)'
      ' and 2559 (FAMA5_PRIOR_WORDS, SYNTHETIC, multiply_extended; again NOT discriminated'
-     ' below: 255b loops); the other 14 prior words raise'),
+     ' below: 255b loops); the other 14 prior words raise; SYNTHETIC 18dd stamps the result'
+     ' INTo under TGIF 2 (TTV_STAMP_WORDS, F3 family (G), ref/pu/synth_data.py: 11 kinds 114'
+     ' cases, 87 equal, 13 FINDING, 4 OPEN: CNDF 5 values-only compare at read_atom /'
+     ' wait_constant / diff, get_constant\'s MRB-on cell)'),
     ('END_WORD_R04', 'u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE,'
      ' held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-as-stored'
      ' form (DEREF_REG_STORED, OURS)'),

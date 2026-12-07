@@ -544,7 +544,9 @@ suite at the end.
     cases, 87 equal, 13 FINDINGs, 4 OPEN, 10 UNREACHED / STOP; 176 held
     words; 34 injections. New FINDING: get_constant through a REFx binds
     {ATOMx, C}. New OPEN: wait_constant and diff compare an integer and
-    an atom of the same number equal (CNDF 5 on the values).
+    an atom of the same number equal (CNDF 5 on the values); get_constant
+    copies a constant cell held MRB-on with its tag (VPIM turns it off).
+    147 of the 176 words run by no other run (`synth_data.py --new-words`).
   - Remaining: put_vector (STOP 320c shift_left / 320d select d EM1 1e,
     not decided in pu.py), read_eagerly, unbound.
 
