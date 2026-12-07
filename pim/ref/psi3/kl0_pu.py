@@ -141,6 +141,13 @@ FORMS0 = {
     # MDR1 and go to the multiply 1412 / the divide 1439.
     0x148: ('x_c8', None, ()),
     0x149: ('x_c8', None, ()),
+    # multiply / divide (blt 42 / 43) have add's nano-code but MAF, so
+    # add's form (OURS, with support: 1140 / 1150 go to the same multiply
+    # 1412 / divide 1489 on two integers).  No held cell of them runs in
+    # the census (their held uses are on floats); the SYNTHETIC sweep
+    # runs them on integers.
+    0x142: ('xy_imm', None, ()),
+    0x143: ('xy_imm', None, ()),
     # get_integer A, n (OURS, with support): 0026 compares MDR1 - MDR2
     # (CNDF 5, eq) and case_branches (JMPF 3) to 0010 | TDAR, where the
     # TGT byte of an integer (tag 0, column 7 - 1 = 6) is 08: 0018 ends

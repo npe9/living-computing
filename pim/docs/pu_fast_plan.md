@@ -637,15 +637,17 @@ suite at the end.
     multiply and divide routines take their image-2 twins' readings,
     word-scoped. Over 10 kinds: 559 held samples, 432 equal, 0 differ,
     127 STOP.
-  - A SYNTHETIC sweep of 7 kinds ran 330 cases: 276 equal and 43
-    FINDING. The FINDING: a 32-bit overflow traps at 682c, where
-    `psi/kl0.py` computes an unbounded integer. In 11 more cases kl0.py
-    refuses; there the held divide_constant truncates a negative
-    dividend toward zero.
-  - 27 injections, 26 caught.
-  - syspsi addresses 32K words (no address bit 15 anywhere).
-    Int-to-float conversion rounds in microcode. Whether float
-    arithmetic uses the FPP is not decided.
+  - A SYNTHETIC sweep of 15 cells, 9 kinds, ran 686 cases: 474 equal
+    and one FINDING in 98 cases: a 32-bit overflow traps at 682c, where
+    `psi/kl0.py` computes an unbounded integer. In 114 more cases
+    kl0.py refuses (a divide with a negative operand, or by zero); the
+    held words truncate toward zero (99), trap (11) or STOP (4).
+  - 31 injections (4 of them rival readings), 29 caught; `div_alf_ovf_false` is not discriminated.
+  - syspsi addresses 32K words (no address bit 15 anywhere). Integer
+    multiply / divide are microcode loops, not the FPP the thesis
+    p.130 names. Int-to-single appears to round in microcode (read,
+    not executed: INFERENCE; tie rule open). Whether float arithmetic
+    uses the FPP is not decided.
   - Next: environment / choice-point frames and the S-stage dereference
     (KL0 ref / undef tags).
 

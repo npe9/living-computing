@@ -38,14 +38,15 @@ Files: `sysidat.py` (the decode table), `kl0_pu.py` (the KL0 PU: ref/pu's
   variable binds through memory). The lockstep stretch `paragraph##
   predicate_bottom_icon` `draw_box/7` @39-@58 (`p_icon2.esp:43-51`)
   still matches **32 of 32, STOP @59 `get_list`**.
-- **SYNTHETIC sweep**: the held cells of 7 kinds run again on 330
-  integer operand sets: 276 equal, **43 FINDING** (32-bit overflow:
-  the held words trap at 682c, `psi/kl0.py` computes an unbounded
-  integer), 11 where kl0.py refuses (negative dividends: the held
-  divide_constant truncates toward zero).
+- **SYNTHETIC sweep**: 15 cells of 9 kinds run on 686 integer operand
+  sets: 474 equal, **one FINDING in 98 cases** (32-bit overflow: the
+  held words trap at 682c, `psi/kl0.py` computes an unbounded integer),
+  114 where kl0.py refuses (a negative operand of a divide: the held
+  words truncate toward zero in 99, trap in 11, STOP in 4).
 - **Control store**: syspsi is a 32K-word store by its own layout (no
-  address field reaches bit 15). This agrees with TM-862, TR-564, TR-799,
-  Giho 65(6) Fig. 3 and the thesis p.124, and not with TM-858's 64 Kw.
+  address field reaches bit 15). This agrees with TM-862, TR-564,
+  Giho 65(6) Fig. 3 and the thesis p.124 (TR-799 not re-checked here),
+  and not with TM-858's 64 Kw.
 - **Floats**: the int-to-single and int-to-double conversions round and
   normalise in microcode. Whether float add, multiply and divide use the
   FPP is not decided ("Second milestone", Floats).
@@ -163,8 +164,8 @@ which has no set-up form.
 The "Moves" column of the first-milestone rows is what they moved on
 2026-12-06. Since the second milestone most also move the new kinds and
 the SYNTHETIC pins. The full observed set of every injection is
-`kl0_check.INJ_OBSERVED`, re-observed on 2026-12-07: 27 injections, 26
-caught.
+`kl0_check.INJ_OBSERVED`, re-observed on 2026-12-07: 31 injections, 29
+caught (`no_scope_guard` and `div_alf_ovf_false` move nothing).
 
 | Injection | What it plants | Moves (observed) |
 |---|---|---|
@@ -176,7 +177,7 @@ caught.
 | `blt_class0` | the same in the harness | ADD, SUB, ADDcnst, SUBcnst, GVART, seq, total |
 | `opd_xy_swap` | DSTF/SC1F 9 <-> a (A[x] <-> A[y]) | GVART, PVALT, PINT |
 | `opd_b_is_x` | DSTF/SC1F b = A[x] | ADD, ADDcnst, SUBcnst, seq (SUB's one sample has R = A) |
-| `c16_unsigned` | put_integer's immediate not sign-extended | PINT |
+| `c16_unsigned` | put_integer's / get_integer's immediate not sign-extended | PINT, synth GINT 2700ffff |
 | `int_tag1` | the projection's int tag 1 (atom 0) | ADD, ADDcnst, SUBcnst, PINT, seq |
 | `twin_off_put_value_as_integer` | put_value_t given put_integer's form | PVALT |
 | `s_cond_false` | the S stage's COND false | ADD, SUB, ADDcnst, SUBcnst, seq |
@@ -198,6 +199,10 @@ caught.
 | `div_const_off` | 1494 / 1498 / 149b EM1 constant not carried | DIVcnst, synth DIVcnst, refused |
 | `div_j1_off` | 1496's own COND not carried | DIVcnst, synth DIVcnst, refused |
 | `gint_form_off` | get_integer has no form | GINT, total, synth GINT |
+| `mul_cnd1_borrow` | 1414 / 1418 / 1419 read as a borrow (rival reading) | synth MULcnst (10 DIFFER), MUL |
+| `div_prior_plus1` | prior read as count + 1 (rival reading) | DIVcnst (5 DIFFER), synth DIVcnst, DIVIDE, refused |
+| `div_alf_ovf_false` | 1490's alf_overflow always false (rival reading) | nothing: no sample overflows there (NOT discriminated) |
+| `c8_in_mdr1_muldiv` | multiply / divide_constant's operands swapped | DIVcnst (19 DIFFER), synth DIVcnst, refused; the multiply is symmetric |
 
 ## Second milestone (2026-12-07)
 
@@ -259,41 +264,72 @@ it is evaluated:
   Before, a read of one stopped the run at once (the divide at 1490,
   W14).
 
-Without J1_CNDF at 1496, and before 1485 / 1486 were carried, every
-divide sample DIFFERED (the quotient was wrong). So the carried
-readings are discriminated by the quotient, not merely admitted
-(injections `div_*`).
+What the injections show about the carried readings (observed
+2026-12-07, `--inject NAME --suite`):
+
+- **Discriminated** (a wrong reading gives a wrong answer, DIFFER):
+  `div_j1_off` (1496 read by the generic COND: 22 DIFFER),
+  `div_prior_plus1` (prior read as count + 1: 5 DIFFER, the rest STOP),
+  `mul_cnd1_borrow` (1414 / 1418 / 1419 as a borrow, not a carry: the
+  held samples stay equal, 10 SYNTHETIC cases DIFFER), `c8_in_mdr1_muldiv`
+  (the constant in MDR1: the divide DIFFERs 19 + 57; the multiply is
+  symmetric and does not move), `cnd5_ne` (GINT 7 DIFFER),
+  `c16_unsigned` (the held `27 00 ffff` cell: 1 DIFFER).
+- **Needed only** (without the reading the run STOPs; no rival
+  reading was tried): `mul_shift_off`, `mul_jr_off`, `div_shift_off`,
+  `div_const_off`, `div_alf_ovf_off`, `seed_stale_off`, `tgt_*`.
+- **Not discriminated**: `div_alf_ovf_false` (1490's alf_overflow read
+  as always false) moves nothing. No sample overflows there.
 
 ### SYNTHETIC sweep (`--synth`, pinned)
 
-The first held cell of each kind is run again with its register bytes
-and constant as the held code has them, A[x] (and A[y]) taking every
-value of `SYNTH_VALUES` (pairs from `SYNTH_PAIRS`). Each result is
-compared with `psi/kl0.py`'s own `op_` method on the same registers (a
-bare Machine; kl0.py is unchanged).
+Each cell is run with the register bytes and constant it has, A[x]
+(and A[y]) taking every value of `SYNTH_VALUES` (pairs from
+`SYNTH_PAIRS`). The cells are: the first held cell of each kind; each
+other held constant of multiply_constant / divide_constant (on the first
+cell's registers); the held `27 00 ffff` (`fep_message_assembler
+take_argument/5` @17d, which the census does not reach); and SYNTHETIC
+cells for multiplier 7, divisors 3 and 10, and multiply / divide (blt
+42 / 43). multiply / divide have no executed held cell (their held uses
+are on floats) and are given add's form: they have add's nano-code but
+MAF, and 1140 / 1150 go to the same loops 1412 / 1489 (OURS, with
+support). Each result is compared with `psi/kl0.py`'s own `op_` method
+on the same registers (a bare Machine; kl0.py is unchanged).
 
-| Kind | Cases | Equal | FINDING | Model refuses |
+| Cell | Cases | Equal | FINDING | Model refuses |
 |---|---|---|---|---|
-| ADD | 100 | 82 | 18 | |
-| SUB | 100 | 82 | 18 | |
-| ADDcnst | 26 | 25 | 1 | |
-| SUBcnst | 26 | 25 | 1 | |
-| MULcnst (constant 4) | 26 | 21 | 5 | |
-| DIVcnst (constant 4) | 26 | 15 | | 11 |
-| GINT | 26 | 26 | | |
+| ADD 40010302 | 100 | 82 | 18 | |
+| SUB 41000400 | 100 | 82 | 18 | |
+| MUL 42010201 (SYNTHETIC) | 100 | 57 | 43 | |
+| DIVIDE 43010201 (SYNTHETIC) | 100 | 30 | | 70 |
+| ADDcnst 45030103 | 26 | 25 | 1 | |
+| SUBcnst 46020107 | 26 | 25 | 1 | |
+| MULcnst 48000700 (SYNTHETIC, x7) | 26 | 21 | 5 | |
+| MULcnst 48030404 (x4) | 26 | 21 | 5 | |
+| MULcnst 48031404 (x20) | 26 | 19 | 7 | |
+| DIVcnst 49000300 (SYNTHETIC, /3) | 26 | 15 | | 11 |
+| DIVcnst 49000a00 (SYNTHETIC, /10) | 26 | 15 | | 11 |
+| DIVcnst 49030203 (/2) | 26 | 15 | | 11 |
+| DIVcnst 49030403 (/4) | 26 | 15 | | 11 |
+| GINT 2700ffff (held, not reached) | 26 | 26 | | |
+| GINT 27010005 | 26 | 26 | | |
 
-- **FINDING (43)**: on a result beyond 32 bits, the held words take the
+- **FINDING, one kind of difference, 98 cases**: on a result beyond 32 bits, the held words take the
   exception entry 682c. ADD goes 1120 (CNDF 7 EM1 09, the overflow) ->
   1121, which ends only without overflow -> 1122 -> 1129 -> 1128 -> 682c.
-  SUB does the same from 1130. The multiply goes through its tail 1436 ->
-  1429 -> 142a. `psi/kl0.py` computes the
+  SUB does the same from 1130. The multiplies go through the loop's
+  tail 1436 -> 1429 -> 142a. `psi/kl0.py` computes the
   unbounded Python integer (e.g. 2147483647 + 1 = 2147483648). This is a
   gap in the PSI side, not acted on here: `psi/` belongs to another
   agent's path.
-- **Model refuses (11)**: `psi/kl0.py` refuses divide_constant of a
-  negative dividend ("rounding of a negative quotient unwitnessed").
-  The held words truncate toward zero: -1 / 4 = 0, -7 / 4 = -1, -10 / 4
-  = -2, -2147483648 / 4 = -536870912. These are pinned in
+- **Model refuses (114)**: `psi/kl0.py` refuses a divide with a
+  negative operand ("rounding of a negative quotient unwitnessed") and
+  a divide by zero. The held words truncate toward zero in all 99 such
+  cases with an answer (divisors 2, 3, 4, 10 and DIVIDE's divisors of
+  either sign): -7 / 4 = -1, -10 / 3 = -3, -1 / -1 = 1, -2147483648 / 4
+  = -536870912. They take the exception 682c for a zero divisor (10)
+  and for -2147483648 / -1 (1). Four cases (0 / a negative) STOP at
+  1482, whose flag sw01 the model does not give. All are pinned in
   `SYNTH_REFUSED_PINNED`, as an input for the PSI side.
 - get_integer: the held cell's immediate succeeds and every other value
   fails, as the model does. This discriminates CNDF 5's polarity and the
@@ -341,10 +377,12 @@ table is 64 tags x 8 columns = 512 bytes.
   jump) is not decided.
 - **int -> double (NtoDFLT, blt 60)**: 1338 -> 1d13-1d19 -> 1e83-1e8e.
   It normalises in microcode (prior, shift) and splits the mantissa
-  over two words written to memory. This is exact, so no rounding is
-  needed.
-- Neither path has a bus or memory command other than 1eb6's read of
-  [R05], which leads to the exception exit.
+  over two words written to memory (1342 / 1343, 1e89 / 1e8a). This is
+  exact, so no rounding is needed.
+- These were read from the words, not executed (INFERENCE), and the
+  walk stopped at 6800 (shared code). On the words walked, no field
+  that rassy names `edr` was identified; the memory writes above and
+  1eb6's read of [R05] are ordinary memory operations.
 - **Float add / multiply / divide**: not traced. multiply / divide's
   integer arms are the microcode loops above. Their float arms go into
   shared code (6800 and above) that this milestone does not follow.
@@ -352,9 +390,13 @@ table is 64 tags x 8 columns = 512 bytes.
   (EDR: Giho Fig. 3's bus to the FPP), but which microword field values
   those are is not decoded. So **whether the float arithmetic calls the
   FPP is not decided**.
-- The thesis's "FPP does mul/div" (p.130, `docs/psi_microword.md` 3b)
-  does not hold for KL0's integer multiply_constant / divide_constant.
-  Those run in the PU's microcode and were executed equal here.
+- The thesis p.130 (PDF p.69, page image checked) says that multiply
+  and divide are done fast with the floating-point processor, so the
+  ALU has no function for them. syspsi's KL0 integer multiply / divide
+  / multiply_constant / divide_constant are instead loops of ALU shifts
+  and adds in the PU's microcode (1412-1430, 1489-14a4), executed equal
+  here. INFERENCE: the thesis describes the PSI-III design target, and
+  this firmware does integer multiply and divide without the FPP.
 
 ## INFERENCE list
 

@@ -394,33 +394,66 @@ def model_op(ct, v, pre):
 
 
 def refused_answers(srows):
-    """{dividend: the held words' quotient} of the REFUSED rows."""
+    """{'cell dividend': the held words' quotient} of the REFUSED rows."""
     out = {}
     for k, ops, lab, det in srows:
-        if lab == 'REFUSED' and ' = ' in det:
-            out[ops[0]] = int(det.rsplit(' = ', 1)[1])
-        elif lab == 'REFUSED':
-            out[ops[0]] = det
+        if lab == 'REFUSED':
+            out['%s %d' % (k.split()[-1], ops[0])] = int(det.rsplit(' = ', 1)[1]) \
+                if ' = ' in det else det
     return out
 
 
-def synth(samples):
-    """-> {kind name: Counter of labels}, [(kind, operands, label, detail)]"""
-    first = {}
+# Cells swept beside each kind's first held cell: every other held
+# constant of multiply_constant / divide_constant (HELD cells), the held
+# get_integer cell `27 00 ffff` that the census does not reach
+# (fep_message_assembler take_argument/5 @17d, psi/kl0.py op_get_integer's
+# witness of the sign extension; KNOWN-PLAINTEXT there), and SYNTHETIC
+# cells for constants no held cell has (multiplier 7, divisors 3 and 10)
+# and for multiply / divide (blt 42 / 43: no executed held cell; held
+# uses are on floats, kl0_opcodes.tsv), run from add's registers.
+SYNTH_HELD_CONST = (0x148, 0x149)
+SYNTH_EXTRA = ((0x027, 0x2700ffff, 'held, not reached', 0x027),
+               (0x148, 0x48000700, 'SYNTHETIC cell', 0x148),
+               (0x149, 0x49000300, 'SYNTHETIC cell', 0x149),
+               (0x149, 0x49000a00, 'SYNTHETIC cell', 0x149),
+               (0x142, 0x42010201, 'SYNTHETIC cell', 0x140),
+               (0x143, 0x43010201, 'SYNTHETIC cell', 0x140))
+
+
+def synth_cells(samples):
+    """[(kind index, the first held sample of the kind, cell value)]"""
+    first, cells, seen = {}, [], set()
     for smp in samples:
         idx = kind(smp)
-        if idx in SYNTH_KINDS and idx not in first:
+        if idx not in SYNTH_KINDS:
+            continue
+        if idx not in first:
             first[idx] = smp
+            cells.append((idx, smp, smp[3]))
+            seen.add((idx, smp[3] >> 8 & 255))
+        elif idx in SYNTH_HELD_CONST and (idx, smp[3] >> 8 & 255) not in seen:
+            seen.add((idx, smp[3] >> 8 & 255))
+            # the constant of this held cell, the registers of the first
+            cells.append((idx, first[idx], first[idx][3] & ~0xff00 | smp[3] & 0xff00))
+    for idx, v, _why, base in SYNTH_EXTRA:
+        if base in first:
+            cells.append((idx, first[base], v))
+    return sorted(cells, key=lambda c: (c[0], c[2]))
+
+
+def synth(samples):
+    """-> {'kind cell': Counter of labels}, [(kind cell, operands, label, detail)]"""
     out, rows = {}, []
-    for idx in SYNTH_KINDS:
-        if idx not in first or idx not in kl0_pu.FORMS0:
+    for idx, smp, v in synth_cells(samples):
+        if idx not in kl0_pu.FORMS0:
             continue            # under an injection: the kind is not run (its pin moves)
-        cid, off, ct, v, pre, post, went_on = first[idx]
+        cid, off, ct, _v, pre, post, went_on = smp
         a, b = (v >> 16) & 255, (v >> 8) & 255
         form = kl0_pu.FORMS0[idx][0]
         cases = [(x,) for x in SYNTH_VALUES] if form != 'xy_imm' else \
             [(x, y) for x in SYNTH_PAIRS for y in SYNTH_PAIRS]
-        cnt = out.setdefault(name(idx), collections.Counter())
+        key = '%s %08x' % (name(idx), v)
+        cnt = out.setdefault(key, collections.Counter())
         for ops in cases:
             pre2 = {r: t for r, t in pre.items() if isinstance(t, int) and not isinstance(t, bool)}
             pre2[a] = ops[0]
@@ -441,16 +474,18 @@ def synth(samples):
                     w = pu.an.get(c)
                     held = 'the held words %s' % (
                         'leave by %s %04x' % pu.reached if pu.reached else
+                        'write no integer to A%02x (%r)' % (c, w)
+                        if not (isinstance(w, tuple) and isinstance(w[1], int)) else
                         'give A%02x = %d' % (c, w[1] - (1 << 32) if w[1] >> 31 else w[1]))
                 except (S.SStageUnknown, PU.Unmodelled) as e:
                     held = 'STOP %s' % e
-                rows.append((name(idx), ops, lab, held))
+                rows.append((key, ops, lab, held))
                 cnt[lab] += 1
                 continue
             res, det, _ = run_sample(ct, v, pre2, m[1], m[0])
             cnt[res] += 1
             if res != 'equal':
-                rows.append((name(idx), ops, res, det))
+                rows.append((key, ops, res, det))
     return out, rows
 
 
@@ -471,21 +506,79 @@ PINNED = {
     'blt 49 DIVcnst': (23, 22, 0, 0, 1, 2, 1, '7 paths, sha1 b9344429b89a'),
     'pmi 27 GINT': (47, 7, 0, 0, 40, 2, 1, '0026 0018 / 0026 0018 0019 -> fail'),
 }
-# the SYNTHETIC sweep (--synth): {kind: {label: count}} and the held words'
-# answers where psi/kl0.py refuses (divide_constant of a negative dividend
-# by the held cell's constant 4)
-SYNTH_PINNED = {
-    'blt 40 ADD': {'equal': 82, 'FINDING': 18},
-    'blt 41 SUB': {'equal': 82, 'FINDING': 18},
-    'blt 45 ADDcnst': {'equal': 25, 'FINDING': 1},
-    'blt 46 SUBcnst': {'equal': 25, 'FINDING': 1},
-    'blt 48 MULcnst': {'equal': 21, 'FINDING': 5},
-    'blt 49 DIVcnst': {'equal': 15, 'REFUSED': 11},
-    'pmi 27 GINT': {'equal': 26},
-}
-SYNTH_REFUSED_PINNED = {-1: 0, -2: 0, -3: 0, -7: -1, -10: -2, -100: -25, -32768: -8192,
-                        -65536: -16384, -123456789: -30864197, -2147483647: -536870911,
-                        -2147483648: -536870912}
+# the SYNTHETIC sweep (--synth): {'kind cell': {label: count}} and the held
+# words' answers where psi/kl0.py refuses ({'cell dividend': quotient}:
+# divide_constant of a negative dividend; divisors 2 and 4 held, 3 and 10
+# SYNTHETIC cells)
+SYNTH_PINNED = {'blt 40 ADD 40010302': {'FINDING': 18, 'equal': 82},
+ 'blt 41 SUB 41000400': {'FINDING': 18, 'equal': 82},
+ 'blt 42 MUL 42010201': {'FINDING': 43, 'equal': 57},
+ 'blt 43 DIVIDE 43010201': {'REFUSED': 70, 'equal': 30},
+ 'blt 45 ADDcnst 45030103': {'FINDING': 1, 'equal': 25},
+ 'blt 46 SUBcnst 46020107': {'FINDING': 1, 'equal': 25},
+ 'blt 48 MULcnst 48000700': {'FINDING': 5, 'equal': 21},
+ 'blt 48 MULcnst 48030404': {'FINDING': 5, 'equal': 21},
+ 'blt 48 MULcnst 48031404': {'FINDING': 7, 'equal': 19},
+ 'blt 49 DIVcnst 49000300': {'REFUSED': 11, 'equal': 15},
+ 'blt 49 DIVcnst 49000a00': {'REFUSED': 11, 'equal': 15},
+ 'blt 49 DIVcnst 49030203': {'REFUSED': 11, 'equal': 15},
+ 'blt 49 DIVcnst 49030403': {'REFUSED': 11, 'equal': 15},
+ 'pmi 27 GINT 2700ffff': {'equal': 26},
+ 'pmi 27 GINT 27010005': {'equal': 26}}
+SYNTH_REFUSED_PINNED = {'43010201 -1': 0,
+ '43010201 -1073741825': -8,
+ '43010201 -2147483648': -17,
+ '43010201 -7': 0,
+ '43010201 0': 'STOP 1482: CNDF 7 EM1 11: flag sw01, value not given',
+ '43010201 1': 0,
+ '43010201 1073741824': 0,
+ '43010201 123456789': 0,
+ '43010201 2147483647': -1,
+ '43010201 7': 0,
+ '49000300 -1': 0,
+ '49000300 -10': -3,
+ '49000300 -100': -33,
+ '49000300 -123456789': -41152263,
+ '49000300 -2': 0,
+ '49000300 -2147483647': -715827882,
+ '49000300 -2147483648': -715827882,
+ '49000300 -3': -1,
+ '49000300 -32768': -10922,
+ '49000300 -65536': -21845,
+ '49000300 -7': -2,
+ '49000a00 -1': 0,
+ '49000a00 -10': -1,
+ '49000a00 -100': -10,
+ '49000a00 -123456789': -12345678,
+ '49000a00 -2': 0,
+ '49000a00 -2147483647': -214748364,
+ '49000a00 -2147483648': -214748364,
+ '49000a00 -3': 0,
+ '49000a00 -32768': -3276,
+ '49000a00 -65536': -6553,
+ '49000a00 -7': 0,
+ '49030203 -1': 0,
+ '49030203 -10': -5,
+ '49030203 -100': -50,
+ '49030203 -123456789': -61728394,
+ '49030203 -2': -1,
+ '49030203 -2147483647': -1073741823,
+ '49030203 -2147483648': -1073741824,
+ '49030203 -3': -1,
+ '49030203 -32768': -16384,
+ '49030203 -65536': -32768,
+ '49030203 -7': -3,
+ '49030403 -1': 0,
+ '49030403 -10': -2,
+ '49030403 -100': -25,
+ '49030403 -123456789': -30864197,
+ '49030403 -2': 0,
+ '49030403 -2147483647': -536870911,
+ '49030403 -2147483648': -536870912,
+ '49030403 -3': 0,
+ '49030403 -32768': -8192,
+ '49030403 -65536': -16384,
+ '49030403 -7': -1}
 PINNED_TOTAL = (24718, 98, 1489)     # executed, kinds executed, executed with a form
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 32, 32,
                'STOP @59: pmi 2a GLIST, no set-up form')]
@@ -522,6 +615,13 @@ INJECTIONS = {
     'div_const_off': lambda: kl0_pu.KL0_WORDS['MCF_EM1_CONST_WORDS'].clear(),
     'div_j1_off': lambda: kl0_pu.KL0_WORDS['J1_CNDF_WORDS'].clear(),
     'gint_form_off': lambda: kl0_pu.FORMS0.pop(0x027),
+    # rival readings (a wrong reading, not a missing one)
+    'mul_cnd1_borrow': lambda: PU.CND1_MODE.update({0x1414: 'borrow', 0x1418: 'borrow',
+                                                    0x1419: 'borrow'}),
+    'div_prior_plus1': lambda: PU.PRIOR_MODE.__setitem__(0, 'plus1'),
+    'div_alf_ovf_false': lambda: PU.ALF_OVF_FALSE.__setitem__(0, True),
+    'c8_in_mdr1_muldiv': lambda: kl0_pu.FORMS0.update({0x148: ('c8_mdr1', None, ()),
+                                                       0x149: ('c8_mdr1', None, ())}),
 }
 
 
@@ -547,36 +647,41 @@ def fmt_paths(ps):
     return '%d paths, sha1 %s' % (len(ps), hashlib.sha1(j.encode()).hexdigest()[:12])
 
 
-# OBSERVED (2026-12-06; second milestone 2026-12-07, every set re-observed):
+# OBSERVED (2026-12-06; second milestone 2026-12-07, every set re-observed
+# after the sweep was widened to 15 cells and 4 rival readings were added):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi a7 PINT, seq, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth refused',
-    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, seq, total, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth refused',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused',
     'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT',
-    'c16_unsigned': 'pmi a7 PINT',
-    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
+    'c16_unsigned': 'pmi a7 PINT, synth pmi 27 GINT 2700ffff',
+    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth refused',
     'twin_off_put_value_as_integer': 'pmi a3 PVALT',
-    'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD, synth blt 46 SUBcnst, synth blt 48 MULcnst',
-    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth blt 49 DIVcnst, synth refused',
-    'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst',
+    'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst 46020107',
     'no_scope_guard': '',
     'opaque_guard_off': 'pmi 21 GVART',
-    'tgt_52c0': 'pmi 27 GINT, synth pmi 27 GINT',
-    'tgt_col_tdpf': 'pmi 27 GINT, synth pmi 27 GINT',
-    'tgt_none': 'pmi 27 GINT, synth pmi 27 GINT',
-    'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT',
-    'leave_off': 'pmi 27 GINT, synth blt 40 ADD, synth blt 41 SUB, synth blt 45 ADDcnst, synth blt 46 SUBcnst, synth blt 48 MULcnst, synth pmi 27 GINT',
-    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst, synth pmi 27 GINT, synth refused',
-    'mul_cnd1_off': 'blt 48 MULcnst, synth blt 48 MULcnst',
-    'mul_shift_off': 'blt 48 MULcnst, synth blt 48 MULcnst',
-    'mul_jr_off': 'blt 48 MULcnst, synth blt 48 MULcnst',
-    'div_prior_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
-    'div_shift_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
-    'div_alf_ovf_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
-    'div_const_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
-    'div_j1_off': 'blt 49 DIVcnst, synth blt 49 DIVcnst, synth refused',
-    'gint_form_off': 'pmi 27 GINT, total, synth pmi 27 GINT',
+    'tgt_52c0': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'tgt_col_tdpf': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'tgt_none': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'leave_off': 'pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth refused',
+    'mul_cnd1_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    'div_prior_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_shift_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_alf_ovf_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_const_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_j1_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'gint_form_off': 'pmi 27 GINT, total, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'mul_cnd1_borrow': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    'div_prior_plus1': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_alf_ovf_false': '',
+    'c8_in_mdr1_muldiv': 'blt 48 MULcnst, blt 49 DIVcnst, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
 }
 
 
@@ -590,7 +695,9 @@ def injections(check=False):
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         moved = [l.split(': got')[0][len('FAIL kl0_check '):] for l in p.stdout.splitlines()
                  if l.startswith('FAIL kl0_check ')]
-        crash = p.returncode not in (0, 1) and p.stdout.strip().splitlines()[-1:]
+        # a traceback also exits 1, as a FAIL does: look for it
+        crash = (p.returncode not in (0, 1) or 'Traceback (most recent' in p.stdout) \
+            and p.stdout.strip().splitlines()[-1:]
         got = ', '.join(moved) if moved else (crash or [''])[0]
         if check:
             if got != INJ_OBSERVED.get(n):
