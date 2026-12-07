@@ -199,20 +199,23 @@ held words keep the old A[z] at an overflow where VPIM writes the
 wrapped result, and the body multiply's overflow exit writes A[y] :=
 W12, never set on its path), the
 bodies' y as a REFx, complement, add_extended, subtract_extended (DFF 3:
-no S-stage dereference). Family (A) 27 kinds; all families 41 kinds, 614
-cases, 546 equal, 53 exc-equal, 15 KNOWN_UNEQUAL.
+no S-stage dereference). Family (A) 27 kinds; all families then 41 kinds,
+614 cases, 546 equal, 53 exc-equal, 15 KNOWN_UNEQUAL (45 / 719 / 651
+since family (B)'s fourth milestone).
 Story: [`readme/family_a.md`](readme/family_a.md).
 
 **F3 family (B), SYNTHETIC (`synth_check.py`, `../pimf/vector.py`).**
 vector_element, b_vector_element, string, b_string, put_vector_N
 1 / 2 / 5 / 6, string_element, b_string_element, set_string_element
-(with the copy of an MRB-on string), new_string, vector and b_vector:
-14 kinds of family (B); all families then 38 kinds, 501 cases, 495 equal
-(41 / 614 / 546 since family (A)'s leftovers).
+(with the copy of an MRB-on string), new_string, vector and b_vector,
+change_element_size, string_less_than / string_not_less_than and
+search_character: 18 kinds of family (B); all families 45 kinds, 719
+cases, 651 equal, 53 exc-equal, 15 KNOWN_UNEQUAL (with family (A)'s
+leftovers).
 FINDINGs pinned: the guard copies the element without the vector's MRB
 (VPIM ORs it in); b_vector passes an MRB-on vector through (VPIM copies
-it). 1f0d decoded (rassy base(goto(jr), 1E30)). change_element_size,
-the string compares, copy / move / search remain.
+it). 1f0d decoded (rassy base(goto(jr), 1E30)). copy / move
+string_elements, search_characters and string_operation remain.
 Story: [`readme/family_b.md`](readme/family_b.md).
 
 **F3 family (D), SYNTHETIC (`synth_scsi.py`).** `scsi_init` and

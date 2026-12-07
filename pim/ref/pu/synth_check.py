@@ -709,6 +709,7 @@ def apply_famb2():
     apply_famb3()
     apply_famb4()
     apply_famb5()
+    apply_famb6()
 
 
 # a 1-bit string of 40 (two words, pad 24): the index past 32
@@ -1371,6 +1372,312 @@ FAMA4_INJECTIONS = {
 FAMA4_INJECT = None
 
 
+# -- F3 family (B), FOURTH MILESTONE (2026-12-06): string_less_than /
+# string_not_less_than (guards, 56cb / 56d2) and change_element_size (body,
+# 56f1); ref/pu/readme/family_b.md "fourth milestone".  Both call 5712-571d,
+# the descriptor's type (5713, & 7) and length (571b: the word count
+# shift_left 5 - type, less 571c's pad).  The readings (INFERENCE unless
+# marked, word-scoped, each with an injection), applied by apply_famb6():
+#  - shift_left (GSET_SHIFT_WORDS, rassy's name HELD-SOURCE, as 3af2): 571b
+#    (the length), 56e2 (the shorter length's bits: n << type), and
+#    change_element_size's 56ff, 5702, 5703, 570b, 570d.
+#  - J1 CNDF (J1_CNDF_WORDS, as 297a / 509e: the return word's own CNDF
+#    forms the COND the caller tests): 56e1 sign (type1 - type2), 56f0 sign
+#    (n1 - n2), 56ea / 56ef alf_carry (the word compare's latch).
+#  - MCF EM1 11 at 56e8 = '-- lc' and set_alf together (rassy's mc1 key 1
+#    '-- lc', mc2 key 1 set_alf, HELD-SOURCE table; EM1 = mc1 << 4 | mc2 as
+#    pu.MCF_NAMED reads 01 / 10).  A wrapper round PU.evaluate (no pu.py
+#    edit): the word evaluated as set_alf, R03 - 1 added.
+#  - cond alf_carry on a subtract's latch = a >= b unsigned (no borrow; as
+#    CNDF 1 carry, CND1_WORDS) at 56ea / 56ef: S2's word - S1's word, so
+#    COND = S1's word <= S2's.  A wrapper round PU.alf_cond.
+#  - FORMS (None, None) for the three kinds: each entry dereferences or
+#    loads its own operands (56cb @(r1), 56f1 calls 0d87).
+FAMB6_SHIFT_WORDS = {0x571b, 0x56e2, 0x56ff, 0x5702, 0x5703, 0x570b, 0x570d}
+FAMB6_J1_WORDS = {0x56e1, 0x56f0, 0x56ea, 0x56ef}
+FAMB6_MCF11_WORDS = {0x56e8}
+FAMB6_CARRY_WORDS = {0x56ea, 0x56ef}
+FAMB6_FORMS = {'string_less_than': (None, None), 'string_not_less_than': (None, None),
+               'change_element_size': (None, None)}
+FAMB6_SETS = {'mcf11': set(FAMB6_MCF11_WORDS), 'carry': set(FAMB6_CARRY_WORDS)}
+FAMB6_FLAGS = set()     # injections: 'carry_borrow', 'mcf11_no_lc'
+_EVALUATE = PU.PU.evaluate
+_ALF_COND = PU.alf_cond
+
+
+def _evaluate_famb6(self, upc):
+    if upc not in FAMB6_SETS['mcf11']:
+        return _EVALUATE(self, upc)
+    x = self.img[upc]
+    lc = self.r.get(3)
+    self.img[upc] = x & ~(0x3f << 10) | 0x01 << 10      # MCF EM1 01, set_alf
+    try:
+        c = _EVALUATE(self, upc)
+    finally:
+        self.img[upc] = x
+    if 'mcf11_no_lc' in FAMB6_FLAGS:
+        return c
+    if lc is None or PU.is_stale(lc):
+        raise PU.Unmodelled(upc, 'MCF 11 -- lc with R03 unset or not known')
+    c['reg_writes'] = list(c['reg_writes']) + [(('R', 3), (lc[0], (lc[1] - 1) & PU.M32))]
+    return c
+
+
+def _alf_cond_famb6(latch, name):
+    if name != 'alf_carry' or PU._UPC[0] not in FAMB6_SETS['carry']:
+        return _ALF_COND(latch, name)
+    if latch is PU.POISON or PU.is_poison(latch):
+        return PU.POISON
+    a, b, v = latch
+    if PU.is_stale(v) or PU.is_stale(a) or PU.is_stale(b):
+        return PU.STALE
+    ge = a[1] & PU.M32 >= b[1] & PU.M32
+    return (not ge) if 'carry_borrow' in FAMB6_FLAGS else ge
+
+
+def apply_famb6():
+    PU.PU.evaluate = _evaluate_famb6
+    PU.alf_cond = _alf_cond_famb6
+    PU.GSET_SHIFT_WORDS.update(FAMB6_SHIFT_WORDS)
+    PU.J1_CNDF_WORDS.update(FAMB6_J1_WORDS)
+    SU.FORMS.update(FAMB6_FORMS)
+    apply_famb6_sch()
+
+
+def clear_famb6():
+    FAMB6_FLAGS.clear()
+    FAMB6_SETS['mcf11'] = set(FAMB6_MCF11_WORDS)
+    FAMB6_SETS['carry'] = set(FAMB6_CARRY_WORDS)
+    FAMB6_SETS['const_em2'] = {0x559b}
+    PU.LONG_EM1_FREE_W_WORDS.update(FAMB6_SCH['LONG_EM1_FREE_W_WORDS'])
+
+
+# strings for the compare (8-bit unless said): 'ABCD', 'ABCE', 'ABCDEF',
+# 'ABCDE' + a zero element (6, the same words as S8's 5), '\xc1BCD' (a word
+# with its top bit set: unsigned vs signed), 32-bit {-1, 0}, the empty
+# string, a copy of S8, a 1-bit 40 differing from S1L in its last word,
+# 32-bit {1, 2, 3}, {1, 5, 3}, {0, 2, 3} (a word before the last differs);
+# for change_element_size, S8's and S1's elements with a pad that is NOT
+# zero (outside pimm.py's / VPIM's representation, which pads with zero):
+# only such a pad shows 5709-570c's clear of the bits past the end
+SA4, SB4, SF6, SZ6, SHI, SM1, SE0, S8C, S1M, T3, T3B, T3C, SG8, SG1 = (
+    0xe0400400 + 16 * k for k in range(14))
+FAMB6_SMEM = ((SA4, (ST.CDESC, 0x03000001)), (SA4 + 1, (INT, 0x41424344)),
+              (SB4, (ST.CDESC, 0x03000001)), (SB4 + 1, (INT, 0x41424345)),
+              (SF6, (ST.CDESC, 0x13000002)), (SF6 + 1, (INT, 0x41424344)), (SF6 + 2, (INT, 0x45460000)),
+              (SZ6, (ST.CDESC, 0x13000002)), (SZ6 + 1, (INT, 0x41424344)), (SZ6 + 2, (INT, 0x45000000)),
+              (SHI, (ST.CDESC, 0x03000001)), (SHI + 1, (INT, 0xc1424344)),
+              (SM1, (ST.CDESC, 0x05000002)), (SM1 + 1, (INT, 0xffffffff)), (SM1 + 2, (INT, 0)),
+              (SE0, (ST.CDESC, 0x03000000)),
+              (S8C, (ST.CDESC, 0x1b000002)), (S8C + 1, (INT, 0x41424344)), (S8C + 2, (INT, 0x45000000)),
+              (S1M, (ST.CDESC, 0xc0000002)), (S1M + 1, (INT, 0xa5a5a5a5)), (S1M + 2, (INT, 0x3d000000)),
+              (T3, (ST.CDESC, 0x05000003)), (T3 + 1, (INT, 1)), (T3 + 2, (INT, 2)), (T3 + 3, (INT, 3)),
+              (T3B, (ST.CDESC, 0x05000003)), (T3B + 1, (INT, 1)), (T3B + 2, (INT, 5)), (T3B + 3, (INT, 3)),
+              (T3C, (ST.CDESC, 0x05000003)), (T3C + 1, (INT, 0)), (T3C + 2, (INT, 2)), (T3C + 3, (INT, 3)),
+              (SG8, (ST.CDESC, 0x1b000002)), (SG8 + 1, (INT, 0x41424344)), (SG8 + 2, (INT, 0x45ffffff)),
+              (SG1, (ST.CDESC, 0x28000001)), (SG1 + 1, (INT, 0xa5a5a5bf)))
+
+
+def _s(a):
+    return (ST.STRG, a)
+
+
+EXT_SC = (('mem', FAMB_MEM + FAMB2_SMEM + FAMB6_SMEM), ('regs', (2, 1, 0)))
+SC_PAIRS = [(S8o, S16o), (S16o, S8o), (S1o, S32o), (S32o, S1o),
+            (_s(SA4), _s(SB4)), (_s(SB4), _s(SA4)), (S8o, _s(SF6)), (_s(SF6), S8o),
+            (S8o, _s(SZ6)), (_s(SZ6), S8o), (_s(SA4), _s(SHI)), (_s(SHI), _s(SA4)),
+            (_s(SM1), S32o), (S32o, _s(SM1)), (_s(SE0), _s(SA4)), (_s(SA4), _s(SE0)),
+            (_s(SE0), _s(SE0)), (S16o, S16o), (S8o, _s(S8C)), (S1Lo, _s(S1M)), (_s(S1M), S1Lo),
+            (_s(T3), _s(T3B)), (_s(T3B), _s(T3)), (_s(T3), _s(T3C)), (_s(T3C), _s(T3)),
+            (S16x, S8o),
+            (I(3), S8o), (S8o, (ATOM, 0x22))]
+SC_GUARD = famb('guard', EXT_SC, SC_PAIRS)
+EXT_CES = (('mem', FAMB_MEM + FAMB2_SMEM + FAMB6_SMEM), ('regs', (2, 1, 0)))
+CES_BODY = famb('body', EXT_CES, [(S8o, I(16)), (S8o, I(32)), (S8o, I(1)), (S8o, I(8)),
+                                  (S16o, I(8)), (S16o, I(1)), (S16o, I(32)),
+                                  (S32o, I(8)), (S32o, I(1)), (S32o, I(16)),
+                                  (S1o, I(8)), (S1o, I(16)), (S1o, I(32)),
+                                  (S1Lo, I(32)), (S1Lo, I(8)), (_s(SE0), I(16)), (_s(SF6), I(32)),
+                                  (S16x, I(8)), ((ST.STRGx, S8), I(32)), ((ST.REFx, SR), I(32)),
+                                  ((ST.REF, SR), I(32)), (S16o, R_I1), (S16o, X_I1),
+                                  (_s(SG8), I(16)), (_s(SG8), I(32)), (_s(SG8), I(1)), (_s(SG1), I(8)),
+                                  ((ST.STRGx, SG8), I(32))])
+FAMB6_CASES = {'string_less_than': SC_GUARD, 'string_not_less_than': SC_GUARD,
+               'change_element_size': CES_BODY}
+FAMB6_PIN = {'string_less_than': (28, 28, 45), 'string_not_less_than': (28, 28, 45),
+             'change_element_size': (28, 28, 82)}      # OBSERVED 2026-12-06
+FAMB6_UNEQUAL = set()
+FAMB6_INJECTIONS = {
+    'synth_sc_form_off': _inj_forms_off('string_less_than', 'string_not_less_than',
+                                        'change_element_size'),
+    'synth_sc_shl_off': _inj_famb2_off('GSET_SHIFT_WORDS', {0x571b, 0x56e2}),
+    'synth_ces_shl_off': _inj_famb2_off('GSET_SHIFT_WORDS', {0x56ff, 0x5702, 0x5703, 0x570b, 0x570d}),
+    'synth_sc_j1_56e1_off': _inj_famb2_off('J1_CNDF_WORDS', {0x56e1}),
+    'synth_sc_j1_56f0_off': _inj_famb2_off('J1_CNDF_WORDS', {0x56f0}),
+    'synth_sc_j1_56ea_off': _inj_famb2_off('J1_CNDF_WORDS', {0x56ea}),
+    'synth_sc_j1_56ef_off': _inj_famb2_off('J1_CNDF_WORDS', {0x56ef}),
+    'synth_sc_mcf11_off': lambda: FAMB6_SETS['mcf11'].clear(),
+    'synth_sc_mcf11_no_lc': lambda: FAMB6_FLAGS.add('mcf11_no_lc'),
+    'synth_sc_carry_off': lambda: FAMB6_SETS['carry'].clear(),
+    'synth_sc_carry_borrow': lambda: FAMB6_FLAGS.add('carry_borrow'),
+    'model_strcmp_signed': lambda: pimf.INJECTED.add('strcmp_signed'),
+    'model_strcmp_r03_off': lambda: pimf.INJECTED.add('strcmp_r03_off'),
+    'model_ces_copy_always': lambda: pimf.INJECTED.add('ces_copy_always'),
+    'model_ces_tail_off': lambda: pimf.INJECTED.add('ces_tail_off'),
+}
+
+# -- the same milestone: search_character (body, 5570; r6, two cells).  The
+# second cell's layout is HELD-SOURCE (PIMOS library/assembler/klb_opr.kl1
+# p(r6): Reg4 << 24 | Reg5 << 16 | Reg6 << 8; inst_tab.kl1 321 'r6'): A[w4]
+# the code, A[w5] ^Position, A[w6] ^NewString.  0d8a (@(r4): opd8, R03 :=
+# 4) reads byte 0 once 5579 has pulled the second cell into IR.  The
+# readings (INFERENCE unless marked, word-scoped, each with an injection):
+#  - 5579 pulls the second cell (PULL_WRBF_WORDS: SC2F 3 with WRBF set,
+#    rassy's dpt_ir_pull, HELD-SOURCE name; as 5060 / 3ae9 / 500b).
+#  - 55ac / 55c4 shift_left (GSET_SHIFT_WORDS): (Start & 3) << 1, the byte
+#    in the word, forward and from the rear.
+#  - 55ad / 55c5 write jr := the previous word's ALU result (DSTF e, EM1
+#    10, WRBF clear: rassy's 'jr', HELD-SOURCE name; SPECIAL_DST_WORDS, as
+#    1f0c / 5076), and 55ae / 55c6 (JMPF 1, EM3 d: rassy's
+#    base(goto(jr), N), HELD-SOURCE form) go to N | jr (MULTIWAY_JR_WORDS):
+#    55b0 / 55b2 / 55b4 / 55b6, the byte to start at (55c8-55ce from the rear).
+#  - JMPF 8 with CNDF 7 (lc_zero) is 'goto if cond' on the previous word's
+#    COND (JMPF8_FAMA_WORDS, rassy arm 8, as 3b0d): the unrolled byte /
+#    half-word loops 55b9-55bf, 55d4-55d8, 55e8 / 55ea, 55f9, 560a.
+#  - 560f (JMPF 6, select d with WRBF clear, EM1 11): W(EM1) = W11, the
+#    string (LONG_EM1_FREE_W_WORDS, as 3da2 / 3452).
+#  - 559b: the ALU constant is EM2 (1), which also feeds the S1 immediate
+#    (FAMB6_CONST_EM2_WORDS, a wrapper round PU.alu_const): 558f, the same
+#    step forward, has its constant in EM2 = 1 with EM2 otherwise free.
+FAMB6_SCH = {
+    'PULL_WRBF_WORDS': {0x5579},
+    'GSET_SHIFT_WORDS': {0x55ac, 0x55c4},
+    'SPECIAL_DST_WORDS': {0x55ad, 0x55c5},
+    'MULTIWAY_JR_WORDS': {0x55ae, 0x55c6},
+    'JMPF8_FAMA_WORDS': {0x55b9, 0x55bb, 0x55bd, 0x55bf, 0x55d4, 0x55d6, 0x55d8, 0x55e8,
+                         0x55ea, 0x55f9, 0x560a},
+    'LONG_EM1_FREE_W_WORDS': {0x560f},
+}
+FAMB6_SETS['const_em2'] = {0x559b}
+_ALU_CONST = PU.PU.alu_const
+
+
+def _alu_const_famb6(self, upc, x):
+    if upc in FAMB6_SETS['const_em2']:
+        return (0, PU.field(x, 'EM1' if 'const_em1' in FAMB6_FLAGS else 'EM2'))
+    return _ALU_CONST(self, upc, x)
+
+
+def apply_famb6_sch():
+    PU.PU.alu_const = _alu_const_famb6
+    for n, ws in FAMB6_SCH.items():
+        getattr(PU, n).update(ws)
+    SU.FORMS['search_character'] = (None, None)
+
+
+# make() with ('an', ((n, word), ..)): A[n] set (the operands past z)
+_MAKE = make
+
+
+def _make_famb6(kind, which, ox, oy, ext=()):
+    st = _MAKE(kind, which, ox, oy, ext)
+    for n, w in dict(ext).get('an', ()):
+        st.an[n] = w
+    return st
+
+
+make = _make_famb6
+
+
+def sch(s, a, b, code):
+    """search_character(s, a, b, code): x 2, y 1, z 0, w4 3, w5 4, w6 5"""
+    return ('body', s, a, (('cell2', 0x03040500), ('regs', (2, 1, 0)), ('z', b),
+                           ('an', ((3, code),)), ('mem', FAMB_MEM + FAMB2_SMEM + FAMB6_SMEM)))
+
+
+# a cell planted past S16 and S32 (the loops read one word ahead): INT 1 /
+# INT 5, each equal to a code searched for and not found
+FAMB6_SMEM = FAMB6_SMEM + ((S16 + 3, (INT, 1)), (S32 + 3, (INT, 5)))
+SCH_BODY = [sch(S8o, I(0), I(4), I(0x43)), sch(S8o, I(4), I(0), I(0x43)),
+            sch(S8o, I(1), I(4), I(0x47)), sch(S8o, I(4), I(1), I(0x47)),
+            sch(S8o, I(2), I(2), I(0x43)), sch(S8o, I(0), I(4), I(0x45)),
+            sch(S16o, I(0), I(3), I(0x2150)), sch(S16o, I(3), I(0), I(0x214e)),
+            sch(S16o, I(0), I(3), I(1)),
+            sch(S32o, I(0), I(1), I(0x9abcdef0)), sch(S32o, I(1), I(0), I(0x12345678)),
+            sch(S32o, I(0), I(1), I(5)),
+            sch(S1o, I(0), I(26), I(0)), sch(S1o, I(26), I(0), I(1)), sch(S1o, I(3), I(20), I(1)),
+            sch(S1Lo, I(30), I(39), I(1)), sch(S1Lo, I(39), I(0), I(0)),
+            sch((ST.REF, SR), I(0), I(3), I(0x2151)), sch((ST.REFx, SR + 1), I(4), I(0), I(0x41)),
+            sch(S8o, R_I1, I(4), I(0x44)), sch(S8o, I(0), I(4), X_I1)]
+FAMB6_CASES['search_character'] = SCH_BODY
+FAMB6_PIN['search_character'] = (21, 21, 166)       # OBSERVED 2026-12-06
+FAMB6_INJECTIONS.update({
+    'synth_sch_form_off': _inj_forms_off('search_character'),
+    'synth_sch_pull_off': _inj_famb2_off('PULL_WRBF_WORDS', FAMB6_SCH['PULL_WRBF_WORDS']),
+    'synth_sch_shl_off': _inj_famb2_off('GSET_SHIFT_WORDS', FAMB6_SCH['GSET_SHIFT_WORDS']),
+    'synth_sch_jr_off': _inj_famb2_off('SPECIAL_DST_WORDS', FAMB6_SCH['SPECIAL_DST_WORDS']),
+    'synth_sch_jr_same_alu': lambda: PU.SPECIAL_DST_SAME_WORDS.update(FAMB6_SCH['SPECIAL_DST_WORDS']),
+    'synth_sch_multiway_off': _inj_famb2_off('MULTIWAY_JR_WORDS', FAMB6_SCH['MULTIWAY_JR_WORDS']),
+    'synth_sch_jmpf8_off': _inj_famb2_off('JMPF8_FAMA_WORDS', FAMB6_SCH['JMPF8_FAMA_WORDS']),
+    'synth_sch_longw_off': _inj_famb2_off('LONG_EM1_FREE_W_WORDS',
+                                          FAMB6_SCH['LONG_EM1_FREE_W_WORDS']),
+    'synth_sch_const_off': lambda: FAMB6_SETS['const_em2'].clear(),
+    'synth_sch_const_em1': lambda: FAMB6_FLAGS.add('const_em1'),
+    'model_second_cell_swap': lambda: pimf.INJECTED.add('second_cell_swap'),
+    'model_search_r03_off': lambda: pimf.INJECTED.add('search_r03_off'),
+    'model_search_first_last': lambda: pimf.INJECTED.add('search_first_last'),
+})
+# OBSERVED 2026-12-06.  The first eleven re-pin earlier injections that now
+# also change change_element_size or search_character (which runs the
+# shared 0d87-0d8b, string_elem's byte order, 5712-571d's length, and the
+# JMPF 8 reading) (the shared 0d87 / 0d88, and the copy of
+# an MRB-on string through 1ee7 / 506d-5071's copy_string).
+FAMB6_INJECT = {
+    'synth_famb_cancel_off': (8, ['b_string', 'b_string_element', 'b_vector', 'b_vector_element', 'change_element_size', 'search_character', 'set_string_element']),
+    'synth_famb_adf3_off': (32, ['add_extended', 'b_add', 'b_and', 'b_divide', 'b_exclusive_or', 'b_modulo', 'b_multiply', 'b_or', 'b_shift_left', 'b_shift_right', 'b_string_element', 'b_subtract', 'b_vector', 'b_vector_element', 'change_element_size', 'new_string', 'search_character', 'set_string_element', 'subtract_extended']),
+    'model_refx_no_mrb': (5, ['b_string_element', 'b_vector_element', 'change_element_size', 'search_character', 'set_string_element']),
+    'model_r03_pos_off': (65, ['b_string', 'b_string_element', 'b_vector', 'change_element_size', 'set_string_element']),
+    'synth_se_adf3_off': (4, ['b_string_element', 'change_element_size', 'search_character', 'set_string_element']),
+    'synth_ns_jr_off': (33, ['change_element_size', 'new_string', 'set_string_element']),
+    'synth_ns_jr_same_alu': (33, ['change_element_size', 'new_string', 'set_string_element']),
+    'synth_ns_multiway_off': (33, ['change_element_size', 'new_string', 'set_string_element']),
+    'model_new_string_pow2': (23, ['change_element_size', 'new_string', 'set_string_element']),
+    'model_set_str_copy_off': (12, ['change_element_size', 'set_string_element']),
+    'model_set_str_copy_r03_off': (12, ['change_element_size', 'set_string_element']),
+    'synth_sc_form_off': (84, ['change_element_size', 'string_less_than', 'string_not_less_than']),
+    'synth_sc_shl_off': (101, ['change_element_size', 'search_character', 'string_less_than', 'string_not_less_than']),
+    'synth_ces_shl_off': (28, ['change_element_size']),
+    'synth_sc_j1_56e1_off': (10, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_j1_56f0_off': (12, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_j1_56ea_off': (6, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_j1_56ef_off': (6, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_mcf11_off': (36, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_mcf11_no_lc': (36, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_carry_off': (24, ['string_less_than', 'string_not_less_than']),
+    'synth_sc_carry_borrow': (24, ['string_less_than', 'string_not_less_than']),
+    'model_strcmp_signed': (8, ['string_less_than', 'string_not_less_than']),
+    'model_strcmp_r03_off': (28, ['string_less_than', 'string_not_less_than']),
+    'model_ces_copy_always': (24, ['change_element_size']),
+    'model_ces_tail_off': (5, ['change_element_size']),
+    'synth_jmpf8_not': (50, ['and', 'exclusive_or', 'new_string', 'or', 'search_character', 'shift_left', 'shift_right']),
+    'synth_jmpf8_off': (55, ['and', 'exclusive_or', 'new_string', 'or', 'search_character', 'shift_left', 'shift_right']),
+    'model_str_elem_low_first': (31, ['b_string_element', 'search_character', 'string_element']),
+    'synth_sch_form_off': (21, ['search_character']),
+    'synth_sch_pull_off': (21, ['search_character']),
+    'synth_sch_shl_off': (9, ['search_character']),
+    'synth_sch_jr_off': (9, ['search_character']),
+    'synth_sch_jr_same_alu': (7, ['search_character']),
+    'synth_sch_multiway_off': (9, ['search_character']),
+    'synth_sch_jmpf8_off': (14, ['search_character']),
+    'synth_sch_longw_off': (6, ['search_character']),
+    'synth_sch_const_off': (2, ['search_character']),
+    'synth_sch_const_em1': (1, ['search_character']),
+    'model_second_cell_swap': (21, ['search_character']),
+    'model_search_r03_off': (21, ['search_character']),
+    'model_search_first_last': (5, ['search_character']),
+}
+
+
 _SAVE = {}
 SAVED_SETS = ('MULTIWAY_JR_WORDS', 'PRIOR_WORDS', 'ALF_OVF_WORDS', 'MCF_EM1_CONST_WORDS',
               'END_DROPS_MSTK_WORDS', 'SPECIAL_DST_WRBF_WORDS',
@@ -1426,6 +1733,7 @@ def clear_injections():
     FAMA4_EXT_DEREF[0] = False
     FAMA3_EXC_CODES.clear()
     FAMA3_EXC_CODES.update(_FAMA3_EXC_CODES)
+    clear_famb6()
     pimf.INJECTED.clear()
 
 
@@ -1474,6 +1782,13 @@ KNOWN_UNEQUAL |= FAMA3_UNEQUAL
 INJECTIONS.update(FAMA3_INJECTIONS)
 if FAMA3_INJECT is not None:
     INJECT.update(FAMA3_INJECT)
+CASES.update(FAMB6_CASES)
+if FAMB6_PIN is not None:
+    PIN.update(FAMB6_PIN)
+KNOWN_UNEQUAL |= FAMB6_UNEQUAL
+INJECTIONS.update(FAMB6_INJECTIONS)
+if FAMB6_INJECT is not None:
+    INJECT.update(FAMB6_INJECT)
 
 
 def all_cases():
