@@ -78,8 +78,10 @@ truth is:
   towards Vision where the print is ambiguous.  Full page, so recall is
   scored too (truth lines against the reading).  The text is TM-862's
   own, an ICOT TM from the AIST-hosted archive, whose PDF is committed
-  under the same terms (`docs/nonlocal/LIT_MANIFEST.md`, row ICOT
-  TM-0862: free academic use, unchanged).
+  (`docs/nonlocal/lit/.gitignore`: the AIST-hosted ICOT archive "permits
+  free academic use unchanged"; source URL in `LIT_MANIFEST.md`, row ICOT
+  TM-0862).  A hand-keyed page is not the unchanged document; if that
+  matters, the file can be dropped and its sha256 kept here instead.
 - **JA**: TM-1044 (`lit/trtm/tm1044.pdf`) PDF pp. 20-29 (chapter 2)
   against its own LaTeX source, `DOCUMENT/TM-1044.j/s2.tex` in the held
   `nonlocal/vpim.tar.Z` (HELD-SOURCE), macros stripped, about 6,100
@@ -164,8 +166,10 @@ about 1-2 s a page (English faster), single-threaded
 about 2,000 pages an hour; TM-1044 alone (298 Japanese pages, one
 worker) took 966 s, 3.2 s a page.  The full run at 4 workers measured
 3,260 pages an hour over its first 0.1 h with the load at 38-43 (other
-suites running), so ESTIMATE: about 4.5 hours for the 14,866 pages,
-longer while the load holds workers back.
+suites running); after the restart with the load guard at 32 it ran at
+about 2,100 pages an hour.  ESTIMATE: 6 to 7 hours for the 14,866 pages
+(12,700 left at 16:10 on 2026-12-07), longer while the load holds
+workers back.
 
 **Agreement over the bulk** (tier 1, 506 pages, `ocr_batch.py agree`):
 English pages (141) agree on 94.6% of characters, 47.0% of them in
@@ -184,7 +188,13 @@ look at the image.
 A page is done when both TSVs exist (each written to a temporary name and
 renamed); a PDF is done when its `meta.json` exists, so a killed run
 re-reads only the pages in flight.  A worker waits while the 1-minute load
-average is over 40.  The long run is started from a copy of these tools
+average is over 32 (the machine's cap is about 40; the guard only stops
+new work).  An engine that fails or times out writes nothing for the
+page; the PDF is logged `FAILED` in `batch.log` and retried by the next
+`run`.  An EMPTY TSV is a page the engine read and found no text on:
+Vision returns nothing on some figure-only pages (TM-1264 PDF p. 5, a
+plot, reproducibly) and on blank pages carrying only a page number
+(TM-1044 PDF pp. 19, 35, 85), where tesseract still reads something.  The long run is started from a copy of these tools
 in `ocr/bin/tools/` so it does not depend on an agent worktree.
 
 ## Status (2026-12-07)
@@ -193,5 +203,6 @@ Tier 1's 23 PDFs (with the forced Giho range, 506 pages) are read.  The
 193 IPSJ papers (757 pages) were added to tier 1 after it ran and are
 read first by the background run, which then does the rest:
 `ocr/PROGRESS.txt` (pid, PDFs and pages done, rate, ETA), log
-`ocr/batch.log`, stdout `ocr/run2.out`.  When it finishes, run
+`ocr/batch.log`, stdout `ocr/run3.out`.  When it ends: `grep FAILED
+ocr/batch.log`, `run` again for those, then `manifest` and commit.  When it finishes, run
 `ocr_batch.py manifest` and commit `MANIFEST.tsv`.
