@@ -504,6 +504,25 @@ suite at the end.
     new_instruction takes Tags 4-1f, hash_on_constant compares values only.
   - Remaining: `new_module`, `apply`, `code`, `module`,
     `code_to_predicate`; atom's S-stage dispatch at 3abe.
+- **Progress, family (H), first and second milestones (2026-12-06,
+  SYNTHETIC; `ref/pu/readme/family_h.md`).** `ref/pu/synth_shoen.py`
+  with `ref/pimf/shoen.py` (VPIM, PIMOS); every decision applied at run
+  time (`apply_famh`), no pu.py / setup.py / BSV edit, no pin moved.
+  - save / restore (the register save area at (10 : 1100), PLACEMENT),
+    current_processor, current_node, calculate_priority_from_current
+    (both arms equal), system_timer (held only: hardware registers 10 /
+    3a); start_shoen, allow_shoen_resource_report, add_shoen_resource and
+    raise classified by VPIM's checks.
+  - 10 kinds, 83 cases, 34 equal, 6 exc-equal, 32 class-equal; 202 held
+    words, 146 run by nothing before (137 on 6107fba6, past family (E));
+    14 injections OBSERVED. All four F3 SYNTHETIC harnesses: 72 kinds,
+    1279 cases.
+  - FINDINGs: the processor / node outputs keep the cells' tags (VPIM
+    stamps INT); raise waits for Info (VPIM: Tag only).
+  - Left: create_shoen (STOP 1699), enqueue_goal_to_processor (ODPF 1 /
+    ODSF 3 set-up), set_timer (22:FF decodes to modname_to_module),
+    to_processor (pimm.py's own opcode, nothing held), 0d89's unbound arm
+    (0de2).
 
 **F4. The counted run.**
 - The microcode from the start through the link and go, compared at

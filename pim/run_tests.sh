@@ -59,6 +59,8 @@ echo "=== F3 family (D): the SCSI built-ins (scsi_init, scsi_where, scsi_command
 python3 ref/pu/synth_scsi.py --suite
 echo "=== F3 family (E): the code and module built-ins (new_instruction, hash_on_constant, atom, predicate_to_code) on the held words from SYNTHETIC pre-states (ref/pu/synth_code.py) ==="
 python3 ref/pu/synth_code.py --suite
+echo "=== F3 family (H): the shoen, processor and timer built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_shoen.py) ==="
+python3 ref/pu/synth_shoen.py --suite
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="
