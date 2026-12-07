@@ -465,7 +465,9 @@ suite at the end.
     and the supply values stay OURS. pimf_vs_u3e compares 472/472; the
     packet probes run on the old boot (START's network set-up skipped,
     OURS order, labelled), and `u3e_ipl.py` runs that old boot second,
-    pinned at 1148 / 1157, so the injections past 475 keep a run.
+    pinned at 1148 / 1157, so the injections past 475 keep a run;
+    pimf_vs_u3e's second compare (1152/1152) and its 8 injections, and
+    routine_check's samples, use the old boot's record too.
     Pins moved: coverage 1187 -> 1220; lockstep ipl (43573, 1, '4e8a',
     2544), ipl_old_order (47335, 0, None, 6354).
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,

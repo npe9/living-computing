@@ -263,7 +263,10 @@ class ModelRun:
     """pimf from the u3e start, driving itself; yields each boundary"""
 
     def __init__(self, strict=False):
-        self.rec = RU.load(quiet=True)
+        # the old boot's record (START's network set-up skipped, OURS order,
+        # labelled): since the owner's "Follow firmware" (2026-12-07) u3e's
+        # pinned run stops at 475, and the census samples run to k 1152
+        self.rec = RU.load(quiet=True, old_order=True)
         self.strict = strict
         self.ks = [rs['k'] for rs in self.rec['steps']]
         self.inputs = {rs['k']: rs['pre'] for rs in self.rec['steps'] if rs['k'] in HARNESS_INPUTS}

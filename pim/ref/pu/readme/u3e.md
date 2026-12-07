@@ -3045,8 +3045,12 @@ checks in the file's header): 12 new, 26 in all, all caught.
     them (without it, 100 u3e injections were lost).
   - `u3e_packet.py`'s probes boot with START's network set-up skipped,
     the only boot that reaches 1157. Their numbers are unchanged.
-  - `ref/pimf/pimf_vs_u3e.py` now compares the 472 boundaries (472/472
-    equal).
+  - `ref/pimf/pimf_vs_u3e.py` compares the 472 boundaries (472/472
+    equal) first, then the old boot's 1152 boundaries (1152/1152) as a
+    second pinned compare. Its 8 injections run on the old boot
+    (`record_u3e.load(old_order=True)`, cached apart in
+    `u3e_boundaries_old_order.pkl`), since 6 of them sit past 472.
+  - `ref/pu/routine_check.py` samples the old boot's record (to k 1152).
 - **Pins moved.**
   - `pu_coverage` 1187 -> 1220 (both runs; START's network set-up and
     new_atom's empty-supply arm are new words).
