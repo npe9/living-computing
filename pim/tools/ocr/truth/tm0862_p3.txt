@@ -1,0 +1,30 @@
+1 Introduction
+In the Japanese Fifth Generation Computer Project, a large scale parallel
+inference machine, PIM/m, is being developed[1]. In PIM/m, up to 256
+processor elements are connected to form a two-dimensional mesh network.
+The processor element has a pipelined microprocessor specialized to the
+execution of logic programming languages. The microprocessor, called PU
+(Processing Unit), is also used as a key component of AI workstations. Thus,
+PU has capability to execute two different type logic programming languages,
+KL1[2] for PIM/m and ESP[3] for the AI workstation. KL1 is a parallel
+logic programming language based on flat-GHC[4], and is very powerful to
+represent parallel processes communicating each other. ESP is the language
+in which Prolog and object oriented language features are combined, in order
+to make it easy to construct large and practical AI programs.
+Since the execution mechanisms of both languages stand on unification,
+data typing and dereference are very important operations for efficient imple-
+mentation. For these operations, PU has powerful mechanisms to manipulate
+tagged data. Especially, the pipelined data typing and dereference are the
+most unique features of PU. Those mechanisms greatly contribute to the
+high performance, 833 KLIPS† for KL1 append, and 1282 KLIPS for ESP.
+In this paper, the hardware architecture of PU is described, focusing on
+its data typing and dereference mechanisms.
+2 Hardware Architecture
+2.1 PIM/m and Its Processor Element
+In PIM/m, up to 256 processor elements (PE) are connected to form a two-
+dimensional mesh network, as shown in Figure 1. Up to 32 SCSI ports
+are available to connect disks and front end processors (FEP). FEP is an
+AI workstation which will provide a comfortable programming environment
+for PIM/m users. It also acts as an intelligent controller of interactive I/O
+devices.
+†Kilo Logical Inference Per Second.

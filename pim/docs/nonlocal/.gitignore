@@ -1,0 +1,4 @@
+# OCR readings of the held PDFs (pim/tools/ocr/README.md): derived from
+# third-party documents, so disk-only like the PDFs without redistribution
+# terms.  pim/tools/ocr/MANIFEST.tsv lists what was read, with checksums.
+/ocr/

@@ -1,0 +1,55 @@
+# Order of the OCR batch (pim/tools/ocr/ocr_batch.py).  Read top to
+# bottom; everything not listed follows, sorted by path.  Lines:
+#   TM-862                every PDF whose basename is that TR/TM number
+#   path/rel/to/nonlocal.pdf
+#   path.pdf:80-93        those PDF pages, read EVEN IF the PDF has a text
+#                         layer (forced; a three-reader comparison)
+#
+# Tier 1 (2026-12-07): the PU, its arithmetic and floats.  TM-862 (the PU,
+# ICCD'90), TM-858, TM-856 (cache), TR-799, TM-1159, TM-1074, TR-564,
+# TR-733 (PIM/m, fig. 4 microinstruction), TR-714 (PSI-III, Japanese),
+# TM-1022/1021 (pipeline), TM-1213, TR-742, TR-265 (PSI-II), TM-1109,
+# TM-1044 (VPIM; float representation), TR-466, TM-662 (both cited by
+# pu_microcode_plan.md); Giho 65(6) (1991-06) pp. 80-93, the PSI/UX
+# article whose table 1 names the MC68882 (float.md).
+TM-862
+TM-858
+TM-856
+TR-799
+TM-1159
+TM-1074
+TR-564
+TR-733
+TR-714
+TM-1022
+TM-1021
+TM-1213
+TR-742
+TR-265
+TM-1109
+TM-1044
+TR-466
+TM-662
+TR-659
+lit/journals/mitsubishi_giho/9106.pdf:80-93
+tr0246.pdf
+tr0389.pdf
+tr0460.pdf
+tr
+tm
+# The IPSJ papers (2026-11-23 addendum of LIT_MANIFEST.md, among them the
+# PIM/m element processor and FEP papers; environment_audit.md area A).
+# TRlist/TMlist titles naming PIM/m, the PU or the PSI/UX are all above.
+lit/ipsj
+# Tier 2: every TR/TM that docs/float.md, docs/pu_microcode_plan.md or
+# docs/environment_audit.md cites (grep of those three files, 2026-12-07).
+TM-1 TM-100 TM-1017 TM-1067 TM-104 TM-1203 TM-125 TM-1254 TM-1257 TM-1260
+TM-1264 TM-1320 TM-134 TM-140 TM-146 TM-212 TM-213 TM-224 TM-261 TM-306
+TM-346 TM-353 TM-354 TM-364 TM-388 TM-401 TM-444 TM-5 TM-55 TM-551 TM-65
+TM-661 TM-671 TM-696 TM-72 TM-766 TM-767 TM-768 TM-849 TM-850 TM-859 TM-870
+TM-9 TR-13 TR-14 TR-142 TR-213 TR-219 TR-236 TR-237 TR-246 TR-248 TR-274
+TR-285 TR-373 TR-390 TR-439 TR-44 TR-45 TR-453 TR-46 TR-469 TR-483 TR-5
+TR-52 TR-524 TR-531 TR-56 TR-577 TR-585 TR-59 TR-671 TR-672 TR-675 TR-69
+TR-715 TR-75 TR-764 TR-767 TR-768 TR-769 TR-79 TR-863
+# Tier 3: the rest of lit/trtm, then everything else.
+lit/trtm
