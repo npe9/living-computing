@@ -1,6 +1,8 @@
 """pimf: family (D) of docs/pu_fast_plan.md F3, the SCSI built-ins
-(scsi_init, scsi_where; scsi_command NOT modelled).  See pimf.py for the
-labels; ref/pu/readme/family_d.md for the write-up.
+(scsi_init, scsi_where; scsi_command's checks and, since the third
+milestone, simple_outputs: VPIM's PIM/s output values, for synth_scsi's
+OUTPUTS compare, not a step routine).  See pimf.py for the labels;
+ref/pu/readme/family_d.md for the write-up.
 
 Written from the built-ins' contracts, NOT from the held words (so the
 compare with ref/pu is not circular):
@@ -230,6 +232,59 @@ def command_class(m):
     if e[4][1] != 0 and e[3][1] > dl - e[6][1]:
         return ('exception', 'range', 1)
     return ('accepted',)
+
+
+# Third milestone (2026-12-06): the accepted command's outputs as VPIM's
+# PIM/s firmware gives them (kblt_b_simple_scsi_command,
+# klb_body_blt_simple_io.psl.c 29-320, HELD-SOURCE): the simple SCSI
+# completes INQUIRY (CDB byte 12h) and TEST UNIT READY (00h) at once, the
+# FEP being unit 7 LUN 0 (_SIMPLE_SCSI_FEP_UNIT_NUM / _LUN_NUM): to the FEP,
+# INQUIRY gives TransferredLength 6 ("due to PIMOS 3.2 bug") and Result 0,
+# TEST UNIT READY Result 0; to another unit both give TransferredLength 0
+# and Result _SIMPLE_SCSI_TIME_OUT 0x00020d00 (detail 2, completion 0d).
+# Any other command with Direction 2 (data in) leaves its outputs to
+# unifiers the FEP's reply binds later ('deferred'); with Direction 0 / 1
+# it sends the data to the FEP (send_data_to_fep, whatever the unit) and
+# gives TransferredLength := Length, Result 0.  ID is 0 and NewSCSI the
+# SCSI operand throughout.  synth_scsi.py compares these values with the
+# held words' outputs (the {COD, 210} goals' values); pimf's step still
+# raises Unreached for the accepted class (the held words' record, goals
+# and queues have no contract).
+SIMPLE_TIME_OUT = 0x00020d00
+SIMPLE_FEP_UNIT, SIMPLE_FEP_LUN = 7, 0
+INQUIRY, TEST_UNIT_READY = 0x12, 0x00
+DIR_DATA_IN = 2
+
+
+def _cdb0(m, w):
+    """the CDB string's first byte"""
+    return m.M(w[1] + 1)[1] >> 24 & 255
+
+
+def simple_outputs(m):
+    """VPIM's PIM/s outputs of an accepted scsi_command: a dict over
+    NewData / TransferredLength / ID / Result / NewSCSI, each a word or
+    the strings 'data' (the Data string itself), 'data+inquiry' (the Data
+    string with VPIM's five Inquiry bytes written in) or 'deferred'."""
+    from vector import vector_parts
+    scsi = _sderef(m, m.A(m.x))
+    base = vector_parts(m, _sderef(m, m.A(m.y)))[0]
+    unit, lun, cdb, length, direction = (_sderef(m, m.M(base + i)) for i in range(5))
+    fep = unit[1] == SIMPLE_FEP_UNIT and lun[1] == SIMPLE_FEP_LUN
+    time_out = (INT, SIMPLE_TIME_OUT) if 'scsi_simple_time_out_0c' not in pimf.INJECTED \
+        else (INT, 0x00020c00)
+    out = {'ID': (INT, 0), 'NewSCSI': scsi}
+    op = _cdb0(m, cdb)
+    if op == INQUIRY:
+        out.update(NewData='data+inquiry' if fep else 'data', TransferredLength=(INT, 6 if fep else 0),
+                   Result=(INT, 0) if fep else time_out)
+    elif op == TEST_UNIT_READY:
+        out.update(NewData='data', TransferredLength=(INT, 0), Result=(INT, 0) if fep else time_out)
+    elif direction[1] == DIR_DATA_IN:
+        out.update(NewData='deferred', TransferredLength='deferred', ID='deferred', Result='deferred')
+    else:
+        out.update(NewData='data', TransferredLength=length, Result=(INT, 0))
+    return out
 
 
 @routine('scsi_command')

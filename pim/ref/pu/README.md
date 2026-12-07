@@ -54,7 +54,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/family_a.md`](readme/family_a.md) | 170 | F3 family (A): the integer built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
-| [`readme/family_d.md`](readme/family_d.md) | 365 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
+| [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 
 ## Current state, per topic
 
@@ -228,7 +228,14 @@ console processor). Second milestone: `scsi_command`, `scsi_abort`,
 class-equal (pimf names VPIM's exit class, the held words leave by it), 5
 FINDINGs against VPIM. `scsi_command` takes its record from the pool that
 the held 6342 builds from PIMM.PARAM's cmdrecn / screcb (HELD run; d4 / d5
-OURS); the device side past the record is not established.
+OURS). Third milestone: `scsi_command` runs past 60c7 (GMI, rassy's
+condition 28, set by the GC driver): the record's three dc_unify goals
+are queued and the record goes back to (10 : 5d), or with GMI set the
+record is parked on (10 : 5a) / (10 : 5b) for the GC exit's drain 60d8.
+91 cases, 27 equal, 46 class-equal; the outputs differ from VPIM's PIM/s
+(Result 20c00 not 20d00, ID the record address). Only unit 7 (the FEP)
+leaves the SCSI words, into the FEP packet builder 468d (STOP 4690);
+nothing held describes PIM/m's SCSI board, so the device side is OURS.
 Story: [`readme/family_d.md`](readme/family_d.md).
 
 **Injections.** Each harness's `--inject NAME` list is its `INJECT`

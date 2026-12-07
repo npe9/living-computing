@@ -43,6 +43,20 @@ The decisions these kinds need are word-scoped (FAMD2_*, apply_famd2) and
 inert in pu.py until this harness fills them.  Pins: PIN, POOL_PIN,
 FINDINGS (the class-unequal cases, against VPIM), RECORD, INJECT.
 
+THIRD MILESTONE (2026-12-06).  scsi_command runs past 60c7, the CNDF 7
+EM1 1c test: rassy's condition 28, GMI (HELD-SOURCE name; set_GMI 05c5 /
+reset_GMI 0700 in the GC driver 05a0, so "GC in progress" is INFERENCE;
+its value per case is OURS, GMI_DEFAULT clear).  GMI clear: 6380 fills the
+record's three goals (dc_unify, {COD, 210}) and 4d1a queues them, 630b
+returns the record to (10 : 5d).  GMI set: 62a9 parks it on (10 : 5a) /
+(10 : 5b), goals held; the GC exit 05b6 -> 60d8 drains it (DRAIN_PIN).
+outputs_compare checks the five outputs against scsi.simple_outputs
+(VPIM's PIM/s kblt_b_simple_scsi_command); OUTPUTS pins them, with the
+differences.  Unit 7 (VPIM's FEP unit) enters the FEP packet builder 468d
+from 6671 and STOPs at 4690 (HANDOFF): the hand-off the held words make.
+busy cases run after a first command left pending (busy_pre); f4p_last
+runs the refill 3347 (rassy wr1d).  Decisions FAMD3_* (apply_famd3).
+
 LABELS.  Every result here is SYNTHETIC and MODEL-STARTED.  No kind is done
 until it is re-run at a shape the boot reaches (the first scsi_where is
 boot instruction 195,117,227).  Cases pimf does not model (a mesh of more
@@ -92,27 +106,36 @@ CASES = {'scsi_init': INIT, 'scsi_where': WHERE}
 
 # OBSERVED (2026-12-06): kind -> (cases, equal, distinct held words run)
 # the four second-milestone kinds: (cases, equal, class-equal, held words)
-PIN = {
-    'scsi_init': (15, 14, 42),
-    'scsi_where': (15, 5, 66),
-    'scsi_command': (32, 0, 28, 240),
-    'scsi_abort': (5, 2, 3, 53),
-    'scsi_reset': (6, 2, 4, 42),
-    'scsi_bus_reset': (4, 1, 2, 42),
-}
+PIN = {'scsi_abort': (6, 3, 3, 53),
+       'scsi_bus_reset': (5, 2, 2, 42),
+       'scsi_command': (41, 0, 37, 373),
+       'scsi_init': (16, 14, 44),
+       'scsi_reset': (7, 3, 4, 42),
+       'scsi_where': (16, 5, 81)}
 # OBSERVED (2026-12-06), held only, no contract: the list the held words
 # give where pimf does not model the mesh (case index -> the 4-vectors, or
 # the STOP)
 # (the first milestone's 1 x 8 and 16 x 16 STOPs at 61e0 / 61ce, ALU operation
 # shift_left, run on since the second milestone's FAMD2_WHERE_SHIFT_WORDS:
-# 1 x 8 gives a list, 16 x 16 STOPs at 3347, the refill's select d)
-S3347 = ('ref/pu STOP 3347: select d (WRBF clear) with EM1 1d: not decided (EM1 under 10 or over 1f, '
-         'or used by another field)')
-S3345 = 'ref/pu STOP 3345: ALU input from a read of memory never written (AS1F 4, AS2F 0)'
-ONE = [(0, 0, 0, 6)]
-OBSERVED_WHERE = {5: ONE, 6: ONE, 7: ONE, 8: [(0, 0, 0, 6), (2, 0, 0, 6)],
-                  9: [(0, 0, 0, 6), (2, 0, 0, 6), (4, 0, 0, 6), (6, 0, 0, 6)], 10: ONE,
-                  11: [(4, 0, 0, 6), (0, 0, 0, 6)], 12: S3347, 13: ONE, 14: S3345}
+# 1 x 8 gives a list, 16 x 16 STOPs at 3347, the refill's select d; since
+# the third milestone's FAMD3_W1D_WORDS 16 x 16 runs through the refill
+# 3347 -> 3366 to a list of 32; 15 is f4p_last, the refill's own case)
+OBSERVED_WHERE = {5: [(0, 0, 0, 6)],
+                  6: [(0, 0, 0, 6)],
+                  7: [(0, 0, 0, 6)],
+                  8: [(0, 0, 0, 6), (2, 0, 0, 6)],
+                  9: [(0, 0, 0, 6), (2, 0, 0, 6), (4, 0, 0, 6), (6, 0, 0, 6)],
+                  10: [(0, 0, 0, 6)],
+                  11: [(4, 0, 0, 6), (0, 0, 0, 6)],
+                  12: [(241, 0, 0, 6), (243, 0, 0, 6), (245, 0, 0, 6), (247, 0, 0, 6), (249, 0, 0, 6),
+                       (251, 0, 0, 6), (253, 0, 0, 6), (255, 0, 0, 6), (177, 0, 0, 6), (179, 0, 0, 6),
+                       (181, 0, 0, 6), (183, 0, 0, 6), (185, 0, 0, 6), (187, 0, 0, 6), (189, 0, 0, 6),
+                       (191, 0, 0, 6), (64, 0, 0, 6), (66, 0, 0, 6), (68, 0, 0, 6), (70, 0, 0, 6), (72, 0, 0, 6),
+                       (74, 0, 0, 6), (76, 0, 0, 6), (78, 0, 0, 6), (0, 0, 0, 6), (2, 0, 0, 6), (4, 0, 0, 6),
+                       (6, 0, 0, 6), (8, 0, 0, 6), (10, 0, 0, 6), (12, 0, 0, 6), (14, 0, 0, 6)],
+                  13: [(0, 0, 0, 6)],
+                  14: 'ref/pu STOP 3345: ALU input from a read of memory never written (AS1F 4, AS2F 0)',
+                  15: [(0, 0, 0, 6)]}
 
 _PRE = {}
 
@@ -175,6 +198,58 @@ def apply_famd2():
     SU.FORMS.update(FAMD2_FORMS)
 
 
+# -- the third milestone (2026-12-06): scsi_command past 60c7 ----------------
+# GMI.  60c7 is 'cond GMI' (CNDF 7 EM1 1c: position 28 of rassy's condition
+# list, HELD-SOURCE name), the ONLY CNDF 7 EM1 1c word of image 2; 60c8
+# jumps on it to 60d6.  The flag's only writers are rassy's set_GMI at 05c5
+# and reset_GMI at 0700 (MCF sub-keys 0a/1c and 02/1c, HELD-SOURCE names),
+# both in 05a0, which collect_garbage calls (02da, 02fb): 05c2-05c5 load
+# imskr := MDR1 + 3F then set GMI (the other arm, 05c3, loads + 1F and
+# leaves it), 06ff-0700 load imskr := MDR1 and reset it unless 06ff's COND.
+# So GMI follows the interrupt mask imskr (INFERENCE); its meaning is not
+# printed anywhere held.  Its value at a boot shape is OURS: each accepted
+# case runs with GMI clear (the default here, OURS) and some with GMI set.
+#   - GMI clear: 6380 completes the record AT ONCE: three {COD, 210} goals
+#     (the record's goal cells c04-c06, made at 6092-609e; {COD, 210} is
+#     the dc_unify goal, u3e.md) unify NewData with the data string,
+#     TransferredLength with 0 and Result with c13 << 16 | c14 << 8 | c12,
+#     and 4d1a enqueues each; 630b returns the record to (10 : 5d) and 6311
+#     looks at the (10 : 54 / 56 / 58) queues.
+#   - GMI set: 62a9 puts the record on (10 : 5b) (with (10 : 5a)) and the
+#     goals stay unqueued in the record; 60d8-60e2 later drain (10 : 5a)
+#     through the same 6380 / 630b / 6311.
+# No word on either arm reads or writes a device (no misc command): the
+# hand-off is the record and these queues (family_d.md "third milestone").
+FAMD3_GMI_EM1 = 0x1c
+DRAIN = 0x60d8                          # 05b6's goto: the drain loop of (10 : 5a)
+GMI_DEFAULT = [False]                   # OURS: the flag's value at a boot shape
+# 6099 is 'dpt_ir_pull' (SC2F 3) with WRBF set, as 614f: the second cell
+# into IR before 609a / 609e / 609f / 60a0 write @(r0) / @(r2) / @(r3) /
+# @(r1) (rassy), the four registers of the second cell.  Without it the
+# outputs go to the first cell's registers and A1b (the opcode byte's low
+# five bits).  INFERENCE, word-scoped.
+FAMD3_PULL_WORDS = {0x6099}
+# 638d / 638e: rassy 'shift_left' 10 / 8 (the Result's c13 << 16, c14 << 8)
+FAMD3_SHIFT_WORDS = {0x638d, 0x638e}
+# 666d: 'cond carry' (CNDF 1) on the record's cell a (the LUN) - C0, the
+# FEP unit's arm (65f5: unit 7) on its way to the packet builder 468d; the
+# previous word's COND, as FAMD2_CND1_WORDS.  INFERENCE, word-scoped;
+# discriminated only by the STOP (666d without it, 4690 with it).
+FAMD3_CND1_WORDS = {0x666d}
+# 3347: the sized allocator's refill, rassy [.., wr1d, hp, ..]: S1 = W1d,
+# select d with WRBF clear and EM1 1d, as 3452 / 0e0b (pu
+# LONG_EM1_FREE_W_WORDS).  Name HELD-SOURCE, INFERENCE as 3452's.
+FAMD3_W1D_WORDS = {0x3347}
+
+
+def apply_famd3():
+    PU.FLAG_CONDS[FAMD3_GMI_EM1] = 'GMI'
+    PU.PULL_WRBF_WORDS.update(FAMD3_PULL_WORDS)
+    PU.GSET_SHIFT_WORDS.update(FAMD3_SHIFT_WORDS)
+    PU.CND1_WORDS.update(FAMD3_CND1_WORDS)
+    PU.LONG_EM1_FREE_W_WORDS.update(FAMD3_W1D_WORDS)
+
+
 POOL_EMPTY = [False]                    # injection 'synth_scsi_pool_empty': cmdrecn 0
 
 
@@ -222,15 +297,19 @@ CMD_MEM = ((CDB, (ST.CDESC, 0x1b000002)), (CDB + 1, (INT, 0x12000000)), (CDB + 2
            (UV, (ST.UNDF, UV)))
 
 
-def cmd(elems=None, obj=None, vec=None, cdb=None, cell2=0x0a0b0c0d):
-    """a scsi_command case: x 7, y 8, z 9, the second cell's a b c d"""
+def cmd(elems=None, obj=None, vec=None, cdb=None, cell2=0x0a0b0c0d, gmi=None, mem=()):
+    """a scsi_command case: x 7, y 8, z 9, the second cell's a b c d; gmi
+    the flag GMI (third milestone; default GMI_DEFAULT[0]), mem more cells"""
     e = E0 if elems is None else elems
-    mem = CMD_MEM + ((VL, (ST.VDESC, VL + 3)), (VL + 1, I(len(e))), (VL + 2, I(len(e)))) + \
+    m = CMD_MEM + ((VL, (ST.VDESC, VL + 3)), (VL + 1, I(len(e))), (VL + 2, I(len(e)))) + \
         tuple((VL + 3 + i, w) for i, w in enumerate(e))
     if cdb is not None:
-        mem += ((CDB, (ST.CDESC, cdb)),)
-    return C('scsi_command', tweak={'pool': True, 'cell2': cell2, 'mem': mem,
-                                    'an': {7: obj or I(0), 8: vec or (ST.VECT, VL)}})
+        m += ((CDB, (ST.CDESC, cdb)),)
+    t = {'pool': True, 'cell2': cell2, 'mem': m + tuple(mem),
+         'an': {7: obj or I(0), 8: vec or (ST.VECT, VL)}}
+    if gmi is not None:
+        t['gmi'] = gmi
+    return C('scsi_command', tweak=t)
 
 
 def el(i, w, e=None):
@@ -279,11 +358,75 @@ CASES.update({'scsi_command': COMMAND, 'scsi_abort': ABORT, 'scsi_reset': RESET,
 INIT.extend([C('scsi_init', peno=3, tweak={'peno_word': (ST.ATOM, 3)}),
              C('scsi_init', peno=1, tweak={'peno_word': (ST.INTx, 1)})])
 
+# -- the third milestone's cases (2026-12-06) --------------------------------
+# scsi_command past 60c7: case 0 with GMI set; the FEP's unit 7 (INQUIRY,
+# both GMI values: the unit test 65f5 comes first); TEST UNIT READY (CDB
+# bytes 0); Direction 1 with a CDB that is neither (28h); SCSI = INT 5 (the
+# NewSCSI output); and on 'busy' pre-states, after case 0 ran with GMI set
+# (its record pending on (10 : 5a) / (10 : 5b)): case 0 with GMI clear and
+# set, scsi_abort / scsi_reset / scsi_bus_reset's case 0.  The refill: f4p's
+# last cell taken (f4p_last) for scsi_init and scsi_where.
+TUR_MEM = ((CDB + 1, I(0)), (CDB + 2, I(0)))
+RD_MEM = ((CDB + 1, I(0x28000000)),)
+D3_COMMAND = 32                         # the first third-milestone command case
+COMMAND.extend([cmd(gmi=True), cmd(el(0, I(7))), cmd(el(0, I(7)), gmi=True), cmd(mem=TUR_MEM),
+                cmd(el(4, I(1)), mem=RD_MEM), cmd(el(4, I(1), el(3, I(16))), mem=RD_MEM),
+                cmd(obj=I(5))])
+
+
+def _busy(case, gmi=None):
+    t = dict(case[6], busy=True)
+    if gmi is not None:
+        t['gmi'] = gmi
+    return case[:6] + (t,)
+
+
+COMMAND.extend([_busy(cmd()), _busy(cmd(gmi=True))])
+ABORT.append(_busy(ABORT[0]))
+RESET.append(_busy(RESET[0]))
+BUS.append(_busy(BUS[0]))
+INIT.append(C('scsi_init', peno=2, tweak='f4p_last'))
+WHERE.append(C('scsi_where', tweak='f4p_last'))
+
+
+def _decisions_key():
+    """the decision sets busy_pre's first run depends on (an injection
+    that changes them gives another busy state)"""
+    return (tuple(sorted(PU.FLAG_CONDS)),) + tuple(frozenset(getattr(PU, n)) for n in SAVED_SETS) + \
+        (tuple(sorted(SU.FORMS)), GMI_DEFAULT[0], tuple(sorted(pimf.INJECTED)))
+
+
+def busy_pre(gmi):
+    """the third milestone's 'commands pending' pre-state: pool_pre after
+    the held words ran scsi_command's case 0 with GMI = gmi (memory and the
+    R registers carried; the A registers and the instruction cells are the
+    next case's).  GMI set leaves the record on (10 : 5a) / (10 : 5b)."""
+    key = ('busy', gmi, POOL_EMPTY[0], _decisions_key())
+    if key not in _PRE:
+        first = cmd(gmi=gmi)
+        st0 = make(first)
+        # (under an injection that STOPs the first command, the state it
+        # reached is carried: the busy cases then move, which counts)
+        p, _, _, stop = RC.held_run(st0, 'scsi_command')
+        pre = pool_pre()
+        st = pre.copy()
+        st.npc = pre.npc
+        for a, w in p.mem.items():
+            # the first command's 7-vector, freed onto f3p / f7p, is the
+            # next case's planted vector: those two lists keep pool_pre's
+            if a not in (0xa0000003, 0xa0000007):
+                st.mem[a] = RC.plain(w)
+        for k, w in p.r.items():
+            if k != 4:                  # the pc: the next case's instruction
+                st.r[k] = RC.plain(w)
+        _PRE[key] = st
+    return _PRE[key]
+
 
 def make(case):
     kind, (x, y, z), peno, pecx, pecy, pmpf, tweak = case
     ext = tweak if isinstance(tweak, dict) else {}
-    pre = pool_pre() if ext.get('pool') else base_pre()
+    pre = busy_pre(ext['busy']) if 'busy' in ext else pool_pre() if ext.get('pool') else base_pre()
     st = pre.copy()
     st.npc = pre.npc
     tag, op = SC.opcode(kind)
@@ -294,6 +437,8 @@ def make(case):
     st.mem[scsi.PECX] = I(pecx)
     st.mem[scsi.PECY] = I(pecy)
     st.flags['PMPF'] = pmpf
+    if ext.get('pool'):
+        st.flags['GMI'] = ext.get('gmi', GMI_DEFAULT[0])
     for k, w in ext.get('an', {}).items():
         st.an[k] = w
     for a, w in ext.get('mem', ()):
@@ -304,6 +449,14 @@ def make(case):
         st.mem[st.r[0x1a][1]] = ST.NIL
     elif tweak == 'f4p_empty':      # the 4-cell free list (10 : 4) empty
         st.mem[0xa0000004] = ST.NIL
+    elif tweak == 'f4p_last':
+        # third milestone: (10 : 4)'s list ends at its head (the head's
+        # link nil), as r19_last: 3343-3346 pop the head and test the
+        # LINK read at 3344, so the refill 3347 -> 3366 runs when the
+        # last cell is taken; the list is never empty on the held words
+        # (f4p_empty is outside that invariant: STOP 3345, a read of the
+        # cell at nil's value)
+        st.mem[st.mem[0xa0000004][1]] = ST.NIL
     return st
 
 
@@ -336,6 +489,81 @@ def held_class(p, stop):
     if 0x6073 in words:
         return 'accepted'
     return stop or 'end'
+
+
+OUT_NAMES = ('NewData', 'TransferredLength', 'ID', 'Result', 'NewSCSI')
+
+
+def held_outputs(p, case):
+    """scsi_command's five outputs on the held words (third milestone): the
+    registers z and the second cell's four, in VPIM's order (OUT_NAMES).
+    An output holding {REFo, v} with a {COD, 210} goal in the record's goal
+    cells (c04-c06) whose second argument is that variable is given as
+    ('goal', its first argument, 'queued' when the goal's link cell is no
+    longer {ATOM, 0} (4d1a ran) else 'held'); else the word itself.  Also
+    where the record ends: '(10 : 5d)' (back on the free list), '(10 : 5b)'
+    (the GMI-set queue) or the cell."""
+    _, (x, y, z), _, _, _, _, ext = case
+    c2 = ext['cell2']
+    regs = (z, c2 >> 24 & 255, c2 >> 16 & 255, c2 >> 8 & 255, c2 & 255)
+    rec = (RC.plain(p.an.get(regs[2])) or (0, 0))[1]     # ID: the record's address
+    goals = {}
+    for i in range(4, 7):
+        g = RC.plain(p.mem.get(rec + i))
+        if not g or g[0] != 0x0a:
+            continue
+        hd = RC.plain(p.mem.get(g[1]))
+        if not hd or hd[0] != 0x3c or RC.plain(p.mem.get(g[1] + 12)) != (0x26, 0x210):
+            continue
+        arg2 = RC.plain(p.mem.get(g[1] + 2))
+        link = RC.plain(p.mem.get(g[1] + 15))
+        goals[arg2] = (ST.fmt(RC.plain(p.mem.get(g[1] + 1))),
+                       'held' if link == (ST.ATOM, 0) else 'queued')
+    out = []
+    for r in regs:
+        w = RC.plain(p.an.get(r))
+        out.append(('goal',) + goals[w] if w in goals else ST.fmt(w) if w else None)
+    where = ('(10 : 5d)' if RC.plain(p.mem.get(CMD_LIST, (0, 0)))[1] == rec
+             else '(10 : 5b)' if RC.plain(p.mem.get(0xa000005b, (0, 0)))[1] == rec else '?')
+    return tuple(out), where
+
+
+def pimf_simple(st):
+    """pimf's (VPIM PIM/s) outputs for the case's pre-state (scsi.simple_outputs)"""
+    m = pimf.Machine(st.copy(), st.npc)
+    v = st.mem[st.npc][1]
+    m.x, m.y, m.z = v >> 16 & 255, v >> 8 & 255, v & 255
+    return scsi.simple_outputs(m)
+
+
+def outputs_compare(case):
+    """an accepted scsi_command case that ends: (held outputs, where the
+    record ends, the outputs that differ from VPIM's PIM/s values as
+    'Name held / vpim').  A goal's value counts as the output's value when
+    the goal is queued; a goal still held in the record (GMI set) is
+    'pending' and not compared; VPIM's 'deferred' is not compared; 'data'
+    is the Data element's word ('data+inquiry' too: the bytes VPIM writes
+    in are not compared)."""
+    st = make(case)
+    p, pc, n, stop = RC.held_run(st, 'scsi_command')
+    if stop or held_class(p, stop) != 'accepted':
+        return None
+    outs, where = held_outputs(p, case)
+    want = pimf_simple(st)
+    data = ST.fmt(RC.plain(st.mem[RC.plain(st.an[case[1][1]])[1] + 3 + 5]))
+    diffs = []
+    for name, h in zip(OUT_NAMES, outs):
+        w = want[name]
+        if isinstance(h, tuple):
+            if h[2] != 'queued':
+                continue
+            h = h[1]
+        if w == 'deferred':
+            continue
+        w = data if w in ('data', 'data+inquiry') else ST.fmt(w)
+        if h != w:
+            diffs.append('%s %s / %s' % (name, h, w))
+    return outs, where, tuple(diffs)
 
 
 def pimf_class(msg):
@@ -441,6 +669,49 @@ def record_observed():
     return stop.split(':')[0] if stop else None, tuple(out)
 
 
+def outputs_all():
+    """case index -> outputs_compare for every accepted command case that ends"""
+    out = {}
+    for i, c in enumerate(COMMAND):
+        r = outputs_compare(c)
+        if r is not None:
+            out[i] = r
+    return out
+
+
+def drain_observed():
+    """the GC's exit 05b6 -> 60d8 (the drain of (10 : 5a)) on busy_pre(True),
+    GMI clear: (the STOP, the pending record's three goals (first
+    argument, queued / held), (10 : 5a), (10 : 5d))"""
+    st = busy_pre(True)
+    p = RC.held_pu(st, st.npc)
+    p.flags['GMI'] = False
+    stop = None
+    try:
+        p.call(DRAIN, limit=4000)
+    except PU.Unmodelled as e:
+        stop = str(e).split(':')[0]
+    rec = 0xa0015c00
+    goals = []
+    for i in range(4, 7):
+        g = RC.plain(p.mem[rec + i])[1]
+        goals.append((ST.fmt(RC.plain(p.mem[g + 1])),
+                      'held' if RC.plain(p.mem[g + 15]) == (ST.ATOM, 0) else 'queued'))
+    return (stop, tuple(goals), ST.fmt(RC.plain(p.mem[0xa000005a])), ST.fmt(RC.plain(p.mem[CMD_LIST])))
+
+
+def handoff_observed():
+    """the FEP's unit 7 (COMMAND[D3_COMMAND + 1]): (the STOP, whether the
+    held words entered the packet builder 468d from 6671, and 65f5's unit
+    test word 6662 run)"""
+    c = COMMAND[D3_COMMAND + 1]
+    st = make(c)
+    p, _, _, stop = RC.held_run(st, 'scsi_command')
+    tr = [u for u, _ in p.trace]
+    entered = any(a == 0x6671 and b == 0x468d for a, b in zip(tr, tr[1:]))
+    return (stop.split(':')[0] if stop else None, entered, 0x6662 in tr)
+
+
 def held_words():
     w = set()
     for k in CASES:
@@ -489,6 +760,14 @@ INJECTIONS = {
     'model_scsi_cmd_no_cdb_check': _inj_model('scsi_cmd_no_cdb_check'),
     'model_scsi_no_r03': _inj_model('scsi_no_r03'),
     'model_scsi_reset_w4_low': _inj_model('scsi_reset_w4_low'),
+    # the third milestone
+    'synth_scsi_d3_gmi_off': lambda: PU.FLAG_CONDS.pop(FAMD3_GMI_EM1, None),
+    'synth_scsi_d3_gmi_set': lambda: GMI_DEFAULT.__setitem__(0, True),
+    'synth_scsi_d3_pull_off': lambda: PU.PULL_WRBF_WORDS.difference_update(FAMD3_PULL_WORDS),
+    'synth_scsi_d3_shl_off': lambda: PU.GSET_SHIFT_WORDS.difference_update(FAMD3_SHIFT_WORDS),
+    'synth_scsi_d3_cnd1_off': lambda: PU.CND1_WORDS.difference_update(FAMD3_CND1_WORDS),
+    'synth_scsi_d3_w1d_off': lambda: PU.LONG_EM1_FREE_W_WORDS.difference_update(FAMD3_W1D_WORDS),
+    'model_scsi_simple_time_out_0c': _inj_model('scsi_simple_time_out_0c'),
 }
 # OBSERVED 2026-12-06: the class-unequal cases, each a FINDING against VPIM
 # (ref/pu/readme/family_d.md "second milestone"): the firmware checks
@@ -505,49 +784,115 @@ FINDINGS = {'scsi_command': [(25, 'pimf exception range, held accepted'),
 # OBSERVED 2026-12-06, held only: scsi_command's case 0 up to the STOP at 60c7
 # (CNDF 7 EM1 1c, GMI: not modelled): the record taken from (10 : 5d) at
 # screcb, and the 7-element vector freed (f3p / f7p)
-RECORD = ('ref/pu STOP 60c7', (
-    ('a0000003', '11:e0400100'), ('a0000007', '11:e0400103'), ('a0015c00', '02:00000000'),
-    ('a0015c01', '02:00000000'), ('a0015c02', '00:00000005'), ('a0015c03', '39:e0004780'),
-    ('a0015c04', '0a:e0004f58'), ('a0015c05', '0a:e0004f68'), ('a0015c06', '0a:e0004f78'),
-    ('a0015c07', '0e:e0400180'), ('a0015c08', '00:00000000'), ('a0015c09', '00:00000001'),
-    ('a0015c0a', '00:00000000'), ('a0015c0b', '00:00000000'), ('a0015c0c', '00:00000006'),
-    ('a0015c0d', '00:00000000'), ('a0015c0e', '00:00000000'), ('a0015c0f', '00:00000000'),
-    ('a0015c10', '00:00000000'), ('a0015c11', '00:00000000'), ('a0015c12', '00:00000000'),
-    ('a0015c13', '00:00000002'), ('a0015c14', '00:0000000c'), ('a0015c15', '00:00000000'),
-    ('a0015c17', '00:12000000'), ('a0015c18', '00:24000000')))
-INJECT = {      # OBSERVED 2026-12-06: (cases changed in result, detail or held list, the kinds);
-    # the first milestone's seven re-pinned on the second's cases and finer compare
-    'synth_scsi_shl_off': (15, ['scsi_init']),
-    'synth_scsi_3346_stamped': (27, ['scsi_init', 'scsi_where']),
-    'synth_scsi_form_off': (30, ['scsi_init', 'scsi_where']),
+RECORD = (None,
+          (('a0000003', '11:e0400100'), ('a0000007', '11:e0400103'), ('a0015c01', '02:00000000'),
+           ('a0015c02', '00:00000005'), ('a0015c03', '39:e0004780'), ('a0015c04', '0a:e0004f58'),
+           ('a0015c05', '0a:e0004f68'), ('a0015c06', '0a:e0004f78'), ('a0015c07', '0e:e0400180'),
+           ('a0015c08', '00:00000000'), ('a0015c09', '00:00000001'), ('a0015c0a', '00:00000000'),
+           ('a0015c0b', '00:00000000'), ('a0015c0c', '00:00000006'), ('a0015c0d', '00:00000000'),
+           ('a0015c0e', '00:00000000'), ('a0015c0f', '00:00000000'), ('a0015c10', '00:00000000'),
+           ('a0015c11', '00:00000000'), ('a0015c12', '00:00000000'), ('a0015c13', '00:00000002'),
+           ('a0015c14', '00:0000000c'), ('a0015c15', '00:00000000'), ('a0015c17', '00:12000000'),
+           ('a0015c18', '00:24000000')))
+# OBSERVED 2026-12-06 (third milestone): scsi_command's accepted cases that end:
+# case -> (the five outputs NewData, TransferredLength, ID, Result, NewSCSI;
+# where the record ends; the outputs unlike VPIM's PIM/s values, held / vpim)
+OUTPUTS = {0: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                ('goal', '00:00020c00', 'queued'), '00:00000000'),
+               '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           1: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                ('goal', '00:00020c00', 'queued'), '00:00000000'),
+               '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           3: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                ('goal', '00:00020c00', 'queued'), '00:00000000'),
+               '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           4: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                ('goal', '00:00020c00', 'queued'), '00:00000000'),
+               '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           5: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                ('goal', '00:00020c00', 'queued'), '00:00000000'),
+               '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           19: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           25: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           29: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           30: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           32: ((('goal', '02:00000000', 'held'), ('goal', '02:00000000', 'held'), '00:a0015c00',
+                 ('goal', '02:00000000', 'held'), '00:00000000'),
+                '(10 : 5b)', ('ID 00:a0015c00 / 00:00000000',)),
+           35: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           36: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00000000')),
+           37: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)',
+                ('TransferredLength 00:00000000 / 00:00000010', 'ID 00:a0015c00 / 00:00000000',
+                 'Result 00:00020c00 / 00:00000000')),
+           38: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0015c00',
+                 ('goal', '00:00020c00', 'queued'), '00:00000005'),
+                '(10 : 5d)', ('ID 00:a0015c00 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           39: ((('goal', '0e:e0400180', 'queued'), ('goal', '00:00000000', 'queued'), '00:a0016c30',
+                 ('goal', '00:00020c00', 'queued'), '00:00000000'),
+                '(10 : 5d)', ('ID 00:a0016c30 / 00:00000000', 'Result 00:00020c00 / 00:00020d00')),
+           40: ((('goal', '02:00000000', 'held'), ('goal', '02:00000000', 'held'), '00:a0016c30',
+                 ('goal', '02:00000000', 'held'), '00:00000000'),
+                '(10 : 5b)', ('ID 00:a0016c30 / 00:00000000',))}
+# OBSERVED: the drain 60d8 on the busy state (outputs_compare's case 0, pending)
+DRAIN_PIN = ('6c81', (('0e:e0400180', 'queued'), ('00:00000000', 'queued'), ('00:00020c00', 'queued')),
+             '02:00000000', '00:a0015c00')
+# OBSERVED: unit 7 (the FEP): (the STOP, 6671 -> 468d entered, 6662 run)
+HANDOFF = ('ref/pu STOP 4690', True, True)
+INJECT = {      # OBSERVED 2026-12-06: (cases changed in result, detail, held list or (third
+    # milestone) outputs, the kinds); re-pinned on the third milestone's cases
+    'synth_scsi_shl_off': (16, ['scsi_init']),
+    'synth_scsi_3346_stamped': (28, ['scsi_init', 'scsi_where']),
+    'synth_scsi_form_off': (32, ['scsi_init', 'scsi_where']),
     'model_scsi_obj_shift8': (10, ['scsi_init']),
     'model_scsi_info_vpim': (14, ['scsi_init']),
     'model_scsi_mailbox_swap': (14, ['scsi_init']),
     'model_scsi_where_unit0': (5, ['scsi_where']),
-    'synth_scsi_d2_cnd1_off': (34, ['scsi_bus_reset', 'scsi_command', 'scsi_reset']),
-    'synth_scsi_d2_cdb_shl_off': (23, ['scsi_command']),
-    'synth_scsi_d2_mrb_op_off': (20, ['scsi_command']),
-    'synth_scsi_d2_jr_off': (12, ['scsi_command']),
-    'synth_scsi_d2_multiway_off': (12, ['scsi_command']),
-    'synth_scsi_d2_pull_off': (2, ['scsi_reset']),
+    'synth_scsi_d2_cnd1_off': (45, ['scsi_bus_reset', 'scsi_command', 'scsi_reset']),
+    'synth_scsi_d2_cdb_shl_off': (32, ['scsi_command']),
+    'synth_scsi_d2_mrb_op_off': (29, ['scsi_command']),
+    'synth_scsi_d2_jr_off': (19, ['scsi_command']),
+    'synth_scsi_d2_multiway_off': (19, ['scsi_command']),
+    'synth_scsi_d2_pull_off': (3, ['scsi_reset']),
     'synth_scsi_where_shl_off': (2, ['scsi_where']),
-    'synth_scsi_d2_form_off': (47, ['scsi_abort', 'scsi_bus_reset', 'scsi_command', 'scsi_reset']),
-    'synth_scsi_pool_empty': (12, ['scsi_command']),
+    'synth_scsi_d2_form_off': (59, ['scsi_abort', 'scsi_bus_reset', 'scsi_command', 'scsi_reset']),
+    'synth_scsi_pool_empty': (21, ['scsi_command']),
     'model_scsi_obj_int_tag': (2, ['scsi_init']),
     'model_scsi_cmd_no_cdb_check': (2, ['scsi_command']),
-    'model_scsi_no_r03': (4, ['scsi_abort', 'scsi_reset']),
-    'model_scsi_reset_w4_low': (2, ['scsi_reset']),
+    'model_scsi_no_r03': (6, ['scsi_abort', 'scsi_reset']),
+    'model_scsi_reset_w4_low': (3, ['scsi_reset']),
+    'synth_scsi_d3_gmi_off': (19, ['scsi_command']),
+    'synth_scsi_d3_gmi_set': (17, ['scsi_command']),
+    'synth_scsi_d3_pull_off': (16, ['scsi_command']),
+    'synth_scsi_d3_shl_off': (14, ['scsi_command']),
+    'synth_scsi_d3_cnd1_off': (2, ['scsi_command']),
+    'synth_scsi_d3_w1d_off': (3, ['scsi_init', 'scsi_where']),
+    'model_scsi_simple_time_out_0c': (12, ['scsi_command']),
 }
 
 _SAVE = {}
 
 
 SAVED_SETS = ('GSET_SHIFT_WORDS', 'TGIF3_S1_PLAIN_WORDS', 'CND1_WORDS', 'ALU_EM2_MRB_OP_WORDS',
-              'SPECIAL_DST_WORDS', 'MULTIWAY_JR_WORDS', 'PULL_WRBF_WORDS')
+              'SPECIAL_DST_WORDS', 'MULTIWAY_JR_WORDS', 'PULL_WRBF_WORDS', 'LONG_EM1_FREE_W_WORDS')
 
 
 def save():
     _SAVE['forms'] = dict(SU.FORMS)
+    _SAVE['flag_conds'] = dict(PU.FLAG_CONDS)
     for name in SAVED_SETS:
         _SAVE[name] = set(getattr(PU, name))
 
@@ -555,10 +900,13 @@ def save():
 def clear_injections():
     SU.FORMS.clear()
     SU.FORMS.update(_SAVE['forms'])
+    PU.FLAG_CONDS.clear()
+    PU.FLAG_CONDS.update(_SAVE['flag_conds'])
     for name in SAVED_SETS:
         getattr(PU, name).clear()
         getattr(PU, name).update(_SAVE[name])
     POOL_EMPTY[0] = False
+    GMI_DEFAULT[0] = False
     pimf.INJECTED.clear()
 
 
@@ -571,6 +919,9 @@ def all_cases():
         for i, c in enumerate(CASES[k]):
             r, _, det, obs = run_case(c)
             out[(k, i)] = (r, det, str(obs))
+            if k == 'scsi_command' and obs == 'accepted':
+                # third milestone: the outputs and their compare with VPIM's
+                out[(k, i)] += (str(outputs_compare(c)),)
     return out
 
 
@@ -606,6 +957,24 @@ def suite():
     good &= ok
     print('%-4s synth_scsi: scsi_command\'s accepted record at screcb (%d cells, STOP %s, OBSERVED, '
           'held only)%s' % ('ok' if ok else 'FAIL', len(got[1]), got[0], '' if ok else '; got %s' % (got,)))
+    got = outputs_all()
+    ok = got == OUTPUTS
+    good &= ok
+    print('%-4s synth_scsi: scsi_command\'s outputs on %d accepted cases that end, %d with outputs '
+          'unlike VPIM\'s PIM/s (OBSERVED)%s' % ('ok' if ok else 'FAIL', len(got),
+                                                 sum(1 for v in got.values() if v[2]),
+                                                 '' if ok else '; got %s' % (got,)))
+    got = drain_observed()
+    ok = got == DRAIN_PIN
+    good &= ok
+    print('%-4s synth_scsi: the GC exit\'s drain 60d8 of a pending command (STOP %s, goals %s, '
+          'OBSERVED)%s' % ('ok' if ok else 'FAIL', got[0], ' '.join('%s %s' % g for g in got[1]),
+                           '' if ok else '; got %s' % (got,)))
+    got = handoff_observed()
+    ok = got == HANDOFF
+    good &= ok
+    print('%-4s synth_scsi: unit 7 (the FEP) hands off into the packet builder 468d (STOP %s, '
+          'OBSERVED)%s' % ('ok' if ok else 'FAIL', got[0], '' if ok else '; got %s' % (got,)))
     for name in INJECTIONS:
         clear_injections()
         INJECTIONS[name]()
@@ -627,6 +996,7 @@ def suite():
 
 def main(argv):
     apply_famd2()
+    apply_famd3()
     save()
     if '--suite' in argv:
         return suite()
@@ -650,6 +1020,9 @@ def main(argv):
         print('POOL_PIN', pool_observed())
         print('FINDINGS', findings())
         print('RECORD', record_observed())
+        print('OUTPUTS', outputs_all())
+        print('DRAIN_PIN', drain_observed())
+        print('HANDOFF', handoff_observed())
     return 0
 
 
