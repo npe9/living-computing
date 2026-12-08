@@ -772,7 +772,14 @@ suite at the end.
    least-committal value they accept, labelled OURS, with an injection;
    keep searching for the writer (candidates: the patch file
    `pimm_patch.com` that the held `boot.init` names, the real machine's
-   INIT `.mbn`; neither held).
+   INIT `.mbn`; neither held). **Done 2026-12-08** (`ref/pu/u3e_blttbl.py`,
+   `ref/pu/readme/u3e.md` "decision 8"): an entry is MRB << 24 | inputs
+   << 20 | outputs << 16 | V (the firmware's run and the CSP's get_type
+   agree on the split; the counts from PIMOS's compiler table); 32d2 :=
+   {INTo, 00010000} and the D-code cell 3d2 := {COD, 2d2} laid OURS in a
+   probe (rows in `ref/pu/readme/boot_assumptions.md`); new_atom runs to
+   its end and defers the atom. A patch `.com` is a CSP command file
+   whose `change` can write any of these cells: capability, not evidence.
 9. **The counted run's entry** (owner, 2026-12-08): `ipl:boot0/0` now, as
    an OURS boot assumption; teach pimf the two-reference chain that stops
    stadr's own entry `ipl:boot/0` at instruction 3, then move the entry
@@ -807,7 +814,7 @@ a row in `ref/pu/readme/boot_assumptions.md`: the value, its first
 consumer (address / instruction), the invariants it must satisfy, the
 candidate original producer, and the injection that shows what depends
 on it. Rows today: the entry ipl:boot0/0; cell 202 laid as HALT (probe);
-wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 (after decision 8).
+wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 and 3d2 (decision 8).
 
 
 ## Order and rough size

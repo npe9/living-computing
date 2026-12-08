@@ -3278,8 +3278,11 @@ Checks: `ref/pu/u3e_blttbl.py` (8 static checks, 6 injections) and
 - So owner decision 5 does not by itself get past 475. F4 needs a value
   for 32d2, the builtin table's new_atom word: either from a held writer
   not yet found, or from an owner decision on an OURS value.
-- What 4e88-4e92 consume from the word is NOT decoded:
-  - 4e88 jumps to 4dbd on a CNDF d tag test of EM1 13;
+- What 4e88-4e92 consume from the word is NOT decoded (decoded since,
+  "decision 8" below):
+  - 4e88 jumps to 4dbd on a CNDF d tag test of EM1 13 (**superseded**:
+    4e88 is a JMPF 1 word, its CNDF the low address bits; the test is
+    4e86's CNDF 9, IR's tag against 23, the class-3 arm);
   - the word goes to W1a;
   - it goes into the saved goal at 4e98's {3c, ..} write.
 
@@ -3319,3 +3322,107 @@ Checks: `ref/pu/u3e_blttbl.py` (8 static checks, 6 injections) and
 **Injections, OBSERVED** (`u3e_blttbl.py --inject`, 6 of 6 caught; the
 sets are in the file's header): blt_index_plus1, reader_base_3100,
 loader_src_next, blocks_untagged, scan_no_syspsi, drain_order_swapped.
+
+## U3e, decision 8: the builtin table's entry format, 32d2 laid (2026-12-08)
+
+Owner decision 8 (`docs/pu_fast_plan.md`): an OURS value at 32d2, backed
+by a format. Checks: `ref/pu/u3e_blttbl.py` (7 new checks, 10 new
+injections; 15 checks, 16 injections in all). u3e's pins do not move
+(472 / 1157, STOP 475 at 4e8a; old boot 1148 / 1157). The readings below
+are word-scoped and inert in `pu.py` (`IR_S2_WORDS` empty), filled only
+by the probe (`u3e_blttbl.BLT_RULES`, `apply_blttbl()`), so the Bluespec
+lockstep's `ipl` pin stays (plan decision 2).
+
+**1. What an entry is.** One 32-bit word per decode index. Fields:
+
+| Bits | Firmware reader (new_atom's slow arm, run) | CSP reader (HELD-SOURCE) |
+|---|---|---|
+| 24 | 4e91 `W1a shift_left 7` sign; 4e92 calls 4ed5: the saved goal's hook {HOOKx, rec} instead of {HOOKo, rec} | Type = (W >> 16) /\ 1ff (get_type/3 @17d-@185) |
+| 23..20 | 4e94-4e95 -> R03, the lc count of the loop 4e54-4e5f that saves W11..W17 (inputs) into the record | part of Type |
+| 19..16 | 4e96-4e97 -> MDR2, the count of the loop 4e70-4e7f that makes a fresh variable per output (4ecc) into opd8.. | part of Type |
+| 15..0 | not read on this path | Value = W /\ ffff; is_apply/2 @a3-@a8 wants 80; convert_goal_functor/4 @584-@598 then names the D-code goal `apply` |
+| 31..25, tag | not read (the tag rides into R03, a scratch count) | masked off |
+
+- 4e98 writes the record's cell 0: {3c, inputs + outputs}. 4e85 reads
+  rassy's 'ir' (S2 select 0: HELD-SOURCE name; the whole word,
+  INFERENCE), so the index is the opcode. 4e86's CNDF 9 sends tag 23
+  (class 3) to 4dbd.
+- The CSP's 9-bit Type is exactly the firmware's three fields, and both
+  split the word at bit 16. That is the format's evidence (INFERENCE from
+  two held readers, one run on the held words, one held listing).
+- 1984 (from 1980 and 1b88, the exception path) reads the same two
+  counts with >> 20 and >> 16 and a mask: a static reading, NOT run.
+- **One rule:** entry = MRB << 24 | inputs << 20 | outputs << 16 | V.
+  Inputs / outputs are the instruction's operand directions in PIMOS's
+  compiler table (`asm/bltdir.py`, `blt.kl1` active_builtin/6,
+  HELD-SOURCE; the 1992 source for the 1994 binaries).
+  - Determined for the 48 CSP-named indices with directions; 3 have no
+    operands (nop, exefp, irsco).
+  - V = 80 for apply / apply_tracing / apply_spying (INFERENCE from the
+    CSP's naming), and not 80 elsewhere.
+  - NOT determined: MRB, other V values, bits 31..25, the tag.
+  - Name check: the CSP's 2ff `monmod` is `set_timer` in
+    `docs/kl1_encoding.md` (open).
+- The three entries to 4e4f agree: unbound (io) and new_module (io) load
+  W11, new_atom (o) does not (static; not a count discrimination).
+- **A second table.** 4e9a calls 4eec, which reads [300 + opcode] (3d2
+  for new_atom).
+  - A COD word is returned and written to the record's code cell
+    (rec + c). Another tag is indexed by IR's x field and read again
+    (4ef3-4ef5, NOT run).
+  - The CSP reads that code as a D-code whose cell holds the builtin
+    instruction itself (get_op/2 @27c on it).
+  - sysinit's two blocks at 200 hold {00, 0} at 3d2 (PSI-III data). No
+    held writer.
+
+**2. Laid (OURS, rows in `boot_assumptions.md`).**
+- 32d2 := {INTo, 00010000}: new_atom 'o', 0 in, 1 out; MRB 0; V 0.
+- 3d2 := {COD, 2d2}: the D-code cell 2d2 is never laid, so a wake of the
+  goal stops loud.
+- Word-scoped readings, INFERENCE: 4e85 'ir'; 4e8a CNDF 1 carry (R04 -
+  c0000000: the code-in-heap arm 4e8d-4e8e saves a frame through 3331 /
+  4ed7); shift_left at 4e91, 4e94, 4e96 and 4ede (W1f << 2, CNDF 3, as
+  4cc5); 4e96's ALU constant EM1, shared with its YR immediate.
+- **The run** (`na_run`, from a copy of u3e's state at 475): new_atom
+  runs to its end, 100 held words. The firmware defers the atom:
+  - A05 := a fresh variable f2000013;
+  - a goal record {3c, 1}, the variable, code {COD, 2d2}, hooked
+    {HOOKo, e00047e0} at (10 : 67), where supply_atom_number wakes
+    waiters (u3e_atom.py);
+  - R16 + 1, crr - 1; the current goal continues at the next cell.
+- **u3e past 475** (its own harness, same rules and cells): 472 matched;
+  then 475 runs its 100 words, and the compare with pimm.py differs there
+  by design (pimm.py hands out NEW_ATOM0 at once). The bench does not go
+  on: 476 onward needs a projection of the variable onto pimm.py's atom,
+  or F4's real route (decision 5), where top:go's supply_atom_number
+  later wakes the goal.
+
+**3. The patch step** (pimmcsp, HELD-SOURCE listings, read, not run).
+- csp_boot_command patch/1 @25a reads the slot patch_file (default
+  "pmpsi:kl1pat.com"; the held boot.init names "pmpsi:pimm_patch.com").
+  It calls get_command_file_processor/2 @26f and open_command_file/3
+  (@576), then patch_exe/2 @4fd loops get_command/2 + command_processor/3
+  (@581-@58b). So a `.com` patch is a CSP command file: one console
+  command per line.
+- The command set is csp_command_table's trailer (atom, boot, change,
+  clear, display, impl, initialize, ipl, load, memory, parameter, pe,
+  reset, set, start, ...); csp_command_processor command/7 @b5
+  dispatches.
+- `change` (csp_change_command change/3 @15) writes:
+  - a register by name (register_type/3: normal or regfile, $or$0/8 @b7);
+  - a memory word at Area:Offset (memory_address/2 @a7: Area << 28 +
+    Offset, Area < 16);
+  - a WCS word (the `wcs` arm @7e-@91).
+  The PE side: csp_pes_accessor change/3 @196, change/4 @1b5 ->
+  change/5 @1c1; csp_pe_fep_commands change/3 @20e (get/3, put/3,
+  register_width/3). The value syntax is not read here.
+- `load` (csp_micro_loader load_kl1/2 @5f) loads a .kbn as an image
+  (load_kl1/5 @1df: get_code_area/2, put ihp / stadr) or as a patch
+  (load_kl1_patch/5 @261: get_code_area/2, put ihp,
+  revise_indirection_table/5 @4f3). Both write the code area, not
+  3000-33ff (INFERENCE from get_code_area). impl_file1's default is
+  "pmpsi:kl1kp.kbn".
+- So a patch `.com` CAN write 3000-33ff (change, area 0), cell 200 (area
+  0), (10 : 9) (Area a: a0000009), wpkbb / wpkbl (b8 / b9) and PE
+  registers. That is capability, not evidence: no patch file is held,
+  and INIT / CLEAR are "(Don't care on Pseudo)" in the held defaults.
