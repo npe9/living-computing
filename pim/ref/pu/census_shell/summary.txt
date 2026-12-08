@@ -1,0 +1,18 @@
+pimm.py (a MODEL, not the held words) on held ipl:boot0/0, whole body incl. top:go/4,
+device fep.py serving the held pimos.ipl + 20 .sav (as u3e_atom.order), kernel files as
+longrun_ipl --go --fep (kernel_file, home_listing, scripted login). OURS here: getb_unit 1->2
+at the first non-IPL open (pimos:autoload.tbl @200,729,998); m.ahead=True. master 203e1e82.
+Driver boot0_shell.py (pypy3), analyser analyse.py (f4_count census logic, families applied;
+reproduces --census 62000 exactly: 118 kinds / 11 lacking / 138 instr / first 71; stubs 10/365/374).
+
+instructions to first new_atom 61,255 (4,025 reductions)
+instructions to "Shell>> " in the window device's log 201,655,693 (11,838,097 reductions); dry at 201,661,171
+ IPL link to supply_atom_number 193,102,782; go part ~8.55M (longrun --go --fep: 8,558,059)
+firmware kinds 220 (pimf decode names); 35 lack form or pimf routine (1,193,102 instr); 13 lack a form
+pimm.py stubs 24 kinds, 912,914 instr, first 374
+shapes (kind x raw operand tag pair; undercounts arms) 5,500; 509 in the 35 lacking kinds
+SCSI wire 1,717 commands (SEND 859, RECEIVE 849, TUR 8, INQUIRY 1); 1,592 before 193,102,782
+FEP requests 859: getb(210) 760, read_open(201) 30, 60 x28, 620 x11, 70 x8, 112 x6, 601 x5, 1 each 203 310 304 240 104 127 130 132 143 111 110
+deferred SCSI commands 41; scsi_poll resumes 1; scripted login event 1 (201,146,793); alarms 0; GC 0
+exceptions 73, all via raise (2f2) from 193,120,962
+CPU 309 s user / 317 s wall pypy3, 9.2 GB peak footprint (instrumented)

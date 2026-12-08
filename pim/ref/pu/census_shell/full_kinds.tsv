@@ -1,0 +1,245 @@
+first	count	kind	form	pimf	decode_index	shapes	pimm_names
+0	2128	put_structured_constant	Y	Y	337	19	put_structured_constant
+1	2141121	set_variable	Y	Y	313	159	set_variable
+2	1603869	enqueue_goal	Y	Y	363	124	enqueue_goal
+7	2337	enqueue_goal_external	Y	Y	366	14	enqueue_goal_external
+10	6984328	set_value	Y	Y	314	216	set_value
+23	23558	set_integer	Y	Y	311	41	set_integer
+29	1534375	put_vector_N[02]	Y	Y	33a	126	put_vector_2
+30	464844	write_atom	Y	Y	323	106	write_atom
+31	6472019	write_value	Y	Y	325	177	write_value
+34	32582613	put_value	Y	Y	334	262	put_value
+35	7671699	execute	Y	Y	361	152	execute
+37	9665535	put_integer	Y	Y	331	203	put_integer
+43	16894396	try_me_else	Y	Y	368	80	try_me_else
+44	6384411	wait	Y	Y	3e0	100	wait
+45	2623699	string	Y	Y	3e5	40	string
+46	4640385	wait_integer	Y	Y	3a1	25	wait_integer
+47	3608547	put_marked_value	Y	Y	336	49	put_marked_value
+49	2781716	b_add	Y	Y	2c0	9	b_add
+51	35535	new_string	Y	Y	2d4	3	new_string
+53	35096	set_string_element	Y	Y	2d1	3	set_string_element
+65	35962	put_vector_N[05]	Y	Y	33d	64	put_vector_5
+66	145278	write_integer	Y	Y	321	27	write_integer
+71	33431	string_operation	N	N	2b0	1	string_operation
+72	3800238	get_value	Y	Y	3bc	67	get_value
+73	1605975	proceed	Y	Y	360	24	proceed
+83	280	enqueue_goal_to_processor	N	N	365	8	enqueue_goal_to_processor
+85	21781	execute_external	Y	Y	362	19	execute_external
+87	9179274	switch_on_non_integer	Y	Y	328	76	switch_on_non_integer
+90	4712925	write_variable	Y	Y	324	175	write_variable
+91	3187056	get_bound_value	Y	Y	3bd	25	get_bound_value
+92	2	scsi_init	Y	Y	2df	2	scsi_init
+93	419640	put_variable	Y	Y	333	128	put_variable
+94	871	merge	Y	Y	2f0	24	merge
+101	5218761	switch_on_non_list	Y	Y	32a	71	switch_on_non_list
+102	120714	wait_nil	Y	Y	3a2	8	wait_nil
+103	2998153	otherwise	Y	Y	36a	24	otherwise
+110	1158383	suspend	Y	Y	369	21	suspend
+112	5276112	switch_on_non_vector	Y	Y	32b	172	switch_on_non_vector
+114	13191467	read_variable	Y	Y	3b4	189	read_variable
+116	4731	wait_atom[06]	Y	Y	386	19	wait_atom
+122	971706	put_reused_structure	Y	Y	32f	56	put_reused_structure
+125	2078339	put_list	Y	Y	32e	139	put_list
+143	2773447	switch_on_constant	Y	Y	32c	50	switch_on_constant
+146	1363	wait_vector_N[04]	Y	Y	3ac	23	wait_vector_4
+151	1746437	wait_atom[05]	Y	Y	385	20	wait_atom
+153	2006310	integer	Y	Y	3e2	17	integer
+156	2085847	collect_list	Y	Y	31e	25	collect_list
+157	2062718	collect_vector	Y	Y	31f	65	collect_vector
+158	427730	put_vector_N[03]	Y	Y	33b	93	put_vector_3
+160	1297	write_marked_variable	Y	Y	326	28	write_marked_variable
+161	280887	write_marked_value	Y	Y	327	61	write_marked_value
+178	878246	collect_value	Y	Y	31d	137	collect_value
+179	30471	get_integer	Y	Y	3b9	10	get_integer
+191	24975	wait_atom[07]	Y	Y	387	14	wait_atom
+195	143706	put_vector_N[04]	Y	Y	33c	73	put_vector_4
+246	322723	not_less_than	Y	Y	3f1	7	not_less_than
+270	310178	set_marked_value	Y	Y	316	61	set_marked_value
+294	2835359	switch_on_non_atom	Y	Y	329	70	switch_on_non_atom
+316	10098	put_atom	Y	Y	340	23	put_atom
+324	2195	shift_left	Y	Y	3e8	2	shift_left
+326	257646	and	Y	Y	3ea	7	and
+337	2635	put_vector	N	N	33f	39	put_vector
+345	1936	put_vector_N[06]	Y	Y	33e	32	put_vector_6
+374	330632	pimm.py stub get_value	N	N	3bc	19	get_value
+375	288897	pimm.py stub proceed	N	N	360	17	proceed
+380	1786	wait_vector_N[06]	Y	Y	3ae	7	wait_vector_6
+381	37410	read_atom	Y	Y	3b3	7	read_atom
+389	1718	scsi_command	Y	Y	2db	1	scsi_command
+408	50698	shift_right	Y	Y	3e9	3	shift_right
+413	228202	put_constant	Y	Y	330	17	put_constant
+435	764247	equal	Y	Y	3f2	4	equal
+453	3133	get_atom[03]	Y	N	3c3	6	get_atom
+457	150103	wait_atom	Y	Y	380	17	wait_atom
+477	1799	write_nil	Y	Y	322	11	write_nil
+611	12265	put_nil	Y	N	332	35	put_nil
+630	4100417	less_than	Y	Y	3f0	6	less_than
+642	832177	b_shift_left	Y	Y	2c5	3	b_shift_left
+728	8331	new_vector	Y	Y	2d3	21	new_vector
+733	51543	b_subtract	Y	Y	2c1	6	b_subtract
+870	3145	wait_list	Y	Y	3a6	3	wait_list
+873	11824	read_eagerly	N	N	36b	7	read_eagerly
+895	3365	wait_atom[04]	Y	Y	384	21	wait_atom
+904	11068	pimm.py stub unify_step	N	N	201	10	unify_step
+912	7013	get_nil	Y	N	3ba	26	get_nil
+1130	468748	wait_vector_N[03]	Y	Y	3ab	29	wait_vector_3
+1197	1170456	set_vector_element	Y	Y	2d0	22	set_vector_element
+1256	2973457	add	Y	Y	3f4	5	add
+1338	415447	put_atom[09]	Y	Y	349	10	put_atom
+1346	49931	put_vector_N[00]	Y	Y	338	27	put_vector_0
+1419	29062	vector_element	Y	Y	3ee	15	vector_element
+1435	20842	mark_element	Y	Y	31c	14	mark_element
+1461	19622	vector	Y	Y	3e4	55	vector
+1506	2911	b_multiply	Y	Y	2c2	3	b_multiply
+1536	868531	b_shift_right	Y	Y	2c6	3	b_shift_right
+1538	957661	b_and	Y	Y	2c7	4	b_and
+1565	2261	change_element_size	Y	Y	2da	3	change_element_size
+1569	85	b_modulo	Y	Y	2c4	3	b_modulo
+1872	887040	wait_value	Y	Y	3a4	15	wait_value
+2249	16283	pimm.py stub new_string	N	N	2d4	1	new_string
+2252	7889	pimm.py stub string_operation	N	N	2b0	1	string_operation
+2298	37810	subtract	Y	Y	3f5	2	subtract
+2313	2860	b_string	Y	Y	2cb	13	b_string
+2401	2784	pimm.py stub b_string	N	N	2cb	3	b_string
+2572	1774	put_atom[02]	Y	Y	342	13	put_atom
+2688	1117	get_atom[01]	Y	N	3c1	9	get_atom
+2985	2493009	b_string_element	Y	Y	2cd	3	b_string_element
+3114	1050	put_atom[08]	Y	Y	348	16	put_atom
+3248	1633	put_marked_variable	Y	N	335	58	put_marked_variable
+3325	19220	pimm.py stub b_add	N	N	2c0	6	b_add
+3328	1644	pimm.py stub b_multiply	N	N	2c2	2	b_multiply
+3342	850	pimm.py stub new_vector	N	N	2d3	2	new_vector
+3345	31761	pimm.py stub set_vector_element	N	N	2d0	4	set_vector_element
+3387	33547	wait_vector_N[02]	Y	Y	3aa	29	wait_vector_2
+3396	2194	put_vector_N[01]	Y	Y	339	25	put_vector_1
+3643	5080	wait_atom[02]	Y	Y	382	16	wait_atom
+5260	752	b_divide	Y	Y	2c3	2	b_divide
+5519	1132	not_equal	Y	Y	3f3	4	not_equal
+5524	1370	get_atom[0b]	Y	N	3cb	3	get_atom
+5639	1393460	string_element	Y	Y	3ef	3	string_element
+19208	80	get_atom[04]	Y	N	3c4	8	get_atom
+60798	58	set_atom[01]	Y	Y	301	5	set_atom
+60806	135	set_nil	Y	Y	312	8	set_nil
+60836	27	display_console	Y	Y	37f	3	display_console
+61170	30865	integer_to_floating_point	Y	Y	3fc	5	floating_point_not_less_than
+61197	41636	hash	Y	Y	2f6	4	hash
+61255	10033	new_atom	Y	Y	2d2	3	new_atom
+61911	60	calculate_priority_from_minimum	Y	Y	2ed	2	calculate_priority_from_minimum
+61922	60	enqueue_goal_with_priority	Y	Y	364	2	enqueue_goal_with_priority
+64411	380	wait_atom[09]	Y	Y	389	10	wait_atom
+64438	89	set_atom[06]	Y	Y	306	4	set_atom
+65881	40	wait_constant	Y	Y	3a0	1	wait_constant
+65952	731	b_exclusive_or	Y	Y	2c9	1	b_exclusive_or
+66670	6331	get_atom[08]	Y	N	3c8	12	get_atom
+66707	1744303	put_atom[05]	Y	Y	345	19	put_atom
+66844	817288	b_or	Y	Y	2c8	3	b_or
+66864	7205	modulo	Y	Y	3f8	3	modulo
+66874	5966	get_atom[05]	Y	N	3c5	6	get_atom
+67491	100250	get_atom[07]	Y	N	3c7	6	get_atom
+67624	18329	hash_on_constant	Y	Y	32d	23	hash_on_constant
+70941	12423	get_atom[06]	Y	N	3c6	7	get_atom
+207786	1390704	exclusive_or	Y	Y	3ec	2	exclusive_or
+234392	113833	get_atom[02]	Y	N	3c2	8	get_atom
+247553	4684	pimm.py stub set_string_element	N	N	2d1	2	set_string_element
+512835	4266	put_atom[03]	Y	Y	343	8	put_atom
+512844	40227	b_vector_element	Y	Y	2cc	12	b_vector_element
+513266	708	put_atom[0c]	Y	Y	34c	15	put_atom
+513809	746540	new_instruction	Y	Y	2d5	3	new_instruction
+513816	83345	register_tag_and_value	Y	Y	376	11	tag_and_value
+513821	72222	pimm.py stub b_and	N	N	2c7	3	b_and
+513830	58816	pimm.py stub b_or	N	N	2c8	2	b_or
+513836	58745	pimm.py stub new_instruction	N	N	2d5	2	new_instruction
+513873	8084	put_atom[01]	Y	Y	341	13	put_atom
+516352	14526	wait_atom[01]	Y	Y	381	16	wait_atom
+518508	635	put_atom[04]	Y	Y	344	7	put_atom
+713733	256	get_atom[09]	Y	N	3c9	8	get_atom
+768301	3332	pimm.py stub b_shift_left	N	N	2c5	1	b_shift_left
+768304	3332	pimm.py stub b_shift_right	N	N	2c6	1	b_shift_right
+771672	1019	atom	Y	Y	3e1	3	atom
+829347	502	new_module	N	N	2d6	1	new_module
+3525907	384	pimm.py stub b_vector_element	N	N	2cc	1	b_vector_element
+3526581	77	pimm.py stub b_subtract	N	N	2c1	2	b_subtract
+171701523	32	set_atom[07]	Y	Y	307	5	set_atom
+192507411	108	predicate_to_code	Y	Y	2f3	3	predicate_to_code
+192507496	2	pimm.py stub predicate_to_code	N	N	2f3	1	predicate_to_code
+192539866	161	code	N	N	3fa	12	code
+193102605	20	create_shoen	N	N	2e0	2	create_shoen
+193102622	20	start_shoen	Y	Y	2e1	3	start_shoen
+193102711	22	add_shoen_resource	Y	Y	2e5	3	add_shoen_resource
+193102721	19	allow_shoen_resource_report	Y	Y	2e7	1	allow_shoen_resource_report
+193102728	110	pimm.py stub apply	N	N	2f1	5	apply
+193102730	286	current_node	Y	Y	2ee	18	current_node
+193102782	1	supply_atom_number	N	N	2b9	1	supply_atom_number
+193103165	56	apply	N	N	2f1	3	apply
+193103217	878007	read_variable_without_deref	Y	N	3a7	206	read_variable_without_deref
+193104329	1	put_atom[13]	Y	Y	353	1	put_atom
+193104424	1	scsi_where	Y	Y	2a0	1	scsi_where
+193106230	20932	floating_point	Y	Y	3e6	13	floating_point
+193106273	263	divide	Y	Y	3f7	2	divide
+193106711	58	set_atom[02]	Y	Y	302	10	set_atom
+193106738	73	multiply	Y	Y	3f6	2	multiply
+193107991	2429	wait_atom[03]	Y	Y	383	17	wait_atom
+193108075	1070	wait_atom[08]	Y	Y	388	9	wait_atom
+193109012	2028	diff	Y	Y	3f9	9	diff
+193109539	144	wait_vector_N[05]	Y	Y	3ad	8	wait_vector_5
+193112291	231	put_atom[07]	Y	Y	347	11	put_atom
+193114653	22	put_atom[06]	Y	Y	346	8	put_atom
+193115937	137	pimm.py stub to_processor	N	N	202	1	to_processor
+193116396	799	wait_atom[0a]	Y	Y	38a	8	wait_atom
+193116616	3	system_timer	Y	Y	378	3	system_timer
+193116618	1	modname_to_module	N	N	2ff	1	set_timer
+193117739	3738	save	Y	Y	319	13	save
+193117742	2478	restore	Y	Y	31a	11	restore
+193118999	108	wait_vector_0	Y	Y	3a8	1	wait_vector_0
+193119511	199	wait_vector_N[01]	Y	Y	3a9	5	wait_vector_1
+193120352	36	calculate_priority_from_current	Y	Y	2ec	3	calculate_priority_from_current
+193120962	73	raise	Y	Y	2f2	2	raise
+193121047	28	set_atom[03]	Y	Y	303	2	set_atom
+193124106	396	current_processor	Y	Y	2eb	21	current_processor
+200653525	141	put_atom[0b]	Y	Y	34b	13	put_atom
+200654261	16	add_extended	Y	Y	2b2	2	add_extended
+200654311	10	pimm.py stub add_extended	N	N	2b2	2	add_extended
+200655378	211	put_atom[0d]	Y	Y	34d	4	put_atom
+200655427	318	jump	Y	Y	367	1	jump
+200655577	349	set_marked_variable	Y	N	315	15	set_marked_variable
+200666922	345	wait_vector	Y	Y	3af	8	wait_vector
+200679480	19	put_atom[0f]	Y	Y	34f	4	put_atom
+200687131	103	get_atom	Y	N	3c0	3	get_atom
+200687133	20	put_atom[0a]	Y	Y	34a	2	put_atom
+200690228	48	wait_atom[0b]	Y	Y	38b	4	wait_atom
+200690238	14	put_atom[12]	Y	Y	352	4	put_atom
+200701943	27	put_atom[10]	Y	Y	350	5	put_atom
+200701966	1	put_atom[17]	Y	Y	357	1	put_atom
+200703257	5	get_constant	Y	Y	3b8	2	get_constant
+200705673	9	b_vector	Y	Y	2ca	2	b_vector
+200705693	9	code_to_predicate	N	N	2f4	1	code_to_predicate
+200705818	9	pimm.py stub create_shoen	N	N	2e0	2	create_shoen
+200717504	1	set_atom[09]	Y	Y	309	1	set_atom
+200720016	1	multiply_bignum_word	Y	Y	2b8	1	multiply_bignum_word
+200720027	2	subtract_bignum	Y	Y	2b7	2	subtract_bignum
+200722187	29	set_atom[08]	Y	Y	308	4	set_atom
+200766085	7	wait_atom[17]	Y	Y	397	1	wait_atom
+200766936	5	set_atom[04]	Y	Y	304	1	set_atom
+200773763	22	wait_atom[0f]	Y	Y	38f	4	wait_atom
+200774055	39	wait_atom[0d]	Y	Y	38d	3	wait_atom
+200774157	59	search_character	Y	Y	2d9	2	search_character
+200830341	26	pimm.py stub b_modulo	N	N	2c4	1	b_modulo
+200865747	4	get_atom[0c]	Y	N	3cc	1	get_atom
+200877954	25	wait_atom[0c]	Y	Y	38c	5	wait_atom
+200930328	30	wait_atom[0e]	Y	Y	38e	3	wait_atom
+200930336	7	wait_atom[10]	Y	Y	390	2	wait_atom
+201149745	3	get_atom[1b]	Y	N	3db	1	get_atom
+201181634	7	wait_atom[12]	Y	Y	392	2	wait_atom
+201189999	3	get_atom[0e]	Y	N	3ce	1	get_atom
+201224191	8	get_atom[0d]	Y	N	3cd	2	get_atom
+201224472	20	unbound	N	N	2ef	8	unbound
+201224926	14	extended_floating_point	Y	Y	36e	2	extended_floating_point
+201225721	4	module	N	N	3fb	2	module
+201225753	4	wait_atom[14]	Y	Y	394	1	wait_atom
+201276058	9	put_atom[11]	Y	Y	351	4	put_atom
+201281960	6	get_atom[0f]	Y	N	3cf	1	get_atom
+201307773	12	put_atom[0e]	Y	Y	34e	3	put_atom
+201325030	1	bignum_not_less_than	Y	Y	3b7	1	bignum_not_less_than
+201507361	5	get_atom[11]	Y	N	3d1	1	get_atom
+201533851	6	wait_atom[11]	Y	Y	391	1	wait_atom
