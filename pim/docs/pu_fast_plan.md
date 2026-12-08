@@ -456,13 +456,23 @@ suite at the end.
     (`u3_goals.START_FULL_PROGS`). 20b4 writes (10 : 68) := {INT, 0}
     over the OURS atom supply, so u3e is pinned at 472 of 1157, STOP
     475 new_atom 4e8a (was 1148 / 1157 idle). The empty-supply arm 1e45
-    -> 1e54 -> 4e4f -> 4e84 reads [3200 + (R00 >> 24)], which nothing
-    in this boot writes. The held fill of (10 : 68) is top:go1/4's
-    atom-number server (decompiled held binary, `ref/pimm/
-    lockstep_atom.py`): `supply_atom_number(512, 15872, _)`, then
-    blocks of 8192 from 16384. supply_atom_number (entry 1e5c) is not
-    in pimm.py's 1157-step stream before 475, so that order is open,
-    and the supply values stay OURS. pimf_vs_u3e compares 472/472; the
+    -> 1e54 -> 4e4f -> 4e84 reads [3200 + k], which nothing in this
+    boot writes. The held fill of (10 : 68) is top:go1/4's atom-number
+    server (decompiled held binary, `ref/pimm/lockstep_atom.py`):
+    `supply_atom_number(512, 15872, _)`, then blocks of 8192 from 16384.
+  - **The atom supply (2026-12-07, `ref/pu/u3e_atom.py`, `ref/pu/readme/
+    u3e.md` "the atom supply").**
+    - Order: pimm.py runs the held ipl:boot0/0 and reaches the first
+      new_atom at instruction 61255, before any supply_atom_number.
+      boot0 enqueues top:go below load/4 (INFERENCE: pimm.py's order).
+      So the firmware's empty-supply arm is the held path.
+    - The held words of supply_atom_number: X is the first atom number,
+      Y the count, and the goals waiting at (10 : 67) are woken.
+    - The 3200 table is indexed by the instruction's opcode, not by a
+      cluster number.
+    - **Blocked:** no held writer of 3000-33ff was found. The firmware
+      saves new_atom's goal where pimm.py hands out an atom at once,
+      so matching past 475 needs an owner decision. pimf_vs_u3e compares 472/472; the
     packet probes run on the old boot (START's network set-up skipped,
     OURS order, labelled), and `u3e_ipl.py` runs that old boot second,
     pinned at 1148 / 1157, so the injections past 475 keep a run;

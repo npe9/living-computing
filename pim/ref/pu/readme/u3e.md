@@ -3027,7 +3027,9 @@ checks in the file's header): 12 new, 26 in all, all caught.
   - 4e84-4e88 read [3200 + (R00 >> 24)]. 1980 and 1b88 index the same
     table by a top byte. Nothing in this boot writes 3200.
   - What the table is (INFERENCE): per-cluster atom counters, indexed by
-    the cluster byte. Source: TM-1044 (VPIM) §2 アトム, checked in the held
+    the cluster byte. **Superseded 2026-12-07** ("the atom supply",
+    below): 4e85 reads rassy's 'ir', so the index is the instruction's
+    opcode. It is a per-opcode table, not a counter. Source: TM-1044 (VPIM) §2 アトム, checked in the held
     LaTeX `DOCUMENT/TM-1044.j/s2.tex` lines 248-266 (printed p.23), not the
     OCR. An atom number is 32 bits:
     - the upper 8 bits are the cluster number, or 0xFF for OS-reserved
@@ -3068,3 +3070,109 @@ checks in the file's header): 12 new, 26 in all, all caught.
     the stop; the old boot is the run `ipl_old_order` (47335, 0, None,
     6354).
   - BSV coverage 1220.
+
+## U3e, F3 family (C): the atom supply (2026-12-07)
+
+Checks: `ref/pu/u3e_atom.py`, 3 checks, in `run_tests.sh`. u3e's pins do
+not move: 472 / 1157, STOP 475 new_atom 4e8a. The old boot stays at
+1148 / 1157.
+
+**1. Which comes first in the held boot (the order).**
+- pimm.py runs the held `ipl:boot0/0` whole, top:go/4 included, from a
+  fresh machine. The device `ref/pimm/fep.py` is attached as
+  `ref_scsi.boot` attaches it.
+- The first new_atom is cell 11188 (`ipl_loader:set_ipl_atoms/3`, u3e's
+  475), at instruction 61255.
+- Before it, nothing of top:go/4 .. go_pimos1/2 (cells 17361-17481)
+  runs, nor any supply_atom_number or priority instruction. top:go is
+  not picked in the first 300,000 instructions (scratch run).
+- The reason is in boot0's KL1-B code (`asm/kl1decomp.py ipl`):
+  - it enqueues close, top:go, load, ipl_files, scsi and create, in
+    that order (7835-7866), and executes make_boot_info;
+  - the goal stack is LIFO, so all of load/4's goals run before top:go;
+  - `atom_table/1 -> set_ipl_atoms/3` needs nothing from the files.
+- Label: INFERENCE. pimm.py's order stands in for the firmware's. The
+  two agreed to u3e 1150, the first priority event (plan decision 4).
+- A SCSI command that waits can suspend only the file goals; load/4
+  stays above top:go either way.
+- So the firmware's first new_atom meets the supply START left empty,
+  (10 : 68) = {INT, 0}. The empty-supply arm 1e54 is the held path.
+  Running supply_atom_number before 475 would be OURS order.
+
+**2. supply_atom_number on the held words (entry 1e5c).**
+- Run from a copy of the firmware's own state at 475, so MODEL-STARTED
+  as to the state.
+- The calls:
+  - (512, 15872): top:go1/4's call (HELD, decompiled).
+  - (24576, 8192): atom_number_server/7's first answer {Next + Size,
+    Size}, from Next 16384 (HELD, decompiled).
+- Set-up form (None, None): OURS, as new_atom's. 0d87 / 0d88 load the
+  operands themselves.
+- Call 1 takes the empty arm, 23 words (1e64 branches on (10 : 68)'s
+  tag; the arm is 1e6d-1e78):
+  - (10 : 68) := {ATOM, 200h}, the next atom new_atom reads at 1e43;
+    (10 : 69) := 3e00h, the count it decrements at 1e45. **So X is the
+    block's first number and Y its count.** `docs/pimm_semantics.md`
+    had left this open.
+  - The chain at (10 : 67) is walked (1e70-1e76, calling the wake
+    routine 4d1a per entry) and left [] = {ATOM, 0}. START writes it
+    []; so (10 : 67) is where goals wait for atoms (INFERENCE).
+  - Done (A[z]) := INT 0 at once, so the client asks for the next block
+    straight away.
+- Call 2 takes the full arm, 45 words (1e65-1e6c):
+  - the block is held behind the first: (10 : 6a) := {ATOM, 6000h},
+    (10 : 6b) := 2000h;
+  - Done is a fresh variable (f2000014);
+  - (10 : 67) := {06, f2000013}, a hook on a new goal record (R1b's
+    e0004f48, code {COD, 210}, the firmware's low D-code block), with
+    R16 9 -> a.
+  - Done is bound later, by a writer not run here. That fits
+    `lockstep_atom.py`'s "give me more".
+- Injections, OBSERVED:
+  - `order_go_first` fails order;
+  - `xy_swapped` fails supply_1 only;
+  - `supply_form_off` fails supply_1 and supply_2.
+
+**3. The 3200 table is per opcode, not per cluster.**
+- 4e85 `MDR1 <- S2 select 0`. rassy's sc2f/8 key 0 prints `ir`
+  (`asm/ptfdump.py pimmutil rassy --list`, @25a5-25a6 'get r6, ir';
+  HELD-SOURCE name).
+- At 475, ref/pu's IR is 22:d2050000, so 4e86's `>> 24` gives d2 and
+  the cell read is 32d2. pu.py reads select 0 as R00 (no writer, INT 0),
+  hence the old reading [3200].
+- 1980 indexes the same table by the opcode of an instruction word,
+  read at R04 - n on the exception path 1920 -> 192b -> 197e.
+- In image 1 (= syspsi), 4ea1-4ea6 index a table at 3000 the same way.
+  3200 = 3000 + 200h, and 200h + opcode is the decode index of class 2
+  (GMI, tag 22; `asm/psdpim.py`).
+- So 3000-33ff reads as a word per decode index (INFERENCE). The
+  decode table's first words (`psdpim.py --table 2`, e.g. new_atom
+  4a022024:03) were compared and do not obviously fit the decoder at
+  4e93-4e98 / 1984. Their role is NOT decided.
+- **No held writer found:**
+  - image 2's only 3200 immediates are the three reads (1980, 1b88,
+    4e84);
+  - the CSP's impl writes pimm.MEkbn at 4200.. only
+    (`psi/csp_impl.py`);
+  - START's clears do not reach it.
+- Leads not run:
+  - image 1's init 043f (MDR1 := 3000, a copy loop into special
+    registers, reached from 000a);
+  - pimm.MEkbn's descriptors 1 / 2 (lists of decode indices);
+  - sysinit / sysidat.
+- The 4e4f arm also backs the PC up (R04 - 1), saves the argument
+  registers (4e54-4e56) and makes {HOOKo, R10} (4e91). That is a goal
+  saved to be re-run, not an exception (INFERENCE).
+
+**Blockers past 475, and the next step.**
+1. The per-opcode table: there is no value for cell 32d2. No constant
+   is laid, because its layout is not decided.
+2. Even with the table, the firmware saves new_atom's goal (waiting at
+   (10 : 67)) where pimm.py hands out NEW_ATOM0 at once. The bench
+   starts load/4 without top:go, so in u3e nothing would ever supply
+   atoms. Matching past 475 needs one of three:
+   - (a) pimm.py modelling the supply: new_atom waits on an empty
+     supply, atoms from 512. A pimm.py change, owner decision;
+   - (b) F4's real ipl:boot0 route, top:go included;
+   - (c) an OURS supply laid before 475, which "Follow firmware" ruled
+     out.
