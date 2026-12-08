@@ -98,3 +98,46 @@ Where to ask: Mitsubishi Electric (Information Technology R&D Center,
 Kamakura; the PSI/UX team named in TR-714: Masuda, Matsumoto, Ikeda),
 Oki Electric (Hosono, Mitsui), the thesis author Nakashima Hiroshi, Nakajima Katsuto, Ichiyoshi Nobuyuki (ICOT), the AITEC
 / JIPDEC archive, and the IPSJ Computer Museum.
+
+## Second external search (owner, 2026-12-08), checked against what is held
+
+- **Already held and read:** Mitsubishi Denki Giho 62(2) 1988 (8802, 「LSI化
+  高性能AIワークステーション MELCOM PSI II」), 62(12) 1988 (8812, マルチPSI
+  システム), 65(11) 1991 (9111, PIM/m VLSI): `lit/journals/mitsubishi_giho/`,
+  `literature_gaps.md` §9 table. IPSJ 90-ARC-80-8 (PSI-II memory
+  architecture) = TM-859, held. ICCD'90 "A Pipelined Microprocessor for
+  Logic Programming Languages" = TM-862 (summary), held and read; the full
+  ICCD'90 paper is still not held (`literature_gaps.md` line ~1356).
+- **The 1984 firmware tool chain, PRINTED and held:** FGCS'84 Japanese
+  report 84jOUTPUT4 (Uchida, SIM progress report), PDF p. 2: the
+  development support system is a microassembler, a micro-simulator, a KL0
+  assembler and linker, and a hardware-monitoring system run on the SVP;
+  p. 3: about 12K microprogram steps, over 160 built-ins. FGCS'84
+  84eANGC2-2 p. 9: the micro-interpreter was debugged "using the
+  microprogram simulator written in Pascal before the PSI hardware was
+  completed"; first version to the software group March 1984. (PSI-I. The
+  owner's "6,000 lines of Pascal", June 1983 and August 1983 dates come
+  from a report not found in the held OCR; not cited here.)
+- **US 4,896,258 is Hitachi's, not Mitsubishi's** (Google Patents, read
+  2026-12-08 by a fetch agent, summary-level for the background): Hitachi
+  Ltd / Hitachi Engineering, priority JP 1985-07-04, family EP0207519. It
+  cites the PSI-I hardware papers of the Logic Programming Conference '84
+  as prior art and names their limits ("the tags have their bit length
+  fixed at 6 bits"; a memory read renews the read buffer, so judging
+  several tags needs transfers to the work file). So it describes
+  Hitachi's alternative, not the PSI line's mechanism: **no evidence for
+  PU semantics**. The 6-bit tag remark is a SECONDARY note on the PSI-I,
+  consistent with the PU's `alf_same_tag` comparing 6-bit tags
+  (`ref/pu/STATE.md`, INFERENCE there).
+- US 5,345,570 (Mitsubishi, microprogram control circuit, 1991) and
+  US 5,210,864 (Mitsubishi, pipeline test path, 1989): no mention of PSI,
+  PIM, inference or logic programming found; provenance unproven, not used.
+- **New acquisition routes:** MELCOM PSI commercial documentation
+  (maintenance, field-engineering, installation manuals, diagnostics);
+  MITI-authorised commercialisation and technology-transfer records
+  (search terms 利用許諾, 技術移転, 成果移転, 成果物一覧, 納入仕様書, 委託研究
+  成果, 保守資料, ファームウェア仕様書); Mitsubishi Electric Digital Innovation's
+  corporate history; the IPSJ Computer Museum's MELCOM PSI entry;
+  Takeda Yasutaka (TM-862, TM-859 co-author) as a contact; the SVP
+  monitoring software and the DECsystem-20 backups of the 1983-87
+  firmware tools.
