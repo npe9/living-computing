@@ -637,6 +637,38 @@ suite at the end.
 - Check: the boot milestones and final heap terms of
   `docs/pu_microcode_plan.md` U3, and the console's "Shell>>".
 - This closes U3 and, with the held console processor's start, P5b.
+- Status (2026-12-08, first milestone, `ref/pu/readme/f4.md`):
+  - **The profile.** The engine ran about 100k words/s. The time went to
+    whole-memory compares and `deepcopy(pu)`. The fixes:
+    `pu.changed_cells`, the per-word decode cache, `PU.__deepcopy__`,
+    and kl1_entries / TGT built once. Every pu-consuming suite output is
+    byte-identical. u3e_ipl takes 4.0 s of CPU (was 12.4), and
+    u3e_merger, u3e_packet and synth_check are faster too (numbers in
+    f4.md).
+  - **The counted run (`ref/pu/f4_count.py`).** Held ipl:boot0/0 runs
+    from u3e's held boot, the bench goal removed (OURS: boot0 is the
+    entry, not stadr's boot/0). The held words' state is carried, and
+    pimf is compared at every boundary, R / A / the written cells /
+    W1f / istr / flags / next pc.
+    - 71 instructions matched (22 kinds, 756 words). pimf's order
+      equals pimm.py's on all 71.
+    - STOP 71 `string_operation` (no set-up form, no pimf routine).
+  - **Read on the way.** new_string past 7 cells: 1f07 shift_left, 1f08
+    prior, 1f09 jr, 1f0a goto jr (INFERENCE, word-scoped, as family
+    (B)'s twins). 17 cells take (10 : 0a)'s 32-cell record.
+  - **Not reached.** u3e's 475, the atom supply (decision 5; first
+    new_atom at pimm.py 61,255 on this route), the SCSI device, "Shell>>".
+    This run does not answer decision 5 yet.
+  - **What is left to 61,255** (`f4_count.py --census 62000`):
+    - 118 firmware kinds in all;
+    - 11 lack a set-up form or a pimf routine, 138 instructions:
+      string_operation, enqueue_goal_to_processor, put_vector,
+      read_eagerly, get_atom[..], put_nil, get_nil, put_marked_variable;
+    - pimf arms not yet run raise on top of that;
+    - pimm.py's own suspension stubs make its order differ from pimm.py's
+      374 on.
+  - **Open owner decisions.** The boot0 entry (OURS), and applying every
+    F3 family's SYNTHETIC readings in one run.
 
 **F5. Bluespec catch-up and U4.**
 - `PimKl1Pu.bsv` takes the decided rules in batches. Bluesim lockstep

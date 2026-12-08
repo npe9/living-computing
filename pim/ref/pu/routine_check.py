@@ -397,7 +397,11 @@ def compare(st, p, pc):
                 diffs.append('%s %x pimf %s, held %s' % (part, key, ST.fmt(a.get(key)),
                                                          ST.fmt(plain(b.get(key)))))
     if st.mem != p.mem:
-        for key in sorted(set(st.mem) | set(p.mem)):
+        # the cells whose raw values differ (pu.changed_cells' candidates);
+        # plain() changes only a ref/pu poison object, which pimf's state
+        # never holds (state.py keeps 'POISON:' strings), so a cell whose
+        # raw values agree agrees after plain() too (F4's profile)
+        for key in PU.changed_cells(st.mem, p.mem):
             if st.mem.get(key) != plain(p.mem.get(key)):
                 diffs.append('mem %08x pimf %s, held %s' % (key, ST.fmt(st.mem.get(key)),
                                                             ST.fmt(plain(p.mem.get(key)))))

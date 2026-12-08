@@ -57,6 +57,10 @@ python3 ref/pimf/pimf_vs_u3e.py --injections
 python3 ref/pimf/live_u3e.py
 echo "=== the routine harness: the held words from the model's mid-run pre-states, census sample points (ref/pu/routine_check.py, docs/pu_fast_plan.md F2) ==="
 python3 ref/pu/routine_check.py --suite
+echo "=== F4: the counted run, the held words on held ipl:boot0/0 from u3e's boot, carried, pimf at every boundary (ref/pu/f4_count.py, docs/pu_fast_plan.md F4) ==="
+python3 ref/pu/f4_count.py
+python3 ref/pu/f4_count.py --boot
+python3 ref/pu/f4_count.py --injections
 echo "=== F6 (U5): the PSI-III's KL0 decode table (sysidat) and held KL0 instructions on syspsi against psi/kl0.py (ref/psi3) ==="
 python3 ref/psi3/sysidat.py --check
 python3 ref/psi3/sysidat.py --injections

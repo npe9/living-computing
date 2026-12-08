@@ -807,8 +807,14 @@ class Firmware:
         return v & 0x7fff, None
 
     def kl1_entries(self):
-        """{name: (index, address, tag immediate)} for classes 2 (GMI), 3 (KLB)."""
-        out = {}
+        """{name: (index, address, tag immediate)} for classes 2 (GMI), 3 (KLB).
+        Built once per Firmware (the held table is read-only) and shared:
+        callers only read it (F4's profile, 2026-12-08: ref/pu rebuilt it at
+        every decode)."""
+        out = self.__dict__.get('_kl1_entries')
+        if out is not None:
+            return out
+        out = self._kl1_entries = {}
         for cls, tag in ((2, 0x22), (3, 0x23)):
             named = dict(self.names[tag])
             for fam, lo, hi in psdpim.FAMILIES[tag]:

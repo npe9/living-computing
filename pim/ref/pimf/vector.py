@@ -384,6 +384,23 @@ def put_vector_N_famb(m):
 # R19 (1), R1a (2) or the sized head (10 : n) (3 .. 7), the lists
 # put_vector_N takes (pimf.popn: 3 and 4 HELD, 5 and 6 INFERENCE; 7 by the
 # same table 1e30-1e37).  Injection 'new_string_pow2' (VPIM's classes).
+def _pop_big(m, k):
+    """a record off the size-class head (10 : k): HELD on F4's run for 17
+    cells only (ref/pu/f4_count.py, instruction 51: 1e3b -> 3356-3363,
+    (10 : 0a)); 18 .. 32 cells by the same class is INFERENCE (VPIM's
+    power-of-two classes), the class edges NOT run"""
+    head = 0xa0000000 + k
+    h = m.M(head)
+    c = h[1]
+    nxt = m.M(c)
+    if nxt[0] == pimf.ATOM:
+        raise Unreached('new_string: (10 : %x) empty, the refill not run' % k)
+    m.setM(head, nxt)
+    # 3363 retags R1f REFo, as the sized pop 3337-3346 does (HELD on F4's run)
+    m.setR(0x1f, (REF, m.R(0x1f)[1]))
+    return c
+
+
 def _new_string_cell(m, n):
     if 'new_string_pow2' in pimf.INJECTED:
         n = 1 << (n - 1).bit_length()
@@ -398,6 +415,8 @@ def _new_string_cell(m, n):
         return m.pop2()
     if n <= 7:
         return m.popn(n)
+    if 17 <= n <= 32 and 'new_string_big_off' not in pimf.INJECTED:
+        return _pop_big(m, 0xa)
     raise Unreached('new_string: a record of %d cells (1eeb, STOP 1f07) not run' % n)
 
 

@@ -393,6 +393,12 @@ def pu_lines():
     out[-1] += ('; builtin table (u3e_blttbl.py): the CSP reads 32c0-33ff (3000 + decode index,'
                 ' 2d2 = newatm); sysinit\'s 3000 block ends at %x; no held writer of 32d2'
                 % (0x3000 + [n for d, _s, _f, n in BT.BLOCKS_PINNED if d == 0x3000][0] - 1))
+    import f4_count as F4
+    fp = F4.F4_PINNED
+    out[-1] += ('; F4 counted run (f4_count.py, held ipl:boot0/0 from u3e\'s boot, carried, pimf at'
+                ' every boundary): %d matched, %d words, %d kinds, stop %d %s %s (%s)'
+                % (fp['matched'], fp['words'], fp['kinds'], fp['stop'][1], fp['stop'][2],
+                   fp['stop'][3], fp['stop'][0]))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -411,10 +417,12 @@ def pu_lines():
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
-         len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT))
+         len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
+         len(F4.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
-            ' check_hash %d, u3e_packet %d, u3e_atom %d, u3e_blttbl %d' % ((sum(n),) + n), '',
+            ' check_hash %d, u3e_packet %d, u3e_atom %d, u3e_blttbl %d, f4_count %d'
+            % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

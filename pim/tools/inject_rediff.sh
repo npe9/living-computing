@@ -1,5 +1,5 @@
 #!/bin/sh
-# Re-run every ref/pu --inject (check_pu, u2_append, u3_goals, u3e_ipl, u3e_merger, check_hash, u3e_packet, u3e_atom, u3e_blttbl) on this
+# Re-run every ref/pu --inject (check_pu, u2_append, u3_goals, u3e_ipl, u3e_merger, check_hash, u3e_packet, u3e_atom, u3e_blttbl, f4_count) on this
 # tree and on a clean checkout of REF (default master), and print only the
 # injections whose outcome changed, then one summary line.  This is the
 # "N existing injections re-run vs <sha>, none lost" claim, automated.
@@ -61,7 +61,7 @@ import os, signal, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 here, ref, sha, jobs, tmp = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
 SCRIPTS = ('check_pu', 'u2_append', 'u3_goals', 'u3e_ipl', 'u3e_merger', 'check_hash', 'u3e_packet',
-           'u3e_atom', 'u3e_blttbl')
+           'u3e_atom', 'u3e_blttbl', 'f4_count')
 
 def has(tree, s):
     # a runner REF does not have yet (u3e_ipl before U3e): its injections

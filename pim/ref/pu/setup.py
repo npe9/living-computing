@@ -1242,7 +1242,7 @@ def setup(pu, name):
     pu.tdar = None          # a multiway set-up never outlives its instruction
     for k in ('MRP', 'COL'):    # nor do the S stage's chain reports (S_REPORTS)
         pu.flags.pop(k, None)
-    idx, start, imm = fw.kl1_entries()[name]
+    idx, start, imm = kl1_entries(fw)[name]
     nc = nano(fw, idx)
     form = FORMS.get(base(name))
     if form is None:
@@ -1569,7 +1569,25 @@ def decode(pu):
     if cls is None:
         raise KeyError('instruction tag %02x: no KL1 decode class' % t)
     idx = cls << 8 | (v >> 24) & 255
-    names = [n for n, e in pu.fw.kl1_entries().items() if e[0] == idx]
-    if not names:
+    name = kl1_names(pu.fw).get(idx)
+    if name is None:
         raise KeyError('decode entry %03x empty' % idx)
-    return names[0]
+    return name
+
+
+def kl1_entries(fw):
+    """fw.kl1_entries() (mekbn builds it once per Firmware since F4's
+    profile, 2026-12-08)"""
+    return fw.kl1_entries()
+
+
+def kl1_names(fw):
+    """{decode index: the first kl1_entries name with it}, as decode
+    took names[0] of the entries in their order."""
+    d = fw.__dict__.get('_kl1_names')
+    if d is None:
+        d = {}
+        for n, e in kl1_entries(fw).items():
+            d.setdefault(e[0], n)
+        fw._kl1_names = d
+    return d

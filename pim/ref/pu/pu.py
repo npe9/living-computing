@@ -31,9 +31,50 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import mekbn  # noqa: E402
-from mekbn import field, bit, flow  # noqa: E402
+from mekbn import bit, flow  # noqa: E402
 import pu_store  # noqa: E402
 import pu_sysinit  # noqa: E402
+
+# The per-word decode cache (docs/pu_fast_plan.md F4, the profile,
+# 2026-12-08).  A field of a microword is a pure function of the 64-bit
+# word, so each (word, field) is extracted once.  Keyed by the word's
+# VALUE, never by its address: a harness or an injection may lay or
+# change control-store words (synth_check writes img[upc] and restores
+# it), and a changed word is a new key.  Nothing else is cached: no RULES,
+# no *_WORDS set, no machine state (injections flip those at run time).
+_FIELD_CACHE = {}
+_TGT_CACHE = {}
+_mekbn_field = mekbn.field
+
+
+def field(x, name):
+    """mekbn.field(x, name), memoised per word (the decode cache)."""
+    d = _FIELD_CACHE.get(x)
+    if d is None:
+        d = _FIELD_CACHE[x] = {}
+    v = d.get(name)
+    if v is None:
+        v = d[name] = _mekbn_field(x, name)
+    return v
+
+
+def _int_pair(v):
+    return type(v) is tuple and len(v) == 2 and type(v[0]) is int and type(v[1]) is int
+
+
+def changed_cells(new, old):
+    """The keys, sorted, whose value differs between two {key: value}
+    dicts (.get on both: a key in one only, or with a different value),
+    exactly as `[a for a in sorted(set(new) | set(old)) if new.get(a) !=
+    old.get(a)]` but at C speed: the items' symmetric difference is a
+    superset of those keys (two unequal values are two distinct items),
+    and each candidate is then tested with the same != (F4's written-cells
+    compare, 2026-12-08).  An unhashable value falls back to the scan."""
+    try:
+        cand = {a for a, _ in new.items() ^ old.items()}
+    except TypeError:
+        cand = set(new) | set(old)
+    return sorted(a for a in cand if new.get(a) != old.get(a))
 
 M32 = 0xffffffff
 # kbn.TAGS values used by name below (asm/kbn.py, from the PIMOS inspector)
@@ -2725,7 +2766,12 @@ class PU:
         # resident (CORROBORATED, inference doc sections 4 and 7 item 1)
         self.img = st.kl1_wcs
         # the tag-dispatch RAM: sysinit's KL1 table at 5300, [column][tag]
-        self.tgt = pu_sysinit.tgt(st, TGT_KL1)
+        # built once per store and base (F4's profile, 2026-12-08); the
+        # table is read-only, as img is
+        key = (id(st), TGT_KL1)
+        if key not in _TGT_CACHE:
+            _TGT_CACHE[key] = pu_sysinit.tgt(st, TGT_KL1)
+        self.tgt = _TGT_CACHE[key]
         self.tdar = None        # (cycle, byte) the last case_tag_setup selected
         self.cond_cycle = None  # the cycle whose word formed COND
         self.an = {}            # the An/Xn register file (RF, 32 words): pimm.py reg[]
@@ -2753,6 +2799,30 @@ class PU:
         self._rfar_step = []
         for z in RULES['zero_regs']:
             self.r[z] = (0, 0)
+
+    def __deepcopy__(self, memo):
+        """copy.deepcopy(pu), as the default would make it, but sharing
+        what no run changes (F4's profile, 2026-12-08: the probes'
+        deepcopy was 90% of u3e_merger's time): the held stores (fw, img,
+        tgt; every fresh PU already shares pu_store's) and the committed
+        microcycle records (self.cycles' dicts: written once by evaluate,
+        only read after commit).  Everything else, poison values included,
+        is copied through the same memo, as before."""
+        import copy
+        for o in (self.fw, self.img, self.tgt):
+            memo[id(o)] = o
+        for c in self.cycles:
+            memo[id(c)] = c
+        # a list / dict whose items are all (int, int) pairs: deepcopy would
+        # return each pair itself, so a shallow copy is the same copy
+        if all(_int_pair(v) for v in self.trace):
+            memo[id(self.trace)] = list(self.trace)
+        if all(_int_pair(v) for v in self.mem.values()):
+            memo[id(self.mem)] = dict(self.mem)
+        q = self.__class__.__new__(self.__class__)
+        memo[id(self)] = q
+        q.__dict__.update(copy.deepcopy(self.__dict__, memo))
+        return q
 
     # -- operand fields of the instruction in the E stage
     def ir_field(self, which):

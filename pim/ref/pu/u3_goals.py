@@ -1247,8 +1247,7 @@ class Prov:
 
 def other_writes(p, mem0, allowed):
     return ['heap %x: firmware wrote %s' % (a, fmt(p.mem.get(a)))
-            for a in sorted(set(p.mem) | set(mem0))
-            if p.mem.get(a) != mem0.get(a) and a not in allowed]
+            for a in PU.changed_cells(p.mem, mem0) if a not in allowed]
 
 
 def an_unchanged(p, an0, what):
