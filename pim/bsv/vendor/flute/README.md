@@ -10,7 +10,7 @@ is kept in the file header.
 The PIM/m core wraps it as `mkPimmFBox` (`pim/bsv/PimmFBox.bsv`), with
 request/response methods. It is instantiated once inside `mkPimmExec`
 and does the four PIM/m float operations, add, subtract, multiply and
-divide, in IEEE single with round to nearest even (`docs/float.md`).
+divide, in IEEE single, rounding to nearest with ties away from zero (`Rnd_Nearest_Away_Zero`, the held PIM/m microcode's, since 2026-12-07; `docs/float.md`).
 
 ## Changes from the original
 

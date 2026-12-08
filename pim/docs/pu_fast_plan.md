@@ -558,7 +558,10 @@ suite at the end.
     decided; 493 held words; 14 injections, all caught.
   - No FPU chip: IEEE single on the integer ALU (unpack 367f / 368d,
     classes 3666-367e, PRIORITIZE 37d7-37de, pack 369b-36a2).
-  - FINDINGs against pimm.py (left alone, decision 4): ties round away
+  - FINDINGs against pimm.py, resolved 2026-12-07 (owner "Match the
+    firmware", "Change both now": pimm.py, pimf and PimmFBox follow the
+    held words; synth_float FINDINGS {}, 433 equal; the float piece of
+    F5 pulled forward). They were: ties round away
     from zero (369b / 369c); a NaN fails every compare (35fa-35ff ->
     36a7) and propagates through + - * / (36ca -> 37cc); inf = inf fails
     (3671 -> 35f9-35ff); -2^31 to integer fails (363a-363c). The NaN

@@ -145,28 +145,73 @@ guard or body):
   `0.0/0.0`, `e-listener.tex`:6611-6622).
 - **Overflow** gives infinity. **x/0** for x not 0 gives infinity
   (`e-builtin.tex`:561).
-- **Rounding.** INFERENCE: round to nearest even. No held source
-  states the mode. It is IEEE's default, and the 68882's default mode.
-  The held PIM/m microcode does not do that (SYNTHETIC FINDING, F3
-  family (F), `ref/pu/readme/family_f.md`). It has no FPU chip: it does
-  single floats on the integer ALU and packs at 369b / 369c, which adds
-  half an ulp and truncates, so ties round away from zero
-  (int-to-float 16777217 gives 4b800001). It also fails every compare
-  on a NaN and propagates a NaN through + - * /. pimm.py is unchanged
-  (owner decision 4).
-- **Comparisons** are numeric (IEEE). So `0.0 $=:= -0.0` succeeds,
-  although the two do not unify (bit patterns).
+- **Rounding.** HELD: round to nearest, ties AWAY from zero. The held
+  PIM/m microcode (pimm.MEkbn, run by `ref/pu/synth_float.py`, HELD
+  words, SYNTHETIC pre-states) packs at 369b `YR <- #wide` (half an ulp)
+  and 369c `XR <- XR + YR`, then shifts and truncates; no sticky bit and
+  no even test is read. So int-to-float 16777217 gives 4b800001, 1 +
+  2^-24 gives 3f800001, 16777222 * 1.5 gives 4bc00005, and subnormal
+  ties round away too (2^-149 * 0.5 gives 00000001; 00800001 / 2 gives
+  00400001). Source: `ref/pu/readme/family_f.md` "FINDINGs" 1 and the
+  synth_float cases there. Until 2026-12-07 this row read "INFERENCE:
+  round to nearest even" (IEEE's default, no held source).
+- **Comparisons** are numeric (IEEE), with two exceptions held in the
+  microcode (below). So `0.0 $=:= -0.0` succeeds, although the two do
+  not unify (bit patterns).
+
+### The held behaviour (owner decision, 2026-12-07)
+
+The owner, 2026-12-07, in-session: **"Match the firmware"**, and, for
+the Bluespec core, **"Change both now"**. The held words outrank IEEE
+754, the 68882's default and VPIM for PIM/m, so `pimm.py`, `ref/pimf`
+and `bsv/PimmFBox.bsv` follow the microcode on the five F3 family (F)
+FINDINGs (`ref/pu/readme/family_f.md`):
+
+| # | Behaviour | Held words | Held cases (synth_float) |
+|---|---|---|---|
+| 1 | ties round away from zero | 369b / 369c (+ half an ulp, truncate) | 12 FINDING cases; probes: mul 4b800003 * 1.5, subnormal 1 * 0.5, 5 * 0.5, 00800001 / 2 |
+| 2 | a NaN operand fails every compare, not_equal included | class dispatch 3666-3671 -> 35fa-35ff -> 36a7 | CMP cases 12-14 |
+| 3 | + - * / pass a NaN operand through | 36ca `MDR1 <- W18`, 37cc / 37cd | ARITH cases 19, 24; probes below |
+| 4 | two infinities of the same sign fail every compare | 3671 -> 35f9, 35fd, 35ff -> 36a7 | CMP case 23 (inf, inf); probe (-inf, -inf) |
+| 5 | floating_point_to_integer fails for \|x\| >= 2^31, -2^31 included | 363a-363c, symmetric range check | TOI case 7 (cf000000) |
+
+The details, each HELD-run by `synth_float.run_case` on 2026-12-07
+(probes beside the pinned cases, the same pre-states; also rows of
+`lockstep_float.py`):
+
+- NaN passed through: its exponent and mantissa; the sign its own for
+  add (-NaN + 1 = ffc00000; NaN + inf = NaN), flipped when it is
+  subtract's second operand (1 - NaN = ffc00000, 1 - (-NaN) = 7fc00000,
+  inf - NaN = ffc00000), the signs' exclusive or for multiply and divide
+  (-1 * NaN = ffc00000, -NaN * -1 = 7fc00000, 1 / -NaN = ffc00000). A
+  NaN wins over the invalid cases (0 * NaN, NaN / 0, inf * NaN give the
+  NaN). Two NaN operands (7fc00000 with 7f800001, either order) fail
+  add, subtract, multiply and divide.
+- Infinities of two signs compare in IEEE's order (inf vs -inf: equal
+  fails, not_equal holds, less_than(-inf, inf) holds, ...); a finite
+  operand against an infinity likewise.
+- INFERENCE (no held run): NaN payloads other than 7fc00000, ffc00000,
+  7f800001 (the same rule is assumed); two NaNs of other payloads (fail
+  assumed); a NaN against an infinity in a compare (fails, by rule 2).
+
+**The FPU question.** The 68882 has four rounding modes: to nearest
+(even), toward zero, toward minus infinity and toward plus infinity (RN,
+RZ, RM, RP). None of them is ties-away. So PIM/m's single floats are
+rounded in microcode, on the integer ALU, and not by a 68882. That is
+INFERENCE: its source is the PSI/UX MC68882 in Giho 65(6), printed p. 77,
+表1 (`python3 tools/ocr_grep.py -i 68882`), with the held words above.
+Whether PIM/m's FPP is a 68882 at all stays open (section 1).
 
 ## 3. The models
 
 - **Reference** (`ref/pimm/pimm.py`, the float section and the
-  helpers `f32`, `to_f32`, `int_to_f32`, `f32_to_int`, `f32_op`): the
-  operations are computed in Python doubles and rounded once to single
-  through `struct.pack('>f')`, the C cast, which rounds to nearest even.
-  For +, -, * and / that single rounding is the correctly rounded single
-  result, because a double holds more than 2 x 24 + 2 bits. A finite
-  value too large to pack becomes the infinity of its sign. The invalid
-  cases are decided from the operands, before any arithmetic.
+  helpers `f32`, `round_f32`, `int_to_f32`, `f32_to_int`, `f32_compare`,
+  `f32_op`): the operations are computed exactly (Python `Fraction`) and
+  rounded once to single by `round_f32`, ties away from zero (the held
+  behaviour, section 2). A value that rounds beyond the largest single
+  becomes the infinity of its sign. The NaN pass-through, the invalid
+  cases and x/0 are decided from the operands, before any arithmetic.
+  `to_f32` (nearest even, the C cast) is kept for constants only.
 - **Bluespec core** (`bsv/PimmFBox.bsv`, `mkPimmFBox`): the arithmetic
   is Flute's FPU, vendored as `bsv/vendor/flute/FPU.bsv` (see its
   README). That FPU is bsc's `FloatingPoint` library: the fused
@@ -176,8 +221,12 @@ guard or body):
   operands, by the same checks as `pimm.py`, not from the library's
   exception flags. The conversions and comparisons are functions of
   the package: `vFloatToFixed` with `Rnd_Zero` behind an explicit range
-  check, `vFixedToFloat` with `Rnd_Nearest_Even`, and `compareFP`, as
-  Flute's `FBox_Core.bsv` uses them. `PimmStages.bsv` sends the operands
+  check, `vFixedToFloat` with `Rnd_Nearest_Away_Zero`, and `compareFP`
+  behind the NaN and same-signed-infinity checks, as Flute's
+  `FBox_Core.bsv` uses them. The FPU requests are made with
+  `Rnd_Nearest_Away_Zero` (since 2026-12-07; `Rnd_Nearest_Even` before):
+  bsc's `FloatingPoint` library has the mode, so no rounding step of
+  our own is needed; `lockstep_float.py`'s tie rows check it. `PimmStages.bsv` sends the operands
   and writes the answer.
 - **Unification.** A float unifies with a float of the same bits, in
   both active (`unify`, `PimmDBox`) and passive (`wait_value`,
@@ -215,15 +264,18 @@ guard or body):
   of floats included). The `bwait0-3`, `bwtoint` and `bwtoflt` parts run
   the body forms with an input unbound, then bound: 28 goals of their
   stubs, woken (`Machine.builtin_waits`, checked). The expected
-  words are IEEE single constants written by hand, not computed by
-  either model. The cases cover:
-  - rounding to nearest even (1/3, 2^24 + 1, 2^24 + 2 + 1, the integer
-    16777217);
+  words are single constants written by hand, not computed by either
+  model; each row the firmware decides was run on the held words
+  (synth_float, section 2). The cases cover:
+  - rounding, ties away (2^24 + 1, 2^24 + 2 - 1, 16777222 * 1.5, the
+    integers 16777217, -16777217, 16777221; 1/3 not a tie);
+  - a NaN operand through + - * / (signs), two NaNs failing, NaN and
+    same-signed infinities failing every compare, inf against -inf;
   - overflow to infinity and x/0;
   - each invalid case failing the guard;
-  - subnormal results, including a tie;
+  - subnormal results, including three ties (away);
   - +0.0 against -0.0 in a comparison;
-  - the integer range limits of floating_point_to_integer;
+  - the integer range limits of floating_point_to_integer (-2^31 fails);
   - non-floats.
 - **The KLIC comparison** (section 5).
 - **MP1** (section 6).
@@ -313,3 +365,24 @@ checked with `cmp`. The failure sets below are the ones OBSERVED.
 - **Core, wrong tag.** `PimmStages.bsv`'s conversion was changed to make
   its cell with `tag_INTo`. The lockstep failed at `R 2 004b800000`
   against `304b800000` (toflt's first row).
+
+### The held behaviour's injections (2026-12-07)
+
+The injections above date from 2026-11-26, when both models rounded to
+nearest even. On 2026-12-07 each of the five held behaviours was planted
+back to its old form, once in `pimm.py` (run with `lockstep_float.py
+--reference`) and once in `PimmFBox.bsv` (run with `bsv/run_pimm_lockstep.sh
+float`). Each injection went into a backup that was restored with `cp`
+and checked with `cmp`. OBSERVED:
+
+| Old behaviour planted | pimm.py (`--reference`) | PimmFBox (lockstep) |
+|---|---|---|
+| ties to even | arith0-3, body0-3, toflt, btoflt, bwtoflt fail | FAIL arith0: core `R 3 304b800000`, reference `304b800001` (2^24 + 1) |
+| a NaN makes not_equal hold | cmp1 | FAIL cmp1: the first clause taken (`23b9020001`) |
+| a NaN operand fails + - * / | stops: `built-in exception: invalid_floating_point_operation` (a body row with a NaN operand) | FAIL arith0: core takes the second clause (999), reference `R 3 307fc00000` |
+| two same-signed infinities compare as IEEE | cmp0, cmp3 | FAIL cmp0: core `23b9020001` (equal holds) |
+| -2^31 fits floating_point_to_integer | toint | FAIL toint: core `R 2 0080000000`, reference the second clause |
+
+`synth_float`'s 433 equal cases discriminate pimf's copy: if pimf goes
+back to any of the five, its FINDINGs return (as on 2026-12-06), and
+`model_round_zero` (pimf truncates) changes 20 cases.

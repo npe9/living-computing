@@ -171,7 +171,10 @@ CASES['floating_point_to_extended_floating_point'] = [(I(5), I(6)), ((ST.ATOM, 3
 # and the rounding ties (an exception, a NaN or a REF operand is not run)
 BODY_ARITH = [c for c in ARITH if all(w[0] == FLT and not FL.is_nan(w[1]) for w in c)
               and all(FL.f32_op(f, c[0][1], c[1][1]) is not None for f in range(4))]
-CASES['b_floating_point_to_integer'] = [(a, None) for a in TOI if a[0] == FLT and FL.f32_to_int(a[1]) is not None]
+# -2^31 (NP31) is kept on purpose (owner 2026-12-07): its overflow is the
+# exception on both sides now (the held words stop at 1927, pimf Unreached)
+CASES['b_floating_point_to_integer'] = [(a, None) for a in TOI if a[0] == FLT and (
+    FL.f32_to_int(a[1]) is not None or a[1] == NP31)]
 CASES['b_integer_to_floating_point'] = [(a, None) for a in TOF if a[0] == INT]
 for k in ('b_floating_point_add', 'b_floating_point_subtract', 'b_floating_point_multiply',
           'b_floating_point_divide'):
@@ -330,13 +333,15 @@ def held_words():
     return w
 
 
-# OBSERVED 2026-12-06 (python3 ref/pu/synth_float.py --observe --inject-all)
-PIN = {'b_floating_point_add': (23, 21, 131),
+# OBSERVED 2026-12-07 (python3 ref/pu/synth_float.py --observe --inject-all),
+# after pimm.py and pimf followed the firmware (owner 2026-12-07, "Match the
+# firmware"): the 26 FINDINGs of 2026-12-06 are equal (family_f.md)
+PIN = {'b_floating_point_add': (23, 23, 131),
  'b_floating_point_divide': (23, 23, 149),
  'b_floating_point_multiply': (23, 23, 141),
- 'b_floating_point_subtract': (23, 22, 132),
+ 'b_floating_point_subtract': (23, 23, 132),
  'b_floating_point_to_integer': (14, 13, 42),
- 'b_integer_to_floating_point': (18, 15, 32),
+ 'b_integer_to_floating_point': (18, 18, 32),
  'extended_floating_point': (4, 4, 7),
  'extended_floating_point_equal': (4, 4, 7),
  'extended_floating_point_less_than': (4, 4, 7),
@@ -345,44 +350,19 @@ PIN = {'b_floating_point_add': (23, 21, 131),
  'extended_floating_point_to_floating_point': (4, 4, 12),
  'extended_floating_point_to_integer': (4, 4, 11),
  'floating_point': (8, 7, 4),
- 'floating_point_add': (33, 29, 151),
- 'floating_point_divide': (33, 31, 168),
- 'floating_point_equal': (24, 23, 77),
+ 'floating_point_add': (33, 33, 151),
+ 'floating_point_divide': (33, 33, 168),
+ 'floating_point_equal': (24, 24, 77),
  'floating_point_less_than': (24, 24, 81),
- 'floating_point_multiply': (33, 31, 158),
- 'floating_point_not_equal': (24, 21, 74),
- 'floating_point_not_less_than': (24, 23, 82),
- 'floating_point_subtract': (33, 30, 152),
+ 'floating_point_multiply': (33, 33, 158),
+ 'floating_point_not_equal': (24, 24, 74),
+ 'floating_point_not_less_than': (24, 24, 82),
+ 'floating_point_subtract': (33, 33, 152),
  'floating_point_to_extended_floating_point': (3, 3, 13),
- 'floating_point_to_integer': (21, 20, 37),
+ 'floating_point_to_integer': (21, 21, 37),
  'integer_to_extended_floating_point': (3, 3, 12),
- 'integer_to_floating_point': (20, 17, 32)}
-FINDINGS = {'b_floating_point_add': [(15, 'an 3 pimf 30:cb800000, held 30:cb800001'),
-                          (16, 'an 3 pimf 30:3f800000, held 30:3f800001')],
- 'b_floating_point_subtract': [(5, 'an 3 pimf 30:4b800000, held 30:4b800001')],
- 'b_integer_to_floating_point': [(5, 'an 0 pimf 30:4b800000, held 30:4b800001'),
-                                 (12, 'an 0 pimf 30:cb800000, held 30:cb800001'),
-                                 (13, 'an 0 pimf 30:4b800002, held 30:4b800003')],
- 'floating_point_add': [(19, 'r 4 pimf 06:e0003218, held 26:e0003215'),
-                        (24, 'r 4 pimf 06:e0003218, held 26:e0003215'),
-                        (25, 'an 3 pimf 30:cb800000, held 30:cb800001'),
-                        (26, 'an 3 pimf 30:3f800000, held 30:3f800001')],
- 'floating_point_divide': [(19, 'r 4 pimf 06:e0003218, held 26:e0003215'),
-                           (24, 'r 4 pimf 06:e0003218, held 26:e0003215')],
- 'floating_point_equal': [(23, 'r 4 pimf 26:e0003213, held 06:e0003218')],
- 'floating_point_multiply': [(19, 'r 4 pimf 06:e0003218, held 26:e0003215'),
-                             (24, 'r 4 pimf 06:e0003218, held 26:e0003215')],
- 'floating_point_not_equal': [(12, 'r 4 pimf 26:e0003213, held 06:e0003218'),
-                              (13, 'r 4 pimf 26:e0003213, held 06:e0003218'),
-                              (14, 'r 4 pimf 26:e0003213, held 06:e0003218')],
- 'floating_point_not_less_than': [(23, 'r 4 pimf 26:e0003213, held 06:e0003218')],
- 'floating_point_subtract': [(5, 'an 3 pimf 30:4b800000, held 30:4b800001'),
-                             (19, 'r 4 pimf 06:e0003218, held 26:e0003215'),
-                             (24, 'r 4 pimf 06:e0003218, held 26:e0003215')],
- 'floating_point_to_integer': [(7, 'r 4 pimf 26:e0003213, held 06:e0003218')],
- 'integer_to_floating_point': [(5, 'an 0 pimf 30:4b800000, held 30:4b800001'),
-                               (14, 'an 0 pimf 30:cb800000, held 30:cb800001'),
-                               (15, 'an 0 pimf 30:4b800002, held 30:4b800003')]}
+ 'integer_to_floating_point': (20, 20, 32)}
+FINDINGS = {}
 INJECT = {'alf_carry_off': (14, ['b_floating_point_multiply', 'floating_point_multiply']),
  'cnd1_off': (118,
               ['b_floating_point_add',
@@ -462,15 +442,15 @@ INJECT = {'alf_carry_off': (14, ['b_floating_point_multiply', 'floating_point_mu
                    'floating_point_divide',
                    'floating_point_multiply',
                    'floating_point_subtract']),
- 'model_round_zero': (13,
+ 'model_round_zero': (20,
                       ['b_floating_point_add',
                        'b_floating_point_divide',
-                       'b_floating_point_multiply',
                        'b_floating_point_subtract',
+                       'b_integer_to_floating_point',
                        'floating_point_add',
                        'floating_point_divide',
-                       'floating_point_multiply',
-                       'floating_point_subtract']),
+                       'floating_point_subtract',
+                       'integer_to_floating_point']),
  'multiway_off': (96,
                   ['b_floating_point_add',
                    'b_floating_point_divide',

@@ -44,8 +44,10 @@ these instructions. Its 14 extended uses are 23:6E.
 
 ### Measured (`python3 ref/pu/synth_float.py`)
 
-26 kinds, 435 SYNTHETIC cases, 407 equal, 26 FINDINGs, 1 STOP, 1 not
-decided. 493 held words were run (`--words`).
+26 kinds, 435 SYNTHETIC cases, 433 equal, 0 FINDINGs (26 until
+2026-12-07, below), 1 STOP, 1 not decided. 493 held words were run
+(`--words`). The table's equal counts are those of 2026-12-06; since
+2026-12-07 every kind but the two below is all equal.
 
 | kind | cases | equal | held words |
 |---|---|---|---|
@@ -62,12 +64,24 @@ decided. 493 held words were run (`--words`).
 
 - **The STOP** is b_floating_point_to_integer of -2^31 (cf000000). The
   range check sends it to the exception path, which stops at 1927
-  (CNDF 1 not decided there). It is not run further.
+  (CNDF 1 not decided there). It is not run further. It is kept on
+  purpose (owner 2026-12-07; 14 cases): since pimm.py follows FINDING 5,
+  pimf raises the overflow exception too, so the case reports UNREACHED
+  (pimf) with the held STOP beside it.
 - **Not decided:** floating_point on a REFo. The held words fail, but the
   form has DFF 0, so whether the guard dereferences first is not decided
   (pimf raises Unreached).
 
-### FINDINGs, oracle by oracle (pimm.py untouched, owner decision 4)
+### FINDINGs, oracle by oracle (2026-12-06; resolved 2026-12-07)
+
+**Owner, 2026-12-07, in-session: "Match the firmware"; "Change both
+now".** pimm.py, `ref/pimf/float.py` and `bsv/PimmFBox.bsv` follow the
+held words on all five, so `synth_float.FINDINGS` is `{}`: each of the
+26 cases below is equal, and in the table's pimm.py column read
+**"pimm.py follows the firmware (owner 2026-12-07)"**. The held probes
+beyond the pinned cases (mul / div / subnormal ties, NaN signs, two NaNs,
+inf against -inf) and the rules are in `docs/float.md` "The held
+behaviour". The table is kept as the record of 2026-12-06.
 
 pimf (`float.py`) computes each result from pimm.py's float section and
 the PIMOS manual `e-builtin.tex`:423-610 (PRINTED), so a FINDING is first
@@ -175,7 +189,7 @@ The family's word lists in `synth_float.py`:
 | j1_cndf_off | 2 | less_than, not_equal |
 | end_drops_off | 2 | floating_point_divide, floating_point_subtract |
 | exsw_flags_off | 54 | add / sub / div, guards and bodies |
-| model_round_zero (pimf rounds toward zero) | 13 | the 8 arithmetic kinds |
+| model_round_zero (pimf rounds toward zero) | 20 | add / sub / div and int-to-float, guards and bodies (2026-12-07; 13 before, when int-to-float did not take the injection) |
 | model_lc_off (pimf leaves R03) | 60 | the 8 arithmetic kinds |
 
 Each injection changed only the kinds whose words it names. None was
@@ -206,10 +220,9 @@ silent.
   1927 and a REF operand's detour through 0d88 / 0d89 into the
   suspension.
 - floating_point on a REFo (the dereference).
-- Owner decision: whether pimm.py follows the held words on FINDINGs 1-5.
-  pimm.py stays untouched (decision 4). FINDING 3 differs only from an
-  OURS choice in pimm.py (the held words agree with IEEE, the manual and
-  VPIM there).
-- Compares on mixed-sign infinities (inf vs -inf) are not run. FINDING 4's
-  mechanism (two `ff` exponents go to the class fail) predicts that they
-  fail too.
+- (Done 2026-12-07: pimm.py follows the held words on FINDINGs 1-5,
+  owner "Match the firmware".)
+- Compares on mixed-sign infinities were probed 2026-12-07 (not pinned
+  cases): they do NOT all fail. inf against -inf compares in IEEE's
+  order; only two infinities of one sign fail (the sign decides first).
+  The prediction above, from FINDING 4's mechanism, was wrong.
