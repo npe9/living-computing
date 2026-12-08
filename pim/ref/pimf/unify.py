@@ -1,5 +1,6 @@
 """pimf: get_value / get_bound_value, the body unifier (0802-09d1) and
 the merger's unify-time half (3c42-3e..).  See pimf.py for the labels."""
+import pimf
 from pimf import routine, Unreached, fmt, REF, REFx, UNDF, MGHOK, LIST, HOOK
 from guards import sderef, free_refo
 
@@ -67,8 +68,37 @@ def unify(m, a, b):
         merger_bind(m, any(r[0] == REFx for r in ra), wa[1], wb)
     elif kb == 'merger' and ka == 'value':
         merger_bind(m, any(r[0] == REFx for r in rb), wb[1], wa)
+    elif ka == 'hook' and kb == 'value' and m.name == 'get_bound_value' \
+            and 'bind_hook_off' not in pimf.INJECTED:
+        bind_hook(m, wa, ra, wb)
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
+
+
+def bind_hook(m, var, refs, value):
+    """get_bound_value binding a variable with one goal hooked on it (F4
+    second milestone, boot0 instruction 126; HELD, 40 words: 0c84 binds,
+    0b20-0b23 take the goal off the hook, its link := nil, 4d1a-4d3e
+    run (their reading not decoded) and the goal goes on R14 as wake
+    does).  Run: a single REFo, {HOOKo, g}, g's link nil (one goal), g's
+    cell 13 = R12; other shapes raise.  VPIM's / PDSS's wake-up of the hooked
+    goals (resume): the goals go back on the ready queue; the order
+    within the queue is the held words'."""
+    if len(refs) != 1 or refs[0][0] != REF:
+        raise Unreached('get_bound_value: a hooked variable through %s, not run'
+                        % [fmt(r) for r in refs])
+    h = m.M(var[1])
+    if h[0] != HOOK:
+        raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
+    g = h[1]
+    if m.M(g + 15) != pimf.NIL:
+        raise Unreached('get_bound_value: more than one goal hooked (link %s), not run'
+                        % fmt(m.M(g + 15)))
+    if m.M(g + 13) != m.R(0x12):
+        raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
+                        % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
+    m.setM(var[1], value)
+    wake(m, g)
 
 
 def mark(w):

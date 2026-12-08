@@ -716,6 +716,12 @@ LABEL_ODSF_MAR = {1: 'MAR1', 3: 'MAR1'}
 # (() : STALE, the third step's reading).
 LABEL_ODSF_MDR2_EMO1 = (1,)
 ENQ_HEAD = {2: 'MAR2'}
+# F4 second milestone (2026-12-08, ref/pu/readme/f4.md): ODSF values whose
+# head register the 'label' form leaves unloaded (STALE): OURS, NOT
+# discriminated: enqueue_goal_to_processor (4c67, ODSF 3, EMO1 3) writes
+# MAR1, MAR2 and MDR2 before it reads them.  Inert here; filled by
+# ref/pu/f4_count.py (F4_FORMS).
+ENQ_HEAD_STALE = set()
 LABEL_ODSF = {2: 'MDR2'}    # 'label_mdr2': ODSF -> register (an injection changes it)
 # execute's MDR1 after the S stage: STALE (OURS; U2 eighth session, in
 # setup()).  The injection 'execute_mdr1_carried' keeps the previous
@@ -1335,6 +1341,8 @@ def setup(pu, name):
             # into ENQ_HEAD (ODSF 2), as NANO_ODPF1
             reg = {'MAR1': mekbn.MAR1, 'MAR2': mekbn.MAR2,
                    'MDR2': mekbn.MDR2}.get(ENQ_HEAD.get(nc['ODSF']))
+            if reg is None and nc['ODSF'] in ENQ_HEAD_STALE:
+                return start            # ENQ_HEAD_STALE: nothing loaded (below)
             if reg is None:
                 raise SStageUnknown('label set-up with a pop, ODSF %d: not run here' % nc['ODSF'])
             pu.wr[reg] = (0, pu.r[0x10 | nc['EMO1']][1])

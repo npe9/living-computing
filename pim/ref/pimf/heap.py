@@ -46,6 +46,11 @@ def write_marked_value_323c(m):
     """the value at sp, R02 + 1 (A[x] held directly with its MRB on, HELD
     1121); the other rows NOT run"""
     w = m.A(m.x)
+    if w[0] == INT and 'wmv_int_off' not in pimf.INJECTED:
+        # F4 second milestone (boot0 instruction 159, HELD: 323c -> 3242):
+        # an integer held directly (MRB off) is written as it is
+        sp_write(m, w)
+        return
     if not w[0] & 1 or w[0] & ~1 == REF:
         raise Unreached('write_marked_value of %s' % fmt(w))
     sp_write(m, w)
@@ -135,6 +140,13 @@ def suspend(m, arity, label):
     for i in range(arity):
         m.setM(a + 1 + i, m.A(i))
     m.setM(a + 12, (COD, label))
+    if 'suspend_13_14_off' not in pimf.INJECTED:
+        # 1c0d / 1c0e: cell 13 := R12 (the goal's priority), cell 14 := R13
+        # (HELD, F4 second milestone, boot0 instruction 102: a record fresh
+        # off R1b's refill holds {INT, 0} there; u3e's records already held
+        # them)
+        m.setM(a + 13, m.R(0x12))
+        m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, NIL)
     var = m.R(0x18)
     if var[0] & ~1 != REF or m.M(var[1])[0] != 8:
@@ -143,7 +155,14 @@ def suspend(m, arity, label):
         raise Unreached('suspend on a REFx variable')
     m.setM(var[1], (HOOK, a))
     m.s.flags['SUSPF'] = False
-    m.setR(0x1b, (HOOK, m.R(0x1b)[1]))
+    head = m.R(0x1b)[1]
+    if 'suspend_link_off' not in pimf.INJECTED:
+        # 1c1d's pop (3349) and proceed's 2209 -> 339f / 33a0 push the same
+        # record back: [head] := {VECT0x, its link} (HELD, F4 second
+        # milestone, boot0 instruction 102: a later refill record's link
+        # is a REFo; u3e's first record's already was VECT0x)
+        m.setM(head, (pimf.VECT0x, m.M(head)[1]))
+    m.setR(0x1b, (HOOK, head))
     top = m.R(0x14)
     if top[0] == ATOM:
         return pimf.empty_arm(m)        # F3 (C) continued: the lower entry (HELD 1150.4)

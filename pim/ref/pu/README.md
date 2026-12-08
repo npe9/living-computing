@@ -52,7 +52,8 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u4a.md`](readme/u4a.md) | 88 | U4a: the Bluespec PU in lockstep |
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
-| [`readme/f4.md`](readme/f4.md) | 200 | F4 (docs/pu_fast_plan.md): the engine profile (the written-cells compare, the decode cache, PU deepcopy), the counted run on held ipl:boot0/0 (`f4_count.py`), new_string past 7 cells (1f07-1f0a) |
+| [`readme/f4.md`](readme/f4.md) | 357 | F4 (docs/pu_fast_plan.md): the engine profile (the written-cells compare, the decode cache, PU deepcopy), the counted run on held ipl:boot0/0 (`f4_count.py`), new_string past 7 cells (1f07-1f0a); second milestone: boot0 to 257, boot/0 to 27 (the two-reference chain), string_operation and enqueue_goal_to_processor, decision 10's families check |
+| [`readme/boot_assumptions.md`](readme/boot_assumptions.md) | 20 | the boot-assumption register: each OURS value on a boot path (the boot0 entry, peno), its consumer, invariants, candidate producer, injection |
 | [`readme/family_a.md`](readme/family_a.md) | 831 | F3 family (A): the integer, extended and bignum built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
@@ -217,10 +218,14 @@ Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
 ipl:boot0/0 from u3e's boot with their state carried (not
 MODEL-STARTED), compared with pimf at every boundary on the written
 cells, pimf's order checked against pimm.py's.
-- 71 instructions matched, 22 kinds.
-- STOP 71: `string_operation`, with no form and no pimf routine.
-- On the way, new_string past 7 cells (1f07-1f0a, INFERENCE, word-scoped)
-  is read.
+- ipl:boot0/0 (OURS entry): 257 instructions matched, 55 kinds, STOP
+  257 get_bound_value (a merger input bound to a vector, not in pimf).
+  pimm.py's order differs from 102 (its guard's alternative).
+- ipl:boot/0 (stadr's): 27 matched, STOP 27 create_shoen (no form, no
+  routine); the two-reference chain at 3 is taken (0da3, INFERENCE).
+- string_operation (91 SYNTHETIC cases) and enqueue_goal_to_processor
+  (7) added; new_string past 7 cells (1f07-1f0a) read on the way; every
+  F3 runner passes with all families on (`--families-check`).
 - The engine profile: the compare and the copies were the time, not the
   engine.
 Story: [`readme/f4.md`](readme/f4.md).
