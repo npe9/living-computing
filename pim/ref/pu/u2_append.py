@@ -1193,8 +1193,8 @@ def compare(p, m, rn, lines, after, name, an0, mem0):
         if p.an.get(i) != an0.get(i) and i not in rl:
             fails.append('reg %d: firmware wrote %s, pimm.py no write'
                          % (i, check_pu.fmt(p.an.get(i))))
-    for a in sorted(set(p.mem) | set(mem0)):
-        if p.mem.get(a) != mem0.get(a) and rn.f2p.get(a, a) not in ml and a not in covered:
+    for a in PU.changed_cells(p.mem, mem0):
+        if rn.f2p.get(a, a) not in ml and a not in covered:
             fails.append('heap %x: firmware wrote %s, pimm.py no write'
                          % (a, check_pu.fmt(p.mem.get(a))))
     for line in lines:
