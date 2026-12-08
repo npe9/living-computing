@@ -141,3 +141,72 @@ Oki Electric (Hosono, Mitsui), the thesis author Nakashima Hiroshi, Nakajima Kat
   Takeda Yasutaka (TM-862, TM-859 co-author) as a contact; the SVP
   monitoring software and the DECsystem-20 backups of the 1983-87
   firmware tools.
+
+## Third pass (owner, 2026-12-08): the boot environment first
+
+The obstacle to "Shell>>" is now the boot environment, not the PU
+(`pu_fast_plan.md` decisions 8-10, boot milestones B1-B3). The host-side
+boot software is held: `boot.init` (17 May 1991, `literature_gaps.md`
+~3688), the CSP `pimmcsp` (clear / init / impl / patch / ipl / start),
+`pimm.MEkbn`, `pimm_ipl.kbn` / `.sym`, `pimos.ipl` and its modules. What is
+missing is the CSP's **data files**: `pmpsi:pimm_patch.com` (boot.init's
+patch step), the real machine's CLEAR / INIT `.mbn` ("Don't care on
+Pseudo" in boot.init), and the primer's `kl1kp.kbn` / `kl1pat.com`. They
+are the likeliest producers of the inputs no held code supplies: the
+builtin table 3000-33ff, cell 200, (10 : 9), wpkbb / wpkbl. INFERENCE;
+the next check is what the held CSP's patch step can write.
+
+**Held-corpus OCR, two engines agreeing:** システム生成, 組込み述語テーブル
+hit only Common ESP and CHI papers; アトム番号 in TR-670 is atom hashing,
+not allocation; `boot.init` only in TM-883 / 884 (PIMOS 1.5 manuals,
+used); no hits for `pimm_patch`, `kl1kp`, `kl1pat`, パッチファイル,
+初期化テーブル, 保守プロセッサ, `pimos.ipl`.
+
+**Already held, so not acquisition results:** PDSS V2.52 complete tape
+(`docs/nonlocal/pdss.tar.Z`, emulator V2.52.21, every directory of TM-958's
+inventory); VPIM (`vpim.tar.Z`; cited by 10 `ref/pimf` modules as
+SECONDARY; `string_operation` 65 occurrences, a reference for F4); the
+FGCS'92 volumes; the FGCS final evaluation (`lit/web/www.airc.aist.go.jp/
+Museum/FinalEval/`); Uchida's 1994 follow-on report (94eGENR); JIPDEC
+J0005062 = 第五世代コンピュータ・プロジェクト最終評価報告書, 30 Mar 1993, 43 pp.,
+read 2026-12-08: no deliverables or transfer inventory.
+
+**Pascal simulator, PRINTED:** 84jJ05 (Japanese 1984 R&D report) PDF p. 7,
+printed p. 51: PASCAL, about 6000 lines, first version on the DEC2060 in
+June 1983; first microcode subset debugged on the cross system Nov 1983
+and given to the hardware makers; firmware specification v1 end of FY1983;
+SVP debug monitor about Jan 1984; real-machine debugging from Feb 1984;
+IPL debugged Apr 1984 (PSI-I). Replaces the "not found" note above; the
+August 1983 date stays retracted.
+
+### Installation census (acquisition contacts)
+
+ICOT loaned PSI machines abroad with software, data and documentation
+(SICS, ANU and Oregon MOUs on the AIST museum's international-exchange
+pages; not yet held). Dates from `icot_software_survey.md` line 662;
+people from Uchida 1994 (94eGENR) and the final evaluation.
+
+| Priority | Site | Machines, dates | People named |
+|---|---|---|---|
+| 1 | NIH | PSI-II pair Oct 1990, PSI-III later; to Oct 1992 | R. J. Feldmann, G. S. Michaels |
+| 2 | Argonne | PSI-II pair Jun 1990 - Mar 1992; Multi-PSI workshop Oct 1989 | E. Lusk, R. Overbeek, R. Stevens; ICOT installers Ichiyoshi, Susaki, Furuichi, Minami |
+| 3 | JAIST | a PSI with its MP-series manuals (CiNii) | - |
+| 4 | Mitsubishi | MELCOM PSI / PSI-II / PSI/UX service documents, firmware | Masuda, Matsumoto, Ikeda (TR-714) |
+| 5 | SICS | Aug 1990 - 1994 | - |
+| 6 | ANU, Centre for Information Science Research | Aug 1991 - 1994 | M. McRobbie, J. Slaney |
+| 7 | Oregon | from Jan 1993 | J. Conery, E. Tick |
+| 8 | LBL | PSI-II pair Dec 1990 - Jul 1992 | C. Cantor, C. Smith |
+
+A PSI-II / PSI-III site holds SIMPOS / ESP media, which can give the
+CSP's patch-file format and a PSI-family INIT / CLEAR `.mbn`; PIM/m files
+only if the site had the pseudo-PIM environment, which ICOT says "is on
+PSI-2 and was lent". Ask for that by name. Not yet searched: NDL
+(refused, HTTP 429), WorldCat, the machines' disposition after the loans.
+Not held: the three MOUs, the Kahaner ICOT summary (Usenet, 1990),
+McRobbie's "Report on ANU/ICOT Cooperation" (uedalab.jp, printed p. 77).
+
+Revised priorities: 1 CSP data files and the patch-command format; 2 KL1
+builtin-table generation; 3 PIM/m IPL / installation docs; 4 memory
+images; 5 CSP-PU protocol; 6 a printed PIMOS boot transcript; 7 the PU
+machine definition; 8 translator / simulator; 9 a PSI-II control store;
+10 the full ICCD'90 paper.

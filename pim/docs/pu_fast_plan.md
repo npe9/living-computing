@@ -758,6 +758,57 @@ suite at the end.
    recommended"; same rule as floats, 2026-12-07): a result beyond 32
    bits takes the overflow exception the held words take at 682c,
    instead of an unbounded integer (F6 FINDING, `ref/psi3/README.md`).
+7. **`psi/kl0.py` int-to-single ties round half away from zero** (owner,
+   2026-12-08, "Do recommended"), as the held syspsi words do when executed
+   (F6 third milestone, `kl0_check.py --floats`, 22 cases). Evidence label:
+   MEASURED on the held words, under four word-level readings that are
+   INFERENCE (prior 1d5e, shift_left 1d60 and 1e7f, carry 1e90); not OURS,
+   and not independent of those readings. kl0.py's round-half-to-even
+   disagreed on 3 cases before the change.
+8. **An OURS value at 32d2, the builtin table's new_atom entry** (owner,
+   2026-12-08, "OURS value"). 3000-33ff is the KL1 builtin table (held
+   reader: `pimmcsp` make_builtin_table; 2d2 = newatm); no held code writes
+   it. Decode what 4e88-4e92 do with the word first, then lay the
+   least-committal value they accept, labelled OURS, with an injection;
+   keep searching for the writer (candidates: the patch file
+   `pimm_patch.com` that the held `boot.init` names, the real machine's
+   INIT `.mbn`; neither held).
+9. **The counted run's entry** (owner, 2026-12-08): `ipl:boot0/0` now, as
+   an OURS boot assumption; teach pimf the two-reference chain that stops
+   stadr's own entry `ipl:boot/0` at instruction 3, then move the entry
+   there.
+10. **`apply_families`** (owner, 2026-12-08): every F3 family's set-up
+    forms and word-scoped readings are applied together in the counted
+    run, and each family's own runner must still pass with them on.
+
+### Boot milestones and the boot-assumption register (owner, 2026-12-08)
+
+Three milestones, reported separately:
+
+| Milestone | Meaning | State |
+|---|---|---|
+| B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 (67363229): 71 matched, stop string_operation; first new_atom near pimm.py's 61,255 |
+| B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
+
+Every boot result names its entry: the u3e test bench (regression
+coverage), `ipl:boot0/0` (the current counted run, OURS), `ipl:boot/0`
+(stadr's own, pending the two-reference chain), or a CSP-driven start
+(the full historical boot). A result on boot0 does not stand for boot.
+**Next milestone:** a counted run from `ipl:boot/0` through the first
+new_atom, every OURS value in the register, 32d2 backed by a table-format
+reading (what each 3000-33ff entry is, checked against the held CSP's
+make_builtin_table), not just a value new_atom accepts. Performance
+changes keep the rule F4 set: outputs byte-identical before and after.
+
+Reaching "Shell>>" in B2 is an engineering milestone, not evidence that
+the original boot is reconstructed. Every OURS value on a boot path gets
+a row in `ref/pu/readme/boot_assumptions.md`: the value, its first
+consumer (address / instruction), the invariants it must satisfy, the
+candidate original producer, and the injection that shows what depends
+on it. Rows today: the entry ipl:boot0/0; cell 202 laid as HALT (probe);
+wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 (after decision 8).
+
 
 ## Order and rough size
 
