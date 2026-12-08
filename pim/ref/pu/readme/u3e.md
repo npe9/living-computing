@@ -3025,8 +3025,18 @@ checks in the file's header): 12 new, 26 in all, all caught.
   - 4e4f is shared by three slow arms: 1e02, 1e54 (new_atom) and 1f28.
     It backs MAR1 up from R04 and calls 4e84.
   - 4e84-4e88 read [3200 + (R00 >> 24)]. 1980 and 1b88 index the same
-    table by a top byte. Nothing in this boot writes 3200; what the table
-    is remains INFERENCE (a per-code table).
+    table by a top byte. Nothing in this boot writes 3200.
+  - What the table is (INFERENCE): per-cluster atom counters, indexed by
+    the cluster byte. Source: TM-1044 (VPIM) §2 アトム, checked in the held
+    LaTeX `DOCUMENT/TM-1044.j/s2.tex` lines 248-266 (printed p.23), not the
+    OCR. An atom number is 32 bits:
+    - the upper 8 bits are the cluster number, or 0xFF for OS-reserved
+      atoms;
+    - the lower 24 bits are the cluster-local number, from 1;
+    - [] is 0x00000000.
+    new_atom builds numbers this way, so they are unique system-wide. The
+    footnote says a real machine need not use VPIM's bit layout. Here R00
+    is {INT, 0}, so the index is cluster 0.
 - **How the held code fills the supply.** top:go1/4 is decompiled held
   binary (`ref/pimm/lockstep_atom.py`; no held source):
   - it first calls `supply_atom_number(512, 15872, _)`;
