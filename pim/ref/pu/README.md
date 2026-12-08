@@ -311,14 +311,16 @@ modname_to_module) and to_processor (pimm.py's own opcode) left.
 Story: [`readme/family_h.md`](readme/family_h.md).
 **F3 family (F), SYNTHETIC (`synth_float.py`).** The floating-point
 built-ins run on the held words from pimf pre-states (u3e 67's guard,
-455's body): 26 kinds, 435 cases, 407 equal to `../pimf/float.py`, 26
-FINDINGs against pimm.py's contract (pinned by case), 1 STOP (the body's
+455's body): 26 kinds, 435 cases, 433 equal to `../pimf/float.py`, 0
+FINDINGs (26 against pimm.py until 2026-12-07, when pimm.py, pimf and
+`bsv/PimmFBox.bsv` were made to follow the firmware, owner "Match the
+firmware"), 1 STOP (the body's
 -2^31 exception path at 1927), 1 not decided; 493 held words. There is
 no FPU: the held words do IEEE single on the integer ALU, and round ties
 away from zero (369b / 369c), fail every compare on a NaN, propagate a
 NaN through + - * /, fail inf = inf, and fail -2^31 to integer. Each
 FINDING names its oracles (pimm.py, the manual, IEEE, VPIM): the NaN
-propagation differs only from an OURS choice in pimm.py. The extended
+propagation differed only from an OURS choice in pimm.py. The extended
 float itself (23:6E on an extended operand, 23:6F, 22:BC-BF) remains.
 All six F3 SYNTHETIC harnesses: 109 kinds, 1828 cases (synth_check 52 /
 982, synth_scsi 6 / 91, synth_code 4 / 123, synth_data 11 / 114,

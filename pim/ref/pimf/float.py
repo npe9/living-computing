@@ -25,13 +25,17 @@ fail, and 23:6E F4-F7's fail exit R04 := R11 + 1.  The contracts:
                "ignoring decimal" (582).  In a guard "Fail" (e-builtin.tex:20).
   PRINTED      e-syntax.tex:243: single precision (32 bits) per IEEE (of
                Multi-PSI; docs/float.md section 1 links it to PIM/m).
-  pimm.py      ref/pimm/pimm.py f32 / to_f32 / int_to_f32 / f32_to_int /
-               f32_op and float_compare: the same contract computed in
-               doubles and rounded once to single (round to nearest even,
-               docs/float.md "Rounding": INFERENCE, IEEE's default); a
-               NaN operand fails an arithmetic guard (OURS in pimm.py);
-               the comparisons are Python's (IEEE: a NaN is unordered,
-               so not_equal holds).
+  pimm.py      ref/pimm/pimm.py f32 / round_f32 / int_to_f32 / f32_to_int /
+               f32_op and f32_compare: the same contract computed exactly
+               and rounded once to single.  Since 2026-12-07 (owner,
+               "Match the firmware") pimm.py follows the held microcode
+               on the five F3 family (F) FINDINGs: ties away from zero, a
+               NaN passed through + - * / (two fail), a NaN or two
+               same-signed infinities failing every compare, -2^31
+               failing floating_point_to_integer (docs/float.md "The held
+               behaviour").  Those five are so HELD-derived here too: the
+               compare with ref/pu is circular on them, and checks only
+               that the rule written matches the words.
   SECONDARY    VPIM klb_guard_blt_floating_point.psl.c: VPIM's guards
                work on FPU registers holding doubles and do NOT fail on
                an infinite or NaN result ("the result's NaN is checked by
@@ -50,6 +54,7 @@ not_less_than on a string (HELD 390 / 571 / 965, bodies.py's old arm).
 """
 import math
 import struct
+from fractions import Fraction
 
 import pimf
 from pimf import routine, Unreached, fmt, M32, INT, REF, UNDF
@@ -64,7 +69,7 @@ def f32(bits):
 
 
 def to_f32(v):
-    """a double rounded once to single (pimm.py to_f32): the bits; a
+    """a double rounded to single, nearest even (constants only); a
     finite value too large becomes the infinity of its sign"""
     try:
         return struct.unpack('>I', struct.pack('>f', v))[0]
@@ -76,52 +81,87 @@ def is_nan(bits):
     return bits & 0x7f800000 == 0x7f800000 and bits & 0x7fffff
 
 
+def round_f32(q, neg_zero=False):
+    """pimm.py round_f32: the exact rational q to single, ties away from
+    zero (the firmware's, owner 2026-12-07 "Match the firmware");
+    beyond the largest single, the infinity of its sign.  The injection
+    float_round_zero truncates instead (rounds toward zero)."""
+    if q == 0:
+        return 0x80000000 if neg_zero else 0
+    sign = 0x80000000 if q < 0 else 0
+    a = abs(q)
+    e = a.numerator.bit_length() - a.denominator.bit_length()
+    if Fraction(2) ** e > a:
+        e -= 1
+    ulp = Fraction(2) ** (max(e, -126) - 23)
+    if 'float_round_zero' in pimf.INJECTED:
+        r = (a / ulp).__floor__()
+    else:
+        r = (a / ulp + Fraction(1, 2)).__floor__()
+    v = r * ulp
+    if v >= 2 ** 128:
+        return sign | 0x7f800000
+    return sign | struct.unpack('>I', struct.pack('>f', float(v)))[0]
+
+
 def f32_op(fn, a, b):
     """pimm.py f32_op: add / subtract / multiply / divide (fn 0-3) of two
     singles' bits -> the result's bits, or None for an invalid operation
-    or a NaN operand"""
-    if is_nan(a) or is_nan(b):
+    or two NaN operands; one NaN operand passes through (sign: its own
+    for add, flipped as subtract's second operand, the signs' exclusive
+    or for multiply / divide)"""
+    na, nb = is_nan(a), is_nan(b)
+    if na and nb:
         return None
+    if na or nb:
+        n = a if na else b
+        if fn == 0:
+            s = n & 0x80000000
+        elif fn == 1:
+            s = (n if na else n ^ 0x80000000) & 0x80000000
+        else:
+            s = (a ^ b) & 0x80000000
+        return s | n & 0x7fffffff
     x, y = f32(a), f32(b)
+    neg = (a ^ b) & 0x80000000 != 0
     if fn == 0:
         if math.isinf(x) and math.isinf(y) and (x > 0) != (y > 0):
             return None
-        r = x + y
-    elif fn == 1:
+        if math.isinf(x) or math.isinf(y):
+            return to_f32(x + y)
+        return round_f32(Fraction(x) + Fraction(y), x + y == 0 and math.copysign(1, x + y) < 0)
+    if fn == 1:
         if math.isinf(x) and math.isinf(y) and (x > 0) == (y > 0):
             return None
-        r = x - y
-    elif fn == 2:
+        if math.isinf(x) or math.isinf(y):
+            return to_f32(x - y)
+        return round_f32(Fraction(x) - Fraction(y), x - y == 0 and math.copysign(1, x - y) < 0)
+    if fn == 2:
         if (x == 0 and math.isinf(y)) or (math.isinf(x) and y == 0):
             return None
-        r = x * y
-    else:
-        if (x == 0 and y == 0) or (math.isinf(x) and math.isinf(y)):
-            return None
-        if y == 0:
-            neg = (math.copysign(1, x) < 0) != (math.copysign(1, y) < 0)
+        if math.isinf(x) or math.isinf(y):
             return 0xff800000 if neg else 0x7f800000
-        r = x / y
-    if 'float_round_zero' in pimf.INJECTED and not math.isinf(r) and r != 0:
-        b = to_f32(r)
-        if abs(f32(b)) > abs(r):
-            b -= 1
-        return b
-    return to_f32(r)
+        return round_f32(Fraction(x) * Fraction(y), neg)
+    if (x == 0 and y == 0) or (math.isinf(x) and math.isinf(y)):
+        return None
+    if y == 0 or math.isinf(x):
+        return 0xff800000 if neg else 0x7f800000
+    if math.isinf(y):
+        return 0x80000000 if neg else 0
+    return round_f32(Fraction(x) / Fraction(y), neg)
 
 
 def f32_to_int(bits):
-    """floating_point_to_integer: towards zero; None on the overflow (an
-    infinity, a NaN, or a value outside the 32-bit integers)"""
-    v = f32(bits)
-    if v != v or math.isinf(v):
+    """floating_point_to_integer: towards zero; None on the overflow, an
+    exponent field of 9e or more (|x| >= 2^31, -2^31 included; an
+    infinity, a NaN)"""
+    if bits >> 23 & 0xff >= 0x9e:
         return None
-    t = int(v)
-    return t if -(1 << 31) <= t < 1 << 31 else None
+    return int(f32(bits))
 
 
 def int_to_f32(i):
-    return to_f32(float(i))
+    return round_f32(Fraction(i))
 
 
 def lc_align(m, a, b):
@@ -171,8 +211,15 @@ def lc_effect(m, f, a, b):
         lc_muldiv(m, f, a, b)
 
 
-COMPARE = {0: lambda a, b: a == b, 1: lambda a, b: a != b,
-           2: lambda a, b: a < b, 3: lambda a, b: a >= b}
+def compare(fn, a, b):
+    """pimm.py f32_compare: fails on a NaN operand, and on two infinities
+    of the same sign; otherwise IEEE's order"""
+    if is_nan(a) or is_nan(b):
+        return False
+    if a & 0x7fffffff == 0x7f800000 and a == b:
+        return False
+    x, y = f32(a), f32(b)
+    return (x == y, x != y, x < y, x >= y)[fn]
 
 
 def operand_y(m):
@@ -227,7 +274,7 @@ def float_frr_35e8(m):
     b = operand_z(m)
     if b[0] not in FLT_TAGS:
         return fail_alt(m)
-    if not COMPARE[f](f32(a[1]), f32(b[1])):
+    if not compare(f, a[1], b[1]):
         fail_alt(m)
 
 

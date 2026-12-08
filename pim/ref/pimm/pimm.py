@@ -52,6 +52,7 @@ with its KL1 source; docs/pimm_semantics.md records which.
 import math
 import os
 import struct
+from fractions import Fraction
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -183,31 +184,85 @@ def f32(bits):
 
 
 def to_f32(v):
-    """A Python float rounded to IEEE single, to nearest even (the
-    C cast inside struct.pack); a finite value beyond the largest
-    single becomes the infinity of its sign, as IEEE's overflow does
-    in that mode ("If an overflow occurs, infinity is unified",
-    PIMOS manual e-builtin.tex:509).  The bits."""
+    """A Python float rounded to IEEE single, to nearest even (the C
+    cast inside struct.pack); a finite value beyond the largest single
+    becomes the infinity of its sign.  The bits.  Used for constants
+    only: the machine's operations round with round_f32 (ties away)."""
     try:
         return struct.unpack('>I', struct.pack('>f', v))[0]
     except OverflowError:
         return 0xff800000 if v < 0 else 0x7f800000
 
 
+# The float built-ins follow the held PIM/m microcode (owner, 2026-12-07,
+# in-session: "Match the firmware"; docs/float.md "The held behaviour").
+# The held words (pimm.MEkbn, run by ref/pu/synth_float.py, HELD and
+# SYNTHETIC) compute single floats on the integer ALU, and differ from
+# IEEE's default in five ways (ref/pu/readme/family_f.md "FINDINGs"):
+#   1 ties round away from zero (pack 369b-369c: + half an ulp, then a
+#     truncating shift), subnormal results too;
+#   2 a NaN operand fails every compare, not_equal included;
+#   3 + - * / pass a NaN operand through (two NaN operands fail);
+#   4 two infinities of the same sign fail every compare;
+#   5 floating_point_to_integer fails for |x| >= 2^31, -2^31 included.
+def round_f32(q, neg_zero=False):
+    """The exact rational q rounded to single, ties away from zero (HELD,
+    FINDING 1); beyond the largest single, the infinity of its sign (a
+    tie at the top rounds away too).  q == 0 gives +0, or -0 with
+    neg_zero.  The bits."""
+    if q == 0:
+        return 0x80000000 if neg_zero else 0
+    sign = 0x80000000 if q < 0 else 0
+    a = abs(q)
+    e = a.numerator.bit_length() - a.denominator.bit_length()
+    if Fraction(2) ** e > a:
+        e -= 1                              # 2^e <= a < 2^(e+1)
+    ulp = Fraction(2) ** (max(e, -126) - 23)
+    n = a / ulp
+    r = (n + Fraction(1, 2)).__floor__()    # half an ulp, then truncate
+    v = r * ulp
+    if v >= 2 ** 128:
+        return sign | 0x7f800000
+    return sign | struct.unpack('>I', struct.pack('>f', float(v)))[0]
+
+
+def f32_exact(bits):
+    """a finite single's exact value"""
+    return Fraction(f32(bits))
+
+
+def is_nan32(bits):
+    return bits & 0x7f800000 == 0x7f800000 and bits & 0x7fffff != 0
+
+
 def int_to_f32(i):
-    """integer_to_floating_point: the 32-bit integer rounded to single."""
-    return to_f32(float(i))
+    """integer_to_floating_point: the 32-bit integer rounded to single,
+    ties away from zero (HELD: 16777217 gives 4b800001)."""
+    return round_f32(Fraction(i))
 
 
 def f32_to_int(bits):
     """floating_point_to_integer: "ignoring decimal" (e-builtin.tex:582),
-    towards zero; None on the overflow (an infinity, a NaN, or a value
-    outside the 32-bit integers)."""
-    v = f32(bits)
-    if v != v or v in (math.inf, -math.inf):
+    towards zero; None on the overflow: an infinity, a NaN, or |x| >=
+    2^31, -2^31 included (HELD: the range check 363a-363c is symmetric,
+    an exponent field of 9e or more fails for either sign)."""
+    if bits >> 23 & 0xff >= 0x9e:
         return None
-    t = int(v)
-    return t if -(1 << 31) <= t < 1 << 31 else None
+    return int(f32(bits))
+
+
+def f32_compare(fn, a, b):
+    """The four compares (fn 0 equal, 1 not_equal, 2 less_than, 3
+    not_less_than) of two singles' bits.  Fails (False) on a NaN operand
+    (HELD: the class exits 35fa-35ff, 36a7) and on two infinities of the
+    same sign (HELD: 3671 -> 35f9 compares the mantissas, 35ff the class
+    fail); otherwise IEEE's order (+0 = -0)."""
+    if is_nan32(a) or is_nan32(b):
+        return False
+    if a & 0x7fffffff == 0x7f800000 and a == b:
+        return False
+    x, y = f32(a), f32(b)
+    return (x == y, x != y, x < y, x >= y)[fn]
 
 
 def f32_op(fn, a, b):
@@ -215,33 +270,56 @@ def f32_op(fn, a, b):
     two singles' bits: the bits of the result, or None for an invalid
     operation, the cases the PIMOS manual lists as Fail, Exception
     (e-builtin.tex:508-573: inf + -inf, inf - inf, 0 * inf, 0/0 and
-    inf/inf; a NaN operand too, OURS: none can be written or made).
-    Each is exact in double and then rounded once to single, which is
-    the correctly rounded single result for these four (double has
-    more than 2 * 24 + 2 bits).  x/0 for x not 0 is the infinity of
-    the signs (e-builtin.tex:561)."""
+    inf/inf).  A NaN operand is passed through (HELD, FINDING 3: 36ca
+    MDR1 <- the NaN operand), before the invalid cases (0 * NaN, inf -
+    NaN give the NaN): its exponent and mantissa, the sign its own for
+    add, flipped for subtract's second operand, the signs' exclusive or
+    for multiply and divide; two NaN operands fail (HELD for 7fc00000
+    with 7f800001, either order).  Finite results are the exact value
+    rounded once, ties away from zero (round_f32).  x/0 for x not 0 is
+    the infinity of the signs (e-builtin.tex:561)."""
+    na, nb = is_nan32(a), is_nan32(b)
+    if na and nb:
+        return None
+    if na or nb:
+        n = a if na else b
+        if fn == 0:
+            s = n & 0x80000000
+        elif fn == 1:
+            s = (n if na else n ^ 0x80000000) & 0x80000000
+        else:
+            s = (a ^ b) & 0x80000000
+        return s | n & 0x7fffffff
     x, y = f32(a), f32(b)
     inf = math.inf
-    if x != x or y != y:
-        return None
     if fn == 0:
         if math.isinf(x) and math.isinf(y) and (x > 0) != (y > 0):
             return None
-        return to_f32(x + y)
+        if math.isinf(x) or math.isinf(y):
+            return to_f32(x + y)
+        q = f32_exact(a) + f32_exact(b)
+        return round_f32(q, x + y == 0 and math.copysign(1, x + y) < 0)
     if fn == 1:
         if math.isinf(x) and math.isinf(y) and (x > 0) == (y > 0):
             return None
-        return to_f32(x - y)
+        if math.isinf(x) or math.isinf(y):
+            return to_f32(x - y)
+        q = f32_exact(a) - f32_exact(b)
+        return round_f32(q, x - y == 0 and math.copysign(1, x - y) < 0)
+    neg = (a ^ b) & 0x80000000 != 0
     if fn == 2:
         if (x == 0 and math.isinf(y)) or (math.isinf(x) and y == 0):
             return None
-        return to_f32(x * y)
+        if math.isinf(x) or math.isinf(y):
+            return to_f32(-inf if neg else inf)
+        return round_f32(f32_exact(a) * f32_exact(b), neg)
     if (x == 0 and y == 0) or (math.isinf(x) and math.isinf(y)):
         return None
-    if y == 0:
-        neg = (math.copysign(1, x) < 0) != (math.copysign(1, y) < 0)
+    if y == 0 or math.isinf(x):
         return to_f32(-inf if neg else inf)
-    return to_f32(x / y)
+    if math.isinf(y):
+        return 0x80000000 if neg else 0
+    return round_f32(f32_exact(a) / f32_exact(b), neg)
 
 
 def marked(w):
@@ -2291,24 +2369,24 @@ class Machine:
             return None
         return w[1]
 
-    def float_compare(self, y, z, f):
+    def float_compare(self, y, z, fn):
         a, b = self.g_float(y), self.g_float(z)
-        if a is None or b is None or not f(f32(a), f32(b)):
+        if a is None or b is None or not f32_compare(fn, a, b):
             return self.guard_fail()
 
     def i_floating_point_equal(self, pc, x, y, z, c16):
-        return self.float_compare(y, z, lambda a, b: a == b)
+        return self.float_compare(y, z, 0)
 
     def i_floating_point_not_equal(self, pc, x, y, z, c16):
-        return self.float_compare(y, z, lambda a, b: a != b)
+        return self.float_compare(y, z, 1)
 
     def i_floating_point_less_than(self, pc, x, y, z, c16):
-        return self.float_compare(y, z, lambda a, b: a < b)
+        return self.float_compare(y, z, 2)
 
     def i_floating_point_not_less_than(self, pc, x, y, z, c16):
         # (before 2026-11-26 two floats were refused here: the IPL's
         # pool tries it on every key that is neither atom nor integer)
-        return self.float_compare(y, z, lambda a, b: a >= b)
+        return self.float_compare(y, z, 3)
 
     def i_floating_point_to_integer(self, pc, x, y, z, c16):
         a = self.g_float(y)

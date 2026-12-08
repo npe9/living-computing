@@ -17,8 +17,13 @@ instructions (assembler/inst_tab.kl1, docs/kl1_encoding.md):
 In a guard what the manual calls "Fail, Exception" fails the guard
 (e-builtin.tex:20, 423-610): a non-float, inf - inf, 0 * inf, 0/0,
 inf/inf, an integer overflow.  Overflow gives infinity, x/0 infinity
-(e-builtin.tex:509, 561).  Rounding to nearest even: INFERENCE
-(docs/float.md).  The body forms are run on valid operands only (their
+(e-builtin.tex:509, 561).  The held PIM/m microcode decides the rest
+(owner, 2026-12-07, in-session: "Match the firmware", "Change both
+now"; docs/float.md "The held behaviour"): ties round away from zero, a
+NaN operand passes through + - * / (two NaNs fail), a NaN or two
+same-signed infinities fail every compare, floating_point_to_integer
+fails for -2^31.  The rows that show these were run on the held words
+(ref/pu/synth_float.py, the pinned cases and probes).  The body forms are run on valid operands only (their
 exception is refused on both models, as b_divide's).
 
 Code of OURS, in the heap as lockstep_sord.py's:
@@ -36,8 +41,21 @@ Code of OURS, in the heap as lockstep_sord.py's:
          first run: the built-in waits as a goal of its stub
          (asm/pimm_stubs.py FLOAT_FORMS, 2026-11-30), woken by the binding
 
-The expected words are IEEE single constants written here by hand, not
+The expected words are single constants written here by hand, not
 computed by either model.
+
+Observed fault injections (2026-12-07, the old behaviour planted back,
+each into a backup restored with cp and checked with cmp):
+  pimm.py round_f32 ties to even (--reference): arith0-3, body0-3,
+    toflt, btoflt, bwtoflt fail; nothing else
+  pimm.py f32_compare, a NaN makes not_equal hold (--reference): cmp1
+  pimm.py f32_op, a NaN operand fails (--reference): stops, `built-in
+    exception: invalid_floating_point_operation' (the body rows of a
+    NaN operand)
+  pimm.py f32_compare without the same-signed infinities (--reference):
+    cmp0, cmp3
+  pimm.py f32_to_int, -2^31 fits again (--reference): toint
+  (the Bluespec core's: docs/float.md section 7)
 
 Observed fault injections (2026-11-26; each into a backup restored
 with cp and checked with cmp):
@@ -86,7 +104,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 import driver  # noqa: E402
 import pimm  # noqa: E402
 
-PINNED = dict(parts=24, lines=5739)   # parts=18, lines=4299 before the bwait parts (2026-11-30)
+PINNED = dict(parts=24, lines=8064)   # 5739 before the firmware's rows (2026-12-07); parts=18, lines=4299 before the bwait parts (2026-11-30)
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 F = lambda h: (pimm.FLT, h)                         # noqa: E731
 KLB, BLT = 0x23, 0x22
@@ -99,14 +117,20 @@ BIG = 0x7f61b1e6                                    # 3.0e38
 TEN = 0x41200000
 T24, T24P2 = 0x4b800000, 0x4b800001                 # 2^24, 2^24 + 2
 FMIN, FMIN1 = 0x00800000, 0x00800001                # least normal, and the next
+HALF = 0x3f000000
+NAN, NNAN, NAN2 = 0x7fc00000, 0xffc00000, 0x7f800001  # NaNs (none is made by PIMOS)
 
 # (X, Y, [add, subtract, multiply, divide]) as words, NO for a failure
 ARITH = [
     (F(ONE), F(THREE), [F(0x40800000), F(0xc0000000), F(THREE), F(0x3eaaaaab)]),
     (F(P15), F(P225), [F(0x40700000), F(0xbf400000), F(0x40580000), F(0x3f2aaaab)]),
-    # ties to even: 2^24 + 1 is 2^24; 2^24 + 2 + 1 is 2^24 + 4
-    (F(T24), F(ONE), [F(T24), F(0x4b7fffff), F(T24), F(T24)]),
-    (F(T24P2), F(ONE), [F(0x4b800002), F(T24), F(T24P2), F(T24P2)]),
+    # ties AWAY from zero (the held words, FINDING 1): 2^24 + 1 is
+    # 2^24 + 2; 2^24 + 2 + 1 is 2^24 + 4; 2^24 + 2 - 1 is 2^24 + 2
+    # (synth_float floating_point_subtract case 5, held 4b800001)
+    (F(T24), F(ONE), [F(T24P2), F(0x4b7fffff), F(T24), F(T24)]),
+    (F(T24P2), F(ONE), [F(0x4b800002), F(T24P2), F(T24P2), F(T24P2)]),
+    # 16777222 * 1.5 = 25165833, a tie: away 4bc00005 (even 4bc00004)
+    (F(0x4b800003), F(P15), [F(0x4b800004), F(0x4b800002), F(0x4bc00005), F(0x4b2aaaaf)]),
     # overflow to infinity; 3e38 / 10 = 3e37
     (F(BIG), F(TEN), [F(BIG), F(BIG), F(INF), F(0x7db48e52)]),
     # x/0: the infinity of the signs; 0 * x
@@ -117,9 +141,21 @@ ARITH = [
     (F(INF), F(INF), [F(INF), NO, F(INF), NO]),
     (F(0), F(INF), [F(INF), F(NINF), NO, F(0)]),
     (F(0), F(0), [F(0), F(0), F(0), NO]),
-    # subnormal results: FMIN / 4 exact; FMIN1 / 2 a tie, to even
+    # subnormal results: FMIN / 4 exact; FMIN1 / 2 a tie, away
+    # (00400001); 2^-149 * 0.5 a tie, away (00000001, not 0); 5 * 2^-149
+    # * 0.5 a tie, away (00000003)
     (F(FMIN), F(0x40800000), [F(0x40800000), F(0xc0800000), F(0x01800000), F(0x00200000)]),
-    (F(FMIN1), F(TWO), [F(TWO), F(0xc0000000), F(0x01000001), F(0x00400000)]),
+    (F(FMIN1), F(TWO), [F(TWO), F(0xc0000000), F(0x01000001), F(0x00400001)]),
+    (F(1), F(HALF), [F(HALF), F(0xbf000000), F(1), F(2)]),
+    (F(5), F(HALF), [F(HALF), F(0xbf000000), F(3), F(10)]),
+    # a NaN operand passes through (FINDING 3): its own sign for add,
+    # flipped as subtract's second operand, the signs' exclusive or for
+    # multiply and divide (synth_float cases 19 and 24, and the rows
+    # below); two NaN operands fail
+    (F(NAN), F(ONE), [F(NAN), F(NAN), F(NAN), F(NAN)]),
+    (F(ONE), F(NAN), [F(NAN), F(NNAN), F(NAN), F(NAN)]),
+    (F(0xbf800000), F(NAN), [F(NAN), F(NNAN), F(NNAN), F(NNAN)]),
+    (F(NAN), F(NAN2), [NO, NO, NO, NO]),
     # not floats
     (I(1), F(ONE), [NO, NO, NO, NO]),
     (F(ONE), (pimm.ATOM, 0), [NO, NO, NO, NO]),
@@ -133,13 +169,26 @@ CMP = [
     (F(INF), F(BIG), [0, 1, 0, 1]),
     (F(NINF), F(0xbf800000), [0, 1, 1, 0]),
     (I(1), F(ONE), [0, 0, 0, 0]),
+    # a NaN operand fails every compare, not_equal included (FINDING 2);
+    # two infinities of one sign fail every compare (FINDING 4); of two
+    # signs, IEEE's order
+    (F(NAN), F(ONE), [0, 0, 0, 0]),
+    (F(ONE), F(NAN), [0, 0, 0, 0]),
+    (F(NAN), F(NAN), [0, 0, 0, 0]),
+    (F(INF), F(INF), [0, 0, 0, 0]),
+    (F(NINF), F(NINF), [0, 0, 0, 0]),
+    (F(INF), F(NINF), [0, 1, 0, 1]),
+    (F(NINF), F(INF), [0, 1, 1, 0]),
 ]
 # floating_point_to_integer: (X, R)
 TOINT = [(F(0xc0700000), I(-3)), (F(0x40700000), I(3)), (F(0x4effffff), I(2147483520)),
-         (F(0x4f000000), NO), (F(0xcf000000), I(-2147483648)), (F(0xcf000001), NO),
+         (F(0x4f000000), NO), (F(0xcf000000), NO), (F(0xceffffff), I(-2147483520)),
+         (F(0xcf000001), NO),
          (F(INF), NO), (F(NZERO), I(0)), (I(5), NO)]
 # integer_to_floating_point: (X, R)
-TOFLT = [(I(16777217), F(0x4b800000)), (I(16777219), F(0x4b800002)), (I(-1), F(0xbf800000)),
+TOFLT = [(I(16777217), F(0x4b800001)), (I(16777219), F(0x4b800002)), (I(-1), F(0xbf800000)),
+         (I(-16777217), F(0xcb800001)), (I(16777221), F(0x4b800003)),
+         (I(0x7fffffbf), F(0x4effffff)), (I(0x7fffffc0), F(0x4f000000)),
          (I(0), F(0)), (I(2147483647), F(0x4f000000)), (I(-2147483648), F(0xcf000000)),
          (I(100), F(0x42c80000)), ((pimm.ATOM, 0), NO), (F(ONE), NO)]
 
@@ -411,8 +460,9 @@ def main(argv):
     print('pimm lockstep float: PASS (the single-precision float built-ins on the Bluespec '
           'core (mkPimmFBox), %d parts, %d trace lines identical to the reference model: '
           'add, subtract, multiply, divide, the four comparisons and the two conversions, '
-          'guard and body, rounding to nearest even, overflow, x/0, the invalid cases '
-          'failing, subnormal results; the body forms waiting on an unbound input, %d '
+          'guard and body, the firmware\'s rules (ties away from zero, a NaN passed '
+          'through, NaN and same-signed infinities failing compares, -2^31 failing), '
+          'overflow, x/0, the invalid cases failing, subnormal results; the body forms waiting on an unbound input, %d '
           'goals of their stubs, woken)' % (s.counts['parts'], s.counts['lines'], WAITS))
     return 0
 
