@@ -544,8 +544,10 @@ def synth(samples):
 
 # ---- int -> single float (third milestone): NtoSFL (blt 6c) on the held
 # words, cell `6c 07 01 00` (c_bar_v.esp:250's: A7 the integer, A1 the
-# float), against psi/kl0.py's op_integer_to_floating_point (Flt.of:
-# IEEE single, round half to even).  The cases are SYNTHETIC; the ties
+# float), against psi/kl0.py's op_integer_to_floating_point (Flt.of_int:
+# IEEE single, a tie half away from zero since decision 7, 2026-12-08;
+# Flt.of's half to even before, which gave the 3 FINDING cases).  The
+# cases are SYNTHETIC; the ties
 # (an integer exactly half-way between two singles) are 2**24 + 1, its
 # negative, 2**25 + 2, 2**24 + 3 (half-way, odd: both rules round up) and
 # 2**31 - 64.  Labels: equal, FINDING (both are singles and differ: the
@@ -597,10 +599,11 @@ def floats():
 
 # the pin: label counts and the FINDING cases (the held words round a tie
 # half away from zero: 1e8f-1e90 add 80 below the kept 24 bits and keep
-# the carry; nothing on the path tests the kept bit's parity; psi/kl0.py's
-# Flt.of rounds half to even.  Not acted on: kl0.py's floats are an owner
-# decision; decision 6 covers integers)
-FLOAT_PINNED = ({'equal': 19, 'FINDING': 3}, [-16777217, 16777217, 33554434])
+# the carry; nothing on the path tests the kept bit's parity).  Before
+# decision 7 psi/kl0.py rounded half to even: {'equal': 19, 'FINDING': 3},
+# FINDING -16777217, 16777217, 33554434.  Since decision 7 (2026-12-08)
+# kl0.py's Flt.of_int rounds half away from zero: all 22 equal
+FLOAT_PINNED = ({'equal': 22}, [])
 
 
 EDR_PINNED = 0        # syspsi words that access the EDR (kl0_pu.edr_words)
@@ -711,25 +714,17 @@ INJECTIONS = {
     'ntos_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].discard(0x1e90),
     # rival: 1e90's carry read as a borrow
     'ntos_cnd1_borrow': lambda: PU.CND1_MODE.update({0x1e90: 'borrow'}),
-    # the model rounding half away from zero (as the held words): the
-    # FINDING cases turn equal (the pin moves)
-    'model_round_half_away': lambda: setattr(kl0.Flt, 'of', staticmethod(_half_away)),
+    # the model rounding a tie half to even again (decision 7 undone):
+    # the 3 ties with an even kept bit turn FINDING (the pin moves)
+    'model_round_half_even': lambda: setattr(kl0.Flt, 'of_int', staticmethod(_half_even)),
     # the EDR count's probe: special registers 22 / 23 (istr, which syspsi
     # reads) in place of 30 / 31 must find words
     'edr_em1_shift': lambda: setattr(kl0_pu, 'EDR_EM1', (0x22, 0x23)),
 }
 
 
-def _half_away(x):
-    import math
-    import struct
-    if x == 0 or not math.isfinite(x) or x != int(x):
-        return kl0.Flt(struct.unpack('>I', struct.pack('>f', x))[0])
-    n = int(x)
-    f = abs(n)
-    sh = max(f.bit_length() - 24, 0)
-    q = ((f + (1 << (sh - 1))) >> sh << sh) if sh else f
-    return kl0.Flt(struct.unpack('>I', struct.pack('>f', float(-q if n < 0 else q)))[0])
+def _half_even(n):
+    return kl0.Flt.of(float(n))
 
 
 def pin_state(rows):
@@ -804,7 +799,7 @@ INJ_OBSERVED = {
     'ntos_shift_off': 'floats',
     'ntos_cnd1_off': 'floats',
     'ntos_cnd1_borrow': '',
-    'model_round_half_away': 'floats',
+    'model_round_half_even': 'floats',
     'edr_em1_shift': 'edr',
 }
 
@@ -904,7 +899,7 @@ def main(argv):
                       ', '.join('%s %d' % (lab, sum(v.get(lab, 0) for v in sy.values()))
                                 for lab in ('equal', 'FINDING', 'REFUSED', 'DIFFER', 'STOP')),
                       ', '.join('%s %d' % kv for kv in sorted(fl[0].items())) +
-                      ' (FINDING: ties rounded half away from zero)'))
+                      ' (ties half away from zero, decision 7)'))
         return 1 if bad else 0
     table(rows)
     return 0

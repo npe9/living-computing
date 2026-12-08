@@ -231,7 +231,10 @@ class Flt:
     Single-precision IEEE 754: INFERENCE from the 32-bit cell, ptfdump's
     decoding (11.0 and 10.0 read back exactly) and the held microcode's
     name for blt 6c, NtoSFL (number to single float).  Each result is
-    rounded to single precision (OURS: the same inference)."""
+    rounded to single precision (OURS: the same inference).  Rounding:
+    of() (float arithmetic, negation, through struct) rounds a tie half to
+    even (OURS, unmeasured against held words); of_int() (blt 6c only)
+    rounds a tie half away from zero (decision 7, 2026-12-08)."""
     __slots__ = ('bits',)
 
     def __init__(self, bits):
@@ -241,6 +244,24 @@ class Flt:
     def of(x):
         import struct
         return Flt(struct.unpack('>I', struct.pack('>f', x))[0])
+
+    @staticmethod
+    def of_int(n):
+        """The single nearest integer N, a tie rounded half away from zero
+        on the magnitude, the sign kept apart (decision 7, 2026-12-08).
+        MEASURED on the held words under four INFERENCE readings: the held
+        syspsi NtoSFL words run from cell `6c 07 01 00`, 22 SYNTHETIC
+        cases (ref/psi3 kl0_check.py --floats); 1e8f-1e90 add 80 below
+        the kept 24 bits and keep the carry, nothing on the path tests the
+        kept bit's parity.  The readings: prior 1d5e, shift_left 1d60 and
+        1e7f, carry 1e90 (ref/psi3/README.md).  Not independent of them.
+        Only blt 6c uses it; of() (float arithmetic) stays half to even."""
+        import struct
+        f = abs(n)
+        sh = max(f.bit_length() - 24, 0)
+        if sh:
+            f = (f + (1 << (sh - 1))) >> sh << sh
+        return Flt(struct.unpack('>I', struct.pack('>f', float(-f if n < 0 else f)))[0])
 
     @property
     def value(self):
@@ -3202,10 +3223,11 @@ class Machine:
 
     def op_integer_to_floating_point(self, code, off, a, b, c, v):
         # MENDELS (2026-11-27): blt 6c (kl0_opcodes.tsv; c_bar_v.esp:250
-        # `6c 07 01 00`: A the integer, B the float)
+        # `6c 07 01 00`: A the integer, B the float).  A tie rounds half
+        # away from zero (decision 7; Flt.of_int)
         if c:
             raise Refusal('operand', 'integer_to_floating_point third byte %02x: unwitnessed' % c)
-        self.x[b] = Flt.of(float(self._int(self.x[a], 'integer_to_floating_point')))
+        self.x[b] = Flt.of_int(self._int(self.x[a], 'integer_to_floating_point'))
         self.nxt(code, off)
 
     def op_floating_point_to_integer(self, code, off, a, b, c, v):

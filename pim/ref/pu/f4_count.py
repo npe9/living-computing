@@ -227,7 +227,7 @@ F4_OFF = set()          # injections: the reading left out
 #        5408 VECT3 (EM1 1a / 18 / 16), the vector's size dispatch;
 #   5430-5432, 5541, 5544, 5549, 554a, 54a8 shift_left (GSET_SHIFT_WORDS,
 #        rassy name HELD-SOURCE): the bit offsets and the word merges;
-#   5431 S2 select 0 = rassy 'ir' (S2_IR_WORDS; key 0 'ir' HELD-SOURCE,
+#   5431 S2 select 0 = rassy 'ir' (IR_S2_WORDS + IR_S2_WRBF_WORDS; key 0 'ir' HELD-SOURCE,
 #        as 4e85): the instruction word, kept in R02 (5433) and made RFAR
 #        (5438);
 #   5432 SC2F 3 with WRBF set = the pull (PULL_WRBF_WORDS, as 500b / 3ae9):
@@ -244,7 +244,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('strop_shift', {0x5430, 0x5431, 0x5432, 0x5541, 0x5544, 0x5549, 0x554a, 0x54a8,
                               0x54ae, 0x54ba, 0x5486, 0x5491},
              'GSET_SHIFT_WORDS'),
-            ('strop_ir', {0x5431}, 'S2_IR_WORDS'),
+            ('strop_ir', {0x5431}, 'IR_S2_WORDS'),
+            ('strop_ir', {0x5431}, 'IR_S2_WRBF_WORDS'),
             ('strop_pull', {0x5432}, 'PULL_WRBF_WORDS'),
             ('strop_rfar', {0x5439}, 'RFAR_LOW_WORDS'),
             ('strop_jr', {0x544a}, 'SPECIAL_DST_WORDS'),

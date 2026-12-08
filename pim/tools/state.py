@@ -282,7 +282,7 @@ PU_OPEN = [
     ('0da3', 'F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7'
      ' cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only the 17-32-cell class'
      ' discriminated); string_operation 5403 CND1, 5407/5408 JMPF 8, 12 shift words, 5431 SC2F 0 ='
-     ' rassy \'ir\' (S2_IR_WORDS), 5432 pull, 5439 A[rfar & 255] (RFAR_LOW_WORDS), 544a jr := Op,'
+     ' rassy \'ir\' (IR_S2_WORDS, WRBF set: IR_S2_WRBF_WORDS), 5432 pull, 5439 A[rfar & 255] (RFAR_LOW_WORDS), 544a jr := Op,'
      ' 544d sub_with_one, 555f goto jr; enqueue_goal_to_processor 4c6a shift_left, 4c70 EM2 shared'
      ' (ALU_CONST_EM2_SHARED_WORDS), ODSF 3 head not loaded (ENQ_HEAD_STALE, OURS, NOT'
      ' discriminated); 24a1 cancel keeps MDR2; 0da3 ADF 3 (ipl:boot/0\'s two-reference chain);'

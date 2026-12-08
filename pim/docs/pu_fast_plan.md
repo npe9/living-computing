@@ -726,8 +726,8 @@ suite at the end.
     multiply / divide enter microcode at 4000- / 40ea- / 4145-. So the
     FPP is not used (INFERENCE).
   - Int -> single was executed on the held words: 19 of 22 equal, 3
-    FINDING. A tie rounds half away from zero; kl0.py rounds half to
-    even. Whether to change kl0.py is an owner decision.
+    FINDING. A tie rounds half away from zero; kl0.py rounded half to
+    even. Changed by decision 7 (2026-12-08): 22 of 22 equal.
   - get_integer stays 7/47. The 40 STOPs bind an unbound variable: KL0
     tags 4 / 5 go to `unify_write` (INFERENCE), whose CCF 1b rule is
     undecided.
@@ -764,7 +764,10 @@ suite at the end.
    MEASURED on the held words, under four word-level readings that are
    INFERENCE (prior 1d5e, shift_left 1d60 and 1e7f, carry 1e90); not OURS,
    and not independent of those readings. kl0.py's round-half-to-even
-   disagreed on 3 cases before the change.
+   disagreed on 3 cases before the change. **Done (2026-12-08)**: blt 6c
+   calls `Flt.of_int`; `--floats` 22 equal, 0 FINDING; held census
+   unchanged (559/432/0/127); float arithmetic (`Flt.of`) stays half to
+   even, OURS (`ref/psi3/README.md` "Decision 7").
 8. **An OURS value at 32d2, the builtin table's new_atom entry** (owner,
    2026-12-08, "OURS value"). 3000-33ff is the KL1 builtin table (held
    reader: `pimmcsp` make_builtin_table; 2d2 = newatm); no held code writes
@@ -772,7 +775,14 @@ suite at the end.
    least-committal value they accept, labelled OURS, with an injection;
    keep searching for the writer (candidates: the patch file
    `pimm_patch.com` that the held `boot.init` names, the real machine's
-   INIT `.mbn`; neither held).
+   INIT `.mbn`; neither held). **Done 2026-12-08** (`ref/pu/u3e_blttbl.py`,
+   `ref/pu/readme/u3e.md` "decision 8"): an entry is MRB << 24 | inputs
+   << 20 | outputs << 16 | V (the firmware's run and the CSP's get_type
+   agree on the split; the counts from PIMOS's compiler table); 32d2 :=
+   {INTo, 00010000} and the D-code cell 3d2 := {COD, 2d2} laid OURS in a
+   probe (rows in `ref/pu/readme/boot_assumptions.md`); new_atom runs to
+   its end and defers the atom. A patch `.com` is a CSP command file
+   whose `change` can write any of these cells: capability, not evidence.
 9. **The counted run's entry** (owner, 2026-12-08): `ipl:boot0/0` now, as
    an OURS boot assumption; teach pimf the two-reference chain that stops
    stadr's own entry `ipl:boot/0` at instruction 3, then move the entry
@@ -811,9 +821,9 @@ the original boot is reconstructed. Every OURS value on a boot path gets
 a row in `ref/pu/readme/boot_assumptions.md`: the value, its first
 consumer (address / instruction), the invariants it must satisfy, the
 candidate original producer, and the injection that shows what depends
-on it. Rows in the file (F4 second milestone): the entry ipl:boot0/0; peno.
-Rows still to add: cell 202 laid as HALT (probe);
-wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 (after decision 8).
+on it. Rows today: the entry ipl:boot0/0; cell 202 laid as HALT (probe);
+wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 and 3d2 (decision 8);
+peno (10 : 0) (F4 second milestone).
 
 
 ## Order and rough size

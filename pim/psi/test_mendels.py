@@ -1321,6 +1321,37 @@ end.''')
         with self.assertRaises(K.Refusal):
             K.call_class_method(m2, 'user##fm', 'm', [3, K.Var()])
 
+    def test_float_ties(self):
+        # decision 7 (2026-12-08): blt 6c rounds an integer half-way
+        # between two singles half away from zero (kl0.Flt.of_int), as the
+        # held syspsi NtoSFL words do when run (ref/psi3 kl0_check.py
+        # --floats: MEASURED on the held words under four INFERENCE
+        # readings, prior 1d5e, shift_left 1d60 and 1e7f, carry 1e90).
+        # The ties: 2**24 + 1, its negative, 2**25 + 2 (half to even would
+        # give 4b800000, cb800000, 4c000000).  2**24 + 3 is a tie both rules
+        # round up; 2**24 - 1 is exact.  Control: float addition keeps
+        # Flt.of's half to even (OURS, unmeasured), 16777216.0 + 1.0 ->
+        # 4b800000.
+        # Injections, OBSERVED (pim-inject-run, 2026-12-08,
+        # tools/injections/kl0_decision7.json; tests test_float_ties and
+        # test_floats): of_int_half_even, of_int_truncates,
+        # of_int_sign_lost and add_half_away (addition rounding as blt 6c,
+        # the control) each fail test_float_ties only
+        t = compile_one('''class ft has
+:i(C, X, F) :- integer_to_floating_point(X, F);
+:s(C, X, Y, R) :- R = X + Y;
+end.''')
+        self.assertEqual(t.refusals, [])
+        m = K.Machine(espc.library([t]))
+
+        def bits(name, *args):
+            (r,) = K.call_class_method(m, 'user##ft', name, list(args) + [K.Var()])
+            return '%08x' % K.resolve(r[-1]).bits
+        self.assertEqual([bits('i', n) for n in (2 ** 24 + 1, -(2 ** 24 + 1), 2 ** 25 + 2,
+                                                 2 ** 24 + 3, 2 ** 24 - 1)],
+                         ['4b800001', 'cb800001', '4c000001', '4b800002', '4b7fffff'])
+        self.assertEqual(bits('s', K.Flt.of(16777216.0), K.Flt.of(1.0)), '4b800000')
+
 
 def compile_one(text):
     ts, failed = espc.compile_text(text, 'user')

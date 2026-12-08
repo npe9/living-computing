@@ -53,7 +53,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/f4.md`](readme/f4.md) | 357 | F4 (docs/pu_fast_plan.md): the engine profile (the written-cells compare, the decode cache, PU deepcopy), the counted run on held ipl:boot0/0 (`f4_count.py`), new_string past 7 cells (1f07-1f0a); second milestone: boot0 to 257, boot/0 to 27 (the two-reference chain), string_operation and enqueue_goal_to_processor, decision 10's families check |
-| [`readme/boot_assumptions.md`](readme/boot_assumptions.md) | 20 | the boot-assumption register: each OURS value on a boot path (the boot0 entry, peno), its consumer, invariants, candidate producer, injection |
+| [`readme/boot_assumptions.md`](readme/boot_assumptions.md) | 40 | the boot-assumption register: each OURS value on a boot path (the boot0 entry, cell 202, wpkb, (10 : 9), the atom seed, 32d2 / 3d2, (10 : 42), pmp_pes, peno), its consumer, invariants, candidate producer, injection |
 | [`readme/family_a.md`](readme/family_a.md) | 831 | F3 family (A): the integer, extended and bignum built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
 | [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
@@ -187,7 +187,12 @@ supply_atom_number (pimm.py's order, INFERENCE). supply_atom_number's
 held words take X as the first atom and Y as the count. The 3200 table
 is per opcode. Past 475 is blocked (no writer of 3000-33ff; the
 firmware waits where pimm.py hands out an atom); u3e.md "the atom
-supply".
+supply". Decision 8 (`u3e_blttbl.py`): an entry is inputs << 20 |
+outputs << 16 (bltdir's directions) plus bit 24 (the hook's MRB) and a
+16-bit Value the CSP reads (80 = apply); 32d2 and the D-code cell 3d2
+laid OURS in a probe, new_atom then runs to its end (100 words) and
+defers the atom; u3e.md "decision 8". OURS boot values:
+[`readme/boot_assumptions.md`](readme/boot_assumptions.md).
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 

@@ -118,8 +118,11 @@ def string_operation_5400(m):
         m.setM(ad, (INT, words[ad]))
     m.setA(m.z, s1)
     m.setA(w4, s2)
-    m.setR(2, (INT, m.cell[1]))
-    m.setR(6, (INT, (m.cell[1] + 1) & pimf.M32))
+    # R02 / R06: the instruction word and + 1, its tag carried (5431 reads
+    # rassy's 'ir', the whole word with its tag, decision 8's IR_S2_WORDS
+    # reading; HELD-derived)
+    m.setR(2, (m.cell[0], m.cell[1]))
+    m.setR(6, (m.cell[0], (m.cell[1] + 1) & pimf.M32))
     # R03, the copy loop's lc at the end (HELD-derived, from the counted
     # run's shape and the SYNTHETIC shapes of f4_count.py --string-ops):
     # 554d-5554 set it to the S1 words spanned less one; Op 5 (S1 kept)
