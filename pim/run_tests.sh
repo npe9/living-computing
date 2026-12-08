@@ -47,6 +47,8 @@ echo "=== the firmware's packet-receive routine 46eb fed the held CSP's goal pac
 python3 ref/pu/u3e_packet.py
 echo "=== the atom supply at u3e's stop 475: held boot0's order on pimm.py, supply_atom_number on the held words (ref/pu/u3e_atom.py; u3e.md \"the atom supply\") ==="
 python3 ref/pu/u3e_atom.py
+echo "=== the table new_atom's slow arm reads, 3000 + decode index (the CSP's blttbl), sysinit's loader, the pseudo drain arm (ref/pu/u3e_blttbl.py; u3e.md \"the builtin table\") ==="
+python3 ref/pu/u3e_blttbl.py
 echo "=== the firmware's low KL1-B block: held words that form 200..20f (ref/pu/dcode_sites.py --check; u3e.md \"cell 202\") ==="
 python3 ref/pu/dcode_sites.py --check
 echo "=== the firmware-level model pimf on u3e's stream, every boundary equal to ref/pu (ref/pimf, docs/pu_fast_plan.md F1) ==="

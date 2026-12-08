@@ -251,7 +251,8 @@ PU_OPEN = [
      ' event_arm_c9 lays it INT 0 (OURS): the packet reader 42d0, the type dispatch 4848'
      ' (goto 4800 | jr, as 1da3), the words assembled (MCF 30 \'++ sr\'), the black import'
      ' table entry made (START\'s own 2056-2061 clears now in u3e\'s boot, pins unchanged),'
-     ' stop 4258 cond tag0 (EM1 28) not decided. wpkbb / wpkbl: no held value (OURS'
+     ' 4258 (JMPF 8 cond tag0) = rassy\'s \'goto if cond\' on 4257\'s sw00 (word-scoped, F3 (C)'
+     ' leftovers), on to stop 11f9 (11f8 CNDF 7 EM1 03 not decided). wpkbb / wpkbl: no held value (OURS'
      ' a0020000 / a0027fff, value NOT discriminated); START 20a8-20c0 in u3e\'s boot writes'
      ' (10 : 68) := INT 0 over the OURS atom supply. Owner 2026-12-07 "Follow firmware": u3e runs'
      ' START 209f-20c0 whole (START_FULL_PROGS), 472 of 1157, stop 475 new_atom 4e8a (1e54 ->'
@@ -264,8 +265,10 @@ PU_OPEN = [
      ' once; a second call holds its block at (10 : 6a/6b), Done a fresh variable hooked at'
      ' (10 : 67) on a {COD, 210} goal. 3200 is NOT a cluster counter: 4e85 reads S2 select 0 ='
      ' rassy \'ir\' (HELD-SOURCE name), so k = the opcode (d2: cell 32d2), and 1980 indexes it'
-     ' by an instruction word\'s opcode (a per-opcode table, INFERENCE); no held writer of'
-     ' 3000-33ff found. Blocked past 475: the table, and the firmware saves new_atom\'s goal'
+     ' by an instruction word\'s opcode (a per-opcode table, INFERENCE); the CSP reads'
+     ' 32c0-33ff as its builtin table blttbl, 3000 + decode index, 2d2 = newatm (HELD-SOURCE,'
+     ' u3e_blttbl.py); sysinit\'s loader writes 3000-320c only (KL0 data); no held writer of'
+     ' 32d2 found. Blocked past 475: the table, and the firmware saves new_atom\'s goal'
      ' where pimm.py hands out an atom at once (owner decision)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
@@ -386,6 +389,10 @@ def pu_lines():
                 ' supply_atom_number before it; supply_atom_number on the held words from 475: %s'
                 % (AT.ORDER_PINNED, '; '.join('%s %d words' % (n, v[0])
                                               for n, v in sorted(AT.SUPPLY_PINNED.items()))))
+    import u3e_blttbl as BT
+    out[-1] += ('; builtin table (u3e_blttbl.py): the CSP reads 32c0-33ff (3000 + decode index,'
+                ' 2d2 = newatm); sysinit\'s 3000 block ends at %x; no held writer of 32d2'
+                % (0x3000 + [n for d, _s, _f, n in BT.BLOCKS_PINNED if d == 0x3000][0] - 1))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -404,10 +411,10 @@ def pu_lines():
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
-         len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT))
+         len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
-            ' check_hash %d, u3e_packet %d, u3e_atom %d' % ((sum(n),) + n), '',
+            ' check_hash %d, u3e_packet %d, u3e_atom %d, u3e_blttbl %d' % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

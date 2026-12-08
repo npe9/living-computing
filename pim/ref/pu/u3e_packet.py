@@ -179,14 +179,27 @@ named):
     and 1f72-1f78 write it: [a0011400..] = {01:ff00000f, 7fffffff, 1, ..,
     nil}, slot 3 := a0011400 (an import of the FEP's exported variable,
     INFERENCE);
-  - STOP 4258: JMPF 8 with CNDF 7 EM1 28, rassy's 'cond tag0' (pu
-    COND_UNKNOWN): not decided.
+  - 4258 (F3 (C) leftovers, 2026-12-08): JMPF 8 with CNDF 7 EM1 28 is
+    rassy's arm 8 'goto' short 'if cond' (HELD-SOURCE kind, as every
+    JMPF 8 word; timing 'prev' INFERENCE: pu.JMPF8_TAG0_WORDS, filled
+    from PACKET_JMPF8_TAG0_WORDS).  The COND it tests is 4257's, 'cond
+    sw00' (CNDF 7 EM1 10, a firmware flag, HELD-SOURCE name): set, so
+    4258 goes to 425b; 4258's own 'cond tag0' (tag bit 0 of the S1 value,
+    W1b = 00:ff00000f: clear; pu RULES['em1_28_s1_read']) is for 4259's
+    conditional return, not run on this path.  425b-4270 write the import
+    entry's cell 3 := {FPREC, R13's record e0004f48} (a0011403), and
+    11f1-11f3 read three more packet words through 42d5.
+    Discriminated: read 'goto if not cond' (jmpf8_4258_not), 4259
+    returns and 11f1 reads memory never written; off (jmpf8_4258_off),
+    STOP 4258 again.
+  - STOP 11f9: JMPF 9 'call if cond' on 11f8's CNDF 7 EM1 03 (not
+    decided: the next item).
   NOT discriminated: (10 : 9)'s value other than its low half all ones
   (0 against any single bit: the same run; ffff returns at 4839:
   cell9_ffff); the shift amounts at 41fc / 424a / 424e; wpkbb's value.
 
 INJECTIONS (--inject NAME), OBSERVED 2026-12-07 (re-run after the event arm
-past 4828), 26 of 26 caught, each fails only the checks named (sub1_4704_plain
+past 4828; 2026-12-08 two added, 4258), 28 of 28 caught, each fails only the checks named (sub1_4704_plain
 now plains every PACKET_SUB1_WORDS word):
   - no_net_words: net_words, receive_after_start_net, receive_wrap,
     receive_ahead, poll, poll_empty, event_arm, event_arm_c9
@@ -223,6 +236,8 @@ now plains every PACKET_SUB1_WORDS word):
   - exsw02_off: event_arm_c9
   - sr_mcf30_off: event_arm_c9
   - shift_41fb_16: event_arm_c9
+  - jmpf8_4258_off (2026-12-08): event_arm_c9 (STOP 4258 again)
+  - jmpf8_4258_not (2026-12-08): event_arm_c9 (343 words, STOP 11f1)
 """
 import contextlib
 import copy
@@ -294,6 +309,8 @@ PACKET_DR_SEL_WRBF_WORDS = {0x4828}    # S1 select 0 = DR with WRBF set (pu.DR_S
 PACKET_S2_IMM_WRBF_WORDS = {0x4829}    # S2 select d = EM3 with WRBF set (pu.S2_IMM_WRBF_WORDS)
 PACKET_SPECIAL_DST_WORDS = {0x4847}    # DSTF e EM1 10: jr := the previous word's ALU (pu.SPECIAL_DST_WORDS)
 PACKET_MULTIWAY_JR_WORDS = {0x4848}    # JMPF 1 goto 4800 | jr & f (pu.MULTIWAY_JR_WORDS)
+PACKET_JMPF8_TAG0_WORDS = {0x4258}     # JMPF 8 'goto if cond' with CNDF 7 EM1 28 (pu.JMPF8_TAG0_WORDS)
+TAG0_NOT = [False]                      # injection: 4258 read 'goto if not cond'
 PACKET_MCF_30_WORDS = {0x41fd, 0x41fe, 0x41ff, 0x4200}         # MCF EM1 30 '++ sr', R01 + 1 (pu.MCF_30_SR_WORDS)
 # rassy's set_exsw02 / reset_exsw02 (--pairs, mc2 keys a / 2, sub-key 23:
 # HELD-SOURCE names) and 'cond' position 23, read as one flag as exsw00's
@@ -394,7 +411,8 @@ def admitted():
             (PU.S2_IMM_WRBF_WORDS, PACKET_S2_IMM_WRBF_WORDS),
             (PU.SPECIAL_DST_WORDS, PACKET_SPECIAL_DST_WORDS),
             (PU.MULTIWAY_JR_WORDS, PACKET_MULTIWAY_JR_WORDS),
-            (PU.MCF_30_SR_WORDS, PACKET_MCF_30_WORDS))
+            (PU.MCF_30_SR_WORDS, PACKET_MCF_30_WORDS),
+            (PU.JMPF8_TAG0_WORDS, PACKET_JMPF8_TAG0_WORDS))
     new = [(s, set(w) - s) for s, w in adds]
     old_mode = PU.CND1_MODE.get(0x46f1)
     old_commit = PU.PU.commit
@@ -404,6 +422,7 @@ def admitted():
              for d, w in ((PU.MCF_SUB_FLAGS, PACKET_MCF_FLAGS), (PU.FLAG_CONDS, PACKET_FLAG_CONDS))]
     for d, w in new_d:
         d.update(w)
+    PU.JMPF8_TAG0_NOT[0] = TAG0_NOT[0]
     if CND1_46F1_MODE[0] != 'carry':
         PU.CND1_MODE[0x46f1] = CND1_46F1_MODE[0]
     if SUB1_PLAIN[0]:
@@ -423,6 +442,7 @@ def admitted():
         for d, w in new_d:
             for k in w:
                 d.pop(k, None)
+        PU.JMPF8_TAG0_NOT[0] = False
         if old_mode is None:
             PU.CND1_MODE.pop(0x46f1, None)
         else:
@@ -590,11 +610,11 @@ PINNED = {
     'event_arm': (273, '4833: ALU input from a read of memory never written (AS1F 2, AS2F 0)', (
         '107 reads', '104 writes', (87, 0, 'a0003000', 'a0003056', True),
         ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000')),
-    'event_arm_c9': (341, '4258: JMPF 8 (bit 26 with this kind not decided)', (
-        '126 reads', '111 writes', (87, 5, 'a0003000', 'a0011404', False),
+    'event_arm_c9': (396, '11f9: JMPF 9 conditional call with no usable condition', (
+        '140 reads', '129 writes', (87, 6, 'a0003000', 'a0011403', False),
         ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000',
         ('a0011400:=01:ff00000f', 'a0011401:=00:7fffffff', 'a0011402:=00:00000001',
-         'a0010c03:=06:a0011400', 'a0011404:=02:00000000'))),
+         'a0010c03:=06:a0011400', 'a0011404:=02:00000000', 'a0011403:=39:e0004f48'))),
 }
 
 
@@ -717,6 +737,8 @@ INJECT = {
     'exsw02_off': lambda: PACKET_MCF_FLAGS.clear(),
     'sr_mcf30_off': lambda: PACKET_MCF_30_WORDS.clear(),
     'shift_41fb_16': lambda: PU.SHIFT_AMOUNT_OVERRIDE.__setitem__(0x41fb, 16),
+    'jmpf8_4258_off': lambda: PACKET_JMPF8_TAG0_WORDS.clear(),
+    'jmpf8_4258_not': lambda: TAG0_NOT.__setitem__(0, True),
 }
 
 
