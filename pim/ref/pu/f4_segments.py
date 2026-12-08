@@ -1,0 +1,677 @@
+#!/usr/bin/env python3
+"""F4 third milestone (docs/pu_fast_plan.md F4, decision 1): segmented
+counted runs along the census route to "Shell>>".
+
+Each segment starts the held words (ref/pu) and pimf at one goal start
+on pimm.py's census route (census_shell/route.py: held ipl:boot0/0, the
+device attached, as boot0_shell.py), from a state PROJECTED from
+pimm.py's, and runs f4_count's counted loop (every boundary compared,
+nothing masked) until its first stop.
+
+    python3 ref/pu/f4_count.py --segments [--jobs J] [--out DIR] [--limit L] START...
+    python3 ref/pu/f4_count.py --segments-check     the pinned segments (SEG_PINNED) and the gate
+    pypy3   ref/pu/f4_segments.py --sweep DIR [--jobs 3]   the sweep (sweep_starts()), one JSON per segment
+    python3 ref/pu/f4_segments.py --rank DIR [TSV]          the ranked stop list from a sweep's JSONs
+
+A START is a census instruction index; the segment begins at the first
+goal start (pimm.py's reduce(), a goal taken off its queue) at or after
+it whose code is not a pimm.py stub cell.
+
+EVERY SEGMENT IS MODEL-STARTED FROM pimm.py's STATE (plan decision 1),
+never from the firmware-order side: pimf cannot reach past boot0's 257
+on its own, and pimm.py's order already departs from the firmware's at
+102 (f4.md, second milestone), at 374 (pimm.py's suspension stubs) and
+at 61,911 (priority, decision 4).  So a segment's start says where
+pimm.py's run was, not where the firmware's would be.
+
+THE PROJECTION (pimm.py's state -> the firmware's; OURS, every row):
+  memory   pimm.py's cells for the image (e0000000 .. + the image's
+           length) and its heap (e0008000 .. hp), as they stand; the
+           firmware's own boot cells (f4_count.start's: the parameter
+           area, R19/R1a's lists, the boot records and sized blocks at
+           e0004780 .., peno) everywhere else.  pimm.py's stub cells
+           (e000477c ..) are NOT laid: the firmware's boot cells are
+           there, and a pc reaching that range stops the segment
+           ('start: pimm.py stub').
+  goals    each ready goal (pimm.py's pick order: the merger list, then
+           rq) is written as a firmware 16-cell record (u2_append's
+           layout, pimf.dispatch: {GOAL, n}, the arguments in 1.., {COD,
+           code} in 12, R12 in 13, R13 in 14, the link in 15) in a block
+           past pimm.py's heap, linked into R14 above the boot's idle
+           goal (e0004790).  A goal of arity > 11, or of a stub's code,
+           is not projected: the chain ends there in cells left
+           unwritten (loud).
+  hooks    a variable pimm.py hooks with exactly one suspended goal :=
+           {HOOK, that goal's record} (pimf.suspend's form, record cell
+           15 nil).  With more than one, or none left suspended, the
+           variable's cell is left UNWRITTEN: the firmware's multi-goal
+           form is not held or run (loud on both sides).
+  R file   the boot's (f4_count.start), with R10 := a fresh record
+           holding the current goal (as dispatch takes it), R14 := the
+           projected ready chain, R03 / R06 as dispatch sets them
+           (arity - 3 as a GOAL word, max(arity, 2)), R16 := 2 + the
+           ready and suspended goals projected (ccc, OURS: no reading of
+           R16's count past the boot), R1f := past the projected block.
+           R12 (priority 0), R13 (the one foster parent), R15, R19, R1a,
+           R1b and (10 : n) stay the boot's: one shoen, one priority.
+  A file   pimm.py's registers A0 .. (the goal's arguments as pimm.py
+           loaded them; registers past 15 only where pimm.py's are not
+           {INT, 0}).
+  W1f, istr, the flags: the boot's (zero, no event pending).
+What pimm.py holds in its own form (marked pointers, its suspension
+stubs, its shoen records, the atom counter) is laid as it stands.
+
+THE STOPS are classified:
+  GAP         pimf or ref/pu cannot go on (no routine / form, an arm or
+              a word not run, a table never written): the work list,
+              ranked by `--rank`;
+  DIFF        pimf and the held words disagree at a boundary.  From a
+              projected state this is weaker evidence than a carried
+              DIFF (the projection may be the cause); reported, ranked
+              apart;
+  START-LIMIT the projection's own limit: a cell the projection left
+              unwritten (pimm.py's heap is laid whole, so: a multi-goal
+              hook, an unprojected goal), a pimm.py stub reached, the
+              idle goal reached (the ready chain drained), the
+              instruction limit.  Counted, not ranked.
+"""
+import json
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, 'census_shell'))
+sys.path.insert(0, HERE)
+import f4_count as F  # noqa: E402
+import route as R  # noqa: E402
+
+pimm = F.pimm
+ST = F.ST
+RU = F.RU
+M32 = 0xffffffff
+LOAD = 0xe0000000
+IDLE_REC = 0xe0004790           # the boot's idle goal record (R14 at the start; code cell 202)
+SEG_LIMIT = 20000               # instructions per segment (a START-LIMIT past it)
+
+# The pinned segments (--segments-check, OBSERVED 2026-12-08): start ->
+# (goal-start index, matched, class, who, kind).  The early ones are
+# inside the carried run's reach (0..101, where pimf's order is
+# pimm.py's), so the gate compares their pc sequences with it.
+SEG_PINNED = {
+    0: (0, 257, 'GAP', 'pimf', 'get_bound_value'),          # = the carried run (gate)
+    60: (74, 183, 'GAP', 'pimf', 'get_bound_value'),        # = the carried run from 74 (gate)
+    300: (366, 2, 'GAP', 'pimf', 'suspend'),                # suspend on a REFx variable
+    2000: (2023, 9, 'GAP', 'pimf', 'new_string'),           # operand a chain
+    30000: (30514, 23, 'GAP', 'pimf', 'switch_on_constant'),  # past wait through a REFx (21088 the same goal)
+    100: (104, 7, 'DIFF', 'DIFF', 'switch_on_non_vector'),  # pimf frees a REFo cell, the held words keep it
+    61000: (61113, 141, 'GAP', 'ref/pu', 'new_atom'),       # 4e8a, the atom supply (decision 8)
+    233500: (233586, 7, 'GAP', 'pimf', 'wait_vector_N[02]'),  # past switch_on_non_list through a REFx
+}
+# The sweep's result (python3 ref/pu/f4_segments.py --sweep DIR under pypy3,
+# then --rank DIR ref/pu/f4_segments.tsv; OBSERVED 2026-12-08 on this
+# commit's code: 201 starts, 195 distinct goal starts, 316 s wall)
+SWEEP_PINNED = {'segments': 195, 'GAP': 118, 'DIFF': 42, 'START-LIMIT': 35, 'matched': 3968,
+                'top': ('collect_list of a LISTx', 28)}
+GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
+INJECTED = set()
+# --segments-injections: each breaks one projected field; the pinned
+# segments (by start) that must then FAIL (OBSERVED 2026-12-08)
+PROJ_INJECT = {
+    'args_shift': (100, 300, 2000, 30000, 61000, 233500),   # A[i] := pimm.py's A[i + 1]
+    'r15_int': (100, 30000, 61000),                        # crr keeps the boot's INT tag
+    'no_ready': (100, 61000, 233500),                       # no ready chain: the idle goal reached
+    'free_tags_boot': (61000,),                      # R19 / R1a keep the boot's REFo tag
+    # pimf's REFx arms (guards.refx_value, F4 third milestone)
+    'refx_mrb_off': (30000, 233500),                 # the arms raise again (wait, switch_on_non_list)
+    'refx_mrb_keep': (233500,),                      # A[x] := the value, its MRB not set
+}
+PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep')
+
+
+class _Absent:
+    def __repr__(self):
+        return 'ABSENT'
+
+
+ABSENT = _Absent()
+
+
+class _Done(BaseException):
+    pass
+
+
+class View:
+    """the projected base: proj (the firmware's cells and the projection's
+    own, ABSENT where it leaves a cell unwritten) over pimm.py's image and
+    heap cells"""
+
+    def __init__(self, proj, pm, img_hi, heap_lo, heap_hi):
+        self.proj, self.pm = proj, pm
+        self.img_hi, self.heap_lo, self.heap_hi = img_hi, heap_lo, heap_hi
+
+    def get(self, a):
+        v = self.proj.get(a)
+        if v is not None:
+            return None if v is ABSENT else v
+        if LOAD <= a < self.img_hi or self.heap_lo <= a < self.heap_hi:
+            return dict.get(self.pm, a)
+        return None
+
+
+class Mem(dict):
+    """a machine's memory: its own writes over the shared View"""
+    __slots__ = ('view',)
+
+    def __init__(self, view):
+        dict.__init__(self)
+        self.view = view
+
+    def __missing__(self, a):
+        v = self.view.get(a)
+        if v is None:
+            raise KeyError(a)
+        return v
+
+    def get(self, a, d=None):
+        if dict.__contains__(self, a):
+            return dict.__getitem__(self, a)
+        v = self.view.get(a)
+        return d if v is None else v
+
+    def __contains__(self, a):
+        return dict.__contains__(self, a) or self.view.get(a) is not None
+
+
+class Seg(R.Counted):
+    """the census route's machine, keeping what the projection reads:
+    the goal last taken, the hooked variables"""
+
+    def __init__(self, *a, **k):
+        R.Counted.__init__(self, *a, **k)
+        self.hooked = set()
+        self._picked = 0
+        self.at_goal = None         # callback(m, pc) at each goal start
+
+    def pick(self):
+        g = R.Counted.pick(self)
+        self._picked = g
+        return g
+
+    def hook(self, g, var):
+        R.Counted.hook(self, g, var)
+        self.hooked.add(var)
+
+    def reduce(self, pc, limit):
+        if self.at_goal is not None:
+            self.at_goal(self, pc)
+        return R.Counted.reduce(self, pc, limit)
+
+
+def chain(m, head):
+    out = []
+    while head:
+        out.append(head)
+        head = m.mem[head + pimm.G_LINK][1]
+    return out
+
+
+def ready_order(m):
+    """pimm.py's ready goals in its pick order (pick(): the merger
+    list's pending part, the merger list, the ready queue)"""
+    gs = []
+    if m.mwh:
+        g = m.mwh
+        while True:
+            gs.append(g)
+            if g == m.mwt:
+                break
+            g = m.mem[g + pimm.G_LINK][1]
+    return gs + chain(m, m.mq) + chain(m, m.rq)
+
+
+def project(m, base_p, base_st, pc):
+    """-> (p, st, info): ref/pu's PU and pimf's State at pimm.py's goal
+    start (pc: the goal's code, a cell index)"""
+    import copy
+    nimg = len(m.im.cells)
+    img_hi = LOAD + nimg
+    nstub = len(m.cells)
+    heap_lo = m.load + pimm.HEAP
+    hp = m.hp
+    proj = {a: v for a, v in base_p.mem.items() if not (LOAD <= a < img_hi)}
+    # the block past pimm.py's heap (16-aligned)
+    top = [(hp + 15) & ~15]
+    info = dict(ready=0, susp=0, unproj=0, multi=0, nohook=0)
+    why = info['why'] = {}
+
+    def stubcode(code):
+        return LOAD + nimg <= code < LOAD + nstub
+
+    def record(g, link):
+        """g's firmware record -> its address, or None (not projectable)"""
+        n = m.mem[g + pimm.G_ARGN][1]
+        code = m.mem[g + pimm.G_CODE][1]
+        if n > 11 or stubcode(code):
+            return None
+        a = top[0]
+        top[0] += 16
+        proj[a] = (F.pimf.GOAL, n)
+        for i in range(11):
+            proj[a + 1 + i] = m.mem[g + pimm.G_ARGS + i] if i < n else (ST.INT, 0)
+        proj[a + 12] = (ST.COD, code)
+        proj[a + 13] = base_st.r[0x12]
+        proj[a + 14] = base_st.r[0x13]
+        proj[a + 15] = link
+        return a
+
+    def hole():
+        a = top[0]
+        top[0] += 16
+        for i in range(16):
+            proj[a + i] = ABSENT
+            why[a + i] = 'a goal record the projection did not write (arity > 11 or a stub\'s code)'
+        return a
+
+    # the current goal: R10's record, as dispatch takes it
+    g0 = m._picked
+    tag = base_st.r[0x14][0]
+    cur = record(g0, ST.NIL)
+    n0 = m.mem[g0 + pimm.G_ARGN][1]
+    # the ready chain, built from its end (the idle goal) back
+    link = base_st.r[0x14]
+    rq = ready_order(m) if 'no_ready' not in INJECTED else []
+    for g in reversed(rq):
+        a = record(g, link)
+        if a is None:
+            info['unproj'] += 1
+            link = (tag, hole())
+        else:
+            info['ready'] += 1
+            link = (tag, a)
+    r14 = link
+    # the hooks
+    for var in m.hooked:
+        w = m.mem.get(var)
+        if w is None or w[0] & ~1 != ST.HOOK:
+            continue
+        gs = []
+        s = w[1]
+        while s:
+            g = m.mem[s + pimm.S_GOAL][1]
+            if m.mem[g + pimm.G_STATUS][1] & 3 == pimm.SUSPENDED:
+                gs.append(g)
+            s = m.mem[s + pimm.S_NEXT][1]
+        if len(gs) != 1:
+            proj[var] = ABSENT
+            why[var] = ('a variable with %d goals hooked (the firmware\'s multi-goal form not held'
+                        ' or run)' % len(gs) if gs else 'a hooked variable with no goal left suspended')
+            info['multi' if gs else 'nohook'] += 1
+            continue
+        a = record(gs[0], ST.NIL)
+        if a is None:
+            proj[var] = ABSENT
+            why[var] = 'a variable whose one hooked goal was not projected'
+            info['unproj'] += 1
+            continue
+        proj[var] = (w[0], a)
+        info['susp'] += 1
+    view = View(proj, m.mem, img_hi, heap_lo, hp)
+    r = dict(base_st.r)
+    r[0x10] = (tag, cur) if cur is not None else (tag, hole())
+    r[0x14] = r14
+    r[3] = (F.pimf.GOAL, min(n0 - 3, -1) & M32)
+    r[6] = (ST.INT, max(n0, 2))
+    r[0x16] = (ST.INT, 2 + info['ready'] + info['susp'])
+    if 'free_tags_boot' not in INJECTED:
+        # R19 / R1a's tag as after their first pop (VECT0x, the lists'
+        # link cells' tag; the carried run's R19 / R1a from boot0's 24 on)
+        r[0x19] = (F.pimf.VECT0x, base_st.r[0x19][1])
+        r[0x1a] = (F.pimf.VECT0x, base_st.r[0x1a][1])
+    if 'r15_int' not in INJECTED:
+        r[0x15] = (F.pimf.GOAL, base_st.r[0x15][1])     # crr's tag as after the first enqueue
+    r[0x1f] = (base_st.r[0x1f][0], top[0])
+    an = {}
+    hi = max([15] + [i for i in range(256) if m.reg[i] != (ST.INT, 0)])
+    for i in range(hi + 1):
+        an[i] = tuple(m.reg[i + 1 if 'args_shift' in INJECTED else i])
+    # the poison singletons are tested by identity (pu.is_stale): kept
+    PU = F.PU
+    p = copy.deepcopy(base_p, {id(o): o for o in (PU.POISON, PU.STALE, PU.UNKNOWN)})
+    p.mem = Mem(view)
+    for k, v in r.items():
+        if v != RU.plain(base_p.r.get(k)):
+            p.r[k] = v
+    p.an = dict(an)
+    st = ST.State(r=r, an=an, mem=None, w1f=base_st.w1f, istr=base_st.istr,
+                  flags=dict(base_st.flags))
+    st.mem = Mem(view)
+    info['stub_lo'], info['stub_hi'] = img_hi, LOAD + nstub
+    info['cur'] = cur
+    return p, st, info
+
+
+def classify(stop, info, st):
+    """-> (class, key reason)"""
+    who, reason = stop[0], stop[4]
+    if who == 'start':
+        return 'START-LIMIT', reason
+    if who == 'DIFF':
+        return 'DIFF', reason
+    mo = re.search(r'read of cell ([0-9a-f]{8}), never written', reason)
+    if mo:
+        a = int(mo.group(1), 16)
+        if a in info['why']:
+            return 'START-LIMIT', info['why'][a]
+        if info['heap_lo'] <= a < info['top']:
+            return 'START-LIMIT', 'a cell of pimm.py\'s heap it never wrote'
+    if 'no instruction at 00000202' in reason:
+        return 'START-LIMIT', 'the idle goal reached (cell 202)'
+    return 'GAP', reason
+
+
+def norm(reason):
+    """a stop reason with its 8-digit addresses and long values masked
+    (the ranking key)"""
+    r = re.sub(r'\b[0-9a-f]{2}:[0-9a-f]{8}\b', 'TAG:V', reason)
+    r = re.sub(r'\b[0-9a-f]{8}\b', 'ADDR', r)
+    r = re.sub(r'\b\d{6,}\b', 'N', r)
+    r = re.sub(r'(\(\d+, N\)(, )?)+', lambda mo: '(%s, N)%s' % (mo.group(0)[1:mo.group(0).index(',')],
+                                                          '...' if mo.group(0).count('(') > 1 else ''), r)
+    return r[:160]
+
+
+def run_segment(m, base_p, base_st, pc, limit=SEG_LIMIT):
+    """one segment from pimm.py's goal start (its state now) -> result dict"""
+    t0 = time.process_time()
+    p, st, info = project(m, base_p, base_st, pc)
+    info['heap_lo'] = m.load + pimm.HEAP
+    info['top'] = st.r[0x1f][1]
+    fpc = LOAD + pc
+    mf = F.pimf.Machine(st, fpc)
+    shape = [None]
+    lo, hi = info['stub_lo'], info['stub_hi']
+
+    def guard(a):
+        if lo <= a < hi:
+            return 'pimm.py stub cell %08x reached (not a firmware cell)' % a
+        cell = mf.s.mem.get(a)
+        if cell is not None:
+            d = mf.dec.get((cell[0], cell[1] >> 24 & 255))
+            if d:
+                try:
+                    shape[0] = F.RC.shape(mf.s, d[0], cell)
+                except Exception:
+                    shape[0] = None
+        return None
+    out = F.loop(p, mf, limit, False, guard, (Exception,))
+    stop = out['stop'] or ('start', out['matched'], mf.npc, '-', 'the segment limit %d' % limit)
+    cls, why = classify(stop, info, st)
+    held = None
+    if stop[0] == 'pimf' and out.get('stop_pc') is not None:
+        try:
+            held = F.held_alone(p, out['stop_pc'])
+        except Exception as e:
+            held = 'STOP %s: %s' % (type(e).__name__, e)
+    end = 0
+    for a in set(dict.keys(p.mem)) | set(dict.keys(mf.s.mem)):
+        if mf.s.mem.get(a) != RU.plain(p.mem.get(a)):
+            end += 1
+    cell = m.cells[pc] if pc < len(m.cells) else m.mem[LOAD + pc]
+    d = mf.dec.get((cell[0], cell[1] >> 24 & 255), ('?',))
+    return dict(start=m.n, red=m.reductions, pc='%08x' % fpc, first=d[0],
+                matched=out['matched'], words=out['words'], kinds=out['kinds'],
+                who=stop[0], at=stop[1], stop_pc='%08x' % stop[2], kind=stop[3],
+                reason=stop[4], cls=cls, key=norm(why), why=why,
+                shape=','.join(str(t) for t in shape[0]) if shape[0] else '',
+                held=held, end_diff=end, pcs=['%08x' % a for a in out['pcs'][:400]],
+                proj={k: info[k] for k in ('ready', 'susp', 'unproj', 'multi', 'nohook')},
+                heap=m.hp - m.load, cpu=time.process_time() - t0)
+
+
+def line(res):
+    return ('segment start %d (reduction %d, pc %s %s): %d matched (%d words); %s %s at +%d'
+            ' %s %s: %s' % (res['start'], res['red'], res['pc'], res['first'], res['matched'],
+                            res['words'], res['cls'], res['who'], res['at'], res['stop_pc'],
+                            res['kind'], res['reason'][:200]))
+
+
+def base_state():
+    """the boot's firmware state (f4_count.start's, families applied)"""
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        p, mf = F.start(F.BOOT0_ENTRY)
+    return p, mf.s
+
+
+def sweep(starts, jobs=0, out_dir=None, limit=SEG_LIMIT, quiet=False, on_result=None):
+    """pimm.py along the route; a segment at the first goal start at or
+    after each start index.  jobs 0: in this process, one after another;
+    jobs J: each segment in a forked child (at most J alive), its result
+    a JSON file in out_dir.  -> the results (jobs 0) or [] """
+    base_p, base_st = base_state()
+    starts = sorted(set(starts))
+    todo = list(starts)
+    results = []
+    alive = {}
+
+    def reap():
+        pid, _st = os.waitpid(-1, 0)
+        alive.pop(pid, None)
+
+    def at_goal(m, pc):
+        if not todo:
+            raise _Done()
+        if m.n < todo[0]:
+            return
+        code = LOAD + pc
+        if LOAD + len(m.im.cells) <= code < LOAD + len(m.cells):
+            return                          # a stub's goal: the next goal start
+        want = todo.pop(0)
+        while todo and m.n >= todo[0]:
+            todo.pop(0)                     # starts that fall on the same goal
+        if not jobs:
+            res = run_segment(m, base_p, base_st, pc, limit)
+            res['want'] = want
+            results.append(res)
+            if on_result:
+                on_result(res)
+            if not quiet:
+                print(line(res), flush=True)
+            return
+        while len(alive) >= jobs:
+            reap()
+        pid = os.fork()
+        if pid == 0:
+            import gc
+            gc.disable()
+            code_ = 0
+            try:
+                res = run_segment(m, base_p, base_st, pc, limit)
+                res['want'] = want
+            except BaseException as e:      # a crash is a result too
+                import traceback
+                res = dict(start=m.n, want=want, red=m.reductions, cls='CRASH',
+                           reason=repr(e), tb=traceback.format_exc()[-2000:])
+                code_ = 1
+            with open(os.path.join(out_dir, 'seg_%010d.json' % m.n), 'w') as f:
+                json.dump(res, f)
+            os._exit(code_)
+        alive[pid] = m.n
+
+    m, dev = R.make(Seg)
+    m.at_goal = at_goal
+    try:
+        stop = R.drive(m, dev, until=lambda m: not todo)
+    except _Done:
+        stop = 'the last start taken'
+    while alive:
+        reap()
+    if not quiet:
+        print('route: %s at instruction %d; %d starts left unreached' % (stop, m.n, len(todo)))
+    return results, stop, m.n
+
+
+# The sweep (F4 third milestone): 201 starts.  Spread over the whole
+# route, denser before the first new_atom (61,255), before the link's
+# end (193,102,782: supply_atom_number) and in the go part to "Shell>>"
+# (201,655,693).
+def sweep_starts():
+    s = set()
+    s.update(range(0, 62000, 2000))                         # 31: to the first new_atom
+    s.update(range(62000, 1000000, 31300))                  # 30
+    s.update(range(1000000, 190000000, 3150000))            # 60
+    s.update(range(190000000, 193200000, 80000))            # 40: the link's end
+    s.update(range(193200000, 201700000, 212500))           # 40: go, to "Shell>>"
+    return sorted(s)
+
+
+def load_dir(d):
+    out = []
+    for f in sorted(os.listdir(d)):
+        if f.startswith('seg_') and f.endswith('.json'):
+            with open(os.path.join(d, f)) as fh:
+                out.append(json.load(fh))
+    return out
+
+
+def rank(results):
+    """-> (rows, counts): GAP and DIFF stops grouped by (class, who, kind,
+    key), each with its arms (shapes), segments blocked, first start"""
+    rows = {}
+    counts = {}
+    for r in results:
+        counts[r['cls']] = counts.get(r['cls'], 0) + 1
+        if r['cls'] not in ('GAP', 'DIFF'):
+            continue
+        r['key'] = norm(r['reason'])
+        k = (r['cls'], r['who'], r['kind'], r['key'])
+        row = rows.setdefault(k, dict(cls=r['cls'], who=r['who'], kind=r['kind'], key=r['key'],
+                                      n=0, first=r['start'], arms={}, example=r['reason']))
+        row['n'] += 1
+        row['first'] = min(row['first'], r['start'])
+        row['arms'][r.get('shape', '')] = row['arms'].get(r.get('shape', ''), 0) + 1
+    out = sorted(rows.values(), key=lambda x: (x['cls'] != 'GAP', -x['n'], x['first']))
+    limits = {}
+    for r in results:
+        if r['cls'] == 'START-LIMIT':
+            k = (r['kind'], norm(r.get('why', r['reason'])))
+            limits[k] = limits.get(k, 0) + 1
+    counts['limits'] = sorted(limits.items(), key=lambda x: -x[1])
+    return out, counts
+
+
+def write_tsv(rows, path):
+    with open(path, 'w') as f:
+        f.write('rank\tclass\twho\tkind\tsegments\tfirst_start\tarms\treason\n')
+        for i, r in enumerate(rows, 1):
+            arms = '; '.join('%s x%d' % (a or '?', n) for a, n in
+                             sorted(r['arms'].items(), key=lambda x: -x[1]))
+            f.write('%d\t%s\t%s\t%s\t%d\t%d\t%s\t%s\n' % (i, r['cls'], r['who'], r['kind'], r['n'],
+                                                          r['first'], arms, r['key']))
+
+
+def check(inject=None):
+    """--segments-check: the pinned segments and the gate -> 0 / 1"""
+    if inject:
+        (F.pimf.INJECTED if inject in PIMF_INJECT else INJECTED).add(inject)
+    res, _stop, _n = sweep(sorted(SEG_PINNED), quiet=True)
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        carried = F.run(order=False)
+    cpcs = ['%08x' % a for a in carried['pcs']]
+    bad = 0
+    for r in res:
+        got = (r['start'], r['matched'], r['cls'], r['who'], r['kind'])
+        pin = SEG_PINNED.get(r['want'])
+        ok = got == pin
+        gate = ''
+        if r['start'] < GATE_END:
+            want = cpcs[r['start']:]
+            same = r['pcs'] == want[:len(r['pcs'])] and r['matched'] == len(want)
+            gate = '; gate (the carried run from %d): %s' % (r['start'], 'same pcs, same stop'
+                                                             if same else 'DIFFERS')
+            ok = ok and same
+        bad += not ok
+        print('%s %s%s' % ('ok  ' if ok else 'FAIL', line(r), gate))
+    FAILED[:] = [r['want'] for r in res if (r['start'], r['matched'], r['cls'], r['who'], r['kind'])
+                 != SEG_PINNED.get(r['want'])]
+    seen = {r['want'] for r in res}
+    for w in sorted(set(SEG_PINNED) - seen):
+        bad += 1
+        print('FAIL segment %d not run' % w)
+    print('segments off their pins: %s' % (' '.join(map(str, FAILED)) or 'none'))
+    print('f4_segments --segments-check%s: %d segments (MODEL-STARTED), %d as pinned: %s'
+          % (' --inject ' + inject if inject else '', len(res), len(res) - bad,
+             'PASS' if not bad else 'FAIL'))
+    return 1 if bad else 0
+
+
+FAILED = []
+
+
+def injections():
+    """each PROJ_INJECT in its own process: the segments that FAIL must
+    be the pinned set"""
+    import subprocess
+    bad = 0
+    for name, want in PROJ_INJECT.items():
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--segments-check',
+                            '--inject', name], capture_output=True, text=True)
+        got = tuple(sorted(int(w) for w in re.findall(r'^segments off their pins: (.*)$', r.stdout, re.M)[0].replace('none', '').split()))
+        ok = got == tuple(sorted(want))
+        bad += not ok
+        print('%s %-16s caught by the segments from %s%s' % ('ok  ' if ok else 'FAIL', name,
+                                                            ', '.join(map(str, got)) or 'none',
+                                                            '' if ok else ' (pinned %s)' % (want,)))
+    print('f4_segments --segments-injections: %d, %d as pinned: %s'
+          % (len(PROJ_INJECT), len(PROJ_INJECT) - bad, 'PASS' if not bad else 'FAIL'))
+    return 1 if bad else 0
+
+
+def main(argv):
+    if '--segments-injections' in argv:
+        return injections()
+    if '--segments-check' in argv:
+        return check(argv[argv.index('--inject') + 1] if '--inject' in argv else None)
+    jobs = int(argv[argv.index('--jobs') + 1]) if '--jobs' in argv else 0
+    limit = int(argv[argv.index('--limit') + 1]) if '--limit' in argv else SEG_LIMIT
+    if '--rank' in argv:
+        d = argv[argv.index('--rank') + 1]
+        res = load_dir(d)
+        rows, counts = rank(res)
+        tsv = argv[argv.index('--rank') + 2] if len(argv) > argv.index('--rank') + 2 else None
+        if tsv:
+            write_tsv(rows, tsv)
+        lim = counts.pop('limits')
+        print('%d segments: %s' % (len(res), ', '.join('%s %d' % kv for kv in sorted(counts.items()))))
+        for (kind, why), n in lim:
+            print('   START-LIMIT %3d %s: %s' % (n, kind, why))
+        print('   matched %d instructions in all (%d held words); %d segments ran 50 or more'
+              % (sum(r.get('matched', 0) for r in res), sum(r.get('words', 0) for r in res),
+                 sum(r.get('matched', 0) >= 50 for r in res)))
+        for i, r in enumerate(rows[:40], 1):
+            print('%2d %-4s %-6s %-28s %3d first %d  %s' % (i, r['cls'], r['who'], r['kind'], r['n'],
+                                                         r['first'], r['key'][:110]))
+        return 0
+    if '--sweep' in argv:
+        d = argv[argv.index('--sweep') + 1]
+        os.makedirs(d, exist_ok=True)
+        t0 = time.time()
+        _r, stop, n = sweep(sweep_starts(), jobs or 3, d, limit)
+        print('sweep: %d starts, route %s at %d, %.0f s wall' % (len(sweep_starts()), stop, n,
+                                                                 time.time() - t0))
+        return 0
+    starts = [int(a) for a in argv[1:] if a.isdigit()]
+    out_dir = argv[argv.index('--out') + 1] if '--out' in argv else None
+    if jobs and not out_dir:
+        raise SystemExit('--jobs needs --out DIR')
+    sweep(starts, jobs, out_dir, limit)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

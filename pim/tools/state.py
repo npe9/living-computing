@@ -408,6 +408,13 @@ def pu_lines():
                 ' every boundary): %d matched, %d words, %d kinds, stop %d %s %s (%s)'
                 % (fp['matched'], fp['words'], fp['kinds'], fp['stop'][1], fp['stop'][2],
                    fp['stop'][3], fp['stop'][0]))
+    import f4_segments as FS
+    sp = FS.SWEEP_PINNED
+    out[-1] += ('; F4 segments (f4_segments.py, MODEL-STARTED from pimm.py\'s census route, decision 1):'
+                ' %d starts to "Shell>>", %d GAP / %d DIFF / %d START-LIMIT, %d instructions matched;'
+                ' top GAP %s (%d segments); ranked list ref/pu/f4_segments.tsv'
+                % (sp['segments'], sp['GAP'], sp['DIFF'], sp['START-LIMIT'], sp['matched'],
+                   sp['top'][0], sp['top'][1]))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -430,8 +437,9 @@ def pu_lines():
          len(F4.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
-            ' check_hash %d, u3e_packet %d, u3e_atom %d, u3e_blttbl %d, f4_count %d'
-            % ((sum(n),) + n), '',
+            ' check_hash %d, u3e_packet %d, u3e_atom %d, u3e_blttbl %d, f4_count %d;'
+            ' and f4_segments %d (--segments-injections, not in inject_rediff)'
+            % ((sum(n),) + n + (len(FS.PROJ_INJECT),)), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

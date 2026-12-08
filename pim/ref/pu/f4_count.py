@@ -59,6 +59,11 @@ is past the stop (scsi_command's answer arrives through the 1a0 mailbox,
 not modelled).  The atom supply past u3e 475 (decision 5): the held
 boot0 order runs the first new_atom at pimm.py's 61255
 (u3e_atom.ORDER_PINNED); this run stops long before it (F4_PINNED).
+SEGMENTS (F4 third milestone; ref/pu/f4_segments.py, ref/pu/readme/f4.md):
+    --segments [--jobs J --out DIR] START...   one line per segment: a start on
+                      pimm.py's census route, MODEL-STARTED (decision 1)
+    --segments-check  the pinned segments and the gate against this run
+    --segments-injections   the projection's injections (f4_segments.PROJ_INJECT)
 SYNTHETIC MODES (F4 second milestone; ref/pu/readme/f4.md):
     --string-ops      string_operation at boot0's 71, 91 cases (STROP_PINNED)
     --to-processor    enqueue_goal_to_processor at boot0's 83, 7 cases
@@ -165,6 +170,7 @@ class _Got(Exception):
 
 
 FAMILIES = [True]       # --no-families: pu.py's pinned decisions only
+_APPLIED = [False]
 
 
 def apply_families():
@@ -173,7 +179,12 @@ def apply_families():
     family's runner applies them.  On this run they are met at REACHED
     shapes, and each instruction they carry is still compared with pimf.
     Order: synth_data's set-up wrapper captured SU.setup at import, so it
-    is re-pointed at the chain the others built before apply_famg."""
+    is re-pointed at the chain the others built before apply_famg.
+    Applied once per process: a second call would wrap the families'
+    rules in themselves (their saved originals are the wrappers)."""
+    if _APPLIED[0]:
+        return
+    _APPLIED[0] = True
     import synth_check as SC
     import synth_shoen as SH
     import synth_scsi as SS
@@ -461,16 +472,47 @@ def held_alone(p, pc):
 def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
     t0 = time.time()
     p, m = start(pred)
+    out = loop(p, m, limit, verbose)
+    _LAST_RUN[0] = (p, m)
+    end = PU.changed_cells({a: RU.plain(v) for a, v in p.mem.items()}, m.s.mem)
+    out['end_diff'] = len(end)
+    out['end_first'] = end[:3]
+    if out.get('stop_pc') is not None:
+        out['held_at_stop'] = held_alone(p, out['stop_pc'])     # after the end compare
+    out['seconds'] = time.time() - t0
+    if order and pred == BOOT0_ENTRY:
+        ref = pimm_order(max(ORDER_N, len(out['pcs'])))
+        for i, (a, b) in enumerate(zip(out['pcs'], ref)):
+            if a != b:
+                out['order_diff'] = (i, a, b)
+                break
+        out['order_n'] = min(len(out['pcs']), len(ref))
+    return out
+
+
+def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=()):
+    """the counted steps from (p, m) until a stop or the limit -> out.
+    guard(pc): None, or a stop reason checked before each step
+    (f4_segments: the projection's limits); catch: more exceptions of
+    the held words' run taken as a ref/pu stop (f4_segments: Exception,
+    an engine error on a projected state is a stop, not a crash)"""
+    caught = (PU.Unmodelled, KeyError) + tuple(catch)
     out = dict(matched=0, words=0, kinds={}, stop=None, order_diff=None, pcs=[])
     while out['matched'] < limit:
         pc = m.npc
         n = out['matched']
+        if guard is not None:
+            why = guard(pc)
+            if why:
+                out['stop'] = ('start', n, pc, '-', why)
+                break
         cell = m.s.mem.get(pc)
         try:
             name = m.step()
-        except pimf.Unreached as e:
+        except (pimf.Unreached,) + tuple(catch) as e:
             out['stop'] = ('pimf', n, pc, m.dec.get((cell[0], cell[1] >> 24 & 255), ('?',))[0]
-                           if cell else '?', str(e))
+                           if cell else '?', str(e) if isinstance(e, pimf.Unreached)
+                           else '%s: %s' % (type(e).__name__, e))
             out['stop_pc'] = pc
             break
         p.ir, p.pc = p.mem.get(pc), pc
@@ -478,8 +520,9 @@ def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
         try:
             dname = SU.decode(p)
             w = p.run(SU.setup(p, dname), limit=U3.STEP_LIMIT.get(SU.base(dname), 2000))
-        except (PU.Unmodelled, KeyError) as e:
-            out['stop'] = ('ref/pu', n, pc, name, str(e))
+        except caught as e:
+            out['stop'] = ('ref/pu', n, pc, name, str(e) if isinstance(e, (PU.Unmodelled, KeyError))
+                           else '%s: %s' % (type(e).__name__, e))
             break
         diffs = compare_step(m, p, pc)
         if diffs:
@@ -497,20 +540,6 @@ def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
         del p.writes[:]
         del p.sreg_log[:]
         del p.mcf_log[:]
-    _LAST_RUN[0] = (p, m)
-    end = PU.changed_cells({a: RU.plain(v) for a, v in p.mem.items()}, m.s.mem)
-    out['end_diff'] = len(end)
-    out['end_first'] = end[:3]
-    if out.get('stop_pc') is not None:
-        out['held_at_stop'] = held_alone(p, out['stop_pc'])     # after the end compare
-    out['seconds'] = time.time() - t0
-    if order and pred == BOOT0_ENTRY:
-        ref = pimm_order(max(ORDER_N, len(out['pcs'])))
-        for i, (a, b) in enumerate(zip(out['pcs'], ref)):
-            if a != b:
-                out['order_diff'] = (i, a, b)
-                break
-        out['order_n'] = min(len(out['pcs']), len(ref))
     return out
 
 
@@ -1039,6 +1068,9 @@ def main(argv):
     if '--family-run' in argv:
         i = argv.index('--family-run')
         return family_run(argv[i + 1], [argv[0]] + argv[i + 2:])
+    if '--segments' in argv or '--segments-check' in argv or '--segments-injections' in argv:
+        import f4_segments       # F4 third milestone: segmented runs (MODEL-STARTED)
+        return f4_segments.main([a for a in argv if a != '--segments'])
     if '--families-check' in argv:
         return families_check()
     if '--inject' in argv:
