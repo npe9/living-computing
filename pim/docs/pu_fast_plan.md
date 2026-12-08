@@ -726,8 +726,8 @@ suite at the end.
     multiply / divide enter microcode at 4000- / 40ea- / 4145-. So the
     FPP is not used (INFERENCE).
   - Int -> single was executed on the held words: 19 of 22 equal, 3
-    FINDING. A tie rounds half away from zero; kl0.py rounds half to
-    even. Whether to change kl0.py is an owner decision.
+    FINDING. A tie rounds half away from zero; kl0.py rounded half to
+    even. Changed by decision 7 (2026-12-08): 22 of 22 equal.
   - get_integer stays 7/47. The 40 STOPs bind an unbound variable: KL0
     tags 4 / 5 go to `unify_write` (INFERENCE), whose CCF 1b rule is
     undecided.

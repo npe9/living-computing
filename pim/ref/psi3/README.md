@@ -432,7 +432,7 @@ KL0 and KL1 are swapped into it (`docs/icot_software_survey.md`:
 field is 56 bits, and its KL0 half has 512 entries (+16). Each tag
 table is 64 tags x 8 columns = 512 bytes.
 
-### Floats (for the owner's 2026-12-07 float decision; nothing changed)
+### Floats (for the owner's 2026-12-07 float decision; nothing changed then; the tie rule was decided at the third milestone, see "Decision 7")
 
 - **int -> single (NtoSFL, blt 6c)**: 1350 -> 1d5e-1d60 -> 1e8f-1e94
   -> 1e7f-1e82. It normalises in microcode (1d5e `prior(XR)`, 1d60
@@ -653,13 +653,16 @@ readings.
   (float -> int) truncates toward zero and shares no helper. kl0.py has
   no double-precision path. `psi/espc.py`'s decimal literals (`3.14`)
   are packed by struct at compile time, a different conversion.
-- MENDELS reach: no PROMPT.pkl is on disk (the retape needs it), so the
-  tape was not re-recorded. Instead blt 6c's helper was wrapped and
+- MENDELS reach: the retape was NOT run (the only PROMPT.pkl found is
+  a dangling symlink to a deleted checkpoint). Instead blt 6c's helper
+  was wrapped and
   psi/test_mendels, test_mendels_drive, test_kl1graph, test_espc,
   test_tutorial, test_kl0 and test_librarian were run (401 tests OK):
   2212 calls, largest |n| 2^25 + 2, and only 3 calls round differently,
-  all from test_float_ties' own ties. No MENDELS / kl1graph / tutorial
-  operand is a tie, so their output cannot change.
+  all from test_float_ties' own ties. test_mendels_drive runs the PSI
+  side against the pinned tapes (doc.json, execute.json, port.json,
+  tsl.json), so no taped MENDELS operand of blt 6c is a tie and the
+  packets PSI sends cannot change through it.
 - PSI test `psi/test_mendels.py` Compile.test_float_ties (ESP through
   espc, blt 6c on the three ties, a both-rules-up tie and an exact case;
   control: float addition 2^24 + 1.0 stays 4b800000). Injections,
