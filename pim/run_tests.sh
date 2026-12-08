@@ -55,6 +55,11 @@ python3 ref/pimf/pimf_vs_u3e.py --injections
 python3 ref/pimf/live_u3e.py
 echo "=== the routine harness: the held words from the model's mid-run pre-states, census sample points (ref/pu/routine_check.py, docs/pu_fast_plan.md F2) ==="
 python3 ref/pu/routine_check.py --suite
+echo "=== F6 (U5): the PSI-III's KL0 decode table (sysidat) and held KL0 instructions on syspsi against psi/kl0.py (ref/psi3) ==="
+python3 ref/psi3/sysidat.py --check
+python3 ref/psi3/sysidat.py --injections
+python3 ref/psi3/kl0_check.py --suite
+python3 ref/psi3/kl0_check.py --injections --check
 echo "=== F3 families (A) and (B): the integer, vector and string built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_check.py) ==="
 python3 ref/pu/synth_check.py --suite
 echo "=== F3 family (D): the SCSI built-ins (scsi_init, scsi_where, scsi_command, scsi_abort, scsi_reset, scsi_bus_reset) on the held words from SYNTHETIC pre-states (ref/pu/synth_scsi.py) ==="

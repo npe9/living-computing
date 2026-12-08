@@ -631,6 +631,35 @@ suite at the end.
   SIMPOS KL0 code on `syspsi` against `psi/`.
 - It can start beside F3 if a slot is free, since it uses a different
   oracle.
+- Status (2026-12-06, first milestone, `ref/psi3/README.md`): sysidat
+  decoded (the KL0 half of `pimm.MEkbn`'s decode table, 496 of 512 equal,
+  index class << 8 | opcode, pinned by `ref/psi3/sysidat.py`); held
+  KL0 instructions of the six held packages run on syspsi against
+  `psi/kl0.py` (`ref/psi3/kl0_check.py`): 7 kinds, 473 samples, 387
+  equal, 0 differ, 86 STOP; `draw_box/7` (paragraph) 32 of 32 in
+  lockstep, STOP at `get_list`.
+- Status (2026-12-07, second milestone, `ref/psi3/README.md` "Second
+  milestone"):
+  - The KL0 tag table is decided by measurement: sysinit 5280, column
+    7 - TDPF. 184 of 184 case_branch bytes land; no other candidate
+    does.
+  - multiply_constant, divide_constant and get_integer were added. The
+    multiply and divide routines take their image-2 twins' readings,
+    word-scoped. Over 10 kinds: 559 held samples, 432 equal, 0 differ,
+    127 STOP.
+  - A SYNTHETIC sweep of 15 cells, 9 kinds, ran 686 cases: 474 equal
+    and one FINDING in 98 cases: a 32-bit overflow traps at 682c, where
+    `psi/kl0.py` computes an unbounded integer. In 114 more cases
+    kl0.py refuses (a divide with a negative operand, or by zero); the
+    held words truncate toward zero (99), trap (11) or STOP (4).
+  - 31 injections (4 of them rival readings), 29 caught; `div_alf_ovf_false` is not discriminated.
+  - syspsi addresses 32K words (no address bit 15 anywhere). Integer
+    multiply / divide are microcode loops, not the FPP the thesis
+    p.130 names. Int-to-single appears to round in microcode (read,
+    not executed: INFERENCE; tie rule open). Whether float arithmetic
+    uses the FPP is not decided.
+  - Next: environment / choice-point frames and the S-stage dereference
+    (KL0 ref / undef tags).
 
 ## Decisions (owner, 2026-12-05, in-session)
 
