@@ -101,7 +101,7 @@ F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
 # too; '_mode': a SYNTHETIC mode (--string-ops / --to-processor), pinned
-# by its verdict (FAIL = caught).  Not caught, and so not pinned:
+# by its verdict ('caught': the mode's own check fails).  Not caught, and so not pinned:
 # pimf_to_proc_any_pe (the other-PE arm: the held words stop at 4c75,
 # CNDF 1, before any compare; f4.md).
 INJECT = {
@@ -154,9 +154,9 @@ INJECT = {
     'strop_jr_plus1': {'matched': 71, 'stop': ('DIFF', 71, 'e0002372', 'string_operation'), 'end_diff': 1},
     # pimf's string_operation and enqueue_goal_to_processor arms the run's
     # one shape does not discriminate: caught by the SYNTHETIC cases
-    'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'FAIL'},
-    'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'FAIL'},
-    'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'FAIL'},
+    'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
+    'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
+    'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
 }
 
 
@@ -958,7 +958,7 @@ def injections():
                            capture_output=True, text=True)
         if want.get('_mode'):
             last = (r.stdout.strip().splitlines() or [''])[-1]
-            return {'synth': 'PASS' if last.endswith('PASS') else 'FAIL'}
+            return {'synth': 'not caught' if last.endswith('PASS') else 'caught'}
         got = [ln for ln in r.stdout.splitlines() if ln.startswith('SUMMARY ')]
         return ast.literal_eval(got[0][8:]) if got else {}
     with ThreadPoolExecutor(int(os.environ.get('F4_JOBS', '6'))) as ex:
@@ -1022,7 +1022,7 @@ def families_check():
         moved = FAMILY_MOVED.get(mod)
         if moved and r.returncode and len(fails) == len(moved) and \
                 all(any(k in ln for ln in fails) for k in moved):
-            return 0, 'the %d pinned moves only (FAMILY_MOVED); %s' % (len(moved), tail[0])
+            return 0, 'the %d pinned moves only (FAMILY_MOVED), case outcomes unchanged' % len(moved)
         return r.returncode, tail[0]
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(one, FAMILY_RUNNERS))
