@@ -1,0 +1,44 @@
+{
+ "comment": "Owner decision 7 (2026-12-08): psi/kl0.py's blt 6c (Flt.of_int) rounds an int -> single tie half away from zero, as the held syspsi NtoSFL words do (ref/psi3 kl0_check.py --floats). Each injection plants one bug in kl0.py; the expected set is the OBSERVED failed tests (psi/test_mendels.py test_float_ties header; ref/psi3/README.md 'Decision 7').",
+ "tests": [
+  "psi/test_mendels.py::test_float_ties,test_floats"
+ ],
+ "injections": [
+  {
+   "name": "of_int_half_even",
+   "file": "psi/kl0.py",
+   "old": "        self.x[b] = Flt.of_int(self._int(self.x[a], 'integer_to_floating_point'))",
+   "new": "        self.x[b] = Flt.of(float(self._int(self.x[a], 'integer_to_floating_point')))",
+   "expect": [
+    "test_float_ties"
+   ]
+  },
+  {
+   "name": "of_int_truncates",
+   "file": "psi/kl0.py",
+   "old": "            f = (f + (1 << (sh - 1))) >> sh << sh",
+   "new": "            f = f >> sh << sh",
+   "expect": [
+    "test_float_ties"
+   ]
+  },
+  {
+   "name": "of_int_sign_lost",
+   "file": "psi/kl0.py",
+   "old": "float(-f if n < 0 else f)",
+   "new": "float(f)",
+   "expect": [
+    "test_float_ties"
+   ]
+  },
+  {
+   "name": "add_half_away",
+   "file": "psi/kl0.py",
+   "old": "            self.x[c] = Flt.of(f[0] + f[1])",
+   "new": "            self.x[c] = Flt.of_int(int(f[0] + f[1])) if f[0] + f[1] == int(f[0] + f[1]) else Flt.of(f[0] + f[1])",
+   "expect": [
+    "test_float_ties"
+   ]
+  }
+ ]
+}

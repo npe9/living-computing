@@ -764,7 +764,10 @@ suite at the end.
    MEASURED on the held words, under four word-level readings that are
    INFERENCE (prior 1d5e, shift_left 1d60 and 1e7f, carry 1e90); not OURS,
    and not independent of those readings. kl0.py's round-half-to-even
-   disagreed on 3 cases before the change.
+   disagreed on 3 cases before the change. **Done (2026-12-08)**: blt 6c
+   calls `Flt.of_int`; `--floats` 22 equal, 0 FINDING; held census
+   unchanged (559/432/0/127); float arithmetic (`Flt.of`) stays half to
+   even, OURS (`ref/psi3/README.md` "Decision 7").
 8. **An OURS value at 32d2, the builtin table's new_atom entry** (owner,
    2026-12-08, "OURS value"). 3000-33ff is the KL1 builtin table (held
    reader: `pimmcsp` make_builtin_table; 2d2 = newatm); no held code writes
