@@ -207,6 +207,48 @@ KL0_WORDS['GSET_SHIFT_WORDS'] |= {0x148e, 0x1492, 0x1493, 0x1494, 0x1497, 0x1498
 KL0_WORDS['ALF_OVF_WORDS'] = {0x1490}
 KL0_WORDS['MCF_EM1_CONST_WORDS'] = {0x1494, 0x1498, 0x149b}
 KL0_WORDS['J1_CNDF_WORDS'] = {0x1496}
+# Third milestone: int -> single float, NtoSFL (blt 6c, 1350 -> 1d5e-1d62
+# -> call 1e8f-1e94 -> 1e7f-1e82).  rassy (the held pimmutil##rassy
+# basic_mode/4, run under psi/kl0.py, OURS runner) names 1d5e
+# '{prior, xr}', 1d60 and 1e7f 'shift_left', 1e90 'xr := xr + yr, cond
+# carry' with 1e8f 'yr := 80'.  ref/pu's readings of those names are
+# carried, word-scoped (INFERENCE; no image-2 twin is close: the best
+# offsets match 3 of 5 and 6 of 23 words):
+#   PRIOR_WORDS 1d5e (the leading-zero count, as 148d);
+#   GSET_SHIFT_WORDS 1d60 1e7f (shift_left);
+#   CND1_WORDS 1e90 (carry, as 1414: the rounding add's carry out).
+# The other shift words on the path (1e80 shift_right_32m, 1e93) run on
+# ref/pu's generic rules.  Discriminated by the result word against IEEE
+# single (kl0_check.py --floats); injections 'ntos_prior_off',
+# 'ntos_shift_off', 'ntos_cnd1_off'.
+NTOS_WORDS = {'PRIOR_WORDS': {0x1d5e}, 'GSET_SHIFT_WORDS': {0x1d60, 0x1e7f},
+              'CND1_WORDS': {0x1e90}}
+for _k, _ws in NTOS_WORDS.items():
+    KL0_WORDS.setdefault(_k, set()).update(_ws)
+# NtoSFL's S stage (OURS, with support): 1350 tests MDR1 (rassy: '>>
+# MDR1' cond zero; 1351 cond sign; 1352 tag test), so A[x] in MDR1, as
+# get_variable_t's 'x'.  The result is written to A[y] by 1e82 (DSTF a)
+# with the stamp TGIF 2 EM1 0a: tag 0a, the float pool cell's tag
+# (asm/ptfdump.py, MEASURED).
+FORMS0[0x16c] = ('x', None, ())
+
+# The EDR (third milestone).  rassy (basic_mode/4 over every field value,
+# HELD-SOURCE names) prints 'edr write_command' for DSTF e / f with EM1
+# 30, 'edr write_data' for DSTF e / f with EM1 31, '{edr, read}' for SC1F
+# e / f with EM1 30 and 'edr' for SC1F e / f with EM1 31: the EDR is a
+# special register (rassy special_registers/3: 31 = edr).  On the PSI/UX
+# the EDR / EADR join the PU's data-cache bus to the internal I/O bus that
+# carries the FPP and the IOC (PRINTED: IPSJ ARC 91-7, PDF p.6, Fig. 5).
+EDR_DSTF_SC1F = (0xe, 0xf)
+EDR_EM1 = (0x30, 0x31)
+
+
+def edr_words(img):
+    """Addresses of IMG whose DSTF or SC1F is an EDR access (rassy's
+    reading above)."""
+    f = mekbn.field
+    return [a for a, x in enumerate(img) if f(x, 'EM1') in EDR_EM1 and
+            (f(x, 'DSTF') in EDR_DSTF_SC1F or f(x, 'SC1F') in EDR_DSTF_SC1F)]
 TAG_CNDF = (8, 9, 0xa, 0xb, 0xc, 0xd, 0xe, 0xf)   # pu.COND_RULES' tag tests
 OPAQUE = 0x3f          # kl0_check.Proj's word for a term with no decided KL0 form
 # injection switches (kl0_check.py --inject)

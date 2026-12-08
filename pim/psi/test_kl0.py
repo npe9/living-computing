@@ -936,6 +936,85 @@ class Step3eRows(unittest.TestCase):
         self.assertEqual([cells[o][3] for o in (0x14, 0x15)], [0x27030000, 0x49000400])
 
 
+class Decision6Integers(unittest.TestCase):
+    """Owner decision 6 (2026-12-08, docs/pu_fast_plan.md): integers follow
+    the held firmware.  A result outside [-2**31, 2**31) takes the
+    exception (kl0.Trapped 'integer_overflow'); divide and divide_constant
+    truncate toward zero; a zero divisor traps 'integer_zero_division'.
+    MEASURED on the held syspsi words by ref/psi3/kl0_check.py --synth
+    (third milestone, ref/psi3/README.md).  The edges that must NOT trap
+    are tested beside the ones that must.
+    Injections, OBSERVED (2026-12-08, pim-inject-run on a copy, restored
+    by reversing the patch): see ref/psi3/README.md "Third milestone"."""
+
+    LO, HI = -(1 << 31), (1 << 31) - 1
+
+    def run2(self, op, x, y):
+        m = machine()
+        m.reset()
+        m.x[0], m.x[1] = x, y
+        getattr(m, 'op_' + op)(Step3eRows.cell(None), 0, 0, 1, 2, 0)
+        return m.x[2]
+
+    def runc(self, op, x, c):
+        m = machine()
+        m.reset()
+        m.x[0] = x
+        getattr(m, 'op_' + op)(Step3eRows.cell(None), 0, 0, c, 2, 0)
+        return m.x[2]
+
+    def traps(self, kind, f, *a):
+        with self.assertRaises(K.Trapped) as cm:
+            f(*a)
+        self.assertEqual(cm.exception.kind, kind)
+        # an uncaught exception, as Raised (census outcome 'exception')
+        self.assertIsInstance(cm.exception, K.Raised)
+
+    def test_overflow_edges(self):
+        lo, hi = self.LO, self.HI
+        self.assertEqual(self.run2('add', hi - 1, 1), hi)
+        self.assertEqual(self.run2('add', lo, 0), lo)
+        self.traps('integer_overflow', self.run2, 'add', hi, 1)
+        self.traps('integer_overflow', self.run2, 'add', lo, -1)
+        self.assertEqual(self.run2('subtract', lo + 1, 1), lo)
+        self.traps('integer_overflow', self.run2, 'subtract', lo, 1)
+        self.traps('integer_overflow', self.run2, 'subtract', 0, lo)
+        self.assertEqual(self.run2('multiply', 46340, 46340), 2147395600)
+        self.traps('integer_overflow', self.run2, 'multiply', 46341, 46341)
+        self.assertEqual(self.run2('multiply', 1 << 30, -2), lo)
+        self.traps('integer_overflow', self.run2, 'multiply', 1 << 30, 2)
+        self.assertEqual(self.runc('add_constant', hi - 3, 3), hi)
+        self.traps('integer_overflow', self.runc, 'add_constant', hi, 1)
+        self.assertEqual(self.runc('subtract_constant', lo + 3, 3), lo)
+        self.traps('integer_overflow', self.runc, 'subtract_constant', lo, 1)
+        self.traps('integer_overflow', self.runc, 'multiply_constant', 0x40000000, 2)
+        self.assertEqual(self.runc('multiply_constant', -0x40000000, 2), lo)
+
+    def test_divide_truncates(self):
+        # the held quotients (kl0_check --synth; second milestone's REFUSED
+        # rows): -7 / 4 = -1, -10 / 3 = -3, -1 / -1 = 1, -2**31 / 4
+        self.assertEqual(self.runc('divide_constant', -7, 4), -1)
+        self.assertEqual(self.runc('divide_constant', -10, 3), -3)
+        self.assertEqual(self.runc('divide_constant', self.LO, 4), -536870912)
+        self.assertEqual(self.run2('divide', -1, -1), 1)
+        self.assertEqual(self.run2('divide', 7, -2), -3)
+        self.assertEqual(self.run2('divide', 0, -7), 0)
+        self.assertEqual(self.run2('divide', self.LO, 1), self.LO)
+        self.traps('integer_overflow', self.run2, 'divide', self.LO, -1)
+
+    def test_zero_divisor(self):
+        self.traps('integer_zero_division', self.run2, 'divide', 7, 0)
+        self.traps('integer_zero_division', self.run2, 'divide', 0, 0)
+        self.traps('integer_zero_division', self.runc, 'divide_constant', -7, 0)
+
+    def test_census_outcome(self):
+        # census_row reports a trap as an exception with cause 'trap'
+        # a stand-in machine (machine() is shared: never patch it)
+        m = types.SimpleNamespace(solve_send=lambda *a: iter([K.int32(1 << 31, 'add')]))
+        r = K.census_row(m, 'paragraph##h', 'class', 'x', 1)
+        self.assertEqual(r[3:5], ('exception', 'trap'))
+
+
 class Step3eCensus(unittest.TestCase):
     """Step 3e's census semantics (2026-11-24): slot constants named as
     receivers, and the uncaught :raise(#undefined_method, ...)."""

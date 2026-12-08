@@ -1,0 +1,68 @@
+{
+ "comment": "F6 third milestone (owner decision 6, 2026-12-08): psi/kl0.py integers follow the held firmware. Each injection plants one bug in kl0.py's int32 / trunc_div / an op; the expected set is the OBSERVED failed tests (ref/psi3/README.md 'Third milestone').",
+ "tests": [
+  "psi/test_kl0.py::Decision6Integers"
+ ],
+ "injections": [
+  {
+   "name": "no_overflow_trap",
+   "file": "psi/kl0.py",
+   "old": "    if not INT32_LO <= r < INT32_HI:\n        raise Trapped('integer_overflow'",
+   "new": "    if False:\n        raise Trapped('integer_overflow'",
+   "expect": [
+    "test_census_outcome",
+    "test_divide_truncates",
+    "test_overflow_edges"
+   ]
+  },
+  {
+   "name": "bound_off_by_one",
+   "file": "psi/kl0.py",
+   "old": "    if not INT32_LO <= r < INT32_HI:",
+   "new": "    if not INT32_LO <= r <= INT32_HI:",
+   "expect": [
+    "test_census_outcome",
+    "test_divide_truncates",
+    "test_overflow_edges"
+   ]
+  },
+  {
+   "name": "div_floor",
+   "file": "psi/kl0.py",
+   "old": "    q = abs(x) // abs(y)\n    if (x < 0) != (y < 0):\n        q = -q\n    return int32(q, what)",
+   "new": "    q = x // y\n    return int32(q, what)",
+   "expect": [
+    "test_divide_truncates"
+   ]
+  },
+  {
+   "name": "zero_div_as_overflow",
+   "file": "psi/kl0.py",
+   "old": "        raise Trapped('integer_zero_division', '%s %d / 0' % (what, x))",
+   "new": "        raise Trapped('integer_overflow', '%s %d / 0' % (what, x))",
+   "expect": [
+    "test_zero_divisor"
+   ]
+  },
+  {
+   "name": "add_const_unchecked",
+   "file": "psi/kl0.py",
+   "old": "        self.x[c] = int32(self._int(self.x[a], 'add') + b, 'add_constant')",
+   "new": "        self.x[c] = self._int(self.x[a], 'add') + b",
+   "expect": [
+    "test_overflow_edges"
+   ]
+  },
+  {
+   "name": "trap_not_raised_subclass",
+   "file": "psi/kl0.py",
+   "old": "class Trapped(Raised):",
+   "new": "class Trapped(Exception):",
+   "expect": [
+    "test_divide_truncates",
+    "test_overflow_edges",
+    "test_zero_divisor"
+   ]
+  }
+ ]
+}

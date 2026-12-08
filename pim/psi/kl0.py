@@ -2996,7 +2996,7 @@ class Machine:
             self.x[c] = Flt.of(f[0] - f[1])
             self.nxt(code, off)
             return
-        self.x[c] = self._int(self.x[a], 'subtract') - self._int(self.x[b], 'subtract')
+        self.x[c] = int32(self._int(self.x[a], 'subtract') - self._int(self.x[b], 'subtract'), 'subtract')
         self.nxt(code, off)
 
     def op_multiply(self, code, off, a, b, c, v):
@@ -3007,12 +3007,14 @@ class Machine:
             self.x[c] = Flt.of(f[0] * f[1])
             self.nxt(code, off)
             return
-        self.x[c] = self._int(self.x[a], 'multiply') * self._int(self.x[b], 'multiply')
+        self.x[c] = int32(self._int(self.x[a], 'multiply') * self._int(self.x[b], 'multiply'), 'multiply')
         self.nxt(code, off)
 
     def op_divide(self, code, off, a, b, c, v):
-        # step 3m: blt 43 (paragraph h.esp:25 @8e, on floats); on integers
-        # INFERENCE (truncation of non-negative operands, as divide_constant)
+        # step 3m: blt 43 (paragraph h.esp:25 @8e, on floats).  On integers
+        # (decision 6, 2026-12-08): the held words' quotient, truncated
+        # toward zero, a zero divisor and -2**31 / -1 trapping (trunc_div;
+        # MEASURED on syspsi 1150 -> 1489, kl0_check --synth)
         f = self._floats(a, b, 'divide')
         if f is not None:
             if f[1] == 0:
@@ -3021,9 +3023,7 @@ class Machine:
             self.nxt(code, off)
             return
         x, y = self._int(self.x[a], 'divide'), self._int(self.x[b], 'divide')
-        if x < 0 or y <= 0:
-            raise Refusal('operand', 'divide %d / %d: a negative or zero operand is unwitnessed' % (x, y))
-        self.x[c] = x // y
+        self.x[c] = trunc_div(x, y, 'divide')
         self.nxt(code, off)
 
     def op_divide_with_remainder(self, code, off, a, b, c, v):
@@ -3041,16 +3041,15 @@ class Machine:
         # div/mod macros); truncation is what a hardware signed divide and
         # the KL1 sibling KLIC (bb.h bblt_div/bblt_mod: C's `/` and `%`)
         # give.  Python's // and % FLOOR, so the truncation is coded
-        # explicitly.  A zero divisor is refused (unwitnessed)
+        # explicitly.  Since decision 6 (2026-12-08) the quotient is
+        # trunc_div's, the held divide's (blt 43 / 49, MEASURED), so a zero
+        # divisor and -2**31 / -1 trap as there (INFERENCE for blt 44: its
+        # own words are not run, ref/psi3 has no form for it)
         x, y = self._int(self.x[a], 'divide_with_remainder'), self._int(self.x[b], 'divide_with_remainder')
-        if y == 0:
-            raise Refusal('operand', 'divide_with_remainder %d / 0: a zero divisor is unwitnessed' % x)
         ext = self.operand(code, off)
         if ext[1] != 0x00 or ext[3] & 0xffffff:
             raise Refusal('code', '%s @%x: divide_with_remainder extension cell %r unwitnessed' % (code.id, off, ext))
-        q = abs(x) // abs(y)
-        if (x < 0) != (y < 0):
-            q = -q
+        q = trunc_div(x, y, 'divide_with_remainder')
         self.x[c] = q
         self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
@@ -3067,31 +3066,33 @@ class Machine:
         if isinstance(x, Flt):
             self.x[b] = Flt.of(-x.value)
         else:
-            self.x[b] = -self._int(x, 'minus')
+            # -(-2**31) traps (decision 6; INFERENCE: blt 47's words not run)
+            self.x[b] = int32(-self._int(x, 'minus'), 'minus')
         self.nxt(code, off)
 
     def op_add_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (bar_v.esp:384 `45 00 01 06`, step 3d)
-        self.x[c] = self._int(self.x[a], 'add') + b
+        self.x[c] = int32(self._int(self.x[a], 'add') + b, 'add_constant')
         self.nxt(code, off)
 
     def op_subtract_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (as_pred.esp:254-256 `46 04 0b 00`, step 3d)
-        self.x[c] = self._int(self.x[a], 'subtract') - b
+        self.x[c] = int32(self._int(self.x[a], 'subtract') - b, 'subtract_constant')
         self.nxt(code, off)
 
     def op_multiply_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (step 3g: p_hwin.esp:233 `Y=<(Height*2)`,
         # paragraph##scroll_bar_icon $or$0/3 @282 `48 00 02 03`)
-        self.x[c] = self._int(self.x[a], 'multiply') * b
+        self.x[c] = int32(self._int(self.x[a], 'multiply') * b, 'multiply_constant')
         self.nxt(code, off)
 
     def op_divide_constant(self, code, off, a, b, c, v):
         x = self._int(self.x[a], 'divide')
-        if x < 0 or b == 0:
-            raise Refusal('operand', 'divide_constant %d / %d: rounding of a negative quotient unwitnessed' % (x, b))
-        # R != A is witnessed (c_grade_ex.esp:26 `49 00 0a 07`, step 3e)
-        self.x[c] = x // b
+        # R != A is witnessed (c_grade_ex.esp:26 `49 00 0a 07`, step 3e).
+        # Decision 6 (2026-12-08): truncated toward zero, a zero constant
+        # trapping, as the held words (MEASURED on syspsi 11b1 -> 1489,
+        # kl0_check --synth; the negative dividends were refused before)
+        self.x[c] = trunc_div(x, b, 'divide_constant')
         self.nxt(code, off)
 
     def op_vector_element(self, code, off, a, b, c, v):
@@ -3196,7 +3197,7 @@ class Machine:
             self.x[c] = Flt.of(f[0] + f[1])
             self.nxt(code, off)
             return
-        self.x[c] = self._int(self.x[a], 'add') + self._int(self.x[b], 'add')
+        self.x[c] = int32(self._int(self.x[a], 'add') + self._int(self.x[b], 'add'), 'add')
         self.nxt(code, off)
 
     def op_integer_to_floating_point(self, code, off, a, b, c, v):
@@ -3216,7 +3217,12 @@ class Machine:
         if not isinstance(f, Flt):
             raise Refusal('unbound argument' if isinstance(f, Var) else 'built-in',
                           'floating_point_to_integer on %r' % (f,))
-        self.x[b] = int(f.value)
+        # a value beyond 32 bits (or not finite) traps integer_overflow
+        # (decision 6; INFERENCE: blt 6d's words are not run)
+        v = f.value
+        if v != v or v in (float('inf'), float('-inf')):
+            raise Trapped('integer_overflow', 'floating_point_to_integer of %r' % v)
+        self.x[b] = int32(int(v), 'floating_point_to_integer')
         self.nxt(code, off)
 
     def op_stack_vector(self, code, off, a, b, c, v):
@@ -4035,6 +4041,53 @@ class Raised(Exception):
         self.info = info
 
 
+class Trapped(Raised):
+    """An integer built-in takes the firmware's exception entry (owner
+    decision 6, 2026-12-08, "Do recommended": kl0.py's integers follow the
+    firmware; docs/pu_fast_plan.md F6).  MEASURED on the held syspsi words
+    (ref/psi3/kl0_check.py --synth): add / subtract (1120 / 1130 -> 1129
+    -> 1128), the multiplies (1436 -> 1429 -> 142a) and divide (14a5 ->
+    152c) reach 682c, the exception entry, on a result outside
+    [-2**31, 2**31); divide / divide_constant by zero reach it by 14a7 ->
+    152c.  The words write constants on the way: W16 := 6 on an overflow,
+    9 on a zero divisor (CODES), and W17 := 0 / 2 (1129 / 1429 / 14a5
+    EM 0x6f / 0x60 / 0x60, 14a7 EM 0x890: W16 gets the word's EM2 and
+    W17 its EM1, as ref/pu reads these words; MEASURED by the run).  The kind names are INFERENCE (PIMOS's KL1 exception kinds
+    integer_overflow / integer_zero_division, docs/wp5_evidence.md).
+    What SIMPOS's handler does after 682c is not modelled: like Raised,
+    nothing catches it (OURS)."""
+    CODES = {'integer_overflow': 6, 'integer_zero_division': 9}
+
+    def __init__(self, kind, detail):
+        Raised.__init__(self, (kind, detail))
+        self.kind, self.detail = kind, detail
+
+
+INT32_LO, INT32_HI = -(1 << 31), 1 << 31
+
+
+def int32(r, what):
+    """R if it is a 32-bit integer, else the firmware's overflow trap
+    (Trapped; decision 6).  No instance state: ref/psi3/kl0_check.py runs
+    the op_ methods on a bare Machine."""
+    if not INT32_LO <= r < INT32_HI:
+        raise Trapped('integer_overflow', '%s gives %d, beyond 32 bits' % (what, r))
+    return r
+
+
+def trunc_div(x, y, what):
+    """The quotient of X by Y as the held divide words give it (decision 6,
+    MEASURED on syspsi 1489-14a4 by kl0_check --synth): truncated toward
+    zero (-7 / 4 = -1, -10 / 3 = -3, -1 / -1 = 1); a zero divisor traps
+    integer_zero_division, -2**31 / -1 traps integer_overflow."""
+    if y == 0:
+        raise Trapped('integer_zero_division', '%s %d / 0' % (what, x))
+    q = abs(x) // abs(y)
+    if (x < 0) != (y < 0):
+        q = -q
+    return int32(q, what)
+
+
 class InitFailed(Exception):
     """A slot-initialisation predicate failed (TM-388 p.50: new fails)."""
 
@@ -4452,8 +4505,9 @@ def census(m=None, max_steps=20000):
     unbound arguments (the receiver: the class, or a fresh instance).
     -> list of (class, section, selector, outcome, cause, detail).  Outcome:
     'success' (a first solution), 'failure' (clean, no solution), 'refused',
-    'exception' (an uncaught `:raise(#undefined_method, ...)`, step 3e),
-    'step limit'.  Success, failure and exception count as running to
+    'exception' (an uncaught `:raise(#undefined_method, ...)`, step 3e;
+    or, cause 'trap', an integer built-in's firmware exception, Trapped,
+    decision 6), 'step limit'.  Success, failure and exception count as running to
     completion."""
     if m is None:
         m = Machine(load_six(), max_steps=max_steps)
@@ -4509,6 +4563,8 @@ def census_row(m, cid, section, name, n, recipes=None):
         return (cid, section, sel, 'success' if ok else 'failure', '', '')
     except Refusal as e:
         return (cid, section, sel, 'refused', e.cause, e.detail)
+    except Trapped as e:
+        return (cid, section, sel, 'exception', 'trap', repr(e.info))
     except Raised as e:
         return (cid, section, sel, 'exception', 'raise', repr(e.info))
     except StepLimit:

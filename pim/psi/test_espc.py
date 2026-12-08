@@ -775,7 +775,9 @@ end.'''
                                (-7, -2): (3, -1), (6, 3): (2, 0), (0, 5): (0, 0)})
         (sol,) = self.call('md', 17, 5, K.Var())
         self.assertEqual(K.deref(sol[2]), 2)
-        with self.assertRaises(K.Refusal):
+        # a zero divisor traps since decision 6 (2026-12-08; it refused
+        # before): the held divide words' exception (ref/psi3 third milestone)
+        with self.assertRaises(K.Trapped):
             self.call('dwr', 7, 0, K.Var(), K.Var())
 
     def test_divide_held(self):

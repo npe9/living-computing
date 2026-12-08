@@ -21,7 +21,7 @@ kl0.census(): every method of the classes of the six held packages
 kl0.load_six from the held .ptf files) that need no SIMPOS class, each
 called once on a fresh machine.  These are compiled ESP programs that ran
 under SIMPOS (SIMPOS's own classes are not held, docs/simpos/README.md);
-the instruction cells executed are the held ones.  kl0.py is not changed:
+the instruction cells executed are the held ones.  kl0.py is not patched by the harness:
 it is driven through Machine.trace.
 
 THE SAMPLE
@@ -63,8 +63,11 @@ psi/kl0.py where kl0.py's answer is out of the machine's range: a 32-bit
 overflow) / REFUSED (SYNTHETIC only: kl0.py refuses the operands; the
 held words' answer is printed).  A run that reaches the fail word or
 the exception entry (kl0_pu.LEAVE) stops there and is judged against
-whether the model went on to the next cell (run_sample).  The suite
-pins the counts.
+whether the model went on to the next cell, failed, or trapped
+(kl0.Trapped, compared by the code in W16; run_sample).  The suite
+pins the counts.  Since decision 6 (third milestone, 2026-12-08)
+kl0.py traps where the held words do, so FINDING and REFUSED have no
+case left; both labels stay, for an injection or a regression.
 
 Injections, OBSERVED: INJ_OBSERVED below (the pin keys each moves);
 --injections --check re-runs every one in its own process and fails
@@ -162,7 +165,7 @@ def workload():
     return out
 
 
-def run_sample(cell_tag, v, pre, post, went_on=True):
+def run_sample(cell_tag, v, pre, post, went_on=True, flags=None):
     """-> ('equal' | 'DIFFER' | 'STOP' | 'FINDING', detail, words)
 
     A run that reaches kl0_pu.LEAVE stops there: 'fail' is equal when the
@@ -170,9 +173,14 @@ def run_sample(cell_tag, v, pre, post, went_on=True):
     'exception' is a FINDING when the model's result is beyond 32 bits
     (the held words trap where psi/kl0.py computes an unbounded integer),
     else DIFFER.  A run that ends normally while the model failed is
-    DIFFER."""
+    DIFFER.  WENT_ON ('trap', kind): the model took kl0.Trapped (decision
+    6); equal when the held words reach the exception entry with W16 =
+    kl0.Trapped.CODES[kind] (6 overflow, 9 zero divisor), DIFFER
+    otherwise.  FLAGS: hardware flags given to the PU (the flag arms of
+    synth's either_flag)."""
     proj = Proj()
     pu = kl0_pu.KL0PU()
+    pu.flags.update(flags or {})
     for r in range(32):
         pu.an[r] = PU.STALE
     for r, t in pre.items():
@@ -187,6 +195,16 @@ def run_sample(cell_tag, v, pre, post, went_on=True):
     except PU.Unmodelled as e:
         return 'STOP', 'held word %s' % e, getattr(e, 'words', 0)
     words = ' '.join('%04x' % c['micro_pc'] for c in pu.cycles)
+    if isinstance(went_on, tuple):
+        want = kl0.Trapped.CODES[went_on[1]]
+        if not pu.reached or pu.reached[0] != 'exception':
+            return 'DIFFER', 'the model traps %s; the held words %s' % (
+                went_on[1], 'fail (%04x)' % pu.reached[1] if pu.reached else 'end normally'), n
+        code = pu.w.get(16)
+        code = code[1] if isinstance(code, tuple) and len(code) == 2 else code
+        if code != want:
+            return 'DIFFER', 'both trap; held W16 %r, the model %s (%d)' % (code, went_on[1], want), n
+        return 'equal', 'words %s -> exception, W16 %d' % (words, code), n
     if pu.reached:
         kind, at = pu.reached
         if kind == 'fail':
@@ -363,9 +381,9 @@ def seq_report(samples, top=3):
 # code has them) is kept, A[x] (and A[y]) take every value of SYNTH_VALUES
 # (pairs from SYNTH_PAIRS), and the held words' result is compared with
 # psi/kl0.py's own op_ method run on the same registers (a bare Machine:
-# x, nxt and fail only; kl0.py is not changed).  Labels as the census,
+# x, nxt and fail only; kl0.py is not patched).  Labels as the census,
 # and REFUSED: kl0.py refuses the operands (the held words' answer is
-# printed, an input for the PSI side, not a FINDING).
+# printed, an input for the PSI side, not a FINDING; none since decision 6).
 SYNTH_VALUES = (0, 1, -1, 2, -2, 3, -3, 7, -7, 10, -10, 100, -100, 0x7fff, -0x8000, 46340, 46341,
                 65536, -65536, 123456789, -123456789, 0x3fffffff, 0x40000000, 0x7fffffff,
                 -0x7fffffff, -0x80000000)
@@ -375,7 +393,8 @@ SYNTH_KINDS = (0x140, 0x141, 0x145, 0x146, 0x148, 0x149, 0x027)
 
 def model_op(ct, v, pre):
     """psi/kl0.py's op for the cell on registers pre -> (went_on, post) or
-    ('REFUSED', the refusal's text)."""
+    ('REFUSED', the refusal's text) or ('TRAP', kind): kl0.Trapped, the
+    firmware's exception (decision 6)."""
     rows = {(r['class'], r['opcode']): r for r in kl0.load_table() if r['witness'].strip()}
     r = rows[('pmi' if ct == 0x20 else 'blt', '%02x' % (v >> 24))]
     m = kl0.Machine.__new__(kl0.Machine)
@@ -386,6 +405,8 @@ def model_op(ct, v, pre):
     a, b, c = (v >> 16) & 255, (v >> 8) & 255, v & 255
     try:
         getattr(m, 'op_' + r['mnemonic'])(None, 0, a, b, c, v)
+    except kl0.Trapped as e:
+        return 'TRAP', e.kind
     except kl0.Refusal as e:
         return 'REFUSED', str(e)
     except (KeyError, AttributeError, TypeError) as e:     # a bare Machine lacks it
@@ -416,6 +437,7 @@ SYNTH_EXTRA = ((0x027, 0x2700ffff, 'held, not reached', 0x027),
                (0x148, 0x48000700, 'SYNTHETIC cell', 0x148),
                (0x149, 0x49000300, 'SYNTHETIC cell', 0x149),
                (0x149, 0x49000a00, 'SYNTHETIC cell', 0x149),
+               (0x149, 0x49000000, 'SYNTHETIC cell', 0x149),
                (0x142, 0x42010201, 'SYNTHETIC cell', 0x140),
                (0x143, 0x43010201, 'SYNTHETIC cell', 0x140))
 
@@ -439,6 +461,26 @@ def synth_cells(samples):
         if base in first:
             cells.append((idx, first[base], v))
     return sorted(cells, key=lambda c: (c[0], c[2]))
+
+
+# A SYNTHETIC case that STOPs on a hardware flag the routine reads but never
+# writes on its path is run once with each value of the flag: the flag is
+# the state the instruction found (OURS: the sweep has no caller).  Both
+# arms equal -> equal ('either'); otherwise the STOP stands with both
+# arms' outcomes.  The case it is for: divide 0 / a negative, where the
+# divide subroutine returns at 14a9 (zero dividend) before 1491's
+# reset_sw01 or 14a4's set_sw01, and 1482 branches on sw01 (third
+# milestone).  Injection 'either_flag_off' turns it off.
+EITHER_FLAG = True
+
+
+def either_flag(ct, v, pre, post, went_on, det):
+    flag = det.split(' flag ')[1].split(',')[0]
+    arms = [run_sample(ct, v, pre, post, went_on, flags={flag: f})[:2] for f in (False, True)]
+    if all(a[0] == 'equal' for a in arms):
+        return 'equal', 'either %s: %s' % (flag, ' | '.join(a[1] for a in arms))
+    return 'STOP', '%s; %s false: %s %s, true: %s %s' % (det, flag, arms[0][0], arms[0][1],
+                                                        arms[1][0], arms[1][1])
 
 
 def synth(samples):
@@ -482,11 +524,90 @@ def synth(samples):
                 rows.append((key, ops, lab, held))
                 cnt[lab] += 1
                 continue
-            res, det, _ = run_sample(ct, v, pre2, m[1], m[0])
+            if m[0] == 'TRAP':
+                res, det, _ = run_sample(ct, v, pre2, {}, ('trap', m[1]))
+            else:
+                res, det, _ = run_sample(ct, v, pre2, m[1], m[0])
+                if res == 'STOP' and EITHER_FLAG and det.endswith('value not given') \
+                        and ' flag ' in det:
+                    res, det = either_flag(ct, v, pre2, m[1], m[0], det)
             cnt[res] += 1
+            # sub-counts of the equal cases (not labels: not summed)
+            if res == 'equal' and ', W16 ' in det:
+                cnt['of which trap W16 %s' % det.rsplit(' ', 1)[1]] += 1
+            elif res == 'equal' and det.startswith('either '):
+                cnt['of which either flag'] += 1
             if res != 'equal':
                 rows.append((key, ops, res, det))
     return out, rows
+
+
+# ---- int -> single float (third milestone): NtoSFL (blt 6c) on the held
+# words, cell `6c 07 01 00` (c_bar_v.esp:250's: A7 the integer, A1 the
+# float), against psi/kl0.py's op_integer_to_floating_point (Flt.of:
+# IEEE single, round half to even).  The cases are SYNTHETIC; the ties
+# (an integer exactly half-way between two singles) are 2**24 + 1, its
+# negative, 2**25 + 2, 2**24 + 3 (half-way, odd: both rules round up) and
+# 2**31 - 64.  Labels: equal, FINDING (both are singles and differ: the
+# tie rule), DIFFER, STOP.
+FLOAT_CASES = (0, 1, -1, 3, 7, -100, 0xffffff, 0x1000000, 0x1000001, -0x1000001, 0x1000002,
+               0x1000003, 0x2000002, 0x2000006, 0x2000003, 123456789, -123456789, 0x7fffffc0,
+               0x7fffffbf, 0x7fffffff, -0x7fffffff, -0x80000000)
+
+
+def ntosfl(n):
+    """-> (label, held (tag, bits) or the stop, the model's bits)"""
+    import struct
+    m = model_op(0x21, 0x6c070100, {7: n})
+    want = deref_bits(m[1].get(1)) if m[0] is True else None
+    pu = kl0_pu.KL0PU()
+    for r in range(32):
+        pu.an[r] = PU.STALE
+    pu.an[7] = (INT_TAG, n & M32)
+    try:
+        kl0_pu.run(pu, 0x21, 0x6c070100, limit=2000)
+    except (S.SStageUnknown, PU.Unmodelled) as e:
+        return 'STOP', str(e), want
+    got = pu.an.get(1)
+    if pu.reached or not isinstance(got, tuple):
+        return 'DIFFER', 'held words %r, A01 %r' % (pu.reached, got), want
+    if got == (FLOAT_TAG, want):
+        return 'equal', got, want
+    if got[0] == FLOAT_TAG:
+        # a FINDING only where the held word is the other neighbour of a tie
+        f = abs(n)
+        sh = max(f.bit_length() - 24, 0)
+        tie = sh > 0 and f & ((1 << sh) - 1) == 1 << (sh - 1)
+        if tie:
+            return 'FINDING', got, want
+    return 'DIFFER', got, want
+
+
+def deref_bits(t):
+    t = kl0.deref(t)
+    return t.bits if isinstance(t, kl0.Flt) else None
+
+
+FLOAT_TAG = 0x0a      # the float pool cell's tag (asm/ptfdump.py), 1e82's stamp
+
+
+def floats():
+    return [(n,) + ntosfl(n) for n in FLOAT_CASES]
+
+
+# the pin: label counts and the FINDING cases (the held words round a tie
+# half away from zero: 1e8f-1e90 add 80 below the kept 24 bits and keep
+# the carry; nothing on the path tests the kept bit's parity; psi/kl0.py's
+# Flt.of rounds half to even.  Not acted on: kl0.py's floats are an owner
+# decision; decision 6 covers integers)
+FLOAT_PINNED = ({'equal': 19, 'FINDING': 3}, [-16777217, 16777217, 33554434])
+
+
+EDR_PINNED = 0        # syspsi words that access the EDR (kl0_pu.edr_words)
+
+
+def float_state(rows):
+    return dict(collections.Counter(r[1] for r in rows)), sorted(r[0] for r in rows if r[1] == 'FINDING')
 
 
 # ---- pins
@@ -506,79 +627,33 @@ PINNED = {
     'blt 49 DIVcnst': (23, 22, 0, 0, 1, 2, 1, '7 paths, sha1 b9344429b89a'),
     'pmi 27 GINT': (47, 7, 0, 0, 40, 2, 1, '0026 0018 / 0026 0018 0019 -> fail'),
 }
-# the SYNTHETIC sweep (--synth): {'kind cell': {label: count}} and the held
-# words' answers where psi/kl0.py refuses ({'cell dividend': quotient}:
-# divide_constant of a negative dividend; divisors 2 and 4 held, 3 and 10
-# SYNTHETIC cells)
-SYNTH_PINNED = {'blt 40 ADD 40010302': {'FINDING': 18, 'equal': 82},
- 'blt 41 SUB 41000400': {'FINDING': 18, 'equal': 82},
- 'blt 42 MUL 42010201': {'FINDING': 43, 'equal': 57},
- 'blt 43 DIVIDE 43010201': {'REFUSED': 70, 'equal': 30},
- 'blt 45 ADDcnst 45030103': {'FINDING': 1, 'equal': 25},
- 'blt 46 SUBcnst 46020107': {'FINDING': 1, 'equal': 25},
- 'blt 48 MULcnst 48000700': {'FINDING': 5, 'equal': 21},
- 'blt 48 MULcnst 48030404': {'FINDING': 5, 'equal': 21},
- 'blt 48 MULcnst 48031404': {'FINDING': 7, 'equal': 19},
- 'blt 49 DIVcnst 49000300': {'REFUSED': 11, 'equal': 15},
- 'blt 49 DIVcnst 49000a00': {'REFUSED': 11, 'equal': 15},
- 'blt 49 DIVcnst 49030203': {'REFUSED': 11, 'equal': 15},
- 'blt 49 DIVcnst 49030403': {'REFUSED': 11, 'equal': 15},
+# the SYNTHETIC sweep (--synth): {'kind cell': {label: count}}, with the
+# equal cases' sub-counts (not labels): 'of which trap W16 n' (the model
+# took kl0.Trapped and the held words reached 682c with W16 n: 6 overflow,
+# 9 zero divisor) and 'of which either flag' (either_flag).  Third
+# milestone (decision 6): the second milestone's 98 FINDING and 114
+# REFUSED cases are all equal; the 49000000 cell (divide_constant by 0,
+# SYNTHETIC) is new.  SYNTH_REFUSED_PINNED (the held quotients where kl0.py
+# refused; the second milestone pinned 44 of them) is now empty: kl0.py
+# refuses none, and the same quotients are now compared, equal.
+SYNTH_PINNED = {'blt 40 ADD 40010302': {'equal': 100, 'of which trap W16 6': 18},
+ 'blt 41 SUB 41000400': {'equal': 100, 'of which trap W16 6': 18},
+ 'blt 42 MUL 42010201': {'equal': 100, 'of which trap W16 6': 43},
+ 'blt 43 DIVIDE 43010201': {'equal': 100, 'of which either flag': 4, 'of which trap W16 6': 1,
+                            'of which trap W16 9': 10},
+ 'blt 45 ADDcnst 45030103': {'equal': 26, 'of which trap W16 6': 1},
+ 'blt 46 SUBcnst 46020107': {'equal': 26, 'of which trap W16 6': 1},
+ 'blt 48 MULcnst 48000700': {'equal': 26, 'of which trap W16 6': 5},
+ 'blt 48 MULcnst 48030404': {'equal': 26, 'of which trap W16 6': 5},
+ 'blt 48 MULcnst 48031404': {'equal': 26, 'of which trap W16 6': 7},
+ 'blt 49 DIVcnst 49000000': {'equal': 26, 'of which trap W16 9': 26},
+ 'blt 49 DIVcnst 49000300': {'equal': 26},
+ 'blt 49 DIVcnst 49000a00': {'equal': 26},
+ 'blt 49 DIVcnst 49030203': {'equal': 26},
+ 'blt 49 DIVcnst 49030403': {'equal': 26},
  'pmi 27 GINT 2700ffff': {'equal': 26},
  'pmi 27 GINT 27010005': {'equal': 26}}
-SYNTH_REFUSED_PINNED = {'43010201 -1': 0,
- '43010201 -1073741825': -8,
- '43010201 -2147483648': -17,
- '43010201 -7': 0,
- '43010201 0': 'STOP 1482: CNDF 7 EM1 11: flag sw01, value not given',
- '43010201 1': 0,
- '43010201 1073741824': 0,
- '43010201 123456789': 0,
- '43010201 2147483647': -1,
- '43010201 7': 0,
- '49000300 -1': 0,
- '49000300 -10': -3,
- '49000300 -100': -33,
- '49000300 -123456789': -41152263,
- '49000300 -2': 0,
- '49000300 -2147483647': -715827882,
- '49000300 -2147483648': -715827882,
- '49000300 -3': -1,
- '49000300 -32768': -10922,
- '49000300 -65536': -21845,
- '49000300 -7': -2,
- '49000a00 -1': 0,
- '49000a00 -10': -1,
- '49000a00 -100': -10,
- '49000a00 -123456789': -12345678,
- '49000a00 -2': 0,
- '49000a00 -2147483647': -214748364,
- '49000a00 -2147483648': -214748364,
- '49000a00 -3': 0,
- '49000a00 -32768': -3276,
- '49000a00 -65536': -6553,
- '49000a00 -7': 0,
- '49030203 -1': 0,
- '49030203 -10': -5,
- '49030203 -100': -50,
- '49030203 -123456789': -61728394,
- '49030203 -2': -1,
- '49030203 -2147483647': -1073741823,
- '49030203 -2147483648': -1073741824,
- '49030203 -3': -1,
- '49030203 -32768': -16384,
- '49030203 -65536': -32768,
- '49030203 -7': -3,
- '49030403 -1': 0,
- '49030403 -10': -2,
- '49030403 -100': -25,
- '49030403 -123456789': -30864197,
- '49030403 -2': 0,
- '49030403 -2147483647': -536870911,
- '49030403 -2147483648': -536870912,
- '49030403 -3': 0,
- '49030403 -32768': -8192,
- '49030403 -65536': -16384,
- '49030403 -7': -1}
+SYNTH_REFUSED_PINNED = {}
 PINNED_TOTAL = (24718, 98, 1489)     # executed, kinds executed, executed with a form
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 32, 32,
                'STOP @59: pmi 2a GLIST, no set-up form')]
@@ -622,7 +697,39 @@ INJECTIONS = {
     'div_alf_ovf_false': lambda: PU.ALF_OVF_FALSE.__setitem__(0, True),
     'c8_in_mdr1_muldiv': lambda: kl0_pu.FORMS0.update({0x148: ('c8_mdr1', None, ()),
                                                        0x149: ('c8_mdr1', None, ())}),
+    # third milestone (decision 6): the model's side (psi/kl0.py patched in
+    # this process only) and the trap comparison
+    'model_no_trap': lambda: setattr(kl0, 'int32', lambda r, what: r),
+    'model_div_floor': lambda: setattr(kl0, 'trunc_div', (lambda t: lambda x, y, what:
+                                       kl0.int32(x // y, what) if y else t(x, y, what))(kl0.trunc_div)),
+    'trap_codes_swapped': lambda: kl0.Trapped.CODES.update(integer_overflow=9,
+                                                           integer_zero_division=6),
+    'either_flag_off': lambda: globals().update(EITHER_FLAG=False),
+    # NtoSFL's carried readings (kl0_pu.NTOS_WORDS), each removed
+    'ntos_prior_off': lambda: kl0_pu.KL0_WORDS['PRIOR_WORDS'].discard(0x1d5e),
+    'ntos_shift_off': lambda: kl0_pu.KL0_WORDS['GSET_SHIFT_WORDS'].difference_update({0x1d60, 0x1e7f}),
+    'ntos_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].discard(0x1e90),
+    # rival: 1e90's carry read as a borrow
+    'ntos_cnd1_borrow': lambda: PU.CND1_MODE.update({0x1e90: 'borrow'}),
+    # the model rounding half away from zero (as the held words): the
+    # FINDING cases turn equal (the pin moves)
+    'model_round_half_away': lambda: setattr(kl0.Flt, 'of', staticmethod(_half_away)),
+    # the EDR count's probe: special registers 22 / 23 (istr, which syspsi
+    # reads) in place of 30 / 31 must find words
+    'edr_em1_shift': lambda: setattr(kl0_pu, 'EDR_EM1', (0x22, 0x23)),
 }
+
+
+def _half_away(x):
+    import math
+    import struct
+    if x == 0 or not math.isfinite(x) or x != int(x):
+        return kl0.Flt(struct.unpack('>I', struct.pack('>f', x))[0])
+    n = int(x)
+    f = abs(n)
+    sh = max(f.bit_length() - 24, 0)
+    q = ((f + (1 << (sh - 1))) >> sh << sh) if sh else f
+    return kl0.Flt(struct.unpack('>I', struct.pack('>f', float(-q if n < 0 else q)))[0])
 
 
 def pin_state(rows):
@@ -648,18 +755,25 @@ def fmt_paths(ps):
 
 
 # OBSERVED (2026-12-06; second milestone 2026-12-07, every set re-observed
-# after the sweep was widened to 15 cells and 4 rival readings were added):
+# after the sweep was widened to 15 cells and 4 rival readings were added;
+# third milestone 2026-12-08, every set re-observed after decision 6: the
+# sweep has 16 cells, no REFUSED case, and 4 new injections; the 'synth
+# refused' key no longer moves, and div_alf_ovf_false is now caught by
+# -2**31 / -1, which the held words trap at 1490 and kl0.py traps too;
+# then NtoSFL's 'floats' pin and the 'edr' pin, with 6 more injections:
+# ntos_cnd1_borrow, a rival reading of 1e90's carry, is NOT discriminated
+# (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth refused',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
-    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused',
-    'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, floats',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
+    'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 21 GVART, pmi 27 GINT, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, floats',
+    'opd_xy_swap': 'pmi 21 GVART, pmi a3 PVALT, pmi a7 PINT, floats',
     'c16_unsigned': 'pmi a7 PINT, synth pmi 27 GINT 2700ffff',
-    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth refused',
+    'int_tag1': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, pmi 27 GINT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'twin_off_put_value_as_integer': 'pmi a3 PVALT',
     'opd_b_is_x': 'blt 40 ADD, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
-    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    's_cond_false': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
     'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst 46020107',
     'no_scope_guard': '',
     'opaque_guard_off': 'pmi 21 GVART',
@@ -667,21 +781,31 @@ INJ_OBSERVED = {
     'tgt_col_tdpf': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'tgt_none': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'leave_off': 'pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth refused',
-    'mul_cnd1_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    'leave_off': 'pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'mul_cnd1_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
-    'div_prior_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
-    'div_shift_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
-    'div_alf_ovf_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
-    'div_const_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
-    'div_j1_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_prior_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
+    'div_shift_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
+    'div_alf_ovf_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
+    'div_const_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
+    'div_j1_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
     'gint_form_off': 'pmi 27 GINT, total, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'mul_cnd1_borrow': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
-    'div_prior_plus1': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
-    'div_alf_ovf_false': '',
-    'c8_in_mdr1_muldiv': 'blt 48 MULcnst, blt 49 DIVcnst, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth refused',
+    'div_prior_plus1': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
+    'div_alf_ovf_false': 'synth blt 43 DIVIDE 43010201',
+    'c8_in_mdr1_muldiv': 'blt 48 MULcnst, blt 49 DIVcnst, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
+    'model_no_trap': 'synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
+    'model_div_floor': 'synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403',
+    'trap_codes_swapped': 'synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000',
+    'either_flag_off': 'synth blt 43 DIVIDE 43010201',
+    'ntos_prior_off': 'floats',
+    'ntos_shift_off': 'floats',
+    'ntos_cnd1_off': 'floats',
+    'ntos_cnd1_borrow': '',
+    'model_round_half_away': 'floats',
+    'edr_em1_shift': 'edr',
 }
 
 
@@ -725,6 +849,12 @@ def main(argv):
         for k, ops, lab, det in srows:
             print('  %-16s %-26s %-8s %s' % (k, ops, lab, det))
         return 0
+    if argv[:1] == ['--floats']:
+        for n, lab, got, want in floats():
+            print('%-12d %-8s held %-22s kl0.py %s' % (
+                n, lab, '(%02x, %08x)' % got if isinstance(got, tuple) else got,
+                '%08x' % want if want is not None else None))
+        return 0
     if argv[:1] == ['--seq']:
         for cid, off, n, m, stop in seq_report(samples):
             print('%s @%x: %d instructions, %d matched in lockstep; %s' % (cid, off, n, m, stop))
@@ -749,19 +879,32 @@ def main(argv):
         ref = refused_answers(srows)
         if ref != SYNTH_REFUSED_PINNED:
             bad.append('synth refused: got %r, pinned %r' % (ref, SYNTH_REFUSED_PINNED))
+        fl = float_state(floats())
+        if fl != FLOAT_PINNED:
+            bad.append('floats: got %r, pinned %r' % (fl, FLOAT_PINNED))
+        # no syspsi word reads or writes the EDR, the FPP's bus interface
+        # (third milestone, MEASURED; kl0_pu.edr_words); the reading is
+        # checked by finding it in pimm.MEkbn's images too (also none) and
+        # by the injection 'edr_em1_shift', which must find words
+        st = kl0_pu.pu_store.stores()
+        edr = len(kl0_pu.edr_words(st.psi)) + len(kl0_pu.edr_words(st.init))   # + sysinit
+        if edr != EDR_PINNED:
+            bad.append('edr: got %r, pinned %r' % (edr, EDR_PINNED))
         for b in bad:
             print('FAIL kl0_check ' + b)
         if not bad:
             print('PASS kl0_check: %d samples run, %d equal, %d differ, %d FINDING, %d stop (%s);'
-                  ' lockstep %s @%x %d/%d, %s; SYNTHETIC %d cases: %s' % (
+                  ' lockstep %s @%x %d/%d, %s; SYNTHETIC %d cases: %s; NtoSFL %s' % (
                       sum(v[0] for v in got.values()), sum(v[1] for v in got.values()),
                       sum(v[2] for v in got.values()), sum(v[3] for v in got.values()),
                       sum(v[4] for v in got.values()),
                       ', '.join('%s %d/%d' % (k.split()[2], v[1], v[0]) for k, v in sorted(got.items())),
                       seq[0][0], seq[0][1], seq[0][3], seq[0][2], seq[0][4],
-                      sum(sum(v.values()) for v in sy.values()),
+                      sum(n for v in sy.values() for k, n in v.items() if not k.startswith('of which')),
                       ', '.join('%s %d' % (lab, sum(v.get(lab, 0) for v in sy.values()))
-                                for lab in ('equal', 'FINDING', 'REFUSED', 'DIFFER', 'STOP'))))
+                                for lab in ('equal', 'FINDING', 'REFUSED', 'DIFFER', 'STOP')),
+                      ', '.join('%s %d' % kv for kv in sorted(fl[0].items())) +
+                      ' (FINDING: ties rounded half away from zero)'))
         return 1 if bad else 0
     table(rows)
     return 0

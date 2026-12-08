@@ -137,8 +137,16 @@ class Census(unittest.TestCase):
         # against 68939bbc): 9,969, 1 new inherited row, pseudo_pe_process
         # alive/1 (the process stand-in's new instance method), success; no
         # row changes outcome or cause (28 differ only in variable names)
+        # F6 third milestone, owner decision 6 (2026-12-08, row by row
+        # against 6f15ff25): one row changes refused -> exception:
+        # random_scheduler next_pe/3, called with unbound arguments, reaches
+        # divide_with_remainder 0 / 0, which refused (a zero divisor
+        # unwitnessed) and now traps integer_zero_division as the held
+        # divide words do (kl0.Trapped; INFERENCE for blt 44, MEASURED for
+        # blt 43 / 49 in ref/psi3/kl0_check.py --synth)
         self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9969, 277))
-        self.assertEqual(dict(out), {'success': 3175, 'failure': 1163, 'refused': 5605, 'step limit': 26})
+        self.assertEqual(dict(out), {'success': 3175, 'failure': 1163, 'refused': 5604, 'step limit': 26,
+                                     'exception': 1})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -162,7 +170,9 @@ class Census(unittest.TestCase):
         # kl1graph K2 (2026-12-03): its 2 rows, run; with P1's, recomputed
         # on the combined tree: run 4,337
         # F3 (C), the goal packet into the PE: alive/1's row, run 4,338
-        self.assertEqual(dict(cats), {'run': 4338, 'artefact': 5246, 'standin': 184, 'machine': 23,
+        # F6 third milestone (decision 6): random_scheduler next_pe/3 traps
+        # (an exception runs to completion), artefact -> run: run 4,339
+        self.assertEqual(dict(cats), {'run': 4339, 'artefact': 5245, 'standin': 184, 'machine': 23,
                                       'simpos': 32, 'files': 115, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

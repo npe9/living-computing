@@ -660,6 +660,27 @@ suite at the end.
     uses the FPP is not decided.
   - Next: environment / choice-point frames and the S-stage dereference
     (KL0 ref / undef tags).
+- Status (2026-12-08, third milestone, `ref/psi3/README.md` "Third
+  milestone"):
+  - Decision 6 done. `psi/kl0.py` integers trap beyond 32 bits
+    (`kl0.Trapped`), and divides truncate toward zero, a zero divisor
+    trapping. The SYNTHETIC sweep has 16 cells and 712 cases, all 712
+    equal (was 474 equal, 98 FINDING, 114 refused). Each trap is matched
+    by the held words' W16 code (6 overflow, 9 zero divisor). One CSP
+    census row moves from refused to exception. The census is unchanged
+    (559 / 432 / 0 / 127).
+  - No syspsi or sysinit word accesses the EDR, the FPP's path on the
+    PSI/UX (MEASURED: 0 of 32,768 and 0 of 8,286; field values from the
+    held rassy; the path is PRINTED, IPSJ ARC 91-7). Float add /
+    multiply / divide enter microcode at 4000- / 40ea- / 4145-. So the
+    FPP is not used (INFERENCE).
+  - Int -> single was executed on the held words: 19 of 22 equal, 3
+    FINDING. A tie rounds half away from zero; kl0.py rounds half to
+    even. Whether to change kl0.py is an owner decision.
+  - get_integer stays 7/47. The 40 STOPs bind an unbound variable: KL0
+    tags 4 / 5 go to `unify_write` (INFERENCE), whose CCF 1b rule is
+    undecided.
+  - 41 injections, 39 caught; `div_alf_ovf_false` is now discriminated.
 
 ## Decisions (owner, 2026-12-05, in-session)
 
