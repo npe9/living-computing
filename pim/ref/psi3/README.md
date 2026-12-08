@@ -15,14 +15,41 @@ committed (the tools print rows at run time and pin counts and a digest).
     python3 ref/psi3/kl0_check.py --suite        the pins, one line (in run_tests.sh, ~3 s)
     python3 ref/psi3/kl0_check.py --seq          the longest held stretches in lockstep
     python3 ref/psi3/kl0_check.py --synth        the SYNTHETIC sweep, every case not equal printed
+    python3 ref/psi3/kl0_check.py --floats       int -> single (NtoSFL) on the held words vs kl0.py
     python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (~70 s)
     python3 ref/psi3/kl0_pu.py --counts          the counts no pin covers (scoped addresses, nano twins, routine twins)
 
 Files: `sysidat.py` (the decode table), `kl0_pu.py` (the KL0 PU: ref/pu's
 `PU` on syspsi, unchanged, plus the KL0 S-stage stand-in), `kl0_check.py`
-(the harness). Nothing in `ref/pu/` or `psi/` was changed.
+(the harness). Nothing in `ref/pu/` was changed. `psi/kl0.py` was changed
+once, by owner decision 6 (third milestone: integers trap as the firmware).
 
-## Current state (2026-12-07, second milestone)
+## Current state (2026-12-08, third milestone)
+
+- **Decision 6 done** ("Third milestone" below): `psi/kl0.py`'s
+  integers follow the held words. A result outside [-2^31, 2^31) traps
+  (`kl0.Trapped`, integer_overflow), divides truncate toward zero, a
+  zero divisor traps (integer_zero_division). The SYNTHETIC sweep:
+  **712 cases, 712 equal** (was 686: 474 equal, 98 FINDING, 114
+  REFUSED). Each trap is compared by the code the held words leave in
+  W16 (6 overflow, 9 zero divisor).
+- **The FPP**: no syspsi word reads or writes the EDR, the PU's
+  interface to the bus the FPP sits on (0 of 32,768 words; MEASURED,
+  field values from the held rassy, HELD-SOURCE). Float add, multiply
+  and divide branch on the float tag 0a into microcode routines at
+  4000- / 40ea- / 4145- (ALU shifts, prior, xor). So this firmware does
+  not use the FPP.
+- **Int -> single, executed**: NtoSFL runs on the held words for 22
+  cases, 19 equal to `psi/kl0.py`, **3 FINDING: a tie rounds half away
+  from zero** (2^24 + 1 -> 4b800001, kl0.py's round-half-even gives
+  4b800000). Not acted on: kl0.py's floats need an owner decision.
+- **get_integer 7/47**: unchanged. The 40 STOPs are unbound
+  variables. GINT's case_branch now reads (column 6): tags 4 and 5 go
+  to `unify_write` words (bind), tag 6 to the trap 6c07, tag 7 to a
+  COL test. Running a bind needs CCF 1b (`unify_write`), whose rule
+  ref/pu leaves undecided, and the S-stage dereference.
+
+The second milestone's state, kept for reference:
 
 - **sysidat decoded** (`sysidat.py`; source `PMPSI.DIR/sysidat`): the
   KL0 half of the decode table of `pimm.MEkbn`, in the same 56-bit
@@ -165,7 +192,10 @@ The "Moves" column of the first-milestone rows is what they moved on
 2026-12-06. Since the second milestone most also move the new kinds and
 the SYNTHETIC pins. The full observed set of every injection is
 `kl0_check.INJ_OBSERVED`, re-observed on 2026-12-07: 31 injections, 29
-caught (`no_scope_guard` and `div_alf_ovf_false` move nothing).
+caught (`no_scope_guard` and `div_alf_ovf_false` move nothing). Since the
+third milestone (2026-12-08): 41 injections, 39 caught
+(`no_scope_guard`, `ntos_cnd1_borrow`); `div_alf_ovf_false` is now caught
+("Third milestone").
 
 | Injection | What it plants | Moves (observed) |
 |---|---|---|
@@ -398,6 +428,158 @@ table is 64 tags x 8 columns = 512 bytes.
   here. INFERENCE: the thesis describes the PSI-III design target, and
   this firmware does integer multiply and divide without the FPP.
 
+## Third milestone (2026-12-08)
+
+### Decision 6: kl0.py integers follow the firmware
+
+Owner decision 6 (2026-12-08, "Do recommended", `docs/pu_fast_plan.md`):
+the second milestone's FINDING is closed in `psi/kl0.py`.
+
+- `kl0.int32(r, what)`: a result outside [-2^31, 2^31) raises
+  `kl0.Trapped('integer_overflow', ...)`. Used by add, subtract,
+  multiply, add / subtract / multiply_constant, and also by minus and
+  floating_point_to_integer (INFERENCE: their words are not run).
+- `kl0.trunc_div(x, y, what)`: the quotient truncated toward zero; a
+  zero divisor raises `Trapped('integer_zero_division')`, and -2^31 / -1
+  raises integer_overflow. Used by divide, divide_constant and
+  divide_with_remainder (INFERENCE for blt 44: its own words are not
+  run). These replace the old refusals (a negative or zero operand).
+- `Trapped` subclasses `Raised`: nothing catches it, as with any uncaught
+  exception (OURS). What SIMPOS's handler does after 682c is not
+  modelled. A census row that traps is an 'exception' with cause 'trap'.
+- The codes, MEASURED on the held words: on the way to 682c the words
+  write a constant into W16. It is 6 on an overflow (1129 from ADD /
+  SUB, 1429 from the multiplies, 14a5 from divide's -2^31 / -1) and 9 on
+  a zero divisor (14a7). `Trapped.CODES` holds them, and `kl0_check`
+  compares a trap by them: the model's kind must give the held W16. The
+  values are read under ref/pu's SC2F 8 reading. The kind names come
+  from PIMOS's KL1 exceptions, integer_overflow / integer_zero_division
+  (`docs/wp5_evidence.md`, INFERENCE). Lineage, PRINTED for the PSI-I
+  only: TR-021's microword has a 32-bit overflow flag v32 and
+  multiply / divide shift steps (`docs/psi1_microassembler.md`, Tables
+  4.3 and 4.4a).
+
+Effects outside ref/psi3, row by row:
+
+- `psi/test_csp.py`: one CSP census row moves from refused to exception.
+  `random_scheduler next_pe/3`, called with unbound arguments, reaches
+  divide_with_remainder 0 / 0. The categories move run +1, artefact -1.
+- `psi/test_espc.py` `test_divide_signs`: divide_with_remainder by zero
+  now traps (it refused).
+- `psi/kl0_opcodes.tsv`: the rows blt 40-49 say so.
+- No other psi test moved (quick_checks PASS). MENDELS: the re-tape
+  could not run here, because no PROMPT.pkl is on disk (the last one was
+  in a cleared scratch directory). `psi/test_mendels.py` replays the
+  pinned tape and passes, so the PSI side sends the same packets.
+
+### SYNTHETIC sweep after decision 6 (`--synth`, pinned)
+
+| | Second milestone | Third milestone |
+|---|---|---|
+| Cells | 15 | 16 (+ divide_constant 49000000, by zero, SYNTHETIC) |
+| Cases | 686 | 712 |
+| equal | 474 | **712** |
+| FINDING (overflow) | 98 | 0 (the 98 equal: both trap, W16 6) |
+| REFUSED by kl0.py | 114 | 0 |
+| ... of which held truncation | 99 | equal (trunc_div) |
+| ... of which held zero-divisor trap | 10 | equal (both trap, W16 9) |
+| ... of which -2^31 / -1 | 1 | equal (both trap, W16 6) |
+| ... of which 0 / a negative (STOP at 1482, sw01) | 4 | equal, either sw01 |
+
+The four 0 / negative cases: the divide subroutine returns at 14a9 on a
+zero dividend, before 1491's `reset_sw01` or 14a4's `set_sw01` (rassy
+names; MCF EM1 04 / 0c), and 1482 branches on sw01. So sw01 is
+whatever the instruction found. `kl0_check.either_flag` runs such a case
+once with each value: both give the quotient 0, equal (OURS: the sweep
+has no caller to set the flag).
+
+Census of held samples: unchanged, 559 run, 432 equal, 0 differ, 127
+STOP.
+
+### The FPP and the EDR
+
+- What the EDR is, PRINTED: on the PSI/UX, the PU's data-cache bus goes
+  through EDR / EADR onto the internal I/O bus that carries the FPP and
+  the IOC (IPSJ ARC 91-7, Masuda, Matsumoto, Ikeda 1991, PDF p.6,
+  Fig. 5; the same figure gives WCS 32K x 64 bits, agreeing with the
+  control-store result above). The PSI-I read the FPP as source
+  registers frdr0-7 instead (TR-021, `docs/psi1_microassembler.md`).
+- How a word accesses it, HELD-SOURCE: the held rassy was run under
+  `psi/kl0.py` on every field value (OURS runner, scratch, as the ref/pu
+  rassy step). It prints `edr write_command` for DSTF e / f with EM1 30,
+  `edr write_data` for DSTF e / f with EM1 31, `{edr, read}` for SC1F
+  e / f with EM1 30 and `edr` for SC1F e / f with EM1 31. Its
+  special_registers/3 numbers edr 31. No other field value prints edr.
+- Which words do, MEASURED: **none**. 0 of syspsi's 32,768 words (and 0
+  of pimm.MEkbn's two images) have those values (`kl0_pu.edr_words`;
+  pin `edr` = 0; the injection `edr_em1_shift` looks for special
+  registers 22 / 23 instead and finds 84 words, so the count can find
+  words). rassy over all 32,768 words prints no `edr` either.
+- Where the float arithmetic goes (MODEL-STARTED probe, OURS S stage):
+  add, multiply and divide on two tag-0a operands (the float tag:
+  ptfdump's pool cell 0a, and NtoSFL's result stamp below) leave the
+  integer path at 1124 / 1144 / 1154 and enter 4000- / 40ea- / 4145-.
+  rassy reads 4000-42ff as ALU work (19 shift_left, 16
+  shift_right_32m, 6 shift_left_rotate, 6 reverse_sub, 5 xor, 2 prior)
+  with no misc-bus access.
+- So **this firmware does not use the FPP**: integer multiply and divide
+  were already microcode loops (second milestone), and float arithmetic
+  is microcode too. The thesis p.130's FPP is the design target or a
+  later machine (the PSI/UX of ARC 91-7), not this control store
+  (INFERENCE).
+
+### Int -> single, executed (`--floats`, pinned)
+
+NtoSFL (blt 6c, cell `6c 07 01 00`, c_bar_v.esp:250's) runs on the held
+words: 1350 -> 1d5e-1d62 (normalise) -> call 1e8f-1e94 (round) ->
+1e7f-1e82 (assemble). Its form is 'x' (MDR1 := A[x]; 1350 tests MDR1,
+OURS with support). Four readings are carried, word-scoped
+(`kl0_pu.NTOS_WORDS`, INFERENCE, the names HELD-SOURCE from rassy):
+prior 1d5e, shift_left 1d60 and 1e7f, and the add's carry 1e90.
+
+| Cases | equal to kl0.py | FINDING | Result tag |
+|---|---|---|---|
+| 22 | 19 | 3 | 0a on all 22 (the float pool cell's tag) |
+
+- **The tie rule (MEASURED)**: 1e8f sets YR := 80, 1e90 adds it below
+  the kept 24 bits (cond carry), 1e92-1e93 renormalise on a carry, and
+  1e94 drops the low byte. Nothing tests the kept bit's parity. So a
+  tie rounds **half away from zero**, on the magnitude, with the sign
+  applied apart (1351 / 135c). 2^24 + 1 -> 4b800001, -(2^24 + 1) ->
+  cb800001, 2^25 + 2 -> 4c000001. kl0.py's `Flt.of` rounds half to even
+  (4b800000, cb800000, 4c000000): these are the 3 FINDING cases. Ties
+  where both rules round up (2^24 + 3, 2^25 + 6, 2^31 - 64) and every
+  non-tie case are equal.
+- Not acted on: decision 6 covers integers. Changing kl0.py's
+  int -> single is an owner decision (Next).
+- Injections: `ntos_prior_off`, `ntos_shift_off` and `ntos_cnd1_off`
+  each STOP 21 of 22 cases (needed). `model_round_half_away` (kl0.py
+  rounding as the held words) turns the 3 FINDING cases equal.
+  `ntos_cnd1_borrow` (1e90's carry read as a borrow) is NOT
+  discriminated.
+
+### get_integer 7/47 (what STOPs it)
+
+The 40 STOPs are A[x] unbound: kl0.py binds a variable, and the held
+words would bind it in memory. GINT 0026 case_branches on TGT 5280
+column 6 (`7 - TDPF`). rassy reads the rows:
+
+| TGT byte | Tags (KL0) | Row | rassy |
+|---|---|---|---|
+| 00 | 6 | 0010 | call 6c07 (the trap table, class 3) |
+| 02 | 5 | 0012 | `unify_write(mar1, mdr2)`, cond carry |
+| 04 | 4 | 0014 | `unify_write(mar1, mdr2)`, cond carry |
+| 06 | 7 | 0016 | cond COL |
+| 08 | 0, 1, a-f, 10, 1b-22, 24, 25, 28 | 0018 | end if equal, else 0019 fail |
+
+INFERENCE: KL0's unbound-variable tags are 4 and 5 (bound by a write of
+the integer to the variable's cell at MAR1), and 6 is a tag that must
+not reach get_integer (a trap). The numbering is not rassy's own tag
+list (PIM's: undf 08, flto 30), since KL0's float is 0a. Raising 7/47
+needs CCF 1b's rule (`unify_write`, undecided in ref/pu,
+`ref/pu/readme/rassy.md`) and the S stage's dereference into MAR1.
+Neither is decided here, so the count stays 7/47.
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -426,11 +608,13 @@ table is 64 tags x 8 columns = 512 bytes.
 
 - Environment and choice-point frames (Y registers in memory: GVARP,
   PVALP, ALLOC, PROC, TRYM, RETRYM) and the S-stage dereference (DFF 2
-  / 3), with KL0's ref / undef tags, now that the tag table is 5280:
-  which KL0 tags its rows group (column 6: tags 0 and 1 -> 08, 6 -> 00)
-  is the next reading.
+  / 3), with KL0's ref / undef tags. GINT's column 6 now names candidates
+  (third milestone): tags 4 / 5 bind (`unify_write`), 6 traps, 7 tests
+  COL. Running a bind needs CCF 1b's rule.
+- Owner decision: should `psi/kl0.py`'s int -> single round ties half
+  away from zero, as the held words do (3 FINDING cases)?
 - A longer lockstep: `draw_box/7` continues with `get_list` @59 and
   `unify_*`.
-- The float arms of multiply / divide and the `edr` field values (the
-  FPP question above).
+- The float routines (4000-, 40ea-, 4145-) executed against kl0.py's
+  float add / multiply / divide (they need more carried readings).
 - sysinit's init microcode (5000-523f) on the PU: what it writes.
