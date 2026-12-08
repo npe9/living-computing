@@ -3406,13 +3406,15 @@ lockstep's `ipl` pin stays (plan decision 2).
   command per line.
 - The command set is csp_command_table's trailer (atom, boot, change,
   clear, display, impl, initialize, ipl, load, memory, parameter, pe,
-  reset, set, start, ...); csp_command_processor command/7 @b5
-  dispatches.
+  reset, set, ... version: 46 names, no `start`); csp_command_processor
+  command/7 @b5 dispatches.
 - `change` (csp_change_command change/3 @15) writes:
   - a register by name (register_type/3: normal or regfile, $or$0/8 @b7);
-  - a memory word at Area:Offset (memory_address/2 @a7: Area << 28 +
-    Offset, Area < 16);
-  - a WCS word (the `wcs` arm @7e-@91).
+  - a memory word at Area:Offset (memory_address/2 @a7-@b0: Area < 16
+    by @ab-@ac, `blt 66` less_than against 10; Area << 28 + Offset by
+    @ae-@b0);
+  - a WCS word (the `wcs` arm from @7e, its atom at @7f; the next arm
+    at @91).
   The PE side: csp_pes_accessor change/3 @196, change/4 @1b5 ->
   change/5 @1c1; csp_pe_fep_commands change/3 @20e (get/3, put/3,
   register_width/3). The value syntax is not read here.
@@ -3422,6 +3424,15 @@ lockstep's `ipl` pin stays (plan decision 2).
   revise_indirection_table/5 @4f3). Both write the code area, not
   3000-33ff (INFERENCE from get_code_area). impl_file1's default is
   "pmpsi:kl1kp.kbn".
+- init and impl (csp_boot_command initialize/1 @f0, impl/1 @2a5) send
+  initialize/3 and impl/3 to csp_pes. impl/3 @113 is load_micro/2 alone
+  (impl_file). initialize/3 @1ec: size_of_area5/2, a `put/4` to `wcs`
+  (@1f7-@1f9), load_micro/2 twice (@1fd, @201), start/2 `csp`
+  `go_and_wait` (@203-@20b), syspara_init/1 (@20e), netinit/1 (@211).
+  What the loaded files write depends on their contents (none held for
+  the real machine; on Pseudo the defaults are "(Don't care on Pseudo)";
+  psi/csp_impl.py lays the held MEkbn at 4200). syspara_init/1 is the
+  parameter loader's likely home (INFERENCE, NOT read).
 - So a patch `.com` CAN write 3000-33ff (change, area 0), cell 200 (area
   0), (10 : 9) (Area a: a0000009), wpkbb / wpkbl (b8 / b9) and PE
   registers. That is capability, not evidence: no patch file is held,
