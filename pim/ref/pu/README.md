@@ -186,7 +186,12 @@ supply_atom_number (pimm.py's order, INFERENCE). supply_atom_number's
 held words take X as the first atom and Y as the count. The 3200 table
 is per opcode. Past 475 is blocked (no writer of 3000-33ff; the
 firmware waits where pimm.py hands out an atom); u3e.md "the atom
-supply".
+supply". Decision 8 (`u3e_blttbl.py`): an entry is inputs << 20 |
+outputs << 16 (bltdir's directions) plus bit 24 (the hook's MRB) and a
+16-bit Value the CSP reads (80 = apply); 32d2 and the D-code cell 3d2
+laid OURS in a probe, new_atom then runs to its end (100 words) and
+defers the atom; u3e.md "decision 8". OURS boot values:
+[`readme/boot_assumptions.md`](readme/boot_assumptions.md).
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 

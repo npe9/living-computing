@@ -996,6 +996,19 @@ MCF_SUB[(0x02, 4)] = 'f_jump'
 # 500d's @(r0) and 500e's @(r1)).  Injection (u3e_ipl.py)
 # 'pull_wrbf_off' (IR kept: Old and V1 written to A16 / A4).
 PULL_WRBF_WORDS = {0x500b}
+# Decision 8 (2026-12-08, ref/pu/u3e_blttbl.py "entry"): S2 select 0 with
+# WRBF clear = rassy's 'ir' (sc2f/8 key 0, @25a5-25a6 'get r6, ir':
+# HELD-SOURCE name), the whole instruction word, tag and value, where
+# pu.py read R00.  INFERENCE that the bus carries the whole word: 4e86
+# shifts it right 24 (the opcode, d2 for new_atom, so 4e87 makes 32d2,
+# the CSP's blttbl index 2d2 'newatm') and tests its tag against 23 (KLB:
+# CNDF 9 EM1 23, the class-3 arm 4dbd).  Word-scoped to 4e85, new_atom's
+# slow arm (1980 / 1b88 read the opcode from memory, not IR).  INERT here:
+# filled only by ref/pu/u3e_blttbl.py's probe (blttbl_rules()), so the
+# pinned u3e run and the Bluespec lockstep keep the R00 reading (plan
+# decision 2: the Bluespec catch-up is batched).  Injection (u3e_blttbl.py)
+# 'ir_s2_off' (R00 again: [3200], never written).
+IR_S2_WORDS = set()
 JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
 # U3e eighteenth step (2026-12-04): JMPF 8 'goto if cond' (rassy arm 8,
 # HELD-SOURCE kind; the timing 'prev' as above) also in a word whose CNDF 7
@@ -3234,7 +3247,13 @@ class PU:
                 raise Unmodelled(upc, 'SC2F 3 (dpt_ir_pull): no second instruction cell')
             ir_pull = self.mem[a]       # not a bus read: no reg_reads entry
         if sd2:
-            if RULES['sc2_imm'] == 'rassy' and 8 <= sc2 <= 0xc:
+            if sc2 == 0 and upc in IR_S2_WORDS and not bit(x, mekbn.WRB_BIT):
+                # IR_S2_WORDS: rassy's 'ir', the whole instruction word
+                if self.ir is None:
+                    raise Unmodelled(upc, 'S2 ir: no instruction in IR')
+                v = self.ir
+                self._reads.append(('IR', v))
+            elif RULES['sc2_imm'] == 'rassy' and 8 <= sc2 <= 0xc:
                 # RULES['sc2_imm']: rassy's assembled, byte-rotated immediate
                 v = (0, sc2_imm_rassy(x, sc2))
             elif sc2 in (mekbn.SC2_EM1, mekbn.SC2_EM2, mekbn.SC2_WIDE):
