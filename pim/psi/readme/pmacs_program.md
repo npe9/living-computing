@@ -59,6 +59,8 @@ before. Since T5 nothing is refused: `with_user_window` and
 | the save echo `<name> > write end` | pmacs_program_editor.esp `written/3` | PRINTED words; that the name is the one typed is INFERENCE | TM-134 Fig. 6-4 (PDF p71) |
 | other editors keep `Written! <path>` | standard_editor.esp `written/3` | as before | pmacs.md §4.8 |
 | the window redrawn only when no typed key waits | editor_command_interpreter.esp `deferred` | INFERENCE (Emacs redisplay); opt-in, only Pmacs sets it | - |
+| the command loop fails back after each input (2026-12-08) | editor_command_interpreter.esp `fails_back` | OURS (memory); opt-in, only Pmacs sets it | readme/live_speed.md "Memory and the Pmacs redraw" |
+| the screen redrawn from what changed (2026-12-08) | pmacs_display.esp REDISPLAY FROM WHAT CHANGED, editor_text_buffer.esp THE REDISPLAY'S BOOKKEEPING | OURS (nothing held or printed on Pmacs's redisplay); the same frames | readme/live_speed.md |
 | C-x C-z ends the loop, then the window is killed | pmacs.esp | RECONSTRUCTED-FROM-MANUAL (C-x C-z) and INFERENCE | KWIC kwme.tex; exshow :37 |
 
 ## T5: the 1985 class `window` and the debugger run

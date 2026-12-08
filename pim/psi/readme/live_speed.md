@@ -74,29 +74,115 @@ most that.
 
 ## The remaining costs
 
-- **Pmacs redisplays its whole window at every key.** `standin/
-  pmacs_display.esp` builds the text list, walks it to the point
-  (`walk/6`), counts all its lines for the mode line (`count_lines/3`),
-  and cuts every shown row again (`a_line/3`, `cut/3`, `same/2`): those
-  five took 88% of the kl0 steps of the third file's find prompt (one
-  key costs 40-215 thousand steps, growing with the buffer). Batched
-  keys share one redisplay, so a fast typist's keys are taken together.
-  A redisplay that redraws from what changed is a stand-in redesign
-  (OURS code, the same frames), not started.
-- **Memory grows with typing.** One key a batch through the first file
-  (1,022 keys): RSS 273 MB -> 1.9 GB; the Pmacs process holds 26,076
-  choice points (312,817 saved registers) and a trail of 3.2 M bindings.
-  The stand-ins leave choice points they never return to
-  (`editor_text_buffer` put_codes/4's `[]` clause first, `pmacs_display`
-  append/3 and count_lines/3, the coordinator's unpeel/1, part_of/3,
-  lifted_in/2), and the oldest is from the program's start, so the trail
-  keeps every binding since. Which of the two holds most of the memory is
-  INFERENCE (not measured apart). Cuts in those stand-ins would end it,
-  but change their step counts and what a later failure backtracks to:
-  an owner decision, not done.
+- **Pmacs redisplays its whole window at every key** and **memory grows
+  with typing**: both done, see "Memory and the Pmacs redraw" below.
+- **Other long-lived processes still keep their trail.** kl0 trails every
+  binding and never trims the trail, so a process whose oldest choice
+  point lives as long as it does keeps every binding it makes. The
+  coordinator (about 11 bindings an event: a trail of 195 K after the
+  tutorial, MEASURED), the Librarian and the debugger still do. The
+  coordinator's loop was tried failing back and refused (`send invoke/1
+  to an unbound receiver`: starting a program keeps the process's entry,
+  a vector, whose variable the fail unbinds), so it was left as it was.
+  Small beside what Pmacs kept; a kl0 trail that keeps only bindings
+  older than the newest choice point (the WAM's) would end it for every
+  process (a kl0 change, not done).
 - **A refusal replays the session from boot** (`simpos_live.sessions`,
   the take-back): its cost is the whole session's, e.g. about 70 s
   (pypy3) or 200 s (python3) after the tutorial typed a key at a time.
   The run is a generator deep in kl0's stack, so a checkpoint of it
   cannot be pickled as it is; checkpoints would need kl0's run loop
   restructured (a larger redesign, not started).
+
+## Memory and the Pmacs redraw (2026-12-08, second step)
+
+The owner's decision, 2026-12-08: "Yes, in OURS code only" (cuts and
+clause order in the stand-ins labelled INTERPOLATED/OURS, never in a
+PRINTED body). Everything below is OURS code; the frames are the same.
+
+### What held the memory (MEASURED before the change)
+
+One key a batch through the tutorial's first file (1,022 keys), at the
+last quiet moment: the Pmacs process held 26,105 choice points and a
+trail of 3,234,114 bindings. Its bottom three choice points live as long
+as the process: kl0's own `process ends`, the PRINTED as_program
+invoke/1's disjunction (TM-100 Fig. 3.3, `(:goal(Program), !, ... ;
+...)`, open while the goal runs), and the combined goal's. kl0 trails
+every binding, so the trail kept every binding since the program
+started, whatever the stand-ins cut. Freed apart (sys.getallocatedblocks,
+of 24.3 M): the trail alone 5.45 M blocks, the choice points alone 6.09
+M, the two together 11.5 M more. So cuts alone could free only the
+choice points' share; the trail needed the loop to fail back.
+
+The choice points left, by predicate (per 1,022 keys): pmacs_display
+append/3 12,216, coordinator unpeel/1 1,933, part_of/3 1,900,
+lifted_in/2 1,900, waiting_queue append/3 1,023, post_queue reverse/3
+1,018, pmacs_display drawn_rows/5, count_lines/3, cached/3, cache/3
+1,018 each, editor_text_buffer append/3 1,015, put_codes/4 994. Each is
+a `[]` base clause first with no cut, in OURS code. The PRINTED
+invoke/1 disjunction is a cause of the trail's reach and was not
+changed.
+
+### What was changed
+
+| Change | Where | Label |
+|---|---|---|
+| The Pmacs program's command loop fails back after each input: one cut iteration, then a fail to repeated/1; opt-in (`fails_back`, set by pmacs.esp), every other window (held MENDELS, PIMOS, exshow) keeps the recursive loop | `standin/editor_command_interpreter.esp` THE LOOP FAILS BACK, `standin/pmacs.esp` | OURS |
+| A cut in each base clause above (and editor_text_buffer lines/3) | pmacs_display, editor_text_buffer, coordinator, waiting_queue, post_queue (`standin/`) | OURS |
+| The buffer keeps its count of codes 10 (`lines`; line_count/2 no longer walks the text) and the lowest change since a display drew it (`low`, `low_for`) | `standin/editor_text_buffer.esp` THE REDISPLAY'S BOOKKEEPING | OURS |
+| Pmacs's screen read in place from the gap buffer (the codes 10 found by search_character/5), counted from the line starts kept at the last drawing, rows above the first changed line kept, the mode line's codes and the echo line kept while unchanged; the two views read all their rows | `standin/pmacs_display.esp` REDISPLAY FROM WHAT CHANGED | OURS (nothing held or printed on how Pmacs redisplayed: pmacs.md and pmacs_program.md have only the screen form) |
+
+A hazard found on the way, kept in the comments: a VECTOR stored in a
+slot keeps its variables (kl0 resolve_value copies lists only), and a
+fail back unbinds them. So the fail back is opt-in, and pmacs_display
+keeps its mode line's key in separate slots. (The coordinator's loop,
+tried the same way, met it at once: above, "The remaining costs".)
+
+### Measured (this Mac; single runs, run serially; before = master 8f84e17e)
+
+The tutorial's events one key a batch (tutorial.py, 5,587 batches, T5
+included; the max is T5's drawing, not a key):
+
+| | before python3 | after python3 | before pypy3 | after pypy3 |
+|---|---|---|---|---|
+| max RSS | 14.6 GB | 298 MB | 11.0 GB | 715 MB |
+| Python blocks at the end | 202.6 M | 2.6 M | - | - |
+| choice points / trail, all processes, at the end | 133,087 / 27.8 M | 64 / 195 K | the same | the same |
+| per batch median / p99 | 32.6 / 84.2 ms | 2.4 / 5.0 ms | 9.8 / 85.4 ms | 0.8 / 8.7 ms |
+| whole run (batch times summed) | 204 s | 18 s | 72 s | 8 s |
+
+The long Pmacs edit (`test_live.long_edit(5)`: 200 lines typed, edits in
+the middle of the text, paging, two views, a second buffer and back,
+5,140 batches one key each):
+
+| | before python3 | after python3 | before pypy3 | after pypy3 |
+|---|---|---|---|---|
+| max RSS | 9.3 GB | 275 MB | 7.1 GB | 684 MB |
+| Pmacs choice points / trail at the end | 146,536 / 16.5 M | 10 / 857 | the same | the same |
+| per key median / p99 / max | 24.8 / 66.6 / 91.5 ms | 2.2 / 37.5 / 83.8 ms | 7.4 / 40.0 / 124 ms | 0.8 / 11.4 / 60.5 ms |
+
+One key typed in a Pmacs buffer: 2,952 kl0 steps (MEASURED by a trace,
+the display's part a few hundred), against 40-215 thousand before.
+
+### Same behaviour: the evidence
+
+- The 13 `live_sessions/*.script` headless: every batch's frame sha and
+  every file in the file system the same as 8f84e17e's. Step counts
+  moved (kl0 steps at the end): debugger_dialogue 156,601 -> 156,569,
+  debugger_rubout 166,828 -> 166,796, editor_menu 317,389 -> 211,114,
+  mendels_create 2,816,157 -> 2,818,091, mendels_net 4,042,491 ->
+  4,045,129, mendels_top_menu 2,806,881 -> 2,808,815, pmacs_edit
+  2,239,065 -> 925,362, pmacs_editor 407,848 -> 243,438, tour_pmacs
+  855,781 -> 367,328 (manipulator_hide, manipulator_reshape,
+  system_menu, tour unchanged). No step pin in the tests moved.
+- `tutorial.py`, `--t7`, `--placed`: output byte-identical to master's.
+- The long edit one key a batch: the same frame at every one of its
+  1,032 batches (one rep; pinned in test_live.py LiveMemory.LONG_EDIT)
+  and 5,140 batches (five reps), before and after.
+- test_live.py LiveMemory (test_leaf_cuts, test_pmacs_fails_back,
+  test_long_edit): injections J1-J7 OBSERVED in its docstring
+  (tools/injections/live_memory.json).
+- MENDELS's tape was not re-recorded: the PIMOS checkpoint PROMPT.pkl
+  the retape needs is not on this machine (its scratchpad link is
+  dangling); test_mendels's tape replay and the three MENDELS
+  live_sessions frames pass unchanged.

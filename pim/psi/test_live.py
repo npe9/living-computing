@@ -463,9 +463,23 @@ class LiveMemory(unittest.TestCase):
         codes 10.  The incremental redisplay (pmacs_display.esp REDISPLAY
         FROM WHAT CHANGED) is the other side of the digest.
 
-    Injections, OBSERVED (2026-12-08, pim-inject-run, each into the file
-    itself, restored by reversing the patch; this file run): see the
-    docstring's end, INJECTIONS."""
+    Injections, OBSERVED (2026-12-08, tools/inject_run.py
+    tools/injections/live_memory.json: each into the file itself, restored
+    by reversing the patch; these three tests run):
+      J1 editor_command_interpreter: the Pmacs loop recursive again
+         (fails_back never taken): test_pmacs_fails_back FAIL only.
+      J2 pmacs_display append/3's `[]` clause uncut: test_leaf_cuts FAIL
+         only.
+      J3 coordinator unpeel/1's `[]` clause uncut: test_leaf_cuts FAIL only.
+      J4 editor_text_buffer cut/3 does not count the codes 10 it cuts out:
+         test_long_edit FAIL only.
+      J5 pmacs_display: the rows above the point's line kept whenever the
+         change is below the first shown line (not below the point's
+         line's start): test_long_edit FAIL only.
+      J6 pmacs_display: the point line's kept start used even when the
+         text below it changed: test_long_edit FAIL only.
+      J7 pmacs_display: the mode line's codes kept when only the line
+         count changed: test_long_edit FAIL only."""
 
     # OBSERVED on master 8f84e17e (the whole-text redisplay, the recursive
     # loop): 1,032 batches
