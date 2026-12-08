@@ -11,7 +11,9 @@ nothing masked) until its first stop.
     python3 ref/pu/f4_count.py --segments [--jobs J] [--out DIR] [--limit L] START...
     python3 ref/pu/f4_count.py --segments-check     the pinned segments (SEG_PINNED) and the gate
     pypy3   ref/pu/f4_segments.py --sweep DIR [--jobs 3]   the sweep (sweep_starts()), one JSON per segment
-    python3 ref/pu/f4_segments.py --rank DIR [TSV]          the ranked stop list from a sweep's JSONs
+    pypy3   ref/pu/f4_segments.py --sweep DIR --distinct N   also the first goal start of each of
+                                                            N distinct goal codes
+    python3 ref/pu/f4_segments.py --rank DIR [TSV] [--mode spread|distinct]   the ranked stop list
 
 A START is a census instruction index; the segment begins at the first
 goal start (pimm.py's reduce(), a goal taken off its queue) at or after
@@ -45,7 +47,8 @@ THE PROJECTION (pimm.py's state -> the firmware's; OURS, every row):
            {HOOK, that goal's record} (pimf.suspend's form, record cell
            15 nil).  With more than one, or none left suspended, the
            variable's cell is left UNWRITTEN: the firmware's multi-goal
-           form is not held or run (loud on both sides).
+           form is not held or run (loud on both sides).  The one-goal
+           form is NOT discriminated by the pinned segments.
   R file   the boot's (f4_count.start), with R10 := a fresh record
            holding the current goal (as dispatch takes it), R14 := the
            projected ready chain, R03 / R06 as dispatch sets them
@@ -109,11 +112,16 @@ SEG_PINNED = {
     61000: (61113, 141, 'GAP', 'ref/pu', 'new_atom'),       # 4e8a, the atom supply (decision 8)
     233500: (233586, 7, 'GAP', 'pimf', 'wait_vector_N[02]'),  # past switch_on_non_list through a REFx
 }
-# The sweep's result (python3 ref/pu/f4_segments.py --sweep DIR under pypy3,
-# then --rank DIR ref/pu/f4_segments.tsv; OBSERVED 2026-12-08 on this
-# commit's code: 201 starts, 195 distinct goal starts, 316 s wall)
+# The sweep's result (pypy3 ref/pu/f4_segments.py --sweep DIR --distinct 3000,
+# then --rank DIR TSV --mode spread / distinct; OBSERVED 2026-12-08 on
+# this commit's code, 453 s wall, the route run dry): 'spread' = the 201
+# starts of sweep_starts() (195 goal starts); 'distinct' = the first goal
+# start of every goal code the route starts (1501: all of them)
 SWEEP_PINNED = {'segments': 195, 'GAP': 118, 'DIFF': 42, 'START-LIMIT': 35, 'matched': 3968,
-                'top': ('collect_list of a LISTx', 28)}
+                'top': ('collect_list of a LISTx', 28),
+                'distinct': 1501, 'd_GAP': 1187, 'd_DIFF': 187, 'd_START-LIMIT': 127,
+                'd_matched': 10685, 'd_rows': 135,
+                'd_top': ('read_variable_without_deref, no routine', 164)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
@@ -325,8 +333,8 @@ def project(m, base_p, base_st, pc):
     r[6] = (ST.INT, max(n0, 2))
     r[0x16] = (ST.INT, 2 + info['ready'] + info['susp'])
     if 'free_tags_boot' not in INJECTED:
-        # R19 / R1a's tag as after their first pop (VECT0x, the lists'
-        # link cells' tag; the carried run's R19 / R1a from boot0's 24 on)
+        # R19 / R1a's tag as after a pop (VECT0x, the lists' link cells'
+        # tag: the carried run holds 11:f200000f / 11:f3000004 at boot0's 101)
         r[0x19] = (F.pimf.VECT0x, base_st.r[0x19][1])
         r[0x1a] = (F.pimf.VECT0x, base_st.r[0x1a][1])
     if 'r15_int' not in INJECTED:
@@ -446,35 +454,52 @@ def base_state():
     return p, mf.s
 
 
-def sweep(starts, jobs=0, out_dir=None, limit=SEG_LIMIT, quiet=False, on_result=None):
+def sweep(starts, jobs=0, out_dir=None, limit=SEG_LIMIT, quiet=False, on_result=None, distinct=0):
     """pimm.py along the route; a segment at the first goal start at or
-    after each start index.  jobs 0: in this process, one after another;
-    jobs J: each segment in a forked child (at most J alive), its result
-    a JSON file in out_dir.  -> the results (jobs 0) or [] """
+    after each start index ('spread'), and with distinct N at the first
+    goal start of each goal code not yet started from, up to N of them
+    ('distinct').  jobs 0: in this process, one after another; jobs J:
+    each segment in a forked child (at most J alive), its result a JSON
+    file in out_dir.  -> the results (jobs 0) or [] """
     base_p, base_st = base_state()
     starts = sorted(set(starts))
     todo = list(starts)
     results = []
     alive = {}
+    seen = set()
 
     def reap():
         pid, _st = os.waitpid(-1, 0)
         alive.pop(pid, None)
 
     def at_goal(m, pc):
-        if not todo:
+        more = len(seen) < distinct
+        if not todo and not more:
             raise _Done()
-        if m.n < todo[0]:
+        spread = bool(todo) and m.n >= todo[0]
+        new = more and pc not in seen
+        if not spread and not new:
             return
         code = LOAD + pc
         if LOAD + len(m.im.cells) <= code < LOAD + len(m.cells):
             return                          # a stub's goal: the next goal start
-        want = todo.pop(0)
-        while todo and m.n >= todo[0]:
-            todo.pop(0)                     # starts that fall on the same goal
+        mode = []
+        if spread:
+            mode.append('spread')
+            want = todo.pop(0)
+            while todo and m.n >= todo[0]:
+                todo.pop(0)                 # starts that fall on the same goal
+        else:
+            want = m.n
+        if pc not in seen and len(seen) < distinct:
+            seen.add(pc)
+            mode.append('distinct')
+        if pc in seen and 'distinct' not in mode and not spread:
+            return
         if not jobs:
             res = run_segment(m, base_p, base_st, pc, limit)
             res['want'] = want
+            res['mode'] = mode
             results.append(res)
             if on_result:
                 on_result(res)
@@ -491,9 +516,12 @@ def sweep(starts, jobs=0, out_dir=None, limit=SEG_LIMIT, quiet=False, on_result=
             try:
                 res = run_segment(m, base_p, base_st, pc, limit)
                 res['want'] = want
+                res['mode'] = mode
             except BaseException as e:      # a crash is a result too
                 import traceback
-                res = dict(start=m.n, want=want, red=m.reductions, cls='CRASH',
+                res = dict(start=m.n, want=want, red=m.reductions, cls='CRASH', mode=mode,
+                           pc='%08x' % (LOAD + pc), stop_pc='-', kind='-', who='-', matched=0,
+                           words=0,
                            reason=repr(e), tb=traceback.format_exc()[-2000:])
                 code_ = 1
             with open(os.path.join(out_dir, 'seg_%010d.json' % m.n), 'w') as f:
@@ -504,7 +532,7 @@ def sweep(starts, jobs=0, out_dir=None, limit=SEG_LIMIT, quiet=False, on_result=
     m, dev = R.make(Seg)
     m.at_goal = at_goal
     try:
-        stop = R.drive(m, dev, until=lambda m: not todo)
+        stop = R.drive(m, dev, until=lambda m: not todo and len(seen) >= distinct)
     except _Done:
         stop = 'the last start taken'
     while alive:
@@ -642,8 +670,12 @@ def main(argv):
     if '--rank' in argv:
         d = argv[argv.index('--rank') + 1]
         res = load_dir(d)
+        if '--mode' in argv:
+            mode = argv[argv.index('--mode') + 1]
+            res = [r for r in res if mode in r.get('mode', ['spread'])]
         rows, counts = rank(res)
-        tsv = argv[argv.index('--rank') + 2] if len(argv) > argv.index('--rank') + 2 else None
+        i = argv.index('--rank') + 2
+        tsv = argv[i] if len(argv) > i and not argv[i].startswith('--') else None
         if tsv:
             write_tsv(rows, tsv)
         lim = counts.pop('limits')
@@ -653,6 +685,10 @@ def main(argv):
         print('   matched %d instructions in all (%d held words); %d segments ran 50 or more'
               % (sum(r.get('matched', 0) for r in res), sum(r.get('words', 0) for r in res),
                  sum(r.get('matched', 0) >= 50 for r in res)))
+        print('   breadth: %d distinct goal codes started from, %d distinct stop sites (pc),'
+              ' %d distinct GAP / DIFF rows; the most started-from code %d times'
+              % (len({r['pc'] for r in res}), len({r['stop_pc'] for r in res}), len(rows),
+                 max(sum(1 for r in res if r['pc'] == pc) for pc in {r['pc'] for r in res})))
         for i, r in enumerate(rows[:40], 1):
             print('%2d %-4s %-6s %-28s %3d first %d  %s' % (i, r['cls'], r['who'], r['kind'], r['n'],
                                                          r['first'], r['key'][:110]))
@@ -661,9 +697,10 @@ def main(argv):
         d = argv[argv.index('--sweep') + 1]
         os.makedirs(d, exist_ok=True)
         t0 = time.time()
-        _r, stop, n = sweep(sweep_starts(), jobs or 3, d, limit)
-        print('sweep: %d starts, route %s at %d, %.0f s wall' % (len(sweep_starts()), stop, n,
-                                                                 time.time() - t0))
+        cap = int(argv[argv.index('--distinct') + 1]) if '--distinct' in argv else 0
+        _r, stop, n = sweep(sweep_starts(), jobs or 3, d, limit, distinct=cap)
+        print('sweep: %d starts and %d distinct goal codes, route %s at %d, %.0f s wall'
+              % (len(sweep_starts()), cap, stop, n, time.time() - t0))
         return 0
     starts = [int(a) for a in argv[1:] if a.isdigit()]
     out_dir = argv[argv.index('--out') + 1] if '--out' in argv else None

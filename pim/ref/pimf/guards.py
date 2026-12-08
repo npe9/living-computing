@@ -74,8 +74,8 @@ def refx_value(v):
     ATOM) with its MRB off, as read_variable's (HELD 186).  F4 third
     milestone: HELD from MODEL-STARTED segments (f4_segments): LIST at
     switch_on_non_list (233,586 and 48 sweep segments), INT at
-    switch_on_non_integer (32 segments, 193.6M on), ATOM at wait (1);
-    other tags NOT run"""
+    switch_on_non_integer (32 segments, 193.6M on), INT / ATOM / STRGx at wait;
+    other tags NOT run (they still raise)"""
     if 'refx_mrb_keep' in pimf.INJECTED:
         return v
     if v[0] & ~1 in (INT, ATOM):
@@ -163,11 +163,12 @@ def wait_38c0(m):
         note_suspension(m, refs[-1])
         return
     if refs:
-        if len(refs) == 1 and refs[0][0] == REFx and 'refx_mrb_off' not in pimf.INJECTED:
-            m.setA(m.x, refx_value(v))
+        if len(refs) == 1 and refs[0][0] == REFx and v[0] & ~1 in (INT, ATOM, STRG) \
+                and 'refx_mrb_off' not in pimf.INJECTED:
+            m.setA(m.x, refx_value(v))      # other tags through a REFx NOT run
             return
         if len(refs) != 1 or refs[0][0] != REF:
-            raise Unreached('wait: chain %s' % refs)
+            raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
         free_refo(m, refs[0], m.R(0x19)[0])
 

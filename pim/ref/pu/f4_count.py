@@ -497,6 +497,7 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=()):
     the held words' run taken as a ref/pu stop (f4_segments: Exception,
     an engine error on a projected state is a stop, not a crash)"""
     caught = (PU.Unmodelled, KeyError) + tuple(catch)
+    caught_cmp = tuple(catch)
     out = dict(matched=0, words=0, kinds={}, stop=None, order_diff=None, pcs=[])
     while out['matched'] < limit:
         pc = m.npc
@@ -524,7 +525,10 @@ def loop(p, m, limit=LIMIT, verbose=False, guard=None, catch=()):
             out['stop'] = ('ref/pu', n, pc, name, str(e) if isinstance(e, (PU.Unmodelled, KeyError))
                            else '%s: %s' % (type(e).__name__, e))
             break
-        diffs = compare_step(m, p, pc)
+        try:
+            diffs = compare_step(m, p, pc)
+        except caught_cmp as e:
+            diffs = ['the compare failed: %s: %s' % (type(e).__name__, e)]
         if diffs:
             out['stop'] = ('DIFF', n, pc, name, '; '.join(diffs[:6]))
             break

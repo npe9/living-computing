@@ -16,7 +16,7 @@ rank	class	who	kind	segments	first_start	arms	reason
 15	GAP	pimf	get_nil	1	59138	REFo,REFo,INTo,- x1	get_nil: no routine
 16	GAP	pimf	get_atom[03]	1	60013	INTo,-,INTo,- x1	get_atom[03]: no routine
 17	GAP	ref/pu	set_vector_element	1	406365	REFo,VECTo,INTo,- x1	0e02: select d (WRBF clear) with EM1 1d: not decided (EM1 under 10 or over 1f, or used by another field)
-18	GAP	pimf	wait	1	13600073	REFx,ATOMx,REFx,ATOMx x1	wait: chain [(7, N)...]
+18	GAP	pimf	wait	1	13600073	REFx,ATOMx,REFx,ATOMx x1	wait: chain [(7, N)...] to TAG:V
 19	GAP	pimf	put_nil	1	26200022	REFo,VECTo,REFo,VECTo x1	put_nil: no routine
 20	GAP	pimf	string	1	186850118	ATOMo,-,REFx,ATOMx x1	string on TAG:V
 21	DIFF	DIFF	get_value	30	190320016	REFo,VECTo,REFo,REFo x30	r 19 pimf TAG:V, held TAG:V; mem ADDR pimf TAG:V, held TAG:V

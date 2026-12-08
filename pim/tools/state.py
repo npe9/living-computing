@@ -411,10 +411,12 @@ def pu_lines():
     import f4_segments as FS
     sp = FS.SWEEP_PINNED
     out[-1] += ('; F4 segments (f4_segments.py, MODEL-STARTED from pimm.py\'s census route, decision 1):'
-                ' %d starts to "Shell>>", %d GAP / %d DIFF / %d START-LIMIT, %d instructions matched;'
-                ' top GAP %s (%d segments); ranked list ref/pu/f4_segments.tsv'
-                % (sp['segments'], sp['GAP'], sp['DIFF'], sp['START-LIMIT'], sp['matched'],
-                   sp['top'][0], sp['top'][1]))
+                ' every goal code\'s first start, %d segments, %d GAP / %d DIFF / %d START-LIMIT,'
+                ' %d GAP/DIFF rows, top %s (%d) (ref/pu/f4_segments_distinct.tsv); 201 spread starts'
+                ' to "Shell>>", %d segments, %d GAP / %d DIFF / %d START-LIMIT (f4_segments.tsv)'
+                % (sp['distinct'], sp['d_GAP'], sp['d_DIFF'], sp['d_START-LIMIT'], sp['d_rows'],
+                   sp['d_top'][0], sp['d_top'][1], sp['segments'], sp['GAP'], sp['DIFF'],
+                   sp['START-LIMIT']))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
