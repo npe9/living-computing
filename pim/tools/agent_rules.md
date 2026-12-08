@@ -123,3 +123,11 @@ the practices learned in pim sessions.
 - Give: what was built, the evidence (commands and counts), the
   injections with their observed results, commits, files outside the
   brief that you touched, and open items.
+
+## Screenshots (owner, standing)
+
+Any milestone that changes what a screen shows (a SIMPOS application, the
+window system, the live view, PIMOS console) ends with PNGs of its notable
+points, rendered by the run's own `--png` path or `tools/winview`, saved
+under the scratchpad, and listed by absolute path in the report so the lead
+can send them to the owner.
