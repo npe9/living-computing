@@ -85,6 +85,7 @@ THE MACHINE (OURS, WAM-shaped as layers/KL0.md §3 describes KL0)
   (stand-in SIMPOS classes are step 3).
 """
 import collections
+import functools
 import csv
 import os
 import sys
@@ -199,7 +200,7 @@ class Functor:
 class Cons:
     # `frozen` is set (True) only on the list blt 3e freeze makes (see
     # Machine.op_frozen); unset elsewhere, read with getattr
-    __slots__ = ('args', 'frozen')
+    __slots__ = ('args', 'frozen', 'resolved')
 
     def __init__(self, car, cdr):
         self.args = [car, cdr]
@@ -737,6 +738,7 @@ class Machine:
                 raise ValueError('table row without an implementation: %r' % r['mnemonic'])
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
+        self.dec = {}           # exec1: decoded cells by pc (OURS, speed)
         # census recipes (step 3f, OURS): a send whose (name, arity) is in
         # this set raises CreatorStopped instead of being dispatched
         self.stop_before = None
@@ -845,19 +847,34 @@ class Machine:
         self.pc = (start, 0) if isinstance(start, Syn) else start
         self.cont = ('halt',)
         self.b0 = 0
+        dec = self.dec
         while True:
-            if self.pc is None:
+            pc = self.pc
+            if pc is None:
                 return
-            if self.pc == ('halt',):
+            if pc == ('halt',):
                 yield True
                 self.fail()
                 continue
             self.steps += 1
             if self.steps > self.max_steps:
                 raise StepLimit(self.steps)
-            self.exec1()
+            # exec1's decoded-cell path, inlined (speed, OURS)
+            d = dec.get(pc) if self.trace is None else None
+            if d is not None:
+                d()
+            else:
+                self.exec1()
 
     def exec1(self):
+        # Speed (2026-12-08, OURS, the same dispatch): a cell's handler and
+        # operands, once decoded, are kept by the pc (code, offset); a
+        # Code's cells and the handler table do not change after they are
+        # made.  The trace hook, a Syn and every refusal take the path below.
+        if self.trace is None:
+            d = self.dec.get(self.pc)
+            if d is not None:
+                return d()
         code, off = self.pc
         if isinstance(code, Syn):
             return self.syn(code, off)
@@ -873,7 +890,8 @@ class Machine:
             if fn is None:
                 raise Refusal('opcode', '%s %s (%s @%x)' % (key[0], key[1], code.id, off))
             v = c[3]
-            return fn(code, off, (v >> 16) & 255, (v >> 8) & 255, v & 255, v)
+            d = self.dec[self.pc] = functools.partial(fn, code, off, (v >> 16) & 255, (v >> 8) & 255, v & 255, v)
+            return d()
         if tag == 0x60:
             lo = c[2]
             if lo & 0x80:
@@ -885,12 +903,15 @@ class Machine:
             fn = self.handlers.get(key)
             if fn is None:
                 raise Refusal('opcode', 'atom cell %s (%s @%x)' % (key[1], code.id, off))
-            return fn(code, off, lo, Atom(code.sym(c[3])))
+            # atoms are interned (Atom.table): the same object every time
+            d = self.dec[self.pc] = functools.partial(fn, code, off, lo, Atom(code.sym(c[3])))
+            return d()
         if tag == 0xa0:
             fn = self.handlers.get(('table', '%04x' % c[2]))
             if fn is None:
                 raise Refusal('opcode', 'hash table %04x (%s @%x)' % (c[2], code.id, off))
-            return fn(code, off, c)
+            d = self.dec[self.pc] = functools.partial(fn, code, off, c)
+            return d()
         raise Refusal('code', '%s @%x: execution reached a data cell (%s)' % (
             code.id, off, P.show(dict(syms=code.t.symbols), c)))
 
@@ -2946,16 +2967,37 @@ class Machine:
         # bound variables replaced is OURS (how the PSI keeps a slot's
         # value from the global stack is not printed).  Vectors, strings
         # and objects are stored as they are (their identity matters).
+        #
+        # Speed (2026-12-08, OURS, the same values): a list cell this
+        # function made whose car is neither a variable nor an unmarked
+        # list, and whose cdr is a marked cell or a non-variable end, is
+        # marked `resolved`.  Such a list holds no variable along its
+        # spine or in its list cars, and list cells are never written
+        # after they are made (only a new structure's cells, in write
+        # mode), so copying it again would give the same cells with the
+        # same leaves: it is shared instead.  A slot's list that grows at
+        # its head ([X | Q!back]) or is stored as its own tail (Q!objects
+        # := E) was copied whole at every store (post_queue: 20 M cells
+        # over the tutorial's typed drive); now only the new cells are.
+        # A frozen list (blt 3e) is never marked, so its copy still drops
+        # the mark, as before.  Lists compare by structure (unify,
+        # same_term), never by identity.
         t = deref(t)
-        if not isinstance(t, Cons):
+        if not isinstance(t, Cons) or getattr(t, 'resolved', False):
             return t
         cars = []
-        while isinstance(t, Cons):
-            cars.append(self.resolve_value(t.args[0]))
+        while isinstance(t, Cons) and not getattr(t, 'resolved', False):
+            c = deref(t.args[0])
+            cars.append(self.resolve_value(c) if isinstance(c, Cons) else c)
             t = deref(t.args[1])
         out = t
+        ok = not isinstance(t, Var)
         for c in reversed(cars):
             out = Cons(c, out)
+            if ok and (isinstance(c, Var) or (isinstance(c, Cons) and not getattr(c, 'resolved', False))):
+                ok = False
+            if ok:
+                out.resolved = True
         return out
 
     def _int(self, t, what):
@@ -3960,17 +4002,24 @@ def _solve_send(self, recv, name, regs):
     self.b0 = 0
     self.pc = None
     self.dispatch(recv, name, len(regs))
+    dec = self.dec
     while True:
-        if self.pc is None:
+        pc = self.pc
+        if pc is None:
             return
-        if self.pc == ('halt',):
+        if pc == ('halt',):
             yield True
             self.fail()
             continue
         self.steps += 1
         if self.steps > self.max_steps:
             raise StepLimit(self.steps)
-        self.exec1()
+        # exec1's decoded-cell path, inlined (speed, OURS)
+        d = dec.get(pc) if self.trace is None else None
+        if d is not None:
+            d()
+        else:
+            self.exec1()
 
 
 Machine.solve_send = _solve_send

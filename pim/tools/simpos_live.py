@@ -76,6 +76,7 @@ Use:
 `live` starts the viewer itself (bsv/build-win/winview/winview, else
 $WINVIEW), on a socket in a temporary directory.
 """
+import gc
 import os
 import select
 import socket
@@ -119,6 +120,21 @@ STARTS = {
 def say(msg):
     sys.stderr.write('simpos_live: %s\n' % msg)
     sys.stderr.flush()
+
+
+def gc_quiet():
+    """At a quiet moment, everything the session has made so far is moved
+    out of Python's cyclic collector's reach (gc.freeze, CPython only).
+    kl0's heap only grows while a process keeps its choice points (the
+    trail holds every binding since the oldest), and a full collection over
+    it stopped a keystroke for up to 7.6 s after a few thousand keys typed
+    one at a time (2026-12-08, MEASURED, tutorial keys one batch each).
+    After a freeze a collection scans only what the next batch makes.
+    kl0's terms are freed by reference counting; a cycle made before a
+    freeze is never collected (kl0 makes one only for a variable bound to
+    a term that holds it, rare).  No effect on what runs.  OURS."""
+    if hasattr(gc, 'freeze'):
+        gc.freeze()
 
 
 # ------------------------------------------------------------ the input
@@ -404,6 +420,7 @@ class Session:
 
         def exchange(out):
             self.screen.flush()
+            gc_quiet()
             while not psi.shell:
                 b = next_batch()
                 if b is None:
@@ -466,6 +483,7 @@ class MendelsSession:
 
     def source(self):
         self.screen.flush()
+        gc_quiet()
         if getattr(self.psi, 'diverged', None) is not None and not self.told:
             self.told = True
             self.screen.set_title('MENDELS: past the tape, PIMOS sends nothing (--pimos PROMPT.pkl runs it)')
