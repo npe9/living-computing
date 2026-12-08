@@ -192,9 +192,9 @@ list.
    - It is the only ICOT microcode tool that a title names. No
      microassembler is held for the PSI or for the PU
      (`literature_gaps.md`).
-   - Whether its source format bears on the PIM/m PU micro-instruction
-     fields is UNKNOWN. Both reports are on disk, so reading them costs
-     no fetch.
+   - READ 2026-12-08 (`psi1_microassembler.md`): TR-021 chapter 4 prints
+     the PSI-I microword's fields and encodings (lineage for the PU's
+     DSTF/SC1F/SC2F/ALF, not its encoding); TM-161 is porting notes only.
 2. **PSI font editor** (TM-112, TM-115 on disk).
    - It is on the EXPERTS menu of SIMPOS 2.10 (TM-181; SECONDARY, per
      `trtm_progsys.md`).
