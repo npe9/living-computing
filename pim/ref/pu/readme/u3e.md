@@ -3237,6 +3237,18 @@ Checks: `ref/pu/u3e_blttbl.py` (8 static checks, 6 injections) and
   - Every module of the decompiled IPL, and the PIMOS KL1 source
     (pimos.tar.Z), for 3000-33ff literals: none. The IPL image loads at
     e0000000 (asm/kbn.py).
+  - Loaded data: on the PSI-I, dispatch tables were written by a
+    table-generation program, not by microcode (TR-021 §4.5, PDF p.27;
+    `docs/psi1_microassembler.md`; PRINTED for the PSI-I, INFERENCE for
+    the PU). So the loaded images were checked too, and none reaches the
+    region:
+    - pimm.MEkbn loads at 4200 (`asm/mekbn.py`), so 4200-189ff (decode
+      table, descriptors, images);
+    - pimm_ipl.kbn loads at e0000000, 18300 cells;
+    - sysinit's blocks are the ones above, 3000-320c and 3c00-40c8;
+    - the CSP writes MEkbn at 4200 only (`psi/csp_impl.py`).
+    A table-maker of the PSI-I kind is not held (cf.
+    `docs/named_not_held.md`).
 - **Printed design intent, TM-290** (PIMOS 第1版概念仕様書, March 1987,
   printed pp.30-31, read on the page image; PRINTED, Multi-PSI era):
   - Atoms without print names come only from built-ins.
@@ -3253,6 +3265,11 @@ Checks: `ref/pu/u3e_blttbl.py` (8 static checks, 6 injections) and
     then (24576, 8192)) into (10 : 68) / (10 : 69);
   - VPIM puts the cluster number at bit 24 (`_NEW_ATOM_CL_NUM_OFST`);
   - TM-290 says nothing of the 3000 + index table.
+- Lineage: the PSI-I's work-file register wf2d is 'scnt', the Symbol
+  Counter, beside wf2b ecr and wf2c mcr (TR-021 Table 4.1, PDF p.29;
+  `docs/psi1_microassembler.md`; PRINTED for the PSI-I). Read with
+  TM-290's per-PE ranges, (10 : 68) / (10 : 69) look like the multi-PE
+  form of a firmware symbol counter (INFERENCE for the PU).
 
 **What F4 needs.**
 - In the held boot order, the first new_atom (475) runs before any
