@@ -60,6 +60,10 @@ INJECT = {
     # variable takes the label without noting it (pimm.py's branch)
     'sonv_ref_label': 1152,
 }
+# Owner, 2026-12-07, "Follow firmware": u3e's pinned run stops at 475, so the
+# injections (all but two past it) and a second pinned compare run on the
+# old boot (START's network set-up skipped, OURS order, labelled;
+# record_u3e.record(old_order=True), u3e_ipl.IPL_OLD_ORDER_PINNED)
 
 
 def ref_state(boot):
@@ -69,8 +73,8 @@ def ref_state(boot):
     return s
 
 
-def run(verbose=False):
-    rec = RU.load(quiet=not verbose)
+def run(verbose=False, old_order=False):
+    rec = RU.load(quiet=not verbose, old_order=old_order)
     ref = ref_state(rec['boot'])
     st = ref.copy()
     m = pimf.Machine(st, rec['steps'][0]['pc'])
@@ -154,14 +158,14 @@ def main(argv):
         for name, want in INJECT.items():
             pimf.INJECTED.clear()
             pimf.INJECTED.add(name)
-            out = run()
+            out = run(old_order=True)
             got = out['fail'] and out['fail'][0]
             print('%-4s %-14s first unequal boundary %s, pinned %s%s'
                   % ('ok' if got == want else 'FAIL', name, got, want,
                      ': ' + out['fail'][2][0] if out['fail'] else ''))
             bad += got != want
         pimf.INJECTED.clear()
-        print('pimf_vs_u3e injections: %d of %d at the pinned boundary: %s'
+        print('pimf_vs_u3e injections (old boot, OURS order): %d of %d at the pinned boundary: %s'
               % (len(INJECT) - bad, len(INJECT), 'PASS' if not bad else 'FAIL'))
         return 1 if bad else 0
     if '--inject' in argv:
@@ -170,7 +174,8 @@ def main(argv):
             raise SystemExit('no injection %s (%s)' % (name, ', '.join(INJECT)))
         pimf.INJECTED.add(name)
         print('injected: %s' % name)
-    out = run('-v' in argv)
+    old = '--old-order' in argv
+    out = run('-v' in argv, old_order=old)
     if out['fail']:
         k, name, d = out['fail']
         print('FAIL %s %s: %s%s' % (k, name, '; '.join(d[:12]), ' ...' if len(d) > 12 else ''))
@@ -182,11 +187,20 @@ def main(argv):
         print('pimf vs u3e: %d/%d boundaries equal: %s' % (out['ok'], out['total'],
                                                          'PASS' if good else 'FAIL'))
         return 0 if good else 1
-    print('pimf vs u3e: %d/%d boundaries equal (R, A, memory, W1f, istr, the flags; no masked field; '
+    rc = 0 if good else 1
+    if not old:
+        o = run(old_order=True)
+        ogood = not o['fail'] and not o['end_diff'] and o['ok'] == o['total']
+        print('%s  the old boot (START 20a8-20c0 skipped, OURS order): %d/%d boundaries equal%s'
+              % ('ok  ' if ogood else 'FAIL', o['ok'], o['total'],
+                 '' if ogood else ': %s' % (o['fail'] and o['fail'][:2],)))
+        rc |= 0 if ogood else 1
+    print('pimf vs u3e%s: %d/%d boundaries equal (R, A, memory, W1f, istr, the flags; no masked field; '
           'no harness input, no projection; the start holds cell 201, u3_goals.CELL_201, an OURS'
           ' placement, INFERENCE); pimf alone %.0f instructions/s: %s'
-          % (out['ok'], out['total'], model_speed(), 'PASS' if good else 'FAIL'))
-    return 0 if good else 1
+          % (' (old boot, OURS order)' if old else '', out['ok'], out['total'], model_speed(),
+             'PASS' if not rc else 'FAIL'))
+    return rc
 
 
 if __name__ == '__main__':

@@ -99,8 +99,16 @@ def plaind(d):
     return {k: {kk: plain(v) for kk, v in d[k].items()} for k in PARTS}
 
 
-def record():
+def record(old_order=False):
+    """old_order: u3e_ipl's second run, the old boot (START's network
+    set-up 20a8-20c0 skipped, OURS order; u3e_ipl.IPL_OLD_ORDER_PINNED),
+    the only one that reaches instructions 476-1157 since the owner's
+    "Follow firmware" (2026-12-07)."""
     rec = {'boot': None, 'steps': []}
+    pinned = u3e_ipl.IPL_OLD_ORDER_PINNED if old_order else u3e_ipl.IPL_PINNED
+    full = 'ipl' in U3.START_FULL_PROGS
+    if old_order:
+        U3.START_FULL_PROGS.discard('ipl')
     cur = {}
     orig_setup, orig_run = SU.setup, PU.PU.run
     state = {'last': None, 'armed': None}
@@ -161,6 +169,8 @@ def record():
             out, n = U3.run(False, prog='ipl')
     finally:
         SU.setup, PU.PU.run = orig_setup, orig_run
+        if full:
+            U3.START_FULL_PROGS.add('ipl')
     lines = buf.getvalue().splitlines()
     # the step index k of each ran instruction, from u3_goals' own lines
     # (F3 (C) continued: 'fw K.J' lines are the firmware-order instructions
@@ -180,9 +190,9 @@ def record():
     rec['probe'] = npr
     if npr:
         del rec['steps'][len(rec['steps']) - npr:]
-    if out['matched'] != u3e_ipl.IPL_PINNED['matched']:
+    if out['matched'] != pinned['matched']:
         raise SystemExit('record_u3e: u3e matched %d, pinned %d' % (out['matched'],
-                                                                 u3e_ipl.IPL_PINNED['matched']))
+                                                                 pinned['matched']))
     if out['stop'] and len(ks) == len(rec['steps']) + 1:
         ks = ks[:-1]                # the stop's set-up raised: nothing ran
     if len(ks) != len(rec['steps']):
@@ -217,16 +227,17 @@ def source_hash():
     return h.hexdigest()
 
 
-def load(path=None, quiet=False):
-    """The record, re-recorded when missing or stale (source_hash)."""
-    path = path or DEFAULT
+def load(path=None, quiet=False, old_order=False):
+    """The record, re-recorded when missing or stale (source_hash);
+    old_order: the old boot's (record's old_order), cached apart."""
+    path = path or (DEFAULT_OLD if old_order else DEFAULT)
     want = source_hash()
     if os.path.exists(path):
         with open(path, 'rb') as f:
             rec = pickle.load(f)
         if rec.get('hash') == want:
             return rec
-    rec = record()
+    rec = record(old_order)
     rec['hash'] = want
     with open(path, 'wb') as f:
         pickle.dump(rec, f, protocol=4)
@@ -236,6 +247,7 @@ def load(path=None, quiet=False):
 
 
 DEFAULT = os.path.join(HERE, 'u3e_boundaries.pkl')
+DEFAULT_OLD = os.path.join(HERE, 'u3e_boundaries_old_order.pkl')
 
 
 def main(argv):

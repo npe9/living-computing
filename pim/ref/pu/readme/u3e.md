@@ -2893,3 +2893,178 @@ not reached in this milestone: the hop to send_to_PE/2 stays OURS.
   event_21df_off. The old ones now also move the new probes.
 - `tools/inject_run.py tools/injections/csp_after_start.json`: 16
   injections. The two new ones are init_peno_pe1 and init_context_0.
+
+## U3e, F3 family (C): the event arm past 4828 (2026-12-07)
+
+**Result: the event arm runs past 4828 into the packet reader and its
+type dispatch, and stops twice for missing values.** These are probes
+(`ref/pu/u3e_packet.py`). u3e's pins do not move (1148/1157, STOP 1157
+idle reached, PROBE 202 one step).
+
+**wpkbb / wpkbl (item 1): no held value.**
+- Searched by content: the held initialize's 89 words, PIMM.PARAM, and
+  pimmutil's parameter-file maker.
+  - The maker's area map has a Read Packet Buffer and no write buffer.
+  - Every held `.ptf` class that names wpkbb / wpkbl / wpkbwp / wpkbrp is
+    an address table: pimmcsp `csp_system_address_table` @3e4 / @3e8 /
+    @484 / @488, and the real Multi-PSI CSP's
+    `mpsicsp##csp_system_address_table` @3da / @3de.
+  - The held TR/TM PDFs have no text layer, so they were NOT searched.
+- Readers in image 2 (rassy immediates):
+  - b8 at 20a8 (START), 7511 and 7624;
+  - b9 at 7914-796d, the send side, not run;
+  - 0ee9 and 1b33 load b8 as a number.
+- The value is OURS: `WPKBB` / `WPKBL` = a0020000 / a0027fff, in area 10
+  past the SCSI records, the read buffer's size.
+  - NOT discriminated: no run reads the write buffer.
+  - Presence is discriminated (injection `wpkb_unlaid`: STOP 20ac).
+- The probes now run START's set-up in its own order, from 20a8. It
+  writes (10 : 18) wpkbwp := wpkbb and (10 : 19) := wpkbb. The other
+  writes are pinned in `START_ORDER_PINNED`.
+- **Finding, an owner decision.** In u3e's boot, START 20a8-20c0 (the
+  check `start_in_order`, a scratch run) writes (10 : 68) := {INT, 0}
+  at 20b4. That is over the OURS atom supply {ATOM, NEW_ATOM0}.
+  - u3e falls to 472 matched, STOP 475 new_atom 4e8a (CNDF 1 not known;
+    1e43 reads (10 : 68) = INT 0).
+  - So the held boot starts the atom supply at INT 0, and the first
+    new_atom takes another arm than pimm.py's.
+  - The options: keep the OURS supply laid after START, or follow the
+    firmware's arm. Not tuned here. u3e keeps `CRR_ARM_END` 20a9.
+
+**START's own 2056-2061 now run in u3e's boot.**
+- Where: after 208e's call, in START's order (`u3_goals.START_CLEARS`,
+  for `START_CLEAR_PROGS` = {'ipl'}).
+- What they do: they fill [be] - 40 .. (240 words) through 2059's call
+  209b. Through 2099, with MAR1 := a9 / ad / c9 / cb (each mask cell,
+  the base the cell before), they fill the four hash tables behtb,
+  bihtb, srhtb and sridhtb with {ATOMo, 0}: 6720 writes in 6750 words.
+- The pins are unchanged. The packet arm's import lookup reads these
+  cells (injection `start_clears_off`: STOP 1f64).
+
+**4828 (item 2): S1 select 0 with WRBF set = DR.**
+- `pu.DR_SEL_WRBF_WORDS`, filled by the probe.
+- rassy's sc1f/7 prints 'dr' for select 0 with WRBF 0 and 1 alike
+  (HELD-SOURCE; the note at `RULES['s1_imm_wrbf']`).
+- 4828's WRBF belongs to its DSTF (W1d).
+- R00 has no writer, since DSTF 0 is no destination.
+- XR := istr, 4827's read (SC1F e, EM1 22, WRBF clear: the DR_SREG form).
+- Discriminated:
+  - istr bit 15 (OURS 0 otherwise) turns 482b's branch to 7b36, an arm
+    not run (`istr_bit15`);
+  - off, STOP 4828 on R00 (`dr_4828_off`).
+
+**The chain** (word-scoped, the `PACKET_*` sets, INFERENCE unless named):
+- 4829: S2 select d with WRBF set = EM3 (as 4c5f), YR := 1, and 'xr
+  shift_left 10' on istr.
+- 482b: sub_with_one (wp - rp - 1: 57 bytes wait).
+- 482f: pstr bit 17.
+- 4832: carry (rp + 200 against rpkbl).
+- **STOP 4833 (event_arm): (10 : 9) never written.**
+  - It is read at 482f, put {INTo, it} at 4833, and stored back at 4837.
+  - No held writer: it is not among the held initialize's 89 words or
+    START's writes.
+  - The CSP's (10 : N) list goes 8, 10, so 9 has no name.
+  - The u3e state has the free lists (10 : 3)-(10 : 8) and
+    (10 : a)-(10 : d), but not 9.
+- The probe `event_arm_c9` lays (10 : 9) = {INT, 0} (OURS, as cleared
+  memory) and runs on:
+  - 4845 calls 42d0, the packet reader. 42d1 reads the first byte (100:
+    the start mark, value 0) and compares it with peno. 41ee-41f0 read
+    the next bytes. 41f0 is MCF set_exsw02 (rassy name, HELD-SOURCE; one
+    flag with its cond, as exsw00's pair).
+  - **The packet type dispatch.** 4846 alu := the byte, 4847 jr := it
+    (DSTF e EM1 10, the previous word's ALU), 4848 goto 4800 | jr & f
+    (as 1da3's multiway). Type 0 -> 4800 -> 11f0 -> 4249.
+  - 41fa-4200 assemble a 32-bit word from four bytes: shifts 24 / 16 / 8;
+    41fd-4200 MCF EM1 30 = rassy mc1 key 3 '++ sr', R01 + 1
+    (`pu.MCF_30_SR_WORDS`, HELD-SOURCE name). The words are ff00000f and
+    7fffffff (41fb's amount is discriminated: `shift_41fb_16` changes
+    the entry).
+  - 1f5e-1f78: the black import hash table lookup (bihtb a0010c00, mask
+    7ff). Slot 3 is empty, so 1f48-1f4d take an entry from (10 : 1e) and
+    1f72-1f78 write it: [a0011400..] = {01:ff00000f, 7fffffff, 1, ..,
+    nil}, and slot 3 := a0011400. This reads as an import of the FEP's
+    exported variable (INFERENCE).
+  - **STOP 4258:** JMPF 8 with CNDF 7 EM1 28, rassy's 'cond tag0'
+    (`pu.COND_UNKNOWN`). Not decided.
+- NOT discriminated:
+  - (10 : 9)'s value: 0 against any single bit gives the same run, and
+    ffff returns at 4839 (`cell9_ffff`);
+  - the shifts at 41fc / 424a / 424e;
+  - wpkbb's value.
+
+**The counted path past 1157: still blocked.**
+- The held boot (start(pimos, 20c)) throws no goal.
+- No held idle loop reaches the poll 035c.
+- So the probes still enter by OURS calls.
+
+Next:
+- 4258's 'cond tag0' (rassy keys 28 / 29), then the rest of the type-0
+  packet;
+- the order of top:go1/4's first `supply_atom_number` against the
+  IPL's first new_atom (below);
+- a path from idle to the poll (21a1's run-out arm, or HALT's PMPF arm).
+
+**Injections, OBSERVED** (`u3e_packet.py --inject`, each failing only the
+checks in the file's header): 12 new, 26 in all, all caught.
+
+## U3e: START in the firmware's own order (owner, 2026-12-07)
+
+**Owner decision, 2026-12-07, in-session, on the (10 : 68) question:
+"Follow firmware".**
+
+- **What changed.** u3e's boot runs START 209f-20c0 whole, in its own
+  order (`u3_goals.START_FULL_PROGS`, `START_NET_END` 20c0). wpkbb / wpkbl
+  are laid first (`u3_goals.WPKB`, OURS). 20b4 writes (10 : 68) := {INT,
+  0} over the OURS atom supply.
+- **The new pin.** 472 of 1157 matched, 19663 words, STOP 475 new_atom
+  4e8a, CNDF 1 (was 1148 / 1157 idle, 23421 words). PROBE 202's halt and
+  the 1150.x steps no longer run.
+- **The path to the stop.**
+  - 1e43 reads (10 : 68) = INT 0, and 1e45 branches to 1e54.
+  - 4e4f is shared by three slow arms: 1e02, 1e54 (new_atom) and 1f28.
+    It backs MAR1 up from R04 and calls 4e84.
+  - 4e84-4e88 read [3200 + (R00 >> 24)]. 1980 and 1b88 index the same
+    table by a top byte. Nothing in this boot writes 3200.
+  - What the table is (INFERENCE): per-cluster atom counters, indexed by
+    the cluster byte. Source: TM-1044 (VPIM) §2 アトム, checked in the held
+    LaTeX `DOCUMENT/TM-1044.j/s2.tex` lines 248-266 (printed p.23), not the
+    OCR. An atom number is 32 bits:
+    - the upper 8 bits are the cluster number, or 0xFF for OS-reserved
+      atoms;
+    - the lower 24 bits are the cluster-local number, from 1;
+    - [] is 0x00000000.
+    new_atom builds numbers this way, so they are unique system-wide. The
+    footnote says a real machine need not use VPIM's bit layout. Here R00
+    is {INT, 0}, so the index is cluster 0.
+- **How the held code fills the supply.** top:go1/4 is decompiled held
+  binary (`ref/pimm/lockstep_atom.py`; no held source):
+  - it first calls `supply_atom_number(512, 15872, _)`;
+  - then `atom_number_server(..., 16384, 8192, 16777216, ...)` hands out
+    blocks of 8192.
+  - supply_atom_number is entry 1e5c. Through 0d88 / 1e60 it addresses
+    a0000068 ((10 : 68)).
+  - In pimm.py's 1157-step stream no supply_atom_number comes before
+    new_atom at 475. So which comes first in the held boot is open.
+  - u3e's ATOM_SUPPLY values stay **OURS**. VPIM's i_InitNewAtomCounter
+    (ATOM:0, a counter with no supply) is a comparison only.
+- **What still runs the old boot (OURS order, labelled).**
+  - `u3e_ipl.py` runs it second, pinned at the old figures
+    (`IPL_OLD_ORDER_PINNED`: 1148 / 1157, PROBE 202), so the checks of
+    instructions 476-1157 and their injections keep a run that reaches
+    them (without it, 100 u3e injections were lost).
+  - `u3e_packet.py`'s probes boot with START's network set-up skipped,
+    the only boot that reaches 1157. Their numbers are unchanged.
+  - `ref/pimf/pimf_vs_u3e.py` compares the 472 boundaries (472/472
+    equal) first, then the old boot's 1152 boundaries (1152/1152) as a
+    second pinned compare. Its 8 injections run on the old boot
+    (`record_u3e.load(old_order=True)`, cached apart in
+    `u3e_boundaries_old_order.pkl`), since 6 of them sit past 472.
+  - `ref/pu/routine_check.py` samples the old boot's record (to k 1152).
+- **Pins moved.**
+  - `pu_coverage` 1187 -> 1220 (both runs; START's network set-up and
+    new_atom's empty-supply arm are new words).
+  - `u4_lockstep` ipl (43573, 1, '4e8a', 2544): the Bluespec PU matches
+    the stop; the old boot is the run `ipl_old_order` (47335, 0, None,
+    6354).
+  - BSV coverage 1220.

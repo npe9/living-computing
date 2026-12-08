@@ -443,6 +443,33 @@ suite at the end.
     and a read packet, then starts the PE at KL1-B 200. So nothing held
     carries the run past 1157. Missing: cell 200's code, the firmware's
     packet-receive path, and the pseudo PE processes in the start step.
+  - The event arm past 4828 (2026-12-07, probes; `ref/pu/readme/u3e.md`
+    "the event arm past 4828"): 4828's select 0 with WRBF set is DR
+    (rassy, HELD-SOURCE name). Two values are missing. (10 : 9) has no
+    held writer, so the probe lays it as OURS INT 0. With it, the packet
+    reader, its type dispatch (4848, goto 4800 | jr) and a black import
+    entry run, to STOP 4258 ('cond tag0'). wpkbb / wpkbl have no held
+    value (OURS). START's own hash-table clears 2056-2061 now run in
+    the boot.
+  - **Owner decision, 2026-12-07, in-session: "Follow firmware".** u3e's
+    boot runs START 209f-20c0 whole, in the firmware's order
+    (`u3_goals.START_FULL_PROGS`). 20b4 writes (10 : 68) := {INT, 0}
+    over the OURS atom supply, so u3e is pinned at 472 of 1157, STOP
+    475 new_atom 4e8a (was 1148 / 1157 idle). The empty-supply arm 1e45
+    -> 1e54 -> 4e4f -> 4e84 reads [3200 + (R00 >> 24)], which nothing
+    in this boot writes. The held fill of (10 : 68) is top:go1/4's
+    atom-number server (decompiled held binary, `ref/pimm/
+    lockstep_atom.py`): `supply_atom_number(512, 15872, _)`, then
+    blocks of 8192 from 16384. supply_atom_number (entry 1e5c) is not
+    in pimm.py's 1157-step stream before 475, so that order is open,
+    and the supply values stay OURS. pimf_vs_u3e compares 472/472; the
+    packet probes run on the old boot (START's network set-up skipped,
+    OURS order, labelled), and `u3e_ipl.py` runs that old boot second,
+    pinned at 1148 / 1157, so the injections past 475 keep a run;
+    pimf_vs_u3e's second compare (1152/1152) and its 8 injections, and
+    routine_check's samples, use the old boot's record too.
+    Pins moved: coverage 1187 -> 1220; lockstep ipl (43573, 1, '4e8a',
+    2544), ipl_old_order (47335, 0, None, 6354).
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
 - **Progress, family (D), first milestone (2026-12-06, SYNTHETIC;

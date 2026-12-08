@@ -111,7 +111,7 @@ import pu as PU  # noqa: E402
 M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
         'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep',
-        'check_pu', 'u2_append', 'ipl', 'ipl_end_word')
+        'check_pu', 'u2_append', 'ipl', 'ipl_end_word', 'ipl_old_order')
 # runs made of several PU instances (one per case), labelled GROUP.k
 GROUPS = ('check_pu', 'u2_append')
 # The pinned lockstep table (compare FAILs on any change): run -> (held
@@ -328,7 +328,16 @@ PINNED = {
     # (INFERENCE), halt's 27 words run after the last pinned point (0ef5 a
     # shift word, mirrored), 5 more pokes (the probe's cell, MDR1 OURS, R04 ...);
     # was (40558, 0, None, 6349)
-    'ipl': (40585, 0, None, 6354),   # (37447, 0, None, 2993) before U3e step 18
+    # F3 (C), the event arm past 4828 (2026-12-07): + 6750 words, START's own
+    # 2056-2061 hash-table clears in u3e's boot (u3_goals.START_CLEARS; the
+    # clears run 6750 words alone), pokes unchanged; was (40585, 0, None, 6354)
+    # owner, 2026-12-07, "Follow firmware": START 20a8-20c0 in its own order,
+    # u3e stops at 475 new_atom 4e8a, the stop matched by the Bluespec PU
+    # (#50 CNDF 1); was (47335, 0, None, 6354)
+    'ipl': (43573, 1, '4e8a', 2544),
+    # u3e_ipl's second run, the old boot (START 20a8-20c0 skipped, OURS
+    # order): the pin 'ipl' had before "Follow firmware"
+    'ipl_old_order': (47335, 0, None, 6354),   # (37447, 0, None, 2993) before U3e step 18
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
@@ -336,7 +345,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1170, psi_run=0)   # PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1220, psi_run=0)   # Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -738,6 +747,8 @@ def record():
 
     def run(verbose=False, entry=None, prog=None):
         LABEL[0] = (prog or 'append2') + ('_short' if U3.CRR_SHORT[0] is not None else '')
+        if LABEL[0] == 'ipl' and 'ipl' not in U3.START_FULL_PROGS:
+            LABEL[0] = 'ipl_old_order'      # u3e_ipl's second run, the old boot
         if U3.COLD_ECR:
             LABEL[0] = 'ecr_probe'          # crr_proceed with the cold start's 2038
         if entry == U3.PMPF_SET_ENTRY:

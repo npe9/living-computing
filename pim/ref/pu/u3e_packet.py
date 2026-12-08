@@ -104,13 +104,15 @@ and the two send_to_PE/2 (psi/csp_after_start.network_words()) and peno
 by psi/test_csp_after_start.py test_init), and enters with micro calls
 (OURS entries):
   - receive: 46eb alone: STOP 46f0, (10 : 1a) rpkbwp never written.
-  - receive_after_start_net: START's network set-up 20a9-20c0 first (OURS
-    order; START, entry 37b, runs it inside its call to 209f before the
-    boot, u3e stops at u3_goals.CRR_ARM_END = 20a9), which writes (10 :
-    1a) := [ba] (20ae), (10 : 1b) := [ba] - 1 (20af).  Out of START's
-    order 20aa's read takes the MAR of the word before (e0004780), so its
-    writes to (10 : 18), (10 : 19), 44, 47, 4c, 67, 68, 6a, 800, 900 are
-    not evidence.  Then 46eb runs to its return: the 87 network bytes
+  - receive_after_start_net: START's network set-up 20a8-20c0 first (OURS
+    order after u3e's 1157; START, entry 37b, runs it inside its call to
+    209f before the boot, u3e stops at u3_goals.CRR_ARM_END = 20a9), in
+    its own order since 2026-12-07 (from 20a8, with wpkbb / wpkbl laid,
+    WPKBB / WPKBL, OURS): (10 : 18) wpkbwp := wpkbb, (10 : 19) wpkbrp :=
+    wpkbb, (10 : 1a) := [ba] (20ae), (10 : 1b) := [ba] - 1 (20af), and 44,
+    47, 4c, 67, 68, 6a, 800, 900 (START_ORDER_PINNED).  (Before, from
+    20a9, 20aa's read took the word before's MAR and those writes were not
+    evidence.)  Then 46eb runs to its return: the 87 network bytes
     land at rpkbb a0003000..a0003056 in order, rpkbwp := a0003057, the
     entry's pointers := 30001808, pstr := 100000.
   - receive_wrap / receive_ahead: the same with OURS ring pointers after
@@ -127,45 +129,100 @@ by psi/test_csp_after_start.py test_init), and enters with micro calls
     clear on the select-0 word) nor 3e40's (WRBF on the reading word): DR
     vs R00 NOT decided, so not admitted.
 
-START IN ITS OWN ORDER (item 1; not run in u3e): 20a8 YR := b8, 20a9
-MAR1 := b8, 20aa reads [b8] = wpkbb (mreg/2 @3e4).  No held source writes
-b8: PIMM.PARAM has no wpkbb / wpkbl line, the held initialize writes 89
-words and not b8 / b9 (psi/csp_after_start.check_init), `clear` writes
-nothing on the pseudo CSP.  Run so (u3_goals.CRR_ARM_END 20c0, scratch),
-the boot stops at 20ac (CCF: write of MDR1, read from memory never
-written).  START's set-up also writes (10 : 68), the OURS atom supply
-(u3e ATOM_SUPPLY), so it cannot simply be added to the boot.
+START IN ITS OWN ORDER (item 1): 20a8 YR := b8, 20a9 MAR1 := b8, 20aa
+reads [b8] = wpkbb (mreg/2 @3e4).  No held source gives b8 / b9 (WPKBB's
+note: searched by content, the held initialize's 89 words, PIMM.PARAM,
+pimmutil's parameter-file maker, every held .ptf class naming them; the
+held TR/TM PDFs have no text layer and were not searched): OURS values,
+u3_goals.WPKB.  START itself writes (10 : 68) := {INT, 0} (20b4) over the
+OURS atom supply (u3e ATOM_SUPPLY: {ATOM, NEW_ATOM0}); u3e falls from 1148
+to 472 matched, STOP 475 new_atom 4e8a (1e43 reads (10 : 68) = INT 0,
+1e45 -> 1e54 -> 4e4f -> 4e84, which reads [3200 + (R00 >> 24)], never
+written).  OWNER DECISION, 2026-12-07, in-session: "Follow firmware".  So
+u3e's boot runs START 209f-20c0 whole (u3_goals.START_FULL_PROGS) and its
+pins are 472 / STOP 475; the check start_in_order is that pinned run.  The
+probes below start from the boot with START's network set-up skipped (the
+only boot that reaches 1157: OURS order, labelled), so they keep their
+numbers.
 
-INJECTIONS (--inject NAME), OBSERVED 2026-12-07, 14 of 14 caught, each
-fails only the checks named:
-  - no_net_words (the network words not laid): net_words, poll, poll_empty,
-    receive_after_start_net, receive_wrap, receive_ahead, event_arm
-  - entry_46ec (enter at 46ec, one word late): receive,
-    receive_after_start_net, receive_wrap, receive_ahead (event_arm enters
-    through 21dc's held call, so it does not move)
-  - skip_start_net (no 20a9-20c0 before the routine): receive_after_start_net,
-    receive_wrap, receive_ahead, event_arm
-  - rpkb_swap (PIMM.PARAM's rpkbb / rpkbl swapped in the state): receive,
-    receive_after_start_net, receive_wrap, receive_ahead, event_arm
-  - guard_bit_18 (the guard read as 31 - EM1 - 1): guard
-  - callers_jumps_only (the flow scan keeps jumps only): callers,
-    poll_callers
-  - routine_imm_em1 (the immediates read as EM1 alone): routine,
-    bit19_writers
-  - peno_unlaid (peno not laid): poll, poll_empty, receive_after_start_net,
-    receive_wrap, receive_ahead, event_arm
-  - cnd1_46f1_borrow: receive_after_start_net, receive_wrap, receive_ahead,
-    event_arm (the arms swap: 224 / 226 words, the same writes, except
-    receive_wrap: 32 bytes to rpkbl, 55 past it into srhtb a000b000..,
-    rpkbwp := a000b037)
+THE EVENT ARM PAST 4828 (2026-12-07, ref/pu/readme/u3e.md "the event arm
+past 4828"; word-scoped readings, the PACKET_* sets, INFERENCE unless
+named):
+  - 4828 S1 select 0 with WRBF set = DR (pu.DR_SEL_WRBF_WORDS): rassy's
+    sc1f/7 prints 'dr' for select 0 with WRBF 0 and 1 alike (HELD-SOURCE);
+    the word's WRBF is its DSTF's (W1d); R00 has no writer (DSTF 0 is no
+    destination).  XR := istr (4827's read).  Discriminated: istr bit 15
+    turns 482b's branch to 7b36 (injection istr_bit15); off, STOP 4828
+    (dr_4828_off).
+  - 4829 S2 select d with WRBF set = EM3 (pu.S2_IMM_WRBF_WORDS, as 4c5f),
+    YR := 1; 4829 / 482f 'xr shift_left EM1' (istr bit 15, pstr bit 17),
+    482b sub_with_one (wp - rp - 1, the bytes waiting), 4832 carry (rp +
+    200 against rpkbl).
+  - STOP 4833 (event_arm): (10 : 9) never written.  No held source writes
+    it (CELL9's note).  event_arm_c9 lays it {INT, 0} (OURS) and runs on:
+    4835 shift, 4837 stores it back; 4845 calls 42d0, the packet reader:
+    42d1 reads the first byte (100: the start mark, value 0) against peno,
+    41ee-41f0 (41ee shift, 41f0 MCF set_exsw02: rassy name, HELD-SOURCE;
+    flag as exsw00's pair, INFERENCE) read the next bytes;
+  - 4846 alu := the byte, 4847 jr := it (DSTF e EM1 10, the previous
+    word's ALU, as pu.SPECIAL_DST_WORDS), 4848 goto 4800 | jr & f
+    (pu.MULTIWAY_JR_WORDS, as 1da3): THE PACKET TYPE DISPATCH, type 0 ->
+    4800 -> 11f0 -> 4249;
+  - 41fa-4200: a 32-bit word from four bytes (41fb / 41fc shifts 24 / 16,
+    41fe by YR 8; 41fd-4200 MCF EM1 30 = rassy mc1 key 3 '++ sr', R01 + 1:
+    pu.MCF_30_SR_WORDS, HELD-SOURCE name), twice: ff00000f, 7fffffff;
+    424a / 424e shifts;
+  - 1f5e-1f78: the black import hash table lookup (bihtb a0010c00, mask
+    [ad] 7ff; 1f63 sub_with_one, 1fc5 / 1f78 ADF 3): slot 3 is empty
+    ({ATOMo, 0}, cleared by START's own 2056-2061, now in u3e's boot:
+    u3_goals.START_CLEARS), so 1f48-1f4d take an entry from (10 : 1e)
+    and 1f72-1f78 write it: [a0011400..] = {01:ff00000f, 7fffffff, 1, ..,
+    nil}, slot 3 := a0011400 (an import of the FEP's exported variable,
+    INFERENCE);
+  - STOP 4258: JMPF 8 with CNDF 7 EM1 28, rassy's 'cond tag0' (pu
+    COND_UNKNOWN): not decided.
+  NOT discriminated: (10 : 9)'s value other than its low half all ones
+  (0 against any single bit: the same run; ffff returns at 4839:
+  cell9_ffff); the shift amounts at 41fc / 424a / 424e; wpkbb's value.
+
+INJECTIONS (--inject NAME), OBSERVED 2026-12-07 (re-run after the event arm
+past 4828), 26 of 26 caught, each fails only the checks named (sub1_4704_plain
+now plains every PACKET_SUB1_WORDS word):
+  - no_net_words: net_words, receive_after_start_net, receive_wrap,
+    receive_ahead, poll, poll_empty, event_arm, event_arm_c9
+  - entry_46ec: receive, receive_after_start_net, receive_wrap,
+    receive_ahead
+  - skip_start_net: receive_after_start_net, receive_wrap, receive_ahead,
+    event_arm, event_arm_c9
+  - rpkb_swap: receive, receive_after_start_net, receive_wrap,
+    receive_ahead, event_arm, event_arm_c9
+  - guard_bit_18: guard
+  - callers_jumps_only: callers, poll_callers
+  - routine_imm_em1: routine, bit19_writers
+  - peno_unlaid: receive_after_start_net, receive_wrap, receive_ahead,
+    poll, poll_empty, event_arm, event_arm_c9
+  - cnd1_46f1_borrow: receive_after_start_net, receive_wrap,
+    receive_ahead, event_arm, event_arm_c9
   - j1_46fb_4707_off: receive_after_start_net, receive_wrap,
-    receive_ahead (each returns at 4708 after 42 words, 0 bytes copied),
-    event_arm (STOP 21ca, pstr keeps bit 19)
+    receive_ahead, event_arm, event_arm_c9
   - adf3_46fe_off: receive_after_start_net, receive_wrap, receive_ahead,
-    event_arm
-  - sub1_4704_plain (a - b): event_arm
-  - shift_035f_off: poll, poll_empty, event_arm
-  - event_21df_off: event_arm
+    event_arm, event_arm_c9
+  - sub1_4704_plain: event_arm, event_arm_c9
+  - shift_035f_off: poll, poll_empty, event_arm, event_arm_c9
+  - event_21df_off: event_arm, event_arm_c9
+  - wpkb_unlaid: start_in_order, receive_after_start_net, receive_wrap,
+    receive_ahead, event_arm, event_arm_c9
+  - start_clears_off: event_arm_c9
+  - dr_4828_off: event_arm, event_arm_c9
+  - istr_bit15: event_arm, event_arm_c9
+  - s2imm_4829_off: event_arm, event_arm_c9
+  - cnd1_4832_off: event_arm, event_arm_c9
+  - cell9_ffff: event_arm_c9
+  - jr_4847_off: event_arm_c9
+  - jr_dispatch_off: event_arm_c9
+  - exsw02_off: event_arm_c9
+  - sr_mcf30_off: event_arm_c9
+  - shift_41fb_16: event_arm_c9
 """
 import contextlib
 import copy
@@ -181,7 +238,30 @@ import u3e_ipl as E  # noqa: E402
 
 U3, PU = E.U3, E.PU
 ENTRY = 0x46eb
-START_NET = 0x20a9            # START's network set-up, 20a9-20c0 (a return)
+START_NET = 0x20a8            # START's network set-up in its own order, 20a8-20c0 (a return)
+# wpkbb [b8] / wpkbl [b9], the write packet buffer's base and limit (names
+# HELD: the CSP's csp_system_address_table mreg/2 @3e4 / @3e8, and the
+# real Multi-PSI CSP's mpsicsp##csp_system_address_table @3da / @3de).
+# VALUES OURS: no held source gives them (the held initialize's 89 words,
+# PIMM.PARAM and pimmutil's parameter-file maker, whose area map has a Read
+# Packet Buffer and no write buffer; every held .ptf class naming them is
+# one of those two address tables, ptfdump).  Placed in area 10 past the
+# SCSI records (10 : 15c00), the read buffer's size (8000 words).  Readers
+# (image 2, rassy immediates): b8 at 20a8 (START), 7511, 7624, b9 at
+# 7914-796d (the send side, not run); 0ee9 / 1b33 load b8 as a number.
+# Laid (OURS order) before START's set-up runs; START writes them into
+# (10 : 18) wpkbwp, (10 : 19) wpkbrp.  The value is NOT discriminated
+# (no run reads the write buffer); presence is (injection wpkb_unlaid).
+WPKBB, WPKBL = U3.WPKB[0xb8], U3.WPKB[0xb9]     # u3_goals.WPKB (OURS)
+# (10 : 9): read and written back by the event arm's 482f-4837 (MDR1 :=
+# [(10 : 0) + 9], 4833 {INTo, it}, 4835 its bit 17 tested, 4837 stored).
+# No held source writes it (not among the held initialize's 89 words, not
+# among START's 20a8-20c0 writes, not in the CSP's (10 : N) list, which
+# goes 8, 10); the u3e state has the free lists (10 : 3)-(10 : 8) and
+# (10 : a)-(10 : d) and not 9.  The probe event_arm_c9 lays it {INT, 0}
+# (OURS, as cleared memory) to run the arm on.
+CELL9 = 0xa0000009
+CELL9_VALUE = [(0, 0)]
 POLL = 0x035c                 # the network poll, 035c-0366 (a return)
 EVENT_ARM = 0x21d7            # proceed's event arm (pstr tested bit by bit)
 
@@ -205,11 +285,21 @@ BIT19 = 1 << 19
 
 # word-scoped readings (module docstring "THE ROUTINE RUN"), put into pu.py's
 # sets only while a probe runs (admitted())
-PACKET_CND1_WORDS = {0x46f1, 0x46fb, 0x4707, 0x4709}
+PACKET_CND1_WORDS = {0x46f1, 0x46fb, 0x4707, 0x4709, 0x4832}
 PACKET_J1_CNDF_WORDS = {0x46fb, 0x4707}
-PACKET_SHIFT_WORDS = {0x035f, 0x46f5, 0x21df}
-PACKET_ADF3_WORDS = {0x46fe}
-PACKET_SUB1_WORDS = {0x4704}
+PACKET_SHIFT_WORDS = {0x035f, 0x46f5, 0x21df, 0x4829, 0x482f, 0x4835, 0x41ee, 0x41fb, 0x41fc, 0x41fe, 0x424a, 0x424e}
+PACKET_ADF3_WORDS = {0x46fe, 0x1fc5, 0x1f78}
+PACKET_SUB1_WORDS = {0x4704, 0x482b, 0x1f63}
+PACKET_DR_SEL_WRBF_WORDS = {0x4828}    # S1 select 0 = DR with WRBF set (pu.DR_SEL_WRBF_WORDS)
+PACKET_S2_IMM_WRBF_WORDS = {0x4829}    # S2 select d = EM3 with WRBF set (pu.S2_IMM_WRBF_WORDS)
+PACKET_SPECIAL_DST_WORDS = {0x4847}    # DSTF e EM1 10: jr := the previous word's ALU (pu.SPECIAL_DST_WORDS)
+PACKET_MULTIWAY_JR_WORDS = {0x4848}    # JMPF 1 goto 4800 | jr & f (pu.MULTIWAY_JR_WORDS)
+PACKET_MCF_30_WORDS = {0x41fd, 0x41fe, 0x41ff, 0x4200}         # MCF EM1 30 '++ sr', R01 + 1 (pu.MCF_30_SR_WORDS)
+# rassy's set_exsw02 / reset_exsw02 (--pairs, mc2 keys a / 2, sub-key 23:
+# HELD-SOURCE names) and 'cond' position 23, read as one flag as exsw00's
+# pair (pu.EXSW00_OPS; INFERENCE), admitted only while a probe runs
+PACKET_MCF_FLAGS = {(0x0a, 0x17): ('exsw02', True), (0x02, 0x17): ('exsw02', False)}
+PACKET_FLAG_CONDS = {0x17: 'exsw02'}
 CND1_46F1_MODE = ['carry']
 SUB1_PLAIN = [False]
 
@@ -218,6 +308,8 @@ NO_NET = [False]              # injections
 NO_PENO = [False]
 ENTRY_AT = [ENTRY]
 SKIP_START_NET = [False]
+NO_WPKB = [False]
+ISTR = [None]                 # injection: istr in the probe state
 RPKB_SWAP = [False]
 GUARD_ADJ = [0]
 CALLER_KINDS = [('call', 'jump')]
@@ -297,12 +389,21 @@ def admitted():
     """PACKET_* into pu.py's word sets for one probe, then out again."""
     adds = ((PU.CND1_WORDS, PACKET_CND1_WORDS), (PU.J1_CNDF_WORDS, PACKET_J1_CNDF_WORDS),
             (PU.GSET_SHIFT_WORDS, PACKET_SHIFT_WORDS), (PU.ADF3_WORDS, PACKET_ADF3_WORDS),
-            (PU.SUB_WITH_ONE_WORDS, PACKET_SUB1_WORDS))
+            (PU.SUB_WITH_ONE_WORDS, PACKET_SUB1_WORDS),
+            (PU.DR_SEL_WRBF_WORDS, PACKET_DR_SEL_WRBF_WORDS),
+            (PU.S2_IMM_WRBF_WORDS, PACKET_S2_IMM_WRBF_WORDS),
+            (PU.SPECIAL_DST_WORDS, PACKET_SPECIAL_DST_WORDS),
+            (PU.MULTIWAY_JR_WORDS, PACKET_MULTIWAY_JR_WORDS),
+            (PU.MCF_30_SR_WORDS, PACKET_MCF_30_WORDS))
     new = [(s, set(w) - s) for s, w in adds]
     old_mode = PU.CND1_MODE.get(0x46f1)
     old_commit = PU.PU.commit
     for s, w in new:
         s.update(w)
+    new_d = [(d, {k: v for k, v in w.items() if k not in d})
+             for d, w in ((PU.MCF_SUB_FLAGS, PACKET_MCF_FLAGS), (PU.FLAG_CONDS, PACKET_FLAG_CONDS))]
+    for d, w in new_d:
+        d.update(w)
     if CND1_46F1_MODE[0] != 'carry':
         PU.CND1_MODE[0x46f1] = CND1_46F1_MODE[0]
     if SUB1_PLAIN[0]:
@@ -319,6 +420,9 @@ def admitted():
     finally:
         for s, w in new:
             s.difference_update(w)
+        for d, w in new_d:
+            for k in w:
+                d.pop(k, None)
         if old_mode is None:
             PU.CND1_MODE.pop(0x46f1, None)
         else:
@@ -337,11 +441,20 @@ def state():
             if old is not None:
                 old(p)
         U3.PROBE_PRE = pre
+        # the state at 1157 exists only with START's network set-up skipped
+        # (the boot before the owner's "Follow firmware", 2026-12-07: u3e
+        # now stops at 475): the probes start from that run (OURS order)
+        full = 'ipl' in U3.START_FULL_PROGS
+        U3.START_FULL_PROGS.discard('ipl')
+        E.OLD_ORDER[0] = False
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 E.main([])
         finally:
+            E.OLD_ORDER[0] = True
             U3.PROBE_PRE = old
+            if full:
+                U3.START_FULL_PROGS.add('ipl')
     p = copy.deepcopy(_STATE['p'])
     del p.mem[0x202]              # the probe 202's HALT (u3_goals.PROBE_CELL_202): not this probe's
     return p
@@ -366,6 +479,10 @@ def lay(p):
             p.mem[a] = v
     if RPKB_SWAP[0]:
         p.mem[0xba], p.mem[0xbb] = p.mem[0xbb], p.mem[0xba]
+    if not NO_WPKB[0]:
+        for a, v in ((0xb8, WPKBB), (0xb9, WPKBL)):
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = (0, v)
 
 
 def call(p, upc):
@@ -395,7 +512,9 @@ PROBES = {
     'poll': (False, None, False, (POLL,)),
     'poll_empty': (False, None, True, (POLL,)),
     'event_arm': (True, None, False, (POLL, EVENT_ARM)),
+    'event_arm_c9': (True, None, False, (POLL, EVENT_ARM)),
 }
+PROBE_CELLS = {'event_arm_c9': {CELL9: CELL9_VALUE}}
 
 
 def probe(name):
@@ -407,6 +526,11 @@ def probe(name):
     start, ptrs, empty, calls = PROBES[name]
     p = state()
     lay(p)
+    if ISTR[0] is not None:
+        p.sreg['istr'] = ISTR[0]
+    for a, v in PROBE_CELLS.get(name, {}).items():
+        if v[0] is not None:
+            p.mem[a] = v[0]
     if empty and NET_WP in p.mem:
         p.mem[NET_WP] = p.mem.get(NET_RP)
     words, stop, n0 = 0, None, len(p.trace)
@@ -434,23 +558,27 @@ def probe(name):
     pointers = tuple(fmt(p.mem.get(a)) for a in (RPKBWP, RPKBRP, NET_WP, NET_RP))
     summary = ('%d reads' % len(reads), '%d writes' % len(writes), buffer, pointers,
                fmt(p.w.get(0x1f)))
+    if name in PROBE_CELLS:
+        # the writes outside the receive ring (the import entry the arm makes)
+        summary += (tuple('%x:=%s' % (a & 0xffffffff, fmt(d)) for a, d in buf if a > hi),)
     if name == 'receive':
         summary = (tuple('%x=%s' % (a, fmt(d)) for a, d in reads),
                    tuple('%x:=%s' % (a, fmt(d)) for a, d in writes))
     return words, stop, summary, tuple(c['micro_pc'] for c in cyc)
 
 
-# OBSERVED 2026-12-07: (words, stop, summary)
+# OBSERVED 2026-12-07 (the event arm past 4828: START from 20a8, one word
+# more, wpkbb / wpkbl laid): (words, stop, summary)
 PINNED = {
     'receive': (5, '46f0: ALU input from a read of memory never written (AS1F 4, AS2F 0)',
                 (('bb=00:a000afff', 'ba=00:a0003000', 'a000001a=POISON'), ())),
-    'receive_after_start_net': (226, None, (
+    'receive_after_start_net': (227, None, (
         '98 reads', '102 writes', (87, 0, 'a0003000', 'a0003056', True),
         ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000')),
-    'receive_wrap': (230, None, (
+    'receive_wrap': (231, None, (
         '99 reads', '102 writes', (87, 0, 'a000afe0', 'a0003036', True),
         ('00:a0003037', '00:a000afdf', '00:30001808', '00:30001808'), '00:00100000')),
-    'receive_ahead': (224, None, (
+    'receive_ahead': (225, None, (
         '98 reads', '102 writes', (87, 0, 'a0003000', 'a0003056', True),
         ('00:a0003057', '00:a0004000', '00:30001808', '00:30001808'), '00:00100000')),
     'poll': (11, None, (
@@ -459,10 +587,59 @@ PINNED = {
     'poll_empty': (10, None, (
         '4 reads', '0 writes', (0, 0, '-', '-', None),
         ('None', 'None', '00:30001808', '00:30001808'), '00:00000000')),
-    'event_arm': (264, '4828: read of R00, never set', (
-        '103 reads', '104 writes', (87, 0, 'a0003000', 'a0003056', True),
+    'event_arm': (273, '4833: ALU input from a read of memory never written (AS1F 2, AS2F 0)', (
+        '107 reads', '104 writes', (87, 0, 'a0003000', 'a0003056', True),
         ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000')),
+    'event_arm_c9': (341, '4258: JMPF 8 (bit 26 with this kind not decided)', (
+        '126 reads', '111 writes', (87, 5, 'a0003000', 'a0011404', False),
+        ('00:a0003057', '00:a0002fff', '00:30001808', '00:30001808'), '00:00100000',
+        ('a0011400:=01:ff00000f', 'a0011401:=00:7fffffff', 'a0011402:=00:00000001',
+         'a0010c03:=06:a0011400', 'a0011404:=02:00000000'))),
 }
+
+
+START_ORDER_PINNED = ('472 of 1157', '475 new_atom 4e8a: CNDF 1 (condition not known)',
+                      ('a0000018:=00:a0020000', 'a0000019:=00:a0020000', 'a000001a:=00:a0003000',
+                       'a000001b:=00:a0002fff', 'a0000044:=00:00000000', 'a0000047:=02:00000000',
+                       'a000004c:=02:00000000', 'a0000067:=02:00000000', 'a0000068:=00:00000000',
+                       'a000006a:=00:00000000', 'a0000900:=00:00000007', 'a0000800:=00:00000000'))
+
+
+def start_in_order():
+    """u3e as pinned (START 209f-20c0 whole, the owner's "Follow
+    firmware"): (matched, stop, START's writes from 20a8 on)."""
+    saved = U3.CRR_ARM_END, dict(U3.PARAMS), U3.run_upto
+    writes = []
+
+    def run_upto(p, upc, stop):
+        n0 = len(p.cycles)
+        try:
+            return saved[2](p, upc, stop)
+        finally:
+            if upc == U3.CRR_ARM:
+                writes.extend('%x:=%s' % (a & 0xffffffff, fmt(d)) for c in p.cycles[n0:]
+                              for a, d in c['mem_writes'])
+    U3.run_upto = run_upto
+    wpkb = dict(U3.WPKB)
+    if NO_WPKB[0]:
+        U3.WPKB.clear()
+    buf = io.StringIO()
+    E.OLD_ORDER[0] = False
+    try:
+        with contextlib.redirect_stdout(buf):
+            E.main([])
+    finally:
+        E.OLD_ORDER[0] = True
+        U3.CRR_ARM_END, U3.run_upto = saved[0], saved[2]
+        U3.WPKB.update(wpkb)
+    line = [ln for ln in buf.getvalue().splitlines() if ln.startswith('u3e ipl:')]
+    stop = [ln for ln in buf.getvalue().splitlines() if ln.startswith('STOP')]
+    m = line[0].split(': ', 1)[1].split(' instructions')[0] if line else '?'
+    st = ' '.join(stop[0].split()[1:]) if stop else None
+    if st:
+        st = st.split(None, 2)
+        st = '%s %s' % (st[0], st[2]) if len(st) == 3 else ' '.join(st)
+    return m, st, tuple(writes)
 
 
 def checks(verbose=False):
@@ -491,6 +668,12 @@ def checks(verbose=False):
                 '%d of %d words in the state as laid; a1 = %s, 30001808 = %s, 3000184f = %s'
                 % (laid, len(nw), fmt(p.mem.get(0xa1)), fmt(p.mem.get(0x30001808)),
                    fmt(p.mem.get(0x3000184f)))))
+    got = start_in_order()
+    out.append(('start_in_order', got == START_ORDER_PINNED,
+                'u3e with START 20a8-20c0 in its order: %s matched, stop %s; (10 : 68) := %s'
+                % (got[0], got[1], dict(w.split(':=') for w in got[2]).get('a0000068'))))
+    if verbose or got != START_ORDER_PINNED:
+        out.append(('  start_in_order got', True, repr(got)))
     for nm in PROBES:
         words, stop, summary, trace = probe(nm)
         pin = PINNED.get(nm)
@@ -522,6 +705,18 @@ INJECT = {
     'sub1_4704_plain': lambda: SUB1_PLAIN.__setitem__(0, True),
     'shift_035f_off': lambda: PACKET_SHIFT_WORDS.discard(0x035f),
     'event_21df_off': lambda: PACKET_SHIFT_WORDS.discard(0x21df),
+    'wpkb_unlaid': lambda: NO_WPKB.__setitem__(0, True),
+    'start_clears_off': lambda: U3.START_CLEAR_PROGS.discard('ipl'),
+    'dr_4828_off': lambda: PACKET_DR_SEL_WRBF_WORDS.clear(),
+    'istr_bit15': lambda: ISTR.__setitem__(0, (0, 0x8000)),
+    's2imm_4829_off': lambda: PACKET_S2_IMM_WRBF_WORDS.clear(),
+    'cnd1_4832_off': lambda: PACKET_CND1_WORDS.discard(0x4832),
+    'cell9_ffff': lambda: CELL9_VALUE.__setitem__(0, (0, 0xffff)),
+    'jr_4847_off': lambda: PACKET_SPECIAL_DST_WORDS.clear(),
+    'jr_dispatch_off': lambda: PACKET_MULTIWAY_JR_WORDS.clear(),
+    'exsw02_off': lambda: PACKET_MCF_FLAGS.clear(),
+    'sr_mcf30_off': lambda: PACKET_MCF_30_WORDS.clear(),
+    'shift_41fb_16': lambda: PU.SHIFT_AMOUNT_OVERRIDE.__setitem__(0x41fb, 16),
 }
 
 

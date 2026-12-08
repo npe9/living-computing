@@ -385,7 +385,22 @@ PIMM_WAITING = 6
 # apart ('probe', 'probe_words', 'probe_stop'; not in matched / words / fw);
 # it files the console halt request (80 at 7ff8, 7ff9 0) and the CSP's
 # halt_check/4 answers stop (HELD clause, read): the PE halted.
-IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1148, words=23421,
+# Owner decision, 2026-12-07, in-session: "Follow firmware".  START 209f-
+# 20c0 runs whole in the firmware's order (u3_goals.START_FULL_PROGS), and
+# 20b4 writes (10 : 68) := {INT, 0} over the OURS atom supply; new_atom at
+# 475 then takes the empty-supply arm 1e45 -> 1e54 -> 4e4f -> 4e84, which
+# reads [3200 + (R00 >> 24)], a cell no held code writes in this boot: the
+# run stops at 4e8a.  Was matched=1148, words=23421, stop 1157 idle reached
+# (with START's network set-up skipped), PROBE 202's halt run after it.
+IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=472, words=19663,
+                  stop="475 new_atom 4e8a: CNDF 1 (condition not known)",
+                  fw=(), ran=(), probe=(), probe_words=None, probe_stop=None)
+IPL_FAIL = None
+# The old boot, START's network set-up 20a8-20c0 skipped (OURS order,
+# labelled): run second by main() so the checks of instructions 476-1157
+# (and their injections) keep a run that reaches them; its pin is the one
+# before the owner's "Follow firmware" (2026-12-07).
+IPL_OLD_ORDER_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1148, words=23421,
                   stop="1157 idle reached (INFERENCE) the boot goal (the idle goal, INFERENCE"
                        ": VPIM TM-1044 s5/s6, priority 0, no arguments) dispatched at the empty"
                        " queue",
@@ -395,7 +410,7 @@ IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=1148, words=23421,
                   probe_stop="P1 00000202 halt: console request 80, 7ff9 00:00000000; the CSP's"
                              " halt_check/4 answers cpu_halt, stop (HELD clause, read): the PE"
                              " halted")
-IPL_FAIL = None
+OLD_ORDER = [True]          # main() also runs the old boot (False: the pinned run alone)
 
 # U3e eighth step (2026-12-01; ref/pu/readme/u3e.md "U3e, eighth step"):
 # new_vector's size limit, the parameter cell (10 : 42) that 1e7b-1e7d read
@@ -544,6 +559,13 @@ def placement():
 U3.PIMM_RUNS['ipl'] = ipl_trace
 U3.PROGRAMS['ipl'] = (None, None)
 U3.BOOT_PARAMS['ipl'] = lambda: csp_params() if CSP_PARAMS[0] else None
+# START's own 2056-2061 (the hash tables and the multi-packet queue area
+# cleared, u3_goals.START_CLEARS): run in the u3e boot (F3 (C), the event
+# arm past 4828); pins unchanged
+U3.START_CLEAR_PROGS.add('ipl')
+# owner, 2026-12-07, "Follow firmware": START 209f-20c0 whole, in its own
+# order (u3_goals.START_FULL_PROGS; wpkbb / wpkbl OURS, u3_goals.WPKB)
+U3.START_FULL_PROGS.add('ipl')
 
 def _set(mod, **kw):
     return lambda: [setattr(mod, k, v) for k, v in kw.items()]
@@ -1115,6 +1137,20 @@ def main(argv):
         name = argv[argv.index('--inject') + 1]
         INJECT[name]()
         print('injected: %s' % name)
+    rc = run_ipl(argv, IPL_PINNED, 'u3e ipl', side_case=True)
+    if OLD_ORDER[0]:
+        full = 'ipl' in U3.START_FULL_PROGS
+        U3.START_FULL_PROGS.discard('ipl')
+        try:
+            rc |= run_ipl(argv, IPL_OLD_ORDER_PINNED,
+                          'u3e ipl, old boot (START 20a8-20c0 skipped, OURS order)')
+        finally:
+            if full:
+                U3.START_FULL_PROGS.add('ipl')
+    return rc
+
+
+def run_ipl(argv, ipl_pinned, name, side_case=False):
     import contextlib
     import io
     buf = io.StringIO()
@@ -1162,15 +1198,16 @@ def main(argv):
     print('%s  firmware heap: ihp %s, R1f at the end %s, below pimm.py\'s heap e%07x'
           % ('ok  ' if heap_ok else 'FAIL', fmt_w(out['pu'].mem.get(U3.U2.param_hp())),
              fmt_w(r1f), PIMM_HEAP[0]))
-    side = end_word_case()
-    print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
-          % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
-    ok = got == IPL_PINNED and fail == IPL_FAIL and not side and heap_ok and not sep
-    print('u3e ipl: %d of %d instructions matched, %d held microinstructions, stop %s,'
+    side = end_word_case() if side_case else []
+    if side_case:
+        print('%s  END_WORD_R04 side case: put_constant 31ca-31cc, R04 = pc + 3 = next + 1%s'
+              % ('FAIL' if side else 'ok  ', ': ' + '; '.join(side) if side else ''))
+    ok = got == ipl_pinned and fail == IPL_FAIL and not side and heap_ok and not sep
+    print('%s: %d of %d instructions matched, %d held microinstructions, stop %s,'
           ' fail in %s; PROBE 202 (not matched): %d step(s), %d words, %s: %s'
-          % (got['matched'], n, got['words'], got['stop'], fail and fail[0],
+          % (name, got['matched'], n, got['words'], got['stop'], fail and fail[0],
              len(got['probe']), got['probe_words'] or 0, got['probe_stop'], 'PASS' if ok else
-             'FAIL (pinned %s, %s; got %s, %s)' % (IPL_PINNED, IPL_FAIL, got, fail)))
+             'FAIL (pinned %s, %s; got %s, %s)' % (ipl_pinned, IPL_FAIL, got, fail)))
     return 0 if ok else 1
 
 
