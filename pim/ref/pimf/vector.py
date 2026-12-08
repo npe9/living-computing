@@ -385,7 +385,10 @@ def put_vector_N_famb(m):
 # put_vector_N takes (pimf.popn: 3 and 4 HELD, 5 and 6 INFERENCE; 7 by the
 # same table 1e30-1e37).  Injection 'new_string_pow2' (VPIM's classes).
 def _pop_big(m, k):
-    """a record off the size-class head (10 : k) (F4, below)"""
+    """a record off the size-class head (10 : k): HELD on F4's run for 17
+    cells only (ref/pu/f4_count.py, instruction 51: 1e3b -> 3356-3363,
+    (10 : 0a)); 18 .. 32 cells by the same class is INFERENCE (VPIM's
+    power-of-two classes), the class edges NOT run"""
     head = 0xa0000000 + k
     h = m.M(head)
     c = h[1]

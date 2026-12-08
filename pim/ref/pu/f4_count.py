@@ -9,6 +9,13 @@ which drives the order (decision 4).
     python3 ref/pu/f4_count.py [-v] [N]     the run, pinned (F4_PINNED); N = an instruction limit
     python3 ref/pu/f4_count.py --inject NAME
     python3 ref/pu/f4_count.py --injections
+    python3 ref/pu/f4_count.py --boot              from stadr's ipl:boot/0 (F4_BOOT_PINNED)
+    python3 ref/pu/f4_count.py --census [N]        the kinds in pimm.py's first N on this route
+                                                   without a set-up form or a pimf routine
+    python3 ref/pu/f4_count.py --stop-form-none    the held words at the stop with FORMS
+                                                   (None, None) (an OURS probe, not pinned)
+    python3 ref/pu/f4_count.py --bench [N]         u3e_ipl's two runs: CPU, instructions/s,
+                                                   the engine's words/s (best of N)
 
 THE START (labels as pim/tools/agent_rules.md).
   HELD          the CSP-built start and START, exactly u3e's ("Follow
@@ -245,7 +252,11 @@ def pimm_order(n=ORDER_N):
         pimm.Machine = base
         u3e_atom.ORDER_LIMIT = keep
     m = holder['m']
+    _LAST_PIMM[0] = m
     return [0xe0000000 + pc for pc in list(m.tr)[:n]]
+
+
+_LAST_PIMM = [None]
 
 
 def compare_step(m, p, pc):
@@ -278,10 +289,18 @@ def compare_step(m, p, pc):
     return diffs
 
 
+STOP_FORM_NONE = [False]    # --stop-form-none: the probe below with FORMS (None, None) (OURS)
+
+
 def held_alone(p, pc):
     """the held words on the instruction the model stops at (not compared):
     -> 'N words' or 'STOP reason'"""
     p.ir, p.pc = p.mem.get(pc), pc
+    if STOP_FORM_NONE[0]:
+        try:
+            SU.FORMS.setdefault(SU.base(SU.decode(p)), (None, None))
+        except KeyError:
+            pass
     p.r[ST.R_PC] = (ST.COD, (pc + 1) & ST.M32)
     try:
         dname = SU.decode(p)
@@ -446,6 +465,72 @@ def _inj_order():
     pimm_order = shifted
 
 
+def bench(n=3):
+    """the F4 profile's throughput measure: u3e_ipl's two pinned runs, best
+    of n by CPU; the engine's share is the time inside PU.run / PU.call"""
+    import contextlib
+    import io
+    acc = {'t': 0.0, 'w': 0}
+
+    def wrap(f):
+        def g(self, upc, limit=2000):
+            t = time.perf_counter()
+            n0 = len(self.trace)
+            try:
+                return f(self, upc, limit)
+            finally:
+                acc['t'] += time.perf_counter() - t
+                acc['w'] += len(self.trace) - n0
+        return g
+    run0, call0 = PU.PU.run, PU.PU.call
+    PU.PU.run, PU.PU.call = wrap(run0), wrap(call0)
+    best = None
+    try:
+        for _ in range(n):
+            acc.update(t=0.0, w=0)
+            c0 = time.process_time()
+            with contextlib.redirect_stdout(io.StringIO()):
+                u3e_ipl.main(['u3e_ipl.py'])
+            r = (time.process_time() - c0, acc['t'], acc['w'])
+            best = r if best is None or r[0] < best[0] else best
+    finally:
+        PU.PU.run, PU.PU.call = run0, call0
+    cpu, et, w = best
+    ins = u3e_ipl.IPL_PINNED['matched'] + u3e_ipl.IPL_OLD_ORDER_PINNED['matched']
+    print('f4_count bench: u3e_ipl\'s two runs, best of %d: %.2f s CPU, %d matched instructions'
+          ' (%.0f/s); engine %.2f s for %d words (%.0f words/s)'
+          % (n, cpu, ins, ins / cpu, et, w, w / et))
+    return 0
+
+
+def census(n=ORDER_N):
+    """what stands between the stop and pimm.py's instruction n on this
+    route: pimm.py's first n instructions on held boot0, each cell named
+    by the firmware's decode table (pimf.decode_table), with the
+    families applied -> per kind (first index, count, set-up form?, pimf
+    routine?)"""
+    if FAMILIES[0]:
+        apply_families()
+    dec = pimf.decode_table()
+    rows = {}
+    pcs = pimm_order(n)
+    m = _LAST_PIMM[0]
+    nimg = len(m.im.cells)
+    for i, a in enumerate(pcs):
+        pc = a - 0xe0000000
+        if pc >= nimg:          # pimm.py's own stub cells past the image
+            name, base = 'pimm.py stub %s' % m.opname(pc), '?'
+        else:
+            cell = m.cells[pc]
+            name, base, _fam = dec.get((cell[0], cell[1] >> 24 & 255), ('?', '?', None))
+        r = rows.setdefault(name, [i, 0, base])
+        r[1] += 1
+    out = []
+    for name, (first, cnt, base) in sorted(rows.items(), key=lambda kv: kv[1][0]):
+        out.append((first, cnt, name, SU.base(name) in SU.FORMS, base in pimf.ROUTINES))
+    return out
+
+
 def injections():
     import ast
     import subprocess
@@ -467,6 +552,27 @@ def injections():
 def main(argv):
     if '--injections' in argv:
         return injections()
+    if '--bench' in argv:
+        return bench(int(argv[-1]) if argv[-1].isdigit() else 3)
+    if '--stop-form-none' in argv:
+        STOP_FORM_NONE[0] = True
+    if '--census' in argv:
+        n = int(argv[-1]) if argv[-1].isdigit() else ORDER_N
+        rows = census(n)
+        for first, cnt, name, form, rt in rows:
+            if not (form and rt):
+                print('%6d %7d %-34s form %-3s pimf %s' % (first, cnt, name, 'yes' if form else 'NO',
+                                                          'yes' if rt else 'NO'))
+        stub = [r for r in rows if r[2].startswith('pimm.py stub')]
+        miss = [r for r in rows if not (r[3] and r[4]) and r not in stub]
+        print('f4_count census: pimm.py\'s first %d instructions on held boot0, %d firmware kinds;'
+              ' %d lack a set-up form or a pimf routine (%d instructions), the first at %d;'
+              ' pimm.py\'s own stubs (its suspensions, not firmware cells) %d kinds, %d'
+              ' instructions, the first at %d'
+              % (n, len(rows) - len(stub), len(miss), sum(r[1] for r in miss),
+                 miss[0][0] if miss else -1, len(stub), sum(r[1] for r in stub),
+                 stub[0][0] if stub else -1))
+        return 0
     if '--inject' in argv:
         name = argv[argv.index('--inject') + 1]
         INJECT_FNS[name]()
@@ -492,9 +598,9 @@ def main(argv):
     top = sorted(out['kinds'].items(), key=lambda kv: -kv[1])
     print('kinds matched (%d): %s' % (len(top), ', '.join('%s %d' % kv for kv in top)))
     print('SUMMARY %r' % (got,))
+    # an injected run is judged against the same pin: PASS = NOT caught
+    # (tools/inject_rediff.sh reads the exit code and the lines)
     pin = F4_BOOT_PINNED if pred == BOOT_ENTRY else F4_PINNED
-    if '--inject' in argv:
-        pin = None
     ok = pin is None or got == pin
     print('f4_count %s: %d instructions matched (pimf = held words at every boundary), %d held words,'
           ' %d kinds; stop %s; end memory %d cell(s) differ: %s'

@@ -639,6 +639,17 @@ suite at the end.
     (B)'s twins). 17 cells take (10 : 0a)'s 32-cell record.
   - **Not reached.** u3e's 475, the atom supply (decision 5; first
     new_atom at pimm.py 61,255 on this route), the SCSI device, "Shell>>".
+    This run does not answer decision 5 yet.
+  - **What is left to 61,255** (`f4_count.py --census 62000`):
+    - 118 firmware kinds in all;
+    - 11 lack a set-up form or a pimf routine, 138 instructions:
+      string_operation, enqueue_goal_to_processor, put_vector,
+      read_eagerly, get_atom[..], put_nil, get_nil, put_marked_variable;
+    - pimf arms not yet run raise on top of that;
+    - pimm.py's own suspension stubs make its order differ from pimm.py's
+      374 on.
+  - **Open owner decisions.** The boot0 entry (OURS), and applying every
+    F3 family's SYNTHETIC readings in one run.
 
 **F5. Bluespec catch-up and U4.**
 - `PimKl1Pu.bsv` takes the decided rules in batches. Bluesim lockstep
