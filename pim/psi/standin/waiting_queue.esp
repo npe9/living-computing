@@ -41,6 +41,6 @@ attribute frames := [];
         [Frame|E] = Queue!frames, Queue!frames := E;
 
 local
-append([], L, L);
+append([], L, L) :- !;
 append([X|A], B, [X|C]) :- append(A, B, C);
 end.

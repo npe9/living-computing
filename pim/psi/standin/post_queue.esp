@@ -56,6 +56,6 @@ front(Queue, F) :- F = Queue!objects, F \== [], !;
 front(Queue, F) :- B = Queue!back, B \== [],
         reverse(B, [], F), Queue!objects := F, Queue!back := [];
 
-reverse([], R, R);
+reverse([], R, R) :- !;
 reverse([X|A], R0, R) :- reverse(A, [X|R0], R);
 end.

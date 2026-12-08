@@ -376,5 +376,191 @@ class Live(unittest.TestCase):
         self.assertEqual(hashlib.sha256(peer.pbm()).hexdigest(), BR.SCREEN_SHA)
 
 
+# ------------------------------------------------- long sessions (2026-12-08)
+def long_edit(reps=1):
+    """The long Pmacs edit (OURS, psi/readme/live_speed.md): the tutorial's
+    Pmacs window, then per rep 40 lines typed (the window scrolls), C-p x12
+    and an edit in the middle of the text (insert, RETURN splitting a line,
+    Backspace joining it again, C-k and C-y, C-d, DEL), C-v and ESC v
+    (paging), C-x 2 (two views: typing in each, C-x o between them), C-x 1,
+    C-x C-f to a new file (another buffer, five lines), C-x b back to main
+    and typing there.  Script lines for tutorial.compile_lines."""
+    import tutorial as TU
+    out = []
+    for _name, lines in TU.pmacs_script()[:3]:
+        out += lines
+    for r in range(reps):
+        for i in range(40):
+            out += [('text', 'line %d.%d abcdefghij' % (r, i)), 'key enter']
+        out += ['ctrlkey p'] * 12 + ['ctrlkey a', ('text', 'XY'), 'key enter', 'key bs', 'key bs',
+                                     'ctrlkey e', ('text', ' tail'), 'ctrlkey a', 'ctrlkey k', 'ctrlkey y',
+                                     'ctrlkey n', 'ctrlkey d', 'ctrlkey d', 'key del']
+        out += ['ctrlkey v', 'key esc', ('text', 'v'), 'key esc', ('text', 'v'), ('text', 'after paging')]
+        out += ['ctrlkey x', ('text', '2'), ('text', 'in the upper view'), 'key enter',
+                'ctrlkey x', ('text', 'o'), 'ctrlkey n', ('text', 'lower'), 'ctrlkey x', ('text', 'o'),
+                ('text', 'upper again'), 'ctrlkey x', ('text', '1')]
+        out += ['ctrlkey x', 'ctrlkey f', ('text', 'other%d.esp' % r), 'key enter']
+        for i in range(5):
+            out += [('text', 'other %d' % i), 'key enter']
+        out += ['ctrlkey x', ('text', 'b'), ('text', 'main'), 'key enter', 'ctrlkey e',
+                ('text', 'back in main'), 'key enter']
+    return out
+
+
+def one_key_a_batch(lines):
+    """Script lines -> events with a quiet moment after every key's release
+    (slow typing, as the live loop takes it)."""
+    import tutorial as TU
+    evs, _t, _pos = TU.compile_lines(lines, 0, None)
+    out = []
+    for e in evs:
+        out.append(e)
+        if e[1] == 'K' and e[2][0] == 0:
+            out.append((e[0], 'Q', []))
+    return out
+
+
+def pmacs_registers(m):
+    """(choice points, trail length) of the Pmacs program's process (its
+    third choice point is its goal's), wherever its registers are."""
+    import kl0 as K
+
+    def mine(stack):
+        return len(stack) > 2 and isinstance(stack[2].alt[0], K.Syn) and 'pmacs:goal' in str(stack[2].alt[0].id)
+    for _k, (_p, regs) in m.saved.items():
+        if mine(regs[5]):
+            return len(regs[5]), len(regs[6])
+    if mine(m.stack):
+        return len(m.stack), len(m.trail)
+    return None
+
+
+class LiveMemory(unittest.TestCase):
+    """Long SIMPOS live sessions (2026-12-08, OURS; owner decision
+    2026-12-08 "Yes, in OURS code only"; psi/readme/live_speed.md):
+
+      - test_leaf_cuts: the stand-ins' base clauses that left a choice point
+        behind (their `[]` clause first, no cut), each now cut, called
+        directly: no choice point is left.  The ones a measurement found
+        (one key a batch through the tutorial's first file, the choice
+        points left on the Pmacs process's stack by predicate):
+        pmacs_display append/3 (12,216), count_lines/3 (since removed),
+        drawn_rows/5, cached/3, cache/3 (1,018 each), coordinator
+        unpeel/1 (1,933), part_of/3 and lifted_in/2 (1,900 each),
+        editor_text_buffer append/3 (1,015) and put_codes/4 (994),
+        waiting_queue append/3 (1,023), post_queue reverse/3 (1,018);
+        and editor_text_buffer lines/3 (now counts put/4's codes).
+      - test_pmacs_fails_back: the Pmacs program's command loop fails back
+        after each input (editor_command_interpreter.esp THE LOOP FAILS
+        BACK): over 60 keys typed one a batch its process's choice points
+        and trail stay flat (before: about 25 choice points and 3,200
+        trailed bindings more per key).
+      - test_long_edit: the long Pmacs edit (long_edit()) one key a batch,
+        1,032 batches: every batch's frame is the one master 8f84e17e's
+        whole-text redisplay drew (the digest of the 1,032 frame shas and
+        the last frame, OBSERVED on 8f84e17e), and at every batch each
+        pooled buffer's kept line count (`lines`) is its text's count of
+        codes 10.  The incremental redisplay (pmacs_display.esp REDISPLAY
+        FROM WHAT CHANGED) is the other side of the digest.
+
+    Injections, OBSERVED (2026-12-08, pim-inject-run, each into the file
+    itself, restored by reversing the patch; this file run): see the
+    docstring's end, INJECTIONS."""
+
+    # OBSERVED on master 8f84e17e (the whole-text redisplay, the recursive
+    # loop): 1,032 batches
+    LONG_EDIT = (1032, '19bc932ccb198005', 'c83fd4eae1dd75aa')
+
+    def test_leaf_cuts(self):
+        import kl0 as K
+        sess = L.Session(L.Screen(None))
+        m = sess.m
+        d = K.make_instance(m, 'simpos##pmacs_display')
+        cases = [
+            ('simpos##pmacs_display', 'append', [K.NIL, K.Cons(1, K.NIL), K.Var()]),
+            ('simpos##pmacs_display', 'drawn_rows', [0, K.NIL, K.Atom('none'), 0, K.Var()]),
+            ('simpos##pmacs_display', 'cached', [d, K.Atom('mode'), K.Var()]),
+            ('simpos##pmacs_display', 'cache', [d, K.Atom('mode'), K.NIL]),
+            ('simpos##editor_text_buffer', 'append', [K.NIL, K.NIL, K.Var()]),
+            ('simpos##editor_text_buffer', 'put_codes', [K.NIL, 0, 3, K.Var()]),
+            ('simpos##editor_text_buffer', 'lines', [K.NIL, 1, K.Var()]),
+            ('simpos##coordinator', 'lifted_in', [K.NIL, 0]),
+            ('simpos##coordinator', 'part_of', [K.NIL, 0, K.Var()]),
+            ('simpos##coordinator', 'unpeel', [K.NIL]),
+            ('simpos##waiting_queue', 'append', [K.NIL, K.NIL, K.Var()]),
+            ('simpos##post_queue', 'reverse', [K.NIL, K.NIL, K.Var()]),
+        ]
+        for cid, name, args in cases:
+            with self.subTest(pred='%s %s/%d' % (cid, name, len(args))):
+                (p,) = [p for p in m.lib.templates[cid].locals if (p.name, p.arity) == (name, len(args))]
+                left = None
+                for _ in m.solve((m.code(cid), p.offset), list(args)):
+                    left = len(m.stack)
+                    break
+                self.assertEqual(left, 0)
+
+    def test_pmacs_fails_back(self):
+        import tutorial as TU
+        lines = []
+        for _name, ls in TU.pmacs_script()[:3]:
+            lines += ls
+        lines += [('text', 'abcdefghijklmnopqrstuvwxyz'), 'key enter', ('text', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+                  'key enter', ('text', '0123456')]
+        evs = one_key_a_batch(lines)
+        sess = L.Session(L.Screen(None))
+        src = L.file_source(evs, L.Input())
+        regs = []
+
+        def nb():
+            r = pmacs_registers(sess.m)
+            if r:
+                regs.append(r)
+            return src()
+        sess.run(nb)
+        self.assertGreater(len(regs), 60)
+        last = regs[-50:]
+        self.assertEqual({c for c, _t in last}, {last[0][0]}, last)
+        trails = [t for _c, t in last]
+        self.assertLess(max(trails) - min(trails), 50, trails)
+
+    def test_long_edit(self):
+        import kl0 as K
+        import windev
+        evs = one_key_a_batch(long_edit())
+        sess = L.Session(L.Screen(None))
+        m = sess.m
+        src = L.file_source(evs, L.Input())
+        shas, bad, first = [], [], []
+        pool = K.ClassRef('simpos##editor_text_buffer')
+
+        def nb():
+            # the frame after each batch (not before the first)
+            if first:
+                shas.append(windev.pbm_sha256(sess.dev.frame)[:16])
+            first.append(1)
+            p = K.deref(m.get_slot(pool, 'pool'))
+            while isinstance(p, K.Cons):
+                b = K.deref(p.args[0])
+                text = K.deref(m.get_slot(b, 'text'))
+                buf = K.deref(m.get_slot(b, 'buf'))
+                if isinstance(buf, K.Str):
+                    cs = buf.code_list()
+                    g, e = K.deref(m.get_slot(b, 'gap')), K.deref(m.get_slot(b, 'gap_end'))
+                    n = cs[:g].count(10) + cs[e:].count(10)
+                else:
+                    n = 0
+                    while isinstance(text, K.Cons):
+                        n += K.deref(text.args[0]) == 10
+                        text = K.deref(text.args[1])
+                if K.deref(m.get_slot(b, 'lines')) != n:
+                    bad.append((len(shas), n, K.deref(m.get_slot(b, 'lines'))))
+                p = K.deref(p.args[1])
+            return src()
+        sess.run(nb)
+        digest = hashlib.sha256(''.join(shas).encode()).hexdigest()[:16]
+        self.assertEqual((len(shas), digest, windev.pbm_sha256(sess.dev.frame)[:16]), self.LONG_EDIT)
+        self.assertEqual(bad, [])
+
+
 if __name__ == '__main__':
     unittest.main()

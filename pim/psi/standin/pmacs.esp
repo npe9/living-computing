@@ -49,6 +49,10 @@
 %     interpreter's `deferred`, editor_command_interpreter.esp):
 %     INFERENCE (Emacs); it keeps a typed tutorial file from redrawing
 %     the window at every key;
+%   - (2026-12-08) the command loop failing back after each input (the
+%     interpreter's `fails_back`): OURS, so a long session does not keep
+%     every key's choice points and bindings (psi/readme/live_speed.md
+%     "Memory");
 %   - the class slots `count` (the n of the title) and `last` (the
 %     newest window, for psi/test_tutorial.py to read): OURS.
 
@@ -78,7 +82,7 @@ instance
         #pmacs!last := Win,
         :select_window(#coordinator, Win),
         :get_interpreter(Win, I),
-        I!deferred := 1,
+        I!deferred := 1, I!fails_back := 1,
         :command_interpret(I),
         :kill(Win);
 

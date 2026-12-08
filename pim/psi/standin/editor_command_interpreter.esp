@@ -80,6 +80,9 @@ attribute buffer := 0, prefix := none, done := 0;
 % input is waiting (set by the Pmacs program, standin/pmacs.esp); 0, as
 % every other window, after each input.
 attribute deferred := 0;
+% (2026-12-08), OURS: 1 when the loop fails back after each input (set by
+% the Pmacs program; see THE LOOP FAILS BACK); 0: the recursive loop.
+attribute fails_back := 0;
 
 % INTERPOLATED (body OURS) from pimos_window_process $or$0/3 @1a4 and the
 % IFS callers above.
@@ -127,6 +130,7 @@ attribute deferred := 0;
 local
 
 % window M10: one input, then (unless it was exit) the window redisplayed
+loop(I) :- I!fails_back == 1, !, failing_loop(I);
 loop(I) :- :get(I!input, X), run(I, X), then(I);
 
 then(I) :- I!done == 1, !, I!done := 0;
@@ -138,6 +142,36 @@ then(I) :- I!done == 1, !, I!done := 0;
 % opt-in (every other window keeps M10's redisplay after each input).
 then(I) :- I!deferred == 1, :try_to_see(I!input, _), !, loop(I);
 then(I) :- :refresh(I!window), loop(I);
+
+% THE LOOP FAILS BACK (2026-12-08, OURS; owner decision 2026-12-08 "Yes,
+% in OURS code only", psi/readme/live_speed.md "Memory"), with
+% `fails_back` set (the Pmacs program, standin/pmacs.esp): each input is
+% one deterministic iteration, cut at its end, and the loop fails back to
+% repeated/1 for the next, so the iteration's choice points and every
+% binding it trailed are dropped at each input.  The recursive loop above
+% keeps every input's leftover choice points on the process's stack under
+% the next, and with them (kl0 trails every binding) every binding since
+% the program started: one key typed a batch through the tutorial's first
+% file kept 26,105 choice points and a trail of 3.2 M bindings (24.3 M
+% Python blocks, 1.7 GB, MEASURED).  What an input leaves for the next
+% must be in slots (kl0 stores a list with its bound variables' values)
+% or on the screen; a VECTOR stored in a slot keeps its variables, which
+% the fail unbinds, so the code run here stores none (pmacs_display.esp
+% keeps its mode line's key in separate slots for that reason).  OURS
+% that it is opt-in: windows run by held code (MENDELS, PIMOS's, exshow)
+% keep the recursive loop.  A failing input (run/2 fails), which there
+% backtracks into an older input's choice points, is dropped here without
+% a redisplay (OURS).  Same frames: psi/test_live.py LiveMemory.
+failing_loop(I) :- repeated(I), iteration(I, Done), Done == 1, !, I!done := 0;
+
+repeated(_);
+repeated(I) :- repeated(I);
+
+iteration(I, Done) :- :get(I!input, X), run(I, X), Done = I!done, ended(I, Done), !;
+
+ended(_, 1) :- !;
+ended(I, _) :- I!deferred == 1, :try_to_see(I!input, _), !;
+ended(I, _) :- :refresh(I!window);
 
 % a window's datum (input_data/2: a request, or the atom exit) or an input
 % (a key, an atom from a menu or a mouse button)

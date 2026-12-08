@@ -38,6 +38,25 @@
 % point only moves the cursor.  Every drawing is a pane method, so it goes
 % through the coordinator's uncover/unpeel (the output permission) as all
 % window text does.
+% REDISPLAY FROM WHAT CHANGED (2026-12-08, OURS; psi/readme/live_speed.md
+% "Pmacs redraws from what changed"): the text is read in place from the
+% buffer's gap buffer (editor_text_buffer.esp :raw/4), not made into a
+% list, and only near the point: the point's line is counted from a line
+% start the display kept from its last drawing of the buffer (the point's
+% line then, `lpos` and `lline`, else the first shown line then, `apos`
+% and `aline`; each valid while the buffer is unchanged below it,
+% :unchanged_below/3), the first shown line is the kept one when it did
+% not move (else found by going on from it, or back from the point's
+% line), and the rows read from there.  The rows above the first line the buffer
+% changed in since the last drawing are not read again: they are the
+% rows kept (`shown`).  The mode line's line count is the buffer's kept
+% count (:line_count/2), and its codes are made again only when what they
+% show changed (`mbuf` .. `mh`).  So a key costs about the rows it changes and
+% the lines between the kept line start and the point, not the whole
+% text.  The two views (split/2) count from the text's start and read
+% all their rows.  Nothing held or printed says how Pmacs redisplayed
+% (pmacs.md, psi/readme/pmacs_program.md: the screen form only, from
+% screenshots); the frames are the same as the whole-text redisplay's.
 
 class pmacs_display has
 
@@ -64,11 +83,18 @@ attribute pane := 0, cols := 0, rows := 0, status := on, top := 0, shown := none
 % two_windows/1), the lower view's first shown line, its rows' codes and
 % the upper view's mode line (none: not drawn).
 attribute views := 1, top2 := 0, shown2 := none, mode2 := none;
+% (2026-12-08) OURS: the buffer last drawn in the one view, the start of
+% its first shown line then and that line's number, the start of the
+% point's line then and its number; the mode line's codes then and what
+% they were made from (see REDISPLAY FROM WHAT CHANGED).
+attribute abuf := 0, apos := 0, aline := 0, lpos := 0, lline := 0,
+          mbuf := none, mname := 0, mfile := 0, mlines := 0, mtop := 0, mh := 0,
+          mcodes := [], eclean := 0;
 
 % :redisplay(D, Buffer) -- OURS selector: the screen made to show Buffer.
 % INTERPOLATED (selector and body OURS): see REDISPLAY in the head comment.
 :redisplay(D, B) :-
-        view(D, B, 0, D!rows, D!top, Top, D!shown, Shown, Ln, Col),
+        view(D, B, 0, D!rows, D!top, Top, D!shown, Shown, Ln, Col, anchor),
         D!top := Top, D!shown := Shown,
         mode_line(D, B, D!status, D!rows, Top, D!rows, mode, Next),
         echo_line(D, Next),
@@ -84,11 +110,11 @@ attribute views := 1, top2 := 0, shown2 := none, mode2 := none;
 :redisplay(D, B, Other, Active) :-
         halves(D!rows, H1, H2),
         which(Active, B, Other, Up, Low),
-        view(D, Up, 0, H1, D!top, Top1, D!shown, Shown1, Ln1, Col1),
+        view(D, Up, 0, H1, D!top, Top1, D!shown, Shown1, Ln1, Col1, none),
         D!top := Top1, D!shown := Shown1,
         mode_line(D, Up, on, H1, Top1, H1, mode2, _),
         value(H1 + 1, R2),
-        view(D, Low, R2, H2, D!top2, Top2, D!shown2, Shown2, Ln2, Col2),
+        view(D, Low, R2, H2, D!top2, Top2, D!shown2, Shown2, Ln2, Col2, none),
         D!top2 := Top2, D!shown2 := Shown2,
         mode_line(D, Low, D!status, D!rows, Top2, H2, mode, Next),
         echo_line(D, Next),
@@ -119,7 +145,7 @@ attribute views := 1, top2 := 0, shown2 := none, mode2 := none;
 % :message(D, String) -- OURS selector: the echo line's text from now on
 % (drawn at the next redisplay).
 % INTERPOLATED (selector and body OURS): see THE ECHO LINE.
-:message(D, S) :- string(S, N, _), codes(S, 0, N, Codes), D!message := Codes;
+:message(D, S) :- string(S, N, _), codes(S, 0, N, Codes), D!message := Codes, D!eclean := 0;
 
 % :forget(D) -- OURS selector: nothing is on the screen any more (the
 % pane was drawn again): every row is drawn at the next redisplay.
@@ -139,37 +165,181 @@ text_rows(_, R, T) :- value(R - 2, T);
 % Next, the row after it
 mode_line(_, _, off, R, _, _, _, R) :- !;
 mode_line(D, B, _, R, Top, H, Cache, Next) :-
-        :text(B, Text),
-        count_lines(Text, 1, Lines),
-        mode_codes(D, B, Lines, Top, H, Mode),
+        :line_count(B, Lines),
+        mode_of(D, B, Lines, Top, H, Cache, Mode),
         cached(D, Cache, Was),
         drawn_line(D, R, Mode, Was, reverse),
         cache(D, Cache, Mode),
         value(R + 1, Next);
 
-cached(D, mode, X) :- X = D!mode;
+% (2026-12-08) the one view's mode line's codes made again only when the
+% buffer, its name, its file, the line count or the first shown line
+% changed (OURS, see REDISPLAY FROM WHAT CHANGED).  The key is kept in
+% one slot each, not in a vector: a vector stored in a slot keeps its
+% variables, which the Pmacs loop's fail back unbinds (editor_command_
+% interpreter.esp THE LOOP FAILS BACK).
+mode_of(D, B, Lines, Top, H, mode, Mode) :-
+        D!mbuf == B, equal_string(D!mname, B!name), D!mfile == B!file,
+        D!mlines == Lines, D!mtop == Top, D!mh == H, !,
+        Mode = D!mcodes;
+mode_of(D, B, Lines, Top, H, Cache, Mode) :-
+        mode_codes(D, B, Lines, Top, H, Mode),
+        mode_kept(D, B, Lines, Top, H, Cache, Mode);
+
+mode_kept(D, B, Lines, Top, H, mode, Mode) :- !,
+        D!mbuf := B, D!mname := B!name, D!mfile := B!file,
+        D!mlines := Lines, D!mtop := Top, D!mh := H, D!mcodes := Mode;
+mode_kept(_, _, _, _, _, _, _);
+
+cached(D, mode, X) :- !, X = D!mode;
 cached(D, mode2, X) :- X = D!mode2;
 
-cache(D, mode, X) :- D!mode := X;
+cache(D, mode, X) :- !, D!mode := X;
 cache(D, mode2, X) :- D!mode2 := X;
 
 % the echo line at row R
+% (2026-12-08, OURS) not cut and compared again while it is drawn and its
+% message did not change (`eclean`: message/2 clears it)
+echo_line(D, _) :- D!eclean == 1, D!echoed \== none, !;
 echo_line(D, R) :-
         cut(D!message, D!cols, Echo),
         drawn_line(D, R, Echo, D!echoed, copy),
-        D!echoed := Echo;
+        D!echoed := Echo, D!eclean := 1;
 
 % one view: B's lines from its first shown line Top0 (moved to keep the
 % point's line Ln in its H rows: Top) drawn from pane row R0 where they
-% differ from Shown0 (none: all); Col the point's column
-view(D, B, R0, H, Top0, Top, Shown0, Shown, Ln, Col) :-
-        :text(B, Text),
-        line_of(Text, B!point, Ln, Col),
+% differ from Shown0 (none: all); Col the point's column.  Mode `anchor`:
+% the one view (counts from the kept line start, which it keeps again);
+% `none`: a view of two (counts from the text's start).  See REDISPLAY
+% FROM WHAT CHANGED: A a line start known to be line L, the text below Low
+% unchanged since the rows Shown0 were drawn; LS the point's line's
+% start, TP the first shown line's; R rows kept, the others read from From.
+view(D, B, R0, H, Top0, Top, Shown0, Shown, Ln, Col, Mode) :-
+        :raw(B, S, G, E), N = B!length, P = B!point,
+        known(D, B, Mode, Low),
+        near(D, Mode, Low, A, L),
+        point_line(S, G, E, A, L, P, Ln, LS),
+        value(P - LS, Col),
         scrolled(Ln, Top0, H, Top),
         kept(Top, Top0, Shown0, Old),
-        drop_lines(Text, Top, Rest),
-        taken(Rest, H, D!cols, Rows),
-        drawn_rows(D, Rows, Old, R0, Shown);
+        top_start(S, G, E, N, D, Mode, Low, Top, LS, Ln, TP),
+        first_changed(S, G, E, Old, Low, TP, Top, LS, Ln, R, From),
+        split(Old, R, Rest, Shown, T),
+        rows(S, G, E, From, N, H - R, D!cols, Rows),
+        drawn_rows(D, Rows, Rest, R0 + R, T),
+        anchored(D, B, Mode, TP, Top, LS, Ln);
+
+% Low: the text below it is as the display last drew it (0: nothing known)
+known(D, B, anchor, Low) :- D!abuf == B, !, :unchanged_below(B, D, Low);
+known(_, _, _, 0);
+
+% a line start A known to be line L: the point's line's kept start, else
+% the first shown line's, else the text's start (line 0 at 0 in any text)
+near(D, anchor, Low, A, L) :- D!lpos =< Low, !, A = D!lpos, L = D!lline;
+near(D, anchor, Low, A, L) :- D!apos =< Low, !, A = D!apos, L = D!aline;
+near(_, _, _, 0, 0);
+
+% the first shown line's start: kept, or on from the kept one, or back
+% from the point's line
+top_start(_, _, _, _, D, anchor, Low, Top, _, _, TP) :-
+        D!apos =< Low, Top == D!aline, !, TP = D!apos;
+top_start(S, G, E, N, D, anchor, Low, Top, _, _, TP) :-
+        D!apos =< Low, Top > D!aline, !, fwd_lines(S, G, E, D!apos, Top - D!aline, N, TP);
+top_start(S, G, E, _, _, _, _, Top, LS, Ln, TP) :- back_lines(S, G, E, LS, Ln - Top, TP);
+
+anchored(D, B, anchor, TP, Top, LS, Ln) :- !,
+        D!abuf := B, D!apos := TP, D!aline := Top, D!lpos := LS, D!lline := Ln,
+        :drawn(B, D);
+anchored(_, _, _, _, _, _, _);
+
+% the gap buffer S, its gap at G .. E-1: the text's position I is S's
+% element I below G, else I + E - G.  The codes 10 are found by the
+% built-in search_character/5 (blt, as e_string.esp uses it; a search
+% from the rear when its start is above its end), one segment of the gap
+% buffer at a time, not code by code.
+% the first position in I .. To-1 holding 10, else fail
+next10(S, G, _, I, To, Pos) :- I < To, I < G, least(G, To, X),
+        search_character(S, I, X - 1, 10, Pos), !;
+next10(S, G, E, I, To, Pos) :- To > G, most(I, G, I1), I1 < To,
+        search_character(S, I1 + E - G, To + E - G - 1, 10, J), !, value(J - E + G, Pos);
+
+% the last position below I holding 10, else fail
+prev10(S, G, E, I, Pos) :- I > G, search_character(S, I - 1 + E - G, E, 10, J), !,
+        value(J - E + G, Pos);
+prev10(S, G, _, I, Pos) :- least(G, I, X), X > 0, search_character(S, X - 1, 0, 10, Pos), !;
+
+least(A, B, A) :- A < B, !;
+least(_, B, B);
+most(A, B, A) :- A > B, !;
+most(_, B, B);
+
+% the line Ln and its start LS of position P, counted from the line start
+% A of line L: forward if P is at or after A, else back
+point_line(S, G, E, A, L, P, Ln, LS) :- P >= A, !, fwd(S, G, E, A, P, L, A, Ln, LS);
+point_line(S, G, E, A, L, P, Ln, LS) :-
+        tens(S, G, E, P, A, 0, K), value(L - K, Ln), line_start(S, G, E, P, LS);
+
+fwd(S, G, E, I, P, L, _, Ln, LS) :- next10(S, G, E, I, P, Pos), !,
+        fwd(S, G, E, Pos + 1, P, L + 1, Pos + 1, Ln, LS);
+fwd(_, _, _, _, _, L, S0, L, S0);
+
+% the codes 10 at positions I .. To-1, plus K0
+tens(S, G, E, I, To, K0, K) :- next10(S, G, E, I, To, Pos), !, tens(S, G, E, Pos + 1, To, K0 + 1, K);
+tens(_, _, _, _, _, K, K);
+
+% the start of the line holding position I
+line_start(S, G, E, I, LS) :- prev10(S, G, E, I, Pos), !, value(Pos + 1, LS);
+line_start(_, _, _, _, 0);
+
+% the start TP of the line K lines below the line starting at I
+fwd_lines(_, _, _, I, 0, _, I) :- !;
+fwd_lines(S, G, E, I, K, N, TP) :- line_end(S, G, E, I, N, _, Next), fwd_lines(S, G, E, Next, K - 1, N, TP);
+
+% the start TP of the line K lines above the line starting at LS
+back_lines(_, _, _, LS, 0, LS) :- !;
+back_lines(S, G, E, LS, K, TP) :- line_start(S, G, E, LS - 1, P1), back_lines(S, G, E, P1, K - 1, TP);
+
+% the rows above the first line changed (the line holding Low) are kept:
+% R of them, the rows from position From read again.  None kept when the
+% rows were not drawn (Old none) or Low is above the first shown line.
+first_changed(_, _, _, none, _, TP, _, _, _, 0, TP) :- !;
+first_changed(_, _, _, _, Low, TP, _, _, _, 0, TP) :- Low < TP, !;
+first_changed(_, _, _, _, Low, _, Top, LS, Ln, R, LS) :- Low >= LS, !, value(Ln - Top, R);
+first_changed(S, G, E, _, Low, _, Top, LS, Ln, R, From) :-
+        tens(S, G, E, Low, LS, 0, K), value(Ln - K - Top, R),
+        line_start(S, G, E, Low, From);
+
+% the first R rows of Old kept (Shown starts with them, then T), Rest the
+% rest of Old
+split(Old, 0, Old, T, T) :- !;
+split([W | Ws], R, Rest, [W | S], T) :- split(Ws, R - 1, Rest, S, T);
+
+% N rows from position I: each line's codes cut at Cols ([] past the end)
+rows(_, _, _, _, _, 0, _, []) :- !;
+rows(_, _, _, I, N, H, _, Rows) :- I >= N, !, empty_rows(H, Rows);
+rows(S, G, E, I, N, H, Cols, [Row | Rows]) :-
+        line_end(S, G, E, I, N, End, Next),
+        least(I + Cols, End, X),
+        taken(S, G, E, I, X, Row),
+        rows(S, G, E, Next, N, H - 1, Cols, Rows);
+
+empty_rows(0, []) :- !;
+empty_rows(H, [[] | Rows]) :- empty_rows(H - 1, Rows);
+
+% the end of the line from I (its 10's position, or N) and the next line's
+% start (N past the last line)
+line_end(S, G, E, I, N, Pos, Next) :- next10(S, G, E, I, N, Pos), !, value(Pos + 1, Next);
+line_end(_, _, _, _, N, N, N);
+
+% the codes at positions I .. X-1
+taken(_, _, _, I, X, []) :- X =< I, !;
+taken(S, G, _, I, X, Row) :- X =< G, !, seg(S, I, X, [], Row);
+taken(S, G, E, I, X, Row) :- I >= G, !, seg(S, I + E - G, X + E - G, [], Row);
+taken(S, G, E, I, X, Row) :- seg(S, E, X + E - G, [], Tail), seg(S, I, G, Tail, Row);
+
+% S's elements J .. J2-1, then T
+seg(_, J, J2, T, T) :- J >= J2, !;
+seg(S, J, J2, T, [C | R]) :- string_element(S, J, C), seg(S, J + 1, J2, T, R);
 
 kept(T, T0, Old, Old) :- T == T0, !;
 kept(_, _, _, none);
@@ -184,43 +354,20 @@ cursor(D, lower, _, _, C, R) :- :set_cursor(D!pane, C, R);
 
 value(V, V);
 
-% the line (from 0) and column of position P
-line_of(Text, P, Ln, Col) :- walk(Text, P, 0, 0, Ln, Col);
-
-walk(_, 0, L, C, L, C) :- !;
-walk([10 | R], P, L, _, Ln, Col) :- !, walk(R, P - 1, L + 1, 0, Ln, Col);
-walk([_ | R], P, L, C, Ln, Col) :- walk(R, P - 1, L, C + 1, Ln, Col);
-
 % the first shown line keeps line Ln in the H rows from Top0
 scrolled(Ln, Top0, _, Ln) :- Ln < Top0, !;
 scrolled(Ln, Top0, H, T) :- Ln >= Top0 + H, !, value(Ln - H + 1, T);
 scrolled(_, Top0, _, Top0);
 
-drop_lines(Text, 0, Text) :- !;
-drop_lines([], _, []) :- !;
-drop_lines([10 | R], N, Rest) :- !, drop_lines(R, N - 1, Rest);
-drop_lines([_ | R], N, Rest) :- drop_lines(R, N, Rest);
-
-% N rows: the next lines' codes, each cut at Cols ([] past the end)
-taken(_, 0, _, []) :- !;
-taken(Text, N, Cols, [Row | Rows]) :-
-        a_line(Text, Line, Rest), cut(Line, Cols, Row),
-        taken(Rest, N - 1, Cols, Rows);
-
-a_line([], [], []) :- !;
-a_line([10 | R], [], R) :- !;
-a_line([C | R], [C | L], Rest) :- a_line(R, L, Rest);
-
 cut(_, 0, []) :- !;
 cut([], _, []) :- !;
 cut([C | R], N, [C | L]) :- cut(R, N - 1, L);
 
-count_lines([], N, N);
-count_lines([10 | R], N0, N) :- !, count_lines(R, N0 + 1, N);
-count_lines([_ | R], N0, N) :- count_lines(R, N0, N);
-
-% each text row drawn where it differs from what is shown
-drawn_rows(_, [], _, _, []);
+% each text row drawn where it differs from what is shown (2026-12-08,
+% OURS: rows equal to the shown ones as a whole are passed at once; ==
+% compares lists element by element, as same/2 did)
+drawn_rows(_, Rows, Old, _, Rows) :- Rows == Old, !;
+drawn_rows(_, [], _, _, []) :- !;
 drawn_rows(D, [Row | Rows], Old, R, [Row | Shown]) :-
         old_row(Old, Was, Older),
         drawn_line(D, R, Row, Was, copy),
@@ -230,11 +377,8 @@ old_row(none, none, none) :- !;
 old_row([W | Ws], W, Ws) :- !;
 old_row([], none, none);
 
-drawn_line(_, _, Codes, Was, _) :- same(Codes, Was), !;
+drawn_line(_, _, Codes, Was, _) :- Codes == Was, !;
 drawn_line(D, R, Codes, _, Op) :- :draw_row(D!pane, R, Codes, Op);
-
-same([], []);
-same([X | A], [Y | B]) :- X == Y, same(A, B);
 
 % the mode line's codes (see THE MODE LINE)
 mode_codes(D, B, Lines, Top, H, Codes) :-
@@ -282,7 +426,7 @@ digit(N, C) :- Zero = 16#"2330", value(Zero + N, C);
 quotient(N, D, 0) :- N < D, !;
 quotient(N, D, Q) :- quotient(N - D, D, Q0), value(Q0 + 1, Q);
 
-append([], L, L);
+append([], L, L) :- !;
 append([X | R], L, [X | T]) :- append(R, L, T);
 
 end.
