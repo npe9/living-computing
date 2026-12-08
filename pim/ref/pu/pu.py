@@ -966,6 +966,13 @@ JMPF8_GOTO_CNDF = {0x2}       # RULES['jmpf8_goto_cndf']
 # INFERENCE; executed at u3e_ipl 946 (32b8 taken, 32bc not).  Injection
 # 'jmpf8_cts_off' (u3e_ipl.py).
 JMPF8_CTS_WORDS = {0x32b8, 0x32bc}
+# F3 (C) leftovers (2026-12-08): the same 'goto if cond' (rassy arm 8,
+# HELD-SOURCE kind, timing 'prev' INFERENCE) in a word whose CNDF 7 is
+# EM1 28 'cond tag0' (COND_UNKNOWN for a JMPF 0 word: it forms the next
+# word's COND).  Inert here; filled per probe by ref/pu/u3e_packet.py
+# (PACKET_JMPF8_TAG0_WORDS, 4258).  JMPF8_TAG0_NOT: injection only.
+JMPF8_TAG0_WORDS = set()
+JMPF8_TAG0_NOT = [False]
 # F3 family (A) (2026-12-05, SYNTHETIC: ref/pu/synth_check.py): JMPF 8
 # 'goto if cond' (rassy arm 8, HELD-SOURCE kind; timing 'prev' as above)
 # also with CNDF d, at the guard and / or / exclusive_or's other row
@@ -3511,12 +3518,13 @@ class PU:
                 kind, target, conditional = 'call', upc & ~0x3ff | em & 0x3ff, False
         elif jf == 8 and RULES['jmpf8_goto_if'] and (
                 not cnd or RULES['jmpf8_goto_cndf'] and cnd in JMPF8_GOTO_CNDF
-                or upc in JMPF8_CTS_WORDS or upc in JMPF8_FAMA_WORDS
+                or upc in JMPF8_CTS_WORDS or upc in JMPF8_FAMA_WORDS or upc in JMPF8_TAG0_WORDS
                 or RULES['jmpf8_flag'] == 'goto' and cnd == 7 and field(x, 'EM1') in FLAG_CONDS):
             # rassy jmpf/9 arm 8: 'goto' short 'if cond' (RULES['jmpf8_goto_if'])
             if prev_cond is None or is_poison(prev_cond) or is_stale(prev_cond):
                 raise Unmodelled(upc, 'JMPF 8 conditional goto with no usable condition')
-            if bool(prev_cond) != (JMPF8_FAMA_NOT[0] and upc in JMPF8_FAMA_WORDS):
+            if bool(prev_cond) != (JMPF8_FAMA_NOT[0] and upc in JMPF8_FAMA_WORDS
+                                   or JMPF8_TAG0_NOT[0] and upc in JMPF8_TAG0_WORDS):
                 d = field(x, 'EM3')
                 kind, target = 'jump', upc + (d - 16 if mekbn.J4_SIGNED and d >= 8 else d)
             else:

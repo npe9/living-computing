@@ -3176,3 +3176,146 @@ not move: 472 / 1157, STOP 475 new_atom 4e8a. The old boot stays at
    - (b) F4's real ipl:boot0 route, top:go included;
    - (c) an OURS supply laid before 475, which "Follow firmware" ruled
      out.
+
+## U3e, F3 family (C) leftovers: the builtin table, 4258, the pseudo drain (2026-12-08)
+
+Checks: `ref/pu/u3e_blttbl.py` (8 static checks, 6 injections) and
+`ref/pu/u3e_packet.py` (event_arm_c9 re-pinned, 2 injections), both in
+`run_tests.sh`. u3e's pins do not move (472 / 1157, STOP 475; old boot
+1148 / 1157).
+
+**1. What 3000-33ff is, and who writes it.**
+- **The CSP reads it as its builtin table** (HELD-SOURCE). pimmcsp
+  `csp_cstrace_handler` make_builtin_table/1 @15c puts 3000, 33ff, 32c0
+  (KL0 put_integer @16b-@16d), and make_builtin_table/5 @3b2 reads each
+  word with `get(mm, ..)`, the PE's main memory. (csp_pes firm_version/3
+  sends the same get/4 with `wcs`.)
+  - csp_pes holds `blttbl_size` 255 and `blttbl`.
+  - `csp_kl1_blt_table` names the indices: 51 of them, all in 2c0-37a,
+    and **2d2 = `newatm`**.
+  - So [3000 + decode index] is one word per index, and 32d2 is
+    new_atom's entry. The INFERENCE of 2026-12-07 now has a held reader
+    and held names.
+  - The words are what the trace handler's get_invoker/4 looks up: an
+    invoker per builtin (INFERENCE from the names).
+  - new_atom's slow arm 4e84-4e92 puts the word in W1a and builds a saved
+    goal from it.
+- **sysinit's loader does not write 32d2.** The block format is
+  MEASURED; the loader's mechanism is INFERENCE.
+  - The init microcode 5101-5123 loads MAR1 with a destination and calls
+    5171 (or 51a8). The next JMPF 1 jump goes to a source block in the
+    WCS image.
+  - A block's header holds the count and a flag. Flag 1: one WCS word
+    per memory word. Flag 0: four data words, then a word of eight tag
+    bytes.
+  - Blocks: 40, 200 (twice), 400, 800, 2000, 2800, 3000 and 3c00. A
+    4a00 block comes from 7fe0, past sysinit's end: open.
+  - The flag-1 block 5b80 -> 800-bff is pu_sysinit's mnemonic table, one
+    name per decode index. That corroborates the reading.
+  - The 3000 block covers **3000-320c only**:
+    - 32 tag-0c pointers into the 3c00 block;
+    - exception texts ("Exception (00) : (not defined)" ..);
+    - then KL0 code.
+  - That is the PSI-III's own use of 3000-320c, not a per-index table.
+    The INFERENCE of "the goal packet into the PE" is that the PE shares
+    the PSI-III's memory. If it does, the KL1 side must lay 3000-33ff
+    again, by a writer not found.
+- **No held writer of 3000-33ff (or of 32d2).** Searched by content:
+  - Every microword of image 2, syspsi and sysinit, by S2 immediate
+    (pinned `immediates`):
+    - image 2: only the three reads 1980 / 1b88 / 4e84;
+    - syspsi 6e04-6e0d: walks (1800, 7ff), (3000, 3ff) and (4000, 200)
+      with reads (a dump-like region walk, INFERENCE);
+    - sysinit 511a: the loader's destination.
+  - The five CSP-side packages, by integer and put_integer constant
+    (pinned `csp_constants`):
+    - the reader above;
+    - csp_halt_interrupt @726: 3000;
+    - pimscsi scsi_device: 3100, twice;
+    - 3201, at a header-like cell of 54 classes (version-like,
+      INFERENCE).
+  - Every module of the decompiled IPL, and the PIMOS KL1 source
+    (pimos.tar.Z), for 3000-33ff literals: none. The IPL image loads at
+    e0000000 (asm/kbn.py).
+  - Loaded data: on the PSI-I, dispatch tables were written by a
+    table-generation program, not by microcode (TR-021 §4.5, PDF p.27;
+    `docs/psi1_microassembler.md`; PRINTED for the PSI-I, INFERENCE for
+    the PU). So the loaded images were checked too, and none reaches the
+    region:
+    - pimm.MEkbn loads at 4200 (`asm/mekbn.py`), so 4200-189ff (decode
+      table, descriptors, images);
+    - pimm_ipl.kbn loads at e0000000, 18300 cells;
+    - sysinit's blocks are the ones above, 3000-320c and 3c00-40c8;
+    - the CSP writes MEkbn at 4200 only (`psi/csp_impl.py`).
+    A table-maker of the PSI-I kind is not held (cf.
+    `docs/named_not_held.md`).
+- **Printed design intent, TM-290** (PIMOS 第1版概念仕様書, March 1987,
+  printed pp.30-31, read on the page image; PRINTED, Multi-PSI era):
+  - Atoms without print names come only from built-ins.
+  - To keep the PEs' numbers apart, each PE's atom-number range is fixed
+    in advance: a 24-bit number with the processor number in the top
+    8 bits. Front end 100000-FFFFFF, PE#01 000000-00FFFF, PE#02
+    010000-01FFFF, and so on.
+  - PE#64 is printed 0F0000-0FFFFF, where the rule gives 3F0000: a
+    printed slip.
+  - The page ends: "this must be done at the firmware level; further
+    study needed".
+- The held PIM/m mechanism is not that scheme:
+  - atoms come in blocks from a server (atom_number_server: (512, 15872),
+    then (24576, 8192)) into (10 : 68) / (10 : 69);
+  - VPIM puts the cluster number at bit 24 (`_NEW_ATOM_CL_NUM_OFST`);
+  - TM-290 says nothing of the 3000 + index table.
+- Lineage: the PSI-I's work-file register wf2d is 'scnt', the Symbol
+  Counter, beside wf2b ecr and wf2c mcr (TR-021 Table 4.1, PDF p.29;
+  `docs/psi1_microassembler.md`; PRINTED for the PSI-I). Read with
+  TM-290's per-PE ranges, (10 : 68) / (10 : 69) look like the multi-PE
+  form of a firmware symbol counter (INFERENCE for the PU).
+
+**What F4 needs.**
+- In the held boot order, the first new_atom (475) runs before any
+  supply_atom_number (u3e_atom.py `order`). So on F4's real route too it
+  takes the empty arm and reads [32d2].
+- So owner decision 5 does not by itself get past 475. F4 needs a value
+  for 32d2, the builtin table's new_atom word: either from a held writer
+  not yet found, or from an owner decision on an OURS value.
+- What 4e88-4e92 consume from the word is NOT decoded:
+  - 4e88 jumps to 4dbd on a CNDF d tag test of EM1 13;
+  - the word goes to W1a;
+  - it goes into the saved goal at 4e98's {3c, ..} write.
+
+**2. 4258 'cond tag0'.**
+- The stop was the JMPF 8, not the condition. A JMPF 8 word is rassy's
+  arm 8, 'goto' short 'if cond' (HELD-SOURCE kind). Here it has CNDF 7
+  EM1 28.
+- The reading is word-scoped in `pu.JMPF8_TAG0_WORDS`, an inert set that
+  the probe fills. The timing 'prev' is INFERENCE.
+- 4258 tests 4257's 'cond sw00' (a firmware flag, set) and goes to 425b.
+- Its own 'cond tag0' is tag bit 0 of the S1 value, W1b = 00:ff00000f:
+  clear (pu RULES['em1_28_s1_read']). It is for 4259's conditional
+  return, which is not run.
+- 425b-4270 write the import entry's cell 3 := {FPREC, e0004f48}, R13's
+  record. 11f1-11f3 read three more packet words.
+- event_arm_c9: 396 words, **STOP 11f9**: JMPF 9 'call if cond' on
+  11f8's CNDF 7 EM1 03, not decided.
+- Injections, OBSERVED:
+  - `jmpf8_4258_off`: STOP 4258 again;
+  - `jmpf8_4258_not`: 4259 returns, then STOP 11f1 on memory never
+    written.
+
+**3. The pseudo delivery.** Decided from the held listing, not run
+(`pmp_drain`).
+- pseudo_multi_psi execute/4's device arm @11f sends unlock_buffer/1 to
+  the fep_pe_instance, then send_to_PE/2 with the packet.
+- A second clause (want_to_write_pe not nil) keeps the write queue:
+  maintain_write_queue/1, then execute_for_device/3.
+- The suspend_pe arm sends enter_write_queue/2.
+- So the OURS hop is clause 1 without its unlock_buffer/1. The two are
+  equal while no writer holds the PE's buffer (INFERENCE).
+- Running the held arm is blocked by two things not stood in:
+  - the stream element that fep_invoker goal/8 @a8 puts;
+  - the process: spawn_process/1, and stream_set get/2 in $or$3/4 @5e1.
+- The alias (physical a1 = PE 0's memory) stays INFERENCE.
+
+**Injections, OBSERVED** (`u3e_blttbl.py --inject`, 6 of 6 caught; the
+sets are in the file's header): blt_index_plus1, reader_base_3100,
+loader_src_next, blocks_untagged, scan_no_syspsi, drain_order_swapped.

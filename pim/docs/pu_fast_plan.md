@@ -480,6 +480,25 @@ suite at the end.
     routine_check's samples, use the old boot's record too.
     Pins moved: coverage 1187 -> 1220; lockstep ipl (43573, 1, '4e8a',
     2544), ipl_old_order (47335, 0, None, 6354).
+  - **Leftovers (2026-12-08, `ref/pu/u3e_blttbl.py`, `ref/pu/readme/
+    u3e.md` "F3 family (C) leftovers").**
+    - 3000-33ff is the builtin table, one word per decode index. The
+      CSP reads 32c0-33ff as `blttbl`, and its own table names 2d2
+      `newatm` (HELD-SOURCE).
+    - sysinit's loader writes 3000-320c only, with KL0 data (the
+      format is MEASURED, the loader's mechanism INFERENCE).
+    - No held writer of 32d2: searched in the microcode, sysinit, the
+      CSP packages, the IPL and the PIMOS source.
+    - So F4's real route also reads [32d2] at 475 (the first new_atom
+      runs before any supply). Decision 5 needs a value for it, from a
+      held writer or an owner decision.
+    - TM-290 pp.30-31 (PRINTED, 1987): per-PE atom ranges, "to be done
+      in firmware". That is not the held block supply.
+    - 4258 is decided: rassy's JMPF 8 'goto if cond', word-scoped. The
+      probe now stops at 11f9 (11f8's CNDF 7 EM1 03).
+    - The pseudo drain arm is read: the OURS hop is clause 1 without
+      unlock_buffer/1. It is not run (the process and stream are not
+      stood in).
   - Still open past 1150: 4cc7 / 4ccd, the lowest entry's empty arm,
     `prio` past its rejoin, `switch_on_constant` on a REF.
 - **Progress, family (D), first milestone (2026-12-06, SYNTHETIC;
