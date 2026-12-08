@@ -669,6 +669,28 @@ suite at the end.
       374 on.
   - **Open owner decisions.** The boot0 entry (OURS), and applying every
     F3 family's SYNTHETIC readings in one run.
+- Status (2026-12-08, third milestone, `ref/pu/readme/f4.md`):
+  - The counted loop is near the engine: `PU.run` is 75% of it on
+    boot0's short instructions and 93% on long ones (84k words/s against
+    the engine's ~105k). The ~400/s was u3e_ipl's harness (`--bench`).
+    No speed change; f4_count's outputs byte-identical (7 commands, --bench by its rate only,
+    vs 77267334).
+  - Segments (`ref/pu/f4_segments.py`, decision 1, MODEL-STARTED from
+    pimm.py's census route `census_shell/route.py`, which reproduces the
+    census's marks exactly): the held words and pimf start at a goal
+    start from a projection of pimm.py's state (OURS rows in f4.md);
+    the gate: segments at 0 and 74 equal the carried run.
+  - Sweep, one route pass: the first start of all 1,501 goal codes:
+    1,187 GAP, 187 DIFF, 127 START-LIMIT, 135 rows in
+    `ref/pu/f4_segments_distinct.tsv`. Top: read_variable_without_deref
+    (no routine, 164), switch_on_non_atom (125), wait_vector_N on a REF
+    (84 + 64 + 36), switch_on_constant through a REF (64), wait_atom
+    (55), collect_value (54). Plus 201 spread starts
+    (`ref/pu/f4_segments.tsv`).
+  - Fixed: one REFx hop in the guards (pimf `guards.refx_value`: a LIST
+    marked x, INT / ATOM left o; HELD from segments).
+  - Estimate: 10 to 14 milestones to a B2 counted "Shell>>" (uncertain:
+    the median segment matches 1 instruction).
 
 **F5. Bluespec catch-up and U4.**
 - `PimKl1Pu.bsv` takes the decided rules in batches. Bluesim lockstep
@@ -803,7 +825,7 @@ Three milestones, reported separately:
 | Milestone | Meaning | State |
 |---|---|---|
 | B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
-| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a |
 | B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
 
 Every boot result names its entry: the u3e test bench (regression

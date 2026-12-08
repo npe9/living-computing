@@ -64,6 +64,8 @@ python3 ref/pu/f4_count.py --injections
 python3 ref/pu/f4_count.py --string-ops
 python3 ref/pu/f4_count.py --to-processor
 python3 ref/pu/f4_count.py --families-check
+python3 ref/pu/f4_count.py --segments-check
+python3 ref/pu/f4_count.py --segments-injections
 echo "=== F6 (U5): the PSI-III's KL0 decode table (sysidat) and held KL0 instructions on syspsi against psi/kl0.py (ref/psi3) ==="
 python3 ref/psi3/sysidat.py --check
 python3 ref/psi3/sysidat.py --injections

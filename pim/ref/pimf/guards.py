@@ -65,6 +65,24 @@ def free_refo(m, ref, tag=None):
     m.setR(0x19, (ref[0] if tag is None else tag, c))
 
 
+REFx = REF | 1
+
+
+def refx_value(v):
+    """the value an S-stage dereference reads through one REFx (MRB on):
+    a pointer (LIST, VECT, ...) with its MRB set, an atomic value (INT,
+    ATOM) with its MRB off, as read_variable's (HELD 186).  F4 third
+    milestone: HELD from MODEL-STARTED segments (f4_segments): LIST at
+    switch_on_non_list (233,586 and 48 sweep segments), INT at
+    switch_on_non_integer (32 segments, 193.6M on), INT / ATOM / STRGx at wait;
+    other tags NOT run (they still raise)"""
+    if 'refx_mrb_keep' in pimf.INJECTED:
+        return v
+    if v[0] & ~1 in (INT, ATOM):
+        return (v[0] & ~1, v[1])
+    return (v[0] | 1, v[1])
+
+
 @routine('switch_on_non_list')
 def switch_on_non_list_3300(m):
     """3300 LISTo (or a REFo to one: A[x] := the list, the REFo's cell
@@ -81,6 +99,8 @@ def switch_on_non_list_3300(m):
         if refs:
             if len(refs) != 1:
                 raise Unreached('switch_on_non_list: a chain of %d' % len(refs))
+            if refs[0][0] == REFx and v[0] == LIST and 'refx_mrb_off' not in pimf.INJECTED:
+                v = refx_value(v)
             m.setA(m.x, v)
             if refs[0][0] == REF and v[0] == LIST:
                 free_refo(m, refs[0])
@@ -115,6 +135,10 @@ def switch_on_non_integer_32e0(m):
     if v is None:
         raise Unreached('switch_on_non_integer on an unbound variable')
     if refs:
+        if len(refs) == 1 and refs[0][0] == REFx and v[0] & ~1 == INT \
+                and 'refx_mrb_off' not in pimf.INJECTED:
+            m.setA(m.x, refx_value(v))
+            return
         if len(refs) != 1 or refs[0][0] != REF or v[0] != INT:
             raise Unreached('switch_on_non_integer: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
@@ -139,8 +163,12 @@ def wait_38c0(m):
         note_suspension(m, refs[-1])
         return
     if refs:
+        if len(refs) == 1 and refs[0][0] == REFx and v[0] & ~1 in (INT, ATOM, STRG) \
+                and 'refx_mrb_off' not in pimf.INJECTED:
+            m.setA(m.x, refx_value(v))      # other tags through a REFx NOT run
+            return
         if len(refs) != 1 or refs[0][0] != REF:
-            raise Unreached('wait: chain %s' % refs)
+            raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
         free_refo(m, refs[0], m.R(0x19)[0])
 
