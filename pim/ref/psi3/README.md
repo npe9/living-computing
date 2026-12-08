@@ -43,9 +43,12 @@ once, by owner decision 6 (third milestone: integers trap as the firmware).
   4009, 40f8 and 4153). So this firmware does not use the FPP
   (INFERENCE).
 - **Int -> single, executed**: NtoSFL runs on the held words for 22
-  cases, 19 equal to `psi/kl0.py`, **3 FINDING: a tie rounds half away
-  from zero** (2^24 + 1 -> 4b800001, kl0.py's round-half-even gives
-  4b800000). Not acted on: kl0.py's floats need an owner decision.
+  cases, **22 equal to `psi/kl0.py`** since decision 7 (2026-12-08): a
+  tie rounds half away from zero (2^24 + 1 -> 4b800001), and kl0.py's
+  blt 6c (`Flt.of_int`) now does too. The rule is MEASURED on the held
+  words under four INFERENCE readings (prior 1d5e, shift_left 1d60 and
+  1e7f, carry 1e90). Before it, kl0.py's round-half-even gave 19 equal,
+  3 FINDING (see "Decision 7").
 - **get_integer 7/47**: unchanged. The 40 STOPs are unbound
   variables. GINT's case_branch now reads (column 6): tags 4 and 5 go
   to `unify_write` words (bind), tag 6 to the trap 6c07, tag 7 to a
@@ -251,7 +254,7 @@ current set, the new 'floats' and 'edr' keys included, is
 | `either_flag_off` | no flag arms | synth DIVIDE (4 STOP) |
 | `ntos_prior_off`, `ntos_shift_off`, `ntos_cnd1_off` | NtoSFL's carried readings removed | floats (21 of 22 STOP) |
 | `ntos_cnd1_borrow` | 1e90's carry read as a borrow (rival) | nothing (NOT discriminated) |
-| `model_round_half_away` | kl0.py's Flt.of rounds as the held words | floats (22 equal) |
+| `model_round_half_even` | kl0.py's Flt.of_int rounds half to even again (decision 7 undone) | floats (19 equal, 3 FINDING) |
 | `edr_em1_shift` | the EDR count looks for special registers 22 / 23 | edr (85 words) |
 
 PSI-side injections (`python3 tools/inject_run.py
@@ -429,7 +432,7 @@ KL0 and KL1 are swapped into it (`docs/icot_software_survey.md`:
 field is 56 bits, and its KL0 half has 512 entries (+16). Each tag
 table is 64 tags x 8 columns = 512 bytes.
 
-### Floats (for the owner's 2026-12-07 float decision; nothing changed)
+### Floats (for the owner's 2026-12-07 float decision; nothing changed then; the tie rule was decided at the third milestone, see "Decision 7")
 
 - **int -> single (NtoSFL, blt 6c)**: 1350 -> 1d5e-1d60 -> 1e8f-1e94
   -> 1e7f-1e82. It normalises in microcode (1d5e `prior(XR)`, 1d60
@@ -579,6 +582,8 @@ prior 1d5e, shift_left 1d60 and 1e7f, and the add's carry 1e90.
 |---|---|---|---|
 | 22 | 19 | 3 | 0a on all 22 (the float pool cell's tag) |
 
+As measured at the third milestone; since decision 7 the pin is 22 equal, 0 FINDING.
+
 - **The tie rule (MEASURED)**: 1e8f sets YR := 80, 1e90 adds it below
   the kept 24 bits (cond carry), 1e91 tests the sign, 1e92-1e93
   renormalise on a carry (2^31 - 64 and 2^31 - 1 take them), and 1e94
@@ -587,15 +592,17 @@ prior 1d5e, shift_left 1d60 and 1e7f, and the add's carry 1e90.
   branch on the kept bit's parity. So a
   tie rounds **half away from zero**, on the magnitude, with the sign
   applied apart (1351 / 135c). 2^24 + 1 -> 4b800001, -(2^24 + 1) ->
-  cb800001, 2^25 + 2 -> 4c000001. kl0.py's `Flt.of` rounds half to even
-  (4b800000, cb800000, 4c000000): these are the 3 FINDING cases. Ties
+  cb800001, 2^25 + 2 -> 4c000001. kl0.py's `Flt.of` rounded half to even
+  (4b800000, cb800000, 4c000000): these were the 3 FINDING cases, 0
+  since decision 7. Ties
   where both rules round up (2^24 + 3, 2^25 + 6, 2^31 - 64) and every
   non-tie case are equal.
-- Not acted on: decision 6 covers integers. Changing kl0.py's
-  int -> single is an owner decision (Next).
+- Acted on by decision 7 (2026-12-08): see "Decision 7" below.
 - Injections: `ntos_prior_off`, `ntos_shift_off` and `ntos_cnd1_off`
   each STOP 21 of 22 cases (needed). `model_round_half_away` (kl0.py
-  rounding as the held words) turns the 3 FINDING cases equal.
+  rounding as the held words) turned the 3 FINDING cases equal; since
+  decision 7 it is replaced by `model_round_half_even`, which turns
+  them back to FINDING.
   `ntos_cnd1_borrow` (1e90's carry read as a borrow) is NOT
   discriminated.
 
@@ -620,6 +627,53 @@ list (PIM's: undf 08, flto 30), since KL0's float is 0a. Raising 7/47
 needs CCF 1b's rule (`unify_write`, undecided in ref/pu,
 `ref/pu/readme/rassy.md`) and the S stage's dereference into MAR1.
 Neither is decided here, so the count stays 7/47.
+
+### Decision 7: kl0.py int -> single ties half away from zero
+
+Owner decision 7 (2026-12-08, `docs/pu_fast_plan.md`): `psi/kl0.py`'s
+blt 6c (`op_integer_to_floating_point`) now calls `Flt.of_int`, which
+rounds the magnitude to 24 bits, a tie half away from zero, and applies
+the sign apart, as the held words do (1e8f-1e90, above). Label: MEASURED
+on the held words under four INFERENCE readings (prior 1d5e, shift_left
+1d60 and 1e7f, carry 1e90); not OURS, and not independent of those
+readings.
+
+- `--floats` before / after: 19 equal + 3 FINDING -> 22 equal. The only
+  lines that changed are 2^24 + 1, -(2^24 + 1) and 2^25 + 2 (kl0.py
+  4b800000 / cb800000 / 4c000000 -> 4b800001 / cb800001 / 4c000001);
+  the other 19 kl0.py words are unchanged. A scratch sweep of 468,000
+  integers (300,000 random 32-bit, every integer in +-70,000, and 32,000
+  constructed ties) found old and new differ only on a tie whose kept
+  bit is even, by one ulp up in magnitude.
+- Held census unchanged: `--suite` PASS, 559 run, 432 equal, 0 differ,
+  0 FINDING, 127 stop. `--injections --check` PASS (41, 39 caught).
+- The helper is used only by blt 6c. `Flt.of` (float add, subtract,
+  multiply, divide, negation, and the PSI tests' float constants) still
+  rounds through struct, half to even: OURS, unmeasured. blt 6d
+  (float -> int) truncates toward zero and shares no helper. kl0.py has
+  no double-precision path. `psi/espc.py`'s decimal literals (`3.14`)
+  are packed by struct at compile time, a different conversion.
+- MENDELS reach: the retape was NOT run (the only PROMPT.pkl found is
+  a dangling symlink to a deleted checkpoint). Instead blt 6c's helper
+  was wrapped and
+  psi/test_mendels, test_mendels_drive, test_kl1graph, test_espc,
+  test_tutorial, test_kl0 and test_librarian were run (401 tests OK):
+  2212 calls, largest |n| 2^25 + 2, and only 3 calls round differently,
+  all from test_float_ties' own ties. test_mendels_drive runs the PSI
+  side against the pinned tapes (doc.json, execute.json, port.json,
+  tsl.json), so no taped MENDELS operand of blt 6c is a tie and the
+  packets PSI sends cannot change through it.
+- PSI test `psi/test_mendels.py` Compile.test_float_ties (ESP through
+  espc, blt 6c on the three ties, a both-rules-up tie and an exact case;
+  control: float addition 2^24 + 1.0 stays 4b800000). Injections,
+  OBSERVED (`python3 tools/inject_run.py tools/injections/kl0_decision7.json`):
+
+| Injection | What it plants | Failed (observed) |
+|---|---|---|
+| `of_int_half_even` | blt 6c back to Flt.of (half to even) | test_float_ties |
+| `of_int_truncates` | no rounding add (truncate) | test_float_ties |
+| `of_int_sign_lost` | the sign dropped | test_float_ties |
+| `add_half_away` | float addition rounds as blt 6c (the control) | test_float_ties |
 
 ## INFERENCE list
 
@@ -654,8 +708,9 @@ Neither is decided here, so the count stays 7/47.
   COL. Running a bind needs CCF 1b's rule. Tag 6 going to the trap 6c07
   matches KL1, where a REF reaching 2401 is the 6c07 trap
   (`ref/pu/readme/u3e.md`): support for 6 being KL0's ref tag.
-- Owner decision: should `psi/kl0.py`'s int -> single round ties half
-  away from zero, as the held words do (3 FINDING cases)?
+- Float arithmetic ties (blt 40-43 on floats, negation): kl0.py's
+  `Flt.of` still rounds half to even, OURS and unmeasured; the held
+  float routines (4000-, 40ea-, 4145-) are not run to the end.
 - A longer lockstep: `draw_box/7` continues with `get_list` @59 and
   `unify_*`.
 - The float routines (4000-, 40ea-, 4145-) executed against kl0.py's
