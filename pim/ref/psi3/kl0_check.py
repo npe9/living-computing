@@ -887,7 +887,7 @@ def main(argv):
         # checked by finding it in pimm.MEkbn's images too (also none) and
         # by the injection 'edr_em1_shift', which must find words
         st = kl0_pu.pu_store.stores()
-        edr = len(kl0_pu.edr_words(st.psi))
+        edr = len(kl0_pu.edr_words(st.psi)) + len(kl0_pu.edr_words(st.init))   # + sysinit
         if edr != EDR_PINNED:
             bad.append('edr: got %r, pinned %r' % (edr, EDR_PINNED))
         for b in bad:

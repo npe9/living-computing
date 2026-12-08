@@ -669,9 +669,11 @@ suite at the end.
     by the held words' W16 code (6 overflow, 9 zero divisor). One CSP
     census row moves from refused to exception. The census is unchanged
     (559 / 432 / 0 / 127).
-  - The FPP is not used: no syspsi word accesses the EDR (0 of 32,768,
-    MEASURED; field values from the held rassy). Float add / multiply /
-    divide are microcode at 4000- / 40ea- / 4145-.
+  - No syspsi or sysinit word accesses the EDR, the FPP's path on the
+    PSI/UX (MEASURED: 0 of 32,768 and 0 of 8,286; field values from the
+    held rassy; the path is PRINTED, IPSJ ARC 91-7). Float add /
+    multiply / divide enter microcode at 4000- / 40ea- / 4145-. So the
+    FPP is not used (INFERENCE).
   - Int -> single was executed on the held words: 19 of 22 equal, 3
     FINDING. A tie rounds half away from zero; kl0.py rounds half to
     even. Whether to change kl0.py is an owner decision.

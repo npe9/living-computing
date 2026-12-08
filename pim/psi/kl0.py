@@ -4049,9 +4049,10 @@ class Trapped(Raised):
     -> 1128), the multiplies (1436 -> 1429 -> 142a) and divide (14a5 ->
     152c) reach 682c, the exception entry, on a result outside
     [-2**31, 2**31); divide / divide_constant by zero reach it by 14a7 ->
-    152c.  The words write a constant into W16 on the way: 6 on an
-    overflow, 9 on a zero divisor (CODES; MEASURED under ref/pu's SC2F 8
-    reading).  The kind names are INFERENCE (PIMOS's KL1 exception kinds
+    152c.  The words write constants on the way: W16 := 6 on an overflow,
+    9 on a zero divisor (CODES), and W17 := 0 / 2 (1129 / 1429 / 14a5
+    EM 0x6f / 0x60 / 0x60, 14a7 EM 0x890: W16 gets the word's EM2 and
+    W17 its EM1, as ref/pu reads these words; MEASURED by the run).  The kind names are INFERENCE (PIMOS's KL1 exception kinds
     integer_overflow / integer_zero_division, docs/wp5_evidence.md).
     What SIMPOS's handler does after 682c is not modelled: like Raised,
     nothing catches it (OURS)."""

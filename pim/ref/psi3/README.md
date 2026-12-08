@@ -33,12 +33,15 @@ once, by owner decision 6 (third milestone: integers trap as the firmware).
   **712 cases, 712 equal** (was 686: 474 equal, 98 FINDING, 114
   REFUSED). Each trap is compared by the code the held words leave in
   W16 (6 overflow, 9 zero divisor).
-- **The FPP**: no syspsi word reads or writes the EDR, the PU's
-  interface to the bus the FPP sits on (0 of 32,768 words; MEASURED,
-  field values from the held rassy, HELD-SOURCE). Float add, multiply
-  and divide branch on the float tag 0a into microcode routines at
-  4000- / 40ea- / 4145- (ALU shifts, prior, xor). So this firmware does
-  not use the FPP.
+- **The FPP**: no syspsi or sysinit word reads or writes the EDR
+  (MEASURED: 0 of syspsi's 32,768 words and of sysinit's 8,286; the
+  field values come from the held rassy, HELD-SOURCE). The EDR is the
+  path to the FPP on the PSI/UX (PRINTED, IPSJ ARC 91-7). Float add,
+  multiply and divide branch on the float tag 0a into microcode at
+  4000- / 40ea- / 4145-, which rassy reads as ALU shifts, prior and xor.
+  Those routines were entered but not run to the end (the probe stops at
+  4009, 40f8 and 4153). So this firmware does not use the FPP
+  (INFERENCE).
 - **Int -> single, executed**: NtoSFL runs on the held words for 22
   cases, 19 equal to `psi/kl0.py`, **3 FINDING: a tie rounds half away
   from zero** (2^24 + 1 -> 4b800001, kl0.py's round-half-even gives
@@ -231,8 +234,39 @@ third milestone (2026-12-08): 41 injections, 39 caught
 | `gint_form_off` | get_integer has no form | GINT, total, synth GINT |
 | `mul_cnd1_borrow` | 1414 / 1418 / 1419 read as a borrow (rival reading) | synth MULcnst (10 DIFFER), MUL |
 | `div_prior_plus1` | prior read as count + 1 (rival reading) | DIVcnst (5 DIFFER), synth DIVcnst, DIVIDE, refused |
-| `div_alf_ovf_false` | 1490's alf_overflow always false (rival reading) | nothing: no sample overflows there (NOT discriminated) |
+| `div_alf_ovf_false` | 1490's alf_overflow always false (rival reading) | nothing: no sample overflows there (NOT discriminated). Third milestone: synth DIVIDE (-2^31 / -1 ends normally where both trap) |
 | `c8_in_mdr1_muldiv` | multiply / divide_constant's operands swapped | DIVcnst (19 DIFFER), synth DIVcnst, refused; the multiply is symmetric |
+
+Since the third milestone the 'synth refused' key is retired (kl0.py
+refuses no SYNTHETIC case), so it no longer appears in any moved set; the
+first-milestone rows above that list "refused" moved it then. Every
+current set, the new 'floats' and 'edr' keys included, is
+`kl0_check.INJ_OBSERVED`. The third milestone's new injections:
+
+| Injection | What it plants | Moves (observed 2026-12-08) |
+|---|---|---|
+| `model_no_trap` | kl0.int32 never traps (kl0.py patched in-process) | synth ADD, SUB, MUL, DIVIDE, ADDcnst, SUBcnst, all three MULcnst (FINDING again) |
+| `model_div_floor` | kl0.trunc_div floors | synth DIVIDE, DIVcnst /3, /10, /2, /4 |
+| `trap_codes_swapped` | Trapped.CODES 6 <-> 9 | every synth cell with a trap |
+| `either_flag_off` | no flag arms | synth DIVIDE (4 STOP) |
+| `ntos_prior_off`, `ntos_shift_off`, `ntos_cnd1_off` | NtoSFL's carried readings removed | floats (21 of 22 STOP) |
+| `ntos_cnd1_borrow` | 1e90's carry read as a borrow (rival) | nothing (NOT discriminated) |
+| `model_round_half_away` | kl0.py's Flt.of rounds as the held words | floats (22 equal) |
+| `edr_em1_shift` | the EDR count looks for special registers 22 / 23 | edr (85 words) |
+
+PSI-side injections (`python3 tools/inject_run.py
+tools/injections/kl0_decision6.json`, OBSERVED 2026-12-08, each planted in
+psi/kl0.py and restored by reversing the patch; tests
+`psi/test_kl0.py::Decision6Integers`):
+
+| Injection | What it plants | Failed (observed) |
+|---|---|---|
+| `no_overflow_trap` | int32 never traps | test_census_outcome, test_divide_truncates, test_overflow_edges |
+| `bound_off_by_one` | 2^31 accepted | test_census_outcome, test_divide_truncates, test_overflow_edges |
+| `div_floor` | x // y | test_divide_truncates |
+| `zero_div_as_overflow` | a zero divisor traps integer_overflow | test_zero_divisor |
+| `add_const_unchecked` | add_constant unbounded | test_overflow_edges |
+| `trap_not_raised_subclass` | Trapped not a Raised | test_divide_truncates, test_overflow_edges, test_zero_divisor |
 
 ## Second milestone (2026-12-07)
 
@@ -513,8 +547,9 @@ STOP.
 - Which words do, MEASURED: **none**. 0 of syspsi's 32,768 words (and 0
   of pimm.MEkbn's two images) have those values (`kl0_pu.edr_words`;
   pin `edr` = 0; the injection `edr_em1_shift` looks for special
-  registers 22 / 23 instead and finds 84 words, so the count can find
-  words). rassy over all 32,768 words prints no `edr` either.
+  registers 22 / 23 instead and finds 85 words (84 in syspsi, 1 in
+  sysinit), so the count can find words). sysinit (8,286 words, the init
+  microcode 5000-523f included) has none either. rassy over all 32,768 words prints no `edr` either.
 - Where the float arithmetic goes (MODEL-STARTED probe, OURS S stage):
   add, multiply and divide on two tag-0a operands (the float tag:
   ptfdump's pool cell 0a, and NtoSFL's result stamp below) leave the
@@ -522,7 +557,10 @@ STOP.
   rassy reads 4000-42ff as ALU work (19 shift_left, 16
   shift_right_32m, 6 shift_left_rotate, 6 reverse_sub, 5 xor, 2 prior)
   with no misc-bus access.
-- So **this firmware does not use the FPP**: integer multiply and divide
+- The routines were entered, not run: the probe stops at 4009 (MCF
+  EM1 0a), 40f8 and 4153 (CNDF 1). So the claim rests on the EDR count.
+- So **this firmware does not use the FPP** (INFERENCE from the zero EDR
+  count, which is MEASURED, and the PRINTED PSI/UX bus): integer multiply and divide
   were already microcode loops (second milestone), and float arithmetic
   is microcode too. The thesis p.130's FPP is the design target or a
   later machine (the PSI/UX of ARC 91-7), not this control store
@@ -542,8 +580,11 @@ prior 1d5e, shift_left 1d60 and 1e7f, and the add's carry 1e90.
 | 22 | 19 | 3 | 0a on all 22 (the float pool cell's tag) |
 
 - **The tie rule (MEASURED)**: 1e8f sets YR := 80, 1e90 adds it below
-  the kept 24 bits (cond carry), 1e92-1e93 renormalise on a carry, and
-  1e94 drops the low byte. Nothing tests the kept bit's parity. So a
+  the kept 24 bits (cond carry), 1e91 tests the sign, 1e92-1e93
+  renormalise on a carry (2^31 - 64 and 2^31 - 1 take them), and 1e94
+  (rassy `xr xor yr`) returns; 1e95 is never executed. The only
+  conditions formed on the path are carry and sign, so a tie cannot
+  branch on the kept bit's parity. So a
   tie rounds **half away from zero**, on the magnitude, with the sign
   applied apart (1351 / 135c). 2^24 + 1 -> 4b800001, -(2^24 + 1) ->
   cb800001, 2^25 + 2 -> 4c000001. kl0.py's `Flt.of` rounds half to even
@@ -610,7 +651,9 @@ Neither is decided here, so the count stays 7/47.
   PVALP, ALLOC, PROC, TRYM, RETRYM) and the S-stage dereference (DFF 2
   / 3), with KL0's ref / undef tags. GINT's column 6 now names candidates
   (third milestone): tags 4 / 5 bind (`unify_write`), 6 traps, 7 tests
-  COL. Running a bind needs CCF 1b's rule.
+  COL. Running a bind needs CCF 1b's rule. Tag 6 going to the trap 6c07
+  matches KL1, where a REF reaching 2401 is the 6c07 trap
+  (`ref/pu/readme/u3e.md`): support for 6 being KL0's ref tag.
 - Owner decision: should `psi/kl0.py`'s int -> single round ties half
   away from zero, as the held words do (3 FINDING cases)?
 - A longer lockstep: `draw_box/7` continues with `get_list` @59 and
