@@ -677,6 +677,15 @@ suite at the end.
    1150 follow pimf's own run and sample by kind+shape. `pimm.py` and
    `bsv/PimmStages.bsv` stay as they are; whether pimf replaces
    `pimm.py` in the core's lockstep is decided at U3 close.
+5. **Past u3e 475, the atom supply comes from F4's real route** (owner,
+   2026-12-08, "Do recommended"): `pimm.py` does not model the
+   3000-33ff supply (option a); u3e past 475 is checked on the real
+   `ipl:boot0` / SCSI route of F4 (option b). The writer of 3000-33ff is
+   still sought (F3 (C) leftovers).
+6. **`psi/kl0.py` integers follow the firmware** (owner, 2026-12-08, "Do
+   recommended"; same rule as floats, 2026-12-07): a result beyond 32
+   bits takes the overflow exception the held words take at 682c,
+   instead of an unbounded integer (F6 FINDING, `ref/psi3/README.md`).
 
 ## Order and rough size
 
