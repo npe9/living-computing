@@ -1,6 +1,6 @@
 % SCAFFOLDING stand-in for SIMPOS's class `stop_watch`, compiled by
-% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
-% `stop_watch` is printed or held.  It is MINIMAL: create/2 only.
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: its body is
+% lost; its five methods are PRINTED (CHAL, 2026-12-08, below).
 % P5b step 3 (2026-12-02), for the held pimmcsp##csp_micro_loader init/1
 % @b8-c2, which makes one and keeps it in the slot load_timer; start_timer/1
 % @119-123 then overwrites that slot with `:now(#time,T)` before any use,
@@ -16,5 +16,45 @@ class stop_watch has
 % INTERPOLATED from: `:create(#stop_watch,Watch)` (SVCTL.ESP:220).
 :create(Class, Watch) :-
         :new(Class, Watch);
+
+% CHAL (IFS No.15, 2026-12-08): control.esp exe/4 times each goal,
+% `:reset(Watch), :start(Watch)`, the goal, `:stop(Watch)`, then
+% show_watch/2 `:show(Watch, Time), :get_count(Time, Ms)` and putf
+% "\n\2b\dmsec\n" (the README's `  1011msec`).
+% THE MANUAL (ESPtex program-e.tex:10018-10045, "Execution speed
+% evaluation", PRINTED; docs/simpos/subsystems/shell.md §2.8): create,
+% start ("Starts measurement"), stop ("Ends measurement"), reset
+% ("Resets measurement result"), show(Watch, Time) ("Obtains measurement
+% result instance"); "The time after :reset and :start to :stop is
+% measured", ":show is valid after :stop".
+% The time is the time stand-in's (standin/time.esp: :now(#time, T), no
+% clock, the class slot clock, 0 unless set: OURS), so a measurement here
+% is 0 msec unless a drive sets the clock.  Each method:
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the meanings; the representation and
+% the bodies OURS); stop/1 failing when not running INFERENCE (shell.md
+% §2.8: callers guard it with `(:stop(W);true)`); show/2 before a stop
+% refuses (OURS: "valid after :stop").
+
+instance
+
+attribute started := 0, total := 0, running := no;
+
+% PRINTED: program-e.tex:10018-10045 "Resets measurement result" (body OURS)
+:reset(Watch) :- Watch!total := 0, Watch!running := no;
+% PRINTED: program-e.tex:10018-10045 "Starts measurement" (body OURS)
+:start(Watch) :- :now(#time, T), Watch!started := T, Watch!running := yes;
+% PRINTED: program-e.tex:10018-10045 "Ends measurement"; failing when not running INFERENCE (body OURS)
+:stop(Watch) :-
+        Watch!running == yes,
+        :now(#time, T),
+        :minus(T, Watch!started, D),
+        :get_count(D, Ms),
+        Watch!total := Watch!total + Ms,
+        Watch!running := no;
+% PRINTED: program-e.tex:10018-10045 "Obtains measurement result instance" (body OURS)
+:show(Watch, Time) :-
+        Watch!running == no, !,
+        :create(#time, Time), :set_count(Time, Watch!total);
+:show(Watch, _) :- :not_stood_in(Watch, show_of_a_running_stop_watch);
 
 end.

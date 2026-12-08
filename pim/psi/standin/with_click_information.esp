@@ -1,0 +1,24 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `with_click_information`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.1 row
+% with_click_information, tier A, simpos## in compiled packages: kappa,
+% pimmcsp).  CHAL (IFS No.15, psi/chal.py, 2026-12-08): the first nature
+% of CHAL's cal_file_menu and solver_menu (file.esp, menu.esp), before
+% temporary_single_scrolling_menu.
+%
+% What the mixin adds (window.md §1.1 and §2.6 the read row): "read
+% reports which button was clicked", read_with_click/3 `(W, ^Code,
+% ^Click)` giving the value and the button (USAGE cal-esp file.esp:94,
+% cil es_ins.esp:658-664; IPSJ 122601 §4.3), by a before-demon on read/2
+% (window.md §5, the demon table: read/2 before, {with_click_information,
+% with_key_select, superior_window}; INFERENCE from the held .ptf).
+% NOT STOOD IN: read_with_click/3 (CHAL sends it only when its file or
+% solver menu is opened with the mouse, control.esp cal_editor
+% cal_menu/1, solver_menu/1, which the README's session does not do).
+% This mixin is EMPTY (OURS): it makes the class names resolve, and any
+% send to read_with_click/3 refuses loudly as a SIMPOS method not stood
+% in.
+
+class with_click_information has
+
+end.

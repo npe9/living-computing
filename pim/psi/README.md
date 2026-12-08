@@ -106,6 +106,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmacs_program.md`](readme/pmacs_program.md) | 371 | The Pmacs program and the tutorial typed in it (P1, T5, T7; 2026-12-03): the swept window, typing and saving (a gap buffer), Fig. 6-3 as printed (hidden-part saves), the process form (Fig. 6-4), the Librarian's Print |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
+| [`readme/chal.md`](readme/chal.md) | 105 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic
@@ -206,6 +207,14 @@ stops at the second step, where the held code names a goal
 first(first(pred)). Page:
 [`readme/kl1graph.md`](readme/kl1graph.md); tape
 `kl1graph_tapes/clause.json`; screens `docs/simpos/screens/kl1graph_*.png`.
+
+**CHAL** (IFS No.15, 2026-12-08), the first application for SIMPOS
+alone: the README's session typed in CHAL's window runs to `halt.`;
+`meeting.cal` is translated, catalogued by the held Librarian copy and
+loaded at run time, and both meetings print the README's solutions
+(RUNS-MATCHES as sets; the listed differences are the atom order, the
+clock, the pathname and a line break). Page:
+[`readme/chal.md`](readme/chal.md); test `test_chal.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

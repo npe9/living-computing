@@ -156,7 +156,9 @@ class Install(unittest.TestCase):
         self.assertEqual(len(ts), 22)
         self.assertEqual(rep['failed'], {})
         self.assertEqual(rep['dropped'], [])
-        self.assertEqual(len(rep['refused']), 18)
+        # 18 -> 9 with CHAL's espc rules (2026-12-08; psi/readme/
+        # kl1graph.md step 1): `=:=` and the singleton built-in input
+        self.assertEqual(len(rep['refused']), 9)
         ids = {t.id for t in ts}
         for c in ('user##pp_window_mnger', 'user##ghc_clause_window', 'user##parser',
                   'user##ptestw', 'user##cwindow'):

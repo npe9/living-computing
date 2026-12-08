@@ -317,7 +317,12 @@ def install(models, K):
         # taken as simpos's.  INFERENCE (ESP's lookup finds the user's own
         # package first; the Librarian's package rule, librarian.md §0.5,
         # is not modelled)
-        known = {c.split('##', 1)[1]: c for c in state(m) if c != cid and c.split('##', 1)[0] == pkg}
+        # CHAL (IFS No.15, 2026-12-08): and a class of that package already
+        # in the machine's library (CHAL's generated class `meeting` names
+        # #bool and #chal, classes of the package chal put there whole,
+        # psi/chal.py prepare), the same INFERENCE
+        known = {c.split('##', 1)[1]: c for c in list(m.lib.templates) + list(state(m))
+                 if c != cid and c.split('##', 1)[0] == pkg}
         ts, failed = espc.compile_text(e['text'], pkg, known=known, path=e['file'] or cid)
         e['refused'] = [(t.id, k, why) for t in ts for k, why, _d in t.refusals]
         e['failed'] = failed

@@ -49,7 +49,27 @@ attribute output := 0;
         :loading_lines(#library_utility, Ids, Lines),
         put_lines(UT!output, Lines);
 
+% :catalogue(UT, Sources, ^Ids) -- CHAL (IFS No.15, 2026-12-08):
+% control.esp consult/1 `:create(#library_utility, O), :catalogue(O,
+% [Output], _)`, Output the standard_io_buffer its translator wrote the
+% class into; then get_class_object/3 finds the class.  HELD-SOURCE: the
+% COPY's catalogue/3 (cil ds_bep.esp:1805-1809: generate/3, which makes
+% the class templates from each source, a pathname or an object that
+% answers gett/2, and their class objects), run here: the held copy's
+% classes are put in the library (librarian_simpos load_held, as the
+% Librarian stand-in does) and the send handed to a
+% spec_ds##library_utility made for it, with this one's output.
+% LABEL: HELD-SOURCE: ds_bep.esp:1805 (the copy's catalogue/3; the hand-over OURS)
+:catalogue(UT, Sources, Ids) :-
+        :load_held(#librarian),
+        :create(#spec_ds##library_utility, H),
+        held_output(H, UT!output),
+        :catalogue(H, Sources, Ids);
+
 local
+
+held_output(_, 0) :- !;
+held_output(H, W) :- :set_output(H, W);
 
 put_lines(0, _) :- !;
 put_lines(_, []) :- !;

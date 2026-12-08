@@ -433,8 +433,13 @@ end.''')
         self.assertTrue(ok('ge', f(-3.0), 0))
         self.assertFalse(ok('ge', 0, f(-3.0)))
         self.assertTrue(ok('lt', 5, f(-3.0)))
+        # a float with an atom refused until CHAL (2026-12-08): now ordered
+        # by type as the collating sequence says (kl0.py Machine._collate;
+        # an atom below every number, TM-388 p.68)
+        self.assertTrue(ok('ge', f(3.0), K.Atom('a')))
+        self.assertFalse(ok('ge', K.Atom('a'), f(3.0)))
         with self.assertRaises(K.Refusal):
-            ok('ge', f(3.0), K.Atom('a'))
+            ok('ge', f(3.0), K.Var())
         self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
         self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
 
@@ -476,9 +481,11 @@ end.''')
         # 2026-11-25 (blt 42), X/Y since MENDELS's temporary_menu step
         # (2026-11-27; blt 43 with the quotient over the first operand,
         # KNOWN-PLAINTEXT paragraph color_line_v @3f6)
-        # `=\\=` compiles since MENDELS's phase drives (2026-12-01); `=:=`
-        # still has no witness
-        self.assertEqual(got, {'id': 'comparison =:=', 'foo': 'built-in frob/1'})
+        # `=\\=` compiles since MENDELS's phase drives (2026-12-01), `=:=`
+        # since CHAL (2026-12-08): blt 64, the ESP manual's identical(X,Y)
+        # (PRINTED program-e.tex:7163; espc.COMPARE)
+        self.assertEqual(got, {'foo': 'built-in frob/1'})
+        self.assertIn((0x21, 0x64, 0, 1), code(t, "id"))
         self.assertEqual(code(t, 'quo')[0], (0x21, 0x43, 0, 1))
 
     def test_add_and_shared_operand(self):
@@ -1300,8 +1307,15 @@ class Structure(unittest.TestCase):
         # form of arithmetic over 255, and the unify fix for `X = Y` with
         # both new (Y's occurrence counted twice): 1,868 compared (33
         # refused -> other / moves / indexing / clause order / registers),
-        # 295 exact (1 under a $or$ -> exact); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1868, 295))
+        # 295 exact (1 under a $or$ -> exact); no exact row lost.  CHAL
+        # (2026-12-08; row by row against aae9fed4's espc.py and esplex.py):
+        # `mod`/`div` as blt 44 (before: compiled silently as structures),
+        # the singleton input, `=:=`, list_to_vector/3, the reader fixes:
+        # 1,870 compared (bar_v set_all/3 and set_y_max_all/5 refused ->
+        # other), 295 exact; 27 other -> moves and environment and 2 other
+        # -> registers (the `mod` rows of the bar and line classes); no
+        # exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1870, 295))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1864,8 +1878,19 @@ end.'''
         # refused before on structure/1, now compiled, not exact), 1,834
         # exact; no exact row lost.  Merged (master f426ac3e, recomputed on
         # the combined tree): 17,538 compared (T5's 17,537 + K2's one),
-        # 1,876 exact
-        self.assertEqual((c['pred compared'], c['pred exact']), (17538, 1876))
+        # 1,876 exact.  CHAL (2026-12-08; row by row against aae9fed4's
+        # espc.py and esplex.py, the rules in Structure.test_counts):
+        # 17,825 compared, 1,879 exact (refused -> exact:
+        # kappaPCM_data_search make_occ_info/3, kappa_loader
+        # load_classes/1, pb_sheet_object d_simple/5); refused rows 1,994 ->
+        # 1,795 and $or$s of refused predicates 1,036 -> 946, now compared
+        # or under an inlined -> (138 -> 142); 21,216 -> 21,218 rows; no exact row
+        # lost.  utter: 32 refused -> exact, none lost: tt_tour_visual's
+        # 28 slot initialisers (VIS.esp `draw_line1 := Line1 :-
+        # stack_to_heap_vector([..], Line1)`, blt 3e) and qxt lib's four
+        # set_*_location/2,3 (lib.esp:248-251 `set_vector_element(D, 1,
+        # Location)`, Location nowhere else: the singleton input)
+        self.assertEqual((c['pred compared'], c['pred exact']), (17825, 1879))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1878,8 +1903,9 @@ end.'''
         # binary_search_RID_ele/8.11#2 and .35#2 (new rows); 125 -> 138
         # with T5 (2026-12-03): 8 $or$ of a refused predicate and 5 new
         # rows (their predicates no longer refused), row by row against
-        # bd2704f8
-        self.assertEqual(c['pred under an inlined ->'], 138)
+        # bd2704f8; 138 -> 142 with CHAL (2026-12-08): 4 $or$s of predicates
+        # refused before (row by row against aae9fed4)
+        self.assertEqual(c['pred under an inlined ->'], 142)
         self.assertEqual(c['pred compiled only'], 89)
         # 21 before the nesting fix; the three gone are copy_table/1.11#2#1
         # (held arity 2, ours 3) and the two search_enzan_code #...#2#2#1
@@ -1901,8 +1927,11 @@ end.'''
         # first clause's $or$ (ours #1, 3 arguments) pairs with the held
         # #1, the second clause's (4); `==` on a never-bound variable
         # compiles KP_UPTSTR.ESP search_ch_loop/6, whose #1 and #2 pair
-        # crosswise (6 and 7 arguments)
-        self.assertEqual(c['$or$ paired with another arity'], 14)
+        # crosswise (6 and 7 arguments).  14 -> 15 with CHAL (2026-12-08,
+        # against aae9fed4): kappaICM_table get_table_option/3, refused
+        # before, now compiled; its $or$ #3 (5 arguments) pairs with the
+        # held #3 (2): the held code numbers its $or$s otherwise
+        self.assertEqual(c['$or$ paired with another arity'], 15)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
@@ -2055,6 +2084,7 @@ class Standins(unittest.TestCase):
             'simpos##unix_file',
             'simpos##area',         # P5b step 5 (2026-12-02)
             'simpos##trap_process', 'simpos##as_trap_program',  # P5b step 5 continued (2026-12-03)
+            'simpos##temporary_single_scrolling_menu', 'simpos##with_click_information',  # CHAL (2026-12-08)
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
             'simpos##window', 'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [
@@ -2949,8 +2979,13 @@ end.''', 'simpos')
         # list/1 now a row): 1,570 rows, 845 / 251 / 457.  P1 (2026-12-03;
         # row by row against bd2704f8): 1 new inherited row,
         # pimos_window_editor written/3 (standard_editor's echo of a save,
-        # now a method), failure: 1,571 rows, 845 / 252 / 457
-        self.assertEqual((len(rows), out), (1571, {'success': 845, 'failure': 252, 'refused': 457, 'exception': 16,
+        # now a method), failure: 1,571 rows, 845 / 252 / 457.  CHAL
+        # (2026-12-08; row by row against aae9fed4): 8 new inherited rows,
+        # pimos_window's from the pmacs_window stand-in's new methods:
+        # get/set_parsing_operator/2 and clear_buffer/1 success; putb/3,
+        # putc/2, putf/3, putl/1, putt/2 refused (unbound arguments, no
+        # interpreter); no row changes outcome: 1,579 rows, 848 / 252 / 462
+        self.assertEqual((len(rows), out), (1579, {'success': 848, 'failure': 252, 'refused': 462, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -2972,8 +3007,10 @@ end.''', 'simpos')
         # and show_buffer/1 (new rows); 208 for kl1graph (K1, 2026-12-02):
         # pimos_window gett/4 (a new row); 209 for the Librarian step
         # (2026-12-02): pimscsi cmt out/2 gets past blt 0c (list/1, a row
-        # now) to the census's slot constant
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 209)
+        # now) to the census's slot constant; 212 for CHAL (2026-12-08):
+        # pimos_window putc/2, putl/1, putt/2 (new rows, the pmacs_window
+        # stand-in's; no interpreter in the census)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 212)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3127,8 +3164,11 @@ end.''', 'simpos')
         # outcomes (gett/4 would suspend for a key): 1,566, 898 / 269 / 382
         # The Librarian step (2026-12-02): test_fep_census's 4 new rows and 3
         # refused -> failure, the same here: 1,570, 898 / 272 / 383.  P1
-        # (2026-12-03): written/3, failure here too: 1,571, 898 / 273 / 383
-        self.assertEqual((len(rows), out), (1571, {'success': 898, 'failure': 273, 'refused': 383,
+        # (2026-12-03): written/3, failure here too: 1,571, 898 / 273 / 383.
+        # CHAL (2026-12-08): test_fep_census's 8 new rows; here putl/1 and
+        # putt/2 succeed too (the recipe's window has an interpreter), putc/2
+        # refuses at set_string_element (unbound code): 1,579, 903 / 273 / 386
+        self.assertEqual((len(rows), out), (1579, {'success': 903, 'failure': 273, 'refused': 386,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3382,8 +3422,8 @@ end.''', 'simpos')
             # (2026-12-01): 1; P5b step 3's list put_contents/2 (2026-12-02): 1
             # kl1graph (K1, 2026-12-02): 3 rows; the Librarian step's
             # expand_definition/5 (2026-12-02): 4; P1's written/3
-            # (2026-12-03): 1
-            self.assertEqual(len(fwd), 1571)
+            # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
+            self.assertEqual(len(fwd), 1579)
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

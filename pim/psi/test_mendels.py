@@ -1411,8 +1411,10 @@ class Simpos(unittest.TestCase):
         # putt/3 (MENDELS's execute step, 2026-12-02; interf.esp:377-381
         # atom_string/4): putt/4 without VarsOut, INFERENCE.  The execute
         # drive writes only atoms with an empty table (an object or method
-        # name, quoted when not a plain name); the table and the refusal
-        # are checked here
+        # name, quoted when not a plain name); the table is checked here,
+        # and (CHAL, 2026-12-08: translate.esp:248-252) a variable the
+        # table does not name named as putt/4 names, `A` first, skipping
+        # the table's names (before: refused)
         self.m.reset()
         b = self.buffer()
         self.send(b, 'putt', K.Atom('t1(example1,0)'), K.NIL)
@@ -1424,8 +1426,16 @@ class Simpos(unittest.TestCase):
         self.send(b, 'putt', K.Vec([K.Atom('f'), v, K.Atom('a')]), K.Cons(K.Vec([self.string('N0'), v]), K.NIL))
         (s,) = self.send(b, 'getl', K.Var())
         self.assertEqual(K.deref(s[0]).text, 'f(N0,a)')
-        with self.assertRaises(K.Refusal):
-            self.send(b, 'putt', K.Vec([K.Atom('f'), K.Var()]), K.NIL)
+        self.send(b, 'reset')
+        self.send(b, 'putt', K.Vec([K.Atom('f'), K.Var()]), K.NIL)
+        (s,) = self.send(b, 'getl', K.Var())
+        self.assertEqual(K.deref(s[0]).text, 'f(A)')
+        w, a = K.Var(), K.Var()
+        self.send(b, 'reset')
+        self.send(b, 'putt', K.Vec([K.Atom('g'), w, a, w, v]),
+                  K.Cons(K.Vec([self.string('A'), a]), K.NIL))
+        (s,) = self.send(b, 'getl', K.Var())
+        self.assertEqual(K.deref(s[0]).text, 'g(B,A,B,C)')
 
     def test_io_buffer_putb_gett4(self):
         # the port step (2026-12-04): putb/3 and gett/4, as med_buff.esp

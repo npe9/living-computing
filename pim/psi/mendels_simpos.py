@@ -76,6 +76,8 @@ writes the printed p(1,2) as `p(1,2)` (a compound term is a vector in
 KL0, psi/esp_reader.py's convention).  The reader is psi/esp_reader.py's
 (OURS).
 """
+import re
+
 import esp_reader
 
 
@@ -97,7 +99,18 @@ def read_one(K, text, pool=None, names=None):
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
     or the buffer's operator pool [(Op, Type, Priority), ...] newest
     first (kl0 Machine.input_pool), read as psi/esp_reader.py reads a
-    standard_input_file with one (module doc, "the operator pool")"""
+    standard_input_file with one (module doc, "the operator pool").
+    A class definition `class NAME has ... end.` at the start is ONE term,
+    {class, {has, Name, Text}}, as a standard_input_file reads it
+    (esp_reader.class_segments; CHAL, IFS No.15, 2026-12-08: control.esp
+    consult/1 catalogues the buffer its translator wrote a class into,
+    and the held COPY of library_utility reads it with gett/2, cil
+    ds_bep.esp catalogue_by_tap; before, the text did not read)"""
+    lead = re.match(r'(?:\s|%[^\n]*)*', text).end()
+    if esp_reader.CLASS_HEAD.match(text, lead):
+        mt = esp_reader.CLASS_HEAD.match(text, lead)
+        end = esp_reader.class_end(text, mt.end())
+        return esp_reader.class_term(K, mt.group(1), text[lead:end]), text[end:]
     ops = None if pool is None else esp_reader.op_table(pool)
     toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text)
     if not toks:
@@ -136,8 +149,8 @@ def read_one(K, text, pool=None, names=None):
 # RECONSTRUCTED-FROM-MANUAL: the ESP manual's Example 3 (module doc)
 LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline before the line: INFERENCE from the held .mdl layout)',
-    ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; rest OURS)',
-    ('simpos##standard_io_buffer', 'instance', 'putt', 3): 'INFERENCE (putt/4 without VarsOut: the table\'s variables written as their names; HELD-SOURCE caller MENDELS interf.esp:377-381 atom_string/4; an unnamed variable refuses: OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; a variable occurring twice named as putt/4 names, INFERENCE from CHAL translate.esp:198-201, 2026-12-08; rest OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'putt', 3): 'INFERENCE (putt/4 without VarsOut: the table\'s variables written as their names; HELD-SOURCE callers MENDELS interf.esp:377-381 atom_string/4 and CHAL translate.esp:248-252; a variable the table does not name gets putt/4\'s name: INFERENCE, CHAL 2026-12-08)',
     ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the operator pool read HELD-SOURCE extern.esp:99-102, owner-confirmed 2026-12-01; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
     ('simpos##standard_io_buffer', 'instance', 'gett', 4): 'INFERENCE (INTERPOLATED: selector and arguments USAGE docs/simpos/subsystems/window.md gett/4 rows, "read a term with a variable-name table"; the table\'s entries {Name, Var} as standin/symbolizer.esp get_variable/5\'s, VarsOut the new names at VarsIn\'s head: INFERENCE; HELD-SOURCE caller MENDELS med_buff.esp:153-155; body OURS)',
@@ -219,9 +232,16 @@ def install(models, K):
         gett/4 gave (:236-241 pool/3).  Not in the SIMPOS tables we hold
         (docs/simpos/subsystems/window.md lists putt/2 and putt/4 only).
         INFERENCE: putt/4 (simpos_files.output_putt4) without VarsOut,
-        the table's {Name, Var} variables written as their names.  OURS:
-        a variable the table does not name refuses (putt/4 would name it
-        `A`; no held output shows putt/3's choice)."""
+        the table's {Name, Var} variables written as their names.  A
+        variable the table does not name gets putt/4's name (`A`, `B`,
+        ..., skipping the table's: simpos_files.putt_names), INFERENCE:
+        CHAL (IFS No.15, 2026-12-08) writes each clause it translates
+        with `:putt(Out, Clause, CVI)` (translate.esp:248-252), CVI the
+        table gett/3 read with the clause, and the translation adds
+        variables of its own (the In, Out, W threaded through every
+        goal), which the class read back must keep apart.  Before
+        2026-12-08 such a variable refused (OURS; no held output shows
+        putt/3's choice)."""
         import simpos_files
         b = recv(m, 2)
         names, t = [], K.deref(m.x[1])
@@ -236,13 +256,7 @@ def install(models, K):
         if not (isinstance(t, K.Atom) and t.name == '[]'):
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'standard_io_buffer putt/3: table %r' % (t,))
-        todo = [m.x[0]]
-        while todo:
-            u = K.deref(todo.pop())
-            if isinstance(u, K.Var) and not any(u is v for v, _n in names):
-                raise K.Refusal('simpos', 'standard_io_buffer putt/3: a variable the table does not name')
-            if isinstance(u, (K.Cons, K.Vec)):
-                todo.extend(u.args)
+        names = names + simpos_files.putt_names(K, m.x[0], names)
         set_text(m, b, text(m, b) + simpos_files.unparse(K, m.x[0], who='standard_io_buffer', names=names))
         m.proceed()
 

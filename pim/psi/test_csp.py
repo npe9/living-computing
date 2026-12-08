@@ -144,8 +144,23 @@ class Census(unittest.TestCase):
         # unwitnessed) and now traps integer_zero_division as the held
         # divide words do (kl0.Trapped; INFERENCE for blt 44, MEASURED for
         # blt 43 / 49 in ref/psi3/kl0_check.py --synth)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9969, 277))
-        self.assertEqual(dict(out), {'success': 3175, 'failure': 1163, 'refused': 5604, 'step limit': 26,
+        # CHAL (IFS No.15, 2026-12-08, row by row against aae9fed4): 9,993,
+        # 24 new inherited rows, 8 on each of fep_window,
+        # fep_monitor_window and pimos_physical_window from the pmacs_window
+        # stand-in's new methods (get/set_parsing_operator, clear_buffer
+        # success; putb, putc, putf, putl, putt refused, the census's
+        # unbound arguments or no interpreter); 10 rows change cause or
+        # outcome: write_packet/3 and write_received_packet/3 refuse at
+        # standard_io_buffer size/2 (was putf/3, now a model);
+        # (pseudo_)multi_psi_csp_manager get_csp_manager/2 succeeds and
+        # goal/1, invoke/1 refuse at directory retrieve/3 (was library
+        # make_class_object/2, now a model); (pseudo_)csp_main_program
+        # wake_up_csp/1 fails at symbolizer is_object/2 after
+        # csp_manager_resource get_csp_manager/2 (was make_class_object);
+        # 12 refusals name one missing ancestor fewer (with_click_information
+        # is a stand-in now), nothing else differs
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9993, 277))
+        self.assertEqual(dict(out), {'success': 3186, 'failure': 1165, 'refused': 5615, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -172,8 +187,11 @@ class Census(unittest.TestCase):
         # F3 (C), the goal packet into the PE: alive/1's row, run 4,338
         # F6 third milestone (decision 6): random_scheduler next_pe/3 traps
         # (an exception runs to completion), artefact -> run: run 4,339
-        self.assertEqual(dict(cats), {'run': 4339, 'artefact': 5245, 'standin': 184, 'machine': 23,
-                                      'simpos': 32, 'files': 115, 'opcode': 31})
+        # CHAL (2026-12-08): the 24 rows above, run +13, artefact +15; the
+        # make_class_object and putf rows leave simpos (-8) for run and
+        # files (+4: directory retrieve/3)
+        self.assertEqual(dict(cats), {'run': 4352, 'artefact': 5260, 'standin': 184, 'machine': 23,
+                                      'simpos': 24, 'files': 119, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

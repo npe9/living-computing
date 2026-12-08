@@ -53,7 +53,13 @@ Third-party files: on disk only, never committed (the repo is public;
    and /10 (`reduce/7`), trans_builtin's boundx/deref/search_cell (a real
    `=:=`), ghc_clause_window write/trans/change_var_names (set_substring/4,
    arithmetic in a head); none is on io/4's path, and the run below
-   reaches none.
+   reaches none.  CHAL (2026-12-08, psi/espc.py): 18 -> 9.
+   trans_builtin's search_cell/3 compiles (`=:=` as blt 64), and with it
+   deref/3, deref1/4, boundx/2,3.  ghc_clause_window's get_new_name/3
+   compiles too, because a singleton built-in input is now a new variable
+   (NS), and with it change_var_name1/6, change_var_name/2 and
+   change_var_names/2.  The tapes are unchanged: the run reaches none of
+   them.
 2. **Start** (ppuserman.tex:29-30 "input the goal 'pp:pp' to PIMOS").
    DONE. PIMOS from COMPILED.pkl with `pp:pp` typed; the PSI boots the
    stand-ins and the ESP half (mendels.PsiSide's way). First screen: the
