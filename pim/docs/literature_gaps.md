@@ -703,6 +703,10 @@ microprogram simulator), TM-849 (the microcode checker "Microlint").
 
 ## 9. Where lost software and documents might be obtained
 
+*For the PU's control semantics (machine-definition files, microassembler
+listings, the PSI-II-to-PSI-III translator, the DEC-20 simulator, logic
+design, patents) see `pu_acquisition_targets.md` (2026-12-08).*
+
 Summary; the verified URL tables, per-item status and the full list of
 queries are in Appendix D.
 
