@@ -30,10 +30,11 @@ THE START (labels as pim/tools/agent_rules.md).
                 ipl:boot/0 (e0001e81), whose body makes a shoen executing
                 boot0; who turns stadr into pc (cell 200,
                 execute_first_predicate) is not held (u3e.md "cell 202").
-                boot/0 is BOOT0_ENTRY's alternative (--boot): it stops at
-                its 4th instruction (predicate_to_code on module#ipl, a
-                REFx to the image's cell e0004779 -> e0001824, a chain of
-                two the model does not take; F4_BOOT_PINNED).  ref_scsi.boot
+                boot/0 is BOOT0_ENTRY's alternative (--boot): since F4's
+                second milestone pimf takes its predicate_to_code chain
+                of two (decision 9; a REFx to the image's cell e0004779
+                -> {REFo, e0001e24} -> the module) and it stops at 27,
+                create_shoen (F4_BOOT_PINNED).  ref_scsi.boot
                 and u3e_atom.order start boot0's body the same way.
 THE STEP.  For each instruction at pimf's next pc:
   1. pimf (ref/pimf) steps from its own state;
@@ -58,6 +59,10 @@ is past the stop (scsi_command's answer arrives through the 1a0 mailbox,
 not modelled).  The atom supply past u3e 475 (decision 5): the held
 boot0 order runs the first new_atom at pimm.py's 61255
 (u3e_atom.ORDER_PINNED); this run stops long before it (F4_PINNED).
+SYNTHETIC MODES (F4 second milestone; ref/pu/readme/f4.md):
+    --string-ops      string_operation at boot0's 71, 91 cases (STROP_PINNED)
+    --to-processor    enqueue_goal_to_processor at boot0's 83, 7 cases
+    --families-check  decision 10: each F3 runner's --suite, apply_families on
 """
 import os
 import sys
@@ -88,28 +93,70 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # The pinned run (2026-12-08): instructions matched, held words, distinct
 # routines (kind names) matched, the stop (who, instruction index, pc,
 # kind), the first order difference with pimm.py (index or None).
-F4_PINNED = {'matched': 71, 'words': 756, 'kinds': 22, 'order_diff': None, 'end_diff': 0,
-             'stop': ('pimf', 71, 'e0002372', 'string_operation')}
-F4_BOOT_PINNED = {'matched': 3, 'words': 4, 'kinds': 3, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 3, 'e0001e84', 'predicate_to_code')}
+F4_PINNED = {'matched': 257, 'words': 2033, 'kinds': 55, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 257, 'e00039d2', 'get_bound_value')}
+F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 27, 'e0003cc1', 'create_shoen')}
 # --injections: each run in its own process; the summary fields it must
-# show (OBSERVED 2026-12-08)
+# show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
+# (--boot); a name with '@boot' is the same injection pinned on that entry
+# too; '_mode': a SYNTHETIC mode (--string-ops / --to-processor), pinned
+# by its verdict ('caught': the mode's own check fails).  Not caught, and so not pinned:
+# pimf_to_proc_any_pe (the other-PE arm: the held words stop at 4c75,
+# CNDF 1, before any compare; f4.md).
 INJECT = {
-    # the F4 readings (apply_f4): each left out stops the held words at 51
-    'f4_shift_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string')},
-    'f4_prior_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string')},
-    'f4_jr_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string')},
-    'f4_multiway_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string')},
-    # a WRONG VALUE: jr + 1 takes R1b's 16-cell record
-    'f4_jr_plus1': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string')},
-    # pimf's side of it
-    'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string')},
-    'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string')},
-    # the harness: the written-cells compare, the end compare, the order
-    'set_integer_plus1': {'matched': 23, 'stop': ('DIFF', 23, 'e0001eb0', 'set_integer'),
-                          'end_diff': 1},
-    'no_written_cells': {'matched': 71, 'end_diff': 6},
-    'order_skip': {'matched': 71, 'order_diff': 0},
+    'f4_jr_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
+    'f4_jr_plus1': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 4},
+    'f4_multiway_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
+    'f4_prior_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
+    'f4_shift_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
+    'no_written_cells': {'matched': 73, 'stop': ('DIFF', 73, 'e0002375', 'proceed'), 'end_diff': 6},
+    'off_boot_adf3': {'_boot': True, 'matched': 3, 'stop': ('ref/pu', 3, 'e0001e84', 'predicate_to_code')},
+    'off_enqueue_goal_to_processor': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
+    'off_gi_mrb_reg': {'matched': 177, 'stop': ('DIFF', 177, 'e00039a6', 'get_integer'), 'end_diff': 1},
+    'off_sonv_cancel_mdr2': {'matched': 110, 'stop': ('DIFF', 110, 'e00014b4', 'switch_on_non_vector'), 'end_diff': 0},
+    'off_string_operation': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_strop_cnd1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_strop_ir': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_strop_jmpf8': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_strop_jr': {'matched': 71, 'stop': ('DIFF', 71, 'e0002372', 'string_operation'), 'end_diff': 1},
+    'off_strop_multiway': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_strop_pull': {'matched': 71, 'stop': ('DIFF', 71, 'e0002372', 'string_operation'), 'end_diff': 0},
+    'off_strop_rfar': {'matched': 71, 'stop': ('DIFF', 71, 'e0002372', 'string_operation'), 'end_diff': 0},
+    'off_strop_shift': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
+    'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
+    'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
+    'order_skip': {'matched': 257, 'order_diff': 0},
+    'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
+    'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
+    'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 0},
+    'pimf_bind_hook_off': {'matched': 126, 'stop': ('pimf', 126, 'e00014c5', 'get_bound_value'), 'end_diff': 0},
+    'pimf_collect_v2_off': {'matched': 155, 'stop': ('pimf', 155, 'e0003a26', 'collect_vector'), 'end_diff': 0},
+    'pimf_collect_v3_off': {'matched': 190, 'stop': ('pimf', 190, 'e00014e1', 'collect_vector'), 'end_diff': 0},
+    'pimf_crr_tag_goal': {'_boot': True, 'matched': 12, 'stop': ('DIFF', 12, 'e0001e8e', 'enqueue_goal_external')},
+    'pimf_prs_other_reg_off': {'matched': 163, 'stop': ('pimf', 163, 'e0003a2e', 'put_reused_structure'), 'end_diff': 0},
+    'pimf_put_int_no_sign': {'_boot': True, 'matched': 25, 'stop': ('pimf', 25, 'e0003cbf', 'put_integer')},
+    'pimf_read_hooked_off': {'matched': 113, 'stop': ('pimf', 113, 'e00014b8', 'read_variable'), 'end_diff': 0},
+    'pimf_read_refx_atomic_off': {'matched': 186, 'stop': ('DIFF', 186, 'e00014dd', 'read_variable'), 'end_diff': 1},
+    'pimf_sonv_bound_ref_off': {'matched': 110, 'stop': ('pimf', 110, 'e00014b4', 'switch_on_non_vector'), 'end_diff': 0},
+    'pimf_suspend_13_14_off': {'matched': 102, 'stop': ('DIFF', 102, 'e0003a54', 'otherwise'), 'end_diff': 1},
+    'pimf_suspend_13_14_off@boot': {'_boot': True, 'matched': 20, 'stop': ('DIFF', 20, 'e00020ea', 'suspend')},
+    'pimf_suspend_link_off': {'matched': 102, 'stop': ('DIFF', 102, 'e0003a54', 'otherwise'), 'end_diff': 1},
+    'pimf_suspend_link_off@boot': {'_boot': True, 'matched': 20, 'stop': ('DIFF', 20, 'e00020ea', 'suspend')},
+    'pimf_two_ref_off': {'_boot': True, 'matched': 3, 'stop': ('pimf', 3, 'e0001e84', 'predicate_to_code')},
+    'pimf_wait_atom_reg_x': {'matched': 114, 'stop': ('pimf', 114, 'e00014b9', 'wait_atom[06]'), 'end_diff': 0},
+    'pimf_wait_unbound_off': {'_boot': True, 'matched': 19, 'stop': ('pimf', 19, 'e00020e6', 'wait')},
+    'pimf_wait_vect_pass_off': {'matched': 144, 'stop': ('pimf', 144, 'e0003a1b', 'wait_vector_N[04]'), 'end_diff': 0},
+    'pimf_walk_r03_plain': {'_boot': True, 'matched': 12, 'stop': ('DIFF', 12, 'e0001e8e', 'enqueue_goal_external')},
+    'pimf_wmv_int_off': {'matched': 159, 'stop': ('pimf', 159, 'e0003a2a', 'write_marked_value'), 'end_diff': 0},
+    'set_integer_plus1': {'matched': 23, 'stop': ('DIFF', 23, 'e0001eb0', 'set_integer'), 'end_diff': 1},
+    'strop_jr_plus1': {'matched': 71, 'stop': ('DIFF', 71, 'e0002372', 'string_operation'), 'end_diff': 1},
+    # pimf's string_operation and enqueue_goal_to_processor arms the run's
+    # one shape does not discriminate: caught by the SYNTHETIC cases
+    'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
+    'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
+    'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
 }
 
 
@@ -169,6 +216,77 @@ F4_JR_WORDS = {0x1f09}
 F4_MULTIWAY_WORDS = {0x1f0a}
 F4_OFF = set()          # injections: the reading left out
 
+# F4 second milestone (2026-12-08; ref/pu/readme/f4.md "string_operation"):
+# string_operation 5400 (instruction 71, ipl's make_boot_info0: Op 3, the
+# five-element vector, S1 with its MRB off).  Each reading word-scoped,
+# INFERENCE unless named, the reading the twin words already carry:
+#   5403 'alu <- MDR1 - YR' (YR = #wide 10)  CNDF 1 = carry, a >= b
+#        unsigned (CND1_WORDS, as 2981 / 5020): Op >= 16 to 5747;
+#   5407 / 5408 JMPF 8 CNDF d               'goto if' the previous word's
+#        tag test (JMPF8_FAMA_WORDS, as 3b0d): 5406 tests VECT5, 5407 VECT4,
+#        5408 VECT3 (EM1 1a / 18 / 16), the vector's size dispatch;
+#   5430-5432, 5541, 5544, 5549, 554a, 54a8 shift_left (GSET_SHIFT_WORDS,
+#        rassy name HELD-SOURCE): the bit offsets and the word merges;
+#   5431 S2 select 0 = rassy 'ir' (IR_S2_WORDS + IR_S2_WRBF_WORDS; key 0 'ir' HELD-SOURCE,
+#        as 4e85): the instruction word, kept in R02 (5433) and made RFAR
+#        (5438);
+#   5432 SC2F 3 with WRBF set = the pull (PULL_WRBF_WORDS, as 500b / 3ae9):
+#        543a's opd8 is then the second cell's w4;
+#   5439 '++ rfar' by RFAR's low byte (RFAR_LOW_WORDS): A[z];
+#   544a DSTF e EM1 10 = jr := the previous word's ALU result (5449's XR =
+#        Op; SPECIAL_DST_WORDS, as 1f09);
+#   544d sub_with_one = a - b - 1 (SUB_WITH_ONE_WORDS, family (D)'s reading);
+#   555f JMPF 1 goto jr = 5560 | jr (MULTIWAY_JR_WORDS, as 1f0a): the
+#        16-way dispatch 5560-556f on Op, whose arms are the 16 operations
+#        of VPIM's table word for word (f4.md).
+F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
+            ('strop_jmpf8', {0x5407, 0x5408}, 'JMPF8_FAMA_WORDS'),
+            ('strop_shift', {0x5430, 0x5431, 0x5432, 0x5541, 0x5544, 0x5549, 0x554a, 0x54a8,
+                              0x54ae, 0x54ba, 0x5486, 0x5491},
+             'GSET_SHIFT_WORDS'),
+            ('strop_ir', {0x5431}, 'IR_S2_WORDS'),
+            ('strop_ir', {0x5431}, 'IR_S2_WRBF_WORDS'),
+            ('strop_pull', {0x5432}, 'PULL_WRBF_WORDS'),
+            ('strop_rfar', {0x5439}, 'RFAR_LOW_WORDS'),
+            ('strop_jr', {0x544a}, 'SPECIAL_DST_WORDS'),
+            ('strop_sub1', {0x544d}, 'SUB_WITH_ONE_WORDS'),
+            ('strop_multiway', {0x555f}, 'MULTIWAY_JR_WORDS'),
+            # enqueue_goal_to_processor 4c67 (instruction 83): 4c6a shift_left
+            # (MAR1 := (0a + N) shift_left 28 = (10 : 0) for N = 0, the PE's
+            # parameter area: the read of peno), 4c70's ALU constant EM2
+            # shared with SC2F 9's immediate (R16 + 1)
+            ('toproc_shift', {0x4c6a}, 'GSET_SHIFT_WORDS'),
+            ('toproc_const', {0x4c70}, 'ALU_CONST_EM2_SHARED_WORDS'),
+            # switch_on_non_vector through a REFo to a short vector (instruction
+            # 110): 24a1's cancel keeps MDR2 (2497's MAR2, the REFo's cell),
+            # which 24a2 makes R19
+            ('sonv_cancel_mdr2', {0x24a1}, 'CANCEL_KEEP_MDR2_WORDS'),
+            # decision 9, the two-reference chain (ipl:boot/0 instruction 3,
+            # predicate_to_code's Module: {REFx, e0004779} -> {REFo,
+            # e0001e24} -> {MOD, ..}): 0da3, the row of 0d9c's tag case for
+            # the module word, the same word as 0da2 (w3 <- MAR2; MDR2 <-
+            # [MAR2++]; return): ADF 3 = (mdr1, mar1) := the value reached
+            # (rassy's pair, as pu.FAMB_ADF3_WORDS)
+            ('boot_adf3', {0x0da3}, 'ADF3_WORDS'))
+# set-up forms F4 adds (applied with the readings, not in setup.FORMS):
+#   string_operation (None, None): its nano-code is all zero but EMO2 21
+#   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
+#   call 0d87 / 0d88, which load the operands themselves.
+#   enqueue_goal_to_processor ('label', None): its nano-code (DFF 1, ODPF
+#   1, OS1F 4, EMO1 3, ODSF 3) is enqueue_goal's but ODSF / EMO1, so the
+#   label in MDR1 (INFERENCE as enqueue_goal's; support: 4c67 keeps the
+#   S-stage MDR1 in R0d, the record's code cell later); ODSF 3's head
+#   register not loaded (setup.ENQ_HEAD_STALE, OURS, NOT discriminated:
+#   4c69-4c70 write MAR1, MDR2, MAR2 before reading them).
+# FINDINGs the counted run follows (pimf.FOLLOW_WORDS; f4.md "FINDINGs"):
+#   gi_mrb_reg  get_integer binding a variable reached through an MRB-on
+#               pointer writes {INTx, c16} (3844-3845, row 1; family (G)'s
+#               GI_F, synth_data.KNOWN_UNEQUAL).  PDSS agrees (SetAll(..,
+#               Mrbof(reg))); VPIM gives INTo (s_TurnMRBoffIfAtomic).  Met
+#               at a reached shape: boot0 instruction 177 (A3 a REFx).
+F4_FOLLOW = ('gi_mrb_reg',)
+F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('label', None)}
+
 
 def apply_f4():
     for name, words, tgt in (('shift', F4_SHIFT_WORDS, PU.GSET_SHIFT_WORDS),
@@ -177,6 +295,17 @@ def apply_f4():
                              ('multiway', F4_MULTIWAY_WORDS, PU.MULTIWAY_JR_WORDS)):
         if name not in F4_OFF:
             tgt.update(words)
+    for name, words, tgt in F4_STROP:
+        if name not in F4_OFF:
+            getattr(PU, tgt).update(words)
+    for k, v in F4_FORMS.items():
+        if k not in F4_OFF:
+            SU.FORMS.setdefault(k, v)
+    if 'enqueue_goal_to_processor' not in F4_OFF:
+        SU.ENQ_HEAD_STALE.add(3)
+    for k in F4_FOLLOW:
+        if k not in F4_OFF:
+            pimf.FOLLOW_WORDS.add(k)
 
 
 def start_pu():
@@ -208,6 +337,22 @@ def start_pu():
     return got['p']
 
 
+# peno (10 : 0) = PE 0's number, laid as the held CSP's initialize writes
+# it (psi/csp_after_start.pe0_param_words, pinned by
+# psi/test_csp_after_start.py test_init; as u3e_packet.py lays it).  The
+# u3e state lacks it (u3e stops before the CSP's network set-up); OURS
+# placement of a HELD value, a boot-assumption row (f4.md).  First reader
+# on boot0: enqueue_goal_to_processor's 4c6c (instruction 83), which
+# compares the target processor with it.  Injection 'peno_unlaid'.
+NO_PENO = [False]
+
+
+def peno_words():
+    sys.path.insert(0, os.path.join(PIM, 'psi'))
+    import csp_after_start as A
+    return A.pe0_param_words()
+
+
 def entry_address(pred):
     im = pimm.kbndis.Image()
     return 0xe0000000 + pimm.predicate(im, *pred)
@@ -222,6 +367,10 @@ def start(pred):
         del p.mem[a]
     for k in list(p.an):
         p.an[k] = (pimm.INT, 0)
+    if not NO_PENO[0]:
+        for a, v in peno_words().items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
     del p.trace[:]
     del p.cycles[:]
     del p.writes[:]
@@ -348,6 +497,7 @@ def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
         del p.writes[:]
         del p.sreg_log[:]
         del p.mcf_log[:]
+    _LAST_RUN[0] = (p, m)
     end = PU.changed_cells({a: RU.plain(v) for a, v in p.mem.items()}, m.s.mem)
     out['end_diff'] = len(end)
     out['end_first'] = end[:3]
@@ -434,6 +584,49 @@ def _inj_jr_plus1():
     PU.PU.commit = commit
 
 
+# F4 second milestone: each word-scoped reading, set-up form and FINDING
+# the run adds (F4_STROP, F4_FORMS, F4_FOLLOW) left out, and each new pimf
+# arm turned off (pimf.INJECTED; ref/pimf/f4.py and the arms marked "F4
+# second milestone")
+for _n in [t[0] for t in F4_STROP] + list(F4_FORMS) + list(F4_FOLLOW):
+    injection('off_%s' % _n)(_off(_n))
+
+
+def _pimf_inj(name):
+    def fn():
+        pimf.INJECTED.add(name)
+    fn.__doc__ = 'pimf injection %s' % name
+    return fn
+
+
+for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_any_pe',
+           'suspend_13_14_off', 'suspend_link_off', 'sonv_bound_ref_off', 'read_hooked_off',
+           'wait_atom_reg_x', 'bind_hook_off', 'wait_vect_pass_off', 'collect_v2_off',
+           'collect_v3_off', 'wmv_int_off', 'prs_other_reg_off', 'read_refx_atomic_off',
+           'two_ref_off', 'crr_tag_goal', 'walk_r03_plain', 'wait_unbound_off',
+           'put_int_no_sign'):
+    injection('pimf_%s' % _n)(_pimf_inj(_n))
+
+
+@injection('peno_unlaid')
+def _inj_peno():
+    """the OURS peno cell (10 : 0) not laid: 4c6f reads it STALE"""
+    NO_PENO[0] = True
+
+
+@injection('strop_jr_plus1')
+def _inj_strop_jr():
+    """544a writes jr + 1 (a WRONG VALUE: the next op's arm of 5560)"""
+    orig = PU.PU.commit
+
+    def commit(self, c):
+        if c['micro_pc'] == 0x544a:
+            c['sregw'] = [(n, (v[0], v[1] + 1) if n == 'jr' and isinstance(v, tuple) else v)
+                          for n, v in c['sregw']]
+        return orig(self, c)
+    PU.PU.commit = commit
+
+
 @injection('pimf_big_off')
 def _inj_big():
     """pimf's new_string without the 17..32-cell class"""
@@ -463,6 +656,227 @@ def _inj_order():
     def shifted(n=ORDER_N):
         return orig(n)[1:]
     pimm_order = shifted
+
+
+_LAST_RUN = [None]      # (p, m) where the last run() stopped
+
+
+# -- SYNTHETIC cases at a reached instruction ------------------------------
+# The counted run is stopped at instruction `at` (a real, carried state);
+# each case changes some operands or cells there, in both machines alike,
+# and runs the one instruction on both: pimf's routine (from the contract)
+# and the held words.  The outcome per case:
+#   equal       both ran; the boundary compare (compare_step) found nothing
+#   exc-equal   pimf raises for the exception, the held words reach the
+#               exception routine 1924 / 1925 (as synth_check's bodies)
+#   DIFF / pimf-stop / held-stop   anything else (a FAIL unless pinned)
+# MODEL-STARTED only in that the pre-state is the run's own; the change
+# is SYNTHETIC (labelled per case).
+SYN_FREE = 0xe0f00000       # synthetic strings: cells no run reaches (OURS)
+EXC_ENTRIES = {0x1924, 0x1925}
+
+
+def syn_string(cells, a, size, elems, mrb=False):
+    """lay a string of `size`-bit elements at a: {CDESC, pad << 27 | type
+    << 24 | words}, then the words (element 0 at the top) -> its word"""
+    typ = {1: 0, 8: 3, 16: 4, 32: 5}[size]
+    per = 32 // size
+    words = (len(elems) + per - 1) // per
+    pad = words * per - len(elems)
+    cells[a] = (ST.CDESC, pad << 27 | typ << 24 | words)
+    for k in range(words):
+        w = 0
+        for j in range(per):
+            i = k * per + j
+            w = w << size | (elems[i] if i < len(elems) else 0)
+        cells[a + 1 + k] = (ST.INT, w & ST.M32)
+    return (0x0f if mrb else 0x0e, a)
+
+
+def syn_run(at, cases):
+    """-> [(name, outcome, detail)]: each case (name, fn) where fn(p_an,
+    p_mem) returns {('A', n) or ('M', a): value} to lay in both"""
+    import copy
+    out = run(limit=at, order=False)
+    if out['matched'] != at:
+        raise SystemExit('f4_count: the run stopped before %d: %s' % (at, out['stop']))
+    p0, m0 = _LAST_RUN[0]
+    res = []
+    for name, fn in cases:
+        p = copy.deepcopy(p0)
+        st = copy.deepcopy(m0.s)
+        for (kind, k), v in fn(dict(st.an), dict(st.mem)).items():
+            if kind == 'A':
+                p.an[k] = v
+                st.an[k] = v
+            elif kind == 'R':
+                p.r[k] = v
+                st.r[k] = v
+            else:
+                p.mem[k] = v
+                st.mem[k] = v
+        m = pimf.Machine(st, m0.npc)
+        pc = m.npc
+        perr = None
+        try:
+            m.step()
+        except pimf.Unreached as e:
+            perr = str(e)
+        p.ir, p.pc = p.mem.get(pc), pc
+        p.r[ST.R_PC] = (ST.COD, (pc + 1) & ST.M32)
+        herr = None
+        del p.trace[:]
+        del p.writes[:]
+        try:
+            dname = SU.decode(p)
+            p.run(SU.setup(p, dname), limit=U3.STEP_LIMIT.get(SU.base(dname), 4000))
+        except (PU.Unmodelled, KeyError) as e:
+            herr = str(e)
+        exc = [u for u, _w in p.trace if u in EXC_ENTRIES]
+        if perr is None and herr is None:
+            d = compare_step(m, p, pc)
+            res.append((name, 'DIFF' if d else 'equal', '; '.join(d[:4])))
+        elif perr is not None and 'exception' in perr and exc:
+            res.append((name, 'exc-equal', 'pimf: %s; held: %04x' % (perr, exc[0])))
+        elif perr is not None and herr is None:
+            res.append((name, 'pimf-stop', perr))
+        else:
+            res.append((name, 'held-stop', '%s (pimf: %s)' % (herr, perr)))
+    return res
+
+
+def strop_cases():
+    """string_operation at instruction 71 (SYNTHETIC; f4.md): the real
+    shape with each of the 16 operations, then alignments, lengths, sizes,
+    an overlapping S1 = S2, and the exceptions"""
+    STROP_AT = 71
+    cases = []
+
+    def real(op):
+        return lambda an, mem: {("A", 4): (ST.INT, op & ST.M32)}
+    for op in range(16):
+        cases.append(('op%d' % op, real(op)))
+
+    def shape(op, p1, ln, p2, size=16, n1=32, n2=20, same=False, mrb1=False, mrb2=False,
+              size2=None, vec=None):
+        def fn(an, mem):
+            ch = {}
+            cells = {}
+            e1 = [(i * 7 + 3) & ((1 << size) - 1) for i in range(n1)]
+            e2 = [(i * 13 + 5) & ((1 << (size2 or size)) - 1) for i in range(n2)]
+            s1 = syn_string(cells, SYN_FREE, size, e1, mrb1)
+            s2 = s1 if same else syn_string(cells, SYN_FREE + 0x100, size2 or size, e2, mrb2)
+            if same and mrb2:
+                s2 = (0x0f, s1[1])
+            v = an[3][1]
+            vals = vec or [(ST.INT, p1 & ST.M32), s1, (ST.INT, ln & ST.M32), (ST.INT, p2 & ST.M32),
+                           s2]
+            for i, w in enumerate(vals):
+                ch[('M', v + i)] = w
+            for a, w in cells.items():
+                ch[('M', a)] = w
+            ch[('A', 4)] = (ST.INT, op & ST.M32)
+            return ch
+        return fn
+    for op in range(16):
+        cases.append(('aligned_op%d' % op, shape(op, 0, 20, 0)))
+        cases.append(('p1_odd_op%d' % op, shape(op, 1, 12, 0)))
+        cases.append(('p2_odd_op%d' % op, shape(op, 0, 12, 1)))
+    cases += [
+        ('len0', shape(3, 5, 0, 2)),
+        ('len1', shape(3, 5, 1, 2)),
+        ('mis_len1', shape(6, 5, 1, 2)),
+        ('mis_len2', shape(6, 5, 2, 2)),
+        ('mis_len3', shape(6, 1, 3, 0)),
+        ('mis_len4', shape(6, 1, 4, 0)),
+        ('mis_s2_two', shape(6, 0, 2, 1)),
+        ('mis_s1_two', shape(6, 1, 2, 0)),
+        ('mis_bits8_one', shape(6, 1, 2, 0, size=8, n1=24, n2=16)),
+        ('al_len1', shape(6, 4, 1, 2)),
+        ('len0_op5', shape(5, 5, 0, 2)),
+        ('len0_op6', shape(6, 5, 0, 2)),
+        ('len1_op5', shape(5, 5, 1, 2)),
+        ('end_of_s1', shape(3, 12, 20, 0)),
+        ('end_of_s2', shape(3, 0, 20, 0, n2=20)),
+        ('bits8', shape(6, 3, 9, 1, size=8, n1=24, n2=16)),
+        ('bits1', shape(7, 5, 40, 3, size=1, n1=96, n2=64)),
+        ('bits32', shape(3, 1, 3, 0, size=32, n1=6, n2=5)),
+        ('same_fwd', shape(3, 0, 10, 2, same=True)),
+        ('same_back', shape(3, 2, 10, 0, same=True)),
+        ('s2_mrb_on', shape(3, 1, 5, 0, mrb2=True)),
+        # the exceptions and the arms not run
+        ('op16', real(16)),
+        ('op_neg', real(-1)),
+        ('past_s1', shape(3, 13, 20, 0)),
+        ('past_s2', shape(3, 0, 21, 0)),
+        ('sizes_differ', shape(3, 0, 4, 0, size2=8)),
+        ('s1_mrb_on', shape(3, 1, 5, 0, mrb1=True)),
+    ]
+    return STROP_AT, cases
+
+
+# OBSERVED 2026-12-08 (--string-ops): every case 'equal' but these.
+# s1_mrb_on: the held words take f_CopyStringMRB's copy arm, pimf does not
+# model it (Unreached), so the case is pinned as pimf-stop.
+STROP_PINNED = {'op16': 'exc-equal', 'op_neg': 'exc-equal', 'past_s1': 'exc-equal',
+                'past_s2': 'exc-equal', 'sizes_differ': 'exc-equal', 's1_mrb_on': 'pimf-stop'}
+STROP_N = 91
+
+
+def string_ops():
+    at, cases = strop_cases()
+    res = syn_run(at, cases)
+    cnt = {}
+    for name, outcome, detail in res:
+        cnt[outcome] = cnt.get(outcome, 0) + 1
+        print('%-14s %-10s %s' % (name, outcome, detail[:150]))
+    got = {name: outcome for name, outcome, _d in res}
+    ok = len(res) == STROP_N and all(got[k] == STROP_PINNED.get(k, 'equal') for k in got)
+    print('f4_count string_operation (SYNTHETIC at instruction %d, boot0): %d cases, %s: %s'
+          % (at, len(res), ', '.join('%s %d' % kv for kv in sorted(cnt.items())),
+             'PASS' if ok else 'FAIL'))
+    return 0 if ok else 1
+
+
+def toproc_cases():
+    """enqueue_goal_to_processor at instruction 83 (boot0: N = A0 = peno
+    = 0, R12 {INT, 0}, arity 2; SYNTHETIC): R12 non-zero (cell 13 := R12,
+    told apart from the processor number, 0 here), another arity, and the
+    arms pimf does not run (another PE, N unbound, N an atom)"""
+    at = 83
+    pc = 0xe00014ab
+    unb = SYN_FREE + 0x200
+    cases = [
+        ('real', lambda an, mem: {}),
+        ('r12_5', lambda an, mem: {('R', 0x12): (ST.INT, 5)}),
+        ('r12_1234', lambda an, mem: {('R', 0x12): (ST.INT, 0x1234)}),
+        ('arity_3', lambda an, mem: {('M', pc + 1): (mem[pc + 1][0], 3 << 24 | mem[pc + 1][1] & 0xffffff)}),
+        ('arity_0', lambda an, mem: {('M', pc + 1): (mem[pc + 1][0], mem[pc + 1][1] & 0xffffff)}),
+        # the arms not run
+        ('n_other_pe', lambda an, mem: {('A', 0): (ST.INT, 1)}),
+        ('n_unbound', lambda an, mem: {('A', 0): (ST.REF, unb), ('M', unb): (ST.UNDF, unb)}),
+    ]
+    return at, cases
+
+
+# OBSERVED 2026-12-08 (--to-processor)
+TOPROC_PINNED = {'n_other_pe': 'held-stop', 'n_unbound': 'held-stop'}
+TOPROC_N = 7
+
+
+def to_processor():
+    at, cases = toproc_cases()
+    res = syn_run(at, cases)
+    cnt = {}
+    for name, outcome, detail in res:
+        cnt[outcome] = cnt.get(outcome, 0) + 1
+        print('%-14s %-10s %s' % (name, outcome, detail[:200]))
+    got = {name: outcome for name, outcome, _d in res}
+    ok = len(res) == TOPROC_N and all(got[k] == TOPROC_PINNED.get(k, 'equal') for k in got)
+    print('f4_count enqueue_goal_to_processor (SYNTHETIC at instruction %d, boot0): %d cases, %s: %s'
+          % (at, len(res), ', '.join('%s %d' % kv for kv in sorted(cnt.items())),
+             'PASS' if ok else 'FAIL'))
+    return 0 if ok else 1
 
 
 def bench(n=3):
@@ -535,27 +949,112 @@ def injections():
     import ast
     import subprocess
     bad = 0
-    for name, want in INJECT.items():
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--inject', name],
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(item):
+        name, want = item
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--inject', name.split('@')[0]]
+                           + (['--boot'] if want.get('_boot') else [])
+                           + ([want['_mode']] if want.get('_mode') else []),
                            capture_output=True, text=True)
+        if want.get('_mode'):
+            last = (r.stdout.strip().splitlines() or [''])[-1]
+            return {'synth': 'not caught' if last.endswith('PASS') else 'caught'}
         got = [ln for ln in r.stdout.splitlines() if ln.startswith('SUMMARY ')]
-        got = ast.literal_eval(got[0][8:]) if got else {}
-        ok = all(got.get(k) == v for k, v in want.items())
+        return ast.literal_eval(got[0][8:]) if got else {}
+    with ThreadPoolExecutor(int(os.environ.get('F4_JOBS', '6'))) as ex:
+        res = list(ex.map(one, INJECT.items()))
+    for (name, want), got in zip(INJECT.items(), res):
+        keys = [k for k in want if not k.startswith('_')]
+        ok = all(got.get(k) == want[k] for k in keys)
         bad += not ok
-        print('%-4s %-18s %s' % ('ok' if ok else 'FAIL', name,
-                                 ', '.join('%s %s' % (k, got.get(k)) for k in want)))
+        print('%-4s %-24s %s%s' % ('ok' if ok else 'FAIL', name, '(boot) ' if want.get('_boot') else '',
+                                   ', '.join('%s %s' % (k, got.get(k)) for k in keys)))
     print('f4_count injections: %d of %d as pinned: %s'
           % (len(INJECT) - bad, len(INJECT), 'PASS' if not bad else 'FAIL'))
     return 1 if bad else 0
 
 
+# Decision 10 (owner, 2026-12-08): every F3 family's runner must still pass
+# with apply_families on.  --families-check runs each runner's --suite in
+# its own process after apply_families() (all families and F4's word-scoped
+# readings and set-up forms), the runner's own apply_* made no-ops (each
+# already applied; a second call loops the chained set-up wrappers), and
+# pimf.FOLLOW_WORDS cleared: the runners compare with the contract and pin
+# the FINDINGs the counted run follows (synth_data's GI_F).
+# OBSERVED 2026-12-08: with every family on, synth_scsi's case outcomes
+# are unchanged (27 equal, 46 class-equal), but the held words run further
+# on two of its pins: scsi_command's distinct words 373 -> 380, and unit 7's
+# hand-off into the packet builder stops at 46be instead of 4690 (another
+# family's word-scoped readings carry it on).  Those two FAIL lines, and no
+# other, are expected; any other FAIL line fails the check.
+FAMILY_MOVED = {'synth_scsi': ("'scsi_command': (41, 0, 37, 380)", "STOP ref/pu STOP 46be")}
+FAMILY_RUNNERS = ('synth_check', 'synth_scsi', 'synth_code', 'synth_shoen', 'synth_data',
+                  'synth_float')
+
+
+def family_run(mod, argv):
+    import importlib
+    import synth_check as SC
+    import synth_shoen as SH
+    import synth_scsi as SS
+    import synth_code as SCo
+    import synth_float as SF
+    import synth_data as SD
+    apply_families()
+    pimf.FOLLOW_WORDS.clear()
+    for m_, names in ((SC, ('apply_famb2', 'apply_fama3')), (SH, ('apply_famh',)),
+                      (SS, ('apply_famd2', 'apply_famd3')), (SCo, ('apply_fame',)),
+                      (SF, ('apply_famf',)), (SD, ('apply_famg',))):
+        for n in names:
+            setattr(m_, n, lambda: None)
+    return importlib.import_module(mod).main(argv)
+
+
+def families_check():
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(mod):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--family-run', mod, '--suite'],
+                           capture_output=True, text=True)
+        tail = [ln for ln in r.stdout.splitlines() if ln.strip()][-1:] or [r.stderr[-200:]]
+        fails = [ln for ln in r.stdout.splitlines() if ln.startswith('FAIL ')]
+        moved = FAMILY_MOVED.get(mod)
+        if moved and r.returncode and len(fails) == len(moved) and \
+                all(any(k in ln for ln in fails) for k in moved):
+            return 0, 'the %d pinned moves only (FAMILY_MOVED), case outcomes unchanged' % len(moved)
+        return r.returncode, tail[0]
+    with ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(one, FAMILY_RUNNERS))
+    for mod, (rc, tail) in zip(FAMILY_RUNNERS, res):
+        print('%-4s %-12s %s' % ('ok' if rc == 0 else 'FAIL', mod, tail[:160]))
+    bad = sum(1 for rc, _t in res if rc)
+    print('f4_count families check (decision 10): %d of %d F3 runners pass with apply_families on: %s'
+          % (len(res) - bad, len(res), 'PASS' if not bad else 'FAIL'))
+    return 1 if bad else 0
+
+
 def main(argv):
+    if '--family-run' in argv:
+        i = argv.index('--family-run')
+        return family_run(argv[i + 1], [argv[0]] + argv[i + 2:])
+    if '--families-check' in argv:
+        return families_check()
+    if '--inject' in argv:
+        name = argv[argv.index('--inject') + 1]
+        INJECT_FNS[name]()
+        print('injected: %s' % name)
     if '--injections' in argv:
         return injections()
     if '--bench' in argv:
         return bench(int(argv[-1]) if argv[-1].isdigit() else 3)
     if '--stop-form-none' in argv:
         STOP_FORM_NONE[0] = True
+    if '--string-ops' in argv:
+        return string_ops()
+    if '--to-processor' in argv:
+        return to_processor()
     if '--census' in argv:
         n = int(argv[-1]) if argv[-1].isdigit() else ORDER_N
         rows = census(n)
@@ -573,10 +1072,6 @@ def main(argv):
                  miss[0][0] if miss else -1, len(stub), sum(r[1] for r in stub),
                  stub[0][0] if stub else -1))
         return 0
-    if '--inject' in argv:
-        name = argv[argv.index('--inject') + 1]
-        INJECT_FNS[name]()
-        print('injected: %s' % name)
     limit = int(argv[-1]) if argv[-1].isdigit() else LIMIT
     if '--no-families' in argv:
         FAMILIES[0] = False

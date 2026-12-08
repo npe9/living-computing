@@ -65,6 +65,13 @@ GOAL = 0x3c          # the goal record's word 0 tag (u2_append GOAL, 4c01 TGIF 3
 # fault injections (pimf_vs_u3e.py --inject): names of model rules turned
 # off or broken; empty in every real run
 INJECTED = set()
+# FINDINGs the counted run follows (docs/pu_fast_plan.md F4, second
+# milestone; ref/pu/readme/f4.md "FINDINGs"): where the held words differ
+# from the contract pimf is written from (VPIM), a named reading that
+# follows the words, turned on only by ref/pu/f4_count.py and listed there
+# as a FINDING.  Empty here, so the F3 runners keep comparing with the
+# contract (their KNOWN_UNEQUAL pins).
+FOLLOW_WORDS = set()
 
 
 # the routines whose held words test the slit flag (CNDF 7 EM1 19, image 2
@@ -277,10 +284,12 @@ def put_value_31da(m):
 
 @routine('put_integer')
 def put_integer_31cd(m):
-    """A[x] := {INT, the 16-bit constant} (HELD 62); its sign arm NOT run"""
-    if m.c16 & 0x8000:
+    """A[x] := {INT, the 16-bit constant sign-extended} (HELD 62; the
+    sign: F4, ipl:boot/0 instruction 25, -1 -> ffffffff, HELD 31cd, as
+    pimm.py's i_put_integer sx16)"""
+    if m.c16 & 0x8000 and 'put_int_no_sign' in INJECTED:
         raise Unreached('put_integer: a negative constant (sign extension not run)')
-    m.setA(m.x, (INT, m.c16))
+    m.setA(m.x, (INT, sx16(m.c16) & M32))
 
 
 @routine('put_atom')
@@ -442,7 +451,8 @@ def enqueue(m, arity, code):
     else:
         m.setR(0x1b, link)
     crr = m.R(0x15)
-    m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
+    keep = m.name == 'enqueue_goal_external' and 'crr_tag_goal' not in INJECTED
+    m.setR(0x15, (crr[0] if keep else GOAL, (crr[1] - 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))
 
 
@@ -488,7 +498,19 @@ def module_entry(m, a, key):
     for k in range(cnt):
         p = slot + sx16(sv) + 2 * k
         if m.M(p) == key:
-            return (p + 1 + sx16(m.M(p + 1)[1])) & M32, cnt - k - 1
+            # R03, the walk's count (4c52 := cnt; 4c55 and each 4c57 one
+            # less, MCF 1): the first entry leaves 4c56 for 4c59 (cnt - 1,
+            # HELD 32); the second goes 4c57 4c56 4c57 4c58 (cnt - 3; F4,
+            # ipl:boot/0 instruction 12, cnt 3: R03 0, HELD).  Later
+            # entries NOT run (whether 4c58 is reached by the match or by
+            # the count running out is not decided)
+            if k == 0 or 'walk_r03_plain' in INJECTED:
+                r03 = cnt - k - 1
+            elif k == 1:
+                r03 = cnt - 3
+            else:
+                raise Unreached('module walk: the key at entry %d of %d, not run' % (k, cnt))
+            return (p + 1 + sx16(m.M(p + 1)[1])) & M32, r03
     raise Unreached('module walk: no such predicate %s' % fmt(key))
 
 
@@ -767,6 +789,7 @@ import vector  # noqa: E402,F401  (F3 family (B): the vector and string built-in
 import scsi  # noqa: E402,F401  (F3 family (D): the SCSI built-ins)
 import shoen  # noqa: E402,F401  (F3 family (H): shoen, processor and timer built-ins)
 import data  # noqa: E402,F401  (F3 family (G): data, unify and wait)
+import f4  # noqa: E402,F401  (F4: the routines the counted run adds)
 
 
 def _load_code():

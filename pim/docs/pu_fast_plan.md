@@ -786,10 +786,15 @@ suite at the end.
 9. **The counted run's entry** (owner, 2026-12-08): `ipl:boot0/0` now, as
    an OURS boot assumption; teach pimf the two-reference chain that stops
    stadr's own entry `ipl:boot/0` at instruction 3, then move the entry
-   there.
+   there.  **Status (F4 second milestone):** the chain is taken (0da3
+   ADF 3, INFERENCE); boot/0 runs to 27 and stops at create_shoen, so the
+   entry stays boot0 until create_shoen is modelled.
 10. **`apply_families`** (owner, 2026-12-08): every F3 family's set-up
     forms and word-scoped readings are applied together in the counted
     run, and each family's own runner must still pass with them on.
+    **Status:** `f4_count.py --families-check` (in run_tests.sh): all six
+    runners pass; synth_scsi's held words run further on two pins (words
+    373 -> 380, unit 7's stop 4690 -> 46be), pinned as FAMILY_MOVED.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
@@ -798,7 +803,7 @@ Three milestones, reported separately:
 | Milestone | Meaning | State |
 |---|---|---|
 | B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
-| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 (67363229): 71 matched, stop string_operation; first new_atom near pimm.py's 61,255 |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached |
 | B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
 
 Every boot result names its entry: the u3e test bench (regression
@@ -817,7 +822,8 @@ a row in `ref/pu/readme/boot_assumptions.md`: the value, its first
 consumer (address / instruction), the invariants it must satisfy, the
 candidate original producer, and the injection that shows what depends
 on it. Rows today: the entry ipl:boot0/0; cell 202 laid as HALT (probe);
-wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 and 3d2 (decision 8).
+wpkbb / wpkbl; (10 : 9); the atom-supply seed; 32d2 and 3d2 (decision 8);
+peno (10 : 0) (F4 second milestone).
 
 
 ## Order and rough size

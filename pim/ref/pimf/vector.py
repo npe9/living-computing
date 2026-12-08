@@ -45,7 +45,7 @@ keeps it elsewhere); for a long vector the size cell {INT, n} itself.
 Injection 'vect_r03_off'.
 """
 import pimf
-from pimf import routine, Unreached, fmt, INT, REF, UNDF, VDESC, VECT, VECT0, STRG, CDESC
+from pimf import routine, Unreached, fmt, INT, REF, REFx, UNDF, VDESC, VECT, VECT0, STRG, CDESC
 from guards import sderef, free_refo, fail_alt_plus1
 
 VECT1 = 0x12
@@ -135,6 +135,14 @@ def body_operand(m, n, pos):
     if w[0] & ~1 not in (REF, UNDF):
         return w
     v, refs = sderef(m, w)
+    if v is not None and len(refs) == 2 and refs[0][0] == REFx and refs[1][0] == REF \
+            and 'two_ref_off' not in pimf.INJECTED:
+        # F4 second milestone, decision 9 (ipl:boot/0 instruction 3,
+        # predicate_to_code's Module: a REFx to a REFo to the module; HELD
+        # 0d87 0d8e 0d8f 0d9c 0da0 0d9c 0da3): the chain followed, nothing
+        # freed (the path is shared: a REFx first), the value as for one
+        # REFx.  Other two-reference chains NOT run.
+        return mrb_on(v)
     if v is None or len(refs) != 1:
         raise Unreached('%s: operand %s (unbound, or a chain)' % (m.name, fmt(w)))
     if refs[0][0] == REF:

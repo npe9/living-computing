@@ -1347,6 +1347,33 @@ LOAD_JR_WORDS = set()
 JR_PLUS_N_WORDS = set()
 MCF_LC_ALF_WORDS = set()
 ALF_CARRY_WORDS = set()
+# F4 second milestone (2026-12-08, ref/pu/readme/f4.md): string_operation's
+# 5431 reads SC2F 0 with WRBF SET (074b00c0b80000c0), where IR_S2_WORDS'
+# reading (decision 8, 4e85) is guarded by WRBF clear.  IR_S2_WRBF_WORDS
+# lifts that guard per word: rassy's 'ir' on the S2 bus with WRBF set too
+# (INFERENCE, word-scoped; the value as 5433-5438 use it, the tag NOT
+# discriminated).  Inert here; filled per run by ref/pu/f4_count.py
+# (F4_STROP 'strop_ir', together with IR_S2_WORDS).
+IR_S2_WRBF_WORDS = set()
+# The same milestone: DSTF c ('++ rfar') addresses the A file by RFAR's low
+# byte, as the instruction's register fields are bytes (INFERENCE: at
+# string_operation's 5439 RFAR is the whole instruction word read by 5431's
+# 'ir', and the byte is its z field; 5 bits or 8 NOT discriminated).
+# Inert here; filled by ref/pu/f4_count.py (F4_RFAR_LOW_WORDS).
+RFAR_LOW_WORDS = set()
+# The same milestone: the ALU constant is EM2 where an S2 immediate (SC2F 9)
+# also takes EM2 (one field feeding both, as ALU_CONST_EM1_SHARED_WORDS
+# for EM1; INFERENCE).  At enqueue_goal_to_processor's 4c70 (R16 := R16 +
+# EM2 1, ccc + 1, as enqueue_goal's 4c07 with YR #1) the constant and the
+# YR immediate are both 1: EM2 vs YR NOT discriminated.  Inert here;
+# filled by ref/pu/f4_count.py.
+ALU_CONST_EM2_SHARED_WORDS = set()
+# The same milestone: CCF 0f 'cancel' leaves MDR2 as it was (INFERENCE, as
+# CANCEL_KEEP_MAR2_WORDS for MAR2): switch_on_non_vector's 24a1, the free
+# of the REFo cell a bound REF went through (2497 MDR2 := MAR2, the cell;
+# 24a1 cancel, MAR1 := it, MDR1 := R19; 24a2 R19 := MDR2, [MAR1] := the old
+# head).  Inert here; filled by ref/pu/f4_count.py.
+CANCEL_KEEP_MDR2_WORDS = set()
 
 
 class _Poison(object):
@@ -2943,7 +2970,7 @@ class PU:
             rfar = self.r.get(6)
             if rfar is None or is_stale(rfar):
                 raise Unmodelled(self._upc, 'DSTF c (++ rfar) with RFAR unset')
-            out.append((('A', rfar[1]), v))
+            out.append((('A', rfar[1] & 255 if self._upc in RFAR_LOW_WORDS else rfar[1]), v))
             out.append((('R', 6), (rfar[0], rfar[1] + 1)))
             return
         out.append((self.sel_name(x, sel), v))
@@ -2998,7 +3025,7 @@ class PU:
         (RULES['alu_sources'] 'rassy'): EM2, or EM1 when EM2 is in use."""
         if RULES['alu_const'] == 'EM3':                 # injection only
             return (0, field(x, 'EM3'))
-        if not em2_busy(x):
+        if not em2_busy(x) or upc in ALU_CONST_EM2_SHARED_WORDS:
             return (0, field(x, 'EM2'))
         if em1_busy(x) and not (upc in MCF_EM1_CONST_WORDS and bit(x, 18)
                                 and field(x, 'EM1') == 0x01) \
@@ -3247,7 +3274,8 @@ class PU:
                 raise Unmodelled(upc, 'SC2F 3 (dpt_ir_pull): no second instruction cell')
             ir_pull = self.mem[a]       # not a bus read: no reg_reads entry
         if sd2:
-            if sc2 == 0 and upc in IR_S2_WORDS and not bit(x, mekbn.WRB_BIT):
+            if sc2 == 0 and upc in IR_S2_WORDS and (not bit(x, mekbn.WRB_BIT)
+                                                  or upc in IR_S2_WRBF_WORDS):
                 # IR_S2_WORDS: rassy's 'ir', the whole instruction word
                 if self.ir is None:
                     raise Unmodelled(upc, 'S2 ir: no instruction in IR')
@@ -3429,7 +3457,8 @@ class PU:
                 # depends on it fails loud; but MAR2 kept at
                 # CANCEL_KEEP_MAR2_WORDS (U3e eighteenth step, below)
                 for r in (MAR2, MDR2):
-                    if r not in new and not (r == MAR2 and upc in CANCEL_KEEP_MAR2_WORDS):
+                    if r not in new and not (r == MAR2 and upc in CANCEL_KEEP_MAR2_WORDS) \
+                            and not (r == MDR2 and upc in CANCEL_KEEP_MDR2_WORDS):
                         new[r] = STALE
                 if upc in CANCEL_STEP_MAR2_WORDS and MAR2 not in new:
                     new[MAR2] = (old[MAR2][0], (old[MAR2][1] + 1) & M32)   # injection only
