@@ -1800,7 +1800,15 @@ class SlotListSharing(unittest.TestCase):
       S2 the marked fast path off (every store copies, as before):
          test_marked_tail_shared FAIL, nothing else.
       S3 a frozen list returned as it is: test_frozen_mark_dropped FAIL,
-         nothing else."""
+         nothing else.
+    The decoded-cell cache (exec1 by pc, the same date) is pinned by
+    test_trace_sees_every_cell: a warm run (cells decoded) shows the trace
+    hook every cell a cold run does.  Injections, OBSERVED (2026-12-08,
+    test_kl0, test_espc, test_mendels, test_boot_route, test_tutorial run):
+      D1 the cached path taken with a trace hook set: this test FAIL,
+         nothing else (before this test, nothing caught it).
+      D2 the cache keyed by the offset only (cells of two classes mixed):
+         most tests of all five files fail or error."""
 
     def test_marked_tail_shared(self):
         m = machine()
@@ -1827,6 +1835,24 @@ class SlotListSharing(unittest.TestCase):
         y.ref = 5
         self.assertEqual(K.deref(m.resolve_value(u).args[0]).args[0], 5)
         self.assertIsNot(K.deref(m.resolve_value(u).args[0]).args[0], y)
+
+    def test_trace_sees_every_cell(self):
+        recv = K.ClassRef('paragraph##paragraph_version')
+
+        def traced(m):
+            seen = []
+            m.trace = lambda code, c: seen.append((code.id, c[0]))
+            try:
+                self.assertEqual(len(send(m, recv, 'get_version', K.Var())), 1)
+            finally:
+                m.trace = None
+            return seen
+        cold = traced(K.Machine(machine().lib))      # nothing decoded yet
+        warm = K.Machine(machine().lib)
+        send(warm, recv, 'get_version', K.Var())     # every cell decoded
+        self.assertGreater(len(warm.dec), 0)
+        self.assertGreaterEqual(len(cold), 4)
+        self.assertEqual(traced(warm), cold)
 
     def test_frozen_mark_dropped(self):
         m = machine()

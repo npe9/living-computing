@@ -56,7 +56,6 @@ From `pim/`:
     python3 -I psi/kl0.py call paragraph##paragraph_version get_version/2 _
     python3 -I psi/test_espc.py                   # the compiler's tests (~8 s)
     python3 -I psi/test_boot_route.py             # step 3o, the debugger's listener (~10 s)
-    tools/simpos.sh                               # SIMPOS live in a window, one command ("Using SIMPOS live")
     python3 -I tools/simpos_live.py live          # SIMPOS live in a window (build tools/winview first)
     python3 -I psi/test_live.py                   # window M11, the live view headless (~40 s)
     python3 -I psi/espc.py check paragraph kappa2 utter [--tsv FILE]
@@ -71,6 +70,8 @@ is executed. Members with absolute or `..` paths, and non-regular
 members, are refused.
 
 <!-- end verbatim -->
+
+SIMPOS live, one command: `tools/simpos.sh` ("Using SIMPOS live" below).
 
 Also in `../run_tests.sh`: `test_fep_bridge.py` (the FEP bridge to
 PIMOS on `ref/pimm/pimm.py`), `test_mendels.py` (MENDELS, the replay of
@@ -89,7 +90,8 @@ from Homebrew, `brew install sdl2 pkg-config`):
     tools/simpos.sh --program exshow   # the held exshow.esp in Pmacs (M10 harness)
 
 It runs `tools/simpos_live.py live` under `pypy3` when installed, else
-`python3` (`SIMPOS_PY=python3 tools/simpos.sh` chooses). Close the
+`python3` (`SIMPOS_PY=python3 tools/simpos.sh` chooses; `--pimos` runs
+under python3, as the PIMOS checkpoint leg was not run under pypy3). Close the
 window to stop. Everything you see is the stand-in SIMPOS on kl0
 (SCAFFOLDING: the `simpos##` classes are OURS / INTERPOLATED / PRINTED
 stand-ins, labelled in `standin/*.esp`; no PIMOS is run, the login is
@@ -98,16 +100,18 @@ local as `pmpsi`).
 What to do:
 - **The system menu**: the right button twice on the background (the
   PSI's mouse#rr). `debugger`, `pmacs`, `librarian` and `Login PIMOS`
-  work. `file`, `shell`, `spooler`, `pattern editor` and the Multi-PSI
-  items have no stand-in class: the click is refused, shown in the title
-  bar, and taken back (the session replays from boot without it).
+  work; `Pseudo Multi-PSI` starts (not examined here). `file`, `shell`,
+  `spooler`, `pattern editor` and `(Pseudo)Multi-PSI Installer` have no
+  stand-in class (`library get_class_object/3: ... is not loaded`): the
+  click is refused, shown in the title bar, and taken back (the session
+  replays from boot without it). Each item clicked headless after both
+  starts, 2026-12-08.
 - **The debugger** (the default start): type a goal after `:- ` and
   RETURN, e.g. `:create(#process,P).` gives `> Success !!`. TM-134 p71's
   login dialogue and the tutorial's `:new(#hypocycloid_drawer,Object1).`
   / `:initiate(Object1).` work (the second needs the class compiled).
 - **Pmacs** (`pmacs` item, then sweep the window: left click, move, left
-  click; start with `--start none`, the debugger's windows leave no save
-  memory for it): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
+  click; from either start): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
   RETURN, C-x C-w (write file), C-x C-f (find file), C-x C-s (save),
   C-x C-z (exit); the right button gives the EDITOR MENU.
 - **The TM-134 tutorial** (`tutorial.py`'s script, by hand): in Pmacs
@@ -119,60 +123,12 @@ What to do:
   a double; leave a moment between left clicks. Option + left is the
   middle button (the window manipulator).
 
-How fast (2026-12-08, this Mac, headless measurements, MEASURED with the
-scripts of the speed step; see "Speed" below): boot to the listener about
-1 s (python3) or 1.8 s (pypy3, its start-up is slower). A key typed in
-Pmacs on a buffer of 2-3 thousand characters answers in about 13 ms
-median under pypy3 once warm (48 ms under python3); a key at the
-listener in 1-3 ms. Drawing the hypocycloid (`ratio`) takes 0.7-1.5 s.
-A headless run of the viewer (`SDL_VIDEODRIVER=dummy`, events pushed at
-100 ms a key) kept up under both interpreters. Not yet watched on a real
-display by anyone.
-
-Known slow or rough:
-- **A refused click replays the whole session from boot** (the take-back):
-  after the whole tutorial typed a key at a time that replay is about
-  70 s (pypy3) or 200 s (python3). Avoid the unsupported menu items late
-  in a session.
-- **Memory grows with typing** (about 2 MB a key in Pmacs): the stand-in
-  Pmacs process never cuts its choice points (`editor_text_buffer`
-  put_codes/4, `pmacs_display` append/3, the coordinator's unpeel/1, ...),
-  so kl0's trail keeps every binding since boot. A few thousand keys need
-  gigabytes. A stand-in change (cuts in the Pmacs command loop) would fix
-  it; not done, as it changes the stand-ins' steps.
-- Pmacs redisplays the whole window per key (`pmacs_display.esp` walks
-  the buffer from its start): each key costs 40-200 thousand kl0 steps,
-  growing with the buffer.
-
-### Speed (2026-12-08)
-
-Measured on master aae9fed4 ("before") and after this step, serial, min
-of 3 wall seconds; one key a batch = the tutorial's events with a quiet
-moment after every key (as slow typing gives the live loop), screen
-teed to the protocol:
-
-| | before (python3) | after (python3) | after (pypy3) |
-|---|---|---|---|
-| boot to the listener (debugger_dialogue's first batch) | 0.94 s | 0.94 s | 1.74 s |
-| `tutorial.py` typed drive (14.7 M steps) | 39.1 s | 9.0 s | 5.7 s |
-| `tutorial.py --t7` | 12.0 s | 5.5 s | 4.2 s |
-| live_sessions `pmacs_edit` | 2.8 s | 2.1 s | 2.5 s |
-| kl0 steps/s (typed drive, run only) | 0.48 M | 1.75 M | 3.3 M |
-| tutorial one key a batch (423 M steps) | 336 s | 202 s | 68 s |
-| per key, Pmacs, third file (median / max) | 73 ms / 6.2 s | 48 ms / 125 ms | 13 ms / 272 ms |
-
-What changed (all OURS, none changes what runs: the same steps and
-frames): `kl0.py` `resolve_value` shares a slot list's marked tail
-instead of copying the whole list at every store (a queue's
-`[X | Q!back]` copied 20 M cells over the typed drive); `exec1` keeps
-each decoded cell (handler and operands) by pc; `simpos_live.gc_quiet`
-freezes Python's cyclic collector at each quiet moment (its full
-collections over kl0's growing heap stopped single keys for up to 7.6 s).
-No start-up checkpoint: loading and compiling the class world takes
-0.6 s. pypy3 (PyPy 8.1.1, Python 3.12) runs the PSI side unchanged:
-test_kl0, test_espc, test_boot_route, test_live and test_tutorial pass
-under it, and the 13 live_sessions give the same per-batch steps and
-frames. Evidence: the step's commit messages.
+How fast: boot to the listener about 1 s; a key in Pmacs about 13 ms
+(pypy3, warm) or 48 ms (python3) on a 2-3 thousand character buffer. A
+refused menu item replays the whole session from boot (slow late in a
+session); memory grows about 2 MB a key typed in Pmacs. The numbers,
+what was changed for speed, and the remaining costs:
+[`readme/live_speed.md`](readme/live_speed.md).
 
 ## Where things are (since 2026-11-30)
 
@@ -202,6 +158,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmacs_program.md`](readme/pmacs_program.md) | 371 | The Pmacs program and the tutorial typed in it (P1, T5, T7; 2026-12-03): the swept window, typing and saving (a gap buffer), Fig. 6-3 as printed (hidden-part saves), the process form (Fig. 6-4), the Librarian's Print |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
+| [`readme/live_speed.md`](readme/live_speed.md) | 96 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic

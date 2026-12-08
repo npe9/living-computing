@@ -14,6 +14,9 @@ VIEWER=${WINVIEW:-bsv/build-win/winview/winview}
 if [ ! -x "$VIEWER" ]; then
     tools/winview/build.sh
 fi
+# --pimos (PIMOS itself from a PROMPT.pkl) has not been run under pypy3
+# (its tests skip their checkpoint legs here): python3 for it
+case " $* " in *" --pimos "*) SIMPOS_PY=${SIMPOS_PY:-python3} ;; esac
 if [ -z "${SIMPOS_PY:-}" ]; then
     if command -v pypy3 >/dev/null 2>&1; then SIMPOS_PY=pypy3; else SIMPOS_PY=python3; fi
 fi
