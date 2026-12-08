@@ -382,6 +382,16 @@ def set_atom_3188(m):
     argv_write(m, m.fam, (ATOM, m.c24))
 
 
+@routine('set_integer')
+def set_integer(m):
+    """argv[x] := {INT, the 16-bit constant} (F4, 2026-12-08: the contract,
+    pimm.py i_set_integer; setup.FORMS ('c16', 'arg_x'); HELD on the
+    counted run, ref/pu/f4_count.py); its sign arm NOT run, as put_integer"""
+    if m.c16 & 0x8000:
+        raise Unreached('set_integer: a negative constant (sign extension not run)')
+    argv_write(m, m.x, (INT, m.c16))
+
+
 @routine('set_nil')
 def set_nil_3189(m):
     argv_write(m, m.x, NIL)
