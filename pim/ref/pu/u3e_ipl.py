@@ -389,8 +389,9 @@ PIMM_WAITING = 6
 # 20c0 runs whole in the firmware's order (u3_goals.START_FULL_PROGS), and
 # 20b4 writes (10 : 68) := {INT, 0} over the OURS atom supply; new_atom at
 # 475 then takes the empty-supply arm 1e45 -> 1e54 -> 4e4f -> 4e84, which
-# reads [3200 + (R00 >> 24)], a cell no held code writes in this boot: the
-# run stops at 4e8a.  Was matched=1148, words=23421, stop 1157 idle reached
+# reads [3200 + k], a cell no held code writes in this boot: the run stops
+# at 4e8a.  k is the instruction's opcode (4e85's S2 select 0 is rassy's
+# 'ir'; u3e_atom.py, u3e.md "the atom supply"), not a cluster number.  Was matched=1148, words=23421, stop 1157 idle reached
 # (with START's network set-up skipped), PROBE 202's halt run after it.
 IPL_PINNED = dict(steps=PIMM_INSTRUCTIONS, matched=472, words=19663,
                   stop="475 new_atom 4e8a: CNDF 1 (condition not known)",
@@ -451,6 +452,11 @@ VECTOR_LIMIT = [0x800000]
 # (the cells unset) STOP 475 at 1e44; 'atom_next_plus1' FAIL 475 (the
 # atom); 'atom_count_one' STOP 475 at 1e4a (count - 1 = 0: the exhausted
 # arm, not run): the count is discriminated only as 'more than one'.
+# Since 2026-12-07 (u3e_atom.py) the MEANING is read off the held words:
+# supply_atom_number(X, Y, _) on an empty supply writes (10 : 68) := {ATOM,
+# X} and (10 : 69) := Y, so X is the block's first number and Y its count.
+# These cells are used only by the old boot; START's own order zeroes
+# (10 : 68) in the main run.
 ATOM_SUPPLY_N = (0x68, 0x69)
 ATOM_SUPPLY = [(pimm.ATOM, pimm.NEW_ATOM0), (pimm.INT, 0x1000000 - pimm.NEW_ATOM0)]
 

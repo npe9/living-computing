@@ -255,10 +255,18 @@ PU_OPEN = [
      ' a0020000 / a0027fff, value NOT discriminated); START 20a8-20c0 in u3e\'s boot writes'
      ' (10 : 68) := INT 0 over the OURS atom supply. Owner 2026-12-07 "Follow firmware": u3e runs'
      ' START 209f-20c0 whole (START_FULL_PROGS), 472 of 1157, stop 475 new_atom 4e8a (1e54 ->'
-     ' 4e4f -> 4e84 reads [3200 + R00 >> 24], never written); held fill: top:go1/4\'s'
-     ' supply_atom_number(512, 15872, _) then blocks of 8192 (decompiled held binary), not before'
-     ' 475 in pimm.py\'s stream (order open; supply values OURS); the probes keep the old boot'
-     ' (OURS order), and u3e_ipl.py runs that old boot second, pinned 1148/1157'),
+     ' 4e4f -> 4e84 reads [3200 + k], never written); the probes keep the old boot (OURS order),'
+     ' and u3e_ipl.py runs that old boot second, pinned 1148/1157. The atom supply (u3e_atom.py,'
+     ' 2026-12-07): in the held ipl:boot0 the first new_atom runs before top:go1/4\'s'
+     ' supply_atom_number (INFERENCE: pimm.py\'s LIFO order, boot0 enqueues top:go below load/4);'
+     ' supply_atom_number run on the held words: (512, 15872) empty arm, (10 : 68) := {ATOM, X},'
+     ' (10 : 69) := Y (X first number, Y count), the waiters at (10 : 67) woken, Done := 0 at'
+     ' once; a second call holds its block at (10 : 6a/6b), Done a fresh variable hooked at'
+     ' (10 : 67) on a {COD, 210} goal. 3200 is NOT a cluster counter: 4e85 reads S2 select 0 ='
+     ' rassy \'ir\' (HELD-SOURCE name), so k = the opcode (d2: cell 32d2), and 1980 indexes it'
+     ' by an instruction word\'s opcode (a per-opcode table, INFERENCE); no held writer of'
+     ' 3000-33ff found. Blocked past 475: the table, and the firmware saves new_atom\'s goal'
+     ' where pimm.py hands out an atom at once (owner decision)'),
     ('S_DIRECT_MRB_ROW', 'u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW,'
      ' INFERENCE), NOT discriminated from row 4; TDPF 1\'s TDAR column 6 discriminated (wait_value 1012);'
      ' put_marked_value\'s other row entry | 4, TDAR column 5 (ODPF0_OTHER_ROW, INFERENCE,'
@@ -373,6 +381,11 @@ def pu_lines():
                                                              + v[1].split(': ')[1])
                                          if v[1] else 'no stop')
                     for n, v in sorted(PK.PINNED.items()))))
+    import u3e_atom as AT
+    out[-1] += ('; atom supply (u3e_atom.py): held boot0 on pimm.py, first new_atom at %d, no'
+                ' supply_atom_number before it; supply_atom_number on the held words from 475: %s'
+                % (AT.ORDER_PINNED, '; '.join('%s %d words' % (n, v[0])
+                                              for n, v in sorted(AT.SUPPLY_PINNED.items()))))
     import pu_coverage as C
     import u4_lockstep as L
     c, lp, bc = C.COVERAGE_PINNED, L.PINNED, L.BSV_COVERAGE_PINNED
@@ -391,10 +404,10 @@ def pu_lines():
             '- coverage, Bluespec PU in lockstep: image 2 %d of %d, syspsi %d of %d'
             % (bc['img2_run'], c['img2_nz'], bc['psi_run'], c['psi_nz'])]
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
-         len(MG.INJECT), len(H.INJECT), len(PK.INJECT))
+         len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT))
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
-            ' check_hash %d, u3e_packet %d' % ((sum(n),) + n), '',
+            ' check_hash %d, u3e_packet %d, u3e_atom %d' % ((sum(n),) + n), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

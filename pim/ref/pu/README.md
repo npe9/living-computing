@@ -179,7 +179,13 @@ Past 4828 (select 0 = DR, rassy): STOP 4833, where (10 : 9) has no held
 writer. With it laid OURS, the packet reader, its type dispatch 4848 and a
 black import entry run, to STOP 4258 ('cond tag0'). wpkbb / wpkbl are OURS
 (no held value). START's own order zeroes the OURS atom supply: an owner
-decision. u3e.md "the event arm past 4828".
+decision. u3e.md "the event arm past 4828". The atom supply
+(`u3e_atom.py`): the held boot0 runs the first new_atom before
+supply_atom_number (pimm.py's order, INFERENCE). supply_atom_number's
+held words take X as the first atom and Y as the count. The 3200 table
+is per opcode. Past 475 is blocked (no writer of 3000-33ff; the
+firmware waits where pimm.py hands out an atom); u3e.md "the atom
+supply".
 Story:
 [`readme/u3e.md`](readme/u3e.md).
 
