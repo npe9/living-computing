@@ -484,7 +484,7 @@ INJECT = {
     'pimf:hook_chain2_off': ('gbv_wake_chain2',),
     'pimf:psc_mrb_off_off': ('psc_listo', 'psc_strgo', 'psc_vect1o', 'psc_vect3o', 'psc_vect6o',
                              'psc_vecto'),
-    'pimf:external_cached_off': ('eex_cached',),
+    'pimf:external_cached_off': ('eex_cached', 'eex_cached_suspf'),
     'pimf:get_atom_off': ('gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
                           'gat_refx_hooked', 'gat_refx_unbound'),
     'pimf:second_noting_off': ('wait_second_other', 'wait_second_same'),
