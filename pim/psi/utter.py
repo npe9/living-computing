@@ -47,8 +47,9 @@ to "tour" from its menu.  The debugger stand-in has no menu: the class
 name `#tt_top_level` is found as the one loaded class of that name
 (kl0.py lib_class_named; OURS).
 
-Fonts: >sys>font>kanji_16.font is held nowhere; MENDELS's OURS substitute
-(owner decision 2026-12-03), as psi/knov.py.
+Fonts: >sys>font>kanji_16.font is psi/kanji_font.py's 16-dot JIS font
+(held grape_16 glyphs, Shinonome for level 2; 2026-12-09), installed by
+mendels.install_fonts, as psi/knov.py.
 
 Third-party files: the archive (docs/nonlocal/ifs/natural-lang/simpos/
 utter.tar.Z) is read in memory only; nothing from it is written to the
@@ -129,8 +130,7 @@ def install(m):
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
-    for name, held_font in mendels.SUBSTITUTE_FONTS:
-        mendels.substitute_font(m, name, held_font)
+    mendels.install_fonts(m)
 
 
 # ---------------------------------------------------------------- the session

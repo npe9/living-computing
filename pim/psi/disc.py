@@ -268,8 +268,7 @@ def install(m, ours=False):
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), ours))
-    for name, held_font in getattr(mendels, 'SUBSTITUTE_FONTS', ()):
-        mendels.substitute_font(m, name, held_font)
+    mendels.install_fonts(m)
 
 
 # ---------------------------------------------------------------- the session

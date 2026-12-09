@@ -643,7 +643,7 @@ SCRIPTED = 106
 # the tape's end frame: the drive's last stop, `WAR: TSL graph data not
 # exist` in the system window and the tsl phase again
 # (test_mendels_drive.OK_FRAME)
-TAPE_FRAME = ('142b537ca904224d89c36222b97223927c94369324dad1cc9657e8b1c0db6cd9', 156803)
+TAPE_FRAME = ('b26b19bf614e6e39f7fdf81ee2801e27122c5b80c5a7ba97b7dc527effb36f0b', 157375)
 TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 # the manual step the tape's drive reaches (test_mendels_drive.OK)
 TAPE_STEP = ('manual.j:265', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [6] タブロー法実行が終了するとメニューが'
@@ -666,7 +666,7 @@ CREATE_AT = 105
 # tools/simpos_live.py, psi/test_live.py): the zone with the Top Menu's
 # `bind` reversed, docs/simpos/screens/mendels_bind.png
 BIND = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_bind.png')
-BIND_FRAME = ('1bfbcddadce266ce0ca420ee071ba3b9510f8ce5be8d93c56a187e14dfbe01b4', 152483)
+BIND_FRAME = ('7a66699e77b4e84b04268ba69246282e427f76c6c96aac0ae561408f02417046', 153442)
 # the Top Menu's `bind` item: x 459-524, y 22-37 (mendels.TOP_MENU_BIND_AT)
 BIND_ITEM = (459, 22, 66, 16)
 # the create step's stop frame (OBSERVED 2026-11-28, the live run's the
@@ -674,7 +674,7 @@ BIND_ITEM = (459, 22, 66, 16)
 # tools/simpos_live.py, psi/test_live.py): BIND with the temporary_menu
 # `create` open at the click, docs/simpos/screens/mendels_create.png
 CREATE = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_create.png')
-CREATE_FRAME = ('f1b08ee91b2b417157a252a5e1a125372111d4fa62b69df9bb35ff06e87e03c0', 153815)
+CREATE_FRAME = ('fa66c8e818b14b32efe77a3ce6a31c67dc359362c535bbe3a24d9b6c555d0a5a', 154774)
 # the pop-up's rectangle: at the click (569, 50), 169 x 119 (title strip
 # and six items, the stand-in's look), OBSERVED as the one save
 CREATE_MENU = (569, 50, 169, 119)
@@ -1628,7 +1628,7 @@ end."""
         def start(mm):
             # disc's class slot opens font:kanji_16.font (system_data.esp:
             # 11-12): the substitute entry MENDELS's run has
-            mendels.substitute_font(mm, 'kanji_16.font', 'test_11.font')
+            mendels.install_fonts(mm)
             C = K.ClassRef('simpos##coordinator')
             item = K.Vec([FB.jstr('TM'), K.Atom('tm_' + prog)])
             mm.set_slot(C, 'menu', K.Cons(K.Cons(item, K.NIL), mm.get_slot(C, 'menu')))
@@ -1919,7 +1919,7 @@ end.
         psi.user = [FB.mouse('rr', *FB.MENU_AT), FB.mouse('l', *FB.LOGIN_ITEM_AT)]
 
         def start(mm):
-            mendels.substitute_font(mm, 'kanji_16.font', 'test_11.font')
+            mendels.install_fonts(mm)
             C = K.ClassRef('simpos##coordinator')
             item = K.Vec([FB.jstr('TM'), K.Atom('tm_' + prog)])
             mm.set_slot(C, 'menu', K.Cons(K.Cons(item, K.NIL), mm.get_slot(C, 'menu')))
@@ -1940,8 +1940,8 @@ end.
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
     # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; the
     # shown frames committed as docs/simpos/screens/mendels_mixins_*.png
-    KKR_FRAME = ('9068ca553a3a4b7e9e081d27c6a2de593a054653db9a7810dbbe03b86085f558', 112499)
-    DISC_FRAME = ('8d2c3a03f81546c9ce29782204c977c0ecca31f6974fa65bc21a2b856d948eeb', 108737)
+    KKR_FRAME = ('92c7918b49b1d7d8cba6066ebb309769d206b99fa151b74a0856781d2f5ccc25', 112728)
+    DISC_FRAME = ('000e9d55ff88ae2e255bc8a0dd11892bd9ad9f48514423811172f8f719c45477', 108751)
 
     def frame(self, m):
         import windev
@@ -2131,7 +2131,7 @@ end.
         psi.user = [FB.mouse('rr', *FB.MENU_AT), FB.mouse('l', *FB.LOGIN_ITEM_AT)]
 
         def start(mm):
-            mendels.substitute_font(mm, 'kanji_16.font', 'test_11.font')
+            mendels.install_fonts(mm)
             C = K.ClassRef('simpos##coordinator')
             item = K.Vec([FB.jstr('TM'), K.Atom('tm_' + prog)])
             mm.set_slot(C, 'menu', K.Cons(K.Cons(item, K.NIL), mm.get_slot(C, 'menu')))

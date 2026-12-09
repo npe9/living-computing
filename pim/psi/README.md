@@ -163,7 +163,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/chal.md`](readme/chal.md) | 105 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 155 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 200 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
-| [`readme/utter.md`](readme/utter.md) | 209 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09) |
+| [`readme/utter.md`](readme/utter.md) | 211 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09) |
 | [`readme/disc.md`](readme/disc.md) | 160 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; stops at preio_for_display's unbound create (decision); OURS display stage to the chapter (2026-12-09) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
@@ -212,7 +212,11 @@ proper are stood in and drawn (M0-M10, each with its screens and tests in its se
 `../tools/winview` (`../tools/simpos_live.py live`, `test_live.py`).
 Pages: [`readme/window_m0-m7.md`](readme/window_m0-m7.md),
 [`readme/window_m8-m11.md`](readme/window_m8-m11.md); the plan is
-`../docs/simpos/window_environment_plan.md`.
+`../docs/simpos/window_environment_plan.md`.  Fonts: `font:kanji_16.font`
+is a real 16-dot JIS font since 2026-12-09 (`kanji_font.py`,
+`fonts/kanji_16.font`: held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2;
+source and terms in [`fonts/README.md`](fonts/README.md)), drawn through
+winfb's font table; before, kanji were test_11's missing-glyph boxes.
 
 **Pmacs.** Every selector held code sends to a Pmacs editor is stood
 in, each body labelled against `../docs/simpos/subsystems/pmacs.md`.

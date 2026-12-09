@@ -187,6 +187,18 @@ The 32-bit `.font` family of kappa2, euod and fuzclust is held but not decoded (
 - `font_13`: `test_11` scaled into a 13×19 cell (the glyph centred, not stretched);
 - kanji/kana: a visible "missing glyph" box, so a gap is never silent. Optionally a host
   Unicode rendering in the terminal stage only, through Python's `euc_jp` codec.
+- `kanji_16` (2026-12-09): a real 16-dot JIS X 0208 font in this f822 format,
+  `../../psi/fonts/kanji_16.font`, built by `../../psi/kanji_font.py` from the HELD 16-dot
+  glyphs of fuzclust's `grape_16.font` (IFS; the 32-bit `.font` layout decoded there, gap G9
+  for that file: JIS symbol rows and all of level 1) and, for level 2 which that file lacks,
+  the public-domain Shinonome Gothic 16 (OURS-SUBSTITUTE) (code = JIS row/cell; the bitmap laid out as the JIS code
+  chart, using the record's y field, which no held font uses: OURS). Placed as
+  `>sys>font>kanji_16.font`; winfb draws font ids >= 1 from a host font table (its
+  2026-12-09 extension; `bsv/WinFbBox.bsv` still holds test_11 only). Source, terms and the
+  verdict on the PSI's own font: `../../psi/fonts/README.md`, `subsystems/window.md` §3.6.
+  `kanji_24`/`kanji_28` are still not built (Shinonome has no 24- or 28-dot kanji; the one
+  24-dot JIS font at hand, X.Org's jiskan24, carries jiskan16's "by permission to use" terms,
+  so it cannot be committed; exshow's `kanji_28` stays a test_11 entry).
 
 ### 1.5 How the PSI drew: what KL0 offers
 
