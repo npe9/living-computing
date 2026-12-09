@@ -13,6 +13,7 @@
 #     with --push --no-merge);
 #  4b. regenerates docs/run_everything_plan.md (tools/run_everything.py
 #     --write) and commits it when the merge changed its inputs;
+#  4c. the same for docs/gaps.md (tools/gaps.py --write);
 #  5. tools/quick_checks.sh, adding bsv/run_win_tb.sh when the merge touched
 #     pim/bsv/Win* or pim/psi/win*;
 #  6. with --push: git push origin master, then unlock and remove the
@@ -82,6 +83,17 @@ if [ $MERGE = 1 ] && python3 -I pim/tools/run_everything.py --write >/dev/null 2
 
 $TRAILER"
     echo "regenerated: docs/run_everything_plan.md ($(git log -1 --format=%h))"
+fi
+# 4c. docs/gaps.md is generated from the STATE files, the boot register,
+# the F4 sweep, run_everything_plan.md and the stand-ins, which merges
+# often change: regenerate it the same way.
+if [ $MERGE = 1 ] && python3 pim/tools/gaps.py --write >/dev/null 2>&1 \
+   && ! git diff --quiet -- pim/docs/gaps.md pim/docs/simpos/standin_audit.tsv; then
+    git add pim/docs/gaps.md pim/docs/simpos/standin_audit.tsv
+    git commit -q -m "pim gaps: regenerate after merging $BR
+
+$TRAILER"
+    echo "regenerated: docs/gaps.md ($(git log -1 --format=%h))"
 fi
 QC_WIN=0
 echo "$CHANGED" | grep -Eq '^pim/(bsv/Win|psi/win)' && QC_WIN=1
