@@ -86,7 +86,19 @@ recorded in `docs/isa.md` "Gaps" and `docs/pim_architecture.md`
 | one-PE Bluesim smoke test | `bsv/run_smoke.sh` |
 | full suite green | `run_tests.sh` |
 
-## Remaining work (2026-11-19)
+## Where the work stands now (2026-12-09)
+
+This file keeps the scope, the historical-accuracy rule, the evidence
+gates and the first milestone's work packages (WP1-WP5, as closed in
+2026-11). The current state and what is next are not kept here:
+- what is missing and the cross-track order: `docs/gaps.md` (generated
+  by `tools/gaps.py`);
+- the held microcode and the Bluespec PU: `ref/pu/STATE.md` (generated)
+  and `docs/pu_fast_plan.md` (F0-F6, the boot milestones B1-B3);
+- PIMOS applications, SIMPOS and its applications: `docs/apps_plan.md`,
+  `docs/run_everything_plan.md`, `psi/README.md`, `psi/MENDELS_STATE.md`.
+
+## Remaining work as of 2026-11-19 (history)
 
 Status against the milestone (2026-11-19, after WP5): the source
 inventory is in; the one-PE smoke test passes (48 steps, PC 17); the
@@ -110,7 +122,7 @@ fallback is in force on the committed tree: the FPGA flow is marked "not
 hardware-ready" (28.32 MHz measured; the retime was not attempted
 because the historical-accuracy rule forbids reordering the documented
 pipeline), and no claim rests on the bitstream. The owner's re-decision
-remains open; nothing blocks on it. The one open package is WP5.3 (KL1).
+was taken on 2026-12-05 (WP2 below: accuracy first, no retiming). The one open package is WP5.3 (KL1).
 Its evidence gate is satisfiable from the corpus already present: the
 documented KL1-B path is TR-246 and TR-389, transcribed in
 `docs/kl1_architecture.md`, and the PIMOS KL1 compiler source is in
@@ -157,15 +169,15 @@ oracle; `--check` is in `run_tests.sh`. Its first set is the 21 KLIC
 `test/` and `sample/` come next as further sets: `docs/oracle_suite.md`.
 
 **The held microprogram (2026-11-26).** ICOT's own KL1 microcode
-(`pimm.MEkbn` image 2) now executes: `ref/pu/` runs it and matches
-`pimm.py` on 22 instructions (rung U1). The rungs from there to a
-Bluespec PU with the held WCS that replaces `mkPimmExec`'s hand-written
-sequencer, and to the PSI-III ESP store on the same PU, are U2-U5 of
-`docs/pu_microcode_plan.md`; the next step for U2 is in
-`ref/pu/README.md`. Since 2026-11-28 (U4a) the Bluespec PU exists:
-`bsv/PimKl1Pu.bsv` runs the held WCS in lockstep with `ref/pu/`, word
-for word, on every pinned run (`bsv/run_pu_lockstep.sh`); the sequencer
-stays until U3's coverage (565 of 18,343 image-2 words) grows.
+(`pimm.MEkbn` image 2) executes on `ref/pu/` (rungs U1-U5 of
+`docs/pu_microcode_plan.md`); since 2026-11-28 (U4a) the Bluespec PU
+`bsv/PimKl1Pu.bsv` runs the same held WCS in lockstep with it, word for
+word (`bsv/run_pu_lockstep.sh`), and since 2026-12-09 (U4b stage 1) the
+register moves run on it inside the PIM/m core behind `PIMM_U4B`. Since
+2026-12-05 the microcode work follows `docs/pu_fast_plan.md` (a
+firmware-level model, `ref/pimf/`, with Bluesim out of the per-step
+loop). The counts (matched instructions, image-2 coverage, stops) are in
+`ref/pu/STATE.md`.
 
 Each work package states a deliverable and the check that closes it.
 Do not start a later package before the earlier one's check is observed.
