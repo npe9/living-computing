@@ -299,9 +299,12 @@ PU_OPEN = [
      ' for the ODPF 4 kinds, get_value, get_nil, wait_value / _nil / _vector_N; A[x] vs the last'
      ' pointer NOT), 248b cancel keeps MDR2 (as 24a1: switch_on_constant\'s REFo free),'
      ' set_marked_value\'s ODPF 7 start on 22 more tags (ODPF7_TAGS_F5); f4_arms setup:s_tag_mar2_off,'
-     ' soc_cancel_mdr2_off, smv_tags5_off; OPEN: two notings (1c65 -> 1d20, the MHOOK ring, read'
-     ' not modelled), the merger\'s vector arm (boot0 257: a goal at code 210, no held writer),'
-     ' put_vector, 3de7'),
+     ' soc_cancel_mdr2_off, smv_tags5_off; sixth milestone (pimf only, no ref/pu change): the'
+     ' two-noting suspend 1c65 -> 1d20 (the MHOOK ring of 4-cell blocks off (10 : 4)), one noting on'
+     ' an MHOOKed variable (1c88-1c8d), the wake through MHOOK (0aa9-0b1f), read_eagerly\'s walk,'
+     ' the module walk\'s R03 (count - 2 - k, 0 at the last), set_marked_variable; OPEN: the middle'
+     ' unlink 0ab4-0abc (ref/pu 0ab8 select d EM1 36), the merger\'s vector arm (boot0 257: a goal'
+     ' at code 210, no held writer), put_vector, raise, child shoens (3de7)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

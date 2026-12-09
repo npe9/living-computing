@@ -2,7 +2,8 @@
 for the labels."""
 import pimf
 from pimf import (routine, Unreached, fmt, dispatch, argv_write, sp_write, INT, ATOM, REF, REFx,
-                  HOOK, VDESC, VECT, MOD, CDESC, PREDH, MGHOK, NIL, COD, GOAL, LIST, STRG, UNDF)
+                  HOOK, VDESC, VECT, MOD, CDESC, PREDH, MGHOK, NIL, COD, GOAL, LIST, STRG, UNDF, DREF, M32)
+from state import MHOOK
 from guards import FREE_STAMP, sderef, free_refo
 VECT1, VECT6 = 0x12, 0x1c
 
@@ -25,10 +26,18 @@ def marked(m, n, unbound=False):
     Other shapes raise."""
     w = m.A(n)
     more = 'mv_more_off' not in pimf.INJECTED
-    if w[0] == REF and more and unbound and m.M(w[1])[0] == UNDF:
+    mh = 'mhook_marked_off' not in pimf.INJECTED
+    if w[0] == REF and more and unbound and (m.M(w[1])[0] == UNDF or mh and m.M(w[1])[0] == MHOOK):
+        # (an MHOOKed variable as an unbound one: F4 sixth milestone,
+        # f4_arms pmv_mh_o / wmv_mh_o, 3279 3272 / 3239 3256 3257)
         v = (REFx, w[1])
         m.setA(n, v)
         return v
+    if w[0] == REFx and mh and not unbound and m.M(w[1])[0] == MHOOK:
+        # F4 sixth milestone (f4_arms smv_mh_x: 32b4): set_marked_value of a
+        # REFx to an MHOOKed variable: the REFx as held, A[n] unchanged.
+        # Through a REFo: 32d2 (ref/pu stops, as for an unbound variable)
+        return w
     v, refs = sderef(m, w)
     if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))
@@ -169,13 +178,31 @@ def suspend(m, arity, label):
         m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, NIL)
     var = m.R(0x18)
-    if m.R(0x17) != (INT, (m.M(0xb4)[1] - 1) & 0xffffffff) and 'suspend_stack_off' not in pimf.INJECTED:
-        # F4 fifth milestone: more than one variable noted (the second
-        # noting pushed R18 on the suspension stack, guards.note_suspension):
-        # 1c65's test of R17 against [b4] takes another arm (1d20): NOT run
-        raise Unreached('suspend with %s on the suspension stack (more than one noting), not run'
-                        % fmt(m.R(0x17)))
+    if m.R(0x17) != (INT, (m.M(0xb4)[1] - 1) & 0xffffffff):
+        if 'suspend_stack_off' in pimf.INJECTED:
+            # (the fifth milestone's reading: 1d20 not run)
+            raise Unreached('suspend with %s on the suspension stack (more than one noting), not run'
+                            % fmt(m.R(0x17)))
+        suspend_multi(m, a, var)
+        return suspend_end(m)
     old = m.M(var[1]) if var[0] & ~1 == REF else None
+    if old is not None and old[0] == MHOOK and 'mhook_single_off' not in pimf.INJECTED:
+        # F4 sixth milestone (SYNTHETIC probes on the held words, boot0 71,
+        # f4_arms one_mhook_*: 1c60-1c66 -> .. 1c88 / 1c89): one noting on a
+        # variable that heads an MHOOK chain: the record goes in after the
+        # head block, the block's cell 1 := {HOOK, record} (its MRB the
+        # noting REF's), the record's cell 15 := the cell 1 as it was; the
+        # variable keeps its {MHOOK, block}
+        # variable keeps its {MHOOK, block}.  An older block (cell 1 an
+        # MHOOK b'): b' cell 0 := the same {HOOK, record} (1c8a -> 1c8d,
+        # f4_arms one_mh_older_mh*; injection 'mhook_single_back_off')
+        b = old[1]
+        c1_ = m.M(b + 1)
+        m.setM(a + 15, c1_)
+        m.setM(b + 1, (HOOK | (var[0] & 1), a))
+        if c1_[0] == MHOOK and 'mhook_single_back_off' not in pimf.INJECTED:
+            m.setM(c1_[1], (HOOK | (var[0] & 1), a))
+        return suspend_end(m)
     if var[0] == REF | 1 and old is not None and old[0] & ~1 == HOOK \
             and 'suspend_hooked_off' not in pimf.INJECTED:
         # F4 fifth milestone (SYNTHETIC probe on the held words, boot0 71,
@@ -196,6 +223,72 @@ def suspend(m, arity, label):
         # segments; 1c2c-1c2f write {HOOKo, record} then {HOOKx, record}): noted
         # through a REFx, the shared variable's hook takes the MRB on
         m.setM(var[1], (HOOK | (var[0] & 1 if 'suspend_refx_hooko' not in pimf.INJECTED else 0), a))
+    return suspend_end(m)
+
+
+def suspend_multi(m, a, var):
+    """F4 sixth milestone: the suspend with more than one variable noted
+    (1c65 -> 1d20-1d39, 1d3a-1d64; SYNTHETIC probes on the held words at
+    boot0 71, f4_arms st_*: 1, 2, 3 stacked; each variable unbound,
+    {HOOKo/x, g}, {MHOOK, b}; the 4-cell block a sized pop of (10 : 4),
+    3334-3346).  The variables in order: R18, then the suspension stack
+    from its base [b4] up to R17 (R17 left as it is).  For each, a block
+      {DREF, the variable}, the older chain, {HOOKo, the record}, the ring
+    where the older chain is: unbound: nil (1d50 -> 1d5f; 'R06' there is
+    not the register: laid 5, still nil); a hook {HOOKo/x, g}: {HOOKx, g}
+    (1d53 / 1d62, either tag); an MHOOK {MHOOK, b'}: {MHOOK, b'}, and b'
+    cell 0 := {MHOOK, the new block} (1d56 / 1d63-1d64: cell 0 of a block
+    not at a chain's head points back at the newer block); the variable
+    := {MHOOK, block}.  The blocks are a ring through cell 3 in that
+    order, the last's back to the first (1d2f, 1d39).  Other tags (the
+    EUNDF / EHOOK / RHOOK rows of 1d50-1d5e) raise.  The record's cell
+    15 stays nil.  A stack entry naming R18's cell gets no block, its
+    slot := nil (1d32-1d34).  Injections 'suspend_stack_off' (the old
+    raise), 'mhook_ring_reverse', 'mhook_older_nil', 'mhook_r18_dup_keep'"""
+    vs = [var]
+    lo = m.M(0xb4)[1] & M32
+    hi = m.R(0x17)[1] & M32
+    if not lo <= hi < lo + 0x1000:
+        raise Unreached('suspend: the suspension stack %x .. %x, not run' % (lo, hi))
+    for i in range(lo, hi + 1):
+        e = m.M(i)
+        if e[0] & ~1 == REF and e[1] == var[1] and 'mhook_r18_dup_keep' not in pimf.INJECTED:
+            # a stack entry naming R18's own cell (either MRB): no block,
+            # the slot := nil (1d32-1d34; f4_arms st_dup_*: entries equal to
+            # each other each get a block)
+            m.setM(i, NIL)
+            continue
+        vs.append(e)
+    blocks = []
+    for v in vs:
+        if v[0] & ~1 != REF:
+            raise Unreached('suspend: a noted %s, not run' % fmt(v))
+        old = m.M(v[1])
+        b = m.popn(4)
+        if old[0] == UNDF:
+            older = NIL
+        elif old[0] & ~1 == HOOK:
+            older = (HOOK | 1, old[1])
+        elif old[0] == MHOOK:
+            older = old
+            m.setM(old[1], (MHOOK, b))
+        else:
+            raise Unreached('suspend: a noted variable holding %s (1d40 row), not run' % fmt(old))
+        if 'mhook_older_nil' in pimf.INJECTED:
+            older = NIL
+        m.setM(b, (DREF, v[1]))
+        m.setM(b + 1, older)
+        m.setM(b + 2, (HOOK, a))
+        m.setM(v[1], (MHOOK, b))
+        blocks.append(b)
+    order = blocks[::-1] if 'mhook_ring_reverse' in pimf.INJECTED else blocks
+    for i, b in enumerate(order):
+        m.setM(b + 3, (MHOOK, order[(i + 1) % len(order)]))
+
+
+def suspend_end(m):
+    """SUSPF reset, the record pushed back as R1b's head, the next goal
+    off R14 (1c1d's pop, proceed's 2209 -> 339f / 33a0)"""
     m.s.flags['SUSPF'] = False
     head = m.R(0x1b)[1]
     if 'suspend_link_off' not in pimf.INJECTED:

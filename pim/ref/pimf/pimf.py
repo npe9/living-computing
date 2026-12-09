@@ -367,11 +367,29 @@ def read_eagerly_1ce2(m):
         # the suspension stack R17 .. [b4] - 1 is empty (one noting): the
         # end at 1ceb, nothing changed, SUSPF kept.  An external or hooked
         # variable, a stack of more: NOT run
+        #
+        # F4 sixth milestone (SYNTHETIC probes on the held words at boot0 71,
+        # f4_arms re_*): the walk goes on over the suspension stack, [b4]
+        # .. R17 (1cec-1cf0 -> 1ceb per entry: the cell read, 1ce5 / 1cee's
+        # call 1cf1), and writes nothing whatever the cells hold (UNDF,
+        # HOOKo/x, MHOOK, INT, ATOM, LIST, REF, EUNDF, EHOOK, MGHOK run;
+        # 1, 2, 3 entries); only an EXREF takes 1cf1's branch to 1cf3-1cf5
+        # (work registers only; not modelled: raised).  SUSPF kept.
+        # Injection 'read_eagerly_walk_off' (the fifth milestone's limit:
+        # an UNDF R18, an empty stack)
         var = m.R(0x18)
-        ok = isinstance(var, tuple) and var[0] & ~1 == REF and m.M(var[1])[0] == UNDF \
-            and m.R(0x17) == (INT, (m.M(0xb4)[1] - 1) & M32)
-        if not ok or 'read_eagerly_walk_off' in INJECTED:
+        ok = isinstance(var, tuple) and var[0] & ~1 == REF
+        lo, hi = m.M(0xb4)[1] & M32, m.R(0x17)
+        if not ok or not isinstance(hi, tuple) or not lo - 1 <= hi[1] < lo + 0x1000:
+            raise Unreached('read_eagerly with a suspension noted: R18 %s, R17 %s, not run'
+                            % (fmt(var), fmt(hi)))
+        ws = [var] + [m.M(i) for i in range(lo, hi[1] + 1)]
+        if 'read_eagerly_walk_off' in INJECTED and (len(ws) > 1 or m.M(var[1])[0] != UNDF):
             raise Unreached('read_eagerly with a suspension noted: the stack walk 1ce4.. not run')
+        for w in ws:
+            if w[0] & ~1 != REF or m.M(w[1])[0] & ~1 == 0x32:
+                raise Unreached('read_eagerly: a noted %s holding %s (1cf3, an EXREF), not run'
+                                % (fmt(w), fmt(m.M(w[1])) if w[0] & ~1 == REF else '-'))
 
 
 @routine('put_list')
@@ -458,6 +476,18 @@ def set_variable_318b(m):
     c = m.pop1()
     m.setA(m.y, (REF, c))
     argv_write(m, m.x, (REF, c))
+
+
+@routine('set_marked_variable')
+def set_marked_variable_318d(m):
+    """as set_variable, both words {REFx, c} (318d-318f; F4 sixth
+    milestone, SYNTHETIC on the held words at boot0 71, f4_arms smvar*;
+    PDSS KL1B_SET_MARKED_VARIABLE, pimm.py the same).  Injection
+    'smvar_refo' (REFo, set_variable's)"""
+    c = m.pop1()
+    w = (REF if 'smvar_refo' in INJECTED else REFx, c)
+    m.setA(m.y, w)
+    argv_write(m, m.x, w)
 
 
 # ---------------------------------------------------------------- goals
@@ -558,18 +588,32 @@ def module_entry(m, a, key):
         p = slot + sx16(sv) + 2 * k
         if m.M(p) == key:
             # R03, the walk's count (4c52 := cnt; 4c55 and each 4c57 one
-            # less, MCF 1): the first entry leaves 4c56 for 4c59 (cnt - 1,
-            # HELD 32); the second goes 4c57 4c56 4c57 4c58 (cnt - 3; F4,
-            # ipl:boot/0 instruction 12, cnt 3: R03 0, HELD).  Later
-            # entries NOT run (whether 4c58 is reached by the match or by
-            # the count running out is not decided)
-            if k == 0 or 'walk_r03_plain' in INJECTED:
+            # less, MCF 1): the first entry of one leaves 4c56 for 4c59
+            # (HELD 32); the second of three goes 4c57 4c56 4c57 4c58 (F4,
+            # ipl:boot/0 instruction 12: R03 0, HELD).
+            #
+            # F4 sixth milestone (the held words decided: R03 = 0 in all
+            # three walks seen, cnt 1 / entry 0, cnt 2 / entry 0 (193122483:
+            # 4c52 4c55 4c56 4c57 4c58), cnt 3 / entry 1; f4_arms eex_walk_*
+            # on the held words: cnt 1-3, every entry): 4c56's branch to 4c59
+            # is the walk's count run out (MCF 1's counter at 0), not the
+            # key; 4c57 loops back while the key differs.  So a match at
+            # entry k before the last leaves R03 = cnt - 2 - k (4c58); the
+            # last entry's compare is tested at 4c59 (a return on a
+            # mismatch), R03 = 0.
+            # INFERENCE (word-scoped: 4c56 / 4c57).  Injections
+            # 'walk_r03_plain' (cnt - k - 1), 'walk_r03_fifth' (the fifth
+            # milestone's: entry 0 cnt - 1, entry 1 cnt - 3)
+            if 'walk_r03_plain' in INJECTED:
                 r03 = cnt - k - 1
-            elif k == 1:
-                r03 = cnt - 3
+            elif 'walk_r03_fifth' in INJECTED:
+                r03 = cnt - 1 if k == 0 else cnt - 3
             else:
-                raise Unreached('module walk: the key at entry %d of %d, not run' % (k, cnt))
+                r03 = 0 if k == cnt - 1 else cnt - 2 - k
             return (p + 1 + sx16(m.M(p + 1)[1])) & M32, r03
+    # (a key in no entry: 4c56 -> 4c59 at the last, 4c59 returns on the
+    # compare, 4c38 -> 4c3b .. the undefined-predicate path, ref/pu stops
+    # at 4d12; f4_arms eex_walk_c*_absent, held-stop)
     raise Unreached('module walk: no such predicate %s' % fmt(key))
 
 

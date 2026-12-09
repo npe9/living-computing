@@ -1,0 +1,27 @@
+% SCAFFOLDING stand-in for SIMPOS's class `essential_window`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the plain windows).
+% utter (IFS No.48, 2026-12-09): its status line (the held
+% tour##tt_status_line init_status/1, utter source/Tour/STA.esp:26-66:
+% `:create(#essential_window,[position(4,YS), size(Wid,46),
+% label_flag(off), font(Font)],Window)`, then set_size/3, erase_cursor/1,
+% activate/1, draw_string/5, draw_line/8; status/2 show/1 and
+% transfer/8).
+%
+% THE NATURE LIST IS INFERENCE: essential_window_with_superior_input_buffer
+% .esp's (MENDELS, the same INFERENCE from TM-125 p20's measurement
+% window) without the mixin its name adds.  It has no method of its own.
+
+class essential_window has
+
+nature
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        inferior_window;
+
+end.

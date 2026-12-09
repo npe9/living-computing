@@ -2,7 +2,7 @@
 the merger's unify-time half (3c42-3e..).  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, REF, REFx, UNDF, MGHOK, LIST, HOOK
-from state import HOOKx
+from state import HOOKx, MHOOK, DREF
 from guards import sderef, free_refo
 
 
@@ -18,7 +18,7 @@ def chain_end(m, w):
             return 'var', w, refs
         if c[0] == MGHOK:
             return 'merger', w, refs
-        if c[0] in (HOOK, HOOK | 1):
+        if c[0] in (HOOK, HOOK | 1) or c[0] == MHOOK and 'mhook_wake_off' not in pimf.INJECTED:
             return 'hook', w, refs
         if len(refs) > 64:
             raise Unreached('deref: a cycle')
@@ -125,8 +125,11 @@ def bind_hook(m, var, refs, value):
         raise Unreached('get_bound_value: a hooked variable through %s, not run'
                         % [fmt(r) for r in refs])
     h = m.M(var[1])
-    if h[0] != HOOK and not (multi and h[0] == HOOKx):
+    mh = 'mhook_wake_off' not in pimf.INJECTED
+    if h[0] != HOOK and not (multi and h[0] == HOOKx) and not (mh and h[0] == MHOOK):
         raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
+    if mh and (h[0] == MHOOK or 'mhook_any' in chain_kinds(m, h)):
+        return bind_mhook(m, var, refs, value, h)
     # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
     # get_value / get_bound_value on a variable with 2 and 3 goals hooked,
     # through a REFo and a REFx; f4_arms gv_wake2_*): the goals hooked are
@@ -158,6 +161,103 @@ def bind_hook(m, var, refs, value):
         wake(m, g)
 
 
+def chain_kinds(m, h):
+    """the set {'mhook_any'} when the hook chain from h holds an MHOOK
+    block anywhere (a record's cell 15 {MHOOK, b}), else empty"""
+    w = h
+    n = 0
+    while w[0] & ~1 == HOOK and n < 4096:
+        w = m.M(w[1] + 15)
+        n += 1
+    return {'mhook_any'} if w[0] == MHOOK else set()
+
+
+def bind_mhook(m, var, refs, value, h):
+    """F4 sixth milestone: the wake of a chain holding MHOOK blocks (the
+    two-noting suspend's form, heap.suspend_multi; SYNTHETIC probes on the
+    held words at boot0 71, f4_arms gv_mh*: 0a03 / 09fc bind, then 0a28 ->
+    0aa9-0b1f per block, 0a24 -> 0b20-0b24 per record).  The chain is
+    walked from the head: a record {HOOKo/x, g} as the one-noting chain
+    (next: its cell 15); a block {MHOOK, b} (next: its cell 1): every
+    other block of b's ring, in ring order from b's cell 3, is taken off
+    its own variable, which gets that block's older chain as stored (nil:
+    {UNDF, 0}, 0af7 / 0af8; a hook or an MHOOK: the word, 0ae4 / 0aef,
+    and an MHOOK's block's cell 0 := {DREF, the variable}, 0b0f) and the
+    block freed onto (10 : 4) ([10 : 4] := {VECT0x, block}, the block's
+    cell 0 := the old head word; 33a4-33b8); then b freed; R17 := b's
+    cell 2 (0ac1); then b's goal woken (4d1a-4d1e).  A ring block not at
+    its variable's head (cell 0 {MHOOK, newer}) stops ref/pu (0ab8 select
+    d): raised.  The value's MRB as the one-noting chain's.  Injections
+    'mhook_wake_off', 'mhook_unlink_off', 'mhook_free_off'"""
+    items = []
+    w = h
+    while w != pimf.NIL:
+        if w[0] & ~1 == HOOK:
+            items.append(('rec', w[1], w[1]))
+            w = m.M(w[1] + 15)
+        elif w[0] == MHOOK:
+            g = m.M(w[1] + 2)
+            if g[0] != HOOK:
+                raise Unreached('get_bound_value: an MHOOK block\'s goal %s, not run' % fmt(g))
+            items.append(('blk', w[1], g[1]))
+            w = m.M(w[1] + 1)
+        else:
+            raise Unreached('get_bound_value: a hook chain link %s, not run' % fmt(w))
+        if len(items) > 4096:
+            raise Unreached('get_bound_value: a hook chain past 4096')
+    for _k, _b, g in items:
+        if m.M(g + 13) != m.R(0x12):
+            raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
+                            % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
+    shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
+    m.setM(var[1], (value[0] | 1, value[1]) if shared and value[0] < 0x20 and value[0] != UNDF
+           and 'hook_chain_mark_off' not in pimf.INJECTED else value)
+    for kind, b, g in items:
+        if kind == 'blk':
+            ring = []
+            o = m.M(b + 3)
+            while o != (MHOOK, b):
+                if o[0] != MHOOK or len(ring) > 64:
+                    raise Unreached('get_bound_value: an MHOOK ring link %s, not run' % fmt(o))
+                ring.append(o[1])
+                o = m.M(o[1] + 3)
+            for ob in ring:
+                back = m.M(ob)
+                if back[0] != DREF:
+                    raise Unreached('get_bound_value: a ring block not at its variable\'s head '
+                                    '(%s; ref/pu 0ab8), not run' % fmt(back))
+                if m.M(ob + 2) != m.M(b + 2):
+                    raise Unreached('get_bound_value: a ring of two goals, not run')
+                older = m.M(ob + 1)
+                if 'mhook_unlink_off' not in pimf.INJECTED:
+                    if older == pimf.NIL:
+                        m.setM(back[1], (UNDF, 0))
+                    elif older[0] & ~1 == HOOK:
+                        m.setM(back[1], older)
+                    elif older[0] == MHOOK:
+                        m.setM(back[1], older)
+                        m.setM(older[1], back)
+                    else:
+                        raise Unreached('get_bound_value: an older chain %s, not run' % fmt(older))
+                free4(m, ob)
+            free4(m, b)
+            m.setR(0x17, m.M(b + 2))
+        wake(m, g)
+
+
+VECT0x = 0x11
+
+
+def free4(m, b):
+    """a 4-cell block onto the sized list (10 : 4): the block's cell 0 :=
+    the head word as it stood, the head := {VECT0x, block} (33a4-33b8)"""
+    if 'mhook_free_off' in pimf.INJECTED:
+        return
+    head = 0xa0000004
+    m.setM(b, m.M(head))
+    m.setM(head, (VECT0x, b))
+
+
 def mark(w):
     """a word with its MRB on (pointers and atoms; tags under 20)"""
     if w[0] < 0x20 and w[0] not in (UNDF, 0):
@@ -180,12 +280,80 @@ def merger_bind(m, strm_mrb, c, v):
         m.setM(c, v)
         c = m.pop1()
         m.setM(c, (MGHOK, rec))
+    if v[0] & ~1 != LIST and 'merger_vect_off' not in pimf.INJECTED:
+        import vector
+        parts = vector.vector_parts(m, v)
+        if parts is not None:
+            return merger_vector(m, c, rec, v, parts)
     while True:
         if v[0] & ~1 != LIST:
             raise Unreached('merger input bound to %s: not run' % fmt(v))
         v = merger_message(m, c, rec, v)
         if v is None:
             return
+
+
+MERGER_CODE = 0x210         # 3d6d's immediate: the goal's {COD, 210} (decision 11)
+MERGER_PRIO = 0xffffffff    # the goal's priority word (4d1a; u3e_merger 'vect2')
+
+
+def merger_vector(m, c, rec, v, parts):
+    """F4 sixth milestone, decision 11 (OBSERVED on the held words at boot0's
+    instruction 257, f4_count, 136 words: 3c42 .. 3c08 -> 3da3-3db1,
+    3d66-3d78, 4d1a-4d2c, 3d53 .. 3d09 -> 3c43 .. 3cca): the input c bound
+    to a vector of n (MRB off).  From the last element down to the second:
+    a new input cell off R19 {MGHOK, rec} and a goal off R1b
+    {GOAL, 2}, a1 the element's word (a REFo), a2 {REFo, the new input},
+    {COD, 210}, priority ffffffff, R13, pushed on that priority's goal-stack
+    entry as enqueue_goal_with_priority's run arm does (hpr, the entry
+    links, pstr bit 16, slit_check; crr - 1, R16 + 1); the record's count
+    + n - 1; then the first element goes to the input c itself (the
+    variable arm: an unbound variable := {REFo, c}); R03 := {the vector's
+    tag, 0}.  Only n = 2 with REFo elements and an unbound first one is
+    run; the rest raise.  Injection 'merger_vect_off' (the old raise)."""
+    base, n = parts
+    if v[0] & 1 or n != 2:
+        raise Unreached('merger input bound to %s (n %d): only a VECT2o run' % (fmt(v), n))
+    for i in range(n - 1, 0, -1):
+        e = m.M(base + i)
+        if e[0] != REF:
+            raise Unreached('merger vector: element %s not a REFo, not run' % fmt(e))
+    e0 = m.M(base)
+    kind, t, refs = chain_end(m, e0)
+    if e0[0] != REF or kind != 'var' or m.M(t[1])[0] != UNDF:
+        raise Unreached('merger vector: the first element %s (%s) not run' % (fmt(e0), kind))
+    e, cur = pimf.prio_entry(m, MERGER_PRIO), pimf.prio_entry(m, m.R(0x12)[1])
+    if m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur \
+            or m.M(e) != pimf.NIL:
+        raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
+    for i in range(n - 1, 0, -1):
+        c2 = m.pop1()
+        m.setM(c2, (MGHOK, rec))
+        a = m.R(0x1b)[1]
+        link = m.M(a)
+        if link[0] == pimf.ATOM:
+            raise Unreached('merger vector: the R1b refill 3350 not run')
+        m.setR(0x1b, link)
+        m.setM(a, (pimf.GOAL, 2))
+        m.setM(a + 1, m.M(base + i))
+        m.setM(a + 2, (REF, c2))
+        m.setM(a + 12, (pimf.COD, MERGER_CODE))
+        m.setM(a + 13, (pimf.INT, MERGER_PRIO))
+        m.setM(a + 14, m.R(0x13))
+        m.setM(a + 15, m.M(e))
+        m.setM(e, (HOOK, a))
+        m.setM(pimf.HPR, (REF, e))
+        m.setM(e + 1, (REF, cur))
+        m.setM(cur + 2, (REF, e))
+        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+        m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
+    k = m.M(rec + 1)
+    m.setM(rec + 1, (k[0], k[1] + n - 1))
+    m.setM(t[1], (REF, c))
+    m.setR(3, (v[0], 0))
 
 
 def merger_message(m, c, rec, v):

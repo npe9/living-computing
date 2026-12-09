@@ -83,7 +83,7 @@ def mrb_on(w):
     'nothing reads their bit'; VPIM's s_MRBonReg sets it on any word:
     the constants' bit is NOT compared here, their MRB-on cases are not
     run)"""
-    return (w[0] | 1, w[1]) if 4 <= w[0] < 0x20 and w[0] & ~1 not in (UNDF, 0x0a) else w
+    return (w[0] | 1, w[1]) if 4 <= w[0] < 0x20 and w[0] & ~1 not in (UNDF, 0x0a, 0x0c) else w
 
 
 def read_or(m, v, a):
@@ -169,7 +169,7 @@ def b_vector_element_5000(m):
     if not i[1] < n:
         raise Unreached('b_vector_element: index %d of %d (the exception)' % (i[1], n))
     e = read_or(m, v, base + i[1])
-    if e[0] & ~1 in (REF, UNDF) or e[0] in (0x0a, 0x0b, 0x28):
+    if e[0] & ~1 in (REF, UNDF) or e[0] in (0x0a, 0x0b, 0x0c, 0x28):
         raise Unreached('b_vector_element: the element %s, not run' % fmt(e))
     if 'vect_no_mrb_on' not in pimf.INJECTED:
         e = mrb_on(e)

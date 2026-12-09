@@ -98,8 +98,12 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # The pinned run (2026-12-08): instructions matched, held words, distinct
 # routines (kind names) matched, the stop (who, instruction index, pc,
 # kind), the first order difference with pimm.py (index or None).
-F4_PINNED = {'matched': 257, 'words': 2033, 'kinds': 55, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 257, 'e00039d2', 'get_bound_value')}
+# Decision 11 (2026-12-09): code 210 laid and pimf's merger vector arm
+# (unify.merger_vector): 257 -> 266; the stop is enqueue_goal with the slit
+# event pending (the held words alone stop at 4c08, shift_left not decided).
+# Before: 257, 2033 words, stop get_bound_value at e00039d2 (the vector arm)
+F4_PINNED = {'matched': 266, 'words': 2186, 'kinds': 55, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 266, 'e00039db', 'enqueue_goal')}
 F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 'end_diff': 0,
                   'stop': ('pimf', 27, 'e0003cc1', 'create_shoen')}
 # --injections: each run in its own process; the summary fields it must
@@ -108,7 +112,8 @@ F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 
 # too; '_mode': a SYNTHETIC mode (--string-ops / --to-processor), pinned
 # by its verdict ('caught': the mode's own check fails).  Not caught, and so not pinned:
 # pimf_to_proc_any_pe (the other-PE arm: the held words stop at 4c75,
-# CNDF 1, before any compare; f4.md).
+# CNDF 1, before any compare; f4.md); code210_unlaid (decision 11: the
+# goal at 210 is enqueued at 257 but not dispatched before the stop at 266).
 INJECT = {
     'f4_jr_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
     'f4_jr_plus1': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 4},
@@ -132,10 +137,11 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 257, 'order_diff': 0},
+    'order_skip': {'matched': 266, 'order_diff': 0},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
     'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 0},
+    'pimf_merger_vect_off': {'matched': 257, 'stop': ('pimf', 257, 'e00039d2', 'get_bound_value'), 'end_diff': 0},
     'pimf_bind_hook_off': {'matched': 126, 'stop': ('pimf', 126, 'e00014c5', 'get_bound_value'), 'end_diff': 0},
     'pimf_collect_v2_off': {'matched': 155, 'stop': ('pimf', 155, 'e0003a26', 'collect_vector'), 'end_diff': 0},
     'pimf_collect_v3_off': {'matched': 190, 'stop': ('pimf', 190, 'e00014e1', 'collect_vector'), 'end_diff': 0},
@@ -378,6 +384,23 @@ def peno_words():
     return A.pe0_param_words()
 
 
+# Code 210 (owner decision 11, 2026-12-09; ref/pu/readme/boot_assumptions.md):
+# the merger's vector / out_input goal is {COD, 210} (3d6d's immediate) and
+# no held source gives what lies at 210, so pimm.py's $merger_unify code is
+# laid there, OURS: get_value 0, 1; proceed (asm/pimm_stubs.py).  First
+# consumer: the goal boot0's instruction 257 enqueues (dispatched at 210).
+# Injection 'code210_unlaid'.
+NO_CODE210 = [False]
+CODE210 = 0x210
+
+
+def code210_words():
+    sys.path.insert(0, os.path.join(PIM, 'asm'))
+    import pimm_stubs as PS
+    return {CODE210: (PS.GET_VALUE[0], PS.GET_VALUE[1] << 24 | 0 << 16 | 1 << 8),
+            CODE210 + 1: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
+
+
 def entry_address(pred):
     im = pimm.kbndis.Image()
     return 0xe0000000 + pimm.predicate(im, *pred)
@@ -394,6 +417,10 @@ def start(pred):
         p.an[k] = (pimm.INT, 0)
     if not NO_PENO[0]:
         for a, v in peno_words().items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
+    if not NO_CODE210[0]:
+        for a, v in code210_words().items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
             p.mem[a] = v
     del p.trace[:]
@@ -651,8 +678,14 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'wait_atom_reg_x', 'bind_hook_off', 'wait_vect_pass_off', 'collect_v2_off',
            'collect_v3_off', 'wmv_int_off', 'prs_other_reg_off', 'read_refx_atomic_off',
            'two_ref_off', 'crr_tag_goal', 'walk_r03_plain', 'wait_unbound_off',
-           'put_int_no_sign'):
+           'put_int_no_sign', 'merger_vect_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
+
+
+@injection('code210_unlaid')
+def _inj_code210():
+    """decision 11's code 210 not laid: the merger's goal reads memory never written"""
+    NO_CODE210[0] = True
 
 
 @injection('peno_unlaid')

@@ -145,6 +145,9 @@ python3 -I psi/test_chal.py
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py
 
+echo "=== PSI side: Utter (IFS No.48): USAGE 1-4.2, the first turn to its utterances, the stop at the held knowledge_evaluater (psi/readme/utter.md) ==="
+python3 -I psi/test_utter.py
+
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh
 
@@ -176,6 +179,9 @@ python3 -I ref/pimm/oracle_suite.py --check
 
 echo "=== PIM/m core (Bluespec) in lockstep with the reference model ==="
 bsv/run_pimm_lockstep.sh
+
+echo "=== U4b stage 1: the held WCS in place of the hand-written arms (put_value/integer/atom/nil), byte-identical to the default core (bsv/run_u4b_compare.sh; ref/pu/readme/u4b.md) ==="
+U4B_OFF_SIM=$(pwd)/bsv/build_pimm/sim_pimm_driver bsv/run_u4b_compare.sh ground merge ptab pool conv
 
 echo "=== Bluesim smoke ==="
 bsv/run_smoke.sh

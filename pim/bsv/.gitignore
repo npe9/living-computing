@@ -25,3 +25,5 @@ fpga_build_fepemu/
 build_shell/
 # the U4a lockstep's C object, if bsc ever links beside the source
 PimKl1PuMem.o
+# U4b stage 1's two builds and outputs (run_u4b_compare.sh)
+build_u4b/

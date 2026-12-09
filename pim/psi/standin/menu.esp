@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's class `menu`, compiled by psi/espc.py
+% into the package `simpos`.  It is NOT SIMPOS: the class is lost
+% (docs/simpos/subsystems/window.md §0.3, §1.6, the single-select menus;
+% the §8 row `menu`, 6 held programs, tier A: c:create/3, activate/1,
+% read/2, kill/1, set_font/2, set_label_font/2, set_title/2, ...).
+% utter (IFS No.48, 2026-12-09): its control panel (the held
+% tour##tt_create_window create_menu/1, utter source/Tour/WIN.esp:96-106,
+% `:create(#menu,[items_list(L), position(X,Y)],Menu)`, then set_font/2,
+% set_label_font/2, set_title/2, activate/1) and its situation menu (the
+% held tour##tt_situation set_situation/1, tour_sit.esp:32-41: create/3,
+% set_label_font/2, set_title/2, activate/1, read/2, kill/1).
+%
+% THE NATURE LIST IS INFERENCE: window.md §1.6 has `standard_` add the
+% label and border to a class's bare form; this stand-in is the same
+% single-select menu as standard_menu.esp (KNOV), whose methods (read/2
+% among them) it inherits; it has none of its own.
+
+class menu has
+
+nature
+        standard_menu;
+
+end.

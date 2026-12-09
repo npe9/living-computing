@@ -319,7 +319,9 @@ class Table(unittest.TestCase):
                          [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
-                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da')])
+                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'fd')])
+        # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
+        # predicate's stub (tour##tt_belief_system)
         # blt 81 level/1, pmi d9 relative_cut/1, pmi da
         # absolute_cut_and_fail/1: KNOV
         # (IFS No.21, 2026-12-09), kl0_opcodes.tsv's rows
@@ -370,8 +372,13 @@ class Table(unittest.TestCase):
         # 184 since kl1graph K2 (2026-12-03): blt 15 structure
         # (KNOWN-PLAINTEXT on kappa2 RDOTERM.ESP:516-520); 189 since KNOV
         # (2026-12-09): blt 31 vector_tail, 52 xor, 81 level, pmi d9
-        # relative_cut, da absolute_cut_and_fail
-        self.assertEqual(len(rows), 189)
+        # relative_cut, da absolute_cut_and_fail; 196 since Utter
+        # (2026-12-09): pmi 28 get_integer_word, 2c get_var_varp_list, 2e
+        # get_varp_varp_list, 3c get_val_varp_list, 6d
+        # deallocate_execute_local_switch, blt 63 not_identical_63
+        # (KNOWN-PLAINTEXT on utter's held source) and pmi fd jump_external
+        # (INFERENCE)
+        self.assertEqual(len(rows), 196)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -1718,7 +1725,14 @@ class Census(unittest.TestCase):
         # constant a Flt: paragraph##wshell_buffer create/2 refused
         # ('pool', kind 'flt') -> success; blt 62/65 comparing lists and
         # vectors element by element (kl0.same_term) moves no row
-        self.assertEqual(out, {'refused': 194, 'success': 323, 'failure': 12, 'step limit': 1})
+        # Utter (2026-12-09, row by row against 2ab4c87a): 8 rows refused
+        # -> success, 1 moves its stop: pmi a6 with A != Y
+        # (as_csp_user_command create/6, csp_user_command create/5); pmi
+        # 6c into a c7 entry (csp_csbreak_address_table csp_mm_reg/3 and
+        # csp_logical_register/3, kl1_tag integer_to_mnemonic/3,
+        # mnemonic_to_integer/3, is_cdesc/2); blt 63 (state_pe stop/3
+        # success, run/3 on to an unbound receiver, the census's own)
+        self.assertEqual(out, {'refused': 186, 'success': 331, 'failure': 12, 'step limit': 1})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
@@ -1755,7 +1769,9 @@ class Census(unittest.TestCase):
             # argument ('unbound argument' 28 -> 30), the two draw/2 to an
             # execute_graphics_command/2 sent to an unbound receiver
             # ('unbound receiver' 24 -> 26)
-            'no method': 56, 'no slot': 40, 'built-in': 24, 'unbound receiver': 26,
+            # Utter (2026-12-09): state_pe run/3 goes past blt 63 to a send
+            # to an unbound receiver (26 -> 27)
+            'no method': 56, 'no slot': 40, 'built-in': 24, 'unbound receiver': 27,
             # step 3d: subtract_immediate with R != A is witnessed, so six
             # methods go further; five stopped at divide_immediate (R != A)
             # and up_down_icon code/4 at an unbound argument.  Step 3e:
@@ -1785,12 +1801,17 @@ class Census(unittest.TestCase):
             # equal_string on an unbound argument (22 -> 23)
             # MENDELS's next gaps (2026-11-30): the one 'pool' row
             # (wshell_buffer create/2, a float constant) succeeds
-            'receiver a slot constant': 9, 'unbound argument': 30, 'operand': 7,
+            # Utter (2026-12-09): pmi 6c into a c7 entry (the 5 rows of
+            # step 3i) and pmi a6 with A != Y (2 rows, csp_user_command
+            # create/5, as_csp_user_command create/6) succeed: 'operand'
+            # 7 -> 0
+            'receiver a slot constant': 9, 'unbound argument': 30})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes
             # the first clause, nifr); refused 207 -> 206
-            'missing opcode blt 63': 2})
+            # Utter: blt 63 rowed ('missing opcode blt 63' 2 -> 0), state_pe
+            # stop/3 succeeds and run/3 is counted above
 
 
 class SlotListSharing(unittest.TestCase):

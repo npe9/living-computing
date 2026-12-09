@@ -1288,6 +1288,9 @@ class Machine:
             return self.dispatch(recv, name, len(args) + 1)
         if k == 'dispatch':
             return self.dispatch_after_interrupt()
+        if k == 'dynclause':
+            # pmi fd's entries (op_jump_external)
+            return self.dynclause(op)
         if k == 'return':
             env = self.env
             self.env = env.prev
@@ -2443,7 +2446,15 @@ class Machine:
         self.stack.pop()
         self.pc = (code, off + 2 + s16(v))
 
-    def op_execute_local_switch(self, code, off, a, b, c, v):
+    def op_deallocate_execute_local_switch(self, code, off, a, b, c, v):
+        """pmi 6d (utter, 2026-12-09): 6c after popping the environment, as
+        62 is 61 after it (kl0_opcodes.tsv row 6d; the held mnemonics 06c
+        EXESWT, 06d EXEDSW).  KNOWN-PLAINTEXT: tour##tt_situation
+        make_list/2 @c1, the recursive last call `make_list(T,Tail)` of a
+        clause that allocated 6 (tour_sit.esp:56-61)."""
+        self.op_execute_local_switch(code, off, a, b, c, v, dealloc=True)
+
+    def op_execute_local_switch(self, code, off, a, b, c, v, dealloc=False):
         """pmi 6c (step 3i): a last call to a local predicate whose first
         instruction is a switch on A_R, with the switch's four targets
         carried in the call itself (relative to cell + 3) so the callee's
@@ -2466,8 +2477,8 @@ class Machine:
         base = off + 3
         const, other, unb, lst = base + s16(v), base + s16(w1), base + s16(w2 >> 16), base + s16(w2)
         op = e[3] >> 24 if e is not None and e[1] == 0x20 else None
-        if a != 0 or op not in (0xc9, 0xc6, 0xc8) or (e[3] >> 16) & 255 != a or (op == 0xc6 and e[3] & 0xffff):
-            raise Refusal('operand', '%s @%x: pmi 6c to @%x: only a c9, c8 or c6 00 00 00 entry with R = 0 '
+        if a != 0 or op not in (0xc9, 0xc6, 0xc8, 0xc7) or (e[3] >> 16) & 255 != a or (op == 0xc6 and e[3] & 0xffff):
+            raise Refusal('operand', '%s @%x: pmi 6c to @%x: only a c9, c8, c7 or c6 00 00 00 entry with R = 0 '
                           'is witnessed' % (code.id, off, entry))
         if op == 0xc9:
             ew = code.cells[entry + 1][3]
@@ -2480,12 +2491,21 @@ class Machine:
         elif op == 0xc8:
             els = entry + 3 + s16(e[3])
             theirs = (els, entry + 2, entry + 2 + s16(self._word(code, entry + 1)), els)
+        elif op == 0xc7:
+            # utter (IFS No.48, 2026-12-09): a c7 switch_on_constant entry,
+            # KNOWN-PLAINTEXT tour##tt_top_level step1/2's last call @17e
+            # `6d 00 00 06` (utter source/Tour/tour_top.esp:72-85, step2/3
+            # on the atoms end, exit, halt) into c7 @185: const its
+            # fall-through @187, other and list both its other @1c6,
+            # unbound @194.  The dispatch is op_switch_on_constant's
+            oth = entry + 3 + s16(e[3])
+            theirs = (entry + 2, oth, entry + 2 + s16(self._word(code, entry + 1)), oth)
         else:
             eb, x1, x2 = entry + 3, self._word(code, entry + 1), self._word(code, entry + 2)
             theirs = (eb, eb + x1, eb + (x2 >> 16), eb + (x2 & 0xffff))
         if (const, other, unb, lst) != theirs:
             raise Refusal('operand', '%s @%x: pmi 6c targets differ from the %02x at @%x' % (code.id, off, op, entry))
-        self.call_local(code, off, entry, last=True)
+        self.call_local(code, off, entry, last=True, dealloc=dealloc)
         t = deref(self.x[a])
         if isinstance(t, Var):
             self.pc = (code, unb)
@@ -2495,6 +2515,8 @@ class Machine:
             self.pc = (code, const if t is NIL else other)
         elif op == 0xc8:
             self.pc = (code, other if isinstance(t, Vec) else const)
+        elif op == 0xc7:
+            self.pc = (code, const if isinstance(t, (Atom, int)) else other)
         elif isinstance(t, Atom):
             self.pc = (code, const)
         elif isinstance(t, Vec):
@@ -2696,6 +2718,59 @@ class Machine:
     def op_not_identical(self, code, off, a, b, c, v):
         self.fail() if self.identical(a, b) else self.nxt(code, off)
 
+    op_not_identical_63 = op_not_identical
+
+    def op_jump_external(self, code, off, a, b, c, v):
+        """pmi fd: a dynamic predicate's clauses run (utter, 2026-12-09).
+        KNOWN-PLAINTEXT shape: the held tour##tt_belief_system has 19
+        predicates `c4 N ff ff`, `fd 00 <s16>`, `c0`, `fe` (try_me_else,
+        this, trust_me, fail), exactly the 19 its source declares
+        `:- dynamic(P/N)` (utter source/Tour/tour_bel.esp:177-195; the
+        template's dynamic table, psi/librarian.py); each s16 lands on one
+        cell of a table at @12-@24, one per predicate.  The held microcode
+        names 0fd JMPEXT (asm/pu_sysinit.py --mnemonics): a jump to code
+        outside the template.  INFERENCE: that code is the predicate's
+        clauses as SIMPOS keeps them for an interpreted (catalogued)
+        class, which library_utility assert/asserta/retract change.  OURS:
+        the clauses are the store dynamic_store(lib) keeps for (class,
+        name, arity) (psi/apps_simpos.py), the table cell is not read;
+        each entry is tried in order, a fact unified with the arguments, a
+        ('code', offset) entry (the source clauses espc compiled for a
+        catalogued class, espc `$source`) jumped to; a rule asserted at
+        run time refuses."""
+        p = code.preds.get(off - 1)
+        if p is None:
+            raise Refusal('code', '%s @%x: pmi fd not the second cell of a predicate' % (code.id, off))
+        entries = list(dynamic_store(self.lib).get((code.id, p.name, p.arity), ()))
+        if not entries:
+            return self.fail()
+        ops, n = [], len(entries)
+        for i, e in enumerate(entries):
+            if n > 1:
+                nxt_at = 2 * (i + 1)
+                ops.append(('try', nxt_at) if i == 0 else ('retry', nxt_at) if i < n - 1 else ('trust',))
+            else:
+                ops.append(('jump', 1))
+            ops.append(('dynclause', code.id, p.arity, e))
+        self.pc = (Syn('%s:%s/%d dynamic' % (code.id, p.name, p.arity), ops), 0)
+
+    def dynclause(self, op):
+        _k, cid, arity, e = op
+        if e[0] == 'code':
+            c = self.code(cid)
+            self.enter_pred(c.preds[e[1]])
+            self.pc = (c, e[1])
+            return
+        t = copy_fresh(e[1], {}, True)
+        if arity == 0:
+            return self.proceed()
+        if not isinstance(t, Vec) or len(t.args) != arity + 1:
+            raise Refusal('built-in', 'dynamic clause %r for arity %d' % (t, arity))
+        for i in range(arity):
+            if not self.unify(self.x[i], t.args[i + 1]):
+                return self.fail()
+        return self.proceed()
+
     def op_class_object(self, code, off, a, b, c, v):
         t = deref(self.x[a])
         if not isinstance(t, ClassRef):
@@ -2817,8 +2892,10 @@ class Machine:
         self.nxt(code, off) if self.unify(self.x[a], self.x[b]) else self.fail()
 
     def op_get_variable_p_block(self, code, off, a, b, c, v):
-        if a != b:
-            raise Refusal('operand', 'pmi 25 %02x %02x %02x: block with A != Y unwitnessed' % (a, b, c))
+        # A != Y (utter, 2026-12-09): tour##tt_choice_manager make_items_list/3
+        # @b5 `25 00 02 02`, Hash and File (A0, A1) to Y2, Y3, read back as
+        # `a2 02 02` (put_at/3's receiver) and `a6 00 02 02` (the last call)
+        # (CHOICE.esp:41-50): KNOWN-PLAINTEXT
         for i in range(c):
             self.env.y[b + i] = self.x[a + i]
         self.nxt(code, off)
@@ -2834,6 +2911,30 @@ class Machine:
         # read unsigned, the clause could never succeed
         k = s16(v)
         self.nxt(code, off) if self.unify(self.x[a], k) else self.fail()
+
+    def op_get_integer_word(self, code, off, a, b, c, v):
+        """pmi 28 (utter, IFS No.48, 2026-12-09): A; the next cell, a
+        float (or an integer word): unify A_A with it, as put_integer_word
+        (a8) is to put_integer (a7), so this is to get_integer (27).
+        KNOWN-PLAINTEXT: tour##tt_generate_goal goal_type_importance_table/2
+        @242-255 (utter source/Tour/tour_6.esp:126-129 `goal_type_
+        importance_table(ac,10.0) :- !;` ... `(sc,3.0)`): each clause is
+        `get r0, <atom>`, then `28 01 00 00` with a float cell 10.0, 3.0,
+        2.0, 3.0 after it.  Only the float cell, and an integer cell below
+        2^31 as a8's, are taken; operand bytes other than 0 refuse."""
+        if b or c:
+            raise Refusal('operand', 'get_integer_word with operand bytes %02x %02x: unwitnessed' % (b, c))
+        w = self.operand(code, off)
+        if w[1] == 0x0a:
+            k = Flt(w[3])
+        elif w[1] == 0x00 and w[3] < 1 << 31:
+            k = w[3]
+        else:
+            raise Refusal('operand', 'get_integer_word: next cell %r unwitnessed' % (w,))
+        if self.unify(self.x[a], k):
+            self.nxt(code, off, 2)
+        else:
+            self.fail()
 
     def op_get_constant(self, code, off, a, b, c, v):
         k = code.pool_term(off + s16(v))
@@ -2858,6 +2959,32 @@ class Machine:
         if not self.unify(el[0], self.x[b]):
             return self.fail()
         self.x[c] = el[1]
+        self.nxt(code, off)
+
+    # pmi 2c, 2e, 3c (utter, 2026-12-09): 2b's and 3b's forms with the cdr
+    # (2c, 3c) or both (2e) to permanent variables (kl0_opcodes.tsv rows;
+    # the held mnemonics GRTRPL, GRPRPL, GLTRPL)
+    def op_get_var_varp_list(self, code, off, a, b, c, v):
+        if not self.get_struct(a, 'list', 2):
+            return self.fail()
+        el = self.S[0]
+        self.x[b], self.env.y[c] = el[0], el[1]
+        self.nxt(code, off)
+
+    def op_get_varp_varp_list(self, code, off, a, b, c, v):
+        if not self.get_struct(a, 'list', 2):
+            return self.fail()
+        el = self.S[0]
+        self.env.y[b], self.env.y[c] = el[0], el[1]
+        self.nxt(code, off)
+
+    def op_get_val_varp_list(self, code, off, a, b, c, v):
+        if not self.get_struct(a, 'list', 2):
+            return self.fail()
+        el = self.S[0]
+        if not self.unify(el[0], self.x[b]):
+            return self.fail()
+        self.env.y[c] = el[1]
         self.nxt(code, off)
 
     # pmi 30 (MENDELS 2026-11-28): `{}` in a head or `X = {}`, the empty
@@ -2997,8 +3124,9 @@ class Machine:
         self.nxt(code, off)
 
     def op_put_value_p_block(self, code, off, a, b, c, v):
-        if a != b:
-            raise Refusal('operand', 'pmi a6 %02x %02x %02x: block with A != Y unwitnessed' % (a, b, c))
+        # A != Y (utter, 2026-12-09): tour##tt_choice_manager make_items_list/3
+        # @cf `a6 00 02 02`, Y2 and Y3 (Hash, File, kept by `25 00 02 02`)
+        # to A0 and A1 for the last call (CHOICE.esp:50): KNOWN-PLAINTEXT
         for i in range(c):
             self.x[a + i] = self.env.y[b + i]
         self.nxt(code, off)
@@ -4157,6 +4285,17 @@ def call_class_method(m, cid, name, args, limit=50):
     return out
 
 
+def dynamic_store(lib):
+    """{(class id, name, arity): [entry]}: the clauses of the dynamic
+    predicates (pmi fd, Machine.op_jump_external), kept on the library so
+    every process's machine sees one store (OURS).  An entry is ('fact',
+    term) or ('code', offset of a local predicate of the class)."""
+    st = getattr(lib, 'dynamic_clauses', None)
+    if st is None:
+        st = lib.dynamic_clauses = {}
+    return st
+
+
 def copy_fresh(t, seen, heap):
     """T copied, each variable a new one (one per variable of T): blt 3e
     freeze and 3f melt.  Strings, objects, atoms and integers are kept."""
@@ -4299,6 +4438,13 @@ def slot_value(slot):
         return Atom(v)
     if tag == 'str':
         return Str(v)
+    if tag == 'flt':
+        # utter (IFS No.48, 2026-12-09): a float initial value, KNOWN-
+        # PLAINTEXT fts EST2.esp:246-249 `kt := 1.0, kb := 1.0, kl := 1.0,
+        # kg := 1.0` (the held template's term ('flt', 0x3f800000), 1.0 in
+        # single precision, as a pool float cell: Flt above; the term's
+        # word, not init's decoded value)
+        return Flt(slot.term[1])
     raise Refusal('operand', 'slot %s: initial value %r' % (slot.name, slot.term))
 
 

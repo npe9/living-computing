@@ -155,6 +155,14 @@ def install(models, K):
         cid = '%s##%s' % (pkg, name)
         if cid not in state(m) and cid not in m.lib.templates:
             return m.fail()
+        if cid not in state(m):
+            # utter (2026-12-09): a class loaded from a held package
+            # template (tour##tt_belief_system, tour.ptf) catalogued again
+            # by the program (tour_bsm.esp:30 `:catalogue(Lib,
+            # ["tour:tour_bel.esp"],_)`).  INFERENCE: a loaded class is in
+            # the library with its class object, so the copy's
+            # check_info(object) then abolishes it before the new template
+            state(m)[cid] = dict(text=None, file=None, version=None, object=True)
         return m.proceed() if m.unify(m.x[3], K.Atom(cid)) else m.fail()
 
     def catalogue_class(m):
@@ -331,7 +339,24 @@ def install(models, K):
             return False
         replace(m, ts[0])
         e['object'] = True
+        reset_dynamic(m, ts[0])
         return True
+
+    def reset_dynamic(m, t):
+        """The clause store of T's dynamic predicates (kl0.dynamic_store)
+        set from its source: each predicate's source clauses, compiled by
+        espc as the local `P$source` (espc DYNAMIC), are its first and only
+        entry; the clauses asserted into the class before are gone.  OURS
+        (utter, 2026-12-09): the catalogue makes the class again from its
+        file, so what was asserted into the old class is not in the new
+        one (INFERENCE)."""
+        import espc
+        st = K.dynamic_store(m.lib)
+        for key in [k for k in st if k[0] == t.id]:
+            del st[key]
+        for p in t.locals:
+            if p.name.endswith(espc.DYNAMIC_SOURCE):
+                st[(t.id, p.name[:-len(espc.DYNAMIC_SOURCE)], p.arity)] = [('code', p.offset)]
 
     def replace(m, t):
         """T put in the machine's library, an older template of its id

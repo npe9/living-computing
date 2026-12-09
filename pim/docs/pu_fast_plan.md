@@ -712,6 +712,13 @@ suite at the end.
   coverage 1724 -> 1893 (1945 merged with F4 fifth, 1776 there). The unmirrored fam mechanisms are still reached
   by no lockstep run (only the sweeps); they wait for a run that reaches
   them (F4's later segments), then U4's swap.
+- Status (2026-12-09, U4's swap begun, `ref/pu/readme/u4b.md`): a staged
+  swap, the hand-written arm kept as the default build and the oracle.
+  Stage 1: put_value / put_integer / put_atom / put_nil (22% of the census
+  instructions) run on the held WCS in the PIM/m core behind `PIMM_U4B`
+  (`bsv/PimmUBox.bsv`), byte-identical on every lockstep bench
+  (`bsv/run_u4b_compare.sh`). Next, stage 2: set_* / write_* (a write-only
+  CU adapter, the argument record projected onto `PimmRegs.a`).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.
@@ -832,6 +839,16 @@ suite at the end.
     **Status:** `f4_count.py --families-check` (in run_tests.sh): all six
     runners pass; synth_scsi's held words run further on two pins (words
     373 -> 380, unit 7's stop 4690 -> 46be), pinned as FAMILY_MOVED.
+11. **Code 210** (owner, 2026-12-09): the merger's vector / out_input
+    goal is {COD, 210} (3d6d's immediate) and no held source gives the
+    code there, so pimm.py's `$merger_unify` (get_value 0, 1; proceed) is
+    laid at 210 as OURS (`f4_count.code210_words()`, a row in
+    `ref/pu/readme/boot_assumptions.md`, injection `code210_unlaid`), as
+    decision 8 did for 32d2.  **Status (F4 sixth milestone):** with pimf's
+    merger vector arm (`unify.merger_vector`) boot0 runs 257 -> 266 and
+    stops at enqueue_goal with the slit event pending (the held words
+    alone stop at 4c08, shift_left); the goal at 210 is on the goal stack
+    but not yet dispatched, so `code210_unlaid` is not yet caught.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
@@ -840,7 +857,7 @@ Three milestones, reported separately:
 | Milestone | Meaning | State |
 |---|---|---|
 | B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
-| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20) (ref/pu/readme/f4.md) |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx (ref/pu/readme/f4.md) |
 | B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
 
 Every boot result names its entry: the u3e test bench (regression

@@ -374,8 +374,14 @@ PINNED = {'header': (20480, 8286, 20480),
                # the table's STRCT? (a hit); 182, 147 since KNOV
                # (2026-12-09): blt 31 vector_tail, 52 xor, 81 level, pmi d9
                # relative_cut, da absolute_cut_and_fail (5 hits); index +1
-               # 56 -> 57, -1 70 -> 72
-               'kl0': (182, 147, 57, 72),
+               # 56 -> 57, -1 70 -> 72; 189, 153 since Utter
+               # (2026-12-09): pmi 2c get_var_varp_list GRTRPL, 2e
+               # get_varp_varp_list GRPRPL, 3c get_val_varp_list GLTRPL,
+               # 6d deallocate_execute_local_switch EXEDSW, fd jump_external
+               # JMPEXT, blt 63 not_identical_63 noEQ (6 hits), pmi 28
+               # get_integer_word GCNST (no hit); index +1 57 -> 58, -1
+               # 72 -> 76
+               'kl0': (189, 153, 58, 76),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),
