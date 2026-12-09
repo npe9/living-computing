@@ -159,7 +159,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
 | [`readme/chal.md`](readme/chal.md) | 105 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
-| [`readme/txtstrct.md`](readme/txtstrct.md) | 142 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
+| [`readme/txtstrct.md`](readme/txtstrct.md) | 155 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 96 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 

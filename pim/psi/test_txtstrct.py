@@ -150,9 +150,8 @@ class Session(unittest.TestCase):
         # RUNS-NO-ORACLE, headless from the held .init: the five rule
         # phases (12, 13, 14, 5, 6) end; phase 6 leaves gr0-gr30 and 27 arcs
         # up to arc133 (440 s, 2026-12-08). The live session stops before
-        # this command: the struct display that follows it redraws the
-        # whole buffer per inserted line (2.16 million glyph/6 sends in
-        # 300 s), listed in psi/readme/txtstrct.md.
+        # this command: the struct display that follows it does not end
+        # (psi/readme/txtstrct.md "Not reached").
         ok, out = txtstrct.stage('rule_interpreter')
         self.assertTrue(ok)
         self.assertEqual(highest(out['wm_phase6']), PHASE6)

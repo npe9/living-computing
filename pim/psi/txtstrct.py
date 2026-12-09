@@ -401,7 +401,7 @@ def script(upto=None):
     if 'ctx_item' in POS:
         out.append(('window', ['click l %d %d' % POS['ctx_item'], 'quiet']))
     # rule_interpreter is run headless only: the struct display after it
-    # redraws the whole buffer per line (readme, listed differences)
+    # does not end (readme, "Not reached")
     for name in ('make_txt', 'make_wmdata'):
         if name not in POS:
             break

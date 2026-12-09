@@ -362,10 +362,12 @@ source, on stand-in classes. Ordered:
    (from the held .txt all 1,089 data lines are the held .init's, "output
    of sentence analysis" by its README). rule_interpreter runs its five
    phases headless to groups gr0-gr30, 27 arcs (no held result). Not
-   reached: the structure display after it (quadratic redraw in the
-   editor stand-in, another agent's file), the display and compile
+   reached: the structure display after it (does not end; our
+   pmacs_window putf writes at the buffer's end, not at the cursor
+   str_dsp.esp places, INFERENCE), the display and compile
    commands. Page `psi/readme/txtstrct.md`, test `psi/test_txtstrct.py`.
-   Census row now 2/5 (the 2 left are not on the route). It took 29
+   Census row now 2/5 (the 2 left are not sent on the route run so far;
+   the display may need them). It took 29
    classes compiled whole (4 refused before), four espc fixes, putt/2
    naming every variable, six new stand-in classes and the stand-in
    methods listed on that page.

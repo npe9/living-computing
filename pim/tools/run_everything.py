@@ -334,7 +334,7 @@ def build():
             st = ('in CTX\'s window make_txt and make_wmdata run from the held example; from the held .txt '
                   'the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); '
                   'rule_interpreter\'s five phases end headless (no held result)')
-            nxt = 'the structure display (quadratic editor redraw), the display and compile commands: psi/readme/txtstrct.md'
+            nxt = 'the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct') else 'RUNS-NO-ORACLE',

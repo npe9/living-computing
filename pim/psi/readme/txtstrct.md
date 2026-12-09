@@ -27,7 +27,11 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
 - INSTALL (7)-(8): the two .tmp and seventeen .esp files compiled
   unedited by espc into the package `user`: 29 classes, 0 dropped, 0
   refused (4 refused before this milestone), put in the library before
-  login (OURS, as CHAL).
+  login (OURS, as CHAL). The census row (`docs/esp_census.md`) still
+  lists 4 refusals (rule/5, a refused local): all are in `code.1`, an
+  ESP-headed member outside INSTALL's list (class `context_rule`, a
+  sample of the rule compiler's output, INFERENCE), which the census scans and the
+  install does not compile.
 - `font:kanji_16.font` is held nowhere: MENDELS's substitute
   (`test_11.font`, owner decision 2026-12-03), so kanji are drawn as the
   substitute's missing-glyph boxes on the screens.
@@ -104,14 +108,23 @@ Stand-ins (each method labelled in its file):
 ## Not reached
 
 - The structure display that follows rule_interpreter (`str_dsp.esp`).
-  Headless after the five phases, it runs but does not end in 300 s:
-  it writes the structure into a PMACS buffer line by line (4,214
-  insert_string/2 sends), and our editor_text_buffer redisplays the
-  whole buffer after each insert (4,157 redraws, 2,164,462
-  bitmap_display glyph/6 sends): quadratic. The redraw path
-  (`pmacs_display.esp`, inferior_io_form redraw) is another agent's
-  work; the live session therefore ends after make_wmdata and
-  rule_interpreter runs headless.
+  Headless after the five phases it runs but does not end. In 300 s:
+  4,214 insert_string/2 sends, each followed by a whole-buffer
+  redisplay (2,164,462 bitmap_display glyph/6 sends). With redisplay/1
+  stubbed out (a diagnosis only, not committed) it still does not end
+  in 600 s: 16,116 insert_string/2 sends, nearly all of one character,
+  and 67,388 next_line/2. So the redraw cost is not the cause, or not
+  the only one. The display places the cursor before each write
+  (goto_beginning/1, next_line by Y, end_of_line/1; then
+  `:putf(Pmacs, ...)`, str_dsp.esp:489-508, 991-994), and our
+  pmacs_window putf/3 writes at the end of the buffer
+  (standard_io_buffer, end_of_buffer then insert_string). A write at the
+  cursor is what the code seems to expect (INFERENCE, not checked
+  against a manual). The editor methods added for this file
+  (goto_end/1, delete_character_forward/1, delete_character_backward/1,
+  kill_line_forward/1, move_begin_of_line/1, move_end_of_line/1) are
+  labelled but no test exercises them. The live session therefore
+  ends after make_wmdata, and rule_interpreter runs headless only.
 - The 表示 (display) and コンパイル (compile) commands. The compile command's oracle would be `out_ph*.esp` (the
 compiled rules, held) against what lex/parse/codegen make of
 `txt_struct.rule`.
