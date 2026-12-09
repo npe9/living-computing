@@ -857,6 +857,36 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Route / oracle: acquisition. The commented path
   `solver-prover/simpos/sam.tar.Z` gives HTTP 500 and 404
   (`IFS_MANIFEST.md`).
+- Search 2026-12-09 (READ; files in `nonlocal/LIT_MANIFEST.md`,
+  addendum 2026-12-09):
+  - Probably never released. The CMU AI Repository's ICOT mirror
+    (updated 1995-02-13,
+    https://www.cs.cmu.edu/Groups/AI/areas/icot/reasonng/0.html) lists
+    `*preparing* [27] SAM`, as does the Prime Time Freeware for AI 1-1
+    CD (`lit/web/archive.org/`).
+  - The Wayback captures of `AITEC/IFS/IFS-abst/027.html` (1998-05-29,
+    1999-02-18) already print `[??K]`. The full icot.or.jp capture
+    index has no `tar.Z` and no `solver-prover` path.
+  - Archive.org, Software Heritage, CiNii, NDL and JSSAC have no
+    record of the source or the manual.
+  - Paper, HELD: IPSJ 39th National Convention 1989, 5L-10, p.118,
+    「PSI上の数式処理システムSAM」 (`lit/ipsj/117096_KJ00001335366.pdf`,
+    image only). Authors: 竹島卓 and 野呂正行 (Fujitsu), with 須永知之,
+    塚本有子 and 井深克憲 (Fujitsu SSL). It describes a Prolog-like
+    user language and up to 80 MB of PSI-II main memory.
+  - History, HELD: 竹島卓's thesis (Kobe 2005, 乙2848, §3.3.2
+    pp. 59-64, `lit/theses/kobe_D2002848_takeshima.pdf`).
+    - ICOT contracted Fujitsu IIAS in 1985 for a PSI demonstration
+      system aimed at Risch integration. SAM was finished in March
+      1989; its distinctive feature was factorisation over algebraic
+      extension fields.
+    - The group then restarted in C, and that engine became Risa/Asir
+      (1990). Risa/Asir succeeds SAM but holds no SAM code.
+  - Algorithm reports, HELD: TR-155, 181, 194, 329, 365 and 463, and
+    TM-418, 475 and 698.
+  - Who might still hold a copy (named, not contacted): 野呂正行
+    (Rikkyo, the Risa/Asir author), 竹島卓, 横山和弘 (Rikkyo), Fujitsu
+    SSL's delivery tapes, and JIPDEC/AITEC's IFS deposit tapes.
 - Verdict: **not**. U1 D1.
 
 **A4. QUTE, IFS 26.**

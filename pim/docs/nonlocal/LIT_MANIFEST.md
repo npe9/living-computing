@@ -1567,3 +1567,27 @@ One file was fetched for the meaning of rassy's ALU operation `prior`
 | AMD, Am29300 Family Handbook (1985), "Priority Encoder", PDF page 119, Table 2 | https://bitsavers.mirrorservice.org/components/amd/bitslice/1985_AM29300_Family_Handbook.pdf | `lit/web/bitsavers.org/components/amd/bitslice/1985_AM29300_Family_Handbook.pdf` (disk only; the fetching agent kept it in its scratch, not in the master tree's `lit/`: re-fetch and check the checksum) | 5847374 | `80be29809b2f04448672082419f40544c968241e7cd44ed1e0335f9c4ab5f0b6` | FULL TEXT (scan with an OCR layer) |
 
 No redistribution terms are stated, so the file stays out of git.
+
+## Addendum 2026-12-09: the SAM (IFS 27) search
+
+Findings: `docs/recreation_plan.md` A3. No copy of SAM's source or its
+Japanese manual survives online. The ICOT reports of the Fujitsu
+group that built it, and 竹島卓's thesis that tells its history, were
+added on disk only, because no redistribution terms are stated. Each
+has a line in `lit/SOURCES.tsv` (retrieval "fetched 2026-12-09, SAM
+search") and one in `lit/SHA256SUMS`, where the `SOURCES.tsv` line was
+recomputed. Titles of TR-194 and TR-329 to TM-698 are as the search
+agent reported them (INFERENCE: their title pages have no text layer).
+
+| Item | URL | Local path | Bytes | SHA-256 |
+|---|---|---|---|---|
+| TR-155, Lenstra factorisation (1986-02) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0155.pdf | `lit/trtm/tr0155.pdf` | 768977 | `1ffa01497ffce3ebbd949c47579f59af9194a6a616d8460b970b1c6a5e1588ea` |
+| TR-181, univariate factorisation over finite fields (1986-05) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0181.pdf | `lit/trtm/tr0181.pdf` | 634968 | `30c83d9a392dcc26e45a32983adb3b637d22e50cdde301319e532c6aab518337` |
+| TR-194, primitive elements | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0194.pdf | `lit/trtm/tr0194.pdf` | 838382 | `718f82035cc917965710e5aead68e85f0ca527cd804a97914b96e703b93c8659` |
+| TR-329, primitive elements (later J. Symbolic Computation 8, 1989) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0329.pdf | `lit/trtm/tr0329.pdf` | 1448187 | `041d9fe9533a949c7b64f0a1c2bae97540da0e702e56fbad368355c60ac8f2c5` |
+| TR-365, Euclidean rings and GCD | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0365.pdf | `lit/trtm/tr0365.pdf` | 1288303 | `bd26e9181b1130bf9f466839cc90a730058b32f21fb9567789c73679f82627e9` |
+| TR-463, multivariate factorisation over algebraically closed fields | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0463.pdf | `lit/trtm/tr0463.pdf` | 324160 | `5f2e884a5331340e062e37ebff97767936ccd47750673441762997cee9024897` |
+| TM-418, modular GCD | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm0418.pdf | `lit/trtm/tm0418.pdf` | 224066 | `6fcd50b2658ba9c75ac98e658dd5efa6c467c43223ffd78df2e41ceda8d2dfaa` |
+| TM-475, 整式処理システムNOR-YOKOSYMAの現況 (1988-03; the C prototype) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm0475.pdf | `lit/trtm/tm0475.pdf` | 185797 | `ce39bb0a52ed82fba227b2587677c73a40552a0bf73354741993644bb33c80ad` |
+| TM-698, 数式処理 by parallel processing | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TM/TMpdf/tm0698.pdf | `lit/trtm/tm0698.pdf` | 503962 | `384f4861001dbe375e251507003d400e5182329770d194634a5912a242514d19` |
+| 竹島卓, 数式処理システム Risa/Asir の開発と応用, Kobe University doctoral thesis 2005 (乙2848); SAM history §3.3.2, pp. 59-64 | https://da.lib.kobe-u.ac.jp/da/kernel/D2002848/D2002848.pdf | `lit/theses/kobe_D2002848_takeshima.pdf` | 1012475 | `bacbf10a9dcac79e7e8ef0b1f8436a1966b173ab349915e1dae90fd9897404cb` |
