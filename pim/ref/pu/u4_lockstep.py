@@ -423,12 +423,16 @@ PINNED = {
     # added; the others further), every word and stop equal; the held words
     # alone also stop at 2442 (67565: MRP), 3364 and 3deb (2980, 985: the
     # merger's foster parent).  Before: (28267, 5, '2212,30c1,3498,4d82,4e8a', 22035)
-    'f4_seg': (70243, 10, '2212,2442,30c1,3364,3498,3deb,4d82,4e8a', 105641),
+    # F4 sixth milestone: SEG_PINNED's 21 segments (185, 455, 3353, 60000
+    # added; 100, 942, 2980, 233500 further: the MHOOK projection, 3de7's
+    # root foster parent), every word and stop equal; 3498 and 3deb no
+    # longer reached.  Before: (70243, 10, '2212,2442,30c1,3364,3498,3deb,4d82,4e8a', 105641)
+    'f4_seg': (76857, 8, '2212,2442,30c1,3364,4d82,4e8a', 109970),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1776, psi_run=0)   # F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1817, psi_run=0)   # F4 sixth milestone (21 segments, the MHOOK projection): 1817; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value

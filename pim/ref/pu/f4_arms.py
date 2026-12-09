@@ -16,6 +16,16 @@ Labels: the pre-states are SYNTHETIC (OURS cells at f4_count.SYN_FREE + ..,
 the instruction cell laid at boot0's instruction ARMS_AT); the arms are
 OBSERVED on MODEL-STARTED segments (f4.md); these cases make each arm a
 pinned, discriminated check without the census route (11 GB, pypy3).
+
+Since the fourth milestone the fifth's and sixth's arms are here too; the
+sixth's (f4.md "F4, sixth milestone"): the two-noting suspend (st*,
+st_dup_*), one noting on an MHOOKed variable (one_mhook_*, one_mh_older_*),
+the wake through MHOOK (gv_mh*, gbv_mh, gat_mh, gv_ring3, gv_two_mh, ..;
+gv_mh_mid held-stop at 0ab8), the guards / read_variable / the marked
+moves on an MHOOKed variable (*_mh_o / *_mh_x), read_eagerly's walk
+(re*), the module walk's R03 (eex_walk_*), set_marked_variable (smvar*).
+OBSERVED 2026-12-09: 251 cases, 240 equal, 11 held-stop; 65 injections,
+each failing only its pinned cases.
 """
 import os
 import re
@@ -351,7 +361,176 @@ def cases():
                         r={0x18: (REFx, c1),
                            # R17 'ssp' as the noting leaves it, [b4] - 1
                            0x17: lambda mem: (INT, (mem[0xb4][1] - 1) & M32)}, fl={'SUSPF': True}))
+    out += mhook_cases(g)
+    out += read_eagerly_cases(g)
+    out += walk_cases()
+    # set_marked_variable (F4 sixth milestone): set_variable's, REFx
+    out += [case('smvar', ins('set_marked_variable', 2, 3), {3: (INT, 9)}),
+            case('smvar_r0', ins('set_marked_variable', 0, 1), {1: (INT, 9)})]
     return out
+
+
+def walk_cases():
+    """F4 sixth milestone: execute_external's module walk (4c4c-4c5b), a
+    one-slot table of cnt entries, the key at each entry: R03 after it
+    (pimf.module_entry).  The module, its table and the code offsets
+    SYNTHETIC at B + 0x200"""
+    out = []
+    mod = B + 0x200
+    for cnt in (1, 2, 3, 4):
+        for k in range(cnt):
+            lay = {mod: (ST.MOD, 0), mod + 1: (INT, 0), mod + 2: (INT, 0),
+                   mod + 3: (INT, cnt << 16 | 1)}
+            for j in range(cnt):
+                lay[mod + 4 + 2 * j] = (ATOM, 0x100 + j)
+                lay[mod + 5 + 2 * j] = (INT, 0x40 + j)
+            out.append(case('eex_walk_c%dk%d' % (cnt, k), ins('execute_external', 2, 0, 0), None, lay,
+                            extra=[(INT, 0), (INT, 0), (ST.MOD, mod), (ATOM, 0x100 + k)]))
+        if cnt in (2, 3):
+            out.append(case('eex_walk_c%d_absent' % cnt, ins('execute_external', 2, 0, 0), None, lay,
+                            extra=[(INT, 0), (INT, 0), (ST.MOD, mod), (ATOM, 0x1ff)]))
+    return out
+
+
+def read_eagerly_cases(g):
+    """F4 sixth milestone: read_eagerly with SUSPF set walks the
+    suspension stack and writes nothing (pimf read_eagerly_1ce2)"""
+    def re(nm, cells, n_stack=0):
+        stk = [(REF, c) for c in [c2, c3, c4][:n_stack]]
+
+        def dyn(mem):
+            b = mem[0xb4][1] & M32
+            return {b + i: a for i, a in enumerate(stk)}
+        return case(nm, ins('read_eagerly'), None, cells,
+                    r={0x18: (REF, c1), 0x17: lambda mem, n=n_stack: (INT, (mem[0xb4][1] + n - 1) & M32)},
+                    fl={'SUSPF': True}, dyn=dyn)
+    base = {c1: (UNDF, 0), c2: (UNDF, 0), c3: (UNDF, 0), c4: (UNDF, 0)}
+    return [re('re1', base, 1), re('re3', base, 3), re('re_r18_hookx', {**base, c1: (HOOKx, g)}),
+            re('re_r18_mhook', {**base, c1: (MHOOK, B + 0x80)}),
+            re('re1_mhook', {**base, c2: (MHOOK, B + 0x80)}, 1), re('re2_int', {**base, c3: (INT, 3)}, 2)]
+
+
+MHOOK, DREF = ST.MHOOK, ST.DREF
+
+
+def mhook_cases(g):
+    """F4 sixth milestone: the two-noting MHOOK form (pimf heap.suspend_multi,
+    unify.bind_mhook): the suspend with 1-3 variables on the suspension
+    stack, each unbound / hooked / MHOOKed; one noting on an MHOOKed
+    variable; the wake through MHOOK blocks (SYNTHETIC pre-states)"""
+    out = []
+    NIL = ST.NIL
+    g2 = B + 0x120
+    b1, b2, b3, b4 = B + 0x80, B + 0x84, B + 0x88, B + 0x8c
+
+    def rec(a, link=NIL):
+        lay = {a + k: (INT, k) for k in range(16)}
+        lay[a] = (pimf.GOAL, 1)
+        lay[a + 12] = (COD, PC)
+        lay[a + 15] = link
+        return lay
+
+    def blk(b, back, older, goal, ring):
+        return {b: back, b + 1: older, b + 2: (HOOK, goal), b + 3: (MHOOK, ring)}
+
+    def stacked(nm, cells, n_stack=1, r18=(REF, c1)):
+        stk = [c2, c3, c4][:n_stack]
+
+        def dyn(mem):
+            b = mem[0xb4][1] & M32
+            return {b + i: (REF, a) for i, a in enumerate(stk)}
+        return case(nm, ins('suspend', 1, 0, LBL), {0: (INT, 77)}, cells,
+                    r={0x18: r18, 0x17: lambda mem, n=n_stack: (INT, (mem[0xb4][1] + n - 1) & M32)},
+                    fl={'SUSPF': True}, dyn=dyn)
+    base = {c1: (UNDF, 0), c2: (UNDF, 0), c3: (UNDF, 0), c4: (UNDF, 0)}
+    ring1 = blk(b1, (DREF, c1), NIL, g, b1)
+    out += [
+        stacked('st3', base, 2),
+        stacked('st4', base, 3),
+        stacked('st_hooko', {**base, **rec(g), c1: (HOOK, g)}),
+        stacked('st_hookx', {**base, **rec(g), c1: (HOOKx, g)}, r18=(REFx, c1)),
+        stacked('st_mhook', {**base, **rec(g), **ring1, c1: (MHOOK, b1)}),
+        stacked('st_mhook_x', {**base, **rec(g), **ring1, c1: (MHOOK, b1)}, r18=(REFx, c1)),
+        stacked('st_stack_hooko', {**base, **rec(g), c2: (HOOK, g)}),
+        stacked('st_stack_mhook', {**base, **rec(g), **ring1, c2: (MHOOK, b1)}),
+    ]
+    def stk(nm, entries):
+        def dyn(mem):
+            b = mem[0xb4][1] & M32
+            return {b + i: a for i, a in enumerate(entries)}
+        return case(nm, ins('suspend', 1, 0, LBL), {0: (INT, 77)}, base,
+                    r={0x18: (REF, c1), 0x17: lambda mem, n=len(entries): (INT, (mem[0xb4][1] + n - 1) & M32)},
+                    fl={'SUSPF': True}, dyn=dyn)
+    # a stack entry naming R18's cell: no block, its slot nil (1d32-1d34)
+    out += [stk('st_dup_r18', [(REF, c2), (REF, c1)]), stk('st_dup_r18_first', [(REF, c1), (REF, c2)]),
+            stk('st_dup_x', [(REFx, c1)]), stk('st_dup_stack', [(REF, c2), (REF, c2)])]
+    for nm, reg in (('one_mhook_o', REF), ('one_mhook_x', REFx)):
+        out.append(case(nm, ins('suspend', 1, 0, LBL), {0: (INT, 77)},
+                        {**base, **rec(g), **ring1, c1: (MHOOK, b1)},
+                        r={0x18: (reg, c1), 0x17: lambda mem: (INT, (mem[0xb4][1] - 1) & M32)},
+                        fl={'SUSPF': True}))
+    # one noting on an MHOOKed variable whose head block has an older block
+    # (cell 1 {MHOOK, b2}): b2 cell 0 := {HOOK, record} too (1c8d); an
+    # older record: no more
+    older2 = {**rec(g2), **blk(b2, (MHOOK, b1), NIL, g2, b2)}
+    for nm, reg, cells in (('one_mh_older_mh', REF, {**ring1, b1 + 1: (MHOOK, b2), **older2}),
+                           ('one_mh_older_mh_x', REFx, {**ring1, b1 + 1: (MHOOK, b2), **older2}),
+                           ('one_mh_older_hk', REF, {**ring1, b1 + 1: (HOOKx, g2), **rec(g2)})):
+        out.append(case(nm, ins('suspend', 1, 0, LBL), {0: (INT, 77)},
+                        {**base, **rec(g), **cells, c1: (MHOOK, b1)},
+                        r={0x18: (reg, c1), 0x17: lambda mem: (INT, (mem[0xb4][1] - 1) & M32)},
+                        fl={'SUSPF': True}))
+    # the wake: goal g hooked on c1 (b1) and c3 (b2), the ring b1 <-> b2
+    w = []
+    ring = {**blk(b1, (DREF, c1), NIL, g, b2), **blk(b2, (DREF, c3), NIL, g, b1)}
+    for nm, kind, reg in (('gv_mh', 'get_value', REF), ('gv_mh_x', 'get_value', REFx),
+                          ('gbv_mh', 'get_bound_value', REF)):
+        w.append(case(nm, ins(kind, 0, 1), {0: (reg, c1), 1: (INT, 5)},
+                      {**rec(g), **ring, c1: (MHOOK, b1), c3: (MHOOK, b2)}))
+    w.append(case('gat_mh', (0x23, 0xc1 << 24 | 12), {1: (REF, c1)},
+                  {**rec(g), **ring, c1: (MHOOK, b1), c3: (MHOOK, b2)}))
+    # the other variable's block not at its head: ref/pu stops (0ab8)
+    ring2 = {**blk(b1, (DREF, c1), NIL, g, b2), **blk(b2, (MHOOK, b3), NIL, g, b1),
+             **blk(b3, (DREF, c3), (MHOOK, b2), g2, b4), **blk(b4, (DREF, c4), NIL, g2, b3)}
+    w.append(case('gv_mh_mid', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
+                  {**rec(g), **rec(g2), **ring2, c1: (MHOOK, b1), c3: (MHOOK, b3), c4: (MHOOK, b4)}))
+    ring3 = {**blk(b1, (DREF, c1), (HOOKx, g2), g, b2), **blk(b2, (DREF, c3), NIL, g, b1)}
+    w.append(case('gv_mh_then_hook', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
+                  {**rec(g), **rec(g2), **ring3, c1: (MHOOK, b1), c3: (MHOOK, b2)}))
+    w.append(case('gv_hook_then_mh', ins('get_value', 0, 1), {0: (REFx, c1), 1: (INT, 5)},
+                  {**rec(g), **rec(g2, (MHOOK, b1)), **ring, c1: (HOOKx, g2), c3: (MHOOK, b2)}))
+    for nm, older in (('gv_mh_other_older', (HOOKx, g2)), ('gv_mh_other_older_hooko', (HOOK, g2))):
+        r4 = {**blk(b1, (DREF, c1), NIL, g, b2), **blk(b2, (DREF, c3), older, g, b1)}
+        w.append(case(nm, ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
+                      {**rec(g), **rec(g2), **r4, c1: (MHOOK, b1), c3: (MHOOK, b2)}))
+    r3 = {**blk(b1, (DREF, c1), NIL, g, b2), **blk(b2, (DREF, c3), NIL, g, b3),
+          **blk(b3, (DREF, c4), NIL, g, b1)}
+    w.append(case('gv_ring3', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
+                  {**rec(g), **r3, c1: (MHOOK, b1), c3: (MHOOK, b2), c4: (MHOOK, b3)}))
+    r5 = {**blk(b1, (DREF, c1), (MHOOK, b3), g, b2), **blk(b2, (DREF, c3), NIL, g, b1),
+          **blk(b3, (MHOOK, b1), NIL, g2, b4), **blk(b4, (DREF, c4), NIL, g2, b3)}
+    w.append(case('gv_two_mh', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
+                  {**rec(g), **rec(g2), **r5, c1: (MHOOK, b1), c3: (MHOOK, b2), c4: (MHOOK, b4)}))
+    r6 = {**blk(b1, (DREF, c1), NIL, g, b2), **blk(b2, (DREF, c3), (MHOOK, b3), g, b1),
+          **blk(b3, (MHOOK, b2), NIL, g2, b4), **blk(b4, (DREF, c4), NIL, g2, b3)}
+    w.append(case('gv_other_older_mh', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
+                  {**rec(g), **rec(g2), **r6, c1: (MHOOK, b1), c3: (MHOOK, b2), c4: (MHOOK, b4)}))
+    for c in w:
+        c[2]['g13'] = [g + 13, g2 + 13]
+    # the guards and read_variable on an MHOOKed variable (one block)
+    mh = {**rec(g), **ring1, c1: (MHOOK, b1)}
+    for reg, rn in ((REF, 'o'), (REFx, 'x')):
+        w += [case('wait_mh_' + rn, ins('wait', 0), {0: (reg, c1)}, mh),
+              case('watom_mh_' + rn, (lambda t: (t[0], t[1] | 7))(ins('wait_atom[01]')), {1: (reg, c1)}, mh),
+              case('smv_mh_' + rn, ins('set_marked_value', 2, 0), {0: (reg, c1)}, mh),
+              case('pmv_mh_' + rn, ins('put_marked_value', 1, 0), {0: (reg, c1)}, mh),
+              case('wmv_mh_' + rn, ins('write_marked_value', 0), {0: (reg, c1)}, mh, r={2: (LIST, c2)}),
+              case('sona_mh_' + rn, ins('switch_on_non_atom', 0, 0, LBL), {0: (reg, c1)}, mh),
+              case('sonl_mh_' + rn, ins('switch_on_non_list', 0, 0, LBL), {0: (reg, c1)}, mh),
+              case('wint_mh_' + rn, ins('wait_integer', 0), {0: (reg, c1)}, mh),
+              case('rv_mh_' + rn, ins('read_variable', 3), {3: (INT, 0)}, {**mh, c2: (reg, c1)},
+                   r={2: (LIST, c2)})]
+    return out + w
 
 
 # OBSERVED 2026-12-08: every case 'equal' but these
@@ -360,9 +539,15 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'smv_refo_unbound': 'held-stop',  # 32d2 select d with EM1 09: not decided (ref/pu)
                'wmv_refx_unbound': 'held-stop',  # ODPF 0 on a REFx: the immediate's row not run
                'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
-               'suspend_stacked': 'pimf-stop',
-               'gbv_refo_int_refo_var': 'held-stop'}   # 0d42 frees, then 1946 CNDF 1 (ref/pu)   # 1c65 -> 1d20, two notings: the held MHOOK form (110 words), pimf raises
-ARMS_N = 184
+               'gbv_refo_int_refo_var': 'held-stop',  # 0d42 frees, then 1946 CNDF 1 (ref/pu)
+               # (sixth milestone: suspend_stacked, 1c65 -> 1d20, now equal)
+               'gv_mh_mid': 'held-stop',         # a ring block not at its variable's head: 0ab8 select d
+               'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
+               'eex_walk_c3_absent': 'held-stop',
+               'smv_mh_o': 'held-stop',          # 32d2, as through a REFo to an unbound variable
+               'pmv_mh_x': 'held-stop',          # ODPF 0 on a REFx: the row not run
+               'wmv_mh_x': 'held-stop'}   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
+ARMS_N = 251
 
 
 def run():
@@ -401,11 +586,16 @@ def check():
     return 0 if ok else 1
 
 
+MH_WAKE = ('gat_mh', 'gbv_mh', 'gv_hook_then_mh', 'gv_mh', 'gv_mh_other_older',
+                        'gv_mh_other_older_hooko', 'gv_mh_then_hook', 'gv_mh_x', 'gv_other_older_mh',
+                        'gv_ring3', 'gv_two_mh')
+
+
 # --injections: each name -> the cases that must leave their pins
 # (OBSERVED 2026-12-08).  'pimf:' names go to pimf.INJECTED, 'setup:' ones
 # switch a set-up reading off.
 INJECT = {
-    'pimf:sona_ref_off': ('sona_refo_atom', 'sona_refo_int', 'sona_refo_listo',
+    'pimf:sona_ref_off': ('sona_mh_o', 'sona_mh_x', 'sona_refo_atom', 'sona_refo_int', 'sona_refo_listo',
                           'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom',
                           'sona_refx_int', 'sona_refx_vect4x'),
     'pimf:sonx_ref_off': ('sonx_refo_unbound', 'sonx_refo_vect5x', 'sonx_refx_unbound',
@@ -415,7 +605,7 @@ INJECT = {
     'pimf:sonv_ref_keep_off': ('sonv_refo_vect2x',),
     'pimf:sonv_vect0_off': ('sonv_refo_vect0', 'sonv_refx_vect0', 'sonv_vect0'),
     'pimf:sonv_long_off': ('sonv_long', 'sonv_refo_long'),
-    'pimf:wait_ref_off': ('watom_refo', 'wint_refo_fail', 'wint_refo_match', 'wint_refo_unbound',
+    'pimf:wait_ref_off': ('wint_mh_o', 'wint_mh_x', 'watom_refo', 'wint_refo_fail', 'wint_refo_match', 'wint_refo_unbound',
                           'wint_refx_match', 'wvn_refo_unbound', 'wvn_refo_vect2o',
                           'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x'),
     'pimf:wait_ref_keep': ('wait_refo_strgx', 'wait_refo_vect3x', 'watom_refo', 'wint_refo_fail',
@@ -432,7 +622,10 @@ INJECT = {
     'pimf:put_atom_none': ('put_atom_a0',),
     'pimf:rvwd_marked_off': ('rvwd_listx_listo', 'rvwd_listx_refo', 'rvwd_listx_vect1o',
                              'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
-    'pimf:gv_wake_off': ('gv_wake', 'gv_wake2_refx', 'gv_wake3_refo'),
+    'pimf:gv_wake_off': ('gv_hook_then_mh', 'gv_mh', 'gv_mh_other_older',
+                         'gv_mh_other_older_hooko', 'gv_mh_then_hook', 'gv_mh_x',
+                         'gv_other_older_mh', 'gv_ring3', 'gv_two_mh', 'gv_wake', 'gv_wake2_refx',
+                         'gv_wake3_refo'),
     'pimf:kept_free': ('wait_refo_strgx', 'wait_refo_vect3x', 'wvn_refo_vect2x', 'wvn_refx_vect2x'),
     'pimf:soc_no_deref': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch',
                           'soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
@@ -446,7 +639,8 @@ INJECT = {
     'pimf:wvn_mrb_alt_off': ('wvn4_vect3x_mismatch', 'wvn_vect3x_mismatch'),
     'pimf:gv_refx_value_off': ('gv_var_refx_list',),
     'setup:collect_other_row_entry': ('clist_listx',),
-    'setup:read_eagerly_form_off': ('read_eagerly', 'read_eagerly_noted'),
+    'setup:read_eagerly_form_off': ('re1', 're1_mhook', 're2_int', 're3', 're_r18_hookx',
+                                    're_r18_mhook', 'read_eagerly', 'read_eagerly_noted'),
     # F4 fifth milestone: the MAR2 free
     'setup:s_tag_mar2_off': ('cval_refo_atom', 'cval_refo_int', 'cval_refo_listo', 'sona_refo_int',
                              'sona_refo_listo', 'sonl_refo_atom', 'sonl_refo_int',
@@ -456,11 +650,12 @@ INJECT = {
                            'sonx_refo_atom', 'wait_refo_atom', 'wait_refo_strgo'),
     'pimf:soc_refo_off': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch'),
     'pimf:hook_chain_off': ('gat_refx_hooked', 'gbv_wake2_refx', 'gbv_wake_chain2',
-                            'gv_wake2_refx', 'gv_wake3_refo'),
+                            'gv_hook_then_mh', 'gv_mh_x', 'gv_wake2_refx', 'gv_wake3_refo'),
     'pimf:hook_chain_mark_off': ('gat_refx_hooked', 'gbv_wake2_refx', 'gbv_wake_chain2',
-                                 'gv_wake2_refx', 'gv_wake3_refo'),
-    'pimf:read_eagerly_walk_off': ('read_eagerly_noted',),
-    'pimf:mv_more_off': ('pmv_listo', 'pmv_listx', 'pmv_refo_listo', 'pmv_refo_strgx',
+                                 'gv_hook_then_mh', 'gv_mh_x', 'gv_wake2_refx', 'gv_wake3_refo'),
+    'pimf:read_eagerly_walk_off': ('re1', 're1_mhook', 're2_int', 're3', 're_r18_hookx',   # sixth: the walk
+                                   're_r18_mhook'),
+    'pimf:mv_more_off': ('pmv_mh_o', 'wmv_mh_o', 'pmv_listo', 'pmv_listx', 'pmv_refo_listo', 'pmv_refo_strgx',
                          'pmv_refo_unbound', 'pmv_strgo', 'pmv_strgx', 'pmv_vect1o', 'pmv_vect1x',
                          'pmv_vect2o', 'pmv_vect2x', 'pmv_vect3o', 'pmv_vect4o', 'pmv_vect5o',
                          'pmv_vect6o', 'pmv_vecto', 'pmv_vectx', 'smv_listo', 'smv_listx',
@@ -485,10 +680,31 @@ INJECT = {
     'pimf:psc_mrb_off_off': ('psc_listo', 'psc_strgo', 'psc_vect1o', 'psc_vect3o', 'psc_vect6o',
                              'psc_vecto'),
     'pimf:external_cached_off': ('eex_cached', 'eex_cached_suspf'),
-    'pimf:get_atom_off': ('gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
+    'pimf:get_atom_off': ('gat_mh', 'gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
                           'gat_refx_hooked', 'gat_refx_unbound'),
     'pimf:second_noting_off': ('wait_second_other', 'wait_second_same'),
-    'pimf:suspend_stack_off': ('suspend_stacked',),
+    # F4 sixth milestone: the two-noting MHOOK form (OBSERVED 2026-12-09)
+    'pimf:suspend_stack_off': ('st3', 'st4', 'st_dup_r18', 'st_dup_r18_first', 'st_dup_stack', 'st_dup_x',
+                               'st_hooko', 'st_hookx', 'st_mhook', 'st_mhook_x', 'st_stack_hooko',
+                               'st_stack_mhook', 'suspend_stacked'),
+    'pimf:mhook_r18_dup_keep': ('st_dup_r18', 'st_dup_r18_first', 'st_dup_x'),
+    'pimf:mhook_single_off': ('one_mhook_o', 'one_mhook_x', 'one_mh_older_mh', 'one_mh_older_mh_x', 'one_mh_older_hk'),
+    'pimf:mhook_single_back_off': ('one_mh_older_mh', 'one_mh_older_mh_x'),
+    'pimf:mhook_ring_reverse': ('st_dup_stack', 'st3', 'st4'),     # a ring of two is the same either way
+    'pimf:mhook_older_nil': ('st_dup_stack', 'st_hooko', 'st_hookx', 'st_mhook', 'st_mhook_x', 'st_stack_hooko',
+                             'st_stack_mhook'),
+    'pimf:mhook_wake_off': MH_WAKE,
+    'pimf:smvar_refo': ('smvar', 'smvar_r0'),
+    'pimf:mhook_guard_off': ('sona_mh_o', 'sona_mh_x', 'sonl_mh_o', 'sonl_mh_x', 'wait_mh_o', 'wait_mh_x',
+                             'watom_mh_o', 'watom_mh_x', 'wint_mh_o', 'wint_mh_x'),
+    'pimf:rv_mhook_off': ('rv_mh_o',),
+    'pimf:mhook_marked_off': ('pmv_mh_o', 'smv_mh_x', 'wmv_mh_o'),
+    'pimf:walk_r03_plain': ('eex_walk_c2k0', 'eex_walk_c3k0', 'eex_walk_c3k1', 'eex_walk_c4k0',
+                            'eex_walk_c4k1', 'eex_walk_c4k2'),
+    'pimf:walk_r03_fifth': ('eex_walk_c2k0', 'eex_walk_c2k1', 'eex_walk_c3k0', 'eex_walk_c4k0',
+                            'eex_walk_c4k2', 'eex_walk_c4k3'),
+    'pimf:mhook_unlink_off': MH_WAKE,
+    'pimf:mhook_free_off': MH_WAKE,
     'pimf:reduction_end_suspf_off': ('eex_cached_suspf', 'exec_suspf', 'proceed_suspf'),
     'pimf:gv_free_off': ('gv_refo_atom_refx_var', 'gv_refo_int_refo_var', 'gv_refo_listo_refo_var',
                          'gv_refo_var_refo_int', 'gv_refo_vect_refo_var'),

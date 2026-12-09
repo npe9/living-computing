@@ -2,7 +2,7 @@
 the merger's unify-time half (3c42-3e..).  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, REF, REFx, UNDF, MGHOK, LIST, HOOK
-from state import HOOKx
+from state import HOOKx, MHOOK, DREF
 from guards import sderef, free_refo
 
 
@@ -18,7 +18,7 @@ def chain_end(m, w):
             return 'var', w, refs
         if c[0] == MGHOK:
             return 'merger', w, refs
-        if c[0] in (HOOK, HOOK | 1):
+        if c[0] in (HOOK, HOOK | 1) or c[0] == MHOOK and 'mhook_wake_off' not in pimf.INJECTED:
             return 'hook', w, refs
         if len(refs) > 64:
             raise Unreached('deref: a cycle')
@@ -125,8 +125,11 @@ def bind_hook(m, var, refs, value):
         raise Unreached('get_bound_value: a hooked variable through %s, not run'
                         % [fmt(r) for r in refs])
     h = m.M(var[1])
-    if h[0] != HOOK and not (multi and h[0] == HOOKx):
+    mh = 'mhook_wake_off' not in pimf.INJECTED
+    if h[0] != HOOK and not (multi and h[0] == HOOKx) and not (mh and h[0] == MHOOK):
         raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
+    if mh and (h[0] == MHOOK or 'mhook_any' in chain_kinds(m, h)):
+        return bind_mhook(m, var, refs, value, h)
     # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
     # get_value / get_bound_value on a variable with 2 and 3 goals hooked,
     # through a REFo and a REFx; f4_arms gv_wake2_*): the goals hooked are
@@ -156,6 +159,103 @@ def bind_hook(m, var, refs, value):
            and 'hook_chain_mark_off' not in pimf.INJECTED else value)
     for g in (gs[::-1] if 'hook_chain_reverse' in pimf.INJECTED else gs):
         wake(m, g)
+
+
+def chain_kinds(m, h):
+    """the set {'mhook_any'} when the hook chain from h holds an MHOOK
+    block anywhere (a record's cell 15 {MHOOK, b}), else empty"""
+    w = h
+    n = 0
+    while w[0] & ~1 == HOOK and n < 4096:
+        w = m.M(w[1] + 15)
+        n += 1
+    return {'mhook_any'} if w[0] == MHOOK else set()
+
+
+def bind_mhook(m, var, refs, value, h):
+    """F4 sixth milestone: the wake of a chain holding MHOOK blocks (the
+    two-noting suspend's form, heap.suspend_multi; SYNTHETIC probes on the
+    held words at boot0 71, f4_arms gv_mh*: 0a03 / 09fc bind, then 0a28 ->
+    0aa9-0b1f per block, 0a24 -> 0b20-0b24 per record).  The chain is
+    walked from the head: a record {HOOKo/x, g} as the one-noting chain
+    (next: its cell 15); a block {MHOOK, b} (next: its cell 1): every
+    other block of b's ring, in ring order from b's cell 3, is taken off
+    its own variable, which gets that block's older chain as stored (nil:
+    {UNDF, 0}, 0af7 / 0af8; a hook or an MHOOK: the word, 0ae4 / 0aef,
+    and an MHOOK's block's cell 0 := {DREF, the variable}, 0b0f) and the
+    block freed onto (10 : 4) ([10 : 4] := {VECT0x, block}, the block's
+    cell 0 := the old head word; 33a4-33b8); then b freed; R17 := b's
+    cell 2 (0ac1); then b's goal woken (4d1a-4d1e).  A ring block not at
+    its variable's head (cell 0 {MHOOK, newer}) stops ref/pu (0ab8 select
+    d): raised.  The value's MRB as the one-noting chain's.  Injections
+    'mhook_wake_off', 'mhook_unlink_off', 'mhook_free_off'"""
+    items = []
+    w = h
+    while w != pimf.NIL:
+        if w[0] & ~1 == HOOK:
+            items.append(('rec', w[1], w[1]))
+            w = m.M(w[1] + 15)
+        elif w[0] == MHOOK:
+            g = m.M(w[1] + 2)
+            if g[0] != HOOK:
+                raise Unreached('get_bound_value: an MHOOK block\'s goal %s, not run' % fmt(g))
+            items.append(('blk', w[1], g[1]))
+            w = m.M(w[1] + 1)
+        else:
+            raise Unreached('get_bound_value: a hook chain link %s, not run' % fmt(w))
+        if len(items) > 4096:
+            raise Unreached('get_bound_value: a hook chain past 4096')
+    for _k, _b, g in items:
+        if m.M(g + 13) != m.R(0x12):
+            raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
+                            % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
+    shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
+    m.setM(var[1], (value[0] | 1, value[1]) if shared and value[0] < 0x20 and value[0] != UNDF
+           and 'hook_chain_mark_off' not in pimf.INJECTED else value)
+    for kind, b, g in items:
+        if kind == 'blk':
+            ring = []
+            o = m.M(b + 3)
+            while o != (MHOOK, b):
+                if o[0] != MHOOK or len(ring) > 64:
+                    raise Unreached('get_bound_value: an MHOOK ring link %s, not run' % fmt(o))
+                ring.append(o[1])
+                o = m.M(o[1] + 3)
+            for ob in ring:
+                back = m.M(ob)
+                if back[0] != DREF:
+                    raise Unreached('get_bound_value: a ring block not at its variable\'s head '
+                                    '(%s; ref/pu 0ab8), not run' % fmt(back))
+                if m.M(ob + 2) != m.M(b + 2):
+                    raise Unreached('get_bound_value: a ring of two goals, not run')
+                older = m.M(ob + 1)
+                if 'mhook_unlink_off' not in pimf.INJECTED:
+                    if older == pimf.NIL:
+                        m.setM(back[1], (UNDF, 0))
+                    elif older[0] & ~1 == HOOK:
+                        m.setM(back[1], older)
+                    elif older[0] == MHOOK:
+                        m.setM(back[1], older)
+                        m.setM(older[1], back)
+                    else:
+                        raise Unreached('get_bound_value: an older chain %s, not run' % fmt(older))
+                free4(m, ob)
+            free4(m, b)
+            m.setR(0x17, m.M(b + 2))
+        wake(m, g)
+
+
+VECT0x = 0x11
+
+
+def free4(m, b):
+    """a 4-cell block onto the sized list (10 : 4): the block's cell 0 :=
+    the head word as it stood, the head := {VECT0x, block} (33a4-33b8)"""
+    if 'mhook_free_off' in pimf.INJECTED:
+        return
+    head = 0xa0000004
+    m.setM(b, m.M(head))
+    m.setM(head, (VECT0x, b))
 
 
 def mark(w):
