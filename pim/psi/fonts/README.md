@@ -120,3 +120,82 @@ recorded in docs/simpos/subsystems/window.md §3.6 "kanji_16": its
 level-1 glyphs differ from grape_16's (median 70 of 256 dots, none equal).
 `python3 -I psi/kanji_font.py build-bdf F.bdf OUT.font` builds a font from
 one BDF alone (Shinonome's, or jiskan16 on disk).
+
+### jiskan terms (2026-12-09)
+
+Searched from public sources only; nobody was contacted.  Summary: no primary
+source grants redistribution of the JIS X 9051/9052 patterns, so
+jiskan16 and jiskan24 stay disk-only, and kanji_24.font is not built.
+
+1. **The record of origin: X11R5, not X11R3/R4.**  X11R4 (1989) shipped Sony's
+   `k14.bdf` only (`mit/fonts/bdf/misc/k14.bdf` in
+   https://xorg.freedesktop.org/archive/X11R4/tape-1/FILES.Z; RELNOTES.txt
+   l.1442: "Sony  has  donated  a  set of Kanji and Kana fonts").  X11R3's
+   CHANGES files say nothing of kanji.  The JIS fonts first appear in X11R5's
+   release notes (https://xorg.freedesktop.org/archive/X11R5/RELNOTES.TXT,
+   l.2329 "Kanji in JISX0208.1983-0  encoding" and footnote 6, l.2362-2369),
+   verbatim:
+   > The JIS Kanji fonts were purchased on behalf of the MIT X  Consortium  from
+   > the  Japanese  Standards  Association,  1-24,  Akasaka 4, Minato-ku, Tokyo 107,
+   > Japan.  They were converted to BDF format, keeping within the  JIS  rules.   In
+   > keeping with JIS rules, these fonts should not be transformed into other encod-
+   > ings, they should only be used in the JISX0208.1983-0  encoding.   It  is  also
+   > strongly  recommended  that  companies wishing to use these fonts in commercial
+   > products should purchase the original JIS font  standards  directly  from  JSA.
+   > The purchase price is nominal.
+
+   It names the purchaser (the MIT X Consortium) and the seller (JSA), but it
+   does not quote the JIS rules and grants nothing to anyone downstream.
+2. **The files themselves** (font-jis-misc 1.0.4, sha above): `jiskan16.bdf`
+   has `COPYRIGHT "from JIS X 9051-1984, by permission to use"`.
+   `jiskan24.bdf` has `COMMENT from Japanese Industrial Standard, JIS X
+   9052-1983` / `COMMENT named "24-dots Matrix Character Patterns for Dot
+   Printer"` / `COPYRIGHT "from JIS X 9052-1983, by permission to use"`.
+   COPYING repeats the 16-dot lines only.
+3. **Distributions.**
+   - Debian ships both in `xfonts-base`. They are in the file list
+     https://packages.debian.org/sid/all/xfonts-base/filelist, and the
+     copyright file is under changelogs/main:
+     https://metadata.ftp-master.debian.org/changelogs/main/x/xfonts-base/unstable_copyright.
+     That file gives only `font-jis-misc/COPYING` ("from JIS X 9051-1984, by
+     permission to use"). It has no License: name. Debian's main archive
+     carrying it is a de facto DFSG judgment, not a stated licence.
+   - Fedora ships both in `xorg-x11-fonts-misc`:
+     https://packages.fedoraproject.org/pkgs/xorg-x11-fonts/xorg-x11-fonts-misc/.
+     Its License tag, "HPND AND Adobe-Utopia AND Cronyx AND MIT AND
+     Lucida-Bitmap-Fonts AND Bitstream-Charter AND X11", names no JIS term.
+     The spec at src.fedoraproject.org refused automated fetches.
+   - FreeBSD's port has `License: UNKNOWN`:
+     https://www.freshports.org/x11-fonts/font-jis-misc.
+   - GNU intlfonts as Debian packages it says "Non-free fonts were removed"
+     without naming them:
+     https://metadata.ftp-master.debian.org/changelogs/main/i/intlfonts/stable_xfonts-intl-japanese.copyright.
+4. **ja.wikipedia "jiskan"**:
+   - The infobox's "public domain" has no footnote.
+   - The article itself cites JISC's own position (jis-copyright.doc, footnote
+     10) that copyright in a JIS rests with the drafting body (JEITA). It
+     argues from a court ruling (footnote 11) that a typeface without notable
+     features is not protected in Japan.
+   - These are arguments, not a grant.
+5. **The standards.** kikakurui's X 9052-1983 page carries no use or
+   copying terms for the patterns in its annex. JISC's pages for X 9051 and
+   X 9052 returned 502.
+
+What an owner letter to JSA (and JEITA, as the drafting body) would need to
+ask:
+(a) who holds the rights to the dot patterns in JIS X 9051-1984 and JIS X
+9052-1983 (and their annexes);
+(b) whether the X Consortium's 1991 permission ("by permission to use") extends
+to redistribution by third parties of copies or derived files;
+(c) whether a derived file in a different container (f822 records indexed
+by the JIS code, the same JISX0208.1983 code points; cf. "should not be
+transformed into other encodings") may be published in a public repository,
+non-commercially, with the source credited;
+(d) the wording of the credit line they require.
+
+kanji_28 options: no held 28-dot kanji font is known. Candidates are:
+- a 28-dot font scaled from grape_16 or Shinonome (OURS, labelled);
+- a public-domain 24-dot JIS font (`jksp24` is Adobe/CBS-licensed and
+  JIS X 0212, so it does not fit);
+- grape_16.font's 24-row strips A and C (header w0 and w10), which are not
+  yet examined for 24-dot glyphs.
