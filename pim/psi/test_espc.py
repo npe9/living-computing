@@ -1932,7 +1932,15 @@ end.'''
         # none of them is witnessed here; 21,218 -> 21,219 rows (kappaPCM_set_string_converter
         # operation_end/5.11#1, under an inlined ->); no exact row lost
         # (paragraph: unchanged, 297 exact)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19515, 1996))
+        # DISC (2026-12-09; row by row against the tree without
+        # less_than/2 in COMPARE_BUILTINS): less_than(X, Y) by name compiled
+        # as `X < Y` (blt 66): 19,527 compared, 1,998 exact; 13 rows
+        # change, none lost: kappaHLC_struct make_schema_attri_cu/7 and
+        # make_schema_attri_group_cu/8 refused -> exact (the held cells
+        # agree: the call by name is blt 66), column_unnest/5, /7, /8
+        # refused -> compared (moves and environment), make_outschema_cu/6
+        # refused -> clause order, and 7 $or$ rows of them compared
+        self.assertEqual((c['pred compared'], c['pred exact']), (19527, 1998))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -2099,6 +2107,8 @@ class Standins(unittest.TestCase):
             'simpos##as_message', 'simpos##as_program', 'simpos##as_resource',
             'simpos##binary_file', 'simpos##bitmap', 'simpos##boot_process',
             'simpos##bounded_channel', 'simpos##bounded_post_queue', 'simpos##buffer_region', 'simpos##channel',
+            'simpos##choice_window_with_no_execute',  # DISC (2026-12-09)
+            'simpos##menu_with_superior_input_buffer', 'simpos##superior_window',  # DISC (2026-12-09)
             'simpos##common_network', 'simpos##context', 'simpos##coordinator',
             'simpos##coordinator_program', 'simpos##date_time', 'simpos##debugger',
             'simpos##debugger_window', 'simpos##directory',
@@ -2192,7 +2202,8 @@ class Standins(unittest.TestCase):
             for p in t.preds():
                 if p is None or p.kind in (0x11, 0x12, 0x22, 0x32):
                     continue
-                (i,) = [k for k, x in enumerate(lines) if x.strip().startswith(':%s(' % p.name)
+                (i,) = [k for k, x in enumerate(lines)
+                        if x.strip().startswith(tuple(r + ':%s(' % p.name for r in ('', 'before', 'after')))
                         and len(x) - len(x.lstrip()) <= 4][:1]
                 j = i - 1
                 block = []
@@ -2218,7 +2229,8 @@ class Standins(unittest.TestCase):
             for p in t.preds():
                 if p is None or p.kind in (0x11, 0x12, 0x22, 0x32):
                     continue
-                (i,) = [k for k, x in enumerate(lines) if x.strip().startswith(':%s(' % p.name)
+                (i,) = [k for k, x in enumerate(lines)
+                        if x.strip().startswith(tuple(r + ':%s(' % p.name for r in ('', 'before', 'after')))
                         and len(x) - len(x.lstrip()) <= 4][:1]
                 j = i - 1
                 block = []

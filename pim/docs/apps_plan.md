@@ -488,7 +488,7 @@ oracles where they are one.**
 6. E3's string I/O link, then §3(a).
 7. E1, speed, then the 27 undetermined and the documented results
    (§2 items 2-4).
-8. §4's SIMPOS-only applications: CHAL (§4 item 2), RUNS-MATCHES 2026-12-08; TXTSTRCT (§4 item 3), RUNS-MATCHES on the .init 2026-12-08; KNOV (§4 item 4), RUNS-MATCHES on Figs. 4-5, 4-13, 4-15 2026-12-09; utter (§4 item 5), RUNS-NO-ORACLE through the first turn's utterances, then (less_than with an unbound operand PRINTED, TM-388 p.68) a stop in the held fts##estimate on an empty input (psi/readme/utter.md) 2026-12-09; next disc (10/1).
+8. §4's SIMPOS-only applications: CHAL (§4 item 2), RUNS-MATCHES 2026-12-08; TXTSTRCT (§4 item 3), RUNS-MATCHES on the .init 2026-12-08; KNOV (§4 item 4), RUNS-MATCHES on Figs. 4-5, 4-13, 4-15 2026-12-09; utter (§4 item 5), RUNS-NO-ORACLE through the first turn's utterances, then (less_than with an unbound operand PRINTED, TM-388 p.68) a stop in the held fts##estimate on an empty input (psi/readme/utter.md) 2026-12-09; disc (§4 item 6), RUNS-MATCHES on the three files its through writes (display1/2.data, bunmyaku.view), then a stop at preio_for_display's unbound create (owner decision) and, past an OURS step, in the display's candidate menu (psi/readme/disc.md) 2026-12-09.
 9. E2, core parity, as each row passes on the reference model.
 10. Deferred: E6 multi-PE; then the board; the WASM port last.
 

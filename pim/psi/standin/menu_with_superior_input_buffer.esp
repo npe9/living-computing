@@ -1,0 +1,26 @@
+% SCAFFOLDING stand-in for SIMPOS's class `menu_with_superior_input_buffer`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, single-select
+% menus).  DISC (IFS No.50, 2026-12-09): disp_win.esp make_exec/4 and
+% make_movew/5 (`[superior(Parent), position(..), title(..),
+% items_list(Items_list)]`), then get_size/3, set_size/3, clear_items/1,
+% add_items/3, change_item/3, add_item/3, delete_item/2; a choice goes to
+% the superior's buffer (context.esp select_disp/1's read/3).
+%
+% THE NATURE LIST IS INFERENCE: multi_column_menu_with_superior_input_
+% buffer.esp's (MENDELS) without as_multiple_column (window.md §1.6's
+% name parts: `_with_superior_input_buffer` that mixin, `multi_column`
+% as_multiple_column).  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class menu_with_superior_input_buffer has
+
+nature
+        labeled_sash,
+        with_superior_input_buffer,
+        as_menu,
+        as_single_select,
+        as_mouse_input,
+        inferior_window;
+
+end.

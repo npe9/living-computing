@@ -555,6 +555,14 @@ def install(models, K):
             ids.append(K.deref(t.args[0]))
             t = K.deref(t.args[1])
         for i in ids:
+            # DISC (IFS No.50, 2026-12-09): demo_through_tmp.esp:62 and
+            # demo_disp.esp:66 load `[tjbunmyaku##display_window]`, the id
+            # written as the term Pkg##Class (read as {##, Pkg, Class}),
+            # not the atom; the same id (INFERENCE: librarian.md's
+            # `Pkg##Class` form)
+            if isinstance(i, K.Vec) and len(i.args) == 3 and \
+                    all(isinstance(K.deref(a), K.Atom) for a in i.args) and K.deref(i.args[0]).name == '##':
+                i = K.Atom('%s##%s' % (K.deref(i.args[1]).name, K.deref(i.args[2]).name))
             if not isinstance(i, K.Atom):
                 raise K.Refusal('simpos', 'library_utility load/2: id %r' % (i,))
             v = K.Str('')

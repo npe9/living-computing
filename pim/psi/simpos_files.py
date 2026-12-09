@@ -845,7 +845,10 @@ def install(models, K):
         The text: unparse() (KNOWN-PLAINTEXT, the held example*.med)."""
         s = output_stream(m, 1, 'putt/2')
         v = K.Str('')
-        v.text = unparse(K, m.x[0])           # the text's 16-bit codes (kl0 Str)
+        # DISC (2026-12-09): after unquote_atom/1 atoms are written bare
+        # (standin/standard_output_file.esp, INFERENCE there)
+        q = K.deref(m.get_slot(s, 'quote_atom'))
+        v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'))
         output_add(m, s, v.codes())
         return m.proceed()
 
