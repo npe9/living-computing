@@ -1109,7 +1109,11 @@ plays the harness's pokes recorded from `ref/pu`'s pinned runs, and
 compares every microcycle with `ref/pu` (`../ref/pu/readme/u4a.md` "U4a").
 The memory behind `PuMem` is a Bluesim-only BDPI store
 (`PimKl1PuMem.c`). Fault injections: `../ref/pu/u4_lockstep.py inject`.
-It does not replace `mkPimmExec` yet.
+U4b (`../ref/pu/readme/u4b.md`): `PimmUBox.bsv` puts `mkKl1Pu` in the
+PIM/m core as a box, in place of `mkPimmExec`'s arms for put_value,
+put_integer, put_atom and put_nil, only in a build with `-D PIMM_U4B`;
+`run_u4b_compare.sh` checks that build byte-identical to the default one
+on the `run_pimm_lockstep.sh` benches (objects in `build_u4b/`).
 
 ## Regression
 

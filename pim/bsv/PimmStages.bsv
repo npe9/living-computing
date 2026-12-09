@@ -30,6 +30,9 @@ import PimmPBox::*;
 import PimmTBox::*;
 import PimmGcBox::*;
 import PimmFBox::*;
+`ifdef PIMM_U4B
+import PimmUBox::*;     // U4b stage 1: the held WCS for the stage-1 kinds (ref/pu/readme/u4b.md)
+`endif
 
 interface PimmFetch;
   method Action enq(Addr pc);
@@ -104,7 +107,11 @@ typedef enum { XDecode, XDeref1, XDeref2, XNote2, XUnify, XWake, XHash,
                XShF, XCPr1, XCPr2,
                XReuse3,
                XScI1, XScI2, XScC, XScW, XScO1, XScO2, XScO3, XScO4,
-               XSvS, XSvM, XSv1, XSv2, XSv3, XSv4, XSv5, XSv6, XSv7 } XState deriving (Bits, Eq);
+               XSvS, XSvM, XSv1, XSv2, XSv3, XSv4, XSv5, XSv6, XSv7
+`ifdef PIMM_U4B
+               , XU4b
+`endif
+               } XState deriving (Bits, Eq);
 
 module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
                    PimmSBox sbox, PimmVBox vbox, PimmMBox mbox, PimmNBox nbox,
@@ -115,6 +122,12 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   // the float box (PimmFBox.bsv): instantiated here, so that the
   // stage's parameters, and PimmCore, stay as they are
   PimmFBox           fbox    <- mkPimmFBox;
+`ifdef PIMM_U4B
+  // U4b stage 1 (ref/pu/readme/u4b.md, PIMM_U4B builds only): the held
+  // micro-routine on the Bluespec PU in place of this stage's own arm,
+  // for the stage-1 kinds (u4bKind below; ref/pu/u4b.py STAGE1)
+  PimmUBox           ubox    <- mkPimmUBox;
+`endif
   // the variables guards wanted bound, in the order met (a variable
   // met twice is there twice)
   RegFile#(Bit#(4), Addr) noted <- mkRegFileFull;
@@ -391,6 +404,10 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   Bool isSetAtom = ins.tag == tag_KLB && ins.val[31:28] == 4'b0000;
   Cell atomHere = mkCell(tag_ATOMo, zeroExtend(ins.val[23:0]));
   // put_vector_N, N = 2..4: N cells, no header
+`ifdef PIMM_U4B
+  // U4b stage 1 (ref/pu/u4b.py STAGE1): the kinds that only move a register
+  Bool u4bKind = op == op_put_value || op == op_put_integer || isPutAtom || op == op_put_nil;
+`endif
   Bool isPutVector = op == op_put_vector_1 || op == op_put_vector_2 || op == op_put_vector_3
                   || op == op_put_vector_4 || op == op_put_vector_5 || op == op_put_vector_6;
   Bit#(8) vectorN = ins.val[31:24] - op_put_vector_0[7:0];
@@ -424,6 +441,13 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
     end
     else tickSub <= tickSub + 1;
     if (ins.tag != tag_GMI && ins.tag != tag_KLB) stop(EndError);
+`ifdef PIMM_U4B
+    // U4b stage 1: after the trace and the clock, as every other arm
+    else if (u4bKind) begin
+      ubox.req(UReq { ins: ins, y: regs.r(y) });
+      st <= XU4b;
+    end
+`endif
     // ---- clause selection
     else if (op == op_try_me_else) begin
       alt <= tagged Valid labelOf(pc, c16);
@@ -802,6 +826,24 @@ module mkPimmExec#(PimmRegs regs, PimmDBox dbox, PimmHBox hbox, PimmGBox gbox,
   endrule
 
   // ---- guards ----------------------------------------------------------
+`ifdef PIMM_U4B
+  // U4b stage 1: the routine's An write, as the hand-written arm's
+  // regs.wr; a refusal is loud (stderr, then "E error")
+  rule u4bDone (st == XU4b);
+    let u <- ubox.resp;
+    if (!u.ok) begin
+      $fdisplay(stderr, "U4B REFUSED pc %x ins %02x%08x start %04x upc %04x why %0d stop %x",
+                pc, ins.tag, ins.val, u.start, u.upc, u.why, u.stop);
+      stop(EndError);
+    end
+    else begin
+      regs.wr(u.n, u.w);
+      $fdisplay(stderr, "U4B %04x %0d", u.start, u.words);
+      next;
+    end
+  endrule
+`endif
+
   rule deref1 (st == XDeref1);
     let a <- dbox.derefResult;
     if (isFConv) begin

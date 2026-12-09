@@ -180,6 +180,9 @@ python3 -I ref/pimm/oracle_suite.py --check
 echo "=== PIM/m core (Bluespec) in lockstep with the reference model ==="
 bsv/run_pimm_lockstep.sh
 
+echo "=== U4b stage 1: the held WCS in place of the hand-written arms (put_value/integer/atom/nil), byte-identical to the default core (bsv/run_u4b_compare.sh; ref/pu/readme/u4b.md) ==="
+U4B_OFF_SIM=$(pwd)/bsv/build_pimm/sim_pimm_driver bsv/run_u4b_compare.sh ground merge ptab pool conv
+
 echo "=== Bluesim smoke ==="
 bsv/run_smoke.sh
 
