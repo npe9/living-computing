@@ -152,7 +152,7 @@ INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
 # segments (by start) that must then FAIL (OBSERVED 2026-12-08; re-run 2026-12-09)
 PROJ_INJECT = {
-    'args_shift': (100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1]
+    'args_shift': (60, 100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1] (60 added, F4 seventh: it now runs 74 -> 303)
     'r15_int': (100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924),   # crr keeps the boot's INT tag
     'no_ready': (100, 300, 942, 1282, 2980, 60000, 61000, 67565, 69924, 233500),  # no ready chain: the idle goal reached
     'free_tags_boot': (1282, 61000, 69924),          # R19 / R1a keep the boot's REFo tag

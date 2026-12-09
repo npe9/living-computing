@@ -190,9 +190,10 @@ def set_vector_element_5007(m):
     # F4 seventh milestone, NOT TAKEN (opt-in 'sve_mrb_on'): on the SYNTHETIC
     # state (f4_arms sve_vect1x .. sve_vectx; HELD 30 / 31 words 5007 ..
     # 5033 500e) the held words write an MRB-on vector in place, but on 4
-    # MODEL-STARTED segments (518545, 61773, 191680022, 192400031 in the
-    # seventh sweep) they COPY it into a sized head (R03 {tag, 0} / {INT,
-    # 5}); the condition that picks the copy is not read, so pimf refuses
+    # MODEL-STARTED segments (200704519, 200704524: VECTx 1f; 200714992,
+    # 200714997: VECT5x 1b; the seventh sweep with the arm on) they COPY it
+    # into a sized head (R03 {INT, 5} / {tag, 0}); the condition that picks
+    # the copy is not read, so pimf refuses
     # (a GAP, not a wrong DIFF; f4.md seventh milestone)
     mrb_ok = (VECT0 + 2 <= v[0] <= VECT0 + 13 or v[0] == VECT | 1) and not refs \
         and 'sve_mrb_on' in pimf.INJECTED if v is not None else False
