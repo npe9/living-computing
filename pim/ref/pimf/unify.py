@@ -280,12 +280,80 @@ def merger_bind(m, strm_mrb, c, v):
         m.setM(c, v)
         c = m.pop1()
         m.setM(c, (MGHOK, rec))
+    if v[0] & ~1 != LIST and 'merger_vect_off' not in pimf.INJECTED:
+        import vector
+        parts = vector.vector_parts(m, v)
+        if parts is not None:
+            return merger_vector(m, c, rec, v, parts)
     while True:
         if v[0] & ~1 != LIST:
             raise Unreached('merger input bound to %s: not run' % fmt(v))
         v = merger_message(m, c, rec, v)
         if v is None:
             return
+
+
+MERGER_CODE = 0x210         # 3d6d's immediate: the goal's {COD, 210} (decision 11)
+MERGER_PRIO = 0xffffffff    # the goal's priority word (4d1a; u3e_merger 'vect2')
+
+
+def merger_vector(m, c, rec, v, parts):
+    """F4 sixth milestone, decision 11 (OBSERVED on the held words at boot0's
+    instruction 257, f4_count, 136 words: 3c42 .. 3c08 -> 3da3-3db1,
+    3d66-3d78, 4d1a-4d2c, 3d53 .. 3d09 -> 3c43 .. 3cca): the input c bound
+    to a vector of n (MRB off).  From the last element down to the second:
+    a new input cell off R19 {MGHOK, rec} and a goal off R1b
+    {GOAL, 2}, a1 the element's word (a REFo), a2 {REFo, the new input},
+    {COD, 210}, priority ffffffff, R13, pushed on that priority's goal-stack
+    entry as enqueue_goal_with_priority's run arm does (hpr, the entry
+    links, pstr bit 16, slit_check; crr - 1, R16 + 1); the record's count
+    + n - 1; then the first element goes to the input c itself (the
+    variable arm: an unbound variable := {REFo, c}); R03 := {the vector's
+    tag, 0}.  Only n = 2 with REFo elements and an unbound first one is
+    run; the rest raise.  Injection 'merger_vect_off' (the old raise)."""
+    base, n = parts
+    if v[0] & 1 or n != 2:
+        raise Unreached('merger input bound to %s (n %d): only a VECT2o run' % (fmt(v), n))
+    for i in range(n - 1, 0, -1):
+        e = m.M(base + i)
+        if e[0] != REF:
+            raise Unreached('merger vector: element %s not a REFo, not run' % fmt(e))
+    e0 = m.M(base)
+    kind, t, refs = chain_end(m, e0)
+    if e0[0] != REF or kind != 'var' or m.M(t[1])[0] != UNDF:
+        raise Unreached('merger vector: the first element %s (%s) not run' % (fmt(e0), kind))
+    e, cur = pimf.prio_entry(m, MERGER_PRIO), pimf.prio_entry(m, m.R(0x12)[1])
+    if m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur \
+            or m.M(e) != pimf.NIL:
+        raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
+    for i in range(n - 1, 0, -1):
+        c2 = m.pop1()
+        m.setM(c2, (MGHOK, rec))
+        a = m.R(0x1b)[1]
+        link = m.M(a)
+        if link[0] == pimf.ATOM:
+            raise Unreached('merger vector: the R1b refill 3350 not run')
+        m.setR(0x1b, link)
+        m.setM(a, (pimf.GOAL, 2))
+        m.setM(a + 1, m.M(base + i))
+        m.setM(a + 2, (REF, c2))
+        m.setM(a + 12, (pimf.COD, MERGER_CODE))
+        m.setM(a + 13, (pimf.INT, MERGER_PRIO))
+        m.setM(a + 14, m.R(0x13))
+        m.setM(a + 15, m.M(e))
+        m.setM(e, (HOOK, a))
+        m.setM(pimf.HPR, (REF, e))
+        m.setM(e + 1, (REF, cur))
+        m.setM(cur + 2, (REF, e))
+        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+        m.s.flags['slit_check'] = True
+        crr = m.R(0x15)
+        m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
+        m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
+    k = m.M(rec + 1)
+    m.setM(rec + 1, (k[0], k[1] + n - 1))
+    m.setM(t[1], (REF, c))
+    m.setR(3, (v[0], 0))
 
 
 def merger_message(m, c, rec, v):

@@ -832,6 +832,16 @@ suite at the end.
     **Status:** `f4_count.py --families-check` (in run_tests.sh): all six
     runners pass; synth_scsi's held words run further on two pins (words
     373 -> 380, unit 7's stop 4690 -> 46be), pinned as FAMILY_MOVED.
+11. **Code 210** (owner, 2026-12-09): the merger's vector / out_input
+    goal is {COD, 210} (3d6d's immediate) and no held source gives the
+    code there, so pimm.py's `$merger_unify` (get_value 0, 1; proceed) is
+    laid at 210 as OURS (`f4_count.code210_words()`, a row in
+    `ref/pu/readme/boot_assumptions.md`, injection `code210_unlaid`), as
+    decision 8 did for 32d2.  **Status (F4 sixth milestone):** with pimf's
+    merger vector arm (`unify.merger_vector`) boot0 runs 257 -> 266 and
+    stops at enqueue_goal with the slit event pending (the held words
+    alone stop at 4c08, shift_left); the goal at 210 is on the goal stack
+    but not yet dispatched, so `code210_unlaid` is not yet caught.
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
