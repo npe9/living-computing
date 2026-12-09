@@ -137,6 +137,15 @@ The F5 mirror (one per reading or gate; first differing word):
                      decides
   f5_low5_off        NOT caught (UNCAUGHT): 5092 / 50b3 are reached only
                      by the sweeps, with the shift count b = 1 (< 32)
+Re-run on F4's fourth milestone (merged 74c8c8c2, f4_seg 13 segments;
+the counts above are the 8-segment run's): every outcome the same, none
+lost (exit 0); f4_seg indices shifted (61000 is now .10, so the .06 at
+4e8a / 26f1 / 31ca / 2401 above reads .10), and several injections FAIL in
+more segments: f5_ir_s2_untagged 5, f5_keep_mdr2_off 6, f5_multiway_off
+7, f5_pull_off 4, f5_rfar_low_off 3, dpt_ir_pull_kept 9, jmpf2_tdar4_bsv 9,
+mul_jr_plus1_bsv 10, mul_jr_same_bsv 7, alf2_all_stop 18, alf2_em2_9_high
+14, cjump_ab_reversed 49, cnd5_inverted 39, cts_column_k 28,
+sc2_rotate_4k 29.
 """
 import contextlib
 import copy
@@ -400,16 +409,22 @@ PINNED = {
     'f4_count': (26079, 0, None, 2195),
     # ipl:boot/0: the boot (23910) and 27 instructions (264 words, 0da3's ADF 3)
     'f4_boot': (24174, 0, None, 703),
-    # f4_segments.SEG_PINNED's 8 segments (MODEL-STARTED: projected copies,
-    # every cell a poke): 2169, 1231, 86, 70, 44, 58, 17240 (61000: the stop
-    # 4e8a, BLT off), 101 words; 4d82: the held words alone on 2000's stop
-    # (the EM1 / EM2 constant, both in use)
-    'f4_seg': (20999, 2, '4d82,4e8a', 4147),
+    # f4_segments.SEG_PINNED's 13 segments (F4 fourth milestone, merged
+    # 74c8c8c2; MODEL-STARTED: projected copies, every cell a poke), in start
+    # order 0, 60, 100, 300, 942, 1282, 2000, 2980, 21088, 30000, 61000,
+    # 69924, 233500: 2169, 1231, 96, 131, 86, 455, 44, 431, 2803, 2729,
+    # 17240, 610, 242 words.  The held words alone on ref/pu's stops, each
+    # matched: 100 at 3498 (case_tag_setup on a POISON MDR1), 300 at 2212
+    # (a read of memory never written), 1282 at 30c1 (shift_left not
+    # decided there), 2000 at 4d82 (the EM1 / EM2 constant, both in use),
+    # 61000 at 4e8a (CNDF 1, BLT off).  Before the merge: 8 segments,
+    # (20999, 2, '4d82,4e8a', 4147)
+    'f4_seg': (28267, 5, '2212,30c1,3498,4d82,4e8a', 22035),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1623, psi_run=0)   # F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1724, psi_run=0)   # F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value

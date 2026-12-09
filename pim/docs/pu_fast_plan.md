@@ -702,8 +702,8 @@ suite at the end.
   BLT rules) are in `PimKl1Pu.bsv`, their word lists generated into
   `PimKl1PuWords.bsv` and gated by a MODE register the recorder sets from
   pu.py's own sets. New lockstep runs na_run, f4_count, f4_boot,
-  f4_seg.00-07 and the on-sweep: 22 runs, every word and stop equal;
-  image-2 coverage 1220 -> 1623. Next batch: u3e_packet's words, and
+  f4_seg (13 segments since F4's fourth milestone) and the on-sweep: 22
+  runs, every word and stop equal; image-2 coverage 1220 -> 1724. Next batch: u3e_packet's words, and
   the unreached fam mechanisms listed there.
 
 **F6. U5, the same method for the PSI-III.**

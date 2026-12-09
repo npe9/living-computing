@@ -126,13 +126,15 @@ way.
   CNDF 1, the 4e91 / 4e94 / 4e96 / 4ede shifts, 4e96's EM1 constant),
   `f4_count` (F4's counted run from BOOT0_ENTRY, 26079 words) and
   `f4_boot` (from BOOT_ENTRY, 24174 words, reaches ADF 3 at 0da3), and
-  `f4_seg.00-07` (the f4 segments' pinned starts, 20999 words, two stops
-  as ref: 4e8a and 4d82). `sweep_on` is the whole-WCS sweep again with the
+  `f4_seg.00-12` (the f4 segments' 13 pinned starts after F4's fourth
+  milestone, 28267 words, five stops as ref: 2212, 30c1, 3498, 4d82,
+  4e8a; 8 segments and 20999 words before that merge). `sweep_on` is the whole-WCS sweep again with the
   blt and fam words on (21454 records, 2101 stops), so every mirrored
   word is checked, including words no census run reaches; like `sweep`
   it is left out of the coverage.
 - Result: 22 runs, every held word and stop equal to ref/pu; Bluespec
-  coverage of image 2 1220 -> 1623 words (syspsi 0, no syspsi run).
+  coverage of image 2 1220 -> 1623 words, 1724 on F4's fourth milestone
+  (74c8c8c2, its new arms matched with no Bluespec change) (syspsi 0, no syspsi run).
 - Injections (OBSERVED in the module docstring): 14 new, 12 caught; two
   are reached but undiscriminated (UNCAUGHT): `f5_const_em1_off` (no
   reached state has EM1 otherwise busy while EM2 is) and `f5_low5_off`
