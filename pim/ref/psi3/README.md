@@ -96,7 +96,7 @@ The second milestone's state, kept for reference:
 |---|---|---|
 | Packing | `sysidat[i] = (v1 & 0xffff) << 48 \| t2 << 32 \| v2` of `pimm.MEkbn`'s entry i, classes 0/1, in 496 of 512 entries; bits 47-40, 56, 61-63 zero in all 1040 words; so the 56-bit nano-code is `(w >> 48) << 40 \| w & (2^40 - 1)`, the value `ref/pu/setup.nano` reads for KL1, and Fig. 3-22 (thesis p.127) lies on it as `setup.NANO` | MEASURED (HELD-SOURCE comparison) |
 | The other 16 | 0x1a0-0x1af (putBYTE .. getwTAG, the byte / vector / string I/O built-ins) differ; `pimm.MEkbn`'s versions of all 16 are sysidat 0x400-0x40f, in order | MEASURED; "two variants of the I/O built-ins" INFERENCE |
-| Index | class << 8 \| opcode, class 0 = pmi (cell tag 0x20), 1 = blt (0x21): all 177 pmi / blt rows of `psi/kl0_opcodes.tsv` land on populated entries (170 with blt as class 0), and sysinit's mnemonic for each names the row (put_value_t PVALT, add ADD, proceed PROC, allocate ALLOC, get_integer GINT, ...; `--names`) | MEASURED (two witnesses) |
+| Index | class << 8 \| opcode, class 0 = pmi (cell tag 0x20), 1 = blt (0x21): all 182 pmi / blt rows of `psi/kl0_opcodes.tsv` land on populated entries (175 with blt as class 0; 177 and 170 before KNOV's five rows, 2026-12-09), and sysinit's mnemonic for each names the row (put_value_t PVALT, add ADD, proceed PROC, allocate ALLOC, get_integer GINT, ...; `--names`) | MEASURED (two witnesses) |
 | Start | bits 36-35 zero: the low 15 bits; else (index >> 7) << 11 \| the low 10 bits (MAF): 471 of 471 populated entries land on non-zero syspsi words; the KL1 table's rule on the same bits | MEASURED (`docs/psi_microword.md` 4.4) |
 | Field meanings | ODPF, ODSF, OS1F / OS2F, EMO1 / EMO2 read as for KL1 (the nano twin, below) | INFERENCE |
 
