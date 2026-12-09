@@ -110,10 +110,17 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # FEP: the device, out of this run's scope; the held words alone stop at
 # 61fe, a read of memory never written).
 # Before: 266, 2186 words, 55 kinds, stop enqueue_goal at e00039db
+# F4 eighth milestone (2026-12-09): 'held' (the held words alone on the
+# stop's instruction, not compared) is pinned too.  With the SCSI pool built
+# (build_pool) scsi_command's held words take the accepted path for unit 7
+# (the FEP) into the packet builder 468d and stop at 46be (shift_left):
+# the seventh milestone's "device" stop at 61fe was the unbuilt pool.
 F4_PINNED = {'matched': 377, 'words': 3162, 'kinds': 64, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 377, 'e0003a82', 'scsi_command')}
+             'stop': ('pimf', 377, 'e0003a82', 'scsi_command'),
+             'held': 'STOP 46be: ALU operation shift_left'}
 F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 27, 'e0003cc1', 'create_shoen')}
+                  'stop': ('pimf', 27, 'e0003cc1', 'create_shoen'),
+                  'held': '423 words, A 0,1 written'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -162,6 +169,17 @@ INJECT = {
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'order_skip': {'matched': 377, 'order_diff': 0},
+    # F4 eighth milestone: create_shoen's readings, form and decision 12's
+    # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
+    'off_cs_cnd1': {'_boot': True, 'matched': 27, 'held': 'STOP 1699: CNDF 1 (condition not known)'},
+    'off_cs_shift': {'_boot': True, 'matched': 27, 'held': 'STOP 156c: ALU operation shift_left'},
+    'off_cs_adf3': {'_boot': True, 'matched': 27, 'held': 'STOP 1fc5: ADF 3'},
+    'off_cs_sub1': {'_boot': True, 'matched': 27, 'held': 'STOP 1f63: ALU operation sub_with_one'},
+    'off_cs_pull': {'_boot': True, 'matched': 27, 'held': '423 words, A 5,6 written'},
+    'off_create_shoen': {'_boot': True, 'matched': 27, 'held': "STOP 'no set-up form for create_shoen'"},
+    'dcode_apply_unlaid': {'_boot': True, 'matched': 27,
+                           'held': 'STOP 4ef3: ALU input from a read of memory never written (AS1F 4, AS2F 1)'},
+    'scsi_pool_unbuilt': {'matched': 377, 'held': 'STOP 61fe: ALU input from a read of memory never written (AS1F 4, AS2F 1)'},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
     'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 0},
@@ -368,7 +386,29 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # arm d prints hex(EM3), HELD-SOURCE; pu.py's own census names
             # 0ab4-0abc among the 21 such words): YR := 3, so 0ab9 writes
             # [W1d + 3], the newer block's ring cell
-            ('mid_unlink_s2', {0x0ab8}, 'S2_IMM_WRBF_WORDS'))
+            ('mid_unlink_s2', {0x0ab8}, 'S2_IMM_WRBF_WORDS'),
+            # F4 eighth milestone (2026-12-09): create_shoen on ipl:boot/0
+            # (instruction 27; the held words alone, pimf has no routine).
+            # 1699 CNDF 1 = carry (MaxPrio - MinPrio, CND1_WORDS' reading:
+            # a >= b, no exception for ffffffff >= 0); 156c 'w2 <- XR
+            # shift_left YR' (the bit 1 << (n & 31) set in a CDESC bitmap
+            # block, 1564 / 1573's twins: GSET_SHIFT_WORDS) and 171c (W12
+            # shift_left 18: MaxPrio into the record word's top byte);
+            # 1fc5 / 1f78 ADF 3 = (mdr1, mar1) (rassy's pair, the export
+            # table's bucket walk 1fc1-1fc5 and its insert 1f75-1f78, as
+            # 3d02); 1f63 sub_with_one (0 - YR - 1 = ~YR, as 544d); 16ec
+            # SC2F 3 with WRBF set = dpt_ir_pull (the second cell into IR,
+            # so opd8..opdb are Code, Argv, ^Report, ^Shoen: as 3ae9 /
+            # 500b; without it the outputs land in A5 / A6, the first
+            # cell's y / z).  All INFERENCE, word-scoped; each discriminated
+            # only by the run reaching create_shoen's end (423 words, 'held'
+            # in F4_BOOT_PINNED); the shift amounts and the carry's
+            # direction on other operands NOT discriminated.
+            ('cs_cnd1', {0x1699}, 'CND1_WORDS'),
+            ('cs_shift', {0x156c, 0x171c}, 'GSET_SHIFT_WORDS'),
+            ('cs_adf3', {0x1fc5, 0x1f78}, 'ADF3_WORDS'),
+            ('cs_sub1', {0x1f63}, 'SUB_WITH_ONE_WORDS'),
+            ('cs_pull', {0x16ec}, 'PULL_WRBF_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -387,7 +427,12 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 #               at a reached shape: boot0 instruction 177 (A3 a REFx).
 F4_FOLLOW = ('gi_mrb_reg',)
 F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('label', None),
-            'put_vector': ('c16', None)}
+            'put_vector': ('c16', None),
+            # F4 eighth milestone: create_shoen (None, None), as scsi_command's
+            # r7 form (synth_scsi FAMD2_FORMS): 1694 / 1697 / 169b call 0d87 /
+            # 0d88 / 0d89, which load MinPrio, MaxPrio, ExcepMask themselves,
+            # and 16ec pulls the second cell; INFERENCE
+            'create_shoen': (None, None)}
 
 
 def apply_f4():
@@ -461,6 +506,62 @@ def peno_words():
     return A.pe0_param_words()
 
 
+# pecx / pecy (plain cells a4 / a5), the mesh's width and height, laid as
+# the held CSP's initialize writes them ({INT, 1} each: csp_after_start
+# INIT_PECXY, pinned by check_init; HELD value, OURS placement, as peno).
+# The u3e state lacks them.  First reader on the route: current_processor
+# 1db0 (A[y], A[z] := pecx, pecy; family_h.md), and scsi_where's PMPF-clear
+# arm.  F4 eighth milestone; injection 'pecxy_unlaid'.
+NO_PECXY = [False]
+
+
+def pecxy_words():
+    sys.path.insert(0, os.path.join(PIM, 'psi'))
+    import csp_after_start as A
+    return dict(A.INIT_PECXY)
+
+
+# The SCSI command-record pool (F4 eighth milestone).  START's 2062 jumps to
+# 6323, which calls the held pool init 6342 (synth_scsi.POOL_INIT,
+# family_d.md "cmdrecn / screcb"): (10 : 50) .. (10 : 63) cleared, then
+# cmdrecn (d2 = 5) records of 1030h from screcb (d3 = a0015c00) on (10 : 5d),
+# and the d4 / d5 lists.  u3e's boot stops START at 2062 (u3_goals
+# START_CLEARS_END), so the pool was never built and scsi_command's pop at
+# 61fd read (10 : 5d) unwritten (the seventh milestone's "device" stop was
+# this).  Laid here by running the held words 6342 on the boot state, after
+# apply_families (synth_scsi's decisions: 3347 W1d) and before boot0 (it
+# must precede scsi_init, which writes (10 : 61) / (10 : 63)).
+#   HELD         the words 6342-6366 and d2 / d3 (the held CSP initialize
+#                writes the same values as u3e's PARAMS: initcmp, f4.md)
+#   OURS         d4 = d5 = {INT, 0} (synth_scsi.POOL_D4_D5: neither the
+#                CSP's table nor PIMM.PARAM names them, and the held
+#                initialize does not write them); running 6342 directly
+#                rather than 6323's test of (10 : 64) (INFERENCE: START's
+#                2062 path, not run whole)
+# Injection 'scsi_pool_unbuilt'.  Rows in boot_assumptions.md.
+NO_POOL = [False]
+POOL_RUN = [None]
+POOL_INIT = 0x6342
+POOL_D4_D5 = (pimm.INT, 0)
+
+
+def build_pool(p):
+    """the held pool init on a copy of the boot state; only its memory
+    writes are kept, so the u3e boot's registers, W file and latches stay as
+    pinned (in START's order 6323 runs before 209f-20c0 and 20e7, which set
+    the registers afresh: OURS, the order not run whole) -> held words run"""
+    import copy
+    for a in (0xd4, 0xd5):
+        assert a not in p.mem, 'the u3e state already holds %x' % a
+        p.mem[a] = POOL_D4_D5
+    q = copy.deepcopy(p)
+    n = q.call(POOL_INIT, limit=4000)
+    for a, v in q.mem.items():
+        if p.mem.get(a) != v:
+            p.mem[a] = v
+    return n
+
+
 # Code 210 (owner decision 11, 2026-12-09; ref/pu/readme/boot_assumptions.md):
 # the merger's vector / out_input goal is {COD, 210} (3d6d's immediate) and
 # no held source gives what lies at 210, so pimm.py's $merger_unify code is
@@ -476,6 +577,22 @@ def code210_words():
     import pimm_stubs as PS
     return {CODE210: (PS.GET_VALUE[0], PS.GET_VALUE[1] << 24 | 0 << 16 | 1 << 8),
             CODE210 + 1: (PS.PROCEED[0], PS.PROCEED[1] << 24)}
+
+
+# Decision 12 (owner, 2026-12-09, "search, then OURS"): the D-code table
+# cell 3f1 := {COD, 2f1}.  4eef-4ef4 read [300 + index] (4ef0's immediate
+# 300, u3e_blttbl's 'dcode_table'); raise (19ef) and create_shoen (1761)
+# both pass index f1, the CSP's blttbl name 2f1 'apply' (pimmcsp
+# csp_kl1_blt_table, HELD-SOURCE): the goal record each makes is VPIM's
+# D-code apply goal (f_Raise_Sub's f_DcodeEnqueue2OpeWithoutParentInfo_II(
+# BLT_B_APPLY, NewCode, NewArgv); kblt_b_create_shoen's apply(Code, Argv)).
+# No held source writes 300-3ff for PIM/m (the search: f4.md "eighth
+# milestone"); laid least-committal as decision 8's 3d2 := {COD, 2d2}: the
+# code cell 2f1 is NOT laid, so a dispatch of the goal stops loud.
+# Row in boot_assumptions.md; injection 'dcode_apply_unlaid' (create_shoen
+# stops at 4ef3 on boot/0).
+NO_DCODE = [False]
+DCODE_APPLY = {0x3f1: (0x26, 0x2f1)}
 
 
 def entry_address(pred):
@@ -500,6 +617,16 @@ def start(pred):
         for a, v in code210_words().items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
             p.mem[a] = v
+    if not NO_DCODE[0]:
+        for a, v in DCODE_APPLY.items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
+    if not NO_PECXY[0]:
+        for a, v in pecxy_words().items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
+    if not NO_POOL[0]:
+        POOL_RUN[0] = build_pool(p)
     del p.trace[:]
     del p.cycles[:]
     del p.writes[:]
@@ -582,11 +709,16 @@ def held_alone(p, pc):
         except KeyError:
             pass
     p.r[ST.R_PC] = (ST.COD, (pc + 1) & ST.M32)
+    an0 = {k: RU.plain(v) for k, v in p.an.items()}
     try:
         dname = SU.decode(p)
-        return '%d words' % p.run(SU.setup(p, dname), limit=U3.STEP_LIMIT.get(SU.base(dname), 2000))
+        n = p.run(SU.setup(p, dname), limit=U3.STEP_LIMIT.get(SU.base(dname), 2000))
     except (PU.Unmodelled, KeyError) as e:
         return 'STOP %s' % e
+    # the argument registers it wrote (F4 eighth milestone: create_shoen's
+    # outputs, the second cell's ^Report / ^Shoen, discriminate 16ec's pull)
+    out = sorted(k for k in p.an if RU.plain(p.an[k]) != an0.get(k))
+    return '%d words, A %s written' % (n, ','.join('%x' % k for k in out) or 'none')
 
 
 def run(pred=BOOT0_ENTRY, limit=LIMIT, verbose=False, order=True):
@@ -672,7 +804,7 @@ def summary(out):
     return dict(matched=out['matched'], words=out['words'], kinds=len(out['kinds']),
                 stop=s and (s[0], s[1], '%08x' % s[2], s[3]),
                 order_diff=out['order_diff'] and out['order_diff'][0],
-                end_diff=out['end_diff'])
+                end_diff=out['end_diff'], held=out.get('held_at_stop'))
 
 
 # -- injections: each breaks one thing the compare must see ----------------
@@ -766,6 +898,20 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
 def _inj_code210():
     """decision 11's code 210 not laid: the merger's goal reads memory never written"""
     NO_CODE210[0] = True
+
+
+@injection('scsi_pool_unbuilt')
+def _inj_pool():
+    """the SCSI command-record pool not built: scsi_command's pop at 61fd
+    reads (10 : 5d) unwritten (the seventh milestone's stop)"""
+    NO_POOL[0] = True
+
+
+@injection('dcode_apply_unlaid')
+def _inj_dcode():
+    """decision 12's D-code cell 3f1 not laid: create_shoen's 4ef3 reads
+    a word never written"""
+    NO_DCODE[0] = True
 
 
 @injection('peno_unlaid')
