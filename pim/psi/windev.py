@@ -58,15 +58,17 @@ bitmap memory are chosen by the ESP stand-in standin/save_memory.esp, not
 here; a slot or area the memory cannot hold is winfb's BADSAVE, so a
 Refusal, and a restore of a slot never saved is NOSAVE, also a Refusal.  A refused command (winfb
 status BADOP, BADFONT, BADSAVE, NOSAVE) is a kl0 Refusal: nothing is ever
-dropped silently.  MISSING (a code test_11 lacks) draws the font's 0xffff
+dropped silently.  MISSING (a code the font lacks) draws the font's 0xffff
 box and succeeds, so a gap shows on the screen (the plan §1.4).
 
 Fonts.  `load_font` reads a file of the mounted file system
 (psi/simpos_fs.py places psdpim's FONT.DIR under `font:`, HELD
 placement) and decodes it as f822 (winfb.Font, the plan §1.4, MEASURED).
-The command set draws only font 0 = test_11 (winfb's freeze), so a file
-whose words are test_11's gets id 0 and any other font a new id whose
-metrics are answered but whose glyphs refuse when drawn.  The cell the
+A file whose words are test_11's gets id 0 and any other font a new id,
+entered in the frame's font table (winfb's 2026-12-09 extension, OURS),
+so its glyphs are drawn: font:kanji_16.font (psi/kanji_font.py).  Until
+2026-12-09 the command set drew only font 0 (winfb's freeze) and another
+font's glyphs refused; bsv/WinFbBox.bsv still holds test_11 only.  The cell the
 stand-ins step by is the font's space character (16#2121), as TM-115
 p16-17 says the cursor size is reset from it (PROSE, window.md §2.2).
 `default_font` answers test_11 straight from the archive: it is the OURS
@@ -159,7 +161,14 @@ class Device:
         if not self.fonts:
             self.fonts.append(winfb.test_11())
         self.fonts.append(font)
+        # the 2026-12-09 extension (winfb's header): the frame draws it
+        self.frame.fonts[len(self.fonts) - 1] = font
         return len(self.fonts) - 1
+
+    def font_table(self):
+        """{id: Font} of the fonts loaded (ids >= 1), for winfb.run_stream
+        and for a tee's own frame."""
+        return {i: f for i, f in enumerate(self.fonts) if i}
 
 
 def device(m):

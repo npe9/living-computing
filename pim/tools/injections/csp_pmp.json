@@ -187,8 +187,8 @@
     {
       "name": "font_not_substituted",
       "file": "psi/csp_impl.py",
-      "old": "    for name, held_font in mendels.SUBSTITUTE_FONTS:\n        mendels.substitute_font(m, name, held_font)",
-      "new": "    for name, held_font in []:\n        mendels.substitute_font(m, name, held_font)",
+      "old": "    import mendels\n    mendels.install_fonts(m)",
+      "new": "    import mendels",
       "expect": [
         "test_create_goes_on_with_the_substitute"
       ]

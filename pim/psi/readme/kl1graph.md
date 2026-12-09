@@ -265,7 +265,9 @@ popup_standard_io_window (the name window's nature, USAGE screen.esp
 :1809: change_font/2, activate at the mouse and selected so its keys
 reach its getl, set_size/set_position after a deactivate). PP's small
 font tiny_7 is entered for test_11.font's file (kl1graph
-SUBSTITUTE_FONTS, OURS, as MENDELS's kanji_16).
+SUBSTITUTE_FONTS, OURS, as MENDELS's kanji_16 was until 2026-12-09;
+since then winfb draws fonts other than test_11, so this substitution
+could be lifted, which is left open).
 
 **espc.py fix** (found by this run, 2026-12-02): a call passing one
 variable twice while the other arguments come out of a structure

@@ -213,11 +213,10 @@ def install(m, skip=()):
             put_file(m, CTX + '>' + d, n, example_text(n))
     # font:kanji_16.font, which every txtstrct window opens
     # (ctx_system.esp goal/1, str_dsp.esp, str_dsp_ch.esp), is held
-    # nowhere: MENDELS's OURS substitute (owner decision 2026-12-03, as
-    # psi/csp_impl.py substitute_fonts)
+    # nowhere: MENDELS's OURS-SUBSTITUTE (psi/kanji_font.py, a 16-dot JIS
+    # font since 2026-12-09; as psi/csp_impl.py substitute_fonts)
     import mendels
-    for name, held_font in mendels.SUBSTITUTE_FONTS:
-        mendels.substitute_font(m, name, held_font)
+    mendels.install_fonts(m)
 
 
 def example_text(member):
@@ -383,8 +382,10 @@ def prepare(m):
 SYSTEM_MENU = (640, 560)
 POS = {                          # MEASURED on the drawn screens (--png)
     'ctx_item': (976, 637),
-    'make_txt': (45, 47), 'make_wmdata': (30, 79), 'rule_interpreter': (45, 95),
-    'display': (25, 111), 'exit': (35, 175),
+    # (kanji_16's 16-dot cell: items 18 dots apart from y 46, re-measured
+    # 2026-12-09 on the glyph commands; test_11's were 16 apart)
+    'make_txt': (45, 54), 'make_wmdata': (30, 90), 'rule_interpreter': (45, 108),
+    'display': (25, 126), 'exit': (35, 198),
     # the file menu pops up at the mouse (popup_choice_window.esp), so its
     # text field and do_it are offsets from the menu item clicked
     'field': (30, 24), 'do_it': (40, 40),

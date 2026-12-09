@@ -162,31 +162,33 @@ def install(m):
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     # font:kanji_16.font (kvs_win.esp, kvs_menu.esp) is held nowhere:
-    # MENDELS's OURS substitute (owner decision 2026-12-03)
+    # MENDELS's stand-in, a 16-dot JIS font since 2026-12-09
+    # (psi/kanji_font.py; before, test_11's file under its name)
     import mendels
-    for name, held_font in mendels.SUBSTITUTE_FONTS:
-        mendels.substitute_font(m, name, held_font)
+    mendels.install_fonts(m)
 
 
 SYSTEM_MENU = (640, 560)
 POS = {                          # MEASURED on the drawn screens (--png)
     'knov_item': (976, 637),
     # the main menu (standard_menu, kvs_menu.esp create_menu1/3)
-    'setup': (35, 29), 'dbase': (40, 45), 'verif': (27, 61), 'infer': (27, 77),
-    'cont': (35, 93), 'ass': (27, 109), 'exit': (50, 141),
+    # (kanji_16's 16-dot cell: items 18 dots apart from y 26, re-measured
+    # 2026-12-09 on the glyph commands; test_11's were 16 apart)
+    'setup': (35, 34), 'dbase': (40, 52), 'verif': (27, 70), 'infer': (27, 88),
+    'cont': (35, 106), 'ass': (27, 124), 'exit': (50, 160),
     # a choice sheet pops up at the mouse (popup_choice_window.esp): its
     # rows and do_it are offsets from the menu item clicked
     'row0': (120, 25), 'row_h': (0, 14), 'do_it_x': 30,
     # データベース's pop-up menu (Fig. 4-6)
-    'db_setup': (100, 73), 'db_modify': (100, 89),
+    'db_setup': (100, 80), 'db_modify': (100, 96),
     # the Modify menu in the main menu's place (Fig. 4-8)
     'mod_add': (32, 47), 'mod_refer2': (50, 111), 'mod_exit': (37, 143),
     # 仮説's pop-up menu (Fig. 4-12)
-    'ass_display': (94, 137), 'ass_save': (94, 153), 'ass_atms': (94, 169),
+    'ass_display': (94, 152), 'ass_save': (94, 168), 'ass_atms': (94, 184),
     # the ATMS sheet's (Fig. 4-14) third option, 無矛盾・矛盾
-    'atms_both': (262, 223),
+    'atms_both': (262, 238),
     # 終了's "really ? yes no" (kvs.esp, temporary_choice_window_with_no_execute)
-    'exit_yes': (179, 167),
+    'exit_yes': (179, 186),
 }
 
 # 初期設定 (manual.j §4.2.2.2, Fig. 4-4; example A's files, A.2): the
@@ -405,8 +407,13 @@ def main(argv):
         if '--report' in argv:
             # one line for psi/test_knov.py: the message windows' text
             import json
+            # KNOV's window title read back from the dots of the window
+            # stage's frame against kanji_16.font's glyphs (psi/kanji_font.py)
+            import kanji_font
+            title = kanji_font.read_text(frames['window'], 3, 3, 11) if 'window' in frames else None
             print('report: ' + json.dumps({'windows': {str(i): t for i, t in texts.items()},
-                                           'stages': list(frames)}, ensure_ascii=False))
+                                           'stages': list(frames), 'title': title},
+                                          ensure_ascii=False))
             return 0
         for i, t in sorted(texts.items()):
             if t.strip():

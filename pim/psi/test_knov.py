@@ -197,6 +197,14 @@ class Session(unittest.TestCase):
         self.assertIn('has ended', stop)
         self.assertEqual(r['stages'], [n for n, _ in knov.script()])
 
+    def test_title_kanji_dots(self):
+        # the window's title (kvs_win.esp, font:kanji_16.font) read back
+        # from the frame's dots against kanji_16's glyphs (2026-12-09,
+        # psi/kanji_font.py): the font file is loaded, its glyphs drawn
+        # at the JIS codes of the title string
+        stop, r = session()
+        self.assertEqual((r.get('title') or '').strip(), '知識検証支援システム')
+
     def test_fig_4_5_setup(self):
         _stop, r = session()
         self.assertEqual(missing(figure('4-5'), r['windows']['0']), [])

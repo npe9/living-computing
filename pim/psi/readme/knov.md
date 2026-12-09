@@ -180,8 +180,14 @@ disjunctions, not from `repeat`.
 
 ## Screens (docs/simpos/screens)
 
-Kanji are drawn as the substitute font's boxes (MENDELS's owner
-decision, 2026-12-03).
+Re-rendered 2026-12-09: the window, its menu and its message windows
+draw their kanji in `font:kanji_16.font` (`psi/kanji_font.py`,
+held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2; before, the substitute test_11's boxes,
+MENDELS's owner decision 2026-12-03).  The menu's items are now 18 dots
+apart, so POS's main-menu and pop-up rows were re-measured on the
+glyph commands; the choice sheets and pop-up menus are stand-ins in
+test_11 and still show boxes.  `psi/test_knov.py test_title_kanji_dots`
+reads the window title back from the dots.
 1. `knov_1_window.png`: KNOV's window, its menu on the left.
 2. `knov_2_setup.png`: 初期設定 done (Fig. 4-5's messages).
 3. `knov_3_db.png`: db.db loaded.
