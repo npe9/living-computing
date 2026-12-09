@@ -163,6 +163,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/chal.md`](readme/chal.md) | 105 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 155 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 200 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
+| [`readme/utter.md`](readme/utter.md) | 168 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; stops at the held knowledge_evaluater's less_than on an unbound variable (2026-12-09) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
@@ -286,6 +287,15 @@ and ATMS, 推論, 矛盾検出, Modify); Figs. 4-5, 4-13 and 4-15 line for
 line (RUNS-MATCHES, listed differences normalised), the rest
 RUNS-NO-ORACLE (the manual prints XX). Page:
 [`readme/knov.md`](readme/knov.md); test `test_knov.py`.
+
+**Utter** (IFS No.48, 2026-12-09), the fourth: the held package
+templates run USAGE 1-4.2 (the debugger, `:start(#tt_top_level).`,
+sit_go.txt, current_goal_and_plan from the editor's menu); the first
+turn runs to `utterances=` `[inform(system,user,$node)]`
+(RUNS-NO-ORACLE: no printed dialogue), then stops in the held
+knowledge_evaluater, a less_than on an unbound variable the held source
+leaves there (FINDING; an owner decision). Page:
+[`readme/utter.md`](readme/utter.md); test `test_utter.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

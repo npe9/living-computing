@@ -124,8 +124,9 @@ registers are compared with the model's.
   classes of the six held packages (`pimfep`, `pimscsi`, `pimmcsp`,
   `pimmutil`, `mpsicspR`, `paragraph`) that need no SIMPOS class, each
   called once. These are compiled ESP programs that ran under SIMPOS.
-  SIMPOS's own classes are not held (`docs/simpos/README.md`). 24,718
-  pmi / blt instructions of 98 kinds are executed; 819 of them are of a
+  SIMPOS's own classes are not held (`docs/simpos/README.md`). 24,860
+  pmi / blt instructions of 98 kinds are executed (24,718 before Utter,
+  2026-12-09); 1,534 of them are of a
   kind with a form.
 - **Projection (OURS).** int -> (0, v mod 2^32) (KL0 tag 0 = int,
   layers/KL0.md 2 anchor; PINT's own nano immediate EMO2 is 0). atom ->
