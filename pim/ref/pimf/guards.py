@@ -5,17 +5,22 @@ from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF
                   CDESC, VECT0, VECT, NIL, COD, VDESC, HOOK)
 
 
-def sderef(m, w):
+def sderef(m, w, mhook=False):
     """the S stage's dereference of an operand (setup.deref): -> (value,
     refs) with refs the REF words followed; value None when the chain
-    ends at an unbound cell (UNDF), refs[-1] then the variable"""
+    ends at an unbound cell (UNDF), refs[-1] then the variable.  mhook:
+    a variable with an MHOOK chain counts as unbound (F4 sixth milestone,
+    SYNTHETIC on the held words at boot0 71, f4_arms *_mh_*: wait,
+    wait_integer, switch_on_non_atom / _list / _integer through a REFo or
+    a REFx, and wait_atom, note it, R18 := the REF as held, R17 := [b4] - 1, to the
+    alternative; injection 'mhook_guard_off').  Other routines raise on it"""
     refs = []
     while w[0] & ~1 == REF:
         c = m.M(w[1])
         refs.append(w)
-        if c[0] == UNDF:
+        if c[0] == UNDF or mhook and c[0] == 0x0c and 'mhook_guard_off' not in pimf.INJECTED:
             return None, refs
-        if c[0] in (0x0a, 0x0b, 0x28):
+        if c[0] in (0x0a, 0x0b, 0x0c, 0x28):     # (0x0c MHOOK: sixth milestone)
             # a hooked variable or a merger's input cell: no arm of the
             # S stage's dereference for it was run (u3e)
             raise Unreached('%s: deref reaches %s, not run' % (m.name, fmt(c)))
@@ -154,7 +159,7 @@ def switch_on_non_list_3300(m):
     (a REF's value left in A[x], u3e fifth step DEREF_REG_STORED).
     HELD 347, 649, 472, 1116, 176, 523, 39, 51"""
     w = m.A(m.x)
-    v, refs = sderef(m, w)
+    v, refs = sderef(m, w, mhook=True)
     if v is None:
         note_suspension(m, refs[-1])
         return
@@ -208,7 +213,7 @@ def switch_on_non_atom_32f6(m):
         return
     if 'sona_ref_off' in pimf.INJECTED:
         raise Unreached('switch_on_non_atom on %s' % fmt(w))
-    v, refs = sderef(m, w)
+    v, refs = sderef(m, w, mhook=True)
     if len(refs) != 1:
         raise Unreached('switch_on_non_atom: a chain of %d' % len(refs))
     ref = refs[0]
@@ -258,7 +263,7 @@ def switch_on_non_integer_32e0(m):
     (2441 / 2443 -> 2445 R19 := MAR2, unset by the s_tag form: 201195993),
     a second noting, chains of two."""
     w = m.A(m.x)
-    v, refs = sderef(m, w)
+    v, refs = sderef(m, w, mhook=True)
     if v is None:
         if len(refs) == 1 and 'sonx_ref_off' not in pimf.INJECTED:
             note_suspension(m, refs[0])
@@ -303,7 +308,7 @@ def wait_38c0(m):
         # variable some goal already waits on is unbound here: noted
         note_suspension(m, w)
         return
-    v, refs = sderef(m, w)
+    v, refs = sderef(m, w, mhook=True)
     if v is None:
         if 'wait_unbound_off' in pimf.INJECTED:
             raise Unreached('wait on an unbound variable')
@@ -342,7 +347,7 @@ def wait_integer_39a0(m):
     (3582: 39b0 -> 3950 -> 3a38-3a40).  A negative constant against a
     value equal to neither its 16-bit nor its sign-extended form: the
     fail exit (5243: ffff against 068e); equal to one of them NOT run"""
-    v, refs = sderef(m, m.A(m.x))
+    v, refs = sderef(m, m.A(m.x), mhook=True)
     if v is None:
         if len(refs) != 1 or 'wait_ref_off' in pimf.INJECTED:
             raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
@@ -383,7 +388,7 @@ def wait_atom_3960(m):
         note_suspension(m, w)
         return
     if w[0] & ~1 == REF:
-        v, refs = sderef(m, w)
+        v, refs = sderef(m, w, mhook=True)
         if v is None:
             note_suspension(m, refs[-1])
             return

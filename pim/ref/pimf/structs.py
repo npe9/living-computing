@@ -31,7 +31,7 @@ def read_variable_34a0(m):
     sp = m.R(2)
     c = m.M(sp[1])
     if c[0] & ~1 != REF:
-        if c[0] in (UNDF, 0x0a, 0x0b):
+        if c[0] in (UNDF, 0x0a, 0x0b, 0x0c):
             raise Unreached('read_variable: a variable in the cell itself')
         m.setA(m.x, c)
         retag_r19(m)
@@ -52,7 +52,10 @@ def read_variable_34a0(m):
         t = m.M(c[1])
         if t[0] == UNDF:
             m.setA(m.x, c)
-        elif t[0] == 0x0a and 'read_hooked_off' not in pimf.INJECTED:
+        elif (t[0] == 0x0a or t[0] == 0x0c and 'rv_mhook_off' not in pimf.INJECTED) \
+                and 'read_hooked_off' not in pimf.INJECTED:
+            # (0x0c MHOOK: F4 sixth milestone, f4_arms rv_mh_o, the same 3499 /
+            # 3452 / 3458 words; injection 'rv_mhook_off')
             # F4 second milestone (boot0 instruction 113): a REFo to a
             # hooked variable ({HOOKo, goal}): 34a2 -> 3498 / 3499 -> 3452 /
             # 3458 put the cells back as they were (the REFo's cell briefly
@@ -60,7 +63,9 @@ def read_variable_34a0(m):
             # 34a2 does (HELD)
             m.setA(m.x, c)
             retag_r19(m)
-        elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x28):
+        elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x0c, 0x28):
+            # (0x0c MHOOK only under 'rv_mhook_off' / 'read_hooked_off':
+            # the arm above)
             raise Unreached('read_variable: a REFo to %s' % fmt(t))
         elif t[0] & 1:
             m.setA(m.x, t)
@@ -113,7 +118,7 @@ def read_variable_without_deref_345a(m):
     a shared structure, other tags: NOT run."""
     sp = m.R(2)
     c = m.M(sp[1])
-    if c[0] in (UNDF, 0x0a, 0x0b) or c[0] >= 0x20 and c[0] != COD:
+    if c[0] in (UNDF, 0x0a, 0x0b, 0x0c) or c[0] >= 0x20 and c[0] != COD:
         raise Unreached('read_variable_without_deref: the element %s, not run' % fmt(c))
     if sp[0] & 1 and 'rvwd_marked_off' not in pimf.INJECTED:
         v, write = rvwd_marked(m, c)
