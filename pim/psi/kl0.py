@@ -3034,7 +3034,56 @@ class Machine:
             return x, y
         if isinstance(x, (int, Flt)) and isinstance(y, (int, Flt)):
             return (0 if isinstance(x, int) else 1), (0 if isinstance(y, int) else 1)
-        return None, None
+        c = Machine._collate(x, y)
+        return (None, None) if c is None else (c, 0)
+
+    # the order of types (TM-388 p.68, PRINTED; _ordered): a list cell is
+    # taken as a two-element vector (INFERENCE)
+    _RANK = ((Var, 0), (Atom, 1), (bool, None), (int, 2), (Flt, 3), (Vec, 4), (Cons, 4), (Str, 5))
+
+    @staticmethod
+    def _collate(x, y):
+        """CHAL (IFS No.15, 2026-12-08: alg.esp orders the terms of its
+        polynomials, `c(mon) < c(tue)`, with blt 66): -1, 0 or 1 as X is
+        less than, equal to or greater than Y, or None (refused).
+        PRINTED, the ESP manual's collating sequence (program-e.tex
+        :7173-7179): strings by character codes; vectors by length, then
+        element by element from 0; different types by TM-388 p.68's order
+        (above).  "If X and Y are atoms, they are compared, assuming that
+        they are integers ... atom names are not compared": the atom
+        numbers are not modelled here, so two atoms are ordered by name
+        (OURS: an order of atoms in an answer is this one, not SIMPOS's).
+        Integers and floats as _ordered; an instance, a class or an
+        unbound variable with anything refuses."""
+        x, y = deref(x), deref(y)
+
+        def rank(t):
+            for cls, r in Machine._RANK:
+                if isinstance(t, cls):
+                    return r
+            return None
+        rx, ry = rank(x), rank(y)
+        if rx is None or ry is None or rx == 0 or ry == 0:
+            return None
+        if rx != ry:
+            return -1 if rx < ry else 1
+        if rx == 1:
+            return (x.name > y.name) - (x.name < y.name)
+        if rx in (2, 3):
+            a, b = (x, y) if rx == 2 else (x.value, y.value)
+            return (a > b) - (a < b)
+        if rx == 5:
+            a, b = x.codes(), y.codes()
+            return (a > b) - (a < b)
+        a = list(x.args)
+        b = list(y.args)
+        if len(a) != len(b):
+            return -1 if len(a) < len(b) else 1
+        for p, q in zip(a, b):
+            c = Machine._collate(p, q)
+            if c is None or c:
+                return c
+        return 0
 
     def _floats(self, a, b, what):
         # MENDELS (2026-11-27): blt 40-43 on two floats (the ESP manual's
@@ -3918,8 +3967,10 @@ class Machine:
 
     def op_melt(self, code, off, a, b, c, v):
         """blt 3f (kl0_opcodes.tsv): a copy with new variables (OURS form
-        of PRINTED melt/2)"""
-        self.x[b] = copy_fresh(self.x[a], {}, False)
+        of PRINTED melt/2).  Its vectors are stack vectors (CHAL, IFS
+        No.15, 2026-12-08; melted_copy): before, each kept its own kind,
+        so what freeze made (heap vectors) stayed heap vectors"""
+        self.x[b] = melted_copy(self.x[a], {})
         self.nxt(code, off)
 
     def op_first(self, code, off, a, b, c, v):
@@ -3981,6 +4032,31 @@ def copy_fresh(t, seen, heap):
         return Cons(copy_fresh(t.args[0], seen, heap), copy_fresh(t.args[1], seen, heap))
     if isinstance(t, Vec):
         return Vec([copy_fresh(e, seen, heap) for e in t.args], heap=heap or t.heap)
+    return t
+
+
+def melted_copy(t, seen):
+    """T copied as blt 3f melt copies it: each variable a new one, each
+    vector a STACK vector.  KNOWN-PLAINTEXT: the held tour##tt_renew_pool
+    (utter source/Tour/POOL.esp:99-108) compiles heap_to_stack_vector/2 to
+    `blt 3f` (@e9) and stack_to_heap_vector/2 to `blt 3e` (@fc), the
+    held microcode's MELT and FREEZE (asm/pu_sysinit.py --mnemonics 13f,
+    13e); INFERENCE: so melt's copy is made of stack vectors, as freeze's
+    is of heap vectors.  CHAL (IFS No.15, 2026-12-08) keeps its soft
+    constraints with stack_to_heap_vector/2 and reads them back with
+    heap_to_stack_vector/2 (chal.esp get/set_current_hierarchy), then
+    takes them apart with its own '=..'/2, which tests stack_vector/2
+    (control.esp:699-703)."""
+    t = deref(t)
+    if isinstance(t, Var):
+        v = seen.get(id(t))
+        if v is None:
+            v = seen[id(t)] = (t, Var())
+        return v[1]
+    if isinstance(t, Cons):
+        return Cons(melted_copy(t.args[0], seen), melted_copy(t.args[1], seen))
+    if isinstance(t, Vec):
+        return Vec([melted_copy(e, seen) for e in t.args], heap=False)
     return t
 
 
@@ -4261,6 +4337,10 @@ simpos_files.install(SIMPOS_MODELS, sys.modules[__name__])
 # methods the held SIMPOS 6.1 Librarian copy sends (psi/librarian_simpos.py)
 import librarian_simpos  # noqa: E402
 librarian_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the SIMPOS-only applications (docs/apps_plan.md §4; CHAL 2026-12-08):
+# the methods their ESP needs (psi/apps_simpos.py)
+import apps_simpos  # noqa: E402
+apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------

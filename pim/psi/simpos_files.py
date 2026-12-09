@@ -120,7 +120,44 @@ PUTT_NAME = re.compile(r'^[a-z][A-Za-z0-9_$]*$')
 PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 
 
-def unparse(K, t, prec=1200, who='standard_output_file', names=None):
+# the operators putt/2 writes as operators (CHAL, IFS No.15, 2026-12-08):
+# the system operators a pool starts with (psi/esp_reader.py SYSTEM_OPS,
+# the ESP manual's table, PRINTED program-e.tex:7816-7852, with the
+# 700-level comparisons, INFERENCE), {name: {kind: (priority, type)}}.
+# Not `,` (written by unparse itself, KNOWN-PLAINTEXT) and not `|`.
+_WRITE_OPS = None
+
+
+def write_ops():
+    global _WRITE_OPS
+    if _WRITE_OPS is None:
+        import esp_reader
+        ops = {}
+        for name, typ, pr in esp_reader.SYSTEM_OPS:
+            if name in (',', '|'):
+                continue
+            ops.setdefault(name, {})[esp_reader.kind_of(typ)] = (pr, typ)
+        _WRITE_OPS = ops
+    return _WRITE_OPS
+
+
+SYMBOL_CHARS = set('+-*/\\^<>=~:.?@#&$`')
+
+
+def joined(*parts):
+    """PARTS written one after another, a space between two that would
+    otherwise read as one token (two symbol characters, or two name
+    characters, meeting; OURS)"""
+    out = ''
+    for x in parts:
+        if out and x and ((out[-1] in SYMBOL_CHARS and x[0] in SYMBOL_CHARS)
+                          or ((out[-1].isalnum() or out[-1] == '_') and (x[0].isalnum() or x[0] == '_'))):
+            out += ' '
+        out += x
+    return out
+
+
+def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
     """The text standard_output_file putt/2 writes for T.  KNOWN-PLAINTEXT
     (the held files MENDELS's save_file/7 wrote, med_remake.esp:411-418,
     `:putt(File, SaveData)` then `:putt(File, '.')`: the archive's
@@ -146,10 +183,23 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None):
     OURS: other atoms quoted with '' unless a plain name; a compound (a
     vector whose first element is an atom) F(A,..); a variable `_`;
     anything else refuses.
+    OPS (CHAL, 2026-12-08): the operators written as operators, as
+    write_ops() gives them; None is write_ops() (psi/apps_simpos.py
+    term_text/4 adds a window's own pool).
     NAMES (putt/4, MENDELS's census-30 seed 40, 2026-12-01): [(Var,
     name)], a variable in it written as its name, KNOWN-PLAINTEXT the held
     mendels/tree.key (`[(root,N0),[]]`, key_tree.esp save_tree2/4's
-    writeq/4 with the table get_variable/5 made); other variables `_`."""
+    writeq/4 with the table get_variable/5 made); other variables `_`.
+    Without NAMES (putt/2), a variable occurring more than once in T is
+    named, `A`, `B`, ... as putt/4 names (putt_names): CHAL (IFS No.15,
+    2026-12-08) writes the clauses it generates with standard_io_buffer
+    putt/2 (translate.esp:198-201 `:putt(Out,(Meth :- Pre))`, Meth and Pre
+    sharing their arguments) and catalogues the buffer as a class
+    (control.esp consult/1), so SIMPOS's putt/2 kept shared variables
+    apart from `_` (INFERENCE from that use; the names OURS).  A variable
+    occurring once is still `_` (as before)."""
+    if names is None:
+        names = putt_names(K, t, [], only_repeated=True)
     t = K.deref(t)
     if isinstance(t, K.Var):
         for v, name in names or ():
@@ -175,15 +225,41 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None):
     if isinstance(t, K.Cons):
         items = []
         while isinstance(t, K.Cons):
-            items.append(unparse(K, t.args[0], 999, who, names))
+            items.append(unparse(K, t.args[0], 999, who, names, ops))
             t = K.deref(t.args[1])
-        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who, names)
+        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who, names, ops)
         return '[%s%s]' % (','.join(items), tail)
     if isinstance(t, K.Vec):
         el = [K.deref(e) for e in t.args]
         if len(el) == 3 and isinstance(el[0], K.Atom) and el[0].name == ',':
-            s = '%s,%s' % (unparse(K, el[1], 999, who, names), unparse(K, el[2], 1000, who, names))
+            s = '%s,%s' % (unparse(K, el[1], 999, who, names, ops), unparse(K, el[2], 1000, who, names, ops))
             return s if prec >= 1000 else '(%s)' % s
+        if len(el) in (2, 3) and isinstance(el[0], K.Atom) and el[0].name in (ops or write_ops()):
+            # an operator term written with its operator (CHAL, 2026-12-08:
+            # translate.esp writes the clauses it makes with putt/2 and
+            # putt/3, `(Meth :- Pre)`, `bool:(X = Y)`, and the Librarian
+            # reads them back as a class; before, `':-'(H,B)`).  INFERENCE:
+            # SIMPOS's putt/2 wrote operators as a reader reads them (the
+            # .cal round trip needs it); the spacing OURS (joined)
+            d = (ops or write_ops())[el[0].name]
+            f = el[0].name
+            if len(el) == 3 and 'infix' in d:
+                pr, typ = d['infix']
+                lp = pr if typ[0] == 'y' else pr - 1
+                rp = pr if typ[-1] == 'y' else pr - 1
+                s = joined(unparse(K, el[1], lp, who, names, ops), f, unparse(K, el[2], rp, who, names, ops))
+                return s if prec >= pr else '(%s)' % s
+            if len(el) == 2 and 'prefix' in d:
+                pr, typ = d['prefix']
+                a = unparse(K, el[1], pr if typ == 'fy' else pr - 1, who, names, ops)
+                if a[:1] == '(' or f in ('-', '+') and a[:1].isdigit():
+                    # f((A)): a functor right before `(` reads as one
+                    # (`public (a,b)` would read as public/2), and `-1` as
+                    # a number
+                    s = '%s(%s)' % (f, a)
+                else:
+                    s = joined(f, a)
+                return s if prec >= pr else '(%s)' % s
         if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
             f = el[0].name
             # a functor that is not a plain name is quoted, `'::'(a,b)`
@@ -192,9 +268,47 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None):
             # putt/2 then gett/2 round-trip MENDELS's terms, e.g. PIMOS's
             # loaded_library(normal([mendel::example1, ...])))
             fs = f if PUTT_NAME.match(f) else "'%s'" % f.replace("'", "''")
-            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names) for e in el[1:]))
-        return '{%s}' % ','.join(unparse(K, e, 999, who, names) for e in el)
+            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names, ops) for e in el[1:]))
+        return '{%s}' % ','.join(unparse(K, e, 999, who, names, ops) for e in el)
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
+
+
+def putt_names(K, term, names, only_repeated=False):
+    """[(Var, name)] for the variables of TERM that NAMES [(Var, name)]
+    does not name, in the order putt writes them: `A`, `B`, ... `Z`, then
+    `A1` ..., skipping a name NAMES has (putt/4's naming; install()'s
+    putt4_names gives the labels).  ONLY_REPEATED (CHAL, IFS No.15,
+    2026-12-08; standard_io_buffer putt/2, psi/mendels_simpos.py): only
+    the variables that occur more than once in TERM are named, so a
+    singleton is still written `_`."""
+    taken = {n for _v, n in names}
+    known = [v for v, _n in names]
+    found, count, todo = [], [], [term]
+    while todo:
+        t = K.deref(todo.pop())
+        if isinstance(t, K.Var):
+            if any(t is v for v in known):
+                continue
+            for k, v in enumerate(found):
+                if t is v:
+                    count[k] += 1
+                    break
+            else:
+                found.append(t)
+                count.append(1)
+        elif isinstance(t, (K.Cons, K.Vec)):
+            todo.extend(reversed(t.args))
+    out, i = [], 0
+    for var, n in zip(found, count):
+        if only_repeated and n < 2:
+            continue
+        while True:
+            name = chr(ord('A') + i % 26) + (str(i // 26) if i >= 26 else '')
+            i += 1
+            if name not in taken:
+                break
+        out.append((var, name))
+    return out
 
 
 def install(models, K):
@@ -733,25 +847,7 @@ def install(models, K):
         obj_code.esp drops VarsOut, so the held files show neither).
         (MENDELS's register-yes drive, 2026-12-01; before, such a variable
         was written `_`.)"""
-        taken = {n for _v, n in names}
-        known = [v for v, _n in names]
-        found, todo = [], [term]
-        while todo:
-            t = K.deref(todo.pop())
-            if isinstance(t, K.Var):
-                if not any(t is v for v in known) and not any(t is v for v in found):
-                    found.append(t)
-            elif isinstance(t, (K.Cons, K.Vec)):
-                todo.extend(reversed(t.args))
-        out, i = [], 0
-        for var in found:
-            while True:
-                name = chr(ord('A') + i % 26) + (str(i // 26) if i >= 26 else '')
-                i += 1
-                if name not in taken:
-                    break
-            out.append((var, name))
-        return out
+        return putt_names(K, term, names)
 
     def output_putb(m):
         """:putb(Out, String, Len).  HELD-SOURCE: MENDELS cpro_sys.esp:33

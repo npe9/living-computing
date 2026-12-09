@@ -76,10 +76,25 @@ seed 75 reaches, phase.esp:67-75).  With a pool:
   mdl_input.esp:121-180 set_data/4 takes object(';'({_,OM,IP,OP},Tail)),
   dec(Dec), ';'(fmethods(F),Tail), body(SubObj) under set_op/1's pool:
   what the three held mendels/example*.mdl read to with each pool
-  (test_mendels_drive.py test_mdl_held_read).  The pool's default (before set_mdl_operator/1) is
-  empty here (OURS): SIMPOS's default is not held; INFERENCE that it was
-  not empty: mdl_ckutil.esp:290-294 add_operator/4 falls back to
-  remove_operator then add_operator.
+  (test_mendels_drive.py test_mdl_held_read).  The pool's default (before
+  set_mdl_operator/1): since CHAL (IFS No.15, 2026-12-08) the ESP
+  manual's system operators (SYSTEM_OPS below), under INFIX, under the
+  pool's own.  Before, it was empty here (OURS).  SIMPOS's default is not
+  held, but two held programs show it was not empty: MENDELS
+  mdl_ckutil.esp:290-294 add_operator/4 falls back to remove_operator
+  then add_operator; and CHAL reads its .cal files with a fresh
+  standard_input_file's pool after adding only its own operators
+  (translate.esp:60-61, add_op/1 :78-97: `:`, `::=`, `type`, `b_public`,
+  `<->` ...), yet the held meeting.cal begins `:- public meeting1/0,
+  meeting2/0.` and uses `/`, `\\/`, `=` and `->`, none of which CHAL
+  adds.  INFERENCE: the default is the manual's table (PRINTED,
+  program-e.tex:7816-7852, asm/simpos_census/esplex.py SYSTEM_TABLE),
+  with the 700-level comparisons (`=`, `==`, `<` ...) the table leaves
+  out (INFERENCE, DEC-10 Prolog's, as esplex reads the held source).
+  An operator read as an atom right before `,`, `)`, `|`, `]` or `}`
+  where its priority is too high (`f(public)`, `[mode, a]`) is the atom,
+  of priority 0 (OURS, as DEC-10 Prolog reads it; before, an error): so
+  the larger default only makes text read that did not.
 Without a pool (the login files, the debugger, a standard_io_buffer
 whose pool was never asked for) nothing changes.  Since 2026-12-01 (the
 owner's decision, "Yes to both") a standard_io_buffer whose pool was
@@ -108,7 +123,12 @@ writes one (field_tree.esp:658, :665; med_remake.esp:416-417).  A text
 whose last clause does not read is refused (or, with a pool, ends the
 terms) as before.
 """
+import os
 import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'asm', 'simpos_census'))
+import esplex  # noqa: E402
 
 TOKEN = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
@@ -336,10 +356,23 @@ def tokens_ops(text):
     return out
 
 
+# a pool's default (module doc, "The pool's default"): the system
+# operators, (name, type, priority) as esplex.SYSTEM_TABLE
+SYSTEM_OPS = list(esplex.SYSTEM_TABLE)
+
+
+def kind_of(typ):
+    return ('prefix' if typ in PREFIX_TYPES else 'infix' if typ in INFIX_TYPES
+            else 'postfix' if typ in POSTFIX_TYPES else None)
+
+
 def op_table(pool):
     """{name: {'prefix'|'infix'|'postfix': (priority, type)}} of POOL
-    [(Op, Type, Priority), ...], newest first, over INFIX (module doc)"""
+    [(Op, Type, Priority), ...], newest first, over INFIX, over SYSTEM_OPS
+    (module doc)"""
     ops = {}
+    for name, typ, p in SYSTEM_OPS:
+        ops.setdefault(name, {})[kind_of(typ)] = (p, typ)
     for name, (p, typ) in INFIX.items():
         ops.setdefault(name, {})['infix'] = (p, typ)
     seen = set()
@@ -422,8 +455,11 @@ class OpReader(Reader):
                     return K.Vec([K.Atom(v), arg]), p
                 except ValueError:
                     self.i = save
-            # the operator as an atom: its highest priority (module doc)
+            # the operator as an atom: its highest priority (module doc),
+            # or 0 right before a terminator where that is too high
             ap = max(d[0] for d in defs.values())
+            if ap > maxp and nxt[0] == 'punct' and nxt[1] in (',', ')', '|', ']', '}'):
+                ap = 0
             if ap > maxp:
                 raise ValueError('reader: operator %r as an atom where %d is the most' % (v, maxp))
             self.take()

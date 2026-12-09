@@ -1,0 +1,91 @@
+{
+ "about": "psi/readme/chal.md (CHAL, IFS No.15, 2026-12-08): the reader, compiler, writer, machine and model rules the CHAL session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_chal.py"
+ ],
+ "injections": [
+  {
+   "name": "melt_heap",
+   "file": "psi/kl0.py",
+   "old": "        return Vec([melted_copy(e, seen) for e in t.args], heap=False)",
+   "new": "        return Vec([melted_copy(e, seen) for e in t.args], heap=t.heap)",
+   "expect": [
+    "test_melt_stack_vectors",
+    "test_solutions_are_the_readme"
+   ]
+  },
+  {
+   "name": "collate_atoms_reversed",
+   "file": "psi/kl0.py",
+   "old": "            return (x.name > y.name) - (x.name < y.name)",
+   "new": "            return (x.name < y.name) - (x.name > y.name)",
+   "expect": [
+    "test_before_soft",
+    "test_collate"
+   ]
+  },
+  {
+   "name": "pool_no_system_ops",
+   "file": "psi/esp_reader.py",
+   "old": "    for name, typ, p in SYSTEM_OPS:\n        ops.setdefault",
+   "new": "    for name, typ, p in []:\n        ops.setdefault",
+   "expect": [
+    "test_before_soft",
+    "test_listed_differences",
+    "test_pool_default",
+    "test_runs_to_halt",
+    "test_solutions_are_the_readme"
+   ]
+  },
+  {
+   "name": "window_putt_no_pool",
+   "file": "psi/apps_simpos.py",
+   "old": "who='pmacs_window', ops=ops)",
+   "new": "who='pmacs_window')",
+   "expect": [
+    "test_before_soft"
+   ]
+  },
+  {
+   "name": "putt_names_all",
+   "file": "psi/simpos_files.py",
+   "old": "        if only_repeated and n < 2:",
+   "new": "        if False:",
+   "expect": [
+    "test_putt_repeated_variables"
+   ]
+  },
+  {
+   "name": "identical_as_equal",
+   "file": "psi/espc.py",
+   "old": "           '=:=': ('64', False),",
+   "new": "           '=:=': ('62', False),",
+   "expect": [
+    "test_compiler_rules"
+   ]
+  },
+  {
+   "name": "class_send_refused",
+   "file": "psi/espc.py",
+   "old": "                if rv[0] == 'class' and rv[1] == u.qualify(nm[0], nm[1]):",
+   "new": "                if False:",
+   "expect": [
+    "test_before_soft",
+    "test_listed_differences",
+    "test_named_class_send",
+    "test_runs_to_halt",
+    "test_solutions_are_the_readme"
+   ]
+  },
+  {
+   "name": "putf_d_trailing",
+   "file": "psi/apps_simpos.py",
+   "old": "                s = str(int(a))",
+   "new": "                s = str(int(a)) + ' '",
+   "expect": [
+    "test_buffer_putf_putc_end",
+    "test_listed_differences"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+% SCAFFOLDING stand-in for SIMPOS's class `temporary_single_scrolling_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, the scrolling
+% menus; tier A, simpos## in compiled packages: docs/simpos/required/
+% classes.tsv, kappa).  CHAL (IFS No.15, psi/chal.py, 2026-12-08): the
+% nature of CHAL's cal_file_menu and solver_menu (file.esp, menu.esp),
+% made by their create_menu/3 and create_solver_menu/2 at CHAL's start
+% (control.esp cal/1); kappa2 and cal-esp use it too.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6): by its name and the 2.50
+% class kinds (IPSJ 36239 p4, PROSE: "variable-length (scrollable) menus
+% whose items are the objects of operations"), a temporary, single-select
+% menu that scrolls.  So it is temporary_menu.esp's menu (TM-125 p8: "the
+% single select single column temporary menu"; create/3 with
+% items_list(..), read/2, add_item/3, clear_items/1, activate/1, ...,
+% each labelled there), whose methods it inherits; the scrolling is not
+% modelled (OURS: every item is drawn).  It has no method of its own.
+% The held CHAL creates it with `size(300, 500)` (file.esp:28, menu.esp
+% :14), an option temporary_menu ignores (its size is its items', TM-125
+% p7, as there).
+
+class temporary_single_scrolling_menu has
+
+nature
+        temporary_menu;
+
+end.

@@ -30,7 +30,10 @@ def op(name, typ, prio):
     OPS[name] = (pre, inf, post)
 
 
-for n, t, p in [
+# the system operators (name, type, priority): the manual's table, then the
+# 700-level ones it leaves out (see the module doc); psi/esp_reader.py
+# seeds an operator pool's default from it (CHAL, 2026-12-08)
+SYSTEM_TABLE = [
         ('class', 'fx', 1180), ('has', 'xfx', 1160), ('instance', 'fx', 1155),
         ('instance', 'xfx', 1155), ('local', 'fx', 1154), (';', 'xfy', 1150),
         (';', 'xf', 1150), ('|', 'xfx', 1150), ('with_macro', 'xfx', 1140),
@@ -56,7 +59,10 @@ for n, t, p in [
         ('\\==', 'xfx', 700), ('<', 'xfx', 700), ('>', 'xfx', 700),
         ('=<', 'xfx', 700), ('>=', 'xfx', 700), ('=:=', 'xfx', 700),
         ('=\\=', 'xfx', 700), (':=', 'xfx', 700), ('is', 'xfx', 700),
-        ('\\', 'fy', 200), ('//', 'yfx', 400), ('rem', 'yfx', 400)]:
+        ('\\', 'fy', 200), ('//', 'yfx', 400), ('rem', 'yfx', 400)]
+# where the manual's table ends in SYSTEM_TABLE (the rest: standard Prolog)
+MANUAL_ROWS = [i for i, r in enumerate(SYSTEM_TABLE) if r == ('##', 'xfx', 50)][0] + 1
+for n, t, p in SYSTEM_TABLE:
     op(n, t, p)
 
 SYMOPS = []
@@ -163,7 +169,11 @@ def tokenize(text):
             i += 1
             ws = True
             continue
-        if c.isspace() or c == '　':
+        # a NUL is layout (CHAL, IFS No.15, 2026-12-08): the held chal
+        # pre.esp and long.esp end in NUL padding after `end.` (MEASURED,
+        # od -c); read as a character it was an atom that made the file's
+        # last item `trailing` (INFERENCE: padding to a block, not text)
+        if c.isspace() or c == '　' or c == '\x00':
             i += 1
             ws = True
             continue
@@ -254,6 +264,15 @@ def tokenize(text):
             parts = []
             if s in OPS:
                 parts = [s]
+            elif s == '``' and text.startswith('(', j):
+                # ``(T): the double back-quote is ONE symbol (TM-388 §3.7.2
+                # (5), p.71, PRINTED), a functor when `(` follows at once
+                # (CHAL, IFS No.15, 2026-12-08: held chal long.esp:607
+                # addq/5 `\`\`(Nc/Dc) \\== \`\`([]/[])`, read before as the
+                # prefix ` twice, whose argument swallowed the `\==`, so
+                # the goal was a back-quote: `built-in \`/1`).  psi/espc.py
+                # reads '\`\`'(T) as it read the nested form
+                parts = [s]
             else:
                 k = 0
                 while k < len(s):
@@ -327,6 +346,16 @@ class Reader:
         if tok[1] != v or tok[0] not in ('punct', 'atom'):
             raise ParseError('expected %r got %r at line %s' % (v, tok[1], tok[2]))
 
+    def functor_at(self, k):
+        """The token k ahead is a name written right before `(`, i.e. a
+        compound term's functor, even when the name is an infix operator
+        (CHAL, IFS No.15, 2026-12-08: held chal bool.esp:20-21 `: =(_,X,Y,
+        I,O,_) :- ...` and `: ==(...)`, methods named = and ==, read before
+        as `:` = (...): the clause dropped; INFERENCE, the DEC-10 rule that
+        a functor is a name followed directly by `(`)"""
+        tok, nt = self.peek(k), self.peek(k + 1)
+        return tok[0] in ('atom', 'qatom') and nt[0] == 'punct' and nt[1] == '(' and not nt[3]
+
     def starts_term(self, tok):
         typ, v = tok[0], tok[1]
         if typ in ('eof', 'end'):
@@ -357,6 +386,17 @@ class Reader:
             return ['str', v, line], 0
         if typ == 'punct':
             if v == '(':
+                # `(,)`: the comma as an atom (CHAL, IFS No.15, 2026-12-08:
+                # held chal control.esp:839, translate.esp:348 `first(Body,
+                # (,))`, translate.esp:678 `'=..'(Body,[(,),F,Term])`, the
+                # functor of a conjunction; INFERENCE, the DEC-10 reading of
+                # a bracketed operator atom; before, `unexpected ','` and the
+                # clause was dropped)
+                if self.peek()[0] == 'punct' and self.peek()[1] == ',' \
+                        and self.peek(1)[0] == 'punct' and self.peek(1)[1] == ')':
+                    self.nxt()
+                    self.nxt()
+                    return ['atom', ',', line], 0
                 t = self.parse(1200)
                 self.expect(')')
                 if t[0] == 'cmp' and t[1] == ',' and len(t[2]) == 2:
@@ -395,8 +435,9 @@ class Reader:
                     if v == '-' and nt[0] == 'num' and not nt[3]:
                         self.nxt()
                         return ['num', '-' + nt[1], line], 0
-                    if self.starts_term(nt) and not (nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
-                                                       and not OPS[nt[1]][0] and nt[0] != 'punct'):
+                    if self.functor_at(0) or self.starts_term(nt) and not (
+                            nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
+                            and not OPS[nt[1]][0] and nt[0] != 'punct'):
                         ptyp, pp = pre
                         argmax = pp - 1 if ptyp == 'fx' else pp
                         # lenient: a prefix operator above maxp (e.g. `instance`

@@ -134,6 +134,9 @@ attribute permission := out;
 % the part under it that holds other windows (window_pane.esp
 % create_hidden_part/7).
 attribute hidden_part := no;
+% CHAL (2026-12-08): the operator pool get_parsing_operator/2 makes (0:
+% none asked for, OURS)
+attribute operators := 0;
 
 % :set_permission(W, P) -- window M7, INTERPOLATED (body OURS), as
 % standard_io_window.esp's.
@@ -580,7 +583,69 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % LABEL: INFERENCE (USAGE; the line and the reading OURS)
 :gett(Window, Term, Vi, Vo) :-
         :getl(Window, Line),
-        :term_of_line(#pmacs_window, Line, Term, Vi, Vo);
+        :term_of_line(#pmacs_window, Window, Line, Term, Vi, Vo);
+
+% CHAL (IFS No.15, 2026-12-08; psi/chal.py): its cal_window, a
+% pmacs_window subclass (cal_pmacs.esp), is CHAL's console.  control.esp
+% do/2 asks it for its operator pool and adds CHAL's operators
+% (add_op/1), then loops putl/2 "?- ", set_input_position/1, flash/1,
+% clear_buffer/1, gett/4, and writes the answers with putt/2, putb/3,
+% putl/1, putl/2 and putf/3 (exe/4, show_watch/2).
+%
+% :get_parsing_operator(W, ^Pool), :set_parsing_operator(W, Pool) --
+% INTERPOLATED (selectors and arguments USAGE window.md §2.4 "operator
+% pool for gett (INFERENCE)", cal_window 4N; body as standard_io_buffer's
+% and standard_input_file's here: an operator_pool made at the first ask,
+% OURS).  gett/4 above reads with it once asked for (term_of_line/6,
+% psi/apps_simpos.py), as a standard_io_buffer does (owner decision
+% 2026-12-01).
+% LABEL: INTERPOLATED (body OURS)
+:get_parsing_operator(Window, P) :- Window!operators \== 0, !, P = Window!operators;
+:get_parsing_operator(Window, P) :- :create(#operator_pool, P), Window!operators := P;
+% LABEL: INTERPOLATED (the setter of the pool above; body OURS)
+:set_parsing_operator(Window, P) :- Window!operators := P;
+
+% :putb(W, String, Len) -- the first Len characters, no newline (USAGE
+% window.md §2.4 putb/3, cal-esp deb2.12/pmod.esp:68).  At the end of the
+% buffer, as putl/2 above.
+% LABEL: INTERPOLATED (selector and meaning USAGE; body OURS)
+:putb(Window, S, N) :- substring(S, 0, N, T), written(Window, T);
+
+% :putt(W, Term) -- the term written as a standard_io_buffer's putt/2
+% writes it (psi/simpos_files.py unparse; window.md §2.4 putt/2 "write a
+% term in ESP syntax"), with the operators of the window's pool too
+% (KNOWN-PLAINTEXT, CHAL's README: `1++p(tue)++p(wed)`, `++` an operator
+% CHAL adds only to its window's pool), at the end of the buffer
+% (term_text/4, psi/apps_simpos.py).
+% LABEL: INTERPOLATED (selector and meaning USAGE window.md; the writer
+% the buffer model's; body OURS)
+:putt(Window, T) :-
+        :term_text(#pmacs_window, Window, T, S), written(Window, S);
+
+% :putf(W, Format, Args) -- the formatted text (standard_io_buffer
+% putf/3, psi/apps_simpos.py, which labels the directives) at the end of
+% the buffer.
+% LABEL: INTERPOLATED (selector and the argument list USAGE window.md
+% §2.4; body OURS)
+:putf(Window, F, A) :-
+        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :text_string(B, S), written(Window, S);
+
+% :putc(W, Code) -- one character at the end of the buffer; :putl(W) --
+% a newline (key#lf, 10, as putl/2 above ends its line).
+% LABEL: INTERPOLATED (selectors PRINTED Giho 8609 p20 for putc/2, USAGE
+% window.md for putl/1; bodies OURS)
+:putc(Window, C) :-
+        buffer(Window, B),
+        :end_of_buffer(B, E), :move_to(B, E),
+        :insert_code(B, C), :redisplay(B);
+:putl(Window) :- :putc(Window, 10);
+
+% :clear_buffer(W) -- "discard pending input" (window.md §2.4, USAGE
+% cal-esp control.esp:244).  Nothing is pending here: a key is read when
+% getl/2 asks for it (the keys typed before go to the interpreter, OURS).
+% LABEL: INTERPOLATED (selector and meaning USAGE; body OURS: nothing)
+:clear_buffer(Window);
 
 % Window M4/M6 (selectors and bodies OURS): the coordinator's side of
 % selection, the keyboard and the mouse (coordinator.esp).
@@ -719,6 +784,13 @@ editor_option(Option, _) :- unbound(Option), !, fail;
 editor_option({editor, Class}, Class);
 
 buffer(Window, B) :- I = Window!interpreter, B = I!original_buffer;
+
+% the string S at the end of the window's buffer, redisplayed (putl/2's
+% way, above; OURS)
+written(Window, S) :-
+        buffer(Window, B),
+        :end_of_buffer(B, E), :move_to(B, E),
+        :insert_string(B, S), :redisplay(B);
 
 % window M10: the held create options a window keeps (OURS bodies):
 % title(T) (exshow :24), position(X, Y) and size(W, H) in dots (exshow's

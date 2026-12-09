@@ -137,6 +137,9 @@ python3 -I psi/test_live.py
 echo "=== PSI side: the TM-134 tutorial from login: Pmacs typing (P1), the Librarian's Catalogue and Compile, the debugger run (T5) ==="
 python3 -I psi/test_tutorial.py
 
+echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
+python3 -I psi/test_chal.py
+
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh
 

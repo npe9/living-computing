@@ -208,7 +208,7 @@ SYSTEM = [
      'PARTIAL', 'stand-in binds C-f/C-b and the mark key in the live view (`tools/simpos_live.py`); `docs/simpos/subsystems/pmacs.md` reconstructs it',
      'B1: edit, save and reload a file through the stand-in FS; detail in `docs/recreation_plan.md`', 'RUNS-NO-ORACLE'),
     ('Y3', 'Compile, catalogue and run an ESP program inside SIMPOS', 'espc OURS (`psi/espc.py`), offline only',
-     'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); no run-time compile/catalogue (`:make_class_object(#library, ..)` missing, apps_plan §4 CHAL)',
+     'PARTIAL', 'espc compiles held ESP offline into templates kl0 runs (MENDELS 121 classes); at run time the held Librarian copy catalogues a generated class through espc (CHAL\'s meeting.cal, 2026-12-08, psi/readme/chal.md); no shell or menu command for it',
      'B1: espc inside kl0\'s library, driven from the shell/menu; first program CHAL\'s meeting.cal (printed session)', 'RUNS-MATCHES'),
     ('Y4', 'SIMPOS shell, login.com Top Menu, command level', 'held `login.com` (psdpim); shell lost',
      'PARTIAL', 'login.com menu items start stand-ins; the debugger item gives the ESP listener (`docs/simpos/README.md` step 3o); MENDELS reaches its Top Menu in the live view',
@@ -321,10 +321,16 @@ def build():
             note = '; held ICOT objects fts/qxt/sancho2/tour.ptf run on kl0 before espc output'
         if name == 'kappa2':
             note = '; held ICOT object kappa.ptf'
+        cls, st, nxt = 'NOT-RUN', f'census only: {c["missing"]} SIMPOS classes missing, {c["beyond"]} beyond MENDELS, {c["bi_beyond"]} built-ins beyond (apps_plan.md §1 E5){note}', 'B1 (SIMPOS basics), then its census gap'
+        if name == 'chal':
+            # 2026-12-08 (psi/readme/chal.md, psi/test_chal.py)
+            cls = 'DONE'
+            st = ('the README\'s session runs to halt on kl0 with the stand-ins; both meetings\' solutions '
+                  'match the README as sets (RUNS-MATCHES; differences listed in psi/readme/chal.md)')
+            nxt = 'none (the clock, the atom order: psi/readme/chal.md)'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
-                        ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', 'NOT-RUN',
-                        f'census only: {c["missing"]} SIMPOS classes missing, {c["beyond"]} beyond MENDELS, {c["bi_beyond"]} built-ins beyond (apps_plan.md §1 E5){note}',
-                        'B1 (SIMPOS basics), then its census gap', 'RUNS-MATCHES' if name == 'chal' else 'RUNS-NO-ORACLE',
+                        ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
+                        'RUNS-MATCHES' if name == 'chal' else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

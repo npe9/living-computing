@@ -1,0 +1,262 @@
+"""SIMPOS methods the SIMPOS-only ESP applications need (docs/apps_plan.md
+§4; CHAL, IFS No.15, psi/chal.py, 2026-12-08), as kl0 models (Python):
+stand-ins, NOT SIMPOS, whose classes are lost.  Each has its grade in
+LABELS and its sources in its docstring.  Installed by kl0.py beside
+psi/librarian_simpos.py.
+
+The text of a standard_io_buffer is psi/mendels_simpos.py's: a Python
+string in the slot `text`, a newline the character '\\n' (that module's
+putl/2), read from the slot `position`.
+"""
+import re
+
+import esp_reader
+
+LABELS = {
+    ('simpos##pmacs_window', 'class', 'term_of_line', 6):
+        'OURS (term_of_line/5, psi/kl1graph_simpos.py, read with the window\'s operator pool when one '
+        'was asked for, as a standard_io_buffer reads, owner decision 2026-12-01)',
+    ('simpos##standard_io_buffer', 'instance', 'putf', 3):
+        'INTERPOLATED (selector and the argument list USAGE docs/simpos/subsystems/window.md §2.4 putf/3, '
+        'cil ds_bep.esp:1484; the directives the window.md table\'s, INFERENCE from kwic\'s '
+        're-implementation fncSPutf.esp; the forms taken \\n \\Nn \\Nb \\d \\Nd \\s \\q \\c, any other '
+        'refused: OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'putc', 2):
+        'INTERPOLATED (selector and meaning USAGE window.md §2.4 putc/2 "write one character", PRINTED '
+        'Giho 8609 p20; code 10 (key#lf) the newline: INFERENCE; body OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'text_string', 2):
+        'OURS (not a SIMPOS method: the whole text as one string, for the stand-in windows\' putt/2 and '
+        'putf/3, standin/pmacs_window.esp)',
+    ('simpos##library', 'class', 'make_class_object', 2):
+        'INTERPOLATED (selector and order HELD, pimfep pimos_string_io_invoker local get_class_object/3 '
+        '@5a-86: check_info(template_file), then make_class_object/2, then get_class_object/3, so it makes '
+        'the class object of a class whose template is in the library: docs/simpos/source_check_2026-11-24.md; '
+        'body OURS: succeeds for a class loaded here, refuses another)',
+    ('simpos##standard_io_buffer', 'instance', 'end_of_input', 1):
+        'INTERPOLATED (selector USAGE window.md §2.4 end_of_input/1, the held COPY of library_utility, '
+        'cil ds_bep.esp catalogue_by_tap; as standard_input_file end_of_input/1 (kl0): succeeds when '
+        'what is left after the read position holds no term, here only layout or comments: OURS)',
+    ('simpos##pmacs_window', 'class', 'term_text', 4):
+        'OURS (not a SIMPOS method: putt/2\'s text for a window, simpos_files.unparse with the window\'s '
+        'operator pool over the system operators; that a window\'s putt/2 writes with its pool\'s operators '
+        'KNOWN-PLAINTEXT, CHAL\'s README session `p(wed)*p(tue) = 1++p(tue)++p(wed) .`, `++` an operator only '
+        'CHAL\'s add_op/1 puts in the window\'s pool)',
+    ('simpos##directory', 'class', 'current_directory', 3):
+        'INFERENCE (selector and order USAGE CHAL file.esp:43-45 get_current_dir/2 `:current_directory('
+        '#directory, _, Dir)`, Dir appended with ">" and a file name, control.esp:941-945; the first '
+        'argument UNKNOWN, not read; Dir the full name of the directory a name with no logical name is '
+        'looked up in, the process world\'s default (kl0 world_aliases): OURS)',
+}
+
+
+def install(models, K):
+    """Add the methods to kl0's SIMPOS_MODELS.  A send's arguments are in
+    m.x[0..] after the receiver, the receiver last."""
+    import kl1graph_simpos as KG
+
+    def buf(m, i):
+        b = K.deref(m.x[i])
+        if not isinstance(b, K.Instance):
+            raise K.Refusal('simpos', 'standard_io_buffer: receiver %r' % (b,))
+        return b
+
+    def text(m, b):
+        t = K.deref(m.get_slot(b, 'text'))
+        return t.text if isinstance(t, K.Str) else ''
+
+    def set_text(m, b, s):
+        v = K.Str('')
+        v.text = s
+        m.set_slot(b, 'text', v)
+
+    def term_of_line(m):
+        """:term_of_line(#pmacs_window, W, Line, ^Term, Vi, ^Vo) -- OURS:
+        term_of_line/5 (kl1graph_simpos) with the operators of W's pool
+        when W was asked for one (get_parsing_operator/2, standin/
+        pmacs_window.esp; kl0 Machine.input_pool), else term_of_line/5
+        itself.  CHAL (control.esp do/2) asks its window for the pool,
+        adds its operators (add_op/1: `:` xfx 900, `::=`, `<->` ...) and
+        reads each goal typed with gett/4 (get_term/3)."""
+        w = K.deref(m.x[0])
+        pool = m.input_pool(w) if isinstance(w, K.Instance) else None
+        line = K.deref(m.x[1])
+        if not isinstance(line, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(line, K.Var) else 'simpos',
+                            'pmacs_window term_of_line/6 of %r' % (line,))
+        text_ = line.text.strip()
+        try:
+            toks = esp_reader.tokens_ops(text_)
+            if toks and toks[-1][0] == 'end':
+                toks = toks[:-1]
+            ops = esp_reader.op_table(KG.CLAUSE_OPS if pool is None else pool)
+            r = esp_reader.OpReader(K, toks, ops)
+            t = r.term(1200)
+            if r.i != len(r.t):
+                raise ValueError('reader: trailing %r' % (r.t[r.i:],))
+        except ValueError as e:
+            if not hasattr(m, 'unread'):
+                m.unread = []
+            m.unread.append((text_, str(e)))
+            return m.fail()
+        vo = m.x[3]
+        for name, var in reversed(list(r.vars.items())):
+            vo = K.Cons(K.Vec([K.Str(name), var]), vo)
+        return m.proceed() if (m.unify(m.x[2], t) and m.unify(m.x[4], vo)) else m.fail()
+
+    DIRECTIVE = re.compile(r'\\([0-9.]*)(<?)([A-Za-z])')
+
+    def putf3(m):
+        """:putf(Buf, Format, Args) -- Format's text with its directives
+        replaced (LABELS): `\\n` (`\\Nn`) N newlines, `\\Nb` N blanks, `\\d`
+        an integer (`\\Nd` right-justified in N columns, INFERENCE), `\\s`
+        a string, `\\q` a term as putt/2 writes it, `\\c` a character code;
+        Args a list taken in order.  CHAL: control.esp show_watch/2
+        `:putf(W, "\\n\\2b\\dmsec\\n", [Millisecond])`, the README's
+        `  1011msec` between empty lines (KNOWN-PLAINTEXT for \\n, \\2b and
+        \\d)."""
+        import simpos_files
+        b = buf(m, 2)
+        f = K.deref(m.x[0])
+        if not isinstance(f, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(f, K.Var) else 'simpos',
+                            'standard_io_buffer putf/3 format %r' % (f,))
+        args, t = [], K.deref(m.x[1])
+        while isinstance(t, K.Cons):
+            args.append(K.deref(t.args[0]))
+            t = K.deref(t.args[1])
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'standard_io_buffer putf/3 arguments %r' % (t,))
+        fmt, out, i, k = f.text, [], 0, 0
+
+        def arg(d):
+            nonlocal k
+            if k >= len(args):
+                raise K.Refusal('simpos', 'putf/3: %r has more directives than arguments' % fmt)
+            k += 1
+            return args[k - 1]
+        while i < len(fmt):
+            mt = DIRECTIVE.match(fmt, i)
+            if fmt[i] != '\\' or not mt:
+                out.append(fmt[i])
+                i += 1
+                continue
+            ps, left, d = mt.groups()
+            n = int(ps) if ps.isdigit() else None
+            if ps and n is None:
+                raise K.Refusal('simpos', 'putf/3: parameters %r in %r not taken' % (ps, fmt))
+            if d == 'n':
+                out.append('\n' * (1 if n is None else n))
+            elif d == 'b':
+                out.append(' ' * (1 if n is None else n))
+            elif d == 'd':
+                a = arg(d)
+                if not isinstance(a, int) or isinstance(a, bool):
+                    raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                s = str(int(a))
+                out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
+            elif d == 's' and n is None:
+                a = arg(d)
+                if not isinstance(a, K.Str):
+                    raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
+                out.append(a.text)
+            elif d == 'q' and n is None:
+                out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
+            elif d == 'c' and n is None:
+                a = arg(d)
+                if not isinstance(a, int):
+                    raise K.Refusal('simpos', 'putf/3: \\c of %r' % (a,))
+                out.append(char(a))
+            else:
+                raise K.Refusal('simpos', 'putf/3: directive %r in %r not stood in' % (mt.group(0), fmt))
+            i = mt.end()
+        set_text(m, b, text(m, b) + ''.join(out))
+        return m.proceed()
+
+    def putc2(m):
+        """:putc(Buf, Code) -- one character (LABELS)"""
+        b = buf(m, 1)
+        c = K.deref(m.x[0])
+        if not isinstance(c, int) or isinstance(c, bool):
+            raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
+                            'standard_io_buffer putc/2 of %r' % (c,))
+        set_text(m, b, text(m, b) + char(c))
+        return m.proceed()
+
+    def char(c):
+        """the buffer text's character for code C (10 the newline)"""
+        if c == 10:
+            return '\n'
+        s = K.Str('')
+        s.set_codes([c])
+        return s.text
+
+    def text_string(m):
+        """:text_string(Buf, ^String) -- OURS: the buffer's whole text, a
+        newline code 10 (esp_reader.text_codes)"""
+        b = buf(m, 1)
+        s = K.Str('')
+        s.set_codes(esp_reader.text_codes(K, text(m, b)))
+        return m.proceed() if m.unify(m.x[0], s) else m.fail()
+
+    def make_class_object(m):
+        """:make_class_object(#library, Name) -- LABELS.  CHAL: control.esp
+        do/2 `:make_class_object(#library, solver)` before
+        `:get_class_object(#library, solver, Solver)`; exe/4 the same for
+        `solver(X)`.  Every class here is loaded with its object (OURS), so
+        a class this library has succeeds and any other is refused, as
+        get_class_object/3 refuses one (kl0 library_get_class_object)."""
+        name = K.deref(m.x[0])
+        if not isinstance(name, K.Atom):
+            raise K.Refusal('unbound argument' if isinstance(name, K.Var) else 'simpos',
+                            'library make_class_object/2 on %r' % (name,))
+        if m.lib_class_named(name.name) is None:
+            raise K.Refusal('simpos', 'library make_class_object/2: %s is not loaded' % name.name)
+        return m.proceed()
+
+    def current_directory(m):
+        """:current_directory(#directory, _, ^Dir) -- LABELS"""
+        _aliases, default = m.world_aliases()
+        root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+        node = m.fs_lookup(root, default + ':', 0) if default is not None else None
+        if not isinstance(node, K.Instance):
+            raise K.Refusal('simpos', 'directory current_directory/3: no default directory (world default %r)'
+                            % (default,))
+        name = K.deref(m.get_slot(node, 'full_name'))
+        if not isinstance(name, K.Str):
+            raise K.Refusal('simpos', 'directory current_directory/3: full name %r' % (name,))
+        return m.proceed() if m.unify(m.x[1], name) else m.fail()
+
+    def end_of_input(m):
+        """:end_of_input(Buf) -- LABELS"""
+        b = buf(m, 0)
+        pos = K.deref(m.get_slot(b, 'position'))
+        rest = text(m, b)[pos if isinstance(pos, int) else 0:]
+        rest = re.sub(r'%[^\n]*', '', rest)
+        return m.proceed() if not rest.strip() else m.fail()
+
+    models[('simpos##standard_io_buffer', 'instance', 'end_of_input', 1)] = end_of_input
+    def term_text(m):
+        """:term_text(#pmacs_window, W, Term, ^String) -- LABELS.  The
+        pool's operators over simpos_files.write_ops(), the newest entry
+        of a name and kind winning (as esp_reader.op_table reads)."""
+        import simpos_files
+        w = K.deref(m.x[0])
+        pool = m.input_pool(w) if isinstance(w, K.Instance) else None
+        ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
+        for name, typ, pr in reversed(pool or []):
+            if name in (',', '|'):
+                continue
+            ops.setdefault(name, {})[esp_reader.kind_of(typ)] = (pr, typ)
+        s = K.Str('')
+        s.set_codes(esp_reader.text_codes(K, simpos_files.unparse(K, m.x[1], who='pmacs_window', ops=ops)))
+        return m.proceed() if m.unify(m.x[2], s) else m.fail()
+
+    models[('simpos##pmacs_window', 'class', 'term_text', 4)] = term_text
+    models[('simpos##directory', 'class', 'current_directory', 3)] = current_directory
+    models[('simpos##library', 'class', 'make_class_object', 2)] = make_class_object
+    models[('simpos##pmacs_window', 'class', 'term_of_line', 6)] = term_of_line
+    C = 'simpos##standard_io_buffer'
+    models[(C, 'instance', 'putf', 3)] = putf3
+    models[(C, 'instance', 'putc', 2)] = putc2
+    models[(C, 'instance', 'text_string', 2)] = text_string

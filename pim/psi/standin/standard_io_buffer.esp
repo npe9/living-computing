@@ -55,4 +55,11 @@ attribute operators := 0;
 % LABEL: INFERENCE (USAGE; the body OURS)
 :set_parsing_operator(B, P) :- B!operators := P;
 
+% :putl(B) -- a newline: putl/2 with the empty line (psi/
+% mendels_simpos.py: the newline before the line, none on an empty
+% buffer).  CHAL (2026-12-08): translate.esp:59, 64, 69, 252 end each
+% line of the class text it writes with it.
+% LABEL: INTERPOLATED (INFERENCE: selector USAGE window.md §2.4 putl/1; the body OURS)
+:putl(B) :- :putl(B, "");
+
 end.

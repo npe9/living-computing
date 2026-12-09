@@ -629,6 +629,16 @@ class MacroBank:
 # source terms to values
 
 ARITH = ('+', '-', '*', '/')
+# `X mod Y` and `X div Y` (CHAL, IFS No.15, 2026-12-08: long.esp mul1/5,
+# div1/6 `D2 = (D1*M+C) mod R`).  Before, espc had no rule for them and
+# compiled `X mod Y` as the structure mod(X, Y) (and refused it inside a
+# structure, `head term`): a silent wrong value.  PRINTED, the macro table
+# (program-e.tex:7194-7195): `X div Y` generates divide_with_remainder(X,
+# Y,Z,_), `X mod Y` divide_with_remainder(X,Y,_,Z); KNOWN-PLAINTEXT, the
+# instruction: kl0_opcodes.tsv row 44's witness IS the macro, paragraph
+# bar_v.esp:333 `N mod 6 = 0` held as `44 00 02 02` and the cell
+# `03000000` (Espc.arith); the register choice OURS
+DIVMOD = ('mod', 'div')
 
 
 class Unit:
@@ -737,6 +747,8 @@ def classify(t, unit):
                 return quoted(a[2][0], unit, True)
             return quoted(a, unit, f == '``')
         if f in ARITH and len(args) == 2:
+            return ('arith', f, classify(args[0], unit), classify(args[1], unit))
+        if f in DIVMOD and len(args) == 2:
             return ('arith', f, classify(args[0], unit), classify(args[1], unit))
         if f == '-' and len(args) == 1:
             v = classify(args[0], unit)
@@ -962,6 +974,25 @@ BUILTINS = {
     # since step 3i), not emitted by espc before; MENDELS reduce.esp:384
     # heap_to_stack/2
     ('new_stack_vector', 2): ('1a', ('out', 'in')),
+    # CHAL (IFS No.15, 2026-12-08): stack_to_heap_vector(S, ^H) and
+    # heap_to_stack_vector(H, ^S) are blt 3e and 3f, the freeze/melt rows
+    # above.  KNOWN-PLAINTEXT: utter source/Tour/POOL.esp:99-108 (held
+    # IFS source) stack_to_heap/2 and heap_to_stack/2, one call each, are
+    # held as tour##tt_renew_pool stack_to_heap/2 @fc `blt 3e 02 02 00`
+    # and heap_to_stack/2 @e9 `blt 3f 02 02 00` (utter PTF/tour.ptf,
+    # `librarian.py class tour##tt_renew_pool --listing`); the meaning is
+    # the rows' (a copy, its vectors made heap or stack ones), so CHAL's
+    # constraint hierarchy kept in a class slot (chal.esp:21-24) is a
+    # frozen copy
+    ('stack_to_heap_vector', 2): ('3e', ('in', 'out')),
+    ('heap_to_stack_vector', 2): ('3f', ('in', 'out')),
+    # CHAL (2026-12-08): list_to_vector(L, ^V, ^Tail), blt 6f, the row
+    # KNOWN-PLAINTEXT since step 3k (kappa2 KP_UPTACC.ESP:224-227, held
+    # @6eb `6f 01 02 00`) and run by kl0 since then, not emitted by espc
+    # before (CHAL control.esp exe_goal/5, translate.esp enter_var_arg1/6
+    # pass `[]` as Tail: a constant output, unified after the instruction
+    # as bind_out does for any output)
+    ('list_to_vector', 3): ('6f', ('in', 'out', 'out')),
 }
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
@@ -973,9 +1004,18 @@ BUILTINS = {
 # `Count =\\= 0,!,` is held as bar_v draw_element/8 @38b-38c `pmi a7 0a 00
 # 00`, `blt 65 09 0a 00` (MENDELS's phase drives, 2026-12-01: top_down.esp
 # :244 read_load_menu/3's `Command2 =\\= abort`, the library part's expand)
+# `X =:= Y` (CHAL, IFS No.15, 2026-12-08: long.esp powz/6, pown/5): the
+# generated predicate identical(X, Y) is PRINTED (program-e.tex:7163, the
+# collating-sequence table, beside `X =\\= Y`'s not_identical(X, Y), which
+# is blt 65 above, KNOWN-PLAINTEXT); blt 64 is the row identical_64
+# (kl0_opcodes.tsv, KNOWN-PLAINTEXT, kl0 op 64 since then) and the held
+# microcode's mnemonic table names 164 IDENT beside 165 noIDENT
+# (asm/pu_sysinit.py --mnemonics).  That `=:=` compiles to blt 64 is
+# INFERENCE from the two names and the 64/65 pairing (no held `=:=` cell)
 COMPARE = {'==': ('62', False), '\\==': ('65', False), '=\\=': ('65', False),
+           '=:=': ('64', False),
            '<': ('66', False), '>': ('66', True), '=<': ('67', True), '>=': ('67', False)}
-UNWITNESSED_GOALS = {'=:=', '@<', '@>', '@=<', '@>=', '=..'}
+UNWITNESSED_GOALS = {'@<', '@>', '@=<', '@>=', '=..'}
 # built-ins written by name that are a comparison macro's generated
 # predicate: compiled as that operator.  equal/2 (MENDELS's bind_win.esp
 # compare_name/2, 2026-11-28): PRINTED, program-e.tex:7161 (the
@@ -1655,7 +1695,25 @@ class ClauseCompiler:
                 R.set(r, ('perm', name))
                 return r
             if name not in self.seen:
-                raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
+                # a SINGLETON (a variable occurring once in the clause) as a
+                # built-in's input is a new variable (CHAL, IFS No.15,
+                # 2026-12-08: held alg.esp:426 `compare_lpp(_,_,>) :-
+                # P1>P2, !;` and translate.esp:719 `(atomic(Y);unbound(X))`,
+                # slips in held source that the PSI compiled; before, the
+                # whole predicate was refused and every caller with it).
+                # pmi a1 puts a new variable, the never_bound_identity form
+                # (KNOWN-PLAINTEXT there for `==`); for any other built-in
+                # INFERENCE.  At run time kl0's built-ins refuse an unbound
+                # where they need a value, so the clause is loud only if
+                # reached (unbound/1 succeeds on it).  A variable bound
+                # later in the clause still refuses here, as before
+                if sum(c.get(name, 0) for c in self.counts.values()) != 1:
+                    raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
+                r = pick()
+                a.pmi(0xa1, r, r)
+                self.seen.add(name)
+                R.set(r, ('var', name))
+                return r
             return R.where[name]
         if k == 'atom' and v[1] != '{}':
             r = pick()
@@ -1782,12 +1840,14 @@ class ClauseCompiler:
         op, x, y = v[1], v[2], v[3]
         if op == 'neg':
             return self.negate(x, prefer, avoid)
-        if x[0] == 'int' and y[0] == 'int':
+        if x[0] == 'int' and y[0] == 'int' and op not in DIVMOD:
             val = {'+': x[1] + y[1], '-': x[1] - y[1], '*': x[1] * y[1],
                    '/': x[1] // y[1] if y[1] else None}[op]
             if val is None:
                 raise CompileRefusal('arithmetic', 'division by zero')
             return self.to_reg(('int', val), prefer)
+        if op in DIVMOD:
+            return self.divmod_(op, x, y, prefer, avoid)
         if op in ('+', '*') and x[0] == 'int' and y[0] != 'int':
             x, y = y, x
         imm = {'+': 0x45, '-': 0x46, '*': 0x48, '/': 0x49}
@@ -1842,6 +1902,38 @@ class ClauseCompiler:
             self.consume(y, yr)
             return r
         raise CompileRefusal('arithmetic X%sY' % op, 'on two registers')
+
+    def divmod_(self, op, x, y, prefer, avoid):
+        """`X mod Y` / `X div Y` (DIVMOD): blt 44 X Y Q and the cell R << 24
+        (kl0_opcodes.tsv row 44, the `mod` macro's own witness, bar_v.esp
+        :333 `44 00 02 02`, `03000000`).  The witness writes the quotient
+        over Y's register and the remainder to a fresh one; here (OURS,
+        so that no live register is written) X and Y are read where they
+        are, and both results go to fresh registers: the one the macro
+        names (the remainder for mod, the quotient for div) is the value,
+        the other is dropped"""
+        R = self.R
+        xr = self.to_reg(x, scratch=False)
+        xh = R.holder.get(xr)
+        if not (x[0] == 'var' and xh in (('var', x[1]), ('pvar', x[1]))):
+            R.set(xr, ('val', 'rhs'))
+        yr = self.to_reg(y, scratch=False)
+        yh = R.holder.get(yr)
+        if not (y[0] == 'var' and yh in (('var', y[1]), ('pvar', y[1]))):
+            R.set(yr, ('val', 'rhs'))
+        out = prefer if prefer is not None and R.free(prefer) else R.lowest(avoid)
+        R.set(out, ('val', 'arith'))
+        other = R.lowest(set(avoid or ()) | {out})
+        R.set(xr, xh)
+        R.set(yr, yh)
+        self.consume(x, xr)
+        self.consume(y, yr)
+        q, r = (other, out) if op == 'mod' else (out, other)
+        self.asm.blt(0x44, xr, yr, q)
+        self.asm.items.append(('cell', 0x00, 0, r << 24))
+        R.drop(other)
+        R.set(out, ('val', 'arith'))
+        return out
 
     def negate(self, x, prefer, avoid):
         """-X on a non-constant: blt 47 X R 00, R := -X (classify's 'neg';
@@ -2532,8 +2624,31 @@ class ClassCompiler:
                 raise CompileRefusal(':Class:m()', 'instance method of a named class')
             raise CompileRefusal('method call', 'malformed :%r' % (m[:2],))
         if f == ':' and len(args) == 2:
+            # `C:m(#C, ...)` (CHAL, IFS No.15, 2026-12-08: its translator
+            # writes every constraint as `bool:=(#bool, X, Y, In, Out, W)`
+            # and soft/2 as `chal:soft(#chal, ...)`, atom_method/5).
+            # PRINTED (ESPtex program-e.tex:1489-1504, "Class method call
+            # with class name specified"; :7233): the class method of the
+            # named class is called, the first argument the class object,
+            # the named class a parent of (or the class of) that object.
+            # When the first argument is `#C` itself, that is the method
+            # a plain `:m(#C, ...)` calls, so it is compiled as that send
+            # (INFERENCE: no held cell of the named form is witnessed).
+            # Any other receiver still refuses.
+            c, m = args
+            nm = espscan.name_of(c)
+            if nm and m[0] == 'cmp' and m[2]:
+                rv = classify(m[2][0], u)
+                if rv[0] == 'class' and rv[1] == u.qualify(nm[0], nm[1]):
+                    vals = [classify(x, u) for x in m[2]]
+                    regs = vals[1:] + vals[:1]
+                    return [Goal('send', name=m[1], args=regs, vars=self.vcount(vals))]
             raise CompileRefusal('Class:m()', 'class method of a named class')
-        if f in ('=', 'is') and len(args) == 2:
+        # unify(X, Y) (CHAL, 2026-12-08: long.esp divn/6): PRINTED as the
+        # predicate `X = Y` and `X is Y` generate (program-e.tex:7149,
+        # "Unification": unify(X,Y)), so compiled as `=` (INFERENCE: no
+        # held cell of a call by name); a local unify/2 is a call
+        if (f in ('=', 'is') or f == 'unify' and ('unify', 2) not in self.locals_) and len(args) == 2:
             l, r = classify(args[0], u), classify(args[1], u)
             fresh = never_bound_slot_object(t, outside) if f == '=' else set()
             vs = self.vcount([l, r])
@@ -2562,7 +2677,12 @@ class ClassCompiler:
         # the comparisons are binary: a goal of another arity with such a
         # name is a call (kl1graph exec.esp:341 `'=:='(X,Y,Res)`, its own
         # local '=:='/3, 2026-12-03)
-        if f in UNWITNESSED_GOALS and len(args) == 2:
+        # a local of the class with that name and arity is a call to it
+        # (CHAL, IFS No.15, 2026-12-08: control.esp and translate.esp each
+        # define their own local '=..'/2 and call it as `'=..'(T, L)`; the
+        # ESP manual's macro tables, program-e.tex:7140-7200, have no
+        # `=..`.  INFERENCE, as a local shadows a built-in below)
+        if f in UNWITNESSED_GOALS and len(args) == 2 and (f, 2) not in self.locals_:
             raise CompileRefusal('comparison %s' % f, 'no witness of what it compiles to')
         if f == ':=' and len(args) == 2:
             lhs = args[0]
