@@ -634,6 +634,7 @@ INIT_COUNT = 89
 INIT_PENO = (0xa0000000, (0, 0))      # (10 : 0) peno, PE 0's number
 INIT_A0 = (0xa0, (0, 1))              # pmp_pes (u3_goals.PARAM_A0: OURS 0)
 INIT_NOT_WRITTEN = (0xb8, 0xb9)       # wpkbb, wpkbl
+INIT_PECXY = ((0xa4, (0, 1)), (0xa5, (0, 1)))   # pecx, pecy (ref/pu/f4_count.pecxy_words)
 
 
 def pe0_param_words():
@@ -649,6 +650,8 @@ def check_init(w=None):
     return [('init: %d words' % INIT_COUNT, len(w) == INIT_COUNT, '%d words' % len(w)),
             ('init: peno (10 : 0)', w.get(INIT_PENO[0]) == INIT_PENO[1], repr(w.get(INIT_PENO[0]))),
             ('init: pmp_pes [a0]', w.get(INIT_A0[0]) == INIT_A0[1], repr(w.get(INIT_A0[0]))),
+            ('init: pecx / pecy [a4] [a5]', all(w.get(a) == v for a, v in INIT_PECXY),
+             repr([w.get(a) for a, _v in INIT_PECXY])),
             ('init: wpkbb / wpkbl not written', not any(a in w for a in INIT_NOT_WRITTEN),
              ' '.join('%x' % a for a in INIT_NOT_WRITTEN if a in w) or 'none')]
 

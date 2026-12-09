@@ -14,7 +14,7 @@ typedef Bit#(4) Rdg;
 function Bool wShift(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0ed5, 'h0ef5, 'h1d9d, 'h1da0, 'h1da2, 'h1da5, 'h1ee8, 'h1ef7, 'h2093, 'h219c, 'h21b3, 'h21c0, 'h21d8, 'h21d9, 'h21e0, 'h21e6, 'h21ed, 'h21fb, 'h24dd, 'h24e5, 'h24e7, 'h24ed, 'h251d, 'h251e, 'h2526, 'h252a, 'h252b, 'h252c, 'h252f, 'h2530, 'h2533, 'h2534, 'h26f1, 'h2983, 'h3ae3, 'h3ae7, 'h3af2, 'h3c46, 'h3c4c, 'h3c57, 'h3c5c, 'h4c18, 'h4c28, 'h4cc5, 'h4cc6, 'h4d3d, 'h615c: True; default: False; endcase;  // @ GSET_SHIFT_WORDS base
   Bool blt = case (u) 'h4e91, 'h4e94, 'h4e96, 'h4ede: True; default: False; endcase;  // @ GSET_SHIFT_WORDS blt
-  Bool fam = case (u) 'h1aeb, 'h1ea0, 'h1f07, 'h2156, 'h255a, 'h255f, 'h2586, 'h258b, 'h2591, 'h2594, 'h2595, 'h2596, 'h2597, 'h2599, 'h259d, 'h25a2, 'h25a4, 'h25a8, 'h25af, 'h25b0, 'h25b3, 'h25b4, 'h25b6, 'h25b9, 'h25ba, 'h25bd, 'h25be, 'h25bf, 'h25c3, 'h320c, 'h3636, 'h3680, 'h3682, 'h3688, 'h368a, 'h368b, 'h368c, 'h368e, 'h3690, 'h3696, 'h3698, 'h3699, 'h37b5, 'h37b8, 'h37ba, 'h37bd, 'h37bf, 'h37ce, 'h37d2, 'h37d9, 'h37dc, 'h37e0, 'h37e4, 'h37e7, 'h4c08, 'h4c6a, 'h4ce4, 'h4ce5, 'h5082, 'h5092, 'h5096, 'h50a3, 'h50a8, 'h50ab, 'h50b2, 'h50b3, 'h51fa, 'h51ff, 'h5430, 'h5431, 'h5432, 'h5486, 'h5491, 'h54a8, 'h54ae, 'h54ba, 'h5541, 'h5544, 'h5549, 'h554a, 'h55ac, 'h55c4, 'h56e2, 'h56ff, 'h5702, 'h5703, 'h570b, 'h570d, 'h571b, 'h60fb, 'h6101, 'h61ce, 'h61d6, 'h61d7, 'h61e0, 'h638d, 'h638e: True; default: False; endcase;  // @ GSET_SHIFT_WORDS fam
+  Bool fam = case (u) 'h156c, 'h171c, 'h1aeb, 'h1ea0, 'h1f07, 'h2156, 'h255a, 'h255f, 'h2586, 'h258b, 'h2591, 'h2594, 'h2595, 'h2596, 'h2597, 'h2599, 'h259d, 'h25a2, 'h25a4, 'h25a8, 'h25af, 'h25b0, 'h25b3, 'h25b4, 'h25b6, 'h25b9, 'h25ba, 'h25bd, 'h25be, 'h25bf, 'h25c3, 'h320c, 'h3636, 'h3680, 'h3682, 'h3688, 'h368a, 'h368b, 'h368c, 'h368e, 'h3690, 'h3696, 'h3698, 'h3699, 'h37b5, 'h37b8, 'h37ba, 'h37bd, 'h37bf, 'h37ce, 'h37d2, 'h37d9, 'h37dc, 'h37e0, 'h37e4, 'h37e7, 'h4c08, 'h4c6a, 'h4ce4, 'h4ce5, 'h5082, 'h5092, 'h5096, 'h50a3, 'h50a8, 'h50ab, 'h50b2, 'h50b3, 'h51fa, 'h51ff, 'h5430, 'h5431, 'h5432, 'h5486, 'h5491, 'h54a8, 'h54ae, 'h54ba, 'h5541, 'h5544, 'h5549, 'h554a, 'h55ac, 'h55c4, 'h56e2, 'h56ff, 'h5702, 'h5703, 'h570b, 'h570d, 'h571b, 'h60fb, 'h6101, 'h61ce, 'h61d6, 'h61d7, 'h61e0, 'h638d, 'h638e: True; default: False; endcase;  // @ GSET_SHIFT_WORDS fam
   Bool pkt = case (u) 'h035f, 'h21df, 'h41ee, 'h41fb, 'h41fc, 'h41fe, 'h424a, 'h424e, 'h46f5, 'h4829, 'h482f, 'h4835: True; default: False; endcase;  // @ GSET_SHIFT_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -32,7 +32,7 @@ endfunction
 function Bool wCnd1(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1d94, 'h1e7e, 'h24d4, 'h24d8, 'h24d9, 'h2981, 'h2989, 'h2992, 'h3af0, 'h3af6, 'h3af9, 'h5020, 'h502c: True; default: False; endcase;  // @ CND1_WORDS base
   Bool blt = case (u) 'h4e8a: True; default: False; endcase;  // @ CND1_WORDS blt
-  Bool fam = case (u) 'h1ea1, 'h254d, 'h257a, 'h2593, 'h25a3, 'h25bc, 'h25c1, 'h29c8, 'h29d0, 'h29d8, 'h29e0, 'h30b9, 'h3613, 'h361f, 'h363b, 'h363c, 'h369c, 'h36bd, 'h36be, 'h36c0, 'h36d7, 'h36e1, 'h36f0, 'h371d, 'h3720, 'h3721, 'h3729, 'h3775, 'h377d, 'h377e, 'h37b6, 'h50ad, 'h50bb, 'h50d8, 'h50db, 'h50f8, 'h50fb, 'h511e, 'h5120, 'h5126, 'h5168, 'h51e2, 'h51f0, 'h5403, 'h5861, 'h603b, 'h6040, 'h6057, 'h6071, 'h6147, 'h614c, 'h617c, 'h618f, 'h666d: True; default: False; endcase;  // @ CND1_WORDS fam
+  Bool fam = case (u) 'h1699, 'h1ea1, 'h254d, 'h257a, 'h2593, 'h25a3, 'h25bc, 'h25c1, 'h29c8, 'h29d0, 'h29d8, 'h29e0, 'h30b9, 'h3613, 'h361f, 'h363b, 'h363c, 'h369c, 'h36bd, 'h36be, 'h36c0, 'h36d7, 'h36e1, 'h36f0, 'h371d, 'h3720, 'h3721, 'h3729, 'h3775, 'h377d, 'h377e, 'h37b6, 'h50ad, 'h50bb, 'h50d8, 'h50db, 'h50f8, 'h50fb, 'h511e, 'h5120, 'h5126, 'h5168, 'h51e2, 'h51f0, 'h5403, 'h5861, 'h603b, 'h6040, 'h6057, 'h6071, 'h6147, 'h614c, 'h617c, 'h618f, 'h666d: True; default: False; endcase;  // @ CND1_WORDS fam
   Bool pkt = case (u) 'h46f1, 'h46fb, 'h4707, 'h4709, 'h4832: True; default: False; endcase;  // @ CND1_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -104,7 +104,7 @@ endfunction
 function Bool wPullWrbf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h3ae9, 'h500b: True; default: False; endcase;  // @ PULL_WRBF_WORDS base
   Bool blt = False;  // @ PULL_WRBF_WORDS blt
-  Bool fam = case (u) 'h5060, 'h5432, 'h5579, 'h6099, 'h614f: True; default: False; endcase;  // @ PULL_WRBF_WORDS fam
+  Bool fam = case (u) 'h16ec, 'h5060, 'h5432, 'h5579, 'h6099, 'h614f: True; default: False; endcase;  // @ PULL_WRBF_WORDS fam
   Bool pkt = False;  // @ PULL_WRBF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -113,7 +113,7 @@ endfunction
 function Bool wAdf3(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h0d95, 'h0da2, 'h0dab, 'h3c7f, 'h3d02, 'h3d5c, 'h3d64, 'h3d92, 'h3e3e: True; default: False; endcase;  // @ ADF3_WORDS base
   Bool blt = False;  // @ ADF3_WORDS blt
-  Bool fam = case (u) 'h0da3, 'h0db0, 'h0dd3, 'h25a4: True; default: False; endcase;  // @ ADF3_WORDS fam
+  Bool fam = case (u) 'h0da3, 'h0db0, 'h0dd3, 'h1f78, 'h1fc5, 'h25a4: True; default: False; endcase;  // @ ADF3_WORDS fam
   Bool pkt = case (u) 'h1f78, 'h1fc5, 'h46fe: True; default: False; endcase;  // @ ADF3_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -158,7 +158,7 @@ endfunction
 function Bool wSub1(Rdg m, Bit#(16) u);
   Bool base = False;  // @ SUB_WITH_ONE_WORDS base
   Bool blt = False;  // @ SUB_WITH_ONE_WORDS blt
-  Bool fam = case (u) 'h508e, 'h5094, 'h517e, 'h5187, 'h544d: True; default: False; endcase;  // @ SUB_WITH_ONE_WORDS fam
+  Bool fam = case (u) 'h1f63, 'h508e, 'h5094, 'h517e, 'h5187, 'h544d: True; default: False; endcase;  // @ SUB_WITH_ONE_WORDS fam
   Bool pkt = case (u) 'h1f63, 'h4704, 'h482b: True; default: False; endcase;  // @ SUB_WITH_ONE_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
