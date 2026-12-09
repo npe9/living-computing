@@ -153,13 +153,18 @@ every bench of `run_pimm_lockstep.sh`. The runner is
    - Done: as stage 1, with the M / A trace lines in the same order.
 3. **Reads without allocation**: read_variable, get_value,
    get_bound_value, the switches and waits (the S stage's tag dispatch
-   from the TGT, deref), less_than, add, the guards. About 90M.
+   from the TGT, deref), less_than, add, the guards.
    - Needs a split-phase `PuMem` read (an interface change to
      `mkKl1Pu`; the BDPI store gets the same interface, so
      `run_pu_lockstep.sh` stays at 23 runs PASS).
    - Needs a Bluespec S stage for the `s_tag`, `x_tdar`, `s_odpf*`
      forms in place of `setup.py`'s pokes, with the data box as the S
      stage's dereference.
+   - Needs the reading groups. The box's `reset` leaves MODE at 0, so
+     a kind whose reading is word-scoped under blt / fam / pkt
+     (`PimKl1PuWords.bsv`) stops in the core. The box must set MODE as
+     `u4_lockstep.mode_of` does, or the readings must be made
+     unconditional first.
    - Done: byte-identical, per kind.
 4. **Clause selection and suspension**: try_me_else, otherwise,
    suspend, the hook chain.
@@ -176,8 +181,25 @@ every bench of `run_pimm_lockstep.sh`. The runner is
      compare, with renaming) or pimf, no longer the hand path.
    - Done: per kind, the u3_goals / f4 runs on the Bluespec core.
 6. **Built-ins**: the rest, family by family, behind F3's readings.
-   Then the hand-written arms go, and `mkPimmExec` becomes the
-   D/A/S stages around the PU (U4 done).
+   Then the hand-written arms go where a held routine exists, and
+   `mkPimmExec` becomes the D/A/S stages around the PU.
+
+What becomes of each box (the boxes are the core's, not the firmware's):
+
+| box | taken over by | stays because |
+|---|---|---|
+| `PimmDBox` (deref, unify) | stage 3: the S stage's deref; the routines' own unify (get_value 38a0, 0802 ...) | its S-stage deref may stay as the S stage's |
+| `PimmHBox` (hash_on_constant) | stage 6, the held hash 26e1 (check_hash.py: the same function) | |
+| `PimmGBox` (heap, queue, records) | stage 5, the firmware's allocators and goal stack | |
+| `PimmSBox`, `PimmVBox` (strings, vectors) | stage 6, F3 family (B) | |
+| `PimmMBox` (multiply, divide) | stage 6, F3 family (A) (the ALU loops 24d4, 2525 ...) | |
+| `PimmNBox` (merger) | stage 6: the firmware's merger arms (u3e_merger.py) | |
+| `PimmShBox` (shoen) | stage 6, F3 family (H) in part | create_shoen and the exception path are not run on the held words |
+| `PimmScsiBox` | | its firmware is lost (the box header: OURS); F3 family (D) ends at the board boundary |
+| `PimmPBox` (passive unify) | stage 6, wait_value's routines (38d6-3a40) | |
+| `PimmTBox` (timer) | | the alarm is the PE's (VPIM); set_timer was left by F3 family (H) (`family_h.md`) |
+| `PimmGcBox` | | INFERENCE / OURS throughout (the box header); the firmware's GC is not run |
+| `PimmFBox` (float) | stage 6, F3 family (F) (no FPU chip: the integer ALU) | |
 
 ## Stage 1: the register moves on the held WCS (2026-12-09)
 
@@ -235,6 +257,9 @@ every bench of `run_pimm_lockstep.sh`. The runner is
   - the decode arm's `ifdef` renamed (the define does not reach the
     build): every bench fails on its pinned counts, plus "no
     instruction ran on the PU".
+- The refusal path, injected (`d[31]` test inverted: every stage-1
+  instruction refused, why 9): ground and merge fail, with "U4B
+  REFUSED" on stderr, "E error" in the trace, and "no instruction ran".
 - `bsv/PimKl1Pu.bsv`'s interface and `run_pu_lockstep.sh` are
   unchanged (23 runs, PASS).
 

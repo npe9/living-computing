@@ -33,6 +33,9 @@
 #   define_off   (PimmStages: the decode arm's ifdef renamed) caught by
 #                every bench (PU counts against PINNED) and the
 #                "no instruction ran on the PU" line
+#   refuse_all   (PimmUBox: the decode entry's valid test inverted, every
+#                stage-1 instruction refused, why 9; ground merge) both
+#                fail: "U4B REFUSED" on stderr, "E error" in the trace
 # With arguments: only those benches (a fault injection's quick run).
 # U4B_SRC=dir: build from a private copy of bsv/ (fault injections);
 # U4B_BUILD=dir: objects and outputs there; U4B_OFF_SIM=file: use that
