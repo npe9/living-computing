@@ -119,15 +119,15 @@ SEG_PINNED = {
 }
 # The sweep's result (pypy3 ref/pu/f4_segments.py --sweep DIR --distinct 3000,
 # then --rank DIR TSV --mode spread / distinct; OBSERVED 2026-12-08 on
-# the fourth milestone's code, 560 s wall, the route run dry; the third
+# the fourth milestone's code, 539 s wall, the route run dry; the third
 # milestone's: spread 195 / 118 GAP / 42 DIFF / 35 START-LIMIT / 3,968, distinct
 # 1,187 / 187 / 127 / 10,685 matched, 135 rows): 'spread' = the 201
 # starts of sweep_starts() (195 goal starts); 'distinct' = the first goal
 # start of every goal code the route starts (1501: all of them)
-SWEEP_PINNED = {'segments': 195, 'GAP': 76, 'DIFF': 78, 'START-LIMIT': 41, 'matched': 44012,
-                'top': ('get_value: R19 / the freed cell (the open MAR2 free)', 31),
-                'distinct': 1501, 'd_GAP': 1026, 'd_DIFF': 160, 'd_START-LIMIT': 315,
-                'd_matched': 25907, 'd_rows': 186,
+SWEEP_PINNED = {'segments': 195, 'GAP': 77, 'DIFF': 77, 'START-LIMIT': 41, 'matched': 43999,
+                'top': ('get_value: R19 / the freed cell (DIFF)', 31),
+                'distinct': 1501, 'd_GAP': 1028, 'd_DIFF': 160, 'd_START-LIMIT': 313,
+                'd_matched': 26148, 'd_rows': 182,
                 'd_top': ('read_variable_without_deref, under a shared structure', 76)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
@@ -145,8 +145,11 @@ PROJ_INJECT = {
     'wait_ref_off': (233500,),                       # the guards raise on a REF again
     'soc_else_off': (21088, 30000),                  # switch_on_constant's else arm raises again
     'kept_free': (2980,),                            # an MRB-on value freed through a REFo
+    'suspend_refx_off': (300,),                      # suspend raises on a REFx variable again
+    'suspend_refx_hooko': (300,),                    # the hook word without the REFx's MRB
 }
-PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free')
+PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
+               'suspend_refx_off', 'suspend_refx_hooko')
 
 
 class _Absent:

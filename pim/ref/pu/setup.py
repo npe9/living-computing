@@ -980,7 +980,15 @@ X_TDAR_MAR2 = True
 # run: a REF to a bound word, a chain of two, an MRB on in the chain.
 # switch_on_constant (the same nano-code but TDPF 0, column 7, whose REF
 # byte 12 has its own row 242c) is left without the dereference: open.
-X_TDAR_DEREF = {'switch_on_non_vector'}
+# F4 fourth milestone (2026-12-08): switch_on_constant dereferences too
+# (INFERENCE, OURS form; ref/pu/readme/f4.md "F4, fourth milestone" 3).
+# Without it, a REF to an atom took the else label and 50 MODEL-STARTED
+# segments reached suspend with nothing noted (R18 STALE); with it the
+# held words match through the REF (REFx: A[x] := the atom, MRB off), note
+# an unbound variable (R17 / R18 / SUSPF, 3a33-), and free a REFo's cell
+# with R19 := MAR2 (the open MAR2 item).  f4_arms soc_*; injection
+# 'soc_no_deref' (f4_arms setup:soc_no_deref).
+X_TDAR_DEREF = {'switch_on_non_vector', 'switch_on_constant'}
 X_TDAR_MAR1_PTR = True    # injection 'sonv_mar1_addr' (MAR1 := {INT, the cell})
 X_TDAR_FORCE = {}         # injections 'sonv_mrp_true', 'sonv_col_true'
 X_TDAR_REPORTS = True   # 'x_tdar' (switch_on_non_vector) gives MRP / COL; injection 'sonv_reports_off'

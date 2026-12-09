@@ -269,6 +269,13 @@ def wait_vector_N_39f0(m):
             raise Unreached('wait_vector_N: the pass arm on %s not run' % fmt(w))
         m.setR(2, w)
         return
+    if VECT0 + 2 <= w[0] <= VECT0 + 13 and w[0] & 1 and 'wvn_mrb_alt_off' not in pimf.INJECTED:
+        # F4 fourth milestone (OBSERVED MODEL-STARTED 193108069, 200850391,
+        # 201224122: a VECT3x against 4 and 2; SYNTHETIC f4_arms
+        # wvn_vect3x_mismatch, while a VECT3o goes to R11 + 1): a vector
+        # of another size with its MRB on leaves to R11 as it is
+        guards.fail_alt(m)
+        return
     fail_alt_plus1(m)
 
 

@@ -299,7 +299,9 @@ def put_atom_31ce(m):
     bits as for the others (F4 fourth milestone: it was keyed None, the
     harness gap of 10 sweep segments)"""
     reg = m.fam
-    if reg is None and 'put_atom_none' not in INJECTED:
+    if reg is None:
+        if 'put_atom_none' in INJECTED:
+            raise Unreached('put_atom: no family (injection put_atom_none)')
         reg = m.cell[1] >> 24 & 31
     m.setA(reg, (ATOM, m.c24))
 

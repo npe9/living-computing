@@ -292,9 +292,10 @@ PU_OPEN = [
      ' end (COLLECT_OTHER_ROW = 4; f4_arms clist_listx, injection collect_other_row_entry);'
      ' read_eagerly\'s form (FORMS[\'read_eagerly\'], OURS: 1ce2 MAR1 := R18, COND := SUSPF, 1ce3'
      ' a conditional end; only the SUSPF-clear arm run, injection read_eagerly_form_off); OPEN:'
-     ' the single-reference free at 2445 / 38c3 / 3940 takes R19 := MAR2, which the s_tag form'
-     ' leaves unset (a000001f STALE), so pimf raises on wait REFo -> ATOMo / STRGo (the remaining'
-     ' R19 DIFF rows; not pimm.py\'s MRB marks)'),
+     ' the single-reference free at 2445 / 38c3 / 3940 takes R19 := MAR2, which the s_tag and x_tdar'
+     ' forms leave unset (a000001f STALE), so pimf raises on wait / switch_on_constant through a REFo'
+     ' to an atom (86 top segments; not pimm.py\'s MRB marks); switch_on_constant\'s x_tdar form'
+     ' dereferences (X_TDAR_DEREF, injection soc_no_deref)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

@@ -112,6 +112,10 @@ def cases():
              extra=tab),
         case('soc_refx_atom', ins('switch_on_constant', 0, 0, 2), {0: (REFx, c1)}, {c1: (ATOM, 9)},
              extra=tab),
+        case('soc_refx_int_nomatch', ins('switch_on_constant', 0, 0, 2), {0: (REFx, c1)},
+             {c1: (INT, 4)}, extra=tab),
+        case('soc_refx_unbound', ins('switch_on_constant', 0, 0, 2), {0: (REFx, c1)}, {c1: (UNDF, 0)},
+             extra=tab),
         case('soc_vect2x', ins('switch_on_constant', 0, 0, 2), {0: (vect(2, True), c2)}, extra=tab),
     ]
     # switch_on_non_vector x, y; the next cell the label offset
@@ -148,6 +152,9 @@ def cases():
         case('wvn_refx_vect2x', ins('wait_vector_N[02]', 0), {0: (REFx, c1)}, {c1: (vect(2, True), c3)}),
         case('wvn_refo_unbound', ins('wait_vector_N[02]', 0), {0: (REF, c1)}, {c1: (UNDF, 0)}),
         case('wvn_refx_unbound', ins('wait_vector_N[02]', 0), {0: (REFx, c1)}, {c1: (UNDF, 0)}),
+        case('wvn_vect3x_mismatch', ins('wait_vector_N[02]', 0), {0: (vect(3, True), c3)}),
+        case('wvn_vect3o_mismatch', ins('wait_vector_N[02]', 0), {0: (vect(3), c3)}),
+        case('wvn4_vect3x_mismatch', ins('wait_vector_N[04]', 0), {0: (vect(3, True), c3)}),
     ]
     # wait
     out += [
@@ -187,14 +194,20 @@ def cases():
     rec[g] = (pimf.GOAL, 2)
     rec[g + 12] = (COD, PC)
     rec[g + 15] = ST.NIL
+    out += [
+        case('gv_var_refx_list', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
+             {c1: (UNDF, 0), c2: (LIST, c3)}),
+        case('gv_var_refx_int', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
+             {c1: (UNDF, 0), c2: (INT, 7)}),
+    ]
     out.append(case('gv_wake', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
                     {**rec, c1: (HOOK, g)}, flags={'g13': g + 13}))
     return out
 
 
 # OBSERVED 2026-12-08: every case 'equal' but these
-ARMS_PINNED = {}
-ARMS_N = 60
+ARMS_PINNED = {'soc_refo_atom': 'pimf-stop'}   # the open MAR2 free
+ARMS_N = 67
 
 
 def run():
@@ -238,7 +251,7 @@ def check():
 INJECT = {
     'pimf:sona_ref_off': ('sona_refo_atom', 'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom', 'sona_refx_int', 'sona_refx_vect4x'),
     'pimf:sonx_ref_off': ('sonx_refo_unbound', 'sonx_refo_vect5x', 'sonx_refx_unbound', 'sonx_refx_vect5x'),
-    'pimf:soc_else_off': ('soc_nomatch', 'soc_refo_atom', 'soc_refo_unbound', 'soc_refx_atom', 'soc_vect2x'),
+    'pimf:soc_else_off': ('soc_nomatch', 'soc_refx_int_nomatch', 'soc_vect2x'),
     'pimf:sonv_ref_keep_off': ('sonv_refo_vect2x',),
     'pimf:sonv_vect0_off': ('sonv_refo_vect0', 'sonv_refx_vect0', 'sonv_vect0'),
     'pimf:sonv_long_off': ('sonv_long', 'sonv_refo_long'),
@@ -251,13 +264,18 @@ INJECT = {
     'pimf:collect_value_off': ('cval_listo', 'cval_refo_strgx', 'cval_refo_unbound', 'cval_vect1o', 'cval_vect6o'),
     'pimf:collect_listx_off': ('clist_listx',),
     'pimf:get_nil_off': ('get_nil_refo',),
-    'pimf:put_atom_none': ('CRASH',),
+    'pimf:put_atom_none': ('put_atom_a0',),
     'pimf:rvwd_marked_off': ('rvwd_listx_listo', 'rvwd_listx_refo'),
     'pimf:gv_wake_off': ('gv_wake',),
     'pimf:kept_free': ('wait_refo_strgx', 'wait_refo_vect3x', 'wvn_refo_vect2x', 'wvn_refx_vect2x'),
-    'pimf:soc_deref': ('soc_refo_atom', 'soc_refx_atom'),
+    'pimf:soc_no_deref': ('soc_refo_atom', 'soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
+                          'soc_refx_unbound'),
+    'setup:soc_no_deref': ('soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
+                           'soc_refx_unbound'),
     'pimf:rvwd_no_writeback': ('rvwd_listx_listo', 'rvwd_listx_refo'),
     'pimf:rvwd_deref': ('rvwd_listo_refo_bound',),
+    'pimf:wvn_mrb_alt_off': ('wvn_vect3x_mismatch', 'wvn4_vect3x_mismatch'),
+    'pimf:gv_refx_value_off': ('gv_var_refx_list',),
     'setup:collect_other_row_entry': ('clist_listx',),
     'setup:read_eagerly_form_off': ('read_eagerly',),
 }
@@ -269,6 +287,8 @@ def inject(name):
         pimf.INJECTED.add(n)
     elif n == 'collect_other_row_entry':
         SU.COLLECT_OTHER_ROW = None
+    elif n == 'soc_no_deref':
+        SU.X_TDAR_DEREF.discard('switch_on_constant')
     elif n == 'read_eagerly_form_off':
         SU.FORMS.pop('read_eagerly', None)
     else:

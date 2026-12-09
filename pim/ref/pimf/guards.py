@@ -380,18 +380,27 @@ def switch_on_constant_2425(m):
     F4 fourth milestone (OBSERVED MODEL-STARTED, the distinct sweep):
       not found: R03 := {INT, 0}, to the else label (21088, 193106324,
         201226145: 246b-2470 -> 2481 -> 2496);
-      a REF (REFo or REFx, bound or not): to the else label, A[x] kept,
-        nothing dereferenced or freed (2700, 3053, 70114, 200654909, 52
-        segments: TGT column 7's own REF row 242c -> 24a6-24aa -> 248d
-        -> 2496; under setup's x_tdar form, which does not dereference
-        for this kind: X_TDAR_DEREF is switch_on_non_vector only, open);
-      a VECTnx held directly: the same (201225693, 2422 -> 24bc).
-    Other tags (an MRB-on constant held directly, a VECTno) NOT run."""
+      a VECTnx held directly: to the else label (201225693, 2422 -> 24bc);
+      a REF, under setup's x_tdar form with the dereference
+        (X_TDAR_DEREF, INFERENCE: without it the held words took the
+        else label on every REF and 50 segments reached suspend with
+        nothing noted): one hop to an unbound variable: noted (R18 := the
+        REF); a REFx to an atomic value: A[x] := it MRB off, then the
+        table (pimm.py's g_word); a REFo to an atomic value: its cell is
+        freed with R19 := MAR2, not set up (the open MAR2 item): NOT run.
+    Other tags (an MRB-on constant held directly, a VECTno, a REF to a
+    structure, a chain) NOT run."""
     w = m.A(m.x)
-    if w[0] & ~1 == REF and 'soc_deref' in pimf.INJECTED:
-        v, _refs = sderef(m, w)         # injection: pimm.py's g_word, the table on the value
-        if v is not None:
-            w = v
+    if w[0] & ~1 == REF and 'soc_no_deref' not in pimf.INJECTED:
+        v = m.M(w[1])
+        if v[0] == UNDF:
+            note_suspension(m, w)
+            return
+        if w[0] == REFx and v[0] in (INT, ATOM):
+            w = refx_value(v)
+            m.setA(m.x, w)
+        else:
+            raise Unreached('switch_on_constant through %s to %s, not run' % (fmt(w), fmt(v)))
     if w[0] & ~1 not in (INT, ATOM):
         if 'soc_else_off' not in pimf.INJECTED and (
                 w[0] & ~1 == REF or VECT0 + 2 <= w[0] <= VECT0 + 13 and w[0] & 1):
