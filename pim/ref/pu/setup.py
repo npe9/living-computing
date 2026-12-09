@@ -114,6 +114,17 @@ FORMS = {
     # support: 345a reads R02 and fetches [MAR1] itself, as read_variable's
     # 34a0 does.  Injection 'rvwd_form_arg': MAR1 := R10 + x instead.
     'read_variable_without_deref': (None, 'sp'),
+    # F4 fourth milestone (2026-12-08): read_eagerly (entry 1ce2, no
+    # operand: the compiler's `alternatively.`, 23:6b000000).  OURS, with
+    # support: 1ce2 loads MAR1 from R18 itself (the noted variable, sst)
+    # and forms COND := SUSPF (CNDF 7 EM1 14, pu.FLAG_CONDS); 1ce3 is a
+    # conditional end taken on COND false (JMPF 1, EM bits 0 and 1,
+    # RULES 'j1_bit0_false'): with no suspension noted the instruction is
+    # two words and does nothing (pimm.py's i_read_eagerly, PDSS's
+    # ASSM_IGNORE, TM-1044 s3 "if external references are on the
+    # suspension stack, perform Eager Read").  1ce4.. (SUSPF set: the
+    # stack walk) NOT run.  Injection 'read_eagerly_form_off' (the old STOP).
+    'read_eagerly': (None, None),
     # the tag-test entries (entries with a tag immediate): the S stage
     # below.  (form, the operand register's field)
     'switch_on_non_list': ('s_tag', 'x'),
@@ -647,6 +658,19 @@ FORMS.update({'scsi_init': (None, None), 'scsi_where': (None, None)})
 # the injection 'frr_f_as_y': MDR2 := A[y] instead of the function
 FRR_MDR2_FUNCTION = True
 ODPF0_OTHER_ROW = 4     # injection 'pmv_row_entry': None (the entry)
+# F4 fourth milestone (2026-12-08): COLLECT_OTHER_ROW.  collect_list x
+# (FORMS 'collect', entry 30a8, ODPF 1, tag immediate LISTo) on a LISTx held
+# directly (13 segments of the distinct sweep, MODEL-STARTED; the S stage
+# raised 'only the immediate's tag held directly is run') starts at entry |
+# 4, as ODPF0_OTHER_ROW's two starts: 30ac is a lone 'end' (0000000000800000,
+# held), so a shared (MRB-on) list is left alone, not pushed on R1a.
+# INFERENCE (the row offset as ODPF 0's; the meaning, a shared list not
+# collected, is the MRB's own: VPIM / PDSS collect only MRB-off cells),
+# scoped to collect_list and LISTx (COLLECT_OTHER_ROW_KINDS).  Injection
+# 'collect_other_row_entry' (f4_segments, pinned): the entry itself, 30a8
+# pushes the shared cell (pimf: nothing) -> a DIFF.  A REF operand NOT run.
+COLLECT_OTHER_ROW = 4
+COLLECT_OTHER_ROW_KINDS = {'collect_list'}
 # U3e eighteenth step (2026-12-04): put_marked_value's own row, the entry
 # (3278) for an operand with the immediate's tag held directly (a REFo,
 # MRB off).  ODPF0_OWN_ROW (INFERENCE, from the held words read with
@@ -956,7 +980,15 @@ X_TDAR_MAR2 = True
 # run: a REF to a bound word, a chain of two, an MRB on in the chain.
 # switch_on_constant (the same nano-code but TDPF 0, column 7, whose REF
 # byte 12 has its own row 242c) is left without the dereference: open.
-X_TDAR_DEREF = {'switch_on_non_vector'}
+# F4 fourth milestone (2026-12-08): switch_on_constant dereferences too
+# (INFERENCE, OURS form; ref/pu/readme/f4.md "F4, fourth milestone" 3).
+# Without it, a REF to an atom took the else label and 50 MODEL-STARTED
+# segments reached suspend with nothing noted (R18 STALE); with it the
+# held words match through the REF (REFx: A[x] := the atom, MRB off), note
+# an unbound variable (R17 / R18 / SUSPF, 3a33-), and free a REFo's cell
+# with R19 := MAR2 (the open MAR2 item).  f4_arms soc_*; injection
+# 'soc_no_deref' (f4_arms setup:soc_no_deref).
+X_TDAR_DEREF = {'switch_on_non_vector', 'switch_on_constant'}
 X_TDAR_MAR1_PTR = True    # injection 'sonv_mar1_addr' (MAR1 := {INT, the cell})
 X_TDAR_FORCE = {}         # injections 'sonv_mrp_true', 'sonv_col_true'
 X_TDAR_REPORTS = True   # 'x_tdar' (switch_on_non_vector) gives MRP / COL; injection 'sonv_reports_off'
@@ -1482,6 +1514,12 @@ def setup(pu, name):
                             % (name, data[0], nc['TDPF']))
     if mdr == 'collect':
         own = pu.an[pu.ir_field('x')]
+        if nc['ODPF'] == 1 and imm is not None and not _pu.is_stale(own) \
+                and own[0] == imm | 1 and own[0] != imm \
+                and COLLECT_OTHER_ROW is not None and base(name) in COLLECT_OTHER_ROW_KINDS:
+            # COLLECT_OTHER_ROW (F4 fourth milestone, below): the
+            # immediate's tag with its MRB on, held directly: entry | 4
+            return start | COLLECT_OTHER_ROW
         if nc['ODPF'] != 1 or imm is None or _pu.is_stale(own) or own[0] != imm:
             raise SStageUnknown('collect start for %s on %s: only the immediate\'s tag held'
                                 ' directly is run' % (name, own))

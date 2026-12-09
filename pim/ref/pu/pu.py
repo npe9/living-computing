@@ -1384,6 +1384,18 @@ class _Poison(object):
     def __init__(self, name='POISON'):
         self.name = name
 
+    # copy.deepcopy / copy.copy keep the object itself (F4 fourth
+    # milestone): POISON, STALE and UNKNOWN are tested by identity
+    # (is_poison, is_stale), so a PU copied with copy.deepcopy (the
+    # probes, f4_segments' projection) must hold the same singletons; a
+    # clone would read as an ordinary value.  A _Poison is never changed
+    # after it is made, so sharing it is the same copy.
+    def __deepcopy__(self, memo):
+        return self
+
+    def __copy__(self):
+        return self
+
     def __repr__(self):
         return self.name
 
