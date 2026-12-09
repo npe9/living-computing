@@ -53,7 +53,9 @@ MACHINE = {
     ('blt', '83'): 'write a word of a pseudo PE process\'s memory by context number (write_pe_word @1b0)',
     ('blt', '90'): 'read a word of a context\'s hardware PCB (named, KNOWN-PLAINTEXT)',
     ('blt', '94'): 'write a word of a context\'s hardware PCB (named, INFERENCE)',
-    ('blt', '81'): 'read the console (csp_read_console_utility read_console/2 @23)',
+    # blt 81, read here as reading the console (csp_read_console_utility
+    # read_console/2 @23) until KNOV (2026-12-09) named it level/1
+    # (kl0_opcodes.tsv): not a machine access, so no longer listed
     ('blt', '93'): 'read an EPCB word of a context, two results (pseudo_pe_process epcb_entry/5 @72, trailer as 82)',
     ('blt', '91'): 'read a system value by index (pseudo_csp_pes set_kl1_heap_limit/2 @dd, index 4)',
     ('blt', 'c1'): 'read an area value of a context after memory_manager set_pe_code_area_top '

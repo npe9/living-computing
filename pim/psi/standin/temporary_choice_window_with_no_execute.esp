@@ -1,0 +1,28 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `temporary_choice_window_with_no_execute`, compiled by psi/espc.py into
+% the package `simpos`.  It is NOT SIMPOS: the class is lost
+% (docs/simpos/subsystems/window.md §1.6, §2.10: "The ..._with_no_execute
+% classes ... have no do_it item", INFERENCE there).  KNOV (IFS No.21,
+% 2026-12-09): its exit question (kvs_menu.esp:210-216 create_menue/2,
+% `choice_list([{"really ? ",boolean,exit,_,false,_}]), title(" exit")`),
+% shown and read by read_menu(exit, ...) (:255-258).
+%
+% WHAT READ/2 GIVES, INFERENCE from the held caller: kvs.esp run/4's
+% first clauses `run(exit,exit(true),_,_):-!; run(exit,_,_,_):-
+% cut_and_fail;` take the answer as the one field's {Key, Value} vector,
+% not a list; and the manual (manual.j §4.2.2.6) ends KNOV by clicking
+% [終了] then "yes" in this sheet, with no do_it.  So (INFERENCE): choosing
+% a value ends the reading at once, the answer {Key, Value}
+% (standard_choice_window.esp executed/3).  As a temporary window it is
+% shown at the mouse (standard_temporary_choice_window.esp's reasoning).
+
+class temporary_choice_window_with_no_execute has
+
+nature popup_choice_window;
+
+instance
+
+% LABEL: INFERENCE (see the head): no do_it item
+attribute execute := no;
+
+end.

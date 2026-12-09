@@ -59,6 +59,9 @@ LABELS = {
     ('simpos##date_time', 'instance', 'get_string', 3):
         'INTERPOLATED (selector HELD, pimos_file get_describe_info/2 @3b8; the form INFERENCE from PIMOS\'s '
         'reader, fileutil.kl1:31-58)',
+    ('simpos##time', 'instance', 'get_string', 2):
+        'INTERPOLATED (selector USAGE KNOV kvs.esp:145-147; the form HH:MM:SS PRINTED manual.j Fig. 4-11 '
+        '(ＨＨ：ＭＭ：ＳＳ); body OURS)',
     ('simpos##binary_file', 'instance', 'link_counter', 2):
         'INTERPOLATED (selector HELD, pimos_file get_describe_info/2 @3c5; the count OURS)',
     ('simpos##standard_input_file', 'instance', 'getb', 3):
@@ -170,7 +173,7 @@ def joined(*parts):
     return out
 
 
-def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
+def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, quote=True):
     """The text standard_output_file putt/2 writes for T.  KNOWN-PLAINTEXT
     (the held files MENDELS's save_file/7 wrote, med_remake.esp:411-418,
     `:putt(File, SaveData)` then `:putt(File, '.')`: the archive's
@@ -237,20 +240,22 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
     if isinstance(t, K.Atom):
         if t is K.NIL or t.name == '[]':
             return '[]'
-        if bare_atom(t.name):
+        if bare_atom(t.name) or not quote:
+            # QUOTE False (KNOV, 2026-12-09): pmacs_window unquote_atom/1
+            # (standin/pmacs_window.esp) writes every atom bare
             return t.name
         return "'%s'" % t.name.replace("'", "''")
     if isinstance(t, K.Cons):
         items = []
         while isinstance(t, K.Cons):
-            items.append(unparse(K, t.args[0], 999, who, names, ops))
+            items.append(unparse(K, t.args[0], 999, who, names, ops, quote))
             t = K.deref(t.args[1])
-        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who, names, ops)
+        tail = '' if (isinstance(t, K.Atom) and t.name == '[]') else '|' + unparse(K, t, 999, who, names, ops, quote)
         return '[%s%s]' % (','.join(items), tail)
     if isinstance(t, K.Vec):
         el = [K.deref(e) for e in t.args]
         if len(el) == 3 and isinstance(el[0], K.Atom) and el[0].name == ',':
-            s = '%s,%s' % (unparse(K, el[1], 999, who, names, ops), unparse(K, el[2], 1000, who, names, ops))
+            s = '%s,%s' % (unparse(K, el[1], 999, who, names, ops, quote), unparse(K, el[2], 1000, who, names, ops, quote))
             return s if prec >= 1000 else '(%s)' % s
         if len(el) in (2, 3) and isinstance(el[0], K.Atom) and el[0].name in (ops or write_ops()):
             # an operator term written with its operator (CHAL, 2026-12-08:
@@ -265,11 +270,11 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
                 pr, typ = d['infix']
                 lp = pr if typ[0] == 'y' else pr - 1
                 rp = pr if typ[-1] == 'y' else pr - 1
-                s = joined(unparse(K, el[1], lp, who, names, ops), f, unparse(K, el[2], rp, who, names, ops))
+                s = joined(unparse(K, el[1], lp, who, names, ops, quote), f, unparse(K, el[2], rp, who, names, ops, quote))
                 return s if prec >= pr else '(%s)' % s
             if len(el) == 2 and 'prefix' in d:
                 pr, typ = d['prefix']
-                a = unparse(K, el[1], pr if typ == 'fy' else pr - 1, who, names, ops)
+                a = unparse(K, el[1], pr if typ == 'fy' else pr - 1, who, names, ops, quote)
                 if a[:1] == '(' or f in ('-', '+') and a[:1].isdigit():
                     # f((A)): a functor right before `(` reads as one
                     # (`public (a,b)` would read as public/2), and `-1` as
@@ -285,9 +290,9 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
             # psi/esp_reader.py cannot read it back, and standard_io_buffer
             # putt/2 then gett/2 round-trip MENDELS's terms, e.g. PIMOS's
             # loaded_library(normal([mendel::example1, ...])))
-            fs = f if PUTT_NAME.match(f) else "'%s'" % f.replace("'", "''")
-            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names, ops) for e in el[1:]))
-        return '{%s}' % ','.join(unparse(K, e, 999, who, names, ops) for e in el)
+            fs = f if PUTT_NAME.match(f) or not quote else "'%s'" % f.replace("'", "''")
+            return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el[1:]))
+        return '{%s}' % ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el)
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
 
 
@@ -685,6 +690,20 @@ def install(models, K):
         ts = '%02d:%02d:%02d' % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60)
         return m.proceed() if m.unify(m.x[0], K.Str(ds)) and m.unify(m.x[1], K.Str(ts)) else m.fail()
 
+    def time_get_string(m):
+        """:get_string(Time, String).  KNOV (IFS No.21, 2026-12-09): kvs.esp
+        :145-147 `:now(#time,Time), :get_string(Time,T2)`, shown as `[ 時刻
+        T2 ]` at the end of a verification; manual.j Fig. 4-11 prints the
+        time as ＨＨ：ＭＭ：ＳＳ (classes.tsv row time get_string/2).  The
+        form HH:MM:SS as date_time get_string/3's time; the count is
+        milliseconds (standin/time.esp)"""
+        t = K.deref(m.x[1])
+        if not isinstance(t, K.Instance) or t.cid != 'simpos##time':
+            raise K.Refusal('simpos', 'time get_string/2: receiver %r' % (t,))
+        ms = m.get_slot(t, 'count')
+        ts = '%02d:%02d:%02d' % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60)
+        return m.proceed() if m.unify(m.x[0], K.Str(ts)) else m.fail()
+
     def link_counter(m):
         """:link_counter(File, N).  HELD call site: pimos_file
         get_describe_info/2 @3c5 (222's seventh field).  OURS: 1, as
@@ -969,6 +988,7 @@ def install(models, K):
         (('simpos##binary_file', 'instance', 'creation_date', 2), file_date),
         (('simpos##binary_file', 'instance', 'modification_date', 2), file_date),
         (('simpos##date_time', 'instance', 'get_string', 3), date_get_string),
+        (('simpos##time', 'instance', 'get_string', 2), time_get_string),
         (('simpos##binary_file', 'instance', 'link_counter', 2), link_counter),
         (('simpos##standard_input_file', 'instance', 'getb', 3), input_getb),
         (('simpos##standard_input_file', 'instance', 'getl', 2), input_getl),

@@ -115,6 +115,22 @@ def read_one(K, text, pool=None, names=None):
     toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text)
     if not toks:
         return None
+    if toks[0][0] == 'end':
+        # KNOV (IFS No.21, 2026-12-09): a full stop with no term before it
+        # reads as the atom '.'.  fman.esp:46-63 starts the buffer it
+        # copies a rule file into with `:putb(Buff,". ",2)` and reads that
+        # first with `:gett(Fobj,Path)`, then `make_path(Path,"esp",P1)`
+        # sends get_atom_string/3 to it: so SIMPOS's gett/2 read something
+        # there, an atom (INFERENCE from that use; which atom is UNKNOWN,
+        # '.' OURS); trans_rnode/3 (:172-180) reads it with gett/2 too and
+        # make_rnode/3's catch-all clause skips it.  Before, a syntax
+        # error: gett/2 failed and every rule after the first frame's was
+        # dropped without a word.
+        mt = re.compile(r'(?:\s|%[^\n]*)*\.').match(text)
+        rest = text[mt.end():]
+        if rest[:1].isspace():
+            rest = rest[1:]
+        return K.Atom('.'), rest
     j = 0
     while j < len(toks) and toks[j][0] != 'end':
         j += 1
@@ -151,6 +167,8 @@ LABELS = {
     ('simpos##standard_io_buffer', 'instance', 'putl', 2): 'RECONSTRUCTED-FROM-MANUAL (the newline before the line: INFERENCE from the held .mdl layout)',
     ('simpos##standard_io_buffer', 'instance', 'putt', 2): 'RECONSTRUCTED-FROM-MANUAL (the writer simpos_files.unparse: layout KNOWN-PLAINTEXT, held example*.med; a variable occurring twice named as putt/4 names, INFERENCE from CHAL translate.esp:198-201, 2026-12-08; rest OURS)',
     ('simpos##standard_io_buffer', 'instance', 'putt', 3): 'INFERENCE (putt/4 without VarsOut: the table\'s variables written as their names; HELD-SOURCE callers MENDELS interf.esp:377-381 atom_string/4 and CHAL translate.esp:248-252; a variable the table does not name gets putt/4\'s name: INFERENCE, CHAL 2026-12-08)',
+    ('simpos##standard_io_buffer', 'instance', 'putt', 4): 'INFERENCE (as standard_output_file putt/4, simpos_files.output_putt4\'s labels; HELD-SOURCE caller KNOV cg.esp:377-397, 2026-12-09; body OURS)',
+    ('simpos##standard_io_buffer', 'instance', 'size', 2): 'INFERENCE (selector USAGE KNOV fman.esp:172-178; the count of characters from the name; body OURS)',
     ('simpos##standard_io_buffer', 'instance', 'gett', 2): 'RECONSTRUCTED-FROM-MANUAL (the end-of-text term INFERENCE; failing on unreadable text INFERENCE; the operator pool read HELD-SOURCE extern.esp:99-102, owner-confirmed 2026-12-01; the reader OURS)',
     ('simpos##standard_io_buffer', 'instance', 'getl', 2): 'RECONSTRUCTED-FROM-MANUAL',
     ('simpos##standard_io_buffer', 'instance', 'gett', 4): 'INFERENCE (INTERPOLATED: selector and arguments USAGE docs/simpos/subsystems/window.md gett/4 rows, "read a term with a variable-name table"; the table\'s entries {Name, Var} as standin/symbolizer.esp get_variable/5\'s, VarsOut the new names at VarsIn\'s head: INFERENCE; HELD-SOURCE caller MENDELS med_buff.esp:153-155; body OURS)',
@@ -259,6 +277,48 @@ def install(models, K):
         names = names + simpos_files.putt_names(K, m.x[0], names)
         set_text(m, b, text(m, b) + simpos_files.unparse(K, m.x[0], who='standard_io_buffer', names=names))
         m.proceed()
+
+    def putt4(m):
+        """:putt(Buf, Term, VarsIn, ^VarsOut).  KNOV (IFS No.21,
+        2026-12-09): cg.esp:377-397 writes each rule it translates into a
+        class source a piece at a time, `:putt(W,I,[],Nvi), :putb(W,",",1),
+        :putt(W,O,Nvi,Nv1)`, the table each putt/4 gives passed to the next
+        so a variable keeps its name across the pieces.  As
+        standard_output_file putt/4 (simpos_files.output_putt4, which
+        labels it): the table's variables written as their names, the
+        others named (`A`, ... skipping the table's) and added at VarsOut's
+        head.  INFERENCE that the buffer's putt/4 is the file's."""
+        import simpos_files
+        b = recv(m, 3)
+        names, t = [], K.deref(m.x[1])
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            if not (isinstance(e, K.Vec) and len(e.args) == 2 and isinstance(K.deref(e.args[0]), K.Str)):
+                raise K.Refusal('simpos', 'standard_io_buffer putt/4: table entry %r' % (e,))
+            v = K.deref(e.args[1])
+            if isinstance(v, K.Var):
+                names.append((v, K.deref(e.args[0]).text))
+            t = K.deref(t.args[1])
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'standard_io_buffer putt/4: table %r' % (t,))
+        given = simpos_files.putt_names(K, m.x[0], names)
+        set_text(m, b, text(m, b) + simpos_files.unparse(K, m.x[0], who='standard_io_buffer',
+                                                          names=names + given))
+        out = m.x[1]
+        for var, name in reversed(given):
+            out = K.Cons(K.Vec([K.Str(name), var]), out)
+        return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
+    def size2(m):
+        """:size(Buf, ^N).  KNOV (2026-12-09): fman.esp:172-178
+        trans_rnode/3 `:size(In,0),!` ends its gett/2 loop on an empty
+        buffer (census row standard_io_buffer size/2, 4 uses).  N the
+        number of characters in the buffer (INFERENCE from the name;
+        whether SIMPOS counted the characters not yet read is UNKNOWN:
+        the loop ends either way, a gett/2 past the end failing)."""
+        b = recv(m, 1)
+        return m.proceed() if m.unify(m.x[0], len(text(m, b))) else m.fail()
 
     def putb3(m):
         """:putb(Buf, String, Len): the first Len characters of String
@@ -528,6 +588,8 @@ def install(models, K):
     models[(C, 'instance', 'putl', 2)] = putl
     models[(C, 'instance', 'putt', 2)] = putt
     models[(C, 'instance', 'putt', 3)] = putt3
+    models[(C, 'instance', 'putt', 4)] = putt4
+    models[(C, 'instance', 'size', 2)] = size2
     models[(C, 'instance', 'putb', 3)] = putb3
     models[(C, 'instance', 'gett', 4)] = gett4
     models[(C, 'instance', 'gett', 2)] = gett

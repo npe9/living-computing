@@ -165,9 +165,17 @@ class Census(unittest.TestCase):
         # delete_character_forward/1, delete_character_backward/1,
         # kill_line_forward/1 on its two subclasses here; all artefacts
         # (test_categories), all refused (refused 5,615 -> 5,626); the totals move by those rows only (not
-        # compared row by row)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10004, 277))
-        self.assertEqual(dict(out), {'success': 3186, 'failure': 1165, 'refused': 5626, 'step limit': 26,
+        # compared row by row).  KNOV (2026-12-09; row by row against
+        # 65d39f73): 10,020, 16 new inherited rows from the pmacs_window
+        # stand-in's new methods, expose/1 4 and unquote_atom/1 3 success,
+        # gett/2, getc/2, putt/4 3 each refused; 18 rows change cause or
+        # outcome: 15 that stopped at blt 81 (level/1, now a row) refuse at
+        # a slot constant further on (read_console/2, getc/2, getc/3 of five
+        # classes), and set_input_position/1 of fep_window,
+        # fep_monitor_window and pimos_physical_window success -> refused
+        # (it now reads the editor's buffer, a slot constant here)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10020, 277))
+        self.assertEqual(dict(out), {'success': 3190, 'failure': 1165, 'refused': 5638, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -198,7 +206,9 @@ class Census(unittest.TestCase):
         # make_class_object and putf rows leave simpos (-8) for run and
         # files (+4: directory retrieve/3)
         # txtstrct (2026-12-08): its 11 rows (test_totals), artefact +11
-        self.assertEqual(dict(cats), {'run': 4352, 'artefact': 5271, 'standin': 184, 'machine': 23,
+        # KNOV (2026-12-09): its 16 rows and 18 changes (test_totals):
+        # machine -15 (blt 81), artefact +27, run +4
+        self.assertEqual(dict(cats), {'run': 4356, 'artefact': 5298, 'standin': 184, 'machine': 8,
                                       'simpos': 24, 'files': 119, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
@@ -207,7 +217,8 @@ class Census(unittest.TestCase):
         # the machine rows: the built-ins (no model attached in the census:
         # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
         # (141 rows), which kl0's 32-bit shift_left runs since step 3
-        self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 81': 15, 'blt 78': 1})
+        # blt 81 (15 rows) has a handler since KNOV (2026-12-09: level/1)
+        self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 78': 1})
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
         self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2, 'blt 63': 2})
 
@@ -273,13 +284,16 @@ class Scan(unittest.TestCase):
         # cd02 rows (kl0_opcodes.tsv; 4 cells)
         # 84 since P5b step 5 continued (2026-12-03): pmi 48
         # unify_integer_word (pseudo_memory write_kl1_heap_limit/3 @200)
-        self.assertEqual(len(self.s['unnamed']), 84)
+        # 82 since KNOV (2026-12-09): blt 52 and pmi da rows
+        # (kl0_opcodes.tsv; 2 cells)
+        self.assertEqual(len(self.s['unnamed']), 82)
         self.assertEqual(c['pmi 31'], 32)
         self.assertEqual(c['pmi f4'], 15)
 
     def test_machine(self):
         c = collections.Counter(r[3] for r in self.s['machine'])
-        self.assertEqual(dict(c), {'blt 72': 42, 'blt 73': 16, 'blt 78': 4, 'blt 79': 5, 'blt 81': 20,
+        # blt 81 (20 cells) left MACHINE with KNOV (2026-12-09): level/1
+        self.assertEqual(dict(c), {'blt 72': 42, 'blt 73': 16, 'blt 78': 4, 'blt 79': 5,
                                    'blt 82': 3, 'blt 83': 2, 'blt 90': 2, 'blt 94': 6, 'blt 91': 1,
                                    'blt 93': 1, 'blt c1': 2, 'blt c3': 2, 'blt c4': 2})
         where = collections.Counter(r[0] for r in self.s['machine'] if r[3] != 'blt 81')

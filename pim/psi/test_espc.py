@@ -1114,8 +1114,9 @@ end.'''
         # 64 -> 8 with new_stack_vector/2 and slots named by a variable
         # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02); 8 -> 2
         # with a slot read of a never-bound object (switch.esp chkLink/2's
-        # chain, MENDELS's simulation step, 2026-12-03)
-        self.assertEqual(len(r['refused']), 2)
+        # chain, MENDELS's simulation step, 2026-12-03); 2 -> 1 with
+        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3)
+        self.assertEqual(len(r['refused']), 1)
 
 
 class RegisterCache(unittest.TestCase):
@@ -1906,8 +1907,21 @@ end.'''
         # refused before for the repeated head temporary (head/0 marks
         # its argument register) and the cut_and_fail/0 users now
         # compared; no exact row lost (paragraph: black_paint/1,
-        # half_gray/1 refused -> exact, none lost)
-        self.assertEqual((c['pred compared'], c['pred exact']), (17949, 1884))
+        # half_gray/1 refused -> exact, none lost).  KNOV (2026-12-09; row
+        # by row against 65d39f73's espc.py, esp_reader.py and kl0.py):
+        # 19,515 compared, 1,996 exact; 112 -> exact (108 refused, 3 $or$s
+        # of a refused predicate, 1 other); refused rows 1,728 -> 639: the
+        # refusal causes went vector_tail/3 104 -> 0, and/3 93 -> 0,
+        # subvector/4 91 -> 0, shift_left/3 56 -> 0, shift_right/3 36 -> 0,
+        # or/3 26 -> 0 (espc's new built-ins over kl0's existing rows, and
+        # blt 31), 'calls a refused local' 1,735 -> 746 after them, 'unbound
+        # input' 12 -> 10 (loose_unbound), 'head term' 30 -> 35 and
+        # complement/2 0 -> 3 (now reached); no compiled kappa2 row uses
+        # level/1, relative_cut/1, absolute_cut_and_fail/1 or xor/3, so
+        # none of them is witnessed here; 21,218 -> 21,219 rows (kappaPCM_set_string_converter
+        # operation_end/5.11#1, under an inlined ->); no exact row lost
+        # (paragraph: unchanged, 297 exact)
+        self.assertEqual((c['pred compared'], c['pred exact']), (19515, 1996))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1921,8 +1935,12 @@ end.'''
         # with T5 (2026-12-03): 8 $or$ of a refused predicate and 5 new
         # rows (their predicates no longer refused), row by row against
         # bd2704f8; 138 -> 142 with CHAL (2026-12-08): 4 $or$s of predicates
-        # refused before (row by row against aae9fed4)
-        self.assertEqual(c['pred under an inlined ->'], 142)
+        # refused before (row by row against aae9fed4); 142 -> 144 with KNOV
+        # (2026-12-09, row by row against 65d39f73):
+        # kappaPCM_set_element_analyzer check_rid/3.11#1#1 ($or$ of a
+        # refused predicate before) and kappaPCM_set_string_converter
+        # operation_end/5.11#1 (a new row)
+        self.assertEqual(c['pred under an inlined ->'], 144)
         self.assertEqual(c['pred compiled only'], 89)
         # 21 before the nesting fix; the three gone are copy_table/1.11#2#1
         # (held arity 2, ours 3) and the two search_enzan_code #...#2#2#1
@@ -2106,6 +2124,9 @@ class Standins(unittest.TestCase):
             'simpos##trap_process', 'simpos##as_trap_program',  # P5b step 5 continued (2026-12-03)
             'simpos##temporary_single_scrolling_menu', 'simpos##with_click_information',  # CHAL (2026-12-08)
             'simpos##as_multiple_column', 'simpos##popup_choice_window',     # txtstrct (2026-12-08)
+            'simpos##cascade', 'simpos##list_bucket', 'simpos##list_tap',   # KNOV (2026-12-09)
+            'simpos##standard_menu', 'simpos##standard_temporary_choice_window',  # KNOV
+            'simpos##temporary_choice_window_with_no_execute',                    # KNOV
             'simpos##with_border', 'simpos##with_label', 'simpos##with_margin', 'simpos##with_pmacs_window',
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
@@ -3012,8 +3033,15 @@ end.''', 'simpos')
         # delete_character_forward/1, delete_character_backward/1,
         # kill_line_forward/1 (standard_editor), refused (no buffer in
         # the census); the totals move by those 5 only (not compared row
-        # by row): 1,584 rows, 848 / 252 / 467
-        self.assertEqual((len(rows), out), (1584, {'success': 848, 'failure': 252, 'refused': 467, 'exception': 16,
+        # by row): 1,584 rows, 848 / 252 / 467.  KNOV (2026-12-09; row by
+        # row against 65d39f73): 8 new inherited rows, pimos_window's
+        # gett/2, getc/2, putt/4 refused (unbound arguments, no key),
+        # unquote_atom/1 and expose/1 success (pmacs_window), pimscsi
+        # scsi_device's in/2 and get_at/3 failure (empty list), stick_tap/2
+        # success (list); 1 row success -> refused: pimos_window
+        # set_input_position/1 now reads the editor's point (no buffer in
+        # this census; success with the recipes): 1,592 rows, 850 / 254 / 471
+        self.assertEqual((len(rows), out), (1592, {'success': 850, 'failure': 254, 'refused': 471, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3039,8 +3067,10 @@ end.''', 'simpos')
         # pimos_window putc/2, putl/1, putt/2 (new rows, the pmacs_window
         # stand-in's; no interpreter in the census); 216 for txtstrct
         # (2026-12-08): 4 of its 5 new rows (pmacs_window putf/2,
-        # standard_editor's new editor methods)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 216)
+        # standard_editor's new editor methods); 219 for KNOV (2026-12-09):
+        # pimos_window gett/2 and getc/2 (new rows) and
+        # set_input_position/1 (now reads the editor's buffer)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 219)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3200,8 +3230,10 @@ end.''', 'simpos')
         # refuses at set_string_element (unbound code): 1,579, 903 / 273 / 386.
         # txtstrct (2026-12-08): the 5 new rows of test_fep_census, here 1
         # success, 3 failure, 1 refused; the other totals unchanged: 1,584,
-        # 904 / 276 / 387
-        self.assertEqual((len(rows), out), (1584, {'success': 904, 'failure': 276, 'refused': 387,
+        # 904 / 276 / 387.  KNOV (2026-12-09): test_fep_census's 8 new rows,
+        # the same outcomes; set_input_position/1 success here (the
+        # recipe's window has a buffer), unchanged: 1,592, 907 / 278 / 390
+        self.assertEqual((len(rows), out), (1592, {'success': 907, 'failure': 278, 'refused': 390,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3244,8 +3276,10 @@ end.''', 'simpos')
         # suspend; test_step3f's 5 refused rows above); MENDELS's getl/2
         # (2026-11-27): 28, pimos_window getl/2 and pimfep_message_log
         # dump_log/1, sorted_log/1, sorted_log_string/1 (waiting for a key);
-        # kl1graph (K1, 2026-12-02): 29, pimos_window gett/4 (its getl/2)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 29)
+        # kl1graph (K1, 2026-12-02): 29, pimos_window gett/4 (its getl/2);
+        # KNOV (2026-12-09): 31, pimos_window gett/2 and getc/2 (new rows,
+        # waiting for a key)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 31)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -3456,7 +3490,8 @@ end.''', 'simpos')
             # kl1graph (K1, 2026-12-02): 3 rows; the Librarian step's
             # expand_definition/5 (2026-12-02): 4; P1's written/3
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
-            self.assertEqual(len(fwd), 1584)       # 1,579 before txtstrct's 5 new rows
+            # KNOV (2026-12-09): 8
+            self.assertEqual(len(fwd), 1592)       # 1,584 before KNOV's 8 new rows
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

@@ -48,6 +48,10 @@ LABELS = {
         'INTERPOLATED (selector USAGE window.md §2.4 end_of_input/1, the held COPY of library_utility, '
         'cil ds_bep.esp catalogue_by_tap; as standard_input_file end_of_input/1 (kl0): succeeds when '
         'what is left after the read position holds no term, here only layout or comments: OURS)',
+    ('simpos##pmacs_window', 'class', 'term_text', 6):
+        'INFERENCE (putt/4 on a window, KNOV 2026-12-09: inf.esp writes each hypothesis rule with '
+        '`:putt(W,Clause,Cvi,_)`, the table gett/4 read with it; the text and the table as standard_output_file '
+        'putt/4, simpos_files.output_putt4, whose labels apply; selector term_text/6 OURS)',
     ('simpos##pmacs_window', 'class', 'term_text', 4):
         'OURS (not a SIMPOS method: putt/2\'s text for a window, simpos_files.unparse with the window\'s '
         'operator pool over the system operators; that a window\'s putt/2 writes with its pool\'s operators '
@@ -57,7 +61,22 @@ LABELS = {
         'INFERENCE (selector and order USAGE CHAL file.esp:43-45 get_current_dir/2 `:current_directory('
         '#directory, _, Dir)`, Dir appended with ">" and a file name, control.esp:941-945; the first '
         'argument UNKNOWN, not read; Dir the full name of the directory a name with no logical name is '
-        'looked up in, the process world\'s default (kl0 world_aliases): OURS)',
+        'looked up in, the process world\'s default (kl0 world_aliases): OURS).  KNOV (2026-12-09): fman.esp:'
+        '122-125 and aman.esp:91-93 `:current_directory(#directory,Cdir,_), :find(Cdir,File,_,_)` read the '
+        'FIRST argument and send it find/4, a directory\'s method: so the first argument is the directory '
+        'object, the second its full name (INFERENCE from the two programs together)',
+    ('simpos##directory', 'class', 'change_directory', 3):
+        'INFERENCE (selector and arguments USAGE KNOV fman.esp:31-34 change_dir/2 `:change_directory('
+        '#directory,default,_), :change_directory(#directory,Path,_)`, then find/1 looks a bare file name up '
+        'in `:current_directory(#directory,Cdir,_)`; census row directory 1 use; meaning from the name: the '
+        'calling process\'s default directory becomes Path (a name looked up as directory retrieve/3 does, '
+        'relative to the current default), `default` the login\'s again; the third argument UNKNOWN, given '
+        'the previous default as the world held it: OURS; the default kept as a full name: OURS representation)',
+    ('simpos##directory', 'instance', 'find', 4):
+        'INFERENCE (selector and arguments USAGE KNOV fman.esp:122-125 find/1 `:find(Cdir,File,_,_)` on the '
+        'current directory, as a test that File is there (check_setup1/2: "...ファイルが存在しません" when it '
+        'fails); TR-056 PDF p23 (folio 21) prints find(Directory,Object,Name), a different arity: the meaning '
+        'of the other two arguments UNKNOWN, here the object found and its full name: OURS)',
 }
 
 
@@ -270,14 +289,66 @@ def install(models, K):
         """:current_directory(#directory, _, ^Dir) -- LABELS"""
         _aliases, default = m.world_aliases()
         root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
-        node = m.fs_lookup(root, default + ':', 0) if default is not None else None
+        if default is not None and default.startswith('>'):
+            # a default change_directory/3 set (KNOV, OURS representation)
+            node = m.fs_walk(root, default[1:])
+        else:
+            node = m.fs_lookup(root, default + ':', 0) if default is not None else None
         if not isinstance(node, K.Instance):
             raise K.Refusal('simpos', 'directory current_directory/3: no default directory (world default %r)'
                             % (default,))
         name = K.deref(m.get_slot(node, 'full_name'))
         if not isinstance(name, K.Str):
             raise K.Refusal('simpos', 'directory current_directory/3: full name %r' % (name,))
-        return m.proceed() if m.unify(m.x[1], name) else m.fail()
+        return m.proceed() if m.unify(m.x[0], node) and m.unify(m.x[1], name) else m.fail()
+
+    def world_of(m):
+        run = m.get_slot(K.ClassRef(K.PROCESS), 'current')
+        w = m.get_slot(run, 'world') if isinstance(run, K.Instance) else 0
+        if not isinstance(w, K.Instance):
+            raise K.Refusal('simpos', 'directory change_directory/3: the process has no world')
+        return w
+
+    def change_directory(m):
+        """:change_directory(#directory, Path, ^Previous) -- LABELS"""
+        w = world_of(m)
+        old = K.deref(m.get_slot(w, 'default'))
+        root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+        login = getattr(m, 'login_defaults', None)
+        if login is None:
+            login = m.login_defaults = {}
+        login.setdefault(id(w), old)
+        path = K.deref(m.x[0])
+        if isinstance(path, K.Atom) and path.name == 'default':
+            new = login[id(w)]
+        elif isinstance(path, K.Str):
+            node = m.fs_lookup(root, path.text, 0)
+            if not isinstance(node, K.Instance) or node.cid != 'simpos##directory':
+                return m.fail()
+            new = K.Str('>' + K.deref(m.get_slot(node, 'full_name')).text.lstrip('>'))
+        else:
+            raise K.Refusal('unbound argument' if isinstance(path, K.Var) else 'simpos',
+                            'directory change_directory/3 on %r' % (path,))
+        m.set_slot(w, 'default', new)
+        prev = K.Str(old.text if isinstance(old, K.Str) else '')
+        return m.proceed() if m.unify(m.x[1], prev) else m.fail()
+
+    def find4(m):
+        """:find(Dir, Name, ^Object, ^FullName) -- LABELS"""
+        d = K.deref(m.x[3])              # the receiver is last
+        name = K.deref(m.x[0])
+        if not isinstance(d, K.Instance) or not isinstance(name, K.Str):
+            raise K.Refusal('simpos', 'directory find/4 on %r, %r' % (d, name))
+        node = m.fs_walk(d, name.text)
+        if node is None:
+            return m.fail()
+        full = K.deref(m.get_slot(node, 'full_name'))
+        if m.unify(m.x[1], node) and m.unify(m.x[2], K.Str(full.text if isinstance(full, K.Str) else '')):
+            return m.proceed()
+        return m.fail()
+
+    models[('simpos##directory', 'class', 'change_directory', 3)] = change_directory
+    models[('simpos##directory', 'instance', 'find', 4)] = find4
 
     def end_of_input(m):
         """:end_of_input(Buf) -- LABELS"""
@@ -288,23 +359,63 @@ def install(models, K):
         return m.proceed() if not rest.strip() else m.fail()
 
     models[('simpos##standard_io_buffer', 'instance', 'end_of_input', 1)] = end_of_input
-    def term_text(m):
-        """:term_text(#pmacs_window, W, Term, ^String) -- LABELS.  The
-        pool's operators over simpos_files.write_ops(), the newest entry
-        of a name and kind winning (as esp_reader.op_table reads)."""
+    def window_written(m, w, t, names=None):
+        """the text pmacs_window putt writes for T in W: the pool's
+        operators over simpos_files.write_ops(), the newest entry of a
+        name and kind winning (as esp_reader.op_table reads); NAMES as
+        simpos_files.unparse's"""
         import simpos_files
-        w = K.deref(m.x[0])
         pool = m.input_pool(w) if isinstance(w, K.Instance) else None
         ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
         for name, typ, pr in reversed(pool or []):
             if name in (',', '|'):
                 continue
             ops.setdefault(name, {})[esp_reader.kind_of(typ)] = (pr, typ)
+        # KNOV (2026-12-09): a window sent unquote_atom/1 writes atoms bare
+        # (standin/pmacs_window.esp, INFERENCE there)
+        quote = True
+        if isinstance(w, K.Instance):
+            try:
+                q = K.deref(m.get_slot(w, 'quote_atom'))
+                quote = not (isinstance(q, K.Atom) and q.name == 'off')
+            except Exception:
+                quote = True
         s = K.Str('')
-        s.set_codes(esp_reader.text_codes(K, simpos_files.unparse(K, m.x[1], who='pmacs_window', ops=ops)))
+        s.set_codes(esp_reader.text_codes(K, simpos_files.unparse(K, t, who='pmacs_window', ops=ops,
+                                                                  quote=quote, names=names)))
+        return s
+
+    def term_text(m):
+        """:term_text(#pmacs_window, W, Term, ^String) -- LABELS"""
+        s = window_written(m, K.deref(m.x[0]), m.x[1])
         return m.proceed() if m.unify(m.x[2], s) else m.fail()
 
+    def term_text6(m):
+        """:term_text(#pmacs_window, W, Term, VarsIn, ^VarsOut, ^String) --
+        LABELS.  The table as standard_output_file putt/4's
+        (simpos_files.output_putt4)."""
+        import simpos_files
+        names, t = [], K.deref(m.x[2])
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            if not (isinstance(e, K.Vec) and len(e.args) == 2 and isinstance(K.deref(e.args[0]), K.Str)):
+                raise K.Refusal('simpos', 'pmacs_window putt/4: table entry %r' % (e,))
+            v = K.deref(e.args[1])
+            if isinstance(v, K.Var):
+                names.append((v, K.deref(e.args[0]).text))
+            t = K.deref(t.args[1])
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'pmacs_window putt/4: table %r' % (t,))
+        given = simpos_files.putt_names(K, m.x[1], names)
+        s = window_written(m, K.deref(m.x[0]), m.x[1], names + given)
+        out = m.x[2]
+        for var, name in reversed(given):
+            out = K.Cons(K.Vec([K.Str(name), var]), out)
+        return m.proceed() if m.unify(m.x[3], out) and m.unify(m.x[4], s) else m.fail()
+
     models[('simpos##pmacs_window', 'class', 'term_text', 4)] = term_text
+    models[('simpos##pmacs_window', 'class', 'term_text', 6)] = term_text6
     models[('simpos##directory', 'class', 'current_directory', 3)] = current_directory
     models[('simpos##library', 'class', 'make_class_object', 2)] = make_class_object
     models[('simpos##pmacs_window', 'class', 'term_of_line', 6)] = term_of_line

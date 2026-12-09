@@ -1,0 +1,63 @@
+% SCAFFOLDING stand-in for SIMPOS's class `cascade`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/required/classes.tsv row cascade, tier B?: a one-word
+% name in a report's OCR, weak; window.md §1.6 files it with the
+% single-select menus beside cascade_index, by name only).  KNOV (IFS
+% No.21, 2026-12-09) uses it as a pool, not a window, which is all this
+% models: `:create(#cascade, C, N)` (assum_n.esp:17, ram.esp:150), then
+% sends that each name a list by its index 0..N-1 as the last argument:
+% add_first/3, add_last/3, remove_first/3, get_first/3, get_contents/3,
+% put_contents/3, count/3 (assum_n.esp:138-319, ram.esp:162-196); and
+% `:get_at(C, List, Index)`, the index's list itself, then sent
+% get_contents/2 and add_last/2 (assum_n.esp:237-240); and clear/1
+% (:88).  So (INFERENCE): a cascade of N lists, each a `list`
+% (standin/list.esp), every method the list's with the index added.
+% remove_first/3 fails on an empty list (ram.esp:193-195 get_1p/5 reads
+% it so: `( :remove_first(Cas,Obj,Pos), ... ; Wk=In )`), as list's.
+% LABEL: INTERPOLATED (selectors and argument order USAGE KNOV; bodies
+% OURS).
+
+class cascade has
+
+% INTERPOLATED (USAGE assum_n.esp:17 `:create(#cascade,C,Class!max)`;
+% body OURS): N empty lists
+:create(Class, C, N) :-
+        :new(Class, C),
+        :create(#array, A, N),
+        C!lists := A,
+        C!size := N,
+        made(A, 0, N);
+
+instance
+
+% OURS representation: an array of N lists, its size
+attribute lists := 0, size := 0;
+
+% INTERPOLATED (selectors USAGE KNOV, see the head; bodies OURS)
+:add_first(C, X, I) :- :get_at(C!lists, L, I), :add_first(L, X);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:add_last(C, X, I) :- :get_at(C!lists, L, I), :add_last(L, X);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:remove_first(C, X, I) :- :get_at(C!lists, L, I), :remove_first(L, X);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:get_first(C, X, I) :- :get_at(C!lists, L, I), :get_first(L, X);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:get_contents(C, Xs, I) :- :get_at(C!lists, L, I), :get_contents(L, Xs);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:put_contents(C, Xs, I) :- :get_at(C!lists, L, I), :put_contents(L, Xs);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:count(C, N, I) :- :get_at(C!lists, L, I), :count(L, N);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:get_at(C, L, I) :- :get_at(C!lists, L, I);
+% INTERPOLATED (USAGE, see the head; body OURS)
+:clear(C) :- cleared(C!lists, 0, C!size);
+
+local
+
+made(_, N, N) :- !;
+made(A, I, N) :- :create(#list, L), :put_at(A, L, I), made(A, I + 1, N);
+
+cleared(_, N, N) :- !;
+cleared(A, I, N) :- :get_at(A, L, I), :clear(L), cleared(A, I + 1, N);
+
+end.

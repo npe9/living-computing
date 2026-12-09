@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_temporary_choice_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, the choice
+% windows; the census row, 4 held programs, tier A).  KNOV (IFS No.21,
+% 2026-12-09): eight of its menus (kvs_menu.esp:83-226, create_menu2,
+% 4, 5, 7, 8, 10, 11), made with choice_list(Items) and label_flag(off),
+% then set_font/2, and for each command show/1 then read/2 (read_menu/4,
+% :228-258); the manual draws them (manual.j §4.2.2.2 Fig. 4-4, 4-7,
+% 4-10, 4-14, 4-16, 4-19: the fields, then `do_it` and `abort`).
+%
+% THE NATURE IS INFERENCE: a temporary window appears at the mouse
+% cursor and is taken off when no longer needed (TM-125 p6-7, PROSE,
+% subsystems/listings/tm0125_p05-07_concepts.txt), which is what
+% popup_choice_window.esp models (shown at the mouse by show/1, taken off
+% when read/2 has its answer); window.md's prefixes make `temporary_` and
+% `popup_` the same base (INFERENCE there).  `standard_` adds the label
+% and border the pane always has here (OURS look).  No method of its own.
+
+class standard_temporary_choice_window has
+
+nature popup_choice_window;
+
+end.
