@@ -712,6 +712,13 @@ suite at the end.
   coverage 1724 -> 1893 (1945 merged with F4 fifth, 1776 there). The unmirrored fam mechanisms are still reached
   by no lockstep run (only the sweeps); they wait for a run that reaches
   them (F4's later segments), then U4's swap.
+- Status (2026-12-09, U4's swap begun, `ref/pu/readme/u4b.md`): a staged
+  swap, the hand-written arm kept as the default build and the oracle.
+  Stage 1: put_value / put_integer / put_atom / put_nil (22% of the census
+  instructions) run on the held WCS in the PIM/m core behind `PIMM_U4B`
+  (`bsv/PimmUBox.bsv`), byte-identical on every lockstep bench
+  (`bsv/run_u4b_compare.sh`). Next, stage 2: set_* / write_* (a write-only
+  CU adapter, the argument record projected onto `PimmRegs.a`).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.
