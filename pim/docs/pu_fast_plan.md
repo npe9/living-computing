@@ -697,6 +697,14 @@ suite at the end.
   runs on census samples per kind.
 - Then the swap: `mkPimmExec`'s sequencer replaced by the held WCS
   (U4).
+- Status (2026-12-08, first batch, `ref/pu/readme/u4a.md` "F5 first
+  batch"): the harness-filled readings (F3 families, F4, decision 8's
+  BLT rules) are in `PimKl1Pu.bsv`, their word lists generated into
+  `PimKl1PuWords.bsv` and gated by a MODE register the recorder sets from
+  pu.py's own sets. New lockstep runs na_run, f4_count, f4_boot,
+  f4_seg (13 segments since F4's fourth milestone) and the on-sweep: 22
+  runs, every word and stop equal; image-2 coverage 1220 -> 1724. Next batch: u3e_packet's words, and
+  the unreached fam mechanisms listed there.
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.
