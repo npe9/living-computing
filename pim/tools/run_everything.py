@@ -351,9 +351,19 @@ def build():
                   'held knowledge_evaluater: less_than on an unbound variable its source leaves there')
             nxt = ('owner decision: the PSI less_than on an unbound operand (psi/readme/utter.md FINDING); '
                    'then fts (blt e5 next)')
+        if name == 'disc':
+            # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
+            cls = 'PARTIAL'
+            st = ('compiles whole; INSTALL 3\'s second route runs from the system menu and writes '
+                  'display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES, one '
+                  'final newline); stops at create/3 with an unbound pathname (as shipped); the OURS '
+                  'display stage draws the display and stops at get_inside_size\'s units')
+            nxt = ('owner decisions 2026-12-09: create/3 per INSTALL 3 (OURS scratch file), then '
+                   'get_inside_size in characters for scrolling menus unless TM-125 says otherwise: '
+                   'psi/readme/disc.md')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

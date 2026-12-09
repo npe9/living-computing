@@ -12,20 +12,20 @@ the source file has the detail.
 
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
-| boot | 5 | 0 | 6 | 11 |
+| boot | 6 | 0 | 6 | 12 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 0 | 2 | 1 | 3 |
 | apps PIMOS | 95 | 0 | 0 | 95 |
 | apps both | 27 | 0 | 0 | 27 |
-| apps SIMPOS | 16 | 0 | 0 | 16 |
+| apps SIMPOS | 16 | 1 | 0 | 17 |
 | apps other | 3 | 0 | 0 | 3 |
 | SIMPOS programs | 0 | 27 | 11 | 38 |
-| SIMPOS stand-ins | 3 | 115 | 0 | 118 |
+| SIMPOS stand-ins | 4 | 118 | 0 | 122 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
 | infrastructure | 1 | 0 | 0 | 1 |
-| **all** | **172** | **157** | **99** | **428** |
+| **all** | **174** | **161** | **99** | **434** |
 
 ## What next, in order (across tracks)
 
@@ -34,8 +34,8 @@ The owner's standing priorities it follows: PIM/m and SIMPOS first, multi-PE def
 (2026-12-02); tutorial-usable SIMPOS, Librarian and Pmacs first (2026-12-02); the board
 steps last; the WASM port last.
 
-1. F4 seventh milestone (in flight): the sweep's top stops, switch_on_non_list on a REFo to a LISTx first, then the merger's other foster parent and put_vector; then the next boot milestone, a counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones") (rows: `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
-2. disc (IFS No.50, in flight), the next SIMPOS-only application by census cost; then gog_esp, fuzclust, icotext (apps_plan.md §4) (rows: `APP-E:disc`)
+1. F4 eighth milestone: the sweep's top stops (MC-F4-1..3: the merger's other foster parent, read_variable_without_deref under a shared structure, current_processor's unwritten cell); raise's exception table at 4ef2 by the owner's 2026-12-09 rule (held writer first, else a least-committal OURS table with its boot_assumptions row); then boot0 past scsi_command (377) and the next boot milestone, a counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones") (rows: `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `DEC-raise-4ef2`, `BOOT-01`)
+2. disc to its display by the owner's 2026-12-09 decisions: create/3 per INSTALL 3 (an OURS scratch file), get_inside_size units (the window manual first, else characters); then the next SIMPOS-only application by census cost (apps_plan.md §4) (rows: `APP-E:disc`, `DEC-disc-create`, `DEC-inside-size-units`)
 3. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table (rows: `BOOT-03`, `BOOT-08`, `BOOT-09`, `BOOT-10`, `BOOT-06`)
 4. Stand-in citations the spot check failed: re-cite from the held manuals (cheap; docs/simpos/standin_spotcheck_2026-12-09.tsv) (rows: 3 `SPOT-*` rows)
 5. PROMPT.pkl rebuilt, MENDELS's tape re-recorded (stand-ins on its path changed since), then MENDELS's next step: a net that ends (psi/MENDELS_STATE.md "Next") (rows: `INF-prompt-pkl`, `APP-S:mendels`)
@@ -55,10 +55,10 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (113 files with methods) | 933 | 28 | 53 | 0 | 63 | 487 | 138 | 0 | 4 | 0 | 160 | 0 | block 911, group 22 |
+| ESP stand-ins (116 files with methods) | 940 | 28 | 53 | 0 | 63 | 494 | 138 | 0 | 4 | 0 | 160 | 0 | block 918, group 22 |
 | Python models | 121 | 2 | 1 | 0 | 4 | 62 | 21 | 0 | 0 | 0 | 31 | 0 | LABELS 72, docstring 32, module 17 |
 
-41 of the 154 stand-in files define no method of their own (natures and slots only).
+41 of the 157 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
 44 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 41, FAIL 3.
@@ -66,7 +66,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 
 ## The rows
 
-### boot (11)
+### boot (12)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -81,6 +81,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-09 | [a0] pmp_pes := {INT, 0} | BUILD | OURS, laid by `u3_goals.PARAM_A0` (boot()); path: every u3_goals boot: u3e, F4 | the original producer: the CSP's parameter loader (syspara_init/1) or the patch `.com` | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-10 | peno, (10 : 0) = [a0000000] := {INT, 0} (PE 0's number) | BUILD | OURS, laid by `f4_count.peno_words()` = `psi/csp_after_start.pe0_param_...; path: F4 counted run (boot0, from instruction 83) | the original producer: the CSP's initialize (held, not run on this route) | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-11 | cells 210, 211 := {23, bc000100} get_value 0, 1; {23, 60000000} proceed (pimm.py's `$merger_unify`) | ACQUIRE | OURS, laid by `f4_count.code210_words()` (from `asm/pimm_stubs.py`; own...; path: F4 counted run (B2) and the segments laid from its start | the original producer: none held; kl1kp.kbn's low block or the CSP's code-area load (not found in held sources) | `ref/pu/readme/boot_assumptions.md` |
+| DEC-raise-4ef2 | F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer | BUILD | none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, a least-committal OURS table with a boot_assumptions.md row and an injection | a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs | `ref/pu/readme/f4.md` |
 
 ### microcode (38)
 
@@ -109,16 +110,16 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-OPEN-9 | u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 / EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminat... | RECONSTRUCT | reading: ADOPTED, INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-10 | u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column 6 discriminated (wai... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-F4-1 | F4 sweep stop #1: switch_on_non_list (69 segments; pimf) | BUILD | GAP: switch_on_non_list: REFo to a LISTx | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-2 | F4 sweep stop #2: get_bound_value (63 segments; pimf) | BUILD | GAP: merger: another foster parent (3de7) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-3 | F4 sweep stop #3: put_vector (52 segments; pimf) | BUILD | GAP: put_vector: no routine | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-4 | F4 sweep stop #4: read_variable_without_deref (47 segments; pimf) | BUILD | GAP: read_variable_without_deref: TAG:V under a shared structure, not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-5 | F4 sweep stop #5: collect_value (46 segments; pimf) | BUILD | GAP: collect_value of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-6 | F4 sweep stop #6: set_vector_element (35 segments; pimf) | BUILD | GAP: set_vector_element on TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-7 | F4 sweep stop #7: raise (34 segments; pimf) | BUILD | GAP: raise: accepted (not modelled) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-8 | F4 sweep stop #8: get_bound_value (34 segments; pimf) | BUILD | GAP: get_bound_value: a ring block not at its variable's head (TAG:V; ref/pu 0ab8), not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-9 | F4 sweep stop #9: write_marked_value (32 segments; ref/pu) | BUILD | GAP: ODPF 0 start for write_marked_value on tag 07: the immediate's row not run | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-10 | F4 sweep stop #10: get_value (24 segments; pimf) | BUILD | GAP: unify TAG:V (var) with TAG:V (hook): not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-1 | F4 sweep stop #1: get_bound_value (70 segments; pimf) | BUILD | GAP: merger: another foster parent (3de7) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-2 | F4 sweep stop #2: read_variable_without_deref (61 segments; pimf) | BUILD | GAP: read_variable_without_deref: TAG:V under a shared structure, not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-3 | F4 sweep stop #3: current_processor (41 segments; pimf) | BUILD | GAP: read of cell ADDR, never written | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-4 | F4 sweep stop #4: get_bound_value (39 segments; pimf) | BUILD | GAP: get_bound_value: a ring block not at its variable's head (TAG:V, older chain TAG:V; ref/pu 0ab0's other rows), not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-5 | F4 sweep stop #5: switch_on_non_atom (38 segments; ref/pu) | BUILD | GAP: 2442: CNDF 7 EM1 1e: flag MRP, value not given | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-6 | F4 sweep stop #6: write_marked_value (37 segments; ref/pu) | BUILD | GAP: ODPF 0 start for write_marked_value on tag 07: the immediate's row not run | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-7 | F4 sweep stop #7: set_vector_element (36 segments; pimf) | BUILD | GAP: set_vector_element on TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-8 | F4 sweep stop #8: raise (35 segments; pimf) | BUILD | GAP: raise: accepted (not modelled) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-9 | F4 sweep stop #9: collect_vector (26 segments; pimf) | BUILD | GAP: collect_vector of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-10 | F4 sweep stop #10: write_marked_value (25 segments; pimf) | BUILD | GAP: write_marked_value of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | REC-M1 | M1 Real-machine firmware beyond the Pseudo PIM/m image | RECONSTRUCT | verdict partial; today: image 2 on ref/pu and the Bluespec PU, one PE. | none beyond the held image. Multi-PE is deferred by the owner (memory "pim priorities: Multi-PSI deferred"). | `docs/recreation_plan.md` |
 | REC-M2 | M2 `pimm_patch.com` | ACQUIRE | verdict not; today: the patch step is skipped. | none. Record its absence. | `docs/recreation_plan.md` |
 | REC-M3 | M3 PIM/m network packet format and routing | RECONSTRUCT | verdict partial; today: `PimMesh.bsv` (MODEL). | from TR-715, labelled sibling INFERENCE, when multi-PE starts. | `docs/recreation_plan.md` |
@@ -256,14 +257,14 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:cohlex | cohlex (No. 65) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 2 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:consort | consort (No. 63) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:desq | desq (No. 64) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 7 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:examds | examds (No. 67) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 22 SIMPOS classes / 5 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:gog_kl1 | gog_kl1 (No. 53) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 14 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-S:examds | examds (No. 67) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 21 SIMPOS classes / 5 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-S:gog_kl1 | gog_kl1 (No. 53) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 13 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:gpsstap | gpsstap (No. 60) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 5 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:logisim | logisim (No. 59) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:lsirout | lsirout (No. 58) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 4 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:mendels | mendels (No. 61) | BUILD | IN-FLIGHT: NEEDS-SIMPOS (6,157,417 instr.) (ifs_apps.md §3) | MENDELS agent in flight: `psi/MENDELS_STATE.md`, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:pmonitor | pmonitor (No. 62) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: missing: !ERROR! unable to open file : chart_ctl (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | missing: !ERROR! unable to open file : chart_ctl; +alt spends its budget (E1); ESP half: B1 + 5 SIMPOS classes / 0 built-ins beyond MENDE... | `docs/run_everything_plan.md` |
-| APP-S:seqanal | seqanal (No. 68) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 7 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-S:seqanal | seqanal (No. 68) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:sme | sme (No. 32) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 10 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:exreps | exreps (No. 6) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 3 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:kl1graph | kl1graph (No. 7) | BUILD | IN-FLIGHT: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | kl1graph agent in flight (bring-up from its compiled checkpoint), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
@@ -275,26 +276,27 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:pax | pax (No. 39) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no t... | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README; ESP half: B1 + 0 SIMPOS classes / 0 built-ins... | `docs/run_everything_plan.md` |
 | APP-S:helic2 | helic2 (No. 54) | BUILD | NEEDS-OTHER: NEEDS-OTHER: damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com, CBR>BG>*.exe,... | damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com,; ESP half: B1 + 8 SIMPOS classes / 2 built-ins... | `docs/run_everything_plan.md` |
 
-### apps SIMPOS (16)
+### apps SIMPOS (17)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
-| APP-E:kappa2 | Nested Relational Database Management System: Kappa-II (No. 12) | BUILD | NOT-RUN: census only: 83 SIMPOS classes missing, 78 beyond MENDELS, 38 built-ins beyond (apps_plan.md §1 E5); held ICOT object... | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:cal_esp | Constraint Logic Programming Language: CAL in ESP (No. 19) | BUILD | NOT-RUN: census only: 43 SIMPOS classes missing, 40 beyond MENDELS, 24 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:papyrus | Program Generation System: PAPYRUS (No. 23) | BUILD | NOT-RUN: census only: 26 SIMPOS classes missing, 24 beyond MENDELS, 3 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:euod | Reasoning System: EUODHILOS (No. 28) | BUILD | NOT-RUN: census only: 26 SIMPOS classes missing, 25 beyond MENDELS, 7 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:fuzclust | Fuzzy Clustering Tool (No. 29) | BUILD | NOT-RUN: census only: 22 SIMPOS classes missing, 20 beyond MENDELS, 1 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:cil | Linguistic Knowledge Description Language (No. 40) | BUILD | NOT-RUN: census only: 37 SIMPOS classes missing, 33 beyond MENDELS, 129 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:kappa2 | Nested Relational Database Management System: Kappa-II (No. 12) | BUILD | NOT-RUN: census only: 81 SIMPOS classes missing, 76 beyond MENDELS, 38 built-ins beyond (apps_plan.md §1 E5); held ICOT object... | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:cal_esp | Constraint Logic Programming Language: CAL in ESP (No. 19) | BUILD | NOT-RUN: census only: 42 SIMPOS classes missing, 39 beyond MENDELS, 24 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:papyrus | Program Generation System: PAPYRUS (No. 23) | BUILD | NOT-RUN: census only: 25 SIMPOS classes missing, 23 beyond MENDELS, 3 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:euod | Reasoning System: EUODHILOS (No. 28) | BUILD | NOT-RUN: census only: 25 SIMPOS classes missing, 24 beyond MENDELS, 7 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:fuzclust | Fuzzy Clustering Tool (No. 29) | BUILD | NOT-RUN: census only: 21 SIMPOS classes missing, 19 beyond MENDELS, 1 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:cil | Linguistic Knowledge Description Language (No. 40) | BUILD | NOT-RUN: census only: 36 SIMPOS classes missing, 32 beyond MENDELS, 129 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:sum | Summarizing Support System (No. 45) | BUILD | NOT-RUN: census only: 27 SIMPOS classes missing, 25 beyond MENDELS, 63 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:icotext | A Support System for Generating Controled Jpanese Text and S (No. 46) | BUILD | NOT-RUN: census only: 23 SIMPOS classes missing, 21 beyond MENDELS, 1 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:icotext | A Support System for Generating Controled Jpanese Text and S (No. 46) | BUILD | NOT-RUN: census only: 22 SIMPOS classes missing, 20 beyond MENDELS, 1 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | BUILD | NOT-RUN: census only: 36 SIMPOS classes missing, 29 beyond MENDELS, 29 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:utter | Experimental Dialogue System with Pragmatics-based Utterance (No. 48) | BUILD | PARTIAL: the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first turn runs to its utterances (R... | owner decision: the PSI less_than on an unbound operand (psi/readme/utter.md FINDING); then fts (blt e5 next), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:txtstrct | Text Structure Analysis System (No. 49) | BUILD | PARTIAL: in CTX's window make_txt and make_wmdata run from the held example; from the held .txt the .init is the held one line... | the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md, t... | `docs/run_everything_plan.md` |
-| APP-E:disc | An Experimental Discourse Analyzer (No. 50) | BUILD | NOT-RUN: census only: 11 SIMPOS classes missing, 10 beyond MENDELS, 1 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | BUILD | NOT-RUN: census only: 18 SIMPOS classes missing, 16 beyond MENDELS, 7 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:disc | An Experimental Discourse Analyzer (No. 50) | BUILD | PARTIAL: compiles whole; INSTALL 3's second route runs from the system menu and writes display1.data, display2.data and bunmya... | owner decisions 2026-12-09: create/3 per INSTALL 3 (OURS scratch file), then get_inside_size in characters for scrolling menus unless TM-... | `docs/run_everything_plan.md` |
+| APP-E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | BUILD | NOT-RUN: census only: 17 SIMPOS classes missing, 15 beyond MENDELS, 7 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-C:41 | The Syntactic Analyzer (No. 41) | BUILD | NOT-RUN: SIMPOS entry held under unix/ (apps_plan.md §4) | B1, then an ESP census row, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:paragraph | PIMOS src_util/paragraph | BUILD | NOT-RUN: held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9); esp 83, kl... | B1, then run on kl0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:pmeter | PIMOS src_util/pmeter | BUILD | NOT-RUN: not run; esp 7, kl1 0, c/h 0 | B1, then run on kl0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| DEC-disc-create | disc stop 1: create/3 with an unbound pathname (preio_for_display, demo_disp.esp:157-164) | RECONSTRUCT | decided (owner 2026-12-09): follow INSTALL 3, an OURS scratch file, and the route continues to the display; until then the as-shipped stop and the OURS display stage | SIMPOS's create/3 source (lost) | `psi/readme/disc.md` |
 
 ### apps other (3)
 
@@ -347,7 +349,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-A6 | A6 The FGCS'92 PIM/m benchmarks | ACQUIRE | verdict not; today: - | search the TRs for printed text before calling any of them lost. | `docs/recreation_plan.md` |
 | REC-A7 | A7 helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered) | RECONSTRUCT | verdict unknown; today: - | check new HELIC-II (IFS No.100) for helic2's files first (`apps_plan.md` §2). This is a check inside held archives, not recreation. | `docs/recreation_plan.md` |
 
-### SIMPOS stand-ins (118)
+### SIMPOS stand-ins (122)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -375,18 +377,20 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-boot_process | boot_process: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/boot_process.esp` |
 | SI-buffer_region | buffer_region: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/buffer_region.esp` |
 | SI-cascade | cascade: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 10 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/cascade.esp` |
+| SI-choice_window_with_no_execute | choice_window_with_no_execute: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/choice_window_with_no_execute.esp` |
 | SI-common_network | common_network: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/common_network.esp` |
 | SI-context | context: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/context.esp` |
 | SI-coordinator | coordinator: 25 of 25 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5, OURS 20 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/coordinator.esp` |
 | SI-coordinator_program | coordinator_program: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/coordinator_program.esp` |
 | SI-date_time | date_time: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/date_time.esp` |
 | SI-debugger | debugger: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/debugger.esp` |
-| SI-debugger_window | debugger_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/debugger_window.esp` |
+| SI-debugger_window | debugger_window: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/debugger_window.esp` |
 | SI-directory | directory: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/directory.esp` |
 | SI-editor_command_interpreter | editor_command_interpreter: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, INFERENCE 1, OURS 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_command_interpreter.esp` |
 | SI-editor_text_buffer | editor_text_buffer: 43 of 44 methods not PRINTED/HELD | RECONSTRUCT | HELD 1, INTERPOLATED 25, INFERENCE 1, OURS 17 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_text_buffer.esp` |
 | SI-editor_yank_buffer | editor_yank_buffer: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_yank_buffer.esp` |
 | SI-esp_macro_expander | esp_macro_expander: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/esp_macro_expander.esp` |
+| SI-essential_scrolling_menu_with_superior_input_buffer | essential_scrolling_menu_with_superior_input_buffer: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp` |
 | SI-font | font: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/font.esp` |
 | SI-frozen_term | frozen_term: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/frozen_term.esp` |
 | SI-hash_index | hash_index: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 9, READ 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/hash_index.esp` |
@@ -436,6 +440,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-standard_io_buffer | standard_io_buffer: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1, INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_buffer.esp` |
 | SI-standard_io_window | standard_io_window: 92 of 93 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, RECONSTRUCTED-FROM-MANUAL 12, INTERPOLATED 62, INFERENCE 9, OURS 9 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_io_window.esp` |
 | SI-standard_menu | standard_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_menu.esp` |
+| SI-standard_output_file | standard_output_file: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_output_file.esp` |
 | SI-standard_output_text_buffer_accessor | standard_output_text_buffer_accessor: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_output_text_buffer_accessor.esp` |
 | SI-status_band | status_band: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/status_band.esp` |
 | SI-stop_watch | stop_watch: 1 of 5 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 4, INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stop_watch.esp` |
@@ -469,6 +474,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SPOT-basic_window_get_inside_size_3 | citation does not support the label: basic_window:get_inside_size/3 (TM-125 p8 as_inside, Figure 5) | BUILD | RECONSTRUCTED-FROM-MANUAL | re-cite from the held manual: PDF p8 / folio 8 (PDF p9) hold the manipulator menu and class list; '* as_inside ... does not include the border, label, and th... | `docs/simpos/standin_spotcheck_2026-12-09.tsv` |
 | SPOT-boot_process_request_3 | citation does not support the label: boot_process:request/3 (TM-100 p13, TR-056 p21 (boot process = the supervisor's own process)) | BUILD | INTERPOLATED | re-cite from the held manual: Neither calls it the supervisor's own process: TM-100 'goes under control of the supervisor, and acts exactly as an ordinary pr... | `docs/simpos/standin_spotcheck_2026-12-09.tsv` |
 | SPOT-basic_window_get_mouse_position_3 | citation does not support the label: basic_window:get_mouse_position/3 (IPSJ 36239 p5 (SCREENSHOT, window units)) | BUILD | RECONSTRUCTED-FROM-MANUAL | re-cite from the held manual: Screenshot (image) shows ':get_mouse_position(W, X, Y)' after ':set_inside_units(W, 1, 1)' but states no units; 'unit で割って使用' i... | `docs/simpos/standin_spotcheck_2026-12-09.tsv` |
+| DEC-inside-size-units | get_inside_size/3 units of a scrolling menu (disc stop 2, items_entry/4) | BUILD | dots (OURS); decided (owner 2026-12-09): search the window manual first; if it is silent, scrolling menus return characters (INFERENCE from the held caller) | a TM-125 / window-manual statement of the units (cf. row SPOT-basic_window_get_inside_size_3) | `psi/readme/disc.md` |
 
 ### fonts (3)
 

@@ -295,6 +295,21 @@ HAND = [
      'none; options: scaled OURS font, a public-domain 24-dot JIS font, grape_16.font\'s 24-row strips (not examined)',
      'a held 28-dot font, or grape_16 strips A and C examined first (BUILD)', 'psi/fonts/README.md',
      'kanji_28 options'),
+    # owner decisions of 2026-12-09 ("Do recommended"), not yet carried out
+    ('DEC-disc-create', 'apps SIMPOS', 'disc stop 1: create/3 with an unbound pathname (preio_for_display, demo_disp.esp:157-164)',
+     'RECONSTRUCT', 'decided (owner 2026-12-09): follow INSTALL 3, an OURS scratch file, and the route continues '
+     'to the display; until then the as-shipped stop and the OURS display stage',
+     'SIMPOS\'s create/3 source (lost)', 'psi/readme/disc.md', 'with an unbound pathname is not known'),
+    ('DEC-inside-size-units', 'SIMPOS stand-ins', 'get_inside_size/3 units of a scrolling menu (disc stop 2, items_entry/4)',
+     'BUILD', 'dots (OURS); decided (owner 2026-12-09): search the window manual first; if it is silent, '
+     'scrolling menus return characters (INFERENCE from the held caller)',
+     'a TM-125 / window-manual statement of the units (cf. row SPOT-basic_window_get_inside_size_3)',
+     'psi/readme/disc.md', 'get_inside_size of a scrolling menu'),
+    ('DEC-raise-4ef2', 'boot', 'F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer',
+     'BUILD', 'none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, '
+     'a least-committal OURS table with a boot_assumptions.md row and an injection',
+     'a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs', 'ref/pu/readme/f4.md',
+     'exception table no held source writes'),
     ('INF-prompt-pkl', 'infrastructure', 'PROMPT.pkl (PIMOS at the shell prompt) not on this machine', 'BUILD',
      'none: MENDELS\'s tape (psi/mendels_tapes/doc.json) replays the last recording; not re-recorded since',
      'the machine saved at the shell prompt again (bsv/README.md "The lockstep from a saved machine"), then tools/mendels_retape.py and the oracle suite --run',
@@ -314,12 +329,15 @@ def hand_rows():
 # ---------------------------------------------------------------- the order
 # (what, row ids it advances).  Hand-kept; a judgement (see the docstring).
 ORDER = [
-    ('F4 seventh milestone (in flight): the sweep\'s top stops, switch_on_non_list on a REFo to a LISTx first, '
-     'then the merger\'s other foster parent and put_vector; then the next boot milestone, a counted run from '
-     'ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones")',
-     ['MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
-    ('disc (IFS No.50, in flight), the next SIMPOS-only application by census cost; then gog_esp, fuzclust, '
-     'icotext (apps_plan.md §4)', ['APP-E:disc']),
+    ('F4 eighth milestone: the sweep\'s top stops (MC-F4-1..3: the merger\'s other foster parent, '
+     'read_variable_without_deref under a shared structure, current_processor\'s unwritten cell); raise\'s '
+     'exception table at 4ef2 by the owner\'s 2026-12-09 rule (held writer first, else a least-committal OURS '
+     'table with its boot_assumptions row); then boot0 past scsi_command (377) and the next boot milestone, a '
+     'counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones")',
+     ['MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'DEC-raise-4ef2', 'BOOT-01']),
+    ('disc to its display by the owner\'s 2026-12-09 decisions: create/3 per INSTALL 3 (an OURS scratch file), '
+     'get_inside_size units (the window manual first, else characters); then the next SIMPOS-only '
+     'application by census cost (apps_plan.md §4)', ['APP-E:disc', 'DEC-disc-create', 'DEC-inside-size-units']),
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init for '
      'peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table',
      ['BOOT-03', 'BOOT-08', 'BOOT-09', 'BOOT-10', 'BOOT-06']),

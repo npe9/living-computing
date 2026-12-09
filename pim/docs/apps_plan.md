@@ -322,11 +322,10 @@ held source, run on kl0 with SIMPOS stand-ins, started from the SIMPOS
 command level the live view gives. Fidelity: our compilation of held
 source, on stand-in classes. Ordered:
 1. E5's census over the 15: done (§1 E5). By cost (missing SIMPOS
-   classes beyond MENDELS's / built-ins beyond; regenerated 2026-12-09
-   after KNOV's stand-ins and espc rules): chal 1/1, knov 2/4,
-   txtstrct 2/5, utter 6/27, disc 11/1, gog_esp 17/7, icotext 21/1,
-   fuzclust 21/1, papyrus 24/3, euod 27/7, sum 27/63, kwic_esp 30/29,
-   cil 34/129, cal_esp 42/24, kappa2 80/38. The order is
+   classes beyond MENDELS's / built-ins beyond): the generated line
+   "§4 SIMPOS-only, by cost" under the E5 table in §1 (`psi/esp_census.py
+   --markdown`, checked in `run_tests.sh`; the numbers are not repeated
+   here, so they cannot go stale). The order is
    close to `simpos/README.md` §1's subset cover (txtstrct, chal, utter,
    knov, disc, icotext, papyrus, sum, fuzclust, gog-esp, euod, cal-esp,
    kwic-esp, cil, kappa2), which counts every requirement (methods,
@@ -386,7 +385,10 @@ source, on stand-in classes. Ordered:
    relative_cut/1, absolute_cut_and_fail/1, xor/3, vector_tail/3), six
    new stand-in classes and the methods on `psi/readme/knov.md`; test
    `psi/test_knov.py`. Census row now 2/4.
-5. The rest by the same cost: utter (6/27) and disc (11/1) next. Kappa-II (12 MB, four archives) is last:
+5. The rest in the order of that generated line. Utter (No.48,
+   `psi/readme/utter.md`) and DISC (No.50, `psi/readme/disc.md`) run in
+   part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
+   the next is the first row of the line after them. Kappa-II (12 MB, four archives) is last:
    it is also the database the PIMOS-side Kappa-P (13) was built
    beside (`icot_databases.md` §3).
 

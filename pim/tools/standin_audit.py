@@ -117,11 +117,11 @@ def esp_methods():
                 seen.add(key)
                 ln = head_line(c['head'])
                 if ln is None:
-                    pat = re.compile(r'^\s*:' + re.escape(c['name']) + r'\s*(;|:-)')
+                    pat = re.compile(r'^\s*(?:before|after)?:' + re.escape(c['name']) + r'\s*(;|:-)')
                     ln = next((k + 1 for k in range(d['line'] - 1, len(lines)) if pat.match(lines[k])), None)
                 # the head line: the line at or above ln that starts the clause
                 k = (ln or 1) - 1
-                while k > 0 and not re.match(r'^\s*:' + re.escape(c['name']) + r'\b', lines[k]):
+                while k > 0 and not re.match(r'^\s*(?:before|after)?:' + re.escape(c['name']) + r'\b', lines[k]):
                     k -= 1
                 block = comment_block(lines, k)
                 btxt = '\n'.join(block)

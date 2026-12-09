@@ -143,7 +143,15 @@ refusal.
    succeeds, or the clause was not as held in the run INSTALL describes,
    and the route goes on to the display. The OURS stage takes (b)
    without changing any held clause.
+   **Decided (owner, 2026-12-09, "Do recommended"):** follow INSTALL 3:
+   create/3 with an unbound pathname makes an OURS scratch file, and the
+   route goes on to the display. Not yet implemented
+   (`docs/gaps.md` row DEC-disc-create).
 2. get_inside_size of a scrolling menu: dots or characters (stop 2).
+   **Decided (owner, 2026-12-09):** search the window manual (TM-125)
+   first; if it is silent, a scrolling menu returns characters
+   (INFERENCE from the held caller, context.esp items_entry/4). Not yet
+   implemented (`docs/gaps.md` row DEC-inside-size-units).
 
 ## Screens
 
