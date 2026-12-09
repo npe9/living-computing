@@ -164,7 +164,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 155 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 200 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
 | [`readme/utter.md`](readme/utter.md) | 211 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09) |
-| [`readme/disc.md`](readme/disc.md) | 160 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; stops at preio_for_display's unbound create (decision); OURS display stage to the chapter (2026-12-09) |
+| [`readme/disc.md`](readme/disc.md) | 194 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
@@ -308,10 +308,10 @@ outside an empty vector). Page:
 (90 classes, four packages). INSTALL 3's second route (bun_cut, "file ->
 pool", through) runs the held analysis chain; the three files it writes
 again are the archive's 1992 copies text for text but a final newline
-(RUNS-MATCHES). It stops where the held preio_for_display opens a file
-with an unbound name (owner decision). An OURS display stage (`run
---ours`) draws the display and takes a chapter number, then stops in the
-held candidate menu (a width in dots used as characters). Page:
+(RUNS-MATCHES). With the owner's two decisions (the unbound create
+succeeds, OURS; a scrolling menu's inside in characters, INFERENCE) the
+held through goes on to the display, takes INSTALL 3 (3)'s chapter and
+paragraph and ends waiting for input. Page:
 [`readme/disc.md`](readme/disc.md); test `test_disc.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon

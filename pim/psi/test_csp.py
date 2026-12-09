@@ -200,7 +200,12 @@ class Census(unittest.TestCase):
         # system: csp_command, csp_default_pes, csp_micro_break, csp_pe,
         # csp_pes and the pseudo_ ones), 3 at a slot constant
         # (csp_break_superior_window, csp_inspector_menu activate/1, read)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10509, 279))
+        # DISC's owner decisions (2026-12-09, row by row against the tree
+        # with the three stand-ins as at 75cedd90): 14 new rows, the two new
+        # basic_window methods get_inside_dots/3 and get_font/2 of the seven
+        # pimmcsp window classes built on it; no row changes outcome (299
+        # differ only in a fresh variable's name)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10523, 279))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -210,7 +215,8 @@ class Census(unittest.TestCase):
         # paint/5 refused -> success; transfer/8 and get_point_value/4 stop
         # later (window_pane graphics_refused/2, standin)
         # DISC (above): 3,530 / 1,296 / 5,656
-        self.assertEqual(dict(out), {'success': 3530, 'failure': 1296, 'refused': 5656, 'step limit': 26,
+        # DISC's owner decisions (above): 3,544 / 1,296 / 5,656
+        self.assertEqual(dict(out), {'success': 3544, 'failure': 1296, 'refused': 5656, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -250,7 +256,9 @@ class Census(unittest.TestCase):
         # in test_totals): run +67, artefact -69, standin +2
         # DISC (2026-12-09): the 161 rows and 12 changes of test_totals:
         # run +138, artefact +12, standin +2, files +9
-        self.assertEqual(dict(cats), {'run': 4827, 'artefact': 5284, 'standin': 192, 'machine': 8,
+        # DISC's owner decisions (2026-12-09): the 14 rows of test_totals,
+        # run +14
+        self.assertEqual(dict(cats), {'run': 4841, 'artefact': 5284, 'standin': 192, 'machine': 8,
                                       'simpos': 40, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

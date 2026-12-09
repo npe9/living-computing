@@ -24,6 +24,28 @@ class standard_input_file has
 % :create(#standard_input_file, In, Source) -- INTERPOLATED from the uses
 % above: Source is a pathname string, retrieved through the directory
 % (a miss fails), or a file object.
+% DISC (IFS No.50), the owner's decision of 2026-12-09 ("follow INSTALL 3
+% (3)"): a create/3 with an UNBOUND pathname succeeds.  The held caller is
+% preio_for_display's `in` clause (disc demo_disp.esp:159-166): it opens
+% "BUNMYAKU:display2.data" into Obj, then calls create_file/2 a second
+% time with Display2data, which nothing binds (the :append/2 that built
+% it is commented out, :163), and the Obj it already holds; then it reads
+% the pool from Obj (set_bunmyaku/1).  INSTALL 3 (3) (HELD) says the route
+% goes on to "Input a chapter number and paragraph number for display".
+% What SIMPOS's create/3 does here is not known (no printed or held
+% body).  Here: Source is bound to a new empty scratch file (a
+% binary_file in no directory, named "scratch"), and In, when it is
+% already bound, is left as it is (a new instance could not unify with
+% it), so the caller goes on reading the file it opened first; an
+% unbound In reads the empty scratch file.
+% INTERPOLATED (selector and arguments USAGE, the held caller above; body
+% OURS)
+% LABEL: OURS (the owner's decision; both the scratch file and the kept
+% In are OURS)
+:create(Class, In, Source) :- unbound(Source), !,
+        :new(#binary_file, Source),
+        Source!contents := "", Source!name := "scratch", Source!full_name := "scratch",
+        scratch_input(Class, In, Source);
 :create(Class, In, Source) :-
         file_of(Source, File),
         :new(Class, In),
@@ -102,5 +124,10 @@ local
 
 file_of(Source, File) :- string(Source, _, _), !, :retrieve(#directory, File, Source);
 file_of(File, File);
+
+% DISC's unbound pathname (see create/3 above), OURS
+scratch_input(Class, In, File) :- unbound(In), !,
+        :new(Class, In), In!file := File, In!position := 0;
+scratch_input(_, _, _);
 
 end.

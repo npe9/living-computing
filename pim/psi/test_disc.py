@@ -11,28 +11,31 @@ then through.  The held through runs bun_cut .. struct, struct_io's view,
 wadai, preio_for_display out and convert; the three files it writes again
 (display1.data, display2.data, bunmyaku.view) are the archive's copies
 of the 1992 run's, text for text but for the held copy's final newline
-(RUNS-MATCHES on them).  It stops where the held preio_for_display in
-opens a second input file with an unbound name (demo_disp.esp:162),
-fails, and backtracks into convert's repeat, which closes its output a
-second time.  The OURS display stage (run --ours: the same held steps,
-the pool read without the stray create) reaches the display, takes
-chapter 1 typed into its menu window, and stops in the held
-context_disp's candidate menu (a substring past the end: the held code
-takes the menu's inside width in dots as a count of characters).
+(RUNS-MATCHES on them).  Then preio_for_display in opens a second input
+file with an unbound name (demo_disp.esp:164): the stand-in's create/3
+binds a scratch file and keeps the bound Obj (the owner's decision
+2026-12-09, OURS), so the held route goes on to context_disp's display.
+INSTALL 3 (3)'s chapter 1 and paragraph 1 are typed; the candidate menus
+fill with items cut to the menu's inside width in characters (the
+owner's decision 2026-12-09: INFERENCE from the held callers, no printed
+source).  The session ends with the display waiting for input.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
 Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/disc.json; 8 of 8 caught, each failed set as listed
-there; R = test_route, O = test_ours_display):
+tools/injections/disc.json; 11 of 11 caught, each failed set as listed
+there; R = test_route, D = test_display):
   unquote_atom_ignored          test_unquote_atom
-  title_not_put                 R, O
-  load_id_term_refused          O
-  superior_window_not_superior  O
-  typed_not_to_superior         O
-  choice_window_at_origin       test_choice_window_position, O
-  menu_clear_missing            O
-  less_than_not_builtin         test_compile, R, O
+  title_not_put                 R, D
+  load_id_term_refused          R, D
+  superior_window_not_superior  R, D
+  typed_not_to_superior         R, D
+  choice_window_at_origin       test_choice_window_position, R, D
+  menu_clear_missing            R, D
+  less_than_not_builtin         test_compile, R, D
+  create_unbound_name_fails     test_create_unbound_pathname, R, D
+  menu_inside_in_dots           test_menu_inside_in_characters, R, D
+  get_font_missing              R
 """
 import json
 import os
@@ -50,26 +53,24 @@ LIMIT = 300      # s for a whole session (about 5 s, 2026-12-09)
 _RUN = {}
 
 
-def session(ours=False):
+def session():
     """(stop, report) of a whole session, run once in a child process
     killed after LIMIT s (psi/test_utter.py's form)"""
-    if ours not in _RUN:
+    if not _RUN:
         args = [sys.executable, '-I', os.path.join(HERE, 'disc.py'), 'run', '--report']
-        if ours:
-            args.append('--ours')
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN[ours] = ('timeout', {})
-            return _RUN[ours]
+            _RUN[0] = ('timeout', {})
+            return _RUN[0]
         stop, rep = None, {}
         for line in p.stdout.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
-        _RUN[ours] = (stop, rep)
-    return _RUN[ours]
+        _RUN[0] = (stop, rep)
+    return _RUN[0]
 
 
 class Compile(unittest.TestCase):
@@ -86,11 +87,14 @@ class Compile(unittest.TestCase):
 class Session(unittest.TestCase):
     def test_route(self):
         stop, rep = session()
-        self.assertEqual(stop, 'simpos: standard_output_file close_output/1 after close_output/1')
-        self.assertEqual(rep['where'][:2], ['tjbunmyaku##convert @20a',
-                                            'tjbunmyaku##demo_through_tmp @c9'])
+        # INSTALL 3's steps all taken: the session ends with the display
+        # waiting for its next input (context_disp select_disp/1's read/3)
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['where'][3:6], ['tjbunmyaku##context_disp @170',
+                                             'tjbunmyaku##context_disp @41',
+                                             'tjbunmyaku##demo_through_tmp @de'])
         self.assertEqual(rep['stages'], ['menu', 'bun_cut', 'to_pool', 'bun_cut_exit',
-                                         'through_menu', 'through'])
+                                         'through_menu', 'through', 'chapter', 'paragraph'])
         through = rep['transcripts'][-1]
         self.assertEqual(len(through), 11)
         self.assertEqual((through[0], through[-1]), ('bun_cut executing...', 'struct executing...'))
@@ -101,13 +105,17 @@ class Session(unittest.TestCase):
             'display2.data': {'held': 6226, 'ours': 6225, 'same': True},
             'bunmyaku.view': {'held': 3546, 'ours': 3545, 'same': True}})
 
-    def test_ours_display(self):
-        stop, rep = session(ours=True)
-        self.assertEqual(stop, 'built-in: substring 0+299 of 45')
-        self.assertEqual(rep['where'][:1], ['tjbunmyaku##context_disp @d6d'])
-        self.assertIn('tjbunmyaku##disc_ours_through @8f', rep['where'])
-        self.assertEqual(rep['stages'][-2:], ['through_ours', 'chapter'])
-        self.assertEqual(rep['files']['display2.data']['same'], True)
+    def test_display(self):
+        # past preio_for_display in (create/3 on an unbound name, OURS) to
+        # the display; chapter 1 fills the inter-paragraph candidate menu:
+        # items_entry/4's item is the number, the head, Ucnt - Length + 1
+        # blanks and the score, Ucnt + 4 characters: Ucnt = 12, the menu's
+        # inside 19 characters (306 dots, kanji_16's 16-dot cell) less 7
+        stop, rep = session()
+        self.assertEqual(rep['menus'][0], [' 1[1]          0'])
+        # paragraph 1 fills the intra-paragraph menu (two items not ASCII:
+        # their lengths); the source text menu stays empty
+        self.assertEqual(rep['menus'][1:], [[16, 17], []])
 
 
 class Units(unittest.TestCase):
@@ -117,8 +125,53 @@ class Units(unittest.TestCase):
         t = disc.login_com_text(held)
         self.assertIn('"me" := [ "user:bunmyaku" ]', t)
         self.assertIn('tjbunmyaku##demo_through_tmp', t)
-        self.assertNotIn('disc_ours_through', t)
-        self.assertIn('disc_ours_through', disc.login_com_text(held, ours=True))
+
+    def test_create_unbound_pathname(self):
+        # standard_input_file create/3 with an unbound pathname (the
+        # owner's decision 2026-12-09, OURS): the name bound to a scratch
+        # file; an unbound In made on it, a bound In kept as it is
+        import kl0 as K
+        import simpos_live as SL
+        sess = SL.Session(SL.Screen(None))
+        m = sess.m
+        m.reset()
+        cls = K.ClassRef('simpos##standard_input_file')
+        name, first = K.Var(), K.Var()
+        self.assertEqual(len(list(m.solve_send(cls, 'create', [first, name, cls]))), 1)
+        f = K.deref(name)
+        self.assertIsInstance(f, K.Instance)
+        self.assertIs(K.deref(m.get_slot(K.deref(first), 'file')), f)
+        held = K.deref(first)
+        self.assertEqual(len(list(m.solve_send(cls, 'create', [held, K.Var(), cls]))), 1)
+        self.assertIs(K.deref(m.get_slot(held, 'file')), f)
+
+    def test_menu_inside_in_characters(self):
+        # a scrolling menu's get_inside_size/3 in characters of its font's
+        # cell, get_inside_units/3 that cell (INFERENCE from the held
+        # callers), one answer only (the inherited dots no alternative)
+        import kl0 as K
+        import simpos_live as SL
+        sess = SL.Session(SL.Screen(None))
+        m = sess.m
+        m.reset()
+        cid = 'simpos##essential_scrolling_menu_with_superior_input_buffer'
+        w = K.Var()
+        opts = K.Cons(K.Vec([K.Atom('size'), 200, 100]), K.NIL)
+        for _ in m.solve_send(K.ClassRef(cid), 'create', [opts, w, K.ClassRef(cid)]):
+            break
+        menu = K.deref(w)
+
+        def answers(sel):
+            a, b, out = K.Var(), K.Var(), []
+            for _ in m.solve_send(menu, sel, [a, b, menu]):
+                out.append((K.resolve(a), K.resolve(b)))
+                if len(out) > 2:
+                    break
+            return out
+        (dw, dh), = answers('get_inside_dots')
+        (uw, uh), = answers('get_inside_units')
+        self.assertGreater(uw, 1)
+        self.assertEqual(answers('get_inside_size'), [(dw // uw, dh // uh)])
 
     def test_choice_window_position(self):
         # the menu window is put right of the execute menu (position(We,0),

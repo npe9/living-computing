@@ -1851,7 +1851,12 @@ answered, since the Top Menu waits inside it.  Re-recorded:
 byte-identical.  doc.json keeps domain([2]) and its `WAR: TSL graph
 data not exist` stop.  Tests: test_mendels_drive test_edges_steps (each
 prefix's stop, frame and screen; the three files) and test_edges_live
-(the tape).
+(the tape).  Since DISC's owner decision (b) (2026-12-09, a scrolling menu's
+inside size in characters; psi/readme/disc.md) the TSL menu wraps the
+string onto a second line: the three replayed frames and screens moved
+(224 dots more each; stops, files and every exchange the same), while
+the tape keeps its live 2026-12-04 screen (EDGES_LIVE_SCREEN) until it
+is re-recorded on a re-made PROMPT.pkl.
 
 Injections, OBSERVED 2026-12-04 (`tools/inject_run.py
 tools/injections/mendels_edges.json`):
