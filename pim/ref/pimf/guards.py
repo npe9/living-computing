@@ -2,7 +2,7 @@
 otherwise).  See pimf.py for the labels."""
 import pimf
 from pimf import (routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, UNDF, STRG,
-                  CDESC, VECT0, VECT, NIL)
+                  CDESC, VECT0, VECT, NIL, COD, VDESC, HOOK)
 
 
 def sderef(m, w):
@@ -83,6 +83,42 @@ def refx_value(v):
     return (v[0] | 1, v[1])
 
 
+def kept(v):
+    """a value the single-reference collection leaves in place when it is
+    reached through one REFo: its MRB on (a tag under 20, odd) or a COD
+    (F4 fourth milestone, OBSERVED on MODEL-STARTED segments: wait's 64
+    DIFF rows REFo -> STRGx / VECTnx / COD, switch_on_non_vector 104,
+    switch_on_non_atom, wait_vector_N; the held words read the value and
+    write nothing)"""
+    if 'kept_free' in pimf.INJECTED:
+        return False
+    return v[0] == COD or v[0] < 0x20 and v[0] & 1
+
+
+def wait_ref(m, r, refs, v, refx_free=False):
+    """the 39xx guards' S stage through one REF (F4 fourth milestone,
+    OBSERVED MODEL-STARTED: wait_atom 4525, wait_integer 967 / 3243 /
+    3334, wait_vector_N[04] 200689947 / 200717667): A[r] := the value
+    (a REFx to an MRB-on value too, nothing freed: wait_vector_N
+    200814437, 200930247);
+    a REFo to a value with its MRB off: its cell freed onto R19 with
+    R19's own tag (as wait's 38c0, HELD 163); MRB on: nothing freed.  A
+    REFx (wait_integer only, refx_free): the value as read, its cell
+    freed when the value's MRB is off (3334: REFx -> INTo, 39a2 frees
+    MAR1: the S stage's MRB test reads the value's MRB, not the REF's).
+    Chains of two and other REFx arms raise"""
+    if len(refs) != 1 or 'wait_ref_off' in pimf.INJECTED:
+        raise Unreached('%s: a chain %s to %s, not run' % (m.name, [fmt(x) for x in refs], fmt(v)))
+    ref = refs[0]
+    if ref[0] == REFx and not refx_free and not kept(v):
+        raise Unreached('%s through a REFx to %s, not run' % (m.name, fmt(v)))
+    if v[0] >= 0x20 and v[0] != COD:
+        raise Unreached('%s through a REF to %s, not run' % (m.name, fmt(v)))
+    m.setA(r, v)
+    if not kept(v) and 'wait_ref_keep' not in pimf.INJECTED:
+        free_refo(m, ref, m.R(0x19)[0])
+
+
 @routine('switch_on_non_list')
 def switch_on_non_list_3300(m):
     """3300 LISTo (or a REFo to one: A[x] := the list, the REFo's cell
@@ -117,27 +153,86 @@ def switch_on_non_list_3300(m):
 
 @routine('switch_on_non_atom')
 def switch_on_non_atom_32f6(m):
-    """not an atom: to the label (HELD 40); the atom / REF / unbound
-    arms not run"""
+    """an atom held directly: on (32e2, 1 word); not an atom: to the label
+    (HELD 40).  Through one REF (F4 fourth milestone, OBSERVED on
+    MODEL-STARTED segments, the S stage's chain rows): unbound: noted
+    (2579, 2819: 2447 -> 24b1 -> 3a34-3a40, A[x] kept); a REFo to an
+    ATOMo: A[x] := it, the cell freed with the REFo's tag, on (455,
+    200731065: 32e2-32e3, R19 := MDR2 = A[x] as held); a REFo to a value
+    with its MRB on (VECTnx): A[x] := it, nothing freed, to the label
+    (2678, 2918, 5571: 32f6 -> 2447 -> 2442 -> 2460 -> 241d); a REFx to an
+    ATOM: A[x] := it MRB off, on (200707084: 32e6, 1 word); a REFx to an
+    INT or a VECTnx: A[x] := the value (refx_value), to the label
+    (200930236, 200770361).  NOT run: a REFo to a non-atom with its MRB off
+    (2441 / 2443 -> 2445 R19 := MAR2, which the s_tag form leaves unset in
+    ref/pu: 200774025 R19 := a000001f, 200774087 STALE), chains of two"""
     w = m.A(m.x)
-    if w[0] & ~1 in (ATOM, REF):
+    if w[0] & ~1 not in (ATOM, REF):
+        m.jump(m.label())
+        return
+    if w[0] & ~1 == ATOM:
+        if w[0] != ATOM:
+            raise Unreached('switch_on_non_atom on %s' % fmt(w))
+        return
+    if 'sona_ref_off' in pimf.INJECTED:
         raise Unreached('switch_on_non_atom on %s' % fmt(w))
-    m.jump(m.label())
+    v, refs = sderef(m, w)
+    if len(refs) != 1:
+        raise Unreached('switch_on_non_atom: a chain of %d' % len(refs))
+    ref = refs[0]
+    if v is None:
+        note_suspension(m, ref)     # a REFx: as switch_on_non_integer's 24b8 (shared rows)
+        return
+    if ref[0] == REF:
+        if v[0] == ATOM:
+            m.setA(m.x, v)
+            free_refo(m, ref)
+            return
+        if v[0] < 0x20 and v[0] & 1 and v[0] & ~1 != ATOM:
+            m.setA(m.x, v)
+            m.jump(m.label())
+            return
+        raise Unreached('switch_on_non_atom: a REFo to %s, not run' % fmt(v))
+    if v[0] & ~1 == ATOM:
+        m.setA(m.x, refx_value(v))
+        return
+    if v[0] & ~1 == INT or VECT0 + 2 <= v[0] <= VECT0 + 13 and v[0] & 1:
+        m.setA(m.x, refx_value(v))
+        m.jump(m.label())
+        return
+    raise Unreached('switch_on_non_atom: a REFx to %s, not run' % fmt(v))
 
 
 @routine('switch_on_non_integer')
 def switch_on_non_integer_32e0(m):
-    """an INT: on (32e0, 1 word, HELD 65); a REFo to an INT: A[x] := it,
-    the cell freed (32e0 2 words, HELD 422); anything else bound: to the
-    label (32f4, HELD 386)"""
+    """an INT: on (32e0, 1 word, HELD 65); a REFo to an INT: A[x] := it, the
+    cell freed (32e0 2 words, HELD 422); anything else bound: to the
+    label (32f4, HELD 386).
+    F4 fourth milestone (OBSERVED MODEL-STARTED, the distinct sweep; the
+    rows past 2447 are switch_on_non_atom's and switch_on_non_list's):
+    unbound through one REFo or REFx: noted (66984: 32f0 -> 2447 -> 2444 ->
+    24b1 -> 3a34-3a40; 200703116 a REFx: 24b8, R18 := the REFx); through one
+    REF to a value with its MRB on (VECTnx, VECTx): A[x] := it, to the
+    label, nothing freed (193116565, 193116849, 200715241, 193116429: 2447
+    -> 2442 -> 2460 -> 241d).  NOT run: a REFo to an MRB-off non-integer
+    (2441 / 2443 -> 2445 R19 := MAR2, unset by the s_tag form: 201195993),
+    a second noting, chains of two."""
     w = m.A(m.x)
     v, refs = sderef(m, w)
     if v is None:
+        if len(refs) == 1 and 'sonx_ref_off' not in pimf.INJECTED:
+            note_suspension(m, refs[0])
+            return
         raise Unreached('switch_on_non_integer on an unbound variable')
     if refs:
         if len(refs) == 1 and refs[0][0] == REFx and v[0] & ~1 == INT \
                 and 'refx_mrb_off' not in pimf.INJECTED:
             m.setA(m.x, refx_value(v))
+            return
+        if len(refs) == 1 and v[0] < 0x20 and v[0] & 1 and v[0] & ~1 not in (INT, REF) \
+                and 'sonx_ref_off' not in pimf.INJECTED:
+            m.setA(m.x, v)
+            m.jump(m.label())
             return
         if len(refs) != 1 or refs[0][0] != REF or v[0] != INT:
             raise Unreached('switch_on_non_integer: chain %s to %s' % (refs, fmt(v)))
@@ -154,6 +249,12 @@ def wait_38c0(m):
     """bound: on (38d4, HELD 41); a REFo to a value: A[x] := it, the cell
     freed with R19's own tag (38c0, HELD 163)"""
     w = m.A(m.x)
+    if w[0] == REFx and m.M(w[1])[0] == HOOK and 'wait_hooked_off' not in pimf.INJECTED:
+        # F4 fourth milestone (OBSERVED MODEL-STARTED: 200653757 and 10
+        # more, a REFx to {HOOKo, goal}: 38d4 -> 38f5 -> 3a30-3a40): a
+        # variable some goal already waits on is unbound here: noted
+        note_suspension(m, w)
+        return
     v, refs = sderef(m, w)
     if v is None:
         if 'wait_unbound_off' in pimf.INJECTED:
@@ -170,18 +271,42 @@ def wait_38c0(m):
         if len(refs) != 1 or refs[0][0] != REF:
             raise Unreached('wait: chain %s to %s' % (refs, fmt(v)))
         m.setA(m.x, v)
+        if kept(v) and 'wait_ref_keep' not in pimf.INJECTED:
+            # F4 fourth milestone (the DIFF rows, 64 of the distinct sweep,
+            # OBSERVED MODEL-STARTED: REFo -> STRGx / VECTnx / COD): the
+            # value read, nothing freed
+            return
+        if v[0] in (ATOM, STRG) and 'wait_ref_keep' not in pimf.INJECTED:
+            # an ATOMo or a STRGo through a REFo: the held words free
+            # with R19 := MAR2 (38c3), which the s_tag form leaves unset
+            # in ref/pu (12 DIFF rows: R19 := a000001f; segment 3130,
+            # a STRGo: R19 := e000df17): NOT decided
+            raise Unreached('wait: a REFo to %s (38c3 R19 := MAR2, not set up), not run' % fmt(v))
         free_refo(m, refs[0], m.R(0x19)[0])
 
 
 @routine('wait_integer')
 def wait_integer_39a0(m):
-    """A[x] = {INT, c16}: on; otherwise the fail exit (HELD 44, 47)"""
+    """A[x] = {INT, c16}: on; otherwise the fail exit (HELD 44, 47).
+    Through one REF (F4 fourth milestone, OBSERVED MODEL-STARTED, wait_ref):
+    A[x] := the INT (967, 3243, 3334), then the same test; unbound: noted
+    (3582: 39b0 -> 3950 -> 3a38-3a40).  A negative constant against a
+    value equal to neither its 16-bit nor its sign-extended form: the
+    fail exit (5243: ffff against 068e); equal to one of them NOT run"""
+    v, refs = sderef(m, m.A(m.x))
+    if v is None:
+        if len(refs) != 1 or 'wait_ref_off' in pimf.INJECTED:
+            raise Unreached('wait_integer on an unbound variable through %d' % len(refs))
+        note_suspension(m, refs[-1])
+        return
+    if refs:
+        wait_ref(m, m.x, refs, v, refx_free=True)
     if m.c16 & 0x8000:
-        raise Unreached('wait_integer: a negative constant')
-    w = m.A(m.x)
-    if w[0] & ~1 == REF:
-        raise Unreached('wait_integer on a REF')
-    if w != (INT, m.c16):
+        if v[0] == INT and v[1] in (m.c16, sx16(m.c16) & M32) or 'wait_int_neg_off' in pimf.INJECTED:
+            raise Unreached('wait_integer: a negative constant')
+        fail_alt_plus1(m)
+        return
+    if v != (INT, m.c16):
         fail_alt_plus1(m)
 
 
@@ -207,7 +332,10 @@ def wait_atom_3960(m):
         if v is None:
             note_suspension(m, refs[-1])
             return
-        raise Unreached('wait_atom: through a REF to %s, not run' % fmt(v))
+        # F4 fourth milestone (4525, OBSERVED MODEL-STARTED: 3960-3962,
+        # R19 := {11, cell}): wait_ref; the fail arm through a REF NOT run
+        wait_ref(m, reg, refs, v)
+        w = v
     if w != (ATOM, m.c24):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 
@@ -235,14 +363,49 @@ def string_3ad7(m):
     m.setA(m.z, (INT, size))
 
 
+def else_label(m):
+    """switch_on_constant's else label: the first pair's second cell's
+    high half, from that cell + 2 (2481 -> 2496; F4 fourth milestone,
+    OBSERVED MODEL-STARTED: 2700, 3053, 70114, 21088, the cells read)"""
+    q = m.M(m.pc + 2)
+    return (m.pc + 2 + sx16(q[1] >> 16) + 2) & M32
+
+
 @routine('switch_on_constant')
 def switch_on_constant_2425(m):
     """a table of z pairs {constant, {INT, fail << 16 | off}} after the
     instruction; A[x] (an INT or ATOM held directly) found: R04 := the
     pair's second cell + off + 2; R03 := lc, the count left (z - 2 - i,
-    0 at the last; 2420-246e, HELD 351, 356, 942)"""
+    0 at the last; 2420-246e, HELD 351, 356, 942).
+    F4 fourth milestone (OBSERVED MODEL-STARTED, the distinct sweep):
+      not found: R03 := {INT, 0}, to the else label (21088, 193106324,
+        201226145: 246b-2470 -> 2481 -> 2496);
+      a VECTnx held directly: to the else label (201225693, 2422 -> 24bc);
+      a REF, under setup's x_tdar form with the dereference
+        (X_TDAR_DEREF, INFERENCE: without it the held words took the
+        else label on every REF and 50 segments reached suspend with
+        nothing noted): one hop to an unbound variable: noted (R18 := the
+        REF); a REFx to an atomic value: A[x] := it MRB off, then the
+        table (pimm.py's g_word); a REFo to an atomic value: its cell is
+        freed with R19 := MAR2, not set up (the open MAR2 item): NOT run.
+    Other tags (an MRB-on constant held directly, a VECTno, a REF to a
+    structure, a chain) NOT run."""
     w = m.A(m.x)
+    if w[0] & ~1 == REF and 'soc_no_deref' not in pimf.INJECTED:
+        v = m.M(w[1])
+        if v[0] == UNDF:
+            note_suspension(m, w)
+            return
+        if w[0] == REFx and v[0] in (INT, ATOM):
+            w = refx_value(v)
+            m.setA(m.x, w)
+        else:
+            raise Unreached('switch_on_constant through %s to %s, not run' % (fmt(w), fmt(v)))
     if w[0] & ~1 not in (INT, ATOM):
+        if 'soc_else_off' not in pimf.INJECTED and (
+                w[0] & ~1 == REF or VECT0 + 2 <= w[0] <= VECT0 + 13 and w[0] & 1):
+            m.jump(else_label(m))
+            return
         raise Unreached('switch_on_constant on %s' % fmt(w))
     n = m.z
     for i in range(n):
@@ -252,7 +415,10 @@ def switch_on_constant_2425(m):
             m.setR(3, (INT, max(n - 2 - i, 0)))
             m.jump(p + 1 + sx16(q[1]) + 2)
             return
-    raise Unreached('switch_on_constant: no match (the fail arm not run)')
+    if w[0] & 1 or 'soc_else_off' in pimf.INJECTED:
+        raise Unreached('switch_on_constant: no match (the fail arm not run)')
+    m.setR(3, (INT, 0))
+    m.jump(else_label(m))
 
 
 @routine('switch_on_non_vector')
@@ -260,7 +426,23 @@ def switch_on_non_vector_2401(m):
     """two cells: a vector VECTn: A[y] := n, R02 := it, on to pc + 2;
     anything else held directly: to pc + 2 + the second cell; a REF to an
     unbound variable: noted
-    (HELD 350, 413, 442, 1152)"""
+    (HELD 350, 413, 442, 1152).
+    F4 fourth milestone (OBSERVED MODEL-STARTED, the distinct sweep):
+      {} (VECT0o) held directly or through a REF: A[y] := {INT, 0}, R02
+        kept, on (200816845, 201290280: 2406-2407 -> 241b -> 2497 ->
+        2496); through a REFo: A[x] := it and the cell freed with the
+        REFo's tag (3130, 201060901, 200666640: 2497-24a2); through a
+        REFx: A[x] := it as read, nothing freed (193112984);
+      a short vector through a REFo with its MRB on: A[x] := it, nothing
+        freed (the DIFF rows 104, 111: the held words keep the cell);
+        through a REFx: A[x] and R02 := it MRB on (refx_value), nothing
+        freed (1053, 200719751 VECT4o -> VECT4x, 200731079, 201324844:
+        2408-2415 -> 2407 -> 241b -> 2497 -> 2496);
+      a long vector (VECTo / VECTx, {VDESC, body} at its address) held
+        directly or through a REFo: A[x] := it (nothing freed), R02 :=
+        {its tag, body}, A[y] := its cell 1 (1282, 523251, 513839,
+        829339, 201087205: 2414 -> 2463 -> 0b43-0b65 -> 2464-2469; cell 1
+        vs cell 2, both n, NOT discriminated, as wait_vector's)."""
     w = m.A(m.x)
     if w[0] & ~1 == REF:
         # F3 (C) continued (setup.X_TDAR_DEREF): the S stage's dereference;
@@ -274,21 +456,45 @@ def switch_on_non_vector_2401(m):
             m.setA(m.x, refs[-1])
             note_suspension(m, refs[-1])
             return
-        if not (len(refs) == 1 and refs[0][0] == REF and VECT0 + 2 <= v[0] <= VECT0 + 13) \
-                or 'sonv_bound_ref_off' in pimf.INJECTED:
+        if len(refs) != 1 or 'sonv_bound_ref_off' in pimf.INJECTED:
             raise Unreached('switch_on_non_vector through a REF to %s, not run' % fmt(v))
-        # F4 second milestone (boot0 instruction 110): a single REFo to a
-        # short vector: 2497-24a2 free the REFo's cell onto R19 (R19 :=
-        # {REFo, cell}, the cell := the old head; pu.CANCEL_KEEP_MDR2_WORDS
-        # 24a1, INFERENCE) and A[x] := the vector, then the vector arm (HELD)
-        free_refo(m, refs[0])
-        m.setA(m.x, v)
+        ref = refs[0]
+        short = VECT0 + 2 <= v[0] <= VECT0 + 13
+        if ref[0] == REF and (short or v[0] == VECT0) and not (v[0] & 1 and 'sonv_ref_keep_off'
+                                                                not in pimf.INJECTED):
+            # F4 second milestone (boot0 instruction 110): a single REFo to a
+            # short vector: 2497-24a2 free the REFo's cell onto R19 (R19 :=
+            # {REFo, cell}, the cell := the old head; pu.CANCEL_KEEP_MDR2_WORDS
+            # 24a1, INFERENCE) and A[x] := the vector, then the vector arm (HELD)
+            free_refo(m, refs[0])
+            m.setA(m.x, v)
+        elif ref[0] == REF and (short or v[0] in (VECT, VECT | 1)):
+            m.setA(m.x, v)
+        elif ref[0] == REFx and v[0] == VECT0:
+            m.setA(m.x, v)
+        elif ref[0] == REFx and short:
+            v = refx_value(v)
+            m.setA(m.x, v)
+        else:
+            raise Unreached('switch_on_non_vector through %s to %s, not run' % (fmt(ref), fmt(v)))
         w = v
     if VECT0 + 2 <= w[0] <= VECT0 + 13:
         m.setA(m.y, (INT, (w[0] - VECT0) >> 1))
         m.setR(2, w)
         m.jump(m.pc + 2)
         return
-    if w[0] in (VECT0, VECT, VECT | 1):
+    if w[0] == VECT0 and 'sonv_vect0_off' not in pimf.INJECTED:
+        m.setA(m.y, (INT, 0))
+        m.jump(m.pc + 2)
+        return
+    if w[0] in (VECT, VECT | 1) and 'sonv_long_off' not in pimf.INJECTED:
+        h = m.M(w[1])
+        if h[0] != VDESC:
+            raise Unreached('switch_on_non_vector: a long vector\'s header %s' % fmt(h))
+        m.setR(2, (w[0], h[1]))
+        m.setA(m.y, (INT, m.M(w[1] + 1)[1]))
+        m.jump(m.pc + 2)
+        return
+    if w[0] in (VECT0, VECT0 | 1, VECT, VECT | 1):
         raise Unreached('switch_on_non_vector on %s' % fmt(w))
     m.jump(m.pc + 2 + sx16(m.M(m.pc + 1)[1]))

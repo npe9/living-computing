@@ -56,6 +56,14 @@ def unify(m, a, b):
     for k, r in ((ka, ra), (kb, rb)):
         if k == 'merger' and not any(x[0] == REFx for x in r):
             free_merger_refs(m, r)
+    if m.name == 'get_value' and 'gv_refx_value_off' not in pimf.INJECTED:
+        # F4 fourth milestone (OBSERVED MODEL-STARTED 200855151; SYNTHETIC
+        # f4_arms gv_var_refx_list, gv_var_refx_int): a LIST read through a
+        # REFx is bound with its MRB on (refx_value); an INT as read
+        if ka == 'var' and kb == 'value' and wb[0] == LIST and any(r[0] == REFx for r in rb):
+            wb = (wb[0] | 1, wb[1])
+        elif kb == 'var' and ka == 'value' and wa[0] == LIST and any(r[0] == REFx for r in ra):
+            wa = (wa[0] | 1, wa[1])
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
@@ -71,6 +79,17 @@ def unify(m, a, b):
     elif ka == 'hook' and kb == 'value' and m.name == 'get_bound_value' \
             and 'bind_hook_off' not in pimf.INJECTED:
         bind_hook(m, wa, ra, wb)
+    elif m.name == 'get_value' and 'gv_wake_off' not in pimf.INJECTED and (
+            ka == 'hook' and kb == 'value' or kb == 'hook' and ka == 'value'):
+        # F4 fourth milestone (OBSERVED MODEL-STARTED: 69924 A[x] the
+        # hooked variable, 66802 / 66807 A[y]; 24 segments of the distinct
+        # sweep, INTo and STRGx values): get_value's wake is
+        # get_bound_value's (38b0 -> 0c0c -> 0802 -> 0854 .., 45-47
+        # words): the cell := the value as it stands, the goal woken
+        if ka == 'hook':
+            bind_hook(m, wa, ra, wb)
+        else:
+            bind_hook(m, wb, rb, wa)
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
 
@@ -204,3 +223,17 @@ def get_value_38a0(m):
     value (HELD 48, 160, 430, 448), or the last REF before a merger's
     input cell (HELD 168, 525)"""
     unify(m, m.A(m.x), m.A(m.y))
+
+
+@routine('get_nil')
+def get_nil_3820(m):
+    """A[x] one REFo to an unbound variable: the variable := nil, MRB off
+    (3820-3821, 2 words; F4 fourth milestone, OBSERVED MODEL-STARTED:
+    193113382, 200690702 and 2 more; PDSS emulate.c KL1B_GET_NIL's UNDEF
+    arm, SetAll(var, ATOM, NIL, Mrbof(reg)), the register's MRB off here:
+    the same).  Nil itself, another value (the fail), a hooked variable, a
+    merger, a REFx: NOT run"""
+    kind, w, refs = chain_end(m, m.A(m.x))
+    if kind != 'var' or len(refs) != 1 or refs[0][0] != REF or 'get_nil_off' in pimf.INJECTED:
+        raise Unreached('get_nil: %s (%s) through %s, not run' % (fmt(w), kind, [fmt(r) for r in refs]))
+    m.setM(w[1], pimf.NIL)

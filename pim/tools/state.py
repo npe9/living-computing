@@ -37,6 +37,7 @@ PU_FAMA = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_a.md')
 PU_FAMB = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_b.md')
 PU_F4 = os.path.join(PIM, 'ref', 'pu', 'readme', 'f4.md')
 PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-12-08)'),
+              (PU_F4, '## F4, fourth milestone: the REF arms and four routines (2026-12-08)'),
               (PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
@@ -286,7 +287,15 @@ PU_OPEN = [
      ' 544d sub_with_one, 555f goto jr; enqueue_goal_to_processor 4c6a shift_left, 4c70 EM2 shared'
      ' (ALU_CONST_EM2_SHARED_WORDS), ODSF 3 head not loaded (ENQ_HEAD_STALE, OURS, NOT'
      ' discriminated); 24a1 cancel keeps MDR2; 0da3 ADF 3 (ipl:boot/0\'s two-reference chain);'
-     ' 4d1a-4d3e run, not decoded'),
+     ' 4d1a-4d3e run, not decoded; fourth milestone (INFERENCE, word-scoped, setup.py):'
+     ' collect_list on an MRB-on immediate (LISTx held directly) enters the other row 30ac, a lone'
+     ' end (COLLECT_OTHER_ROW = 4; f4_arms clist_listx, injection collect_other_row_entry);'
+     ' read_eagerly\'s form (FORMS[\'read_eagerly\'], OURS: 1ce2 MAR1 := R18, COND := SUSPF, 1ce3'
+     ' a conditional end; only the SUSPF-clear arm run, injection read_eagerly_form_off); OPEN:'
+     ' the single-reference free at 2445 / 38c3 / 3940 takes R19 := MAR2, which the s_tag and x_tdar'
+     ' forms leave unset (a000001f STALE), so pimf raises on wait / switch_on_constant through a REFo'
+     ' to an atom (86 top segments; not pimm.py\'s MRB marks); switch_on_constant\'s x_tdar form'
+     ' dereferences (X_TDAR_DEREF, injection soc_no_deref)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
@@ -409,6 +418,7 @@ def pu_lines():
                 % (fp['matched'], fp['words'], fp['kinds'], fp['stop'][1], fp['stop'][2],
                    fp['stop'][3], fp['stop'][0]))
     import f4_segments as FS
+    import f4_arms as FA
     sp = FS.SWEEP_PINNED
     out[-1] += ('; F4 segments (f4_segments.py, MODEL-STARTED from pimm.py\'s census route, decision 1):'
                 ' every goal code\'s first start, %d segments, %d GAP / %d DIFF / %d START-LIMIT,'
@@ -440,8 +450,9 @@ def pu_lines():
     out += ['', '## Injections (--inject NAME; tools/inject_rediff.sh re-runs them all)',
             '- %d in all: check_pu %d, u2_append %d, u3_goals %d, u3e_ipl %d, u3e_merger %d,'
             ' check_hash %d, u3e_packet %d, u3e_atom %d, u3e_blttbl %d, f4_count %d;'
-            ' and f4_segments %d (--segments-injections, not in inject_rediff)'
-            % ((sum(n),) + n + (len(FS.PROJ_INJECT),)), '',
+            ' and f4_segments %d (--segments-injections), f4_arms %d (--injections), not in'
+            ' inject_rediff'
+            % ((sum(n),) + n + (len(FS.PROJ_INJECT), len(FA.INJECT))), '',
             '## Open undecoded fields (hand-kept in tools/state.py PU_OPEN)']
     out += ['- ' + line for _k, line in PU_OPEN]
     return out

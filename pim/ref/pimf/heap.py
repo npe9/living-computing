@@ -134,6 +134,11 @@ def suspend(m, arity, label):
     cells 1.., {COD, label} in 12, nil in 15; the variable's cell :=
     {HOOKo, record}; SUSPF reset; R1b retagged HOOKo; then the next goal
     off R14 as proceed takes it"""
+    if not m.s.flags.get('SUSPF') and not isinstance(m.R(0x18), tuple):
+        # F4 fourth milestone: reached with nothing noted (switch_on_constant's
+        # else label on a REF, 2700): not run
+        raise Unreached('suspend with no variable noted (SUSPF clear, R18 %s), not run'
+                        % fmt(m.R(0x18)))
     g = m.R(0x10)
     a = g[1]
     m.setM(a, (GOAL, arity))
@@ -151,9 +156,12 @@ def suspend(m, arity, label):
     var = m.R(0x18)
     if var[0] & ~1 != REF or m.M(var[1])[0] != 8:
         raise Unreached('suspend: the noted variable %s' % fmt(var))
-    if var[0] != REF:
+    if var[0] != REF and 'suspend_refx_off' in pimf.INJECTED:
         raise Unreached('suspend on a REFx variable')
-    m.setM(var[1], (HOOK, a))
+    # F4 fourth milestone (OBSERVED MODEL-STARTED: 65967, 200657491, 6
+    # segments; 1c2c-1c2f write {HOOKo, record} then {HOOKx, record}): noted
+    # through a REFx, the shared variable's hook takes the MRB on
+    m.setM(var[1], (HOOK | (var[0] & 1 if 'suspend_refx_hooko' not in pimf.INJECTED else 0), a))
     m.s.flags['SUSPF'] = False
     head = m.R(0x1b)[1]
     if 'suspend_link_off' not in pimf.INJECTED:
