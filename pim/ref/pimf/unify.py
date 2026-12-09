@@ -74,8 +74,13 @@ def unify(m, a, b):
         # stamp); A[y]'s at 0e76 (R19 := {VECT1o, cell}).  An MRB-on value
         # (LISTx) is kept.  get_bound_value frees at 0d42 too but ref/pu
         # stops at 1946 after it: NOT modelled there
+        # F4 seventh milestone (f4_arms gv_refo_listo_mh / gv_mh_refo_listo;
+        # the distinct sweep's get_value 'r 19' DIFF, 27 segments): the same
+        # free when the other side is a hooked variable (the wake), with
+        # the same stamps.  Injection 'gv_free_hook_off'
+        others = ('var',) if 'gv_free_hook_off' in pimf.INJECTED else ('var', 'hook')
         for k, w, r, ko, tag in ((ka, wa, ra, kb, None), (kb, wb, rb, ka, VECT1o)):
-            if k == 'value' and ko == 'var' and len(r) == 1 and r[0][0] == REF \
+            if k == 'value' and ko in others and len(r) == 1 and r[0][0] == REF \
                     and w[0] < 0x20 and not w[0] & 1:
                 free_refo(m, r[0], tag)
     if ka == 'var' and kb == 'value':
@@ -223,12 +228,26 @@ def bind_mhook(m, var, refs, value, h):
                 o = m.M(o[1] + 3)
             for ob in ring:
                 back = m.M(ob)
-                if back[0] != DREF:
-                    raise Unreached('get_bound_value: a ring block not at its variable\'s head '
-                                    '(%s; ref/pu 0ab8), not run' % fmt(back))
                 if m.M(ob + 2) != m.M(b + 2):
                     raise Unreached('get_bound_value: a ring of two goals, not run')
                 older = m.M(ob + 1)
+                if back[0] == MHOOK and older == pimf.NIL \
+                        and 'mhook_mid_unlink_off' not in pimf.INJECTED:
+                    # F4 seventh milestone (f4_arms gv_mh_mid; HELD 0ab0's
+                    # case row 0ab8 / 0ab9, ref/pu S2_IMM_WRBF at 0ab8): a
+                    # ring block not at its variable's head (cell 0 {MHOOK,
+                    # newer}) is unlinked from the middle: the newer block's
+                    # older chain (cell 1) := this block's (nil); the
+                    # variable is left as it is.  An older chain that is a
+                    # hook or a block takes the other rows (0ab4 / 0ab6 /
+                    # 0aba / 0abc): NOT run
+                    m.setM(back[1] + 1, older)
+                    free4(m, ob)
+                    continue
+                if back[0] != DREF:
+                    raise Unreached('get_bound_value: a ring block not at its variable\'s head '
+                                    '(%s, older chain %s; ref/pu 0ab0\'s other rows), not run'
+                                    % (fmt(back), fmt(older)))
                 if 'mhook_unlink_off' not in pimf.INJECTED:
                     if older == pimf.NIL:
                         m.setM(back[1], (UNDF, 0))

@@ -195,6 +195,12 @@ DEREF_CODE = {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}   # an injection swaps
 DEREF_SHIFT = 2                 # TDAR bits 3-2 (thesis p.133); an injection moves it
 DEREF_RUN = {'other', 'refo', 'refx'}   # the codes run; the others raise (injection 'deref_refo_off')
 DEREF_TGT_COLUMN = None         # injection only: read the set-up as this TGT column
+# F4 seventh milestone (2026-12-09): the 'imm' row (code 0) run at these
+# words only (empty here; ref/pu/f4_count.py fills it, inert elsewhere):
+# 34a1 (read_variable on an element whose tag is EM2's, VECTo: boot0
+# instruction 370, 3490's VECTx stamp).  INFERENCE as the other rows (the
+# row order); injection f4_count 'off_rv_imm_row'.
+DEREF_IMM_WORDS = set()
 # F3 family (G) (2026-12-06, ref/pu/synth_data.py): words whose CNDF 7 EM1
 # (upc -> EM1) is the dereference set-up above although the word is not
 # JMPF 0 (3439, read_atom's 'end ?' word, EM1 2f, before 343a's case
@@ -3205,7 +3211,8 @@ class PU:
             kind = 'imm'
         else:
             kind = 'other'
-        if kind not in DEREF_RUN and upc not in DEREF_SETUP_WORDS and DEREF_CODE == {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}:
+        if kind not in DEREF_RUN and upc not in DEREF_SETUP_WORDS \
+                and not (kind == 'imm' and upc in DEREF_IMM_WORDS) and DEREF_CODE == {'imm': 0, 'other': 1, 'refo': 2, 'refx': 3}:
             raise Unmodelled(upc, 'dereference set-up EM1 %02x: tag %02x takes the %s row'
                              ' (read, not run)' % (field(x, 'EM1'), t, kind))
         return DEREF_CODE[kind]

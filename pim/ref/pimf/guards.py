@@ -172,8 +172,11 @@ def switch_on_non_list_3300(m):
             m.setA(m.x, v)
             if refs[0][0] == REF and v[0] == LIST:
                 free_refo(m, refs[0])
-            elif refs[0][0] == REF:
+            elif refs[0][0] == REF and 'sonl_refo_listx_off' in pimf.INJECTED:
                 raise Unreached('switch_on_non_list: REFo to a LISTx')
+            # F4 seventh milestone (f4_arms sonl_refo_listx; HELD 2 words,
+            # 3304 3301, as a REFx's): a REFo to a LISTx: A[x] := the LISTx,
+            # nothing freed (the list is shared), R02 := it, on
         m.setR(2, v)
         return
     if refs:

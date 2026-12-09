@@ -376,6 +376,62 @@ def put_vector_N_famb(m):
     m.setR(2, w)
 
 
+# -- put_vector (F4 seventh milestone, 2026-12-09) ----------------------------
+# put_vector x, n (n >= 7, the general form; pimm.py i_put_vector).  The
+# set-up form ('c16', None), MDR1 := {INTo, n}: f4_count F4_FORMS,
+# INFERENCE from the nano-code, put_integer's but EMO1 (ODPF 4, OS1F 1,
+# OS2F 7, ODSF 2, EMO2 0).  The held words (boot0 instruction 335, n 7,
+# 22 words; f4_arms pv_*): 320a a three-cell header off f3p (3331), 320b-
+# 320d the header cells {.., n, n} and the size class (shift_left,
+# prior), 320e jr, 3210 goto 31c0 | jr, the body by the class, 320f the
+# header's cell 0 := {tag, body}, R02 := {VDESC, body}.  The classes, as
+# the held words took them (f4_arms pv_7 .. pv_100):
+#   7         31c5 -> 333d, the size-7 head (10 : 7), cell 0 {VDESC, body}
+#   8         31c5 falls to 31c6 -> 3340, (10 : 8), {VDESC, body}
+#   9 .. 16   31c4 -> 334d, a 16-cell goal record off R1b, {VDESC, body}
+#   17 .. 32  31c3 -> 3356, (10 : a), as new_string's 17-32 class; cell 0
+#             and R02 {REFo, body}, whatever the head word's tag: OBSERVED
+#             on ref/pu's readings (the 3356-3363 pop leaves REFo where
+#             333d / 3340 stamp VDESC), not understood (FINDING, f4.md)
+#   33 ..     31c1 / 31c2: NOT run (pv_100: (10 : c) empty, the refill
+#             stops ref/pu at 3364)
+# Injection 'put_vector_off' (all raise), 'pv_class_7' (every size by the
+# size-7 head).
+
+
+def _pv_body(m, n):
+    if 'pv_class_7' in pimf.INJECTED:
+        return m.popn(7), VDESC
+    if n == 7:
+        return m.popn(7), VDESC
+    if n == 8:
+        return m.popn(8), VDESC
+    if 9 <= n <= 16:
+        h = m.R(0x1b)
+        nxt = m.M(h[1])
+        if nxt[0] == pimf.ATOM:
+            raise Unreached('put_vector of %d: R1b empty, the refill (3350) not run' % n)
+        m.setR(0x1b, nxt)
+        return h[1], VDESC
+    if 17 <= n <= 32:
+        return _pop_big(m, 0xa), REF
+    raise Unreached('put_vector of %d: the size class not run' % n)
+
+
+@routine('put_vector')
+def put_vector_320a(m):
+    n = m.c16
+    if n < 7 or 'put_vector_off' in pimf.INJECTED:
+        raise Unreached('put_vector of %d: not run' % n)
+    h = m.popn(3)
+    body, tag = _pv_body(m, n)
+    m.setM(h, (tag, body))
+    m.setM(h + 1, (INT, n))
+    m.setM(h + 2, (INT, n))
+    m.setA(m.x, (VECT, h))
+    m.setR(2, (tag, body))
+
+
 # -- new_string (third milestone, 2026-12-06) ---------------------------------
 # The contract: pimm.py i_new_string / new_string / make_string (operands
 # x Length, y ElementSize, z ^String, one cell, as asm/bltdir.py 'iio';

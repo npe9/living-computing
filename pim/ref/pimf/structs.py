@@ -187,7 +187,17 @@ def set_vector_element_5007(m):
     w45 = m.M(m.pc + 1)[1]
     w4, w5 = w45 >> 24, w45 >> 16 & 0xff
     v, refs = sderef(m, m.A(m.x))
-    if v is None or len(refs) > 1 or (refs and refs[0][0] != REF) or v[0] & 1:
+    # F4 seventh milestone, NOT TAKEN (opt-in 'sve_mrb_on'): on the SYNTHETIC
+    # state (f4_arms sve_vect1x .. sve_vectx; HELD 30 / 31 words 5007 ..
+    # 5033 500e) the held words write an MRB-on vector in place, but on 4
+    # MODEL-STARTED segments (200704519, 200704524: VECTx 1f; 200714992,
+    # 200714997: VECT5x 1b; the seventh sweep with the arm on) they COPY it
+    # into a sized head (R03 {INT, 5} / {tag, 0}); the condition that picks
+    # the copy is not read, so pimf refuses
+    # (a GAP, not a wrong DIFF; f4.md seventh milestone)
+    mrb_ok = (VECT0 + 2 <= v[0] <= VECT0 + 13 or v[0] == VECT | 1) and not refs \
+        and 'sve_mrb_on' in pimf.INJECTED if v is not None else False
+    if v is None or len(refs) > 1 or (refs and refs[0][0] != REF) or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
     i = m.A(m.y)
     if i[0] != INT:
@@ -209,7 +219,12 @@ def set_vector_element_5007(m):
         free_refo(m, orefs[0], VECT1)
     m.setA(w4, ov)
     m.setA(w5, v)
-    m.setR(3, (INT, n))
+    # R03 := n with the vector word's tag for a short vector (F4 seventh
+    # milestone, f4_arms sve_vect3o / _vect3x: held {VECT3o, 3}; the
+    # distinct sweep's 'r 3' DIFFs), {INT, n} for a long one (HELD 429,
+    # 610, 999).  Injection 'sve_r03_int'
+    short = VECT0 + 2 <= v[0] <= VECT0 + 13 and 'sve_r03_int' not in pimf.INJECTED
+    m.setR(3, (v[0] if short else INT, n))
     m.jump(m.pc + 2)
 
 

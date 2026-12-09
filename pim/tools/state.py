@@ -302,9 +302,17 @@ PU_OPEN = [
      ' soc_cancel_mdr2_off, smv_tags5_off; sixth milestone (pimf only, no ref/pu change): the'
      ' two-noting suspend 1c65 -> 1d20 (the MHOOK ring of 4-cell blocks off (10 : 4)), one noting on'
      ' an MHOOKed variable (1c88-1c8d), the wake through MHOOK (0aa9-0b1f), read_eagerly\'s walk,'
-     ' the module walk\'s R03 (count - 2 - k, 0 at the last), set_marked_variable; OPEN: the middle'
-     ' unlink 0ab4-0abc (ref/pu 0ab8 select d EM1 36), the merger\'s vector arm (boot0 257: a goal'
-     ' at code 210, no held writer), put_vector, raise, child shoens (3de7)'),
+     ' the module walk\'s R03 (count - 2 - k, 0 at the last), set_marked_variable; seventh milestone'
+     ' (INFERENCE, word-scoped, f4_count F4_STROP, inert outside F4): the slit event at enqueue_goal'
+     ' 4c08 and execute_external 4ce4 / 4ce5 (shift_left, 4cc5 / 4cc6\'s form), 4cdf\'s frame 4ce0'
+     ' dropped at the end (END_PENDING_FRAMES); put_vector\'s set-up form (\'c16\', None) and its size'
+     ' class 320c shift_left, 320d prior, 320e jr, 3210 goto 31c0 | jr (1f07-1f0a\'s twins), 320d S2'
+     ' select d = EM3 (S2_IMM_WRBF, rassy HELD-SOURCE); 34a1\'s imm row (pu.DEREF_IMM_WORDS, VECTo);'
+     ' the middle unlink 0ab8 S2 select d = EM3 (YR 3: [newer + 1] := the older chain; only a nil'
+     ' older chain run, copy vs constant NOT discriminated); the Bluespec PU lacks 3439 (family G'
+     ' DEREF_SETUP_WORDS) and 34a1\'s imm row: u4_lockstep BSV_UNMIRRORED cuts f4_count and'
+     ' f4_seg.00/.01/.03 at 3439; OPEN: raise (4ef2 reads an exception table never written),'
+     ' put_vector over 32 (the (10 : c) refill 3364), child shoens (3de7)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md
