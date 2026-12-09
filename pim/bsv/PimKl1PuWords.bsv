@@ -235,4 +235,31 @@ function Bool wTtvStamp(Rdg m, Bit#(16) u);
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 
+// pu.DR_SEL_WRBF_WORDS
+function Bool wDrSelWrbf(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ DR_SEL_WRBF_WORDS base
+  Bool blt = False;  // @ DR_SEL_WRBF_WORDS blt
+  Bool fam = False;  // @ DR_SEL_WRBF_WORDS fam
+  Bool pkt = case (u) 'h4828: True; default: False; endcase;  // @ DR_SEL_WRBF_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.MCF_30_SR_WORDS
+function Bool wMcf30Sr(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ MCF_30_SR_WORDS base
+  Bool blt = False;  // @ MCF_30_SR_WORDS blt
+  Bool fam = False;  // @ MCF_30_SR_WORDS fam
+  Bool pkt = case (u) 'h41fd, 'h41fe, 'h41ff, 'h4200: True; default: False; endcase;  // @ MCF_30_SR_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.JMPF8_TAG0_WORDS
+function Bool wJmpf8Tag0(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ JMPF8_TAG0_WORDS base
+  Bool blt = False;  // @ JMPF8_TAG0_WORDS blt
+  Bool fam = False;  // @ JMPF8_TAG0_WORDS fam
+  Bool pkt = case (u) 'h4258: True; default: False; endcase;  // @ JMPF8_TAG0_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
 endpackage
