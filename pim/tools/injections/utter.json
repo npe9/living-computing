@@ -147,6 +147,38 @@
    "expect": [
     "test_standard_output"
    ]
+  },
+  {
+   "name": "unbound_least_off",
+   "file": "psi/kl0.py",
+   "old": "        xv, yv = isinstance(x, Var), isinstance(y, Var)\n        if xv == yv:",
+   "new": "        xv, yv = isinstance(x, Var), isinstance(y, Var)\n        if True:",
+   "expect": [
+    "test_less_than_unbound",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "unbound_greatest",
+   "file": "psi/kl0.py",
+   "old": "        return (0, 1) if xv else (1, 0)",
+   "new": "        return (1, 0) if xv else (0, 1)",
+   "expect": [
+    "test_less_than_unbound",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "flash_missing",
+   "file": "psi/standin/debugger_window.esp",
+   "old": ":flash(_);\n",
+   "new": "",
+   "expect": [
+    "test_standard_output",
+    "test_stop"
+   ]
   }
  ]
 }

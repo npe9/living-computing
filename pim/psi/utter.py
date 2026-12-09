@@ -15,16 +15,14 @@ utter.tar.Z`, ICOT 1992): an ESP application for SIMPOS alone
 Where it stops (psi/readme/utter.md): the first turn runs through
 analysis, plan recognition, belief revision, planning and utterance
 selection (`utterances=` `[inform(system,user,$node)]` in the dialogue
-window); then :utter(#generator,..) stops in the held
-tour##knowledge_evaluater evaluate_node_internal/2 @6f: blt 66
-less_than on the threshold 4 and an unbound variable.  The cause is in
-the held code: source/Tour/soc_IF.esp evaluate_node/3 does not pass its
-Eval to evaluate_node_internal/2, whose `Eval > #fts_generator!
-threshold` compares a fresh variable (the held template does the same,
-@69-6f).  What the PSI's less_than does with an unbound operand is not
-known here (TM-388 p.68's order of types puts an undefined variable
-least, but for the comparison built-ins, PRINTED; for blt 66 that is
-INFERENCE): an owner decision, psi/readme/utter.md.
+window); then :utter(#generator,..) runs the surface generator.  The
+held tour##knowledge_evaluater evaluate_node_internal/2 @6f compares the
+threshold 4 with an unbound variable (the held slip: source/Tour/
+soc_IF.esp evaluate_node/3 does not pass its Eval on); blt 66 takes the
+variable as the less (TM-388 pp.67-68, PRINTED; kl0.Machine.
+_unbound_least), so the generator's input is empty, and it stops in the
+held fts##estimate @274: sort_est_vector/2 reads element 0 of the empty
+estimate vector (`vector_element index 0 of 0`).
 
 The code run is ICOT's own compiled objects, not our compilation: the
 four package template files PTF/qxt.ptf, fts.ptf, sancho2.ptf and

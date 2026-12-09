@@ -38,6 +38,13 @@ instance
 :putf(W, F, A) :- :create(#standard_io_buffer, B), :putf(B, F, A),
         :text_string(B, S), :putt(W, S);
 :putf(W, F) :- :putf(W, F, []);
+% flash/1 (utter, 2026-12-09: the held fts##fts_internal putf/2 writes
+% `:putf(standard#output,X,Y), :flash(standard#output)`, utter source/FTS/
+% fts.esp:80-82): "make buffered output visible now" (USAGE, window.md
+% Appendix A).  This window draws each write at once (drawn_text/2), so
+% there is nothing left to show.
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:flash(_);
 
 local
 

@@ -20,8 +20,9 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-NO-ORACLE through the first turn's utterance selection; then it
-stops at X, with the cause in the held code.**
+**RUNS-NO-ORACLE through the first turn's utterance selection and into
+the surface generator; then it stops in the held fts##estimate on an
+empty input, with the cause in the held code.**
 
 No printed dialogue is held: USAGE names the steps but prints no screen.
 The README cites two IPSJ 44th-meeting papers, which are not held. So
@@ -42,10 +43,21 @@ USAGE 1-4.2:
    `tt_decide_utter`. The inference graph is printed on standard output
    (5 nodes, 4 connectors). The dialogue window shows `utterances=` and
    `[inform(system,user,$node)]`.
-5. `:utter(#generator, Utter)` starts the surface generator and stops
-   in the held `tour##knowledge_evaluater` @6f. There, blt 66
-   less_than is given the threshold 4 and an unbound variable, and kl0
-   refuses (`built-in: less_than on 4 (a slot constant), _G..`).
+5. `:utter(#generator, Utter)` starts the surface generator. The held
+   `tour##knowledge_evaluater` @6f compares the threshold 4 with an
+   unbound variable (the FINDING below); blt 66 takes the variable as
+   the less (PRINTED, "less_than with an unbound operand" below), so
+   only the graph's root is evaluated and the remover leaves nothing.
+   fts2/5 (fts.esp, held source) writes its traces on standard output:
+   `create_tree_structure 0`, `estimate_and_reduce_order`,
+   `convert_cts 0`, `determine_attribute_mode 0`, `set_connect_mode 0`.
+6. The stop: `fts##estimate` @274, `vector_element index 0 of 0`.
+   EST2.esp sort_est_vector/2 (held source) runs `for(0,J,N-1)` with
+   N = 0: for/3's first clause stops only at J = N, so J = 0 is tried,
+   and min_est_vector/5 reads element 0 of the empty estimate vector.
+   That is an index outside the vector, and kl0 stops loudly. On the
+   PSI it is an exception (INFERENCE). The cause is the empty input,
+   which comes from the held slip below.
 
 ## FINDING: the knowledge evaluator compares a fresh variable (HELD)
 
@@ -61,29 +73,58 @@ variable, so the comparison is between the threshold and an unbound
 variable. The held template does the same: @69-6f is `a1 03 03` (a new
 variable) and then `blt 66 02 03`. So this is not a decompiler slip.
 
-What the PSI's less_than does with an unbound operand is not known here.
-**This is an owner decision, still open:**
-- TM-388 p.68 (PRINTED) gives an order of types with "(less) undefined
-  variable - atom - integer ...", but it is stated for the comparison of
-  terms. Applying it to blt 66 is INFERENCE. Under that order, `4 <
-  Eval` fails, so clause 2 always runs, and only the root of the
-  inference graph is evaluated. The remover then drops the decomposed
-  graph, whose root was never evaluated. The generator gets an empty FTS
-  (`create_tree_structure 0`). Then `fts##estimate` sort_est_vector/2
-  reads element 0 of an empty heap vector (`for(0,J,N-1)` with N = 0
-  does not end), and kl0 stops loudly. OBSERVED in a scratch run,
-  2026-12-09.
-- With an unbound operand compared greater (scratch only, no source),
-  every node is evaluated and fts gets a non-empty input. It runs on to
-  `fts##cts` @4da, where blt e5 has no handler yet. OBSERVED in a
-  scratch run, 2026-12-09.
-- A trap on an unbound operand would stop where kl0 stops now.
-
-kl0 keeps its refusal, so the stop is loud and is pinned in
-`test_utter.py`. The held knowledge table (`get_knowledge_level/2`: the
+The comparison's outcome is decided by a printed source (next section).
+The held knowledge table (`get_knowledge_level/2`: the
 travellers'-cheque `ef`/`pr` rows) is reached only through clause 1.
 This suggests that the authors meant `Eval` to be bound. That is
 INFERENCE.
+
+## less_than with an unbound operand (2026-12-09)
+
+The owner's question was what blt 66 does with an unbound operand. A
+printed source answers it.
+
+- **PRINTED, TM-388 pp.67-68 (PDF pp.79-80).** The section "Unification,
+  comparison" lists `X < Y ... less_than(X, Y)` and
+  `X > Y ... less_than(Y, X)`. Its "(iv) Comparison of different data
+  types" gives the order "(less) undefined variable - atom - integer
+  number - floating-point number - vector - string (greater)". It adds
+  that the order is "not made on any logical basis but just for
+  convenience" and should be avoided. This paragraph sits in the same
+  section as the `<` and `>` rows, so it is stated for less_than. The
+  old reading (INFERENCE, "stated for the comparison of terms") missed
+  page 67.
+- **PRINTED, the ESP manual.** program-j.tex:6898 (program-e.tex:7179
+  in English) says to avoid comparing different data types, because the
+  order has no logical ground. It says "avoid", not "error". The manual
+  counts "undefined variable" as a data type (program-e.tex:1180).
+- **The held firmware does not decide it, because it was not executed.**
+  syspsi LESST (sysidat entry 166) starts at 1028. A non-integer operand
+  enters at 102c (the `start | 4` rule, INFERENCE as in
+  `ref/psi3/kl0_pu.py`). 102c dereferences a tag-6 operand (call 104a,
+  the loop at 104a-104b) and then reaches a table of exits at 1050-105f:
+  `call 6c07` (the class-3 trap), `jump 08c3` (fail) and `end`. Which
+  exit tags 4 and 5 (KL0's unbound variables, INFERENCE) take depends on
+  JMPF c at 104c and on the timing of conditional returns. Both are
+  UNKNOWN (`docs/pu_microcode_inference.md` 5a and 6.3). This was a
+  scratch read only; no `ref/psi3` pin moved.
+
+**Implemented** in `psi/kl0.py` `Machine._unbound_least`, used by
+op_less_than and op_not_less_than (blt 66, 67) before `_ordered`. One
+unbound operand with an atom, integer, float, vector or string: the
+variable is the less. PRINTED (above). Two unbound variables, or one
+with an object (an order TM-388 does not give), still refuse (OURS).
+`_ordered` and `_collate` are unchanged, so no other order moved. The
+test-and-branch forms f4 and f5 stay integer-only.
+
+Before, kl0 refused: `built-in: less_than on 4 (a slot constant), _G..`.
+The outcome is the first of the two options the owner was given (the
+"unbound-as-less" scratch run). The second option, unbound-as-greater,
+had no source.
+
+On the way, debugger_window flash/1 was added (INTERPOLATED: selector
+USAGE fts.esp:80-82 `:flash(standard#output)`, window.md Appendix A;
+body OURS, a no-op, because the stand-in draws every write at once).
 
 ## The route
 
@@ -160,9 +201,10 @@ Stand-ins (`psi/standin/`, each method labelled):
 - `utter_3_goal.png`: the chosen term after `>>`.
 - `utter_4_turn.png`: the turn's output, `utterances=` and
   `[inform(system,user,$node)]`, and the debugger window's traces at
-  the stop.
+  the stop (re-rendered 2026-12-09: fts2/5's traces down to
+  `set_connect_mode 0`).
 
 ## Injections
 
 `python3 tools/inject_run.py tools/injections/utter.json`. The OBSERVED
-failed set of each injection is recorded there, under "expect": 14 of 14 caught (2026-12-09).
+failed set of each injection is recorded there, under "expect": 17 of 17 caught (2026-12-09; three added with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing).

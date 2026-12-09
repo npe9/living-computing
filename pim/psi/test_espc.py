@@ -438,8 +438,13 @@ end.''')
         # an atom below every number, TM-388 p.68)
         self.assertTrue(ok('ge', f(3.0), K.Atom('a')))
         self.assertFalse(ok('ge', K.Atom('a'), f(3.0)))
+        # Utter (2026-12-09): an unbound variable is the least of the
+        # collating sequence (TM-388 p.68, PRINTED; kl0 _unbound_least):
+        # a float is not less than it.  Two variables are still refused
+        self.assertTrue(ok('ge', f(3.0), K.Var()))
+        self.assertFalse(ok('ge', K.Var(), f(3.0)))
         with self.assertRaises(K.Refusal):
-            ok('ge', f(3.0), K.Var())
+            ok('ge', K.Var(), K.Var())
         self.assertTrue(ok('ne', K.Atom('buffer'), K.Atom('abort')))
         self.assertFalse(ok('ne', K.Atom('abort'), K.Atom('abort')))
 
@@ -1668,8 +1673,14 @@ class Behaviour(unittest.TestCase):
         # compiles the profiler image classes' slot constants and
         # time_graph_window's paints: 'refused compiled only' 36 -> 1,
         # 'same outcome' 106 -> 141 (35 rows now run and agree)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 141, 'both refused': 85,
-                                                  'refused compiled only': 1})
+        # Utter's less_than with an unbound operand (2026-12-09, the rows
+        # of test_kl0 test_census): up_down_icon code/4 runs on both sides
+        # and agrees ('both refused' 85 -> 84, 'same outcome' 141 -> 142);
+        # list_index_buffer get_partial_contents/4: the held code stops
+        # later (second/2 on a slot constant), the compiled code no longer
+        # refuses ('both refused' 84 -> 83, 'refused held only' 0 -> 1)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 142, 'both refused': 83,
+                                                  'refused compiled only': 1, 'refused held only': 1})
 
 
 class MacroBank(unittest.TestCase):
@@ -3050,7 +3061,13 @@ end.''', 'simpos')
         # now a row); pseudo_scsi_log_dump dump/1 still refused, now at the
         # process stand-in's standard_output/2 with no stream given (was:
         # the method not stood in): 1,596 rows, 856 / 254 / 469
-        self.assertEqual((len(rows), out), (1596, {'success': 856, 'failure': 254, 'refused': 469, 'exception': 16,
+        # Utter's less_than with an unbound operand (2026-12-09, row by row
+        # against the tree before it, variable names normalised; TM-388
+        # p.68, PRINTED): 13 rows refused ('unbound argument', not_less_than
+        # on an unbound and 0 or 3) -> failure: pimscsi cmt and scsi
+        # create/3, create/4, send_data/4, receive_data/4, request/4;
+        # scsi_common_if create/3, create/4; packet set_size/2: 856 / 267 / 456
+        self.assertEqual((len(rows), out), (1596, {'success': 856, 'failure': 267, 'refused': 456, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3244,8 +3261,10 @@ end.''', 'simpos')
         # recipe's window has a buffer), unchanged: 1,592, 907 / 278 / 390.
         # Utter (2026-12-09; row by row against 2ab4c87a): the same 4 new
         # rows and 2 refused -> success as test_fep_census: 1,596, 913 /
-        # 278 / 388
-        self.assertEqual((len(rows), out), (1596, {'success': 913, 'failure': 278, 'refused': 388,
+        # 278 / 388.  Utter's less_than with an unbound operand
+        # (2026-12-09): the 13 rows of test_fep_census, refused -> failure
+        # here too: 913 / 291 / 375
+        self.assertEqual((len(rows), out), (1596, {'success': 913, 'failure': 291, 'refused': 375,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4865,11 +4884,15 @@ end.'''
                 # (blt e0 witnessed) the unbound item is neither an integer
                 # nor an atom, e1 and e0 both jump, and it fails: unbound
                 # probing, not progress
-                want = 'failure' if sel == 'low_if/2' else 'unbound argument'
+                # Utter (2026-12-09): the unit check is a not_less_than on
+                # the unbound unit, which now takes it as the least (TM-388
+                # p.68): send_request/5 and receive_request/5 fail too
+                want = 'failure'
                 self.assertEqual(run(cid, sel, K.Atom('initiator'))[0], want, (cid, sel))
             # a target method: on lun 0 it reaches the unbound unit; on an
             # initiator it fails at `target` (@c3, integer(lun))
-            self.assertEqual(run(cid, 'send_data/4', None)[0], 'unbound argument')
+            # (failure since Utter's less_than change, 2026-12-09, as above)
+            self.assertEqual(run(cid, 'send_data/4', None)[0], 'failure')
             self.assertEqual(run(cid, 'send_data/4', K.Atom('initiator')), ('failure',) + sw)
 
     def test_step3f_window_protocol(self):
