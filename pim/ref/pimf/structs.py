@@ -187,12 +187,15 @@ def set_vector_element_5007(m):
     w45 = m.M(m.pc + 1)[1]
     w4, w5 = w45 >> 24, w45 >> 16 & 0xff
     v, refs = sderef(m, m.A(m.x))
-    # F4 seventh milestone (f4_arms sve_vect1x .. sve_vectx; HELD 30 / 31
-    # words, 5007 .. 5033 500e): a vector with its MRB on (short or long)
-    # held directly is written in place too,
-    # as an MRB-off one (no copy; FINDING, f4.md).  Injection 'sve_mrb_on_off'
+    # F4 seventh milestone, NOT TAKEN (opt-in 'sve_mrb_on'): on the SYNTHETIC
+    # state (f4_arms sve_vect1x .. sve_vectx; HELD 30 / 31 words 5007 ..
+    # 5033 500e) the held words write an MRB-on vector in place, but on 4
+    # MODEL-STARTED segments (518545, 61773, 191680022, 192400031 in the
+    # seventh sweep) they COPY it into a sized head (R03 {tag, 0} / {INT,
+    # 5}); the condition that picks the copy is not read, so pimf refuses
+    # (a GAP, not a wrong DIFF; f4.md seventh milestone)
     mrb_ok = (VECT0 + 2 <= v[0] <= VECT0 + 13 or v[0] == VECT | 1) and not refs \
-        and 'sve_mrb_on_off' not in pimf.INJECTED if v is not None else False
+        and 'sve_mrb_on' in pimf.INJECTED if v is not None else False
     if v is None or len(refs) > 1 or (refs and refs[0][0] != REF) or (v[0] & 1 and not mrb_ok):
         raise Unreached('set_vector_element on %s' % fmt(m.A(m.x)))
     i = m.A(m.y)

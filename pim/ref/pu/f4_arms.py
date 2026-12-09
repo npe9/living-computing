@@ -26,6 +26,15 @@ moves on an MHOOKed variable (*_mh_o / *_mh_x), read_eagerly's walk
 (re*), the module walk's R03 (eex_walk_*), set_marked_variable (smvar*).
 OBSERVED 2026-12-09: 251 cases, 240 equal, 11 held-stop; 65 injections,
 each failing only its pinned cases.
+The seventh's (f4.md "F4, seventh milestone"): put_vector by size (pv_7
+.. pv_100; pv_100 held-stop, (10 : c) empty), the middle unlink
+(gv_mh_mid now equal), switch_on_non_list through a REF to a LIST
+(sonl_refo_listx, sonl_refx_*), collect_value of VECT0o / a REFo to an
+MHOOK (cval_vect0o, cval_refo_mhook), set_vector_element on an MRB-on
+vector (sve_*x: pimf-stop, the real states copy; f4.md), get_value's REFo
+free against a hooked variable (gv_refo_listo_mh, gv_mh_refo_listo).
+OBSERVED 2026-12-09: 276 cases, 260 equal, 11 held-stop, 5 pimf-stop; 74
+injections, each failing only its pinned cases.
 """
 import os
 import re
@@ -580,6 +589,10 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'gbv_refo_int_refo_var': 'held-stop',  # 0d42 frees, then 1946 CNDF 1 (ref/pu)
                # (sixth milestone: suspend_stacked, 1c65 -> 1d20, now equal)
                # (seventh milestone: gv_mh_mid, the middle unlink 0ab8, now equal)
+               # MRB-on vectors: in place on this state, copied on real ones (not
+               # read; pimf refuses unless 'sve_mrb_on', structs.set_vector_element)
+               'sve_vect1x': 'pimf-stop', 'sve_vect2x': 'pimf-stop', 'sve_vect3x': 'pimf-stop',
+               'sve_vect6x': 'pimf-stop', 'sve_vectx': 'pimf-stop',
                'pv_100': 'held-stop',            # put_vector of 100: (10 : c) empty, the refill stops at 3364
                'eex_walk_c2_absent': 'held-stop',   # the key in no entry: 4c59 -> 4c38 -> 4c3b, the
                'eex_walk_c3_absent': 'held-stop',
@@ -760,8 +773,8 @@ INJECT = {
     'pimf:sonl_refo_listx_off': ('sonl_refo_listx',),
     'pimf:cval_seventh_off': ('cval_vect0o', 'cval_refo_mhook'),
     'pimf:gv_free_hook_off': ('gv_refo_listo_mh', 'gv_mh_refo_listo'),
-    'pimf:sve_mrb_on_off': ('sve_vect1x', 'sve_vect2x', 'sve_vect3x', 'sve_vect6x', 'sve_vectx'),
-    'pimf:sve_r03_int': ('sve_vect1x', 'sve_vect2x', 'sve_vect3x', 'sve_vect3o', 'sve_vect6x'),
+    'pimf:sve_mrb_on': ('sve_vect1x', 'sve_vect2x', 'sve_vect3x', 'sve_vect6x', 'sve_vectx'),
+    'pimf:sve_r03_int': ('sve_vect3o',),
     'setup:mid_unlink_s2_off': ('gv_mh_mid',),
 }
 

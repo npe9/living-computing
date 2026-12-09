@@ -849,6 +849,10 @@ suite at the end.
     stops at enqueue_goal with the slit event pending (the held words
     alone stop at 4c08, shift_left); the goal at 210 is on the goal stack
     but not yet dispatched, so `code210_unlaid` is not yet caught.
+    **(F4 seventh milestone):** the slit event read (4c08, 4ce4-4ce5):
+    the goal at 210 is dispatched at 274 and `code210_unlaid` is caught
+    (boot0 stops at 275 without it); boot0 runs 266 -> 377 and stops at
+    scsi_command (the device: test_unit_ready's command to the FEP).
 
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
@@ -857,7 +861,7 @@ Three milestones, reported separately:
 | Milestone | Meaning | State |
 |---|---|---|
 | B1 legacy order | u3e's bench boot, pimm.py's order | 1148 of 1157 |
-| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx (ref/pu/readme/f4.md) |
+| B2 firmware order, OURS-assisted | the real ipl:boot0 route counted against pimf; OURS values allowed, each in the register | F4 second milestone: ipl:boot0/0 257 matched, stop get_bound_value (merger input bound to a vector); ipl:boot/0 27 matched (the two-reference chain taken), stop create_shoen; first new_atom near pimm.py's 61,255 not reached by the carried run; third milestone: MODEL-STARTED segments from pimm.py's route, the first start of all 1,501 goal codes (ranked stops `ref/pu/f4_segments_distinct.tsv`), one reaches new_atom 4e8a; fourth milestone: the guards' REF arms and four routines, distinct matched 10,685 -> 26,148, median 1 -> 8; switch_on_constant's set-up form dereferences; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, distinct matched 26,148 -> 48,636, median 8 -> 13, top stop the two-noting suspend (1d20); sixth milestone: the two-noting suspend (the MHOOK ring), its wake, read_eagerly's walk, the module walk's R03, set_marked_variable, the root's foster parent; distinct matched 48,636 -> 70,849, median 13 -> 20, START-LIMIT 342 -> 103; top stop switch_on_non_list on a REFo to a LISTx; seventh milestone: the slit event, code 210 dispatched, put_vector (7-32), the middle unlink; ipl:boot0/0 377 matched, stop scsi_command (the device) (ref/pu/readme/f4.md) |
 | B3 historically faithful | stadr's entry, no OURS value on the path | pending the original boot inputs |
 
 Every boot result names its entry: the u3e test bench (regression

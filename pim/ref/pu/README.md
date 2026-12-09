@@ -258,6 +258,12 @@ cells, pimf's order checked against pimm.py's.
   structure (76). OPEN: the single-reference free's R19 := MAR2 (2445 / 38c3 /
   3940) is not set up (86 top segments); the multi-goal hook form (about 180
   START-LIMIT segments).
+- Seventh milestone (2026-12-09): ipl:boot0/0 now 377 matched, 64 kinds, STOP
+  377 scsi_command (the device); the slit event (4c08, 4ce4-4ce5), code 210
+  dispatched (`code210_unlaid` caught), put_vector 7-32 (320c-3210), the
+  middle unlink (0ab8 S2 = EM3); `f4_arms.py` 276 cases, 74 injections. The
+  Bluespec PU lacks 3439 / 34a1's readings: lockstep cuts those runs there
+  (`u4_lockstep.BSV_UNMIRRORED`).
 Story: [`readme/f4.md`](readme/f4.md).
 
 **F3 family (A), SYNTHETIC (`synth_check.py`).** The integer built-ins,

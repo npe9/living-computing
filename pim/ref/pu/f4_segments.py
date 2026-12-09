@@ -137,14 +137,16 @@ SEG_PINNED = {
 # milestone's: spread 195 / 77 GAP / 77 DIFF / 41 START-LIMIT / 43,999,
 # distinct 1,028 / 160 / 313 / 26,148 matched, 182 rows; the fifth's:
 # spread 116 / 30 / 49 / 155,176, distinct 971 / 188 / 342 / 48,636, 185
-# rows; this, the sixth's with decision 11, OBSERVED 2026-12-09): 'spread' = the
+# rows; the sixth's with decision 11: spread 195 / 129 / 62 / 4 / 156,595,
+# distinct 1,177 / 221 / 103 / 70,938, 205 rows; this, the seventh's,
+# OBSERVED 2026-12-09, 367 s wall at --jobs 8): 'spread' = the
 # 201 starts of sweep_starts() (195 goal starts); 'distinct' = the first
 # goal start of every goal code the route starts (1501: all of them)
-SWEEP_PINNED = {'segments': 195, 'GAP': 129, 'DIFF': 62, 'START-LIMIT': 4, 'matched': 156595,
+SWEEP_PINNED = {'segments': 195, 'GAP': 129, 'DIFF': 62, 'START-LIMIT': 4, 'matched': 156718,
                 'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
-                'distinct': 1501, 'd_GAP': 1177, 'd_DIFF': 221, 'd_START-LIMIT': 103,
-                'd_matched': 70938, 'd_rows': 205,
-                'd_top': ('switch_on_non_list: a REFo to a LISTx', 69)}
+                'distinct': 1501, 'd_GAP': 1151, 'd_DIFF': 239, 'd_START-LIMIT': 111,
+                'd_matched': 89213, 'd_rows': 209,
+                'd_top': ('get_bound_value: the merger\'s other foster parent (3de7)', 70)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
