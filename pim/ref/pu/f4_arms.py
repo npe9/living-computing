@@ -236,6 +236,17 @@ def cases():
         case('get_nil_refo', ins('get_nil', 2), {2: (REF, c1)}, {c1: (UNDF, 0)}),
         case('read_eagerly', ins('read_eagerly')),
         case('eex_cached', ins('execute_external', 2, 0, 0), extra=[(INT, 0), (ST.DREF, PC + 0x40)]),
+        # a reduction's end with a noting left (the goal took another clause):
+        # SUSPF reset (MCF 07, 'usage' reading: 4cc1, 4ce0 / 4ced / 4cf3, 2170)
+        case('exec_suspf', ins('execute', 2, 0, LBL), r={0x17: lambda mem: (INT, mem[0xb4][1] - 1 & M32),
+                                                        0x18: (REF, c1)},
+             mem={c1: (UNDF, 0)}, fl={'SUSPF': True}),
+        case('eex_cached_suspf', ins('execute_external', 2, 0, 0), extra=[(INT, 0), (ST.DREF, PC + 0x40)],
+             r={0x17: lambda mem: (INT, mem[0xb4][1] - 1 & M32), 0x18: (REF, c1)},
+             mem={c1: (UNDF, 0)}, fl={'SUSPF': True}),
+        case('proceed_suspf', ins('proceed'), r={0x17: lambda mem: (INT, mem[0xb4][1] - 1 & M32),
+                                                0x18: (REF, c1)},
+             mem={c1: (UNDF, 0)}, fl={'SUSPF': True}),
         case('psc_listo', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (LIST, c3)]),
         case('psc_vect3o', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (vect(3), c3)]),
         case('psc_strgx', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (STRGx, c3)]),
@@ -271,6 +282,25 @@ def cases():
              {c1: (UNDF, 0), c2: (LIST, c3)}),
         case('gv_var_refx_int', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
              {c1: (UNDF, 0), c2: (INT, 7)}),
+    ]
+    out += [
+        case('gv_refo_var_vect', ins('get_value', 0, 1), {0: (REF, c1), 1: (VECT, c3)}, {c1: (UNDF, 0)}),
+        case('gv_refo_var_int', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 3)}, {c1: (UNDF, 0)}),
+        case('gv_refo_var_listo', ins('get_value', 0, 1), {0: (REF, c1), 1: (LIST, c3)}, {c1: (UNDF, 0)}),
+        case('gv_refo_vect_refo_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (VECT, c3), c2: (UNDF, 0)}),
+        case('gv_refo_int_refo_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (INT, 9), c2: (UNDF, 0)}),
+        case('gv_refo_listx_refo_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (LIST | 1, c3), c2: (UNDF, 0)}),
+        case('gv_refo_listo_refo_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (LIST, c3), c2: (UNDF, 0)}),
+        case('gv_refo_var_refo_int', ins('get_value', 0, 1), {0: (REF, c2), 1: (REF, c1)},
+             {c1: (INT, 9), c2: (UNDF, 0)}),
+        case('gv_refo_atom_refx_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
+             {c1: (ATOM, 9), c2: (UNDF, 0)}),
+        case('gbv_refo_int_refo_var', ins('get_bound_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (INT, 9), c2: (UNDF, 0)}),
     ]
     out.append(case('gv_wake', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
                     {**rec, c1: (HOOK, g)}, flags={'g13': g + 13}))
@@ -330,8 +360,9 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'smv_refo_unbound': 'held-stop',  # 32d2 select d with EM1 09: not decided (ref/pu)
                'wmv_refx_unbound': 'held-stop',  # ODPF 0 on a REFx: the immediate's row not run
                'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
-               'suspend_stacked': 'pimf-stop'}   # 1c65 -> 1d20, two notings: the held MHOOK form (110 words), pimf raises
-ARMS_N = 171
+               'suspend_stacked': 'pimf-stop',
+               'gbv_refo_int_refo_var': 'held-stop'}   # 0d42 frees, then 1946 CNDF 1 (ref/pu)   # 1c65 -> 1d20, two notings: the held MHOOK form (110 words), pimf raises
+ARMS_N = 184
 
 
 def run():
@@ -458,6 +489,9 @@ INJECT = {
                           'gat_refx_hooked', 'gat_refx_unbound'),
     'pimf:second_noting_off': ('wait_second_other', 'wait_second_same'),
     'pimf:suspend_stack_off': ('suspend_stacked',),
+    'pimf:reduction_end_suspf_off': ('eex_cached_suspf', 'exec_suspf', 'proceed_suspf'),
+    'pimf:gv_free_off': ('gv_refo_atom_refx_var', 'gv_refo_int_refo_var', 'gv_refo_listo_refo_var',
+                         'gv_refo_var_refo_int', 'gv_refo_vect_refo_var'),
     'pimf:free_stamp_r19': ('wait_refo_int_r19refo', 'wmv_refo_listo_r19refo'),
     'pimf:hook_chain_reverse': ('gbv_wake2_refx', 'gv_wake2_refx', 'gv_wake3_refo'),
 }

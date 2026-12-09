@@ -65,6 +65,19 @@ def unify(m, a, b):
             wb = (wb[0] | 1, wb[1])
         elif kb == 'var' and ka == 'value' and wa[0] == LIST and any(r[0] == REFx for r in ra):
             wa = (wa[0] | 1, wa[1])
+    if m.name == 'get_value' and 'gv_free_off' not in pimf.INJECTED:
+        # F4 fifth milestone (SYNTHETIC on the held words, f4_arms
+        # gv_refo_*_refo_var, gv_refo_var_refo_int; OBSERVED MODEL-STARTED
+        # 516267 +79): a value read through one REFo, MRB off, bound to a
+        # variable: the REFo's cell is freed first.  A[x]'s side at the
+        # dereference rows 0d42-0d4f (R19 := MAR2, the REFo as held, no
+        # stamp); A[y]'s at 0e76 (R19 := {VECT1o, cell}).  An MRB-on value
+        # (LISTx) is kept.  get_bound_value frees at 0d42 too but ref/pu
+        # stops at 1946 after it: NOT modelled there
+        for k, w, r, ko, tag in ((ka, wa, ra, kb, None), (kb, wb, rb, ka, VECT1o)):
+            if k == 'value' and ko == 'var' and len(r) == 1 and r[0][0] == REF \
+                    and w[0] < 0x20 and not w[0] & 1:
+                free_refo(m, r[0], tag)
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':

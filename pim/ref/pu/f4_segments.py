@@ -45,10 +45,16 @@ THE PROJECTION (pimm.py's state -> the firmware's; OURS, every row):
            unwritten (loud).
   hooks    a variable pimm.py hooks with exactly one suspended goal :=
            {HOOK, that goal's record} (pimf.suspend's form, record cell
-           15 nil).  With more than one, or none left suspended, the
-           variable's cell is left UNWRITTEN: the firmware's multi-goal
-           form is not held or run (loud on both sides).  The one-goal
-           form is NOT discriminated by the pinned segments.
+           15 nil).  With 2 or more (F4 fifth milestone, the held
+           suspend's chain 1c73-1c86): the records chained through cell
+           15 from the oldest, each link {HOOKx, ..}, the variable :=
+           {HOOKx, the newest} (OURS: every noting taken as through a
+           REFx).  Unless one of its goals is hooked on another variable
+           too (the held two-noting MHOOK form 1d20, not modelled): left
+           UNWRITTEN, counted in proj['dup'].  None left suspended: the
+           variable := {UNDF, 0}.  PROJ_INJECT multi_hook_absent,
+           multi_hook_reverse, nohook_absent, multi_hook_dup_ok; which
+           are discriminated: PROJ_INJECT below.
   R file   the boot's (f4_count.start), with R10 := a fresh record
            holding the current goal (as dispatch takes it), R14 := the
            projected ready chain, R03 / R06 as dispatch sets them
@@ -106,50 +112,64 @@ SEG_PINNED = {
     0: (0, 257, 'GAP', 'pimf', 'get_bound_value'),          # = the carried run (gate)
     60: (74, 183, 'GAP', 'pimf', 'get_bound_value'),        # = the carried run from 74 (gate)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
-    942: (942, 20, 'GAP', 'pimf', 'read_eagerly'),          # read_eagerly with SUSPF set (4th)
+    942: (942, 23, 'GAP', 'pimf', 'suspend'),               # read_eagerly with SUSPF set (5th); two notings
     1282: (1282, 101, 'GAP', 'pimf', 'collect_vector'),     # through collect_value / wait arms (4th)
     2000: (2023, 9, 'GAP', 'pimf', 'new_string'),           # operand a chain
-    2980: (2980, 51, 'GAP', 'pimf', 'wait'),                # wait REFo -> STRGo: 38c3 R19 := MAR2 (OPEN)
-    21088: (21088, 1261, 'GAP', 'pimf', 'set_marked_value'),  # the fourth milestone's arms, 1261 on
-    30000: (30514, 1228, 'GAP', 'pimf', 'set_marked_value'),  # past switch_on_constant's else (4th)
-    69924: (69924, 100, 'GAP', 'pimf', 'get_atom[07]'),     # get_atom: no routine
+    2980: (2980, 82, 'GAP', 'pimf', 'get_bound_value'),     # past the MAR2 free and FREE_STAMP (5th): 3de7
+    21088: (21088, 6991, 'GAP', 'pimf', 'new_string'),      # the marked moves (5th), 6991 on
+    516267: (516267, 765, 'GAP', 'pimf', 'b_add'),          # get_value's REFo free (5th; was 79 DIFF)
+    985: (985, 16, 'GAP', 'pimf', 'get_bound_value'),       # a hooked variable, no goal: unbound (5th)
+    17429: (17429, 33, 'GAP', 'ref/pu', 'write_marked_value'),  # no goal hooked; execute resets SUSPF (5th)
+    67565: (67565, 74, 'GAP', 'ref/pu', 'switch_on_non_atom'),  # the MAR2 free (5th; was DIFF R19 b4)
+    30000: (30514, 7145, 'GAP', 'pimf', 'new_string'),      # past switch_on_constant's else (4th), the marked moves (5th)
+    69924: (69924, 110, 'GAP', 'pimf', 'switch_on_non_vector'),  # past get_atom (5th)
     100: (104, 10, 'START-LIMIT', 'pimf', 'read_variable'),  # past switch_on_non_vector (4th; was DIFF)
     61000: (61113, 141, 'GAP', 'ref/pu', 'new_atom'),       # 4e8a, the atom supply (decision 8)
-    233500: (233586, 26, 'GAP', 'pimf', 'write_marked_value'),  # past wait_vector_N on a REF (4th)
+    233500: (233586, 30, 'START-LIMIT', 'pimf', 'get_bound_value'),  # past wait_vector_N on a REF (4th), write_marked_value (5th)
 }
 # The sweep's result (pypy3 ref/pu/f4_segments.py --sweep DIR --distinct 3000,
 # then --rank DIR TSV --mode spread / distinct; OBSERVED 2026-12-08 on
-# the fourth milestone's code, 539 s wall, the route run dry; the third
-# milestone's: spread 195 / 118 GAP / 42 DIFF / 35 START-LIMIT / 3,968, distinct
-# 1,187 / 187 / 127 / 10,685 matched, 135 rows): 'spread' = the 201
-# starts of sweep_starts() (195 goal starts); 'distinct' = the first goal
-# start of every goal code the route starts (1501: all of them)
-SWEEP_PINNED = {'segments': 195, 'GAP': 77, 'DIFF': 77, 'START-LIMIT': 41, 'matched': 43999,
-                'top': ('get_value: R19 / the freed cell (DIFF)', 31),
-                'distinct': 1501, 'd_GAP': 1028, 'd_DIFF': 160, 'd_START-LIMIT': 313,
-                'd_matched': 26148, 'd_rows': 182,
-                'd_top': ('read_variable_without_deref, under a shared structure', 76)}
+# the fifth milestone's code, 492 s wall, the route run dry; the fourth
+# milestone's: spread 195 / 77 GAP / 77 DIFF / 41 START-LIMIT / 43,999,
+# distinct 1,028 / 160 / 313 / 26,148 matched, 182 rows): 'spread' = the
+# 201 starts of sweep_starts() (195 goal starts); 'distinct' = the first
+# goal start of every goal code the route starts (1501: all of them)
+SWEEP_PINNED = {'segments': 195, 'GAP': 116, 'DIFF': 30, 'START-LIMIT': 49, 'matched': 155176,
+                'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
+                'distinct': 1501, 'd_GAP': 971, 'd_DIFF': 188, 'd_START-LIMIT': 342,
+                'd_matched': 48636, 'd_rows': 185,
+                'd_top': ('suspend with more than one noting (1c65 -> 1d20)', 128)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
 # segments (by start) that must then FAIL (OBSERVED 2026-12-08)
 PROJ_INJECT = {
-    'args_shift': (100, 942, 1282, 2000, 2980, 21088, 30000, 61000, 233500),  # A[i] := pimm.py's A[i + 1]
-    'r15_int': (100, 942, 2980, 21088, 30000, 61000, 69924),   # crr keeps the boot's INT tag
-    'no_ready': (100, 300, 1282, 2980, 61000, 69924, 233500),  # no ready chain: the idle goal reached
+    'args_shift': (100, 942, 985, 1282, 2000, 2980, 17429, 21088, 30000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1]
+    'r15_int': (100, 942, 2980, 17429, 21088, 30000, 61000, 67565, 69924),   # crr keeps the boot's INT tag
+    'no_ready': (100, 300, 1282, 2980, 61000, 67565, 69924, 233500),  # no ready chain: the idle goal reached
     'free_tags_boot': (1282, 61000, 69924),          # R19 / R1a keep the boot's REFo tag
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
-    'refx_mrb_off': (21088, 30000, 233500),          # the arms raise again (wait, switch_on_non_list)
-    'refx_mrb_keep': (233500,),                      # A[x] := the value, its MRB not set
+    'refx_mrb_off': (21088, 30000, 67565, 233500, 516267),          # the arms raise again (wait, switch_on_non_list)
+    'refx_mrb_keep': (67565, 233500),                      # A[x] := the value, its MRB not set
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
-    'wait_ref_off': (233500,),                       # the guards raise on a REF again
+    'wait_ref_off': (17429, 233500, 516267),                       # the guards raise on a REF again
     'soc_else_off': (21088, 30000),                  # switch_on_constant's else arm raises again
     'kept_free': (2980,),                            # an MRB-on value freed through a REFo
     'suspend_refx_off': (300,),                      # suspend raises on a REFx variable again
     'suspend_refx_hooko': (300,),                    # the hook word without the REFx's MRB
+    # F4 fifth milestone, the hook projection (OBSERVED 2026-12-08)
+    'nohook_absent': (985, 17429),                   # a hooked variable with no goal left: unwritten
+    'multi_hook_dup_ok': (100, 233500),                     # a goal hooked on two variables chained anyway
+    'multi_hook_absent': (),                         # NOT discriminated: no sweep segment reads a
+    'multi_hook_reverse': (),                        # chained-only variable (all 239 hit the 1d20 form)
+    # pimf arms of the fifth milestone (each also in f4_arms.py)
+    'gv_free_off': (516267,),
+    'reduction_end_suspf_off': (17429,),
+    'free_stamp_r19': (2980, 516267),
 }
 PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
-               'suspend_refx_off', 'suspend_refx_hooko')
+               'suspend_refx_off', 'suspend_refx_hooko', 'gv_free_off', 'reduction_end_suspf_off',
+               'free_stamp_r19')
 
 
 class _Absent:
@@ -265,7 +285,7 @@ def project(m, base_p, base_st, pc):
     proj = {a: v for a, v in base_p.mem.items() if not (LOAD <= a < img_hi)}
     # the block past pimm.py's heap (16-aligned)
     top = [(hp + 15) & ~15]
-    info = dict(ready=0, susp=0, unproj=0, multi=0, nohook=0, dup=0)
+    info = dict(ready=0, susp=0, unproj=0, multi=0, multi_dup=0, nohook=0, dup=0)
     why = info['why'] = {}
 
     def stubcode(code):
@@ -349,7 +369,7 @@ def project(m, base_p, base_st, pc):
             # suspension stack, 1c65 -> 1d20) is not run: left unwritten
             proj[var] = ABSENT
             why[var] = 'a variable with %d goals hooked, one also hooked elsewhere (1d20 not run)' % len(gs)
-            info['multi'] += 1
+            info['multi_dup'] += 1
             continue
         if len(gs) > 1 and 'multi_hook_absent' not in INJECTED:
             # F4 fifth milestone: the multi-goal form, from the held suspend
@@ -560,7 +580,7 @@ def run_segment(m, base_p, base_st, pc, limit=SEG_LIMIT):
                 reason=stop[4], cls=cls, key=norm(why), why=why,
                 shape=','.join(str(t) for t in shape[0]) if shape[0] else '',
                 held=held, effect=effect, end_diff=end, pcs=['%08x' % a for a in out['pcs'][:400]],
-                proj={k: info[k] for k in ('ready', 'susp', 'unproj', 'multi', 'nohook', 'dup')},
+                proj={k: info[k] for k in ('ready', 'susp', 'unproj', 'multi', 'multi_dup', 'nohook', 'dup')},
                 heap=m.hp - m.load, cpu=time.process_time() - t0)
 
 

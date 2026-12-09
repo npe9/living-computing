@@ -467,10 +467,23 @@ def try_me_else_216a(m):
     m.setR(0x11, (REF, m.label()))
 
 
+def reduction_end(m):
+    """F4 fifth milestone: a reduction's end resets SUSPF (MCF 07 under
+    pu.SUSP_FLAG_OPS 'usage': execute 4cc1, execute_external 4ce0 / 4ced /
+    4cf3, proceed 2170 / 217a / 2212; INFERENCE, word-scoped): a goal
+    that noted a variable in a guard and then committed to another
+    clause leaves no noting behind (OBSERVED MODEL-STARTED 17429 +12,
+    201597230; f4_arms exec_suspf, eex_cached_suspf, proceed_suspf).
+    R17 / R18 are left as they are.  Injection 'reduction_end_suspf_off'"""
+    if 'reduction_end_suspf_off' not in INJECTED:
+        m.s.flags['SUSPF'] = False
+
+
 @routine('execute')
 def execute_4cc0(m):
     """crr - 2, R04 := the label (HELD 37: 4 words); the slit event
     pending: execute_slit"""
+    reduction_end(m)
     if m.s.flags.get('slit_check'):
         return execute_slit(m)
     crr = m.R(0x15)
@@ -791,6 +804,7 @@ def empty_arm(m):
 
 @routine('execute_external')
 def execute_external_4cdc(m):
+    reduction_end(m)
     code = external(m, cached=True)
     crr = m.R(0x15)
     m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
@@ -802,6 +816,7 @@ def proceed_216c(m):
     """the scheduler (216c-2224, u2_append's notes, HELD 49): R10's record
     onto R1b, R10 := R14, R14 := its link, R04 := its code, the
     arguments into A0.. (cells 1.., at least two), R03 := arity - 3"""
+    reduction_end(m)
     if m.s.flags.get('slit_check'):
         return proceed_slit(m)
     g = m.R(0x10)
