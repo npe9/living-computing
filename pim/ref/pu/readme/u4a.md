@@ -172,7 +172,7 @@ bit 2 (`pkt`), their words generated into `PimKl1PuWords.bsv` as before.
   written, 11f9 JMPF 9 with no usable condition) equal. `sweep_on` has the
   pkt group in too (MODE 7): 21501 records, 2054 stops, all identical.
 - Result: 23 runs, every held word and stop equal; Bluespec coverage of
-  image 2 1724 -> 1893 words (the receive routine 46eb-4710, the poll
+  image 2 1724 -> 1893 words (1945 after merging F4 fifth, whose own was 1776; its 17 f4 segments matched with no Bluespec change; the receive routine 46eb-4710, the poll
   035c-0366, START's network set-up, the event arm and past 4828 to 11f9).
 - The fam mechanisms still not mirrored (the first batch's list) are
   reached by no lockstep run. Their words (`f4_count.apply_families`'

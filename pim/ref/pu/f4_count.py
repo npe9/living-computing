@@ -278,7 +278,15 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # the module word, the same word as 0da2 (w3 <- MAR2; MDR2 <-
             # [MAR2++]; return): ADF 3 = (mdr1, mar1) := the value reached
             # (rassy's pair, as pu.FAMB_ADF3_WORDS)
-            ('boot_adf3', {0x0da3}, 'ADF3_WORDS'))
+            ('boot_adf3', {0x0da3}, 'ADF3_WORDS'),
+            # F4 fifth milestone (2026-12-08): switch_on_constant through a
+            # REFo to an INT or ATOM (segment 2980, instruction +74):
+            # 2470 MAR2 := W10 (the operand as held, X_TDAR_MAR2), 2481
+            # MDR2 := MAR2, 248b (the same word as 24a1: cancel, MAR1 := YR
+            # = W10, MDR1 := R19) keeps MDR2, so 248c R19 := {REFo, cell},
+            # [cell] := the old head: the REFo's cell freed as 24a1-24a2
+            # free switch_on_non_vector's (INFERENCE, word-scoped)
+            ('soc_cancel_mdr2', {0x248b}, 'CANCEL_KEEP_MDR2_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -317,6 +325,12 @@ def apply_f4():
     for k in F4_FOLLOW:
         if k not in F4_OFF:
             pimf.FOLLOW_WORDS.add(k)
+    # F4 fifth milestone: the s_tag forms' MAR2 and set_marked_value's other
+    # tags (setup.S_TAG_MAR2, setup.ODPF7_TAGS_F5; INFERENCE, inert outside F4)
+    if 's_tag_mar2' not in F4_OFF:
+        SU.S_TAG_MAR2 = True
+    if 'smv_tags5' not in F4_OFF:
+        SU.ODPF7_TAGS_RUN.update(SU.ODPF7_TAGS_F5)
 
 
 def start_pu():
@@ -745,6 +759,9 @@ def syn_run(at, cases):
             elif kind == 'R':
                 p.r[k] = v
                 st.r[k] = v
+            elif kind == 'F':           # a flag (F4 fifth milestone: SUSPF)
+                p.flags[k] = v
+                st.flags[k] = v
             else:
                 p.mem[k] = v
                 st.mem[k] = v

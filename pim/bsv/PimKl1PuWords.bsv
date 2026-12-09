@@ -203,7 +203,7 @@ endfunction
 function Bool wKeepMdr2(Rdg m, Bit#(16) u);
   Bool base = False;  // @ CANCEL_KEEP_MDR2_WORDS base
   Bool blt = False;  // @ CANCEL_KEEP_MDR2_WORDS blt
-  Bool fam = case (u) 'h24a1: True; default: False; endcase;  // @ CANCEL_KEEP_MDR2_WORDS fam
+  Bool fam = case (u) 'h248b, 'h24a1: True; default: False; endcase;  // @ CANCEL_KEEP_MDR2_WORDS fam
   Bool pkt = False;  // @ CANCEL_KEEP_MDR2_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
