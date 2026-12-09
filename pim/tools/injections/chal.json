@@ -47,10 +47,10 @@
    ]
   },
   {
-   "name": "putt_names_all",
+   "name": "putt_singletons_unnamed",
    "file": "psi/simpos_files.py",
-   "old": "        if only_repeated and n < 2:",
-   "new": "        if False:",
+   "old": "        names = putt_names(K, t, [])\n    t = K.deref(t)",
+   "new": "        names = putt_names(K, t, [], only_repeated=True)\n    t = K.deref(t)",
    "expect": [
     "test_putt_repeated_variables"
    ]

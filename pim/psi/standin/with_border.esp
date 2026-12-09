@@ -1,0 +1,36 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `with_border`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the SIMPOS
+% body is lost.  txtstrct (IFS No.49, 2026-12-08): a nature of its
+% ctx_system_window, ctx_system_menu and struct_display_window.
+%
+% THE MANUALS:
+%   - TM-065 PDF p15-16 (printed, docs/simpos/printed/listings/
+%     tm0065_p15.esp): `class with_border has nature as_inside, *;
+%     instance component border_x, border_y, border_area_width,
+%     border_area_height; attribute border_flag := on, border_width :=
+%     2; :draw_border(Window) :- ...; after :refresh ...` "supports
+%     functions that draw a window border.  The border consists of the
+%     four lines which outline the window";
+%   - TM-125 p9: with_border "the class for supplying the function to
+%     have a border of the window"; p15 the border width 2 dots.
+% The look is basic_window.esp's border (OURS): the flag on draws it.
+
+class with_border has
+
+instance
+
+% PRINTED TM-065 p15 `border_flag := on` (the width, 2 dots, is
+% basic_window.esp's fixed border, as printed `border_width := 2`)
+% LABEL: PRINTED (the attribute and its initial value, TM-065 p15)
+attribute border_flag := on;
+
+% INTERPOLATED (labeled_sash.esp's set_border_flag/2, USAGE MENDELS)
+% LABEL: INFERENCE
+:set_border_flag(W, F) :- W!border_flag := F, :redraw(W);
+
+% INTERPOLATED (labeled_sash.esp's; the width PRINTED TM-065 p15 2)
+% LABEL: INFERENCE (selector USAGE; 2 PRINTED)
+:get_border_width(W, 2) :- W!border_flag == on, !;
+:get_border_width(_, 0);
+
+end.

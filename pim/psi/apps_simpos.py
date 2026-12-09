@@ -21,6 +21,18 @@ LABELS = {
         'cil ds_bep.esp:1484; the directives the window.md table\'s, INFERENCE from kwic\'s '
         're-implementation fncSPutf.esp; the forms taken \\n \\Nn \\Nb \\d \\Nd \\s \\q \\c, any other '
         'refused: OURS)',
+    ('simpos##standard_output_file', 'instance', 'putf', 2):
+        'INTERPOLATED (selector and arguments USAGE docs/simpos/subsystems/window.md §2.4 putf/2 and the '
+        'standard_output_file row (77 uses); txtstrct make_wmdat.esp :putf(O_fio,"<node_data>"); the text '
+        'as standard_io_buffer putf/3 makes it, with no arguments; added to the file with no newline of '
+        'its own: INFERENCE, as putb/3; body OURS)',
+    ('simpos##standard_output_file', 'instance', 'putf', 3):
+        'INTERPOLATED (as putf/2, the argument list as standard_io_buffer putf/3 takes it; body OURS)',
+    ('simpos##standard_input_file', 'instance', 'getc', 2):
+        'INTERPOLATED (selector and meaning USAGE window.md §2.4 getc/2 "read one character", the '
+        'standard_input_file row; txtstrct initial_wm.esp:229-231 get_char1/5 reads a file a code at a '
+        'time, newline 16#"0A" and space 16#"2121" (:265-268); the position getl/2\'s; fails at the end, '
+        'as getl/2 (initial_wm.esp:226-227 then asks end_of_input/1): OURS body)',
     ('simpos##standard_io_buffer', 'instance', 'putc', 2):
         'INTERPOLATED (selector and meaning USAGE window.md §2.4 putc/2 "write one character", PRINTED '
         'Giho 8609 p20; code 10 (key#lf) the newline: INFERENCE; body OURS)',
@@ -114,13 +126,19 @@ def install(models, K):
         `:putf(W, "\\n\\2b\\dmsec\\n", [Millisecond])`, the README's
         `  1011msec` between empty lines (KNOWN-PLAINTEXT for \\n, \\2b and
         \\d)."""
-        import simpos_files
         b = buf(m, 2)
-        f = K.deref(m.x[0])
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
+        return m.proceed()
+
+    def formatted(m, who, f, t):
+        """putf's text: the format F with its directives replaced by the
+        argument list T's elements (putf3's doc)"""
+        import simpos_files
+        f = K.deref(f)
         if not isinstance(f, K.Str):
             raise K.Refusal('unbound argument' if isinstance(f, K.Var) else 'simpos',
-                            'standard_io_buffer putf/3 format %r' % (f,))
-        args, t = [], K.deref(m.x[1])
+                            '%s putf format %r' % (who, f))
+        args, t = [], K.deref(t)
         while isinstance(t, K.Cons):
             args.append(K.deref(t.args[0]))
             t = K.deref(t.args[1])
@@ -170,8 +188,42 @@ def install(models, K):
             else:
                 raise K.Refusal('simpos', 'putf/3: directive %r in %r not stood in' % (mt.group(0), fmt))
             i = mt.end()
-        set_text(m, b, text(m, b) + ''.join(out))
+        return ''.join(out)
+
+    def out_putf(m, fi, ai, si):
+        """standard_output_file putf/2, putf/3 -- LABELS: the formatted
+        text added to the file's text as it is (no newline of its own)"""
+        s = K.deref(m.x[si])
+        if not isinstance(s, K.Instance) or s.cid != 'simpos##standard_output_file':
+            raise K.Refusal('simpos', 'standard_output_file putf: receiver %r' % (s,))
+        if m.get_slot(s, 'closed'):
+            raise K.Refusal('simpos', 'standard_output_file putf after close_output/1')
+        txt = formatted(m, 'standard_output_file', m.x[fi], m.x[ai] if ai is not None else K.NIL)
+        new = K.Str('')
+        new.set_codes(K.deref(m.get_slot(s, 'text')).codes() + esp_reader.text_codes(K, txt))
+        m.set_slot(s, 'text', new)
         return m.proceed()
+
+    def in_getc(m):
+        """:getc(In, ^Code) -- LABELS: the next character's code, the
+        stream's character position (`chars`, getl/2's) moved past it"""
+        s = K.deref(m.x[1])
+        if not isinstance(s, K.Instance) or s.cid != 'simpos##standard_input_file':
+            raise K.Refusal('simpos', 'standard_input_file getc/2: receiver %r' % (s,))
+        f = m.get_slot(s, 'file')
+        txt = m.get_slot(f, 'contents') if isinstance(f, K.Instance) else None
+        if not isinstance(txt, K.Str):
+            raise K.Refusal('simpos', 'standard_input_file getc/2: %r holds no contents here' % (f,))
+        codes = txt.code_list()
+        at = m.get_slot(s, 'chars')
+        if at >= len(codes):
+            return m.fail()
+        m.set_slot(s, 'chars', at + 1)
+        return m.proceed() if m.unify(m.x[0], codes[at]) else m.fail()
+
+    models[('simpos##standard_input_file', 'instance', 'getc', 2)] = in_getc
+    models[('simpos##standard_output_file', 'instance', 'putf', 2)] = lambda m: out_putf(m, 0, None, 1)
+    models[('simpos##standard_output_file', 'instance', 'putf', 3)] = lambda m: out_putf(m, 0, 1, 2)
 
     def putc2(m):
         """:putc(Buf, Code) -- one character (LABELS)"""

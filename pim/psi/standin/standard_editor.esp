@@ -237,6 +237,22 @@ attribute window := 0;
 :delete_backward_character(Editor) :-
         buffer(Editor, B), :current_position(B, P),
         P > 0, :delete(B, P - 1, P);
+% txtstrct (IFS No.49, 2026-12-08): the editor methods its structure
+% display (str_dsp.esp) sends to the Pmacs window's editor: clear_pmacs/2
+% :93-97 `:kill_line_forward(E), !, clear_pmacs(E, P)` (until it fails:
+% the buffer empty), :1355 goto_end/1, :1332-1333 and :1478-1479
+% `:backward_character(E), :delete_character_forward(E)`, :1464
+% delete_character_backward/1.  Emacs's names (end-of-buffer,
+% delete-char, backward-delete-char, kill-line), as the commands above.
+% LABEL: INTERPOLATED (selectors USAGE txtstrct; bodies the commands
+% above, OURS)
+:goto_end(Editor) :- buffer(Editor, B), :move_to_last(B);
+% INTERPOLATED (selector USAGE txtstrct str_dsp.esp, see above; body OURS)
+:delete_character_forward(Editor) :- :delete_character(Editor);
+% INTERPOLATED (selector USAGE txtstrct str_dsp.esp, see above; body OURS)
+:delete_character_backward(Editor) :- :delete_backward_character(Editor);
+% INTERPOLATED (selector USAGE txtstrct str_dsp.esp, see above; body OURS)
+:kill_line_forward(Editor) :- :kill_line(Editor);
 % INTERPOLATED (selector OURS, body OURS): Emacs's C-k, the rest of the
 % line, or its newline at its end.  2026-11-27: the text killed is the
 % newest in the yank buffer (INFERENCE, Emacs analogy, pmacs.md §4.3).

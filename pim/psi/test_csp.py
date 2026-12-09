@@ -158,9 +158,16 @@ class Census(unittest.TestCase):
         # wake_up_csp/1 fails at symbolizer is_object/2 after
         # csp_manager_resource get_csp_manager/2 (was make_class_object);
         # 12 refusals name one missing ancestor fewer (with_click_information
-        # is a stand-in now), nothing else differs
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (9993, 277))
-        self.assertEqual(dict(out), {'success': 3186, 'failure': 1165, 'refused': 5615, 'step limit': 26,
+        # is a stand-in now), nothing else differs.
+        # txtstrct (IFS No.49, 2026-12-08): 10,004, 11 new inherited rows,
+        # pmacs_window putf/2 on fep_window, fep_monitor_window and
+        # pimos_physical_window, and standard_editor goto_end/1,
+        # delete_character_forward/1, delete_character_backward/1,
+        # kill_line_forward/1 on its two subclasses here; all artefacts
+        # (test_categories), all refused (refused 5,615 -> 5,626); the totals move by those rows only (not
+        # compared row by row)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10004, 277))
+        self.assertEqual(dict(out), {'success': 3186, 'failure': 1165, 'refused': 5626, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -190,7 +197,8 @@ class Census(unittest.TestCase):
         # CHAL (2026-12-08): the 24 rows above, run +13, artefact +15; the
         # make_class_object and putf rows leave simpos (-8) for run and
         # files (+4: directory retrieve/3)
-        self.assertEqual(dict(cats), {'run': 4352, 'artefact': 5260, 'standin': 184, 'machine': 23,
+        # txtstrct (2026-12-08): its 11 rows (test_totals), artefact +11
+        self.assertEqual(dict(cats), {'run': 4352, 'artefact': 5271, 'standin': 184, 'machine': 23,
                                       'simpos': 24, 'files': 119, 'opcode': 31})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

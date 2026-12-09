@@ -1321,8 +1321,25 @@ class Machine:
         :get_at(Obj!var,St,Var)`: the string second, the atom first and
         then used as a key) and pimfep pimos_string_io_invoker
         create_string_io/10 @28-2d (A0 a new variable, A1 the 16-bit name
-        string tested at @1d-1e).  The atom is the string's text (OURS)."""
+        string tested at @1d-1e).  The atom is the string's text (OURS).
+        A list of character codes in place of the string (txtstrct, IFS
+        No.49, 2026-12-08): initial_wm.esp:251-253 get_token/4
+        `list_rev(Token0,Token1), :enter_atom(#symbolizer,Token,Token1)`,
+        Token0 the codes getc/2 read; the atom of those characters
+        (INFERENCE from that use)."""
         s = deref(self.x[1])
+        if isinstance(s, Cons):
+            codes, t = [], s
+            while isinstance(t, Cons):
+                c = deref(t.args[0])
+                if not isinstance(c, int) or isinstance(c, bool):
+                    raise Refusal('built-in', 'symbolizer enter_atom/3 on a list holding %r' % (c,))
+                codes.append(c)
+                t = deref(t.args[1])
+            if not (isinstance(t, Atom) and t.name == '[]'):
+                raise Refusal('built-in', 'symbolizer enter_atom/3 on a partial list %r' % (s,))
+            s = Str('')
+            s.set_codes(codes)
         if not isinstance(s, Str):
             raise Refusal('unbound argument' if isinstance(s, Var) else 'built-in',
                           'symbolizer enter_atom/3 on %r' % (s,))

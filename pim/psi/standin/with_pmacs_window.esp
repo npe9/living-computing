@@ -1,0 +1,55 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `with_pmacs_window`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class
+% body is lost.  txtstrct (IFS No.49, 2026-12-08): the first nature of its
+% ctx_system_pmacs (ctx_system.esp:329-339: with_pmacs_window,
+% as_superior, with_superior_input_buffer, as_input, as_mouse_input,
+% with_default_mouse, inferior_window) and struct_display_pmacs
+% (str_dsp_ch.esp), made by `:create_with_input(#ctx_system_pmacs,
+% [size(..), position(..), superior(Window)], Window, Pmacs_window)`
+% (:406-410), then sent get_editor/2, get_interpreter/2, putf/2,
+% putl/2, flash/1, set_font/2 (pmacs_window's protocol).
+%
+% THE SOURCES: window.md §1.3 row with_pmacs_window "gives an application
+% frame a Pmacs editor pane" (USAGE cal-esp/deb2.12/windows.esp:9;
+% kappa.ptf kappa##pb_status_window's nature list) and §2.11 (pmacs_window
+% "also the base of every window with Pmacs function"); create_with_input/4
+% `(Class, Init, Superior, ^W)` and /5 (window.md §2.1 rows, USAGE
+% txtstrct ctx_system.esp:408, tour##tt_window_manager: options
+% [size(_,_), nature([with_superior_input_buffer]), superior(_)]).
+% Model: the mixin is pmacs_window (INFERENCE from "a frame's Pmacs pane":
+% the held classes with it send pmacs_window's protocol and no other);
+% create_with_input/4,5 is create/3 with the window's input going to
+% the given superior's buffer (INFERENCE from the name and tour's options;
+% OURS: as create/3's nature([with_superior_input_buffer]) option).
+
+class with_pmacs_window has
+
+nature pmacs_window;
+
+% :create_with_input(#Class, Init, Superior, ^W) -- INTERPOLATED (selector
+% and arguments USAGE window.md §2.1; body OURS, see the head)
+% LABEL: INFERENCE
+:create_with_input(Class, Init, Superior, W) :-
+        :create(Class, [nature([with_superior_input_buffer]) | Init], W),
+        W!input_to := superior,
+        shared(W, Superior);
+
+% :create_with_input(#Class, Init, _, Superior, ^W) -- INTERPOLATED
+% (selector and arguments USAGE window.md §2.1, tour's /5; body OURS)
+% LABEL: INFERENCE
+:create_with_input(Class, Init, _, Superior, W) :-
+        :create_with_input(Class, Init, Superior, W);
+
+local
+
+% the window's command loop reads the superior's input buffer (TM-125
+% p11, with_superior_input_buffer "to share the input buffer with its own
+% superior window"): its interpreter's input is that buffer, whose events
+% {Source, Data, Code, X, Y} (basic_window.esp delivered/5) the loop
+% takes the Data of (editor_command_interpreter.esp run/2).  OURS: so
+% txtstrct's menu (ctx_system_menu, with_superior_input_buffer) reaches
+% ctx_system_commands's command/3 (`:command(Editor, make_txt,
+% make_txt)`, ctx_system.esp:16-22) through command_interpret/1 (:472)
+shared(W, Superior) :- :get_interpreter(W, I), I!input := Superior!buffer;
+
+end.

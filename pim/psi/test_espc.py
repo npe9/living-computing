@@ -1314,8 +1314,12 @@ class Structure(unittest.TestCase):
         # 1,870 compared (bar_v set_all/3 and set_y_max_all/5 refused ->
         # other), 295 exact; 27 other -> moves and environment and 2 other
         # -> registers (the `mod` rows of the bar and line classes); no
-        # exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1870, 295))
+        # exact row lost.  txtstrct (2026-12-08; row by row against
+        # dfe6cfab's espc.py): double_bytes# (37 refusals), the repeated
+        # head temporary, cut_and_fail/0, add/3, subtract/3: 1,908
+        # compared, 297 exact (time_graph_window black_paint/1 and
+        # half_gray/1 refused -> exact); no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (1908, 297))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1658,9 +1662,13 @@ class Behaviour(unittest.TestCase):
         # agrees: 'both refused' 86 -> 85, 'same outcome' 101 -> 102.
         # The doit step (2026-12-02: espc's new_stack_vector/2 and slots
         # named by a variable): 'refused compiled only' 40 -> 36, 'same
-        # outcome' 102 -> 106 (four rows now compile and agree)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 106, 'both refused': 85,
-                                                  'refused compiled only': 36})
+        # outcome' 102 -> 106 (four rows now compile and agree).
+        # txtstrct (2026-12-08): double_bytes# (program-e.tex:926-947)
+        # compiles the profiler image classes' slot constants and
+        # time_graph_window's paints: 'refused compiled only' 36 -> 1,
+        # 'same outcome' 106 -> 141 (35 rows now run and agree)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 141, 'both refused': 85,
+                                                  'refused compiled only': 1})
 
 
 class MacroBank(unittest.TestCase):
@@ -1889,8 +1897,17 @@ end.'''
         # 28 slot initialisers (VIS.esp `draw_line1 := Line1 :-
         # stack_to_heap_vector([..], Line1)`, blt 3e) and qxt lib's four
         # set_*_location/2,3 (lib.esp:248-251 `set_vector_element(D, 1,
-        # Location)`, Location nowhere else: the singleton input)
-        self.assertEqual((c['pred compared'], c['pred exact']), (17825, 1879))
+        # Location)`, Location nowhere else: the singleton input).
+        # txtstrct (2026-12-08; row by row against dfe6cfab's espc.py):
+        # 17,949 compared, 1,884 exact; refused -> exact: kappaFMP_editor
+        # next_page/1, prior_page/1, with_kappaREP_table_record
+        # record_next_page/1, record_prior_page/1,
+        # kappa_ascii_to_jis_converter get_jis_code/2 (double_bytes#); 11
+        # refused before for the repeated head temporary (head/0 marks
+        # its argument register) and the cut_and_fail/0 users now
+        # compared; no exact row lost (paragraph: black_paint/1,
+        # half_gray/1 refused -> exact, none lost)
+        self.assertEqual((c['pred compared'], c['pred exact']), (17949, 1884))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1953,8 +1970,11 @@ end.'''
         # same `temporary ... lost its register` (it is there with the
         # step 3c register fixes reverted too, so not theirs)
         # 'macro rule' 40 -> 0 with the back-quote read as TM-388 p.71
-        # (every one was a back-quoted term), MENDELS's expand_mdl step
-        self.assertEqual((r['refusals'].get('macro rule'), r['refusals']['internal']), (None, 4))
+        # (every one was a back-quoted term), MENDELS's expand_mdl step.
+        # internal 4 -> 0 (txtstrct, 2026-12-08): the repeated head
+        # temporary's argument register is marked (ClauseCompiler.head),
+        # the cause of all four `lost its register`
+        self.assertEqual((r['refusals'].get('macro rule'), r['refusals'].get('internal', 0)), (None, 0))
         self.assertNotIn('with_macro', r['refusals'])
 
 
@@ -2085,6 +2105,8 @@ class Standins(unittest.TestCase):
             'simpos##area',         # P5b step 5 (2026-12-02)
             'simpos##trap_process', 'simpos##as_trap_program',  # P5b step 5 continued (2026-12-03)
             'simpos##temporary_single_scrolling_menu', 'simpos##with_click_information',  # CHAL (2026-12-08)
+            'simpos##as_multiple_column', 'simpos##popup_choice_window',     # txtstrct (2026-12-08)
+            'simpos##with_border', 'simpos##with_label', 'simpos##with_margin', 'simpos##with_pmacs_window',
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
             'simpos##window', 'simpos##window_pane', 'simpos##with_link', 'simpos##with_lock', 'simpos##world'] + [
@@ -2984,8 +3006,14 @@ end.''', 'simpos')
         # pimos_window's from the pmacs_window stand-in's new methods:
         # get/set_parsing_operator/2 and clear_buffer/1 success; putb/3,
         # putc/2, putf/3, putl/1, putt/2 refused (unbound arguments, no
-        # interpreter); no row changes outcome: 1,579 rows, 848 / 252 / 462
-        self.assertEqual((len(rows), out), (1579, {'success': 848, 'failure': 252, 'refused': 462, 'exception': 16,
+        # interpreter); no row changes outcome: 1,579 rows, 848 / 252 / 462.
+        # txtstrct (2026-12-08): 5 new inherited rows, pimos_window's
+        # putf/2 (pmacs_window) and pimos_window_editor's goto_end/1,
+        # delete_character_forward/1, delete_character_backward/1,
+        # kill_line_forward/1 (standard_editor), refused (no buffer in
+        # the census); the totals move by those 5 only (not compared row
+        # by row): 1,584 rows, 848 / 252 / 467
+        self.assertEqual((len(rows), out), (1584, {'success': 848, 'failure': 252, 'refused': 467, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3009,8 +3037,10 @@ end.''', 'simpos')
         # (2026-12-02): pimscsi cmt out/2 gets past blt 0c (list/1, a row
         # now) to the census's slot constant; 212 for CHAL (2026-12-08):
         # pimos_window putc/2, putl/1, putt/2 (new rows, the pmacs_window
-        # stand-in's; no interpreter in the census)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 212)
+        # stand-in's; no interpreter in the census); 216 for txtstrct
+        # (2026-12-08): 4 of its 5 new rows (pmacs_window putf/2,
+        # standard_editor's new editor methods)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 216)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3167,8 +3197,11 @@ end.''', 'simpos')
         # (2026-12-03): written/3, failure here too: 1,571, 898 / 273 / 383.
         # CHAL (2026-12-08): test_fep_census's 8 new rows; here putl/1 and
         # putt/2 succeed too (the recipe's window has an interpreter), putc/2
-        # refuses at set_string_element (unbound code): 1,579, 903 / 273 / 386
-        self.assertEqual((len(rows), out), (1579, {'success': 903, 'failure': 273, 'refused': 386,
+        # refuses at set_string_element (unbound code): 1,579, 903 / 273 / 386.
+        # txtstrct (2026-12-08): the 5 new rows of test_fep_census, here 1
+        # success, 3 failure, 1 refused; the other totals unchanged: 1,584,
+        # 904 / 276 / 387
+        self.assertEqual((len(rows), out), (1584, {'success': 904, 'failure': 276, 'refused': 387,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3423,7 +3456,7 @@ end.''', 'simpos')
             # kl1graph (K1, 2026-12-02): 3 rows; the Librarian step's
             # expand_definition/5 (2026-12-02): 4; P1's written/3
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
-            self.assertEqual(len(fwd), 1579)
+            self.assertEqual(len(fwd), 1584)       # 1,579 before txtstrct's 5 new rows
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
