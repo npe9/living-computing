@@ -1,0 +1,151 @@
+{
+ "about": "psi/readme/txtstrct.md (the Text Structure Analysis System, IFS No.49, 2026-12-08): the compiler, writer, machine and stand-in rules its session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_txtstrct.py"
+ ],
+ "injections": [
+  {
+   "name": "head_temporary_free",
+   "file": "psi/espc.py",
+   "old": "                # (\"temporary lost its register\"), no exact row lost\n                self.R.set(i, ('val', ('arg', i)))",
+   "new": "                # (\"temporary lost its register\"), no exact row lost\n                pass",
+   "expect": [
+    "setUpClass",
+    "test_compiles_whole",
+    "test_make_txt",
+    "test_make_wmdata",
+    "test_make_wmdata_from_the_held_txt",
+    "test_repeated_head_temporary"
+   ]
+  },
+  {
+   "name": "singleton_argument_free",
+   "file": "psi/espc.py",
+   "old": "                    # no Topic_flag\n                    R.set(i, ('var', name) if R.remaining[name] > 0 else ('val', 'arg'))",
+   "new": "                    # no Topic_flag\n                    R.set(i, ('var', name))",
+   "expect": [
+    "test_make_wmdata",
+    "test_make_wmdata_from_the_held_txt",
+    "test_singleton_argument_kept"
+   ]
+  },
+  {
+   "name": "cut_and_fail_no_cut",
+   "file": "psi/espc.py",
+   "old": "            return [Goal('cut', vars={}), Goal('fail', vars={})]",
+   "new": "            return [Goal('fail', vars={})]",
+   "expect": [
+    "test_cut_and_fail"
+   ]
+  },
+  {
+   "name": "add_as_minus",
+   "file": "psi/espc.py",
+   "old": "ARITH3_BUILTINS = {('add', 3): '+',",
+   "new": "ARITH3_BUILTINS = {('add', 3): '-',",
+   "expect": [
+    "test_add_subtract"
+   ]
+  },
+  {
+   "name": "double_bytes_reversed",
+   "file": "psi/espc.py",
+   "old": "                return ('str', ''.join(P.ch(c[1]) for c in codes))",
+   "new": "                return ('str', ''.join(P.ch(c[1]) for c in reversed(codes)))",
+   "expect": [
+    "test_double_bytes"
+   ]
+  },
+  {
+   "name": "atom_text_raw",
+   "file": "psi/espc.py",
+   "old": "        return ('atom', atom_text(t[1]))",
+   "new": "        return ('atom', t[1])",
+   "expect": [
+    "test_make_txt",
+    "test_make_wmdata",
+    "test_make_wmdata_from_the_held_txt"
+   ]
+  },
+  {
+   "name": "putt_singletons_unnamed",
+   "file": "psi/simpos_files.py",
+   "old": "        names = putt_names(K, t, [])\n    t = K.deref(t)",
+   "new": "        names = putt_names(K, t, [], only_repeated=True)\n    t = K.deref(t)",
+   "expect": [
+    "test_make_wmdata",
+    "test_make_wmdata_from_the_held_txt",
+    "test_putt_names_and_bare_kanji"
+   ]
+  },
+  {
+   "name": "kanji_atom_quoted",
+   "file": "psi/simpos_files.py",
+   "old": "    return bool(PUTT_NAME.match(name) or PUTT_SYMBOL.match(name) or PUTT_JIS.match(name))",
+   "new": "    return bool(PUTT_NAME.match(name) or PUTT_SYMBOL.match(name))",
+   "expect": [
+    "test_make_wmdata",
+    "test_make_wmdata_from_the_held_txt",
+    "test_putt_names_and_bare_kanji"
+   ]
+  },
+  {
+   "name": "template_kanji_undecoded",
+   "file": "psi/librarian_simpos.py",
+   "old": "        src = source_text(text)",
+   "new": "        src = text",
+   "expect": [
+    "test_make_txt",
+    "test_make_wmdata",
+    "test_make_wmdata_from_the_held_txt"
+   ]
+  },
+  {
+   "name": "getc_stays",
+   "file": "psi/apps_simpos.py",
+   "old": "        m.set_slot(s, 'chars', at + 1)",
+   "new": "        m.set_slot(s, 'chars', at)",
+   "expect": [
+    "test_getc_reads_the_file"
+   ]
+  },
+  {
+   "name": "enter_atom_no_codes",
+   "file": "psi/kl0.py",
+   "old": "        if isinstance(s, Cons):\n            codes, t = [], s",
+   "new": "        if False:\n            codes, t = [], s",
+   "expect": [
+    "test_enter_atom_codes"
+   ]
+  },
+  {
+   "name": "radix_10_not_plain",
+   "file": "psi/standin/symbolizer.esp",
+   "old": ":get_number_string(Class, Number, 10, S) :- !,",
+   "new": ":get_number_string(Class, Number, 11, S) :- !,",
+   "expect": [
+    "test_get_number_string_radix_10"
+   ]
+  },
+  {
+   "name": "text_field_not_keyed",
+   "file": "psi/standin/standard_choice_window.esp",
+   "old": "keyed_item({_, string, A, K, _, V, _}, K, V) :- A \\== no_select, !;\n",
+   "new": "",
+   "expect": [
+    "test_make_txt",
+    "test_make_wmdata"
+   ]
+  },
+  {
+   "name": "input_not_shared",
+   "file": "psi/standin/with_pmacs_window.esp",
+   "old": "        W!input_to := superior,\n        shared(W, Superior);",
+   "new": "        W!input_to := superior;",
+   "expect": [
+    "test_make_txt",
+    "test_make_wmdata"
+   ]
+  }
+ ]
+}

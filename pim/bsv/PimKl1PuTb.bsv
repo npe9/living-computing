@@ -119,6 +119,7 @@ function Action stopW(Bit#(8) s);
     92: $write("JMPF 1 return with an empty micro stack");
     93: $write("flow kind");
     94: $write("++ rfar read twice, or with RFAR written, in one word");
+    68: $write("DSTF e: special register not named");
     95: $write("bench: micro stack depth");
     default: $write("stop %0d", s);
   endcase
@@ -169,6 +170,8 @@ module mkPimKl1PuTb(Empty);
       'h10: pu.setCycle(w[31:0]);
       'h11: begin pu.exec(w[15:0], aux[0] == 1); waiting <= True; end
       'h12: pu.pokeSreg(truncate(idx), v);                     // U3e twelfth step: istr
+      'h13: pu.pokeMode(truncate(w[3:0]));                     // F5: the reading groups on
+      'h14: pu.pokeAlf(truncate(idx), v);                      // F5: a copied PU's set_alf latch
       default: begin $display("BAD script op %h at %0d", op, ip); $finish(1); end
     endcase
   endrule

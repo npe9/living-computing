@@ -97,8 +97,58 @@ the ECR probe's 3 words reach none of them):
   reset_slit_bsv     3 runs FAIL: prio and ipl at 2208 (f[slit_check=1],
                      ref 0: proceed's event arm clears it), the sweep at
                      20ac (the same MCF 02 sub 19 word)
+
+F5 first batch (2026-12-08; the run list now adds na_run, sweep_on,
+f4_count, f4_boot and f4_seg.00-07, so older injections FAIL in more
+runs: each is caught in every run that reaches its word).  The three
+shift injections now take the word out of the PimKl1PuWords list:
+  hash_shl_bsv       5 runs FAIL: sweep, ipl, ipl_old_order, sweep_on,
+                     f4_seg.06, all at 26f1
+  slit_shl_bsv       4 runs FAIL: prio, sweep, ipl_old_order, sweep_on
+                     at 4cc5
+  halt_shl_bsv       3 runs FAIL: sweep, ipl_old_order, sweep_on at 0ef5
+  jmpf8_cndfc_off    8 runs FAIL: ipl, ipl_old_order, f4_count, f4_boot,
+                     f4_seg.00/.01 at 4c34; sweep and sweep_on at 42e9
+  dpt_ir_pull_kept   6 runs FAIL: ipl, ipl_old_order, f4_seg.06 at 24ba;
+                     f4_count, f4_seg.00 at 5091; f4_boot at 1aef
+The F5 mirror (one per reading or gate; first differing word):
+  f5_blt_gate_on     3 runs FAIL: the BLT words on without MODE bit 0
+                     (wCnd1(rdg | 1)): sweep, ipl, f4_seg.06 at 4e8a
+  f5_fam_gate_on     1 run FAIL: the shift words on without MODE bit 1:
+                     the sweep at 1aeb
+  f5_adf3_off        2 runs FAIL: sweep_on and f4_boot at 0da3
+  f5_cnd1_add_inverted 1 run FAIL: sweep_on at 29c8 (the census CND1
+                     words 50bb / 5403 / 1ea1 give the same c= either way)
+  f5_const_em2_off   4 runs FAIL: sweep_on, f4_count, f4_seg.00/.01 at 4c70
+  f5_ir_s2_untagged  4 runs FAIL: na_run and sweep_on at 4e85, f4_count
+                     and f4_seg.00 at 5431
+  f5_keep_mdr2_off   5 runs FAIL: sweep_on, f4_count, f4_seg.00/.01/.02
+                     at 24a1
+  f5_multiway_off    4 runs FAIL: sweep_on at 1873, f4_count and
+                     f4_seg.00 at 1f0a, f4_seg.05 at 509c
+  f5_prior_plus1     4 runs FAIL: the sweep at 2525, sweep_on, f4_count,
+                     f4_seg.00 at 1f0a
+  f5_pull_off        2 runs FAIL: f4_count and f4_seg.00 at 543a
+  f5_rfar_low_off    2 runs FAIL: f4_count and f4_seg.00 at 5439
+  f5_sub1_plain      1 run FAIL: sweep_on at 508e
+  f5_const_em1_off   NOT caught (UNCAUGHT): 4e96 (na_run) and 5096 (the
+                     sweeps) are reached, but in no reached state is EM1
+                     otherwise busy while EM2 is, so the exemption never
+                     decides
+  f5_low5_off        NOT caught (UNCAUGHT): 5092 / 50b3 are reached only
+                     by the sweeps, with the shift count b = 1 (< 32)
+Re-run on F4's fourth milestone (merged 74c8c8c2, f4_seg 13 segments;
+the counts above are the 8-segment run's): every outcome the same, none
+lost (exit 0); f4_seg indices shifted (61000 is now .10, so the .06 at
+4e8a / 26f1 / 31ca / 2401 above reads .10), and several injections FAIL in
+more segments: f5_ir_s2_untagged 5, f5_keep_mdr2_off 6, f5_multiway_off
+7, f5_pull_off 4, f5_rfar_low_off 3, dpt_ir_pull_kept 9, jmpf2_tdar4_bsv 9,
+mul_jr_plus1_bsv 10, mul_jr_same_bsv 7, alf2_all_stop 18, alf2_em2_9_high
+14, cjump_ab_reversed 49, cnd5_inverted 39, cts_column_k 28,
+sc2_rotate_4k 29.
 """
 import contextlib
+import copy
 import io
 import os
 import sys
@@ -111,9 +161,11 @@ import pu as PU  # noqa: E402
 M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
         'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep',
-        'check_pu', 'u2_append', 'ipl', 'ipl_end_word', 'ipl_old_order')
+        'check_pu', 'u2_append', 'ipl', 'ipl_end_word', 'ipl_old_order',
+        'na_run', 'sweep_on', 'f4_count', 'f4_boot', 'f4_seg')
 # runs made of several PU instances (one per case), labelled GROUP.k
-GROUPS = ('check_pu', 'u2_append')
+GROUPS = ('check_pu', 'u2_append', 'f4_seg')
+SWEEPS = ('sweep', 'sweep_on')      # not counted in the coverage
 # The pinned lockstep table (compare FAILs on any change): run -> (held
 # words matched, stops matched, the upc of the stop, the harness's pokes
 # between held words).  U4a, 2026-11-28: every word of every run matched.
@@ -341,20 +393,174 @@ PINNED = {
     # U3e fifth step: u3e_ipl.end_word_case, put_constant's held 31ca-31cc
     # (R04 := R04 + 2 in the end word), its own PU instance
     'ipl_end_word': (3, 0, None, 0),
+    # F5 first batch (2026-12-08, record_f5; pinned on master e09bb16a's ref/pu):
+    # decision 8's new_atom at u3e 475 with BLT_RULES (u3e_blttbl.NA_PINNED's
+    # 100 words: 4e85 S2 ir, 4e8a CNDF 1 carry, 4e91 / 4e94 / 4e96 / 4ede
+    # shift_left, 4e96's EM1 constant); its state a copy, every field and
+    # cell an initial poke, none between words
+    'na_run': (100, 0, None, 0),
+    # the sweep again with the blt and fam groups' words in pu.py's sets
+    # (MODE 3): 188 more words form a record than in 'sweep', all identical
+    'sweep_on': (21454, 2101, '7fff', 46321),        # F4 5th: 248b in CANCEL_KEEP_MDR2 (was 46322)
+    # the counted run on held ipl:boot0/0 (all families and F4's readings
+    # applied): u3e's boot that starts it (23910 words), the 257 matched
+    # instructions (2033 words, f4_count.F4_PINNED), the held words alone on
+    # the stop (136 words)
+    'f4_count': (26079, 0, None, 2230),     # F4 5th: S_TAG_MAR2's MAR2 pokes (was 2195)
+    # ipl:boot/0: the boot (23910) and 27 instructions (264 words, 0da3's ADF 3)
+    'f4_boot': (24174, 0, None, 705),       # F4 5th: S_TAG_MAR2 (was 703)
+    # f4_segments.SEG_PINNED's 13 segments (F4 fourth milestone, merged
+    # 74c8c8c2; MODEL-STARTED: projected copies, every cell a poke), in start
+    # order 0, 60, 100, 300, 942, 1282, 2000, 2980, 21088, 30000, 61000,
+    # 69924, 233500: 2169, 1231, 96, 131, 86, 455, 44, 431, 2803, 2729,
+    # 17240, 610, 242 words.  The held words alone on ref/pu's stops, each
+    # matched: 100 at 3498 (case_tag_setup on a POISON MDR1), 300 at 2212
+    # (a read of memory never written), 1282 at 30c1 (shift_left not
+    # decided there), 2000 at 4d82 (the EM1 / EM2 constant, both in use),
+    # 61000 at 4e8a (CNDF 1, BLT off).  Before the merge: 8 segments,
+    # (20999, 2, '4d82,4e8a', 4147)
+    # F4 fifth milestone: SEG_PINNED's 17 segments (516267, 985, 17429, 67565
+    # added; the others further), every word and stop equal; the held words
+    # alone also stop at 2442 (67565: MRP), 3364 and 3deb (2980, 985: the
+    # merger's foster parent).  Before: (28267, 5, '2212,30c1,3498,4d82,4e8a', 22035)
+    'f4_seg': (70243, 10, '2212,2442,30c1,3364,3498,3deb,4d82,4e8a', 105641),
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1220, psi_run=0)   # Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1776, psi_run=0)   # F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
 OP = dict(END=0, RESET=1, R=2, W=3, A=4, WR=5, MEMA=6, MEMV=7, COND=8, CC=9, TDAR=0xa,
           FLAG=0xb, ALF=0xc, IR=0xd, STKCLR=0xe, STKPUSH=0xf, CYC=0x10, EXEC=0x11,
-          SREG=0x12)
+          SREG=0x12, MODE=0x13, ALFP=0x14)
+
+# --- F5 (docs/pu_fast_plan.md, decision 2): the word-scoped readings a
+# HARNESS puts into pu.py's word sets (they are inert in pu.py itself).
+# bsv/PimKl1PuWords.bsv holds, per mirrored set, the words pu.py starts
+# with ('base') and the words each harness adds, by group:
+#   blt  u3e_blttbl.apply_blttbl (decision 8, BLT_RULES)            MODE bit 0
+#   fam  f4_count.apply_families: the F3 families' runners and F4's
+#        own readings (apply_f4), as the counted run applies them    MODE bit 1
+#   pkt  u3e_packet.admitted() (F3 (C) past 4828, the probes)        MODE bit 2
+# The file is GENERATED (`u4_lockstep.py words`) from those harnesses, and
+# `record` checks it is current (`words --check` in its own process: the
+# families cannot be taken out once applied).  The Bluespec PU's reading
+# of each set is hand-written in PimKl1Pu.bsv; the word lists are data.
+# The bench's MODE register says which groups are on: before each held
+# word the recorder pokes the groups whose words ALL stand in pu.py's sets
+# (none: off; some but not all: Bad), so the gate follows the harness.
+MIRROR = (('GSET_SHIFT_WORDS', 'wShift'), ('SHIFT_LOW5_WORDS', 'wShiftLow5'),
+          ('CND1_WORDS', 'wCnd1'), ('J1_CNDF_WORDS', 'wJ1Cndf'),
+          ('JMPF8_FAMA_WORDS', 'wJmpf8Fama'), ('JMPF8_CTS_WORDS', 'wJmpf8Cts'),
+          ('MULTIWAY_JR_WORDS', 'wMultiwayJr'), ('SPECIAL_DST_WORDS', 'wSpecialDst'),
+          ('SPECIAL_DST_WRBF_WORDS', 'wSpecialDstWrbf'), ('PRIOR_WORDS', 'wPrior'),
+          ('PULL_WRBF_WORDS', 'wPullWrbf'), ('ADF3_WORDS', 'wAdf3'),
+          ('S2_IMM_WRBF_WORDS', 'wS2ImmWrbf'), ('IR_S2_WORDS', 'wIrS2'),
+          ('IR_S2_WRBF_WORDS', 'wIrS2Wrbf'), ('RFAR_LOW_WORDS', 'wRfarLow'),
+          ('SUB_WITH_ONE_WORDS', 'wSub1'), ('ALU_CONST_EM1_SHARED_WORDS', 'wConstEm1Shared'),
+          ('ALU_CONST_EM2_SHARED_WORDS', 'wConstEm2Shared'), ('MCF_EM1_CONST_WORDS', 'wMcfEm1Const'),
+          ('CANCEL_KEEP_MAR2_WORDS', 'wKeepMar2'), ('CANCEL_KEEP_MDR2_WORDS', 'wKeepMdr2'),
+          ('LONG_EM1_FREE_W_WORDS', 'wLongEm1FreeW'), ('TAG_TO_VALUE_WORDS', 'wTagToValue'),
+          ('TTV_STAMP_WORDS', 'wTtvStamp'))
+MODE_GROUPS = ('blt', 'fam', 'pkt')           # MODE bit k = group k
+WORDS_BSV = os.path.join(HERE, '..', '..', 'bsv', 'PimKl1PuWords.bsv')
+
+
+def pu_sets():
+    return {n: set(getattr(PU, n)) for n, _f in MIRROR}
+
+
+def harness_words():
+    """{set: {group: words}}: pu.py's own words ('base') and each
+    harness's additions, measured by applying the harnesses in turn (in a
+    process of its own: apply_families is for good)."""
+    import u3e_blttbl
+    import u3e_packet
+    out = {n: {'base': set(w)} for n, w in pu_sets().items()}
+
+    def add(g, before):
+        for n, w in pu_sets().items():
+            out[n][g] = w - before[n]
+    b = pu_sets()
+    u3e_blttbl.apply_blttbl(on=True)
+    add('blt', b)
+    u3e_blttbl.apply_blttbl(on=False)
+    with u3e_packet.admitted():
+        add('pkt', b)
+    import f4_count
+    f4_count.apply_families()
+    add('fam', b)
+    if pu_sets() == b:
+        raise Bad('apply_families added nothing')
+    return out
+
+
+def gen_words():
+    hw = harness_words()
+    ln = ['// GENERATED by ref/pu/u4_lockstep.py words (do not edit; `record` checks it):',
+          '// the word scopes of the readings the Bluespec PU mirrors, one function per',
+          '// pu.py word set: the words pu.py starts with (base) and the words each',
+          '// harness adds (F5, docs/pu_fast_plan.md decision 2), on only while the',
+          '// bench\'s MODE says the harness has them in (u4_lockstep.py MIRROR):',
+          '//   bit 0 blt  u3e_blttbl.apply_blttbl (decision 8, BLT_RULES)',
+          '//   bit 1 fam  f4_count.apply_families (the F3 families, F4\'s apply_f4)',
+          '//   bit 2 pkt  u3e_packet.admitted (F3 (C) past 4828, the probes)',
+          'package PimKl1PuWords;', '', 'typedef Bit#(4) Rdg;', '']
+    for n, fn in MIRROR:
+        ln.append('// pu.%s' % n)
+        ln.append('function Bool %s(Rdg m, Bit#(16) u);' % fn)
+        terms = []
+        for g in ('base',) + MODE_GROUPS:
+            ws = sorted(hw[n][g])
+            lst = ', '.join("'h%04x" % w for w in ws) if ws else None
+            ln.append('  Bool %s = %s;  // @ %s %s' % (
+                g, 'case (u) %s: True; default: False; endcase' % lst if lst else 'False', n, g))
+            terms.append(g if g == 'base' else "(m[%d] == 1 && %s)" % (MODE_GROUPS.index(g), g))
+        ln.append('  return %s;' % ' || '.join(terms))
+        ln.append('endfunction')
+        ln.append('')
+    ln.append('endpackage')
+    return '\n'.join(ln) + '\n'
+
+
+def parse_words():
+    """{set: {group: words}} from bsv/PimKl1PuWords.bsv"""
+    import re
+    out = {}
+    for m in re.finditer(r"Bool (\w+) = (?:case \(u\) (.*?): True; default: False; endcase|False);"
+                         r"  // @ (\w+) (\w+)", open(WORDS_BSV).read()):
+        ws = {int(w.strip()[2:], 16) for w in m.group(2).split(',')} if m.group(2) else set()
+        out.setdefault(m.group(3), {})[m.group(4)] = ws
+    return out
+
+
+_MODE = {'sig': None, 'mode': 0, 'pairs': None}
+
+
+def mode_of():
+    """The MODE bits: group k on when all its words stand in pu.py's sets."""
+    if _MODE['pairs'] is None:
+        w = parse_words()
+        _MODE['pairs'] = [[(getattr(PU, n), x) for n in w for x in w[n].get(g, ())]
+                          for g in MODE_GROUPS]
+    sets = [getattr(PU, n) for n, _f in MIRROR]
+    sig = tuple(len(s) for s in sets)
+    if sig != _MODE['sig']:
+        m = 0
+        for k, pairs in enumerate(_MODE['pairs']):
+            n = sum(1 for s, x in pairs if x in s)
+            if pairs and n == len(pairs):
+                m |= 1 << k
+            elif n:
+                raise Bad('reading group %s partly in pu.py\'s sets (%d of %d words)'
+                          % (MODE_GROUPS[k], n, len(pairs)))
+        _MODE['sig'], _MODE['mode'] = sig, m
+    return _MODE['mode']
 # U3e twelfth step: the special registers a harness writes (u3_goals.SREG_OURS),
 # poked by rassy's number (the bench holds istr only)
-SREG_POKE = {'istr': 34}
+SREG_POKE = {'istr': 34, 'jr': 16}     # F5: jr (EM1 10), a copied PU's
 # U3e fourteenth step: dpt_ir (pu.RULES['sc2_dpt_ir']), the cell after the
 # instruction the harness put in IR, poked as special register 63 (OURS number)
 SREG_DPT = 63
@@ -399,6 +605,7 @@ REASONS = [
     (r'CNDF 7 EM1 29 with no ALU input', 55), (r'\(overflow\) without an add', 56),
     (r'CNDF 7 EM1 [0-9a-f]+ \(condition UNKNOWN\)', 57),
     (r'CNDF [0-9a-f] with no S1-bus value', 58), (r'CNDF f with no ALU input', 59),
+    (r'S2 ir: no instruction in IR', 28), (r'DSTF e EM1 [0-9a-f]+: special register not named', 68),
     (r'ADF 3$', 60), (r'ADF and a bus load one register', 61),
     (r'DSTF c \(\+\+ rfar\) with RFAR unset', 62), (r'MCF set_alf with no ALU', 64),
     (r'MCF -- lc with R03', 65), (r'MCF with EM1', 66), (r'MCF 20 with R02', 67),
@@ -448,6 +655,8 @@ def kind(v):
         return K_STALE, 0, 0
     if v is PU.UNKNOWN:
         return K_UNKNOWN, 0, 0
+    if isinstance(v, PU._Poison):       # a marker a plain copy.deepcopy duplicated (F5's copies)
+        return {'POISON': K_POISON, 'STALE': K_STALE, 'UNKNOWN': K_UNKNOWN}[v.name], 0, 0
     t, x = v
     if not (0 <= t < 256 and 0 <= x <= M32):
         raise Bad('value %r outside 8 + 32 bits' % (v,))
@@ -526,7 +735,8 @@ def snap(p):
                 cc=p.cond_cycle, tdar=p.tdar, flags=dict(p.flags), alf=p.alf, ir=p.ir,
                 c8=p.ir_c8, mstk=list(p.mstk), ntr=len(p.trace),
                 sreg=dict((n, p.sreg[n]) for n in SREG_POKE if n in p.sreg),
-                dpt=None if p.pc is None else p.mem.get((p.pc + 1) & 0xffffffff))
+                dpt=None if p.pc is None else p.mem.get((p.pc + 1) & 0xffffffff),
+                mode=mode_of())
 
 
 class JDict(dict):
@@ -567,10 +777,50 @@ class JDict(dict):
         return k, v
 
 
+def adopt(m):
+    """F5: a memory the harness put in a copied PU before its first word
+    (f4_segments.project: its own cells over a shared View of the
+    projection and pimm.py's image and heap) -> the same memory, journaled,
+    every cell it holds dirty (a poke)."""
+    import f4_segments as FS
+    if not isinstance(m, FS.Mem):
+        raise Bad('the harness replaced PU.mem with a %s' % type(m).__name__)
+    v = m.view
+    j = JMem(v)
+    dict.update(j, dict.items(m))
+    keys = set(dict.keys(m))
+    keys.update(a for a, c in v.proj.items() if c is not FS.ABSENT and c is not None)
+    keys.update(a for a in dict.keys(v.pm)
+                if FS.LOAD <= a < v.img_hi or v.heap_lo <= a < v.heap_hi)
+    j.dirty = {a for a in keys if j.get(a) is not None}
+    return j
+
+
+def _jmem():
+    import f4_segments as FS
+
+    class JMem(FS.Mem):
+        """f4_segments.Mem with JDict's journal"""
+        __setitem__, __delitem__, update, pop = (JDict.__setitem__, JDict.__delitem__,
+                                                  JDict.update, JDict.pop)
+        setdefault, clear, popitem = JDict.setdefault, JDict.clear, JDict.popitem
+    return JMem
+
+
+def JMem(view):
+    if _JMEM[0] is None:
+        _JMEM[0] = _jmem()
+    return _JMEM[0](view)
+
+
+_JMEM = [None]
+
+
 class Rec:
     def __init__(self, p, label):
         self.label = label
         self.base = snap(p)
+        self.base['mode'] = 0   # the bench's RESET: the first word pokes the groups on (F5)
         self.words = []         # the script after RESET
         self.expect = []        # canonical lines and STOP lines
         self.pokes = 0          # pokes between held words (the harness's)
@@ -618,14 +868,24 @@ class Rec:
                 out.append(word('FLAG', FLAG_ID[n], K_NONE if n not in s['flags'] else K_VAL,
                                 val=int(bool(v))))
         if b['alf'] != s['alf']:
-            if s['alf'] is not None:
-                raise Bad('harness writes the alf latch: %r' % (s['alf'],))
-            out.append(word('ALF'))
+            a = s['alf']
+            if a is None:
+                out.append(word('ALF'))
+            elif isinstance(a, PU._Poison):
+                if a.name != 'POISON':
+                    raise Bad('alf latch %r' % (a,))
+                out.append(word('ALFP', 3))
+            else:               # F5: a copied PU's latch (a, b, the result)
+                x, y, v = a
+                out += [vword('ALFP', 0, x), vword('ALFP', 1, y),
+                        vword('ALFP', 2, v if v is None or isinstance(v, PU._Poison) else (0, v & M32))]
         for n in sorted(SREG_POKE):
             if b['sreg'].get(n) != s['sreg'].get(n):
                 out.append(vword('SREG', SREG_POKE[n], s['sreg'].get(n)))
         if b.get('dpt') != s.get('dpt'):
             out.append(vword('SREG', SREG_DPT, s.get('dpt')))
+        if b.get('mode', 0) != s['mode']:
+            out.append(word('MODE', val=s['mode']))
         if b['ir'] != s['ir'] or b['c8'] != s['c8']:
             out.append(vword('IR', 0, s['ir'], aux=int(bool(s['c8']))))
         if b['mstk'] != s['mstk']:
@@ -646,6 +906,9 @@ class Rec:
 
 RECS = []
 LABEL = ['?']
+OUTER = [None]          # F5: a label u3_goals.run's own naming yields to ('-': not played)
+COPY_LABEL = [None]     # F5: the label of a PU copy made now (None: not played)
+FRESH = [None]          # a fresh PU's snapshot (the bench's RESET state)
 
 
 def uncommitted(p, r):
@@ -685,17 +948,44 @@ def finish(r):
 
 def install():
     oinit, oeval, ocommit = PU.PU.__init__, PU.PU.evaluate, PU.PU.commit
+    odc = PU.PU.__deepcopy__
 
     def init(self, *a, **k):
         oinit(self, *a, **k)
         self.mem = JDict(self.mem)
         self._ls = Rec(self, LABEL[0])
-        RECS.append(self._ls)
+        if FRESH[0] is None:
+            FRESH[0] = copy.deepcopy(self._ls.base)
+        if LABEL[0] != '-':             # '-': a harness's PU not played (F5)
+            RECS.append(self._ls)
+
+    def dcopy(self, memo):
+        # F5: a copy of a PU (copy.deepcopy: f4_segments' projection,
+        # u3e_blttbl's new_atom run) skips __init__.  Under COPY_LABEL it is
+        # a run of its own: the bench starts it from RESET, so its base is a
+        # fresh PU's and every state field, every memory cell, is a poke.
+        # Otherwise it runs unrecorded (a detached Rec, as before F5).
+        ls = getattr(self, '_ls', None)
+        if ls is not None:
+            memo[id(ls)] = None         # never copy the recorder (its script)
+        q = odc(self, memo)
+        q.mem = JDict(q.mem)
+        if COPY_LABEL[0]:
+            q.mem.dirty = set(dict.keys(q.mem))
+            r = Rec(q, COPY_LABEL[0])
+            r.base = copy.deepcopy(FRESH[0])
+            RECS.append(r)
+        else:
+            r = Rec(q, '-')
+        q._ls = r
+        return q
 
     def evaluate(self, upc):
         r = self._ls
         if getattr(r, 'pending', None) is not None:
             uncommitted(self, r)
+        if self.mem is not r.mem and not r.words and r.label != '-':
+            self.mem = r.mem = adopt(self.mem)      # F5: a projection's memory, before any word
         pk = r.pokes_for(self)
         items = [w for w in pk if w >> 56 != OP['MEMV']]     # a cell is MEMA + MEMV
         if r.words:
@@ -738,6 +1028,7 @@ def install():
         return nxt
 
     PU.PU.__init__, PU.PU.evaluate, PU.PU.commit = init, evaluate, commit
+    PU.PU.__deepcopy__ = dcopy
 
 
 def record():
@@ -746,6 +1037,12 @@ def record():
     orun = U3.run
 
     def run(verbose=False, entry=None, prog=None):
+        if OUTER[0]:
+            LABEL[0] = OUTER[0]
+            try:
+                return orun(verbose, entry, prog)
+            finally:
+                LABEL[0] = '?'
         LABEL[0] = (prog or 'append2') + ('_short' if U3.CRR_SHORT[0] is not None else '')
         if LABEL[0] == 'ipl' and 'ipl' not in U3.START_FULL_PROGS:
             LABEL[0] = 'ipl_old_order'      # u3e_ipl's second run, the old boot
@@ -788,6 +1085,7 @@ def record():
             u3e_ipl.main(['u3e_ipl.py'])
     finally:
         u3e_ipl.end_word_case = oside
+    record_f5()
     k = {}
     for r in RECS:
         finish(r)
@@ -800,6 +1098,83 @@ def record():
     if len(RECS) > 255:
         raise Bad('%d PU instances: the RESET index is 8 bits' % len(RECS))
     return RECS
+
+
+def words_check():
+    """bsv/PimKl1PuWords.bsv against the harnesses (its own process)"""
+    import subprocess
+    r = subprocess.run([sys.executable, os.path.abspath(__file__), 'words', '--check'],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if r.returncode:
+        raise Bad('bsv/PimKl1PuWords.bsv is not current: %s' % r.stdout.strip()[-400:])
+
+
+def record_f5():
+    """F5's runs (2026-12-08): each harness-filled reading on a real run.
+      na_run    decision 8's new_atom at u3e 475 (u3e_blttbl.run_new_atom,
+                BLT_RULES and the OURS 32d2 / 3d2 cells; a copy of the
+                state at 475, every cell a poke), families off;
+      sweep_on  the sweep again with every mirrored group's words in
+                pu.py's sets (MODE 3; the reading groups on the whole WCS);
+      f4_count  the counted run on held ipl:boot0/0 (f4_count.run, all
+                families applied: from here on for good), the u3e boot
+                that starts it included;
+      f4_boot   the same on ipl:boot/0 (0da3's ADF 3);
+      f4_seg    f4_segments' pinned segments (SEG_PINNED), one projected
+                copy each (MODE-STARTED states, every cell a poke).
+    ref/pu's own outcome of each is checked against its harness's pin, so
+    a recorder failure swallowed by a harness (f4_segments catches every
+    exception as a segment stop) cannot pass as a short run."""
+    words_check()
+    import u3e_blttbl as BT
+    OUTER[0] = '-'
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            q0, upc = BT._at_475()
+    finally:
+        OUTER[0] = None
+    COPY_LABEL[0] = 'na_run'
+    try:
+        got = BT.run_new_atom(q0, upc, BT.blt_ours_default())
+    finally:
+        COPY_LABEL[0] = None
+    if got != BT.NA_PINNED:
+        raise Bad('na_run: ref/pu %r, u3e_blttbl.NA_PINNED %r' % (got[:2], BT.NA_PINNED[:2]))
+    w = parse_words()
+    on = [(getattr(PU, n), x) for n in w for g in MODE_GROUPS[:2] for x in w[n].get(g, ())
+          if x not in getattr(PU, n)]
+    for st, x in on:
+        st.add(x)
+    try:
+        sweep('sweep_on')
+    finally:
+        for st, x in on:
+            st.discard(x)
+    import f4_count as F4
+    with contextlib.redirect_stdout(io.StringIO()):
+        F4.apply_families()
+    for name, pred, pin in (('f4_count', F4.BOOT0_ENTRY, F4.F4_PINNED),
+                            ('f4_boot', F4.BOOT_ENTRY, F4.F4_BOOT_PINNED)):
+        OUTER[0] = name
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                out = F4.run(pred, order=False)
+        finally:
+            OUTER[0] = None
+        got = F4.summary(out)
+        keys = ('matched', 'words', 'kinds', 'stop', 'end_diff')
+        if [got[k] for k in keys] != [pin[k] for k in keys]:
+            raise Bad('%s: ref/pu %r, pinned %r' % (name, got, pin))
+    import f4_segments as FS
+    OUTER[0], COPY_LABEL[0] = '-', 'f4_seg'
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            res, _s, _n = FS.sweep(sorted(FS.SEG_PINNED), quiet=True)
+    finally:
+        OUTER[0], COPY_LABEL[0] = None, None
+    got = {r['want']: (r['start'], r['matched'], r['cls'], r['who'], r['kind']) for r in res}
+    if got != FS.SEG_PINNED:
+        raise Bad('f4_seg: ref/pu %r, pinned %r' % (got, FS.SEG_PINNED))
 
 
 def group(label):
@@ -826,12 +1201,12 @@ def sweep_state(p):
     p.mstk[:] = [0x100]
 
 
-def sweep():
+def sweep(label='sweep'):
     """Every non-zero word of the WCS once, from sweep_state, the state
     restored after each (the restores are pokes): the Bluespec PU must
     form the same record or stop at the same words as ref/pu, so its
     whitelist is checked on the 97 % of the store no pinned run reaches."""
-    LABEL[0] = 'sweep'
+    LABEL[0] = label
     p = PU.PU()
     sweep_state(p)
     for upc, x in enumerate(p.img):
@@ -919,7 +1294,7 @@ def compare(d, simout):
             if e != g:
                 why = (k, e, g)
                 break
-            if group(name) != 'sweep':
+            if group(name) not in SWEEPS:
                 ex.add(int(e.split()[2], 16))
         if why is None and len(got) > len(ref):
             why = (len(ref), '(end of ref)', got[len(ref)])
@@ -995,22 +1370,22 @@ INJECT = {
     'alf2_em2_9_high': ('PimKl1Pu.bsv', "Bit#(32) v = extIr(av, em2[3:0]);",
                         "Bit#(32) v = extIr(av, em2[3:0] == 9 ? 4'hb : em2[3:0]);"),
     # JMPF 8 with CNDF c not a goto (the U3e word 4c34)
-    'jmpf8_cndfc_off': ('PimKl1Pu.bsv', "cnd == 3 || cnd == 'hc", "cnd == 3"),
+    'jmpf8_cndfc_off': ('PimKl1Pu.bsv', "cnd == 'hb || cnd == 'hc || cnd == 'hf", "cnd == 'hb || cnd == 'hf"),
     # select d (WRBF clear) without its upper bound EM1 <= 1f
-    'wsel_d_no_upper': ('PimKl1Pu.bsv', "fEM1(x) < 'h10 || fEM1(x) > 'h1f || em1OtherField(x)",
-                        "fEM1(x) < 'h10 || em1OtherField(x)"),
+    'wsel_d_no_upper': ('PimKl1Pu.bsv', "fEM1(x) < 'h10 || fEM1(x) > 'h1f || (em1OtherField(x)",
+                        "fEM1(x) < 'h10 || (em1OtherField(x)"),
     # U3e fourteenth step: SC2F 2 reads IR, not dpt_ir (the second cell)
     'dpt_ir_as_ir': ('PimKl1Pu.bsv', "        v = dptIr;\n", "        v = ir;\n"),
     # alf_sign inverted (cond on the set_alf latch's bit 31)
     'alf_sign_inverted': ('PimKl1Pu.bsv', "cvOf(la.v.v[31] == 1)", "cvOf(la.v.v[31] == 0)"),
     # U3e fifteenth step: SC2F 3 does not pull the second cell into IR
-    'dpt_ir_pull_kept': ('PimKl1Pu.bsv', "      if (fSC2(xw) == 3 && !fWRB(xw)) ir <= dptIr;",
+    'dpt_ir_pull_kept': ('PimKl1Pu.bsv', "      if (fSC2(xw) == 3 && (!fWRB(xw) || wPullWrbf(rdg, upc))) ir <= dptIr;",
                          "      if (False) ir <= dptIr;"),
     # JMPF 2's TDAR four bits again (the old check)
     'jmpf2_tdar4_bsv': ('PimKl1Pu.bsv', "(base[4:0] & tdarN.b[4:0]) != 0 || tdarN.b > 31",
                         "(base[3:0] & tdarN.b[3:0]) != 0 || tdarN.b > 15"),
     # U3e sixteenth step: 26f1 (the hash's b << 1) not a shift_left word
-    'hash_shl_bsv': ('PimKl1Pu.bsv', "|| upc == 'h26f1)", ")"),
+    'hash_shl_bsv': ('PimKl1PuWords.bsv', "'h26f1, ", ""),
     # U3e twentieth step: 1da3's goto jr one row off, and jr from 1da2's own
     # ALU result (pu.MULTIWAY_JR_WORDS, SPECIAL_DST_PREV_ALU)
     'mul_jr_plus1_bsv': ('PimKl1Pu.bsv', "else target = target | zeroExtend(jr.v[3:0]);",
@@ -1019,15 +1394,33 @@ INJECT = {
                         "jr <= isValid(q.seen) ? validValue(q.seen).v : pvStale;"),
     # F3 (C) continued: 4cc5 not a shift word (pu.SLIT_SHIFT_WORDS), and
     # MCF 02 sub 19 setting the slit flag instead of clearing it (reset_slit_check)
-    'slit_shl_bsv': ('PimKl1Pu.bsv', "|| upc == 'h4cc5 || upc == 'h4cc6", "|| upc == 'h4cc6"),
+    'slit_shl_bsv': ('PimKl1PuWords.bsv', "'h4cc5, ", ""),
     'reset_slit_bsv': ('PimKl1Pu.bsv', "flagw = tagged Valid tuple2(fSlit, me1 == 'h0a);",
                        "flagw = tagged Valid tuple2(fSlit, True);"),
     # PROBE 202 (2026-12-06): halt's 0ef5 not a shift word (pu.HALT_SHIFT_WORDS)
-    'halt_shl_bsv': ('PimKl1Pu.bsv', "                  || upc == 'h0ef5 ", "                  // "),
+    'halt_shl_bsv': ('PimKl1PuWords.bsv', "'h0ef5, ", ""),
+    # F5 first batch (2026-12-08): each harness-filled reading broken in the
+    # Bluespec mirror (OBSERVED in the module docstring)
+    'f5_blt_gate_on': ('PimKl1Pu.bsv', "cnd == 1 && wCnd1(rdg, upc)", "cnd == 1 && wCnd1(rdg | 1, upc)"),
+    'f5_fam_gate_on': ('PimKl1Pu.bsv', "12: if (wShift(rdg, upc))", "12: if (wShift(rdg | 2, upc))"),
+    'f5_ir_s2_untagged': ('PimKl1Pu.bsv', "        v = ir;\n        o.reads = addRd(o.reads, tagged Valid RdE { n: NIR",
+                          "        v = pv(0, ir.v);\n        o.reads = addRd(o.reads, tagged Valid RdE { n: NIR"),
+    'f5_cnd1_add_inverted': ('PimKl1Pu.bsv', "cvOf(sum[32] == 1)", "cvOf(sum[32] == 0)"),
+    'f5_sub1_plain': ('PimKl1Pu.bsv', "v = av - bv - 1;", "v = av - bv;"),
+    'f5_rfar_low_off': ('PimKl1Pu.bsv', "wRfarLow(rdg, upc) ? (rf.v & 255) : rf.v", "rf.v"),
+    'f5_keep_mdr2_off': ('PimKl1Pu.bsv', "!isValid(nw[wMDR2]) && !wKeepMdr2(rdg, upc)", "!isValid(nw[wMDR2])"),
+    'f5_const_em2_off': ('PimKl1Pu.bsv', "em2Busy(x) && !wConstEm2Shared(rdg, upc)", "em2Busy(x)"),
+    'f5_const_em1_off': ('PimKl1Pu.bsv', "\n          && !wConstEm1Shared(rdg, upc)) kErr", ") kErr"),
+    'f5_prior_plus1': ('PimKl1Pu.bsv', "n = fromInteger(31 - i);", "n = fromInteger(32 - i);"),
+    'f5_adf3_off': ('PimKl1Pu.bsv', "dst == 3 && wAdf3(rdg, upc)", "dst == 3 && wAdf3(0, upc)"),
+    'f5_multiway_off': ('PimKl1Pu.bsv', "kind == 1 && em[2] == 1 && wMultiwayJr(rdg, upc)) begin",
+                        "kind == 1 && em[2] == 1 && wMultiwayJr(0, upc)) begin"),
+    'f5_pull_off': ('PimKl1Pu.bsv', "(!fWRB(xw) || wPullWrbf(rdg, upc))", "(!fWRB(xw) || wPullWrbf(0, upc))"),
+    'f5_low5_off': ('PimKl1Pu.bsv', "(bb < 32 || wShiftLow5(rdg, upc))", "(bb < 32)"),
 }
 
 
-UNCAUGHT = {'wsel_d_no_upper'}
+UNCAUGHT = {'wsel_d_no_upper', 'f5_const_em1_off', 'f5_low5_off'}
 
 
 def inject(name):
@@ -1039,7 +1432,7 @@ def inject(name):
     tmp = tempfile.mkdtemp(prefix='pu_inject_', dir=os.path.join(pim, 'build', 'pu'))
     src = os.path.join(tmp, 'src')
     os.makedirs(src)
-    for fn in ('PimKl1Pu.bsv', 'PimKl1PuTb.bsv', 'PimKl1PuMem.c'):
+    for fn in ('PimKl1Pu.bsv', 'PimKl1PuTb.bsv', 'PimKl1PuMem.c', 'PimKl1PuWords.bsv'):
         shutil.copy(os.path.join(pim, 'bsv', fn), src)
     text = open(os.path.join(src, f)).read()
     if text.count(old) != 1:
@@ -1065,6 +1458,16 @@ def inject(name):
 def main(argv):
     if argv[1] == 'inject':
         return max(inject(n) for n in (argv[2:] or sorted(INJECT)))
+    if argv[1] == 'words':
+        text = gen_words()
+        if '--check' in argv:
+            same = open(WORDS_BSV).read() == text
+            print('bsv/PimKl1PuWords.bsv: %s' % ('current' if same else
+                                                 'NOT current (u4_lockstep.py words)'))
+            return 0 if same else 1
+        open(WORDS_BSV, 'w').write(text)
+        print('wrote bsv/PimKl1PuWords.bsv')
+        return 0
     if argv[1] == 'record':
         write(argv[2])
         return 0

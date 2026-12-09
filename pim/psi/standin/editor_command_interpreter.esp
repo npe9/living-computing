@@ -176,6 +176,11 @@ ended(I, _) :- :refresh(I!window);
 % a window's datum (input_data/2: a request, or the atom exit) or an input
 % (a key, an atom from a menu or a mouse button)
 run(I, {data, D}) :- !, datum(I, D);
+% txtstrct (2026-12-08, OURS): a loop reading its superior's shared buffer
+% (with_pmacs_window.esp create_with_input/4) gets the buffer's events
+% {Source, Data, Code, X, Y}: the Data is the input (a menu item's id, a
+% key's code)
+run(I, {_, D, _, _, _}) :- !, run(I, D);
 run(I, X) :- input(I, X);
 
 datum(I, exit) :- !, input(I, exit);

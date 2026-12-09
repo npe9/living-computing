@@ -118,6 +118,19 @@ def wildcard_match(pattern, name, version):
 
 PUTT_NAME = re.compile(r'^[a-z][A-Za-z0-9_$]*$')
 PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
+# a name whose first character is a two-byte JIS character (kl0 writes it
+# <hhhh>, asm/ptfdump.py ch), the rest two-byte characters or ASCII
+# letters, digits and `_`, is written bare.  KNOWN-PLAINTEXT (txtstrct,
+# IFS No.49, 2026-12-08): the held 1002_2.init, written by
+# make_wmdat.esp's putt/2, has `stype0 = 叙述文;`, `[、,kigou,E]`,
+# `[「,kigou,A]` bare and `'ヘルス・リスナー(上手な聴き役)'` (ASCII
+# brackets in it) quoted; a two-byte character then ASCII is INFERENCE
+PUTT_JIS = re.compile(r'^<[0-9a-f]{4}>(<[0-9a-f]{4}>|[A-Za-z0-9_])*$')
+
+
+def bare_atom(name):
+    """putt/2 writes the atom NAME without quotes"""
+    return bool(PUTT_NAME.match(name) or PUTT_SYMBOL.match(name) or PUTT_JIS.match(name))
 
 
 # the operators putt/2 writes as operators (CHAL, IFS No.15, 2026-12-08):
@@ -180,9 +193,9 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
     held source (their eight-element body is data_io.esp save_data/2's,
     :117-124), so that their writer was putt/2 is INFERENCE from the
     layout, which is the .med files'.
-    OURS: other atoms quoted with '' unless a plain name; a compound (a
-    vector whose first element is an atom) F(A,..); a variable `_`;
-    anything else refuses.
+    OURS: other atoms quoted with '' unless a plain name (or a two-byte
+    name, bare_atom); a compound (a vector whose first element is an
+    atom) F(A,..); anything else refuses.
     OPS (CHAL, 2026-12-08): the operators written as operators, as
     write_ops() gives them; None is write_ops() (psi/apps_simpos.py
     term_text/4 adds a window's own pool).
@@ -196,10 +209,15 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
     putt/2 (translate.esp:198-201 `:putt(Out,(Meth :- Pre))`, Meth and Pre
     sharing their arguments) and catalogues the buffer as a class
     (control.esp consult/1), so SIMPOS's putt/2 kept shared variables
-    apart from `_` (INFERENCE from that use; the names OURS).  A variable
-    occurring once is still `_` (as before)."""
+    apart from `_` (INFERENCE from that use; the names OURS).
+    txtstrct (IFS No.49, 2026-12-08): every variable is named, a
+    singleton too, `A`, `B`, ... in the order of first occurrence, anew
+    for each putt/2: KNOWN-PLAINTEXT, the held 1002_2.init, which
+    make_wmdat.esp wrote with putt/2 a line at a time
+    (`[[[ジョギング,meisi,A],[中,meisi,B],[の,kakuj,C]],`, the next line
+    `[[突然,fukus,A],...`).  Before, a singleton was `_` (OURS)."""
     if names is None:
-        names = putt_names(K, t, [], only_repeated=True)
+        names = putt_names(K, t, [])
     t = K.deref(t)
     if isinstance(t, K.Var):
         for v, name in names or ():
@@ -219,7 +237,7 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None):
     if isinstance(t, K.Atom):
         if t is K.NIL or t.name == '[]':
             return '[]'
-        if PUTT_NAME.match(t.name) or PUTT_SYMBOL.match(t.name):
+        if bare_atom(t.name):
             return t.name
         return "'%s'" % t.name.replace("'", "''")
     if isinstance(t, K.Cons):

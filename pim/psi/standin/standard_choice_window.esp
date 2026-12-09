@@ -52,6 +52,23 @@
 % dialogue (the manipulator's ATTRIBUTE, coordinator.esp): the window made
 % with create/4's owner gets the ending as `:choice_done(Owner, W, Result)`
 % instead of a read/2 (OURS: the coordinator's process may not wait).
+%
+% TXTSTRCT (IFS No.49, 2026-12-08): a text field typed into.  Its file
+% name menu (ctx_system.esp ctx_system_ch create/3, ctx_file_menu) is the
+% 7-element field {"ファイル名 ", string, common, file, 17, " ", _},
+% read back as {file, Name} (read_item2/3 :176-179); window.md §3.4 has
+% the 7-element form only as the display-only line (`no_select`).  TM-125
+% PDF p7 (2.8 Choice Window, PROSE, subsystems/listings/tm0125_p05-07_
+% concepts.txt): "Value items (SIZE, POSITION ...) are changed by
+% selecting the item and typing".  So (INFERENCE): a 7-element string
+% field whose third element is not no_select is a text field (`common`, a
+% menu item's selectable attribute, window.md §3.3) keyed by the fourth,
+% the sixth its default; a click on a text field's row makes it the field
+% typed into, the window the coordinator's selected window (its keys come
+% here, typed/2) and the value empty; a printing code typed goes after the
+% value, BS (8) or DEL (127) takes the last back, RETURN (13) ends the
+% typing.  OURS: the empty start, no cursor drawn, the width not kept to;
+% the window selected before is selected again when the sheet goes.
 
 class standard_choice_window has
 
@@ -85,6 +102,12 @@ attribute items := [], values := [], answers := 0, owner := 0,
 % its permission, MENU's named/2 its title): a sheet is written at once,
 % untitled.
 attribute permission := out, title := 0;
+% TXTSTRCT (OURS, see the head): the text field typed into (0: none), the
+% window selected before it was
+attribute editing := 0, before := 0;
+% TXTSTRCT (OURS): taken off when read/2 has its answer (yes: a pop-up,
+% popup_choice_window.esp)
+attribute popup := no;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): set_item_value.
@@ -112,17 +135,20 @@ attribute permission := out, title := 0;
         :add_window(#coordinator, W, N),
         W!number := N,
         :add_choice(#coordinator, W),
-        drawn_items(W);
+        drawn_items(W),
+        titled(W);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): read, the ending clicked (see the head).
-:read(W, R) :- :get(W!answers, A), result(W, A, R);
+:read(W, R) :- :get(W!answers, A), result(W, A, R), popped_down(W);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): deactivate, the window off the screen (what was under
 % it drawn back) and the selected window's cursor on again.
 :deactivate(W) :- W!pane == 0, !;
 :deactivate(W) :-
+        W!editing := 0,
+        handed_back(W),
         :take_off(#coordinator, W),
         :remove_choice(#coordinator, W),
         :remove_window(#coordinator, W),
@@ -153,6 +179,33 @@ attribute permission := out, title := 0;
 % INTERPOLATED (selector and body OURS): status_name.
 :status_name(W, "standard_choice_window", N) :- N = W!number;
 
+% TXTSTRCT (2026-12-08): the coordinator's selected window while a text
+% field is typed into (see the head).  The selectors are the coordinator's
+% (select_window/2: selected/1, has_been_selected/1, deselect_window/1;
+% key/3: typed/2).  LABEL: INFERENCE (TM-125 p7 "selecting the item and
+% typing"; bodies OURS)
+% INTERPOLATED (selector the coordinator's; body OURS, see above)
+:selected(W);
+% INTERPOLATED (selector the coordinator's; body OURS, see above)
+:has_been_selected(W);
+% INTERPOLATED (selector the coordinator's; body OURS, see above)
+:deselect_window(W) :- W!editing := 0;
+% INTERPOLATED (selector the coordinator's; body OURS, see above)
+:typed(W, Code) :- W!editing == 0, !;
+:typed(W, 13) :- !, W!editing := 0;
+:typed(W, Code) :- erasing(Code), !,
+        current(W!values, W!editing, V),
+        shorter(V, V1),
+        replaced(W!values, W!editing, V1, Vs),
+        W!values := Vs,
+        redrawn(W);
+:typed(W, Code) :-
+        current(W!values, W!editing, V),
+        longer(V, Code, V1),
+        replaced(W!values, W!editing, V1, Vs),
+        W!values := Vs,
+        redrawn(W);
+
 local
 
 % the choice_list option (Options is a list of {Name, Value} vectors)
@@ -166,6 +219,7 @@ defaults([I | R], [[K, V] | Vs]) :- keyed_item(I, K, V), !, defaults(R, Vs);
 defaults([_ | R], Vs) :- defaults(R, Vs);
 
 keyed_item({_, string, K, _, V, _}, K, V) :- K \== no_select, !;
+keyed_item({_, string, A, K, _, V, _}, K, V) :- A \== no_select, !;
 keyed_item({_, choose, K, _, V, _}, K, V) :- !;
 keyed_item({_, boolean, K, _, V, _}, K, V);
 
@@ -200,7 +254,8 @@ label_of(I, L) :- vector_element(I, 0, L);
 options({_, choose, _, Os, _, _}, Os) :- !;
 options({_, boolean, _, _, _, _}, [{"yes", true}, {"no", false}]);
 
-text_of({_, string, K, _, T, _}, T) :- K \== no_select, string(T, _, _);
+text_of({_, string, K, _, T, _}, T) :- K \== no_select, string(T, _, _), !;
+text_of({_, string, A, _, _, T, _}, T) :- A \== no_select, string(T, _, _);
 
 place([X, Y], X, Y) :- !;
 place(_, 0, 0);
@@ -225,6 +280,12 @@ cell(N, S, K0, K) :- cell(N - S, S, K0 + 1, K);
 
 % a click on row R, column C
 clicked(W, R, C) :- value(W!rows - 1, B), R == B, !, button(W, C);
+clicked(W, R, _) :- nth(W!items, R, I), text_field(I, K), !,
+        W!editing := K,
+        replaced(W!values, K, "", Vs),
+        W!values := Vs,
+        redrawn(W),
+        selecting(W);
 clicked(W, R, C) :- nth(W!items, R, I), options(I, Os), keyed_item(I, K, _),
         label_of(I, L), string(L, N0, _),
         hit(Os, N0, C, V), !,
@@ -267,6 +328,10 @@ drawn_row(W, P, I, R) :-
 rest(W, P, I, Y, N0) :- options(I, Os), !, keyed_item(I, K, _),
         current(W!values, K, V),
         drawn_options(P, Os, Y, N0, V);
+% a text field shows its current value, the typed one (TXTSTRCT)
+rest(W, P, I, Y, N0) :- text_field(I, K), current(W!values, K, V), string(V, _, _), !,
+        value(N0 * P!cw, X),
+        :string_in(P, X, Y, V, 0, copy);
 rest(_, P, I, Y, N0) :- text_of(I, T), !, value(N0 * P!cw, X),
         :string_in(P, X, Y, T, 0, copy);
 rest(_, _, _, _, _);
@@ -284,6 +349,40 @@ reversed(_, _, _, _, _, _);
 
 % the selected window's cursor, taken off when the sheet's pane was drawn
 % (coordinator cursor_aside/1), drawn again when the sheet goes (OURS)
+% TXTSTRCT (OURS): a set_title/2's title in the pane's label strip; a
+% pop-up off the screen once answered (popup_choice_window.esp)
+titled(W) :- P = W!pane, P \== 0, T = W!title, string(T, _, _), !, :set_title(P, T);
+titled(_);
+
+popped_down(W) :- W!popup == yes, !, :deactivate(W);
+popped_down(_);
+
+% TXTSTRCT (OURS, see the head): the text fields, the typing
+text_field({_, string, A, K, _, _, _}, K) :- A \== no_select, !;
+text_field({_, string, K, _, _, _}, K) :- K \== no_select;
+
+erasing(8);
+erasing(127);
+
+shorter(V, V) :- string(V, 0, _), !;
+shorter(V, V1) :- string(V, N, _), substring(V, 0, N - 1, V1);
+
+longer(V, Code, V1) :- string(V, N, _),
+        new_string(V1, N + 1, 16),
+        copy_string_elements(V1, 0, N, V, 0),
+        set_string_element(V1, N, Code);
+
+selecting(W) :- C = #coordinator, S = C!selected, S == W, !;
+selecting(W) :- C = #coordinator, W!before := C!selected,
+        :select_window(C, W);
+
+handed_back(W) :- C = #coordinator, S = C!selected, S == W, B = W!before, B \== 0, !,
+        W!before := 0,
+        :select_window(C, B);
+handed_back(W) :- C = #coordinator, S = C!selected, S == W, !,
+        C!selected := 0;
+handed_back(_);
+
 cursor_back :- C = #coordinator, S = C!selected, S \== 0, !, :selected(S);
 cursor_back;
 

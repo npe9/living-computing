@@ -27,7 +27,8 @@ tools/injections/chal.json, python3 tools/inject_run.py ...):
     ends: its child process is killed at LIMIT s; with a SIGALRM in this
     process instead, the whole file hung past 900 s)
   window_putt_no_pool: window putt/2 without its pool -> test_before_soft
-  putt_names_all: every variable named -> test_putt_repeated_variables
+  putt_singletons_unnamed: a singleton written `_` (the CHAL-era rule) ->
+    test_putt_repeated_variables
   identical_as_equal: `=:=` as blt 62 -> test_compiler_rules
   class_send_refused: `Class:m(#Class)` refused -> test_before_soft,
     test_listed_differences, test_named_class_send, test_runs_to_halt,
@@ -167,10 +168,12 @@ class Units(unittest.TestCase):
         self.m = K.Machine(espc.library([]))
 
     def test_putt_repeated_variables(self):
-        # unparse: a variable met twice is named (A, B, ...), once `_`
+        # unparse: every variable named (A, B, ...) in order of first
+        # occurrence, a singleton too (txtstrct, 2026-12-08: KNOWN-PLAINTEXT
+        # the held 1002_2.init; it was `_` for a singleton before)
         x, y = K.Var(), K.Var()
         t = K.Vec([K.Atom('f'), x, y, x])
-        self.assertEqual(simpos_files.unparse(K, t), 'f(A,_,A)')
+        self.assertEqual(simpos_files.unparse(K, t), 'f(A,B,A)')
 
     def test_putt_operators(self):
         a, b, c = K.Atom('a'), K.Atom('b'), K.Atom('c')

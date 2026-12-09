@@ -255,6 +255,24 @@ def jis_text(s):
     return ''.join(P.ch(jis_code(c)) for c in s)
 
 
+def atom_text(name):
+    """An atom's name as the held loader reads a template's symbol: each
+    character outside ASCII as its 16-bit JIS cell (jis_text, `<hhhh>` for
+    a kanji); an ASCII name unchanged.  KNOWN-PLAINTEXT: the held
+    templates' symbols are those cells (asm/ptfdump.py ch), so a kanji
+    atom of compiled code is the same atom as the held code's, and kl0's
+    get_atom_string/3 makes its string from the codes.  txtstrct
+    (2026-12-08): analyz_sty.esp's atoms `叙述文`, `二者択一` ... became
+    strings (make_wmdat.esp :get_atom_string(#symbolizer, Stype1, S));
+    before, the name was kept as read and the string refused"""
+    if name.isascii():
+        return name
+    try:
+        return jis_text(name)
+    except CompileRefusal:
+        return name
+
+
 def flat(t, op=','):
     if t is not None and t[0] == 'cmp' and t[1] == op and len(t[2]) == 2:
         return flat(t[2][0], op) + flat(t[2][1], op)
@@ -678,7 +696,7 @@ def classify(t, unit):
     if k == 'var':
         return ('void',) if t[1] == '_' else ('var', t[1])
     if k in ('atom', 'qatom'):
-        return ('atom', t[1])
+        return ('atom', atom_text(t[1]))
     if k == 'num':
         return num_term(t)
     if k == 'str':
@@ -707,6 +725,15 @@ def classify(t, unit):
                 return ('int', int(b[1], int(a[1])))
             if atom_name(a) == 'string' and b[0] == 'str':
                 return ('str', jis_text(b[1]))
+            if atom_name(a) == 'double_bytes' and b[0] == 'brace':
+                # double_bytes#{V1,...}: the 16-bit string of those
+                # elements, each 0..65535 (PRINTED, program-e.tex:926-947);
+                # a 16-bit string is held as its JIS cells (jis_text).
+                # txtstrct make_wmdat.esp:2158 `double_bytes#{16#"2149"}`
+                codes = [classify(x, unit) for x in flat_vector(b[1])]
+                if not all(c[0] == 'int' and 0 <= c[1] <= 0xffff for c in codes):
+                    raise CompileRefusal('constant macro double_bytes#', 'an element not 0..65535')
+                return ('str', ''.join(P.ch(c[1]) for c in codes))
             v = key_constant(atom_name(a), b)
             if v is not None:
                 return v
@@ -765,7 +792,7 @@ def classify(t, unit):
             # two witness cells)
             return ('arith', 'neg', v, ('int', 0))
         # a compound term f(a,...) is the vector {f,a,...} (TM-388 p.26)
-        return ('vec', [('atom', f)] + [classify(x, unit) for x in args])
+        return ('vec', [('atom', atom_text(f))] + [classify(x, unit) for x in args])
     raise CompileRefusal('term', 'unrecognised term kind %r' % (k,))
 
 
@@ -778,7 +805,7 @@ def quoted(t, unit, deep):
     k = t[0]
     sub = (lambda x: quoted(x, unit, True)) if deep else (lambda x: classify(x, unit))
     if k == 'cmp':
-        return ('vec', [('atom', t[1])] + [sub(x) for x in t[2]])
+        return ('vec', [('atom', atom_text(t[1]))] + [sub(x) for x in t[2]])
     if k == 'list' and deep:
         return ('list', [sub(x) for x in t[1]],
                 sub(t[2]) if t[2] is not None else ('atom', '[]'))
@@ -1037,6 +1064,12 @@ COMPARE_BUILTINS = {('equal', 2): '=='}
 # decrement/2: INFERENCE, the mirror (subtract_constant, row 46); no held
 # use compiled (MENDELS extern.esp decrement_type_count/1)
 ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}
+# add(X,Y,Z) and subtract(X,Y,Z) written by name: the predicates the
+# macros `X + Y` and `X - Y` generate (PRINTED, program-e.tex:7189-7191,
+# the arithmetic macro table), so compiled as `Z = X + Y`, `Z = X - Y`
+# (INFERENCE: no held cell of a call by name; a local of that name is a
+# call).  txtstrct (2026-12-08) lex.esp:128 `add(NUM1, 1, NUM2)`, :194
+ARITH3_BUILTINS = {('add', 3): '+', ('subtract', 3): '-'}
 
 
 # the comparisons whose never-bound side compiles as a new variable
@@ -1482,7 +1515,21 @@ class ClauseCompiler:
                 self.R.set(i, ('var', v[1]))
                 self.use(v[1])
             elif v[0] == 'var' and v[1] not in self.y:
-                pass
+                # a repeated temporary: its argument register is still to
+                # be compared (get_value, 23, in the second pass), so it is
+                # not free for an earlier argument's list or structure
+                # elements.  Before this (txtstrct, 2026-12-08) it was left
+                # unmarked: parse.esp:674 `colon(LEX1,[No|LINE1],LEX1,
+                # [No|LINE1])` put LINE1 (get_list 2b's tail) in argument
+                # 2, the get_value 23 of LEX1 then dropped it, and argument
+                # 3's LINE1 had no register (KeyError).  KNOWN-PLAINTEXT:
+                # paragraph##history_manipulator mem/4 is held with the
+                # list's tail in r4 (`41 04` @368), not in r3, argument 3
+                # still to compare (`23 03 04` @36e); espc now emits the
+                # same `41 04` (it wrote r3 and compared it before).  The
+                # fix also compiles 11 kappa2 predicates refused before
+                # ("temporary lost its register"), no exact row lost
+                self.R.set(i, ('val', ('arg', i)))
             else:
                 self.R.set(i, ('val', ('arg', i)))
         for i, v in enumerate(self.clause.head):
@@ -2462,8 +2509,17 @@ class ClauseCompiler:
                     self.seen.add(name)
                     self.clear_way(i, n)
                     a.pmi(0xa1, i, i)
-                    R.set(i, ('var', name))
                     self.use(name)
+                    # a new variable with no use left (a singleton) still
+                    # holds its argument until the call, as the `seen`
+                    # case below keeps it.  Before (txtstrct, 2026-12-08:
+                    # make_wmdat.esp node_topic_print/3
+                    # `exist_topic(Topic_list,Node_name,Topic_flag,
+                    # Topic_part)`) its register counted as free, and
+                    # clear_way parked argument 1's value (A2) in A3 over
+                    # it: the call got Node_name as its 4th argument and
+                    # no Topic_flag
+                    R.set(i, ('var', name) if R.remaining[name] > 0 else ('val', 'arg'))
                     continue
                 src = R.where[name]
                 if src != i:
@@ -2599,6 +2655,20 @@ class ClassCompiler:
                 return [Goal('true', vars={})]
             if n == 'fail':
                 return [Goal('fail', vars={})]
+            if n == 'cut_and_fail' and (n, 0) not in self.locals_:
+                # cut_and_fail/0 is `!, fail`: the KL0 instruction
+                # cut_and_fail (TM-0444 PDF p14, folio 13, PRINTED by
+                # mnemonic), held as d6 (cut_env_fail) after a call:
+                # kappa##kappaMDM_user_group_table $or$6/5 @223, source
+                # kappa2 KP_MDMUGT.ESP:128-133 `Cardinality == 0,!,
+                # :set_status(...), cut_and_fail` (KNOWN-PLAINTEXT, the
+                # same cell expand_not's `!, fail` is held as).  Its cut
+                # is `!`'s: inside a disjunction the $or$ clause's, as espc
+                # compiles `!` there (relative_cut_and_fail(1) is the one
+                # that reaches the level above); INFERENCE.  espc
+                # emits its own `!, fail` forms (d5, or a cut then fail):
+                # OURS.  txtstrct (2026-12-08) has 31
+                return [Goal('cut', vars={}), Goal('fail', vars={})]
             return [self.local_call(n, [])]
         if k == 'var':
             raise CompileRefusal('call/1', 'a variable as a goal')
@@ -2664,6 +2734,10 @@ class ClassCompiler:
             x, y = classify(args[0], u), classify(args[1], u)
             r = ('arith', ARITH_BUILTINS[(f, len(args))], x, ('int', 1))
             return [Goal('unify', left=y, right=r, vars=self.vcount([y, r]))]
+        if (f, len(args)) in ARITH3_BUILTINS and (f, len(args)) not in self.locals_:
+            x, y, z = (classify(a, u) for a in args)
+            r = ('arith', ARITH3_BUILTINS[(f, len(args))], x, y)
+            return [Goal('unify', left=z, right=r, vars=self.vcount([z, r]))]
         if (f, len(args)) in COMPARE_BUILTINS:
             l, r = classify(args[0], u), classify(args[1], u)
             op = COMPARE_BUILTINS[(f, len(args))]

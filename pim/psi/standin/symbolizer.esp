@@ -92,6 +92,21 @@ class symbolizer has
 :get_number_string(Class, Number, S) :-
         :float_number(Class, Number, S);
 
+% :get_number_string(#symbolizer, Number, Radix, String) -- txtstrct
+% (IFS No.49, 2026-12-08): the compiled rules out_ph*.esp inc_gr_id/1
+% (:487-490) `:get_number_string(#symbolizer, #phase5!gr_id, 10,
+% ID_STRING)`, appended to "gr" for an atom.  PRINTED: ESPtex
+% program-e.tex:6758-6762, `:get_number_string(S,K,16,String)` gives
+% `16#"FFFF"` for K = 65535 (the radix written as ESP's R#"digits").
+% Radix 10 as get_number_string/3 (no prefix: INFERENCE, base ten is the
+% plain notation); any other radix sends radix_number_string/4, which
+% no stand-in has, so kl0 refuses it loud (OURS).
+% LABEL: INTERPOLATED (selector and the radix PRINTED; radix 10 INFERENCE)
+:get_number_string(Class, Number, 10, S) :- !,
+        :get_number_string(Class, Number, S);
+:get_number_string(Class, Number, Radix, S) :-
+        :radix_number_string(Class, Number, Radix, S);
+
 % :get_variable(#symbolizer, Var, Name, VarsIn, VarsOut) -- MENDELS's
 % census-30 seed 40 (2026-12-01).  The variable named Name (a string) in
 % the variable-name table VarsIn, the table gett/4 and putt/4 take

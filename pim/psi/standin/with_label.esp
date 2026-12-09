@@ -1,0 +1,48 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `with_label`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the SIMPOS
+% body is lost.  txtstrct (IFS No.49, 2026-12-08): a nature of its
+% ctx_system_window, ctx_system_menu and struct_display_window
+% (ctx_system.esp:365-401, str_dsp_ch.esp), which send set_title/2 and
+% set_label_font/2 to them.
+%
+% THE MANUALS:
+%   - TM-065 PDF p16 (printed, docs/simpos/printed/listings/
+%     tm0065_p15.esp): `class with_label has nature as_inside, *,
+%     as_label; instance :draw_label(Window) :- ...; :clear_label ...;
+%     :refresh_label ...; after :refresh ...` "supports functions that
+%     draw a window label.  The label shows the name of the window" (the
+%     1984 design; the bodies are elided in the original);
+%   - TM-125 p9 (4.2, 1)): with_label "the class for supplying the
+%     function to have a label"; p15-16 set_title/2 "set the string
+%     displayed as the label"; TM-115 p41: with_label provides the slot
+%     `title`.
+% The look is basic_window.esp's label strip (OURS, see its head): the
+% flag on draws it.  set_title/2 and set_label_font/2 as labeled_sash.esp's.
+
+class with_label has
+
+instance
+
+% the label strip on (TM-125 p9: the class for a window to have a label);
+% an attribute is the first in the inheritance order (psi/librarian.py
+% build), so it wins over inferior_window's off.  The title blank
+% (TM-125 Table 1).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p9, TM-115 p41; the flag OURS)
+attribute label_flag := on, title := 0;
+
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15-16;
+% body OURS, labeled_sash.esp's): the label's string, the window drawn
+% again.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15-16)
+:set_title(W, T) :- W!title := T, :redraw(W);
+
+% INTERPOLATED (selector and arguments USAGE icotext kkr_super_win.esp:28,
+% txtstrct ctx_system.esp:422; body OURS, labeled_sash.esp's)
+% LABEL: INFERENCE (the label's font, from the selector's name and use)
+:set_label_font(W, F) :- W!label_font := F, :redraw(W);
+
+% INTERPOLATED (labeled_sash.esp's; body OURS)
+% LABEL: INFERENCE
+:set_label_flag(W, F) :- W!label_flag := F, :redraw(W);
+
+end.
