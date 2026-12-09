@@ -335,9 +335,17 @@ def build():
                   'the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); '
                   'rule_interpreter\'s five phases end headless (no held result)')
             nxt = 'the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md'
+        if name == 'knov':
+            # 2026-12-09 (psi/readme/knov.md, psi/test_knov.py)
+            cls = 'DONE'
+            st = ('the manual\'s session runs from the system menu to its end on kl0 with the stand-ins; '
+                  'Figs. 4-5, 4-13 and 4-15 match line for line (RUNS-MATCHES; differences listed in '
+                  'psi/readme/knov.md); inference, contradiction detection and the database Modify run '
+                  'once each (the manual prints XX: no oracle)')
+            nxt = 'hypothesis Save and the debug inference mode not driven: psi/readme/knov.md'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

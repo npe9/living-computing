@@ -70,6 +70,24 @@ attribute elements := [];
 % INTERPOLATED from: the selector count/2 (classes.tsv); sent in TM-100
 % Fig. 3.8 (PDF p16), `:count(Port!out_port, Count)`.
 :count(List, N) :- len(List!elements, 0, N);
+% :in(List, X) -- KNOV (IFS No.21, 2026-12-09): ram.esp:130 `( :in(Save,
+% Obj), cut_and_fail ; :add_last(Save,Obj), cut_and_fail )`, cg.esp:140,
+% eg.esp:187, :403: succeeds when X is an element (census row list
+% in/2).  INFERENCE from those uses: a membership test, X unified with an
+% element (as Prolog's member/2; whether SIMPOS compared by identity is
+% UNKNOWN), once.
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
+:in(List, X) :- member(X, List!elements), !;
+% :stick_tap(List, ^Tap) -- KNOV (2026-12-09): an iterator over the list
+% (standin/list_tap.esp, whose head gives the uses).
+% LABEL: INTERPOLATED (selector USAGE knov; body OURS)
+:stick_tap(List, Tap) :- :new(#list_tap, Tap), Tap!list := List;
+% :get_at(List, ^X, N) -- KNOV (2026-12-09): rctl.esp get_ass_first_id/3
+% `:count(L,C)` then `:get_at(L,X,0)`, an element by its index; the
+% argument order as array's and the indexes from 0 (INFERENCE from that
+% use; census row list get_at/3).  Fails past the end.
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
+:get_at(List, X, N) :- integer(N), nth(List!elements, N, X);
 
 local
 append([], L, L);
@@ -78,4 +96,8 @@ delete([X|A], X, A) :- !;
 delete([Y|A], X, [Y|B]) :- delete(A, X, B);
 len([], N, N) :- !;
 len([_|A], K, N) :- len(A, K+1, N);
+nth([X|_], 0, X) :- !;
+nth([_|A], N, X) :- N > 0, nth(A, N - 1, X);
+member(X, [X|_]);
+member(X, [_|A]) :- member(X, A);
 end.

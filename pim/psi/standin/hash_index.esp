@@ -77,8 +77,17 @@ attribute size := 0,
 % INTERPOLATED from: the selector get_keys/2 (classes.tsv).
 :get_keys(Hash, List) :-
         collect(0, Hash!size, Hash!vector, keys, List);
+% :count(I, ^N) -- KNOV (IFS No.21, 2026-12-09): ass_m.esp:48
+% `:count(Obj!ass_inf,Cnt)` on its rule table (a monogyny_hash_index),
+% cg.esp:186; census rows monogyny_hash_index and list_index count/2.  N
+% the number of objects held (INFERENCE from those uses and list's
+% count/2; body OURS).
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
+:count(Hash, N) :- :get_contents(Hash, L), length_of(L, 0, N);
 
 local
+length_of([], N, N) :- !;
+length_of([_|R], K, N) :- length_of(R, K+1, N);
 fill(N, N, _) :- !;
 fill(I, N, V) :-
         :create(#list_index, L),

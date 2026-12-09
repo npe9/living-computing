@@ -31,8 +31,9 @@ put_integer immediates 20c and 200, @142 and @15c):
     Without ipl, check_ipl_offset asks "Abnormal start : IPL is not done
     yet !!!" (offset 0).
   - any other: "Abnormal start address : \\x ! continue (y/n) ?", and on
-    y the 20c arm (@174-175).  RUN with 202: the prompt, then blt 81 (the
-    console read) refuses.
+    y the 20c arm (@174-175).  RUN with 202: the prompt, then the
+    answer is asked for and the run waits in stream_set get/2 (until
+    KNOV, 2026-12-09, it refused at blt 81, now level/1).
 So the goal packet goes out only with GO/PIMos 200, BEFORE the PE starts
 at KL1-B 200.  While the PE is idle after 20c, the CSP sends nothing; it
 sits in pe_halt_wait_and_go/2 (csp_stream_interface @113 -> $or$10/5
@@ -400,16 +401,22 @@ START = {
                             ('pe_state run', 0)),
                     ('Throw_goal & read Messages were thrown from FEP1 to PE0.',
                      "(Number of FEPs = 1      Offset = 16'5c)", 'start(0)')),
-    (0x200, False): ('refused opcode: blt 81 (pimmcsp##csp_read_console_utility @37)',
+    # (0x200, False) and (0x202, True) stopped at blt 81 in
+    # csp_read_console_utility @37 until KNOV (2026-12-09) named it level/1
+    # (kl0_opcodes.tsv); now the prompt's answer is asked for (a get_one_line
+    # pmacs_request to the console, its repr at the end of the line as
+    # csp_impl's console shows a request) and the run waits in
+    # stream_set get/2 at csp_stream_interface @107 (OBSERVED)
+    (0x200, False): (WAIT,
                      (('packet', '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff '
                        'ff 00 00 00 00 ff ff ff ff 00 00 00 05 00 00 00 00 01 32 00 20 00 01 00 00 '
                        '00 00 00 00 00 00 00 00 00 00 00 00 00 26 34 00 20 00 00 00 00 00 00 ff 00'),
                       ('packet', PACKETS_IPL[1])),
                      ('Throw_goal & read Messages were thrown from FEP1 to PE0.',
                       "(Number of FEPs = 1      Offset = 16'0)",
-                      'Abnormal start : IPL is not done yet !!! continue (y/n) ?')),
-    (0x202, True): ('refused opcode: blt 81 (pimmcsp##csp_read_console_utility @37)', (),
-                    ('Abnormal start address : 202 ! continue (y/n) ?',)),
+                      'Abnormal start : IPL is not done yet !!! continue (y/n) ?<simpos##pmacs_request>')),
+    (0x202, True): (WAIT, (),
+                    ('Abnormal start address : 202 ! continue (y/n) ?<simpos##pmacs_request>',)),
 }
 
 

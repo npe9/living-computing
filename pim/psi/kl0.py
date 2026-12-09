@@ -490,7 +490,27 @@ class Level(int):
     def __new__(cls, b, up):
         x = int.__new__(cls, b)
         x.up = up
+        # KNOV (2026-12-09): the depth level/1 (blt 81) answers and
+        # absolute_cut_and_fail (pmi da) looks for, the count of levels
+        # (OURS numbering: the outermost call is depth 1)
+        x.depth = getattr(up, 'depth', 0) + 1
         return x
+
+    def above(self, n):
+        """the Level N levels up (relative_cut(N)), or None"""
+        x = self
+        for _ in range(n):
+            x = getattr(x, 'up', None)
+            if not isinstance(x, Level):
+                return None
+        return x
+
+    def at_depth(self, d):
+        """the Level of depth D on this chain (absolute_cut), or None"""
+        x = self
+        while isinstance(x, Level) and x.depth > d:
+            x = x.up
+        return x if isinstance(x, Level) and x.depth == d else None
 
 
 def deref(t):
@@ -1030,6 +1050,17 @@ class Machine:
             if section == 'class' and (name, arity) == ('new', 2):
                 # class `class`'s new/2 (TM-388 §3.6), OURS, as the primary
                 return self.run_combined(co, m, ('new',))
+            if (name, arity) == ('is_class', 1):
+                # KNOV (IFS No.21, 2026-12-09): :is_class(Object), sent to
+                # an object that is either a rule's class object or an
+                # instance made from one (inf.esp:510 `( :is_class(Robj),
+                # :id(Robj,...) ; :get_slot(Robj,lev,Lev) ...)`, vinf.esp
+                # :348-668; requirements.tsv row is_class/1, cal-esp 7 uses,
+                # knov 7, unattributed).  INFERENCE from those uses and the
+                # name: it succeeds on a class object and fails on an
+                # instance; a method of every object, as class_object/2
+                # below (whose class defines it is not held)
+                return self.proceed() if section == 'class' else self.fail()
             if section == 'instance' and (name, arity) == ('class_object', 2):
                 # step 3m: :class_object(Object, Class), the generic object
                 # protocol (docs/simpos/subsystems/gaps.md row 4, owner not
@@ -1123,7 +1154,36 @@ class Machine:
         for i, a in enumerate(args.args):
             self.x[i] = a
         self.x[n] = obj
-        return self.dispatch(obj, name.name, n + 1)
+        return self.dispatch(obj, self.refute_selector(obj, name.name, n + 1), n + 1)
+
+    def refute_selector(self, obj, name, arity):
+        """KNOV (IFS No.21, 2026-12-09): an atom of kanji is held as its
+        JIS cells, `<hhhh>` each (espc.atom_text, KNOWN-PLAINTEXT the held
+        templates' symbols), but psi/espc.py names a method of a source it
+        compiles by the characters themselves (`:設備端(...)` in KNOV's
+        example A prim.esp, which dmce.esp:237-269 calls with refute/3 and
+        an atom its rules read from a file).  So a selector of cells that
+        the receiver's class does not have is tried as those characters
+        (OURS: a representation mismatch of this model, not SIMPOS's)."""
+        if '<' not in name or not isinstance(obj, (Instance, ClassRef)):
+            return name
+        import re as _re
+
+        def one(mt):
+            w = int(mt.group(1), 16)
+            try:
+                c = bytes([(w >> 8) | 0x80, (w & 255) | 0x80]).decode('euc_jp')
+            except UnicodeDecodeError:
+                return mt.group(0)
+            return c if len(c) == 1 else mt.group(0)
+        alt = _re.sub(r'<([0-9a-f]{4})>', one, name)
+        if alt == name or obj.cid not in self.lib.templates:
+            return name
+        section = 'class' if isinstance(obj, ClassRef) else 'instance'
+        co = self.lib.build(obj.cid)
+        if self.lib.send(co, section, name, arity) is None and self.lib.send(co, section, alt, arity) is not None:
+            return alt
+        return name
 
     def run_combined(self, co, m, prim):
         """TM-388 §3.4: b1..bn, (p1;...;pk;fail), a.. as synthetic code."""
@@ -2038,6 +2098,12 @@ class Machine:
         if text.startswith('>'):
             return self.fs_walk(root, text[1:])
         aliases, default = self.world_aliases(world)
+        if ':' not in text and default is not None and default.startswith('>'):
+            # KNOV (2026-12-09): a default set by directory
+            # change_directory/3 (psi/apps_simpos.py) is a directory's full
+            # name, not a logical name (OURS representation)
+            node = self.fs_walk(root, default[1:])
+            return self.fs_walk(node, text) if node is not None else None
         if ':' in text:
             name, rest = text.split(':', 1)
         elif default is not None:
@@ -2281,13 +2347,53 @@ class Machine:
             raise Refusal('code', '%s @%x: pmi db with operands %02x %02x %02x (only 00 00 00 witnessed)'
                           % (code.id, off, a, b, c))
         n = deref(self.x[0])
-        if n != 1 or not isinstance(n, int):
-            raise Refusal('code', '%s @%x: relative_cut_and_fail(%r): only Level 1 witnessed' % (code.id, off, n))
-        up = getattr(self.b0, 'up', None)
+        if not isinstance(n, int) or n < 1:
+            raise Refusal('code', '%s @%x: relative_cut_and_fail(%r): not a positive Level' % (code.id, off, n))
+        # KNOV (2026-12-09): Level N > 1 (assum_n.esp:295
+        # relative_cut_and_fail(2)), N levels up as relative_cut (pmi d9;
+        # TM-388 p.112 Example 2): INFERENCE
+        up = self.b0.above(n) if isinstance(self.b0, Level) else None
         if up is None:
-            raise Refusal('code', '%s @%x: relative_cut_and_fail(1) with no caller level' % (code.id, off))
+            raise Refusal('code', '%s @%x: relative_cut_and_fail(%d) with no level that far up' % (code.id, off, n))
         self.cut_to(up)
         self.fail()
+
+    def _level_reg(self, code, off, a, b, c, what):
+        if (b, c) != (0, 0):
+            raise Refusal('code', '%s @%x: %s with operands %02x %02x %02x' % (code.id, off, what, a, b, c))
+        n = deref(self.x[a])
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+            raise Refusal('built-in', '%s(%r): not a level' % (what, n))
+        return n
+
+    def op_relative_cut(self, code, off, a, b, c, v):
+        # pmi d9 (kl0_opcodes.tsv, INFERENCE): relative_cut(Level), the
+        # Level in A_a; cut N levels up and go on (TM-388 4.6 p.111-112)
+        n = self._level_reg(code, off, a, b, c, 'relative_cut')
+        up = self.b0.above(n) if isinstance(self.b0, Level) else None
+        if up is None:
+            raise Refusal('code', '%s @%x: relative_cut(%d) with no level that far up' % (code.id, off, n))
+        self.cut_to(up)
+        self.nxt(code, off)
+
+    def op_absolute_cut_and_fail(self, code, off, a, b, c, v):
+        # pmi da (kl0_opcodes.tsv, INFERENCE): absolute_cut_and_fail(Level),
+        # the Level a level/1 gave in A_a; cut to that call's entry barrier
+        # (its alternatives too: "including this Level"), then fail
+        d = self._level_reg(code, off, a, b, c, 'absolute_cut_and_fail')
+        at = self.b0.at_depth(d) if isinstance(self.b0, Level) else None
+        if at is None:
+            raise Refusal('code', '%s @%x: absolute_cut_and_fail(%d): no current call at that depth' % (code.id, off, d))
+        self.cut_to(at)
+        self.fail()
+
+    def op_level(self, code, off, a, b, c, v):
+        # blt 81 (kl0_opcodes.tsv, INFERENCE): level(^L), the current
+        # call's depth (Level.depth) into A_a
+        if (b, c) != (0, 0):
+            raise Refusal('code', '%s @%x: blt 81 with operands %02x %02x %02x' % (code.id, off, a, b, c))
+        self.x[a] = self.b0.depth if isinstance(self.b0, Level) else 0
+        self.nxt(code, off)
 
     def op_cut_env_fail(self, code, off, a, b, c, v):
         # step 3m: pmi d6 (p_MAIN.esp:859, `!, fail` inside an environment)
@@ -3815,6 +3921,16 @@ class Machine:
         self.x[r] = Vec(vec[p:p + n])
         self.nxt(code, off, 2)
 
+    def op_vector_tail(self, code, off, a, b, c, v):
+        # blt 31 (KNOV, 2026-12-09; kl0_opcodes.tsv): vector_tail(V, P,
+        # ^T), the elements from P on, the same terms (as subvector)
+        vec = self._vec(self.x[a], 'vector_tail').args
+        p = self._int(self.x[b], 'vector_tail')
+        if not 0 <= p <= len(vec):
+            raise Refusal('built-in', 'vector_tail at %d of %d' % (p, len(vec)))
+        self.x[c] = Vec(vec[p:])
+        self.nxt(code, off)
+
     def op_put_vector_0(self, code, off, a, b, c, v):
         self.x[a] = Vec([])
         self.nxt(code, off)
@@ -3886,6 +4002,11 @@ class Machine:
 
     def op_or(self, code, off, a, b, c, v):
         self.x[c] = self._word32(self.x[a], 'or') | self._word32(self.x[b], 'or')
+        self.nxt(code, off)
+
+    def op_xor(self, code, off, a, b, c, v):
+        # blt 52 (KNOV, 2026-12-09; kl0_opcodes.tsv): as blt 50 and 51
+        self.x[c] = self._word32(self.x[a], 'xor') ^ self._word32(self.x[b], 'xor')
         self.nxt(code, off)
 
     def _shift_count(self, t, what):

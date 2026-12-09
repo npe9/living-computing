@@ -136,7 +136,16 @@ TOKEN = re.compile(r'''
  | (?P<qatom>'(?:[^']|'')*')
  | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
- | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
+ | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?
+   # KNOV (IFS No.21, 2026-12-09): an atom of two-byte characters, as
+   # simpos_fs.text_of writes each one (`<hhhh>`, its JIS cell: the form
+   # espc.atom_text gives a compiled kanji atom), as a letter of a name.
+   # KNOWN-PLAINTEXT: the held example A rf4.frm (`[リレー動作,設備端,
+   # 系統状況]`), which fman.esp reads with gett/2;
+   # INFERENCE that SIMPOS's reader takes a word of kanji as an atom
+   # (TM-388's, Prolog's for a lower-case letter), and cells after a
+   # lower-case start too (the held db.db `ab線1l`); before, a syntax error
+   )
  | (?P<end>\.(?=\s|$))
  | (?P<op>:-|:=|::|\#\#)
  | (?P<pre>[:\#])
@@ -325,7 +334,16 @@ TOKEN_OPS = re.compile(r'''
  | (?P<qatom>'(?:[^']|'')*')
  | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
- | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?)
+ | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?
+   # KNOV (IFS No.21, 2026-12-09): an atom of two-byte characters, as
+   # simpos_fs.text_of writes each one (`<hhhh>`, its JIS cell: the form
+   # espc.atom_text gives a compiled kanji atom), as a letter of a name.
+   # KNOWN-PLAINTEXT: the held example A rf4.frm (`[リレー動作,設備端,
+   # 系統状況]`), which fman.esp reads with gett/2;
+   # INFERENCE that SIMPOS's reader takes a word of kanji as an atom
+   # (TM-388's, Prolog's for a lower-case letter), and cells after a
+   # lower-case start too (the held db.db `ab線1l`); before, a syntax error
+   )
  | (?P<end>\.(?=\s|$))
  | (?P<sym>[-+*/\\^<>=~:.?@\#&$]+|[;!])
  | (?P<punct>[()\[\]{},|])

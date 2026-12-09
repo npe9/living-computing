@@ -1020,7 +1020,56 @@ BUILTINS = {
     # pass `[]` as Tail: a constant output, unified after the instruction
     # as bind_out does for any output)
     ('list_to_vector', 3): ('6f', ('in', 'out', 'out')),
+    # KNOV (IFS No.21, 2026-12-09): the bit operations written by name,
+    # and(X,Y,Z), or(X,Y,Z), xor(X,Y,Z), shift_left(X,N,Z),
+    # shift_right(X,N,Z).  The names and argument order PRINTED (ESP
+    # manual program-e.tex:7197-7201, the arithmetic macro table: `X /\ Y`
+    # generates and(X,Y,Z), ... `X << Y` shift_left(X,Y,Z); overview-e.tex
+    # :2777 and(I,J,R) "the bit-wise AND of integers I and J is unified
+    # with R").  The instructions KNOWN-PLAINTEXT (kl0_opcodes.tsv rows 50,
+    # 51, 54, 55 held by name: kappa2 KP_TIMER.ESP:44-45 `or(T1,Time2,
+    # Time_16)`, `shift_right(Time_16,4,Time_count)`; row 52 from the
+    # macro, KP_TIMER.ESP:63 `T_lower xor 16#"ffffffff" + 1`).  That a
+    # call by name of xor compiles to the macro's blt 52: INFERENCE, as
+    # and/or (good_db.esp, good_val.esp: KNOV's ATMS label bit sets)
+    ('and', 3): ('50', ('in', 'in', 'out')),
+    ('or', 3): ('51', ('in', 'in', 'out')),
+    ('xor', 3): ('52', ('in', 'in', 'out')),
+    ('shift_left', 3): ('54', ('in', 'in', 'out')),
+    ('shift_right', 3): ('55', ('in', 'in', 'out')),
+    # KNOV: subvector(V,Pos,Len,^Sub), two cells as substring/4 (the
+    # fourth operand in the next cell's high byte): KNOWN-PLAINTEXT
+    # (kl0_opcodes.tsv row 30, run by kl0 since step 3n; kappa2
+    # HLCCMPS.ESP:169-176); not emitted by espc before (db_m.esp add_a/2,
+    # kvs.esp make_inf/4)
+    ('subvector', 4): ('30', ('in', 'in', 'in', 'out')),
+    # KNOV: vector_tail(V,Pos,^Tail), blt 31, KNOWN-PLAINTEXT
+    # (kl0_opcodes.tsv row 31: kappa2 PCPSUBREC.ESP:207 `vector_tail(
+    # Group_r_attr,1,Nest_attr_info)` held as kappaPCM_sub_record
+    # create_r2_attr_info/6 @17f-180 `a7 00 00 01`, `31 02 00 00`); the
+    # name PRINTED (program-e.tex:6813, the heap vector table)
+    ('vector_tail', 3): ('31', ('in', 'in', 'out')),
+    # KNOV: level(^L), blt 81 (kl0_opcodes.tsv row 81, INFERENCE: the
+    # held microcode's mnemonic LEVEL, pimmcsp csp_inspector's `81 00 00
+    # 00` then get_variable of A0); its meaning PRINTED (TM-388 4.6 p.112
+    # "Unifies the depth of the current predicate call with Level")
+    ('level', 1): ('81', ('out',)),
 }
+# KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
+# (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
+# level specified by Level (the depth of levels backward from the current
+# level)"; absolute_cut_and_fail(Level) fails after cutting "all
+# alternatives below the level specified by Level (including this
+# Level)", the Level a level/1 gave.  The instructions are the held
+# microcode's mnemonic table's (asm/pu_sysinit.py --mnemonics: 0d9 RCUT,
+# 0da ACUTF, beside 0db RCUTF, relative_cut_and_fail's pmi db).  The form,
+# the Level in the register named by byte A: INFERENCE from the held
+# pimmcsp csp_patern_search check_abort/1 @174 (`27` a slot into A0, `da
+# 00 00 00`) and db's witnesses (Level in A0).  No held pmi d9 is
+# witnessed.  relative_cut_and_fail(Level) for Level other than 1 (KNOV
+# assum_n.esp:295 `relative_cut_and_fail(2)`) is put the same way: Level
+# in A0, db (the witnessed form), INFERENCE
+LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda}
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
 # 65, 66, 67; `X =< Y` compiles to `67 Y X`, p_icon.esp `Y=<Icon!height/2`)
@@ -1069,7 +1118,11 @@ ARITH_BUILTINS = {('increment', 2): '+', ('decrement', 2): '-'}
 # the arithmetic macro table), so compiled as `Z = X + Y`, `Z = X - Y`
 # (INFERENCE: no held cell of a call by name; a local of that name is a
 # call).  txtstrct (2026-12-08) lex.esp:128 `add(NUM1, 1, NUM2)`, :194
-ARITH3_BUILTINS = {('add', 3): '+', ('subtract', 3): '-'}
+ARITH3_BUILTINS = {('add', 3): '+', ('subtract', 3): '-',
+                   # KNOV (2026-12-09): multiply(X,Y,Z), PRINTED the same
+                   # table (program-e.tex:7192, `X * Y`), compiled as
+                   # `Z = X * Y` (INFERENCE, as add/3)
+                   ('multiply', 3): '*'}
 
 
 # the comparisons whose never-bound side compiles as a new variable
@@ -1350,6 +1403,17 @@ class ClauseCompiler:
         self.clause = clause
         self.arity = pc.pred.arity
 
+    def loose_unbound(self, name):
+        """KNOV (to_reg): NAME is in no head argument and every goal that
+        names it is a built-in, so nothing outside the built-ins could have
+        bound it (the never-bound variable of a slip)"""
+        hv = collections.Counter()
+        for v in self.clause.head:
+            value_vars(v, hv)
+        if name in hv:
+            return False
+        return all(g.kind == 'builtin' for g in self.clause.goals if name in getattr(g, 'vars', {}))
+
     # -- analysis -----------------------------------------------------------
     def analyse(self):
         goals = self.clause.goals
@@ -1457,7 +1521,7 @@ class ClauseCompiler:
                 # KP_MDMART.ESP:58 ends `a7 00 00 01, db, f1 0b`)
                 if not last:
                     raise CompileRefusal('relative_cut_and_fail/1', 'only as the last goal witnessed')
-                self.asm.pmi16(0xa7, 0, 1)
+                self.asm.pmi16(0xa7, 0, getattr(g, 'level', 1))
                 self.asm.pmi(0xdb)
                 return self.finish_proceed()
             elif k == 'true':
@@ -1753,8 +1817,16 @@ class ClauseCompiler:
                 # INFERENCE.  At run time kl0's built-ins refuse an unbound
                 # where they need a value, so the clause is loud only if
                 # reached (unbound/1 succeeds on it).  A variable bound
-                # later in the clause still refuses here, as before
-                if sum(c.get(name, 0) for c in self.counts.values()) != 1:
+                # later in the clause still refuses here, as before.
+                # KNOV (IFS No.21, 2026-12-09): also a temporary used more
+                # than once whose first use is a built-in's input (held
+                # assum_n.esp:425-429 check_one/4, `first(One1,P_name1),
+                # second(One1,P_id1)` with One1 bound nowhere: a slip, the
+                # head has One).  The variable IS unbound there, so the new
+                # variable is its value and its later uses read it
+                # (INFERENCE, as the singleton's); a permanent variable
+                # still refuses (above)
+                if sum(c.get(name, 0) for c in self.counts.values()) != 1 and not self.loose_unbound(name):
                     raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
                 r = pick()
                 a.pmi(0xa1, r, r)
@@ -2207,6 +2279,12 @@ class ClauseCompiler:
             return
         if k == 'builtin':
             return self.builtin(g)
+        if k == 'level_cut':
+            # LEVEL_CUTS: the Level in a register, named by byte A
+            r = self.to_reg(g.value, scratch=True)
+            self.consume(g.value, r)
+            self.asm.pmi(LEVEL_CUTS[g.name], r)
+            return
         raise CompileRefusal('goal', k)
 
     def builtin(self, g):
@@ -2745,9 +2823,13 @@ class ClassCompiler:
             return [Goal('compare', op=op, left=l, right=r, fresh=fresh,
                          vars=self.vcount([v for v in (l, r) if not (v[0] == 'var' and v[1] in fresh)]))]
         if f == 'relative_cut_and_fail' and len(args) == 1:
-            if num_value(args[0]) != 1:
-                raise CompileRefusal('relative_cut_and_fail/1', 'only Level 1 witnessed')
-            return [Goal('relative_cut_and_fail', vars={})]
+            n = num_value(args[0])
+            if not isinstance(n, int) or not 1 <= n < 0x8000:
+                raise CompileRefusal('relative_cut_and_fail/1', 'a Level that is not a positive integer')
+            return [Goal('relative_cut_and_fail', level=n, vars={})]
+        if f in LEVEL_CUTS and len(args) == 1 and (f, 1) not in self.locals_:
+            v = classify(args[0], u)
+            return [Goal('level_cut', name=f, value=v, vars=self.vcount([v]))]
         # the comparisons are binary: a goal of another arity with such a
         # name is a call (kl1graph exec.esp:341 `'=:='(X,Y,Res)`, its own
         # local '=:='/3, 2026-12-03)
@@ -2785,7 +2867,20 @@ class ClassCompiler:
         # list/1, which succeeds on [], against blt 0c list/1).  LABEL:
         # INFERENCE (a local is the class's own definition)
         if (f, len(args)) in BUILTINS and (f, len(args)) not in self.locals_:
-            return [Goal('builtin', name=f, args=vals, vars=self.vcount(vals))]
+            # KNOV (2026-12-09): a slot as an output argument (vinf.esp:69
+            # `first(One,Obj!ass_rule)`): the slot's value read into a new
+            # variable before the goal, which the output is then unified
+            # with.  INFERENCE: TM-388 p.66, the slot macro's generator goes
+            # before the goal in a body; before, espc refused it ('head
+            # term', a slot got against the result register)
+            pre = []
+            roles = BUILTINS[(f, len(args))][1]
+            for i, (v, ro) in enumerate(zip(vals, roles)):
+                if ro == 'out' and v[0] == 'slot':
+                    nv = ('var', '$slot%d_%d' % (id(t) % 100000, i))
+                    pre.append(Goal('unify', left=nv, right=v, vars=self.vcount([nv, v])))
+                    vals[i] = nv
+            return pre + [Goal('builtin', name=f, args=vals, vars=self.vcount(vals))]
         return [self.local_call(f, vals)]
 
     def local_call(self, name, vals):

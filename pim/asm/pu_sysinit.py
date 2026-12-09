@@ -371,8 +371,11 @@ PINNED = {'header': (20480, 8286, 20480),
                # 176, 141 since P5b step 5 continued (2026-12-03): pmi 48
                # unify_integer_word (no hit); index -1 69 -> 70;
                # 177, 142 since kl1graph K2 (2026-12-03): blt 15 structure,
-               # the table's STRCT? (a hit)
-               'kl0': (177, 142, 56, 70),
+               # the table's STRCT? (a hit); 182, 147 since KNOV
+               # (2026-12-09): blt 31 vector_tail, 52 xor, 81 level, pmi d9
+               # relative_cut, da absolute_cut_and_fail (5 hits); index +1
+               # 56 -> 57, -1 70 -> 72
+               'kl0': (182, 147, 57, 72),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),
