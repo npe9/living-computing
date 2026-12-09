@@ -162,9 +162,9 @@ M32 = 0xffffffff
 RUNS = ('append2', 'suspend', 'stream', 'slice', 'crr_proceed', 'slice_short',
         'crr_proceed_short', 'twovar', 'prio', 'ecr_probe', 'append2_pmpf_set', 'sweep',
         'check_pu', 'u2_append', 'ipl', 'ipl_end_word', 'ipl_old_order',
-        'na_run', 'sweep_on', 'f4_count', 'f4_boot', 'f4_seg')
+        'na_run', 'sweep_on', 'pkt', 'f4_count', 'f4_boot', 'f4_seg')
 # runs made of several PU instances (one per case), labelled GROUP.k
-GROUPS = ('check_pu', 'u2_append', 'f4_seg')
+GROUPS = ('check_pu', 'u2_append', 'f4_seg', 'pkt')
 SWEEPS = ('sweep', 'sweep_on')      # not counted in the coverage
 # The pinned lockstep table (compare FAILs on any change): run -> (held
 # words matched, stops matched, the upc of the stop, the harness's pokes
@@ -399,9 +399,19 @@ PINNED = {
     # shift_left, 4e96's EM1 constant); its state a copy, every field and
     # cell an initial poke, none between words
     'na_run': (100, 0, None, 0),
-    # the sweep again with the blt and fam groups' words in pu.py's sets
-    # (MODE 3): 188 more words form a record than in 'sweep', all identical
-    'sweep_on': (21454, 2101, '7fff', 46322),
+    # the sweep again with the blt, fam (and, since the F5 second batch, pkt)
+    # groups' words in pu.py's sets: 235 more words form a record than in
+    # 'sweep', all identical
+    # F5 second batch (2026-12-09): the pkt group's words in too (MODE 7;
+    # 21454 / 2101 / 46322 with blt and fam alone)
+    'sweep_on': (21501, 2054, '7fff', 46471),
+    # F5 second batch: u3e_packet.PROBES (F3 (C), the packet group: each a copy
+    # of u3e's state at 1157, OURS order, with PACKET_* admitted, MODE 4), in
+    # name order event_arm, event_arm_c9, poll, poll_empty, receive,
+    # receive_after_start_net, receive_ahead, receive_wrap: every held word
+    # and u3e_packet.PINNED's three stops (4833 and 46f0 a read of memory
+    # never written, 11f9 JMPF 9 with no usable condition) equal
+    'pkt': (1378, 3, '11f9,46f0,4833', 18),
     # the counted run on held ipl:boot0/0 (all families and F4's readings
     # applied): u3e's boot that starts it (23910 words), the 257 matched
     # instructions (2033 words, f4_count.F4_PINNED), the held words alone on
@@ -424,7 +434,7 @@ PINNED = {
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1724, psi_run=0)   # F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=1893, psi_run=0)   # F5 second batch (the pkt probes): 1893; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -459,7 +469,8 @@ MIRROR = (('GSET_SHIFT_WORDS', 'wShift'), ('SHIFT_LOW5_WORDS', 'wShiftLow5'),
           ('ALU_CONST_EM2_SHARED_WORDS', 'wConstEm2Shared'), ('MCF_EM1_CONST_WORDS', 'wMcfEm1Const'),
           ('CANCEL_KEEP_MAR2_WORDS', 'wKeepMar2'), ('CANCEL_KEEP_MDR2_WORDS', 'wKeepMdr2'),
           ('LONG_EM1_FREE_W_WORDS', 'wLongEm1FreeW'), ('TAG_TO_VALUE_WORDS', 'wTagToValue'),
-          ('TTV_STAMP_WORDS', 'wTtvStamp'))
+          ('TTV_STAMP_WORDS', 'wTtvStamp'), ('DR_SEL_WRBF_WORDS', 'wDrSelWrbf'),
+          ('MCF_30_SR_WORDS', 'wMcf30Sr'), ('JMPF8_TAG0_WORDS', 'wJmpf8Tag0'))
 MODE_GROUPS = ('blt', 'fam', 'pkt')           # MODE bit k = group k
 WORDS_BSV = os.path.join(HERE, '..', '..', 'bsv', 'PimKl1PuWords.bsv')
 
@@ -570,6 +581,9 @@ WR_ORDER = (PU.XR, 'YR', PU.MDR1, PU.MDR2, PU.MAR1, PU.MAR2)
 FLAGS = sorted(set(PU.FLAG_CONDS.values()) | {n for n, _ in PU.MCF_FLAG_OPS.values()}
                | {n for d in PU.SUSP_FLAG_OPS.values() for n, _ in d.values()}
                | {n for n, _ in PU.MCF_SUB_FLAGS.values()})
+# F5: exsw02 (u3e_packet.PACKET_MCF_FLAGS / PACKET_FLAG_CONDS, put in pu.py
+# only while a packet probe runs) after the sorted ones: the bench's 14
+FLAGS += [n for n in ('exsw02',) if n not in FLAGS]
 FLAG_ID = {n: i for i, n in enumerate(FLAGS)}
 
 
@@ -602,6 +616,7 @@ REASONS = [
     (r'CNDF 7 EM1 [0-9a-f]+ \(condition UNKNOWN\)', 57),
     (r'CNDF [0-9a-f] with no S1-bus value', 58), (r'CNDF f with no ALU input', 59),
     (r'S2 ir: no instruction in IR', 28), (r'DSTF e EM1 [0-9a-f]+: special register not named', 68),
+    (r'MCF 30 with R01 unset', 69),
     (r'ADF 3$', 60), (r'ADF and a bus load one register', 61),
     (r'DSTF c \(\+\+ rfar\) with RFAR unset', 62), (r'MCF set_alf with no ALU', 64),
     (r'MCF -- lc with R03', 65), (r'MCF with EM1', 66), (r'MCF 20 with R02', 67),
@@ -1034,11 +1049,11 @@ def record():
 
     def run(verbose=False, entry=None, prog=None):
         if OUTER[0]:
-            LABEL[0] = OUTER[0]
+            was, LABEL[0] = LABEL[0], OUTER[0]
             try:
                 return orun(verbose, entry, prog)
             finally:
-                LABEL[0] = '?'
+                LABEL[0] = was      # F5: a harness that runs several (u3e_packet.state) stays '-'
         LABEL[0] = (prog or 'append2') + ('_short' if U3.CRR_SHORT[0] is not None else '')
         if LABEL[0] == 'ipl' and 'ipl' not in U3.START_FULL_PROGS:
             LABEL[0] = 'ipl_old_order'      # u3e_ipl's second run, the old boot
@@ -1111,7 +1126,11 @@ def record_f5():
                 BLT_RULES and the OURS 32d2 / 3d2 cells; a copy of the
                 state at 475, every cell a poke), families off;
       sweep_on  the sweep again with every mirrored group's words in
-                pu.py's sets (MODE 3; the reading groups on the whole WCS);
+                pu.py's sets (MODE 7; the reading groups on the whole WCS;
+                pkt through u3e_packet.admitted, with its flag exsw02);
+      pkt       u3e_packet.PROBES (F5 second batch), each probe's copy of
+                u3e's state at 1157 a run (every cell an initial poke),
+                checked against u3e_packet.PINNED;
       f4_count  the counted run on held ipl:boot0/0 (f4_count.run, all
                 families applied: from here on for good), the u3e boot
                 that starts it included;
@@ -1139,13 +1158,32 @@ def record_f5():
     w = parse_words()
     on = [(getattr(PU, n), x) for n in w for g in MODE_GROUPS[:2] for x in w[n].get(g, ())
           if x not in getattr(PU, n)]
+    import u3e_packet as PK
     for st, x in on:
         st.add(x)
     try:
-        sweep('sweep_on')
+        with PK.admitted():         # the pkt group, its flag exsw02 and FLAG_CONDS 17 too
+            sweep('sweep_on')
     finally:
         for st, x in on:
             st.discard(x)
+    # the packet probes (u3e_packet.PROBES, each a copy of u3e's state at 1157
+    # with the pkt group admitted); the state is made first, unrecorded
+    OUTER[0], LABEL[0] = '-', '-'
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            PK.state()
+    finally:
+        OUTER[0], LABEL[0] = None, '?'
+    for name in sorted(PK.PROBES):
+        COPY_LABEL[0] = 'pkt'
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                got = PK.probe(name)[:3]
+        finally:
+            COPY_LABEL[0] = None
+        if got != PK.PINNED[name]:
+            raise Bad('pkt %s: ref/pu %r, u3e_packet.PINNED %r' % (name, got[:2], PK.PINNED[name][:2]))
     import f4_count as F4
     with contextlib.redirect_stdout(io.StringIO()):
         F4.apply_families()
@@ -1413,6 +1451,16 @@ INJECT = {
                         "kind == 1 && em[2] == 1 && wMultiwayJr(0, upc)) begin"),
     'f5_pull_off': ('PimKl1Pu.bsv', "(!fWRB(xw) || wPullWrbf(rdg, upc))", "(!fWRB(xw) || wPullWrbf(0, upc))"),
     'f5_low5_off': ('PimKl1Pu.bsv', "(bb < 32 || wShiftLow5(rdg, upc))", "(bb < 32)"),
+    # F5 second batch (2026-12-09): the packet group (u3e_packet.admitted)
+    'f5_pkt_gate_on': ('PimKl1Pu.bsv', "cnd == 1 && wCnd1(rdg, upc)", "cnd == 1 && wCnd1(rdg | 4, upc)"),
+    'f5_dr_sel_wrbf_off': ('PimKl1Pu.bsv', "|| wDrSelWrbf(rdg, upc))) begin", "|| wDrSelWrbf(0, upc))) begin"),
+    'f5_mcf30_off': ('PimKl1Pu.bsv', "'h30: if (wMcf30Sr(rdg, upc)) begin", "'h30: if (wMcf30Sr(0, upc)) begin"),
+    'f5_mcf30_plus2': ('PimKl1Pu.bsv', "pv(sr.tag, sr.v + 1)", "pv(sr.tag, sr.v + 2)"),
+    'f5_tag0_off': ('PimKl1Pu.bsv', "|| wJmpf8Tag0(rdg, upc))) begin", "|| wJmpf8Tag0(0, upc))) begin"),
+    'f5_exsw02_set_inverted': ('PimKl1Pu.bsv', "tuple2(fExsw02, me1 == 'h0a)", "tuple2(fExsw02, me1 != 'h0a)"),
+    'f5_exsw02_mcf_off': ('PimKl1Pu.bsv', "else if (sub == 'h17 && rdg[2] == 1) begin", "else if (False) begin"),
+    'f5_exsw02_cond_off': ('PimKl1Pu.bsv', "|| em1 == 'h17 && rdg[2] == 1)) begin", "|| False)) begin"),
+    'f5_exsw02_jmpf8_off': ('PimKl1Pu.bsv', "|| em1 == 'h17 && rdg[2] == 1))\n", "|| False))\n"),
 }
 
 
