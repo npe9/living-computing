@@ -123,11 +123,13 @@ What to do:
   a double; leave a moment between left clicks. Option + left is the
   middle button (the window manipulator).
 
-How fast: boot to the listener about 1 s; a key in Pmacs about 13 ms
-(pypy3, warm) or 48 ms (python3) on a 2-3 thousand character buffer. A
-refused menu item replays the whole session from boot (slow late in a
-session); memory grows about 2 MB a key typed in Pmacs. The numbers,
-what was changed for speed, and the remaining costs:
+How fast: boot to the listener about 1 s; a key in Pmacs about 1 ms
+(pypy3, warm) or 2-3 ms (python3) in a file of a few hundred lines
+(about 25 ms python3 at 2,000 lines), and
+memory stays flat while typing (since 2026-12-08: the Pmacs loop fails
+back, the screen is redrawn from what changed). A refused menu item
+replays the whole session from boot (slow late in a session). The
+numbers, what was changed for speed, and the remaining costs:
 [`readme/live_speed.md`](readme/live_speed.md).
 
 ## Where things are (since 2026-11-30)
@@ -159,7 +161,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
 | [`readme/chal.md`](readme/chal.md) | 105 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
-| [`readme/live_speed.md`](readme/live_speed.md) | 96 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs |
+| [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic

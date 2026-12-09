@@ -201,7 +201,7 @@ attribute buf := 0, gap := 0, gap_end := 0;
 % region and the point home).
 :reset(B) :-
         changed(B, 0),
-        B!text := [], B!length := 0, B!point := 0,
+        B!text := [], B!length := 0, B!point := 0, B!lines := 0,
         B!buf := 0, B!gap := 0, B!gap_end := 0,
         :set_position(B!region, 0, 0);
 
@@ -295,6 +295,7 @@ attribute file := 0, modified := 0, number := 0;
         codes(S, 0, N, Codes),
         :reset(B),
         B!text := Codes, B!length := N, B!point := 0, B!buf := 0,
+        lines(Codes, 0, K), B!lines := K,
         B!file := File, B!modified := 0;
 
 % :contents(B, String) -- OURS selector: the whole text as a new 16-bit
@@ -345,7 +346,9 @@ attribute mark := none, path := 0;
 % :line_count(B, N) -- OURS selector: the number of lines (1 more than
 % the newlines), for the page commands (pmacs.md §4.6).  OURS.
 % INTERPOLATED (selector and body OURS): the note above.
-:line_count(B, N) :- text(B, T), lines(T, 1, N);
+% LINE COUNTS KEPT (2026-12-08, OURS): from the count of codes 10 kept in
+% `lines` (see THE REDISPLAY'S BOOKKEEPING), not by walking the text.
+:line_count(B, N) :- value(B!lines + 1, N);
 
 % :term_region(B, S, E) -- OURS selector: the ESP term after the point,
 % for the editor's next_term/1 (pmacs.md §4.4): the first term-ending
@@ -368,9 +371,47 @@ attribute mark := none, path := 0;
         skipped(T, D + 1, E);
 
 % :text(B, Text) -- OURS selector (2026-12-03, the gap buffer): the text
-% as a list of codes (pmacs_display.esp draws from it).
+% as a list of codes.
 % INTERPOLATED (selector and body OURS): see THE GAP BUFFER.
 :text(B, Text) :- text(B, Text);
+
+% THE REDISPLAY'S BOOKKEEPING (2026-12-08, OURS; psi/readme/live_speed.md
+% "Pmacs redraws from what changed"): pmacs_display.esp reads the text in
+% place, from the gap buffer, and only near the point, so a key costs the
+% screen's codes and not the whole text.  For it the buffer keeps:
+%   - `lines`, the number of codes 10 in the text (put/4 and cut/3 count
+%     the codes they put in or cut out, load_file/2 counts the file's;
+%     reset/1 makes it 0), so line_count/2 and the mode line's line
+%     count need no walk;
+%   - `low`, the lowest position changed since the display `low_for`
+%     (0: none) last drew the buffer (changed/2 lowers it).  A position
+%     below `low` is where it was, and so is the line it starts: the
+%     display keeps such a line start from its last drawing and counts
+%     from it, not from the text's start.
+% Nothing in the held code or the manuals says how Pmacs redisplays
+% (psi/readme/pmacs_program.md, docs/simpos/subsystems/pmacs.md: the
+% screen form only, from screenshots); Emacs keeps a buffer's text in a
+% gap and redisplays from what changed (OURS analogy, IPSJ 114007
+% "Emacs-like").
+% INTERPOLATED (representation OURS): the note above.
+attribute lines := 0, low := 0, low_for := 0;
+
+% :raw(B, S, Gap, GapEnd) -- OURS selector: the gap buffer as it is (made
+% from the list if there is none yet): the text's position I is S's
+% element I below Gap, else element I + GapEnd - Gap.
+% INTERPOLATED (selector and body OURS): see THE REDISPLAY'S BOOKKEEPING.
+:raw(B, S, G, E) :- gapped(B), S = B!buf, G = B!gap, E = B!gap_end;
+
+% :unchanged_below(B, D, Low) -- OURS selector: every position below Low
+% is unchanged since display D last drew B (0 when another display drew
+% it since, or D never did).
+% INTERPOLATED (selector and body OURS): see THE REDISPLAY'S BOOKKEEPING.
+:unchanged_below(B, D, Low) :- B!low_for == D, !, Low = B!low;
+:unchanged_below(_, _, 0);
+
+% :drawn(B, D) -- OURS selector: display D has drawn B as it is now.
+% INTERPOLATED (selector and body OURS): see THE REDISPLAY'S BOOKKEEPING.
+:drawn(B, D) :- value(B!length + 1, L), B!low := L, B!low_for := D;
 
 local
 
@@ -412,8 +453,9 @@ pool_in(Class, B) :-
 
 value(V, V);
 
-% pmacs.md (2026-11-27): the lines of a text
-lines([], N, N);
+% pmacs.md (2026-11-27): the lines of a text (2026-12-08: N0 plus the
+% codes 10 in it; the cut OURS, see THE REDISPLAY'S BOOKKEEPING)
+lines([], N, N) :- !;
 lines([10 | R], N0, N) :- !, lines(R, N0 + 1, N);
 lines([_ | R], N0, N) :- lines(R, N0, N);
 
@@ -504,7 +546,7 @@ at_column(S, _, Col, P) :- value(S + Col, P);
 codes(_, I, N, []) :- I >= N, !;
 codes(S, I, N, [C | Cs]) :- string_element(S, I, C), codes(S, I + 1, N, Cs);
 
-append([], L, L);
+append([], L, L) :- !;
 append([X | R], L, [X | T]) :- append(R, L, T);
 
 drop(L, 0, L) :- !;
@@ -530,11 +572,20 @@ whole(B, T) :-
 put(B, P, Codes, N) :-
         gapped(B), gap_to(B, P), room(B, N),
         S = B!buf, put_codes(Codes, S, B!gap, G),
-        B!gap := G, B!text := stale;
+        B!gap := G, B!text := stale,
+        lines(Codes, B!lines, L), B!lines := L;
 
+% (2026-12-08) the codes 10 cut out counted first: with the gap at To,
+% the codes From .. To-1 are the string's elements From .. To-1
 cut(B, From, To) :-
         gapped(B), gap_to(B, To),
+        tens(B!buf, From, To, 0, K), B!lines := B!lines - K,
         B!gap := From, B!text := stale;
+
+% the codes 10 among S's elements I .. To-1, plus K0
+tens(_, I, To, K, K) :- I >= To, !;
+tens(S, I, To, K0, K) :- string_element(S, I, C), C == 10, !, tens(S, I + 1, To, K0 + 1, K);
+tens(S, I, To, K0, K) :- tens(S, I + 1, To, K0, K);
 
 % the gap buffer made from the list (the gap at the end, 64 codes of room)
 gapped(B) :- B!buf \== 0, !;
@@ -543,7 +594,7 @@ gapped(B) :-
         new_string(S, Cap, 16), put_codes(B!text, S, 0, _),
         B!buf := S, B!gap := N, B!gap_end := Cap;
 
-put_codes([], _, I, I);
+put_codes([], _, I, I) :- !;
 put_codes([C | Cs], S, I, I2) :-
         set_string_element(S, I, C), value(I + 1, I1), put_codes(Cs, S, I1, I2);
 
@@ -585,7 +636,12 @@ copied(S, F, S2, T, K) :-
 
 % a change at P: the screen is right only up to P (window M10: and the
 % buffer is modified)
-changed(B, P) :- B!modified := 1, lowered(B, P);
+changed(B, P) :- B!modified := 1, lowered(B, P), low_mark(B, P);
+
+% (2026-12-08) the lowest change since a display drew the buffer (see
+% THE REDISPLAY'S BOOKKEEPING)
+low_mark(B, P) :- P < B!low, !, B!low := P;
+low_mark(_, _);
 
 lowered(B, P) :- P < B!valid, !, B!valid := P;
 lowered(_, _);

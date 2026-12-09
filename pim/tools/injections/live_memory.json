@@ -1,0 +1,79 @@
+{
+  "tests": [
+    "psi/test_live.py::test_leaf_cuts,test_pmacs_fails_back,test_long_edit"
+  ],
+  "injections": [
+    {
+      "name": "J1_recursive_loop",
+      "file": "psi/standin/editor_command_interpreter.esp",
+      "old": "loop(I) :- I!fails_back == 1, !, failing_loop(I);",
+      "new": "loop(I) :- I!fails_back == 2, !, failing_loop(I);",
+      "expect": [
+        "test_pmacs_fails_back"
+      ]
+    },
+    {
+      "name": "J2_display_append_uncut",
+      "file": "psi/standin/pmacs_display.esp",
+      "old": "append([], L, L) :- !;\nappend([X | R], L, [X | T]) :- append(R, L, T);\n\nend.",
+      "new": "append([], L, L);\nappend([X | R], L, [X | T]) :- append(R, L, T);\n\nend.",
+      "expect": [
+        "test_leaf_cuts"
+      ]
+    },
+    {
+      "name": "J3_unpeel_uncut",
+      "file": "psi/standin/coordinator.esp",
+      "old": "unpeel([]) :- !;",
+      "new": "unpeel([]);",
+      "expect": [
+        "test_leaf_cuts"
+      ]
+    },
+    {
+      "name": "J4_cut_keeps_line_count",
+      "file": "psi/standin/editor_text_buffer.esp",
+      "old": "B!lines := B!lines - K,",
+      "new": "B!lines := B!lines,",
+      "expect": [
+        "test_long_edit"
+      ]
+    },
+    {
+      "name": "J5_rows_kept_from_top",
+      "file": "psi/standin/pmacs_display.esp",
+      "old": "first_changed(_, _, _, _, Low, _, Top, LS, Ln, R, LS) :- Low >= LS, !, value(Ln - Top, R);",
+      "new": "first_changed(_, _, _, _, Low, TP, Top, LS, Ln, R, LS) :- Low >= TP, !, value(Ln - Top, R);",
+      "expect": [
+        "test_long_edit"
+      ]
+    },
+    {
+      "name": "J6_stale_anchor_used",
+      "file": "psi/standin/pmacs_display.esp",
+      "old": "near(D, anchor, Low, A, L) :- D!lpos =< Low, !,",
+      "new": "near(D, anchor, Low, A, L) :- D!lpos >= 0, !,",
+      "expect": [
+        "test_long_edit"
+      ]
+    },
+    {
+      "name": "J7_mode_key_without_lines",
+      "file": "psi/standin/pmacs_display.esp",
+      "old": "        D!mlines == Lines, D!mtop == Top,",
+      "new": "        D!mtop == Top,",
+      "expect": [
+        "test_long_edit"
+      ]
+    },
+    {
+      "name": "J8_exit_never_ends_failing_loop",
+      "file": "psi/standin/editor_command_interpreter.esp",
+      "old": "iteration(I, Done), Done == 1, !",
+      "new": "iteration(I, Done), Done == 2, !",
+      "expect": [
+        "test_pmacs_fails_back"
+      ]
+    }
+  ]
+}
