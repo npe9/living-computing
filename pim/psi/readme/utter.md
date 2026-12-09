@@ -92,9 +92,10 @@ and `tour.ptf`, in `package.dir`'s order. They are loaded before login
 (OURS). INSTALL 2.1 copies the text files of `source/Tour` and
 `source/sit`, with trailing NULs dropped (MEASURED: sit_1.txt is 28
 bytes of text and 100 NULs). INSTALL 3 adds the worlds `tour` and `sit`
-to this session's login.com. Fonts: the kanji font is held nowhere, so
-MENDELS's substitute is used (owner decision 2026-12-03); kanji are
-drawn as boxes.
+to this session's login.com. Fonts: kanji_16 is psi/kanji_font.py's 16-dot
+JIS font (held grape_16 glyphs, Shinonome for level 2; 2026-12-09),
+installed by mendels.install_fonts, so the screens draw kanji; text in
+a few window labels (the turn window's title) are still boxes.
 
 At each initialize, `tt_belief_manager` catalogues
 `source/Tour/tour_bel.esp` through the held `spec_ds` copy of
