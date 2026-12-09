@@ -703,8 +703,15 @@ suite at the end.
   `PimKl1PuWords.bsv` and gated by a MODE register the recorder sets from
   pu.py's own sets. New lockstep runs na_run, f4_count, f4_boot,
   f4_seg (13 segments since F4's fourth milestone) and the on-sweep: 22
-  runs, every word and stop equal; image-2 coverage 1220 -> 1724. Next batch: u3e_packet's words, and
-  the unreached fam mechanisms listed there.
+  runs, every word and stop equal; image-2 coverage 1220 -> 1724.
+- Status (2026-12-09, second batch, `ref/pu/readme/u4a.md` "F5 second
+  batch"): the packet group (`u3e_packet.admitted`: DR with WRBF, MCF 30
+  '++ sr', JMPF 8 on cond tag0, the flag exsw02) is in `PimKl1Pu.bsv`
+  under MODE bit 2; u3e_packet's 8 probes are lockstep run `pkt` (1378
+  words, its 3 stops equal): 23 runs, every word and stop equal; image-2
+  coverage 1724 -> 1893. The unmirrored fam mechanisms are still reached
+  by no lockstep run (only the sweeps); they wait for a run that reaches
+  them (F4's later segments), then U4's swap.
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.

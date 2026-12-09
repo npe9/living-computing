@@ -149,3 +149,44 @@ way.
   method patches of FAMB6 / FAMA5-7 / FAMB3-4. The packet group
   (`u3e_packet`: DR_SEL_WRBF, MCF_30_SR, JMPF8_TAG0, exsw02) is the next
   batch; its MODE bit 2 is wired but has no words yet.
+
+## F5 second batch: the packet group in the Bluespec PU (2026-12-09)
+
+The readings `u3e_packet.admitted()` puts into pu.py's sets while a probe
+runs (F3 (C) past 4828) are mirrored in `bsv/PimKl1Pu.bsv`, gated by MODE
+bit 2 (`pkt`), their words generated into `PimKl1PuWords.bsv` as before.
+
+- New Bluespec readings: S1 select 0 = DR at `DR_SEL_WRBF_WORDS` (4828,
+  whatever the word's WRBF, as pu.read_sel); MCF EM1 30 '++ sr' (R01 + 1)
+  at `MCF_30_SR_WORDS` (41fd-4200; stop reason 69 when R01 is not a known
+  value); JMPF 8 'goto if cond' at `JMPF8_TAG0_WORDS` (4258); the flag
+  exsw02 (`PACKET_MCF_FLAGS` set / reset, MCF 0a / 02 sub 17, and
+  `PACKET_FLAG_CONDS` 17, as a condition and as a JMPF 8 flag goto), flag
+  index 14, after the sorted thirteen. The other packet words (CND1,
+  J1_CNDF, shifts, ADF 3, sub_with_one, S2 immediate with WRBF, DSTF e jr,
+  goto jr) are word lists for mechanisms the first batch mirrored.
+- New lockstep run group `pkt`: `u3e_packet.PROBES`, each a copy of u3e's
+  state at 1157 (OURS order, as the probes are pinned), every cell an
+  initial poke, checked against `u3e_packet.PINNED`: 8 PU instances, 1378
+  held words, the three pinned stops (46f0 and 4833 a read of memory never
+  written, 11f9 JMPF 9 with no usable condition) equal. `sweep_on` has the
+  pkt group in too (MODE 7): 21501 records, 2054 stops, all identical.
+- Result: 23 runs, every held word and stop equal; Bluespec coverage of
+  image 2 1724 -> 1893 words (the receive routine 46eb-4710, the poll
+  035c-0366, START's network set-up, the event arm and past 4828 to 11f9).
+- The fam mechanisms still not mirrored (the first batch's list) are
+  reached by no lockstep run. Their words (`f4_count.apply_families`'
+  additions to unmirrored sets: 3439, 35f0, 366b-367e, 36c3, 36f7, 3727,
+  3731, 3765, 3768, 377b, 3784, 37b6, 37f5, 50be, 6051) appear only in the
+  two sweeps' output; and f4_count / f4_boot / f4_seg, which run with every
+  family applied (the method patches too), match word for word. The fam
+  flag readings (synth_float's exsw01 / exsw02, MCF sub 16 / 17 and
+  conditions 16 / 17; synth_scsi's GMI condition 1c) stay unmirrored under
+  MODE bit 1: the Bluespec exsw02 is gated on bit 2 alone (the same
+  reading as fam's exsw02, which no fam run reaches).
+- Injections (OBSERVED in `u4_lockstep.py`'s docstring): 9 new, 8 caught
+  (the pkt gate by the sweep at 46f1; DR with WRBF, MCF 30 off and + 2,
+  TAG0 off, exsw02 set inverted / MCF off / condition off by sweep_on and
+  pkt.01, DR also by pkt.00). `f5_exsw02_jmpf8_off` is UNCAUGHT: no word of
+  the WCS has JMPF 8 with CNDF 7 EM1 17, so the JMPF 8 flag-goto arm for
+  exsw02 (pu.py's RULES['jmpf8_flag']) is mirrored but unreachable.

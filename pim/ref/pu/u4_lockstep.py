@@ -146,6 +146,23 @@ more segments: f5_ir_s2_untagged 5, f5_keep_mdr2_off 6, f5_multiway_off
 mul_jr_plus1_bsv 10, mul_jr_same_bsv 7, alf2_all_stop 18, alf2_em2_9_high
 14, cjump_ab_reversed 49, cnd5_inverted 39, cts_column_k 28,
 sc2_rotate_4k 29.
+
+F5 second batch (2026-12-09; the run list adds pkt, u3e_packet's 8 probes,
+and sweep_on has the pkt group in).  OBSERVED, first differing word:
+  f5_pkt_gate_on     1 run FAIL: the pkt CND1 words on without MODE bit 2
+                     (wCnd1(rdg | 4)): the sweep at 46f1
+  f5_dr_sel_wrbf_off 3 runs FAIL: sweep_on, pkt.00 (event_arm) and pkt.01
+                     (event_arm_c9) at 4828
+  f5_mcf30_off       2 runs FAIL: sweep_on and pkt.01 at 41fd (#66)
+  f5_mcf30_plus2     2 runs FAIL: sweep_on and pkt.01 at 41fd (R01)
+  f5_tag0_off        2 runs FAIL: sweep_on and pkt.01 at 4258 (#83)
+  f5_exsw02_set_inverted 2 runs FAIL: sweep_on at 3775, pkt.01 at 41f0
+  f5_exsw02_mcf_off  2 runs FAIL: sweep_on at 3775, pkt.01 at 41f0 (#66)
+  f5_exsw02_cond_off 2 runs FAIL: sweep_on at 378f, pkt.01 at 42d5 (#53)
+  f5_exsw02_jmpf8_off NOT caught (UNCAUGHT): no word of the WCS has JMPF 8
+                     with CNDF 7 EM1 17; the arm mirrors pu.py's
+                     RULES['jmpf8_flag'] 'goto' for FLAG_CONDS 17 and no
+                     held word can reach it
 """
 import contextlib
 import copy
@@ -1464,7 +1481,7 @@ INJECT = {
 }
 
 
-UNCAUGHT = {'wsel_d_no_upper', 'f5_const_em1_off', 'f5_low5_off'}
+UNCAUGHT = {'wsel_d_no_upper', 'f5_const_em1_off', 'f5_low5_off', 'f5_exsw02_jmpf8_off'}
 
 
 def inject(name):

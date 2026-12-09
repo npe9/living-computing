@@ -65,7 +65,7 @@ function Vector#(8, Maybe#(PV)) setW(Vector#(8, Maybe#(PV)) l, WrIx k, PV x);
   return l;
 endfunction
 
-// the flags (u4_lockstep.FLAGS, sorted by name)
+// the flags (u4_lockstep.FLAGS: sorted by name, then exsw02 appended at 14, F5 second batch)
 typedef 15 NFlags;
 typedef Bit#(4) FlIx;
 FlIx fCGCF = 0; FlIx fCOL = 1; FlIx fMRP = 2; FlIx fPMPF = 3; FlIx fSUSPF = 4; FlIx fCsbrk = 5;

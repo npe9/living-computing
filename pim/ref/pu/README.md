@@ -49,7 +49,7 @@ the page your task names. Each page is history, dated, newest last.
 | [`readme/u3.md`](readme/u3.md) | 438 | U3: several goals on the held scheduler, the boot held, suspend and resume |
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
-| [`readme/u4a.md`](readme/u4a.md) | 151 | U4a: the Bluespec PU in lockstep |
+| [`readme/u4a.md`](readme/u4a.md) | 192 | U4a: the Bluespec PU in lockstep |
 | [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
 | [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
 | [`readme/f4.md`](readme/f4.md) | 817 | F4 (docs/pu_fast_plan.md): the engine profile (the written-cells compare, the decode cache, PU deepcopy), the counted run on held ipl:boot0/0 (`f4_count.py`), new_string past 7 cells (1f07-1f0a); second milestone: boot0 to 257, boot/0 to 27 (the two-reference chain), string_operation and enqueue_goal_to_processor, decision 10's families check; third milestone: segmented runs to "Shell>>" (`f4_segments.py`), the ranked stop list, one REFx hop; fourth milestone: the REF arms, four routines, `f4_arms.py`, the poison singletons |
