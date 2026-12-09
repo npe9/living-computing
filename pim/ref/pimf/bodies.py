@@ -1,6 +1,7 @@
 """pimf: built-ins and collects (b_*, integer, and, hash, new_atom,
 display_console, collect_*, put_variable,
 put_constant).  See pimf.py for the labels."""
+import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD
 from guards import sderef, free_refo, fail_alt
 
@@ -107,6 +108,22 @@ def collect_vector_3016(m):
     R19 / R1a) and 3, 5, 6 (306b-306e) read, NOT run"""
     w = m.A(m.x)
     if w[0] & 1 and VECT0 <= w[0] <= VECT0 + 15:
+        return
+    if w[0] == VECT0 + 4 and 'collect_v2_off' not in pimf.INJECTED:
+        # F4 second milestone (boot0 instruction 155, HELD: 3012 -> 306a):
+        # a VECT2o, the one reference, back on R1a (the two-cell list, as
+        # collect_list): its cell 0 := R1a's word, R1a := {R1a's tag, it}
+        h = m.R(0x1a)
+        m.setM(w[1], h)
+        m.setR(0x1a, (h[0], w[1]))
+        return
+    if w[0] == VECT0 + 6 and 'collect_v3_off' not in pimf.INJECTED:
+        # F4 second milestone (boot0 instruction 190, HELD: 3012 -> 306b ->
+        # 3078-307c): a VECT3o onto the size-3 list (10 : 3), as size 4's
+        head = 0xa0000003
+        old = m.M(head)
+        m.setM(head, (VECT0 | 1, w[1]))
+        m.setM(w[1], old)
         return
     if w[0] != VECT0 + 8:
         raise Unreached('collect_vector of %s' % fmt(w))

@@ -78,7 +78,8 @@ def get_integer_3840(m):
     k = (INT, sx16(m.c16) & M32)
     kind, w, refs = chain_end(m, m.A(m.x))
     if kind == 'var':
-        if 'gi_mrb_reg' in pimf.INJECTED and any(r[0] == REFx for r in refs):
+        if ('gi_mrb_reg' in pimf.INJECTED or 'gi_mrb_reg' in pimf.FOLLOW_WORDS) \
+                and any(r[0] == REFx for r in refs):
             k = (INT | 1, k[1])                 # injection: PDSS's register MRB
         m.setM(w[1], k)
         return

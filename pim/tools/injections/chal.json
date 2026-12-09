@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/chal.md (CHAL, IFS No.15, 2026-12-08): the reader, compiler, writer, machine and model rules the CHAL session needed; re-run by tools/inject_run.py; pool_no_system_ops runs the units only: without the system operators the session never ends and the whole file TIMEOUTs (OBSERVED 2026-12-08, 900 s, twice)",
+ "about": "psi/readme/chal.md (CHAL, IFS No.15, 2026-12-08): the reader, compiler, writer, machine and model rules the CHAL session needed; re-run by tools/inject_run.py",
  "tests": [
   "psi/test_chal.py"
  ],
@@ -30,10 +30,11 @@
    "old": "    for name, typ, p in SYSTEM_OPS:\n        ops.setdefault",
    "new": "    for name, typ, p in []:\n        ops.setdefault",
    "expect": [
-    "test_pool_default"
-   ],
-   "tests": [
-    "psi/test_chal.py::Units,Package"
+    "test_before_soft",
+    "test_listed_differences",
+    "test_pool_default",
+    "test_runs_to_halt",
+    "test_solutions_are_the_readme"
    ]
   },
   {

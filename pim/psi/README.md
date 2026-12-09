@@ -71,12 +71,64 @@ members, are refused.
 
 <!-- end verbatim -->
 
+SIMPOS live, one command: `tools/simpos.sh` ("Using SIMPOS live" below).
+
 Also in `../run_tests.sh`: `test_fep_bridge.py` (the FEP bridge to
 PIMOS on `ref/pimm/pimm.py`), `test_mendels.py` (MENDELS, the replay of
 `mendels_tapes/doc.json`), `test_mendels_drive.py` (the OURS drives of
 MENDELS's screens). `../tools/quick_checks.sh` runs every
 `psi/test_*.py`, `test_winfb.py`, `test_winscan.py` and `test_esp_census.py`
 among them.
+
+## Using SIMPOS live (2026-12-08)
+
+One command, from `pim/` (it builds `../tools/winview` on first use; SDL2
+from Homebrew, `brew install sdl2 pkg-config`):
+
+    tools/simpos.sh                 # boots to the debugger's listener (about 1 s)
+    tools/simpos.sh --start none    # the bare screen: open the system menu yourself
+    tools/simpos.sh --program exshow   # the held exshow.esp in Pmacs (M10 harness)
+
+It runs `tools/simpos_live.py live` under `pypy3` when installed, else
+`python3` (`SIMPOS_PY=python3 tools/simpos.sh` chooses; `--pimos` runs
+under python3, as the PIMOS checkpoint leg was not run under pypy3). Close the
+window to stop. Everything you see is the stand-in SIMPOS on kl0
+(SCAFFOLDING: the `simpos##` classes are OURS / INTERPOLATED / PRINTED
+stand-ins, labelled in `standin/*.esp`; no PIMOS is run, the login is
+local as `pmpsi`).
+
+What to do:
+- **The system menu**: the right button twice on the background (the
+  PSI's mouse#rr). `debugger`, `pmacs`, `librarian` and `Login PIMOS`
+  work; `Pseudo Multi-PSI` starts (not examined here). `file`, `shell`,
+  `spooler`, `pattern editor` and `(Pseudo)Multi-PSI Installer` have no
+  stand-in class (`library get_class_object/3: ... is not loaded`): the
+  click is refused, shown in the title bar, and taken back (the session
+  replays from boot without it). Each item clicked headless after both
+  starts, 2026-12-08.
+- **The debugger** (the default start): type a goal after `:- ` and
+  RETURN, e.g. `:create(#process,P).` gives `> Success !!`. TM-134 p71's
+  login dialogue and the tutorial's `:new(#hypocycloid_drawer,Object1).`
+  / `:initiate(Object1).` work (the second needs the class compiled).
+- **Pmacs** (`pmacs` item, then sweep the window: left click, move, left
+  click; from either start): type text; C-f C-b C-n C-p C-a C-e C-d C-k, Backspace,
+  RETURN, C-x C-w (write file), C-x C-f (find file), C-x C-s (save),
+  C-x C-z (exit); the right button gives the EDITOR MENU.
+- **The TM-134 tutorial** (`tutorial.py`'s script, by hand): in Pmacs
+  type `tutorial/trigonometric_function.esp` from its `class` line and
+  C-x C-w `trigonometric_function.esp`; then the `librarian` item, its
+  Catalogue (class name, RETURN, file name, RETURN) and Compile (class
+  name, RETURN); then `debugger` and the goals above.
+- **Clicks are the PSI's**: two clicks of one button within 400 ms are
+  a double; leave a moment between left clicks. Option + left is the
+  middle button (the window manipulator).
+
+How fast: boot to the listener about 1 s; a key in Pmacs about 13 ms
+(pypy3, warm) or 48 ms (python3) on a 2-3 thousand character buffer. A
+refused menu item replays the whole session from boot (slow late in a
+session); memory grows about 2 MB a key typed in Pmacs. The numbers,
+what was changed for speed, and the remaining costs:
+[`readme/live_speed.md`](readme/live_speed.md).
 
 ## Where things are (since 2026-11-30)
 
@@ -107,6 +159,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
 | [`readme/chal.md`](readme/chal.md) | 105 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
+| [`readme/live_speed.md`](readme/live_speed.md) | 96 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic

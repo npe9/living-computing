@@ -1787,5 +1787,81 @@ class Census(unittest.TestCase):
             'missing opcode blt 63': 2})
 
 
+class SlotListSharing(unittest.TestCase):
+    """resolve_value's sharing (2026-12-08, speed, OURS): a slot's list is
+    stored with its bound variables' VALUES (step 3k); a list cell
+    resolve_value made, with no variable along its spine or in its list
+    cars, is marked and shared by the next store instead of copied (a
+    queue's [X | Q!back], Q!objects := E).  What is stored is the same
+    as before.  Injections, OBSERVED (2026-12-08, each into a copy of
+    kl0.py restored with cp and checked with cmp; this file run):
+      S1 a cell marked whatever its car (a variable car marked too):
+         test_variable_car_not_shared FAIL, nothing else.
+      S2 the marked fast path off (every store copies, as before):
+         test_marked_tail_shared FAIL, nothing else.
+      S3 a frozen list returned as it is: test_frozen_mark_dropped FAIL,
+         nothing else.
+    The decoded-cell cache (exec1 by pc, the same date) is pinned by
+    test_trace_sees_every_cell: a warm run (cells decoded) shows the trace
+    hook every cell a cold run does.  Injections, OBSERVED (2026-12-08,
+    test_kl0, test_espc, test_mendels, test_boot_route, test_tutorial run):
+      D1 the cached path taken with a trace hook set: this test FAIL,
+         nothing else (before this test, nothing caught it).
+      D2 the cache keyed by the offset only (cells of two classes mixed):
+         most tests of all five files fail or error."""
+
+    def test_marked_tail_shared(self):
+        m = machine()
+        v = K.Var()
+        q = m.resolve_value(K.Cons(1, K.Cons(v, K.NIL)))
+        v.ref = 2
+        q = m.resolve_value(K.Cons(1, K.Cons(2, K.NIL)))
+        q2 = m.resolve_value(K.Cons(0, q))
+        self.assertIs(K.deref(q2.args[1]), q)
+        self.assertIs(m.resolve_value(q), q)
+        self.assertEqual(repr(q2), '[0,1,2]')
+
+    def test_variable_car_not_shared(self):
+        m = machine()
+        x, y = K.Var(), K.Var()
+        t = m.resolve_value(K.Cons(x, K.Cons(3, K.NIL)))
+        self.assertIs(t.args[0], x)          # unbound: the variable itself
+        x.ref = 7
+        t2 = m.resolve_value(t)
+        self.assertIsNot(t2, t)              # a variable car: copied again
+        self.assertEqual(t2.args[0], 7)      # with the value, not the variable
+        # a list car holding a variable is not marked either
+        u = m.resolve_value(K.Cons(K.Cons(y, K.NIL), K.NIL))
+        y.ref = 5
+        self.assertEqual(K.deref(m.resolve_value(u).args[0]).args[0], 5)
+        self.assertIsNot(K.deref(m.resolve_value(u).args[0]).args[0], y)
+
+    def test_trace_sees_every_cell(self):
+        recv = K.ClassRef('paragraph##paragraph_version')
+
+        def traced(m):
+            seen = []
+            m.trace = lambda code, c: seen.append((code.id, c[0]))
+            try:
+                self.assertEqual(len(send(m, recv, 'get_version', K.Var())), 1)
+            finally:
+                m.trace = None
+            return seen
+        cold = traced(K.Machine(machine().lib))      # nothing decoded yet
+        warm = K.Machine(machine().lib)
+        send(warm, recv, 'get_version', K.Var())     # every cell decoded
+        self.assertGreater(len(warm.dec), 0)
+        self.assertGreaterEqual(len(cold), 4)
+        self.assertEqual(traced(warm), cold)
+
+    def test_frozen_mark_dropped(self):
+        m = machine()
+        f = K.Cons(1, K.NIL)
+        f.frozen = True
+        r = m.resolve_value(f)
+        self.assertIsNot(r, f)
+        self.assertFalse(getattr(r, 'frozen', False))
+
+
 if __name__ == '__main__':
     unittest.main()

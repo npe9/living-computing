@@ -4027,6 +4027,15 @@ end.'''
         #   K12 create/3 without add_child: test_step3j_supervisor FAIL,
         #      nothing else.
         #   test_kl0.py stayed OK in K4-K12.
+        #   K4 re-run 2026-12-08 (resolve_value gained its shared-tail
+        #      path; the stand-ins have grown since): this file 14 FAIL and
+        #      2 ERROR (test_step3k_b4 [this test], test_win_m7_save_areas;
+        #      FAIL test_step3f_window_protocol, test_step3j_supervisor,
+        #      test_step3l_b7, test_step3m_keyboard, test_step3m_local_login,
+        #      test_win_m4_console, m5_bridged_screen, m6_selection,
+        #      m7_console_move, m8_copy, test_win_pmacs_syntax x4); test_kl0
+        #      SlotListSharing 2 FAIL; test_mendels 13 FAIL 4 ERROR,
+        #      test_boot_route 1 FAIL 1 ERROR, test_tutorial setUpClass.
         # 60 close: {16, 1}; the device process resigns its program and
         # dies (status nil); the boot process ends after its get
         m, s = self.b4_run(60)

@@ -1,0 +1,201 @@
+"""pimf: the routines F4's counted run adds (docs/pu_fast_plan.md F4,
+second milestone, 2026-12-08; ref/pu/readme/f4.md).  See pimf.py for the
+labels.
+
+Written from the built-ins' contracts (VPIM, PDSS, the PIMOS manual), NOT
+from the held words, so that the compare with ref/pu at every routine
+boundary is not circular.  Where the held words decide something the
+contract leaves open (the in-place update, the scratch registers), the
+routine follows the words and says so (HELD-derived); where they
+disagree with VPIM / PDSS, that is a FINDING in f4.md, never an
+assumption added here to match.
+
+Arms not run raise Unreached.
+"""
+import pimf
+from pimf import routine, Unreached, fmt, INT, STRG, UNDF, REF
+from vector import second_w4, body_operand, vector_parts, string_parts
+
+# The 16 operations, op(S1, S2) element by element: VPIM
+# klb_body_blt_struct.psl.c kblt_b_binary_string_operation's table
+# (1373-1389: input (S2, S1), output; HELD-SOURCE), the same as the
+# PIMOS manual's "General String Operations" and pimm.py STRING_OPS.
+STRING_OPS = [
+    lambda a, b: 0,          lambda a, b: a & b,     lambda a, b: ~a & b,
+    lambda a, b: b,          lambda a, b: a & ~b,    lambda a, b: a,
+    lambda a, b: a ^ b,      lambda a, b: a | b,     lambda a, b: ~(a | b),
+    lambda a, b: ~(a ^ b),   lambda a, b: ~a,        lambda a, b: ~a | b,
+    lambda a, b: ~b,         lambda a, b: a | ~b,    lambda a, b: ~(a & b),
+    lambda a, b: -1]
+
+
+def _elem(word, size, k):
+    """element k of a word (element 0 at the top, as vector.string_elem)"""
+    per = 32 // size
+    return (word >> (32 - size * (k % per + 1))) & ((1 << size) - 1)
+
+
+@routine('string_operation')
+def string_operation_5400(m):
+    """two cells (w4 in the second): string_operation(Op = A[x], V = A[y],
+    ^NewS1 = A[z], ^NewS2 = A[w4]), the compiler's form of
+    binary_string_operation(Op, S1, P1, Len, S2, P2, NewS1, NewS2) with
+    V = {P1, S1, Len, P2, S2} (pimm.py i_string_operation, from
+    library/compiler/blt.kl1 specialPredicate).
+
+    Contract (VPIM kblt_b_binary_string_operation, klb_body_blt_struct.psl.c
+    1315-1850, HELD-SOURCE): Op an integer 0..15, else out_of_bounds; S1,
+    S2 strings, P1 + Len <= |S1|, P2 + Len <= |S2|, equal element sizes,
+    else the exception; an unbound input suspends.  f_CopyStringMRB
+    (f_reduce_string_ope.psl.c 123-137): S1 with its MRB off is updated IN
+    PLACE (NewS1 is S1 itself), with it on a copy is made first.  Then for
+    each of Len elements S1[P1 + i] := Op(S1[P1 + i], S2[P2 + i]); the
+    reads are not affected by the writes when S1 and S2 overlap (the
+    note at 1394-1430); NewS2 := S2.
+
+    Run here (the counted run's shape, instruction 71; SYNTHETIC shapes in
+    f4_count.py --string-ops): Op 0..15, the five-element vector, S1 with
+    its MRB off, every element held directly.  The arms that raise: the
+    unary (three) and shifting (four) vectors, S1 with its MRB on (the
+    copy), an element that is a reference or unbound (the suspension),
+    and every exception.
+
+    HELD-derived (the held words, labelled; f4.md): the vector's five
+    cells are written back as read (540c-5424, '[MAR1++] <- MDR1');
+    the scratch registers at the end: R02 := the instruction word's value
+    (5431 'ir' -> 5433), R06 := it + 1 (5438 rfar, then 5439's '++ rfar'),
+    R03 := 0 (the copy loop's lc spent), R04 := pc + 2 (5434)."""
+    w4 = second_w4(m)
+    op = body_operand(m, m.x, 1)
+    if op[0] != INT:
+        raise Unreached('string_operation: Op %s (the suspension or the exception)' % fmt(op))
+    if op[1] > 15:          # unsigned (5403's carry): a negative Op too
+        raise Unreached('string_operation: Op %d (out_of_bounds, the exception)' % op[1])
+    v = body_operand(m, m.y, 2)
+    parts = vector_parts(m, v)
+    if parts is None:
+        raise Unreached('string_operation: %s is not a vector (the exception)' % fmt(v))
+    base, n = parts
+    if n != 5:
+        raise Unreached('string_operation: a vector of %d (the unary / shifting forms) not run' % n)
+    e = [m.M(base + i) for i in range(5)]
+    for w in e:
+        if w[0] & ~1 in (REF, UNDF) or w[0] in (0x0a, 0x0b, 0x28):
+            raise Unreached('string_operation: an element %s (the suspension) not run' % fmt(w))
+    p1, s1, ln, p2, s2 = e
+    for w in (p1, ln, p2):
+        if w[0] != INT:
+            raise Unreached('string_operation: an element %s (the exception)' % fmt(w))
+    for w in (s1, s2):
+        if w[0] & ~1 != STRG:
+            raise Unreached('string_operation: %s is not a string (the exception)' % fmt(w))
+    if s1[0] & 1:
+        raise Unreached('string_operation: S1 with its MRB on (f_CopyStringMRB\'s copy) not run')
+    size1, n1 = string_parts(m, s1)
+    size2, n2 = string_parts(m, s2)
+    if size1 != size2:
+        raise Unreached('string_operation: element sizes %d, %d (the exception)' % (size1, size2))
+    if p1[1] + ln[1] > n1 or p2[1] + ln[1] > n2 or p1[1] >> 31 or p2[1] >> 31 or ln[1] >> 31:
+        raise Unreached('string_operation: P1 %d, Len %d, P2 %d outside (the exception)'
+                        % (p1[1], ln[1], p2[1]))
+    for i in range(5):
+        m.setM(base + i, e[i])
+    size, per = size1, 32 // size1
+    mask = (1 << size) - 1
+    fn = STRING_OPS[op[1]]
+    b = [_elem(m.M(s2[1] + 1 + (p2[1] + i) // per)[1], size, p2[1] + i) for i in range(ln[1])]
+    a = [_elem(m.M(s1[1] + 1 + (p1[1] + i) // per)[1], size, p1[1] + i) for i in range(ln[1])]
+    if 'strop_low_first' in pimf.INJECTED:      # the injection: element 0 at the bottom
+        a.reverse()
+    words = {}
+    for i in range(ln[1]):
+        k = p1[1] + i
+        ad = s1[1] + 1 + k // per
+        w = words.get(ad, m.M(ad)[1])
+        sh = size * (per - 1 - k % per)
+        words[ad] = w & ~(mask << sh) & 0xffffffff | (fn(a[i], b[i]) & mask) << sh
+    for ad in sorted(words):
+        m.setM(ad, (INT, words[ad]))
+    m.setA(m.z, s1)
+    m.setA(w4, s2)
+    # R02 / R06: the instruction word and + 1, its tag carried (5431 reads
+    # rassy's 'ir', the whole word with its tag, decision 8's IR_S2_WORDS
+    # reading; HELD-derived)
+    m.setR(2, (m.cell[0], m.cell[1]))
+    m.setR(6, (m.cell[0], (m.cell[1] + 1) & pimf.M32))
+    # R03, the copy loop's lc at the end (HELD-derived, from the counted
+    # run's shape and the SYNTHETIC shapes of f4_count.py --string-ops):
+    # 554d-5554 set it to the S1 words spanned less one; Op 5 (S1 kept)
+    # skips the loop and leaves it; the loops of the ops that read both
+    # strings with the two element offsets in a word differing (54ba-54be,
+    # one call of 555f per word) leave 1 when S1 spans two words or more;
+    # every other path counts it to 0
+    span = (p1[1] + ln[1] - 1) // per - p1[1] // per if ln[1] else 0
+    if 'strop_r03_zero' in pimf.INJECTED:
+        r03 = 0
+    elif op[1] == 5:
+        r03 = span
+    elif op[1] not in (0, 3, 12, 15) and (p1[1] - p2[1]) % per and span:
+        r03 = 1
+    else:
+        r03 = 0
+    m.setR(3, (INT, r03))
+    m.jump(m.pc + 2)
+
+
+
+PENO_CELL = 0xa0000000      # (10 : 0) peno, this PE's number (psi/csp_after_start INIT_PENO)
+
+
+@routine('enqueue_goal_to_processor')
+def enqueue_goal_to_processor_4c67(m):
+    """two cells: enqueue_goal_to_processor x, label, the arity in the next
+    cell's top byte (pimm.py i_enqueue_goal_to_processor; VPIM
+    klb_enqueue_to_processor, klb_fork.psl.c 406-497, and i_ExecEnqueue
+    1087-1121, HELD-SOURCE): the goal record R10 takes the arity and the
+    code; the target processor N = A[x] equal to this PE's number
+    (D_PE_Number; here peno, (10 : 0)) pushes the goal on this PE's stack
+    (f_PushGoalToStack), another N sends it (f_SendGoalToPE_in_cluster).
+
+    Run here (instruction 83 on boot0, N = peno = 0; SYNTHETIC shapes in
+    f4_count.py --to-processor): N an integer equal to peno, pstr clear.
+    The held words (4c67-4c71, then 4c12 / 4c25-4c2e / 4c13-4c15, the
+    requeue part of the slit arm) write the record as enqueue_goal does,
+    with cell 13 := R12, the current goal's priority (4c27, SC2F e with
+    WRBF = R(10 | EM2); HELD-derived; VPIM's s_PutProcessorIdGoalRecord
+    puts the processor number into the record instead: see f4.md), and
+    end at pc + 2.  Raise: N not an integer (the dereference 4caa / the
+    suspension), N not this PE (the send), pstr not clear (4c28's test),
+    R1b's refill."""
+    n = m.A(m.x)
+    if n is None or n[0] != INT:
+        raise Unreached('enqueue_goal_to_processor: N %s (4caa, the suspension) not run' % fmt(n))
+    peno = m.M(PENO_CELL)
+    if peno is None or peno[0] != INT:
+        raise Unreached('enqueue_goal_to_processor: peno (10 : 0) %s' % fmt(peno))
+    if n[1] != peno[1] and 'to_proc_any_pe' not in pimf.INJECTED:
+        raise Unreached('enqueue_goal_to_processor: N %d is not this PE (%d): the send not run'
+                        % (n[1], peno[1]))
+    if m.s.w1f[1]:
+        raise Unreached('enqueue_goal_to_processor: pstr %x (4c28\'s event test) not run'
+                        % m.s.w1f[1])
+    arity = m.M(m.pc + 1)[1] >> 24
+    g = m.R(0x10)
+    a = g[1]
+    m.setM(a, (pimf.GOAL, arity))
+    m.setM(a + 12, (pimf.COD, m.label()))
+    if 'to_proc_cell13_off' not in pimf.INJECTED:
+        m.setM(a + 13, m.R(0x12))
+    m.setM(a + 14, m.R(0x13))
+    m.setM(a + 15, m.R(0x14))
+    m.setR(0x14, (g[0], a))
+    nxt = m.R(0x1b)
+    link = m.M(nxt[1])
+    if link[0] == pimf.ATOM:
+        raise Unreached('enqueue_goal_to_processor: the R1b refill not run')
+    m.setR(0x10, (g[0], nxt[1]))
+    m.setR(0x1b, link)
+    crr = m.R(0x15)
+    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & pimf.M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    m.jump(m.pc + 2)

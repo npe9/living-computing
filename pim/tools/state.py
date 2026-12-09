@@ -35,7 +35,9 @@ PU_RASSY = os.path.join(PIM, 'ref', 'pu', 'readme', 'rassy.md')
 PU_U3E = os.path.join(PIM, 'ref', 'pu', 'readme', 'u3e.md')
 PU_FAMA = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_a.md')
 PU_FAMB = os.path.join(PIM, 'ref', 'pu', 'readme', 'family_b.md')
-PU_SECTION = ((PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
+PU_F4 = os.path.join(PIM, 'ref', 'pu', 'readme', 'f4.md')
+PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-12-08)'),
+              (PU_RASSY, '## The rassy-decoding step'), (PU_U3E, '## U3e'),
               (PU_U3E, '## U3e, second step'), (PU_U3E, '## U3e, third step'),
               (PU_U3E, '## U3e, fourth step'), (PU_U3E, '## U3e, fifth step'),
               (PU_U3E, '## U3e, sixth step'), (PU_U3E, '## U3e, seventh step'),
@@ -89,9 +91,8 @@ PU_OPEN = [
      ' kinds 982 cases, 852 equal, 104 exc-equal (the bodies\' exception arms, compared at'
      ' 1924\'s entry), 26 KNOWN_UNEQUAL (firmware differs from the contract); no kind'
      ' done until re-run at a reached shape; the other CNDF 1 words raise'),
-    ('em2_01', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
-     ' PMPF-set only; not pinned)'),
-    ('tag_to_value', 'ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag): named, not'
+    ('tag_to_value', '2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003,'
+     ' PMPF-set only; not pinned). ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_tag): named, not'
      ' modelled (the sweep\'s ALF 2 stops) but EM2 0 at 0f32, 0b6c, 501a'
      ' (TAG_TO_VALUE_WORDS; 501a\'s value NOT discriminated, only its presence);'
      ' EM2 1-7, 9-f decided (byte_operation), EM2 3\'s half NOT discriminated by a run;'
@@ -278,6 +279,14 @@ PU_OPEN = [
      ' 32a1 (read, not freed), 3298-3299, ATOMx row 32a5 (MRB off, discriminated), 32b4; the value'
      ' vs pimm.py\'s {REFx, cell} declared (SMV_REFX_ROW, OURS projection); the 32ba walk vs 32a1'
      ' told apart only by the walk projection\'s REFo premise; a second hop, rows 8-f, 32b2 NOT run'),
+    ('0da3', 'F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7'
+     ' cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only the 17-32-cell class'
+     ' discriminated); string_operation 5403 CND1, 5407/5408 JMPF 8, 12 shift words, 5431 SC2F 0 ='
+     ' rassy \'ir\' (IR_S2_WORDS, WRBF set: IR_S2_WRBF_WORDS), 5432 pull, 5439 A[rfar & 255] (RFAR_LOW_WORDS), 544a jr := Op,'
+     ' 544d sub_with_one, 555f goto jr; enqueue_goal_to_processor 4c6a shift_left, 4c70 EM2 shared'
+     ' (ALU_CONST_EM2_SHARED_WORDS), ODSF 3 head not loaded (ENQ_HEAD_STALE, OURS, NOT'
+     ' discriminated); 24a1 cancel keeps MDR2; 0da3 ADF 3 (ipl:boot/0\'s two-reference chain);'
+     ' 4d1a-4d3e run, not decoded'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

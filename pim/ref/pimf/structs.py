@@ -1,6 +1,7 @@
 """pimf: reading and reusing structures (read_variable,
 put_reused_structure), set_vector_element, wait_value, wait_vector_N,
 calculate_priority_from_minimum.  See pimf.py for the labels."""
+import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, VDESC, VECT, VECT0, COD, STRG, CDESC
 from guards import sderef, free_refo, fail_alt_plus1
 
@@ -34,11 +35,30 @@ def read_variable_34a0(m):
         m.setA(m.x, c)
         retag_r19(m)
     elif c[0] == REFx:
-        m.setA(m.x, c)
+        t = m.M(c[1])
+        if t[0] & ~1 in (INT, ATOM) and 'read_refx_atomic_off' not in pimf.INJECTED:
+            # F4 second milestone (boot0 instruction 186, HELD: 34a2 ->
+            # 349c / 349d -> 3464 / 3459): a REFx to an atomic value: A[x]
+            # and the cell := the value with its MRB off, nothing freed
+            # (HELD only: read_variable has no VPIM counterpart; f4.md)
+            v = (t[0] & ~1, t[1])
+            m.setA(m.x, v)
+            m.setM(sp[1], v)
+            retag_r19(m)
+        else:
+            m.setA(m.x, c)
     else:
         t = m.M(c[1])
         if t[0] == UNDF:
             m.setA(m.x, c)
+        elif t[0] == 0x0a and 'read_hooked_off' not in pimf.INJECTED:
+            # F4 second milestone (boot0 instruction 113): a REFo to a
+            # hooked variable ({HOOKo, goal}): 34a2 -> 3498 / 3499 -> 3452 /
+            # 3458 put the cells back as they were (the REFo's cell briefly
+            # on R19, then restored); A[x] := the REFo, R19 retagged as
+            # 34a2 does (HELD)
+            m.setA(m.x, c)
+            retag_r19(m)
         elif t[0] & ~1 == REF or t[0] in (0x0a, 0x0b, 0x28):
             raise Unreached('read_variable: a REFo to %s' % fmt(t))
         elif t[0] & 1:
@@ -72,7 +92,11 @@ def put_reused_structure_31ec(m):
         m.setR(2, (LIST, c))
         return
     if m.x != m.y:
-        raise Unreached('put_reused_structure: reuse into another register')
+        # F4 second milestone (boot0 instruction 163, HELD: 31ec-31ed):
+        # A[x] := the structure reused, as R02
+        if 'prs_other_reg_off' in pimf.INJECTED:
+            raise Unreached('put_reused_structure: reuse into another register')
+        m.setA(m.x, v)
     m.setR(2, v)
 
 
@@ -159,7 +183,12 @@ def wait_vector_N_39f0(m):
     if w[0] & ~1 == REF:
         raise Unreached('wait_vector_N on a REF')
     if VECT0 <= w[0] <= VECT0 + 13 and (w[0] - VECT0) >> 1 == m.fam:
-        raise Unreached('wait_vector_N: the pass arm not run')
+        # F4 second milestone (boot0 instruction 144, a VECT4o against 4;
+        # HELD, 39e0-39e1): R02 := the vector, on
+        if w[0] & 1 or 'wait_vect_pass_off' in pimf.INJECTED:
+            raise Unreached('wait_vector_N: the pass arm on %s not run' % fmt(w))
+        m.setR(2, w)
+        return
     fail_alt_plus1(m)
 
 

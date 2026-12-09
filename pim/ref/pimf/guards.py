@@ -132,7 +132,12 @@ def wait_38c0(m):
     w = m.A(m.x)
     v, refs = sderef(m, w)
     if v is None:
-        raise Unreached('wait on an unbound variable')
+        if 'wait_unbound_off' in pimf.INJECTED:
+            raise Unreached('wait on an unbound variable')
+        # F4 second milestone (ipl:boot/0 instruction 19, HELD 38d0 38fe
+        # 38ff 38f0 -> 3a33-3a40): noted, to the alternative, as wait_atom
+        note_suspension(m, refs[-1])
+        return
     if refs:
         if len(refs) != 1 or refs[0][0] != REF:
             raise Unreached('wait: chain %s' % refs)
@@ -163,15 +168,19 @@ def wait_nil_3980(m):
 def wait_atom_3960(m):
     """A[x] the atom: on; unbound (a REF to UNDF): noted, to the
     alternative (HELD 1150.3, 12 words: the higher goal after the slit
-    switch); every other arm raises"""
-    w = m.A(m.x)
+    switch); every other arm raises.  The register is the opcode's low
+    bits and the atom the low 24 bits (setup.FORMS 'wait_atom' ('s_tag',
+    'op'), as get_atom's; F4 second milestone: boot0 instruction 114,
+    wait_atom[06] on A6, where the earlier runs had register 0)"""
+    reg = m.x if 'wait_atom_reg_x' in pimf.INJECTED else m.cell[1] >> 24 & 31
+    w = m.A(reg)
     if w[0] & ~1 == REF:
         v, refs = sderef(m, w)
         if v is None:
             note_suspension(m, refs[-1])
             return
         raise Unreached('wait_atom: through a REF to %s, not run' % fmt(v))
-    if w != (ATOM, m.c16):
+    if w != (ATOM, m.c24):
         raise Unreached('wait_atom: fail arm not run (%s)' % fmt(w))
 
 
@@ -237,7 +246,16 @@ def switch_on_non_vector_2401(m):
             m.setA(m.x, refs[-1])
             note_suspension(m, refs[-1])
             return
-        raise Unreached('switch_on_non_vector through a REF to %s, not run' % fmt(v))
+        if not (len(refs) == 1 and refs[0][0] == REF and VECT0 + 2 <= v[0] <= VECT0 + 13) \
+                or 'sonv_bound_ref_off' in pimf.INJECTED:
+            raise Unreached('switch_on_non_vector through a REF to %s, not run' % fmt(v))
+        # F4 second milestone (boot0 instruction 110): a single REFo to a
+        # short vector: 2497-24a2 free the REFo's cell onto R19 (R19 :=
+        # {REFo, cell}, the cell := the old head; pu.CANCEL_KEEP_MDR2_WORDS
+        # 24a1, INFERENCE) and A[x] := the vector, then the vector arm (HELD)
+        free_refo(m, refs[0])
+        m.setA(m.x, v)
+        w = v
     if VECT0 + 2 <= w[0] <= VECT0 + 13:
         m.setA(m.y, (INT, (w[0] - VECT0) >> 1))
         m.setR(2, w)

@@ -61,6 +61,9 @@ echo "=== F4: the counted run, the held words on held ipl:boot0/0 from u3e's boo
 python3 ref/pu/f4_count.py
 python3 ref/pu/f4_count.py --boot
 python3 ref/pu/f4_count.py --injections
+python3 ref/pu/f4_count.py --string-ops
+python3 ref/pu/f4_count.py --to-processor
+python3 ref/pu/f4_count.py --families-check
 echo "=== F6 (U5): the PSI-III's KL0 decode table (sysidat) and held KL0 instructions on syspsi against psi/kl0.py (ref/psi3) ==="
 python3 ref/psi3/sysidat.py --check
 python3 ref/psi3/sysidat.py --injections

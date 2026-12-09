@@ -22,8 +22,10 @@ tools/injections/chal.json, python3 tools/inject_run.py ...):
     test_solutions_are_the_readme (no soft constraint solved)
   collate_atoms_reversed: atoms ordered Z..A -> test_before_soft, test_collate
   pool_no_system_ops: a pool without the system operators ->
-    test_pool_default (units only: the session then never ends, and the
-    whole file TIMEOUTs at 900 s; this file's 600 s alarm does not stop it)
+    test_before_soft, test_listed_differences, test_pool_default,
+    test_runs_to_halt, test_solutions_are_the_readme (the session never
+    ends: its child process is killed at LIMIT s; with a SIGALRM in this
+    process instead, the whole file hung past 900 s)
   window_putt_no_pool: window putt/2 without its pool -> test_before_soft
   putt_names_all: every variable named -> test_putt_repeated_variables
   identical_as_equal: `=:=` as blt 62 -> test_compiler_rules
@@ -35,7 +37,7 @@ tools/injections/chal.json, python3 tools/inject_run.py ...):
 """
 import os
 import re
-import signal
+import subprocess
 import sys
 import unittest
 
@@ -51,25 +53,28 @@ import simpos_files  # noqa: E402
 _RUN = []
 
 
-class Timeout(BaseException):
-    """a BaseException: kl0 and the live session catch Exception"""
+LIMIT = 300      # s; the session takes about 7 s (2026-12-08)
 
 
 def session():
-    """(stop, window text) of the README's session, run once; a run past
-    600 s fails (a loop in the held code, e.g. a gett that never reads,
-    must fail the test, not hang the suite)"""
+    """(stop, window text) of the README's session, run once in a child
+    process (`psi/chal.py run`) killed after LIMIT s: a loop in the held
+    code (e.g. a gett that never reads) fails the tests instead of hanging
+    the suite.  A SIGALRM in this process did not stop such a loop
+    (OBSERVED 2026-12-08, pool_no_system_ops: 900 s)"""
     if not _RUN:
-        def alarm(*_):
-            raise Timeout('CHAL session over 600 s')
-        old = signal.signal(signal.SIGALRM, alarm)
-        signal.alarm(600)
         try:
-            sess, stop, _frames = chal.run()
-        finally:
-            signal.alarm(0)
-            signal.signal(signal.SIGALRM, old)
-        _RUN.append((str(stop), chal.window_text(sess.m)))
+            p = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'chal.py'), 'run'],
+                               capture_output=True, text=True, timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            _RUN.append(('timeout after %d s' % LIMIT, ''))
+            return _RUN[0]
+        out = p.stdout
+        if p.returncode != 0 or not out.startswith('stop: '):
+            _RUN.append(('crashed: %s' % p.stderr[-500:], ''))
+            return _RUN[0]
+        stop, _, text = out.partition('\n')
+        _RUN.append((stop[len('stop: '):], text[:-1] if text.endswith('\n') else text))
     return _RUN[0]
 
 
