@@ -103,3 +103,10 @@ not opened.
 ## Injections
 
 See `psi/test_chal.py`'s header (pim-inject-run, `tools/injections/chal.json`).
+
+## Screens
+
+The README session on our SIMPOS (`psi/chal.py run --png DIR`, 2026-12-08):
+`docs/simpos/screens/chal_1_system_menu.png`, `chal_2_window.png`,
+`chal_3_load_meeting_cal.png`, `chal_4_meeting1.png` (solution,
+`solutionend`, `0msec`, `yes`), `chal_5_meeting2.png`, `chal_6_halt.png`.

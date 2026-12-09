@@ -128,6 +128,7 @@ the practices learned in pim sessions.
 
 Any milestone that changes what a screen shows (a SIMPOS application, the
 window system, the live view, PIMOS console) ends with PNGs of its notable
-points, rendered by the run's own `--png` path or `tools/winview`, saved
-under the scratchpad, and listed by absolute path in the report so the lead
-can send them to the owner.
+points, rendered by the run's own `--png` path or `tools/winview`, committed
+to `docs/simpos/screens/` (named `<app>_<n>_<step>.png`) in the same
+milestone commit, and listed in the report so the lead can send them to the
+owner.
