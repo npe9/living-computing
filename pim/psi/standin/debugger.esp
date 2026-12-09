@@ -99,7 +99,9 @@ answer(D, W, Line) :-
         run(D, W, Goal, Names);
 answer(_, W, _) :- :putl(W, "> Syntax error !!"), :putl(W, "");
 
-run(D, W, Goal, Names) :- exec(Goal), !,
+% utter (2026-12-09, OURS): the window is the process's standard output
+% while the goal runs (process.esp standard_output/2)
+run(D, W, Goal, Names) :- :self(#process, P), :set_standard_output(P, W), exec(Goal), !,
         kept(Names, D!variables, Vs),
         D!variables := Vs,
         :putl(W, "> Success !!"), :putl(W, ""),

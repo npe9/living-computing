@@ -2688,6 +2688,23 @@ SECTION_KIND = {('class', 'primary'): 0x25, ('class', 'before'): 0x26, ('class',
                 ('instance', 'slot_init'): 0x32, ('local', 'local'): 0x11, ('local', 'or'): 0x12}
 
 
+DYNAMIC_SOURCE = '$source'
+
+
+def dynamic_stub(arity):
+    """The held compiler's dynamic predicate (DYNAMIC in
+    ClassCompiler.compile): try_me_else to the trust_me, jump_external,
+    trust_me, fail.  The fd's table offset is 0 here (OURS: espc's
+    templates have no such table; kl0 does not read it)."""
+    asm = Asm()
+    asm._check('pmi', 0xc4)
+    asm.items.append(('cell', 0x20, 0, 0xc4 << 24 | arity << 16 | 0xffff))
+    asm.pmi(0xfd)
+    asm.pmi(0xc0)
+    asm.pmi(0xfe)
+    return asm
+
+
 class ClassCompiler:
     def __init__(self, unit, cdef):
         self.unit, self.cdef = unit, cdef
@@ -3019,6 +3036,23 @@ class ClassCompiler:
         self.unit.components = {s['name']: self.cid for sec in ('class', 'instance')
                                 for s in cd['slots'][sec]
                                 if not s['attribute'] and s['name'] not in attrs}
+        # DYNAMIC (utter, 2026-12-09): a local `:- dynamic(P/N)` predicate
+        # is compiled as the held compiler made each of the 19 in
+        # tour##tt_belief_system: `c4 N ff ff`, `fd`, `c0`, `fe` (try_me_else,
+        # jump_external, trust_me, fail; KNOWN-PLAINTEXT, kl0_opcodes.tsv
+        # pmi fd); its source clauses, if any, are compiled as the local
+        # predicate `P$source`/N (OURS name), which the catalogue puts first
+        # in the predicate's clause store (psi/librarian_simpos.py made(),
+        # kl0.dynamic_store).  OURS: a cut in a source clause cuts only the
+        # source clauses, not clauses asserted after them (assertz).
+        dyn = {(n, a) for n, a in cd.get('dynamic', [])}
+        for it in cd['clauses']:
+            if it['section'] == 'local' and (it['name'], len(it['head'])) in dyn:
+                it['name'] += DYNAMIC_SOURCE
+        for n, a in sorted(dyn):
+            pd = self.preds[(n, a, 0x11)] = PredDef(n, a, 0x11)
+            pd.dynamic = True
+            self.locals_.add((n, a))
         # locals first, so calls can tell them from built-ins
         for it in cd['clauses']:
             if it['section'] == 'local':
@@ -3052,6 +3086,9 @@ class ClassCompiler:
                 done.add(k)
                 p = self.preds[k]
                 if p.refusal:
+                    continue
+                if getattr(p, 'dynamic', False):
+                    bodies[k] = dynamic_stub(p.arity)
                     continue
                 try:
                     bodies[k] = PredCompiler(self, p).compile()
@@ -3341,7 +3378,15 @@ def class_defs(segs, file=None):
                                                 attribute=term[1] == 'attribute'))
                 continue
             if term[0] == 'cmp' and term[1] == ':-' and len(term[2]) == 1:
-                d['skipped'].append(('directive', term[2][0][1] if term[2][0][0] == 'cmp' else '?'))
+                g = term[2][0]
+                # utter (2026-12-09): `:- dynamic(P/N);` in the local part
+                # (tour_bel.esp:177-195) is kept (DYNAMIC below)
+                if (g[0] == 'cmp' and g[1] == 'dynamic' and len(g[2]) == 1 and g[2][0][0] == 'cmp'
+                        and g[2][0][1] == '/' and g[2][0][2][1][0] == 'num'):
+                    d.setdefault('dynamic', []).append(
+                        (espscan.name_of(g[2][0][2][0])[1], int(g[2][0][2][1][1])))
+                    continue
+                d['skipped'].append(('directive', g[1] if g[0] == 'cmp' else '?'))
                 continue
             try:
                 c = item_clause(term)

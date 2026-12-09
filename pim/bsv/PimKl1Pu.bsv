@@ -65,13 +65,14 @@ function Vector#(8, Maybe#(PV)) setW(Vector#(8, Maybe#(PV)) l, WrIx k, PV x);
   return l;
 endfunction
 
-// the flags (u4_lockstep.FLAGS, sorted by name)
-typedef 14 NFlags;
+// the flags (u4_lockstep.FLAGS: sorted by name, then exsw02 appended at 14, F5 second batch)
+typedef 15 NFlags;
 typedef Bit#(4) FlIx;
 FlIx fCGCF = 0; FlIx fCOL = 1; FlIx fMRP = 2; FlIx fPMPF = 3; FlIx fSUSPF = 4; FlIx fCsbrk = 5;
 FlIx fExsw00 = 6;    // F3 family (A), multiply / divide / modulo: pu.EXSW00_OPS
 FlIx fInterrupt = 7; FlIx fInterruptAll = 8; FlIx fSlit = 9; FlIx fSw00 = 10; FlIx fSw01 = 11;
 FlIx fSw02 = 12; FlIx fTrcmd = 13;
+FlIx fExsw02 = 14;   // F5: rassy set_ / reset_exsw02 (u3e_packet.PACKET_MCF_FLAGS; not in the sorted order)
 
 // the stop reasons met in a word, one bit each (bsv/PimKl1PuTb.bsv's
 // stopW names them; ref/pu/u4_lockstep.REASONS maps pu.py's messages to
@@ -417,7 +418,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Rd r = Rd { stop: 0, v: pv(0, 0), log: Invalid, step: Invalid };
     // S1_IMM / S2_IMM; S2 select d with WRBF set at 4c5f (pu.S2_IMM_WRBF_WORDS, F3 (C))
     Bool imm = bus1 ? (sel >= 5 && sel <= 7) : (sel == 'hd && (!fWRB(x) || wS2ImmWrbf(rdg, upc)));
-    if (sel == 0 && !fWRB(x) && bus1 && (upc == 'h3c45 || upc == 'h3e40)) begin   // DR_WORDS: DR (pu.read_dr)
+    if (sel == 0 && bus1 && (!fWRB(x) && (upc == 'h3c45 || upc == 'h3e40)        // DR_WORDS: DR (pu.read_dr)
+                             || wDrSelWrbf(rdg, upc))) begin                      // pu.DR_SEL_WRBF_WORDS: DR whatever WRBF (4828 has it set)
       // 3e40: the previous word's WRBF may be set (pu.DR_WRB_WORDS, the merger replacement)
       if ((upc == 'h3e40 ? prevSregW : prevSreg) != tagged Valid 34 || istr.k != KVal) r.stop = r.stop | sb(5);
       r.v = istr;
@@ -728,9 +730,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     end
     else if (cnd == 7 && free && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
              || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
-             || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22 || em1 == 'h15)) begin       // FLAG_CONDS
+             || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22 || em1 == 'h15
+             || em1 == 'h17 && rdg[2] == 1)) begin                     // FLAG_CONDS (17: exsw02, the packet probes)
       FlIx f = case (em1)
-        'h15: fExsw00;
+        'h15: fExsw00; 'h17: fExsw02;
         'h19: fSlit; 'h21: fInterruptAll; 'h1e: fMRP; 'h1f: fCOL; 'h10: fSw00; 'h11: fSw01;
         'h12: fSw02; 'h1a: fPMPF; 'h13: fCGCF; 'h14: fSUSPF; 'h20: fInterrupt; 'h23: fCsbrk;
         default: fTrcmd; endcase;
@@ -907,6 +910,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           else if (sub == 'h15) begin                            // pu.EXSW00_OPS: set / reset_exsw00
             flagw = tagged Valid tuple2(fExsw00, me1 == 'h0a); mcf = tagged Valid me1;
           end
+          else if (sub == 'h17 && rdg[2] == 1) begin             // u3e_packet.PACKET_MCF_FLAGS: set / reset_exsw02
+            flagw = tagged Valid tuple2(fExsw02, me1 == 'h0a); mcf = tagged Valid me1;
+          end
           else if (sub == 'h19) begin                            // MCF_SUB_FLAGS: set_ / reset_slit_check
             flagw = tagged Valid tuple2(fSlit, me1 == 'h0a); mcf = tagged Valid me1;
           end
@@ -920,6 +926,12 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           regw = addW(regw, RdE { n: NR, i: 2, v: pv(gr.tag, gr.v + 1) });
         end
         'h08: mcf = tagged Valid me1;                            // pipeline_cancel, recorded only
+        'h30: if (wMcf30Sr(rdg, upc)) begin                      // pu.MCF_30_SR_WORDS: rassy '++ sr', R01 + 1
+          PV sr = rr[1];
+          if (sr.k != KVal) s = s | sb(69);
+          regw = addW(regw, RdE { n: NR, i: 1, v: pv(sr.tag, sr.v + 1) });
+        end
+        else s = s | sb(66);
         default: s = s | sb(66);                             // MCF not modelled
       endcase
     end
@@ -1022,8 +1034,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     else if (jf == 8 && (cnd == 0 || cnd == 2 || cnd == 3 || cnd == 6 || cnd == 'hb || cnd == 'hc || cnd == 'hf   // RULES['jmpf8_goto_if'], _cndf (b: U3e eighth step; 6: thirteenth; f: seventeenth), _flag
              || (cnd == 7 && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
                  || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
-                 || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22))
-             || wJmpf8Cts(rdg, upc) || wJmpf8Fama(rdg, upc))) begin   // pu.JMPF8_CTS_WORDS, JMPF8_FAMA_WORDS
+                 || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22
+                 || em1 == 'h17 && rdg[2] == 1))
+             || wJmpf8Cts(rdg, upc) || wJmpf8Fama(rdg, upc)        // pu.JMPF8_CTS_WORDS, JMPF8_FAMA_WORDS,
+             || wJmpf8Tag0(rdg, upc))) begin                          // JMPF8_TAG0_WORDS ('goto if cond' on cond tag0)
       if (!prevOk) s = s | sb(82);
       if (prevT) begin kind = 1; target = upc + sgn4(fEM3(x)); end else kind = 0;
       conditional = False;

@@ -588,6 +588,36 @@
     :set_package(Process, Package) :- Process!package := Package ;
     % OURS: the package set_package/2 records (get_package/2 below)
     attribute package := user ;
+    % utter (IFS No.48, 2026-12-09): the process's standard output, the
+    % stream `standard#output` names.  The held tour##tt_renew_belief
+    % (utter source/Tour/tour_3.esp:133-154) traces each belief it
+    % asserts or retracts with `putt(standard#output,..)`, `new_line(
+    % standard#output)`, compiled as `:self(#process,P),
+    % :standard_output(P,S)` (the held cells @6f-71).  INTERPOLATED: the
+    % selector HELD (those cells); the body OURS: the stream given by
+    % set_standard_output/2 (an OURS selector: the debugger stand-in gives
+    % its window, standin/debugger.esp run/4; INFERENCE that a program
+    % started from a debugger writes there, TM-134 Fig. 6-4's dialogue);
+    % with none given, a loud stop (not_stood_in/2).
+    % LABEL: INTERPOLATED (selector HELD; body OURS)
+    :standard_output(Process, S) :- Process!standard_output \== 0, !,
+        S = Process!standard_output ;
+    :standard_output(Process, S) :- :not_stood_in(Process, standard_output_of_a_process_with_none) ;
+    % utter (2026-12-09): standard_input/2 likewise (`standard#input`):
+    % the held tour##inf_graph print_nodes/1 (utter source/Tour/
+    % graph2.esp, the cells @196-19e) writes its node trace with
+    % `:putf(standard#input,"n\q   ",[Node!id])`.  INFERENCE: a debugger's
+    % program reads and writes the one window (TM-134 Fig. 6-4), so the
+    % input stream is that window too.
+    % LABEL: INTERPOLATED (selector HELD, the cells above; body OURS)
+    :standard_input(Process, S) :- Process!standard_output \== 0, !,
+        S = Process!standard_output ;
+    :standard_input(Process, S) :- :not_stood_in(Process, standard_input_of_a_process_with_none) ;
+    % INTERPOLATED (selector and body OURS; see standard_output/2 above)
+    % LABEL: OURS
+    :set_standard_output(Process, S) :- Process!standard_output := S ;
+    % OURS: the stream standard_output/2 answers, 0 none
+    attribute standard_output := 0 ;
     % The Librarian step (recreation plan L2, 2026-12-02): the process's
     % default package, read by the HELD COPY of the SIMPOS 6.1 Librarian
     % (cil ds_bep.esp:3149 create/2 `:get_package(Process,Package)`,

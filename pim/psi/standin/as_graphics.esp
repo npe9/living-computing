@@ -35,7 +35,7 @@
 % standard_io_window.esp's own drawing methods come first in its
 % inheritance order and are not shadowed.
 % NOT STOOD IN (fail loud): any other selector of the class (draw_string
-% other than /6, draw_characters, transfer, copy, ...), a style other
+% other than /4-/6, draw_characters, copy, ...), a style other
 % than solid, a pattern that is neither fix nor a window_pane pattern.
 % LABEL (each method): INFERENCE (the forms from the manuals and the held
 % callers; the drawing OURS).
@@ -207,6 +207,18 @@ instance
 :draw_string(W, X, Y, S, Op) :- op_name(Op), !, :draw_string(W, X, Y, S, 0, Op);
 :draw_string(W, X, Y, S, Font) :- :draw_string(W, X, Y, S, Font, exclusive_or);
 
+% utter (IFS No.48, 2026-12-09).  INTERPOLATED (selector and arguments
+% window.md §2.5 transfer/8, as standard_io_window.esp's; USAGE the held
+% tour##tt_status_line status/2, utter source/Tour/STA.esp:110-123
+% `:transfer(G,X1,0,X1,0,W4,46,reverse)` on its essential_window, a box
+% of the status line turned over in place): the block moved as
+% window_pane.esp transfer_in/8 moves it, kept with the other drawings (a
+% box turned over twice is back, in order, when drawn again: OURS).
+% LABEL: INFERENCE (the form USAGE; the drawing OURS)
+:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,
+        kept(W, [transfer, SX, SY, DX, DY, Wd, Ht, Op]);
+:transfer(W, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+
 % :drawings_again(W) -- INTERPOLATED (selector and body OURS): what was drawn, drawn
 % again in order, after the window is drawn again (basic_window.esp
 % contents/1 sends it when the window's drawings are not []).
@@ -249,6 +261,8 @@ shape(P, DX, DY, [graph, Ps, Wd, Op]) :- !,
         :lines_in(P, Qs, 0, Wd, Op);
 shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,
         :paint_in(P, X + DX, Y + DY, Pt, Op);
+shape(P, DX, DY, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
+        :transfer_in(P, SX + DX, SY + DY, TX + DX, TY + DY, Wd, Ht, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,
         :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [font, X, Y, C, F, Op]) :-

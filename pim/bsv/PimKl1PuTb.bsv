@@ -40,8 +40,8 @@ function Action flagW(FlIx f);
   case (f)
     0: $write("CGCF"); 1: $write("COL"); 2: $write("MRP"); 3: $write("PMPF"); 4: $write("SUSPF");
     5: $write("csbrk"); 6: $write("exsw00"); 7: $write("interrupt"); 8: $write("interrupt_all");
-    9: $write("slit_check"); 10: $write("sw00"); 11: $write("sw01"); 12: $write("sw02");
-    default: $write("trcmd");
+    9: $write("slit_check"); 10: $write("sw00"); 11: $write("sw01"); 12: $write("sw02"); 13: $write("trcmd");
+    default: $write("exsw02");
   endcase
 endfunction
 
@@ -120,6 +120,7 @@ function Action stopW(Bit#(8) s);
     93: $write("flow kind");
     94: $write("++ rfar read twice, or with RFAR written, in one word");
     68: $write("DSTF e: special register not named");
+    69: $write("MCF 30 with R01 unset or not known");
     95: $write("bench: micro stack depth");
     default: $write("stop %0d", s);
   endcase

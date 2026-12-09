@@ -174,8 +174,23 @@ class Census(unittest.TestCase):
         # classes), and set_input_position/1 of fep_window,
         # fep_monitor_window and pimos_physical_window success -> refused
         # (it now reads the editor's buffer, a slot constant here)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10020, 277))
-        self.assertEqual(dict(out), {'success': 3190, 'failure': 1165, 'refused': 5638, 'step limit': 26,
+        # Utter (2026-12-09; row by row against 2ab4c87a): 10,348 rows of
+        # 278 classes, 328 new inherited rows (220 success, 41 failure, 67
+        # refused): the new stand-ins menu (csp_break_menu,
+        # csp_inspector_com_menu, csp_schedule_rule_menu, which had no row
+        # before: 278 classes) and essential_window
+        # (csp_boot_redio_back_window), pmacs_window's create_with_input/4,
+        # /5, set_label_font/2, background/2 (fep_window, fep_monitor_window,
+        # pimos_physical_window), process standard_output/2,
+        # standard_input/2, set_standard_output/2 (pseudo_pe_process); 7
+        # rows change: set_menu_title/2 of csp_break_menu and
+        # csp_inspector_com_menu and inspector_menu1/1, inspector_menu2/1
+        # refused -> success (set_title/2, clear_items/1 through menu);
+        # csp_boot_redio_back_window create/3 refuses further on (directory
+        # retrieve/3, no file system); state_pe stop/3 refused -> success
+        # and run/3 on to an unbound receiver (blt 63 now a row)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10348, 278))
+        self.assertEqual(dict(out), {'success': 3415, 'failure': 1206, 'refused': 5700, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -208,8 +223,11 @@ class Census(unittest.TestCase):
         # txtstrct (2026-12-08): its 11 rows (test_totals), artefact +11
         # KNOV (2026-12-09): its 16 rows and 18 changes (test_totals):
         # machine -15 (blt 81), artefact +27, run +4
-        self.assertEqual(dict(cats), {'run': 4356, 'artefact': 5298, 'standin': 184, 'machine': 8,
-                                      'simpos': 24, 'files': 119, 'opcode': 31})
+        # Utter (2026-12-09): its 328 rows and 7 changes (test_totals): run
+        # +266, artefact +43, simpos +16, standin +4, files +1, opcode -2
+        # (blt 63)
+        self.assertEqual(dict(cats), {'run': 4622, 'artefact': 5341, 'standin': 188, 'machine': 8,
+                                      'simpos': 40, 'files': 120, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -220,7 +238,8 @@ class Census(unittest.TestCase):
         # blt 81 (15 rows) has a handler since KNOV (2026-12-09: level/1)
         self.assertEqual(dict(keys['machine']), {'blt 72': 7, 'blt 78': 1})
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2, 'blt 63': 2})
+        # blt 63 (state_pe @114, 2 rows) has a handler since Utter (2026-12-09)
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'pmi 31': 5, 'blt 7d': 2})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
@@ -286,7 +305,8 @@ class Scan(unittest.TestCase):
         # unify_integer_word (pseudo_memory write_kl1_heap_limit/3 @200)
         # 82 since KNOV (2026-12-09): blt 52 and pmi da rows
         # (kl0_opcodes.tsv; 2 cells)
-        self.assertEqual(len(self.s['unnamed']), 82)
+        # 72 since Utter (2026-12-09): pmi 6d (8 cells) and blt 63 (2)
+        self.assertEqual(len(self.s['unnamed']), 72)
         self.assertEqual(c['pmi 31'], 32)
         self.assertEqual(c['pmi f4'], 15)
 
