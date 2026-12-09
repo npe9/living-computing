@@ -90,6 +90,13 @@ attribute first := '$$void';
 % INTERPOLATED from: KPPOOL.ESP get_keys/2 (`vector_element(Entry, 2,
 % Key)`): the keys in chain order.
 :get_keys(Index, List) :- keys(Index!first, List);
+% :count(I, ^N) -- KNOV (IFS No.21, 2026-12-09): ass_m.esp:48
+% `:count(Obj!ass_inf,Cnt)` on its rule table (a monogyny_hash_index),
+% cg.esp:186; census rows monogyny_hash_index and list_index count/2.  N
+% the number of objects held (INFERENCE from those uses and list's
+% count/2; body OURS).
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
+:count(Index, N) :- :get_contents(Index, L), length_of(L, 0, N);
 % INTERPOLATED from: the selector get_contents_at/3 (classes.tsv) and
 % KPPOOL.ESP get_all/3: every object under Key, in chain order.
 :get_contents_at(Index, List, Key) :- all_at(Index!first, List, Key);
@@ -111,6 +118,8 @@ attribute first := '$$void';
         put_objects(List, Index);
 
 local
+length_of([], N, N) :- !;
+length_of([_|R], K, N) :- length_of(R, K+1, N);
 put_objects([], _) :- !;
 put_objects([Object|L], Index) :-
         :add_at(Index, Object, 0),

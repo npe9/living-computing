@@ -94,7 +94,7 @@ the cells show (operand bytes A B R) and what they suggest:
 | blt 83 | 2 | N, A, V, then `integer 3000000` | write it (`write_pe_word/5` @1b0, `set_reduction_limit/2` @256) |
 | blt 90 | 2 | N, I, ^V | PCB word (named, KNOWN-PLAINTEXT, `kl0_opcodes.tsv`) |
 | blt 94 | 6 | N, I, V | set PCB word (named, INFERENCE, `kl0_opcodes.tsv`) |
-| blt 81 | 20 | ^R | read the console: `csp_read_console_utility read_console/2` @23, `getc/2` @37, `getc/3` @50; `csp_inspector what_do_you_want/2` x11. cil names `read_console/1` (:217/430; binding INFERENCE) |
+| blt 81 | 20 | ^R | level/1 since KNOV (2026-12-09, `kl0_opcodes.tsv`, INFERENCE: the held microcode's mnemonic 181 LEVEL; `what_do_you_want/2` keeps the value in the slot `inspector_top_level`), not a machine access; first read here as reading the console: `csp_read_console_utility read_console/2` @23, `getc/2` @37, `getc/3` @50; `csp_inspector what_do_you_want/2` x11. cil names `read_console/1` (:217/430; binding INFERENCE) |
 | blt 93 | 1 | N, I, ^R, then `integer 1000000` | read an EPCB word of context N, tag and value (`pseudo_pe_process epcb_entry/5` @72, the same trailer as blt 82) |
 | blt 91 | 1 | ^R (`a7 00 00 04` first) | a system value by index 4, then `size_of_area5/2` (`pseudo_csp_pes set_kl1_heap_limit/2` @dd) |
 | blt c4, c1, c3 | 2, 2, 2 | X, area, ^R | an area value of a context: c4 @152/155 (areas c, e) before `memory_manager submit(set_pe_code_area_top)`, c1 @163/166 after it, c3 @54 (area a) after `set_pe_system_area_top` and @22a (3) after `allocate_kl1_network_area` (`pseudo_memory`) |
@@ -246,7 +246,8 @@ stand-in method, §6; the baseline before it in brackets):
 - Machine: 141 rows stop at `area_address/3`'s `shift_left 10 by 28`
   (10 << 28 = a0000000 does not fit the 31-bit integers kl0 has
   witnessed; `ref/pu/u3_goals.py area_address` takes it as a0000000);
-  blt 81 x15, blt 72 x7, blt 78 x1.
+  blt 81 x15 (level/1 since KNOV, 2026-12-09: those rows now go on to
+  a slot constant), blt 72 x7, blt 78 x1.
 - Opcodes kl0 has no row for, reached: pmi 00 x19 (`csp_goal_converter`
   @180), pmi 31 x5 (`csp_command_processor command/7` @bd, the console's
   dispatcher, and `csp_command_table` @2a5; between rows 30

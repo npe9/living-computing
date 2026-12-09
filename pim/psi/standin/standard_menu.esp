@@ -1,0 +1,42 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the single-select
+% menus; the census row standard_menu, 11 held programs, tier A).
+% KNOV (IFS No.21, 2026-12-09): its main menu and its database-modify menu
+% (kvs_menu.esp:63-77 create_menu1/3, :129-142 create_menu6/3), each made
+% with items_list, superior(Main), size, position(0,0) and label_flag(off)
+% or title(T), then sent set_font/2, activate/1, clear_buffer/1, expose/1
+% and read/2 (kvs_menu.esp:47-58).
+%
+% THE NATURE LIST IS INFERENCE: window.md's prefix `standard_` ("complete,
+% labelled, bordered", INFERENCE there) over a single-select menu, as the
+% held txtstrct class ctx_system_menu (ctx_system.esp: with_margin,
+% with_label, with_border, as_menu, as_single_select,
+% with_superior_input_buffer, as_mouse_input, inferior_window) without
+% with_margin and the superior's buffer, which the name leaves out.
+% read/2 (TM-125 p18 5.6: on a menu the code is the selected item's
+% item_id) is as_input's, written here and not inherited (OURS): with the
+% nature as_input the menu had clear_buffer/1 twice (as_input's and
+% basic_window's), a choice point KNOV's database-modify loop
+% (kvs_menu.esp:53-58 read_s/2, then kvs.esp:102-109) backtracked into,
+% sending its last command again without reading the menu.
+
+class standard_menu has
+
+nature
+        with_label,
+        with_border,
+        as_menu,
+        as_single_select,
+        as_mouse_input,
+        inferior_window;
+
+instance
+
+% :read(W, ^Code) -- as as_input.esp's read/2 (its labels): the next
+% input's data in the menu's own buffer, where a click on an item puts its
+% item_id (as_menu.esp); with none, the process waits.
+% LABEL: INTERPOLATED (RECONSTRUCTED-FROM-MANUAL, TM-125 p18 5.6; the buffer OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+
+end.

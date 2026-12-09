@@ -12,8 +12,13 @@
 % element is index 4 of put_contents' list, :156), `:put_contents(Array,
 % [..5 elements..])` and `:get_contents(Array, [Name, Type, X, Y, Data])`
 % (:156, :305: the whole array as a list).  The bodies are OURS: the
-% elements a heap vector, each 0 until put (OURS: what an element holds
-% before it is put is UNSPECIFIED); an index outside the array, or a list
+% elements a heap vector, each the atom '$$void' until put (KNOV, IFS
+% No.21, 2026-12-09: rule_net.esp:46, :69, :119 test a fresh element with
+% `:get_at(A,'$$void',N)` before putting a list there; INFERENCE from
+% that use; a scan of the held MENDELS source for `get_at(_, '$$void' or
+% 0, _)` found no such test, which does not show that MENDELS never reads
+% an element before it is put; its suites pass with the change; before,
+% 0, OURS); an index outside the array, or a list
 % longer than the array, fails.  A SHORTER list puts its elements from
 % index 0 and keeps the rest (MENDELS's edit-the-expanded-object step,
 % 2026-12-01; LABEL: INFERENCE from USAGE: data_meth.esp:541-544
@@ -36,7 +41,7 @@ class array has
 local
 
 zeros(_, N, N) :- !;
-zeros(V, I, N) :- set_vector_element(V, I, 0), zeros(V, I + 1, N);
+zeros(V, I, N) :- set_vector_element(V, I, '$$void'), zeros(V, I + 1, N);
 
 instance
 
@@ -75,6 +80,22 @@ attribute elements := 0;
         V = A!elements,
         heap_vector(V, N),
         get_all(V, 0, N, List);
+
+% :size(A, ^N) -- KNOV (IFS No.21, 2026-12-09): rule_net.esp:198
+% `:size(Obj!rule_ivt,Len)` on the rule_net's index array before it reads
+% elements 0..Len-1 (good_val.esp:13 the same); N the number of elements
+% create/3 made (INFERENCE from those uses; census row array).
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
+:size(A, N) :- heap_vector(A!elements, N);
+
+% :count(A, ^N) -- KNOV (2026-12-09): rule_net.esp:222 check3/7
+% `:count(Na,Len)` then reads elements 0..Len-1 of Na, an array
+% make_vst/2 (:173-178) created with one element per variable and put
+% whole; so N is the number of elements, as size/2 (INFERENCE from that
+% use; what count/2 gives for an array with elements not put is
+% UNKNOWN; here the same).
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
+:count(A, N) :- heap_vector(A!elements, N);
 
 local
 

@@ -1153,8 +1153,10 @@ class Compile(unittest.TestCase):
         # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,
         # db 26 -> 1, table 4 -> 0); 64 before.  8 -> 2 with a slot read of a
         # never-bound object (switch.esp:264-266 chkLink/2 and its five
-        # callers; espc never_bound_slot_object, the simulation step 2026-12-03)
-        self.assertEqual(len(rep['refused']), 2)
+        # callers; espc never_bound_slot_object, the simulation step 2026-12-03).
+        # 2 -> 1 with vector_tail/3 (KNOV, 2026-12-09): flat_mdl
+        # head_name_modify/3 compiles
+        self.assertEqual(len(rep['refused']), 1)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):

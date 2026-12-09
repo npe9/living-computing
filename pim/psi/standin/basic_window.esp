@@ -166,6 +166,13 @@ attribute drawings := [];
 % screen"; above the siblings INFERENCE from MENDELS change_title/3)
 :show(W) :- W!killed == 0, W!active := 1, raised(W), shown(W);
 
+% KNOV (IFS No.21, 2026-12-09): expose, "bring to front" (window.md §2.1,
+% INFERENCE from the name; USAGE icotext kei_command_menu.esp:72, knov
+% kvs_menu.esp:49 on its standard_menu, kvs_win.esp:217): as show/1,
+% which puts the window above its siblings.
+% LABEL: INTERPOLATED (selector USAGE; the meaning INFERENCE; as show/1 OURS)
+:expose(W) :- :show(W);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): deactivate, off the screen schedule, kept (activate draws it
 % again).

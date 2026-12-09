@@ -108,6 +108,9 @@ attribute editing := 0, before := 0;
 % TXTSTRCT (OURS): taken off when read/2 has its answer (yes: a pop-up,
 % popup_choice_window.esp)
 attribute popup := no;
+% KNOV (OURS): no when the class has no do_it item (the
+% `..._with_no_execute` classes, temporary_choice_window_with_no_execute.esp)
+attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): set_item_value.
@@ -146,13 +149,18 @@ attribute popup := no;
 % above; body OURS): deactivate, the window off the screen (what was under
 % it drawn back) and the selected window's cursor on again.
 :deactivate(W) :- W!pane == 0, !;
+% KNOV (2026-12-09, OURS): the sheet is taken off before the window
+% selected before it is selected again, so that window is not lifted over
+% the sheet (a lift of KNOV's 992x600 superior over its pop-up needed two
+% whole-window save areas at once, past winfb's save memory, BADSAVE)
 :deactivate(W) :-
         W!editing := 0,
-        handed_back(W),
+        C = #coordinator, S = C!selected, B = W!before,
         :take_off(#coordinator, W),
         :remove_choice(#coordinator, W),
         :remove_window(#coordinator, W),
         W!pane := 0,
+        handed_back(W, S, B),
         cursor_back;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
@@ -265,6 +273,8 @@ moved_to(W, X, Y) :- :move_to(W!pane, X, Y);
 
 % the result of read/2: abort, or the keyed fields' values in item order
 result(_, abort, abort) :- !;
+% KNOV (OURS): a no-execute sheet's answer is the field clicked
+result(_, {K, V}, {K, V}) :- !;
 result(W, do_it, R) :- pairs(W!values, R);
 
 pairs([], []);
@@ -279,7 +289,7 @@ cell(N, S, K, K) :- N < S, !;
 cell(N, S, K0, K) :- cell(N - S, S, K0 + 1, K);
 
 % a click on row R, column C
-clicked(W, R, C) :- value(W!rows - 1, B), R == B, !, button(W, C);
+clicked(W, R, C) :- W!execute == yes, value(W!rows - 1, B), R == B, !, button(W, C);
 clicked(W, R, _) :- nth(W!items, R, I), text_field(I, K), !,
         W!editing := K,
         replaced(W!values, K, "", Vs),
@@ -291,7 +301,13 @@ clicked(W, R, C) :- nth(W!items, R, I), options(I, Os), keyed_item(I, K, _),
         hit(Os, N0, C, V), !,
         replaced(W!values, K, V, Vs),
         W!values := Vs,
-        redrawn(W);
+        redrawn(W),
+        executed(W, K, V);
+
+% KNOV (OURS): with no do_it item, choosing a value ends the reading
+% (temporary_choice_window_with_no_execute.esp)
+executed(W, K, V) :- W!execute == no, !, ended(W, {K, V});
+executed(_, _, _);
 
 button(W, C) :- C < 7, !, ended(W, do_it);
 button(W, C) :- C < 14, ended(W, abort);
@@ -311,6 +327,10 @@ drawn_items(W) :-
         P = W!pane,
         :fill_in(P, 0, 0, P!iw, P!ih, reset),
         drawn_rows(W, P, W!items, 0),
+        buttons(W, P);
+
+buttons(W, _) :- W!execute == no, !;
+buttons(W, P) :-
         value((W!rows - 1) * P!ch, Y),
         :string_in(P, 0, Y, " do_it  abort ", 0, copy);
 
@@ -376,12 +396,14 @@ selecting(W) :- C = #coordinator, S = C!selected, S == W, !;
 selecting(W) :- C = #coordinator, W!before := C!selected,
         :select_window(C, W);
 
-handed_back(W) :- C = #coordinator, S = C!selected, S == W, B = W!before, B \== 0, !,
+% handed_back(W, S, B): S the selected window and B W's `before` as they
+% were before the sheet was taken off (KNOV, 2026-12-09, OURS: read before
+% remove_window/2, which clears the selection)
+handed_back(W, S, B) :- S == W, B \== 0, !,
         W!before := 0,
-        :select_window(C, B);
-handed_back(W) :- C = #coordinator, S = C!selected, S == W, !,
-        C!selected := 0;
-handed_back(_);
+        :select_window(#coordinator, B);
+handed_back(W, S, _) :- S == W, !, C = #coordinator, C!selected := 0;
+handed_back(_, _, _);
 
 cursor_back :- C = #coordinator, S = C!selected, S \== 0, !, :selected(S);
 cursor_back;

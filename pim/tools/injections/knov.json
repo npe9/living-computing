@@ -1,0 +1,200 @@
+{
+ "about": "psi/readme/knov.md (KNOV, IFS No.21, 2026-12-09): the machine rows, reader, writer and stand-in rules the KNOV session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_knov.py"
+ ],
+ "injections": [
+  {
+   "name": "relative_cut_own_level",
+   "file": "psi/kl0.py",
+   "old": "        n = self._level_reg(code, off, a, b, c, 'relative_cut')\n        up = self.b0.above(n) if isinstance(self.b0, Level) else None",
+   "new": "        n = self._level_reg(code, off, a, b, c, 'relative_cut')\n        up = self.b0.above(n - 1) if isinstance(self.b0, Level) else None",
+   "expect": [
+    "test_level_cuts"
+   ]
+  },
+  {
+   "name": "absolute_cut_no_fail",
+   "file": "psi/kl0.py",
+   "old": "        self.cut_to(at)\n        self.fail()",
+   "new": "        self.cut_to(at)\n        self.nxt(code, off)",
+   "expect": [
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_level_cuts",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "relative_cut_and_fail_level_1",
+   "file": "psi/kl0.py",
+   "old": "        # TM-388 p.112 Example 2): INFERENCE\n        up = self.b0.above(n) if isinstance(self.b0, Level) else None",
+   "new": "        # TM-388 p.112 Example 2): INFERENCE\n        up = self.b0.above(1) if isinstance(self.b0, Level) else None",
+   "expect": [
+    "test_level_cuts"
+   ]
+  },
+  {
+   "name": "level_constant",
+   "file": "psi/kl0.py",
+   "old": "        self.x[a] = self.b0.depth if isinstance(self.b0, Level) else 0",
+   "new": "        self.x[a] = 1",
+   "expect": [
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_level_cuts",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "xor_as_or",
+   "file": "psi/kl0.py",
+   "old": "        self.x[c] = self._word32(self.x[a], 'xor') ^ self._word32(self.x[b], 'xor')",
+   "new": "        self.x[c] = self._word32(self.x[a], 'xor') | self._word32(self.x[b], 'xor')",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_verification",
+    "test_xor_vector_tail"
+   ]
+  },
+  {
+   "name": "vector_tail_from_0",
+   "file": "psi/kl0.py",
+   "old": "        self.x[c] = Vec(vec[p:])",
+   "new": "        self.x[c] = Vec(vec[:])",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_verification",
+    "test_xor_vector_tail"
+   ]
+  },
+  {
+   "name": "reader_no_kanji_in_atoms",
+   "file": "psi/esp_reader.py",
+   "old": "TOKEN = re.compile(r'''\n   (?P<ws>\\s+|%[^\\n]*)\n | (?P<str>\"(?:[^\"]|\"\")*\")\n | (?P<qatom>'(?:[^']|'')*')\n | (?P<num>-?\\d+(?:'[0-9A-Za-z]+)?)\n | (?P<var>[A-Z_][A-Za-z0-9_]*)\n | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?",
+   "new": "TOKEN = re.compile(r'''\n   (?P<ws>\\s+|%[^\\n]*)\n | (?P<str>\"(?:[^\"]|\"\")*\")\n | (?P<qatom>'(?:[^']|'')*')\n | (?P<num>-?\\d+(?:'[0-9A-Za-z]+)?)\n | (?P<var>[A-Z_][A-Za-z0-9_]*)\n | (?P<atom>[a-z][A-Za-z0-9_$]*(?:\\#\\#[A-Za-z_][A-Za-z0-9_]*)?",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_fig_4_5_setup",
+    "test_infer_contra_modify",
+    "test_reader_kanji_atoms",
+    "test_unparse_unquoted",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "full_stop_not_an_atom",
+   "file": "psi/mendels_simpos.py",
+   "old": "        return K.Atom('.'), rest\n",
+   "new": "        return None\n",
+   "expect": [
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_fig_4_5_setup",
+    "test_read_one_full_stop",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "array_zero_fill",
+   "file": "psi/standin/array.esp",
+   "old": "zeros(V, I, N) :- set_vector_element(V, I, '$$void'), zeros(V, I + 1, N);",
+   "new": "zeros(V, I, N) :- set_vector_element(V, I, 0), zeros(V, I + 1, N);",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_fig_4_5_setup",
+    "test_infer_contra_modify",
+    "test_standins",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "tap_from_now",
+   "file": "psi/standin/list.esp",
+   "old": ":stick_tap(List, Tap) :- :new(#list_tap, Tap), Tap!list := List;",
+   "new": ":stick_tap(List, Tap) :- :new(#list_tap, Tap), Tap!list := List, :count(List, N), Tap!next := N;",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_fig_4_5_setup",
+    "test_infer_contra_modify",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "menu_two_clear_buffers",
+   "file": "psi/standin/standard_menu.esp",
+   "old": "        as_single_select,\n        as_mouse_input,",
+   "new": "        as_single_select,\n        as_input,\n        as_mouse_input,",
+   "expect": [
+    "test_ends",
+    "test_infer_contra_modify"
+   ]
+  },
+  {
+   "name": "input_position_not_kept",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "input_start(W, L, P, F) :- F0 = W!input_from, W!input_from := -1,\n        F0 >= L, F0 =< P, !, F = F0;",
+   "new": "input_start(W, L, P, F) :- W!input_from := -1, fail;",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "sheet_off_after_hand_back",
+   "file": "psi/standin/standard_choice_window.esp",
+   "old": "        :take_off(#coordinator, W),\n        :remove_choice(#coordinator, W),\n        :remove_window(#coordinator, W),\n        W!pane := 0,\n        handed_back(W, S, B),",
+   "new": "        handed_back(W, S, B),\n        :take_off(#coordinator, W),\n        :remove_choice(#coordinator, W),\n        :remove_window(#coordinator, W),\n        W!pane := 0,",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_fig_4_5_setup",
+    "test_infer_contra_modify",
+    "test_verification"
+   ]
+  },
+  {
+   "name": "unquote_ignored",
+   "file": "psi/simpos_files.py",
+   "old": "        if bare_atom(t.name) or not quote:",
+   "new": "        if bare_atom(t.name):",
+   "expect": [
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_fig_4_5_setup",
+    "test_unparse_unquoted"
+   ]
+  },
+  {
+   "name": "refute_cells_only",
+   "file": "psi/kl0.py",
+   "old": "        if '<' not in name or not isinstance(obj, (Instance, ClassRef)):\n            return name",
+   "new": "        if True:\n            return name",
+   "expect": [
+    "test_ends",
+    "test_fig_4_13_hypotheses",
+    "test_fig_4_15_atms",
+    "test_infer_contra_modify",
+    "test_verification"
+   ]
+  }
+ ]
+}

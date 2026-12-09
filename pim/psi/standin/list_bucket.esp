@@ -1,0 +1,38 @@
+% SCAFFOLDING stand-in for the class `list_bucket`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no class of
+% that name is printed or held (docs/simpos/required/classes.tsv row
+% list_bucket, tier D: one program, unconfirmed; it may be a SIMPOS pool
+% class or a class lost from KNOV's archive).  KNOV (IFS No.21,
+% 2026-12-09): kb_m.esp (the assumption-generation knowledge, assum.inf's
+% def/2 tree, manual.j A.1.4) keeps the tree in list_buckets: `root is
+% list_bucket` (:21), and for each concept `:create(#list_bucket,LIST),
+% :add_first(LIST,One), :add_last(LIST,LIST), :add_last(Root,LIST)`
+% (set_member/4, :108-116): a bucket holds its concept's name, itself,
+% then its children's buckets.  A position is a list of indexes, frozen
+% as the key of the concept's name ([2,0], [3,0], ...: count_up/2 and
+% append(P1,[0],P2)), and read back by `:get_at(Obj!root, X, Position)`
+% (get_parent_name/3, get_parallel/4, get_child/4): element N of the
+% bucket for [N], of element N's bucket for [N|Rest] (INFERENCE from
+% those uses: a parent's position with [0] appended names it, with [1]
+% gives its bucket, whose get_contents/2 is [Name, Self | Children]).
+% Every other method is `list`'s (add_first/2, add_last/2,
+% get_contents/2, get_first/2: kb_m.esp's other sends, USAGE).
+% LABEL: INTERPOLATED (selectors USAGE kb_m.esp; bodies OURS).
+
+class list_bucket has
+
+nature list;
+
+instance
+
+% INTERPOLATED (selector and the path argument USAGE kb_m.esp:144-160;
+% body OURS, see the head)
+:get_at(B, X, [N]) :- !, nth(B!elements, N, X);
+:get_at(B, X, [N | Rest]) :- nth(B!elements, N, C), :get_at(C, X, Rest);
+
+local
+
+nth([X | _], 0, X) :- !;
+nth([_ | R], N, X) :- N > 0, nth(R, N - 1, X);
+
+end.

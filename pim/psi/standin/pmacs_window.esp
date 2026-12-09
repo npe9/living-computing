@@ -137,6 +137,10 @@ attribute hidden_part := no;
 % CHAL (2026-12-08): the operator pool get_parsing_operator/2 makes (0:
 % none asked for, OURS)
 attribute operators := 0;
+% KNOV (OURS representation): off after unquote_atom/1 (below)
+attribute quote_atom := on;
+% KNOV (OURS representation): set_input_position/1's point, -1 none
+attribute input_from := -1;
 
 % :set_permission(W, P) -- window M7, INTERPOLATED (body OURS), as
 % standard_io_window.esp's.
@@ -239,9 +243,19 @@ attribute operators := 0;
         drawn_again(Window);
 % INTERPOLATED (selector HELD: cal_pmacs run/4 sends it to its
 % cal_pmacs_window before activate/1; 25 held uses, docs/simpos/required/
-% requirements.tsv; meaning UNKNOWN, body OURS): nothing (the point stays
-% where the editor's goto_beginning/1 put it).
-:set_input_position(Window);
+% requirements.tsv; body OURS): the point stays where it is.  KNOV
+% (2026-12-09): the meaning window.md §2.4 gives it (USAGE cil
+% es_trc.esp:1405), "mark the end of output as the start of user input":
+% the point is kept (input_from) and the next getl/2 reads its line from
+% there, so a prompt written on the same line with putb/3 is not part of
+% it (kvs_win.esp:82-85 gett/3 `:set_input_position(W), :gett(W,Term)`
+% after the prompt "仮説生成を行いますか (y./n.) ?-", put with putb/3,
+% kvs_win.esp:230).  Before, the line was read from its beginning,
+% prompt and all, and KNOV's `Term==y` failed.
+% LABEL: INFERENCE (meaning USAGE window.md; body OURS)
+:set_input_position(Window) :-
+        :current_buffer(Window, B), :current_position(B, P),
+        Window!input_from := P;
 % INTERPOLATED (selector HELD, USAGE pmacs_window current_buffer/2 6U,
 % cal_pmacs run/4; body OURS): the buffer the editor visits.
 :current_buffer(Window, B) :- :buffer(Window!interpreter, B);
@@ -564,7 +578,8 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :getl(Window, Line) :-
         :current_buffer(Window, B),
         :current_position(B, P0),
-        :beginning_of_line(B), :current_position(B, From), :move_to(B, P0),
+        :beginning_of_line(B), :current_position(B, L), :move_to(B, P0),
+        input_start(Window, L, P0, From),
         line_typed(Window, B, From, 0),
         :current_position(B, P),
         :see_position(B, From, P - From, Line),
@@ -584,6 +599,23 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :gett(Window, Term, Vi, Vo) :-
         :getl(Window, Line),
         :term_of_line(#pmacs_window, Window, Line, Term, Vi, Vo);
+
+% :gett(W, ^Term) -- KNOV (IFS No.21, 2026-12-09): kvs.esp asks
+% "仮説生成を行いますか (y./n.) ?-" and reads the answer with gett/2
+% (manual.j §4.2.2.4: the user types "y."); window.md §2.4 gett/2 "read
+% a term, terminated by full stop and return" (PRINTED Giho 8609 p20).
+% As gett/4 above with no table.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (Giho 8609 p20; the line and the
+% reading OURS, as gett/4's)
+:gett(Window, Term) :- :gett(Window, Term, [], _);
+
+% :getc(W, ^Code) -- KNOV (IFS No.21, 2026-12-09): kvs.esp:150 `:getc(
+% Obj!win,1,_)` after "*** 検証終了 ***", a wait for a key before the menu
+% is read again; window.md §2.4 getc/2 "read a character" (census
+% pmacs_window getc/2 5u).  The next key code typed (as getl/2 reads
+% them; inputs that are not key codes passed over); not echoed (OURS).
+% LABEL: INTERPOLATED (selector USAGE knov; meaning USAGE window.md, INFERENCE; the echo OURS)
+:getc(Window, C) :- :refresh(Window), key_code(Window, C);
 
 % CHAL (IFS No.15, 2026-12-08; psi/chal.py): its cal_window, a
 % pmacs_window subclass (cal_pmacs.esp), is CHAL's console.  control.esp
@@ -621,6 +653,37 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % the buffer model's; body OURS)
 :putt(Window, T) :-
         :term_text(#pmacs_window, Window, T, S), written(Window, S);
+
+% :putt(W, Term, VarsIn, ^VarsOut) -- KNOV (IFS No.21, 2026-12-09): the
+% term with its variables named by the table (window.md §2.4 putt/4;
+% KNOV inf.esp shows a generated hypothesis rule, manual.j Fig. 4-13
+% `rule1(1,105,[A],[A,B,C]):-`), as standard_output_file putt/4 writes it
+% (term_text/6, psi/apps_simpos.py), at the end of the buffer.
+% LABEL: INTERPOLATED (selector USAGE window.md, knov; the writer the
+% file's; body OURS)
+:putt(Window, T, VIn, VOut) :-
+        :term_text(#pmacs_window, Window, T, VIn, VOut, S), written(Window, S);
+
+% :unquote_atom(W) -- KNOV (IFS No.21, 2026-12-09): kvs_win.esp:30-67
+% sends it to each of its five message windows after set_font/2.  The
+% meaning, INFERENCE from the name and the manual: putt/2 then writes
+% atoms without quotes; KNOV's rule atoms '78s', '17g' are printed bare
+% in its screens (manual.j §4.2.2.5 Fig. 4-13 `系統状況(リレーが動作,222,
+% D,A,78s,1)`, held trule4.rule writes '78s').  term_text/4
+% (psi/apps_simpos.py) reads the slot.
+% LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; meaning from the manual's
+% screens; body OURS)
+:unquote_atom(Window) :- Window!quote_atom := off;
+
+% :expose(W) -- KNOV (2026-12-09): kvs_win.esp:213-218 activate/3 sends
+% it to the one of its five message windows (all at the same place in
+% the superior, :24-63) it writes to next.  Meaning "bring to front"
+% (window.md §2.1, INFERENCE from the name): the inferior form shown
+% over its siblings (basic_window.esp show/1 raises it); the window not
+% in a superior shown (show/1 above).
+% LABEL: INTERPOLATED (selector USAGE knov, icotext; the meaning INFERENCE; body OURS)
+:expose(Window) :- inner(Window, I), !, :show(I);
+:expose(Window) :- :show(Window);
 
 % :putf(W, Format, Args) -- the formatted text (standard_io_buffer
 % putf/3, psi/apps_simpos.py, which labels the directives) at the end of
@@ -792,6 +855,13 @@ editor_option({editor, Class}, Class);
 
 buffer(Window, B) :- I = Window!interpreter, B = I!original_buffer;
 
+% input_start(W, LineStart, Point, ^From): where getl/2's line begins:
+% the point set_input_position/1 kept, when it is on the point's line and
+% not past the point, else the line's start; the mark is used once (OURS)
+input_start(W, L, P, F) :- F0 = W!input_from, W!input_from := -1,
+        F0 >= L, F0 =< P, !, F = F0;
+input_start(_, L, _, L);
+
 % the string S at the end of the window's buffer, redisplayed (putl/2's
 % way, above; OURS)
 written(Window, S) :-
@@ -951,6 +1021,8 @@ next_key(Window, X) :- :next_input(Window!interpreter, X);
 superior_key(S, X) :- S!input_to == superior, S!superior \== 0, !, superior_key(S!superior, X);
 superior_key(S, X) :- :read(S, _, _, C, _, _), integer(C), !, X = C;
 superior_key(S, X) :- superior_key(S, X);
+key_code(Window, C) :- next_key(Window, X), integer(X), !, C = X;
+key_code(Window, C) :- key_code(Window, C);
 line_key(_, _, _, _, 13) :- !;
 line_key(Window, B, From, N, X) :- rubout(X), N > 0, !,
         :current_position(B, P), :delete(B, P - 1, P), :redisplay(B),

@@ -1,0 +1,45 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package
+% `simpos`: the object a list's stick_tap/2 gives.  The class name is OURS
+% (no SIMPOS class of this name is known; what class SIMPOS's tap was is
+% UNKNOWN).  KNOV (IFS No.21, 2026-12-09) is the user:
+%   `:stick_tap(L, Tap)` on a list (good_val.esp:32-40, good_db.esp:27,
+%   kb_m.esp:126; census rows list, monogyny_hash_index, hash_index,
+%   sorted_sequence stick_tap/2: a "tap", an iterator, as library
+%   stick_predicate_tap/2, librarian.md);
+%   `:get(Tap, X)` the next element, failing past the last (kb_m.esp:130
+%   search_one/3 reads elements until get/2 fails; good_val.esp:224,
+%   :244, good_db.esp:220 `( :get(Tap,Obj), ... ; ... )`);
+%   `:reset(Tap)` back to the first (good_val.esp:165-169, :255, :268,
+%   good_db.esp:169, before reading again);
+%   `:at_end(Tap)` (kb_m.esp:136, never reached: the clause is the slip
+%   psi/knov.py drops).
+% INFERENCE (from those uses): the tap reads the list's elements as they
+% are when get/2 is sent (an element added after stick_tap/2 is read:
+% good_val.esp sticks its taps when the lists are made, empty, and
+% reads them after the matcher fills them).  A position, an index from
+% the first element.
+% LABEL: INTERPOLATED (selectors USAGE knov; bodies OURS)
+
+class list_tap has
+
+instance
+
+% OURS representation: the list, the index of the next element.
+attribute list := 0, next := 0;
+
+% INTERPOLATED (USAGE, the head; body OURS)
+:get(Tap, X) :-
+        :get_contents(Tap!list, Xs),
+        nth(Xs, Tap!next, X),
+        Tap!next := Tap!next + 1;
+% INTERPOLATED (USAGE, the head; body OURS)
+:reset(Tap) :- Tap!next := 0;
+% INTERPOLATED (USAGE, the head; body OURS)
+:at_end(Tap) :- :count(Tap!list, N), Tap!next >= N;
+
+local
+
+nth([X | _], 0, X) :- !;
+nth([_ | R], N, X) :- N > 0, nth(R, N - 1, X);
+
+end.

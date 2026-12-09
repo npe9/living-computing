@@ -318,7 +318,11 @@ class Table(unittest.TestCase):
         self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
                          [('blt', '0d'), ('blt', '94'), ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
-                          ('blt', '18'), ('table', 'cd02'), ('blt', 'e7')])
+                          ('blt', '18'), ('table', 'cd02'), ('blt', 'e7'),
+                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da')])
+        # blt 81 level/1, pmi d9 relative_cut/1, pmi da
+        # absolute_cut_and_fail/1: KNOV
+        # (IFS No.21, 2026-12-09), kl0_opcodes.tsv's rows
         # c1, c4: P5b step 4 (area_top_pointer, area_size_limit); 91, c3:
         # P5b step 5 (system_register, area_size)
         m = machine()
@@ -364,8 +368,10 @@ class Table(unittest.TestCase):
         # 183 since P5b step 5 continued (2026-12-03): pmi 48
         # unify_integer_word (KNOWN-PLAINTEXT on kappa KP_MDMUCON.ESP:483-487);
         # 184 since kl1graph K2 (2026-12-03): blt 15 structure
-        # (KNOWN-PLAINTEXT on kappa2 RDOTERM.ESP:516-520)
-        self.assertEqual(len(rows), 184)
+        # (KNOWN-PLAINTEXT on kappa2 RDOTERM.ESP:516-520); 189 since KNOV
+        # (2026-12-09): blt 31 vector_tail, 52 xor, 81 level, pmi d9
+        # relative_cut, da absolute_cut_and_fail
+        self.assertEqual(len(rows), 189)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

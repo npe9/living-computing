@@ -67,7 +67,7 @@ class Census(unittest.TestCase):
         m = self.C['mendels']
         self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']),
                          (len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused'])))
-        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 16, 0, 2))   # 64 refused before the doit step, 8 before the simulation step (switch.esp chkLink/2's chain); 17 dropped before the execute step (esplex: `****` one atom)
+        self.assertEqual((m['compiled'], m['dropped'], len(m['failed']), m['refused']), (121, 16, 0, 1))   # 2 before KNOV's vector_tail/3 (flat_mdl head_name_modify/3); 64 refused before the doit step, 8 before the simulation step (switch.esp chkLink/2's chain); 17 dropped before the execute step (esplex: `****` one atom)
         self.assertEqual(m['beyond'], [])          # MENDELS needs nothing beyond itself
 
     def test_standin_removed(self):
