@@ -1,0 +1,27 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `with_margin`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the SIMPOS
+% body is lost.  txtstrct (IFS No.49, 2026-12-08): a nature of its
+% ctx_system_menu (ctx_system.esp:365-373).
+%
+% THE MANUALS: TM-125 p9 (4.2, 1)): with_margin "the class for supplying
+% the function to have the margins.  The margin is the blank area at the
+% ..." (docs/simpos/printed/classes.tsv row with_margin; the row's text
+% ends there);
+% Table 1 margins 1 dot.  The CESP substitute with_margin's
+% get_margins/5 is basic_window.esp's (linguist prog/with_margin.esp).
+% The look is basic_window.esp's margins (OURS): the flag on draws them.
+
+class with_margin has
+
+instance
+
+% the margins on (TM-125 p9); an attribute is the first in the
+% inheritance order, so it wins over inferior_window's off
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p9, Table 1; the flag OURS)
+attribute margin_flag := on;
+
+% INTERPOLATED (labeled_sash.esp's set_margin_flag/2, USAGE MENDELS)
+% LABEL: INFERENCE
+:set_margin_flag(W, F) :- W!margin_flag := F, :redraw(W);
+
+end.

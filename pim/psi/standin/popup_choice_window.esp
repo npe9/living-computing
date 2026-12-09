@@ -1,0 +1,56 @@
+% SCAFFOLDING stand-in for SIMPOS's class `popup_choice_window`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class
+% body is lost.  txtstrct (IFS No.49, 2026-12-08): the nature of its
+% ctx_file_menu and ctx_rule_menu (ctx_system.esp:480-498), made by
+% ctx_system_ch create/3 (:510-530) with `choice_list(Items)`, then sent
+% set_label_font/2, set_title/2, set_font/2, and for each command
+% show/1 then read/2 (:29-31, :121-123).
+%
+% THE MANUALS: TM-125 p9 (docs/simpos/printed/classes.tsv row
+% popup_choice_window): "the class for making the choice window with
+% popup feature"; the choice window itself is standard_choice_window.esp's
+% (TM-125 p7, p14-15).  A pop-up appears where the mouse is (TM-125
+% p6-7, temporary windows at the mouse; INFERENCE for "popup feature").
+% Model (OURS): a standard_choice_window shown at the mouse by show/1,
+% its title drawn in the pane's label; taken off the screen when read/2
+% has its answer (INFERENCE: it pops up for the one answer; the held
+% caller shows it again before each read).  The fonts are kept, not
+% drawn (the pane's font is the device's).
+
+class popup_choice_window has
+
+nature standard_choice_window;
+
+instance
+
+% the fonts kept (OURS); a pop-up: off the screen once read/2 has its
+% answer (standard_choice_window.esp popped_down/1; INFERENCE, see the head)
+attribute font := 0, label_font := 0, popup := yes;
+
+% INTERPOLATED (selector USAGE ctx_system.esp:30, :122, `:show(File_menu),
+% :read(File_menu, Item_file)`; body OURS): put at the mouse and shown.
+% LABEL: INFERENCE (TM-125 p9 "popup feature"; the place OURS)
+:show(W) :- W!pane \== 0, !;
+:show(W) :-
+        :mouse_position(#coordinator, X, Y),
+        W!at := [X, Y],
+        :activate(W);
+
+% the title in the pane's label strip (OURS; the selector PRINTED-INTERFACE
+% TM-125 p15-16 set_title/2 "set the string displayed as the label")
+% INTERPOLATED (selector USAGE ctx_system.esp:521)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15-16; body OURS)
+:set_title(W, T) :- W!title := T, retitled(W);
+
+% INTERPOLATED (selectors USAGE ctx_system.esp:520-522; bodies OURS): kept
+% LABEL: INFERENCE
+:set_font(W, F) :- W!font := F;
+% INTERPOLATED (selector USAGE ctx_system.esp:520; body OURS)
+:set_label_font(W, F) :- W!label_font := F;
+
+local
+
+retitled(W) :- P = W!pane, P \== 0, T = W!title, string(T, _, _), !, :set_title(P, T);
+retitled(_);
+
+end.

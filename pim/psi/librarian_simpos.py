@@ -20,6 +20,7 @@ hold are psi/standin/<nature>.esp, one file each (librarian_catalogue.esp,
 as_class_maker.esp, ...).
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -202,7 +203,7 @@ def install(models, K):
                 text = K.deref(has.args[2])
         if not isinstance(text, K.Str):
             raise K.Refusal('simpos', 'make_class_template_from_internal_format/4 on %r' % (d,))
-        src = simpos_text(text)
+        src = source_text(text)
         defs, nerr = espc.parse_text(src, cid)
         if nerr or len(defs) != 1:
             return m.fail()
@@ -361,3 +362,24 @@ def simpos_text(s):
     """The ASCII text of a kl0 string of SIMPOS text codes (newline 0x000a)."""
     import simpos_fs
     return simpos_fs.text_of(s.codes())
+
+
+def source_text(s):
+    """simpos_text, with each two-byte JIS code (written <hhhh> there) as
+    its character, for psi/espc.py's reader, which reads a source's kanji
+    as characters and encodes them back by espc.jis_code (a code that does
+    not come back the same stays <hhhh>).  txtstrct (IFS No.49,
+    2026-12-08): the .mor file make_wmdata catalogues is a class whose
+    facts hold kanji atoms (`[[ジョギング,meisi,_], ...]`); OURS"""
+    import espc
+
+    def one(mt):
+        w = int(mt.group(1), 16)
+        try:
+            c = bytes([(w >> 8) | 0x80, (w & 255) | 0x80]).decode('euc_jp')
+            if len(c) == 1 and espc.jis_code(c) == w:
+                return c
+        except (UnicodeDecodeError, espc.CompileRefusal):
+            pass
+        return mt.group(0)
+    return re.sub(r'<([0-9a-f]{4})>', one, simpos_text(s))

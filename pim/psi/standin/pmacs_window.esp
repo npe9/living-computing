@@ -631,6 +631,13 @@ attribute x := 0, y := 0, width := 0, height := 0,
         :create(#standard_io_buffer, B), :putf(B, F, A),
         :text_string(B, S), written(Window, S);
 
+% :putf(W, Format) -- putf/3 with no arguments (txtstrct, 2026-12-08:
+% ctx_system.esp op_message/2 `:putf(Window,Message), :putl(Window,"")`,
+% a message with no directive; window.md §2.4 putf/2, census row
+% pmacs_window `putf/2` 6u).
+% LABEL: INTERPOLATED (selector USAGE; that it is putf/3 with [] OURS)
+:putf(Window, F) :- :putf(Window, F, []);
+
 % :putc(W, Code) -- one character at the end of the buffer; :putl(W) --
 % a newline (key#lf, 10, as putl/2 above ends its line).
 % LABEL: INTERPOLATED (selectors PRINTED Giho 8609 p20 for putc/2, USAGE

@@ -1,0 +1,24 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_multiple_column`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class
+% body is lost.  txtstrct (IFS No.49, 2026-12-08): the first nature of its
+% struct_display_menu (str_dsp_ch.esp: as_multiple_column,
+% as_single_select, with_superior_input_buffer, as_mouse_input,
+% inferior_window; no as_menu), made with `items_list([Column_1,
+% Column_2, Column_3])`, whose EXIT item's id `exit` ends the display
+% (struct_display_commands `:command(Editor, exit, exit)`).
+%
+% THE MANUAL: TM-125 p9 (4.2, mixin 4), docs/simpos/printed/classes.tsv
+% row as_multiple_column): "the class for making the multi column menu".
+% Model: the menu (as_menu.esp, whose items_list is a list of columns, as
+% MENDELS's multi-column menus give it) under it (INFERENCE: a class
+% "for making the multi column menu" makes a menu; the held classes that
+% also name as_menu, multi_column_menu_with_superior_input_buffer.esp
+% and essential_on_off_menu.esp, put as_menu first, so their order is
+% unchanged).
+% LABEL: INFERENCE (TM-125 p9; the nature OURS)
+
+class as_multiple_column has
+
+nature as_menu;
+
+end.

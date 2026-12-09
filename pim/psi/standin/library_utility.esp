@@ -66,6 +66,20 @@ attribute output := 0;
         held_output(H, UT!output),
         :catalogue(H, Sources, Ids);
 
+% :save(UT, Ids) -- txtstrct (IFS No.49, 2026-12-08): make_wmdat.esp
+% make_mor_data/3 `:catalogue(Obj1,[M_fname],C1), :save(Obj1,C1)`.
+% The COPY's save/2 (cil ds_bep.esp:1836-1838, 2060-2107) writes, per
+% class, `Saving <id>...`, the class's template file
+% (:catch(..., CD, write_class_template, {}) on the class descriptor
+% get_class_descriptor/6 gives), then ` end.`; it always succeeds
+% (save/2's `fail;` loop).  Not handed to the copy as catalogue/3 is:
+% class descriptors and template files are not modelled (the library is
+% the machine's, in memory; librarian_simpos.py).  So: the lines only,
+% when an output is set, and nothing written.
+% LABEL: INTERPOLATED (selector, the lines and the success HELD-SOURCE
+% ds_bep.esp:2060-2100; no template file: OURS)
+:save(UT, Ids) :- save_lines(UT!output, Ids);
+
 local
 
 held_output(_, 0) :- !;
@@ -74,5 +88,14 @@ held_output(H, W) :- :set_output(H, W);
 put_lines(0, _) :- !;
 put_lines(_, []) :- !;
 put_lines(W, [L | Ls]) :- :putl(W, L), put_lines(W, Ls);
+
+save_lines(0, _) :- !;
+save_lines(_, []) :- !;
+save_lines(W, [Id | Ids]) :-
+        :get_atom_string(#symbolizer, Id, S),
+        :append(#string, ["Saving ", S, "..."], L),
+        :putl(W, L),
+        :putl(W, " end."),
+        save_lines(W, Ids);
 
 end.

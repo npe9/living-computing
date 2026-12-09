@@ -328,9 +328,16 @@ def build():
             st = ('the README\'s session runs to halt on kl0 with the stand-ins; both meetings\' solutions '
                   'match the README as sets (RUNS-MATCHES; differences listed in psi/readme/chal.md)')
             nxt = 'none (the clock, the atom order: psi/readme/chal.md)'
+        if name == 'txtstrct':
+            # 2026-12-08 (psi/readme/txtstrct.md, psi/test_txtstrct.py)
+            cls = 'PARTIAL'
+            st = ('in CTX\'s window make_txt and make_wmdata run from the held example; from the held .txt '
+                  'the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); '
+                  'rule_interpreter\'s five phases end headless (no held result)')
+            nxt = 'the structure display (quadratic editor redraw), the display and compile commands: psi/readme/txtstrct.md'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name == 'chal' else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row
