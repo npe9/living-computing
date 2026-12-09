@@ -263,7 +263,7 @@ def compile_one(text):
 
 NET_STOP = 'waits: mendel##mendel_window < mendel##piping'
 NET_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_net.png')
-NET_FRAME = ('bc9a6a11943788faa5091898df29cff05429dfc61ad44590d014051e934ee619', 154478)
+NET_FRAME = ('e20ebcc639360bc56ab292005dc9d0bc54d3d9dd5fb05f9eb81d2c0484a488d7', 155616)
 POLL = [('popup', 2), ('type', 'p1')]
 POLL_STOP = 'polls: mendel##marker_input < mendel##bind_window < mendel##piping < mendel##mendel_main'
 MOVE = POLL + [('move', 700, 400)]
@@ -280,7 +280,7 @@ GARNET_STOP = 'waits: mendel##bind_window < mendel##piping'
 # the frame at that wait (OBSERVED 2026-11-30): it differs from the frame
 # of GARNET's first two actions alone (bba1b2bd.., 153071 dots), which
 # reach the same wait, so the pin shows the third action's work
-GARNET_FRAME = ('dad5b9c38b135a8dd75d7495641b8fb0c4cfddd06aab8b48b8ca51be293ae9f8', 153439)
+GARNET_FRAME = ('7571300c812a9125620bccfd6eab2f2b51b91fe5f0b60770cff5a11abb832a98', 154398)
 # what GARNET writes: (full name, size in bytes, text) of each file
 # standard_output_file made in the simulated store (save_file/7 of an
 # empty net: no methods, one junk string, no subports, no slots)
@@ -334,7 +334,7 @@ IN = [('popup', 0), ('type', 'in!')]
 IN_STOP = "polls: mendel##marker_input < mendel##e_i_w_controler < mendel##bind_window < mendel##piping"
 OR = [('popup', 4), ('type', 'in!'), ('type', 'm1'), ('popup', 3)]
 OR_STOP = "waits: mendel##mendel_window < mendel##piping [gett/2 failed on 'in!']"
-OR_FRAME = ('53cf01ad41095dfd69dc3f3ee0b9d517e0a5254274a44331f88a14e6480bde3d', 154084)
+OR_FRAME = ('94728f06dc6935c3b0e93e3d2944b4e800e5bf965e5c7ccabe3c20d7c1e066ba', 155362)
 MOUSE = [('graphic', 1047, 699), ('popup', 4)]
 MOUSE_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # seed -> (signature, actions given before the stop), 8 actions each
@@ -358,7 +358,7 @@ EXPAND_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # was empty and expand took load_expand_data/5's `data` clause: an empty
 # object, an empty pane
 EXPAND_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_expand.png')
-EXPAND_FRAME = ('c6d9acfdffe9e7a8ce6d3f2879d5cd4af1b3b50850161b4af7e6bef853cbda9f', 159645)
+EXPAND_FRAME = ('3afec9eb85cf35b83eb7622bd4483fca14c0ebb0fbe1f1db2047f300d22d2904', 160757)
 # manual.j:231 [6] "一般のオブジェクトの作成の処理手順の[2]〜[6]を実行":
 # the general procedure (:220-223) holds [1]-[3] only (no [4]-[6] there;
 # manual.e has no such section), so [2] and [3]: [2] one creation by the
@@ -372,7 +372,7 @@ EDIT_STOP = 'waits: mendel##mendel_window < mendel##phase_window < mendel##mende
 # the frame at EDIT_STOP (OBSERVED): example1's net with the port p1 at
 # (1000, 650), the Top Menu's bind no longer reversed; without [2] the
 # same wait is reached, so the frame pins that p1 was made
-EDIT_FRAME = ('8300e9724bc2a9b1031ecf6664f0122470c6aa4e53d83646dde5c13cb8ef483e', 160049)
+EDIT_FRAME = ('cd6ff57123e1ec978299764d39fd72cdb62d63424e4c9edc8c065ce83bfda259', 161254)
 # manual.j:242-245 《オブジェクト１階層の移動》: [1] Top Menu's bind (no
 # "change phase?" menu: no phase is open), [2] the graphic editor's
 # title's utility (its menu: reduce, special_reduce, expand_mdl,
@@ -390,7 +390,7 @@ REDUCE_STOP = 'waits: mendel##graphic_select < mendel##bind_register'
 # (REDUCE_UP_FRAME, OBSERVED)
 REDUCE_UP = EXPAND + [('bind', 'utility'), ('popup', 0)]
 REDUCE_UP_STOP = 'waits: mendel##mendel_window < mendel##piping'
-REDUCE_UP_FRAME = ('4ca978d93181904765a5613700b3829d162e73bad23a32e3dd3e6cbdb13e3dfc', 154047)
+REDUCE_UP_FRAME = ('94864f418662bf91781536289ea870f88fc5cc65d2fe40a9d6e1b53e50d526aa', 155159)
 # REDUCE answered: `register?` YES, the owner's decision (2026-12-01,
 # manual.j:43: objects are registered in the parts library), OURS input
 # citing it; register.esp reduce/2's third clause, regist_1/2 (:133-150).
@@ -407,15 +407,15 @@ REDUCE_UP_FRAME = ('4ca978d93181904765a5613700b3829d162e73bad23a32e3dd3e6cbdb13e
 # nothing) stays pinned whatever the owner decides about 15-18
 REGISTER_ASKS = [
     (REDUCE + [('popup', 0)], 'waits: mendel##graphic_select < mendel##bind_register', 15,
-     ('e615aa3261682811d5888287ae49ab732eb179addba5b45b2346a04be4f1e853', 162863)),
+     ('caa3dbfd5911e4df9a1cd9c6d7920788615eee121a1538fcba913572bb3e9f1c', 164232)),
     (REDUCE + [('popup', 0), ('popup', 0)], 'waits: mendel##system_io < mendel##bind_register', 16,
-     ('132579fc9d38970c29bcf562ecefc3a03b07cc04e9185c9885e1245057e5eb8b', 162237)),
+     ('8d010685d47b34d0cdb1bb6aacd81b4e280708892c474414721db7a8fe3286d5', 162023)),
     (REDUCE + [('popup', 0), ('popup', 0), ('type', '')],
      'waits: mendel##graphic_select < mendel##bind_register', 17,
-     ('520f2aae8a365d62ac93163726fc23dc91d920f3f983bae8c8a4e93da08da2ae', 162687)),
+     ('808b3088a864b7520cb000908912f199e7fc08adb5d68b68ed97db23707b4096', 162478)),
     (REDUCE + [('popup', 0), ('popup', 0), ('type', ''), ('popup', 0)],
      'waits: mendel##system_io < mendel##bind_register', 18,
-     ('af91fd19a258830c2ba19e18fdc6575f0e9a9a0b070d53285810a9f90daad3c2', 160823)),
+     ('4ea61e1111af7545c07394b5c24e2f2aeb0705173611b2acbdcf0532cb026c2c', 161021)),
 ]
 # After `title>`: regist_1/2 keeps PARTS>example1.mdl and .kl1 as
 # TEMP>$current.* (mv_file_to_TEMP/3: file_utility copy/3, the INFERENCE
@@ -435,7 +435,7 @@ REGISTER_ASKS = [
 # before the compile)
 REGISTER = REDUCE + [('popup', 0), ('popup', 0), ('type', ''), ('popup', 0), ('type', '')]
 REGISTER_STOP = 'waits: mendel##system_io < mendel##mdl_check < mendel##bind_register'
-REGISTER_FRAME = ('903ca0e1c3fcdce557e9754e4edd26cc597e8617d149772bc22d0609d77a21b7', 166318)
+REGISTER_FRAME = ('cc22045f239df400881a4bef4eb442125e7c1dc28553338e6de3159f3ce170c7', 164962)
 REGISTER_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_register.png')
 REGISTER_ANSWER = 'compile1(example1,[example1,example2,example3])'
 # PIMOS's answer (OBSERVED live, the tape): example1 twice, as
@@ -450,7 +450,7 @@ COMPILE_ANSWER = 'compiled1(example1,[example1,example1,example2,example3],norma
 # (COMPILE_FRAME, docs/simpos/screens/mendels_compile.png)
 COMPILE = REGISTER + [('type', '')]
 COMPILE_STOP = 'waits: mendel##mendel_window < mendel##piping'
-COMPILE_FRAME = ('a09a6313d73867e5b61f8ebd98f1f4b8245a146a669e852fcc3d5aeaadd13232', 157930)
+COMPILE_FRAME = ('7f9fa43662b80d02c68fb6b5962cab051a1c29edad64fd1764603953da2457b6', 158015)
 COMPILE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_compile.png')
 # what PIMOS wrote to TEMP>compiler.msg (mdl_comp.kl1 wt_message/1: the
 # compiler's and the unloader's messages), read from the PSI's tree
@@ -470,7 +470,7 @@ COMPILE_MSG = ('Compile File : >sys>user>MENDELuser>PARTS>example1.kl1.1\n'
 # drive stops (SPECIAL_STOP, the owner's decision).  The tape's drive
 SPECIAL = COMPILE + [('top', 'bind'), ('bind', 'utility'), ('popup', 1)]
 SPECIAL_STOP = 'waits: mendel##system_io < mendel##bind_register'
-SPECIAL_FRAME = ('31e7d667cc17321a97a1a2191b85075ee28807e4e4c0e04a092a934185db35bc', 156930)
+SPECIAL_FRAME = ('a14b749d4c38a3f5d05d97e4ffee9045e908a231e56c3a9b90816e907f030641', 157577)
 SPECIAL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_level.png')
 # the tsl step (2026-12-02), manual.j:260-263 §4 (3), from COMPILE_STOP:
 # [1] Top Menu tsl, `Change phase ?` Yes (its first row); [2] the TSL
@@ -482,7 +482,7 @@ SPECIAL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_lev
 # tape's drive since the tsl step
 TSL = COMPILE + [('top', 'tsl'), ('popup', 0), ('tsl', 0), ('popup', 0), ('popup', 1)]
 TSL_STOP = 'waits: mendel##system_io < mendel##tsl_input'
-TSL_FRAME = ('ca7988d9566ff2ddbc8cc67c35dddb39cd4db615780ba2e86867be8a32f162aa', 157307)
+TSL_FRAME = ('c9d621c376acdf6e9e86577f60642af1928a958cfac843add4d4d4bed3a02eb7', 157121)
 TSL_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_tsl.png')
 # the doit step (2026-12-02), manual.j:263-264 §4 (3), from TSL_STOP:
 # [4] `domain([2])` typed at `tsl>` (OURS, the owner's decision: the held
@@ -497,16 +497,16 @@ DOIT_STOP = 'waits: no process is ready: <simpos##process> is suspended'
 # io_win's gett/2 (as_standard_io_window, psi/standin)
 DOIT_CHAIN = ['simpos##as_standard_io_window', 'simpos##as_standard_io_window', 'mendel##reduce', 'mendel##main_reduce',
               'mendel##main_reduce:io/4']
-DOIT_FRAME = ('a1faba98e756f0087e3cc6f9edd0378b549b90e352bf92a3f3c1581f12b91e83', 153688)
+DOIT_FRAME = ('c50dab236d3b2e66e56c6d72b35815b287c5dc3b0314be1f08eca0d3540f72c6', 153794)
 DOIT_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_doit.png')
 # each new action's stop and frame, OBSERVED: `domain([2])` in the domain
 # pane and `tsl>` again; the RETURN alone: the loop ended, tsl_input waits
 # for the next pick in the TSL windows
 DOIT_STEPS = [
     ('waits: mendel##system_io < mendel##tsl_input',
-     ('846b64af0c3ef350b89206d7977551b6acd54a924e938c3552bb99dc1db381d8', 154320)),
+     ('3710aee9e2e04e89f31ce675b182dd89d66e1c31fe652689abd1c6c99f894902', 154309)),
     ('waits: mendel##mendel_window < mendel##tsl_input',
-     ('9ca0197592faf87077a75d2850159f7f298659a0d7b42ac0814dbb7d0f49c7b3', 154291)),
+     ('b8f987e67436b2e5427d0c270027051c6cdb1baa65e8ad34405ebe568e1803e4', 153297)),
 ]
 # what doit wrote (OBSERVED, by name: tsl_input.esp doit_command/2
 # :366-392, the domain's elements as atomic_propositions, no formula
@@ -523,7 +523,7 @@ DOIT_TABLEAU = ('>sys>user>MENDELuser>TEMP>tableau.std.1', 626,
 # same)
 OK = DOIT + [('type', 'ok.')]
 OK_STOP = 'waits: mendel##mendel_window < mendel##tsl_input'
-OK_FRAME = ('142b537ca904224d89c36222b97223927c94369324dad1cc9657e8b1c0db6cd9', 156803)
+OK_FRAME = ('b26b19bf614e6e39f7fdf81ee2801e27122c5b80c5a7ba97b7dc527effb36f0b', 157375)
 OK_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 OK_WRITTEN = ('tab_to_main.std.1',
               'omega_automaton. <000a>methods([]). <000a>start_node(1). <000a>omega_nodes([]). <000a>')
@@ -551,10 +551,10 @@ OK_WRITTEN = ('tab_to_main.std.1',
 # execute said `ERR: Current is root` inside example1 too
 EXECUTE_ROOT = COMPILE + [('top', 'execute'), ('popup', 0)]
 EXECUTE_ROOT_STOP = 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main'
-EXECUTE_ROOT_FRAME = ('0faffc8ba0af3954526918fb46b4c5b48d7a2122a84589cc7549cc361010c5d3', 157117)
+EXECUTE_ROOT_FRAME = ('09e0abb3a02f6cade08c6fc8e5bbdd6be093f40f2d23d76faf2ce20bafb9bd28', 157934)
 EXECUTE = COMPILE + [('graphic', 700, 400), ('popup', 3), ('popup', 0), ('top', 'execute'), ('popup', 0)]
 EXECUTE_STOP = 'waits: no process is ready: <simpos##process> is suspended'
-EXECUTE_FRAME = ('2e38e42701cf6d680624ba07731225f4967761033b78a2046119cffd9cc4534e', 163230)
+EXECUTE_FRAME = ('588e2ab9b68d3a3b36a283baa4e3bdb77c42ba215287320f951c9ad7b08784f5', 163552)
 SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
 EXECUTE_PNG = os.path.join(SCREENS, 'mendels_execute_stop.png')
 EXECUTE_ROOT_PNG = os.path.join(SCREENS, 'mendels_execute_root.png')
@@ -563,14 +563,14 @@ EXECUTE_ROOT_PNG = os.path.join(SCREENS, 'mendels_execute_root.png')
 # net, p1 too: "*: expand end."); the execute click's `Change phase ?`
 EXECUTE_STEPS = [
     ('waits: mendel##graphic_window < mendel##piping',
-     ('2ea55ab3a8db028e2a9f4ee2be60f79a448895085fd2e3c9f5afb2471391ee64', 160323), None),
+     ('eaecefd9565c18b8e7ce8f27971af41eefa2f1aa4f51b080e4d06fc12b43e828', 160408), None),
     ('waits: mendel##top_down',
-     ('25f32a423235bc8efacd5c9bfb65d42d92dd1bc5e1da4ab6ec0d964439b04797', 158829), None),
+     ('18f8d19d24da717ca583dc527bcb02bbc0632eb74fe9814b65113c38c3693169', 159581), None),
     ('waits: mendel##mendel_window < mendel##piping',
-     ('4120b744c39865925075df5ae2725429bdfdefbbfe3a31b74dbc2bec4ccfba75', 163580),
+     ('dcd8103a8f17617fe965c9ac0d2a338064f38c599f84b9bb51f4e552c310bc77', 164253),
      os.path.join(SCREENS, 'mendels_execute_expanded.png')),
     ('waits: mendel##mendel_main',
-     ('09f8f9d116b712a0afc96dd6d09e7839bf2a58406fe98c0b48cf5e479e4943a0', 161754),
+     ('80fd350d2a309fc220296dafd3eab7135e05fd70449b1b03e5e3751f5f7b5346', 162427),
      os.path.join(SCREENS, 'mendels_execute_click.png')),
 ]
 # the PSI's packet no PIMOS answered: device 50's (the ESP device's) io
@@ -610,14 +610,14 @@ EXECUTE_DIVERGED = 195
 # quick, fmparts.esp:13, 115-121; SIM_BLINKS, the frames at the watch)
 SIM = EXECUTE + [('type', 'take "fmnet"')]
 SIM_SHELL_STOP = 'waits: mendel##system_io < mendel##mendel_main'
-SIM_SHELL_FRAME = ('baf6fb5b3bed1fbd062a65688c9f030bd4851b356d616d77007f5b3e396bfbae', 165852)
+SIM_SHELL_FRAME = ('fa5d739e47d5aedbd47075f7582bbb671dcde048aa5965c995cb890a6e1cf474', 163350)
 SIM_SHELL_PNG = os.path.join(SCREENS, 'mendels_sim_shell.png')
 SIM_STOP = 'waits: mendel##system_io < mendel##mendel_main'
-SIM_FRAME = ('267dd47cf9fb5f2bf631a701c50603af016365ce8d3e3ee8f0812c709f6f0ad1', 164179)
+SIM_FRAME = ('273d33639f3abe0338b696516c483f520f7885f82b25d529d16c8470b0b97248', 164400)
 SIM_PNG = os.path.join(SCREENS, 'mendels_sim_run.png')
-SIM_BLINKS = [('b9a4855782118114ad172e8ea9fdc4ef9c606000d3076c0efb67ca75ac52256b', 164940,
+SIM_BLINKS = [('7f3e6125f5f0b22f7b9cd9021d0a62e7a7e715151a4bc3b1120ca3e832c8676f', 162364,
                os.path.join(SCREENS, 'mendels_sim_fire_t2.png')),
-              ('056813c60cd197c1df97ac7647ae7200e09e45206ab981e463cdb18709c46f69', 164740,
+              ('75e68fd5406b71aa9310c790e788847e6d97e703337581b2d21fbbaf64e3ae52', 162963,
                os.path.join(SCREENS, 'mendels_sim_fire_t1.png'))]
 SIM_FIRES = 36
 SIM_EXCHANGES = 324
@@ -763,26 +763,26 @@ PORT = PORT_EXECUTE + [('type', 'take "fmnet"'), ('click', 60, 40), ('type', 'a.
 # on port.json), and its screen (None: not saved)
 PORT_STEPS = [
     (PORT_NET, None, 'waits: mendel##mendel_window < mendel##piping',
-     ('2bce891f230c61dacc5f40cec7534214311da2c5c668faf1ee8e313282c750d9', 157317),
+     ('315a16d94c5fb61dc740e2d47575a2f3e9bade21e80af53fb0fe8bdbae2f8b71', 158624),
      os.path.join(SCREENS, 'mendels_port_net.png')),
     (PORT_REGISTER, D.PORT_TAPE, 'waits: mendel##mendel_window < mendel##piping',
-     ('2b0d3a7c6702cf6a165fb6d88d272945ca520dd40b14e31396666ad58b45e278', 157554), None),
+     ('f296d13a912f18a4907deac938680101e83c8b1a8a81d690d81eb8d6e3d8c8bf', 157905), None),
     (PORT_DATA, D.PORT_TAPE, 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main',
-     ('fab894e26fb84ba14e0d49447d7a5986e79f8a0804994a1fb20ab26d36edfe40', 158743),
+     ('b4c14943fdb27ea0fc5c219b8a54c48c6fa3421bb0d3377053303536b8e49daf', 159515),
      os.path.join(SCREENS, 'mendels_port_data.png')),
     (PORT_EXECUTE, D.PORT_TAPE, 'waits: mendel##system_io < mendel##mendel_main',
-     ('c71c16cee66cf7316e72668a1ccab3b67866a786089df37685fcfbb64040a9f3', 162189), None),
+     ('374c87337e01565a5c7ed16ae9aa686679ac1bcf281a0216f9979f1d0bfec295', 159862), None),
     (PORT[:28], D.PORT_TAPE, 'waits: mendel##system_io < mendel##mendel_main',
-     ('5eb373a982b2b3bae0ed21664a933a3766f012534d3bccf177e896687644bc4f', 162062),
+     ('0f47997970a7778aff8ff07272863d903552a341f8e5aa08641bd126c91066b6', 160050),
      os.path.join(SCREENS, 'mendels_port_window.png')),
     (PORT[:30], D.PORT_TAPE, 'waits: mendel##system_io < mendel##mendel_main',
-     ('d6d801cbfddd830db2cd333b58f8279c3ba8f7bf3bce456ba0eed9cfc2da1461', 161936),
+     ('1ad46279732038b8f4e45cee3f7cbc95919e1405cf5a08717fd930ea8093a611', 159507),
      os.path.join(SCREENS, 'mendels_port_run.png')),
 ]
 PORT_STOP = 'waits: mendel##system_io < mendel##mendel_main'
-PORT_FRAME = ('417e8efff45dbbb9c049b91b276d99437be3f4cd3d4975d9d6e9a88759f5f7f8', 162208)
+PORT_FRAME = ('25dac3ae21db6036727e54c6c7326ccaf9526207b671de07713965ca7ad322b8', 159779)
 PORT_PNG = os.path.join(SCREENS, 'mendels_port_end.png')
-PORT_FIRE = ('7dffdfc3f0a0bca5a230358dd58977c4e31605670bca3a44d56e0f964ece1075', 161150,
+PORT_FIRE = ('c540731b79af6ed9fbc4e3ad642bc6875a65fb70ae809208edafcbe154585efe', 158721,
              os.path.join(SCREENS, 'mendels_port_fire.png'))
 PORT_EXCHANGES = 308
 PORT_INSTRUCTIONS = 18037463
@@ -848,13 +848,13 @@ EDGES = EDGES_DOIT + [('popup', 0), ('popup', 2)]
 # each prefix's stop and frame (OBSERVED on tsl.json) and its screen
 EDGES_STEPS = [
     (EDGES_DOIT, 'waits: mendel##tsl_interface',
-     ('776957e643f117cde4d8af992b4eb247954b2cd379272da9e936635cde969091', 158103),
+     ('de70fc9aa06d3194e9c4128d403649bdd2396d47f099bdbd2ec2f6b147f2946f', 158311),
      os.path.join(SCREENS, 'mendels_tsl_menu.png')),
     (EDGES[:-1], 'waits: mendel##tsl_interface',
-     ('89f1be76258fd67318e204b9f9cd261988f508f2b3998821c7d6e7d2d1ff124a', 160938),
+     ('466679a3406532865b8e5d0c7c5539c9bf66bdf73229e8c10108c6adb6f7f4f2', 161270),
      os.path.join(SCREENS, 'mendels_tsl_graph.png')),
     (EDGES, 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main',
-     ('e9db0ed05b0ebf5e72364b3abb9979fd41cdc19dbf0f16e1108f282afb2229a3', 156491),
+     ('36de1e8823cc4a7349e00bd366f87a94ccde970bbdc7f74ba7de6cbcdd9fac09', 156823),
      os.path.join(SCREENS, 'mendels_tsl_exit.png')),
 ]
 EDGES_STOP = EDGES_STEPS[-1][1]
@@ -877,13 +877,13 @@ EDGES_LIVE_STOP = 'would suspend: no process is ready: <simpos##process> is susp
 # open; append: append's menu (file, keyboard) open
 TSL_STEPS = [
     ('waits: mendel##mendel_main',
-     ('7419f59e4ea796e112c9d42ba273865ccb60cda3a2b33a469b7f236d2167ec06', 156412)),
+     ('df17e4b1e870bbaa86ccb631f759813f93bf9376c86f3817b4ff41ebc6c60db1', 156497)),
     ('waits: mendel##mendel_window < mendel##tsl_input',
-     ('25c5b6e069fbaabf0f48f9b300ee408ef42c222b5560ed1fb8f97015605e7046', 157886)),
+     ('5612e0d98732f3dacd6cff4be37b9136f7795977c9a6fde6246d4e5386411e75', 157971)),
     ('waits: mendel##tsl_input < mendel##mendel_main',
-     ('0c5425791d37a51ba57e0da5f997d85aca3b61cb7f2f9480e9b6e912ac36a6cd', 159562)),
+     ('04261aa091a5480bf2f8b13b685d9b7313ed4545225a09e54da62047395f07fb', 159606)),
     ('waits: mendel##tsl_input',
-     ('7bc915362970a12ae53bd3cb7159399361e8065b4fc81ba4134472b0404056fc', 159302)),
+     ('381f2486fd3ab45762ba467000a1042ca2369f3b6eb3312632b9c8a476f87abb', 159387)),
 ]
 
 # MENDELS's census-30 gaps (2026-12-01): the shrunk drives of the four
@@ -899,7 +899,11 @@ CENSUS30 = {
                      'waits: mendel##med_window < mendel##method_editor', 4),
     # frozen/2 (blt 04) in items_to_slots/2 (med_comm.esp:407), then the
     # temporary_menu's retrieve_all_items/2, retrieve_item/3, delete_item/2
-    'slots_command': ([('graphic', 732, 505), ('bind', 'utility'), ('popup', 3), ('top', 'bind')],
+    # (its last click was ('top', 'bind'), (491, 29), which fell on the
+    # method editor title's `slots` while its items were test_11's 11-dot
+    # cells; in kanji_16's 16-dot cells `slots` is x 708-788 (2026-12-09,
+    # the glyph commands), so the click is given there)
+    'slots_command': ([('graphic', 732, 505), ('bind', 'utility'), ('popup', 3), ('click', 748, 29)],
                       'waits: mendel##med_meth_command < mendel##method_editor', 4),
     # get_offsets/3 and get_margins/5 (draw_style.esp:472-474), then
     # draw_string/6 (:225) and the superior's read_sense/6 (garnet_win.esp:743)
@@ -1649,6 +1653,18 @@ class Drives(unittest.TestCase):
     def test_census30_gaps(self):
         for name, (acts, stop, given) in sorted(CENSUS30.items()):
             self.assertEqual(D.run(acts)[:2], (stop, given), name)
+
+    def test_method_editor_title_kanji_16(self):
+        # (2026-12-09) the method editor's title strip, 16 dots inside, in
+        # kanji_16's 16-dot cells: its items are drawn (as_menu.esp
+        # drawn_items/10 cuts the row's 2 spare dots), `slots` at x 708,
+        # read back from the frame's dots against kanji_16's glyphs
+        import kanji_font
+        import windev
+        _sig, _given, psi = D.run(CENSUS30['slots_command'][0][:3])
+        rows = windev.device(psi.m).frame.rows
+        self.assertEqual(kanji_font.read_text(rows, 708, 22, 5), 'ｓｌｏｔｓ')
+        self.assertEqual(kanji_font.read_text(rows, 20, 22, 6), 'ＭＥＴＨＯＤ')
 
     def test_key_tree_save(self):
         # the census-30 seed 40 step (2026-12-01): the save the Top Menu

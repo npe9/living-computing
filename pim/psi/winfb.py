@@ -103,7 +103,8 @@ screen; windows are clipped by the stand-in window manager).
     one read-modify-write in order, so xor over an overlap is defined;
     dots off the frame are skipped; width 0 draws nothing.  style is a
     16-bit dash pattern, 0xffff solid.
-  - glyph: font 0 is test_11 (others BADFONT).  The record of `code` is
+  - glyph: font 0 is test_11; any other id is BADFONT unless the host
+    has entered a font for it (the 2026-12-09 extension below).  The record of `code` is
     drawn with its cell's top-left at (x, y) (OURS: the bias field, 3
     in test_11, is not applied; it is the stand-in's business for the
     baseline).  Codes are looked up as the plan's §2.5 index does: JIS
@@ -161,6 +162,18 @@ operands and every rule below are OURS.
   - The reference keeps the read words in `Frame.reads`, in order; `run`
     writes them to a fourth file, one word a line in 4 hex digits, which
     the bench writes too (win_read.txt).
+
+THE 2026-12-09 EXTENSION (OURS): more fonts.  SIMPOS windows open fonts
+other than test_11 (font:kanji_16.font, psi/kanji_font.py).  The frame
+keeps a font table {id: Font}, id 0 test_11 as before; the HOST enters a
+font for an id >= 1 (Frame.fonts, filled by psi/windev.py Device.font_id
+when load_font/5 reads a new font file) outside the command stream, and
+`glyph` draws from the table: an id with no entry is BADFONT, as before.
+The command format is unchanged.  bsv/WinFbBox.bsv holds test_11 only
+(its 4,096-word font RAM), so a stream that draws font id >= 1 is drawn
+by this reference only: no bench stream does (bsv/run_win_tb.sh's gen
+and win_streams streams use font 0, or a font id the bench answers
+BADFONT, which the table leaves BADFONT since the bench enters none).
 
 Use:
     python3 -I psi/winfb.py run STREAM OUT.pbm STATUS.txt [READS.txt]
@@ -276,6 +289,9 @@ class Frame:
         self.save = [0] * SAVE_WORDS
         self.slots = [None] * SAVE_SLOTS
         self.font = font
+        # the host's font table (the 2026-12-09 EXTENSION, OURS: font ids
+        # >= 1 are drawn by this reference only; see the header)
+        self.fonts = {0: font} if font is not None else {}
         self.dumps = []              # PBM images, one per dump / end
         self.status = []
         # the 2026-11-26 extension: the destination and source surfaces
@@ -401,9 +417,9 @@ class Frame:
         return OK
 
     def glyph(self, font, code, x, y, r):
-        if font != 0 or self.font is None:
+        f = self.fonts.get(font)
+        if f is None:
             return BADFONT
-        f = self.font
         st = OK
         rec = f.records.get(code) if jis_indexable(code) else None
         if rec is None:
@@ -585,8 +601,13 @@ def assemble(text):
     return '\n'.join(out) + '\n'
 
 
-def run_stream(text, font=None):
+def run_stream(text, font=None, fonts=None):
+    """FONTS: {id: Font} for ids >= 1 (the 2026-12-09 extension), as the
+    device that wrote the stream had loaded them."""
     fr = Frame(font if font is not None else test_11())
+    for i, f in (fonts or {}).items():
+        if i:
+            fr.fonts[i] = f
     fr.run(parse_stream(text))
     return fr
 

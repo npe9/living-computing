@@ -211,7 +211,11 @@ proper are stood in and drawn (M0-M10, each with its screens and tests in its se
 `../tools/winview` (`../tools/simpos_live.py live`, `test_live.py`).
 Pages: [`readme/window_m0-m7.md`](readme/window_m0-m7.md),
 [`readme/window_m8-m11.md`](readme/window_m8-m11.md); the plan is
-`../docs/simpos/window_environment_plan.md`.
+`../docs/simpos/window_environment_plan.md`.  Fonts: `font:kanji_16.font`
+is a real 16-dot JIS font since 2026-12-09 (`kanji_font.py`,
+`fonts/kanji_16.font`: held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2;
+source and terms in [`fonts/README.md`](fonts/README.md)), drawn through
+winfb's font table; before, kanji were test_11's missing-glyph boxes.
 
 **Pmacs.** Every selector held code sends to a Pmacs editor is stood
 in, each body labelled against `../docs/simpos/subsystems/pmacs.md`.

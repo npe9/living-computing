@@ -1114,11 +1114,30 @@ ptf.md W4):
 |---|---|---|
 | 1.0 (1985) | two files per font, `.bin`: header and patterns; read through `as_general_font` methods | PRINTED-INTERFACE TM-115 p13-14 |
 | 1987 (4D-3) | one variable-length binary file in three parts: header, per-character index, patterns; at most 65,536 characters | PROSE IPSJ 114008 p1 §2 |
-| held | `.font` files. The `f822` layout is decoded by hand from gog-esp/suuji.font; the 32-bit family (kappa2, euod, fuzclust) is not (gap G9) | USAGE (notes: tm115.md §(a), item 7) |
+| held | `.font` files. The `f822` layout is decoded by hand from gog-esp/suuji.font; the 32-bit family (kappa2, euod, fuzclust) is not (gap G9), but for fuzclust's `grape_16.font`, decoded 2026-12-09 (`psi/kanji_font.py` grape_glyphs: three strips, x counted across them) | USAGE (notes: tm115.md §(a), item 7) |
 
 **Font names.** `tiny_7`, `test_11`, `font_13` (13×19 cell), `cap_11`, `kanji_16`, `kanji_28`, `grape_16/28`; label
 fonts `ank_24`, `kanji_24` (TM-125 p7 Fig. 4). Paths: `"font:test_11.font"`, `"font:kanji_16.font"`,
 `">sys>font>kanji_16.font"` (USAGE; notes: ifs_window.md §6). The 13×19 size is PROSE TM-125 p20.
+
+**kanji_16 (2026-12-09): which font, and what the model draws.** `font:kanji_16.font` is held
+nowhere. The model's file, `psi/fonts/kanji_16.font` (`psi/kanji_font.py`; sources and terms
+in `psi/fonts/README.md`), takes its glyphs from the one held 16-dot kanji bitmap and fills
+level 2 from Shinonome 16:
+
+| candidate | evidence | verdict |
+|---|---|---|
+| fuzclust `grape_16.font` (IFS solver-prover/simpos/fuzclust.tar.Z) | a held bitmap: JIS rows 21-28, 2b-2e and all 2,965 level-1 kanji at 16 x 16 (1983 forms; body in columns 0-14, column 15 blank), 8 x 16 single-byte glyphs; level 2 cut short in the file. euod `Font/key_font.font` (another application and archive) has the same header pair and rows 21, 22, 26-28 bit for bit equal | HELD glyphs; that they are the PSI's system kanji_16 is INFERENCE (two applications copying one base) |
+| jiskan16 (JIS X 9051-1984) | against grape_16 on the 2,965 level-1 glyphs: median 70 of 256 dots differ (50 at the best 1-dot shift), 0 equal | not the held font (MEASURED mismatch) |
+| Shinonome Gothic 16 (shnmk16) | median 85 (54 shifted), 0 equal; shnmk16min the same | not the held font (MEASURED mismatch); used for level 2 only (OURS-SUBSTITUTE) |
+| the 24-dot font | IPSJ 1987 4D-3 (lit/ipsj/114008) Fig. 3 p412, the font editor's enlarged 新 (Width 28, Height 24): 10 of 193 dots off jiskan24's, all thin 1-dot strokes the figure draws as bars | close to jiskan24; one glyph, no control: INFERENCE, not MEASURED |
+| screen pictures | IPSJ 4D-3 Fig. 2 (the selection grid) is about one scan pixel per screen dot; the IFS catalogue GIFs are drawn diagrams, none a PSI screen dump | not determinable at scan resolution |
+
+The held font's geometry: kanji and JIS rows 21-28 (Latin at row 23 included) are 16 dots wide
+in a 16-high cell, so a JIS-coded letter takes 16 dots, as the model draws it; single-byte codes
+are 8 wide. A window in kanji_16 lays its lines 16 dots apart and a menu's items 18 (16 + 2),
+where test_11's were 14 and 16. The choice sheets and pop-up menus (stand-ins in the default
+test_11) still draw kanji as boxes.
 
 **Icons.** Icons are glyphs in a font file (`"font:fmp.icon"`) registered with `add_icon`
 (USAGE kappa2/kappa2/utility/fmp/FMP.ESP:41). The video shows no iconified window (SCREENSHOT negative, notes:

@@ -183,8 +183,9 @@ class TestWord5(unittest.TestCase):
 def pe_state_create(substitute=True):
     """csp_pe_state create/3 on a built main program's pes, as the held
     initiator sends it ($or$2/3 @2c4-2c9).  SUBSTITUTE: csp_impl.machine()
-    enters kanji_16.font for test_11.font (mendels.SUBSTITUTE_FONTS,
-    imported; owner decision 2026-12-03); False runs without it."""
+    places kanji_16.font (mendels.install_fonts, imported; owner decision
+    2026-12-03; since 2026-12-09 the 16-dot JIS font of psi/kanji_font.py);
+    False runs without it."""
     saved = I.substitute_fonts
     if not substitute:
         I.substitute_fonts = lambda m: None
@@ -214,7 +215,7 @@ class TestPEState(unittest.TestCase):
 
     def test_create_goes_on_with_the_substitute(self):
         import mendels
-        self.assertIn(('kanji_16.font', 'test_11.font'), mendels.SUBSTITUTE_FONTS)
+        self.assertEqual(mendels.SUBSTITUTE_FONTS, [])   # a real file since 2026-12-09
         self.assertEqual(pe_state_create(),
                          'refused simpos: send simpos##library:get_predicates/4 (class class not loaded)')
 

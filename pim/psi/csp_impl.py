@@ -96,12 +96,12 @@ def machine(max_steps=50000000, psi=None):
 
 def substitute_fonts(m):
     """OURS (owner decision 2026-12-03): font:kanji_16.font, which no held
-    archive has, is entered for test_11.font's file, as MENDELS does:
-    psi/mendels.py SUBSTITUTE_FONTS and substitute_font(), imported, not
-    copied.  The held csp_pe_state create_window/1 @158-16b opens it."""
+    archive has, is placed as MENDELS places it: psi/mendels.py
+    install_fonts(), imported, not copied (since 2026-12-09 a 16-dot JIS
+    font, psi/kanji_font.py; before, test_11.font's file under its name).
+    The held csp_pe_state create_window/1 @158-16b opens it."""
     import mendels
-    for name, held_font in mendels.SUBSTITUTE_FONTS:
-        mendels.substitute_font(m, name, held_font)
+    mendels.install_fonts(m)
 
 
 # HELD: the `define` clause of psdpim/INSTALL.DIR/login.com (installed as
