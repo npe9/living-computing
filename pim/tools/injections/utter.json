@@ -1,0 +1,152 @@
+{
+ "about": "psi/readme/utter.md (Utter, IFS No.48, 2026-12-09): the machine rows, writer and stand-in rules the Utter session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_utter.py"
+ ],
+ "injections": [
+  {
+   "name": "output_end_unused",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 =< P, !, F = F0;",
+   "new": "input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 < L, !, F = F0;",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "double_click_passed_over",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "line_key(Window, B, From, N, 'mouse#ll') :-",
+   "new": "line_key(Window, B, From, N, 'mouse#xx') :-",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "accessor_writes_nothing",
+   "file": "psi/standin/standard_output_text_buffer_accessor.esp",
+   "old": "        :term_text(#pmacs_window, 0, T, S),\n        :insert_string(A!buffer, S), :redisplay(A!buffer);",
+   "new": "        :term_text(#pmacs_window, 0, T, S),\n        :redisplay(A!buffer);",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "object_with_package",
+   "file": "psi/simpos_files.py",
+   "old": "return '$' + t.cid.split('##', 1)[-1]",
+   "new": "return '$' + t.cid",
+   "expect": [
+    "test_dialogue",
+    "test_unparse_object"
+   ]
+  },
+  {
+   "name": "c7_const_other_swapped",
+   "file": "psi/kl0.py",
+   "old": "self.pc = (code, const if isinstance(t, (Atom, int)) else other)",
+   "new": "self.pc = (code, other if isinstance(t, (Atom, int)) else const)",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "get_integer_word_float_as_int",
+   "file": "psi/kl0.py",
+   "old": "            k = Flt(w[3])\n        elif w[1] == 0x00 and w[3] < 1 << 31:",
+   "new": "            k = w[3]\n        elif w[1] == 0x00 and w[3] < 1 << 31:",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "float_slot_zero",
+   "file": "psi/kl0.py",
+   "old": "return Flt(slot.term[1])",
+   "new": "return Flt(0)",
+   "expect": [
+    "test_float_slot"
+   ]
+  },
+  {
+   "name": "no_standard_output",
+   "file": "psi/standin/debugger.esp",
+   "old": ":self(#process, P), :set_standard_output(P, W), exec(Goal), !,",
+   "new": "exec(Goal), !,",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "wildcard_unsorted",
+   "file": "psi/apps_simpos.py",
+   "old": "for name, obj in sorted(hits, reverse=True):",
+   "new": "for name, obj in sorted(hits):",
+   "expect": [
+    "test_dialogue",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "asserta_at_end",
+   "file": "psi/apps_simpos.py",
+   "old": "st.insert(0, e) if front else st.append(e)",
+   "new": "st.append(e)",
+   "expect": [
+    "test_dynamic_facts"
+   ]
+  },
+  {
+   "name": "retract_keeps_fact",
+   "file": "psi/apps_simpos.py",
+   "old": "                del st[i]\n                return m.proceed()",
+   "new": "                return m.proceed()",
+   "expect": [
+    "test_dynamic_facts"
+   ]
+  },
+  {
+   "name": "dynamic_fact_args_from_0",
+   "file": "psi/kl0.py",
+   "old": "if not self.unify(self.x[i], t.args[i + 1]):",
+   "new": "if not self.unify(self.x[i], t.args[i]):",
+   "expect": [
+    "test_dialogue",
+    "test_dynamic_facts",
+    "test_standard_output",
+    "test_stop"
+   ]
+  },
+  {
+   "name": "putt_term_as_string",
+   "file": "psi/standin/debugger_window.esp",
+   "old": ":putt(W, T) :- :term_text(#pmacs_window, 0, T, S), :putt(W, S);",
+   "new": ":putt(W, T) :- :putt(W, \"?\");",
+   "expect": [
+    "test_standard_output"
+   ]
+  },
+  {
+   "name": "new_line_nothing",
+   "file": "psi/standin/debugger_window.esp",
+   "old": ":new_line(W) :- :putf(W, \"\\n\", []);",
+   "new": ":new_line(W);",
+   "expect": [
+    "test_standard_output"
+   ]
+  }
+ ]
+}

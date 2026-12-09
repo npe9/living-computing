@@ -343,6 +343,14 @@ def build():
                   'psi/readme/knov.md); inference, contradiction detection and the database Modify run '
                   'once each (the manual prints XX: no oracle)')
             nxt = 'hypothesis Save and the debug inference mode not driven: psi/readme/knov.md'
+        if name == 'utter':
+            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py)
+            cls = 'PARTIAL'
+            st = ('the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first '
+                  'turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue), then stops in the '
+                  'held knowledge_evaluater: less_than on an unbound variable its source leaves there')
+            nxt = ('owner decision: the PSI less_than on an unbound operand (psi/readme/utter.md FINDING); '
+                   'then fts (blt e5 next)')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov') else 'RUNS-NO-ORACLE',

@@ -33,7 +33,7 @@ WHAT IS DECIDED, AND ON WHAT
 3. The index (MEASURED, two independent witnesses).  Decode index =
    class << 8 | opcode, class 0 = pmi (cell tag 0x20), 1 = blt (0x21)
    (TR-265 3.4's 2-bit class field; layers/KL0.md 3).  Witnesses:
-   (a) every one of psi/kl0_opcodes.tsv's 182 pmi / blt rows (each with a
+   (a) every one of psi/kl0_opcodes.tsv's 189 pmi / blt rows (each with a
    known-plaintext or inference witness of its own) lands on a populated
    entry; (b) sysinit's mnemonic table (0x5b81 + index, asm/pu_sysinit.py)
    names them: put_value_t a3 PVALT, add blt 40 ADD, proceed f0 PROC,
@@ -249,8 +249,9 @@ PINNED = {
     'v1_high': ['4a01'],
     'start_lands': 471,
     'start_page_form': 261,
-    'tsv_rows': 182,           # 177 before KNOV's five rows (2026-12-09)
-    'tsv_populated': 182,
+    'tsv_rows': 189,           # 177 before KNOV's five rows (2026-12-09); 182 before
+                               # Utter's seven (pmi 28 2c 2e 3c 6d fd, blt 63; 2026-12-09)
+    'tsv_populated': 189,
     'named': {'put_value_t': 'PVALT', 'put_integer': 'PINT', 'add': 'ADD',
               'proceed': 'PROC', 'allocate': 'ALLOC', 'get_integer': 'GINT'},
     'svct_columns': {'5280': [5], '52c0': [1]},

@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class `screen`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §1 "the logical screen", the
+% default superior of a window, TM-125 p13 Table 1; the §8 row `screen`,
+% 9 held programs, tier A: c:get_size/3 25 uses, nothing else).
+% utter (IFS No.48, 2026-12-09): the held tour##tt_status_line
+% init_status/1 (utter source/Tour/STA.esp:26-31) places its status line
+% at the screen's bottom from `:get_size(#screen,Width,Height)`.
+
+class screen has
+
+% :get_size(#screen, ^W, ^H) -- INTERPOLATED (selector and arguments USAGE
+% window.md §8, 25 uses); body OURS: the display's size as
+% bitmap_display get_size/3 gives it (psi/windev.py: 1280 x 944, the
+% screen above the status band), INFERENCE: the logical screen is the
+% part of the display windows are put on.
+% LABEL: INFERENCE (the body OURS)
+:get_size(Class, W, H) :- :get_size(#bitmap_display, W, H);
+
+end.

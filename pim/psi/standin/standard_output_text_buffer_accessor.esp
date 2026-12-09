@@ -1,0 +1,50 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `standard_output_text_buffer_accessor`, compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: the class is lost (the census row:
+% utter and MENDELS name it; docs/esp_census.md).  utter (IFS No.48,
+% 2026-12-09): the held tour##tt_tour_editor get_term/1 (utter
+% source/Tour/EDIT.esp:24-29) writes the term chosen from its menu into
+% the dialogue window's buffer: `:move_to_last(Buffer), :create(
+% #standard_output_text_buffer_accessor,Buffer,Accessor), :putt(Accessor,
+% Predicate), :putf(Accessor,".")`.
+%
+% INFERENCE from the name and that use: an output stream (window.md §2.4's
+% putt/2, putf/2) over an editor text buffer, writing at the buffer's
+% point.  OURS: the term's text is pmacs_window putt/2's (term_text/4,
+% psi/apps_simpos.py, with no window: the system operators); putf/2 takes
+% a format with no directive only (anything else is refused loudly).
+
+class standard_output_text_buffer_accessor has
+
+% :create(#standard_output_text_buffer_accessor, Buffer, ^A) --
+% INTERPOLATED (selector and arguments USAGE EDIT.esp:26); body OURS.
+% LABEL: INFERENCE (the body OURS)
+:create(Class, Buffer, A) :- :new(Class, A), A!buffer := Buffer;
+
+instance
+
+% OURS: the editor text buffer written to
+attribute buffer := 0;
+
+% :putt(A, Term) -- INTERPOLATED (selector USAGE EDIT.esp:27; window.md
+% §2.4 putt/2 "write a term"); body OURS: the term's text inserted at the
+% buffer's point.
+% LABEL: INFERENCE (the body OURS)
+:putt(A, T) :-
+        :term_text(#pmacs_window, 0, T, S),
+        :insert_string(A!buffer, S), :redisplay(A!buffer);
+
+% :putf(A, Format) -- INTERPOLATED (selector USAGE EDIT.esp:28; window.md
+% §2.4 putf/2); body OURS: a format with no `\` directive inserted as it
+% is.
+% LABEL: INFERENCE (the body OURS)
+:putf(A, F) :- plain(F), !, :insert_string(A!buffer, F), :redisplay(A!buffer);
+:putf(A, F) :- :not_stood_in(A, F);
+
+local
+
+plain(F) :- string(F, N, _), plain(F, 0, N);
+plain(_, N, N) :- !;
+plain(F, I, N) :- string_element(F, I, C), C \== 92, plain(F, I + 1, N);
+
+end.

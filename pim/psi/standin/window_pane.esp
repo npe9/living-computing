@@ -640,6 +640,18 @@ attribute inverted := no;
         white_xor(Pane, DX, DY, W, H, Op),
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
+% utter (IFS No.48, 2026-12-09): a block that starts inside and runs past
+% the inside's right or bottom edge is cut there (the held
+% tour##tt_status_line status/2 turns over boxes 46 dots high in a window
+% made 46 high, whose inside is less, STA.esp:30-35, 110-123).  OURS, as
+% winfb's copy cuts a block at the screen's edge (psi/winfb.py).
+:transfer_in(Pane, SX, SY, DX, DY, W, H, Op) :-
+        SX >= 0, SY >= 0, DX >= 0, DY >= 0, SX < Pane!iw, SY < Pane!ih,
+        DX < Pane!iw, DY < Pane!ih,
+        least(W, Pane!iw - SX, W0), least(W0, Pane!iw - DX, W1),
+        least(H, Pane!ih - SY, H0), least(H0, Pane!ih - DY, H1),
+        W1 > 0, H1 > 0, cut_short(W1, H1, W, H), !,
+        :transfer_in(Pane, SX, SY, DX, DY, W1, H1, Op);
 :transfer_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, transfer);
 
 
@@ -1338,6 +1350,12 @@ low(V, V);
 
 high(E, M, M) :- E > M, !;
 high(E, _, E);
+
+least(A, B, C) :- A =< B, !, C = A;
+least(_, B, B);
+
+cut_short(W1, _, W, _) :- W1 < W, !;
+cut_short(_, H1, _, H) :- H1 < H;
 
 inside(Pane, X, Y, W, H) :-
         X >= 0, Y >= 0, X + W =< Pane!iw, Y + H =< Pane!ih;

@@ -624,8 +624,11 @@ PINNED = {
     'blt 41 SUB': (11, 1, 0, 0, 10, 2, 1, '1130 1131'),
     'blt 45 ADDcnst': (48, 40, 0, 0, 8, 2, 1, '11a1 11a2'),
     'blt 46 SUBcnst': (45, 40, 0, 0, 5, 2, 1, '11a7 11a8'),
-    # second milestone
-    'blt 48 MULcnst': (16, 16, 0, 0, 0, 1, 1, MUL_WORDS + ' 141e / ' + MUL_WORDS +
+    # second milestone.  Utter (2026-12-09): 16 -> 18 run, all equal;
+    # MEASURED against 2ab4c87a, the 2 new samples are pimmcsp##state_pe
+    # @260 and @265 (one more each), the class whose stop/3 and run/3 run
+    # past blt 63 since it is a row (psi/test_kl0.py test_census)
+    'blt 48 MULcnst': (18, 18, 0, 0, 0, 1, 1, MUL_WORDS + ' 141e / ' + MUL_WORDS +
                        ' 141f 1420 1426 1427 1428 1402 1424 1425 142b 142c 142d 142e 142f 1430'),
     'blt 49 DIVcnst': (23, 22, 0, 0, 1, 2, 1, '7 paths, sha1 b9344429b89a'),
     'pmi 27 GINT': (47, 7, 0, 0, 40, 2, 1, '0026 0018 / 0026 0018 0019 -> fail'),
@@ -657,7 +660,10 @@ SYNTH_PINNED = {'blt 40 ADD 40010302': {'equal': 100, 'of which trap W16 6': 18}
  'pmi 27 GINT 2700ffff': {'equal': 26},
  'pmi 27 GINT 27010005': {'equal': 26}}
 SYNTH_REFUSED_PINNED = {}
-PINNED_TOTAL = (24718, 98, 1489)     # executed, kinds executed, executed with a form
+# Utter (2026-12-09): 24,718 / 1,489 -> 24,860 / 1,534, kinds unchanged;
+# the census rows that run further (6c into c7, a6 A != Y, blt 63;
+# psi/test_kl0.py test_census); only blt 48's samples traced (above)
+PINNED_TOTAL = (24860, 98, 1534)     # executed, kinds executed, executed with a form
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 32, 32,
                'STOP @59: pmi 2a GLIST, no set-up form')]
 

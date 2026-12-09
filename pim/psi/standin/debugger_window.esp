@@ -14,9 +14,30 @@ instance
 % :putt(W, String) -- INTERPOLATED (selector and body OURS; see above):
 % String joins the history and is drawn at the cursor, which stays on its
 % line.
-:putt(W, S) :-
+:putt(W, S) :- string(S, _, _), !,
         W!history := [S | W!history],
         drawn_text(W, S);
+% utter (IFS No.48, 2026-12-09): the window as a program's standard output
+% (process.esp standard_output/2): the held tour##tt_renew_belief writes
+% `putt(standard#output,A)` of a term and `new_line(standard#output)`
+% (utter source/Tour/tour_3.esp:133-154).  INTERPOLATED (selectors USAGE
+% there, window.md §2.4 putt/2 "write a term"; bodies OURS): a term other
+% than a string written as pmacs_window putt/2 writes it (term_text/4,
+% psi/apps_simpos.py); new_line/1 a key#lf, putf/3's `\n` (an ESP
+% string has no escapes: the directive is putf's).
+% LABEL: INTERPOLATED (selectors USAGE; bodies OURS)
+:putt(W, T) :- :term_text(#pmacs_window, 0, T, S), :putt(W, S);
+% new_line/1: INTERPOLATED (selector USAGE tour_3.esp:135; body OURS, see
+% above)
+:new_line(W) :- :putf(W, "\n", []);
+% putf/3, putf/2 (the same use, graph2.esp print_nodes/1 `:putf(standard#
+% input,"n\q   ",[Node!id])`, window.md §2.4 putf/3): the text
+% standard_io_buffer putf/3 formats (psi/apps_simpos.py), written as
+% putt/2 writes a string.
+% LABEL: INTERPOLATED (selectors USAGE; bodies OURS)
+:putf(W, F, A) :- :create(#standard_io_buffer, B), :putf(B, F, A),
+        :text_string(B, S), :putt(W, S);
+:putf(W, F) :- :putf(W, F, []);
 
 local
 

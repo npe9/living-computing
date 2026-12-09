@@ -109,7 +109,14 @@ the practices learned in pim sessions.
   bypass a CAPTCHA. Report the need instead.
 - Infer what is missing rather than blocking, and label every inference:
   OURS / INFERENCE / INTERPOLATED / KNOWN-PLAINTEXT / HELD-SOURCE /
-  PRINTED. An inferred opcode row is marked inferred. Cite primary sources
+  PRINTED / DERIVED. An inferred opcode row is marked inferred.
+  DERIVED (owner, 2026-12-09, "Do recommended"): a value computed
+  mechanically from held source or printed data by a stated rule, where
+  the rule itself was checked on cases it was not fitted on (example: the
+  builtin table's in/out fields computed from `blt.kl1`). Name the source
+  and the rule; DERIVED is stronger than INFERENCE, weaker than
+  HELD-SOURCE, and a DERIVED boot value still gets a row in
+  `ref/pu/readme/boot_assumptions.md`. Cite primary sources
   (ICOT TR/TM, listings, held code) by page or file.
 - Lost SIMPOS applications (PMACS, debugger, librarian, shell, spooler
   manipulator, pattern editor, ...) may be reverse-engineered from the
