@@ -91,6 +91,21 @@ class pmacs_window has
 % as every held caller leaves it.  The options are ignored (OURS).
 :create(Class, Options, Unused, Window) :-
         :create(Class, Options, Window);
+% :create_with_input(#pmacs_window, Opts, _, InputSup, ^W) -- utter
+% (IFS No.48, 2026-12-09).  INTERPOLATED (selector and argument places
+% USAGE window.md §2.11 "frames with input superior": the held
+% tour##tt_create_window create_dialogue/1 and create_window/2, utter
+% source/Tour/WIN.esp:70-73, `:create_with_input(#pmacs_window,
+% [size(W,H), nature([with_superior_input_buffer]), superior(Window)], _,
+% Window, Pmacs)`, and txtstrct ctx_system.esp:408's /4 form); body OURS:
+% create/3 with the options, the input superior being the superior(S)
+% option every held caller also gives (INFERENCE: the window's input
+% goes to that superior, TM-125 p11, as the inferior form routes it).
+% LABEL: INFERENCE (the body OURS)
+:create_with_input(Class, Options, Unused, InputSup, Window) :-
+        :create(Class, Options, Window);
+:create_with_input(Class, Options, InputSup, Window) :-
+        :create(Class, Options, Window);
 
 instance
 
@@ -141,6 +156,10 @@ attribute operators := 0;
 attribute quote_atom := on;
 % KNOV (OURS representation): set_input_position/1's point, -1 none
 attribute input_from := -1;
+% utter (OURS representation): where written/2's last output ended, -1 none
+attribute output_end := -1;
+% utter (OURS representation): background/2's colour
+attribute background := white;
 
 % :set_permission(W, P) -- window M7, INTERPOLATED (body OURS), as
 % standard_io_window.esp's.
@@ -427,6 +446,16 @@ attribute input_from := -1;
 attribute x := 0, y := 0, width := 0, height := 0,
           columns := 0, rows := 0, title := "", font := 0;
 
+% :background(W, Color) -- utter (IFS No.48, 2026-12-09): the held
+% tour##tt_window_manager set_background/3 (utter source/Tour/MAN.esp:
+% 306-312) sends `:background(Window!pmacs,Color)`, black, then white
+% after scroll/1 (tour_top.esp: a flash of the dialogue window at the end
+% of a turn).  INTERPOLATED (selector and arguments USAGE there); body
+% OURS: the colour is kept, the window is not redrawn in it (the flash is
+% not shown).
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:background(Window, Color) :- Window!background := Color;
+
 % INTERPOLATED from: window.md §2.1 set_position/3 (TM-125 p15).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :set_position(Window, X, Y) :- inner(Window, I), !,
@@ -506,6 +535,15 @@ attribute x := 0, y := 0, width := 0, height := 0,
 % INTERPOLATED from: window.md §2.2 get_font/2 (USAGE).
 :get_font(Window, F) :-
         F = Window!font;
+% :set_label_font(W, F) -- utter (IFS No.48, 2026-12-09).  INTERPOLATED
+% (selector USAGE window.md §8 pmacs_window row, set_label_font/2 5u; the
+% held tour##tt_create_window create_dialogue/1, WIN.esp:76; TM-125 p13
+% label_font, as standard_io_window.esp's); body OURS: kept, the label
+% drawn as before (one font per window here).
+% LABEL: INFERENCE (the body OURS)
+:set_label_font(Window, F) :- Window!label_font := F;
+% OURS: the font set_label_font/2 gave (0: none)
+attribute label_font := 0;
 % INTERPOLATED from: window.md §2.1 activate/1 (TM-125 p16).  Window M4:
 % the window is drawn (OURS, as standard_io_window.esp).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
@@ -860,6 +898,14 @@ buffer(Window, B) :- I = Window!interpreter, B = I!original_buffer;
 % not past the point, else the line's start; the mark is used once (OURS)
 input_start(W, L, P, F) :- F0 = W!input_from, W!input_from := -1,
         F0 >= L, F0 =< P, !, F = F0;
+% utter (IFS No.48, 2026-12-09): else where the program's own output
+% ended, when that is on the point's line: the held tour##tt_window_manager
+% read/3 writes the prompt ">>" with putf/2 and reads the answer with
+% gett/2 on the same line (MAN.esp:257-258), with no set_input_position/1;
+% read from the line's start the answer is ">>current_goal..." and does
+% not read as a term.  INFERENCE: Pmacs reads the user's text, not the
+% program's prompt; OURS: the end of the last output is kept by written/2.
+input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 =< P, !, F = F0;
 input_start(_, L, _, L);
 
 % the string S at the end of the window's buffer, redisplayed (putl/2's
@@ -867,7 +913,8 @@ input_start(_, L, _, L);
 written(Window, S) :-
         buffer(Window, B),
         :end_of_buffer(B, E), :move_to(B, E),
-        :insert_string(B, S), :redisplay(B);
+        :insert_string(B, S), :redisplay(B),
+        :end_of_buffer(B, E1), Window!output_end := E1;
 
 % window M10: the held create options a window keeps (OURS bodies):
 % title(T) (exshow :24), position(X, Y) and size(W, H) in dots (exshow's
@@ -1019,11 +1066,30 @@ next_key(Window, X) :- :next_input(Window!interpreter, X);
 % superior's buffer (with_superior_input_buffer: kl1graph's cwindow, whose
 % program window this is) is passed over to the buffer the keys reach
 superior_key(S, X) :- S!input_to == superior, S!superior \== 0, !, superior_key(S!superior, X);
-superior_key(S, X) :- :read(S, _, _, C, _, _), integer(C), !, X = C;
+superior_key(S, X) :- :read(S, _, _, C, _, _), key_or_command(C), !, X = C;
 superior_key(S, X) :- superior_key(S, X);
 key_code(Window, C) :- next_key(Window, X), integer(X), !, C = X;
+key_or_command(C) :- integer(C), !;
+key_or_command('mouse#ll');
 key_code(Window, C) :- key_code(Window, C);
 line_key(_, _, _, _, 13) :- !;
+% utter (IFS No.48, 2026-12-09): the left button's double click on the
+% dialogue window while its line is read.  The held tour##tt_tour_editor
+% (utter source/Tour/EDIT.esp:12-14) binds `:command(Editor,mouse#ll,
+% get_term)`, which pops up the choice menu and puts the chosen term into
+% the dialogue's buffer (USAGE.j 4.2-4.3: "Click twice the left button of
+% the mouse and select ... from the menu"); the editor is the one
+% set_editor/2 gave the window's interpreter (WIN.esp:80-81).  INFERENCE:
+% the editor's bindings answer such a code while a line is read; the
+% command run as the interpreter runs one, `:refute(Editor, Method, {})`
+% (editor_command_interpreter.esp), then the line is read on from where
+% the command left the buffer.  OURS: only mouse#ll is taken so (any other
+% code is passed over, as before).
+line_key(Window, B, From, N, 'mouse#ll') :-
+        E = Window!interpreter!editor, :command(E, 'mouse#ll', M), !,
+        :refute(E, M, {}),
+        :redisplay(B),
+        line_typed(Window, B, From, N);
 line_key(Window, B, From, N, X) :- rubout(X), N > 0, !,
         :current_position(B, P), :delete(B, P - 1, P), :redisplay(B),
         line_typed(Window, B, From, N - 1);

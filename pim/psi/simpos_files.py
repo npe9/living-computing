@@ -293,6 +293,17 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
             fs = f if PUTT_NAME.match(f) or not quote else "'%s'" % f.replace("'", "''")
             return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el[1:]))
         return '{%s}' % ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el)
+    if isinstance(t, K.Instance):
+        # utter (IFS No.48, 2026-12-09): an object, `$` and its class's
+        # name without the package, as the debugger's Variable Window
+        # writes one (SCREENSHOT TM-134 PDF p68, p71 `Cyc =
+        # $hypocycloid_drawer, Proc = $process;`; kl0.py
+        # debugger_variable_lines).  INFERENCE that putt/2 wrote an object
+        # so too: the held tour##tt_top_level dialogue/3 prints its
+        # utterances, which hold tour##node objects, with :print(
+        # #tt_window_manager,dialogue,Utter) (utter source/Tour/
+        # tour_top.esp, putt/2 in MAN.esp print/3).  Before, a refusal.
+        return '$' + t.cid.split('##', 1)[-1]
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
 
 

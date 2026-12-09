@@ -2127,6 +2127,8 @@ class Standins(unittest.TestCase):
             'simpos##cascade', 'simpos##list_bucket', 'simpos##list_tap',   # KNOV (2026-12-09)
             'simpos##standard_menu', 'simpos##standard_temporary_choice_window',  # KNOV
             'simpos##temporary_choice_window_with_no_execute',                    # KNOV
+            'simpos##essential_window', 'simpos##menu', 'simpos##screen',        # Utter (2026-12-09)
+            'simpos##standard_output_text_buffer_accessor',                       # Utter
             'simpos##with_border', 'simpos##with_label', 'simpos##with_margin', 'simpos##with_pmacs_window',
             'simpos##tcpip_network_subsystem', 'simpos##temporary_menu', 'simpos##time',
             'simpos##trace', 'simpos##user', 'simpos##waiting_frame', 'simpos##waiting_queue',
@@ -3040,8 +3042,15 @@ end.''', 'simpos')
         # scsi_device's in/2 and get_at/3 failure (empty list), stick_tap/2
         # success (list); 1 row success -> refused: pimos_window
         # set_input_position/1 now reads the editor's point (no buffer in
-        # this census; success with the recipes): 1,592 rows, 850 / 254 / 471
-        self.assertEqual((len(rows), out), (1592, {'success': 850, 'failure': 254, 'refused': 471, 'exception': 16,
+        # this census; success with the recipes): 1,592 rows, 850 / 254 / 471.
+        # Utter (2026-12-09; row by row against 2ab4c87a): 4 new inherited
+        # rows, pimos_window's create_with_input/4, /5, background/2 and
+        # set_label_font/2 (pmacs_window), success; 2 rows refused ->
+        # success: pimscsi scsi and cmt version/3 (pmi 28 get_integer_word
+        # now a row); pseudo_scsi_log_dump dump/1 still refused, now at the
+        # process stand-in's standard_output/2 with no stream given (was:
+        # the method not stood in): 1,596 rows, 856 / 254 / 469
+        self.assertEqual((len(rows), out), (1596, {'success': 856, 'failure': 254, 'refused': 469, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3232,8 +3241,11 @@ end.''', 'simpos')
         # success, 3 failure, 1 refused; the other totals unchanged: 1,584,
         # 904 / 276 / 387.  KNOV (2026-12-09): test_fep_census's 8 new rows,
         # the same outcomes; set_input_position/1 success here (the
-        # recipe's window has a buffer), unchanged: 1,592, 907 / 278 / 390
-        self.assertEqual((len(rows), out), (1592, {'success': 907, 'failure': 278, 'refused': 390,
+        # recipe's window has a buffer), unchanged: 1,592, 907 / 278 / 390.
+        # Utter (2026-12-09; row by row against 2ab4c87a): the same 4 new
+        # rows and 2 refused -> success as test_fep_census: 1,596, 913 /
+        # 278 / 388
+        self.assertEqual((len(rows), out), (1596, {'success': 913, 'failure': 278, 'refused': 388,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3491,7 +3503,7 @@ end.''', 'simpos')
             # expand_definition/5 (2026-12-02): 4; P1's written/3
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8
-            self.assertEqual(len(fwd), 1592)       # 1,584 before KNOV's 8 new rows
+            self.assertEqual(len(fwd), 1596)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

@@ -13,6 +13,32 @@ import re
 import esp_reader
 
 LABELS = {
+    ('simpos##library_utility', 'class', 'assert', 3):
+        'INTERPOLATED (selector and arguments USAGE: utter tour##tt_basic_predicate assert/2, tour_pri.esp:54 '
+        '`:assert(#library_utility,tt_belief_system,Clause)`; the census row library_utility:assert/3; the '
+        'held copy of library_utility, cil ds_bep.esp, has no such method); body OURS: a copy of the fact '
+        'put last in the clause store of the class\'s predicate (kl0.dynamic_store, which pmi fd runs); a rule '
+        'refuses',
+    ('simpos##library_utility', 'class', 'asserta', 3):
+        'INTERPOLATED (as assert/3, tour_pri.esp:58); body OURS: the copy put first',
+    ('simpos##library_utility', 'class', 'retract', 3):
+        'INTERPOLATED (as assert/3, tour_pri.esp:63 `:retract(#library_utility,tt_belief_system,Clause)`); '
+        'body OURS: the first asserted fact that unifies with Clause taken out, Clause left unified with it; '
+        'none: fails; one solution only (every held caller cuts after it, tour_bel.esp:612); the source '
+        'clauses of the class are not retracted (OURS)',
+    ('simpos##library_utility', 'class', 'retract_all', 4):
+        'INTERPOLATED (as assert/3, tour_pri.esp:67 `:retract_all(#library_utility,tt_belief_system,Name,'
+        'Arity)`); body OURS: every asserted fact of Name/Arity taken out (the source clauses kept, OURS); '
+        'always succeeds',
+    ('simpos##directory', 'class', 'retrieve_with_wildcard', 4):
+        'INTERPOLATED (selector and argument places USAGE docs/simpos/required/requirements.tsv, 13 uses in 7 '
+        'programs: utter tour##tt_situation make_items_list/1, tour_sit.esp:47 `:retrieve_with_wildcard('
+        '#directory,Name_list,"sit:sit*.txt",_)` reading each element as {String,_}; icotext ki_window.esp:'
+        '163 {File_name,_}; disc util.esp:158 the fourth argument named Pathname); body OURS: the files of '
+        'the directory the pattern\'s path names (a world name or a path, as directory retrieve) whose names '
+        'match its last part (* and ?), one element {Name, File} per name (the file object: INFERENCE), in '
+        'name order (OURS: no source gives SIMPOS\'s order); Path the directory\'s full name (INFERENCE from '
+        'disc\'s name); no directory: []',
     ('simpos##pmacs_window', 'class', 'term_of_line', 6):
         'OURS (term_of_line/5, psi/kl1graph_simpos.py, read with the window\'s operator pool when one '
         'was asked for, as a standard_io_buffer reads, owner decision 2026-12-01)',
@@ -347,6 +373,105 @@ def install(models, K):
             return m.proceed()
         return m.fail()
 
+    def retrieve_with_wildcard(m):
+        """:retrieve_with_wildcard(#directory, ^Files, Pattern, ^Path) -- LABELS"""
+        import fnmatch
+        pat = K.deref(m.x[1])
+        if not isinstance(pat, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(pat, K.Var) else 'simpos',
+                            'directory retrieve_with_wildcard/4 on %r' % (pat,))
+        text_ = pat.text
+        cut = max(text_.rfind('>'), text_.rfind(':'))
+        dpart, npart = text_[:cut + 1], text_[cut + 1:]
+        root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+        d = m.fs_lookup(root, dpart.rstrip('>') if dpart.endswith('>') and len(dpart) > 1 else dpart, 0)
+        if not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
+            return m.proceed() if m.unify(m.x[0], K.NIL) else m.fail()
+        seen, hits = set(), []
+        t = K.deref(m.get_slot(d, 'entries'))
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            name, obj = K.deref(e.args[0]).text, K.deref(e.args[1])
+            if name not in seen and fnmatch.fnmatchcase(name, npart):
+                seen.add(name)
+                hits.append((name, obj))
+            t = K.deref(t.args[1])
+        out = K.NIL
+        for name, obj in sorted(hits, reverse=True):
+            out = K.Cons(K.Vec([K.Str(name), obj]), out)
+        full = K.deref(m.get_slot(d, 'full_name'))
+        path = K.Str(full.text if isinstance(full, K.Str) else '')
+        return m.proceed() if m.unify(m.x[0], out) and m.unify(m.x[2], path) else m.fail()
+
+    # -- library_utility assert/asserta/retract/retract_all (utter) -------
+    def dyn_class(m, what):
+        c = K.deref(m.x[0])
+        if not isinstance(c, K.Atom):
+            raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
+                            'library_utility %s on %r' % (what, c))
+        cid = m.lib_class_named(c.name)
+        if cid is None:
+            raise K.Refusal('simpos', 'library_utility %s: class %s is not loaded' % (what, c.name))
+        return cid
+
+    def dyn_key(m, cid, t, what):
+        t = K.deref(t)
+        if isinstance(t, K.Vec) and isinstance(K.deref(t.args[0]), K.Atom):
+            name, n = K.deref(t.args[0]).name, len(t.args) - 1
+        elif isinstance(t, K.Atom):
+            name, n = t.name, 0
+        else:
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'library_utility %s: clause %r' % (what, t))
+        if name == ':-':
+            raise K.Refusal('simpos', 'library_utility %s: a rule (only facts are stood in)' % what)
+        return (cid, name, n)
+
+    def asserted(front):
+        def model(m):
+            """:assert(a)(#library_utility, Class, Clause) -- LABELS"""
+            what = 'asserta/3' if front else 'assert/3'
+            cid = dyn_class(m, what)
+            key = dyn_key(m, cid, m.x[1], what)
+            e = ('fact', K.copy_fresh(m.x[1], {}, True))
+            st = K.dynamic_store(m.lib).setdefault(key, [])
+            st.insert(0, e) if front else st.append(e)
+            return m.proceed()
+        return model
+
+    def retract3(m):
+        """:retract(#library_utility, Class, Clause) -- LABELS"""
+        cid = dyn_class(m, 'retract/3')
+        key = dyn_key(m, cid, m.x[1], 'retract/3')
+        st = K.dynamic_store(m.lib).get(key, [])
+        for i, e in enumerate(st):
+            if e[0] != 'fact':
+                continue
+            mark = len(m.trail)
+            if m.unify(m.x[1], K.copy_fresh(e[1], {}, True)):
+                del st[i]
+                return m.proceed()
+            while len(m.trail) > mark:
+                m.trail.pop().ref = None
+        return m.fail()
+
+    def retract_all4(m):
+        """:retract_all(#library_utility, Class, Name, Arity) -- LABELS"""
+        cid = dyn_class(m, 'retract_all/4')
+        name, n = K.deref(m.x[1]), K.deref(m.x[2])
+        if not isinstance(name, K.Atom) or not isinstance(n, int):
+            raise K.Refusal('simpos', 'library_utility retract_all/4 on %r/%r' % (name, n))
+        st = K.dynamic_store(m.lib)
+        if (cid, name.name, n) in st:
+            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] != 'fact']
+        return m.proceed()
+
+    U = 'simpos##library_utility'
+    models[(U, 'class', 'assert', 3)] = asserted(False)
+    models[(U, 'class', 'asserta', 3)] = asserted(True)
+    models[(U, 'class', 'retract', 3)] = retract3
+    models[(U, 'class', 'retract_all', 4)] = retract_all4
+    models[('simpos##directory', 'class', 'retrieve_with_wildcard', 4)] = retrieve_with_wildcard
     models[('simpos##directory', 'class', 'change_directory', 3)] = change_directory
     models[('simpos##directory', 'instance', 'find', 4)] = find4
 
