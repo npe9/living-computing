@@ -105,37 +105,48 @@ SEG_LIMIT = 20000               # instructions per segment (a START-LIMIT past i
 SEG_PINNED = {
     0: (0, 257, 'GAP', 'pimf', 'get_bound_value'),          # = the carried run (gate)
     60: (74, 183, 'GAP', 'pimf', 'get_bound_value'),        # = the carried run from 74 (gate)
-    300: (366, 2, 'GAP', 'pimf', 'suspend'),                # suspend on a REFx variable
+    300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
+    942: (942, 20, 'GAP', 'pimf', 'read_eagerly'),          # read_eagerly with SUSPF set (4th)
+    1282: (1282, 101, 'GAP', 'pimf', 'collect_vector'),     # through collect_value / wait arms (4th)
     2000: (2023, 9, 'GAP', 'pimf', 'new_string'),           # operand a chain
-    30000: (30514, 23, 'GAP', 'pimf', 'switch_on_constant'),  # past wait through a REFx (21088 the same goal)
-    100: (104, 7, 'DIFF', 'DIFF', 'switch_on_non_vector'),  # pimf frees a REFo cell, the held words keep it
+    2980: (2980, 51, 'GAP', 'pimf', 'wait'),                # wait REFo -> STRGo: 38c3 R19 := MAR2 (OPEN)
+    21088: (21088, 1261, 'GAP', 'pimf', 'set_marked_value'),  # the fourth milestone's arms, 1261 on
+    30000: (30514, 1228, 'GAP', 'pimf', 'set_marked_value'),  # past switch_on_constant's else (4th)
+    69924: (69924, 100, 'GAP', 'pimf', 'get_atom[07]'),     # get_atom: no routine
+    100: (104, 10, 'START-LIMIT', 'pimf', 'read_variable'),  # past switch_on_non_vector (4th; was DIFF)
     61000: (61113, 141, 'GAP', 'ref/pu', 'new_atom'),       # 4e8a, the atom supply (decision 8)
-    233500: (233586, 7, 'GAP', 'pimf', 'wait_vector_N[02]'),  # past switch_on_non_list through a REFx
+    233500: (233586, 26, 'GAP', 'pimf', 'write_marked_value'),  # past wait_vector_N on a REF (4th)
 }
 # The sweep's result (pypy3 ref/pu/f4_segments.py --sweep DIR --distinct 3000,
 # then --rank DIR TSV --mode spread / distinct; OBSERVED 2026-12-08 on
-# this commit's code, 453 s wall, the route run dry): 'spread' = the 201
+# the fourth milestone's code, 560 s wall, the route run dry; the third
+# milestone's: spread 195 / 118 GAP / 42 DIFF / 35 START-LIMIT / 3,968, distinct
+# 1,187 / 187 / 127 / 10,685 matched, 135 rows): 'spread' = the 201
 # starts of sweep_starts() (195 goal starts); 'distinct' = the first goal
 # start of every goal code the route starts (1501: all of them)
-SWEEP_PINNED = {'segments': 195, 'GAP': 118, 'DIFF': 42, 'START-LIMIT': 35, 'matched': 3968,
-                'top': ('collect_list of a LISTx', 28),
-                'distinct': 1501, 'd_GAP': 1187, 'd_DIFF': 187, 'd_START-LIMIT': 127,
-                'd_matched': 10685, 'd_rows': 135,
-                'd_top': ('read_variable_without_deref, no routine', 164)}
+SWEEP_PINNED = {'segments': 195, 'GAP': 76, 'DIFF': 78, 'START-LIMIT': 41, 'matched': 44012,
+                'top': ('get_value: R19 / the freed cell (the open MAR2 free)', 31),
+                'distinct': 1501, 'd_GAP': 1026, 'd_DIFF': 160, 'd_START-LIMIT': 315,
+                'd_matched': 25907, 'd_rows': 186,
+                'd_top': ('read_variable_without_deref, under a shared structure', 76)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
 # segments (by start) that must then FAIL (OBSERVED 2026-12-08)
 PROJ_INJECT = {
-    'args_shift': (100, 300, 2000, 30000, 61000, 233500),   # A[i] := pimm.py's A[i + 1]
-    'r15_int': (100, 30000, 61000),                        # crr keeps the boot's INT tag
-    'no_ready': (100, 61000, 233500),                       # no ready chain: the idle goal reached
-    'free_tags_boot': (61000,),                      # R19 / R1a keep the boot's REFo tag
+    'args_shift': (100, 942, 1282, 2000, 2980, 21088, 30000, 61000, 233500),  # A[i] := pimm.py's A[i + 1]
+    'r15_int': (100, 942, 2980, 21088, 30000, 61000, 69924),   # crr keeps the boot's INT tag
+    'no_ready': (100, 300, 1282, 2980, 61000, 69924, 233500),  # no ready chain: the idle goal reached
+    'free_tags_boot': (1282, 61000, 69924),          # R19 / R1a keep the boot's REFo tag
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
-    'refx_mrb_off': (30000, 233500),                 # the arms raise again (wait, switch_on_non_list)
+    'refx_mrb_off': (21088, 30000, 233500),          # the arms raise again (wait, switch_on_non_list)
     'refx_mrb_keep': (233500,),                      # A[x] := the value, its MRB not set
+    # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
+    'wait_ref_off': (233500,),                       # the guards raise on a REF again
+    'soc_else_off': (21088, 30000),                  # switch_on_constant's else arm raises again
+    'kept_free': (2980,),                            # an MRB-on value freed through a REFo
 }
-PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep')
+PIMF_INJECT = ('refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free')
 
 
 class _Absent:
@@ -344,9 +355,7 @@ def project(m, base_p, base_st, pc):
     hi = max([15] + [i for i in range(256) if m.reg[i] != (ST.INT, 0)])
     for i in range(hi + 1):
         an[i] = tuple(m.reg[i + 1 if 'args_shift' in INJECTED else i])
-    # the poison singletons are tested by identity (pu.is_stale): kept
-    PU = F.PU
-    p = copy.deepcopy(base_p, {id(o): o for o in (PU.POISON, PU.STALE, PU.UNKNOWN)})
+    p = copy.deepcopy(base_p)       # the poison singletons stay themselves (pu._Poison)
     p.mem = Mem(view)
     for k, v in r.items():
         if v != RU.plain(base_p.r.get(k)):
@@ -390,6 +399,65 @@ def norm(reason):
     return r[:160]
 
 
+def held_effect(p, pc):
+    """the held words alone on the instruction pimf stopped at (F4 fourth
+    milestone: the evidence a new pimf arm is decided on, kept in the
+    sweep's JSON; not compared): the operands and their chains before,
+    then what the words changed -> dict of formatted strings"""
+    fm = lambda v: ST.fmt(RU.plain(v))     # noqa: E731
+    ir = p.mem.get(pc)
+    pre = {}
+    if ir is not None:
+        for f, sh in (('x', 16), ('y', 8), ('z', 0)):
+            i = ir[1] >> sh & 255
+            w = RU.plain(p.an.get(i))
+            ch = [fm(w)]
+            k = 0
+            while isinstance(w, tuple) and w[0] & ~1 == ST.REF and k < 4:
+                w = RU.plain(p.mem.get(w[1]))
+                ch.append(fm(w))
+                k += 1
+            pre[f] = '%02x %s' % (i, ' -> '.join(ch))
+        sp = RU.plain(p.r.get(2))
+        if isinstance(sp, tuple):
+            pre['sp'] = '%s -> %s' % (fm(sp), fm(p.mem.get(sp[1])))
+        pre['r11'] = fm(p.r.get(0x11))
+        pre['r19'] = fm(p.r.get(0x19))
+        pre['code'] = ' '.join(fm(p.mem.get(pc + i)) for i in range(1, 9))
+        c16 = ir[1] & 0xffff
+        lab = (pc + 2 + (c16 - 0x10000 if c16 & 0x8000 else c16)) & M32
+        ch = [fm(p.mem.get(lab + i)) for i in range(3)]
+        w = RU.plain(p.mem.get(lab + 1))
+        k = 0
+        while isinstance(w, tuple) and w[0] & ~1 == ST.REF and k < 6:
+            w = RU.plain(p.mem.get(w[1]))
+            ch.append('-> ' + fm(w))
+            k += 1
+        pre['label'] = '%08x %s' % (lab, ' '.join(ch))
+    r0, an0, fl0 = dict(p.r), dict(p.an), dict(p.flags)
+    del p.writes[:]
+    del p.trace[:]
+    try:
+        held = F.held_alone(p, pc)
+    except Exception as e:
+        held = 'STOP %s: %s' % (type(e).__name__, e)
+    eff = dict(held=held, ir=fm(ir), pre=pre)
+    eff['r'] = ['%x %s -> %s' % (k, fm(r0.get(k)), fm(p.r.get(k))) for k in sorted(set(r0) | set(p.r))
+                if RU.plain(r0.get(k)) != RU.plain(p.r.get(k))]
+    eff['an'] = ['%x %s -> %s' % (k, fm(an0.get(k)), fm(p.an.get(k)))
+                 for k in sorted(set(an0) | set(p.an)) if RU.plain(an0.get(k)) != RU.plain(p.an.get(k))]
+    eff['mem'] = ['%08x := %s' % (a, fm(d)) for _u, a, d in p.writes]
+    eff['flags'] = ['%s %s -> %s' % (k, fl0.get(k), p.flags.get(k)) for k in sorted(set(fl0) | set(p.flags))
+                    if fl0.get(k) != p.flags.get(k)]
+    try:
+        n = F.RC.held_npc(p, pc)
+        eff['npc'] = '%08x' % n if isinstance(n, int) else fm(n)
+    except Exception as e:
+        eff['npc'] = 'error %s' % e
+    eff['upcs'] = ' '.join('%04x' % u for u, _w in p.trace[:120])
+    return eff
+
+
 def run_segment(m, base_p, base_st, pc, limit=SEG_LIMIT):
     """one segment from pimm.py's goal start (its state now) -> result dict"""
     t0 = time.process_time()
@@ -416,12 +484,10 @@ def run_segment(m, base_p, base_st, pc, limit=SEG_LIMIT):
     out = F.loop(p, mf, limit, False, guard, (Exception,))
     stop = out['stop'] or ('start', out['matched'], mf.npc, '-', 'the segment limit %d' % limit)
     cls, why = classify(stop, info, st)
-    held = None
+    held = effect = None
     if stop[0] == 'pimf' and out.get('stop_pc') is not None:
-        try:
-            held = F.held_alone(p, out['stop_pc'])
-        except Exception as e:
-            held = 'STOP %s: %s' % (type(e).__name__, e)
+        effect = held_effect(p, out['stop_pc'])
+        held = effect['held']
     end = 0
     for a in set(dict.keys(p.mem)) | set(dict.keys(mf.s.mem)):
         if mf.s.mem.get(a) != RU.plain(p.mem.get(a)):
@@ -433,7 +499,7 @@ def run_segment(m, base_p, base_st, pc, limit=SEG_LIMIT):
                 who=stop[0], at=stop[1], stop_pc='%08x' % stop[2], kind=stop[3],
                 reason=stop[4], cls=cls, key=norm(why), why=why,
                 shape=','.join(str(t) for t in shape[0]) if shape[0] else '',
-                held=held, end_diff=end, pcs=['%08x' % a for a in out['pcs'][:400]],
+                held=held, effect=effect, end_diff=end, pcs=['%08x' % a for a in out['pcs'][:400]],
                 proj={k: info[k] for k in ('ready', 'susp', 'unproj', 'multi', 'nohook')},
                 heap=m.hp - m.load, cpu=time.process_time() - t0)
 

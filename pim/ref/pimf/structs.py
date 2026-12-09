@@ -3,6 +3,7 @@ put_reused_structure), set_vector_element, wait_value, wait_vector_N,
 calculate_priority_from_minimum.  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, VDESC, VECT, VECT0, COD, STRG, CDESC
+import guards
 from guards import sderef, free_refo, fail_alt_plus1
 
 VECT0x = 0x11
@@ -69,6 +70,53 @@ def read_variable_34a0(m):
             m.setA(m.x, t)
             m.setM(sp[1], t)
             free_refo(m, c, m.R(0x19)[0])
+    m.setR(2, (sp[0], sp[1] + 1))
+
+
+def rvwd_marked(m, c):
+    """read_variable_without_deref's element under a shared structure (R02
+    MRB on): the element as it reads marked; an MRB-off REF or LIST
+    written back marked (35b4 -> 35c0 REF / 35c8 LIST -> 35b5), an MRB-on
+    pointer as it stands (35c3, no write).  -> the value, or None (not
+    run)"""
+    if c[0] & 1 and c[0] < 0x20 and c[0] & ~1 in (REF, LIST) or VECT0 + 3 <= c[0] <= VECT0 + 13 and c[0] & 1:
+        return c, False
+    if c[0] in (REF, LIST):
+        return (c[0] | 1, c[1]), True
+    return None, False
+
+
+@routine('read_variable_without_deref')
+def read_variable_without_deref_345a(m):
+    """A[x] := the element at sp, not dereferenced; sp + 1 (345a-345c, 3
+    words; F4 fourth milestone, OBSERVED MODEL-STARTED, 60 segments of the
+    distinct sweep).  The contract (pimm.py, the compiler's
+    regass.kl1 convertIfNotCollected) is read_variable's data movement;
+    the held words differ in not dereferencing and in the shared case:
+      R02 with its MRB off: A[x] := the cell as it stands (193106692 ..);
+      R02 with its MRB on (a shared structure): A[x] := the element
+        marked; an MRB-off REF / LIST element written back marked
+        (193108863, 193124381: 35b4 -> 35c0; 193119930, 193121456: 35c8),
+        an MRB-on pointer left (200669092: 35c3, 4 words).
+    A variable in the cell itself (UNDF, a hook), an atomic element under
+    a shared structure, other tags: NOT run."""
+    sp = m.R(2)
+    c = m.M(sp[1])
+    if c[0] in (UNDF, 0x0a, 0x0b) or c[0] >= 0x20 and c[0] != COD:
+        raise Unreached('read_variable_without_deref: the element %s, not run' % fmt(c))
+    if sp[0] & 1 and 'rvwd_marked_off' not in pimf.INJECTED:
+        v, write = rvwd_marked(m, c)
+        if v is None:
+            raise Unreached('read_variable_without_deref: %s under a shared structure, not run'
+                            % fmt(c))
+        if write and 'rvwd_no_writeback' not in pimf.INJECTED:
+            m.setM(sp[1], v)
+        c = v
+    elif 'rvwd_deref' in pimf.INJECTED and c[0] & ~1 == REF:
+        t = m.M(c[1])                   # injection: read_variable's dereference (pimm.py)
+        if t[0] != UNDF:
+            c = t
+    m.setA(m.x, c)
     m.setR(2, (sp[0], sp[1] + 1))
 
 
@@ -164,6 +212,14 @@ def wait_value_38d6(m):
     on: nothing freed), the same as A[x] (two strings of the same
     content, 390a-354d): on; R03 := R19's word (HELD 1012).  Other kinds
     and the fail arm NOT run."""
+    a0, b0 = m.A(m.x), m.A(m.y)
+    if a0[0] == INT and b0[0] == INT and 'wait_value_int_off' not in pimf.INJECTED:
+        # F4 fourth milestone (OBSERVED MODEL-STARTED: 193118385 equal,
+        # 193118352 not: 38c2 -> 391b -> 3918 (-391a)): two INTo held
+        # directly: equal on, else the fail exit (R04 := R11 + 1)
+        if a0 != b0:
+            fail_alt_plus1(m)
+        return
     v, refs = sderef(m, m.A(m.y))
     a = m.A(m.x)
     if v is None or len(refs) > 1 or (refs and not v[0] & 1):
@@ -178,14 +234,38 @@ def wait_value_38d6(m):
 @routine('wait_vector_N')
 def wait_vector_N_39f0(m):
     """A[x] a vector of the family's size: on; otherwise the fail exit
-    3986-3987 (HELD 898: a VECT4o against 3)"""
+    3986-3987 (HELD 898: a VECT4o against 3).
+    F4 fourth milestone (OBSERVED MODEL-STARTED, the distinct sweep,
+    families 01-05): a VECTnx of the size held directly passes as a VECTno
+    does, R02 := it (3660, 1123, 520542: 39e4 -> 39e1); through one REF
+    (guards.wait_ref) to a vector of the size: A[x] and R02 := it (REFo
+    to VECTnx: nothing freed, 193109159, 193106748, 200689947; REFo to
+    VECTno: freed with R19's tag, 200717667, 201288402: 39e0 -> 39e5 ->
+    39e1; REFx to VECTnx: 200814437, 200930247); unbound through a REFo or
+    a REFx: noted (65961, 193105105: 39f0 -> 3a1f -> 3950 -> 3a38-3a40;
+    200698803: 39f4 -> 3951 -> 3a2c-3a40).  NOT run: a REFx to a VECTno, a
+    REF to another size or tag (a REFo to an ATOMo: 39f8 -> 3940 frees
+    with R19 := MAR2, which the s_tag form leaves unset in ref/pu,
+    200731060), chains of two."""
     w = m.A(m.x)
     if w[0] & ~1 == REF:
-        raise Unreached('wait_vector_N on a REF')
+        if 'wait_ref_off' in pimf.INJECTED:
+            raise Unreached('wait_vector_N on a REF')
+        v, refs = sderef(m, w)
+        if v is None:
+            if len(refs) != 1:
+                raise Unreached('wait_vector_N: an unbound variable through %d' % len(refs))
+            guards.note_suspension(m, refs[-1])
+            return
+        if not (VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam) \
+                or refs[0][0] == REFx and not v[0] & 1:
+            raise Unreached('wait_vector_N through %s to %s, not run' % (fmt(refs[0]), fmt(v)))
+        guards.wait_ref(m, m.x, refs, v)
+        w = v
     if VECT0 <= w[0] <= VECT0 + 13 and (w[0] - VECT0) >> 1 == m.fam:
         # F4 second milestone (boot0 instruction 144, a VECT4o against 4;
         # HELD, 39e0-39e1): R02 := the vector, on
-        if w[0] & 1 or 'wait_vect_pass_off' in pimf.INJECTED:
+        if 'wait_vect_pass_off' in pimf.INJECTED:
             raise Unreached('wait_vector_N: the pass arm on %s not run' % fmt(w))
         m.setR(2, w)
         return

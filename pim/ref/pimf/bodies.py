@@ -92,10 +92,45 @@ def display_console_0e97(m):
 @routine('collect_value')
 def collect_value_3000(m):
     """A[x] atomic or with its MRB on: nothing to collect (3000 / 3014,
-    1 word; HELD 57, 416); the collecting arm NOT run"""
+    1 word; HELD 57, 416).
+    F4 fourth milestone (OBSERVED MODEL-STARTED, the distinct sweep):
+      a LISTo held directly: back on R1a as collect_list does (200655680,
+        27 segments: 3010 -> 3024 -> 3075);
+      a VECT1o held directly: back on R19 ({R19's tag, v}, v := the old
+        head; 193117215: 3028 -> 3074); a VECT6o: on the size-6 list (10 :
+        6) as collect_vector's sizes 3 / 4 (200781347: 3032 -> 3078-307c);
+      a REFo to an unbound variable or to a value with its MRB on:
+        nothing (200881550, 191875483: 303a -> 30c5-30c9 -> 303b; 242023:
+        3014).
+    NOT run: a REFo to an MRB-off value (the held words free with R19 :=
+    MAR2, unset by the s_tag form: 200656452, 200770775), a hooked
+    variable (ref/pu stops at 1a2a), other sizes."""
     w = m.A(m.x)
-    if not (w[0] & 1 or w[0] in (INT, ATOM)):
+    if w[0] & 1 or w[0] in (INT, ATOM):
+        return
+    if 'collect_value_off' in pimf.INJECTED:
         raise Unreached('collect_value of %s' % fmt(w))
+    if w[0] == LIST:
+        h = m.R(0x1a)
+        m.setM(w[1], h)
+        m.setR(0x1a, (h[0], w[1]))
+        return
+    if w[0] == VECT0 + 2:
+        h = m.R(0x19)
+        m.setM(w[1], h)
+        m.setR(0x19, (h[0], w[1]))
+        return
+    if w[0] == VECT0 + 12:
+        head = 0xa0000006
+        old = m.M(head)
+        m.setM(head, (VECT0 | 1, w[1]))
+        m.setM(w[1], old)
+        return
+    if w[0] == REF:
+        c = m.M(w[1])
+        if c[0] == UNDF or c[0] < 0x20 and c[0] & 1 and c[0] & ~1 not in (REF, 0x0a):
+            return
+    raise Unreached('collect_value of %s' % fmt(w))
 
 
 @routine('collect_vector')
@@ -138,6 +173,10 @@ def collect_list_30a8(m):
     """A[x] a LISTo: its two-cell record back on R1a: cell 0 := R1a's
     word, R1a := {R1a's tag, it} (ODSF 2 = MDR2, INFERENCE; HELD 357)"""
     w = m.A(m.x)
+    if w[0] == LIST | 1 and 'collect_listx_off' not in pimf.INJECTED:
+        # F4 fourth milestone (13 segments, MODEL-STARTED; setup
+        # COLLECT_OTHER_ROW, INFERENCE): a LISTx, shared: nothing (30ac)
+        return
     if w[0] != LIST:
         raise Unreached('collect_list of %s' % fmt(w))
     h = m.R(0x1a)

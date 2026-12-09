@@ -294,8 +294,14 @@ def put_integer_31cd(m):
 
 @routine('put_atom')
 def put_atom_31ce(m):
-    """A[family] := {ATOM, the 24-bit constant} (HELD 439)"""
-    m.setA(m.fam, (ATOM, m.c24))
+    """A[family] := {ATOM, the 24-bit constant} (HELD 439); the decode
+    entry with no family (opcode 40) is register 0, the opcode's low five
+    bits as for the others (F4 fourth milestone: it was keyed None, the
+    harness gap of 10 sweep segments)"""
+    reg = m.fam
+    if reg is None and 'put_atom_none' not in INJECTED:
+        reg = m.cell[1] >> 24 & 31
+    m.setA(reg, (ATOM, m.c24))
 
 
 @routine('put_structured_constant')
@@ -326,6 +332,25 @@ def put_vector_N(m):
     w = (VECT0 + 2 * n, c)
     m.setA(m.x, w)
     m.setR(2, w)
+
+
+@routine('put_nil')
+def put_nil_31cf(m):
+    """A[x] := nil (31cf, 1 word; F4 fourth milestone, OBSERVED
+    MODEL-STARTED: 13 segments, every prior A[x] tag; PDSS emulate.c
+    KL1B_PUT_NIL, pimm.py i_put_nil: the same)"""
+    m.setA(m.x, NIL)
+
+
+@routine('read_eagerly')
+def read_eagerly_1ce2(m):
+    """no suspension noted (SUSPF clear): nothing (1ce2 COND := SUSPF,
+    1ce3 the end; setup FORMS 'read_eagerly', OURS); PDSS ignores the
+    instruction (instr.c ASSM_IGNORE), pimm.py the same.  With SUSPF set
+    (a guard noted a variable and took this alternative) the held words
+    walk the suspension stack (1ce4..): NOT run"""
+    if m.s.flags.get('SUSPF'):
+        raise Unreached('read_eagerly with a suspension noted: the stack walk 1ce4.. not run')
 
 
 @routine('put_list')
