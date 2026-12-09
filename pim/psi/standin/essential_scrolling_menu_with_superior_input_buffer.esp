@@ -37,4 +37,17 @@ nature
         as_mouse_input,
         inferior_window;
 
+instance
+
+% :clear(M) -- DISC (IFS No.50, 2026-12-09): disp_win.esp init_show/1
+% sends it to the text menu and to the two candidate menus (`:clear(
+% Class!text_w)`; `:clear_items(..), :add_item(.., {"",no_select,_,_},
+% 0), :clear(Class!intra_menuw)`), context.esp to the candidate menus
+% before it adds their items.  clear/1 is the output protocol's (window.md
+% §2.3: the inside erased).  INFERENCE: on a menu it erases the drawing
+% only, the items stay (init_show/1 adds the blank item just before it
+% clears); here the menu is drawn again with what it holds.
+% LABEL: INTERPOLATED (selector USAGE; meaning INFERENCE; body OURS)
+:clear(M) :- :redraw(M);
+
 end.

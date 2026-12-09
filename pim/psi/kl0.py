@@ -2854,17 +2854,47 @@ class Machine:
         # value INFERENCE; a float with an integer by the order of types
         # (_ordered, PRINTED, since 2026-12-01).  The test-and-branch forms (f4, f5) stay
         # integer-only: no float use of them is reached or witnessed
-        x, y = self._ordered(deref(self.x[a]), deref(self.x[b]))
+        x0, y0 = deref(self.x[a]), deref(self.x[b])
+        x, y = self._unbound_least(x0, y0)
         if x is None:
-            raise Refusal('built-in', 'less_than on %r, %r' % (deref(self.x[a]), deref(self.x[b])))
+            x, y = self._ordered(x0, y0)
+        if x is None:
+            raise Refusal('built-in', 'less_than on %r, %r' % (x0, y0))
         if x < y:
             self.nxt(code, off)
         else:
             self.fail()
 
+    @staticmethod
+    def _unbound_least(x, y):
+        """blt 66 / 67 with one unbound operand (utter, 2026-12-09): the
+        unbound variable is less than an atom, an integer, a float, a
+        vector or a string.  PRINTED: TM-388 p.67-68 (PDF pp.79-80), the
+        section "Unification, comparison" lists `X < Y ... less_than(X,Y)`
+        and `X > Y ... less_than(Y,X)`, and its "(iv) Comparison of
+        different data types" gives "(less) undefined variable - atom -
+        integer number - floating-point number - vector - string
+        (greater)", "not made on any logical basis but just for
+        convenience"; the ESP manual (program-j.tex:6898, program-e.tex
+        :7179) says to avoid such comparisons, not that they are errors.
+        The held firmware's non-integer path (syspsi LESST 102c-) is not
+        executed (psi/readme/utter.md).  -> (0, 1) / (1, 0) as keys, or
+        (None, None): two unbound variables, or an unbound one with a
+        term the printed order does not list (an object), stay refused
+        (OURS)."""
+        xv, yv = isinstance(x, Var), isinstance(y, Var)
+        if xv == yv:
+            return None, None
+        other = y if xv else x
+        if isinstance(other, bool) or not isinstance(other, (Atom, int, Flt, Vec, Cons, Str)):
+            return None, None
+        return (0, 1) if xv else (1, 0)
+
     def op_not_less_than(self, code, off, a, b, c, v):
         x0, y0 = deref(self.x[a]), deref(self.x[b])
-        x, y = self._ordered(x0, y0)                       # as op_less_than
+        x, y = self._unbound_least(x0, y0)                 # as op_less_than
+        if x is None:
+            x, y = self._ordered(x0, y0)
         if x is None:
             raise Refusal('unbound argument' if isinstance(x0, Var) or isinstance(y0, Var) else 'built-in',
                           'not_less_than on %r, %r' % (x0, y0))

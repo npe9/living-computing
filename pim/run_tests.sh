@@ -145,8 +145,11 @@ python3 -I psi/test_chal.py
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py
 
-echo "=== PSI side: Utter (IFS No.48): USAGE 1-4.2, the first turn to its utterances, the stop at the held knowledge_evaluater (psi/readme/utter.md) ==="
+echo "=== PSI side: Utter (IFS No.48): USAGE 1-4.2, the first turn to its utterances, the stop in the held fts##estimate (psi/readme/utter.md) ==="
 python3 -I psi/test_utter.py
+
+echo "=== PSI side: DISC (IFS No.50): INSTALL 3's second route, the three held output files matched; the OURS display stage (psi/readme/disc.md) ==="
+python3 -I psi/test_disc.py
 
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh

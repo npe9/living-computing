@@ -1,0 +1,84 @@
+{
+ "about": "psi/readme/disc.md (DISC, IFS No.50, 2026-12-09): the writer, stand-in, loader and compiler rules the DISC session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_disc.py"
+ ],
+ "injections": [
+  {
+   "name": "unquote_atom_ignored",
+   "file": "psi/simpos_files.py",
+   "old": "v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'))",
+   "new": "v.text = unparse(K, m.x[0], quote=True)",
+   "expect": [
+    "test_unquote_atom"
+   ]
+  },
+  {
+   "name": "title_not_put",
+   "file": "psi/disc.py",
+   "old": "TITLE_AS = ('DATA/title1.data', 'title.data')",
+   "new": "TITLE_AS = ('DATA/title1.data', 'title.none')",
+   "expect": [
+    "test_ours_display",
+    "test_route"
+   ]
+  },
+  {
+   "name": "load_id_term_refused",
+   "file": "psi/mendels_simpos.py",
+   "old": "K.deref(i.args[0]).name == '##':",
+   "new": "K.deref(i.args[0]).name == '#x#':",
+   "expect": [
+    "test_ours_display"
+   ]
+  },
+  {
+   "name": "superior_window_not_superior",
+   "file": "psi/standin/superior_window.esp",
+   "old": "nature\n        as_superior,\n        as_input,",
+   "new": "nature\n        as_input,",
+   "expect": [
+    "test_ours_display"
+   ]
+  },
+  {
+   "name": "typed_not_to_superior",
+   "file": "psi/standin/choice_window_with_no_execute.esp",
+   "old": ":input_data(S, W, {K, V}, 0, 0, 0);",
+   "new": "true;",
+   "expect": [
+    "test_ours_display"
+   ]
+  },
+  {
+   "name": "choice_window_at_origin",
+   "file": "psi/standin/choice_window_with_no_execute.esp",
+   "old": "positioned([position(X, Y) | _], W) :- !, W!at := [X, Y];",
+   "new": "positioned([position(X, Y) | _], W) :- !, W!at := [0, Y];",
+   "expect": [
+    "test_choice_window_position",
+    "test_ours_display"
+   ]
+  },
+  {
+   "name": "menu_clear_missing",
+   "file": "psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp",
+   "old": ":clear(M) :- :redraw(M);",
+   "new": ":clear_off(M) :- :redraw(M);",
+   "expect": [
+    "test_ours_display"
+   ]
+  },
+  {
+   "name": "less_than_not_builtin",
+   "file": "psi/espc.py",
+   "old": "                    ('less_than', 2): '<'}",
+   "new": "                    }",
+   "expect": [
+    "test_compile",
+    "test_ours_display",
+    "test_route"
+   ]
+  }
+ ]
+}

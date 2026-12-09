@@ -19,16 +19,20 @@ repository):
   - the debugger window (the program's standard output): the three
     asserta_belief traces, the inference graph (5 nodes, 4 connectors)
     and the two traces after it;
-  - the stop: the held tour##knowledge_evaluater @6f, blt 66 less_than on
-    the threshold 4 and an unbound variable (the held slip: soc_IF.esp
-    evaluate_node/3 does not pass Eval on; an owner decision,
-    psi/readme/utter.md).
+  - the held tour##knowledge_evaluater @6f compares the threshold 4 with
+    an unbound variable (the held slip: soc_IF.esp evaluate_node/3 does
+    not pass Eval on); blt 66 takes the variable as the less (TM-388
+    p.68, PRINTED), so only the graph's root is evaluated and the
+    generator's input is empty (fts2/5's traces `create_tree_structure
+    0` .. `set_connect_mode 0`);
+  - the stop: fts##estimate @274, vector_element index 0 of an empty
+    vector (sort_est_vector/2 on no estimates; psi/readme/utter.md).
 
 Units: the KL0 rows and the stand-in and writer rules Utter needed, each
 against its source (labels in the code).
 
 Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/utter.json; 14 of 14 caught, each failed set as listed
+tools/injections/utter.json; 17 of 17 caught, each failed set as listed
 there; S = test_dialogue, test_standard_output, test_stop):
   output_end_unused              S
   double_click_passed_over       S
@@ -44,6 +48,9 @@ there; S = test_dialogue, test_standard_output, test_stop):
   dynamic_fact_args_from_0       S, test_dynamic_facts
   putt_term_as_string            test_standard_output
   new_line_nothing               test_standard_output
+  unbound_least_off              test_less_than_unbound, test_standard_output, test_stop
+  unbound_greatest               test_less_than_unbound, test_standard_output, test_stop
+  flash_missing                  test_standard_output, test_stop
 """
 import json
 import os
@@ -105,10 +112,10 @@ class Session(unittest.TestCase):
     def test_stop(self):
         # every stage ran; the stop is the held slip (module doc)
         stop, r = session()
-        self.assertTrue(stop.startswith('built-in: less_than on 4 (a slot constant), _G'), stop)
+        self.assertEqual(stop, 'built-in: vector_element index 0 of 0')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['where'][:4], ['tour##knowledge_evaluater @6f', 'tour##fts_generator @71',
-                                          'tour##fts_generator @3a', 'tour##generator @43'])
+        self.assertEqual(r['where'][:5], ['fts##estimate @274', 'fts##estimate @255', 'fts##estimate @4d',
+                                          'fts##fts_internal @1bc', 'fts##fts_internal @12d'])
 
     def test_dialogue(self):
         # the term the held editor put after the prompt (EDIT.esp
@@ -139,9 +146,14 @@ class Session(unittest.TestCase):
         self.assertEqual([ln.split()[0] for ln in nodes], ['n3', 'n5', 'n4', 'n2', 'n1'])
         self.assertEqual(conns, ['c2 n3, n2', 'c3 n4, n5', 'c4 n2, n4', 'c1 n2, n1'])
         self.assertTrue(nodes[-1].startswith('n1   c1    unable('), nodes[-1])
-        self.assertEqual(ls[-3:-1] if ls[-1] == '' else ls[-2:],
-                         ['fail_to_retract_system_belief',
-                          'subgoal_path_about_previous_system_utterance_goal(A)'])
+        # tour_6's two traces, then fts.esp fts2/5's (putf/2 and flash/1
+        # on standard#output): the generator's input is empty
+        tail = ls[:-1] if ls[-1] == '' else ls
+        self.assertEqual(tail[-7:], ['fail_to_retract_system_belief',
+                                     'subgoal_path_about_previous_system_utterance_goal(A)',
+                                     'create_tree_structure 0', 'estimate_and_reduce_order',
+                                     'convert_cts 0', 'determine_attribute_mode 0',
+                                     'set_connect_mode 0'])
 
 
 class Units(unittest.TestCase):
@@ -198,6 +210,29 @@ class Units(unittest.TestCase):
         self.assertFalse(lu('retract', p('b')))
         self.assertTrue(lu('retract_all', K.Atom('p'), 1))
         self.assertEqual(answers(), [K.Atom('src')])
+
+    def test_less_than_unbound(self):
+        # blt 66 / 67 with one unbound operand: the variable is the less
+        # (TM-388 p.68 (iv), PRINTED; kl0.Machine._unbound_least); two
+        # unbound variables, or one with an object, still refuse
+        def run(op, x, y):
+            m = K.Machine.__new__(K.Machine)
+            m.x = {0: x, 1: y}
+            went = []
+            m.nxt = lambda code, off, k=1: went.append(True)
+            m.fail = lambda: went.append(False)
+            getattr(m, op)(None, 0, 0, 1, 0, 0)
+            return went[0]
+        v = K.Var()
+        self.assertTrue(run('op_less_than', v, 4))
+        self.assertFalse(run('op_less_than', 4, v))
+        self.assertFalse(run('op_not_less_than', v, 4))
+        self.assertTrue(run('op_not_less_than', 4, v))
+        self.assertTrue(run('op_less_than', v, K.Atom('a')))
+        self.assertTrue(run('op_less_than', 3, 4))
+        for x, y in ((v, K.Var()), (v, K.Instance('tour##node', []))):
+            with self.assertRaises(K.Refusal):
+                run('op_less_than', x, y)
 
     def test_rows(self):
         # the KL0 rows Utter added (kl0_opcodes.tsv), each with a handler

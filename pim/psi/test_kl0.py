@@ -1732,7 +1732,13 @@ class Census(unittest.TestCase):
         # csp_logical_register/3, kl1_tag integer_to_mnemonic/3,
         # mnemonic_to_integer/3, is_cdesc/2); blt 63 (state_pe stop/3
         # success, run/3 on to an unbound receiver, the census's own)
-        self.assertEqual(out, {'refused': 186, 'success': 331, 'failure': 12, 'step limit': 1})
+        # Utter's less_than with an unbound operand (2026-12-09, row by row
+        # against the tree before it, variable names normalised; blt 66 / 67
+        # take the variable as the less, TM-388 p.68, PRINTED): 4 rows.
+        # up_down_icon code/4 refused -> success; scsi_common_if create/3
+        # and create/4 refused -> failure; list_index_buffer
+        # get_partial_contents/4 stops later (second/2 on a slot constant)
+        self.assertEqual(out, {'refused': 183, 'success': 332, 'failure': 14, 'step limit': 1})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
@@ -1805,7 +1811,12 @@ class Census(unittest.TestCase):
             # step 3i) and pmi a6 with A != Y (2 rows, csp_user_command
             # create/5, as_csp_user_command create/6) succeed: 'operand'
             # 7 -> 0
-            'receiver a slot constant': 9, 'unbound argument': 30})
+            # Utter's less_than with an unbound operand (2026-12-09): the
+            # three not_less_than rows of an unbound argument (up_down_icon
+            # code/4, scsi_common_if create/3, /4) run on: 'unbound
+            # argument' 30 -> 27; get_partial_contents/4 stays 'built-in'
+            # (less_than -> second/2 on a slot constant)
+            'receiver a slot constant': 9, 'unbound argument': 27})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes

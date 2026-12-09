@@ -34,6 +34,17 @@ class standard_output_file has
 
 instance
 
-attribute file := 0, text := 0, closed := 0;
+attribute file := 0, text := 0, closed := 0,
+        % DISC (OURS representation): off after unquote_atom/1 (below)
+        quote_atom := on;
+
+% :unquote_atom(F) -- DISC (IFS No.50, 2026-12-09): structio.esp
+% execute/2's view clause sends it to the file it writes the view to,
+% before pp_chapter/3's putf/3 and putt/2 (window.md §2.8 and the table
+% at :607 list it among standard_output_file's selectors, USAGE cal-esp,
+% papyrus).  The meaning as pmacs_window's (KNOV, INFERENCE there): putt/2
+% writes atoms bare from now on (simpos_files output_putt reads the slot).
+% LABEL: INTERPOLATED (selector USAGE; meaning INFERENCE; body OURS)
+:unquote_atom(F) :- F!quote_atom := off;
 
 end.
