@@ -265,7 +265,7 @@ def project(m, base_p, base_st, pc):
     proj = {a: v for a, v in base_p.mem.items() if not (LOAD <= a < img_hi)}
     # the block past pimm.py's heap (16-aligned)
     top = [(hp + 15) & ~15]
-    info = dict(ready=0, susp=0, unproj=0, multi=0, nohook=0)
+    info = dict(ready=0, susp=0, unproj=0, multi=0, nohook=0, dup=0)
     why = info['why'] = {}
 
     def stubcode(code):
@@ -314,6 +314,8 @@ def project(m, base_p, base_st, pc):
             link = (tag, a)
     r14 = link
     # the hooks
+    hooks = []
+    seen = {}
     for var in m.hooked:
         w = m.mem.get(var)
         if w is None or w[0] & ~1 != ST.HOOK:
@@ -324,7 +326,62 @@ def project(m, base_p, base_st, pc):
             g = m.mem[s + pimm.S_GOAL][1]
             if m.mem[g + pimm.G_STATUS][1] & 3 == pimm.SUSPENDED:
                 gs.append(g)
+                seen[g] = seen.get(g, 0) + 1
             s = m.mem[s + pimm.S_NEXT][1]
+        hooks.append((var, w, gs))
+    # F4 fifth milestone: goals pimm.py hooks on more than one variable (a
+    # projected record per variable: the duplication predates the
+    # milestone for the one-goal form and is counted, not fixed)
+    info['dup'] = sum(1 for n in seen.values() if n > 1)
+    for var, w, gs in hooks:
+        if not gs and 'nohook_absent' not in INJECTED:
+            # F4 fifth milestone (OURS): no goal left suspended on it, so
+            # nothing waits on it (pimm.py hooks every variable a goal
+            # waited on and leaves the other hooks when one wakes the
+            # goal): projected unbound.  Injection 'nohook_absent' (the old
+            # START-LIMIT)
+            proj[var] = (ST.UNDF, 0)
+            info['nohook'] += 1
+            continue
+        if len(gs) > 1 and any(seen[g] > 1 for g in gs) and 'multi_hook_dup_ok' not in INJECTED:
+            # one of the goals is hooked on another variable too: the
+            # firmware's form for a goal waiting on two variables (the
+            # suspension stack, 1c65 -> 1d20) is not run: left unwritten
+            proj[var] = ABSENT
+            why[var] = 'a variable with %d goals hooked, one also hooked elsewhere (1d20 not run)' % len(gs)
+            info['multi'] += 1
+            continue
+        if len(gs) > 1 and 'multi_hook_absent' not in INJECTED:
+            # F4 fifth milestone: the multi-goal form, from the held suspend
+            # on a hooked variable (1c60-1c66 -> 1c73 -> 1c82-1c83, 1c86 ->
+            # 1c81; SYNTHETIC probes at boot0 71): the new record's cell 15
+            # := the variable's word as it was, the variable := {HOOKx, the
+            # new record}: a chain through cell 15, newest first, the
+            # oldest's nil (suspend's own), as pimm.py's hook list (newest
+            # first).  Every link HOOKx (OURS: a variable two goals wait on
+            # is shared, so each noting went through a REFx; the first
+            # goal's own tag is not known from pimm.py).  The held wake
+            # walks it newest first (f4_arms gv_wake2_*: INFERENCE, the
+            # walk HELD).  Injections 'multi_hook_absent' (the old
+            # START-LIMIT), 'multi_hook_reverse' (oldest first)
+            order = gs if 'multi_hook_reverse' not in INJECTED else gs[::-1]
+            link = ST.NIL
+            ok = True
+            for g in reversed(order):
+                a = record(g, link)
+                if a is None:
+                    ok = False
+                    break
+                link = (ST.HOOK | 1, a)
+            if not ok:
+                proj[var] = ABSENT
+                why[var] = 'a variable one of whose hooked goals was not projected'
+                info['unproj'] += 1
+                continue
+            proj[var] = link
+            info['multi'] += 1
+            info['susp'] += len(gs)
+            continue
         if len(gs) != 1:
             proj[var] = ABSENT
             why[var] = ('a variable with %d goals hooked (the firmware\'s multi-goal form not held'
@@ -503,7 +560,7 @@ def run_segment(m, base_p, base_st, pc, limit=SEG_LIMIT):
                 reason=stop[4], cls=cls, key=norm(why), why=why,
                 shape=','.join(str(t) for t in shape[0]) if shape[0] else '',
                 held=held, effect=effect, end_diff=end, pcs=['%08x' % a for a in out['pcs'][:400]],
-                proj={k: info[k] for k in ('ready', 'susp', 'unproj', 'multi', 'nohook')},
+                proj={k: info[k] for k in ('ready', 'susp', 'unproj', 'multi', 'nohook', 'dup')},
                 heap=m.hp - m.load, cpu=time.process_time() - t0)
 
 

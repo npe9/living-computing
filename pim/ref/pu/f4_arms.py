@@ -34,6 +34,7 @@ PC = 0xe0002372         # its address: the instruction cell the cases replace
 B = F.SYN_FREE + 0x1000  # the cases' own cells (OURS)
 
 INT, ATOM, LIST, REF, UNDF, HOOK = ST.INT, ST.ATOM, ST.LIST, ST.REF, ST.UNDF, ST.HOOK
+HOOKx = HOOK | 1
 REFx, LISTx, ATOMx = REF | 1, LIST | 1, ATOM | 1
 STRG, STRGx = ST.STRG, ST.STRGx
 VECT0 = ST.VECT0
@@ -56,16 +57,20 @@ def ins(name, x=0, y=0, z=0):
     return (tag, op << 24 | x << 16 | y << 8 | z)
 
 
-def case(name, instr, an=None, mem=None, r=None, extra=None, flags=None):
-    """-> (name, fn) for f4_count.syn_run"""
+def case(name, instr, an=None, mem=None, r=None, extra=None, flags=None, fl=None, dyn=None):
+    """-> (name, fn) for f4_count.syn_run (dyn: mem -> more cells to lay)"""
     def fn(_an, _mem):
         out = {('M', PC): instr}
+        for k, v in (dyn(_mem) if dyn else {}).items():
+            out[('M', k)] = v
+        for k, v in (fl or {}).items():
+            out[('F', k)] = v
         for k, v in (an or {}).items():
             out[('A', k)] = v
         for k, v in (mem or {}).items():
             out[('M', k)] = v
         for k, v in (r or {}).items():
-            out[('R', k)] = v
+            out[('R', k)] = v(_mem) if callable(v) else v
         for i, v in enumerate(extra or ()):
             out[('M', PC + 1 + i)] = v
         return out
@@ -89,6 +94,14 @@ def cases():
         case('sona_refx_int', ins('switch_on_non_atom', 0, 0, LBL), {0: (REFx, c1)}, {c1: (INT, 3)}),
         case('sona_refx_vect4x', ins('switch_on_non_atom', 0, 0, LBL), {0: (REFx, c1)},
              {c1: (vect(4, True), c2)}),
+        # F4 fifth milestone: the MAR2 free (setup.S_TAG_MAR2)
+        case('sona_refo_int', ins('switch_on_non_atom', 0, 0, LBL), {0: (REF, c1)}, {c1: (INT, 3)}),
+        case('sona_refo_listo', ins('switch_on_non_atom', 0, 0, LBL), {0: (REF, c1)}, {c1: (LIST, c3)}),
+        case('sonx_refo_atom', ins('switch_on_non_integer', 0, 0, LBL), {0: (REF, c1)}, {c1: (ATOM, 7)}),
+        case('sonl_refo_atom', ins('switch_on_non_list', 0, 0, LBL), {0: (REF, c1)}, {c1: (ATOM, 7)}),
+        case('sonl_refo_int', ins('switch_on_non_list', 0, 0, LBL), {0: (REF, c1)}, {c1: (INT, 2)}),
+        case('sonl_refo_klb', ins('switch_on_non_list', 0, 0, LBL), {0: (REF, c1)},
+             {c1: (0x23, 0x400101db)}),
     ]
     # switch_on_non_integer
     out += [
@@ -117,6 +130,10 @@ def cases():
         case('soc_refx_unbound', ins('switch_on_constant', 0, 0, 2), {0: (REFx, c1)}, {c1: (UNDF, 0)},
              extra=tab),
         case('soc_vect2x', ins('switch_on_constant', 0, 0, 2), {0: (vect(2, True), c2)}, extra=tab),
+        case('soc_refo_int', ins('switch_on_constant', 0, 0, 2), {0: (REF, c1)}, {c1: (INT, 3)},
+             extra=tab),
+        case('soc_refo_int_nomatch', ins('switch_on_constant', 0, 0, 2), {0: (REF, c1)},
+             {c1: (INT, 4)}, extra=tab),
     ]
     # switch_on_non_vector x, y; the next cell the label offset
     sonv = [(INT, 7)]
@@ -143,6 +160,7 @@ def cases():
         case('wint_refo_unbound', ins('wait_integer', 0, 0, 1), {0: (REF, c1)}, {c1: (UNDF, 0)}),
         case('wint_neg_fail', ins('wait_integer', 0, 0xff, 0xff), {0: (INT, 0x68e)}),
         case('watom_refo', (0x23, 0x80 << 24 | 9), {0: (REF, c1)}, {c1: (ATOM, 9)}),
+        case('watom_refx_hooked', (0x23, 0x82 << 24 | 9), {2: (REFx, c1)}, {c1: (HOOK, c4)}),
     ]
     # wait_vector_N[02] x
     out += [
@@ -161,6 +179,12 @@ def cases():
         case('wait_refo_strgx', ins('wait', 0), {0: (REF, c1)}, {c1: (STRGx, c3)}),
         case('wait_refo_vect3x', ins('wait', 0), {0: (REF, c1)}, {c1: (vect(3, True), c3)}),
         case('wait_refo_int', ins('wait', 0), {0: (REF, c1)}, {c1: (INT, 5)}),
+        case('wait_refo_atom', ins('wait', 0), {0: (REF, c1)}, {c1: (ATOM, 5)}),
+        # R19 left with the REFo tag by a switch row's free: the stamp is VECT0x
+        case('wait_refo_int_r19refo', ins('wait', 0), {0: (REF, c1)}, {c1: (INT, 5)}, r={0x19: (REF, c4)}),
+        case('wmv_refo_listo_r19refo', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (LIST, c3)},
+             r={2: (LIST, c2), 0x19: (REF, c4)}),
+        case('wait_refo_strgo', ins('wait', 0), {0: (REF, c1)}, {c1: (STRG, c3)}),
         case('wait_refx_hook', ins('wait', 0), {0: (REFx, c1)}, {c1: (HOOK, c4)}),
         case('wvalue_int_eq', ins('wait_value', 0, 1), {0: (INT, 1), 1: (INT, 1)}),
         case('wvalue_int_ne', ins('wait_value', 0, 1), {0: (INT, 0), 1: (INT, 1)}),
@@ -173,19 +197,67 @@ def cases():
         case('cval_refo_unbound', ins('collect_value', 0), {0: (REF, c1)}, {c1: (UNDF, 0)}),
         case('cval_refo_strgx', ins('collect_value', 0), {0: (REF, c1)}, {c1: (STRGx, c3)}),
         case('clist_listx', ins('collect_list', 0), {0: (LISTx, c3)}),
+        case('cval_refo_int', ins('collect_value', 0), {0: (REF, c1)}, {c1: (INT, 8)}),
+        case('cval_refo_atom', ins('collect_value', 0), {0: (REF, c1)}, {c1: (ATOM, 8)}),
+        case('cval_refo_listo', ins('collect_value', 0), {0: (REF, c1)}, {c1: (LIST, c3)}),
+    ]
+    # F4 fifth milestone: set_marked_value / put_marked_value /
+    # write_marked_value on other tags (A[y] / A[x] held directly or a REFo)
+    for t, nm, val in ((ATOM, 'atomo', (ATOM, 5)), (STRGx, 'strgx', (STRGx, c3)),
+                       (LISTx, 'listx', (LISTx, c3)), (LIST, 'listo', (LIST, c3)),
+                       (vect(2, True), 'vect2x', (vect(2, True), c3)), (vect(2), 'vect2o', (vect(2), c3)),
+                       (STRG, 'strgo', (STRG, c3)), (INT | 1, 'intx', (INT | 1, 4)),
+                       (0, 'vect1o', (vect(1), c3)), (0, 'vect1x', (vect(1, True), c3)),
+                       (0, 'vect3o', (vect(3), c3)), (0, 'vect4o', (vect(4), c3)),
+                       (0, 'vect5o', (vect(5), c3)), (0, 'vect6o', (vect(6), c3)),
+                       (0, 'vecto', (VECT, c3)), (0, 'vectx', (VECT | 1, c3))):
+        out.append(case('smv_' + nm, ins('set_marked_value', 2, 0), {0: val}))
+        out.append(case('pmv_' + nm, ins('put_marked_value', 1, 0), {0: val}))
+        out.append(case('wmv_' + nm, ins('write_marked_value', 0), {0: val}, r={2: (LIST, c2)}))
+    out += [
+        case('smv_refo_unbound', ins('set_marked_value', 2, 0), {0: (REF, c1)}, {c1: (UNDF, 0)}),
+        case('pmv_refo_unbound', ins('put_marked_value', 1, 0), {0: (REF, c1)}, {c1: (UNDF, 0)}),
+        case('wmv_refo_unbound', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (UNDF, 0)},
+             r={2: (LIST, c2)}),
+        case('wmv_refx_unbound', ins('write_marked_value', 0), {0: (REFx, c1)}, {c1: (UNDF, 0)},
+             r={2: (LIST, c2)}),
+        case('smv_refo_strgx', ins('set_marked_value', 2, 0), {0: (REF, c1)}, {c1: (STRGx, c3)}),
+        case('smv_refo_listo', ins('set_marked_value', 2, 0), {0: (REF, c1)}, {c1: (LIST, c3)}),
+        case('pmv_refo_listo', ins('put_marked_value', 1, 0), {0: (REF, c1)}, {c1: (LIST, c3)}),
+        case('wmv_refo_listo', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (LIST, c3)},
+             r={2: (LIST, c2)}),
+        case('pmv_refo_strgx', ins('put_marked_value', 1, 0), {0: (REF, c1)}, {c1: (STRGx, c3)}),
+        case('wmv_refo_strgx', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (STRGx, c3)},
+             r={2: (LIST, c2)}),
     ]
     # put_nil, get_nil, read_eagerly, put_atom (no family: A0)
     out += [
         case('put_nil', ins('put_nil', 2), {2: (INT, 9)}),
         case('get_nil_refo', ins('get_nil', 2), {2: (REF, c1)}, {c1: (UNDF, 0)}),
         case('read_eagerly', ins('read_eagerly')),
+        case('eex_cached', ins('execute_external', 2, 0, 0), extra=[(INT, 0), (ST.DREF, PC + 0x40)]),
+        case('psc_listo', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (LIST, c3)]),
+        case('psc_vect3o', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (vect(3), c3)]),
+        case('psc_strgx', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (STRGx, c3)]),
+        case('psc_strgo', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (STRG, c3)]),
+        case('psc_vect1o', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (vect(1), c3)]),
+        case('psc_vect6o', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (vect(6), c3)]),
+        case('psc_vecto', ins('put_structured_constant', 2, 0, 0), extra=[(INT, 0), (VECT, c3)]),
+        case('read_eagerly_noted', ins('read_eagerly'), mem={c1: (UNDF, 0)},
+             r={0x18: (REF, c1), 0x17: lambda mem: (INT, (mem[0xb4][1] - 1) & M32)},
+             fl={'SUSPF': True}),
         case('put_atom_a0', (0x23, 0x40 << 24 | 0x1234), {0: (INT, 1)}),
     ]
     # read_variable_without_deref x: R02 the structure
     for nm, sp, cell in (('rvwd_listo_refo', LIST, (REF, c1)), ('rvwd_listo_int', LIST, (INT, 4)),
                          ('rvwd_listx_refo', LISTx, (REF, c1)), ('rvwd_listx_listo', LISTx, (LIST, c3)),
                          ('rvwd_listx_refx', LISTx, (REFx, c1)), ('rvwd_listx_vect4x', LISTx, (vect(4, True), c3)),
-                         ('rvwd_listo_refo_bound', LIST, (REF, c2))):
+                         ('rvwd_listo_refo_bound', LIST, (REF, c2)),
+                         # F4 fifth milestone: atomic and vector elements
+                         ('rvwd_listx_int', LISTx, (INT, 0)), ('rvwd_listx_atom', LISTx, (ATOM, 5)),
+                         ('rvwd_listx_intx', LISTx, (INT | 1, 3)),
+                         ('rvwd_listx_vect3o', LISTx, (vect(3), c3)), ('rvwd_listx_vecto', LISTx, (VECT, c3)),
+                         ('rvwd_listx_vect1o', LISTx, (vect(1), c3))):
         out.append(case(nm, ins('read_variable_without_deref', 3), {3: (INT, 0)},
                         {c4: cell, c1: (UNDF, 0), c2: (INT, 6)}, r={2: (sp, c4)}))
     # get_value's wake: A0 a REFo to {HOOKo, g}, g's link nil, cell 13 R12
@@ -202,12 +274,64 @@ def cases():
     ]
     out.append(case('gv_wake', ins('get_value', 0, 1), {0: (REF, c1), 1: (INT, 5)},
                     {**rec, c1: (HOOK, g)}, flags={'g13': g + 13}))
+    # F4 fifth milestone: the multi-goal hook chain (cell 15 {HOOKx, the
+    # next older}, the oldest's nil; suspend's 1c73-1c86), woken newest first
+    for nm, kind, reg, n in (('gv_wake2_refx', 'get_value', REFx, 2),
+                             ('gv_wake3_refo', 'get_value', REF, 3),
+                             ('gbv_wake2_refx', 'get_bound_value', REFx, 2)):
+        gs = [B + 0x200 + 0x20 * i for i in range(n)]
+        lay = {}
+        for i, a in enumerate(gs):
+            lay.update({a + k: (INT, 0x100 * i + k) for k in range(16)})
+            lay[a] = (pimf.GOAL, 1)
+            lay[a + 12] = (COD, PC)
+            lay[a + 15] = ST.NIL if i == 0 else (HOOKx, gs[i - 1])
+        lay[c1] = (HOOKx, gs[-1])
+        out.append(case(nm, ins(kind, 0, 1), {0: (reg, c1), 1: (INT, 5)}, lay,
+                        flags={'g13': [a + 13 for a in gs]}))
+    out.append(case('gbv_wake_chain2', ins('get_bound_value', 0, 1), {0: (REF, c2), 1: (vect(2), c3)},
+                    {**rec, c2: (REFx, c1), c1: (HOOK, g)}, flags={'g13': g + 13}))
+    # get_atom[01] (register 1 from the opcode c1)
+    for nm, a1, extra_mem in (('gat_refo_unbound', (REF, c1), {c1: (UNDF, 0)}),
+                              ('gat_refx_unbound', (REFx, c1), {c1: (UNDF, 0)}),
+                              ('gat_atom_eq', (ATOM, 12), {}),
+                              ('gat_refo_atom_eq', (REF, c1), {c1: (ATOM, 12)}),
+                              ('gat_refo_hooked', (REF, c1), {**rec, c1: (HOOK, g)}),
+                              ('gat_refx_hooked', (REFx, c1), {**rec, c1: (HOOK, g)})):
+        out.append(case(nm, (0x23, 0xc1 << 24 | 12), {1: a1}, extra_mem,
+                        flags={'g13': g + 13} if 'hooked' in nm else None))
+    # a second noting: the same variable, another one (the stack push)
+    for nm, w0 in (('wait_second_same', (REF, c1)), ('wait_second_other', (REF, c2))):
+        out.append(case(nm, ins('wait', 0), {0: w0}, {c1: (UNDF, 0), c2: (UNDF, 0)},
+                        r={0x18: (REF, c1), 0x17: lambda mem: (INT, (mem[0xb4][1] - 1) & M32)},
+                        fl={'SUSPF': True}))
+    # suspend with a second variable on the suspension stack (1c65 -> 1d20)
+    out.append(case('suspend_stacked', ins('suspend', 1, 0, LBL), {0: (INT, 77)}, {c1: (UNDF, 0), c2: (UNDF, 0)},
+                    r={0x18: (REF, c1), 0x17: lambda mem: (INT, mem[0xb4][1] & M32)},
+                    fl={'SUSPF': True}, dyn=lambda mem: {mem[0xb4][1] & M32: (REF, c2)}))
+    # suspend on a variable already hooked, noted through a REFx (the chain
+    # grows at the variable: 1c73 -> 1c82-1c83, 1c86 -> 1c81)
+    for nm, h in (('suspend_hooked_x', HOOKx), ('suspend_hooked_o', HOOK)):
+        lay = {g + k: (INT, k) for k in range(16)}
+        lay[g] = (pimf.GOAL, 1)
+        lay[g + 12] = (COD, PC)
+        lay[g + 15] = ST.NIL
+        lay[c1] = (h, g)
+        out.append(case(nm, ins('suspend', 1, 0, LBL), {0: (INT, 77)}, lay,
+                        r={0x18: (REFx, c1),
+                           # R17 'ssp' as the noting leaves it, [b4] - 1
+                           0x17: lambda mem: (INT, (mem[0xb4][1] - 1) & M32)}, fl={'SUSPF': True}))
     return out
 
 
 # OBSERVED 2026-12-08: every case 'equal' but these
-ARMS_PINNED = {'soc_refo_atom': 'pimf-stop'}   # the open MAR2 free
-ARMS_N = 67
+# (the fifth milestone's MAR2 free made soc_refo_atom equal)
+ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held words trap (6c21)
+               'smv_refo_unbound': 'held-stop',  # 32d2 select d with EM1 09: not decided (ref/pu)
+               'wmv_refx_unbound': 'held-stop',  # ODPF 0 on a REFx: the immediate's row not run
+               'gat_atom_eq': 'held-stop',       # ODPF 4 on the atom held directly: row entry UNKNOWN
+               'suspend_stacked': 'pimf-stop'}   # 1c65 -> 1d20, two notings: the held MHOOK form (110 words), pimf raises
+ARMS_N = 171
 
 
 def run():
@@ -219,7 +343,8 @@ def run():
             # the woken goal's cell 13 := R12 as the carried state holds it
             def wrap(an, mem, fn=fn, at=fl['g13']):
                 out = fn(an, mem)
-                out[('M', at)] = F._LAST_RUN[0][1].s.r[0x12]
+                for a in (at if isinstance(at, list) else [at]):
+                    out[('M', a)] = F._LAST_RUN[0][1].s.r[0x12]
                 return out
             fns.append((name, wrap))
         else:
@@ -249,35 +374,92 @@ def check():
 # (OBSERVED 2026-12-08).  'pimf:' names go to pimf.INJECTED, 'setup:' ones
 # switch a set-up reading off.
 INJECT = {
-    'pimf:sona_ref_off': ('sona_refo_atom', 'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom', 'sona_refx_int', 'sona_refx_vect4x'),
-    'pimf:sonx_ref_off': ('sonx_refo_unbound', 'sonx_refo_vect5x', 'sonx_refx_unbound', 'sonx_refx_vect5x'),
-    'pimf:soc_else_off': ('soc_nomatch', 'soc_refx_int_nomatch', 'soc_vect2x'),
+    'pimf:sona_ref_off': ('sona_refo_atom', 'sona_refo_int', 'sona_refo_listo',
+                          'sona_refo_unbound', 'sona_refo_vect2x', 'sona_refx_atom',
+                          'sona_refx_int', 'sona_refx_vect4x'),
+    'pimf:sonx_ref_off': ('sonx_refo_unbound', 'sonx_refo_vect5x', 'sonx_refx_unbound',
+                          'sonx_refx_vect5x'),
+    'pimf:soc_else_off': ('soc_nomatch', 'soc_refo_int_nomatch', 'soc_refx_int_nomatch',
+                          'soc_vect2x'),
     'pimf:sonv_ref_keep_off': ('sonv_refo_vect2x',),
     'pimf:sonv_vect0_off': ('sonv_refo_vect0', 'sonv_refx_vect0', 'sonv_vect0'),
     'pimf:sonv_long_off': ('sonv_long', 'sonv_refo_long'),
-    'pimf:wait_ref_off': ('watom_refo', 'wint_refo_fail', 'wint_refo_match', 'wint_refo_unbound', 'wint_refx_match', 'wvn_refo_unbound', 'wvn_refo_vect2o', 'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x'),
-    'pimf:wait_ref_keep': ('wait_refo_strgx', 'wait_refo_vect3x', 'watom_refo', 'wint_refo_fail', 'wint_refo_match', 'wint_refx_match', 'wvn_refo_vect2o'),
+    'pimf:wait_ref_off': ('watom_refo', 'wint_refo_fail', 'wint_refo_match', 'wint_refo_unbound',
+                          'wint_refx_match', 'wvn_refo_unbound', 'wvn_refo_vect2o',
+                          'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x'),
+    'pimf:wait_ref_keep': ('wait_refo_strgx', 'wait_refo_vect3x', 'watom_refo', 'wint_refo_fail',
+                           'wint_refo_match', 'wint_refx_match', 'wvn_refo_vect2o'),
     'pimf:wait_int_neg_off': ('wint_neg_fail',),
     'pimf:wait_hooked_off': ('wait_refx_hook',),
     'pimf:wait_value_int_off': ('wvalue_int_eq', 'wvalue_int_ne'),
-    'pimf:wait_vect_pass_off': ('wvn_refo_vect2o', 'wvn_refo_vect2x', 'wvn_refx_vect2x', 'wvn_vect2x'),
-    'pimf:collect_value_off': ('cval_listo', 'cval_refo_strgx', 'cval_refo_unbound', 'cval_vect1o', 'cval_vect6o'),
+    'pimf:wait_vect_pass_off': ('wvn_refo_vect2o', 'wvn_refo_vect2x', 'wvn_refx_vect2x',
+                                'wvn_vect2x'),
+    'pimf:collect_value_off': ('cval_listo', 'cval_refo_atom', 'cval_refo_int', 'cval_refo_listo',
+                               'cval_refo_strgx', 'cval_refo_unbound', 'cval_vect1o', 'cval_vect6o'),
     'pimf:collect_listx_off': ('clist_listx',),
     'pimf:get_nil_off': ('get_nil_refo',),
     'pimf:put_atom_none': ('put_atom_a0',),
-    'pimf:rvwd_marked_off': ('rvwd_listx_listo', 'rvwd_listx_refo'),
-    'pimf:gv_wake_off': ('gv_wake',),
+    'pimf:rvwd_marked_off': ('rvwd_listx_listo', 'rvwd_listx_refo', 'rvwd_listx_vect1o',
+                             'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
+    'pimf:gv_wake_off': ('gv_wake', 'gv_wake2_refx', 'gv_wake3_refo'),
     'pimf:kept_free': ('wait_refo_strgx', 'wait_refo_vect3x', 'wvn_refo_vect2x', 'wvn_refx_vect2x'),
-    'pimf:soc_no_deref': ('soc_refo_atom', 'soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
+    'pimf:soc_no_deref': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch',
+                          'soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
                           'soc_refx_unbound'),
-    'setup:soc_no_deref': ('soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
+    'setup:soc_no_deref': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch',
+                           'soc_refo_unbound', 'soc_refx_atom', 'soc_refx_int_nomatch',
                            'soc_refx_unbound'),
-    'pimf:rvwd_no_writeback': ('rvwd_listx_listo', 'rvwd_listx_refo'),
+    'pimf:rvwd_no_writeback': ('rvwd_listx_listo', 'rvwd_listx_refo', 'rvwd_listx_vect1o',
+                               'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
     'pimf:rvwd_deref': ('rvwd_listo_refo_bound',),
-    'pimf:wvn_mrb_alt_off': ('wvn_vect3x_mismatch', 'wvn4_vect3x_mismatch'),
+    'pimf:wvn_mrb_alt_off': ('wvn4_vect3x_mismatch', 'wvn_vect3x_mismatch'),
     'pimf:gv_refx_value_off': ('gv_var_refx_list',),
     'setup:collect_other_row_entry': ('clist_listx',),
-    'setup:read_eagerly_form_off': ('read_eagerly',),
+    'setup:read_eagerly_form_off': ('read_eagerly', 'read_eagerly_noted'),
+    # F4 fifth milestone: the MAR2 free
+    'setup:s_tag_mar2_off': ('cval_refo_atom', 'cval_refo_int', 'cval_refo_listo', 'sona_refo_int',
+                             'sona_refo_listo', 'sonl_refo_atom', 'sonl_refo_int',
+                             'sonx_refo_atom', 'wait_refo_atom', 'wait_refo_strgo'),
+    'setup:soc_cancel_mdr2_off': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch'),
+    'pimf:mar2_free_off': ('sona_refo_int', 'sona_refo_listo', 'sonl_refo_atom', 'sonl_refo_int',
+                           'sonx_refo_atom', 'wait_refo_atom', 'wait_refo_strgo'),
+    'pimf:soc_refo_off': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch'),
+    'pimf:hook_chain_off': ('gat_refx_hooked', 'gbv_wake2_refx', 'gbv_wake_chain2',
+                            'gv_wake2_refx', 'gv_wake3_refo'),
+    'pimf:hook_chain_mark_off': ('gat_refx_hooked', 'gbv_wake2_refx', 'gbv_wake_chain2',
+                                 'gv_wake2_refx', 'gv_wake3_refo'),
+    'pimf:read_eagerly_walk_off': ('read_eagerly_noted',),
+    'pimf:mv_more_off': ('pmv_listo', 'pmv_listx', 'pmv_refo_listo', 'pmv_refo_strgx',
+                         'pmv_refo_unbound', 'pmv_strgo', 'pmv_strgx', 'pmv_vect1o', 'pmv_vect1x',
+                         'pmv_vect2o', 'pmv_vect2x', 'pmv_vect3o', 'pmv_vect4o', 'pmv_vect5o',
+                         'pmv_vect6o', 'pmv_vecto', 'pmv_vectx', 'smv_listo', 'smv_listx',
+                         'smv_refo_listo', 'smv_refo_strgx', 'smv_strgo', 'smv_strgx',
+                         'smv_vect1o', 'smv_vect1x', 'smv_vect2o', 'smv_vect2x', 'smv_vect3o',
+                         'smv_vect4o', 'smv_vect5o', 'smv_vect6o', 'smv_vecto', 'smv_vectx',
+                         'wmv_listo', 'wmv_listx', 'wmv_refo_listo', 'wmv_refo_listo_r19refo',
+                         'wmv_refo_strgx', 'wmv_refo_unbound', 'wmv_strgo', 'wmv_strgx',
+                         'wmv_vect1o', 'wmv_vect1x', 'wmv_vect2o', 'wmv_vect2x', 'wmv_vect3o',
+                         'wmv_vect4o', 'wmv_vect5o', 'wmv_vect6o', 'wmv_vecto', 'wmv_vectx'),
+    'pimf:cval_refo_atomic_off': ('cval_refo_atom', 'cval_refo_int', 'cval_refo_listo'),
+    'setup:smv_tags5_off': ('smv_atomo', 'smv_intx', 'smv_listo', 'smv_listx', 'smv_strgo',
+                            'smv_strgx', 'smv_vect1o', 'smv_vect1x', 'smv_vect2o', 'smv_vect2x',
+                            'smv_vect3o', 'smv_vect4o', 'smv_vect5o', 'smv_vect6o', 'smv_vecto',
+                            'smv_vectx'),
+    'pimf:rvwd_more_off': ('rvwd_listx_atom', 'rvwd_listx_int', 'rvwd_listx_vect1o',
+                           'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
+    'pimf:rvwd_vect_off': ('rvwd_listx_vect1o', 'rvwd_listx_vect3o', 'rvwd_listx_vecto'),
+    'pimf:watom_hooked_off': ('watom_refx_hooked',),
+    'pimf:suspend_hooked_off': ('suspend_hooked_o', 'suspend_hooked_x'),
+    'pimf:hook_chain2_off': ('gbv_wake_chain2',),
+    'pimf:psc_mrb_off_off': ('psc_listo', 'psc_strgo', 'psc_vect1o', 'psc_vect3o', 'psc_vect6o',
+                             'psc_vecto'),
+    'pimf:external_cached_off': ('eex_cached',),
+    'pimf:get_atom_off': ('gat_refo_atom_eq', 'gat_refo_hooked', 'gat_refo_unbound',
+                          'gat_refx_hooked', 'gat_refx_unbound'),
+    'pimf:second_noting_off': ('wait_second_other', 'wait_second_same'),
+    'pimf:suspend_stack_off': ('suspend_stacked',),
+    'pimf:free_stamp_r19': ('wait_refo_int_r19refo', 'wmv_refo_listo_r19refo'),
+    'pimf:hook_chain_reverse': ('gbv_wake2_refx', 'gv_wake2_refx', 'gv_wake3_refo'),
 }
 
 
@@ -291,6 +473,12 @@ def inject(name):
         SU.X_TDAR_DEREF.discard('switch_on_constant')
     elif n == 'read_eagerly_form_off':
         SU.FORMS.pop('read_eagerly', None)
+    elif n == 'smv_tags5_off':
+        F.F4_OFF.add('smv_tags5')
+    elif n == 's_tag_mar2_off':
+        F.F4_OFF.add('s_tag_mar2')
+    elif n == 'soc_cancel_mdr2_off':
+        F.F4_OFF.add('soc_cancel_mdr2')
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 

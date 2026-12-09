@@ -712,6 +712,13 @@ ODPF7_TAGS_RUN.add(0x00)
 # Injections 'smv_refx_off' (the old stop), 'smv_cond_mrb_blind' (COND
 # compares the tag without its MRB bit, so a REFx takes the freeing walk).
 ODPF7_TAGS_RUN.add(0x07)
+# F4 fifth milestone (2026-12-08): the same set-up for the other tags the
+# distinct sweep met (ATOMo 02 at 28 segments, STRGx 0f at 35) and the
+# other tags f4_arms runs it on (INTx, LISTo/x, STRGo, VECT1-6 o/x, VECTo/x;
+# INFERENCE as above: one start for every tag, COND := the tag is REFo;
+# 32b9's table row is the held TGT column 5's).  f4_arms smv_*; injection 'smv_tags5_off'
+# (f4_arms setup:smv_tags5_off: back to {00, 06, 07}).
+ODPF7_TAGS_F5 = {0x01, 0x02, 0x04, 0x05, 0x0e, 0x0f} | set(range(0x12, 0x20))  # inert: f4_count.apply_f4
 ODPF7_COND_MRB_BLIND = False   # injection 'smv_cond_mrb_blind'
 ODPF7_COND = True           # injections 'smv_cond_off' (None), 'smv_cond_inverted' (False)
 ODPF7_MAR1_ARG = True       # injection 'smv_mar1_off'
@@ -954,6 +961,35 @@ S_REPORTS_DIRECT = {'COL': False}
 # switch_on_non_vector only).  Injection 'x_tdar_mar2_off'
 # (u3e_ipl.py; OBSERVED: STOP 351 at 2481, the old pin).
 X_TDAR_MAR2 = True
+# F4 fifth milestone (2026-12-08): S_TAG_MAR2, the same for the 's_tag'
+# entries (ODPF 6 ODSF 2: wait, wait_value, switch_on_non_list / _atom /
+# _integer, get_value, get_nil, collect_value, wait_nil, wait_vector_N;
+# ODPF 4 ODSF 0: wait_atom, wait_integer, get_bound_value, get_atom):
+# MAR2 := the operand as held, before any dereference (INFERENCE, as
+# X_TDAR_MAR2: the S stage's first fetch address).  Before it no s_tag
+# form wrote MAR2, so a word reading it saw the previous instruction's
+# (a000001f in the sweep).  Support, held words (mekbn --rtl): the
+# single-reference frees through one REFo come in pairs that must name
+# the same cell: wait's 38c1 R19 := {REFo, MAR1} (the entry row) and
+# 38e0 / 38e6 / 38ec / 38c9 R19 := {R19's tag, MAR2} (rassy prints the
+# REFo immediate; the run stamps R19's own tag), each with [MAR1] := the
+# old R19 (other tags, through one REFo; segment 2980 runs 38d8 -> 38ec
+# on a REFo to a STRGo); 38c3 R19 := MAR2 with [MAR2] := the old R19
+# (read, not run); 2445 R19 := MAR2, [MAR1] := the old R19 (the switch rows,
+# switch_on_non_atom / _integer / _list and switch_on_constant through a
+# REFo); 3940 / 3942 R19 := {REFo, MAR2}, [MAR1] := the old R19
+# (wait_atom).  Only a MAR2 whose address is the cell [MAR1] the
+# dereference read makes these a free (the R19 list's head the freed
+# cell); for one hop A[x] as held is that pointer.  NOT discriminated:
+# A[x] as held vs the last pointer followed (they differ only on a chain
+# of two or more).  Discriminated (f4_arms setup:s_tag_mar2_off) for
+# switch_on_non_atom / _integer / _list, wait and collect_value; NOT
+# discriminated for the ODPF 4 kinds (wait_atom, wait_integer,
+# get_bound_value, get_atom), get_value, get_nil, wait_value, wait_nil,
+# wait_vector_N (no case reads MAR2 there).  Inert here, as F4's other
+# readings: switched on by ref/pu/f4_count.apply_f4 (the F4 runs), so the
+# pinned U2/U3/U3e runs and the Bluespec lockstep keep their MAR2.
+S_TAG_MAR2 = False
 # F3 (C) continued, past 1152 (2026-12-06): X_TDAR_DEREF.  For
 # switch_on_non_vector the S stage dereferences a REF operand (thesis
 # printed p.137, "repeats the fetch until the tag is not ref", DOCUMENTED
@@ -1443,6 +1479,8 @@ def setup(pu, name):
         own = pu.an[pu.ir_field(mar)]
         data, last = deref(pu, own)
         pu.wr[mekbn.MDR1] = data
+        if S_TAG_MAR2:
+            pu.wr[mekbn.MAR2] = own                 # S_TAG_MAR2 (F4 fifth milestone)
         if last is not None:
             pu.wr[mekbn.MAR1] = (0, last)
         elif S_MAR1_ODSF1 and nc['ODPF'] == 6 and nc['ODSF'] == 1:

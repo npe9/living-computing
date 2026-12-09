@@ -45,7 +45,7 @@ mark_element.
 """
 import pimf
 from pimf import routine, Unreached, sx16, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, VDESC, VECT, VECT0, COD
-from guards import sderef, note_suspension, fail_alt_plus1, free_refo
+from guards import FREE_STAMP, sderef, note_suspension, fail_alt_plus1, free_refo
 from unify import chain_end
 
 
@@ -93,6 +93,36 @@ def get_integer_3840(m):
     raise Unreached('get_integer: %s (%s) against %s: not modelled' % (fmt(w), kind, fmt(k)))
 
 
+@routine('get_atom')
+def get_atom_3800(m):
+    """the register the opcode names (c0 | r) unified with the atom c24
+    (F4 fifth milestone; OBSERVED MODEL-STARTED 2678 (3814 3815 0cd4 ..
+    0c26 09fa-09fd: a hooked variable through a REFx, bound {ATOMx, c},
+    the goal woken), 13495100 (3810 3811 0cd8 0d32 3812 .. 0a05: through
+    a REFo, {ATOMo, c}, woken); f4_arms gat_*): as get_integer, the
+    hooked arm as get_bound_value's wake (unify.bind_hook).  Other shapes
+    raise"""
+    if 'get_atom_off' in pimf.INJECTED:
+        raise Unreached('%s: no routine' % m.name)
+    import unify
+    reg = m.cell[1] >> 24 & 31
+    k = (ATOM, m.cell[1] & 0xffffff)
+    kind, w, refs = chain_end(m, m.A(reg))
+    if kind == 'hook':
+        unify.bind_hook(m, w, refs, k)
+        return
+    if kind == 'var':
+        # through a REFx too the atom goes in with its MRB off (f4_arms
+        # gat_refx_unbound; get_integer's 3844-3845 row 1 writes INTx)
+        m.setM(w[1], k)
+        return
+    if kind == 'value' and (w[0] & ~1, w[1]) == k:
+        if len(refs) == 1 and refs[0][0] == REF and not w[0] & 1:
+            free_refo(m, refs[0])
+        return
+    raise Unreached('get_atom: %s (%s) against %s: not modelled' % (fmt(w), kind, fmt(k)))
+
+
 @routine('read_atom')
 def read_atom_3434(m):
     """the contract (pimm.py i_read_atom) and PIM/m's single-reference
@@ -119,7 +149,7 @@ def read_atom_3434(m):
             raise Unreached('read_atom: a chain %s' % [fmt(r) for r in refs])
         m.setM(sp[1], (ATOM, a) if ok else v)
         if not v[0] & 1:
-            free_refo(m, refs[0], m.R(0x19)[0])
+            free_refo(m, refs[0], FREE_STAMP)
     if not ok:
         fail_alt_plus1(m)
         if adv:
@@ -194,7 +224,7 @@ def guard_operand(m, r, keep_list_ref=False):
         if keep_list_ref and len(refs) == 1 and refs[0][0] == REF and v[0] == LIST \
                 and 'wl_no_collect' not in pimf.INJECTED:
             m.setA(r, v)
-            free_refo(m, refs[0], m.R(0x19)[0])
+            free_refo(m, refs[0], FREE_STAMP)
             return v
         raise Unreached('%s through %s, not run' % (m.name, fmt(refs[0])))
     return v

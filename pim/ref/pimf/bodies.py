@@ -3,7 +3,7 @@ display_console, collect_*, put_variable,
 put_constant).  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD
-from guards import sderef, free_refo, fail_alt
+from guards import FREE_STAMP, sderef, free_refo, fail_alt
 
 
 def int_operand(m, n):
@@ -129,6 +129,21 @@ def collect_value_3000(m):
     if w[0] == REF:
         c = m.M(w[1])
         if c[0] == UNDF or c[0] < 0x20 and c[0] & 1 and c[0] & ~1 not in (REF, 0x0a):
+            return
+        if c[0] in (INT, ATOM) and 'cval_refo_atomic_off' not in pimf.INJECTED:
+            # F4 fifth milestone (OBSERVED MODEL-STARTED 3334: 3000-3001;
+            # f4_arms cval_refo_int / _atom): a REFo to an MRB-off atomic
+            # value: the cell freed, R19 := {R19's tag, MAR2} with MAR2 the
+            # REFo as held (setup.S_TAG_MAR2), [MAR2] := the old head
+            free_refo(m, w, FREE_STAMP)
+            return
+        if c[0] == LIST and 'cval_refo_atomic_off' not in pimf.INJECTED:
+            # a REFo to an MRB-off LIST (f4_arms cval_refo_listo: 3018 3024
+            # 3025 3075): the REFo's cell onto R19, the cons onto R1a
+            free_refo(m, w, FREE_STAMP)
+            h = m.R(0x1a)
+            m.setM(c[1], h)
+            m.setR(0x1a, (h[0], c[1]))
             return
     raise Unreached('collect_value of %s' % fmt(w))
 

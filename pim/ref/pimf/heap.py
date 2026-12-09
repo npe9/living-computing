@@ -2,58 +2,73 @@
 for the labels."""
 import pimf
 from pimf import (routine, Unreached, fmt, dispatch, argv_write, sp_write, INT, ATOM, REF, REFx,
-                  HOOK, VDESC, VECT, MOD, CDESC, PREDH, MGHOK, NIL, COD, GOAL)
-from guards import sderef, free_refo
+                  HOOK, VDESC, VECT, MOD, CDESC, PREDH, MGHOK, NIL, COD, GOAL, LIST, STRG, UNDF)
+from guards import FREE_STAMP, sderef, free_refo
+VECT1, VECT6 = 0x12, 0x1c
 
 
-def marked(m, n):
-    """A[n] dereferenced for a marked move: held directly (INT / ATOM), a
-    REFo to one (its cell freed, R19's own tag: 3278-327a, HELD 557,
-    946), or a REFx to one (the value's MRB dropped, nothing freed:
-    32a1 / 32a5, HELD 1135).  -> the value, written back to A[n]"""
+def marked(m, n, unbound=False):
+    """A[n] made a shared copy for a marked move -> the value, written
+    back to A[n] (HELD 557, 946, 1135; F4 fifth milestone, SYNTHETIC on
+    the held words at boot0 71, f4_arms smv_* / pmv_* / wmv_*, the rows
+    32a0-32c8, 3262-3297, 3222-3257):
+      an atomic value (INT, ATOM) with its MRB off; an MRB-off pointer
+        (LIST, STRG, VECT1..6, VECT) with its MRB on (32a8, 3288, 3248);
+        an MRB-on pointer as it stands;
+      through one REFo: the value so, its cell freed onto R19 (R19's own
+        tag) unless the value's MRB is on (3279 -> 3263 / 32c3 write the
+        value back: kept);
+      through one REFx: an atomic value with its MRB off, nothing freed
+        (32a1 / 32a5, HELD 1135);
+      a REFo to an unbound variable (put / write only, unbound): A[n] :=
+        the REF with its MRB on, the variable kept (3272 / 3256).
+    Other shapes raise."""
     w = m.A(n)
+    more = 'mv_more_off' not in pimf.INJECTED
+    if w[0] == REF and more and unbound and m.M(w[1])[0] == UNDF:
+        v = (REFx, w[1])
+        m.setA(n, v)
+        return v
     v, refs = sderef(m, w)
-    if v is None or v[0] & ~1 not in (INT, ATOM) or len(refs) > 1:
+    if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))
-    if refs and refs[0][0] == REF:
-        free_refo(m, refs[0], m.R(0x19)[0])
-    v = (v[0] & ~1, v[1])
+    t = v[0] & ~1
+    atomic = t in (INT, ATOM)
+    pointer = more and (t in (LIST, STRG, VECT) or VECT1 <= t <= VECT6)
+    if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic:
+        raise Unreached('%s of %s' % (m.name, fmt(w)))
+    if refs and refs[0][0] == REF and not (pointer and v[0] & 1):
+        free_refo(m, refs[0], FREE_STAMP)
+    v = (t, v[1]) if atomic else (v[0] | 1, v[1])
+    if v != w:
+        m.setA(n, v)
     return v
 
 
 @routine('put_marked_value')
 def put_marked_value_3278(m):
     """A[x] := A[y] marked (327c held directly, HELD 164; 3278 the REFo
-    row, HELD 557)"""
-    v = marked(m, m.y)
-    if v != m.A(m.y):
-        m.setA(m.y, v)
+    row, HELD 557; marked())"""
+    v = marked(m, m.y, unbound=True)
     m.setA(m.x, v)
 
 
 @routine('set_marked_value')
 def set_marked_value_32b8(m):
     """argv[x] := A[y] marked, A[y] := the value (32b8; HELD 946, 1035,
-    1135)"""
+    1135; marked())"""
     v = marked(m, m.y)
-    if v != m.A(m.y):
-        m.setA(m.y, v)
     argv_write(m, m.x, v)
 
 
 @routine('write_marked_value')
 def write_marked_value_323c(m):
-    """the value at sp, R02 + 1 (A[x] held directly with its MRB on, HELD
-    1121); the other rows NOT run"""
+    """the value at sp, R02 + 1: A[x] marked (HELD 1121: an MRB-on value
+    held directly; 159: an INT held directly, 323c -> 3242; marked())"""
     w = m.A(m.x)
-    if w[0] == INT and 'wmv_int_off' not in pimf.INJECTED:
-        # F4 second milestone (boot0 instruction 159, HELD: 323c -> 3242):
-        # an integer held directly (MRB off) is written as it is
-        sp_write(m, w)
-        return
-    if not w[0] & 1 or w[0] & ~1 == REF:
+    if w[0] == INT and 'wmv_int_off' in pimf.INJECTED:
         raise Unreached('write_marked_value of %s' % fmt(w))
-    sp_write(m, w)
+    sp_write(m, marked(m, m.x, unbound=True))
 
 
 VECTOR_LIMIT_CELL = 0xa000002a      # (10 : 42), decimal 42, u3e_ipl.VECTOR_LIMIT (meaning INFERENCE, value OURS)
@@ -154,14 +169,33 @@ def suspend(m, arity, label):
         m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, NIL)
     var = m.R(0x18)
-    if var[0] & ~1 != REF or m.M(var[1])[0] != 8:
-        raise Unreached('suspend: the noted variable %s' % fmt(var))
-    if var[0] != REF and 'suspend_refx_off' in pimf.INJECTED:
-        raise Unreached('suspend on a REFx variable')
-    # F4 fourth milestone (OBSERVED MODEL-STARTED: 65967, 200657491, 6
-    # segments; 1c2c-1c2f write {HOOKo, record} then {HOOKx, record}): noted
-    # through a REFx, the shared variable's hook takes the MRB on
-    m.setM(var[1], (HOOK | (var[0] & 1 if 'suspend_refx_hooko' not in pimf.INJECTED else 0), a))
+    if m.R(0x17) != (INT, (m.M(0xb4)[1] - 1) & 0xffffffff) and 'suspend_stack_off' not in pimf.INJECTED:
+        # F4 fifth milestone: more than one variable noted (the second
+        # noting pushed R18 on the suspension stack, guards.note_suspension):
+        # 1c65's test of R17 against [b4] takes another arm (1d20): NOT run
+        raise Unreached('suspend with %s on the suspension stack (more than one noting), not run'
+                        % fmt(m.R(0x17)))
+    old = m.M(var[1]) if var[0] & ~1 == REF else None
+    if var[0] == REF | 1 and old is not None and old[0] & ~1 == HOOK \
+            and 'suspend_hooked_off' not in pimf.INJECTED:
+        # F4 fifth milestone (SYNTHETIC probe on the held words, boot0 71,
+        # f4_arms suspend_hooked_*: 1c60-1c66 -> 1c73 -> 1c82-1c83 -> 1c86
+        # -> 1c81): noted through a REFx on a variable other goals already
+        # wait on: the record's cell 15 := the variable's word as it was,
+        # the variable := {HOOKx, the record} (the multi-goal chain).  A
+        # REFo to a hooked variable takes 1c84 -> 1d09 (another form):
+        # NOT run
+        m.setM(a + 15, old)
+        m.setM(var[1], (HOOK | 1, a))
+    else:
+        if var[0] & ~1 != REF or old[0] != 8:
+            raise Unreached('suspend: the noted variable %s' % fmt(var))
+        if var[0] != REF and 'suspend_refx_off' in pimf.INJECTED:
+            raise Unreached('suspend on a REFx variable')
+        # F4 fourth milestone (OBSERVED MODEL-STARTED: 65967, 200657491, 6
+        # segments; 1c2c-1c2f write {HOOKo, record} then {HOOKx, record}): noted
+        # through a REFx, the shared variable's hook takes the MRB on
+        m.setM(var[1], (HOOK | (var[0] & 1 if 'suspend_refx_hooko' not in pimf.INJECTED else 0), a))
     m.s.flags['SUSPF'] = False
     head = m.R(0x1b)[1]
     if 'suspend_link_off' not in pimf.INJECTED:

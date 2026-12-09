@@ -4,7 +4,7 @@ calculate_priority_from_minimum.  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, VDESC, VECT, VECT0, COD, STRG, CDESC
 import guards
-from guards import sderef, free_refo, fail_alt_plus1
+from guards import FREE_STAMP, sderef, free_refo, fail_alt_plus1
 
 VECT0x = 0x11
 VECT1 = 0x12
@@ -69,7 +69,7 @@ def read_variable_34a0(m):
         else:
             m.setA(m.x, t)
             m.setM(sp[1], t)
-            free_refo(m, c, m.R(0x19)[0])
+            free_refo(m, c, FREE_STAMP)
     m.setR(2, (sp[0], sp[1] + 1))
 
 
@@ -82,6 +82,17 @@ def rvwd_marked(m, c):
     if c[0] & 1 and c[0] < 0x20 and c[0] & ~1 in (REF, LIST) or VECT0 + 3 <= c[0] <= VECT0 + 13 and c[0] & 1:
         return c, False
     if c[0] in (REF, LIST):
+        return (c[0] | 1, c[1]), True
+    if 'rvwd_more_off' in pimf.INJECTED:
+        return None, False
+    # F4 fifth milestone (OBSERVED MODEL-STARTED 193106692, 193106748:
+    # 345a 345b 35b4 35c2, 4 words; f4_arms rvwd_listx_*): an atomic
+    # element (INT, ATOM) as it stands, nothing written (35c1-35c3); an
+    # MRB-off vector written back marked (35c9-35cf, the VECTnx stamps);
+    # an INTx there is the illegal-instruction trap (6c21): raised
+    if c[0] in (INT, ATOM):
+        return c, False
+    if VECT0 + 2 <= c[0] <= VECT0 + 15 and not c[0] & 1 and 'rvwd_vect_off' not in pimf.INJECTED:
         return (c[0] | 1, c[1]), True
     return None, False
 
