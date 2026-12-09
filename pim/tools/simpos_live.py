@@ -408,6 +408,7 @@ class Session:
         self.screen = screen
         self.dev = windev.device(m)
         self.dev.tees.append(screen.tee)
+        screen.frame.fonts = self.dev.frame.fonts   # the loaded fonts (kanji_16)
         self.batches = []
 
     def harness(self):
@@ -469,6 +470,7 @@ class MendelsSession:
         self.screen = screen
         self.dev = windev.device(self.m)
         self.dev.tees.append(screen.tee)
+        screen.frame.fonts = self.dev.frame.fonts   # the loaded fonts (kanji_16)
         self.batches = []
         self.next_batch = None
         if pimos:

@@ -1868,3 +1868,26 @@ tools/injections/mendels_edges.json`):
 more was tried and dropped: set_order_reversed (add/2 puts the element
 first) is NOT caught, since this graph has one method and one state, so
 no order shows; the OURS order stays undiscriminated.
+
+## kanji_16 drawn (2026-12-09)
+
+`font:kanji_16.font` is now a real 16-dot JIS font (`psi/kanji_font.py`;
+held grape_16 glyphs, Shinonome 16 for level 2), so every MENDELS window
+opened in it draws kanji and 16-dot cells.  Every drive's stop and
+exchange count is unchanged; the frame pins moved (31 PNGs, 47 sha
+pins in test_mendels, test_mendels_drive, test_live and the four tapes'
+`screen`).  Each re-pinned frame was checked against the run with the
+old substitution (test_11's file under kanji_16's name): the
+changed dots all lie in the cells of glyph commands only one run drew,
+and the other device commands are equal but for (a) extra clear fills
+of a text pane that scrolls sooner with 16-dot lines (the drive screens)
+and (b) the icotext mixin's title line 2 dots taller.  Two changes
+followed from the cell:
+- `standin/as_menu.esp` drawn_items/10 (OURS look): an item is drawn
+  when its font line fits, its row's 2 spare dots cut to the inside.
+  The method editor's title strip is 16 dots inside (a test_11 line plus
+  2); with an 18-dot row nothing was drawn there.
+- CENSUS30 `slots_command`: its last click, the Top Menu `bind` place
+  (491, 29), fell on the method editor title's `slots` in test_11's
+  cells; `slots` is now x 708-788, so the drive clicks (748, 29) and
+  reaches the same stop.

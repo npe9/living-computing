@@ -525,14 +525,27 @@ def bind_menu_waits(m):
 GATES = dict(top_menu=top_menu_waits, bind=bind_waits)
 
 
-# The fonts MENDELS opens that no held file holds (OURS substitution):
-# `font:kanji_16.font` (mendel_win.esp create_kanji_font/1, title.esp,
-# lib_win.esp, ...) is not in psdpim's FONT.DIR, whose seven fonts have no
-# kanji (simpos_fs.py's `font:` placement); its name is entered in
-# >sys>font for test_11.font's file, as window M10's exshow test entered
-# kanji_28.font (psi/test_espc.py m10_start).  Without it font create/3
-# fails (font.esp, INFERENCE) and mendel_window's create_window/1 with it
-SUBSTITUTE_FONTS = [('kanji_16.font', 'test_11.font')]
+# The font MENDELS opens that no held file holds: `font:kanji_16.font`
+# (mendel_win.esp create_kanji_font/1, title.esp, lib_win.esp, ...) is not
+# in psdpim's FONT.DIR, whose seven fonts have no kanji (simpos_fs.py's
+# `font:` placement).  Without it font create/3 fails (font.esp,
+# INFERENCE) and mendel_window's create_window/1 with it.  Since
+# 2026-12-09 it is a real 16-dot JIS font, psi/kanji_font.py's
+# file (held grape_16 glyphs, Shinonome 16 for level 2), placed in >sys>font by
+# install_fonts; before, its name was entered for test_11.font's file and
+# every kanji drew test_11's missing box.  SUBSTITUTE_FONTS (name entered
+# for a held font's file) is now empty here; kl1graph keeps its own.
+SUBSTITUTE_FONTS = []
+
+
+def install_fonts(m):
+    """>sys>font>kanji_16.font placed (psi/kanji_font.py install), then any
+    SUBSTITUTE_FONTS entered: the fonts every IFS application run opens
+    (MENDELS, KNOV, TXTSTRCT, the CSP)."""
+    import kanji_font
+    kanji_font.install(m)
+    for name, held_font in SUBSTITUTE_FONTS:
+        substitute_font(m, name, held_font)
 
 
 def _entries(m, d):
@@ -647,8 +660,7 @@ class PsiSide(FB.PsiSide):
             FS.mount(m)
         finally:
             FS.EMPTY_DIRS = saved
-        for name, held_font in SUBSTITUTE_FONTS:
-            substitute_font(m, name, held_font)
+        install_fonts(m)
         install_held_files(m)
         install_row_files(m, row_files(row_for(route)))
         m.reset()

@@ -121,11 +121,17 @@ def population():
     return _POP
 
 
+# Binary files a run places that no held archive has (OURS, 2026-12-09):
+# {path: bytes}, filled by psi/kanji_font.py install (kanji_16.font).
+PLACED = {}
+
+
 def raw_of(path):
     """The bytes of the placed binary file PATH (no version), or None:
-    only the `font:` files are kept (window M0)."""
+    only the `font:` files are kept (window M0), the held ones first, then
+    the ones a run placed (PLACED)."""
     population()
-    return _RAW.get(path)
+    return _RAW.get(path, PLACED.get(path))
 
 
 def text_of(codes):

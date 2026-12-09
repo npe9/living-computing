@@ -32,9 +32,13 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
   ESP-headed member outside INSTALL's list (class `context_rule`, a
   sample of the rule compiler's output, INFERENCE), which the census scans and the
   install does not compile.
-- `font:kanji_16.font` is held nowhere: MENDELS's substitute
-  (`test_11.font`, owner decision 2026-12-03), so kanji are drawn as the
-  substitute's missing-glyph boxes on the screens.
+- `font:kanji_16.font` is held nowhere: MENDELS's substitute (owner
+  decision 2026-12-03), since 2026-12-09 a real 16-dot JIS font
+  (`psi/kanji_font.py`: held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2), so CTX's windows
+  show their kanji; the menu's items are 18 dots apart (a 16-dot line
+  plus 2), and POS was re-measured on the glyph commands.  The pop-up
+  file menu (popup_choice_window, a stand-in in the device's default
+  test_11) still draws its kanji as boxes.
 - The session (`psi/txtstrct.py run [--upto STAGE] [--png DIR]`): the
   system menu, the CTX item, then in the CTX window each command of its
   menu, the file menu (a pop-up choice window) given `1002_2` by a click
@@ -143,7 +147,8 @@ field and the shared input buffer. CHAL's putt injection is now
 ## Screens
 
 `psi/txtstrct.py run --png DIR` (2026-12-08), in
-`docs/simpos/screens/`; kanji are the substitute font's boxes:
+`docs/simpos/screens/`; re-rendered 2026-12-09 with kanji_16.font's
+kanji (the pop-up file menu's still boxes, above):
 1. `txtstrct_1_system_menu.png`: the system menu with `CTX system`.
 2. `txtstrct_2_ctx_window.png`: CTX's window (command menu left,
    message window right).

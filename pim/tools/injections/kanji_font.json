@@ -1,0 +1,64 @@
+{
+ "about": "psi/kanji_font.py (font:kanji_16.font, 2026-12-09): the 16-dot JIS font's build, placement and drawing; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kanji_font.py",
+  "psi/test_knov.py::test_ends,test_title_kanji_dots"
+ ],
+ "injections": [
+  {
+   "name": "row_offset_off_by_one",
+   "file": "psi/kanji_font.py",
+   "old": "    return (lo - 0x21) * CELL, (hi - 0x21) * CELL",
+   "new": "    return (lo - 0x21) * CELL, (hi - 0x20) * CELL",
+   "expect": [
+    "test_build_places_by_code",
+    "test_committed_file"
+   ]
+  },
+  {
+   "name": "frame_not_told",
+   "file": "psi/windev.py",
+   "old": "        self.frame.fonts[len(self.fonts) - 1] = font\n",
+   "new": "",
+   "expect": [
+    "test_ends",
+    "test_install_and_draw",
+    "test_title_kanji_dots"
+   ]
+  },
+  {
+   "name": "placed_bytes_ignored",
+   "file": "psi/simpos_fs.py",
+   "old": "    return _RAW.get(path, PLACED.get(path))",
+   "new": "    return _RAW.get(path)",
+   "expect": [
+    "test_ends",
+    "test_install_and_draw",
+    "test_title_kanji_dots"
+   ]
+  },
+  {
+   "name": "glyph_from_font_0",
+   "file": "psi/winfb.py",
+   "old": "        f = self.fonts.get(font)\n        if f is None:\n            return BADFONT",
+   "new": "        f = self.fonts.get(0)\n        if f is None:\n            return BADFONT",
+   "expect": [
+    "test_install_and_draw",
+    "test_missing_box",
+    "test_title_kanji_dots"
+   ]
+  },
+  {
+   "name": "tight_row_dropped",
+   "file": "psi/standin/as_menu.esp",
+   "old": "drawn_items(_, _, _, _, _, Ch, _, _, Y, B) :- Y + Ch > B, !;",
+   "new": "drawn_items(_, _, _, _, _, Ch, _, _, Y, B) :- Y + Ch + 2 > B, !;",
+   "tests": [
+    "psi/test_mendels_drive.py::test_method_editor_title_kanji_16,test_census30_gaps"
+   ],
+   "expect": [
+    "test_method_editor_title_kanji_16"
+   ]
+  }
+ ]
+}

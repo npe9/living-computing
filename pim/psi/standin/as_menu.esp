@@ -32,8 +32,8 @@
 % add_items/3 (window.md §2.9).
 %
 % THE LOOK, OURS: the items in the window's font (0: the device's
-% default; MENDELS's kanji_16 is not held and is test_11, mendels.py
-% SUBSTITUTE_FONTS), one font line plus 2 dots a row (as menu_pane.esp);
+% default; MENDELS's kanji_16 is psi/kanji_font.py's 16-dot JIS font since
+% 2026-12-09), one font line plus 2 dots a row (as menu_pane.esp);
 % a column of a multi-column menu as wide as its longest item plus one
 % cell each side, the columns side by side from the left, each item
 % centred in its column; a single-column menu's items one cell from the
@@ -263,14 +263,20 @@ low(A, B, A) :- A =< B, !;
 low(_, B, B);
 
 drawn_items(_, [], _, _, _, _, _, _, _, _) :- !;
-drawn_items(_, _, _, _, _, Ch, _, _, Y, B) :- Y + Ch + 2 > B, !;
+% (2026-12-09, OURS) an item is drawn when its font line fits above B, its
+% row's 2 spare dots cut to B: a one-line strip sized for 14-dot test_11
+% (16 inside, MENDELS's method editor title) then still shows kanji_16's
+% 16-dot items, the glyphs from the row's top
+drawn_items(_, _, _, _, _, Ch, _, _, Y, B) :- Y + Ch > B, !;
 drawn_items(W, [I | Is], One, Id, Cw, Ch, X, R, Y, B) :-
         vector_element(I, 0, S),
         string(S, N, _),
         text_x(One, X, R, N, Cw, Tx),
-        glyphs(S, 0, N, Id, Cw, Tx, Y + 1, R),
+        low(Y + Ch + 2, B, Yb),
+        low(Y + 1, Yb - Ch, Ty),
+        glyphs(S, 0, N, Id, Cw, Tx, Ty, R),
         vector_element(I, 2, Key),
-        reversed_if_on(W, I, Key, X, Y, R - X, Ch + 2),
+        reversed_if_on(W, I, Key, X, Y, R - X, Yb - Y),
         drawn_items(W, Is, One, Id, Cw, Ch, X, R, Y + Ch + 2, B);
 
 % a single column's text one cell from the left; a multi-column menu's

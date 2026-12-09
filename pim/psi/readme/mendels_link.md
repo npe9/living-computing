@@ -118,7 +118,9 @@ was added:
   and divide, and blt 6c/6d (the integer back toward zero). A float mixed
   with an integer refuses.
 - **mendels.py**: `font:kanji_16.font`, which is not held, is entered in
-  `>sys>font` for test_11's file (OURS, `SUBSTITUTE_FONTS`).
+  `>sys>font` for test_11's file (OURS, `SUBSTITUTE_FONTS`).  Since
+  2026-12-09 it is a real 16-dot JIS font placed by `install_fonts`
+  (`psi/kanji_font.py`: held glyphs (fuzclust grape_16, level 1 and the symbol rows) and Shinonome 16 for level 2), and SUBSTITUTE_FONTS is empty.
 
 Labels after this step: 40 methods and models. 15 are
 RECONSTRUCTED-FROM-MANUAL, 20 INFERENCE, 3 OURS and 2 HELD-SOURCE.
