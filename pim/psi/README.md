@@ -124,7 +124,8 @@ What to do:
   middle button (the window manipulator).
 
 How fast: boot to the listener about 1 s; a key in Pmacs about 1 ms
-(pypy3, warm) or 2-3 ms (python3), whatever the buffer's length, and
+(pypy3, warm) or 2-3 ms (python3) in a file of a few hundred lines
+(about 25 ms python3 at 2,000 lines), and
 memory stays flat while typing (since 2026-12-08: the Pmacs loop fails
 back, the screen is redrawn from what changed). A refused menu item
 replays the whole session from boot (slow late in a session). The
@@ -159,7 +160,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmacs_program.md`](readme/pmacs_program.md) | 371 | The Pmacs program and the tutorial typed in it (P1, T5, T7; 2026-12-03): the swept window, typing and saving (a gap buffer), Fig. 6-3 as printed (hidden-part saves), the process form (Fig. 6-4), the Librarian's Print |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 208 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 321 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
-| [`readme/live_speed.md`](readme/live_speed.md) | 188 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
+| [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 214 | Open items |
 
 ## Current state, per topic

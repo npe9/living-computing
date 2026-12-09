@@ -454,7 +454,8 @@ class LiveMemory(unittest.TestCase):
         after each input (editor_command_interpreter.esp THE LOOP FAILS
         BACK): over 60 keys typed one a batch its process's choice points
         and trail stay flat (before: about 25 choice points and 3,200
-        trailed bindings more per key).
+        trailed bindings more per key); C-x C-z then still ends the loop
+        (the process gone, the session waiting for input).
       - test_long_edit: the long Pmacs edit (long_edit()) one key a batch,
         1,032 batches: every batch's frame is the one master 8f84e17e's
         whole-text redisplay drew (the digest of the 1,032 frame shas and
@@ -479,7 +480,14 @@ class LiveMemory(unittest.TestCase):
       J6 pmacs_display: the point line's kept start used even when the
          text below it changed: test_long_edit FAIL only.
       J7 pmacs_display: the mode line's codes kept when only the line
-         count changed: test_long_edit FAIL only."""
+         count changed: test_long_edit FAIL only.
+      J8 editor_command_interpreter: the failing loop never ends (C-x C-z's
+         done not seen): test_pmacs_fails_back FAIL only.
+
+    Also (2026-12-08, the same tool, psi/test_live.py, test_tutorial.py,
+    test_espc.py run): editor_text_buffer :load_file setting `lines` to 0
+    (not the file's count of codes 10): test_win_m10_scroll and
+    test_win_pmacs_page_and_input FAIL (test_espc.py)."""
 
     # OBSERVED on master 8f84e17e (the whole-text redisplay, the recursive
     # loop): 1,032 batches
@@ -519,18 +527,21 @@ class LiveMemory(unittest.TestCase):
         for _name, ls in TU.pmacs_script()[:3]:
             lines += ls
         lines += [('text', 'abcdefghijklmnopqrstuvwxyz'), 'key enter', ('text', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
-                  'key enter', ('text', '0123456')]
+                  'key enter', ('text', '0123456'), 'ctrlkey x', 'ctrlkey z']
         evs = one_key_a_batch(lines)
         sess = L.Session(L.Screen(None))
         src = L.file_source(evs, L.Input())
         regs = []
 
         def nb():
-            r = pmacs_registers(sess.m)
-            if r:
-                regs.append(r)
+            regs.append(pmacs_registers(sess.m))
             return src()
-        sess.run(nb)
+        stop = sess.run(nb)
+        # C-x C-z still ends the failing loop: the program's process is
+        # gone (its window killed) and the session waits for input
+        self.assertEqual(stop.cause, 'would suspend')
+        self.assertIsNone(regs[-1], regs[-3:])
+        regs = [r for r in regs if r]
         self.assertGreater(len(regs), 60)
         last = regs[-50:]
         self.assertEqual({c for c, _t in last}, {last[0][0]}, last)

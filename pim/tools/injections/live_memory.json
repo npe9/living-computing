@@ -65,6 +65,15 @@
       "expect": [
         "test_long_edit"
       ]
+    },
+    {
+      "name": "J8_exit_never_ends_failing_loop",
+      "file": "psi/standin/editor_command_interpreter.esp",
+      "old": "iteration(I, Done), Done == 1, !",
+      "new": "iteration(I, Done), Done == 2, !",
+      "expect": [
+        "test_pmacs_fails_back"
+      ]
     }
   ]
 }

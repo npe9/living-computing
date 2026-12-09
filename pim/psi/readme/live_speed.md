@@ -4,8 +4,11 @@ Part of `psi/`; the index is [`../README.md`](../README.md) ("Using
 SIMPOS live" there says how to start and what to type). The owner's
 goal, 2026-12-08: "I want to be able to run SIMPOS at a decent speed to
 be able to get a feel for the system." Everything on this page is OURS
-(tooling and engine speed); nothing in it changes what SIMPOS's
-stand-ins compute.
+(tooling and engine speed). The first step (to "The remaining costs")
+changes nothing SIMPOS's stand-ins compute; the second ("Memory and the
+Pmacs redraw") changes OURS stand-ins only, with one change of
+behaviour, stated there: an input the Pmacs program's command fails on
+is dropped without a redisplay.
 
 ## Measured
 
@@ -76,6 +79,20 @@ most that.
 
 - **Pmacs redisplays its whole window at every key** and **memory grows
   with typing**: both done, see "Memory and the Pmacs redraw" below.
+- **Held programs' windows keep the recursive loop.** The fail back is
+  opt-in for the Pmacs program only; the windows of held code (exshow,
+  MENDELS's editors, PIMOS's) still keep every binding while open, as
+  Pmacs did before. Their loops store vectors in slots (the hazard
+  below), so each would need checking before it fails back.
+- **A very large buffer costs Python time, not kl0 steps.** A key in a
+  132,000-code buffer (2,000 lines, MEASURED with a scratch drive,
+  python3): median 25 ms at the start, 30 ms after 30 pages, about
+  21,000 kl0 steps a key (most in pmacs_display seg/5 reading the point's
+  line and the rows below it again). kl0's search_character/5 copies the
+  whole string's codes at each call: 2.5 s of a 97 s profile; a slice in
+  kl0 halved the median (13.6 ms, tried and not kept: kl0 is another
+  agent's file). Rows below an edit inside one line are still read
+  again; keeping them is the next step if large files matter.
 - **Other long-lived processes still keep their trail.** kl0 trails every
   binding and never trims the trail, so a process whose oldest choice
   point lives as long as it does keeps every binding it makes. The
@@ -127,7 +144,7 @@ changed.
 
 | Change | Where | Label |
 |---|---|---|
-| The Pmacs program's command loop fails back after each input: one cut iteration, then a fail to repeated/1; opt-in (`fails_back`, set by pmacs.esp), every other window (held MENDELS, PIMOS, exshow) keeps the recursive loop | `standin/editor_command_interpreter.esp` THE LOOP FAILS BACK, `standin/pmacs.esp` | OURS |
+| The Pmacs program's command loop fails back after each input: one cut iteration, then a fail to repeated/1; opt-in (`fails_back`, set by pmacs.esp), every other window (held MENDELS, PIMOS, exshow) keeps the recursive loop. More than a cut or a clause order: an input whose command fails is now dropped (no redisplay, the next input read); before, the failure backtracked into the earlier inputs' iterations. No session or test meets one | `standin/editor_command_interpreter.esp` THE LOOP FAILS BACK, `standin/pmacs.esp` | OURS |
 | A cut in each base clause above (and editor_text_buffer lines/3) | pmacs_display, editor_text_buffer, coordinator, waiting_queue, post_queue (`standin/`) | OURS |
 | The buffer keeps its count of codes 10 (`lines`; line_count/2 no longer walks the text) and the lowest change since a display drew it (`low`, `low_for`) | `standin/editor_text_buffer.esp` THE REDISPLAY'S BOOKKEEPING | OURS |
 | Pmacs's screen read in place from the gap buffer (the codes 10 found by search_character/5), counted from the line starts kept at the last drawing, rows above the first changed line kept, the mode line's codes and the echo line kept while unchanged; the two views read all their rows | `standin/pmacs_display.esp` REDISPLAY FROM WHAT CHANGED | OURS (nothing held or printed on how Pmacs redisplayed: pmacs.md and pmacs_program.md have only the screen form) |
@@ -150,6 +167,9 @@ included; the max is T5's drawing, not a key):
 | choice points / trail, all processes, at the end | 133,087 / 27.8 M | 64 / 195 K | the same | the same |
 | per batch median / p99 | 32.6 / 84.2 ms | 2.4 / 5.0 ms | 9.8 / 85.4 ms | 0.8 / 8.7 ms |
 | whole run (batch times summed) | 204 s | 18 s | 72 s | 8 s |
+| Pmacs part (batches 1-4,499) median / max | 30.3 / 105 ms | 2.4 / 57.6 ms | 9.1 / 261 ms | 0.8 / 62.9 ms |
+| memory per batch in the Pmacs part (Python blocks, sampled every 50) | 31,416 | 141 | - | - |
+| choice points / trailed bindings per batch in the Pmacs part | 25.0 / 4,414 | 0.0 / 11 | the same | the same |
 
 The long Pmacs edit (`test_live.long_edit(5)`: 200 lines typed, edits in
 the middle of the text, paging, two views, a second buffer and back,
@@ -180,9 +200,15 @@ the display's part a few hundred), against 40-215 thousand before.
   1,032 batches (one rep; pinned in test_live.py LiveMemory.LONG_EDIT)
   and 5,140 batches (five reps), before and after.
 - test_live.py LiveMemory (test_leaf_cuts, test_pmacs_fails_back,
-  test_long_edit): injections J1-J7 OBSERVED in its docstring
-  (tools/injections/live_memory.json).
+  test_long_edit): injections J1-J8 OBSERVED in its docstring
+  (tools/injections/live_memory.json); test_pmacs_fails_back also ends
+  the program with C-x C-z (the failing loop still ends). An injection
+  into :load_file's line count is caught by test_espc's
+  test_win_m10_scroll and test_win_pmacs_page_and_input.
 - MENDELS's tape was not re-recorded: the PIMOS checkpoint PROMPT.pkl
   the retape needs is not on this machine (its scratchpad link is
-  dangling); test_mendels's tape replay and the three MENDELS
-  live_sessions frames pass unchanged.
+  dangling, and no PROMPT*.pkl file is under the repository or the
+  session scratch); test_mendels's tape replay and the three MENDELS
+  live_sessions frames pass unchanged. editor_text_buffer, coordinator,
+  waiting_queue and post_queue are on MENDELS's path: re-record before
+  relying on the tape.
