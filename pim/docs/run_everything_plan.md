@@ -178,7 +178,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | `ifs/natural-lang/simpos/kwic-esp.tar.Z`, `ifs/natural-lang/simpos/kwic-esp-002.tar.Z` | SIMPOS | NOT-RUN | census only: 36 SIMPOS classes missing, 29 beyond MENDELS, 29 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
 | E:utter | Experimental Dialogue System with Pragmatics-based Utterance (No. 48) | `ifs/natural-lang/simpos/utter.tar.Z` | SIMPOS | PARTIAL | the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue), then stops in the held knowledge_evaluater: less_than on an unbound variable its source leaves there | owner decision: the PSI less_than on an unbound operand (psi/readme/utter.md FINDING); then fts (blt e5 next) | RUNS-NO-ORACLE |  |
 | E:txtstrct | Text Structure Analysis System (No. 49) | `ifs/natural-lang/simpos/txtstrct.tar.Z` | SIMPOS | PARTIAL | in CTX's window make_txt and make_wmdata run from the held example; from the held .txt the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); rule_interpreter's five phases end headless (no held result) | the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md | RUNS-MATCHES |  |
-| E:disc | An Experimental Discourse Analyzer (No. 50) | `ifs/natural-lang/simpos/disc.tar.Z` | SIMPOS | NOT-RUN | census only: 8 SIMPOS classes missing, 7 beyond MENDELS, 1 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
+| E:disc | An Experimental Discourse Analyzer (No. 50) | `ifs/natural-lang/simpos/disc.tar.Z` | SIMPOS | PARTIAL | compiles whole; INSTALL 3's second route runs from the system menu and writes display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES, one final newline); stops at create/3 with an unbound pathname (as shipped); the OURS display stage draws the display and stops at get_inside_size's units | owner decisions 2026-12-09: create/3 per INSTALL 3 (OURS scratch file), then get_inside_size in characters for scrolling menus unless TM-125 says otherwise: psi/readme/disc.md | RUNS-MATCHES |  |
 | E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | `ifs/exper-apps/simpos/gog-esp.tar.Z` | SIMPOS | NOT-RUN | census only: 17 SIMPOS classes missing, 15 beyond MENDELS, 7 built-ins beyond (apps_plan.md §1 E5) | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
 | C:1 | KL1 Programming Environment on Unix: PDSS (No. 1) | `pdss.tar.Z` | UNIX-KLIC | ORACLE | system / oracle already in use (apps_plan.md §5, §7) | none | n/a |  |
 | C:2 | Parallel and Distributed KL1 Language Processor: VPIM (No. 2) | `vpim.tar.Z` | SYSTEM | ORACLE | system / oracle already in use (apps_plan.md §5, §7) | none | n/a |  |
@@ -542,13 +542,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 |---|---|---|---|---|---|---|---|---|---|
 | DONE | 54 | 0 | 2 | 18 | 0 | 2 | 76 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
-| PARTIAL | 1 | 0 | 6 | 0 | 0 | 1 | 8 | 0 | 0 |
+| PARTIAL | 1 | 0 | 7 | 0 | 0 | 1 | 9 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 0 | 0 | 0 | 0 | 0 | 18 | 14 | 0 |
 | STOPS | 45 | 2 | 0 | 3 | 0 | 0 | 50 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| NOT-RUN | 28 | 0 | 14 | 0 | 0 | 0 | 42 | 0 | 10 |
+| NOT-RUN | 28 | 0 | 13 | 0 | 0 | 0 | 41 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ORACLE | 0 | 0 | 0 | 21 | 0 | 4 | 25 | 4 | 0 |
 | VARIANT | 2 | 0 | 0 | 0 | 2 | 0 | 4 | 3 | 0 |

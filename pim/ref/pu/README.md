@@ -44,22 +44,22 @@ the page your task names. Each page is history, dated, newest last.
 
 | Page | Lines | What |
 |---|---|---|
-| [`readme/u1.md`](readme/u1.md) | 256 | U1: the state of 2026-11-27, the rules, OURS, injections, the step interface |
+| [`readme/u1.md`](readme/u1.md) | 260 | U1: the state of 2026-11-27, the rules, OURS, injections, the step interface |
 | [`readme/u2.md`](readme/u2.md) | 428 | U2: append/3 on the held microcode, and proceed, the goal scheduler |
 | [`readme/u3.md`](readme/u3.md) | 438 | U3: several goals on the held scheduler, the boot held, suspend and resume |
 | [`readme/u3d.md`](readme/u3d.md) | 550 | U3d: a compiled KL1 program, the held paths, the unwritten cells, past collect_value |
 | [`readme/rassy.md`](readme/rassy.md) | 99 | The rassy-decoding step |
 | [`readme/u4a.md`](readme/u4a.md) | 192 | U4a: the Bluespec PU in lockstep |
 | [`readme/u4b.md`](readme/u4b.md) | 285 | U4b: the held WCS in place of `mkPimmExec`'s sequencer: what the hand-written stage does, the entry-run table per census kind, the state mapping, the staged swap; stage 1 (put_value / put_integer / put_atom / put_nil on the PU behind `PIMM_U4B`, `bsv/run_u4b_compare.sh`) |
-| [`readme/u3e.md`](readme/u3e.md) | 1917 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
-| [`readme/routine_check.md`](readme/routine_check.md) | 328 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
-| [`readme/f4.md`](readme/f4.md) | 1441 | F4 (docs/pu_fast_plan.md): the engine profile (the written-cells compare, the decode cache, PU deepcopy), the counted run on held ipl:boot0/0 (`f4_count.py`), new_string past 7 cells (1f07-1f0a); second milestone: boot0 to 257, boot/0 to 27 (the two-reference chain), string_operation and enqueue_goal_to_processor, decision 10's families check; third milestone: segmented runs to "Shell>>" (`f4_segments.py`), the ranked stop list, one REFx hop; fourth milestone: the REF arms, four routines, `f4_arms.py`, the poison singletons |; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, the marked moves on every tag; sixth: the two-noting suspend (MHOOK); seventh: the slit event, code 210 run, put_vector, the middle unlink
-| [`readme/boot_assumptions.md`](readme/boot_assumptions.md) | 40 | the boot-assumption register: each OURS value on a boot path (the boot0 entry, cell 202, wpkb, (10 : 9), the atom seed, 32d2 / 3d2, (10 : 42), pmp_pes, peno), its consumer, invariants, candidate producer, injection |
+| [`readme/u3e.md`](readme/u3e.md) | 3439 | U3e: the IPL's own stream, ALF 2 decoded, enqueue_goal_external's writes, execute_external and crr, the end word's R04, display_console's console request, put_marked_value's other row, new_vector's size limit, the vector layout and merge, MRP and the merger's unify, the merger's cases on the firmware, the CSP-built start, read_variable's refo row, the enqueue past 4d25 |
+| [`readme/routine_check.md`](readme/routine_check.md) | 353 | F2 (docs/pu_fast_plan.md): the routine harness, the held words from the firmware-level model's pre-states, per kind; the two named fields (31db COND, 1142 4c5f) |
+| [`readme/f4.md`](readme/f4.md) | 1445 | F4 (docs/pu_fast_plan.md): the engine profile (the written-cells compare, the decode cache, PU deepcopy), the counted run on held ipl:boot0/0 (`f4_count.py`), new_string past 7 cells (1f07-1f0a); second milestone: boot0 to 257, boot/0 to 27 (the two-reference chain), string_operation and enqueue_goal_to_processor, decision 10's families check; third milestone: segmented runs to "Shell>>" (`f4_segments.py`), the ranked stop list, one REFx hop; fourth milestone: the REF arms, four routines, `f4_arms.py`, the poison singletons |; fifth milestone: the MAR2 free, the hook chain, get_value's REFo free, the reduction end resets SUSPF, the marked moves on every tag
+| [`readme/boot_assumptions.md`](readme/boot_assumptions.md) | 41 | the boot-assumption register: each OURS value on a boot path (the boot0 entry, cell 202, wpkb, (10 : 9), the atom seed, 32d2 / 3d2, (10 : 42), pmp_pes, peno), its consumer, invariants, candidate producer, injection |
 | [`readme/family_a.md`](readme/family_a.md) | 831 | F3 family (A): the integer, extended and bignum built-ins on the held words from SYNTHETIC pre-states (`synth_check.py`), the decisions, what remains |
-| [`readme/family_b.md`](readme/family_b.md) | 859 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
+| [`readme/family_b.md`](readme/family_b.md) | 1039 | F3 family (B): vector_element, b_vector_element, string, b_string, put_vector_N 1/2/5/6; string_element, b_string_element, set_string_element; new_string (1f0d decoded), vector, b_vector, on the held words from SYNTHETIC pre-states, the FINDINGs, what remains |
 | [`readme/family_d.md`](readme/family_d.md) | 629 | F3 family (D): the SCSI built-ins (`scsi_init`, `scsi_where`, `scsi_command`, `scsi_abort`, `scsi_reset`, `scsi_bus_reset`) from SYNTHETIC pre-states (`synth_scsi.py`); the board boundary is the (10 : N) parameter area; 6c06 the class-2 micro-trap; the command records at PIMM.PARAM's screcb |
 | [`readme/family_e.md`](readme/family_e.md) | 236 | F3 family (E): the code and module built-ins (`new_instruction`, `hash_on_constant`, `atom`, `predicate_to_code`) from SYNTHETIC pre-states (`synth_code.py`); value_to_tag at 1ead; the FINDINGs (2430's MRB-off write-back, a negative Arity) |
-| [`readme/family_f.md`](readme/family_f.md) | 215 | F3 family (F): the floating-point built-ins (23:E6, 23:FC, 23:FD, the bodies 22:CE / 22:CF, 23:6E on non-extended operands) from SYNTHETIC pre-states (`synth_float.py`); no FPU chip, single floats on the integer ALU; FINDINGs: ties round away from zero, NaN fails every compare and propagates through + - * /, inf = inf fails, -2^31 to integer fails |
+| [`readme/family_f.md`](readme/family_f.md) | 228 | F3 family (F): the floating-point built-ins (23:E6, 23:FC, 23:FD, the bodies 22:CE / 22:CF, 23:6E on non-extended operands) from SYNTHETIC pre-states (`synth_float.py`); no FPU chip, single floats on the integer ALU; FINDINGs: ties round away from zero, NaN fails every compare and propagates through + - * /, inf = inf fails, -2^31 to integer fails |
 | [`readme/family_h.md`](readme/family_h.md) | 194 | F3 family (H): save, restore, current_processor, current_node, calculate_priority_from_current, system_timer, start_shoen, allow_shoen_resource_report, add_shoen_resource, raise from SYNTHETIC pre-states (`synth_shoen.py`); the save area at (10 : 1100); FINDINGs (tags not stamped, raise waits for Info); create_shoen, enqueue_goal_to_processor, set_timer (22:FF is modname_to_module), to_processor left |
 | [`readme/family_g.md`](readme/family_g.md) | 255 | F3 family (G): data, unify and wait (`tag_and_value`, `get_integer`, `read_atom`, `mark_element`; then the waits, `get_constant`, `jump`, `diff`) from SYNTHETIC pre-states (`synth_data.py`); the FINDINGs, the OPEN CNDF 5 question, `unify_step` not a firmware kind |
 
@@ -232,9 +232,12 @@ Story and per-kind table: [`readme/routine_check.md`](readme/routine_check.md).
 ipl:boot0/0 from u3e's boot with their state carried (not
 MODEL-STARTED), compared with pimf at every boundary on the written
 cells, pimf's order checked against pimm.py's.
-- ipl:boot0/0 (OURS entry): 257 instructions matched, 55 kinds, STOP
-  257 get_bound_value (a merger input bound to a vector, not in pimf).
-  pimm.py's order differs from 102 (its guard's alternative).
+- ipl:boot0/0 (OURS entry): 266 instructions matched, 55 kinds (257
+  before decision 11, which lays code 210 as OURS `$merger_unify` and
+  runs pimf's merger vector arm), STOP 266 enqueue_goal with the slit
+  event pending (the held words alone stop at 4c08 shift_left).
+  pimm.py's order differs from 102 (its guard's alternative). Since the
+  seventh milestone: 377 (below).
 - ipl:boot/0 (stadr's): 27 matched, STOP 27 create_shoen (no form, no
   routine); the two-reference chain at 3 is taken (0da3, INFERENCE).
 - string_operation (91 SYNTHETIC cases) and enqueue_goal_to_processor
@@ -258,6 +261,11 @@ cells, pimf's order checked against pimm.py's.
   structure (76). OPEN: the single-reference free's R19 := MAR2 (2445 / 38c3 /
   3940) is not set up (86 top segments); the multi-goal hook form (about 180
   START-LIMIT segments).
+- Fifth and sixth milestones and decision 11 (the MAR2 free, the hook
+  chain, the two-noting suspend's MHOOK ring and its wake, read_eagerly's
+  walk, set_marked_variable): distinct matched 26,148 -> 48,636 -> 70,849
+  -> 70,938, median 8 -> 13 -> 20; the ranked stops are
+  `f4_segments_distinct.tsv` (top rows also in `../../docs/gaps.md`).
 - Seventh milestone (2026-12-09): ipl:boot0/0 now 377 matched, 64 kinds, STOP
   377 scsi_command (the device); the slit event (4c08, 4ce4-4ce5), code 210
   dispatched (`code210_unlaid` caught), put_vector 7-32 (320c-3210), the
