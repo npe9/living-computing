@@ -315,7 +315,16 @@ def put_structured_constant_31db(m):
     stands.  An MRB-off constant NOT run (the COND's source not decided)"""
     w = m.M(m.label())
     if w[0] < 0x20 and not w[0] & 1:
-        raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
+        if (w[0] in (LIST, 0x0e) or 0x12 <= w[0] <= 0x1e) and 'psc_mrb_off_off' not in INJECTED:
+            # F4 fifth milestone (OBSERVED MODEL-STARTED 193123218, 2 words
+            # 31db 31dc; f4_arms psc_listo, psc_vect3o): an MRB-off
+            # structure: 31db's mrb_on, A[x] and the label cell := it
+            # marked (31dc writes the cell back; its COND not decided, the
+            # write seen on the held words)
+            w = (w[0] | 1, w[1])
+            m.setM(m.label(), w)
+        else:
+            raise Unreached('put_structured_constant of %s: the MRB-off arm not run' % fmt(w))
     m.setA(m.x, w)
 
 
@@ -352,7 +361,17 @@ def read_eagerly_1ce2(m):
     (a guard noted a variable and took this alternative) the held words
     walk the suspension stack (1ce4..): NOT run"""
     if m.s.flags.get('SUSPF'):
-        raise Unreached('read_eagerly with a suspension noted: the stack walk 1ce4.. not run')
+        # F4 fifth milestone (OBSERVED MODEL-STARTED: 942, 1053, 193102595,
+        # 12 words 1ce2-1ce5 1cf1-1cf2 1ce6-1ceb; f4_arms read_eagerly_noted):
+        # the noted variable's cell read (1ce4), an UNDF passes 1ce5's call;
+        # the suspension stack R17 .. [b4] - 1 is empty (one noting): the
+        # end at 1ceb, nothing changed, SUSPF kept.  An external or hooked
+        # variable, a stack of more: NOT run
+        var = m.R(0x18)
+        ok = isinstance(var, tuple) and var[0] & ~1 == REF and m.M(var[1])[0] == UNDF \
+            and m.R(0x17) == (INT, (m.M(0xb4)[1] - 1) & M32)
+        if not ok or 'read_eagerly_walk_off' in INJECTED:
+            raise Unreached('read_eagerly with a suspension noted: the stack walk 1ce4.. not run')
 
 
 @routine('put_list')
@@ -448,10 +467,23 @@ def try_me_else_216a(m):
     m.setR(0x11, (REF, m.label()))
 
 
+def reduction_end(m):
+    """F4 fifth milestone: a reduction's end resets SUSPF (MCF 07 under
+    pu.SUSP_FLAG_OPS 'usage': execute 4cc1, execute_external 4ce0 / 4ced /
+    4cf3, proceed 2170 / 217a / 2212; INFERENCE, word-scoped): a goal
+    that noted a variable in a guard and then committed to another
+    clause leaves no noting behind (OBSERVED MODEL-STARTED 17429 +12,
+    201597230; f4_arms exec_suspf, eex_cached_suspf, proceed_suspf).
+    R17 / R18 are left as they are.  Injection 'reduction_end_suspf_off'"""
+    if 'reduction_end_suspf_off' not in INJECTED:
+        m.s.flags['SUSPF'] = False
+
+
 @routine('execute')
 def execute_4cc0(m):
     """crr - 2, R04 := the label (HELD 37: 4 words); the slit event
     pending: execute_slit"""
+    reduction_end(m)
     if m.s.flags.get('slit_check'):
         return execute_slit(m)
     crr = m.R(0x15)
@@ -550,16 +582,32 @@ def deref_plain(m, w):
             return w
         w = c
         n += 1
-        if n > 64:
+        if n > DEREF_PLAIN_MAX:
             raise Unreached('deref: a cycle')
     return w
 
 
-def external(m):
+# F4 fifth milestone (OBSERVED MODEL-STARTED 193122483: execute_external's
+# module field a chain of REFx well past 64, 293 held words 0e35 0e36 0e21
+# per hop): the chain is followed to its end (OURS bound: a real cycle
+# loops on the held words too).  Injection 'deref_plain_64' (the old 64).
+DEREF_PLAIN_MAX = 1 << 20
+
+
+def external(m, cached=False):
     """the descriptor at the label: cache {DREF, code}, the module
     dereferenced to {MOD, a}, then the walk (4c2f-4c3a, HELD 32, 34)"""
     e = m.label()
-    if m.M(e) != (INT, 0):
+    if 'deref_plain_64' in INJECTED:
+        globals()['DEREF_PLAIN_MAX'] = 64
+    c = m.M(e)
+    if cached and c[0] == DREF and 'external_cached_off' not in INJECTED:
+        # F4 fifth milestone (OBSERVED MODEL-STARTED 617: 4cdc 4c2f 4c30
+        # 4cdd-4ce1, 8 words; f4_arms eex_cached): the cache field filled
+        # by an earlier call: 4c30 returns at once, the code is the
+        # cache's, R03 unchanged
+        return c[1]
+    if c != (INT, 0):
         raise Unreached('external: a filled cache field')
     mod = deref_plain(m, m.M(e + 1))
     if mod[0] != MOD:
@@ -756,7 +804,8 @@ def empty_arm(m):
 
 @routine('execute_external')
 def execute_external_4cdc(m):
-    code = external(m)
+    reduction_end(m)
+    code = external(m, cached=True)
     crr = m.R(0x15)
     m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
     m.jump(code)
@@ -767,6 +816,7 @@ def proceed_216c(m):
     """the scheduler (216c-2224, u2_append's notes, HELD 49): R10's record
     onto R1b, R10 := R14, R14 := its link, R04 := its code, the
     arguments into A0.. (cells 1.., at least two), R03 := arity - 3"""
+    reduction_end(m)
     if m.s.flags.get('slit_check'):
         return proceed_slit(m)
     g = m.R(0x10)

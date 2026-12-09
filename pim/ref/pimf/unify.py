@@ -2,6 +2,7 @@
 the merger's unify-time half (3c42-3e..).  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, REF, REFx, UNDF, MGHOK, LIST, HOOK
+from state import HOOKx
 from guards import sderef, free_refo
 
 
@@ -64,6 +65,19 @@ def unify(m, a, b):
             wb = (wb[0] | 1, wb[1])
         elif kb == 'var' and ka == 'value' and wa[0] == LIST and any(r[0] == REFx for r in ra):
             wa = (wa[0] | 1, wa[1])
+    if m.name == 'get_value' and 'gv_free_off' not in pimf.INJECTED:
+        # F4 fifth milestone (SYNTHETIC on the held words, f4_arms
+        # gv_refo_*_refo_var, gv_refo_var_refo_int; OBSERVED MODEL-STARTED
+        # 516267 +79): a value read through one REFo, MRB off, bound to a
+        # variable: the REFo's cell is freed first.  A[x]'s side at the
+        # dereference rows 0d42-0d4f (R19 := MAR2, the REFo as held, no
+        # stamp); A[y]'s at 0e76 (R19 := {VECT1o, cell}).  An MRB-on value
+        # (LISTx) is kept.  get_bound_value frees at 0d42 too but ref/pu
+        # stops at 1946 after it: NOT modelled there
+        for k, w, r, ko, tag in ((ka, wa, ra, kb, None), (kb, wb, rb, ka, VECT1o)):
+            if k == 'value' and ko == 'var' and len(r) == 1 and r[0][0] == REF \
+                    and w[0] < 0x20 and not w[0] & 1:
+                free_refo(m, r[0], tag)
     if ka == 'var' and kb == 'value':
         bind(m, wa, ra, wb)
     elif kb == 'var' and ka == 'value':
@@ -103,21 +117,45 @@ def bind_hook(m, var, refs, value):
     cell 13 = R12; other shapes raise.  VPIM's / PDSS's wake-up of the hooked
     goals (resume): the goals go back on the ready queue; the order
     within the queue is the held words'."""
-    if len(refs) != 1 or refs[0][0] != REF:
+    multi = 'hook_chain_off' not in pimf.INJECTED
+    # (a chain of two, REFo -> REFx -> the hook: OBSERVED MODEL-STARTED 920,
+    # nothing freed; f4_arms gbv_wake_chain2)
+    if not (len(refs) == 1 or multi and len(refs) == 2 and 'hook_chain2_off' not in pimf.INJECTED) \
+            or refs[0][0] != REF and not (multi and refs[0][0] == REFx):
         raise Unreached('get_bound_value: a hooked variable through %s, not run'
                         % [fmt(r) for r in refs])
     h = m.M(var[1])
-    if h[0] != HOOK:
+    if h[0] != HOOK and not (multi and h[0] == HOOKx):
         raise Unreached('get_bound_value: the hook %s, not run' % fmt(h))
+    # F4 fifth milestone (SYNTHETIC probes on the held words, boot0 71:
+    # get_value / get_bound_value on a variable with 2 and 3 goals hooked,
+    # through a REFo and a REFx; f4_arms gv_wake2_*): the goals hooked are
+    # a chain through cell 15 ({HOOKx, the next older}, the oldest's nil,
+    # as suspend's 1c73-1c86 lays it), woken newest first (0b20-0b23,
+    # 4d1a-4d1e per goal: cell 15 := R14, R14 := {HOOKo, g}), so the
+    # oldest ends on top of R14 (pimm.py's order too); the cell := the
+    # value with its MRB on when the chain has an MRB on (a REFx or a
+    # HOOKx: 09fc / 0c84 write INTx), as it stands otherwise (HELD 126)
+    gs = []
     g = h[1]
-    if m.M(g + 15) != pimf.NIL:
-        raise Unreached('get_bound_value: more than one goal hooked (link %s), not run'
-                        % fmt(m.M(g + 15)))
-    if m.M(g + 13) != m.R(0x12):
-        raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
-                        % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
-    m.setM(var[1], value)
-    wake(m, g)
+    while True:
+        gs.append(g)
+        nxt = m.M(g + 15)
+        if nxt == pimf.NIL:
+            break
+        if not multi or nxt[0] & ~1 != HOOK or len(gs) > 4096:
+            raise Unreached('get_bound_value: more than one goal hooked (link %s), not run'
+                            % fmt(nxt))
+        g = nxt[1]
+    for g in gs:
+        if m.M(g + 13) != m.R(0x12):
+            raise Unreached('get_bound_value: the woken goal\'s priority %s, the current %s: not run'
+                            % (fmt(m.M(g + 13)), fmt(m.R(0x12))))
+    shared = any(r[0] == REFx for r in refs) or h[0] == HOOKx
+    m.setM(var[1], (value[0] | 1, value[1]) if shared and value[0] < 0x20 and value[0] != UNDF
+           and 'hook_chain_mark_off' not in pimf.INJECTED else value)
+    for g in (gs[::-1] if 'hook_chain_reverse' in pimf.INJECTED else gs):
+        wake(m, g)
 
 
 def mark(w):
