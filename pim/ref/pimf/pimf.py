@@ -87,7 +87,7 @@ SLIT_TESTERS = {'create_shoen', 'create_profiling_shoen', 'apply', 'apply_spying
 # F3 family (C) continued (2026-12-05): the event arms run on the held words
 # (u3e 1150 execute, 1150.1 proceed at cell 201): these routines take the
 # flag themselves (execute_slit, proceed_slit)
-SLIT_ARMS = {'execute', 'proceed'}
+SLIT_ARMS = {'execute', 'proceed', 'enqueue_goal', 'execute_external'}
 
 
 class Unreached(Exception):
@@ -571,6 +571,16 @@ def refill_records(m):
 
 @routine('enqueue_goal')
 def enqueue_goal_4c00(m):
+    """the slit event pending (F4 seventh milestone, boot0 instruction
+    266; HELD 9 words 4c00 4c01 4c08 4c09 4c03-4c07): 4c08 tests pstr bit
+    18 (the form of execute's 4cc5); clear, 4c09 goes back to the plain
+    enqueue and the event stays pending (pstr, slit_check) for the next
+    proceed / execute.  Bit 18 set (4c0a -> 4c1a -> 4d3f) is not run.
+    Injection 'enq_slit_bit18' (the arm taken as if bit 18 were set)"""
+    if m.s.flags.get('slit_check'):
+        if m.s.w1f[1] & (1 << 18) or 'enq_slit_bit18' in INJECTED:
+            raise Unreached('enqueue_goal: pstr %08x, the bit 18 arm (4c0a -> 4d3f) not run'
+                            % m.s.w1f[1])
     enqueue(m, m.x, m.label())
 
 
@@ -742,7 +752,7 @@ PSTR_EVENTS = 0xdf0000         # 4ccc's opda (SC2F a: df ror 16), tested by 4cd1
 CELL_201 = 0x201               # 4d00-4d01: R04 := 200 + 1 (u3_goals.SLICE_R04)
 
 
-def execute_slit(m):
+def execute_slit(m, code=None):
     """execute with the slit event pending (HELD 1150, 44 words; u3_goals
     cmp_execute_slit): 4cc1 calls 4cc5; pstr bits 18 (4cc5) and 21 (4cc6)
     clear, pstr & df0000 non-zero (4cd1: no return); the goal requeued on
@@ -750,7 +760,12 @@ def execute_slit(m):
     (1c2c, R03 := -1, R06 := n), {COD, label}, R12, R13, the old R14;
     R14 := {HOOKo, record}; R10 := {HOOKo, the next off R1b}; crr - 2 + 1
     (4cc0, 4cd4); R16 + 1 (4c11); R04 := {INT, 201} (4d00-4d01).  The event
-    stays pending (pstr, slit_check) for the code at 201."""
+    stays pending (pstr, slit_check) for the code at 201.
+
+    execute_external's twin (F4 seventh milestone, boot0 instruction 273,
+    HELD 79 words): the walk 4cdc-4c3a gives the code, 4cdf XR := pstr and
+    calls 4ce4 / 4ce5 (4cc5 / 4cc6's twins), 4ceb-4cf3 then the same requeue
+    (4cf4, 4d00-4d01, 4c0f-4c15) with code the walk's (code given)."""
     pstr = m.s.w1f[1]
     if pstr & (1 << 18) or pstr & (1 << 21):
         raise Unreached('execute: pstr %08x, the bit 18 / 21 arms (4cc7, 4ccd) not run' % pstr)
@@ -764,7 +779,9 @@ def execute_slit(m):
         m.setM(a + 1 + i, m.A(i))
     m.setR(3, (GOAL, M32))
     m.setR(6, (INT, n))
-    m.setM(a + 12, (COD, m.label()))
+    if code is None or 'eex_slit_label' in INJECTED:
+        code = m.label()
+    m.setM(a + 12, (COD, code))
     m.setM(a + 13, m.R(0x12))
     m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, m.R(0x14))
@@ -849,7 +866,12 @@ def empty_arm(m):
 @routine('execute_external')
 def execute_external_4cdc(m):
     reduction_end(m)
+    if m.s.flags.get('slit_check') and m.M(m.label())[0] == DREF:
+        raise Unreached('execute_external: the slit event pending with the cache filled'
+                        ' (4c30\'s return, then 4cdf) not run')
     code = external(m, cached=True)
+    if m.s.flags.get('slit_check'):
+        return execute_slit(m, code)
     crr = m.R(0x15)
     m.setR(0x15, (GOAL, (crr[1] - 2) & M32))
     m.jump(code)
@@ -872,8 +894,15 @@ def proceed_216c(m):
     m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
     top = m.R(0x14)
     if top[0] == ATOM:
-        raise Unreached('proceed: the ready stack is empty (21b2): its arm run only from'
-                        ' suspend (empty_arm), not modelled here')
+        # F4 seventh milestone (boot0 instruction 276, the proceed at 211
+        # after the merger goal at 210; HELD 40 words 216c-2170 21b2-21ba
+        # 2171-2173 2213-2224): 2170 goes to the empty arm 21b2 (the lower
+        # entry's top, as from suspend, HELD 1150.4), which returns to 2171:
+        # R16 - 1 and the dispatch.  Injection 'proceed_empty_off'
+        if 'proceed_empty_off' in INJECTED:
+            raise Unreached('proceed: the ready stack is empty (21b2), not run')
+        m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+        return empty_arm(m)
     a = top[1]
     m.setR(0x10, top)
     m.setR(0x16, (INT, m.R(0x16)[1] - 1))

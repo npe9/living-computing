@@ -102,8 +102,16 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # (unify.merger_vector): 257 -> 266; the stop is enqueue_goal with the slit
 # event pending (the held words alone stop at 4c08, shift_left not decided).
 # Before: 257, 2033 words, stop get_bound_value at e00039d2 (the vector arm)
-F4_PINNED = {'matched': 266, 'words': 2186, 'kinds': 55, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 266, 'e00039db', 'enqueue_goal')}
+# F4 seventh milestone (2026-12-09): the slit event pending at enqueue_goal
+# (4c08) and execute_external (4ce4 / 4ce5), the goal at 210 dispatched
+# (proceed's slit switch, $merger_unify), proceed's empty arm at 211,
+# put_vector (n 7), read_variable's imm row, collect_vector of a VECT6o:
+# 266 -> 377; the stop is scsi_command (test_unit_ready's command to the
+# FEP: the device, out of this run's scope; the held words alone stop at
+# 61fe, a read of memory never written).
+# Before: 266, 2186 words, 55 kinds, stop enqueue_goal at e00039db
+F4_PINNED = {'matched': 377, 'words': 3162, 'kinds': 64, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 377, 'e0003a82', 'scsi_command')}
 F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 'end_diff': 0,
                   'stop': ('pimf', 27, 'e0003cc1', 'create_shoen')}
 # --injections: each run in its own process; the summary fields it must
@@ -112,9 +120,25 @@ F4_BOOT_PINNED = {'matched': 27, 'words': 264, 'kinds': 18, 'order_diff': None, 
 # too; '_mode': a SYNTHETIC mode (--string-ops / --to-processor), pinned
 # by its verdict ('caught': the mode's own check fails).  Not caught, and so not pinned:
 # pimf_to_proc_any_pe (the other-PE arm: the held words stop at 4c75,
-# CNDF 1, before any compare; f4.md); code210_unlaid (decision 11: the
-# goal at 210 is enqueued at 257 but not dispatched before the stop at 266).
+# CNDF 1, before any compare; f4.md).  code210_unlaid is caught since the
+# seventh milestone (the goal at 210 dispatched at instruction 275).
 INJECT = {
+    'code210_unlaid': {'matched': 275, 'stop': ('pimf', 275, '00000210', '?'), 'end_diff': 0},
+    'off_enq_slit_shift': {'matched': 266, 'stop': ('ref/pu', 266, 'e00039db', 'enqueue_goal'), 'end_diff': 0},
+    'off_eex_slit_shift': {'matched': 273, 'stop': ('ref/pu', 273, 'e00039e2', 'execute_external'), 'end_diff': 7},
+    'off_eex_slit_frame': {'matched': 273, 'stop': ('ref/pu', 273, 'e00039e2', 'execute_external'), 'end_diff': 0},
+    'pimf_enq_slit_bit18': {'matched': 266, 'stop': ('pimf', 266, 'e00039db', 'enqueue_goal'), 'end_diff': 0},
+    'pimf_eex_slit_label': {'matched': 273, 'stop': ('DIFF', 273, 'e00039e2', 'execute_external'), 'end_diff': 1},
+    'pimf_proceed_empty_off': {'matched': 276, 'stop': ('pimf', 276, '00000211', 'proceed'), 'end_diff': 1},
+    'off_put_vector': {'matched': 335, 'stop': ('ref/pu', 335, 'e00036cb', 'put_vector'), 'end_diff': 5},
+    'off_pv_shift': {'matched': 335, 'stop': ('ref/pu', 335, 'e00036cb', 'put_vector'), 'end_diff': 4},
+    'off_pv_prior': {'matched': 335, 'stop': ('ref/pu', 335, 'e00036cb', 'put_vector'), 'end_diff': 3},
+    'off_pv_jr': {'matched': 335, 'stop': ('DIFF', 335, 'e00036cb', 'put_vector'), 'end_diff': 3},
+    'off_pv_multiway': {'matched': 335, 'stop': ('ref/pu', 335, 'e00036cb', 'put_vector'), 'end_diff': 2},
+    'off_pv_s2_imm': {'matched': 335, 'stop': ('ref/pu', 335, 'e00036cb', 'put_vector'), 'end_diff': 3},
+    'pimf_put_vector_off': {'matched': 335, 'stop': ('pimf', 335, 'e00036cb', 'put_vector'), 'end_diff': 0},
+    'off_rv_imm_row': {'matched': 370, 'stop': ('ref/pu', 370, 'e0003a7b', 'read_variable'), 'end_diff': 0},
+    'pimf_collect_v6_off': {'matched': 376, 'stop': ('pimf', 376, 'e0003a81', 'collect_vector'), 'end_diff': 0},
     'f4_jr_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
     'f4_jr_plus1': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 4},
     'f4_multiway_off': {'matched': 51, 'stop': ('ref/pu', 51, 'e0002358', 'new_string'), 'end_diff': 2},
@@ -137,7 +161,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 266, 'order_diff': 0},
+    'order_skip': {'matched': 377, 'order_diff': 0},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
     'pimf_big_r1f': {'matched': 51, 'stop': ('DIFF', 51, 'e0002358', 'new_string'), 'end_diff': 0},
@@ -292,7 +316,59 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # = W10, MDR1 := R19) keeps MDR2, so 248c R19 := {REFo, cell},
             # [cell] := the old head: the REFo's cell freed as 24a1-24a2
             # free switch_on_non_vector's (INFERENCE, word-scoped)
-            ('soc_cancel_mdr2', {0x248b}, 'CANCEL_KEEP_MDR2_WORDS'))
+            ('soc_cancel_mdr2', {0x248b}, 'CANCEL_KEEP_MDR2_WORDS'),
+            # F4 seventh milestone (2026-12-09): enqueue_goal with the slit
+            # event pending (boot0 instruction 266, after the merger vector
+            # arm's enqueue_goal_with_priority set pstr bit 16): 4c00 XR :=
+            # W1f (pstr), 4c01 goes to 4c08 on slit_check, 4c08 'xr
+            # shift_left d' (AS1F 3 / AS2F 1, ALF 3, EM2 c, CNDF 3; the ALU
+            # reads the XR 4c00 loaded, its own XR := R16 lands after), the
+            # sign = pstr bit 18, the form of execute's 4cc5 (rassy's 'xr
+            # shift_left N', HELD-SOURCE name; the operation INFERENCE).  Bit
+            # 18 clear: 4c09's conditional jump back to 4c03, the plain
+            # enqueue (crr - 1 at 4c09, the record 4c03-4c07): the event
+            # stays pending.  NOT discriminated: any amount but 15 (bit 16,
+            # the one set) gives the same run; bit 18 set (4c0a -> 4c1a ->
+            # 4d3f) NOT run.
+            ('enq_slit_shift', {0x4c08}, 'GSET_SHIFT_WORDS'),
+            # and execute_external with it pending (instruction 273): 4cdf XR
+            # := W1f and a call to 4ce4 (JMPF b on slit_check, as 4cc1),
+            # 4ce4 'xr shift_left d' / 4ce5 'xr shift_left a' (pstr bits 18
+            # / 21 on the sign: 4cc5 / 4cc6's twins, the same EM), then the
+            # requeue as execute's; the instruction ends at 4c15 with
+            # 4cdf's frame (return 4ce0) pending, as 4cc1's
+            # (END_PENDING_FRAMES).  NOT discriminated: the amounts, as
+            # 4cc5 / 4cc6 (any but 15 gives the same run).
+            ('eex_slit_shift', {0x4ce4, 0x4ce5}, 'GSET_SHIFT_WORDS'),
+            ('eex_slit_frame', {0x4ce0}, 'END_PENDING_FRAMES'),
+            # put_vector x, n (instruction 335, n 7): the size class as
+            # new_string's 1f07-1f0a, the same four words' twins: 320c 'xr
+            # shift_left 18' (GSET_SHIFT_WORDS, EM 60c0 as 1f07), 320d
+            # prior (PRIOR_WORDS, as 1f08), 320e DSTF e EM1 10 = jr
+            # (SPECIAL_DST_WORDS, as 1f09), 3210 goto 31c0 | jr
+            # (MULTIWAY_JR_WORDS, as 1f0a); 320d's S2 select d with WRBF
+            # set = the immediate EM3 (S2_IMM_WRBF_WORDS: rassy sc2f/8 arm d
+            # prints hex(EM3), HELD-SOURCE, as 4c5f): YR := 7.  n 7 takes
+            # 31c5 -> 333d, the size-7 pop: only n 7 discriminated by the
+            # run (other sizes raise in pimf)
+            ('pv_shift', {0x320c}, 'GSET_SHIFT_WORDS'),
+            ('pv_prior', {0x320d}, 'PRIOR_WORDS'),
+            ('pv_jr', {0x320e}, 'SPECIAL_DST_WORDS'),
+            ('pv_multiway', {0x3210}, 'MULTIWAY_JR_WORDS'),
+            ('pv_s2_imm', {0x320d}, 'S2_IMM_WRBF_WORDS'),
+            # read_variable on an element held as VECTo (instruction 370, the
+            # put_vector's long vector read back): 34a1's dereference set-up
+            # (EM1 2d, EM2 1e) gives the 'imm' row, 3490 (pu.DEREF_IMM_WORDS;
+            # the row order INFERENCE as the 'other' / 'refo' / 'refx' rows)
+            ('rv_imm_row', {0x34a1}, 'DEREF_IMM_WORDS'),
+            # the wake's middle unlink (0aa9 -> 0ab0's case on the ring
+            # block's cell 0, the row 0ab8 / 0ab9: a block whose cell 0 is an
+            # MHOOK, not at its variable's head): 0ab8's S2 select d with
+            # WRBF set = the immediate EM3 (S2_IMM_WRBF_WORDS, rassy sc2f/8
+            # arm d prints hex(EM3), HELD-SOURCE; pu.py's own census names
+            # 0ab4-0abc among the 21 such words): YR := 3, so 0ab9 writes
+            # [W1d + 3], the newer block's ring cell
+            ('mid_unlink_s2', {0x0ab8}, 'S2_IMM_WRBF_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -310,7 +386,8 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
 #               Mrbof(reg))); VPIM gives INTo (s_TurnMRBoffIfAtomic).  Met
 #               at a reached shape: boot0 instruction 177 (A3 a REFx).
 F4_FOLLOW = ('gi_mrb_reg',)
-F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('label', None)}
+F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('label', None),
+            'put_vector': ('c16', None)}
 
 
 def apply_f4():
@@ -497,6 +574,8 @@ def held_alone(p, pc):
     """the held words on the instruction the model stops at (not compared):
     -> 'N words' or 'STOP reason'"""
     p.ir, p.pc = p.mem.get(pc), pc
+    if p.ir is None:
+        return 'STOP the instruction cell %08x never written' % pc
     if STOP_FORM_NONE[0]:
         try:
             SU.FORMS.setdefault(SU.base(SU.decode(p)), (None, None))
@@ -678,7 +757,8 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'wait_atom_reg_x', 'bind_hook_off', 'wait_vect_pass_off', 'collect_v2_off',
            'collect_v3_off', 'wmv_int_off', 'prs_other_reg_off', 'read_refx_atomic_off',
            'two_ref_off', 'crr_tag_goal', 'walk_r03_plain', 'wait_unbound_off',
-           'put_int_no_sign', 'merger_vect_off'):
+           'put_int_no_sign', 'merger_vect_off', 'enq_slit_bit18', 'eex_slit_label',
+           'proceed_empty_off', 'collect_v6_off', 'put_vector_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

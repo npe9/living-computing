@@ -421,7 +421,7 @@ PINNED = {
     # 'sweep', all identical
     # F5 second batch (2026-12-09): the pkt group's words in too (MODE 7;
     # 21454 / 2101 / 46321 with blt and fam alone, F4 fifth)
-    'sweep_on': (21501, 2054, '7fff', 46470),        # 46471 before F4 fifth (248b)
+    'sweep_on': (21508, 2047, '7fff', 46490),        # F4 seventh: 4c08, 4ce4-4ce5, 320c-3210, 0ab8 in the fam group (was (21501, 2054, '7fff', 46470)); 46471 before F4 fifth (248b)
     # F5 second batch: u3e_packet.PROBES (F3 (C), the packet group: each a copy
     # of u3e's state at 1157, OURS order, with PACKET_* admitted, MODE 4), in
     # name order event_arm, event_arm_c9, poll, poll_empty, receive,
@@ -433,7 +433,7 @@ PINNED = {
     # applied): u3e's boot that starts it (23910 words), the 257 matched
     # instructions (2033 words, f4_count.F4_PINNED), the held words alone on
     # the stop (136 words)
-    'f4_count': (26098, 1, '4c08', 2287),   # decision 11 (code 210, the merger vector arm): 266 matched, the held words stop at 4c08 (was (26079, 0, None, 2230))
+    'f4_count': (27030, 0, None, 2950),     # F4 seventh: 377 matched, played up to instruction 369's 3439 (CUTS_PINNED; was (26098, 1, '4c08', 2287), decision 11's 266)
     # ipl:boot/0: the boot (23910) and 27 instructions (264 words, 0da3's ADF 3)
     'f4_boot': (24174, 0, None, 707),       # decision 11: code 210's two cells laid (was 705)
     # f4_segments.SEG_PINNED's 13 segments (F4 fourth milestone, merged
@@ -454,12 +454,12 @@ PINNED = {
     # added; 100, 942, 2980, 233500 further: the MHOOK projection, 3de7's
     # root foster parent), every word and stop equal; 3498 and 3deb no
     # longer reached.  Before: (70243, 10, '2212,2442,30c1,3364,3498,3deb,4d82,4e8a', 105641)
-    'f4_seg': (77246, 11, '2212,2442,30c1,3364,4c08,4d82,4e8a', 110195),   # decision 11: segments 0, 74, 185 to 4c08 (was (76857, 8, '2212,2442,30c1,3364,4d82,4e8a', 109970))
+    'f4_seg': (80175, 8, '2212,2442,30c1,3364,4d82,4e8a', 112184),   # F4 seventh: segments 0, 74, 185 past 4c08, played up to 3439 (CUTS_PINNED; was (77246, 11, '2212,2442,30c1,3364,4c08,4d82,4e8a', 110195))
 }
 # distinct microaddresses the Bluespec PU executed in lockstep (every run
 # but the sweep; equal to pu_coverage.COVERAGE_PINNED since check_pu and
 # u2_append are replayed, U3e first item)
-BSV_COVERAGE_PINNED = dict(img2_run=1986, psi_run=0)   # merged with F4 sixth (21 segments, the MHOOK projection): 1986; F5 second batch merged with F4 fifth: 1945; F5 second batch (the pkt probes): 1893; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
+BSV_COVERAGE_PINNED = dict(img2_run=2026, psi_run=0)   # F4 seventh (the slit arms, put_vector, the counted run to 3439): 2026; merged with F4 sixth (21 segments, the MHOOK projection): 1986; F5 second batch merged with F4 fifth: 1945; F5 second batch (the pkt probes): 1893; F4 fifth milestone (17 segments, S_TAG_MAR2): 1776; F5 on F4's fourth milestone (13 segments): 1724; F5 first batch: 1623 (na_run, f4_count, f4_boot, f4_seg; not sweep_on); Follow firmware (2026-12-07): 1220, u3e stops at 475, the old boot run second; F3 (C) past 4828: 1187, START's 2056-2061 clears (with 2099-209e, 209b); PROBE 202: 1170, halt's 0ef0-0efb (9 words); F3 (C), past 1152: syspsi 0 (1152 no longer reaches the trap entry 6c07); F3 (C) continued: 1161 / 6, the first syspsi words (1152 switch_on_non_vector's unbound arm, 6c07 .. 6c81; psi_run 0 before); 1098 before F3 (C) continued, 1078 before F3 (C) enqueue_goal_with_priority, 1084 before the F1 close (pu_coverage.py: the copying arm lost, the reuse arm gained), 1079 before U3e step 21, 1058 before U3e step 20, 1026 before U3e step 19, 985 before U3e step 18, 914 before U3e step 17, 890 before U3e step 16, 876 before U3e step 15, 871 before U3e step 14, 851 before U3e step 13, 837 before the merger replacement, 793 before step 12, 596 before ALF 2, 609 before U3e step 4, 635 before step 5, 643 before step 6, 698 before step 7, 708 before step 8, 747 before step 9, 771 before step 10, 781 before step 11
 
 # script ops ([63:56]); [55:48] index, [47:44] kind, [43:40] aux,
 # [39:32] tag, [31:0] value
@@ -982,9 +982,37 @@ def finish(r):
         r.pending = None
 
 
+# F4 seventh milestone (2026-12-09): readings ref/pu holds that the Bluespec
+# PU does not mirror yet (the F5 catch-up, docs/pu_fast_plan.md decision 2;
+# bsv/*.bsv is not edited outside it).  A recorded run is played up to the
+# word before the first that uses one; the rest of that run is not played
+# (Rec.cut, printed by record and kept in cuts.txt).  The uses:
+#   deref_setup  pu.DEREF_SETUP_WORDS (F3 family (G), synth_data: 3439, read_atom's
+#                set-up with CNDF 7 EM1 2f outside JMPF 0); PimKl1Pu.bsv sets
+#                TDAR only for JMPF 0 EM1 2d
+#   deref_imm    pu.DEREF_IMM_WORDS (F4 seventh: 34a1's imm row, read_variable on a
+#                VECTo element); PimKl1Pu.bsv stops there ('imm row: read, not run')
+# Reached since the seventh milestone by f4_count (instruction 369, read_atom)
+# and f4_seg.00 / .01 / .03 (segments 0, 74, 185: the carried run).
+BSV_UNMIRRORED = ('deref_setup', 'deref_imm')
+# the runs cut, OBSERVED 2026-12-09: label -> (upc, use)
+CUTS_PINNED = {'f4_count': ('3439', 'deref_setup'), 'f4_seg.00': ('3439', 'deref_setup'),
+               'f4_seg.01': ('3439', 'deref_setup'), 'f4_seg.03': ('3439', 'deref_setup')}
+
+
 def install():
     oinit, oeval, ocommit = PU.PU.__init__, PU.PU.evaluate, PU.PU.commit
     odc = PU.PU.__deepcopy__
+    odref = PU.PU.deref_code
+
+    def dref(self, upc, x):
+        code = odref(self, upc, x)
+        if 'deref_setup' in BSV_UNMIRRORED and upc in PU.DEREF_SETUP_WORDS:
+            self._bsv_cut = 'deref_setup'
+        elif 'deref_imm' in BSV_UNMIRRORED and upc in PU.DEREF_IMM_WORDS \
+                and code == PU.DEREF_CODE['imm']:
+            self._bsv_cut = 'deref_imm'
+        return code
 
     def init(self, *a, **k):
         oinit(self, *a, **k)
@@ -1018,8 +1046,12 @@ def install():
 
     def evaluate(self, upc):
         r = self._ls
+        if getattr(r, 'cut', None):
+            return oeval(self, upc)     # BSV_UNMIRRORED: the rest of the run not played
+        self._bsv_cut = None
         if getattr(r, 'pending', None) is not None:
             uncommitted(self, r)
+        undo = (len(r.words), len(r.expect), r.pokes, r.init, dict(r.kinds))
         if self.mem is not r.mem and not r.words and r.label != '-':
             self.mem = r.mem = adopt(self.mem)      # F5: a projection's memory, before any word
         pk = r.pokes_for(self)
@@ -1034,9 +1066,19 @@ def install():
         r.words += pk
         r.words.append(word('EXEC', aux=int(upc == r.next), val=upc & 0xffff))
         r.base = snap(self)
+
+        def cut():
+            del r.words[undo[0]:]
+            del r.expect[undo[1]:]
+            r.pokes, r.init, r.kinds = undo[2], undo[3], undo[4]
+            r.cut = (upc & 0xffff, self._bsv_cut)
+            r.pending = None
         try:
             c = oeval(self, upc)
         except PU.Unmodelled as e:
+            if self._bsv_cut and r.label != '-':
+                cut()
+                raise
             r.expect.append('X %04x %s' % (upc & 0xffff, e))
             r.next = None
             raise
@@ -1047,12 +1089,17 @@ def install():
             r.errs.append('%04x %s: %s' % (upc & 0xffff, type(e).__name__, e))
             r.next = None
             raise
+        if self._bsv_cut and r.label != '-':
+            cut()
+            return c
         r.pending = c
         return c
 
     def commit(self, c):
         nxt = ocommit(self, c)
         r = self._ls
+        if getattr(r, 'cut', None):
+            return nxt
         pend = getattr(r, 'pending', None)
         if c is not pend and (pend is None or canon(c) != canon(pend)):
             raise Bad('a commit of a record this evaluate did not make')
@@ -1065,6 +1112,7 @@ def install():
 
     PU.PU.__init__, PU.PU.evaluate, PU.PU.commit = init, evaluate, commit
     PU.PU.__deepcopy__ = dcopy
+    PU.PU.deref_code = dref
 
 
 def record():
@@ -1317,6 +1365,12 @@ def write(d):
           ', '.join('%s %d words %d pokes' % (r.label, sum(1 for e in r.expect if e[0] == 'W'),
                                               r.pokes) for r in recs)))
     print('(pokes: script words between held words; initial-state words apart)')
+    with open(os.path.join(d, 'cuts.txt'), 'w') as f:
+        for r in recs:
+            if getattr(r, 'cut', None):
+                f.write('%s %04x %s\n' % (r.label, r.cut[0], r.cut[1]))
+                print('cut %s at %04x (%s: BSV_UNMIRRORED, the rest not played)'
+                      % (r.label, r.cut[0], r.cut[1]))
     for r in recs:
         if r.errs:
             print('%s: %d words not played (ref/pu raises a Python error): %s'
@@ -1339,6 +1393,18 @@ def compare(d, simout):
         f = ln.split()
         pokes[f[0]] = (int(f[2]), f[3] if len(f) > 3 else '')
     bad = 0
+    cuts = {}
+    if os.path.exists(os.path.join(d, 'cuts.txt')):
+        for ln in open(os.path.join(d, 'cuts.txt')):
+            f = ln.split()
+            cuts[f[0]] = (f[1], f[2])
+    if cuts != CUTS_PINNED:
+        bad += 1
+        print('FAIL lockstep cuts (BSV_UNMIRRORED) moved: %s, pinned %s' % (cuts, CUTS_PINNED))
+    else:
+        print('lockstep cuts (BSV_UNMIRRORED, the rest of the run not played): %s'
+              % (', '.join('%s at %s (%s)' % (k, a, b) for k, (a, b) in sorted(cuts.items()))
+                 or 'none'))
     ex = set()
     tot = {}                    # group -> [words, stops, stop upcs, pokes, kinds, instances, failed]
     for name in labels:
