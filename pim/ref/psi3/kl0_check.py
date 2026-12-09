@@ -617,7 +617,9 @@ def float_state(rows):
 # (run, equal, differ, FINDING, stop, shapes, shapes all equal, held word paths)
 MUL_WORDS = '11ad 11ae 1412 1413 1414 141a 141b 141c 141d'
 PINNED = {
-    'pmi 21 GVART': (70, 28, 0, 0, 42, 5, 1, '0454 0455'),
+    # Utter's less_than with an unbound operand (2026-12-09): 70 -> 71
+    # run, 28 -> 29 equal (the census rows that run on, below)
+    'pmi 21 GVART': (71, 29, 0, 0, 42, 5, 1, '0454 0455'),
     'pmi a3 PVALT': (196, 196, 0, 0, 0, 6, 6, '0c02'),
     'pmi a7 PINT': (42, 42, 0, 0, 0, 2, 2, '0806'),
     'blt 40 ADD': (61, 40, 0, 0, 21, 2, 1, '1120 1121'),
@@ -663,7 +665,12 @@ SYNTH_REFUSED_PINNED = {}
 # Utter (2026-12-09): 24,718 / 1,489 -> 24,860 / 1,534, kinds unchanged;
 # the census rows that run further (6c into c7, a6 A != Y, blt 63;
 # psi/test_kl0.py test_census); only blt 48's samples traced (above)
-PINNED_TOTAL = (24860, 98, 1534)     # executed, kinds executed, executed with a form
+# Utter's less_than with an unbound operand (2026-12-09): 24,860 / 1,534
+# -> 24,883 / 1,538, kinds unchanged: the 4 census rows that run on
+# (psi/test_kl0.py test_census: up_down_icon code/4, scsi_common_if
+# create/3, /4, list_index_buffer get_partial_contents/4); of the 4 new
+# samples with a form, one pmi 21 GVART (equal)
+PINNED_TOTAL = (24883, 98, 1538)     # executed, kinds executed, executed with a form
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 32, 32,
                'STOP @59: pmi 2a GLIST, no set-up form')]
 

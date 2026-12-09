@@ -1,0 +1,25 @@
+% SCAFFOLDING stand-in for SIMPOS's class `superior_window`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the superiors).
+% DISC (IFS No.50, 2026-12-09): disp_win.esp make_parent_window/4
+% (`:create(#superior_window, [size(W,H)], Parent)`, the screen's size),
+% make_interp/7, make_intrap/7, make_allpw/4 (`[nature([with_superior_
+% input_buffer]), superior(Parent), size(..), position(..)]`); context.esp
+% select_disp/1 reads it with read/3 (`:read(Parent, Window, Code)`, the
+% inferiors' input, with_superior_input_buffer).
+%
+% THE NATURE LIST IS INFERENCE: standard_superior_window.esp's without
+% labeled_sash: window.md §1.6 has both superior_window and
+% labeled_superior_window, so the plain one is taken as the one without
+% a label (TM-125 p8 4.1 "the window which can have the sub-windows").
+% It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class superior_window has
+
+nature
+        as_superior,
+        as_input,
+        inferior_window;
+
+end.

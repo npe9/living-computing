@@ -1104,7 +1104,22 @@ UNWITNESSED_GOALS = {'@<', '@>', '@=<', '@>=', '=..'}
 # `==`, the first argument first).  In the held test-and-branch form,
 # :786/:790's `equal(OPE,'='),!,` give `blt f0 03 07 09` @bb0/@bbc next to
 # :782's `OPE == 'and',!,` as `blt f2 03 07 09` @ba4 (espc emits no f0/f2)
-COMPARE_BUILTINS = {('equal', 2): '=='}
+COMPARE_BUILTINS = {('equal', 2): '==',
+                    # disc (IFS No.50, 2026-12-09): less_than(X, Y) by
+                    # name, DATA/TOSSFTB99.esp:5360-5376 `less_than(A,10)`.
+                    # PRINTED: less_than(X,Y) is the predicate `X < Y`
+                    # generates (program-e.tex:7165; TM-388 p.67 "X < Y
+                    # ... less_than(X, Y)"), so compiled as `X < Y` (blt
+                    # 66, KNOWN-PLAINTEXT row 66).  The call by name is
+                    # the same instruction: KNOWN-PLAINTEXT, kappa2
+                    # kappaHLC_struct make_schema_attri_cu/7 and
+                    # make_schema_attri_group_cu/8 compile exact with it
+                    # (test_espc test_kappa2).  A class's own local
+                    # less_than/2 is a call (LOCAL_FIRST below, OURS)
+                    ('less_than', 2): '<'}
+# names in COMPARE_BUILTINS a local predicate of the same name and arity
+# overrides (OURS: as add/3; equal/2 kept as it was)
+LOCAL_FIRST = {('less_than', 2)}
 # built-ins written by name that are an arithmetic macro: Y = X op 1.
 # increment/2 KNOWN-PLAINTEXT (MENDELS's create step drives, 2026-11-28):
 # kappa2 hash.esp:312 `increment(N,N1)` is held as kappa##pb_hash_stack
@@ -2833,7 +2848,8 @@ class ClassCompiler:
             x, y, z = (classify(a, u) for a in args)
             r = ('arith', ARITH3_BUILTINS[(f, len(args))], x, y)
             return [Goal('unify', left=z, right=r, vars=self.vcount([z, r]))]
-        if (f, len(args)) in COMPARE_BUILTINS:
+        if (f, len(args)) in COMPARE_BUILTINS and not ((f, len(args)) in LOCAL_FIRST
+                                                      and (f, len(args)) in self.locals_):
             l, r = classify(args[0], u), classify(args[1], u)
             op = COMPARE_BUILTINS[(f, len(args))]
             fresh = never_bound_identity(t, outside) if op in NEVER_BOUND_OPS else set()

@@ -109,8 +109,8 @@ SEG_LIMIT = 20000               # instructions per segment (a START-LIMIT past i
 # inside the carried run's reach (0..101, where pimf's order is
 # pimm.py's), so the gate compares their pc sequences with it.
 SEG_PINNED = {
-    0: (0, 266, 'GAP', 'pimf', 'enqueue_goal'),             # = the carried run (gate); decision 11: code 210, the merger vector arm
-    60: (74, 192, 'GAP', 'pimf', 'enqueue_goal'),        # = the carried run from 74 (gate)
+    0: (0, 377, 'GAP', 'pimf', 'scsi_command'),             # = the carried run (gate); 7th: the slit event's arms, code 210 run, put_vector (was 266 enqueue_goal)
+    60: (74, 303, 'GAP', 'pimf', 'scsi_command'),        # = the carried run from 74 (gate; 7th, was 192 enqueue_goal)
     300: (366, 5, 'START-LIMIT', 'pimf', 'otherwise'),      # past suspend on a REFx variable (4th)
     942: (942, 62, 'GAP', 'pimf', 'get_bound_value'),       # the two-noting suspend, read_eagerly's walk (6th): boot0's stop
     1282: (1282, 101, 'GAP', 'pimf', 'collect_vector'),     # through collect_value / wait arms (4th)
@@ -126,7 +126,7 @@ SEG_PINNED = {
     100: (104, 17, 'GAP', 'pimf', 'put_reused_structure'),  # past switch_on_non_vector (4th), the MHOOK projection (6th)
     61000: (61113, 141, 'GAP', 'ref/pu', 'new_atom'),       # 4e8a, the atom supply (decision 8)
     233500: (233586, 31, 'GAP', 'pimf', 'put_reused_structure'),  # past wait_vector_N on a REF (4th), write_marked_value (5th), MHOOK (6th)
-    185: (185, 84, 'GAP', 'pimf', 'enqueue_goal'),       # through the MHOOK projection (6th; was 18, 1d20 unwritten)
+    185: (185, 195, 'GAP', 'pimf', 'scsi_command'),       # through the MHOOK projection (6th; was 18), the slit arms (7th; was 84)
     455: (455, 119, 'GAP', 'pimf', 'new_string'),           # through the MHOOK projection (6th; was 12)
     60000: (60013, 216, 'GAP', 'pimf', 'wait_nil'),         # through the MHOOK projection (6th; was 50)
     3353: (3353, 12, 'GAP', 'pimf', 'get_bound_value'),     # a merger output hooked (multi_hook_dup_ok's)
@@ -137,20 +137,22 @@ SEG_PINNED = {
 # milestone's: spread 195 / 77 GAP / 77 DIFF / 41 START-LIMIT / 43,999,
 # distinct 1,028 / 160 / 313 / 26,148 matched, 182 rows; the fifth's:
 # spread 116 / 30 / 49 / 155,176, distinct 971 / 188 / 342 / 48,636, 185
-# rows; this, the sixth's with decision 11, OBSERVED 2026-12-09): 'spread' = the
+# rows; the sixth's with decision 11: spread 195 / 129 / 62 / 4 / 156,595,
+# distinct 1,177 / 221 / 103 / 70,938, 205 rows; this, the seventh's,
+# OBSERVED 2026-12-09, 367 s wall at --jobs 8): 'spread' = the
 # 201 starts of sweep_starts() (195 goal starts); 'distinct' = the first
 # goal start of every goal code the route starts (1501: all of them)
-SWEEP_PINNED = {'segments': 195, 'GAP': 129, 'DIFF': 62, 'START-LIMIT': 4, 'matched': 156595,
+SWEEP_PINNED = {'segments': 195, 'GAP': 129, 'DIFF': 62, 'START-LIMIT': 4, 'matched': 156718,
                 'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
-                'distinct': 1501, 'd_GAP': 1177, 'd_DIFF': 221, 'd_START-LIMIT': 103,
-                'd_matched': 70938, 'd_rows': 205,
-                'd_top': ('switch_on_non_list: a REFo to a LISTx', 69)}
+                'distinct': 1501, 'd_GAP': 1151, 'd_DIFF': 239, 'd_START-LIMIT': 111,
+                'd_matched': 89213, 'd_rows': 209,
+                'd_top': ('get_bound_value: the merger\'s other foster parent (3de7)', 70)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
 # --segments-injections: each breaks one projected field; the pinned
 # segments (by start) that must then FAIL (OBSERVED 2026-12-08; re-run 2026-12-09)
 PROJ_INJECT = {
-    'args_shift': (100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1]
+    'args_shift': (60, 100, 185, 455, 942, 985, 1282, 2000, 2980, 3353, 17429, 21088, 30000, 60000, 61000, 69924, 233500, 516267),  # A[i] := pimm.py's A[i + 1] (60 added, F4 seventh: it now runs 74 -> 303)
     'r15_int': (100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924),   # crr keeps the boot's INT tag
     'no_ready': (100, 300, 942, 1282, 2980, 60000, 61000, 67565, 69924, 233500),  # no ready chain: the idle goal reached
     'free_tags_boot': (1282, 61000, 69924),          # R19 / R1a keep the boot's REFo tag

@@ -4,6 +4,7 @@ put_constant).  See pimf.py for the labels."""
 import pimf
 from pimf import routine, Unreached, fmt, M32, INT, ATOM, LIST, REF, REFx, UNDF, STRG, CDESC, VECT0, COD
 from guards import FREE_STAMP, sderef, free_refo, fail_alt
+from state import MHOOK
 
 
 def int_operand(m, n):
@@ -110,6 +111,15 @@ def collect_value_3000(m):
         return
     if 'collect_value_off' in pimf.INJECTED:
         raise Unreached('collect_value of %s' % fmt(w))
+    if 'cval_seventh_off' not in pimf.INJECTED:
+        # F4 seventh milestone (the distinct sweep's collect_value GAPs):
+        # the empty vector VECT0o: nothing (f4_arms cval_vect0o, HELD 2
+        # words 3010 3026); a REFo to an MHOOKed variable: nothing, as to an
+        # unbound one (cval_refo_mhook, HELD 8 words 3010 303a 30c5-30c9 303b)
+        if w[0] == VECT0:
+            return
+        if w[0] == REF and m.M(w[1])[0] == MHOOK:
+            return
     if w[0] == LIST:
         h = m.R(0x1a)
         m.setM(w[1], h)
@@ -171,6 +181,15 @@ def collect_vector_3016(m):
         # F4 second milestone (boot0 instruction 190, HELD: 3012 -> 306b ->
         # 3078-307c): a VECT3o onto the size-3 list (10 : 3), as size 4's
         head = 0xa0000003
+        old = m.M(head)
+        m.setM(head, (VECT0 | 1, w[1]))
+        m.setM(w[1], old)
+        return
+    if w[0] == VECT0 + 12 and 'collect_v6_off' not in pimf.INJECTED:
+        # F4 seventh milestone (boot0 instruction 376, HELD 7 words: 3012
+        # -> 306e -> 3078-307c): a VECT6o onto the size-6 list (10 : 6), as
+        # sizes 3 / 4 (and collect_value's VECT6o)
+        head = 0xa0000006
         old = m.M(head)
         m.setM(head, (VECT0 | 1, w[1]))
         m.setM(w[1], old)

@@ -165,7 +165,8 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
-| [`readme/utter.md`](readme/utter.md) | 169 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; stops at the held knowledge_evaluater's less_than on an unbound variable (2026-12-09) |
+| [`readme/utter.md`](readme/utter.md) | 211 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; stops at the held knowledge_evaluater's less_than on an unbound variable (2026-12-09) |
+| [`readme/disc.md`](readme/disc.md) | 160 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; stops at preio_for_display's unbound create (decision); OURS display stage to the chapter (2026-12-09) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
@@ -299,10 +300,22 @@ RUNS-NO-ORACLE (the manual prints XX). Page:
 templates run USAGE 1-4.2 (the debugger, `:start(#tt_top_level).`,
 sit_go.txt, current_goal_and_plan from the editor's menu); the first
 turn runs to `utterances=` `[inform(system,user,$node)]`
-(RUNS-NO-ORACLE: no printed dialogue), then stops in the held
-knowledge_evaluater, a less_than on an unbound variable the held source
-leaves there (FINDING; an owner decision). Page:
+(RUNS-NO-ORACLE: no printed dialogue). The held knowledge_evaluater
+compares an unbound variable the held source leaves there (FINDING);
+blt 66 takes it as the less (TM-388 p.68, PRINTED), so the generator
+gets an empty input and stops in the held fts##estimate (an index
+outside an empty vector). Page:
 [`readme/utter.md`](readme/utter.md); test `test_utter.py`.
+
+**DISC** (IFS No.50, 2026-12-09), the fifth: the archive compiles whole
+(90 classes, four packages). INSTALL 3's second route (bun_cut, "file ->
+pool", through) runs the held analysis chain; the three files it writes
+again are the archive's 1992 copies text for text but a final newline
+(RUNS-MATCHES). It stops where the held preio_for_display opens a file
+with an unbound name (owner decision). An OURS display stage (`run
+--ours`) draws the display and takes a chapter number, then stops in the
+held candidate menu (a width in dots used as characters). Page:
+[`readme/disc.md`](readme/disc.md); test `test_disc.py`.
 
 **Open items** (espc's silent drops, unnamed KL0 opcodes, the after-demon
 order, the class `class`, the library and symbolizer, unwitnessed

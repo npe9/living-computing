@@ -189,8 +189,28 @@ class Census(unittest.TestCase):
         # csp_boot_redio_back_window create/3 refuses further on (directory
         # retrieve/3, no file system); state_pe stop/3 refused -> success
         # and run/3 on to an unbound receiver (blt 63 now a row)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10348, 278))
-        self.assertEqual(dict(out), {'success': 3415, 'failure': 1206, 'refused': 5700, 'step limit': 26,
+        # DISC (2026-12-09, row by row against the tree without the three
+        # new stand-in classes superior_window, choice_window_with_no_execute
+        # and menu_with_superior_input_buffer): the four pimmcsp classes
+        # built on them get rows, 161 new (csp_break_superior_window 63,
+        # csp_inspector_menu 62, csp_boot_choice_window 18, which had no
+        # row before: 279 classes, csp_break_choice_menu 18); 12 rows
+        # change: 9 sends that refused at csp_break_superior_window (the
+        # class not loaded) now stop at directory retrieve/3 (no file
+        # system: csp_command, csp_default_pes, csp_micro_break, csp_pe,
+        # csp_pes and the pseudo_ ones), 3 at a slot constant
+        # (csp_break_superior_window, csp_inspector_menu activate/1, read)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10509, 279))
+        # Utter, less_than with an unbound operand (2026-12-09, row by row
+        # against the tree before it, variable names normalised: 69 rows,
+        # nothing else): blt 66 / 67 take an unbound operand as the less
+        # (TM-388 p.68, PRINTED; kl0.Machine._unbound_least).  64
+        # dec_to_hex/3 rows (not_less_than on 255 and an unbound
+        # argument), packet set_size/2 and random_set/3 refused -> failure;
+        # paint/5 refused -> success; transfer/8 and get_point_value/4 stop
+        # later (window_pane graphics_refused/2, standin)
+        # DISC (above): 3,530 / 1,296 / 5,656
+        self.assertEqual(dict(out), {'success': 3530, 'failure': 1296, 'refused': 5656, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -226,8 +246,12 @@ class Census(unittest.TestCase):
         # Utter (2026-12-09): its 328 rows and 7 changes (test_totals): run
         # +266, artefact +43, simpos +16, standin +4, files +1, opcode -2
         # (blt 63)
-        self.assertEqual(dict(cats), {'run': 4622, 'artefact': 5341, 'standin': 188, 'machine': 8,
-                                      'simpos': 40, 'files': 120, 'opcode': 29})
+        # Utter's less_than with an unbound operand (2026-12-09, the 69 rows
+        # in test_totals): run +67, artefact -69, standin +2
+        # DISC (2026-12-09): the 161 rows and 12 changes of test_totals:
+        # run +138, artefact +12, standin +2, files +9
+        self.assertEqual(dict(cats), {'run': 4827, 'artefact': 5284, 'standin': 192, 'machine': 8,
+                                      'simpos': 40, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

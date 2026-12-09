@@ -1,0 +1,90 @@
+% SCAFFOLDING stand-in for SIMPOS's class `choice_window_with_no_execute`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, §2.10: "The
+% ..._with_no_execute classes ... have no do_it item", INFERENCE there).
+% DISC (IFS No.50, 2026-12-09): disp_win.esp make_menu/5, the display's
+% "menu window" (`choice_list([{"chap.number : ",string,chap,2,"N",_},
+% {"para.number : ",string,para,2,"N",_}, {"data_input",boolean,border,
+% _,false,_}])`, nature([with_superior_input_buffer]), superior(Parent),
+% position(We,0)); then get_size/3, set_size/3, set_item_value/3
+% (context.esp).
+%
+% THE COMPOSITION IS INFERENCE: temporary_choice_window_with_no_execute
+% .esp's (KNOV) on the standard choice window instead of the pop-up one
+% (a choice window that is not temporary stays where it is put).
+% LABEL: INFERENCE (the composition; every body standard_choice_window's)
+
+class choice_window_with_no_execute has
+
+nature standard_choice_window;
+
+% :create(#choice_window_with_no_execute, Options, W) -- DISC: as
+% standard_choice_window's, and a position(X, Y) option is where the sheet
+% is put (disp_win.esp make_menu/5 puts it right of the execute menu,
+% position(We,0)).  The position is the superior's (TM-125 p8, an
+% inferior's position inside its superior); OURS: taken as a screen
+% position, the superior display_window's parent being the whole screen
+% at 0,0 (make_parent_window/4, `size(W,H)` of :get_size(#screen,..)).
+% LABEL: INTERPOLATED (option USAGE; body OURS)
+:create(Class, Options, W) :-
+        :create(Class, Options, 0, W),
+        positioned(Options, W),
+        superior_of(Options, W);
+
+local
+
+positioned([position(X, Y) | _], W) :- !, W!at := [X, Y];
+positioned([_ | Os], W) :- !, positioned(Os, W);
+positioned(_, _);
+
+superior_of([superior(S) | _], W) :- !, W!superior_w := S;
+superior_of([_ | Os], W) :- !, superior_of(Os, W);
+superior_of(_, _);
+
+instance
+
+% OURS representation: the superior given at create/3 (0: none); the
+% size set_size/3 asked for ([] none)
+attribute superior_w := 0, asked_size := [];
+
+% before :typed(W, 13) -- DISC: a text field's value, ended by RETURN,
+% goes to the superior's input buffer as Key(Value) from this window:
+% context.esp select_disp/1 reads `:read(Parent, Window, Code)` and takes
+% `execute(Class, #display_window!menu_w, chap(Chapter))` and
+% `para(Paragraph)`, the field's key its functor and the typed string its
+% argument (chap_menu_entry/2 gives it to :get_number(#symbolizer, ..)).
+% INSTALL 3 (3), HELD: "Input a chapter number and paragraph number for
+% display".  The form Key(Value) and that RETURN sends it: INFERENCE from
+% the held caller; the buffer entry as_superior.esp's input_data/6 (OURS).
+% LABEL: INTERPOLATED (selector the coordinator's typed/2; the delivery
+% INFERENCE from the held caller; body OURS)
+before:typed(W, 13) :-
+        K = W!editing, K \== 0, S = W!superior_w, S \== 0, !,
+        :get_item_value(W, K, V),
+        :input_data(S, W, {K, V}, 0, 0, 0);
+before:typed(_, _);
+
+% :get_item_value(W, Key, ^V) -- the field's current value (OURS helper,
+% the getter of set_item_value/3; window.md §2.10 names get_item_value/3
+% USAGE).  LABEL: INTERPOLATED (selector USAGE; body OURS)
+:get_item_value(W, K, V) :- value_of(W!values, K, V);
+
+local
+
+value_of([[K, V] | _], K, V) :- !;
+value_of([_ | R], K, V) :- value_of(R, K, V);
+
+instance
+
+% LABEL: INFERENCE (see the head): no do_it item
+attribute execute := no;
+
+% :set_size(W, Wd, Ht) -- DISC: disp_win.esp create_window/1 sets the menu
+% window's height to the execute menu's (`:set_size(Class!menu_w, Wm,
+% He)`).  The selector USAGE (window.md §2.1); the body OURS: the size is
+% kept (get_size/3 still gives the sheet's own layout, which has one
+% size: standard_choice_window.esp's look), nothing redrawn.
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:set_size(W, Wd, Ht) :- W!asked_size := [Wd, Ht];
+
+end.
