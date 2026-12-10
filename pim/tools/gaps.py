@@ -297,16 +297,16 @@ HAND = [
      'kanji_28 options'),
     # owner decisions of 2026-12-09 ("Do recommended"), not yet carried out
     # (DEC-disc-create and DEC-inside-size-units carried out 2026-12-09,
-    # psi/readme/disc.md)
+    # psi/readme/disc.md; TM-125 PDF p10 as_inside and Figure 5
+    # name the parts, not the units)
     ('DEC-raise-4ef2', 'boot', 'F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer',
      'BUILD', 'none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, '
      'a least-committal OURS table with a boot_assumptions.md row and an injection',
      'a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs', 'ref/pu/readme/f4.md',
      'exception table no held source writes'),
-    ('INF-prompt-pkl', 'infrastructure', 'PROMPT.pkl (PIMOS at the shell prompt) not on this machine', 'BUILD',
-     'none: MENDELS\'s tape (psi/mendels_tapes/doc.json) replays the last recording; not re-recorded since',
-     'the machine saved at the shell prompt again (bsv/README.md "The lockstep from a saved machine"), then tools/mendels_retape.py and the oracle suite --run',
-     'psi/readme/live_speed.md', 'PROMPT.pkl'),
+    # INF-prompt-pkl retired 2026-12-09: the owner chose a durable home for
+    # the checkpoints, ~/pim-checkpoints/ (PROMPT.pkl and LINK.pkl, with
+    # SHA256SUMS; docs/oracle_suite.md "The checkpoint")
 ]
 
 
@@ -334,10 +334,9 @@ ORDER = [
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init for '
      'peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table',
      ['BOOT-03', 'BOOT-08', 'BOOT-09', 'BOOT-10', 'BOOT-06']),
-    ('Stand-in citations the spot check failed: re-cite from the held manuals (cheap; '
-     'docs/simpos/standin_spotcheck_2026-12-09.tsv)', ['@SPOT']),
-    ('PROMPT.pkl rebuilt, MENDELS\'s tape re-recorded (stand-ins on its path changed since), then MENDELS\'s '
-     'next step: a net that ends (psi/MENDELS_STATE.md "Next")', ['INF-prompt-pkl', 'APP-S:mendels']),
+    ('MENDELS\'s last open items: the closed PIMOS windows left '
+     'on the PSI, a TSL formula in the spc pane (the manual names none: an owner decision) '
+     '(psi/MENDELS_STATE.md "Next")', ['APP-S:mendels']),
     ('U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 '
      '(split-phase read, the Bluespec S stage)', ['U4-2', 'U4-3']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian\'s other natures '

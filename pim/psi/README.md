@@ -157,7 +157,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmacs.md`](readme/pmacs.md) | 45 | The Pmacs reconstruction |
 | [`readme/mendels_link.md`](readme/mendels_link.md) | 460 | MENDELS history (2026-11-27): the KL1 and ESP halves linked, menus, mixins, the editors |
 | [`readme/mendels_title.md`](readme/mendels_title.md) | 738 | MENDELS history (2026-11-28): the load answer, the title, the FEP store, the Top Menu, create |
-| [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1898 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-04, newest last) |
+| [`readme/mendels_drives.md`](readme/mendels_drives.md) | 1964 | MENDELS: the create step's drives and after (2026-11-28 to 2026-12-04, newest last) |
 | [`readme/mendels_execute_plan.md`](readme/mendels_execute_plan.md) | 694 | MENDELS: the execute and simulation plan, E0-E4 (2026-12-03) |
 | [`readme/pmacs_program.md`](readme/pmacs_program.md) | 415 | The Pmacs program and the tutorial typed in it (P1, T5, T7; 2026-12-03): the swept window, typing and saving (a gap buffer), Fig. 6-3 as printed (hidden-part saves), the process form (Fig. 6-4), the Librarian's Print |
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 213 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
@@ -169,7 +169,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
 | [`readme/icotext.md`](readme/icotext.md) | 150 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened, the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI, owner decision open) |
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 134 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; stops at the first datagram port (owner decision open) |
-| [`readme/live_speed.md`](readme/live_speed.md) | 214 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
+| [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
 ## Current state, per topic

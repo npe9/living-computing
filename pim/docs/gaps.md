@@ -21,11 +21,10 @@ the source file has the detail.
 | apps SIMPOS | 16 | 0 | 0 | 16 |
 | apps other | 3 | 0 | 0 | 3 |
 | SIMPOS programs | 0 | 27 | 11 | 38 |
-| SIMPOS stand-ins | 3 | 124 | 0 | 127 |
+| SIMPOS stand-ins | 0 | 124 | 0 | 124 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| infrastructure | 1 | 0 | 0 | 1 |
-| **all** | **174** | **166** | **101** | **441** |
+| **all** | **170** | **166** | **101** | **437** |
 
 ## What next, in order (across tracks)
 
@@ -37,14 +36,13 @@ steps last; the WASM port last.
 1. F4 eighth milestone: the sweep's top stops (MC-F4-1..3: the merger's other foster parent, read_variable_without_deref under a shared structure, current_processor's unwritten cell); raise's exception table at 4ef2 by the owner's 2026-12-09 rule (held writer first, else a least-committal OURS table with its boot_assumptions row); then boot0 past scsi_command (377) and the next boot milestone, a counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones") (rows: `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `DEC-raise-4ef2`, `BOOT-01`)
 2. The SIMPOS-only applications past their owner-decision stops (disc done 2026-12-09): icotext at LAX/SAX (psi/readme/icotext.md), fuzclust at the datagram ports (psi/readme/fuzclust.md); then the next application by census cost (apps_plan.md §4) (rows: `APP-E:icotext`, `APP-E:fuzclust`)
 3. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table (rows: `BOOT-03`, `BOOT-08`, `BOOT-09`, `BOOT-10`, `BOOT-06`)
-4. Stand-in citations the spot check failed: re-cite from the held manuals (cheap; docs/simpos/standin_spotcheck_2026-12-09.tsv) (rows: 3 `SPOT-*` rows)
-5. PROMPT.pkl rebuilt, MENDELS's tape re-recorded (stand-ins on its path changed since), then MENDELS's next step: a net that ends (psi/MENDELS_STATE.md "Next") (rows: `INF-prompt-pkl`, `APP-S:mendels`)
-6. U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 (split-phase read, the Bluespec S stage) (rows: `U4-2`, `U4-3`)
-7. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian's other natures (S2), then the tutorial steps left in recreation_plan.md §1.2 (rows: `REC-S1`, `REC-S2`, `REC-S3`)
-8. The SIMPOS-only applications already running, to their manuals' end: txtstrct's structure display, utter past the knowledge_evaluater stop (owner decision, psi/readme/utter.md), knov's XX figures (rows: `APP-E:txtstrct`, `APP-E:utter`)
-9. PIMOS sweep: the one-row stops (apps_plan.md §2 item 1), then E1 speed for the undetermined rows (rows: `APP-S:rodin`, `APP-S:mmi`)
-10. Acquisition, owner letters (no contact by agents): the PU microassembler definition file and listings, pimm_patch.com / kl1pat.com, the JIS font terms, SAM and QUTE (rows: `MC-ACQ-1`, `MC-ACQ-2`, `BOOT-02`, `FONT-kanji24`, `REC-A3`, `REC-A4`)
-11. Deferred by the owner: multi-PE rows (E6), the board steps, the WASM port last
+4. MENDELS's last open items: the closed PIMOS windows left on the PSI, a TSL formula in the spc pane (the manual names none: an owner decision) (psi/MENDELS_STATE.md "Next") (rows: `APP-S:mendels`)
+5. U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 (split-phase read, the Bluespec S stage) (rows: `U4-2`, `U4-3`)
+6. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian's other natures (S2), then the tutorial steps left in recreation_plan.md §1.2 (rows: `REC-S1`, `REC-S2`, `REC-S3`)
+7. The SIMPOS-only applications already running, to their manuals' end: txtstrct's structure display, utter past the knowledge_evaluater stop (owner decision, psi/readme/utter.md), knov's XX figures (rows: `APP-E:txtstrct`, `APP-E:utter`)
+8. PIMOS sweep: the one-row stops (apps_plan.md §2 item 1), then E1 speed for the undetermined rows (rows: `APP-S:rodin`, `APP-S:mmi`)
+9. Acquisition, owner letters (no contact by agents): the PU microassembler definition file and listings, pimm_patch.com / kl1pat.com, the JIS font terms, SAM and QUTE (rows: `MC-ACQ-1`, `MC-ACQ-2`, `BOOT-02`, `FONT-kanji24`, `REC-A3`, `REC-A4`)
+10. Deferred by the owner: multi-PE rows (E6), the board steps, the WASM port last
 
 ## The stand-in audit (per method)
 
@@ -55,13 +53,13 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (122 files with methods) | 959 | 28 | 53 | 0 | 66 | 493 | 153 | 0 | 4 | 0 | 162 | 0 | block 937, group 22 |
+| ESP stand-ins (122 files with methods) | 959 | 28 | 53 | 0 | 66 | 492 | 154 | 0 | 4 | 0 | 162 | 0 | block 937, group 22 |
 | Python models | 121 | 2 | 1 | 0 | 4 | 62 | 21 | 0 | 0 | 0 | 31 | 0 | LABELS 72, docstring 32, module 17 |
 
 45 of the 167 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
-44 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 41, FAIL 3.
+44 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 44.
 Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026-11-24.md`.
 
 ## The rows
@@ -351,7 +349,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-A6 | A6 The FGCS'92 PIM/m benchmarks | ACQUIRE | verdict not; today: - | search the TRs for printed text before calling any of them lost. | `docs/recreation_plan.md` |
 | REC-A7 | A7 helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered) | RECONSTRUCT | verdict unknown; today: - | check new HELIC-II (IFS No.100) for helic2's files first (`apps_plan.md` §2). This is a check inside held archives, not recreation. | `docs/recreation_plan.md` |
 
-### SIMPOS stand-ins (127)
+### SIMPOS stand-ins (124)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -376,7 +374,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-basic_window | basic_window: 55 of 55 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 19, INTERPOLATED 1, INFERENCE 17, OURS 18 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/basic_window.esp` |
 | SI-binary_file | binary_file: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/binary_file.esp` |
 | SI-bitmap | bitmap: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/bitmap.esp` |
-| SI-boot_process | boot_process: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/boot_process.esp` |
+| SI-boot_process | boot_process: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/boot_process.esp` |
 | SI-buffer_region | buffer_region: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/buffer_region.esp` |
 | SI-cascade | cascade: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 10 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/cascade.esp` |
 | SI-choice_window | choice_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/choice_window.esp` |
@@ -479,9 +477,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-apps_simpos | apps_simpos: 19 of 19 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 12, INFERENCE 4, OURS 3 | the SIMPOS classes it models (lost) | `psi/apps_simpos.py` |
 | SI-librarian_simpos | librarian_simpos: 12 of 12 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 9, OURS 3 | the SIMPOS classes it models (lost) | `psi/librarian_simpos.py` |
 | SI-kl1graph_simpos | kl1graph_simpos: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3, OURS 1 | the SIMPOS classes it models (lost) | `psi/kl1graph_simpos.py` |
-| SPOT-basic_window_get_inside_size_3 | citation does not support the label: basic_window:get_inside_size/3 (TM-125 p8 as_inside, Figure 5) | BUILD | RECONSTRUCTED-FROM-MANUAL | re-cite from the held manual: PDF p8 / folio 8 (PDF p9) hold the manipulator menu and class list; '* as_inside ... does not include the border, label, and th... | `docs/simpos/standin_spotcheck_2026-12-09.tsv` |
-| SPOT-boot_process_request_3 | citation does not support the label: boot_process:request/3 (TM-100 p13, TR-056 p21 (boot process = the supervisor's own process)) | BUILD | INTERPOLATED | re-cite from the held manual: Neither calls it the supervisor's own process: TM-100 'goes under control of the supervisor, and acts exactly as an ordinary pr... | `docs/simpos/standin_spotcheck_2026-12-09.tsv` |
-| SPOT-basic_window_get_mouse_position_3 | citation does not support the label: basic_window:get_mouse_position/3 (IPSJ 36239 p5 (SCREENSHOT, window units)) | BUILD | RECONSTRUCTED-FROM-MANUAL | re-cite from the held manual: Screenshot (image) shows ':get_mouse_position(W, X, Y)' after ':set_inside_units(W, 1, 1)' but states no units; 'unit で割って使用' i... | `docs/simpos/standin_spotcheck_2026-12-09.tsv` |
 
 ### fonts (3)
 
@@ -565,9 +560,3 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | NNH-68 | EBG / EBL experimental systems | ACQUIRE | none (CITED-ONLY; reports on disk 0/2; ran on UNKNOWN) | the system's source or media from a holder (icot_software_survey.md §4) | `docs/named_not_held.md` |
 | NNH-69 | Occam-to-CMOS logic design support | ACQUIRE | none (CITED-ONLY; reports on disk 0/1; ran on UNKNOWN) | the system's source or media from a holder (icot_software_survey.md §4) | `docs/named_not_held.md` |
 | NNH-70 | Parallel PARI on KLIC | ACQUIRE | none (CITED-ONLY; reports on disk 0/1; ran on KLIC / UNIX (title)) | the system's source or media from a holder (icot_software_survey.md §4) | `docs/named_not_held.md` |
-
-### infrastructure (1)
-
-| id | gap | type | current fill (label) | closing evidence | source |
-|---|---|---|---|---|---|
-| INF-prompt-pkl | PROMPT.pkl (PIMOS at the shell prompt) not on this machine | BUILD | none: MENDELS's tape (psi/mendels_tapes/doc.json) replays the last recording; not re-recorded since | the machine saved at the shell prompt again (bsv/README.md "The lockstep from a saved machine"), then tools/mendels_retape.py and the oracle suite --run | `psi/readme/live_speed.md` |

@@ -212,3 +212,5 @@ the display's part a few hundred), against 40-215 thousand before.
   live_sessions frames pass unchanged. editor_text_buffer, coordinator,
   waiting_queue and post_queue are on MENDELS's path: re-record before
   relying on the tape.
+  (Done 2026-12-09: PROMPT.pkl rebuilt, docs/oracle_suite.md "The
+  checkpoint rebuilt"; all four MENDELS tapes re-recorded byte-identical.)

@@ -1,0 +1,36 @@
+{
+ "tests": [
+  "psi/test_mendels_drive.py::test_save_steps,test_save_live"
+ ],
+ "injections": [
+  {
+   "name": "drive_tsl_clicked_once",
+   "file": "psi/test_mendels_drive.py",
+   "old": "                     ('top', 'tsl'), ('top', 'tsl'), ('tsltitle', 'save'), ('type', 'pnet.tsl')]",
+   "new": "                     ('top', 'tsl'), ('tsltitle', 'save'), ('type', 'pnet.tsl')]",
+   "expect": [
+    "test_save_live",
+    "test_save_steps"
+   ]
+  },
+  {
+   "name": "drive_picks_graph_not_mdl",
+   "file": "psi/test_mendels_drive.py",
+   "old": "SAVE = EDGES_DOIT + [('popup', 0), ('popup', 1), ('popup', 2),",
+   "new": "SAVE = EDGES_DOIT + [('popup', 0), ('popup', 0), ('popup', 2),",
+   "expect": [
+    "test_save_live",
+    "test_save_steps"
+   ]
+  },
+  {
+   "name": "first_click_not_only_selects",
+   "file": "psi/standin/coordinator.esp",
+   "old": "\nclicked(Class, W, _, _) :- :select_window(Class, W);\n",
+   "new": "\nclicked(Class, W, X, Y) :- :left_click(W, X, Y), :select_window(Class, W);\n",
+   "expect": [
+    "test_save_steps"
+   ]
+  }
+ ]
+}

@@ -719,3 +719,30 @@ injections re-ran identical to the earlier pin: outcome, detail,
 instructions, reductions and output. The deadlock-detection pin (run
 full2, 529 s at 6 jobs, load average over 100) used the same e234
 checkpoint.
+
+**The checkpoint rebuilt (2026-12-09).** The e234 pickle was gone
+(scratch cleared), so PROMPT.pkl was made again on master d14ac64a,
+the two commands of `bsv/README.md` "The lockstep from a saved machine":
+
+    python3 ref/pimm/longrun_ipl.py --reference --save LINK.pkl
+    python3 ref/pimm/longrun_ipl.py --load LINK.pkl --go --fep --save-prompt PROMPT.pkl
+
+- LINK.pkl: 772 s on a shared machine; PASS, 20 files loaded and linked,
+  10,032 atoms, 480 modules, 20 comments, heap 76,318,749 cells (73,594,186
+  on 2026-11-24: the merger replacement and the F4 changes since);
+  1,140,020,832 bytes, sha256 0f15d680de0a....
+- PROMPT.pkl: PASS, `Shell>> ` after 8,558,059 instructions, 711 goals
+  waiting, 126 FEP commands; 1,207,282,035 bytes, sha256 ae5b1415f2b2....
+- Kept in session d9ffc979's scratchpad `pkl/` only (not durable:
+  scratch is cleared; a durable place is an owner decision, gap row
+  INF-prompt-pkl). Pickle bytes are not
+  claimed to be reproducible; the checks below are what is pinned.
+- Accepted: `oracle_suite.py --run` (PyPy, 6 jobs) ran all 138; against
+  `docs/oracle_suite_results.json` every outcome, instruction count,
+  goal instruction count, reduction count and output is the same. Five
+  details differ, each only in a heap address inside the refusal text
+  (prio, s_kl1cmp, t_b_pri_pro, t_b_pri_s, t_g_logic: `at 84628908` now
+  `at 88753472` and the like), since the heap is laid out larger. The pin
+  was not rewritten (it carries the port injections, not re-run here).
+- The four MENDELS tapes re-recorded from it are byte-identical
+  (`psi/readme/mendels_drives.md` "TSL [7] mdl and [8] save").

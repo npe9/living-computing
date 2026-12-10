@@ -254,10 +254,12 @@ attribute drawings := [];
 :reshape(W, X, Y, Wd, Ht) :- moved(W, X, Y, Wd, Ht);
 
 % INTERPOLATED (selector USAGE window.md §2.1, SCREENSHOT IPSJ 36239 p5;
-% meaning PROSE TM-125 p8 as_inside, Figure 5; body OURS): the inside
-% size, the outer size less the border, label and margins that are on.
-% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p8 as_inside and Figure 5; the
-% sizes of the parts OURS, see the head)
+% meaning PROSE TM-125 PDF p10 (folio 9) as_inside, "the part of window
+% which does not include the border, label, and the margins", and
+% Figure 5; body OURS): the inside size, the outer size less the
+% border, label and margins that are on.  The page states no units.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p10 as_inside and
+% Figure 5; the sizes of the parts OURS, see the head)
 :get_inside_size(W, Iw, Ih) :- W!inside_in == dots,
         insets(W, L, T, R, B),
         Iw = W!w - L - R, Ih = W!h - T - B;
@@ -395,13 +397,17 @@ attribute drawings := [];
 
 % MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector and
 % arguments window.md §2 get_mouse_position/3 `(W, ^X, ^Y)` "mouse
-% position in window units", SCREENSHOT IPSJ 36239 p5, the CESP port
-% divides by the unit (IPSJ 122601); USAGE MENDELS garnet_win.esp:745
-% read_window/3 on the window read_sense/6 names, then ck_window/7's
-% `integer(UX), integer(UY)`; body OURS): get_mouse_dot_position/3's dot
-% divided by the inside units, nil, nil off the window.
-% LABEL: RECONSTRUCTED-FROM-MANUAL (window units, IPSJ 36239 p5; the
-% rounding down OURS)
+% position in window units", SCREENSHOT IPSJ 36239 p5 (the call after
+% :set_inside_units(W, 1, 1), no units stated); USAGE MENDELS
+% garnet_win.esp:745 read_window/3 on the window read_sense/6 names,
+% then ck_window/7's `integer(UX), integer(UY)`; body OURS):
+% get_mouse_dot_position/3's dot divided by the inside units, nil, nil
+% off the window.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (window units: IPSJ 122601 PDF p2
+% (folio 5-46) §4.2, the ESP-to-CESP porting table, ESP
+% `:get_mouse_position/3` against CESP "unitで割って使用" (divide by the
+% unit to use it), so ESP's answer is already in units; a porting note,
+% not a definition; the rounding down OURS)
 :get_mouse_position(W, X, Y) :-
         :get_mouse_dot_position(W, DX, DY), integer(DX), integer(DY), !,
         :get_inside_units(W, UX, UY),
