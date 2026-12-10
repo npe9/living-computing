@@ -131,7 +131,12 @@ pub fn apply_put(sys: &mut System, j: &J, bin: &[u8]) {
     }
     sys.ctx.mod_home = sj.get("mod_home").arr().iter().map(|x| if x.is_null() { None } else { Some(x.u() as usize) }).collect();
     sys.ctx.inject = sj.get("inject").u() as u32;
-    sys.rng = if sj.get("seed").is_null() { None } else { Some(sj.get("seed").u()) };
+    // the seed starts the schedule once; later runs continue its state
+    if sj.get("seed").is_null() {
+        sys.rng = None;
+    } else if sys.rng.is_none() {
+        sys.rng = Some(sj.get("seed").u());
+    }
     for (k, pj) in j.get("pes").arr().iter().enumerate() {
         let m = &mut *sys.pes[k];
         // memory
