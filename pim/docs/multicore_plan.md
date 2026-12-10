@@ -588,6 +588,43 @@ labelled OURS:
     Bluespec lockstep pins (`lockstep_shoen3` "resource: reported
     again"). So on `pimm.py` alone (the oracle suite's route) a query of
     more than 50M reductions still parks. That is **open**.
+  - **Reached on `pimm.py` alone, 2026-12-10** (`ref/pimm/s0_park.py`,
+    opt-in, PROMPT.pkl): nq13 by the oracle suite's route parks at
+    839,510,974 instructions, 976 goals waiting, after one allow that
+    leaves the Listener's shoen started, out and with goals parked.
+    With rule (1) applied to `pimm.Machine` in that process only, the
+    query ends with `73712` and 153,117,248 Listener reductions, S0's
+    one-PE pin exactly. No held-route run reaches it today. The
+    smallest literal grant in the held PIMOS source is 100M resource
+    (50M reductions: the Listener's and the profiler's; a shell job gets
+    1,000,000,000, `shell/main/job.kl1`:209; other amounts are
+    user-set). The largest oracle-suite query is 1.5M reductions, and
+    every allow in the 147 oracle-suite runs was watched: 1,445, the
+    case never arises (`docs/oracle_suite.md` "The pin re-pinned
+    (2026-12-10)"). MENDELS (18M instructions at most) and the SIMPOS
+    apps are judged by grant size only, not watched.
+  - **Recommendation: keep the rule PE-only.** Measured: the case arises
+    twice in `lockstep_shoen3.py --reference` (the parts `resource:
+    reported again` and `, funded`), and with the rule in `pimm.Machine`
+    that run FAILS (the report becomes `[started, resource_low,
+    resource_report_allowed, resource_low, resource_added]` where the
+    pin has `.. resource_report_allowed, resource_added, resource_low`).
+    So the port is not neutral: it would move the Bluespec lockstep and
+    need a `bsv/PimmShBox.bsv` change. VPIM's
+    `f_AllowShoenResourceReport_Sub` (`vpim/src/functions/
+    f_shoen_control.psl.c`) reports `resource_report_allowed`, clears
+    the flag and supplies foster parents; it does not report
+    `resource_low` again, so the rule is not the firmware's either. It
+    stands in for the ready-queue priorities `pimm.py` drops, which
+    stay out of `pimm.py` by owner decision 4 (`docs/pu_fast_plan.md`
+    "Decisions" 4: past u3e 1150 `ref/pimf` is the order oracle,
+    pimm.py unchanged, the lockstep swap decided at U3 close). The park
+    stays open until then; `s0_park.py` shows it. m1-m6 run on
+    `pimm_pe.PE`, which has the rule.
+  - The route's heap: with ifs_sweep's 50M-cell limit the `--rule` run
+    ends `heap full` (memory's end, after 4 collections) at 887M
+    instructions; `s0_park.py` uses 20M (27 collections). A long query on
+    the oracle suite's route would meet this too (open, OURS limit).
 - **2 and 4 PEs, quota 1: a foster parent's `%request_resource` waited
   for ever.** It had come while reports were disallowed. The PE now
   supplies, or reports for, the foster parents still asking after
