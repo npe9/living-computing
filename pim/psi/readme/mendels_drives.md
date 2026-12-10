@@ -2022,3 +2022,116 @@ One difference from TM-112 is noted but not changed (a stand-in, which
 another agent owns): coordinator.esp double_clicked/4 *selects* an
 unselected window on a double click. TM-112 p10 says the window manager
 ignores any click on an unselected window that is not a single left one.
+
+## MENDELS's last two items (2026-12-10)
+
+Two items are left in §4: the closed PIMOS windows, and a formula in
+the TSL window's spc pane. For each, this section gives what the held
+sources decide and then the owner question. Nothing was driven and no
+tape moved.
+
+### The closed PIMOS windows
+
+On the port route, PIMOS sends abort (70) and close (60, `fep#close`,
+ref/pimm/fep.py:21) to the port window and to the shell's window. Both
+windows stay in the coordinator's list and on the screen
+(mendels_execute_plan.md "The port net", Open).
+
+HELD (pimfep.ptf, read with `python3 -I asm/ptfdump.py pimfep CLASS
+[--list]`; sends as the dump lists them):
+- `as_pimos_device` close/3 sends only reply_message/2 and
+  set_close_flag/2.
+- `pimos_window_editor`'s close/3 after-demon sends get_window/2 and
+  input_data/2. That puts an event on the window's input, which wakes a
+  waiting reader; it does not remove the window.
+- `pimos_window` close/1 (@59) is `dc 01; fe`, i.e. `:close(W) :- !,
+  fail;` (the form KNOWN-PLAINTEXT from kappa2 check_eov/1,
+  kl0_opcodes.tsv dc). The PIMOS window refuses SIMPOS's own close.
+- `pimos_window_process` goal/1 puts `normal` on the creation status
+  and runs window_loop/3. After that loop it sends nothing to the
+  window. abort_loop/1 is `:- !, fail` as well.
+- Across all 47 pimfep classes, the only kill/1, hide/1 or deactivate/1
+  sends are elsewhere: PIMOS's own hide/deactivate commands, the FEP
+  superviser's windows, the message log's and network-error windows,
+  the scratch window that pimos_window_process get_max_size/6 kills,
+  the login requester, and
+  pimos_standard_io_window kill_window/1. pimos_standard_io_window is
+  not the class of these two windows.
+
+So the held FEP never erases a PIMOS window when PIMOS closes it. What
+SIMPOS does when the window's process ends is not held. The SIMPOS
+process and window classes are not held, and pimosman's I/O chapters
+(Eman/e-io.tex, e-ioctrl.tex) say nothing about the window after
+close.
+
+**Owner question.** Options:
+- (a) Keep: the closed windows stay on the screen, as now.
+- (b) OURS: the coordinator removes a PIMOS window when its device is
+  closed.
+- (c) OURS: the window is hidden (deactivated) on close.
+
+(b) and (c) change stand-ins (pmacs_window/coordinator, owned by the
+SIMPOS apps agent) and re-pin the port route's frames.
+**Recommendation: (a).** The held FEP code does nothing to the window
+on close, and the held class refuses SIMPOS's close. The only unknown
+is SIMPOS's process-end handling, and no held page says the windows
+vanished.
+
+### The spc pane: a TSL formula
+
+manual.j §4 (3) [4] says to type "a TSL formula" in the system window.
+It names none, so the route types only the domain line (EDGES: the
+owner's decision, 2026-12-04). The held sources decide the syntax:
+- **HELD-SOURCE, tsl_input.esp:1413-1431**: the operator table.
+
+  | meaning | typed (user-interface) | internal |
+  |---|---|---|
+  | always | □ | `**` |
+  | next | ○ | `@@` |
+  | eventually | ◇ | `<>` |
+  | not | ¬ | `~~` |
+  | until | ∪ | `$` |
+  | and | ∧ | `&&` |
+  | or | ∨ | `###` |
+  | implies | ⇒ | `=>` |
+
+  The precedences are at :16-43 (fy 50 for the unary operators; xfy 70,
+  100, 120, 150 for the binary ones). Both sets are put in the TSL
+  buffer's operator pool (:66-104), so either spelling parses.
+- type_TSL/2 (:707-708): any term that is not `domain(..)` goes to the
+  spc pane.
+- spc_to_internal/3 and change_spc_operator/2 (:770-829) turn the typed
+  operators into the internal ones. An internal spelling passes
+  unchanged (the last clause). Two named forms are built in: `halt`
+  becomes `◇halt ∧ □(halt ⇒ ○□halt)`, and `finite(P)` becomes the
+  formula at :823-828.
+- tableau.kl1:105-175 reads the domain and the spc list from
+  TEMP>main_to_tab.tsl; cg_or2/2 rewrites `=>` as `~~P # Q`.
+- **SCREENSHOT, FGCS'92 demo 18 (lit/fgcs/1992/FGCS92jp-demo/
+  92jDEMO18.pdf PDF p4, 図2, pane [6]; read at 300 dpi, small print).**
+  The text under the figure says "the user describes the ordering
+  constraint in [6] in temporal logic". The pane holds three formulas
+  over the power-plant example's methods:
+  `□(append_datas ⇒ ○(¬renew_DB ∪ find_changes))`,
+  `□(append_datas ⇒ ○(¬trigger_klgs ∪ renew_DB))`,
+  `¬append_datas ∪ init_act`. The ∪ glyph prints like `U`. The domain
+  pane above it shows `domain([init_act, append_datas, find_changes,
+  renew_DB, trigger_klgs, eval_klgs])`. That net (exp92) is not in the
+  archive: its only nets are example1-3.mdl.
+
+**Owner question.** Which formula to type for our net. Options:
+- (a) None. Keep the domain-only TSL, as now.
+- (b) OURS, on the printed pattern, for example1 on the EDGES route.
+  For example: domain `domain(['t1(example1,1)','t2(example1,1)'])` and
+  `□('t1(example1,1)' ⇒ ○(¬'t1(example1,1)' ∪ 't2(example1,1)'))`
+  ("after t1 fires, t1 does not fire again until t2 has"). Typed with
+  the user-interface symbols if the PSI keyboard path can give their
+  JIS codes, else with the internal spelling (`**`, `=>`, `@@`, `~~`,
+  `$`), which parses the same.
+- (c) The held built-in `halt` or `finite(P)` as the spc line. It is
+  held, but what it means for example1 is not printed.
+
+**Recommendation: (b).** It follows the one printed use of the pane
+(the FGCS'92 screen), and it exercises the tableau on a real
+constraint. It is a new drive and a new tape (pim-mendels-retape), so
+it would be a milestone of its own.
