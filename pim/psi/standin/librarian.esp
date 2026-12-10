@@ -127,6 +127,10 @@ command(L, print) :- !,
         ask(T, "Input Class Name.", Name),
         printed(Name, T),
         :select_window(#coordinator, L!command);
+% Execute, Load, Save, Classes and Info (2026-12-10): standin/
+% librarian_commands.esp, which labels each.
+command(L, C) :- :command(#librarian_commands, L, C), !,
+        :select_window(#coordinator, L!command);
 command(L, C) :-
         name_of(C, N),
         said(L!text, N, ": not stood in.", "");

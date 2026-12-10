@@ -594,6 +594,22 @@ def class_term(K, name, src):
     return K.Vec([K.Atom('class'), K.Vec([K.Atom('has'), K.Atom(name), body])])
 
 
+def operator_preamble(pool):
+    """The operators of POOL ([(Op, Type, Priority), ...] newest first, or
+    None) as ESP declarations `add_operator('Op',Type,Priority).`, oldest
+    first, one a line, for the head of a class segment's Text.  OURS (the
+    file manipulator and Librarian step, 2026-12-10): a class read after a
+    file's own add_operator/3 terms (the held catalogue adds each to its
+    operator pool, cil ds_bep.esp special_term/4) keeps them with its
+    text, so the Librarian's template, made from the text alone, reads
+    the class as the reader did (CHAL's bool.esp, alg.esp, long.esp).  An
+    empty pool or none adds nothing."""
+    if not pool:
+        return ''
+    return ''.join("add_operator('%s',%s,%d).\n" % (op.replace("'", "''"), typ, p)
+                   for op, typ, p in reversed(pool))
+
+
 def text_codes(K, s):
     """The 16-bit codes of an ASCII text, newline 0x000a (as a SIMPOS text
     file, psi/simpos_fs.py codes_of)."""
@@ -624,7 +640,7 @@ def read_terms(K, text, pool=None, upto_error=False, var_names=None):
             out = []
             for sg in segs:
                 if sg[0] == 'class':
-                    out.append(class_term(K, sg[1], sg[2]))
+                    out.append(class_term(K, sg[1], operator_preamble(pool) + sg[2]))
                     if var_names is not None:
                         var_names.append({})
                     continue

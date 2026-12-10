@@ -1,0 +1,269 @@
+% SCAFFOLDING stand-in for SIMPOS's program `file_manipulator` (the
+% system menu's `file` item, the held login.com's `{"file",
+% file_manipulator}`, shell.md §4.2), compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: the program is lost (no source, no
+% binary).  Rebuilt 2026-12-10 from the manuals (psi/readme/
+% simpos_tools.md; docs/simpos/printed/listings/
+% file_manipulator_screens.txt holds the screens' legible text).
+%
+% THE SOURCES:
+%   - TM-134 PDF p71 (Fig. 6-4, SIMPOS 1.00, Jul 1985; SCREENSHOT): a
+%     window titled `file_manipulator_1`, a line under the title holding
+%     a name ending `.1`, and a column of commands at the right: `abort`,
+%     `parent`, `refresh`, `make`;
+%   - IPSJ 36239 p7 (SIMPOS 2.50, 08-Sep-86; SCREENSHOT): the window
+%     titled `file_manipulator`, a path line `>sys>user>...` above the
+%     listing, the listing one file a line as `NAME.TYPE.VERSION`
+%     (`INSTLCGS.COM.1`, ..., `login.cmd.2`, `m_init.dat.1`: capitals
+%     before small letters, i.e. character-code order), and a pop-up
+%     over the listing titled with a file's name holding, in order,
+%     `delete`, `rename`, `copy`, `copy to fdd`, `append`, `describe`,
+%     `type`, `dump`, `word count`, `pattern search`, `to whiteboard`;
+%   - IPSJ 36239 p7 §(11) and TM-229 p8 (PROSE, TRANSLATION): "list file
+%     names, copy and delete files, pattern search, word count";
+%   - IPSJ 114016 (4D-11, 1986; PRINTED table, TRANSLATION): delete
+%     "delete the file", copy "copy the file", rename "change the file
+%     name", describe "show creation date, creator name, etc.", type
+%     "output file contents to a window or printer", dump "output contents
+%     in hexadecimal", append "merge files";
+%   - TM-112 p16 (PROSE): call the manipulator from the system menu "then
+%     list the directory";
+%   - the HELD kappa2 file manipulator for Kappa's own files (IFS No.12,
+%     kappa2/utility/fmp/KFILMP.ESP, (C)1992 ICOT): its dialogue words,
+%     taken here by ANALOGY for SIMPOS's (it is a manipulator of the same
+%     era and site): `<name> Rename to > ` and `Renamed !` / `Rename
+%     failed !!` (:366-377), `Delete: <name> ? (yes/no) > ` and `Deleted !`
+%     (:274-281), `<name> Copy to ... > ` (:389), `Success !` / `Fail !!`
+%     (:425-438), the describe lines `Size     : `, `Creation : `, `Owner
+%     : ` (:237-239).
+%
+% THE ERA (ASSUMPTION): the window and its command column are 1.00's
+% (TM-134), the listing and the pop-up 2.50's (IPSJ 36239); no single
+% held screen shows both.
+%
+% LABELS:
+%   - the title `file_manipulator_<n>`, n counted from 1: SCREENSHOT
+%     (TM-134 p71) + INFERENCE (the count, as pmacs_<n>);
+%   - the path line, the `NAME.TYPE.VERSION` rows in code order, the
+%     command column's four words and the pop-up's eleven words in their
+%     order: RECONSTRUCTED-FROM-MANUAL (the pages above);
+%   - the listing as one window, a two-column menu (the path and the files
+%     left, the commands right), its place and the text pane under it:
+%     OURS (TM-134 shows the commands in a pane of their own);
+%   - a directory row shown `NAME>` and a click on it opening the
+%     directory; `parent` opening the directory above: INFERENCE (TM-134
+%     names `parent`; no held page shows a directory row);
+%   - `refresh` lists the directory again; `abort` ends the program and
+%     takes its windows away: INFERENCE (the words; Pmacs's ABORT, the
+%     EDITOR MENU's first item, IPSJ 36239 p5);
+%   - `make` makes a directory, asking `Directory Name > `: INFERENCE (the
+%     word; kappa's CREATE FILE asks for a name, FMP.ESP:437) with OURS
+%     words;
+%   - a click on a file row opens the pop-up titled `NAME.TYPE.VERSION`
+%     at the mouse: SCREENSHOT (IPSJ 36239 p7) + INFERENCE (the click);
+%   - delete, rename, copy, append, describe: the operations of IPSJ
+%     114016's table (RECONSTRUCTED-FROM-MANUAL), their dialogue words
+%     kappa's (INFERENCE by analogy, above); append's `Append to > ` and
+%     the destination being a path or a name in the same directory OURS;
+%   - type: the file shown in a Pmacs window (standin/file_type.esp):
+%     INFERENCE ("to a window", IPSJ 114016; Pmacs is SIMPOS's text
+%     window, and the held cil Pmacs enters edit mode on a file chosen in
+%     a directory listing, ds_edt.esp:915);
+%   - dump: the first 128 bytes as hexadecimal words, eight a line with
+%     the offset first: RECONSTRUCTED-FROM-MANUAL ("output in
+%     hexadecimal", IPSJ 114016) with the form OURS;
+%   - word count: `Lines : <n>  Words : <n>  Characters : <n>`: the
+%     command RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7), the words OURS;
+%   - copy to fdd, pattern search, to whiteboard answer `<item>: not
+%     stood in.` (OURS): no floppy, search dialogue or whiteboard here;
+%   - the class slots `count` and `last` (the newest manipulator, for
+%     psi/test_simpos_files.py): OURS.
+
+class file_manipulator has
+
+nature as_program;
+
+attribute count := 0, last := 0;
+
+instance
+
+attribute path := 0, rows := [], menu := 0, text := 0, title := 0,
+          position := 0;
+
+% :goal(F) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body RECONSTRUCTED-FROM-MANUAL / OURS, see the head).
+:goal(F) :-
+        #file_manipulator!count := #file_manipulator!count + 1,
+        #file_manipulator!last := F,
+        :get_number_string(#symbolizer, #file_manipulator!count, NS),
+        :append(#string, ["file_manipulator_", NS], Title),
+        F!title := Title,
+        place(X, Y),
+        F!position := [X, Y],
+        :home(#file_manipulator, Home),
+        F!path := Home,
+        :create(#debugger_window, [{size, {ch, 56}, {ch, 8}}, {position, X, Y + 560}], T),
+        :set_title(T, "file_manipulator message"), :activate(T),
+        F!text := T,
+        listed(F),
+        loop(F),
+        ended(F);
+
+local
+
+% the swept rectangle's corner (coordinator.esp swept/5), else OURS's
+place(X, Y) :- :swept(#coordinator, X, Y, _, _), !;
+place(60, 80);
+
+loop(F) :- :read(F!menu, C), C \== abort, !,
+        command(F, C), !,
+        :select_window(#coordinator, F!menu),
+        loop(F);
+loop(_);
+
+ended(F) :- :kill(F!menu), :kill(F!text);
+
+% the directory F!path listed in a new menu (the old one taken away)
+listed(F) :-
+        :listing(#file_manipulator, F!path, Rows),
+        F!rows := Rows,
+        row_items(Rows, 1, Items),
+        [X, Y] = F!position,
+        :create(#librarian_command_menu, [{position, X, Y}, {items_list, [
+                [{F!path, no_select, path, ""} | Items],
+                [{"abort", string, abort, ""},
+                 {"parent", string, parent, ""},
+                 {"refresh", string, refresh, ""},
+                 {"make", string, make, ""}]]}], M),
+        :set_title(M, F!title),
+        old_menu(F),
+        F!menu := M,
+        :activate(M),
+        :select_window(#coordinator, M);
+
+old_menu(F) :- F!menu == 0, !;
+old_menu(F) :- :kill(F!menu);
+
+row_items([], _, []) :- !;
+row_items([{Label, _, _} | Rs], N, [{Label, string, {row, N}, ""} | Is]) :-
+        row_items(Rs, N + 1, Is);
+
+nth([R | _], 1, R) :- !;
+nth([_ | Rs], N, R) :- N > 1, nth(Rs, N - 1, R);
+
+command(F, parent) :- !,
+        :parent_path(#file_manipulator, F!path, P),
+        F!path := P,
+        listed(F);
+command(F, refresh) :- !, listed(F);
+command(F, make) :- !,
+        asked(F, ["Directory Name > "], Name),
+        made(F, Name),
+        listed(F);
+command(F, {row, N}) :-
+        nth(F!rows, N, {Label, Full, Kind}),
+        row(F, Kind, Label, Full);
+
+row(F, directory, _, Full) :- !,
+        F!path := Full,
+        listed(F);
+row(F, file, Label, Full) :-
+        :create(#standard_popup_menu, [{title, Label}, {items_list, [
+                {"delete", string, delete, ""},
+                {"rename", string, rename, ""},
+                {"copy", string, copy, ""},
+                {"copy to fdd", string, copy_to_fdd, ""},
+                {"append", string, append, ""},
+                {"describe", string, describe, ""},
+                {"type", string, type, ""},
+                {"dump", string, dump, ""},
+                {"word count", string, word_count, ""},
+                {"pattern search", string, pattern_search, ""},
+                {"to whiteboard", string, to_whiteboard, ""}]}], P),
+        :activate(P),
+        :read(P, Op),
+        :kill(P),
+        file_op(F, Op, Label, Full);
+
+file_op(_, abort, _, _) :- !;
+file_op(F, delete, Label, Full) :- !,
+        asked(F, ["Delete: ", Label, " ? (yes/no) > "], A),
+        deleted(F, A, Full);
+file_op(F, rename, Label, Full) :- !,
+        asked(F, [Label, " Rename to > "], New),
+        ( :renamed(#file_manipulator, Full, New) -> said(F, "Renamed !")
+        ; said(F, "Rename failed !!") ),
+        listed(F);
+file_op(F, copy, Label, Full) :- !,
+        asked(F, [Label, " Copy to > "], To),
+        done(F, copied, Full, To),
+        listed(F);
+file_op(F, append, Label, Full) :- !,
+        asked(F, [Label, " Append to > "], To),
+        done(F, appended, Full, To),
+        listed(F);
+file_op(F, describe, Label, Full) :- !,
+        :retrieve(#directory, File, Full, _),
+        :owner_name(File, Owner),
+        :creation_date(File, D),
+        :get_string(D, DS, TS),
+        :get_number_string(#symbolizer, File!size, Size),
+        said(F, Label),
+        said(F, ["Size     : ", Size, " bytes"]),
+        said(F, ["Creation : ", DS, " ", TS]),
+        said(F, ["Owner    : ", Owner]);
+file_op(F, type, _, Full) :- !,
+        :new(#file_type, O),
+        O!path := Full,
+        :create(#process, P),
+        :activate(P, O);
+file_op(F, dump, _, Full) :- !,
+        :dump_lines(#file_manipulator, Full, Lines),
+        said_lines(F, Lines);
+file_op(F, word_count, _, Full) :- !,
+        :word_count(#file_manipulator, Full, L, W, C),
+        :get_number_string(#symbolizer, L, LS),
+        :get_number_string(#symbolizer, W, WS),
+        :get_number_string(#symbolizer, C, CS),
+        said(F, ["Lines : ", LS, "  Words : ", WS, "  Characters : ", CS]);
+file_op(F, Op, _, _) :-
+        item_name(Op, N),
+        said(F, [N, ": not stood in."]);
+
+item_name(copy_to_fdd, "copy to fdd") :- !;
+item_name(pattern_search, "pattern search") :- !;
+item_name(to_whiteboard, "to whiteboard");
+
+deleted(F, A, Full) :- yes(A), !,
+        ( :delete(#directory, _, Full, _) -> said(F, "Deleted !")
+        ; said(F, "Delete fail !!") ),
+        listed(F);
+deleted(_, _, _);
+
+yes(A) :- :yes(#file_manipulator, A);
+
+done(F, How, Full, To) :-
+        :refute(#file_manipulator, How, {Full, To}), !,
+        said(F, "Success !");
+done(F, _, _, _) :- said(F, "Fail !!");
+
+made(F, Name) :- :made_directory(#file_manipulator, F!path, Name), !,
+        said(F, "Made !");
+made(F, _) :- said(F, "Fail !!");
+
+% a question in the text pane, the answer typed after it
+asked(F, Parts, Answer) :-
+        T = F!text,
+        :append(#string, Parts, Q),
+        :putt(T, Q),
+        :select_window(#coordinator, T),
+        :getl(T, Answer);
+
+said(F, Parts) :- list(Parts), !,
+        :append(#string, Parts, S), :putl(F!text, S);
+said(F, S) :- :putl(F!text, S);
+
+said_lines(_, []) :- !;
+said_lines(F, [S | Ss]) :- said(F, S), said_lines(F, Ss);
+
+end.

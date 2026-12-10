@@ -1,0 +1,28 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The Librarian's Execute, Save and Load (2026-12-10,
+% psi/standin/librarian_commands.esp): the output the held library_utility
+% writes its transcript to while those commands run, passing each line to
+% the `<< Librarian Text >>` pane.
+%
+% Every method is OURS (class, selectors and bodies): the held copy writes
+% with putl/2, putf/3 and putt/2 and asks for flash/1 (cil ds_bep.esp
+% :1482-1500, :1666-1688); the pane, a debugger_window, combines two
+% putf/3 primaries (its own and as_standard_io_window's), so the held
+% save/2's failure-driven loop (ds_bep.esp:285-287) would write a
+% putf/3's text twice through it.  This class has one of each.
+class librarian_transcript has
+
+:create(Class, W, T) :- :new(Class, T), T!window := W;
+
+instance
+
+attribute window := 0;
+
+:putl(T, S) :- !, :putl(T!window, S);
+:putf(T, F, A) :- !,
+        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :text_string(B, S), :putt(T!window, S);
+:putt(T, X) :- !, :putt(T!window, X);
+:flash(_) :- !;
+
+end.
