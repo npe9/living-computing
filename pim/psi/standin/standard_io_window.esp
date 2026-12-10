@@ -365,6 +365,21 @@ attribute text_cursor := on;
 % INTERPOLATED (see the block above: the selector held, the body OURS)
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64; handed to the form, OURS)
 :get_position(W, X, Y) :- inner(W, I), !, :get_position(I, X, Y);
+% CAL in ESP (2026-12-10): a top window not drawn yet.  USAGE cal-esp
+% cal2.12/cwindow.esp:33-45, the first context window is made with
+% {position, manipulator} and asked its position at once, which places
+% every later one (position(Class!px, Class!py)); users_manual.tex ch. 3
+% step 4 (HELD): "the position of the context window should be designated
+% by the mouse (note that the size of the window is fixed)".  Body OURS:
+% a placed option answers itself; a manipulator one is fixed here at the
+% mouse, its top-left (no click is waited for), and kept as the option.
+% A drawn top window is still refused below.
+% LABEL: INFERENCE (USAGE and the manual's step; the body OURS)
+:get_position(W, X, Y) :- W!pane == 0, options(W, Os), position(Os, X0, Y0), integer(X0), !,
+        X = X0, Y = Y0;
+:get_position(W, X, Y) :- W!pane == 0, !, options(W, Os),
+        C = #coordinator, X = C!mouse_x, Y = C!mouse_y,
+        W!options := [{position, X, Y} | Os];
 :get_position(W, _, _) :- :not_stood_in(W, get_position_of_a_top_window);
 % INTERPOLATED (see the block above: the selector held, the body OURS)
 % LABEL: INFERENCE (USAGE; handed to the form, OURS)
@@ -425,6 +440,19 @@ attribute text_cursor := on;
 
 % OURS: the inside units set ([] none) and the background colour.
 attribute units := [], background := white;
+
+% CAL in ESP (2026-12-10): :get_parsing_operator(W, ^Pool),
+% :set_parsing_operator(W, Pool).  INTERPOLATED (selectors USAGE cal-esp
+% cal2.12/cwindow.esp:40-41, :54-55: a context_window, a
+% standard_io_window, asked its pool, which add_op/1 then gives CAL's
+% operators; window.md §3 lists the pair; body pmacs_window.esp's: an
+% operator_pool made at the first ask, OURS).
+% LABEL: INTERPOLATED (body OURS)
+attribute operators := 0;
+:get_parsing_operator(W, P) :- W!operators \== 0, !, P = W!operators;
+:get_parsing_operator(W, P) :- :create(#operator_pool, P), W!operators := P;
+% LABEL: INTERPOLATED (the setter of the pool above; body OURS)
+:set_parsing_operator(W, P) :- W!operators := P;
 
 % INTERPOLATED (selectors and arguments PRINTED-INTERFACE TM-125 PDF p16
 % hide/1 and clear_line/1; put_line/2 USAGE MENDELS med_show.esp:118, see

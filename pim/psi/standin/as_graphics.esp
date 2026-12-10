@@ -35,7 +35,7 @@
 % standard_io_window.esp's own drawing methods come first in its
 % inheritance order and are not shadowed.
 % NOT STOOD IN (fail loud): any other selector of the class (draw_string
-% other than /4-/6, draw_characters, copy, ...), a style other
+% other than /4-/6, draw_characters, ...), a style other
 % than solid, a pattern that is neither fix nor a window_pane pattern.
 % LABEL (each method): INFERENCE (the forms from the manuals and the held
 % callers; the drawing OURS).
@@ -264,6 +264,38 @@ attribute background := white;
         kept(W, [transfer, SX, SY, DX, DY, Wd, Ht, Op]);
 :transfer(W, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
+% CAL in ESP (IFS No.19, 2026-12-10).  INTERPOLATED (selector and
+% arguments docs/simpos/subsystems/notes/ifs_window.tsv copy/9,
+% `:copy(Dest, Src, SX, SY, DX, DY, Wd, Ht, copy)` a block copy between
+% windows; USAGE cal-esp cal2.12/scawin.esp:194-198 redisplay/1, which
+% copies the part of its world window (an inferior not shown) at the
+% scroll offset into its view window at 0,0, the view's inside in
+% pixels): the view's drawings become the area cleared and the source
+% window's drawings moved by DX-SX, DY-SY, drawn again whenever the
+% source's are (OURS: the copy is kept as a reference, so what the source
+% draws later shows at the next copy or redraw).  NOT MODELLED: the cut at
+% Wd x Ht (a drawing outside the block still shows, cut at the top
+% window's inside as every drawing here).
+% LABEL: INFERENCE (the form USAGE; the drawing OURS)
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,
+        OX = DX - SX, OY = DY - SY,
+        W!drawings := [],
+        kept(W, [fill, DX, DY, Wd, Ht, reset]),
+        kept(W, [copied, Src, OX, OY]);
+:copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+
+% :clear(W) -- CAL in ESP (2026-12-10).  INTERPOLATED (USAGE: cal-esp
+% cal2.12/astree.esp draw_tree/2 and redraw_tree/2 send clear/1 to a
+% tree_menu, whose natures are as_tree_menu (as_graphics_menu: as_graphics,
+% as_mouse_input) and inferior_window; as_graphics_menu has only a
+% `before` demon for it, grmenu.esp:87-92, so the primary is a SIMPOS
+% nature's; window.md §2.3 clear/1 "clear the window", USAGE 35; body
+% OURS): what was drawn is dropped and the window drawn again.  A window
+% with as_output before as_graphics (every stand-in here) keeps
+% as_output.esp's clear/1, which also drops the drawings.
+% LABEL: INFERENCE (the selector USAGE; the body OURS)
+:clear(W) :- W!drawings := [], :redraw(W);
+
 % :drawings_again(W) -- INTERPOLATED (selector and body OURS): what was drawn, drawn
 % again in order, after the window is drawn again (basic_window.esp
 % contents/1 sends it when the window's drawings are not []).
@@ -310,9 +342,16 @@ shape(P, DX, DY, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
         :transfer_in(P, SX + DX, SY + DY, TX + DX, TY + DY, Wd, Ht, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,
         :draw_string_in(P, X + DX, Y + DY, S, F, Op);
+shape(P, DX, DY, [copied, Src, OX, OY]) :- !,
+        reversed(Src!drawings, [], Ds),
+        EX = DX + OX, EY = DY + OY,
+        copied(P, EX, EY, Ds);
 shape(P, DX, DY, [font, X, Y, C, F, Op]) :-
         new_string(S, 1, 16), set_string_element(S, 0, C),
         :string_in(P, X + DX, Y + DY, S, F, Op);
+
+copied(_, _, _, []) :- !;
+copied(P, DX, DY, [D | Ds]) :- shape(P, DX, DY, D), copied(P, DX, DY, Ds);
 
 shifted([], _, _, []);
 shifted([Pt | R], DX, DY, [Q | S]) :- Pt = (X, Y),

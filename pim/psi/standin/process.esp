@@ -316,6 +316,16 @@
     :catch(Process, Name, Object, Method, Args,
            Abort_object, Abort_method, Abort_args) :-
         :refute(Object, Method, Args);
+    % :catch(Process, Name, Object, Method, Args) -- CAL in ESP
+    % (2026-12-10), INTERPOLATED from the call in held source, cal-esp
+    % cal2.12/control.esp do/2 `:catch(Process, string#"Return to top
+    % level", Obj, get_term_forcatcher, {W})`, inside a repeat: the form
+    % of catch/8 above with no abort goal (INFERENCE: a throw comes back
+    % here, the catch fails, and the repeat asks again; the name a label
+    % shown for the catch point).  As catch/8: no throw is modelled, so it
+    % just runs the goal.  LABEL: INTERPOLATED (call HELD SOURCE; body OURS)
+    :catch(Process, Name, Object, Method, Args) :-
+        :refute(Object, Method, Args);
     % :throwing_hook(Process, Object, Method, Args, Abort_object,
     % Abort_method, Abort_args) -- the Librarian step (recreation plan L2,
     % 2026-12-02), INTERPOLATED from the HELD COPY of the SIMPOS 6.1
