@@ -359,7 +359,10 @@ def add_shoen_resource_131c(m):
         checks = [checks[0], checks[2], checks[1]]
     sh = m.A(m.x)
     if is_shrec(sh) and m.A(m.y)[0] == INT and m.A(m.z)[0] == INT \
+            and m.s.mem.get(sh[1] + 1) == (INT, SH_WAIT_RES) \
             and 'asr_arm_off' not in pimf.INJECTED:
+        # the arm only for a shoen in the resource_low wait (S + 1 = 200,
+        # peeked without a read); the rest classify as before (synth_shoen)
         return add_shoen_resource_arm(m, sh[1])
     classify(m, checks)
 
