@@ -267,6 +267,89 @@ pub struct SysCtx {
     pub multi: u64,
     pub inject: u32,
     pub lifo_fired: u64,
+    /// S4: the threaded engine's shared part (null: the deterministic
+    /// engine, one SysCtx for every PE).  Under threads each PE has a
+    /// SysCtx of its own (its log, counts, placements, `multi`), merged
+    /// into the System's at the end of the run by the stamps below
+    pub sh: *const crate::threads::Shared,
+    pub seq_log: Vec<u64>,
+    pub seq_anom: Vec<u64>,
+    pub seq_placed: Vec<u64>,
+    pub seq_prog: Vec<u64>,
+    /// the jitter's state (threads, PE_NATIVE_JITTER): 0 none
+    pub jit: u64,
+    /// threads: the quiescences met and the WEC checks made at them
+    pub quiescences: u64,
+    pub wec_checks: u64,
+}
+
+impl SysCtx {
+    pub fn blank(n: usize, loaded_mods: usize, inject: u32) -> SysCtx {
+        SysCtx {
+            n,
+            mod_home: vec![],
+            queues: vec![],
+            log: vec![],
+            sent: PyDict::new(),
+            anomalies: vec![],
+            placed: vec![],
+            prog: vec![],
+            loaded_mods,
+            pes: vec![],
+            multi: 0,
+            inject,
+            lifo_fired: 0,
+            sh: std::ptr::null(),
+            seq_log: vec![],
+            seq_anom: vec![],
+            seq_placed: vec![],
+            seq_prog: vec![],
+            jit: 0,
+            quiescences: 0,
+            wec_checks: 0,
+        }
+    }
+
+    /// the shared part under threads
+    #[inline(always)]
+    pub fn shared(&self) -> Option<&crate::threads::Shared> {
+        if self.sh.is_null() {
+            None
+        } else {
+            Some(unsafe { &*self.sh })
+        }
+    }
+
+    /// a global stamp (threads), so that the per-PE logs merge in the
+    /// order things happened
+    fn stamp(&mut self) -> Option<u64> {
+        self.shared().map(|s| s.seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+    }
+
+    pub fn push_log(&mut self, v: PV) {
+        if let Some(t) = self.stamp() {
+            self.seq_log.push(t);
+        }
+        self.log.push(v);
+    }
+    pub fn push_anomaly(&mut self, v: PV) {
+        if let Some(t) = self.stamp() {
+            self.seq_anom.push(t);
+        }
+        self.anomalies.push(v);
+    }
+    pub fn push_placed(&mut self, v: (usize, usize, u32)) {
+        if let Some(t) = self.stamp() {
+            self.seq_placed.push(t);
+        }
+        self.placed.push(v);
+    }
+    pub fn push_prog(&mut self, k: usize) {
+        if let Some(t) = self.stamp() {
+            self.seq_prog.push(t);
+        }
+        self.prog.push(k);
+    }
 }
 
 pub fn ext_id(pe: usize, entry: u32) -> R<u32> {
@@ -323,11 +406,11 @@ impl Machine {
     pub fn is_fp(&self, sh: u32) -> bool {
         self.p().fpi.contains_key(&sh)
     }
-    fn syslog(&mut self, v: Vec<PV>) {
-        self.ctx().log.push(PV::Tuple(v));
+    pub fn syslog(&mut self, v: Vec<PV>) {
+        self.ctx().push_log(PV::Tuple(v));
     }
     fn anomaly(&mut self, v: Vec<PV>) {
-        self.ctx().anomalies.push(PV::Tuple(v));
+        self.ctx().push_anomaly(PV::Tuple(v));
     }
     fn imp(&self, e: u32) -> R<&Imp> {
         match self.p().imports.get(&e) {
@@ -491,7 +574,7 @@ impl Machine {
         let code = rel(pc + 2, sx16(c16));
         let args: Vec<W> = self.argv[1..n as usize + 1].to_vec();
         let me = self.pe_no();
-        self.ctx().placed.push((me, k, code));
+        self.ctx().push_placed((me, k, code));
         if k == me {
             self.record(READY, code, &args, None)?;
         } else {
@@ -500,7 +583,7 @@ impl Machine {
         let base = self.module_base(COD, self.load + code)?;
         let nl = self.ctx().loaded_mods;
         if !self.p().mods[..nl.min(self.p().mods.len())].contains(&Some(base)) {
-            self.ctx().prog.push(k);
+            self.ctx().push_prog(k);
         }
         Ok(Next::Jump(pc + 2))
     }
@@ -517,7 +600,7 @@ impl Machine {
         let k = self.node_number(v)?;
         let (code, args) = crate::instr::to_processor_goal(self, y, z)?;
         let me = self.pe_no();
-        self.ctx().placed.push((me, k, code));
+        self.ctx().push_placed((me, k, code));
         if k == me {
             self.record(READY, code, &args, None)?;
         } else {
@@ -532,10 +615,16 @@ impl Machine {
         let c = self.ctx();
         let kind = packet[0].v;
         let n = c.n;
-        c.queues[src * n + dst].push_back(packet);
         let k = c.sent.get(&kind).copied().unwrap_or(0);
         c.sent.insert(kind, k + 1);
-        c.log.push(PV::Tuple(vec![s("send"), i(kind), i(src as i64), i(dst as i64)]));
+        c.push_log(PV::Tuple(vec![s("send"), i(kind), i(src as i64), i(dst as i64)]));
+        if !c.sh.is_null() {
+            crate::threads::jitter(c);
+            let sh: &crate::threads::Shared = unsafe { &*c.sh };
+            sh.net.send(src, dst, packet);
+            return;
+        }
+        c.queues[src * n + dst].push_back(packet);
     }
 
     pub fn throw(&mut self, k: usize, code: u32, args: &[W], sh: Option<u32>) -> R<()> {
@@ -1367,8 +1456,14 @@ impl Machine {
         }
         let me = self.pe_no();
         let c = self.ctx();
-        let g = c.mod_home.len();
-        c.mod_home.push(Some(me));
+        let g = if let Some(sh) = c.shared() {
+            let mut h = sh.mod_home.lock().unwrap();
+            h.push(Some(me));
+            h.len() - 1
+        } else {
+            c.mod_home.push(Some(me));
+            c.mod_home.len() - 1
+        };
         let p = self.pm();
         if p.mods.len() < g + 1 {
             p.mods.resize(g + 1, None);
@@ -1404,10 +1499,14 @@ impl Machine {
     /// another PE of the System (fetch's copy; the deterministic
     /// engine runs one PE at a time)
     fn src_pe(&self, k: usize) -> &'static mut Machine {
+        assert!(self.ctx().sh.is_null(), "native: another PE's memory read under threads");
         unsafe { &mut *self.ctx().pes[k] }
     }
 
     pub fn fetch(&mut self, g: usize) -> R<u32> {
+        if !self.ctx().sh.is_null() {
+            return crate::threads::fetch(self, g);
+        }
         let home = match self.ctx().mod_home.get(g).copied() {
             Some(Some(h)) => h,
             Some(None) => return Err(Exc::Fatal("TypeError: list indices must be integers or slices, not NoneType".into())),
@@ -1769,6 +1868,10 @@ pub struct System {
     pub ctx: Box<SysCtx>,
     /// the randomized schedule's state (a seed; None: pimm_pe.py's order)
     pub rng: Option<u64>,
+    /// S4: a run is one OS thread a PE (src/threads.rs), not the round-robin
+    pub threads: bool,
+    /// S4: the threads' jitter seed (PE_NATIVE_JITTER; None: none)
+    pub jitter: Option<u64>,
 }
 
 unsafe impl Send for System {}
@@ -1779,19 +1882,9 @@ impl System {
     pub fn new(mut pes: Vec<Box<Machine>>, mods: &[Option<u32>]) -> System {
         let n = pes.len();
         let mut ctx = Box::new(SysCtx {
-            n,
             mod_home: vec![None; mods.len()],
             queues: (0..n * n).map(|_| VecDeque::new()).collect(),
-            log: vec![],
-            sent: PyDict::new(),
-            anomalies: vec![],
-            placed: vec![],
-            prog: vec![],
-            loaded_mods: mods.len(),
-            pes: vec![],
-            multi: 0,
-            inject: 0,
-            lifo_fired: 0,
+            ..SysCtx::blank(n, mods.len(), 0)
         });
         let cp: *mut SysCtx = &mut *ctx;
         for (k, m) in pes.iter_mut().enumerate() {
@@ -1805,7 +1898,7 @@ impl System {
             m.multi = true;
         }
         ctx.pes = pes.iter_mut().map(|m| &mut **m as *mut Machine).collect();
-        System { pes, ctx, rng: None }
+        System { pes, ctx, rng: None, threads: false, jitter: None }
     }
 
     pub fn n(&self) -> usize {
@@ -1861,6 +1954,12 @@ impl System {
     /// FIFO per pair and at a goal switch).  The goal switches each PE
     /// made.
     pub fn run(&mut self, quota: u64, limit: u64, rounds: Option<u64>) -> R<Vec<u64>> {
+        if self.threads {
+            if rounds.is_some() || self.rng.is_some() {
+                return unimpl("threads: a run of so many rounds, or a seeded schedule, is the round-robin's only");
+            }
+            return crate::threads::run(self, limit, false).map(|x| x.0);
+        }
         let n = self.n();
         let mut switches = vec![0u64; n];
         let mut rounds = rounds;

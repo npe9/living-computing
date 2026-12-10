@@ -75,9 +75,25 @@ pub fn catch<T>(f: impl FnOnce() -> R<T>) -> R<T> {
 /// then PE 0's waiting SCSI commands given the FEP again; else every
 /// armed alarm moved to; else the FEP's next scripted event
 pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
+    if sys.threads {
+        if sys.rng.is_some() {
+            return unimpl("threads: a seeded schedule is the round-robin's only");
+        }
+        return crate::threads::run(sys, limit, true).map(|x| x.1.unwrap());
+    }
     let mut skips = 0;
     loop {
         sys.run(quota, limit, None)?;
+        if sys.rng.is_some() {
+            // S4: the seeded schedule checks WEC at each quiescence, as
+            // the threads do (the oracle order, rng None, does not)
+            sys.ctx.quiescences += 1;
+            sys.ctx.wec_checks += 1;
+            let bad = crate::threads::wec_check_system(sys);
+            if !bad.is_empty() {
+                return Err(Exc::Fatal(format!("WEC not conserved at quiescence: {}", bad[..bad.len().min(5)].join("; "))));
+            }
+        }
         if sys.pes[0].scsi_poll()? != 0 {
             skips = 0;
             continue;
