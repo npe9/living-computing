@@ -2,7 +2,7 @@
 """Lockstep of the native emulator against pimm.py: the first line where
 their traces differ (OURS, multicore_plan.md S2 / A1).
 
-    pypy3 ref/native/tracediff.py SNAPDIR PROMPT.pkl NAME OUTDIR [--context N]
+    pypy3 ref/native/tracediff.py SNAPDIR PROMPT.pkl NAME OUTDIR [--context N] [--keep]
 
 runs oracle program NAME twice from the same checkpoint: on pimm.py
 (oracle_suite.run_one, its Console sink swapped for one that writes the
@@ -12,8 +12,9 @@ traces go to OUTDIR (py.trace, rs.trace); the first differing line is
 printed with N lines of context and the instruction count it falls at.
 Every line is compared, so a divergence is found at the instruction that
 makes it, not where it later shows (a write, a register, a GC checksum).
-The traces are large (some 30 bytes a line, several lines an
-instruction): delete OUTDIR after.
+The traces are large (some 75 bytes an instruction: 630 MB for prio's
+8.3M); identical ones are deleted unless --keep, a differing pair is
+kept for reading (delete OUTDIR after).
 """
 import os
 import sys
@@ -108,6 +109,9 @@ def main(argv):
     d = first_difference(py, rs, context)
     if d is None:
         print('tracediff: %s IDENTICAL traces (%d bytes)' % (name, os.path.getsize(py)))
+        if '--keep' not in argv:
+            os.remove(py)
+            os.remove(rs)
         return 0
     n, instr, before, a, b = d
     print('tracediff: %s first difference at trace line %d, after %d instructions' % (name, n + 1, instr))

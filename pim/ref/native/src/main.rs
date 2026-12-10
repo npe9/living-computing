@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--trace FILE] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
 //! --pipe the FEP is ref/native/fep_bridge.py on the other end of
@@ -13,12 +13,37 @@ use std::time::Instant;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 3 && args[1] == "f32diff" {
+        // lines "fn a b want" (fn 4: int_to_f32 of a as i32; want - for
+        // None), all hex but fn: the lines whose result differs printed
+        let text = std::fs::read_to_string(&args[2]).unwrap();
+        let (mut n, mut bad) = (0, 0);
+        for l in text.lines() {
+            let f: Vec<&str> = l.split(' ').collect();
+            let h = |x: &str| u32::from_str_radix(x, 16).unwrap();
+            let got = if f[0] == "4" {
+                Some(pimnative::float::int_to_f32(h(f[1]) as i32 as i64))
+            } else {
+                pimnative::float::f32_op(f[0].parse().unwrap(), h(f[1]), h(f[2]))
+            };
+            let got = got.map(|g| format!("{:x}", g)).unwrap_or("-".into());
+            n += 1;
+            if got != f[3] {
+                bad += 1;
+                if bad <= 20 {
+                    println!("{} -> {}", l, got);
+                }
+            }
+        }
+        println!("f32diff: {} cases, {} differ", n, bad);
+        std::process::exit(if bad != 0 { 1 } else { 0 });
+    }
     if args.len() < 3 || args[1] != "run" {
-        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--trace FILE] [--pipe]");
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]");
         std::process::exit(2);
     }
     let dir = &args[2];
-    let (mut budget, mut trace, mut pipe) = (u64::MAX, None, false);
+    let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -28,6 +53,10 @@ fn main() {
             }
             "--trace" => {
                 trace = Some(args[i + 1].clone());
+                i += 1;
+            }
+            "--heap-limit" => {
+                heap_limit = Some(args[i + 1].parse().unwrap());
                 i += 1;
             }
             "--pipe" => pipe = true,
@@ -44,6 +73,9 @@ fn main() {
     let mut m = snapshot::load(dir, dev);
     let tload = t0.elapsed().as_secs_f64();
     m.budget = budget;
+    if let Some(h) = heap_limit {
+        m.heap_limit = h;
+    }
     if let Some(f) = trace {
         m.tr = Some(Box::new(BufWriter::with_capacity(1 << 22, std::fs::File::create(f).unwrap())));
     }

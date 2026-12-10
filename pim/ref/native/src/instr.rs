@@ -544,16 +544,71 @@ fn floating_point_to_integer(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32,
 
 fn b_floating_point_to_integer(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32, _c16: u32) -> Res {
     m.builtin("b_floating_point_to_integer", &[y, z], &[], None, |m, v| {
-        if v[0].k() != FLT {
-            return unimpl(format!("built-in exception: b_floating_point_to_integer of a non-float {}", v[0].repr()));
-        }
         let _ = m;
-        match f32_to_int(v[0].v) {
+        match f32_to_int(need_float("b_floating_point_to_integer", v[0])?) {
             None => unimpl("built-in exception: floating_point_to_integer overflow"),
             Some(i) => Ok(vec![w(INT, i as u32)]),
         }
     })?;
     ok()
+}
+
+fn integer_to_floating_point(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    match m.g_int(y) {
+        None => m.guard_fail(),
+        Some(a) => {
+            m.set_reg(z, w(FLT, crate::float::int_to_f32(a)));
+            ok()
+        }
+    }
+}
+
+/// pimm.py float_arith: floating_point_add/subtract/multiply/divide
+/// (function x 0-3), the result to the next cell's top byte
+fn floating_point_arith(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let a = g_float(m, y);
+    let b = g_float(m, z);
+    let r = match (a, b) {
+        (Some(a), Some(b)) => crate::float::f32_op(x, a, b),
+        _ => None,
+    };
+    match r {
+        None => m.guard_fail(),
+        Some(r) => {
+            let d = m.cell(pc + 1).v >> 24;
+            m.set_reg(d, w(FLT, r));
+            Ok(Next::Jump(pc + 2))
+        }
+    }
+}
+
+fn need_float(name: &str, x: W) -> R<u32> {
+    if x.t & !1 != FLT {
+        return unimpl(format!("built-in exception: {} of a non-float {}", name, x.repr()));
+    }
+    Ok(x.v)
+}
+
+fn b_integer_to_floating_point(m: &mut Machine, _pc: u32, _x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    m.builtin("b_integer_to_floating_point", &[y, z], &[], None, |m, v| {
+        Ok(vec![w(FLT, crate::float::int_to_f32(m.need_int(v[0])?))])
+    })?;
+    ok()
+}
+
+fn b_floating_point_arith(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let name = ["b_floating_point_add", "b_floating_point_subtract", "b_floating_point_multiply",
+                "b_floating_point_divide"][x as usize];
+    let w4 = m.cell(pc + 1).v >> 24;
+    m.builtin(name, &[y, z, w4], &[], None, |_m, v| {
+        let a = need_float(name, v[0])?;
+        let b = need_float(name, v[1])?;
+        match crate::float::f32_op(x, a, b) {
+            None => unimpl("built-in exception: invalid_floating_point_operation"),
+            Some(r) => Ok(vec![w(FLT, r)]),
+        }
+    })?;
+    Ok(Next::Jump(pc + 2))
 }
 
 fn exclusive_or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
@@ -2740,6 +2795,16 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "floating_point_not_less_than" => floating_point_not_less_than,
         "floating_point_to_integer" => floating_point_to_integer,
         "b_floating_point_to_integer" => b_floating_point_to_integer,
+        "integer_to_floating_point" => integer_to_floating_point,
+        "floating_point_add" => floating_point_arith,
+        "floating_point_subtract" => floating_point_arith,
+        "floating_point_multiply" => floating_point_arith,
+        "floating_point_divide" => floating_point_arith,
+        "b_integer_to_floating_point" => b_integer_to_floating_point,
+        "b_floating_point_add" => b_floating_point_arith,
+        "b_floating_point_subtract" => b_floating_point_arith,
+        "b_floating_point_multiply" => b_floating_point_arith,
+        "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
         "shift_right" => shift_right,
@@ -2897,12 +2962,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
 /// pimm.py's handlers this port does not have (README "Not ported"):
 /// refused at run time with a message naming the port, so that a run
 /// reaching one stops loud, never silently differs
-pub const NOT_PORTED: &[&str] = &[
-    "integer_to_floating_point", "floating_point_add", "floating_point_subtract",
-    "floating_point_multiply", "floating_point_divide", "b_integer_to_floating_point",
-    "b_floating_point_add", "b_floating_point_subtract", "b_floating_point_multiply",
-    "b_floating_point_divide", "processor_profile",
-];
+pub const NOT_PORTED: &[&str] = &["processor_profile"];
 
 fn not_ported(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
     let c = m.cell(pc);

@@ -15,14 +15,6 @@ fn word(j: &J) -> W {
     w(a[0].u() as u32, a[1].u() as u32)
 }
 
-fn opt_word(j: &J) -> Option<W> {
-    if j.is_null() {
-        None
-    } else {
-        Some(word(j))
-    }
-}
-
 /// The decode tables: region 0 the image (kbndis.Image.dis), 1 the
 /// stubs (Machine.optab), 2 the heap (im.key), as Machine.opname
 pub fn decode_tables(names_j: &J) -> (Vec<String>, [Vec<i32>; 3], [Vec<i32>; 3]) {
@@ -173,52 +165,83 @@ pub fn load(dir: &str, dev: Box<dyn Device>) -> Machine {
     }
     let void: HashSet<u32> = st.get("dl_void").arr().iter().map(|x| x.u() as u32).collect();
     let alone: HashMap<u32, u32> = st.get("dl_alone").arr().iter().map(|p| (p.arr()[0].u() as u32, p.arr()[1].u() as u32)).collect();
+    let mut m = blank(stat, size, mem, hp);
+    m.reg = words("reg");
+    m.argv = words("argv");
+    m.wk = if st.get("wk").is_null() { None } else { Some(words("wk")) };
+    m.rq = st.get("rq").u() as u32;
+    m.shoen = st.get("shoen").u() as u32;
+    m.chain = st.get("chain").u();
+    m.next_atom = st.get("next_atom").u() as u32;
+    m.sp = st.get("sp").u() as u32;
+    m.sp_single = st.get("sp_single").b();
+    m.nsusp = st.get("nsusp").i() as i64;
+    m.steps = st.get("steps").u();
+    m.reductions = st.get("reductions").u();
+    m.builtin_waits = st.get("builtin_waits").u();
+    m.goal_waits = st.get("goal_waits").u();
+    m.scsi_waiting = scsi;
+    m.scsi_commands = st.get("scsi_commands").u();
+    m.scsi_deferred = st.get("scsi_deferred").u();
+    m.heap_limit = st.get("heap_limit").u();
+    m.gc_count = st.get("gc_count").u();
+    m.dl_void = Some(void);
+    m.dl_alone = Some(alone);
+    m.pc = if st.get("pc").is_null() { None } else { Some(st.get("pc").u() as u32) };
+    m.dev = dev;
+    m
+}
+
+/// A machine of `size` cells with nothing run: the registers zero, the
+/// queues empty, no device (pimm.Machine() before a load)
+pub fn blank(stat: Static, size: u32, mem: Vec<u64>, hp: u32) -> Machine {
+    let load = stat.load;
     Machine {
         st: Arc::new(stat),
         load,
         size,
         mem,
-        reg: words("reg"),
-        argv: words("argv"),
-        wk: if st.get("wk").is_null() { None } else { Some(words("wk")) },
+        reg: vec![w(INT, 0); 32],
+        argv: vec![w(INT, 0); 32],
+        wk: None,
         hp,
-        rq: st.get("rq").u() as u32,
+        rq: 0,
         mq: 0,
         mwh: 0,
         mwt: 0,
-        shoen: st.get("shoen").u() as u32,
-        chain: st.get("chain").u(),
-        next_atom: st.get("next_atom").u() as u32,
-        sp: st.get("sp").u() as u32,
-        sp_single: st.get("sp_single").b(),
-        nsusp: st.get("nsusp").i() as i64,
-        steps: st.get("steps").u(),
-        reductions: st.get("reductions").u(),
-        builtin_waits: st.get("builtin_waits").u(),
-        goal_waits: st.get("goal_waits").u(),
-        scsi_waiting: scsi,
-        scsi_commands: st.get("scsi_commands").u(),
-        scsi_deferred: st.get("scsi_deferred").u(),
+        shoen: 0,
+        chain: 0,
+        next_atom: 0,
+        sp: 0,
+        sp_single: false,
+        nsusp: 0,
+        steps: 0,
+        reductions: 0,
+        builtin_waits: 0,
+        goal_waits: 0,
+        scsi_waiting: vec![],
+        scsi_commands: 0,
+        scsi_deferred: 0,
         alarm_time: None,
         alarm_var: None,
         tick_skip: 0,
-        heap_limit: st.get("heap_limit").u(),
+        heap_limit: 0,
         heap_lo: None,
         gc_request: false,
-        gc_count: st.get("gc_count").u(),
+        gc_count: 0,
         heap_alert_var: None,
         heap_alert_size: None,
         profile_record: None,
-        dl_void: Some(void),
-        dl_alone: Some(alone),
+        dl_void: None,
+        dl_alone: None,
         deadlocks: true,
         dl_off: vec![],
         ahead: false,
         alt: None,
         waiting: vec![],
-        pc: if st.get("pc").is_null() { None } else { Some(st.get("pc").u() as u32) },
+        pc: None,
         supplied: vec![],
-        dev,
+        dev: Box::new(crate::device::NoDevice),
         tr: None,
         instructions: 0,
         budget: u64::MAX,
@@ -226,8 +249,4 @@ pub fn load(dir: &str, dev: Box<dyn Device>) -> Machine {
         dls: vec![],
         gc_lines: vec![],
     }
-}
-
-pub fn _unused(_: Option<W>) {
-    let _ = opt_word;
 }

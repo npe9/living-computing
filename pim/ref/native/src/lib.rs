@@ -2,6 +2,7 @@
 //! ref/pimm/pimm.py (ref/native/README.md).
 
 pub mod device;
+pub mod float;
 pub mod gc;
 pub mod instr;
 pub mod json;

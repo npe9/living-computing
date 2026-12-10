@@ -1617,7 +1617,9 @@ impl Machine {
 
     // ---- the clock ------------------------------------------------------
     pub fn timer(&self) -> u64 {
-        ((self.steps.wrapping_sub(1)) / INSTRUCTIONS_PER_TICK + self.tick_skip) & 0xffff_ffff_ffff
+        // Python's floor division: steps 0 gives -1 & M48
+        (((self.steps as i128 - 1).div_euclid(INSTRUCTIONS_PER_TICK as i128) + self.tick_skip as i128)
+            & 0xffff_ffff_ffff) as u64
     }
 
     pub fn reached(t: u32, now: u32) -> bool {
