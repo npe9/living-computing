@@ -24,8 +24,9 @@ python3 -I ref/pimm/oracle_suite.py --port NAME        # a port as served
 ```
 
 - `PROMPT.pkl` is the shell-prompt checkpoint (about 1.1 GB, not in
-  git) that `ifs_sweep.py` and `mendels_retape.py` read too. The latest
-  `docs/handoff/` file gives its path.
+  git) that `ifs_sweep.py` and `mendels_retape.py` read too. It lives in
+  `~/pim-checkpoints/` with LINK.pkl (owner, 2026-12-09; see "The
+  checkpoint rebuilt" below).
 - **The full run of all 138 (21 KLIC, 80 PDSS test/, 37 PDSS sample
   jobs) took 291 s** with PyPy at 6 jobs (2026-12-04, run2, load
   average 12-15). A PDSS program takes 6-22 s in its own process
@@ -733,9 +734,9 @@ the two commands of `bsv/README.md` "The lockstep from a saved machine":
   1,140,020,832 bytes, sha256 0f15d680de0a....
 - PROMPT.pkl: PASS, `Shell>> ` after 8,558,059 instructions, 711 goals
   waiting, 126 FEP commands; 1,207,282,035 bytes, sha256 ae5b1415f2b2....
-- Kept in session d9ffc979's scratchpad `pkl/` only (not durable:
-  scratch is cleared; a durable place is an owner decision, gap row
-  INF-prompt-pkl). Pickle bytes are not
+- Kept in `~/pim-checkpoints/` on the build machine, outside the repo
+  (owner, 2026-12-09), with a `SHA256SUMS` file there; copied from the
+  session scratchpad and checked against the sums above. Pickle bytes are not
   claimed to be reproducible; the checks below are what is pinned.
 - Accepted: `oracle_suite.py --run` (PyPy, 6 jobs) ran all 138; against
   `docs/oracle_suite_results.json` every outcome, instruction count,
