@@ -385,6 +385,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (sel < 'h10) f = NR;           // RULES['wrbf_low_r']
       else f = NW;
     end
+    else if (sel == 'hd && wSelDLowR(rdg, upc) && fEM1(x) <= 'hf && !em1OtherField(x))
+      n = 'h10 | zeroExtend(fEM1(x));        // pu.SEL_D_LOW_R_WORDS (F4 14th, 32d2): R(10 | EM1)
     else if (sel == 'hd) begin               // RULES['wsel_d_w_em1']: W(EM1)
       // pu.LONG_EM1_FREE_W_WORDS (RULES['long_em1_free_w'], 2026-12-01): at
       // 3da2 a page-relative JMPF leaves EM1 to the select; 3452 too (U3e

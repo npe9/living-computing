@@ -2824,6 +2824,17 @@ LONG_EM1_FREE_W_WORDS.add(0x3443)
 # kept there (enqueue_goal_with_priority, u3e 1142).  INFERENCE as 3452's.
 # Injection 'long_em1_free_w_4c60_off' (u3e_ipl.py).
 LONG_EM1_FREE_W_WORDS.add(0x4c60)
+# F4 fourteenth milestone (2026-12-10): a select d with WRBF CLEAR and EM1
+# under 10 names the register-file entry R(10 | EM1), as with WRBF set
+# (RULES['wsel_d_em1']).  The census (RULES['wsel_d_w_em1']) found one such
+# word of 152, 32d2 (EM1 09): set_marked_value's MHOOK row (32bd's JMPF 2
+# on the tag), where 32ba pushed the variable's cell on R19 (R19 :=
+# {VECT0x, cell}) and 32bb overwrote the cell with the free link; 32d2
+# MAR2 := R19 (the cell), R19 := XR (32ba's old R19: the push undone),
+# MDR2 := W1b (the MHOOK word 32bb saved), and 32d4 writes it back.
+# INFERENCE (support: the undo pair; the WRBF-set reading's form).
+# Word-scoped; inert here, filled by ref/pu/f4_count.py ('smv_mhook_r19').
+SEL_D_LOW_R_WORDS = set()
 
 # RULES['long_em1_free']: the page-relative JMPF kinds whose target rassy
 # prints with long/4 (upc & fc00 | EM2 << 4 | EM3): EM1 is not theirs
@@ -2951,6 +2962,11 @@ class PU:
             if sel < 0x10 and RULES['wrbf_low_r']:
                 return ('R', sel)
             return ('W', sel)
+        if sel == 0xd and self._upc in SEL_D_LOW_R_WORDS and field(x, 'EM1') <= 0xf \
+                and not em1_other_field(x):
+            # SEL_D_LOW_R_WORDS (F4 fourteenth milestone): WRBF clear, EM1
+            # under 10: the register-file entry R(10 | EM1)
+            return ('R', 0x10 | field(x, 'EM1'))
         if sel == 0xd and RULES['wsel_d_w_em1']:
             # RULES['wsel_d_w_em1']: the work register W(EM1)
             if not 0x10 <= field(x, 'EM1') <= 0x1f or (

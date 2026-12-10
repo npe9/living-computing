@@ -393,9 +393,16 @@ def merger_vector(m, c, rec, v, parts):
     if e0[0] != REF or kind != 'var' or m.M(t[1])[0] != UNDF:
         raise Unreached('merger vector: the first element %s (%s) not run' % (fmt(e0), kind))
     e, cur = pimf.prio_entry(m, MERGER_PRIO), pimf.prio_entry(m, m.R(0x12)[1])
-    if m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur \
-            or m.M(e) != pimf.NIL:
+    # F4 fourteenth milestone (OBSERVED, ipl:boot/0 385, 108 held words):
+    # priority ffffffff is the current one (R12): 4d1c's compare equal,
+    # the goal pushed on R14 (shoen._push_prio's same-entry arm).  Only
+    # that arm and the run arm are admitted.  Injection
+    # 'merger_vect_push_off' (the old raise)
+    other = e == cur and 'merger_vect_push_off' not in pimf.INJECTED
+    if not other and (m.s.flags.get('slit_check') or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO
+                      or e == cur or m.M(e) != pimf.NIL):
         raise Unreached('merger vector: the goal stack not in the run arm (4d1a-4d2c)')
+    import shoen
     for i in range(n - 1, 0, -1):
         c2 = m.pop1()
         m.setM(c2, (MGHOK, rec))
@@ -410,13 +417,16 @@ def merger_vector(m, c, rec, v, parts):
         m.setM(a + 12, (pimf.COD, MERGER_CODE))
         m.setM(a + 13, (pimf.INT, MERGER_PRIO))
         m.setM(a + 14, m.R(0x13))
-        m.setM(a + 15, m.M(e))
-        m.setM(e, (HOOK, a))
-        m.setM(pimf.HPR, (REF, e))
-        m.setM(e + 1, (REF, cur))
-        m.setM(cur + 2, (REF, e))
-        m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
-        m.s.flags['slit_check'] = True
+        if other:
+            shoen._push_prio(m, a)
+        else:
+            m.setM(a + 15, m.M(e))
+            m.setM(e, (HOOK, a))
+            m.setM(pimf.HPR, (REF, e))
+            m.setM(e + 1, (REF, cur))
+            m.setM(cur + 2, (REF, e))
+            m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
+            m.s.flags['slit_check'] = True
         crr = m.R(0x15)
         m.setR(0x15, (crr[0], (crr[1] - 1) & pimf.M32))
         m.setR(0x16, (pimf.INT, m.R(0x16)[1] + 1))
@@ -471,6 +481,53 @@ def merger_message(m, c, rec, v):
     return None
 
 
+MERGER_FREE5 = 0xa0000005     # (10 : 5): the list the closed record goes on (OBSERVED, 33a6-33b8 at boot0 1753; the address field not decoded)
+
+
+def merger_close(m, ref):
+    """F4 fourteenth milestone (OBSERVED, ipl:boot0 1753, get_nil on a
+    merger input through one REFo, 119 held words: 3830-3832 -> 0c02 ..
+    3c42-3c51, 3c00, 3c6f -> 3e53, 3c70-3c82, 33a6-33b8, 3d80 -> 0df6 ->
+    0e12, 3c96 -> 09fa .. 0a33): the input closed with [] (VPIM
+    f_MergerInputClose / PDSS merger close: the input count - 1, the
+    output closed with [] when it reaches 0):
+      the input cell goes back on R19 (3e53: the cell := R19's word, R19
+        := {VECT1o, cell}, as free_merger_refs);
+      the record's count (cell 1, {GOAL, k}) - 1 (3c72-3c76);
+      at 0: R16 - 1 (3c79-3c7a, MERGERS_IN_R16's other half), the record's
+        cell 1 := its cell 0 (the output) and the record freed onto
+        (10 : 5) (3c7b-3c7d, 33a6-33b8: cell 0 := the head word, the head
+        := {VECT0x, rec}); the output bound to [] (3c80 -> 3d80 -> 3c96 ->
+        09fa), its hooked goals woken as get_bound_value's (bind_hook /
+        bind_mhook: OBSERVED here an MHOOK ring, 0aa9-0b1f).
+    Only the count reaching 0 is run; another foster parent (3c4d's
+    compare with R13), a count above 1, the slit / istr arm: raise.
+    Injection 'merger_close_off' (the old raise), 'merger_close_r16_off'"""
+    c = ref[1]
+    rec = m.M(c)[1]
+    if m.M(rec + 2) != m.R(0x13):
+        raise Unreached('merger close: another foster parent (3de7)')
+    k = m.M(rec + 1)
+    if k[1] != 1:
+        raise Unreached('merger close: the count %s (above 1: the record kept), not run' % fmt(k))
+    free_refo(m, ref, VECT1o)
+    m.setM(rec + 1, (k[0], 0))
+    if 'merger_close_r16_off' not in pimf.INJECTED:
+        m.setR(0x16, (pimf.INT, (m.R(0x16)[1] - 1) & pimf.M32))
+    out = m.M(rec)
+    m.setM(rec + 1, out)
+    head = m.M(MERGER_FREE5)
+    m.setM(rec, head)
+    m.setM(MERGER_FREE5, (VECT0x, rec))
+    kind, o, refs = chain_end(m, out)
+    if kind == 'var':
+        m.setM(o[1], pimf.NIL)
+    elif kind == 'hook':
+        bind_hook(m, o, refs, pimf.NIL)
+    else:
+        raise Unreached('merger close: the output %s (%s), not run' % (fmt(o), kind))
+
+
 def merger_output(m, out, w):
     """the merger's old output bound to w: an unbound variable written; one
     goals wait on ({HOOKo, goal}) written and the goal woken onto R14
@@ -510,6 +567,9 @@ def get_nil_3820(m):
     the same).  Nil itself, another value (the fail), a hooked variable, a
     merger, a REFx: NOT run"""
     kind, w, refs = chain_end(m, m.A(m.x))
+    if kind == 'merger' and len(refs) == 1 and refs[0][0] == REF \
+            and 'merger_close_off' not in pimf.INJECTED:
+        return merger_close(m, w)
     if kind != 'var' or len(refs) != 1 or refs[0][0] != REF or 'get_nil_off' in pimf.INJECTED:
         raise Unreached('get_nil: %s (%s) through %s, not run' % (fmt(w), kind, [fmt(r) for r in refs]))
     m.setM(w[1], pimf.NIL)

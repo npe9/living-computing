@@ -341,7 +341,7 @@ def held_pu(st, pc):
     p.sreg = {'istr': unpoison(st.istr)}
     p.flags = dict(st.flags)
     p.ir, p.pc = st.mem[pc], pc
-    p.r[ST.R_PC] = (ST.COD, (pc + 1) & ST.M32)
+    p.r[ST.R_PC] = ST.a_stage_r04(pc)
     return p
 
 
