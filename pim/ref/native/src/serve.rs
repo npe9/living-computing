@@ -11,8 +11,8 @@
 //!   DRIVE id dir quota limit m5_boot.boot's loop (run, PE 0's
 //!                            SCSI poll, alarms, the FEP's next
 //!                            scripted event)                  -> RAN
-//!   TRACE id path|-          the whole trace of every PE to path,
-//!                            each line after "k " (k the PE)  -> OK
+//!   TRACE id path|- [pre]    the whole trace of every PE to path,
+//!                            each line after "PREk " (k the PE) -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
 //! RAN's dir gets get.json and get.bin (sysio.rs); the line is `RAN`.
@@ -169,7 +169,7 @@ pub fn serve() {
                     let file = std::fs::OpenOptions::new().create(true).append(true).open(f[2]).unwrap();
                     let inner = Arc::new(Mutex::new(BufWriter::with_capacity(1 << 22, file)));
                     for (k, m) in sys.pes.iter_mut().enumerate() {
-                        m.tr = Some(Box::new(PrefixWriter { inner: inner.clone(), prefix: format!("{} ", k).into_bytes(), at_start: true }));
+                        m.tr = Some(Box::new(PrefixWriter { inner: inner.clone(), prefix: format!("{}{} ", f.get(3).copied().unwrap_or(""), k).into_bytes(), at_start: true }));
                     }
                 }
                 reply(&io, "OK");

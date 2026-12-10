@@ -173,6 +173,19 @@ class TrackMem(pimm._Mem):
         self._dirty.update(range(a, a + len(ws)))
 
 
+def _untracked(d, machine):
+    x = pimm._Mem()
+    dict.update(x, d)
+    x.machine = machine
+    return x
+
+
+# a pickled TrackMem comes back a plain pimm._Mem (longrun_ipl's
+# pickler copies this table): the next put then sends that PE whole
+import copyreg  # noqa: E402
+copyreg.pickle(TrackMem, lambda o: (_untracked, (dict.copy(o), o.machine)))
+
+
 def track(pe):
     if pe.mem.__class__ is not TrackMem:
         pe.mem.__class__ = TrackMem
@@ -401,7 +414,7 @@ def put(s):
         nat['id'] = 's%d' % srv.ids
         nat['pid'] = srv.pid
         key = nat['base']
-        if key is None:
+        if key is None or key not in _bases:
             # a System that came from a pickle: PE 0's memory now is the base
             key = nat['base'] = 'p%d_%d' % (os.getpid(), id(s))
             export_base(key, s.pes[0])
@@ -630,6 +643,8 @@ def exception(exc):
 
 # ---- System.run and the drive loop ------------------------------------------------
 def native_run(self, quota=1, limit=10 ** 8, rounds=None):
+    for f in BEFORE_RUN:
+        f()
     srv, sid = put(self)
     fep = self.pes[0].fep if getattr(self.pes[0], 'fep', None) is not None else None
     srv.ask('RUN %s %s %d %d %s' % (sid, srv.dir, quota, limit, '-' if rounds is None else rounds),
@@ -647,6 +662,8 @@ def native_run(self, quota=1, limit=10 ** 8, rounds=None):
 def drive(s, dev, quota, limit=10 ** 12):
     """m6_mgtpn.drive (m5_boot.boot's loop), natively; the stop as the
     Python loop words it"""
+    for f in BEFORE_RUN:
+        f()
     srv, sid = put(s)
     srv.ask('DRIVE %s %s %d %d' % (sid, srv.dir, quota, limit), fep=dev, tape=s.pes[0].scsi_tape)
     res, sj = get(s, srv)
@@ -666,11 +683,15 @@ def drive(s, dev, quota, limit=10 ** 12):
     return 'raised %s: %s' % (type(e).__name__, e)
 
 
-def trace(s, path):
-    """every PE's whole trace to path from the next run on, each line
-    after 'k ' (None: off)"""
+def trace(s, path, prefix=''):
+    """every PE's whole trace appended to path from the next run on,
+    each line after PREFIX + 'k ' (None: off).  A Python sink writing
+    the same file is flushed before each run (BEFORE_RUN)"""
     srv, sid = put(s)
-    srv.ask('TRACE %s %s' % (sid, path or '-'))
+    srv.ask('TRACE %s %s %s' % (sid, path or '-', prefix) if prefix else 'TRACE %s %s' % (sid, path or '-'))
+
+
+BEFORE_RUN = []     # called before each native run (pe_tracediff: its file flushed)
 
 
 _installed = [False]
@@ -683,3 +704,49 @@ def install():
     pimm_pe.System.__init__ = init
     pimm_pe.System.run = native_run
     pimm_gc.collect = collect
+
+
+# ---- the PIMOS rungs: m5_boot.boot's and m6_mgtpn.drive's loop native ------------
+def patch_m5(m5):
+    """m5_boot.boot with its loop run natively (drive)"""
+    import longrun_ipl as lr
+
+    def boot(blob, loaded, n, quota, lines):
+        s = pimm_pe.System(blob, n)
+        for pe in s.pes:
+            pe.ahead = True
+            pe.tr = lr.GoTrace()
+        b = s.pes[m5.BOOT]
+        im = b.im
+        boot_info = b.new_var()
+        b.argv[1], b.argv[2] = pimm.marked(loaded), pimm.marked(boot_info)
+        b.record(pimm.READY, pimm.predicate(im, 'top', 'go_pimos1/2'), b.argv[1:3])
+        b.spawn(pimm.predicate(im, 'ipl', 'make_boot_info/1'), [boot_info])
+        dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=list(lines), list_dir=lr.home_listing)
+        return s, dev, drive(s, dev, quota)
+    m5.boot = boot
+
+
+M6_KINDS = {'local': 'local', 'lifo': 'lifo', 'nowake': 'nowake', 'oldwait': 'oldwait'}
+
+
+def patch_m6(m6):
+    """m6_mgtpn.drive native; query's two measurements (deliveries with
+    2+ waiting, LIFO firings) from the native System; M6_INJECT as the
+    native injection of the same name"""
+    m6.drive = drive
+    query0 = m6.query
+
+    def query(s, dev, goal, c, t, quota):
+        kind = os.environ.pop('M6_INJECT', '')
+        if kind:
+            if kind not in M6_KINDS:
+                raise SystemExit('M6_INJECT: local, lifo, nowake or oldwait')
+            os.environ['PE_NATIVE_INJECT'] = M6_KINDS[kind]
+        nat = s.__dict__.setdefault('_nat', {'base': None, 'pid': None, 'id': None})
+        multi0 = nat.get('multi', 0)
+        r = query0(s, dev, goal, c, t, quota)
+        r['multi'] = s._nat.get('multi', 0) - multi0
+        r['lifo_fired'] = s._nat.get('lifo_fired', 0)
+        return r
+    m6.query = query

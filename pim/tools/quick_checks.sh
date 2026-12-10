@@ -41,7 +41,8 @@ run python3 asm/ptfdump.py --check
 run python3 psi/fepread/check.py
 run python3 tools/test_run_everything.py
 # the native emulator (ref/native/README.md): its checkpoint-free tests
-# (a tiny program, a collection, a refusal, the float rounding)
+# (a tiny program, a collection, a refusal, the float rounding, the
+# N-PE System: tests/pes.rs)
 if command -v cargo >/dev/null 2>&1; then
     run cargo test --release --quiet --manifest-path ref/native/Cargo.toml
 else

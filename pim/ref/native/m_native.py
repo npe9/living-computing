@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """A pimm_pe.py rung check run with the native System (OURS, S3).
 
-    python3 ref/native/m_native.py NAME [ARGS ...]     NAME: m1_gc, m2_read, m3_gc, m4_shoen
+    python3 ref/native/m_native.py NAME [ARGS ...]     NAME: m1_gc, m2_read, m3_gc, m4_shoen, m5_boot, m6_mgtpn
     python3 ref/native/m_native.py --diff NAME OUTDIR  both ways, stdout compared byte for byte
 
-The check is ref/pimm/NAME.py itself, unchanged: pe_native.install()
+The check is ref/pimm/NAME.py itself, unchanged (for m5_boot and
+m6_mgtpn, their drive loop is run natively: pe_native.patch_m5/m6): pe_native.install()
 puts the native System behind pimm_pe.System.run, and NAME.main runs.
 Its stdout is the check's; the run's counts (native runs, cells sent
 each way, native seconds) go to stderr.  --diff runs NAME on pimm_pe.py
@@ -25,6 +26,10 @@ def run(name, args):
     pe_native.install()
     sys.path.insert(0, pe_native.PIMM)
     mod = __import__(name)
+    if name == 'm5_boot':
+        pe_native.patch_m5(mod)
+    elif name == 'm6_mgtpn':
+        pe_native.patch_m6(mod)
     t0 = time.time()
     code = mod.main([name + '.py'] + args)
     sys.stdout.flush()
