@@ -809,7 +809,8 @@ What it does:
      the least change that spreads the work).
 
 Results on N = 1, 2, 4 under quota 1 and quota 1,000,000:
-`m5 boot: PASS (12 runs)`.
+`m5 boot: PASS (12 runs)` (2026-11-26; the figures below are superseded
+by the S0 re-run at the end of this section).
 
 - The console and the whole window text equal the N=1 run's. `qsort`
   answers ` R =[2,17,18,27,33,46,65,74,83,94]` on every N, which is
@@ -937,7 +938,8 @@ suspends `X = Y` on an unbound X even when Y is the same variable
 6-PE queries stopped with `refused: wait_value of a variable with
 itself`. One plain variable twice is still refused.
 
-**Results** (`m6 mgtpn: PASS (8 runs)`):
+**Results** (`m6 mgtpn: PASS (8 runs)`; 2026-11-26, superseded by the
+S0 re-run at the end of this section):
 
 | N | workers | quota | Result | Ncalc | Listener reductions | reductions per PE in the query |
 |---|---|---|---|---|---|---|
@@ -1031,13 +1033,37 @@ cell"). M5 passes, and M6 passes with its pins re-pinned. Then
 PIMOS with two edits, on 1, 2 and 4 PEs under both quotas. It gives
 `73712` every time, with the 132 goals placed `Num mod N` and the
 reductions split evenly over the PEs. That run found two resource-path
-bugs, both fixed and OURS:
-- `pimm.py` `allow_shoen_resource_report`: a shoen that ran out while
-  its reports were disallowed, with goals parked on it, now reports
-  `resource_low` again;
-- `PE.i_allow_shoen_resource_report`: foster parents still asking are
-  supplied, or reported for, after the allow (VPIM's order).
+bugs. Both are fixed in `PE.i_allow_shoen_resource_report`, OURS:
+- a started shoen that ran out while its reports were disallowed, with
+  goals parked on it, reports `resource_low` again at the allow. This
+  is scaffolding for the ready queue without priorities. It is not in
+  `pimm.Machine`, so one machine alone still parks there (open);
+- foster parents still asking are supplied, or reported for, after the
+  allow (VPIM's order).
 
 Without them a long query (more than the Listener's grant of 100M, i.e.
 50M reductions) parked for ever.
+
+Re-run figures, 2026-12-10, which supersede the M5 and M6 numbers
+above:
+- **M5, N=4, quota 1,000,000.** `sample9`: 10,129,873 instructions on
+  PE 0 and 453 on each other PE; throw 15, ready 9, terminated 3, read 3,
+  unify 18, supply_wtc 9, return_wtc 3. `qsort`: 10,481,956, 578, 647
+  and 696; throw 23, read 28.
+- **M6.** Ncalc and the Listener's reductions, then reductions per PE:
+
+  | N | workers | quota | Ncalc / reductions | reductions per PE |
+  |---|---|---|---|---|
+  | 6 | 1..5 | 1 | 28 / 1,615,889 | 81,257 / 348,050 / 359,803 / 364,824 / 330,401 / 287,709 |
+  | 6 | 1..5 | 1,000,000 | 21 / 585,215 | 62,067 / 124,638 / 134,792 / 141,662 / 123,297 / 123,868 |
+  | 5 | 0..4 | 1 | 26 / 1,278,064 | 357,468 / 284,585 / 285,168 / 257,804 / 228,729 |
+  | 5 | 0..4 | 1,000,000 | 21 / 591,326 | 183,435 / 135,939 / 144,449 / 125,735 / 127,786 |
+  | 1 | 0..0 | either | 29 / 658,576 | 727,696 |
+  | 2 | 1..1 | 1 | 29 / 658,575 | 72,622 / 660,790 |
+  | 2 | 1..1 | 1,000,000 | 29 / 658,796 | 73,066 / 664,373 |
+
+  6-PE messages at quota 1,000,000: read 44,391 (81,924 at quota 1).
+  Goals left as reads unanswered: 6 PEs 1,972 and 1,076; 5 PEs 1,375
+  and 852. `X = Y` on one external cell was met 76 and 41 times on
+  6 PEs.
 

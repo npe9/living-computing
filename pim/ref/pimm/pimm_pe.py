@@ -641,9 +641,31 @@ class PE(pimm.Machine):
         spent before its monitor ran)."""
         h = self.deref(self.reg[x])
         nxt = pimm.Machine.i_allow_shoen_resource_report(self, pc, x, y, z, c16)
-        if h[0] == SHREC and h[1] in self.homes and self.homes[h[1]]['req']:
+        if h[0] != SHREC:
+            return nxt
+        sh = h[1]
+        # (1) OURS scaffolding for the ready queue without priorities: a
+        # STARTED shoen that ran out while its reports were disallowed,
+        # goals parked on it, reports resource_low now, as taken_check
+        # would for a goal arriving now.  Met by nq13 on one PE after
+        # 50M reductions: the Listener's monitor (task_mon.kl1:98), woken
+        # by resource_added, ran only when the LIFO queue had spent the
+        # whole new grant, so its allow came after the park and nothing
+        # reported again.  On PIM/m the monitor's priority would run it
+        # first.  Kept out of pimm.Machine, whose park-then-allow order
+        # the Bluespec lockstep pins (lockstep_shoen3 'resource: reported
+        # again': the second resource_low only at the next park); there
+        # a one-machine nq13 still parks (open)
+        if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
+                and self.mem[sh + SH_GOAL][1] \
+                and not self.mem[sh + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
+            self.ran('resource_low again after allow_resource_report')
+            self.mem[sh + SH_RSC_FLAGS] = (INT, self.mem[sh + SH_RSC_FLAGS][1] | RSC_REPORT_DISALLOWED)
+            pimm.Machine.report(self, sh, REPORT_RESOURCE_LOW)
+        # (2) the foster parents still asking (VPIM's order)
+        if sh in self.homes and self.homes[sh]['req']:
             self.ran('foster parents asking after allow_resource_report')
-            self.supply(h[1])
+            self.supply(sh)
         return nxt
 
     def i_shoen_statistics(self, pc, x, y, z, c16):

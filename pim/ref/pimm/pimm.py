@@ -4529,19 +4529,6 @@ class Machine:
             sh = h[1]
             self.report(sh, REPORT_RESOURCE_REPORT_ALLOWED)
             self.mem[sh + SH_RSC_FLAGS] = (INT, self.mem[sh + SH_RSC_FLAGS][1] & ~RSC_REPORT_DISALLOWED)
-            # S0 (2026-12-10): a STARTED shoen that ran out while its
-            # reports were disallowed, goals parked on it, reports
-            # resource_low now, as taken_check would for a goal arriving
-            # now (VPIM: the supply path still asking meets the bound
-            # and reports).  Without it nothing reports again and the
-            # parked goals wait for ever: met by nq13 (s0_nq.py) after
-            # 50M reductions, the Listener's monitor (task_mon.kl1:98)
-            # woken by resource_added only when the LIFO ready queue
-            # (no priorities) had spent the whole new grant.  OURS
-            if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
-                    and self.mem[sh + SH_GOAL][1]:
-                self.mem[sh + SH_RSC_FLAGS] = (INT, self.mem[sh + SH_RSC_FLAGS][1] | RSC_REPORT_DISALLOWED)
-                self.report(sh, REPORT_RESOURCE_LOW)
             return [h]
         self.builtin('allow_shoen_resource_report', [x, y], f)
 

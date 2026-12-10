@@ -529,19 +529,31 @@ oracle suite's klicshim. nq12 is `disttest/nqueen.kl1` with 12 (KLIC's
 Makefile runs it so), with argv and `klicio` replaced; nq8 is the same
 with 8, a run of seconds.
 
-Two model bugs met on the way, both in the resource path, both fixed
-and labelled OURS:
-- one PE: after 50M reductions (the Listener's grant of 100M,
-  `task_mon.kl1`), nq13 parked for ever. The LIFO ready queue with no
-  priorities ran the Listener's monitor only after the new grant was
-  spent, so `allow_resource_report` came after the shoen ran out, and
-  nothing reported `resource_low` again. `pimm.py`'s
-  `allow_shoen_resource_report` now reports it at once for a started
-  shoen that is out with goals parked;
-- 2 and 4 PEs, quota 1: a foster parent's `%request_resource` that came
-  while reports were disallowed waited for ever. `pimm_pe.py` now
+Two model bugs were met on the way, both in the resource path. Both
+are fixed in `PE.i_allow_shoen_resource_report` (`pimm_pe.py`) and
+labelled OURS:
+- **One PE: nq13 parked for ever after 50M reductions.** That is the
+  Listener's grant of 100M (`task_mon.kl1`). The LIFO ready queue has no
+  priorities, so it ran the Listener's monitor only after the new grant
+  was spent. Its `allow_resource_report` therefore came after the shoen
+  ran out, and nothing reported `resource_low` again. The PE now reports
+  it at once for a started shoen that is out with goals parked.
+  - This is scaffolding for the missing priorities. On PIM/m the
+    monitor would run first.
+  - It is kept out of `pimm.Machine`, whose park-then-allow order the
+    Bluespec lockstep pins (`lockstep_shoen3` "resource: reported
+    again"). So on `pimm.py` alone (the oracle suite's route) a query of
+    more than 50M reductions still parks. That is **open**.
+- **2 and 4 PEs, quota 1: a foster parent's `%request_resource` waited
+  for ever.** It had come while reports were disallowed. The PE now
   supplies, or reports for, the foster parents still asking after
   `allow_resource_report` (VPIM's order).
+
+Only nq13 meets either bug; nq12 and nq8 never spend the grant.
+OBSERVED, nq13:
+- with neither fix: 3 FAIL lines on 1 PE under each quota (answer, goals
+  left, reductions), and 5 on 2 and 4 PEs at quota 1;
+- with the first fix only: 4 on 2 and 4 PEs at quota 1.
 
 Results, nq13 (pins in `docs/s0_nq_results.json`; wall time is the
 query's, six runs at once on a loaded host):
@@ -569,7 +581,8 @@ query's, six runs at once on a loaded host):
   clauses (153,116,107: one reduction per clause committed, by a Python
   walk of the same search that gives 92, 724, 14,200, 73,712 and
   365,596 solutions for 8, 10, 12, 13 and 14) is a lower bound. The
-  1,141 more are `merge`, `sumNR`, `main` and the shim.
+  1,141 more are `merge`, `sumNR`, `main` and the shim (INFERENCE, not
+  counted).
 - **Determinism and the collector.** A second run of nq12 gave
   identical pins. nq12 on 2 PEs with `heap_limit` 4M cells (15 and 13
   collections) gave the same instructions and reductions as with 8M (6

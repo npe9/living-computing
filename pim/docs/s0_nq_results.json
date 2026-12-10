@@ -1,5 +1,5 @@
 {
- "about": "S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pimm_pe.py from LINK.pkl, OBSERVED (pypy3, heap_limit 8M cells a PE), written by s0_nq.py --pin and judged again by s0_nq.py --check; seconds, setup_seconds and rss_gb are wall-clock measurements, never compared.",
+ "about": "S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pimm_pe.py from LINK.pkl, OBSERVED (pypy3, heap_limit 8M cells a PE), written by s0_nq.py --pin and judged again by s0_nq.py --check; seconds, setup_seconds and rss_gb are wall-clock measurements, never compared. LINK.pkl sha256 0f15d680de0ad506 (~/pim-checkpoints/SHA256SUMS); runs of 2026-12-10: nq12 and nq8 on the tree of commit 5b9fed7f, nq13 again after the allow rule moved from pimm.py into pimm_pe.py (every pinned field identical).",
  "runs": {
   "[\"nq12\", 1, 1000000]": {
    "accounting": [],
@@ -773,16 +773,17 @@
    "listener_reductions": 153117248,
    "messages": {},
    "paths": {
-    "modules kept at a collection": 71
+    "modules kept at a collection": 71,
+    "resource_low again after allow_resource_report": 3
    },
    "placed": [],
    "placed_codes": 13,
    "reductions": [
     153121658
    ],
-   "rss_gb": 2.59,
-   "seconds": 399,
-   "setup_seconds": 14,
+   "rss_gb": 2.12,
+   "seconds": 638,
+   "setup_seconds": 23,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -816,16 +817,17 @@
    "listener_reductions": 153117248,
    "messages": {},
    "paths": {
-    "modules kept at a collection": 71
+    "modules kept at a collection": 71,
+    "resource_low again after allow_resource_report": 3
    },
    "placed": [],
    "placed_codes": 13,
    "reductions": [
     153121658
    ],
-   "rss_gb": 2.6,
-   "seconds": 388,
-   "setup_seconds": 15,
+   "rss_gb": 2.15,
+   "seconds": 647,
+   "setup_seconds": 22,
    "stop": "nothing left to run, 932 goals waiting",
    "tables": [
     [
@@ -890,6 +892,7 @@
     "modules kept at a collection": 69,
     "reply record": 24,
     "resource supplied": 2297,
+    "resource_low again after allow_resource_report": 1,
     "resource_low for a foster parent": 2,
     "throw from a shoen": 68,
     "variable to external cell": 8,
@@ -969,9 +972,9 @@
     77736641,
     75451724
    ],
-   "rss_gb": 2.63,
-   "seconds": 343,
-   "setup_seconds": 15,
+   "rss_gb": 2.23,
+   "seconds": 566,
+   "setup_seconds": 25,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -1043,6 +1046,7 @@
     "modules kept at a collection": 68,
     "reply record": 3,
     "resource supplied": 2303,
+    "resource_low again after allow_resource_report": 2,
     "resource_low for a foster parent": 1,
     "throw from a shoen": 68,
     "variable to external cell": 8,
@@ -1122,9 +1126,9 @@
     77736627,
     75385968
    ],
-   "rss_gb": 2.99,
-   "seconds": 366,
-   "setup_seconds": 14,
+   "rss_gb": 2.91,
+   "seconds": 625,
+   "setup_seconds": 25,
    "stop": "nothing left to run, 940 goals waiting",
    "tables": [
     [
@@ -1317,9 +1321,9 @@
     38651600,
     37580798
    ],
-   "rss_gb": 5.17,
-   "seconds": 334,
-   "setup_seconds": 14,
+   "rss_gb": 4.11,
+   "seconds": 561,
+   "setup_seconds": 24,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [
@@ -1414,6 +1418,7 @@
     "modules kept at a collection": 65,
     "reply record": 36,
     "resource supplied": 3483,
+    "resource_low again after allow_resource_report": 1,
     "resource_low for a foster parent": 2,
     "throw from a shoen": 105,
     "variable to external cell": 24,
@@ -1528,9 +1533,9 @@
     38617938,
     37548313
    ],
-   "rss_gb": 5.13,
-   "seconds": 367,
-   "setup_seconds": 14,
+   "rss_gb": 4.57,
+   "seconds": 600,
+   "setup_seconds": 23,
    "stop": "nothing left to run, 956 goals waiting",
    "tables": [
     [

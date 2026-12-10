@@ -37,8 +37,21 @@ time, never copied).
   nq12    disttest/nqueen.kl1 (the program KLIC's disttest/Makefile runs
           as nqueen12/13/14 with the board size as argv), 12: Num starts
           at 1.  Oracle cmpdir/nqueen12.out, `14200`.  110 goals.
-  (nq14   nqueen.kl1 with 14, oracle 365596: about 969M reductions
-          (DERIVED, below), several hours a run on pimm_pe.py; not run.)
+  nq8     nqueen.kl1 with 8: a run of seconds; oracle 92 DERIVED (no
+          held print).
+  nq14    nqueen.kl1 with 14, oracle cmpdir/nqueen14.out, 365596: about
+          969M reductions (DERIVED), about 40 minutes a run under PyPy;
+          run once, N=4 quota 1,000,000 (`--prog nq14 --n 4 --quota
+          1000000`), not by default.
+
+THE RESOURCE PATH.  nq13 spends the Listener's grant of 100M resource
+(debugger/listener/man_env.kl1:78, 50M reductions) and asks again; nq12
+and nq8 never do, so only nq13 tests it.  Two OURS rules in
+pimm_pe.PE.i_allow_shoen_resource_report (multi_pe.md, the S0
+paragraph) are needed.  OBSERVED 2026-12-10, nq13: with neither, 3 FAIL
+lines on 1 PE under each quota (answer, goals left, reductions) and 5 on
+2 and 4 PEs at quota 1 (also the placement and the tables); with the
+first only, 4 on 2 and 4 PEs at quota 1.
 
 THE PORTS (OURS, made by adapted() as oracle_suite.py's KLIC ports are):
   - `:- public main/0.` (nq13) or `main/1` (nqueen) after `:- module
@@ -83,6 +96,8 @@ DERIVED counts (derived(): the clause commitments of the held program,
 one a reduction, counted by a Python walk of its search; checked on the
 answers: 92, 724, 14200, 73712, 365596 for 8, 10, 12, 13, 14): nq13
 153,116,107 reductions, 132 goals; nq12 (from 1) 25,752,050, 110.
+A lower bound: the Listener's count adds merge/2, sumNR/3, main and the
+shim (INFERENCE: 1,141 more for nq13, not counted one by one).
 
 S0_INJECT (in each forked run only), OBSERVED 2026-12-10 on nq12, N=4,
 quotas 1 and 1,000,000 (`--prog nq12 --n 4 --quota 1 --quota 1000000`),
@@ -580,7 +595,10 @@ def pin(paths):
 PINS_ABOUT = ('S0 pins (docs/multicore_plan.md 6): ref/pimm/s0_nq.py --run on pimm_pe.py from '
               'LINK.pkl, OBSERVED (pypy3, heap_limit 8M cells a PE), written by s0_nq.py --pin and '
               'judged again by s0_nq.py --check; seconds, setup_seconds and rss_gb are wall-clock '
-              'measurements, never compared.')
+              'measurements, never compared. LINK.pkl sha256 0f15d680de0ad506 '
+              '(~/pim-checkpoints/SHA256SUMS); runs of 2026-12-10: nq12 and nq8 on the tree of '
+              'commit 5b9fed7f, nq13 again after the allow rule moved from pimm.py into pimm_pe.py '
+              '(every pinned field identical).')
 
 
 def check():
