@@ -118,9 +118,9 @@ Methods and rules:
      SOURCE/sample) onto the stand-ins, and look for SAX's ESP form.
      CHOSEN 2026-12-09. Examined 2026-12-10 ("Option (b) examined"):
      SAX is not held in ESP, so the port can only move the stop to the
-     first SAX call; the port's cost is listed there. Not yet done:
-     the owner may confirm the port at that cost, or choose (c) for
-     SAX;
+     first SAX call; the port's cost is listed there. Not done:
+     PARKED by the owner 2026-12-10 (option (a) now holds: icotext
+     stays at the LAX stop, blocked on SAX being held only in Prolog);
    - (c) an OURS stand-in for the five classes that answers the
      archive's sample sentence. That is not ICOT code, so the analysis
      would be OURS.
