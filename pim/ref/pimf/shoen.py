@@ -357,6 +357,13 @@ def add_shoen_resource_131c(m):
     checks = [(m.x, is_shrec, 0), (m.y, is_int, 1), (m.z, is_int, 2)]
     if 'asr_low_first' in pimf.INJECTED:
         checks = [checks[0], checks[2], checks[1]]
+    sh = m.A(m.x)
+    if is_shrec(sh) and m.A(m.y)[0] == INT and m.A(m.z)[0] == INT \
+            and m.s.mem.get(sh[1] + 1) == (INT, SH_WAIT_RES) \
+            and 'asr_arm_off' not in pimf.INJECTED:
+        # the arm only for a shoen in the resource_low wait (S + 1 = 200,
+        # peeked without a read); the rest classify as before (synth_shoen)
+        return add_shoen_resource_arm(m, sh[1])
     classify(m, checks)
 
 
@@ -556,4 +563,304 @@ def create_shoen_1694(m):
     m.setA(regs[2], (REF, var))
     m.setA(regs[3], sref)
     m.setR(4, (pimf.COD, m.pc + 2))      # OBSERVED: R04 = the next instruction (two cells)
+    m.npc = m.pc + 2
+
+
+# -- the packet event arm (F4 twelfth milestone, 2026-12-10; ref/pu/readme/
+# f4.md "twelfth milestone").  proceed at cell 201 with pstr bit 20 alone
+# (start_shoen's own-PE %start in the receive ring).  OBSERVED on the held
+# words at ONE instance, ipl:boot/0 47 and boot0 1592 (515 words, with
+# f4_count's 'pk_*' readings and (10 : 9) laid): every other pstr, packet
+# type, ring state, foster-parent state, bitmap or Report shape raises
+# Unreached.  Type numbers are VPIM's _NW_ codes (str_int_cl_packet.psl.c:
+# 3 %start, 17 %request_resource; HELD-SOURCE for the protocol), the
+# handlers VPIM's f_Recv_IntClMsg_Start_Sub / f_FPReceiveStart and
+# f_ShoenReceiveRequestResource (HELD-SOURCE for the algorithm); the cell
+# layout is the held words' (OBSERVED), and the names of the state values
+# below are INFERENCE.
+CELL9 = 0xa0000009          # (10 : 9): 4837 adds one per packet (OURS seed, boot_assumptions)
+RPKBB_C = 0xba              # [ba] rpkbb, the receive ring's base (u3e_packet)
+QUOTA_C = 0xc3              # [c3]: the reduction quota a foster parent hands crr (12ee, 10d2)
+RES_PEND = 0xa0000035       # (10 : 35): the shoen waiting for resource (1387)
+NW_START, NW_REQUEST_RESOURCE = 3, 0x11
+FP_STOPPED, FP_STARTED_REQ = 0x104, 0x20100     # [C + 1] before / after %start (10d7, 1058)
+SH_WAIT_RES = 0x200         # [S + 1] after the request (1385)
+REPORT_RESOURCE_LOW = 6     # asm/pimm_layout.py REPORT_RESOURCE_LOW (VPIM's resource_low)
+PACKET_END = 0x180
+
+
+def _pk_word(m, a):
+    """four byte cells into one word (41fa-4200: 41fb / 41fc / 41fe shifts)"""
+    v = 0
+    for i in range(4):
+        v = (v << 8) | (m.M(a + i)[1] & 255)
+    return v
+
+
+def fp_save(m, fp):
+    """130b-130f, 12e3-12ea: the counters into the foster parent record:
+    [fp + 3] := R16, [fp + 6] += crr"""
+    m.setM(fp + 3, (INT, m.R(0x16)[1]))
+    m.setM(fp + 6, (INT, (m.M(fp + 6)[1] + m.R(0x15)[1]) & M32))
+
+
+def fp_load(m, fp):
+    """1310-1314, 12ed-12f6: crr := [fp + 6] - [c3], [fp + 6] := [c3]"""
+    q = m.M(QUOTA_C)[1]
+    t = m.M(fp + 6)[1]
+    if 'pk_load_off' not in pimf.INJECTED:
+        m.setM(fp + 6, (INT, q))
+    m.setR(0x15, (INT, (t - q) & M32))
+
+
+def _ring_done(m, end):
+    """42e3-42f3: the packet read to `end`; the ring empty, so wp := rpkbb,
+    rp := rpkbb - 1, pstr bit 20 cleared, R01 := 0"""
+    if m.M(RPKBWP)[1] != end:
+        raise Unreached('the packet arm: the ring not empty after a packet (42ed), not run')
+    b = m.M(RPKBB_C)[1]
+    m.setM(RPKBWP, (INT, b))
+    m.setM(RPKBRP, (INT, (b - 1) & M32))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] & ~PSTR_PACKET)
+    m.setR(1, (INT, 0))
+
+
+def _pk_start(m, a):
+    """%start (4803 -> 10cc): the import entry of the key (cells 3-6) gets
+    the weight sent (cells 7-a) and one child (1f6d / 1f6f); its foster
+    parent C, stopped (C + 1 = 104), is started with a resource request
+    pending (20100), and %request_resource goes to the shoen's PE (here
+    this one: the own ring, 4693-4745)"""
+    key, wtc = _pk_word(m, a + 3), _pk_word(m, a + 7)
+    b = (m.M(BIHTB)[1] + (key & m.M(BIHMSK)[1])) & M32
+    ent = m.M(b)
+    if ent[0] != REF or m.M(ent[1])[1] != key:
+        raise Unreached('%%start: the import chain at %08x (%s) not run' % (b, fmt(ent)))
+    e = ent[1]
+    m.setM(e + 2, (INT, m.M(e + 2)[1] + 1))
+    if 'pk_wtc_off' not in pimf.INJECTED:
+        m.setM(e + 1, (INT, (m.M(e + 1)[1] + wtc) & M32))
+    c = m.M(e + 3)
+    if c[0] != pimf.FPREC or m.M(c[1] + 1) != (INT, FP_STOPPED):
+        raise Unreached('%%start: the foster parent %s state %s, not run' % (fmt(c), fmt(m.M(c[1] + 1))))
+    c = c[1]
+    _ring_done(m, a + len(START_PACKET))
+    m.setM(c + 1, (INT, FP_STARTED_REQ))
+    if m.M(c + 5) != (pimf.FPREC, c):
+        raise Unreached('%%start: stopped goals at C + 5 (%s) to resume, not run' % fmt(m.M(c + 5)))
+    kid = m.M(e)
+    if kid[1] >> 24 != m.M(PENO)[1]:
+        raise Unreached('%%start: %%request_resource to another PE (469e), not run')
+    wp = m.M(RPKBWP)
+    p = wp[1]
+    ty = NW_REQUEST_RESOURCE if 'pk_req_type' not in pimf.INJECTED else NW_START
+    cells = [(INT, 0x100), kid, (INT, ty)]
+    cells += [(kid[0], kid[1] >> s & 255) for s in (24, 16, 8, 0)]
+    cells += [(INT, 0)] * 4 + [(INT, 0), (INT, PACKET_END)]
+    for i, w in enumerate(cells):
+        m.setM(p + i, w)
+    m.setM(RPKBWP, (wp[0], p + len(cells)))
+    m.setM(SEND_TARGET, (kid[0], kid[1] >> 24))
+    m.setM(SEND_W10, m.w10)
+    m.setM(SEND_PAIR, (INT, RPKBWP))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_PACKET)
+
+
+def _pk_request_resource(m, a):
+    """%request_resource (4811 -> 13bf): the shoen S of the export entry
+    (betb + id); the sender's bit set in S + 8's PE bitmap (1568); then
+    for the bit (134c-1389, prior): S + 9 := 0, S's resource (S + 12h /
+    13h) exhausted, so S + 1 := 200, (10 : 35) := S, and resource_low (6)
+    on the Report stream (1577-1593, 2c00: the tail variable unhooked),
+    between a load and a save of the foster parent's counters"""
+    sid = _pk_word(m, a + 3)
+    if sid >> 24 != m.M(PENO)[1]:
+        raise Unreached('%request_resource: an id of another PE, not run')
+    x = m.M((m.M(BETB_C)[1] + (sid & 0xffffff)) & M32)
+    if x[0] != SHREC or m.M(x[1]) != (INT, sid):
+        raise Unreached('%%request_resource: the export entry %s, not run' % fmt(x))
+    s = x[1]
+    _ring_done(m, a + len(START_PACKET))
+    pe = m.M(a + 1)[1] >> 24
+    blk = m.M(s + 8)
+    w = blk[1] + 1 + (pe >> 5)
+    if 'pk_bitmap_off' not in pimf.INJECTED:
+        m.setM(w, (INT, m.M(w)[1] | 1 << (pe & 31)))
+    bits = [m.M(blk[1] + 1 + i)[1] for i in range(8)]
+    if bits != [1] + [0] * 7:
+        raise Unreached('%%request_resource: the PE bitmap %s, not run' % bits)
+    fp = m.M(s + 4)
+    if m.M(s + 1) != (INT, 0) or m.M(s + 0x12)[1] or m.M(s + 0x13)[1] or fp[0] != pimf.FPREC:
+        raise Unreached('%request_resource: the shoen state / resource, not run')
+    m.setM(s + 9, (INT, 0))
+    m.setM(s + 1, (INT, SH_WAIT_RES))
+    m.setM(RES_PEND, (SHREC, s))
+    rep = m.M(s + 7)
+    if rep[0] != REF or m.M(rep[1]) != (UNDF, 0):
+        raise Unreached('%%request_resource: the Report tail %s, not run' % fmt(rep))
+    v1 = m.pop1()
+    c = m.pop2()
+    m.setM(c, (INT, REPORT_RESOURCE_LOW if 'pk_report_started' not in pimf.INJECTED
+               else REPORT_STARTED))
+    m.setM(c + 1, (REF, v1))
+    m.setM(s + 7, (REF, v1))
+    fp_load(m, fp[1])
+    m.setM(rep[1], (pimf.LIST, c))
+    fp_save(m, fp[1])
+    m.setR(2, (blk[0], blk[1] + 2))     # 136b: W02 := MAR2, the scan's next word (OBSERVED)
+
+
+PK_HANDLERS = {NW_START: _pk_start, NW_REQUEST_RESOURCE: _pk_request_resource}
+
+
+def packet_event_arm(m):
+    """proceed (cell 201) with pstr = bit 20 alone and the slit event
+    (21d7-21f7, 4820-4848, 21f8-2224): R10's record back on R1b, crr - 1,
+    R16 - 1 (216c-2172; W10 := the next goal's code, 2172); the counters
+    saved into R13's record (21f4 -> 130b); each packet of the ring through
+    the type dispatch 4848 ((10 : 9) + 1 each, 4837); then the slit event
+    cleared and R14's top dispatched under R13 again, its counters loaded
+    (2250-2279 -> 1312)"""
+    if 'pk_arm_off' in pimf.INJECTED:
+        raise Unreached('proceed: pstr %08x, an event arm of 21d8-21ed not run' % m.s.w1f[1])
+    g = m.R(0x10)
+    r1b = m.R(0x1b)
+    top = m.R(0x14)
+    fp = m.R(0x13)
+    if top[0] != pimf.HOOK or fp[0] != pimf.FPREC or m.M(top[1] + 14) != fp:
+        raise Unreached('proceed: the packet arm with R14 %s, R13 %s, not run' % (fmt(top), fmt(fp)))
+    ty0 = m.M((m.M(RPKBRP)[1] + 3) & M32)
+    if ty0 is None or ty0[1] not in PK_HANDLERS:
+        # checked before any write: the stop leaves the state as it was
+        raise Unreached('the packet arm: type %s (4800 + it), not run' % fmt(ty0))
+    m.setM(g[1], (pimf.VECT0x, r1b[1]))
+    crr = m.R(0x15)
+    m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] - 1))
+    m.w10 = m.M(top[1] + 12)
+    fp_save(m, fp[1])
+    n = 0
+    while m.s.w1f[1] & PSTR_PACKET:
+        a = (m.M(RPKBRP)[1] + 1) & M32
+        if m.M(a) != (INT, 0x100) or m.M(a + len(START_PACKET) - 1) != (INT, PACKET_END):
+            raise Unreached('the packet arm: a packet at %08x not framed 100 .. 180, not run' % a)
+        ty = m.M(a + 2)[1]
+        h = PK_HANDLERS.get(ty)
+        if h is None or n > 4:
+            raise Unreached('the packet arm: type %x (4800 + %x), not run' % (ty, ty))
+        c9 = m.M(CELL9)
+        m.setM(CELL9, (c9[0], c9[1] + 1))
+        h(m, a)
+        n += 1
+    if m.s.w1f[1]:
+        raise Unreached('the packet arm: pstr %08x left, not run' % m.s.w1f[1])
+    m.s.flags['slit_check'] = False
+    m.setR(0x1b, g)
+    if m.M(fp[1] + 1) != (INT, 0) or m.M(fp[1] + 7) != pimf.NIL:
+        raise Unreached('the packet arm: R13\'s state %s, not run' % fmt(m.M(fp[1] + 1)))
+    m.setR(0x10, top)
+    fp_load(m, fp[1])
+    pimf.dispatch(m, top[1])
+
+
+# -- add_shoen_resource's body (F4 twelfth milestone, item 2; ref/pu/
+# readme/f4.md "twelfth milestone").  OBSERVED on the held words at ONE
+# instance, ipl:boot/0 122 and boot0 1676 (290 words, with f4_count's
+# 'asr_*' readings): PIMOS's answer to the resource_low report the packet
+# arm made.  VPIM f_ShoenReceiveRequestResource / f_AddShoenResource
+# (HELD-SOURCE for the algorithm); the layout OBSERVED; every other shape
+# raises Unreached.
+REPORT_RESOURCE_ADDED = 5   # asm/pimm_layout.py REPORT_RESOURCE_ADDED
+NW_SUPPLY_RESOURCE = 0x12   # VPIM _NW_SUPPLY_RESOURCE (18)
+WTCSU_C = 0xc1              # [c1] wtcsu: the weight a message carries (13b0)
+
+
+def _sub64(m, lo_cell, amount):
+    """15a3-15a8: (lo, lo + 1) -= amount, the high word only on a borrow
+    (15a4's CNDF 1 for 15a5: f4_count 'asr_borrow')"""
+    lo = m.M(lo_cell)[1]
+    m.setM(lo_cell, (INT, (lo - amount) & M32))
+    if lo < amount or 'asr_borrow_off' in pimf.INJECTED:
+        m.setM(lo_cell + 1, (INT, (m.M(lo_cell + 1)[1] - 1) & M32))
+
+
+def add_shoen_resource_arm(m, s):
+    """add_shoen_resource(Shoen, High, Low, ^New) on a waiting shoen S
+    (S + 1 = 200, the resource_low state the packet arm left): S's
+    resource (S + 12h low, S + 13h high) += (High, Low) (15d2-15d8; the
+    carry 15d3, the overflow 1329: raises); resource_added (5) on the
+    Report stream, its hooked goal woken onto R14 (1577-1593, 2c00-2c46,
+    b20-b24, 4d1a-4d1e); R13's counters saved (130d); for the one PE bit
+    of S + 8's bitmap: S + 9 := 0, the quota [c3] taken from S's resource
+    and R13's (S + 12h / 13h, R13 + c / d, 15a3-15a8), %supply_resource to
+    the PE (here this one: the own ring), the export entry's weight - the
+    weight sent, R13 + 6 - quota, the bit cleared (134c-13a9); R13's
+    counters loaded (1332-1334); A[y] := S (^New, 1336: OBSERVED)"""
+    fp = m.M(s + 4)
+    hi, lo = m.A(m.y)[1], m.A(m.z)[1]
+    shape = (m.M(s + 1) == (INT, SH_WAIT_RES) and fp == m.R(0x13) and fp[0] == pimf.FPREC
+             and m.M(fp[1] + 1) == (INT, 0))
+    blk = m.M(s + 8)
+    rep = m.M(s + 7)
+    if not shape or rep[0] != REF or m.M(rep[1])[0] != pimf.HOOK:
+        raise Unreached('add_shoen_resource: S + 1 %s, R13 %s, the Report tail %s: not run'
+                        % (fmt(m.M(s + 1)), fmt(m.R(0x13)), fmt(rep)))
+    bits = [m.M(blk[1] + 1 + i)[1] for i in range(8)]
+    if bits != [1] + [0] * 7:
+        raise Unreached('add_shoen_resource: the PE bitmap %s, not run' % bits)
+    rl, rh = m.M(s + 0x12)[1], m.M(s + 0x13)[1]
+    nl = rl + lo
+    nh = rh + hi + (nl > M32)
+    if nh > 0x7fffffff:
+        raise Unreached('add_shoen_resource: the resource overflows (1329), not run')
+    m.setM(s + 0x12, (INT, nl & M32))
+    m.setM(s + 0x13, (INT, nh & M32))
+    # the Report stream (1577-1593): R13 is S's foster parent, so no load / save
+    v1 = m.pop1()
+    c = m.pop2()
+    m.setM(c, (INT, REPORT_RESOURCE_ADDED))
+    m.setM(c + 1, (REF, v1))
+    m.setM(s + 7, (REF, v1))
+    g = m.M(rep[1])[1]
+    m.setM(rep[1], (pimf.LIST, c))
+    m.setM(g + 15, m.R(0x14))
+    m.setR(0x14, (pimf.HOOK, g))
+    fp = fp[1]
+    fp_save(m, fp)
+    # the PE of the bit (bit 0 of word 1: PE 0, this one)
+    pe = 0
+    if pe != m.M(PENO)[1]:
+        raise Unreached('add_shoen_resource: %supply_resource to another PE, not run')
+    q = m.M(QUOTA_C)[1]
+    m.setM(s + 9, (INT, 0))
+    _sub64(m, s + 0x12, q)
+    _sub64(m, fp + 0xc, q)
+    wp, rp = m.M(RPKBWP), m.M(RPKBRP)
+    if (rp[1] + 1) & M32 != wp[1]:
+        raise Unreached('add_shoen_resource: the receive ring not empty, not run')
+    sid = m.M(s)
+    wt = m.M(WTCSU_C)[1]
+    cells = [(INT, 0x100), sid, (INT, NW_SUPPLY_RESOURCE)] + [pimf.NIL] * 4
+    cells += [(INT, wt >> k & 255) for k in (24, 16, 8, 0)]
+    cells += [(INT, q >> k & 255) for k in (24, 16, 8, 0)]
+    cells += [(INT, 0), (INT, PACKET_END)]
+    a = wp[1]
+    for i, w in enumerate(cells):
+        m.setM(a + i, w)
+    m.setM(RPKBWP, (wp[0], a + len(cells)))
+    m.setM(SEND_TARGET, (INT, pe))
+    m.setM(SEND_W10, m.w10_prev)
+    m.setM(SEND_PAIR, (INT, RPKBWP))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_PACKET)
+    m.s.flags['slit_check'] = True      # 46e5-46e6, as start_shoen's send
+    e = m.M(BETB_C)[1] + (sid[1] & 0xffffff) + 1
+    if 'asr_weight_off' not in pimf.INJECTED:
+        m.setM(e, (INT, (m.M(e)[1] - wt) & M32))
+    m.setM(fp + 6, (INT, (m.M(fp + 6)[1] - q) & M32))
+    m.setM(blk[1] + 1, (INT, 0))
+    m.setR(2, (blk[0], blk[1] + 2))     # 136b (OBSERVED, as the packet arm's)
+    m.setR(3, (INT, 0x3f))              # OBSERVED: the scan's end (not decoded)
+    fp_load(m, fp)
+    m.setA(m.y, (SHREC, s))
+    m.setR(4, (pimf.COD, m.pc + 2))
     m.npc = m.pc + 2

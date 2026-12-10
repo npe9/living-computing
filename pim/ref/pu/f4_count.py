@@ -155,9 +155,19 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # ring): its event arm 21d8-21ed is not run in pimf, and the held words
 # alone stop at 4828 (S1 select 0 with WRBF set, u3e_packet's DR reading,
 # not applied on F4).
-F4_PINNED = {'matched': 1592, 'words': 28967, 'kinds': 90, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 1592, '00000201', 'proceed'),
-             'held': 'STOP 4828: read of R00, never set'}
+# F4 twelfth milestone (2026-12-10): the packet event arm on both sides
+# (the 'pk_*' readings, (10 : 9) laid, pimf shoen.packet_event_arm: %start
+# to the child's foster parent, %request_resource back, resource_low on
+# the Report stream): 1592 -> 1676, stop add_shoen_resource (PIMOS's
+# answer to resource_low), held alone 'STOP 15d3' (CNDF 1).
+# Before: 1592, 28967 words, 90 kinds, stop proceed at 201, held 'STOP 4828'.
+# Then (item 2) add_shoen_resource's body ('asr_*', pimf
+# add_shoen_resource_arm: resource_added, %supply_resource to the own
+# ring), put_value, execute: 1676 -> 1679, stop proceed at 201 on the
+# %supply_resource packet (type 12, 4812 -> 1000), held alone 'STOP 1021'.
+F4_PINNED = {'matched': 1679, 'words': 30470, 'kinds': 92, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 1679, '00000201', 'proceed'),
+             'held': 'STOP 1021: JMPF 1 jump? tests a condition of UNKNOWN meaning (COND_UNKNOWN)'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -179,9 +189,12 @@ F4_PINNED = {'matched': 1592, 'words': 28967, 'kinds': 90, 'order_diff': 102, 'e
 # sides (the held words to its end, 228 words; pimf's arm): 44 -> 47, stop
 # proceed at 201 on the packet event (pstr bit 20), held alone 'STOP 4828'.
 # Before: 44, 950 words, 25 kinds, stop start_shoen, held 'STOP 1464'.
-F4_BOOT_PINNED = {'matched': 47, 'words': 1216, 'kinds': 26, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 47, '00000201', 'proceed'),
-                  'held': 'STOP 4828: read of R00, never set'}
+# F4 twelfth milestone: the packet event arm, 47 -> 122, the same stop as boot0's.
+# Before: 47, 1216 words, 26 kinds, stop proceed at 201, held 'STOP 4828'.
+# Then add_shoen_resource's body: 122 -> 125, the same stop as boot0's.
+F4_BOOT_PINNED = {'matched': 125, 'words': 2559, 'kinds': 35, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 125, '00000201', 'proceed'),
+                  'held': 'STOP 1021: JMPF 1 jump? tests a condition of UNKNOWN meaning (COND_UNKNOWN)'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -229,7 +242,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 1592, 'order_diff': 0},
+    'order_skip': {'matched': 1679, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -258,7 +271,7 @@ INJECT = {
     # sweep segments 193102595 / 602 / 789 catch it (DIFF r 3)
     # F4 eleventh: NOT caught on ipl:boot/0 (R1b's refill sets R03 after it, as the
     # arm's note says; the sweep segments 193102595 / 602 / 789 discriminate it)
-    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 47, 'stop': ('pimf', 47, '00000201', 'proceed')},
+    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed')},
     'pimf_create_shoen_no_weight': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'),
                                     'end_diff': 1},
     # F4 tenth milestone (OBSERVED): 0950's set-up left out (the ninth
@@ -335,6 +348,72 @@ INJECT = {
     'strop_jr_plus1': {'matched': 71, 'stop': ('DIFF', 71, 'e0002372', 'string_operation'), 'end_diff': 1},
     # pimf's string_operation and enqueue_goal_to_processor arms the run's
     # one shape does not discriminate: caught by the SYNTHETIC cases
+    # F4 twelfth milestone (OBSERVED 2026-12-10): the packet event arm's readings,
+    # pimf arm and (10 : 9); off_pk_dispatch5 is not caught (f4.md), not pinned
+    'off_pk_cnd1': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_cnd1@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_shift': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_shift@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_sub1': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_sub1@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_dr': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_dr@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_s2imm': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_s2imm@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_jr': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_jr@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_dispatch': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_dispatch@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_mcf30': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_mcf30@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_tag0': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 21},
+    'off_pk_tag0@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 21},
+    'off_pk_weight_cnd1': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_weight_cnd1@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 23},
+    'off_pk_weight_adf3': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 22},
+    'off_pk_weight_adf3@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 22},
+    'off_pk_mcf30_end': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 21},
+    'off_pk_mcf30_end@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 21},
+    'off_pk_pstr_sub1': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 20},
+    'off_pk_pstr_sub1@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 20},
+    'off_pk_loop_shift': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 11},
+    'off_pk_loop_shift@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 11},
+    'off_pk_id_shift': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 10},
+    'off_pk_id_shift@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 10},
+    'off_pk_scan_prior': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 8},
+    'off_pk_scan_prior@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 8},
+    'off_pk_scan_shift': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 8},
+    'off_pk_scan_shift@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 8},
+    'off_pk_jmpf8': {'matched': 1592, 'stop': ('ref/pu', 1592, '00000201', 'proceed'), 'end_diff': 0},
+    'off_pk_jmpf8@boot': {'_boot': True, 'matched': 47, 'stop': ('ref/pu', 47, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_arm_off': {'matched': 1592, 'stop': ('pimf', 1592, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_arm_off@boot': {'_boot': True, 'matched': 47, 'stop': ('pimf', 47, '00000201', 'proceed'), 'end_diff': 0},
+    'pimf_pk_load_off': {'matched': 1592, 'stop': ('DIFF', 1592, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_pk_load_off@boot': {'_boot': True, 'matched': 47, 'stop': ('DIFF', 47, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_pk_wtc_off': {'matched': 1592, 'stop': ('DIFF', 1592, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_pk_wtc_off@boot': {'_boot': True, 'matched': 47, 'stop': ('DIFF', 47, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_pk_req_type': {'matched': 1592, 'stop': ('pimf', 1592, '00000201', 'proceed'), 'end_diff': 14},
+    'pimf_pk_req_type@boot': {'_boot': True, 'matched': 47, 'stop': ('pimf', 47, '00000201', 'proceed'), 'end_diff': 14},
+    'pimf_pk_bitmap_off': {'matched': 1592, 'stop': ('pimf', 1592, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_pk_bitmap_off@boot': {'_boot': True, 'matched': 47, 'stop': ('pimf', 47, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_pk_report_started': {'matched': 1592, 'stop': ('DIFF', 1592, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_pk_report_started@boot': {'_boot': True, 'matched': 47, 'stop': ('DIFF', 47, '00000201', 'proceed'), 'end_diff': 1},
+    'cell9_unlaid': {'matched': 1592, 'stop': ('pimf', 1592, '00000201', 'proceed'), 'end_diff': 2, 'held': 'STOP 4833: ALU input from a read of memory never written (AS1F 2, AS2F 0)'},
+    'cell9_unlaid@boot': {'_boot': True, 'matched': 47, 'stop': ('pimf', 47, '00000201', 'proceed'), 'end_diff': 2},
+    # F4 twelfth milestone, item 2: add_shoen_resource's body (OBSERVED 2026-12-10)
+    'off_asr_cnd1': {'matched': 1676, 'stop': ('ref/pu', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 26},
+    'off_asr_cnd1@boot': {'_boot': True, 'matched': 122, 'stop': ('ref/pu', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 26},
+    'off_asr_ovf': {'matched': 1676, 'stop': ('ref/pu', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 25},
+    'off_asr_ovf@boot': {'_boot': True, 'matched': 122, 'stop': ('ref/pu', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 25},
+    'off_asr_borrow': {'matched': 1676, 'stop': ('DIFF', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 2},
+    'off_asr_borrow@boot': {'_boot': True, 'matched': 122, 'stop': ('DIFF', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 2},
+    'pimf_asr_arm_off': {'matched': 1676, 'stop': ('pimf', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 0},
+    'pimf_asr_arm_off@boot': {'_boot': True, 'matched': 122, 'stop': ('pimf', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 0},
+    'pimf_asr_borrow_off': {'matched': 1676, 'stop': ('DIFF', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 2},
+    'pimf_asr_borrow_off@boot': {'_boot': True, 'matched': 122, 'stop': ('DIFF', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 2},
+    'pimf_asr_weight_off': {'matched': 1676, 'stop': ('DIFF', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
+    'pimf_asr_weight_off@boot': {'_boot': True, 'matched': 122, 'stop': ('DIFF', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
+    'off_sr_ovf': {'matched': 1679, 'held': 'STOP 1020: JMPF a conditional tests a condition of UNKNOWN meaning (COND_UNKNOWN)'},
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
@@ -666,7 +745,87 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('ss_ttv', {0x1483, 0x1484}, 'TAG_TO_VALUE_WORDS'),
             ('ss_cnd1', {0x4697, 0x46e2, 0x4418}, 'CND1_WORDS'),
             ('ss_dr_prev_alu', {0x46db}, 'DR_PREV_ALU_WORDS'),
-            ('ss_jmpf8', {0x4419}, 'JMPF8_FAMA_WORDS'))
+            ('ss_jmpf8', {0x4419}, 'JMPF8_FAMA_WORDS'),
+            # F4 twelfth milestone: the packet event arm on the counted run
+            # (proceed at 201, pstr bit 20: start_shoen's %start in the own
+            # ring).  u3e_packet.py's readings, word-scoped, INFERENCE as
+            # there (its module docstring "THE EVENT ARM PAST 4828"): 4828
+            # DR, 4829 EM3, the shifts, 482b / 1f63 sub_with_one, 4832
+            # carry, 4847 jr, 4848 goto 4800 | jr, 41fd-4200 '++ sr', 4258
+            # 'goto if cond'.  Only the words the arm runs (u3e_packet's
+            # receive-routine words 46f1-4709 are not on this path); 1fc5's
+            # ADF 3 and the exsw02 pair are already in pu.py's tables
+            # through the F3 families (apply_families), so they need no
+            # entry.  Each with an off_ injection.
+            ('pk_cnd1', {0x4832}, 'CND1_WORDS'),
+            ('pk_shift', {0x4829, 0x482f, 0x4835, 0x41ee, 0x41fb, 0x41fc, 0x41fe, 0x424e},
+             'GSET_SHIFT_WORDS'),
+            ('pk_sub1', {0x482b}, 'SUB_WITH_ONE_WORDS'),     # 1f63: cs_sub1's
+            ('pk_dr', {0x4828}, 'DR_SEL_WRBF_WORDS'),
+            ('pk_s2imm', {0x4829}, 'S2_IMM_WRBF_WORDS'),
+            ('pk_jr', {0x4847}, 'SPECIAL_DST_WORDS'),
+            ('pk_dispatch', {0x4848}, 'MULTIWAY_JR_WORDS'),
+            ('pk_mcf30', {0x41fd, 0x41fe, 0x41ff, 0x4200}, 'MCF_30_SR_WORDS'),
+            ('pk_tag0', {0x4258}, 'JMPF8_TAG0_WORDS'),
+            # and the arm's words past u3e_packet's stop, each the reading its
+            # twin carries (INFERENCE, word-scoped; f4.md "twelfth milestone"):
+            #   4848 takes five bits of JR (pu.MULTIWAY_JR5_WORDS: the table
+            #        4800-481f has 32 entries; type 11 = VPIM's
+            #        %request_resource -> 4811 -> 13bf).  NOT discriminated
+            #        by the run: with '& f' type 11 goes to 4801 -> 148b
+            #        (VPIM's %ready), which also sets the bit in S + 2's
+            #        block (e00047d1 := 1, the value start_shoen's bitmap
+            #        already holds) and shares the tail 13c2: the same state
+            #        at the boundary (injection off_pk_dispatch5, not caught,
+            #        not pinned); the reading rests on the table's layout;
+            #   1f6d 'MDR1 <- MDR1 + YR' CNDF 1 = carry (CND1_WORDS, the add
+            #        form: the import entry's weight + the weight received,
+            #        overflow -> 6c21) and 1f6f ADF 3 (the store back);
+            #   420c MCF EM1 30 '++ sr' (as 41fd-4200: the packet's last word);
+            #   42f1 sub_with_one (0 - mask - 1 = ~mask: pstr bit 20 cleared);
+            #   4823 / 4235 / 4236 shift_left (pstr's bit 20 again; the
+            #        id's PE byte against peno);
+            #   136c prior (PRIOR_WORDS, the Am29332 PRIORITIZE as 2525: the
+            #        PE bitmap's first set bit) and 136d shift_left;
+            #   2278 JMPF 8 'goto if' 2277's COND (JMPF8_FAMA_WORDS, as 4419).
+            #   NOT discriminated: the carries on other operands (one
+            #   instance, no overflow), the shift amounts (PE 0), prior on a
+            #   word with more than one bit.
+            ('pk_dispatch5', {0x4848}, 'MULTIWAY_JR5_WORDS'),
+            ('pk_weight_cnd1', {0x1f6d}, 'CND1_WORDS'),
+            ('pk_weight_adf3', {0x1f6f}, 'ADF3_WORDS'),
+            ('pk_mcf30_end', {0x420c}, 'MCF_30_SR_WORDS'),
+            ('pk_pstr_sub1', {0x42f1}, 'SUB_WITH_ONE_WORDS'),
+            ('pk_loop_shift', {0x4823}, 'GSET_SHIFT_WORDS'),
+            ('pk_id_shift', {0x4235, 0x4236}, 'GSET_SHIFT_WORDS'),
+            ('pk_scan_prior', {0x136c}, 'PRIOR_WORDS'),
+            ('pk_scan_shift', {0x136d}, 'GSET_SHIFT_WORDS'),
+            ('pk_jmpf8', {0x2278}, 'JMPF8_FAMA_WORDS'),
+            # add_shoen_resource's body (twelfth milestone item 2; boot/0 122,
+            # boot0 1676), each INFERENCE, word-scoped:
+            #   15d3 'MDR1 <- MDR1 + YR' CNDF 1 = carry (as 1f6d: the low
+            #        resource word + Low, carried into the high word 15d7);
+            #   1329 CNDF 7 EM1 03 alf_overflow on 15d7's latch
+            #        (ALF_OVF_WORDS, as 2528: the high word overflowed);
+            #   15a4 'MDR2 <- MDR2 - MDR1' forms CNDF 1 = carry for 15a5's
+            #        'return ?' (J1_CNDF_WORDS + CND1_WORDS: the 64-bit
+            #        subtract's borrow).  Without it 15a5 tests 15a3's
+            #        CNDF 2 (the amount zero: false) and the high word is
+            #        decremented on every call: create_shoen's weight
+            #        (0 - wt, a borrow) cannot tell the two apart, the
+            #        quota taken here from S's and R13's resource can
+            #        (ffffffff - 10000: no borrow).
+            #   NOT discriminated: the carry 15d3 and the overflow (one
+            #   instance, neither set).
+            ('asr_cnd1', {0x15d3}, 'CND1_WORDS'),
+            ('asr_ovf', {0x1329}, 'ALF_OVF_WORDS'),
+            ('asr_borrow', {0x15a4}, 'CND1_WORDS'),
+            ('asr_borrow', {0x15a4}, 'J1_CNDF_WORDS'),
+            # %supply_resource (4812 -> 1000, the packet add_shoen_resource
+            # sent): 101f alf_overflow on 101e's set_alf add (as 1329).  The
+            # held words alone then stop at 1021 (1020's CNDF 7 EM1 20, a
+            # rassy position our list does not name): the next stop.
+            ('sr_ovf', {0x101f}, 'ALF_OVF_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -808,6 +967,14 @@ def pecxy_words():
 #                rather than 6323's test of (10 : 64) (INFERENCE: START's
 #                2062 path, not run whole)
 # Injection 'scsi_pool_unbuilt'.  Rows in boot_assumptions.md.
+# (10 : 9) = [a0000009] := {INT, 0}, as u3e_packet's event_arm_c9 lays it
+# (CELL9_VALUE: OURS, cleared memory; no held writer, u3e_packet's CELL9
+# note).  F4 twelfth milestone: the packet event arm's 4833 reads it and
+# 4837 adds one per packet.  A boot_assumptions row (the u3e_packet row's
+# path extended to F4).  Injection 'cell9_unlaid'.
+CELL9 = 0xa0000009
+CELL9_VALUE = (pimm.INT, 0)
+NO_CELL9 = [False]
 NO_POOL = [False]
 POOL_RUN = [None]
 POOL_INIT = 0x6342
@@ -935,6 +1102,9 @@ def start(pred):
             assert a not in p.mem or RU.plain(p.mem[a])[1] == v[1], \
                 'the u3e state already holds %x' % a
             p.mem[a] = p.mem.get(a, v)
+    if not NO_CELL9[0]:
+        assert CELL9 not in p.mem, 'the u3e state already holds %x' % CELL9
+        p.mem[CELL9] = CELL9_VALUE
     if not NO_POOL[0]:
         POOL_RUN[0] = build_pool(p)
     del p.trace[:]
@@ -1208,7 +1378,10 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'new_atom_defer_off', 'new_atom_r13_cell14', 'new_atom_var_zero', 'sized_refill_off',
            'sized_refill_seven', 'gv_vv_refx_off', 'gv_vv_refx_plain', 'free_pop_vect0x_off',
            'slit_refill_off', 'start_shoen_off', 'start_shoen_weight_off', 'start_shoen_w10_off',
-           'start_shoen_w10_nil'):
+           'start_shoen_w10_nil',
+           # F4 twelfth milestone (shoen.packet_event_arm)
+           'pk_arm_off', 'pk_load_off', 'pk_wtc_off', 'pk_req_type', 'pk_bitmap_off',
+           'pk_report_started', 'asr_arm_off', 'asr_borrow_off', 'asr_weight_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -1216,6 +1389,13 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
 def _inj_code210():
     """decision 11's code 210 not laid: the merger's goal reads memory never written"""
     NO_CODE210[0] = True
+
+
+@injection('cell9_unlaid')
+def _inj_cell9():
+    """(10 : 9) not laid: the packet event arm's 4833 reads it unwritten
+    (u3e_packet's event_arm stop)"""
+    NO_CELL9[0] = True
 
 
 @injection('blt_unlaid')

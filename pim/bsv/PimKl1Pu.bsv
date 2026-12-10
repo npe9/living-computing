@@ -703,7 +703,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       else if (em1 == 7) c = cvOf(la.a.v > la.b.v);         // alf_high (unsigned)
       else if (em1 == 1) c = cvOf(la.v.v[31] == 1);         // alf_sign (U3e fourteenth step)
       else if (em1 == 4) c = cvOf(la.a.tag[5:0] == la.b.tag[5:0]);  // alf_same_tag (nineteenth step)
-      else if (em1 == 3 && upc == 'h2528 && la == alf) begin  // pu.ALF_OVF_WORDS: alf_overflow
+      else if (em1 == 3 && wAlfOvf(rdg, upc) && la == alf) begin  // pu.ALF_OVF_WORDS: alf_overflow
         if (!isValid(alfOvf)) s = s | sb(42);
         c = cvOf(fromMaybe(False, alfOvf));
       end
@@ -1081,7 +1081,8 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     if (j == 1 && (kind == 1 || kind == 3 || kind == 4)) begin
       if (kind == 1 && em[2] == 1 && wMultiwayJr(rdg, upc)) begin      // pu.MULTIWAY_JR_WORDS: goto jr
         if (jr.k != KVal) s = s | sb(88);
-        else target = target | zeroExtend(jr.v[3:0]);
+        else target = target | (wMultiwayJr5(rdg, upc) ? zeroExtend(jr.v[4:0])     // pu.MULTIWAY_JR5_WORDS (4848)
+                                                       : zeroExtend(jr.v[3:0]));
       end
       else if (kind == 1 && em[2] == 1) s = s | sb(88);         // S2b multiway
       if (conditional) begin
@@ -1125,7 +1126,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     Bool allPending = sp != 0;
     for (Integer i = 0; i < 32; i = i + 1)
       if (fromInteger(i) < sp && !wEndPending(rdg, stk[i])) allPending = False;
-    Bool drop = !r.push && !r.pop && !isValid(r.nxt) && allPending;
+    // and pu.END_DROPS_MSTK_WORDS (F4 twelfth milestone): an end word that
+    // discards the calls (2548), reported the same way
+    Bool drop = !r.push && !r.pop && !isValid(r.nxt) && (allPending || (sp != 0 && wEndDropsMstk(rdg, upc)));
     let nw = q.nw; let regw = r.regw; let addr = q.addr;
     // the memory read: the cell, or POISON for one never written (RULES['absent_read_poison'])
     let md <- mem.read(addr);
