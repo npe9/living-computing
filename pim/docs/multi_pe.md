@@ -266,6 +266,17 @@ packet bytes and hardware-assembled 40-bit words.
   the unit). Every M1 check is run with two quotas, 1 and 1,000,000,
   and must give the same answer under both: what the pins hold is the
   program's, not the scheduler's.
+- **A merger input and an external cell** (S0, 2026-12-10). Since the
+  merger replacement (2026-12-01) `pimm.py`'s merger is the firmware's,
+  and it refuses a merger input unified with anything but a plain
+  variable, and an input whose tail is not one. On 2+ PEs both meet an
+  external cell (`EXREF`/`EXREFx`). The PE unifies the external cell
+  with the input cell, as with any value of its own: `%unify` to the
+  owner with the input exported (`PE.merger_bind`,
+  `PE.merger_tail_other`; the input keeps its `MGHOK` tag, so the
+  owner's later messages come back by `%unify` and reach the merger).
+  The firmware was not read on this case; VPIM exports any unbound
+  datum the same way. OURS, and S3 must do the same.
 - **Node numbers are absolute**, for goals of the root and of a shoen
   alike: the relative numbering of a shoen's node range
   (`e-shoen.tex`:428) is not modelled (open at M4, §5).

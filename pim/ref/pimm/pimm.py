@@ -3985,8 +3985,7 @@ class Machine:
         if self.unbound(tref):
             cell = self.mem[tref[1]]
             if cell[0] != UNDF:
-                raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
-                                    ' read on the firmware' % (cell,))
+                return self.merger_tail_other(tref, c, cell)
             self.mem[tref[1]] = (REF | tref[0] & 1, c)
             return None
         # a bound tail goes back to the dispatch (3d89 -> 3c43) as an input
@@ -3995,6 +3994,13 @@ class Machine:
         # PIMOS after the link: the count + n - 1 and a goal per element,
         # as 'vect2'), anything else illegal_merger_input (loud)
         return tref
+
+    def merger_tail_other(self, tref, c, cell):
+        """merger_message's unbound tail tref (input cell c) when it is not
+        a plain variable: refused here (one machine); pimm_pe.PE takes an
+        external cell (S0, 2026-12-10).  Returns None (done)."""
+        raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
+                            ' read on the firmware' % (cell,))
 
     def merger_output(self, out, w):
         """Bind the merger's output (the record's old word 0) to w: an

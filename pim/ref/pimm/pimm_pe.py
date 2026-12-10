@@ -1376,6 +1376,38 @@ class PE(pimm.Machine):
         pimm.Machine.hook(self, g, var)
         self.mem[var] = (EHOOK, self.mem[var][1])
 
+    def merger_bind(self, strm, w):
+        """A merger input unified with an external cell (S0, 2026-12-10):
+        the cell's owner is sent %unify with the input exported, as for
+        any value of this PE (send_unify); the input keeps its MGHOK tag
+        (retag), so the owner's writes come back by %unify to it and
+        reach pimm.Machine.merger_bind here.  pimm.Machine.merger_bind
+        refuses an external cell (it is not a variable of this machine);
+        the firmware's merger was not read on it, and VPIM exports any
+        unbound datum the same way (f_Put_UnboundGroup_*): OURS.  Since
+        the merger replacement (2026-12-01) the boot on N > 1 PEs met
+        this refusal at the prompt (m5_boot.py, re-run at S0)."""
+        v = self.deref(w)
+        if self.is_ex(v):
+            self.ran('merger input to external cell')
+            self.send_unify(v[1], strm)
+            return
+        return pimm.Machine.merger_bind(self, strm, w)
+
+    def merger_tail_other(self, tref, c, cell):
+        """A merger input's tail an external cell (a list sent here whose
+        tail is another PE's variable; met by MGTP/N's merge on 2+ PEs at
+        S0): the cell unified with the input cell, as merger_bind does,
+        so the tail's owner binds it to the input exported and its later
+        messages come back by %unify (OURS, the same reading as
+        merger_bind).  Before (since 2026-12-01) refused, as on one
+        machine."""
+        if cell[0] not in EX_TAGS:
+            return pimm.Machine.merger_tail_other(self, tref, c, cell)
+        self.ran('merger tail an external cell')
+        self.send_unify(tref[1], (REF | tref[0] & 1, c))
+        return None
+
     def bind(self, ref, w):
         c = self.mem[ref[1]]
         if c[0] & ~1 == EHOOK:
