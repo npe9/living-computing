@@ -142,13 +142,14 @@ SEG_PINNED = {
 # OBSERVED 2026-12-09, 367 s wall at --jobs 8): 'spread' = the
 # 201 starts of sweep_starts() (195 goal starts); 'distinct' = the first
 # goal start of every goal code the route starts (1501: all of them)
-# The tenth milestone's (OBSERVED 2026-12-09, 388 s wall at --jobs 8; the
-# seventh's values were spread 195 / 129 / 62 / 4 / 156,718, distinct
-# 1,151 / 239 / 111 / 89,213, 209 rows):
-SWEEP_PINNED = {'segments': 195, 'GAP': 128, 'DIFF': 63, 'START-LIMIT': 4, 'matched': 157489,
+# The eleventh milestone's (OBSERVED 2026-12-10, 450 s wall at --jobs 8;
+# the tenth's were spread 195 / 128 / 63 / 4 / 157,489, distinct 1,100 /
+# 283 / 118 / 101,360, 213 rows; before that the seventh's spread 195 /
+# 129 / 62 / 4 / 156,718, distinct 1,151 / 239 / 111 / 89,213, 209 rows):
+SWEEP_PINNED = {'segments': 195, 'GAP': 128, 'DIFF': 63, 'START-LIMIT': 4, 'matched': 165259,
                 'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
-                'distinct': 1501, 'd_GAP': 1100, 'd_DIFF': 283, 'd_START-LIMIT': 118,
-                'd_matched': 101360, 'd_rows': 213,
+                'distinct': 1501, 'd_GAP': 1097, 'd_DIFF': 286, 'd_START-LIMIT': 118,
+                'd_matched': 106652, 'd_rows': 214,
                 'd_top': ('switch_on_non_atom: 2442 CNDF 7 EM1 1e, flag MRP', 44)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
