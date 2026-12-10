@@ -1923,9 +1923,12 @@ test_mendels_drive.SAVE (36 actions), tape psi/mendels_tapes/tsl_save.json.
   (`domain(['t1(example1,1)'])`, no newline: write_string, the held
   code's) and `*: save end` (system_io.esp:407) shown
   (mendels_tsl_save.png); tsl_input waits for the next pick.
-- The Top Menu's tsl is clicked TWICE (OBSERVED). After the display menu
-  closes no window is selected, and the first click only selects the
-  Top Menu window (the status band's box `basic_window/4`) by the OURS
+- The Top Menu's tsl is clicked TWICE (OBSERVED). `ok.` was typed in
+  MENDELS's system window (mendel##io_win, the selected window then),
+  which is removed after it: from SAVE[:29] to SAVE[:32] the
+  coordinator's `selected` is 0 (traced; the display menu's picks go to
+  the menu, not to clicked/4). So the first click on MENDELS's base
+  window only selects it (the status band's box `basic_window/4`) by the OURS
   coordinator rule (standin/coordinator.esp clicked/4, pmacs.md §4.6:
   "the first one only selects"). The second enters the tsl phase with no
   `Change phase ?`. A single click leaves the save click to open

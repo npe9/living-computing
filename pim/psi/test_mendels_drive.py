@@ -881,8 +881,11 @@ EDGES_LIVE_STOP = 'would suspend: no process is ready: <simpos##process> is susp
 # first click only selects the Top Menu window (the status band's box
 # basic_window/4, OBSERVED), by the OURS coordinator rule "the first click
 # on a window not selected only selects it" (standin/coordinator.esp
-# clicked/4, pmacs.md §4.6), since no window is selected after the
-# display menu closes; the second enters the tsl phase with no `Change
+# clicked/4, pmacs.md §4.6): `ok.` was typed in MENDELS's system window
+# (mendel##io_win, then the selected window), which is removed after it,
+# leaving no window selected (the coordinator's `selected` 0 from SAVE[:29]
+# to SAVE[:32], traced 2026-12-09; the display menu's picks go to the
+# menu, not to clicked/4); the second enters the tsl phase with no `Change
 # phase ?` (OBSERVED).  Then the TSL window's save (tsl_input.esp
 # save_command/0 :274-282): `file name>` at the system window
 # (open_file/3 :1087-1095), the OURS name pnet.tsl, the domain line
