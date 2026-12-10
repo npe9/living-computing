@@ -41,7 +41,7 @@ endfunction
 function Bool wJ1Cndf(Rdg m, Bit#(16) u);
   Bool base = case (u) 'h1ef6, 'h1ef8, 'h252e, 'h2933, 'h2943, 'h297a, 'h29b9, 'h29bc, 'h34db: True; default: False; endcase;  // @ J1_CNDF_WORDS base
   Bool blt = False;  // @ J1_CNDF_WORDS blt
-  Bool fam = case (u) 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
+  Bool fam = case (u) 'h0950, 'h1f0f, 'h1f15, 'h2568, 'h256e, 'h3602, 'h360a, 'h360f, 'h361a, 'h3622, 'h509e, 'h50ba, 'h50d6, 'h50d9, 'h50f4, 'h50fa, 'h51b9, 'h51bc, 'h56e1, 'h56ea, 'h56ef, 'h56f0: True; default: False; endcase;  // @ J1_CNDF_WORDS fam
   Bool pkt = case (u) 'h46fb, 'h4707: True; default: False; endcase;  // @ J1_CNDF_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
@@ -259,6 +259,24 @@ function Bool wJmpf8Tag0(Rdg m, Bit#(16) u);
   Bool blt = False;  // @ JMPF8_TAG0_WORDS blt
   Bool fam = False;  // @ JMPF8_TAG0_WORDS fam
   Bool pkt = case (u) 'h4258: True; default: False; endcase;  // @ JMPF8_TAG0_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.TGIF3_S1_PLAIN_WORDS
+function Bool wTgif3S1Plain(Rdg m, Bit#(16) u);
+  Bool base = case (u) 'h3346: True; default: False; endcase;  // @ TGIF3_S1_PLAIN_WORDS base
+  Bool blt = False;  // @ TGIF3_S1_PLAIN_WORDS blt
+  Bool fam = case (u) 'h3363: True; default: False; endcase;  // @ TGIF3_S1_PLAIN_WORDS fam
+  Bool pkt = False;  // @ TGIF3_S1_PLAIN_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.CASE_OLD_TDAR_WORDS
+function Bool wCaseOldTdar(Rdg m, Bit#(16) u);
+  Bool base = case (u) 'h3d8a: True; default: False; endcase;  // @ CASE_OLD_TDAR_WORDS base
+  Bool blt = False;  // @ CASE_OLD_TDAR_WORDS blt
+  Bool fam = case (u) 'h2c05: True; default: False; endcase;  // @ CASE_OLD_TDAR_WORDS fam
+  Bool pkt = False;  // @ CASE_OLD_TDAR_WORDS pkt
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 

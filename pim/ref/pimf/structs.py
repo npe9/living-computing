@@ -78,28 +78,63 @@ def read_variable_34a0(m):
     m.setR(2, (sp[0], sp[1] + 1))
 
 
+# F4 tenth milestone: read_variable_without_deref's shared arm by the held
+# table, not case by case.  345b's set-up (CNDF 7 EM1 34: case_tag_setup
+# mdr1 2, column 5 of sysinit's KL1 tag table 5300) and 35b4's case_branch
+# (base 35c0) on the element's tag; the rows (HELD words, image 2):
+#   35c0 (byte 00: REFo)           {REFx, v}, written back (-> 35b5)
+#   35c1 / 35c2 / 35c3 / 35d3      as it stands, no write (01 REFx; 02 INTo,
+#        (bytes 01, 02, 03, 13)    ATOMo, VECT0o, FLTo; 03 LISTx, STRGx,
+#                                  VECT1x-6x, VECTx, MOD, 3f; 13 VDESC, the
+#                                  code / record tags 20-27, 38-3d, 09)
+#   35c4 / 35c5 / 35c6 / 35d2      the trap 6c21 (04 INTx, 05 ATOMx, 06 FLTx;
+#                                  12 UNDF, the hooks, MGHOK, EXREF..)
+#   35c7 (byte 07: VECT0x)         A[x] := {VECT0o, v} (TGIF 3, EM2 10 as
+#                                  pu.py reads TGIF 3: INFERENCE), no write
+#   35c8-35d1 (08 LISTo, 09-0e     the MRB-on twin written back (LISTx,
+#        VECT1o-6o, 0f VECTo, 10   VECT1x-6x, VECTx, STRGx, 3f)
+#        STRGo, 11 3e)
+# The bytes are column 5's (ref/pu: PU().tgt[5]); the rows OBSERVED on the
+# held words by f4_arms' rvwd_* cases (the earlier milestones' and the
+# tenth's), the rest read from the words, not run.
+_RVWD_AS_IS = 'as is'
+_RVWD_TRAP = 'trap'
+
+
+def _rvwd_row(t):
+    if t == REF:
+        return (REF | 1, True)
+    if t in (LIST, STRG, 0x3e) or VECT0 + 2 <= t <= VECT0 + 15 and not t & 1:
+        return (t | 1, True)
+    if t == VECT0 | 1:
+        return (VECT0, False)
+    if t in (INT | 1, ATOM | 1, 0x31) or t in (UNDF, 0x0a, 0x0b, 0x0c, 0x28, 0x29) \
+            or 0x2a <= t <= 0x2f or 0x32 <= t <= 0x37:
+        return _RVWD_TRAP
+    return _RVWD_AS_IS
+
+
 def rvwd_marked(m, c):
     """read_variable_without_deref's element under a shared structure (R02
-    MRB on): the element as it reads marked; an MRB-off REF or LIST
-    written back marked (35b4 -> 35c0 REF / 35c8 LIST -> 35b5), an MRB-on
-    pointer as it stands (35c3, no write).  -> the value, or None (not
-    run)"""
-    if c[0] & 1 and c[0] < 0x20 and c[0] & ~1 in (REF, LIST) or VECT0 + 3 <= c[0] <= VECT0 + 13 and c[0] & 1:
-        return c, False
-    if c[0] in (REF, LIST):
-        return (c[0] | 1, c[1]), True
-    if 'rvwd_more_off' in pimf.INJECTED:
+    MRB on), by the column-5 table above.  -> (the value, written back?),
+    or (None, False): the trap rows (not run)"""
+    if 'rvwd_more_off' in pimf.INJECTED and c[0] not in (REF, LIST, REF | 1, LIST | 1) \
+            and not (VECT0 + 3 <= c[0] <= VECT0 + 13 and c[0] & 1):
         return None, False
-    # F4 fifth milestone (OBSERVED MODEL-STARTED 193106692, 193106748:
-    # 345a 345b 35b4 35c2, 4 words; f4_arms rvwd_listx_*): an atomic
-    # element (INT, ATOM) as it stands, nothing written (35c1-35c3); an
-    # MRB-off vector written back marked (35c9-35cf, the VECTnx stamps);
-    # an INTx there is the illegal-instruction trap (6c21): raised
-    if c[0] in (INT, ATOM):
+    if 'rvwd_vect_off' in pimf.INJECTED and VECT0 + 2 <= c[0] <= VECT0 + 15 and not c[0] & 1:
+        return None, False
+    if 'rvwd_table_off' in pimf.INJECTED and not (
+            c[0] in (REF, LIST, REF | 1, LIST | 1, INT, ATOM)
+            or VECT0 + 2 <= c[0] <= VECT0 + 15 and not c[0] & 1
+            or VECT0 + 3 <= c[0] <= VECT0 + 13):
+        return None, False      # injection: only the arms before the tenth milestone
+    row = _rvwd_row(c[0])
+    if row == _RVWD_TRAP:
+        return None, False
+    if row == _RVWD_AS_IS:
         return c, False
-    if VECT0 + 2 <= c[0] <= VECT0 + 15 and not c[0] & 1 and 'rvwd_vect_off' not in pimf.INJECTED:
-        return (c[0] | 1, c[1]), True
-    return None, False
+    tag, write = row
+    return (tag, c[1]), write
 
 
 @routine('read_variable_without_deref')
@@ -118,9 +153,10 @@ def read_variable_without_deref_345a(m):
     a shared structure, other tags: NOT run."""
     sp = m.R(2)
     c = m.M(sp[1])
-    if c[0] in (UNDF, 0x0a, 0x0b, 0x0c) or c[0] >= 0x20 and c[0] != COD:
+    shared = sp[0] & 1 and 'rvwd_marked_off' not in pimf.INJECTED
+    if (c[0] in (UNDF, 0x0a, 0x0b, 0x0c) or c[0] >= 0x20 and c[0] != COD) and not shared:
         raise Unreached('read_variable_without_deref: the element %s, not run' % fmt(c))
-    if sp[0] & 1 and 'rvwd_marked_off' not in pimf.INJECTED:
+    if shared:
         v, write = rvwd_marked(m, c)
         if v is None:
             raise Unreached('read_variable_without_deref: %s under a shared structure, not run'

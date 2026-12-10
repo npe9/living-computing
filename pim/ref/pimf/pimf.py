@@ -918,7 +918,7 @@ def dispatch(m, a):
     code = m.M(a + 12)
     m.setR(0x12, m.M(a + 13))
     if m.M(a + 14) != m.R(0x13):
-        raise Unreached('another foster parent (2250)')
+        return other_foster_parent(m, a)
     m.setR(0x14, m.M(a + 15))
     n = m.M(a)[1]
     m.setR(3, (GOAL, (min(n - 3, -1)) & M32))       # lc after 2218-2222 (HELD 420)
@@ -927,6 +927,36 @@ def dispatch(m, a):
     for i in range(k):
         m.setA(i, m.M(a + 1 + i))
     m.jump(code[1], code[0])
+
+
+def other_foster_parent(m, a):
+    """the goal a's foster parent C (cell 14) is not R13 (2214 / 2215's
+    call 2250; F4 tenth milestone, OBSERVED at ipl:boot/0's 33, the new
+    shoen's apply goal, 116 held words with the dispatch after it): R06 :=
+    0 (2215); C's state cell C + 1 tested (2269) and its queue C + 2 made
+    the goal's ([C + 2] := {HOOKo, a}, [a + 15] := C's old queue, 229c-
+    229f), R14 := a's old link, R10 := R14 (22a3-22a4), and the dispatch
+    goes on (220e -> 2210: R14 nil -> 21b5, the empty arm; else 2211).
+    Only C + 1 = {INT, 104} (create_shoen's, the child not yet started) is
+    run; the 2251 / 2258 / 2264 / 2296 / 2298 / 22a0 arms are NOT"""
+    fp = m.M(a + 14)
+    if 'fp_park_off' in INJECTED or fp[0] != FPREC:
+        raise Unreached('another foster parent (2250): %s' % fmt(fp))
+    c = fp[1]
+    if m.M(c + 1) != (INT, 0x104) or m.s.flags.get('slit_check'):
+        raise Unreached('another foster parent (2250): the state %s, not run' % fmt(m.M(c + 1)))
+    m.setR(6, (INT, 0))
+    old = m.M(c + 2)
+    link = m.M(a + 15)
+    m.setM(c + 2, (HOOK, a))
+    m.setM(a + 15, old)     # NOT discriminated at 33: C's queue and a's link both nil
+    m.setR(0x14, link)
+    m.setR(0x10, link)
+    if link == NIL:
+        return empty_arm(m)
+    if link[0] != HOOK:
+        raise Unreached('another foster parent: the next goal %s, not run' % fmt(link))
+    dispatch(m, link[1])
 
 
 import guards  # noqa: E402,F401  (registers its routines)
