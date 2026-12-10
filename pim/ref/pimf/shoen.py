@@ -385,7 +385,13 @@ def create_shoen_1694(m):
     # 1f53-1f78: the export entry
     b1 = _bucket(m, BEHTB, BEHMSK, s, 'the export')
     e1 = _free_pop(m, BE_FREE, 'the export entries\'')
-    m.setM(e1, (REF, s))
+    # F4 tenth milestone: the shoen word is {SHREC, S}, the 32-cell pop's
+    # W1c as 3355 / 3360 form it (3363 leaves the S1 value unstamped,
+    # f4_count 'pop32_plain', as 3346); it was {REF, S} (3363 read as
+    # stamping EM2 06), which start_shoen dereferences to S's cell 0, an
+    # INT: illegal_input (VPIM accepts a SHREC).  Injection 'shoen_ref'
+    sref = (REF, s) if 'shoen_ref' in pimf.INJECTED else (SHREC, s)
+    m.setM(e1, sref)
     m.setM(e1 + 1, (INT, 0))
     m.setM(e1 + 2, (INT, 0))
     m.setM(e1 + 3, m.M(b1))
@@ -400,9 +406,9 @@ def create_shoen_1694(m):
     old = m.M(parent[1] + 5)
     if old != (pimf.FPREC, parent[1]):
         raise Unreached('create_shoen: the parent\'s child ring %s not empty, not run' % fmt(old))
-    m.setM(parent[1] + 5, (REF, s))
+    m.setM(parent[1] + 5, sref)
     m.setM(s + 6, old)
-    m.setM(parent[1] + 4, (REF, s))
+    m.setM(parent[1] + 4, sref)
     m.setM(s + 5, (pimf.FPREC, parent[1]))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))      # 1744-1745
     # 1f5e-1f78: the import entry
@@ -436,6 +442,6 @@ def create_shoen_1694(m):
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
     m.s.flags['slit_check'] = True
     m.setA(regs[2], (REF, var))
-    m.setA(regs[3], (REF, s))
+    m.setA(regs[3], sref)
     m.setR(4, (pimf.COD, m.pc + 2))      # OBSERVED: R04 = the next instruction (two cells)
     m.npc = m.pc + 2

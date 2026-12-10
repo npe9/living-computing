@@ -481,7 +481,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       o.s1 = tagged Valid r.v;
       PV v = r.v;
       if (fTGI(x)[0] == 1 && v.k != KStale
-          && !(fTGI(x) == 3 && upc == 'h3346)) begin     // F3 family (D): pu.TGIF3_S1_PLAIN_WORDS
+          && !(fTGI(x) == 3 && wTgif3S1Plain(rdg, upc))) begin     // pu.TGIF3_S1_PLAIN_WORDS (3346 base; F4's 3363)
         if (v.k != KVal) o.stop = o.stop | sb(27);
         v = PV { k: v.k, tag: stampTag(x), v: v.v };
       end
@@ -1055,7 +1055,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     end
     if (jf == 3) begin                                            // case_branch
       Tdar btd = tdarN;
-      if (upc == 'h3d8a && tdarN != tdar) btd = tdar;             // CASE_OLD_TDAR_WORDS
+      if (wCaseOldTdar(rdg, upc) && tdarN != tdar) btd = tdar;    // CASE_OLD_TDAR_WORDS (3d8a base; F4's 2c05)
       if (btd.k == TS) begin end                                  // RULES['jmpf3_s_tdar']
       else if (btd.k == TNone || !(btd.cyc == cycle - 1
                || (btd.cyc < cycle && (tdarClean || upc == 'h0e36 || upc == 'h354a)))) begin s = s | sb(86); end  // TDAR_HELD_WORDS

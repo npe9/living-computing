@@ -109,6 +109,51 @@ def unify(m, a, b):
             bind_hook(m, wa, ra, wb)
         else:
             bind_hook(m, wb, rb, wa)
+    elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and 'gv_var_var_off' not in pimf.INJECTED:
+        # F4 tenth milestone (OBSERVED, boot0 instruction 378, 16 words):
+        # two unbound variables, each one REFo away.  0c10's set-up (mdr2,
+        # column 6) cases A[y]'s cell: UNDF row 0950 'end if' 0800's CNDF
+        # 2 (MAR1 - YR zero: the same variable, nothing to do), and its
+        # set-up (CNDF 7 EM1 3a: mdr1, column 2) cases A[x]'s cell at 2e0f:
+        # UNDF row 2e00 -> 2e6f, [A[x]'s cell] := {REFo, A[y]'s cell}.  No
+        # age compare: A[x] -> A[y] (pimm.py's unify binds the same way).
+        # Other kinds (hooks, the REFx / longer chains): NOT run
+        # (injection 'gv_var_var_swap': the other direction, A[y] -> A[x])
+        if wa[1] == wb[1]:
+            # the same variable: 0950's 'end if' (SYNTHETIC f4_arms gv_vv_same)
+            if 'gv_vv_same_off' in pimf.INJECTED:
+                raise Unreached('get_value: the same variable %s both sides (0950\'s end), not run'
+                                % fmt(wa))
+            return
+        if 'gv_var_var_swap' in pimf.INJECTED:
+            m.setM(wb[1], (REF, wa[1]))
+        else:
+            m.setM(wa[1], (REF, wb[1]))
+    elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook_off' not in pimf.INJECTED:
+        # F4 tenth milestone (SYNTHETIC on the held words, f4_arms
+        # gv_var_hook): A[x] unbound, A[y]'s variable hooked: [A[x]'s cell]
+        # := {REFo, A[y]'s cell}, as the var-var arm (the hook stays)
+        m.setM(wa[1], (REF, wb[1]))
+    elif ka == 'hook' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
+            and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and m.M(wa[1])[0] & ~1 == HOOK and 'gv_hook_var_off' not in pimf.INJECTED:
+        # F4 tenth milestone (OBSERVED, boot0 instruction 381, 25 words):
+        # A[x]'s variable hooked ({HOOKo, goal}), A[y]'s unbound.  0854's
+        # set-up (column 6) cases A[y]'s cell: UNDF row 0990, whose set-up
+        # (EM1 3a, column 2) cases A[x]'s cell at 2e0f: HOOKo row 2e03 ->
+        # 2e12 -> 2e60 -> 2e79 -> 2e7a, [A[y]'s cell] := {REFo, A[x]'s
+        # cell}: the plain variable points at the hooked one, the hook stays
+        # (no wake).  MHOOK / RHOOK rows, the other order: NOT run.
+        # (injection 'gv_hook_var_swap': the hooked variable pointed at the
+        # plain one instead, the hook lost)
+        if 'gv_hook_var_swap' in pimf.INJECTED:
+            m.setM(wa[1], (REF, wb[1]))
+        else:
+            m.setM(wb[1], (REF, wa[1]))
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
 

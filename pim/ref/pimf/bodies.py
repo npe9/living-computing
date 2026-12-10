@@ -67,8 +67,15 @@ def hash_26e1(m):
 def new_atom_1e40(m):
     """A[x] := the next atom, (10 : 68); (10 : 68) + 1, (10 : 69) - 1, the
     supply's count (1e40-1e47; u3e ATOM_SUPPLY, meaning INFERENCE; HELD
-    475); the empty supply (supply_atom_number) NOT run"""
+    475); the empty supply (supply_atom_number) NOT run.  F4 tenth
+    milestone: 1e44 tests (10 : 68)'s tag ATOM (CNDF 9) and 1e45's JMPF e
+    takes 1e54 -> 4e4f, the slow arm (the builtin table 32d2, the goal
+    deferred), when it is not one: START 20b4 leaves {INT, 0} there on the
+    firmware-order route (boot0's 896).  That arm is NOT run here"""
     a, n = m.M(0xa0000068), m.M(0xa0000069)
+    if (a is None or a[0] & ~1 != ATOM) and 'new_atom_slow_off' not in pimf.INJECTED:
+        raise Unreached('new_atom: (10 : 68) %s is not an atom: the slow arm 1e54 (the deferred'
+                        ' goal, the builtin table), not run' % (fmt(a) if a else 'unwritten'))
     if n[1] <= 1:
         raise Unreached('new_atom: the supply runs out')
     m.setA(m.x, a)
