@@ -2,9 +2,10 @@
 //! OURS there; the same rules here).  Its writes are not traced; its
 //! one line is `K gc LO HP TO TOP SUM`.
 //!
-//! S3 seam: pimm_pe.py's PECollector adds roots (more_roots, the export
-//! table) and a weak pass (after_scan, the import table), and the
-//! export tags in `word`; here those are the empty defaults.
+//! On a PE (pimm_pe.py's PECollector, S3): the export table, the
+//! modules, the bench's roots and the foster parents are roots
+//! (`more_roots`), the import table is weak (`after_scan`), and an
+//! external cell or an exported variable's cell is a word of its own.
 
 use crate::machine::*;
 use crate::word::*;
@@ -35,6 +36,7 @@ struct Collector<'a> {
     to: u32,
     top: u32,
     to_processor: std::collections::HashMap<u32, u32>,
+    pe_mode: bool,
 }
 
 #[derive(PartialEq)]
@@ -113,7 +115,7 @@ impl<'a> Collector<'a> {
                 Some(f) => self.get(f),
             };
             if let Some(f) = fw[i as usize] {
-                if Machine::is_var_tag(c.t) {
+                if self.var_tag(c.t) {
                     self.put(f, w(REF, new + i));
                 }
             }
@@ -230,8 +232,23 @@ impl<'a> Collector<'a> {
         self.block(r, MERGER_SIZE, "a merger record", Some(w(GCHDR, K_MERGER << 24 | MERGER_SIZE)))
     }
 
+    /// Collector.VAR_TAGS (PECollector's adds EXREF, EXVAL, EUNDF, EHOOK)
+    fn var_tag(&self, t: u32) -> bool {
+        let k = t & !1;
+        k == UNDF || k == HOOK || k == MGHOK
+            || (self.pe_mode && (k == crate::pe::EXREF || k == crate::pe::EXVAL || k == crate::pe::EUNDF || k == crate::pe::EHOOK))
+    }
+
     fn word(&mut self, x: W) -> R<W> {
         let (t, v) = (x.t, x.v);
+        if self.pe_mode {
+            if crate::pe::is_ex_tag(t) || t & !1 == crate::pe::EUNDF {
+                return Ok(x);
+            }
+            if t & !1 == crate::pe::EHOOK {
+                return Ok(w(t, self.susp(v)?));
+            }
+        }
         let k = if t < 0x20 { t & !1 } else { t };
         if k == INT || k == ATOM || k == UNDF || k == VECT0 || t == 0x22 || t == 0x23 || t == PREDH || t == FLT {
             return Ok(x);
@@ -361,6 +378,129 @@ impl<'a> Collector<'a> {
         Ok(())
     }
 
+    /// PECollector.more_roots
+    fn more_roots(&mut self) -> R<()> {
+        use crate::pyd::PyDict;
+        let mods = self.m.p().mods.clone();
+        let mut new = vec![];
+        for a in &mods {
+            new.push(match a {
+                Some(a) if *a != 0 => Some(self.module(*a)?),
+                x => *x,
+            });
+        }
+        let mut gid = PyDict::new();
+        for (g, a) in new.iter().enumerate() {
+            if let Some(a) = a {
+                if *a != 0 {
+                    gid.insert(*a, g);
+                }
+            }
+        }
+        self.m.pm().mods = new;
+        if !mods.is_empty() {
+            self.m.ran("modules kept at a collection");
+        }
+        self.m.pm().mod_gid = gid;
+        let mut es = self.m.p().exports.keys();
+        es.sort();
+        for e in es {
+            let x = *self.m.p().exports.get(&e).unwrap();
+            let y = self.word(x)?;
+            self.m.pm().exports.insert(e, y);
+        }
+        let mut rs = self.m.p().roots.keys();
+        rs.sort();
+        for k in rs {
+            let x = *self.m.p().roots.get(&k).unwrap();
+            let y = self.word(x)?;
+            self.m.pm().roots.insert(k, y);
+        }
+        let mut fs = self.m.p().fpi.keys();
+        fs.sort();
+        let old = std::mem::take(&mut self.m.pm().fpi);
+        let mut fpi = PyDict::new();
+        for fp in fs {
+            let mut info = old.get(&fp).unwrap().clone();
+            let mut q = vec![];
+            for (k, c, args) in info.queued {
+                let load = self.m.load;
+                let c2 = self.code(load.wrapping_add(c))?.wrapping_sub(load);
+                let mut a2 = vec![];
+                for a in args {
+                    a2.push(self.word(a)?);
+                }
+                q.push((k, c2, a2));
+            }
+            info.queued = q;
+            let nf = self.shoen(fp)?;
+            fpi.insert(nf, info);
+        }
+        let mut fps = PyDict::new();
+        for (fp, info) in fpi.iter() {
+            fps.insert(info.sid, *fp);
+        }
+        let p = self.m.pm();
+        p.fpi = fpi;
+        p.fps = fps;
+        let homes = std::mem::take(&mut p.homes);
+        for (_, h) in homes.iter() {
+            let sh = p.exports.get(&h.e).unwrap().v;
+            p.homes.insert(sh, h.clone());
+        }
+        Ok(())
+    }
+
+    /// PECollector.after_scan
+    fn after_scan(&mut self) -> R<()> {
+        use crate::pyd::PyDict;
+        let mut is = self.m.p().imports.keys();
+        is.sort();
+        for imp in is {
+            let (cell, read) = {
+                let e = self.m.p().imports.get(&imp).unwrap();
+                (e.cell, e.read)
+            };
+            match self.fwd(cell) {
+                Some(f) => {
+                    let r = read.and_then(|r| self.fwd(r));
+                    let e = self.m.pm().imports.get_mut(&imp).unwrap();
+                    e.cell = f;
+                    if read.is_some() {
+                        e.read = r;
+                    }
+                }
+                None => {
+                    self.m.ran("import released at a collection");
+                    let ent = self.m.drop_import(imp)?;
+                    self.m.send_release(&ent);
+                }
+            }
+        }
+        let p = self.m.pm();
+        let mut black = PyDict::new();
+        for (e, _) in p.wec.iter() {
+            black.insert(crate::pe::key(*p.exports.get(e).unwrap()), *e);
+        }
+        p.black = black;
+        let (mut n, mut q) = (0i64, self.to);
+        while q < self.top {
+            let c = self.get(q);
+            if c.t == GCHDR {
+                if c.v >> 24 == K_GOAL && self.get(q + 1 + G_STATUS).v & 3 == SUSPENDED {
+                    n += 1;
+                }
+                q += 1 + (c.v & 0xffffff);
+            } else if c.t == CDESC && (c.v >> 24) & 7 != 6 {
+                q += 1 + (c.v & 0xffffff);
+            } else {
+                q += 1;
+            }
+        }
+        self.m.nsusp = n;
+        Ok(())
+    }
+
     fn links(&mut self) -> R<()> {
         let mut p = self.to;
         while p < self.top {
@@ -415,7 +555,8 @@ fn run(m: &mut Machine) -> R<String> {
     let prof0 = m.profile_record.clone();
     let shoen0 = m.shoen;
     let scsi0: Vec<(W, W, Vec<W>)> = m.scsi_waiting.iter().map(|c| (c.word, c.cdbw, c.outs.clone())).collect();
-    let mut c = Collector { m, base, lo, hp, to, top: to, to_processor: tp };
+    let pe_mode = m.multi;
+    let mut c = Collector { m, base, lo, hp, to, top: to, to_processor: tp, pe_mode };
     let rq = c.goals(rq0)?;
     let mq = c.goals(mq0)?;
     let mwh = c.goals(mwh0)?;
@@ -449,8 +590,14 @@ fn run(m: &mut Machine) -> R<String> {
         waiting.push((a, b, o));
     }
     let cur = if shoen0 != 0 { c.shoen(shoen0)? } else { 0 };
+    if c.pe_mode {
+        c.more_roots()?;
+    }
     c.scan()?;
     c.links()?;
+    if c.pe_mode {
+        c.after_scan()?;
+    }
     let (to, top) = (c.to, c.top);
     let total = checksum((to..top).map(|a| c.m.get(a)));
     for a in lo..hp {
@@ -482,6 +629,7 @@ fn run(m: &mut Machine) -> R<String> {
     m.hp = top;
     m.gc_count += 1;
     m.gc_lines.push(line.clone());
+    m.gc_moves.push((lo, hp, to, top));
     m.ev(|| line.clone());
     if m.heap_limit != 0 && (top - to) as i64 > m.heap_limit as i64 - HEAP_INSURANCE as i64 {
         return runtime(format!("gc: memory shortage: {} cells live, the limit {}", top - to, m.heap_limit));
