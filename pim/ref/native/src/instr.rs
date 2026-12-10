@@ -277,7 +277,14 @@ fn atomic(x: W) -> bool {
     k == INT || k == ATOM || k == FLT
 }
 
-fn wait_value(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+fn wait_value(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    if m.multi {
+        return m.pe_wait_value(pc, x, y, z, c16);
+    }
+    wait_value_base(m, pc, x, y, z, c16)
+}
+
+pub(crate) fn wait_value_base(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     let a = m.deref(m.r(x));
     let b = m.deref(m.r(y));
     if Machine::unbound(a) && Machine::unbound(b) && a.v == b.v {
@@ -1127,12 +1134,18 @@ fn set_timer(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> R
 }
 
 fn current_node(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        return m.pe_current_node(x, y);
+    }
     m.set_reg(x, w(INT, 0));
     m.set_reg(y, w(INT, 1));
     ok()
 }
 
 fn unbound(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        return m.pe_unbound(x, y);
+    }
     let v = m.deref(m.r(x));
     let wd;
     if Machine::unbound(v) {
@@ -1211,7 +1224,7 @@ fn enqueue_goal(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) ->
     ok()
 }
 
-fn spread_args(m: &mut Machine, x: u32, what: &str) -> R<()> {
+pub(crate) fn spread_args(m: &mut Machine, x: u32, what: &str) -> R<()> {
     if x > 11 {
         let v = m.argv[11];
         if m.vsize(v) != Some(x - 10) {
@@ -1914,7 +1927,7 @@ impl Machine {
         if v.t & 1 != 0 || cdr == UNDF || cdr == HOOK {
             let cons = v.v;
             let car = self.taken(cons, false, true)?;
-            if !Machine::is_var_tag(self.get(cons + 1).t) {
+            if !self.is_var_tag(self.get(cons + 1).t) {
                 let mk = marked(self.get(cons + 1));
                 self.put(cons + 1, mk)?;
             }
@@ -1989,7 +2002,7 @@ impl Machine {
         for i in (0..n).rev() {
             if v.t & 1 != 0 {
                 let e = self.get(base + i);
-                if !Machine::is_var_tag(e.t) && marked(e) != e {
+                if !self.is_var_tag(e.t) && marked(e) != e {
                     self.put(base + i, marked(e))?;
                 }
             }
@@ -2071,7 +2084,7 @@ fn new_module(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> 
         m.put(a, w(CDESC, e0.v))?;
         for i in 1..n {
             let c = m.get(base + i);
-            if Machine::is_var_tag(c.t) {
+            if m.is_var_tag(c.t) {
                 return unimpl(format!("new_module: element {} is unbound in place", i));
             }
             m.put(a + i, c)?;
@@ -2185,7 +2198,7 @@ fn start_shoen(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) ->
     ok()
 }
 
-fn release(m: &mut Machine, sh: u32) -> R<()> {
+pub(crate) fn release(m: &mut Machine, sh: u32) -> R<()> {
     let mut g = m.get(sh + SH_GOAL).v;
     while g != 0 {
         let nxt = m.get(g + G_LINK).v;
@@ -2254,6 +2267,9 @@ fn raise(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
 }
 
 fn current_processor(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    if m.multi {
+        return m.pe_current_processor(x, y, z);
+    }
     m.set_reg(x, w(INT, 0));
     m.set_reg(y, w(INT, 1));
     m.set_reg(z, w(INT, 1));
@@ -2261,6 +2277,9 @@ fn current_processor(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u3
 }
 
 fn shoen_statistics(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        return m.pe_shoen_statistics(x, y);
+    }
     m.builtin("shoen_statistics", &[x, y], &[], None, |m, v| {
         let h = v[0];
         if h.t != SHREC {
@@ -2546,7 +2565,7 @@ fn set_vector_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
         let n = n.unwrap();
         let i = iw_.v;
         let src = m.vbase(vv);
-        if vv.t & 1 == 0 && !Machine::is_var_tag(m.get(src + i).t) {
+        if vv.t & 1 == 0 && !m.is_var_tag(m.get(src + i).t) {
             let old = m.get(src + i);
             m.put(src + i, e)?;
             return Ok(vec![old, vv]);
@@ -2565,7 +2584,14 @@ fn set_vector_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
     Ok(Next::Jump(pc + 2))
 }
 
-fn enqueue_goal_to_processor(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
+fn enqueue_goal_to_processor(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    if m.multi {
+        return m.pe_enqueue_goal_to_processor(pc, x, y, z, c16);
+    }
+    enqueue_goal_to_processor_base(m, pc, x, y, z, c16)
+}
+
+pub(crate) fn enqueue_goal_to_processor_base(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32, c16: u32) -> Res {
     let n = m.cell(pc + 1).v >> 24;
     let v = m.deref(m.r(x));
     let target = m.load.wrapping_add(rel(pc + 2, sx16(c16)));
@@ -2605,7 +2631,7 @@ fn enqueue_goal_to_processor(m: &mut Machine, pc: u32, x: u32, _y: u32, _z: u32,
     Ok(Next::Jump(pc + 2))
 }
 
-fn to_processor_goal(m: &mut Machine, y: u32, z: u32) -> R<(u32, Vec<W>)> {
+pub(crate) fn to_processor_goal(m: &mut Machine, y: u32, z: u32) -> R<(u32, Vec<W>)> {
     let c = m.deref(m.r(y));
     if c.k() == INT {
         return Ok((c.v.wrapping_sub(m.load), m.reg[..z as usize].to_vec()));
@@ -2628,7 +2654,14 @@ fn to_processor_goal(m: &mut Machine, y: u32, z: u32) -> R<(u32, Vec<W>)> {
     Ok((code.wrapping_sub(m.load), args))
 }
 
-fn to_processor(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+fn to_processor(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> Res {
+    if m.multi {
+        return m.pe_to_processor(pc, x, y, z, c16);
+    }
+    to_processor_base(m, pc, x, y, z, c16)
+}
+
+pub(crate) fn to_processor_base(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     let ok_ = (z as usize) < m.st.stub_to_processor.len() && pc == m.st.stub_to_processor[z as usize];
     if !ok_ {
         return unimpl(format!("to_processor at {}", pc));
@@ -2650,11 +2683,17 @@ fn to_processor(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> 
 }
 
 fn collect_garbage(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        m.pe_collect_garbage();
+    }
     m.gc_request = true;
     ok()
 }
 
 fn get_heap_size(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        m.pe_get_heap_size();
+    }
     let (size, used) = m.heap_size();
     m.set_reg(x, w(INT, size as u32));
     m.set_reg(y, w(INT, used as u32));

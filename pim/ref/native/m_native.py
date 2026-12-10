@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""A pimm_pe.py rung check run with the native System (OURS, S3).
+
+    python3 ref/native/m_native.py NAME [ARGS ...]     NAME: m1_gc, m2_read, m3_gc, m4_shoen
+    python3 ref/native/m_native.py --diff NAME OUTDIR  both ways, stdout compared byte for byte
+
+The check is ref/pimm/NAME.py itself, unchanged: pe_native.install()
+puts the native System behind pimm_pe.System.run, and NAME.main runs.
+Its stdout is the check's; the run's counts (native runs, cells sent
+each way, native seconds) go to stderr.  --diff runs NAME on pimm_pe.py
+and on the native System (two processes) and compares their stdout:
+`IDENTICAL` or the first differing line.
+"""
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+
+def run(name, args):
+    import pe_native
+    pe_native.install()
+    sys.path.insert(0, pe_native.PIMM)
+    mod = __import__(name)
+    t0 = time.time()
+    code = mod.main([name + '.py'] + args)
+    sys.stdout.flush()
+    s = pe_native.STATS
+    print('m_native: %s: %d native runs (%.1f s native), %d puts, cells put %d, got %d; %.1f s wall' % (
+        name, s['runs'], s['native_s'], s['puts'], s['put_cells'], s['get_cells'], time.time() - t0),
+        file=sys.stderr)
+    return code
+
+
+def diff(name, out, py='python3'):
+    os.makedirs(out, exist_ok=True)
+    pimm = os.path.join(HERE, '..', 'pimm', name + '.py')
+    t0 = time.time()
+    a = subprocess.Popen([py, pimm], stdout=open(os.path.join(out, name + '.py.out'), 'w'),
+                         stderr=open(os.path.join(out, name + '.py.err'), 'w'))
+    b = subprocess.Popen([py, __file__, name], stdout=open(os.path.join(out, name + '.rs.out'), 'w'),
+                         stderr=open(os.path.join(out, name + '.rs.err'), 'w'))
+    ra, rb = a.wait(), b.wait()
+    with open(os.path.join(out, name + '.py.out')) as f:
+        la = f.read().split('\n')
+    with open(os.path.join(out, name + '.rs.out')) as f:
+        lb = f.read().split('\n')
+    if la == lb and ra == rb:
+        print('m_native: %s IDENTICAL (%d lines, exit %d; %.0f s)' % (name, len(la) - 1, ra, time.time() - t0))
+        return 0
+    for k, (x, y) in enumerate(zip(la + [None] * len(lb), lb + [None] * len(la))):
+        if x != y:
+            print('m_native: %s DIFFERS at line %d (exit %d / %d)\n  pimm_pe: %r\n  native:  %r' % (
+                name, k + 1, ra, rb, (x or '')[:300], (y or '')[:300]))
+            return 1
+    print('m_native: %s DIFFERS in exit status only (%d / %d)' % (name, ra, rb))
+    return 1
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--diff':
+        sys.exit(diff(sys.argv[2], sys.argv[3]))
+    sys.exit(run(sys.argv[1], sys.argv[2:]))

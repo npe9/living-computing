@@ -166,6 +166,12 @@ pub struct Machine {
     pub csp: Vec<(u64, String)>,
     pub dls: Vec<(u64, String)>,
     pub gc_lines: Vec<String>,
+    /// a PE of a System (pimm_pe.PE): its tables (pe.rs)
+    pub pe: Option<Box<crate::pe::PeState>>,
+    /// pe.is_some(), for the hot paths (deref, taken)
+    pub multi: bool,
+    /// each collection's (lo, hp, to, top), for a System's get (sysio.rs)
+    pub gc_moves: Vec<(u32, u32, u32, u32)>,
 }
 
 const UNIFY_GOES_ON: [&str; 5] = ["get_atom", "get_integer", "get_value", "get_bound_value", "get_nil"];
@@ -350,7 +356,8 @@ impl Machine {
         while x.k() == REF {
             on = on || (x.t & 1) != 0;
             let c = self.get(x.v);
-            if c.t == UNDF || c.k() == HOOK || c.t == MGHOK {
+            if c.t == UNDF || c.k() == HOOK || c.t == MGHOK
+                || (self.multi && (crate::pe::is_ex_tag(c.t) || crate::pe::is_e_tag(c.t))) {
                 break;
             }
             x = c;
@@ -368,6 +375,13 @@ impl Machine {
     }
 
     pub fn bind(&mut self, rf: W, x: W) -> R<()> {
+        if self.multi {
+            return self.pe_bind(rf, x);
+        }
+        self.bind_base(rf, x)
+    }
+
+    pub fn bind_base(&mut self, rf: W, x: W) -> R<()> {
         let old = self.get(rf.v);
         if old.t == MGHOK {
             return self.merger_bind(rf, x);
@@ -398,12 +412,26 @@ impl Machine {
     }
 
     pub fn ready(&mut self, g: u32) -> R<()> {
+        if self.multi {
+            return self.pe_ready(g);
+        }
+        self.ready_base(g)
+    }
+
+    pub fn ready_base(&mut self, g: u32) -> R<()> {
         self.put(g + G_LINK, w(INT, self.rq))?;
         self.rq = g;
         Ok(())
     }
 
     pub fn unify(&mut self, a: W, b: W) -> R<()> {
+        if self.multi {
+            return self.pe_unify(a, b);
+        }
+        self.unify_base(a, b)
+    }
+
+    pub fn unify_base(&mut self, a: W, b: W) -> R<()> {
         let a = self.deref(a);
         let b = self.deref(b);
         if Self::unbound(a) {
@@ -584,8 +612,7 @@ impl Machine {
 
     pub fn taken(&mut self, a: u32, single: bool, mark: bool) -> R<W> {
         let c = self.get(a);
-        let k = c.k();
-        if k == UNDF || k == HOOK || k == MGHOK {
+        if self.is_var_tag(c.t) {
             return Ok(if single { w(REF, a) } else { w(REF + 1, a) });
         }
         if mark && marked(c) != c {
@@ -594,9 +621,11 @@ impl Machine {
         Ok(if single { c } else { marked(c) })
     }
 
-    pub fn is_var_tag(t: u32) -> bool {
+    /// t & ~1 in self.VAR_TAGS (a PE adds EUNDF and EHOOK)
+    #[inline(always)]
+    pub fn is_var_tag(&self, t: u32) -> bool {
         let k = t & !1;
-        k == UNDF || k == HOOK || k == MGHOK
+        k == UNDF || k == HOOK || k == MGHOK || (self.multi && (k == crate::pe::EUNDF || k == crate::pe::EHOOK))
     }
 
     // ---- goals --------------------------------------------------------
@@ -635,6 +664,13 @@ impl Machine {
     }
 
     pub fn report(&mut self, sh: u32, code: Option<u32>, car: Option<W>) -> R<()> {
+        if self.multi {
+            return self.pe_report(sh, code, car);
+        }
+        self.report_base(sh, code, car)
+    }
+
+    pub fn report_base(&mut self, sh: u32, code: Option<u32>, car: Option<W>) -> R<()> {
         let c = self.alloc(2)?;
         self.put(c, match car {
             None => w(INT, code.unwrap()),
@@ -669,6 +705,10 @@ impl Machine {
     }
 
     pub fn end_reduction(&mut self) -> R<()> {
+        if self.multi && self.chain != 0 && self.shoen != 0 {
+            let c = self.chain as i64;
+            self.pm().tally += c;
+        }
         if self.chain != 0 {
             let d = 2 * self.chain as i128;
             let mut sh = self.shoen;
@@ -704,6 +744,13 @@ impl Machine {
     }
 
     pub fn terminate(&mut self, sh: u32) -> R<()> {
+        if self.multi {
+            return self.pe_terminate(sh);
+        }
+        self.terminate_base(sh)
+    }
+
+    pub fn terminate_base(&mut self, sh: u32) -> R<()> {
         self.put(sh + SH_STATUS, w(INT, TERMINATED))?;
         self.report(sh, Some(REPORT_TERMINATED), None)?;
         if self.get(sh + SH_REMOVE).v != 0 {
@@ -722,6 +769,9 @@ impl Machine {
     }
 
     pub fn exception(&mut self, num: u32, tag: u64, slots: Vec<Slot>) -> R<()> {
+        if self.multi {
+            return self.pe_exception(num, tag, slots);
+        }
         let mut target = 0;
         let mut sh = self.shoen;
         while sh != 0 {
@@ -738,6 +788,25 @@ impl Machine {
         let na = self.new_var()?;
         let apply = self.st.stub_apply;
         self.record(READY, apply, &[nc, na], None)?;
+        let ws = self.slot_words(slots)?;
+        let info = self.alloc(1 + ws.len() as u32)?;
+        self.put(info, w(INT, 0))?;
+        for (k, c) in ws.iter().enumerate() {
+            self.put(info + 1 + k as u32, *c)?;
+        }
+        let iwd = w(VECT0 + 2 + 2 * ws.len() as u32, info);
+        let m = self.alloc(5)?;
+        self.put(m, w(INT, REPORT_EXCEPTION))?;
+        self.put(m + 1, w(INT, num))?;
+        self.put(m + 2, iwd)?;
+        self.put(m + 3, nc)?;
+        self.put(m + 4, na)?;
+        self.report(target, None, Some(w(VECT0 + 10, m)))
+    }
+
+    /// the slots of an exception's Info, evaluated (the callables after
+    /// the goal record, as pimm.py)
+    pub fn slot_words(&mut self, slots: Vec<Slot>) -> R<Vec<W>> {
         let mut ws = vec![];
         for s in slots {
             ws.push(match s {
@@ -752,19 +821,7 @@ impl Machine {
                 }
             });
         }
-        let info = self.alloc(1 + ws.len() as u32)?;
-        self.put(info, w(INT, 0))?;
-        for (k, c) in ws.iter().enumerate() {
-            self.put(info + 1 + k as u32, *c)?;
-        }
-        let iwd = w(VECT0 + 2 + 2 * ws.len() as u32, info);
-        let m = self.alloc(5)?;
-        self.put(m, w(INT, REPORT_EXCEPTION))?;
-        self.put(m + 1, w(INT, num))?;
-        self.put(m + 2, iwd)?;
-        self.put(m + 3, nc)?;
-        self.put(m + 4, na)?;
-        self.report(target, None, Some(w(VECT0 + 10, m)))
+        Ok(ws)
     }
 
     pub fn builtin_exception(&mut self, num: u32, pos: u32, pc: u32, argv: &[Option<W>]) -> R<Vec<W>> {
@@ -853,6 +910,13 @@ impl Machine {
     }
 
     pub fn hook(&mut self, g: u32, var: u32) -> R<()> {
+        if self.multi {
+            return self.pe_hook(g, var);
+        }
+        self.hook_base(g, var)
+    }
+
+    pub fn hook_base(&mut self, g: u32, var: u32) -> R<()> {
         let old = self.get(var);
         if old.t == MGHOK {
             return unimpl("a goal suspends on a merger input: not read on the firmware");
@@ -886,6 +950,13 @@ impl Machine {
     }
 
     pub fn goal_switch(&mut self, limit: u64) -> R<bool> {
+        if self.multi {
+            return self.pe_goal_switch(limit);
+        }
+        self.goal_switch_base(limit)
+    }
+
+    pub fn goal_switch_base(&mut self, limit: u64) -> R<bool> {
         if self.gc_request {
             self.gc_request = false;
             crate::gc::collect(self)?;

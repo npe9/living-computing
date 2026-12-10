@@ -195,9 +195,14 @@ pub fn load(dir: &str, dev: Box<dyn Device>) -> Machine {
 /// A machine of `size` cells with nothing run: the registers zero, the
 /// queues empty, no device (pimm.Machine() before a load)
 pub fn blank(stat: Static, size: u32, mem: Vec<u64>, hp: u32) -> Machine {
-    let load = stat.load;
+    blank_arc(Arc::new(stat), size, mem, hp)
+}
+
+/// blank() with the code area shared (a System's PEs)
+pub fn blank_arc(st: Arc<Static>, size: u32, mem: Vec<u64>, hp: u32) -> Machine {
+    let load = st.load;
     Machine {
-        st: Arc::new(stat),
+        st,
         load,
         size,
         mem,
@@ -248,5 +253,8 @@ pub fn blank(stat: Static, size: u32, mem: Vec<u64>, hp: u32) -> Machine {
         csp: vec![],
         dls: vec![],
         gc_lines: vec![],
+        pe: None,
+        multi: false,
+        gc_moves: vec![],
     }
 }
