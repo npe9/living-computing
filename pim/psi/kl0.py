@@ -1217,8 +1217,8 @@ class Machine:
 
     def run_combined(self, co, m, prim):
         """TM-388 §3.4: b1..bn, (p1;...;pk;fail), a.. as synthetic code."""
-        before = m.before if m else []
-        after = m.after if m else []
+        before = self.with_refused_demons(co, m, 'before') if m else []
+        after = self.with_refused_demons(co, m, 'after') if m else []
         primaries = [('class', None)] if prim == ('new',) else self.with_refused(co, m)
         if not before and not after and len(primaries) == 1 and primaries[0][0] not in ('class', 'refused'):
             cid, p = primaries[0]
@@ -1228,7 +1228,7 @@ class Machine:
         n = m.selector[1] if m else 2
         ops = [('save', n)]
         for cid, p in before:
-            ops += [('restore', n), ('call', cid, p.offset)]
+            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset)]
         if not primaries:
             ops.append(('fail',))
         heads, jumps = [], []
@@ -1246,7 +1246,7 @@ class Machine:
         for j in jumps:
             ops[j] = ('jump', len(ops))
         for cid, p in after:
-            ops += [('restore', n), ('call', cid, p.offset)]
+            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset)]
         ops.append(('return',))
         self.pc = (Syn('%s:%s/%d' % (co.id, m.selector[0] if m else 'new', n), ops), 0)
 
@@ -1259,8 +1259,8 @@ class Machine:
         board execute/1 with xor_string_elements refused).  Reaching the
         entry, first or on backtracking, refuses loud ('compile'); a
         primary before it that answers still answers.  Held classes have
-        no compile refusals.  A refused before- or after-demon is still
-        left out silently (none met)."""
+        no compile refusals.  A refused before- or after-demon refuses loud
+        too (with_refused_demons, F6 sixth milestone)."""
         kind = 0x25 if m.section == 'class' else 0x35
         own = {c for c, _p in m.primaries}
         refused = {}
@@ -1277,6 +1277,33 @@ class Machine:
                 out.append(('refused', refused[c]))
             out += [(cid, p) for cid, p in m.primaries if cid == c]
         out += [(cid, p) for cid, p in m.primaries if cid not in co.order]
+        return out
+
+    def with_refused_demons(self, co, m, which):
+        """M's before- or after-demons (WHICH), with a ('refused', detail)
+        entry in the place of each class (in co.order) whose demon for the
+        selector espc refused at compile (owner, 2026-12-10, the F6 sixth
+        milestone brief, the recommended option: as with_refused for a
+        primary; OURS).  Before, the combined method ran without it, so the
+        demon was left out silently.  Reaching the entry refuses loud
+        ('compile')."""
+        demons = list(getattr(m, which))
+        kind = {'before': 0x26, 'after': 0x27}[which] + (0 if m.section == 'class' else 0x10)
+        own = {c for c, _p in demons}
+        refused = {}
+        for c in co.order:
+            for k, con, det in getattr(self.lib.templates.get(c), 'refusals', None) or ():
+                if k[:2] == m.selector and k[2] == kind and c not in own:
+                    refused[c] = '%s %s:%s/%d: the %s-demon of %s was refused at compile (%s: %s)' % (
+                        m.section, co.id, m.selector[0], m.selector[1], which, c, con, det)
+        if not refused:
+            return demons
+        out = []
+        for c in co.order:
+            if c in refused:
+                out.append(('refused', refused[c]))
+            out += [(cid, p) for cid, p in demons if cid == c]
+        out += [(cid, p) for cid, p in demons if cid not in co.order]
         return out
 
     def syn(self, code, off):
