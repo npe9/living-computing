@@ -74,13 +74,86 @@ def new_atom_1e40(m):
     firmware-order route (boot0's 896).  That arm is NOT run here"""
     a, n = m.M(0xa0000068), m.M(0xa0000069)
     if (a is None or a[0] & ~1 != ATOM) and 'new_atom_slow_off' not in pimf.INJECTED:
-        raise Unreached('new_atom: (10 : 68) %s is not an atom: the slow arm 1e54 (the deferred'
-                        ' goal, the builtin table), not run' % (fmt(a) if a else 'unwritten'))
+        if 'new_atom_defer_off' in pimf.INJECTED:
+            raise Unreached('new_atom: (10 : 68) %s is not an atom: the slow arm 1e54 (the deferred'
+                            ' goal, the builtin table), not run' % (fmt(a) if a else 'unwritten'))
+        return new_atom_defer(m)
     if n[1] <= 1:
         raise Unreached('new_atom: the supply runs out')
     m.setA(m.x, a)
     m.setM(0xa0000068, (a[0], a[1] + 1))
     m.setM(0xa0000069, (n[0], n[1] - 1))
+
+
+BLT_TABLE, DCODE_TABLE, ATOM_WAITERS = 0x3200, 0x300, 0xa0000067
+GOAL_TAG, HOOK_TAG, FPREC_TAG, MOD_TAG, VECT3o = 0x3c, 0x0a, 0x39, 0x27, 0x16
+
+
+def new_atom_defer(m):
+    """F4 eleventh milestone: new_atom's slow arm (1e54 -> 4e4f-4ede ->
+    1e55-1e5b; HELD 100 words at boot0's 896, ipl_loader:set_ipl_atoms/3,
+    with decision 8's BLT_RULES and BLT_OURS applied; the same writes as
+    u3e_blttbl's NA_PINNED probe at u3e 475).  The builtin goes on as a
+    deferred goal, OBSERVED at this one entry:
+      the builtin table's word [3200 + opcode] (4e84-4e85, opcode = the
+        IR's top byte) gives MRB << 24 | inputs << 20 | outputs << 16
+        (decision 8's rule); only MRB 0, inputs 0, outputs 1 run;
+      R10's record a: cell 0 := {GOAL, inputs + outputs} (4e98);
+      a fresh variable v off R19, [v] := {UNDF, v} (4ecc-4ed1: its own
+        address, not set_variable's 0), R17 := A[x] := cell 1 := {REFo, v};
+      cell 12 := the D-code [300 + opcode] (4eec-4ef4, a COD word: decision
+        8's 3d2 {COD, 2d2}, OURS);
+      cell 14 := {VECT3o, b}, b a 3-cell record off (10 : 3) holding R13,
+        {MOD, m}, {INT, pc - m} (4e8b -> 3331-3346, 4ed7-4ede: the
+        merger record's parent info, heap.merge's form; R13, not the old
+        cell 14: told apart by a poked R13);
+      cell 15 := (10 : 67) as it was, (10 : 67) := {HOOKo, a}: the atom
+        supply's waiters (supply_atom_number wakes them, u3e_atom.py);
+      R10 := R1b's word (its tag too), R1b := its link (3349); crr - 1,
+        R16 + 1;
+      R03 := {INT, -1} (the output loop's lc).
+    The instruction ends there; the clause goes on with A[x] unbound.
+    Injections 'new_atom_defer_off' (the old raise), 'new_atom_r13_cell14'
+    (b's cell 0 := the record's old cell 14), 'new_atom_var_zero' ([v] :=
+    {UNDF, 0})"""
+    op = m.cell[1] >> 24 & 255
+    w = m.M(BLT_TABLE + op)
+    mrb, n_in, n_out = w[1] >> 24 & 1, w[1] >> 20 & 15, w[1] >> 16 & 15
+    if (mrb, n_in, n_out) != (0, 0, 1):
+        raise Unreached('new_atom: the builtin table word %s (MRB %d, %d in, %d out), not run'
+                        % (fmt(w), mrb, n_in, n_out))
+    code = m.M(DCODE_TABLE + op)
+    if code[0] != COD:
+        raise Unreached('new_atom: the D-code %s is not a COD word (4ef5), not run' % fmt(code))
+    nxt = m.R(0x1b)
+    link = m.M(nxt[1])
+    if link[0] == ATOM:
+        raise Unreached('new_atom: the R1b refill (3349) not run')
+    g = m.R(0x10)
+    a = g[1]
+    from heap import code_module
+    mod = code_module(m, m.pc)
+    b = m.popn(3)
+    old14 = m.M(a + 14)
+    m.setM(b, old14 if 'new_atom_r13_cell14' in pimf.INJECTED else m.R(0x13))
+    m.setM(b + 1, (MOD_TAG, mod))
+    m.setM(b + 2, (INT, m.pc - mod))
+    m.setM(a, (GOAL_TAG, n_in + n_out))
+    v = m.pop1()
+    m.setM(v, (UNDF, 0 if 'new_atom_var_zero' in pimf.INJECTED else v))
+    m.setR(0x17, (REF, v))
+    m.setA(m.x, (REF, v))
+    m.setM(a + 1, (REF, v))
+    m.setM(a + 12, code)
+    m.setM(a + 14, (VECT3o, b))
+    m.setM(a + 15, m.M(ATOM_WAITERS))
+    m.setM(ATOM_WAITERS, (HOOK_TAG, a))
+    m.setR(0x10, nxt)       # R1b's word whole, its tag too (boot0 913: {VECT0x, ..})
+    m.setR(0x1b, link)
+    crr = m.R(0x15)
+    m.setR(0x15, (crr[0], (crr[1] - 1) & M32))
+    m.setR(0x16, (INT, m.R(0x16)[1] + 1))
+    m.setR(3, (INT, M32))
 
 
 @routine('display_console')

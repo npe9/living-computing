@@ -60,8 +60,11 @@ not modelled).  The atom supply past u3e 475 (decision 5): the held
 boot0 order runs the first new_atom at pimm.py's 61255
 (u3e_atom.ORDER_PINNED); in pimf's order (which differs from pimm.py's
 from instruction 102) this run reaches it at 896 (ipl_loader:
-set_ipl_atoms/3, before any supply_atom_number) and stops there: the
-supply cell holds START's {INT, 0}, the slow arm (F4_PINNED).
+set_ipl_atoms/3, before any supply_atom_number): the supply cell holds
+START's {INT, 0}, so new_atom takes the slow arm, which since the eleventh
+milestone runs with decision 8's table laid (NO_BLT) and defers the goal
+on (10 : 67) (pimf bodies.new_atom_defer); the run goes on to start_shoen
+(F4_PINNED).
 SEGMENTS (F4 third milestone; ref/pu/f4_segments.py, ref/pu/readme/f4.md):
     --segments [--jobs J --out DIR] START...   one line per segment: a start on
                       pimm.py's census route, MODEL-STARTED (decision 1)
@@ -135,9 +138,20 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # goal deferred), which pimf does not run; the held words alone stop at 4e8a
 # (decision 8's readings not applied here).  supply_atom_number has not run.
 # Before: 378, 3738 words, 65 kinds, stop get_value, held 'STOP 2e0f'.
-F4_PINNED = {'matched': 896, 'words': 23967, 'kinds': 79, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 896, 'e0002bb4', 'new_atom'),
-             'held': 'STOP 4e8a: CNDF 1 (condition not known)'}
+# F4 eleventh milestone (2026-12-10, owner decision 14 item 1): decision
+# 8's builtin table applied on the run (BLT_RULES, BLT_OURS 32d2 / 3d2) and
+# pimf's deferred-atom arm (bodies.new_atom_defer, OBSERVED at 896: the
+# goal record {GOAL, 1} with a fresh output variable, code [3d2], the
+# parent info {VECT3o, {R13, MOD, offset}}, hooked on (10 : 67)); then the
+# sized list's refill (pimf popn, 1051), get_value var-var with A[y] a REFx
+# (1433), create_shoen from boot0 (1572, a VECT0x-tagged free-list head) and
+# execute's slit requeue refilling R1b (1577): 896 -> 1589; the stop is
+# start_shoen (the shoen boot0's create_shoen made), the held words alone
+# stop at 1464 (an ALU constant with EM1 and EM2 both used), as boot/0's.
+# Before: 896, 23967 words, 79 kinds, stop new_atom, held 'STOP 4e8a'.
+F4_PINNED = {'matched': 1589, 'words': 28701, 'kinds': 89, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 1589, 'e0003d8b', 'start_shoen'),
+             'held': 'STOP 1464: ALU constant: EM1 and EM2 both in use (field UNKNOWN)'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -205,7 +219,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 896, 'order_diff': 0},
+    'order_skip': {'matched': 1589, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -252,7 +266,22 @@ INJECT = {
     'pimf_shoen_ref': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'), 'end_diff': 3},
     'off_ss_old_tdar': {'_boot': True, 'matched': 44,
                         'held': 'STOP 2c05: JMPF 3 case_branch without a set-up in the word before'},
-    'pimf_new_atom_slow_off': {'matched': 896, 'stop': ('ref/pu', 896, 'e0002bb4', 'new_atom'), 'end_diff': 2},
+    # F4 eleventh: with decision 8 applied the held words run the slow arm,
+    # so the fast arm's INT 0 'atom' is a DIFF (was a ref/pu stop, end_diff 2)
+    'pimf_new_atom_slow_off': {'matched': 896, 'stop': ('DIFF', 896, 'e0002bb4', 'new_atom'), 'end_diff': 13},
+    # F4 eleventh milestone (decision 14 item 1)
+    'blt_unlaid': {'matched': 896, 'stop': ('pimf', 896, 'e0002bb4', 'new_atom'),
+                   'held': 'STOP 4e8a: CNDF 1 (condition not known)'},
+    'pimf_new_atom_defer_off': {'matched': 896, 'stop': ('pimf', 896, 'e0002bb4', 'new_atom'),
+                                'held': '100 words, A 5 written'},
+    'pimf_new_atom_r13_cell14': {'matched': 930, 'stop': ('DIFF', 930, 'e0002bb4', 'new_atom'), 'end_diff': 1},
+    'pimf_new_atom_var_zero': {'matched': 896, 'stop': ('DIFF', 896, 'e0002bb4', 'new_atom'), 'end_diff': 1},
+    'pimf_sized_refill_off': {'matched': 1051, 'stop': ('pimf', 1051, 'e0003493', 'put_vector_N[03]')},
+    'pimf_sized_refill_seven': {'matched': 1051, 'stop': ('DIFF', 1051, 'e0003493', 'put_vector_N[03]'), 'end_diff': 2},
+    'pimf_gv_vv_refx_off': {'matched': 1433, 'stop': ('pimf', 1433, 'e0003521', 'get_value')},
+    'pimf_gv_vv_refx_plain': {'matched': 1433, 'stop': ('DIFF', 1433, 'e0003521', 'get_value'), 'end_diff': 1},
+    'pimf_free_pop_vect0x_off': {'matched': 1572, 'stop': ('pimf', 1572, 'e0003cc1', 'create_shoen')},
+    'pimf_slit_refill_off': {'matched': 1577, 'stop': ('pimf', 1577, 'e0003cc7', 'execute')},
     'pimf_scsi_fep_goal_ref': {'matched': 377, 'stop': ('DIFF', 377, 'e0003a82', 'scsi_command'), 'end_diff': 3},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
@@ -773,6 +802,16 @@ def code210_words():
 NO_DCODE = [False]
 DCODE_APPLY = {0x3f1: (0x26, 0x2f1)}
 
+# Decision 8 on the counted run (F4 eleventh milestone, owner decision 14
+# item 1): u3e_blttbl's word-scoped readings (BLT_RULES: 4e85 'ir', 4e8a
+# carry, the entry's shift_left fields 4e91 / 4e94 / 4e96 / 4ede, 4e96's
+# shared constant; INFERENCE, inert outside F4 and the probe) applied, and
+# its OURS cells laid (BLT_OURS: 32d2 := {INTo, 00010000}, 3d2 := {COD,
+# 2d2}; rows in boot_assumptions.md), so new_atom's slow arm runs on the
+# held words.  Injection 'blt_unlaid' (neither: boot0's held words stop at
+# 4e8a again, pimf at the table read).
+NO_BLT = [False]
+
 
 def entry_address(pred):
     im = pimm.kbndis.Image()
@@ -798,6 +837,11 @@ def start(pred):
             p.mem[a] = v
     if not NO_DCODE[0]:
         for a, v in DCODE_APPLY.items():
+            assert a not in p.mem, 'the u3e state already holds %x' % a
+            p.mem[a] = v
+    if not NO_BLT[0]:
+        import u3e_blttbl
+        for a, v in u3e_blttbl.apply_blttbl(on=True).items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
             p.mem[a] = v
     if not NO_PECXY[0]:
@@ -1078,7 +1122,11 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'proceed_empty_off', 'collect_v6_off', 'put_vector_off', 'scsi_fep_off',
            'scsi_fep_goal_ref', 'create_shoen_off', 'create_shoen_no_weight',
            'create_shoen_r03_off', 'gv_var_var_off', 'gv_var_var_swap', 'gv_hook_var_off',
-           'gv_hook_var_swap', 'new_atom_slow_off', 'fp_park_off', 'shoen_ref'):
+           'gv_hook_var_swap', 'new_atom_slow_off', 'fp_park_off', 'shoen_ref',
+           # F4 eleventh milestone
+           'new_atom_defer_off', 'new_atom_r13_cell14', 'new_atom_var_zero', 'sized_refill_off',
+           'sized_refill_seven', 'gv_vv_refx_off', 'gv_vv_refx_plain', 'free_pop_vect0x_off',
+           'slit_refill_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 
@@ -1086,6 +1134,13 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
 def _inj_code210():
     """decision 11's code 210 not laid: the merger's goal reads memory never written"""
     NO_CODE210[0] = True
+
+
+@injection('blt_unlaid')
+def _inj_blt():
+    """decision 8's builtin table not applied on the run (BLT_RULES off,
+    32d2 / 3d2 not laid): new_atom's slow arm reads [32d2] unwritten"""
+    NO_BLT[0] = True
 
 
 @injection('scsi_pool_unbuilt')

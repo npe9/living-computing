@@ -302,7 +302,10 @@ def _r1b_pop(m):
 
 def _free_pop(m, cell, what):
     head = m.M(cell)
-    if head[0] != REF:
+    # F4 eleventh milestone (boot0 1572): a head carrying the links' VECT0x
+    # tag (the sized refill's) pops as a REFo head does (injection
+    # 'free_pop_vect0x_off')
+    if head[0] != REF and not (head[0] == pimf.VECT0x and 'free_pop_vect0x_off' not in pimf.INJECTED):
         raise Unreached('create_shoen: %s free list %s (its refill) not run' % (what, fmt(head)))
     m.setM(cell, m.M(head[1]))
     return head[1]
