@@ -55,6 +55,8 @@ instance
 % OURS representation: the window is a menu (basic_window.esp asks);
 % the on/off status set by set_item_status/3 ([[Id, Status], ...]).
 attribute menu := yes, item_status := [];
+% PAPYRUS (2026-12-10, OURS): background/2's colour (below)
+attribute menu_background := white, help_click := off;
 
 % INTERPOLATED (selector OURS): the inside size of the items (TM-125 p7,
 % see the head), for a menu made with no size (basic_window.esp
@@ -79,7 +81,30 @@ attribute menu := yes, item_status := [];
         layout(Cs, Cw, Iw, Ws),
         one(Cs, One),
         :clip_inside(W, _, _, R, B),
-        drawn_columns(W, Cs, Ws, One, Id, Cw, Ch, X, Y, R, B);
+        drawn_columns(W, Cs, Ws, One, Id, Cw, Ch, X, Y, R, B),
+        background_drawn(W, X, Y, R, B);
+
+% PAPYRUS (IFS No.23, 2026-12-10): the held papyrus##prover_menu makes its
+% heading menus (a standard_menu and a standard_multi_column_menu, the
+% items "ASSUMPTION", "DO IT", "ABORT", ...) and sends each
+% `:background(Object, black)` (demo/EDITOR/prover_menu.esp.1:131, 153,
+% 186, 206).  :background(W, Colour) -- INTERPOLATED (selector and
+% arguments as as_graphics.esp's, window.md §2 "background/2"; body OURS):
+% the colour kept and the menu drawn again; on black the inside is
+% inverted after the items are drawn (as as_graphics.esp's exclusive_or
+% fill: white items on black).
+% LABEL: INFERENCE (the form USAGE; the inversion OURS)
+:background(W, C) :- W!menu_background := C, :redraw(W);
+
+% PAPYRUS (2026-12-10): `:enable_menu_help_click(Menu)` on the prover
+% menu's assumption and lemma lists and the variable menu (demo/EDITOR/
+% prover_menu.esp.1:18-19, input_editor.esp.1:30; DATA_BASE/
+% window.esp.1:309); manual 3.2.10: "click the right button of the mouse
+% once.  This displays the contents of the item in the help window".
+% INTERPOLATED (selector USAGE papyrus; body OURS): the menu marked; what
+% a right click then gives is not stood in (OURS: the mark is kept only).
+% LABEL: INFERENCE (the meaning from the name and the manual; body OURS)
+:enable_menu_help_click(W) :- W!help_click := on;
 
 % INTERPOLATED (selector OURS): a left click at the device's (X, Y): the
 % item there, if it can be chosen, gives its item_id as the input (TM-125
@@ -300,6 +325,10 @@ glyphs(S, I, N, Id, Cw, X, Y, R) :-
         string_element(S, I, C),
         :glyph(#bitmap_display, Id, C, X, Y, copy),
         glyphs(S, I + 1, N, Id, Cw, X + Cw, Y, R);
+
+background_drawn(W, X, Y, R, B) :- W!menu_background == black, !,
+        :fill(#bitmap_display, X, Y, R - X, B - Y, exclusive_or);
+background_drawn(_, _, _, _, _);
 
 reversed_if_on(W, I, Key, X, Y, Wd, Ht) :- unbound(Key), !;
 reversed_if_on(W, I, Key, X, Y, Wd, Ht) :- status_of_item(W, I, Key, on), !,

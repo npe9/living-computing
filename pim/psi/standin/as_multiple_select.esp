@@ -1,0 +1,15 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_multiple_select`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  A nature of 5 held classes (papyrus 1, cil,
+% icotext, kappa2; classes.tsv, evidence tier A).
+%
+% THE MANUAL: TM-125 p11 (4.2, 2) mixin classes): as_multiple_select
+% "the function of multi select".  How several items are picked and
+% answered is not printed there; no route here picks more than one, so
+% the mixin adds nothing yet (a multiple pick answers as a single one,
+% as_menu.esp's).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p11, the name only; empty)
+
+class as_multiple_select has
+
+end.

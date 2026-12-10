@@ -125,6 +125,9 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           size_ch := 0;
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
+% PAPYRUS (2026-12-10, OURS): the window whose buffer the keys go to, 0 for
+% this one (typed/2)
+attribute key_owner := 0, key_sticky := 0;
 % GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
 % p15, window.md §3.2 set_border_width/2)
 attribute border_width := 2;
@@ -498,6 +501,24 @@ attribute drawings := [];
 % selected window: its input (TM-125 p18 1) "the character code will be
 % returned").
 % LABEL: OURS (the coordinator protocol)
+% PAPYRUS (IFS No.23, 2026-12-10): a key goes to the input buffer of the
+% window last clicked when that window keeps a buffer of its own (not one
+% shared up to this top window): the held papyrus##input_editor_window (a
+% standard_superior_window, its own buffer) reads its INPUT pane with
+% getl/2 (demo/EDITOR/input_editor.esp.1:74-76), and manual 3.9 2(a) has
+% the theorem's name and formula typed there.  INFERENCE: the keyboard
+% follows the window selected by the mouse (TM-125 p18 1)-2): the keys and
+% the mouse codes are the selected window's input); OURS: the clicked
+% window's buffer is kept as the top window's key owner, 0 for its own;
+% a killed owner is passed over (the keys go to this window again), and
+% so is one whose buffer no process waits on (KNOV, 2026-12-10: its sheets'
+% menus keep buffers of their own, which nobody reads once the sheet's
+% item is taken, while its answers are typed to the top window's reader;
+% OURS: the keys go where a reader waits, and the keys after one so given
+% follow it until the next click, since the reader is resumed by the
+% first and waits no longer while the rest arrive).
+:typed(W, Code) :- O = W!key_owner, O \== 0, O!killed == 0, keys_read(W, O), !,
+        W!key_sticky := O, delivered(O, Code, Code, nil, nil);
 :typed(W, Code) :- delivered(W, Code, Code, nil, nil);
 % INTERPOLATED (selector and body OURS): left_click, the left button on a
 % selected top window: to the window under it, deepest first (see the
@@ -524,8 +545,9 @@ attribute drawings := [];
 % mouse codes) with the dot in W's inside.
 % INTERPOLATED (selector and body OURS): see above.
 % LABEL: OURS (the item_id as input is TM-125 p18; the routing OURS)
-:clicked(W, X, Y) :- W!menu == yes, !, :item_clicked(W, X, Y);
+:clicked(W, X, Y) :- W!menu == yes, !, keys_owned(W), :item_clicked(W, X, Y);
 :clicked(W, X, Y) :-
+        keys_owned(W),
         inside_origin(W, AX, AY),
         delivered(W, 'mouse#l', 'mouse#l', X - AX, Y - AY);
 
@@ -823,6 +845,21 @@ moved(W, X, Y, Wd, Ht) :-
 under(W, X, Y, U) :- W!has_inferiors == yes, :inferior_at(W, X, Y, I), !,
         under(I, X, Y, U);
 under(W, _, _, W);
+
+% PAPYRUS (2026-12-10): the clicked window's buffer owner kept by its top
+% window for the keys (typed/2 above); 0 when it is the top window itself
+keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0;
+keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0;
+
+% a process waits on the window's input buffer (stream.esp get/2 hooks the
+% reader in the stream's waiting_queue)
+keys_read(W, O) :- W!key_sticky == O, !;
+keys_read(_, O) :- read_from(O);
+read_from(O) :- B = O!buffer, Q = B!waiting_queue, :empty(Q), !, fail;
+read_from(_);
+
+top_of(W, T) :- W!superior \== 0, !, top_of(W!superior, T);
+top_of(W, W);
 
 delivered(W, Data, Code, X, Y) :-
         owner_of_buffer(W, O),

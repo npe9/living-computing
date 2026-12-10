@@ -161,6 +161,8 @@ echo "=== PSI side: ICOTEXT (IFS No.46): all windows, the sentence input, to the
 python3 -I psi/test_icotext.py
 echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, to the first datagram port (psi/readme/fuzclust.md) ==="
 python3 -I psi/test_fuzclust.py
+echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
+python3 -I psi/test_papyrus.py
 
 echo "=== PDSS port: a KL1 program compiled and run on the 1992 KL1-B emulator ==="
 ref/pdss/test.sh

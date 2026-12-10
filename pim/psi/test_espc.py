@@ -2220,6 +2220,10 @@ class Standins(unittest.TestCase):
             # pane and the menu process's table
             'simpos##window_without_label', 'simpos##search_table',
             'simpos##as_input_buffer', 'simpos##standard_multi_column_menu',  # GOG (2026-12-10)
+        'simpos##sash', 'simpos##with_bell', 'simpos##as_single_select',      # PAPYRUS (2026-12-10)
+        'simpos##as_multiple_select', 'simpos##as_choice', 'simpos##with_no_execute_choice_item',
+        'simpos##select_notifier', 'simpos##reshape_notifier', 'simpos##esp_operator_pool',
+        'simpos##mathematical_functions', 'simpos##cascade_index',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3132,7 +3136,11 @@ end.''', 'simpos')
         # (pmacs_window, a top window: not stood in), pimos_window_editor
         # execute_command/2 and recenter/1 (standard_editor, a slot
         # constant): 1,600, 856 / 268 / 459
-        self.assertEqual((len(rows), out), (1600, {'success': 856, 'failure': 268, 'refused': 459, 'exception': 16,
+        # PAPYRUS (2026-12-10): 4 new inherited rows of pimos_window, all
+        # success, nothing else: pmacs_window get_label_height/2,
+        # set_echo_font/2, get_unparsing_operator/2, set_unparsing_operator/2
+        # (stood in for papyrus): 1,604, 860 / 268 / 459
+        self.assertEqual((len(rows), out), (1604, {'success': 860, 'failure': 268, 'refused': 459, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3334,7 +3342,9 @@ end.''', 'simpos')
         # GOG (2026-12-10): test_fep_census's 3 new rows; with the recipes
         # recenter/1 succeeds (the recipe's window redraws), the other two
         # are refused: 1,600, 914 / 292 / 377
-        self.assertEqual((len(rows), out), (1600, {'success': 914, 'failure': 292, 'refused': 377,
+        # PAPYRUS (2026-12-10): test_fep_census's 4 new rows, success here
+        # too: 1,604, 918 / 292 / 377
+        self.assertEqual((len(rows), out), (1604, {'success': 918, 'failure': 292, 'refused': 377,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3596,7 +3606,7 @@ end.''', 'simpos')
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
             # (2026-12-09): 1
-            self.assertEqual(len(fwd), 1600)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3
+            self.assertEqual(len(fwd), 1604)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

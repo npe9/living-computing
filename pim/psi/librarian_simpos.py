@@ -390,6 +390,76 @@ def install(models, K):
 
     models[(L, 'class', 'check_class_id', 3)] = check_class_id
 
+    def check3(m):
+        """:check(UT, [ClassId, ...], ^[InfoList, ...]) -- PAPYRUS (IFS
+        No.23, 2026-12-10).  INTERPOLATED (selector and arguments USAGE
+        docs/simpos/subsystems/librarian.md §3.2 and the table row
+        "check/3": the held papyrus##papyrus_library exist_class_object/2
+        and exist_template_file/2 look for `{"object   ", S}` and
+        `{"  file   ", S}` with `S =\\= none`, demo/DATA_BASE/
+        library.esp.1:84-104; the labels are the Librarian's Check screen,
+        TM-181 p4, SCREENSHOT, librarian.md §5.5).  Body OURS: per class,
+        [{"source   ", S}, {"template ", S}, {"  file   ", S},
+        {"object   ", S}]; source and file `none` (no source or template
+        file is kept apart from the library here), template `present` for
+        a class catalogued in this session, object `present` for a class
+        loaded (the screen prints a date there: the atom `present` is OURS)."""
+        ids, t = [], K.deref(m.x[0])
+        while isinstance(t, K.Cons):
+            v = K.deref(t.args[0])
+            t = K.deref(t.args[1])
+            if isinstance(v, K.Atom):
+                ids.append(v.name)
+            elif isinstance(v, K.Vec) and len(v.args) == 3 and K.deref(v.args[0]) == K.Atom('##'):
+                p, n = K.deref(v.args[1]), K.deref(v.args[2])
+                if not (isinstance(p, K.Atom) and isinstance(n, K.Atom)):
+                    raise K.Refusal('unbound argument', 'library_utility check/3 on %r' % (v,))
+                ids.append('%s##%s' % (p.name, n.name))
+            else:
+                raise K.Refusal('unbound argument' if isinstance(v, K.Var) else 'simpos',
+                                'library_utility check/3 on %r' % (v,))
+        if not (isinstance(t, K.Atom) and t.name == '[]'):
+            raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
+                            'library_utility check/3: the class list %r' % (t,))
+        none, present = K.Atom('none'), K.Atom('present')
+
+        def label(text):
+            s_ = K.Str('')
+            s_.text = text
+            return s_
+
+        out = K.NIL
+        for cid in reversed(ids):
+            rows = [('source   ', none), ('template ', present if cid in state(m) else none),
+                    ('  file   ', none), ('object   ', present if cid in m.lib.templates else none)]
+            info = K.NIL
+            for text, st in reversed(rows):
+                info = K.Cons(K.Vec([label(text), st]), info)
+            out = K.Cons(info, out)
+        return m.proceed() if m.unify(m.x[1], out) else m.fail()
+
+    models[('simpos##library_utility', 'instance', 'check', 3)] = check3
+
+    def make_package3(m):
+        """:make_package(UT, Package, Environment) -- PAPYRUS (IFS No.23,
+        2026-12-10).  INTERPOLATED (selector and arguments USAGE
+        librarian.md table row "make_package/3": `(UT, Package, Env)`, e.g.
+        `simpos`, the held papyrus##papyrus_library create_data_class/4
+        `:make_package(Object,Package,simpos)` before cataloguing the class
+        it makes, demo/DATA_BASE/library.esp.1:135-145); body OURS: the
+        package entered in the library's table (psi/librarian.py
+        Library.packages, as a loaded package's), with its environment
+        kept; an existing package is left as it is (INFERENCE: the held
+        caller makes it before every class it puts there)."""
+        pkg = atom_arg(m, 0, 'make_package/3')
+        env = K.deref(m.x[1])
+        info = m.lib.packages.setdefault(pkg, dict(file=None, attrs={}, classes=[]))
+        if isinstance(env, K.Atom):
+            info['attrs'].setdefault('environment', env.name)
+        return m.proceed()
+
+    models[('simpos##library_utility', 'instance', 'make_package', 3)] = make_package3
+
     def get_a_code(m):
         """:get_a_code(#library, Class, Kind, Sort, Name, Arity, ^Code) --
         GOG (IFS No.52, 2026-12-10).  INTERPOLATED (selector and argument

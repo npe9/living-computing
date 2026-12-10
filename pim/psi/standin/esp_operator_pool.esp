@@ -1,0 +1,22 @@
+% SCAFFOLDING stand-in for SIMPOS's class `esp_operator_pool`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  Sent :create/2 by held papyrus (ML op init:
+% `:create(#esp_operator_pool,Op)`, then remove_operator/2 and
+% add_operator/3), euod, kwic-esp and sum (classes.tsv, evidence tier A,
+% class method create/2); no held report names it.
+% INFERENCE (the name, and the callers' use as a pool they then edit): an
+% operator pool that starts with ESP's operators.  Here an operator_pool
+% (standin/operator_pool.esp, its methods and the operator_pool models of
+% psi/apps_simpos.py), whose empty pool already means ESP's operators to
+% the readers and writers (simpos_files.write_ops, esp_reader.op_table).
+% LABEL: INFERENCE (the name and the call sites; the body operator_pool's)
+
+class esp_operator_pool has
+
+nature operator_pool;
+
+% INTERPOLATED (selector and arguments USAGE papyrus, euod, kwic-esp,
+% sum; body OURS): an empty pool
+:create(Class, P) :- :new(Class, P);
+
+end.

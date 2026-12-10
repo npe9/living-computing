@@ -98,6 +98,18 @@ LABELS = {
         'calling process\'s default directory becomes Path (a name looked up as directory retrieve/3 does, '
         'relative to the current default), `default` the login\'s again; the third argument UNKNOWN, given '
         'the previous default as the world held it: OURS; the default kept as a full name: OURS representation)',
+    ('simpos##operator_pool', 'instance', 'operator', 4):
+        'INFERENCE (selector and arguments USAGE PAPYRUS 2026-12-10, the held editor_main set_operator/1 '
+        '`:operator(Op,(;),_,Precedence)` and pretty_printer `:operator(OpPool,F,FType,FPre)`, demo/EDITOR/'
+        'editor_main.esp.1:142, pretty.esp.1:345-355: the operator\'s type and priority in the pool; the pool '
+        'the system operators (esp_reader.op_table) less the names remove_operator/2 took out, under the ones '
+        'added; a name both infix and prefix answers the infix first: OURS; fails for a name that is no operator)',
+    ('simpos##operator_pool', 'instance', 'is_prefix', 2):
+        'INFERENCE (USAGE PAPYRUS pretty.esp.1:391-393 `:is_prefix(OpPool,Operator)`: succeeds when the name '
+        'is a prefix operator of the pool, operator/4\'s table: OURS)',
+    ('simpos##operator_pool', 'instance', 'is_infix', 2):
+        'INFERENCE (USAGE PAPYRUS pretty.esp.1:395-397 `:is_infix(OpPool,Operator)`: as is_prefix/2 for an '
+        'infix operator: OURS)',
     ('simpos##directory', 'instance', 'find', 4):
         'INFERENCE (selector and arguments USAGE KNOV fman.esp:122-125 find/1 `:find(Cdir,File,_,_)` on the '
         'current directory, as a test that File is there (check_setup1/2: "...ファイルが存在しません" when it '
@@ -508,6 +520,18 @@ def install(models, K):
         return m.proceed() if not rest.strip() else m.fail()
 
     models[('simpos##standard_io_buffer', 'instance', 'end_of_input', 1)] = end_of_input
+    def unparsing_entries(m, pool):
+        """[(Op, Type, Priority)] of operator_pool POOL, newest first (kl0
+        input_pool's form, read from the pool itself)"""
+        out, t = [], K.deref(m.get_slot(pool, 'operators'))
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            t = K.deref(t.args[1])
+            op, typ, prio = [K.deref(x) for x in (e.args[0], K.deref(e.args[1]).args[0],
+                                                  K.deref(K.deref(e.args[1]).args[1]).args[0])]
+            out.append((op.name, typ.name, prio))
+        return out
+
     def window_written(m, w, t, names=None):
         """the text pmacs_window putt writes for T in W: the pool's
         operators over simpos_files.write_ops(), the newest entry of a
@@ -515,6 +539,19 @@ def install(models, K):
         simpos_files.unparse's"""
         import simpos_files
         pool = m.input_pool(w) if isinstance(w, K.Instance) else None
+        # PAPYRUS (2026-12-10): a window or buffer given an unparsing pool
+        # (standin/pmacs_window.esp, standard_io_buffer.esp
+        # set_unparsing_operator/2, slot `unparsing_operators`) writes with
+        # that pool, not its parsing one (OURS: the held papyrus##
+        # pretty_printer sizes a term in its temporary buffer, given the
+        # window's unparsing pool, pretty.esp.1:20-30, 208-211)
+        if isinstance(w, K.Instance):
+            try:
+                u = K.deref(m.get_slot(w, 'unparsing_operators'))
+            except Exception:
+                u = None
+            if isinstance(u, K.Instance):
+                pool = unparsing_entries(m, u)
         ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
         for name, typ, pr in reversed(pool or []):
             if name in (',', '|'):
@@ -563,6 +600,56 @@ def install(models, K):
             out = K.Cons(K.Vec([K.Str(name), var]), out)
         return m.proceed() if m.unify(m.x[3], out) and m.unify(m.x[4], s) else m.fail()
 
+    def pool_ops(m, pool):
+        """the operator table of operator_pool POOL (esp_reader.op_table of
+        its entries) less the names its remove_operator/2 took out and did
+        not add again (OURS)"""
+        if not isinstance(pool, K.Instance):
+            raise K.Refusal('unbound argument' if isinstance(pool, K.Var) else 'simpos',
+                            'operator_pool: receiver %r' % (pool,))
+        entries, t = [], K.deref(m.get_slot(pool, 'operators'))
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            t = K.deref(t.args[1])
+            op, typ, prio = [K.deref(x) for x in (e.args[0], K.deref(e.args[1]).args[0],
+                                                  K.deref(K.deref(e.args[1]).args[1]).args[0])]
+            entries.append((op.name, typ.name, prio))
+        ops = esp_reader.op_table(entries)
+        added = {n for n, _t, _p in entries}
+        t = K.deref(m.get_slot(pool, 'removed'))
+        while isinstance(t, K.Cons):
+            n = K.deref(t.args[0])
+            t = K.deref(t.args[1])
+            if isinstance(n, K.Atom) and n.name not in added:
+                ops.pop(n.name, None)
+        return ops
+
+    def op_name(m, i):
+        n = K.deref(m.x[i])
+        if isinstance(n, K.Var):
+            raise K.Refusal('unbound argument', 'operator_pool: the operator name')
+        return n.name if isinstance(n, K.Atom) else None
+
+    def pool_operator(m):
+        """:operator(Pool, Name, ^Type, ^Priority) -- LABELS"""
+        name = op_name(m, 0)
+        kinds = pool_ops(m, K.deref(m.x[3])).get(name, {}) if name is not None else {}
+        for kind in ('infix', 'prefix', 'postfix'):
+            if kind in kinds:
+                p, typ = kinds[kind]
+                return m.proceed() if m.unify(m.x[1], K.Atom(typ)) and m.unify(m.x[2], p) else m.fail()
+        return m.fail()
+
+    def pool_is(kind):
+        def is_kind(m):
+            name = op_name(m, 0)
+            ok = name is not None and kind in pool_ops(m, K.deref(m.x[1])).get(name, {})
+            return m.proceed() if ok else m.fail()
+        return is_kind
+
+    models[('simpos##operator_pool', 'instance', 'operator', 4)] = pool_operator
+    models[('simpos##operator_pool', 'instance', 'is_prefix', 2)] = pool_is('prefix')
+    models[('simpos##operator_pool', 'instance', 'is_infix', 2)] = pool_is('infix')
     models[('simpos##pmacs_window', 'class', 'term_text', 4)] = term_text
     models[('simpos##pmacs_window', 'class', 'term_text', 6)] = term_text6
     models[('simpos##directory', 'class', 'current_directory', 3)] = current_directory

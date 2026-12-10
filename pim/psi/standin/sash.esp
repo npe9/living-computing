@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `sash`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  PAPYRUS (IFS No.23), 2026-12-10: a nature of 8 held
+% papyrus classes (and of held cal-esp, fuzclust, icotext and kappa2
+% classes; docs/simpos/required/classes.tsv, evidence tier A).
+%
+% THE MANUAL: TM-125 p9-10 (4.2, 1) primitive classes): sash "the class
+% for making a window which has border and margins" (labeled_sash adds the
+% label, standin/labeled_sash.esp).  The sizes and the look are
+% basic_window.esp's (OURS, see its head).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p10: the border and margins on;
+% no method of its own)
+
+class sash has
+
+instance
+
+% the sash's flags on (TM-125 p10); an attribute is the first in the
+% inheritance order (psi/librarian.py build), so these win over
+% basic_window's off
+attribute border_flag := on, margin_flag := on;
+
+end.

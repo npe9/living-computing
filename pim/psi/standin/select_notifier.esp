@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `select_notifier`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  A nature of 3 held classes (papyrus, kappa2;
+% classes.tsv, evidence tier A); no held report names it.  By its name
+% (INFERENCE) a window told when it is selected.  Empty: the window
+% system here sends no select notice (coordinator protocol, OURS).
+% LABEL: INFERENCE (the name; empty)
+
+class select_notifier has
+
+end.

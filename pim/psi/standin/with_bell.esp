@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `with_bell`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class body is lost.  PAPYRUS (IFS No.23), 2026-12-10: a nature of 14 held
+% papyrus window classes (TREE/win1.esp.1:9, 23, 35, win2, win3) and of
+% held cil, icotext and kappa2 classes (classes.tsv, evidence tier A).
+% No held report names it (classes.tsv reports_naming_it empty).  By its
+% name (INFERENCE) the window can ring the bell: the held papyrus code
+% sends :beep/1 to its windows (TREE/editor.esp.1:124, edwin.esp.1:111-112,
+% LEMMA_LIB/viewer.esp.1:104).
+% LABEL: INFERENCE (the name and the call sites; the body OURS)
+
+class with_bell has
+
+instance
+
+% OURS: the bells rung, counted (as standard_io_window.esp's beep/1; no
+% sound device is modelled)
+attribute bells := 0;
+
+% INTERPOLATED (selector USAGE papyrus TREE/editor.esp.1:124; body OURS)
+:beep(W) :- W!bells := W!bells + 1;
+
+end.

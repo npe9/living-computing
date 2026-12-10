@@ -217,12 +217,19 @@ through a game: DEMO, start, a black move, a white move, black's pass,
 7. pmacs_window `get_text_window/2` is stood in as the window's own text
    window (INFERENCE). Done, see above.
 
+8. [yes] starts the game again (TM-388 p.43's OR combination on held
+   code): keep (owner, 2026-12-10, the recommended option; recorded by
+   the PAPYRUS milestone).
+10. First-argument indexing in espc is its own later milestone (owner,
+    2026-12-10, the recommended option; recorded by the PAPYRUS
+    milestone).
+
 Earlier item 7, the loud refusal in kl0.py when a combined method's
 primary was refused, stays open. kl0.py is another agent's file.
 
 ## Open decisions (recommendation first)
 
-8. **[yes] starts the game again** (TM-388 p.43's OR combination on held
+8. (Taken 2026-12-10: keep, see above.) **[yes] starts the game again** (TM-388 p.43's OR combination on held
    code, see the verdict). Recommend keeping it, since it is the printed
    semantics. Reaching OPERATION.e 7's [exit] would then mean playing on
    through the replay. The alternative is to treat a cut in a primary as
@@ -234,7 +241,7 @@ primary was refused, stays open. kl0.py is another agent's file.
      (INFERENCE). Recommended: the tie break only needs some fixed order.
    - (b) keep the refusal.
    Either way, the change is in kl0.py, so it is for kl0.py's owner.
-10. **espc has no first-argument indexing** (its header: "the held code
+10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list
     helpers leave choice points that the PSI's code would not. While
     chasing decision 8, the `fail` first reached the stand-ins' list

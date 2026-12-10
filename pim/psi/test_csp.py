@@ -256,7 +256,16 @@ class Census(unittest.TestCase):
         # recenter/1 on fep_editor and pimos_window_editor (refused, a slot
         # constant); as_output get_cursor_position/3 on
         # csp_boot_redio_back_window (success)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10973, 280))
+        # PAPYRUS (2026-12-10; row by row against e4342c6c): 23 rows more,
+        # all inherited new stand-in methods, all success, none gone:
+        # as_menu background/2 (7) and enable_menu_help_click/1 (3);
+        # pmacs_window get_label_height/2, set_echo_font/2,
+        # get_unparsing_operator/2, set_unparsing_operator/2 (3 each);
+        # with_bell beep/1 (1).  114 rows stop later: they stopped at
+        # standard_io_buffer get_unparsing_operator/2 (not in the stand-in),
+        # now refused further on (80 no slot, 28 a slot constant receiver,
+        # 6 no method)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10996, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -275,7 +284,8 @@ class Census(unittest.TestCase):
         # GOG (above, test_totals' 10 new and 21 moved rows): 3,834 / 1,369
         # / 5,732, step limit 29
         # GOG's game (above, the 8 new rows): 3,835 / 1,369 / 5,739
-        self.assertEqual(dict(out), {'success': 3835, 'failure': 1369, 'refused': 5739, 'step limit': 29,
+        # PAPYRUS (above, the 23 new rows, all success): 3,858 / 1,369 / 5,739
+        self.assertEqual(dict(out), {'success': 3858, 'failure': 1369, 'refused': 5739, 'step limit': 29,
                                      'exception': 1})
 
     def test_categories(self):
@@ -329,12 +339,15 @@ class Census(unittest.TestCase):
         # (time plus/3 stood in)
         # GOG's game (2026-12-10, test_totals): run +1, artefact +4,
         # standin +3
-        self.assertEqual(dict(cats), {'run': 5205, 'artefact': 5371, 'standin': 171, 'machine': 8,
+        # PAPYRUS (2026-12-10, test_totals): run +23 (the new rows),
+        # standin -114 and artefact +114 (the rows past standard_io_buffer
+        # get_unparsing_operator/2, now stood in)
+        self.assertEqual(dict(cats), {'run': 5228, 'artefact': 5485, 'standin': 57, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
-                         [('simpos##standard_io_buffer:get_unparsing_operator/2', 114)])
+                         [('pimmcsp##csp_eyecon:graphics_refused/2', 8)])
         # the machine rows: the built-ins (no model attached in the census:
         # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
         # (141 rows), which kl0's 32-bit shift_left runs since step 3
@@ -351,7 +364,10 @@ class Census(unittest.TestCase):
         # (baseline 1,759 of 1,784)
         # (P5b step 2: 2,063 of 2,032; step 3, 2026-12-02: rows that stop
         # later meet more of them)
-        self.assertEqual(S.supplied(self.m, self.rows), (2090, 2057))
+        # PAPYRUS (2026-12-10): (2,176, 2,143), the 114 rows past
+        # get_unparsing_operator/2 meeting more 'no slot' / 'no method'
+        # stops (80 + 6) a pimmcsp subclass supplies
+        self.assertEqual(S.supplied(self.m, self.rows), (2176, 2143))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by

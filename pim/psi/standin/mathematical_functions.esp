@@ -1,0 +1,42 @@
+% SCAFFOLDING stand-in for SIMPOS's class `mathematical_functions`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost, and no held report names it (docs/simpos/required/
+% classes.tsv: reports_naming_it empty; ESPtex program-e.tex searched,
+% 2026-12-10: absent).  It is a simpos## class of the held papyrus.pak
+% (classes.tsv evidence tier A).
+% PAPYRUS (IFS No.23), 2026-12-10: the held papyrus##main_editor_window
+% sizes its panes with `:max(#mathematical_functions, WidthList,
+% MaxWidth)` and `:max(#mathematical_functions, [StrHeight, TextHeight],
+% Max)` (demo/EDITOR/main_window.esp.1:150, 162; DATA_BASE/window.esp.1:
+% 288, the held source of the held class).  The held callers convert the
+% answer with floating_point_to_integer/2 (main_window.esp.1:151, 163), so
+% the answer is a floating-point number: the functions are floating-point
+% functions (INFERENCE from the held code).  Other class methods the held
+% programs send (acos ... tanh, cal-esp purs.esp:110-140; icotext's sqrt
+% and atan) are not stood in: a send to one is refused loudly.
+
+class mathematical_functions has
+
+% INTERPOLATED (selector and arguments USAGE papyrus main_window.esp.1:
+% 150, 162: a list of integers and the answer; body OURS): the greatest
+% element of a non-empty list, as a floating-point number.
+% LABEL: INFERENCE (from the call sites: a width and a height chosen as
+% the larger, the answer converted back with floating_point_to_integer/2)
+:max(_Class, [X | L], M) :- float(X, F), max_of(L, F, M);
+
+% INTERPOLATED (min/3 is named beside max/3 by cal-esp purs.esp:140;
+% body OURS): the least element of a non-empty list, as a floating-point
+% number.
+% LABEL: INFERENCE (max/3's dual; not sent on any route yet)
+:min(_Class, [X | L], M) :- float(X, F), min_of(L, F, M);
+
+local
+float(X, X) :- floating_point(X), !;
+float(X, F) :- integer_to_floating_point(X, F);
+max_of([], M, M) :- !;
+max_of([X | L], M0, M) :- float(X, F), F > M0, !, max_of(L, F, M);
+max_of([_ | L], M0, M) :- max_of(L, M0, M);
+min_of([], M, M) :- !;
+min_of([X | L], M0, M) :- float(X, F), F < M0, !, min_of(L, F, M);
+min_of([_ | L], M0, M) :- min_of(L, M0, M);
+end.
