@@ -110,3 +110,12 @@ fn an_instruction_not_ported_is_refused_loud() {
         r => panic!("{:?}", r),
     }
 }
+
+#[test]
+fn a_machine_can_move_to_a_thread() {
+    // S4 runs one machine a thread: Machine must be Send, Static Sync
+    fn send<T: Send>() {}
+    fn sync<T: Sync + Send>() {}
+    send::<pimnative::machine::Machine>();
+    sync::<pimnative::machine::Static>();
+}

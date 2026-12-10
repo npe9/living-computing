@@ -7,7 +7,7 @@
 use crate::machine::Exc;
 use std::io::{BufRead, Write};
 
-pub trait Device {
+pub trait Device: Send {
     /// fep.MAX_BUFFER
     fn max_buffer(&mut self) -> Result<u32, Exc>;
     /// fep.command(unit, lun, cdb, length, dir, out) after fep.ticks =
@@ -73,7 +73,7 @@ impl<R: BufRead, Wr: Write> PipeDevice<R, Wr> {
     }
 }
 
-impl<R: BufRead, Wr: Write> Device for PipeDevice<R, Wr> {
+impl<R: BufRead + Send, Wr: Write + Send> Device for PipeDevice<R, Wr> {
     fn max_buffer(&mut self) -> Result<u32, Exc> {
         let a = self.ask("MAXBUF")?;
         Ok(a.trim().parse().unwrap())

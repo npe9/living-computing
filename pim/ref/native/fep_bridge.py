@@ -50,11 +50,13 @@ import oracle_suite as OS  # noqa: E402
 BINARY = os.environ.get('PIMNATIVE_BIN') or os.path.join(HERE, 'target', 'release', 'pimnative')
 SKIP = ('wall', 'cause')  # cause: the pin's, from oracle_suite.EXPECTED, not judged
 # A pinned text that today's pimm.py no longer gives: (old, new) in the
-# pin's stop and detail.  prio's refusal names a heap address; the pin
-# (64b4b6d9, 2026-12-05) predates pimm.py 87ec38d5 (floats follow the
-# held microcode), and pimm.py at 9643c2a9 gives the new address: its
-# whole trace and the binary's are IDENTICAL (tracediff.py prio,
-# 2026-12-10, 629,446,638 bytes).  Shown as IDENTICAL*.
+# pin's stop and detail.  prio's refusal names a heap address.  The pin
+# (64b4b6d9, 2026-12-05) is older than pimm.py 87ec38d5 (2026-12-07) and
+# than the PROMPT.pkl in ~/pim-checkpoints (2026-12-09); which of them
+# moved the address was not established.  pimm.py at blob 9643c2a9 from
+# that PROMPT.pkl gives the new address, and its whole trace and the
+# binary's are IDENTICAL (tracediff.py prio, 2026-12-10, 629,446,638
+# bytes).  Shown as IDENTICAL*.
 STALE = {'prio': ('(6, 3844652127)', '(6, 3848773323)')}
 
 

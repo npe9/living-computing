@@ -157,7 +157,7 @@ pub struct Machine {
     pub supplied: Vec<(i64, i64, W)>,
     pub dev: Box<dyn Device>,
     /// the full trace (pimm.py's non-terse sink), or None
-    pub tr: Option<Box<dyn Write>>,
+    pub tr: Option<Box<dyn Write + Send>>,
     /// what oracle_suite's Console sink keeps: the I lines counted
     /// (stopped at the budget), the C and S lines and the E deadlock
     /// lines with the count they came at

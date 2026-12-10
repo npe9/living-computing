@@ -22,52 +22,78 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KLIC = ['atomfunc', 'deriv', 'fact', 'hanoi', 'iotest', 'kkqueen', 'life', 'mastermind', 'merge',
         'parsetest', 'pascal', 'pp', 'primes', 'primesp', 'prio', 'puzzle', 'qlay', 'qsort', 'turtles',
         'vecstr', 'wave']
-ALL = set(KLIC)
+ALL = list(KLIC)
 
 # name: (file, old, new, OBSERVED caught set) -- OBSERVED is what the run
 # gave, written here after it (AGENTS.md: the observed set, not the
 # predicted one)
 INJECTIONS = {
-    # divide truncating toward minus infinity (Python's //), not toward 0
-    'divide_floor': ('src/instr.rs',
-                     'let q = a.abs() / b.abs();\n            m.set_reg(z, w(INT, (if (a < 0) != (b < 0) { -q } else { q }) as u32));',
-                     'let q = a.div_euclid(b);\n            m.set_reg(z, w(INT, q as u32));',
-                     None),
-    # one reduction counted twice at every execute
-    'execute_counts_two': ('src/instr.rs',
-                           'fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {\n    m.reductions += 1;',
-                           'fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {\n    m.reductions += 2;',
-                           None),
-    # a string's words not given to the console (the S lines dropped)
-    'console_no_s': ('src/instr.rs',
-                     '            m.event(&format!("S {}", c.hex()));',
-                     '            let _ = c;',
-                     None),
     # the clock 424 instructions a tick, not 423
     'tick_424': ('src/word.rs',
                  'pub const INSTRUCTIONS_PER_TICK: u64 = 423;',
                  'pub const INSTRUCTIONS_PER_TICK: u64 = 424;',
-                 None),
+                 ['deriv', 'fact', 'hanoi', 'kkqueen', 'life', 'mastermind', 'pp', 'primes', 'primesp', 'puzzle', 'qsort']),
     # no collection ever (the request dropped)
     'gc_never': ('src/machine.rs',
                  '            self.gc_request = false;\n            crate::gc::collect(self)?;',
                  '            self.gc_request = false;',
-                 None),
-    # hash_on_constant matching a value of any tag
-    'hash_any_tag': ('src/instr.rs',
-                     '        if m.cell(e) == w(v.k(), v.v) {',
-                     '        if m.cell(e).v == v.v {',
-                     None),
+                 ['prio']),
     # a string element read one position on
     'string_element_next': ('src/machine.rs',
                             '        let sh = 32 - size * (i % per + 1);',
                             '        let sh = (32 - size * (i % per + 1) + 32 - size) % 32;',
-                            None),
+                            ALL),
     # a woken goal not counted off the suspended
     'wake_keeps_nsusp': ('src/machine.rs',
                          '                    self.ready(g)?;\n                    self.nsusp -= 1;',
                          '                    self.ready(g)?;',
-                         None),
+                         ['deriv', 'fact', 'hanoi', 'iotest', 'kkqueen', 'life', 'mastermind', 'merge', 'parsetest', 'pascal', 'pp', 'primes', 'primesp', 'puzzle', 'qlay', 'qsort', 'turtles', 'wave']),
+    # execute counting two reductions to the shoen (chain), not one
+    'execute_chain_two': ('src/instr.rs',
+                          'fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {\n    m.reductions += 1;\n    m.chain += 1;',
+                          'fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {\n    m.reductions += 1;\n    m.chain += 2;',
+                          ALL),
+    # the guard less_than as less-or-equal
+    'less_than_le': ('src/instr.rs',
+                     '    compare(m, x, y, |a, b| a < b)',
+                     '    compare(m, x, y, |a, b| a <= b)',
+                     ALL),
+    # a merger's output closed one input early
+    'merger_close_early': ('src/instr.rs',
+                           '        let n = self.get(rec + 1).v.wrapping_sub(1);\n        if n != 0 {',
+                           '        let n = self.get(rec + 1).v.wrapping_sub(1);\n        if n > 1 {',
+                           ALL),
+    # unify_step stopping one element short
+    'unify_step_short': ('src/instr.rs',
+                         '    if i == n {\n        return ok();',
+                         '    if i + 1 >= n {\n        return ok();',
+                         ALL),
+    # write_integer's 24-bit constant not sign-extended
+    'write_integer_unsigned': ('src/instr.rs',
+                               '    let v = sx24(m.cell(pc).v & 0xffffff);',
+                               '    let v = (m.cell(pc).v & 0xffffff) as i64;',
+                               ALL),
+}
+
+# Faults the 21 do not reach (run 2026-12-10, caught by none): recorded so
+# that no one reads them as covered.  divide floor-rounded (no negative
+# operand), the machine's own reduction counter doubled (not printed: the
+# statistics read the shoen's count), display_console's S lines dropped
+# (KLIC prints through the window, not the console), hash_on_constant
+# matching any tag (no two keys of one table share a value).
+NOT_REACHED = {
+    'divide_floor': ('src/instr.rs',
+                     'let q = a.abs() / b.abs();\n            m.set_reg(z, w(INT, (if (a < 0) != (b < 0) { -q } else { q }) as u32));',
+                     'let q = a.div_euclid(b);\n            m.set_reg(z, w(INT, q as u32));'),
+    'execute_counts_two': ('src/instr.rs',
+                           'fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {\n    m.reductions += 1;',
+                           'fn execute(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, c16: u32) -> Res {\n    m.reductions += 2;'),
+    'console_no_s': ('src/instr.rs',
+                     '            m.event(&format!("S {}", c.hex()));',
+                     '            let _ = c;'),
+    'hash_any_tag': ('src/instr.rs',
+                     '        if m.cell(e) == w(v.k(), v.v) {',
+                     '        if m.cell(e).v == v.v {'),
 }
 
 
