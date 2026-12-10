@@ -87,17 +87,27 @@ attribute menu := yes, item_status := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id returned as
 % code; no_select USAGE; the hit test OURS)
 :item_clicked(W, X, Y) :-
+        :item_at(W, X, Y, Item),
+        vector_element(Item, 1, Type), Type \== no_select, !,
+        vector_element(Item, 2, Id),
+        :inside_rectangle(W, IX, IY, _, _),
+        :delivered(W, Id, 'mouse#l', X - IX, Y - IY);
+:item_clicked(_, _, _);
+
+% :item_at(W, X, Y, ^Item) -- OURS (selector and body; 2026-12-10, the hit
+% test of item_clicked/3 above made its own method, unchanged, so that
+% multiple_select_scrolling_menu.esp can act on the item's type): the
+% item drawn at the device's (X, Y); fails where there is none.
+% INTERPOLATED (from item_clicked/3 above; the split OURS)
+% LABEL: OURS
+:item_at(W, X, Y, Item) :-
         :inside_rectangle(W, IX, IY, Iw, _),
         cell(W, _, Cw, Ch),
         columns(W!items, Cs),
         layout(Cs, Cw, Iw, Ws),
         column_at(Ws, X - IX, 0, C),
         quotient(Y - IY, Ch + 2, 0, R),
-        nth(Cs, C, Column), nth(Column, R, Item),
-        vector_element(Item, 1, Type), Type \== no_select, !,
-        vector_element(Item, 2, Id),
-        :delivered(W, Id, 'mouse#l', X - IX, Y - IY);
-:item_clicked(_, _, _);
+        nth(Cs, C, Column), nth(Column, R, Item);
 
 % INTERPOLATED (selector USAGE, see the head; body OURS): every item
 % removed (and its status).

@@ -44,6 +44,25 @@ class as_graphics has
 
 instance
 
+% OURS (2026-12-10): the background set by background/2, white at first.
+attribute background := white;
+
+% :background(W, Colour) -- `(W, black|white)`, the window's background;
+% with black, text is drawn white on black (window.md §2 "background/2":
+% USAGE paragraph p_wshell.esp:74-78, SCREENSHOT).  GRAPE window.net:
+% 132-135 wink/2 blinks a window with black then white; tool.graph:158-
+% 162 marks an editor window black while a node is picked.  Body OURS:
+% when the colour changes, the window's inside is inverted (an
+% exclusive_or fill, kept with its drawing); the same colour again
+% changes nothing.
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE (the form USAGE; the inversion OURS)
+:background(W, C) :- W!background == C, !;
+:background(W, C) :-
+        :get_inside_size(W, Iw, Ih),
+        :draw_filled_rectangle(W, 0, 0, Iw, Ih, exclusive_or),
+        W!background := C;
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
 % window.md §2.5; USAGE MENDELS display.esp; body OURS): draw_line/8.
 % LABEL: INFERENCE (the drawing OURS)

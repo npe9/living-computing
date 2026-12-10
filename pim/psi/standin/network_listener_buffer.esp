@@ -13,9 +13,10 @@
 %     sline_scsi_stream create/4 (held .ptf): `:create(#network_listener_
 %     buffer, Buf, 2, 16)` (`a7 01 00 02`, `a7 02 00 10`) and `(Buf, 16250,
 %     32)` (`a7 01 3f 7a`, `a7 02 00 20`), then `:set_buffer(Self, Buf)`.
-% Not stood in: data_buffer/2, set_send_data_size/2, buffer/3, convert/7
-% (required/classes.tsv): what the integers size is not settled by any
-% held text.  They stay UNKNOWN.  INFERENCE, with sources: the first is
+% Not stood in: buffer/3 (required/classes.tsv).  data_buffer/2,
+% set_send_data_size/2 and convert/7 are stood in for GRAPE's datagrams
+% (2026-12-10, below, with the OURS loopback of sdatagram.esp): the
+% sizes are read as the INFERENCE that follows.  INFERENCE, with sources: the first is
 % a length in elements and the second the element width in bits (an ESP
 % string element is 1, 8, 16 or 32 bits wide, TM-388 PDF p29): kappa2
 % kernel/net/SRVCMD.ESP:22 creates `(..,2048,16)`, and 2048 x 16 bits
@@ -35,7 +36,67 @@ class network_listener_buffer has
 
 instance
 
-% INTERPOLATED: the representation (OURS).
-attribute first_argument := 0, second_argument := 0;
+% INTERPOLATED: the representation (OURS).  data, send_size,
+% received_size: OURS (2026-12-10), for the methods below.
+attribute first_argument := 0, second_argument := 0,
+          data := 0, send_size := 0, received_size := 0;
+
+% :data_buffer(Buffer, ^String) -- the string a sender writes its message
+% into.  USAGE (HELD-SOURCE callers): fuzclust ctl.grape:290-291 `:data_
+% buffer(Buffer, String), set_substring(String, 0, Count, SMsg)`, the
+% buffer made `(.., 1024, 16)` (ctl.grape:226); gog-kl1 COMMU.ESP:124-135
+% (above).  INFERENCE (the header's reading of the two integers): a
+% string of First elements, each Second bits wide, made at the first
+% ask (OURS) and the same string after.
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE
+:data_buffer(Buffer, String) :-
+        Buffer!data == 0, !,
+        new_string(String, Buffer!first_argument, Buffer!second_argument),
+        Buffer!data := String;
+:data_buffer(Buffer, String) :- String = Buffer!data;
+
+% :set_send_data_size(Buffer, Bytes) -- USAGE: ctl.grape:292
+% `:set_send_data_size(Buffer, Count*2)` after Count 16-bit elements are
+% written (so the size is in bytes: INFERENCE); gog-kl1 COMMU.ESP (20).
+% The body keeps it (OURS).
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE
+:set_send_data_size(Buffer, Bytes) :- Buffer!send_size := Bytes;
+
+% :convert(Buffer, ^String, ^Bytes, _, _, _, _) -- USAGE: fuzclust
+% ctl.grape:432-433, rcver.grape:69-70, init.ctl `other_node_env_setter`:
+% after a receive, `:convert(Buffer, String, R_size, _,_,_,_)` then
+% `substring(String, 0, R_size/2, SMsg)`: String holds the data received
+% and R_size its size in bytes (INFERENCE, the /2 of a 16-bit string).
+% The four last arguments are never read by a held caller: left unbound
+% (UNKNOWN).  Body OURS.
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE
+:convert(Buffer, String, Bytes, _, _, _, _) :-
+        :data_buffer(Buffer, String),
+        Bytes = Buffer!received_size;
+
+% :send_data(Buffer, ^Copy, ^Bytes) -- OURS (selector and body), for the
+% loopback (sdatagram.esp send_dgm/3): a copy of the bytes the buffer is
+% set to send, and their number.
+% INTERPOLATED (none: an OURS helper of the loopback)
+% LABEL: OURS
+:send_data(Buffer, Copy, Bytes) :-
+        Bytes = Buffer!send_size,
+        :data_buffer(Buffer, String),
+        substring(String, 0, Bytes * 8 / Buffer!second_argument, Part),
+        new_string(Copy, Bytes * 8 / Buffer!second_argument, Buffer!second_argument),
+        set_substring(Copy, 0, Bytes * 8 / Buffer!second_argument, Part);
+
+% :set_received_data(Buffer, Data, Bytes) -- OURS (selector and body),
+% for the loopback (sdatagram.esp receive_dgm/4): Data written at the
+% start of the buffer's string, Bytes kept as the size received.
+% INTERPOLATED (none: an OURS helper of the loopback)
+% LABEL: OURS
+:set_received_data(Buffer, Data, Bytes) :-
+        :data_buffer(Buffer, String),
+        set_substring(String, 0, Bytes * 8 / Buffer!second_argument, Data),
+        Buffer!received_size := Bytes;
 
 end.

@@ -366,14 +366,18 @@ def build():
             st = ('compiles whole; from the system menu (OURS item) all windows open and the main menu\'s '
                   'sentence input runs to the dictionary question (RUNS-NO-ORACLE); stops at the first '
                   'send to LAX (lax##laxinf), not held for PSI')
-            nxt = 'owner decision: LAX/SAX (psi/readme/icotext.md)'
+            nxt = ('LAX port (option (b), costed 2026-12-10; SAX not held in ESP, so the port reaches the '
+                   'first SAX call): owner to confirm (psi/readme/icotext.md)')
         if name == 'fuzclust':
             # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
             cls = 'PARTIAL'
             st = ('compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, '
-                  'problem and participant menus run with one participant (RUNS-NO-ORACLE); stops at the '
-                  'first datagram port (ndatagram get_dgm_port/3, the network, not stood in)')
-            nxt = 'owner decision: the datagram ports, stop or an OURS loopback (psi/readme/fuzclust.md)'
+                  'problem and participant menus run (RUNS-NO-ORACLE); with the owner\'s OURS datagram '
+                  'loopback (2026-12-10) the one-PSI party (this node chosen) starts its participant, which '
+                  'is told the problem through the loopback and opens its window; stops at a window drawn '
+                  'on before it is given a superior (not stood in); 単数 gives an empty party (held), '
+                  'refused at its first send')
+            nxt = 'standard_io_window set_superior/2 of a drawn window (psi/readme/fuzclust.md)'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc') else 'RUNS-NO-ORACLE',

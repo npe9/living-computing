@@ -9,10 +9,15 @@
 % send.mes:30 make more.
 %
 % THE NATURE LIST IS INFERENCE: essential_scrolling_menu.esp's menu (the
-% name is a scrolling menu's with the multiple-select policy).  NOT STOOD
-% IN: choosing several items, and the abort and do_it item types; read/2
-% answers the one item chosen, as essential_scrolling_menu's (OURS),
-% until a held caller is run that shows the multiple answer.
+% name is a scrolling menu's with the multiple-select policy).  The
+% multiple-select policy (2026-12-10, item_clicked/3 below) is INFERENCE
+% from the held caller that reads the answer, decide_par.ctl:38-72
+% (`:read(MENU2, Code)` then read_node_list/6: Code `abort` for the
+% "クリア" item, whose item_id is unbound; `other` for the common item
+% "他サイト"; on "実行" (type do_it, item_id unbound) Code is the list of
+% the nodes chosen, NodeL, the party); the nodes are pick_up items
+% (decide_par.ctl:134-147 set_menu_user/4 and :113-114, `{Item, pick_up,
+% Node, Item}`).
 
 class multiple_select_scrolling_menu has
 
@@ -26,5 +31,65 @@ instance
 % INTERPOLATED (selector USAGE; body OURS: nothing, no help is stood in)
 % LABEL: INFERENCE
 :enable_menu_help_click(_);
+
+% :set_help_font(M, Font) -- GRAPE (cliant.grape:354, get_obj.grape:26,
+% each just before enable_menu_help_click/1).  By its name, the font of
+% the help a help click shows.  INTERPOLATED (selector USAGE; body OURS:
+% nothing, no help is stood in)
+% LABEL: INFERENCE
+:set_help_font(_, _);
+
+% :item_clicked(W, X, Y) -- the multiple-select policy, by the clicked
+% item's type (vector element 1): pick_up turns the item on or off (its
+% status, drawn reversed by as_menu.esp) and gives nothing; do_it gives
+% the item_ids of the pick_up items that are on, in the menu's order;
+% abort turns every item off and gives `abort`; any other type that can
+% be chosen gives the item_id, as as_menu.esp's item_clicked/3 (which
+% follows, for a click on no item or on a no_select item).
+% INFERENCE (from decide_par.ctl:38-72, 113-114, 134-147, see the head;
+% the toggle and the order OURS; TM-125 names no multiple-select menu)
+% INTERPOLATED (from the held callers above; the policy OURS)
+% LABEL: INFERENCE
+:item_clicked(W, X, Y) :-
+        :item_at(W, X, Y, Item),
+        vector_element(Item, 1, Type), Type \== no_select, !,
+        :inside_rectangle(W, IX, IY, _, _),
+        clicked(W, Type, Item, X - IX, Y - IY);
+
+local
+
+clicked(W, pick_up, Item, _, _) :- !,
+        vector_element(Item, 2, Id),
+        :get_item_status(W, Id, S0),
+        other(S0, S),
+        :set_item_status(W, Id, S);
+clicked(W, do_it, _, X, Y) :- !,
+        chosen(W, W!items, Ids),
+        :delivered(W, Ids, 'mouse#l', X, Y);
+clicked(W, abort, _, X, Y) :- !,
+        all_off(W, W!items),
+        :delivered(W, abort, 'mouse#l', X, Y);
+clicked(W, _, Item, X, Y) :-
+        vector_element(Item, 2, Id),
+        :delivered(W, Id, 'mouse#l', X, Y);
+
+other(on, off) :- !;
+other(_, on);
+
+chosen(_, [], []) :- !;
+chosen(W, [I | Is], [Id | Ids]) :-
+        vector_element(I, 1, pick_up),
+        vector_element(I, 2, Id),
+        :get_item_status(W, Id, on), !,
+        chosen(W, Is, Ids);
+chosen(W, [_ | Is], Ids) :- chosen(W, Is, Ids);
+
+all_off(_, []) :- !;
+all_off(W, [I | Is]) :-
+        vector_element(I, 1, pick_up), !,
+        vector_element(I, 2, Id),
+        :set_item_status(W, Id, off),
+        all_off(W, Is);
+all_off(W, [_ | Is]) :- all_off(W, Is);
 
 end.

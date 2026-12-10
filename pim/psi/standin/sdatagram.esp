@@ -1,0 +1,121 @@
+% SCAFFOLDING stand-in for SIMPOS's class `sdatagram`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of it
+% is printed or held, and its network behaviour is OURS: a LOOPBACK.  A
+% datagram sent to an address is delivered to the port of that address on
+% this same PSI; there is no other node and no Ethernet.  Owner decision,
+% 2026-12-09, fuzclust open item 1 option (b) (psi/readme/fuzclust.md
+% "Open decisions").
+%
+% USAGE (HELD-SOURCE callers, the fuzclust archive, IFS No.29, GRAPE):
+%   - portslot.grape:49-94 class ndatagram_debug, `nature sdatagram`: its
+%     get_dgm_port/3 makes an instance of itself, opens a port with
+%     `:get_dgm_port(#ndatagram, P, N)`, and copies P's slots address,
+%     block_remain, block_size, detail, packet_count, packet_size,
+%     receive_position, receive_size, request, sending_buffer, socket,
+%     status, string_buffer, table, timer and vector_buffer into it (so an
+%     sdatagram has those sixteen slots); its send_dgm/3 takes a LIST of
+%     destinations and sends to each with send_dgm/3, so the single
+%     destination case is sdatagram's (the commented line `:class_object
+%     (Port, #sdatagram)` at :97);
+%   - ctl.grape:290-293 (and every sender): the message written into the
+%     buffer's data string, `:set_send_data_size(Buffer, Count*2)`, then
+%     `:send_dgm(Port, Buffer, Address)`, the address a string
+%     "Node::rcver" / "Node::ctlrcver";
+%   - ctl.grape:428-435, rcver.grape:66-71: `:receive_dgm(Port, Buffer,
+%     Sender, _)`, then `:convert(Buffer, String, R_size, ...)` and
+%     `substring(String, 0, R_size/2, SMsg)`; rcver.grape:67-68 takes the
+%     first 8 elements of Sender as the sending node;
+%   - ctl.grape:260, 424, rcver.grape:52, 61, portslot.grape:41
+%     `:free(Port)`.
+% README 5 (fuzclust): the TCP/IP port is occupied while GRAPE runs, so
+% the real class did use the network, even for one participant.
+%
+% THE MODEL (OURS): a class slot holds one mailbox (a simpos stream) per
+% address, made when it is first named, by a sender or a receiver.  A
+% datagram is the bytes the buffer says it sends (copied) with the
+% sender's address.  receive_dgm/4 takes the next datagram of the port's
+% own address, waiting (stream get/2) while there is none.  A datagram
+% sent to an address nobody opens stays in its mailbox (a datagram may be
+% lost; here it is kept).  Slots other than `address` stay 0: what they
+% hold is UNKNOWN.
+
+class sdatagram has
+
+% OURS: [Address, Stream, ...], the loopback's mailboxes (a flat list:
+% kl0 copies a slot's list cells with their bound variables replaced, not
+% a vector's elements).
+attribute mailboxes := [];
+
+% :mailbox(#sdatagram, Address, ^Stream) -- OURS (selector and body): the
+% mailbox of Address, made at its first use.
+% INTERPOLATED (none: an OURS helper of the loopback)
+% LABEL: OURS
+:mailbox(Class, Address, Stream) :-
+        find_mailbox(Class!mailboxes, Address, Stream), !;
+:mailbox(Class, Address, Stream) :-
+        :create(#stream, Stream),
+        Class!mailboxes := [Address, Stream | Class!mailboxes];
+
+local
+
+find_mailbox([A, S | _], Address, S) :- equal_string(A, Address), !;
+find_mailbox([_, _ | Rest], Address, S) :- find_mailbox(Rest, Address, S);
+
+instance
+
+% USAGE: the sixteen slots ndatagram_debug copies (portslot.grape:57-91,
+% HELD-SOURCE names).  Values OURS: the port's address string; 0 else.
+attribute address := 0, block_remain := 0, block_size := 0, detail := 0,
+          packet_count := 0, packet_size := 0, receive_position := 0,
+          receive_size := 0, request := 0, sending_buffer := 0, socket := 0,
+          status := 0, string_buffer := 0, table := 0, timer := 0,
+          vector_buffer := 0;
+
+% :send_dgm(Port, Buffer, Address) -- the selector and its arguments are
+% USAGE (ctl.grape:293, sender.grape:91; portslot.grape:104 for one
+% element of a list); the body is the loopback (OURS): the buffer's send
+% data, copied, put in Address's mailbox with Port's own address.
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: OURS
+:send_dgm(Port, Buffer, Address) :-
+        string(Address, _, _), !,
+        :send_data(Buffer, Data, Size),
+        :mailbox(#sdatagram, Address, Stream),
+        :put(Stream, [Data, Size, Port!address]);
+
+% :send_dgm(Port, Buffer, []) -- the empty party.  GRAPE's 単数 (single)
+% choice gives the party [] (decide_par.ctl:35-36), no participant is
+% started (ctl.grape:82-95), and ctl_sender send/3 and send_cmd/3 then send
+% to the list [] (ctl.grape:294-305, 350-361), which ndatagram_debug's
+% list clause does not take (portslot.grape:95-98).  What sdatagram does
+% with [] is UNKNOWN (fail, do nothing or raise): refused loudly here
+% (no such method, as stream_set.esp's unwitnessed case).  Doing nothing
+% would not help: no participant was started, and the coordinator's
+% controll/3 (ctl.grape:138-191) would loop under its repeat (syncronize/5
+% leaves the message unbound for an empty party, and send_ctr/4's first
+% clause matches it and ends in cut_and_fail).
+% LABEL: UNKNOWN
+:send_dgm(Port, _, []) :- !,
+        :sdatagram_empty_destination_unwitnessed(Port);
+
+% :receive_dgm(Port, Buffer, ^Sender, _) -- USAGE (ctl.grape:431,
+% rcver.grape:67: Sender a string whose first 8 elements are read).  Body
+% the loopback (OURS): the next datagram of Port's address, its bytes put
+% in Buffer as received data; Sender the sending port's address (OURS:
+% the address form "Node::name" is GRAPE's own).  The fourth argument is
+% never read by a held caller: left unbound (UNKNOWN).
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: OURS
+:receive_dgm(Port, Buffer, Sender, _) :-
+        :mailbox(#sdatagram, Port!address, Stream),
+        :get(Stream, [Data, Size, Sender]),
+        :set_received_data(Buffer, Data, Size);
+
+% :free(Port) -- USAGE (ctl.grape:424, rcver.grape:52).  Body OURS: the
+% port is marked freed; its mailbox stays (a later port of the same
+% address gets what is left in it).
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: OURS
+:free(Port) :- Port!status := free;
+
+end.

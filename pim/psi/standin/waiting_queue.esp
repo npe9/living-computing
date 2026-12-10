@@ -40,7 +40,19 @@ attribute frames := [];
 :unhook(Queue, Frame) :-
         [Frame|E] = Queue!frames, Queue!frames := E;
 
+% :remove_frame(Queue, Frame) -- OURS (selector and body; 2026-12-10, for
+% stream_set.esp get/2): Frame taken out of the queue wherever it is; the
+% queue unchanged when it is not there.  INTERPOLATED from TM-100 §3.2 (1)
+% (PDF p13-14): the queue is a doubly-linked list of frames, so a frame
+% can leave from the middle.
+% LABEL: OURS
+:remove_frame(Queue, Frame) :-
+        without(Queue!frames, Frame, E), Queue!frames := E;
+
 local
+without([], _, []) :- !;
+without([F|L], Frame, E) :- F == Frame, !, without(L, Frame, E);
+without([F|L], Frame, [F|E]) :- without(L, Frame, E);
 append([], L, L) :- !;
 append([X|A], B, [X|C]) :- append(A, B, C);
 end.

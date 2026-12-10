@@ -1,0 +1,25 @@
+% SCAFFOLDING stand-in for SIMPOS's class `labeled_superior_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the
+% superiors; §1.6's census: create/3 in 11 held sends).  GRAPE (fuzclust,
+% IFS No.29, 2026-12-10): window.net:36-85 main_window's slot
+% superior_window, `:create(#labeled_superior_window, [position(PX,PY),
+% size(SX,SY)], SW)`, the knowledge acquisition window the participant
+% opens on get_object (cliant.grape).
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed (window.md
+% §1.6).  From the name (labeled: the labeled_sash of TM-125 Figure 5;
+% superior_window "the window which can have the sub-windows", TM-125 p8
+% 4.1), standard_superior_window.esp's list (whose head gives the held
+% superiors' lists it follows).  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class labeled_superior_window has
+
+nature
+        labeled_sash,
+        as_superior,
+        as_input,
+        inferior_window;
+
+end.

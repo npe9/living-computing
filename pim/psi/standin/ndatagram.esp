@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `ndatagram`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of it
+% is printed or held.  The OURS loopback of sdatagram.esp (owner decision,
+% 2026-12-09, fuzclust open item 1 option (b)); see that file's header.
+%
+% USAGE (HELD-SOURCE callers, the fuzclust archive): portslot.grape:55
+% `:get_dgm_port(#ndatagram, P, N)` with N an address string
+% ("Node::ctlsender", "Node::rcver", ...), then P's sixteen slots read
+% (so ndatagram has sdatagram's slots); portslot.grape:27 and :39, and
+% rcver.grape:40, call it directly in commented-out lines, the form
+% before GRAPE's debug wrapper (16 April).  THE NATURE IS INFERENCE: the
+% wrapper ndatagram_debug, which stands for an ndatagram, has nature
+% sdatagram.
+
+class ndatagram has
+
+nature sdatagram;
+
+% :get_dgm_port(Class, ^Port, Address) -- selector and arguments USAGE
+% (portslot.grape:55).  Body OURS: a new port whose address is Address,
+% its mailbox made (sdatagram's loopback).
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: OURS
+:get_dgm_port(Class, Port, Address) :-
+        :new(Class, Port),
+        Port!address := Address,
+        Port!status := open,
+        :mailbox(#sdatagram, Address, _);
+
+end.

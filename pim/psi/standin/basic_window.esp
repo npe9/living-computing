@@ -119,7 +119,10 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           % menu_with_superior_input_buffer.esp)
           inside_in := dots,
           colors := [], color_pairs := [], units := 0, cursor := on,
-          placed := no;
+          placed := no,
+          % fuzclust (2026-12-10, OURS): a size(ch(C), ch(R)) option kept
+          % as [C, R] until the window is sized (sized/1)
+          size_ch := 0;
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
 % GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
@@ -586,6 +589,13 @@ options(_, []) :- !;
 options(W, [{superior, S} | Os]) :- !, W!superior := S, options(W, Os);
 options(W, [{position, X, Y} | Os]) :- !,
         W!x := X, W!y := Y, W!placed := yes, options(W, Os);
+% size(ch(C), ch(R)): C characters by R lines of the window's font
+% (PRINTED-INTERFACE TM-125 p14, window.md's option table; USAGE GRAPE
+% g_menu_par.ctl:58-59).  Kept, and turned into dots when the window is
+% sized, after every option (font(F) may come later in the list); the
+% insets added around the cells (OURS, as a menu's natural size).
+options(W, [{size, {ch, C}, {ch, R}} | Os]) :- !,
+        W!size_ch := [C, R], options(W, Os);
 options(W, [{size, Wd, Ht} | Os]) :- !,
         W!w := Wd, W!h := Ht, W!sized := yes, options(W, Os);
 options(W, [{title, T} | Os]) :- !, W!title := T, options(W, Os);
@@ -619,6 +629,10 @@ natures(W, [_ | L]) :- natures(W, L);
 % the size not given: a menu's items' (as_menu.esp natural_size/3), else
 % the superior's inside (TM-125 Table 1), the screen's for a top window
 sized(W) :- W!sized == yes, !;
+sized(W) :- W!size_ch = [C, R], !,
+        font_cell(W!font, _, Cw, Ch),
+        insets(W, L, T, Ri, B),
+        W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
         :natural_size(W, Iw, Ih),
         insets(W, L, T, R, B),
