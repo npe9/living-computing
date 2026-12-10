@@ -71,7 +71,9 @@ the historical-accuracy rule in [`plan.md`](plan.md). The primary-source
 acquisition manifest is [`docs/README.md`](docs/README.md). What survives
 of the other four PIMs and of Multi-PSI, with a verdict for each, is in
 [`docs/other_pims.md`](docs/other_pims.md); multi-PE work is deferred
-by the owner.
+by the owner, except for the multi-core sidequest (PIMOS on N PE threads
+of a multi-core host), whose scoping plan is
+[`docs/multicore_plan.md`](docs/multicore_plan.md).
 
 Sources: ICOT, *Proceedings of the International Conference on Fifth
 Generation Computer Systems 1992*, especially Kazuo Taki, "Parallel

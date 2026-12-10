@@ -304,6 +304,15 @@ HAND = [
      'a least-committal OURS table with a boot_assumptions.md row and an injection',
      'a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs', 'ref/pu/readme/f4.md',
      'exception table no held source writes'),
+    # the owner's multi-core sidequest (2026-12-10 scoping study; lifts the
+    # E6 deferral for it only): PIMOS on N PEs at native speed
+    ('MCORE-1', 'PIMOS', 'PIMOS (held objects) on N PE threads of a multi-core host at native speed; '
+     'pimm_pe.py runs N PEs round-robin in one Python process', 'BUILD',
+     'none native; OURS reference pimm_pe.py (M1-M6) at ~30K-360K RPS per PE; KLIC 2.002 and 3.002 parallel '
+     'runtimes held, not built',
+     'a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on '
+     '1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5)',
+     'docs/multicore_plan.md', 'Recommendation: Route A'),
     # INF-prompt-pkl retired 2026-12-09: the owner chose a durable home for
     # the checkpoints, ~/pim-checkpoints/ (PROMPT.pkl and LINK.pkl, with
     # SHA256SUMS; docs/oracle_suite.md "The checkpoint")

@@ -15,7 +15,7 @@ the source file has the detail.
 | boot | 8 | 0 | 8 | 16 |
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
-| PIMOS | 0 | 2 | 1 | 3 |
+| PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 95 | 0 | 0 | 95 |
 | apps both | 27 | 0 | 0 | 27 |
 | apps SIMPOS | 16 | 0 | 0 | 16 |
@@ -24,7 +24,7 @@ the source file has the detail.
 | SIMPOS stand-ins | 0 | 126 | 0 | 126 |
 | fonts | 0 | 2 | 1 | 3 |
 | not held | 0 | 0 | 70 | 70 |
-| **all** | **171** | **168** | **101** | **440** |
+| **all** | **172** | **168** | **101** | **441** |
 
 ## What next, in order (across tracks)
 
@@ -138,13 +138,14 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | U4-5 | U4b stage 5: Allocators and the scheduler | BUILD | the hand-written mkPimmExec arm (OURS) is the default build | needs the core on the firmware's layouts: free lists, goal records, goal stack. Done: per kind, the u3_goals / f4 runs on the Bluespec core. | `ref/pu/readme/u4b.md` |
 | U4-6 | U4b stage 6: Built-ins | BUILD | the hand-written mkPimmExec arm (OURS) is the default build | : the rest, family by family, behind F3's readings. Then the hand-written arms go where a held routine exists, and `mkPimmExec` becomes the D/A/S stages around the PU. | `ref/pu/readme/u4b.md` |
 
-### PIMOS (3)
+### PIMOS (4)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
 | REC-O1 | O1 PIMOS internal file system | RECONSTRUCT | verdict partial; today: the FEP serves `pimos:`. | a new program from the paper, labelled. Low value: the installation used FEP files. | `docs/recreation_plan.md` |
 | REC-O2 | O2 IPL module source | RECONSTRUCT | verdict ?; today: decompiled objects (`binary_reverse_engineering.md` §1.3). | readability only. The held object is the program. | `docs/recreation_plan.md` |
 | REC-O3 | O3 PIMOS 1.x-3.5 code, the CAL-built `.kbn` era, and the UNIX "PIM interface software" (Bristol) | ACQUIRE | verdict not; today: 3.6. | none. | `docs/recreation_plan.md` |
+| MCORE-1 | PIMOS (held objects) on N PE threads of a multi-core host at native speed; pimm_pe.py runs N PEs round-robin in one Python process | BUILD | none native; OURS reference pimm_pe.py (M1-M6) at ~30K-360K RPS per PE; KLIC 2.002 and 3.002 parallel runtimes held, not built | a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on 1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5) | `docs/multicore_plan.md` |
 
 ### apps PIMOS (95)
 
