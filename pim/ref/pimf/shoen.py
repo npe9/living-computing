@@ -236,10 +236,119 @@ def is_int(v):
     return v[0] == INT
 
 
-@routine('start_shoen', 'allow_shoen_resource_report')
-def start_shoen_1400(m):
-    """start_shoen(Shoen, ^New) / allow_shoen_resource_report(Shoen, ^New)"""
+@routine('allow_shoen_resource_report')
+def allow_shoen_resource_report(m):
+    """allow_shoen_resource_report(Shoen, ^New)"""
     classify(m, [(m.x, is_shrec, 0)])
+
+
+RPKBWP, RPKBRP = 0xa000001a, 0xa000001b     # (10 : 1a / 1b), the receive ring's pointers (u3e_packet)
+SEND_TARGET, SEND_W10, SEND_PAIR = 0xa000002c, 0xa000002e, 0xa000002f
+BETB_C = 0xaa                   # [aa] betb (PIMM.PARAM), as BETB below
+PSTR_PACKET = 1 << 20           # pstr bit 20: a packet in the receive ring (u3e_packet 4704-4706)
+START_PACKET = ((INT, 0x100), None, (INT, 3)) + (pimf.NIL,) * 4 + ((INT, 0),) * 3 \
+    + (None, (INT, 0), (INT, 0x180))
+REPORT_STARTED = 8              # the Report message (pimm.py REPORT_STARTED; VPIM f_shoen_control)
+
+
+def _start_shoen_shape(m, s):
+    """the one shape start_shoen_1400 runs, or None (a cell read never
+    written counts as another shape)"""
+    try:
+        if m.M(s + 1) != (INT, 1):
+            return None
+        rep = m.M(s + 7)
+        if rep is None or rep[0] != REF:
+            return None
+        v0 = rep[1]
+        hook = m.M(v0)
+        if hook is None or hook[0] != pimf.HOOK:
+            return None
+        blk = m.M(s + 2)
+        if [m.M(blk[1] + 1 + i) for i in range(8)] != [(INT, 1)] + [(INT, 0)] * 7:
+            return None
+        wp, rp = m.M(RPKBWP), m.M(RPKBRP)
+        if (rp[1] + 1) & M32 != wp[1]:
+            return None
+        w10 = getattr(m, 'w10_prev', None)
+        if w10 is None or 'start_shoen_w10_off' in pimf.INJECTED:
+            return None
+        ident = m.M(s)
+        if ident[0] != INT or ident[1] >> 24 != m.M(PENO)[1]:
+            return None
+    except (Unreached, TypeError, IndexError):
+        return None
+    return s, v0, hook, blk, wp, w10, ident
+
+
+@routine('start_shoen')
+def start_shoen_1400(m):
+    """start_shoen(Shoen, ^New) (22:E1).  F4 eleventh milestone (owner
+    decision 14 item 3): OBSERVED on the held words at ONE instance,
+    ipl:boot/0 44 and boot0 1589 (228 words, with f4_count's 'ss_*'
+    readings), a dormant shoen S (S+1 {INT, 1}) made by create_shoen, its
+    Report variable hooked by one goal, one PE (bit 0 of the bitmap block):
+      1577-1593: the Report stream: a cons c off R1a {INT, 8 (started)},
+        {REFo, v'}, v' a fresh variable off R19; the old variable := {LIST,
+        c}, S+7 := {REFo, v'}; the hooked goal woken onto R14 (2c00-2c46,
+        b20-b24, 4d1a-4d1e: its cell 15 := R14, R14 := {HOOKo, g});
+      1404-140f: S+1 := {INT, 0} (started);
+      1461-146d: for each bit set in the bitmap words S+2's block + 1 .. + 8
+        (1464 'ss_bitmap_const': the word past the descriptor), a message to
+        that PE (147b-1484, 1485 -> 4693): the own PE's arm 46bb-46e6 writes
+        the packet into its own receive ring at rpkbwp (13 words: 100, the
+        shoen's ident, 3, four nils, 0, 0, 0, the weight 1, 0, 180; field
+        roles NOT decided), rpkbwp += 13, (10 : 2c) := the target PE,
+        (10 : 2e) := W10 as the previous instruction left it (46bc MDR2 :=
+        W10: a scratch register no caller here sets), (10 : 2f) := (10 : 1a);
+        440e-441c: the export entry's weight [betb + ident + 1] - 1;
+        pstr bit 20 set and the slit event raised (46e5-46e6);
+      R02 := {INT, block + 9}, R03 := {INT, 1f} (the bitmap loop's ends),
+      R0e := 0.
+    ^New is the same register here (x = y): not written.  Raised: a shoen
+    not dormant, a Report not hooked by one goal, another bitmap, a ring
+    not empty, W10 unknown (the previous instruction not one pimf follows
+    for W10: Machine.w10), each through classify as before (suspend,
+    exception, or "accepted (not modelled)").  Injections 'start_shoen_off' (the old raise),
+    'start_shoen_weight_off', 'start_shoen_w10_off', 'start_shoen_w10_nil'"""
+    sh = m.A(m.x)
+    if not is_shrec(sh) or 'start_shoen_off' in pimf.INJECTED:
+        classify(m, [(m.x, is_shrec, 0)])
+    shape = _start_shoen_shape(m, sh[1])
+    if shape is None:
+        classify(m, [(m.x, is_shrec, 0)])   # another shape: as before (accepted, not modelled)
+    s, v0, hook, blk, wp, w10, ident = shape
+    # the Report stream
+    v1 = m.pop1()
+    c = m.pop2()
+    m.setM(c, (INT, REPORT_STARTED))
+    m.setM(c + 1, (REF, v1))
+    m.setM(s + 7, (REF, v1))
+    m.setM(v0, (pimf.LIST, c))
+    g = hook[1]
+    m.setM(g + 15, m.R(0x14))
+    m.setR(0x14, (pimf.HOOK, g))
+    m.setM(s + 1, (INT, 0))
+    # the message to PE 0 (its own): the receive ring
+    a = wp[1]
+    for i, w in enumerate(START_PACKET):
+        if i == 1:
+            w = (INT, ident[1])
+        elif w is None:
+            w = (INT, 1)                # the weight sent (W1d)
+        m.setM(a + i, w)
+    m.setM(RPKBWP, (wp[0], a + len(START_PACKET)))
+    m.setM(SEND_TARGET, (INT, m.M(PENO)[1]))
+    m.setM(SEND_W10, pimf.NIL if 'start_shoen_w10_nil' in pimf.INJECTED else w10)
+    m.setM(SEND_PAIR, (INT, RPKBWP))
+    if 'start_shoen_weight_off' not in pimf.INJECTED:
+        e = m.M(BETB_C)[1] + (ident[1] & 0xffffff) + 1
+        m.setM(e, (INT, (m.M(e)[1] - 1) & M32))
+    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_PACKET)
+    m.s.flags['slit_check'] = True
+    m.setR(2, (INT, blk[1] + 9))       # past the eighth bitmap word
+    m.setR(3, (INT, 0x1f))
+    m.setR(0xe, (INT, 0))
 
 
 @routine('add_shoen_resource')
@@ -302,7 +411,10 @@ def _r1b_pop(m):
 
 def _free_pop(m, cell, what):
     head = m.M(cell)
-    if head[0] != REF:
+    # F4 eleventh milestone (boot0 1572): a head carrying the links' VECT0x
+    # tag (the sized refill's) pops as a REFo head does (injection
+    # 'free_pop_vect0x_off')
+    if head[0] != REF and not (head[0] == pimf.VECT0x and 'free_pop_vect0x_off' not in pimf.INJECTED):
         raise Unreached('create_shoen: %s free list %s (its refill) not run' % (what, fmt(head)))
     m.setM(cell, m.M(head[1]))
     return head[1]

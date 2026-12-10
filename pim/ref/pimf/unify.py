@@ -110,7 +110,8 @@ def unify(m, a, b):
         else:
             bind_hook(m, wb, rb, wa)
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
+            and len(rb) == 1 and ra[0][0] == REF \
+            and (rb[0][0] == REF or rb[0][0] == REFx and 'gv_vv_refx_off' not in pimf.INJECTED) \
             and 'gv_var_var_off' not in pimf.INJECTED:
         # F4 tenth milestone (OBSERVED, boot0 instruction 378, 16 words):
         # two unbound variables, each one REFo away.  0c10's set-up (mdr2,
@@ -127,10 +128,15 @@ def unify(m, a, b):
                 raise Unreached('get_value: the same variable %s both sides (0950\'s end), not run'
                                 % fmt(wa))
             return
+        # F4 eleventh milestone (OBSERVED, boot0 instruction 1433, 17 words,
+        # 0e78 / 0e79 / 0e92 the REFx row): A[y] one REFx away: [A[x]'s
+        # cell] := {REFx, A[y]'s cell}, the pointer as held, its MRB kept
+        # (injections 'gv_vv_refx_off', 'gv_vv_refx_plain': {REFo, ..})
+        tag = rb[0][0] if 'gv_vv_refx_plain' not in pimf.INJECTED else REF
         if 'gv_var_var_swap' in pimf.INJECTED:
             m.setM(wb[1], (REF, wa[1]))
         else:
-            m.setM(wa[1], (REF, wb[1]))
+            m.setM(wa[1], (tag, wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
             and len(rb) == 1 and ra[0][0] == REF and rb[0][0] == REF \
             and m.M(wb[1])[0] & ~1 == HOOK and 'gv_var_hook_off' not in pimf.INJECTED:

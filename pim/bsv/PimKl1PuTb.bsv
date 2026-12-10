@@ -41,7 +41,7 @@ function Action flagW(FlIx f);
     0: $write("CGCF"); 1: $write("COL"); 2: $write("MRP"); 3: $write("PMPF"); 4: $write("SUSPF");
     5: $write("csbrk"); 6: $write("exsw00"); 7: $write("interrupt"); 8: $write("interrupt_all");
     9: $write("slit_check"); 10: $write("sw00"); 11: $write("sw01"); 12: $write("sw02"); 13: $write("trcmd");
-    default: $write("exsw02");
+    14: $write("exsw02"); default: $write("exsw01");
   endcase
 endfunction
 
@@ -240,7 +240,7 @@ module mkPimKl1PuTb(Empty);
       endcase
       $write(" p=");
       if (r.push matches tagged Valid .p) $write("%h", p); else $write("-");
-      $write(" o=%0d n=", r.pop ? 1 : 0);
+      $write(" o=%0d n=", r.pop ? 1 : r.drop ? 2 : 0);
       if (r.next matches tagged Valid .n) $display("%h", n); else $display("-");
     end
   endrule

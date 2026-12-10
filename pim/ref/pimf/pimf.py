@@ -182,6 +182,12 @@ class Machine:
         self.c16, self.c24 = v & 0xffff, v & 0xffffff
         for p in self.log.values():
             p.clear()
+        # W10, a scratch register the held words leave behind (start_shoen's
+        # 46bc writes it into (10 : 2e)): the value the last routine that
+        # names it left (hash_on_constant), carried over the routines that
+        # do not (OURS: a routine between that writes W10 unnamed shows as
+        # a DIFF at that cell, never silently); not compared itself
+        self.w10_prev = getattr(self, 'w10', None)
         # the A stage: R04 := the next cell (HELD: every boundary's harness
         # write is {COD, pc + 1}, and the straight-line routines leave it)
         self.setR(4, (COD, pc + 1))
@@ -255,13 +261,38 @@ class Machine:
         c = h[1]
         nxt = self.M(c)
         if nxt[0] == ATOM:
-            raise Unreached('f%dp empty: the sized refill not modelled' % n)
+            if n not in self.SIZED_REFILL_RUN or 'sized_refill_off' in INJECTED:
+                raise Unreached('f%dp empty: the sized refill not modelled' % n)
+            self.sized_refill(head, n)
+            return c
         self.setM(head, nxt)
         # the sized pop's subroutine 3337-3346 leaves R03 := 5 and R1f
         # retagged REFo (HELD 1, 165, 167)
         self.setR(3, (INT, 5))
         self.setR(0x1f, (REF, self.R(0x1f)[1]))
         return c
+
+    SIZED_REFILL_RUN = (3,)     # OBSERVED sizes
+    SIZED_REFILL_BLOCKS = 8
+
+    def sized_refill(self, head, n):
+        """F4 eleventh milestone: the sized list's refill (3346 -> 3347 ->
+        3366-336a, HELD 21 words at boot0's 1051, put_vector_N[03] after
+        new_atom's deferred goals took (10 : 3)'s blocks): the last block
+        is popped as it stands (its cell 0 nil), then eight n-cell blocks
+        carved from R1f, each cell 0 {VECT0x, the next}, the last's nil,
+        the cell after them nil; (10 : n) := {REFo, the first}, R1f :=
+        {VECT0x, past them}, R03 := -1 (the loop's lc).  Only n 3 run
+        (SIZED_REFILL_RUN); the count 8 seen at n 3 only.  Injection
+        'sized_refill_off' (the old raise), 'sized_refill_seven' (7 blocks)"""
+        base = self.R(0x1f)[1]
+        k_n = self.SIZED_REFILL_BLOCKS - ('sized_refill_seven' in INJECTED)
+        for k in range(k_n):
+            self.setM(base + n * k, (VECT0x, base + n * (k + 1)) if k < k_n - 1 else NIL)
+        self.setM(base + n * k_n, NIL)
+        self.setM(head, (REF, base))
+        self.setR(0x1f, (VECT0x, base + n * k_n))
+        self.setR(3, (INT, M32))
 
 
 ROUTINES = {}
@@ -789,10 +820,15 @@ def execute_slit(m, code=None):
         m.setR(0x14, (HOOK, a))
     nxt = m.R(0x1b)
     link = m.M(nxt[1])
-    if link[0] == ATOM:
-        raise Unreached('execute: the R1b refill 3380 (4c16) not run')
     m.setR(0x10, (HOOK, nxt[1]))
-    m.setR(0x1b, link)
+    if link[0] == ATOM:
+        # F4 eleventh milestone (boot0 1577, HELD 171 words): 4c16 -> 3380,
+        # R1b's refill as enqueue's (injection 'slit_refill_off')
+        if 'slit_refill_off' in INJECTED:
+            raise Unreached('execute: the R1b refill 3380 (4c16) not run')
+        refill_records(m)
+    else:
+        m.setR(0x1b, link)
     crr = m.R(0x15)
     m.setR(0x15, (GOAL, (crr[1] - 2 + 1) & M32))
     m.setR(0x16, (INT, m.R(0x16)[1] + 1))

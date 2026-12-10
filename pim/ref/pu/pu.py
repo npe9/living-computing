@@ -544,6 +544,25 @@ DR_WRB_WORDS = {0x3e40}
 # writer.  INFERENCE that DR holds the previous word's special-register
 # read (4827: SC1F e, EM1 22, istr), as at 3c45.
 DR_SEL_WRBF_WORDS = set()
+# F4 eleventh milestone (2026-12-10, ref/pu/readme/f4.md): S1 select 0
+# (WRBF clear) at DR_PREV_ALU_WORDS is the previous word's ALU result, not
+# a special-register read: the network send's own-PE arm 46d9-46df (start_
+# shoen's message to its own PE) has 46da 'MDR2 <- MAR1 - MDR2' = (10 : 2f)
+# - 15 = (10 : 1a), rpkbwp, then 46db 'MAR2 <- select 0' and 46de / 46df
+# read [MAR2++], [MAR2]: rpkbwp / rpkbrp, the pair the receive routine 46eb
+# reads.  INFERENCE (that DR latches the ALU result as it latches a
+# special-register read; thesis p.129 DR, the stages' interface register),
+# word-scoped.  Census (image 2): of the 38 words loading MAR/MDR from
+# select 0, 35 follow a special-register read (DR_WORDS' pattern), 46db
+# alone follows a plain ALU word, 02cf / 1efc neither.  Inert here; filled
+# by ref/pu/f4_count.py ('dr_prev_alu').
+DR_PREV_ALU_WORDS = set()
+# F4 eleventh milestone (f4_count 'ss_v2t'): rassy's value_to_tag (ALF 2,
+# EM2 10) on XR: tag := the value's low byte, the value kept.  Word-scoped,
+# INFERENCE: start_shoen's 147d / 147f stash R02 / R03 into a tag that
+# 1483 / 1484's tag_to_value (TAG_TO_VALUE_WORDS) take back after the call
+# 1485; the round trip is what a run discriminates, not the value half.
+VALUE_TO_TAG_WORDS = set()
 # rassy's special_registers/3 names by EM1 (binary_reverse_engineering.md
 # section 3, HELD-SOURCE): those a DR read may name
 SREG_READ_NAMES = {0x08: 'alf_cc', 0x09: 'sw', 0x0a: 'refr', 0x0c: 'tdar', 0x10: 'jr',
@@ -2933,6 +2952,11 @@ class PU:
         if sel == 0 and not bit(x, mekbn.WRB_BIT):
             if bus == 1 and upc in DR_WORDS and RULES['dr_sreg']:
                 return self.read_dr(upc)
+            if bus == 1 and upc in DR_PREV_ALU_WORDS:
+                v = self.alu_prev
+                if v is None or v is UNKNOWN:
+                    raise Unmodelled(upc, 'select 0 (DR_PREV_ALU_WORDS): no previous ALU result')
+                return v                # not logged as a read: the previous word's record has it
             return (0, 0)
         imm = (S1_IMM if bus == 1 else S2_IMM).get(sel) if EM_IMM else None
         if imm and (not bit(x, mekbn.WRB_BIT) or (bus == 1 and RULES['s1_imm_wrbf'])
@@ -3183,6 +3207,12 @@ class PU:
             if upc in TTV_STAMP_WORDS and field(x, 'TGIF') & 2:
                 return (self.stamp_tag(x), v)
             return (a[0], v)
+        if em2 == 0x10 and upc in VALUE_TO_TAG_WORDS and as1 == XR:
+            # rassy's value_to_tag (VALUE_TO_TAG_WORDS): the value's low
+            # byte into the tag, the value kept
+            v = a[1] & M32
+            self.alu_seen = (a, b, v)
+            return (v & 0xff, v)
         if em2 == 8 and upc in PRIOR_WORDS:
             # rassy's prior (PRIOR_WORDS): the Am29332's PRIORITIZE, 32 bits
             v = a[1] & M32

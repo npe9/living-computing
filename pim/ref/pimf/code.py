@@ -144,6 +144,9 @@ def hash_on_constant_2437(m):
     if w[0] & ~1 not in (INT, ATOM):
         raise Unreached('hash_on_constant on %s: outside VPIM\'s precondition (not modelled)'
                         % fmt(w))
+    # F4 eleventh milestone: the held words leave W10 := A[x] (OBSERVED at
+    # ipl:boot/0 43; read by start_shoen's 46bc, the next instruction)
+    m.w10 = w
     mask = m.c16
     # the else cell relative to pc + 3 (pimm.py); the injection reads it
     # relative to the cell itself + 1 (klb_opr's Myaddress + 1 alone)
