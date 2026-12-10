@@ -66,13 +66,14 @@ function Vector#(8, Maybe#(PV)) setW(Vector#(8, Maybe#(PV)) l, WrIx k, PV x);
 endfunction
 
 // the flags (u4_lockstep.FLAGS: sorted by name, then exsw02 appended at 14, F5 second batch)
-typedef 15 NFlags;
+typedef 16 NFlags;
 typedef Bit#(4) FlIx;
 FlIx fCGCF = 0; FlIx fCOL = 1; FlIx fMRP = 2; FlIx fPMPF = 3; FlIx fSUSPF = 4; FlIx fCsbrk = 5;
 FlIx fExsw00 = 6;    // F3 family (A), multiply / divide / modulo: pu.EXSW00_OPS
 FlIx fInterrupt = 7; FlIx fInterruptAll = 8; FlIx fSlit = 9; FlIx fSw00 = 10; FlIx fSw01 = 11;
 FlIx fSw02 = 12; FlIx fTrcmd = 13;
 FlIx fExsw02 = 14;   // F5: rassy set_ / reset_exsw02 (u3e_packet.PACKET_MCF_FLAGS; not in the sorted order)
+FlIx fExsw01 = 15;   // F4 eleventh: set_ / reset_exsw01 (synth_float.FAMF_FLAG_OPS, the fam group; start_shoen's 4697)
 
 // the stop reasons met in a word, one bit each (bsv/PimKl1PuTb.bsv's
 // stopW names them; ref/pu/u4_lockstep.REASONS maps pu.py's messages to
@@ -93,6 +94,7 @@ typedef struct {
   Maybe#(Tuple2#(FlIx, Bool)) flagw;
   Alf alf;
   Maybe#(Bit#(16)) push; Bool pop; Maybe#(Bit#(16)) next;
+  Bool drop;                          // pu.END_PENDING_FRAMES: this end dropped the pending frames
   Stop stop;
 } PuRes deriving (Bits);
 
@@ -367,7 +369,7 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   PuRes res0 = PuRes { cycle: cycle, upc: upc, reads: replicate(Invalid), wr: replicate(Invalid),
                        regw: replicate(Invalid), memr: Invalid, memw: Invalid, cond: cond,
                        cc: condCyc, tdar: tdar, mcf: Invalid, flagw: Invalid, alf: alf,
-                       push: Invalid, pop: False, next: Invalid, stop: 0 };
+                       push: Invalid, pop: False, next: Invalid, drop: False, stop: 0 };
   function PuRes stopped(Stop s);
     PuRes r = res0; r.stop = s; return r;
   endfunction
@@ -424,6 +426,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       if ((upc == 'h3e40 ? prevSregW : prevSreg) != tagged Valid 34 || istr.k != KVal) r.stop = r.stop | sb(5);
       r.v = istr;
       r.log = tagged Valid RdE { n: NSR, i: 34, v: istr };
+    end
+    else if (sel == 0 && !fWRB(x) && bus1 && wDrPrevAlu(rdg, upc)) begin       // pu.DR_PREV_ALU_WORDS: the previous word's ALU result
+      if (aluPrev matches tagged Valid .ap) r.v = ap.v; else r.stop = r.stop | sb(5);
     end
     else if (sel == 0 && !fWRB(x)) r.v = pv(0, 0);
     else if (imm) begin                        // RULES['s1_imm_wrbf']: bus 1 with WRBF too
@@ -603,6 +608,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           res = pv(wTtvStamp(rdg, upc) && fTGI(x)[1] == 1 ? stampTag(x) : a.tag,   // pu.TTV_STAMP_WORDS
                    zeroExtend(a.tag[5:0]));
         end
+        else if (as2 == 0 && as1 == 1 && em2 == 16 && wValueToTag(rdg, upc)) begin   // pu.VALUE_TO_TAG_WORDS: XR's low byte into the tag
+          seen = tagged Valid AluSeen { a: a, b: b, v: pv(0, av) };
+          res = pv(av[7:0], av);
+        end
         else if (one && em2 == 8 && wPrior(rdg, upc)) begin       // pu.PRIOR_WORDS: the Am29332's PRIORITIZE
           Bit#(32) n = 0;
           for (Integer i = 0; i < 32; i = i + 1) if (av[i] == 1) n = fromInteger(31 - i);
@@ -731,9 +740,9 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
     else if (cnd == 7 && free && (em1 == 'h19 || em1 == 'h21 || em1 == 'h1e || em1 == 'h1f
              || em1 == 'h10 || em1 == 'h11 || em1 == 'h12 || em1 == 'h1a || em1 == 'h13
              || em1 == 'h14 || em1 == 'h20 || em1 == 'h23 || em1 == 'h22 || em1 == 'h15
-             || em1 == 'h17 && rdg[2] == 1)) begin                     // FLAG_CONDS (17: exsw02, the packet probes)
+             || em1 == 'h17 && (rdg[2] == 1 || rdg[3] == 1) || em1 == 'h16 && rdg[3] == 1)) begin   // 16 / 17 under MODE bit 3: synth_float.FAMF_FLAG_CONDS                     // FLAG_CONDS (17: exsw02, the packet probes)
       FlIx f = case (em1)
-        'h15: fExsw00; 'h17: fExsw02;
+        'h15: fExsw00; 'h17: fExsw02; 'h16: fExsw01;
         'h19: fSlit; 'h21: fInterruptAll; 'h1e: fMRP; 'h1f: fCOL; 'h10: fSw00; 'h11: fSw01;
         'h12: fSw02; 'h1a: fPMPF; 'h13: fCGCF; 'h14: fSUSPF; 'h20: fInterrupt; 'h23: fCsbrk;
         default: fTrcmd; endcase;
@@ -910,7 +919,10 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
           else if (sub == 'h15) begin                            // pu.EXSW00_OPS: set / reset_exsw00
             flagw = tagged Valid tuple2(fExsw00, me1 == 'h0a); mcf = tagged Valid me1;
           end
-          else if (sub == 'h17 && rdg[2] == 1) begin             // u3e_packet.PACKET_MCF_FLAGS: set / reset_exsw02
+          else if (sub == 'h16 && rdg[3] == 1) begin             // synth_float.FAMF_FLAG_OPS (MODE bit 3): set / reset_exsw01
+            flagw = tagged Valid tuple2(fExsw01, me1 == 'h0a); mcf = tagged Valid me1;
+          end
+          else if (sub == 'h17 && (rdg[2] == 1 || rdg[3] == 1)) begin   // u3e_packet.PACKET_MCF_FLAGS, synth_float.FAMF_FLAG_OPS (MODE bit 3): set / reset_exsw02
             flagw = tagged Valid tuple2(fExsw02, me1 == 'h0a); mcf = tagged Valid me1;
           end
           else if (sub == 'h19) begin                            // MCF_SUB_FLAGS: set_ / reset_slit_check
@@ -1107,6 +1119,13 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
   // the commit: everything at once
   rule doCommit (st == Commit);
     let o = p1; let q = p2; let r = p3;
+    // pu.END_PENDING_FRAMES (pu.run): at an end, frames all of the pending
+    // kind (4cc1's 4cc2, the slit frame 4ce0, the foster parent's 2216)
+    // are dropped; reported as o=2
+    Bool allPending = sp != 0;
+    for (Integer i = 0; i < 32; i = i + 1)
+      if (fromInteger(i) < sp && !wEndPending(rdg, stk[i])) allPending = False;
+    Bool drop = !r.push && !r.pop && !isValid(r.nxt) && allPending;
     let nw = q.nw; let regw = r.regw; let addr = q.addr;
     // the memory read: the cell, or POISON for one never written (RULES['absent_read_poison'])
     let md <- mem.read(addr);
@@ -1149,13 +1168,14 @@ module mkKl1Pu#(PuMem mem)(Kl1Pu);
       prevSregW <= (fSC1(xw) == 'he && fSD1(xw) == 0) ? tagged Valid fEM1(xw) : Invalid;
       if (r.push) stk[sp] <= upc + 1;
       if (r.push || r.pop) sp <= r.push ? sp + 1 : sp - 1;
+      else if (drop) sp <= 0;
       cycle <= cycle + 1;
       if (fSC2(xw) == 3 && (!fWRB(xw) || wPullWrbf(rdg, upc))) ir <= dptIr;   // RULES['sc2_dpt_ir_pull'], pu.PULL_WRBF_WORDS
       nextPc <= r.nxt;
       out.enq(PuRes { cycle: cycle, upc: upc, reads: o.reads, wr: nw, regw: regw, memr: memr,
                       memw: q.memw, cond: r.condN, cc: r.ccN, tdar: r.tdarN, mcf: q.mcf,
                       flagw: q.flagw, alf: q.alfN, push: r.push ? tagged Valid (upc + 1) : Invalid,
-                      pop: r.pop, next: r.nxt, stop: 0 });
+                      pop: r.pop, next: r.nxt, drop: drop, stop: 0 });
       st <= Idle;
     end
   endrule
