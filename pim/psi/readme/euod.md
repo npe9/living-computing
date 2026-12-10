@@ -1,0 +1,231 @@
+# EUODHILOS (euod): the tenth SIMPOS-only application (2026-12-10)
+
+EUODHILOS (IFS No.28, `solver-prover/simpos/euod.tar.Z`, IIAS, 1987-89)
+is a general reasoning system for a variety of logics. The user defines
+a logic and then reasons in it. To define a logic, you write its syntax
+as a DCG, from which EUODHILOS generates a parser and unparser. You then
+add its inference rules, rewriting rules and axioms. Proofs are built on
+"sheets of thought".
+
+- Code: `psi/euod.py` (compile, install, run, report). The reconstructed
+  app classes are in `psi/euod_esp/`. The SIMPOS stand-ins are in
+  `psi/standin/`.
+- Test: `psi/test_euod.py`. Injections: `tools/injections/euod.json`.
+- The archive is read in memory only. Nothing from it is in the
+  repository. The test pins ASCII fragments and counts. Without the
+  archive on disk, the session and install tests are skipped.
+
+Labels as in `tools/agent_rules.md`.
+
+## Verdict
+
+**RUNS-NO-ORACLE. The run goes from the system menu through defining
+a logic's syntax, generating its parser and testing it, to the empty
+INFERENCE_RULE window.**
+
+- Compiled from the held source by espc. The archive holds no compiled
+  code: 162 classes, 0 failed, 42 refused predicates. The repairs are
+  below.
+- No EUODHILOS manual is held. DOCUMENT says to ask IIAS, and
+  `named_not_held.md` lists 0 of 15 TR/TMs held. The only printed
+  procedure is T. Minami's slides for the 1989 R&D symposium
+  (`docs/nonlocal/lit/web/www.airc.aist.go.jp/Museum/SYMPO/R&D89jp-sld/89jSLD11.pdf`):
+  - p106: the menu hierarchy (LOGIC, then the process menu, then the
+    function menu);
+  - p105: an example syntax and the string `A&(A⊃B)`;
+  - p103, p107 and p109: screens.
+  The route follows them.
+- The held top-level class `euodhilos` is lost. Nothing held builds the
+  LOGIC menu or starts a theory. It is RECONSTRUCTED-FROM-MANUAL
+  (`euod_esp/euodhilos.esp`) from p106/p109 and from the held interfaces
+  it must call: ras_with_theory_manipulator, ras_with_portset,
+  ras_menu_process, and each editor's `initiate/2`.
+
+## The run
+
+`python3 -I psi/euod.py run [--png DIR] [--report]`, about 2.5 s.
+
+| # | stage | what happens (screens checked by eye) |
+|---|---|---|
+| 1 | menu | the system menu, with EUODHILOS (OURS item, INSTALL 2) |
+| 2 | euod | the LOGIC menu: `** new **`, `** end **` (p109) |
+| 3 | new | the name window "logic name>" (OURS form) |
+| 4 | name | `pred`; ras:THEORY>pred made; the function menu `pred`: FONT, SOFT_KEYBOARD, SYNTAX, INFERENCE_RULE, REWRITING_RULE, DERIVED_RULE, AXIOM, SHEET_OF_THOUGHT, exit (p106, p109) |
+| 5 | syntax | "SYNTAX : pred" with save, make, test, structure, print, reshape, exit (held ras_syntax_pmacs_editor; p103/p109 show the same menu) |
+| 6 | type_syntax | the p105 syntax typed (below) |
+| 7 | save | `" saved "`; ras:THEORY>pred>syntax written |
+| 8 | make | the held generator (BUP/bup.esp) writes `parser.esp`, `unparser.esp` and `fb.esp`. The held Librarian copy catalogues the three, and they are created: `" Generated "` |
+| 9 | test | "Syntax_Test : pred", "Input an expression" (held ras_syntax_test) |
+| 10 | expression | `A&(A>B)`; "Input its syntax" |
+| 11 | all_syntax | an empty line: **`formula, formula1, formula2 ... success.`** |
+| 12 | test_exit | `exit` ends the test loop |
+| 13 | inference_rule | INFERENCE_RULE (two clicks, see below): the rule name menu, `** new **`, `** exit **` |
+| 14 | rule_new | `** new **`: "INFERENCE_RULE:pred", with the held ifr_icon.font icons (arrows, pencil) |
+
+**The stop.** The rule window's read loop sends
+`labeled_superior_window:read_with_code/4`, which is not stood in
+(euodhilos##ras_as_rule_editor_window @66).
+
+The syntax typed is the p105 example with these changes (each OURS or
+INFERENCE):
+- `⊃` is typed as `>`;
+- `basic_formula` is given the two words `"A"` and `"B"`;
+- the last rule and the `operator` line end in `.`, not `;`. The
+  generator reads the file as two terms with gett/2: the rules, then
+  the operator declaration (BUP/bup.esp:332-353, 529-541, 899).
+
+## FINDINGS
+
+1. **The top-level class `euodhilos` is lost.** Also lost: `ras_text_utility`,
+   `ras_with_input_window` and `kk_qsort`. Each is sent to by held code
+   and defined nowhere in the archive. All four are in `psi/euod_esp/`
+   (labels at each).
+2. **Three held-source defects are repaired in memory** (euod.py
+   REPAIRS, each a missing character):
+   - DEF/def.esp:97 `end` → `end.` (without it the next class,
+     ras_with_font_key_assignment, was swallowed);
+   - DEF/def.esp:887 a missing `,` after `!`;
+   - WFFED/wffed2.esp:1652 the same.
+   The "1 dropped" that remains is three editor stamp lines in
+   WFFED/wffed1.esp (`>sys>user>kaoru>k_key_t.esp.17, 13-Feb-87 ...`,
+   lines 601, 659 and 1523). The classes after them compile.
+3. **The PSI-II font layout (MEASURED on the four held fonts, which
+   account for their sizes exactly).**
+   - Header: 16 32-bit words. w2 is the number of records in strip A,
+     w3 strip A's width, w4 the rows, w5 the number of records in
+     strip B, w6 strip B's width.
+   - Then 8-word records (code, x, y, w, h, bias, 0, 0), then strip A's
+     rows, then strip B's.
+   - `euod.f822_of` converts this layout to f822.
+4. **`syntax..`.** The generator reads the theory's syntax as
+   `ras:THEORY>Name>syntax..` (bup.esp:376, def.esp:792), but it is
+   saved as `syntax` (db1.esp:1180). TR-524 PDF p9 (PRINTED): "If only
+   an identifier and an extension are specified in opening a file, its
+   latest version is retrieved". So `syntax..` is the identifier with
+   an empty extension and version, the latest version (INFERENCE).
+   kl0's fs_walk reads `x..` as a name of its own.
+   - `euod.dotted_names` wraps fs_walk for this session only (OURS).
+   - It belongs in kl0.py, which was another agent's file; see open
+     decision 2.
+5. **The generator writes its classes with putt/2.** Each clause is
+   written as the postfix term `{(;),Clause}`, and each class name is
+   quoted (`class 'pred_parser' has`). Its class texts are string
+   literals that run over lines. Three shared readers and writers took
+   none of these; each now does (below).
+6. **The marker type `reverse`.** The held set_marker_type/3 callers
+   use `box` and `reverse`. TM-125 p17 lists box and line, so
+   `reverse` comes from a SIMPOS later than TM-125's 1.0.
+
+## Stand-ins and models added or changed
+
+### New
+
+- `standin/messenger.esp`: show/2,3, confirm/2,3 (INFERENCE from 86+
+  held sends; one window, kept in a class slot, OURS).
+- `standin/port_set.esp`: a stream_set; receive/2 is get/2
+  (INFERENCE).
+- `standin/standard_window.esp`: essential_window's nature list
+  (INFERENCE, as standard_temporary_window).
+- `euod_esp/euodhilos.esp`: euodhilos, euodhilos_theory
+  (RECONSTRUCTED-FROM-MANUAL, p106/p109).
+- `euod_esp/ras_text_utility.esp`, `euod_esp/ras_with_input_window.esp`
+  (INFERENCE from the held callers).
+- `euod_esp/kk_qsort.esp`: an empty class. quick_sort/3 is the Python
+  model `euod.quick_sort`: ascending by character codes, duplicates
+  kept (INFERENCE; the order is OURS).
+- Python models in `euod.py`, OURS:
+  - `euodhilos_theory directory/2` and `make_theory_directory/2`;
+  - `dotted_names`.
+- Python models in `simpos_files.py`:
+  - `directory find_with_wildcard/3`;
+  - class `delete/3` (delete/4's body factored into
+    `class_delete_path`; delete/4 is unchanged);
+  - class `rename/5` (INFERENCE; the last two arguments are left
+    unbound, OURS).
+
+### Changed (additive)
+
+- `set`: put_contents/2, in/2.
+- `monogyny_hash_index`: put_contents_with_key/2.
+- `operator_pool`: remove_operator/3.
+- `as_message`: class create/2.
+- `standard_editor`: `meta#"<"` bound to goto_beginning.
+- `as_markers`: set_marker_type/3 (TM-125 p17), and the type `reverse`
+  (drawn as the whole rectangle inverted, OURS).
+- `espc.py`:
+  - `keypad#"c"`, `meta#"c"` and `control_meta#"c"` are constants
+    (0x8200, 0x8300, 0x8400 + the code; the values are OURS);
+  - a newline inside a string literal is code 10 (INFERENCE).
+- `asm/simpos_census/esplex.py`: `(|)` is an atom, as `(,)` is.
+- `esp_reader.py`: CLASS_HEAD takes a quoted class name.
+- `simpos_files.unparse`: a postfix operator term is written `X;`.
+
+## Open decisions (recommendation first)
+
+1. **The reconstructed top level.** No manual is held. Recommended:
+   keep it, labelled, as the only way in. The process menu's DELETE,
+   RENAME and COPY show " not reconstructed ".
+2. **`syntax..` in kl0.py fs_walk.** Recommended: move
+   `euod.dotted_names` into kl0.py's fs_walk, as TR-524 p9 reads.
+   kl0.py was another agent's file, so the wrapper is session-scoped.
+3. **`read_with_code/4`, the stop.** Recommended: stand it in on
+   labeled_superior_window from its held callers (not yet read). After
+   it, the only printed source for a rule's notation is the slides.
+4. **The keypad#/meta# values.** They are OURS, chosen only to be
+   distinct from key codes. Recommended: keep them until a held table
+   gives the real values.
+
+Also noted, not driven:
+- The typed syntax is saved correctly, but the SYNTAX pane stays blank
+  (euod_6 and euod_7 have the same dots as euod_5).
+- The function menu needs two clicks once another window has been
+  used. The first click selects the window (OURS, as observed).
+- The rule name menu is drawn narrower than its items. Its size comes
+  from the held ras_window_utility.
+
+## Screens
+
+`docs/simpos/screens/euod_1_menu.png` … `euod_14_rule_new.png` (the
+table above).
+
+## Pins moved (2026-12-10, on this branch)
+
+- `psi/test_euod.py`: new.
+- esp_census (apps_plan §1 E5, `docs/esp_census.md`). Every move is
+  from this change:
+  - **SIMPOS provided** +3 distinct (150 → 153; missing 184 → 181):
+    messenger, port_set and standard_window are new stand-ins. They
+    move euod (18 → 15 missing), cil, fuzclust, gog-esp, kappa2,
+    kwic-esp, utter and the PIMOS rows that name them.
+  - **refused** 3440 → 3307: string literals that run over lines
+    (kappa2 916 → 869, cal-esp, kwic-esp, cil, gog_kl1 ...) and the
+    keypad#/meta# constants (euod 68 → 41).
+  - **dropped** 264 → 260: the esplex `(|)` atom (euod 6 → 4, cil,
+    kwic-esp).
+  - **built-ins lacking** 236 → 234, and **no method** down in euod,
+    cil and gog-esp: the new set and directory methods. fuzclust's
+    no-method count rises 3 → 4: a send to a newly provided class that
+    lacks the method.
+- `psi/test_csp.py`: 10,996 → 10,997 rows, refused 5,739 → 5,740,
+  artefact 5,485 → 5,486. Compared row by row against e6efcefe (with
+  variable names normalised), there is one row more and no row changed
+  or gone: the new as_markers set_marker_type/3, inherited by
+  csp_boot_redio_back_window. It is refused (unbound receiver), as that
+  window's draw_marker/2 rows are.
+- `psi/test_esp_census.py` test_simpos_qualified: aligndp's example
+  missing class was standard_window, which is now provided. The
+  example is now font_13.
+- run_everything: the E:euod row (NOT-RUN → PARTIAL). gaps: the
+  APP-E:euod row and standin_audit.tsv (regenerated).
+
+## Injections
+
+`python3 tools/inject_run.py tools/injections/euod.json`: **23
+injections, all caught as documented** (OBSERVED 2026-12-10). The
+failed set is in the JSON's `expect` for each. In short:
+- the route (`test_route`, and `test_theory_files` where the run stops
+  before make) catches every model and reconstruction;
+- the units catch set, operator_pool, monogyny_hash_index, messenger,
+  the markers, espc, the reader and putt;
+- `standard_window_without_markers` is caught by the unit only. The
+  route's marker sends go to an essential_window.
