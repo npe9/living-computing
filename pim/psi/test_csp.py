@@ -200,7 +200,28 @@ class Census(unittest.TestCase):
         # system: csp_command, csp_default_pes, csp_micro_break, csp_pe,
         # csp_pes and the pseudo_ ones), 3 at a slot constant
         # (csp_break_superior_window, csp_inspector_menu activate/1, read)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10509, 279))
+        # DISC's owner decisions (2026-12-09, row by row against the tree
+        # with the three stand-ins as at 75cedd90): 14 new rows, the two new
+        # basic_window methods get_inside_dots/3 and get_font/2 of the seven
+        # pimmcsp window classes built on it; no row changes outcome (299
+        # differ only in a fresh variable's name)
+        # ICOTEXT (2026-12-09, row by row): with_icon's close/1 and
+        # set_icon/2 on csp_boot_choice_parent_window, 2 new rows (close/1
+        # refused at deactivate/1, the class's natures not loaded;
+        # set_icon/2 success); no row changes
+        # GRAPE (fuzclust, 2026-12-09, row by row against 30397203,
+        # variable names normalised): 324 new rows (221 success, 49
+        # failure, 54 refused).  312 are the stand-in multiple_select_
+        # scrolling_menu's: the inherited methods of the three held CSP
+        # menus built on it (csp_mbreaked_menu, csp_spying_menu,
+        # csp_inspecting_menu) and of csp_break_scrolling_menu (no rows
+        # before, its nature not loaded); 12 are basic_window
+        # set_border_width/2 (8), standard_editor word_processor_mode/2 (2)
+        # and standard_io_window putf/3, putf/2 on the classes built on
+        # them.  12 held methods that refused at the missing class now run
+        # (7 success, 5 failure: get_on_items/2, state_off/1, ...); no other
+        # row changes outcome
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10849, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -210,7 +231,9 @@ class Census(unittest.TestCase):
         # paint/5 refused -> success; transfer/8 and get_point_value/4 stop
         # later (window_pane graphics_refused/2, standin)
         # DISC (above): 3,530 / 1,296 / 5,656
-        self.assertEqual(dict(out), {'success': 3530, 'failure': 1296, 'refused': 5656, 'step limit': 26,
+        # DISC's owner decisions (above): 3,544 / 1,296 / 5,656
+        # ICOTEXT (above): 3,545 / 1,296 / 5,657
+        self.assertEqual(dict(out), {'success': 3773, 'failure': 1350, 'refused': 5699, 'step limit': 26,
                                      'exception': 1})
 
     def test_categories(self):
@@ -250,8 +273,14 @@ class Census(unittest.TestCase):
         # in test_totals): run +67, artefact -69, standin +2
         # DISC (2026-12-09): the 161 rows and 12 changes of test_totals:
         # run +138, artefact +12, standin +2, files +9
-        self.assertEqual(dict(cats), {'run': 4827, 'artefact': 5284, 'standin': 192, 'machine': 8,
-                                      'simpos': 40, 'files': 129, 'opcode': 29})
+        # DISC's owner decisions (2026-12-09): the 14 rows of test_totals,
+        # run +14
+        # ICOTEXT (2026-12-09): the 2 rows of test_totals, run +1,
+        # artefact +1
+        # GRAPE (fuzclust, 2026-12-09): the 324 rows of test_totals: run
+        # +282, artefact +27, simpos +16, standin -1
+        self.assertEqual(dict(cats), {'run': 5124, 'artefact': 5312, 'standin': 191, 'machine': 8,
+                                      'simpos': 56, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

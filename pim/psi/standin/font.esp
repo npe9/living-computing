@@ -30,7 +30,7 @@ class font has
 :create(Class, Name, F) :-
         :new(Class, F),
         F!name := Name,
-        :retrieve(#directory, File, Name),
+        font_file(Name, File),
         :load_font(#bitmap_display, File, Id, W, H),
         F!id := Id, F!width := W, F!height := H;
 
@@ -43,5 +43,18 @@ attribute name := 0, id := 0, width := 0, height := 0;
 % font pathname/2 (docs/simpos/window_environment_plan.md §2.1, from
 % subsystems/notes/ptf.tsv): the name the font was made from.
 :pathname(F, Name) :- Name = F!name;
+
+local
+
+% ICOTEXT (IFS No.46, 2026-12-09): a name without the type, "font:kanji_16"
+% and "font:kanji_28" (icotext ki_window.esp:18-19), is the .font file of
+% that name (kei_main.esp:234 and imi_main.esp:235-236 name the same fonts
+% ">sys>font>kanji_16.font", "font:kanji_28.font").  INFERENCE (two
+% spellings of one font in one program; the default type .font OURS)
+% LABEL: INFERENCE
+font_file(Name, File) :- :retrieve(#directory, File, Name), !;
+font_file(Name, File) :-
+        :append(#string, [Name, ".font"], Full),
+        :retrieve(#directory, File, Full);
 
 end.

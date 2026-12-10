@@ -106,7 +106,10 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # Merged with P1 (2026-12-03): 16,610,093 -> 16,610,393, the two-list
 # post_queue (standin/post_queue.esp; MEASURED by putting only that file
 # and fep_bridge.py into a master bb2258b1 tree, recomputed, not added)
-BOOT_STEPS = 16610393
+# DISC's owner decisions (2026-12-09): 16,610,393 -> 16,610,399, the
+# inside_in test basic_window's get_inside_size/3 and get_inside_units/3
+# now make (standin/basic_window.esp; MEASURED, the stop the same)
+BOOT_STEPS = 16610399
 
 
 def impl_run():

@@ -1,0 +1,60 @@
+% SCAFFOLDING stand-in for SIMPOS's class `choice_window`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6 the choice windows;
+% §8 the row choice_window: c:create/3 13d, activate/1, kill/1, read/2;
+% IPSJ 122601 p1-2 §4.1 names it among the classes the CESP port made by
+% subclassing, PRINTED, without the body).  ICOTEXT (IFS No.46),
+% 2026-12-09: the last nature of my_pmacs_w.esp:14-19 my_choice_window
+% (with_keeping_status, as_multiple_select, choice_window), created at
+% window_test.esp:106-112 with position(740,152) and choice_list(Items),
+% then set_font/2, set_label_font/2, set_title/2; bun_bunkatu.esp
+% :152-155 activate/1, read/2, deactivate/1.
+%
+% THE NATURE LIST IS INFERENCE: standard_choice_window.esp's sheet (the
+% standard_ form being this class completed, window.md §1.6); position
+% as choice_window_with_no_execute.esp's create/3 (OURS: a screen
+% position), set_title/2, set_font/2 and set_label_font/2 as
+% popup_choice_window.esp's.  with_keeping_status and as_multiple_select
+% are not stand-ins (an unknown nature compiles to nothing).
+
+class choice_window has
+
+nature standard_choice_window;
+
+% :create(#choice_window, Options, W) -- as choice_window_with_no_
+% execute.esp's: standard_choice_window's, and position(X, Y) where the
+% sheet is put.
+% INTERPOLATED (option USAGE window_test.esp:109; body OURS)
+% LABEL: INFERENCE
+:create(Class, Options, W) :-
+        :create(Class, Options, 0, W),
+        positioned(Options, W);
+
+local
+
+positioned([position(X, Y) | _], W) :- !, W!at := [X, Y];
+positioned([_ | Os], W) :- !, positioned(Os, W);
+positioned(_, _);
+
+instance
+
+attribute font := 0, label_font := 0;
+
+% :set_title(W, T), :set_font(W, F), :set_label_font(W, F) -- as
+% popup_choice_window.esp's.
+% INTERPOLATED (selectors USAGE window_test.esp:110-112; bodies OURS)
+% LABEL: INFERENCE
+:set_title(W, T) :- W!title := T, retitled(W);
+% INTERPOLATED (see set_title/2)
+% LABEL: INFERENCE
+:set_font(W, F) :- W!font := F;
+% INTERPOLATED (see set_title/2)
+% LABEL: INFERENCE
+:set_label_font(W, F) :- W!label_font := F;
+
+local
+
+retitled(W) :- P = W!pane, P \== 0, T = W!title, string(T, _, _), !, :set_title(P, T);
+retitled(_);
+
+end.

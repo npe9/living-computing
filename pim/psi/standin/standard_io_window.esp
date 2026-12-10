@@ -188,6 +188,14 @@ attribute name := 0;
 :set_font(W, F) :- inner(W, I), !, W!font := F, :set_font(I, F);
 :set_font(W, F) :- W!font := F;
 
+% :set_border_width(W, D) -- GRAPE (fuzclust, 2026-12-09):
+% g_menu_pro.ctl:26 and g_menu_par.ctl:24, 75 set 2 on their io windows.
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15, window.md §3.2;
+% body OURS): kept; the inferior form (OURS) is handed it, as set_font/2
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+:set_border_width(W, D) :- inner(W, I), !, W!border_width := D, :set_border_width(I, D);
+:set_border_width(W, D) :- W!border_width := D;
+
 % INTERPOLATED (body OURS) from initiate/1 @c6.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :set_label_font(W, F) :- inner(W, I), !, W!label_font := F, :set_label_font(I, F);
@@ -229,6 +237,20 @@ attribute name := 0;
         W!history := [Line | W!history],
         W!written := [{line, Line} | W!written],
         drawn_line(W, Line);
+
+% :putf(W, Format, Args), :putf(W, Format) -- GRAPE (fuzclust,
+% 2026-12-09): decide_pro.ctl:17-19, 50 `:putf(Mess_W1, "...\n")`.  The
+% formatted text (standard_io_buffer putf/3, as pmacs_window.esp's) at the
+% cursor, as write_lines/2 (a newline in it breaks the line).
+% INTERPOLATED (selectors and arguments USAGE window.md §2.4 putf/2, putf/3,
+% the standard_io_window census row; bodies OURS)
+% LABEL: INFERENCE (USAGE; the bodies OURS)
+:putf(W, F, A) :-
+        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :text_string(B, S), :write_lines(W, S);
+% INTERPOLATED (see putf/3: no arguments)
+% LABEL: INFERENCE
+:putf(W, F) :- :putf(W, F, []);
 
 % MENDELS (2026-11-27): write_line/2 and write_lines/2, INTERPOLATED (the
 % selectors PRINTED-INTERFACE TM-112 p16, window.md §2.3; USAGE MENDELS
@@ -419,6 +441,8 @@ attribute units := [], background := white;
 attribute written := [];
 % OURS: the inferior form (0: none, a top window).
 attribute inner := 0;
+% GRAPE (2026-12-09): the border's width set_border_width/2 gave
+attribute border_width := 2;
 
 % MENDELS, OURS: the superior set (0: none).
 attribute superior := 0;

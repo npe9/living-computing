@@ -296,26 +296,17 @@ HAND = [
      'a held 28-dot font, or grape_16 strips A and C examined first (BUILD)', 'psi/fonts/README.md',
      'kanji_28 options'),
     # owner decisions of 2026-12-09 ("Do recommended"), not yet carried out
-    ('DEC-disc-create', 'apps SIMPOS', 'disc stop 1: create/3 with an unbound pathname (preio_for_display, demo_disp.esp:157-164)',
-     'RECONSTRUCT', 'decided (owner 2026-12-09): follow INSTALL 3, an OURS scratch file, and the route continues '
-     'to the display; until then the as-shipped stop and the OURS display stage',
-     'SIMPOS\'s create/3 source (lost)', 'psi/readme/disc.md', 'with an unbound pathname is not known'),
-    ('DEC-inside-size-units', 'SIMPOS stand-ins', 'get_inside_size/3 units of a scrolling menu (disc stop 2, items_entry/4)',
-     'BUILD', 'dots (OURS); decided (owner 2026-12-09): search the window manual first; if it is silent, '
-     'scrolling menus return characters (INFERENCE from the held caller)',
-     'a TM-125 / window-manual statement of the units (TM-125 PDF p10 as_inside and Figure 5 name the parts, not the units)',
-     'psi/readme/disc.md', 'get_inside_size of a scrolling menu'),
+    # (DEC-disc-create and DEC-inside-size-units carried out 2026-12-09,
+    # psi/readme/disc.md; TM-125 PDF p10 as_inside and Figure 5
+    # name the parts, not the units)
     ('DEC-raise-4ef2', 'boot', 'F4 raise: the exception table at 4ef2 ([R0c + R01]) has no held writer',
      'BUILD', 'none (raise not taken); decided (owner 2026-12-09): search for a held writer first; if none, '
      'a least-committal OURS table with a boot_assumptions.md row and an injection',
      'a held writer of 4ef2 (CSP, IPL or kbn), else ACQUIRE with the boot inputs', 'ref/pu/readme/f4.md',
      'exception table no held source writes'),
-    ('INF-prompt-pkl', 'infrastructure', 'PROMPT.pkl (PIMOS at the shell prompt) has no durable home', 'BUILD',
-     'rebuilt 2026-12-09 from master d14ac64a (docs/oracle_suite.md "The checkpoint"): the four MENDELS tapes '
-     're-recorded byte-identical, oracle_suite --run 138 of 138 outcomes and instruction counts as pinned; '
-     'kept in a session scratchpad only (1.2 GB)',
-     'a durable place for the checkpoint and its LINK.pkl (owner decision: disk is near full)',
-     'docs/oracle_suite.md', 'The checkpoint'),
+    # INF-prompt-pkl retired 2026-12-09: the owner chose a durable home for
+    # the checkpoints, ~/pim-checkpoints/ (PROMPT.pkl and LINK.pkl, with
+    # SHA256SUMS; docs/oracle_suite.md "The checkpoint")
 ]
 
 
@@ -337,15 +328,15 @@ ORDER = [
      'table with its boot_assumptions row); then boot0 past scsi_command (377) and the next boot milestone, a '
      'counted run from ipl:boot/0 through the first new_atom (pu_fast_plan.md "Boot milestones")',
      ['MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'DEC-raise-4ef2', 'BOOT-01']),
-    ('disc to its display by the owner\'s 2026-12-09 decisions: create/3 per INSTALL 3 (an OURS scratch file), '
-     'get_inside_size units (the window manual first, else characters); then the next SIMPOS-only '
-     'application by census cost (apps_plan.md §4)', ['APP-E:disc', 'DEC-disc-create', 'DEC-inside-size-units']),
+    ('The SIMPOS-only applications past their owner-decision stops (disc done 2026-12-09): icotext at LAX/SAX '
+     '(psi/readme/icotext.md), fuzclust at the datagram ports (psi/readme/fuzclust.md); then the next '
+     'application by census cost (apps_plan.md §4)', ['APP-E:icotext', 'APP-E:fuzclust']),
     ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init for '
      'peno, (10 : 42), pmp_pes and wpkbb/wpkbl; 32d2 backed by a table-format reading against make_builtin_table',
      ['BOOT-03', 'BOOT-08', 'BOOT-09', 'BOOT-10', 'BOOT-06']),
-    ('PROMPT.pkl a durable home (owner decision); MENDELS\'s last open items: the closed PIMOS windows left '
+    ('MENDELS\'s last open items: the closed PIMOS windows left '
      'on the PSI, a TSL formula in the spc pane (the manual names none: an owner decision) '
-     '(psi/MENDELS_STATE.md "Next")', ['INF-prompt-pkl', 'APP-S:mendels']),
+     '(psi/MENDELS_STATE.md "Next")', ['APP-S:mendels']),
     ('U4b stage 2 (goal-argument and structure writes: the write-only CU adapter), then stage 3 '
      '(split-phase read, the Bluespec S stage)', ['U4-2', 'U4-3']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first): the Librarian\'s other natures '

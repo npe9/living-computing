@@ -1,0 +1,19 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_choice_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6).
+% ICOTEXT (IFS No.46), 2026-12-09: the nature of kei_attr_menu.esp:6-8
+% kei_attribute_menu, imi_attr_menu, imi_attr_sub and kakari_attribute_
+% menu: create/3 with choice_list(Items), set_title/2, set_font/2,
+% set_label_font/2, change_item/3, activate/1, read/2, deactivate/1.
+%
+% THE NATURE LIST IS INFERENCE: popup_choice_window.esp's choice window
+% (standard_choice_window as a popup), standard_ being the complete,
+% labelled form of a ready-made class (window.md §1.6); it has no
+% methods of its own.
+
+class standard_popup_choice_window has
+
+nature
+        popup_choice_window;
+
+end.
