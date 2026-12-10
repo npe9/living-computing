@@ -22,9 +22,32 @@ committed (the tools print rows at run time and pin counts and a digest).
 Files: `sysidat.py` (the decode table), `kl0_pu.py` (the KL0 PU: ref/pu's
 `PU` on syspsi, unchanged, plus the KL0 S-stage stand-in), `kl0_check.py`
 (the harness). Nothing in `ref/pu/` was changed. `psi/kl0.py` was changed
-by owner decisions 6 and 7 (third milestone) and not since.
+by owner decisions 6 and 7 (third milestone) and by the owner's
+2026-12-10 decision (fifth milestone: a non-number operand of blt 40-49
+traps `illegal_input`, W16 2), and not otherwise.
 
-## Current state (2026-12-10, fourth milestone)
+## Current state (2026-12-10, fifth milestone)
+
+- **Census**: 590 samples run, **550 equal, 0 differ, 0 FINDING, 40
+  STOP** (was 550 / 492 / 0 / 16 / 42). 12 kinds (+ get_list).
+- **Owner decision (2026-12-10)**: `psi/kl0.py` traps
+  `kl0.Trapped('illegal_input')`, code 2, for a non-number operand of blt
+  40-49. The 16 FINDING are equal. Ripple: 31 CSP, 18 paragraph and 1
+  FEP census rows move from refused to exception (pins re-explained);
+  MENDELS's tape identical (251 exchanges).
+- **get_variable_t 71/71** (was 29/71): a register holds an unbound
+  variable as {ref 6, its cell}, read from put_variable's own words
+  (INFERENCE); a vector / instance is no variable tag at 0454.
+- **get_list** (new, write mode, 40 of 1835 run): the gundf arms bind
+  `{2, heap top}` and trail as get_integer does (equal); the lundf arms
+  STOP at 0032 on a COND 002c forms from an MDR2 the S stage does not
+  set. All 40 samples are STOP until that is decided.
+- **Correction**: DFF is not a dereference flag (it counts the A
+  registers an entry writes).
+- SYNTHETIC 712/712 and NtoSFL 22/22 unchanged; 12 unbound-operand cells
+  equal. 65 injections, 61 caught.
+
+## State at the fourth milestone (2026-12-10)
 
 - **Census**: 550 samples run, **492 equal, 0 differ, 16 FINDING, 42
   STOP** (was 562 / 435 / 0 / 0 / 127 on master fbc81b48). 11 kinds.
@@ -788,7 +811,8 @@ the S stage follows references; DOCUMENTED that it is done there, not
 how a register holds a variable). A register's word for a variable stays
 opaque; sderef gives what its chain reached at the instruction: a bound
 variable its value's word, an unbound one its cell. Used by the forms
-whose nano-code dereferences (DFF 2: xy_imm, x_c8; ODPF 4: GINT; ODPF
+whose nano-code dereferences (DFF 2 [corrected at the fifth milestone: DFF
+is not a dereference flag]: xy_imm, x_c8; ODPF 4: GINT; ODPF
 0: GNIL). Not by put_value_t / get_variable_t (whether they dereference
 is open; GVART's 42 STOPs stay).
 
@@ -846,6 +870,206 @@ and DIVcnst (the FINDING runs leave by 682c). New:
 | `nil_serial` | nil projected as any other atom | GNIL | DIFFER: nil fails at 0020; the bind is {atom, 0} |
 | `undf_as_ref` | rival: the unbound cell tagged 6 (ref) | GNIL, GINT | STOP: column 6 sends ref to the trap 6c07 (6c81, CCF 0e) |
 
+## Fifth milestone (2026-12-10)
+
+### Census before / after (`--suite`, pinned)
+
+| | fourth milestone | fifth milestone |
+|---|---|---|
+| samples run | 550 | 590 |
+| equal | 492 | **550** |
+| differ | 0 | 0 |
+| FINDING | 16 | **0** |
+| STOP | 42 | **40** (get_list's lundf arm only) |
+| kinds with a form | 11 | 12 (+ get_list) |
+| executed with a form | 1,563 | 3,398 |
+
+Row by row:
+- SUB 1 -> 11 equal of 11, SUBcnst 40 -> 45 of 45 and DIVcnst 22 -> 23
+  of 23: the FINDINGs, closed by the owner decision.
+- GVART 29 -> 71 of 71 (24 var, 1 vec, 17 instance).
+- GLIST is new: 40 run, 0 equal (all STOP).
+- Every other row is unchanged.
+
+The lockstep `draw_box/7` now runs into get_list @59 (33 instructions, 32
+matched). That cell's list is bound (read mode), which the form does not
+run.
+
+### Owner decision: an unbound operand of blt 40-49 (`psi/kl0.py`)
+
+Owner decision, 2026-12-10 (the recommended option of "Fourth milestone"
+taken).
+- **The change.** `kl0.Machine._num` replaces `_int` in the ten handlers
+  of blt 40-49: add, subtract, multiply, divide, divide_with_remainder,
+  add_constant, subtract_constant, minus, multiply_constant and
+  divide_constant. An integer is returned as before. A float keeps
+  `_int`'s refusal: a float is a number, and the float routines are not
+  run. Anything else raises `kl0.Trapped('illegal_input')`, and
+  `Trapped.CODES['illegal_input'] = 2`.
+- **MEASURED on the held words, for an unbound operand:**
+  - the 16 census samples (subtract, subtract_constant, divide_constant);
+  - 12 SYNTHETIC cells, pinned as `unbound` (`UNBOUND_CELLS`): add,
+    subtract, multiply and divide with the variable as either operand,
+    and add / subtract / multiply / divide_constant.
+
+  Every one takes 682c with W16 2 in both tag arms, by the kind's
+  not-integer arm: 1124-1128, 1134-1138, 1144-1148 / 1143, 1154-1158 /
+  1153, 11a1 11a5 11a6 1143, 11a7 11ab 11ac 1143, 11ad 11af 11b0, and 11b1
+  11b3 11b4.
+- **INFERENCE:** blt 44 and blt 47 (their words have no form here), and a
+  bound non-number such as an atom or a vector (the same not-integer arm,
+  which tests only flt 0a and bflt 1a).
+- **The name is INFERENCE.** `illegal_input` is PIMOS's language-defined
+  exception for a built-in's wrong-type argument (`docs/wp5_evidence.md`),
+  and no PSI source names code 2. The held PIM/m firmware numbering
+  (`excpt_tbl.kl1`: illegal_input 0, integer_overflow 3,
+  integer_zero_division 4) is not W16's (6, 9), so its row 2
+  (`out_of_bounds`) is not taken.
+- **The harness.** `run_sample` asks the model (`model_op`) about a held
+  blt 40-49 sample that did not go on. A trap is compared by its code, as
+  the sweep compares one.
+
+Ripple: every pin that moved, row by row against the tree before.
+
+| Pin | Before | After | Rows |
+|---|---|---|---|
+| `psi/test_csp.py` test_totals | refused 5,732, exception 1 | 5,701 / 32 | 31 CSP rows called with unbound arguments: add 13, subtract 8, multiply 7, divide_with_remainder 3. By class: csp_eyecon draw_* 13, the music classes 7, performance_meter 3, the create/8 of six csp_* classes, csp_dummy_master_pe init/3, pseudo_pe_process initiate/4 |
+| `psi/test_csp.py` test_categories | run 5,204, artefact 5,367 | 5,235 / 5,336 | the same 31 (an exception runs to completion) |
+| `psi/test_kl0.py` test_census | refused 183 | 165, exception 18 | paragraph icons: get_code/4 (subtract, 10) and draw/6 (subtract 5, divide_with_remainder 2, divide_constant 1), the rows the 16 FINDING samples came from |
+| `psi/test_espc.py` Behaviour test_census | both refused 83, same outcome 142 | 65 / 160 | the same 18, trapping on both sides. `espc.behave` now records an exception as `kl0.census_row` does; it had no `except` for one |
+| `psi/test_espc.py` test_fep_census, test_step3f_census_recipes | refused 456 / 375, exception 16 | 455 / 374, 17 | pimscsi scsi_handler release_TMSG/2 (subtract) |
+| `psi/test_espc.py` MendelsMinus | `neg` on an atom refuses | traps | blt 47 on an atom (INFERENCE) |
+
+- **MENDELS.** The tape was re-recorded from
+  `~/pim-checkpoints/PROMPT.pkl`: 251 exchanges, identical byte for byte
+  to the pin.
+- **SIMPOS apps.** No app route moved: the gog_esp, fuzclust and
+  test_csp app pins did not change beyond the rows above.
+- **Other checks.** `tools/run_everything.py --check` and
+  `psi/esp_census.py --check` PASS.
+- **Not edited.** `psi/kl0_opcodes.tsv`'s blt 40-49 rows are unchanged,
+  because the description column feeds generated docs. This README and
+  `kl0.Machine._num` hold the rule.
+
+### get_variable_t: how a register holds a variable (`kl0_pu` 'x_reg')
+
+Read from the held words, using ref/pu's generic decode and the held
+rassy's names (run under `psi/kl0.py`, scratch runner):
+
+| Word | Fields | rassy | Reading |
+|---|---|---|---|
+| 080f (put_variable_t) | ADF 3, AS1F 6, TGIF 2 EM1 4 | `{mdr1, mar1} := mar1`, to_DST 4 | MDR1 := {4, the new cell} |
+| 0810 | CCF 16 | `write_stack ++mar1 mdr1` | the cell := its own word {gundf, itself} |
+| 0811 / 0812 | DSTF 9 / a, AS1F 4, TGIF 2 EM1 6 | `@r1` / `@r2` := mdr1, to_DST 6 | A[x], A[y] := **{6, the cell}** |
+| 0c00 (put_variable_p), 0c14 (put_unsafe_value) | DSTF 9, TGIF 2 EM1 6 | `@r1` := mdr1, to_DST 6 | A[x] := {6, the Y cell} |
+| 0454 (get_variable_t) | DSTF a, AS1F 4, CNDF 9 EM1 4 | `@r2` := mdr1, cond tag(mdr1 = 4) | A[y] := MDR1; COND := its tag is gundf |
+| 0455 | JMPF 1 EM3 3 | | end unless COND |
+| 0456 | **DBGF**, DSTF a, AS1F 3, TGIF 2 EM1 1 EM2 2 | `@r2` := 0 + #, to_DST 1 | not modelled (pu.py: DBGF set) |
+
+- **The reading.** A register holds an unbound variable as {ref 6, its
+  cell}, and the cell holds {gundf 4, itself}. INFERENCE: the words are
+  read, not run, and a register that unify_variable_t loads from a
+  cell's raw word is not covered.
+- **How it is run.** GVART runs 0454 0455 on that word: A[y] := the same
+  register word. 'x_reg' presents a model variable this way: MDR1 :=
+  {REGVAR_TAG, its cell}, with no dereference. The harness reads the
+  word back as the same variable.
+- **A raw gundf word in a register** takes 0456; GVARP's 0452 is also a
+  DBGF word. DBGF is set in 86 of 32,768 syspsi words: 0000, 0002, 0452,
+  0456, 6ac6-6ade, 7fd0-7ff5 and a few more. These look like trap or
+  debug vectors, so a gundf word in a register is likely an exceptional
+  path (INFERENCE, not decided).
+- **A vector or an instance** is Proj's opaque word. At 0454 a test
+  against a variable tag (4-7) is false whatever the term's KL0 tag,
+  since a bound structure is none of gundf, lundf, ref or hook
+  (INFERENCE, word-scoped: `NONVAR_TEST_WORDS` = {0454}).
+
+**DFF is not a dereference flag.** This corrects "Fourth milestone".
+Over the 471 decode entries (MEASURED: 173 / 21 / 264 / 13 entries; the
+reading is INFERENCE):
+- DFF 2 is every entry that writes one A register: GVART, UVART, PVARP,
+  PVALT, PUVAL, PATOM, PINT and the one-output built-ins, ADD and NtoSFL
+  among them.
+- DFF 3 is the entries that write two: PVART, the *ext built-ins and
+  DIVwREM.
+- DFF 0 is the entries that write none: get_*, unify_*_p and the calls.
+- DFF 1 is ALLOC / CALL / DEALOC and kin.
+
+Which forms dereference is therefore OURS (`kl0_pu.sderef`), not read
+from DFF.
+
+### get_list in write mode (pmi 2a, `x_tag0`)
+
+- **The form.** The nano-code is get_nil's ODPF 0 with tag immediate
+  EMO2 2 and TDPF 1, so the form is get_nil's (KL1's ODPF 0 rule,
+  INFERENCE), and tag 2 is the list tag (INFERENCE). 0028, the entry for
+  a list, makes SR := {6, MDR1}.
+- **The unbound entry.** All 1,835 census samples are unbound and take
+  entry | 4 = 002c, which does four things:
+  - MDR2 := {2, R02} (TGIF 1 EM1 2; rassy names SC1F 2 `gr`);
+  - YR := R13 (`cfpp`);
+  - COND := carry(MAR1 - MDR2);
+  - a case_branch on 0030 | TDAR, which lands on get_list's own rows:
+
+| Row | Words | Reading | Arms |
+|---|---|---|---|
+| gundf | 0034, 002a, 002b | 0034: COND := carry(MAR1 - YR), goto 002a (CND1_WORDS, as 0012); 002a: unify_write [MAR1] := MDR2, MAR1 := R1f, end if COND (UNIFY_WRITE_WORDS, as 0012 / 002d); 002b pushes MDR1 at R1f (as 002e) | 4/above **equal** (bind), 4/below **equal** (bind + trail), 40 each |
+| lundf | 0032 (0033) | unify_write [MAR1] := MDR2, then end if COND, where COND is 002c's carry(MAR1 - old MDR2) | 5/above, 5/below **STOP** at 0032: the S stage does not set MDR2 (KL1's ODPF 0 rule sets MDR1 and MAR1 only), so the COND is not known |
+
+- **What is expected.** The model's binding, a new list cell, is
+  expected as {2, HEAP_TOP} at the variable's cell. R02 is read as the
+  heap top where the list cell is built; the name and the value
+  (50000000) are OURS.
+- **Why all 40 STOP.** A sample is equal only if all four arms are, so
+  all 40 are STOP. `GLIST_ARMS_PINNED` pins the arms one at a time.
+- **The open question.** Does 002c's ALU see the MDR2 its own word loads
+  (then the lundf arm compares the cell with the heap top), or the old
+  one? ref/pu's rule is the old one.
+
+get_short_constant (pmi 29, 44 samples) is not started.
+- Every sample binds an unbound variable to a pool string (42) or a list
+  (2).
+- The words read the pool cell (0168 / 0169 `read mar2 mdr2`, `++ sr`)
+  and case_branch on its tag (016a).
+- That needs a KL0 form for a pool string and the code area in memory.
+  Neither is modelled.
+
+### Injections (`--injections`, OBSERVED 2026-12-10)
+
+65 injections, 61 caught. Four are not caught:
+- `no_scope_guard` and `ntos_cnd1_borrow`, as before;
+- `opaque_guard_off`: no sample reaches the opaque guard now (it moved
+  GVART before);
+- `regvar_lundf`: 0454 copies a lundf register word as it copies a ref,
+  so GVART does not tell 6 from 5.
+
+Every set was re-observed.
+- The new pin keys `glist arms` and `unbound` join the sets of the
+  injections that move get_list's gundf arms (uw_*, gint_bind_off,
+  mul_cnd1_off, tgt_*, sderef_off) and the unbound-operand cells
+  (c8_in_mdr1*, sderef_off).
+- `undf_as_ref` now also moves SUB, SUBcnst and DIVcnst. Only their path
+  strings change, and they stay equal: tag 6 takes the same not-integer
+  arm.
+
+New:
+
+| Injection | What it plants | Moves (observed) | Outcome |
+|---|---|---|---|
+| `model_trap_off` | the harness does not ask the model | SUB, SUBcnst, DIVcnst, unbound | DIFFER: held exception, the model not asked |
+| `model_refuses_unbound` | kl0.py's `_num` back to `_int` | the same | FINDING |
+| `illegal_input_code_6` | rival: code 6 | the same | DIFFER: held W16 2 |
+| `regvar_gundf` | rival: the register holds the cell's own word {4, cell} | GVART | STOP at 0456 (DBGF) for the 24 variables |
+| `regvar_lundf` | rival: {5, cell} | (none) | not discriminated |
+| `nonvar_test_off` | the 0454 reading removed | GVART | the 18 STOP again |
+| `nonvar_as_gundf` | rival: an opaque term's tag is 4 | GVART | STOP at 0456 |
+| `gvart_form_x` | GVART back to 'x' | GVART | the 24 STOP |
+| `glist_form_off` | no get_list form | GLIST, seq, total, glist arms | |
+| `glist_uw_off` | 002a / 0032 not written | glist arms | gundf STOP |
+| `glist_cnd1_off` | 0034's carry not carried | glist arms | gundf STOP |
+| `glist_cnd1_borrow` | rival: borrow at 0034 | glist arms | DIFFER: the trail on the other arm |
+| `glist_list_tag_atom` | the expected bind tagged 1 | glist arms | DIFFER: the held words stamp 2 |
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
@@ -875,8 +1099,31 @@ and DIVcnst (the FINDING runs leave by 682c). New:
   get_nil's unbound set-up (KL1's ODPF 4 / ODPF 0 rules); nil = atom 0;
   the not-integer start of xy_imm and x_c8 (COND false). OURS: the
   dereference stand-in, cell and trail addresses, the boundary arms.
+- Fifth milestone: a register holds a variable as {ref 6, its cell}
+  (read from 0811 / 0812 / 0c00 / 0c14, not run); a non-variable is no
+  variable tag at 0454; get_list's form (get_nil's ODPF 0 rule), the list
+  tag 2, 0034's carry and 002a / 0032's unify_write (word-scoped); DFF as
+  the count of A registers written; the name `illegal_input` for W16 2,
+  and the trap for blt 44 / 47 and bound non-numbers. OURS: R02 as the
+  heap top, and its value.
 
 ## Next
+
+- get_list's lundf arm: does 002c's ALU read the MDR2 its own word loads
+  (the heap top) or the old one? Find a twin word in image 2 whose
+  reading ref/pu decided, or a run that discriminates. Then get_list's
+  40 samples, and `draw_box/7` past @59 (read mode: a bound list needs
+  Proj to give a Cons a list word).
+- GVARP (pmi 20, 2,289 samples): ACF 4 (Y in the environment frame).
+  The environment register is to be read from ALLOC's words (pmi 5f).
+  kl0.py has no addresses, so only a write-then-read pair on one Y
+  (GVARP then PVALP / GVALP in a `--seq` stretch) discriminates it, and
+  the workload must trace Y.
+- get_short_constant (pmi 29, 44): a KL0 form for a pool string, and the
+  code area in memory.
+- What DBGF does (0452, 0456; 86 words).
+
+## Next (at the fourth milestone)
 
 - Environment and choice-point frames (Y registers in memory: GVARP,
   PVALP, ALLOC, PROC, TRYM, RETRYM). Read, not run (fourth milestone):

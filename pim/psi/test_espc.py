@@ -957,7 +957,10 @@ end.'''
         self.assertEqual(K.deref(sol[1]).bits, K.Flt.of(-20.0).bits)
         self.assertEqual(len(self.call('neg', 4, -4)), 1)
         self.assertEqual(len(self.call('neg', 4, 4)), 0)
-        with self.assertRaises(K.Refusal):
+        # F6 fifth milestone (owner decision 2026-12-10): a non-number
+        # operand of blt 40-49 traps illegal_input (W16 2, as the held
+        # syspsi words for an unbound one; for blt 47 on an atom INFERENCE)
+        with self.assertRaises(K.Trapped):
             self.call('neg', K.Atom('a'), K.Var())
 
     def test_minus_held(self):
@@ -1685,7 +1688,11 @@ class Behaviour(unittest.TestCase):
         # list_index_buffer get_partial_contents/4: the held code stops
         # later (second/2 on a slot constant), the compiled code no longer
         # refuses ('both refused' 84 -> 83, 'refused held only' 0 -> 1)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 142, 'both refused': 83,
+        # F6 fifth milestone (kl0.py's illegal_input trap): the 18 rows of
+        # test_kl0 test_census (paragraph icons' get_code/4 and draw/6)
+        # trap on both sides ('both refused' 83 -> 65, 'same outcome' 142
+        # -> 160; espc.behave records an exception as kl0.census_row does)
+        self.assertEqual(dict(self.r['census']), {'same outcome': 160, 'both refused': 65,
                                                   'refused compiled only': 1, 'refused held only': 1})
 
 
@@ -3119,7 +3126,12 @@ end.''', 'simpos')
         # row, pimos_window_editor's inherited standard_editor
         # word_processor_mode/2, failure (integer/1 on the census's unbound
         # mode); nothing else: 1,597, 856 / 268 / 456
-        self.assertEqual((len(rows), out), (1597, {'success': 856, 'failure': 268, 'refused': 456, 'exception': 16,
+        # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
+        # non-number operand of blt 40-49 traps illegal_input, W16 2, as the
+        # held syspsi words; row by row against the tree before it): 1 row
+        # refused ('unbound argument') -> exception: pimscsi scsi_handler
+        # release_TMSG/2 (subtract on the census's unbound argument): 455 / 17
+        self.assertEqual((len(rows), out), (1597, {'success': 856, 'failure': 268, 'refused': 455, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3317,8 +3329,10 @@ end.''', 'simpos')
         # (2026-12-09): the 13 rows of test_fep_census, refused -> failure
         # here too: 913 / 291 / 375.  GRAPE (fuzclust, 2026-12-09): the one
         # row of test_fep_census, failure here too: 1,597, 913 / 292 / 375
-        self.assertEqual((len(rows), out), (1597, {'success': 913, 'failure': 292, 'refused': 375,
-                                                   'exception': 16, 'step limit': 1}))
+        # F6 fifth milestone: the one row of test_fep_census (scsi_handler
+        # release_TMSG/2, illegal_input), refused -> exception here too
+        self.assertEqual((len(rows), out), (1597, {'success': 913, 'failure': 292, 'refused': 374,
+                                                   'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
         # window M0: 111 -> 108 (the login requester's three rows, as in

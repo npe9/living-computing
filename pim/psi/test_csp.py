@@ -266,8 +266,16 @@ class Census(unittest.TestCase):
         # inherited rows and wait/1's would-suspend refused)
         # GOG (above, test_totals' 10 new and 21 moved rows): 3,834 / 1,369
         # / 5,732, step limit 29
-        self.assertEqual(dict(out), {'success': 3834, 'failure': 1369, 'refused': 5732, 'step limit': 29,
-                                     'exception': 1})
+        # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
+        # non-number operand of blt 40-49 traps 'illegal_input', W16 2, as
+        # the held syspsi words): 31 rows refused 'unbound argument' ->
+        # exception (an unbound operand of add 13, subtract 8, multiply 7,
+        # divide_with_remainder 3; csp_eyecon's draw_* 13, the music
+        # classes 7, performance_meter 3, the create/8 of six csp_* classes,
+        # csp_dummy_master_pe init/3, pseudo_pe_process initiate/4); row by
+        # row against the tree before it, nothing else moved: 5,701 / 32
+        self.assertEqual(dict(out), {'success': 3834, 'failure': 1369, 'refused': 5701, 'step limit': 29,
+                                     'exception': 32})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -318,7 +326,9 @@ class Census(unittest.TestCase):
         # +23, run +1, standin -2
         # GOG (2026-12-10, test_totals): run +6, artefact +25, standin -21
         # (time plus/3 stood in)
-        self.assertEqual(dict(cats), {'run': 5204, 'artefact': 5367, 'standin': 168, 'machine': 8,
+        # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
+        # test_totals): artefact -> run, 31
+        self.assertEqual(dict(cats), {'run': 5235, 'artefact': 5336, 'standin': 168, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -3315,6 +3315,22 @@ class Machine:
             raise Refusal('unbound argument' if isinstance(t, Var) else 'built-in', '%s on %r' % (what, t))
         return t
 
+    def _num(self, t, what):
+        """An integer operand of blt 40-49 (add .. divide_constant).  A
+        non-number takes the firmware's exception (owner decision,
+        2026-12-10, "recommended option": as decision 6 for overflow):
+        MEASURED on the held syspsi words for an unbound operand of
+        subtract, subtract_constant and divide_constant (ref/psi3
+        kl0_check, fifth milestone: 1134-1138 / 11a7 11ab 11ac 1143 / 11b1
+        11b3 11b4 test the tag for flt 0a and bflt 1a, write W16 := 2 and
+        enter 682c); the other kinds and a bound non-number (an atom, a
+        vector, ...) INFERENCE (the same not-integer arm).  A float stays
+        _int's refusal (a number; the float routines are not run)."""
+        t = deref(t)
+        if isinstance(t, int) or isinstance(t, Flt):
+            return self._int(t, what)
+        raise Trapped('illegal_input', '%s on %r' % (what, t))
+
     def _arith(self, code, off, a, b, c, val, what):
         if c != a:
             raise Refusal('operand', '%s with result register %d != %d: unwitnessed' % (what, c, a))
@@ -3417,7 +3433,7 @@ class Machine:
             self.x[c] = Flt.of(f[0] - f[1])
             self.nxt(code, off)
             return
-        self.x[c] = int32(self._int(self.x[a], 'subtract') - self._int(self.x[b], 'subtract'), 'subtract')
+        self.x[c] = int32(self._num(self.x[a], 'subtract') - self._num(self.x[b], 'subtract'), 'subtract')
         self.nxt(code, off)
 
     def op_multiply(self, code, off, a, b, c, v):
@@ -3428,7 +3444,7 @@ class Machine:
             self.x[c] = Flt.of(f[0] * f[1])
             self.nxt(code, off)
             return
-        self.x[c] = int32(self._int(self.x[a], 'multiply') * self._int(self.x[b], 'multiply'), 'multiply')
+        self.x[c] = int32(self._num(self.x[a], 'multiply') * self._num(self.x[b], 'multiply'), 'multiply')
         self.nxt(code, off)
 
     def op_divide(self, code, off, a, b, c, v):
@@ -3443,7 +3459,7 @@ class Machine:
             self.x[c] = Flt.of(f[0] / f[1])
             self.nxt(code, off)
             return
-        x, y = self._int(self.x[a], 'divide'), self._int(self.x[b], 'divide')
+        x, y = self._num(self.x[a], 'divide'), self._num(self.x[b], 'divide')
         self.x[c] = trunc_div(x, y, 'divide')
         self.nxt(code, off)
 
@@ -3466,7 +3482,7 @@ class Machine:
         # trunc_div's, the held divide's (blt 43 / 49, MEASURED), so a zero
         # divisor and -2**31 / -1 trap as there (INFERENCE for blt 44: its
         # own words are not run, ref/psi3 has no form for it)
-        x, y = self._int(self.x[a], 'divide_with_remainder'), self._int(self.x[b], 'divide_with_remainder')
+        x, y = self._num(self.x[a], 'divide_with_remainder'), self._num(self.x[b], 'divide_with_remainder')
         ext = self.operand(code, off)
         if ext[1] != 0x00 or ext[3] & 0xffffff:
             raise Refusal('code', '%s @%x: divide_with_remainder extension cell %r unwitnessed' % (code.id, off, ext))
@@ -3488,27 +3504,27 @@ class Machine:
             self.x[b] = Flt.of(-x.value)
         else:
             # -(-2**31) traps (decision 6; INFERENCE: blt 47's words not run)
-            self.x[b] = int32(-self._int(x, 'minus'), 'minus')
+            self.x[b] = int32(-self._num(x, 'minus'), 'minus')
         self.nxt(code, off)
 
     def op_add_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (bar_v.esp:384 `45 00 01 06`, step 3d)
-        self.x[c] = int32(self._int(self.x[a], 'add') + b, 'add_constant')
+        self.x[c] = int32(self._num(self.x[a], 'add') + b, 'add_constant')
         self.nxt(code, off)
 
     def op_subtract_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (as_pred.esp:254-256 `46 04 0b 00`, step 3d)
-        self.x[c] = int32(self._int(self.x[a], 'subtract') - b, 'subtract_constant')
+        self.x[c] = int32(self._num(self.x[a], 'subtract') - b, 'subtract_constant')
         self.nxt(code, off)
 
     def op_multiply_constant(self, code, off, a, b, c, v):
         # R != A is witnessed (step 3g: p_hwin.esp:233 `Y=<(Height*2)`,
         # paragraph##scroll_bar_icon $or$0/3 @282 `48 00 02 03`)
-        self.x[c] = int32(self._int(self.x[a], 'multiply') * b, 'multiply_constant')
+        self.x[c] = int32(self._num(self.x[a], 'multiply') * b, 'multiply_constant')
         self.nxt(code, off)
 
     def op_divide_constant(self, code, off, a, b, c, v):
-        x = self._int(self.x[a], 'divide')
+        x = self._num(self.x[a], 'divide')
         # R != A is witnessed (c_grade_ex.esp:26 `49 00 0a 07`, step 3e).
         # Decision 6 (2026-12-08): truncated toward zero, a zero constant
         # trapping, as the held words (MEASURED on syspsi 11b1 -> 1489,
@@ -3618,7 +3634,7 @@ class Machine:
             self.x[c] = Flt.of(f[0] + f[1])
             self.nxt(code, off)
             return
-        self.x[c] = int32(self._int(self.x[a], 'add') + self._int(self.x[b], 'add'), 'add')
+        self.x[c] = int32(self._num(self.x[a], 'add') + self._num(self.x[b], 'add'), 'add')
         self.nxt(code, off)
 
     def op_integer_to_floating_point(self, code, off, a, b, c, v):
@@ -4545,7 +4561,12 @@ class Trapped(Raised):
     integer_overflow / integer_zero_division, docs/wp5_evidence.md).
     What SIMPOS's handler does after 682c is not modelled: like Raised,
     nothing catches it (OURS)."""
-    CODES = {'integer_overflow': 6, 'integer_zero_division': 9}
+    # 'illegal_input' (W16 2, fifth milestone): a non-number operand of
+    # blt 40-49.  The name is INFERENCE (PIMOS's language-defined
+    # exception for a built-in's wrong-type argument, docs/wp5_evidence.md);
+    # no PSI source names code 2 (PIM/m's firmware numbering in held
+    # excpt_tbl.kl1 is another: illegal_input 0, integer_overflow 3)
+    CODES = {'integer_overflow': 6, 'integer_zero_division': 9, 'illegal_input': 2}
 
     def __init__(self, kind, detail):
         Raised.__init__(self, (kind, detail))

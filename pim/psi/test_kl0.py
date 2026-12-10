@@ -1738,7 +1738,15 @@ class Census(unittest.TestCase):
         # up_down_icon code/4 refused -> success; scsi_common_if create/3
         # and create/4 refused -> failure; list_index_buffer
         # get_partial_contents/4 stops later (second/2 on a slot constant)
-        self.assertEqual(out, {'refused': 183, 'success': 332, 'failure': 14, 'step limit': 1})
+        # F6 fifth milestone (owner decision 2026-12-10: a non-number
+        # operand of blt 40-49 traps illegal_input, W16 2, as the held
+        # syspsi words; row by row against the tree before it): 18 rows
+        # refused 'unbound argument' -> exception, all paragraph icons:
+        # get_code/4 (subtract, 10) and draw/6 (subtract 5, divide_with_
+        # remainder 2, divide_constant 1) - the rows ref/psi3's 16 FINDING
+        # samples came from
+        self.assertEqual(out, {'refused': 165, 'success': 332, 'failure': 14, 'step limit': 1,
+                               'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
