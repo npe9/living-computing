@@ -1254,10 +1254,14 @@ arms end at 0032 above the boundary and push the trail at 0033 below it.
 
 ### Injections (`--injections`, OBSERVED 2026-12-10)
 
-INJ_COUNT_LINE
+77 injections, 72 caught. Not caught:
+- `no_scope_guard`, `ntos_cnd1_borrow`, `opaque_guard_off` and
+  `regvar_lundf`, as before;
+- `dbgf_raise`: no sample reaches 0452 / 0456.
 
-18 sets re-observed. Every injection that moves get_list's arms now also
-moves the GLIST row. `seq` changes: it moves for `uw_off`,
+23 sets re-observed. Every injection that moves get_list's arms now also
+moves the GLIST row; kl1_store, blt_class0, regvar_gundf, nonvar_test_off
+and nonvar_as_gundf also move GVARP (0450 is get_variable_t's 0454 test). `seq` changes: it moves for `uw_off`,
 `glist_uw_off` and `mul_cnd1_off` (get_list @59 no longer ends), and no
 longer for `seed_stale_off` and `gnil_row_entry` (the lockstep seeds).
 
