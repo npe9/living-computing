@@ -10,8 +10,8 @@ instruction pimm.py refuses, this refuses with the same text; one this
 port does not have stops the run loud ("Not ported" below). One
 departure, deliberate and OURS (S4): a stale hook of a goal parked on a
 stopped or exhausted shoen wakes nothing here (`src/machine.rs`
-bind_base), where pimm.py would wake it; it never fires on pimm.py's
-schedule ("Threads (S4)" below).
+bind_base), where pimm.py would wake it; it fired in no deterministic
+run measured ("Threads (S4)" below).
 
 Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (S2 ported
 `9643c2a9`; S0 added only the `merger_tail_other` hook, ported) and
@@ -456,12 +456,14 @@ shoen's release queued it a second time. Now a SUSPENDED goal found on
 a parked list of its shoen chain is not woken; the PE counts the path
 `a stale hook of a parked goal wakes nothing`. pimm.py and pimm_pe.py
 keep the bug (`ref/pimm` is not edited); this is the one place the
-port departs from them. It never fires on their schedule: M1-M6, S0's
+port departs from them. It fired in no deterministic run measured: M1-M6, S0's
 pins and the 138 oracle-suite programs are identical after it (below),
-and a read-only probe of `pimm.Machine.bind` (scratch) counted 0 such
+and a read-only probe of `pimm.Machine.bind` (`stale_probe.py`) counted 0 such
 wakes in `lockstep_shoen.py`, `lockstep_shoen2.py` and
 `lockstep_shoen3.py --reference` (74, 90 and 230 binds of a hooked
-variable). VPIM (HELD-SOURCE, `vpim.tar.Z`
+variable; its positive control: 16, 11 and 36 parks, every one found
+on its parked list by the probe's lookup). Not measured: MENDELS, the
+SIMPOS apps, the `ref/pu`/`ref/pimf` lockstep. VPIM (HELD-SOURCE, `vpim.tar.Z`
 `src/functions/f_reduce_susp_resume.psl.c` f_WakeUpProcess_Sub, the
 MHOOK case, line 1013) wakes a goal waiting on several variables
 through one suspension flag, swapped to EOL by the first wake
@@ -480,8 +482,8 @@ over N = 1, 2, 4, 8, 16 (M6: 6 PEs). Every run gave its answer (nq8
 `92`, nq12 `14200`, nq13 `73712`, M5 `Shell>> `, M6 `unsat`) and met
 every check of the judge (`pe_threads.py`'s header), WEC included:
 3,800 quiescences WEC-checked. The stale-hook path fired in 3 of the 20
-threaded M6 runs (once each, all `unsat`), in no seeded run and in no
-other program.
+threaded M6 runs (once each, all `unsat`) and in no seeded M6 run;
+not in any nq run (their judge counts it); M5's runs do not count it.
 
 **Injections** (`pe_threads.py --injections WORK`, OBSERVED, every run
 on threads; the runner's INJECTIONS table has the detail):
@@ -492,8 +494,8 @@ on threads; the runner's INJECTIONS table has the detail):
 | `lost_wake` | a sender does not wake a sleeping receiver | the same | 6 of 6, the watchdog's stall |
 | `racy_count` | the count updated as load, yield, store | the same | 6 of 6: 5 stalls, 1 run ended early with 32 goals waiting |
 | `no_quiet_wait` | PE 0 ends the run when it is idle | the same | 6 of 6, the answer |
-| `wec_read_kept` | a `%read` of a black import keeps all its WEC | the same | 6 of 6: WEC anomalies, then a refusal |
-| `wec_not_halved` | a black ID passed on with all but one of its WEC | the same; M6 too | 0 of 6 each: NOT REACHED (S3's M3 catches it) |
+| `wec_read_kept` | a `%read` of a black import keeps all its WEC | the same | 6 of 6: the System's `more WEC returned than given` anomalies, then a `%read` refused at a released export, no answer (not the quiescence WEC check: no injection here is caught by that check itself) |
+| `wec_not_halved` | a black ID passed on with all but one of its WEC | the same; M6 too | 0 of 6 each: NOT CAUGHT. The fault conserves WEC (it sends `wec - 1` and keeps 1), so no conservation check or answer sees it; reach under threads not measured (its path is in none of S0's pinned runs). S3's M3 catches it by byte-identical stdout |
 | `stale_wake` | the fix above undone | M6, 6 PEs, 24 runs | 2 of 24, the spin report |
 
 `tests/quiet.rs` (`cargo test`, no checkpoint) drives the network and

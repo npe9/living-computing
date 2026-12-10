@@ -320,12 +320,15 @@ def run_all(jobs, budget, blob, loaded):
 #   racy_count      6 of 6: 5 the stall, 1 a run that ended early (the
 #                   count reached 0 with 32 goals waiting, in the boot)
 #   no_quiet_wait   6 of 6, the answer wrong or missing
-#   wec_not_halved  0 of 6 on nq12, and 0 of 6 on M6 (6 PEs): NOT REACHED.
-#                   Its path ('black ID passed on, half its WEC') is in
-#                   none of S0's pinned runs; S3's M3 catches it
-#                   (pe_inject.py)
+#   wec_not_halved  0 of 6 on nq12, and 0 of 6 on M6 (6 PEs): NOT CAUGHT.
+#                   The fault conserves WEC (sends wec - 1, keeps 1), so
+#                   no conservation check or answer can see it; whether
+#                   threads reach its path ('black ID passed on, half its
+#                   WEC') was not measured (it is in none of S0's pinned
+#                   runs).  S3's M3 catches it by byte-identical stdout
 #   wec_read_kept   6 of 6: 'more WEC returned than given' anomalies, then
-#                   a %read refused at a released export, no answer
+#                   a %read refused at a released export, no answer (the
+#                   quiescence WEC check itself caught no injection)
 #   stale_wake      2 of 24 (runs 1 and 19), each the spin report (one PE,
 #                   50M goal switches with no reduction, its ready queue
 #                   one goal in a cycle), Result missing; 2 of 16 before
@@ -341,7 +344,7 @@ INJECTIONS = {
     'wec_not_halved': (('src/pe.rs',
                         '            let half = wec >> 1;\n            self.imp_mut(cell.v)?.wec = Some(wec - half);',
                         '            let half = wec - 1;\n            self.imp_mut(cell.v)?.wec = Some(wec - half);'),
-                       ('nq12', 8, 6), '0 of 6, NOT REACHED (M6: 0 of 6 too)'),
+                       ('nq12', 8, 6), '0 of 6, NOT CAUGHT: conserves WEC (M6: 0 of 6 too)'),
     # a %read of a black import sends half its WEC but keeps all of it
     'wec_read_kept': (('src/pe.rs',
                        '                let half = wec >> 1;\n                ent.wec = Some(wec - half);',
