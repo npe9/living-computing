@@ -209,8 +209,8 @@ _PUNCT_INV = {v: k for k, v in P.PUNCT.items()}
 #     24); the named keys without an ASCII code at 16#8001.., pf#N at
 #     16#8100 + N.  A held program compares them only with each other, so
 #     only their distinctness matters to it.
-#   - meta#, control_meta#, keypad# and the modified pf families stay
-#     refused (no caller on a milestone's route).
+#   - the modified pf families stay refused (no caller on a milestone's
+#     route); meta#, control_meta# and keypad# since EUODHILOS (below).
 MOUSE_NAMES = ('l', 'll', 'm', 'mm', 'r', 'rr')
 KEY_CODES = {'bell': 7, 'bs': 8, 'tab': 9, 'lf': 10, 'cr': 13, 'esc': 27, 'del': 127,
              'up': 0x8001, 'down': 0x8002, 'left': 0x8003, 'right': 0x8004,
@@ -229,7 +229,20 @@ def key_constant(family, b):
         return ('int', PF_BASE + int(b[1]))
     if family == 'control' and b[0] == 'str' and len(b[1]) == 1 and 0x40 <= ord(b[1].upper()) <= 0x5f:
         return ('int', ord(b[1].upper()) & 0x1f)
+    # EUODHILOS (IFS No.28, 2026-12-10): keypad#"c" (the ten-key pad,
+    # DEF/def.esp:441-444 compares `keypad#"0" =< Code, Code =< keypad#"9"`,
+    # so the digits are in order) and meta#"c" (DB/db3.esp:649
+    # `:execute_command(Editor,meta#"<")`, the software keyboard's tables)
+    # and control_meta#"c" (the software keyboard's key list, vkey_window
+    # get_key_list/4) are integers, the family's base + the character's
+    # code.  OURS values (no table is held; as for key#), distinct from the
+    # others.
+    if family in MODIFIED_BASE and b[0] == 'str' and len(b[1]) == 1 and ord(b[1]) < 0x80:
+        return ('int', MODIFIED_BASE[family] + ord(b[1]))
     return None
+
+
+MODIFIED_BASE = {'keypad': 0x8200, 'meta': 0x8300, 'control_meta': 0x8400}
 
 
 def jis_code(c):

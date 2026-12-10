@@ -51,8 +51,35 @@ def archive():
 
 
 def text(member):
+    """the member's text, with REPAIRS applied (each asserted to apply once)"""
     import espc
-    return espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    t = espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    for (m, line, old, new) in REPAIRS:
+        if m == member:
+            lines = t.split('\n')
+            assert lines[line - 1] == old, (member, line, lines[line - 1])
+            lines[line - 1] = new
+            t = '\n'.join(lines)
+    return t
+
+
+# Held-source defects a compiler cannot read past, each repaired here (OURS,
+# FINDING: the 1992 compiler's output of these classes is not held, so it
+# is not known how they were built; the defects are in the archive's text):
+#   - DEF/def.esp:97 `end` with no period before `class
+#     ras_with_font_key_assignment`: without it espc drops ras_axiom_editor
+#     and ras_with_font_key_assignment (the census's "missing" class);
+#   - DEF/def.esp:887 and WFFED/wffed2.esp:1652 `!` followed by a goal with
+#     no comma (as_special_pr get_print_lines2/4, kk_undo kmelt1/3).
+REPAIRS = (
+    ('DEF/def.esp', 97, 'end', 'end.'),
+    ('DEF/def.esp', 887, '            ( R = 0,!', '            ( R = 0,!,'),
+    ('WFFED/wffed2.esp', 1652, '            ; vector_element(L,0,E1),string(E1,L1,8)),!',
+     '            ; vector_element(L,0,E1),string(E1,L1,8)),!,'),
+)
+# The classes the archive lacks, RECONSTRUCTED (labelled in each file's
+# head), compiled into the package with the held ones, after them
+RECONSTRUCTED = os.path.join(HERE, 'euod_esp')
 
 
 def sources():
@@ -79,6 +106,12 @@ def compile_package():
             if nerr and not any(x.startswith(name) for x in rep['dropped']):
                 rep['dropped'].append('%s: %d items not parsed' % (name, nerr))
             defs += d
+        for f in sorted(os.listdir(RECONSTRUCTED)):
+            if f.endswith('.esp'):
+                with open(os.path.join(RECONSTRUCTED, f), 'rb') as fh:
+                    d, nerr = espc.parse_text(espc.esplex.decode(fh.read())[0], f)
+                assert not nerr and not espc.source_refusals(d, f), f
+                defs += d
         last = {}
         for i, d in enumerate(defs):
             if d['kw'] == 'class':
@@ -93,7 +126,242 @@ def compile_package():
     return _COMPILED
 
 
+HOME = '>sys>user>pmpsi>euod'                      # the "ras" directory (OURS place, under me:)
+DEFINE = '"ras"   := [ "me:euod" ]'                 # INSTALL 2 (HELD name, OURS place)
+MENU_ITEM = '{"EUODHILOS", euodhilos}'              # INSTALL 2 (HELD item and class name)
+FONTS = ('font.font', 'icon.font', 'ifr_icon.font', 'key_font.font')
+
+
+def login_com_text(held):
+    """this session's login.com (INSTALL 2): the define after the held last
+    one, `package :- euodhilos.` for the held `package :- user.`, the item
+    after the second column's last (OURS places)"""
+    last = '"pimos" := [ ">sys>csp>PIMOS.DIR"]'
+    anchor = '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}'
+    pkg = 'package :- user .'
+    assert held.count(last) == 1, 'login.com: the last define moved'
+    assert held.count(anchor) == 1, 'login.com: the second column\'s last item moved'
+    assert held.count(pkg) == 1, 'login.com: the package line moved'
+    held = held.replace(last, last + ',\n        ' + DEFINE)
+    held = held.replace(pkg, 'package :- %s .' % PACKAGE)
+    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
+
+
+def place_file(m, path, name, data):
+    """the bytes DATA placed as PATH>NAME version 1 (a binary file, as
+    fuzclust.place_font places a font; OURS)"""
+    import kl0 as K
+    import simpos_fs as FS
+    import txtstrct
+    d = txtstrct.directory(m, path)
+    FS.PLACED[path + '>' + name] = data
+    f = K.make_instance(m, 'simpos##binary_file')
+    m.set_slot(f, 'name', K.Str(name))
+    m.set_slot(f, 'version', 1)
+    m.set_slot(f, 'size', len(data))
+    m.set_slot(f, 'full_name', K.Str('%s>%s.1' % (path, name)))
+    m.set_slot(f, 'directory', d)
+    m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))
+
+
+def f822_of(data):
+    """The held .font DATA (the archive's Font/*.font, "in PSI-II font file
+    format", INSTALL 4, HELD) as an f822 font for the device model
+    (winfb.Font).  The layout, MEASURED on the four held files (each
+    accounts for its size exactly, icon.font with 206 bytes over): 16
+    32-bit header words, w2 records in strip A (w3 dots wide), then w5 in
+    strip B (w6 wide), both w4 rows; 8-word records (code, x, y, w, h,
+    bias, 0, 0), x counted in the record's own strip; then strip A's rows,
+    strip B's, each row a whole number of 16-bit words.  This is not
+    GRAPE's layout (fuzclust.f822_of: w0 rows).  OURS: a conversion of the
+    layout only (the strips stacked, as fuzclust.f822_of stacks them);
+    the records and every dot are the held file's."""
+    import struct
+    w = struct.unpack('>16I', data[:64])
+    na, wa, rows, nb, wb = w[2], w[3], w[4], w[5], w[6]
+    rec = struct.unpack('>%dI' % (8 * (na + nb)), data[64:64 + 32 * (na + nb)])
+    recs = [list(rec[8 * i:8 * i + 8]) for i in range(na + nb)]
+    off = 64 + 32 * (na + nb)
+    strips = []
+    for wid in (wa, wb):
+        stride = (wid + 15) // 16 * 2
+        strips.append((wid, off, stride))
+        off += rows * stride if wid else 0
+    assert off <= len(data), 'f822_of: the strips run past the file'
+    width = max(1, wa, wb)
+    wpr = (width + 15) // 16
+    bitmap, out = [], []
+    for k, (wid, o, stride) in enumerate(strips):
+        for j in range(rows if wid else 0):
+            v = int.from_bytes(data[o + j * stride:o + (j + 1) * stride], 'big')
+            v <<= wpr * 16 - stride * 8
+            bitmap += [(v >> (16 * (wpr - 1 - i))) & 0xffff for i in range(wpr)]
+    nstrip = 2 if wb else 1
+    for i, (code, x, y, gw, gh, bias, _a, _b) in enumerate(recs):
+        band = 0 if i < na else rows
+        out.append([code & 0xffff, x, y + band, gw, gh, bias, 0, 0])
+    tall = max([r[4] for r in out] or [1])
+    wide = max([r[3] for r in out] or [1])
+    head = [0xf822, tall, tall, tall, len(out), width, rows * nstrip] + [0] * 6 + \
+        [wide, tall, 0, wide] + [0] * 4
+    words = head + [x for r in out for x in r] + bitmap
+    return struct.pack('>%dH' % len(words), *words)
+
+
+def install(m):
+    """INSTALL 1-4 on machine M"""
+    import chal
+    import mendels
+    import simpos_fs as FS
+    import txtstrct
+    ts, rep = compile_package()
+    if not hasattr(m, 'catalogue'):
+        m.catalogue = {}
+    for t in ts:                                    # 1, 3: the package, catalogued and saved
+        m.lib.add(t)
+        m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    f = chal.file_entry(m, 'login.com')             # 2
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+    mendels.install_fonts(m)
+    for name in FONTS:                              # README: the Font directory
+        place_file(m, HOME + '>Font', name, f822_of(archive()['Font/' + name]))
+    txtstrct.directory(m, HOME + '>THEORY')         # README: THEORY (no theory data held)
+    import kl0 as K
+    K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'directory', 2)] = theory_names
+    K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'make_theory_directory', 2)] = \
+        make_theory_directory
+
+
+def _theory_dir(m):
+    import kl0 as K
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    d = m.fs_lookup(root, 'ras:THEORY', 0)
+    if d is None:
+        raise K.Refusal('simpos', 'euodhilos: ras:THEORY not found')
+    return d
+
+
+def theory_names(m):
+    """:directory(#euodhilos_theory, ^Names) -- the names of the
+    directories in ras:THEORY, as strings (OURS, euod_esp/euodhilos.esp)"""
+    import kl0 as K
+    out = []
+    t = K.deref(m.get_slot(_theory_dir(m), 'entries'))
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        if K.deref(e.args[1]).cid == 'simpos##directory':
+            out.append(K.Str(K.deref(e.args[0]).text))
+        t = K.deref(t.args[1])
+    lst = K.NIL
+    for x in reversed(sorted(out, key=lambda x: x.text)):
+        lst = K.Cons(x, lst)
+    return m.proceed() if m.unify(m.x[0], lst) else m.fail()
+
+
+def make_theory_directory(m):
+    """:make_theory_directory(#euodhilos_theory, Name) -- ras:THEORY>Name
+    made (OURS, euod_esp/euodhilos.esp)"""
+    import kl0 as K
+    name = K.deref(m.x[0])
+    if not isinstance(name, K.Str):
+        raise K.Refusal('simpos', 'make_theory_directory/2 of %r' % (name,))
+    d = _theory_dir(m)
+    if m.fs_walk(d, name.text) is None:
+        full = K.deref(m.get_slot(d, 'full_name')).text
+        sub = K.new_instance(m.lib, 'simpos##directory', m)    # at run time: no m.reset
+        m.set_slot(sub, 'name', K.Str(name.text))
+        m.set_slot(sub, 'full_name', K.Str(full + '>' + name.text))
+        m.set_slot(sub, 'entries', K.NIL)
+        m.set_slot(sub, 'parent', d)
+        m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name.text), sub]), m.get_slot(d, 'entries')))
+    return m.proceed()
+
+
+# ---------------------------------------------------------------- the session
+SYSTEM_MENU = (640, 560)
+POS = {                         # MEASURED on the drawn screens (--png)
+    'euod_item': (977, 637),
+    'new': (60, 28),                # the LOGIC menu's ** new ** (euod_2_euod.png)
+}
+SESSION = [('new', ['click l %d %d' % POS['new'], 'quiet']),
+           ('name', ['click l 400 260', 'quiet', 'type pred', 'key enter', 'quiet'])]
+ROUTES = {'start': SESSION}
+
+
+def script(upto=None, route='start'):
+    """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+           ('euod', ['click l %d %d' % POS['euod_item'], 'quiet'])] + ROUTES[route]
+    if upto:
+        names = [n for n, _ in out]
+        if upto in names:
+            out = out[:names.index(upto) + 1]
+    return out
+
+
+def run(upto=None, route='start'):
+    """Run the session (fuzclust.run's form).  -> (session, stop, {stage:
+    frame rows})"""
+    import simpos_live as SL
+    import tutorial
+    events, t, pos, marks = [], 0, None, []
+    for name, lines in script(upto, route):
+        ev, t, pos = tutorial.compile_lines(lines, t, pos)
+        events += ev
+        marks.append((len(events), name))
+    inp = SL.Input()
+    sess = SL.Session(SL.Screen(None))
+    install(sess.m)
+    frames = {}
+    pending = list(marks)
+    state = {'i': 0}
+
+    def next_batch():
+        while pending and pending[0][0] <= state['i']:
+            name = pending.pop(0)[1]
+            frames[name] = list(sess.dev.frame.rows)
+            say('stage %s' % name)
+        while state['i'] < len(events):
+            ev = events[state['i']]
+            state['i'] += 1
+            if ev[1] == 'Q':
+                return inp.quiet(ev[0])
+            inp.take(ev)
+        while pending:
+            frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+        return None
+    stop = sess.run(next_batch)
+    while pending:
+        frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+    return sess, stop, frames
+
+
+def where(sess):
+    import disc
+    return disc.where(sess)
+
+
 def main(argv):
+    if argv and argv[0] == 'run':
+        import tutorial
+        upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'start'
+        sess, stop, frames = run(upto, route)
+        print('stop:', stop)
+        if '--report' in argv:
+            import json
+            dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
+            r = dict(stages=list(frames), where=where(sess), dots=dots)
+            print('report: ' + json.dumps(r, ensure_ascii=False))
+            return 0
+        for w in where(sess)[:8]:
+            print('  at', w)
+        if '--png' in argv:
+            out = argv[argv.index('--png') + 1]
+            os.makedirs(out, exist_ok=True)
+            for i, name in enumerate(frames):
+                tutorial.png(frames[name], os.path.join(out, 'euod_%d_%s.png' % (1 + i, name)))
+        return 0
     if argv and argv[0] == 'compile':
         ts, rep = compile_package()
         print('%d classes, %d dropped, %d failed, %d refused, %d replaced' % (

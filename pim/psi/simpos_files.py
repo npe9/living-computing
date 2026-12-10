@@ -22,6 +22,9 @@ expunge), and expunge/1 empties that list.
 import re
 
 LABELS = {
+    ('simpos##directory', 'instance', 'find_with_wildcard', 3):
+        'INTERPOLATED (selector and order HELD-SOURCE EUODHILOS DB/db1.esp:276-283, 974-985, 1265-1268; '
+        'the element {Fname, _} USAGE; the second element the file object OURS; body OURS)',
     ('simpos##directory', 'instance', 'delete_with_wildcard', 3):
         'INTERPOLATED (selector and order HELD, pimos_directory delete/4 @e8-ef; body OURS)',
     ('simpos##directory', 'class', 'delete', 4):
@@ -402,6 +405,28 @@ def install(models, K):
             old = m.get_slot(d, 'deleted')
             m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(K.deref(old), K.Cons) else [])))
         return m.proceed() if m.unify(m.x[1], as_list([K.deref(e.args[1]) for e in gone])) else m.fail()
+
+    def find_with_wildcard(m):
+        """:find_with_wildcard(Dir, Wildcard, ^Files) -- EUODHILOS
+        (2026-12-10).  HELD-SOURCE call sites: DB/db1.esp read_derived_rule/3
+        (:276-283, "*.drv"), read_proof/3 (:974-985, "*.prf"), read_theorem
+        (:1265-1268, "*.thm" and "*.thmn"): Dir from retrieve/4 on
+        ras:THEORY>Name, each element taken as {Fname, _} with Fname a file
+        name (`:ident(#name,Fname,Name)`, `:append(#pathname,Dir,Fname,F)`).
+        OURS: the files whose name matches (wildcard_match), newest version
+        once each, in the entries' order; the second element is the file
+        object (not evidenced); [] when none matches."""
+        d = directory(m, 2)
+        pat = string_arg(m, 0, 'find_with_wildcard/3 wildcard')
+        seen, out = set(), []
+        for e in items(m.get_slot(d, 'entries')):
+            node = K.deref(e.args[1])
+            name = K.deref(e.args[0]).text
+            if node.cid == 'simpos##binary_file' and name not in seen and \
+                    wildcard_match(pat, name, m.get_slot(node, 'version')):
+                seen.add(name)
+                out.append(K.Vec([K.Str(name), node]))
+        return m.proceed() if m.unify(m.x[1], as_list(out)) else m.fail()
 
     def class_delete(m):
         """:delete(#directory, Obj, Pathname, FullPathname) -- the MENDELS
@@ -1007,6 +1032,7 @@ def install(models, K):
         (('simpos##standard_input_file', 'instance', 'getb', 3), input_getb),
         (('simpos##standard_input_file', 'instance', 'getl', 2), input_getl),
         (('simpos##standard_input_file', 'instance', 'end_of_input', 1), input_end),
+        (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
         (('simpos##directory', 'class', 'delete', 4), class_delete),

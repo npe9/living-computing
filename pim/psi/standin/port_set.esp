@@ -1,0 +1,34 @@
+% SCAFFOLDING stand-in for SIMPOS's class `port_set`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
+% `port_set` is printed or held as source; docs/simpos/required/
+% classes.tsv has it at tier D (one program, EUODHILOS; that it is a
+% SIMPOS class at all is INFERENCE from its name beside `port` and
+% `stream_set`, and from the held program's use of it as a library
+% class).  EUODHILOS (IFS No.28), 2026-12-10.
+%
+% HELD-SOURCE callers (EUODHILOS DB/db3.esp:845-877, ras_with_portset):
+% initialize_portset/1 `:create(#port_set,PortSet)`; add_port/2 makes a
+% port, `:connect(Port0,Port1)` it to the editor's port and
+% `:add(Obj!port_set,Port0)`; receive_loop/1 `:receive(PortSet,Message)`
+% in a repeat until the message's command is exit.  So the set receives
+% what any of its ports receives, and waits while none has a message.
+%
+% INFERENCE: a port is a stream (port nature channel, channel nature
+% stream: TM-100 Figs. 3.7-3.8, PRINTED, port.esp and channel.esp), so a
+% set of ports is a stream_set of them (stream_set.esp: get/2 takes the
+% next object of any stream of the set, waiting on all of them).
+% receive/2 is that get/2.  The message's sender is not asked for here
+% (channel receive/3's third argument: not stood in).
+% LABEL: INFERENCE (as above; bodies OURS)
+
+class port_set has
+
+nature stream_set;
+
+instance
+
+% :receive(Set, ^Message) -- the next message on any port of the set
+% (DB/db3.esp:860)
+:receive(Set, Message) :- :get(Set, Message);
+
+end.
