@@ -1,0 +1,146 @@
+//! The checkpoint-free check of the N-PE System (S3, quick_checks-safe):
+//! tests/tiny.rs's 10! loop, built cell by cell, on every PE of a
+//! System; the round-robin, the randomized schedule, and the Python
+//! dict order the protocol depends on (src/pyd.rs).
+
+use pimnative::json;
+use pimnative::pe::System;
+use pimnative::pyd::PyDict;
+use pimnative::snapshot::{blank, build_static};
+use pimnative::word::*;
+
+const LOAD: u32 = 0xE000_0000;
+const SIZE: u32 = 1 << 20;
+
+fn ins(op: u32, x: u32, y: u32, z: u32) -> W {
+    w(0x23, op << 24 | x << 16 | y << 8 | z)
+}
+
+fn ins16(op: u32, x: u32, c16: i32) -> W {
+    w(0x23, op << 24 | x << 16 | (c16 as u32 & 0xffff))
+}
+
+const PUT_INTEGER: u32 = 49;
+const TRY_ME_ELSE: u32 = 104;
+const WAIT_INTEGER: u32 = 161;
+const DISPLAY_CONSOLE: u32 = 127;
+const PROCEED: u32 = 96;
+const MULTIPLY: u32 = 246;
+const SUBTRACT: u32 = 245;
+const JUMP: u32 = 103;
+
+/// k! to the console
+fn program(k: i32) -> Vec<W> {
+    vec![
+        ins16(PUT_INTEGER, 0, k),
+        ins16(PUT_INTEGER, 1, 1),
+        ins16(PUT_INTEGER, 2, 1),
+        ins16(TRY_ME_ELSE, 0, 2),
+        ins16(WAIT_INTEGER, 0, 0),
+        ins(DISPLAY_CONSOLE, 1, 0, 0),
+        ins(PROCEED, 0, 0, 0),
+        ins(MULTIPLY, 1, 0, 1),
+        ins(SUBTRACT, 0, 2, 0),
+        ins16(JUMP, 0, -8),
+    ]
+}
+
+fn machine(code: Vec<W>) -> Box<pimnative::machine::Machine> {
+    let mut key = String::new();
+    for (op, n) in [(PUT_INTEGER, "put_integer"), (TRY_ME_ELSE, "try_me_else"), (WAIT_INTEGER, "wait_integer"),
+                    (DISPLAY_CONSOLE, "display_console"), (PROCEED, "proceed"), (MULTIPLY, "multiply"),
+                    (SUBTRACT, "subtract"), (JUMP, "jump")] {
+        if !key.is_empty() {
+            key.push(',');
+        }
+        key.push_str(&format!("\"35:{}\":\"{}\"", op, n));
+    }
+    let names = json::parse(&format!("{{\"key\":{{{}}},\"atom\":{{}},\"functions\":{{}},\"optab\":{{}}}}", key));
+    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
+    for n in 0..=TO_PROCESSOR_MAX {
+        stubs.push_str(&format!(",\"$to_processor{}\":{{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}}", n));
+    }
+    let stubs = json::parse(&format!("{{{}}}", stubs));
+    let n = code.len() as u32;
+    let mut mem = vec![0u64; SIZE as usize];
+    for (i, c) in code.iter().enumerate() {
+        mem[i] = 1 << 63 | (c.t as u64) << 32 | c.v as u64;
+    }
+    let st = build_static(LOAD, code, n, &stubs, &names);
+    Box::new(blank(st, SIZE, mem, LOAD + HEAP))
+}
+
+/// a System of n PEs, PE k computing (10 - k)!, one goal each
+fn system(n: usize) -> System {
+    let mut pes = vec![];
+    for k in 0..n {
+        let mut m = machine(program(10 - k as i32));
+        m.spawn(0, &[]).unwrap();
+        pes.push(m);
+    }
+    System::new(pes, &[])
+}
+
+fn fact(k: u32) -> u32 {
+    (1..=k).product()
+}
+
+#[test]
+fn every_pe_runs_its_goal_in_the_round_robin() {
+    let mut s = system(3);
+    let sw = s.run(1, 1_000_000, None).unwrap();
+    for k in 0..3 {
+        let m = &s.pes[k];
+        let f = fact(10 - k as u32);
+        assert_eq!(m.csp, vec![(m.instructions - 1, format!("C {:02x}{:08x}", INT, f))], "PE {}", k);
+        assert_eq!(m.instructions, 3 + (10 - k as u64) * 5 + 4, "PE {}", k);
+        assert_eq!(m.reductions, 1);
+    }
+    assert_eq!(sw.len(), 3);
+    assert!(s.ctx.queues.iter().all(|q| q.is_empty()));
+    assert!(s.ctx.log.is_empty() && s.ctx.anomalies.is_empty());
+}
+
+#[test]
+fn a_randomized_schedule_gives_the_same_answers() {
+    let mut want = system(4);
+    want.run(1, 1_000_000, None).unwrap();
+    for seed in 1..=20u64 {
+        let mut s = system(4);
+        s.rng = Some(seed);
+        s.run(3, 1_000_000, None).unwrap();
+        for k in 0..4 {
+            assert_eq!(s.pes[k].csp, want.pes[k].csp, "seed {} PE {}", seed, k);
+            assert_eq!(s.pes[k].instructions, want.pes[k].instructions, "seed {} PE {}", seed, k);
+        }
+    }
+}
+
+#[test]
+fn a_dict_keeps_pythons_order() {
+    // d = {}; d[1] = 'a'; d[2] = 'b'; d[3] = 'c'; d[1] = 'A'; del d[2]; d[2] = 'B'
+    let mut d: PyDict<u32, &str> = PyDict::new();
+    d.insert(1, "a");
+    d.insert(2, "b");
+    d.insert(3, "c");
+    d.insert(1, "A");
+    d.remove(&2);
+    d.insert(2, "B");
+    assert_eq!(d.iter().map(|(k, v)| (*k, *v)).collect::<Vec<_>>(), vec![(1, "A"), (3, "c"), (2, "B")]);
+    // past the compaction (more than 32 slots, under half live)
+    for k in 10..100 {
+        d.insert(k, "x");
+    }
+    for k in 10..90 {
+        d.remove(&k);
+    }
+    let keys = d.keys();
+    assert_eq!(&keys[..3], &[1, 3, 2]);
+    assert_eq!(keys[3..].to_vec(), (90..100).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_system_can_move_to_a_thread() {
+    fn send<T: Send>() {}
+    send::<System>();
+}

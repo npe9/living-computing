@@ -240,6 +240,10 @@ def jis_code(c):
         return 0x2300 | ord(c)
     if c in _PUNCT_INV:
         return 0x2100 | _PUNCT_INV[c]
+    if esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:
+        # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
+        # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
+        return 0x7e00 | (ord(c) - esplex.PUA_7E)
     try:
         b = c.encode('euc_jp')
     except UnicodeEncodeError:

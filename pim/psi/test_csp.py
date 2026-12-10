@@ -248,7 +248,15 @@ class Census(unittest.TestCase):
         # failure).  21 rows of the remote_csp_* classes move past "time
         # plus/3 not in the stand-in" (now stood in): 18 to later refusals
         # (unbound receiver, slot constant), 3 to the step limit
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10965, 280))
+        # GOG's game (2026-12-10; row by row against the commit before):
+        # 8 rows more, all inherited new stand-in methods, none changed:
+        # pmacs_window get_text_window/2 on fep_window,
+        # pimos_physical_window and fep_monitor_window (refused, a top
+        # window: not_stood_in); standard_editor execute_command/2 and
+        # recenter/1 on fep_editor and pimos_window_editor (refused, a slot
+        # constant); as_output get_cursor_position/3 on
+        # csp_boot_redio_back_window (success)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (10973, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -266,6 +274,7 @@ class Census(unittest.TestCase):
         # inherited rows and wait/1's would-suspend refused)
         # GOG (above, test_totals' 10 new and 21 moved rows): 3,834 / 1,369
         # / 5,732, step limit 29
+        # GOG's game (above, the 8 new rows): 3,835 / 1,369 / 5,739
         # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
         # non-number operand of blt 40-49 traps 'illegal_input', W16 2, as
         # the held syspsi words): 31 rows refused 'unbound argument' ->
@@ -273,8 +282,10 @@ class Census(unittest.TestCase):
         # divide_with_remainder 3; csp_eyecon's draw_* 13, the music
         # classes 7, performance_meter 3, the create/8 of six csp_* classes,
         # csp_dummy_master_pe init/3, pseudo_pe_process initiate/4); row by
-        # row against the tree before it, nothing else moved: 5,701 / 32
-        self.assertEqual(dict(out), {'success': 3834, 'failure': 1369, 'refused': 5701, 'step limit': 29,
+        # row against the tree before it, nothing else moved.  Re-observed
+        # on the tree merged with GOG's game (row by row, the rule restored
+        # in-process): the same 31 rows, 3,835 / 1,369 / 5,708, exception 32
+        self.assertEqual(dict(out), {'success': 3835, 'failure': 1369, 'refused': 5708, 'step limit': 29,
                                      'exception': 32})
 
     def test_categories(self):
@@ -326,9 +337,12 @@ class Census(unittest.TestCase):
         # +23, run +1, standin -2
         # GOG (2026-12-10, test_totals): run +6, artefact +25, standin -21
         # (time plus/3 stood in)
+        # GOG's game (2026-12-10, test_totals): run +1, artefact +4,
+        # standin +3
         # F6 fifth milestone (kl0.py's illegal_input trap; the 31 rows of
-        # test_totals): artefact -> run, 31
-        self.assertEqual(dict(cats), {'run': 5235, 'artefact': 5336, 'standin': 168, 'machine': 8,
+        # test_totals): artefact -> run, 31 (with GOG's game, measured on
+        # the merged tree)
+        self.assertEqual(dict(cats), {'run': 5236, 'artefact': 5340, 'standin': 171, 'machine': 8,
                                       'simpos': 60, 'files': 129, 'opcode': 29})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -9,10 +9,13 @@ and every INFERENCE/OURS rule of pimm.py is carried as it is. An
 instruction pimm.py refuses, this refuses with the same text; one this
 port does not have stops the run loud ("Not ported" below).
 
-Ported from pimm.py blob `9643c2a9c01d2eaee8d1befa194a40bd83ea42a1` and
+Ported from pimm.py blob `5efa23ca5f83809014c6b724e5b2aa92a9478b6a` (S2 ported
+`9643c2a9`; S0 added only the `merger_tail_other` hook, ported) and
 pimm_gc.py blob `9793ad1cb3f7107349d5d1b8b2a0b24d8a072305`. A change
 to either needs the same change here; `tracediff.py` finds where they
-part.
+part. N PEs (S3): pimm_pe.py blob
+`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules), "N PEs" below;
+`pe_tracediff.py` finds where they part.
 
 ## Results (2026-12-10)
 
@@ -126,8 +129,17 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/play.rs` | `lockstep_shell.play`'s loop (run, SCSI poll, alarms, the FEP's idle script) and its stop strings |
 | `src/device.rs` | the FEP seam: `trait Device`, `PipeDevice` (the bridge), `NoDevice` |
 | `src/json.rs` | a small JSON reader (the crate has no dependencies, so it builds offline) |
-| `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE` |
+| `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
+| `src/pe.rs` | pimm_pe.py: `System` (the round-robin, delivery, the randomized schedule), the PE methods, the messages, the tables, WEC, fetch, the shoen accounting, the native injections (`INJ_*`) |
+| `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |
+| `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
 | `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
+| `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
+| `pe_native.py` | pimm_pe.System.run (and m5/m6's drive loop) on the native System, in-process patches only |
+| `m_native.py` | a rung (m1_gc ... m6_mgtpn) run on it; `--diff` both ways |
+| `pe_tracediff.py` | the N-PE lockstep: whole traces, a line after its PE, the first differing line |
+| `pe_inject.py` | the N-PE discriminating checks (below) |
+| `pe_speed.py` | the N-PE speed table |
 | `fep_bridge.py` | the FEP (ref/pimm/fep.py) in Python, and the oracle runner |
 | `tracediff.py` | the lockstep: pimm.py and the binary with whole traces, the first differing line |
 | `inject.py` | the discriminating checks (below) |
@@ -144,6 +156,14 @@ pypy3 -I ref/native/tracediff.py SNAP ~/pim-checkpoints/PROMPT.pkl NAME OUT
 python3 -I ref/native/inject.py SNAP WORK
 python3 -I ref/native/f32diff.py                                         # no checkpoint
 cargo test --release --manifest-path ref/native/Cargo.toml               # no checkpoint
+# N PEs (S3): the rungs, unchanged, on the native System
+python3 ref/native/m_native.py --diff m1_gc OUT                         # m1_gc .. m4_shoen: IDENTICAL or the line
+M5_CACHE=SLIM pypy3 ref/native/m_native.py m5_boot ~/pim-checkpoints/LINK.pkl
+M5_CACHE=SLIM M6_CACHE=DIR pypy3 ref/native/m_native.py m6_mgtpn ~/pim-checkpoints/LINK.pkl
+M5_CACHE=SLIM pypy3 ref/native/pe_tracediff.py ~/pim-checkpoints/LINK.pkl 2 OUT [--app qsort]
+pypy3 ref/native/pe_tracediff.py --check m4_shoen OUT
+python3 ref/native/pe_inject.py BASEDIR WORK
+M5_CACHE=SLIM pypy3 ref/native/pe_speed.py ~/pim-checkpoints/LINK.pkl
 ```
 
 The snapshot is about 650 MB and is never committed. `fep_bridge.py`
@@ -234,26 +254,172 @@ statistics read the shoen's count), `display_console`'s S lines dropped
 (KLIC prints through the window, not the console; the PDSS programs'
 `csp` would see it), `hash_on_constant` matching any tag.
 
-## For S3 (N PEs)
+## N PEs (S3, 2026-12-10)
 
-- One PE's whole state is `Machine`; the code below the heap and the
-  decode tables are `Static` behind an `Arc`, shareable read-only by N
-  machines. No globals.
-- The seams `pimm_pe.py` overrides are methods here, to be made
-  PE-aware the same way: `VAR_TAGS` (`Machine::is_var_tag`; a PE adds
-  EUNDF/EHOOK), `deref`, `hook`, `bind`, `ready`, `unify`,
-  `exception`, `report`, `terminate`, `goal_switch`, and the
-  instructions `current_node`, `current_processor`, `unbound`,
-  `get_heap_size`, `collect_garbage`, `enqueue_goal_to_processor`,
-  `to_processor`, `wait_value`, `shoen_statistics`. The collector's
-  PE hooks (`more_roots`, `after_scan`, the export tags in `word`) are
-  the empty defaults in `gc.rs`.
-- The FEP is a `Box<dyn Device>` on the machine; on N PEs it belongs to
-  PE 0. `Device: Send` and the trace is `dyn Write + Send`, so a
-  `Machine` moves to a thread (S4; `cargo test` asserts it).
-- The run loop (`play.rs`) is one PE's: S3 needs pimm_pe.py's
-  round-robin over machines and the inter-PE messages in its place.
-- Memory is a flat `Vec<u64>` of `size` cells (1 GiB for 2^27), one per
-  PE; a written cell has bit 63, so a read of one never written fails
-  as pimm.py's memory dict does (its KeyError: the run stops FATAL), and
-  `mem.get(a, (0, 0))` reads stay `get0`.
+`src/pe.rs` is a port of `ref/pimm/pimm_pe.py` (blob
+`9eb40d3abfeab409d72c061119025160a29d046d` (with S0's four rules)): a `System` of N `Machine`s
+run by one deterministic round-robin loop in pimm_pe.py's order (each
+PE in turn, PE 0 first, `quota` goal switches a turn; a PE's messages
+delivered at its goal switch, the lower-numbered sender first, FIFO per
+pair), the inter-PE messages (`Packet`s of (tag, int) words: a code or
+module ID does not fit a byte), the export and import tables, WEC
+(halved on a black ID passed on), the shoen's foster parents and
+homes, module fetch, the collector's PE roots (`gc.rs` `more_roots`,
+`after_scan`), and the FEP on PE 0. A change to pimm_pe.py needs the
+same change here. Where pimm_pe.py walks a Python dict, `src/pyd.rs`'s
+`PyDict` keeps Python's insertion order, since what is sent follows it.
+A quirk is kept as it is: `level0` tests `tag & ~1` against the code
+tag, so a module word goes as code (pimm_pe.py does the same).
+
+**How a check runs on it.** `pimnative serve` (`src/serve.rs`) holds
+Systems; `pe_native.py` puts `pimm_pe.System.run` on it, in its own
+process, ref/pimm unchanged. The Python objects stay the authority
+between runs: a put sends each PE's registers, counters and tables
+whole and its memory as the cells the bench wrote since (a `_Mem`
+subclass notes them) and the heap a Python-side collection moved; a
+get brings back the same, memory as the cells the run changed (a
+collection in the run: the from-spaces cleared, the live heap whole).
+`src/sysio.rs` is the format. A forked child (M6's queries) starts its
+own server and sends its System whole. For M5 and M6 the drive loop
+(run, PE 0's SCSI poll, the alarms, the FEP's next scripted event) is
+native too (`serve.rs` `drive`), the FEP served over the same pipe.
+
+**Results.** Each rung on pimm_pe.py and on the native System, stdout
+compared (M1-M4 under CPython, `m_native.py --diff`; M5/M6 under PyPy
+with the `Ns`/`rss` timing fields masked), after S0 (master 4846c62d,
+pimm_pe.py `9eb40d3a`) was merged and its four rules ported:
+
+| rung | result |
+|---|---|
+| M1 `m1_gc.py` | byte-identical (`m1 gc: PASS (20 runs)`) |
+| M2 `m2_read.py` | byte-identical (`m2 read: PASS (52 runs)`) |
+| M3 `m3_gc.py` | byte-identical (`m3 gc: PASS (36 runs)`) |
+| M4 `m4_shoen.py` | byte-identical (`m4 shoen: PASS (80 runs)`) |
+| M5 `m5_boot.py --quota 1 --quota 1000000` | `m5 boot: PASS (12 runs)` on both; identical, 196 lines (instructions per PE, messages, windows, stops) |
+| M6 `m6_mgtpn.py` | `m6 mgtpn: PASS (8 runs)` on both; identical, 56 lines; every pin (Ncalc, reductions) met, the 1-PE run's 658,576 |
+| S0 `s0_nq.py --run --prog nq13` (N = 1, 2, 4; quota 1, 1,000,000) | `s0 nq: PASS (6 runs)`: `73712` each, 153,117,248 Listener reductions (153,117,247 on 4 PEs at quota 1,000,000); every recorded field equal to `docs/s0_nq_results.json` (reductions and instructions per PE, messages, placements, goals per node, paths, tables, window) but the seconds and rss |
+| S0 `--prog nq12`, `--prog nq8` | `PASS (6 runs)` each, every field equal to the pins |
+
+Before S0 merged, M5 and M6 failed on master on pimm_pe.py itself (the
+N > 1 boot refused at 7,548,487 instructions: `merger input unified
+with a variable goals wait on ((50, 1))`), and the native System failed
+identically (187 and 23 lines). S0's rules (pimm_pe.py's merger_bind
+and merger_tail_other with an external cell, and the two rules of
+i_allow_shoen_resource_report) are in `src/pe.rs`'s last block; pimm.py's
+new merger_tail_other hook is `Machine::merger_tail_other`, refusing as
+before on one machine. For `s0_nq.py`, whose hook on
+enqueue_goal_to_processor counts the program's own placements, the
+native System records them (`SysCtx.prog`, by the hook's own test:
+the placing code's module not among the loaded ones) and
+`pe_native.patch_s0` gives them to the hook's list.
+
+`pe_tracediff.py` compares whole traces, every line after its PE:
+PIMOS on 4 PEs with qsort typed, after S0, is IDENTICAL (10,483,877
+instructions: 10,481,956 on PE 0 and 578, 647, 696 on the others), the
+N = 2 boot to the refusal before S0 was IDENTICAL too (7,548,492
+instructions, 320 MB), and so are M1 (4,350 instructions over 20 Systems), M2
+(18,648, 53), M3 (16,324, 37) and M4 (33,946, 80) with every PE of
+every System they make traced (`--check`; the bench's pokes between
+runs are in both files, in order). **No divergence was found:** the
+first native run of every rung was already identical to pimm_pe.py.
+What failed on the way was the harness, not the port: the first get
+of a run sent every heap cell a collection had moved as a single-cell
+change (233M cells for M1, so 79 s; a collection is now sent as its
+from-spaces cleared and the live heap whole, 2.9M cells), and the first
+N = 2 trace lacked the events Python made before the first run
+(`PeSink` now writes them on both sides).
+
+**The randomized schedule.** `PE_NATIVE_SEED=K` (or `System.rng`):
+each round takes the PEs in a seeded random order and each turn is a
+random 1..quota goal switches; delivery stays FIFO per pair and at a
+goal switch. Native only, for S4's answer-level tests; the seed starts
+a System's schedule once and later runs continue it. `cargo test`
+runs 20 seeds of four PEs and checks the answers against the
+deterministic run. M1 and M4 under seeds 1, 2, 3 still print `PASS`;
+their outputs differ from the deterministic run only in the order a
+collection's asks arrive (M1: 1-2 lines, M4: 2-4 lines).
+
+**Discriminating checks** (`pe_inject.py`, OBSERVED 2026-12-10). Each
+fault is a run-time flag of the native System (`PE_NATIVE_INJECT`, the
+first five as m6_mgtpn.py's `M6_INJECT`) or a text patch in a private
+copy of the crate; M1-M4 run on it, and a rung catches it when its
+stdout is not byte-identical to pimm_pe.py's or it exits non-zero. The
+control (no fault, the same harness) is caught by none.
+
+| injection | the fault | caught by |
+|---|---|---|
+| `none` | the control | none |
+| `local` | every `Goal@node(K)` kept on its PE | M1, M2, M3, M4 |
+| `lifo` | each pair's channel LIFO | M4 |
+| `nowake` | an exported variable bound without waking its goals | M2, M3, M4 |
+| `no_unify` | a unification of an external cell sends nothing | M1, M2, M3, M4 |
+| `node0` | current_node 0 on every PE | M1, M4 |
+| `wec_not_halved` | a black ID passed on with all but one of its WEC | M3 |
+
+Three more are kept as `NOT_REACHED`: `oldwait` (X = Y on one external
+cell refused) and `dict_update_moves` (a dict's updated key moved to
+the end) leave M3's and M4's whole traces identical (not reached);
+`deliver_high_first` (the higher-numbered sender first) changes the run
+(`pe_tracediff.py --check`: m3_gc from line 8,245, m4_shoen from
+11,142) but nothing the rungs print.
+
+S0's rules, injected the same way (a private copy, 2026-12-10, after
+the merge): pimm_pe's merger_bind rule dropped makes M5 FAIL (24 FAIL
+lines, the prompt on 2 and 4 PEs refused at the merger as before S0);
+the allow rule (2) dropped (foster parents still asking not supplied)
+makes nq13 FAIL on 2 and 4 PEs at quota 1 (7 FAIL lines each: no
+answer, foster parents left, 61 goals left, the pins), as S0 recorded
+for pimm_pe.py.
+
+**Speed** (2026-12-10, PyPy 3 for the Python side, other agents' jobs
+on the machine). nq13 is the N-PE workload: each run in a forked
+process, PIMOS booted and the port compiled, then the goal run to
+`73712` under the m6 drive loop; the time is that drive (s0_nq.py's
+`seconds`). pimm_pe.py's are the pins' (`docs/s0_nq_results.json`, S0's
+runs); the native ones are this binary's, 3 runs at a time:
+
+| PEs | quota | Listener reductions | pimm_pe.py s | native s | ratio |
+|---|---|---|---|---|---|
+| 1 | 1 | 153,117,248 | 647 | 29 | 22x |
+| 1 | 1,000,000 | 153,117,248 | 638 | 28 | 23x |
+| 2 | 1 | 153,117,248 | 625 | 28 | 22x |
+| 2 | 1,000,000 | 153,117,248 | 566 | 37 | 15x |
+| 4 | 1 | 153,117,248 | 600 | 46 | 13x |
+| 4 | 1,000,000 | 153,117,247 | 561 | 44 | 13x |
+
+The native time includes the shim: a forked run starts its own server
+and sends every PE's memory whole once, and the get after the run
+brings back every cell it changed; that is what grows with N here, not
+the emulation (one thread runs all PEs, so N PEs do the same work
+in about the same time). The whole of `s0_nq.py --run --prog nq13`
+(6 runs) took 85 s wall natively. Where a run is short the transfer
+dominates: M6's queries on 6 PEs take 30 s natively against 22 s on
+pimm_pe.py (each query is a fork that sends 6 PEs whole), while its
+whole check takes 201 s against 470 s; M5 (12 runs) 74 s against
+156 s. The emulator alone runs 37-48M instr/s on one PE (`pe_speed.py`
+"native run s"), as S2's (the 21 KLIC programs re-run on this binary:
+21 of 21 IDENTICAL, 36.0M instr/s run time against S2's 36.7M).
+`pe_speed.py` gives the per-boot table (PIMOS to the prompt or an app,
+both ways). For M1-M4 the native runs are a few thousand instructions
+and the rungs' time is Python's.
+
+## For S4 (threads)
+
+- A PE's own state is its `Machine` (with `PeState`); what the PEs
+  share is `SysCtx`: the pair queues, `sent`, `log`, `anomalies`,
+  `placed`, `mod_home`. Under threads the queues become one inbound
+  queue a PE (FIFO per sender kept), the counters and logs per PE
+  (merged when read), `mod_home` written once at load.
+- `fetch` (a module copied from its home PE) reads another PE's memory
+  through a raw pointer (`src_pe`) and its `module_id` writes the
+  module's ID there: safe only because one PE runs at a time. S4 needs
+  a request/answer message for it, or the home's module made
+  read-only before the PEs start.
+- The end of a run is "no PE has a goal and no message in flight":
+  under threads that is a quiescence detector (a PE's idle flag plus
+  sent/received counts).
+- The clock is per PE already (instructions per tick); the FEP is PE
+  0's `dev`, so it stays on PE 0's thread with the drive loop's SCSI
+  poll; the alarms are per PE.
+- `System` is marked `Send` (it holds the pointers above); a `Machine`
+  is `Send` without help (`cargo test` asserts both).

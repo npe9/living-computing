@@ -677,6 +677,26 @@
     % OURS: the posts not yet taken by wait/1
     attribute posts := 0 ;
 
+    % GOG (IFS No.52, 2026-12-10): :terminate(Process) and :release(Process).
+    % INTERPOLATED (selectors PRINTED-INTERFACE TM-225 p6, shell.md
+    % "terminate/1": "end process P"; USAGE gog-esp CH_CLOCK.ESP:52-54,
+    % chess_clock close/1: `:terminate(Obj!process), :release(Obj!process)`,
+    % the main process ending the clock's process).  Bodies INFERENCE from
+    % the HELD pimmcsp##pseudo_pe_process (see status/3 above): its
+    % terminate_core/1 $or$5/2 @3a9-3bc makes a suspended process dormant,
+    % or a ready one dormant and then removes it from the ready queue; its
+    % release/1 @17a-17e is `:status(Self, dormant, on_release)`, then the
+    % release (here the hardware context given back, as die/1).  A process
+    % ending itself with terminate/1 is not stood in (refused loudly).
+    :terminate(Process) :- Process == #process!current, !,
+        :not_stood_in(Process, terminate_of_the_running_process) ;
+    :terminate(Process) :- :status(Process, suspended, dormant), ! ;
+    :terminate(Process) :- :status(Process, ready, dormant), !,
+        :remove(#process!ready_queue, Process) ;
+    % INTERPOLATED: see terminate/1 just above.
+    :release(Process) :- :status(Process, dormant, on_release),
+        give_back_context(Process) ;
+
     local
 
     % give_back_context(Process) -- a dead process's hardware context is

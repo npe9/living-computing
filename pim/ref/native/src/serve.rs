@@ -1,0 +1,221 @@
+//! `pimnative serve`: N-PE Systems held for ref/native/pe_native.py
+//! (OURS, S3).  One command a line on stdin, one answer line on stdout;
+//! while a run is on, PE 0's FEP requests (README "The FEP bridge") go
+//! out on the same pipe and are answered before the run's own answer.
+//!
+//!   BASE key dir             a base (sysio.rs) loaded         -> OK
+//!   PUT id dir               dir/put.json, put.bin applied;
+//!                            "new" in it makes System id      -> OK
+//!   RUN id dir quota limit rounds|-
+//!                            pimm_pe.System.run               -> RAN
+//!   DRIVE id dir quota limit m5_boot.boot's loop (run, PE 0's
+//!                            SCSI poll, alarms, the FEP's next
+//!                            scripted event)                  -> RAN
+//!   TRACE id path|- [pre]    the whole trace of every PE to path,
+//!                            each line after "PREk " (k the PE) -> OK
+//!   FREE id                  System id forgotten              -> OK
+//!
+//! RAN's dir gets get.json and get.bin (sysio.rs); the line is `RAN`.
+
+use crate::device::{Device, NoDevice, ShareDevice};
+use crate::json::{self, J};
+use crate::machine::*;
+use crate::pe::System;
+use crate::sysio::{self, Base, Pre};
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+type Io = Arc<Mutex<(BufReader<std::io::Stdin>, std::io::Stdout)>>;
+
+/// A line-prefixed writer into one shared trace file
+pub struct PrefixWriter {
+    pub inner: Arc<Mutex<BufWriter<std::fs::File>>>,
+    pub prefix: Vec<u8>,
+    pub at_start: bool,
+}
+
+impl Write for PrefixWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let mut g = self.inner.lock().unwrap();
+        for line in buf.split_inclusive(|c| *c == b'\n') {
+            if self.at_start {
+                g.write_all(&self.prefix)?;
+            }
+            g.write_all(line)?;
+            self.at_start = line.ends_with(b"\n");
+        }
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.lock().unwrap().flush()
+    }
+}
+
+/// Run f, a panic (a memory cell never written: Exc::Fatal) caught as
+/// its error
+pub fn catch<T>(f: impl FnOnce() -> R<T>) -> R<T> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(r) => r,
+        Err(p) => Err(match p.downcast::<Exc>() {
+            Ok(e) => *e,
+            Err(p) => match p.downcast::<String>() {
+                Ok(s) => Exc::Fatal(format!("native panic: {}", s)),
+                Err(p) => match p.downcast::<&str>() {
+                    Ok(s) => Exc::Fatal(format!("native panic: {}", s)),
+                    Err(_) => Exc::Fatal("native panic".into()),
+                },
+            },
+        }),
+    }
+}
+
+/// m5_boot.boot's loop (m6_mgtpn.drive): the System run to quiescence;
+/// then PE 0's waiting SCSI commands given the FEP again; else every
+/// armed alarm moved to; else the FEP's next scripted event
+pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
+    let mut skips = 0;
+    loop {
+        sys.run(quota, limit, None)?;
+        if sys.pes[0].scsi_poll()? != 0 {
+            skips = 0;
+            continue;
+        }
+        let armed: Vec<usize> = (0..sys.n()).filter(|k| sys.pes[*k].alarm_var.is_some()).collect();
+        if !armed.is_empty() {
+            skips += 1;
+            if skips > 100 {
+                return unimpl("100 alarms in a row with nothing else to do");
+            }
+            for k in armed {
+                sys.pes[k].alarm_skip();
+            }
+            continue;
+        }
+        skips = 0;
+        if !sys.pes[0].dev.idle()? {
+            break;
+        }
+    }
+    let n: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
+    Ok(format!("nothing left to run, {} goals waiting", n))
+}
+
+fn reply(io: &Io, s: &str) {
+    let mut g = io.lock().unwrap();
+    g.1.write_all(s.as_bytes()).unwrap();
+    g.1.write_all(b"\n").unwrap();
+    g.1.flush().unwrap();
+}
+
+fn read_json(path: &str) -> J {
+    json::parse(&std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {}", path, e)))
+}
+
+pub fn serve() {
+    let io: Io = Arc::new(Mutex::new((BufReader::new(std::io::stdin()), std::io::stdout())));
+    let mut bases: HashMap<String, Base> = HashMap::new();
+    let mut systems: HashMap<String, System> = HashMap::new();
+    loop {
+        let mut line = String::new();
+        {
+            let mut g = io.lock().unwrap();
+            if g.0.read_line(&mut line).unwrap() == 0 {
+                return;
+            }
+        }
+        let f: Vec<&str> = line.trim_end().split(' ').collect();
+        match f[0] {
+            "BASE" => {
+                bases.insert(f[1].to_string(), sysio::load_base(f[2]));
+                reply(&io, "OK");
+            }
+            "PUT" => {
+                let dir = f[2];
+                let j = read_json(&format!("{}/put.json", dir));
+                let bin = std::fs::read(format!("{}/put.bin", dir)).unwrap();
+                let nj = j.get("new");
+                if !nj.is_null() {
+                    let base = &bases[nj.get("base").s()];
+                    let mods: Vec<Option<u32>> = nj.get("mods").arr().iter()
+                        .map(|x| if x.is_null() { None } else { Some(x.u() as u32) }).collect();
+                    let sys = sysio::new_system(base, nj.get("n").u() as usize, &mods);
+                    systems.insert(f[1].to_string(), sys);
+                }
+                let sys = systems.get_mut(f[1]).expect("PUT: no such System");
+                sysio::apply_put(sys, &j, &bin);
+                for (k, pj) in j.get("pes").arr().iter().enumerate() {
+                    let fep = pj.get("fep").b();
+                    let m = &mut sys.pes[k];
+                    m.dev = if fep {
+                        Box::new(ShareDevice { io: io.clone(), commands: 0 }) as Box<dyn Device>
+                    } else {
+                        Box::new(NoDevice)
+                    };
+                }
+                reply(&io, "OK");
+            }
+            "TRACE" => {
+                let sys = systems.get_mut(f[1]).expect("TRACE: no such System");
+                if f[2] == "-" {
+                    for m in sys.pes.iter_mut() {
+                        if let Some(t) = m.tr.as_mut() {
+                            t.flush().unwrap();
+                        }
+                        m.tr = None;
+                    }
+                } else {
+                    let file = std::fs::OpenOptions::new().create(true).append(true).open(f[2]).unwrap();
+                    let inner = Arc::new(Mutex::new(BufWriter::with_capacity(1 << 22, file)));
+                    for (k, m) in sys.pes.iter_mut().enumerate() {
+                        m.tr = Some(Box::new(PrefixWriter { inner: inner.clone(), prefix: format!("{}{} ", f.get(3).copied().unwrap_or(""), k).into_bytes(), at_start: true }));
+                    }
+                }
+                reply(&io, "OK");
+            }
+            "RUN" | "DRIVE" => {
+                let sys = systems.get_mut(f[1]).expect("RUN: no such System");
+                let dir = f[2];
+                let quota: u64 = f[3].parse().unwrap();
+                let limit: u64 = f[4].parse().unwrap();
+                let pre: Pre = sysio::pre(sys);
+                let t0 = Instant::now();
+                let (res, stop) = if f[0] == "RUN" {
+                    let rounds: Option<u64> = if f[5] == "-" { None } else { Some(f[5].parse().unwrap()) };
+                    match catch(|| sys.run(quota, limit, rounds)) {
+                        Ok(sw) => (format!("{{\"switches\":[{}]", sw.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")), None),
+                        Err(e) => (format!("{{\"exc\":{}", sysio::exc_json(&e)), None),
+                    }
+                } else {
+                    match catch(|| drive(sys, quota, limit)) {
+                        Ok(s) => ("{".to_string(), Some(s)),
+                        Err(e) => (format!("{{\"exc\":{}", sysio::exc_json(&e)), None),
+                    }
+                };
+                let secs = t0.elapsed().as_secs_f64();
+                for m in sys.pes.iter_mut() {
+                    if let Some(t) = m.tr.as_mut() {
+                        t.flush().unwrap();
+                    }
+                }
+                let mut result = res;
+                if result.len() > 1 {
+                    result.push(',');
+                }
+                result.push_str(&format!("\"stop\":{},\"secs\":{:.4}}}",
+                                         stop.map(|s| json::quote(&s)).unwrap_or("null".into()), secs));
+                let (js, bin) = sysio::dump_get(sys, &pre, &result);
+                std::fs::write(format!("{}/get.json", dir), js).unwrap();
+                std::fs::write(format!("{}/get.bin", dir), bin).unwrap();
+                reply(&io, "RAN");
+            }
+            "FREE" => {
+                systems.remove(f[1]);
+                reply(&io, "OK");
+            }
+            "QUIT" => return,
+            x => panic!("serve: command {:?}", x),
+        }
+    }
+}

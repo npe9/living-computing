@@ -302,6 +302,7 @@ plus the methods and selectors added for them.
 | `view_next_screen/1`, `view_previous_screen/1` | pmacs_window (and standard_editor, OURS selectors) | window.md §2.14 | RECONSTRUCTED-FROM-MANUAL (KWIC kwod.tex) |
 | `kill_region/1`, `copy_region/1`, `yank/1`, `one_window/1`, `find_file/1`, `write_file/1` | standard_editor | none (OURS selectors, §3.2 keys) | INFERENCE |
 | `written/3` | standard_editor (`Written! <full>`); pmacs_program_editor (`<name> > write end`, PRINTED TM-134 Fig. 6-4) | none (OURS selector, P1 2026-12-03: the echo line after write_file/4 and a save) | INFERENCE (pmacs_program_editor: PRINTED words, INFERENCE name) |
+| `execute_command/2` | standard_editor | gog-esp DISPB3.ESP:56-59 init_info/2 (C-l, C-n, DEL, C-p) | INFERENCE (2026-12-10): the command the key is bound to runs as a typed key would, and beeps if it fails. C-n given this way on the last line adds an empty line (DISPB3.ESP:56 "make empty lines"); a typed C-n does not. An unbound input or a string is refused (§7 item 6). `recenter/1` (C-l) redraws the window (OURS selector) |
 | `kill_line/1` | standard_editor | none (window M10) | OURS; since 2026-11-27 it also pushes to the yank buffer, INFERENCE |
 | `push_yank/2`, `top_yank/2` | standard_editor (class) | none | OURS |
 | `split/1`, `unsplit/1` | pmacs_window | none | INFERENCE (§4.7) |
@@ -393,9 +394,10 @@ covers none of these methods.
 4. How the mark is drawn (KWIC: "like pmacs's mark").
 5. What C-x 2 splits (rows, or windows of their own) and how
    get_activate_window_count/2 counts.
-6. M-x and execute_command/2 (chal INSTALL, kappa2 typewin :303). They
-   need a string-to-atom conversion, and no held built-in for it has been
-   identified, so they are not stood in.
+6. M-x and execute_command/2's string form (chal INSTALL, kappa2 typewin
+   :303). They need a string-to-atom conversion, and no held built-in for
+   it has been identified, so they are not stood in. execute_command/2 with
+   a key bound in the table is stood in since 2026-12-10 (§5, GOG).
 7. The meta key on the PSI keyboard.
 8. The `Find File:` / `Write File:` dialogue: defaults, completion, and
    the words used.

@@ -236,6 +236,17 @@ SELF = SESSION[:3] + [
     ('own', ['click l 440 503', 'quiet']),       # the participant menu's "psi :" (on)
     ('do_it', ['click l 434 450', 'quiet']),     # its 実行 (do_it)
     ('object', ['click l 500 800', 'quiet', ('text', 'rice'), 'key enter', 'quiet']),  # the input window: an object (OURS text)
+    # the message window names `end` (dispmsg.grape:21, HELD screen text);
+    # get_obj.grape:62-65 then asks 以上でよろしいですか? (yes/no) (HELD)
+    ('end', ['click l 500 800', 'quiet', ('text', 'end'), 'key enter', 'quiet']),
+    ('yes', ['click l 500 800', 'quiet', ('text', 'yes'), 'key enter', 'quiet']),
+    # the confirm menu's next state (cliant.grape:219-235, HELD menus):
+    # クラスタリング, then the clustering menu's 類以度クラスタリング
+    # (fuzzy) and the range menu's いいえ (no: fuzzy_clustering(20),
+    # cliant.grape:245-266).  OURS clicks
+    ('cluster', ['click l 575 270', 'quiet']),
+    ('fuzzy', ['click l 575 270', 'quiet']),
+    ('range', ['click l 630 288', 'quiet']),
 ]
 ROUTES = {'single': SESSION, 'self': SELF}
 

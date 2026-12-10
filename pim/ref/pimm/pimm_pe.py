@@ -630,6 +630,44 @@ class PE(pimm.Machine):
             self.ran('resource_low for a foster parent')
             pimm.Machine.report(self, sh, REPORT_RESOURCE_LOW)
 
+    def i_allow_shoen_resource_report(self, pc, x, y, z, c16):
+        """pimm.py's, then the foster parents still asking are supplied,
+        or resource_low reported for them (VPIM
+        f_AllowShoenResourceReport_Sub "then supplies any foster parent
+        still asking").  S0 (2026-12-10): without it a request that came
+        while reports were disallowed and the shoen had no supply unit
+        waited for ever (nq13 on 2 and 4 PEs, quota 1, after about 150M
+        and 110M reductions: the Listener's grant of 100M, task_mon.kl1,
+        spent before its monitor ran)."""
+        h = self.deref(self.reg[x])
+        nxt = pimm.Machine.i_allow_shoen_resource_report(self, pc, x, y, z, c16)
+        if h[0] != SHREC:
+            return nxt
+        sh = h[1]
+        # (1) OURS scaffolding for the ready queue without priorities: a
+        # STARTED shoen that ran out while its reports were disallowed,
+        # goals parked on it, reports resource_low now, as taken_check
+        # would for a goal arriving now.  Met by nq13 on one PE after
+        # 50M reductions: the Listener's monitor (task_mon.kl1:98), woken
+        # by resource_added, ran only when the LIFO queue had spent the
+        # whole new grant, so its allow came after the park and nothing
+        # reported again.  On PIM/m the monitor's priority would run it
+        # first.  Kept out of pimm.Machine, whose park-then-allow order
+        # the Bluespec lockstep pins (lockstep_shoen3 'resource: reported
+        # again': the second resource_low only at the next park); there
+        # a one-machine nq13 still parks (open)
+        if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
+                and self.mem[sh + SH_GOAL][1] \
+                and not self.mem[sh + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
+            self.ran('resource_low again after allow_resource_report')
+            self.mem[sh + SH_RSC_FLAGS] = (INT, self.mem[sh + SH_RSC_FLAGS][1] | RSC_REPORT_DISALLOWED)
+            pimm.Machine.report(self, sh, REPORT_RESOURCE_LOW)
+        # (2) the foster parents still asking (VPIM's order)
+        if sh in self.homes and self.homes[sh]['req']:
+            self.ran('foster parents asking after allow_resource_report')
+            self.supply(sh)
+        return nxt
+
     def i_shoen_statistics(self, pc, x, y, z, c16):
         """pimm.py's, and with foster parents (VPIM f_ShoenStatistics_Sub):
         10 at once, %ask_statistics to each, and {9, H, L} when every
@@ -1375,6 +1413,38 @@ class PE(pimm.Machine):
         self.mem[var] = (UNDF, 0) if c[0] & ~1 == EUNDF else (HOOK, c[1])
         pimm.Machine.hook(self, g, var)
         self.mem[var] = (EHOOK, self.mem[var][1])
+
+    def merger_bind(self, strm, w):
+        """A merger input unified with an external cell (S0, 2026-12-10):
+        the cell's owner is sent %unify with the input exported, as for
+        any value of this PE (send_unify); the input keeps its MGHOK tag
+        (retag), so the owner's writes come back by %unify to it and
+        reach pimm.Machine.merger_bind here.  pimm.Machine.merger_bind
+        refuses an external cell (it is not a variable of this machine);
+        the firmware's merger was not read on it, and VPIM exports any
+        unbound datum the same way (f_Put_UnboundGroup_*): OURS.  Since
+        the merger replacement (2026-12-01) the boot on N > 1 PEs met
+        this refusal at the prompt (m5_boot.py, re-run at S0)."""
+        v = self.deref(w)
+        if self.is_ex(v):
+            self.ran('merger input to external cell')
+            self.send_unify(v[1], strm)
+            return
+        return pimm.Machine.merger_bind(self, strm, w)
+
+    def merger_tail_other(self, tref, c, cell):
+        """A merger input's tail an external cell (a list sent here whose
+        tail is another PE's variable; met by MGTP/N's merge on 2+ PEs at
+        S0): the cell unified with the input cell, as merger_bind does,
+        so the tail's owner binds it to the input exported and its later
+        messages come back by %unify (OURS, the same reading as
+        merger_bind).  Before (since 2026-12-01) refused, as on one
+        machine."""
+        if cell[0] not in EX_TAGS:
+            return pimm.Machine.merger_tail_other(self, tref, c, cell)
+        self.ran('merger tail an external cell')
+        self.send_unify(tref[1], (REF | tref[0] & 1, c))
+        return None
 
     def bind(self, ref, w):
         c = self.mem[ref[1]]

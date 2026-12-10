@@ -96,3 +96,56 @@ impl<R: BufRead + Send, Wr: Write + Send> Device for PipeDevice<R, Wr> {
         Ok(self.ask("IDLE")? == "1")
     }
 }
+
+/// The FEP bridge sharing stdin/stdout with a command loop (pimnative
+/// serve, ref/native/pe_native.py): the same request lines as
+/// PipeDevice, on the server's own reader and writer.
+pub struct ShareDevice {
+    pub io: std::sync::Arc<std::sync::Mutex<(std::io::BufReader<std::io::Stdin>, std::io::Stdout)>>,
+    pub commands: u64,
+}
+
+impl ShareDevice {
+    fn ask(&mut self, line: &str) -> Result<String, Exc> {
+        let mut g = self.io.lock().unwrap();
+        g.1.write_all(line.as_bytes()).unwrap();
+        g.1.write_all(b"\n").unwrap();
+        g.1.flush().unwrap();
+        let mut a = String::new();
+        if g.0.read_line(&mut a).unwrap() == 0 {
+            return Err(Exc::Fatal("the FEP bridge closed its pipe".into()));
+        }
+        let a = a.trim_end_matches('\n').to_string();
+        if let Some(m) = a.strip_prefix("FEPERROR ") {
+            return Err(Exc::Fep(m.to_string()));
+        }
+        if let Some(m) = a.strip_prefix("EXC ") {
+            return Err(Exc::Fatal(format!("the FEP raised {}", m)));
+        }
+        Ok(a)
+    }
+}
+
+impl Device for ShareDevice {
+    fn max_buffer(&mut self) -> Result<u32, Exc> {
+        let a = self.ask("MAXBUF")?;
+        Ok(a.trim().parse().unwrap())
+    }
+    fn command(&mut self, unit: i64, lun: i64, cdb: &[u8], length: i64, dir: i64, out: &[u8],
+               ticks: u64) -> Result<Option<(i64, Vec<u8>)>, Exc> {
+        self.commands += 1;
+        let a = self.ask(&format!("CMD {} {} {} {} {} {} {}", unit, lun, hex(cdb), length, dir, ticks,
+                                  if out.is_empty() { "-".to_string() } else { hex(out) }))?;
+        if a == "NONE" {
+            return Ok(None);
+        }
+        let mut it = a.split(' ');
+        assert_eq!(it.next(), Some("OK"), "bridge answer {:?}", a);
+        let r: i64 = it.next().unwrap().parse().unwrap();
+        let d = it.next().unwrap_or("-");
+        Ok(Some((r, if d == "-" { vec![] } else { unhex(d) })))
+    }
+    fn idle(&mut self) -> Result<bool, Exc> {
+        Ok(self.ask("IDLE")? == "1")
+    }
+}

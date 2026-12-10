@@ -1961,7 +1961,11 @@ end.'''
         # 2,000 exact (kappaPCM_replace_format create_replace_format/6,
         # kappaLUU_as_index_loader write_isr/3's $or$ refused -> exact);
         # no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (19711, 2000))
+        # GOG's reader rule (2026-12-10: a backslash in a string is a
+        # character, PRINTED program-e.tex:6762): kappa2's strings ending
+        # `\"` no longer run on past their clause, so 13 more predicates
+        # compile and are compared: 19,711 -> 19,724; exact unchanged
+        self.assertEqual((c['pred compared'], c['pred exact']), (19724, 2000))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -2025,8 +2029,11 @@ end.'''
         self.assertIn(('kappa##kappaFLM_file', 'illegal_check/2 11'), exact)
         self.assertIn(('kappa##pb_pool_object', 'get_all_sheet_name/2 11'), exact)
         self.assertIn(('kappa##kp_kappa_pool', 'make_condition_from_key/2 11'), exact)
+        # locals 736 -> 738 with GOG's reader rule (a backslash in a string
+        # is a character, 2026-12-10): strings ending `\"` no longer
+        # swallow the clauses after them, and 2 more classes' locals agree
         self.assertEqual([c['%s agree' % a] for a in ('natures', 'slots', 'methods', 'locals')],
-                         [738, 738, 736, 736])
+                         [738, 738, 736, 738])
         # internal: 2 before step 3c (the PCM add_to_ele_by_search/10
         # pair); with substring/4 two IXM pic_up_log_data clauses reach the
         # same `temporary ... lost its register` (it is there with the
@@ -2289,8 +2296,9 @@ class Standins(unittest.TestCase):
                     self.assertIn('`%s/' % p.name, doc)
         # 39 since MENDELS's getl/2 (2026-11-27); 40 since MENDELS's
         # editor_text_buffer insert/2 (window mixins, 2026-11-27); 41 since
-        # standard_editor written/3 (P1, the Pmacs program, 2026-12-03)
-        self.assertEqual(n, 41)     # the methods whose block cites pmacs.md
+        # standard_editor written/3 (P1, the Pmacs program, 2026-12-03); 42
+        # since standard_editor execute_command/2 (GOG, 2026-12-10)
+        self.assertEqual(n, 42)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
@@ -3126,12 +3134,19 @@ end.''', 'simpos')
         # row, pimos_window_editor's inherited standard_editor
         # word_processor_mode/2, failure (integer/1 on the census's unbound
         # mode); nothing else: 1,597, 856 / 268 / 456
+        # GOG (2026-12-10; row by row against 64ef1b76): 3 new inherited
+        # rows, all refused, nothing else: pimos_window get_text_window/2
+        # (pmacs_window, a top window: not stood in), pimos_window_editor
+        # execute_command/2 and recenter/1 (standard_editor, a slot
+        # constant): 1,600, 856 / 268 / 459
         # F6 fifth milestone (owner decision 2026-12-10, kl0.py: a
         # non-number operand of blt 40-49 traps illegal_input, W16 2, as the
         # held syspsi words; row by row against the tree before it): 1 row
         # refused ('unbound argument') -> exception: pimscsi scsi_handler
-        # release_TMSG/2 (subtract on the census's unbound argument): 455 / 17
-        self.assertEqual((len(rows), out), (1597, {'success': 856, 'failure': 268, 'refused': 455, 'exception': 17,
+        # release_TMSG/2 (subtract on the census's unbound argument).  With
+        # GOG's 3 rows (measured on the merged tree): 1,600, 856 / 268 / 458,
+        # exception 17
+        self.assertEqual((len(rows), out), (1600, {'success': 856, 'failure': 268, 'refused': 458, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3159,8 +3174,9 @@ end.''', 'simpos')
         # (2026-12-08): 4 of its 5 new rows (pmacs_window putf/2,
         # standard_editor's new editor methods); 219 for KNOV (2026-12-09):
         # pimos_window gett/2 and getc/2 (new rows) and
-        # set_input_position/1 (now reads the editor's buffer)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 219)
+        # set_input_position/1 (now reads the editor's buffer); 221 for GOG
+        # (2026-12-10): pimos_window_editor execute_command/2, recenter/1
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 221)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3328,10 +3344,15 @@ end.''', 'simpos')
         # 278 / 388.  Utter's less_than with an unbound operand
         # (2026-12-09): the 13 rows of test_fep_census, refused -> failure
         # here too: 913 / 291 / 375.  GRAPE (fuzclust, 2026-12-09): the one
+        # row of test_fep_census, failure here too: 1,597, 913 / 292 / 375.
+        # GOG (2026-12-10): test_fep_census's 3 new rows; with the recipes
+        # recenter/1 succeeds (the recipe's window redraws), the other two
+        # are refused: 1,600, 914 / 292 / 377
         # row of test_fep_census, failure here too: 1,597, 913 / 292 / 375
         # F6 fifth milestone: the one row of test_fep_census (scsi_handler
-        # release_TMSG/2, illegal_input), refused -> exception here too
-        self.assertEqual((len(rows), out), (1597, {'success': 913, 'failure': 292, 'refused': 374,
+        # release_TMSG/2, illegal_input), refused -> exception here too;
+        # with GOG's rows (merged tree): 1,600, 914 / 292 / 376, exception 17
+        self.assertEqual((len(rows), out), (1600, {'success': 914, 'failure': 292, 'refused': 376,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3343,8 +3364,9 @@ end.''', 'simpos')
         # output stream (the step 3g artifact, as get_title/3); window M10:
         # 114 -> 115, select_buffer/4 (above); MENDELS: 115 -> 118, scsi
         # reset/1-3 (as in test_fep_census); the Librarian step: 118 -> 119,
-        # pimscsi cmt out/2 (as in test_fep_census)
-        self.assertEqual(slot_const, 119)
+        # pimscsi cmt out/2 (as in test_fep_census); GOG: 119 -> 120,
+        # pimos_window_editor execute_command/2 (recenter/1 succeeds here)
+        self.assertEqual(slot_const, 120)
         self.assertEqual(by[('pimos_timer', 'instance', 'get_count/3')][0], 'success')
         self.assertEqual(by[('pimos_timer', 'instance', 'get_date_time/3')][0], 'success')
         self.assertEqual(by[('pimos_tcpip_socket', 'instance', 'loop_main/1')][:2], ('refused', 'would suspend'))
@@ -3592,7 +3614,7 @@ end.''', 'simpos')
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
             # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
             # (2026-12-09): 1
-            self.assertEqual(len(fwd), 1597)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4
+            self.assertEqual(len(fwd), 1600)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

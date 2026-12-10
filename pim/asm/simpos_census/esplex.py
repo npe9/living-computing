@@ -100,6 +100,9 @@ def remove_op(name, typ):
 refresh()
 
 
+PUA_7E = 0xE000                 # JIS row 0x7E as U+E000 + low byte (jis_decode)
+
+
 def jis_decode(raw):
     """Tolerant ISO-2022-JP: ESC ( B/J/H = ASCII, ESC $ @/B = JIS X 0208
     (each pair via EUC-JP; an unmapped pair, e.g. NEC row 13, becomes
@@ -130,6 +133,18 @@ def jis_decode(raw):
             continue
         if mode == 'h' and 0x21 <= b < 0x60:
             out.append(chr(0xff61 + b - 0x21)); i += 1
+            continue
+        if b == 0xfe and mode == 'a' and i + 1 < n and 0x21 <= raw[i + 1] < 0x7f:
+            # GOG (gog-esp DISPPBMS.esp:80-90, 2026-12-10): 0xFE and a
+            # printing ASCII byte, outside ESC $, is one character, the
+            # PSI's 16-bit code 0x7Exx (JIS row 94, a user-defined row;
+            # the high byte written with bit 7 set).  Read before as U+3013
+            # and an ASCII byte, `#"\xfe""` ran a string past its clause.
+            # INFERENCE (the files' own comments pair these codes with
+            # the box-drawing row, DISPPBMS.esp:88-90); carried as the
+            # private-use character U+E000 + the low byte (OURS), which
+            # psi/espc.py jis_code maps back to 0x7Exx
+            out.append(chr(PUA_7E + raw[i + 1])); i += 2
             continue
         if b >= 0x80:
             out.append('〓'); bad += 1
@@ -233,11 +248,19 @@ def tokenize(text):
                 # mdl_ckutil.esp:276 `'/\'`, chal bool.esp:9 `'/\'`, cal-esp
                 # ccwindow.esp:129, control.esp:495, deb_cont.esp:438 `'\'`
                 # (the operator \, fy 300), exreps pe_wind92.esp:38 `'\'`,
-                # and four more of the same kind)
-                if c == '"' and text[j] == '\\' and j + 1 < n:
-                    buf.append(text[j:j + 2])
-                    j += 2
-                    continue
+                # and four more of the same kind).  In a string too (GOG,
+                # 2026-12-10): a quote inside a string is written doubled
+                # (PRINTED, ESPtex program-e.tex:6762 "The double quotation
+                # in the string is doubled"), and the held source has
+                # one-backslash strings (gog-esp LOGOUT.ESP:113-115 `"/"`
+                # and `"\"`, MONDAIZU.ESP:121-122 `#"/"`, `#"\"`).
+                # MEASURED over the 2,656 ESP files of the census rows: the
+                # tokens of 16 change, and in each the old reading (a
+                # backslash escaping the next character) ran a string
+                # ending `\"` on past its clause (gog-esp, gog-kl1, kwic-esp
+                # fncSPutf.esp, outDev.esp, vsearch.esp, kappa2 FCWIN.ESP,
+                # LOADCH.ESP, papyrus tex_write.esp.1, euod def.esp,
+                # colodex demo.esp, cbcdss adviser.esp and window.esp)
                 if text[j] == '\n':
                     line += 1
                 buf.append(text[j])

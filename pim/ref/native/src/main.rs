@@ -1,4 +1,5 @@
 //! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]
+//! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
 //! --pipe the FEP is ref/native/fep_bridge.py on the other end of
@@ -13,6 +14,10 @@ use std::time::Instant;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 2 && args[1] == "serve" {
+        pimnative::serve::serve();
+        return;
+    }
     if args.len() == 3 && args[1] == "f32diff" {
         // lines "fn a b want" (fn 4: int_to_f32 of a as i32; want - for
         // None), all hex but fn: the lines whose result differs printed

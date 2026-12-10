@@ -269,7 +269,11 @@ class Held(unittest.TestCase):
 # for nature lists, slots, methods, demons, locals
 PLAIN = {
     'paragraph': (109, 107, (109, 109), (607, 608), (557, 558), (5, 5), (712, 712)),
-    'kappa2': (739, 734, (739, 739), (2957, 2957), (5539, 5693), (206, 206), (7562, 7570)),
+    # kappa2 734 classes all agreeing and 7,562 locals before GOG's reader
+    # rule (2026-12-10: a backslash in a string is a character, PRINTED
+    # program-e.tex:6762): strings ending `\"` had swallowed the clauses
+    # after them; 7 more locals agree, and 2 more classes all agree
+    'kappa2': (739, 736, (739, 739), (2957, 2957), (5539, 5693), (206, 206), (7569, 7570)),
     # utter 67 classes all agreeing and 874 locals before MENDELS's execute
     # step (2026-12-02): esplex reads a symbol run that would split into an
     # infix-only operator as one atom, so fts##basic pp/2's `write(---->)`
