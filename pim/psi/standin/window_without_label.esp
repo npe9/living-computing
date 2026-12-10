@@ -1,0 +1,31 @@
+% SCAFFOLDING stand-in for SIMPOS's class `window_without_label`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class
+% is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the plain
+% windows; §1.6's census: create/3 in 19 held sends).  IPSJ 122601 p1-2
+% §4.1 (PRINTED) lists it among the classes the 1992 CESP port "defined
+% directly by multiple inheritance", so it is a composite of mixins.
+% GRAPE (fuzclust, IFS No.29, 2026-12-10): tool.graph:770-773 (and
+% tool.comp:91-94, ahp_tool.graph:84-87) makes the graph tool's editor
+% window `:create(#window_without_label,[position(0,SY1),permission(out),
+% size(SX1-1,SY-D-4),font(F)],EW)` and then `:set_superior(EW,SW)`.
+%
+% THE NATURE LIST IS INFERENCE: essential_window.esp's list without
+% labeled_sash, the label the name says it lacks (the label is the
+% labeled_sash of TM-125 Figure 5).  The selectors the held programs send
+% it (window.md §1.6: write_line/2, /3, write_lines/2, beep/1, kill/1,
+% activate/1, read/2, background/2, erase_cursor/1, set_superior/2,
+% set_font/2) are those mixins'.  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class window_without_label has
+
+nature
+        as_scroll,
+        as_output,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        inferior_window;
+
+end.

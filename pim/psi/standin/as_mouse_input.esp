@@ -33,6 +33,19 @@ instance
 :read_click_with_position(W, Source, Click, X, Y) :-
         clicked(W!buffer, Source, Click, X, Y);
 
+% :read_with_click(W, ^Code, ^Click), /4 (W, ^Source, ^Code, ^Click) --
+% GRAPE (fuzclust, 2026-12-10).  INTERPOLATED (selector and arguments
+% USAGE window.md §2.7 "the value plus the button (mouse#l...)": cal-esp
+% file.esp:94, cil es_ins.esp:658-664, IPSJ 122601 §4.3; GRAPE
+% menu.graph:121 `:read_with_click(W,Code0,Click)` on its multi_column_menu,
+% Code0 an item_id; body OURS): the next input in W's buffer, its code
+% (for a menu, the item_id) and its command field, the button
+% (basic_window.esp delivered/5; as_input.esp read/2 reads the same one).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (window.md §2.7 USAGE; the body OURS)
+:read_with_click(W, Code, Click) :- :read_with_click(W, _, Code, Click);
+:read_with_click(W, Source, Code, Click) :-
+        :get(W!buffer, {Source, Code, Click, _, _});
+
 local
 
 clicked(B, Source, Click, X, Y) :-

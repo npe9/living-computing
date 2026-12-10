@@ -3220,11 +3220,21 @@ class ClassCompiler:
         except CompileRefusal as e:
             self.refusals.append(((name, 1, 'slot'), e.construct, e.detail))
             return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))
-        if not ground(v) or v[0] == 'flt':
-            # (a float slot value: not modelled, as before floats were
-            # constants, 2026-11-30)
+        if not ground(v):
             self.refusals.append(((name, 1, 'slot'), 'slot value', 'not a constant'))
             return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))
+        if v[0] == 'flt':
+            # GRAPE (fuzclust, 2026-12-10): a float slot value is a constant
+            # of the template, its term ('flt', word) as a pool float cell
+            # (pool_term above), which kl0.slot_value reads as utter's held
+            # templates' (kl0.py slot_value, `kt := 1.0`).  Before, the slot
+            # was refused and left 0: GRAPE tool.graph:74 `level := 0.0`,
+            # read at :507 and set to Level+1.0, reached draw.graph's
+            # check_set_X/2 as an integer 0 and stopped detect_scaleX/2's
+            # float subtraction.  OURS (the template's form; the value the
+            # source's)
+            term = pool_term(v)
+            return dict(name=full, flag=flag, init=('const', term[1]), term=term)
         term = pool_term(v)
         val = LB._value(term) if term[0] in ('int', 'atom', 'str') else term
         if term[0] == 'int' and val & 0x80000000:

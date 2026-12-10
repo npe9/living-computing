@@ -235,6 +235,7 @@ SELF = SESSION[:3] + [
     ('multi', ['click l 434 432', 'quiet', 'click l 434 504', 'quiet']),  # 複数 (multi), 実行
     ('own', ['click l 440 503', 'quiet']),       # the participant menu's "psi :" (on)
     ('do_it', ['click l 434 450', 'quiet']),     # its 実行 (do_it)
+    ('object', ['click l 500 800', 'quiet', ('text', 'rice'), 'key enter', 'quiet']),  # the input window: an object (OURS text)
 ]
 ROUTES = {'single': SESSION, 'self': SELF}
 

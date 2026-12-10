@@ -654,6 +654,29 @@
         environment_mode(Process!library_environment, Name, M), !,
         M == Mode ;
 
+    % GRAPE (fuzclust, 2026-12-10): :wait(Process) and :post(Process).
+    % INTERPOLATED (selectors and arguments USAGE: GRAPE menu.graph:50-51
+    % `:self(#process,PROCESS), :wait(PROCESS)` in the menu process's goal,
+    % after it has put its window on the stream its creator waits on;
+    % tool.graph:713-719 the creator then sends `:post(Process)`; also
+    % ahp_menu.comp:50-51, comp.comp:258; papyrus editor_def.esp:25-28
+    % `:post(P)` to wake an already-running tool, shell.md "post/1"
+    % INFERENCE: wake (resume) the process).  Bodies OURS: an event with a
+    % count.  wait/1 takes a post already made, or suspends Process with the
+    % reason `post` (the printed suspend/2); post/1 resumes a process
+    % suspended for `post` (the printed resume/2), and otherwise counts the
+    % post for the next wait/1.
+    % LABEL: INFERENCE (the pairing from the held callers; the count OURS)
+    :wait(Process) :- Process!posts > 0, !,
+        Process!posts := Process!posts - 1 ;
+    :wait(Process) :- :suspend(Process, post) ;
+    % INTERPOLATED: see wait/1 just above.
+    :post(Process) :- Process!status == suspended,
+        :resume(Process, post), ! ;
+    :post(Process) :- Process!posts := Process!posts + 1 ;
+    % OURS: the posts not yet taken by wait/1
+    attribute posts := 0 ;
+
     local
 
     % give_back_context(Process) -- a dead process's hardware context is

@@ -55,6 +55,15 @@ local
 font_file(Name, File) :- :retrieve(#directory, File, Name), !;
 font_file(Name, File) :-
         :append(#string, [Name, ".font"], Full),
+        :retrieve(#directory, File, Full), !;
+% GRAPE (fuzclust, 2026-12-10): a bare name, "kanji_16", is the .font file
+% of that name in the font directory (`font:`).  GRAPE names one font both
+% ways: tool.graph:43 `:create(#font,"kanji_16",F)` (also draw.graph:147,
+% tool.comp:44, ahp_tool.graph:42) and tool.graph:118 and hikaku.comp:776
+% `"font:kanji_16.font"`.  INFERENCE (two spellings of one font in one
+% program, as ICOTEXT's above; the lookup in font: OURS)
+font_file(Name, File) :-
+        :append(#string, ["font:", Name, ".font"], Full),
         :retrieve(#directory, File, Full);
 
 end.

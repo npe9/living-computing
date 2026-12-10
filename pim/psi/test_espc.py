@@ -2205,7 +2205,10 @@ class Standins(unittest.TestCase):
             # GRAPE's loopback route (2026-12-10, psi/readme/fuzclust.md)
             'simpos##' + n for n in (
                 'sdatagram', 'ndatagram', 'labeled_superior_window',
-                'standard_temporary_window')]))
+                'standard_temporary_window')] + [
+            # GRAPE past the title window (2026-12-10): tree_window's
+            # pane and the menu process's table
+            'simpos##window_without_label', 'simpos##search_table']))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's
@@ -3354,8 +3357,10 @@ end.''', 'simpos')
         # dump_log/1, sorted_log/1, sorted_log_string/1 (waiting for a key);
         # kl1graph (K1, 2026-12-02): 29, pimos_window gett/4 (its getl/2);
         # KNOV (2026-12-09): 31, pimos_window gett/2 and getc/2 (new rows,
-        # waiting for a key)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 31)
+        # waiting for a key); GRAPE past the title window (2026-12-10):
+        # 32, pimmcsp pseudo_pe_process wait/1 (process wait/1 joined the
+        # stand-in: the process suspends on post)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 32)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))

@@ -314,12 +314,25 @@ attribute text_cursor := on;
 % graph_sel.esp:152; body OURS): a window not shown yet becomes an
 % inferior of S (S 0, the screen: it stays a top window); one with an
 % inferior form moves it to S; a top window already drawn is refused (not
-% stood in).
+% stood in).  GRAPE (2026-12-10, fuzclust open decision 2, option (b),
+% owner): a window drawn on before it was shown (its pane a surface,
+% create_surface/5) becomes an inferior of S too: the surface is freed and
+% what was drawn on it (the drawn_before list, as_graphics's form) is
+% handed to the inferior form, which draws it when it is drawn (as the
+% text in `written`).  GRAPE window.net:95-105 draws main_window's title
+% window in its slot initialiser, then window.net:51 gives it its
+% superior.  OURS: if anything drawn on the surface was not kept (a
+% drawing other than a line, rectangle, filled rectangle or string), the
+% window is refused as before (surface_uses/surface_kept).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p15-16; the form OURS)
 :set_superior(W, S) :- inner(W, I), !, W!superior := S, :set_superior(I, S);
 :set_superior(W, 0) :- !, W!superior := 0;
 :set_superior(W, S) :- W!pane == 0, W!killed == 0, !,
         W!superior := S, inferior_made(W, S);
+:set_superior(W, S) :- P = W!pane, P \== 0, P!surface \== 0, W!killed == 0,
+        W!surface_uses == W!surface_kept, !,
+        W!superior := S, :free(P), W!pane := 0, inferior_made(W, S),
+        I = W!inner, I!drawings := W!drawn_before;
 :set_superior(W, _) :- :not_stood_in(W, set_superior_of_a_drawn_window);
 
 % :set_size(W, Width, Height) -- INTERPOLATED (selector and arguments
@@ -441,6 +454,10 @@ attribute units := [], background := white;
 attribute written := [];
 % OURS: the inferior form (0: none, a top window).
 attribute inner := 0;
+% GRAPE (2026-12-10), OURS: what was drawn on the window's surface before
+% it was shown, newest first (as_graphics.esp's form), and the counts
+% set_superior/2 checks (see surface_use/2).
+attribute drawn_before := [], surface_uses := 0, surface_kept := 0;
 % GRAPE (2026-12-09): the border's width set_border_width/2 gave
 attribute border_width := 2;
 
@@ -641,22 +658,30 @@ attribute superior := 0;
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_filled_rectangle.
 :draw_filled_rectangle(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_filled_rectangle(I, A1, A2, A3, A4, A5);
-:draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- pane_of(W, P), :fill_in(P, X, Y, Wd, Ht, Op);
+:draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- pane_of(W, P),
+        before(W, P, [fill, X, Y, Wd, Ht, Op]), :fill_in(P, X, Y, Wd, Ht, Op);
 :draw_filled_rectangle(W, A1, A2, A3, A4, A5, A6, A7) :- inner(W, I), !, :draw_filled_rectangle(I, A1, A2, A3, A4, A5, A6, A7);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- !,
-        pane_of(W, P), :fill_in(P, X, Y, Wd, Ht, Op);
+        pane_of(W, P), before(W, P, [fill, X, Y, Wd, Ht, Op]),
+        :fill_in(P, X, Y, Wd, Ht, Op);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :- :pattern(#window_pane, Pt), !,
         pane_of(W, P), :pattern_in(P, X, Y, Wd, Ht, Pt, Op);
 :draw_filled_rectangle(W, _, _, _, _, _, Pattern, _) :- :graphics_refused(W, Pattern);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_string.
 :draw_string(W, A1, A2, A3) :- inner(W, I), !, :draw_string(I, A1, A2, A3);
-:draw_string(W, X, Y, S) :- pane_of(W, P), :draw_string_in(P, X, Y, S, 0, exclusive_or);
+:draw_string(W, X, Y, S) :- pane_of(W, P),
+        before(W, P, [string, X, Y, S, 0, exclusive_or]),
+        :draw_string_in(P, X, Y, S, 0, exclusive_or);
 :draw_string(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_string(I, A1, A2, A3, A4);
-:draw_string(W, X, Y, S, Op) :- op_name(Op), !, pane_of(W, P), :draw_string_in(P, X, Y, S, 0, Op);
-:draw_string(W, X, Y, S, Font) :- pane_of(W, P), :draw_string_in(P, X, Y, S, Font, exclusive_or);
+:draw_string(W, X, Y, S, Op) :- op_name(Op), !, pane_of(W, P),
+        before(W, P, [string, X, Y, S, 0, Op]), :draw_string_in(P, X, Y, S, 0, Op);
+:draw_string(W, X, Y, S, Font) :- pane_of(W, P),
+        before(W, P, [string, X, Y, S, Font, exclusive_or]),
+        :draw_string_in(P, X, Y, S, Font, exclusive_or);
 :draw_string(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_string(I, A1, A2, A3, A4, A5);
-:draw_string(W, X, Y, S, Font, Op) :- pane_of(W, P), :draw_string_in(P, X, Y, S, Font, Op);
+:draw_string(W, X, Y, S, Font, Op) :- pane_of(W, P),
+        before(W, P, [string, X, Y, S, Font, Op]), :draw_string_in(P, X, Y, S, Font, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): transfer.
 :transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-
@@ -1047,7 +1072,7 @@ value(V, V);
 
 % window M8 (OURS, see "Window M8" above)
 pane_of(W, _) :- W!inner \== 0, !, :graphics_refused(W, inferior);
-pane_of(W, P) :- P = W!pane, P \== 0, !;
+pane_of(W, P) :- P = W!pane, P \== 0, !, surface_use(W, P);
 % window M8's stops, step 3 (OURS): a window drawn on before it is shown
 % draws into a surface pane (window_pane.esp create_surface/5), its inside
 % the window's size option in dots (the held `size(Wd, Ht)`, paragraph
@@ -1057,13 +1082,24 @@ pane_of(W, P) :- P = W!pane, P \== 0, !;
 pane_of(W, P) :- W!killed == 0, !,
         inside_size(W, Iw, Ih),
         :create_surface(#window_pane, Iw, Ih, W!font, P),
-        W!pane := P;
+        W!pane := P, surface_use(W, P);
 pane_of(W, _) :- :graphics_refused(W, not_shown);
 
 % window M8's stops, step 3 (OURS): copy/9 between two windows runs on the
 % frame only; a window not shown (a surface pane) refuses loudly
 % (surface_copy: icotext util_scroll.esp:211 copies from its never-shown
 % 2000 x 2000 canvas, which bitmap memory cannot hold before H8 anyway)
+% GRAPE (2026-12-10, OURS): each use of a surface pane (a window not shown
+% yet) is counted, and each drawing kept for a later inferior form
+% (before/3: as_graphics.esp's drawing form) is counted too; set_superior/2
+% takes a surface window only when the two counts agree.
+surface_use(W, P) :- P!surface \== 0, !, W!surface_uses := W!surface_uses + 1;
+surface_use(_, _);
+
+before(W, P, D) :- P!surface \== 0, !,
+        W!drawn_before := [D | W!drawn_before], W!surface_kept := W!surface_kept + 1;
+before(_, _, _);
+
 on_frame(_, P) :- P!surface == 0, !;
 on_frame(W, _) :- :graphics_refused(W, surface_copy);
 
@@ -1082,13 +1118,16 @@ times(0, _, P, P) :- !;
 times(N, C, P0, P) :- times(N - 1, C, P0 + C, P);
 
 line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- !,
-        pane_of(W, P), :draw_line_in(P, X1, Y1, X2, Y2, Wd, Op);
+        pane_of(W, P), before(W, P, [line, X1, Y1, X2, Y2, Wd, Op]),
+        :draw_line_in(P, X1, Y1, X2, Y2, Wd, Op);
 line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- !,
-        pane_of(W, P), :frame_in(P, X, Y, Wd, Ht, L, Op);
+        pane_of(W, P), before(W, P, [frame, X, Y, Wd, Ht, L, Op]),
+        :frame_in(P, X, Y, Wd, Ht, L, Op);
 rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- !,
-        pane_of(W, P), :fill_in(P, X, Y, Wd, Ht, Op);
+        pane_of(W, P), before(W, P, [fill, X, Y, Wd, Ht, Op]),
+        :fill_in(P, X, Y, Wd, Ht, Op);
 rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % window M8's rest, shapes (OURS, see "SHAPES" above)

@@ -24,13 +24,17 @@ menu) through the problem setting and the choice of participants. With
 the owner's OURS datagram loopback (2026-12-10, open item 1 option (b)):
 the 単数 (single) route STOPS at its first send, to an empty party; the
 one-PSI party (複数 with this node) starts the participant, which gets
-the problem through the loopback, opens its window and STOPS when a
-window drawn on before it has a superior is given one.**
+the problem through the loopback and opens its main window, the
+knowledge tree and the input window; an object typed there is drawn as
+a node of the tree, and the session WAITS for the next object (every
+process waiting for input: open decision 2, option (b), 2026-12-10).**
 
 - **Compile.** Every source under src/ (INSTALL 2.2 "Catalogue> *.*")
   goes into package user: 79 classes. Nothing is dropped, failed or
-  replaced. Nine slots have an initial value that is not a constant:
-  each is refused and left 0 (espc's rule). None is on the route.
+  replaced. Three slots have an initial value that is not a constant:
+  each is refused and left 0 (espc's rule). None is on the route. (Six
+  float slots, such as tree_window's `level := 0.0`, were refused too
+  until 2026-12-10: see "Past the title window".)
 - **Install** (INSTALL 2, HELD):
   - The fonts grape.font, grape_16.font and grape_28.font, and
     grape.icon, are placed in >sys>font.
@@ -113,14 +117,84 @@ session turns it on and picks 実行: the party is `["psi"]`.
    port (GRAPE's msgport over a stream_set).
 4. The cliant opens its main window. The wait message
    (しばらくお待ちください!!) is drawn.
-- **The stop.** `simpos: send simpos##standard_io_window:not_stood_in/2`
-  (set_superior_of_a_drawn_window), at standard_io_window @23a under
-  cliant. main_window's title window (window.net:95-105) is drawn on
-  in its slot initialiser, before it has a superior. The stand-in
-  therefore draws it as a top window (the small window at the top left
-  of fuzclust_9). window.net:51 then gives it the labeled superior
-  window. Moving a drawn window's graphics into a superior is not stood
-  in; standard_io_window moves only text (its inferior form).
+- **The stop (until 2026-12-10).** `simpos: send simpos##standard_io_
+  window:not_stood_in/2` (set_superior_of_a_drawn_window), at
+  standard_io_window @23a under cliant. main_window's title window
+  (window.net:95-105) is drawn on in its slot initialiser, before it has
+  a superior; window.net:51 then gives it the labeled superior window.
+  Moving a drawn window's graphics into a superior was not stood in.
+  Open decision 2 chose option (b): see the next section.
+
+## Past the title window (2026-12-10, open decision 2 option (b))
+
+`psi/fuzclust.py run --route self` now goes on to the knowledge tree and
+one object typed. What each step needed, in the order the run met it:
+
+1. **The title window** (OURS, option (b)). A standard_io_window drawn on
+   before it is shown draws into a surface (window_pane create_surface/5).
+   It now keeps each line, rectangle, filled rectangle and string drawn
+   there (as_graphics.esp's drawing form). Given a superior, it frees the
+   surface, makes its inferior form and hands it those drawings, which
+   the form draws when it is drawn, as it already did for text. If
+   anything else was drawn on the surface, it is refused as before.
+   fuzclust_9 shows the main window: the title "題名 : lunch" in its box,
+   the message window inside, the input window below.
+2. **A process's entry** (OURS). help.grape:13-18 system_control:create/2
+   makes its program with :new and activates a process on it. Its caller
+   (cliant.grape start_ctl/3) then fails back (`cut_and_fail`), which
+   unbound the variable the entry vector {Program, invoke} held, and the
+   dispatcher sent invoke/1 to an unbound receiver. as_program
+   entry_of_invoke/2 now stores Program's value (set_vector_element/3).
+3. **labeled_superior_window reads clicks.** help.grape:44-47 reads
+   `read_click_with_position/4` on main_window's superior: as_mouse_input
+   added to its natures (INFERENCE, USAGE).
+4. **A bare font name.** tool.graph:43 `:create(#font,"kanji_16",F)`; the
+   same program names `"font:kanji_16.font"` (tool.graph:118). A bare
+   name is now looked up as `font:Name.font` (INFERENCE). Before, the
+   font's create failed, so tree_window's slot initialiser failed, so
+   data_mnger's create_graph/1 failed silently and later sent put_msg/2
+   to the slot to_tree_window, still 0.
+5. **process wait/1 and post/1** (INFERENCE; USAGE menu.graph:50-51,
+   tool.graph:713-719; the held pimmcsp yield_trap_handler sends wait/1
+   too, test_csp). The menu process puts its window on a stream, then
+   waits; its creator posts it. wait/1 takes a post already made or
+   suspends with the reason `post` (the printed suspend/2); post/1
+   resumes it (the printed resume/2) or counts.
+6. **window_without_label** (INFERENCE composition: essential_window's
+   mixins without labeled_sash; IPSJ 122601 §4.1 PRINTED that it is a
+   composite). tool.graph:770-773, the graph tool's editor window.
+7. **read_with_click/3, /4** on a menu (as_mouse_input; USAGE window.md
+   §2.7, menu.graph:121): the next input's code and button.
+8. **search_table** (create/2, get_table/3; INFERENCE, bodies OURS):
+   get_obj.grape:31-33. The character table get_table/3 gives is the
+   instance itself; nothing reads it but string_search.
+   **The knowledge tree is drawn** (fuzclust_9, right): its menu (the
+   problem, 選択 整画 木 枝 葉) and the empty tree. The input window asks
+   「lunch」について考えます。仮説あるいは対象を挙げてください。 and waits.
+9. **An object typed** (the stage `object`, OURS text "rice").
+   - editor_text_buffer string_search/3 (INFERENCE; USAGE
+     get_obj.grape:138-147, cal-esp dedit.esp:579-609; body OURS): the
+     codes searched for from the point, the point just after them; not
+     found, it fails.
+   - pmacs_window putc/2 keeps the end of the output, as written/2 does,
+     so getl/2 after `:putc(IWIN,#">")` reads "rice", not ">rice".
+   - espc: a float slot value is a template constant (`('flt', word)`,
+     as utter's held templates hold one). tool.graph:74 `level := 0.0`
+     was refused and left 0; draw.graph's check_set_X/2 then stored that
+     integer 0 as smallestX, and detect_scaleX/2's float subtraction
+     stopped.
+   - **The result** (fuzclust_10): "rice" drawn as a node box in the
+     knowledge tree, beside the small boxes of the empty nodes
+     tool.graph:487-497 makes first; the input window
+     shows `>rice` and the next `>`.
+- **Where it stops.** `would suspend: no process is ready`: every GRAPE
+  process waits for input (the cliant at getl/2 for the next object, the
+  tree window and its menu process on their streams, system_control on
+  a click). That is the session waiting for the user, not a failure. The
+  next steps in the held flow: more objects, then `end` (the delete menu
+  and the 以上でよろしいですか? confirmation, get_obj.grape:62-66), which
+  sends the objects to the coordinator; the clustering phase after that
+  is not reached.
 
 ## Classes and rules added (labels)
 
@@ -134,6 +208,8 @@ Stand-in classes (`psi/standin/`, package simpos):
 | sdatagram, ndatagram | OURS (the loopback, owner decision 2026-12-09; selectors and slots USAGE); send_dgm/3 to `[]` UNKNOWN (refused) | portslot.grape:49-105, ctl.grape, rcver.grape |
 | labeled_superior_window | INFERENCE (composition: as standard_superior_window) | window.net:83-91 |
 | standard_temporary_window | INFERENCE (composition: essential_window's natures on temporary_window) | window.net:66-70, matrix.clu:32-36 |
+| window_without_label | INFERENCE (composition: essential_window's natures without labeled_sash; IPSJ 122601 §4.1 PRINTED a composite), 2026-12-10 | tool.graph:770-773 |
+| search_table | INFERENCE (create/2, get_table/3 USAGE; the table the instance itself, OURS), 2026-12-10 | get_obj.grape:31-33; cal-esp dedit.esp:33, 515 |
 
 Methods and rules:
 - essential_scrolling_menu read/2: the item_id of the next item chosen.
@@ -162,6 +238,15 @@ Methods and rules:
 - as_graphics background/2 (`black|white`): when the colour changes,
   the inside is inverted. INFERENCE (USAGE window.net:132-135; the
   inversion OURS).
+- 2026-12-10 (open decision 2 and on; "Past the title window" above):
+  standard_io_window set_superior/2 of a window drawn on a surface
+  (OURS); as_program entry_of_invoke/2 keeps the value (OURS);
+  labeled_superior_window + as_mouse_input (INFERENCE); font create/3's
+  bare name in font: (INFERENCE); process wait/1, post/1 (INFERENCE);
+  as_mouse_input read_with_click/3, /4 (RECONSTRUCTED-FROM-MANUAL,
+  window.md §2.7 USAGE); editor_text_buffer string_search/3 (INFERENCE);
+  pmacs_window putc/2 keeps the output's end (OURS); espc float slot
+  constants (OURS form).
 - kl0: a slot's initialisation runs on a sub-machine, which now shares
   the machine's screen device (`share_device`, OURS). grape_font's class
   slots `font := F :- :create(#font, ...)` load their fonts there, and
@@ -172,12 +257,16 @@ Methods and rules:
 
 1. **The datagram ports.** DECIDED 2026-12-09, option (b): the OURS
    loopback, carried out 2026-12-10 (above).
-2. **A drawn window given a superior** (route 2's stop). The title
-   window is drawn on, then put in a superior. Options:
-   - (a) stop here;
-   - (b) standard_io_window keeps what a window not yet shown has drawn
-     and draws it again in its inferior form (OURS, as it already does
-     for text).
+2. **A drawn window given a superior.** DECIDED 2026-12-10, option (b):
+   standard_io_window keeps what a window not yet shown has drawn and
+   draws it again in its inferior form (OURS), carried out 2026-12-10.
+3. **The font of the message window's text** (open, look only). The
+   message window's help lines and the title's 〓〓 draw as boxes (no
+   glyph found): the help text is set in the default font before the
+   window has an inner form (as noted under Screens); why 〓〓 in
+   grape_font's font2 has none was not examined. Options: (a) leave it
+   (recommended: it changes no behaviour); (b) hand set_font/2 to a
+   form made later.
 
 ## Screens
 
@@ -192,8 +281,10 @@ Methods and rules:
 Route 2 (`--route self`; its first five screens are 1-5):
 7. `fuzclust_7_multi`: 複数 and 実行, the participant menu with "psi :";
 8. `fuzclust_8_own`: "psi :" turned on (drawn reversed);
-9. `fuzclust_9_do_it`: 実行; the participant's wait window, and the
-   title window drawn as a top window at the top left (the stop).
+9. `fuzclust_9_do_it`: 実行; the participant's main window (the title
+   "題名 : lunch", the message window), the knowledge tree window with
+   its menu, and the input window's question;
+10. `fuzclust_10_object`: "rice" typed: its node drawn in the tree.
 
 The message window's own text is in the default font where it was set
 to grape_16 before the window had an inner form. That is OURS look and
@@ -203,7 +294,8 @@ was not changed here.
 
 `tools/injections/fuzclust.json`, OBSERVED 2026-12-10 (`python3
 tools/inject_run.py tools/injections/fuzclust.json`), each caught as
-listed there (S = test_route, R = test_self_route):
+listed there (S = test_route, R = test_self_route); 30 injections, all
+caught as documented:
 
 | injection | caught by |
 |---|---|
@@ -223,6 +315,20 @@ listed there (S = test_route, R = test_self_route):
 | size_in_characters_ignored | R |
 | background_missing | R |
 | help_font_missing | R |
+| surface_drawings_dropped | R |
+| surface_superior_refused | R |
+| entry_vector_shares_variable | R |
+| labeled_superior_no_mouse_input | R |
+| bare_font_name_not_in_font_dir | R |
+| process_wait_missing | R |
+| process_post_missing | test_post_counted |
+| window_without_label_missing | R |
+| read_with_click_missing | R |
+| search_table_get_table_missing | R |
+| string_search_point_kept | test_string_search |
+| string_search_missing | test_string_search, R |
+| float_slot_refused | test_compile, test_float_slot, R |
+| putc_output_end_not_kept | R |
 
 Not proven: waiting_queue remove_frame/2. Planted as a no-op, no test
 failed; neither route resumes a process through a stale hook.
