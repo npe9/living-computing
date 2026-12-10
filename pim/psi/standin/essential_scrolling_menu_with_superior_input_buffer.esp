@@ -50,4 +50,51 @@ instance
 % LABEL: INTERPOLATED (selector USAGE; meaning INFERENCE; body OURS)
 :clear(M) :- :redraw(M);
 
+% OURS (see get_inside_size/3 below): the unit of get_inside_size/3
+attribute inside_in := characters;
+
+% :get_inside_size(M, ^W, ^H) and :get_inside_units(M, ^UX, ^UY) -- DISC
+% (IFS No.50), the owner's decision of 2026-12-09: a scrolling menu's
+% inside size is in characters.  No printed source decides it (searched
+% 2026-12-09: TM-125 p9 as_inside and Figure 5, p13 Table 1 `units(Width,
+% Height)` "the inside units (the grid size in the window)", default
+% "1 dot"; TM-115 p41 "the default inside units given by the window system
+% are the width and the height of the space character in the default font
+% font_13", p80 inside units set to a grid square "so that the position of
+% the mouse is ... read ... in number of squares"; IPSJ 122601 p2: only
+% get_mouse_position/3 is divided by the unit in the CESP port).  None
+% says in which unit get_inside_size/3 answers.
+% INFERENCE from the held callers, which take it as a count of
+% characters: disc context.esp:871-917 items_entry/4 (`Ucnt is W - 7`,
+% then substrings of Ucnt characters of each item), :822-830
+% items_entry2/4 (`W - 5`), :358-360 and :381-383 (`W - 2`) on the same
+% menus; MENDELS turn_down.esp:54-62 add_item/4 on its tsl_menu
+% (win_class.esp:5-9, this class as a nature: `Inside_width1 - 2`
+% against a string's length).  And DISC context.esp:1653-1658 multiplies
+% get_inside_size by get_inside_units to get dots (on its output windows),
+% so the units are taken as a character cell: TM-115 p41's default, the
+% cell of the menu's own font (font/1 at create, disp_win.esp:322, 374,
+% 403: kanji_16), unless set_inside_units/3 set them.  The size is the
+% inside in dots divided by the units, rounded down.  Only this class:
+% the other windows keep dots (TM-125 Table 1's default).
+% The stand-ins' own drawing asks get_inside_dots/3 (basic_window.esp,
+% OURS).  basic_window's dots clauses do not answer for this class
+% (inside_in, OURS: the primaries of a combined method are alternatives,
+% TM-388 §3.4, so the dots would come back on backtracking).
+% INTERPOLATED (selectors USAGE window.md §2.1; the unit INFERENCE, above)
+% LABEL: INFERENCE (USAGE, the held callers above; the rounding OURS)
+:get_inside_size(M, W, H) :-
+        :get_inside_dots(M, Dw, Dh),
+        :get_inside_units(M, UX, UY),
+        W = Dw / UX, H = Dh / UY;
+% INTERPOLATED (see get_inside_size/3 above): the font's cell while no
+% units were set (basic_window's clause answers the set ones)
+% LABEL: INFERENCE
+:get_inside_units(M, UX, UY) :- M!units == 0, cell(M!font, UX, UY);
+
+local
+
+cell(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(F, Cw, Ch) :- Cw = F!width, Ch = F!height;
+
 end.

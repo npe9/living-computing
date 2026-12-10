@@ -18,9 +18,11 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-MATCHES on the three files the held route writes; then a stop
-in held code (the as-shipped route), and a second stop past an OURS
-step in the display.**
+**RUNS-MATCHES on the three files the held route writes; then the held
+route runs on to the display and takes INSTALL 3 (3)'s chapter and
+paragraph numbers; it ends waiting for the display's next input (the end
+of what INSTALL names).** Two owner decisions of 2026-12-09 carry it past
+the two earlier stops; both are labelled (OURS, INFERENCE).
 
 - **Compile.** The 90 classes of four packages compile whole
   (tjbunmyaku, the default; jo_exk and unilingua by `use_package/1`;
@@ -31,10 +33,12 @@ step in the display.**
   TOSSFTB50.esp).
 - **The route.** `python3 -I psi/disc.py run` (about 5 s) follows
   INSTALL 3's second route: bun_cut from the system menu, "file ->
-  pool", exit, then through. The held through runs bun_cut, reduce,
-  conjbun, kankei, bun_type, bun_zokusei, bunpu, daimeisi, setuzoku,
-  segment, struct, struct_io's view, wadai, preio_for_display out and
-  convert. Its window shows the eleven progress lines.
+  pool", exit, then through. The held through (demo_through_tmp.esp:
+  22-70) runs bun_cut, reduce, conjbun, kankei, bun_type, bun_zokusei,
+  bunpu, daimeisi, setuzoku, segment, struct, struct_io's view, wadai,
+  preio_for_display out, convert, preio_for_display in, then loads
+  display_window and runs `:main_disp(#context_disp)`. Its window shows
+  the eleven progress lines.
 - **The oracle.** The archive holds the files a 1992 run wrote:
   display1.data, display2.data and bunmyaku.view. The run writes each of
   them again as a new version. Each is the held text exactly, except
@@ -44,49 +48,71 @@ step in the display.**
     title.data);
   - putf/3's `\q` and putt/2 to a file;
   - convert's read-convert-write loop.
-- **Stop 1: the as-shipped route.**
-  `simpos: standard_output_file close_output/1 after close_output/1` at
-  convert @20a. This is not the cause.
-  - The cause: preio_for_display's `in` clause (demo_disp.esp:157-164)
-    opens "BUNMYAKU:display2.data". Then it calls create_file/2 a second
-    time, with `Display2data`, which nothing binds (the `:append/2` that
-    built it is commented out at :160), and the `Obj` it already holds.
-  - Here that create fails: the stand-in's file_of/2 (OURS) takes an
-    unbound pathname as a file, and new/2 cannot unify a new instance
-    with the bound Obj. That failure is decided by OURS code, not by
-    held code. Then psi_lib's message (`"ELEGAL INPUT FILENAME !!"`)
-    fails too (its font).
-  - The process backtracks into convert's `repeat` (convert.esp:19-28),
-    which closes its output a second time.
-  - What SIMPOS's create/3 does with an unbound pathname is not known.
-    INSTALL 3 (3) says the route goes on to "Input a chapter number and
-    paragraph number for display". **Open decision** below.
-- **The OURS display stage.** `run --ours` gives the system menu an
-  OURS item, "through (OURS)" (tjbunmyaku##disc_ours_through, OURS,
-  DERIVED). It runs the same held steps in the held order, then reads
-  the pool from display2.data the way preio_for_display's
-  set_bunmyaku/1 does (demo_disp.esp:166-180, copied), without the
-  stray create. Then it loads display_window and runs the held
-  `:main_disp(#context_disp)`.
-  - The display is drawn: the execute, menu, move and input windows,
-    and the inter-paragraph, candidate, diagnosis and source-text
-    windows (screen disc_7).
-  - Chapter 1 is typed into the menu window's chap field
-    (`click`, `1`, RETURN). It reaches context_disp as `chap("1")` from
-    the menu window, by the superior's read/3.
-- **Stop 2.** `built-in: substring 0+299 of 45` at context_disp @d6d.
-  This is the held items_entry/4 (context.esp:871-917) filling the
-  candidate menu. It takes `Ucnt is W - 7` with W from
-  `:get_inside_size(Window, W, _)`, which is in dots here (306). It
-  fetches `:get_inside_units(Window, WW, _)` and never uses WW. Then
-  `substring("<45 blanks>", 0, Ucnt - Length + 1, BL)` asks for 299
-  characters of 45.
-  - For the held code to work, W must be about a count of characters
-    (under 46 + Length). So either get_inside_size of a scrolling menu
-    gives characters in SIMPOS, or the held code relies on something we
-    do not model.
-  - Not decided here. The candidate menus (`structure candidate window`)
-    are where it stops.
+- **Decision (a), the unbound pathname (was stop 1).**
+  preio_for_display's `in` clause (demo_disp.esp:159-166) opens
+  "BUNMYAKU:display2.data" into Obj, then calls create_file/2 a second
+  time with `Display2data`, which nothing binds (the `:append/2` that
+  built it is commented out at :163), and the Obj it already holds.
+  The owner chose to follow INSTALL 3 (3) ("Input a chapter number and
+  paragraph number for display"), so the route goes on. The stand-in's
+  create/3 (standin/standard_input_file.esp, OURS) binds an unbound
+  pathname to a new empty scratch file, and keeps an In that is already
+  bound (a new instance could not unify with it), so set_bunmyaku/1 reads
+  display2.data from the Obj opened first. Before, create/3 failed there
+  and the process backtracked into convert's `repeat`
+  (convert.esp:19-28): `standard_output_file close_output/1 after
+  close_output/1` at convert @20a. Injection create_unbound_name_fails
+  brings that stop back.
+- **Decision (b), a scrolling menu's inside size (was stop 2).** The held
+  items_entry/4 (context.esp:871-917) fills the candidate menu with
+  `Ucnt is W - 7`, W from `:get_inside_size(Window, W, _)`, then
+  substrings of Ucnt characters; in dots (306) it asked for 299
+  characters of 45 (`built-in: substring 0+299 of 45` at context_disp
+  @d6d). No printed source decides the unit:
+  - TM-125 p9 (PDF p10) as_inside and Figure 5 (what the inside is), p13
+    Table 1 `units(Width, Height)` "the inside units (the grid size in
+    the window)", default "1 dot";
+  - TM-115 p41 "the default inside units given by the window system are
+    the width and the height of the space character in the default font
+    font_13"; p80 the units set to a grid square so the mouse position
+    reads "in number of squares";
+  - IPSJ 122601 p2: only get_mouse_position/3 is divided by the unit in
+    the CESP port.
+  None says in which unit get_inside_size/3 answers. So, INFERENCE from
+  the held callers, the owner's fallback: a scrolling menu answers in
+  characters of its font's cell (standin/essential_scrolling_menu_with_
+  superior_input_buffer.esp). The callers: disc context.esp items_entry/4,
+  items_entry2/4 (`W - 5`), :358-360 and :381-383 (`W - 2`); MENDELS
+  turn_down.esp:54-62 add_item/4 on its tsl_menu (`Inside_width1 - 2`
+  against a string's length). DISC's draw_rectangle_check
+  (context.esp:1653-1658) multiplies get_inside_size by get_inside_units
+  to get dots, so the menu's units are its font's cell (kanji_16 here,
+  16 dots: 306 dots are 19 characters). Other windows keep dots.
+  Injection menu_inside_in_dots (the size left in dots) brings the old
+  stop back. MENDELS's TSL menu is built on the same class (tsl_menu,
+  win_class.esp:5-9), so its held add_item/4 now gets characters too: the
+  TSL string wraps onto a second line in screens mendels_tsl_menu,
+  _graph and _exit (test_mendels_drive's three EDGES frames re-pinned;
+  stops, tape and files unchanged).
+- **The display.** Past both, the held context_disp draws the display
+  (the execute, menu, move and input windows; the inter-paragraph,
+  candidate, diagnosis and source-text windows) and reads its input.
+  - Chapter 1 typed into the menu window's chap field reaches context_disp
+    as `chap("1")`; its held clause (context.esp:191-199) sets the
+    paragraph to 1 too and draws chapter 1's inter-paragraph tree (one
+    node: each chapter of analysis.data has one paragraph,
+    display2.data) and fills the candidate menu with
+    `" 1[1]          0"`: the number, the head, Ucnt - Length + 1 blanks
+    and the score, Ucnt + 4 = 16 characters, the score at the menu's
+    right edge (screen disc_7).
+  - Paragraph 1 typed into the para field (`para("1")`, :200-202) fills
+    the intra-paragraph candidate menu (two items, not shown in the inter
+    mode; screen disc_8).
+  - write_form/3 (context.esp:976-1014) asks the candidate windows'
+    font: get_font/2 added (RECONSTRUCTED-FROM-MANUAL, TM-112 p16).
+- **The end.** INSTALL 3 names nothing after the numbers; the session ends
+  with every process waiting (`would suspend: no process is ready`),
+  context_disp's select_disp/1 in read/3 (@170).
 
 ## Classes and rules added (labels)
 
@@ -99,6 +125,20 @@ Stand-in classes (`psi/standin/`, package simpos):
 | menu_with_superior_input_buffer | INFERENCE (composition) | multi_column_menu_with_superior_input_buffer without as_multiple_column |
 
 Methods and rules:
+- standard_input_file create/3 with an unbound pathname: OURS (the
+  owner's decision 2026-12-09, decision (a) above): the name bound to a
+  new empty scratch file (a binary_file in no directory), a bound In
+  kept, an unbound In made on the scratch file (test_create_unbound_
+  pathname).
+- essential_scrolling_menu_with_superior_input_buffer get_inside_size/3
+  and get_inside_units/3: INFERENCE (decision (b) above): characters of
+  the menu's font cell, the units that cell unless set_inside_units/3 set
+  them (test_menu_inside_in_characters). basic_window get_inside_dots/3
+  and the slot inside_in: OURS (the stand-ins' own drawing and hit tests
+  in dots; basic_window's dots clauses do not answer for the menu, since
+  a combined method's primaries are alternatives, TM-388 §3.4).
+- basic_window get_font/2: RECONSTRUCTED-FROM-MANUAL (TM-112 p16,
+  window.md §2.2; 0 when no font was given, OURS).
 - essential_scrolling_menu_with_superior_input_buffer clear/1:
   INTERPOLATED (the drawing erased, the items kept, INFERENCE).
 - standard_output_file unquote_atom/1: INTERPOLATED (selector USAGE
@@ -137,32 +177,24 @@ refusal.
 
 ## Open decisions
 
-1. preio_for_display in's second create_file/2 with an unbound name
-   (stop 1). Option (a): SIMPOS's create/3 fails on it, and the route
-   ends as shipped, backtracking into convert's repeat. Option (b): it
-   succeeds, or the clause was not as held in the run INSTALL describes,
-   and the route goes on to the display. The OURS stage takes (b)
-   without changing any held clause.
-   **Decided (owner, 2026-12-09, "Do recommended"):** follow INSTALL 3:
-   create/3 with an unbound pathname makes an OURS scratch file, and the
-   route goes on to the display. Not yet implemented
-   (`docs/gaps.md` row DEC-disc-create).
-2. get_inside_size of a scrolling menu: dots or characters (stop 2).
-   **Decided (owner, 2026-12-09):** search the window manual (TM-125)
-   first; if it is silent, a scrolling menu returns characters
-   (INFERENCE from the held caller, context.esp items_entry/4). Not yet
-   implemented (`docs/gaps.md` row DEC-inside-size-units).
+None open. Both of 2026-12-09 are taken (above): (a) follow INSTALL 3
+(3), the unbound create succeeds (OURS); (b) characters for scrolling
+menus (INFERENCE; no printed source found). Both are implemented
+(`docs/gaps.md` rows DEC-disc-create, DEC-inside-size-units).
 
 ## Screens
 
 `docs/simpos/screens/disc_<n>_<step>.png`, rendered by
-`python3 -I psi/disc.py run --png DIR` (1-6) and `run --ours --png DIR`
-(6_through_ours, 7_chapter):
+`python3 -I psi/disc.py run --png DIR`:
 1 menu, 2 bun_cut, 3 to_pool, 4 bun_cut_exit, 5 through_menu, 6 through
-(the as-shipped stop), 6_through_ours (the display drawn), 7 chapter
-(chapter 1 typed).
+(the display drawn), 7 chapter (chapter 1's tree and candidate),
+8 paragraph (paragraph 1 typed). The OURS display stage (`run --ours`,
+class disc_ours_through) is withdrawn: the held through reaches the same
+display (its frames were the same as the OURS stage's, compared
+2026-12-09); disc_6_through_ours.png is that stage's screen, kept as it
+was (no longer rendered).
 
 ## Injections
 
-8 of 8 caught (`python3 tools/inject_run.py tools/injections/disc.json`);
+11 of 11 caught (`python3 tools/inject_run.py tools/injections/disc.json`);
 the observed sets are in `psi/test_disc.py`'s header.

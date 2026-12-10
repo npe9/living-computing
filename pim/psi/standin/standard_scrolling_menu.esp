@@ -1,0 +1,21 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_scrolling_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the
+% scrolling menus; IPSJ 122601 p1-2 §4.1 names it among the classes the
+% CESP port defined "directly by multiple inheritance", PRINTED, without
+% the list).  GRAPE (fuzclust, IFS No.29), 2026-12-09: init.ctl:33-37
+% set_init_cdntor/1 makes one with `items_list([])`, title, position and
+% size, adds the coordinator items with add_item/3, then activate/1,
+% read/2 (the item_id of the item clicked) and kill/1.
+%
+% THE NATURE LIST IS INFERENCE: essential_scrolling_menu.esp's menu
+% (whose read/2 answers the item_id chosen), standard_ being the complete,
+% labelled form of a ready-made class (window.md §1.6).  No methods of
+% its own.
+
+class standard_scrolling_menu has
+
+nature
+        essential_scrolling_menu;
+
+end.

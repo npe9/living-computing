@@ -1,0 +1,21 @@
+% SCAFFOLDING stand-in for SIMPOS's class `temporary_multiple_select_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3; §1.4
+% as_multiple_select, the selection policy).  ICOTEXT (IFS No.46),
+% 2026-12-09: imi_main.esp:264-268 create_w/1 makes one with
+% `items_list([])`, its font, label font and title ("子ノード選択"), and
+% keeps it in select_child_menu; :131-137 and :158-160 then clear_items/1,
+% add_items/3, set_title/2, show/1, read/2, deactivate/1.
+%
+% THE NATURE LIST IS INFERENCE: temporary_menu.esp's menu (the name is
+% temporary_menu's with the multiple-select policy of as_multiple_select,
+% window.md §1.4).  NOT STOOD IN: choosing several items; read/2 answers
+% the one item chosen, as temporary_menu's (OURS), until a held caller
+% shows what the multiple answer looks like.
+
+class temporary_multiple_select_menu has
+
+nature
+        temporary_menu;
+
+end.

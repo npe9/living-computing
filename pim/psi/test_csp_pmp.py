@@ -94,7 +94,8 @@ class TestPseudoMultiPSI(unittest.TestCase):
         r = pmp_run()
         self.assertEqual(r['outcome'], P.STOP)
         self.assertEqual(r['outcome'], 'success')
-        self.assertEqual(r['steps'], 5369)
+        # 5369 -> 5375 (2026-12-09): basic_window's inside_in test (DISC)
+        self.assertEqual(r['steps'], 5375)
 
     def test_memory_manager(self):
         r = pmp_run()

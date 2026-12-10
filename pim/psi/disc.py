@@ -13,10 +13,11 @@ with the SIMPOS stand-ins.  OURS.
         of syntactic analysis"): bun_cut from the system menu, "file ->
         pool", exit; then through from the system menu; prints where it
         stopped and the text of DISC's windows (--report: one JSON line,
-        for psi/test_disc.py; --png DIR: a screen per stage)
-    python3 -I psi/disc.py run --ours [...]
-        the same, with the OURS display stage (OURS_THROUGH below) in
-        place of through: the display drawn, chapter 1 typed
+        for psi/test_disc.py; --png DIR: a screen per stage).  Through
+        goes on to the display (preio_for_display's second create_file/2
+        with an unbound name succeeds: the owner's decision of 2026-12-09,
+        OURS, standin/standard_input_file.esp create/3), and INSTALL 3 (3)'s
+        chapter and paragraph are typed (CHAPTER_STAGES below)
 
 The installation (INSTALL 2, HELD):
   (1)-(3) the packages jo_exk, tjbunmyaku and unilingua defined, the
@@ -75,61 +76,6 @@ MENU_ITEMS = ('{"3:bun_cut    ", tjbunmyaku##demo_bun_cut}',
               '{"through", tjbunmyaku##demo_through_tmp}')  # the held login.com's
 TITLE_AS = ('DATA/title1.data', 'title.data')     # see data_files()
 
-# The OURS display stage (run(ours=True)).  The held "through"
-# (demo_through_tmp.esp:22-66) ends at :execute(#preio_for_display, in):
-# that clause (demo_disp.esp:157-164) opens "BUNMYAKU:display2.data", then
-# calls create_file/2 a second time with Display2data, a variable nothing
-# binds (the :append/2 that built it is commented out, :160), and the
-# Obj it already holds.  What SIMPOS's create/3 does with an unbound
-# pathname is not known; here (standin/standard_input_file.esp, OURS) it
-# fails, the clause fails, and the process backtracks into convert's
-# repeat (convert.esp:19-28), which closes its output a second time: the
-# stop of the held route.  INSTALL 3 (3) says the route goes on to "Input
-# a chapter number and paragraph number for display".  So, to reach the
-# display, this OURS class does what demo_through_tmp does, the held
-# classes in the held order, with the one step replaced: the pool read
-# from display2.data as preio_for_display's set_bunmyaku/1 and
-# set_bunmyaku_data/2 do (demo_disp.esp:166-180, copied), without the
-# second create_file/2.  LABEL: OURS (DERIVED from the held clauses named)
-OURS_THROUGH = '''
-class disc_ours_through has
-    nature as_program;
-instance
-:goal(_) :-
-        :create(#standard_io_window, [position(20,20), size(500,500),
-                title(string#"demo_through (OURS)")], Window),
-        :show(Window),
-        :exec_bun_cut(#bun_cut), :exec_reduce(#reduce),
-        :exec_conjbun(#conjbun), :exec_kankei(#kankei),
-        :exec_bun_type(#bun_type), :exec_bun_zokusei(#bun_zokusei),
-        :execute(#bunpu), :execute(#daimeisi), :execute(#setuzoku),
-        :execute(#segment), :execute(#struct, 30),
-        :execute(#struct_io, view), :execute(#wadai),
-        :execute(#preio_for_display, out), :execute(#convert),
-        :create(#standard_input_file, Obj, "BUNMYAKU:display2.data"),
-        set_bunmyaku(Obj),
-        :close_input(Obj), !,
-        :create(#library_utility, Lib_obj),
-        :deactivate(Window),
-        :load(Lib_obj, [tjbunmyaku##display_window]),
-        :main_disp(#context_disp),
-        :activate(Window),
-        :putl(Window, "end."),
-        :kill(Window), !;
-local
-set_bunmyaku(Obj) :-
-        repeat,
-        ( :end_of_input(Obj), !;
-          :gett(Obj, Term), set_bunmyaku_data(Obj, Term), fail );
-set_bunmyaku_data(_, {chap,CN,_,Display,_}) :- !,
-        :init_paragraph_pool(#new_data_pool, display, CN),
-        :init_paragraph_pool(#new_data_pool, rule, CN),
-        :set_data_pool(#new_data_pool, display, [CN,display], Display);
-set_bunmyaku_data(_, {para,CN,PN,Display,_}) :- !,
-        :set_data_pool(#new_data_pool, display, [CN,PN], Display);
-end.
-'''
-OURS_ITEM = '{"through (OURS)", tjbunmyaku##disc_ours_through}'
 T0 = time.time()
 
 
@@ -226,7 +172,7 @@ def data_files():
     return out
 
 
-def login_com_text(held, ours=False):
+def login_com_text(held):
     """this session's login.com: INSTALL (4)'s define after the held last
     one, the two menu items after the second column's last (OURS places)"""
     last = '"pimos" := [ ">sys>csp>PIMOS.DIR"]'
@@ -234,24 +180,11 @@ def login_com_text(held, ours=False):
     assert held.count(last) == 1, 'login.com: the last define moved'
     assert held.count(anchor) == 1, 'login.com: the second column\'s last item moved'
     held = held.replace(last, last + ',\n        ' + DEFINE)
-    items = MENU_ITEMS + ((OURS_ITEM,) if ours else ())
-    return held.replace(anchor, anchor + ''.join(',\n           ' + i for i in items))
+    return held.replace(anchor, anchor + ''.join(',\n           ' + i for i in MENU_ITEMS))
 
 
-def ours_classes():
-    """the OURS display stage's class (see OURS_THROUGH)"""
-    import espc
-    d, nerr = espc.parse_text(OURS_THROUGH, 'disc_ours_through')
-    ts, _ = compile_packages()
-    known = {x.id.split('##')[1]: x.id for x in ts if x.id.startswith(DEFAULT_PACKAGE + '##')}
-    t, failed = espc.compile_classes(d, DEFAULT_PACKAGE, known)
-    if nerr or failed or any(x.refusals for x in t):
-        raise SystemExit('disc: the OURS class does not compile: %r' % (failed,))
-    return t
-
-
-def install(m, ours=False):
-    """INSTALL 2 on machine M (OURS: the display stage's class and item)"""
+def install(m):
+    """INSTALL 2 on machine M"""
     import chal
     import mendels
     import simpos_fs as FS
@@ -261,37 +194,34 @@ def install(m, ours=False):
         raise SystemExit('disc: the packages do not compile whole: %r' % (rep,))
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
-    for t in ts + (ours_classes() if ours else []):
+    for t in ts:
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     for d, name, txt in data_files():
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), ours))
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
 
 
 # ---------------------------------------------------------------- the session
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
-    'bun_cut_item': (955, 637), 'through_item': (977, 653), 'ours_item': (977, 669),
+    'bun_cut_item': (955, 637), 'through_item': (977, 653),
     # demo_bun_cut's standard_menu (demo_bun_cut.esp goal/1)
     'to_pool': (98, 79), 'bun_cut_exit': (54, 159),
 }
 
 
-def script(upto=None, ours=False):
-    """[(stage, lines)] of the session (simpos_live script lines); OURS:
-    the OURS display stage's item in place of through"""
+def script(upto=None):
+    """[(stage, lines)] of the session (simpos_live script lines)"""
     out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
            ('bun_cut', ['click l %d %d' % POS['bun_cut_item'], 'quiet']),
            ('to_pool', ['click l %d %d' % POS['to_pool'], 'quiet']),
            ('bun_cut_exit', ['click l %d %d' % POS['bun_cut_exit'], 'quiet']),
            ('through_menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
            ('through', ['click l %d %d' % POS['through_item'], 'quiet'])]
-    if ours:
-        out[-1] = ('through_ours', ['click l %d %d' % POS['ours_item'], 'quiet'])
-        out += OURS_STAGES
+    out += CHAPTER_STAGES
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -302,23 +232,24 @@ def script(upto=None, ours=False):
 # INSTALL 3 (3), HELD: "Input a chapter number and paragraph number for
 # display": chapter 1 typed into the menu window's chap field (a click on
 # its row, MEASURED on the drawn screen; then 1 and RETURN)
-OURS_STAGES = [('chapter', ['click l 280 26', 'quiet', ('text', '1'), 'key enter', 'quiet'])]
+CHAPTER_STAGES = [('chapter', ['click l 280 26', 'quiet', ('text', '1'), 'key enter', 'quiet']),
+                  ('paragraph', ['click l 280 40', 'quiet', ('text', '1'), 'key enter', 'quiet'])]
 
 
-def run(upto=None, ours=False):
+def run(upto=None):
     """Run the session (knov.run's form).  -> (session, stop, {stage:
     frame rows})"""
     import simpos_live as SL
     import tutorial
     import kl0 as K
     events, t, pos, marks = [], 0, None, []
-    for name, lines in script(upto, ours):
+    for name, lines in script(upto):
         ev, t, pos = tutorial.compile_lines(lines, t, pos)
         events += ev
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m, ours)
+    install(sess.m)
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -338,12 +269,14 @@ def run(upto=None, ours=False):
             frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
         return None
     # the windows, held as they are made (OURS; knov.run's way)
-    made, orig = [], K.new_instance
+    made, menus, orig = [], [], K.new_instance
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
         if cid == 'simpos##standard_io_window':
             made.append(inst)
+        if cid == 'simpos##essential_scrolling_menu_with_superior_input_buffer':
+            menus.append(inst)
         return inst
     K.new_instance = recording
     try:
@@ -353,6 +286,7 @@ def run(upto=None, ours=False):
     while pending:
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     sess.disc_windows = made
+    sess.disc_menus = menus
     return sess, stop, frames
 
 
@@ -381,9 +315,12 @@ ORACLE_FILES = ('display1.data', 'display2.data', 'bunmyaku.view')
 
 
 def report(sess):
-    """{transcripts, files}: the text of each standard_io_window run()
-    recorded (its transcript, oldest first; ASCII lines only, the archive's
-    text is not in the repository); and, for each file the held route
+    """{transcripts, menus, files}: the text of each standard_io_window
+    run() recorded (its transcript, oldest first; ASCII lines only, the
+    archive's text is not in the repository); the item strings of each
+    scrolling menu (disp_win.esp's candidate and text menus, in the order
+    made; an item with a character outside ASCII as its length only); and,
+    for each file the held route
     writes again (ORACLE_FILES, the archive holds the copy the 1992 run
     wrote), the sizes of the held and the new version and whether they
     are the same text but for the held copy's final newline"""
@@ -400,20 +337,31 @@ def report(sess):
                 lines.append(knov.jis_text(e.codes()))
             t = K.deref(t.args[1])
         tr.append(list(reversed(lines)))
+    menus = []
+    for w in getattr(sess, 'disc_menus', []):
+        t, items = K.deref(m.get_slot(w, 'items')), []
+        while isinstance(t, K.Cons):
+            v = K.deref(t.args[0])
+            s = K.deref(v.args[0]) if isinstance(v, K.Vec) else v
+            if isinstance(s, K.Str):
+                x = knov.jis_text(s.codes())
+                items.append(x if x.isascii() else len(s.codes()))
+            t = K.deref(t.args[1])
+        menus.append(items)
     files = {}
     for name in ORACLE_FILES:
         vs = dict(txtstrct.file_versions(m, HOME, name))
         held, ours = vs.get(1), vs.get(2)
         files[name] = dict(held=len(held or ''), ours=None if ours is None else len(ours),
                            same=ours is not None and held is not None and held == ours + '\n')
-    return dict(transcripts=tr, files=files)
+    return dict(transcripts=tr, menus=menus, files=files)
 
 
 def main(argv):
     if argv and argv[0] == 'run':
         import tutorial
         upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(upto, '--ours' in argv)
+        sess, stop, frames = run(upto)
         print('stop:', stop)
         if '--report' in argv:
             import json

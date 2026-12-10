@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `multiple_select_scrolling_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3; §1.4
+% as_multiple_select, the selection policy).  GRAPE (fuzclust, IFS
+% No.29), 2026-12-09: g_menu_par.ctl:52-66 the slot multi_participants_
+% menu, made with size(ch(19),ch(10)), position, title, label_font, font
+% and items_list (items of the types abort, do_it, no_select, common),
+% then enable_menu_help_click/1; cliant.grape:349, get_obj.grape:21,
+% send.mes:30 make more.
+%
+% THE NATURE LIST IS INFERENCE: essential_scrolling_menu.esp's menu (the
+% name is a scrolling menu's with the multiple-select policy).  NOT STOOD
+% IN: choosing several items, and the abort and do_it item types; read/2
+% answers the one item chosen, as essential_scrolling_menu's (OURS),
+% until a held caller is run that shows the multiple answer.
+
+class multiple_select_scrolling_menu has
+
+nature
+        essential_scrolling_menu;
+
+instance
+
+% :enable_menu_help_click(M) -- GRAPE (g_menu_par.ctl:66).  No manual
+% names it; by its name, a help click on the menu's items is enabled.
+% INTERPOLATED (selector USAGE; body OURS: nothing, no help is stood in)
+% LABEL: INFERENCE
+:enable_menu_help_click(_);
+
+end.

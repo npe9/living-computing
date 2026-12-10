@@ -1905,7 +1905,16 @@ class ClauseCompiler:
         replaced by ('reg', R, slot): the read done now into R, which
         unify_seq reads with unify_value (see unify/2's bound case)."""
         k = v[0]
-        if k == 'slot':
+        if k == 'slot' or k == 'arith' and not ground(v):
+            # an expression inside the structure (ICOTEXT window_test.esp
+            # :55-60 set_initial_list/5 `T1 = [superior(Oya),size(W-200,
+            # 200)]` with T1 bound, 2026-12-09) is evaluated first, as a
+            # structure put evaluates one (build's pre-evaluated elements);
+            # INFERENCE from that put, the same expression on the bound side.
+            # KNOWN-PLAINTEXT: five predicates refused before now compile
+            # to their held cells exactly (paragraph scroll and scale
+            # draw_title/8, profiler_icon_image_lib test/1; kappa2
+            # create_replace_format/6, write_isr/3's $or$; test_espc)
             r = self.to_reg(v, scratch=False)
             self.R.set(r, ('val', ('hoisted', id(v))))
             return ('reg', r, v)

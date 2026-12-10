@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/disc.md (DISC, IFS No.50, 2026-12-09): the writer, stand-in, loader and compiler rules the DISC session needed; re-run by tools/inject_run.py",
+ "about": "psi/readme/disc.md (DISC, IFS No.50, 2026-12-09): the writer, stand-in, loader and compiler rules the DISC session needed, and the two owner decisions of 2026-12-09 (the unbound create, a scrolling menu's inside in characters); re-run by tools/inject_run.py",
  "tests": [
   "psi/test_disc.py"
  ],
@@ -19,7 +19,7 @@
    "old": "TITLE_AS = ('DATA/title1.data', 'title.data')",
    "new": "TITLE_AS = ('DATA/title1.data', 'title.none')",
    "expect": [
-    "test_ours_display",
+    "test_display",
     "test_route"
    ]
   },
@@ -29,7 +29,8 @@
    "old": "K.deref(i.args[0]).name == '##':",
    "new": "K.deref(i.args[0]).name == '#x#':",
    "expect": [
-    "test_ours_display"
+    "test_display",
+    "test_route"
    ]
   },
   {
@@ -38,7 +39,8 @@
    "old": "nature\n        as_superior,\n        as_input,",
    "new": "nature\n        as_input,",
    "expect": [
-    "test_ours_display"
+    "test_display",
+    "test_route"
    ]
   },
   {
@@ -47,7 +49,8 @@
    "old": ":input_data(S, W, {K, V}, 0, 0, 0);",
    "new": "true;",
    "expect": [
-    "test_ours_display"
+    "test_display",
+    "test_route"
    ]
   },
   {
@@ -57,7 +60,8 @@
    "new": "positioned([position(X, Y) | _], W) :- !, W!at := [0, Y];",
    "expect": [
     "test_choice_window_position",
-    "test_ours_display"
+    "test_display",
+    "test_route"
    ]
   },
   {
@@ -66,7 +70,8 @@
    "old": ":clear(M) :- :redraw(M);",
    "new": ":clear_off(M) :- :redraw(M);",
    "expect": [
-    "test_ours_display"
+    "test_display",
+    "test_route"
    ]
   },
   {
@@ -76,7 +81,38 @@
    "new": "                    }",
    "expect": [
     "test_compile",
-    "test_ours_display",
+    "test_display",
+    "test_route"
+   ]
+  },
+  {
+   "name": "create_unbound_name_fails",
+   "file": "psi/standin/standard_input_file.esp",
+   "old": ":create(Class, In, Source) :- unbound(Source), !,\n        :new(#binary_file, Source),",
+   "new": ":create(Class, In, Source) :- unbound(Source), !, fail,\n        :new(#binary_file, Source),",
+   "expect": [
+    "test_create_unbound_pathname",
+    "test_display",
+    "test_route"
+   ]
+  },
+  {
+   "name": "menu_inside_in_dots",
+   "file": "psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp",
+   "old": "W = Dw / UX, H = Dh / UY;",
+   "new": "W = Dw, H = Dh;",
+   "expect": [
+    "test_display",
+    "test_menu_inside_in_characters",
+    "test_route"
+   ]
+  },
+  {
+   "name": "get_font_missing",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":get_font(W, F) :- F = W!font;",
+   "new": ":get_font_off(W, F) :- F = W!font;",
+   "expect": [
     "test_route"
    ]
   }

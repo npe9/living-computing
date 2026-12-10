@@ -846,15 +846,21 @@ EDGES_DOMAIN = "domain(['t1(example1,1)'])"
 EDGES_DOIT = TSL + [('type', EDGES_DOMAIN), ('type', ''), ('tsltitle', 'doit'), ('type', 'ok.')]
 EDGES = EDGES_DOIT + [('popup', 0), ('popup', 2)]
 # each prefix's stop and frame (OBSERVED on tsl.json) and its screen
+# DISC's owner decision (b) (2026-12-09): a scrolling menu's inside size
+# in characters; the TSL menu (tsl_menu, this class as a nature) now gets
+# its width in characters in the held turn_down.esp add_item/4, so the TSL
+# string wraps onto a second line instead of running past the edge (224
+# more dots in each of the three frames; stops, tape and files the same)
+EDGES_LIVE_SCREEN = ('36de1e8823cc4a7349e00bd366f87a94ccde970bbdc7f74ba7de6cbcdd9fac09', 156823)
 EDGES_STEPS = [
     (EDGES_DOIT, 'waits: mendel##tsl_interface',
-     ('de70fc9aa06d3194e9c4128d403649bdd2396d47f099bdbd2ec2f6b147f2946f', 158311),
+     ('0c4740857349f7a6b5465c42cae66dd511e6d9d535b68ac6aa404814168d8fa3', 158535),
      os.path.join(SCREENS, 'mendels_tsl_menu.png')),
     (EDGES[:-1], 'waits: mendel##tsl_interface',
-     ('466679a3406532865b8e5d0c7c5539c9bf66bdf73229e8c10108c6adb6f7f4f2', 161270),
+     ('e1125140bb6561a4f4359c048184c5b0320c1bcf9796e0e66b1a8777854f443c', 161494),
      os.path.join(SCREENS, 'mendels_tsl_graph.png')),
     (EDGES, 'waits: mendel##mendel_window < mendel##phase_window < mendel##mendel_main',
-     ('36de1e8823cc4a7349e00bd366f87a94ccde970bbdc7f74ba7de6cbcdd9fac09', 156823),
+     ('0a243aed9eb023455ebccf7dde5f634dec8c223128396fdf0b17493492454690', 157047),
      os.path.join(SCREENS, 'mendels_tsl_exit.png')),
 ]
 EDGES_STOP = EDGES_STEPS[-1][1]
@@ -900,21 +906,26 @@ SAVE = EDGES_DOIT + [('popup', 0), ('popup', 1), ('popup', 2),
                      ('top', 'tsl'), ('top', 'tsl'), ('tsltitle', 'save'), ('type', 'pnet.tsl')]
 SAVE_STEPS = [
     (SAVE[:31], 'waits: mendel##tsl_interface',
-     ('20019e950eb543f24b2aba797cb52633a60e94db24c7132ce2fef3922d09a708', 159837),
+     ('5f3e550375e4094ac3b4851a77ffc312e51df7f9bda227fb78b92bd2ebe60f9a', 160061),
      os.path.join(SCREENS, 'mendels_tsl_mdl.png')),
     # exit after mdl: the same frame as EDGES's exit after graph
     (SAVE[:32], EDGES_STOP, EDGES_STEPS[-1][2], None),
     # the first tsl click: only the status band's box (basic_window/4)
     (SAVE[:33], EDGES_STOP,
-     ('4f577f855a9496cb52dce4ac2132c78c21b397dc62037ffc5cfe6504b254883f', 154129), None),
+     ('5615b4fb5debde0595a1bce83798def27954769aefbe9f0ec91f1ba16fb02ffd', 154353), None),
     (SAVE[:34], 'waits: mendel##mendel_window < mendel##tsl_input',
-     ('f3aa9778bceaaddb097cff521ef5d79d95c8797f1cf8ebbb8df4158f71103fbb', 154845), None),
+     ('38023220853d020393649173e33f507606135493973527a62c27d45484dff915', 155069), None),
     (SAVE[:35], 'waits: mendel##system_io < mendel##tsl_input',
-     ('824653cd82cbe70f6e93e20a1bb6b9ff071c6d7ca395f0472f593070a75cde1f', 153791), None),
+     ('81a8219d4112a03269eb37fac29c1e84ac45ff7bd87861247ccba2316ca5d2ef', 154015), None),
     (SAVE, 'waits: mendel##mendel_window < mendel##tsl_input',
-     ('d45c07b1ee9654ebc7c18200e037160010cc2843b1a3e061a7bb8867bdc18207', 154300),
+     ('6c51173d2909c48f12c2e92ef2da2b2d21fbf64627c1ce28955c90e4ea3fba0b', 154524),
      os.path.join(SCREENS, 'mendels_tsl_save.png')),
 ]
+# The replayed frames above follow DISC's owner decision (b) (a scrolling
+# menu's inside in characters, 2026-12-09): 224 dots more each, as
+# EDGES_STEPS; the tape keeps the screen it was recorded with (below)
+# until it is re-recorded on the current stand-ins
+SAVE_LIVE_SCREEN = ('d45c07b1ee9654ebc7c18200e037160010cc2843b1a3e061a7bb8867bdc18207', 154300)
 SAVE_WRITTEN = {
     'pnet.tsl.1': (52, "domain(['t1(example1,1)'])"),
     '$current.mdl.1': (360, "object  '$current'([],[],[]);<000a><000a>dec<000a>        fmethods([]);<000a>"
@@ -1669,7 +1680,14 @@ class Drives(unittest.TestCase):
         self.assertNotEqual(tape['exchanges'][215], doc['exchanges'][215])
         r = tape['result']
         self.assertEqual((r['instructions'], r['stop']), (EDGES_INSTRUCTIONS, EDGES_LIVE_STOP))
-        self.assertEqual((r['screen']['sha256'], r['screen']['dots']), EDGES_STEPS[-1][2])
+        # The tape's screen is the one recorded live on 2026-12-04, before
+        # DISC's owner decision (b) (2026-12-09: a scrolling menu's inside
+        # size in characters) wrapped the TSL string; EDGES_STEPS[-1] has
+        # the replayed frame since.  The replay on this tape still gives
+        # every exchange and diverges nowhere (test_edges_steps), so only
+        # the PSI's screen moved; the tape is re-recorded when PROMPT.pkl
+        # is re-made (at F4; none was on disk on 2026-12-09)
+        self.assertEqual((r['screen']['sha256'], r['screen']['dots']), EDGES_LIVE_SCREEN)
         io = mendels.strings_io(tape)
         self.assertEqual(io[-5:], [('create', 143, 'mendel##main_reduce'), ('>', 143, 0, 'nothing'),
                                    ('>', 50, 0, 'tableau_exit'), ('close', 143), ('<', 143, 1, 'ok')])
@@ -1712,7 +1730,7 @@ class Drives(unittest.TestCase):
                          [{'from_psi': [], 'to_psi': []}] * (SAVE_EXCHANGES - EDGES_EXCHANGES))
         r = tape['result']
         self.assertEqual((r['instructions'], r['stop']), (EDGES_INSTRUCTIONS, EDGES_LIVE_STOP))
-        self.assertEqual((r['screen']['sha256'], r['screen']['dots']), SAVE_STEPS[-1][2])
+        self.assertEqual((r['screen']['sha256'], r['screen']['dots']), SAVE_LIVE_SCREEN)
 
     def test_execute_route(self):
         # the execute route's setup (mendels.row_for), apart from the doc

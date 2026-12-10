@@ -1,0 +1,25 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_menu`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class
+% is lost (docs/simpos/subsystems/window.md §0.3, §1.6, the single-select
+% menus; §8 the row standard_popup_menu: create/3, read/2, add_items/3,
+% deactivate/1, show/1, clear_items/1, set_title/2, set_item_status/3,
+% hide/1, add_item/3, kill/1, set_font/2, activate/1).  ICOTEXT (IFS
+% No.46), 2026-12-09: kei_select.esp:6-18 keitaiso_select_menu, built on
+% it, creates one with `items_list([])`, sets its font, label font and
+% title, then clear_items/1, add_items/3, show/1 and read/2 in a loop
+% until DECIDE or CANCEL (:29-45).
+%
+% THE NATURE LIST IS INFERENCE: temporary_menu.esp's menu, whose methods
+% it inherits, as standard_temporary_menu.esp; standard_ the complete,
+% labelled form of a ready-made class (window.md §1.6).  A popup window
+% stays when the mouse leaves (TM-125 p11 [10], window.md §1.2, PROSE),
+% where a temporary one goes; the stand-in's temporary_menu takes its
+% menu off only when an item is chosen, so the two do not differ here
+% (OURS).
+
+class standard_popup_menu has
+
+nature
+        temporary_menu;
+
+end.

@@ -114,10 +114,17 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           title := 0, font := 0, label_font := 0, permission := out,
           options := [], active := 0, killed := 0, pane := 0, number := 0,
           buffer := 0, input_to := self, menu := no, items := [],
+          % DISC (2026-12-09, OURS): the unit of get_inside_size/3, dots
+          % here, characters for a scrolling menu (essential_scrolling_
+          % menu_with_superior_input_buffer.esp)
+          inside_in := dots,
           colors := [], color_pairs := [], units := 0, cursor := on,
           placed := no;
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
+% GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
+% p15, window.md §3.2 set_border_width/2)
+attribute border_width := 2;
 % kl1graph (2026-12-02), OURS: the name set_name/2 gave (0: none)
 attribute name := 0;
 % the sash flags, off without the sash mixins (labeled_sash.esp: on);
@@ -253,7 +260,19 @@ attribute drawings := [];
 % border, label and margins that are on.  The page states no units.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p10 as_inside and
 % Figure 5; the sizes of the parts OURS, see the head)
-:get_inside_size(W, Iw, Ih) :-
+:get_inside_size(W, Iw, Ih) :- W!inside_in == dots,
+        insets(W, L, T, R, B),
+        Iw = W!w - L - R, Ih = W!h - T - B;
+
+% :get_inside_dots(W, ^Iw, ^Ih) -- OURS (no SIMPOS selector; DISC,
+% 2026-12-09): the inside size in dots, which is get_inside_size/3's for
+% every window but a scrolling menu, whose get_inside_size/3 answers in
+% characters (inside_in, essential_scrolling_menu_with_superior_input_
+% buffer.esp); the drawing and the hit tests below ask this one.
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, !, :get_inside_size(W, Iw, Ih);
+:get_inside_dots(W, Iw, Ih) :-
         insets(W, L, T, R, B),
         Iw = W!w - L - R, Ih = W!h - T - B;
 
@@ -285,6 +304,24 @@ attribute drawings := [];
 % LABEL: INFERENCE (a font object, USAGE; drawn with it OURS)
 :set_font(W, F) :- W!font := F, again(W);
 
+% :get_font(W, ^F) -- DISC (IFS No.50, 2026-12-09): context.esp write_form/3
+% (:976-1014) reads the font of its candidate windows (the font/1 they
+% were made with, disp_win.esp:306, 358) to size its tree nodes.
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-112 p16,
+% window.md §2.2 set_font/2, get_font/2; body OURS): the font set_font/2
+% or font/1 gave, 0 when none was given (the device's default; OURS).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the 0 OURS)
+:get_font(W, F) :- F = W!font;
+
+% :set_border_width(W, D) -- GRAPE (fuzclust,
+% 2026-12-09): g_menu_pro.ctl:26, g_menu_par.ctl:24, 75, start.talk:31
+% set 2 on their windows.  The border's width in dots, 2 by default
+% (get_border_width/2 stays labeled_sash.esp's).
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15 "set border_width",
+% window.md §3.2; body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the bodies OURS)
+:set_border_width(W, D) :- integer(D), W!border_width := D;
+
 % INTERPOLATED (selector USAGE window.md §2.2 (W,out|show|...), the four
 % permissions TM-125 p6; body OURS): kept (an inferior draws in its top
 % window's pane, which is drawn with `out`, coordinator.esp).
@@ -312,7 +349,7 @@ attribute drawings := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1, the default; the body
 % OURS)
 :get_inside_units(W, UX, UY) :- W!units = [UX, UY], !;
-:get_inside_units(_, 1, 1);
+:get_inside_units(W, 1, 1) :- W!inside_in == dots;
 
 % INTERPOLATED (selector USAGE MENDELS mendel_win.esp:273, 724-729
 % `(W, No, Pair)`, window.md §3.7 PSI-II colour; body OURS): the colour
@@ -524,7 +561,7 @@ attribute drawings := [];
 % INTERPOLATED (selector and body OURS): see the head.
 % LABEL: OURS
 :inside_rectangle(W, X, Y, Iw, Ih) :- inside_origin(W, X, Y),
-        :get_inside_size(W, Iw, Ih);
+        :get_inside_dots(W, Iw, Ih);
 
 % :clip_inside(W, X0, Y0, X1, Y1) -- OURS (selector and body): the part of
 % W's inside that shows, from (X0, Y0) up to (X1, Y1) exclusive: a top
@@ -601,7 +638,7 @@ left(W) :- :remove_inferior(W!superior, W);
 
 % the border, label and margin in dots (see the head)
 insets(W, L, T, R, B) :-
-        flag(W!border_flag, 2, Bo), flag(W!margin_flag, 1, M),
+        flag(W!border_flag, W!border_width, Bo), flag(W!margin_flag, 1, M),
         label_height(W, Lh),
         L = Bo + M, R = Bo + M, T = Bo + Lh + M, B = Bo + M;
 
@@ -636,7 +673,7 @@ inside_origin(W, X, Y) :- outer_origin(W, OX, OY),
         X = OX + L, Y = OY + T;
 
 mouse_in(W, X, Y, X, Y) :- X >= 0, Y >= 0,
-        :get_inside_size(W, Iw, Ih), X < Iw, Y < Ih, !;
+        :get_inside_dots(W, Iw, Ih), X < Iw, Y < Ih, !;
 mouse_in(_, _, _, nil, nil);
 
 % shown: a top window's pane made (once), entered on the coordinator's

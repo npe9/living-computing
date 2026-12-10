@@ -120,6 +120,20 @@ instance
 % INTERPOLATED: the representation (OURS; see above).
 attribute window := 0;
 
+% GRAPE (2026-12-09, OURS): word_processor_mode/2's mode
+attribute wp_mode := 1;
+
+% :word_processor_mode(Editor, Mode) -- GRAPE (fuzclust, 2026-12-09):
+% decide_pro.ctl:46-47 `:get_editor(WINDOW, EDITOR),
+% :word_processor_mode(EDITOR, 0)`, commented "warpro-mode on(0),off(1)"
+% (HELD-SOURCE comment).  No manual names it.  The mode is kept and
+% changes nothing here (OURS: the editor's word-processor behaviour is not
+% stood in).
+% INTERPOLATED (selector, arguments and the meaning of 0 and 1 USAGE, the
+% held comment; body OURS)
+% LABEL: INFERENCE
+:word_processor_mode(Editor, M) :- integer(M), Editor!wp_mode := M;
+
 % :get_window(Editor, Window) -- the editor's window.
 % INTERPOLATED from: window.md §2.11 ("editor -> window", 188 uses);
 % the call sites kappa2 utility/fmp/KMACS.ESP:84, :106 and others

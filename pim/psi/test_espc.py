@@ -1325,7 +1325,13 @@ class Structure(unittest.TestCase):
         # head temporary, cut_and_fail/0, add/3, subtract/3: 1,908
         # compared, 297 exact (time_graph_window black_paint/1 and
         # half_gray/1 refused -> exact); no exact row lost
-        self.assertEqual((c['pred compared'], c['pred exact']), (1908, 297))
+        # ICOTEXT (2026-12-09; row by row against hoist_slots without
+        # 'arith'): an expression inside a structure unified with a bound
+        # variable evaluated first: 1,908 -> 2,114 compared, 297 -> 300
+        # exact (scroll and scale draw_title/8, profiler_icon_image_lib
+        # test/1 refused -> exact: the held cells evaluate it first too);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (2114, 300))
         self.assertEqual(c['key collisions'], 0)
         self.assertEqual(c['$or$ paired with another arity'], 0)
         # 0 -> 1 with the temporary_menu step: receiver send/3 compiles
@@ -1940,7 +1946,12 @@ end.'''
         # agree: the call by name is blt 66), column_unnest/5, /7, /8
         # refused -> compared (moves and environment), make_outschema_cu/6
         # refused -> clause order, and 7 $or$ rows of them compared
-        self.assertEqual((c['pred compared'], c['pred exact']), (19527, 1998))
+        # ICOTEXT (2026-12-09; row by row against hoist_slots without
+        # 'arith'): 184 rows change, 19,527 -> 19,711 compared, 1,998 ->
+        # 2,000 exact (kappaPCM_replace_format create_replace_format/6,
+        # kappaLUU_as_index_loader write_isr/3's $or$ refused -> exact);
+        # no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (19711, 2000))
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -1984,8 +1995,12 @@ end.'''
         # crosswise (6 and 7 arguments).  14 -> 15 with CHAL (2026-12-08,
         # against aae9fed4): kappaICM_table get_table_option/3, refused
         # before, now compiled; its $or$ #3 (5 arguments) pairs with the
-        # held #3 (2): the held code numbers its $or$s otherwise
-        self.assertEqual(c['$or$ paired with another arity'], 15)
+        # held #3 (2): the held code numbers its $or$s otherwise.  15 -> 17
+        # with ICOTEXT's expression inside a structure (2026-12-09, against
+        # hoist_slots without 'arith'): the LUU index and record loaders'
+        # get_next_lpn/5 $or$ #2, refused before, now compiled; it pairs
+        # with the held #2 of another arity, as their #1 above
+        self.assertEqual(c['$or$ paired with another arity'], 17)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
@@ -2177,7 +2192,16 @@ class Standins(unittest.TestCase):
                 'esp_macro_expander_for_compiler', 'editor_yank_buffer',
                 'named_yank_buffer_subsystem')] + [
             # the MENDELS TSL-edges step (2026-12-04): tsl_interf.esp's sets
-            'simpos##set']))
+            'simpos##set'] + [
+            # ICOTEXT (2026-12-09, psi/readme/icotext.md)
+            'simpos##' + n for n in (
+                'standard_popup_menu', 'popup_window', 'standard_popup_choice_window',
+                'with_icon', 'temporary_multiple_select_menu', 'window_subsystem',
+                'choice_window')] + [
+            # GRAPE (fuzclust, 2026-12-09, psi/readme/fuzclust.md)
+            'simpos##' + n for n in (
+                'network_login_user', 'standard_scrolling_menu',
+                'multiple_select_scrolling_menu')]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
         # (e_string's and name's sorts, refused at partition/4's
@@ -3079,7 +3103,11 @@ end.''', 'simpos')
         # on an unbound and 0 or 3) -> failure: pimscsi cmt and scsi
         # create/3, create/4, send_data/4, receive_data/4, request/4;
         # scsi_common_if create/3, create/4; packet set_size/2: 856 / 267 / 456
-        self.assertEqual((len(rows), out), (1596, {'success': 856, 'failure': 267, 'refused': 456, 'exception': 16,
+        # GRAPE (fuzclust, 2026-12-09; row by row against 30397203): one new
+        # row, pimos_window_editor's inherited standard_editor
+        # word_processor_mode/2, failure (integer/1 on the census's unbound
+        # mode); nothing else: 1,597, 856 / 268 / 456
+        self.assertEqual((len(rows), out), (1597, {'success': 856, 'failure': 268, 'refused': 456, 'exception': 16,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3275,8 +3303,9 @@ end.''', 'simpos')
         # rows and 2 refused -> success as test_fep_census: 1,596, 913 /
         # 278 / 388.  Utter's less_than with an unbound operand
         # (2026-12-09): the 13 rows of test_fep_census, refused -> failure
-        # here too: 913 / 291 / 375
-        self.assertEqual((len(rows), out), (1596, {'success': 913, 'failure': 291, 'refused': 375,
+        # here too: 913 / 291 / 375.  GRAPE (fuzclust, 2026-12-09): the one
+        # row of test_fep_census, failure here too: 1,597, 913 / 292 / 375
+        self.assertEqual((len(rows), out), (1597, {'success': 913, 'failure': 292, 'refused': 375,
                                                    'exception': 16, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3533,8 +3562,9 @@ end.''', 'simpos')
             # kl1graph (K1, 2026-12-02): 3 rows; the Librarian step's
             # expand_definition/5 (2026-12-02): 4; P1's written/3
             # (2026-12-03): 1; CHAL's pmacs_window methods (2026-12-08): 8
-            # KNOV (2026-12-09): 8
-            self.assertEqual(len(fwd), 1596)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4
+            # KNOV (2026-12-09): 8; GRAPE's word_processor_mode/2
+            # (2026-12-09): 1
+            self.assertEqual(len(fwd), 1597)       # 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
