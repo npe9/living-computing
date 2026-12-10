@@ -1,0 +1,203 @@
+--- a/include/klic/basic.h
++++ b/include/klic/basic.h
+@@ -27,7 +27,7 @@
+ 
+ #ifdef __GNUC__
+ #define Inline		__inline__
+-#define NoReturn	Volatile
++#define NoReturn	/* patched: volatile-function noreturn trick rejected by clang */
+ #else
+ #define Inline
+ #define NoReturn
+--- a/include/klic/g_basic.h
++++ b/include/klic/g_basic.h
+@@ -134,7 +134,7 @@
+ */
+ 
+ #ifdef __GNUC__
+-extern Volatile voidfn G_error;
++extern NoReturn voidfn G_error;
+ #else
+ extern voidfn G_error;
+ #endif
+--- a/include/klic/interpe.h
++++ b/include/klic/interpe.h
+@@ -4,7 +4,7 @@
+ %   (C)1996, 1997 Japan Information Processing Development Center
+ %       (Read COPYRIGHT-JIPDEC for detailed information.)
+ ----------------------------------------------------------- */
+-#include <malloc.h>
++#include <stdlib.h> /* patched: was <malloc.h>, absent on macOS */
+ #ifdef __alpha
+ /* dec malloc.h does not supply function return value decralations */
+ void *malloc();
+--- a/include/klic/options.h
++++ b/include/klic/options.h
+@@ -20,7 +20,7 @@
+     ARG_NOT_USED
+ };
+ 
+-extern Const struct opttable opttable[];
++/* patched: premature extern of incomplete array type removed; declared again below */
+ 
+ char *parse_opts();
+ 
+--- a/include/klic/shm_machine.h
++++ b/include/klic/shm_machine.h
+@@ -214,3 +214,48 @@
+ #define klic_barrier() {;} 
+ 
+ #endif
++
++#ifdef ARM64
++/* patched (OURS, 2026-12-10): an arm64 branch on the GCC/clang __atomic
++   builtins. The logic is the SPARC/INTEL one; the widths are ALPHA's
++   (64-bit words: the generator slot of a shared-variable pair is the
++   second long, offset 8). arm64 is weakly ordered, so taking a lock is
++   an acquire, releasing it a release, and klic_barrier a full fence.
++
++   n_lock(shvp,sadp): shvp is the shared variable, sadp the pair it
++   points to. Swap SHM_BUSY into the pair's generator slot; if the old
++   value was not SHM_BUSY, the slot is ours and the old value is
++   returned. Otherwise spin until either the variable no longer points
++   to the pair (return SHM_BUSY: the caller re-checks and retries) or
++   the slot is no longer busy (swap again). */
++#define n_lock(shvp,sadp) ( { \
++    struct generator_object **n_slot_ = \
++      (struct generator_object **)(((long*)(sadp))+1); \
++    struct generator_object *n_befp_; \
++    for (;;) { \
++      n_befp_ = __atomic_exchange_n(n_slot_, qSHM_BUSY, __ATOMIC_ACQ_REL); \
++      if (n_befp_ != qSHM_BUSY) break; \
++      while (__atomic_load_n((long*)(shvp), __ATOMIC_ACQUIRE) == (long)(sadp) \
++             && __atomic_load_n(n_slot_, __ATOMIC_ACQUIRE) == qSHM_BUSY) ; \
++      if (__atomic_load_n((long*)(shvp), __ATOMIC_ACQUIRE) != (long)(sadp)) \
++        break; \
++    } \
++    n_befp_; \
++  } )
++
++#define n_unlock(sadp,genh) { \
++    __atomic_store_n((struct generator_object **)(((long*)(sadp))+1), \
++                     (struct generator_object *)(genh), __ATOMIC_RELEASE); \
++}
++
++#define s_lock(key) { \
++    int *s_val_ = lockp[key]; \
++    while (__atomic_exchange_n(s_val_, -1, __ATOMIC_ACQUIRE) != 0) \
++      while (__atomic_load_n(s_val_, __ATOMIC_RELAXED) != 0) ; \
++}
++
++#define s_unlock(key) { __atomic_store_n(lockp[key], 0, __ATOMIC_RELEASE); }
++
++#define klic_barrier() { __atomic_thread_fence(__ATOMIC_SEQ_CST); }
++
++#endif
+--- a/runtime/bb.c
++++ b/runtime/bb.c
+@@ -260,7 +260,7 @@
+ 
+  type_error:
+   builtin_2_type_error(x,
+-    predicate_floating__arithmetics_xfloating__point__to__integer_2,
++    &predicate_floating__arithmetics_xfloating__point__to__integer_2, /* patched: & was missing */
+ 		       "fix/2");
+  suspend_x:
+   return suspend_builtin_2(x,
+--- a/runtime/config/shm/distpkt.h
++++ b/runtime/config/shm/distpkt.h
+@@ -114,6 +114,12 @@
+ Extern void s_lock();
+ Extern void s_unlock();
+ #define store_barrier() {;}
++#elif defined(ARM64)
++/* patched (OURS): arm64 is weakly ordered, so the barrier is real;
++   s_lock/s_unlock/store_barrier are in lock.c (C11-style __atomic) */
++Extern void s_lock();
++Extern void s_unlock();
++Extern void store_barrier();
+ #endif
+ 
+ 
+--- a/runtime/generic.c
++++ b/runtime/generic.c
+@@ -236,7 +236,7 @@
+ }
+ 
+ #ifdef __GNUC__
+-Volatile void G_error(errmsg, where, object_kind, class)
++NoReturn void G_error(errmsg, where, object_kind, class)
+ #else
+ void G_error(errmsg, where, object_kind, class)
+ #endif
+--- a/runtime/kmain.c
++++ b/runtime/kmain.c
+@@ -194,7 +194,7 @@
+ 
+ #ifdef SHM
+   My_glbl = glbl = shm_init(glbl);
+-#ifdef 0 /* for Debugging */
++#if 0 /* for Debugging; patched: was "#ifdef 0" */
+   getchar()
+ #endif
+ #endif
+--- a/runtime/shm_rsv.c
++++ b/runtime/shm_rsv.c
+@@ -53,16 +53,16 @@
+ struct global_variables* shm_glblp = &globals;
+ char* shm_start_addr;
+ struct global_variables* top_shm_glbl;
+-int* pe_status;
+-int* cur_status;
+-struct ex_goalrec **top_shm_qp;
++int* Volatile pe_status;	/* patched: Volatile as declared in shm.h */
++int* Volatile cur_status;
++struct ex_goalrec ** Volatile top_shm_qp;
+ struct ex_goalrec **shm_qp;
+ int* top_shm_pid;
+ struct ex_goalrec **top_shm_next;
+ 
+   /* for Profile */
+ long My_measure;
+-long* Prof_measure = &My_measure;
++long* Volatile Prof_measure = &My_measure; /* patched: Volatile as in shm.h */
+ 
+   /* current used plane number */
+ 
+@@ -143,7 +143,11 @@
+      addr = adjust(shm_start_addr+ATOM_TABLE_SIZE);
+      top_shm_glbl = (struct global_variables*)addr;
+      for(i=0;i<NUM_PE;i++) {
+-        *((struct global_variables*)addr)++ = *glbl;
++        { /* patched: was an lvalue cast, *((struct global_variables*)addr)++ = *glbl; */
++          struct global_variables *g_ = (struct global_variables*)addr;
++          *g_++ = *glbl;
++          addr = (long*)g_;
++        }
+         addr = adjust(addr);
+      }
+      pe_status = (int*)addr;
+@@ -168,7 +172,11 @@
+      d_shm_init();        /* inits external ADDRTBL */
+ 
+      for(i=0;i<N_PLNE;i++)  {
+-       PLNE_ptr[i] = ((PLNE*)addr)++;
++       { /* patched: was an lvalue cast, PLNE_ptr[i] = ((PLNE*)addr)++; */
++         PLNE *p_ = (PLNE*)addr;
++         PLNE_ptr[i] = p_++;
++         addr = (long*)p_;
++       }
+        addr = adjust(addr);
+      }
+ 
+--- a/runtime/xio.c
++++ b/runtime/xio.c
+@@ -54,7 +54,7 @@
+   }
+ }
+ 
+-#ifdef 0
++#if 0 /* patched: was "#ifdef 0" */
+ extern int debug_putc(c, f)
+      int c;
+      FILE *f;

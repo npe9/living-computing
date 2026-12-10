@@ -310,7 +310,8 @@ HAND = [
      'pimm_pe.py runs N PEs round-robin in one Python process', 'BUILD',
      'one PE native (S2 done 2026-12-10): ref/native, a Rust port of pimm.py, runs the 21 KLIC oracle '
      'programs identical at 30.8M instr/s (pimm.py PyPy 1.55M, 20x); N PEs none native; OURS reference pimm_pe.py '
-     '(M1-M6) at ~30K-360K RPS per PE; KLIC 2.002 and 3.002 parallel runtimes held, not built',
+     '(M1-M6) at ~30K-360K RPS per PE; KLIC 3.002 distributed runtime over shm built and checked on 1-16 '
+     'workers (S1, ref/klic_par; not PIMOS)',
      'a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on '
      '1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5)',
      'docs/multicore_plan.md', 'Recommendation: Route A'),

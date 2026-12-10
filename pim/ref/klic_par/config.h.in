@@ -1,0 +1,85 @@
+/*
+  OURS: hand-written replacement for KLIC 3.002 Configure's config.h
+  (Configure:1011-1105, then runtime/config/shm/config.h.sh), for macOS
+  arm64 with clang. PREFIXDIR and CCOPTS are filled in by build.sh.
+  ARM64 is a CPU name of ours: klic-3.002-arm64.diff adds its branches
+  to shm_machine.h and distpkt.h.
+*/
+
+/* CPU name for locking shared-memory parallel */
+#define ARM64
+
+#define KLICBIN "PREFIXDIR/bin"
+#define KLICLIB "PREFIXDIR/lib"
+#define KLICINCLUDE "PREFIXDIR/include"
+#define KLIC_COMPILER "PREFIXDIR/lib/klic/kl1cmp"
+#define KLIC_DBMAKER "PREFIXDIR/lib/klic/klicdb"
+
+#define CC "cc"
+#define LD "cc"
+#define RANLIB "ranlib"
+
+#define UOPTFLAGS ""
+
+#define LIBRARIES "-lklic -lm"
+#define LIBRARIES_T "-lklict -lm"
+#define LIBRARIES_D "-lklicd -lm"
+#define LIBRARIES_S "-lklics -lm"
+#define KLIC_CC_OPTIONS "CCOPTS"
+#define KLIC_LD_OPTIONS ""
+
+#undef ASYNCIO
+#define STRINGH
+#define STDDEFH
+#define SETLINEBUF
+#define USELOCKF
+#define USESIG
+#define GETRUSAGE
+#define USEBCMP
+#define USEBCOPY
+#define USEBZERO
+#define USESTRCHR
+#define USEUSLEEP
+#undef USEULIMIT
+#define USEGETDTABLESIZE
+#define USETIMER
+#define NRAND48
+#undef ISASTREAM
+#define USESTREAMINCLUDEDIR
+#undef USEPROCBIND
+#define USESELECT
+#undef XTERM
+#undef DECL_SYS_ERRLIST
+#undef DECL_FPRINTF
+
+#ifdef USEBCMP
+#define BCMP(x,y,len)		bcmp(x,y,len)
+#else
+#define BCMP(x,y,len)		memcmp(x,y,len)
+#endif
+#ifdef USEBCOPY
+#define BCOPY(from,to,len)	bcopy(from,to,len)
+#else
+#define BCOPY(from,to,len)	memcpy(to,from,len)
+#endif
+#ifdef USEBZERO
+#define BZERO(from,len)		bzero(from,len)
+#else
+#define BZERO(from,len)		memset(from,0,len)
+#endif
+#ifdef USESTRCHR
+#define STRCHR			strchr
+#else
+#define STRCHR			index
+#endif
+
+#undef CROSS
+
+/* runtime/config/shm/config.h.sh */
+#undef CPU_TYPE
+#define CPU_TYPE ARM64
+
+#define DIST_COMPILER_FLAG() \
+    {	(void)sprintf(bufp, " -DDIST -DSHM_DIST -I%s -I. %s.c", \
+		                   klic_incdir, name); }
+#define DIST_LINKAGE_FLAG() 
