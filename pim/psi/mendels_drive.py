@@ -101,6 +101,11 @@ PORT_TAPE = os.path.join(HERE, 'mendels_tapes', 'port.json')
 # test_mendels_drive.EDGES (an OURS domain naming the method t1); the same
 # as doc.json to the tableau, then the tableau's edges differ
 EDGES_TAPE = os.path.join(HERE, 'mendels_tapes', 'tsl.json')
+# the TSL [7] mdl and [8] save step's live recording (psi/readme/
+# mendels_drives.md "TSL [7] mdl and [8] save"): PIMOS from PROMPT.pkl on
+# the doc route with test_mendels_drive.SAVE; tsl.json's 253 exchanges,
+# then 5 empty ones (PIMOS is not asked again)
+SAVE_TAPE = os.path.join(HERE, 'mendels_tapes', 'tsl_save.json')
 
 # the Top Menu's items' centres (mendel_win.esp create_phase_window/6,
 # :522-539; inside (338, 22), 16 high)

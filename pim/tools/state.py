@@ -349,8 +349,15 @@ MENDELS_NEXT = [
      ' tsl phase: MENDELS waits for a Top Menu pick (mendels_tsl_exit.png).  tsl.json 253 exchanges (the first'
      ' 215 doc.json\'s), PIMOS 10,304,511 instructions; test_mendels_drive EDGES, 31 actions.  New: simpos set'
      ' stand-in, a bracketed comma one vector element (esplex.Paren), get_atom_string/3 fails on an integer.'
-     '  doc.json keeps domain([2]) (no edge, `WAR: TSL graph data not exist`).  Not done: [7]\'s mdl, [8] save,'
-     ' a formula (spc pane); psi/readme/mendels_drives.md "The TSL edges"'),
+     '  doc.json keeps domain([2]) (no edge, `WAR: TSL graph data not exist`).  [7]\'s mdl and [8] save done'
+     ' since (tsl_save.json below); not done: a formula (spc pane); psi/readme/mendels_drives.md "The TSL edges"'),
+    ('tsl_save.json', 'TSL [7] mdl and [8] save (manual.j:266-267, 2026-12-09): after graph, mdl writes the'
+     ' automaton as the MDL object \'$current\' (state $e1; TEMP>$current.mdl) and expands it'
+     ' (mendels_tsl_mdl.png); exit; the Top Menu\'s tsl twice (the first click only selects the window, the OURS'
+     ' coordinator rule); the TSL title\'s save, `file name>` pnet.tsl (OURS): USER>pnet.tsl holds the domain'
+     ' line, `*: save end` (mendels_tsl_save.png).  tsl_save.json 258 exchanges (tsl.json\'s 253, then 5 empty),'
+     ' PIMOS not asked again; test_mendels_drive SAVE, 36 actions.  PROMPT.pkl rebuilt 2026-12-09 and the four'
+     ' tapes re-recorded, byte-identical; psi/readme/mendels_drives.md "TSL [7] mdl and [8] save"'),
     ('polls', 'drive gaps, ranked (100 seeds of 8): no loud stop; all wait for input or poll for a place'
      ' (piping 49, bind 13, system_io 12, e_i_w_controler 8, phase_window 5, ...; since the doit step an'
      ' empty name at a create prompt abandons the create, bind_win.esp:270 `\\== ""`; gett/2-failed'

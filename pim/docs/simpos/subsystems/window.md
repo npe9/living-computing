@@ -561,7 +561,7 @@ The method names are not printed. No held program uses a `do_` method. INFERENCE
 | `draw_marker/2`, `erase_marker/2`, `move_marker/4` `(W,M,X,Y)` | show, hide, move | PRINTED-INTERFACE TM-125 p17 |
 | `set_marker_type/3` `(W,M,box\|line)`, `set_marker_size/4`, `get_marker_list/2` | marker attributes | PRINTED-INTERFACE TM-125 p17 |
 | `get_marker_position/4` | marker position (INFERENCE). The CESP substitute has only `/3` `(W,^X,^Y)`, so it does not settle `/4` | UNSPECIFIED (2 uses); linguist/prog/with_marker.esp:79 |
-| `get_mouse_position/3` `(W,^X,^Y)` | mouse position in window units | SCREENSHOT IPSJ 36239 p5; USAGE. The CESP port divides by the unit (IPSJ 122601) |
+| `get_mouse_position/3` `(W,^X,^Y)` | mouse position in window units | SCREENSHOT IPSJ 36239 p5 (the call; no units stated); USAGE. The units: IPSJ 122601 PDF p2 §4.2, the ESP-to-CESP porting table (CESP "unitで割って使用", divide by the unit) |
 | `get_mouse_dot_position/3` | the same in dots (INFERENCE) | UNSPECIFIED (1 use) |
 | `warp_mouse/3` `(W,X,Y)` | move the mouse | USAGE kwic-esp-002/kwic-esp/src/inSheet2.esp:903 |
 | c:`get_mouse/2` on `#bitmap_display`, then `:get_position(M,X,Y)` | mouse position on the screen | USAGE kwic windows.esp:110 |
