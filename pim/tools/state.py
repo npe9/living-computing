@@ -65,7 +65,8 @@ PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-1
               (PU_U3E, '## U3e, F3 family (C): what the CSP sends after idle'),
               (PU_U3E, '## U3e, F3 family (C): the goal packet into the PE'),
               (PU_U3E, '## U3e, F3 family (C): the packet drained'),
-              (PU_F4, '## F4, thirteenth milestone: %supply_resource, the stop at 2f1 (2026-12-10)'))  # an item's key in any
+              (PU_F4, '## F4, thirteenth milestone: %supply_resource, the stop at 2f1 (2026-12-10)'),
+              (PU_F4, '## F4, fourteenth milestone: apply at 2f1 (decision 17), to the resource exchange (2026-12-10)'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -317,7 +318,12 @@ PU_OPEN = [
      ' a misreading of EM 2033) on 101e\'s latch, read as sign XOR overflow (ALF_LESS_ZERO_WORDS,'
      ' INFERENCE, word-scoped, off_sr_lz): only "false" run; sign alone / N xor V / less-or-zero NOT'
      ' discriminated (sr_lz_sign not caught); the taken arm 1021 -> 102d NOT run. Both counted runs'
-     ' stop at the apply goal\'s code cell 2f1 (decision 15: unlaid; owner question)'),
+     ' stopped at the apply goal\'s code cell 2f1; fourteenth milestone (decision 17): 2f1 an OURS'
+     ' apply, its OURS proceed at 212 (state.A_STAGE_NEXT); apply 1aa6-1ad4 with six ap_* readings'
+     ' (INFERENCE, word-scoped; ap_slit_shift NOT discriminated: pstr 0); 32d2 select d WRBF clear'
+     ' EM1 < 10 = R(10 | EM1) (SEL_D_LOW_R_WORDS, INFERENCE); both runs stop in the packet event arm'
+     ' with seven packets in the ring (the resource exchange between foster parents, 1681 held'
+     ' words, not modelled); raise (2f2) still unwritten'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

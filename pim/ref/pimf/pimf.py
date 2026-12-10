@@ -56,7 +56,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'asm'))
 from state import (State, STALE, INT, ATOM, ATOMx, LIST, LISTx, REF, REFx, UNDF, HOOK,  # noqa: E402,F401
                    STRG, STRGx, VDESC, VECT0, VECT, COD, MOD, CDESC, PREDH, MGHOK, FPREC, DREF,
-                   NIL, M32, fmt)
+                   NIL, M32, fmt, a_stage_r04)
 
 VECT0x = 0x11
 GOAL = 0x3c          # the goal record's word 0 tag (u2_append GOAL, 4c01 TGIF 3 EM2 3c)
@@ -189,9 +189,11 @@ class Machine:
         # a DIFF at that cell, never silently); not compared itself
         self.w10_prev = getattr(self, 'w10', None)
         # the A stage: R04 := the next cell (HELD: every boundary's harness
-        # write is {COD, pc + 1}, and the straight-line routines leave it)
-        self.setR(4, (COD, pc + 1))
-        self.npc = pc + 1
+        # write is {COD, pc + 1}, and the straight-line routines leave it;
+        # state.A_STAGE_NEXT the OURS exception, decision 17's 2f1)
+        r04 = a_stage_r04(pc)
+        self.setR(4, r04)
+        self.npc = r04[1]
         fn = ROUTINES.get(base)
         if fn is None:
             raise Unreached('%s: no routine' % name)
@@ -560,6 +562,12 @@ def enqueue(m, arity, code):
     a = g[1]
     m.setM(a, (GOAL, arity))
     m.setM(a + 12, (COD, code))
+    # cell 13 := R12, the priority (F4 fourteenth milestone: OBSERVED at
+    # ipl:boot/0 140, the first enqueue under a goal whose R12 is not the
+    # refill's {INT, 0}; enqueue_goal_to_processor's 4c6x writes the same
+    # cell).  Injection 'enq_cell13_off'
+    if 'enq_cell13_off' not in INJECTED:
+        m.setM(a + 13, m.R(0x12))
     m.setM(a + 14, m.R(0x13))
     m.setM(a + 15, m.R(0x14))
     m.setR(0x14, (g[0], a))
@@ -706,7 +714,10 @@ def external(m, cached=False):
 
 @routine('enqueue_goal_external')
 def enqueue_goal_external_4c0d(m):
-    code = external(m)
+    # F4 fourteenth milestone (OBSERVED, ipl:boot0 1700: 4c0d 4c2f 4c30,
+    # 17 words): a filled cache field is taken as execute_external's is.
+    # Injection 'egx_cached_off'
+    code = external(m, cached='egx_cached_off' not in INJECTED)
     enqueue(m, m.x, code)
 
 
@@ -930,7 +941,11 @@ def proceed_216c(m):
     crr = m.R(0x15)
     if crr[1] - 1 <= 0:
         raise Unreached('proceed: crr ran out (217a)')
-    m.setR(0x15, (GOAL, (crr[1] - 1) & M32))
+    # 216d's subtract keeps crr's tag (F4 fourteenth milestone, OBSERVED at
+    # the proceed at 212 after apply, whose R15 carried {INTo, ..} from the
+    # foster parent's quota: every proceed before met a {GOAL, ..} crr).
+    # Injection 'proceed_crr_goal' (the old rule, the tag GOAL)
+    m.setR(0x15, (GOAL if 'proceed_crr_goal' in INJECTED else crr[0], (crr[1] - 1) & M32))
     top = m.R(0x14)
     if top[0] == ATOM:
         # F4 seventh milestone (boot0 instruction 276, the proceed at 211

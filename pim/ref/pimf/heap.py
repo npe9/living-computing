@@ -36,8 +36,20 @@ def marked(m, n, unbound=False):
     if w[0] == REFx and mh and not unbound and m.M(w[1])[0] == MHOOK:
         # F4 sixth milestone (f4_arms smv_mh_x: 32b4): set_marked_value of a
         # REFx to an MHOOKed variable: the REFx as held, A[n] unchanged.
-        # Through a REFo: 32d2 (ref/pu stops, as for an unbound variable)
         return w
+    if w[0] == REF and mh and not unbound and 'smv_mhook_o_off' not in pimf.INJECTED \
+            and (m.M(w[1])[0] == MHOOK
+                 or m.M(w[1])[0] == UNDF and 'smv_unbound_o_off' not in pimf.INJECTED):
+        # (an unbound variable the same: SYNTHETIC f4_arms smv_refo_unbound,
+        # held-stop at 32d2 before the reading; injection 'smv_unbound_o_off')
+        # F4 fourteenth milestone (OBSERVED, ipl:boot0 1703; 32b8 32ba-32bd
+        # 32d2 32d4 32d5, with f4_count's 'smv_mhook_r19' reading of 32d2):
+        # through a REFo, the cell is pushed on R19 and the push undone
+        # (32ba / 32bb, 32d2 / 32d4: R19 and the cell as they were), and the
+        # REF made MRB on: A[n] := {REFx, cell}, as put / write's arm above
+        v = (REFx, w[1])
+        m.setA(n, v)
+        return v
     v, refs = sderef(m, w)
     if v is None or len(refs) > 1:
         raise Unreached('%s of %s' % (m.name, fmt(w)))
@@ -136,8 +148,13 @@ def merge_3e54(m):
         raise Unreached('merge: output %s' % fmt(out))
     mod = code_module(m, m.pc)
     rec = m.popn(5)
+    refill = m.M(m.R(0x19)[1])[0] == pimf.ATOM
     c = m.pop1()
-    m.setR(3, (INT, 0xd))
+    if not refill or 'merge_refill_r03' in pimf.INJECTED:
+        m.setR(3, (INT, 0xd))
+    # (F4 fourteenth milestone, OBSERVED on the segment from goal start 74
+    # at +1610: R19's last cell taken, the refill (3378) leaves its loop's
+    # R03 = -1 after 3325's d; injection 'merge_refill_r03': d)
     m.setM(c, (MGHOK, rec))
     m.setM(rec, out)
     if 'merger_layout' in pimf.INJECTED:

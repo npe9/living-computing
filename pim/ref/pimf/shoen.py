@@ -333,7 +333,16 @@ def start_shoen_1400(m):
     a = wp[1]
     for i, w in enumerate(START_PACKET):
         if i == 1:
-            w = (INT, ident[1])
+            # F4 fourteenth milestone (OBSERVED, boot0 1797, the second
+            # start_shoen, ident 4): cell 1 is pstr as it stood (46e5 MDR1
+            # := W1f, 46e6 the write, then bit 20 set), cells 3-6 the
+            # ident's four bytes tagged ATOM (467c-4682).  The first
+            # instance (ident 0, pstr 0) could not tell them apart.
+            # Injection 'ss_packet_ident_old' (the old reading: cell 1 the
+            # ident, cells 3-6 nil)
+            w = packet_cell1(m, (INT, m.M(PENO)[1]), (INT, ident[1]))
+        elif 3 <= i <= 6 and 'ss_packet_ident_old' not in pimf.INJECTED:
+            w = (pimf.ATOM, ident[1] >> (8 * (6 - i)) & 255)
         elif w is None:
             w = (INT, 1)                # the weight sent (W1d)
         m.setM(a + i, w)
@@ -427,7 +436,18 @@ def _free_pop(m, cell, what):
     return head[1]
 
 
+def import_hash(key):
+    """the import table's index of a key: 1f5f 'MDR1 <- MDR1 shift_right_32m
+    1e' (EM1 1e: >> 2; the key an export entry's offset, a multiple of 4),
+    then & [bihmsk] (1fc1-1fc5).  F4 fourteenth milestone (OBSERVED at boot0
+    1781, the second create_shoen, id 4 -> bucket + 1; every key before was
+    0).  Injection 'import_hash_noshift' (key & mask, the old rule)"""
+    return key if 'import_hash_noshift' in pimf.INJECTED else (key & M32) >> 2
+
+
 def _bucket(m, table, mask, key, what):
+    if table == BIHTB:
+        key = import_hash(key)
     b = (m.M(table)[1] + (key & m.M(mask)[1])) & M32
     if m.M(b) != pimf.NIL:
         raise Unreached('create_shoen: %s bucket %08x not empty (the chain walk) not run' % (what, b))
@@ -465,8 +485,11 @@ def create_shoen_1694(m):
     parent = m.R(0x13)
     e, cur = pimf.prio_entry(m, hi[1]), pimf.prio_entry(m, m.R(0x12)[1])
     sh = m.M(pimf.GSESH_CELL)[1]
-    if m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur or m.M(e) != pimf.NIL \
-            or (hi[1] >> sh) < (m.R(0x12)[1] & M32) >> sh:
+    # (F4 fourteenth milestone, boot0 1781: MaxPrio = R12, the same-entry
+    # arm only; an entry already holding goals is not admitted here)
+    nonempty = e == cur and 'push_prio_same_off' not in pimf.INJECTED
+    if not nonempty and (m.s.w1f[1] & pimf.PSTR_HIGH_PRIO or e == cur or m.M(e) != pimf.NIL
+                         or (hi[1] >> sh) < (m.R(0x12)[1] & M32) >> sh):
         raise Unreached('create_shoen: the goal stack not in the run arm (4d1a-4d2c)')
     dcode = m.M(DCODE_APPLY_CELL)
     if dcode[0] != pimf.COD:
@@ -553,13 +576,10 @@ def create_shoen_1694(m):
     m.setM(g + 12, dcode)
     m.setM(g + 13, hi)
     m.setM(g + 14, (pimf.FPREC, c))
-    m.setM(g + 15, m.M(e))
-    m.setM(e, (pimf.HOOK, g))
-    m.setM(pimf.HPR, (REF, e))
-    m.setM(e + 1, (REF, cur))
-    m.setM(cur + 2, (REF, e))
-    m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | pimf.PSTR_HIGH_PRIO)
-    m.s.flags['slit_check'] = True
+    # 4d1a-4d2c: the run arm, or (F4 fourteenth milestone, boot0 1781, the
+    # second create_shoen) MaxPrio the current priority: pushed on R14
+    # (_push_prio's same-entry arm)
+    _push_prio(m, g)
     m.setA(regs[2], (REF, var))
     m.setA(regs[3], sref)
     m.setR(4, (pimf.COD, m.pc + 2))      # OBSERVED: R04 = the next instruction (two cells)
@@ -608,6 +628,13 @@ def fp_load(m, fp):
     """1310-1314, 12ed-12f6: crr := [fp + 6] - [c3], [fp + 6] := [c3]"""
     q = m.M(QUOTA_C)[1]
     t = m.M(fp + 6)[1]
+    if sx32(t) < sx32(q) and 'fp_load_low_off' not in pimf.INJECTED:
+        # F4 fourteenth milestone (OBSERVED, boot0 1875, 12f0-12f3): fp + 6
+        # below the quota: crr := all of it, fp + 6 := 0.  Injection
+        # 'fp_load_low_off'
+        m.setM(fp + 6, (INT, 0))
+        m.setR(0x15, (INT, t))
+        return
     if 'pk_load_off' not in pimf.INJECTED:
         m.setM(fp + 6, (INT, q))
     m.setR(0x15, (INT, (t - q) & M32))
@@ -629,7 +656,7 @@ def _import_entry(m, a, what):
     """1f5e-1f6f: the import entry of the packet's key (cells 3-6) gets the
     weight sent (cells 7-a) and one child (1f6d / 1f6f) -> e (its address)"""
     key, wtc = _pk_word(m, a + 3), _pk_word(m, a + 7)
-    b = (m.M(BIHTB)[1] + (key & m.M(BIHMSK)[1])) & M32
+    b = (m.M(BIHTB)[1] + (import_hash(key) & m.M(BIHMSK)[1])) & M32
     ent = m.M(b)
     if ent[0] != REF or m.M(ent[1])[1] != key:
         raise Unreached('%s: the import chain at %08x (%s) not run' % (what, b, fmt(ent)))
@@ -640,7 +667,21 @@ def _import_entry(m, a, what):
     return e
 
 
-def _send_request(m, kid, ty=None):
+def packet_cell1(m, target, ident):
+    """a sent packet's cell 1 (4693's send, 46e6): the target PE word, as
+    written to (10 : 2c) at 469b.  OBSERVED equal at four sends; why
+    (46e6 writing MDR2 as 46bd left it, 46e5's MDR2 load landing after the
+    write) is INFERENCE.  F4 fourteenth milestone (the four sends: start_shoen boot0 1797 {0, 0}, the packet arm's reply 1800
+    {1, 0}, add_shoen_resource 1875's %supply_resource {0, 0} and its
+    parent request {1, 0}); every send before had ident 0, where the old
+    reading (the ident) agreed.  Injection 'ss_packet_ident_old' (cell 1 :=
+    the ident, cells 3-6 nil)"""
+    if 'ss_packet_ident_old' in pimf.INJECTED:
+        return ident
+    return target
+
+
+def _send_request(m, kid, ty=None, w10=None):
     """%request_resource (type 11, 13 cells) to the shoen kid's PE, here the
     own ring (4693-4745: 100, kid, 11, kid's four bytes, the weight 0, 0,
     180; the send cells (10 : 2c / 2e / 2f); pstr bit 20)"""
@@ -648,14 +689,15 @@ def _send_request(m, kid, ty=None):
         raise Unreached('%%request_resource to another PE (469e), not run')
     wp = m.M(RPKBWP)
     p = wp[1]
-    cells = [(INT, 0x100), kid, (INT, NW_REQUEST_RESOURCE if ty is None else ty)]
+    cells = [(INT, 0x100), packet_cell1(m, (kid[0], kid[1] >> 24), kid),
+             (INT, NW_REQUEST_RESOURCE if ty is None else ty)]
     cells += [(kid[0], kid[1] >> s & 255) for s in (24, 16, 8, 0)]
     cells += [(INT, 0)] * 4 + [(INT, 0), (INT, PACKET_END)]
     for i, w in enumerate(cells):
         m.setM(p + i, w)
     m.setM(RPKBWP, (wp[0], p + len(cells)))
     m.setM(SEND_TARGET, (kid[0], kid[1] >> 24))
-    m.setM(SEND_W10, m.w10)
+    m.setM(SEND_W10, m.w10 if w10 is None else w10)
     m.setM(SEND_PAIR, (INT, RPKBWP))
     m.s.w1f = (m.s.w1f[0], m.s.w1f[1] | PSTR_PACKET)
 
@@ -759,6 +801,14 @@ def packet_event_arm(m):
     if ty0 is None or ty0[1] not in PK_HANDLERS:
         # checked before any write: the stop leaves the state as it was
         raise Unreached('the packet arm: type %s (4800 + it), not run' % fmt(ty0))
+    a0 = (m.M(RPKBRP)[1] + 1) & M32
+    if m.M(RPKBWP)[1] != a0 + PK_LEN.get(ty0[1], 13):
+        # F4 fourteenth milestone: more than one packet in the ring (boot0
+        # 1878, boot/0 1805: seven packets, the resource exchange, 1681 held
+        # words; f4.md fourteenth milestone section 4), checked before any
+        # write
+        raise Unreached('the packet arm: %d cells in the ring (more than one packet), not run'
+                        % ((m.M(RPKBWP)[1] - a0) & M32))
     m.setM(g[1], (pimf.VECT0x, r1b[1]))
     crr = m.R(0x15)
     m.setR(0x15, (pimf.GOAL, (crr[1] - 1) & M32))
@@ -886,7 +936,10 @@ def _supply_pe(m, s, fp, w10, what):
         raise Unreached('%s: the receive ring not empty, not run' % what)
     sid = m.M(s)
     wt = m.M(WTCSU_C)[1]
-    cells = [(INT, 0x100), sid, (INT, NW_SUPPLY_RESOURCE)] + [pimf.NIL] * 4
+    cells = [(INT, 0x100), packet_cell1(m, (INT, pe), sid), (INT, NW_SUPPLY_RESOURCE)]
+    # the key's four bytes, tagged ATOM (OBSERVED boot0 1875, sid 4)
+    cells += [pimf.NIL] * 4 if 'ss_packet_ident_old' in pimf.INJECTED \
+        else [(pimf.ATOM, sid[1] >> k & 255) for k in (24, 16, 8, 0)]
     cells += [(INT, wt >> k & 255) for k in (24, 16, 8, 0)]
     cells += [(INT, q >> k & 255) for k in (24, 16, 8, 0)]
     cells += [(INT, 0), (INT, PACKET_END)]
@@ -903,12 +956,41 @@ def _supply_pe(m, s, fp, w10, what):
     if 'asr_weight_off' not in pimf.INJECTED:
         m.setM(e, (INT, (m.M(e)[1] - wt) & M32))
     f6 = (m.M(fp + 6)[1] - q) & M32
-    if sx32(f6) < sx32(q):
+    if sx32(f6) < sx32(q) and 'asr_parent_req_off' in pimf.INJECTED:
         raise Unreached('%s: fp + 6 below the quota after the supply (13a8 -> 104a), not run' % what)
     m.setM(fp + 6, (INT, f6))
+    if sx32(f6) < sx32(q):
+        _request_parent(m, fp, w10, what)
     m.setM(blk[1] + 1, (INT, 0))
     m.setR(2, (blk[0], blk[1] + 2))     # 136b (OBSERVED, as the packet arm's)
     m.setR(3, (INT, 0x3f))              # OBSERVED: the scan's end (not decoded)
+
+
+FP_REQ_PENDING = 0x20000    # [fp + 1] |= 20000 (1058): a resource request outstanding
+
+
+def _request_parent(m, fp, w10, what):
+    """F4 fourteenth milestone (OBSERVED, ipl:boot0 1875, the second
+    add_shoen_resource, 379 held words): fp + 6 still below the quota
+    after the supply (13a7 / 13a8) -> 104a-105f: fp asks its own parent
+    for resource (VPIM f_FPRequestResource, HELD-SOURCE for the
+    algorithm): fp + 1 |= 20000 (104c-1058; the bit already set raises),
+    fp's import entry e = [fp] (1050, tag 3), and %request_resource (type
+    11, 13 cells, as _send_request) to e's key [e] (1315-1318; here {1,
+    0}, this PE's own ring); 4423-442c rewrite e + 1 less W1d, the weight
+    sent (0 here: not written by pimf, the value unchanged); fp + 7 nil
+    (4426) is required.  Injection 'asr_parent_req_off' (the old raise),
+    'asr_parent_pending_off' (fp + 1 not marked)"""
+    st = m.M(fp + 1)
+    if st[1] & FP_REQ_PENDING or m.M(fp + 7) != pimf.NIL:
+        raise Unreached('%s: fp + 1 %s / fp + 7 %s at the parent request, not run'
+                        % (what, fmt(st), fmt(m.M(fp + 7))))
+    e = m.M(fp)
+    if e[0] != 3:
+        raise Unreached('%s: fp\'s import entry %s, not run' % (what, fmt(e)))
+    if 'asr_parent_pending_off' not in pimf.INJECTED:
+        m.setM(fp + 1, (st[0], st[1] | FP_REQ_PENDING))
+    _send_request(m, m.M(e[1]), w10=w10)
 
 
 def add_shoen_resource_arm(m, s):
@@ -985,6 +1067,24 @@ def _push_prio(m, g):
     prio = m.M(g + 13)
     e, cur = pimf.prio_entry(m, prio[1]), pimf.prio_entry(m, m.R(0x12)[1])
     sh = m.M(pimf.GSESH_CELL)[1]
+    if e == cur and 'push_prio_same_off' not in pimf.INJECTED:
+        # F4 fourteenth milestone (OBSERVED, boot0 1781, the second
+        # create_shoen, MaxPrio = R12: 4d1c's compare equal, 4d1d-4d1e):
+        # the current entry: the goal pushed on R14 ([g + 15] := R14, R14
+        # := {HOOKo, g}), as apply's and the wakes'.  Injection
+        # 'push_prio_same_off'
+        m.setM(g + 15, m.R(0x14))
+        m.setR(0x14, (pimf.HOOK, g))
+        return
+    if e != cur and m.M(e) != pimf.NIL and 'push_prio_nonempty_off' not in pimf.INJECTED:
+        # F4 fourteenth milestone (OBSERVED, boot0 1733, supply_atom_number's
+        # three wakes: 4d1a 4d1b 4d1c 4d1d 4d1f 4d20 4d21): another entry
+        # that already holds goals: the goal pushed on it ([E] := {HOOKo,
+        # g}, [g + 15] := E's old top) and 4d21 returns; hpr, pstr and the
+        # entry links are left as they are.  Injection 'push_prio_nonempty_off'
+        m.setM(g + 15, m.M(e))
+        m.setM(e, (pimf.HOOK, g))
+        return
     if e == cur or m.M(e) != pimf.NIL or m.s.w1f[1] & pimf.PSTR_HIGH_PRIO \
             or (prio[1] & M32) >> sh < (m.R(0x12)[1] & M32) >> sh:
         raise Unreached('resume: the goal stack not in the run arm (4d1a-4d2c), not run')
