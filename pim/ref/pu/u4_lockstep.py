@@ -510,7 +510,10 @@ MIRROR = (('GSET_SHIFT_WORDS', 'wShift'), ('SHIFT_LOW5_WORDS', 'wShiftLow5'),
           ('MULTIWAY_JR5_WORDS', 'wMultiwayJr5'), ('END_DROPS_MSTK_WORDS', 'wEndDropsMstk'),
           # and alf_overflow's words (2528 was hard-wired in the bench;
           # add_shoen_resource's 1329, %supply_resource's 101f)
-          ('ALF_OVF_WORDS', 'wAlfOvf'))
+          ('ALF_OVF_WORDS', 'wAlfOvf'),
+          # F4 thirteenth milestone: %supply_resource's 1020 alf_less_zero
+          # (f4_count 'sr_lz': the sign XOR the latched overflow)
+          ('ALF_LESS_ZERO_WORDS', 'wAlfLessZero'))
 MODE_GROUPS = ('blt', 'fam', 'pkt')           # MODE bit k = group k
 WORDS_BSV = os.path.join(HERE, '..', '..', 'bsv', 'PimKl1PuWords.bsv')
 
