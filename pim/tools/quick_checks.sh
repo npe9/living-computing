@@ -1,7 +1,7 @@
 #!/bin/sh
 # The pim checks that run in about a minute: the ten generated-doc checks,
 # the STATE files (tools/state.py --check), the gap register (tools/gaps.py
-# --check, tools/test_gaps.py) and the PSI tests.  Run from anywhere; prints one line per failing check
+# --check, tools/test_gaps.py), ref/native's cargo test and the PSI tests.  Run from anywhere; prints one line per failing check
 # and a final verdict line.  Output of each check goes to $QC_LOG
 # (default: a mktemp file, printed at the end on failure).
 #
@@ -40,6 +40,14 @@ run python3 asm/fep_services/savpreds.py --check
 run python3 asm/ptfdump.py --check
 run python3 psi/fepread/check.py
 run python3 tools/test_run_everything.py
+# the native emulator (ref/native/README.md): its checkpoint-free tests
+# (a tiny program, a collection, a refusal, the float rounding)
+if command -v cargo >/dev/null 2>&1; then
+    run cargo test --release --quiet --manifest-path ref/native/Cargo.toml
+else
+    echo "FAIL cargo test (no cargo on PATH: ref/native not checked)"
+    fail=$((fail + 1))
+fi
 for t in psi/test_*.py; do
     run python3 "$t"
 done

@@ -308,8 +308,9 @@ HAND = [
     # E6 deferral for it only): PIMOS on N PEs at native speed
     ('MCORE-1', 'PIMOS', 'PIMOS (held objects) on N PE threads of a multi-core host at native speed; '
      'pimm_pe.py runs N PEs round-robin in one Python process', 'BUILD',
-     'none native; OURS reference pimm_pe.py (M1-M6) at ~30K-360K RPS per PE; KLIC 2.002 and 3.002 parallel '
-     'runtimes held, not built',
+     'one PE native (S2 done 2026-12-10): ref/native, a Rust port of pimm.py, runs the 21 KLIC oracle '
+     'programs identical at 30.8M instr/s (pimm.py PyPy 1.55M, 20x); N PEs none native; OURS reference pimm_pe.py '
+     '(M1-M6) at ~30K-360K RPS per PE; KLIC 2.002 and 3.002 parallel runtimes held, not built',
      'a native threaded emulator whose deterministic mode reproduces the M1-M6 pins, then PIMOS on '
      '1-16 threads printing nq13 73712 and MGTP/N unsat (plan stages S0-S5)',
      'docs/multicore_plan.md', 'Recommendation: Route A'),

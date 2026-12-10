@@ -1,0 +1,490 @@
+//! The collector: ref/pimm/pimm_gc.py's Collector, ported (INFERENCE/
+//! OURS there; the same rules here).  Its writes are not traced; its
+//! one line is `K gc LO HP TO TOP SUM`.
+//!
+//! S3 seam: pimm_pe.py's PECollector adds roots (more_roots, the export
+//! table) and a weak pass (after_scan, the import table), and the
+//! export tags in `word`; here those are the empty defaults.
+
+use crate::machine::*;
+use crate::word::*;
+
+const GCHDR: u32 = 0x3c;
+const GCFWD: u32 = 0x3d;
+const K_GOAL: u32 = 1;
+const K_SUSP: u32 = 2;
+const K_SHOEN: u32 = 3;
+const K_MERGER: u32 = 4;
+const FNV0: u32 = 0x811c9dc5;
+const FNV_PRIME: u32 = 16777619;
+
+pub fn checksum(cells: impl Iterator<Item = W>) -> u32 {
+    let mut h = FNV0;
+    for c in cells {
+        h = (h ^ c.t).wrapping_mul(FNV_PRIME);
+        h = (h ^ c.v).wrapping_mul(FNV_PRIME);
+    }
+    h
+}
+
+struct Collector<'a> {
+    m: &'a mut Machine,
+    base: u32,
+    lo: u32,
+    hp: u32,
+    to: u32,
+    top: u32,
+    to_processor: std::collections::HashMap<u32, u32>,
+}
+
+#[derive(PartialEq)]
+enum Where {
+    Static,
+    To,
+    From,
+}
+
+impl<'a> Collector<'a> {
+    #[inline(always)]
+    fn get(&self, a: u32) -> W {
+        self.m.get(a)
+    }
+
+    #[inline(always)]
+    fn put(&mut self, a: u32, x: W) {
+        self.m.raw_put(a, x)
+    }
+
+    fn fwd(&self, a: u32) -> Option<u32> {
+        let c = self.get(a);
+        if c.t == GCFWD {
+            Some(c.v)
+        } else {
+            None
+        }
+    }
+
+    fn now(&self, a: u32) -> W {
+        let c = self.get(a);
+        if c.t == GCFWD {
+            self.get(c.v)
+        } else {
+            c
+        }
+    }
+
+    fn where_(&self, a: u32) -> R<Where> {
+        if a < self.base {
+            return Ok(Where::Static);
+        }
+        if self.to <= a && a < self.top {
+            return Ok(Where::To);
+        }
+        if self.lo <= a && a < self.hp {
+            return Ok(Where::From);
+        }
+        unimpl(format!("gc: a pointer to {:x}, outside the heap [{:x}, {:x})", a, self.lo, self.hp))
+    }
+
+    fn alloc(&mut self, n: u32) -> R<u32> {
+        let a = self.top;
+        self.top += n;
+        if self.top as u64 >= self.m.load as u64 + self.m.size as u64 || (self.to < self.lo && self.top > self.lo) {
+            return unimpl("gc: the to-space is full");
+        }
+        Ok(a)
+    }
+
+    fn data(&mut self, a: u32, n: u32, head: u32) -> R<u32> {
+        if self.where_(a)? != Where::From {
+            return Ok(a);
+        }
+        let fw: Vec<Option<u32>> = (0..n).map(|i| self.fwd(a + i)).collect();
+        if fw.iter().all(|f| f.is_some()) && (0..n as usize).all(|i| fw[i].unwrap() == fw[0].unwrap() + i as u32) {
+            return Ok(fw[0].unwrap());
+        }
+        if fw[..head as usize].iter().any(|f| f.is_some()) {
+            return unimpl(format!("gc: a descriptor at {:x} partly copied", a));
+        }
+        let new = self.alloc(n)?;
+        for i in 0..n {
+            let c = match fw[i as usize] {
+                None => self.get(a + i),
+                Some(f) => self.get(f),
+            };
+            if let Some(f) = fw[i as usize] {
+                if Machine::is_var_tag(c.t) {
+                    self.put(f, w(REF, new + i));
+                }
+            }
+            self.put(new + i, c);
+            self.put(a + i, w(GCFWD, new + i));
+        }
+        Ok(new)
+    }
+
+    fn block(&mut self, a: u32, n: u32, what: &str, header: Option<W>) -> R<u32> {
+        if self.where_(a)? != Where::From {
+            return Ok(a);
+        }
+        if let Some(f) = self.fwd(a) {
+            if self.fwd(a + n - 1) != Some(f + n - 1) {
+                return unimpl(format!("gc: {} at {:x} partly copied", what, a));
+            }
+            return Ok(f);
+        }
+        if let Some(h) = header {
+            let p = self.alloc(1)?;
+            self.put(p, h);
+        }
+        let new = self.alloc(n)?;
+        for i in 0..n {
+            let c = self.get(a + i);
+            if c.t == GCFWD {
+                return unimpl(format!("gc: {} at {:x} partly copied", what, a));
+            }
+            self.put(new + i, c);
+            self.put(a + i, w(GCFWD, new + i));
+        }
+        Ok(new)
+    }
+
+    fn module(&mut self, a: u32) -> R<u32> {
+        let c = self.now(a);
+        if c.t != CDESC || (c.v >> 24) & 7 != 6 {
+            return unimpl(format!("gc: no module at {:x}: {}", a, c.repr()));
+        }
+        self.block(a, (c.v & 0xffffff) + 1, "a module", None)
+    }
+
+    fn code(&mut self, c: u32) -> R<u32> {
+        if self.where_(c)? != Where::From {
+            return Ok(c);
+        }
+        let h = self.now(c - 2);
+        if h.t != PREDH {
+            return unimpl(format!("gc: code at {:x} has no predicate head", c));
+        }
+        let md = c - 2 - (h.v & 0xffffff);
+        Ok(self.module(md)? + (c - md))
+    }
+
+    fn string(&mut self, a: u32) -> R<u32> {
+        let c = self.now(a);
+        if c.t != CDESC || !matches!((c.v >> 24) & 7, 0 | 3 | 4 | 5) {
+            return unimpl(format!("gc: no string at {:x}: {}", a, c.repr()));
+        }
+        self.block(a, (c.v & 0xffffff) + 1, "a string", None)
+    }
+
+    fn long_vector(&mut self, a: u32) -> R<u32> {
+        if self.where_(a)? != Where::From {
+            return Ok(a);
+        }
+        let c = self.now(a);
+        if c != w(VDESC, a + 3) && !(c.t == VDESC && self.fwd(a).is_some()) {
+            return unimpl(format!("gc: no long vector at {:x}: {}", a, c.repr()));
+        }
+        let n = self.now(a + 1).v;
+        self.data(a, 3 + n, 3)
+    }
+
+    fn goal(&mut self, g: u32) -> R<u32> {
+        if self.where_(g)? != Where::From {
+            return Ok(g);
+        }
+        let n = G_ARGS + self.now(g + G_ARGN).v;
+        self.block(g, n, "a goal record", Some(w(GCHDR, K_GOAL << 24 | n)))
+    }
+
+    fn goals(&mut self, mut g: u32) -> R<u32> {
+        let mut first = None;
+        while g != 0 {
+            let new = self.goal(g)?;
+            if first.is_none() {
+                first = Some(new);
+            }
+            g = self.get(new + G_LINK).v;
+        }
+        Ok(first.unwrap_or(0))
+    }
+
+    fn susp(&mut self, s: u32) -> R<u32> {
+        self.block(s, 2, "a suspension record", Some(w(GCHDR, K_SUSP << 24 | 2)))
+    }
+
+    fn shoen(&mut self, sh: u32) -> R<u32> {
+        if self.where_(sh)? != Where::From {
+            return Ok(sh);
+        }
+        let was = self.fwd(sh);
+        let new = self.block(sh, SH_SIZE, "a shoen record", Some(w(GCHDR, K_SHOEN << 24 | SH_SIZE)))?;
+        if was.is_none() && self.get(new + SH_GOAL).v != 0 {
+            let g = self.get(new + SH_GOAL).v;
+            self.goals(g)?;
+        }
+        Ok(new)
+    }
+
+    fn merger(&mut self, r: u32) -> R<u32> {
+        self.block(r, MERGER_SIZE, "a merger record", Some(w(GCHDR, K_MERGER << 24 | MERGER_SIZE)))
+    }
+
+    fn word(&mut self, x: W) -> R<W> {
+        let (t, v) = (x.t, x.v);
+        let k = if t < 0x20 { t & !1 } else { t };
+        if k == INT || k == ATOM || k == UNDF || k == VECT0 || t == 0x22 || t == 0x23 || t == PREDH || t == FLT {
+            return Ok(x);
+        }
+        if k == REF {
+            return Ok(w(t, self.data(v, 1, 0)?));
+        }
+        if k == LIST {
+            return Ok(w(t, self.data(v, 2, 0)?));
+        }
+        if (VECT0 + 2..=VECT0 + 12).contains(&k) {
+            return Ok(w(t, self.data(v, (k - VECT0) / 2, 0)?));
+        }
+        if k == VECT0 + 14 {
+            return Ok(w(t, self.long_vector(v)?));
+        }
+        if k == STRG {
+            return Ok(w(t, self.string(v)?));
+        }
+        if k == HOOK {
+            return Ok(w(t, self.susp(v)?));
+        }
+        if t == MOD {
+            return Ok(w(t, self.module(v)?));
+        }
+        if t == COD {
+            return Ok(w(t, self.code(v)?));
+        }
+        if t == SHREC {
+            return Ok(w(t, self.shoen(v)?));
+        }
+        if t == MGHOK {
+            return Ok(w(t, self.merger(v)?));
+        }
+        unimpl(format!("gc: a word with tag {:02x}", t))
+    }
+
+    fn fix_record(&mut self, kind: u32, r: u32, n: u32) -> R<()> {
+        if kind == K_GOAL {
+            let st = self.get(r + G_STATUS).v;
+            if st >> 2 != 0 {
+                let sh = self.shoen(self.m.load + (st >> 2))?;
+                self.put(r + G_STATUS, w(INT, (sh - self.m.load) << 2 | st & 3));
+            }
+            let code = self.get(r + G_CODE).v;
+            let c = self.code(code)?;
+            self.put(r + G_CODE, w(INT, c));
+            for i in G_ARGS..n {
+                let x = self.get(r + i);
+                let y = self.word(x)?;
+                self.put(r + i, y);
+            }
+            if let Some(&k) = self.to_processor.get(&code) {
+                let i = r + G_ARGS + k + 1;
+                let x = self.get(i);
+                if x.k() == INT {
+                    let c = self.code(x.v)?;
+                    self.put(i, w(INT, c));
+                } else {
+                    let b = x.v;
+                    let c = self.code(self.get(b).v)?;
+                    self.put(b, w(INT, c));
+                }
+            }
+        } else if kind == K_MERGER {
+            let x = self.get(r);
+            let y = self.word(x)?;
+            self.put(r, y);
+            let fp = self.get(r + 2);
+            if fp.v != 0 {
+                let s = self.shoen(fp.v)?;
+                self.put(r + 2, w(fp.t, s));
+            }
+            let x = self.get(r + 3);
+            let y = self.word(x)?;
+            self.put(r + 3, y);
+        } else if kind == K_SUSP {
+            let nx = self.get(r + S_NEXT).v;
+            if nx != 0 {
+                let s = self.susp(nx)?;
+                self.put(r + S_NEXT, w(INT, s));
+            }
+            let g = self.get(r + S_GOAL).v;
+            let g2 = self.goal(g)?;
+            self.put(r + S_GOAL, w(INT, g2));
+        } else if kind == K_SHOEN {
+            let p = self.get(r + SH_PARENT).v;
+            if p != 0 {
+                let s = self.shoen(p)?;
+                self.put(r + SH_PARENT, w(INT, s));
+            }
+            let x = self.get(r + SH_REPORT);
+            let y = self.word(x)?;
+            self.put(r + SH_REPORT, y);
+            let g = self.get(r + SH_GOAL).v;
+            if g != 0 {
+                let g2 = self.goal(g)?;
+                self.put(r + SH_GOAL, w(INT, g2));
+            }
+        } else {
+            return unimpl(format!("gc: header kind {}", kind));
+        }
+        Ok(())
+    }
+
+    fn scan(&mut self) -> R<()> {
+        let mut p = self.to;
+        while p < self.top {
+            let c = self.get(p);
+            let (t, v) = (c.t, c.v);
+            if t == GCHDR {
+                let n = v & 0xffffff;
+                self.fix_record(v >> 24, p + 1, n)?;
+                p += 1 + n;
+            } else if t == CDESC {
+                let typ = (v >> 24) & 7;
+                p += if typ == 6 { 1 } else { 1 + (v & 0xffffff) };
+            } else if t == VDESC {
+                self.put(p, w(t, p + 3));
+                p += 3;
+            } else {
+                let y = self.word(c)?;
+                self.put(p, y);
+                p += 1;
+            }
+        }
+        Ok(())
+    }
+
+    fn links(&mut self) -> R<()> {
+        let mut p = self.to;
+        while p < self.top {
+            let c = self.get(p);
+            let (t, v) = (c.t, c.v);
+            if t == GCHDR {
+                if v >> 24 == K_GOAL {
+                    let g = self.get(p + 1 + G_LINK).v;
+                    if g != 0 {
+                        if !(self.lo <= g && g < self.hp) {
+                            return unimpl(format!("gc: a goal linked to {:x}", g));
+                        }
+                        let f = self.fwd(g);
+                        self.put(p + 1 + G_LINK, w(INT, f.unwrap_or(0)));
+                    }
+                }
+                p += 1 + (v & 0xffffff);
+            } else if t == CDESC && (v >> 24) & 7 != 6 {
+                p += 1 + (v & 0xffffff);
+            } else {
+                p += 1;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// One collection (pimm_gc.collect): then deadlock detection's tables
+/// are dropped
+pub fn collect(m: &mut Machine) -> R<String> {
+    let r = run(m);
+    m.dl_void = None;
+    m.dl_alone = None;
+    r
+}
+
+fn run(m: &mut Machine) -> R<String> {
+    let base = m.load + HEAP;
+    let lo = m.heap_lo.unwrap_or(base);
+    let hp = m.hp;
+    let live = hp - lo;
+    let to = if live <= lo - base { base } else { hp };
+    let mut tp = std::collections::HashMap::new();
+    for (name, s) in m.st.stubs.iter() {
+        if let Some(n) = name.strip_prefix("$to_processor") {
+            tp.insert(m.load + s.addr, n.parse::<u32>().unwrap());
+        }
+    }
+    let (rq0, mq0, mwh0, mwt0) = (m.rq, m.mq, m.mwh, m.mwt);
+    let alarm0 = m.alarm_var;
+    let halert0 = m.heap_alert_var;
+    let prof0 = m.profile_record.clone();
+    let shoen0 = m.shoen;
+    let scsi0: Vec<(W, W, Vec<W>)> = m.scsi_waiting.iter().map(|c| (c.word, c.cdbw, c.outs.clone())).collect();
+    let mut c = Collector { m, base, lo, hp, to, top: to, to_processor: tp };
+    let rq = c.goals(rq0)?;
+    let mq = c.goals(mq0)?;
+    let mwh = c.goals(mwh0)?;
+    let mwt = if mwt0 != 0 { c.goal(mwt0)? } else { 0 };
+    let alarm = match alarm0 {
+        Some(a) => Some(c.word(a)?),
+        None => None,
+    };
+    let halert = match halert0 {
+        Some(a) => Some(c.word(a)?),
+        None => None,
+    };
+    let prof = match prof0 {
+        Some(p) => {
+            let mut o = vec![];
+            for x in p {
+                o.push(c.word(x)?);
+            }
+            Some(o)
+        }
+        None => None,
+    };
+    let mut waiting = vec![];
+    for (wd, cdbw, outs) in scsi0 {
+        let a = c.word(wd)?;
+        let b = c.word(cdbw)?;
+        let mut o = vec![];
+        for x in outs {
+            o.push(c.word(x)?);
+        }
+        waiting.push((a, b, o));
+    }
+    let cur = if shoen0 != 0 { c.shoen(shoen0)? } else { 0 };
+    c.scan()?;
+    c.links()?;
+    let (to, top) = (c.to, c.top);
+    let total = checksum((to..top).map(|a| c.m.get(a)));
+    for a in lo..hp {
+        c.m.mem[(a - c.m.load) as usize] = 0;
+    }
+    let m = c.m;
+    m.rq = rq;
+    m.mq = mq;
+    m.mwh = mwh;
+    m.mwt = mwt;
+    if alarm.is_some() {
+        m.alarm_var = alarm;
+    }
+    if halert.is_some() {
+        m.heap_alert_var = halert;
+    }
+    if prof.is_some() {
+        m.profile_record = prof;
+    }
+    for (cmd, (a, b, o)) in m.scsi_waiting.iter_mut().zip(waiting.into_iter()) {
+        cmd.word = a;
+        cmd.cdbw = b;
+        cmd.outs = o;
+    }
+    m.shoen = cur;
+    let load = m.load;
+    let line = format!("K gc {} {} {} {} {:08x}", lo - load, hp - load, to - load, top - load, total);
+    m.heap_lo = Some(to);
+    m.hp = top;
+    m.gc_count += 1;
+    m.gc_lines.push(line.clone());
+    m.ev(|| line.clone());
+    if m.heap_limit != 0 && (top - to) as i64 > m.heap_limit as i64 - HEAP_INSURANCE as i64 {
+        return runtime(format!("gc: memory shortage: {} cells live, the limit {}", top - to, m.heap_limit));
+    }
+    Ok(line)
+}

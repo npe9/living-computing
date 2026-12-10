@@ -1,0 +1,98 @@
+//! The SCSI device the machine talks to (pimm.py Machine.fep): not
+//! machine state.  The oracle runs keep the FEP in Python
+//! (ref/pimm/fep.py) behind a pipe (`PipeDevice`, the protocol in
+//! ref/native/README.md "The FEP bridge"); `NoDevice` is for runs
+//! without one (cargo test).
+
+use crate::machine::Exc;
+use std::io::{BufRead, Write};
+
+pub trait Device: Send {
+    /// fep.MAX_BUFFER
+    fn max_buffer(&mut self) -> Result<u32, Exc>;
+    /// fep.command(unit, lun, cdb, length, dir, out) after fep.ticks =
+    /// ticks: None (not ready) or (result, data)
+    fn command(&mut self, unit: i64, lun: i64, cdb: &[u8], length: i64, dir: i64, out: &[u8],
+               ticks: u64) -> Result<Option<(i64, Vec<u8>)>, Exc>;
+    /// fep.idle(): a scripted event was given
+    fn idle(&mut self) -> Result<bool, Exc>;
+}
+
+pub struct NoDevice;
+
+impl Device for NoDevice {
+    fn max_buffer(&mut self) -> Result<u32, Exc> {
+        Err(Exc::Unimpl("scsi_init: no device attached".into()))
+    }
+    fn command(&mut self, _: i64, _: i64, _: &[u8], _: i64, _: i64, _: &[u8], _: u64)
+               -> Result<Option<(i64, Vec<u8>)>, Exc> {
+        Err(Exc::Unimpl("scsi_command: no device attached".into()))
+    }
+    fn idle(&mut self) -> Result<bool, Exc> {
+        Ok(false)
+    }
+}
+
+pub fn hex(b: &[u8]) -> String {
+    let mut s = String::with_capacity(2 * b.len());
+    for x in b {
+        s.push_str(&format!("{:02x}", x));
+    }
+    s
+}
+
+pub fn unhex(s: &str) -> Vec<u8> {
+    (0..s.len() / 2).map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap()).collect()
+}
+
+/// The FEP in another process: one request line out, one answer line
+/// back (ref/native/fep_bridge.py serves it).
+pub struct PipeDevice<R: BufRead, Wr: Write> {
+    pub inp: R,
+    pub out: Wr,
+    pub commands: u64,
+}
+
+impl<R: BufRead, Wr: Write> PipeDevice<R, Wr> {
+    fn ask(&mut self, line: &str) -> Result<String, Exc> {
+        self.out.write_all(line.as_bytes()).unwrap();
+        self.out.write_all(b"\n").unwrap();
+        self.out.flush().unwrap();
+        let mut a = String::new();
+        if self.inp.read_line(&mut a).unwrap() == 0 {
+            return Err(Exc::Fatal("the FEP bridge closed its pipe".into()));
+        }
+        let a = a.trim_end_matches('\n').to_string();
+        if let Some(m) = a.strip_prefix("FEPERROR ") {
+            return Err(Exc::Fep(m.to_string()));
+        }
+        if let Some(m) = a.strip_prefix("EXC ") {
+            return Err(Exc::Fatal(format!("the FEP raised {}", m)));
+        }
+        Ok(a)
+    }
+}
+
+impl<R: BufRead + Send, Wr: Write + Send> Device for PipeDevice<R, Wr> {
+    fn max_buffer(&mut self) -> Result<u32, Exc> {
+        let a = self.ask("MAXBUF")?;
+        Ok(a.trim().parse().unwrap())
+    }
+    fn command(&mut self, unit: i64, lun: i64, cdb: &[u8], length: i64, dir: i64, out: &[u8],
+               ticks: u64) -> Result<Option<(i64, Vec<u8>)>, Exc> {
+        self.commands += 1;
+        let a = self.ask(&format!("CMD {} {} {} {} {} {} {}", unit, lun, hex(cdb), length, dir, ticks,
+                                  if out.is_empty() { "-".to_string() } else { hex(out) }))?;
+        if a == "NONE" {
+            return Ok(None);
+        }
+        let mut it = a.split(' ');
+        assert_eq!(it.next(), Some("OK"), "bridge answer {:?}", a);
+        let r: i64 = it.next().unwrap().parse().unwrap();
+        let d = it.next().unwrap_or("-");
+        Ok(Some((r, if d == "-" { vec![] } else { unhex(d) })))
+    }
+    fn idle(&mut self) -> Result<bool, Exc> {
+        Ok(self.ask("IDLE")? == "1")
+    }
+}

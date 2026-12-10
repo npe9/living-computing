@@ -1,0 +1,100 @@
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]
+//!
+//! Runs a snapshot (ref/native/export_image.py) to its stop.  With
+//! --pipe the FEP is ref/native/fep_bridge.py on the other end of
+//! stdin/stdout (README "The FEP bridge"); the last stdout line is
+//! `DONE {json}`.
+
+use pimnative::device::{Device, NoDevice, PipeDevice};
+use pimnative::json::quote;
+use pimnative::{play, snapshot};
+use std::io::{BufReader, BufWriter, Write};
+use std::time::Instant;
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() == 3 && args[1] == "f32diff" {
+        // lines "fn a b want" (fn 4: int_to_f32 of a as i32; want - for
+        // None), all hex but fn: the lines whose result differs printed
+        let text = std::fs::read_to_string(&args[2]).unwrap();
+        let (mut n, mut bad) = (0, 0);
+        for l in text.lines() {
+            let f: Vec<&str> = l.split(' ').collect();
+            let h = |x: &str| u32::from_str_radix(x, 16).unwrap();
+            let got = if f[0] == "4" {
+                Some(pimnative::float::int_to_f32(h(f[1]) as i32 as i64))
+            } else {
+                pimnative::float::f32_op(f[0].parse().unwrap(), h(f[1]), h(f[2]))
+            };
+            let got = got.map(|g| format!("{:x}", g)).unwrap_or("-".into());
+            n += 1;
+            if got != f[3] {
+                bad += 1;
+                if bad <= 20 {
+                    println!("{} -> {}", l, got);
+                }
+            }
+        }
+        println!("f32diff: {} cases, {} differ", n, bad);
+        std::process::exit(if bad != 0 { 1 } else { 0 });
+    }
+    if args.len() < 3 || args[1] != "run" {
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]");
+        std::process::exit(2);
+    }
+    let dir = &args[2];
+    let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
+    let mut i = 3;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--budget" => {
+                budget = args[i + 1].parse().unwrap();
+                i += 1;
+            }
+            "--trace" => {
+                trace = Some(args[i + 1].clone());
+                i += 1;
+            }
+            "--heap-limit" => {
+                heap_limit = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
+            "--pipe" => pipe = true,
+            a => panic!("pimnative: unknown argument {}", a),
+        }
+        i += 1;
+    }
+    let dev: Box<dyn Device> = if pipe {
+        Box::new(PipeDevice { inp: BufReader::new(std::io::stdin()), out: std::io::stdout(), commands: 0 })
+    } else {
+        Box::new(NoDevice)
+    };
+    let t0 = Instant::now();
+    let mut m = snapshot::load(dir, dev);
+    let tload = t0.elapsed().as_secs_f64();
+    m.budget = budget;
+    if let Some(h) = heap_limit {
+        m.heap_limit = h;
+    }
+    if let Some(f) = trace {
+        m.tr = Some(Box::new(BufWriter::with_capacity(1 << 22, std::fs::File::create(f).unwrap())));
+    }
+    let (i0, r0, s0) = (m.instructions, m.reductions, m.steps);
+    let t1 = Instant::now();
+    let out = play::play(&mut m);
+    let trun = t1.elapsed().as_secs_f64();
+    m.tr = None;
+    let csp: Vec<String> = m.csp.iter().map(|(n, l)| format!("[{},{}]", n, quote(l))).collect();
+    let dls: Vec<String> = m.dls.iter().map(|(n, l)| format!("[{},{}]", n, quote(l))).collect();
+    let gcs: Vec<String> = m.gc_lines.iter().map(|l| quote(l)).collect();
+    let ev: Vec<String> = out.events.iter().map(|n| n.to_string()).collect();
+    let line = format!(
+        "DONE {{\"stop\":{},\"instructions\":{},\"events\":[{}],\"csp\":[{}],\"deadlocks\":[{}],\"gc\":[{}],\"reductions_machine\":{},\"steps\":{},\"load_s\":{:.3},\"run_s\":{:.3}}}",
+        quote(&out.stop), m.instructions - i0, ev.join(","), csp.join(","), dls.join(","), gcs.join(","),
+        m.reductions - r0, m.steps - s0, tload, trun);
+    let so = std::io::stdout();
+    let mut so = so.lock();
+    so.write_all(line.as_bytes()).unwrap();
+    so.write_all(b"\n").unwrap();
+    so.flush().unwrap();
+}
