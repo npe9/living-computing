@@ -818,7 +818,8 @@ suite at the end.
     its cell}: read from put_variable's own stamps 0811 / 0812 / 0c00 /
     0c14 (INFERENCE). A non-variable is no variable tag at 0454.
   - get_list (write mode) is new. The gundf arms are equal (bind, trail).
-    The lundf arms STOP at 0032 on 002c's COND (old MDR2 not set): an
+    The lundf arms STOP at 0032 on 002c's COND (MDR2 not set under get_nil's
+    form; GLIST's OS1F / ODSF / EMO1 differ from GNIL's): an
     open reading.
   - Correction: DFF counts the A registers an entry writes. It is not a
     dereference flag.

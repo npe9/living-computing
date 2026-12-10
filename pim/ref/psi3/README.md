@@ -892,8 +892,10 @@ Row by row:
 - Every other row is unchanged.
 
 The lockstep `draw_box/7` now runs into get_list @59 (33 instructions, 32
-matched). That cell's list is bound (read mode), which the form does not
-run.
+matched). There A5 is unbound (write mode): lockstep now hands the PU the
+sample's unbound variables, as `run_one` does. In the carried state MDR2
+holds the previous instruction's value, so 002c's own carry(MAR1 - MDR2)
+decides, and 002c is not in CND1_WORDS: STOP @59 at 002c.
 
 ### Owner decision: an unbound operand of blt 40-49 (`psi/kl0.py`)
 
@@ -929,7 +931,12 @@ taken).
   blt 40-49 sample that did not go on. A trap is compared by its code, as
   the sweep compares one.
 
-Ripple: every pin that moved, row by row against the tree before.
+Ripple: every pin that moved, row by row against the tree before. The
+four censuses (CSP, the six packages, FEP plain and with recipes) were
+run in one process with and without `_num` (`_int` restored), with
+variable names normalised. 31, 18, 1 and 1 rows change, every one from
+refused 'unbound argument' to exception 'illegal_input'. Nothing else
+changes.
 
 | Pin | Before | After | Rows |
 |---|---|---|---|
@@ -1000,10 +1007,16 @@ from DFF.
 
 ### get_list in write mode (pmi 2a, `x_tag0`)
 
-- **The form.** The nano-code is get_nil's ODPF 0 with tag immediate
-  EMO2 2 and TDPF 1, so the form is get_nil's (KL1's ODPF 0 rule,
+- **The form.** The nano-code is ODPF 0 with tag immediate EMO2 2 and
+  TDPF 1, as get_nil's, so get_nil's form is used (KL1's ODPF 0 rule,
   INFERENCE), and tag 2 is the list tag (INFERENCE). 0028, the entry for
   a list, makes SR := {6, MDR1}.
+- **Where the nano-codes differ.** GLIST's nano-code differs from
+  GNIL's in OS1F 2, ODSF 1 and EMO1 2 (GNIL 0, 0, 0). No KL1 entry is its
+  twin: the closest, display_console, halt and put_console, differ in
+  three fields. Whether those fields make the S stage load MDR2 is open.
+  For example, R(EMO1) = R02 could be loaded by ODSF, as KL1's ODPF 1 rule
+  loads R(10 | EMO1).
 - **The unbound entry.** All 1,835 census samples are unbound and take
   entry | 4 = 002c, which does four things:
   - MDR2 := {2, R02} (TGIF 1 EM1 2; rassy names SC1F 2 `gr`);
@@ -1014,7 +1027,7 @@ from DFF.
 | Row | Words | Reading | Arms |
 |---|---|---|---|
 | gundf | 0034, 002a, 002b | 0034: COND := carry(MAR1 - YR), goto 002a (CND1_WORDS, as 0012); 002a: unify_write [MAR1] := MDR2, MAR1 := R1f, end if COND (UNIFY_WRITE_WORDS, as 0012 / 002d); 002b pushes MDR1 at R1f (as 002e) | 4/above **equal** (bind), 4/below **equal** (bind + trail), 40 each |
-| lundf | 0032 (0033) | unify_write [MAR1] := MDR2, then end if COND, where COND is 002c's carry(MAR1 - old MDR2) | 5/above, 5/below **STOP** at 0032: the S stage does not set MDR2 (KL1's ODPF 0 rule sets MDR1 and MAR1 only), so the COND is not known |
+| lundf | 0032 (0033) | unify_write [MAR1] := MDR2, then end if COND, where COND is 002c's carry(MAR1 - old MDR2) | 5/above, 5/below **STOP** at 0032: under get_nil's form the S stage does not set MDR2 (KL1's ODPF 0 rule sets MDR1 and MAR1 only; GLIST's own OS1F / ODSF / EMO1 may), so the COND is not known |
 
 - **What is expected.** The model's binding, a new list cell, is
   expected as {2, HEAP_TOP} at the variable's cell. R02 is read as the
@@ -1048,6 +1061,9 @@ Every set was re-observed.
   injections that move get_list's gundf arms (uw_*, gint_bind_off,
   mul_cnd1_off, tgt_*, sderef_off) and the unbound-operand cells
   (c8_in_mdr1*, sderef_off).
+- `seq` joins the sets of tgt_none, seed_stale_off, sderef_off,
+  gint_bind_off, gnil_row_entry and undf_as_ref, since the lockstep now
+  runs get_list's set-up at @59.
 - `undf_as_ref` now also moves SUB, SUBcnst and DIVcnst. Only their path
   strings change, and they stay equal: tag 6 takes the same not-integer
   arm.
@@ -1109,11 +1125,12 @@ New:
 
 ## Next
 
-- get_list's lundf arm: does 002c's ALU read the MDR2 its own word loads
-  (the heap top) or the old one? Find a twin word in image 2 whose
+- get_list's lundf arm: does GLIST's nano-code (OS1F 2, ODSF 1, EMO1 2,
+  unlike GNIL's) load MDR2 in the S stage, and does 002c's ALU read the
+  MDR2 its own word loads (the heap top) or the old one? Find a twin word in image 2 whose
   reading ref/pu decided, or a run that discriminates. Then get_list's
-  40 samples, and `draw_box/7` past @59 (read mode: a bound list needs
-  Proj to give a Cons a list word).
+  40 samples, and `draw_box/7` past @59 (002c's carry, the same
+  question).
 - GVARP (pmi 20, 2,289 samples): ACF 4 (Y in the environment frame).
   The environment register is to be read from ALLOC's words (pmi 5f).
   kl0.py has no addresses, so only a write-then-read pair on one Y

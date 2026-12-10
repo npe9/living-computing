@@ -29,6 +29,10 @@ WHAT IS HELD AND WHAT IS STOOD IN
   Fourth milestone: CCF 1a (rassy 'unify_write mar1 mdr2') read as a
   write at 0012 / 0014 only (UNIFY_WRITE_WORDS), and their CNDF 1 as
   carry; the S-stage dereference stand-in (sderef) and get_nil's form.
+  Fifth milestone: get_list's 002a / 0032 join UNIFY_WRITE_WORDS and 0034
+  CND1_WORDS; get_variable_t's 'x_reg' (a register holds a variable as
+  {ref 6, its cell}, read from put_variable's words) and
+  NONVAR_TEST_WORDS {0454}.
 - OURS: the S stage (FORMS0 below), the instruction register (the KL0
   cell's tag and value, cell tag 0x20 pmi / 0x21 blt), and the
   projection of psi/kl0.py's terms to (tag, value) words (kl0_check.py).
@@ -128,7 +132,8 @@ FORMS0 = {
     # no KL1 twin (OURS, with support): get_variable_t's words 0454-0457
     # write DSTF a = A[y] from AS1F 4 = MDR1, so the S stage must leave
     # A[x] in MDR1 (KL1's 'x' form, b_shift_left: ODPF 2, OS1F 4; ODSF
-    # 2 there, 0 here)
+    # 2 there, 0 here).  Fifth milestone: 'x_reg', the same with a
+    # variable presented as {REGVAR_TAG, its cell} (see REGVAR_TAG)
     0x021: ('x_reg', None, ()),     # fifth milestone: 'x' with a variable as {ref, cell}
     # add_constant / subtract_constant (OURS, with support): 11a1 / 11a7
     # are ADD's / SUB's first word (MDR1 +/- MDR2, CNDF 7 EM1 09, result

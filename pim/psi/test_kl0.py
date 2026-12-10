@@ -1824,7 +1824,10 @@ class Census(unittest.TestCase):
             # code/4, scsi_common_if create/3, /4) run on: 'unbound
             # argument' 30 -> 27; get_partial_contents/4 stays 'built-in'
             # (less_than -> second/2 on a slot constant)
-            'receiver a slot constant': 9, 'unbound argument': 27})
+            # F6 fifth milestone (kl0.py's illegal_input trap): the 18
+            # rows of the census above leave 'unbound argument' for an
+            # exception: 27 -> 9
+            'receiver a slot constant': 9, 'unbound argument': 9})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes

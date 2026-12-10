@@ -507,7 +507,14 @@ def lockstep(stretch):
         if w is not None:
             pu.an[r] = w
     matched = 0
-    for cid, off, ct, v, pre, post, went_on in stretch:
+    for smp in stretch:
+        cid, off, ct, v, pre, post, went_on = smp
+        # fifth milestone: the variables unbound at the instruction
+        # (Sample.vars), as run_one gives them (the PU's default arm, lundf)
+        for r, (s0, _s1) in getattr(smp, 'vars', {}).items():
+            w = pu.an.get(r)
+            if s0[0] is None and isinstance(w, tuple) and w[0] == OPAQUE:
+                pu.vars[w] = ('unbound', VAR_AREA + w[1])
         try:
             kl0_pu.run(pu, ct, v)
         except (S.SStageUnknown, PU.Unmodelled) as e:
@@ -877,10 +884,12 @@ SYNTH_REFUSED_PINNED = {}
 # create/3, /4, list_index_buffer get_partial_contents/4); of the 4 new
 # samples with a form, one pmi 21 GVART (equal)
 PINNED_TOTAL = (24883, 98, 3398)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835)
-# fifth milestone: get_list @59 now has a form; this one is read mode (the
-# list bound, Proj's opaque word), which it does not run
+# fifth milestone: get_list @59 now has a form; its A5 is unbound (write
+# mode; lockstep now gives the PU the sample's unbound variables, as
+# run_one).  In the carried state MDR2 holds the previous instruction's
+# value, so 002c's own carry(MAR1 - MDR2) is decisive and not decided
 PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 33, 32,
-               "STOP @59: 'GLIST on tag 3f: only an atom or an unbound variable is run'")]
+               'STOP @59: 002c: CNDF 1 (condition not known)')]
 # fifth milestone: get_list's arms one at a time ({arm: (run, equal, STOP)})
 GLIST_ARMS_PINNED = {'4/above': (40, 40, 0), '4/below': (40, 40, 0),
                      '5/above': (40, 0, 40), '5/below': (40, 0, 40)}
@@ -1064,10 +1073,10 @@ INJ_OBSERVED = {
     'opaque_guard_off': '',
     'tgt_52c0': 'pmi 26 GNIL, pmi 27 GINT, pmi 2a GLIST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
     'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
-    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
     'cnd5_ne': 'pmi 27 GINT, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'leave_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, unbound',
-    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
+    'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, seq, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
@@ -1100,11 +1109,11 @@ INJ_OBSERVED = {
     'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, glist arms',
     'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT',
     'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT',
-    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, glist arms, unbound',
-    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, glist arms',
-    'gnil_row_entry': 'pmi 26 GNIL, pmi 2a GLIST, glist arms',
+    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, seq, glist arms, unbound',
+    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, seq, glist arms',
+    'gnil_row_entry': 'pmi 26 GNIL, pmi 2a GLIST, seq, glist arms',
     'nil_serial': 'pmi 26 GNIL',
-    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, glist arms',
+    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, seq, glist arms',
     # fifth milestone (2026-12-10): every set re-observed.  The new pin
     # keys 'glist arms' and 'unbound' join the sets of the injections that
     # move get_list's gundf arms and the unbound-operand cells; these are new
