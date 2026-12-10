@@ -832,8 +832,8 @@ attribute name := 0;
 % :get_inside_size(W, Iw, Ih) -- INTERPOLATED (selector USAGE window.md
 % §2.1, MENDELS med_show.esp:111; body OURS): the inferior form's; a top
 % pmacs_window's is not stood in (refused loudly).
-% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p8 as_inside, Figure 5; handed
-% to the form, OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p10, folio 9, as_inside,
+% Figure 5; handed to the form, OURS)
 :get_inside_size(Window, Iw, Ih) :- inner(Window, I), !, :get_inside_size(I, Iw, Ih);
 :get_inside_size(Window, _, _) :- :not_stood_in(Window, get_inside_size_of_a_top_pmacs_window);
 

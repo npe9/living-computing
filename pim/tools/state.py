@@ -328,7 +328,7 @@ MENDELS_NEXT = [
      ' `take "fmnet"` opens the port window \'in(pnet,0)\' (:292), `a.` fires m1 once, `eos.` ends the'
      ' stream (m1 terminates, $blink-end), `exit` closes the shell (70, 60; the end pinned by these packets);'
      ' every PIMOS goal then waits, at 18,037,463 instructions (port.json, 308 exchanges, budget 100,000,000 not reached; test_mendels_drive PORT, 33 actions;'
-     ' mendels_port_end.png).  Open: closed PIMOS windows stay on the PSI.  tsl [6]-[7] done since (tsl.json below);'
+     ' mendels_port_end.png).  Open: closed PIMOS windows stay on the PSI (the held pimfep erases nothing on close; owner question, rec. keep: mendels_drives.md "MENDELS\'s last two items").  tsl [6]-[7] done since (tsl.json below);'
      ' psi/readme/mendels_execute_plan.md "The port net"'),
     ('execute([example1])', 'execute and simulation (manual.j:279-294 §4 (5)-(6), plan E0-E4 done'
      ' 2026-12-03): on the execute route (mendels.row_for: the OURS relink adapter in mdl_comp.kl1 relink/4,'
@@ -350,11 +350,12 @@ MENDELS_NEXT = [
      ' 215 doc.json\'s), PIMOS 10,304,511 instructions; test_mendels_drive EDGES, 31 actions.  New: simpos set'
      ' stand-in, a bracketed comma one vector element (esplex.Paren), get_atom_string/3 fails on an integer.'
      '  doc.json keeps domain([2]) (no edge, `WAR: TSL graph data not exist`).  [7]\'s mdl and [8] save done'
-     ' since (tsl_save.json below); not done: a formula (spc pane); psi/readme/mendels_drives.md "The TSL edges"'),
+     ' since (tsl_save.json below); not done: a formula (spc pane; syntax HELD-SOURCE, a printed use FGCS\'92 demo 18; which formula an owner question, rec. an OURS one on the printed pattern: mendels_drives.md "MENDELS\'s last two items"); psi/readme/mendels_drives.md "The TSL edges"'),
     ('tsl_save.json', 'TSL [7] mdl and [8] save (manual.j:266-267, 2026-12-09): after graph, mdl writes the'
      ' automaton as the MDL object \'$current\' (state $e1; TEMP>$current.mdl) and expands it'
      ' (mendels_tsl_mdl.png); exit; the Top Menu\'s tsl twice (the first click only selects the window, the OURS'
-     ' coordinator rule); the TSL title\'s save, `file name>` pnet.tsl (OURS): USER>pnet.tsl holds the domain'
+     ' coordinator rule, PRINTED for SIMPOS 1.0 by TM-112 p10, later releases unsettled: mendels_drives.md'
+     ' "The selecting click: the manuals searched"); the TSL title\'s save, `file name>` pnet.tsl (OURS): USER>pnet.tsl holds the domain'
      ' line, `*: save end` (mendels_tsl_save.png).  tsl_save.json 258 exchanges (tsl.json\'s 253, then 5 empty),'
      ' PIMOS not asked again; test_mendels_drive SAVE, 36 actions.  PROMPT.pkl rebuilt 2026-12-09 and the four'
      ' tapes re-recorded, byte-identical; psi/readme/mendels_drives.md "TSL [7] mdl and [8] save"'),

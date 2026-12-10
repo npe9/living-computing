@@ -656,8 +656,10 @@ re-recorded too and is also byte-identical.
   coordinator's window list and on the screen after PIMOS aborts and
   closes them (70, 60). OBSERVED from the coordinator's `windows` after
   the drive, and after `eos.`. The port window disappears from view only
-  because the click on the shell raises the shell over it. Whether the
-  held pimfep window classes erase a window on close is not traced.
+  because the click on the shell raises the shell over it. The held
+  pimfep classes do not erase a window on close: read from their cells
+  2026-12-10 (psi/readme/mendels_drives.md "MENDELS's last two items").
+  Whether SIMPOS erased it is an owner question there.
 - MENDELS itself stays at `please return` (system_io). The manual names
   no step after `exit` (:294), so the drive stops there.
 - The clicks that move the keyboard between the port window and the
