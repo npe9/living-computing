@@ -58,6 +58,19 @@ that run's stop (and FAIL lines), the other runs going on.
 Observed 2026-11-26: m5 boot: PASS (12 runs: sample9 and qsort on
 N = 1, 2, 4 under quota 1 and 1,000,000), about 7 minutes.
 
+Re-run 2026-12-10 (S0, docs/multicore_plan.md 6; `pypy3 m5_boot.py
+LINK.pkl --quota 1 --quota 1000000`): every N > 1 run, and the prompt
+alone on 2 and 4 PEs, stopped `refused: merger input unified with a
+variable goals wait on ((50, 1))` (46 FAIL lines).  The cause: the
+merger replacement (2026-12-01, pimm.py's merger the firmware's; its
+re-pin ran --n 1 only) refuses a merger input unified with anything but
+a plain variable, and on N > 1 PEs it meets an external cell (EXREF,
+0x32).  pimm_pe.PE.merger_bind (OURS) now sends %unify with the input
+exported, as for any value of the PE.  Then m5 boot: PASS (12 runs),
+74 s under PyPy.  Instructions moved with the merger (N=4, quota
+1,000,000): sample9 10,129,873 on PE 0 and 453 on each other PE (was
+10,182,092 and 459); qsort 10,481,956, 578, 647, 696.
+
 Observed fault injections (each on a private copy of pimm_pe.py, this
 script run; docs/multi_pe.md 5, M5):
   - no module fetch: 12 FAIL lines (every N>1 run raises KeyError)

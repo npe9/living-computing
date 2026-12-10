@@ -186,6 +186,8 @@ echo "=== PIM/m reference model, several PEs (rung M3, docs/multi_pe.md): white 
 python3 ref/pimm/m3_gc.py
 echo "=== PIM/m reference model, several PEs (rung M4, docs/multi_pe.md): the shoen across PEs, foster parents, WTC, %terminated, control and statistics ==="
 python3 ref/pimm/m4_shoen.py
+echo "=== Multicore S0 (docs/multicore_plan.md 6): KLIC's placed nq13/nq12/nq8 ported into PIMOS; held sources, port edits, pinned N-PE runs judged again (the runs themselves: s0_nq.py --run, opt-in) ==="
+python3 -I ref/pimm/s0_nq.py --check
 echo "=== IFS applications on PIMOS (docs/ifs_apps.md): the pinned outcome table, the printed results in their archives, the runner's injections ==="
 python3 -I ref/pimm/ifs_sweep.py --check
 echo "=== B3 small-program oracle runner (docs/oracle_suite.md): the 21 KLIC 2.002 test/ ports, pinned outcomes re-derived against the held .out.cmp, the compare's injections ==="

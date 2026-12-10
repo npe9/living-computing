@@ -1255,6 +1255,16 @@ GSET_SHIFT_WORDS.update(DIV_SHIFT_WORDS)
 # integer's quotient wrong).
 ALF_OVF_WORDS = {0x2528}
 ALF_OVF_FALSE = [False]      # injection 'synth_alf_ovf_false'
+# F4 thirteenth milestone (2026-12-10): 'cond alf_less_zero' (rassy
+# position 8, HELD-SOURCE name; f4.md "thirteenth milestone") on the
+# set_alf latch of an add / subtract: the exact (unbounded) result is
+# below zero, i.e. the result's sign bit XOR the latched overflow
+# (INFERENCE: the name, beside alf_sign at position 1, which is the sign
+# bit alone; the usual N xor V of a two's-complement ALU).  Word-scoped:
+# ALF_LESS_ZERO_WORDS only (f4_count F4_STROP); elsewhere position 8 stays
+# POISON.  ALF_LESS_ZERO_MODE 'sign' (an injection): the sign bit alone.
+ALF_LESS_ZERO_WORDS = set()
+ALF_LESS_ZERO_MODE = ['true']
 # The divide's loop 252c / 2530 / 2533: ALU 'shift_left' of MDR2 by a
 # constant (AS1F 2), with MCF set_alf in the same word.  EM2 is the ALU
 # operation and EM3 the jump, so the constant is EM1, which is also
@@ -3622,6 +3632,12 @@ class PU:
                 if self.alf_ovf is None:
                     raise Unmodelled(upc, 'alf_overflow on a latch that is not an add / subtract')
                 cond_new = self.alf_ovf and not ALF_OVF_FALSE[0]
+            if em1 == 0x08 and upc in ALF_LESS_ZERO_WORDS and latch is self.alf \
+                    and not is_poison(latch) and not any(is_stale(v) for v in latch):
+                if self.alf_ovf is None:
+                    raise Unmodelled(upc, 'alf_less_zero on a latch that is not an add / subtract')
+                neg = bool(latch[2] >> 31 & 1)
+                cond_new = neg if ALF_LESS_ZERO_MODE[0] == 'sign' else neg != bool(self.alf_ovf)
         elif cnd == 7 and cndf_free(x) and em1 == 0x0d and RULES['lc_ops']:
             cond_new, cond_cycle = lc_cond(self, upc, 0, old_r3), cycle      # lc_zero
         elif cnd == 6 and cndf_free(x) and RULES['lc_ops']:

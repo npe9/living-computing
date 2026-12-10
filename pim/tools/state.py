@@ -64,7 +64,8 @@ PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-1
               (PU_U3E, '## U3e, F3 family (C), the cell 202 probe'),
               (PU_U3E, '## U3e, F3 family (C): what the CSP sends after idle'),
               (PU_U3E, '## U3e, F3 family (C): the goal packet into the PE'),
-              (PU_U3E, '## U3e, F3 family (C): the packet drained'))  # an item's key in any
+              (PU_U3E, '## U3e, F3 family (C): the packet drained'),
+              (PU_F4, '## F4, thirteenth milestone: %supply_resource, the stop at 2f1 (2026-12-10)'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
      ' crr_proceed_short)'),
@@ -312,7 +313,11 @@ PU_OPEN = [
      ' older chain run, copy vs constant NOT discriminated); the Bluespec PU lacks 3439 (family G'
      ' DEREF_SETUP_WORDS) and 34a1\'s imm row: u4_lockstep BSV_UNMIRRORED cuts f4_count and'
      ' f4_seg.00/.01/.03 at 3439; OPEN: raise (4ef2 reads an exception table never written),'
-     ' put_vector over 32 (the (10 : c) refill 3364), child shoens (3de7)'),
+     ' put_vector over 32 (the (10 : c) refill 3364), child shoens (3de7); thirteenth milestone: 1020 CNDF 7 EM1 08 = rassy alf_less_zero (not EM1 20:'
+     ' a misreading of EM 2033) on 101e\'s latch, read as sign XOR overflow (ALF_LESS_ZERO_WORDS,'
+     ' INFERENCE, word-scoped, off_sr_lz): only "false" run; sign alone / N xor V / less-or-zero NOT'
+     ' discriminated (sr_lz_sign not caught); the taken arm 1021 -> 102d NOT run. Both counted runs'
+     ' stop at the apply goal\'s code cell 2f1 (decision 15: unlaid; owner question)'),
 ]
 
 # Hand-kept: where MENDELS goes next, read from psi/readme/mendels_drives.md

@@ -165,9 +165,19 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # add_shoen_resource_arm: resource_added, %supply_resource to the own
 # ring), put_value, execute: 1676 -> 1679, stop proceed at 201 on the
 # %supply_resource packet (type 12, 4812 -> 1000), held alone 'STOP 1021'.
-F4_PINNED = {'matched': 1679, 'words': 30470, 'kinds': 92, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 1679, '00000201', 'proceed'),
-             'held': 'STOP 1021: JMPF 1 jump? tests a condition of UNKNOWN meaning (COND_UNKNOWN)'}
+# F4 thirteenth milestone (2026-12-10): 1020's alf_less_zero ('sr_lz') and
+# pimf's %supply_resource (shoen._pk_supply_resource: C's request flag
+# cleared, the quota added, C's stopped goal resumed by priority, C's
+# re-request), %request_resource on a shoen with resource (shoen._supply_pe,
+# the supply add_shoen_resource makes) and the arm's exit with pstr bit 16
+# (the resumed goal under C, 2250 with R13 zero): the proceed at 1679 runs
+# whole on both sides (789 held words, three packets); 1679 -> 1680.  The
+# stop is the resumed goal's code {COD, 2f1}, the apply D-code cell, which
+# decision 15 keeps UNLAID: an owner decision, not a reading.
+# Before: 1679, 30470 words, 92 kinds, stop proceed at 201, held 'STOP 1021'.
+F4_PINNED = {'matched': 1680, 'words': 31259, 'kinds': 92, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 1680, '000002f1', '?'),
+             'held': 'STOP the instruction cell 000002f1 never written'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -192,9 +202,12 @@ F4_PINNED = {'matched': 1679, 'words': 30470, 'kinds': 92, 'order_diff': 102, 'e
 # F4 twelfth milestone: the packet event arm, 47 -> 122, the same stop as boot0's.
 # Before: 47, 1216 words, 26 kinds, stop proceed at 201, held 'STOP 4828'.
 # Then add_shoen_resource's body: 122 -> 125, the same stop as boot0's.
-F4_BOOT_PINNED = {'matched': 125, 'words': 2559, 'kinds': 35, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 125, '00000201', 'proceed'),
-                  'held': 'STOP 1021: JMPF 1 jump? tests a condition of UNKNOWN meaning (COND_UNKNOWN)'}
+# F4 thirteenth milestone: the same proceed (the same 789 words), 125 -> 126,
+# the same stop (2f1).
+# Before: 125, 2559 words, 35 kinds, stop proceed at 201, held 'STOP 1021'.
+F4_BOOT_PINNED = {'matched': 126, 'words': 3348, 'kinds': 35, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 126, '000002f1', '?'),
+                  'held': 'STOP the instruction cell 000002f1 never written'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -242,7 +255,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 1679, 'order_diff': 0},
+    'order_skip': {'matched': 1680, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -271,7 +284,7 @@ INJECT = {
     # sweep segments 193102595 / 602 / 789 catch it (DIFF r 3)
     # F4 eleventh: NOT caught on ipl:boot/0 (R1b's refill sets R03 after it, as the
     # arm's note says; the sweep segments 193102595 / 602 / 789 discriminate it)
-    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed')},
+    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 126, 'stop': ('pimf', 126, '000002f1', '?')},
     'pimf_create_shoen_no_weight': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'),
                                     'end_diff': 1},
     # F4 tenth milestone (OBSERVED): 0950's set-up left out (the ninth
@@ -413,7 +426,29 @@ INJECT = {
     'pimf_asr_borrow_off@boot': {'_boot': True, 'matched': 122, 'stop': ('DIFF', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 2},
     'pimf_asr_weight_off': {'matched': 1676, 'stop': ('DIFF', 1676, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
     'pimf_asr_weight_off@boot': {'_boot': True, 'matched': 122, 'stop': ('DIFF', 122, 'e0003dab', 'add_shoen_resource'), 'end_diff': 1},
-    'off_sr_ovf': {'matched': 1679, 'held': 'STOP 1020: JMPF a conditional tests a condition of UNKNOWN meaning (COND_UNKNOWN)'},
+    # (twelfth: the held words alone stopped at 1020; since the thirteenth
+    # pimf runs %supply_resource, so the ref/pu side stops there)
+    'off_sr_ovf': {'matched': 1679, 'stop': ('ref/pu', 1679, '00000201', 'proceed'), 'end_diff': 16},
+    'off_sr_ovf@boot': {'_boot': True, 'matched': 125, 'stop': ('ref/pu', 125, '00000201', 'proceed'), 'end_diff': 16},
+    # F4 thirteenth milestone: %supply_resource and the arm's exit (OBSERVED
+    # 2026-12-10).  Not caught, and so not pinned: sr_lz_sign (1020's
+    # alf_less_zero as the sign bit alone: neither instance overflows)
+    'off_sr_lz': {'matched': 1679, 'stop': ('ref/pu', 1679, '00000201', 'proceed'), 'end_diff': 16},
+    'off_sr_lz@boot': {'_boot': True, 'matched': 125, 'stop': ('ref/pu', 125, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_sr_arm_off': {'matched': 1679, 'stop': ('pimf', 1679, '00000201', 'proceed'), 'end_diff': 2},
+    'pimf_sr_arm_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 2},
+    'pimf_sr_flag_off': {'matched': 1679, 'stop': ('pimf', 1679, '00000201', 'proceed'), 'end_diff': 12},
+    'pimf_sr_flag_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 12},
+    'pimf_sr_resume_off': {'matched': 1679, 'stop': ('DIFF', 1679, '00000201', 'proceed'), 'end_diff': 6},
+    'pimf_sr_resume_off@boot': {'_boot': True, 'matched': 125, 'stop': ('DIFF', 125, '00000201', 'proceed'), 'end_diff': 6},
+    'pimf_sr_rerequest_off': {'matched': 1679, 'stop': ('pimf', 1679, '00000201', 'proceed'), 'end_diff': 13},
+    'pimf_sr_rerequest_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 13},
+    'pimf_sr_cc_off': {'matched': 1679, 'stop': ('DIFF', 1679, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_sr_cc_off@boot': {'_boot': True, 'matched': 125, 'stop': ('DIFF', 125, '00000201', 'proceed'), 'end_diff': 1},
+    'pimf_rr_supply_off': {'matched': 1679, 'stop': ('pimf', 1679, '00000201', 'proceed'), 'end_diff': 23},
+    'pimf_rr_supply_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 23},
+    'pimf_pk_exit_high_off': {'matched': 1679, 'stop': ('pimf', 1679, '00000201', 'proceed'), 'end_diff': 16},
+    'pimf_pk_exit_high_off@boot': {'_boot': True, 'matched': 125, 'stop': ('pimf', 125, '00000201', 'proceed'), 'end_diff': 16},
     'pimf_strop_low_first': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_strop_r03_zero': {'_mode': '--string-ops', 'synth': 'caught'},
     'pimf_to_proc_cell13_off': {'_mode': '--to-processor', 'synth': 'caught'},
@@ -822,10 +857,26 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             ('asr_borrow', {0x15a4}, 'CND1_WORDS'),
             ('asr_borrow', {0x15a4}, 'J1_CNDF_WORDS'),
             # %supply_resource (4812 -> 1000, the packet add_shoen_resource
-            # sent): 101f alf_overflow on 101e's set_alf add (as 1329).  The
-            # held words alone then stop at 1021 (1020's CNDF 7 EM1 20, a
-            # rassy position our list does not name): the next stop.
-            ('sr_ovf', {0x101f}, 'ALF_OVF_WORDS'))
+            # sent): 101f alf_overflow on 101e's set_alf add (as 1329).
+            # (The twelfth milestone wrote 1020's condition as 'EM1 20': a
+            # misreading of EM = 2033, whose EM1 (bits 15-10) is 08; EM1 20
+            # would be rassy's 'cond interrupt', which pu.FLAG_CONDS names.)
+            ('sr_ovf', {0x101f}, 'ALF_OVF_WORDS'),
+            # F4 thirteenth milestone: 1020 (JMPF a, the 1033 overflow arm
+            # on 101f's COND) forms CNDF 7 EM1 08 = rassy position 8 'cond
+            # alf_less_zero' (HELD-SOURCE name) on 101e's set_alf latch, the
+            # foster parent's C + 6 + the quota, tested by 1021's 'jump
+            # 102d ?' (taken: the stopped goals not resumed).  Read as the
+            # exact sum below zero, sign XOR overflow (pu.ALF_LESS_ZERO_WORDS;
+            # INFERENCE: the name beside alf_sign, position 1, the sign bit
+            # alone).  VPIM f_FPReceiveSupplyResource resumes only when the
+            # resource is positive ('> 0' vs '=< 0'), which a 'less or
+            # zero' reading ((N xor V) or Z) would fit as well.  Discriminated
+            # only as a decided COND that is false (off: STOP 1021): the
+            # two instances (ffffffff + 10000, ffff + 10000) have no sign,
+            # no overflow and no zero, so sign alone, N xor V and 'less or
+            # zero' agree; the taken arm 1021 -> 102d is NOT run.
+            ('sr_lz', {0x1020}, 'ALF_LESS_ZERO_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -1381,8 +1432,19 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            'start_shoen_w10_nil',
            # F4 twelfth milestone (shoen.packet_event_arm)
            'pk_arm_off', 'pk_load_off', 'pk_wtc_off', 'pk_req_type', 'pk_bitmap_off',
-           'pk_report_started', 'asr_arm_off', 'asr_borrow_off', 'asr_weight_off'):
+           'pk_report_started', 'asr_arm_off', 'asr_borrow_off', 'asr_weight_off',
+           # F4 thirteenth milestone (shoen._pk_supply_resource, the second
+           # %request_resource shape, the arm's exit with pstr bit 16)
+           'sr_arm_off', 'sr_flag_off', 'sr_resume_off', 'sr_rerequest_off', 'sr_cc_off',
+           'rr_supply_off', 'pk_exit_high_off'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
+
+
+@injection('sr_lz_sign')
+def _inj_sr_lz_sign():
+    """1020's alf_less_zero read as the sign bit alone (pu.ALF_LESS_ZERO_MODE
+    'sign'): NOT caught (no overflow on either instance), not pinned"""
+    PU.ALF_LESS_ZERO_MODE[0] = 'sign'
 
 
 @injection('code210_unlaid')
