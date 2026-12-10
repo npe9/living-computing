@@ -395,7 +395,20 @@ impl Machine {
             while s != 0 {
                 let g = self.get(s + S_GOAL).v;
                 let st = self.get(g + G_STATUS).v;
-                if st & 3 == SUSPENDED {
+                if st & 3 == SUSPENDED && self.parked(g, st) {
+                    // S4 (OURS, a fix to pimm.py's park): a goal parked
+                    // on a stopped or exhausted shoen is SUSPENDED too,
+                    // so a hook left from an earlier suspension on two
+                    // or more variables would wake it while it is still
+                    // on the parked list, and the shoen's release would
+                    // queue it again: a cycle in the ready queue (met on
+                    // OS threads, M6, 2 of 16 runs).  Every hook of a
+                    // parked goal is stale (it was taken to run), so it
+                    // wakes nothing.
+                    if self.multi {
+                        self.ran("a stale hook of a parked goal wakes nothing");
+                    }
+                } else if st & 3 == SUSPENDED {
                     let load = self.load;
                     self.ev(|| format!("W {}", g - load));
                     if let Some(a) = self.dl_alone.as_mut() {
@@ -757,6 +770,30 @@ impl Machine {
             self.remove(sh)?;
         }
         Ok(())
+    }
+
+    /// goal g (status st, SUSPENDED) is on the parked list of a shoen
+    /// at or above its own (taken_check's park), not waiting on a
+    /// variable.  Looked up only while some shoen of its chain has a
+    /// parked list, so nothing is read in the usual case
+    pub fn parked(&self, g: u32, st: u32) -> bool {
+        if st >> 2 == 0 {
+            return false;
+        }
+        let mut sh = self.load + (st >> 2);
+        while sh != 0 {
+            let mut p = self.get(sh + SH_GOAL).v;
+            let mut n = 0u32;
+            while p != 0 && n < 1 << 24 {
+                if p == g {
+                    return true;
+                }
+                p = self.get(p + G_LINK).v;
+                n += 1;
+            }
+            sh = self.get(sh + SH_PARENT).v;
+        }
+        false
     }
 
     pub fn chain_of(&self, mut sh: u32) -> Vec<u32> {

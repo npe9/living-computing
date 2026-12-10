@@ -49,6 +49,7 @@ import json
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -62,6 +63,7 @@ TIMEOUT = {'nq8': 180, 'nq12': 400, 'nq13': 1200, 'nq14': 3600, 'm5': 400, 'm6':
 if os.environ.get('S4_TIMEOUT'):
     TIMEOUT = {k: int(os.environ['S4_TIMEOUT']) for k in TIMEOUT}
 SEED_QUOTAS = (10, 1000, 100000)
+STALE = 'a stale hook of a parked goal wakes nothing'      # src/machine.rs bind_base (S4's fix)
 T0 = time.time()
 
 
@@ -127,6 +129,7 @@ def job_nq(blob, loaded, prog, n, quota):
     bad = s0.judge(r, p, n, None)
     out, red = s0.output(r, p)
     return dict(bad=bad + ['WEC %s' % x for x in LAST.get('wec', [])], answer=out, listener=red,
+                stale=r.get('paths', {}).get(STALE, 0),
                 reductions=r.get('reductions'), seconds=r.get('seconds'), **{k: LAST.get(k) for k in (
                     'secs', 'wall', 'quiescences', 'wec_checks')})
 
@@ -203,6 +206,7 @@ def job_m6(blob, loaded, n, c, t, quota):
         last[k[0]] = k[1]
     bad += ['WEC %s' % x for x in LAST.get('wec', [])]
     return dict(bad=bad, answer=g['Result'], ncalc=g['Ncalc'], listener=g['reductions'],
+                stale=sum(pe.paths.get(STALE, 0) for pe in s.pes),
                 reductions=r['reductions'], seconds=r['seconds'],
                 **{k: LAST.get(k) for k in ('secs', 'wall', 'quiescences', 'wec_checks')})
 
@@ -292,13 +296,108 @@ def run_all(jobs, budget, blob, loaded):
             r['wall_job'] = round(time.time() - j['t'], 1)
             r['load'] = round(load(), 1)
             res[j['key']] = r
-            say('%-44s %s  answer %r  %ss (drive %s s), quiescences %s/%s WEC-checked, load %.1f' % (
+            say('%-44s %s  answer %r  %ss (drive %s s), quiescences %s/%s WEC-checked, load %.1f%s' % (
                 repr(j['key']), 'FAIL' if r['bad'] else 'ok', r.get('answer'), r.get('seconds'),
                 None if r.get('secs') is None else round(r['secs'], 2), r.get('wec_checks'),
-                r.get('quiescences'), r['load']))
+                r.get('quiescences'), r['load'], ', stale hooks of parked goals %d' % r['stale'] if r.get('stale') else ''))
             for b in r['bad'][:3]:
                 say('    %s' % b[:400])
     return res
+
+
+# ---- the S4 injections (--injections WORK) ---------------------------------------
+# name: (flag | (file, old, new), workload, OBSERVED) -- a flag is a
+# PE_NATIVE_INJECT name (src/quiet.rs Q_*), a patch is made in a private
+# copy of the crate under WORK (never in ref/native/src).  The workload:
+# (what, N, runs), every run on threads.  OBSERVED is written after the
+# run (AGENTS.md): how many of the runs the checks caught.
+INJECTIONS = {
+    'none': ('', ('nq12', 8, 6), None),
+    'lost_wake': ('lost_wake', ('nq12', 8, 6), None),
+    'racy_count': ('racy_count', ('nq12', 8, 6), None),
+    'no_quiet_wait': ('no_quiet_wait', ('nq12', 8, 6), None),
+    # a black ID passed on with all but one of its WEC (pe_inject.py's)
+    'wec_not_halved': (('src/pe.rs',
+                        '            let half = wec >> 1;\n            self.imp_mut(cell.v)?.wec = Some(wec - half);',
+                        '            let half = wec - 1;\n            self.imp_mut(cell.v)?.wec = Some(wec - half);'),
+                       ('nq12', 8, 6), None),
+    # S4's fix to the park undone: a stale hook wakes a parked goal
+    'stale_wake': (('src/machine.rs',
+                    'if st & 3 == SUSPENDED && self.parked(g, st) {',
+                    'if st & 3 == SUSPENDED && false && self.parked(g, st) {'),
+                   ('m6', 6, 24), None),
+}
+
+
+def build(work, name):
+    f = INJECTIONS[name][0]
+    if not isinstance(f, tuple):
+        return None, f
+    path, old, new = f
+    d = os.path.join(work, name)
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    shutil.copytree(os.path.join(HERE, 'src'), os.path.join(d, 'src'))
+    for x in ('Cargo.toml', 'Cargo.lock'):
+        shutil.copy(os.path.join(HERE, x), d)
+    p = os.path.join(d, path)
+    with open(p) as fh:
+        text = fh.read()
+    if text.count(old) != 1:
+        raise SystemExit('injection %s: the text to replace is in %s %d times' % (name, path, text.count(old)))
+    with open(p, 'w') as fh:
+        fh.write(text.replace(old, new))
+    tgt = os.path.join(work, 'target-' + name)
+    b = subprocess.run(['cargo', 'build', '--release', '--quiet', '--manifest-path', os.path.join(d, 'Cargo.toml'),
+                        '--target-dir', tgt], capture_output=True, text=True)
+    if b.returncode:
+        raise SystemExit('injection %s: the build failed\n%s' % (name, b.stderr[-2000:]))
+    return os.path.join(tgt, 'release', 'pimnative'), ''
+
+
+def injections(argv, blob, loaded):
+    i = argv.index('--injections')
+    work = argv[i + 1]
+    names = []
+    for a in argv[i + 2:]:
+        if a.startswith('--'):
+            break
+        names.append(a)
+    names = names or list(INJECTIONS)
+    out = []
+    for name in names:
+        binary, flag = build(work, name)
+        what, n, runs = INJECTIONS[name][1]
+        jobs = []
+        for k in range(1, runs + 1):
+            env = {'PE_NATIVE_THREADS': '1'}
+            if flag:
+                env['PE_NATIVE_INJECT'] = flag
+            if binary:
+                env['PIMNATIVE_BIN'] = binary
+            if k % 2:
+                env['PE_NATIVE_JITTER'] = str(k)
+            if what == 'm6':
+                fn, args = job_m6, (6, 1, 5, 1000000)
+            elif what == 'm5':
+                fn, args = job_m5, (n, 1000000)
+            else:
+                fn, args = job_nq, (what, n, 1000000)
+            jobs.append(((name, what, n, k), fn, args, env, n, min(TIMEOUT[what], 300)))
+        say('injection %s: %d runs of %s on %d threads' % (name, runs, what, n))
+        res = run_all(jobs, opt(argv, '--budget', 16, int), blob, loaded)
+        caught = [k for k, r in sorted(res.items()) if r['bad']]
+        how = {}
+        for k in caught:
+            b = res[k]['bad'][0]
+            key = 'HANG' if b.startswith('HANG') else 'stall' if 'stalled' in b else 'spin' if 'no reduction' in b \
+                else 'WEC' if 'WEC' in b else 'answer' if b.startswith('answer') else b[:60]
+            how[key] = how.get(key, 0) + 1
+        out.append('%-15s %d of %d caught %s (OBSERVED: %s)' % (name, len(caught), runs, how, INJECTIONS[name][2]))
+        shutil.rmtree(os.path.join(work, name), ignore_errors=True)
+    for x in out:
+        print(x)
+    return 0
 
 
 def opt(argv, flag, default, conv=str):
@@ -321,6 +420,8 @@ def main(argv):
     base_env = {'PE_NATIVE_INJECT': inject} if inject else {}
     if '--speed' in argv:
         return speed(argv, blob, loaded)
+    if '--injections' in argv:
+        return injections(argv, blob, loaded)
     what = opt(argv, '--what', 'nq8,nq12,nq13,m5,m6').split(',')
     ns = opt(argv, '--n', [1, 2, 4, 8, 16], ints)
     seeds = opt(argv, '--seeds', 20, int)
