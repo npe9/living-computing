@@ -353,4 +353,31 @@ function Bool wSelDLowR(Rdg m, Bit#(16) u);
   return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
 endfunction
 
+// pu.DEREF_SETUP_WORDS
+function Bool wDerefSetup(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ DEREF_SETUP_WORDS base
+  Bool blt = False;  // @ DEREF_SETUP_WORDS blt
+  Bool fam = case (u) 'h3439: True; default: False; endcase;  // @ DEREF_SETUP_WORDS fam
+  Bool pkt = False;  // @ DEREF_SETUP_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.DEREF_IMM_WORDS
+function Bool wDerefImm(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ DEREF_IMM_WORDS base
+  Bool blt = False;  // @ DEREF_IMM_WORDS blt
+  Bool fam = case (u) 'h34a1: True; default: False; endcase;  // @ DEREF_IMM_WORDS fam
+  Bool pkt = False;  // @ DEREF_IMM_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
+// pu.ALU_EM2_MRB_OP_WORDS
+function Bool wMrbOp(Rdg m, Bit#(16) u);
+  Bool base = False;  // @ ALU_EM2_MRB_OP_WORDS base
+  Bool blt = False;  // @ ALU_EM2_MRB_OP_WORDS blt
+  Bool fam = case (u) 'h6051: True; default: False; endcase;  // @ ALU_EM2_MRB_OP_WORDS fam
+  Bool pkt = False;  // @ ALU_EM2_MRB_OP_WORDS pkt
+  return base || (m[0] == 1 && blt) || (m[1] == 1 && fam) || (m[2] == 1 && pkt);
+endfunction
+
 endpackage
