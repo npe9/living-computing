@@ -211,9 +211,25 @@ prefixed(I, escape, X) :- escape_of(I!editor, X, M), !, do(I, M);
 prefixed(I, P, X) :- :undefined_key(I!editor, {P, X});
 
 command_of(E, X, M) :- :command(E, X, M), !;
+command_of(_, X, M) :- default_command(X, M);
 control_x_of(E, X, M) :- :control_x(E, X, M), !;
 control_c_of(E, X, M) :- :control_c(E, X, M), !;
 escape_of(E, X, M) :- :escape(E, X, M), !;
+
+% PAPYRUS (2026-12-10) FINDING, INFERENCE: the mouse buttons' default
+% bindings come after every class's command/3, not in standard_editor's
+% table.  The held papyrus##my_text_editor (demo/EDITOR/my_editor.esp.1:
+% 7-27) inherits pmacs_standard_editor through its second nature
+% my_term_reader, ahead of my_proof_expander -> my_goal_pointer, whose
+% `:command(Editor,mouse#r,reverse_goal)` and `mouse#l,goal_with_mouse`
+% (my_point.esp.1:14-15) are the manual's "right click on the formula"
+% (3.9 2(b)); with TM-388's depth-first order (psi/librarian.py) a
+% pmacs_standard_editor binding of the buttons would shadow them, so
+% Pmacs's own table did not bind them there (INFERENCE).  The defaults
+% (mouse#r the EDITOR MENU, mouse#l the point to the click) are OURS, as
+% they were in standard_editor.esp.
+default_command('mouse#r', show_menu);
+default_command('mouse#l', cursor_with_mouse);
 
 do(I, control_x) :- !, I!prefix := control_x;
 do(I, control_c) :- !, I!prefix := control_c;

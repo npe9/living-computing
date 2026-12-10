@@ -149,7 +149,7 @@ attribute buf := 0, gap := 0, gap_end := 0;
 attribute regions := [];
 % INTERPOLATED (USAGE pdl_print.esp.1:238; body OURS): a region made
 :set_region(B, S, E, Kind, R) :-
-        :create(#buffer_region, R), :set_position(R, S, E),
+        :create(#buffer_region, R), :set_position(R, S, E), :set_type(R, Kind),
         B!regions := [{R, Kind} | B!regions];
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
 :remove_region(B, R) :- without_region(B!regions, R, Rs), B!regions := Rs;

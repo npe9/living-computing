@@ -267,7 +267,10 @@ STEP1 = [('definition', ['click l 80 375', 'quiet']),
          ('setup_logic', ['click l 240 40', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
          ('setup_macro', ['click l 240 54', 'quiet', 'type implication_logic', 'key enter', 'quiet']),
          ('setup_do_it', ['click l 40 194', 'quiet'])] + SESSION
-ROUTES = {'start': SESSION, 'manual': STEP1}
+PROVE = [('goal_select', ['click r 300 54', 'quiet']),
+         ('prover', ['click l 58 478', 'quiet']),
+         ('prover_do_it', ['click l 205 567', 'quiet'])]
+ROUTES = {'start': SESSION, 'manual': STEP1 + PROVE}
 RULE_ROUTES = ('manual',)
 
 

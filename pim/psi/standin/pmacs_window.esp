@@ -406,8 +406,12 @@ attribute background := white;
 % :mouse_cell(W, Line, Col) -- OURS selector (the editor's
 % cursor_with_mouse/1): the buffer line and column under the last click,
 % in the active view; fails when the click was outside its text rows
-% (OURS, pmacs.md §4.6).
+% (OURS, pmacs.md §4.6).  The inferior form's (PAPYRUS 2026-12-10, OURS):
+% the form's cell under the click (inferior_io_form.esp cell_at/5), its
+% row taken as the buffer line.
 % INTERPOLATED (selector and body OURS): see the note above.
+:mouse_cell(Window, Line, Col) :- inner(Window, I), !,
+        :cell_at(I, Window!click_x, Window!click_y, Line, Col);
 :mouse_cell(Window, Line, Col) :-
         D = Window!display, D \== 0, P = Window!pane,
         :view_rows(D, Window!active, R0, H, Top),

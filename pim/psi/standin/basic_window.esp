@@ -435,6 +435,10 @@ attribute drawings := [];
 % inferior without as_input (MENDELS's graphic, win_class.esp:94-104)
 % reads the buffer it shares (OURS placement).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18; giving way OURS)
+% :input_buffer(W, ^B) -- OURS (selector and body): the buffer W's input
+% goes to (its own, or the superior's it shares), for as_input.esp read/2.
+% LABEL: OURS
+:input_buffer(W, B) :- owner_of_buffer(W, O), B = O!buffer, B \== 0;
 :read_sense(W, Code) :- owner_of_buffer(W, O),
         :try_to_get(O!buffer, {_, Data, _, _, _}), !, Code = Data;
 :read_sense(_, '$$nil') :- :give_way(#process);
@@ -526,9 +530,16 @@ attribute drawings := [];
 % LABEL: OURS (the coordinator protocol)
 :left_click(W, X, Y) :- under(W, X, Y, U), !, :clicked(U, X, Y);
 :left_click(_, _, _);
-% INTERPOLATED (selector and body OURS): right_click, nothing bound.
+% INTERPOLATED (selector and body OURS): right_click, nothing bound on a
+% basic window itself; PAPYRUS (2026-12-10, OURS): on a window with
+% inferiors it goes to the deepest window under it, as left_click/3 does
+% (the held papyrus##my_point binds mouse#r on the proof editor's text
+% pane, an inferior, to reverse_goal: demo/EDITOR/my_point.esp.1:15,
+% manual 3.9 2(b) "right click on the formula"); an inferior form's
+% to the window it is the form of (source/2 below: the pmacs window)
 % LABEL: OURS (the coordinator protocol)
-:right_click(W, X, Y);
+:right_click(W, X, Y) :- under(W, X, Y, U), U \== W, !, source(U, S), :right_click(S, X, Y);
+:right_click(_, _, _);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
 % 'mouse#ll' (window.md §3.5) to the window under it, deepest first, with
