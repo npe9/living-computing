@@ -59,7 +59,7 @@ rank	class	who	kind	segments	first_start	arms	reason
 58	GAP	pimf	put_vector_N[04]	5	200754343	LISTo,-,REFo,REFo x3; INTo,-,REFo,REFo x1; REFx,INTx,REFo,LISTo x1	f4p empty: the sized refill not modelled
 59	GAP	ref/pu	wait_integer	5	201090263	ATOMo,-,REFx,VDESC x3; ATOMo,-,REFx,REFx x2	'S-stage multiway set-up: wait_integer tag 02, TDPF 1 (row entry UNKNOWN)'
 60	GAP	ref/pu	enqueue_goal_to_processor	5	201209330	INTo,-,VECT4x,- x5	4c75: CNDF 1 (condition not known)
-61	GAP	pimf	proceed	4	0	LISTo,-,LISTo,- x4	the packet arm: 30 cells in the ring (more than one packet), not run
+61	GAP	pimf	?	4	0	ATOMo,-,-,- x4	no instruction at ADDR: None
 62	GAP	pimf	switch_on_non_atom	4	403	REFo,ATOMx,REFo,ATOMx x2; REFo,ATOMx,REFx,REFx x2	switch_on_non_atom: a REFo to TAG:V, not run
 63	GAP	pimf	set_marked_value	4	3552	REFx,REFx,REFo,REFo x3; INTo,-,REFx,REFx x1	set_marked_value: deref reaches TAG:V, not run
 64	GAP	pimf	set_string_element	4	247556	REFo,STRGx,INTo,- x3; REFo,REFo,INTo,- x1	set_string_element: operand TAG:V (unbound, or a chain)

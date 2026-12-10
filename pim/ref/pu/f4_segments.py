@@ -153,10 +153,14 @@ SEG_PINNED = {
 # a loaded machine): spread matched 165,347 -> 165,545, distinct GAP 1,097
 # -> 1,096, DIFF 286 -> 283, START-LIMIT 118 -> 122, matched 107,259 ->
 # 113,816, rows 214 -> 211; the tops unchanged.
-SWEEP_PINNED = {'segments': 195, 'GAP': 128, 'DIFF': 63, 'START-LIMIT': 4, 'matched': 165545,
+# The fifteenth milestone's (OBSERVED 2026-12-10, 398 s wall at --jobs 8):
+# spread matched 165,545 -> 165,614, distinct 113,816 -> 114,092 (the
+# segments on the boot0 path each run past the seven packets, to 2d2); the
+# counts, rows and tops unchanged.
+SWEEP_PINNED = {'segments': 195, 'GAP': 128, 'DIFF': 63, 'START-LIMIT': 4, 'matched': 165614,
                 'top': ('switch_on_non_atom: a REFx to a value, not run', 26),
                 'distinct': 1501, 'd_GAP': 1096, 'd_DIFF': 283, 'd_START-LIMIT': 122,
-                'd_matched': 113816, 'd_rows': 211,
+                'd_matched': 114092, 'd_rows': 211,
                 'd_top': ('switch_on_non_atom: 2442 CNDF 7 EM1 1e, flag MRP', 44)}
 GATE_END = 102                  # the carried run's pcs equal pimm.py's below this (f4.md)
 INJECTED = set()
