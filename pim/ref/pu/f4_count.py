@@ -149,9 +149,15 @@ ORDER_N = 62000                           # pimm.py's instructions for the order
 # start_shoen (the shoen boot0's create_shoen made), the held words alone
 # stop at 1464 (an ALU constant with EM1 and EM2 both used), as boot/0's.
 # Before: 896, 23967 words, 79 kinds, stop new_atom, held 'STOP 4e8a'.
-F4_PINNED = {'matched': 1589, 'words': 28701, 'kinds': 89, 'order_diff': 102, 'end_diff': 0,
-             'stop': ('pimf', 1589, 'e0003d8b', 'start_shoen'),
-             'held': 'STOP 1464: ALU constant: EM1 and EM2 both in use (field UNKNOWN)'}
+# Then (decision 14 item 3) start_shoen on the held words ('ss_*' readings,
+# pimf shoen.start_shoen_1400): 1589 -> 1592; the stop is proceed at 201
+# with pstr bit 20 set (start_shoen's packet to its own PE in the receive
+# ring): its event arm 21d8-21ed is not run in pimf, and the held words
+# alone stop at 4828 (S1 select 0 with WRBF set, u3e_packet's DR reading,
+# not applied on F4).
+F4_PINNED = {'matched': 1592, 'words': 28967, 'kinds': 90, 'order_diff': 102, 'end_diff': 0,
+             'stop': ('pimf', 1592, '00000201', 'proceed'),
+             'held': 'STOP 4828: read of R00, never set'}
 # F4 ninth milestone (2026-12-09): pimf's create_shoen (ref/pimf/shoen.py,
 # OBSERVED at this one instance) matches the held words' 423; boot/0 27 ->
 # 33, the stop is proceed at 201 (the new shoen's goal, dispatched under
@@ -169,9 +175,13 @@ F4_PINNED = {'matched': 1589, 'words': 28701, 'kinds': 89, 'order_diff': 102, 'e
 # held words alone go on through 2c05 ('ss_old_tdar', as 3d8a) and a wake,
 # and stop at 1464 (an ALU constant with EM1 and EM2 both in use).
 # Before: 33, 736 words, 20 kinds, stop proceed at 201, held 'STOP 2224'.
-F4_BOOT_PINNED = {'matched': 44, 'words': 950, 'kinds': 25, 'order_diff': None, 'end_diff': 0,
-                  'stop': ('pimf', 44, 'e0003d8b', 'start_shoen'),
-                  'held': 'STOP 1464: ALU constant: EM1 and EM2 both in use (field UNKNOWN)'}
+# F4 eleventh milestone (decision 14 item 3): start_shoen run on both
+# sides (the held words to its end, 228 words; pimf's arm): 44 -> 47, stop
+# proceed at 201 on the packet event (pstr bit 20), held alone 'STOP 4828'.
+# Before: 44, 950 words, 25 kinds, stop start_shoen, held 'STOP 1464'.
+F4_BOOT_PINNED = {'matched': 47, 'words': 1216, 'kinds': 26, 'order_diff': None, 'end_diff': 0,
+                  'stop': ('pimf', 47, '00000201', 'proceed'),
+                  'held': 'STOP 4828: read of R00, never set'}
 # --injections: each run in its own process; the summary fields it must
 # show (OBSERVED 2026-12-08, F4 second milestone).  '_boot': on ipl:boot/0
 # (--boot); a name with '@boot' is the same injection pinned on that entry
@@ -219,7 +229,7 @@ INJECT = {
     'off_strop_sub1': {'matched': 71, 'stop': ('ref/pu', 71, 'e0002372', 'string_operation'), 'end_diff': 8},
     'off_toproc_const': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
     'off_toproc_shift': {'matched': 83, 'stop': ('ref/pu', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 4},
-    'order_skip': {'matched': 1589, 'order_diff': 0},
+    'order_skip': {'matched': 1592, 'order_diff': 0},
     # F4 eighth milestone: create_shoen's readings, form and decision 12's
     # D-code cell, on ipl:boot/0 (the held words alone at 27; OBSERVED)
     'off_cs_cnd1': {'_boot': True, 'matched': 27, 'stop': ('ref/pu', 27, 'e0003cc1', 'create_shoen')},  # F4 ninth: pimf's create_shoen compares it (was the held words' stop)
@@ -246,7 +256,9 @@ INJECT = {
                               'held': '423 words, A 0,1 written'},
     # R03 off: NOT caught on boot/0 (the refill sets -1 after it); the three
     # sweep segments 193102595 / 602 / 789 catch it (DIFF r 3)
-    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 44, 'stop': ('pimf', 44, 'e0003d8b', 'start_shoen')},
+    # F4 eleventh: NOT caught on ipl:boot/0 (R1b's refill sets R03 after it, as the
+    # arm's note says; the sweep segments 193102595 / 602 / 789 discriminate it)
+    'pimf_create_shoen_r03_off': {'_boot': True, 'matched': 47, 'stop': ('pimf', 47, '00000201', 'proceed')},
     'pimf_create_shoen_no_weight': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'),
                                     'end_diff': 1},
     # F4 tenth milestone (OBSERVED): 0950's set-up left out (the ninth
@@ -264,8 +276,8 @@ INJECT = {
                          'held': '116 words, A none written'},
     'off_pop32_plain': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'), 'end_diff': 3},
     'pimf_shoen_ref': {'_boot': True, 'matched': 27, 'stop': ('DIFF', 27, 'e0003cc1', 'create_shoen'), 'end_diff': 3},
-    'off_ss_old_tdar': {'_boot': True, 'matched': 44,
-                        'held': 'STOP 2c05: JMPF 3 case_branch without a set-up in the word before'},
+    # F4 eleventh: start_shoen is compared now, so its held words' stop at 2c05 is a ref/pu stop
+    'off_ss_old_tdar': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 21},
     # F4 eleventh: with decision 8 applied the held words run the slow arm,
     # so the fast arm's INT 0 'atom' is a DIFF (was a ref/pu stop, end_diff 2)
     'pimf_new_atom_slow_off': {'matched': 896, 'stop': ('DIFF', 896, 'e0002bb4', 'new_atom'), 'end_diff': 13},
@@ -282,6 +294,19 @@ INJECT = {
     'pimf_gv_vv_refx_plain': {'matched': 1433, 'stop': ('DIFF', 1433, 'e0003521', 'get_value'), 'end_diff': 1},
     'pimf_free_pop_vect0x_off': {'matched': 1572, 'stop': ('pimf', 1572, 'e0003cc1', 'create_shoen')},
     'pimf_slit_refill_off': {'matched': 1577, 'stop': ('pimf', 1577, 'e0003cc7', 'execute')},
+    # decision 14 item 3: start_shoen (ipl:boot/0 44)
+    'off_ss_bitmap_const': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 18},
+    'off_ss_pe_shift': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 18},
+    'off_ss_ttv': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 0},
+    'off_ss_cnd1': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 18},
+    'off_ss_dr_prev_alu': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 15},
+    'off_ss_jmpf8': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 12},
+    'off_ss_v2t': {'_boot': True, 'matched': 44, 'stop': ('ref/pu', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 18},
+    'pimf_start_shoen_off': {'_boot': True, 'matched': 44, 'stop': ('pimf', 44, 'e0003d8b', 'start_shoen'),
+                             'held': '228 words, A none written'},
+    'pimf_start_shoen_weight_off': {'_boot': True, 'matched': 44, 'stop': ('DIFF', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 1},
+    'pimf_start_shoen_w10_off': {'_boot': True, 'matched': 44, 'stop': ('pimf', 44, 'e0003d8b', 'start_shoen')},
+    'pimf_start_shoen_w10_nil': {'_boot': True, 'matched': 44, 'stop': ('DIFF', 44, 'e0003d8b', 'start_shoen'), 'end_diff': 1},
     'pimf_scsi_fep_goal_ref': {'matched': 377, 'stop': ('DIFF', 377, 'e0003a82', 'scsi_command'), 'end_diff': 3},
     'peno_unlaid': {'matched': 83, 'stop': ('pimf', 83, 'e00014ab', 'enqueue_goal_to_processor'), 'end_diff': 0},
     'pimf_big_off': {'matched': 51, 'stop': ('pimf', 51, 'e0002358', 'new_string'), 'end_diff': 0},
@@ -596,7 +621,52 @@ F4_STROP = (('strop_cnd1', {0x5403}, 'CND1_WORDS'),
             # branches on 2c04's set-up (mdr1 0, column 7), as 3d8a
             # (CASE_OLD_TDAR_WORDS, INFERENCE, word-scoped).  Discriminated
             # only by the held words going on (to 1464), not compared
-            ('ss_old_tdar', {0x2c05}, 'CASE_OLD_TDAR_WORDS'))
+            ('ss_old_tdar', {0x2c05}, 'CASE_OLD_TDAR_WORDS'),
+            # F4 eleventh milestone (owner decision 14 item 3): start_shoen's
+            # walk of the shoen's PE bitmap (1461 XR := W1a = S, 1462 MAR2 :=
+            # S + 2 (EM2 2), 1463 MDR2 := [S + 2] = {STRGx, A}, create_shoen's
+            # bitmap block {CDESC, ..}, A's bit peno set).  1464 'MAR2, R02
+            # <- as1_2 + const' with CNDF d (EM1 0e: the AS1 input's tag is
+            # STRG, cndd_tag5's reading: the tag compare takes EM1) and EM2
+            # 1: em2_busy counts CNDF d as an EM2 user, but under cndd_tag5
+            # its tag is EM1, so EM2 is free and is the constant: MAR2 := A
+            # + 1, the bitmap word past the descriptor (1465 MDR1 :=
+            # [MAR2++]).  The set is ALU_CONST_EM2_SHARED_WORDS' (the
+            # constant EM2 while EM2 is counted busy).  INFERENCE,
+            # word-scoped; discriminated by the run: with EM1 (A + e) the
+            # loop reads other words as the bitmap and the held words stop
+            # at 46c4 in another PE's (the host's) send arm (OBSERVED)
+            ('ss_bitmap_const', {0x1464}, 'ALU_CONST_EM2_SHARED_WORDS'),
+            # start_shoen's message to each PE of the bitmap (1461-146d, one
+            # PE here: bit 0), each word-scoped, INFERENCE, the reading its
+            # twin carries; discriminated together by the held words reaching
+            # start_shoen's end (228 words) with pimf's arm equal:
+            #   147b 'MDR1 <- as1_3 shift_left YR' (GSET_SHIFT_WORDS, rassy's
+            #        name HELD-SOURCE): the bit index into the PE number;
+            #   147d / 147f value_to_tag on XR (pu.VALUE_TO_TAG_WORDS) and 1483 /
+            #        1484 tag_to_value (TAG_TO_VALUE_WORDS, as 0f32): R02's
+            #        and R03's loop state stashed in a tag across the call
+            #        1485 and taken back (the run: R02, R03 after the loop);
+            #   4697 'alu <- XR - YR' (YR = 50) CNDF 1 = carry (CND1_WORDS):
+            #        the target PE against 50, the host arm 469e not taken;
+            #   46db S1 select 0 = the previous word's ALU result
+            #        (pu.DR_PREV_ALU_WORDS): MAR2 := 46da's (10 : 2f) - 15 =
+            #        (10 : 1a), so 46de / 46df read rpkbwp / rpkbrp (the own
+            #        PE's receive ring, the pair 46eb reads; as 0, [0] is
+            #        read, never written);
+            #   46e2 'alu <- XR - MDR2' (MDR2 = 49) CNDF 1 = carry: the
+            #        ring's room against the packet's 49 bytes;
+            #   4418 'MDR2 <- MDR2 - YR' CNDF 1 = carry, the export entry's
+            #        weight against the weight sent, and 4419 its JMPF 8
+            #        'goto if' 4418's COND with its own CNDF 9 forming the
+            #        next (JMPF8_FAMA_WORDS, as 3b0d).
+            #   NOT discriminated: the carries' direction on other operands
+            #   (one instance, each test true), the shift amount (PE 0)
+            ('ss_pe_shift', {0x147b}, 'GSET_SHIFT_WORDS'),
+            ('ss_ttv', {0x1483, 0x1484}, 'TAG_TO_VALUE_WORDS'),
+            ('ss_cnd1', {0x4697, 0x46e2, 0x4418}, 'CND1_WORDS'),
+            ('ss_dr_prev_alu', {0x46db}, 'DR_PREV_ALU_WORDS'),
+            ('ss_jmpf8', {0x4419}, 'JMPF8_FAMA_WORDS'))
 # set-up forms F4 adds (applied with the readings, not in setup.FORMS):
 #   string_operation (None, None): its nano-code is all zero but EMO2 21
 #   (no S-stage operand, as scsi_init's); OURS, with support: 5400 / 5405
@@ -623,7 +693,18 @@ F4_FORMS = {'string_operation': (None, None), 'enqueue_goal_to_processor': ('lab
             'create_shoen': (None, None)}
 
 
+# F4 eleventh milestone ('ss_v2t' -> pu.VALUE_TO_TAG_WORDS): value_to_tag on XR (start_shoen's PE loop 147d /
+# 147f 'XR <- value_to_tag(XR)', ALF 2 EM2 10, AS1F 1): synth_code's
+# reading of 1ead (the result's tag := the AS1 input's value & ff, its value
+# AS1's; HELD-SOURCE name, INFERENCE width) on the one-operand form with XR
+# in, word-scoped.  The pair 147d-147e / 147f-1480 stashes R02's and R03's
+# loop state in a tag across the call 1485 (147e / 1480 'pass_as2' keep
+# MDR2's value under the new tag) and 1483 / 1484 take them back with
+# tag_to_value (TAG_TO_VALUE_WORDS): the round trip is what the run
+# discriminates (R03, R02 after the call), not the value half.
 def apply_f4():
+    if 'ss_v2t' not in F4_OFF:
+        PU.VALUE_TO_TAG_WORDS.update({0x147d, 0x147f})
     for name, words, tgt in (('shift', F4_SHIFT_WORDS, PU.GSET_SHIFT_WORDS),
                              ('prior', F4_PRIOR_WORDS, PU.PRIOR_WORDS),
                              ('jr', F4_JR_WORDS, PU.SPECIAL_DST_WORDS),
@@ -1102,7 +1183,7 @@ def _inj_jr_plus1():
 # the run adds (F4_STROP, F4_FORMS, F4_FOLLOW) left out, and each new pimf
 # arm turned off (pimf.INJECTED; ref/pimf/f4.py and the arms marked "F4
 # second milestone")
-for _n in [t[0] for t in F4_STROP] + list(F4_FORMS) + list(F4_FOLLOW):
+for _n in [t[0] for t in F4_STROP] + list(F4_FORMS) + list(F4_FOLLOW) + ['ss_v2t']:
     injection('off_%s' % _n)(_off(_n))
 
 
@@ -1126,7 +1207,8 @@ for _n in ('strop_low_first', 'strop_r03_zero', 'to_proc_cell13_off', 'to_proc_a
            # F4 eleventh milestone
            'new_atom_defer_off', 'new_atom_r13_cell14', 'new_atom_var_zero', 'sized_refill_off',
            'sized_refill_seven', 'gv_vv_refx_off', 'gv_vv_refx_plain', 'free_pop_vect0x_off',
-           'slit_refill_off'):
+           'slit_refill_off', 'start_shoen_off', 'start_shoen_weight_off', 'start_shoen_w10_off',
+           'start_shoen_w10_nil'):
     injection('pimf_%s' % _n)(_pimf_inj(_n))
 
 

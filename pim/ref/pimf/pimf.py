@@ -182,6 +182,12 @@ class Machine:
         self.c16, self.c24 = v & 0xffff, v & 0xffffff
         for p in self.log.values():
             p.clear()
+        # W10, a scratch register the held words leave behind (start_shoen's
+        # 46bc writes it into (10 : 2e)): the value the last routine that
+        # names it left (hash_on_constant), carried over the routines that
+        # do not (OURS: a routine between that writes W10 unnamed shows as
+        # a DIFF at that cell, never silently); not compared itself
+        self.w10_prev = getattr(self, 'w10', None)
         # the A stage: R04 := the next cell (HELD: every boundary's harness
         # write is {COD, pc + 1}, and the straight-line routines leave it)
         self.setR(4, (COD, pc + 1))
